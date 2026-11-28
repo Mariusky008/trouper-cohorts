@@ -13,13 +13,15 @@
  * figurine peut réapparaître dans les salons » est coupé. Dire un mot le publie dans la discussion de la vidéo, avec sa
  * seconde.
  */
-import type { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { Habitant } from "./habitant";
 import { jourAvant, jourParis } from "@/lib/jour-paris";
 import { lireSelection } from "./selection-serveur";
 import { lirePassions } from "./passions-serveur";
 import { THEMES_DECOUVRIR, type IdTheme } from "./decouvrir";
 import { randomBytes } from "node:crypto";
+import { after } from "next/server";
+import { mesurer } from "./fil-mesure-serveur";
 import { SEAU_FIGURINES, ecrireJson, lireJson, prenomDe, prochesDe } from "./ma-figurine-serveur";
 import { qui8 } from "./talkie-serveur";
 import { exclusion, maisonDeMoi, mesCaches, mesReactionsVues, noterVuAuSalon, reapparaitDansLesSalons, spectateursDeLaVideo } from "./salons-ouverts-serveur";
@@ -27,13 +29,23 @@ import { PHRASES_SALONS, type MaisonSalons } from "./salons-ouverts";
 import { ecritsDeLaVideo, publierEcrit } from "./discussion-video-serveur";
 import { fichesAimees } from "./fil-aimees-serveur";
 import { figurineDeLaMaison } from "./ma-maison-serveur";
-import { FIL_PRESENCE, FIL_VIDEOS, PHRASES_FIL_VIDEOS, ordreDesVideos, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FilVideos, type PresentFil, type SalleVue, type VideoDuFil } from "./fil-videos";
+import { FIL_PRESENCE, FIL_VIDEOS, type GesteMesure, PHRASES_FIL_VIDEOS, ordreDesVideos, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FilVideos, type PresentFil, type SalleVue, type VideoDuFil } from "./fil-videos";
 
 type Supabase = ReturnType<typeof createAdminClient>;
+const createClientPourMesure = () => createAdminClient();
 type Resultat<T = object> = T & { error?: string; statut?: number; age?: true };
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 const ID_VIDEO = /^[A-Za-z0-9_-]{11}$/;
 const SANS_AGE: Resultat = { error: "Dis-nous d’abord si tu as 18 ans.", statut: 403, age: true };
+
+/** 📊 (lot FV3) compté après la réponse, sans nom ; une panne de la mesure ne gêne jamais le geste */
+function compterApres(h: string, video: string, gestes: GesteMesure[]) {
+  try {
+    after(() => mesurer(createClientPourMesure(), h, video, gestes).catch(() => undefined));
+  } catch {
+    /* (hors d'une requête : pas de mesure) */
+  }
+}
 
 // ─── la sélection du jour d'une maison (la même pour tous ; une lecture par thème, en même temps) ───
 type Selection = { jour: string; parTheme: Partial<Record<IdTheme, VideoDuFil[]>> };
@@ -158,6 +170,7 @@ export async function reagirAuFil(supabase: Supabase, moi: Habitant, p: Record<s
   // (🛋️ lot FV2 : réagir, c'est entrer dans la salle ; ceux qui y sont la voient tout de suite)
   const ici = await assurerDedans(supabase, m, v.id, moi, q, maintenant).catch(() => null);
   if (ici) await noterEvenement(supabase, m, v.id, { q, h: moi.id, ...ici }, { sorte: "reaction", reaction: r.cle }, maintenant).catch(() => undefined);
+  compterApres(moi.id, v.id, ["reaction"]);
   return { ok: true, garde };
 }
 
@@ -173,6 +186,7 @@ export async function direAuFil(supabase: Supabase, moi: Habitant, p: Record<str
     const q = qui8(moi.id);
     const ici = await assurerDedans(supabase, m, v.id, moi, q).catch(() => null);
     if (ici) await noterEvenement(supabase, m, v.id, { q, h: moi.id, ...ici }, { sorte: "mot", texte: r.ecrit.texte }).catch(() => undefined);
+    compterApres(moi.id, v.id, ["ecrit"]);
   }
   return r;
 }
@@ -229,9 +243,14 @@ export async function regarderLaVideo(supabase: Supabase, moi: Habitant, p: Reco
   const v = await videoDuFil(supabase, m, p.id);
   if (!v) return { error: "Cette vidéo n’est plus dans le fil.", statut: 404 };
   const q = qui8(moi.id);
-  const dedans = await lireJson<FicheDedans>(supabase, `${dossierSalle(m, v.id)}/dedans/${q}.json`).catch(() => ({}) as FicheDedans);
+  const [dedans, avant] = await Promise.all([
+    lireJson<FicheDedans>(supabase, `${dossierSalle(m, v.id)}/dedans/${q}.json`).catch(() => ({}) as FicheDedans),
+    lireJson<{ h?: string; le?: number }>(supabase, `${dossierSalle(m, v.id)}/regardent/${q}.json`).catch(() => ({}) as { h?: string; le?: number }),
+  ]);
   if (s(dedans.h) === moi.id && Number(dedans.le) > maintenant - FIL_PRESENCE.fraisMs) await assurerDedans(supabase, m, v.id, moi, q, maintenant);
   else await ecrireJson(supabase, `${dossierSalle(m, v.id)}/regardent/${q}.json`, { h: moi.id, le: maintenant });
+  // (📊 une vue : le deuxième « je regarde » d'affilée, soit au moins 12 s sur la vidéo)
+  if (s(avant.h) === moi.id && Number(avant.le) > maintenant - FIL_PRESENCE.fraisMs) compterApres(moi.id, v.id, ["vue"]);
   return laSalle(supabase, moi, m, v.id, 0, maintenant);
 }
 
@@ -244,6 +263,7 @@ export async function entrerDansLaSalle(supabase: Supabase, moi: Habitant, p: Re
   const q = qui8(moi.id);
   if (await exclusion(supabase, q, maintenant)) return { error: PHRASES_FIL_VIDEOS.exclu, statut: 403 };
   await assurerDedans(supabase, m, v.id, moi, q, maintenant);
+  compterApres(moi.id, v.id, ["deplie"]);
   return laSalle(supabase, moi, m, v.id, 0, maintenant);
 }
 
