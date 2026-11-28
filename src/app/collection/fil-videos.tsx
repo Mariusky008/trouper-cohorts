@@ -264,6 +264,8 @@ function Carte({
 
   // ⏱️ à chaque seconde de la vidéo qui joue : ce qui s'est passé à ce moment-là chez ceux d'avant
   const dernier = useRef<number | null>(null);
+  /** (les mots que je viens de dire : déjà sur la vidéo, ils ne repassent qu'au prochain tour de la vidéo) */
+  const ditsALInstant = useRef(new Set<string>());
   const detailsRef = useRef(d);
   useEffect(() => {
     detailsRef.current = d;
@@ -273,7 +275,10 @@ function Carte({
       const avant = dernier.current;
       dernier.current = t;
       // (la première seconde vue, un saut, ou la vidéo qui recommence : on repart d'ici, sans rafale)
-      if (avant === null || t < avant - 0.5 || t - avant > 3) return;
+      if (avant === null || t < avant - 0.5 || t - avant > 3) {
+        ditsALInstant.current.clear();
+        return;
+      }
       const x = detailsRef.current;
       if (!x) return;
       for (const qui of x.avant)
@@ -282,7 +287,7 @@ function Carte({
             const e = reactionDuFil(r.cle)?.e;
             if (e) pop({ prenom: qui.prenom, figurine: qui.figurine, e });
           }
-      for (const m of x.mots) if (m.t > avant && m.t <= t) dire({ prenom: m.moi ? "Toi" : m.prenom, figurine: m.figurine, texte: m.texte, proche: m.proche, moi: m.moi });
+      for (const m of x.mots) if (m.t > avant && m.t <= t && !ditsALInstant.current.has(m.id)) dire({ prenom: m.moi ? "Toi" : m.prenom, figurine: m.figurine, texte: m.texte, proche: m.proche, moi: m.moi });
     });
     return () => ecouter(c.id, null);
   }, [c.id, ecouter, pop, dire]);
@@ -321,6 +326,7 @@ function Carte({
     if (!rep?.ok || !j?.ecrit) return setNote(j?.error ?? P.panne);
     setTexte("");
     setNote("");
+    ditsALInstant.current.add(j.ecrit.id);
     dire({ prenom: "Toi", figurine: moi, texte: t0, proche: false, moi: true });
     majDetails(c.id, (x) => ({ ...x, coms: x.coms + 1, mots: [...x.mots, { id: j.ecrit!.id, q: "", prenom: "Toi", texte: t0, t, le: Date.now(), moi: true, proche: false, figurine: moi }] }));
   };
