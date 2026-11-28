@@ -39,8 +39,8 @@ Elle remplace le lot 3 de l'audit UX (les salons vides ; `docs/audit-ux.md`, sec
 
 | Lot | Contenu | État |
 | --- | --- | --- |
-| FV1 | Les vidéos : le fil, le filtre, la vidéo en grand, les autres à leur seconde, réagir, « Dis un mot » | fait (section 4) |
-| FV2 | La présence : « 🔴 12 en direct », entrer et sortir, la salle qui se déplie, ceux qui regardent sans entrer | à faire |
+| FV1 | Les vidéos : le fil, le filtre, la vidéo en grand, les autres à leur seconde, réagir, « Dis un mot » | fait (section 4, PR #356) |
+| FV2 | La présence : « 🔴 12 en direct », entrer et sortir, la salle qui se déplie, ceux qui regardent sans entrer | fait (section 6) |
 | FV3 | La mesure, sans nom : pour chaque vidéo vue, qui déplie, qui réagit, qui écrit ; à lire dans l'admin | à faire |
 
 ## 4. Le lot FV1 : ce qui est fait
@@ -127,3 +127,55 @@ l'allumer chez lui, et ce n'est qu'un autre écran sur les mêmes données.
   - « Dis un mot » et l'accord, puis 💬 2 ;
   - le filtre, « ⤢ Plus grand » en 4:5, la vidéo en hauteur ;
   - `?fil=pieces`.
+
+## 6. Le lot FV2 : la salle de la vidéo, en direct
+
+**À l'écran** (`fil-videos.tsx`), sur la vidéo qui joue :
+- **« 🔴 12 en direct »** en haut, à la place de la raison : tous ceux qui la regardent en ce moment, soi exclu.
+- **La rangée nomme ceux qui sont dans la salle**, leur tête cerclée de rose, et compte les autres : « Léa, Hugo et Karim
+  sont dans la salle · 9 autres regardent, sans entrer ». Avec personne dedans : « 4 la regardent en ce moment, personne
+  dans la salle ». Avec personne du tout : la phrase du lot FV1 (« Léa, Hugo et 9 autres ont réagi »).
+- **La rangée est un bouton** : « Entrer ▾ » tant qu'on n'y est pas, « La salle ▾ » une fois dedans, « Replier ▴ »
+  quand elle est dépliée.
+- **Déplier, c'est entrer** : la salle se déplie sous la vidéo, qui continue au-dessus, en gradin.
+  - Toi au premier rang ; ceux qui sont là maintenant brillent (« là maintenant ») ; ceux qui l'ont vue plus tôt disent
+    quand (« il y a 2 h »).
+  - Les autres fauteuils restent vides : personne d'inventé.
+  - « 👀 9 autres regardent, sans entrer » ; « ▲ Replier la salle ».
+- **Réagir ou dire un mot fait aussi entrer.**
+- **Replier ne fait pas sortir.** Glisser à une autre vidéo fait sortir 4 s après (un retour rapide ne fait pas
+  clignoter) ; l'appli en arrière-plan fait sortir tout de suite.
+- **Ce qui se passe dans la salle arrive en direct** : leurs réactions et leurs mots passent sur la vidéo, avec un
+  liseré rose, et leurs mots en bulle au-dessus de leur fauteuil.
+- **Une seule salle à la fois** : celle de la vidéo qui joue sur l'écran.
+
+**Le rythme** (`FIL_PRESENCE`) :
+- « je regarde » toutes les 12 s tant que la vidéo joue ;
+- ce qui se passe dans la salle, relu toutes les 4 s ;
+- sans nouvelle depuis 35 s, on est parti.
+
+Le premier coup d'œil sur une salle ne rejoue pas les deux dernières minutes : seulement ce qui arrive ensuite.
+
+**Côté serveur** (`fil-videos-serveur.ts`, `decouvrir/fil-salles/<maison>/<vidéo>/`) :
+- `regardent/<q>.json` : il la regarde ; `dedans/<q>.json` : il est entré, avec son prénom et sa figurine, écrits une
+  fois ; `direct/<ms>-<q>-<hasard>.json` : ce qui vient de s'y passer, gardé deux minutes ;
+- présent : sa fiche a moins de 35 s (la date que le seau garde, comme les salons ouverts) ;
+- ceux qui regardent sans entrer ne sont jamais nommés, seulement comptés ; ceux qu'on ne veut plus voir ne sont ni
+  nommés, ni leurs réactions et leurs mots reçus ;
+- exclu des salles (des signalements) : on ne peut plus entrer, mais on peut toujours regarder ;
+- les adultes et les 15-17 ans ont chacun leur maison : ils ne se croisent jamais ;
+- la suppression du compte retrouve ces fichiers : ils portent sa clé dans leur nom ;
+- `GET ?salle=<id>&depuis=<ms>` → `{ salle }` ; `POST { action: "regarder" | "entrer" | "sortir", id }`.
+
+**Les essais** :
+- `scripts/essai-fil-salle-route.mjs` :
+  - regarder n'est pas entrer ; Hugo compté, puis nommé une fois entré, son proche d'abord ;
+  - Zoé réagit et dit un mot : elle est dans la salle, et Léa le reçoit, depuis la dernière fois, jamais ce qu'elle fait
+    elle-même ;
+  - Sam compté, jamais nommé ; Hugo qui sort ;
+  - « ne plus voir » ; exclu des salles ; Inès (16 ans) ; 401 ;
+- `scripts/navigateur/fil-salle.mjs`, sur un iPhone :
+  - « 🔴 1 en direct », déplier, assise au premier rang ;
+  - le mot de Hugo en direct et en bulle, sa réaction en direct ;
+  - « 👀 1 autre regarde, sans entrer » ;
+  - replier sans sortir ; glisser, et sortir quelques secondes après ; l'appli en arrière-plan.
