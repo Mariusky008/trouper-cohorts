@@ -369,7 +369,7 @@ function Carte({
           ))}
         </div>
         {moment && m && moi && taille && taille.L > 0 && taille.H > 0 && (
-          <div className="fv-moment" data-grand-moment={moment.cle}>
+          <div className="fv-moment" data-moment-toi={moment.cle}>
             <GrandMoment
               id={moment.id}
               m={m}
@@ -479,7 +479,8 @@ export const STYLES_FIL_VIDEOS = `
 .fv{position:fixed;inset:0;z-index:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:#0B0409;color:#FBF3EA;
   padding:calc(60px + env(safe-area-inset-top)) 0 calc(112px + env(safe-area-inset-bottom));box-sizing:border-box}
 .fv::-webkit-scrollbar{display:none}
-.fv-filtres{position:sticky;top:0;z-index:5;display:flex;gap:8px;padding:8px 16px 10px;overflow-x:auto;scrollbar-width:none;background:linear-gradient(#0B0409 75%,rgba(11,4,9,0))}
+/* (la barre des thèmes colle en haut ; son fond monte sous la barre de l'appli, pour que rien ne passe derrière) */
+.fv-filtres{position:sticky;top:calc(-60px - env(safe-area-inset-top));z-index:5;display:flex;gap:8px;margin-top:calc(-60px - env(safe-area-inset-top));padding:calc(68px + env(safe-area-inset-top)) 16px 10px;overflow-x:auto;scrollbar-width:none;background:linear-gradient(#0B0409 85%,rgba(11,4,9,0))}
 .fv-filtres::-webkit-scrollbar{display:none}
 .fv-filtres button{flex:none;min-height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(255,255,255,.06);color:#FBF3EA;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap}
 .fv-filtres button[aria-pressed="true"]{background:#FF2E9A;border-color:#FF2E9A;color:#fff}
@@ -493,7 +494,8 @@ export const STYLES_FIL_VIDEOS = `
 .fv-second{background:rgba(255,255,255,.1)}
 .fv-carte{position:relative;padding:4px 0 22px;border-bottom:1px solid rgba(255,255,255,.08)}
 .fv-tete{display:flex;align-items:center;gap:8px;padding:0 16px 8px;font-size:12.5px;color:#C9AFC0;min-width:0}
-.fv-theme{flex:none;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#FBF3EA;font-weight:800}
+.fv-theme{flex:none;color:#FBF3EA;font-weight:800}
+.fv-theme::after{content:"·";margin-left:8px;color:#8a7383;font-weight:400}
 .fv-raison{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fv-raison.proches{color:#F2C46B;font-weight:800}
 .fv-video{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden}

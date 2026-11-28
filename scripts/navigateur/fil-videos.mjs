@@ -147,7 +147,7 @@ await propre("le fil");
 
 // ═══ LÉA RÉAGIT ═══
 await premiere.locator('[data-reagir="coeur"]').click();
-ok(await attendre(async () => (await premiere.locator('[data-grand-moment="coeur"]').count()) === 1, 3000), "❤️ : sa figurine prend la scène (le grand moment)");
+ok(await attendre(async () => (await premiere.locator('[data-moment-toi="coeur"]').count()) === 1, 3000), "❤️ : sa figurine prend la scène (le grand moment)");
 await p.screenshot({ path: `${D}/fil-videos-2-grand-moment.png` });
 ok(await attendre(async () => /Ta figurine a réagi : ceux qui la regarderont après toi le verront/.test(await premiere.locator("[data-note]").innerText()), 5000), "« Ta figurine a réagi : ceux qui la regarderont après toi le verront. »");
 ok(/^Toi/.test(await premiere.locator("[data-rangee-texte]").innerText()), `la rangée commence par elle : « ${await premiere.locator("[data-rangee-texte]").innerText()} »`);
