@@ -103,7 +103,7 @@ const fiche = await lire(`${LEA.id}/fil-mesure.json`);
 ok(fiche?.jour === jour && fiche.vues.includes(V) && fiche.vues.includes(W) && fiche.deplies.join() === V, "ce qui a déjà été compté pour Léa : dans son propre dossier (il part avec son compte)");
 
 // ═══ LA PAGE DES MESURES ═══
-const ADMIN = "00000000-0000-4000-8000-0000000ad0f3";
+const ADMIN = "00000000-0000-4000-8000-0000000ad001"; // (l'administrateur des tests du faux Supabase)
 await semer("admins", [{ user_id: ADMIN }]);
 const session = { access_token: "faux-admin", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: "faux", user: { id: ADMIN, aud: "authenticated", role: "authenticated", email: "admin@example.invalid", app_metadata: {}, user_metadata: {} } };
 const page = await (await fetch(`${BASE}/admin/humain/memes`, { headers: { cookie: `sb-127-auth-token=base64-${b64(session)}` } })).text();
