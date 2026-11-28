@@ -1,0 +1,181 @@
+// 🛋️ LA SALLE D'UNE VIDÉO, EN DIRECT, SUR UN IPHONE (lot FV2 ; `app/collection/fil-videos.tsx`,
+// `docs/univers/fil-videos.md`). Il tourne contre le faux Supabase, jamais contre la vraie base, avec un faux lecteur
+// YouTube qui avance d'une seconde par seconde. Hugo et Sam, sur leur téléphone, passent par les routes.
+//
+// Léa ouvre le fil (`?fil=videos`). Sur la vidéo qui joue :
+// - Hugo entre dans la salle : « 🔴 1 en direct », « Hugo est dans la salle », « Entrer ▾ » ;
+// - elle touche la rangée : la salle se déplie, elle y est assise au premier rang, Hugo brille ; Hugo la voit entrer ;
+// - Hugo dit un mot : il arrive en direct sur la vidéo, et en bulle au-dessus de son fauteuil ; il réagit : en direct ;
+// - Sam regarde sans entrer : « 👀 1 autre regarde, sans entrer » ;
+// - « ▲ Replier la salle » : la salle se range, elle y reste (« La salle ▾ ») ;
+// - elle glisse à la vidéo suivante : quelques secondes après, Hugo ne la voit plus dans la salle ;
+// - l'appli en arrière-plan : elle sort tout de suite.
+// Ni débordement, ni erreur, ni le mot interdit.
+import sharp from "sharp";
+import { BASE, D, F, fermerPablito, lancer } from "./commun.mjs";
+
+const STOCK = F.replace("/rest/v1", "/storage/v1/object");
+const semer = (t, l) => fetch(`${F}/${t}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(l) });
+const deposer = (chemin, corps, type) => fetch(`${STOCK}/figurines-clients/${chemin}`, { method: "POST", headers: { "content-type": type }, body: corps });
+const json = (chemin, x) => deposer(chemin, JSON.stringify(x), "application/json");
+const jour = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
+
+let echecs = 0;
+const ok = (c, m) => {
+  if (!c) echecs++;
+  console.log(c ? "  ok  " : "ÉCHEC ", m);
+};
+
+const qui = (n, prenom) => ({ id: `f2f2f2f2-0000-4000-8000-0000000fn0${n}`, jeton: `jeton-fil-salle-nav-0${n}`, prenom });
+const LEA = qui(1, "Léa");
+const HUGO = qui(2, "Hugo");
+const SAM = qui(3, "Sam");
+const maintenant = new Date().toISOString();
+await semer("human_habitants", [LEA, HUGO, SAM].map((x) => ({ id: x.id, device_token: x.jeton, prenom: x.prenom, ville_slug: "dax" })));
+const assise = await sharp({ create: { width: 400, height: 600, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+  .composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="500"><rect y="200" width="300" height="300" rx="50" fill="#7a3e2a"/><circle cx="150" cy="130" r="110" fill="#f0c8a0"/></svg>`), left: 50, top: 80 }])
+  .png()
+  .toBuffer();
+for (const x of [LEA, HUGO, SAM]) {
+  await deposer(`${x.id}/perso/v1/assise.png`, assise, "image/png");
+  const fiche = { version: 1, style: "collection-1", creee_le: maintenant, validee_le: maintenant, references: { assise: { chemin: `${x.id}/perso/v1/assise.png` } }, historique: [] };
+  await json(`${x.id}/perso/v1/fiche.json`, fiche);
+  await json(`${x.id}/perso/fiche.json`, fiche);
+  await json(`${x.id}/majeur.json`, { age: 30, adulte: true, le: maintenant });
+  await semer("clik_ma_figurine", [{ habitant_id: x.id, prenom: x.prenom, photo: `${x.id}/photo.jpg`, accord_le: maintenant, neutre: `${x.id}/perso/v1/assise.png`, parle: `${x.id}/perso/v1/assise.png`, prete_le: maintenant }]);
+}
+await json(`${LEA.id}/proches.json`, { ids: [HUGO.id] });
+await json(`${HUGO.id}/proches.json`, { ids: [LEA.id] });
+const V = "fsHumo00001";
+const v = (id, vues) => ({ id, titre: `La vidéo ${id}`, chaine: "La chaîne d’essai", duree: 150, publiee: maintenant, vues });
+for (const t of ["foot", "series", "musique", "jeux", "tele", "humour", "cuisine", "mode", "manga", "animaux", "revisions", "parents"])
+  await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: t === "humour" ? [v(V, 5000)] : t === "foot" ? [v("fsFoot00001", 900), v("fsFoot00002", 800)] : [], le: maintenant });
+
+const ROUTE = "/api/direct/fil-videos";
+const appel = async (x, chemin, corps) => {
+  const r = await fetch(`${BASE}${chemin}`, corps ? { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${x.jeton}` }, body: JSON.stringify(corps) } : { headers: { cookie: `clikme_habitant=${x.jeton}` } });
+  return { statut: r.status, ...((await r.json().catch(() => ({}))) ?? {}) };
+};
+const salleDe = async (x) => (await appel(x, `${ROUTE}?salle=${V}`)).salle;
+
+const FAUX_YT = `
+window.__yt = [];
+window.YT = { Player: function (el, o) {
+  const moi = { id: o.videoId, muet: true, etat: -1, parti: false, t0: 0 };
+  window.__yt.push(moi);
+  const f = document.createElement("iframe");
+  f.setAttribute("data-faux", o.videoId);
+  el.replaceWith(f);
+  const ev = o.events || {};
+  const jouer = () => { moi.etat = 1; moi.t0 = Date.now(); ev.onStateChange && ev.onStateChange({ data: 1 }); };
+  this.mute = () => { moi.muet = true; };
+  this.unMute = () => { moi.muet = false; };
+  this.isMuted = () => moi.muet;
+  this.setVolume = () => {};
+  this.playVideo = jouer;
+  this.pauseVideo = () => { moi.etat = 2; ev.onStateChange && ev.onStateChange({ data: 2 }); };
+  this.seekTo = () => { moi.t0 = Date.now(); };
+  this.loadVideoById = (id) => { moi.id = id; setTimeout(jouer, 30); };
+  this.getPlayerState = () => moi.etat;
+  this.getCurrentTime = () => (moi.etat === 1 ? (Date.now() - moi.t0) / 1000 : 0);
+  this.destroy = () => { moi.parti = true; f.remove(); };
+  setTimeout(() => ev.onReady && ev.onReady({ target: this }), 60);
+} };
+window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady();
+`;
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+const b = await lancer();
+const erreurs = [];
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, userAgent: IPHONE, isMobile: true, hasTouch: true });
+await ctx.addCookies([{ name: "clikme_habitant", value: LEA.jeton, url: BASE }]);
+await ctx.route(/^https:\/\/i\.ytimg\.com\//, (r) => r.fulfill({ status: 200, contentType: "image/png", body: PNG }));
+await ctx.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: FAUX_YT }));
+await ctx.addInitScript(() => {
+  try {
+    window.localStorage.setItem("clikme-tuto-bienvenue", "1");
+  } catch {
+    /* rien */
+  }
+});
+const p = await ctx.newPage();
+p.on("pageerror", (e) => erreurs.push(String(e)));
+const attendre = async (f, ms = 15000) => {
+  const fin = Date.now() + ms;
+  while (Date.now() < fin) {
+    if (await f().catch(() => false)) return true;
+    await p.waitForTimeout(150);
+  }
+  return false;
+};
+const propre = async (nom) => {
+  ok((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, `${nom} : rien ne déborde`);
+  ok(!/exemple/i.test(await p.evaluate(() => document.body.innerText)), `${nom} : jamais le mot interdit`);
+};
+
+// ═══ LE FIL S'OUVRE ; LA PREMIÈRE VIDÉO JOUE ═══
+await p.goto(`${BASE}/collection?fil=videos#decouvrir`, { waitUntil: "domcontentloaded" });
+await fermerPablito(p, "#o-decouvrir");
+const carte = p.locator(`[data-fil-videos] article[data-video="${V}"]`);
+ok(await attendre(async () => (await carte.count()) === 1, 45000), "le fil des vidéos s'ouvre");
+ok(await attendre(() => p.evaluate((id) => (window.__yt ?? []).some((x) => x.id === id && x.etat === 1 && !x.parti), V)), "la première vidéo joue");
+ok(await attendre(async () => (await salleDe(HUGO))?.regardent === 1, 10000), "elle la regarde : Hugo la compte parmi ceux qui regardent, sans son nom");
+
+// ═══ HUGO ENTRE ═══
+ok((await appel(HUGO, ROUTE, { action: "entrer", id: V })).statut === 200, "(Hugo entre dans la salle, sur son téléphone)");
+ok(await attendre(async () => /1 en direct/.test(await carte.locator("[data-en-direct]").innerText()), 12000), "« 🔴 1 en direct » en haut de la vidéo");
+ok(await attendre(async () => /Hugo est dans la salle/.test(await carte.locator("[data-rangee-texte]").innerText()), 5000), `la rangée : « ${await carte.locator("[data-rangee-texte]").innerText()} »`);
+ok((await carte.locator("[data-chevron]").innerText()).includes("Entrer"), "… et « Entrer ▾ » (elle n'y est pas encore)");
+await p.screenshot({ path: `${D}/fil-salle-1-direct.png` });
+
+// ═══ ELLE DÉPLIE : ELLE ENTRE ═══
+await carte.locator("[data-rangee]").click();
+ok(await attendre(async () => (await carte.locator("[data-gradin]").count()) === 1), "toucher la rangée : la salle se déplie sous la vidéo");
+ok((await carte.locator('[data-siege="toi"].la').count()) === 1 && (await carte.locator(".fv-siege.la", { hasText: "Hugo" }).count()) === 1, "elle y est assise (« Toi », là maintenant), et Hugo brille");
+ok((await carte.locator("[data-siege-vide]").count()) >= 4, "les autres fauteuils restent vides (personne d'inventé)");
+ok((await carte.locator("[data-chevron]").innerText()).includes("Replier"), "« Replier ▴ »");
+ok(await attendre(async () => (await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), 5000), "Hugo la voit entrer dans la salle");
+
+// ═══ HUGO DIT UN MOT, RÉAGIT : EN DIRECT ═══
+ok((await appel(HUGO, ROUTE, { action: "dire", id: V, t: 3, texte: "Salut Léa !", accord: true })).statut === 200, "(Hugo dit un mot)");
+ok(await attendre(async () => (await carte.locator("[data-dit].direct", { hasText: "Salut Léa" }).count()) === 1, 12000), "son mot arrive en direct sur la vidéo (le liseré rose)");
+ok(await attendre(async () => /Salut Léa/.test(await carte.locator(".fv-siege", { hasText: "Hugo" }).locator("[data-parole]").innerText()), 3000), "… et en bulle au-dessus de son fauteuil");
+ok(/💬\s*1/.test(await carte.locator("[data-discussion-video]").innerText()), "… et la discussion de la vidéo le compte (💬 1)");
+await p.screenshot({ path: `${D}/fil-salle-2-salle.png` });
+ok((await appel(HUGO, ROUTE, { action: "reagir", id: V, t: 4, cle: "rire" })).statut === 200, "(Hugo réagit 😂)");
+ok(await attendre(async () => (await carte.locator("[data-pop].direct", { hasText: "Hugo" }).count()) >= 1, 12000), "sa réaction passe en direct sur la vidéo");
+
+// ═══ SAM REGARDE SANS ENTRER ═══
+ok((await appel(SAM, ROUTE, { action: "regarder", id: V })).statut === 200, "(Sam regarde, sans entrer)");
+ok(await attendre(async () => /1 autre regarde, sans entrer/.test(await carte.locator("[data-sans-entrer]").innerText()), 12000), "« 👀 1 autre regarde, sans entrer » sous la salle — jamais son nom");
+ok(!(await carte.locator("[data-gradin]").innerText()).includes("Sam"), "… Sam n'est nommé nulle part");
+await propre("la salle");
+
+// ═══ REPLIER NE FAIT PAS SORTIR ═══
+await carte.locator("[data-replier]").click();
+ok(await attendre(async () => (await carte.locator("[data-gradin]").count()) === 0), "« ▲ Replier la salle » : elle se range");
+ok((await carte.locator("[data-chevron]").innerText()).includes("La salle"), "… « La salle ▾ » : elle y est toujours");
+ok((await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), "… Hugo la voit toujours dans la salle");
+
+// ═══ ELLE GLISSE À LA SUIVANTE : ELLE SORT, QUELQUES SECONDES APRÈS ═══
+await p.locator("[data-fil-videos]").evaluate((f) => f.scrollBy(0, f.querySelector("article[data-video]").offsetHeight + 40));
+ok(await attendre(() => p.evaluate((id) => (window.__yt ?? []).some((x) => x.id !== id && x.etat === 1 && !x.parti), V), 8000), "la vidéo suivante joue");
+const tot = await salleDe(HUGO);
+ok(tot?.dedans.some((x) => x.prenom === "Léa"), "tout de suite : elle est encore là (un retour rapide ne la fait pas clignoter)");
+ok(await attendre(async () => !(await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), 12000), "quelques secondes après : Hugo ne la voit plus dans la salle");
+
+// ═══ L'APPLI EN ARRIÈRE-PLAN : ELLE SORT TOUT DE SUITE ═══
+await p.locator("[data-fil-videos]").evaluate((f) => f.scrollTo(0, 0));
+ok(await attendre(() => p.evaluate((id) => (window.__yt ?? []).some((x) => x.id === id && x.etat === 1 && !x.parti), V), 8000), "revenue sur la vidéo : elle joue de nouveau");
+await carte.locator("[data-rangee]").click();
+ok(await attendre(async () => (await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), 8000), "elle y rentre (en dépliant)");
+await p.evaluate(() => {
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+  document.dispatchEvent(new Event("visibilitychange"));
+});
+ok(await attendre(async () => !(await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), 5000), "l'appli passe en arrière-plan : elle sort tout de suite");
+
+ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.slice(0, 3).join(" | ")})` : ""}`);
+await b.close();
+console.log(echecs ? `\n${echecs} échec(s)` : "\nLa salle d'une vidéo : tout est bon");
+process.exit(echecs ? 1 : 0);

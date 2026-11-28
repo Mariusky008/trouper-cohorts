@@ -17,7 +17,14 @@
  * - « Dis un mot » : il va dans la discussion de la vidéo (💬), à sa seconde.
  *
  * Ce qui vit sur une vidéo (ceux d'avant, les mots) n'est chargé que quand elle approche de l'écran.
- * La présence en direct (« 🔴 12 en direct », la salle qui se déplie) : le lot FV2.
+ *
+ * 🛋️ La salle de la vidéo, en direct (lot FV2 ; la règle du propriétaire) :
+ * - la vidéo qui joue sur l'écran : « je regarde » toutes les 12 s, ce qui se passe dans sa salle toutes les 4 s ;
+ * - « 🔴 12 en direct » en haut : tous ceux qui la regardent en ce moment ;
+ * - la rangée nomme ceux qui sont dans la salle et compte les autres (« 9 autres regardent, sans entrer ») ;
+ * - on entre en dépliant la salle (« Entrer ▾ »), en réagissant ou en disant un mot ; replier ne fait pas sortir ;
+ * - glisser à une autre vidéo fait sortir 4 s après, l'appli en arrière-plan tout de suite ;
+ * - leurs réactions et leurs mots arrivent en direct (le liseré rose), et leurs mots en bulle au-dessus de leur fauteuil.
  */
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ApercuVideo, secondeDeLApercu } from "./apercu-video";
@@ -30,15 +37,20 @@ import { PHRASES_DISCUSSION as PD, lienDiscussion } from "@/lib/direct/discussio
 import { themeDe, type IdTheme } from "@/lib/direct/decouvrir";
 import { PHRASES_FIL } from "@/lib/direct/fil-decouvrir";
 import {
+  FIL_PRESENCE,
   PHRASES_FIL_VIDEOS as P,
   REACTIONS_FIL,
+  enDirect,
   phraseDeLaRangee,
+  phraseDeLaSalle,
   phraseDesProches,
   reactionDuFil,
   vuesLisibles,
   type CarteVideo,
   type DetailsVideo,
+  type EvenementFil,
   type FilVideos as FilVideosVue,
+  type SalleVue,
 } from "@/lib/direct/fil-videos";
 
 /**
@@ -62,6 +74,7 @@ const SALONS = "/api/direct/salons-ouverts";
 
 type Etat = { fil?: FilVideosVue; age?: true; panne?: true } | null;
 type Ecouteur = (t: number) => void;
+type EcouteurSalle = (e: EvenementFil[]) => void;
 const poster = (corps: Record<string, unknown>) => fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
 
 /** (une seule fois par visite : « Ta figurine a réagi : ceux qui la regarderont après toi le verront. ») */
@@ -76,6 +89,16 @@ export function FilVideos() {
   const demandes = useRef(new Set<string>());
   const ecouteurs = useRef(new Map<string, Ecouteur>());
   const boite = useRef<HTMLDivElement>(null);
+  // 🛋️ (lot FV2) la salle de la vidéo qui joue sur l'écran — une seule à la fois
+  const [salles, setSalles] = useState<Record<string, SalleVue>>({});
+  const [actif, setActif] = useState<string | null>(null);
+  const actifRef = useRef<string | null>(null);
+  const ecouteursSalle = useRef(new Map<string, EcouteurSalle>());
+  const sorties = useRef(new Map<string, number>());
+  const sallesRef = useRef(salles);
+  useEffect(() => {
+    sallesRef.current = salles;
+  }, [salles]);
 
   useEffect(() => {
     let fini = false;
@@ -97,13 +120,128 @@ export function FilVideos() {
   useEffect(() => {
     if (!visible) return;
     const id = window.setInterval(() => {
+      let joue: string | null = null;
       for (const [v, f] of ecouteurs.current) {
         const t = secondeDeLApercu(v);
-        if (t !== null) f(t);
+        if (t !== null) {
+          f(t);
+          joue = v;
+        }
+      }
+      // (la vidéo qui joue est celle dont on est dans la salle ; aucune ne joue : on n'est nulle part)
+      if (joue !== actifRef.current) {
+        actifRef.current = joue;
+        setActif(joue);
       }
     }, 250);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearInterval(id);
+      actifRef.current = null;
+      setActif(null);
+    };
   }, [visible]);
+
+  // 👋 sortir d'une salle (une autre vidéo, 4 s après ; l'appli en arrière-plan, tout de suite)
+  const sortir = useCallback((id: string, balise = false) => {
+    const corps = JSON.stringify({ action: "sortir", id });
+    // (l'appli en arrière-plan : une balise, qui part même si la page s'endort — en texte simple, le seul type qu'un
+    // navigateur accepte toujours pour elle ; la route lit le JSON quel que soit le type)
+    const parti = balise && typeof navigator.sendBeacon === "function" && navigator.sendBeacon(ROUTE, corps);
+    if (!parti) void fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: corps, keepalive: true }).catch(() => undefined);
+    setSalles((x) => {
+      if (!x[id]) return x;
+      const reste = { ...x };
+      delete reste[id];
+      return reste;
+    });
+  }, []);
+
+  // 👀 la vidéo qui joue : « je regarde » (toutes les 12 s), ce qui se passe dans sa salle (toutes les 4 s)
+  useEffect(() => {
+    const lesSorties = sorties.current;
+    const sortirDans = (x: string) => {
+      if (lesSorties.has(x)) return;
+      lesSorties.set(
+        x,
+        window.setTimeout(() => {
+          lesSorties.delete(x);
+          sortir(x);
+        }, FIL_PRESENCE.sortieMs),
+      );
+    };
+    // (une seule salle à la fois : celles où l'on était entré, d'une autre vidéo, on en sort dans 4 s)
+    for (const [x, salle] of Object.entries(sallesRef.current)) if (salle.moi && x !== actif) sortirDans(x);
+    const id = actif;
+    if (!id) return;
+    const attente = lesSorties.get(id);
+    if (attente) {
+      window.clearTimeout(attente);
+      lesSorties.delete(id);
+    }
+    let fini = false;
+    let depuis = 0;
+    const recevoir = (salle: SalleVue | undefined) => {
+      if (!salle || fini) return;
+      // (le premier coup d'œil ne rejoue pas les deux dernières minutes : seulement ce qui arrive ensuite)
+      const nouveaux = depuis ? salle.evenements : [];
+      depuis = Math.max(depuis, salle.maintenant);
+      setSalles((x) => ({ ...x, [id]: salle }));
+      if (nouveaux.length) ecouteursSalle.current.get(id)?.(nouveaux);
+    };
+    const lire = (r: Response) => r.json().then((j: { salle?: SalleVue }) => recevoir(j.salle));
+    const regarder = () => poster({ action: "regarder", id }).then(lire).catch(() => undefined);
+    const pouls = () => {
+      if (document.visibilityState !== "visible" || !depuis) return;
+      void fetch(`${ROUTE}?salle=${encodeURIComponent(id)}&depuis=${depuis}`, { cache: "no-store" }).then(lire).catch(() => undefined);
+    };
+    void regarder();
+    const battement = window.setInterval(() => document.visibilityState === "visible" && void regarder(), FIL_PRESENCE.battementMs);
+    const minuteur = window.setInterval(pouls, FIL_PRESENCE.poulsMs);
+    const surVisibilite = () => {
+      if (document.visibilityState === "hidden") depuis = 0;
+      else void regarder();
+    };
+    document.addEventListener("visibilitychange", surVisibilite);
+    return () => {
+      fini = true;
+      window.clearInterval(battement);
+      window.clearInterval(minuteur);
+      document.removeEventListener("visibilitychange", surVisibilite);
+      // (quittée : on en sort dans 4 s, sauf si on y revient d'ici là)
+      sortirDans(id);
+    };
+  }, [actif, sortir]);
+
+  // 🌙 l'appli en arrière-plan : on sort tout de suite de la salle qui joue, et de toute salle où l'on était entré
+  useEffect(() => {
+    const surVisibilite = () => {
+      if (document.visibilityState !== "hidden") return;
+      const ids = new Set(Object.entries(sallesRef.current).flatMap(([x, salle]) => (salle.moi ? [x] : [])));
+      if (actifRef.current) ids.add(actifRef.current);
+      for (const x of ids) sortir(x, true);
+    };
+    document.addEventListener("visibilitychange", surVisibilite);
+    return () => document.removeEventListener("visibilitychange", surVisibilite);
+  }, [sortir]);
+
+  /** 🚪 Entrer dans la salle (la déplier) : tout de suite à l'écran, puis le serveur confirme (ou refuse). */
+  const entrer = useCallback(async (id: string): Promise<string | null> => {
+    setSalles((x) => ({ ...x, [id]: { ...(x[id] ?? { id, dedans: [], regardent: 0, evenements: [], maintenant: 0 }), moi: true } }));
+    const r = await poster({ action: "entrer", id }).catch(() => null);
+    const j = (await r?.json().catch(() => ({}))) as { salle?: SalleVue; error?: string } | undefined;
+    if (r?.ok && j?.salle) {
+      setSalles((x) => ({ ...x, [id]: j.salle as SalleVue }));
+      return null;
+    }
+    setSalles((x) => (x[id] ? { ...x, [id]: { ...x[id], moi: false } } : x));
+    return j?.error ?? P.panne;
+  }, []);
+  /** (réagir, dire un mot : le serveur l'a fait entrer) */
+  const marquerDedans = useCallback((id: string) => setSalles((x) => ({ ...x, [id]: { ...(x[id] ?? { id, dedans: [], regardent: 0, evenements: [], maintenant: 0 }), moi: true } })), []);
+  const ecouterSalle = useCallback((id: string, f: EcouteurSalle | null) => {
+    if (f) ecouteursSalle.current.set(id, f);
+    else ecouteursSalle.current.delete(id);
+  }, []);
 
   const chargerDetails = useCallback((id: string) => {
     if (demandes.current.has(id)) return;
@@ -191,30 +329,50 @@ export function FilVideos() {
 
       {fil &&
         cartes.map((c) => (
-          <Carte key={c.id} c={c} d={details[c.id]} moi={fil.moi.figurine} chargerDetails={chargerDetails} majDetails={majDetails} ecouter={ecouter} />
+          <Carte
+            key={c.id}
+            c={c}
+            d={details[c.id]}
+            salle={salles[c.id]}
+            moi={fil.moi.figurine}
+            chargerDetails={chargerDetails}
+            majDetails={majDetails}
+            ecouter={ecouter}
+            entrer={entrer}
+            marquerDedans={marquerDedans}
+            ecouterSalle={ecouterSalle}
+          />
         ))}
     </div>
   );
 }
 
-type Pop = { k: number; prenom: string; figurine: string | null; e: string };
-type Dit = { k: number; prenom: string; figurine: string | null; texte: string; proche: boolean; moi: boolean; part?: boolean };
+type Pop = { k: number; prenom: string; figurine: string | null; e: string; direct?: boolean };
+type Dit = { k: number; prenom: string; figurine: string | null; texte: string; proche: boolean; moi: boolean; part?: boolean; direct?: boolean };
 let numero = 0;
 
 function Carte({
   c,
   d,
+  salle,
   moi,
   chargerDetails,
   majDetails,
   ecouter,
+  entrer,
+  marquerDedans,
+  ecouterSalle,
 }: {
   c: CarteVideo;
   d: DetailsVideo | undefined;
+  salle: SalleVue | undefined;
   moi: string | null;
   chargerDetails: (id: string) => void;
   majDetails: (id: string, f: (d: DetailsVideo) => DetailsVideo) => void;
   ecouter: (id: string, f: Ecouteur | null) => void;
+  entrer: (id: string) => Promise<string | null>;
+  marquerDedans: (id: string) => void;
+  ecouterSalle: (id: string, f: EcouteurSalle | null) => void;
 }) {
   const art = useRef<HTMLElement>(null);
   const video = useRef<HTMLDivElement>(null);
@@ -228,6 +386,10 @@ function Carte({
   const [texte, setTexte] = useState("");
   const [accord, setAccord] = useState(false);
   const [occupe, setOccupe] = useState(false);
+  // 🛋️ (lot FV2) la salle dépliée ; les bulles au-dessus des fauteuils ; la dernière réaction de chacun
+  const [deplie, setDeplie] = useState(false);
+  const [paroles, setParoles] = useState<Record<string, string>>({});
+  const [emojis, setEmojis] = useState<Record<string, string>>({});
   const theme = themeDe(c.theme);
 
   // (elle approche de l'écran : ce qui vit sur elle arrive)
@@ -292,6 +454,27 @@ function Carte({
     return () => ecouter(c.id, null);
   }, [c.id, ecouter, pop, dire]);
 
+  // 🔴 (lot FV2) ce qui se passe dans la salle, en direct : leurs réactions et leurs mots, tout de suite
+  useEffect(() => {
+    ecouterSalle(c.id, (evenements) => {
+      for (const e of evenements) {
+        if (e.sorte === "reaction") {
+          const em = reactionDuFil(e.reaction)?.e;
+          if (!em) continue;
+          pop({ prenom: e.prenom, figurine: e.figurine, e: em, direct: true });
+          setEmojis((x) => ({ ...x, [e.cle]: em }));
+        } else {
+          dire({ prenom: e.prenom, figurine: e.figurine, texte: e.texte, proche: e.proche, moi: false, direct: true });
+          // (son mot est aussi dans la discussion de la vidéo : 💬 le compte)
+          majDetails(c.id, (x) => ({ ...x, coms: x.coms + 1 }));
+          setParoles((x) => ({ ...x, [e.cle]: e.texte }));
+          window.setTimeout(() => setParoles((x) => (x[e.cle] === e.texte ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== e.cle)) : x)), 3500);
+        }
+      }
+    });
+    return () => ecouterSalle(c.id, null);
+  }, [c.id, ecouterSalle, pop, dire, majDetails]);
+
   const reagir = async (cle: string) => {
     const r = reactionDuFil(cle);
     if (!r) return;
@@ -305,6 +488,7 @@ function Carte({
     const rep = await poster({ action: "reagir", id: c.id, t: Math.round(t * 10) / 10, cle }).catch(() => null);
     const j = (await rep?.json().catch(() => ({}))) as { garde?: boolean; error?: string } | undefined;
     if (!rep?.ok) return setNote(j?.error ?? P.panne);
+    marquerDedans(c.id);
     majDetails(c.id, (x) => ({ ...x, reagi: x.miennes.length ? x.reagi : x.reagi + 1, miennes: [...x.miennes, { t, cle: r.cle }] }));
     if (!premiereReactionDite || j?.garde === false) {
       premiereReactionDite = true;
@@ -327,10 +511,27 @@ function Carte({
     setTexte("");
     setNote("");
     ditsALInstant.current.add(j.ecrit.id);
+    marquerDedans(c.id);
+    setParoles((x) => ({ ...x, toi: t0 }));
+    window.setTimeout(() => setParoles((x) => (x.toi === t0 ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== "toi")) : x)), 3500);
     dire({ prenom: "Toi", figurine: moi, texte: t0, proche: false, moi: true });
     majDetails(c.id, (x) => ({ ...x, coms: x.coms + 1, mots: [...x.mots, { id: j.ecrit!.id, q: "", prenom: "Toi", texte: t0, t, le: Date.now(), moi: true, proche: false, figurine: moi }] }));
   };
 
+  // 🛋️ (lot FV2) la salle, là maintenant ; dépliée seulement quand on y est (déplier, c'est entrer)
+  const dedans = Boolean(salle?.moi);
+  const ouverte = deplie && dedans;
+  const direct = enDirect(salle);
+  const phraseLive = salle ? phraseDeLaSalle(salle.dedans.map((x) => x.prenom), salle.regardent, dedans) : null;
+  const basculer = async () => {
+    if (ouverte) return setDeplie(false);
+    setDeplie(true);
+    const refus = await entrer(c.id);
+    if (refus) {
+      setDeplie(false);
+      setNote(refus);
+    }
+  };
   // (la rangée : ceux qui ont réagi, toi d'abord si tu as réagi)
   const avecToi = Boolean(maReaction || d?.miennes.length);
   const monEmoji = maReaction ?? (d?.miennes.length ? reactionDuFil(d.miennes[d.miennes.length - 1].cle)?.e : undefined);
@@ -346,9 +547,15 @@ function Carte({
             {theme.e} {theme.court}
           </span>
         )}
-        <span className={`fv-raison${c.raison.sorte === "proches" ? " proches" : ""}`} data-raison-texte>
-          {raison}
-        </span>
+        {direct > 0 ? (
+          <span className="fv-direct" data-en-direct>
+            {P.enDirect(direct)}
+          </span>
+        ) : (
+          <span className={`fv-raison${c.raison.sorte === "proches" ? " proches" : ""}`} data-raison-texte>
+            {raison}
+          </span>
+        )}
       </header>
 
       <div ref={video} className={`fv-video${c.hauteur ? " haute" : ""}${grand ? " recadree" : ""}`} data-fv-video>
@@ -357,7 +564,7 @@ function Carte({
         <ApercuVideo id={c.id} />
         <div className="fv-pops" aria-hidden="true">
           {pops.map((x, i) => (
-            <span key={x.k} className="fv-pop" style={{ bottom: `${20 + (i % 3) * 16}%` }} data-pop>
+            <span key={x.k} className={`fv-pop${x.direct ? " direct" : ""}`} style={{ bottom: `${20 + (i % 3) * 16}%` }} data-pop>
               <Tete src={x.figurine} prenom={x.prenom} />
               <small>{x.prenom}</small>
               <b>{x.e}</b>
@@ -366,7 +573,7 @@ function Carte({
         </div>
         <div className="fv-dits" aria-live="polite">
           {dits.map((x) => (
-            <p key={x.k} className={`fv-dit${x.part ? " part" : ""}${x.proche ? " proche" : ""}`} data-dit>
+            <p key={x.k} className={`fv-dit${x.part ? " part" : ""}${x.proche ? " proche" : ""}${x.direct ? " direct" : ""}`} data-dit>
               <Tete src={x.figurine} prenom={x.prenom} />
               <span>
                 <b>{x.prenom}</b> {x.texte}
@@ -400,8 +607,25 @@ function Carte({
         )}
       </div>
 
-      <div className="fv-rangee" data-rangee>
+      <button type="button" className="fv-rangee" data-rangee aria-expanded={ouverte} onClick={() => void basculer()}>
         <span className="fv-tetes">
+          {phraseLive !== null ? (
+            <>
+              {dedans && (
+                <span className="toi direct" title="Toi">
+                  <Tete src={moi} prenom="Toi" />
+                  {monEmoji && <i>{monEmoji}</i>}
+                </span>
+              )}
+              {(salle?.dedans ?? []).slice(0, dedans ? 4 : 5).map((x) => (
+                <span key={x.cle} className={`direct${x.proche ? " proche" : ""}`} title={x.prenom}>
+                  <Tete src={x.figurine} prenom={x.prenom} />
+                  {emojis[x.cle] && <i>{emojis[x.cle]}</i>}
+                </span>
+              ))}
+            </>
+          ) : (
+            <>
           {avecToi && (
             <span className="toi" title="Toi">
               <Tete src={moi} prenom="Toi" />
@@ -414,11 +638,20 @@ function Carte({
               {a.reactions.length > 0 && <i>{reactionDuFil(a.reactions[a.reactions.length - 1].cle)?.e}</i>}
             </span>
           ))}
+            </>
+          )}
         </span>
         <span className="fv-rangee-texte" data-rangee-texte>
-          {d ? phraseDeLaRangee((d.avant ?? []).map((a) => a.prenom), d.reagi, avecToi) : ""}
+          {phraseLive ?? (d ? phraseDeLaRangee((d.avant ?? []).map((a) => a.prenom), d.reagi, avecToi) : "")}
         </span>
-      </div>
+        <span className="fv-chevron" data-chevron aria-hidden="true">
+          {ouverte ? P.replier : dedans ? P.laSalle : P.entrer}
+        </span>
+      </button>
+
+      {ouverte && salle && (
+        <Gradin salle={salle} d={d} moi={moi} monEmoji={monEmoji} paroles={paroles} emojis={emojis} onReplier={() => setDeplie(false)} />
+      )}
 
       <div className="fv-actions">
         {REACTIONS_FIL.map((r) => (
@@ -427,7 +660,7 @@ function Carte({
           </button>
         ))}
         <a className="fv-com" href={lienDiscussion(c.id)} data-discussion-video={c.id} aria-label={P.discussion}>
-          💬 {d?.coms ?? ""}
+          💬 {d?.coms ? d.coms : ""}
         </a>
       </div>
 
@@ -468,6 +701,94 @@ function Carte({
         {sous && <small>{sous}</small>}
       </div>
     </article>
+  );
+}
+
+/**
+ * 🛋️ (lot FV2) La salle dépliée, sous la vidéo qui continue au-dessus : chacun dans son fauteuil, en gradin.
+ * - toi au premier rang ;
+ * - ceux qui sont là maintenant brillent ;
+ * - ceux qui l'ont vue plus tôt disent quand (seulement ce qu'ils y ont fait : jamais assis comme s'ils étaient là) ;
+ * - les autres fauteuils restent vides ;
+ * - leurs mots en bulle au-dessus d'eux.
+ */
+type Siege = { cle: string; prenom: string; figurine: string | null; la: boolean; quand: string; proche: boolean; emoji?: string };
+function Gradin({
+  salle,
+  d,
+  moi,
+  monEmoji,
+  paroles,
+  emojis,
+  onReplier,
+}: {
+  salle: SalleVue;
+  d: DetailsVideo | undefined;
+  moi: string | null;
+  monEmoji: string | undefined;
+  paroles: Record<string, string>;
+  emojis: Record<string, string>;
+  onReplier: () => void;
+}) {
+  const ici = new Set(salle.dedans.map((x) => x.cle));
+  const autres: (Siege | null)[] = [
+    ...salle.dedans.map((x) => ({ cle: x.cle, prenom: x.prenom, figurine: x.figurine, la: true, quand: P.laMaintenant, proche: x.proche, emoji: emojis[x.cle] })),
+    ...(d?.avant ?? [])
+      .filter((a) => !ici.has(a.cle))
+      .map((a) => ({
+        cle: a.cle,
+        prenom: a.prenom,
+        figurine: a.figurine,
+        la: false,
+        quand: salle.maintenant ? P.ilYa(Math.max(0, salle.maintenant - a.vu)) : "",
+        proche: a.proche,
+        emoji: reactionDuFil(a.reactions[a.reactions.length - 1]?.cle)?.e,
+      })),
+  ].slice(0, FIL_PRESENCE.fauteuils - 1);
+  while (autres.length < FIL_PRESENCE.fauteuils - 1) autres.push(null);
+  const toi: Siege = { cle: "toi", prenom: P.toi, figurine: moi, la: true, quand: P.laMaintenant, proche: false, emoji: monEmoji };
+  const fauteuil = (x: Siege | null, k: number) =>
+    x ? (
+      <div key={x.cle} className={`fv-siege${x.la ? " la" : ""}${x.proche ? " proche" : ""}`} data-siege={x.cle}>
+        <span className="fv-fauteuil" />
+        {paroles[x.cle] && (
+          <span className="fv-parole" data-parole>
+            {paroles[x.cle]}
+          </span>
+        )}
+        {x.figurine ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="fv-assise" src={x.figurine} alt="" draggable={false} />
+        ) : (
+          <span className="fv-assise fv-initiale">{(x.prenom.trim().charAt(0) || "?").toUpperCase()}</span>
+        )}
+        {x.emoji && <span className="fv-bulle">{x.emoji}</span>}
+        <small>{x.prenom}</small>
+        <span className="fv-quand">{x.quand}</span>
+      </div>
+    ) : (
+      <div key={`vide-${k}`} className="fv-siege vide" data-siege-vide>
+        <span className="fv-fauteuil" />
+      </div>
+    );
+  return (
+    <div className="fv-gradin" data-gradin>
+      <div className="fv-rang arriere">{autres.slice(3, 6).map((x, k) => fauteuil(x, k + 3))}</div>
+      <div className="fv-rang">
+        {fauteuil(autres[0], 0)}
+        {fauteuil(autres[1], 1)}
+        {fauteuil(toi, -1)}
+        {fauteuil(autres[2], 2)}
+      </div>
+      {salle.regardent > 0 && (
+        <p className="fv-silence" data-sans-entrer>
+          {P.sansEntrer(salle.regardent)}
+        </p>
+      )}
+      <button type="button" className="fv-replier" data-replier onClick={onReplier}>
+        {P.replierLaSalle}
+      </button>
+    </div>
   );
 }
 
@@ -522,7 +843,31 @@ export const STYLES_FIL_VIDEOS = `
 .fv-grand{position:absolute;left:8px;top:8px;z-index:3;min-height:32px;padding:0 10px;border:0;border-radius:999px;background:rgba(11,4,9,.66);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .fv-rond{width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 15%;background:#3a1530;flex:none}
 .fv-initiale{display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#FBF3EA}
-.fv-rangee{display:flex;align-items:center;gap:8px;padding:10px 16px 2px;min-height:40px}
+.fv-rangee{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:10px 16px 2px;min-height:44px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fv-chevron{flex:none;margin-left:auto;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);font-size:11.5px;font-weight:800;color:#FFB3D9;white-space:nowrap}
+.fv-direct{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;background:rgba(255,46,154,.16);color:#FFB3D9;font-weight:800}
+.fv-direct::before{content:"";width:7px;height:7px;border-radius:50%;background:#FF2E9A;animation:fv-bat 1.2s infinite}
+@keyframes fv-bat{50%{opacity:.35}}
+.fv-tetes>span.direct{box-shadow:0 0 0 2px #FF2E9A}
+.fv-pop.direct,.fv-dit.direct{box-shadow:0 0 0 1.5px rgba(255,46,154,.75)}
+.fv-gradin{margin:8px 0 2px;padding:30px 8px 10px;background:radial-gradient(120% 90% at 50% 0%,rgba(255,46,154,.18),transparent 70%),linear-gradient(180deg,#22091B,#170812);border-block:1px solid rgba(255,255,255,.08);animation:fv-deplie .35s cubic-bezier(.3,.9,.3,1)}
+@keyframes fv-deplie{from{opacity:0;transform:translateY(-8px)}}
+.fv-rang{display:flex;justify-content:center;gap:2px}
+.fv-rang.arriere{transform:scale(.84);transform-origin:50% 100%;margin-bottom:-8px;opacity:.85}
+.fv-siege{position:relative;width:64px;min-height:96px;display:flex;flex-direction:column;align-items:center}
+.fv-fauteuil{position:absolute;left:5px;right:5px;top:34px;height:30px;border-radius:12px 12px 7px 7px;background:linear-gradient(#6b2f55,#4a1d3c);box-shadow:inset 0 -6px 0 rgba(0,0,0,.25)}
+.fv-siege.vide .fv-fauteuil{background:none;border:2px dashed rgba(255,255,255,.22)}
+.fv-assise{position:relative;height:62px;width:auto;max-width:60px;object-fit:contain;-webkit-user-drag:none}
+span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;background:#3a1530}
+.fv-siege.la .fv-assise{filter:drop-shadow(0 0 6px rgba(255,46,154,.85))}
+.fv-siege small{position:relative;font-size:10.5px;font-weight:800;line-height:1.2;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fv-siege.proche small{color:#F2C46B}
+.fv-quand{font-size:9px;color:#C9AFC0;line-height:1.2;white-space:nowrap}
+.fv-siege.la .fv-quand{color:#FFB3D9;font-weight:800}
+.fv-bulle{position:absolute;top:-12px;right:4px;z-index:2;font-size:17px}
+.fv-parole{position:absolute;bottom:calc(100% - 4px);left:50%;z-index:3;transform:translateX(-50%);max-width:150px;padding:4px 9px;border-radius:12px 12px 12px 3px;background:#FBF3EA;color:#22091B;font-size:10.5px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:fv-entre .3s ease-out}
+.fv-silence{margin:8px 0 0;text-align:center;font-size:11.5px;color:#C9AFC0}
+.fv-replier{display:block;margin:8px auto 0;min-height:34px;padding:0 14px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:#FBF3EA;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .fv-tetes{display:flex;flex:none}
 .fv-tetes>span{position:relative;margin-left:-8px;border-radius:50%;border:2px solid #0B0409}
 .fv-tetes>span:first-child{margin-left:0}
@@ -547,5 +892,5 @@ export const STYLES_FIL_VIDEOS = `
 .fv-infos{display:flex;flex-direction:column;gap:2px;padding:10px 16px 0;min-width:0}
 .fv-infos b{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
 .fv-infos small{font-size:12.5px;color:#C9AFC0}
-@media (prefers-reduced-motion:reduce){.fv-pop,.fv-dit,.fv-attente span{animation:none}}
+@media (prefers-reduced-motion:reduce){.fv-pop,.fv-dit,.fv-attente span,.fv-direct::before,.fv-gradin,.fv-parole{animation:none}}
 `;
