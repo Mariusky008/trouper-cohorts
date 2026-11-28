@@ -140,8 +140,10 @@ export function FilVideos() {
   // 👋 sortir d'une salle (une autre vidéo, 4 s après ; l'appli en arrière-plan, tout de suite)
   const sortir = useCallback((id: string, balise = false) => {
     const corps = JSON.stringify({ action: "sortir", id });
-    if (balise && typeof navigator.sendBeacon === "function") navigator.sendBeacon(ROUTE, new Blob([corps], { type: "application/json" }));
-    else void fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: corps, keepalive: true }).catch(() => undefined);
+    // (l'appli en arrière-plan : une balise, qui part même si la page s'endort — en texte simple, le seul type qu'un
+    // navigateur accepte toujours pour elle ; la route lit le JSON quel que soit le type)
+    const parti = balise && typeof navigator.sendBeacon === "function" && navigator.sendBeacon(ROUTE, corps);
+    if (!parti) void fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: corps, keepalive: true }).catch(() => undefined);
     setSalles((x) => {
       if (!x[id]) return x;
       const reste = { ...x };
