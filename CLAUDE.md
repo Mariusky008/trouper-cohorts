@@ -27,7 +27,9 @@ figurine partout ; le bouton « ✨ Ma figurine » de Ma maison), lisez d'abord 
 
 **Si vous travaillez sur « Découvrir »** (ma télé du jour dans ma pièce, les passions, les salons ouverts par thème),
 lisez d'abord `docs/univers/decouvrir.md`. **Le fil « de pièce en pièce »** (l'onglet Découvrir depuis le 23 novembre
-2026 : on glisse de pièce en pièce, sa figurine au bord) : `docs/univers/fil.md`.
+2026 : on glisse de pièce en pièce, sa figurine au bord) : `docs/univers/fil.md`. **Le fil des vidéos du jour** (décidé le
+28 novembre 2026 pour le remplacer : les vidéos en grand, les autres qui réagissent à leur seconde, la salle qui se
+déplie ; `?fil=videos`) : `docs/univers/fil-videos.md`.
 
 **Si vous travaillez sur les discussions attachées aux vidéos** (la discussion d'une vidéo qui continue après le salon,
 les cercles 👯 Mes proches / 👥 Mon groupe / 🌍 Tous, le suivi, Activité et la cloche 🛎️), lisez d'abord
