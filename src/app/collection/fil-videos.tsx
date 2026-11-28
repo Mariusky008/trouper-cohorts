@@ -465,13 +465,15 @@ function Carte({
           setEmojis((x) => ({ ...x, [e.cle]: em }));
         } else {
           dire({ prenom: e.prenom, figurine: e.figurine, texte: e.texte, proche: e.proche, moi: false, direct: true });
+          // (son mot est aussi dans la discussion de la vidéo : 💬 le compte)
+          majDetails(c.id, (x) => ({ ...x, coms: x.coms + 1 }));
           setParoles((x) => ({ ...x, [e.cle]: e.texte }));
           window.setTimeout(() => setParoles((x) => (x[e.cle] === e.texte ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== e.cle)) : x)), 3500);
         }
       }
     });
     return () => ecouterSalle(c.id, null);
-  }, [c.id, ecouterSalle, pop, dire]);
+  }, [c.id, ecouterSalle, pop, dire, majDetails]);
 
   const reagir = async (cle: string) => {
     const r = reactionDuFil(cle);
@@ -658,7 +660,7 @@ function Carte({
           </button>
         ))}
         <a className="fv-com" href={lienDiscussion(c.id)} data-discussion-video={c.id} aria-label={P.discussion}>
-          💬 {d?.coms ?? ""}
+          💬 {d?.coms ? d.coms : ""}
         </a>
       </div>
 
@@ -860,7 +862,7 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-siege.la .fv-assise{filter:drop-shadow(0 0 6px rgba(255,46,154,.85))}
 .fv-siege small{position:relative;font-size:10.5px;font-weight:800;line-height:1.2;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fv-siege.proche small{color:#F2C46B}
-.fv-quand{font-size:9px;color:#C9AFC0;line-height:1.2}
+.fv-quand{font-size:9px;color:#C9AFC0;line-height:1.2;white-space:nowrap}
 .fv-siege.la .fv-quand{color:#FFB3D9;font-weight:800}
 .fv-bulle{position:absolute;top:-12px;right:4px;z-index:2;font-size:17px}
 .fv-parole{position:absolute;bottom:calc(100% - 4px);left:50%;z-index:3;transform:translateX(-50%);max-width:150px;padding:4px 9px;border-radius:12px 12px 12px 3px;background:#FBF3EA;color:#22091B;font-size:10.5px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:fv-entre .3s ease-out}

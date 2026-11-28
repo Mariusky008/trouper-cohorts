@@ -140,6 +140,7 @@ ok(await attendre(async () => (await salleDe(HUGO))?.dedans.some((x) => x.prenom
 ok((await appel(HUGO, ROUTE, { action: "dire", id: V, t: 3, texte: "Salut Léa !", accord: true })).statut === 200, "(Hugo dit un mot)");
 ok(await attendre(async () => (await carte.locator("[data-dit].direct", { hasText: "Salut Léa" }).count()) === 1, 12000), "son mot arrive en direct sur la vidéo (le liseré rose)");
 ok(await attendre(async () => /Salut Léa/.test(await carte.locator(".fv-siege", { hasText: "Hugo" }).locator("[data-parole]").innerText()), 3000), "… et en bulle au-dessus de son fauteuil");
+ok(/💬\s*1/.test(await carte.locator("[data-discussion-video]").innerText()), "… et la discussion de la vidéo le compte (💬 1)");
 await p.screenshot({ path: `${D}/fil-salle-2-salle.png` });
 ok((await appel(HUGO, ROUTE, { action: "reagir", id: V, t: 4, cle: "rire" })).statut === 200, "(Hugo réagit 😂)");
 ok(await attendre(async () => (await carte.locator("[data-pop].direct", { hasText: "Hugo" }).count()) >= 1, 12000), "sa réaction passe en direct sur la vidéo");
