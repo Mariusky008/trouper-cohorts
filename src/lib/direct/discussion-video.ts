@@ -93,6 +93,8 @@ export type EcritVu = {
   repond?: { id: string; prenom: string };
   /** « vu dans le salon … » */
   de?: string;
+  /** 🎞️ (le fil des vidéos, lot FV1) dit pendant la vidéo : sa seconde — il repasse sur la vidéo à ce moment-là */
+  t?: number;
   moi: boolean;
   proche: boolean;
   figurine: { src: string } | null;

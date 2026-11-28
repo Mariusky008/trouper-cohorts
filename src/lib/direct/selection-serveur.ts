@@ -78,8 +78,11 @@ export async function details(ids: string[], o: { min?: number; max?: number } =
         contentDetails?: { duration?: string; contentRating?: { ytRating?: string } };
         status?: { embeddable?: boolean; privacyStatus?: string };
         statistics?: { viewCount?: string };
+        player?: { embedWidth?: string | number; embedHeight?: string | number };
       }[];
-    }>("videos", { part: "snippet,contentDetails,status,statistics", id: ids.slice(i, i + 50).join(",") });
+      // (🎞️ le fil des vidéos, lot FV1 : avec `maxWidth`, YouTube dit la taille du lecteur — plus haute que large, c'est
+      // une vidéo en hauteur, qui prend tout l'écran)
+    }>("videos", { part: "snippet,contentDetails,status,statistics,player", maxWidth: "720", id: ids.slice(i, i + 50).join(",") });
     for (const v of j.items ?? []) {
       const titre = s(v.snippet?.title);
       const duree = dureeIso(v.contentDetails?.duration);
@@ -89,7 +92,8 @@ export async function details(ids: string[], o: { min?: number; max?: number } =
       if (duree < min || duree > max || !titre || MOTS_EXCLUS.test(titre)) continue;
       const chaineId = s(v.snippet?.channelId);
       const vues = Number(v.statistics?.viewCount);
-      l.push({ id: v.id, titre: titre.slice(0, 140), chaine: s(v.snippet?.channelTitle).slice(0, 80), duree, publiee: s(v.snippet?.publishedAt), ...(Number.isFinite(vues) && vues >= 0 && v.statistics?.viewCount ? { vues: Math.round(vues) } : {}), ...(/^UC[\w-]{22}$/.test(chaineId) ? { chaineId } : {}) });
+      const hauteur = Number(v.player?.embedHeight) > Number(v.player?.embedWidth) * 1.1;
+      l.push({ id: v.id, titre: titre.slice(0, 140), chaine: s(v.snippet?.channelTitle).slice(0, 80), duree, publiee: s(v.snippet?.publishedAt), ...(Number.isFinite(vues) && vues >= 0 && v.statistics?.viewCount ? { vues: Math.round(vues) } : {}), ...(/^UC[\w-]{22}$/.test(chaineId) ? { chaineId } : {}), ...(hauteur ? { hauteur: true as const } : {}) });
     }
   }
   return l;

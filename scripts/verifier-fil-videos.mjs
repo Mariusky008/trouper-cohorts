@@ -1,0 +1,94 @@
+// 🎞️ L'ORDRE DU FIL DES VIDÉOS (lot FV1, 28 novembre 2026), SANS TÉLÉPHONE — `src/lib/direct/fil-videos.ts`
+// (`ordreDesVideos`, `themesDuFiltre`, les phrases).
+//
+// Ce qui se vérifie ici :
+//   · l'ordre voulu par le propriétaire (« Oui pour les cinq ») : ce que ses proches ont aimé, puis ses passions, puis le
+//     plus regardé du jour, mélangés (un de ses proches, deux de ses passions, un du plus regardé, et on recommence) ;
+//   · jamais deux vidéos du même thème de suite, quand on peut l'éviter ;
+//   · rien ne se perd ni ne se double (une vidéo dans deux thèmes n'y est qu'une fois) ;
+//   · le filtre : ses passions d'abord, puis les autres thèmes qui ont des vidéos ;
+//   · les phrases : « Léa a réagi », « Toi, Léa et 9 autres ont réagi », les vues ; jamais le mot interdit.
+//
+//   node scripts/verifier-fil-videos.mjs
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const exige = createRequire(import.meta.url);
+const ts = exige("typescript");
+// (le fichier et ce qu'il importe de `src/lib/direct/`, transpilés à la volée — rien d'autre)
+const charges = new Map();
+function charger(fichier) {
+  if (charges.has(fichier)) return charges.get(fichier).exports;
+  const js = ts.transpileModule(readFileSync(fichier, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const boite = { exports: {} };
+  charges.set(fichier, boite);
+  new Function("exports", "module", "require", js)(boite.exports, boite, (x) => {
+    if (!x.startsWith("./")) throw new Error(`import inattendu : ${x}`);
+    return charger(path.join(path.dirname(fichier), `${x}.ts`));
+  });
+  return boite.exports;
+}
+const F = charger("src/lib/direct/fil-videos.ts");
+
+let echecs = 0;
+const ok = (c, m) => {
+  if (!c) echecs++;
+  console.log(c ? "  ok  " : "ÉCHEC ", m);
+};
+
+// (des vidéos réduites à ce que l'ordre regarde : leur id, leurs vues)
+const v = (id, vues) => ({ id, titre: id, chaine: "c", duree: 60, vues });
+const parTheme = {
+  foot: [v("foot-a", 900), v("foot-b", 500), v("foot-c", 100)],
+  cuisine: [v("cuis-a", 300), v("cuis-b", 200)],
+  humour: [v("hum-a", 5000), v("hum-b", 4000), v("hum-c", 10)],
+  musique: [v("mus-a", 8000), v("foot-a", 1)],
+  animaux: [v("ani-a", 700)],
+};
+const fil = F.ordreDesVideos({ parTheme, passions: ["foot", "cuisine"], aimees: { "hum-b": ["Léa"], "ani-a": ["Léa", "Hugo"] } });
+const ids = fil.map((c) => c.id);
+console.log("  (l'ordre : " + ids.join(", ") + ")");
+
+// ═══ RIEN NE SE PERD, RIEN NE SE DOUBLE ═══
+ok(ids.length === 10 && new Set(ids).size === 10, `toutes les vidéos, une fois chacune (${ids.length} : foot-a, dans deux thèmes, compte une fois)`);
+ok(fil.find((c) => c.id === "foot-a")?.theme === "foot", "une vidéo dans deux thèmes reste dans le premier (foot-a : foot, pas musique)");
+
+// ═══ L'ORDRE ═══
+ok(ids[0] === "ani-a" && fil[0].raison.sorte === "proches" && fil[0].raison.prenoms.join(",") === "Léa,Hugo", "d'abord ce que ses proches ont aimé (le plus de proches d'abord) : « Léa et Hugo »");
+ok(fil[1].raison.sorte === "passion" && fil[2].raison.sorte === "passion", "puis deux de ses passions");
+ok(fil[1].id === "foot-a" && fil[2].id === "cuis-a", "… à tour de rôle, la plus regardée de chaque passion d'abord (foot-a, puis cuis-a)");
+ok(fil[3].raison.sorte === "tendance" && fil[3].id === "mus-a", "puis le plus regardé du jour (mus-a, 8 000 vues)");
+ok(fil[4].id === "hum-b" && fil[4].raison.sorte === "proches", "et on recommence : ce que Léa a aimé (hum-b)");
+const premiers = ids.slice(0, 8).join(",");
+ok(premiers === "ani-a,foot-a,cuis-a,mus-a,hum-b,foot-b,cuis-b,hum-a", `le mélange, motif après motif (${premiers})`);
+ok(
+  fil.every((c, i) => i === 0 || c.theme !== fil[i - 1].theme || !fil.slice(i).some((x) => x.theme !== c.theme)),
+  "jamais deux vidéos du même thème de suite, quand il en reste d'un autre",
+);
+
+// ═══ SANS PROCHES, SANS PASSIONS ═══
+const seul = F.ordreDesVideos({ parTheme: { humour: [v("h1", 3), v("h2", 2), v("h3", 1)], foot: [v("f1", 10)] }, passions: [], aimees: {} });
+ok(seul.map((c) => c.id).join(",") === "f1,h1,h2,h3" && seul.every((c) => c.raison.sorte === "tendance"), "sans proches ni passions : le plus regardé ; d'un seul thème à la fin, elles se suivent");
+const sansVues = F.ordreDesVideos({ parTheme: { foot: [{ id: "x", titre: "x", chaine: "c", duree: 60 }, v("y", 1)] }, passions: [], aimees: {} });
+ok(sansVues[0].id === "y" && sansVues.length === 2, "une vidéo sans ses vues passe après celles qui les ont");
+ok(F.ordreDesVideos({ parTheme: {}, passions: ["foot"], aimees: { z: ["Léa"] } }).length === 0, "pas de vidéos : un fil vide (et ce que Léa a aimé hors du fil n'y entre pas)");
+
+// ═══ LE FILTRE ═══
+const themes = F.themesDuFiltre(fil, ["cuisine", "foot", "jeux"]);
+ok(themes.join(",") === "cuisine,foot,musique,humour,animaux", `le filtre : ses passions d'abord (celles qui ont des vidéos), puis les autres dans l'ordre du catalogue (${themes.join(",")})`);
+
+// ═══ LES PHRASES ═══
+ok(F.phraseDesProches(["Léa"]) === "Léa a réagi" && F.phraseDesProches(["Léa", "Hugo"]) === "Léa et Hugo ont réagi" && F.phraseDesProches(["Léa", "Hugo", "Sam"]) === "Léa, Hugo et Sam ont réagi", "« Léa a réagi », « Léa et Hugo ont réagi », « Léa, Hugo et Sam ont réagi »");
+ok(F.phraseDeLaRangee(["Léa", "Hugo"], 12, true) === "Toi, Léa et 10 autres ont réagi", `la rangée, toi d'abord : « ${F.phraseDeLaRangee(["Léa", "Hugo"], 12, true)} »`);
+ok(F.phraseDeLaRangee(["Léa", "Hugo"], 11, false) === "Léa, Hugo et 9 autres ont réagi", `la rangée : « ${F.phraseDeLaRangee(["Léa", "Hugo"], 11, false)} »`);
+ok(F.phraseDeLaRangee(["Léa"], 1, false) === "Léa a réagi" && F.phraseDeLaRangee([], 1, true) === "Tu as réagi" && F.phraseDeLaRangee(["Léa"], 2, true) === "Toi et Léa ont réagi", "la rangée à un ou deux");
+ok(F.phraseDeLaRangee([], 0, false) === F.PHRASES_FIL_VIDEOS.personne && F.phraseDeLaRangee([], 3, false) === "3 ont réagi", "personne : « Sois le premier à réagir » ; des gens qu'on ne montre pas : « 3 ont réagi »");
+ok(F.vuesLisibles(1_234_567) === "1,2 M de vues" && F.vuesLisibles(860_400) === "860 k vues" && F.vuesLisibles(412) === "412 vues" && F.vuesLisibles(1) === "1 vue" && F.vuesLisibles(undefined) === "", "les vues : « 1,2 M de vues », « 860 k vues », « 412 vues »");
+ok(F.PHRASES_FIL_VIDEOS.pourToi("foot") === "Pour toi : ⚽ Foot et sport", "« Pour toi : ⚽ Foot et sport »");
+const phrases = JSON.stringify(F.PHRASES_FIL_VIDEOS) + [1, 30, 90, 600, 3000].map((m) => F.PHRASES_FIL_VIDEOS.ilYa(m * 60_000)).join(" ");
+ok(!/exemple/i.test(phrases), "jamais le mot interdit dans les phrases du fil");
+ok(F.REACTIONS_FIL.length === 6 && F.reactionDuFil("rire")?.e === "😂" && !F.reactionDuFil("feu"), "les réactions : celles des salons (😂 ❤️ 😱 😠 😢 👏), la même mémoire");
+
+console.log(echecs ? `\n${echecs} échec(s).` : "\nL'ordre du fil des vidéos : tout est bon.");
+process.exit(echecs ? 1 : 0);

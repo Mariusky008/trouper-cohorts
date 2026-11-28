@@ -1066,6 +1066,8 @@ http
       // l'identifiant vient des mots cherchés (les mêmes mots, les mêmes vidéos) ; leur fiche (`/youtube/videos`) : la 4e
       // de chaque recherche parle de bière, la 5e dure 45 minutes, la 7e ne se lit pas ailleurs (elles ne doivent pas
       // passer) ; les autres durent 2 min 30. Une clé qui n'est pas « faux » : 403. `/__youtube` : les recherches reçues.
+      // 🎞️ (le fil des vidéos, lot FV1) Avec `maxWidth`, la taille du lecteur : la 2e de chaque recherche est en hauteur
+      // (405 × 720), les autres en largeur.
       // 📺 LES CHAÎNES (le lot D8) : `/youtube/channels` (par `forHandle` — « @introuvable » n'existe pas — ou par `id`) ;
       // `/youtube/playlistItems` (la liste « mises en ligne » `UU…` : huit vidéos `<racine><k>c`). Dans leur fiche, la 3e
       // est réservée aux adultes, la 6e dure 40 s, la 8e a dix jours (elles ne doivent pas passer) ; la 5e dure 45 min
@@ -1115,6 +1117,7 @@ http
               snippet: { title: k === 3 ? "Dégustation de bière entre amis" : `Vidéo d’essai ${id}`, channelTitle: deChaine ? chainesConnues.get(deChaine) || "La chaîne d’essai" : "La chaîne d’essai", channelId, publishedAt, liveBroadcastContent: "none" },
               contentDetails: { duration: k === 4 ? "PT45M" : deChaine && k === 5 ? "PT40S" : "PT2M30S", ...(deChaine && k === 2 ? { contentRating: { ytRating: "ytAgeRestricted" } } : {}) },
               status: { embeddable: k !== 6, privacyStatus: "public" },
+              ...(url.searchParams.get("maxWidth") ? { player: !deChaine && k === 1 ? { embedWidth: "405", embedHeight: "720" } : { embedWidth: "720", embedHeight: "405" } } : {}),
             };
           }),
         });

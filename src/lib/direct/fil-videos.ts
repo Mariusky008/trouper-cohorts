@@ -1,0 +1,202 @@
+/**
+ * 🎞️ LE FIL DES VIDÉOS DU JOUR (`docs/univers/fil-videos.md`), lot FV1 : les vidéos. Maquette validée par le propriétaire
+ * le 28 novembre 2026 : https://claude.ai/artifact/Pv2122zaPma4XMHEM6uprL.
+ *
+ * Le propriétaire : « on scroll juste les vidéos du jour dans le désordre, et sans que ce soit par thème, avec peut-être
+ * un filtre en haut ». Ses cinq choix :
+ * - ce fil remplace les salons par thème ; la séance entre proches et Mes groupes restent ;
+ * - sans le son au départ ;
+ * - la vidéo en pleine largeur par défaut ;
+ * - l'ordre : ce que ses proches ont aimé, puis ses passions, puis le plus regardé du jour, mélangés ;
+ * - les vidéos en hauteur prennent tout l'écran.
+ *
+ * Chaque vidéo est son propre salon. Les réactions et les mots de ceux qui l'ont vue passent à leur seconde ; on réagit et
+ * on dit un mot sur place. La présence en direct, la salle qui se déplie, « 🔴 12 en direct » viendront au lot FV2.
+ *
+ * FICHIER PARTAGÉ (l'écran et le serveur).
+ */
+import { THEMES_DECOUVRIR, themeDe, type IdTheme } from "./decouvrir";
+import { REACTIONS_SALON, type CleReaction } from "./salons-ouverts";
+
+/** Une vidéo du jour, telle que la sélection de la nuit la donne. */
+export type VideoDuFil = {
+  id: string;
+  titre: string;
+  chaine: string;
+  /** en secondes */
+  duree: number;
+  /** ses vues sur YouTube, si on les a */
+  vues?: number;
+  publiee?: string;
+  /** la vidéo est en hauteur (un Short) : elle prend tout l'écran */
+  hauteur?: true;
+};
+
+/** Pourquoi elle est là : « Léa a réagi », « Pour toi : ⚽ Foot », « Tendance aujourd'hui ». */
+export type RaisonCarte = { sorte: "proches"; prenoms: string[] } | { sorte: "passion" } | { sorte: "tendance" };
+
+export type CarteVideo = VideoDuFil & { theme: IdTheme; raison: RaisonCarte };
+
+export type FilVideos = {
+  /** le jour de la sélection (Paris) */
+  jour: string;
+  /** ses thèmes, pour le filtre (ses passions d'abord) */
+  themes: IdTheme[];
+  cartes: CarteVideo[];
+  /** sa figurine (assise, détourée) : elle prend la scène quand il réagit */
+  moi: { figurine: string | null };
+};
+
+/** Quelqu'un qui l'a vue avant moi : sa figurine, ses réactions à leur seconde. */
+export type QuelquunAvant = {
+  cle: string;
+  prenom: string;
+  figurine: string | null;
+  proche: boolean;
+  /** quand il l'a vue (ms) */
+  vu: number;
+  reactions: { t: number; cle: CleReaction }[];
+};
+
+/** Un mot écrit sous la vidéo, à sa seconde. */
+export type MotALaSeconde = { id: string; q: string; prenom: string; texte: string; t: number; le: number; moi: boolean; proche: boolean; figurine: string | null };
+
+/** Ce qui vit sur une vidéo (chargé quand elle approche de l'écran). */
+export type DetailsVideo = {
+  id: string;
+  avant: QuelquunAvant[];
+  mots: MotALaSeconde[];
+  /** combien ont réagi (moi compris, si j'ai réagi) */
+  reagi: number;
+  /** combien de mots écrits sous elle (sa discussion, 🌍) */
+  coms: number;
+  /** mes réactions déjà laissées (une autre fois) */
+  miennes: { t: number; cle: CleReaction }[];
+};
+
+/** Les réactions du fil : celles des salons (la même mémoire, « ceux qui l'ont vue avant moi »). */
+export const REACTIONS_FIL = REACTIONS_SALON;
+export const reactionDuFil = (x: unknown) => REACTIONS_FIL.find((r) => r.cle === x);
+
+export const FIL_VIDEOS = {
+  /** le motif du mélange : un de ce que ses proches ont aimé, deux de ses passions, un du plus regardé */
+  motif: ["proches", "passion", "passion", "tendance"] as const,
+  /** les réactions : douze par minute au plus, une toutes les 0,7 s */
+  reactionsParMinute: 12,
+  ecartReactionMs: 700,
+  /** les proches lus pour savoir ce qu'ils ont aimé aujourd'hui */
+  prochesLus: 40,
+  /** ceux qui l'ont vue avant moi, montrés (la rangée) */
+  places: 8,
+  /** les mots montrés sur la vidéo, à leur seconde */
+  motsMontres: 30,
+} as const;
+
+/**
+ * L'ordre du fil (pur, essayé par `scripts/verifier-fil-videos.mjs`). Trois réserves :
+ * - ce que ses proches ont aimé aujourd'hui (le plus de proches d'abord) ;
+ * - ses passions (chaque thème par vues décroissantes, les thèmes à tour de rôle) ;
+ * - le reste, le plus regardé d'abord.
+ * Elles sont mélangées selon `FIL_VIDEOS.motif`, et jamais deux vidéos du même thème de suite quand on peut l'éviter.
+ * Une vidéo n'y est qu'une fois.
+ */
+export function ordreDesVideos(o: { parTheme: Partial<Record<IdTheme, VideoDuFil[]>>; passions: IdTheme[]; aimees: Record<string, string[]> }): CarteVideo[] {
+  const vues = (v: VideoDuFil) => (typeof v.vues === "number" ? v.vues : -1);
+  const toutes: (VideoDuFil & { theme: IdTheme })[] = [];
+  const deja = new Set<string>();
+  // (les thèmes dans l'ordre du catalogue ; une vidéo dans deux thèmes reste dans le premier)
+  for (const t of THEMES_DECOUVRIR) {
+    for (const v of o.parTheme[t.id] ?? []) {
+      if (!v?.id || deja.has(v.id)) continue;
+      deja.add(v.id);
+      toutes.push({ ...v, theme: t.id });
+    }
+  }
+  const passions = o.passions.filter((p) => themeDe(p));
+  const reserveProches = toutes
+    .filter((v) => (o.aimees[v.id]?.length ?? 0) > 0)
+    .sort((a, b) => o.aimees[b.id].length - o.aimees[a.id].length || vues(b) - vues(a))
+    .map((v): CarteVideo => ({ ...v, raison: { sorte: "proches", prenoms: o.aimees[v.id].slice(0, 3) } }));
+  const prises = new Set(reserveProches.map((v) => v.id));
+  // (ses passions : les thèmes à tour de rôle, chacun par vues décroissantes)
+  const parPassion = passions.map((p) => toutes.filter((v) => v.theme === p && !prises.has(v.id)).sort((a, b) => vues(b) - vues(a)));
+  const reservePassions: CarteVideo[] = [];
+  for (let i = 0; parPassion.some((l) => i < l.length); i++) for (const l of parPassion) if (l[i]) reservePassions.push({ ...l[i], raison: { sorte: "passion" } });
+  for (const v of reservePassions) prises.add(v.id);
+  const reserveTendance = toutes
+    .filter((v) => !prises.has(v.id))
+    .sort((a, b) => vues(b) - vues(a))
+    .map((v): CarteVideo => ({ ...v, raison: { sorte: "tendance" } }));
+
+  const reserves: Record<(typeof FIL_VIDEOS.motif)[number], CarteVideo[]> = { proches: reserveProches, passion: reservePassions, tendance: reserveTendance };
+  const fil: CarteVideo[] = [];
+  let k = 0;
+  while (reserves.proches.length + reserves.passion.length + reserves.tendance.length > 0) {
+    const sorte = FIL_VIDEOS.motif[k++ % FIL_VIDEOS.motif.length];
+    const l = reserves[sorte];
+    if (!l.length) continue;
+    // (jamais deux du même thème de suite, si cette réserve en a une autre)
+    const avant = fil[fil.length - 1]?.theme;
+    const i = Math.max(0, l.findIndex((v) => v.theme !== avant));
+    fil.push(l.splice(i, 1)[0]);
+  }
+  return fil;
+}
+
+/** Les thèmes du filtre : ses passions d'abord, puis les autres qui ont des vidéos aujourd'hui. */
+export function themesDuFiltre(cartes: CarteVideo[], passions: IdTheme[]): IdTheme[] {
+  const avec = new Set(cartes.map((c) => c.theme));
+  return [...passions.filter((p) => avec.has(p)), ...THEMES_DECOUVRIR.map((t) => t.id).filter((t) => avec.has(t) && !passions.includes(t))];
+}
+
+/** « Léa a réagi », « Léa et Hugo ont réagi », « Léa, Hugo et Sam ont réagi ». */
+export function phraseDesProches(prenoms: string[]): string {
+  const l = prenoms.filter(Boolean);
+  if (!l.length) return "";
+  if (l.length === 1) return `${l[0]} a réagi`;
+  return `${l.slice(0, -1).join(", ")} et ${l[l.length - 1]} ont réagi`;
+}
+
+/** La rangée sous la vidéo : « Léa, Hugo et 9 autres ont réagi » (toi d'abord, si tu as réagi). */
+export function phraseDeLaRangee(prenoms: string[], total: number, avecToi: boolean): string {
+  const noms = [...(avecToi ? ["Toi"] : []), ...prenoms].slice(0, 2);
+  const reste = Math.max(0, total - noms.length);
+  if (!noms.length) return total > 0 ? `${total} ${total > 1 ? "ont" : "a"} réagi` : PHRASES_FIL_VIDEOS.personne;
+  if (!reste) return noms.length === 1 ? (noms[0] === "Toi" ? "Tu as réagi" : `${noms[0]} a réagi`) : `${noms.join(" et ")} ont réagi`;
+  return `${noms.join(", ")} et ${reste} autre${reste > 1 ? "s" : ""} ${noms.length + reste > 1 ? "ont" : "a"} réagi`;
+}
+
+/** Les vues, comme YouTube les dit : « 1,2 M de vues », « 860 k vues », « 412 vues ». */
+export function vuesLisibles(n: number | undefined): string {
+  if (typeof n !== "number" || !Number.isFinite(n) || n < 0) return "";
+  if (n >= 1_000_000) return `${(Math.round(n / 100_000) / 10).toString().replace(".", ",")} M de vues`;
+  if (n >= 1000) return `${Math.round(n / 1000)} k vues`;
+  return `${n} vue${n > 1 ? "s" : ""}`;
+}
+
+export const PHRASES_FIL_VIDEOS = {
+  tout: "Tout",
+  pourToi: (theme: IdTheme) => {
+    const t = themeDe(theme);
+    return t ? `Pour toi : ${t.e} ${t.nom}` : "Pour toi";
+  },
+  tendance: "Tendance aujourd’hui",
+  personne: "Sois le premier à réagir",
+  dis: "Dis un mot sur cette vidéo…",
+  envoyer: "Envoyer",
+  plusGrand: "⤢ Plus grand",
+  touteLaLargeur: "⤡ Toute la largeur",
+  discussion: "La discussion",
+  rien: "Pas encore de vidéos aujourd’hui : la sélection arrive dans la nuit.",
+  panne: "Le fil ne répond pas pour l’instant.",
+  reessayer: "Réessayer",
+  tuAsReagi: "Ta figurine a réagi : ceux qui la regarderont après toi le verront.",
+  tuAsReagiCache: "Ta figurine a réagi. « Ma figurine peut réapparaître dans les salons » est coupé : personne d’autre ne le verra.",
+  reagir: (nom: string) => `Réagir : ${nom}`,
+  ilYa: (ms: number) => {
+    const min = Math.max(1, Math.round(ms / 60_000));
+    if (min < 60) return `il y a ${min} min`;
+    const h = Math.round(min / 60);
+    return h < 24 ? `il y a ${h} h` : "hier";
+  },
+} as const;
