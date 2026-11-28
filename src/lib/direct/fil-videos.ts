@@ -74,6 +74,66 @@ export type DetailsVideo = {
   miennes: { t: number; cle: CleReaction }[];
 };
 
+// ─── 🛋️ LA SALLE DE LA VIDÉO, EN DIRECT (lot FV2) ───
+/**
+ * La règle du propriétaire (28 novembre 2026) :
+ * - on entre dans la salle en la dépliant, en réagissant ou en disant un mot ;
+ * - replier ne fait pas sortir ; glisser à une autre vidéo fait sortir après quelques secondes, l'appli en arrière-plan
+ *   aussi ;
+ * - ceux qui regardent sans entrer sont comptés, sans nom ni figurine ;
+ * - une seule salle à la fois : celle de la vidéo qui joue sur son écran.
+ */
+export const FIL_PRESENCE = {
+  /** « je regarde » : redit toutes les 12 s tant que la vidéo joue sur l'écran */
+  battementMs: 12_000,
+  /** ce qui est dit dans la salle : relu toutes les 4 s */
+  poulsMs: 4_000,
+  /** sans nouvelle depuis 35 s : parti */
+  fraisMs: 35_000,
+  /** glissé à une autre vidéo : on sort après 4 s (un retour rapide ne fait pas clignoter) */
+  sortieMs: 4_000,
+  /** ce qui s'est passé dans la salle (réactions, mots) : gardé 2 min pour ceux qui sont là */
+  evenementsMs: 120_000,
+  /** les fauteuils de la salle dépliée */
+  fauteuils: 7,
+} as const;
+
+/** Quelqu'un dans la salle, là maintenant (jamais un compte). */
+export type PresentFil = { cle: string; prenom: string; figurine: string | null; proche: boolean };
+/** Ce qui vient de se passer dans la salle : une réaction, ou un mot. */
+export type EvenementFil = { id: string; cle: string; prenom: string; figurine: string | null; proche: boolean; le: number } & ({ sorte: "reaction"; reaction: CleReaction } | { sorte: "mot"; texte: string });
+/** La salle d'une vidéo, là maintenant (soi exclu des comptes et des noms). */
+export type SalleVue = {
+  id: string;
+  /** dans la salle : nommés, avec leur figurine */
+  dedans: PresentFil[];
+  /** ceux qui la regardent sans être entrés : comptés seulement */
+  regardent: number;
+  /** suis-je dans la salle ? */
+  moi: boolean;
+  /** ce qui s'est passé depuis `depuis` */
+  evenements: EvenementFil[];
+  /** l'heure du serveur, à repasser en `depuis` */
+  maintenant: number;
+};
+
+/** « 🔴 12 en direct » : tous ceux qui la regardent en ce moment (soi exclu). */
+export const enDirect = (s: Pick<SalleVue, "dedans" | "regardent"> | null | undefined) => (s ? s.dedans.length + s.regardent : 0);
+
+/**
+ * La rangée, quand quelqu'un la regarde en ce moment :
+ * « Léa, Hugo et Karim sont dans la salle · 9 autres regardent, sans entrer » ; « 4 la regardent en ce moment, personne
+ * dans la salle » ; « Toi, dans la salle ». `null` : personne en ce moment (la rangée dit qui a réagi avant).
+ */
+export function phraseDeLaSalle(prenoms: string[], regardent: number, avecToi: boolean): string | null {
+  const noms = [...(avecToi ? ["Toi"] : []), ...prenoms];
+  const sansEntrer = regardent > 0 ? `${regardent} autre${regardent > 1 ? "s" : ""} ${regardent > 1 ? "regardent" : "regarde"}, sans entrer` : "";
+  if (!noms.length) return regardent > 0 ? `${regardent} la ${regardent > 1 ? "regardent" : "regarde"} en ce moment, personne dans la salle` : null;
+  const qui = noms.length === 1 ? noms[0] : `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`;
+  const dedans = noms.length === 1 && avecToi ? "Toi, dans la salle" : `${qui} ${noms.length > 1 ? "sont" : "est"} dans la salle`;
+  return sansEntrer ? `${dedans} · ${sansEntrer}` : dedans;
+}
+
 /** Les réactions du fil : celles des salons (la même mémoire, « ceux qui l'ont vue avant moi »). */
 export const REACTIONS_FIL = REACTIONS_SALON;
 export const reactionDuFil = (x: unknown) => REACTIONS_FIL.find((r) => r.cle === x);
@@ -193,6 +253,15 @@ export const PHRASES_FIL_VIDEOS = {
   tuAsReagi: "Ta figurine a réagi : ceux qui la regarderont après toi le verront.",
   tuAsReagiCache: "Ta figurine a réagi. « Ma figurine peut réapparaître dans les salons » est coupé : personne d’autre ne le verra.",
   reagir: (nom: string) => `Réagir : ${nom}`,
+  entrer: "Entrer ▾",
+  laSalle: "La salle ▾",
+  replier: "Replier ▴",
+  replierLaSalle: "▲ Replier la salle",
+  enDirect: (n: number) => `${n} en direct`,
+  laMaintenant: "là maintenant",
+  toi: "Toi",
+  sansEntrer: (n: number) => `👀 ${n} autre${n > 1 ? "s" : ""} ${n > 1 ? "regardent" : "regarde"}, sans entrer`,
+  exclu: "Tu ne peux plus entrer dans les salles pour l’instant (des signalements). Tu peux toujours regarder.",
   ilYa: (ms: number) => {
     const min = Math.max(1, Math.round(ms / 60_000));
     if (min < 60) return `il y a ${min} min`;

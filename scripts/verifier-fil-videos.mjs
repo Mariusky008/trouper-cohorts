@@ -88,6 +88,16 @@ ok(F.vuesLisibles(1_234_567) === "1,2 M de vues" && F.vuesLisibles(860_400) === 
 ok(F.PHRASES_FIL_VIDEOS.pourToi("foot") === "Pour toi : ⚽ Foot et sport", "« Pour toi : ⚽ Foot et sport »");
 const phrases = JSON.stringify(F.PHRASES_FIL_VIDEOS) + [1, 30, 90, 600, 3000].map((m) => F.PHRASES_FIL_VIDEOS.ilYa(m * 60_000)).join(" ");
 ok(!/exemple/i.test(phrases), "jamais le mot interdit dans les phrases du fil");
+// ═══ 🛋️ LA SALLE, EN DIRECT (lot FV2) ═══
+ok(F.phraseDeLaSalle(["Léa", "Hugo", "Karim"], 9, false) === "Léa, Hugo et Karim sont dans la salle · 9 autres regardent, sans entrer", `« ${F.phraseDeLaSalle(["Léa", "Hugo", "Karim"], 9, false)} »`);
+ok(F.phraseDeLaSalle(["Léa"], 0, true) === "Toi et Léa sont dans la salle" && F.phraseDeLaSalle([], 0, true) === "Toi, dans la salle", "toi dedans : « Toi et Léa sont dans la salle », « Toi, dans la salle »");
+ok(F.phraseDeLaSalle(["Léa"], 1, false) === "Léa est dans la salle · 1 autre regarde, sans entrer", `au singulier : « ${F.phraseDeLaSalle(["Léa"], 1, false)} »`);
+ok(F.phraseDeLaSalle([], 4, false) === "4 la regardent en ce moment, personne dans la salle" && F.phraseDeLaSalle([], 1, false) === "1 la regarde en ce moment, personne dans la salle", "personne dedans : « 4 la regardent en ce moment, personne dans la salle »");
+ok(F.phraseDeLaSalle([], 0, false) === null, "personne en ce moment : rien (la rangée dit qui a réagi avant)");
+ok(F.enDirect({ dedans: [{}, {}, {}], regardent: 9 }) === 12 && F.enDirect(null) === 0, "« 🔴 12 en direct » : ceux qui sont dedans et ceux qui regardent sans entrer");
+ok(F.PHRASES_FIL_VIDEOS.sansEntrer(9) === "👀 9 autres regardent, sans entrer" && F.PHRASES_FIL_VIDEOS.sansEntrer(1) === "👀 1 autre regarde, sans entrer", "sous la salle : « 👀 9 autres regardent, sans entrer »");
+ok(F.FIL_PRESENCE.sortieMs >= 3000 && F.FIL_PRESENCE.fraisMs > F.FIL_PRESENCE.battementMs * 2 && F.FIL_PRESENCE.poulsMs < F.FIL_PRESENCE.battementMs, "les délais : on sort quelques secondes après, un battement manqué ne fait pas partir");
+ok(!/exemple/i.test(JSON.stringify(F.PHRASES_FIL_VIDEOS) + F.PHRASES_FIL_VIDEOS.enDirect(3) + F.PHRASES_FIL_VIDEOS.sansEntrer(2)), "jamais le mot interdit dans les phrases de la salle");
 ok(F.REACTIONS_FIL.length === 6 && F.reactionDuFil("rire")?.e === "😂" && !F.reactionDuFil("feu"), "les réactions : celles des salons (😂 ❤️ 😱 😠 😢 👏), la même mémoire");
 
 console.log(echecs ? `\n${echecs} échec(s).` : "\nL'ordre du fil des vidéos : tout est bon.");
