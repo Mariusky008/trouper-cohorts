@@ -50,6 +50,7 @@ type Lecteur = {
   isMuted?: () => boolean;
   setVolume?: (v: number) => void;
   getPlayerState?: () => number;
+  getCurrentTime?: () => number;
   unloadModule?: (m: string) => void;
 };
 /** (maquette « Salon et réactions », validée le 27/11 : « la vidéo sans texte par-dessus ») muette, YouTube pose ses
@@ -144,7 +145,22 @@ try {
 }
 let touche = false;
 /** le lecteur qui joue en ce moment, pour lui donner le son au premier toucher */
-let lecteurActif: { lecteur: Lecteur; donnerLeSon: () => void } | null = null;
+let lecteurActif: { lecteur: Lecteur; donnerLeSon: () => void; id: string } | null = null;
+
+/**
+ * ⏱️ (le fil des vidéos, lot FV1) La seconde où en est l'aperçu qui joue, s'il joue bien cette vidéo-là ; sinon `null`.
+ * Le fil s'en sert pour faire passer les réactions et les mots des autres à leur seconde, et pour noter la sienne.
+ */
+export function secondeDeLApercu(id: string): number | null {
+  const a = lecteurActif;
+  if (!a || a.id !== id) return null;
+  try {
+    const t = Number(a.lecteur.getCurrentTime?.());
+    return Number.isFinite(t) && t >= 0 ? t : null;
+  } catch {
+    return null;
+  }
+}
 const abonnes = new Set<() => void>();
 const prevenir = () => abonnes.forEach((f) => f());
 const sAbonner = (f: () => void) => {
@@ -307,7 +323,7 @@ function allumerDansScene(el: HTMLElement, slot: Element, id: string, r: Rappels
 
   const partir = (l: Lecteur) => {
     if (s.slot !== slot) return;
-    lecteurActif = { lecteur: l, donnerLeSon: () => donnerLeSonScene(s) };
+    lecteurActif = { lecteur: l, donnerLeSon: () => donnerLeSonScene(s), id };
     if (!sonCoupe && aEteTouche()) donnerLeSonScene(s);
     else rappels.etat("muet");
   };
@@ -352,7 +368,7 @@ function allumerDansScene(el: HTMLElement, slot: Element, id: string, r: Rappels
               } catch {
                 /* (rien) */
               }
-              lecteurActif = { lecteur: l, donnerLeSon: () => donnerLeSonScene(s) };
+              lecteurActif = { lecteur: l, donnerLeSon: () => donnerLeSonScene(s), id: s.id };
               if (!sonCoupe && aEteTouche()) donnerLeSonScene(s);
               else s.rappels?.etat("muet");
             },
@@ -471,7 +487,7 @@ export function ApercuVideo({ id, className }: { id: string; className?: string 
               } catch {
                 /* (rien) */
               }
-              lecteurActif = { lecteur, donnerLeSon: essayerLeSon };
+              lecteurActif = { lecteur, donnerLeSon: essayerLeSon, id };
               if (!sonCoupe && aEteTouche()) essayerLeSon();
               else setEtat("muet");
             },

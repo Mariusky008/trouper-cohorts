@@ -28,7 +28,7 @@ import { ECRITS_VIDEO, PHRASES_DISCUSSION, cercleValide, niveauDeDepart, type Ni
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T & { error?: string; statut?: number; age?: true; refus?: string };
 type Tranche = "adultes" | "jeunes";
-type FicheEcrit = { id?: string; h?: string; q?: string; prenom?: string; texte?: string; le?: number; repond?: string; de?: string };
+type FicheEcrit = { id?: string; h?: string; q?: string; prenom?: string; texte?: string; le?: number; repond?: string; de?: string; t?: number };
 const JOUR_MS = 24 * 3600_000;
 const ID_ECRIT = /^\d{13}-[A-Za-z0-9_-]{4,16}-[0-9a-f]{6}$/;
 const ID_Q = /^[A-Za-z0-9_-]{4,16}$/;
@@ -64,6 +64,9 @@ export async function videoDeLaDiscussion(supabase: Supabase, moi: Habitant, id:
   // (👥 lot A6 : un de mes groupes en a parlé)
   return (await aParleAuGroupe(supabase, moi, i).catch(() => false)) ? { ...fiche, aMaTele: false } : null;
 }
+
+/** 🎞️ (le fil des vidéos, lot FV1) Les mots écrits sous une vidéo, dans ma tranche (ceux que je ne veux plus voir, non). */
+export const ecritsDeLaVideo = (supabase: Supabase, moi: Habitant, m: Tranche, video: string) => lesEcrits(supabase, moi, m, video);
 
 /** 💬 La discussion : la vidéo, ce que mes proches en ont dit, les mots de ma tranche. */
 export async function laDiscussion(supabase: Supabase, moi: Habitant, id: unknown, seance?: unknown, groupe?: unknown): Promise<Resultat<{ discussion?: DiscussionVue }>> {
@@ -158,6 +161,7 @@ async function lesEcrits(supabase: Supabase, moi: Habitant, m: Tranche, video: s
         le: Number(f.le) || msDe(s(f.id)),
         ...(repond ? { repond } : {}),
         ...(s(f.de) ? { de: s(f.de) } : {}),
+        ...(typeof f.t === "number" && Number.isFinite(f.t) && f.t >= 0 ? { t: f.t } : {}),
         moi: s(f.q) === mienQ,
         proche: proches.has(s(f.h)),
         figurine: figurines.get(s(f.h)) ?? null,
@@ -209,7 +213,9 @@ export async function publierEcrit(supabase: Supabase, moi: Habitant, p: Record<
   const sid = ici ? salonDe(p.salon) : null;
   const id = `${maintenant}-${q}-${randomBytes(3).toString("hex")}`;
   const prenom = s(await prenomDe(supabase, moi).catch(() => "")) || "Quelqu’un";
-  const fiche: FicheEcrit = { id, h: moi.id, q, prenom, texte: [...texte].slice(0, ECRITS_VIDEO.texte).join(""), le: maintenant, ...(repond ? { repond } : {}), ...(sid ? { de: nomDuSalon(sid.theme, sid.n) } : {}) };
+  // (🎞️ le fil des vidéos : dit pendant la vidéo, à cette seconde — il y repassera pour ceux qui la regardent après)
+  const t = typeof p.t === "number" && Number.isFinite(p.t) && p.t >= 0 && p.t <= Math.max(v.duree, 0) + 5 ? Math.round(p.t * 10) / 10 : null;
+  const fiche: FicheEcrit = { id, h: moi.id, q, prenom, texte: [...texte].slice(0, ECRITS_VIDEO.texte).join(""), le: maintenant, ...(repond ? { repond } : {}), ...(sid ? { de: nomDuSalon(sid.theme, sid.n) } : {}), ...(t !== null ? { t } : {}) };
   if (!(await ecrireJson(supabase, `${dossier}/${id}.json`, fiche))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   await noterFicheVideo(supabase, v);
   // (🔔 je la suis désormais, sans bruit — la première fois, l'écran propose d'être prévenu)

@@ -46,6 +46,7 @@ import { STYLES_FIGURINE_DU_MOIS } from "./figurine-du-mois";
 import { MesMemes, STYLES_MES_MEMES } from "./mes-memes";
 import { TeleDuJourEcran } from "./tele-du-jour";
 import { FilDecouvrir, STYLES_FIL } from "./fil-decouvrir";
+import { FilVideos, STYLES_FIL_VIDEOS, filVideosChoisi } from "./fil-videos";
 import { STYLES_APERCU } from "./apercu-video";
 import { STYLES_QUOI_DE_NEUF } from "./quoi-de-neuf";
 import { STYLES_MES_REACTIONS } from "./mes-reactions";
@@ -164,6 +165,12 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   const [charge, setCharge] = useState(false);
   const [vue, setVue] = useState<Vue>("figurine");
   const [ouverts, setOuverts] = useState<Set<Vue>>(() => new Set(["figurine"]));
+  // 🧪 (lot FV1) le fil des vidéos du jour, allumé sur ce téléphone par `?fil=videos` (lu après le premier rendu)
+  const [filVideos, setFilVideos] = useState(false);
+  useEffect(() => {
+    const oui = filVideosChoisi();
+    if (oui) void Promise.resolve().then(() => setFilVideos(true));
+  }, []);
   // 🔒 « NE PERDS JAMAIS TA FIGURINE » (7 novembre 2026, l'avis d'un ami) : une ligne de la page sous son prénom (le cadenas doré du haut, parti le 26 novembre 2026),
   // tant que son adresse ne la protège pas ; il ouvre une feuille (null : jamais ouverte, rien n'y est encore monté)
   const [proteger, setProteger] = useState<boolean | null>(null);
@@ -414,17 +421,22 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
         </section>
 
         {/* 🎞️ DÉCOUVRIR, LE FIL « DE PIÈCE EN PIÈCE » (lot F1, 23 novembre 2026 ; `fil-decouvrir.tsx`) : plein écran, on
-            glisse de pièce en pièce (l'ancienne page : seulement par les anciens liens, `#salons`) */}
+            glisse de pièce en pièce (l'ancienne page : seulement par les anciens liens, `#salons`). 🧪 Le fil des vidéos du
+            jour (lot FV1, `fil-videos.tsx`) le remplace sur les téléphones où `?fil=videos` l'a allumé. */}
         {ouverts.has("decouvrir") && (
           <section className="mc-onglet mc-fil" id="o-decouvrir" hidden={vue !== "decouvrir"} aria-label="Découvrir">
             <OngletVisible.Provider value={vue === "decouvrir"}>
-              <FilDecouvrir
-                onAutour={() => aller("autour", undefined, false, true)}
-                onConversation={(cle) => {
-                  aller("proches", undefined, false, true);
-                  ouvrirConversation(cle);
-                }}
-              />
+              {filVideos ? (
+                <FilVideos />
+              ) : (
+                <FilDecouvrir
+                  onAutour={() => aller("autour", undefined, false, true)}
+                  onConversation={(cle) => {
+                    aller("proches", undefined, false, true);
+                    ouvrirConversation(cle);
+                  }}
+                />
+              )}
             </OngletVisible.Provider>
           </section>
         )}
@@ -556,7 +568,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
           </button>
         ))}
       </nav>
-      <style>{STYLES_MC + STYLES_FIL + STYLES_APERCU + STYLES_QUOI_DE_NEUF + STYLES_MA_FIGURINE + STYLES_TROIS_RENDUS + STYLES_PERSONNAGE + STYLES_CONNAITRE + STYLES_FIGURINE_DU_MOIS + STYLES_MES_MEMES + STYLES_MES_REACTIONS + STYLES_THEME_DU_JOUR + STYLES_MON_TELEPHONE + STYLES_AUTOUR + STYLES_PROCHES + STYLES_CHEZ_MOI + STYLES_MEME_POUR + STYLES_RITUEL + STYLES_HUMEUR_REPONSE + STYLES_VIVANT + STYLES_ETAGERE + STYLES_PAGE_MOI + STYLES_TUTO + STYLES_BIENVENUE + STYLES_BIENVENUE_CHEZ + STYLES_MA_MAISON}</style>
+      <style>{STYLES_MC + STYLES_FIL + STYLES_FIL_VIDEOS + STYLES_APERCU + STYLES_QUOI_DE_NEUF + STYLES_MA_FIGURINE + STYLES_TROIS_RENDUS + STYLES_PERSONNAGE + STYLES_CONNAITRE + STYLES_FIGURINE_DU_MOIS + STYLES_MES_MEMES + STYLES_MES_REACTIONS + STYLES_THEME_DU_JOUR + STYLES_MON_TELEPHONE + STYLES_AUTOUR + STYLES_PROCHES + STYLES_CHEZ_MOI + STYLES_MEME_POUR + STYLES_RITUEL + STYLES_HUMEUR_REPONSE + STYLES_VIVANT + STYLES_ETAGERE + STYLES_PAGE_MOI + STYLES_TUTO + STYLES_BIENVENUE + STYLES_BIENVENUE_CHEZ + STYLES_MA_MAISON}</style>
     </main>
   );
 }

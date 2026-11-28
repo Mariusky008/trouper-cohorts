@@ -1,0 +1,543 @@
+"use client";
+
+/**
+ * 🎞️ DÉCOUVRIR, LE FIL DES VIDÉOS DU JOUR (lot FV1 ; `docs/univers/fil-videos.md`). Maquette validée par le propriétaire
+ * le 28 novembre 2026 : https://claude.ai/artifact/Pv2122zaPma4XMHEM6uprL.
+ *
+ * On fait défiler les vidéos du jour, tous thèmes mélangés, avec un filtre en haut (« Tout », ses passions, les autres).
+ * La vidéo prend toute la largeur ; « ⤢ Plus grand » la recadre au centre en 4:5. Une vidéo en hauteur prend tout l'écran.
+ * La vidéo à l'écran joue, sans le son au départ (`apercu-video.tsx` : un seul lecteur pour tout le fil, le son donné une
+ * fois reste).
+ *
+ * Chaque vidéo est son propre salon :
+ * - ceux qui l'ont vue avant toi réagissent à leur seconde : leur figurine et leur émoji passent à droite ;
+ * - ce qu'ils ont dit pendant la vidéo passe en bas à gauche, à sa seconde ;
+ * - toucher un émoji : ta figurine prend la scène (le grand moment), et ta réaction est gardée à sa seconde pour ceux qui
+ *   viendront après ;
+ * - « Dis un mot » : il va dans la discussion de la vidéo (💬), à sa seconde.
+ *
+ * Ce qui vit sur une vidéo (ceux d'avant, les mots) n'est chargé que quand elle approche de l'écran.
+ * La présence en direct (« 🔴 12 en direct », la salle qui se déplie) : le lot FV2.
+ */
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { ApercuVideo, secondeDeLApercu } from "./apercu-video";
+import { OngletVisible } from "./guide";
+import { accordDonne, donnerAccord } from "./discussion-video";
+import { GrandMoment } from "@/app/univers/salons/grand-moment";
+import { momentDeReaction, motDuMoment } from "@/lib/direct/grands-moments";
+import { vignetteYouTube } from "@/lib/direct/tele";
+import { PHRASES_DISCUSSION as PD, lienDiscussion } from "@/lib/direct/discussion-video";
+import { themeDe, type IdTheme } from "@/lib/direct/decouvrir";
+import { PHRASES_FIL } from "@/lib/direct/fil-decouvrir";
+import {
+  PHRASES_FIL_VIDEOS as P,
+  REACTIONS_FIL,
+  phraseDeLaRangee,
+  phraseDesProches,
+  reactionDuFil,
+  vuesLisibles,
+  type CarteVideo,
+  type DetailsVideo,
+  type FilVideos as FilVideosVue,
+} from "@/lib/direct/fil-videos";
+
+/**
+ * 🧪 Le nouveau fil, d'abord pour le propriétaire et les comptes de test : `?fil=videos` l'allume sur ce téléphone,
+ * `?fil=pieces` remet le fil « de pièce en pièce ». Rien n'est gardé ailleurs que sur ce téléphone.
+ */
+export const CLE_FIL_VIDEOS = "clikme-fil-videos";
+export function filVideosChoisi(): boolean {
+  try {
+    const f = new URL(window.location.href).searchParams.get("fil");
+    if (f === "videos") window.localStorage.setItem(CLE_FIL_VIDEOS, "1");
+    if (f === "pieces") window.localStorage.removeItem(CLE_FIL_VIDEOS);
+    return window.localStorage.getItem(CLE_FIL_VIDEOS) === "1";
+  } catch {
+    return false;
+  }
+}
+
+const ROUTE = "/api/direct/fil-videos";
+const SALONS = "/api/direct/salons-ouverts";
+
+type Etat = { fil?: FilVideosVue; age?: true; panne?: true } | null;
+type Ecouteur = (t: number) => void;
+const poster = (corps: Record<string, unknown>) => fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
+
+/** (une seule fois par visite : « Ta figurine a réagi : ceux qui la regarderont après toi le verront. ») */
+let premiereReactionDite = false;
+
+export function FilVideos() {
+  const visible = useContext(OngletVisible);
+  const [etat, setEtat] = useState<Etat>(null);
+  const [version, setVersion] = useState(0);
+  const [filtre, setFiltre] = useState<IdTheme | "tout">("tout");
+  const [details, setDetails] = useState<Record<string, DetailsVideo>>({});
+  const demandes = useRef(new Set<string>());
+  const ecouteurs = useRef(new Map<string, Ecouteur>());
+  const boite = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let fini = false;
+    fetch(ROUTE, { cache: "no-store" })
+      .then(async (r) => {
+        const j = (await r.json().catch(() => ({}))) as { fil?: FilVideosVue; age?: true };
+        if (fini) return;
+        if (j.age) setEtat({ age: true });
+        else if (r.ok && j.fil) setEtat({ fil: j.fil });
+        else setEtat({ panne: true });
+      })
+      .catch(() => !fini && setEtat({ panne: true }));
+    return () => {
+      fini = true;
+    };
+  }, [version]);
+
+  // ⏱️ un seul métronome : la vidéo qui joue dit sa seconde à sa carte (les autres ne jouent pas)
+  useEffect(() => {
+    if (!visible) return;
+    const id = window.setInterval(() => {
+      for (const [v, f] of ecouteurs.current) {
+        const t = secondeDeLApercu(v);
+        if (t !== null) f(t);
+      }
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [visible]);
+
+  const chargerDetails = useCallback((id: string) => {
+    if (demandes.current.has(id)) return;
+    demandes.current.add(id);
+    fetch(`${ROUTE}?video=${encodeURIComponent(id)}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j: { details?: DetailsVideo }) => {
+        if (j.details) setDetails((d) => ({ ...d, [id]: j.details as DetailsVideo }));
+        else demandes.current.delete(id);
+      })
+      .catch(() => demandes.current.delete(id));
+  }, []);
+
+  const majDetails = useCallback((id: string, f: (d: DetailsVideo) => DetailsVideo) => {
+    setDetails((tous) => ({ ...tous, [id]: f(tous[id] ?? { id, avant: [], mots: [], reagi: 0, coms: 0, miennes: [] }) }));
+  }, []);
+
+  const ecouter = useCallback((id: string, f: Ecouteur | null) => {
+    if (f) ecouteurs.current.set(id, f);
+    else ecouteurs.current.delete(id);
+  }, []);
+
+  const repondreAge = async (adulte: boolean) => {
+    await fetch(SALONS, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "age", adulte }) }).catch(() => undefined);
+    setEtat(null);
+    setVersion((v) => v + 1);
+  };
+
+  const fil = etat?.fil;
+  const cartes = useMemo(() => (fil?.cartes ?? []).filter((c) => filtre === "tout" || c.theme === filtre), [fil, filtre]);
+  const choisir = (f: IdTheme | "tout") => {
+    setFiltre(f);
+    boite.current?.scrollTo({ top: 0 });
+  };
+
+  return (
+    <div className="fv" data-fil-videos ref={boite} data-apercu-scene>
+      {fil && fil.themes.length > 0 && (
+        <nav className="fv-filtres" aria-label="Les thèmes" data-filtres>
+          {(["tout", ...fil.themes] as const).map((k) => {
+            const t = k === "tout" ? null : themeDe(k);
+            return (
+              <button key={k} type="button" aria-pressed={filtre === k} data-filtre={k} onClick={() => choisir(k)}>
+                {t ? `${t.e} ${t.court}` : P.tout}
+              </button>
+            );
+          })}
+        </nav>
+      )}
+
+      {etat === null && (
+        <div className="fv-attente" aria-busy="true" data-chargement>
+          <span />
+          <span />
+        </div>
+      )}
+
+      {etat?.age && (
+        <div className="fv-message" data-age-question>
+          <h2>{PHRASES_FIL.age}</h2>
+          <p>{PHRASES_FIL.ageChapo}</p>
+          <button type="button" className="fv-bouton" data-age="adulte" onClick={() => void repondreAge(true)}>
+            {PHRASES_FIL.adulte}
+          </button>
+          <button type="button" className="fv-bouton fv-second" data-age="jeune" onClick={() => void repondreAge(false)}>
+            {PHRASES_FIL.jeune}
+          </button>
+        </div>
+      )}
+
+      {etat?.panne && (
+        <div className="fv-message" data-panne>
+          <p>{P.panne}</p>
+          <button type="button" className="fv-bouton" onClick={() => (setEtat(null), setVersion((v) => v + 1))}>
+            {P.reessayer}
+          </button>
+        </div>
+      )}
+
+      {fil && !fil.cartes.length && (
+        <div className="fv-message" data-fil-vide>
+          <p>{P.rien}</p>
+        </div>
+      )}
+
+      {fil &&
+        cartes.map((c) => (
+          <Carte key={c.id} c={c} d={details[c.id]} moi={fil.moi.figurine} chargerDetails={chargerDetails} majDetails={majDetails} ecouter={ecouter} />
+        ))}
+    </div>
+  );
+}
+
+type Pop = { k: number; prenom: string; figurine: string | null; e: string };
+type Dit = { k: number; prenom: string; figurine: string | null; texte: string; proche: boolean; moi: boolean; part?: boolean };
+let numero = 0;
+
+function Carte({
+  c,
+  d,
+  moi,
+  chargerDetails,
+  majDetails,
+  ecouter,
+}: {
+  c: CarteVideo;
+  d: DetailsVideo | undefined;
+  moi: string | null;
+  chargerDetails: (id: string) => void;
+  majDetails: (id: string, f: (d: DetailsVideo) => DetailsVideo) => void;
+  ecouter: (id: string, f: Ecouteur | null) => void;
+}) {
+  const art = useRef<HTMLElement>(null);
+  const video = useRef<HTMLDivElement>(null);
+  const [grand, setGrand] = useState(false);
+  const [pops, setPops] = useState<Pop[]>([]);
+  const [dits, setDits] = useState<Dit[]>([]);
+  const [moment, setMoment] = useState<{ id: string; cle: string } | null>(null);
+  const [taille, setTaille] = useState<{ L: number; H: number } | null>(null);
+  const [maReaction, setMaReaction] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [texte, setTexte] = useState("");
+  const [accord, setAccord] = useState(false);
+  const [occupe, setOccupe] = useState(false);
+  const theme = themeDe(c.theme);
+
+  // (elle approche de l'écran : ce qui vit sur elle arrive)
+  useEffect(() => {
+    const el = art.current;
+    if (!el || typeof IntersectionObserver === "undefined") return chargerDetails(c.id);
+    const io = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && chargerDetails(c.id), { rootMargin: "800px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [c.id, chargerDetails]);
+
+  // (la taille de la vidéo, pour le grand moment)
+  useEffect(() => {
+    const el = video.current;
+    if (!el) return;
+    const lire = () => setTaille((t) => (t && t.L === el.clientWidth && t.H === el.clientHeight ? t : { L: el.clientWidth, H: el.clientHeight }));
+    lire();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(lire) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, []);
+
+  const pop = useCallback((x: Omit<Pop, "k">) => {
+    const k = ++numero;
+    setPops((l) => [...l.slice(-3), { ...x, k }]);
+    window.setTimeout(() => setPops((l) => l.filter((y) => y.k !== k)), 2700);
+  }, []);
+  const dire = useCallback((x: Omit<Dit, "k">) => {
+    const k = ++numero;
+    setDits((l) => [...l, { ...x, k }].slice(-3));
+    window.setTimeout(() => setDits((l) => l.map((y) => (y.k === k ? { ...y, part: true } : y))), 6500);
+    window.setTimeout(() => setDits((l) => l.filter((y) => y.k !== k)), 7200);
+  }, []);
+
+  // ⏱️ à chaque seconde de la vidéo qui joue : ce qui s'est passé à ce moment-là chez ceux d'avant
+  const dernier = useRef<number | null>(null);
+  const detailsRef = useRef(d);
+  useEffect(() => {
+    detailsRef.current = d;
+  }, [d]);
+  useEffect(() => {
+    ecouter(c.id, (t) => {
+      const avant = dernier.current;
+      dernier.current = t;
+      // (la première seconde vue, un saut, ou la vidéo qui recommence : on repart d'ici, sans rafale)
+      if (avant === null || t < avant - 0.5 || t - avant > 3) return;
+      const x = detailsRef.current;
+      if (!x) return;
+      for (const qui of x.avant)
+        for (const r of qui.reactions)
+          if (r.t > avant && r.t <= t) {
+            const e = reactionDuFil(r.cle)?.e;
+            if (e) pop({ prenom: qui.prenom, figurine: qui.figurine, e });
+          }
+      for (const m of x.mots) if (m.t > avant && m.t <= t) dire({ prenom: m.moi ? "Toi" : m.prenom, figurine: m.figurine, texte: m.texte, proche: m.proche, moi: m.moi });
+    });
+    return () => ecouter(c.id, null);
+  }, [c.id, ecouter, pop, dire]);
+
+  const reagir = async (cle: string) => {
+    const r = reactionDuFil(cle);
+    if (!r) return;
+    const t = secondeDeLApercu(c.id) ?? 0;
+    setMaReaction(r.e);
+    if (moi && momentDeReaction(cle)) {
+      const id = `${c.id}-${++numero}`;
+      setMoment({ id, cle });
+      window.setTimeout(() => setMoment((m) => (m?.id === id ? null : m)), 2600);
+    } else pop({ prenom: "Toi", figurine: moi, e: r.e });
+    const rep = await poster({ action: "reagir", id: c.id, t: Math.round(t * 10) / 10, cle }).catch(() => null);
+    const j = (await rep?.json().catch(() => ({}))) as { garde?: boolean; error?: string } | undefined;
+    if (!rep?.ok) return setNote(j?.error ?? P.panne);
+    majDetails(c.id, (x) => ({ ...x, reagi: x.miennes.length ? x.reagi : x.reagi + 1, miennes: [...x.miennes, { t, cle: r.cle }] }));
+    if (!premiereReactionDite || j?.garde === false) {
+      premiereReactionDite = true;
+      setNote(j?.garde === false ? P.tuAsReagiCache : P.tuAsReagi);
+    }
+  };
+
+  const envoyer = async (avecAccord: boolean) => {
+    const t0 = texte.replace(/\s+/g, " ").trim();
+    if (!t0 || occupe) return;
+    if (!avecAccord && !accordDonne()) return setAccord(true);
+    if (avecAccord) donnerAccord();
+    setAccord(false);
+    setOccupe(true);
+    const t = secondeDeLApercu(c.id) ?? 0;
+    const rep = await poster({ action: "dire", id: c.id, t: Math.round(t * 10) / 10, texte: t0, accord: true }).catch(() => null);
+    const j = (await rep?.json().catch(() => ({}))) as { ecrit?: { id: string }; error?: string } | undefined;
+    setOccupe(false);
+    if (!rep?.ok || !j?.ecrit) return setNote(j?.error ?? P.panne);
+    setTexte("");
+    setNote("");
+    dire({ prenom: "Toi", figurine: moi, texte: t0, proche: false, moi: true });
+    majDetails(c.id, (x) => ({ ...x, coms: x.coms + 1, mots: [...x.mots, { id: j.ecrit!.id, q: "", prenom: "Toi", texte: t0, t, le: Date.now(), moi: true, proche: false, figurine: moi }] }));
+  };
+
+  // (la rangée : ceux qui ont réagi, toi d'abord si tu as réagi)
+  const avecToi = Boolean(maReaction || d?.miennes.length);
+  const monEmoji = maReaction ?? (d?.miennes.length ? reactionDuFil(d.miennes[d.miennes.length - 1].cle)?.e : undefined);
+  const raison = c.raison.sorte === "proches" ? phraseDesProches(c.raison.prenoms) : c.raison.sorte === "passion" ? P.pourToi(c.theme) : P.tendance;
+  const m = moment ? momentDeReaction(moment.cle) : null;
+  const sous = [c.chaine, vuesLisibles(c.vues)].filter(Boolean).join(" · ");
+
+  return (
+    <article ref={art} className={`fv-carte${c.hauteur ? " haute" : ""}`} data-video={c.id} data-theme={c.theme} data-raison={c.raison.sorte}>
+      <header className="fv-tete">
+        {theme && (
+          <span className="fv-theme">
+            {theme.e} {theme.court}
+          </span>
+        )}
+        <span className={`fv-raison${c.raison.sorte === "proches" ? " proches" : ""}`} data-raison-texte>
+          {raison}
+        </span>
+      </header>
+
+      <div ref={video} className={`fv-video${c.hauteur ? " haute" : ""}${grand ? " recadree" : ""}`} data-fv-video>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="fv-vignette" src={vignetteYouTube(c.id)} alt="" loading="lazy" draggable={false} />
+        <ApercuVideo id={c.id} />
+        <div className="fv-pops" aria-hidden="true">
+          {pops.map((x, i) => (
+            <span key={x.k} className="fv-pop" style={{ bottom: `${20 + (i % 3) * 16}%` }} data-pop>
+              <Tete src={x.figurine} prenom={x.prenom} />
+              <small>{x.prenom}</small>
+              <b>{x.e}</b>
+            </span>
+          ))}
+        </div>
+        <div className="fv-dits" aria-live="polite">
+          {dits.map((x) => (
+            <p key={x.k} className={`fv-dit${x.part ? " part" : ""}${x.proche ? " proche" : ""}`} data-dit>
+              <Tete src={x.figurine} prenom={x.prenom} />
+              <span>
+                <b>{x.prenom}</b> {x.texte}
+              </span>
+            </p>
+          ))}
+        </div>
+        {moment && m && moi && taille && taille.L > 0 && taille.H > 0 && (
+          <div className="fv-moment" data-grand-moment={moment.cle}>
+            <GrandMoment
+              id={moment.id}
+              m={m}
+              L={taille.L}
+              H={taille.H}
+              vedettes={[
+                {
+                  cle: "toi",
+                  mot: motDuMoment(m, moment.id),
+                  de: { x: taille.L / 2, y: taille.H - 4, h: taille.H * 0.4 },
+                  // eslint-disable-next-line @next/next/no-img-element
+                  figure: (h: number) => <img src={moi} alt="" draggable={false} style={{ height: h, width: "auto" }} />,
+                },
+              ]}
+            />
+          </div>
+        )}
+        {!c.hauteur && (
+          <button type="button" className="fv-grand" data-grand aria-pressed={grand} onClick={() => setGrand((g) => !g)}>
+            {grand ? P.touteLaLargeur : P.plusGrand}
+          </button>
+        )}
+      </div>
+
+      <div className="fv-rangee" data-rangee>
+        <span className="fv-tetes">
+          {avecToi && (
+            <span className="toi" title="Toi">
+              <Tete src={moi} prenom="Toi" />
+              {monEmoji && <i>{monEmoji}</i>}
+            </span>
+          )}
+          {(d?.avant ?? []).slice(0, avecToi ? 4 : 5).map((a) => (
+            <span key={a.cle} className={a.proche ? "proche" : undefined} title={a.prenom}>
+              <Tete src={a.figurine} prenom={a.prenom} />
+              {a.reactions.length > 0 && <i>{reactionDuFil(a.reactions[a.reactions.length - 1].cle)?.e}</i>}
+            </span>
+          ))}
+        </span>
+        <span className="fv-rangee-texte" data-rangee-texte>
+          {d ? phraseDeLaRangee((d.avant ?? []).map((a) => a.prenom), d.reagi, avecToi) : ""}
+        </span>
+      </div>
+
+      <div className="fv-actions">
+        {REACTIONS_FIL.map((r) => (
+          <button key={r.cle} type="button" data-reagir={r.cle} aria-label={P.reagir(r.nom)} onClick={() => void reagir(r.cle)}>
+            {r.e}
+          </button>
+        ))}
+        <a className="fv-com" href={lienDiscussion(c.id)} data-discussion-video={c.id} aria-label={P.discussion}>
+          💬 {d?.coms ?? ""}
+        </a>
+      </div>
+
+      <form
+        className="fv-dire"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void envoyer(false);
+        }}
+      >
+        <input type="text" value={texte} maxLength={90} placeholder={P.dis} aria-label={P.dis} onChange={(e) => setTexte(e.target.value)} data-dire />
+        <button type="submit" aria-label={P.envoyer} disabled={occupe || !texte.trim()}>
+          ➤
+        </button>
+      </form>
+      {accord && (
+        <div className="fv-accord" data-accord>
+          <span>{PD.luParTous}</span>
+          <span>{PD.accord}</span>
+          <span className="fv-accord-boutons">
+            <button type="button" onClick={() => setAccord(false)}>
+              {PD.annuler}
+            </button>
+            <button type="button" className="oui" data-accord-publier onClick={() => void envoyer(true)}>
+              {PD.publier}
+            </button>
+          </span>
+        </div>
+      )}
+      {note && (
+        <p className="fv-note" role="status" data-note>
+          {note}
+        </p>
+      )}
+
+      <div className="fv-infos">
+        <b>{c.titre}</b>
+        {sous && <small>{sous}</small>}
+      </div>
+    </article>
+  );
+}
+
+/** Une tête dans un rond : sa figurine, sinon son initiale. */
+function Tete({ src, prenom }: { src: string | null; prenom: string }) {
+  return src ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className="fv-rond" src={src} alt="" loading="lazy" draggable={false} />
+  ) : (
+    <span className="fv-rond fv-initiale">{(prenom.trim().charAt(0) || "?").toUpperCase()}</span>
+  );
+}
+
+export const STYLES_FIL_VIDEOS = `
+.fv{position:fixed;inset:0;z-index:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:#0B0409;color:#FBF3EA;
+  padding:calc(60px + env(safe-area-inset-top)) 0 calc(112px + env(safe-area-inset-bottom));box-sizing:border-box}
+.fv::-webkit-scrollbar{display:none}
+.fv-filtres{position:sticky;top:0;z-index:5;display:flex;gap:8px;padding:8px 16px 10px;overflow-x:auto;scrollbar-width:none;background:linear-gradient(#0B0409 75%,rgba(11,4,9,0))}
+.fv-filtres::-webkit-scrollbar{display:none}
+.fv-filtres button{flex:none;min-height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(255,255,255,.06);color:#FBF3EA;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+.fv-filtres button[aria-pressed="true"]{background:#FF2E9A;border-color:#FF2E9A;color:#fff}
+.fv-attente{display:flex;flex-direction:column;gap:18px;padding:12px 0}
+.fv-attente span{display:block;aspect-ratio:16/9;background:linear-gradient(90deg,#1c0d18,#2a1424,#1c0d18);background-size:200% 100%;animation:fv-luit 1.4s linear infinite}
+@keyframes fv-luit{to{background-position:-200% 0}}
+.fv-message{margin:24px 16px;padding:18px;border-radius:18px;background:rgba(255,255,255,.06);display:flex;flex-direction:column;gap:10px;text-align:center}
+.fv-message h2{margin:0;font-size:18px}
+.fv-message p{margin:0;color:#E6CFDC;line-height:1.4}
+.fv-bouton{min-height:46px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-weight:900;cursor:pointer}
+.fv-second{background:rgba(255,255,255,.1)}
+.fv-carte{position:relative;padding:4px 0 22px;border-bottom:1px solid rgba(255,255,255,.08)}
+.fv-tete{display:flex;align-items:center;gap:8px;padding:0 16px 8px;font-size:12.5px;color:#C9AFC0;min-width:0}
+.fv-theme{flex:none;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#FBF3EA;font-weight:800}
+.fv-raison{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fv-raison.proches{color:#F2C46B;font-weight:800}
+.fv-video{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden}
+.fv-video.recadree{aspect-ratio:4/5}
+.fv-video.haute{aspect-ratio:9/16;max-height:calc(100dvh - 230px - env(safe-area-inset-top) - env(safe-area-inset-bottom));width:auto;margin:0 auto}
+.fv-vignette{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none}
+.fv-pops{position:absolute;inset:0;z-index:3;pointer-events:none}
+.fv-pop{position:absolute;right:8px;display:flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:rgba(11,4,9,.72);font-size:12px;font-weight:800;animation:fv-pop 2.7s ease-out forwards}
+.fv-pop b{font-size:18px}
+@keyframes fv-pop{0%{opacity:0;transform:translateX(30px) scale(.8)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.fv-dits{position:absolute;left:8px;bottom:8px;z-index:3;display:flex;flex-direction:column;gap:5px;max-width:72%;pointer-events:none}
+.fv-dit{display:flex;align-items:flex-start;gap:6px;margin:0;padding:4px 10px 4px 4px;border-radius:14px;background:rgba(11,4,9,.74);font-size:12.5px;line-height:1.3;animation:fv-entre .3s ease-out;transition:opacity .6s}
+.fv-dit.part{opacity:0}
+.fv-dit.proche b{color:#F2C46B}
+.fv-dit span{min-width:0;overflow-wrap:anywhere}
+@keyframes fv-entre{from{opacity:0;transform:translateY(8px)}}
+.fv-moment{position:absolute;inset:0;z-index:4;pointer-events:none}
+.fv-grand{position:absolute;left:8px;top:8px;z-index:3;min-height:32px;padding:0 10px;border:0;border-radius:999px;background:rgba(11,4,9,.66);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.fv-rond{width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 15%;background:#3a1530;flex:none}
+.fv-initiale{display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#FBF3EA}
+.fv-rangee{display:flex;align-items:center;gap:8px;padding:10px 16px 2px;min-height:40px}
+.fv-tetes{display:flex;flex:none}
+.fv-tetes>span{position:relative;margin-left:-8px;border-radius:50%;border:2px solid #0B0409}
+.fv-tetes>span:first-child{margin-left:0}
+.fv-tetes>span.proche{border-color:#F2C46B}
+.fv-tetes>span.toi{border-color:#FF2E9A}
+.fv-tetes i{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:12px}
+.fv-rangee-texte{min-width:0;font-size:12.5px;color:#E6CFDC;line-height:1.3}
+.fv-actions{display:flex;align-items:center;gap:2px;padding:6px 10px 0}
+.fv-actions button,.fv-com{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:0;border-radius:999px;background:none;color:#FBF3EA;font:inherit;font-size:22px;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.fv-actions button:active{transform:scale(1.25)}
+.fv-com{margin-left:auto;gap:4px;padding:0 10px;font-size:15px;font-weight:800;background:rgba(255,255,255,.07)}
+.fv-dire{display:flex;gap:8px;padding:6px 16px 0}
+.fv-dire input{flex:1;min-width:0;min-height:42px;padding:0 14px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(255,255,255,.06);color:#FBF3EA;font:inherit;font-size:16px}
+.fv-dire input::placeholder{color:#a88f9f}
+.fv-dire button{flex:none;width:42px;height:42px;border:0;border-radius:50%;background:#FF2E9A;color:#fff;font:inherit;font-size:16px;cursor:pointer}
+.fv-dire button:disabled{opacity:.45;cursor:default}
+.fv-accord{display:flex;flex-direction:column;gap:8px;margin:8px 16px 0;padding:10px 12px;border-radius:14px;background:rgba(79,143,240,.16);font-size:13.5px;line-height:1.4}
+.fv-accord-boutons{display:flex;justify-content:flex-end;gap:8px}
+.fv-accord-boutons button{border:0;border-radius:999px;padding:8px 14px;background:rgba(255,255,255,.12);color:#FBF3EA;font:inherit;font-weight:800;cursor:pointer}
+.fv-accord-boutons .oui{background:#4f8ff0;color:#fff}
+.fv-note{margin:8px 16px 0;font-size:13px;color:#F2C46B;line-height:1.35}
+.fv-infos{display:flex;flex-direction:column;gap:2px;padding:10px 16px 0;min-width:0}
+.fv-infos b{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.fv-infos small{font-size:12.5px;color:#C9AFC0}
+@media (prefers-reduced-motion:reduce){.fv-pop,.fv-dit,.fv-attente span{animation:none}}
+`;

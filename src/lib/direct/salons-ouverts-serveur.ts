@@ -57,6 +57,7 @@ import { entrerDansLaSeance, noterDansLaSeance } from "./rattrapage-serveur";
 import { cleDuRdv, ouValide } from "./rattrapage";
 import { BULLES_FRAICHES_MS, PHRASES_FIL, TRACES_MS, type BulleFil, type MomentFil, type SalonFil, type SeanceFil } from "./fil-decouvrir";
 import { momentDeReaction, motDuMoment } from "./grands-moments";
+import { noterAimee } from "./fil-aimees-serveur";
 import {
   AIMES_POUR_ETAGERE,
   CONSERVE_MS,
@@ -679,8 +680,13 @@ export async function reglerReapparaitre(supabase: Supabase, moi: Habitant, oui:
   return { oui: v };
 }
 
-async function noterVuAuSalon(supabase: Supabase, m: Lieu, ou: { video: string; t: number }, moi: { q: string; h: string; prenom: string }, cle: string, n: number | undefined, maintenant: number): Promise<void> {
-  if (!(await reapparaitDansLesSalons(supabase, moi.h))) return;
+/**
+ * Ma réaction à sa seconde, gardée pour ceux qui verront cette vidéo après moi (dans un salon ouvert, ou dans le fil des
+ * vidéos, lot FV1 : la même mémoire). Rien n'est gardé si « Ma figurine peut réapparaître » est coupé. Rend `true` si
+ * elle est gardée.
+ */
+export async function noterVuAuSalon(supabase: Supabase, m: Lieu, ou: { video: string; t: number }, moi: { q: string; h: string; prenom: string }, cle: string, n: number | undefined, maintenant: number): Promise<boolean> {
+  if (!(await reapparaitDansLesSalons(supabase, moi.h))) return false;
   const chemin = cheminVus(m, ou.video, moi.q);
   const f = await lireJson<FicheVue>(supabase, chemin).catch(() => ({}) as FicheVue);
   const avant = Array.isArray(f.reactions) ? f.reactions : [];
@@ -688,38 +694,36 @@ async function noterVuAuSalon(supabase: Supabase, m: Lieu, ou: { video: string; 
   const garder = Number(f.vu) > maintenant - 6 * 3600_000 ? avant : [];
   const reactions = [...garder, { t: ou.t, sorte: cle, le: maintenant, ...(n ? { n } : {}) }].slice(-SPECTATEURS_AVANT.reactions);
   await ecrireJson(supabase, chemin, { h: moi.h, prenom: moi.prenom, vu: maintenant, reactions });
+  // (💗 le fil des vidéos : ses proches verront « Léa a réagi » en tête de leur fil, aujourd'hui)
+  if (m !== "prives") await noterAimee(supabase, m, moi, ou.video, maintenant).catch(() => undefined);
+  return true;
 }
 
+/** Mes réactions déjà laissées sur cette vidéo (ma fiche de « ceux qui l'ont vue », moins de 6 h). */
+export async function mesReactionsVues(supabase: Supabase, m: MaisonSalons, video: string, q: string, maintenant = Date.now()): Promise<{ t: number; sorte: string; le: number }[]> {
+  const f = await lireJson<FicheVue>(supabase, cheminVus(m, video, q)).catch(() => ({}) as FicheVue);
+  if (!(Number(f.vu) > maintenant - 6 * 3600_000)) return [];
+  return (Array.isArray(f.reactions) ? f.reactions : []).map((y) => ({ t: Number(y.t), sorte: s(y.sorte), le: Number(y.le) || 0 })).filter((y) => Number.isFinite(y.t) && y.t >= 0 && y.sorte);
+}
+
+/** Quelqu'un qui a vu la vidéo avant moi : `proche` en plus (le fil le dit). */
+export type SpectateurAvant = ProcheDevantVideo & { proche: boolean };
+
 /**
- * Ceux qui ont vu cette vidéo avant moi dans un salon ouvert (cinq au plus) : mes proches d'abord, puis ceux qui ont le
- * plus réagi, puis les plus récents — les sept derniers jours, au moins une réaction, pas moi, pas ceux que je ne veux
- * plus voir, pas ceux qui sont dans le salon en ce moment ; leur figurine, leurs réactions à leur seconde.
+ * Ceux qui ont vu cette vidéo avant moi (`places` au plus) : mes proches d'abord, puis ceux qui ont le plus réagi, puis
+ * les plus récents — les sept derniers jours, au moins une réaction, pas ceux de `exclus` ; leur figurine, leurs
+ * réactions à leur seconde. `total` : combien ont réagi en tout (les fiches du dossier, sans les exclus).
  */
-export async function spectateursAvant(supabase: Supabase, moi: Habitant, salon: unknown, video: unknown, maintenant = Date.now()): Promise<Resultat<{ avant?: ProcheDevantVideo[] }>> {
-  const r = await sonSalon(supabase, moi, salon);
-  if (r.error || !r.m || !r.id) return { error: r.error, statut: r.statut };
-  if (r.seance || groupeDuSalon(r.id)) return { avant: [] };
-  const id = s(video);
-  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return { error: "Quelle vidéo ?", statut: 400 };
-  const q = qui8(moi.id);
-  const [noms, caches, proches, presents] = await Promise.all([
-    lister(supabase, `decouvrir/salons-vus/${r.m}/${id}`, { limite: SPECTATEURS_AVANT.lus, recents: true }),
-    mesCaches(supabase, moi.id),
-    prochesDe(supabase, moi.id).catch(() => new Set<string>()),
-    presentsFrais(supabase, r.m, r.id, maintenant),
-  ]);
-  const exclus = new Set([q, ...caches, ...presents.map((p) => p.nom)]);
-  const fiches = await Promise.all(
-    noms
-      .map((e) => e.nom.replace(/\.json$/, ""))
-      .filter((x) => !exclus.has(x))
-      .map(async (x) => ({ q: x, f: await lireJson<FicheVue>(supabase, `decouvrir/salons-vus/${r.m}/${id}/${x}.json`).catch(() => ({}) as FicheVue) })),
-  );
+export async function spectateursDeLaVideo(supabase: Supabase, moi: Habitant, m: Lieu, id: string, o: { exclus: Set<string>; places: number; maintenant?: number }): Promise<{ avant: SpectateurAvant[]; total: number }> {
+  const maintenant = o.maintenant ?? Date.now();
+  const [noms, proches] = await Promise.all([lister(supabase, `decouvrir/salons-vus/${m}/${id}`, { limite: 1000, recents: true }), prochesDe(supabase, moi.id).catch(() => new Set<string>())]);
+  const candidats = noms.map((e) => e.nom.replace(/\.json$/, "")).filter((x) => !o.exclus.has(x));
+  const fiches = await Promise.all(candidats.slice(0, SPECTATEURS_AVANT.lus).map(async (x) => ({ q: x, f: await lireJson<FicheVue>(supabase, `decouvrir/salons-vus/${m}/${id}/${x}.json`).catch(() => ({}) as FicheVue) })));
   const ok = fiches.filter(({ f }) => s(f.h) && Number(f.vu) > maintenant - SPECTATEURS_AVANT.jours * 86_400_000 && Array.isArray(f.reactions) && f.reactions.length > 0);
   ok.sort((a, b) => Number(proches.has(s(b.f.h))) - Number(proches.has(s(a.f.h))) || (b.f.reactions?.length ?? 0) - (a.f.reactions?.length ?? 0) || Number(b.f.vu) - Number(a.f.vu));
-  const avant: ProcheDevantVideo[] = [];
+  const avant: SpectateurAvant[] = [];
   for (const { q: x, f } of ok) {
-    if (avant.length >= SPECTATEURS_AVANT.places) break;
+    if (avant.length >= o.places) break;
     const h = s(f.h);
     if (!(await reapparaitDansLesSalons(supabase, h))) continue;
     const figurine = await figurineDeLaMaison(supabase, h).catch(() => null);
@@ -728,9 +732,30 @@ export async function spectateursAvant(supabase: Supabase, moi: Habitant, salon:
       .map((y) => ({ t: Number(y.t), sorte: s(y.sorte) as ReactionVideo["sorte"], source: "rangee" as const, le: Number(y.le) || 0 }))
       .filter((y) => Number.isFinite(y.t) && y.t >= 0 && y.sorte)
       .sort((a, b) => a.t - b.t);
-    avant.push({ cle: x, prenom: s(f.prenom) || "Quelqu’un", figurine, vu: Number(f.vu) || 0, reactions });
+    avant.push({ cle: x, prenom: s(f.prenom) || "Quelqu’un", figurine, vu: Number(f.vu) || 0, reactions, proche: proches.has(h) });
   }
-  return { avant };
+  return { avant, total: candidats.length };
+}
+
+/**
+ * Ceux qui ont vu cette vidéo avant moi dans un salon ouvert (cinq au plus), comme `spectateursDeLaVideo` : pas moi, pas
+ * ceux que je ne veux plus voir, pas ceux qui sont dans le salon en ce moment.
+ */
+export async function spectateursAvant(supabase: Supabase, moi: Habitant, salon: unknown, video: unknown, maintenant = Date.now()): Promise<Resultat<{ avant?: ProcheDevantVideo[] }>> {
+  const r = await sonSalon(supabase, moi, salon);
+  if (r.error || !r.m || !r.id) return { error: r.error, statut: r.statut };
+  if (r.seance || groupeDuSalon(r.id)) return { avant: [] };
+  const id = s(video);
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return { error: "Quelle vidéo ?", statut: 400 };
+  const q = qui8(moi.id);
+  const [caches, presents] = await Promise.all([mesCaches(supabase, moi.id), presentsFrais(supabase, r.m, r.id, maintenant)]);
+  const { avant } = await spectateursDeLaVideo(supabase, moi, r.m, id, { exclus: new Set([q, ...caches, ...presents.map((p) => p.nom)]), places: SPECTATEURS_AVANT.places, maintenant });
+  return {
+    avant: avant.map(({ proche, ...x }) => {
+      void proche;
+      return x;
+    }),
+  };
 }
 
 /** (👥 lot A6) La vidéo est bien à la télé du salon du groupe : le mot va dans le cercle du groupe. */

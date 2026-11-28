@@ -79,6 +79,8 @@ export type VideoDuJour = {
   chaineId?: string;
   /** ajoutée à la main par l'administrateur */
   ajoutee?: true;
+  /** 🎞️ (le fil des vidéos, lot FV1) plus haute que large (un Short) : elle prend tout l'écran */
+  hauteur?: true;
 };
 export type SelectionDuJour = { jour: string; theme: IdTheme; jeunes: boolean; videos: VideoDuJour[]; le: string; erreur?: string };
 
