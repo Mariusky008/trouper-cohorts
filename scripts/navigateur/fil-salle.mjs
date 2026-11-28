@@ -165,7 +165,7 @@ ok(await attendre(async () => !(await salleDe(HUGO))?.dedans.some((x) => x.preno
 
 // ═══ L'APPLI EN ARRIÈRE-PLAN : ELLE SORT TOUT DE SUITE ═══
 await p.locator("[data-fil-videos]").evaluate((f) => f.scrollTo(0, 0));
-ok(await attendre(async () => (await salleDe(HUGO))?.regardent >= 1, 15000), "revenue sur la vidéo : elle la regarde de nouveau");
+ok(await attendre(() => p.evaluate((id) => (window.__yt ?? []).some((x) => x.id === id && x.etat === 1 && !x.parti), V), 8000), "revenue sur la vidéo : elle joue de nouveau");
 await carte.locator("[data-rangee]").click();
 ok(await attendre(async () => (await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), 8000), "elle y rentre (en dépliant)");
 await p.evaluate(() => {

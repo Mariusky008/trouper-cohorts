@@ -95,6 +95,10 @@ export function FilVideos() {
   const actifRef = useRef<string | null>(null);
   const ecouteursSalle = useRef(new Map<string, EcouteurSalle>());
   const sorties = useRef(new Map<string, number>());
+  const sallesRef = useRef(salles);
+  useEffect(() => {
+    sallesRef.current = salles;
+  }, [salles]);
 
   useEffect(() => {
     let fini = false;
@@ -154,9 +158,21 @@ export function FilVideos() {
 
   // 👀 la vidéo qui joue : « je regarde » (toutes les 12 s), ce qui se passe dans sa salle (toutes les 4 s)
   useEffect(() => {
+    const lesSorties = sorties.current;
+    const sortirDans = (x: string) => {
+      if (lesSorties.has(x)) return;
+      lesSorties.set(
+        x,
+        window.setTimeout(() => {
+          lesSorties.delete(x);
+          sortir(x);
+        }, FIL_PRESENCE.sortieMs),
+      );
+    };
+    // (une seule salle à la fois : celles où l'on était entré, d'une autre vidéo, on en sort dans 4 s)
+    for (const [x, salle] of Object.entries(sallesRef.current)) if (salle.moi && x !== actif) sortirDans(x);
     const id = actif;
     if (!id) return;
-    const lesSorties = sorties.current;
     const attente = lesSorties.get(id);
     if (attente) {
       window.clearTimeout(attente);
@@ -182,10 +198,8 @@ export function FilVideos() {
     const battement = window.setInterval(() => document.visibilityState === "visible" && void regarder(), FIL_PRESENCE.battementMs);
     const minuteur = window.setInterval(pouls, FIL_PRESENCE.poulsMs);
     const surVisibilite = () => {
-      if (document.visibilityState === "hidden") {
-        depuis = 0;
-        sortir(id, true);
-      } else void regarder();
+      if (document.visibilityState === "hidden") depuis = 0;
+      else void regarder();
     };
     document.addEventListener("visibilitychange", surVisibilite);
     return () => {
@@ -194,15 +208,21 @@ export function FilVideos() {
       window.clearInterval(minuteur);
       document.removeEventListener("visibilitychange", surVisibilite);
       // (quittée : on en sort dans 4 s, sauf si on y revient d'ici là)
-      lesSorties.set(
-        id,
-        window.setTimeout(() => {
-          lesSorties.delete(id);
-          sortir(id);
-        }, FIL_PRESENCE.sortieMs),
-      );
+      sortirDans(id);
     };
   }, [actif, sortir]);
+
+  // 🌙 l'appli en arrière-plan : on sort tout de suite de la salle qui joue, et de toute salle où l'on était entré
+  useEffect(() => {
+    const surVisibilite = () => {
+      if (document.visibilityState !== "hidden") return;
+      const ids = new Set(Object.entries(sallesRef.current).flatMap(([x, salle]) => (salle.moi ? [x] : [])));
+      if (actifRef.current) ids.add(actifRef.current);
+      for (const x of ids) sortir(x, true);
+    };
+    document.addEventListener("visibilitychange", surVisibilite);
+    return () => document.removeEventListener("visibilitychange", surVisibilite);
+  }, [sortir]);
 
   /** 🚪 Entrer dans la salle (la déplier) : tout de suite à l'écran, puis le serveur confirme (ou refuse). */
   const entrer = useCallback(async (id: string): Promise<string | null> => {
