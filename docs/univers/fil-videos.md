@@ -40,8 +40,8 @@ Elle remplace le lot 3 de l'audit UX (les salons vides ; `docs/audit-ux.md`, sec
 | Lot | Contenu | État |
 | --- | --- | --- |
 | FV1 | Les vidéos : le fil, le filtre, la vidéo en grand, les autres à leur seconde, réagir, « Dis un mot » | fait (section 4, PR #356) |
-| FV2 | La présence : « 🔴 12 en direct », entrer et sortir, la salle qui se déplie, ceux qui regardent sans entrer | fait (section 6) |
-| FV3 | La mesure, sans nom : pour chaque vidéo vue, qui déplie, qui réagit, qui écrit ; à lire dans l'admin | à faire |
+| FV2 | La présence : « 🔴 12 en direct », entrer et sortir, la salle qui se déplie, ceux qui regardent sans entrer | fait (section 6, PR #357) |
+| FV3 | La mesure, sans nom : pour chaque vidéo vue, qui déplie, qui réagit, qui écrit ; à lire dans l'admin | fait (section 7) |
 
 ## 4. Le lot FV1 : ce qui est fait
 
@@ -179,3 +179,41 @@ Le premier coup d'œil sur une salle ne rejoue pas les deux dernières minutes :
   - le mot de Hugo en direct et en bulle, sa réaction en direct ;
   - « 👀 1 autre regarde, sans entrer » ;
   - replier sans sortir ; glisser, et sortir quelques secondes après ; l'appli en arrière-plan.
+
+## 7. Le lot FV3 : la mesure, sans nom
+
+**Pourquoi** : le 28 novembre 2026, à « la plupart des gens ne déplieront pas », le propriétaire a demandé si ce n'était
+pas un souci, puisque le concept repose sur l'interaction. Réponse : c'était une intuition, pas une mesure. On compte
+donc, dès le nouveau fil.
+
+**Ce qui se compte**, jour par jour (heure de Paris), sur la page des mesures (`/admin/humain/memes`, « 🎞️ Le fil des
+vidéos, sur 14 jours ») :
+- **une vue** : une vidéo regardée au moins 12 s d'affilée (le deuxième « je regarde »), ou sur laquelle on a fait
+  quelque chose. Un passage en glissant n'en est pas une. Elle compte une fois par personne, par vidéo et par jour ;
+- **déplié, réagi, écrit** : une fois par personne, par vidéo et par jour. La page donne leur part des vues ;
+- **les personnes** : celles qui ont vu au moins une vidéo dans la journée, et parmi elles, celles qui ont déplié, réagi
+  ou écrit au moins une fois ;
+- **le chiffre à suivre** : la part des personnes qui ont réagi au moins une fois dans la journée. On compte par
+  journée, pas par « visite » : une journée de fil est plus simple à lire, et ne demande rien de plus sur personne.
+
+**Rien de qui** :
+- les compteurs vont dans la table `clik_stats_messages`, une ligne par jour et par compteur, ajoutée en une requête
+  (`compter_stats_messages`). Ce sont les mêmes que les mesures des messages ; les clés du fil commencent par `fil` et
+  ne s'y mélangent pas. Tant que la migration n'est pas appliquée : `stats/fil-videos/<jour>.json` ;
+- pour ne pas compter deux fois, ce qui a déjà été compté pour quelqu'un aujourd'hui est rangé dans son propre dossier
+  (`<habitant>/fil-mesure.json`, des identifiants de vidéos), qui part avec son compte ;
+- le compte se fait après la réponse (`after`) : il ne ralentit jamais un geste, et une panne de la mesure ne le gêne
+  pas.
+
+**Le code** : `lib/direct/fil-mesure-serveur.ts` (`mesurer`, `mesureDuFil`). Les définitions sont dans `fil-videos.ts` :
+`CLES_MESURE_FIL`, `COMPTEURS_DU_GESTE`, `partsDeLaMesure`.
+
+**Les essais** :
+- `scripts/verifier-fil-videos.mjs` : les clés, les parts, rien à diviser ;
+- `scripts/essai-fil-mesure-route.mjs` :
+  - le premier « je regarde » ne compte pas, le deuxième compte une vue, une seule ;
+  - déplier, réagir deux fois, dire un mot : une fois chacun ;
+  - une autre vidéo : une vue de plus, mais toujours une seule personne ;
+  - Hugo réagit sans avoir « regardé » : sa réaction compte comme une vue ;
+  - les compteurs sans qui ; ce qui a déjà été compté, dans le dossier de chacun ;
+  - la page des mesures.
