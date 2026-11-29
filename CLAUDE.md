@@ -48,6 +48,9 @@ rattrapage »), lisez d'abord `docs/univers/rattrapage.md`.
 fil, la barre de réactions du salon, se déconnecter et supprimer son compte…), lisez d'abord `docs/audit-ux.md` : le
 rapport, les cinq priorités et l'état de leurs lots.
 
+**Si un déploiement Vercel échoue** (« Deployment has failed ») ou si la garde « 🏗️ Mémoire de la construction » de la CI
+saute, lisez d'abord `docs/construction-vercel.md` : la construction doit tenir dans les 8 Go de l'offre gratuite.
+
 Règles communes :
 
 - On travaille en français.

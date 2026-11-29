@@ -34,8 +34,8 @@ CODE=$?
 
 PIC=$(sort -n "$MESURES" | tail -1)
 rm -f "$MESURES"
-TOTAL_GO=$(echo "$PIC" | awk '{ printf "%.1f", $1 / 1048576 }')
-GROS_GO=$(echo "$PIC" | awk '{ printf "%.1f", $2 / 1048576 }')
+TOTAL_GO=$(echo "$PIC" | awk '{ printf "%.1f", $1 / 1000000 }')
+GROS_GO=$(echo "$PIC" | awk '{ printf "%.1f", $2 / 1000000 }')
 LIGNE="🏗️ Mémoire de la construction : $TOTAL_GO Go au plus (le plus gros processus : $GROS_GO Go ; limite : $LIMITE_GO Go, Vercel en offre gratuite : 8 Go)"
 echo "$LIGNE"
 [ -n "$GITHUB_STEP_SUMMARY" ] && echo "$LIGNE" >> "$GITHUB_STEP_SUMMARY"
