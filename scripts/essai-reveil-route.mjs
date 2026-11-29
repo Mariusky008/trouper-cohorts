@@ -26,7 +26,7 @@ const ok = (c, m) => {
 const travail = fs.readFileSync(new URL("../.github/workflows/clikme-reveil.yml", import.meta.url), "utf8");
 const boucle = travail.match(/for r in (.+?); do/)?.[1] ?? "";
 const routes = [...boucle.matchAll(/"([^"]+)"|(\S+)/g)].map((x) => x[1] ?? x[2]);
-ok(routes.length >= 9 && routes.includes("fil-decouvrir") && routes.includes("ma-figurine"), `le travail appelle les routes du premier écran (${routes.length} : ${routes.join(", ")})`);
+ok(routes.length >= 9 && routes.includes("fil-videos") && routes.includes("fil-videos?autour=1") && !routes.includes("fil-decouvrir") && routes.includes("ma-figurine"), `le travail appelle les routes du premier écran (${routes.length} : ${routes.join(", ")})`);
 ok(/cron: "\*\/5 \* \* \* \*"/.test(travail), "… toutes les cinq minutes");
 ok(!/cookie|Authorization|secrets\./i.test(travail.replace(/^#.*$/gm, "")), "… sans cookie ni secret");
 
