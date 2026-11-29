@@ -44,7 +44,7 @@ sous réserve » tant qu'il n'est pas vérifié en production, sur les principau
 | 1 | La fin de l'inscription sans accroc (sections 4 et 5, PR #352) | ✅ fait, vérifié en production sur un iPhone SE et un Pixel 7 (section 11) |
 | 5 | La confiance : se déconnecter, supprimer son compte (vraiment : ses données et ses images), la confidentialité (section 10) ; puis (lot 5b) « Lien copié ✓ », le champ e-mail, une seule question d'âge, l'inscription dans le design de l'appli, la 404 de l'appli | ✅ 5a fait (section 10, PR #353) ; ✅ 5b fait (section 12, PR #354), sauf l'inscription dans le design de l'appli, avec le lot 2 |
 | 3 | Le fil et les salons vides : un problème d'activité, pas d'affichage (section 7) ; puis la place aux figurines, plus rien de coupé ni posé sur la scène, « Quoi de neuf ? » masqué quand il est vide, un squelette de chargement | remplacé par le nouveau fil de Découvrir (section 13) : maquette validée le 28 novembre 2026, lots FV1 à FV3 (PR #356 à #358), ouvert à tous au lot FV4 |
-| 4 | Le salon : aucune interaction cachée — la barre de réactions visible dès l'arrivée ; « Touche pour le son » / « Pause » sur ordinateur ; l'image du moment préparée pendant le grand moment (section 8 : 12 s d'attente côté serveur) | |
+| 4 | Le salon : aucune interaction cachée — la barre de réactions visible dès l'arrivée ; « Touche pour le son » / « Pause » sur ordinateur ; l'image du moment préparée pendant le grand moment (section 8 : 12 s d'attente côté serveur) | ✅ fait (section 14) |
 | 2 | La bienvenue, conçue autour de la vraie promesse de ClikMe (section 7) : deux bulles, le bouton dès la première seconde, « J'ai déjà une figurine » | le texte du propriétaire (« Ici, tes vidéos préférées deviennent des moments à partager ! … »), une démonstration animée pendant la deuxième bulle, trois cartes ; maquette : https://claude.ai/artifact/R67u7nGnvyLxxAi42EuXmB ; la voix à enregistrer par lui |
 
 Trois décisions restaient au propriétaire (pas des bugs) : repousser l'humeur du jour après la première visite ; « Mes
@@ -396,3 +396,46 @@ YouTube, chargé depuis Internet : « Permissions policy violation: compute-pres
 L'appli ne se sert jamais de cette permission. `duLecteurYouTube` (dans `navigateur/commun.mjs`) reconnaît les messages
 du lecteur, à l'adresse de leur script ou à leur texte, et l'essai ne les compte plus comme des erreurs de l'appli. Les
 autres essais qui comptent les erreurs de la console peuvent s'en servir, si le message revient chez eux.
+
+## 14. Le lot 4 : le salon, sans interaction cachée (29 novembre 2026)
+
+Ce que l'audit avait vu dans un salon : sur un iPhone 14, la barre « Réagis » sous le bas de l'écran ; sur un ordinateur,
+« 🔊 Touche pour le son » sous ❚❚ Pause et ⏭ Vidéo suivante (`cap/25-pc-salon.png`) ; l'image du moment en 8,8 s.
+
+**La barre de réactions, visible dès l'arrivée** (`salon-ouvert.tsx`, les styles) :
+- sur un téléphone, dans un salon ouvert, les réactions flottent en bas de l'écran dès l'arrivée, comme sur un
+  ordinateur. Le reste (les jeux, « Écris au salon ») reste dessous, en défilant ; la page garde de la place pour que
+  rien ne passe sous la barre ;
+- sur l'essai, le gradin sans décor est court et la barre tenait déjà ; avec le décor validé, plus haut, elle passait
+  sous le bas de l'écran. Désormais, elle est en bas quel que soit le décor ;
+- la séance entre proches n'est pas touchée : elle tient déjà dans l'écran sans défiler (26 novembre).
+
+**Sur un ordinateur**, « 🔊 Touche pour le son » va en bas à gauche de la télé, ❚❚ Pause et ⏭ restent à droite. La note
+du salon (« Tu t'assois… ») passe au-dessus de la barre du bas au lieu de la couvrir, sur un ordinateur comme sur un
+téléphone.
+
+**L'image du moment** (8,8 s → l'image est là au toucher ; `docs/univers/grands-moments.md`, section 8) :
+- **préparée pendant le grand moment** : dès ma réaction, le salon demande l'image au serveur (un brouillon). Mon grand
+  moment dure 3,3 s, puis la pastille « Envoyer ta réaction » reste 6 s : quand je la touche, l'image est prête, et la
+  feuille la garde d'un appel ;
+- **le serveur, plus rapide** : tout ce qui ne dépend de rien part ensemble ; la carte est dessinée sans la figurine,
+  posée ensuite ; les dépôts partent ensemble ;
+- **en JPEG** : environ 120 Ko au lieu d'un PNG de 2,2 Mo, servi tel quel. Le PNG passait en WebP au dépôt et redevenait
+  un PNG de 2,2 Mo à chaque lecture.
+
+En local, contre le faux Supabase : garder le brouillon prend 16 ms ; une image entière, environ 2 s ; sur iPhone,
+l'image est dans la feuille moins de 2,5 s après le toucher (l'essai le vérifie). La mesure en production se fera avec
+la phase 2.
+
+**Les essais** :
+- `essai-moment-brouillon-route.mjs` (nouveau) :
+  - le brouillon ne se montre à personne (ni image, ni aperçu, ni page) et ne compte pas dans les vingt du jour ;
+  - un seul brouillon par personne : le précédent s'efface ;
+  - Hugo ne peut pas garder celui de Léa ;
+  - une fois gardé : un JPEG de 1080 × 1920, sa figurine posée dessus, sa page, son aperçu, compté ;
+  - sans brouillon, comme avant, en JPEG ; un moment d'avant garde son PNG ;
+  - un brouillon de plus d'une heure ne se garde plus ; vingt par jour, toujours ; quarante brouillons par jour au plus.
+- `navigateur/salons-ouverts.mjs` :
+  - sur iPhone, les réactions en bas dès l'arrivée, la note au-dessus d'elles ;
+  - touché deux fois : un seul brouillon ; l'image là moins de 2,5 s après le toucher, en JPEG ;
+  - sur ordinateur, « Touche pour le son » et les commandes ne se croisent plus, la note ne couvre plus la barre.

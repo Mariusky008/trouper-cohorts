@@ -55,11 +55,16 @@ const partages = [
   "moments/m0001.png",
   "moments/m0001-figurine.png",
   `moments/par/${LEA.id}.json`,
+  // (⚡ audit UX, lot 4 : l'image d'un moment en JPEG, et son brouillon préparé pendant son grand moment)
+  "moments/m0003.jpg",
+  "moments/m0003-figurine.png",
+  `moments/brouillons/${LEA.id}.json`,
 ];
 const aZoe = [`${ZOE.id}/photo.jpg`, `profils/${cleProfil(ZOE.id)}.json`, `decouvrir/mots/t1/videoessai1/${qZ}.json`, `decouvrir/salons-vus/m1/videoessai1/${qZ}.json`, `groupes/places/g1/${qZ}.json`, "moments/m0002.png"];
 for (const c of [...sesFichiers, ...partages, ...aZoe, `${HUGO.id}/photo.jpg`]) await deposer(c);
 await json("moments/m0001.json", { id: "m0001", h: LEA.id });
 await json("moments/m0002.json", { id: "m0002", h: ZOE.id });
+await json("moments/m0003.json", { id: "m0003", h: LEA.id, brouillon: true });
 await json(`profils/${cleProfil(HUGO.id)}.json`, { h: HUGO.id });
 await json(`${LEA.id}/proches.json`, { ids: [HUGO.id] });
 await json(`${HUGO.id}/proches.json`, { ids: [LEA.id] });
@@ -106,7 +111,7 @@ const secret = process.env.CRON_SECRET ? `?secret=${encodeURIComponent(process.e
 const c = await (await fetch(`${BASE}/api/cron/comptes-supprimes${secret}`)).json().catch(() => ({}));
 ok(c.ok === true && (c.reste ?? 0) === 0, `la tâche de nuit passe (${JSON.stringify(c)})`);
 const partagesRestants = [];
-for (const x of [...partages, "moments/m0001.json"]) if (await existe(x)) partagesRestants.push(x);
+for (const x of [...partages, "moments/m0001.json", "moments/m0003.json"]) if (await existe(x)) partagesRestants.push(x);
 ok(partagesRestants.length === 0, `ses mots, ses écrits, son passage au salon, sa place de groupe, sa figurine posée, ses moments : partis${partagesRestants.length ? ` (reste : ${partagesRestants.join(", ")})` : ""}`);
 const zoeRestants = [];
 for (const x of [...aZoe, "moments/m0002.json"]) if (!(await existe(x))) zoeRestants.push(x);

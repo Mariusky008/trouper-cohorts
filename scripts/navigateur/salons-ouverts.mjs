@@ -180,6 +180,12 @@ const avant = await lea.locator(".so-tele").getAttribute("data-tele");
 ok((await lea.locator("[data-allumer]").count()) === 0, "plus de bouton « ▶ Allumer »");
 ok(await attendre(lea, async () => (await lea.locator(".faux-yt").getAttribute("data-yt")) === avant && (await lea.locator(".faux-yt").getAttribute("data-joue")) === "1" && (await lea.locator(".faux-yt").getAttribute("data-muet")) === "1"), `la vidéo du moment part toute seule, en silence (${avant})`);
 ok(/Touche pour le son/.test(await texte(lea.locator("[data-son-bouton]"))), "« 🔊 Touche pour le son »");
+// (📱 audit UX, lot 4 : « Réagis » était sous le bas de l'écran d'un iPhone 14 — les réactions flottent en bas dès l'arrivée)
+const reagirB = await lea.locator("[data-reagir]").boundingBox();
+const reagirFixe = await lea.locator("[data-reagir]").evaluate((e) => getComputedStyle(e).position);
+ok(reagirFixe === "fixed" && reagirB && reagirB.y >= 844 - 100 && reagirB.y + reagirB.height <= 844 && reagirB.x >= 0 && reagirB.x + reagirB.width <= 390, `les réactions, en bas de l'écran dès l'arrivée, sans défiler (${reagirFixe}, ${Math.round(reagirB?.y ?? 0)} → ${Math.round((reagirB?.y ?? 0) + (reagirB?.height ?? 0))} sur 844)`);
+const noteB = await lea.locator("[data-note]").boundingBox();
+ok(noteB && reagirB && noteB.y + noteB.height <= reagirB.y, "… la note du salon passe au-dessus d'elles, plus dessus");
 await lea.screenshot({ path: `${D}/salons-ouverts-2-entree.png` });
 await lea.locator("[data-son-bouton]").click();
 ok(await attendre(lea, async () => (await lea.locator(".faux-yt").getAttribute("data-muet")) === "" && (await lea.locator(".so-tele").getAttribute("data-son")) === "1" && !/Touche pour le son/.test(await texte(lea.locator(".so-tele")))), "un toucher : le son (l'étiquette s'en va)");
@@ -229,12 +235,18 @@ ok(await attendre(lea, async () => (await lea.locator("[data-carte-envoi] [data-
 const carte = await texte(lea.locator("[data-carte-envoi]"));
 ok(/Envoyer ta réaction/.test(carte) && /à \d+:\d\d/.test(carte), `… « ${carte} »`);
 await lea.screenshot({ path: `${D}/salons-ouverts-3a-carte-envoi.png` });
+// (⚡ audit UX, lot 4 : son image s'est préparée pendant son grand moment — touchée deux fois, un seul brouillon)
+const brouillonLea = await (await fetch(`${STOCK}/figurines-clients/moments/brouillons/${LEA.id}.json`)).json().catch(() => null);
+ok(brouillonLea?.n === 1 && /^[a-z0-9]{10}$/.test(brouillonLea.id ?? ""), `⚡ son image s'est préparée pendant son grand moment (un seul brouillon pour ×2 : ${JSON.stringify(brouillonLea)})`);
+const t0Envoi = Date.now();
 await lea.locator("[data-envoyer-ce-moment]").click();
 ok(await attendre(lea, async () => (await lea.locator("[data-image-moment]").count()) === 1, 20000), `… le serveur fabrique son image (${await texte(lea.locator("[data-envoyer-moment]"))})`);
+const msEnvoi = Date.now() - t0Envoi;
+ok(msEnvoi < 2500 && (await lea.locator("[data-lien-moment]").getAttribute("data-lien-moment"))?.endsWith(`/moment/${brouillonLea?.id}`), `… elle est là en ${msEnvoi} ms (le brouillon, gardé : moins de 2 s visées ; 8,8 s avant)`);
 const lienMoment = (await lea.locator("[data-lien-moment]").getAttribute("data-lien-moment")) ?? "";
 ok(/\/moment\/[a-z0-9]{10}$/.test(lienMoment), `… et son adresse (${lienMoment})`);
 const imageMoment = await lea.request.get(new URL((await lea.locator("[data-image-moment]").getAttribute("data-image-moment")) ?? "", lienMoment).href);
-ok(imageMoment.ok() && /image\/png/.test(imageMoment.headers()["content-type"] ?? ""), "… l'image (PNG, 1080 × 1920)");
+ok(imageMoment.ok() && /image\/jpeg/.test(imageMoment.headers()["content-type"] ?? "") && (await imageMoment.body()).length < 600 * 1024, `… l'image (JPEG, 1080 × 1920, ${Math.round((await imageMoment.body()).length / 1024)} Ko)`);
 ok(/Envoie ta réaction/.test(await texte(lea.locator("[data-envoyer-moment] h2"))) && (await lea.locator("[data-whatsapp]").count()) === 1 && (await lea.locator("[data-story]").count()) === 1 && (await lea.locator("[data-tiktok]").count()) === 1 && (await lea.locator("[data-partager]").count()) === 1 && (await lea.locator("[data-enregistrer]").count()) === 1 && (await lea.locator("[data-copier]").count()) === 1, "… « Envoie ta réaction » : WhatsApp, Story, TikTok, Autre, Enregistrer, Copier le lien");
 await lea.screenshot({ path: `${D}/salons-ouverts-3b-envoyer-moment.png` });
 // (la vidéo de 4 secondes : le téléphone la fait tout seul pendant qu'on regarde l'image)
@@ -365,6 +377,13 @@ const emo = await ordi.locator(".so-reagir button[data-r]").first().boundingBox(
 // seule barre en bas, centrée : les réactions, les jeux et « Écris au salon » sur la même ligne)
 ok(t2 && piece && t2.width >= 639 && t2.width <= 801 && Math.abs(t2.x + t2.width / 2 - 640) < 30 && piece.y >= t2.y + t2.height && piece.y + piece.height <= 862, `la télé (${Math.round(t2?.width ?? 0)} points) au centre, la salle dessous, dans l'écran`);
 ok(barre && champ2 && emo && Math.abs(barre.x + barre.width / 2 - 640) < 4 && barre.y + barre.height <= 860 && barre.height < 80 && Math.abs(champ2.y + champ2.height / 2 - (emo.y + emo.height / 2)) < 10, "une seule barre en bas, centrée : les réactions et « Écris au salon » sur la même ligne");
+// (🖥️ audit UX, lot 4 : « 🔊 Touche pour le son » passait sous ❚❚ Pause et ⏭ Vidéo suivante)
+const sonB = await ordi.locator("[data-son-bouton] span").boundingBox();
+const commandesB = await ordi.locator(".so-tele-et .so-commandes").boundingBox();
+const seCroisent = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+ok(sonB && commandesB && !seCroisent(sonB, commandesB) && sonB.x + sonB.width < commandesB.x, `« 🔊 Touche pour le son » à gauche, ❚❚ Pause et ⏭ à droite : plus l'un sur l'autre (${Math.round(sonB?.x ?? 0)}-${Math.round((sonB?.x ?? 0) + (sonB?.width ?? 0))} / ${Math.round(commandesB?.x ?? 0)})`);
+const noteO = await ordi.locator("[data-note]").boundingBox();
+ok(!noteO || !seCroisent(noteO, barre), "… la note du salon ne couvre plus la barre du bas");
 await ordi.screenshot({ path: `${D}/salons-ouverts-6-ordinateur.png` });
 ok(!(await deborde(ordi)), "rien ne déborde (ordinateur)");
 await ordi.context().close();

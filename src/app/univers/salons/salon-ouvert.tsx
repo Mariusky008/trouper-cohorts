@@ -51,7 +51,7 @@ import { PHRASES_VISAGE as PV, emojiDe, type ExpressionVisage } from "@/lib/dire
 import { useMaTete } from "@/app/univers/visage/ma-tete";
 import { FigurineVivanteVue, Teinte } from "@/app/univers/visage/figurine-vivante";
 import { GrandMoment } from "@/app/univers/salons/grand-moment";
-import { EnvoyerMoment, type DemandeEnvoi } from "@/app/univers/salons/envoyer-moment";
+import { EnvoyerMoment, memeMoment, preparerMoment, type DemandeEnvoi, type Envoi } from "@/app/univers/salons/envoyer-moment";
 import { MOMENT_PARTAGE, PHRASES_MOMENT, minuteDuMoment } from "@/lib/direct/moment-partage";
 import { GRAND_MOMENT, momentDeReaction, momentDeSorte, motDuMoment, type Moment } from "@/lib/direct/grands-moments";
 import { Pancarte } from "@/app/collection/pancarte";
@@ -413,9 +413,11 @@ function Salon({ o, onDehors, onExclu }: { o: OuvertureSalonOuvert; onDehors: ()
   const cleDuSouvenir = useRef((c: string): string | null => (c ? null : null));
   // 📸 (lot R3) mon grand moment : la carte « Envoyer à un ami » sous ma figurine — la vidéo et sa seconde, prises à cet instant
   const quandMonMoment = useRef((m: Moment, mot: string) => void [m, mot]);
-  const [pastille, setPastille] = useState<{ n: number; demande: DemandeEnvoi; m: Moment } | null>(null);
+  const [pastille, setPastille] = useState<{ n: number; envoi: Envoi; m: Moment } | null>(null);
+  // 📸 (audit UX, lot 4) l'image de mon dernier grand moment, qui se prépare pendant qu'il se joue
+  const preparation = useRef<Envoi | null>(null);
   const pastilleMinuteur = useRef(0);
-  const [envoi, setEnvoi] = useState<DemandeEnvoi | null>(null);
+  const [envoi, setEnvoi] = useState<Envoi | null>(null);
   const [texte, setTexte] = useState("");
   // 🌍 (discussions des vidéos, lot A2) ce que je viens d'écrire au salon : le laisser sous la vidéo (dix secondes)
   const [sousVideo, setSousVideo] = useState<{ texte: string; video: string; accord?: boolean; fait?: boolean } | null>(null);
@@ -1263,13 +1265,17 @@ function Salon({ o, onDehors, onExclu }: { o: OuvertureSalonOuvert; onDehors: ()
     const x = videoEtSeconde();
     if (!x) return;
     const n = Date.now();
-    const demande = { ...x, t: Math.round(x.t * 10) / 10, e: m.cle, ...(mot ? { mot } : {}) };
+    const neuve: DemandeEnvoi = { ...x, t: Math.round(x.t * 10) / 10, e: m.cle, ...(mot ? { mot } : {}) };
+    // (⚡ audit UX, lot 4 : l'image se prépare dès maintenant, pendant mon grand moment — touchée encore (×2 ×3), la même)
+    const avant = preparation.current;
+    const envoi: Envoi = avant && memeMoment(avant.demande, neuve) ? avant : { demande: neuve, brouillon: preparerMoment(neuve) };
+    preparation.current = envoi;
     // (maquette « Salon et réactions », validée le 27/11 : « je ne vois même pas ma réaction ») rien par-dessus pendant
     // mon grand moment ; la pastille arrive à la fin — tapé vite (×2 ×3) : une seule, à la fin du dernier
     setPastille(null);
     window.clearTimeout(pastilleMinuteur.current);
     pastilleMinuteur.current = window.setTimeout(() => {
-      setPastille({ n, m, demande });
+      setPastille({ n, m, envoi });
       pastilleMinuteur.current = window.setTimeout(() => setPastille((p) => (p?.n === n ? null : p)), MOMENT_PARTAGE.pastille);
     }, GRAND_MOMENT.ms);
   };
@@ -1798,9 +1804,9 @@ function Salon({ o, onDehors, onExclu }: { o: OuvertureSalonOuvert; onDehors: ()
               <button
                 type="button"
                 data-envoyer-ce-moment
-                aria-label={`${PHRASES_MOMENT.envoyerTa} ${PHRASES_MOMENT.aLaMinute(minuteDuMoment(pastille.demande.t))}`}
+                aria-label={`${PHRASES_MOMENT.envoyerTa} ${PHRASES_MOMENT.aLaMinute(minuteDuMoment(pastille.envoi.demande.t))}`}
                 onClick={() => {
-                  setEnvoi(pastille.demande);
+                  setEnvoi(pastille.envoi);
                   setPastille(null);
                 }}
               >
@@ -1810,7 +1816,7 @@ function Salon({ o, onDehors, onExclu }: { o: OuvertureSalonOuvert; onDehors: ()
                     <path d="M22 2 15 22l-4-9-9-4z" />
                   </svg>
                 </i>
-                {PHRASES_MOMENT.envoyerTa} <small>{PHRASES_MOMENT.aLaMinute(minuteDuMoment(pastille.demande.t))}</small>
+                {PHRASES_MOMENT.envoyerTa} <small>{PHRASES_MOMENT.aLaMinute(minuteDuMoment(pastille.envoi.demande.t))}</small>
                 <span className="so-carte-temps" aria-hidden="true" />
               </button>
             </div>
@@ -2028,7 +2034,7 @@ function Salon({ o, onDehors, onExclu }: { o: OuvertureSalonOuvert; onDehors: ()
 
       {envoi && (
         <Feuille onFermer={() => setEnvoi(null)}>
-          <EnvoyerMoment demande={envoi} />
+          <EnvoyerMoment demande={envoi.demande} brouillon={envoi.brouillon} />
         </Feuille>
       )}
       {fiche && (
@@ -3525,6 +3531,10 @@ button.so-bulle.aimee{box-shadow:0 0 0 2px #FF2E9A,0 6px 16px -6px rgba(0,0,0,.6
 .so-tele{border-radius:16px;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 20px 60px rgba(255,46,154,.18)}
 .so-tele-et .so-commandes{position:absolute;right:14px;bottom:14px;width:auto!important;margin:0;padding:0;z-index:4}
 .so-tele-et .so-commandes button{background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+/* (audit UX, lot 4 : « 🔊 Touche pour le son » passait sous ❚❚ Pause et ⏭ — il va à gauche, les commandes restent à droite) */
+.so-tele-et .so-son{justify-content:flex-start;padding:0 0 18px 14px}
+/* (la note — « Tu t'assois… » — au-dessus de la barre, plus dessus) */
+.so:not(.so-centre) .so-note{bottom:calc(96px + env(safe-area-inset-bottom))}
 .so-infos-tele{padding:0 2px}
 .so:not(.so-centre) .so-bas{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;margin:0;padding:8px;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;border-radius:30px;background:rgba(30,14,22,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 0 1px rgba(255,255,255,.1),0 14px 40px rgba(0,0,0,.5)}
 .so:not(.so-centre) .so-bas>*:not(.so-reagir):not(.so-jeux):not(.so-ecrire){order:-1;flex-basis:100%}
@@ -3534,6 +3544,17 @@ button.so-bulle.aimee{box-shadow:0 0 0 2px #FF2E9A,0 6px 16px -6px rgba(0,0,0,.6
 .so:not(.so-centre) .so-jeux{margin:0;padding:0 6px;border-left:1px solid rgba(255,255,255,.15);border-right:1px solid rgba(255,255,255,.15)}
 .so:not(.so-centre) .so-jeux .so-bouton{white-space:nowrap}
 .so:not(.so-centre) .so-ecrire{width:300px}
+}
+/* 📱 (audit UX, lot 4, 29 novembre 2026 : « Réagis » était sous le bas de l'écran d'un iPhone 14, le décor du gradin
+   validé étant plus haut) dans un salon ouvert, les réactions flottent en bas de l'écran dès l'arrivée, comme sur un
+   ordinateur ; le reste (jeux, « Écris au salon ») reste dessous. La séance, elle, tient déjà dans l'écran. */
+@media (max-width:999px){
+.so:not(.so-centre):not(.so-seance){padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.so:not(.so-centre):not(.so-seance) .so-bas>.so-reagir{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;flex-wrap:nowrap;width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box;margin:0;padding:6px 10px;border-radius:999px;background:rgba(30,14,22,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 0 1px rgba(255,255,255,.1),0 14px 40px rgba(0,0,0,.5);overflow-x:auto;scrollbar-width:none}
+.so:not(.so-centre):not(.so-seance) .so-reagir::-webkit-scrollbar{display:none}
+.so:not(.so-centre):not(.so-seance) .so-reagir button{flex:none}
+.so:not(.so-centre):not(.so-seance) .so-reagir>small{display:none}
+.so:not(.so-centre):not(.so-seance) .so-note{bottom:calc(76px + env(safe-area-inset-bottom))}
 }
 @media (prefers-reduced-motion: reduce){.so-pop,.so-vol,.so-bulle{animation:none!important}}
 .so-platine{box-sizing:border-box;width:calc(100% - 24px);margin:6px auto 4px;padding:8px 10px;border-radius:16px;background:linear-gradient(135deg,rgba(242,196,107,.18),rgba(255,46,154,.12));box-shadow:inset 0 0 0 1.5px rgba(242,196,107,.45);display:flex;flex-direction:column;gap:6px}

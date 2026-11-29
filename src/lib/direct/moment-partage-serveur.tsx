@@ -2,10 +2,21 @@
  * 📸 ENVOYER LE MOMENT, CÔTÉ SERVEUR (les grands moments, lot R3 ; `moment-partage.ts` ; `docs/univers/grands-moments.md`).
  *
  * `creerMoment` : ma réaction à une seconde d'une vidéo devient une image story (1080 × 1920), fabriquée une fois et
- * gardée (`moments/<id>.png`) avec sa fiche (`moments/<id>.json`). L'image : « ClikMe », la miniature officielle de la
- * vidéo (relayée par le serveur ; sans elle, un écran sombre et ▶ — jamais une fausse image), « à 2:47 », le titre, ma
- * figurine qui fait la tête de l'émotion (la mienne seulement : le cookie d'habitant), son aura, sa bulle, ce qui
- * jaillit autour (dessiné, pas d'émoji), « Léa a réagi à 2:47 » et l'adresse du moment. Vingt par jour ; trente jours.
+ * gardée (`moments/<id>.jpg` ; `.png` avant le 29 novembre 2026) avec sa fiche (`moments/<id>.json`). L'image :
+ * « ClikMe », la miniature officielle de la vidéo (relayée par le serveur ; sans elle, un écran sombre et ▶ — jamais une
+ * fausse image), « à 2:47 », le titre, ma figurine qui fait la tête de l'émotion (la mienne seulement : le cookie
+ * d'habitant), son aura, sa bulle, ce qui jaillit autour (dessiné, pas d'émoji), « Léa a réagi à 2:47 » et l'adresse du
+ * moment. Vingt par jour ; trente jours.
+ *
+ * ⚡ (audit UX, lot 4, 29 novembre 2026 : 8,8 s d'attente, 6,9 s côté serveur réveillé) :
+ * - tout ce qui ne dépend de rien part ensemble (la miniature, les polices, sa figurine, son prénom, son compte) ;
+ * - la carte est dessinée sans la figurine, posée ensuite par `sharp` (beaucoup plus rapide que dans le dessin) ;
+ * - l'image part en JPEG (environ 150 Ko au lieu d'un PNG de 2,2 Mo, plus de conversion WebP ni au dépôt ni à la
+ *   lecture) ; les dépôts partent ensemble ;
+ * - 📸 **le brouillon** : le salon le fait préparer dès ma réaction, pendant mon grand moment (`preparer`) ; « Envoyer ta
+ *   réaction » le garde (`garderMoment`) en une lecture et deux écritures. Un brouillon ne compte pas dans les vingt du
+ *   jour, ne se montre à personne (`lireMoment` l'ignore), n'est gardé qu'une heure, et il n'y en a qu'un par personne :
+ *   le suivant efface le précédent (`moments/brouillons/<habitant>.json`). Il part avec son compte, comme ses moments.
  */
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
@@ -14,7 +25,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis } from "@/lib/jour-paris";
 import { policesClikme } from "@/lib/og/clikme-og";
 import type { Habitant } from "./habitant";
-import { ecrireJson, lireJson, prenomDe, telecharger, deposer } from "./ma-figurine-serveur";
+import { SEAU_FIGURINES, deposer, ecrireJson, lireJson, oublierAdresse, prenomDe, telecharger } from "./ma-figurine-serveur";
 import { figurineDuJourEnImage, vueDuDouble } from "./image-du-double-serveur";
 import { MOMENTS, motDuMoment, type Moment } from "./grands-moments";
 import { MOMENT_PARTAGE as MP, PHRASES_MOMENT as P, adresseCourte, cleMomentValide, idMomentValide, idVideoValide, minuteDuMoment, type MomentPartage } from "./moment-partage";
@@ -24,12 +35,17 @@ const s = (v: unknown) => (v == null ? "" : String(v)).replace(/\s+/g, " ").trim
 
 const DOSSIER = "moments";
 const cheminFiche = (id: string) => `${DOSSIER}/${id}.json`;
-export const cheminImageMoment = (id: string) => `${DOSSIER}/${id}.png`;
+export const cheminImageMoment = (id: string) => `${DOSSIER}/${id}.jpg`;
+/** (les moments d'avant le 29 novembre 2026 : leur image en PNG) */
+const cheminImageMomentPng = (id: string) => `${DOSSIER}/${id}.png`;
 /** sa figurine seule (la tête de l'émotion), pour la page du moment qui la rejoue */
 export const cheminFigurineMoment = (id: string) => `${DOSSIER}/${id}-figurine.png`;
 /** 🎙 la même, bouche ouverte (sa tête qui parle) : dans la vidéo de sa réaction, sa bouche suit sa voix (« Dis-le ») */
 export const cheminParleMoment = (id: string) => `${DOSSIER}/${id}-parle.png`;
 const cheminCompte = (h: string) => `${DOSSIER}/par/${h}.json`;
+/** 📸 son brouillon (un seul) et le nombre de brouillons du jour */
+const cheminBrouillon = (h: string) => `${DOSSIER}/brouillons/${h}.json`;
+type FicheBrouillon = { id?: string; jour?: string; n?: number };
 
 /** La miniature officielle de la vidéo (YouTube), relayée : rien si elle ne vient pas (3 s au plus). */
 async function miniature(video: string): Promise<string | null> {
@@ -65,10 +81,10 @@ const DECOR: readonly [number, number, number, number][] = [
   [730, 1150, 40, -6],
 ];
 
-async function imageDuMoment(o: { m: Moment; mot: string; prenom: string; video: { id: string; titre: string }; t: number; adresse: string; fig: { png: Buffer; largeur: number; hauteur: number } }): Promise<Buffer> {
+async function imageDuMoment(o: { m: Moment; mot: string; prenom: string; video: { id: string; titre: string }; t: number; adresse: string; fig: { png: Buffer; largeur: number; hauteur: number }; mini: Promise<string | null>; polices: ReturnType<typeof policesClikme> }): Promise<Buffer> {
   const { largeur: L, hauteur: H } = MP;
   const hTele = Math.round((L * 9) / 16);
-  const [mini, polices] = await Promise.all([miniature(o.video.id), policesClikme()]);
+  const [mini, polices] = await Promise.all([o.mini, o.polices]);
   const minute = minuteDuMoment(o.t);
   // (sa figurine : 640 de haut au plus, posée à 1640)
   const FIG = { h: 640, lMax: 820, bas: 1640 };
@@ -108,8 +124,7 @@ async function imageDuMoment(o: { m: Moment; mot: string; prenom: string; video:
             <path d={FORME[o.m.cle]} fill={i % 3 === 2 ? "#FFF4E6" : c} />
           </svg>
         ))}
-        {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
-        <img src={`data:image/png;base64,${o.fig.png.toString("base64")}`} width={fl} height={fh} style={{ position: "absolute", left: fx, top: fy }} />
+        {/* (sa figurine est posée après le dessin, par `sharp`, entre ce qui jaillit et sa bulle) */}
         {/* sa bulle */}
         <div style={{ position: "absolute", left: 0, width: L, top: fy - (longue ? 190 : 150), display: "flex", justifyContent: "center" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", transform: "rotate(-3deg)" }}>
@@ -129,25 +144,42 @@ async function imageDuMoment(o: { m: Moment; mot: string; prenom: string; video:
     ),
     { width: L, height: H, fonts: polices },
   );
-  return Buffer.from(await carte.arrayBuffer());
+  const [fond, figure] = await Promise.all([carte.arrayBuffer().then((b) => Buffer.from(b)), sharp(o.fig.png).resize(fl, fh, { fit: "fill" }).png().toBuffer()]);
+  return sharp(fond)
+    .composite([{ input: figure, left: fx, top: fy }])
+    .jpeg({ quality: 86, mozjpeg: true })
+    .toBuffer();
 }
 
 type Resultat<T> = ({ error?: undefined; statut?: undefined } & T) | { error: string; statut: number };
 
-/** 📸 Mon moment devient une image : sa fiche et son image, gardées ; son adresse. */
-export async function creerMoment(supabase: Supabase, moi: Habitant, p: Record<string, unknown>, origine: string): Promise<Resultat<{ moment: MomentPartage; image: string; lien: string }>> {
+/**
+ * 📸 Mon moment devient une image : sa fiche et son image, gardées ; son adresse. `brouillon` : préparé pendant mon grand
+ * moment, gardé seulement si je l'envoie (`garderMoment`).
+ */
+export async function creerMoment(supabase: Supabase, moi: Habitant, p: Record<string, unknown>, origine: string, o: { brouillon?: boolean } = {}): Promise<Resultat<{ moment: MomentPartage; image: string; lien: string }>> {
   const video = s(p.video);
   const t = Number(p.t);
   if (!idVideoValide(video) || !Number.isFinite(t) || t < 0 || t > 4 * 3600) return { error: "Quelle vidéo ?", statut: 400 };
   if (!cleMomentValide(p.e)) return { error: "Quelle émotion ?", statut: 400 };
   const m = MOMENTS[p.e];
-  // (vingt par jour)
   const jour = jourParis();
-  const compte = await lireJson<{ jour: string; n: number }>(supabase, cheminCompte(moi.id));
+  // (⚡ tout ce qui ne dépend de rien part ensemble : la miniature et les polices attendront le dessin)
+  const mini = miniature(video);
+  const polices = policesClikme();
+  void mini.catch(() => null);
+  void polices.catch(() => null);
+  const [compte, brouillon, d, prenom] = await Promise.all([
+    lireJson<{ jour: string; n: number }>(supabase, cheminCompte(moi.id)),
+    o.brouillon ? lireJson<FicheBrouillon>(supabase, cheminBrouillon(moi.id)) : Promise.resolve({} as FicheBrouillon),
+    vueDuDouble(supabase, moi.id),
+    prenomDe(supabase, moi).catch(() => ""),
+  ]);
+  // (vingt par jour ; les brouillons ont leur propre compte)
   const n = compte.jour === jour ? Number(compte.n) || 0 : 0;
-  if (n >= MP.parJour) return { error: P.trop, statut: 429 };
+  const nB = brouillon.jour === jour ? Number(brouillon.n) || 0 : 0;
+  if (o.brouillon ? nB >= MP.brouillonsParJour : n >= MP.parJour) return { error: P.trop, statut: 429 };
   // (ma figurine, la tête de l'émotion si elle est prête)
-  const d = await vueDuDouble(supabase, moi.id);
   const tete = d.tetes.some((x) => x.cle === m.tete) ? m.tete : undefined;
   const fig = await figurineDuJourEnImage(supabase, { ...d, ...(tete ? { choisie: tete } : {}) }, origine).catch(() => null);
   if (!fig) return { error: P.sansFigurine, statut: 404 };
@@ -155,7 +187,7 @@ export async function creerMoment(supabase: Supabase, moi: Habitant, p: Record<s
   const ecrit = s(p.mot);
   const moment: MomentPartage = {
     id,
-    prenom: (await prenomDe(supabase, moi).catch(() => "")) || "Quelqu’un",
+    prenom: prenom || "Quelqu’un",
     video: { id: video, titre: [...s(p.titre)].slice(0, MP.titre).join("") },
     t: Math.round(t * 10) / 10,
     e: m.cle,
@@ -163,29 +195,76 @@ export async function creerMoment(supabase: Supabase, moi: Habitant, p: Record<s
     le: Date.now(),
   };
   // (🎙 sa figurine bouche ouverte, s'il a sa tête qui parle : la vidéo de sa réaction la fait parler avec sa voix)
-  const [png, parle] = await Promise.all([
-    imageDuMoment({ m, mot: moment.mot, prenom: moment.prenom, video: moment.video, t: moment.t, adresse: adresseCourte(origine, id), fig }).catch(() => null),
+  const [image, parle] = await Promise.all([
+    imageDuMoment({ m, mot: moment.mot, prenom: moment.prenom, video: moment.video, t: moment.t, adresse: adresseCourte(origine, id), fig, mini, polices }).catch(() => null),
     d.corps && d.parle ? figurineDuJourEnImage(supabase, d, origine, { tete: d.parle }).catch(() => null) : Promise.resolve(null),
   ]);
-  if (!png) return { error: P.rate, statut: 502 };
-  if (parle) await deposer(supabase, cheminParleMoment(id), parle.png, "image/png");
-  if (!(await deposer(supabase, cheminImageMoment(id), png, "image/png")) || !(await deposer(supabase, cheminFigurineMoment(id), fig.png, "image/png")) || !(await ecrireJson(supabase, cheminFiche(id), { ...moment, h: moi.id }))) return { error: P.rate, statut: 502 };
-  await ecrireJson(supabase, cheminCompte(moi.id), { jour, n: n + 1 });
+  if (!image) return { error: P.rate, statut: 502 };
+  // (⚡ les dépôts partent ensemble)
+  const deposes = await Promise.all([
+    deposer(supabase, cheminImageMoment(id), image, "image/jpeg"),
+    deposer(supabase, cheminFigurineMoment(id), fig.png, "image/png"),
+    parle ? deposer(supabase, cheminParleMoment(id), parle.png, "image/png") : Promise.resolve(true),
+    ecrireJson(supabase, cheminFiche(id), { ...moment, h: moi.id, ...(o.brouillon ? { brouillon: true } : {}) }),
+  ]);
+  if (deposes.some((x) => !x)) return { error: P.rate, statut: 502 };
+  if (o.brouillon) {
+    // (un seul brouillon : le précédent, s'il n'a pas été envoyé, s'efface)
+    await ecrireJson(supabase, cheminBrouillon(moi.id), { id, jour, n: nB + 1 });
+    if (brouillon.id && idMomentValide(brouillon.id) && brouillon.id !== id) await effacerBrouillon(supabase, moi.id, brouillon.id);
+  } else await ecrireJson(supabase, cheminCompte(moi.id), { jour, n: n + 1 });
+  return { moment, image: `/api/direct/moment/${id}/image`, lien: `${origine}/moment/${id}` };
+}
+
+/** (un brouillon qui n'a pas été envoyé : ses fichiers s'en vont — jamais un moment envoyé) */
+async function effacerBrouillon(supabase: Supabase, h: string, id: string): Promise<void> {
+  const f = await lireJson<{ h?: string; brouillon?: boolean }>(supabase, cheminFiche(id)).catch(() => ({}) as { h?: string; brouillon?: boolean });
+  if (f.h !== h || !f.brouillon) return;
+  const chemins = [cheminFiche(id), cheminImageMoment(id), cheminFigurineMoment(id), cheminParleMoment(id)];
+  for (const c of chemins) oublierAdresse(c);
+  await Promise.resolve(supabase.storage.from(SEAU_FIGURINES).remove(chemins)).catch(() => undefined);
+}
+
+/**
+ * 📸 « Envoyer ta réaction » : mon brouillon devient un moment (compté dans les vingt du jour, montré par son adresse).
+ * Rien : il n'est plus là (remplacé, plus d'une heure) — le téléphone le fait alors comme avant.
+ */
+export async function garderMoment(supabase: Supabase, moi: Habitant, id: unknown, origine: string): Promise<Resultat<{ moment: MomentPartage; image: string; lien: string }>> {
+  if (!idMomentValide(id)) return { error: P.plusPret, statut: 404 };
+  const jour = jourParis();
+  const [f, compte, brouillon] = await Promise.all([
+    lireJson<MomentPartage & { h?: string; brouillon?: boolean }>(supabase, cheminFiche(id)),
+    lireJson<{ jour: string; n: number }>(supabase, cheminCompte(moi.id)),
+    lireJson<FicheBrouillon>(supabase, cheminBrouillon(moi.id)),
+  ]);
+  if (f.id !== id || f.h !== moi.id || !f.brouillon || !f.le || Date.now() - f.le > MP.brouillonMs || !cleMomentValide(f.e)) return { error: P.plusPret, statut: 404 };
+  const n = compte.jour === jour ? Number(compte.n) || 0 : 0;
+  if (n >= MP.parJour) return { error: P.trop, statut: 429 };
+  const { brouillon: _b, ...gardee } = f;
+  void _b;
+  if (!(await ecrireJson(supabase, cheminFiche(id), gardee))) return { error: P.rate, statut: 502 };
+  await Promise.all([ecrireJson(supabase, cheminCompte(moi.id), { jour, n: n + 1 }), brouillon.id === id ? ecrireJson(supabase, cheminBrouillon(moi.id), { ...brouillon, id: "" }) : Promise.resolve(true)]);
+  const moment: MomentPartage = { id, prenom: s(f.prenom), video: { id: s(f.video?.id), titre: s(f.video?.titre) }, t: Number(f.t) || 0, e: f.e, mot: s(f.mot), le: f.le };
   return { moment, image: `/api/direct/moment/${id}/image`, lien: `${origine}/moment/${id}` };
 }
 
 /** Un moment envoyé (rien : inconnu, ou de plus de trente jours). */
 export async function lireMoment(supabase: Supabase, id: unknown): Promise<MomentPartage | null> {
   if (!idMomentValide(id)) return null;
-  const f = await lireJson<MomentPartage & { h: string }>(supabase, cheminFiche(id));
-  if (f.id !== id || !f.video || !cleMomentValide(f.e) || !f.le || Date.now() - f.le > MP.jours * 86_400_000) return null;
+  const f = await lireJson<MomentPartage & { h: string; brouillon?: boolean }>(supabase, cheminFiche(id));
+  // (📸 un brouillon ne se montre à personne)
+  if (f.id !== id || f.brouillon || !f.video || !cleMomentValide(f.e) || !f.le || Date.now() - f.le > MP.jours * 86_400_000) return null;
   return { id, prenom: s(f.prenom), video: { id: s(f.video.id), titre: s(f.video.titre) }, t: Number(f.t) || 0, e: f.e, mot: s(f.mot), le: f.le };
 }
 
-/** Son image story, sa figurine seule, ou 🎙 sa figurine bouche ouverte (rien : inconnu, effacé, ou pas de tête qui parle). */
+/**
+ * Son image story (JPEG ; PNG avant le 29 novembre 2026), sa figurine seule, ou 🎙 sa figurine bouche ouverte (rien :
+ * inconnu, effacé, ou pas de tête qui parle).
+ */
 export async function imageDeMoment(supabase: Supabase, id: unknown, quoi: "image" | "figurine" | "parle" = "image"): Promise<Buffer | null> {
   if (!(await lireMoment(supabase, id))) return null;
-  const chemin = quoi === "figurine" ? cheminFigurineMoment(String(id)) : quoi === "parle" ? cheminParleMoment(String(id)) : cheminImageMoment(String(id));
+  if (quoi === "image") return (await telecharger(supabase, cheminImageMoment(String(id))).catch(() => null)) ?? (await telecharger(supabase, cheminImageMomentPng(String(id))).catch(() => null));
+  const chemin = quoi === "figurine" ? cheminFigurineMoment(String(id)) : cheminParleMoment(String(id));
   return telecharger(supabase, chemin).catch(() => null);
 }
 
