@@ -46,6 +46,8 @@ Elle remplace le lot 3 de l'audit UX (les salons vides ; `docs/audit-ux.md`, sec
 | FV4 | Pour tous : « Quoi de neuf ? » et la surprise d'une visite en haut, les séances des proches et un rendez-vous de Mes groupes entre les vidéos ; `?fil=pieces` en secours | fait (section 8, PR #359) |
 | FV5 | Les retours du 29 novembre, première partie : l'attente au démarrage, le menu collé en bas, la salle qui se refermait, la réaction déformée, « Envoyer ta réaction » | fait (section 9) |
 | FV6 | Les retours du 29 novembre, seconde partie : la salle en plein écran, l'ordinateur | fait (section 10) |
+| FV7 | La fiche d'une figurine de la salle, comme dans les salons (passions, gestes, proche, maison, mots, ne plus voir, signaler) | fait (section 11) |
+| FV8 | Les jeux des salons dans la salle du fil (🙋 « Qui est d'accord ? », 🎯 « Je te mets au défi ») | à faire |
 
 ## 4. Le lot FV1 : ce qui est fait
 
@@ -385,3 +387,56 @@ Ce qui est fait (`fil-videos.tsx`) :
 - glisser vers le bas : la salle se replie, il retombe sur le fil, toujours dans la salle ;
 - sur un ordinateur (1280 × 860) : la colonne au milieu ; la vidéo à gauche, plus de 650 points, la salle à droite ; les
   réactions dans l'écran ; le menu qui ne passe pas dessus ; Échap.
+
+## 11. Le lot FV7 : la fiche d'une figurine de la salle
+
+Le propriétaire, le 29 novembre, devant la maquette de la bienvenue : « quand on clique sur une figurine, je ne vois pas
+toutes les options (voir sa maison, ses passions, les jeux…) ». Dans les salons ouverts, toucher une figurine ouvre sa
+fiche ; dans la salle du fil, rien. La bienvenue (le lot 2 de l'audit) montre ce geste : il fallait qu'il existe.
+
+**À l'écran** (`fil-videos.tsx`, `FeuilleFiche`) : dans la salle, chaque figurine (sauf la sienne) se touche. Sa fiche
+monte du bas, comme dans les salons :
+- sa figurine en grand, son prénom, « Dans cette salle · prénom et figurine seulement » (ou « A vu la vidéo il y a 2 h »
+  pour quelqu'un qui l'a vue plus tôt) ; « 🔊 Le bonjour de Hugo » s'il l'a enregistré (sa propre voix) ;
+- ses passions ;
+- les gestes 👋 Coucou, 👏 Bravo, 😂 Rire, vers ceux qui sont là maintenant (« Les gestes, c'est pour ceux qui sont là
+  maintenant » sinon) ;
+- « 👯 Ajouter en proche », ou « 💬 Lui écrire » quand ils sont déjà proches ;
+- « 🏠 Voir sa maison » si elle est ouverte à tous, sinon « Sa maison est fermée aux visites » ;
+- ses mots sous la vidéo (écrits), et ses mots dits avec sa voix (« Dis-le ») ;
+- « 🙈 Ne plus voir » (son fauteuil se vide tout de suite) et « 🚩 Signaler » (les quatre motifs des salons).
+
+**Un geste** : il passe tout de suite au-dessus de son fauteuil chez celui qui l'envoie, puis, en direct, chez ceux de la
+salle : sur la vidéo (« Léa → Zoé 👋 ») et au-dessus du fauteuil de Zoé ; chez Zoé, au-dessus du sien (« Léa → Toi »).
+Faire un geste, c'est entrer dans la salle, comme réagir ou dire un mot.
+
+**Échap** ferme la feuille ouverte (la fiche, ou « Envoyer ta réaction »), pas la salle en plein écran dessous.
+
+**Côté serveur** (`fil-videos-serveur.ts`) :
+- la fiche ne vaut que pour quelqu'un qu'on voit dans cette salle : là maintenant (sa fiche « dedans », fraîche), ou qui a
+  vu la vidéo plus tôt (sept jours, ses réactions, « réapparaître » allumé) ; jamais soi-même, jamais quelqu'un qu'on ne
+  veut plus voir ; jamais son compte ;
+- ses passions et sa maison : comme les salons (`sonProfilDeSalon`) ; son bonjour (`bonjourDe`) ; « c'est ton proche » et
+  la clé de leur conversation, pour soi seul ;
+- un geste : vers quelqu'un qui est là maintenant ; douze par minute au plus, un toutes les 0,7 s ; écrit dans `direct/`
+  (`sorte: "geste"`, `a`, `aPrenom`), gardé deux minutes comme le reste ; pas reçu par ceux qui ne veulent plus voir
+  celui qui l'envoie, ni montré quand il va vers quelqu'un qu'on ne veut plus voir ;
+- « Ajouter en proche » : la même demande que les salons (`demanderProcheA`) : « Léa (le fil des vidéos) veut t'ajouter
+  en proche » ; dix par jour ;
+- « Signaler » : le même signalement que les salons (`signalerHorsSalon`) : trois personnes en une heure, et il ne peut
+  plus entrer dans les salles ni les salons pendant 24 h ; « Ne plus voir » : la même liste que les salons ;
+- `GET ?fiche=<clé>&id=<vidéo>` → `{ fiche }` ; `POST { action: "geste" | "proche" | "signaler" | "ne-plus-voir" }`.
+
+**Pas encore** : « 🎯 Je te mets au défi » et « 🙋 Qui est d'accord ? » sont de vrais jeux (un minuteur, des points, le
+moment de vérité), construits pour les salons ; ils viendront dans la salle du fil au lot FV8.
+
+**Les essais** :
+- `scripts/essai-fil-fiche-route.mjs` :
+  - la fiche de Hugo (passions, maison ouverte, bonjour, proche, clé de conversation, jamais son compte), de Zoé (ni
+    maison, ni proche), de Sam (vue plus tôt) ; personne hors de la salle, ni soi-même ;
+  - 👋 vers Zoé : elle le reçoit (pour elle), Hugo le voit passer ; doucement ; pas vers Sam ; Tom entre par son geste ;
+  - « Ajouter en proche » : la demande part (« le fil des vidéos »), puis les voilà proches ;
+  - trois signalements : Sam ne peut plus entrer ; « ne plus voir » Zoé : plus de fiche, plus dans la salle ;
+- `scripts/navigateur/fil-fiche.mjs`, sur un iPhone : la fiche de Hugo, entière et dans l'écran ; 👋 au-dessus de son
+  fauteuil, et Hugo le reçoit ; son 👏 en retour ; la fiche de Zoé (ajouter en proche, maison fermée) ; Échap (la salle
+  reste) ; signaler ; ne plus voir.

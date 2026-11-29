@@ -49,8 +49,10 @@ import { PHRASES_FIL, titreDeSeance, type SeanceFil } from "@/lib/direct/fil-dec
 import { PHRASES_PROPOSITIONS as PP, quandLisible, type PropositionGroupe } from "@/lib/direct/groupes";
 import {
   FIL_PRESENCE,
+  GESTES_FIL,
   PHRASES_FIL_VIDEOS as P,
   REACTIONS_FIL,
+  gesteDuFil,
   enDirect,
   filAvecAutour,
   phraseDeLaRangee,
@@ -63,9 +65,13 @@ import {
   type DetailsVideo,
   type ElementDuFil,
   type EvenementFil,
+  type FicheFil,
   type FilVideos as FilVideosVue,
   type SalleVue,
 } from "@/lib/direct/fil-videos";
+import { MOTIFS_SIGNALEMENT, PHRASES_SALONS as PS } from "@/lib/direct/salons-ouverts";
+import { PHRASES_BONJOUR } from "@/lib/direct/bonjour";
+import { PHRASES_MOTS as PMOTS, type MotDeQuelquun } from "@/lib/direct/mots-video";
 
 /**
  * Le fil des vidéos est celui de tout le monde depuis le lot FV4 (29 novembre 2026). Roue de secours : `?fil=pieces`
@@ -757,6 +763,14 @@ function Carte({
     window.setTimeout(() => setDits((l) => l.map((y) => (y.k === k ? { ...y, part: true } : y))), 6500);
     window.setTimeout(() => setDits((l) => l.filter((y) => y.k !== k)), 7200);
   }, []);
+  // 🪪 (lot FV7) un geste reçu ou envoyé : il passe au-dessus de son fauteuil, le temps d'un instant
+  const montrerGeste = useCallback((cle: string, e: string) => {
+    setEmojis((x) => ({ ...x, [cle]: e }));
+    window.setTimeout(() => setEmojis((x) => (x[cle] === e ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== cle)) : x)), 3200);
+  }, []);
+  // 🪪 (lot FV7) la fiche d'une figurine de la salle, et ceux qu'il ne veut plus voir (tout de suite, sans attendre le pouls)
+  const [fiche, setFiche] = useState<Siege | null>(null);
+  const [caches, setCaches] = useState<string[]>([]);
 
   // ⏱️ à chaque seconde de la vidéo qui joue : ce qui s'est passé à ce moment-là chez ceux d'avant
   const dernier = useRef<number | null>(null);
@@ -797,6 +811,13 @@ function Carte({
           if (!em) continue;
           pop({ prenom: e.prenom, figurine: e.figurine, e: em, direct: true });
           setEmojis((x) => ({ ...x, [e.cle]: em }));
+        } else if (e.sorte === "geste") {
+          // (🪪 lot FV7 : un geste vers quelqu'un de la salle — moi peut-être)
+          const g = gesteDuFil(e.geste);
+          if (!g) continue;
+          const vers = e.aMoi ? "toi" : e.a;
+          pop({ prenom: P.gesteVers(e.prenom, "", e.aMoi ? P.toi : e.aPrenom).trim(), figurine: e.figurine, e: g.e, direct: true });
+          montrerGeste(vers, g.e);
         } else {
           dire({ prenom: e.prenom, figurine: e.figurine, texte: e.texte, proche: e.proche, moi: false, direct: true });
           // (son mot est aussi dans la discussion de la vidéo : 💬 le compte)
@@ -807,7 +828,7 @@ function Carte({
       }
     });
     return () => ecouterSalle(c.id, null);
-  }, [c.id, ecouterSalle, pop, dire, majDetails]);
+  }, [c.id, ecouterSalle, pop, dire, majDetails, montrerGeste]);
 
   const reagir = async (cle: string) => {
     const r = reactionDuFil(cle);
@@ -879,6 +900,20 @@ function Carte({
   // dépliée, elle prend tout l'écran avec la vidéo ; replier (glisser vers le bas, « Replier ») ramène au fil
   const dedans = Boolean(salle?.moi);
   const ouverte = deplie && dedans && plein;
+  // (🪪 lot FV7 : la salle repliée, sa fiche se ferme)
+  useEffect(() => {
+    if (!ouverte) setFiche(null);
+  }, [ouverte]);
+  // 🪪 (lot FV7) un geste depuis sa fiche : il passe tout de suite chez moi, puis chez ceux de la salle
+  const faireGeste = async (x: Siege, cle: string) => {
+    const g = gesteDuFil(cle);
+    if (!g) return;
+    setFiche(null);
+    montrerGeste(x.cle, g.e);
+    pop({ prenom: P.gesteVers(P.toi, "", x.prenom).trim(), figurine: moi, e: g.e });
+    const r = await appeler(ROUTE, { action: "geste", id: c.id, a: x.cle, cle });
+    if (!r.ok) setNote(r.j.error ?? P.panne);
+  };
   const direct = enDirect(salle);
   const phraseLive = salle ? phraseDeLaSalle(salle.dedans.map((x) => x.prenom), salle.regardent, dedans) : null;
   const replier = useCallback(() => {
@@ -1074,7 +1109,7 @@ function Carte({
       </button>
 
       {ouverte && salle && (
-        <Gradin salle={salle} d={d} moi={moi} monEmoji={monEmoji} paroles={paroles} emojis={emojis} onReplier={replier} moment={moment} />
+        <Gradin salle={salle} d={d} moi={moi} monEmoji={monEmoji} paroles={paroles} emojis={emojis} onReplier={replier} moment={moment} caches={caches} onFiche={setFiche} />
       )}
 
       <div className="fv-actions">
@@ -1125,6 +1160,7 @@ function Carte({
         {sous && <small>{sous}</small>}
       </div>
       {envoi && <FeuilleEnvoi envoi={envoi} onFermer={() => setEnvoi(null)} />}
+      {fiche && <FeuilleFiche x={fiche} video={c.id} mots={d?.mots ?? []} onFermer={() => setFiche(null)} onGeste={(x, cle) => void faireGeste(x, cle)} onCacher={(x) => setCaches((l) => [...l, x.cle])} />}
     </article>
   );
 }
@@ -1132,9 +1168,14 @@ function Carte({
 /** 📤 (lot FV5) « Envoie ta réaction » : la feuille des salons (`EnvoyerMoment`), par-dessus tout, menu compris. */
 function FeuilleEnvoi({ envoi, onFermer }: { envoi: Envoi; onFermer: () => void }) {
   useEffect(() => {
-    const touche = (e: KeyboardEvent) => e.key === "Escape" && onFermer();
-    window.addEventListener("keydown", touche);
-    return () => window.removeEventListener("keydown", touche);
+    // (Échap ferme la feuille seulement, pas la salle en plein écran dessous : écouté avant elle, et arrêté là)
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      onFermer();
+    };
+    window.addEventListener("keydown", touche, true);
+    return () => window.removeEventListener("keydown", touche, true);
   }, [onFermer]);
   return createPortal(
     <div className="fv-voile" data-feuille-envoi onClick={(e) => e.target === e.currentTarget && onFermer()}>
@@ -1143,6 +1184,210 @@ function FeuilleEnvoi({ envoi, onFermer }: { envoi: Envoi; onFermer: () => void 
           ✕
         </button>
         <EnvoyerMoment demande={envoi.demande} brouillon={envoi.brouillon} />
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/**
+ * 🪪 (lot FV7, le propriétaire : « quand je clique sur une figurine, je ne vois pas toutes les options ») LA FICHE D'UNE
+ * FIGURINE DE LA SALLE, comme dans les salons ouverts : sa figurine en grand, son bonjour, ses passions, les gestes (vers
+ * ceux qui sont là maintenant), « 👯 Ajouter en proche » ou « 💬 Lui écrire », « 🏠 Voir sa maison », ses mots,
+ * « 🙈 Ne plus voir », « 🚩 Signaler ».
+ */
+function FeuilleFiche({
+  x,
+  video,
+  mots,
+  onFermer,
+  onGeste,
+  onCacher,
+}: {
+  x: Siege;
+  video: string;
+  mots: DetailsVideo["mots"];
+  onFermer: () => void;
+  onGeste: (x: Siege, cle: string) => void;
+  onCacher: (x: Siege) => void;
+}) {
+  const [f, setF] = useState<FicheFil | null>(null);
+  const [erreur, setErreur] = useState("");
+  const [note, setNote] = useState("");
+  const [signaler, setSignaler] = useState(false);
+  const [vocaux, setVocaux] = useState<MotDeQuelquun[]>([]);
+  const son = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    // (Échap ferme la feuille seulement, pas la salle en plein écran dessous : écouté avant elle, et arrêté là)
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      onFermer();
+    };
+    window.addEventListener("keydown", touche, true);
+    return () => window.removeEventListener("keydown", touche, true);
+  }, [onFermer]);
+  useEffect(() => {
+    let fini = false;
+    void fetch(`${ROUTE}?fiche=${encodeURIComponent(x.cle)}&id=${encodeURIComponent(video)}`, { cache: "no-store" })
+      .then(async (r) => ({ ok: r.ok, j: ((await r.json().catch(() => ({}))) ?? {}) as { fiche?: FicheFil; error?: string } }))
+      .then(({ ok, j }) => {
+        if (fini) return;
+        if (ok && j.fiche) setF(j.fiche);
+        else setErreur(j.error || P.panne);
+      })
+      .catch(() => !fini && setErreur(P.panne));
+    void fetch(`/api/direct/mots-video?de=${encodeURIComponent(x.cle)}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j: { mots?: MotDeQuelquun[] }) => !fini && setVocaux(Array.isArray(j.mots) ? j.mots : []))
+      .catch(() => undefined);
+    const lecteur = son;
+    return () => {
+      fini = true;
+      lecteur.current?.pause();
+    };
+  }, [x.cle, video]);
+  const jouer = (src: string) => {
+    son.current?.pause();
+    const a = new Audio(src);
+    son.current = a;
+    void a.play().catch(() => undefined);
+  };
+  const la = f ? f.la : x.la;
+  const figurine = f?.figurine ?? x.figurine;
+  const ecrits = mots.filter((m) => m.q === x.cle).slice(-3);
+  const proche = async () => {
+    const r = await appeler<{ proches?: boolean; envoyee?: boolean; deja?: boolean }>(ROUTE, { action: "proche", id: video, q: x.cle });
+    setNote(!r.ok ? String(r.j.error || P.panne) : r.j.deja ? PS.dejaProches : r.j.proches ? PS.procheFait(x.prenom) : PS.procheEnvoye(x.prenom));
+  };
+  const cacher = async () => {
+    const r = await appeler<{ caches?: string[] }>(ROUTE, { action: "ne-plus-voir", q: x.cle });
+    if (!r.ok) return setNote(String(r.j.error || P.panne));
+    onCacher(x);
+    onFermer();
+  };
+  const signalerPour = async (motif: string) => {
+    const r = await appeler<{ exclu?: boolean }>(ROUTE, { action: "signaler", id: video, q: x.cle, motif });
+    setSignaler(false);
+    setNote(r.ok ? PS.signale : String(r.j.error || P.panne));
+  };
+  return createPortal(
+    <div className="fv-voile" data-fiche-fil={x.cle} onClick={(e) => e.target === e.currentTarget && onFermer()}>
+      <div className="fv-feuille fv-fiche" role="dialog" aria-modal="true" aria-label={x.prenom}>
+        <button type="button" className="fv-feuille-fermer" aria-label={P.fermer} onClick={onFermer} data-fermer-fiche>
+          ✕
+        </button>
+        <div className="fv-fiche-tete">
+          {figurine ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={figurine} alt="" draggable={false} data-fiche-figurine />
+          ) : (
+            <span className="fv-assise fv-initiale">{(x.prenom.trim().charAt(0) || "?").toUpperCase()}</span>
+          )}
+          <div>
+            <h2>{x.prenom}</h2>
+            <small>{la ? P.ficheLa : P.ficheVue(x.quand)}</small>
+            {f?.bonjour && (
+              <button type="button" className="fv-fiche-bonjour" data-bonjour onClick={() => jouer(f.bonjour!)}>
+                {PHRASES_BONJOUR.entendre(x.prenom)}
+              </button>
+            )}
+          </div>
+        </div>
+        {erreur && (
+          <p className="fv-fiche-note" data-fiche-erreur>
+            {erreur}
+          </p>
+        )}
+        {f?.passions?.length ? (
+          <p className="fv-fiche-passions" data-passions>
+            <b>{PS.sesPassions}</b>
+            {f.passions.map((p) => {
+              const t = themeDe(p);
+              return t ? <span key={p}>{`${t.e} ${t.court}`}</span> : null;
+            })}
+          </p>
+        ) : null}
+        {f &&
+          (la ? (
+            <div className="fv-fiche-gestes">
+              {GESTES_FIL.map((g) => (
+                <button key={g.cle} type="button" data-geste={g.cle} onClick={() => onGeste(x, g.cle)}>
+                  {g.e} {g.nom}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="fv-fiche-note">{P.gestesPlusTard}</p>
+          ))}
+        {f && (
+          <div className="fv-fiche-liens">
+            {f.proche && f.ecrire ? (
+              <a href={`/collection?parler=${encodeURIComponent(f.ecrire)}#proches`} data-lui-ecrire>
+                {PS.luiEcrire}
+              </a>
+            ) : (
+              <button type="button" data-ajouter-proche onClick={() => void proche()}>
+                {PS.proche}
+              </button>
+            )}
+            {f.maison ? (
+              <a className="clair" href={`/univers/chez/${encodeURIComponent(f.maison)}`} data-voir-maison>
+                {PS.voirMaison}
+              </a>
+            ) : (
+              <span className="ferme" data-maison-fermee>
+                {PS.maisonFermee}
+              </span>
+            )}
+          </div>
+        )}
+        {note && (
+          <p className="fv-fiche-note" data-fiche-note>
+            {note}
+          </p>
+        )}
+        {(ecrits.length > 0 || vocaux.length > 0) && (
+          <div className="fv-fiche-mots" data-ses-mots>
+            <b>{P.sesMots}</b>
+            {ecrits.map((m) => (
+              <p key={m.id}>
+                « {m.texte} » <small>{minuteDuMoment(m.t)}</small>
+              </p>
+            ))}
+            {vocaux.length > 0 && (
+              <div className="fv-fiche-vocaux">
+                {vocaux.map((m) => (
+                  <button key={m.video} type="button" data-son-mot={m.video} onClick={() => jouer(m.src)}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={vignetteYouTube(m.video)} alt="" loading="lazy" />
+                    <span>▶ {PMOTS.duree(m.duree)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {signaler ? (
+          <div className="fv-fiche-signaler" data-motifs>
+            <b>{PS.signalerTitre(x.prenom)}</b>
+            <small>{PS.signalerChapo}</small>
+            {MOTIFS_SIGNALEMENT.map((m) => (
+              <button key={m} type="button" data-motif={m} onClick={() => void signalerPour(m)}>
+                {m}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="fv-fiche-discret">
+            <button type="button" data-ne-plus-voir onClick={() => void cacher()}>
+              {PS.nePlusVoir}
+            </button>
+            <button type="button" data-signaler onClick={() => setSignaler(true)}>
+              {PS.signaler}
+            </button>
+          </div>
+        )}
       </div>
     </div>,
     document.body,
@@ -1167,6 +1412,8 @@ function Gradin({
   emojis,
   onReplier,
   moment,
+  caches,
+  onFiche,
 }: {
   salle: SalleVue;
   d: DetailsVideo | undefined;
@@ -1177,13 +1424,18 @@ function Gradin({
   onReplier: () => void;
   /** 🛋️ (lot FV6) mon grand moment, depuis mon fauteuil */
   moment: MomentToi | null;
+  /** 🪪 (lot FV7) ceux qu'il vient de ne plus vouloir voir */
+  caches: string[];
+  /** 🪪 (lot FV7) toucher une figurine ouvre sa fiche */
+  onFiche: (x: Siege) => void;
 }) {
   const mS = moment?.salle ? momentDeReaction(moment.cle) : null;
   const ici = new Set(salle.dedans.map((x) => x.cle));
+  const cachesQ = new Set(caches);
   const autres: (Siege | null)[] = [
-    ...salle.dedans.map((x) => ({ cle: x.cle, prenom: x.prenom, figurine: x.figurine, la: true, quand: P.laMaintenant, proche: x.proche, emoji: emojis[x.cle] })),
+    ...salle.dedans.filter((x) => !cachesQ.has(x.cle)).map((x) => ({ cle: x.cle, prenom: x.prenom, figurine: x.figurine, la: true, quand: P.laMaintenant, proche: x.proche, emoji: emojis[x.cle] })),
     ...(d?.avant ?? [])
-      .filter((a) => !ici.has(a.cle))
+      .filter((a) => !ici.has(a.cle) && !cachesQ.has(a.cle))
       .map((a) => ({
         cle: a.cle,
         prenom: a.prenom,
@@ -1195,10 +1447,24 @@ function Gradin({
       })),
   ].slice(0, FIL_PRESENCE.fauteuils - 1);
   while (autres.length < FIL_PRESENCE.fauteuils - 1) autres.push(null);
-  const toi: Siege = { cle: "toi", prenom: P.toi, figurine: moi, la: true, quand: P.laMaintenant, proche: false, emoji: monEmoji };
+  const toi: Siege = { cle: "toi", prenom: P.toi, figurine: moi, la: true, quand: P.laMaintenant, proche: false, emoji: emojis.toi ?? monEmoji };
   const fauteuil = (x: Siege | null, k: number) =>
     x ? (
-      <div key={x.cle} className={`fv-siege${x.la ? " la" : ""}${x.proche ? " proche" : ""}${x.cle === "toi" && mS ? " en-scene" : ""}`} data-siege={x.cle}>
+      <div
+        key={x.cle}
+        className={`fv-siege${x.la ? " la" : ""}${x.proche ? " proche" : ""}${x.cle === "toi" && mS ? " en-scene" : ""}${x.cle !== "toi" ? " touchable" : ""}`}
+        data-siege={x.cle}
+        {...(x.cle !== "toi"
+          ? {
+              role: "button",
+              tabIndex: 0,
+              "aria-label": P.voirFiche(x.prenom),
+              "data-voir-fiche": x.cle,
+              onClick: () => onFiche(x),
+              onKeyDown: (e: React.KeyboardEvent) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onFiche(x)),
+            }
+          : {})}
+      >
         <span className="fv-fauteuil" />
         {paroles[x.cle] && (
           <span className="fv-parole" data-parole>
@@ -1416,6 +1682,33 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-feuille{position:relative;box-sizing:border-box;width:100%;max-width:520px;max-height:88dvh;overflow:auto;padding:22px 18px calc(22px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#21101a;color:#FFF4E6;font-family:var(--font-clikme),Poppins,system-ui,sans-serif}
 .fv-feuille-fermer{position:absolute;right:10px;top:10px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#FFF4E6;font:inherit;font-size:16px;cursor:pointer}
 @media (min-width:760px){.fv-voile{align-items:center}.fv-feuille{border-radius:22px}}
+.fv-siege.touchable{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fv-siege.touchable:focus-visible{outline:2px solid #FF8FCB;outline-offset:2px;border-radius:12px}
+.fv-fiche-tete{display:flex;align-items:flex-end;gap:14px;margin:0 36px 12px 0}
+.fv-fiche-tete img,.fv-fiche-tete .fv-initiale{flex:none;height:150px;width:auto;max-width:42%;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45))}
+.fv-fiche-tete h2{margin:0;font-size:22px;line-height:1.15}
+.fv-fiche-tete small{display:block;margin-top:2px;font-size:12.5px;color:#d9c3cf}
+.fv-fiche-bonjour{margin-top:8px;min-height:36px;padding:0 12px;border:1px solid rgba(255,143,203,.4);border-radius:999px;background:rgba(255,46,154,.12);color:#FFF4E6;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.fv-fiche-passions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px;font-size:13px}
+.fv-fiche-passions b{margin-right:2px}
+.fv-fiche-passions span{padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.08)}
+.fv-fiche-gestes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.fv-fiche-gestes button,.fv-fiche-liens a,.fv-fiche-liens button,.fv-fiche-signaler button{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:#FFF4E6;font:inherit;font-size:14px;font-weight:800;text-decoration:none;cursor:pointer}
+.fv-fiche-liens{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.fv-fiche-liens button,.fv-fiche-liens a:not(.clair){background:#FF2E9A;color:#fff}
+.fv-fiche-liens .ferme{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px;border-radius:14px;border:1px dashed rgba(255,255,255,.2);font-size:12.5px;color:#d9c3cf;text-align:center}
+.fv-fiche-note{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:13px;color:#ead6e2}
+.fv-fiche-mots{display:grid;gap:6px;margin-bottom:10px;font-size:13.5px}
+.fv-fiche-mots p{margin:0;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06)}
+.fv-fiche-mots small{color:#d9c3cf}
+.fv-fiche-vocaux{display:flex;gap:8px;overflow-x:auto}
+.fv-fiche-vocaux button{flex:none;position:relative;width:110px;padding:0;border:0;border-radius:10px;overflow:hidden;background:#000;color:#fff;font:inherit;cursor:pointer}
+.fv-fiche-vocaux img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;opacity:.8}
+.fv-fiche-vocaux span{position:absolute;left:6px;bottom:4px;font-size:12px;font-weight:800}
+.fv-fiche-signaler{display:grid;gap:8px}
+.fv-fiche-signaler small{color:#d9c3cf}
+.fv-fiche-discret{display:flex;justify-content:center;gap:18px;margin-top:4px}
+.fv-fiche-discret button{min-height:40px;border:0;background:none;color:#d9c3cf;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
 
 /* 🧭 (lot FV4) les séances de ses proches, un rendez-vous de Mes groupes */
 .fv-neige{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#1c0d18 0 2px,#2a1424 2px 4px)}

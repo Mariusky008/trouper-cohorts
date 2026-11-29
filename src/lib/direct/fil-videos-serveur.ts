@@ -24,12 +24,14 @@ import { after } from "next/server";
 import { mesurer } from "./fil-mesure-serveur";
 import { SEAU_FIGURINES, ecrireJson, lireJson, prenomDe, prochesDe } from "./ma-figurine-serveur";
 import { qui8 } from "./talkie-serveur";
-import { exclusion, maisonDeMoi, mesCaches, mesReactionsVues, noterVuAuSalon, reapparaitDansLesSalons, spectateursDeLaVideo } from "./salons-ouverts-serveur";
-import { PHRASES_SALONS, type MaisonSalons } from "./salons-ouverts";
+import { demanderProcheA, exclusion, maisonDeMoi, mesCaches, mesReactionsVues, nePlusVoir, noterVuAuSalon, reapparaitDansLesSalons, signalerHorsSalon, sonProfilDeSalon, spectateursDeLaVideo } from "./salons-ouverts-serveur";
+import { MOTIFS_SIGNALEMENT, PHRASES_SALONS, SPECTATEURS_AVANT, type MaisonSalons } from "./salons-ouverts";
+import { bonjourDe } from "./bonjour-serveur";
+import { cleProfil } from "./autour-serveur";
 import { ecritsDeLaVideo, publierEcrit } from "./discussion-video-serveur";
 import { fichesAimees } from "./fil-aimees-serveur";
 import { figurineDeLaMaison } from "./ma-maison-serveur";
-import { FIL_PRESENCE, FIL_VIDEOS, type GesteMesure, PHRASES_FIL_VIDEOS, ordreDesVideos, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FilVideos, type PresentFil, type SalleVue, type VideoDuFil } from "./fil-videos";
+import { FIL_PRESENCE, FIL_VIDEOS, GESTES_PAR_MINUTE, type GesteMesure, PHRASES_FIL_VIDEOS, gesteDuFil, ordreDesVideos, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FicheFil, type FilVideos, type PresentFil, type SalleVue, type VideoDuFil } from "./fil-videos";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const createClientPourMesure = () => createAdminClient();
@@ -199,7 +201,7 @@ export async function direAuFil(supabase: Supabase, moi: Habitant, p: Record<str
 // Présent : sa fiche a moins de 35 s (la date que le seau garde ; comme les salons ouverts).
 const dossierSalle = (m: MaisonSalons, video: string) => `decouvrir/fil-salles/${m}/${video}`;
 type FicheDedans = { h?: string; prenom?: string; figurine?: string | null; depuis?: number; le?: number };
-type FicheEvenement = { q?: string; h?: string; prenom?: string; figurine?: string | null; sorte?: string; reaction?: string; texte?: string; le?: number };
+type FicheEvenement = { q?: string; h?: string; prenom?: string; figurine?: string | null; sorte?: string; reaction?: string; texte?: string; geste?: string; a?: string; aPrenom?: string; le?: number };
 const ID_EVENEMENT = /^(\d{13})-([A-Za-z0-9_-]{4,16})-[0-9a-f]{6}\.json$/;
 
 async function listerDates(supabase: Supabase, dossier: string): Promise<{ nom: string; ms: number }[]> {
@@ -229,7 +231,7 @@ async function noterEvenement(
   m: MaisonSalons,
   video: string,
   qui: { q: string; h: string; prenom: string; figurine: string | null },
-  corps: { sorte: "reaction"; reaction: string } | { sorte: "mot"; texte: string },
+  corps: { sorte: "reaction"; reaction: string } | { sorte: "mot"; texte: string } | { sorte: "geste"; geste: string; a: string; aPrenom: string },
   maintenant = Date.now(),
 ): Promise<void> {
   const id = `${maintenant}-${qui.q}-${randomBytes(3).toString("hex")}`;
@@ -324,7 +326,111 @@ async function laSalle(supabase: Supabase, moi: Habitant, m: MaisonSalons, video
     const r = reactionDuFil(f.reaction);
     if (f.sorte === "reaction" && r) return [{ ...base, sorte: "reaction", reaction: r.cle }];
     if (f.sorte === "mot" && s(f.texte)) return [{ ...base, sorte: "mot", texte: s(f.texte) }];
+    // (🪪 lot FV7 : un geste vers quelqu'un de la salle — pas vers ceux qu'il ne veut plus voir)
+    const g = gesteDuFil(f.geste);
+    if (f.sorte === "geste" && g && s(f.a) && !cachesQ.has(s(f.a))) return [{ ...base, sorte: "geste", geste: g.cle, a: s(f.a), aPrenom: s(f.aPrenom) || "Quelqu’un", ...(s(f.a) === q ? { aMoi: true as const } : {}) }];
     return [];
   });
   return { salle: { id: video, dedans: presents, regardent: nRegardent, moi: moiDedans, evenements, maintenant } };
 }
+
+// ═══ 🪪 LA FICHE D'UNE FIGURINE DE LA SALLE (lot FV7) ═══
+// Toucher une figurine de la salle ouvre sa fiche, comme dans les salons ouverts. Elle ne vaut que pour quelqu'un qu'on
+// voit dans cette salle : là maintenant (sa fiche « dedans », fraîche), ou qui a vu la vidéo plus tôt (sept jours, ses
+// réactions, « réapparaître » allumé). Jamais pour ceux qu'il ne veut plus voir.
+type Quelquun = { h: string; prenom: string; figurine: string | null; la: boolean; vu?: number };
+const CLE_Q = /^[A-Za-z0-9_-]{4,16}$/;
+const PLUS_LA: Resultat = { error: "Cette personne n’est plus dans la salle.", statut: 404 };
+
+async function quelquunDeLaSalle(supabase: Supabase, m: MaisonSalons, video: string, q: string, maintenant: number): Promise<Quelquun | null> {
+  if (!CLE_Q.test(q)) return null;
+  const f = await lireJson<FicheDedans>(supabase, `${dossierSalle(m, video)}/dedans/${q}.json`).catch(() => ({}) as FicheDedans);
+  if (s(f.h) && Number(f.le) > maintenant - FIL_PRESENCE.fraisMs) return { h: s(f.h), prenom: s(f.prenom) || "Quelqu’un", figurine: typeof f.figurine === "string" ? f.figurine : null, la: true };
+  type Vue = { h?: string; prenom?: string; vu?: number; reactions?: unknown[] };
+  const v = await lireJson<Vue>(supabase, `decouvrir/salons-vus/${m}/${video}/${q}.json`).catch(() => ({}) as Vue);
+  const h = s(v.h);
+  if (!h || !(Number(v.vu) > maintenant - SPECTATEURS_AVANT.jours * 86_400_000) || !Array.isArray(v.reactions) || !v.reactions.length) return null;
+  if (!(await reapparaitDansLesSalons(supabase, h))) return null;
+  const figurine = await figurineDeLaMaison(supabase, h).catch(() => null);
+  if (!figurine) return null;
+  return { h, prenom: s(v.prenom) || "Quelqu’un", figurine: figurine.src, la: false, vu: Number(v.vu) };
+}
+
+/** La salle de cette vidéo, et quelqu'un qu'il y voit (ni lui-même, ni quelqu'un qu'il ne veut plus voir). */
+async function dansLaSalle(supabase: Supabase, moi: Habitant, p: Record<string, unknown>, maintenant: number): Promise<Resultat<{ m?: MaisonSalons; video?: string; q?: string; x?: Quelquun }>> {
+  const m = await maisonDeMoi(supabase, moi.id);
+  if (!m) return SANS_AGE;
+  const v = await videoDuFil(supabase, m, p.id);
+  if (!v) return { error: "Cette vidéo n’est plus dans le fil.", statut: 404 };
+  const q = s(p.q ?? p.a);
+  if (!CLE_Q.test(q) || q === qui8(moi.id)) return { error: "Qui ?", statut: 400 };
+  if ((await mesCaches(supabase, moi.id).catch(() => [] as string[])).includes(q)) return PLUS_LA;
+  const x = await quelquunDeLaSalle(supabase, m, v.id, q, maintenant);
+  return x ? { m, video: v.id, q, x } : PLUS_LA;
+}
+
+/** 🪪 Sa fiche : prénom et figurine, ses passions, sa maison si elle est ouverte à tous, son bonjour, « c'est ton proche ». */
+export async function ficheDansLaSalle(supabase: Supabase, moi: Habitant, id: unknown, q: unknown, maintenant = Date.now()): Promise<Resultat<{ fiche?: FicheFil }>> {
+  const r = await dansLaSalle(supabase, moi, { id, q }, maintenant);
+  if (r.error || !r.x || !r.q) return { error: r.error, statut: r.statut, ...(r.age ? { age: true as const } : {}) };
+  const { x } = r;
+  const [profil, bonjour, proches] = await Promise.all([
+    sonProfilDeSalon(supabase, x.h).catch(() => ({}) as { passions?: string[]; maison?: string }),
+    bonjourDe(supabase, x.h).catch(() => null),
+    prochesDe(supabase, moi.id).catch(() => new Set<string>()),
+  ]);
+  const proche = proches.has(x.h);
+  return {
+    fiche: {
+      cle: r.q,
+      prenom: x.prenom,
+      figurine: x.figurine,
+      la: x.la,
+      ...(x.vu ? { vu: x.vu } : {}),
+      ...(profil.passions?.length ? { passions: profil.passions } : {}),
+      ...(profil.maison ? { maison: profil.maison } : {}),
+      ...(bonjour ? { bonjour: bonjour.src } : {}),
+      ...(proche ? { proche: true as const, ecrire: cleProfil(x.h) } : {}),
+    },
+  };
+}
+
+/** 👋 Un geste vers quelqu'un qui est là maintenant (faire un geste, c'est entrer) : ceux de la salle le voient. */
+export async function gesteDansLaSalle(supabase: Supabase, moi: Habitant, p: Record<string, unknown>, maintenant = Date.now()): Promise<Resultat<{ ok?: true }>> {
+  const g = gesteDuFil(p.cle);
+  if (!g) return { error: "Quel geste ?", statut: 400 };
+  const qMoi = qui8(moi.id);
+  if (await exclusion(supabase, qMoi, maintenant)) return { error: PHRASES_FIL_VIDEOS.exclu, statut: 403 };
+  const r = await dansLaSalle(supabase, moi, p, maintenant);
+  if (r.error || !r.x || !r.q || !r.m || !r.video) return { error: r.error, statut: r.statut, ...(r.age ? { age: true as const } : {}) };
+  if (!r.x.la) return PLUS_LA;
+  // (douze par minute au plus, un toutes les 0,7 s : ce qu'il a fait dans la salle, la dernière minute)
+  const miens = (await listerDates(supabase, `${dossierSalle(r.m, r.video)}/direct`))
+    .map((e) => ID_EVENEMENT.exec(e.nom))
+    .filter((x) => x && x[2] === qMoi)
+    .map((x) => Number(x![1]))
+    .filter((ms) => maintenant - ms < 60_000);
+  if (miens.length >= GESTES_PAR_MINUTE || (miens.length && maintenant - Math.max(...miens) < FIL_VIDEOS.ecartReactionMs)) return { error: "Doucement 🙂 Un geste à la fois.", statut: 429 };
+  const ici = await assurerDedans(supabase, r.m, r.video, moi, qMoi, maintenant);
+  await noterEvenement(supabase, r.m, r.video, { q: qMoi, h: moi.id, ...ici }, { sorte: "geste", geste: g.cle, a: r.q, aPrenom: r.x.prenom }, maintenant);
+  return { ok: true };
+}
+
+/** 👯 « Ajouter en proche » depuis sa fiche : comme dans les salons (« Léa (le fil des vidéos) veut t'ajouter en proche »). */
+export async function procheDepuisLaSalle(supabase: Supabase, moi: Habitant, p: Record<string, unknown>, maintenant = Date.now()) {
+  const r = await dansLaSalle(supabase, moi, p, maintenant);
+  if (r.error || !r.x || !r.q) return { error: r.error, statut: r.statut, ...(r.age ? { age: true as const } : {}) };
+  return demanderProcheA(supabase, moi, { h: r.x.h, q: r.q, ou: PHRASES_FIL_VIDEOS.ouOnSestVus });
+}
+
+/** 🚩 Le signaler : comme dans les salons (trois personnes en une heure, et il quitte les salles et les salons 24 h). */
+export async function signalerDansLaSalle(supabase: Supabase, moi: Habitant, p: Record<string, unknown>, maintenant = Date.now()): Promise<Resultat<{ exclu?: boolean }>> {
+  const r = await dansLaSalle(supabase, moi, p, maintenant);
+  if (r.error || !r.x || !r.q || !r.m || !r.video) return { error: r.error, statut: r.statut, ...(r.age ? { age: true as const } : {}) };
+  const motif = MOTIFS_SIGNALEMENT.find((x) => x === p.motif) ?? MOTIFS_SIGNALEMENT[3];
+  const { exclu } = await signalerHorsSalon(supabase, moi, { cible: { q: r.q, h: r.x.h, prenom: r.x.prenom }, salon: `fil:${r.video}`, lieu: r.m, motif });
+  return { exclu };
+}
+
+/** 🙈 Ne plus le voir : ni dans les salles, ni dans les salons (la même liste). */
+export const nePlusVoirDansLaSalle = (supabase: Supabase, moi: Habitant, p: Record<string, unknown>) => nePlusVoir(supabase, moi, p.q);

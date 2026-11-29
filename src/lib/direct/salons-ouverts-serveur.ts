@@ -209,7 +209,7 @@ async function placeEnEntrant(supabase: Supabase, m: Lieu, id: string, prises: S
   return { place: d.place, dorment: dorment.filter((x) => x.q !== d.q) };
 }
 /** (lot D5) ce que sa fiche montre en plus : ses passions, sa maison si elle est ouverte à tous. */
-async function sonProfilDeSalon(supabase: Supabase, h: string): Promise<{ passions?: string[]; maison?: string }> {
+export async function sonProfilDeSalon(supabase: Supabase, h: string): Promise<{ passions?: string[]; maison?: string }> {
   const [p, v] = await Promise.all([lirePassions(supabase, h).catch(() => null), visibiliteDeLaMaison(supabase, h).catch(() => "proches")]);
   const maison = v === "tous" ? await poserProfil(supabase, h).catch(() => "") : "";
   return { ...(p?.passions?.length ? { passions: p.passions.slice(0, 5) } : {}), ...(maison ? { maison } : {}) };
@@ -1667,6 +1667,19 @@ export async function demanderProche(supabase: Supabase, moi: Habitant, p: Recor
   const f = await lirePresent(supabase, r.m, r.id, cible);
   const h = s(f.h);
   if (!h) return { error: "Cette personne n’est plus là.", statut: 404 };
+  const x = salonDe(r.id);
+  const nomSalon = x ? nomDuSalon(x.theme, x.n).replace(/^\S+\s/, "") : r.seance ? "devant la même télé" : "un salon";
+  return demanderProcheA(supabase, moi, { h, q: cible, ou: nomSalon });
+}
+
+/**
+ * 👯 La demande elle-même (les salons ; 🪪 le lot FV7 : la salle d'une vidéo du fil) : déjà proches, rien ; il me l'avait
+ * demandé, nous voilà proches des deux côtés ; sinon, la demande lui arrive (dix par jour au plus). `ou` : où on s'est vus.
+ */
+export async function demanderProcheA(supabase: Supabase, moi: Habitant, c: { h: string; q: string; ou: string }): Promise<Resultat<{ proches?: boolean; envoyee?: boolean; deja?: boolean }>> {
+  const { h, q: cible, ou: nomSalon } = c;
+  const qMoi = qui8(moi.id);
+  if (!h || h === moi.id) return { error: "Qui ?", statut: 400 };
   const prenom = await prenomDe(supabase, moi).catch(() => "");
   if (await seParlent(supabase, moi.id, h).catch(() => false)) return { proches: true, deja: true };
   // (il m'avait demandé : nous voilà proches, des deux côtés)
@@ -1681,9 +1694,7 @@ export async function demanderProche(supabase: Supabase, moi: Habitant, p: Recor
   const compte = await lireJson<{ jour?: string; n?: number }>(supabase, `${moi.id}/demandes-proche.json`).catch(() => ({}) as { jour?: string; n?: number });
   const n = compte.jour === jour ? Number(compte.n) || 0 : 0;
   if (n >= DEMANDES_PAR_JOUR) return { error: "Assez de demandes pour aujourd’hui : la suite demain 🙂", statut: 429 };
-  const x = salonDe(r.id);
-  const nomSalon = x ? nomDuSalon(x.theme, x.n).replace(/^\S+\s/, "") : r.seance ? "devant la même télé" : "un salon";
-  const deja = await lireJson<{ le?: number }>(supabase, `${dossierDemandes(h)}/${qMoi}.json`).catch(() => ({}) as { le?: number });
+  const deja =await lireJson<{ le?: number }>(supabase, `${dossierDemandes(h)}/${qMoi}.json`).catch(() => ({}) as { le?: number });
   await ecrireJson(supabase, `${dossierDemandes(h)}/${qMoi}.json`, { de: moi.id, q: qMoi, prenom: prenom || "Quelqu’un", salon: nomSalon, le: Date.now() });
   await ecrireJson(supabase, `${moi.id}/demandes-proche.json`, { jour, n: n + 1 });
   if (!Number(deja.le)) await prevenirUnHabitantAppli(supabase, h, { titre: PHRASES_SALONS.demandeProche(prenom || "Quelqu’un", nomSalon), corps: "Accepte-la dans Découvrir : votre conversation s’ouvrira.", url: "/collection#salons", tag: `demande-${qMoi}` }).catch(() => "rien");

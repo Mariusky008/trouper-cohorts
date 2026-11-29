@@ -13,6 +13,12 @@
 // POST { action: "entrer", id }                    → { salle } : il a déplié la salle ; réagir et dire un mot font
 //                                                    entrer aussi.
 // POST { action: "sortir", id }                    → { ok } : une autre vidéo, l'appli en arrière-plan.
+// 🪪 (lot FV7) la fiche d'une figurine de la salle (là maintenant, ou qui l'a vue plus tôt) :
+// GET ?fiche=<clé>&id=<vidéo>                       → { fiche } : prénom et figurine, ses passions, sa maison (ouverte à
+//                                                    tous), son bonjour, « c'est ton proche ».
+// POST { action: "geste", id, a, cle }             → { ok } : 👋 👏 😂 vers quelqu'un qui est là maintenant.
+// POST { action: "proche", id, q }                 → { proches?, envoyee?, deja? } : « 👯 Ajouter en proche ».
+// POST { action: "signaler", id, q, motif }        → { exclu } ; POST { action: "ne-plus-voir", q } → { caches }.
 // 🧭 (lot FV4) ce qui vit autour des vidéos :
 // GET ?autour=1                                    → { autour } : « Quoi de neuf ? », la surprise d'une visite, les
 //                                                    séances de ses proches, un rendez-vous de Mes groupes.
@@ -21,7 +27,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantOuPanne } from "@/lib/direct/habitant";
 import { autourDesVideos } from "@/lib/direct/fil-decouvrir-serveur";
-import { detailsDeLaVideo, direAuFil, entrerDansLaSalle, filDesVideos, reagirAuFil, regarderLaVideo, salleDeLaVideo, sortirDeLaSalle } from "@/lib/direct/fil-videos-serveur";
+import { detailsDeLaVideo, direAuFil, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, gesteDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle } from "@/lib/direct/fil-videos-serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +50,7 @@ export async function GET(request: Request) {
   const video = q.get("video");
   try {
     if (q.get("salle") !== null) return rendre(await salleDeLaVideo(supabase, moi, q.get("salle"), q.get("depuis")));
+    if (q.get("fiche") !== null) return rendre(await ficheDansLaSalle(supabase, moi, q.get("id"), q.get("fiche")));
     if (q.get("autour") !== null) return rendre({ autour: await autourDesVideos(supabase, moi) });
     return rendre(video !== null ? await detailsDeLaVideo(supabase, moi, video) : await filDesVideos(supabase, moi));
   } catch (e) {
@@ -63,5 +70,9 @@ export async function POST(request: Request) {
   if (p.action === "regarder") return rendre(await regarderLaVideo(supabase, moi, p));
   if (p.action === "entrer") return rendre(await entrerDansLaSalle(supabase, moi, p));
   if (p.action === "sortir") return rendre(await sortirDeLaSalle(supabase, moi, p));
+  if (p.action === "geste") return rendre(await gesteDansLaSalle(supabase, moi, p));
+  if (p.action === "proche") return rendre((await procheDepuisLaSalle(supabase, moi, p)) as Reponse);
+  if (p.action === "signaler") return rendre(await signalerDansLaSalle(supabase, moi, p));
+  if (p.action === "ne-plus-voir") return rendre(await nePlusVoirDansLaSalle(supabase, moi, p));
   return NextResponse.json({ error: "Demande inconnue." }, { status: 400, headers: sansCache });
 }
