@@ -143,7 +143,10 @@ await p.route(/\/api\/direct\/fil-videos\?salle=/, async (r) => {
   if (perimees >= 2) return r.continue();
   const rep = await r.fetch();
   const j = await rep.json().catch(() => ({}));
-  if (j.salle) (j.salle.moi = false), perimees++;
+  if (j.salle) {
+    j.salle.moi = false;
+    perimees++;
+  }
   await r.fulfill({ response: rep, json: j });
 });
 ok(await attendre(async () => perimees >= 2, 12000), "(deux pouls reviennent comme s'ils étaient partis avant « Entrer »)");
