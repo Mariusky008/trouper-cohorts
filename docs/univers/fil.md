@@ -1,5 +1,10 @@
 # 🎞️ Découvrir : le fil « de pièce en pièce »
 
+> **Depuis le 29 novembre 2026, ce n'est plus le fil de Découvrir** : le fil des vidéos du jour l'a remplacé pour tous
+> (`fil-videos.md`, section 8), avec « Quoi de neuf ? », la surprise d'une visite, les séances des proches et les
+> rendez-vous de Mes groupes. Ce fil reste la roue de secours : `?fil=pieces` le remet sur un téléphone, `?fil=videos`
+> remet le nouveau. Tout ce qui suit le décrit tel qu'il est.
+
 ## 1. D'où ça vient
 
 Le 23 novembre 2026, après trente minutes sur l'appli, le propriétaire : « je n'ai pas ce sentiment de simplicité

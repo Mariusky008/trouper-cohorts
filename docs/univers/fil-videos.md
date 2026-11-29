@@ -33,7 +33,8 @@ Elle remplace le lot 3 de l'audit UX (les salons vides ; `docs/audit-ux.md`, sec
   - la vidéo est en pleine largeur par défaut, « ⤢ Plus grand » au choix ;
   - l'ordre : ce que ses proches ont aimé, puis ses passions, puis le plus regardé du jour, mélangés ;
   - les vidéos en hauteur prennent tout l'écran.
-- **D'abord pour lui et les comptes de test**, puis pour tous, une fois qu'il l'a essayé sur son téléphone.
+- **D'abord pour lui et les comptes de test**, puis pour tous, une fois qu'il l'a essayé sur son téléphone : « Ouvre le
+  nouveau fil à tous » (29 novembre 2026), avec ce que le fil « de pièce en pièce » portait déjà (section 8).
 
 ## 3. Les lots
 
@@ -41,14 +42,15 @@ Elle remplace le lot 3 de l'audit UX (les salons vides ; `docs/audit-ux.md`, sec
 | --- | --- | --- |
 | FV1 | Les vidéos : le fil, le filtre, la vidéo en grand, les autres à leur seconde, réagir, « Dis un mot » | fait (section 4, PR #356) |
 | FV2 | La présence : « 🔴 12 en direct », entrer et sortir, la salle qui se déplie, ceux qui regardent sans entrer | fait (section 6, PR #357) |
-| FV3 | La mesure, sans nom : pour chaque vidéo vue, qui déplie, qui réagit, qui écrit ; à lire dans l'admin | fait (section 7) |
+| FV3 | La mesure, sans nom : pour chaque vidéo vue, qui déplie, qui réagit, qui écrit ; à lire dans l'admin | fait (section 7, PR #358) |
+| FV4 | Pour tous : « Quoi de neuf ? » et la surprise d'une visite en haut, les séances des proches et un rendez-vous de Mes groupes entre les vidéos ; `?fil=pieces` en secours | fait (section 8) |
 
 ## 4. Le lot FV1 : ce qui est fait
 
-**L'allumer** : `?fil=videos` (par exemple `https://www.clikme.fr/collection?fil=videos#decouvrir`) l'allume sur ce
-téléphone, et `?fil=pieces` remet le fil « de pièce en pièce ». Le choix est gardé sur le téléphone seulement
-(`clikme-fil-videos`), rien n'est rangé ailleurs. Ce n'est pas une protection : n'importe qui connaissant le lien peut
-l'allumer chez lui, et ce n'est qu'un autre écran sur les mêmes données.
+**L'allumer** (jusqu'au lot FV4 ; depuis, c'est le fil de tous, section 8) : `?fil=videos` l'allumait sur ce téléphone,
+et `?fil=pieces` remettait le fil « de pièce en pièce ». Le choix est gardé sur le téléphone seulement
+(`clikme-fil-videos`), rien n'est rangé ailleurs. Ce n'est pas une protection, seulement un autre écran sur les mêmes
+données.
 
 **L'écran** (`app/collection/fil-videos.tsx`) :
 - **En haut, le filtre** : « Tout », ses passions, puis les autres thèmes qui ont des vidéos aujourd'hui.
@@ -108,8 +110,8 @@ l'allumer chez lui, et ce n'est qu'un autre écran sur les mêmes données.
   (la modération de la discussion). Sans figurine : 401 ; sans âge : 403 avec `age`.
 - **La sélection de la nuit note les vidéos en hauteur** (`hauteur`, dans `selection-serveur.ts`) : avec `maxWidth`,
   YouTube donne la taille du lecteur, et une vidéo plus haute que large est en hauteur.
-- `ma-collection.tsx` : l'onglet Découvrir montre `FilVideos` à la place de `FilDecouvrir` sur les téléphones où il est
-  allumé.
+- `ma-collection.tsx` : l'onglet Découvrir montre `FilVideos` (depuis le lot FV4, partout, sauf sur un téléphone où
+  `?fil=pieces` a remis `FilDecouvrir`).
 
 **Les essais** :
 - `scripts/verifier-fil-videos.mjs`, sans téléphone : l'ordre, le filtre, les phrases ;
@@ -217,3 +219,67 @@ vidéos, sur 14 jours ») :
   - Hugo réagit sans avoir « regardé » : sa réaction compte comme une vue ;
   - les compteurs sans qui ; ce qui a déjà été compté, dans le dossier de chacun ;
   - la page des mesures.
+
+## 8. Le lot FV4 : le nouveau fil, pour tous
+
+**La demande** (29 novembre 2026) : « Ouvre le nouveau fil à tous ». Le fil « de pièce en pièce » portait des entrées
+que le propriétaire avait validées, et que le nouveau fil n'avait pas. Il a accepté de les y ramener d'abord, dans la
+même PR :
+- « Quoi de neuf ? » et la surprise d'une visite restent en haut, au-dessus du filtre ;
+- les séances de ses proches et les rendez-vous de groupe se glissent entre les vidéos ;
+- les maisons ouvertes restent dans « Quoi de neuf ? » (quand aucun proche n'a dit son humeur), et les cartes Autour
+  partent : Mes groupes a remplacé Autour ;
+- les salons par thème partent du fil ; l'ancienne page reste joignable par les anciens liens (`#salons`) ;
+- `?fil=pieces` remet le fil « de pièce en pièce » sur un téléphone, comme roue de secours, et `?fil=videos` remet le
+  nouveau.
+
+Les invitations devant la télé d'un proche et les demandes de proche ne sont plus dans le fil depuis le lot G1 de Mes
+groupes (26 novembre 2026) : elles restent dans Mes groupes. Une invitation se voit aussi sur la carte de la séance
+(« Tu es invité : ta place t'attend », « 🛋️ M'asseoir avec eux »).
+
+**À l'écran** (`fil-videos.tsx`), de haut en bas :
+- **le haut de l'écran**, sous la barre de l'appli, reste sombre : rien n'y passe en glissant (`.fv-masque`) ;
+- **la surprise d'une visite** : « 🎁 Léa t'a laissé un cadeau », « 🚪 Sam a frappé à ta porte » (vers Proches) ;
+- **« Quoi de neuf ? »** (`quoi-de-neuf.tsx`, le même que dans l'ancien fil) : « Ton humeur », puis l'humeur du jour de
+  ses proches ; sans proche qui l'a dite, des maisons ouvertes de ceux qui partagent une de ses passions. Il s'en va en
+  glissant ;
+- **le filtre**, qui reste collé sous la barre de l'appli. Changer de thème remonte au début des vidéos, sans remonter
+  jusqu'à « Quoi de neuf ? » ;
+- **les vidéos** ; dans « Tout » seulement, entre elles (`filAvecAutour`) :
+  - le fil s'ouvre toujours sur une vidéo qui joue ; la première carte d'autour vient juste après, puis une toutes les
+    trois vidéos ;
+  - d'abord les séances de ses proches (trois au plus, une invitation en premier) : « Chez Hugo, en direct », sa télé,
+    les figurines de ceux qui la regardent devant, « 🙋 Demander à rejoindre Hugo » → « 🙋 Demande envoyée » ; invité :
+    « 🛋️ M'asseoir avec eux » ;
+  - puis un rendez-vous de Mes groupes ouvert à tous, où il reste de la place (ses passions d'abord) : « 📣 On se
+    retrouve ? », le nom, l'heure, les places, le mot, « Je confirme ma place » → « ✓ Ma place est prise », « Voir dans
+    Mes groupes » ;
+  - ce qui ne trouve pas de place (peu de vidéos, ou pas encore celles du jour) vient à la fin.
+- Ce qui vit autour des vidéos est chargé à l'ouverture, à côté du fil, et à chaque retour sur l'onglet (les séances
+  bougent). Sans âge dit, rien de tout ça : la question d'abord.
+
+**Le code** :
+- `autourDesVideos` (`fil-decouvrir-serveur.ts`) : les mêmes lectures que le fil « de pièce en pièce » (humeurs des
+  proches, maisons ouvertes, surprise, séances des proches, la proposition de Mes groupes), sans les salons ni Autour ;
+- `GET /api/direct/fil-videos?autour=1` → `{ autour }` ;
+- `AutourDesVideos`, `ElementDuFil`, `filAvecAutour`, `SEANCES_DANS_LE_FIL` (`fil-videos.ts`) ;
+- `filVideosChoisi()` : vrai, sauf sur un téléphone où `?fil=pieces` a été ouvert ;
+- le réveil (`clikme-reveil.yml`) garde chaudes `fil-videos` et `fil-videos?autour=1`, à la place de `fil-decouvrir`.
+
+**Les essais** :
+- `scripts/verifier-fil-videos.mjs` : où glisser les séances et le rendez-vous ;
+- `scripts/essai-fil-autour-route.mjs` :
+  - « Quoi de neuf ? » (Sam d'abord, puis Hugo ; pas Zoé, qui ne lui parle pas), sa figurine ;
+  - la séance chez Hugo, puis invitée ; la soirée de Zoé, puis plus proposée une fois sa place prise ;
+  - « 🚪 Sam a frappé à ta porte » ; jamais un compte ;
+  - Noé (15 ans) : ni la proposition des adultes, ni la séance ; sans compte : 401 ;
+  - le fil « de pièce en pièce » répond toujours ;
+- `scripts/navigateur/fil-autour.mjs`, sur un iPhone :
+  - le fil des vidéos sans rien allumer ; la surprise, « Quoi de neuf ? », le filtre, la première vidéo, dans cet ordre ;
+  - la séance après la première vidéo, le rendez-vous trois vidéos plus loin ; demander, confirmer ;
+  - en glissant, le filtre collé sous la barre de l'appli ; le filtre « ⚽ » sans les cartes d'autour ;
+  - toucher Sam dans « Quoi de neuf ? » ;
+- `scripts/navigateur/fil-videos.mjs` ouvre désormais Découvrir sans rien allumer, puis essaie `?fil=pieces` (gardé
+  sur le téléphone) et `?fil=videos` ;
+- les essais du fil « de pièce en pièce » (`fil-decouvrir`, `maisons-ouvertes`, `proches-en-direct`, `apercu-video`)
+  passent par `?fil=pieces` ; `bascule-univers` attend le fil des vidéos à l'ouverture de l'appli.

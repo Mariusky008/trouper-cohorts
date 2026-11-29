@@ -43,7 +43,7 @@ sous réserve » tant qu'il n'est pas vérifié en production, sur les principau
 | --- | --- | --- |
 | 1 | La fin de l'inscription sans accroc (sections 4 et 5, PR #352) | ✅ fait, vérifié en production sur un iPhone SE et un Pixel 7 (section 11) |
 | 5 | La confiance : se déconnecter, supprimer son compte (vraiment : ses données et ses images), la confidentialité (section 10) ; puis (lot 5b) « Lien copié ✓ », le champ e-mail, une seule question d'âge, l'inscription dans le design de l'appli, la 404 de l'appli | ✅ 5a fait (section 10, PR #353) ; ✅ 5b fait (section 12, PR #354), sauf l'inscription dans le design de l'appli, avec le lot 2 |
-| 3 | Le fil et les salons vides : un problème d'activité, pas d'affichage (section 7) ; puis la place aux figurines, plus rien de coupé ni posé sur la scène, « Quoi de neuf ? » masqué quand il est vide, un squelette de chargement | remplacé par le nouveau fil de Découvrir (section 13) : maquette validée le 28 novembre 2026, lots F1 à F3 |
+| 3 | Le fil et les salons vides : un problème d'activité, pas d'affichage (section 7) ; puis la place aux figurines, plus rien de coupé ni posé sur la scène, « Quoi de neuf ? » masqué quand il est vide, un squelette de chargement | remplacé par le nouveau fil de Découvrir (section 13) : maquette validée le 28 novembre 2026, lots FV1 à FV3 (PR #356 à #358), ouvert à tous au lot FV4 |
 | 4 | Le salon : aucune interaction cachée — la barre de réactions visible dès l'arrivée ; « Touche pour le son » / « Pause » sur ordinateur ; l'image du moment préparée pendant le grand moment (section 8 : 12 s d'attente côté serveur) | |
 | 2 | La bienvenue, conçue autour de la vraie promesse de ClikMe (section 7) : deux bulles, le bouton dès la première seconde, « J'ai déjà une figurine » | le texte du propriétaire (« Ici, tes vidéos préférées deviennent des moments à partager ! … »), une démonstration animée pendant la deuxième bulle, trois cartes ; maquette : https://claude.ai/artifact/R67u7nGnvyLxxAi42EuXmB ; la voix à enregistrer par lui |
 
@@ -373,6 +373,11 @@ YouTube. Puis le fil en trois lots :
 Il sera d'abord visible pour le propriétaire et les comptes de test. Ensuite viendront la bienvenue (lot 2, sa
 démonstration montrera le nouveau fil), le salon (lot 4), puis la phase 2 et l'audit de la fidélisation, sur l'appli
 telle qu'elle sera.
+
+**Ouvert à tous le 29 novembre 2026** (lot FV4, `docs/univers/fil-videos.md`, section 8), après les lots F1 à F3
+(PR #356, #357, #358). Avant de l'ouvrir, il a repris ce que l'ancien fil portait : « Quoi de neuf ? » et la surprise
+d'une visite en haut, les séances des proches et un rendez-vous de Mes groupes entre les vidéos. `?fil=pieces` remet
+l'ancien fil sur un téléphone, en secours. Le réveil garde désormais chaudes les routes du nouveau fil.
 
 **Le réveil** (la section 8, point 1, sa première moitié). Toutes les cinq minutes, `.github/workflows/clikme-reveil.yml`
 appelle une fois chaque route du premier écran. L'offre gratuite de Vercel n'accepte qu'une tâche par jour : c'est donc
