@@ -47,7 +47,8 @@ Elle remplace le lot 3 de l'audit UX (les salons vides ; `docs/audit-ux.md`, sec
 | FV5 | Les retours du 29 novembre, première partie : l'attente au démarrage, le menu collé en bas, la salle qui se refermait, la réaction déformée, « Envoyer ta réaction » | fait (section 9) |
 | FV6 | Les retours du 29 novembre, seconde partie : la salle en plein écran, l'ordinateur | fait (section 10) |
 | FV7 | La fiche d'une figurine de la salle, comme dans les salons (passions, gestes, proche, maison, mots, ne plus voir, signaler) | fait (section 11) |
-| FV8 | Les jeux des salons dans la salle du fil (🙋 « Qui est d'accord ? », 🎯 « Je te mets au défi ») | à faire |
+| FV8 | Les retours du 29 novembre après-midi : la vidéo en hauteur visible dans la salle (téléphone), la réaction qui ne s'étire plus, les figurines plus grandes, les thèmes à gauche (ordinateur), la discussion dans une feuille | fait (section 12) |
+| FV9 | Les jeux des salons dans la salle du fil (🙋 « Qui est d'accord ? », 🎯 « Je te mets au défi ») | à faire |
 
 ## 4. Le lot FV1 : ce qui est fait
 
@@ -428,7 +429,7 @@ Faire un geste, c'est entrer dans la salle, comme réagir ou dire un mot.
 - `GET ?fiche=<clé>&id=<vidéo>` → `{ fiche }` ; `POST { action: "geste" | "proche" | "signaler" | "ne-plus-voir" }`.
 
 **Pas encore** : « 🎯 Je te mets au défi » et « 🙋 Qui est d'accord ? » sont de vrais jeux (un minuteur, des points, le
-moment de vérité), construits pour les salons ; ils viendront dans la salle du fil au lot FV8.
+moment de vérité), construits pour les salons ; ils viendront dans la salle du fil au lot FV9.
 
 **Les essais** :
 - `scripts/essai-fil-fiche-route.mjs` :
@@ -440,3 +441,38 @@ moment de vérité), construits pour les salons ; ils viendront dans la salle du
 - `scripts/navigateur/fil-fiche.mjs`, sur un iPhone : la fiche de Hugo, entière et dans l'écran ; 👋 au-dessus de son
   fauteuil, et Hugo le reçoit ; son 👏 en retour ; la fiche de Zoé (ajouter en proche, maison fermée) ; Échap (la salle
   reste) ; signaler ; ne plus voir.
+
+## 12. Le lot FV8 : les retours du 29 novembre, l'après-midi
+
+Le propriétaire, sur son iPhone et sur un ordinateur, une fois FV6 en ligne :
+- téléphone : **« quand je clique sur Entrer, il n'y a que les figurines, on ne voit plus du tout la vidéo. Il ne faut pas
+  oublier que l'idée essentielle, c'est de voir les réactions des autres en live quand on regarde la vidéo »** ;
+- ordinateur : **« quand je réagis, la figurine est allongée »** ; **« les thèmes (Tout, télé-réalité…) prennent trop
+  d'espace, ce n'est pas beau »** ; **« quand je clique sur les messages, j'arrive sur une toute nouvelle page qui n'a pas
+  été dessinée, et ça me fait sortir de l'endroit où je suis, au lieu d'avoir les messages qui s'ouvrent dans une pop-up
+  comme sur Instagram, en mode téléphone et ordinateur »** ; **« les figurines sont toutes petites par rapport à l'espace
+  qu'il y a »**.
+(« Quand je clique sur une autre figurine, rien ne s'ouvre » : c'était avant la mise en ligne de FV7, section 11.)
+
+Ce qui est fait (`fil-videos.tsx`, `discussion-video.tsx`, `grand-moment.tsx`) :
+- **la vidéo en hauteur, en plein écran** : la plupart des vidéos du fil sont en hauteur. Centrée dans la colonne de la
+  salle, son cadre n'avait plus de largeur : il s'écrasait à rien, et le lecteur avec. Sa hauteur est maintenant donnée
+  (46 % de l'écran au plus), sa largeur en découle ; la salle prend ce qui reste dessous. (Les essais d'avant passaient avec
+  une vidéo en largeur : l'essai de FV8 prend une vidéo en hauteur.) ;
+- **la réaction qui ne s'étire plus** : une règle générale du site borne la largeur des images ; dans la salle haute et
+  étroite d'un ordinateur, la figurine gardait sa hauteur et perdait sa largeur. Elle garde ses proportions (`max-width:
+  none`), et sa scène reste à la mesure de la largeur de la salle, posée au-dessus de son fauteuil ;
+- **les figurines plus grandes** sur un ordinateur : la salle passe à 460 points de large, les fauteuils à 100 points, les
+  figurines à 128 (96 avant) ;
+- **les thèmes** sur un grand écran (1180 points et plus) : en colonne, à gauche du fil, au lieu de trois lignes de
+  boutons au-dessus des vidéos ; entre 1000 et 1180 points, une seule ligne qui glisse, comme sur un téléphone ;
+- **la discussion dans une feuille** (💬), comme les commentaires d'Instagram : sur un téléphone, elle monte du bas (les
+  trois quarts de l'écran, la vidéo continue au-dessus) ; sur un ordinateur, une fenêtre au milieu ; son titre, ✕ (et
+  Échap) pour fermer, l'écriture en bas. C'est la même discussion que la page (`DiscussionVideoEcran`, `enFeuille`), sans
+  l'image de la vidéo en haut. Un clic du milieu, ou avec ⌘, ouvre encore la page.
+
+**Les essais** (`scripts/navigateur/fil-hauteur.mjs`, une vidéo en hauteur) :
+- sur un iPhone : « Entrer » — la vidéo est là, en haut, à ses proportions, le lecteur posé dessus, la salle dessous, les
+  réactions à l'écran ; 💬 — la feuille monte du bas, sans changer de page, ✕ la ferme ;
+- sur un ordinateur : les thèmes en colonne à gauche, la vidéo en haut ; 💬 — une fenêtre au milieu, Échap ; la salle — la
+  vidéo en grand, les figurines à 120 points au moins ; 😂 — sa figurine sans s'étirer, dans la salle.
