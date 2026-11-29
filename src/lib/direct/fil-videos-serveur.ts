@@ -31,6 +31,8 @@ import { cleProfil } from "./autour-serveur";
 import { ecritsDeLaVideo, publierEcrit } from "./discussion-video-serveur";
 import { fichesAimees } from "./fil-aimees-serveur";
 import { figurineDeLaMaison } from "./ma-maison-serveur";
+import { jeuDuLieu, lancerJeuIci, pasMaintenantIci, temoignerIci, voterIci, type LieuDeJeu } from "./jeux-salon-serveur";
+import type { JeuVu } from "./jeux-salon";
 import { FIL_PRESENCE, FIL_VIDEOS, GESTES_PAR_MINUTE, type GesteMesure, PHRASES_FIL_VIDEOS, gesteDuFil, ordreDesVideos, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FicheFil, type FilVideos, type PresentFil, type SalleVue, type VideoDuFil } from "./fil-videos";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -331,7 +333,49 @@ async function laSalle(supabase: Supabase, moi: Habitant, m: MaisonSalons, video
     if (f.sorte === "geste" && g && s(f.a) && !cachesQ.has(s(f.a))) return [{ ...base, sorte: "geste", geste: g.cle, a: s(f.a), aPrenom: s(f.aPrenom) || "Quelqu’un", ...(s(f.a) === q ? { aMoi: true as const } : {}) }];
     return [];
   });
-  return { salle: { id: video, dedans: presents, regardent: nRegardent, moi: moiDedans, evenements, maintenant } };
+  // (🎮 lot FV9 : le jeu en cours dans la salle — pas celui de quelqu'un qu'il ne veut plus voir)
+  const jeu = await jeuDuLieu(supabase, d, presentDansLaSalle(supabase, m, video), caches, maintenant, q).catch(() => null);
+  return { salle: { id: video, dedans: presents, regardent: nRegardent, moi: moiDedans, cle: q, evenements, maintenant, jeu } };
+}
+
+// ═══ 🎮 LES JEUX DANS LA SALLE (lot FV9, 29 novembre 2026) ═══
+// Les jeux des salons (`jeux-salon-serveur.ts`) dans la salle d'une vidéo du fil : la salle est un lieu de jeu, rangé avec
+// elle (`decouvrir/fil-salles/<maison>/<vidéo>/jeu.json`, `jeux/`, `jeux-lances/`). Jouent ceux qui sont dans la salle
+// (leur fiche « dedans », fraîche). Les mêmes règles : un seul jeu à la fois, pas deux défis à la même personne dans
+// l'heure, ce qui s'écrit est relu, comme ce qu'on dit au fil — sauf qu'ici la vidéo ne change jamais : un jeu de chaque
+// sorte par personne (un 🙋, un 🎯), au lieu d'un seul.
+const presentDansLaSalle =
+  (supabase: Supabase, m: MaisonSalons, video: string) =>
+  async (q: string): Promise<{ h?: string; prenom?: string }> => {
+    const f = await lireJson<FicheDedans>(supabase, `${dossierSalle(m, video)}/dedans/${q}.json`).catch(() => ({}) as FicheDedans);
+    return { h: s(f.h), prenom: s(f.prenom) };
+  };
+
+/** La salle de cette vidéo comme lieu de jeu : il faut y être (entré, pas exclu). */
+async function lieuDeJeuDuFil(supabase: Supabase, moi: Habitant, p: Record<string, unknown>, maintenant: number): Promise<Resultat<{ lieu?: LieuDeJeu; video?: string }>> {
+  const m = await maisonDeMoi(supabase, moi.id);
+  if (!m) return SANS_AGE;
+  const v = await videoDuFil(supabase, m, p.id);
+  if (!v) return { error: "Cette vidéo n’est plus dans le fil.", statut: 404 };
+  const q = qui8(moi.id);
+  if (await exclusion(supabase, q, maintenant)) return { error: PHRASES_FIL_VIDEOS.exclu, statut: 403 };
+  const d = dossierSalle(m, v.id);
+  const presents = (await listerDates(supabase, `${d}/dedans`)).filter((e) => e.ms > maintenant - FIL_PRESENCE.fraisMs).map((e) => e.nom.replace(/\.json$/, ""));
+  if (!presents.includes(q)) return { error: PHRASES_FIL_VIDEOS.entrerPourJouer, statut: 409 };
+  return { lieu: { dossier: d, q, presents, relu: true, presentDe: presentDansLaSalle(supabase, m, v.id), parSorte: true }, video: v.id };
+}
+
+/**
+ * 🎮 Un geste de jeu dans la salle : `quoi` = « lancer » (`sorte` accord | defi, `texte`, et pour un défi `a`, `quand`,
+ * `reste`), « voter » (`jeu`, `v`), « pas-maintenant » (`jeu`), « temoigner » (`jeu`, `v`).
+ */
+export async function jouerDansLaSalle(supabase: Supabase, moi: Habitant, quoi: "lancer" | "voter" | "pas-maintenant" | "temoigner", p: Record<string, unknown>, maintenant = Date.now()): Promise<Resultat<{ jeu?: JeuVu }>> {
+  const r = await lieuDeJeuDuFil(supabase, moi, p, maintenant);
+  if (r.error || !r.lieu || !r.video) return { error: r.error, statut: r.statut };
+  if (quoi === "lancer") return lancerJeuIci(supabase, moi, r.lieu, { ...p, video: r.video }, maintenant);
+  if (quoi === "voter") return voterIci(supabase, r.lieu, p, maintenant);
+  if (quoi === "pas-maintenant") return pasMaintenantIci(supabase, r.lieu, p, maintenant);
+  return temoignerIci(supabase, r.lieu, p, maintenant);
 }
 
 // ═══ 🪪 LA FICHE D'UNE FIGURINE DE LA SALLE (lot FV7) ═══

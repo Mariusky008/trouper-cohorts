@@ -33,6 +33,9 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ApercuVideo, basculerPauseDeLApercu, secondeDeLApercu, useApercuEnPause } from "./apercu-video";
+import { CarteDuJeu, FeuilleAccord, FeuilleDefi, PancarteDeJeu, voteAffiche } from "@/app/univers/salons/jeux";
+import { PHRASES_JEUX as PJ, etapeDuJeu, type JeuVu } from "@/lib/direct/jeux-salon";
+import type { PresentSalon } from "@/lib/direct/salons-ouverts";
 import { MEMOIRE_AUTOUR_VIDEOS, MEMOIRE_FIL_VIDEOS, ecrireMemoire, lireMemoire } from "./memoire-locale";
 import { EnvoyerMoment, memeMoment, preparerMoment, type DemandeEnvoi, type Envoi } from "@/app/univers/salons/envoyer-moment";
 import { MOMENT_PARTAGE, PHRASES_MOMENT, minuteDuMoment } from "@/lib/direct/moment-partage";
@@ -919,10 +922,98 @@ function Carte({
   // dépliée, elle prend tout l'écran avec la vidéo ; replier (glisser vers le bas, « Replier ») ramène au fil
   const dedans = Boolean(salle?.moi);
   const ouverte = deplie && dedans && plein;
-  // (🪪 lot FV7 : la salle repliée, sa fiche se ferme)
+  // (🪪 lot FV7 : la salle repliée, sa fiche se ferme — 🎮 lot FV9 : et les jeux à lancer)
   useEffect(() => {
-    if (!ouverte) setFiche(null);
+    if (ouverte) return;
+    setFiche(null);
+    setLancer(null);
+    setMenuJeux(false);
   }, [ouverte]);
+
+  // 🎮 (lot FV9, le propriétaire : « il manque aussi les 2 jeux ») LES JEUX DES SALONS, DANS LA SALLE : le jeu en cours
+  // arrive avec le pouls (mes gestes s'y voient tout de suite) ; ses étapes suivent l'heure du serveur
+  const [jeu, setJeu] = useState<JeuVu | null>(null);
+  const [heureJeu, setHeureJeu] = useState(0);
+  const [menuJeux, setMenuJeux] = useState(false);
+  const [lancer, setLancer] = useState<{ sorte: "accord" | "defi"; a?: string } | null>(null);
+  const decalageJeu = useRef(0);
+  useEffect(() => {
+    if (!salle) return;
+    decalageJeu.current = salle.maintenant - Date.now();
+    const j = salle.jeu;
+    if (j === undefined) return;
+    setJeu((avant) => (j && avant?.id === j.id ? { ...j, votes: { ...avant.votes, ...j.votes }, ...(avant.temoins || j.temoins ? { temoins: { ...(avant.temoins ?? {}), ...(j.temoins ?? {}) } } : {}) } : (j ?? null)));
+  }, [salle]);
+  useEffect(() => {
+    if (!jeu) return;
+    const tic = () => {
+      const ms = Date.now() + decalageJeu.current;
+      setHeureJeu(ms);
+      if (etapeDuJeu(jeu, ms) === "fini") setJeu(null);
+    };
+    tic();
+    const t = window.setInterval(tic, 500);
+    return () => window.clearInterval(t);
+  }, [jeu]);
+  const presentsJeu = useMemo((): PresentSalon[] => {
+    if (!salle) return [];
+    const image = (src: string | null) => (src ? { src, srcset: "", largeur: 0, hauteur: 0, flou: "" } : null);
+    return [
+      ...(salle.cle ? [{ q: salle.cle, prenom: P.toi, figurine: image(moi), place: 0, arrive: 0 }] : []),
+      ...salle.dedans.filter((x) => !caches.includes(x.cle)).map((x) => ({ q: x.cle, prenom: x.prenom, figurine: image(x.figurine), place: 0, arrive: 0 })),
+    ];
+  }, [salle, moi, caches]);
+  const noteJeu = (texte: string) => {
+    setNote(texte);
+    window.setTimeout(() => setNote((n) => (n === texte ? "" : n)), 3600);
+  };
+  const jouerPoster = async (corps: Record<string, unknown>) => {
+    const r = await poster({ id: c.id, ...corps }).catch(() => null);
+    const j = ((await r?.json().catch(() => ({}))) ?? {}) as { jeu?: JeuVu; error?: string };
+    return { ok: Boolean(r?.ok), j };
+  };
+  /** (les secondes qui restent à la vidéo, pour « à la fin de la vidéo » ; 0 : on ne sait pas) */
+  const resteVideo = () => {
+    const t = secondeDeLApercu(c.id);
+    return c.duree > 0 && t !== null ? Math.max(0, Math.floor(c.duree - t)) : 0;
+  };
+  const lancerAccord = async (texte: string): Promise<string | null> => {
+    const r = await jouerPoster({ action: "jeu", sorte: "accord", texte });
+    if (!r.ok) return r.j.error || P.panne;
+    setJeu(r.j.jeu ?? null);
+    setLancer(null);
+    return null;
+  };
+  const lancerDefi = async (a: string, texte: string, quand: number | "fin"): Promise<string | null> => {
+    const r = await jouerPoster({ action: "jeu", sorte: "defi", a, texte, quand, reste: resteVideo() });
+    if (!r.ok) return r.j.error || P.panne;
+    setJeu(r.j.jeu ?? null);
+    setLancer(null);
+    return null;
+  };
+  const voter = async (v: "oui" | "non") => {
+    const moiQ = salle?.cle;
+    if (!jeu || !moiQ) return;
+    const id = jeu.id;
+    setJeu((j) => (j && j.id === id ? { ...j, votes: { ...j.votes, [moiQ]: v }, ...(j.repondu ? { repondu: [...new Set([...j.repondu, moiQ])] } : {}) } : j));
+    const r = await jouerPoster({ action: "jeu-voter", jeu: id, v });
+    if (!r.ok) noteJeu(r.j.error || P.panne);
+  };
+  const pasMaintenant = async () => {
+    if (!jeu) return;
+    const r = await jouerPoster({ action: "jeu-pas-maintenant", jeu: jeu.id });
+    if (!r.ok) return noteJeu(r.j.error || P.panne);
+    const ms = Date.now() + decalageJeu.current;
+    setJeu((j) => (j ? { ...j, pasMaintenant: true, fin: ms, finVerite: ms } : j));
+  };
+  const temoigner = async (v: "oui" | "non") => {
+    const moiQ = salle?.cle;
+    if (!jeu || !moiQ) return;
+    const id = jeu.id;
+    setJeu((j) => (j && j.id === id ? { ...j, temoins: { ...(j.temoins ?? {}), [moiQ]: v } } : j));
+    const r = await jouerPoster({ action: "jeu-temoigner", jeu: id, v });
+    if (!r.ok) noteJeu(r.j.error || P.panne);
+  };
   // 🪪 (lot FV7) un geste depuis sa fiche : il passe tout de suite chez moi, puis chez ceux de la salle
   const faireGeste = async (x: Siege, cle: string) => {
     const g = gesteDuFil(cle);
@@ -1148,7 +1239,25 @@ function Carte({
       </button>
 
       {ouverte && salle && (
-        <Gradin salle={salle} d={d} moi={moi} monEmoji={monEmoji} paroles={paroles} emojis={emojis} onReplier={replier} moment={moment} caches={caches} onFiche={setFiche} />
+        <Gradin
+          salle={salle}
+          d={d}
+          moi={moi}
+          monEmoji={monEmoji}
+          paroles={paroles}
+          emojis={emojis}
+          onReplier={replier}
+          moment={moment}
+          caches={caches}
+          onFiche={setFiche}
+          pancarte={jeu && heureJeu ? (cle) => voteAffiche(jeu, cle === "toi" ? (salle.cle ?? "") : cle, heureJeu) : undefined}
+        />
+      )}
+      {/* 🎮 (lot FV9) le jeu en cours dans la salle : on vote, le moment de vérité, le résultat */}
+      {ouverte && dedans && jeu && heureJeu > 0 && etapeDuJeu(jeu, heureJeu) !== "fini" && salle?.cle && (
+        <div className="fv-jeu" data-jeu-salle>
+          <CarteDuJeu salle jeu={jeu} moi={salle.cle} ms={heureJeu} presents={presentsJeu} onVoter={(v) => void voter(v)} onPasMaintenant={() => void pasMaintenant()} onTemoigner={(v) => void temoigner(v)} />
+        </div>
       )}
 
       <div className="fv-actions">
@@ -1171,7 +1280,22 @@ function Carte({
         >
           💬 {d?.coms ? d.coms : ""}
         </a>
+        {ouverte && dedans && (
+          <button type="button" className="fv-jouer" data-jouer aria-label={P.jouer} aria-expanded={menuJeux} disabled={Boolean(jeu)} onClick={() => setMenuJeux((x) => !x)}>
+            🎮
+          </button>
+        )}
       </div>
+      {menuJeux && !jeu && (
+        <div className="fv-menu-jeux" data-menu-jeux>
+          <button type="button" data-lancer-accord onClick={() => (setMenuJeux(false), setLancer({ sorte: "accord" }))}>
+            {PJ.accord}
+          </button>
+          <button type="button" data-lancer-defi-barre onClick={() => (setMenuJeux(false), setLancer({ sorte: "defi" }))}>
+            {PJ.defi}
+          </button>
+        </div>
+      )}
 
       <form
         className="fv-dire"
@@ -1211,8 +1335,56 @@ function Carte({
       </div>
       {envoi && <FeuilleEnvoi envoi={envoi} onFermer={() => setEnvoi(null)} />}
       {discussion && <FeuilleDiscussion video={c.id} onFermer={() => setDiscussion(false)} />}
-      {fiche && <FeuilleFiche x={fiche} video={c.id} mots={d?.mots ?? []} onFermer={() => setFiche(null)} onGeste={(x, cle) => void faireGeste(x, cle)} onCacher={(x) => setCaches((l) => [...l, x.cle])} />}
+      {fiche && (
+        <FeuilleFiche
+          x={fiche}
+          video={c.id}
+          mots={d?.mots ?? []}
+          onFermer={() => setFiche(null)}
+          onGeste={(x, cle) => void faireGeste(x, cle)}
+          onCacher={(x) => setCaches((l) => [...l, x.cle])}
+          onDefier={
+            fiche.la && !jeu
+              ? (x) => {
+                  setFiche(null);
+                  setLancer({ sorte: "defi", a: x.cle });
+                }
+              : undefined
+          }
+        />
+      )}
+      {/* 🎮 (lot FV9) lancer un jeu : sa phrase (🙋), ou qui défier et sa question (🎯) */}
+      {lancer && salle?.cle && (
+        <FeuilleJeu onFermer={() => setLancer(null)}>
+          {lancer.sorte === "accord" ? (
+            <FeuilleAccord salle relue onLancer={lancerAccord} onAnnuler={() => setLancer(null)} />
+          ) : (
+            <FeuilleDefi salle presents={presentsJeu.filter((p) => p.q !== salle.cle)} choisi={lancer.a} relue reste={resteVideo()} onLancer={lancerDefi} onAnnuler={() => setLancer(null)} />
+          )}
+        </FeuilleJeu>
+      )}
     </article>
+  );
+}
+
+/** 🎮 (lot FV9) La feuille où l'on lance un jeu (les feuilles des salons), par-dessus tout ; Échap ou le voile la ferment. */
+function FeuilleJeu({ onFermer, children }: { onFermer: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      onFermer();
+    };
+    window.addEventListener("keydown", touche, true);
+    return () => window.removeEventListener("keydown", touche, true);
+  }, [onFermer]);
+  return createPortal(
+    <div className="fv-voile" data-feuille-jeu onClick={(e) => e.target === e.currentTarget && onFermer()}>
+      <div className="fv-feuille fv-feuille-jeu" role="dialog" aria-modal="true" aria-label={P.jouer}>
+        {children}
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -1288,6 +1460,7 @@ function FeuilleFiche({
   onFermer,
   onGeste,
   onCacher,
+  onDefier,
 }: {
   x: Siege;
   video: string;
@@ -1295,6 +1468,8 @@ function FeuilleFiche({
   onFermer: () => void;
   onGeste: (x: Siege, cle: string) => void;
   onCacher: (x: Siege) => void;
+  /** 🎯 (lot FV9) le défier, s'il est là maintenant et qu'aucun jeu ne tourne */
+  onDefier?: (x: Siege) => void;
 }) {
   const [f, setF] = useState<FicheFil | null>(null);
   const [erreur, setErreur] = useState("");
@@ -1401,6 +1576,11 @@ function FeuilleFiche({
                   {g.e} {g.nom}
                 </button>
               ))}
+              {onDefier && (
+                <button type="button" className="defi" data-defier-fiche={x.cle} onClick={() => onDefier(x)}>
+                  {PJ.defi}
+                </button>
+              )}
             </div>
           ) : (
             <p className="fv-fiche-note">{P.gestesPlusTard}</p>
@@ -1499,6 +1679,7 @@ function Gradin({
   moment,
   caches,
   onFiche,
+  pancarte,
 }: {
   salle: SalleVue;
   d: DetailsVideo | undefined;
@@ -1513,6 +1694,8 @@ function Gradin({
   caches: string[];
   /** 🪪 (lot FV7) toucher une figurine ouvre sa fiche */
   onFiche: (x: Siege) => void;
+  /** 🎮 (lot FV9) ce qui flotte au-dessus d'une figurine pendant un jeu (👍, 👎, 🎯, 🔒, +10) */
+  pancarte?: (cle: string) => string | null;
 }) {
   const mS = moment?.salle ? momentDeReaction(moment.cle) : null;
   const ici = new Set(salle.dedans.map((x) => x.cle));
@@ -1563,6 +1746,7 @@ function Gradin({
           <span className="fv-assise fv-initiale">{(x.prenom.trim().charAt(0) || "?").toUpperCase()}</span>
         )}
         {x.emoji && <span className="fv-bulle">{x.emoji}</span>}
+        {x.la && pancarte?.(x.cle) && <PancarteDeJeu e={pancarte(x.cle) ?? ""} q={x.cle} style={{ left: "50%", top: -4, zIndex: 6 }} />}
         <small>{x.prenom}</small>
         <span className="fv-quand">{x.quand}</span>
       </div>
@@ -1725,6 +1909,17 @@ export const STYLES_FIL_VIDEOS = `
 .fv-rang{display:flex;justify-content:center;gap:2px}
 .fv-rang.arriere{transform:scale(.84);transform-origin:50% 100%;margin-bottom:-8px;opacity:.85}
 .fv-siege{position:relative;width:64px;min-height:96px;display:flex;flex-direction:column;align-items:center}
+.fv-jeu{padding:6px 12px 0}
+.fv-jeu .sj-carte{margin:0}
+.fv-jouer:disabled{opacity:.35}
+.fv-menu-jeux{display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 2px}
+.fv-menu-jeux button{border:0;border-radius:999px;padding:9px 14px;background:rgba(255,255,255,.1);color:#FBF3EA;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.fv-feuille-jeu{color:#FBF3EA}
+.fv-feuille-jeu .so-bouton{border:0;border-radius:999px;padding:10px 16px;background:#FF2E9A;color:#fff;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.fv-feuille-jeu .so-bouton.doux{background:rgba(255,255,255,.1);color:#FBF3EA}
+.fv-feuille-jeu .so-bouton:disabled{opacity:.45;cursor:default}
+.fv-feuille-jeu .so-refus{margin:0;color:#FFB3C1;font-size:13px;font-weight:700}
+.fv-fiche-gestes button.defi{background:#FF9F43;color:#2b1600}
 .fv-fauteuil{position:absolute;left:5px;right:5px;top:34px;height:30px;border-radius:12px 12px 7px 7px;background:linear-gradient(#6b2f55,#4a1d3c);box-shadow:inset 0 -6px 0 rgba(0,0,0,.25)}
 .fv-siege.vide .fv-fauteuil{background:none;border:2px dashed rgba(255,255,255,.22)}
 .fv-assise{position:relative;height:62px;width:auto;max-width:60px;object-fit:contain;-webkit-user-drag:none}

@@ -49,7 +49,7 @@ Elle remplace le lot 3 de l'audit UX (les salons vides ; `docs/audit-ux.md`, sec
 | FV7 | La fiche d'une figurine de la salle, comme dans les salons (passions, gestes, proche, maison, mots, ne plus voir, signaler) | fait (section 11) |
 | FV8 | Les retours du 29 novembre après-midi : la vidéo en hauteur visible dans la salle (téléphone), la réaction qui ne s'étire plus, les figurines plus grandes, les thèmes à gauche (ordinateur), la discussion dans une feuille | fait (section 12) |
 | FV8b | ⏸ La pause : un toucher sur la vidéo la met en pause, un autre la relance | fait (section 13) |
-| FV9 | Les jeux des salons dans la salle du fil (🙋 « Qui est d'accord ? », 🎯 « Je te mets au défi ») | à faire |
+| FV9 | Les jeux des salons dans la salle du fil (🙋 « Qui est d'accord ? », 🎯 « Je te mets au défi ») | fait (section 14) |
 
 ## 4. Le lot FV1 : ce qui est fait
 
@@ -497,3 +497,47 @@ Le propriétaire : « il manque le bouton pause si on veut mettre en pause la vi
 - sur un iPhone, dans la salle en plein écran : un toucher sur la vidéo la met en pause, ▶ au milieu ; un toucher ailleurs
   ne la relance pas ; ▶ la relance ; un toucher, puis un autre : pause, reprise ;
 - sur un ordinateur : un clic, puis un autre.
+
+## 14. Le lot FV9 : les jeux des salons, dans la salle (29 novembre 2026)
+
+Le propriétaire : « il manque aussi les 2 jeux ». Les jeux des salons ouverts (`docs/univers/decouvrir.md`, section 41 ;
+`jeux-salon.ts`) se jouent désormais dans la salle d'une vidéo du fil, avec les mêmes écrans et les mêmes règles.
+
+**Ce que voit celui qui est dans la salle (en plein écran)** :
+- **🎮** dans la barre de la salle, à côté de 💬 : « 🙋 Qui est d'accord ? » ou « 🎯 Je te mets au défi » ; 🎮 attend la fin
+  du jeu en cours (un seul jeu à la fois) ;
+- dans **la fiche d'une figurine** qui est là maintenant : « 🎯 Je te mets au défi » (la fiche se ferme, la feuille du défi
+  s'ouvre, la personne déjà choisie) ;
+- **la carte du jeu**, sous le gradin : on vote 👍 / 👎 (trente secondes, la barre du temps), puis « La salle a parlé », les
+  têtes de chaque camp, sans chiffre ; pour un défi : « Tu défies Hugo », « Hugo te met au défi » (Oui, Non, Pas
+  maintenant), le moment de vérité (« Qu'avez-vous vu ? »), « Hugo a trouvé ! » ;
+- **les pancartes** au-dessus des fauteuils : 👍 / 👎 pendant le vote, 😎 / 🤷 au résultat ; 🎯 au-dessus de qui défie,
+  🔒 au-dessus de qui a répondu (en secret), « +10 », « +5 » au résultat.
+
+Dans la salle, les jeux disent « la salle » (« Toute la salle vote », « La salle a parlé »), pas « le salon ».
+
+**Les règles** (celles des salons) : jouent ceux qui sont entrés dans la salle ; un seul jeu à la fois ; pas deux défis à
+la même personne dans l'heure ; ce qui s'écrit est relu, comme ce qu'on dit sous la vidéo ; les points d'un défi comptent
+chez chacun, jamais en public ; le jeu de quelqu'un qu'on ne veut plus voir n'apparaît pas. **Une différence** : dans un
+salon, la vidéo change, et chacun lance un jeu par vidéo ; dans la salle du fil, la vidéo ne change jamais — chacun peut
+lancer **un jeu de chaque sorte** (un 🙋 et un 🎯).
+
+**Le code** :
+- `jeux-salon-serveur.ts` : les jeux ne dépendent plus que d'un **lieu de jeu** (`LieuDeJeu` : son dossier, qui y est, ce
+  qu'on sait de chacun, relu ou non, un jeu par sorte ou non) ; les salons passent par `iciAuSalon`, sans rien changer
+  pour eux ;
+- `fil-videos-serveur.ts` : la salle est un lieu de jeu (`decouvrir/fil-salles/<maison>/<vidéo>/jeu.json`, `jeux/`,
+  `jeux-lances/`) ; son pouls rapporte le jeu en cours et ma clé (`SalleVue.jeu`, `SalleVue.cle`) ;
+- la route `api/direct/fil-videos` : `jeu`, `jeu-voter`, `jeu-pas-maintenant`, `jeu-temoigner` ;
+- `fil-videos.tsx` : 🎮, la carte, les pancartes, la feuille, « 🎯 » dans la fiche — les écrans des salons (`jeux.tsx`).
+
+**Les essais** :
+- `essai-fil-jeux-route.mjs` (nouveau) : 🙋 (pas entré : non ; un lien : refusé ; un seul jeu à la fois ; les votes, on
+  change d'avis ; le résultat ; un jeu de chaque sorte) ; 🎯 (pas à soi, pas à quelqu'un qui n'est pas entré ; le défié
+  répond d'abord ; les réponses cachées ; le moment de vérité ; +10, +5, comptés chez chacun ; « Pas maintenant ») ; celui
+  qu'on ne veut plus voir ;
+- `navigateur/fil-jeux.mjs` (nouveau, sur un iPhone) : 🎮, la feuille, la carte, les pancartes, le résultat ; le défi
+  depuis la fiche, 🔒, 🎯, le moment de vérité, « Hugo a trouvé ! », « +10 » ;
+- les essais des salons (`essai-jeux-salon-route`, `essai-defi-salon-route`, `jeux-salon`, `defi-salon`) passent
+  toujours.
+

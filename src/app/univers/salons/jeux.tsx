@@ -59,7 +59,16 @@ function Tete({ p }: { p?: PresentSalon }) {
 
 type ActionsDuJeu = { onVoter: (v: VoteJeu) => void; onPasMaintenant?: () => void; onTemoigner?: (v: VoteJeu) => void };
 
-export function CarteDuJeu({ jeu, moi, ms, presents, onVoter, onPasMaintenant, onTemoigner }: { jeu: JeuVu; moi: string; ms: number; presents: PresentSalon[] } & ActionsDuJeu) {
+export function CarteDuJeu({
+  jeu,
+  moi,
+  ms,
+  presents,
+  onVoter,
+  onPasMaintenant,
+  onTemoigner,
+  salle = false,
+}: { jeu: JeuVu; moi: string; ms: number; presents: PresentSalon[]; /** (lot FV9) dans la salle d'une vidéo du fil : « la salle », pas « le salon » */ salle?: boolean } & ActionsDuJeu) {
   if (jeu.sorte === "defi") return <CarteDuDefi jeu={jeu} moi={moi} ms={ms} presents={presents} onVoter={onVoter} onPasMaintenant={onPasMaintenant} onTemoigner={onTemoigner} />;
   const etape = etapeDuJeu(jeu, ms);
   const mien = jeu.votes[moi];
@@ -70,7 +79,7 @@ export function CarteDuJeu({ jeu, moi, ms, presents, onVoter, onPasMaintenant, o
   return (
     <div className="sj-carte" data-jeu={jeu.id} data-etape={etape} role="group" aria-label={PJ.accord}>
       <style>{STYLES_JEUX}</style>
-      <small>{etape === "vote" ? (jeu.de === moi ? PJ.tuDemandes : PJ.demande(jeu.prenom)) : PJ.resultat}</small>
+      <small>{etape === "vote" ? (jeu.de === moi ? PJ.tuDemandes : PJ.demande(jeu.prenom)) : salle ? PJ.resultatSalle : PJ.resultat}</small>
       <p className="sj-phrase">« {jeu.texte} »</p>
       {etape === "vote" ? (
         <>
@@ -229,7 +238,10 @@ export function FeuilleDefi({
   reste,
   onLancer,
   onAnnuler,
+  salle = false,
 }: {
+  /** (lot FV9) dans la salle d'une vidéo du fil */
+  salle?: boolean;
   presents: PresentSalon[];
   choisi?: string;
   relue: boolean;
@@ -291,7 +303,7 @@ export function FeuilleDefi({
       ) : (
         <small>{PJ.videoFinit}</small>
       )}
-      <small>{relue ? PJ.relue : PJ.relueSeance}</small>
+      <small>{salle ? PJ.relueSalle : relue ? PJ.relue : PJ.relueSeance}</small>
       {refus && (
         <p className="so-refus" role="alert" data-refus-jeu>
           {refus}
@@ -309,7 +321,7 @@ export function FeuilleDefi({
   );
 }
 
-export function FeuilleAccord({ relue, onLancer, onAnnuler }: { relue: boolean; onLancer: (texte: string) => Promise<string | null>; onAnnuler: () => void }) {
+export function FeuilleAccord({ relue, onLancer, onAnnuler, salle = false }: { relue: boolean; onLancer: (texte: string) => Promise<string | null>; onAnnuler: () => void; /** (lot FV9) dans la salle d'une vidéo du fil */ salle?: boolean }) {
   const [texte, setTexte] = useState("");
   const [refus, setRefus] = useState("");
   const [occupe, setOccupe] = useState(false);
@@ -329,7 +341,7 @@ export function FeuilleAccord({ relue, onLancer, onAnnuler }: { relue: boolean; 
     >
       <style>{STYLES_JEUX}</style>
       <h2>{PJ.accord}</h2>
-      <p className="so-chapo">{PJ.accordChapo}</p>
+      <p className="so-chapo">{salle ? PJ.accordChapoSalle : PJ.accordChapo}</p>
       <input value={texte} maxLength={JEUX_SALON.texteMax} placeholder={PJ.accordPlace} aria-label={PJ.accordPlace} name="phrase" autoComplete="off" onChange={(e) => setTexte(e.target.value)} />
       <div className="sj-debuts">
         {DEBUTS_ACCORD.map((d) => (
@@ -338,7 +350,7 @@ export function FeuilleAccord({ relue, onLancer, onAnnuler }: { relue: boolean; 
           </button>
         ))}
       </div>
-      <small>{relue ? PJ.relue : PJ.relueSeance}</small>
+      <small>{salle ? PJ.relueSalle : relue ? PJ.relue : PJ.relueSeance}</small>
       {refus && (
         <p className="so-refus" role="alert" data-refus-jeu>
           {refus}
