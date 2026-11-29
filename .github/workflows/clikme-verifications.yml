@@ -202,10 +202,11 @@ jobs:
           restore-keys: |
             nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
       - name: Construire l'app
+        # (en mesurant sa mémoire : Vercel, en offre gratuite, la construit sur 8 Go — `docs/construction-vercel.md`)
         run: |
           node scripts/faux-supabase.mjs > /tmp/faux-construction.log 2>&1 &
           echo $! > /tmp/faux-construction.pid
-          npm run build
+          bash scripts/construire-mesure.sh
           kill "$(cat /tmp/faux-construction.pid)"
       - name: Lancer l'app
         run: |

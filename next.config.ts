@@ -4,6 +4,14 @@ import withPWA from "@ducanh2912/next-pwa";
 const config: NextConfig = {
   /* config options here */
   output: "standalone",
+  // LA CONSTRUCTION TIENT DANS LES 8 GO DE VERCEL (offre gratuite) : `docs/construction-vercel.md`.
+  // Le plugin hors ligne (plus bas), même désactivé, ajoute un réglage `webpack` ; Next renonçait alors à son
+  // ouvrier de compilation et compilait le serveur, l'edge et le navigateur dans un seul processus, qui gardait tout :
+  // 9,3 Go au plus, et deux déploiements cassés (#354, #360). Chaque compilation a maintenant son ouvrier, qui rend sa
+  // mémoire en finissant : 5,8 Go au plus. La CI mesure chaque construction (`scripts/construire-mesure.sh`).
+  experimental: {
+    webpackBuildWorker: true,
+  },
   // Force l'inclusion des templates HTML de la lettre dans le bundle serverless :
   // ils sont lus via readFileSync avec un chemin dynamique (couleur/N&B), que le
   // file-tracing de Next ne détecte pas automatiquement.
