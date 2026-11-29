@@ -524,7 +524,7 @@ const STYLES_DEMO = `
 .bd-entrer{grid-row:1/3;grid-column:2;padding:8px 16px;border-radius:999px;background:#FF2E9A;color:#fff;font-size:13px;font-weight:800}
 .bd-salle{inset:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0 70px;opacity:0;transition:opacity .5s}
 .bd-scene.salon .bd-salle{opacity:1}
-.bd-scene.fin .bd-salle{opacity:.45}
+.bd-scene.fin .bd-salle{opacity:.28}
 .bd-tele{position:relative;flex:none;width:94%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 0 0 3px #1b0816,0 14px 30px rgba(0,0,0,.55)}
 .bd-tele-image,.bd-tele iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover;max-width:none;pointer-events:none}
 .bd-chrono{position:absolute;right:6px;bottom:4px;padding:0 5px;border-radius:4px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -592,15 +592,15 @@ const STYLES_DEMO = `
 .bd-apercu span{font-size:10.5px;color:#555}
 .bd-vol{z-index:5;font-size:22px;pointer-events:none;transition:left .9s cubic-bezier(.4,.1,.3,1),top .9s cubic-bezier(.4,.1,.3,1),opacity .4s .7s}
 .bd-vol.parti{opacity:0}
-.bd-recap{left:12px;right:12px;bottom:66px;z-index:6;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s;pointer-events:none}
+.bd-recap{left:12px;right:12px;bottom:66px;z-index:6;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px;border-radius:18px;background:rgba(18,4,14,.9);box-shadow:0 0 24px 12px rgba(18,4,14,.9);opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s;pointer-events:none}
 .bd-recap span{padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,143,203,.3);font-size:12px;font-weight:700}
 .bd-scene.fin .bd-recap{opacity:1;transform:none}
-.bd-legende{left:10px;right:10px;bottom:10px;z-index:6;display:flex;align-items:center;gap:8px}
+.bd-legende{left:10px;right:10px;bottom:10px;z-index:11;display:flex;align-items:center;gap:8px}
 .bd-legende[hidden]{display:none}
 .bd-avatar{flex:none;width:38px;height:38px;border-radius:50%;overflow:hidden;border:2px solid #FF2E9A;background:#2C0C25}
 .bd-avatar img{width:100%;height:100%;object-fit:cover;max-width:none}
 .bd-legende p{margin:0;padding:8px 12px;border-radius:16px 16px 16px 5px;background:#FFF4E6;color:#22091B;font-weight:700;font-size:14px;line-height:1.3}
-.bd-doigt{z-index:10;width:34px;height:34px;margin:-6px 0 0 -10px;font-size:30px;line-height:1;pointer-events:none;transition:left .7s cubic-bezier(.4,.1,.3,1),top .7s cubic-bezier(.4,.1,.3,1);filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.bd-doigt{z-index:12;width:34px;height:34px;margin:-6px 0 0 -10px;font-size:30px;line-height:1;pointer-events:none;transition:left .7s cubic-bezier(.4,.1,.3,1),top .7s cubic-bezier(.4,.1,.3,1);filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
 .bd-onde{position:absolute;left:4px;top:-2px;width:26px;height:26px;border-radius:50%;border:3px solid #fff;opacity:0;animation:bd-tape .5s ease-out}
 .bd-bas{display:grid;gap:6px;padding:10px 16px 14px;z-index:6}
 .bd-creer{min-height:50px;border:0;border-radius:999px;background:linear-gradient(135deg,#ff5fb2,#FF2E9A);color:#fff;font:inherit;font-weight:800;font-size:16.5px;box-shadow:0 8px 22px rgba(255,46,154,.35);cursor:pointer}

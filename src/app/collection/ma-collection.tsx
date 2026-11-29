@@ -289,6 +289,24 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   }, [charge, etat, aller, univers]);
 
   const finirBienvenue = useCallback(() => retenir((s) => ({ ...s, bienvenue: true })), [retenir]);
+  // 👋 REVOIR LA DÉMO DE LA BIENVENUE (`?demo=bienvenue`, depuis la page de l'essai du visage) : qui a déjà sa figurine la
+  // revoit aussi — rien n'est retenu, rien ne change
+  const [revoirDemo, setRevoirDemo] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("demo") !== "bienvenue") return;
+    const t = window.setTimeout(() => setRevoirDemo(true), 0);
+    return () => window.clearTimeout(t);
+  }, []);
+  const fermerDemo = useCallback(() => {
+    setRevoirDemo(false);
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.delete("demo");
+      window.history.replaceState(null, "", u.toString());
+    } catch {
+      /* rien */
+    }
+  }, []);
 
   // l'adresse décide de la vue (à l'arrivée, et quand un lien de la page change l'ancre)
   useEffect(() => {
@@ -566,6 +584,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
           const ancienne = () => <BienvenueTuto onFini={finirBienvenue} onCreer={creer} catalogue={maison} />;
           return BIENVENUE_CHEZ_PABLITO ? <BienvenueSelonPablito onFini={finirBienvenue} onCreer={creer} /> : <BienvenueDemo onFini={finirBienvenue} onCreer={creer} onDeja={deja} secours={ancienne} />;
         })()}
+      {charge && !bienvenue && revoirDemo && <BienvenueDemo onFini={fermerDemo} onCreer={fermerDemo} onDeja={fermerDemo} secours={() => null} />}
 
       {/* LE MENU, EN BAS (6 novembre 2026 : « il faut qu'on voie en un coup d'œil qu'on est différent ») : un dock qui flotte ;
           au milieu, en gros bouton rond avec SA figurine dedans : « Créer » (7 novembre 2026), puis « Chez moi » (le menu à

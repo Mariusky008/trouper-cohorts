@@ -180,6 +180,13 @@ await p.reload({ waitUntil: "domcontentloaded" });
 await p.locator("main.mc[data-charge]").waitFor({ state: "attached", timeout: 30000 });
 await p.waitForTimeout(1500);
 ok((await p.locator(".bd, .tu").count()) === 0, "revenu : plus de bienvenue");
+// (« ▶ Voir la démo », depuis la page de l'essai du visage : elle se rejoue, sans rien retenir ni rien changer)
+await p.goto(`${BASE}/collection?demo=bienvenue`, { waitUntil: "domcontentloaded" });
+await etape(p, "fauteuil", 30000);
+ok((await p.locator(".bd[data-bienvenue-demo]").count()) === 1, "« ?demo=bienvenue » : la démo se rejoue, même une fois passée");
+await p.locator("[data-passer-demo]").click();
+await p.locator(".bd").waitFor({ state: "detached", timeout: 5000 });
+ok(!p.url().includes("demo=") && (await p.evaluate(() => localStorage.getItem("clikme-tuto-bienvenue"))) === "1", "« Passer » : elle s'en va, l'adresse oublie la démo");
 
 // ═══ « J'AI DÉJÀ UNE FIGURINE » ═══
 const deja = await tel();
@@ -213,6 +220,31 @@ const app = await ordi.locator(".bd-app").boundingBox();
 ok(app && app.width <= 480 && Math.abs(app.x + app.width / 2 - 640) < 2, `au milieu, à la taille d'un téléphone (${Math.round(app?.width)} points)`);
 ok((await dansLEcran(ordi, ".bd-tele")) && (await dansLEcran(ordi, "[data-creer-demo]")) && (await debordement(ordi)) <= 0, "la vidéo et les boutons à l'écran, rien ne déborde");
 await ordi.screenshot({ path: `${D}/bienvenue-demo-8-ordinateur.png` });
+
+// ═══ L'ADMINISTRATEUR : CE QUE LA DÉMO MONTRE, ET SA VIDÉO ═══
+const ADMIN = "00000000-0000-4000-8000-0000000ad001";
+await fetch(`${F}/admins`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify([{ user_id: ADMIN }]) });
+const b64 = (x) => Buffer.from(JSON.stringify(x)).toString("base64url");
+const session = { access_token: "faux-admin", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: "faux", user: { id: ADMIN, aud: "authenticated", role: "authenticated", email: "admin@example.invalid", app_metadata: {}, user_metadata: {} } };
+const a = await tel({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 1 });
+await a.context().addCookies([{ name: "sb-127-auth-token", value: `base64-${b64(session)}`, url: BASE }]);
+await a.goto(`${BASE}/admin/humain/visage`, { waitUntil: "domcontentloaded" });
+await a.waitForSelector("[data-video-demo-admin] [data-demo-prete]", { timeout: 30000 });
+const avant = (await a.locator("[data-demo-prete]").innerText()).replace(/\s+/g, " ");
+ok((await a.locator("[data-demo-prete]").getAttribute("data-demo-prete")) === "oui" && avant.includes("8 figurines prêtes") && avant.includes("Le chat qui saute trop loin") && avant.includes("la première vidéo animaux du jour"), `l'administrateur voit ce que la démo montre (${avant.slice(0, 120)}…)`);
+ok((await a.locator("[data-voir-demo]").getAttribute("href")) === "/collection?demo=bienvenue", "« ▶ Voir la démo »");
+await a.locator("[data-lien-demo]").fill("https://youtu.be/dQw4w9WgXcQ");
+await a.locator("[data-debut-demo]").fill("20");
+await a.locator("[data-gag-demo]").fill("8");
+await a.locator("[data-enregistrer-demo]").click();
+await a.waitForSelector("[data-note-demo]:has-text('Enregistré')", { timeout: 10000 });
+await a.waitForFunction(() => document.querySelector("[data-demo-prete]")?.textContent?.includes("choisie ici"), null, { timeout: 10000 });
+ok((await a.locator("[data-demo-prete]").innerText()).includes("0:28"), "il choisit la vidéo : son début, son moment drôle (0:28)");
+await a.locator("[data-vider-demo]").click();
+await a.waitForFunction(() => document.querySelector("[data-demo-prete]")?.textContent?.includes("première vidéo animaux"), null, { timeout: 10000 });
+ok(true, "« Revenir aux vidéos du jour »");
+ok((await sansMotInterdit(a)) && (await debordement(a)) <= 0, "sa page : jamais le mot interdit, rien ne déborde");
+await a.screenshot({ path: `${D}/bienvenue-demo-9-admin.png`, fullPage: true });
 
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.join(" | ")})` : ""}`);
 await b.close();

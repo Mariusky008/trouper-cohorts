@@ -45,7 +45,7 @@ sous réserve » tant qu'il n'est pas vérifié en production, sur les principau
 | 5 | La confiance : se déconnecter, supprimer son compte (vraiment : ses données et ses images), la confidentialité (section 10) ; puis (lot 5b) « Lien copié ✓ », le champ e-mail, une seule question d'âge, l'inscription dans le design de l'appli, la 404 de l'appli | ✅ 5a fait (section 10, PR #353) ; ✅ 5b fait (section 12, PR #354), sauf l'inscription dans le design de l'appli, avec le lot 2 |
 | 3 | Le fil et les salons vides : un problème d'activité, pas d'affichage (section 7) ; puis la place aux figurines, plus rien de coupé ni posé sur la scène, « Quoi de neuf ? » masqué quand il est vide, un squelette de chargement | remplacé par le nouveau fil de Découvrir (section 13) : maquette validée le 28 novembre 2026, lots FV1 à FV3 (PR #356 à #358), ouvert à tous au lot FV4 |
 | 4 | Le salon : aucune interaction cachée — la barre de réactions visible dès l'arrivée ; « Touche pour le son » / « Pause » sur ordinateur ; l'image du moment préparée pendant le grand moment (section 8 : 12 s d'attente côté serveur) | ✅ fait (section 14) |
-| 2 | La bienvenue, conçue autour de la vraie promesse de ClikMe (section 7) : deux bulles, le bouton dès la première seconde, « J'ai déjà une figurine » | le texte du propriétaire (« Ici, tes vidéos préférées deviennent des moments à partager ! … »), une démonstration animée pendant la deuxième bulle, trois cartes ; maquette : https://claude.ai/artifact/R67u7nGnvyLxxAi42EuXmB ; la voix à enregistrer par lui |
+| 2 | La bienvenue, conçue autour de la vraie promesse de ClikMe (section 7) : le bouton dès la première seconde, « J'ai déjà une figurine » ; décidé le 29 novembre 2026 : une démo muette de l'appli (section 15) | ✅ fait (section 15) : le fil, la vidéo à huit, les figurines entre elles, la fiche, l'envoi sur WhatsApp ; maquette validée : https://claude.ai/artifact/R67u7nGnvyLxxAi42EuXmB ; reste l'inscription dans le design de l'appli |
 
 Trois décisions restaient au propriétaire (pas des bugs) : repousser l'humeur du jour après la première visite ; « Mes
 proches seulement » par défaut sans poser « Qui peut venir voir ta pièce ? » ; une vraie étape « Inviter un proche » à la
@@ -439,3 +439,70 @@ la phase 2.
   - sur iPhone, les réactions en bas dès l'arrivée, la note au-dessus d'elles ;
   - touché deux fois : un seul brouillon ; l'image là moins de 2,5 s après le toucher, en JPEG ;
   - sur ordinateur, « Touche pour le son » et les commandes ne se croisent plus, la note ne couvre plus la barre.
+
+## 15. Le lot 2 : la bienvenue, une démo muette de l'appli (29 novembre 2026)
+
+**Les décisions du propriétaire** (29 novembre 2026) :
+- « cette petite présentation doit être entièrement tournée vers une démo de l'application » : ce qu'on fait à partir
+  d'une vidéo marrante, les figurines entre elles, le toucher sur une figurine et ce qu'il ouvre, l'envoi d'une réaction
+  à un ami sur WhatsApp ;
+- « fais défiler le fil d'actu : deux ou trois vidéos, swipe vers le bas, arrête-toi à la troisième et la démo commence » ;
+- les figurines : la sienne, assise dans son fauteuil, et celles de l'essai du visage (`/admin/humain/visage`) — « ils
+  sont d'accord » ; **sans voix** ;
+- **une vraie vidéo** YouTube, lue sans le son ;
+- « famille, c'est groupe » : la fin dit « 👥 Retrouve ton groupe » ;
+- la fiche d'une figurine montre tout ce qu'elle ouvre : ses passions, les gestes, Je te mets au défi, Ajouter en proche,
+  Voir sa maison, Ne plus voir, Signaler.
+
+**Ce que voit un nouveau venu** (`app/collection/bienvenue-demo.tsx`, environ 37 s, jouée toute seule, un doigt qui
+montre chaque toucher, une phrase de Pablito par étape, six points en haut) :
+1. Pablito dans son fauteuil : « Salut ! Moi, c'est Pablito. Viens, je te montre. » ;
+2. le fil : deux vidéos du jour passent, la troisième, « Entrer » ;
+3. la vidéo, à huit : la vraie vidéo, sans le son, et le gradin ; au moment drôle, les têtes rient ou sursautent, les
+   émojis jaillissent, des mots s'écrivent ;
+4. les figurines entre elles : un 👏 qui s'envole d'un fauteuil à l'autre, un ❤️, des réponses ;
+5. le toucher sur une figurine : sa fiche monte, « 👋 Coucou », elle répond ;
+6. l'envoi : Pablito prend la scène, « Envoyer ta réaction à 0:0x », la feuille d'envoi (WhatsApp, Story, TikTok), le
+   message part chez Sami, qui répond « Mdr 😂 j'arrive dans le salon ! » ;
+
+puis « À toi ! Crée ta figurine et rejoins-nous. », ce qui l'attend (🎬 Regarde ensemble, 👥 Retrouve ton groupe, 📸
+Partage tes moments), le bouton qui appelle, et « ↻ Revoir la démo ». « Passer », « Créer ma figurine » et « J'ai déjà une
+figurine » sont là dès la première seconde. Le mouvement réduit : la démo s'arrête sur sa fin. Sur un ordinateur : au
+milieu, à la taille d'un téléphone.
+
+Tout ce qui s'y dit est écrit d'avance (`lib/direct/bienvenue-demo.ts`) : la démo ne se fait jamais passer pour une vraie
+conversation.
+
+**« J'ai déjà une figurine »** : la bienvenue s'en va, « Créer » s'ouvre avec « Retrouve ta figurine » déjà ouvert (son
+adresse, puis le code à six chiffres).
+
+**Les figurines et la vidéo** (`lib/direct/bienvenue-demo-serveur.ts`) :
+- les figurines prêtes (découpées) de l'essai du visage, huit au plus, la sienne d'abord, **nommée « Pablito »** (son
+  prénom de l'essai ne sort pas) ; leur corps, leur tête et leurs expressions passent par une route publique
+  (`/api/direct/bienvenue-demo/image/<id>/<nom>`, en WebP, gardés une journée) — le nouveau venu n'a pas de compte ;
+  **jamais une photo**, ni la figurine entière, ni ses repères ;
+- la vidéo : celle que l'administrateur choisit sur `/admin/humain/visage` (« 👋 La démo de la bienvenue » : un lien
+  YouTube, son début, la seconde du moment drôle), sinon la première vidéo animaux du jour de la sélection des 15-17 ans
+  (on ne sait pas encore l'âge du nouveau venu), le moment drôle six secondes après ; elle part trois secondes avant ;
+- le fil : deux autres vidéos du jour, de deux thèmes, puis celle de la démo ;
+- **si la démo ne peut pas se jouer** (moins de trois figurines prêtes, pas de vidéo, le serveur muet), l'ancienne
+  bienvenue la remplace ;
+- **la revoir** : « ▶ Voir la démo » sur la page de l'essai du visage ouvre `/collection?demo=bienvenue` : la démo se joue,
+  même pour qui a déjà sa figurine, sans rien retenir ni rien changer.
+
+Une figurine effacée de l'essai peut rester visible un jour au plus dans la démo (les images sont gardées une journée).
+
+**Les essais** :
+- `essai-bienvenue-demo-route.mjs` (nouveau) : la démo vide sans personne ni vidéo ; la première vidéo animaux des
+  15-17 ans (jamais la sélection des adultes), le fil de deux autres thèmes ; les figurines prêtes seulement, la sienne
+  d'abord et nommée Pablito, leurs fichiers par la route publique, jamais une photo ; la route des images (le corps,
+  420 points ; une expression, 260 ; tout le reste refusé) ; le réglage de l'administrateur seul (un lien illisible
+  refusé ; watch, youtu.be, shorts, l'identifiant ; le début borné à dix minutes ; vide : retour aux vidéos du jour).
+- `navigateur/bienvenue-demo.mjs` (nouveau, huit figurines d'essai, de simples formes de couleur) : les six étapes, le doigt
+  sur « Entrer », la vraie vidéo sans le son, le gradin qui réagit, le geste qui s'envole, la fiche entière, Pablito en
+  grand sans s'étirer, le message et la réponse de Sami, la fin ; « Revoir » ; « Passer », une seule fois ; « J'ai déjà
+  une figurine » ; « Créer ma figurine » au milieu de la démo ; le mouvement réduit ; l'ordinateur ; rien ne déborde,
+  jamais le mot interdit, aucune erreur.
+- Les essais qui passent la bienvenue (`navigateur/commun.mjs`, `fermerPablito`) touchent aussi « Passer » de la démo.
+  Sans figurines d'essai (le faux Supabase), l'ancienne bienvenue la remplace : `tuto.mjs` et les autres la voient
+  toujours.
