@@ -1300,6 +1300,7 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-envoi small{font-size:12px;font-weight:600;color:#d9c3cf}
 .fv-envoi-temps{position:absolute;left:0;bottom:0;height:2px;width:100%;background:#FF2E9A;transform-origin:0 50%;animation:fv-envoi-temps var(--duree) linear forwards}
 @keyframes fv-envoi-monte{from{opacity:0;transform:translate(-50%,10px)}}
+.fv-video:has(.fv-envoi) .fv-dits{bottom:58px;transition:bottom .25s}
 @keyframes fv-envoi-temps{to{transform:scaleX(0)}}
 .fv-voile{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
 .fv-feuille{position:relative;box-sizing:border-box;width:100%;max-width:520px;max-height:88dvh;overflow:auto;padding:22px 18px calc(22px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#21101a;color:#FFF4E6;font-family:var(--font-clikme),Poppins,system-ui,sans-serif}
