@@ -1,8 +1,8 @@
 // ⏰ LE RÉVEIL, PAR LES ROUTES. Audit UX du 28 novembre 2026, `docs/audit-ux.md`, section 13, et
 // `.github/workflows/clikme-reveil.yml`. Il tourne contre le faux Supabase, jamais contre la vraie base.
 //
-// Toutes les cinq minutes, GitHub appelle sans cookie chaque route du premier écran, pour garder leurs fonctions
-// chaudes. Cet essai fait les mêmes appels, lus dans le fichier du travail (une seule liste), et vérifie :
+// Toutes les quatre minutes, Supabase (et, en secours, GitHub toutes les cinq) appelle sans cookie chaque route du premier
+// écran, pour garder leurs fonctions chaudes. Cet essai fait les mêmes appels, lus dans le fichier du travail (une seule liste), et vérifie :
 // - qu'aucun ne tombe en erreur (jamais de 5xx) ;
 // - qu'aucun ne répond comme à quelqu'un : pas de figurine, pas de maison, pas de proches ;
 // - qu'aucun n'écrit rien : la base reste la même ;
@@ -29,6 +29,15 @@ const routes = [...boucle.matchAll(/"([^"]+)"|(\S+)/g)].map((x) => x[1] ?? x[2])
 ok(routes.length >= 9 && routes.includes("fil-videos") && routes.includes("fil-videos?autour=1") && !routes.includes("fil-decouvrir") && routes.includes("ma-figurine"), `le travail appelle les routes du premier écran (${routes.length} : ${routes.join(", ")})`);
 ok(/cron: "\*\/5 \* \* \* \*"/.test(travail), "… toutes les cinq minutes");
 ok(!/cookie|Authorization|secrets\./i.test(travail.replace(/^#.*$/gm, "")), "… sans cookie ni secret");
+
+// (⏰ 29 novembre 2026 : GitHub ne tient pas ses « toutes les cinq minutes » — c'est Supabase qui appelle, toutes les quatre
+// minutes, `supabase/migrations/20261129160000_clik_reveil.sql` ; le travail GitHub reste en secours, avec la même liste)
+const sql = fs.readFileSync(new URL("../supabase/migrations/20261129160000_clik_reveil.sql", import.meta.url), "utf8");
+const routesSql = [...(sql.match(/unnest\(array\[([\s\S]+?)\]\)/)?.[1] ?? "").matchAll(/'([^']+)'/g)].map((x) => x[1]);
+ok(routesSql.join(" ") === routes.join(" "), `Supabase appelle la même liste (${routesSql.length} routes)`);
+ok(/'clikme-reveil',\s*'\*\/4 \* \* \* \*'/.test(sql) && /'clikme-groupes-rappels',\s*'\*\/5 \* \* \* \*'/.test(sql), "… le réveil toutes les quatre minutes, les rappels de Mes groupes toutes les cinq");
+const sqlSansCommentaires = sql.replace(/^--.*$/gm, "");
+ok(!/cookie/i.test(sqlSansCommentaires) && !/Bearer [A-Za-z0-9_-]{6,}/.test(sqlSansCommentaires) && /vault\.decrypted_secrets/.test(sqlSansCommentaires), "… sans cookie ; le secret des rappels lu dans le coffre de Supabase, jamais écrit");
 
 const etat = async () => (await fetch(`${F}/__etat`)).json();
 const avant = await etat();
