@@ -107,11 +107,13 @@ ok(
 // 🧭 LE MENU, EN BAS : un dock ; « Créer » en gros bouton rond au milieu ; des icônes dessinées
 const dock = await hugo.evaluate(() => {
   const r = (s) => document.querySelector(s)?.getBoundingClientRect();
-  return { rond: r(".mc-nav-figurine .mc-nav-ico"), g: r(".mc-nav-autour .mc-nav-ico"), d: r(".mc-nav-memes .mc-nav-ico"), nav: r(".mc-nav"), svg: document.querySelectorAll(".mc-nav svg").length };
+  return { rond: r(".mc-nav-figurine .mc-nav-ico"), g: r(".mc-nav-autour .mc-nav-ico"), d: r(".mc-nav-memes .mc-nav-ico"), nav: r(".mc-nav"), svg: document.querySelectorAll(".mc-nav svg").length, vh: window.innerHeight };
 });
 ok(
-  dock.rond && dock.g && dock.d && dock.rond.width >= 60 && dock.rond.top < dock.nav.top && dock.g.right < dock.rond.left && dock.d.left > dock.rond.right && dock.svg === 5 && dock.nav.left >= 8,
-  `le menu : un dock qui flotte, « Créer » en gros bouton rond au milieu (${JSON.stringify({ l: dock.rond?.width, t: dock.rond?.top, n: dock.nav?.top })})`,
+  // (📱 29 novembre 2026, le propriétaire : « le menu du bas n'est pas collé au bas de l'écran » — il ne flotte plus : il
+  // tient tout le bas de l'écran, d'un bord à l'autre)
+  dock.rond && dock.g && dock.d && dock.rond.width >= 60 && dock.rond.top < dock.nav.top && dock.g.right < dock.rond.left && dock.d.left > dock.rond.right && dock.svg === 5 && dock.nav.left === 0 && Math.abs(dock.nav.bottom - dock.vh) < 1,
+  `le menu : collé au bas de l'écran, « Créer » en gros bouton rond au milieu (${JSON.stringify({ l: dock.rond?.width, t: dock.rond?.top, n: dock.nav?.top, bas: dock.nav?.bottom, vh: dock.vh })})`,
 );
 ok((await debordement(hugo)) <= 0, "l'accueil ne déborde pas");
 await hugo.screenshot({ path: `${D}/ma-figurine-0-accueil.png`, fullPage: true });
