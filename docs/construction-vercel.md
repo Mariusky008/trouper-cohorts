@@ -22,15 +22,36 @@ vérification des types.
   mais il ajoute quand même un réglage `webpack` à la configuration. Dans ce cas, Next renonce à son ouvrier de
   compilation : il compile le serveur, l'edge et le navigateur à la suite, dans le même processus. Il garde tout en
   mémoire jusqu'au bout.
-- **Node garde ses déchets.** Sans plafond, Node laisse grossir sa mémoire tant que la machine en a, et ne nettoie que
-  tard.
 - L'appli est grande : plus de 600 pages et routes.
 
 ## 3. Ce qui est fait
 
-(voir la section 4 pour les chiffres)
+- **Chaque compilation a son ouvrier** (`experimental.webpackBuildWorker: true` dans `next.config.ts`). Le serveur,
+  l'edge et le navigateur se compilent chacun dans un processus qui rend sa mémoire en finissant. Le plugin hors ligne
+  reste tel quel.
+- **La garde dans la CI** (section 5).
 
 ## 4. Les mesures
+
+Le 29 novembre 2026, en local, une construction complète à froid (sans le cache de webpack), sur `main` après #361. On
+mesure chaque seconde toute la descendance de `npm run build`.
+
+| Réglage | Pic total | Plus gros processus | Durée | Résultat |
+|---|---|---|---|---|
+| Avant (un seul processus) | 9,3 Go | 6,6 Go | 4 min 54 | construit |
+| `webpackMemoryOptimizations` | 9,9 Go | 6,9 Go | 4 min 39 | construit, sans gain |
+| …et Node plafonné à 3 Go par processus | 8,3 Go | 5,3 Go | — | **plante** : mémoire de Node épuisée |
+| **Un ouvrier par compilation** (retenu) | **5,8 Go** | 5,6 Go | 4 min 29 | construit |
+
+Ce qui a changé, étape par étape, avec un ouvrier par compilation :
+- la compilation du serveur monte à 5,8 Go, puis son ouvrier s'arrête et la mémoire retombe à 0,4 Go ;
+- la compilation suivante monte à 3,6 Go, puis retombe à 0,3 Go ;
+- la vérification des types monte à 4,3 Go, la fin de la construction à 2,8 Go.
+
+Avant, le même processus gardait tout : 6,6 Go à la fin de la compilation, plus de 9 Go avec la vérification des types.
+
+`webpackMemoryOptimizations` n'apporte rien ici. Plafonner Node (`--max-old-space-size`) fait planter la construction :
+ni l'un ni l'autre n'est gardé.
 
 ## 5. La garde dans la CI
 
