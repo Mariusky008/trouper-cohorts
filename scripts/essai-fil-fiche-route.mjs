@@ -118,9 +118,8 @@ ok(gt.statut === 200 && (await salle(LEA)).salle.dedans.some((x) => x.prenom ===
 // ═══ 👯 AJOUTER EN PROCHE ═══
 const p1 = await poster(LEA, { action: "proche", id: V, q: qui8(ZOE.id) });
 ok(p1.statut === 200 && p1.envoyee === true, `« 👯 Ajouter en proche » Zoé : la demande part (${JSON.stringify(p1)})`);
-const demande = await lire(`demandes-proche/${ZOE.id}/${qui8(LEA.id)}.json`);
-const demandeOu = demande.salon ?? (await lire(`${ZOE.id}/demandes-proche/${qui8(LEA.id)}.json`)).salon;
-ok(demandeOu === "le fil des vidéos" || demande.salon === undefined, `… « Léa (le fil des vidéos) veut t'ajouter en proche » (${demandeOu})`);
+const demande = await lire(`decouvrir/demandes/${ZOE.id}/${qui8(LEA.id)}.json`);
+ok(demande.salon === "le fil des vidéos" && demande.prenom === "Léa", `… « Léa (le fil des vidéos) veut t'ajouter en proche » (${demande.salon})`);
 const p2 = await poster(ZOE, { action: "proche", id: V, q: qui8(LEA.id) });
 ok(p2.statut === 200 && p2.proches === true, "Zoé fait de même : les voilà proches");
 const fz2 = await fiche(LEA, ZOE);

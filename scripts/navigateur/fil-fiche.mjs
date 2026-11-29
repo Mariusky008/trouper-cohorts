@@ -171,6 +171,7 @@ await fz.locator("[data-ajouter-proche]").click();
 ok(await attendre(async () => /Demande envoyée/.test(await fz.locator("[data-fiche-note]").innerText()), 5000), "… la demande part (« Demande envoyée »)");
 await p.keyboard.press("Escape");
 ok(await attendre(async () => (await p.locator("[data-fiche-fil]").count()) === 0, 2000), "Échap ferme la fiche");
+ok((await carte.getAttribute("data-pleine")) === "1" && (await carte.locator("[data-gradin]").count()) === 1, "… seulement la fiche : la salle reste en plein écran");
 
 // ═══ 🚩 SIGNALER HUGO ═══
 await carte.locator(`[data-voir-fiche="${qui8(HUGO.id)}"]`).click();

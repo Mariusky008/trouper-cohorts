@@ -1168,9 +1168,14 @@ function Carte({
 /** 📤 (lot FV5) « Envoie ta réaction » : la feuille des salons (`EnvoyerMoment`), par-dessus tout, menu compris. */
 function FeuilleEnvoi({ envoi, onFermer }: { envoi: Envoi; onFermer: () => void }) {
   useEffect(() => {
-    const touche = (e: KeyboardEvent) => e.key === "Escape" && onFermer();
-    window.addEventListener("keydown", touche);
-    return () => window.removeEventListener("keydown", touche);
+    // (Échap ferme la feuille seulement, pas la salle en plein écran dessous : écouté avant elle, et arrêté là)
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      onFermer();
+    };
+    window.addEventListener("keydown", touche, true);
+    return () => window.removeEventListener("keydown", touche, true);
   }, [onFermer]);
   return createPortal(
     <div className="fv-voile" data-feuille-envoi onClick={(e) => e.target === e.currentTarget && onFermer()}>
@@ -1213,9 +1218,14 @@ function FeuilleFiche({
   const [vocaux, setVocaux] = useState<MotDeQuelquun[]>([]);
   const son = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
-    const touche = (e: KeyboardEvent) => e.key === "Escape" && onFermer();
-    window.addEventListener("keydown", touche);
-    return () => window.removeEventListener("keydown", touche);
+    // (Échap ferme la feuille seulement, pas la salle en plein écran dessous : écouté avant elle, et arrêté là)
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      onFermer();
+    };
+    window.addEventListener("keydown", touche, true);
+    return () => window.removeEventListener("keydown", touche, true);
   }, [onFermer]);
   useEffect(() => {
     let fini = false;
