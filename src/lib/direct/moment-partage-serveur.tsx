@@ -252,12 +252,27 @@ export async function garderMoment(supabase: Supabase, moi: Habitant, id: unknow
 
 /** Un moment envoyé (rien : inconnu, ou de plus de trente jours). */
 export async function lireMoment(supabase: Supabase, id: unknown): Promise<MomentPartage | null> {
+  return (await lireMomentEtAuteur(supabase, id))?.moment ?? null;
+}
+
+/**
+ * (📸 « Mon Moment », lot M2) Le même, et qui l'a envoyé — jamais montré : pour le prévenir quand on y répond, et
+ * reconnaître sa propre page.
+ */
+export async function lireMomentEtAuteur(supabase: Supabase, id: unknown): Promise<{ moment: MomentPartage; h: string } | null> {
   if (!idMomentValide(id)) return null;
   const f = await lireJson<MomentPartage & { h: string; brouillon?: boolean }>(supabase, cheminFiche(id));
   // (📸 un brouillon ne se montre à personne)
   if (f.id !== id || f.brouillon || !f.video || !cleMomentValide(f.e) || !f.le || Date.now() - f.le > MP.jours * 86_400_000) return null;
-  return { id, prenom: s(f.prenom), video: { id: s(f.video.id), titre: s(f.video.titre) }, t: Number(f.t) || 0, e: f.e, mot: s(f.mot), le: f.le };
+  return { moment: { id, prenom: s(f.prenom), video: { id: s(f.video.id), titre: s(f.video.titre) }, t: Number(f.t) || 0, e: f.e, mot: s(f.mot), le: f.le }, h: s(f.h) };
 }
+
+/**
+ * (📸 M2) Les réponses à un moment : `moments/<id>-reponses.json`, à côté de sa fiche — elles partent avec elle quand
+ * son auteur supprime son compte (le balayage emporte `moments/<id>-…`). Pas de `h` en haut de ce fichier : le
+ * balayage y lit `h` pour reconnaître une fiche.
+ */
+export const cheminReponsesMoment = (id: string) => `${DOSSIER}/${id}-reponses.json`;
 
 /**
  * Son image story (JPEG ; PNG avant le 29 novembre 2026), sa figurine seule, ou 🎙 sa figurine bouche ouverte (rien :

@@ -2,10 +2,14 @@
 
 /**
  * 🎬 LA PAGE DU MOMENT QUI LE REJOUE (les grands moments, lot R4 ; `docs/univers/grands-moments.md`). En haut, la vidéo —
- * d'abord sa miniature et « ▶ Revoir le moment » ; un toucher : elle repart trois secondes avant, avec le son. Dessous, la
+ * d'abord sa miniature et « ▶ Revoir le moment » ; un toucher : elle repart quatre secondes avant, avec le son. Dessous, la
  * figurine de celui qui l'a envoyé, assise ; à la seconde de sa réaction, elle prend la scène (son grand moment : la tête
  * de l'émotion, l'aura, la bulle, les émojis). YouTube ne répond pas (ou tarde) : la miniature
  * reste, et le moment se joue quand même.
+ *
+ * 📸 (« Mon Moment », lot M1, 29 novembre 2026) Un moment, pas la vidéo entière : elle s'arrête quatre secondes après sa
+ * seconde, « ↻ Revoir » la rejoue, et la page passe à « Et toi, tu aurais réagi comment ? » (`et-toi.tsx`, prévenu par
+ * l'événement `FIN_DU_MOMENT`).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { chargerYouTube } from "@/app/univers/tele-duo";
@@ -13,14 +17,18 @@ import { GrandMoment } from "@/app/univers/salons/grand-moment";
 import { GRAND_MOMENT, MOMENTS, type CleMoment } from "@/lib/direct/grands-moments";
 import { MOMENT_PARTAGE as MP, PHRASES_MOMENT as P, minuteDuMoment } from "@/lib/direct/moment-partage";
 
-type Lecteur = { getCurrentTime?: () => number; destroy?: () => void; playVideo?: () => void; unMute?: () => void };
+type Lecteur = { getCurrentTime?: () => number; destroy?: () => void; playVideo?: () => void; pauseVideo?: () => void; unMute?: () => void };
 const H = 300;
+/** (📸 M1) l'événement de la fenêtre quand le moment s'est rejoué : « Et toi ? » s'allume */
+export const FIN_DU_MOMENT = "clikme-moment-fini";
 
 export function RejouerLeMoment({ id, video, t, e, mot, prenom }: { id: string; video: { id: string; titre: string }; t: number; e: CleMoment; mot: string; prenom: string }) {
   const m = MOMENTS[e];
   const [phase, setPhase] = useState<"attente" | "lecture" | "moment" | "fini">("attente");
   const [simple, setSimple] = useState(false);
   const [L, setL] = useState(0);
+  // (📸 M1 : « ↻ Revoir » recommence la lecture)
+  const [tour, setTour] = useState(0);
   const scene = useRef<HTMLDivElement>(null);
   const tele = useRef<HTMLDivElement>(null);
   const lecteur = useRef<Lecteur | null>(null);
@@ -46,6 +54,13 @@ export function RejouerLeMoment({ id, video, t, e, mot, prenom }: { id: string; 
     let suivi = 0;
     let secours = 0;
     let joue = false;
+    // (« ↻ Revoir » : l'ancien lecteur s'en va, un nouveau repart quatre secondes avant)
+    try {
+      lecteur.current?.destroy?.();
+    } catch {
+      /* (déjà parti) */
+    }
+    lecteur.current = null;
     const jouerLeMoment = () => {
       if (fini || joue) return;
       joue = true;
@@ -95,12 +110,20 @@ export function RejouerLeMoment({ id, video, t, e, mot, prenom }: { id: string; 
       window.clearTimeout(secours);
       window.clearInterval(suivi);
     };
-  }, [phase === "lecture" || phase === "attente" ? phase : "suite", video.id, t, debut]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [phase === "lecture" || phase === "attente" ? phase : "suite", video.id, t, debut, tour]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // (son grand moment joué : la légende « Léa a réagi à 0:42 »)
+  // (son grand moment joué, la vidéo encore quatre secondes : elle s'arrête ; la légende « Léa a réagi à 0:42 »)
   useEffect(() => {
     if (phase !== "moment") return;
-    const x = window.setTimeout(() => setPhase("fini"), GRAND_MOMENT.ms + 400);
+    const x = window.setTimeout(() => {
+      try {
+        lecteur.current?.pauseVideo?.();
+      } catch {
+        /* (le lecteur n'est plus là) */
+      }
+      setPhase("fini");
+      window.dispatchEvent(new Event(FIN_DU_MOMENT));
+    }, Math.max(GRAND_MOMENT.ms + 400, MP.apres * 1000));
     return () => window.clearTimeout(x);
   }, [phase]);
 
@@ -134,6 +157,20 @@ export function RejouerLeMoment({ id, video, t, e, mot, prenom }: { id: string; 
           </>
         ) : null}
         <div ref={tele} className="rm-lecteur" hidden={phase === "attente" || simple} />
+        {phase === "fini" && (
+          <button
+            type="button"
+            className="rm-revoir encore"
+            data-revoir-encore
+            onClick={() => {
+              setSimple(false);
+              setTour((n) => n + 1);
+              setPhase("lecture");
+            }}
+          >
+            {P.revoirEncore}
+          </button>
+        )}
       </div>
       {video.titre && <p className="rm-titre">{video.titre}</p>}
       <div ref={scene} className={`rm-scene${phase === "moment" ? " en-moment" : ""}`} style={{ height: H }}>
@@ -164,7 +201,8 @@ const STYLES = `
 .rm-tele{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden}
 .rm-mini,.rm-lecteur{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .rm-lecteur iframe{width:100%;height:100%;border:0}
-.rm-revoir{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;border-radius:999px;padding:12px 20px;background:#FF2E9A;color:#fff;font:inherit;font-weight:800;font-size:16px;box-shadow:0 10px 24px -8px #000;cursor:pointer}
+.rm-revoir{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);border:0;border-radius:999px;padding:12px 20px;background:#FF2E9A;color:#fff;font:inherit;font-weight:800;font-size:16px;box-shadow:0 10px 24px -8px #000;cursor:pointer}
+.rm-revoir.encore{background:rgba(0,0,0,.62);border:2px solid rgba(255,255,255,.85);backdrop-filter:blur(4px)}
 .rm-heure{position:absolute;left:10px;bottom:10px;padding:3px 10px;border-radius:9px;background:#FF2E9A;color:#fff;font-weight:800;font-size:13px}
 .rm-titre{margin:0;font-size:13px;opacity:.75;text-align:left}
 .rm-scene{position:relative;width:100%;border-radius:18px;overflow:hidden;background:radial-gradient(120% 80% at 50% 100%,#3a1633,#1f0a1b 70%)}
