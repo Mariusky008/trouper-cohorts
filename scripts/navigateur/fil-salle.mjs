@@ -131,6 +131,21 @@ await p.screenshot({ path: `${D}/fil-salle-1-direct.png` });
 // ═══ ELLE DÉPLIE : ELLE ENTRE ═══
 await carte.locator("[data-rangee]").click();
 ok(await attendre(async () => (await carte.locator("[data-gradin]").count()) === 1), "toucher la rangée : la salle se déplie sous la vidéo");
+// (🛋️ lot FV6, le propriétaire : « quand on clique sur Entrer, la vidéo et le salon prennent tout l'écran ; la figurine est
+// plus grande et on voit les émoticônes sans scroller »)
+ok(await attendre(async () => (await carte.getAttribute("data-pleine")) === "1" && (await p.locator("[data-fil-videos]").getAttribute("data-plein")) === V), "🛋️ … en plein écran : la vidéo et la salle");
+await p.waitForTimeout(500);
+const pleine = await carte.boundingBox();
+const visibles = await p.locator("[data-fil-videos] > article").evaluateAll((l) => l.filter((x) => x.getBoundingClientRect().height > 0).length);
+const auBas = await p.evaluate(() => document.elementFromPoint(195, 838)?.closest("article[data-video], .mc-nav")?.className ?? "");
+ok(pleine && pleine.y < 60 && Math.abs(pleine.y + pleine.height - 844) < 2 && visibles === 1 && /fv-carte/.test(auBas), `… elle prend tout l'écran, menu compris ; rien d'autre du fil (${Math.round(pleine?.y ?? -1)} → ${Math.round((pleine?.y ?? 0) + (pleine?.height ?? 0))}, ${visibles} carte, en bas : ${auBas.slice(0, 20)})`);
+const reac = await carte.locator('[data-reagir="rire"]').boundingBox();
+const dire = await carte.locator("[data-dire]").boundingBox();
+ok(reac && dire && reac.y + reac.height <= 844 && dire.y + dire.height <= 844, `… les réactions et « Dis un mot » à l'écran, sans défiler (${Math.round((reac?.y ?? 0) + (reac?.height ?? 0))}, ${Math.round((dire?.y ?? 0) + (dire?.height ?? 0))} sur 844)`);
+const maFig = await carte.locator('[data-siege="toi"] .fv-assise').boundingBox();
+ok(maFig && maFig.height >= 85, `… sa figurine en grand dans son fauteuil (${Math.round(maFig?.height ?? 0)} pt ; 62 avant)`);
+ok(await attendre(() => p.evaluate((id) => (window.__yt ?? []).some((x) => x.id === id && x.etat === 1 && !x.parti), V), 3000), "… et la vidéo continue (le même lecteur)");
+await p.screenshot({ path: `${D}/fil-salle-1b-plein-ecran.png` });
 ok((await carte.locator('[data-siege="toi"].la').count()) === 1 && (await carte.locator(".fv-siege.la", { hasText: "Hugo" }).count()) === 1, "elle y est assise (« Toi », là maintenant), et Hugo brille");
 ok((await carte.locator("[data-siege-vide]").count()) >= 4, "les autres fauteuils restent vides (personne d'inventé)");
 ok((await carte.locator("[data-chevron]").innerText()).includes("Replier"), "« Replier ▴ »");
@@ -173,6 +188,28 @@ await carte.locator("[data-replier]").click();
 ok(await attendre(async () => (await carte.locator("[data-gradin]").count()) === 0), "« ▲ Replier la salle » : elle se range");
 ok((await carte.locator("[data-chevron]").innerText()).includes("La salle"), "… « La salle ▾ » : elle y est toujours");
 ok((await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), "… Hugo la voit toujours dans la salle");
+ok((await p.locator("[data-fil-videos]").getAttribute("data-plein")) === null && (await p.locator("[data-fil-videos] > article").evaluateAll((l) => l.filter((x) => x.getBoundingClientRect().height > 0).length)) > 1, "… et on retombe sur le fil");
+
+// ═══ 🛋️ (lot FV6) EN PLEIN ÉCRAN, ELLE RÉAGIT : SA FIGURINE PREND LA SCÈNE DEPUIS SON FAUTEUIL ; ELLE GLISSE VERS LE BAS ═══
+await carte.locator("[data-rangee]").click();
+ok(await attendre(async () => (await carte.getAttribute("data-pleine")) === "1"), "elle rouvre la salle : en plein écran");
+await carte.locator('[data-reagir="rire"]').click();
+ok(await attendre(async () => (await carte.locator('[data-gradin] [data-moment-salle][data-moment-toi="rire"]').count()) === 1, 3000), "😂 : sa figurine quitte son fauteuil et prend la scène de la salle (pas un émoji sur la vidéo)");
+ok((await carte.locator('[data-siege="toi"].en-scene').count()) === 1 && (await carte.locator('.fv-video [data-moment-toi]').count()) === 0, "… son fauteuil se vide le temps du moment ; rien sur la vidéo");
+await p.waitForTimeout(700);
+const vedette = await carte.locator("[data-moment-salle] [data-vedette]").boundingBox();
+ok(vedette && vedette.height > 150, `… en grand dans la salle (${Math.round(vedette?.height ?? 0)} pt)`);
+await p.screenshot({ path: `${D}/fil-salle-3-moment-salle.png` });
+// (glisser vers le bas, depuis la vidéo)
+await carte.locator("[data-fv-video]").evaluate((el) => {
+  const toucher = (type, y) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [new Touch({ identifier: 1, target: el, clientX: 195, clientY: y })], changedTouches: [new Touch({ identifier: 1, target: el, clientX: 195, clientY: y })] }));
+  toucher("touchstart", 120);
+  toucher("touchmove", 180);
+  toucher("touchmove", 300);
+  toucher("touchend", 300);
+});
+ok(await attendre(async () => (await p.locator("[data-fil-videos]").getAttribute("data-plein")) === null && (await carte.locator("[data-gradin]").count()) === 0, 3000), "👇 elle glisse vers le bas : la salle se replie, elle retombe sur le fil");
+ok((await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), "… toujours dans la salle (replier ne fait pas sortir)");
 
 // ═══ ELLE GLISSE À LA SUIVANTE : ELLE SORT, QUELQUES SECONDES APRÈS ═══
 await p.locator("[data-fil-videos]").evaluate((f) => f.scrollBy(0, f.querySelector("article[data-video]").offsetHeight + 40));
@@ -191,6 +228,42 @@ await p.evaluate(() => {
   document.dispatchEvent(new Event("visibilitychange"));
 });
 ok(await attendre(async () => !(await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), 5000), "l'appli passe en arrière-plan : elle sort tout de suite");
+
+// ═══ 🖥️ (lot FV6) SUR UN ORDINATEUR : LE FIL EN COLONNE ; LA SALLE COMME AU CINÉMA ═══
+const ordi = await b.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 });
+await ordi.addCookies([{ name: "clikme_habitant", value: LEA.jeton, url: BASE }]);
+await ordi.route(/^https:\/\/i\.ytimg\.com\//, (r) => r.fulfill({ status: 200, contentType: "image/png", body: PNG }));
+await ordi.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: FAUX_YT }));
+await ordi.addInitScript(() => {
+  try {
+    window.localStorage.setItem("clikme-tuto-bienvenue", "1");
+  } catch {
+    /* rien */
+  }
+});
+const o = await ordi.newPage();
+o.on("pageerror", (e) => erreurs.push(String(e)));
+await o.goto(`${BASE}/collection#decouvrir`, { waitUntil: "domcontentloaded" });
+await fermerPablito(o, "#o-decouvrir");
+const carteO = o.locator(`[data-fil-videos] article[data-video="${V}"]`);
+await carteO.waitFor({ timeout: 45000 });
+const colonne = await carteO.boundingBox();
+ok(colonne && colonne.width <= 662 && Math.abs(colonne.x + colonne.width / 2 - 640) < 12, `🖥️ le fil en une colonne au milieu (${Math.round(colonne?.width ?? 0)} points, centrée)`);
+await o.screenshot({ path: `${D}/fil-salle-5-ordinateur-fil.png` });
+await carteO.locator("[data-rangee]").click();
+await o.waitForFunction((id) => document.querySelector("[data-fil-videos]")?.getAttribute("data-plein") === id, V, { timeout: 15000 }).catch(() => null);
+await o.waitForTimeout(600);
+const vO = await carteO.locator("[data-fv-video]").boundingBox();
+const gO = await carteO.locator("[data-gradin]").boundingBox();
+const rO = await carteO.locator('[data-reagir="rire"]').boundingBox();
+const dO = await carteO.locator("[data-dire]").boundingBox();
+ok(vO && gO && vO.x + vO.width <= gO.x && vO.width > 650 && gO.x + gO.width <= 1280 && gO.width >= 360, `… la salle comme au cinéma : la vidéo en grand à gauche (${Math.round(vO?.width ?? 0)} points), la salle à droite (${Math.round(gO?.width ?? 0)})`);
+ok(rO && dO && rO.y + rO.height <= 860 && dO.y + dO.height <= 860 && rO.x >= (gO?.x ?? 0) - 1, "… les réactions et « Dis un mot » sous la salle, à l'écran");
+ok((await o.evaluate(() => document.elementFromPoint(640, 850)?.closest(".mc-nav") === null)), "… le menu ne passe plus dessus");
+await o.screenshot({ path: `${D}/fil-salle-6-ordinateur-salle.png` });
+await o.keyboard.press("Escape");
+ok(await attendre(async () => (await o.locator("[data-fil-videos]").getAttribute("data-plein")) === null), "… Échap : retour au fil");
+await ordi.close();
 
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.slice(0, 3).join(" | ")})` : ""}`);
 await b.close();

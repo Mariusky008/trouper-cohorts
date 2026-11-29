@@ -1465,17 +1465,19 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
    colonne au milieu, une carte à la fois ; la salle, en plein écran, comme au cinéma — la vidéo en grand à gauche, la salle
    à droite avec les réactions et « Dis un mot » */
 @media (min-width:1000px){
-.fv{padding-left:max(16px,calc((100% - 660px) / 2));padding-right:max(16px,calc((100% - 660px) / 2));scroll-snap-type:y proximity}
+.fv{padding-top:calc(76px + env(safe-area-inset-top));padding-left:max(16px,calc((100% - 660px) / 2));padding-right:max(16px,calc((100% - 660px) / 2));padding-bottom:calc(130px + env(safe-area-inset-bottom));scroll-snap-type:y proximity}
+.fv-masque{top:calc(-76px - env(safe-area-inset-top));height:calc(76px + env(safe-area-inset-top));margin-top:calc(-76px - env(safe-area-inset-top))}
 .fv-filtres{margin:0 -16px;padding-left:16px;padding-right:16px;flex-wrap:wrap;overflow:visible}
 .fv .qn{border-radius:18px}
 .fv-carte{margin:0 0 22px;padding:12px 0 18px;border:1px solid rgba(255,255,255,.07);border-radius:20px;background:#140910;overflow:hidden;scroll-snap-align:start;scroll-margin-top:calc(70px + env(safe-area-inset-top))}
-.fv-video.haute{max-height:calc(100dvh - 300px)}
-.fv-carte.pleine{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;grid-template-areas:"tete tete" "video rangee" "video gradin" "video actions" "video dire" "video note";column-gap:28px;width:100%;max-width:1400px;height:100dvh;margin:0 auto;padding:22px 28px 22px;border:0;border-radius:0;background:radial-gradient(90% 70% at 30% 40%,rgba(255,46,154,.1),transparent 70%),#0B0409;overflow:hidden}
+.fv-video.haute{max-height:calc(100dvh - 420px)}
+.fv-carte.pleine{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;grid-template-areas:"tete tete" "video rangee" "video gradin" "video actions" "video dire" "infos note";column-gap:28px;width:100%;max-width:1400px;height:100dvh;margin:0 auto;padding:22px 28px 22px;border:0;border-radius:0;background:radial-gradient(90% 70% at 30% 40%,rgba(255,46,154,.1),transparent 70%),#0B0409;overflow:hidden}
 .fv-carte.pleine::before{display:none}
 .fv.fv-plein{padding:0}
 .fv-carte.pleine .fv-tete{grid-area:tete;padding:0 0 12px;font-size:14px}
-.fv-carte.pleine .fv-video{grid-area:video;align-self:center;width:100%;border-radius:18px;max-height:calc(100dvh - 90px)}
-.fv-carte.pleine .fv-video.haute{width:auto;height:calc(100dvh - 90px);max-height:none;justify-self:center}
+.fv-carte.pleine .fv-video{grid-area:video;align-self:center;width:100%;border-radius:18px;max-height:calc(100dvh - 150px)}
+.fv-carte.pleine .fv-video.haute{width:auto;height:calc(100dvh - 150px);max-height:none;justify-self:center}
+.fv-carte.pleine .fv-infos{display:flex;grid-area:infos;padding:10px 0 0}
 .fv-carte.pleine .fv-rangee{grid-area:rangee;padding:4px 0}
 .fv-carte.pleine .fv-gradin{grid-area:gradin;margin:8px 0;border-radius:18px;border:1px solid rgba(255,255,255,.08)}
 .fv-carte.pleine .fv-actions{grid-area:actions;padding:8px 0 0;flex-wrap:wrap}
