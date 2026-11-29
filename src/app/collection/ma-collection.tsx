@@ -165,11 +165,13 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   const [charge, setCharge] = useState(false);
   const [vue, setVue] = useState<Vue>("figurine");
   const [ouverts, setOuverts] = useState<Set<Vue>>(() => new Set(["figurine"]));
-  // 🧪 (lot FV1) le fil des vidéos du jour, allumé sur ce téléphone par `?fil=videos` (lu après le premier rendu)
-  const [filVideos, setFilVideos] = useState(false);
+  // 🎞️ (lot FV4, 29 novembre 2026) le fil des vidéos du jour, pour tous ; `?fil=pieces` remet le fil « de pièce en
+  // pièce » sur ce téléphone (lu après le premier rendu : rien ne s'affiche dans Découvrir d'ici là, pas même un instant
+  // l'autre fil)
+  const [filVideos, setFilVideos] = useState<boolean | null>(null);
   useEffect(() => {
     const oui = filVideosChoisi();
-    if (oui) void Promise.resolve().then(() => setFilVideos(true));
+    void Promise.resolve().then(() => setFilVideos(oui));
   }, []);
   // 🔒 « NE PERDS JAMAIS TA FIGURINE » (7 novembre 2026, l'avis d'un ami) : une ligne de la page sous son prénom (le cadenas doré du haut, parti le 26 novembre 2026),
   // tant que son adresse ne la protège pas ; il ouvre une feuille (null : jamais ouverte, rien n'y est encore monté)
@@ -420,14 +422,21 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
           </OngletVisible.Provider>
         </section>
 
-        {/* 🎞️ DÉCOUVRIR, LE FIL « DE PIÈCE EN PIÈCE » (lot F1, 23 novembre 2026 ; `fil-decouvrir.tsx`) : plein écran, on
-            glisse de pièce en pièce (l'ancienne page : seulement par les anciens liens, `#salons`). 🧪 Le fil des vidéos du
-            jour (lot FV1, `fil-videos.tsx`) le remplace sur les téléphones où `?fil=videos` l'a allumé. */}
+        {/* 🎞️ DÉCOUVRIR, LE FIL DES VIDÉOS DU JOUR (lots FV1 à FV4, `fil-videos.tsx` ; pour tous depuis le 29 novembre
+            2026) : on fait défiler les vidéos du jour, « Quoi de neuf ? » en haut, les séances de ses proches et un
+            rendez-vous de Mes groupes entre les vidéos. Roue de secours, sur un téléphone : `?fil=pieces`, le fil « de
+            pièce en pièce » (lot F1, `fil-decouvrir.tsx`). L'ancienne page des salons : seulement par les anciens liens,
+            `#salons`. */}
         {ouverts.has("decouvrir") && (
           <section className="mc-onglet mc-fil" id="o-decouvrir" hidden={vue !== "decouvrir"} aria-label="Découvrir">
             <OngletVisible.Provider value={vue === "decouvrir"}>
-              {filVideos ? (
-                <FilVideos />
+              {filVideos === null ? null : filVideos ? (
+                <FilVideos
+                  onConversation={(cle) => {
+                    aller("proches", undefined, false, true);
+                    ouvrirConversation(cle);
+                  }}
+                />
               ) : (
                 <FilDecouvrir
                   onAutour={() => aller("autour", undefined, false, true)}

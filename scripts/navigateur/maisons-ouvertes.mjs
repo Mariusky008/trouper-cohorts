@@ -99,7 +99,8 @@ const sansMotInterdit = async (p) => !/exemple/i.test(await p.evaluate(() => doc
 
 // ═══ LÉA, DANS SON FIL : LA MAISON DE ZOÉ ═══
 const lea = await ouvrir(LEA);
-await lea.goto(`${BASE}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+// (🧭 lot FV4 : le fil des vidéos est celui de tous ; le fil « de pièce en pièce », essayé ici, reste la roue de secours, `?fil=pieces`)
+await lea.goto(`${BASE}/collection?fil=pieces&v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
 await fermerPablito(lea, "#o-decouvrir");
 const chez = lea.locator('#o-decouvrir [data-piece="maison"]');
 ok(await attendre(lea, async () => (await chez.count()) === 1, 45000), "dans le fil de Léa : la maison de Zoé");
@@ -152,7 +153,7 @@ await zoe.context().close();
 
 // ═══ LÉA REVIENT ═══
 const lea2 = await ouvrir(LEA);
-await lea2.goto(`${BASE}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+await lea2.goto(`${BASE}/collection?fil=pieces&v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
 await fermerPablito(lea2, "#o-decouvrir");
 const chez2 = lea2.locator('#o-decouvrir [data-piece="maison"]');
 ok(await attendre(lea2, async () => (await chez2.getAttribute("data-coucou")) === "repondu" && (await texte(chez2.locator("[data-repondu]"))) === "👋 Zoé t’a répondu !", 45000), "dans son fil : « 👋 Zoé t'a répondu ! » (sa vraie réponse)");

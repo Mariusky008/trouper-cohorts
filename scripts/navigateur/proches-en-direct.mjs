@@ -119,7 +119,8 @@ const sansMotInterdit = async (p) => !/exemple/i.test(await p.evaluate(() => doc
 
 // ═══ ZOÉ, DANS SON FIL : LA SÉANCE CHEZ LÉA ═══
 const zoe = await ouvrir(ZOE);
-await zoe.goto(`${BASE}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+// (🧭 lot FV4 : le fil des vidéos est celui de tous ; le fil « de pièce en pièce », essayé ici, reste la roue de secours, `?fil=pieces`)
+await zoe.goto(`${BASE}/collection?fil=pieces&v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
 await fermerPablito(zoe, "#o-decouvrir");
 const carte = zoe.locator('#o-decouvrir [data-piece="seance"]');
 ok(await attendre(zoe, async () => (await carte.count()) === 1, 45000), "dans le fil de Zoé : la séance chez Léa");
@@ -151,7 +152,7 @@ ok(await attendre(lea, async () => (await lea.locator("[data-faire-signe]").coun
 
 // ═══ ZOÉ REVIENT AU FIL, ET ENTRE ═══
 const zoe2 = await ouvrir(ZOE);
-await zoe2.goto(`${BASE}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+await zoe2.goto(`${BASE}/collection?fil=pieces&v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
 await fermerPablito(zoe2, "#o-decouvrir");
 const carte2 = zoe2.locator('#o-decouvrir [data-piece="seance"]');
 ok(await attendre(zoe2, async () => (await carte2.getAttribute("data-invite")) === "1" && (await texte(carte2.locator("[data-asseoir-seance]"))) === "🛋️ M’asseoir avec eux", 45000), "son fil : « 🛋️ M'asseoir avec eux »");
@@ -176,7 +177,7 @@ const eSam = await route(SAM, ROUTE, { action: "entrer", theme: "cuisine" });
 const SALON = eSam.ouverture?.salon?.id ?? "";
 ok(eSam.statut === 200 && SALON, `Sam est dans le salon de la cuisine (${SALON})`);
 const zoe3 = await ouvrir(ZOE);
-await zoe3.goto(`${BASE}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+await zoe3.goto(`${BASE}/collection?fil=pieces&v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
 await fermerPablito(zoe3, "#o-decouvrir");
 const cuisine = zoe3.locator('#o-decouvrir [data-piece="salon"][data-theme="cuisine"]');
 ok(await attendre(zoe3, async () => (await cuisine.count()) === 1 && (await cuisine.getAttribute("data-vide")) === null, 45000), "dans le fil de Zoé : le salon de la cuisine, Sam y est");

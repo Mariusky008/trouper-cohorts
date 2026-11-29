@@ -2,13 +2,13 @@
 // Il tourne contre le faux Supabase, jamais contre la vraie base. Le lecteur YouTube est un faux qui avance d'une seconde
 // par seconde, pour voir les autres réagir à leur seconde.
 //
-// `?fil=videos` allume le nouveau fil sur ce téléphone. Léa ouvre Découvrir :
+// Le fil de tous depuis le lot FV4 (avant : `?fil=videos` l'allumait). Léa ouvre Découvrir :
 // - les vidéos du jour, en pleine largeur ; en tête, « Hugo a réagi » ;
 // - la première joue : à 0:01, la figurine de Hugo et son 😂 passent ; à 0:01,5, le mot de Zoé ;
 // - elle touche ❤️ : sa figurine prend la scène, « Ta figurine a réagi… », « Toi » dans la rangée, et Hugo la verra ;
 // - « Dis un mot » : l'accord la première fois, puis son mot passe sur la vidéo et arrive dans la discussion (💬 2) ;
 // - le filtre (🍳 cuisine, puis « Tout ») ; « ⤢ Plus grand » ; la vidéo en hauteur ; 💬 ouvre la discussion ;
-// - `?fil=pieces` : le fil « de pièce en pièce » revient.
+// - `?fil=pieces` : le fil « de pièce en pièce » revient, et le reste sur ce téléphone ; `?fil=videos` le remet.
 // Ni débordement, ni erreur, ni le mot interdit.
 import sharp from "sharp";
 import { BASE, D, F, fermerPablito, lancer } from "./commun.mjs";
@@ -124,11 +124,12 @@ const propre = async (nom) => {
 };
 
 // ═══ LE FIL S'OUVRE ═══
-await p.goto(`${BASE}/collection?fil=videos#decouvrir`, { waitUntil: "domcontentloaded" });
+// (🧭 lot FV4 : le fil de tous, sans rien allumer)
+await p.goto(`${BASE}/collection#decouvrir`, { waitUntil: "domcontentloaded" });
 await fermerPablito(p, "#o-decouvrir");
 const filEl = p.locator("[data-fil-videos]");
 const cartes = filEl.locator("article[data-video]");
-ok(await attendre(async () => (await cartes.count()) === 8, 45000), `?fil=videos : le fil des vidéos du jour (${await cartes.count()} vidéos)`);
+ok(await attendre(async () => (await cartes.count()) === 8, 45000), `Découvrir : le fil des vidéos du jour, pour tous (${await cartes.count()} vidéos)`);
 const premiere = cartes.first();
 ok((await premiere.getAttribute("data-video")) === VID && /Hugo a réagi/.test(await premiere.locator("[data-raison-texte]").innerText()), "en tête : la vidéo que Hugo a aimée, « Hugo a réagi »");
 const boiteVideo = await premiere.locator("[data-fv-video]").boundingBox();
@@ -187,6 +188,11 @@ await p.goto(`${BASE}/collection?fil=pieces#decouvrir`, { waitUntil: "domcontent
 await fermerPablito(p, "#o-decouvrir");
 ok(await attendre(async () => (await p.locator("#o-decouvrir .fd").count()) > 0, 30000), "?fil=pieces : le fil « de pièce en pièce » revient");
 ok((await p.locator("[data-fil-videos]").count()) === 0, "… et le fil des vidéos est parti");
+await p.goto(`${BASE}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+ok(await attendre(async () => (await p.locator("#o-decouvrir .fd").count()) > 0, 30000), "… le choix reste sur ce téléphone");
+// ═══ ?fil=videos : LE FIL DES VIDÉOS REVIENT ═══
+await p.goto(`${BASE}/collection?fil=videos#decouvrir`, { waitUntil: "domcontentloaded" });
+ok(await attendre(async () => (await p.locator("[data-fil-videos] article[data-video]").count()) > 0, 30000) && (await p.locator("#o-decouvrir .fd").count()) === 0, "?fil=videos : le fil des vidéos revient");
 
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.slice(0, 3).join(" | ")})` : ""}`);
 await b.close();

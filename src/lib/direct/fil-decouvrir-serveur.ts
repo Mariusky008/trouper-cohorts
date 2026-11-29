@@ -34,6 +34,7 @@ import { estDouce } from "./humeur-reponse";
 import { maisonsPourLeFil, mesVisites } from "./visites-serveur";
 import { themeDe } from "./decouvrir";
 import { bonjourDe } from "./bonjour-serveur";
+import type { AutourDesVideos } from "./fil-videos";
 import { QUOI_DE_NEUF_MAX, ordreDuFil, type AutourFil, type FilVue, type MaisonFil, type QuoiDeNeufFil, type PieceFil, type ProcheHumeurFil, type SalonFil, type SeanceFil, type SilhouetteFil } from "./fil-decouvrir";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -112,6 +113,34 @@ async function prochesDansLesSalons(supabase: Supabase, moi: Habitant, salons: S
   const miens = [...(await prochesDe(supabase, moi.id))].filter((h) => h !== moi.id && ici.has(qui8(h))).slice(0, 30);
   const parlent = await Promise.all(miens.map((h) => seParlent(supabase, moi.id, h).catch(() => false)));
   return new Set(miens.filter((_, i) => parlent[i]).map(qui8));
+}
+
+/**
+ * 🧭 (lot FV4, 29 novembre 2026) Ce qui vit autour des vidéos du nouveau fil (`AutourDesVideos`, dans `fil-videos.ts`) :
+ * « Quoi de neuf ? », la surprise d'une visite, les séances de ses proches, un rendez-vous de Mes groupes. Les mêmes
+ * lectures que le fil « de pièce en pièce », sans les salons ni Autour.
+ */
+export async function autourDesVideos(supabase: Supabase, moi: Habitant): Promise<AutourDesVideos> {
+  const [figurine, mienne, humeurs, maisons, surprise, seances, rdv] = await Promise.all([
+    silhouetteDuFil(supabase, moi.id).catch(() => null),
+    humeurDuJour(supabase, moi.id).catch(() => null),
+    humeursDesProches(supabase, moi, QUOI_DE_NEUF_MAX).catch(() => [] as ProcheHumeurFil[]),
+    maisonsOuvertes(supabase, moi).catch(() => [] as MaisonFil[]),
+    surpriseDeVisite(supabase, moi).catch(() => undefined),
+    seancesDesProches(supabase, moi).catch(() => [] as SeanceFil[]),
+    lirePassions(supabase, moi.id)
+      .catch(() => null)
+      .then((p) => prochaineDuFil(supabase, moi, (p?.passions ?? []).map(String)))
+      .catch(() => null),
+  ]);
+  const h = humeurDe(mienne);
+  return {
+    moi: figurine,
+    quoiDeNeuf: { mienne: h ? { emoji: h.emoji, nom: h.court } : null, proches: humeurs, decouvrir: humeurs.length ? [] : maisons.slice(0, QUOI_DE_NEUF_MAX) },
+    ...(surprise ? { surprise } : {}),
+    seances,
+    rdv: rdv ?? null,
+  };
 }
 
 /** 🎞️ Le fil : ses pièces, dans l'ordre (`ordreDuFil`, lot F4), et sa figurine. */

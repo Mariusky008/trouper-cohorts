@@ -17,6 +17,8 @@
  */
 import { THEMES_DECOUVRIR, themeDe, type IdTheme } from "./decouvrir";
 import { REACTIONS_SALON, type CleReaction } from "./salons-ouverts";
+import type { QuoiDeNeufFil, SeanceFil, SilhouetteFil } from "./fil-decouvrir";
+import type { PropositionGroupe } from "./groupes";
 
 /** Une vidéo du jour, telle que la sélection de la nuit la donne. */
 export type VideoDuFil = {
@@ -254,6 +256,52 @@ export function phraseDeLaRangee(prenoms: string[], total: number, avecToi: bool
   if (!noms.length) return total > 0 ? `${total} ${total > 1 ? "ont" : "a"} réagi` : PHRASES_FIL_VIDEOS.personne;
   if (!reste) return noms.length === 1 ? (noms[0] === "Toi" ? "Tu as réagi" : `${noms[0]} a réagi`) : `${noms.join(" et ")} ont réagi`;
   return `${noms.join(", ")} et ${reste} autre${reste > 1 ? "s" : ""} ${noms.length + reste > 1 ? "ont" : "a"} réagi`;
+}
+
+/**
+ * 🧭 (lot FV4, 29 novembre 2026 : le nouveau fil ouvert à tous) Ce qui vit autour des vidéos, repris du fil « de pièce en
+ * pièce » pour ne rien perdre en l'ouvrant à tous :
+ * - en haut, « Quoi de neuf ? » (l'humeur du jour de ses proches ; sans proche qui l'a dite, des maisons ouvertes de ceux
+ *   qui partagent une de ses passions) et la surprise d'une visite (un cadeau, quelqu'un qui a frappé) ;
+ * - entre les vidéos, les séances en cours chez ses proches (invité : sa place l'attend ; sinon il demande à les
+ *   rejoindre) et un rendez-vous de Mes groupes où il reste de la place.
+ * Les invitations et les demandes de proche sont dans Mes groupes depuis le lot G1 ; une invitation se voit aussi sur la
+ * carte de la séance (« Tu es invité : ta place t'attend »).
+ */
+export type AutourDesVideos = {
+  /** sa figurine, telle que « Quoi de neuf ? » la montre (« Ton humeur ») */
+  moi: SilhouetteFil | null;
+  quoiDeNeuf: QuoiDeNeufFil;
+  surprise?: { genre: "cadeau" | "toc"; prenom: string };
+  seances: SeanceFil[];
+  rdv: PropositionGroupe | null;
+};
+/** Une carte du fil : une vidéo, la séance d'un proche, ou un rendez-vous de Mes groupes. */
+export type ElementDuFil = { sorte: "video"; c: CarteVideo } | { sorte: "seance"; s: SeanceFil } | { sorte: "rdv"; p: PropositionGroupe };
+/** Combien de séances de ses proches au plus dans le fil. */
+export const SEANCES_DANS_LE_FIL = 3;
+
+/**
+ * Où glisser les séances et le rendez-vous (pur, essayé par `scripts/verifier-fil-videos.mjs`) : les séances d'abord
+ * (une invitation en premier), puis le rendez-vous ; le premier après la première vidéo — le fil s'ouvre toujours sur une
+ * vidéo qui joue —, puis un toutes les trois vidéos. Ce qui ne trouve pas de place vient à la fin.
+ */
+export function filAvecAutour(cartes: CarteVideo[], seances: SeanceFil[], rdv: PropositionGroupe | null): ElementDuFil[] {
+  const autour: ElementDuFil[] = [
+    ...[...seances]
+      .sort((a, b) => Number(Boolean(b.invite)) - Number(Boolean(a.invite)))
+      .slice(0, SEANCES_DANS_LE_FIL)
+      .map((s): ElementDuFil => ({ sorte: "seance", s })),
+    ...(rdv ? [{ sorte: "rdv", p: rdv } as ElementDuFil] : []),
+  ];
+  const fil: ElementDuFil[] = [];
+  cartes.forEach((c, i) => {
+    fil.push({ sorte: "video", c });
+    // (après la 1re vidéo, la 4e, la 7e…)
+    const suivant = i % 3 === 0 ? autour.shift() : undefined;
+    if (suivant) fil.push(suivant);
+  });
+  return [...fil, ...autour];
 }
 
 /** Les vues, comme YouTube les dit : « 1,2 M de vues », « 860 k vues », « 412 vues ». */

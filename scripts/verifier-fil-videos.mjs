@@ -7,7 +7,8 @@
 //   · jamais deux vidéos du même thème de suite, quand on peut l'éviter ;
 //   · rien ne se perd ni ne se double (une vidéo dans deux thèmes n'y est qu'une fois) ;
 //   · le filtre : ses passions d'abord, puis les autres thèmes qui ont des vidéos ;
-//   · les phrases : « Léa a réagi », « Toi, Léa et 9 autres ont réagi », les vues ; jamais le mot interdit.
+//   · les phrases : « Léa a réagi », « Toi, Léa et 9 autres ont réagi », les vues ; jamais le mot interdit ;
+//   · (lot FV4) où glisser les séances de ses proches et le rendez-vous de Mes groupes, entre les vidéos.
 //
 //   node scripts/verifier-fil-videos.mjs
 import { readFileSync } from "node:fs";
@@ -107,6 +108,19 @@ ok(pa.deplie === 15 && pa.reagi === 30 && pa.ecrit === 8 && pa.personnesReagi ==
 const vide = F.partsDeLaMesure(F.MESURE_FIL_VIDE);
 ok(vide.deplie === null && vide.personnesReagi === null, "rien encore : pas de part (pas de division par zéro)");
 ok(F.REACTIONS_FIL.length === 6 && F.reactionDuFil("rire")?.e === "😂" && !F.reactionDuFil("feu"), "les réactions : celles des salons (😂 ❤️ 😱 😠 😢 👏), la même mémoire");
+
+// ═══ 🧭 AUTOUR DES VIDÉOS (lot FV4) : LES SÉANCES DE SES PROCHES, UN RENDEZ-VOUS ═══
+const seance = (cle, invite) => ({ sorte: "seance", cle, hote: cle, hoteLa: true, presents: [], video: null, ...(invite ? { invite: true } : {}) });
+const rdv = { id: "rdv-1", nom: "Soirée foot", theme: "foot", e: "⚽", video: null, quand: 0, pour: "tous", places: 8, de: "Sam", confirmes: [] };
+const sorte = (l) => l.map((x) => (x.sorte === "video" ? x.c.id : x.sorte === "seance" ? `S:${x.s.cle}` : `R:${x.p.id}`));
+const autour = sorte(F.filAvecAutour(fil, [seance("Léa"), seance("Sam", true)], rdv));
+console.log("  (avec les séances et le rendez-vous : " + autour.join(", ") + ")");
+ok(autour[0] === ids[0] && autour[1] === "S:Sam" && autour[2] === ids[1] && autour[5] === "S:Léa" && autour[4] === ids[3], "le fil s'ouvre sur une vidéo ; puis la séance où il est invité, d'abord ; la suivante trois vidéos plus loin");
+ok(autour.indexOf("R:rdv-1") === 9 && autour.length === ids.length + 3, "puis le rendez-vous, trois vidéos plus loin ; aucune vidéo perdue");
+ok(sorte(F.filAvecAutour(fil.slice(0, 2), [seance("Léa"), seance("Sam")], rdv)).join() === [ids[0], "S:Léa", ids[1], "S:Sam", "R:rdv-1"].join(), "peu de vidéos : ce qui n'a pas trouvé de place vient à la fin");
+ok(sorte(F.filAvecAutour([], [seance("Léa")], null)).join() === "S:Léa", "aucune vidéo encore (la nuit n'est pas passée) : la séance quand même");
+ok(F.filAvecAutour(fil, ["a", "b", "c", "d", "e"].map((x) => seance(x)), null).filter((x) => x.sorte === "seance").length === F.SEANCES_DANS_LE_FIL, `${F.SEANCES_DANS_LE_FIL} séances au plus`);
+ok(sorte(F.filAvecAutour(fil, [], null)).join() === ids.join(), "rien autour : les vidéos seules");
 
 console.log(echecs ? `\n${echecs} échec(s).` : "\nL'ordre du fil des vidéos : tout est bon.");
 process.exit(echecs ? 1 : 0);
