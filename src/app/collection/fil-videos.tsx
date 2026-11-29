@@ -91,19 +91,22 @@ const SALONS = "/api/direct/salons-ouverts";
  * ⚡ (lot FV5, 29 novembre 2026, le propriétaire : « un écran vide pendant 7 ou 8 secondes ») le fil part dès le premier
  * affichage de l'appli, avant que l'onglet ne se monte : sa réponse l'attend. (Une seule fois : la suivante repart.)
  */
-let premierFil: Promise<Response> | null = null;
-let premierAutour: Promise<Response> | null = null;
+type Lu = { ok: boolean; j: Record<string, unknown> };
+/** (la réponse, lue tout de suite : même si l'onglet ne la prend jamais, rien ne reste en suspens) */
+const lire = (url: string): Promise<Lu> =>
+  fetch(url, { cache: "no-store" })
+    .then(async (r) => ({ ok: r.ok, j: ((await r.json().catch(() => ({}))) ?? {}) as Record<string, unknown> }))
+    .catch(() => ({ ok: false, j: { panne: true } }));
+let premierFil: Promise<Lu> | null = null;
+let premierAutour: Promise<Lu> | null = null;
 let precharge = false;
 export function prechargerFilVideos(): void {
   if (typeof window === "undefined" || precharge) return;
   precharge = true;
-  premierFil = fetch(ROUTE, { cache: "no-store" });
-  premierAutour = fetch(`${ROUTE}?autour=1`, { cache: "no-store" });
-  // (personne ne la lit : pas d'erreur non attrapée)
-  premierFil.catch(() => undefined);
-  premierAutour.catch(() => undefined);
+  premierFil = lire(ROUTE);
+  premierAutour = lire(`${ROUTE}?autour=1`);
 }
-const prendre = (deja: Promise<Response> | null, url: string) => deja ?? fetch(url, { cache: "no-store" });
+const prendre = (deja: Promise<Lu> | null, url: string) => deja ?? lire(url);
 const GROUPES = "/api/direct/mes-groupes";
 /** (une réponse de route, quelle qu'elle soit : `ok` et le JSON) */
 const appeler = <T,>(route: string, corps: Record<string, unknown>) =>
@@ -153,11 +156,11 @@ export function FilVideos({ onConversation }: { onConversation: (cle: string) =>
     // (⚡ lot FV5 : ce que le fil montrait la dernière fois, tout de suite — le serveur répond pendant ce temps)
     const deja = version === 0 ? lireMemoire<FilVideosVue>(MEMOIRE_FIL_VIDEOS) : null;
     if (deja?.cartes?.length) void Promise.resolve().then(() => !fini && setEtat((e) => e ?? { fil: deja }));
-    const demande = version === 0 ? prendre(premierFil, ROUTE) : fetch(ROUTE, { cache: "no-store" });
+    const demande = version === 0 ? prendre(premierFil, ROUTE) : lire(ROUTE);
     premierFil = null;
     demande
-      .then(async (r) => {
-        const j = (await r.json().catch(() => ({}))) as { fil?: FilVideosVue; age?: true };
+      .then((r) => {
+        const j = r.j as { fil?: FilVideosVue; age?: true };
         if (fini) return;
         if (j.age) return setEtat({ age: true });
         if (!r.ok || !j.fil) return setEtat((e) => (e?.fil ? e : { panne: true }));
@@ -187,18 +190,16 @@ export function FilVideos({ onConversation }: { onConversation: (cle: string) =>
       const deja = lireMemoire<AutourDesVideos>(MEMOIRE_AUTOUR_VIDEOS);
       if (deja?.quoiDeNeuf) void Promise.resolve().then(() => !fini && setAutour((a) => a ?? { ...deja, seances: [] }));
     }
-    const demande = !autourLu.current ? prendre(premierAutour, `${ROUTE}?autour=1`) : fetch(`${ROUTE}?autour=1`, { cache: "no-store" });
+    const demande = !autourLu.current ? prendre(premierAutour, `${ROUTE}?autour=1`) : lire(`${ROUTE}?autour=1`);
     autourLu.current = true;
     premierAutour = null;
-    demande
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: { autour?: AutourDesVideos } | null) => {
-        if (fini || !j?.autour) return;
-        setAutour(j.autour);
-        // (les séances sont en direct : jamais gardées)
-        ecrireMemoire(MEMOIRE_AUTOUR_VIDEOS, { ...j.autour, seances: [] });
-      })
-      .catch(() => undefined);
+    void demande.then((r) => {
+      const a = r.ok ? (r.j.autour as AutourDesVideos | undefined) : undefined;
+      if (fini || !a) return;
+      setAutour(a);
+      // (les séances sont en direct : jamais gardées)
+      ecrireMemoire(MEMOIRE_AUTOUR_VIDEOS, { ...a, seances: [] });
+    });
     return () => {
       fini = true;
     };
