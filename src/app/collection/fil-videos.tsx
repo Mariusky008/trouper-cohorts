@@ -37,7 +37,7 @@ import { MEMOIRE_AUTOUR_VIDEOS, MEMOIRE_FIL_VIDEOS, ecrireMemoire, lireMemoire }
 import { EnvoyerMoment, memeMoment, preparerMoment, type DemandeEnvoi, type Envoi } from "@/app/univers/salons/envoyer-moment";
 import { MOMENT_PARTAGE, PHRASES_MOMENT, minuteDuMoment } from "@/lib/direct/moment-partage";
 import { OngletVisible } from "./guide";
-import { accordDonne, donnerAccord } from "./discussion-video";
+import { DiscussionVideoEcran, accordDonne, donnerAccord } from "./discussion-video";
 import { QuoiDeNeuf } from "./quoi-de-neuf";
 import { ouvrirHumeurDuJour } from "./rituel";
 import { GrandMoment } from "@/app/univers/salons/grand-moment";
@@ -770,6 +770,8 @@ function Carte({
   }, []);
   // 🪪 (lot FV7) la fiche d'une figurine de la salle, et ceux qu'il ne veut plus voir (tout de suite, sans attendre le pouls)
   const [fiche, setFiche] = useState<Siege | null>(null);
+  // 💬 (lot FV8) la discussion de la vidéo, dans une feuille
+  const [discussion, setDiscussion] = useState(false);
   const [caches, setCaches] = useState<string[]>([]);
 
   // ⏱️ à chaque seconde de la vidéo qui joue : ce qui s'est passé à ce moment-là chez ceux d'avant
@@ -1124,7 +1126,18 @@ function Carte({
             {r.e}
           </button>
         ))}
-        <a className="fv-com" href={lienDiscussion(c.id)} data-discussion-video={c.id} aria-label={P.discussion}>
+        <a
+          className="fv-com"
+          href={lienDiscussion(c.id)}
+          data-discussion-video={c.id}
+          aria-label={P.discussion}
+          onClick={(e) => {
+            // (💬 lot FV8 : la discussion s'ouvre dans une feuille, sans quitter la vidéo ; un clic du milieu ou avec ⌘ : la page)
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            setDiscussion(true);
+          }}
+        >
           💬 {d?.coms ? d.coms : ""}
         </a>
       </div>
@@ -1166,6 +1179,7 @@ function Carte({
         {sous && <small>{sous}</small>}
       </div>
       {envoi && <FeuilleEnvoi envoi={envoi} onFermer={() => setEnvoi(null)} />}
+      {discussion && <FeuilleDiscussion video={c.id} onFermer={() => setDiscussion(false)} />}
       {fiche && <FeuilleFiche x={fiche} video={c.id} mots={d?.mots ?? []} onFermer={() => setFiche(null)} onGeste={(x, cle) => void faireGeste(x, cle)} onCacher={(x) => setCaches((l) => [...l, x.cle])} />}
     </article>
   );
@@ -1190,6 +1204,40 @@ function FeuilleEnvoi({ envoi, onFermer }: { envoi: Envoi; onFermer: () => void 
           ✕
         </button>
         <EnvoyerMoment demande={envoi.demande} brouillon={envoi.brouillon} />
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/**
+ * 💬 (lot FV8, le propriétaire : « au lieu d'une nouvelle page qui me fait sortir de l'endroit où je suis, les messages
+ * s'ouvrent dans une pop-up, comme sur Instagram, en mode téléphone et ordinateur ») LA DISCUSSION DE LA VIDÉO, DANS UNE
+ * FEUILLE : sur un téléphone, elle monte du bas (les trois quarts de l'écran, la vidéo continue au-dessus) ; sur un
+ * ordinateur, une fenêtre au milieu. Son titre, ✕ pour fermer (et Échap), l'écriture en bas.
+ */
+function FeuilleDiscussion({ video, onFermer }: { video: string; onFermer: () => void }) {
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      onFermer();
+    };
+    window.addEventListener("keydown", touche, true);
+    return () => window.removeEventListener("keydown", touche, true);
+  }, [onFermer]);
+  return createPortal(
+    <div className="fv-voile fv-voile-discussion" data-feuille-discussion={video} onClick={(e) => e.target === e.currentTarget && onFermer()}>
+      <div className="fv-feuille fv-discussion" role="dialog" aria-modal="true" aria-label={P.discussion}>
+        <header className="fv-discussion-tete">
+          <button type="button" className="fv-discussion-fermer" aria-label={P.fermer} onClick={onFermer} data-fermer-discussion>
+            ✕
+          </button>
+          <b>{P.discussion}</b>
+        </header>
+        <div className="fv-discussion-corps">
+          <DiscussionVideoEcran video={video} enFeuille onFermer={onFermer} />
+        </div>
       </div>
     </div>,
     document.body,
@@ -1688,6 +1736,15 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-feuille{position:relative;box-sizing:border-box;width:100%;max-width:520px;max-height:88dvh;overflow:auto;padding:22px 18px calc(22px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#21101a;color:#FFF4E6;font-family:var(--font-clikme),Poppins,system-ui,sans-serif}
 .fv-feuille-fermer{position:absolute;right:10px;top:10px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#FFF4E6;font:inherit;font-size:16px;cursor:pointer}
 @media (min-width:760px){.fv-voile{align-items:center}.fv-feuille{border-radius:22px}}
+.fv-voile-discussion{align-items:flex-end}
+.fv-discussion{display:flex;flex-direction:column;height:78dvh;max-height:78dvh;padding:0;overflow:hidden}
+.fv-discussion::before{content:"";flex:none;display:block;width:40px;height:5px;margin:8px auto 0;border-radius:3px;background:rgba(255,255,255,.25)}
+.fv-discussion-tete{position:relative;flex:none;display:flex;align-items:center;justify-content:center;min-height:46px;padding:0 52px;border-bottom:1px solid rgba(255,255,255,.08)}
+.fv-discussion-tete b{font-size:16px}
+.fv-discussion-fermer{position:absolute;left:8px;top:50%;width:40px;height:40px;margin-top:-20px;border:0;border-radius:50%;background:none;color:#FFF4E6;font:inherit;font-size:18px;cursor:pointer}
+.fv-discussion-fermer:hover{background:rgba(255,255,255,.08)}
+.fv-discussion-corps{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 14px 0}
+@media (min-width:760px){.fv-voile-discussion{align-items:center}.fv-discussion{width:min(640px,calc(100% - 48px));max-width:640px;height:min(820px,86dvh);max-height:86dvh;border-radius:18px}.fv-discussion::before{display:none}.fv-discussion-tete{min-height:54px}}
 .fv-siege.touchable{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fv-siege.touchable:focus-visible{outline:2px solid #FF8FCB;outline-offset:2px;border-radius:12px}
 .fv-fiche-tete{display:flex;align-items:flex-end;gap:14px;margin:0 36px 12px 0}

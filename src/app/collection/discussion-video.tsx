@@ -52,7 +52,13 @@ const seconde = (t: number) => {
 
 type Etat = { d: DiscussionVue } | { erreur: string } | null;
 
-export function DiscussionVideoEcran() {
+/**
+ * 💬 (lot FV8 du fil, le propriétaire : « quand je clique sur les messages, j'arrive sur une toute nouvelle page, qui me fait
+ * sortir de l'endroit où je suis, au lieu d'avoir les messages qui s'ouvrent dans une pop-up comme sur Instagram ») `enFeuille` :
+ * la même discussion, dans la feuille du fil (`video` donné, sans l'image de la vidéo en haut ; « fermer » au lieu de
+ * « retour »). Sans rien : la page `/univers/discussion`, comme avant.
+ */
+export function DiscussionVideoEcran({ video: videoDonnee, enFeuille = false, onFermer }: { video?: string; enFeuille?: boolean; onFermer?: () => void } = {}) {
   const [etat, setEtat] = useState<Etat>(null);
   const [cercle, setCercle] = useState<CercleDiscussion | null>(null);
   const [joue, setJoue] = useState<string | null>(null);
@@ -74,7 +80,8 @@ export function DiscussionVideoEcran() {
   const [luGroupes, setLuGroupes] = useState<Record<string, number> | null>(null);
 
   const charger = useCallback(async () => {
-    const q = new URLSearchParams(window.location.search);
+    const q = new URLSearchParams(enFeuille ? "" : window.location.search);
+    if (videoDonnee) q.set("video", videoDonnee);
     const id = q.get("video") ?? "";
     try {
       const seance = q.get("seance");
@@ -93,7 +100,7 @@ export function DiscussionVideoEcran() {
     } catch {
       setEtat({ erreur: P.rate });
     }
-  }, []);
+  }, [videoDonnee, enFeuille]);
 
   useEffect(() => {
     // (au prochain tour : l'écran se monte d'abord, la discussion arrive)
@@ -124,7 +131,7 @@ export function DiscussionVideoEcran() {
     window.setTimeout(() => setNote((x) => (x === t ? "" : x)), 4200);
   };
   const poster = async (corps: Record<string, unknown>) => {
-    const seance = new URLSearchParams(window.location.search).get("seance");
+    const seance = enFeuille ? null : new URLSearchParams(window.location.search).get("seance");
     const r = await fetch("/api/direct/discussion-video", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...corps, ...(seance ? { seance } : {}) }) }).catch(() => null);
     const j = ((await r?.json().catch(() => null)) ?? {}) as Record<string, unknown>;
     return { ok: Boolean(r?.ok), j };
@@ -202,6 +209,7 @@ export function DiscussionVideoEcran() {
   };
 
   const revenir = () => {
+    if (onFermer) return onFermer();
     if (window.history.length > 1) window.history.back();
     else window.location.href = "/collection#decouvrir";
   };
@@ -221,7 +229,7 @@ export function DiscussionVideoEcran() {
   const niveauOuvert: NiveauSuivi | null = leGroupe ? leGroupe.suivi : d && cercle ? d.suivi[cercle] : null;
 
   return (
-    <div className="dv" data-discussion={d?.video.id ?? ""}>
+    <div className={`dv${enFeuille ? " en-feuille" : ""}`} data-discussion={d?.video.id ?? ""}>
       {!etat ? (
         <p className="dv-doux dv-seul" aria-busy="true">
           …
@@ -238,7 +246,7 @@ export function DiscussionVideoEcran() {
       ) : (
         d && (
           <>
-            <header className="dv-video">
+            <header className="dv-video" hidden={enFeuille}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {/* (📼 lot A7 : YouTube rend une vignette grise de 120 × 90 pour une vidéo qui n'existe plus) */}
               <img
@@ -638,6 +646,9 @@ const STYLES = `
 .dv-actions{display:flex;gap:4px}
 .dv-actions button{border:0;background:none;padding:2px 4px;color:#c9b29c;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .dv-ecrire{position:sticky;bottom:0;display:flex;flex-direction:column;gap:6px;margin:4px -14px 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#24180f;border-top:1px solid rgba(255,255,255,.08)}
+.dv.en-feuille{min-height:0;max-width:none;margin:0;padding:0;gap:10px;background:transparent}
+.dv.en-feuille .dv-ecrire{background:#21101a;padding-bottom:10px}
+.dv.en-feuille .dv-seul{padding:8px 0}
 .dv-lu{font-size:12px;font-weight:800;color:#8db8ff}
 .dv-repond{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#c9b29c}
 .dv-repond button{border:0;border-radius:50%;width:22px;height:22px;background:rgba(255,255,255,.12);color:#fbf3ea;cursor:pointer}
