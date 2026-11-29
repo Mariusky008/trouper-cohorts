@@ -105,7 +105,7 @@ ok(res?.id === idA && Object.keys(res.votes).length === 3, "le résultat reste u
 await avancer({ fin: Date.now() - 60_000 });
 ok(!(await salle(HUGO)).salle?.jeu, "puis la carte s'en va");
 const encore = await poster(LEA, { action: "jeu", id: V, sorte: "accord", texte: "Je n’aurais jamais osé" });
-ok(encore.statut === 409 && /déjà lancé/.test(encore.error ?? ""), "un jeu lancé par personne sur cette vidéo");
+ok(encore.statut === 409 && /déjà lancé ce jeu/.test(encore.error ?? ""), "un jeu de chaque sorte par personne sur cette vidéo : pas un second 🙋 pour Léa");
 
 // ═══ 🎯 « JE TE METS AU DÉFI » ═══
 // (ils sont toujours dans la salle : leur fiche se redit, comme quand la vidéo joue chez eux)
@@ -142,10 +142,19 @@ ok((await poster(LEA, { action: "jeu-pas-maintenant", id: V, jeu: d2.jeu?.id }))
 const pm = (await salle(ZOE)).salle?.jeu;
 ok(pm?.pasMaintenant === true && !Object.keys(pm.points ?? {}).length, "le défi s'arrête, sans points pour personne");
 
+// (Léa, qui a lancé un 🙋, peut aussi lancer un 🎯 — la vidéo de la salle ne change jamais)
+const d3 = await poster(LEA, { action: "jeu", id: V, sorte: "defi", texte: "Il va tomber ?", quand: 30, reste: 120, a: qui8(HUGO.id) });
+ok(d3.statut === 409 && /déjà en cours/.test(d3.error ?? ""), "un seul jeu à la fois (celui de Zoé montre encore son résultat)");
+await avancer({ fin: Date.now() - 120_000, finVerite: Date.now() - 100_000 });
+for (const x of [LEA, HUGO, ZOE]) await poster(x, { action: "entrer", id: V });
+const d4 = await poster(LEA, { action: "jeu", id: V, sorte: "defi", texte: "Il va tomber ?", quand: 30, reste: 120, a: qui8(HUGO.id) });
+ok(d4.statut === 200 && d4.jeu?.sorte === "defi", "Léa, qui a lancé un 🙋, lance aussi un 🎯 (un jeu de chaque sorte)");
+ok((await poster(LEA, { action: "jeu", id: V, sorte: "defi", texte: "Encore ?", quand: 30, reste: 120, a: qui8(ZOE.id) })).statut === 409, "… mais pas un second 🎯");
+
 // ═══ 🙈 CELUI QU'ON NE VEUT PLUS VOIR ═══
-await poster(LEA, { action: "ne-plus-voir", q: qui8(ZOE.id) });
-ok(!(await salle(LEA)).salle?.jeu, "le jeu de Zoé n'apparaît plus chez Léa, qui ne veut plus la voir");
-ok((await salle(HUGO)).salle?.jeu?.id === d2.jeu?.id, "… Hugo le voit toujours");
+await poster(HUGO, { action: "ne-plus-voir", q: qui8(LEA.id) });
+ok(!(await salle(HUGO)).salle?.jeu, "le jeu de Léa n'apparaît plus chez Hugo, qui ne veut plus la voir");
+ok((await salle(ZOE)).salle?.jeu?.id === d4.jeu?.id, "… Zoé le voit toujours");
 
 if (echecs) {
   console.log(`\n${echecs} échec(s)`);

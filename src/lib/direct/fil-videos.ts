@@ -145,6 +145,8 @@ export type SalleVue = {
   regardent: number;
   /** suis-je dans la salle ? */
   moi: boolean;
+  /** 🎮 (lot FV9) ma clé dans la salle (celle des votes d'un jeu) */
+  cle?: string;
   /** ce qui s'est passé depuis `depuis` */
   evenements: EvenementFil[];
   /** l'heure du serveur, à repasser en `depuis` */

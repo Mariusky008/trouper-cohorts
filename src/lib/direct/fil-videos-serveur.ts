@@ -335,14 +335,15 @@ async function laSalle(supabase: Supabase, moi: Habitant, m: MaisonSalons, video
   });
   // (🎮 lot FV9 : le jeu en cours dans la salle — pas celui de quelqu'un qu'il ne veut plus voir)
   const jeu = await jeuDuLieu(supabase, d, presentDansLaSalle(supabase, m, video), caches, maintenant, q).catch(() => null);
-  return { salle: { id: video, dedans: presents, regardent: nRegardent, moi: moiDedans, evenements, maintenant, jeu } };
+  return { salle: { id: video, dedans: presents, regardent: nRegardent, moi: moiDedans, cle: q, evenements, maintenant, jeu } };
 }
 
 // ═══ 🎮 LES JEUX DANS LA SALLE (lot FV9, 29 novembre 2026) ═══
 // Les jeux des salons (`jeux-salon-serveur.ts`) dans la salle d'une vidéo du fil : la salle est un lieu de jeu, rangé avec
 // elle (`decouvrir/fil-salles/<maison>/<vidéo>/jeu.json`, `jeux/`, `jeux-lances/`). Jouent ceux qui sont dans la salle
-// (leur fiche « dedans », fraîche). Les mêmes règles : un seul jeu à la fois, un jeu lancé par personne sur la vidéo,
-// pas deux défis à la même personne dans l'heure ; ce qui s'écrit est relu, comme ce qu'on dit au fil.
+// (leur fiche « dedans », fraîche). Les mêmes règles : un seul jeu à la fois, pas deux défis à la même personne dans
+// l'heure, ce qui s'écrit est relu, comme ce qu'on dit au fil — sauf qu'ici la vidéo ne change jamais : un jeu de chaque
+// sorte par personne (un 🙋, un 🎯), au lieu d'un seul.
 const presentDansLaSalle =
   (supabase: Supabase, m: MaisonSalons, video: string) =>
   async (q: string): Promise<{ h?: string; prenom?: string }> => {
@@ -361,7 +362,7 @@ async function lieuDeJeuDuFil(supabase: Supabase, moi: Habitant, p: Record<strin
   const d = dossierSalle(m, v.id);
   const presents = (await listerDates(supabase, `${d}/dedans`)).filter((e) => e.ms > maintenant - FIL_PRESENCE.fraisMs).map((e) => e.nom.replace(/\.json$/, ""));
   if (!presents.includes(q)) return { error: PHRASES_FIL_VIDEOS.entrerPourJouer, statut: 409 };
-  return { lieu: { dossier: d, q, presents, relu: true, presentDe: presentDansLaSalle(supabase, m, v.id) }, video: v.id };
+  return { lieu: { dossier: d, q, presents, relu: true, presentDe: presentDansLaSalle(supabase, m, v.id), parSorte: true }, video: v.id };
 }
 
 /**

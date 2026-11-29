@@ -126,6 +126,10 @@ export const PHRASES_JEUX = {
   accordPlace: "Ta phrase sur la vidéo",
   relue: "Relue avant de partir, comme ce qu’on écrit au salon.",
   relueSeance: "Entre proches : rien n’est relu.",
+  // (lot FV9 : dans la salle d'une vidéo du fil, c'est « la salle »)
+  accordChapoSalle: "Lance une phrase sur la vidéo. Toute la salle vote, toi aussi.",
+  relueSalle: "Relue avant de partir, comme ce qu’on dit sous la vidéo.",
+  resultatSalle: "La salle a parlé",
   lancer: "Lancer la question",
   demande: (prenom: string) => `${prenom} demande`,
   tuDemandes: "Tu demandes",
@@ -137,8 +141,10 @@ export const PHRASES_JEUX = {
   egalite: "Le salon est partagé.",
   campOui: "👍 D’accord",
   campNon: "👎 Pas d’accord",
-  unJeuDeja: "Un jeu est déjà en cours dans ce salon : attends qu’il se termine.",
+  unJeuDeja: "Un jeu est déjà en cours : attends qu’il se termine.",
   dejaLance: "Tu as déjà lancé un jeu sur cette vidéo. Attends la suivante.",
+  /** (la salle du fil : un jeu de chaque sorte par personne sur la vidéo) */
+  dejaLanceSorte: "Tu as déjà lancé ce jeu sur cette vidéo.",
   fini: "Ce jeu est terminé.",
   annuler: "Annuler",
   pasDeVideo: "Il faut une vidéo à la télé pour lancer un jeu.",

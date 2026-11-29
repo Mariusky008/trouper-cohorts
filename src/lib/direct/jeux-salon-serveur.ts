@@ -41,7 +41,15 @@ const ID_Q = /^[A-Za-z0-9_-]{4,16}$/;
  * fil. `dossier` : là où le jeu se range ; `q` : moi ; `presents` : ceux qui y sont (leurs `q`) ; `relu` : ce qui s'écrit
  * est relu (pas entre proches) ; `presentDe` : ce qu'on sait de quelqu'un qui y est (son compte, son prénom).
  */
-export type LieuDeJeu = { dossier: string; q: string; presents: string[]; relu: boolean; presentDe: (q: string) => Promise<{ h?: string; prenom?: string }> };
+export type LieuDeJeu = {
+  dossier: string;
+  q: string;
+  presents: string[];
+  relu: boolean;
+  presentDe: (q: string) => Promise<{ h?: string; prenom?: string }>;
+  /** (la salle du fil, où la vidéo ne change jamais) un jeu de chaque sorte par personne sur la vidéo, au lieu d'un seul */
+  parSorte?: boolean;
+};
 
 const cheminJeu = (dossier: string) => `${dossier}/jeu.json`;
 const dossierJeu = (dossier: string, id: string) => `${dossier}/jeux/${id}`;
@@ -168,7 +176,8 @@ export async function lancerJeuIci(supabase: Supabase, moi: Habitant, lieu: Lieu
     defi = { a, aH: s(fa.h), aPrenom: s(fa.prenom) || "Quelqu’un", finVerite: fin + JEUX_SALON.veriteMs };
   }
   if (enCours(await lireJeu(supabase, dossier), maintenant)) return { error: PHRASES_JEUX.unJeuDeja, statut: 409 };
-  if (await lireJson<{ le?: number }>(supabase, cheminLance(dossier, q, video)).then((x) => Boolean(x.le)).catch(() => false)) return { error: PHRASES_JEUX.dejaLance, statut: 409 };
+  const lance = cheminLance(dossier, q, lieu.parSorte ? `${video}-${sorte}` : video);
+  if (await lireJson<{ le?: number }>(supabase, lance).then((x) => Boolean(x.le)).catch(() => false)) return { error: lieu.parSorte ? PHRASES_JEUX.dejaLanceSorte : PHRASES_JEUX.dejaLance, statut: 409 };
   const f = await lieu.presentDe(q).catch(() => ({}) as { h?: string; prenom?: string });
   const fiche: FicheJeu = {
     id: `${maintenant}-${randomBytes(3).toString("hex")}`,
@@ -183,7 +192,7 @@ export async function lancerJeuIci(supabase: Supabase, moi: Habitant, lieu: Lieu
     ...(defi ?? {}),
   };
   if (!(await ecrireJson(supabase, cheminJeu(dossier), fiche))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
-  await ecrireJson(supabase, cheminLance(dossier, q, video), { le: maintenant });
+  await ecrireJson(supabase, lance, { le: maintenant });
   if (defi?.a) await ecrireJson(supabase, `${moi.id}/defis-lances/${defi.a}.json`, { le: maintenant });
   return { jeu: (await jeuDuLieu(supabase, dossier, lieu.presentDe, [], maintenant, q)) ?? undefined };
 }
