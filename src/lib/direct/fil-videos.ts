@@ -16,6 +16,7 @@
  * FICHIER PARTAGÉ (l'écran et le serveur).
  */
 import { THEMES_DECOUVRIR, themeDe, type IdTheme } from "./decouvrir";
+import type { JeuVu } from "./jeux-salon";
 import { GESTES_SALON, REACTIONS_SALON, type CleGeste, type CleReaction } from "./salons-ouverts";
 import type { QuoiDeNeufFil, SeanceFil, SilhouetteFil } from "./fil-decouvrir";
 import type { PropositionGroupe } from "./groupes";
@@ -148,6 +149,8 @@ export type SalleVue = {
   evenements: EvenementFil[];
   /** l'heure du serveur, à repasser en `depuis` */
   maintenant: number;
+  /** 🎮 (lot FV9) le jeu en cours dans la salle (les jeux des salons : 🙋 « Qui est d'accord ? », 🎯 « Je te mets au défi ») */
+  jeu?: JeuVu | null;
 };
 
 /** « 🔴 12 en direct » : tous ceux qui la regardent en ce moment (soi exclu). */
@@ -377,6 +380,9 @@ export const PHRASES_FIL_VIDEOS = {
   toi: "Toi",
   sansEntrer: (n: number) => `👀 ${n} autre${n > 1 ? "s" : ""} ${n > 1 ? "regardent" : "regarde"}, sans entrer`,
   exclu: "Tu ne peux plus entrer dans les salles pour l’instant (des signalements). Tu peux toujours regarder.",
+  /** 🎮 (lot FV9) les jeux de la salle */
+  jouer: "🎮 Jouer",
+  entrerPourJouer: "Entre dans la salle pour jouer.",
   // ─── 🪪 (lot FV7) la fiche d'une figurine de la salle ───
   ouOnSestVus: "le fil des vidéos",
   ficheLa: "Dans cette salle · prénom et figurine seulement",

@@ -19,6 +19,9 @@
 // POST { action: "geste", id, a, cle }             → { ok } : 👋 👏 😂 vers quelqu'un qui est là maintenant.
 // POST { action: "proche", id, q }                 → { proches?, envoyee?, deja? } : « 👯 Ajouter en proche ».
 // POST { action: "signaler", id, q, motif }        → { exclu } ; POST { action: "ne-plus-voir", q } → { caches }.
+// 🎮 (lot FV9) les jeux de la salle, pour qui y est :
+// POST { action: "jeu", id, sorte, texte, a?, quand?, reste? } → { jeu } : 🙋 « Qui est d'accord ? », 🎯 un défi ;
+// POST { action: "jeu-voter", id, jeu, v } ; { action: "jeu-pas-maintenant", id, jeu } ; { action: "jeu-temoigner", id, jeu, v }.
 // 🧭 (lot FV4) ce qui vit autour des vidéos :
 // GET ?autour=1                                    → { autour } : « Quoi de neuf ? », la surprise d'une visite, les
 //                                                    séances de ses proches, un rendez-vous de Mes groupes.
@@ -27,7 +30,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantOuPanne } from "@/lib/direct/habitant";
 import { autourDesVideos } from "@/lib/direct/fil-decouvrir-serveur";
-import { detailsDeLaVideo, direAuFil, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, gesteDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle } from "@/lib/direct/fil-videos-serveur";
+import { detailsDeLaVideo, direAuFil, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle } from "@/lib/direct/fil-videos-serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -74,5 +77,9 @@ export async function POST(request: Request) {
   if (p.action === "proche") return rendre((await procheDepuisLaSalle(supabase, moi, p)) as Reponse);
   if (p.action === "signaler") return rendre(await signalerDansLaSalle(supabase, moi, p));
   if (p.action === "ne-plus-voir") return rendre(await nePlusVoirDansLaSalle(supabase, moi, p));
+  if (p.action === "jeu") return rendre(await jouerDansLaSalle(supabase, moi, "lancer", p));
+  if (p.action === "jeu-voter") return rendre(await jouerDansLaSalle(supabase, moi, "voter", p));
+  if (p.action === "jeu-pas-maintenant") return rendre(await jouerDansLaSalle(supabase, moi, "pas-maintenant", p));
+  if (p.action === "jeu-temoigner") return rendre(await jouerDansLaSalle(supabase, moi, "temoigner", p));
   return NextResponse.json({ error: "Demande inconnue." }, { status: 400, headers: sansCache });
 }
