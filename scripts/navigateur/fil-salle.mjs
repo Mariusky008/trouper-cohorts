@@ -184,8 +184,10 @@ ok(!(await carte.locator("[data-gradin]").innerText()).includes("Sam"), "… Sam
 await propre("la salle");
 
 // ═══ REPLIER NE FAIT PAS SORTIR ═══
-await carte.locator("[data-replier]").click();
-ok(await attendre(async () => (await carte.locator("[data-gradin]").count()) === 0), "« ▲ Replier la salle » : elle se range");
+// (🛋️ lot FV8 : en plein écran, « Replier ▴ », en haut de la salle — le bouton du bas, coupé, est parti)
+ok((await carte.locator("[data-replier]").isVisible()) === false, "en plein écran, un seul « Replier » : celui du haut");
+await carte.locator("[data-rangee]").click();
+ok(await attendre(async () => (await carte.locator("[data-gradin]").count()) === 0), "« Replier ▴ » : elle se range");
 ok((await carte.locator("[data-chevron]").innerText()).includes("La salle"), "… « La salle ▾ » : elle y est toujours");
 ok((await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), "… Hugo la voit toujours dans la salle");
 ok((await p.locator("[data-fil-videos]").getAttribute("data-plein")) === null && (await p.locator("[data-fil-videos] > article").evaluateAll((l) => l.filter((x) => x.getBoundingClientRect().height > 0).length)) > 1, "… et on retombe sur le fil");

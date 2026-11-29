@@ -173,7 +173,9 @@ const carteO = o.locator(`[data-fil-videos] article[data-video="${V}"]`);
 await carteO.waitFor({ timeout: 45000 });
 const filtres = await o.locator(".fv-filtres").boundingBox();
 const col = await carteO.boundingBox();
-ok(filtres && col && filtres.x + filtres.width <= col.x && filtres.height > filtres.width, `🖥️ les thèmes en colonne, à gauche du fil (${Math.round(filtres?.width ?? 0)} × ${Math.round(filtres?.height ?? 0)})`);
+const boutons = await o.locator(".fv-filtres button").evaluateAll((l) => l.slice(0, 2).map((x) => x.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y, h: r.height })));
+const empiles = boutons.length === 2 && Math.abs(boutons[0].x - boutons[1].x) < 2 && boutons[1].y >= boutons[0].y + boutons[0].h - 1;
+ok(filtres && col && filtres.x + filtres.width <= col.x && empiles, `🖥️ les thèmes en colonne, à gauche du fil (${Math.round(filtres?.width ?? 0)} points de large, les uns sous les autres)`);
 ok(col && col.y < 140, `… et la vidéo commence en haut, plus sous trois lignes de thèmes (${Math.round(col?.y ?? 0)})`);
 await o.screenshot({ path: `${D}/fil-hauteur-3-ordinateur-fil.png` });
 // (💬 sur un ordinateur : une fenêtre au milieu)

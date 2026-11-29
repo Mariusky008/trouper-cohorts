@@ -1819,7 +1819,8 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-siege.en-scene .fv-assise{opacity:0}
 .fv-gradin .fv-moment{position:absolute;inset:0;z-index:6;pointer-events:none}
 .fv-gradin .fv-moment[data-moment-salle]{bottom:auto}
-.fv-carte.pleine .fv-replier{margin-top:4px}
+/* (lot FV8 : en plein écran, « Replier ▴ » est déjà en haut de la salle, et on glisse vers le bas : le bouton du bas, coupé, part) */
+.fv-carte.pleine .fv-replier{display:none}
 
 /* 🖥️ (lot FV6, le propriétaire : « en mode ordinateur, l'UX est très très mauvaise ») sur un ordinateur : le fil en une
    colonne au milieu, une carte à la fois ; la salle, en plein écran, comme au cinéma — la vidéo en grand à gauche, la salle
