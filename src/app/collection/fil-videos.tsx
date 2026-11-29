@@ -25,52 +25,69 @@
  * - on entre en dépliant la salle (« Entrer ▾ »), en réagissant ou en disant un mot ; replier ne fait pas sortir ;
  * - glisser à une autre vidéo fait sortir 4 s après, l'appli en arrière-plan tout de suite ;
  * - leurs réactions et leurs mots arrivent en direct (le liseré rose), et leurs mots en bulle au-dessus de leur fauteuil.
+ *
+ * 🧭 Ouvert à tous (lot FV4, 29 novembre 2026), avec ce que le fil « de pièce en pièce » portait déjà :
+ * - en haut, la surprise d'une visite et « Quoi de neuf ? » (`quoi-de-neuf.tsx`), au-dessus du filtre ;
+ * - entre les vidéos (« Tout » seulement), les séances de ses proches et un rendez-vous de Mes groupes (`filAvecAutour`).
  */
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ApercuVideo, secondeDeLApercu } from "./apercu-video";
 import { OngletVisible } from "./guide";
 import { accordDonne, donnerAccord } from "./discussion-video";
+import { QuoiDeNeuf } from "./quoi-de-neuf";
+import { ouvrirHumeurDuJour } from "./rituel";
 import { GrandMoment } from "@/app/univers/salons/grand-moment";
 import { momentDeReaction, motDuMoment } from "@/lib/direct/grands-moments";
 import { vignetteYouTube } from "@/lib/direct/tele";
 import { PHRASES_DISCUSSION as PD, lienDiscussion } from "@/lib/direct/discussion-video";
 import { themeDe, type IdTheme } from "@/lib/direct/decouvrir";
-import { PHRASES_FIL } from "@/lib/direct/fil-decouvrir";
+import { PHRASES_FIL, titreDeSeance, type SeanceFil } from "@/lib/direct/fil-decouvrir";
+import { PHRASES_PROPOSITIONS as PP, quandLisible, type PropositionGroupe } from "@/lib/direct/groupes";
 import {
   FIL_PRESENCE,
   PHRASES_FIL_VIDEOS as P,
   REACTIONS_FIL,
   enDirect,
+  filAvecAutour,
   phraseDeLaRangee,
   phraseDeLaSalle,
   phraseDesProches,
   reactionDuFil,
   vuesLisibles,
+  type AutourDesVideos,
   type CarteVideo,
   type DetailsVideo,
+  type ElementDuFil,
   type EvenementFil,
   type FilVideos as FilVideosVue,
   type SalleVue,
 } from "@/lib/direct/fil-videos";
 
 /**
- * 🧪 Le nouveau fil, d'abord pour le propriétaire et les comptes de test : `?fil=videos` l'allume sur ce téléphone,
- * `?fil=pieces` remet le fil « de pièce en pièce ». Rien n'est gardé ailleurs que sur ce téléphone.
+ * Le fil des vidéos est celui de tout le monde depuis le lot FV4 (29 novembre 2026). Roue de secours : `?fil=pieces`
+ * remet le fil « de pièce en pièce » sur ce téléphone, `?fil=videos` remet le nouveau. Rien n'est gardé ailleurs que sur
+ * ce téléphone.
  */
 export const CLE_FIL_VIDEOS = "clikme-fil-videos";
 export function filVideosChoisi(): boolean {
   try {
     const f = new URL(window.location.href).searchParams.get("fil");
-    if (f === "videos") window.localStorage.setItem(CLE_FIL_VIDEOS, "1");
-    if (f === "pieces") window.localStorage.removeItem(CLE_FIL_VIDEOS);
-    return window.localStorage.getItem(CLE_FIL_VIDEOS) === "1";
+    if (f === "pieces") window.localStorage.setItem(CLE_FIL_VIDEOS, "pieces");
+    if (f === "videos") window.localStorage.removeItem(CLE_FIL_VIDEOS);
+    return window.localStorage.getItem(CLE_FIL_VIDEOS) !== "pieces";
   } catch {
-    return false;
+    return true;
   }
 }
 
 const ROUTE = "/api/direct/fil-videos";
 const SALONS = "/api/direct/salons-ouverts";
+const GROUPES = "/api/direct/mes-groupes";
+/** (une réponse de route, quelle qu'elle soit : `ok` et le JSON) */
+const appeler = <T,>(route: string, corps: Record<string, unknown>) =>
+  fetch(route, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) })
+    .then(async (r) => ({ ok: r.ok, j: ((await r.json().catch(() => ({}))) ?? {}) as T & { error?: string } }))
+    .catch(() => ({ ok: false, j: {} as T & { error?: string } }));
 
 type Etat = { fil?: FilVideosVue; age?: true; panne?: true } | null;
 type Ecouteur = (t: number) => void;
@@ -80,10 +97,12 @@ const poster = (corps: Record<string, unknown>) => fetch(ROUTE, { method: "POST"
 /** (une seule fois par visite : « Ta figurine a réagi : ceux qui la regarderont après toi le verront. ») */
 let premiereReactionDite = false;
 
-export function FilVideos() {
+export function FilVideos({ onConversation }: { onConversation: (cle: string) => void }) {
   const visible = useContext(OngletVisible);
   const [etat, setEtat] = useState<Etat>(null);
   const [version, setVersion] = useState(0);
+  // 🧭 (lot FV4) « Quoi de neuf ? », la surprise d'une visite, les séances de ses proches, un rendez-vous
+  const [autour, setAutour] = useState<AutourDesVideos | null>(null);
   const [filtre, setFiltre] = useState<IdTheme | "tout">("tout");
   const [details, setDetails] = useState<Record<string, DetailsVideo>>({});
   const demandes = useRef(new Set<string>());
@@ -115,6 +134,41 @@ export function FilVideos() {
       fini = true;
     };
   }, [version]);
+
+  // 🧭 (lot FV4) ce qui vit autour des vidéos : à l'ouverture, et à chaque retour sur l'onglet (les séances bougent)
+  useEffect(() => {
+    if (!visible) return;
+    let fini = false;
+    fetch(`${ROUTE}?autour=1`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { autour?: AutourDesVideos } | null) => {
+        if (!fini && j?.autour) setAutour(j.autour);
+      })
+      .catch(() => undefined);
+    return () => {
+      fini = true;
+    };
+  }, [visible, version]);
+
+  /** 🙋 Demander à rejoindre la séance d'un proche (l'hôte est prévenu) ; invité déjà, on y va. */
+  const rejoindre = useCallback(async (s: SeanceFil): Promise<string | null> => {
+    const r = await appeler<{ invite?: boolean }>(SALONS, { action: "rejoindre", chez: s.cle });
+    if (!r.ok) return r.j.error || P.panne;
+    if (r.j.invite) {
+      window.location.assign(`/univers/salons?chez=${encodeURIComponent(s.cle)}`);
+      return null;
+    }
+    setAutour((a) => (a ? { ...a, seances: a.seances.map((x) => (x.cle === s.cle ? { ...x, demande: true as const } : x)) } : a));
+    return null;
+  }, []);
+  /** 📣 « Je confirme ma place » dans un rendez-vous de Mes groupes, sans quitter le fil. */
+  const confirmerRdv = useCallback(async (id: string): Promise<string | null> => {
+    const r = await appeler<{ proposition?: PropositionGroupe }>(GROUPES, { action: "confirmer", id });
+    const n = r.j.proposition;
+    if (!r.ok || !n) return r.j.error || P.panne;
+    setAutour((a) => (a?.rdv?.id === id ? { ...a, rdv: n } : a));
+    return null;
+  }, []);
 
   // ⏱️ un seul métronome : la vidéo qui joue dit sa seconde à sa carte (les autres ne jouent pas)
   useEffect(() => {
@@ -272,13 +326,40 @@ export function FilVideos() {
 
   const fil = etat?.fil;
   const cartes = useMemo(() => (fil?.cartes ?? []).filter((c) => filtre === "tout" || c.theme === filtre), [fil, filtre]);
+  // (🧭 lot FV4 : les séances de ses proches et un rendez-vous, entre les vidéos — dans « Tout » seulement)
+  const elements = useMemo<ElementDuFil[]>(() => (filtre === "tout" && fil ? filAvecAutour(cartes, autour?.seances ?? [], autour?.rdv ?? null) : cartes.map((c) => ({ sorte: "video", c }))), [cartes, autour, filtre, fil]);
+  /** (le début des vidéos, juste au-dessus du filtre) */
+  const debut = useRef<HTMLDivElement>(null);
   const choisir = (f: IdTheme | "tout") => {
     setFiltre(f);
-    boite.current?.scrollTo({ top: 0 });
+    // (on remonte au début des vidéos, le filtre en haut ; « Quoi de neuf ? » reste au-dessus, on n'y remonte pas)
+    const b = boite.current;
+    const d = debut.current;
+    if (!b) return;
+    const haut = d ? Math.max(0, d.offsetTop - (parseFloat(getComputedStyle(b).paddingTop) || 0)) : 0;
+    b.scrollTo({ top: Math.min(b.scrollTop, haut) });
   };
+  const sansAge = Boolean(etat?.age);
 
   return (
     <div className="fv" data-fil-videos ref={boite} data-apercu-scene>
+      {/* (le haut de l'écran, sous la barre de l'appli : rien n'y passe en glissant) */}
+      <div className="fv-masque" aria-hidden="true" />
+      {autour?.surprise && !sansAge && (
+        <a className="fv-pastille" href="#proches" data-surprise={autour.surprise.genre}>
+          {autour.surprise.genre === "cadeau" ? PHRASES_FIL.surpriseCadeau(autour.surprise.prenom) : PHRASES_FIL.surpriseToc(autour.surprise.prenom)}
+        </a>
+      )}
+      {autour && !sansAge && (
+        <QuoiDeNeuf
+          q={autour.quoiDeNeuf}
+          moi={autour.moi}
+          onHumeur={ouvrirHumeurDuJour}
+          onRepondre={onConversation}
+          onCoucou={(cle) => setAutour((a) => (a ? { ...a, quoiDeNeuf: { ...a.quoiDeNeuf, decouvrir: a.quoiDeNeuf.decouvrir.map((m) => (m.cle === cle ? { ...m, coucou: "envoye" as const } : m)) } } : a))}
+        />
+      )}
+      <div ref={debut} aria-hidden="true" />
       {fil && fil.themes.length > 0 && (
         <nav className="fv-filtres" aria-label="Les thèmes" data-filtres>
           {(["tout", ...fil.themes] as const).map((k) => {
@@ -328,22 +409,174 @@ export function FilVideos() {
       )}
 
       {fil &&
-        cartes.map((c) => (
-          <Carte
-            key={c.id}
-            c={c}
-            d={details[c.id]}
-            salle={salles[c.id]}
-            moi={fil.moi.figurine}
-            chargerDetails={chargerDetails}
-            majDetails={majDetails}
-            ecouter={ecouter}
-            entrer={entrer}
-            marquerDedans={marquerDedans}
-            ecouterSalle={ecouterSalle}
-          />
-        ))}
+        elements.map((x) =>
+          x.sorte === "seance" ? (
+            <CarteSeance key={`s:${x.s.cle}`} s={x.s} rejoindre={rejoindre} />
+          ) : x.sorte === "rdv" ? (
+            <CarteRdv key={`r:${x.p.id}`} p={x.p} confirmer={confirmerRdv} />
+          ) : (
+            <Carte
+              key={x.c.id}
+              c={x.c}
+              d={details[x.c.id]}
+              salle={salles[x.c.id]}
+              moi={fil.moi.figurine}
+              chargerDetails={chargerDetails}
+              majDetails={majDetails}
+              ecouter={ecouter}
+              entrer={entrer}
+              marquerDedans={marquerDedans}
+              ecouterSalle={ecouterSalle}
+            />
+          ),
+        )}
     </div>
+  );
+}
+
+/**
+ * 🎬 (lot FV4) Une séance en cours chez un proche : sa télé, ceux qui la regardent devant ; invité, il s'assoit ; sinon il
+ * demande à les rejoindre, et seul l'hôte ouvre la porte.
+ */
+function CarteSeance({ s, rejoindre }: { s: SeanceFil; rejoindre: (s: SeanceFil) => Promise<string | null> }) {
+  const [note, setNote] = useState("");
+  const [occupe, setOccupe] = useState(false);
+  const n = s.presents.length;
+  const demander = async () => {
+    if (occupe) return;
+    setOccupe(true);
+    setNote((await rejoindre(s)) ?? "");
+    setOccupe(false);
+  };
+  return (
+    <article className="fv-carte fv-autour" data-autour="seance" data-seance={s.cle} data-invite={s.invite ? "1" : undefined} data-demande={s.demande ? "1" : undefined}>
+      <header className="fv-tete">
+        <span className="fv-direct" data-seance-etiquette>
+          {PHRASES_FIL.seanceEtiquette(s.hote)}
+        </span>
+      </header>
+      <div className="fv-video">
+        {s.video ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="fv-vignette" src={vignetteYouTube(s.video.id)} alt="" loading="lazy" draggable={false} />
+            <ApercuVideo id={s.video.id} />
+          </>
+        ) : (
+          <span className="fv-neige" aria-hidden="true" />
+        )}
+        <div className="fv-devant" aria-hidden="true">
+          {s.presents.map((x) => (
+            <span key={x.q} className="fv-devant-fig" data-q={x.q}>
+              {x.src ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={x.src} alt="" draggable={false} />
+              ) : (
+                <span className="fv-rond fv-initiale">{(x.prenom.trim().charAt(0) || "?").toUpperCase()}</span>
+              )}
+              <small>{x.prenom}</small>
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="fv-autour-bas">
+        <b data-titre-seance>{titreDeSeance(s)}</b>
+        <p>{s.invite ? PHRASES_FIL.seanceInvite : s.demande ? PHRASES_FIL.seanceDemande(s.hote) : PHRASES_FIL.seanceSous(s.hote)}</p>
+        {s.invite ? (
+          <a className="fv-bouton" href={`/univers/salons?chez=${encodeURIComponent(s.cle)}`} data-asseoir-seance>
+            {PHRASES_FIL.asseoirAvecEux(n)}
+          </a>
+        ) : s.demande ? (
+          <span className="fv-bouton fv-second" data-demande-envoyee>
+            {PHRASES_FIL.demandeEnvoyee}
+          </span>
+        ) : (
+          <button type="button" className="fv-bouton" data-rejoindre disabled={occupe} onClick={() => void demander()}>
+            {PHRASES_FIL.rejoindre(n, s.presents[0]?.prenom ?? s.hote)}
+          </button>
+        )}
+        {note && (
+          <p className="fv-note" role="status" data-note>
+            {note}
+          </p>
+        )}
+      </div>
+    </article>
+  );
+}
+
+/** 📣 (lot FV4) « On se retrouve ? » : un rendez-vous de Mes groupes où il reste de la place ; prendre la sienne d'ici. */
+function CarteRdv({ p, confirmer }: { p: PropositionGroupe; confirmer: (id: string) => Promise<string | null> }) {
+  const [note, setNote] = useState("");
+  const [occupe, setOccupe] = useState(false);
+  const n = p.confirmes.length;
+  const prendre = async () => {
+    if (occupe) return;
+    setOccupe(true);
+    setNote((await confirmer(p.id)) ?? "");
+    setOccupe(false);
+  };
+  return (
+    <article className="fv-carte fv-autour" data-autour="rdv" data-proposition={p.id}>
+      <header className="fv-tete">
+        <span className="fv-raison proches">{PHRASES_FIL.rdvEtiquette}</span>
+      </header>
+      <div className="fv-video">
+        {p.video ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="fv-vignette" src={vignetteYouTube(p.video.id)} alt="" loading="lazy" draggable={false} />
+            <ApercuVideo id={p.video.id} />
+          </>
+        ) : (
+          <span className="fv-rdv-e" aria-hidden="true">
+            {p.e}
+          </span>
+        )}
+      </div>
+      <div className="fv-autour-bas">
+        <b data-titre-rdv>
+          {p.e} {p.nom} · {quandLisible(p.quand)}
+        </b>
+        <span className="fv-places" aria-label={PP.confirmes(n, p.places)}>
+          {Array.from({ length: p.places }, (_, i) => {
+            const c = p.confirmes[i];
+            return c ? (
+              <span key={i} className="fv-place" title={c.prenom}>
+                <Tete src={c.src || null} prenom={c.prenom} />
+              </span>
+            ) : (
+              <span key={i} className="fv-place libre" aria-hidden="true">
+                ＋
+              </span>
+            );
+          })}
+        </span>
+        {p.mot && <q className="fv-rdv-mot">{p.mot}</q>}
+        <p>
+          {PHRASES_FIL.rdvSous(p.de)} {PP.confirmes(n, p.places)}
+        </p>
+        <span className="fv-boutons">
+          {p.jY ? (
+            <span className="fv-bouton fv-second" data-ma-place>
+              {PP.confirme}
+            </span>
+          ) : (
+            <button type="button" className="fv-bouton" data-confirmer disabled={occupe} onClick={() => void prendre()}>
+              {PP.confirmer}
+            </button>
+          )}
+          <a className="fv-bouton fv-second" href="#groupes" data-voir-groupes>
+            {PHRASES_FIL.rdvVoir}
+          </a>
+        </span>
+        {note && (
+          <p className="fv-note" role="status" data-note>
+            {note}
+          </p>
+        )}
+      </div>
+    </article>
   );
 }
 
@@ -806,8 +1039,12 @@ export const STYLES_FIL_VIDEOS = `
 .fv{position:fixed;inset:0;z-index:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:#0B0409;color:#FBF3EA;
   padding:calc(60px + env(safe-area-inset-top)) 0 calc(112px + env(safe-area-inset-bottom));box-sizing:border-box}
 .fv::-webkit-scrollbar{display:none}
-/* (la barre des thèmes colle en haut ; son fond monte sous la barre de l'appli, pour que rien ne passe derrière) */
-.fv-filtres{position:sticky;top:calc(-60px - env(safe-area-inset-top));z-index:5;display:flex;gap:8px;margin-top:calc(-60px - env(safe-area-inset-top));padding:calc(68px + env(safe-area-inset-top)) 16px 10px;overflow-x:auto;scrollbar-width:none;background:linear-gradient(#0B0409 85%,rgba(11,4,9,0))}
+/* (le haut de l'écran, sous la barre de l'appli, reste sombre : rien n'y passe en glissant ; la barre des thèmes colle
+   juste dessous, « Quoi de neuf ? » au-dessus d'elle s'en va en glissant) */
+.fv-masque{position:sticky;top:calc(-60px - env(safe-area-inset-top));z-index:6;height:calc(60px + env(safe-area-inset-top));margin-top:calc(-60px - env(safe-area-inset-top));background:#0B0409;pointer-events:none}
+.fv-filtres{position:sticky;top:0;z-index:5;display:flex;gap:8px;padding:8px 16px 10px;overflow-x:auto;scrollbar-width:none;background:linear-gradient(#0B0409 85%,rgba(11,4,9,0))}
+.fv-pastille{display:flex;align-items:center;width:max-content;max-width:calc(100% - 32px);min-height:36px;margin:6px 16px 2px;padding:0 14px;box-sizing:border-box;border-radius:999px;background:#FF2E9A;color:#fff;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fv .qn{padding:6px 0 14px;scroll-snap-align:none}
 .fv-filtres::-webkit-scrollbar{display:none}
 .fv-filtres button{flex:none;min-height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(255,255,255,.06);color:#FBF3EA;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap}
 .fv-filtres button[aria-pressed="true"]{background:#FF2E9A;border-color:#FF2E9A;color:#fff}
@@ -892,5 +1129,23 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-infos{display:flex;flex-direction:column;gap:2px;padding:10px 16px 0;min-width:0}
 .fv-infos b{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
 .fv-infos small{font-size:12.5px;color:#C9AFC0}
-@media (prefers-reduced-motion:reduce){.fv-pop,.fv-dit,.fv-attente span,.fv-direct::before,.fv-gradin,.fv-parole{animation:none}}
+/* 🧭 (lot FV4) les séances de ses proches, un rendez-vous de Mes groupes */
+.fv-neige{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#1c0d18 0 2px,#2a1424 2px 4px)}
+.fv-rdv-e{position:absolute;inset:0;display:grid;place-items:center;font-size:72px;background:radial-gradient(circle,#3a1530,#170812)}
+.fv-devant{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;justify-content:center;gap:4px;padding:28px 8px 4px;background:linear-gradient(rgba(11,4,9,0),rgba(11,4,9,.78));pointer-events:none}
+.fv-devant-fig{display:flex;flex-direction:column;align-items:center;min-width:0;animation:fv-entre .4s ease-out backwards}
+.fv-devant-fig img{height:74px;width:auto;max-width:72px;object-fit:contain;-webkit-user-drag:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+.fv-devant-fig small{max-width:72px;font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.fv-autour-bas{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 16px 0;min-width:0}
+.fv-autour-bas>b{font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+.fv-autour-bas>p{margin:0;font-size:13.5px;line-height:1.4;color:#E6CFDC}
+.fv-autour-bas .fv-note{margin:0}
+.fv-autour-bas .fv-bouton{display:inline-flex;align-items:center;justify-content:center;padding:0 18px;font-size:15px;text-decoration:none;box-sizing:border-box}
+.fv-autour-bas .fv-bouton:disabled{opacity:.6;cursor:default}
+.fv-boutons{display:flex;flex-wrap:wrap;gap:8px}
+.fv-places{display:flex;flex-wrap:wrap;gap:4px}
+.fv-place{display:inline-flex;border-radius:50%;border:2px solid #F2C46B}
+.fv-place.libre{width:28px;height:28px;align-items:center;justify-content:center;border:2px dashed rgba(255,255,255,.3);color:#C9AFC0;font-size:13px}
+.fv-rdv-mot{font-size:13.5px;font-style:italic;color:#FBF3EA;quotes:"« " " »"}
+@media (prefers-reduced-motion:reduce){.fv-pop,.fv-dit,.fv-attente span,.fv-direct::before,.fv-gradin,.fv-parole,.fv-devant-fig{animation:none}}
 `;
