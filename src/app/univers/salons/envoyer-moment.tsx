@@ -4,7 +4,9 @@
  * 📸 ENVOIE TA RÉACTION (les grands moments ; maquette « Envoyer ma réaction », validée le 27/11 ;
  * `lib/direct/moment-partage.ts`). Le contenu de la feuille, ouverte depuis la carte sous ma figurine :
  *
- * - le serveur fabrique l'image story de ma réaction ; le téléphone, s'il sait filmer, en fait aussi la vidéo de
+ * - le serveur fabrique l'image story de ma réaction — ⚡ (audit UX, lot 4) dès ma réaction, pendant mon grand moment
+ *   (`preparerMoment`, un brouillon que la feuille garde d'un appel) ; sinon à l'ouverture de la feuille, comme avant ;
+ *   le téléphone, s'il sait filmer, en fait aussi la vidéo de
  *   4 secondes (`video-du-moment.ts`) pendant qu'on regarde l'image : « Image | Vidéo 4 s » ;
  * - un grand aperçu, puis WhatsApp, Story, TikTok, Autre : la feuille de partage du téléphone, AVEC le fichier (un site
  *   ne peut pas ouvrir lui-même la story d'Instagram ou TikTok : on y choisit l'appli). Sans feuille de partage pour un
@@ -17,13 +19,32 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { lienWhatsApp } from "@/lib/direct/carnet-proches";
-import { PHRASES_MOMENT as P, VOIX_MOMENT, minuteDuMoment } from "@/lib/direct/moment-partage";
+import { MOMENT_PARTAGE, PHRASES_MOMENT as P, VOIX_MOMENT, minuteDuMoment } from "@/lib/direct/moment-partage";
 import { MOMENTS, type CleMoment } from "@/lib/direct/grands-moments";
 import type { MomentPartage } from "@/lib/direct/moment-partage";
 import { POLICE_BULLE } from "./grand-moment";
 import { fabriquerVideoDuMoment, formatVideo } from "./video-du-moment";
 
 export type DemandeEnvoi = { video: { id: string; titre: string }; t: number; e: CleMoment; mot?: string };
+/** 📸 (audit UX, lot 4) ce que la feuille reçoit : la demande, et son brouillon s'il se prépare déjà (son identifiant) */
+export type Envoi = { demande: DemandeEnvoi; brouillon?: Promise<string | null> };
+
+const ROUTE_MOMENT = "/api/direct/moment";
+const corpsDe = (d: DemandeEnvoi) => ({ video: d.video.id, titre: d.video.titre, t: d.t, e: d.e, mot: d.mot ?? "" });
+const posterMoment = (corps: Record<string, unknown>) =>
+  fetch(ROUTE_MOMENT, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) })
+    .then(async (r) => ({ ok: r.ok, statut: r.status, j: ((await r.json().catch(() => null)) ?? {}) as { image?: string; lien?: string; moment?: MomentPartage; brouillon?: string; error?: string } }))
+    .catch(() => null);
+
+/**
+ * ⚡ (audit UX, lot 4 : 8,8 s d'attente) l'image se prépare dès ma réaction, pendant mon grand moment : un brouillon,
+ * que personne ne voit ; « Envoyer ta réaction » le garde. Rien : il ne s'est pas fait (la feuille le refera).
+ */
+export function preparerMoment(d: DemandeEnvoi): Promise<string | null> {
+  return posterMoment({ ...corpsDe(d), preparer: true }).then((r) => (r?.ok && r.j.brouillon ? r.j.brouillon : null));
+}
+/** (touchée encore, ×2 ×3 : la même émotion, sur la même vidéo, à quelques secondes — le même brouillon) */
+export const memeMoment = (a: DemandeEnvoi, b: DemandeEnvoi) => a.video.id === b.video.id && a.e === b.e && (a.mot ?? "") === (b.mot ?? "") && Math.abs(a.t - b.t) < MOMENT_PARTAGE.memeMomentS;
 
 type Fichier = { fichier: File; url: string };
 type Pret = { image: string; lien: string; fichier: Fichier | null; moment?: MomentPartage };
@@ -44,7 +65,7 @@ function enregistrer(f: Fichier) {
   a.click();
 }
 
-export function EnvoyerMoment({ demande }: { demande: DemandeEnvoi }) {
+export function EnvoyerMoment({ demande, brouillon }: Envoi) {
   const [etat, setEtat] = useState<"prepare" | Pret | { erreur: string }>("prepare");
   const [note, setNote] = useState("");
   const [video, setVideo] = useState<Video>(null);
@@ -64,8 +85,12 @@ export function EnvoyerMoment({ demande }: { demande: DemandeEnvoi }) {
     let fini = false;
     let url = "";
     void (async () => {
-      const r = await fetch("/api/direct/moment", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ video: demande.video.id, titre: demande.video.titre, t: demande.t, e: demande.e, mot: demande.mot ?? "" }) }).catch(() => null);
-      const j = (await r?.json().catch(() => null)) as { image?: string; lien?: string; moment?: MomentPartage; error?: string } | null;
+      // (⚡ son brouillon, préparé pendant le grand moment : on le garde ; il n'est plus là, ou rien ne s'est préparé : on
+      // la fait maintenant, comme avant — sauf « vingt par jour » : l'autre chemin dirait la même chose)
+      const id = brouillon ? await brouillon : null;
+      let r = id ? await posterMoment({ garder: id }) : null;
+      if (!r || (!r.ok && r.statut !== 429)) r = await posterMoment(corpsDe(demande));
+      const j = r?.j;
       if (fini) return;
       if (!r?.ok || !j?.image || !j.lien) return setEtat({ erreur: j?.error || P.rate });
       // (l'image en fichier : pour la feuille de partage du téléphone, et pour l'enregistrer)
@@ -75,13 +100,15 @@ export function EnvoyerMoment({ demande }: { demande: DemandeEnvoi }) {
       if (fini) return;
       url = b ? URL.createObjectURL(b) : "";
       setVideo(j.moment && formatVideo() ? "prepare" : null);
-      setEtat({ image: j.image, lien: j.lien, fichier: b ? { fichier: new File([b], "clikme-moment.png", { type: "image/png" }), url } : null, moment: j.moment });
+      // (⚡ en JPEG depuis le lot 4 de l'audit ; les moments d'avant, en PNG)
+      const jpeg = b?.type === "image/jpeg";
+      setEtat({ image: j.image, lien: j.lien, fichier: b ? { fichier: new File([b], jpeg ? "clikme-moment.jpg" : "clikme-moment.png", { type: jpeg ? "image/jpeg" : "image/png" }), url } : null, moment: j.moment });
     })();
     return () => {
       fini = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [demande]);
+  }, [demande, brouillon]);
 
   // (la vidéo de 4 secondes : le téléphone la fait pendant qu'on regarde l'image — le partage doit partir d'un toucher)
   const moment = etat !== "prepare" && !("erreur" in etat) ? etat.moment : undefined;

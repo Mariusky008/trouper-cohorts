@@ -27,6 +27,12 @@ export const MOMENT_PARTAGE = {
   /** (27 novembre 2026, le propriétaire : « je ne vois même pas ma réaction ») la pastille attend la fin de mon grand
    *  moment, puis reste 6 s */
   pastille: 6000,
+  /** 📸 (audit UX, lot 4) l'image se prépare pendant mon grand moment : quarante brouillons par jour au plus (au-delà,
+   *  elle se fait au toucher, comme avant), gardés une heure */
+  brouillonsParJour: 40,
+  brouillonMs: 3600_000,
+  /** (touchée encore, ×2 ×3 : la même émotion à moins de huit secondes, le même brouillon) */
+  memeMomentS: 8,
 } as const;
 
 /** Un moment envoyé : qui, quelle vidéo, à quelle seconde, quelle émotion, le mot de sa bulle. */
@@ -92,6 +98,8 @@ export const PHRASES_MOMENT = {
   aide: "Instagram et TikTok gardent l’image : l’adresse est écrite dessus.",
   trop: "Vingt images par jour : reviens demain 🙂",
   sansFigurine: "Il faut d’abord ta figurine.",
+  /** (📸 le brouillon n'est plus là : le téléphone refait l'image) */
+  plusPret: "Ce moment n’est plus prêt.",
   /** 🎙 « Dis-le » (V2) : sa voix dans la vidéo */
   disLe: "🎙 Dis-le",
   disLeSous: "3 s de ta voix, au moment où ta figurine explose",

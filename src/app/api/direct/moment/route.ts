@@ -3,10 +3,14 @@
 //
 // POST { video, titre, t, e, mot? } → { moment, image, lien } : l'image story de mon grand moment, fabriquée et gardée ;
 // son adresse (`/moment/<id>`). Sans compte : 401 ; sans figurine : 404 ; plus de vingt aujourd'hui : 429.
+// ⚡ (audit UX, lot 4) pendant mon grand moment :
+// POST { video, titre, t, e, mot?, preparer: true } → { brouillon } : la même image, préparée, montrée à personne.
+// POST { garder: <id> }                            → { moment, image, lien } : « Envoyer ta réaction » la garde ; 404 :
+//                                                    elle n'est plus là (le téléphone la refait comme avant).
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { creerMoment } from "@/lib/direct/moment-partage-serveur";
+import { creerMoment, garderMoment } from "@/lib/direct/moment-partage-serveur";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +22,9 @@ export async function POST(req: Request) {
   const moi = await habitantCourant(supabase);
   if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine sur ce téléphone." }, { status: 401, headers: sansCache });
   const p = (await req.json().catch(() => ({}))) as Record<string, unknown>;
-  const r = await creerMoment(supabase, moi, p, new URL(req.url).origin);
+  const origine = new URL(req.url).origin;
+  const r = p.garder !== undefined ? await garderMoment(supabase, moi, p.garder, origine) : await creerMoment(supabase, moi, p, origine, { brouillon: p.preparer === true });
   if (r.error !== undefined) return NextResponse.json({ error: r.error }, { status: r.statut, headers: sansCache });
+  if (p.preparer === true && p.garder === undefined) return NextResponse.json({ ok: true, brouillon: r.moment.id }, { headers: sansCache });
   return NextResponse.json({ ok: true, moment: r.moment, image: r.image, lien: r.lien }, { headers: sansCache });
 }
