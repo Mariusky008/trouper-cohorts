@@ -30,7 +30,7 @@
  * - en haut, la surprise d'une visite et « Quoi de neuf ? » (`quoi-de-neuf.tsx`), au-dessus du filtre ;
  * - entre les vidéos (« Tout » seulement), les séances de ses proches et un rendez-vous de Mes groupes (`filAvecAutour`).
  */
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ApercuVideo, secondeDeLApercu } from "./apercu-video";
 import { MEMOIRE_AUTOUR_VIDEOS, MEMOIRE_FIL_VIDEOS, ecrireMemoire, lireMemoire } from "./memoire-locale";
@@ -129,6 +129,32 @@ export function FilVideos({ onConversation }: { onConversation: (cle: string) =>
   // 🧭 (lot FV4) « Quoi de neuf ? », la surprise d'une visite, les séances de ses proches, un rendez-vous
   const [autour, setAutour] = useState<AutourDesVideos | null>(null);
   const [filtre, setFiltre] = useState<IdTheme | "tout">("tout");
+  // 🛋️ (lot FV6, le propriétaire : « quand on clique sur Entrer, la vidéo et le salon prennent tout l'écran […] quand on
+  // veut sortir, on glisse vers le bas et on retombe sur le fil ») la carte en plein écran ; où il en était dans le fil
+  const [plein, setPlein] = useState<string | null>(null);
+  const scrollAvant = useRef(0);
+  const ouvrirPlein = useCallback((id: string) => {
+    scrollAvant.current = boite.current?.scrollTop ?? 0;
+    setPlein(id);
+  }, []);
+  const fermerPlein = useCallback(() => setPlein(null), []);
+  // (le fil se replie sur la carte, ou revient où il en était ; le lecteur partagé se replace sur la vidéo)
+  const pleinAvant = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const b = boite.current;
+    if (!b || pleinAvant.current === plein) return;
+    b.scrollTo({ top: plein ? 0 : scrollAvant.current });
+    pleinAvant.current = plein;
+    window.dispatchEvent(new Event("resize"));
+    const t = window.setTimeout(() => window.dispatchEvent(new Event("resize")), 300);
+    return () => window.clearTimeout(t);
+  }, [plein]);
+  useEffect(() => {
+    if (!plein) return;
+    const touche = (e: KeyboardEvent) => e.key === "Escape" && setPlein(null);
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  }, [plein]);
   const [details, setDetails] = useState<Record<string, DetailsVideo>>({});
   const demandes = useRef(new Set<string>());
   const ecouteurs = useRef(new Map<string, Ecouteur>());
@@ -406,7 +432,7 @@ export function FilVideos({ onConversation }: { onConversation: (cle: string) =>
   const sansAge = Boolean(etat?.age);
 
   return (
-    <div className="fv" data-fil-videos ref={boite} data-apercu-scene>
+    <div className={`fv${plein ? " fv-plein" : ""}`} data-fil-videos data-plein={plein ?? undefined} ref={boite} data-apercu-scene>
       {/* (le haut de l'écran, sous la barre de l'appli : rien n'y passe en glissant) */}
       <div className="fv-masque" aria-hidden="true" />
       {autour?.surprise && !sansAge && (
@@ -486,6 +512,8 @@ export function FilVideos({ onConversation }: { onConversation: (cle: string) =>
               entrer={entrer}
               marquerDedans={marquerDedans}
               ecouterSalle={ecouterSalle}
+              plein={plein === x.c.id}
+              onPlein={(oui) => (oui ? ouvrirPlein(x.c.id) : fermerPlein())}
             />
           ),
         )}
@@ -640,6 +668,8 @@ function CarteRdv({ p, confirmer }: { p: PropositionGroupe; confirmer: (id: stri
 }
 
 type Pop = { k: number; prenom: string; figurine: string | null; e: string; direct?: boolean };
+/** Mon grand moment ; 🛋️ (lot FV6) salle ouverte : il part de mon fauteuil et prend la scène de la salle (sa taille, ma place) */
+type MomentToi = { id: string; cle: string; salle?: { L: number; H: number; de: { x: number; y: number; h: number } } };
 type Dit = { k: number; prenom: string; figurine: string | null; texte: string; proche: boolean; moi: boolean; part?: boolean; direct?: boolean };
 let numero = 0;
 
@@ -654,6 +684,8 @@ function Carte({
   entrer,
   marquerDedans,
   ecouterSalle,
+  plein,
+  onPlein,
 }: {
   c: CarteVideo;
   d: DetailsVideo | undefined;
@@ -665,13 +697,16 @@ function Carte({
   entrer: (id: string) => Promise<string | null>;
   marquerDedans: (id: string) => void;
   ecouterSalle: (id: string, f: EcouteurSalle | null) => void;
+  /** 🛋️ (lot FV6) la salle en plein écran */
+  plein: boolean;
+  onPlein: (oui: boolean) => void;
 }) {
   const art = useRef<HTMLElement>(null);
   const video = useRef<HTMLDivElement>(null);
   const [grand, setGrand] = useState(false);
   const [pops, setPops] = useState<Pop[]>([]);
   const [dits, setDits] = useState<Dit[]>([]);
-  const [moment, setMoment] = useState<{ id: string; cle: string } | null>(null);
+  const [moment, setMoment] = useState<MomentToi | null>(null);
   const [taille, setTaille] = useState<{ L: number; H: number } | null>(null);
   const [maReaction, setMaReaction] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -782,7 +817,17 @@ function Carte({
     const gm = momentDeReaction(cle);
     if (moi && gm) {
       const id = `${c.id}-${++numero}`;
-      setMoment({ id, cle });
+      // (🛋️ lot FV6, le propriétaire : « au lieu que ma figurine prenne la forme de l'animation, j'ai juste un émoticône et
+      // l'animation va sur la vidéo » — la salle ouverte, c'est ma figurine, dans son fauteuil, qui prend la scène)
+      const g = ouverte ? art.current?.querySelector<HTMLElement>(".fv-gradin") : null;
+      const place = g?.querySelector<HTMLElement>('[data-siege="toi"] .fv-assise');
+      let salleM: MomentToi["salle"];
+      if (g && place) {
+        const rg = g.getBoundingClientRect();
+        const rp = place.getBoundingClientRect();
+        if (rg.width > 0 && rg.height > 0) salleM = { L: rg.width, H: rg.height, de: { x: rp.left - rg.left + rp.width / 2, y: rp.bottom - rg.top, h: rp.height } };
+      }
+      setMoment({ id, cle, ...(salleM ? { salle: salleM } : {}) });
       window.setTimeout(() => setMoment((m) => (m?.id === id ? null : m)), 2600);
       // (📤 l'image se prépare tout de suite ; touchée encore, la même — la pastille arrive à la fin du moment, 6 s)
       const neuve: DemandeEnvoi = { video: { id: c.id, titre: c.titre }, t: Math.round(t * 10) / 10, e: gm.cle };
@@ -830,19 +875,49 @@ function Carte({
     majDetails(c.id, (x) => ({ ...x, coms: x.coms + 1, mots: [...x.mots, { id: j.ecrit!.id, q: "", prenom: "Toi", texte: t0, t, le: Date.now(), moi: true, proche: false, figurine: moi }] }));
   };
 
-  // 🛋️ (lot FV2) la salle, là maintenant ; dépliée seulement quand on y est (déplier, c'est entrer)
+  // 🛋️ (lot FV2) la salle, là maintenant ; dépliée seulement quand on y est (déplier, c'est entrer) — 🛋️ (lot FV6)
+  // dépliée, elle prend tout l'écran avec la vidéo ; replier (glisser vers le bas, « Replier ») ramène au fil
   const dedans = Boolean(salle?.moi);
-  const ouverte = deplie && dedans;
+  const ouverte = deplie && dedans && plein;
   const direct = enDirect(salle);
   const phraseLive = salle ? phraseDeLaSalle(salle.dedans.map((x) => x.prenom), salle.regardent, dedans) : null;
+  const replier = useCallback(() => {
+    setDeplie(false);
+    onPlein(false);
+  }, [onPlein]);
   const basculer = async () => {
-    if (ouverte) return setDeplie(false);
+    if (ouverte) return replier();
     setDeplie(true);
+    onPlein(true);
     const refus = await entrer(c.id);
     if (refus) {
-      setDeplie(false);
+      replier();
       setNote(refus);
     }
+  };
+  // (le fil l'a sortie du plein écran — Échap, une autre carte : elle se replie aussi)
+  useEffect(() => {
+    if (!plein) setDeplie(false);
+  }, [plein]);
+  // 👇 (lot FV6) glisser vers le bas, depuis le haut (la vidéo, la rangée) : la salle se replie, on retombe sur le fil
+  const glisse = useRef<{ y: number; dy: number } | null>(null);
+  const surDebut = (e: React.TouchEvent) => {
+    if (!ouverte || (e.target as HTMLElement).closest(".fv-gradin,.fv-actions,.fv-dire,input,textarea")) return;
+    glisse.current = { y: e.touches[0].clientY, dy: 0 };
+  };
+  // (c'est tout le fil qui descend — la carte, et le lecteur posé sur sa vidéo)
+  const scene = () => art.current?.closest<HTMLElement>("[data-fil-videos]") ?? null;
+  const surGlisse = (e: React.TouchEvent) => {
+    const g = glisse.current;
+    if (!g) return;
+    g.dy = Math.max(0, e.touches[0].clientY - g.y);
+    scene()?.style.setProperty("transform", g.dy ? `translateY(${Math.round(g.dy * 0.55)}px)` : "");
+  };
+  const surFin = () => {
+    const g = glisse.current;
+    glisse.current = null;
+    scene()?.style.removeProperty("transform");
+    if (g && g.dy > 90) replier();
   };
   // (la rangée : ceux qui ont réagi, toi d'abord si tu as réagi)
   const avecToi = Boolean(maReaction || d?.miennes.length);
@@ -853,7 +928,18 @@ function Carte({
   const sous = [c.chaine, vuesLisibles(c.vues)].filter(Boolean).join(" · ");
 
   return (
-    <article ref={art} className={`fv-carte${c.hauteur ? " haute" : ""}`} data-video={c.id} data-theme={c.theme} data-raison={c.raison.sorte}>
+    <article
+      ref={art}
+      className={`fv-carte${c.hauteur ? " haute" : ""}${ouverte ? " pleine" : ""}`}
+      data-video={c.id}
+      data-theme={c.theme}
+      data-raison={c.raison.sorte}
+      data-pleine={ouverte ? "1" : undefined}
+      onTouchStart={surDebut}
+      onTouchMove={surGlisse}
+      onTouchEnd={surFin}
+      onTouchCancel={surFin}
+    >
       <header className="fv-tete">
         {theme && (
           <span className="fv-theme">
@@ -894,7 +980,7 @@ function Carte({
             </p>
           ))}
         </div>
-        {moment && m && moi && taille && taille.L > 0 && taille.H > 0 && (
+        {moment && m && moi && !moment.salle && taille && taille.L > 0 && taille.H > 0 && (
           <div className="fv-moment" data-moment-toi={moment.cle}>
             <GrandMoment
               id={moment.id}
@@ -988,7 +1074,7 @@ function Carte({
       </button>
 
       {ouverte && salle && (
-        <Gradin salle={salle} d={d} moi={moi} monEmoji={monEmoji} paroles={paroles} emojis={emojis} onReplier={() => setDeplie(false)} />
+        <Gradin salle={salle} d={d} moi={moi} monEmoji={monEmoji} paroles={paroles} emojis={emojis} onReplier={replier} moment={moment} />
       )}
 
       <div className="fv-actions">
@@ -1080,6 +1166,7 @@ function Gradin({
   paroles,
   emojis,
   onReplier,
+  moment,
 }: {
   salle: SalleVue;
   d: DetailsVideo | undefined;
@@ -1088,7 +1175,10 @@ function Gradin({
   paroles: Record<string, string>;
   emojis: Record<string, string>;
   onReplier: () => void;
+  /** 🛋️ (lot FV6) mon grand moment, depuis mon fauteuil */
+  moment: MomentToi | null;
 }) {
+  const mS = moment?.salle ? momentDeReaction(moment.cle) : null;
   const ici = new Set(salle.dedans.map((x) => x.cle));
   const autres: (Siege | null)[] = [
     ...salle.dedans.map((x) => ({ cle: x.cle, prenom: x.prenom, figurine: x.figurine, la: true, quand: P.laMaintenant, proche: x.proche, emoji: emojis[x.cle] })),
@@ -1108,7 +1198,7 @@ function Gradin({
   const toi: Siege = { cle: "toi", prenom: P.toi, figurine: moi, la: true, quand: P.laMaintenant, proche: false, emoji: monEmoji };
   const fauteuil = (x: Siege | null, k: number) =>
     x ? (
-      <div key={x.cle} className={`fv-siege${x.la ? " la" : ""}${x.proche ? " proche" : ""}`} data-siege={x.cle}>
+      <div key={x.cle} className={`fv-siege${x.la ? " la" : ""}${x.proche ? " proche" : ""}${x.cle === "toi" && mS ? " en-scene" : ""}`} data-siege={x.cle}>
         <span className="fv-fauteuil" />
         {paroles[x.cle] && (
           <span className="fv-parole" data-parole>
@@ -1147,6 +1237,25 @@ function Gradin({
       <button type="button" className="fv-replier" data-replier onClick={onReplier}>
         {P.replierLaSalle}
       </button>
+      {moment?.salle && mS && moi && (
+        <div className="fv-moment" data-moment-toi={moment.cle} data-moment-salle>
+          <GrandMoment
+            id={moment.id}
+            m={mS}
+            L={moment.salle.L}
+            H={moment.salle.H}
+            vedettes={[
+              {
+                cle: "toi",
+                mot: motDuMoment(mS, moment.id),
+                de: moment.salle.de,
+                // eslint-disable-next-line @next/next/no-img-element
+                figure: (h: number) => <img src={moi} alt="" draggable={false} style={{ height: h, width: "auto" }} />,
+              },
+            ]}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -1326,5 +1435,56 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-place{display:inline-flex;border-radius:50%;border:2px solid #F2C46B}
 .fv-place.libre{width:28px;height:28px;align-items:center;justify-content:center;border:2px dashed rgba(255,255,255,.3);color:#C9AFC0;font-size:13px}
 .fv-rdv-mot{font-size:13.5px;font-style:italic;color:#FBF3EA;quotes:"« " " »"}
+/* 🛋️ (lot FV6) LA SALLE EN PLEIN ÉCRAN : le fil se replie sur la carte (le même lecteur continue de jouer), la vidéo en
+   haut, la salle qui prend la place qui reste, les réactions et « Dis un mot » en bas, sans défiler */
+.fv.fv-plein{z-index:45;overflow:hidden;padding:env(safe-area-inset-top) 0 0;overscroll-behavior:none}
+.fv.fv-plein>:not(.pleine):not([data-apercu-hote]){display:none!important}
+.fv-carte.pleine{display:flex;flex-direction:column;box-sizing:border-box;height:calc(100dvh - env(safe-area-inset-top));padding:4px 0 calc(8px + env(safe-area-inset-bottom));border:0;animation:fv-plein .25s ease-out}
+.fv.fv-plein{transition:transform .2s ease-out}
+.fv-carte.pleine::before{content:"";flex:none;display:block;width:44px;height:5px;margin:4px auto 8px;border-radius:3px;background:rgba(255,255,255,.28)}
+@keyframes fv-plein{from{opacity:.4}}
+.fv-carte.pleine .fv-tete,.fv-carte.pleine .fv-video,.fv-carte.pleine .fv-rangee,.fv-carte.pleine .fv-actions,.fv-carte.pleine .fv-dire{flex:none}
+.fv-carte.pleine .fv-video.haute{max-height:36dvh}
+.fv-carte.pleine .fv-video.recadree{aspect-ratio:16/9}
+.fv-carte.pleine .fv-grand,.fv-carte.pleine .fv-infos{display:none}
+.fv-carte.pleine .fv-gradin{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;margin:4px 0;padding:18px 8px 8px;overflow:hidden;animation:none}
+.fv-carte.pleine .fv-rang{gap:6px}
+.fv-carte.pleine .fv-siege{width:84px;min-height:132px}
+.fv-carte.pleine .fv-fauteuil{left:6px;right:6px;top:56px;height:42px;border-radius:16px 16px 9px 9px}
+.fv-carte.pleine .fv-assise{height:96px;max-width:84px}
+.fv-carte.pleine span.fv-assise{width:56px;height:56px;margin:22px 0 14px;font-size:18px}
+.fv-carte.pleine .fv-siege small{font-size:12px;max-width:82px}
+.fv-carte.pleine .fv-quand{font-size:10.5px}
+.fv-carte.pleine .fv-bulle{font-size:22px;top:-14px}
+.fv-carte.pleine .fv-rang.arriere{transform:scale(.8);margin-bottom:-14px}
+.fv-siege.en-scene .fv-assise{opacity:0}
+.fv-gradin .fv-moment{position:absolute;inset:0;z-index:6;pointer-events:none}
+.fv-carte.pleine .fv-replier{margin-top:4px}
+
+/* 🖥️ (lot FV6, le propriétaire : « en mode ordinateur, l'UX est très très mauvaise ») sur un ordinateur : le fil en une
+   colonne au milieu, une carte à la fois ; la salle, en plein écran, comme au cinéma — la vidéo en grand à gauche, la salle
+   à droite avec les réactions et « Dis un mot » */
+@media (min-width:1000px){
+.fv{padding-top:calc(76px + env(safe-area-inset-top));padding-left:max(16px,calc((100% - 660px) / 2));padding-right:max(16px,calc((100% - 660px) / 2));padding-bottom:calc(130px + env(safe-area-inset-bottom));scroll-snap-type:y proximity}
+.fv-masque{top:calc(-76px - env(safe-area-inset-top));height:calc(76px + env(safe-area-inset-top));margin-top:calc(-76px - env(safe-area-inset-top))}
+.fv-filtres{margin:0 -16px;padding-left:16px;padding-right:16px;flex-wrap:wrap;overflow:visible}
+.fv .qn{border-radius:18px}
+.fv-carte{margin:0 0 22px;padding:12px 0 18px;border:1px solid rgba(255,255,255,.07);border-radius:20px;background:#140910;overflow:hidden;scroll-snap-align:start;scroll-margin-top:calc(70px + env(safe-area-inset-top))}
+.fv-video.haute{max-height:calc(100dvh - 420px)}
+.fv-carte.pleine{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;grid-template-areas:"tete tete" "video rangee" "video gradin" "video actions" "video dire" "infos note";column-gap:28px;width:100%;max-width:1400px;height:100dvh;margin:0 auto;padding:22px 28px 22px;border:0;border-radius:0;background:radial-gradient(90% 70% at 30% 40%,rgba(255,46,154,.1),transparent 70%),#0B0409;overflow:hidden}
+.fv-carte.pleine::before{display:none}
+.fv.fv-plein{padding:0}
+.fv-carte.pleine .fv-tete{grid-area:tete;padding:0 0 12px;font-size:14px}
+.fv-carte.pleine .fv-video{grid-area:video;align-self:center;width:100%;border-radius:18px;max-height:calc(100dvh - 150px)}
+.fv-carte.pleine .fv-video.haute{width:auto;height:calc(100dvh - 150px);max-height:none;justify-self:center}
+.fv-carte.pleine .fv-infos{display:flex;grid-area:infos;padding:10px 0 0}
+.fv-carte.pleine .fv-rangee{grid-area:rangee;padding:4px 0}
+.fv-carte.pleine .fv-gradin{grid-area:gradin;margin:8px 0;border-radius:18px;border:1px solid rgba(255,255,255,.08)}
+.fv-carte.pleine .fv-actions{grid-area:actions;padding:8px 0 0;flex-wrap:wrap}
+.fv-carte.pleine .fv-dire{grid-area:dire;padding:8px 0 0}
+.fv-carte.pleine .fv-note,.fv-carte.pleine .fv-accord{grid-area:note;margin:8px 0 0}
+.fv-carte.pleine .fv-siege{width:80px}
+}
+@media (prefers-reduced-motion:reduce){.fv-carte.pleine{animation:none}.fv.fv-plein{transition:none}}
 @media (prefers-reduced-motion:reduce){.fv-envoi,.fv-envoi-temps,.fv-pop,.fv-dit,.fv-attente-tele::before,.fv-attente-tele b,.fv-attente-siege i,.fv-direct::before,.fv-gradin,.fv-parole,.fv-devant-fig{animation:none}}
 `;

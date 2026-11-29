@@ -45,7 +45,7 @@ Elle remplace le lot 3 de l'audit UX (les salons vides ; `docs/audit-ux.md`, sec
 | FV3 | La mesure, sans nom : pour chaque vidéo vue, qui déplie, qui réagit, qui écrit ; à lire dans l'admin | fait (section 7, PR #358) |
 | FV4 | Pour tous : « Quoi de neuf ? » et la surprise d'une visite en haut, les séances des proches et un rendez-vous de Mes groupes entre les vidéos ; `?fil=pieces` en secours | fait (section 8, PR #359) |
 | FV5 | Les retours du 29 novembre, première partie : l'attente au démarrage, le menu collé en bas, la salle qui se refermait, la réaction déformée, « Envoyer ta réaction » | fait (section 9) |
-| FV6 | Les retours du 29 novembre, seconde partie : la salle en plein écran, l'ordinateur | à faire |
+| FV6 | Les retours du 29 novembre, seconde partie : la salle en plein écran, l'ordinateur | fait (section 10) |
 
 ## 4. Le lot FV1 : ce qui est fait
 
@@ -341,3 +341,47 @@ grandissait jusqu'à couvrir la vidéo. Elle reste maintenant à la mesure de la
   - en revenant, le serveur lent : le fil de la dernière fois, tout de suite, sans l'attente ;
 - `navigateur/fil-salle.mjs` : deux pouls reviennent comme s'ils étaient partis avant « Entrer » ; la salle reste
   ouverte, elle y reste assise.
+
+## 10. Le lot FV6 : la salle en plein écran, et l'ordinateur
+
+Le propriétaire, le 29 novembre :
+- « la salle et les figurines sont toutes petites, et quand je réagis, au lieu que ma figurine prenne la forme de
+  l'animation, j'ai juste une émoticône, et l'animation va sur la vidéo » ;
+- son idée : « quand on clique sur Entrer, la vidéo et la salle prennent tout l'écran. Pour sortir de la salle, on glisse
+  vers le bas : la salle se replie et on retombe sur le fil » ;
+- « sur un ordinateur, l'UX est très très mauvaise ».
+
+Ce qui est fait (`fil-videos.tsx`) :
+
+**Sur un téléphone, « Entrer » ouvre la salle en plein écran** :
+- la vidéo en haut, puis la salle qui prend la place qui reste, puis les réactions et « Dis un mot », sans défiler ;
+- le menu du bas et le reste du fil s'effacent (`fv-plein`) ; l'appli garde l'endroit où il était dans le fil ;
+- les fauteuils sont plus grands : sa figurine passe de 62 à 96 points ;
+- la vidéo continue sans couper : c'est le même lecteur, qui suit sa nouvelle place.
+
+**Sa réaction, depuis son fauteuil** :
+- en plein écran, quand il réagit, sa figurine quitte son fauteuil et prend la scène de la salle, en grand (le grand moment
+  part de sa place, `MomentToi.salle`) ;
+- son fauteuil se vide le temps du moment ; rien ne passe sur la vidéo ;
+- dans le fil, sans la salle ouverte, le grand moment reste sur la vidéo, comme au lot FV5 ;
+- « Envoyer ta réaction » passe ensuite sur la vidéo, comme au lot FV5.
+
+**Revenir au fil** :
+- il glisse vers le bas (plus de 90 points), depuis la vidéo ou le haut de la salle : la salle se replie, il retombe sur le
+  fil, à l'endroit où il était ;
+- la petite barre en haut de la salle et « Replier » le font aussi ; sur un ordinateur, la touche Échap ;
+- replier ne le fait pas sortir de la salle : il y reste assis, comme quand il la repliait dans le fil.
+
+**Sur un ordinateur** (1000 points de large et plus) :
+- le fil tient en une colonne de 660 points au milieu, sous la barre du haut ; les vidéos en hauteur ne dépassent plus
+  l'écran ;
+- « Entrer » ouvre la salle comme au cinéma : la vidéo en grand à gauche, et à droite la salle, les réactions et
+  « Dis un mot », dans l'écran ; le menu ne passe plus dessus.
+
+**Les essais** (`navigateur/fil-salle.mjs`) :
+- sur un iPhone : la salle prend tout l'écran (une seule carte, rien dessous, le menu effacé), les réactions et « Dis un
+  mot » visibles sans défiler, sa figurine à 85 points au moins, la vidéo qui continue ; « Replier » ramène au fil ;
+- 😂 en plein écran : sa figurine prend la scène de la salle (plus de 150 points), son fauteuil vide, rien sur la vidéo ;
+- glisser vers le bas : la salle se replie, il retombe sur le fil, toujours dans la salle ;
+- sur un ordinateur (1280 × 860) : la colonne au milieu ; la vidéo à gauche, plus de 650 points, la salle à droite ; les
+  réactions dans l'écran ; le menu qui ne passe pas dessus ; Échap.
