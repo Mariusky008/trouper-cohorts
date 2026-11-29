@@ -141,3 +141,26 @@ pas lisible depuis la session qui l'a codé : le plan suivait cette doc).
     la vidéo refaite, et son son décodé : rien avant 1,4 s, sa voix après 1,6 s ; Réécouter (le son), Sans ma voix ;
   - `essai-expressions-figurine-route.mjs` : un moment de Léa garde sa figurine bouche ouverte (la même taille, sa tête
     qui parle) ; un moment inconnu : 404.
+
+## 8. ⚡ L'image du moment, prête au toucher (audit UX, lot 4, 29 novembre 2026)
+
+L'audit l'avait mesurée à 8,8 s : 6,9 s de fabrication (serveur réveillé), puis un PNG de 2,2 Mo.
+
+- **Le brouillon** (`preparerMoment`, `envoyer-moment.tsx` ; `POST /api/direct/moment { …, preparer: true }`) : dès ma
+  réaction, pendant mon grand moment, le salon fait préparer l'image. Touchée encore (×2 ×3 : la même émotion sur la même
+  vidéo, à moins de 8 s), c'est le même brouillon. La pastille « Envoyer ta réaction » ouvre la feuille, qui le garde
+  (`POST { garder: <id> }`, `garderMoment`) ; s'il n'est plus là, elle refait l'image comme avant.
+- **Ce qu'est un brouillon** :
+  - il ne se montre à personne : `lireMoment` l'ignore, donc ni son image, ni son aperçu, ni sa page ;
+  - il ne compte pas dans les vingt du jour, mais quarante brouillons par jour au plus (`MOMENT_PARTAGE.brouillonsParJour`) ;
+  - il se garde une heure au plus (`brouillonMs`) ;
+  - il n'y en a qu'un par personne (`moments/brouillons/<habitant>.json`) : le suivant efface le précédent, s'il n'a pas
+    été envoyé ;
+  - il part avec son compte, comme ses moments (sa fiche porte son identifiant).
+- **Le serveur** (`creerMoment`) :
+  - la miniature, les polices, sa figurine, son prénom et son compte partent ensemble ;
+  - la carte est dessinée sans la figurine, puis `sharp` la pose (entre ce qui jaillit et sa bulle, comme avant) ;
+  - l'image est en JPEG (`moments/<id>.jpg`, environ 120 Ko) ;
+  - les dépôts partent ensemble.
+  - Les moments d'avant gardent leur PNG : `imageDeMoment` lit le JPEG, sinon le PNG, et la route dit le bon type.
+- **Le téléphone** : le fichier partagé est `clikme-moment.jpg` (ou `.png` pour un moment d'avant).
