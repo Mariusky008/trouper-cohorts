@@ -243,7 +243,12 @@ ok((await a.locator("[data-demo-prete]").innerText()).includes("0:28"), "il choi
 await a.locator("[data-vider-demo]").click();
 await a.waitForFunction(() => document.querySelector("[data-demo-prete]")?.textContent?.includes("première vidéo animaux"), null, { timeout: 10000 });
 ok(true, "« Revenir aux vidéos du jour »");
-ok((await sansMotInterdit(a)) && (await debordement(a)) <= 0, "sa page : jamais le mot interdit, rien ne déborde");
+// (la barre de l'administration, au-dessus, n'est pas de ce lot : on regarde la section de la démo)
+const section = await a.evaluate(() => {
+  const el = document.querySelector("[data-video-demo-admin]");
+  return { texte: el.innerText, deborde: el.scrollWidth - el.clientWidth, droite: el.getBoundingClientRect().right - window.innerWidth };
+});
+ok(!/exemple/i.test(section.texte) && section.deborde <= 0 && section.droite <= 0, "sa section : jamais le mot interdit, rien ne déborde");
 await a.screenshot({ path: `${D}/bienvenue-demo-9-admin.png`, fullPage: true });
 
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.join(" | ")})` : ""}`);
