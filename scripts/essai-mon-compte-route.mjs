@@ -65,6 +65,9 @@ for (const c of [...sesFichiers, ...partages, ...aZoe, `${HUGO.id}/photo.jpg`]) 
 await json("moments/m0001.json", { id: "m0001", h: LEA.id });
 await json("moments/m0002.json", { id: "m0002", h: ZOE.id });
 await json("moments/m0003.json", { id: "m0003", h: LEA.id, brouillon: true });
+// (📸 « Mon Moment », M2 : les réponses à son moment partent avec lui ; sa réponse au moment de Zoé part, les autres restent)
+await json("moments/m0001-reponses.json", { reponses: [{ k: `h:${qZ}`, prenom: "Zoé", e: "rire", le: Date.now() }] });
+await json("moments/m0002-reponses.json", { reponses: [{ k: `h:${qL}`, prenom: "Léa", e: "choc", le: Date.now() }, { k: "v:0123456789abcdef", prenom: "Sami", e: "rire", le: Date.now() }], notifs: { jour: "2026-11-29", n: 2 } });
 await json(`profils/${cleProfil(HUGO.id)}.json`, { h: HUGO.id });
 await json(`${LEA.id}/proches.json`, { ids: [HUGO.id] });
 await json(`${HUGO.id}/proches.json`, { ids: [LEA.id] });
@@ -111,11 +114,13 @@ const secret = process.env.CRON_SECRET ? `?secret=${encodeURIComponent(process.e
 const c = await (await fetch(`${BASE}/api/cron/comptes-supprimes${secret}`)).json().catch(() => ({}));
 ok(c.ok === true && (c.reste ?? 0) === 0, `la tâche de nuit passe (${JSON.stringify(c)})`);
 const partagesRestants = [];
-for (const x of [...partages, "moments/m0001.json", "moments/m0003.json"]) if (await existe(x)) partagesRestants.push(x);
+for (const x of [...partages, "moments/m0001.json", "moments/m0001-reponses.json", "moments/m0003.json"]) if (await existe(x)) partagesRestants.push(x);
 ok(partagesRestants.length === 0, `ses mots, ses écrits, son passage au salon, sa place de groupe, sa figurine posée, ses moments : partis${partagesRestants.length ? ` (reste : ${partagesRestants.join(", ")})` : ""}`);
 const zoeRestants = [];
 for (const x of [...aZoe, "moments/m0002.json"]) if (!(await existe(x))) zoeRestants.push(x);
 ok(zoeRestants.length === 0, `tout ce qui est à Zoé reste${zoeRestants.length ? ` (parti : ${zoeRestants.join(", ")})` : ""}`);
+const repZoe = await lire("moments/m0002-reponses.json");
+ok(JSON.stringify((repZoe.reponses ?? []).map((x) => x.prenom)) === '["Sami"]' && repZoe.notifs?.n === 2, `📸 sa réponse au moment de Zoé part, celle de Sami reste (${JSON.stringify((repZoe.reponses ?? []).map((x) => x.prenom))})`);
 ok(!(await existe(`comptes-supprimes/${LEA.id}.json`)), "le balayage fini, son témoin part");
 
 console.log(echecs ? `\n${echecs} échec(s)` : "\nMon compte : tout est bon");

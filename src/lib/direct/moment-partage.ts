@@ -18,8 +18,10 @@ export const MOMENT_PARTAGE = {
   hauteur: 1920,
   /** le titre de la vidéo, sur l'image : 90 signes au plus */
   titre: 90,
-  /** la page du moment repart trois secondes avant */
-  avant: 3,
+  /** la page du moment repart quatre secondes avant (trois avant le 29 novembre 2026 : « Mon Moment », lot M1) */
+  avant: 4,
+  /** 📸 (M1) … et s'arrête quatre secondes après sa seconde : « ↻ Revoir », puis « Et toi ? » */
+  apres: 4,
   /** un moment s'efface au bout de trente jours */
   jours: 30,
   /** vingt images par jour et par personne */
@@ -42,7 +44,7 @@ export const idMomentValide = (x: unknown): x is string => typeof x === "string"
 export const idVideoValide = (x: unknown): x is string => typeof x === "string" && /^[A-Za-z0-9_-]{11}$/.test(x);
 export const cleMomentValide = (x: unknown): x is CleMoment => typeof x === "string" && x in MOMENTS;
 
-/** Le moment, sur YouTube : la vidéo, trois secondes avant. */
+/** Le moment, sur YouTube : la vidéo, quatre secondes avant. */
 export const lienYouTubeDuMoment = (video: string, t: number) => `https://www.youtube.com/watch?v=${encodeURIComponent(video)}&t=${Math.max(0, Math.floor(t) - MOMENT_PARTAGE.avant)}s`;
 /** Sa page sur ClikMe. */
 export const cheminDuMoment = (id: string) => `/moment/${id}`;
@@ -93,6 +95,8 @@ export const PHRASES_MOMENT = {
   etToi: "Et toi, tu réagis comment ?",
   regarde: "Regarde le moment avec ta figurine",
   voirYouTube: (minute: string) => `▶ Voir à ${minute} sur YouTube`,
+  /** 📸 (M1) la vidéo s'est arrêtée quatre secondes après sa réaction */
+  revoirEncore: "↻ Revoir",
   reagis: "✨ Réagis avec ta figurine",
   efface: "Ce moment s’est effacé (au bout de trente jours).",
   aide: "Instagram et TikTok gardent l’image : l’adresse est écrite dessus.",

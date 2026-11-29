@@ -1,16 +1,23 @@
 // 📸 UN MOMENT ENVOYÉ (`clikme.fr/moment/<id>`) — les grands moments, lot R3 (`lib/direct/moment-partage.ts`).
 //
 // Quelqu'un a réagi à une seconde d'une vidéo et l'a envoyé (WhatsApp, Instagram, TikTok…). Ici : son image (la
-// miniature de la vidéo puis la vidéo qui repart trois secondes avant, et sa figurine qui rejoue son grand moment — lot R4), « ▶ Voir à 2:47 sur YouTube » (trois secondes avant) et
-// « ✨ Réagis avec ta figurine ». L'aperçu du lien : la même image. Trente jours ; jamais dans les moteurs de recherche.
+// miniature de la vidéo puis la vidéo qui repart quatre secondes avant et s'arrête quatre secondes après, sa figurine
+// qui rejoue son grand moment — lots R4 et M1), puis « Et toi, tu aurais réagi comment ? » (lot M2, sans compte :
+// `et-toi.tsx`), « ✨ Crée ta figurine » et « ▶ Voir à 2:47 sur YouTube ». L'aperçu du lien : la même image. Trente
+// jours ; jamais dans les moteurs de recherche.
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { habitantCourant } from "@/lib/direct/habitant";
 import { APERCU, lireMoment } from "@/lib/direct/moment-partage-serveur";
+import { reponsesDuMoment } from "@/lib/direct/moment-reponses-serveur";
 import { PHRASES_MOMENT as P, lienYouTubeDuMoment, minuteDuMoment } from "@/lib/direct/moment-partage";
+import { REPONSES_MOMENT, type VueReponses } from "@/lib/direct/moment-reponses";
 import { MOMENTS } from "@/lib/direct/grands-moments";
 import { RejouerLeMoment } from "./rejouer";
+import { EtToi } from "./et-toi";
 
 export const dynamic = "force-dynamic";
 
@@ -54,19 +61,28 @@ export default async function PageMoment({ params }: { params: Promise<{ id: str
       </main>
     );
   const minute = minuteDuMoment(m.t);
+  // (📸 M2 : les réponses, et la mienne si j'ai déjà répondu — lues ici, la page arrive complète)
+  const sansReponses: VueReponses = { reponses: [], total: 0, auteur: false, habitant: false, mienne: null };
+  const depart = await (async () => {
+    try {
+      const supabase = createAdminClient();
+      const [moi, jar] = await Promise.all([habitantCourant(supabase).catch(() => null), cookies()]);
+      return (await reponsesDuMoment(supabase, m.id, { moi, visiteur: jar.get(REPONSES_MOMENT.cookie)?.value ?? null })) ?? sansReponses;
+    } catch {
+      return sansReponses;
+    }
+  })();
   return (
     <main className="mo" data-moment={m.id} style={{ ["--c" as string]: MOMENTS[m.e].couleur } as React.CSSProperties}>
       <h1>
         {MOMENTS[m.e].e} {P.aReagi(m.prenom, minute)}
       </h1>
       <RejouerLeMoment id={m.id} video={m.video} t={m.t} e={m.e} mot={m.mot} prenom={m.prenom} />
+      <EtToi id={m.id} prenom={m.prenom} e={m.e} depart={depart} />
       <div className="mo-boutons">
         <a className="mo-bouton" data-youtube href={lienYouTubeDuMoment(m.video.id, m.t)} target="_blank" rel="noopener noreferrer">
           {P.voirYouTube(minute)}
         </a>
-        <Link className="mo-bouton plein" data-reagis href="/collection">
-          {P.reagis}
-        </Link>
       </div>
       <style>{STYLES}</style>
     </main>

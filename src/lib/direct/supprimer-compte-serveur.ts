@@ -226,8 +226,14 @@ async function balayer(supabase: Supabase, h: string, t: Temoin, fin: number): P
           interrompu = true;
           break;
         }
-        const m = await lireJson<{ h?: string }>(supabase, f).catch(() => ({}) as { h?: string });
-        if (s(m.h) === h) {
+        const m: { h?: string; reponses?: { k?: string }[] } = await lireJson<{ h?: string; reponses?: { k?: string }[] }>(supabase, f).catch(() => ({}));
+        // (📸 « Mon Moment », M2 : ses réponses aux moments des autres partent ; celles des autres à ses moments partent
+        // avec eux, ci-dessous — `moments/<id>-reponses.json` commence comme sa fiche)
+        if (f.endsWith("-reponses.json")) {
+          // (sa clé là-dedans : « h:<qui8> », `moment-reponses-serveur.ts`)
+          const l = Array.isArray(m.reponses) ? m.reponses : [];
+          if (l.some((x) => x?.k === `h:${q}`) && (await ecrireJson(supabase, f, { ...m, reponses: l.filter((x) => x?.k !== `h:${q}`) }))) fichiers++;
+        } else if (s(m.h) === h) {
           const base = f.slice(0, -5);
           aEffacer.push(f, ...l.fichiers.filter((x) => x !== f && (x.startsWith(`${base}.`) || x.startsWith(`${base}-`))));
         }

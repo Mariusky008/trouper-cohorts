@@ -190,3 +190,46 @@ qui montent, un bleu calme ; elle penche doucement la tête (`penche`) ; la bull
 figurine faite avant : seule la réflexion se fait) ; `journee-figurine`, `ma-maison-humeur`, `mon-double` et
 `essai-mon-double-route` comptent huit expressions.
 
+## 10. 📸 « Mon Moment » : le moment, puis « Et toi ? » (lots M1 et M2, 29 novembre 2026)
+
+La réflexion du propriétaire sur la vidéo qu'on envoie sur WhatsApp, TikTok ou Instagram avec sa réaction, et son
+accord (« oui je suis d'accord avec toi ») : un **moment**, pas une vidéo entière ; celui qui le reçoit doit pouvoir
+**réagir sans compte** ; le compte vient après le plaisir, pas avant.
+
+**M1, le moment** (`app/moment/[id]/rejouer.tsx`, `MOMENT_PARTAGE.avant` et `.apres`) :
+- « ▶ Revoir le moment » : la vidéo repart **quatre secondes avant** sa seconde (trois avant ce lot ; le lien YouTube aussi) ;
+- à sa seconde, sa figurine prend la scène (comme avant) ;
+- **quatre secondes après**, la vidéo s'arrête ; « ↻ Revoir » paraît sur la vidéo (un nouveau lecteur repart quatre secondes avant) ;
+- « Et toi ? » s'allume dessous (l'événement `FIN_DU_MOMENT`) et vient sous les yeux.
+
+**M2, « Et toi, tu aurais réagi comment ? »** (`app/moment/[id]/et-toi.tsx`, `lib/direct/moment-reponses.ts`,
+`moment-reponses-serveur.ts`, `GET|POST /api/direct/moment/<id>/reponses`) :
+- **cinq réactions** à toucher : 😂 le fou rire, 😱 le choc, 🤔 la réflexion, ❤️ j'adore, 😢 la tristesse ;
+- **sans compte** : son prénom suffit (vingt signes, relu comme ce qu'on dit dans un salon : pas de lien, de numéro,
+  d'adresse, de réseau social, de mots interdits). Celui qui a sa figurine n'écrit rien : c'est le prénom de sa figurine ;
+- puis « Ta réaction est partie chez Léa ✓ », **sa réaction à côté de celle de son ami** (« 😂 Léa · 😱 Toi »), et
+  « ✨ Crée ta figurine : la prochaine fois, c'est ta tête qui réagit » (en rose ; « ✨ Réagis avec ta figurine » pour
+  qui en a une) ;
+- revenu sur la page : « Tu as réagi : 😱 Le choc » ; « Changer ma réaction » (son prénom reste) ;
+- dessous, « Ils ont réagi aussi » : le compte de chaque réaction (« 😂 12 · 😱 3 ») et douze prénoms, puis « +N » ;
+- **son ami est prévenu** (« Sami a réagi à ton moment 😱 », l'interrupteur « Quand on me répond ») à la première
+  réponse de chacun, pas quand on change d'avis ; dix fois par jour et par moment au plus ;
+- sur sa propre page, celui qui l'a envoyé voit « Ce qu'ils ont répondu », sans « Et toi ? ».
+
+**Les règles** :
+- une réponse par personne et par moment ; soixante au plus par moment ;
+- le visiteur sans compte est reconnu par un cookie `clikme_visiteur` (seize signes au hasard, rien d'autre ; httpOnly,
+  un an), posé à sa première réponse ;
+- la page ne reçoit que des prénoms, des émotions et des heures, jamais une clé ;
+- rangement : `moments/<id>-reponses.json`, à côté de la fiche. Les réponses partent avec le moment quand son auteur
+  supprime son compte ; celui qui supprime le sien retire ses réponses aux moments des autres (le balayage y cherche
+  « h:<qui8> »). Elles ne se montrent plus après trente jours, comme le moment.
+
+**Les essais** :
+- `essai-moment-reponses-route.mjs` : sans compte, le cookie, la notification, changer d'avis, Hugo et sa figurine,
+  les refus, son propre moment, soixante, dix notifications, la page ;
+- `navigateur/moment-reponses.mjs` (un iPhone, YouTube simulé) : quatre secondes avant, la pause quatre secondes après,
+  « ↻ Revoir », « Et toi ? », la réponse, revenu, changer d'avis, la page de Léa ;
+- `essai-mon-compte-route.mjs` : les réponses partent avec le compte.
+
+**Reste (M3)** : l'aperçu du lien qui annonce « Et toi ? », et la vidéo verticale de 4 à 10 secondes autour de la réaction.
