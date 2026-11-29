@@ -285,3 +285,57 @@ export async function salonEssai(supabase: Supabase): Promise<SalonEssai> {
     video: selection?.videos?.[0]?.id ?? null,
   };
 }
+
+// ═══ 👋 LA DÉMO DE LA BIENVENUE (l'audit UX, lot 2 ; `bienvenue-demo-serveur.ts`) ═══
+// Le propriétaire, le 29 novembre 2026 : « la figurine où je suis assis dans mon fauteuil, et les 7 autres figurines qu'on
+// a créées » — ses amis sont d'accord pour qu'elles apparaissent dans la bienvenue. Leurs figurines seulement (jamais une
+// photo : elle s'efface dès la figurine faite), et leur prénom. Rien n'est écrit ici.
+
+/** Une figurine de la démo : ses fichiers (des noms, que la route publique de la démo sert), sa tête et ses expressions. */
+export type FigurineDeLaDemo = {
+  id: string;
+  prenom: string;
+  moi: boolean;
+  ratio: number;
+  corps: string;
+  tete: string;
+  boite: [number, number, number, number];
+  pivot: [number, number];
+  expressions: Partial<Record<ExpressionVisage, string>>;
+};
+/** Les figurines prêtes (découpées), « moi » d'abord. */
+export async function figurinesDeLaDemo(supabase: Supabase): Promise<FigurineDeLaDemo[]> {
+  const fiches = await lesPersonnes(supabase);
+  const l = await Promise.all(
+    fiches.map(async (f): Promise<FigurineDeLaDemo | null> => {
+      const d = depotDans(supabase, dossier(f.id));
+      const noms = await d.lister().catch(() => [] as string[]);
+      if (!noms.includes("reperes.json") || !noms.includes("corps.png") || !noms.includes("tete.png")) return null;
+      const r = json(await d.lire("reperes.json").catch(() => null)) as unknown as ReperesEssai;
+      if (!r.reperes || !Array.isArray(r.reperes.tete) || !Array.isArray(r.reperes.pivot) || !(Number(r.ratio) > 0)) return null;
+      const expressions: FigurineDeLaDemo["expressions"] = {};
+      for (const e of EXPRESSIONS_VISAGE) if (noms.includes(nomTete(e.cle))) expressions[e.cle] = nomTete(e.cle);
+      return {
+        id: f.id,
+        prenom: f.prenom,
+        moi: f.moi,
+        ratio: Number(r.ratio),
+        corps: noms.includes(CORPS_SANS_TETE) ? CORPS_SANS_TETE : "corps.png",
+        tete: "tete.png",
+        boite: r.reperes.tete as FigurineDeLaDemo["boite"],
+        pivot: r.reperes.pivot as FigurineDeLaDemo["pivot"],
+        expressions,
+      };
+    }),
+  );
+  const prets = l.filter((x): x is FigurineDeLaDemo => x !== null);
+  return [...prets.filter((x) => x.moi), ...prets.filter((x) => !x.moi)];
+}
+/** Les seuls fichiers que la démo sert : le corps, la tête, ses expressions. */
+const FICHIER_DEMO = /^(corps|corps-sans-tete|tete|tete-(sourire|rire|surprise|bof|grimace))\.png$/;
+/** Un fichier d'une figurine de la démo (une personne de l'essai, un nom permis), sinon rien. */
+export async function fichierDeLaDemo(supabase: Supabase, id: unknown, nom: unknown): Promise<Buffer | null> {
+  if (!idValide(id) || typeof nom !== "string" || !FICHIER_DEMO.test(nom)) return null;
+  if (!(await lireFiche(supabase, id))) return null;
+  return depotDans(supabase, dossier(id)).lire(nom).catch(() => null);
+}
