@@ -116,7 +116,7 @@ export const STYLES_GRAND_MOMENT = `
 .gm-niv{position:relative;display:flex;align-items:flex-end;justify-content:center;height:100%;transform-origin:50% 100%;transition:transform .28s cubic-bezier(.2,.9,.3,1.4)}
 .gm-aura{position:absolute;left:-28%;right:-28%;bottom:-4%;top:-10%;border-radius:50%;background:radial-gradient(closest-side,var(--c),color-mix(in srgb,var(--c) 40%,transparent) 55%,transparent);filter:blur(16px);animation:gm-aura .9s ease-in-out infinite alternate}
 .gm-fig{position:relative;display:block;transform-origin:50% 100%;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--c) 70%,transparent)) drop-shadow(0 10px 14px rgba(0,0,0,.55))}
-.gm-fig img{display:block;height:100%;width:auto}
+.gm-fig img{display:block;height:100%;width:auto;max-width:none}
 .gm-fig.sautille{animation:gm-sautille .42s ease-in-out .55s 6}
 .gm-fig.flotte{animation:gm-flotte .9s ease-in-out .55s 3 alternate}
 .gm-fig.bondit{animation:gm-bondit .5s cubic-bezier(.2,.9,.3,1.4) .5s 1}

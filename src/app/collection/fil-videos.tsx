@@ -37,7 +37,7 @@ import { MEMOIRE_AUTOUR_VIDEOS, MEMOIRE_FIL_VIDEOS, ecrireMemoire, lireMemoire }
 import { EnvoyerMoment, memeMoment, preparerMoment, type DemandeEnvoi, type Envoi } from "@/app/univers/salons/envoyer-moment";
 import { MOMENT_PARTAGE, PHRASES_MOMENT, minuteDuMoment } from "@/lib/direct/moment-partage";
 import { OngletVisible } from "./guide";
-import { accordDonne, donnerAccord } from "./discussion-video";
+import { DiscussionVideoEcran, accordDonne, donnerAccord } from "./discussion-video";
 import { QuoiDeNeuf } from "./quoi-de-neuf";
 import { ouvrirHumeurDuJour } from "./rituel";
 import { GrandMoment } from "@/app/univers/salons/grand-moment";
@@ -675,7 +675,7 @@ function CarteRdv({ p, confirmer }: { p: PropositionGroupe; confirmer: (id: stri
 
 type Pop = { k: number; prenom: string; figurine: string | null; e: string; direct?: boolean };
 /** Mon grand moment ; 🛋️ (lot FV6) salle ouverte : il part de mon fauteuil et prend la scène de la salle (sa taille, ma place) */
-type MomentToi = { id: string; cle: string; salle?: { L: number; H: number; de: { x: number; y: number; h: number } } };
+type MomentToi = { id: string; cle: string; salle?: { L: number; H: number; /** (lot FV8) sa scène, posée à cette hauteur dans la salle */ haut: number; de: { x: number; y: number; h: number } } };
 type Dit = { k: number; prenom: string; figurine: string | null; texte: string; proche: boolean; moi: boolean; part?: boolean; direct?: boolean };
 let numero = 0;
 
@@ -770,6 +770,8 @@ function Carte({
   }, []);
   // 🪪 (lot FV7) la fiche d'une figurine de la salle, et ceux qu'il ne veut plus voir (tout de suite, sans attendre le pouls)
   const [fiche, setFiche] = useState<Siege | null>(null);
+  // 💬 (lot FV8) la discussion de la vidéo, dans une feuille
+  const [discussion, setDiscussion] = useState(false);
   const [caches, setCaches] = useState<string[]>([]);
 
   // ⏱️ à chaque seconde de la vidéo qui joue : ce qui s'est passé à ce moment-là chez ceux d'avant
@@ -846,7 +848,13 @@ function Carte({
       if (g && place) {
         const rg = g.getBoundingClientRect();
         const rp = place.getBoundingClientRect();
-        if (rg.width > 0 && rg.height > 0) salleM = { L: rg.width, H: rg.height, de: { x: rp.left - rg.left + rp.width / 2, y: rp.bottom - rg.top, h: rp.height } };
+        // (🛋️ lot FV8, le propriétaire : « quand je réagis, la figurine est allongée » — sur un ordinateur, la salle est haute et
+        // étroite : la scène reste à la mesure de sa largeur, posée au-dessus de son fauteuil)
+        if (rg.width > 0 && rg.height > 0) {
+          const H = Math.min(rg.height, Math.round(rg.width * 1.25));
+          const haut = Math.max(0, Math.min(rg.height - H, Math.round(rp.bottom - rg.top + 16 - H)));
+          salleM = { L: rg.width, H, haut, de: { x: rp.left - rg.left + rp.width / 2, y: rp.bottom - rg.top - haut, h: rp.height } };
+        }
       }
       setMoment({ id, cle, ...(salleM ? { salle: salleM } : {}) });
       window.setTimeout(() => setMoment((m) => (m?.id === id ? null : m)), 2600);
@@ -1118,7 +1126,18 @@ function Carte({
             {r.e}
           </button>
         ))}
-        <a className="fv-com" href={lienDiscussion(c.id)} data-discussion-video={c.id} aria-label={P.discussion}>
+        <a
+          className="fv-com"
+          href={lienDiscussion(c.id)}
+          data-discussion-video={c.id}
+          aria-label={P.discussion}
+          onClick={(e) => {
+            // (💬 lot FV8 : la discussion s'ouvre dans une feuille, sans quitter la vidéo ; un clic du milieu ou avec ⌘ : la page)
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            setDiscussion(true);
+          }}
+        >
           💬 {d?.coms ? d.coms : ""}
         </a>
       </div>
@@ -1160,6 +1179,7 @@ function Carte({
         {sous && <small>{sous}</small>}
       </div>
       {envoi && <FeuilleEnvoi envoi={envoi} onFermer={() => setEnvoi(null)} />}
+      {discussion && <FeuilleDiscussion video={c.id} onFermer={() => setDiscussion(false)} />}
       {fiche && <FeuilleFiche x={fiche} video={c.id} mots={d?.mots ?? []} onFermer={() => setFiche(null)} onGeste={(x, cle) => void faireGeste(x, cle)} onCacher={(x) => setCaches((l) => [...l, x.cle])} />}
     </article>
   );
@@ -1184,6 +1204,40 @@ function FeuilleEnvoi({ envoi, onFermer }: { envoi: Envoi; onFermer: () => void 
           ✕
         </button>
         <EnvoyerMoment demande={envoi.demande} brouillon={envoi.brouillon} />
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/**
+ * 💬 (lot FV8, le propriétaire : « au lieu d'une nouvelle page qui me fait sortir de l'endroit où je suis, les messages
+ * s'ouvrent dans une pop-up, comme sur Instagram, en mode téléphone et ordinateur ») LA DISCUSSION DE LA VIDÉO, DANS UNE
+ * FEUILLE : sur un téléphone, elle monte du bas (les trois quarts de l'écran, la vidéo continue au-dessus) ; sur un
+ * ordinateur, une fenêtre au milieu. Son titre, ✕ pour fermer (et Échap), l'écriture en bas.
+ */
+function FeuilleDiscussion({ video, onFermer }: { video: string; onFermer: () => void }) {
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      onFermer();
+    };
+    window.addEventListener("keydown", touche, true);
+    return () => window.removeEventListener("keydown", touche, true);
+  }, [onFermer]);
+  return createPortal(
+    <div className="fv-voile fv-voile-discussion" data-feuille-discussion={video} onClick={(e) => e.target === e.currentTarget && onFermer()}>
+      <div className="fv-feuille fv-discussion" role="dialog" aria-modal="true" aria-label={P.discussion}>
+        <header className="fv-discussion-tete">
+          <button type="button" className="fv-discussion-fermer" aria-label={P.fermer} onClick={onFermer} data-fermer-discussion>
+            ✕
+          </button>
+          <b>{P.discussion}</b>
+        </header>
+        <div className="fv-discussion-corps">
+          <DiscussionVideoEcran video={video} enFeuille onFermer={onFermer} />
+        </div>
       </div>
     </div>,
     document.body,
@@ -1504,7 +1558,7 @@ function Gradin({
         {P.replierLaSalle}
       </button>
       {moment?.salle && mS && moi && (
-        <div className="fv-moment" data-moment-toi={moment.cle} data-moment-salle>
+        <div className="fv-moment" data-moment-toi={moment.cle} data-moment-salle style={{ top: moment.salle.haut, height: moment.salle.H }}>
           <GrandMoment
             id={moment.id}
             m={mS}
@@ -1682,6 +1736,15 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-feuille{position:relative;box-sizing:border-box;width:100%;max-width:520px;max-height:88dvh;overflow:auto;padding:22px 18px calc(22px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#21101a;color:#FFF4E6;font-family:var(--font-clikme),Poppins,system-ui,sans-serif}
 .fv-feuille-fermer{position:absolute;right:10px;top:10px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#FFF4E6;font:inherit;font-size:16px;cursor:pointer}
 @media (min-width:760px){.fv-voile{align-items:center}.fv-feuille{border-radius:22px}}
+.fv-voile-discussion{align-items:flex-end}
+.fv-discussion{display:flex;flex-direction:column;height:78dvh;max-height:78dvh;padding:0;overflow:hidden}
+.fv-discussion::before{content:"";flex:none;display:block;width:40px;height:5px;margin:8px auto 0;border-radius:3px;background:rgba(255,255,255,.25)}
+.fv-discussion-tete{position:relative;flex:none;display:flex;align-items:center;justify-content:center;min-height:46px;padding:0 52px;border-bottom:1px solid rgba(255,255,255,.08)}
+.fv-discussion-tete b{font-size:16px}
+.fv-discussion-fermer{position:absolute;left:8px;top:50%;width:40px;height:40px;margin-top:-20px;border:0;border-radius:50%;background:none;color:#FFF4E6;font:inherit;font-size:18px;cursor:pointer}
+.fv-discussion-fermer:hover{background:rgba(255,255,255,.08)}
+.fv-discussion-corps{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 14px 0}
+@media (min-width:760px){.fv-voile-discussion{align-items:center}.fv-discussion{width:min(640px,calc(100% - 48px));max-width:640px;height:min(820px,86dvh);max-height:86dvh;border-radius:18px}.fv-discussion::before{display:none}.fv-discussion-tete{min-height:54px}}
 .fv-siege.touchable{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fv-siege.touchable:focus-visible{outline:2px solid #FF8FCB;outline-offset:2px;border-radius:12px}
 .fv-fiche-tete{display:flex;align-items:flex-end;gap:14px;margin:0 36px 12px 0}
@@ -1737,7 +1800,10 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-carte.pleine::before{content:"";flex:none;display:block;width:44px;height:5px;margin:4px auto 8px;border-radius:3px;background:rgba(255,255,255,.28)}
 @keyframes fv-plein{from{opacity:.4}}
 .fv-carte.pleine .fv-tete,.fv-carte.pleine .fv-video,.fv-carte.pleine .fv-rangee,.fv-carte.pleine .fv-actions,.fv-carte.pleine .fv-dire{flex:none}
-.fv-carte.pleine .fv-video.haute{max-height:36dvh}
+/* (🛋️ lot FV8, le propriétaire : « quand je clique sur Entrer, il n'y a que les figurines, on ne voit plus du tout la vidéo » —
+   une vidéo en hauteur, centrée dans la colonne, n'avait plus de largeur : elle s'écrasait à rien. Sa hauteur est donnée, sa
+   largeur en découle) */
+.fv-carte.pleine .fv-video.haute{align-self:center;width:auto;height:min(46dvh,calc(100dvh - 420px));max-height:none}
 .fv-carte.pleine .fv-video.recadree{aspect-ratio:16/9}
 .fv-carte.pleine .fv-grand,.fv-carte.pleine .fv-infos{display:none}
 .fv-carte.pleine .fv-gradin{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;margin:4px 0;padding:18px 8px 8px;overflow:hidden;animation:none}
@@ -1752,7 +1818,9 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-carte.pleine .fv-rang.arriere{transform:scale(.8);margin-bottom:-14px}
 .fv-siege.en-scene .fv-assise{opacity:0}
 .fv-gradin .fv-moment{position:absolute;inset:0;z-index:6;pointer-events:none}
-.fv-carte.pleine .fv-replier{margin-top:4px}
+.fv-gradin .fv-moment[data-moment-salle]{bottom:auto}
+/* (lot FV8 : en plein écran, « Replier ▴ » est déjà en haut de la salle, et on glisse vers le bas : le bouton du bas, coupé, part) */
+.fv-carte.pleine .fv-replier{display:none}
 
 /* 🖥️ (lot FV6, le propriétaire : « en mode ordinateur, l'UX est très très mauvaise ») sur un ordinateur : le fil en une
    colonne au milieu, une carte à la fois ; la salle, en plein écran, comme au cinéma — la vidéo en grand à gauche, la salle
@@ -1760,11 +1828,11 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 @media (min-width:1000px){
 .fv{padding-top:calc(76px + env(safe-area-inset-top));padding-left:max(16px,calc((100% - 660px) / 2));padding-right:max(16px,calc((100% - 660px) / 2));padding-bottom:calc(130px + env(safe-area-inset-bottom));scroll-snap-type:y proximity}
 .fv-masque{top:calc(-76px - env(safe-area-inset-top));height:calc(76px + env(safe-area-inset-top));margin-top:calc(-76px - env(safe-area-inset-top))}
-.fv-filtres{margin:0 -16px;padding-left:16px;padding-right:16px;flex-wrap:wrap;overflow:visible}
+.fv-filtres{margin:0 -16px;padding-left:16px;padding-right:16px}
 .fv .qn{border-radius:18px}
 .fv-carte{margin:0 0 22px;padding:12px 0 18px;border:1px solid rgba(255,255,255,.07);border-radius:20px;background:#140910;overflow:hidden;scroll-snap-align:start;scroll-margin-top:calc(70px + env(safe-area-inset-top))}
 .fv-video.haute{max-height:calc(100dvh - 420px)}
-.fv-carte.pleine{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;grid-template-areas:"tete tete" "video rangee" "video gradin" "video actions" "video dire" "infos note";column-gap:28px;width:100%;max-width:1400px;height:100dvh;margin:0 auto;padding:22px 28px 22px;border:0;border-radius:0;background:radial-gradient(90% 70% at 30% 40%,rgba(255,46,154,.1),transparent 70%),#0B0409;overflow:hidden}
+.fv-carte.pleine{display:grid;grid-template-columns:minmax(0,1fr) 460px;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;grid-template-areas:"tete tete" "video rangee" "video gradin" "video actions" "video dire" "infos note";column-gap:28px;width:100%;max-width:1400px;height:100dvh;margin:0 auto;padding:22px 28px 22px;border:0;border-radius:0;background:radial-gradient(90% 70% at 30% 40%,rgba(255,46,154,.1),transparent 70%),#0B0409;overflow:hidden}
 .fv-carte.pleine::before{display:none}
 .fv.fv-plein{padding:0}
 .fv-carte.pleine .fv-tete{grid-area:tete;padding:0 0 12px;font-size:14px}
@@ -1776,7 +1844,23 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-carte.pleine .fv-actions{grid-area:actions;padding:8px 0 0;flex-wrap:wrap}
 .fv-carte.pleine .fv-dire{grid-area:dire;padding:8px 0 0}
 .fv-carte.pleine .fv-note,.fv-carte.pleine .fv-accord{grid-area:note;margin:8px 0 0}
-.fv-carte.pleine .fv-siege{width:80px}
+/* (🛋️ lot FV8, le propriétaire : « les figurines sont toutes petites par rapport à l'espace qu'il y a ») */
+.fv-carte.pleine .fv-rang{gap:10px}
+.fv-carte.pleine .fv-siege{width:100px;min-height:176px}
+.fv-carte.pleine .fv-fauteuil{left:8px;right:8px;top:80px;height:56px}
+.fv-carte.pleine .fv-assise{height:128px;max-width:100px}
+.fv-carte.pleine span.fv-assise{width:68px;height:68px;margin:30px 0 18px;font-size:22px}
+.fv-carte.pleine .fv-siege small{font-size:13px;max-width:98px}
+.fv-carte.pleine .fv-bulle{font-size:26px;top:-16px}
+.fv-carte.pleine .fv-rang.arriere{transform:scale(.86);margin-bottom:-10px}
+}
+/* 🖥️ (lot FV8, le propriétaire : « les thèmes prennent trop d'espace et ce n'est pas beau ») sur un grand écran : les thèmes
+   passent à gauche du fil, en colonne, au lieu de trois lignes de boutons au-dessus des vidéos */
+@media (min-width:1180px){
+.fv-filtres{position:fixed;top:calc(96px + env(safe-area-inset-top));left:max(16px,calc((100% - 660px) / 2 - 204px));z-index:6;flex-direction:column;align-items:stretch;gap:2px;width:184px;max-height:calc(100dvh - 230px);margin:0;padding:8px;overflow-x:hidden;overflow-y:auto;border:1px solid rgba(255,255,255,.07);border-radius:18px;background:rgba(20,9,16,.86)}
+.fv-filtres button{min-height:38px;padding:0 12px;border:0;border-radius:12px;background:none;text-align:left;color:#E9D6E1}
+.fv-filtres button:hover{background:rgba(255,255,255,.06)}
+.fv-filtres button[aria-pressed="true"]{background:#FF2E9A;color:#fff}
 }
 @media (prefers-reduced-motion:reduce){.fv-carte.pleine{animation:none}.fv.fv-plein{transition:none}}
 @media (prefers-reduced-motion:reduce){.fv-envoi,.fv-envoi-temps,.fv-pop,.fv-dit,.fv-attente-tele::before,.fv-attente-tele b,.fv-attente-siege i,.fv-direct::before,.fv-gradin,.fv-parole,.fv-devant-fig{animation:none}}
