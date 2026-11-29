@@ -116,7 +116,7 @@ const get = async (chemin, q) => {
 
 // ═══ LÉA OUVRE L'APPLI : SES SEPT EXPRESSIONS ═══
 const K = empreinte(`${LEA.id}/perso/v1/assise.png`);
-const SEPT = ["sourire", "rire", "surprise", "bof", "grimace", "triste", "fache"];
+const SEPT = ["sourire", "rire", "surprise", "bof", "grimace", "triste", "fache", "reflechi"];
 const ADRESSE = /^\/api\/direct\/salon\/fichier\/[0-9a-f]{32}-\d+\.webp$/;
 const avant = (await expressionsIA()).length;
 ok((await get("/api/direct/ma-figurine", LEA)).statut === 200, "Léa ouvre l'appli");
@@ -124,9 +124,9 @@ const etat = await attendreQue(async () => {
   const e = await lire(`${LEA.id}/calques/${K}-expressions.json`);
   return e?.le ? e : null;
 }, 90000);
-ok(SEPT.every((e) => ADRESSE.test(etat?.tetes?.[e] ?? "")), `ses sept expressions, à adresse stable (${Object.keys(etat?.tetes ?? {}).join(", ")})`);
+ok(SEPT.every((e) => ADRESSE.test(etat?.tetes?.[e] ?? "")), `ses huit expressions, à adresse stable (${Object.keys(etat?.tetes ?? {}).join(", ")})`);
 const faites = (await expressionsIA()).slice(avant);
-ok(faites.length === 8 && faites.some((c) => c.includes("TALKING")) && faites.some((c) => c.includes("SAD") && c.includes("no tears running")) && faites.some((c) => c.includes("GRUMPY") && c.includes("never scary")), `huit demandes au moteur : la tristesse et la colère comprises, tendres, et la bouche ouverte (${faites.length})`);
+ok(faites.length === 9 && faites.some((c) => c.includes("THOUGHTFUL")) && faites.some((c) => c.includes("TALKING")) && faites.some((c) => c.includes("SAD") && c.includes("no tears running")) && faites.some((c) => c.includes("GRUMPY") && c.includes("never scary")), `neuf demandes au moteur : la tristesse et la colère comprises, tendres, la réflexion et la bouche ouverte (${faites.length})`);
 
 // ═══ SON HUMEUR DU JOUR : LA TRISTESSE ═══
 await humeur("tristesse");
@@ -173,7 +173,7 @@ ok(await attendre(lea, async () => /Mon double du jour/.test(await texte(md.loca
 ok(await attendre(lea, async () => /triste/i.test(await texte(md.locator("[data-etiquette]"))) && (await md.locator('.md-scene [data-tete-du-jour="triste"]').count()) === 1), `… sa tête : celle de son humeur (${await texte(md.locator("[data-etiquette]"))})`);
 const onglets = await md.locator("[data-onglet]").evaluateAll((l) => l.map((x) => x.getAttribute("data-onglet")).join());
 ok(onglets === "tete,pancarte,miroir,reactions,bonjour,mois", `ses six onglets (${onglets})`);
-ok(/Mon humeur \(triste/i.test(await texte(md.locator('[data-tete="humeur"]'))) && (await md.locator('[data-panneau="tete"] [data-tete]').count()) === 8, "😊 « Sa tête du jour » : « Mon humeur (…) », puis ses sept têtes");
+ok(/Mon humeur \(triste/i.test(await texte(md.locator('[data-tete="humeur"]'))) && (await md.locator('[data-panneau="tete"] [data-tete]').count()) === 9, "😊 « Sa tête du jour » : « Mon humeur (…) », puis ses huit têtes");
 await md.locator('[data-tete="rire"]').click();
 ok(await attendre(lea, async () => (await md.locator('[data-tete="rire"]').getAttribute("aria-pressed")) === "true" && /Partout aujourd’hui : .*rire/i.test(await texte(md.locator("[data-dit]")))), `😂 le rire : « ✓ Partout aujourd’hui : … » (${await texte(md.locator("[data-dit]"))})`);
 ok(await attendre(lea, async () => (await md.locator('.md-scene [data-tete-du-jour="rire"]').count()) === 1), "… sa figurine rit");

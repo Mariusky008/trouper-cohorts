@@ -113,7 +113,7 @@ ok(Boolean(etat), "Léa a ses sept expressions");
 
 // ═══ SON DOUBLE, AVANT ═══
 const d0 = await double(LEA);
-ok(d0.statut === 200 && d0.double?.tetes?.length === 7 && d0.double.tetes.every((t) => t.src === etat?.tetes?.[t.cle]), `son double : ses sept têtes (${d0.double?.tetes?.length})`);
+ok(d0.statut === 200 && d0.double?.tetes?.length === 8 && d0.double.tetes.every((t) => t.src === etat?.tetes?.[t.cle]), `son double : ses huit têtes, la réflexion comprise (${d0.double?.tetes?.length})`);
 ok(d0.double?.humeur?.e === "triste" && d0.double.humeur.emoji === "😢" && !d0.double.choisie && d0.double.pancarte === "" && d0.double.pret === false, "… celle de son humeur (la tristesse), rien de choisi, pas de pancarte, pas encore prêt");
 ok(Boolean(d0.double?.corps?.src) && d0.double.corps.boite.length === 4 && d0.double.corps.ratio > 0 && Boolean(d0.double.habituelle), "… son corps sans sa tête et la boîte de sa tête");
 ok(Boolean(d0.vivante?.expressions?.sourire) && d0.vivante.humeur === "triste", "… et sa figurine vivante, pour le miroir (avec la tête du jour)");

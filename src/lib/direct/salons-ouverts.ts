@@ -87,6 +87,8 @@ export const REACTIONS_SALON = [
   { cle: "fache", e: "😠", nom: "La colère" },
   { cle: "triste", e: "😢", nom: "La tristesse" },
   { cle: "bravo", e: "👏", nom: "Bravo" },
+  // (🤔 29 novembre 2026, le propriétaire : « ça nous fait réfléchir » — sa tête, son grand moment)
+  { cle: "reflexion", e: "🤔", nom: "Ça me fait réfléchir" },
 ] as const;
 export type CleReaction = (typeof REACTIONS_SALON)[number]["cle"];
 export const GESTES_SALON = [

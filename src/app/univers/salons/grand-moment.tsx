@@ -122,6 +122,7 @@ export const STYLES_GRAND_MOMENT = `
 .gm-fig.bondit{animation:gm-bondit .5s cubic-bezier(.2,.9,.3,1.4) .5s 1}
 .gm-fig.tremble{animation:gm-tremble .07s linear .5s 30 alternate}
 .gm-fig.affaisse{animation:gm-affaisse .9s ease-out .55s both}
+.gm-fig.penche{animation:gm-penche 1.1s ease-in-out .55s 3 alternate}
 .gm-fig.saute{animation:gm-saute .5s ease-out .55s 4}
 .gm-nuage{position:absolute;left:50%;top:-14%;transform:translateX(-50%);font-size:44px;animation:gm-apparait .4s ease-out .4s both}
 .gm-bulle{position:absolute;left:50%;bottom:calc(100% + 8px);width:max-content;transform:translateX(-50%) rotate(-3deg);font-weight:400;line-height:1;letter-spacing:.03em;text-align:center;padding:9px 14px 7px;border-radius:16px;border:3px solid #1b0a17;background:var(--c);color:#1b0a17;box-shadow:4px 5px 0 #1b0a17;white-space:normal;overflow-wrap:anywhere;animation:gm-bulle .4s cubic-bezier(.2,.9,.3,1.5) .35s both;z-index:2}
@@ -140,6 +141,7 @@ export const STYLES_GRAND_MOMENT = `
 @keyframes gm-bondit{0%{transform:scale(1)}40%{transform:scale(1.12) translateY(-3%)}100%{transform:scale(1)}}
 @keyframes gm-tremble{from{transform:translateX(-1.5%)}to{transform:translateX(1.5%)}}
 @keyframes gm-affaisse{to{transform:scaleY(.93) translateY(3%)}}
+@keyframes gm-penche{from{transform:rotate(0)}to{transform:rotate(-7deg) translateX(-2%)}}
 @keyframes gm-saute{0%,100%{transform:translateY(0)}45%{transform:translateY(-11%)}}
 @keyframes gm-bulle{from{opacity:0;transform:translateX(-50%) rotate(-3deg) scale(.3)}to{opacity:1;transform:translateX(-50%) rotate(-3deg) scale(1)}}
 @keyframes gm-fois{from{opacity:0;transform:scale(2.2)}to{opacity:1;transform:scale(1)}}

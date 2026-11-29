@@ -1,6 +1,7 @@
 /**
  * 📷 LES EXPRESSIONS DE CHAQUE FIGURINE (le lot V1 ; `docs/univers/decouvrir.md`, sections 28.2 et 28.6 ; le serveur :
- * `expressions-figurine-serveur.ts`) : ce qui ne dépend pas du serveur. Cinq au départ, sept depuis le 22 novembre 2026.
+ * `expressions-figurine-serveur.ts`) : ce qui ne dépend pas du serveur. Cinq au départ, sept depuis le 22 novembre 2026, huit
+ * depuis le 29 novembre 2026 (🤔 la réflexion).
  *
  * FICHIER PARTAGÉ (l'écran et le serveur).
  */
@@ -14,11 +15,14 @@ import type { Sentiment } from "./ma-figurine";
  * que son humeur du jour soit vraiment sa tête (`expressionDeLHumeur`). La caméra ne les lit pas : elles viennent de
  * l'humeur.
  */
-export type ExpressionFigurine = ExpressionVisage | "triste" | "fache";
+export type ExpressionFigurine = ExpressionVisage | "triste" | "fache" | "reflechi";
 export const EXPRESSIONS_FIGURINE: readonly { cle: ExpressionFigurine; e: string; nom: string }[] = [
   ...EXPRESSIONS_VISAGE,
   { cle: "triste", e: "😢", nom: "La tristesse" },
   { cle: "fache", e: "😠", nom: "La colère" },
+  // (🤔 29 novembre 2026, le propriétaire : « une expression importante qu'on n'a pas : celle où l'on est en pleine
+  // réflexion, qui veut faire passer le message que ça nous fait réfléchir » — ni le bof (pas convaincu), ni la surprise)
+  { cle: "reflechi", e: "🤔", nom: "La réflexion" },
 ];
 export const expressionFigurineValide = (x: unknown): x is ExpressionFigurine => EXPRESSIONS_FIGURINE.some((e) => e.cle === x);
 
@@ -30,7 +34,7 @@ export const expressionFigurineValide = (x: unknown): x is ExpressionFigurine =>
  */
 export type TeteFigurine = ExpressionFigurine | "parle";
 export const TETE_PARLE = { cle: "parle", e: "🗣️", nom: "La bouche ouverte" } as const;
-/** Toutes les têtes fabriquées : les sept expressions, puis la bouche ouverte. */
+/** Toutes les têtes fabriquées : les huit expressions (la réflexion depuis le 29 novembre 2026), puis la bouche ouverte. */
 export const TETES_FIGURINE: readonly { cle: TeteFigurine; e: string; nom: string }[] = [...EXPRESSIONS_FIGURINE, TETE_PARLE];
 
 /**
@@ -107,7 +111,7 @@ export type EtatExpressionsHabitants = { total: number; pretes: number; enCours:
 export const PHRASES_EXPRESSIONS = {
   titre: "📷 Les expressions des habitants",
   chapo:
-    "Sept expressions par figurine (la tête seulement : les cinq que la caméra reconnaît, puis la tristesse et la colère, pour l’humeur du jour) et sa bouche ouverte (pour que sa bouche suive sa voix), faites dès « C’est moi ! » ; s’il en manque, reprises à l’ouverture de l’appli et la nuit (huit figurines par nuit au plus).",
+    "Huit expressions par figurine (la tête seulement : les cinq que la caméra reconnaît, puis la tristesse et la colère, pour l’humeur du jour, et la réflexion) et sa bouche ouverte (pour que sa bouche suive sa voix), faites dès « C’est moi ! » ; s’il en manque, reprises à l’ouverture de l’appli et la nuit (huit figurines par nuit au plus).",
   compte: (pretes: number, total: number) => `${pretes} sur ${total} prêtes`,
   enCours: (n: number) => `${n} en attente`,
   ratees: (n: number) => `${n} en reprise`,

@@ -164,3 +164,29 @@ L'audit l'avait mesurée à 8,8 s : 6,9 s de fabrication (serveur réveillé), p
   - les dépôts partent ensemble.
   - Les moments d'avant gardent leur PNG : `imageDeMoment` lit le JPEG, sinon le PNG, et la route dit le bon type.
 - **Le téléphone** : le fichier partagé est `clikme-moment.jpg` (ou `.png` pour un moment d'avant).
+
+## 9. 🤔 « Ça me fait réfléchir » : une huitième expression (29 novembre 2026)
+
+Le propriétaire : « il y a une expression importante qu'on n'a pas, c'est celle où l'on est en pleine réflexion, qui veut
+faire passer le message que ça nous fait réfléchir ». Ni le bof (pas convaincu : il rejette), ni la surprise : la
+réflexion s'intéresse.
+
+**La tête** (`expressions-figurine.ts`, `expressions-figurine-serveur.ts`) : une huitième expression, « La réflexion »
+(`reflechi`) — le regard levé sur le côté, un sourcil haussé, la bouche pincée de côté ; **la tête seule** (comme les
+autres, posée exactement à la place de la tête habituelle) : pas de main au menton, qui serait coupée. Elle se fait avec
+les autres dès « C'est moi ! » ; les figurines qui ont déjà leurs têtes la reçoivent seule, à l'ouverture de l'appli ou
+au rattrapage de la nuit (une seule demande au moteur). Tant qu'elle n'est pas faite, la figurine garde son visage
+habituel pendant ce moment.
+
+**La réaction** (`REACTIONS_SALON`, donc aussi la salle du fil) : 🤔 « Ça me fait réfléchir », septième bouton de la barre
+(sur un téléphone, les boutons passent de 42 à 38 points pour tenir sur une ligne ; dans la salle du fil, ils se
+partagent la largeur).
+
+**Son grand moment** (`grands-moments.ts`) : la tête de la réflexion, une bulle de pensée 💭 au-dessus d'elle, des 💡 ❓ ✨
+qui montent, un bleu calme ; elle penche doucement la tête (`penche`) ; la bulle : « HMMM… », « ÇA FAIT RÉFLÉCHIR »,
+« PAS BÊTE… ». L'image du moment dessine des ampoules autour d'elle. Dans « Ma télé du jour », elle compte comme un « Oh ! ».
+
+**Les essais** : `essai-expressions-figurine-route.mjs` (neuf demandes au moteur, la réflexion comprise, la tête seule ; une
+figurine faite avant : seule la réflexion se fait) ; `journee-figurine`, `ma-maison-humeur`, `mon-double` et
+`essai-mon-double-route` comptent huit expressions.
+

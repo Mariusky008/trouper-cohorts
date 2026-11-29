@@ -54,6 +54,8 @@ const VISAGES: Record<TeteFigurine, string> = {
   grimace: "a funny GRIMACE: tongue sticking out, one eye squeezed shut, nose wrinkled",
   triste: "a SAD, downcast face, tender like a cartoon character: inner eyebrows raised and drawn together, eyes a little glossy looking slightly down, the corners of the mouth clearly turned down in a small pout (no tears running)",
   fache: "a GRUMPY, cross face, comic like a cartoon character (never scary): eyebrows lowered and pulled together into a deep frown, eyes narrowed, lips pressed tight, cheeks slightly puffed",
+  // (🤔 29 novembre 2026 : la réflexion — « ça me fait réfléchir », pas « bof » ; la tête seule : pas de main au menton)
+  reflechi: "a THOUGHTFUL face, deep in thought like a cartoon character pondering: eyes looking up and to one side, one eyebrow raised and the other slightly lowered, lips pressed together and pulled to one side in a small pensive pout (no hand, no finger on the chin)",
   // (🗣️ 25 novembre 2026 : sa tête qui parle — la bouche suit sa voix)
   parle: "TALKING, caught in the middle of a word: the usual calm, neutral face (eyebrows relaxed, eyes open as usual, no smile), only the mouth open as when saying « ah », the jaw slightly lowered, the upper teeth and the tongue just visible",
 };
@@ -171,10 +173,11 @@ const NOMS = {
 };
 /** (les cinq que la caméra reconnaît : sans elles, pas de figurine vivante) */
 const lesCinq = EXPRESSIONS_VISAGE.map((x) => x.cle);
-/** (😢😠 22 novembre 2026 : les sept expressions, la tristesse et la colère comprises) */
-const lesSept = EXPRESSIONS_FIGURINE.map((x) => x.cle);
-/** (🗣️ 25 novembre 2026 : les huit têtes à faire — les sept, puis la bouche ouverte) */
-const lesHuit = TETES_FIGURINE.map((x) => x.cle);
+/** (😢😠 22 novembre 2026 : la tristesse et la colère ; 🤔 29 novembre 2026 : la réflexion — les huit expressions) */
+const lesExpressions = EXPRESSIONS_FIGURINE.map((x) => x.cle);
+/** (🗣️ 25 novembre 2026 : toutes les têtes à faire — les expressions, puis la bouche ouverte ; les nouvelles s'ajoutent au
+ * rattrapage, seules) */
+const toutesLesTetes = TETES_FIGURINE.map((x) => x.cle);
 
 async function lireEtat(supabase: Supabase, h: string, k: string): Promise<ExpressionsFigurine> {
   const b = await depotDans(supabase, dossier(h))
@@ -188,11 +191,11 @@ async function lireEtat(supabase: Supabase, h: string, k: string): Promise<Expre
   }
   if (o.empreinte !== k) return { empreinte: k, tetes: {} };
   const tetes: ExpressionsFigurine["tetes"] = {};
-  for (const e of lesHuit) if (s(o.tetes?.[e])) tetes[e] = s(o.tetes?.[e]);
+  for (const e of toutesLesTetes) if (s(o.tetes?.[e])) tetes[e] = s(o.tetes?.[e]);
   return { empreinte: k, tetes, ...(s(o.corpsSansTete) ? { corpsSansTete: s(o.corpsSansTete) } : {}), ...(s(o.le) ? { le: s(o.le) } : {}), ...(s(o.rate) ? { rate: s(o.rate) } : {}), ...(s(o.erreur) ? { erreur: s(o.erreur) } : {}), ...(Number(o.decoupe) > 1 ? { decoupe: Number(o.decoupe) } : {}) };
 }
 /** (les huit têtes et le corps sans sa tête, découpés sur des calques de la règle d'aujourd'hui) */
-const complet = (e: ExpressionsFigurine) => Boolean(e.corpsSansTete) && lesHuit.every((x) => e.tetes[x]) && (e.decoupe ?? 1) === DECOUPE_TETE;
+const complet = (e: ExpressionsFigurine) => Boolean(e.corpsSansTete) && toutesLesTetes.every((x) => e.tetes[x]) && (e.decoupe ?? 1) === DECOUPE_TETE;
 /** (🧍 22 novembre 2026 : découpées sur ces calques-là — la même règle de découpe de la tête) */
 const memeDecoupe = (e: ExpressionsFigurine, c: { decoupe?: number }) => (e.decoupe ?? 1) === (c.decoupe ?? 1);
 const enPause = (e: ExpressionsFigurine) => Boolean(e.rate) && Date.now() - Date.parse(e.rate ?? "") < RATTRAPAGE_EXPRESSIONS.recommencerApres;
@@ -219,7 +222,7 @@ export async function figurineVivante(supabase: Supabase, h: string): Promise<Fi
   if (!chemin) return null;
   const [calques, etat, du] = await Promise.all([calquesDeFigurine(supabase, h, { fabriquer: false }).catch(() => null), lireEtat(supabase, h, empreinteDe(chemin)), humeurP]);
   if (!calques || !etat.corpsSansTete || !lesCinq.every((x) => etat.tetes[x]) || !memeDecoupe(etat, calques)) return null;
-  const expressions = Object.fromEntries(lesSept.filter((x) => etat.tetes[x]).map((x) => [x, etat.tetes[x]])) as FigurineVivante["expressions"];
+  const expressions = Object.fromEntries(lesExpressions.filter((x) => etat.tetes[x]).map((x) => [x, etat.tetes[x]])) as FigurineVivante["expressions"];
   return { ratio: calques.ratio, corps: etat.corpsSansTete, tete: { src: calques.tete.fichier, boite: calques.tete.boite, pivot: calques.tete.pivot }, expressions, ...(du && expressions[du] ? { humeur: du } : {}), ...(etat.tetes.parle ? { parle: etat.tetes.parle } : {}) };
 }
 
@@ -249,10 +252,10 @@ export async function fabriquerExpressionsDeTete(supabase: Supabase, h: string, 
   const k = empreinteDe(chemin);
   const avantTout = await lireEtat(supabase, h, k);
   if (complet(avantTout)) return { faites: [], manquent: [], rien: "deja" };
-  if (!o.force && enPause(avantTout)) return { faites: [], manquent: lesHuit.filter((e) => !avantTout.tetes[e]), rien: "en-pause" };
+  if (!o.force && enPause(avantTout)) return { faites: [], manquent: toutesLesTetes.filter((e) => !avantTout.tetes[e]), rien: "en-pause" };
   const verrou = depotDans(supabase, `${h}/expressions-verrou`);
   const qui = await prendre(verrou);
-  if (!qui) return { faites: [], manquent: lesHuit.filter((e) => !avantTout.tetes[e]), rien: "en-cours" };
+  if (!qui) return { faites: [], manquent: toutesLesTetes.filter((e) => !avantTout.tetes[e]), rien: "en-cours" };
   const d = depotDans(supabase, dossier(h));
   try {
     // (relue sous le verrou : un autre passage vient peut-être de finir)
@@ -261,7 +264,7 @@ export async function fabriquerExpressionsDeTete(supabase: Supabase, h: string, 
     const ecrire = (x: ExpressionsFigurine) => d.ecrire(NOMS.etat(k), Buffer.from(JSON.stringify(x)), "application/json");
     const rater = async (erreur: string, faites: TeteFigurine[] = []) => {
       await ecrire({ ...etat, rate: new Date().toISOString(), erreur });
-      return { faites, manquent: lesHuit.filter((e) => !etat.tetes[e]), erreur };
+      return { faites, manquent: toutesLesTetes.filter((e) => !etat.tetes[e]), erreur };
     };
     // (ses calques d'abord — faits ici s'ils ne le sont pas encore : le cadrage de sa tête habituelle)
     const calques = await calquesDeFigurine(supabase, h).catch(() => null);
@@ -287,7 +290,7 @@ export async function fabriquerExpressionsDeTete(supabase: Supabase, h: string, 
       etat.corpsSansTete = img.src;
     }
     // (les expressions qui manquent, toutes à la fois : une expression entière déjà faite se redécoupe sans le moteur)
-    const manquent = lesHuit.filter((e) => !etat.tetes[e]);
+    const manquent = toutesLesTetes.filter((e) => !etat.tetes[e]);
     const rendus = await Promise.all(
       manquent.map(async (e): Promise<{ e: TeteFigurine; src?: string; erreur?: string }> => {
         try {
@@ -317,7 +320,7 @@ export async function fabriquerExpressionsDeTete(supabase: Supabase, h: string, 
     await d
       .ecrire(NOMS.etat(k), Buffer.from(JSON.stringify({ ...avantTout, rate: new Date().toISOString(), erreur: "Ça n’a pas marché." })), "application/json")
       .catch(() => false);
-    return { faites: [], manquent: lesHuit.filter((e) => !avantTout.tetes[e]), erreur: "Ça n’a pas marché." };
+    return { faites: [], manquent: toutesLesTetes.filter((e) => !avantTout.tetes[e]), erreur: "Ça n’a pas marché." };
   } finally {
     await rendre(verrou, qui);
   }

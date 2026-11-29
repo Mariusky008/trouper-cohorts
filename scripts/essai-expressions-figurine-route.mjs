@@ -109,7 +109,7 @@ await poserFiche(LEA, 1, "#c8643c");
 await poserFiche(ZOE, 1, "#3c8cc8");
 const ouvrirAppli = (x) => fetch(`${BASE}/api/direct/ma-figurine`, { headers: { cookie: `clikme_habitant=${x.jeton}` } });
 const ADRESSE = /^\/api\/direct\/salon\/fichier\/[0-9a-f]{32}-\d+\.webp$/;
-const SEPT = ["sourire", "rire", "surprise", "bof", "grimace", "triste", "fache", "parle"];
+const SEPT = ["sourire", "rire", "surprise", "bof", "grimace", "triste", "fache", "reflechi", "parle"];
 const etatDe = (x, k) => lire(`${x.id}/calques/${k}-expressions.json`);
 
 // ═══ LÉA OUVRE L'APPLI : SES SEPT EXPRESSIONS, APRÈS LA RÉPONSE ═══
@@ -122,7 +122,7 @@ const e1 = await attendre(async () => {
 }, 60000);
 ok(e1?.empreinte === K1 && SEPT.every((e) => ADRESSE.test(e1.tetes?.[e] ?? "")) && ADRESSE.test(e1.corpsSansTete ?? "") && !e1.rate, `après la réponse : ses sept expressions, sa bouche ouverte et son corps sans sa tête, à adresse stable (${JSON.stringify(e1?.tetes ?? null)})`);
 const faites = (await expressionsIA()).slice(avant);
-ok(faites.length === 8 && ["SMILE", "LAUGHTER", "SURPRISE", "UNIMPRESSED", "GRIMACE", "SAD", "GRUMPY", "TALKING"].every((m) => faites.some((c) => c.includes(m))) && faites.every((c) => c.includes(" high ")), `huit demandes au moteur, une par tête (la bouche ouverte comprise), d'après sa figurine (fidélité haute) (${faites.length})`);
+ok(faites.length === 9 && ["SMILE", "LAUGHTER", "SURPRISE", "UNIMPRESSED", "GRIMACE", "SAD", "GRUMPY", "THOUGHTFUL", "TALKING"].every((m) => faites.some((c) => c.includes(m))) && faites.every((c) => c.includes(" high ")), `neuf demandes au moteur, une par tête (la réflexion et la bouche ouverte comprises), d'après sa figurine (fidélité haute) (${faites.length})`);
 const noms = await lister(`${LEA.id}/calques`);
 ok(
   SEPT.every((e) => noms.includes(`${K1}-expression-${e}.png`) && noms.includes(`${K1}-tete-${e}.png`)) && noms.includes(`${K1}-corps-sans-tete.png`) && noms.includes(`${K1}.json`),
@@ -184,9 +184,26 @@ const eb = await attendre(async () => {
   return e?.tetes?.parle && e.le !== e1?.le ? e : null;
 }, 60000);
 const bouche = (await expressionsIA()).slice(n1);
-ok(Boolean(eb) && ADRESSE.test(eb.tetes.parle) && bouche.length === 1 && bouche[0].includes("TALKING") && SEPT.every((e) => eb.tetes[e] === (e === "parle" ? eb.tetes.parle : e1.tetes[e])), `sept têtes seulement : sa bouche ouverte se fait (une demande au moteur), les autres restent (${bouche.length})`);
+ok(Boolean(eb) && ADRESSE.test(eb.tetes.parle) && bouche.length === 1 && bouche[0].includes("TALKING") && SEPT.every((e) => eb.tetes[e] === (e === "parle" ? eb.tetes.parle : e1.tetes[e])), `sans sa bouche ouverte : elle seule se fait (une demande au moteur), les autres restent (${bouche.length})`);
 n1 = (await expressionsIA()).length;
-const e1b = eb ?? e1;
+
+// ═══ 🤔 FAITE AVANT LE 29 NOVEMBRE (SANS LA RÉFLEXION) : SEULE LA RÉFLEXION SE FAIT ═══
+const avantReflexion = eb ?? e1;
+const sansReflexion = Object.fromEntries(Object.entries(avantReflexion?.tetes ?? {}).filter(([e]) => e !== "reflechi"));
+await json(`${LEA.id}/calques/${K1}-expressions.json`, { ...avantReflexion, tetes: sansReflexion });
+await effacer([`${LEA.id}/calques/${K1}-tete-reflechi.png`, `${LEA.id}/calques/${K1}-expression-reflechi.png`]);
+await ouvrirAppli(LEA);
+const er = await attendre(async () => {
+  const e = await etatDe(LEA, K1);
+  return e?.tetes?.reflechi && e.le !== avantReflexion?.le ? e : null;
+}, 60000);
+const pense = (await expressionsIA()).slice(n1);
+ok(
+  Boolean(er) && ADRESSE.test(er.tetes.reflechi) && pense.length === 1 && pense[0].includes("THOUGHTFUL") && pense[0].includes("no hand") && SEPT.every((e) => er.tetes[e] === (e === "reflechi" ? er.tetes.reflechi : avantReflexion.tetes[e])),
+  `sans la réflexion : elle seule se fait (une demande au moteur, la tête seule, sans main au menton), les autres restent (${pense.length})`,
+);
+n1 = (await expressionsIA()).length;
+const e1b = er ?? avantReflexion;
 
 // ═══ UNE TÊTE PERDUE : REDÉCOUPÉE SANS LE MOTEUR ═══
 const sansRire = Object.fromEntries(Object.entries(e1b?.tetes ?? {}).filter(([e]) => e !== "rire"));
@@ -209,8 +226,8 @@ const e3 = await attendre(async () => {
 }, 60000);
 const noms2 = await lister(`${LEA.id}/calques`);
 ok(
-  e3?.empreinte === K2 && SEPT.every((e) => ADRESSE.test(e3.tetes?.[e] ?? "") && noms2.includes(`${K2}-tete-${e}.png`)) && noms2.includes(`${K2}.json`) && (await expressionsIA()).length === n1 + 8,
-  "une nouvelle image (une nouvelle tenue) : ses calques et ses huit têtes se refont (huit nouvelles demandes au moteur)",
+  e3?.empreinte === K2 && SEPT.every((e) => ADRESSE.test(e3.tetes?.[e] ?? "") && noms2.includes(`${K2}-tete-${e}.png`)) && noms2.includes(`${K2}.json`) && (await expressionsIA()).length === n1 + 9,
+  "une nouvelle image (une nouvelle tenue) : ses calques et ses neuf têtes se refont (neuf nouvelles demandes au moteur)",
 );
 ok(Boolean(await etatDe(LEA, K1)), "… celles d'avant restent rangées");
 
@@ -224,7 +241,7 @@ ok((await expressionsIA()).length === n2 && !(await etatDe(ZOE, KZ))?.le, "un pa
 const refus = await fetch(`${BASE}/api/admin/direct/expressions-habitants`);
 ok(refus.status === 403, "la page des expressions : l'administrateur seulement");
 const a1 = await (await fetch(`${BASE}/api/admin/direct/expressions-habitants`, { headers: { cookie: COOKIE_ADMIN } })).json();
-ok(a1.etat?.total >= 2 && a1.etat.pretes >= 1 && a1.etat.ratees >= 1 && a1.etat.dernieres?.some((x) => x.prenom === "Léa" && SEPT.every((e) => ADRESSE.test(x.tetes?.[e] ?? ""))), `la page de l'administrateur : les comptes (${a1.etat?.pretes} sur ${a1.etat?.total}, ${a1.etat?.ratees} en reprise) et ses huit têtes`);
+ok(a1.etat?.total >= 2 && a1.etat.pretes >= 1 && a1.etat.ratees >= 1 && a1.etat.dernieres?.some((x) => x.prenom === "Léa" && SEPT.every((e) => ADRESSE.test(x.tetes?.[e] ?? ""))), `la page de l'administrateur : les comptes (${a1.etat?.pretes} sur ${a1.etat?.total}, ${a1.etat?.ratees} en reprise) et ses neuf têtes`);
 ok(a1.etat?.dernieres?.some((x) => x.prenom === "Zoé" && x.erreur === "Le moteur ne répond pas."), "… et ce qui a raté");
 
 // ═══ LA NUIT ═══
