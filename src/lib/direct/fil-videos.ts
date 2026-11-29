@@ -314,6 +314,9 @@ export function vuesLisibles(n: number | undefined): string {
 
 export const PHRASES_FIL_VIDEOS = {
   tout: "Tout",
+  fermer: "Fermer",
+  /** 🍿 (lot FV5) la toute première attente */
+  attente: ["On allume la télé…", "On fait chauffer le pop-corn…", "Les figurines s’installent…", "Les vidéos du jour arrivent…"],
   pourToi: (theme: IdTheme) => {
     const t = themeDe(theme);
     return t ? `Pour toi : ${t.e} ${t.nom}` : "Pour toi";

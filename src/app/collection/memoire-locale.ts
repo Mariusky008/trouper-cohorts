@@ -87,10 +87,14 @@ export const MEMOIRE_REVOIR = "clikme-memoire-revoir-1";
 export const MEMOIRE_MAISON = "clikme-memoire-ma-maison-1";
 /** 🎞️ (lot F1) le fil de Découvrir : ses pièces, la dernière fois */
 export const MEMOIRE_FIL = "clikme-memoire-fil-decouvrir-1";
+/** 🎞️ (lot FV5, 29 novembre 2026 : « un écran vide pendant 7 ou 8 secondes ») le fil des vidéos du jour, et ce qui vit
+ *  autour (« Quoi de neuf ? », la surprise, un rendez-vous — sans les séances, qui sont en direct), la dernière fois */
+export const MEMOIRE_FIL_VIDEOS = "clikme-memoire-fil-videos-1";
+export const MEMOIRE_AUTOUR_VIDEOS = "clikme-memoire-autour-videos-1";
 /** 👥 (lot G1, 26 novembre 2026) « Mes groupes » : la rangée « Avec mes proches », la dernière fois */
 export const MEMOIRE_GROUPES = "clikme-memoire-mes-groupes-1";
 /** (ce qui montre des images signées : 20 heures ; le reste : trois jours) */
-const SIGNEES = new Set([MEMOIRE_ETAT, MEMOIRE_PROCHES]);
+const SIGNEES = new Set([MEMOIRE_ETAT, MEMOIRE_PROCHES, MEMOIRE_FIL_VIDEOS, MEMOIRE_AUTOUR_VIDEOS]);
 function dureeDe(cle: string): number {
   return SIGNEES.has(cle) ? VINGT_HEURES : TROIS_JOURS;
 }
