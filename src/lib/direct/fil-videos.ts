@@ -359,6 +359,9 @@ export const PHRASES_FIL_VIDEOS = {
   plusGrand: "⤢ Plus grand",
   touteLaLargeur: "⤡ Toute la largeur",
   discussion: "La discussion",
+  /** ⏸ (29 novembre 2026) un toucher sur la vidéo : la pause, la reprise */
+  pause: "Mettre en pause",
+  reprendre: "Reprendre la vidéo",
   rien: "Pas encore de vidéos aujourd’hui : la sélection arrive dans la nuit.",
   panne: "Le fil ne répond pas pour l’instant.",
   reessayer: "Réessayer",

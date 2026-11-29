@@ -32,7 +32,7 @@
  */
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ApercuVideo, secondeDeLApercu } from "./apercu-video";
+import { ApercuVideo, basculerPauseDeLApercu, secondeDeLApercu, useApercuEnPause } from "./apercu-video";
 import { MEMOIRE_AUTOUR_VIDEOS, MEMOIRE_FIL_VIDEOS, ecrireMemoire, lireMemoire } from "./memoire-locale";
 import { EnvoyerMoment, memeMoment, preparerMoment, type DemandeEnvoi, type Envoi } from "@/app/univers/salons/envoyer-moment";
 import { MOMENT_PARTAGE, PHRASES_MOMENT, minuteDuMoment } from "@/lib/direct/moment-partage";
@@ -772,6 +772,17 @@ function Carte({
   const [fiche, setFiche] = useState<Siege | null>(null);
   // 💬 (lot FV8) la discussion de la vidéo, dans une feuille
   const [discussion, setDiscussion] = useState(false);
+  // ⏸ (29 novembre 2026, le propriétaire : « il manque le bouton pause […] en cliquant sur la vidéo ») un toucher sur la
+  // vidéo la met en pause, un autre la relance ; le signe passe au milieu un instant
+  const enPause = useApercuEnPause(c.id);
+  const [eclair, setEclair] = useState<{ k: number; e: "pause" | "lecture" } | null>(null);
+  const basculerPause = () => {
+    const r = basculerPauseDeLApercu(c.id);
+    if (r !== "pause" && r !== "lecture") return;
+    const k = ++numero;
+    setEclair({ k, e: r });
+    window.setTimeout(() => setEclair((x) => (x?.k === k ? null : x)), 700);
+  };
   const [caches, setCaches] = useState<string[]>([]);
 
   // ⏱️ à chaque seconde de la vidéo qui joue : ce qui s'est passé à ce moment-là chez ceux d'avant
@@ -1000,7 +1011,17 @@ function Carte({
         )}
       </header>
 
-      <div ref={video} className={`fv-video${c.hauteur ? " haute" : ""}${grand ? " recadree" : ""}`} data-fv-video>
+      <div
+        ref={video}
+        className={`fv-video${c.hauteur ? " haute" : ""}${grand ? " recadree" : ""}${enPause ? " en-pause" : ""}`}
+        data-fv-video
+        data-apercu-pause
+        onClick={(e) => {
+          // (un bouton posé sur la vidéo garde son toucher : la pastille, le son, la reprise)
+          if ((e.target as Element).closest("button, a, input, textarea")) return;
+          basculerPause();
+        }}
+      >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="fv-vignette" src={vignetteYouTube(c.id)} alt="" loading="lazy" draggable={false} />
         <ApercuVideo id={c.id} />
@@ -1043,6 +1064,16 @@ function Carte({
               ]}
             />
           </div>
+        )}
+        {enPause && (
+          <button type="button" className="fv-reprendre" onClick={basculerPause} aria-label={P.reprendre} data-reprendre>
+            <span aria-hidden="true">▶</span>
+          </button>
+        )}
+        {eclair && (
+          <span key={eclair.k} className="fv-eclair" aria-hidden="true" data-eclair={eclair.e}>
+            {eclair.e === "pause" ? "❚❚" : "▶"}
+          </span>
         )}
         {pastille && (
           <button
@@ -1659,6 +1690,13 @@ export const STYLES_FIL_VIDEOS = `
 .fv-raison.proches{color:#F2C46B;font-weight:800}
 .fv-video{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden}
 .fv-video.recadree{aspect-ratio:4/5}
+.fv-video[data-apercu-joue]{cursor:pointer}
+.fv-reprendre{position:absolute;inset:0;z-index:4;display:grid;place-items:center;width:100%;border:0;padding:0;background:rgba(11,4,9,.38);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fv-reprendre span{display:grid;place-items:center;width:68px;height:68px;padding-left:5px;border-radius:50%;background:rgba(11,4,9,.66);color:#fff;font-size:28px;box-shadow:0 6px 18px rgba(0,0,0,.4);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.fv-reprendre:focus-visible span{outline:3px solid #FF8FCB;outline-offset:3px}
+.fv-eclair{position:absolute;left:50%;top:50%;z-index:5;display:grid;place-items:center;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(11,4,9,.6);color:#fff;font-size:24px;font-weight:900;pointer-events:none;animation:fv-eclair .7s ease-out forwards}
+.fv-video.en-pause .fv-eclair{display:none}
+@keyframes fv-eclair{0%{opacity:0;transform:scale(.6)}25%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.25)}}
 .fv-video.haute{aspect-ratio:9/16;max-height:calc(100dvh - 230px - env(safe-area-inset-top) - env(safe-area-inset-bottom));width:auto;margin:0 auto}
 .fv-vignette{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none}
 .fv-pops{position:absolute;inset:0;z-index:3;pointer-events:none}

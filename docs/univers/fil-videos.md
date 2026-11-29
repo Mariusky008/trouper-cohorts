@@ -48,6 +48,7 @@ Elle remplace le lot 3 de l'audit UX (les salons vides ; `docs/audit-ux.md`, sec
 | FV6 | Les retours du 29 novembre, seconde partie : la salle en plein écran, l'ordinateur | fait (section 10) |
 | FV7 | La fiche d'une figurine de la salle, comme dans les salons (passions, gestes, proche, maison, mots, ne plus voir, signaler) | fait (section 11) |
 | FV8 | Les retours du 29 novembre après-midi : la vidéo en hauteur visible dans la salle (téléphone), la réaction qui ne s'étire plus, les figurines plus grandes, les thèmes à gauche (ordinateur), la discussion dans une feuille | fait (section 12) |
+| FV8b | ⏸ La pause : un toucher sur la vidéo la met en pause, un autre la relance | fait (section 13) |
 | FV9 | Les jeux des salons dans la salle du fil (🙋 « Qui est d'accord ? », 🎯 « Je te mets au défi ») | à faire |
 
 ## 4. Le lot FV1 : ce qui est fait
@@ -476,3 +477,23 @@ Ce qui est fait (`fil-videos.tsx`, `discussion-video.tsx`, `grand-moment.tsx`) :
   réactions à l'écran ; 💬 — la feuille monte du bas, sans changer de page, ✕ la ferme ;
 - sur un ordinateur : les thèmes en colonne à gauche, la vidéo en haut ; 💬 — une fenêtre au milieu, Échap ; la salle — la
   vidéo en grand, les figurines à 120 points au moins ; 😂 — sa figurine sans s'étirer, dans la salle.
+
+## 13. La pause : un toucher sur la vidéo (29 novembre 2026)
+
+Le propriétaire : « il manque le bouton pause si on veut mettre en pause la vidéo qu'on regarde en cliquant sur la vidéo ».
+
+**Ce qui est fait** (`app/collection/fil-videos.tsx`, `app/collection/apercu-video.tsx`) :
+- dans le fil comme dans la salle en plein écran, sur un téléphone comme sur un ordinateur, **un toucher (un clic) sur la
+  vidéo la met en pause** : ❚❚ passe au milieu un instant, puis un grand ▶ reste au milieu de l'image ;
+- **un toucher sur ▶, ou sur la vidéo, la relance** (▶ passe un instant) ;
+- les boutons posés sur la vidéo gardent leur toucher : 🔊, « Envoyer ta réaction », ▶ ;
+- le tout premier toucher sur une vidéo encore sans le son donne d'abord le son (comme « 🔇 Touche pour le son ») ; les
+  suivants mettent en pause ;
+- **mise en pause, rien ne la relance tout seul** : ni un toucher ailleurs (qui essayait de redonner le son, et relançait
+  la vidéo), ni la boucle de fin. Elle repart quand on la relance, ou quand une autre vidéo prend le lecteur (on glisse) ;
+- en pause, les réactions et les mots des autres s'arrêtent avec elle (ils suivent la seconde de la vidéo).
+
+**Les essais** (`scripts/navigateur/fil-hauteur.mjs`) :
+- sur un iPhone, dans la salle en plein écran : un toucher sur la vidéo la met en pause, ▶ au milieu ; un toucher ailleurs
+  ne la relance pas ; ▶ la relance ; un toucher, puis un autre : pause, reprise ;
+- sur un ordinateur : un clic, puis un autre.

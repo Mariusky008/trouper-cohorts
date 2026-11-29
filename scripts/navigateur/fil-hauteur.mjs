@@ -10,6 +10,9 @@
 // - ordinateur : « les thèmes prennent trop d'espace » : en colonne, à gauche du fil ; « les figurines sont toutes petites » :
 //   plus grandes dans la salle ; « quand je réagis, la figurine est allongée » : elle garde ses proportions ;
 //   la discussion : une fenêtre au milieu.
+// - « il manque le bouton pause si on veut mettre en pause la vidéo qu'on regarde en cliquant sur la vidéo » : un toucher
+//   (un clic) sur la vidéo la met en pause, ▶ au milieu ; un toucher ailleurs ne la relance pas ; ▶ ou un autre toucher
+//   la relance.
 // Ni débordement, ni erreur, ni le mot interdit.
 import sharp from "sharp";
 import { BASE, D, F, fermerPablito, lancer } from "./commun.mjs";
@@ -153,6 +156,24 @@ await p.screenshot({ path: `${D}/fil-hauteur-2-iphone-discussion.png` });
 await feuille.locator("[data-fermer-discussion]").click();
 ok(await attendre(async () => (await feuille.count()) === 0, 2000) && (await carte.getAttribute("data-pleine")) === "1", "✕ : elle se ferme, la salle est toujours là");
 
+// ═══ ⏸ LA PAUSE : UN TOUCHER SUR LA VIDÉO (29 novembre 2026) ═══
+const etatDe = (page) => page.evaluate((id) => (window.__yt ?? []).filter((x) => x.id === id && !x.parti).map((x) => x.etat).pop(), V);
+const toucherLaVideo = (c) => c.locator("[data-fv-video]").click({ position: { x: 30, y: 70 } });
+await toucherLaVideo(carte);
+ok(await attendre(async () => (await etatDe(p)) === 2, 3000), "⏸ un toucher sur la vidéo : elle se met en pause");
+ok(await attendre(() => carte.locator("[data-reprendre]").isVisible(), 2000), "… ▶ au milieu de la vidéo");
+await p.screenshot({ path: `${D}/fil-hauteur-2b-iphone-pause.png` });
+// (un toucher ailleurs essaie le son : il ne la relance pas)
+await carte.locator("[data-raison-texte], [data-en-direct]").first().click();
+await p.waitForTimeout(1500);
+ok((await etatDe(p)) === 2 && (await carte.getAttribute("data-pleine")) === "1", "… rien ne la relance tout seul (un toucher ailleurs, le son)");
+await carte.locator("[data-reprendre]").click();
+ok(await attendre(async () => (await etatDe(p)) === 1 && (await carte.locator("[data-reprendre]").count()) === 0, 3000), "▶ : elle repart");
+await toucherLaVideo(carte);
+ok(await attendre(async () => (await etatDe(p)) === 2, 3000), "… un toucher : de nouveau en pause");
+await toucherLaVideo(carte);
+ok(await attendre(async () => (await etatDe(p)) === 1, 3000) && (await carte.locator("[data-reprendre]").count()) === 0, "… un autre : elle repart (le toucher sur la vidéo, dans les deux sens)");
+
 // ═══ 🖥️ SUR UN ORDINATEUR ═══
 const ordi = await b.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 });
 await ordi.addCookies([{ name: "clikme_habitant", value: LEA.jeton, url: BASE }]);
@@ -195,6 +216,11 @@ const vO = await carteO.locator("[data-fv-video]").boundingBox();
 ok(vO && vO.height >= 600, `la salle : la vidéo en hauteur, en grand (${Math.round(vO?.height ?? 0)} points de haut)`);
 const fig = await carteO.locator('[data-siege="toi"] .fv-assise').boundingBox();
 ok(fig && fig.height >= 120, `… les figurines plus grandes (${Math.round(fig?.height ?? 0)} points ; 96 avant)`);
+// (⏸ sur un ordinateur aussi : un clic sur la vidéo)
+await toucherLaVideo(carteO);
+ok(await attendre(async () => (await etatDe(o)) === 2 && (await carteO.locator("[data-reprendre]").isVisible()), 3000), "⏸ sur un ordinateur : un clic sur la vidéo la met en pause, ▶ au milieu");
+await toucherLaVideo(carteO);
+ok(await attendre(async () => (await etatDe(o)) === 1, 3000), "… un autre clic : elle repart");
 // (elle réagit : sa figurine prend la scène, sans s'étirer)
 await carteO.locator('[data-reagir="rire"]').click();
 ok(await attendre(async () => (await carteO.locator("[data-moment-salle] [data-vedette] img").count()) === 1, 3000), "😂 : sa figurine prend la scène de la salle");
@@ -209,5 +235,5 @@ await ordi.close();
 
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.slice(0, 3).join(" | ")})` : ""}`);
 await b.close();
-console.log(echecs ? `\n${echecs} échec(s)` : "\nLe fil, lot FV8 : tout est bon");
+console.log(echecs ? `\n${echecs} échec(s)` : "\nLe fil, lots FV8 et la pause : tout est bon");
 process.exit(echecs ? 1 : 0);
