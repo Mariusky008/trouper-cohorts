@@ -16,7 +16,7 @@
  * FICHIER PARTAGÉ (l'écran et le serveur).
  */
 import { THEMES_DECOUVRIR, themeDe, type IdTheme } from "./decouvrir";
-import { REACTIONS_SALON, type CleReaction } from "./salons-ouverts";
+import { GESTES_SALON, REACTIONS_SALON, type CleGeste, type CleReaction } from "./salons-ouverts";
 import type { QuoiDeNeufFil, SeanceFil, SilhouetteFil } from "./fil-decouvrir";
 import type { PropositionGroupe } from "./groupes";
 
@@ -102,8 +102,39 @@ export const FIL_PRESENCE = {
 
 /** Quelqu'un dans la salle, là maintenant (jamais un compte). */
 export type PresentFil = { cle: string; prenom: string; figurine: string | null; proche: boolean };
-/** Ce qui vient de se passer dans la salle : une réaction, ou un mot. */
-export type EvenementFil = { id: string; cle: string; prenom: string; figurine: string | null; proche: boolean; le: number } & ({ sorte: "reaction"; reaction: CleReaction } | { sorte: "mot"; texte: string });
+/** Ce qui vient de se passer dans la salle : une réaction, un mot, ou (🪪 lot FV7) un geste vers quelqu'un. */
+export type EvenementFil = { id: string; cle: string; prenom: string; figurine: string | null; proche: boolean; le: number } & (
+  | { sorte: "reaction"; reaction: CleReaction }
+  | { sorte: "mot"; texte: string }
+  | { sorte: "geste"; geste: CleGeste; a: string; aPrenom: string; /** le geste est pour moi */ aMoi?: true }
+);
+
+/**
+ * 🪪 (lot FV7, le propriétaire, 29 novembre 2026 : « quand je clique sur une figurine, je ne vois pas toutes les options :
+ * voir sa maison, ses passions… ») LA FICHE D'UNE FIGURINE DE LA SALLE, comme dans les salons ouverts : celle d'un présent
+ * (là maintenant) ou de quelqu'un qui a vu la vidéo plus tôt (sept jours, ses réactions à leur seconde). Prénom et
+ * figurine seulement ; ses passions ; sa maison si elle est ouverte à tous ; son bonjour s'il l'a enregistré ; « c'est
+ * ton proche » pour moi seul (et la clé de notre conversation). Les gestes : vers ceux qui sont là maintenant.
+ */
+export type FicheFil = {
+  cle: string;
+  prenom: string;
+  figurine: string | null;
+  /** là maintenant (sinon : il l'a vue plus tôt, `vu`) */
+  la: boolean;
+  vu?: number;
+  passions?: string[];
+  maison?: string;
+  bonjour?: string;
+  proche?: true;
+  /** la clé de notre conversation (proches seulement) : « 💬 Lui écrire » */
+  ecrire?: string;
+};
+/** Les gestes de la fiche : ceux des salons ouverts (👋 Coucou, 👏 Bravo, 😂 Rire). */
+export const GESTES_FIL = GESTES_SALON;
+export const gesteDuFil = (x: unknown) => GESTES_FIL.find((g) => g.cle === x);
+/** Les gestes : douze par minute au plus, comme les réactions. */
+export const GESTES_PAR_MINUTE = 12;
 /** La salle d'une vidéo, là maintenant (soi exclu des comptes et des noms). */
 export type SalleVue = {
   id: string;
@@ -343,6 +374,15 @@ export const PHRASES_FIL_VIDEOS = {
   toi: "Toi",
   sansEntrer: (n: number) => `👀 ${n} autre${n > 1 ? "s" : ""} ${n > 1 ? "regardent" : "regarde"}, sans entrer`,
   exclu: "Tu ne peux plus entrer dans les salles pour l’instant (des signalements). Tu peux toujours regarder.",
+  // ─── 🪪 (lot FV7) la fiche d'une figurine de la salle ───
+  ouOnSestVus: "le fil des vidéos",
+  ficheLa: "Dans cette salle · prénom et figurine seulement",
+  ficheVue: (quand: string) => `A vu la vidéo ${quand} · prénom et figurine seulement`,
+  voirFiche: (prenom: string) => `Voir la fiche de ${prenom}`,
+  gestesPlusTard: "Les gestes, c’est pour ceux qui sont là maintenant.",
+  gesteVers: (de: string, e: string, a: string) => `${e} ${de} → ${a}`,
+  gesteFait: (e: string, a: string) => `${e} envoyé à ${a}`,
+  sesMots: "Ses mots",
   ilYa: (ms: number) => {
     const min = Math.max(1, Math.round(ms / 60_000));
     if (min < 60) return `il y a ${min} min`;
