@@ -23,6 +23,12 @@
  * l'autre (posé par-dessus celle qui joue, il change seulement de vidéo) : le son donné une fois reste.
  *
  * Le lecteur ne prend jamais le doigt : on glisse par-dessus comme sur la vignette (le fil, les rangées de côté).
+ *
+ * ⏸ LA PAUSE (29 novembre 2026, le propriétaire : « il manque le bouton pause si on veut mettre en pause la vidéo qu'on
+ * regarde en cliquant sur la vidéo ») : là où la page le permet (`data-apercu-pause`, le fil des vidéos), un toucher sur la
+ * vidéo la met en pause, un autre la relance (`basculerPauseDeLApercu`). Le tout premier toucher sur une vidéo encore
+ * sans le son donne d'abord le son. Mise en pause, rien ne la relance tout seul (ni le son, ni la boucle) ; elle repart
+ * quand on la relance, ou quand une autre vidéo prend le lecteur.
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { chargerYouTube, signalerVideoRefusee } from "@/app/univers/tele-duo";
@@ -146,6 +152,10 @@ try {
 let touche = false;
 /** le lecteur qui joue en ce moment, pour lui donner le son au premier toucher */
 let lecteurActif: { lecteur: Lecteur; donnerLeSon: () => void; id: string } | null = null;
+/** ⏸ le lecteur mis en pause d'un toucher : rien ne le relance tout seul */
+let pauseVoulue: Lecteur | null = null;
+/** (les lecteurs à qui un toucher sur la vidéo a déjà essayé de donner le son : le suivant met en pause) */
+const sonEssayeSur = new WeakSet<Lecteur>();
 
 /**
  * ⏱️ (le fil des vidéos, lot FV1) La seconde où en est l'aperçu qui joue, s'il joue bien cette vidéo-là ; sinon `null`.
@@ -168,6 +178,57 @@ const sAbonner = (f: () => void) => {
   return () => void abonnes.delete(f);
 };
 
+const enPause = (id: string) => Boolean(pauseVoulue && lecteurActif && lecteurActif.lecteur === pauseVoulue && lecteurActif.id === id);
+/** (elle ne l'est plus : une autre vidéo prend le lecteur, il s'en va, ou elle rejoue) */
+function oublierLaPause(l: Lecteur | null | undefined) {
+  if (!l || pauseVoulue !== l) return;
+  pauseVoulue = null;
+  prevenir();
+}
+/**
+ * ⏸ Un toucher sur la vidéo qui joue : la pause, ou la reprise. Le premier toucher sur une vidéo encore sans le son (le
+ * son voulu) donne le son. Rend ce qui s'est passé, ou `null` si cette vidéo ne joue pas.
+ */
+export function basculerPauseDeLApercu(id: string): "pause" | "lecture" | "son" | null {
+  const a = lecteurActif;
+  if (!a || a.id !== id) return null;
+  const l = a.lecteur;
+  touche = true;
+  if (pauseVoulue === l) {
+    pauseVoulue = null;
+    try {
+      l.playVideo?.();
+    } catch {
+      /* (rien) */
+    }
+    prevenir();
+    return "lecture";
+  }
+  let muet = false;
+  try {
+    muet = Boolean(l.isMuted?.());
+  } catch {
+    /* (rien) */
+  }
+  if (muet && !sonCoupe && !sonEssayeSur.has(l)) {
+    sonEssayeSur.add(l);
+    a.donnerLeSon();
+    return "son";
+  }
+  pauseVoulue = l;
+  try {
+    l.pauseVideo?.();
+  } catch {
+    /* (rien) */
+  }
+  prevenir();
+  return "pause";
+}
+/** ⏸ Cette vidéo est-elle en pause (d'un toucher) ? Se met à jour tout seul. */
+export function useApercuEnPause(id: string): boolean {
+  return useSyncExternalStore(sAbonner, () => enPause(id), () => false);
+}
+
 const aEteTouche = () => {
   const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
   return touche || Boolean(ua?.hasBeenActive);
@@ -182,7 +243,8 @@ function ecouterLePremierToucher() {
     const ua = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
     if (ua && !ua.isActive) return;
     touche = true;
-    if (!sonCoupe && lecteurActif && !(e.target as Element | null)?.closest?.("[data-apercu-son]")) lecteurActif.donnerLeSon();
+    // (le bouton du son, et la vidéo qu'un toucher met en pause : ils décident eux-mêmes)
+    if (!sonCoupe && lecteurActif && !(e.target as Element | null)?.closest?.("[data-apercu-son],[data-apercu-pause]")) lecteurActif.donnerLeSon();
   };
   for (const t of ["pointerup", "keydown", "touchend", "click"]) window.addEventListener(t, surGeste, true);
 }
@@ -215,6 +277,8 @@ function essayerLeSonSur(l: Lecteur, encore: () => boolean, setEtat: (e: Etat) =
   let n = 0;
   const regarder = () => {
     if (!encore()) return;
+    // (mise en pause d'un toucher : le son reste donné, la vidéo reste en pause)
+    if (pauseVoulue === l) return;
     let etatLecteur = -1;
     let muet = true;
     try {
@@ -313,6 +377,7 @@ function allumerDansScene(el: HTMLElement, slot: Element, id: string, r: Rappels
     },
     joue: r.joue,
   };
+  oublierLaPause(s.lecteur);
   s.slot = slot;
   s.id = id;
   s.rappels = rappels;
@@ -376,6 +441,7 @@ function allumerDansScene(el: HTMLElement, slot: Element, id: string, r: Rappels
               if (!s.slot || !s.rappels) return;
               if (e.data === 1) {
                 sansSousTitres(s.lecteur);
+                oublierLaPause(l);
                 s.hote.classList.add("joue");
                 s.rappels.joue(true);
               }
@@ -410,6 +476,7 @@ function allumerDansScene(el: HTMLElement, slot: Element, id: string, r: Rappels
     s.slot = null;
     s.rappels = null;
     s.hote.classList.remove("joue", "la");
+    oublierLaPause(s.lecteur);
     if (s.lecteur && lecteurActif?.lecteur === s.lecteur) lecteurActif = null;
     try {
       s.lecteur?.pauseVideo?.();
@@ -496,6 +563,7 @@ export function ApercuVideo({ id, className }: { id: string; className?: string 
               // (elle joue : l'image du dessous s'efface)
               if (e.data === 1) {
                 sansSousTitres(lecteur);
+                oublierLaPause(lecteur);
                 parent?.setAttribute("data-apercu-joue", "");
               }
             },
@@ -515,6 +583,7 @@ export function ApercuVideo({ id, className }: { id: string; className?: string 
     return () => {
       fini = true;
       arreterVerif();
+      oublierLaPause(lecteur);
       if (lecteurActif?.lecteur === lecteur) lecteurActif = null;
       try {
         lecteur?.destroy?.();

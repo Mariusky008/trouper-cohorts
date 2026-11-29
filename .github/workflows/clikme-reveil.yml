@@ -10,6 +10,9 @@
 # - Vercel (offre gratuite) n'accepte qu'une tâche planifiée par jour : c'est donc GitHub qui appelle, comme pour les
 #   rappels de Mes groupes (`clikme-groupes-rappels.yml`).
 # - GitHub ne garantit pas l'heure exacte : un passage peut arriver avec quelques minutes de retard.
+# - ⏰ 29 novembre 2026 : en pratique, GitHub n'a fait que trois passages depuis la création de ce travail. C'est désormais
+#   Supabase qui réveille l'appli toutes les quatre minutes (`supabase/migrations/20261129160000_clik_reveil.sql`, la même
+#   liste de routes : l'essai `scripts/essai-reveil-route.mjs` le vérifie). Ce travail reste en secours.
 name: ClikMe — le réveil
 
 on:

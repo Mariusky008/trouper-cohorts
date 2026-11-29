@@ -506,3 +506,40 @@ Une figurine effacée de l'essai peut rester visible un jour au plus dans la dé
 - Les essais qui passent la bienvenue (`navigateur/commun.mjs`, `fermerPablito`) touchent aussi « Passer » de la démo.
   Sans figurines d'essai (le faux Supabase), l'ancienne bienvenue la remplace : `tuto.mjs` et les autres la voient
   toujours.
+
+## 16. Le réveil et les rappels de Mes groupes, par Supabase (29 novembre 2026)
+
+Le propriétaire : « le réveil par GitHub n'a tourné que deux fois cette nuit ; sans lui, la toute première ouverture
+attend encore environ 5 s ». Vérifié dans GitHub :
+- **le réveil** (`.github/workflows/clikme-reveil.yml`, « toutes les cinq minutes ») n'a fait que **trois passages** depuis
+  sa création (le 28 à 23 h 39, le 29 à 3 h 55 et à 12 h 57, heure UTC) ;
+- **les rappels de Mes groupes** (`clikme-groupes-rappels.yml`, eux aussi « toutes les cinq minutes ») n'ont fait que
+  **dix passages en trois jours**. Un rappel part entre quinze minutes avant et trente minutes après l'heure : « 🔔 …
+  commence dans 10 minutes » n'est donc presque jamais parti.
+
+GitHub ne garantit pas ses tâches planifiées (sous charge, il en saute beaucoup) ; Vercel (offre gratuite) n'en accepte
+qu'une par jour.
+
+**La solution : c'est la base qui appelle le site** (`supabase/migrations/20261129160000_clik_reveil.sql`), avec deux
+extensions de Supabase incluses dans l'offre gratuite, `pg_cron` (l'horloge) et `pg_net` (les appels, en arrière-plan) :
+- **« clikme-reveil »**, toutes les 4 minutes : chaque route du premier écran, sans cookie — la même liste que le travail
+  GitHub (l'essai `essai-reveil-route.mjs` vérifie qu'elles ne divergent pas) ;
+- **« clikme-groupes-rappels »**, toutes les 5 minutes : la route des rappels, avec le secret des tâches planifiées lu dans
+  le coffre de Supabase (Vault), jamais écrit dans le dépôt ;
+- **« clikme-reveil-menage »**, chaque nuit : l'historique des passages de plus de 7 jours s'efface.
+
+Les deux travaux GitHub restent en secours (un rappel déjà parti ne repart pas : la route s'en souvient).
+
+**À faire par le propriétaire, une fois** (Supabase → SQL Editor) :
+1. coller et lancer le fichier `supabase/migrations/20261129160000_clik_reveil.sql` (il se rejoue sans casser) ;
+2. pour les rappels, coller cette ligne en remplaçant le texte entre guillemets par la valeur de `CRON_SECRET` (Vercel →
+   Settings → Environment Variables) — elle reste dans Supabase :
+   `select vault.create_secret('<la valeur de CRON_SECRET>', 'clikme_cron_secret');`
+3. dix minutes plus tard, vérifier les passages :
+   `select j.jobname, d.status, d.start_time from cron.job_run_details d join cron.job j using (jobid) order by d.start_time desc limit 10;`
+
+Le coût : environ 4 600 appels par jour au site (quelque 140 000 par mois), qui ne lisent ni n'écrivent rien ; c'est ce
+que le travail GitHub aurait dû faire. À surveiller dans Vercel → Usage les premiers jours (les fonctions restent
+allumées plus longtemps). La migration a été rejouée deux fois sur une base d'essai, avec des doublures de `pg_cron`, `pg_net`
+et du coffre : les trois tâches, les douze routes, le secret lu dans le coffre.
+

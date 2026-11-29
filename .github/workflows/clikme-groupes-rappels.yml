@@ -1,6 +1,9 @@
 # 🔔 Mes groupes (lot G3) : toutes les cinq minutes, les rappels « Soirée foot commence dans 10 minutes ».
 # Vercel (offre gratuite) n'accepte qu'une tâche par jour : c'est donc GitHub qui appelle la route.
 # Le secret `CRON_SECRET` du dépôt doit être le même que celui de Vercel (sans lui, la route répond 401).
+# ⏰ 29 novembre 2026 : GitHub n'a fait que dix passages en trois jours (au lieu d'un toutes les cinq minutes) ; c'est
+# désormais Supabase qui appelle la route (`supabase/migrations/20261129160000_clik_reveil.sql`, le secret dans son coffre).
+# Ce travail reste en secours (un rappel déjà parti ne repart pas).
 name: Mes groupes — rappels
 
 on:
