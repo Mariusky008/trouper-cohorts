@@ -113,7 +113,8 @@ const glisser = async (p) => {
 
 // ═══ LÉA OUVRE DÉCOUVRIR : LE FIL ═══
 const lea = await ouvrir(LEA);
-await lea.goto(`${BASE}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+// (🧭 lot FV4 : le fil des vidéos est celui de tous ; le fil « de pièce en pièce », essayé ici, reste la roue de secours, `?fil=pieces`)
+await lea.goto(`${BASE}/collection?fil=pieces&v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
 await fermerPablito(lea, "#o-decouvrir");
 const foot = lea.locator('#o-decouvrir [data-piece="salon"][data-theme="foot"]');
 ok(await attendre(lea, async () => (await foot.count()) === 1, 45000), "Découvrir s'ouvre sur le fil : le salon du foot d'abord");
@@ -255,7 +256,7 @@ await lea.context().close();
 
 // ═══ TOM, SANS ÂGE DIT ═══
 const tom = await ouvrir(TOM);
-await tom.goto(`${BASE}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+await tom.goto(`${BASE}/collection?fil=pieces&v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
 await fermerPablito(tom, "#o-decouvrir");
 ok(await attendre(tom, async () => (await tom.locator('#o-decouvrir [data-piece="age"]').count()) === 1, 45000), "Tom, sans âge dit : « as-tu 18 ans ou plus ? » d'abord");
 await tom.locator('#o-decouvrir [data-age="adulte"]').click();
@@ -265,7 +266,7 @@ await tom.context().close();
 
 // ═══ SANS FIGURINE SUR CE NAVIGATEUR (27 novembre 2026 : le fil restait noir sur un 401) ═══
 const inconnu = await ouvrir({ jeton: "jeton-fil-decouvrir-ecran-inconnu" });
-await inconnu.goto(`${BASE}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+await inconnu.goto(`${BASE}/collection?fil=pieces&v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
 ok(
   await attendre(inconnu, async () => (await inconnu.locator('#o-decouvrir [data-souci="sans-figurine"]').count()) === 1, 30000),
   "sans figurine sur ce navigateur : jamais un écran vide, « Ta figurine n’est pas sur ce navigateur »",

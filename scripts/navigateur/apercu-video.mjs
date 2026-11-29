@@ -158,7 +158,8 @@ ok(await attendre(() => seul(ordre[0], false)), "« 🔇 » : le son revient");
 // ▶ la vidéo en grand : les aperçus se taisent
 await rang.locator(`[data-proposition="${(await rang.locator("[data-proposition]").first().getAttribute("data-proposition"))}"] [data-voir-video]`).click();
 ok(await attendre(async () => (await vivants()).length === 0), "« ▶ Voir la vidéo » : l'aperçu se tait, la vidéo en grand a toute la place");
-await zoe.goto(`${BASE}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+// (🧭 lot FV4 : le fil des vidéos est celui de tous ; le fil « de pièce en pièce », essayé ici, reste la roue de secours, `?fil=pieces`)
+await zoe.goto(`${BASE}/collection?fil=pieces&v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
 
 // ═══ DÉCOUVRIR : LA TÉLÉ DE LA PIÈCE À L'ÉCRAN SE LANCE ; ELLE GLISSE : LA SUIVANTE ═══
 await fermerPablito(zoe, "#o-decouvrir");
