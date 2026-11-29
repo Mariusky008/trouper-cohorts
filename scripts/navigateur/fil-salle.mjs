@@ -135,6 +135,23 @@ ok((await carte.locator('[data-siege="toi"].la').count()) === 1 && (await carte.
 ok((await carte.locator("[data-siege-vide]").count()) >= 4, "les autres fauteuils restent vides (personne d'inventé)");
 ok((await carte.locator("[data-chevron]").innerText()).includes("Replier"), "« Replier ▴ »");
 ok(await attendre(async () => (await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), 5000), "Hugo la voit entrer dans la salle");
+// (🚪 lot FV5, le propriétaire : « la salle s'ouvre mais se referme parfois au bout de 1 ou 2 secondes » — une réponse partie
+// avant « Entrer » revenait sans elle dedans ; ici, pendant 6 s, chaque pouls revient comme s'il était parti avant)
+let perimees = 0;
+await p.route(/\/api\/direct\/fil-videos\?salle=/, async (r) => {
+  // (les deux premiers pouls après « Entrer » reviennent sans elle ; ensuite, tout passe tel quel)
+  if (perimees >= 2) return r.continue();
+  const rep = await r.fetch();
+  const j = await rep.json().catch(() => ({}));
+  if (j.salle) {
+    j.salle.moi = false;
+    perimees++;
+  }
+  await r.fulfill({ response: rep, json: j });
+});
+ok(await attendre(async () => perimees >= 2, 12000), "(deux pouls reviennent comme s'ils étaient partis avant « Entrer »)");
+await p.waitForTimeout(500);
+ok((await carte.locator("[data-gradin]").count()) === 1 && (await carte.locator('[data-siege="toi"]').count()) === 1, `🚪 une réponse d'avant « Entrer » revient sans elle (${perimees} fois) : la salle reste ouverte, elle y reste assise`);
 
 // ═══ HUGO DIT UN MOT, RÉAGIT : EN DIRECT ═══
 ok((await appel(HUGO, ROUTE, { action: "dire", id: V, t: 3, texte: "Salut Léa !", accord: true })).statut === 200, "(Hugo dit un mot)");

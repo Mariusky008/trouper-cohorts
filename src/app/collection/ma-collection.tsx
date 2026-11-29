@@ -46,7 +46,7 @@ import { STYLES_FIGURINE_DU_MOIS } from "./figurine-du-mois";
 import { MesMemes, STYLES_MES_MEMES } from "./mes-memes";
 import { TeleDuJourEcran } from "./tele-du-jour";
 import { FilDecouvrir, STYLES_FIL } from "./fil-decouvrir";
-import { FilVideos, STYLES_FIL_VIDEOS, filVideosChoisi } from "./fil-videos";
+import { FilVideos, STYLES_FIL_VIDEOS, filVideosChoisi, prechargerFilVideos } from "./fil-videos";
 import { STYLES_APERCU } from "./apercu-video";
 import { STYLES_QUOI_DE_NEUF } from "./quoi-de-neuf";
 import { STYLES_MES_REACTIONS } from "./mes-reactions";
@@ -161,6 +161,9 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   // ⚡ (21 novembre 2026) ce que ce téléphone garde de ses écrans, rangé sous son compte — posé avant que les onglets
   // ne lisent leur mémoire (leurs effets passent avant ceux de cette page)
   if (typeof window !== "undefined") poserProprietaire(qui);
+  // ⚡ (lot FV5, « un écran vide pendant 7 ou 8 secondes ») l'appli s'ouvre sur Découvrir : son fil part dès ce premier
+  // affichage, sans attendre que l'onglet se monte (une seule fois)
+  if (typeof window !== "undefined" && qui && /^(#decouvrir)?$/.test(window.location.hash) && filVideosChoisi()) prechargerFilVideos();
   const [etat, setEtat] = useState<EtatMaFigurine | null>(null);
   const [charge, setCharge] = useState(false);
   const [vue, setVue] = useState<Vue>("figurine");
@@ -316,7 +319,8 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   useEffect(() => {
     if (!compte || !prete) return;
     const t = window.setTimeout(() => {
-      void prechauffer(MEMOIRE_FIL, "/api/direct/fil-decouvrir", (j) => j.fil);
+      // (🎞️ lot FV5 : le fil de Découvrir est celui des vidéos — l'ancien ne se prépare plus que là où il est remis)
+      if (!filVideosChoisi()) void prechauffer(MEMOIRE_FIL, "/api/direct/fil-decouvrir", (j) => j.fil);
       void prechauffer(MEMOIRE_TELE, "/api/direct/tele-du-jour", (j) => j.tele);
       void prechauffer(MEMOIRE_SALONS, "/api/direct/salons-ouverts?accueil=1", (j) => ({ cartes: j.cartes ?? [], vitrine: j.vitrine, age: j.age, maison: j.maison, invitations: j.invitations, demandes: j.demandes }));
       if (univers) void prechauffer(MEMOIRE_GROUPES, "/api/direct/mes-groupes", (j) => {
@@ -708,6 +712,11 @@ button.mc-moi img,button.mc-moi > span{flex:none;display:grid;place-items:center
 .mc-nav-ico i{position:absolute;right:-4px;top:-5px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#FF2E9A;color:#fff;font-style:normal;font-size:10.5px;font-weight:900;box-shadow:0 0 0 2px #1d0a17}
 .mc-nav-centre .mc-nav-ico i{right:-2px;top:-2px;background:#F2C46B;color:#2A0F1F}
 .mc-nav-ico i.pulse{animation:mc-pastille 1.6s ease-in-out infinite}
+/* 📱 (lot FV5, 29 novembre 2026, le propriétaire : « le menu du bas n'est pas collé au bas de l'écran ») sur un
+   téléphone, le menu tient tout le bas de l'écran, la barre de l'iPhone comprise : plus rien ne passe dessous */
+@media (max-width:859px){
+  .mc-nav,.mc-nav.trois,.mc-nav.quatre{left:0;right:0;bottom:0;max-width:none;padding:7px 8px calc(6px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;box-shadow:0 -12px 32px -14px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,200,230,.14)}
+}
 @media (min-width:860px){
   .mc-barre{padding:14px 32px}
   .mc-onglets{padding:28px 32px 0}

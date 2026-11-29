@@ -43,7 +43,9 @@ Elle remplace le lot 3 de l'audit UX (les salons vides ; `docs/audit-ux.md`, sec
 | FV1 | Les vidéos : le fil, le filtre, la vidéo en grand, les autres à leur seconde, réagir, « Dis un mot » | fait (section 4, PR #356) |
 | FV2 | La présence : « 🔴 12 en direct », entrer et sortir, la salle qui se déplie, ceux qui regardent sans entrer | fait (section 6, PR #357) |
 | FV3 | La mesure, sans nom : pour chaque vidéo vue, qui déplie, qui réagit, qui écrit ; à lire dans l'admin | fait (section 7, PR #358) |
-| FV4 | Pour tous : « Quoi de neuf ? » et la surprise d'une visite en haut, les séances des proches et un rendez-vous de Mes groupes entre les vidéos ; `?fil=pieces` en secours | fait (section 8) |
+| FV4 | Pour tous : « Quoi de neuf ? » et la surprise d'une visite en haut, les séances des proches et un rendez-vous de Mes groupes entre les vidéos ; `?fil=pieces` en secours | fait (section 8, PR #359) |
+| FV5 | Les retours du 29 novembre, première partie : l'attente au démarrage, le menu collé en bas, la salle qui se refermait, la réaction déformée, « Envoyer ta réaction » | fait (section 9) |
+| FV6 | Les retours du 29 novembre, seconde partie : la salle en plein écran, l'ordinateur | à faire |
 
 ## 4. Le lot FV1 : ce qui est fait
 
@@ -283,3 +285,59 @@ groupes (26 novembre 2026) : elles restent dans Mes groupes. Une invitation se v
   sur le téléphone) et `?fil=videos` ;
 - les essais du fil « de pièce en pièce » (`fil-decouvrir`, `maisons-ouvertes`, `proches-en-direct`, `apercu-video`)
   passent par `?fil=pieces` ; `bascule-univers` attend le fil des vidéos à l'ouverture de l'appli.
+
+## 9. Le lot FV5 : les retours du 29 novembre, première partie
+
+Le propriétaire, sur son iPhone et sur un ordinateur, le lendemain de l'ouverture à tous :
+- **« un écran vide pendant 7 ou 8 secondes »** à l'arrivée, avec une petite animation marrante en attendant ;
+- **« le menu du bas n'est pas collé au bas de l'écran »** ;
+- **« la salle s'ouvre mais se referme parfois au bout de 1 ou 2 secondes »** ;
+- **« la réaction est déformée et s'allonge »** (sur une vidéo en hauteur) ;
+- **« il manque le bouton, quand j'ai réagi, pour envoyer sur WhatsApp, TikTok ou Instagram »**.
+La salle en plein écran et l'ordinateur viennent au lot FV6.
+
+**L'attente**, mesurée en production avec le compte de test, sans rien écrire :
+- serveur endormi, la première vidéo à 8,4 s : `fil-videos` répond en 5,3 s, et la page met environ 2,6 s avant de le
+  demander ; serveur réveillé : 1,3 à 1,6 s ;
+- le réveil toutes les cinq minutes (`clikme-reveil.yml`) n'a tourné que deux fois dans la nuit : GitHub ne tient pas
+  ce rythme. On ne compte donc pas dessus.
+
+Ce qui est fait (`fil-videos.tsx`, `ma-collection.tsx`, `memoire-locale.ts`) :
+- **le fil de la dernière fois, tout de suite** : il est gardé sur le téléphone (`MEMOIRE_FIL_VIDEOS`, 20 heures, par
+  compte) et se montre dès l'ouverture, pendant que le serveur répond. La réponse le remplace si elle commence par les
+  mêmes vidéos, ou s'il n'a pas encore glissé ; sinon, elle sera là à la visite suivante (on ne change pas les vidéos sous
+  ses doigts). Ce qui vit autour aussi (`MEMOIRE_AUTOUR_VIDEOS`), sans les séances, qui sont en direct ;
+- **le fil part plus tôt** : dès le premier affichage de l'appli, s'il s'ouvre sur Découvrir (`prechargerFilVideos`),
+  sans attendre que l'onglet se monte ;
+- **le fil « de pièce en pièce » ne se prépare plus en douce** : la route de l'ancien fil était encore appelée au
+  démarrage, pour rien. Elle ne l'est plus que sur un téléphone où `?fil=pieces` l'a remis ;
+- **la toute première attente** (sans rien en mémoire) : une petite télé où le pop-corn saute, trois spectateurs qui
+  réagissent tour à tour (😂 😱 👏), et une phrase qui change toutes les 1,6 s (« On allume la télé… », « On fait chauffer
+  le pop-corn… », « Les figurines s'installent… », « Les vidéos du jour arrivent… »).
+
+**Le menu du bas**, sur un téléphone : il tient tout le bas de l'écran, la barre de l'iPhone comprise, d'un bord à
+l'autre, les coins du haut arrondis. Avant, il flottait 10 points au-dessus, et le fil passait dessous.
+
+**La salle qui se refermait** : une réponse partie juste avant « Entrer » (le pouls toutes les 4 s, le battement toutes
+les 12 s) revenait sans lui dedans, et l'écran repliait la salle. Désormais, une fois entré, il y reste (`dedansIci`)
+jusqu'à ce qu'il en sorte : une autre vidéo, l'appli en arrière-plan.
+
+**La réaction déformée** : sur une vidéo en hauteur, le grand moment prenait les deux tiers de sa hauteur. Sa figurine
+grandissait jusqu'à couvrir la vidéo. Elle reste maintenant à la mesure de la largeur (`hMoment`).
+
+**« Envoyer ta réaction »** :
+- après son grand moment, la pastille des salons passe sur la vidéo (6 s) : « Envoyer ta réaction à 0:12 » ;
+- son image se prépare pendant le moment (le brouillon du lot 4 de l'audit, `preparerMoment`) ;
+- un toucher ouvre la feuille des salons (`EnvoyerMoment`) : l'image, la vidéo de 4 s, « Dis-le », WhatsApp, Story, TikTok,
+  Autre, Enregistrer, Copier le lien ;
+- pendant la pastille, les mots qui passent sur la vidéo remontent au-dessus d'elle.
+
+**Les essais** :
+- `navigateur/fil-videos.mjs` :
+  - le serveur lent : l'attente (la télé, trois spectateurs, une phrase) ;
+  - le menu collé au bas de l'écran ;
+  - après ❤️, « Envoyer ta réaction », le brouillon, la feuille (son image, WhatsApp, Story, TikTok, le lien), ✕ ;
+  - 😂 sur la vidéo en hauteur : sa figurine à la mesure de la largeur ;
+  - en revenant, le serveur lent : le fil de la dernière fois, tout de suite, sans l'attente ;
+- `navigateur/fil-salle.mjs` : deux pouls reviennent comme s'ils étaient partis avant « Entrer » ; la salle reste
+  ouverte, elle y reste assise.

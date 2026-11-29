@@ -31,13 +31,17 @@
  * - entre les vidéos (« Tout » seulement), les séances de ses proches et un rendez-vous de Mes groupes (`filAvecAutour`).
  */
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ApercuVideo, secondeDeLApercu } from "./apercu-video";
+import { MEMOIRE_AUTOUR_VIDEOS, MEMOIRE_FIL_VIDEOS, ecrireMemoire, lireMemoire } from "./memoire-locale";
+import { EnvoyerMoment, memeMoment, preparerMoment, type DemandeEnvoi, type Envoi } from "@/app/univers/salons/envoyer-moment";
+import { MOMENT_PARTAGE, PHRASES_MOMENT, minuteDuMoment } from "@/lib/direct/moment-partage";
 import { OngletVisible } from "./guide";
 import { accordDonne, donnerAccord } from "./discussion-video";
 import { QuoiDeNeuf } from "./quoi-de-neuf";
 import { ouvrirHumeurDuJour } from "./rituel";
 import { GrandMoment } from "@/app/univers/salons/grand-moment";
-import { momentDeReaction, motDuMoment } from "@/lib/direct/grands-moments";
+import { GRAND_MOMENT, momentDeReaction, motDuMoment } from "@/lib/direct/grands-moments";
 import { vignetteYouTube } from "@/lib/direct/tele";
 import { PHRASES_DISCUSSION as PD, lienDiscussion } from "@/lib/direct/discussion-video";
 import { themeDe, type IdTheme } from "@/lib/direct/decouvrir";
@@ -82,6 +86,27 @@ export function filVideosChoisi(): boolean {
 
 const ROUTE = "/api/direct/fil-videos";
 const SALONS = "/api/direct/salons-ouverts";
+
+/**
+ * ⚡ (lot FV5, 29 novembre 2026, le propriétaire : « un écran vide pendant 7 ou 8 secondes ») le fil part dès le premier
+ * affichage de l'appli, avant que l'onglet ne se monte : sa réponse l'attend. (Une seule fois : la suivante repart.)
+ */
+type Lu = { ok: boolean; j: Record<string, unknown> };
+/** (la réponse, lue tout de suite : même si l'onglet ne la prend jamais, rien ne reste en suspens) */
+const lire = (url: string): Promise<Lu> =>
+  fetch(url, { cache: "no-store" })
+    .then(async (r) => ({ ok: r.ok, j: ((await r.json().catch(() => ({}))) ?? {}) as Record<string, unknown> }))
+    .catch(() => ({ ok: false, j: { panne: true } }));
+let premierFil: Promise<Lu> | null = null;
+let premierAutour: Promise<Lu> | null = null;
+let precharge = false;
+export function prechargerFilVideos(): void {
+  if (typeof window === "undefined" || precharge) return;
+  precharge = true;
+  premierFil = lire(ROUTE);
+  premierAutour = lire(`${ROUTE}?autour=1`);
+}
+const prendre = (deja: Promise<Lu> | null, url: string) => deja ?? lire(url);
 const GROUPES = "/api/direct/mes-groupes";
 /** (une réponse de route, quelle qu'elle soit : `ok` et le JSON) */
 const appeler = <T,>(route: string, corps: Record<string, unknown>) =>
@@ -115,36 +140,66 @@ export function FilVideos({ onConversation }: { onConversation: (cle: string) =>
   const ecouteursSalle = useRef(new Map<string, EcouteurSalle>());
   const sorties = useRef(new Map<string, number>());
   const sallesRef = useRef(salles);
+  /**
+   * 🚪 (lot FV5, le propriétaire : « la salle s'ouvre mais se referme parfois au bout de 1 ou 2 secondes ») les salles où il
+   * est entré, sur ce téléphone : une réponse partie avant « Entrer » (le battement, le pouls) revenait après, sans lui
+   * dedans, et la salle se repliait. Il y reste jusqu'à ce qu'il en sorte (une autre vidéo, l'appli en arrière-plan).
+   */
+  const dedansIci = useRef(new Set<string>());
+  const avecMoi = useCallback((id: string, salle: SalleVue): SalleVue => (dedansIci.current.has(id) && !salle.moi ? { ...salle, moi: true } : salle), []);
   useEffect(() => {
     sallesRef.current = salles;
   }, [salles]);
 
   useEffect(() => {
     let fini = false;
-    fetch(ROUTE, { cache: "no-store" })
-      .then(async (r) => {
-        const j = (await r.json().catch(() => ({}))) as { fil?: FilVideosVue; age?: true };
+    // (⚡ lot FV5 : ce que le fil montrait la dernière fois, tout de suite — le serveur répond pendant ce temps)
+    const deja = version === 0 ? lireMemoire<FilVideosVue>(MEMOIRE_FIL_VIDEOS) : null;
+    if (deja?.cartes?.length) void Promise.resolve().then(() => !fini && setEtat((e) => e ?? { fil: deja }));
+    const demande = version === 0 ? prendre(premierFil, ROUTE) : lire(ROUTE);
+    premierFil = null;
+    demande
+      .then((r) => {
+        const j = r.j as { fil?: FilVideosVue; age?: true };
         if (fini) return;
-        if (j.age) setEtat({ age: true });
-        else if (r.ok && j.fil) setEtat({ fil: j.fil });
-        else setEtat({ panne: true });
+        if (j.age) return setEtat({ age: true });
+        if (!r.ok || !j.fil) return setEtat((e) => (e?.fil ? e : { panne: true }));
+        const neuf = j.fil;
+        ecrireMemoire(MEMOIRE_FIL_VIDEOS, neuf);
+        // (le fil de la mémoire est déjà à l'écran : on ne change pas les vidéos sous ses doigts — le nouveau le remplace
+        // s'il commence pareil, ou s'il n'a pas encore glissé ; sinon, il sera là à la prochaine visite)
+        setEtat((e) => {
+          const avant = e?.fil;
+          if (!avant) return { fil: neuf };
+          const memeDebut = neuf.cartes.slice(0, 3).map((c) => c.id).join() === avant.cartes.slice(0, 3).map((c) => c.id).join();
+          return memeDebut || (boite.current?.scrollTop ?? 0) < 40 ? { fil: neuf } : e;
+        });
       })
-      .catch(() => !fini && setEtat({ panne: true }));
+      .catch(() => !fini && setEtat((e) => (e?.fil ? e : { panne: true })));
     return () => {
       fini = true;
     };
   }, [version]);
 
   // 🧭 (lot FV4) ce qui vit autour des vidéos : à l'ouverture, et à chaque retour sur l'onglet (les séances bougent)
+  const autourLu = useRef(false);
   useEffect(() => {
     if (!visible) return;
     let fini = false;
-    fetch(`${ROUTE}?autour=1`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: { autour?: AutourDesVideos } | null) => {
-        if (!fini && j?.autour) setAutour(j.autour);
-      })
-      .catch(() => undefined);
+    if (!autourLu.current) {
+      const deja = lireMemoire<AutourDesVideos>(MEMOIRE_AUTOUR_VIDEOS);
+      if (deja?.quoiDeNeuf) void Promise.resolve().then(() => !fini && setAutour((a) => a ?? { ...deja, seances: [] }));
+    }
+    const demande = !autourLu.current ? prendre(premierAutour, `${ROUTE}?autour=1`) : lire(`${ROUTE}?autour=1`);
+    autourLu.current = true;
+    premierAutour = null;
+    void demande.then((r) => {
+      const a = r.ok ? (r.j.autour as AutourDesVideos | undefined) : undefined;
+      if (fini || !a) return;
+      setAutour(a);
+      // (les séances sont en direct : jamais gardées)
+      ecrireMemoire(MEMOIRE_AUTOUR_VIDEOS, { ...a, seances: [] });
+    });
     return () => {
       fini = true;
     };
@@ -197,6 +252,7 @@ export function FilVideos({ onConversation }: { onConversation: (cle: string) =>
 
   // 👋 sortir d'une salle (une autre vidéo, 4 s après ; l'appli en arrière-plan, tout de suite)
   const sortir = useCallback((id: string, balise = false) => {
+    dedansIci.current.delete(id);
     const corps = JSON.stringify({ action: "sortir", id });
     // (l'appli en arrière-plan : une balise, qui part même si la page s'endort — en texte simple, le seul type qu'un
     // navigateur accepte toujours pour elle ; la route lit le JSON quel que soit le type)
@@ -239,7 +295,7 @@ export function FilVideos({ onConversation }: { onConversation: (cle: string) =>
       // (le premier coup d'œil ne rejoue pas les deux dernières minutes : seulement ce qui arrive ensuite)
       const nouveaux = depuis ? salle.evenements : [];
       depuis = Math.max(depuis, salle.maintenant);
-      setSalles((x) => ({ ...x, [id]: salle }));
+      setSalles((x) => ({ ...x, [id]: avecMoi(id, salle) }));
       if (nouveaux.length) ecouteursSalle.current.get(id)?.(nouveaux);
     };
     const lire = (r: Response) => r.json().then((j: { salle?: SalleVue }) => recevoir(j.salle));
@@ -264,7 +320,7 @@ export function FilVideos({ onConversation }: { onConversation: (cle: string) =>
       // (quittée : on en sort dans 4 s, sauf si on y revient d'ici là)
       sortirDans(id);
     };
-  }, [actif, sortir]);
+  }, [actif, sortir, avecMoi]);
 
   // 🌙 l'appli en arrière-plan : on sort tout de suite de la salle qui joue, et de toute salle où l'on était entré
   useEffect(() => {
@@ -279,19 +335,27 @@ export function FilVideos({ onConversation }: { onConversation: (cle: string) =>
   }, [sortir]);
 
   /** 🚪 Entrer dans la salle (la déplier) : tout de suite à l'écran, puis le serveur confirme (ou refuse). */
-  const entrer = useCallback(async (id: string): Promise<string | null> => {
-    setSalles((x) => ({ ...x, [id]: { ...(x[id] ?? { id, dedans: [], regardent: 0, evenements: [], maintenant: 0 }), moi: true } }));
-    const r = await poster({ action: "entrer", id }).catch(() => null);
-    const j = (await r?.json().catch(() => ({}))) as { salle?: SalleVue; error?: string } | undefined;
-    if (r?.ok && j?.salle) {
-      setSalles((x) => ({ ...x, [id]: j.salle as SalleVue }));
-      return null;
-    }
-    setSalles((x) => (x[id] ? { ...x, [id]: { ...x[id], moi: false } } : x));
-    return j?.error ?? P.panne;
-  }, []);
+  const entrer = useCallback(
+    async (id: string): Promise<string | null> => {
+      dedansIci.current.add(id);
+      setSalles((x) => ({ ...x, [id]: { ...(x[id] ?? { id, dedans: [], regardent: 0, evenements: [], maintenant: 0 }), moi: true } }));
+      const r = await poster({ action: "entrer", id }).catch(() => null);
+      const j = (await r?.json().catch(() => ({}))) as { salle?: SalleVue; error?: string } | undefined;
+      if (r?.ok && j?.salle) {
+        setSalles((x) => ({ ...x, [id]: avecMoi(id, j.salle as SalleVue) }));
+        return null;
+      }
+      dedansIci.current.delete(id);
+      setSalles((x) => (x[id] ? { ...x, [id]: { ...x[id], moi: false } } : x));
+      return j?.error ?? P.panne;
+    },
+    [avecMoi],
+  );
   /** (réagir, dire un mot : le serveur l'a fait entrer) */
-  const marquerDedans = useCallback((id: string) => setSalles((x) => ({ ...x, [id]: { ...(x[id] ?? { id, dedans: [], regardent: 0, evenements: [], maintenant: 0 }), moi: true } })), []);
+  const marquerDedans = useCallback((id: string) => {
+    dedansIci.current.add(id);
+    setSalles((x) => ({ ...x, [id]: { ...(x[id] ?? { id, dedans: [], regardent: 0, evenements: [], maintenant: 0 }), moi: true } }));
+  }, []);
   const ecouterSalle = useCallback((id: string, f: EcouteurSalle | null) => {
     if (f) ecouteursSalle.current.set(id, f);
     else ecouteursSalle.current.delete(id);
@@ -373,12 +437,7 @@ export function FilVideos({ onConversation }: { onConversation: (cle: string) =>
         </nav>
       )}
 
-      {etat === null && (
-        <div className="fv-attente" aria-busy="true" data-chargement>
-          <span />
-          <span />
-        </div>
-      )}
+      {etat === null && <Attente />}
 
       {etat?.age && (
         <div className="fv-message" data-age-question>
@@ -623,6 +682,13 @@ function Carte({
   const [deplie, setDeplie] = useState(false);
   const [paroles, setParoles] = useState<Record<string, string>>({});
   const [emojis, setEmojis] = useState<Record<string, string>>({});
+  // 📤 (lot FV5, le propriétaire : « il manque le bouton, quand j'ai réagi, pour envoyer sur WhatsApp, TikTok ou
+  // Instagram ») après mon grand moment, la pastille « Envoyer ta réaction » ; son image se prépare pendant le moment
+  const [pastille, setPastille] = useState<{ n: number; envoi: Envoi } | null>(null);
+  const [envoi, setEnvoi] = useState<Envoi | null>(null);
+  const preparation = useRef<Envoi | null>(null);
+  const pastilleMinuteur = useRef(0);
+  useEffect(() => () => window.clearTimeout(pastilleMinuteur.current), []);
   const theme = themeDe(c.theme);
 
   // (elle approche de l'écran : ce qui vit sur elle arrive)
@@ -713,10 +779,23 @@ function Carte({
     if (!r) return;
     const t = secondeDeLApercu(c.id) ?? 0;
     setMaReaction(r.e);
-    if (moi && momentDeReaction(cle)) {
+    const gm = momentDeReaction(cle);
+    if (moi && gm) {
       const id = `${c.id}-${++numero}`;
       setMoment({ id, cle });
       window.setTimeout(() => setMoment((m) => (m?.id === id ? null : m)), 2600);
+      // (📤 l'image se prépare tout de suite ; touchée encore, la même — la pastille arrive à la fin du moment, 6 s)
+      const neuve: DemandeEnvoi = { video: { id: c.id, titre: c.titre }, t: Math.round(t * 10) / 10, e: gm.cle };
+      const avant = preparation.current;
+      const e = avant && memeMoment(avant.demande, neuve) ? avant : { demande: neuve, brouillon: preparerMoment(neuve) };
+      preparation.current = e;
+      const n = Date.now();
+      setPastille(null);
+      window.clearTimeout(pastilleMinuteur.current);
+      pastilleMinuteur.current = window.setTimeout(() => {
+        setPastille({ n, envoi: e });
+        pastilleMinuteur.current = window.setTimeout(() => setPastille((x) => (x?.n === n ? null : x)), MOMENT_PARTAGE.pastille);
+      }, Math.min(GRAND_MOMENT.ms, 2600));
     } else pop({ prenom: "Toi", figurine: moi, e: r.e });
     const rep = await poster({ action: "reagir", id: c.id, t: Math.round(t * 10) / 10, cle }).catch(() => null);
     const j = (await rep?.json().catch(() => ({}))) as { garde?: boolean; error?: string } | undefined;
@@ -770,6 +849,7 @@ function Carte({
   const monEmoji = maReaction ?? (d?.miennes.length ? reactionDuFil(d.miennes[d.miennes.length - 1].cle)?.e : undefined);
   const raison = c.raison.sorte === "proches" ? phraseDesProches(c.raison.prenoms) : c.raison.sorte === "passion" ? P.pourToi(c.theme) : P.tendance;
   const m = moment ? momentDeReaction(moment.cle) : null;
+  const hMoment = taille ? Math.min(taille.H, Math.round(taille.L * 1.1)) : 0;
   const sous = [c.chaine, vuesLisibles(c.vues)].filter(Boolean).join(" · ");
 
   return (
@@ -820,18 +900,43 @@ function Carte({
               id={moment.id}
               m={m}
               L={taille.L}
-              H={taille.H}
+              // (lot FV5, le propriétaire : « la réaction est déformée et s'allonge » — sur une vidéo en hauteur, sa figurine
+              // prenait les deux tiers de l'écran ; elle reste à la mesure de la largeur)
+              H={hMoment}
               vedettes={[
                 {
                   cle: "toi",
                   mot: motDuMoment(m, moment.id),
-                  de: { x: taille.L / 2, y: taille.H - 4, h: taille.H * 0.4 },
+                  de: { x: taille.L / 2, y: hMoment - 4, h: hMoment * 0.4 },
                   // eslint-disable-next-line @next/next/no-img-element
                   figure: (h: number) => <img src={moi} alt="" draggable={false} style={{ height: h, width: "auto" }} />,
                 },
               ]}
             />
           </div>
+        )}
+        {pastille && (
+          <button
+            key={pastille.n}
+            type="button"
+            className="fv-envoi"
+            data-envoyer-ce-moment
+            style={{ ["--duree" as string]: `${MOMENT_PARTAGE.pastille}ms` } as React.CSSProperties}
+            aria-label={`${PHRASES_MOMENT.envoyerTa} ${PHRASES_MOMENT.aLaMinute(minuteDuMoment(pastille.envoi.demande.t))}`}
+            onClick={() => {
+              setEnvoi(pastille.envoi);
+              setPastille(null);
+            }}
+          >
+            <i aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 2 11 13" />
+                <path d="M22 2 15 22l-4-9-9-4z" />
+              </svg>
+            </i>
+            {PHRASES_MOMENT.envoyerTa} <small>{PHRASES_MOMENT.aLaMinute(minuteDuMoment(pastille.envoi.demande.t))}</small>
+            <span className="fv-envoi-temps" aria-hidden="true" />
+          </button>
         )}
         {!c.hauteur && (
           <button type="button" className="fv-grand" data-grand aria-pressed={grand} onClick={() => setGrand((g) => !g)}>
@@ -933,7 +1038,28 @@ function Carte({
         <b>{c.titre}</b>
         {sous && <small>{sous}</small>}
       </div>
+      {envoi && <FeuilleEnvoi envoi={envoi} onFermer={() => setEnvoi(null)} />}
     </article>
+  );
+}
+
+/** 📤 (lot FV5) « Envoie ta réaction » : la feuille des salons (`EnvoyerMoment`), par-dessus tout, menu compris. */
+function FeuilleEnvoi({ envoi, onFermer }: { envoi: Envoi; onFermer: () => void }) {
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => e.key === "Escape" && onFermer();
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  }, [onFermer]);
+  return createPortal(
+    <div className="fv-voile" data-feuille-envoi onClick={(e) => e.target === e.currentTarget && onFermer()}>
+      <div className="fv-feuille" role="dialog" aria-modal="true" aria-label={PHRASES_MOMENT.titre}>
+        <button type="button" className="fv-feuille-fermer" aria-label={P.fermer} onClick={onFermer} data-fermer-envoi>
+          ✕
+        </button>
+        <EnvoyerMoment demande={envoi.demande} brouillon={envoi.brouillon} />
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -1025,6 +1151,37 @@ function Gradin({
   );
 }
 
+/**
+ * 🍿 (lot FV5, le propriétaire : « pendant l'attente, une petite animation marrante qui nous fait patienter ») la toute
+ * première fois (après, le fil de la dernière fois se montre tout de suite) : la télé s'allume, le pop-corn saute, trois
+ * spectateurs réagissent tour à tour, et une phrase change toutes les 1,6 s.
+ */
+function Attente() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setN((x) => x + 1), 1600);
+    return () => window.clearInterval(t);
+  }, []);
+  const phrase = P.attente[n % P.attente.length];
+  return (
+    <div className="fv-attente" aria-busy="true" role="status" data-chargement>
+      <div className="fv-attente-tele" aria-hidden="true">
+        <b>🍿</b>
+      </div>
+      <div className="fv-attente-rang" aria-hidden="true">
+        {["😂", "😱", "👏"].map((e, k) => (
+          <span key={e} className="fv-attente-siege" style={{ animationDelay: `${k * 0.53}s` }}>
+            <i style={{ animationDelay: `${k * 0.53}s` }}>{e}</i>
+          </span>
+        ))}
+      </div>
+      <p key={n} data-attente-phrase>
+        {phrase}
+      </p>
+    </div>
+  );
+}
+
 /** Une tête dans un rond : sa figurine, sinon son initiale. */
 function Tete({ src, prenom }: { src: string | null; prenom: string }) {
   return src ? (
@@ -1048,9 +1205,18 @@ export const STYLES_FIL_VIDEOS = `
 .fv-filtres::-webkit-scrollbar{display:none}
 .fv-filtres button{flex:none;min-height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(255,255,255,.06);color:#FBF3EA;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap}
 .fv-filtres button[aria-pressed="true"]{background:#FF2E9A;border-color:#FF2E9A;color:#fff}
-.fv-attente{display:flex;flex-direction:column;gap:18px;padding:12px 0}
-.fv-attente span{display:block;aspect-ratio:16/9;background:linear-gradient(90deg,#1c0d18,#2a1424,#1c0d18);background-size:200% 100%;animation:fv-luit 1.4s linear infinite}
-@keyframes fv-luit{to{background-position:-200% 0}}
+.fv-attente{display:flex;flex-direction:column;align-items:center;gap:20px;padding:56px 16px 24px;text-align:center}
+.fv-attente-tele{position:relative;width:min(240px,64vw);aspect-ratio:16/10;border:6px solid #3a1530;border-radius:20px;background:#120610;overflow:hidden;box-shadow:0 0 44px rgba(255,46,154,.28)}
+.fv-attente-tele::before{content:"";position:absolute;inset:-10px;background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 2px,transparent 2px 5px);animation:fv-neige .45s steps(3) infinite}
+.fv-attente-tele::after{content:"";position:absolute;left:50%;bottom:-6px;width:70px;height:6px;margin-left:-35px;border-radius:3px;background:#3a1530}
+.fv-attente-tele b{position:absolute;inset:0;display:grid;place-items:center;font-size:52px;animation:fv-popcorn .9s cubic-bezier(.3,1.6,.5,1) infinite alternate}
+.fv-attente-rang{display:flex;gap:16px}
+.fv-attente-siege{position:relative;display:grid;place-items:center;width:52px;height:40px;border-radius:14px 14px 8px 8px;background:linear-gradient(#6b2f55,#4a1d3c);box-shadow:inset 0 -6px 0 rgba(0,0,0,.25)}
+.fv-attente-siege i{font-style:normal;font-size:28px;transform:translateY(-14px);animation:fv-spectateur 1.6s ease-in-out infinite}
+.fv-attente p{margin:0;min-height:1.4em;font-size:15px;font-weight:800;color:#FFB3D9;animation:fv-entre .35s ease-out}
+@keyframes fv-neige{to{transform:translateY(5px)}}
+@keyframes fv-popcorn{from{transform:translateY(8px) rotate(-8deg) scale(.9)}to{transform:translateY(-10px) rotate(8deg) scale(1.08)}}
+@keyframes fv-spectateur{0%,60%,100%{transform:translateY(-14px) scale(1)}20%{transform:translateY(-30px) scale(1.25)}}
 .fv-message{margin:24px 16px;padding:18px;border-radius:18px;background:rgba(255,255,255,.06);display:flex;flex-direction:column;gap:10px;text-align:center}
 .fv-message h2{margin:0;font-size:18px}
 .fv-message p{margin:0;color:#E6CFDC;line-height:1.4}
@@ -1129,6 +1295,19 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-infos{display:flex;flex-direction:column;gap:2px;padding:10px 16px 0;min-width:0}
 .fv-infos b{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
 .fv-infos small{font-size:12.5px;color:#C9AFC0}
+/* 📤 (lot FV5) « Envoyer ta réaction » : la pastille sur la vidéo, après mon grand moment ; la feuille */
+.fv-envoi{position:absolute;left:50%;bottom:12px;z-index:5;display:flex;align-items:center;gap:7px;min-height:38px;padding:4px 14px 4px 4px;transform:translateX(-50%);overflow:hidden;border:1px solid #ff6fbd;border-radius:999px;background:rgba(43,20,36,.94);color:#FFF4E6;font:inherit;font-size:13.5px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 8px 20px -8px #000;animation:fv-envoi-monte .35s ease-out both}
+.fv-envoi i{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#FF2E9A;color:#fff}
+.fv-envoi small{font-size:12px;font-weight:600;color:#d9c3cf}
+.fv-envoi-temps{position:absolute;left:0;bottom:0;height:2px;width:100%;background:#FF2E9A;transform-origin:0 50%;animation:fv-envoi-temps var(--duree) linear forwards}
+@keyframes fv-envoi-monte{from{opacity:0;transform:translate(-50%,10px)}}
+.fv-video:has(.fv-envoi) .fv-dits{bottom:58px;transition:bottom .25s}
+@keyframes fv-envoi-temps{to{transform:scaleX(0)}}
+.fv-voile{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
+.fv-feuille{position:relative;box-sizing:border-box;width:100%;max-width:520px;max-height:88dvh;overflow:auto;padding:22px 18px calc(22px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#21101a;color:#FFF4E6;font-family:var(--font-clikme),Poppins,system-ui,sans-serif}
+.fv-feuille-fermer{position:absolute;right:10px;top:10px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#FFF4E6;font:inherit;font-size:16px;cursor:pointer}
+@media (min-width:760px){.fv-voile{align-items:center}.fv-feuille{border-radius:22px}}
+
 /* 🧭 (lot FV4) les séances de ses proches, un rendez-vous de Mes groupes */
 .fv-neige{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#1c0d18 0 2px,#2a1424 2px 4px)}
 .fv-rdv-e{position:absolute;inset:0;display:grid;place-items:center;font-size:72px;background:radial-gradient(circle,#3a1530,#170812)}
@@ -1147,5 +1326,5 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-place{display:inline-flex;border-radius:50%;border:2px solid #F2C46B}
 .fv-place.libre{width:28px;height:28px;align-items:center;justify-content:center;border:2px dashed rgba(255,255,255,.3);color:#C9AFC0;font-size:13px}
 .fv-rdv-mot{font-size:13.5px;font-style:italic;color:#FBF3EA;quotes:"« " " »"}
-@media (prefers-reduced-motion:reduce){.fv-pop,.fv-dit,.fv-attente span,.fv-direct::before,.fv-gradin,.fv-parole,.fv-devant-fig{animation:none}}
+@media (prefers-reduced-motion:reduce){.fv-envoi,.fv-envoi-temps,.fv-pop,.fv-dit,.fv-attente-tele::before,.fv-attente-tele b,.fv-attente-siege i,.fv-direct::before,.fv-gradin,.fv-parole,.fv-devant-fig{animation:none}}
 `;

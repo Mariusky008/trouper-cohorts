@@ -124,12 +124,29 @@ const propre = async (nom) => {
 };
 
 // ═══ LE FIL S'OUVRE ═══
-// (🧭 lot FV4 : le fil de tous, sans rien allumer)
+// (🧭 lot FV4 : le fil de tous, sans rien allumer ; 🍿 lot FV5 : le serveur est lent (3 s de plus, ici) — la toute première
+// fois, une animation fait patienter)
+let lent = 3000;
+await ctx.route(/\/api\/direct\/fil-videos$/, async (r) => {
+  if (r.request().method() === "GET" && lent) await new Promise((ok) => setTimeout(ok, lent));
+  await r.continue();
+});
 await p.goto(`${BASE}/collection#decouvrir`, { waitUntil: "domcontentloaded" });
 await fermerPablito(p, "#o-decouvrir");
 const filEl = p.locator("[data-fil-videos]");
 const cartes = filEl.locator("article[data-video]");
+const phraseAttente = await p
+  .locator("[data-chargement] [data-attente-phrase]")
+  .first()
+  .innerText({ timeout: 4000 })
+  .catch(() => "");
+ok(/On allume la télé|pop-corn|figurines s’installent|vidéos du jour arrivent/.test(phraseAttente) && (await p.locator("[data-chargement] .fv-attente-siege").count()) === 3, `🍿 la toute première attente : la télé, le pop-corn, trois spectateurs, « ${phraseAttente} »`);
+await p.screenshot({ path: `${D}/fil-videos-0-attente.png` });
 ok(await attendre(async () => (await cartes.count()) === 8, 45000), `Découvrir : le fil des vidéos du jour, pour tous (${await cartes.count()} vidéos)`);
+lent = 0;
+// (📱 lot FV5 : le menu du bas tient tout le bas de l'écran)
+const nav = await p.locator(".mc-nav").boundingBox();
+ok(nav && Math.abs(nav.y + nav.height - 844) < 1 && nav.x === 0 && Math.abs(nav.width - 390) < 1, `📱 le menu collé au bas de l'écran, d'un bord à l'autre (${Math.round(nav?.x ?? -1)}, ${Math.round((nav?.y ?? 0) + (nav?.height ?? 0))} sur 844)`);
 const premiere = cartes.first();
 ok((await premiere.getAttribute("data-video")) === VID && /Hugo a réagi/.test(await premiere.locator("[data-raison-texte]").innerText()), "en tête : la vidéo que Hugo a aimée, « Hugo a réagi »");
 const boiteVideo = await premiere.locator("[data-fv-video]").boundingBox();
@@ -152,6 +169,20 @@ ok(await attendre(async () => (await premiere.locator('[data-moment-toi="coeur"]
 await p.screenshot({ path: `${D}/fil-videos-2-grand-moment.png` });
 ok(await attendre(async () => /Ta figurine a réagi : ceux qui la regarderont après toi le verront/.test(await premiere.locator("[data-note]").innerText()), 5000), "« Ta figurine a réagi : ceux qui la regarderont après toi le verront. »");
 ok(/^Toi/.test(await premiere.locator("[data-rangee-texte]").innerText()), `la rangée commence par elle : « ${await premiere.locator("[data-rangee-texte]").innerText()} »`);
+// (📤 lot FV5 : après son grand moment, « Envoyer ta réaction » — son image s'est préparée pendant le moment)
+ok(await attendre(async () => (await premiere.locator("[data-envoyer-ce-moment]").count()) === 1, 6000), "📤 à la fin de son grand moment : « Envoyer ta réaction », sur la vidéo");
+ok(/Envoyer ta réaction/.test(await premiere.locator("[data-envoyer-ce-moment]").innerText()) && /à 0:0\d/.test(await premiere.locator("[data-envoyer-ce-moment]").innerText()), `… « ${(await premiere.locator("[data-envoyer-ce-moment]").innerText()).replace(/\s+/g, " ")} »`);
+const brouillon = await (await fetch(`${STOCK}/figurines-clients/moments/brouillons/${LEA.id}.json`)).json().catch(() => null);
+ok(/^[a-z0-9]{10}$/.test(brouillon?.id ?? ""), "… son image s'est déjà préparée (un brouillon)");
+await p.screenshot({ path: `${D}/fil-videos-2b-envoyer.png` });
+await premiere.locator("[data-envoyer-ce-moment]").click();
+const feuille = p.locator("[data-feuille-envoi]");
+ok(await attendre(async () => (await feuille.locator("[data-image-moment]").count()) === 1, 6000), "… la feuille « Envoie ta réaction » : son image, tout de suite");
+ok((await feuille.locator("[data-whatsapp]").count()) === 1 && (await feuille.locator("[data-story]").count()) === 1 && (await feuille.locator("[data-tiktok]").count()) === 1 && (await feuille.locator("[data-copier]").count()) === 1, "… WhatsApp, Story, TikTok, Copier le lien");
+ok(((await feuille.locator("[data-lien-moment]").getAttribute("data-lien-moment")) ?? "").endsWith(`/moment/${brouillon?.id}`), "… le lien de son moment (le brouillon, gardé)");
+await p.screenshot({ path: `${D}/fil-videos-2c-feuille.png` });
+await feuille.locator("[data-fermer-envoi]").click();
+ok(await attendre(async () => (await feuille.count()) === 0), "… ✕ la referme");
 const vuParHugo = await appel(HUGO, `${ROUTE}?video=${VID}`);
 ok((vuParHugo.details?.avant ?? []).some((a) => a.prenom === "Léa" && a.reactions.some((r) => r.cle === "coeur")), "… et Hugo la verra réagir, à sa seconde");
 
@@ -181,7 +212,23 @@ await haute.scrollIntoViewIfNeeded();
 const bh = await haute.locator("[data-fv-video]").boundingBox();
 ok(bh && bh.height > bh.width * 1.5 && (await haute.locator("[data-grand]").count()) === 0, `la vidéo en hauteur prend l'écran en hauteur (${Math.round(bh?.width ?? 0)} × ${Math.round(bh?.height ?? 0)}), sans « Plus grand »`);
 await p.screenshot({ path: `${D}/fil-videos-4-hauteur.png` });
+// (lot FV5, le propriétaire : « la réaction est déformée et s'allonge » — sur une vidéo en hauteur, sa figurine reste à la
+// mesure de la largeur)
+await haute.locator('[data-reagir="rire"]').click();
+ok(await attendre(async () => (await haute.locator('[data-moment-toi="rire"] [data-vedette]').count()) === 1, 3000), "😂 sur la vidéo en hauteur : son grand moment");
+await p.waitForTimeout(700);
+const star = await haute.locator('[data-moment-toi="rire"] [data-vedette]').boundingBox();
+ok(star && bh && star.height <= bh.width * 1.1 * 0.64 * 1.05 + 2, `… sa figurine à la mesure de la largeur, pas des deux tiers de la hauteur (${Math.round(star?.height ?? 0)} pt pour une vidéo de ${Math.round(bh?.width ?? 0)} × ${Math.round(bh?.height ?? 0)})`);
+await p.screenshot({ path: `${D}/fil-videos-4b-hauteur-reaction.png` });
 await propre("le fil, plus bas");
+
+// ═══ ⚡ (lot FV5) EN REVENANT : LE FIL DE LA DERNIÈRE FOIS, TOUT DE SUITE ═══
+lent = 6000;
+const t0Retour = Date.now();
+await p.goto(`${BASE}/collection?r=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+ok(await attendre(async () => (await cartes.count()) === 8, 4000), `en revenant, le serveur lent : le fil de la dernière fois est là en ${Date.now() - t0Retour} ms (sans attendre le serveur)`);
+ok((await p.locator("[data-chargement]").count()) === 0, "… sans l'attente");
+lent = 0;
 
 // ═══ ?fil=pieces : LE FIL « DE PIÈCE EN PIÈCE » REVIENT ═══
 await p.goto(`${BASE}/collection?fil=pieces#decouvrir`, { waitUntil: "domcontentloaded" });
