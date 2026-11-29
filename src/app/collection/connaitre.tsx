@@ -9,9 +9,12 @@
  *     la feuille du cadenas doré, en haut à côté de son prénom (`ma-collection.tsx`) ; sur un autre téléphone, le même
  *     code la retrouve (« Créer », avant sa figurine).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type ChoseSue, type Savoir } from "@/lib/direct/connaitre";
 import { demanderOui } from "./fenetre";
+
+/** (la bienvenue en démo : « J'ai déjà une figurine » le laisse ici, le temps d'arriver sur « Créer ») */
+export const RETROUVER_DEMANDE = "clikme-retrouver";
 
 async function poster(corps: Record<string, unknown>) {
   const r = await fetch("/api/direct/connaitre", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
@@ -125,6 +128,30 @@ export function CeQueTaFigurineSait() {
  */
 export function ProtegerFigurine({ mode, protegee, onFait }: { mode: "proteger" | "retrouver"; protegee?: string; onFait?: (adresse: string) => void }) {
   const [ouvert, setOuvert] = useState(mode === "proteger");
+  const ici = useRef<HTMLElement>(null);
+  // 👋 (la bienvenue en démo, « J'ai déjà une figurine » : `bienvenue-demo.tsx`) « Retrouve ta figurine » s'ouvre tout de
+  // suite — déjà dans la page (derrière la bienvenue : l'événement), ou à son arrivée (le mot laissé pour la session)
+  useEffect(() => {
+    if (mode !== "retrouver") return;
+    const ouvrir = () => {
+      try {
+        window.sessionStorage.removeItem(RETROUVER_DEMANDE);
+      } catch {}
+      setOuvert(true);
+      // (après « Créer », où la page vient de se poser)
+      window.setTimeout(() => ici.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 350);
+    };
+    let demande = false;
+    try {
+      demande = window.sessionStorage.getItem(RETROUVER_DEMANDE) === "1";
+    } catch {}
+    const t = demande ? window.setTimeout(ouvrir, 0) : 0;
+    window.addEventListener(RETROUVER_DEMANDE, ouvrir);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener(RETROUVER_DEMANDE, ouvrir);
+    };
+  }, [mode]);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [envoye, setEnvoye] = useState("");
@@ -173,7 +200,7 @@ export function ProtegerFigurine({ mode, protegee, onFait }: { mode: "proteger" 
       </button>
     );
   return (
-    <section className="cn-proteger" aria-label={mode === "proteger" ? "Protège ta figurine" : "Retrouve ta figurine"}>
+    <section className="cn-proteger" ref={ici} aria-label={mode === "proteger" ? "Protège ta figurine" : "Retrouve ta figurine"}>
       <b>{mode === "proteger" ? "🔐 Ne perds jamais ta figurine" : "🔎 Retrouve ta figurine"}</b>
       <small>
         {mode === "proteger"

@@ -52,7 +52,8 @@ export async function demoBienvenue(supabase: Supabase): Promise<DemoBienvenue> 
   ]);
   const figurines: FigurineDemo[] = figs.slice(0, DEMO_BIENVENUE.fauteuils).map((f) => ({
     id: f.id,
-    prenom: f.prenom,
+    // (la sienne : Pablito, comme le dit la démo — son prénom de l'essai ne sort pas)
+    prenom: f.moi ? "Pablito" : f.prenom,
     moi: f.moi,
     ratio: f.ratio,
     corps: adresseDemo(f.id, f.corps),

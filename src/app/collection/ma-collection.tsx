@@ -41,7 +41,7 @@ import { OngletVisible } from "./guide";
 import { STYLES_PERSONNAGE } from "./personnage";
 import { PageMoi, STYLES_PAGE_MOI } from "./page-moi";
 import { BandeauHorsLigne } from "./hors-ligne";
-import { ProtegerFigurine, STYLES_CONNAITRE } from "./connaitre";
+import { ProtegerFigurine, RETROUVER_DEMANDE, STYLES_CONNAITRE } from "./connaitre";
 import { STYLES_FIGURINE_DU_MOIS } from "./figurine-du-mois";
 import { MesMemes, STYLES_MES_MEMES } from "./mes-memes";
 import { TeleDuJourEcran } from "./tele-du-jour";
@@ -64,6 +64,7 @@ import { STYLES_VIVANT } from "./conversation-vivante";
 import { STYLES_ETAGERE } from "./etagere";
 import { STYLES_TUTO, ecrireTuto, lireTuto } from "./tuto";
 import { BienvenueTuto, STYLES_BIENVENUE } from "./bienvenue";
+import { BienvenueDemo } from "./bienvenue-demo";
 import { BienvenueSelonPablito, STYLES_BIENVENUE_CHEZ } from "./bienvenue-chez";
 import { BIENVENUE_CHEZ_PABLITO } from "@/lib/direct/bienvenue";
 import { MaMaison, STYLES_MA_MAISON } from "./ma-maison";
@@ -544,6 +545,9 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
       {/* 👋 LA BIENVENUE (`bienvenue.tsx`, refaite pour l'univers le 13 novembre 2026) ; « Je crée ma figurine » : l'atelier
           du nouveau style, tout droit (l'interrupteur « Univers pour tous » allumé), sinon la page de sa figurine */}
       {/* (🏡 l'interrupteur `BIENVENUE_CHEZ_PABLITO` allumé : chez Pablito, dans l'univers adopté — sinon l'ancienne) */}
+      {/* (👋 29 novembre 2026, l'audit UX lot 2 : la bienvenue est une démo muette de l'appli, `bienvenue-demo.tsx` — le fil,
+          la vidéo à huit, les figurines entre elles, la fiche, l'envoi sur WhatsApp ; l'ancienne la remplace si elle ne
+          peut pas se jouer. « J'ai déjà une figurine » : « Créer », « Retrouve ta figurine » ouvert) */}
       {bienvenue &&
         (() => {
           const creer = () => {
@@ -551,7 +555,16 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             if (univers) window.location.assign("/univers/figurine");
             else allerA("creer");
           };
-          return BIENVENUE_CHEZ_PABLITO ? <BienvenueSelonPablito onFini={finirBienvenue} onCreer={creer} /> : <BienvenueTuto onFini={finirBienvenue} onCreer={creer} catalogue={maison} />;
+          const deja = () => {
+            try {
+              window.sessionStorage.setItem(RETROUVER_DEMANDE, "1");
+            } catch {}
+            finirBienvenue();
+            allerA("creer");
+            window.dispatchEvent(new Event(RETROUVER_DEMANDE));
+          };
+          const ancienne = () => <BienvenueTuto onFini={finirBienvenue} onCreer={creer} catalogue={maison} />;
+          return BIENVENUE_CHEZ_PABLITO ? <BienvenueSelonPablito onFini={finirBienvenue} onCreer={creer} /> : <BienvenueDemo onFini={finirBienvenue} onCreer={creer} onDeja={deja} secours={ancienne} />;
         })()}
 
       {/* LE MENU, EN BAS (6 novembre 2026 : « il faut qu'on voie en un coup d'œil qu'on est différent ») : un dock qui flotte ;
