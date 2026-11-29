@@ -3416,6 +3416,7 @@ button.so-bulle.aimee{box-shadow:0 0 0 2px #FF2E9A,0 6px 16px -6px rgba(0,0,0,.6
 .so-reagir span{font-size:13px;font-weight:800}
 .so-reagir button{width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.1);font-size:21px;cursor:pointer}
 @media (max-width:440px){.so:not(.so-seance) .so-reagir{gap:4px}.so:not(.so-seance) .so-reagir button:not(.so-jeu-rond){width:38px;height:38px;font-size:19px}}
+@media (max-width:440px){.so-seance .so-reagir{gap:2px}.so-seance .so-reagir button{width:32px;height:32px;font-size:16px}.so-seance .so-reagir>span{font-size:13px}}
 .so-reagir small{font-size:12px;opacity:.65;width:100%;text-align:center}
 .so-refus{margin:0;padding:8px 12px;border-radius:12px;background:rgba(255,80,110,.18);color:#ffc4d2;font-size:13.5px}
 .so-ecrire{display:flex;gap:8px}
