@@ -98,6 +98,14 @@ ok(F.enDirect({ dedans: [{}, {}, {}], regardent: 9 }) === 12 && F.enDirect(null)
 ok(F.PHRASES_FIL_VIDEOS.sansEntrer(9) === "👀 9 autres regardent, sans entrer" && F.PHRASES_FIL_VIDEOS.sansEntrer(1) === "👀 1 autre regarde, sans entrer", "sous la salle : « 👀 9 autres regardent, sans entrer »");
 ok(F.FIL_PRESENCE.sortieMs >= 3000 && F.FIL_PRESENCE.fraisMs > F.FIL_PRESENCE.battementMs * 2 && F.FIL_PRESENCE.poulsMs < F.FIL_PRESENCE.battementMs, "les délais : on sort quelques secondes après, un battement manqué ne fait pas partir");
 ok(!/exemple/i.test(JSON.stringify(F.PHRASES_FIL_VIDEOS) + F.PHRASES_FIL_VIDEOS.enDirect(3) + F.PHRASES_FIL_VIDEOS.sansEntrer(2)), "jamais le mot interdit dans les phrases de la salle");
+// ═══ 📊 LA MESURE, SANS NOM (lot FV3) ═══
+ok(F.CLES_MESURE_FIL.every((k) => /^[a-zA-Z]{1,40}$/.test(k) && k.startsWith("fil")), "les compteurs : des clés que la table des mesures accepte, toutes en « fil… » (elles ne se mêlent pas aux messages)");
+ok(Object.values(F.COMPTEURS_DU_GESTE).flatMap((c) => [c.videos, c.personnes]).sort().join(",") === [...F.CLES_MESURE_FIL].sort().join(","), "chaque geste a son compteur de vidéos et son compteur de personnes, et rien d'autre");
+const m = { ...F.MESURE_FIL_VIDE, filVues: 40, filDeplies: 6, filReactions: 12, filEcrits: 3, filPersonnes: 10, filPersonnesReagi: 4 };
+const pa = F.partsDeLaMesure(m);
+ok(pa.deplie === 15 && pa.reagi === 30 && pa.ecrit === 8 && pa.personnesReagi === 40, `les parts : 15 % dépliées, 30 % avec une réaction, 8 % avec un mot, 40 % des personnes ont réagi`);
+const vide = F.partsDeLaMesure(F.MESURE_FIL_VIDE);
+ok(vide.deplie === null && vide.personnesReagi === null, "rien encore : pas de part (pas de division par zéro)");
 ok(F.REACTIONS_FIL.length === 6 && F.reactionDuFil("rire")?.e === "😂" && !F.reactionDuFil("feu"), "les réactions : celles des salons (😂 ❤️ 😱 😠 😢 👏), la même mémoire");
 
 console.log(echecs ? `\n${echecs} échec(s).` : "\nL'ordre du fil des vidéos : tout est bon.");

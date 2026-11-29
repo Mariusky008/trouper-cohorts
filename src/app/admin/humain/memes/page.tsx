@@ -13,6 +13,8 @@ import { etatNotifications } from "@/lib/direct/appli-collection-serveur";
 import { statsMessages, statsTalkie } from "@/lib/direct/talkie-serveur";
 import { STATS_MESSAGES_VIDES, type StatsJourMessages } from "@/lib/direct/ecrit";
 import { statsEtagere } from "@/lib/direct/etagere-serveur";
+import { mesureDuFil } from "@/lib/direct/fil-mesure-serveur";
+import { CLES_MESURE_FIL, MESURE_FIL_VIDE, partsDeLaMesure, type MesureFil } from "@/lib/direct/fil-videos";
 import { GAGS, REACTIONS } from "@/lib/direct/mes-reactions";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +42,7 @@ const carte: CSSProperties = { padding: 14, borderRadius: 12, background: "#f6f6
 export default async function PageMemes() {
   if (!(await isCurrentUserAdmin())) redirect("/admin");
   const supabase = createAdminClient();
-  const [s, p, rx, nf, tk, et, ms] = await Promise.all([
+  const [s, p, rx, nf, tk, et, ms, fv] = await Promise.all([
     statsMemes(supabase),
     parcoursPremierMeme(supabase),
     statsReactions(supabase),
@@ -48,7 +50,15 @@ export default async function PageMemes() {
     statsTalkie(supabase),
     statsEtagere(supabase).catch(() => []),
     statsMessages(supabase).catch(() => []),
+    mesureDuFil(supabase).catch(() => []),
   ]);
+  // 🎞️ le fil des vidéos (lot FV3, `docs/univers/fil-videos.md`, section 7) : sur 14 jours, et chaque jour
+  const fvTout: MesureFil = fv.reduce((a, x) => {
+    for (const k of CLES_MESURE_FIL) a[k] += Number(x.mesure[k]) || 0;
+    return a;
+  }, { ...MESURE_FIL_VIDE });
+  const fvParts = partsDeLaMesure(fvTout);
+  const fvPc = (x: number | null) => (x === null ? "—" : `${x} %`);
   // ✍️ les messages (lot M1, `docs/univers/messages-ecrits.md`, section 8) : sur 14 jours, et les vocaux semaine par semaine
   const sommeMessages = (l: typeof ms) =>
     l.reduce(
@@ -244,6 +254,61 @@ export default async function PageMemes() {
             <p style={{ margin: "10px 0 0", padding: "10px 14px", borderRadius: 12, background: "#fff4e5", color: "#7a4a12" }} data-messages-alerte="">
               Les vocaux baissent : {msSemaine.vocaux} ces 7 derniers jours, contre {msAvant.vocaux} les 7 d’avant. Il faudra peut-être remettre la voix en avant.
             </p>
+          )}
+          {/* 🎞️ LE FIL DES VIDÉOS (lot FV3, `docs/univers/fil-videos.md`, section 7) : est-ce que les gens interagissent ? */}
+          <h2 style={{ margin: "26px 0 4px", fontSize: 18 }}>🎞️ Le fil des vidéos, sur 14 jours</h2>
+          <p style={{ margin: "0 0 10px", color: "#555" }}>
+            Le chiffre à suivre : la part des gens qui réagissent au moins une fois dans la journée. Une vue, c’est une vidéo regardée au moins 12 s, ou sur laquelle on a fait quelque chose ; chaque geste compte une fois par personne, par vidéo et par jour. Rien n’est gardé de qui.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8 }} data-mesure-fil="">
+            {[
+              { n: "Personnes qui ont regardé", v: String(fvTout.filPersonnes), cle: "personnes" },
+              { n: "… qui ont réagi au moins une fois", v: `${fvTout.filPersonnesReagi} (${fvPc(fvParts.personnesReagi)})`, cle: "personnes-reagi" },
+              { n: "… qui ont déplié une salle", v: String(fvTout.filPersonnesDeplie), cle: "personnes-deplie" },
+              { n: "… qui ont écrit", v: String(fvTout.filPersonnesEcrit), cle: "personnes-ecrit" },
+              { n: "Vues", v: String(fvTout.filVues), cle: "vues" },
+              { n: "Vues avec une réaction", v: `${fvTout.filReactions} (${fvPc(fvParts.reagi)})`, cle: "reactions" },
+              { n: "Vues où la salle est dépliée", v: `${fvTout.filDeplies} (${fvPc(fvParts.deplie)})`, cle: "deplies" },
+              { n: "Vues avec un mot", v: `${fvTout.filEcrits} (${fvPc(fvParts.ecrit)})`, cle: "ecrits" },
+            ].map((x) => (
+              <div key={x.n} style={carte} data-mesure-fil-carte={x.cle}>
+                <small style={{ color: "#666" }}>{x.n}</small>
+                <b style={{ fontSize: 22 }}>{x.v}</b>
+              </div>
+            ))}
+          </div>
+          {fv.some((x) => x.mesure.filVues > 0) && (
+            <table style={{ width: "100%", marginTop: 10, borderCollapse: "collapse", fontSize: 13 }} data-mesure-fil-jours="">
+              <thead>
+                <tr style={{ textAlign: "left", color: "#666" }}>
+                  <th>Jour</th>
+                  <th>Personnes</th>
+                  <th>Ont réagi</th>
+                  <th>Vues</th>
+                  <th>Dépliées</th>
+                  <th>Réagi</th>
+                  <th>Écrit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {fv
+                  .filter((x) => x.mesure.filVues > 0)
+                  .map((x) => {
+                    const pa = partsDeLaMesure(x.mesure);
+                    return (
+                      <tr key={x.jour} style={{ borderTop: "1px solid #eee" }}>
+                        <td>{x.jour}</td>
+                        <td>{x.mesure.filPersonnes}</td>
+                        <td>{fvPc(pa.personnesReagi)}</td>
+                        <td>{x.mesure.filVues}</td>
+                        <td>{fvPc(pa.deplie)}</td>
+                        <td>{fvPc(pa.reagi)}</td>
+                        <td>{fvPc(pa.ecrit)}</td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
           )}
           {/* 🔔 LES NOTIFICATIONS (le lot 3) : combien les ont demandées (le mème du jour de 11 h 30 est parti le 23 novembre 2026) */}
           <h2 style={{ margin: "26px 0 4px", fontSize: 18 }}>🔔 Les notifications</h2>

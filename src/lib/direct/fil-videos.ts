@@ -134,6 +134,36 @@ export function phraseDeLaSalle(prenoms: string[], regardent: number, avecToi: b
   return sansEntrer ? `${dedans} · ${sansEntrer}` : dedans;
 }
 
+// ─── 📊 LA MESURE, SANS NOM (lot FV3) ───
+/**
+ * Ce qu'on compte, jour par jour (heure de Paris), sans jamais garder qui :
+ * - une **vue** : une vidéo regardée au moins 12 s d'affilée (le deuxième « je regarde »), ou sur laquelle on a fait
+ *   quelque chose ; une fois par personne, par vidéo et par jour ;
+ * - **déplié**, **réagi**, **écrit** : une fois par personne, par vidéo et par jour ;
+ * - les **personnes** : celles qui ont vu au moins une vidéo dans la journée, et parmi elles, celles qui ont déplié,
+ *   réagi ou écrit au moins une fois. La part de celles qui réagissent est le chiffre à suivre (le propriétaire, le 28
+ *   novembre 2026 : « la plupart des gens ne déplieront pas » était une intuition, pas une mesure).
+ */
+export const CLES_MESURE_FIL = ["filVues", "filDeplies", "filReactions", "filEcrits", "filPersonnes", "filPersonnesDeplie", "filPersonnesReagi", "filPersonnesEcrit"] as const;
+export type CleMesureFil = (typeof CLES_MESURE_FIL)[number];
+export type MesureFil = Record<CleMesureFil, number>;
+export const MESURE_FIL_VIDE: MesureFil = Object.fromEntries(CLES_MESURE_FIL.map((k) => [k, 0])) as MesureFil;
+/** Ce qui se compte, pour une personne et une vidéo. */
+export type GesteMesure = "vue" | "deplie" | "reaction" | "ecrit";
+/** (le compteur des vidéos, et celui des personnes, pour chaque geste) */
+export const COMPTEURS_DU_GESTE: Record<GesteMesure, { videos: CleMesureFil; personnes: CleMesureFil }> = {
+  vue: { videos: "filVues", personnes: "filPersonnes" },
+  deplie: { videos: "filDeplies", personnes: "filPersonnesDeplie" },
+  reaction: { videos: "filReactions", personnes: "filPersonnesReagi" },
+  ecrit: { videos: "filEcrits", personnes: "filPersonnesEcrit" },
+};
+
+/** Les parts, en pour cent (arrondies) ; `null` quand il n'y a encore rien à diviser. */
+export function partsDeLaMesure(m: MesureFil): { deplie: number | null; reagi: number | null; ecrit: number | null; personnesReagi: number | null } {
+  const part = (a: number, b: number) => (b > 0 ? Math.round((100 * a) / b) : null);
+  return { deplie: part(m.filDeplies, m.filVues), reagi: part(m.filReactions, m.filVues), ecrit: part(m.filEcrits, m.filVues), personnesReagi: part(m.filPersonnesReagi, m.filPersonnes) };
+}
+
 /** Les réactions du fil : celles des salons (la même mémoire, « ceux qui l'ont vue avant moi »). */
 export const REACTIONS_FIL = REACTIONS_SALON;
 export const reactionDuFil = (x: unknown) => REACTIONS_FIL.find((r) => r.cle === x);
