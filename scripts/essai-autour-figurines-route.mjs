@@ -8,7 +8,7 @@
 // Sam ne la voit pas, Hugo (son proche) si ; « Moi seul » : personne d'autre. Ailleurs : une zone d'environ 500 m, jamais
 // sa position ; son petit nom ; pas d'adresse. La reposer au même lieu la remplace ; trois par jour, pas une de plus.
 // Passées 24 h : elle s'en va. Signalée par trois personnes : elle s'en va ; celui qui signale ne la voit plus. Retirée :
-// partie. Ses têtes à choisir : son humeur, ses sept expressions. Les mèmes d'avant ne sont pas touchés.
+// partie. Ses têtes à choisir : son humeur, ses huit expressions. Les mèmes d'avant ne sont pas touchés.
 import crypto from "node:crypto";
 import sharp from "sharp";
 
@@ -94,7 +94,7 @@ const etat = await attendreQue(async () => {
 }, 90000);
 ok(Boolean(etat?.tetes?.rire), "Léa a ses expressions (le fou rire compris)");
 const t1 = garder(await voir(LEA, "?mesTetes=1"));
-ok(t1.tetes?.humeur?.e === "rire" && t1.tetes.humeur.src === etat?.tetes?.rire && t1.tetes.tetes.length === 7, `ses têtes à choisir : son humeur du jour (le rire), ses sept expressions (${t1.tetes?.tetes?.length})`);
+ok(t1.tetes?.humeur?.e === "rire" && t1.tetes.humeur.src === etat?.tetes?.rire && t1.tetes.tetes.length === 8, `ses têtes à choisir : son humeur du jour (le rire), ses huit expressions (${t1.tetes?.tetes?.length})`);
 
 // ═══ ELLE POSE SA FIGURINE AU BISTROT ═══
 ok((await poster(LEA, { action: "poser", lieu: BISTROT, mot: "", tete: "humeur", qui: "tous" })).statut === 400, "sans mot du jour : refusé (c'est lui qu'on lit en premier)");

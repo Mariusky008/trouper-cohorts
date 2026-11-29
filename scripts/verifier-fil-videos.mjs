@@ -107,7 +107,7 @@ const pa = F.partsDeLaMesure(m);
 ok(pa.deplie === 15 && pa.reagi === 30 && pa.ecrit === 8 && pa.personnesReagi === 40, `les parts : 15 % dépliées, 30 % avec une réaction, 8 % avec un mot, 40 % des personnes ont réagi`);
 const vide = F.partsDeLaMesure(F.MESURE_FIL_VIDE);
 ok(vide.deplie === null && vide.personnesReagi === null, "rien encore : pas de part (pas de division par zéro)");
-ok(F.REACTIONS_FIL.length === 6 && F.reactionDuFil("rire")?.e === "😂" && !F.reactionDuFil("feu"), "les réactions : celles des salons (😂 ❤️ 😱 😠 😢 👏), la même mémoire");
+ok(F.REACTIONS_FIL.length === 7 && F.reactionDuFil("rire")?.e === "😂" && F.reactionDuFil("reflexion")?.e === "🤔" && !F.reactionDuFil("feu"), "les réactions : celles des salons (😂 ❤️ 😱 😠 😢 👏 🤔), la même mémoire");
 
 // ═══ 🧭 AUTOUR DES VIDÉOS (lot FV4) : LES SÉANCES DE SES PROCHES, UN RENDEZ-VOUS ═══
 const seance = (cle, invite) => ({ sorte: "seance", cle, hote: cle, hoteLa: true, presents: [], video: null, ...(invite ? { invite: true } : {}) });

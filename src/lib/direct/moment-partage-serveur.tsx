@@ -63,13 +63,15 @@ async function miniature(video: string): Promise<string | null> {
   }
 }
 
-// (ce qui jaillit autour d'elle, dessiné : étoiles, cœurs, flammes, gouttes, éclairs)
+// (ce qui jaillit autour d'elle, dessiné : étoiles, cœurs, flammes, gouttes, éclairs, ampoules)
 const ETOILE = "M12 2l2.9 6.6 7.1.7-5.4 4.8 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.3l7.1-.7z";
 const COEUR = "M12 21L2.5 11.5C-1 8 1.5 1.5 6.5 1.5C9 1.5 10.8 3 12 5C13.2 3 15 1.5 17.5 1.5C22.5 1.5 25 8 21.5 11.5Z";
 const FLAMME = "M12 1.5C12.6 5.6 18.5 8.4 18.5 14.2A6.5 6.5 0 0 1 5.5 14.2C5.5 10.9 7.4 9 8.6 7.8C8.8 10 9.8 11.4 11 11.9C10.4 8.6 10.9 4.8 12 1.5Z";
 const GOUTTE = "M12 2C12 2 5 10.5 5 15a7 7 0 0 0 14 0C19 10.5 12 2 12 2Z";
 const ECLAIR = "M13 2L4 14h6l-1 8 9-12h-6z";
-const FORME: Record<Moment["cle"], string> = { rire: ETOILE, coeur: COEUR, choc: ECLAIR, colere: FLAMME, triste: GOUTTE, bravo: ETOILE, feu: FLAMME };
+/** (🤔 la réflexion : l'idée qui s'allume) */
+const AMPOULE = "M12 1.5A7.5 7.5 0 0 0 7.6 15.1V17.5h8.8V15.1A7.5 7.5 0 0 0 12 1.5ZM8.6 19h6.8v1.6a1.9 1.9 0 0 1-1.9 1.9h-3a1.9 1.9 0 0 1-1.9-1.9Z";
+const FORME: Record<Moment["cle"], string> = { rire: ETOILE, coeur: COEUR, choc: ECLAIR, colere: FLAMME, triste: GOUTTE, bravo: ETOILE, feu: FLAMME, reflexion: AMPOULE };
 const DECOR: readonly [number, number, number, number][] = [
   [120, 1010, 84, -12],
   [880, 960, 96, 14],

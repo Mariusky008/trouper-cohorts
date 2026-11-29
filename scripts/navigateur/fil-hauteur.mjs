@@ -140,6 +140,8 @@ const gr = await carte.locator("[data-gradin]").boundingBox();
 ok(gr && vid && gr.y >= vid.y + vid.height - 1 && gr.height >= 120, `… la salle dessous (${Math.round(gr?.height ?? 0)} points)`);
 const reacs = await carte.locator('[data-reagir="rire"]').boundingBox();
 ok(reacs && reacs.y + reacs.height <= 844, "… et les réactions, à l'écran");
+const pense = await carte.locator('[data-reagir="reflexion"]').boundingBox();
+ok(pense && pense.x >= 0 && pense.x + pense.width <= 390 && Math.abs(pense.y - (reacs?.y ?? 0)) < 2, "… les sept réactions sur une ligne, 🤔 comprise");
 await propre("la salle en plein écran");
 await p.screenshot({ path: `${D}/fil-hauteur-1-iphone-salle.png` });
 
@@ -231,6 +233,12 @@ ok(Math.abs(vu - prop.n) < 0.03, `… sans s'étirer (largeur/hauteur ${vu.toFix
 const gO = await carteO.locator("[data-gradin]").boundingBox();
 ok(gO && prop.r.y >= gO.y - 60 && prop.r.y + prop.r.height <= gO.y + gO.height + 2, "… et elle reste dans la salle");
 await o.screenshot({ path: `${D}/fil-hauteur-5-ordinateur-moment.png` });
+// (🤔 la réflexion : sa bulle de pensée, elle penche la tête)
+await o.waitForTimeout(3600);
+await carteO.locator('[data-reagir="reflexion"]').click();
+ok(await attendre(async () => (await carteO.locator("[data-moment-salle] .gm-nuage").innerText().catch(() => "")) === "💭" && (await carteO.locator("[data-moment-salle] .gm-fig.penche").count()) === 1, 4000), "🤔 « Ça me fait réfléchir » : la bulle de pensée, elle penche la tête");
+await o.waitForTimeout(900);
+await o.screenshot({ path: `${D}/fil-hauteur-6-ordinateur-reflexion.png` });
 await ordi.close();
 
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.slice(0, 3).join(" | ")})` : ""}`);

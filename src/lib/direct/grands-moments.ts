@@ -12,9 +12,9 @@
  */
 import type { ExpressionFigurine } from "./expressions-figurine";
 
-export type CleMoment = "rire" | "coeur" | "choc" | "colere" | "triste" | "bravo" | "feu";
-/** Comment la figurine bouge pendant son moment. */
-export type GesteMoment = "sautille" | "flotte" | "bondit" | "tremble" | "affaisse" | "saute";
+export type CleMoment = "rire" | "coeur" | "choc" | "colere" | "triste" | "bravo" | "feu" | "reflexion";
+/** Comment la figurine bouge pendant son moment (🤔 « penche » : elle penche la tête, doucement, en réfléchissant). */
+export type GesteMoment = "sautille" | "flotte" | "bondit" | "tremble" | "affaisse" | "saute" | "penche";
 
 export type Moment = {
   cle: CleMoment;
@@ -48,6 +48,8 @@ export const MOMENTS: Record<CleMoment, Moment> = {
   choc: { cle: "choc", e: "😱", nom: "Le choc", couleur: "#A78BFF", teinte: "rgba(170,190,255,.6)", tete: "surprise", parts: ["⚡", "❗", "💥", "😱"], mots: ["QUOI ?!", "NOOON !", "C’EST PAS VRAI !"], geste: "bondit", sens: "eventail", rayons: true, secoue: true },
   colere: { cle: "colere", e: "😠", nom: "La colère", couleur: "#FF3B2F", teinte: "rgba(255,20,0,.72)", tete: "fache", parts: ["🔥", "💢", "🔥", "😡"], mots: ["MAIS NON !!!", "N’IMPORTE QUOI !", "J’EN PEUX PLUS !"], geste: "tremble", sens: "monte", secoue: true },
   triste: { cle: "triste", e: "😢", nom: "La tristesse", couleur: "#4C8DFF", teinte: "rgba(60,120,255,.6)", tete: "triste", parts: ["💧", "💧", "😢"], mots: ["SNIF…", "NOOON…", "ÇA ME BRISE"], geste: "affaisse", sens: "tombe", nuage: "🌧️" },
+  // (🤔 29 novembre 2026 : ça me fait réfléchir — la bulle de pensée au-dessus de sa tête, l'idée qui s'allume)
+  reflexion: { cle: "reflexion", e: "🤔", nom: "Ça me fait réfléchir", couleur: "#8FB8FF", teinte: "rgba(130,175,255,.45)", tete: "reflechi", parts: ["💡", "❓", "✨", "💡"], mots: ["HMMM…", "ÇA FAIT RÉFLÉCHIR", "PAS BÊTE…"], geste: "penche", sens: "monte", nuage: "💭" },
   bravo: { cle: "bravo", e: "👏", nom: "Bravo", couleur: "#FFD84A", teinte: "rgba(255,215,80,.45)", tete: "sourire", parts: ["👏", "⭐", "✨", "👏"], mots: ["BRAVO !!!", "INCROYABLE !", "CHAPEAU !"], geste: "saute", sens: "eventail", confettis: true },
   // (🎵 le salon de la musique : 🔥 « Ça brûle », j'adore en flammes dorées)
   feu: { cle: "feu", e: "🔥", nom: "Ça brûle", couleur: "#FF8A00", teinte: "rgba(255,140,0,.5)", tete: "rire", parts: ["🔥", "🎵", "✨", "🔥"], mots: ["ÇA BRÛLE !!!", "LE FEU !", "QUELLE PÉPITE"], geste: "sautille", sens: "monte" },
@@ -71,6 +73,8 @@ export function momentDeReaction(cle: string | undefined): Moment | null {
       return MOMENTS.bravo;
     case "feu":
       return MOMENTS.feu;
+    case "reflexion":
+      return MOMENTS.reflexion;
     default:
       return null;
   }

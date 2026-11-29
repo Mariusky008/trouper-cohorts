@@ -113,7 +113,7 @@ const get = async (chemin, q) => {
 
 // ═══ LÉA OUVRE L'APPLI : SES SEPT EXPRESSIONS ═══
 const K = empreinte(`${LEA.id}/perso/v1/assise.png`);
-const SEPT = ["sourire", "rire", "surprise", "bof", "grimace", "triste", "fache"];
+const SEPT = ["sourire", "rire", "surprise", "bof", "grimace", "triste", "fache", "reflechi"];
 const ADRESSE = /^\/api\/direct\/salon\/fichier\/[0-9a-f]{32}-\d+\.webp$/;
 const avant = (await expressionsIA()).length;
 ok((await get("/api/direct/ma-figurine", LEA)).statut === 200, "Léa ouvre l'appli");
@@ -121,9 +121,9 @@ const etat = await attendreQue(async () => {
   const e = await lire(`${LEA.id}/calques/${K}-expressions.json`);
   return e?.le ? e : null;
 }, 90000);
-ok(SEPT.every((e) => ADRESSE.test(etat?.tetes?.[e] ?? "")), `ses sept expressions, à adresse stable (${Object.keys(etat?.tetes ?? {}).join(", ")})`);
+ok(SEPT.every((e) => ADRESSE.test(etat?.tetes?.[e] ?? "")), `ses huit expressions, à adresse stable (${Object.keys(etat?.tetes ?? {}).join(", ")})`);
 const faites = (await expressionsIA()).slice(avant);
-ok(faites.length === 8 && faites.some((c) => c.includes("TALKING")) && faites.some((c) => c.includes("SAD") && c.includes("no tears running")) && faites.some((c) => c.includes("GRUMPY") && c.includes("never scary")), `huit demandes au moteur : la tristesse et la colère comprises, tendres, et la bouche ouverte (${faites.length})`);
+ok(faites.length === 9 && faites.some((c) => c.includes("THOUGHTFUL")) && faites.some((c) => c.includes("TALKING")) && faites.some((c) => c.includes("SAD") && c.includes("no tears running")) && faites.some((c) => c.includes("GRUMPY") && c.includes("never scary")), `neuf demandes au moteur : la tristesse et la colère comprises, tendres, la réflexion et la bouche ouverte (${faites.length})`);
 
 // ═══ SON HUMEUR DU JOUR : LA TRISTESSE ═══
 await humeur("tristesse");

@@ -1943,6 +1943,8 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-actions{display:flex;align-items:center;gap:2px;padding:6px 10px 0}
 .fv-actions button,.fv-com{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:0;border-radius:999px;background:none;color:#FBF3EA;font:inherit;font-size:22px;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .fv-actions button:active{transform:scale(1.25)}
+.fv-actions{gap:0;padding-left:4px;padding-right:4px}
+.fv-actions button[data-reagir]{flex:1 1 0;min-width:36px}
 .fv-com{margin-left:auto;gap:4px;padding:0 10px;font-size:15px;font-weight:800;background:rgba(255,255,255,.07)}
 .fv-dire{display:flex;gap:8px;padding:6px 16px 0}
 .fv-dire input{flex:1;min-width:0;min-height:42px;padding:0 14px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(255,255,255,.06);color:#FBF3EA;font:inherit;font-size:16px}

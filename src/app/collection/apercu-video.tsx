@@ -383,6 +383,9 @@ function allumerDansScene(el: HTMLElement, slot: Element, id: string, r: Rappels
   s.rappels = rappels;
   s.ro?.observe(slot);
   placer(s);
+  // (ce qui la déplace sans changer sa taille — une police, une image qui arrive, la salle qui s'ouvre — n'alerte pas
+  // l'observateur des tailles : le lecteur se recale encore un peu, dans la seconde qui suit)
+  const recalages = [120, 400, 900, 1600].map((ms) => window.setTimeout(() => s.slot === slot && placer(s), ms));
   s.hote.classList.add("la");
   void Promise.resolve().then(() => s.slot === slot && !dit && r.etat("charge"));
 
@@ -470,6 +473,7 @@ function allumerDansScene(el: HTMLElement, slot: Element, id: string, r: Rappels
   // (sinon : le lecteur se prépare ; à son « prêt », il prendra la vidéo de la vignette du moment)
 
   return () => {
+    recalages.forEach((t) => window.clearTimeout(t));
     s.ro?.unobserve(slot);
     if (s.slot !== slot) return;
     s.arreterVerif();
