@@ -22,7 +22,7 @@
  * - la vidéo qui joue sur l'écran : « je regarde » toutes les 12 s, ce qui se passe dans sa salle toutes les 4 s ;
  * - « 🔴 12 en direct » en haut : tous ceux qui la regardent en ce moment ;
  * - la rangée nomme ceux qui sont dans la salle et compte les autres (« 9 autres regardent, sans entrer ») ;
- * - on entre en dépliant la salle (« Entrer ▾ »), en réagissant ou en disant un mot ; replier ne fait pas sortir ;
+ * - on entre en dépliant la salle (« 🛋️ Entrer », à côté du titre — lot FV10), en réagissant ou en disant un mot ; replier ne fait pas sortir ;
  * - glisser à une autre vidéo fait sortir 4 s après, l'appli en arrière-plan tout de suite ;
  * - leurs réactions et leurs mots arrivent en direct (le liseré rose), et leurs mots en bulle au-dessus de leur fauteuil.
  *
@@ -44,7 +44,9 @@ import { DiscussionVideoEcran, accordDonne, donnerAccord } from "./discussion-vi
 import { QuoiDeNeuf } from "./quoi-de-neuf";
 import { ouvrirHumeurDuJour } from "./rituel";
 import { GrandMoment } from "@/app/univers/salons/grand-moment";
-import { GRAND_MOMENT, momentDeReaction, motDuMoment } from "@/lib/direct/grands-moments";
+import { GRAND_MOMENT, momentDeReaction, motDuMoment, type Moment } from "@/lib/direct/grands-moments";
+import { FigurineVivanteVue } from "@/app/univers/visage/figurine-vivante";
+import type { FigurineVivante } from "@/lib/direct/expressions-figurine";
 import { vignetteYouTube } from "@/lib/direct/tele";
 import { PHRASES_DISCUSSION as PD, lienDiscussion } from "@/lib/direct/discussion-video";
 import { themeDe, type IdTheme } from "@/lib/direct/decouvrir";
@@ -60,7 +62,6 @@ import {
   filAvecAutour,
   phraseDeLaRangee,
   phraseDeLaSalle,
-  phraseDesProches,
   reactionDuFil,
   vuesLisibles,
   type AutourDesVideos,
@@ -386,6 +387,24 @@ export function FilVideos({ onConversation }: { onConversation: (cle: string) =>
     },
     [avecMoi],
   );
+  // 🌗 (lot FV10, le propriétaire : « quand je change de page et que je reviens sur ClikMe, la page est toute noire ; il
+  // faut rafraîchir ») en arrière-plan, on sort de la salle (personne ne voit une figurine qui n'est plus là) ; le plein
+  // écran, lui, restait — et il cache tout sauf la carte ouverte, qui ne l'était plus. De retour : on y rentre.
+  const pleinRef = useRef(plein);
+  useEffect(() => {
+    pleinRef.current = plein;
+  }, [plein]);
+  useEffect(() => {
+    const surVisibilite = () => {
+      const id = pleinRef.current;
+      if (document.visibilityState !== "visible" || !id || sallesRef.current[id]?.moi) return;
+      void entrer(id).then((refus) => {
+        if (refus && pleinRef.current === id) setPlein(null);
+      });
+    };
+    document.addEventListener("visibilitychange", surVisibilite);
+    return () => document.removeEventListener("visibilitychange", surVisibilite);
+  }, [entrer]);
   /** (réagir, dire un mot : le serveur l'a fait entrer) */
   const marquerDedans = useCallback((id: string) => {
     dedansIci.current.add(id);
@@ -439,9 +458,18 @@ export function FilVideos({ onConversation }: { onConversation: (cle: string) =>
     b.scrollTo({ top: Math.min(b.scrollTop, haut) });
   };
   const sansAge = Boolean(etat?.age);
+  // (🎭 lot FV10 : ma figurine vivante, demandée un peu après l'arrivée — prête avant ma première réaction)
+  const aSaFigurine = Boolean(fil?.moi.figurine);
+  useEffect(() => {
+    if (!aSaFigurine) return;
+    const t = window.setTimeout(() => void chargerMaVivante(), 2500);
+    return () => window.clearTimeout(t);
+  }, [aSaFigurine]);
+  // (🌗 lot FV10 : le plein écran, seulement si sa carte est vraiment ouverte — jamais un écran tout noir)
+  const pleinVrai = plein && salles[plein]?.moi ? plein : null;
 
   return (
-    <div className={`fv${plein ? " fv-plein" : ""}`} data-fil-videos data-plein={plein ?? undefined} ref={boite} data-apercu-scene>
+    <div className={`fv${pleinVrai ? " fv-plein" : ""}`} data-fil-videos data-plein={pleinVrai ?? undefined} ref={boite} data-apercu-scene>
       {/* (le haut de l'écran, sous la barre de l'appli : rien n'y passe en glissant) */}
       <div className="fv-masque" aria-hidden="true" />
       {autour?.surprise && !sansAge && (
@@ -682,6 +710,43 @@ type MomentToi = { id: string; cle: string; salle?: { L: number; H: number; /** 
 type Dit = { k: number; prenom: string; figurine: string | null; texte: string; proche: boolean; moi: boolean; part?: boolean; direct?: boolean };
 let numero = 0;
 
+/**
+ * 🎭 (lot FV10, 30 novembre 2026, le propriétaire : « quand je réagis, j'ai bien l'animation, mais ma tête est toujours la
+ * même ») ma figurine vivante — son corps et ses têtes d'expression —, demandée une fois pour la page (et ses têtes
+ * chargées d'avance) : pendant mon grand moment, elle fait la tête de l'émotion, avec sa couleur, comme dans les salons.
+ * Sans elle (pas encore faite, ou la route muette) : l'image de ma figurine, comme avant.
+ */
+let maVivante: FigurineVivante | null | undefined;
+let maVivanteEnCours: Promise<FigurineVivante | null> | null = null;
+export function chargerMaVivante(): Promise<FigurineVivante | null> {
+  if (maVivante !== undefined) return Promise.resolve(maVivante);
+  maVivanteEnCours ??= fetch("/api/direct/tele-du-jour?vivante=1", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : {}))
+    .then((j: { vivante?: FigurineVivante | null }) => {
+      maVivante = j.vivante ?? null;
+      if (maVivante) for (const src of Object.values(maVivante.expressions)) if (src) new Image().src = src;
+      return maVivante;
+    })
+    .catch(() => {
+      maVivanteEnCours = null;
+      return null;
+    });
+  return maVivanteEnCours;
+}
+function MaFigurineDuMoment({ src, h, m }: { src: string; h: number; m: Moment }) {
+  const [v, setV] = useState<FigurineVivante | null>(maVivante ?? null);
+  useEffect(() => {
+    let fini = false;
+    void chargerMaVivante().then((x) => !fini && setV(x));
+    return () => {
+      fini = true;
+    };
+  }, []);
+  if (v) return <FigurineVivanteVue v={v} hauteur={h} e={m.tete} teinte={m.teinte} />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="" draggable={false} style={{ height: h, width: "auto" }} />;
+}
+
 function Carte({
   c,
   d,
@@ -733,7 +798,6 @@ function Carte({
   const preparation = useRef<Envoi | null>(null);
   const pastilleMinuteur = useRef(0);
   useEffect(() => () => window.clearTimeout(pastilleMinuteur.current), []);
-  const theme = themeDe(c.theme);
 
   // (elle approche de l'écran : ce qui vit sur elle arrive)
   useEffect(() => {
@@ -1067,7 +1131,6 @@ function Carte({
   // (la rangée : ceux qui ont réagi, toi d'abord si tu as réagi)
   const avecToi = Boolean(maReaction || d?.miennes.length);
   const monEmoji = maReaction ?? (d?.miennes.length ? reactionDuFil(d.miennes[d.miennes.length - 1].cle)?.e : undefined);
-  const raison = c.raison.sorte === "proches" ? phraseDesProches(c.raison.prenoms) : c.raison.sorte === "passion" ? P.pourToi(c.theme) : P.tendance;
   const m = moment ? momentDeReaction(moment.cle) : null;
   const hMoment = taille ? Math.min(taille.H, Math.round(taille.L * 1.1)) : 0;
   const sous = [c.chaine, vuesLisibles(c.vues)].filter(Boolean).join(" · ");
@@ -1085,23 +1148,8 @@ function Carte({
       onTouchEnd={surFin}
       onTouchCancel={surFin}
     >
-      <header className="fv-tete">
-        {theme && (
-          <span className="fv-theme">
-            {theme.e} {theme.court}
-          </span>
-        )}
-        {direct > 0 ? (
-          <span className="fv-direct" data-en-direct>
-            {P.enDirect(direct)}
-          </span>
-        ) : (
-          <span className={`fv-raison${c.raison.sorte === "proches" ? " proches" : ""}`} data-raison-texte>
-            {raison}
-          </span>
-        )}
-      </header>
-
+      {/* (lot FV10, le propriétaire : « Pour toi : 🎵 Musique, en haut de chaque vidéo, ne sert à rien » — plus d'en-tête :
+          la carte commence par la vidéo ; « 🔴 en direct » passe sur le bouton « Entrer ») */}
       <div
         ref={video}
         className={`fv-video${c.hauteur ? " haute" : ""}${grand ? " recadree" : ""}${enPause ? " en-pause" : ""}`}
@@ -1149,8 +1197,7 @@ function Carte({
                   cle: "toi",
                   mot: motDuMoment(m, moment.id),
                   de: { x: taille.L / 2, y: hMoment - 4, h: hMoment * 0.4 },
-                  // eslint-disable-next-line @next/next/no-img-element
-                  figure: (h: number) => <img src={moi} alt="" draggable={false} style={{ height: h, width: "auto" }} />,
+                  figure: (h: number) => <MaFigurineDuMoment src={moi} h={h} m={m} />,
                 },
               ]}
             />
@@ -1196,6 +1243,30 @@ function Carte({
         )}
       </div>
 
+      {/* (lot FV10, le propriétaire : « le titre est en dessous de la zone de message au lieu d'être en dessous de la vidéo »)
+          le titre et la chaîne juste sous la vidéo ; à côté, « 🛋️ Entrer » — avec combien sont dedans */}
+      <div className="fv-infos" data-infos>
+        <span className="fv-infos-texte">
+          <b data-titre-video>{c.titre}</b>
+          {sous && <small>{sous}</small>}
+        </span>
+        <button
+          type="button"
+          className={`fv-entrer${ouverte ? " ouverte" : dedans ? " dedans" : ""}`}
+          data-entrer
+          aria-expanded={ouverte}
+          onClick={() => void basculer()}
+        >
+          <span>{ouverte ? P.replier : dedans ? P.laSalle : P.entrer}</span>
+          {!ouverte && direct > 0 && (
+            <small className="fv-direct" data-en-direct>
+              {P.dedans(direct)}
+            </small>
+          )}
+        </button>
+      </div>
+
+      {(phraseLive !== null || avecToi || (d?.avant ?? []).length > 0 || (d?.reagi ?? 0) > 0) && (
       <button type="button" className="fv-rangee" data-rangee aria-expanded={ouverte} onClick={() => void basculer()}>
         <span className="fv-tetes">
           {phraseLive !== null ? (
@@ -1233,10 +1304,8 @@ function Carte({
         <span className="fv-rangee-texte" data-rangee-texte>
           {phraseLive ?? (d ? phraseDeLaRangee((d.avant ?? []).map((a) => a.prenom), d.reagi, avecToi) : "")}
         </span>
-        <span className="fv-chevron" data-chevron aria-hidden="true">
-          {ouverte ? P.replier : dedans ? P.laSalle : P.entrer}
-        </span>
       </button>
+      )}
 
       {ouverte && salle && (
         <Gradin
@@ -1329,10 +1398,6 @@ function Carte({
         </p>
       )}
 
-      <div className="fv-infos">
-        <b>{c.titre}</b>
-        {sous && <small>{sous}</small>}
-      </div>
       {envoi && <FeuilleEnvoi envoi={envoi} onFermer={() => setEnvoi(null)} />}
       {discussion && <FeuilleDiscussion video={c.id} onFermer={() => setDiscussion(false)} />}
       {fiche && (
@@ -1784,8 +1849,7 @@ function Gradin({
                 cle: "toi",
                 mot: motDuMoment(mS, moment.id),
                 de: moment.salle.de,
-                // eslint-disable-next-line @next/next/no-img-element
-                figure: (h: number) => <img src={moi} alt="" draggable={false} style={{ height: h, width: "auto" }} />,
+                figure: (h: number) => <MaFigurineDuMoment src={moi} h={h} m={mS} />,
               },
             ]}
           />
@@ -1866,7 +1930,11 @@ export const STYLES_FIL_VIDEOS = `
 .fv-message p{margin:0;color:#E6CFDC;line-height:1.4}
 .fv-bouton{min-height:46px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-weight:900;cursor:pointer}
 .fv-second{background:rgba(255,255,255,.1)}
-.fv-carte{position:relative;padding:4px 0 22px;border-bottom:1px solid rgba(255,255,255,.08)}
+/* (lot FV10, le propriétaire, avec une capture d'Instagram : « que chaque zone vidéo, avec les émoticônes et la zone de
+   texte, soit bien identifiable ») chaque carte, un bloc à elle : un fond un peu plus clair, un filet en haut et en bas,
+   un vrai espace avant la suivante */
+.fv-carte{position:relative;margin:0 0 14px;padding:0 0 16px;background:#150A12;border-top:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07)}
+.fv-carte.fv-autour{padding-top:12px}
 .fv-tete{display:flex;align-items:center;gap:8px;padding:0 16px 8px;font-size:12.5px;color:#C9AFC0;min-width:0}
 .fv-theme{flex:none;color:#FBF3EA;font-weight:800}
 .fv-theme::after{content:"·";margin-left:8px;color:#8a7383;font-weight:400}
@@ -1897,8 +1965,7 @@ export const STYLES_FIL_VIDEOS = `
 .fv-grand{position:absolute;left:8px;top:8px;z-index:3;min-height:32px;padding:0 10px;border:0;border-radius:999px;background:rgba(11,4,9,.66);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .fv-rond{width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 15%;background:#3a1530;flex:none}
 .fv-initiale{display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#FBF3EA}
-.fv-rangee{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:10px 16px 2px;min-height:44px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.fv-chevron{flex:none;margin-left:auto;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);font-size:11.5px;font-weight:800;color:#FFB3D9;white-space:nowrap}
+.fv-rangee{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:8px 16px 0;min-height:40px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fv-direct{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;background:rgba(255,46,154,.16);color:#FFB3D9;font-weight:800}
 .fv-direct::before{content:"";width:7px;height:7px;border-radius:50%;background:#FF2E9A;animation:fv-bat 1.2s infinite}
 @keyframes fv-bat{50%{opacity:.35}}
@@ -1956,9 +2023,18 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-accord-boutons button{border:0;border-radius:999px;padding:8px 14px;background:rgba(255,255,255,.12);color:#FBF3EA;font:inherit;font-weight:800;cursor:pointer}
 .fv-accord-boutons .oui{background:#4f8ff0;color:#fff}
 .fv-note{margin:8px 16px 0;font-size:13px;color:#F2C46B;line-height:1.35}
-.fv-infos{display:flex;flex-direction:column;gap:2px;padding:10px 16px 0;min-width:0}
-.fv-infos b{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
-.fv-infos small{font-size:12.5px;color:#C9AFC0}
+.fv-infos{display:flex;align-items:center;gap:12px;padding:12px 16px 0;min-width:0}
+.fv-infos-texte{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.fv-infos b{font-size:15px;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fv-infos small{font-size:12.5px;color:#C9AFC0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 🛋️ (lot FV10) « Entrer » : un vrai bouton, à côté du titre ; combien sont dedans, quand il y a du monde */
+.fv-entrer{flex:none;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:92px;min-height:44px;padding:5px 14px;border:0;border-radius:14px;background:linear-gradient(135deg,#FF2E9A,#B8247F);color:#fff;font:inherit;font-size:14px;font-weight:900;line-height:1.15;white-space:nowrap;cursor:pointer;box-shadow:0 8px 18px -10px rgba(255,46,154,.9);-webkit-tap-highlight-color:transparent}
+.fv-entrer:active{transform:scale(.96)}
+.fv-entrer.dedans{background:rgba(255,46,154,.16);color:#FFB3D9;box-shadow:inset 0 0 0 1.5px #FF2E9A}
+.fv-entrer.ouverte{background:rgba(255,255,255,.1);color:#FBF3EA;box-shadow:none}
+.fv-entrer small.fv-direct{gap:4px;padding:0;background:none;color:inherit;font-size:10.5px;font-weight:800}
+.fv-entrer small.fv-direct::before{width:6px;height:6px;background:#fff}
+.fv-entrer.dedans small.fv-direct::before{background:#FF2E9A}
 /* 📤 (lot FV5) « Envoyer ta réaction » : la pastille sur la vidéo, après mon grand moment ; la feuille */
 .fv-envoi{position:absolute;left:50%;bottom:12px;z-index:5;display:flex;align-items:center;gap:7px;min-height:38px;padding:4px 14px 4px 4px;transform:translateX(-50%);overflow:hidden;border:1px solid #ff6fbd;border-radius:999px;background:rgba(43,20,36,.94);color:#FFF4E6;font:inherit;font-size:13.5px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 8px 20px -8px #000;animation:fv-envoi-monte .35s ease-out both}
 .fv-envoi i{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#FF2E9A;color:#fff}
@@ -2030,17 +2106,24 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
    haut, la salle qui prend la place qui reste, les réactions et « Dis un mot » en bas, sans défiler */
 .fv.fv-plein{z-index:45;overflow:hidden;padding:env(safe-area-inset-top) 0 0;overscroll-behavior:none}
 .fv.fv-plein>:not(.pleine):not([data-apercu-hote]){display:none!important}
-.fv-carte.pleine{display:flex;flex-direction:column;box-sizing:border-box;height:calc(100dvh - env(safe-area-inset-top));padding:4px 0 calc(8px + env(safe-area-inset-bottom));border:0;animation:fv-plein .25s ease-out}
+.fv-carte.pleine{display:flex;flex-direction:column;box-sizing:border-box;height:calc(100dvh - env(safe-area-inset-top));margin:0;padding:4px 0 calc(8px + env(safe-area-inset-bottom));border:0;background:none;animation:fv-plein .25s ease-out}
 .fv.fv-plein{transition:transform .2s ease-out}
 .fv-carte.pleine::before{content:"";flex:none;display:block;width:44px;height:5px;margin:4px auto 8px;border-radius:3px;background:rgba(255,255,255,.28)}
 @keyframes fv-plein{from{opacity:.4}}
-.fv-carte.pleine .fv-tete,.fv-carte.pleine .fv-video,.fv-carte.pleine .fv-rangee,.fv-carte.pleine .fv-actions,.fv-carte.pleine .fv-dire{flex:none}
+.fv-carte.pleine .fv-tete,.fv-carte.pleine .fv-video,.fv-carte.pleine .fv-infos,.fv-carte.pleine .fv-rangee,.fv-carte.pleine .fv-actions,.fv-carte.pleine .fv-dire{flex:none}
 /* (🛋️ lot FV8, le propriétaire : « quand je clique sur Entrer, il n'y a que les figurines, on ne voit plus du tout la vidéo » —
    une vidéo en hauteur, centrée dans la colonne, n'avait plus de largeur : elle s'écrasait à rien. Sa hauteur est donnée, sa
    largeur en découle) */
 .fv-carte.pleine .fv-video.haute{align-self:center;width:auto;height:min(46dvh,calc(100dvh - 420px));max-height:none}
 .fv-carte.pleine .fv-video.recadree{aspect-ratio:16/9}
-.fv-carte.pleine .fv-grand,.fv-carte.pleine .fv-infos{display:none}
+.fv-carte.pleine .fv-grand{display:none}
+/* (en plein écran : le titre sur une ligne, sans la chaîne ; « Replier ▴ » à côté) */
+.fv-carte.pleine .fv-infos{padding:8px 12px 0}
+.fv-carte.pleine .fv-infos small{display:none}
+.fv-carte.pleine .fv-infos b{-webkit-line-clamp:1;font-size:14px}
+.fv-carte.pleine .fv-entrer{min-height:36px;padding:3px 12px}
+/* (lot FV10 : en plein écran sur un téléphone, la rangée redit ce que montre la salle juste dessous — elle laisse sa place) */
+.fv-carte.pleine .fv-rangee{display:none}
 .fv-carte.pleine .fv-gradin{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;margin:4px 0;padding:18px 8px 8px;overflow:hidden;animation:none}
 .fv-carte.pleine .fv-rang{gap:6px}
 .fv-carte.pleine .fv-siege{width:84px;min-height:132px}
@@ -2074,7 +2157,9 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-carte.pleine .fv-video{grid-area:video;align-self:center;width:100%;border-radius:18px;max-height:calc(100dvh - 150px)}
 .fv-carte.pleine .fv-video.haute{width:auto;height:calc(100dvh - 150px);max-height:none;justify-self:center}
 .fv-carte.pleine .fv-infos{display:flex;grid-area:infos;padding:10px 0 0}
-.fv-carte.pleine .fv-rangee{grid-area:rangee;padding:4px 0}
+.fv-carte.pleine .fv-infos small{display:block}
+.fv-carte.pleine .fv-infos b{-webkit-line-clamp:2;font-size:15px}
+.fv-carte.pleine .fv-rangee{display:flex;grid-area:rangee;padding:4px 0}
 .fv-carte.pleine .fv-gradin{grid-area:gradin;margin:8px 0;border-radius:18px;border:1px solid rgba(255,255,255,.08)}
 .fv-carte.pleine .fv-actions{grid-area:actions;padding:8px 0 0;flex-wrap:wrap}
 .fv-carte.pleine .fv-dire{grid-area:dire;padding:8px 0 0}

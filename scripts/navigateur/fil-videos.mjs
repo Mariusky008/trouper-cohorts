@@ -148,8 +148,25 @@ lent = 0;
 const nav = await p.locator(".mc-nav").boundingBox();
 ok(nav && Math.abs(nav.y + nav.height - 844) < 1 && nav.x === 0 && Math.abs(nav.width - 390) < 1, `📱 le menu collé au bas de l'écran, d'un bord à l'autre (${Math.round(nav?.x ?? -1)}, ${Math.round((nav?.y ?? 0) + (nav?.height ?? 0))} sur 844)`);
 const premiere = cartes.first();
-ok((await premiere.getAttribute("data-video")) === VID && /Hugo a réagi/.test(await premiere.locator("[data-raison-texte]").innerText()), "en tête : la vidéo que Hugo a aimée, « Hugo a réagi »");
+ok((await premiere.getAttribute("data-video")) === VID, "en tête : la vidéo que Hugo a aimée");
 const boiteVideo = await premiere.locator("[data-fv-video]").boundingBox();
+// (🃏 lot FV10, le propriétaire : « le titre est en dessous de la zone de message au lieu d'être sous la vidéo » ; « Pour
+// toi : 🎵 Musique, en haut de chaque vidéo, à supprimer » ; « Sois le premier à réagir, à supprimer »)
+const boiteTitre = await premiere.locator("[data-titre-video]").boundingBox();
+const boiteActions = await premiere.locator(".fv-actions").boundingBox();
+const boiteDire = await premiere.locator("[data-dire]").boundingBox();
+ok(boiteVideo && boiteTitre && boiteActions && boiteDire && boiteTitre.y >= boiteVideo.y + boiteVideo.height && boiteTitre.y - (boiteVideo.y + boiteVideo.height) < 24 && boiteTitre.y < boiteActions.y && boiteActions.y < boiteDire.y, `le titre juste sous la vidéo, avant les réactions et « Dis un mot » (${Math.round((boiteTitre?.y ?? 0) - ((boiteVideo?.y ?? 0) + (boiteVideo?.height ?? 0)))} points sous elle)`);
+const entrerB = await premiere.locator("[data-entrer]").boundingBox();
+ok(entrerB && boiteTitre && entrerB.height >= 44 && Math.abs(entrerB.y + entrerB.height / 2 - (boiteTitre.y + boiteTitre.height / 2)) < 30 && entrerB.x > boiteTitre.x, `« 🛋️ Entrer » : un vrai bouton à côté du titre (${Math.round(entrerB?.width ?? 0)} × ${Math.round(entrerB?.height ?? 0)})`);
+ok((await premiere.locator("header").count()) === 0 && !/Pour toi|Tendance aujourd/.test(await premiere.innerText()), "plus d'en-tête « Pour toi : … » au-dessus de la vidéo");
+ok(!/Sois le premier/.test(await p.locator("[data-fil-videos]").innerText()), "plus de « Sois le premier à réagir »");
+// (chaque carte, un bloc à elle : un fond plus clair que le fil, un espace avant la suivante)
+const separation = await p.evaluate(() => {
+  const l = [...document.querySelectorAll("[data-fil-videos] article[data-video]")].slice(0, 2).map((x) => ({ r: x.getBoundingClientRect(), fond: getComputedStyle(x).backgroundColor }));
+  const fil = getComputedStyle(document.querySelector("[data-fil-videos]")).backgroundColor;
+  return l.length === 2 ? { ecart: Math.round(l[1].r.top - l[0].r.bottom), fond: l[0].fond, fil } : null;
+});
+ok(separation && separation.ecart >= 10 && separation.fond !== separation.fil, `chaque vidéo, un bloc à elle : ${separation?.ecart} points avant la suivante, un fond à elle (${separation?.fond} sur ${separation?.fil})`);
 ok(boiteVideo && boiteVideo.width >= 389 && Math.abs(boiteVideo.height - (boiteVideo.width * 9) / 16) < 3, `la vidéo en pleine largeur (${Math.round(boiteVideo?.width ?? 0)} × ${Math.round(boiteVideo?.height ?? 0)})`);
 ok(await attendre(async () => /Hugo/.test(await premiere.locator("[data-rangee-texte]").innerText()), 15000), `la rangée : « ${await premiere.locator("[data-rangee-texte]").innerText()} »`);
 ok(await attendre(() => p.evaluate((id) => (window.__yt ?? []).some((x) => x.id === id && x.etat === 1 && !x.parti), VID)), "elle joue (une seule dans la page)");

@@ -289,7 +289,8 @@ export function phraseDesProches(prenoms: string[]): string {
 export function phraseDeLaRangee(prenoms: string[], total: number, avecToi: boolean): string {
   const noms = [...(avecToi ? ["Toi"] : []), ...prenoms].slice(0, 2);
   const reste = Math.max(0, total - noms.length);
-  if (!noms.length) return total > 0 ? `${total} ${total > 1 ? "ont" : "a"} réagi` : PHRASES_FIL_VIDEOS.personne;
+  // (personne : rien — 30 novembre 2026, le propriétaire : « Sois le premier à réagir, à supprimer »)
+  if (!noms.length) return total > 0 ? `${total} ${total > 1 ? "ont" : "a"} réagi` : "";
   if (!reste) return noms.length === 1 ? (noms[0] === "Toi" ? "Tu as réagi" : `${noms[0]} a réagi`) : `${noms.join(" et ")} ont réagi`;
   return `${noms.join(", ")} et ${reste} autre${reste > 1 ? "s" : ""} ${noms.length + reste > 1 ? "ont" : "a"} réagi`;
 }
@@ -358,7 +359,6 @@ export const PHRASES_FIL_VIDEOS = {
     return t ? `Pour toi : ${t.e} ${t.nom}` : "Pour toi";
   },
   tendance: "Tendance aujourd’hui",
-  personne: "Sois le premier à réagir",
   dis: "Dis un mot sur cette vidéo…",
   envoyer: "Envoyer",
   plusGrand: "⤢ Plus grand",
@@ -373,9 +373,12 @@ export const PHRASES_FIL_VIDEOS = {
   tuAsReagi: "Ta figurine a réagi : ceux qui la regarderont après toi le verront.",
   tuAsReagiCache: "Ta figurine a réagi. « Ma figurine peut réapparaître dans les salons » est coupé : personne d’autre ne le verra.",
   reagir: (nom: string) => `Réagir : ${nom}`,
-  entrer: "Entrer ▾",
-  laSalle: "La salle ▾",
+  /** 🛋️ (lot FV10, le propriétaire : « le bouton Entrer pourrait être mis un peu plus différemment au niveau UX ») à côté
+   *  du titre, sous la vidéo ; combien sont dedans, quand il y a du monde */
+  entrer: "🛋️ Entrer",
+  laSalle: "🛋️ La salle",
   replier: "Replier ▴",
+  dedans: (n: number) => `${n} dedans`,
   replierLaSalle: "▲ Replier la salle",
   enDirect: (n: number) => `${n} en direct`,
   laMaintenant: "là maintenant",

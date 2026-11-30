@@ -541,3 +541,37 @@ lancer **un jeu de chaque sorte** (un 🙋 et un 🎯).
 - les essais des salons (`essai-jeux-salon-route`, `essai-defi-salon-route`, `jeux-salon`, `defi-salon`) passent
   toujours.
 
+
+## 15. Le lot FV10 : les retours du 30 novembre (la tête, l'écran noir, la carte)
+
+Le propriétaire, avec trois captures (le fil, une publication Instagram, un écran tout noir) :
+
+**Deux défauts** :
+- « Quand je réagis dans la salle, j'ai bien l'animation, mais ma tête est toujours la même quelle que soit la réaction. »
+  La salle posait l'image de ma figurine. Elle pose maintenant **ma figurine vivante** (son corps et ses têtes
+  d'expression), comme les salons : la tête de l'émotion, avec sa couleur. Elle est demandée une fois pour la page, un
+  peu après l'arrivée, ses têtes chargées d'avance (`chargerMaVivante`, `MaFigurineDuMoment`). Sans elle (pas encore
+  faite) : l'image, comme avant. Au passage, les classes de la figurine vivante s'appellent `fvv-` (elles étaient en
+  `fv-`, comme celles du fil : `.fv{position:relative}` aurait cassé `.fv{position:fixed}`).
+- « Quand je change de page et que je reviens sur ClikMe, la page est toute noire ; il faut rafraîchir. » En arrière-plan,
+  on sort de la salle (voulu : personne ne voit une figurine qui n'est plus là) ; le plein écran restait, et il cache tout
+  sauf la carte ouverte — qui ne l'était plus. Maintenant, le plein écran ne vaut que si sa carte est vraiment ouverte ;
+  et de retour sur ClikMe, on rentre dans la salle qu'on avait quittée, en plein écran, sans rafraîchir.
+
+**La carte** :
+- plus d'en-tête au-dessus de la vidéo (« 🎵 Musique · Pour toi : 🎵 Musique » : « ce genre de titre ne sert à rien ») ;
+  les cartes des séances et des rendez-vous gardent le leur ;
+- **le titre et la chaîne juste sous la vidéo** (ils étaient tout en bas, sous « Dis un mot ») ;
+- à côté du titre, **« 🛋️ Entrer »** : un vrai bouton (rose, 44 points), avec « 🔴 3 dedans » quand il y a du monde ;
+  « 🛋️ La salle » quand on y est ; « Replier ▴ » quand elle est ouverte ;
+- **plus de « Sois le premier à réagir »** : la rangée (les têtes, « Léa et Hugo ont réagi ») ne paraît que s'il y a
+  quelqu'un ; la toucher ouvre toujours la salle ;
+- **chaque carte, un bloc à elle** (comme Instagram) : un fond un peu plus clair que le fil, un filet en haut et en bas,
+  un espace avant la suivante. Sur un ordinateur, elles l'étaient déjà.
+
+**Les essais** :
+- `navigateur/fil-salle.mjs` : « 🔴 1 dedans » sur « Entrer » ; plus d'en-tête ; 😂 puis 😢 en plein écran, chacune avec sa
+  tête (la figurine vivante) ; en arrière-plan, l'écran n'est jamais noir ; de retour, la salle revient en plein écran ;
+- `navigateur/fil-videos.mjs` : le titre juste sous la vidéo, avant les réactions et « Dis un mot » ; « Entrer » à côté
+  du titre ; plus de « Pour toi » ni de « Sois le premier » ; deux cartes séparées ;
+- `fil-hauteur`, `fil-jeux`, `fil-fiche` entrent par « Entrer » ; `verifier-fil-videos` : la rangée vide ne dit rien.

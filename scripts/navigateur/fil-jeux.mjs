@@ -128,7 +128,7 @@ const carte = p.locator(`[data-fil-videos] article[data-video="${V}"]`);
 ok(await attendre(async () => (await carte.count()) === 1, 45000), "le fil des vidéos s'ouvre");
 ok(await attendre(async () => /dans la salle/.test(await carte.locator("[data-rangee-texte]").innerText()), 15000), "Hugo et Zoé sont dans la salle");
 ok((await carte.locator("[data-jouer]").count()) === 0, "pas de 🎮 tant qu'elle n'est pas entrée");
-await carte.locator("[data-rangee]").click();
+await carte.locator("[data-entrer]").click();
 ok(await attendre(async () => (await carte.getAttribute("data-pleine")) === "1" && (await carte.locator(`[data-voir-fiche="${qH}"]`).count()) === 1), "elle entre : la salle en plein écran");
 // (ils restent dans la salle : leur fiche se redit, comme quand la vidéo joue chez eux)
 const tenir = setInterval(() => {

@@ -128,7 +128,7 @@ await fermerPablito(p, "#o-decouvrir");
 const carte = p.locator(`[data-fil-videos] article[data-video="${V}"]`);
 ok(await attendre(async () => (await carte.count()) === 1, 45000), "le fil des vidéos s'ouvre");
 ok(await attendre(() => p.evaluate((id) => (window.__yt ?? []).some((x) => x.id === id && x.etat === 1 && !x.parti), V)), "la vidéo en hauteur joue");
-await carte.locator("[data-rangee]").click();
+await carte.locator("[data-entrer]").click();
 ok(await attendre(async () => (await carte.getAttribute("data-pleine")) === "1"), "« Entrer » : la salle en plein écran");
 await p.waitForTimeout(700);
 const vid = await carte.locator("[data-fv-video]").boundingBox();
@@ -166,7 +166,7 @@ ok(await attendre(async () => (await etatDe(p)) === 2, 3000), "⏸ un toucher su
 ok(await attendre(() => carte.locator("[data-reprendre]").isVisible(), 2000), "… ▶ au milieu de la vidéo");
 await p.screenshot({ path: `${D}/fil-hauteur-2b-iphone-pause.png` });
 // (un toucher ailleurs essaie le son : il ne la relance pas)
-await carte.locator("[data-raison-texte], [data-en-direct]").first().click();
+await carte.locator("[data-titre-video]").click();
 await p.waitForTimeout(1500);
 ok((await etatDe(p)) === 2 && (await carte.getAttribute("data-pleine")) === "1", "… rien ne la relance tout seul (un toucher ailleurs, le son)");
 await carte.locator("[data-reprendre]").click();
@@ -211,7 +211,7 @@ await o.screenshot({ path: `${D}/fil-hauteur-4-ordinateur-discussion.png` });
 await o.keyboard.press("Escape");
 ok(await attendre(async () => (await fen.count()) === 0, 2000), "… Échap la ferme");
 // (la salle, en grand)
-await carteO.locator("[data-rangee]").click();
+await carteO.locator("[data-entrer]").click();
 await o.waitForFunction((id) => document.querySelector("[data-fil-videos]")?.getAttribute("data-plein") === id, V, { timeout: 15000 }).catch(() => null);
 await o.waitForTimeout(600);
 const vO = await carteO.locator("[data-fv-video]").boundingBox();
@@ -225,9 +225,12 @@ await toucherLaVideo(carteO);
 ok(await attendre(async () => (await etatDe(o)) === 1, 3000), "… un autre clic : elle repart");
 // (elle réagit : sa figurine prend la scène, sans s'étirer)
 await carteO.locator('[data-reagir="rire"]').click();
-ok(await attendre(async () => (await carteO.locator("[data-moment-salle] [data-vedette] img").count()) === 1, 3000), "😂 : sa figurine prend la scène de la salle");
+// (🎭 lot FV10 : sa figurine vivante — son corps, et la tête du fou rire)
+ok(await attendre(async () => (await carteO.locator('[data-moment-salle] [data-vedette] [data-vivante][data-expression="rire"]').count()) === 1, 3000), "😂 : sa figurine prend la scène de la salle, avec la tête du fou rire");
 await o.waitForTimeout(700);
-const prop = await carteO.locator("[data-moment-salle] [data-vedette] img").evaluate((i) => ({ r: i.getBoundingClientRect(), n: i.naturalWidth / Math.max(1, i.naturalHeight) }));
+// (son corps, chargé : on compare sa taille à l'écran à celle de l'image)
+await carteO.locator("[data-moment-salle] [data-vedette] .fvv-corps").evaluate((i) => (i.complete && i.naturalWidth ? null : new Promise((ok) => ((i.onload = ok), setTimeout(ok, 4000)))));
+const prop = await carteO.locator("[data-moment-salle] [data-vedette] .fvv-corps").evaluate((i) => ({ r: i.getBoundingClientRect(), n: i.naturalWidth / Math.max(1, i.naturalHeight) }));
 const vu = prop.r.width / Math.max(1, prop.r.height);
 ok(Math.abs(vu - prop.n) < 0.03, `… sans s'étirer (largeur/hauteur ${vu.toFixed(2)}, l'image ${prop.n.toFixed(2)})`);
 const gO = await carteO.locator("[data-gradin]").boundingBox();

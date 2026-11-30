@@ -84,7 +84,7 @@ ok(F.phraseDesProches(["Léa"]) === "Léa a réagi" && F.phraseDesProches(["Léa
 ok(F.phraseDeLaRangee(["Léa", "Hugo"], 12, true) === "Toi, Léa et 10 autres ont réagi", `la rangée, toi d'abord : « ${F.phraseDeLaRangee(["Léa", "Hugo"], 12, true)} »`);
 ok(F.phraseDeLaRangee(["Léa", "Hugo"], 11, false) === "Léa, Hugo et 9 autres ont réagi", `la rangée : « ${F.phraseDeLaRangee(["Léa", "Hugo"], 11, false)} »`);
 ok(F.phraseDeLaRangee(["Léa"], 1, false) === "Léa a réagi" && F.phraseDeLaRangee([], 1, true) === "Tu as réagi" && F.phraseDeLaRangee(["Léa"], 2, true) === "Toi et Léa ont réagi", "la rangée à un ou deux");
-ok(F.phraseDeLaRangee([], 0, false) === F.PHRASES_FIL_VIDEOS.personne && F.phraseDeLaRangee([], 3, false) === "3 ont réagi", "personne : « Sois le premier à réagir » ; des gens qu'on ne montre pas : « 3 ont réagi »");
+ok(F.phraseDeLaRangee([], 0, false) === "" && !("personne" in F.PHRASES_FIL_VIDEOS) && F.phraseDeLaRangee([], 3, false) === "3 ont réagi", "personne : rien (plus de « Sois le premier à réagir », lot FV10) ; des gens qu'on ne montre pas : « 3 ont réagi »");
 ok(F.vuesLisibles(1_234_567) === "1,2 M de vues" && F.vuesLisibles(860_400) === "860 k vues" && F.vuesLisibles(412) === "412 vues" && F.vuesLisibles(1) === "1 vue" && F.vuesLisibles(undefined) === "", "les vues : « 1,2 M de vues », « 860 k vues », « 412 vues »");
 ok(F.PHRASES_FIL_VIDEOS.pourToi("foot") === "Pour toi : ⚽ Foot et sport", "« Pour toi : ⚽ Foot et sport »");
 const phrases = JSON.stringify(F.PHRASES_FIL_VIDEOS) + [1, 30, 90, 600, 3000].map((m) => F.PHRASES_FIL_VIDEOS.ilYa(m * 60_000)).join(" ");
