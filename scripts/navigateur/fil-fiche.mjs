@@ -134,6 +134,9 @@ ok(await attendre(async () => (await carte.getAttribute("data-pleine")) === "1" 
 await carte.locator(`[data-voir-fiche="${qui8(HUGO.id)}"]`).click();
 const fiche = p.locator(`[data-fiche-fil="${qui8(HUGO.id)}"]`);
 ok(await attendre(async () => (await fiche.locator("[data-geste]").count()) === 3), "🪪 elle touche Hugo : sa fiche s'ouvre, avec les trois gestes (👋 👏 😂)");
+// (depuis le 30 novembre 2026, les gestes sont là tout de suite ; le reste — son bonjour, ses passions, « Lui écrire »,
+// sa maison — arrive avec sa fiche : on l'attend, au lieu de prendre les gestes pour le signe qu'elle est arrivée)
+ok(await attendre(async () => (await fiche.locator("[data-fiche-attente]").count()) === 0 && (await fiche.locator("[data-lui-ecrire], [data-ajouter-proche]").count()) === 1, 10000), "… puis sa fiche arrive (les cases qui battaient en attendant sont parties)");
 ok(/Hugo/.test(await fiche.locator("h2").innerText()) && /Dans cette salle/.test(await fiche.innerText()), "… son prénom, « Dans cette salle · prénom et figurine seulement »");
 ok((await fiche.locator("[data-fiche-figurine]").count()) === 1 && ((await fiche.locator("[data-fiche-figurine]").boundingBox())?.height ?? 0) >= 120, "… sa figurine en grand");
 ok((await fiche.locator("[data-bonjour]").count()) === 1, "… « 🔊 Le bonjour de Hugo »");
