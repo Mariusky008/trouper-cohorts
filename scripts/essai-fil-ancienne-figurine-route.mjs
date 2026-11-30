@@ -75,6 +75,11 @@ const maxAvant = (dL.details?.avant ?? []).find((a) => a.prenom === "Max");
 ok(Boolean(maxAvant?.figurine) && maxAvant.reactions.some((r) => r.t === 12 && r.cle === "rire"), "… plus tard, elle le voit encore : à la seconde de sa réaction (0:12), avec sa figurine");
 const fiMax = await appel(LEA, `${ROUTE}?fiche=${maxAvant?.cle}&id=${V}`);
 ok(fiMax.statut === 200 && fiMax.fiche?.prenom === "Max" && fiMax.fiche.la === false, `… et sa fiche s'ouvre (${fiMax.statut})`);
+// (🎭 30 novembre 2026, le soir : la figurine vivante de quelqu'un de la salle — sa tête prend l'émotion quand il réagit ;
+// une figurine d'avant n'en a pas : son image, telle quelle ; quelqu'un qu'on ne voit pas dans la salle : rien)
+const viMax = await appel(LEA, `${ROUTE}?vivante=${maxAvant?.cle}&id=${V}`);
+ok(viMax.statut === 200 && viMax.vivante === null, `🎭 sa figurine vivante : pas pour une figurine d'avant (son image, telle quelle) (${viMax.statut})`);
+ok((await appel(LEA, `${ROUTE}?vivante=zzzzzzzz&id=${V}`)).statut === 404, "… quelqu'un qu'elle ne voit pas dans la salle : 404");
 
 // ═══ 📸 « IL FAUT D'ABORD TA FIGURINE » : PLUS POUR LUI ═══
 // (le propriétaire : « quand je veux créer un moment : Il faut d'abord ta figurine » — sa figurine du jour ne se faisait

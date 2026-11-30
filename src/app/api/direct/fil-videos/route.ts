@@ -14,6 +14,8 @@
 //                                                    entrer aussi.
 // POST { action: "sortir", id }                    → { ok } : une autre vidéo, l'appli en arrière-plan.
 // 🪪 (lot FV7) la fiche d'une figurine de la salle (là maintenant, ou qui l'a vue plus tôt) :
+// GET ?vivante=<clé>&id=<vidéo>                     → { vivante } : 🎭 sa figurine vivante (sa tête prend l'émotion quand il
+//                                                    réagit), ou `null` ; quelqu'un qu'il ne voit pas dans la salle : 404.
 // GET ?fiche=<clé>&id=<vidéo>                       → { fiche } : prénom et figurine, ses passions, sa maison (ouverte à
 //                                                    tous), son bonjour, « c'est ton proche ».
 // POST { action: "geste", id, a, cle }             → { ok } : 👋 👏 😂 vers quelqu'un qui est là maintenant.
@@ -37,7 +39,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantOuPanne } from "@/lib/direct/habitant";
 import { autourDesVideos, humeursDuJourDeMesProches } from "@/lib/direct/fil-decouvrir-serveur";
 import { chrono } from "@/lib/direct/lenteur-serveur";
-import { detailsDeLaVideo, direAuFil, filDUnProche, mesProchesQuiOntAime, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle } from "@/lib/direct/fil-videos-serveur";
+import { detailsDeLaVideo, direAuFil, filDUnProche, mesProchesQuiOntAime, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle, vivanteDansLaSalle } from "@/lib/direct/fil-videos-serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +63,7 @@ export async function GET(request: Request) {
   try {
     if (q.get("salle") !== null) return rendre(await salleDeLaVideo(supabase, moi, q.get("salle"), q.get("depuis")));
     if (q.get("fiche") !== null) return rendre(await ficheDansLaSalle(supabase, moi, q.get("id"), q.get("fiche")));
+    if (q.get("vivante") !== null) return rendre(await vivanteDansLaSalle(supabase, moi, { id: q.get("id"), q: q.get("vivante") }));
     if (q.get("autour") !== null) return rendre({ autour: await autourDesVideos(supabase, moi) });
     if (q.get("humeurs") !== null) return rendre({ humeurs: await humeursDuJourDeMesProches(supabase, moi) });
     if (q.get("proches") !== null) {
