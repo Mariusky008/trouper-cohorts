@@ -24,10 +24,10 @@ export function FigurineVivanteVue({ v, hauteur, e, roulis = 0, lacet = 0, bouch
   const origine = `${(((v.tete.pivot[0] - bx) / Math.max(0.01, bw)) * 100).toFixed(1)}% ${(((v.tete.pivot[1] - by) / Math.max(0.01, bh)) * 100).toFixed(1)}%`;
   const pose: CSSProperties = { left: `${bx * 100}%`, top: `${by * 100}%`, width: `${bw * 100}%`, height: `${bh * 100}%`, transformOrigin: origine, transform: `translateX(${(-borne(lacet, 0.6) * w * 0.08).toFixed(1)}px) rotate(${(-borne(roulis, 0.21) * 57.3).toFixed(1)}deg)` };
   return (
-    <span className="fv" style={{ width: w, height: hauteur }} data-vivante data-expression={choisie ?? "neutre"} data-bouche={ouverte ? "1" : undefined}>
+    <span className="fvv" style={{ width: w, height: hauteur }} data-vivante data-expression={choisie ?? "neutre"} data-bouche={ouverte ? "1" : undefined}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="fv-corps" src={v.corps} alt="" draggable={false} />
-      <span className="fv-tete" style={pose}>
+      <img className="fvv-corps" src={v.corps} alt="" draggable={false} />
+      <span className="fvv-tete" style={pose}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={v.tete.src} alt="" draggable={false} className={vue || ouverte ? "" : "vue"} />
         {EXPRESSIONS_FIGURINE.map((x) =>
@@ -52,18 +52,20 @@ export function Teinte({ src, couleur }: { src: string; couleur: string }) {
   const masque = `url("${src}")`;
   return (
     <span
-      className="fv-teinte"
+      className="fvv-teinte"
       data-teinte
       style={{ position: "absolute", inset: 0, pointerEvents: "none", mixBlendMode: "multiply", background: `radial-gradient(ellipse 48% 44% at 50% 58%, ${couleur}, transparent 78%)`, WebkitMaskImage: masque, maskImage: masque, WebkitMaskSize: "100% 100%", maskSize: "100% 100%", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat" }}
     />
   );
 }
 
+// (30 novembre 2026 : « fvv- », plus « fv- » — le fil des vidéos a les siennes, `.fv{position:fixed}` ; dans la salle du
+// fil, sa figurine vivante cassait sa mise en page)
 export const STYLES_VIVANTE = `
-.fv{position:relative;display:block;flex:none}
-.fv-corps{position:absolute;inset:0;width:100%!important;height:100%!important;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5));user-select:none}
-.fv-tete{position:absolute;transition:transform .18s ease-out}
-.fv-tete img{position:absolute;inset:0;width:100%!important;height:100%!important;opacity:0!important;user-select:none;filter:none!important}
-.fv-tete img.vue{opacity:1!important}
-@media (prefers-reduced-motion:reduce){.fv-tete{transition:none}}
+.fvv{position:relative;display:block;flex:none}
+.fvv-corps{position:absolute;inset:0;width:100%!important;height:100%!important;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5));user-select:none}
+.fvv-tete{position:absolute;transition:transform .18s ease-out}
+.fvv-tete img{position:absolute;inset:0;width:100%!important;height:100%!important;opacity:0!important;user-select:none;filter:none!important}
+.fvv-tete img.vue{opacity:1!important}
+@media (prefers-reduced-motion:reduce){.fvv-tete{transition:none}}
 `;

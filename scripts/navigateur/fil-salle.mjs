@@ -3,14 +3,15 @@
 // YouTube qui avance d'une seconde par seconde. Hugo et Sam, sur leur téléphone, passent par les routes.
 //
 // Léa ouvre le fil (`?fil=videos`). Sur la vidéo qui joue :
-// - Hugo entre dans la salle : « 🔴 1 en direct », « Hugo est dans la salle », « Entrer ▾ » ;
+// - Hugo entre dans la salle : « 🔴 1 dedans » sur « 🛋️ Entrer », « Hugo est dans la salle » ;
 // - elle touche la rangée : la salle se déplie, elle y est assise au premier rang, Hugo brille ; Hugo la voit entrer ;
 // - Hugo dit un mot : il arrive en direct sur la vidéo, et en bulle au-dessus de son fauteuil ; il réagit : en direct ;
 // - Sam regarde sans entrer : « 👀 1 autre regarde, sans entrer » ;
-// - « ▲ Replier la salle » : la salle se range, elle y reste (« La salle ▾ ») ;
+// - « ▲ Replier la salle » : la salle se range, elle y reste (« 🛋️ La salle ») ;
 // - elle glisse à la vidéo suivante : quelques secondes après, Hugo ne la voit plus dans la salle ;
 // - l'appli en arrière-plan : elle sort tout de suite.
 // Ni débordement, ni erreur, ni le mot interdit.
+import crypto from "node:crypto";
 import sharp from "sharp";
 import { BASE, D, F, fermerPablito, lancer } from "./commun.mjs";
 
@@ -57,6 +58,11 @@ const appel = async (x, chemin, corps) => {
   return { statut: r.status, ...((await r.json().catch(() => ({}))) ?? {}) };
 };
 const salleDe = async (x) => (await appel(x, `${ROUTE}?salle=${V}`)).salle;
+// (🎭 lot FV10 : les expressions de Léa, faites à l'ouverture de l'appli — sa figurine vivante fera la tête de l'émotion)
+const empreinte = (chemin) => crypto.createHash("sha1").update(chemin).digest("hex").slice(0, 16);
+await fetch(`${BASE}/api/direct/ma-figurine`, { headers: { cookie: `clikme_habitant=${LEA.jeton}` } });
+const lireJ = async (chemin) => (await fetch(`${STOCK}/figurines-clients/${chemin}`)).json().catch(() => null);
+for (let k = 0; k < 150 && !(await lireJ(`${LEA.id}/calques/${empreinte(`${LEA.id}/perso/v1/assise.png`)}-expressions.json`))?.le; k++) await new Promise((fini) => setTimeout(fini, 400));
 
 const FAUX_YT = `
 window.__yt = [];
@@ -123,14 +129,15 @@ ok(await attendre(async () => (await salleDe(HUGO))?.regardent === 1, 10000), "e
 
 // ═══ HUGO ENTRE ═══
 ok((await appel(HUGO, ROUTE, { action: "entrer", id: V })).statut === 200, "(Hugo entre dans la salle, sur son téléphone)");
-ok(await attendre(async () => /1 en direct/.test(await carte.locator("[data-en-direct]").innerText()), 12000), "« 🔴 1 en direct » en haut de la vidéo");
+ok(await attendre(async () => /1 dedans/.test(await carte.locator("[data-entrer] [data-en-direct]").innerText().catch(() => "")), 12000), "« 🔴 1 dedans » sur le bouton « 🛋️ Entrer », sous la vidéo (plus d'en-tête au-dessus)");
+ok((await carte.locator("header").count()) === 0 && (await carte.locator("[data-raison-texte]").count()) === 0, "… plus de « Pour toi : … » en haut de la carte");
 ok(await attendre(async () => /Hugo est dans la salle/.test(await carte.locator("[data-rangee-texte]").innerText()), 5000), `la rangée : « ${await carte.locator("[data-rangee-texte]").innerText()} »`);
-ok((await carte.locator("[data-chevron]").innerText()).includes("Entrer"), "… et « Entrer ▾ » (elle n'y est pas encore)");
+ok((await carte.locator("[data-entrer]").innerText()).includes("Entrer"), "… et « 🛋️ Entrer » (elle n'y est pas encore)");
 await p.screenshot({ path: `${D}/fil-salle-1-direct.png` });
 
 // ═══ ELLE DÉPLIE : ELLE ENTRE ═══
-await carte.locator("[data-rangee]").click();
-ok(await attendre(async () => (await carte.locator("[data-gradin]").count()) === 1), "toucher la rangée : la salle se déplie sous la vidéo");
+await carte.locator("[data-entrer]").click();
+ok(await attendre(async () => (await carte.locator("[data-gradin]").count()) === 1), "« 🛋️ Entrer » : la salle se déplie sous la vidéo");
 // (🛋️ lot FV6, le propriétaire : « quand on clique sur Entrer, la vidéo et le salon prennent tout l'écran ; la figurine est
 // plus grande et on voit les émoticônes sans scroller »)
 ok(await attendre(async () => (await carte.getAttribute("data-pleine")) === "1" && (await p.locator("[data-fil-videos]").getAttribute("data-plein")) === V), "🛋️ … en plein écran : la vidéo et la salle");
@@ -148,7 +155,7 @@ ok(await attendre(() => p.evaluate((id) => (window.__yt ?? []).some((x) => x.id 
 await p.screenshot({ path: `${D}/fil-salle-1b-plein-ecran.png` });
 ok((await carte.locator('[data-siege="toi"].la').count()) === 1 && (await carte.locator(".fv-siege.la", { hasText: "Hugo" }).count()) === 1, "elle y est assise (« Toi », là maintenant), et Hugo brille");
 ok((await carte.locator("[data-siege-vide]").count()) >= 4, "les autres fauteuils restent vides (personne d'inventé)");
-ok((await carte.locator("[data-chevron]").innerText()).includes("Replier"), "« Replier ▴ »");
+ok((await carte.locator("[data-entrer]").innerText()).includes("Replier"), "« Replier ▴ »");
 ok(await attendre(async () => (await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), 5000), "Hugo la voit entrer dans la salle");
 // (🚪 lot FV5, le propriétaire : « la salle s'ouvre mais se referme parfois au bout de 1 ou 2 secondes » — une réponse partie
 // avant « Entrer » revenait sans elle dedans ; ici, pendant 6 s, chaque pouls revient comme s'il était parti avant)
@@ -186,18 +193,23 @@ await propre("la salle");
 // ═══ REPLIER NE FAIT PAS SORTIR ═══
 // (🛋️ lot FV8 : en plein écran, « Replier ▴ », en haut de la salle — le bouton du bas, coupé, est parti)
 ok((await carte.locator("[data-replier]").isVisible()) === false, "en plein écran, un seul « Replier » : celui du haut");
-await carte.locator("[data-rangee]").click();
+await carte.locator("[data-entrer]").click();
 ok(await attendre(async () => (await carte.locator("[data-gradin]").count()) === 0), "« Replier ▴ » : elle se range");
-ok((await carte.locator("[data-chevron]").innerText()).includes("La salle"), "… « La salle ▾ » : elle y est toujours");
+ok((await carte.locator("[data-entrer]").innerText()).includes("La salle"), "… « La salle ▾ » : elle y est toujours");
 ok((await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), "… Hugo la voit toujours dans la salle");
 ok((await p.locator("[data-fil-videos]").getAttribute("data-plein")) === null && (await p.locator("[data-fil-videos] > article").evaluateAll((l) => l.filter((x) => x.getBoundingClientRect().height > 0).length)) > 1, "… et on retombe sur le fil");
 
 // ═══ 🛋️ (lot FV6) EN PLEIN ÉCRAN, ELLE RÉAGIT : SA FIGURINE PREND LA SCÈNE DEPUIS SON FAUTEUIL ; ELLE GLISSE VERS LE BAS ═══
-await carte.locator("[data-rangee]").click();
+await carte.locator("[data-entrer]").click();
 ok(await attendre(async () => (await carte.getAttribute("data-pleine")) === "1"), "elle rouvre la salle : en plein écran");
 await carte.locator('[data-reagir="rire"]').click();
 ok(await attendre(async () => (await carte.locator('[data-gradin] [data-moment-salle][data-moment-toi="rire"]').count()) === 1, 3000), "😂 : sa figurine quitte son fauteuil et prend la scène de la salle (pas un émoji sur la vidéo)");
 ok((await carte.locator('[data-siege="toi"].en-scene').count()) === 1 && (await carte.locator('.fv-video [data-moment-toi]').count()) === 0, "… son fauteuil se vide le temps du moment ; rien sur la vidéo");
+// (🎭 lot FV10, le propriétaire : « j'ai bien l'animation, mais ma tête est toujours la même quelle que soit la réaction »)
+ok(await attendre(async () => (await carte.locator('[data-moment-salle] [data-vivante]').getAttribute("data-expression").catch(() => null)) === "rire", 3000), "… avec la tête du fou rire (sa figurine vivante), pas son visage de tous les jours");
+await p.waitForTimeout(3600);
+await carte.locator('[data-reagir="triste"]').click();
+ok(await attendre(async () => (await carte.locator('[data-moment-salle][data-moment-toi="triste"] [data-vivante]').getAttribute("data-expression").catch(() => null)) === "triste", 3000), "😢 : la tête de la tristesse — une tête par émotion");
 await p.waitForTimeout(700);
 const vedette = await carte.locator("[data-moment-salle] [data-vedette]").boundingBox();
 ok(vedette && vedette.height > 150, `… en grand dans la salle (${Math.round(vedette?.height ?? 0)} pt)`);
@@ -223,13 +235,23 @@ ok(await attendre(async () => !(await salleDe(HUGO))?.dedans.some((x) => x.preno
 // ═══ L'APPLI EN ARRIÈRE-PLAN : ELLE SORT TOUT DE SUITE ═══
 await p.locator("[data-fil-videos]").evaluate((f) => f.scrollTo(0, 0));
 ok(await attendre(() => p.evaluate((id) => (window.__yt ?? []).some((x) => x.id === id && x.etat === 1 && !x.parti), V), 8000), "revenue sur la vidéo : elle joue de nouveau");
-await carte.locator("[data-rangee]").click();
+await carte.locator("[data-entrer]").click();
 ok(await attendre(async () => (await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), 8000), "elle y rentre (en dépliant)");
 await p.evaluate(() => {
   Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
   document.dispatchEvent(new Event("visibilitychange"));
 });
 ok(await attendre(async () => !(await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), 5000), "l'appli passe en arrière-plan : elle sort tout de suite");
+// (🌗 lot FV10, le propriétaire : « quand je reviens sur ClikMe, la page est toute noire ; il faut rafraîchir »)
+const cartesVisibles = () => p.locator("[data-fil-videos] > article").evaluateAll((l) => l.filter((x) => getComputedStyle(x).display !== "none" && x.getBoundingClientRect().height > 0).length);
+ok((await p.locator("[data-fil-videos]").getAttribute("data-plein")) === null && (await cartesVisibles()) > 0, `… et l’écran n’est jamais noir : sorti de la salle, le plein écran tombe (${await cartesVisibles()} cartes visibles)`);
+await p.evaluate(() => {
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+  document.dispatchEvent(new Event("visibilitychange"));
+});
+ok(await attendre(async () => (await carte.getAttribute("data-pleine")) === "1" && (await p.locator("[data-fil-videos]").getAttribute("data-plein")) === V, 8000), "de retour sur ClikMe : elle retrouve la salle en plein écran, sans rafraîchir");
+ok(await attendre(async () => (await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), 8000), "… et Hugo la revoit dans la salle");
+await p.screenshot({ path: `${D}/fil-salle-4b-retour.png` });
 
 // ═══ 🖥️ (lot FV6) SUR UN ORDINATEUR : LE FIL EN COLONNE ; LA SALLE COMME AU CINÉMA ═══
 const ordi = await b.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 });
@@ -252,7 +274,7 @@ await carteO.waitFor({ timeout: 45000 });
 const colonne = await carteO.boundingBox();
 ok(colonne && colonne.width <= 662 && Math.abs(colonne.x + colonne.width / 2 - 640) < 12, `🖥️ le fil en une colonne au milieu (${Math.round(colonne?.width ?? 0)} points, centrée)`);
 await o.screenshot({ path: `${D}/fil-salle-5-ordinateur-fil.png` });
-await carteO.locator("[data-rangee]").click();
+await carteO.locator("[data-entrer]").click();
 await o.waitForFunction((id) => document.querySelector("[data-fil-videos]")?.getAttribute("data-plein") === id, V, { timeout: 15000 }).catch(() => null);
 await o.waitForTimeout(600);
 const vO = await carteO.locator("[data-fv-video]").boundingBox();
