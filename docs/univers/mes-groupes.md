@@ -232,3 +232,38 @@ Les règles :
 - **« Proposer » : le lien d'une vidéo YouTube toujours en vue**, sous la rangée des vidéos du jour (il était caché au
   bout de la rangée) ; sa vignette passe dans l'aperçu.
 - **Le salon de Découvrir** : sans gradin validé, les fauteuils remplissent toute la pièce sous la télé.
+
+## 👯 « Ce que mes proches ont aimé » (30 novembre 2026)
+
+Le propriétaire : « Il faut améliorer la page Mes groupes : on doit pouvoir voir les vidéos que mes amis ont vues. J'aurais
+la liste de mes amis, et pour chaque ami les vidéos sur lesquelles il a réagi, pas celles où il n'a rien fait. C'est la
+clé de cette page. Et quand j'ouvre leur fil, je vois seulement ces vidéos, en mode scroll comme la page Découvrir, pour
+que ça y ressemble et qu'on ait la même expérience. »
+
+**Tout en haut de « Mes groupes »** (`proches-ont-aime.tsx`), au-dessus des groupes actifs : « 👯 Ce que mes proches ont
+aimé ». Une carte par proche qui a réagi ces **sept derniers jours** (le plus récent d'abord, vingt au plus) : la vignette
+de sa dernière vidéo, sa figurine, son prénom, « 4 vidéos », le titre. Personne n'a réagi : la rangée n'est pas là.
+
+**Un toucher : son fil**, par-dessus tout (menu compris) — le fil des vidéos de Découvrir (`FilVideos` avec `proche`),
+seulement les vidéos auxquelles il a réagi, la plus récente d'abord (trente au plus) : les mêmes cartes (« 🛋️ Entrer »,
+les réactions, « Dis un mot »), sa figurine qui passe à la seconde de sa réaction, la salle. En haut : « ← » et « 👯 Ce
+que Sam a aimé · Ses réactions, ces sept derniers jours ». Ni « Quoi de neuf ? », ni filtre, rien de gardé en mémoire.
+Échap le referme (sur un ordinateur).
+
+**Le serveur** (`fil-videos-serveur.ts`) :
+- `mesProchesQuiOntAime` (`GET /api/direct/fil-videos?proches=1`) et `filDUnProche` (`GET ?proche=<sa clé>` ; pas un
+  proche : 404) lisent ses fiches du jour des sept derniers jours (`decouvrir/fil-aime/<jour>/<maison>/<q>.json`) et
+  retrouvent chaque vidéo dans la sélection de son jour (ou de la veille) ; rien de nouveau n'est rangé pour les lister ;
+- pas ceux qu'il ne veut plus voir ; « Ma figurine peut réapparaître dans les salons » coupé : il n'y est pas, son fil
+  est vide ; les adultes et les 15-17 ans ne se croisent pas (une maison chacun) ;
+- **une vidéo d'un jour d'avant reste regardable** : quand son fil la montre, une petite fiche
+  (`decouvrir/fil-connues/<maison>/<vidéo>.json`, huit jours) la garde au fil — sa fiche, sa salle, ses réactions et les
+  miennes marchent comme pour une vidéo du jour (`videoDuFil` la lit quand elle n'est pas dans la sélection du jour).
+
+**Les essais** :
+- `essai-proches-ont-aime-route.mjs` : personne n'a réagi : rien ; Sam seul (pas Hugo, qui n'a réagi à rien ; pas Zoé,
+  pas une proche), deux vidéos, la plus récente en vignette ; son fil : ses deux vidéos, la plus récente d'abord, « Sam a
+  réagi » ; celle d'il y a trois jours retrouvée, gardée, regardable (sa réaction à sa seconde), et Léa peut y réagir ;
+  pas le fil de Zoé ; Sam coupe « réapparaître » : il part, son fil est vide ;
+- `navigateur/proches-ont-aime.mjs` (un iPhone) : la rangée tout en haut, la carte de Sam ; son fil par-dessus tout, ses
+  deux vidéos, les cartes de Découvrir, la première joue, sa réaction passe à sa seconde ; « ← » : retour.

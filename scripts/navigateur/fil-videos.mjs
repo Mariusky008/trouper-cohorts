@@ -189,8 +189,10 @@ ok(/^Toi/.test(await premiere.locator("[data-rangee-texte]").innerText()), `la r
 // (📤 lot FV5 : après son grand moment, « Envoyer ta réaction » — son image s'est préparée pendant le moment)
 ok(await attendre(async () => (await premiere.locator("[data-envoyer-ce-moment]").count()) === 1, 6000), "📤 à la fin de son grand moment : « Envoyer ta réaction », sur la vidéo");
 ok(/Envoyer ta réaction/.test(await premiere.locator("[data-envoyer-ce-moment]").innerText()) && /à 0:0\d/.test(await premiere.locator("[data-envoyer-ce-moment]").innerText()), `… « ${(await premiere.locator("[data-envoyer-ce-moment]").innerText()).replace(/\s+/g, " ")} »`);
-const brouillon = await (await fetch(`${STOCK}/figurines-clients/moments/brouillons/${LEA.id}.json`)).json().catch(() => null);
-ok(/^[a-z0-9]{10}$/.test(brouillon?.id ?? ""), "… son image s'est déjà préparée (un brouillon)");
+// (son image se prépare pendant son grand moment — 2 à 3 s ; la pastille reste ensuite 6 s : elle est prête avant qu'on la touche)
+const lireBrouillon = async () => (await fetch(`${STOCK}/figurines-clients/moments/brouillons/${LEA.id}.json`)).json().catch(() => null);
+let brouillon = null;
+ok(await attendre(async () => /^[a-z0-9]{10}$/.test((brouillon = await lireBrouillon())?.id ?? ""), 4000), "… son image s'est déjà préparée (un brouillon)");
 await p.screenshot({ path: `${D}/fil-videos-2b-envoyer.png` });
 await premiere.locator("[data-envoyer-ce-moment]").click();
 const feuille = p.locator("[data-feuille-envoi]");

@@ -446,3 +446,42 @@ export const PHRASES_REACTIONS_DU_MOMENT = {
   reagisAussi: "🛋️ Réagis toi aussi",
   fermer: "Fermer",
 } as const;
+
+/**
+ * 👯 « CE QUE MES PROCHES ONT AIMÉ », EN HAUT DE « MES GROUPES » (30 novembre 2026 ; `docs/univers/mes-groupes.md`). Le
+ * propriétaire : « on doit pouvoir voir les vidéos que mes amis ont vues : la liste de mes amis, et pour chaque ami les
+ * vidéos sur lesquelles il a réagi, pas celles où il n'a rien fait. C'est la clé de cette page. Et quand j'ouvre son fil,
+ * je vois seulement ces vidéos, en mode fil d'actu comme Découvrir, pour qu'on ait la même expérience. »
+ * Ses proches qui ont réagi ces sept derniers jours ; un toucher : son fil (les cartes de Découvrir, sa salle, ses
+ * réactions qui passent à leur seconde), seulement ces vidéos, la plus récente d'abord.
+ */
+export type ProcheQuiAAime = {
+  /** sa clé courte (jamais son compte) */
+  cle: string;
+  prenom: string;
+  figurine: string | null;
+  /** combien de vidéos il a aimées, ces sept derniers jours */
+  n: number;
+  /** la plus récente : sa vignette sur la carte */
+  derniere: { id: string; titre: string };
+  le: number;
+};
+export const PROCHES_ONT_AIME = {
+  /** on remonte sept jours */
+  jours: 7,
+  /** au plus, de proches dans la rangée */
+  prochesMax: 20,
+  /** au plus, de vidéos dans son fil */
+  videosMax: 30,
+} as const;
+export const PHRASES_PROCHES_ONT_AIME = {
+  rangee: "Ce que mes proches ont aimé",
+  videos: (n: number) => `${n} vidéo${n > 1 ? "s" : ""}`,
+  titre: (prenom: string) => `Ce que ${prenom} a aimé`,
+  sous: "Ses réactions, ces sept derniers jours",
+  retour: "Retour",
+  rien: (prenom: string) => `${prenom} n’a réagi à aucune vidéo ces derniers jours.`,
+  /** (sa raison, sur chaque carte de son fil) */
+  aReagi: (prenom: string) => `${prenom} a réagi`,
+  pasUnProche: "Ce n’est pas un de tes proches.",
+} as const;
