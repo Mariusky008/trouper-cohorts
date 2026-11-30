@@ -705,3 +705,16 @@ rien ne se voie.
 battement « je regarde » ne la remet pas ; son battement « j'y suis » la remet, Hugo la revoit, elle joue) ;
 `navigateur/bienvenue-demo.mjs` (le serveur muet : redemandée une fois, puis « La démo n’a pas pu se charger » ;
 « Réessayer » : elle se joue).
+
+## 20. Les têtes des autres figurines, dans la salle du fil (30 novembre 2026, le soir)
+
+Le propriétaire : « les têtes des autres figurines ne changent pas » (seul leur émoji passait) ; « OK fais le ».
+Comme dans les salons : la figurine vivante de chacun de la salle — son corps sans tête, sa tête habituelle et ses têtes
+d'expression — est demandée une fois, quand la salle s'ouvre (`GET ?vivante=<clé>&id=<vidéo>`, `vivanteDansLaSalle` :
+quelqu'un qu'on y voit, là maintenant ou qui l'a vue avant ; sinon 404 ; sans têtes faites, `null` et son image telle
+quelle). Dans son fauteuil (`AssiseVivante`, à la taille du fauteuil, mesurée), elle a sa tête habituelle ; quand il
+réagit — en direct, ou rejoué à la seconde de sa réaction — sa tête prend l'émotion du moment, avec sa couleur, trois
+secondes (`TETE_DU_MOMENT_MS`), puis reprend la sienne.
+
+**Les essais** : `navigateur/fil-salle.mjs` (Hugo rit : dans son fauteuil, sa tête du rire se voit, puis il reprend la
+sienne) ; `essai-fil-ancienne-figurine-route.mjs` (une figurine d'avant : `null` ; quelqu'un qu'on ne voit pas : 404).

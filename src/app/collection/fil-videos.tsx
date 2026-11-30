@@ -755,6 +755,8 @@ let maVivanteEnCours: Promise<FigurineVivante | null> | null = null;
  * souvenait jusqu'au bout : plus jamais de tête d'émotion. Une réponse vide ne se garde plus : elle se redemande, au plus
  * tôt `VIVANTE_REDEMANDER` après) */
 let maVivanteRateeLe = 0;
+/** (🎭 le temps qu'une figurine de la salle garde la tête de son émotion) */
+const TETE_DU_MOMENT_MS = 3000;
 export const VIVANTE_REDEMANDER = 15000;
 export function chargerMaVivante(): Promise<FigurineVivante | null> {
   if (maVivante) return Promise.resolve(maVivante);
@@ -879,6 +881,35 @@ function Carte({
     setEmojis((x) => ({ ...x, [cle]: e }));
     window.setTimeout(() => setEmojis((x) => (x[cle] === e ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== cle)) : x)), 3200);
   }, []);
+  // 🎭 (30 novembre 2026, le soir, le propriétaire : « les têtes des autres figurines ne changent pas » ; « OK fais le »)
+  // la figurine vivante de chacun de la salle, demandée une fois (comme dans les salons) ; quand il réagit, sa tête prend
+  // l'émotion, le temps du moment
+  const [vivantesDe, setVivantesDe] = useState<Record<string, FigurineVivante | null>>({});
+  const vivantesDemandees = useRef(new Set<string>());
+  const demanderVivante = useCallback(
+    (q: string) => {
+      if (vivantesDemandees.current.has(q)) return;
+      vivantesDemandees.current.add(q);
+      void fetch(`${ROUTE}?vivante=${encodeURIComponent(q)}&id=${encodeURIComponent(c.id)}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : r.status >= 500 ? Promise.reject(new Error(String(r.status))) : {}))
+        .then((j: { vivante?: FigurineVivante | null }) => {
+          const v = j.vivante ?? null;
+          setVivantesDe((x) => ({ ...x, [q]: v }));
+          // (ses têtes, chargées d'avance : la bonne apparaît tout de suite)
+          if (v) for (const src of Object.values(v.expressions)) if (src) new Image().src = src;
+        })
+        .catch(() => vivantesDemandees.current.delete(q));
+    },
+    [c.id],
+  );
+  const [tetesDe, setTetesDe] = useState<Record<string, { e: Moment["tete"]; teinte: string; k: number }>>({});
+  const montrerTete = useCallback((cle: string, reaction: string | undefined) => {
+    const m = momentDeReaction(reaction);
+    if (!m) return;
+    const k = ++numero;
+    setTetesDe((x) => ({ ...x, [cle]: { e: m.tete, teinte: m.teinte, k } }));
+    window.setTimeout(() => setTetesDe((x) => (x[cle]?.k === k ? Object.fromEntries(Object.entries(x).filter(([q]) => q !== cle)) : x)), TETE_DU_MOMENT_MS);
+  }, []);
   // 🪪 (lot FV7) la fiche d'une figurine de la salle, et ceux qu'il ne veut plus voir (tout de suite, sans attendre le pouls)
   const [fiche, setFiche] = useState<Siege | null>(null);
   // 💬 (lot FV8) la discussion de la vidéo, dans une feuille
@@ -920,11 +951,12 @@ function Carte({
           if (r.t > avant && r.t <= t) {
             const e = reactionDuFil(r.cle)?.e;
             if (e) pop({ prenom: qui.prenom, figurine: qui.figurine, e });
+            montrerTete(qui.cle, r.cle);
           }
       for (const m of x.mots) if (m.t > avant && m.t <= t && !ditsALInstant.current.has(m.id)) dire({ prenom: m.moi ? "Toi" : m.prenom, figurine: m.figurine, texte: m.texte, proche: m.proche, moi: m.moi });
     });
     return () => ecouter(c.id, null);
-  }, [c.id, ecouter, pop, dire]);
+  }, [c.id, ecouter, pop, dire, montrerTete]);
 
   // 🔴 (lot FV2) ce qui se passe dans la salle, en direct : leurs réactions et leurs mots, tout de suite
   useEffect(() => {
@@ -935,6 +967,7 @@ function Carte({
           if (!em) continue;
           pop({ prenom: e.prenom, figurine: e.figurine, e: em, direct: true });
           setEmojis((x) => ({ ...x, [e.cle]: em }));
+          montrerTete(e.cle, e.reaction);
         } else if (e.sorte === "geste") {
           // (🪪 lot FV7 : un geste vers quelqu'un de la salle — moi peut-être)
           const g = gesteDuFil(e.geste);
@@ -952,7 +985,7 @@ function Carte({
       }
     });
     return () => ecouterSalle(c.id, null);
-  }, [c.id, ecouterSalle, pop, dire, majDetails, montrerGeste]);
+  }, [c.id, ecouterSalle, pop, dire, majDetails, montrerGeste, montrerTete]);
 
   const reagir = async (cle: string) => {
     const r = reactionDuFil(cle);
@@ -1032,6 +1065,13 @@ function Carte({
   // dépliée, elle prend tout l'écran avec la vidéo ; replier (glisser vers le bas, « Replier ») ramène au fil
   const dedans = Boolean(salle?.moi);
   const ouverte = deplie && dedans && plein;
+  // (🎭 la salle ouverte : la figurine vivante de ceux qu'on y voit, demandée une fois chacun)
+  useEffect(() => {
+    if (!ouverte || !salle) return;
+    const ici = salle.dedans.map((x) => x.cle);
+    const avant = (d?.avant ?? []).map((a) => a.cle).filter((q) => !ici.includes(q));
+    for (const q of [...ici, ...avant].filter((q) => !caches.includes(q)).slice(0, FIL_PRESENCE.fauteuils - 1)) demanderVivante(q);
+  }, [ouverte, salle, d, caches, demanderVivante]);
   // (🪪 lot FV7 : la salle repliée, sa fiche se ferme — 🎮 lot FV9 : et les jeux à lancer)
   useEffect(() => {
     if (ouverte) return;
@@ -1371,6 +1411,8 @@ function Carte({
           moment={moment}
           caches={caches}
           onFiche={setFiche}
+          vivantes={vivantesDe}
+          tetes={tetesDe}
           pancarte={jeu && heureJeu ? (cle) => voteAffiche(jeu, cle === "toi" ? (salle.cle ?? "") : cle, heureJeu) : undefined}
         />
       )}
@@ -1781,6 +1823,31 @@ function FeuilleFiche({
   );
 }
 
+
+/**
+ * 🎭 (30 novembre 2026, le soir) une figurine de la salle, vivante : son corps et sa tête habituelle ; quand elle réagit, la
+ * tête de son émotion, avec sa couleur (comme dans les salons). À la taille de son fauteuil (mesurée : elle change avec
+ * l'écran).
+ */
+function AssiseVivante({ v, tete }: { v: FigurineVivante; tete?: { e: Moment["tete"]; teinte: string } }) {
+  const boite = useRef<HTMLDivElement>(null);
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    const el = boite.current;
+    if (!el) return;
+    const lire = () => setH(Math.round(el.clientHeight));
+    lire();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(lire) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, []);
+  return (
+    <div ref={boite} className="fv-assise fv-vivante" style={{ aspectRatio: String(v.ratio) }} data-assise-vivante data-tete-salle={tete?.e ?? "neutre"}>
+      {h > 0 && <FigurineVivanteVue v={v} hauteur={h} e={tete?.e ?? null} teinte={tete?.teinte} />}
+    </div>
+  );
+}
+
 /**
  * 🛋️ (lot FV2) La salle dépliée, sous la vidéo qui continue au-dessus : chacun dans son fauteuil, en gradin.
  * - toi au premier rang ;
@@ -1802,6 +1869,8 @@ function Gradin({
   caches,
   onFiche,
   pancarte,
+  vivantes = {},
+  tetes = {},
 }: {
   salle: SalleVue;
   d: DetailsVideo | undefined;
@@ -1818,6 +1887,9 @@ function Gradin({
   onFiche: (x: Siege) => void;
   /** 🎮 (lot FV9) ce qui flotte au-dessus d'une figurine pendant un jeu (👍, 👎, 🎯, 🔒, +10) */
   pancarte?: (cle: string) => string | null;
+  /** 🎭 (30 novembre 2026, le soir) la figurine vivante de chacun, et la tête de son émotion quand il réagit */
+  vivantes?: Record<string, FigurineVivante | null>;
+  tetes?: Record<string, { e: Moment["tete"]; teinte: string }>;
 }) {
   const mS = moment?.salle ? momentDeReaction(moment.cle) : null;
   const ici = new Set(salle.dedans.map((x) => x.cle));
@@ -1861,7 +1933,9 @@ function Gradin({
             {paroles[x.cle]}
           </span>
         )}
-        {x.figurine ? (
+        {x.cle !== "toi" && vivantes[x.cle] ? (
+          <AssiseVivante v={vivantes[x.cle] as FigurineVivante} tete={tetes[x.cle]} />
+        ) : x.figurine ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img className="fv-assise" src={x.figurine} alt="" draggable={false} />
         ) : (
@@ -2056,6 +2130,9 @@ export const STYLES_FIL_VIDEOS = `
 .fv-assise{position:relative;height:62px;width:auto;max-width:60px;object-fit:contain;-webkit-user-drag:none}
 span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;background:#3a1530}
 .fv-siege.la .fv-assise{filter:drop-shadow(0 0 6px rgba(255,46,154,.85))}
+/* 🎭 (30 novembre 2026, le soir) une figurine vivante de la salle : la même place, sa tête qui change */
+div.fv-assise.fv-vivante{display:block;width:auto;max-width:none}
+div.fv-assise.fv-vivante .fvv{display:block}
 .fv-siege small{position:relative;font-size:10.5px;font-weight:800;line-height:1.2;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fv-siege.proche small{color:#F2C46B}
 .fv-quand{font-size:9px;color:#C9AFC0;line-height:1.2;white-space:nowrap}

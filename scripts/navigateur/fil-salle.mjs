@@ -5,7 +5,8 @@
 // Léa ouvre le fil (`?fil=videos`). Sur la vidéo qui joue :
 // - Hugo entre dans la salle : « 🔴 1 dedans » sur « 🛋️ Entrer », « Hugo est dans la salle » ;
 // - elle touche la rangée : la salle se déplie, elle y est assise au premier rang, Hugo brille ; Hugo la voit entrer ;
-// - Hugo dit un mot : il arrive en direct sur la vidéo, et en bulle au-dessus de son fauteuil ; il réagit : en direct ;
+// - Hugo dit un mot : il arrive en direct sur la vidéo, et en bulle au-dessus de son fauteuil ; il réagit : en direct, et dans son
+//   fauteuil sa figurine prend la tête du rire, puis reprend la sienne (30 novembre 2026, le soir) ;
 // - Sam regarde sans entrer : « 👀 1 autre regarde, sans entrer » ;
 // - « ▲ Replier la salle » : la salle se range, elle y reste (« 🛋️ La salle ») ;
 // - elle glisse à la vidéo suivante : quelques secondes après, Hugo ne la voit plus dans la salle ;
@@ -60,9 +61,12 @@ const appel = async (x, chemin, corps) => {
 const salleDe = async (x) => (await appel(x, `${ROUTE}?salle=${V}`)).salle;
 // (🎭 lot FV10 : les expressions de Léa, faites à l'ouverture de l'appli — sa figurine vivante fera la tête de l'émotion)
 const empreinte = (chemin) => crypto.createHash("sha1").update(chemin).digest("hex").slice(0, 16);
-await fetch(`${BASE}/api/direct/ma-figurine`, { headers: { cookie: `clikme_habitant=${LEA.jeton}` } });
+// (🎭 30 novembre 2026, le soir : celles de Hugo aussi — sa tête prendra l'émotion, dans son fauteuil, quand il réagit)
 const lireJ = async (chemin) => (await fetch(`${STOCK}/figurines-clients/${chemin}`)).json().catch(() => null);
-for (let k = 0; k < 150 && !(await lireJ(`${LEA.id}/calques/${empreinte(`${LEA.id}/perso/v1/assise.png`)}-expressions.json`))?.le; k++) await new Promise((fini) => setTimeout(fini, 400));
+for (const x of [LEA, HUGO]) {
+  await fetch(`${BASE}/api/direct/ma-figurine`, { headers: { cookie: `clikme_habitant=${x.jeton}` } });
+  for (let k = 0; k < 150 && !(await lireJ(`${x.id}/calques/${empreinte(`${x.id}/perso/v1/assise.png`)}-expressions.json`))?.le; k++) await new Promise((fini) => setTimeout(fini, 400));
+}
 
 const FAUX_YT = `
 window.__yt = [];
@@ -183,6 +187,13 @@ ok(/💬\s*1/.test(await carte.locator("[data-discussion-video]").innerText()), 
 await p.screenshot({ path: `${D}/fil-salle-2-salle.png` });
 ok((await appel(HUGO, ROUTE, { action: "reagir", id: V, t: 4, cle: "rire" })).statut === 200, "(Hugo réagit 😂)");
 ok(await attendre(async () => (await carte.locator("[data-pop].direct", { hasText: "Hugo" }).count()) >= 1, 12000), "sa réaction passe en direct sur la vidéo");
+// (🎭 30 novembre 2026, le soir, le propriétaire : « les têtes des autres figurines ne changent pas » — sa figurine vivante,
+// dans son fauteuil, prend la tête du rire, puis reprend la sienne)
+const fauteuilHugo = carte.locator(".fv-siege", { hasText: "Hugo" }).locator("[data-assise-vivante]");
+ok(await attendre(async () => (await fauteuilHugo.getAttribute("data-tete-salle").catch(() => null)) === "rire", 3000), "… et dans son fauteuil, sa figurine prend la tête du rire (sa figurine vivante)");
+ok((await fauteuilHugo.locator('[data-vivante] img[data-tete="rire"].vue').count()) === 1, "… c'est bien sa tête du rire qui se voit");
+await p.screenshot({ path: `${D}/fil-salle-tete-hugo.png` });
+ok(await attendre(async () => (await fauteuilHugo.getAttribute("data-tete-salle").catch(() => null)) === "neutre", 6000), "… puis il reprend sa tête habituelle");
 
 // ═══ SAM REGARDE SANS ENTRER ═══
 ok((await appel(SAM, ROUTE, { action: "regarder", id: V })).statut === 200, "(Sam regarde, sans entrer)");

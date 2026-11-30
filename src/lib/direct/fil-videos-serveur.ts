@@ -31,6 +31,7 @@ import { cleProfil } from "./autour-serveur";
 import { ecritsDeLaVideo, publierEcrit } from "./discussion-video-serveur";
 import { dossierAimees, fichesAimees, fichesAimeesRecentes } from "./fil-aimees-serveur";
 import { figurineVivante } from "./expressions-figurine-serveur";
+import type { FigurineVivante } from "./expressions-figurine";
 import { figurineDesSalles } from "./ma-maison-serveur";
 import { jeuDuLieu, lancerJeuIci, pasMaintenantIci, temoignerIci, voterIci, type LieuDeJeu } from "./jeux-salon-serveur";
 import type { JeuVu } from "./jeux-salon";
@@ -623,6 +624,17 @@ async function quelquunDeLaSalle(supabase: Supabase, m: MaisonSalons, video: str
   const figurine = await figurineDesSalles(supabase, h).catch(() => null);
   if (!figurine) return null;
   return { h, prenom: s(v.prenom) || "Quelqu’un", figurine: figurine.src, la: false, vu: Number(v.vu) };
+}
+
+/**
+ * 🎭 (30 novembre 2026, le soir, le propriétaire : « les têtes des autres figurines ne changent pas » ; « OK fais le ») La
+ * figurine vivante de quelqu'un de la salle — là maintenant, ou qui l'a vue avant (comme sa fiche) — pour que sa tête
+ * prenne l'émotion quand il réagit, comme dans les salons ; sinon `null` (son image, telle quelle).
+ */
+export async function vivanteDansLaSalle(supabase: Supabase, moi: Habitant, p: Record<string, unknown>, maintenant = Date.now()): Promise<Resultat<{ vivante?: FigurineVivante | null }>> {
+  const r = await dansLaSalle(supabase, moi, p, maintenant, { sansFigurine: true });
+  if (r.error || !r.x) return { error: r.error, statut: r.statut };
+  return { vivante: await figurineVivante(supabase, r.x.h).catch(() => null) };
 }
 
 /** La salle de cette vidéo, et quelqu'un qu'il y voit (ni lui-même, ni quelqu'un qu'il ne veut plus voir). */
