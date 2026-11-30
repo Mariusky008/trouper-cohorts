@@ -20,6 +20,7 @@ import type { JeuVu } from "./jeux-salon";
 import { GESTES_SALON, REACTIONS_SALON, type CleGeste, type CleReaction } from "./salons-ouverts";
 import type { QuoiDeNeufFil, SeanceFil, SilhouetteFil } from "./fil-decouvrir";
 import type { PropositionGroupe } from "./groupes";
+import type { FigurineVivante } from "./expressions-figurine";
 
 /** Une vidéo du jour, telle que la sélection de la nuit la donne. */
 export type VideoDuFil = {
@@ -309,6 +310,8 @@ export type AutourDesVideos = {
   /** sa figurine, telle que « Quoi de neuf ? » la montre (« Ton humeur ») */
   moi: SilhouetteFil | null;
   quoiDeNeuf: QuoiDeNeufFil;
+  /** ☀️ (30 novembre 2026) en haut de « Quoi de neuf ? » : les réactions du moment */
+  reactions?: ReactionDuMoment[];
   surprise?: { genre: "cadeau" | "toc"; prenom: string };
   seances: SeanceFil[];
   rdv: PropositionGroupe | null;
@@ -403,4 +406,43 @@ export const PHRASES_FIL_VIDEOS = {
     const h = Math.round(min / 60);
     return h < 24 ? `il y a ${h} h` : "hier";
   },
+} as const;
+
+/**
+ * ☀️ « QUOI DE NEUF ? » : LES RÉACTIONS DU MOMENT (30 novembre 2026 ; `docs/univers/fil-videos.md`, section 16). Le
+ * propriétaire : « en haut de Quoi de neuf, les extraits des réactions plutôt que les humeurs — on voit une vidéo, une
+ * figurine qui réagit, une expression, une émotion ; on comprend qu'il se passe quelque chose entre les utilisateurs ».
+ * Jamais sans contexte : la vidéo, la figurine et sa tête de l'émotion, le prénom, la seconde ; un toucher rejoue le
+ * moment (la vidéo quatre secondes avant, sa figurine qui prend la scène, quatre secondes après), puis « Réagis toi
+ * aussi ». Ses proches d'abord, puis les autres de sa maison ; aujourd'hui, à une vidéo du fil. Les humeurs restent, dans
+ * « Ma maison ».
+ */
+export type ReactionDuMoment = {
+  id: string;
+  prenom: string;
+  proche: boolean;
+  video: { id: string; titre: string };
+  t: number;
+  cle: CleReaction;
+  le: number;
+  /** son image (sans sa figurine vivante) */
+  figurine: string | null;
+  /** sa figurine vivante : la tête de l'émotion */
+  vivante: FigurineVivante | null;
+};
+export const REACTIONS_DU_MOMENT = {
+  /** au plus, dans la rangée */
+  max: 12,
+  /** (les fiches lues pour les trouver) */
+  lues: 36,
+  /** (les vidéos regardées par personne, la plus récente d'abord) */
+  parPersonne: 3,
+} as const;
+export const PHRASES_REACTIONS_DU_MOMENT = {
+  titre: "Quoi de neuf ?",
+  sous: "Les réactions du moment",
+  aMinute: (minute: string) => `à ${minute}`,
+  aReagi: (prenom: string, minute: string) => `${prenom} a réagi à ${minute}`,
+  reagisAussi: "🛋️ Réagis toi aussi",
+  fermer: "Fermer",
 } as const;

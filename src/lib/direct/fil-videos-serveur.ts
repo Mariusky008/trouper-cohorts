@@ -24,16 +24,17 @@ import { after } from "next/server";
 import { mesurer } from "./fil-mesure-serveur";
 import { SEAU_FIGURINES, ecrireJson, lireJson, prenomDe, prochesDe } from "./ma-figurine-serveur";
 import { qui8 } from "./talkie-serveur";
-import { demanderProcheA, exclusion, maisonDeMoi, mesCaches, mesReactionsVues, nePlusVoir, noterVuAuSalon, reapparaitDansLesSalons, signalerHorsSalon, sonProfilDeSalon, spectateursDeLaVideo } from "./salons-ouverts-serveur";
+import { demanderProcheA, exclusion, listerLeSeau, maisonDeMoi, mesCaches, mesReactionsVues, nePlusVoir, noterVuAuSalon, reapparaitDansLesSalons, saFicheVue, signalerHorsSalon, sonProfilDeSalon, spectateursDeLaVideo } from "./salons-ouverts-serveur";
 import { MOTIFS_SIGNALEMENT, PHRASES_SALONS, SPECTATEURS_AVANT, type MaisonSalons } from "./salons-ouverts";
 import { bonjourDe } from "./bonjour-serveur";
 import { cleProfil } from "./autour-serveur";
 import { ecritsDeLaVideo, publierEcrit } from "./discussion-video-serveur";
-import { fichesAimees } from "./fil-aimees-serveur";
+import { dossierAimees, fichesAimees, fichesAimeesRecentes } from "./fil-aimees-serveur";
+import { figurineVivante } from "./expressions-figurine-serveur";
 import { figurineDeLaMaison } from "./ma-maison-serveur";
 import { jeuDuLieu, lancerJeuIci, pasMaintenantIci, temoignerIci, voterIci, type LieuDeJeu } from "./jeux-salon-serveur";
 import type { JeuVu } from "./jeux-salon";
-import { FIL_PRESENCE, FIL_VIDEOS, GESTES_PAR_MINUTE, type GesteMesure, PHRASES_FIL_VIDEOS, gesteDuFil, ordreDesVideos, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FicheFil, type FilVideos, type PresentFil, type SalleVue, type VideoDuFil } from "./fil-videos";
+import { FIL_PRESENCE, FIL_VIDEOS, GESTES_PAR_MINUTE, type GesteMesure, PHRASES_FIL_VIDEOS, gesteDuFil, ordreDesVideos, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FicheFil, type FilVideos, type PresentFil, type ReactionDuMoment, type SalleVue, type VideoDuFil, REACTIONS_DU_MOMENT } from "./fil-videos";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const createClientPourMesure = () => createAdminClient();
@@ -108,6 +109,54 @@ async function aimeesParMesProches(supabase: Supabase, moi: Habitant, m: MaisonS
     for (const id of f.videos) (aimees[id] ??= []).push(f.prenom);
   }
   return aimees;
+}
+
+/**
+ * ☀️ « Quoi de neuf ? » : les réactions du moment (30 novembre 2026 ; `ReactionDuMoment`). Ceux qui ont réagi aujourd'hui
+ * à une vidéo du fil — ses proches d'abord, puis les autres de sa maison, les plus récents ; la réaction la plus récente
+ * de chacun, à sa seconde, avec sa figurine vivante (la tête de l'émotion). Pas lui, pas ceux qu'il ne veut plus voir,
+ * pas ceux qui ont coupé « Ma figurine peut réapparaître dans les salons ».
+ */
+export async function reactionsDuMoment(supabase: Supabase, moi: Habitant, maintenant = Date.now()): Promise<ReactionDuMoment[]> {
+  const m = await maisonDeMoi(supabase, moi.id);
+  if (!m) return [];
+  const jour = jourParis(new Date(maintenant));
+  const q = qui8(moi.id);
+  const [proches, caches, noms, { parTheme }] = await Promise.all([
+    prochesDe(supabase, moi.id).catch(() => new Set<string>()),
+    mesCaches(supabase, moi.id).catch(() => [] as string[]),
+    listerLeSeau(supabase, dossierAimees(jour, m), { limite: 200 }).catch(() => [] as { nom: string; ms: number }[]),
+    selectionDeLaMaison(supabase, m, maintenant),
+  ]);
+  const auFil = new Map(Object.values(parTheme).flatMap((l) => (l ?? []).map((v) => [v.id, v] as const)));
+  const exclus = new Set([q, ...caches]);
+  const qsProches = [...proches].filter((h) => h !== moi.id).map((h) => qui8(h));
+  const autres = noms
+    .map((e) => ({ q: e.nom.replace(/\.json$/, ""), ms: e.ms }))
+    .filter((x) => /^[0-9a-f]{8}$/.test(x.q) && !qsProches.includes(x.q))
+    .sort((a, b) => b.ms - a.ms)
+    .map((x) => x.q);
+  const qs = [...new Set([...qsProches, ...autres])].filter((x) => !exclus.has(x)).slice(0, REACTIONS_DU_MOMENT.lues);
+  const fiches = await fichesAimeesRecentes(supabase, m, qs, jour);
+  const trouvees = await Promise.all(
+    fiches.map(async (f): Promise<ReactionDuMoment | null> => {
+      if (f.h === moi.id || !(await reapparaitDansLesSalons(supabase, f.h).catch(() => false))) return null;
+      for (const v of f.videos.filter((x) => auFil.has(x.id)).slice(0, REACTIONS_DU_MOMENT.parPersonne)) {
+        const vue = await saFicheVue(supabase, m, v.id, f.q).catch(() => null);
+        const r = (vue?.reactions ?? []).filter((x) => reactionDuFil(x.sorte)).sort((a, b) => b.le - a.le)[0];
+        if (!r) continue;
+        const [figurine, vivante] = await Promise.all([figurineDeLaMaison(supabase, f.h).catch(() => null), figurineVivante(supabase, f.h).catch(() => null)]);
+        if (!figurine && !vivante) return null;
+        const video = auFil.get(v.id)!;
+        return { id: `${f.q}-${v.id}`, prenom: f.prenom, proche: proches.has(f.h), video: { id: video.id, titre: s(video.titre) }, t: r.t, cle: reactionDuFil(r.sorte)!.cle, le: r.le || v.le, figurine: figurine?.src ?? null, vivante };
+      }
+      return null;
+    }),
+  );
+  return trouvees
+    .filter((x): x is ReactionDuMoment => Boolean(x))
+    .sort((a, b) => Number(b.proche) - Number(a.proche) || b.le - a.le)
+    .slice(0, REACTIONS_DU_MOMENT.max);
 }
 
 /** 🎞️ Le fil : les vidéos du jour de sa maison, dans l'ordre (`ordreDesVideos`), et les thèmes du filtre. */

@@ -41,8 +41,7 @@ import { EnvoyerMoment, memeMoment, preparerMoment, type DemandeEnvoi, type Envo
 import { MOMENT_PARTAGE, PHRASES_MOMENT, minuteDuMoment } from "@/lib/direct/moment-partage";
 import { OngletVisible } from "./guide";
 import { DiscussionVideoEcran, accordDonne, donnerAccord } from "./discussion-video";
-import { QuoiDeNeuf } from "./quoi-de-neuf";
-import { ouvrirHumeurDuJour } from "./rituel";
+import { ReactionsDuMoment } from "./reactions-du-moment";
 import { GrandMoment } from "@/app/univers/salons/grand-moment";
 import { GRAND_MOMENT, momentDeReaction, motDuMoment, type Moment } from "@/lib/direct/grands-moments";
 import { FigurineVivanteVue } from "@/app/univers/visage/figurine-vivante";
@@ -132,7 +131,7 @@ const poster = (corps: Record<string, unknown>) => fetch(ROUTE, { method: "POST"
 /** (une seule fois par visite : « Ta figurine a réagi : ceux qui la regarderont après toi le verront. ») */
 let premiereReactionDite = false;
 
-export function FilVideos({ onConversation }: { onConversation: (cle: string) => void }) {
+export function FilVideos() {
   const visible = useContext(OngletVisible);
   const [etat, setEtat] = useState<Etat>(null);
   const [version, setVersion] = useState(0);
@@ -458,6 +457,16 @@ export function FilVideos({ onConversation }: { onConversation: (cle: string) =>
     b.scrollTo({ top: Math.min(b.scrollTop, haut) });
   };
   const sansAge = Boolean(etat?.age);
+  // ☀️ (« Quoi de neuf ? ») « Réagis toi aussi » : la vidéo, dans le fil (le filtre revient sur « Tout »)
+  const allerALaVideo = useCallback((id: string) => {
+    setFiltre("tout");
+    window.setTimeout(() => {
+      const b = boite.current;
+      const el = b?.querySelector<HTMLElement>(`article[data-video="${id.replace(/[^A-Za-z0-9_-]/g, "")}"]`);
+      if (!b || !el) return;
+      b.scrollTo({ top: Math.max(0, el.offsetTop - (parseFloat(getComputedStyle(b).paddingTop) || 0)), behavior: "smooth" });
+    }, 80);
+  }, []);
   // (🎭 lot FV10 : ma figurine vivante, demandée un peu après l'arrivée — prête avant ma première réaction)
   const aSaFigurine = Boolean(fil?.moi.figurine);
   useEffect(() => {
@@ -478,13 +487,9 @@ export function FilVideos({ onConversation }: { onConversation: (cle: string) =>
         </a>
       )}
       {autour && !sansAge && (
-        <QuoiDeNeuf
-          q={autour.quoiDeNeuf}
-          moi={autour.moi}
-          onHumeur={ouvrirHumeurDuJour}
-          onRepondre={onConversation}
-          onCoucou={(cle) => setAutour((a) => (a ? { ...a, quoiDeNeuf: { ...a.quoiDeNeuf, decouvrir: a.quoiDeNeuf.decouvrir.map((m) => (m.cle === cle ? { ...m, coucou: "envoye" as const } : m)) } } : a))}
-        />
+        // ☀️ (30 novembre 2026, le propriétaire : « en haut de Quoi de neuf, les réactions plutôt que les humeurs ») les
+        // réactions du moment ; les humeurs du jour sont dans « Ma maison »
+        <ReactionsDuMoment l={autour.reactions ?? []} onReagir={allerALaVideo} />
       )}
       <div ref={debut} aria-hidden="true" />
       {fil && fil.themes.length > 0 && (
@@ -724,7 +729,8 @@ export function chargerMaVivante(): Promise<FigurineVivante | null> {
     .then((r) => (r.ok ? r.json() : {}))
     .then((j: { vivante?: FigurineVivante | null }) => {
       maVivante = j.vivante ?? null;
-      if (maVivante) for (const src of Object.values(maVivante.expressions)) if (src) new Image().src = src;
+      // (son corps, sa tête et ses expressions, chargés d'avance : tout est prêt pour sa première réaction)
+      if (maVivante) for (const src of [maVivante.corps, maVivante.tete.src, ...Object.values(maVivante.expressions)]) if (src) new Image().src = src;
       return maVivante;
     })
     .catch(() => {

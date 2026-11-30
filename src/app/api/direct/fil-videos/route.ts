@@ -24,12 +24,15 @@
 // POST { action: "jeu-voter", id, jeu, v } ; { action: "jeu-pas-maintenant", id, jeu } ; { action: "jeu-temoigner", id, jeu, v }.
 // 🧭 (lot FV4) ce qui vit autour des vidéos :
 // GET ?autour=1                                    → { autour } : « Quoi de neuf ? », la surprise d'une visite, les
-//                                                    séances de ses proches, un rendez-vous de Mes groupes.
+//                                                    séances de ses proches, un rendez-vous de Mes groupes ; ☀️ en haut,
+//                                                    les réactions du moment (`reactions`, 30 novembre 2026).
+// GET ?humeurs=1                                   → { humeurs: { moi, quoiDeNeuf } } : les humeurs du jour de ses proches
+//                                                    (ou des maisons à découvrir), pour « Ma maison » (30 novembre 2026).
 // Sans figurine : 401 ; sans âge dit : 403 avec `age` (l'écran le demande d'abord).
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantOuPanne } from "@/lib/direct/habitant";
-import { autourDesVideos } from "@/lib/direct/fil-decouvrir-serveur";
+import { autourDesVideos, humeursDuJourDeMesProches } from "@/lib/direct/fil-decouvrir-serveur";
 import { detailsDeLaVideo, direAuFil, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle } from "@/lib/direct/fil-videos-serveur";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +58,7 @@ export async function GET(request: Request) {
     if (q.get("salle") !== null) return rendre(await salleDeLaVideo(supabase, moi, q.get("salle"), q.get("depuis")));
     if (q.get("fiche") !== null) return rendre(await ficheDansLaSalle(supabase, moi, q.get("id"), q.get("fiche")));
     if (q.get("autour") !== null) return rendre({ autour: await autourDesVideos(supabase, moi) });
+    if (q.get("humeurs") !== null) return rendre({ humeurs: await humeursDuJourDeMesProches(supabase, moi) });
     return rendre(video !== null ? await detailsDeLaVideo(supabase, moi, video) : await filDesVideos(supabase, moi));
   } catch (e) {
     console.error("[fil-videos]", e instanceof Error ? e.message : String(e));

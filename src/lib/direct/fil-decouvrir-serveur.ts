@@ -34,7 +34,7 @@ import { estDouce } from "./humeur-reponse";
 import { maisonsPourLeFil, mesVisites } from "./visites-serveur";
 import { themeDe } from "./decouvrir";
 import { bonjourDe } from "./bonjour-serveur";
-import type { AutourDesVideos } from "./fil-videos";
+import type { AutourDesVideos, ReactionDuMoment } from "./fil-videos";
 import { QUOI_DE_NEUF_MAX, ordreDuFil, type AutourFil, type FilVue, type MaisonFil, type QuoiDeNeufFil, type PieceFil, type ProcheHumeurFil, type SalonFil, type SeanceFil, type SilhouetteFil } from "./fil-decouvrir";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -121,7 +121,7 @@ async function prochesDansLesSalons(supabase: Supabase, moi: Habitant, salons: S
  * lectures que le fil « de pièce en pièce », sans les salons ni Autour.
  */
 export async function autourDesVideos(supabase: Supabase, moi: Habitant): Promise<AutourDesVideos> {
-  const [figurine, mienne, humeurs, maisons, surprise, seances, rdv] = await Promise.all([
+  const [figurine, mienne, humeurs, maisons, surprise, seances, rdv, reactions] = await Promise.all([
     silhouetteDuFil(supabase, moi.id).catch(() => null),
     humeurDuJour(supabase, moi.id).catch(() => null),
     humeursDesProches(supabase, moi, QUOI_DE_NEUF_MAX).catch(() => [] as ProcheHumeurFil[]),
@@ -132,15 +132,33 @@ export async function autourDesVideos(supabase: Supabase, moi: Habitant): Promis
       .catch(() => null)
       .then((p) => prochaineDuFil(supabase, moi, (p?.passions ?? []).map(String)))
       .catch(() => null),
+    // (☀️ 30 novembre 2026 : en haut de « Quoi de neuf ? », les réactions du moment)
+    import("./fil-videos-serveur").then((x) => x.reactionsDuMoment(supabase, moi)).catch(() => [] as ReactionDuMoment[]),
   ]);
   const h = humeurDe(mienne);
   return {
     moi: figurine,
+    reactions,
     quoiDeNeuf: { mienne: h ? { emoji: h.emoji, nom: h.court } : null, proches: humeurs, decouvrir: humeurs.length ? [] : maisons.slice(0, QUOI_DE_NEUF_MAX) },
     ...(surprise ? { surprise } : {}),
     seances,
     rdv: rdv ?? null,
   };
+}
+
+/**
+ * 🙂 (30 novembre 2026, le propriétaire : « les humeurs, je les garderais dans Ma maison ») Les humeurs du jour de ses
+ * proches — sinon des maisons ouvertes à découvrir —, et la sienne : l'ancien « Quoi de neuf ? », dans « Ma maison ».
+ */
+export async function humeursDuJourDeMesProches(supabase: Supabase, moi: Habitant): Promise<Pick<AutourDesVideos, "moi" | "quoiDeNeuf">> {
+  const [figurine, mienne, humeurs, maisons] = await Promise.all([
+    silhouetteDuFil(supabase, moi.id).catch(() => null),
+    humeurDuJour(supabase, moi.id).catch(() => null),
+    humeursDesProches(supabase, moi, QUOI_DE_NEUF_MAX).catch(() => [] as ProcheHumeurFil[]),
+    maisonsOuvertes(supabase, moi).catch(() => [] as MaisonFil[]),
+  ]);
+  const h = humeurDe(mienne);
+  return { moi: figurine, quoiDeNeuf: { mienne: h ? { emoji: h.emoji, nom: h.court } : null, proches: humeurs, decouvrir: humeurs.length ? [] : maisons.slice(0, QUOI_DE_NEUF_MAX) } };
 }
 
 /** 🎞️ Le fil : ses pièces, dans l'ordre (`ordreDuFil`, lot F4), et sa figurine. */

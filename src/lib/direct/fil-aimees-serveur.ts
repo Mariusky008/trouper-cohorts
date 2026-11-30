@@ -20,6 +20,8 @@ const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 
 export type FicheAimees = { h?: string; prenom?: string; videos?: Record<string, number> };
 export const cheminAimees = (jour: string, m: MaisonSalons, q: string) => `decouvrir/fil-aime/${jour}/${m}/${q}.json`;
+/** (☀️ « Quoi de neuf ? » : le dossier du jour — qui a réagi aujourd'hui) */
+export const dossierAimees = (jour: string, m: MaisonSalons) => `decouvrir/fil-aime/${jour}/${m}`;
 /** (une fiche ne garde pas plus de vidéos que ça) */
 const VIDEOS_MAX = 60;
 
@@ -40,4 +42,19 @@ export async function fichesAimees(supabase: Supabase, m: MaisonSalons, qs: stri
   return l
     .filter(({ f }) => s(f.h) && f.videos && typeof f.videos === "object" && Object.keys(f.videos).length)
     .map(({ q, f }) => ({ q, h: s(f.h), prenom: s(f.prenom) || "Quelqu’un", videos: Object.keys(f.videos ?? {}) }));
+}
+
+/** ☀️ (« Quoi de neuf ? ») Les mêmes fiches, avec quand : ses vidéos, la plus récente d'abord. */
+export async function fichesAimeesRecentes(supabase: Supabase, m: MaisonSalons, qs: string[], jour = jourParis()): Promise<{ q: string; h: string; prenom: string; videos: { id: string; le: number }[] }[]> {
+  const l = await Promise.all(qs.map(async (q) => ({ q, f: await lireJson<FicheAimees>(supabase, cheminAimees(jour, m, q)).catch(() => ({}) as FicheAimees) })));
+  return l
+    .filter(({ f }) => s(f.h) && f.videos && typeof f.videos === "object" && Object.keys(f.videos).length)
+    .map(({ q, f }) => ({
+      q,
+      h: s(f.h),
+      prenom: s(f.prenom) || "Quelqu’un",
+      videos: Object.entries(f.videos ?? {})
+        .map(([id, le]) => ({ id, le: Number(le) || 0 }))
+        .sort((a, b) => b.le - a.le),
+    }));
 }

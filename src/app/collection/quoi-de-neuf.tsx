@@ -26,12 +26,15 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { FigurineAssise } from "./autour";
+import { ouvrirHumeurDuJour } from "./rituel";
 import type { MaisonFil, ProcheHumeurFil, QuoiDeNeufFil, SilhouetteFil } from "@/lib/direct/fil-decouvrir";
 import { GESTES_COUCOU, type GesteCoucou } from "@/lib/direct/ma-maison";
 import { nomDuSalon } from "@/lib/direct/salons-ouverts";
 
 export const PHRASES_QUOI_DE_NEUF = {
   titre: "Quoi de neuf ?",
+  /** 🙂 (30 novembre 2026) dans « Ma maison » */
+  titreMaison: "Les humeurs du jour",
   sousProches: "Les humeurs du jour de tes proches",
   sousDecouvrir: "Ils aiment ce que tu aimes",
   sousSeul: "Dis à tes proches comment tu vas",
@@ -87,7 +90,7 @@ const poster = (route: string, corps: Record<string, unknown>) =>
     .then(async (r) => ({ ok: r.ok, j: ((await r.json().catch(() => ({}))) ?? {}) as { error?: string } }))
     .catch(() => ({ ok: false, j: {} as { error?: string } }));
 
-export function QuoiDeNeuf({ q, moi, pastille, onHumeur, onRepondre, onCoucou }: { q: QuoiDeNeufFil; moi: SilhouetteFil | null; /** une pastille en haut (une surprise) : on se met dessous */ pastille?: boolean; onHumeur: () => void; onRepondre: (cle: string) => void; onCoucou: (cle: string) => void }) {
+export function QuoiDeNeuf({ q, moi, pastille, titre = P.titre, onHumeur, onRepondre, onCoucou }: { q: QuoiDeNeufFil; moi: SilhouetteFil | null; /** une pastille en haut (une surprise) : on se met dessous */ pastille?: boolean; /** (🙂 dans « Ma maison » : « Les humeurs du jour ») */ titre?: string; onHumeur: () => void; onRepondre: (cle: string) => void; onCoucou: (cle: string) => void }) {
   const cartes: Carte[] = q.proches.length ? q.proches.map((p) => ({ genre: "proche", p })) : q.decouvrir.map((p) => ({ genre: "maison", p }));
   const [vus, setVus] = useState<string[]>([]);
   const [ouverte, setOuverte] = useState<number | null>(null);
@@ -105,9 +108,9 @@ export function QuoiDeNeuf({ q, moi, pastille, onHumeur, onRepondre, onCoucou }:
   };
 
   return (
-    <section className={`qn${pastille ? " sous-pastille" : ""}`} data-quoi-de-neuf aria-label={P.titre}>
+    <section className={`qn${pastille ? " sous-pastille" : ""}`} data-quoi-de-neuf aria-label={titre}>
       <div className="qn-tete">
-        <h2>{P.titre}</h2>
+        <h2>{titre}</h2>
         <small>{q.proches.length ? P.sousProches : q.decouvrir.length ? P.sousDecouvrir : P.sousSeul}</small>
       </div>
       <div className="qn-rang">
@@ -358,3 +361,37 @@ export const STYLES_QUOI_DE_NEUF = `
 .qn-bouton.second{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);color:#FFF4E6}
 @media (prefers-reduced-motion:reduce){.qn-histoire,.qn-h-fig,.qn-h-geste{animation:none}}
 `;
+
+/**
+ * 🙂 LES HUMEURS DU JOUR, DANS « MA MAISON » (30 novembre 2026 ; le propriétaire : « les humeurs ne doivent pas être la
+ * première chose qu'on met en avant sur Découvrir ; je les garderais dans Ma maison »). La même rangée qu'avant : la
+ * sienne d'abord (« Ton humeur »), ses proches qui l'ont dite (sinon des maisons à découvrir) ; « Lui répondre » ouvre la
+ * conversation, dans Proches.
+ */
+export function HumeursDuJour({ actif, onRepondre }: { actif: boolean; onRepondre: (cle: string) => void }) {
+  const [h, setH] = useState<{ moi: SilhouetteFil | null; quoiDeNeuf: QuoiDeNeufFil } | null>(null);
+  useEffect(() => {
+    if (!actif) return;
+    let fini = false;
+    void fetch("/api/direct/fil-videos?humeurs=1", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { humeurs?: { moi: SilhouetteFil | null; quoiDeNeuf: QuoiDeNeufFil } } | null) => !fini && j?.humeurs && setH(j.humeurs))
+      .catch(() => undefined);
+    return () => {
+      fini = true;
+    };
+  }, [actif]);
+  if (!h) return null;
+  return (
+    <div className="qn-maison" data-humeurs-maison>
+      <QuoiDeNeuf
+        q={h.quoiDeNeuf}
+        moi={h.moi}
+        titre={P.titreMaison}
+        onHumeur={ouvrirHumeurDuJour}
+        onRepondre={onRepondre}
+        onCoucou={(cle) => setH((x) => (x ? { ...x, quoiDeNeuf: { ...x.quoiDeNeuf, decouvrir: x.quoiDeNeuf.decouvrir.map((m) => (m.cle === cle ? { ...m, coucou: "envoye" as const } : m)) } } : x))}
+      />
+    </div>
+  );
+}
