@@ -34,7 +34,7 @@ import { figurineVivante } from "./expressions-figurine-serveur";
 import { figurineDeLaMaison } from "./ma-maison-serveur";
 import { jeuDuLieu, lancerJeuIci, pasMaintenantIci, temoignerIci, voterIci, type LieuDeJeu } from "./jeux-salon-serveur";
 import type { JeuVu } from "./jeux-salon";
-import { FIL_PRESENCE, FIL_VIDEOS, GESTES_PAR_MINUTE, type GesteMesure, PHRASES_FIL_VIDEOS, gesteDuFil, ordreDesVideos, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FicheFil, type FilVideos, type PresentFil, type ReactionDuMoment, type SalleVue, type VideoDuFil, type CarteVideo, type ProcheQuiAAime, REACTIONS_DU_MOMENT, PROCHES_ONT_AIME, PHRASES_PROCHES_ONT_AIME } from "./fil-videos";
+import { FIL_PRESENCE, FIL_VIDEOS, GESTES_PAR_MINUTE, type GesteMesure, PHRASES_FIL_VIDEOS, gesteDuFil, ordreDesVideos, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FicheFil, type FilVideos, type PresentFil, type ReactionDuMoment, type SalleVue, type VideoDuFil, type CarteVideo, type ProcheQuiAAime, REACTIONS_DU_MOMENT, PHRASES_REACTIONS_DU_MOMENT, PROCHES_ONT_AIME, PHRASES_PROCHES_ONT_AIME } from "./fil-videos";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const createClientPourMesure = () => createAdminClient();
@@ -291,10 +291,29 @@ export async function reactionsDuMoment(supabase: Supabase, moi: Habitant, maint
       return null;
     }),
   );
-  return trouvees
+  const l = trouvees
     .filter((x): x is ReactionDuMoment => Boolean(x))
     .sort((a, b) => Number(b.proche) - Number(a.proche) || b.le - a.le)
     .slice(0, REACTIONS_DU_MOMENT.max);
+  if (l.length) return l;
+  // (30 novembre 2026, le propriétaire : « quand il n'y a aucune réaction de quiconque, laisse ma carte avec ma dernière
+  // réaction personnelle, pour qu'il y ait quand même quelque chose ») — la mienne, des sept derniers jours
+  const mienne = await maDerniereReaction(supabase, moi, m, q, maintenant).catch(() => null);
+  return mienne ? [mienne] : [];
+}
+
+/** ☀️ Ma dernière réaction (sept jours) : ma carte, quand personne d'autre n'a réagi aujourd'hui. */
+async function maDerniereReaction(supabase: Supabase, moi: Habitant, m: MaisonSalons, q: string, maintenant: number): Promise<ReactionDuMoment | null> {
+  const a = await aimeesDesJours(supabase, m, q, maintenant);
+  const chercher = selectionsDesJours(supabase, m);
+  for (const v of (a?.videos ?? []).slice(0, REACTIONS_DU_MOMENT.parPersonne)) {
+    const [vue, video] = await Promise.all([saFicheVue(supabase, m, v.id, q).catch(() => null), chercher(v.id, v.jour)]);
+    const r = (vue?.reactions ?? []).filter((x) => reactionDuFil(x.sorte)).sort((x, y) => y.le - x.le)[0];
+    if (!r || !video) continue;
+    const [figurine, vivante] = await Promise.all([figurineDeLaMaison(supabase, moi.id).catch(() => null), figurineVivante(supabase, moi.id).catch(() => null)]);
+    return { id: `${q}-${v.id}`, prenom: PHRASES_REACTIONS_DU_MOMENT.toi, proche: false, moi: true, video: { id: video.id, titre: s(video.titre) }, t: r.t, cle: reactionDuFil(r.sorte)!.cle, le: r.le || v.le, figurine: figurine?.src ?? null, vivante };
+  }
+  return null;
 }
 
 /** 🎞️ Le fil : les vidéos du jour de sa maison, dans l'ordre (`ordreDesVideos`), et les thèmes du filtre. */

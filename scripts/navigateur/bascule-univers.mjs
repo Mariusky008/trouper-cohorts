@@ -113,10 +113,22 @@ ok((await menu(avant)) === "Découvrir · Autour · Créer · Mes mèmes · Proc
 // (Marc a déjà ouvert l'appli : sa figurine du nouveau style y est passée — le pont — et Sam peut lui parler)
 await fetch(`${ALLUME}/api/direct/ma-figurine`, { headers: { cookie: `clikme_habitant=${MARC.jeton}` } });
 const p = await tel(ALLUME, SAM);
+// (🧭 30 novembre 2026, le propriétaire : « quand j'arrive sur Découvrir, plusieurs écrans se superposent une seconde » :
+// à chaque image, dès le début de la page, on regarde si « Créer » se montre avant Découvrir)
+await p.addInitScript(() => {
+  window.__creerVu = false;
+  const tour = () => {
+    const f = document.getElementById("o-figurine");
+    if (f && !f.hidden && getComputedStyle(f).visibility === "visible" && f.getBoundingClientRect().height > 0) window.__creerVu = true;
+    if (!document.querySelector("#o-decouvrir:not([hidden]) [data-fil-videos]")) requestAnimationFrame(tour);
+  };
+  requestAnimationFrame(tour);
+});
 await p.goto(`${ALLUME}/collection`, { waitUntil: "networkidle" });
 await fermerPablito(p, "#o-decouvrir");
 await p.waitForFunction(() => location.hash === "#decouvrir", null, { timeout: 20000 }).catch(() => null);
 ok(new URL(p.url()).hash === "#decouvrir" && (await p.locator("#o-decouvrir [data-fil-videos]").isVisible()) && (await p.locator(".mc-nav-decouvrir.pris.mc-nav-centre").count()) === 1, `🎞️ l'appli s'ouvre sur le fil de Découvrir, son gros bouton au milieu (${new URL(p.url()).pathname}${new URL(p.url()).hash})`);
+ok((await p.evaluate(() => window.__creerVu)) === false && (await p.locator("[data-ouverture]").count()) === 0, "🧭 … sans que « Créer » passe avant, le temps d'un éclair (rien ne se superpose à l'ouverture)");
 // 💬 « Messages », d'un toucher
 await p.locator(".mc-nav-proches").click();
 await p.waitForSelector(".cm-tete", { timeout: 20000 }).catch(() => null);

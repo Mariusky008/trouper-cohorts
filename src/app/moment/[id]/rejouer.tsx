@@ -17,7 +17,7 @@ import { GrandMoment } from "@/app/univers/salons/grand-moment";
 import { GRAND_MOMENT, MOMENTS, type CleMoment } from "@/lib/direct/grands-moments";
 import { MOMENT_PARTAGE as MP, PHRASES_MOMENT as P, minuteDuMoment } from "@/lib/direct/moment-partage";
 
-type Lecteur = { getCurrentTime?: () => number; destroy?: () => void; playVideo?: () => void; pauseVideo?: () => void; unMute?: () => void };
+type Lecteur = { getCurrentTime?: () => number; destroy?: () => void; playVideo?: () => void; pauseVideo?: () => void; unMute?: () => void; mute?: () => void };
 const H = 300;
 /** (📸 M1) l'événement de la fenêtre quand le moment s'est rejoué : « Et toi ? » s'allume */
 export const FIN_DU_MOMENT = "clikme-moment-fini";
@@ -25,7 +25,8 @@ export const FIN_DU_MOMENT = "clikme-moment-fini";
 /**
  * (☀️ 30 novembre 2026, « Quoi de neuf ? » : la même scène pour une réaction du moment, sans moment envoyé) `miniature`,
  * `assise` et `figure` remplacent ce que la page du moment demande à son adresse ; `auto` : la lecture part tout de suite
- * (on vient de toucher la carte).
+ * (on vient de toucher la carte). (30 novembre 2026, le propriétaire : « il me faut appuyer sur play pour que la vidéo se
+ * lance ») Un téléphone ne laisse partir seule qu'une vidéo muette : elle part muette, et « 🔊 Le son » le remet.
  */
 export function RejouerLeMoment({
   id,
@@ -56,6 +57,8 @@ export function RejouerLeMoment({
   const [L, setL] = useState(0);
   // (📸 M1 : « ↻ Revoir » recommence la lecture)
   const [tour, setTour] = useState(0);
+  // (partie seule, muette : « 🔊 Le son » ; la première fois seulement — « ↻ Revoir », touché, repart avec le son)
+  const [muette, setMuette] = useState(false);
   const scene = useRef<HTMLDivElement>(null);
   const tele = useRef<HTMLDivElement>(null);
   const lecteur = useRef<Lecteur | null>(null);
@@ -113,10 +116,13 @@ export function RejouerLeMoment({
           host: "https://www.youtube-nocookie.com",
           width: "100%",
           height: "100%",
-          playerVars: { autoplay: 1, start: debut, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, origin: window.location.origin },
+          playerVars: { autoplay: 1, start: debut, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, origin: window.location.origin, ...(auto && tour === 0 ? { mute: 1 } : {}) },
           events: {
             onReady: (x: { target?: Lecteur }) => {
-              x.target?.unMute?.();
+              if (auto && tour === 0) {
+                x.target?.mute?.();
+                setMuette(true);
+              } else x.target?.unMute?.();
               x.target?.playVideo?.();
               suivi = window.setInterval(() => {
                 const ici = Number(lecteur.current?.getCurrentTime?.() ?? -1);
@@ -184,6 +190,19 @@ export function RejouerLeMoment({
           </>
         ) : null}
         <div ref={tele} className="rm-lecteur" hidden={phase === "attente" || simple} />
+        {muette && !simple && phase !== "attente" && (
+          <button
+            type="button"
+            className="rm-son"
+            data-le-son
+            onClick={() => {
+              lecteur.current?.unMute?.();
+              setMuette(false);
+            }}
+          >
+            {P.leSon}
+          </button>
+        )}
         {phase === "fini" && (
           <button
             type="button"
@@ -191,6 +210,7 @@ export function RejouerLeMoment({
             data-revoir-encore
             onClick={() => {
               setSimple(false);
+              setMuette(false);
               setTour((n) => n + 1);
               setPhase("lecture");
             }}
@@ -235,6 +255,7 @@ const STYLES = `
 .rm-mini,.rm-lecteur{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .rm-lecteur iframe{width:100%;height:100%;border:0}
 .rm-revoir{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);border:0;border-radius:999px;padding:12px 20px;background:#FF2E9A;color:#fff;font:inherit;font-weight:800;font-size:16px;box-shadow:0 10px 24px -8px #000;cursor:pointer}
+.rm-son{position:absolute;z-index:2;right:10px;top:10px;min-height:38px;padding:0 14px;border:0;border-radius:999px;background:rgba(0,0,0,.66);color:#fff;font:inherit;font-weight:800;font-size:14px;cursor:pointer;backdrop-filter:blur(4px)}
 .rm-revoir.encore{background:rgba(0,0,0,.62);border:2px solid rgba(255,255,255,.85);backdrop-filter:blur(4px)}
 .rm-heure{position:absolute;left:10px;bottom:10px;padding:3px 10px;border-radius:9px;background:#FF2E9A;color:#fff;font-weight:800;font-size:13px}
 .rm-titre{margin:0;font-size:13px;opacity:.75;text-align:left}

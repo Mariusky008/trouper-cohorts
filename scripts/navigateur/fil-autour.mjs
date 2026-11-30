@@ -87,6 +87,7 @@ window.YT = { Player: function (el, o) {
   const moi = { etat: -1, t0: 0 };
   const f = document.createElement("iframe");
   f.setAttribute("data-faux", o.videoId);
+  if (o.playerVars && o.playerVars.mute) f.setAttribute("data-muet", "1");
   el.replaceWith(f);
   const ev = o.events || {};
   const jouer = () => { moi.etat = 1; moi.t0 = Date.now(); ev.onStateChange && ev.onStateChange({ data: 1 }); };
@@ -140,7 +141,7 @@ const fil = p.locator("[data-fil-videos]");
 ok(await attendre(async () => (await fil.locator("article[data-video]").count()) === 7, 45000), `le fil des vidéos du jour, pour tous (${await fil.locator("article[data-video]").count()} vidéos)`);
 ok((await p.locator("#o-decouvrir .fd").count()) === 0, "… pas le fil « de pièce en pièce »");
 
-// ═══ EN HAUT : LA SURPRISE, « QUOI DE NEUF ? » (LES RÉACTIONS DU MOMENT), PUIS LE FILTRE ═══
+// ═══ EN HAUT : « QUOI DE NEUF ? » (LES RÉACTIONS DU MOMENT), PUIS LE FILTRE ═══
 // (☀️ 30 novembre 2026, le propriétaire : « en haut de Quoi de neuf, les extraits des réactions plutôt que les humeurs »)
 const qdn = fil.locator("[data-reactions-du-moment]");
 ok(await attendre(async () => (await qdn.count()) === 1 && (await qdn.locator("[data-reaction-du-moment]").count()) === 1), "« Quoi de neuf ? » : les réactions du moment, en haut du fil");
@@ -148,11 +149,12 @@ const carteSam = qdn.locator("[data-reaction-du-moment]").first();
 ok(/^Sam à 0:12$/.test(await texte(carteSam.locator(".rdm-qui"))) && (await texte(carteSam.locator(".rdm-emoji"))) === "😂" && (await carteSam.getAttribute("data-proche")) === "1" && /faCuis00001/.test(await texte(carteSam.locator(".rdm-titre"))), `… Sam, 😂 à 0:12, la vidéo à laquelle il a réagi (un proche : le liseré doré) — « ${await texte(carteSam)} »`);
 ok((await carteSam.locator(".rdm-vignette img").first().getAttribute("src"))?.includes("faCuis00001") && (await carteSam.locator(".rdm-fig").count()) === 1, "… la vignette de la vidéo, sa figurine dessus");
 ok((await fil.locator("[data-quoi-de-neuf]").count()) === 0, "… et plus les humeurs en haut de Découvrir (elles sont dans « Ma maison »)");
-const pastille = fil.locator("[data-surprise]");
-ok((await texte(pastille)) === "🚪 Sam a frappé à ta porte" && (await pastille.getAttribute("href")) === "#proches", `la surprise d'une visite : « ${await texte(pastille)} »`);
+// (30 novembre 2026, le propriétaire : « "Jean Philippe a frappé à ta porte" en haut de Découvrir : sûrement un bug ») la
+// surprise d'une visite n'est plus en haut du fil (elle attend dans Messages)
+ok((await fil.locator("[data-surprise]").count()) === 0, "plus de « Sam a frappé à ta porte » en haut du fil");
 const yDe = async (loc) => (await loc.boundingBox())?.y ?? -1;
-const [yPastille, yQdn, yFiltres, yVideo] = [await yDe(pastille), await yDe(qdn), await yDe(fil.locator("[data-filtres]")), await yDe(fil.locator("article[data-video]").first())];
-ok(yPastille >= 58 && yPastille < yQdn && yQdn < yFiltres && yFiltres < yVideo, `… dans l'ordre, sous la barre de l'appli : la surprise (${Math.round(yPastille)}), « Quoi de neuf ? » (${Math.round(yQdn)}), le filtre (${Math.round(yFiltres)}), la première vidéo (${Math.round(yVideo)})`);
+const [yQdn, yFiltres, yVideo] = [await yDe(qdn), await yDe(fil.locator("[data-filtres]")), await yDe(fil.locator("article[data-video]").first())];
+ok(yQdn >= 56 && yQdn < yFiltres && yFiltres < yVideo, `… dans l'ordre, sous la barre de l'appli : « Quoi de neuf ? » (${Math.round(yQdn)}), le filtre (${Math.round(yFiltres)}), la première vidéo (${Math.round(yVideo)})`);
 await p.screenshot({ path: `${D}/fil-autour-1-haut.png` });
 await propre("le haut du fil");
 
@@ -205,7 +207,12 @@ await carteSam.click();
 const feuille = p.locator("[data-feuille-reaction]");
 ok(await attendre(async () => (await feuille.count()) === 1 && /Sam a réagi à 0:12/.test(await texte(feuille.locator("h3")))), `un toucher : « ${await texte(feuille.locator("h3"))} »`);
 ok(await attendre(async () => (await feuille.locator('[data-rejouer="lecture"], [data-rejouer="moment"]').count()) === 1, 5000), "… le moment se rejoue tout de suite (la vidéo quatre secondes avant)");
+// (30 novembre 2026, le propriétaire : « il me faut appuyer sur play pour que la vidéo se lance ») un téléphone ne laisse
+// partir seule qu'une vidéo muette : elle part muette, « 🔊 Le son » le remet
+ok(await attendre(async () => (await feuille.locator("iframe[data-faux][data-muet]").count()) === 1 && (await feuille.locator("[data-le-son]").isVisible()), 4000), "… la vidéo part toute seule, muette, et « 🔊 Le son » est là");
 await p.screenshot({ path: `${D}/fil-autour-5-reaction.png` });
+await feuille.locator("[data-le-son]").click();
+ok(await attendre(async () => (await feuille.locator("[data-le-son]").count()) === 0, 2000), "… un toucher : le son revient");
 await feuille.locator("[data-reagis-aussi]").click();
 ok(await attendre(async () => (await feuille.count()) === 0 && Math.abs((await yDe(fil.locator('article[data-video="faCuis00001"]'))) - 130) < 90, 6000), `« 🛋️ Réagis toi aussi » : la vidéo, dans le fil (${Math.round(await yDe(fil.locator('article[data-video="faCuis00001"]')))})`);
 await propre("les réactions du moment");

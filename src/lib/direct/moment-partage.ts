@@ -104,6 +104,8 @@ export const PHRASES_MOMENT = {
   voirYouTube: (minute: string) => `▶ Voir à ${minute} sur YouTube`,
   /** 📸 (M1) la vidéo s'est arrêtée quatre secondes après sa réaction */
   revoirEncore: "↻ Revoir",
+  /** (30 novembre 2026) partie seule, la vidéo est muette : un toucher remet le son */
+  leSon: "🔊 Le son",
   reagis: "✨ Réagis avec ta figurine",
   efface: "Ce moment s’est effacé (au bout de trente jours).",
   /** 📸 (M3) WhatsApp envoie le lien (son aperçu annonce « Et toi ? ») ; Story et TikTok, le fichier */

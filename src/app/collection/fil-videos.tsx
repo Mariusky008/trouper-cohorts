@@ -506,15 +506,13 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
           </span>
         </header>
       )}
-      {autour?.surprise && !sansAge && (
-        <a className="fv-pastille" href="#proches" data-surprise={autour.surprise.genre}>
-          {autour.surprise.genre === "cadeau" ? PHRASES_FIL.surpriseCadeau(autour.surprise.prenom) : PHRASES_FIL.surpriseToc(autour.surprise.prenom)}
-        </a>
-      )}
+      {/* (30 novembre 2026, le propriétaire : « en haut de Découvrir, "Jean Philippe a frappé à ta porte", qui m'amène sur la
+          messagerie : sûrement un bug » — la surprise d'une visite n'est plus en haut du fil ; elle attend dans Messages, sa
+          pastille sur l'onglet) */}
       {autour && !sansAge && (
         // ☀️ (30 novembre 2026, le propriétaire : « en haut de Quoi de neuf, les réactions plutôt que les humeurs ») les
         // réactions du moment ; les humeurs du jour sont dans « Ma maison »
-        <ReactionsDuMoment l={autour.reactions ?? []} onReagir={allerALaVideo} />
+        <ReactionsDuMoment l={autour.reactions ?? []} onReagir={allerALaVideo} auFil={(id) => Boolean(fil?.cartes.some((c) => c.id === id))} />
       )}
       <div ref={debut} aria-hidden="true" />
       {fil && fil.themes.length > 0 && (
@@ -1947,7 +1945,6 @@ export const STYLES_FIL_VIDEOS = `
    juste dessous, « Quoi de neuf ? » au-dessus d'elle s'en va en glissant) */
 .fv-masque{position:sticky;top:calc(-60px - env(safe-area-inset-top));z-index:6;height:calc(60px + env(safe-area-inset-top));margin-top:calc(-60px - env(safe-area-inset-top));background:#0B0409;pointer-events:none}
 .fv-filtres{position:sticky;top:0;z-index:5;display:flex;gap:8px;padding:8px 16px 10px;overflow-x:auto;scrollbar-width:none;background:linear-gradient(#0B0409 85%,rgba(11,4,9,0))}
-.fv-pastille{display:flex;align-items:center;width:max-content;max-width:calc(100% - 32px);min-height:36px;margin:6px 16px 2px;padding:0 14px;box-sizing:border-box;border-radius:999px;background:#FF2E9A;color:#fff;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fv .qn{padding:6px 0 14px;scroll-snap-align:none}
 .fv-filtres::-webkit-scrollbar{display:none}
 .fv-filtres button{flex:none;min-height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(255,255,255,.06);color:#FBF3EA;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap}

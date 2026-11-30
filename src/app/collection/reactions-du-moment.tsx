@@ -9,7 +9,8 @@
  * intéressant ». Une carte : la vignette de la vidéo, sa figurine qui fait la tête de l'émotion, l'émoji, son prénom et la
  * seconde, le titre. Un toucher : la feuille rejoue le moment (la vidéo quatre secondes avant, sa figurine qui prend la
  * scène à sa seconde, quatre secondes après) ; « 🛋️ Réagis toi aussi » emmène à la vidéo, dans le fil. Ses proches
- * d'abord (un liseré doré). Les humeurs du jour sont dans « Ma maison ».
+ * d'abord (un liseré doré). Les humeurs du jour sont dans « Ma maison ». (30 novembre 2026) Personne d'autre n'a réagi
+ * aujourd'hui : ma dernière réaction reste là (sept jours), pour qu'il y ait quand même quelque chose.
  */
 import { useState } from "react";
 import { createPortal } from "react-dom";
@@ -29,21 +30,27 @@ function SaFigurine({ r, m, h, assise = false }: { r: ReactionDuMoment; m: Momen
   return <span style={{ fontSize: Math.round(h * 0.45) }}>{m.e}</span>;
 }
 
-export function ReactionsDuMoment({ l, onReagir }: { l: ReactionDuMoment[]; onReagir: (video: string) => void }) {
+/**
+ * (`auFil` : la vidéo est-elle dans le fil d'aujourd'hui — ma dernière réaction peut dater d'un jour d'avant : « La revoir
+ * dans le fil » seulement si elle y est)
+ */
+export function ReactionsDuMoment({ l, onReagir, auFil = () => true }: { l: ReactionDuMoment[]; onReagir: (video: string) => void; auFil?: (video: string) => boolean }) {
   const [ouverte, setOuverte] = useState<ReactionDuMoment | null>(null);
   if (!l.length) return null;
+  // (30 novembre 2026 : personne d'autre n'a réagi aujourd'hui — ma dernière réaction reste là)
+  const seulementMoi = l.every((r) => r.moi);
   return (
     <section className="rdm" data-reactions-du-moment aria-label={P.titre}>
       <div className="rdm-tete">
         <h2>{P.titre}</h2>
-        <small>{P.sous}</small>
+        <small>{seulementMoi ? P.sousMoi : P.sous}</small>
       </div>
       <div className="rdm-rang">
         {l.map((r) => {
           const m = momentDeReaction(r.cle);
           if (!m) return null;
           return (
-            <button key={r.id} type="button" className={`rdm-carte${r.proche ? " proche" : ""}`} data-reaction-du-moment={r.id} data-proche={r.proche ? "1" : undefined} onClick={() => setOuverte(r)}>
+            <button key={r.id} type="button" className={`rdm-carte${r.proche ? " proche" : ""}${r.moi ? " moi" : ""}`} data-reaction-du-moment={r.id} data-proche={r.proche ? "1" : undefined} data-la-mienne={r.moi ? "" : undefined} onClick={() => setOuverte(r)}>
               <span className="rdm-vignette">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={vignetteYouTube(r.video.id)} alt="" loading="lazy" draggable={false} />
@@ -67,11 +74,15 @@ export function ReactionsDuMoment({ l, onReagir }: { l: ReactionDuMoment[]; onRe
         <FeuilleReaction
           r={ouverte}
           onFermer={() => setOuverte(null)}
-          onReagir={() => {
-            const id = ouverte.video.id;
-            setOuverte(null);
-            onReagir(id);
-          }}
+          onReagir={
+            ouverte.moi && !auFil(ouverte.video.id)
+              ? undefined
+              : () => {
+                  const id = ouverte.video.id;
+                  setOuverte(null);
+                  onReagir(id);
+                }
+          }
         />
       )}
       <style>{STYLES_REACTIONS_DU_MOMENT}</style>
@@ -79,19 +90,23 @@ export function ReactionsDuMoment({ l, onReagir }: { l: ReactionDuMoment[]; onRe
   );
 }
 
-/** La feuille : le moment rejoué, puis « Réagis toi aussi ». La vidéo du fil se tait le temps de la feuille. */
-function FeuilleReaction({ r, onFermer, onReagir }: { r: ReactionDuMoment; onFermer: () => void; onReagir: () => void }) {
+/**
+ * La feuille : le moment rejoué, puis « Réagis toi aussi » (la mienne : « La revoir dans le fil », si elle y est). La vidéo
+ * du fil se tait le temps de la feuille.
+ */
+function FeuilleReaction({ r, onFermer, onReagir }: { r: ReactionDuMoment; onFermer: () => void; onReagir?: () => void }) {
   useSuspendreApercus(true);
   const m = momentDeReaction(r.cle);
   if (!m || typeof document === "undefined") return null;
+  const titre = r.moi ? P.taReaction(minuteVideo(r.t)) : P.aReagi(r.prenom, minuteVideo(r.t));
   return createPortal(
-    <div className="rdm-voile-feuille" role="dialog" aria-modal="true" aria-label={P.aReagi(r.prenom, minuteVideo(r.t))} onClick={(e) => e.target === e.currentTarget && onFermer()} data-feuille-reaction={r.id}>
+    <div className="rdm-voile-feuille" role="dialog" aria-modal="true" aria-label={titre} onClick={(e) => e.target === e.currentTarget && onFermer()} data-feuille-reaction={r.id}>
       <div className="rdm-feuille" style={{ ["--c" as string]: m.couleur } as React.CSSProperties}>
         <button type="button" className="rdm-fermer" onClick={onFermer} aria-label={P.fermer}>
           ✕
         </button>
         <h3>
-          {m.e} {P.aReagi(r.prenom, minuteVideo(r.t))}
+          {m.e} {titre}
         </h3>
         <RejouerLeMoment
           id={r.id}
@@ -105,9 +120,11 @@ function FeuilleReaction({ r, onFermer, onReagir }: { r: ReactionDuMoment; onFer
           figure={(h) => <SaFigurine r={r} m={m} h={h} />}
           auto
         />
-        <button type="button" className="rdm-reagir" data-reagis-aussi onClick={onReagir}>
-          {P.reagisAussi}
-        </button>
+        {onReagir && (
+          <button type="button" className="rdm-reagir" data-reagis-aussi onClick={onReagir}>
+            {r.moi ? P.revoirDansLeFil : P.reagisAussi}
+          </button>
+        )}
       </div>
     </div>,
     document.body,
@@ -132,6 +149,7 @@ export const STYLES_REACTIONS_DU_MOMENT = `
 .rdm-qui{padding:6px 10px 0;font-size:13px;color:#E6CFDC;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rdm-qui b{color:#FBF3EA;font-weight:900}
 .rdm-carte.proche .rdm-qui b{color:#F2C46B}
+.rdm-carte.moi{border-color:rgba(255,46,154,.6)}
 .rdm-titre{padding:0 10px;font-size:11.5px;color:#a88f9f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rdm-voile-feuille{position:fixed;inset:0;z-index:85;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.65)}
 .rdm-feuille{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:520px;max-height:92dvh;overflow:auto;padding:20px 16px calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:radial-gradient(90% 50% at 50% 30%,color-mix(in srgb,var(--c) 18%,transparent),transparent 70%),#1B0A17;color:#FFF4E6;font-family:var(--font-clikme),Poppins,system-ui,sans-serif;text-align:center}
