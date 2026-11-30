@@ -17,6 +17,7 @@
  * rangées arrivent avec leurs lots : jamais une rangée vide, jamais un chiffre inventé.
  */
 import { useCallback, useContext, useEffect, useState } from "react";
+import { ProchesQuiOntAime } from "./proches-ont-aime";
 import { OngletVisible } from "./guide";
 import { MEMOIRE_GROUPES, MEMOIRE_TELE, ecrireMemoire, lireMemoire } from "./memoire-locale";
 import { vignetteYouTube } from "@/lib/direct/tele";
@@ -161,6 +162,10 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
           {P.proposer}
         </button>
       </div>
+
+      {/* 👯 (30 novembre 2026, le propriétaire : « c'est la clé de cette page ») ce que mes proches ont aimé : leurs vidéos,
+          et un toucher, leur fil — cachée tant qu'aucun n'a réagi */}
+      <ProchesQuiOntAime />
 
       {/* 🟢 MES GROUPES ACTIFS (lot G4) : seulement ceux où quelqu'un est dans le salon — cachée sinon */}
       {actifs.length > 0 && (

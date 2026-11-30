@@ -34,7 +34,7 @@ import { figurineVivante } from "./expressions-figurine-serveur";
 import { figurineDeLaMaison } from "./ma-maison-serveur";
 import { jeuDuLieu, lancerJeuIci, pasMaintenantIci, temoignerIci, voterIci, type LieuDeJeu } from "./jeux-salon-serveur";
 import type { JeuVu } from "./jeux-salon";
-import { FIL_PRESENCE, FIL_VIDEOS, GESTES_PAR_MINUTE, type GesteMesure, PHRASES_FIL_VIDEOS, gesteDuFil, ordreDesVideos, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FicheFil, type FilVideos, type PresentFil, type ReactionDuMoment, type SalleVue, type VideoDuFil, REACTIONS_DU_MOMENT } from "./fil-videos";
+import { FIL_PRESENCE, FIL_VIDEOS, GESTES_PAR_MINUTE, type GesteMesure, PHRASES_FIL_VIDEOS, gesteDuFil, ordreDesVideos, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FicheFil, type FilVideos, type PresentFil, type ReactionDuMoment, type SalleVue, type VideoDuFil, type CarteVideo, type ProcheQuiAAime, REACTIONS_DU_MOMENT, PROCHES_ONT_AIME, PHRASES_PROCHES_ONT_AIME } from "./fil-videos";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const createClientPourMesure = () => createAdminClient();
@@ -90,7 +90,145 @@ async function videoDuFil(supabase: Supabase, m: MaisonSalons, id: unknown): Pro
     const v = parTheme[t.id]?.find((x) => x.id === i);
     if (v) return { ...v, theme: t.id };
   }
+  // (👯 « Mes groupes », 30 novembre 2026 : une vidéo d'un jour d'avant, que le fil d'un proche a montrée, reste au fil
+  // le temps de la revoir — sa salle, ses réactions, les miennes)
+  const c = await lireJson<VideoDuFil & { theme?: IdTheme; le?: number }>(supabase, cheminConnue(m, i)).catch(() => ({}) as Partial<VideoDuFil & { theme?: IdTheme; le?: number }>);
+  if (c.id === i && c.theme && THEMES_DECOUVRIR.some((t) => t.id === c.theme) && Number(c.le) > Date.now() - CONNUE_MS) {
+    const { le: _le, ...v } = c as VideoDuFil & { theme: IdTheme; le: number };
+    void _le;
+    return v;
+  }
   return null;
+}
+/** (👯 une vidéo d'un jour d'avant, montrée par le fil d'un proche : huit jours) */
+const cheminConnue = (m: MaisonSalons, id: string) => `decouvrir/fil-connues/${m}/${id}.json`;
+const CONNUE_MS = 8 * 86_400_000;
+
+/** (👯 la sélection d'un jour donné, sans repli — gardée le temps d'une demande) */
+function selectionsDesJours(supabase: Supabase, m: MaisonSalons) {
+  const memo = new Map<string, Promise<Selection["parTheme"]>>();
+  const lire = (jour: string) => {
+    if (!memo.has(jour))
+      memo.set(
+        jour,
+        (async () => {
+          const parTheme: Selection["parTheme"] = {};
+          await Promise.all(
+            THEMES_DECOUVRIR.filter((t) => !(m === "jeunes" && t.adultes)).map(async (t) => {
+              const sel = await lireSelection(supabase, jour, t.id, m === "jeunes").catch(() => null);
+              parTheme[t.id] = (sel?.videos ?? []).filter((v) => ID_VIDEO.test(s(v.id))).map((v) => ({
+                id: v.id,
+                titre: s(v.titre),
+                chaine: s(v.chaine),
+                duree: Number(v.duree) || 0,
+                ...(typeof v.vues === "number" ? { vues: v.vues } : {}),
+                ...(v.publiee ? { publiee: v.publiee } : {}),
+                ...(v.hauteur === true ? { hauteur: true as const } : {}),
+              }));
+            }),
+          );
+          return parTheme;
+        })(),
+      );
+    return memo.get(jour)!;
+  };
+  /** la vidéo, dans la sélection de ce jour ou de la veille (le fil d'un jour sans sélection montrait celle de la veille) */
+  return async (id: string, jour: string): Promise<(VideoDuFil & { theme: IdTheme }) | null> => {
+    for (const j of [jour, jourAvant(jour, 1)]) {
+      const parTheme = await lire(j);
+      for (const t of THEMES_DECOUVRIR) {
+        const v = parTheme[t.id]?.find((x) => x.id === id);
+        if (v) return { ...v, theme: t.id };
+      }
+    }
+    return null;
+  };
+}
+
+/** 👯 Ce qu'il a aimé ces sept derniers jours (ses fiches du jour), la plus récente d'abord, avec le jour. */
+async function aimeesDesJours(supabase: Supabase, m: MaisonSalons, q: string, maintenant: number): Promise<{ h: string; prenom: string; videos: { id: string; le: number; jour: string }[] } | null> {
+  const jour = jourParis(new Date(maintenant));
+  const jours = Array.from({ length: PROCHES_ONT_AIME.jours }, (_, k) => (k ? jourAvant(jour, k) : jour));
+  const l = await Promise.all(jours.map(async (j) => ({ j, f: (await fichesAimeesRecentes(supabase, m, [q], j).catch(() => []))[0] })));
+  let h = "";
+  let prenom = "";
+  const vues = new Map<string, { id: string; le: number; jour: string }>();
+  for (const { j, f } of l) {
+    if (!f) continue;
+    h ||= f.h;
+    prenom ||= f.prenom;
+    for (const v of f.videos) if (!vues.has(v.id) || vues.get(v.id)!.le < v.le) vues.set(v.id, { ...v, jour: j });
+  }
+  return h ? { h, prenom, videos: [...vues.values()].sort((a, b) => b.le - a.le) } : null;
+}
+
+/**
+ * 👯 « Ce que mes proches ont aimé » (en haut de « Mes groupes », 30 novembre 2026) : ses proches qui ont réagi ces sept
+ * derniers jours, le plus récent d'abord — combien de vidéos, la dernière. Pas ceux qu'il ne veut plus voir ; « Ma
+ * figurine peut réapparaître » coupé : non.
+ */
+export async function mesProchesQuiOntAime(supabase: Supabase, moi: Habitant, maintenant = Date.now()): Promise<Resultat<{ proches?: ProcheQuiAAime[] }>> {
+  const m = await maisonDeMoi(supabase, moi.id);
+  if (!m) return SANS_AGE;
+  const [proches, caches] = await Promise.all([prochesDe(supabase, moi.id).catch(() => new Set<string>()), mesCaches(supabase, moi.id).catch(() => [] as string[])]);
+  const cachesQ = new Set(caches);
+  const chercher = selectionsDesJours(supabase, m);
+  const l = await Promise.all(
+    [...proches]
+      .filter((h) => h !== moi.id && !cachesQ.has(qui8(h)))
+      .slice(0, 40)
+      .map(async (h): Promise<ProcheQuiAAime | null> => {
+        if (!(await reapparaitDansLesSalons(supabase, h).catch(() => false))) return null;
+        const a = await aimeesDesJours(supabase, m, qui8(h), maintenant);
+        const d = a?.videos[0];
+        if (!a || !d) return null;
+        const [figurine, video] = await Promise.all([figurineDeLaMaison(supabase, h).catch(() => null), chercher(d.id, d.jour)]);
+        return { cle: qui8(h), prenom: a.prenom, figurine: figurine?.src ?? null, n: a.videos.length, derniere: { id: d.id, titre: video?.titre ?? "" }, le: d.le };
+      }),
+  );
+  return {
+    proches: l
+      .filter((x): x is ProcheQuiAAime => Boolean(x))
+      .sort((a, b) => b.le - a.le)
+      .slice(0, PROCHES_ONT_AIME.prochesMax),
+  };
+}
+
+/**
+ * 👯 Le fil d'un proche : seulement les vidéos auxquelles il a réagi ces sept derniers jours, la plus récente d'abord —
+ * les cartes de Découvrir (« Sam a réagi »), sa réaction qui passe à sa seconde, la salle. Les vidéos d'un jour d'avant
+ * restent au fil le temps de les revoir (`cheminConnue`).
+ */
+export async function filDUnProche(supabase: Supabase, moi: Habitant, cle: unknown, maintenant = Date.now()): Promise<Resultat<{ fil?: FilVideos }>> {
+  const m = await maisonDeMoi(supabase, moi.id);
+  if (!m) return SANS_AGE;
+  const c = s(cle);
+  const [proches, caches, figurine, { jour, parTheme }] = await Promise.all([
+    prochesDe(supabase, moi.id).catch(() => new Set<string>()),
+    mesCaches(supabase, moi.id).catch(() => [] as string[]),
+    figurineDeLaMaison(supabase, moi.id).catch(() => null),
+    selectionDeLaMaison(supabase, m, maintenant),
+  ]);
+  const h = [...proches].find((x) => x !== moi.id && qui8(x) === c);
+  if (!h || caches.includes(c)) return { error: PHRASES_PROCHES_ONT_AIME.pasUnProche, statut: 404 };
+  const vide: FilVideos = { jour, themes: [], cartes: [], moi: { figurine: figurine?.src ?? null } };
+  if (!(await reapparaitDansLesSalons(supabase, h).catch(() => false))) return { fil: vide };
+  const a = await aimeesDesJours(supabase, m, c, maintenant);
+  if (!a) return { fil: vide };
+  const chercher = selectionsDesJours(supabase, m);
+  const aujourdhui = new Set(Object.values(parTheme).flatMap((l) => (l ?? []).map((v) => v.id)));
+  const trouvees = await Promise.all(a.videos.slice(0, PROCHES_ONT_AIME.videosMax).map((v) => chercher(v.id, v.jour)));
+  const cartes: CarteVideo[] = trouvees.filter((v): v is VideoDuFil & { theme: IdTheme } => Boolean(v)).map((v) => ({ ...v, raison: { sorte: "proches", prenoms: [a.prenom] } }));
+  await Promise.all(
+    cartes
+      .filter((x) => !aujourdhui.has(x.id))
+      .map((x) => {
+        const { raison: _r, ...v } = x;
+        void _r;
+        return ecrireJson(supabase, cheminConnue(m, x.id), { ...v, le: maintenant }).catch(() => false);
+      }),
+  );
+  return { fil: { ...vide, cartes } };
 }
 
 /** Ce que ses proches ont aimé aujourd'hui : vidéo → leurs prénoms (ceux qu'il ne veut plus voir, non ; « réapparaître » coupé, non). */

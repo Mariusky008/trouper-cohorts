@@ -42,6 +42,7 @@ import { MOMENT_PARTAGE, PHRASES_MOMENT, minuteDuMoment } from "@/lib/direct/mom
 import { OngletVisible } from "./guide";
 import { DiscussionVideoEcran, accordDonne, donnerAccord } from "./discussion-video";
 import { ReactionsDuMoment } from "./reactions-du-moment";
+import { PHRASES_PROCHES_ONT_AIME as PPA } from "@/lib/direct/fil-videos";
 import { GrandMoment } from "@/app/univers/salons/grand-moment";
 import { GRAND_MOMENT, momentDeReaction, motDuMoment, type Moment } from "@/lib/direct/grands-moments";
 import { FigurineVivanteVue } from "@/app/univers/visage/figurine-vivante";
@@ -131,7 +132,12 @@ const poster = (corps: Record<string, unknown>) => fetch(ROUTE, { method: "POST"
 /** (une seule fois par visite : « Ta figurine a réagi : ceux qui la regarderont après toi le verront. ») */
 let premiereReactionDite = false;
 
-export function FilVideos() {
+/**
+ * 👯 (« Mes groupes », 30 novembre 2026) `proche` : le fil d'un proche — seulement les vidéos auxquelles il a réagi, les
+ * mêmes cartes ; ni mémoire, ni « Quoi de neuf ? », ni filtre ; en haut, « Ce que Sam a aimé » et le retour.
+ */
+export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; onFermer: () => void } } = {}) {
+  const routeDuFil = proche ? `${ROUTE}?proche=${encodeURIComponent(proche.cle)}` : ROUTE;
   const visible = useContext(OngletVisible);
   const [etat, setEtat] = useState<Etat>(null);
   const [version, setVersion] = useState(0);
@@ -164,6 +170,14 @@ export function FilVideos() {
     window.addEventListener("keydown", touche);
     return () => window.removeEventListener("keydown", touche);
   }, [plein]);
+  // (👯 le fil d'un proche : Échap le referme, quand aucune salle n'est en plein écran)
+  const fermerProche = proche?.onFermer;
+  useEffect(() => {
+    if (!fermerProche || plein) return;
+    const touche = (e: KeyboardEvent) => e.key === "Escape" && fermerProche();
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  }, [fermerProche, plein]);
   const [details, setDetails] = useState<Record<string, DetailsVideo>>({});
   const demandes = useRef(new Set<string>());
   const ecouteurs = useRef(new Map<string, Ecouteur>());
@@ -189,10 +203,10 @@ export function FilVideos() {
   useEffect(() => {
     let fini = false;
     // (⚡ lot FV5 : ce que le fil montrait la dernière fois, tout de suite — le serveur répond pendant ce temps)
-    const deja = version === 0 ? lireMemoire<FilVideosVue>(MEMOIRE_FIL_VIDEOS) : null;
+    const deja = version === 0 && !proche ? lireMemoire<FilVideosVue>(MEMOIRE_FIL_VIDEOS) : null;
     if (deja?.cartes?.length) void Promise.resolve().then(() => !fini && setEtat((e) => e ?? { fil: deja }));
-    const demande = version === 0 ? prendre(premierFil, ROUTE) : lire(ROUTE);
-    premierFil = null;
+    const demande = proche ? lire(routeDuFil) : version === 0 ? prendre(premierFil, ROUTE) : lire(ROUTE);
+    if (!proche) premierFil = null;
     demande
       .then((r) => {
         const j = r.j as { fil?: FilVideosVue; age?: true };
@@ -200,7 +214,7 @@ export function FilVideos() {
         if (j.age) return setEtat({ age: true });
         if (!r.ok || !j.fil) return setEtat((e) => (e?.fil ? e : { panne: true }));
         const neuf = j.fil;
-        ecrireMemoire(MEMOIRE_FIL_VIDEOS, neuf);
+        if (!proche) ecrireMemoire(MEMOIRE_FIL_VIDEOS, neuf);
         // (le fil de la mémoire est déjà à l'écran : on ne change pas les vidéos sous ses doigts — le nouveau le remplace
         // s'il commence pareil, ou s'il n'a pas encore glissé ; sinon, il sera là à la prochaine visite)
         setEtat((e) => {
@@ -214,12 +228,12 @@ export function FilVideos() {
     return () => {
       fini = true;
     };
-  }, [version]);
+  }, [version, routeDuFil]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 🧭 (lot FV4) ce qui vit autour des vidéos : à l'ouverture, et à chaque retour sur l'onglet (les séances bougent)
   const autourLu = useRef(false);
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || proche) return;
     let fini = false;
     if (!autourLu.current) {
       const deja = lireMemoire<AutourDesVideos>(MEMOIRE_AUTOUR_VIDEOS);
@@ -238,7 +252,7 @@ export function FilVideos() {
     return () => {
       fini = true;
     };
-  }, [visible, version]);
+  }, [visible, version, proche]);
 
   /** 🙋 Demander à rejoindre la séance d'un proche (l'hôte est prévenu) ; invité déjà, on y va. */
   const rejoindre = useCallback(async (s: SeanceFil): Promise<string | null> => {
@@ -478,9 +492,20 @@ export function FilVideos() {
   const pleinVrai = plein && salles[plein]?.moi ? plein : null;
 
   return (
-    <div className={`fv${pleinVrai ? " fv-plein" : ""}`} data-fil-videos data-plein={pleinVrai ?? undefined} ref={boite} data-apercu-scene>
+    <div className={`fv${pleinVrai ? " fv-plein" : ""}${proche ? " fv-proche" : ""}`} data-fil-videos={proche ? undefined : ""} data-fil-proche={proche?.cle} data-plein={pleinVrai ?? undefined} ref={boite} data-apercu-scene>
       {/* (le haut de l'écran, sous la barre de l'appli : rien n'y passe en glissant) */}
       <div className="fv-masque" aria-hidden="true" />
+      {proche && (
+        <header className="fv-proche-tete" data-tete-proche>
+          <button type="button" className="fv-proche-retour" onClick={proche.onFermer} aria-label={PPA.retour} data-retour-proche>
+            ←
+          </button>
+          <span>
+            <b>👯 {PPA.titre(proche.prenom)}</b>
+            <small>{PPA.sous}</small>
+          </span>
+        </header>
+      )}
       {autour?.surprise && !sansAge && (
         <a className="fv-pastille" href="#proches" data-surprise={autour.surprise.genre}>
           {autour.surprise.genre === "cadeau" ? PHRASES_FIL.surpriseCadeau(autour.surprise.prenom) : PHRASES_FIL.surpriseToc(autour.surprise.prenom)}
@@ -531,7 +556,7 @@ export function FilVideos() {
 
       {fil && !fil.cartes.length && (
         <div className="fv-message" data-fil-vide>
-          <p>{P.rien}</p>
+          <p>{proche ? PPA.rien(proche.prenom) : P.rien}</p>
         </div>
       )}
 
@@ -1910,6 +1935,14 @@ export const STYLES_FIL_VIDEOS = `
 .fv{position:fixed;inset:0;z-index:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:#0B0409;color:#FBF3EA;
   padding:calc(60px + env(safe-area-inset-top)) 0 calc(112px + env(safe-area-inset-bottom));box-sizing:border-box}
 .fv::-webkit-scrollbar{display:none}
+/* 👯 (« Mes groupes », 30 novembre 2026) le fil d'un proche : par-dessus tout, son en-tête et le retour */
+.fv.fv-proche{z-index:45;padding-top:calc(66px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.fv.fv-proche .fv-masque{display:none}
+.fv-proche-tete{position:fixed;left:0;right:0;top:0;z-index:7;display:flex;align-items:center;gap:10px;box-sizing:border-box;height:calc(58px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;background:#0B0409;border-bottom:1px solid rgba(255,255,255,.08)}
+.fv-proche-tete>span{display:flex;flex-direction:column;min-width:0}
+.fv-proche-tete b{font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fv-proche-tete small{font-size:12px;color:#C9AFC0}
+.fv-proche-retour{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#FBF3EA;font:inherit;font-size:20px;cursor:pointer}
 /* (le haut de l'écran, sous la barre de l'appli, reste sombre : rien n'y passe en glissant ; la barre des thèmes colle
    juste dessous, « Quoi de neuf ? » au-dessus d'elle s'en va en glissant) */
 .fv-masque{position:sticky;top:calc(-60px - env(safe-area-inset-top));z-index:6;height:calc(60px + env(safe-area-inset-top));margin-top:calc(-60px - env(safe-area-inset-top));background:#0B0409;pointer-events:none}
