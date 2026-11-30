@@ -309,6 +309,8 @@ function Histoire({ cartes, i, moi, onAller, onFermer, onRepondre, onCoucou }: {
 export const STYLES_QUOI_DE_NEUF = `
 .qn{scroll-snap-align:start;padding:calc(64px + env(safe-area-inset-top)) 0 12px;background:#0B0409;border-bottom:1px solid rgba(255,255,255,.08)}
 .qn.sous-pastille{padding-top:calc(104px + env(safe-area-inset-top))}
+/* (🙂 dans « Ma maison » : ni la marge sous la barre de Découvrir, ni son fond) */
+.qn-dans-maison .qn{padding:8px 0 10px;background:none;border-bottom:0}
 .qn-tete{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 16px 8px}
 .qn-tete h2{flex:none;margin:0;font-size:19px;font-weight:900;color:#FFF4E6;white-space:nowrap}
 .qn-tete small{min-width:0;font-size:12.5px;font-weight:700;color:#C9AFC0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -383,7 +385,8 @@ export function HumeursDuJour({ actif, onRepondre }: { actif: boolean; onRepondr
   }, [actif]);
   if (!h) return null;
   return (
-    <div className="qn-maison" data-humeurs-maison>
+    // (« qn-dans-maison », pas « qn-maison » : c'est déjà la carte d'une maison à découvrir, avec son voile par-dessus)
+    <div className="qn-dans-maison" data-humeurs-maison>
       <QuoiDeNeuf
         q={h.quoiDeNeuf}
         moi={h.moi}
