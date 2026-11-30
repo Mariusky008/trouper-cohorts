@@ -28,7 +28,7 @@ import { SEAU_FIGURINES, ajouterProche, ecrireJson, lireJson, prenomDe, prochesD
 import { hDeCle, poserProfil, qui8, seParlent } from "./talkie-serveur";
 import { sesDixHuitAns } from "./majorite-serveur";
 import type { ProcheDevantVideo, ReactionVideo } from "./reactions-video";
-import { cheminMesSalons, figurineDeLaMaison, teteDeLaMaison, lireSaPiece, sceneDeLaMaison, vignetteDeLaPiece, visibiliteDeLaMaison } from "./ma-maison-serveur";
+import { cheminMesSalons, figurineDeLaMaison, figurineDesSalles, teteDeLaMaison, lireSaPiece, sceneDeLaMaison, vignetteDeLaPiece, visibiliteDeLaMaison } from "./ma-maison-serveur";
 import { gradinDuSalon } from "./salons-gradins-serveur";
 import { gradinDuTheme, type GradinScene, type IdGradin } from "./salons-gradins";
 import { ajouterChezMoi, poserSouvenirCommun } from "./etagere-serveur";
@@ -739,7 +739,8 @@ export async function spectateursDeLaVideo(supabase: Supabase, moi: Habitant, m:
     if (avant.length >= o.places) break;
     const h = s(f.h);
     if (!(await reapparaitDansLesSalons(supabase, h))) continue;
-    const figurine = await figurineDeLaMaison(supabase, h).catch(() => null);
+    // (🪑 30 novembre 2026 : une figurine d'avant le nouveau style apparaît aussi — son image de « Ma collection »)
+    const figurine = await figurineDesSalles(supabase, h).catch(() => null);
     if (!figurine) continue;
     const reactions = (f.reactions ?? [])
       .map((y) => ({ t: Number(y.t), sorte: s(y.sorte) as ReactionVideo["sorte"], source: "rangee" as const, le: Number(y.le) || 0 }))

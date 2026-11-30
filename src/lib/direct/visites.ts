@@ -54,7 +54,7 @@ export const VISIBILITES_DITES: Record<Visibilite, { titre: string; dit: string 
  * le reçoit, en plus : la figurine de celui qui l'a laissé (`image`), sa clé (`cle` : lui parler) et si son univers lui
  * est ouvert (`univers` : lui rendre visite).
  */
-export type SouvenirVu = { id: string; objet: ObjetSouvenir; mot?: string; de: string; le: string; x?: number; y?: number; image?: string; cle?: string; univers?: boolean };
+export type SouvenirVu = { id: string; objet: ObjetSouvenir; mot?: string; de: string; le: string; x?: number; y?: number; image?: string; cle?: string; univers?: boolean; /** (un cadeau qui attend, pas encore découvert) */ nouveau?: true };
 
 /** Ce que voit celui qui entre chez quelqu'un. */
 export type VueVisite =

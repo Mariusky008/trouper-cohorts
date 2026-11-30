@@ -5,8 +5,8 @@
 // Léa a deux proches, Sam et Hugo. Sam a réagi aujourd'hui à une vidéo du fil, et il y a trois jours à une autre ; Hugo à
 // rien ; Zoé, qui n'est pas une proche, a réagi aussi. La rangée : Sam seul, deux vidéos, la plus récente en vignette. Son
 // fil : ces deux vidéos seulement, la plus récente d'abord, « Sam a réagi » ; celle d'il y a trois jours reste regardable
-// (sa fiche, sa salle). Pas le fil de Zoé (pas une proche). Sam coupe « réapparaître » : il part de la rangée, son fil est
-// vide. Sans compte : 401.
+// (sa fiche, sa salle). Pas le fil de Zoé (pas une proche). Sam coupe « réapparaître » : ses vidéos partent de la rangée,
+// son fil est vide. Sans compte : 401. (Tous ses proches sont dans la rangée, même sans réaction cette semaine.)
 import crypto from "node:crypto";
 import sharp from "sharp";
 
@@ -73,7 +73,8 @@ const ROUTE = "/api/direct/fil-videos";
 // ═══ PERSONNE N'A RÉAGI ═══
 ok((await appel(null, `${ROUTE}?proches=1`)).statut === 401, "sans compte : 401");
 const p0 = await appel(LEA, `${ROUTE}?proches=1`);
-ok(p0.statut === 200 && Array.isArray(p0.proches) && p0.proches.length === 0, "personne n'a réagi : la rangée n'a personne (elle ne se montre pas)");
+// (30 novembre 2026, le propriétaire : « la liste de mes amis n'apparaît nulle part » — tous ses proches, toujours)
+ok(p0.statut === 200 && Array.isArray(p0.proches) && p0.proches.map((x) => `${x.prenom}:${x.n}`).join() === "Hugo:0,Sam:0" && p0.proches.every((x) => !x.derniere), `personne n'a réagi : ses deux proches quand même, « pas de réaction cette semaine » (${(p0.proches ?? []).map((x) => `${x.prenom}:${x.n}`).join()})`);
 
 // ═══ SAM AUJOURD'HUI, ET IL Y A TROIS JOURS ; ZOÉ AUSSI ═══
 ok((await appel(SAM, ROUTE, { action: "reagir", id: AUJ, t: 9, cle: "rire" })).statut === 200, "(Sam rit à 0:09 du chat et du piano)");
@@ -84,7 +85,7 @@ await json(`decouvrir/salons-vus/adultes/${VIEILLE}/${qui8(SAM.id)}.json`, { h: 
 
 const p1 = await appel(LEA, `${ROUTE}?proches=1`);
 const sam = p1.proches?.[0];
-ok(p1.statut === 200 && p1.proches.length === 1 && sam?.prenom === "Sam", `la rangée : Sam seul — pas Hugo (il n'a réagi à rien), pas Zoé (pas une proche) (${(p1.proches ?? []).map((x) => x.prenom).join()})`);
+ok(p1.statut === 200 && p1.proches.map((x) => `${x.prenom}:${x.n}`).join() === "Sam:2,Hugo:0" && sam?.prenom === "Sam", `la rangée : Sam d'abord (il a réagi), puis Hugo (rien cette semaine) ; pas Zoé (pas une proche) (${(p1.proches ?? []).map((x) => `${x.prenom}:${x.n}`).join()})`);
 ok(sam?.cle === qui8(SAM.id) && sam.n === 2 && sam.derniere?.id === AUJ && sam.derniere.titre === "Le chat et le piano", `… deux vidéos, la plus récente en vignette (« ${sam?.derniere?.titre} »)`);
 ok(!GENS.some((x) => JSON.stringify(p1).includes(x.id)) && Boolean(sam?.figurine), "… sa figurine ; jamais un compte (sa clé courte seulement)");
 
@@ -105,7 +106,7 @@ ok((await appel(LEA, `${ROUTE}?proche=n-importe`)).statut === 404, "une clé inc
 
 // ═══ SAM COUPE « RÉAPPARAÎTRE » ═══
 ok((await appel(SAM, "/api/direct/salons-ouverts", { action: "reapparaitre", oui: false })).statut === 200, "(Sam coupe « Ma figurine peut réapparaître dans les salons »)");
-ok(((await appel(LEA, `${ROUTE}?proches=1`)).proches ?? []).length === 0, "… il part de la rangée");
+ok(((await appel(LEA, `${ROUTE}?proches=1`)).proches ?? []).every((x) => x.n === 0 && !x.derniere), "… ses vidéos partent de la rangée (il y reste, sans réaction)");
 ok(((await appel(LEA, `${ROUTE}?proche=${sam.cle}`)).fil?.cartes ?? [1]).length === 0, "… son fil est vide");
 
 ok(!/exemple/i.test(JSON.stringify([p1, f1])), "jamais le mot « exemple »");

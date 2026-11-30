@@ -53,6 +53,8 @@ export const PHRASES_ACTIVITE = {
   titre: "Activité",
   cloche: (n: number) => (n > 0 ? `Activité : du nouveau dans ${n} discussion${n > 1 ? "s" : ""}` : "Activité"),
   toutLu: "Tout marquer lu",
+  /** (🪟 30 novembre 2026 : la cloche l'ouvre en fenêtre) */
+  fermer: "Fermer",
   nouveau: "Nouveau",
   dejaVu: "Déjà vu",
   filtres: { tout: "Tout", reponses: "↩ Réponses", proches: "👯 Proches", groupe: "👥 Groupes", tous: "🌍 Tous" },

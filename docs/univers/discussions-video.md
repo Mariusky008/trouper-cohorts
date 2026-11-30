@@ -144,6 +144,16 @@ messagerie bruyante.
   la discussion ou « Tout marquer lu » remet à zéro ; trente jours ; sur l'iPhone, la cloche dans l'appli allumée, la
   ligne, un toucher, « Déjà vu »).
 
+**La cloche en fenêtre (30 novembre 2026)**. Le propriétaire : « quand j'appuie sur la cloche, je change de page et ça
+prend du temps ; je préférerais, comme pour les messages, une fenêtre » ; « la cloche affiche 2 nouvelles notifs alors
+que je les ai déjà regardées plusieurs fois ». La cloche est maintenant un bouton : Activité s'ouvre **en fenêtre**,
+par-dessus l'appli (une feuille qui monte du bas sur un téléphone, une fenêtre au milieu sur un ordinateur ; ✕, Échap,
+un toucher à côté la ferment) — `ActiviteEcran` avec `fenetre`, `activite.tsx`. Et **l'ouvrir, c'est avoir vu** : tout
+passe lu dès qu'elle s'ouvre (la cloche s'éteint), ce qui était nouveau reste marqué « Nouveau » le temps de cette
+ouverture ; « Tout marquer lu » n'a plus lieu d'être. La page `/univers/activite` reste, pour les anciens liens (elle
+marque lu de la même façon). L'essai `navigateur/discussion-video.mjs` : la cloche « 1 », la fenêtre sans changer de page,
+la réponse d'Inès en « Nouveau », la cloche éteinte, ✕, rouverte en « Déjà vu », un toucher ouvre la discussion.
+
 ## A5, dans le code
 
 - **La règle de bruit, commune** : `regle-de-bruit.ts` (`heureCalme` : rien de 22 h à 9 h, heure de Paris ;

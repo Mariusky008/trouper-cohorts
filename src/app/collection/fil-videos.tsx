@@ -221,7 +221,9 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
           const avant = e?.fil;
           if (!avant) return { fil: neuf };
           const memeDebut = neuf.cartes.slice(0, 3).map((c) => c.id).join() === avant.cartes.slice(0, 3).map((c) => c.id).join();
-          return memeDebut || (boite.current?.scrollTop ?? 0) < 40 ? { fil: neuf } : e;
+          // (🪑 30 novembre 2026 : les vidéos de la mémoire restent, mais ma figurine est toujours la nouvelle — une mémoire
+          // écrite un jour où elle manquait ne laisse plus mon initiale à ma place)
+          return memeDebut || (boite.current?.scrollTop ?? 0) < 40 ? { fil: neuf } : { fil: { ...avant, moi: neuf.moi } };
         });
       })
       .catch(() => !fini && setEtat((e) => (e?.fil ? e : { panne: true })));
@@ -1662,23 +1664,28 @@ function FeuilleFiche({
             })}
           </p>
         ) : null}
-        {f &&
-          (la ? (
-            <div className="fv-fiche-gestes">
-              {GESTES_FIL.map((g) => (
-                <button key={g.cle} type="button" data-geste={g.cle} onClick={() => onGeste(x, g.cle)}>
-                  {g.e} {g.nom}
-                </button>
-              ))}
-              {onDefier && (
-                <button type="button" className="defi" data-defier-fiche={x.cle} onClick={() => onDefier(x)}>
-                  {PJ.defi}
-                </button>
-              )}
-            </div>
-          ) : (
-            <p className="fv-fiche-note">{P.gestesPlusTard}</p>
+        {/* (⚡ 30 novembre 2026, « les autres infos n'arrivent que 10 ou 20 secondes plus tard ; je n'ai pas toutes les
+            options » : les gestes sont là tout de suite — ils ne dépendent pas de sa fiche ; pour quelqu'un qui n'est plus
+            dans la salle, ils restent visibles, éteints, avec pourquoi) */}
+        <div className={`fv-fiche-gestes${la ? "" : " eteints"}`} data-gestes-fiche={la ? "" : "eteints"}>
+          {GESTES_FIL.map((g) => (
+            <button key={g.cle} type="button" data-geste={g.cle} disabled={!la} onClick={() => onGeste(x, g.cle)}>
+              {g.e} {g.nom}
+            </button>
           ))}
+          {la && onDefier && (
+            <button type="button" className="defi" data-defier-fiche={x.cle} onClick={() => onDefier(x)}>
+              {PJ.defi}
+            </button>
+          )}
+        </div>
+        {!la && <p className="fv-fiche-note">{P.gestesPlusTard}</p>}
+        {!f && !erreur && (
+          <div className="fv-fiche-liens fv-fiche-attente" aria-hidden="true" data-fiche-attente>
+            <span />
+            <span />
+          </div>
+        )}
         {f && (
           <div className="fv-fiche-liens">
             {f.proche && f.ecrire ? (
@@ -2108,6 +2115,10 @@ span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;backgr
 .fv-fiche-liens button,.fv-fiche-liens a:not(.clair){background:#FF2E9A;color:#fff}
 .fv-fiche-liens .ferme{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px;border-radius:14px;border:1px dashed rgba(255,255,255,.2);font-size:12.5px;color:#d9c3cf;text-align:center}
 .fv-fiche-note{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:13px;color:#ead6e2}
+.fv-fiche-gestes.eteints button{opacity:.42;cursor:default}
+.fv-fiche-attente span{min-height:44px;border-radius:14px;background:rgba(255,255,255,.08);animation:fv-attente-fiche 1s ease-in-out infinite alternate}
+@keyframes fv-attente-fiche{from{opacity:.45}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.fv-fiche-attente span{animation:none}}
 .fv-fiche-mots{display:grid;gap:6px;margin-bottom:10px;font-size:13.5px}
 .fv-fiche-mots p{margin:0;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06)}
 .fv-fiche-mots small{color:#d9c3cf}

@@ -287,9 +287,12 @@ export function Proches({
     return () => window.clearTimeout(t);
   }, [chezMoi, visible, decouverte, ouvert, nouveautes]);
   const decouvrir = () => setDecouverte(nouveautes.length ? nouveautes : [{ genre: "bilan" }]);
+  // (🔔 30 novembre 2026, le propriétaire : « Messages : 8, alors que je n'ai pas reçu de nouveaux messages » — la pastille
+  // ne compte que ce qui est vraiment nouveau : un cadeau déjà découvert attend dans sa maison, il ne compte plus)
+  const vraimentNouveau = useMemo(() => nouveautes.filter((x) => (x.genre === "cadeau" ? x.s.nouveau : x.genre === "toc")).length, [nouveautes]);
   useEffect(() => {
-    if (chezMoi) onNouveautes?.(nouveautes.length);
-  }, [chezMoi, nouveautes, onNouveautes]);
+    if (chezMoi) onNouveautes?.(vraimentNouveau);
+  }, [chezMoi, vraimentNouveau, onNouveautes]);
   const finDecouverte = () => {
     const vus = decouverte?.some((x) => x.genre === "toc" || x.genre === "cadeau");
     setDecouverte(null);

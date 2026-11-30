@@ -267,3 +267,13 @@ que Sam a aimé · Ses réactions, ces sept derniers jours ». Ni « Quoi de neu
   pas le fil de Zoé ; Sam coupe « réapparaître » : il part, son fil est vide ;
 - `navigateur/proches-ont-aime.mjs` (un iPhone) : la rangée tout en haut, la carte de Sam ; son fil par-dessus tout, ses
   deux vidéos, les cartes de Découvrir, la première joue, sa réaction passe à sa seconde ; « ← » : retour.
+
+**Le soir même (le propriétaire : « la liste de mes amis avec les vidéos auxquelles ils ont réagi n'apparaît nulle
+part »)** : la rangée ne se montrait que si un proche avait réagi ces sept derniers jours, et elle n'était lue qu'à la
+première ouverture de l'onglet. Maintenant :
+- **tous ses proches y sont, toujours** : ceux qui ont réagi cette semaine d'abord (le plus récent d'abord), puis les
+  autres par prénom, avec leur figurine et « Pas de réaction cette semaine » (leur carte ne s'ouvre pas) ;
+- la rangée est **relue chaque fois qu'on revient sur « Mes groupes »** (un proche vient peut-être de réagir) ;
+- « Ma figurine peut réapparaître » coupé : il reste dans la liste, sans ses vidéos.
+Les essais : `essai-proches-ont-aime-route.mjs` (personne n'a réagi : Hugo et Sam quand même ; puis Sam d'abord, Hugo
+ensuite ; Sam coupe « réapparaître » : il reste, sans vidéos).
