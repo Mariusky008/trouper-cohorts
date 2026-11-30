@@ -669,6 +669,19 @@ const cheminVus = (m: Lieu, video: string, q: string) => `decouvrir/salons-vus/$
 const cheminReapparaitre = (h: string) => `${h}/salons-reapparaitre.json`;
 type FicheVue = { h?: string; prenom?: string; vu?: number; reactions?: { t?: number; sorte?: string; le?: number; n?: number }[] };
 
+/**
+ * ☀️ (« Quoi de neuf ? », 30 novembre 2026) Sa fiche de « ceux qui l'ont vue » : qui, quand, ses réactions à leur seconde
+ * (rien : pas de fiche).
+ */
+export async function saFicheVue(supabase: Supabase, m: Lieu, video: string, q: string): Promise<{ h: string; prenom: string; vu: number; reactions: { t: number; sorte: string; le: number }[] } | null> {
+  const f = await lireJson<FicheVue>(supabase, cheminVus(m, video, q)).catch(() => ({}) as FicheVue);
+  if (!s(f.h)) return null;
+  const reactions = (Array.isArray(f.reactions) ? f.reactions : []).map((y) => ({ t: Number(y.t), sorte: s(y.sorte), le: Number(y.le) || 0 })).filter((y) => Number.isFinite(y.t) && y.t >= 0 && y.sorte);
+  return { h: s(f.h), prenom: s(f.prenom) || "Quelqu’un", vu: Number(f.vu) || 0, reactions };
+}
+/** (un dossier du seau : ses noms et leur date — pour « Quoi de neuf ? ») */
+export const listerLeSeau = (supabase: Supabase, dossier: string, o: { limite?: number; recents?: boolean } = {}) => lister(supabase, dossier, o);
+
 /** « Ma figurine peut réapparaître dans les salons » (allumé d'office). */
 export async function reapparaitDansLesSalons(supabase: Supabase, h: string): Promise<boolean> {
   const x = await lireJson<{ non?: boolean }>(supabase, cheminReapparaitre(h)).catch(() => ({}) as { non?: boolean });

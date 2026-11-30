@@ -28,6 +28,14 @@ import { MEMOIRE_MAISON, lireMemoire } from "./memoire-locale";
 import { EtagereChezMoi } from "./etagere";
 import { FenetreSurMonUnivers, useMonUnivers } from "./chez-moi";
 import { useMesVisites } from "./visites-recues";
+import { HumeursDuJour } from "./quoi-de-neuf";
+import { ouvrirConversation } from "./rituel";
+
+/** 🙂 (30 novembre 2026) « Lui répondre », depuis les humeurs du jour : la conversation, dans Proches. */
+const repondre = (cle: string) => {
+  window.location.hash = "proches";
+  ouvrirConversation(cle);
+};
 
 /** 🎬 Mes pièces prêtes (chacune entière, vivante) : `/api/direct/mes-pieces`. */
 function useMesPieces(actif: boolean): PieceVue[] {
@@ -123,6 +131,8 @@ export function MaisonOuUnivers({ actif }: { actif: boolean }) {
     return (
       <div className="mm">
         <MaisonDuCatalogue actif={actif} onRenoncer={!aSaPiece && ancien ? () => setChoisir(false) : undefined} />
+        {/* (🙂 30 novembre 2026 : les humeurs du jour de mes proches — elles ont quitté le haut de Découvrir) */}
+        <HumeursDuJour actif={actif} onRepondre={repondre} />
         <EtagereChezMoi actif={actif} />
       </div>
     );
@@ -241,6 +251,8 @@ function MonUnivers({ actif, etat, carte }: { actif: boolean; etat: ReturnType<t
           <span className="cm-attend-bouton">{etat !== "absent" && etat.etape === "creation" ? "La voir" : "C’est parti"}</span>
         </a>
       )}
+      {/* (🙂 30 novembre 2026 : les humeurs du jour de mes proches — elles ont quitté le haut de Découvrir) */}
+      <HumeursDuJour actif={actif} onRepondre={repondre} />
       {/* 📚 mon étagère : ce que nos figurines notent sur moi, et ce que j'y dépose */}
       <EtagereChezMoi actif={actif} />
       {pret && !pieces.length && <p className="mm-bientot">🏗️ Ta maison va s’agrandir : de nouvelles pièces apparaîtront au fil de tes conversations.</p>}

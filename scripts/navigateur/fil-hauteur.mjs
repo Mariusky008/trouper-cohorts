@@ -229,7 +229,7 @@ await carteO.locator('[data-reagir="rire"]').click();
 ok(await attendre(async () => (await carteO.locator('[data-moment-salle] [data-vedette] [data-vivante][data-expression="rire"]').count()) === 1, 3000), "😂 : sa figurine prend la scène de la salle, avec la tête du fou rire");
 await o.waitForTimeout(700);
 // (son corps, chargé : on compare sa taille à l'écran à celle de l'image)
-await carteO.locator("[data-moment-salle] [data-vedette] .fvv-corps").evaluate((i) => (i.complete && i.naturalWidth ? null : new Promise((ok) => ((i.onload = ok), setTimeout(ok, 4000)))));
+await o.waitForFunction(() => (document.querySelector("[data-moment-salle] [data-vedette] .fvv-corps")?.naturalWidth ?? 0) > 0, null, { timeout: 1500 }).catch(() => null);
 const prop = await carteO.locator("[data-moment-salle] [data-vedette] .fvv-corps").evaluate((i) => ({ r: i.getBoundingClientRect(), n: i.naturalWidth / Math.max(1, i.naturalHeight) }));
 const vu = prop.r.width / Math.max(1, prop.r.height);
 ok(Math.abs(vu - prop.n) < 0.03, `… sans s'étirer (largeur/hauteur ${vu.toFixed(2)}, l'image ${prop.n.toFixed(2)})`);

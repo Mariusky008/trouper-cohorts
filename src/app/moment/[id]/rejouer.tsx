@@ -11,7 +11,7 @@
  * seconde, « ↻ Revoir » la rejoue, et la page passe à « Et toi, tu aurais réagi comment ? » (`et-toi.tsx`, prévenu par
  * l'événement `FIN_DU_MOMENT`).
  */
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { chargerYouTube } from "@/app/univers/tele-duo";
 import { GrandMoment } from "@/app/univers/salons/grand-moment";
 import { GRAND_MOMENT, MOMENTS, type CleMoment } from "@/lib/direct/grands-moments";
@@ -22,9 +22,36 @@ const H = 300;
 /** (📸 M1) l'événement de la fenêtre quand le moment s'est rejoué : « Et toi ? » s'allume */
 export const FIN_DU_MOMENT = "clikme-moment-fini";
 
-export function RejouerLeMoment({ id, video, t, e, mot, prenom }: { id: string; video: { id: string; titre: string }; t: number; e: CleMoment; mot: string; prenom: string }) {
+/**
+ * (☀️ 30 novembre 2026, « Quoi de neuf ? » : la même scène pour une réaction du moment, sans moment envoyé) `miniature`,
+ * `assise` et `figure` remplacent ce que la page du moment demande à son adresse ; `auto` : la lecture part tout de suite
+ * (on vient de toucher la carte).
+ */
+export function RejouerLeMoment({
+  id,
+  video,
+  t,
+  e,
+  mot,
+  prenom,
+  miniature,
+  assise,
+  figure: figureFournie,
+  auto = false,
+}: {
+  id: string;
+  video: { id: string; titre: string };
+  t: number;
+  e: CleMoment;
+  mot: string;
+  prenom: string;
+  miniature?: string;
+  assise?: (h: number) => ReactNode;
+  figure?: (h: number) => ReactNode;
+  auto?: boolean;
+}) {
   const m = MOMENTS[e];
-  const [phase, setPhase] = useState<"attente" | "lecture" | "moment" | "fini">("attente");
+  const [phase, setPhase] = useState<"attente" | "lecture" | "moment" | "fini">(auto ? "lecture" : "attente");
   const [simple, setSimple] = useState(false);
   const [L, setL] = useState(0);
   // (📸 M1 : « ↻ Revoir » recommence la lecture)
@@ -147,7 +174,7 @@ export function RejouerLeMoment({ id, video, t, e, mot, prenom }: { id: string; 
         {phase === "attente" || simple ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="rm-mini" src={`/api/direct/moment/${id}/miniature`} alt="" />
+            <img className="rm-mini" src={miniature ?? `/api/direct/moment/${id}/miniature`} alt="" />
             {phase === "attente" && (
               <button type="button" className="rm-revoir" data-revoir onClick={() => setPhase("lecture")}>
                 ▶ Revoir le moment
@@ -174,8 +201,14 @@ export function RejouerLeMoment({ id, video, t, e, mot, prenom }: { id: string; 
       </div>
       {video.titre && <p className="rm-titre">{video.titre}</p>}
       <div ref={scene} className={`rm-scene${phase === "moment" ? " en-moment" : ""}`} style={{ height: H }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="rm-fig" src={figure} alt={prenom} style={{ height: h, left: de.x, bottom: 6, opacity: phase === "moment" ? 0 : 1 }} />
+        {assise ? (
+          <span className="rm-fig" style={{ height: h, left: de.x, bottom: 6, opacity: phase === "moment" ? 0 : 1 }}>
+            {assise(h)}
+          </span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="rm-fig" src={figure} alt={prenom} style={{ height: h, left: de.x, bottom: 6, opacity: phase === "moment" ? 0 : 1 }} />
+        )}
         <small className="rm-qui" style={{ left: de.x }}>
           {prenom}
         </small>
@@ -186,7 +219,7 @@ export function RejouerLeMoment({ id, video, t, e, mot, prenom }: { id: string; 
             L={L}
             H={H}
             // eslint-disable-next-line @next/next/no-img-element
-            vedettes={[{ cle: "auteur", mot, de, figure: (hh) => <img src={figure} alt="" style={{ height: hh }} /> }]}
+            vedettes={[{ cle: "auteur", mot, de, figure: figureFournie ?? ((hh) => <img src={figure} alt="" style={{ height: hh }} />) }]}
           />
         )}
       </div>

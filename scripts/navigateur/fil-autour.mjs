@@ -3,14 +3,15 @@
 // YouTube est un faux.
 //
 // Léa ouvre Découvrir, sans rien allumer : le fil des vidéos, avec ce que le fil « de pièce en pièce » portait déjà.
-// - en haut, « 🚪 Sam a frappé à ta porte », puis « Quoi de neuf ? » (l'humeur de Sam et de Hugo), au-dessus du filtre ;
+// - en haut, « 🚪 Sam a frappé à ta porte », puis « Quoi de neuf ? » (les réactions du moment : Sam, 😂 à 0:12), au-dessus du filtre ;
 // - la première carte est une vidéo ; juste après, la séance chez Hugo (« Chez Hugo, en direct », « Hugo regarde sa
 //   télé ») : « 🙋 Demander à rejoindre Hugo », puis « 🙋 Demande envoyée » ;
 // - trois vidéos plus loin, « 📣 On se retrouve ? » : la soirée foot de Zoé ; « Je confirme ma place », puis « ✓ Ma place
 //   est prise » ;
 // - le filtre « ⚽ » : les vidéos seules ; « Tout » : tout revient ;
 // - en glissant, « Quoi de neuf ? » s'en va, le filtre reste collé sous la barre de l'appli, rien ne passe derrière elle ;
-// - toucher Sam dans « Quoi de neuf ? » : sa figurine du jour en grand.
+// - toucher la réaction de Sam : le moment rejoué, puis « Réagis toi aussi » emmène à la vidéo ;
+// - 🙂 les humeurs du jour (Sam, Hugo) sont dans « Ma maison » (sa route).
 // Ni débordement, ni erreur, ni le mot interdit.
 import sharp from "sharp";
 import { BASE, D, F, fermerPablito, lancer } from "./commun.mjs";
@@ -77,6 +78,8 @@ ok(seance.statut === 200, "(Hugo a ouvert la séance chez lui)");
 const prop = await appel(ZOE, "/api/direct/mes-groupes", { action: "proposer", nom: "Soirée foot", theme: "foot", quand: Date.now() + 3 * 3600_000, pour: "tous", places: 4, mot: "On regarde le match ensemble" });
 ok(prop.statut === 200, "(Zoé propose une soirée foot, pour tout le monde)");
 ok((await appel(SAM, "/api/direct/visites", { action: "frapper", cle: CLE_LEA })).statut === 200, "(Sam a frappé à la porte de Léa)");
+// (☀️ 30 novembre 2026 : Sam rit à 0:12 d'une vidéo du fil — sa réaction du moment)
+ok((await appel(SAM, "/api/direct/fil-videos", { action: "reagir", id: "faCuis00001", t: 12, cle: "rire" })).statut === 200, "(Sam rit à 0:12 de la vidéo faCuis00001)");
 
 // (un faux lecteur YouTube qui avance d'une seconde par seconde)
 const FAUX_YT = `
@@ -137,10 +140,14 @@ const fil = p.locator("[data-fil-videos]");
 ok(await attendre(async () => (await fil.locator("article[data-video]").count()) === 7, 45000), `le fil des vidéos du jour, pour tous (${await fil.locator("article[data-video]").count()} vidéos)`);
 ok((await p.locator("#o-decouvrir .fd").count()) === 0, "… pas le fil « de pièce en pièce »");
 
-// ═══ EN HAUT : LA SURPRISE, « QUOI DE NEUF ? », PUIS LE FILTRE ═══
-const qdn = fil.locator("[data-quoi-de-neuf]");
-ok(await attendre(async () => (await qdn.count()) === 1 && (await qdn.locator("[data-carte]").count()) === 2), "« Quoi de neuf ? » : en haut du fil");
-ok((await qdn.locator("[data-carte] .qn-nom").allInnerTexts()).join() === "Sam,Hugo" && /Ton humeur/.test(await texte(qdn.locator(".qn-moi"))), "… « Ton humeur », puis Sam (une tristesse, d'abord) et Hugo");
+// ═══ EN HAUT : LA SURPRISE, « QUOI DE NEUF ? » (LES RÉACTIONS DU MOMENT), PUIS LE FILTRE ═══
+// (☀️ 30 novembre 2026, le propriétaire : « en haut de Quoi de neuf, les extraits des réactions plutôt que les humeurs »)
+const qdn = fil.locator("[data-reactions-du-moment]");
+ok(await attendre(async () => (await qdn.count()) === 1 && (await qdn.locator("[data-reaction-du-moment]").count()) === 1), "« Quoi de neuf ? » : les réactions du moment, en haut du fil");
+const carteSam = qdn.locator("[data-reaction-du-moment]").first();
+ok(/^Sam à 0:12$/.test(await texte(carteSam.locator(".rdm-qui"))) && (await texte(carteSam.locator(".rdm-emoji"))) === "😂" && (await carteSam.getAttribute("data-proche")) === "1" && /faCuis00001/.test(await texte(carteSam.locator(".rdm-titre"))), `… Sam, 😂 à 0:12, la vidéo à laquelle il a réagi (un proche : le liseré doré) — « ${await texte(carteSam)} »`);
+ok((await carteSam.locator(".rdm-vignette img").first().getAttribute("src"))?.includes("faCuis00001") && (await carteSam.locator(".rdm-fig").count()) === 1, "… la vignette de la vidéo, sa figurine dessus");
+ok((await fil.locator("[data-quoi-de-neuf]").count()) === 0, "… et plus les humeurs en haut de Découvrir (elles sont dans « Ma maison »)");
 const pastille = fil.locator("[data-surprise]");
 ok((await texte(pastille)) === "🚪 Sam a frappé à ta porte" && (await pastille.getAttribute("href")) === "#proches", `la surprise d'une visite : « ${await texte(pastille)} »`);
 const yDe = async (loc) => (await loc.boundingBox())?.y ?? -1;
@@ -178,7 +185,7 @@ await fil.evaluate((x) => x.scrollTo({ top: 1600 }));
 await p.waitForTimeout(400);
 const haut = await p.evaluate(() => {
   const f = document.querySelector("[data-filtres]")?.getBoundingClientRect();
-  const q = document.querySelector("[data-quoi-de-neuf]")?.getBoundingClientRect();
+  const q = document.querySelector("[data-reactions-du-moment]")?.getBoundingClientRect();
   const m = document.querySelector(".fv-masque")?.getBoundingClientRect();
   return { f: f?.top ?? -1, q: q?.bottom ?? -1, m: m ? [m.top, m.bottom] : [-1, -1] };
 });
@@ -192,13 +199,21 @@ ok((await fil.evaluate((x) => x.scrollTop)) > 0 && (await yDe(fil.locator("[data
 await fil.locator('[data-filtre="tout"]').click();
 ok(await attendre(async () => (await fil.locator("article[data-autour]").count()) === 2), "« Tout » : la séance et le rendez-vous reviennent");
 
-// ═══ TOUCHER SAM DANS « QUOI DE NEUF ? » ═══
+// ═══ TOUCHER LA RÉACTION DE SAM : LE MOMENT REJOUÉ, PUIS « RÉAGIS TOI AUSSI » ═══
 await fil.evaluate((x) => x.scrollTo({ top: 0 }));
-await qdn.locator("[data-carte]").first().click();
-const histoire = p.locator("[data-histoire]");
-ok(await attendre(async () => (await histoire.count()) === 1 && /tristesse|triste/i.test(await texte(histoire.locator(".qn-h-qui small")))), `sa figurine du jour en grand (« ${await texte(histoire.locator(".qn-h-qui"))} »)`);
-await p.locator("[data-fermer-histoire]").click();
-ok(await attendre(async () => (await histoire.count()) === 0), "… et on la referme");
+await carteSam.click();
+const feuille = p.locator("[data-feuille-reaction]");
+ok(await attendre(async () => (await feuille.count()) === 1 && /Sam a réagi à 0:12/.test(await texte(feuille.locator("h3")))), `un toucher : « ${await texte(feuille.locator("h3"))} »`);
+ok(await attendre(async () => (await feuille.locator('[data-rejouer="lecture"], [data-rejouer="moment"]').count()) === 1, 5000), "… le moment se rejoue tout de suite (la vidéo quatre secondes avant)");
+await p.screenshot({ path: `${D}/fil-autour-5-reaction.png` });
+await feuille.locator("[data-reagis-aussi]").click();
+ok(await attendre(async () => (await feuille.count()) === 0 && Math.abs((await yDe(fil.locator('article[data-video="faCuis00001"]'))) - 130) < 90, 6000), `« 🛋️ Réagis toi aussi » : la vidéo, dans le fil (${Math.round(await yDe(fil.locator('article[data-video="faCuis00001"]')))})`);
+await propre("les réactions du moment");
+
+// ═══ 🙂 LES HUMEURS DU JOUR : DANS « MA MAISON » (ce que sa rangée demande) ═══
+// (l'onglet « Ma maison » n'existe qu'avec l'univers pour tous, éteint ici : la route qu'il appelle)
+const hum = await appel(LEA, "/api/direct/fil-videos?humeurs=1");
+ok(hum.statut === 200 && (hum.humeurs?.quoiDeNeuf?.proches ?? []).map((x) => x.prenom).join() === "Sam,Hugo" && hum.humeurs.quoiDeNeuf.mienne === null && Boolean(hum.humeurs.moi), `🙂 « Les humeurs du jour », pour « Ma maison » : Sam (une tristesse, d'abord) et Hugo, et « Ton humeur » (${(hum.humeurs?.quoiDeNeuf?.proches ?? []).map((x) => x.prenom).join()})`);
 
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.slice(0, 3).join(" | ")})` : ""}`);
 await b.close();

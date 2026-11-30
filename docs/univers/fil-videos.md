@@ -575,3 +575,38 @@ Le propriétaire, avec trois captures (le fil, une publication Instagram, un éc
 - `navigateur/fil-videos.mjs` : le titre juste sous la vidéo, avant les réactions et « Dis un mot » ; « Entrer » à côté
   du titre ; plus de « Pour toi » ni de « Sois le premier » ; deux cartes séparées ;
 - `fil-hauteur`, `fil-jeux`, `fil-fiche` entrent par « Entrer » ; `verifier-fil-videos` : la rangée vide ne dit rien.
+
+## 16. « Quoi de neuf ? » : les réactions du moment (30 novembre 2026)
+
+Le propriétaire : « Est-ce que c'est mieux de mettre les humeurs en haut de la page Quoi de neuf, ou les extraits des
+réactions des utilisateurs ? » — et sa réponse : **les réactions**. « Sur ClikMe, ce qui doit donner envie de rester,
+c'est de découvrir ce qu'ils regardent, ce qui les fait réagir, et leur personnalité à travers leurs réactions. […] Il faut
+que l'on comprenne à quelle vidéo la personne a réagi : c'est ce lien entre la vidéo, l'émotion et la personne qui peut
+rendre ClikMe intéressant. » Les humeurs restent, mais dans « Ma maison ».
+
+**En haut de Découvrir, « Quoi de neuf ? · Les réactions du moment »** (`reactions-du-moment.tsx`) :
+- une rangée qui glisse de côté ; une carte par personne : la vignette de la vidéo, sa figurine qui fait **la tête de
+  l'émotion** (sa figurine vivante), l'émoji, « **Sam** à 0:12 », le titre de la vidéo ; ses proches ont un liseré doré ;
+- **un toucher rejoue le moment** dans une feuille : la vidéo quatre secondes avant, sa figurine qui prend la scène à
+  sa seconde, quatre secondes après, « ↻ Revoir » (la scène de la page d'un moment envoyé, `RejouerLeMoment`, qui accepte
+  maintenant une miniature, une figurine et un départ tout de suite) ; la vidéo du fil se tait le temps de la feuille ;
+- **« 🛋️ Réagis toi aussi »** referme la feuille et emmène à la vidéo, dans le fil (le filtre revient sur « Tout ») ;
+- personne n'a réagi aujourd'hui : la rangée n'est pas là (jamais une rangée vide).
+
+**Qui** (`reactionsDuMoment`, `fil-videos-serveur.ts`) : ceux qui ont réagi aujourd'hui à une vidéo du fil — **ses
+proches d'abord**, puis les autres de sa maison (les adultes entre eux, les 15-17 ans entre eux), les plus récents ; la
+réaction la plus récente de chacun, à sa seconde ; douze au plus. Jamais lui, jamais ceux qu'il ne veut plus voir, jamais
+ceux qui ont coupé « Ma figurine peut réapparaître dans les salons ». Lu dans les fiches du jour
+(`decouvrir/fil-aime/<jour>/<maison>/`) et la mémoire des salons (`decouvrir/salons-vus/…`), rien de nouveau n'est rangé.
+Il arrive avec « ce qui vit autour des vidéos » (`GET ?autour=1`, `reactions`).
+
+**Les humeurs du jour, dans « Ma maison »** (`HumeursDuJour`, `quoi-de-neuf.tsx`) : la même rangée qu'avant (« Ton
+humeur », ses proches qui l'ont dite, sinon des maisons à découvrir), titrée « Les humeurs du jour », juste avant
+l'étagère ; « Lui répondre » ouvre la conversation dans Proches. Sa route : `GET /api/direct/fil-videos?humeurs=1`.
+
+**Les essais** :
+- `essai-fil-autour-route.mjs` : personne n'a réagi, pas de rangée ; Sam (un proche) avant Zoé ; jamais Léa ; la vidéo,
+  la seconde, l'émotion ; Noé (15-17 ans) ne les voit pas ; Zoé coupe « réapparaître » : elle part ; les humeurs pour
+  « Ma maison » ;
+- `navigateur/fil-autour.mjs` : en haut, la carte de Sam (😂 à 0:12, la vignette, sa figurine, le liseré doré) ; plus les
+  humeurs dans Découvrir ; un toucher, le moment rejoué ; « Réagis toi aussi » emmène à la vidéo.
