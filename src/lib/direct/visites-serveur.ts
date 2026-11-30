@@ -309,7 +309,8 @@ export async function mesVisites(supabase: Supabase, h: string): Promise<MesVisi
         ...(q?.cle && !q.proche && ignores.has(q.cle) ? { ignore: true } : {}),
       };
     }),
-    enAttente: enAttente.map((x) => souvenirVu(x, prenomDe(x.de), qui.get(x.de))),
+    // (🔔 30 novembre 2026 : un cadeau déjà découvert ne compte plus sur la pastille de Messages — il attend dans sa maison)
+    enAttente: enAttente.map((x) => ({ ...souvenirVu(x, prenomDe(x.de), qui.get(x.de)), ...(!vuLe || x.le > vuLe ? { nouveau: true as const } : {}) })),
     // (posés chez moi : de qui — sa clé, pour les ranger dans notre conversation)
     poses: posesListe.map((x) => souvenirVu(x, prenomDe(x.de), { cle: qui.get(x.de)?.cle })),
   };

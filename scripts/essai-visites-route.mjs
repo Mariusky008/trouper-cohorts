@@ -131,6 +131,12 @@ ok((await faire(INES, { action: "souvenir", cle: MARC.cle, objet: "ballon" })).s
 const mv2 = (await voir(MARC, "moi=1")).visites;
 ok(mv2?.enAttente?.length === 3 && mv2.enAttente[0].de === "Inès" && mv2.enAttente[0].mot === "Pour ton atelier !" && mv2.poses.length === 0, "chez Marc : trois souvenirs à accepter, de qui, avec son mot");
 ok(mv2.enAttente[0].cle === INES.cle && /^http/.test(mv2.enAttente[0].image ?? ""), "un cadeau : la figurine de qui l'a laissé, sa clé (lui dire merci)");
+// (🔔 30 novembre 2026, le propriétaire : « Messages : 8 alors que je n'ai rien reçu » — un cadeau déjà découvert attend
+// toujours dans sa maison, mais ne compte plus sur la pastille)
+ok(mv2.enAttente.every((x) => x.nouveau === true), "… pas encore découverts : nouveaux (ils comptent sur la pastille de Messages)");
+ok((await faire(MARC, { action: "vu" })).statut === 200, "(Marc les découvre)");
+const mvVu = (await voir(MARC, "moi=1")).visites;
+ok(mvVu?.enAttente?.length === 3 && mvVu.enAttente.every((x) => !x.nouveau), "… ils attendent toujours d'être posés, mais ne sont plus nouveaux (la pastille ne les compte plus)");
 ok((await voir(INES, `cle=${MARC.cle}`)).vue?.mesCadeaux === 3, "Inès voit ses trois paquets, pas encore ouverts, chez Marc");
 ok((await voir(INES, `cle=${MARC.cle}`)).vue?.souvenirs?.length === 0, "tant qu'il ne l'a pas accepté, il n'apparaît pas");
 const [bouquet, tasse, livre] = mv2.enAttente;

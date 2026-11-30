@@ -468,10 +468,10 @@ export type ProcheQuiAAime = {
   cle: string;
   prenom: string;
   figurine: string | null;
-  /** combien de vidéos il a aimées, ces sept derniers jours */
+  /** combien de vidéos il a aimées, ces sept derniers jours (0 : rien cette semaine — il est dans la liste quand même) */
   n: number;
   /** la plus récente : sa vignette sur la carte */
-  derniere: { id: string; titre: string };
+  derniere?: { id: string; titre: string };
   le: number;
 };
 export const PROCHES_ONT_AIME = {
@@ -489,6 +489,9 @@ export const PHRASES_PROCHES_ONT_AIME = {
   sous: "Ses réactions, ces sept derniers jours",
   retour: "Retour",
   rien: (prenom: string) => `${prenom} n’a réagi à aucune vidéo ces derniers jours.`,
+  /** (30 novembre 2026, « la liste de mes amis n'apparaît nulle part » : tous ses proches, même sans réaction) */
+  aucune: "Pas de réaction cette semaine",
+  sousRangee: "Leurs réactions, ces sept derniers jours",
   /** (sa raison, sur chaque carte de son fil) */
   aReagi: (prenom: string) => `${prenom} a réagi`,
   pasUnProche: "Ce n’est pas un de tes proches.",

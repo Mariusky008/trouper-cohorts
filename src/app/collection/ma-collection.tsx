@@ -34,7 +34,9 @@
  * lus (la pastille de « Proches »).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { PHRASES_ACTIVITE } from "@/lib/direct/activite";
+import { ActiviteEcran } from "./activite";
 import { EVT_ANCRE, Feuille, OngletFigurine, STYLES_MA_FIGURINE } from "./ma-figurine";
 import { STYLES_TROIS_RENDUS } from "./trois-rendus";
 import { OngletVisible } from "./guide";
@@ -194,6 +196,10 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   const [attenteGroupes, setAttenteGroupes] = useState(0);
   // 🛎️ (discussions des vidéos, lot A4) la cloche : combien de discussions ont du nouveau (un vrai nombre)
   const [cloche, setCloche] = useState(0);
+  // 🪟 (30 novembre 2026) Activité, en fenêtre par-dessus l'appli
+  const [activite, setActivite] = useState(false);
+  const fermerActivite = useCallback(() => setActivite(false), []);
+  const activiteVue = useCallback(() => setCloche(0), []);
   // (stable : la fabrication rappelle le serveur dans un effet qui en dépend)
   const poserEtat = useCallback((e: EtatMaFigurine) => setEtat(e), []);
   // 👋 LA BIENVENUE (`tuto.tsx`) : ce que ce téléphone a déjà vu (lu dans le navigateur, montré une fois la page chargée)
@@ -426,11 +432,13 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
         </button>
         <span className="mc-droite">
           {/* 🛎️ ACTIVITÉ (lot A4) : la cloche, pas un cinquième onglet — elle ouvre une ligne par discussion */}
+          {/* 🪟 (30 novembre 2026, le propriétaire : « je préférerais, comme pour les messages, une fenêtre ») elle s'ouvre
+              par-dessus l'appli, sans changer de page ; l'ouvrir, c'est avoir vu (elle s'éteint) */}
           {compte && univers && (
-            <a className="mc-cloche" href="/univers/activite" data-cloche aria-label={PHRASES_ACTIVITE.cloche(cloche)}>
+            <button type="button" className="mc-cloche" data-cloche aria-label={PHRASES_ACTIVITE.cloche(cloche)} aria-haspopup="dialog" onClick={() => setActivite(true)}>
               <span aria-hidden="true">🛎️</span>
               {cloche > 0 && <i data-cloche-nombre>{cloche > 9 ? "9+" : cloche}</i>}
-            </a>
+            </button>
           )}
           {/* 🃏 « MOI », SOUS SON PRÉNOM (8 novembre 2026 : « Proches » a pris sa place dans le menu) */}
           {compte ? (
@@ -449,6 +457,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
         </span>
       </header>
 
+      {activite && typeof document !== "undefined" && createPortal(<ActiviteEcran fenetre={{ onFermer: fermerActivite, onLu: activiteVue }} />, document.body)}
       {/* (🧭 l'appli choisit où elle s'ouvre : trois points, rien d'autre) */}
       {!decide && (
         <div className="mc-ouverture" aria-hidden="true" data-ouverture>
@@ -719,7 +728,7 @@ button.mc-moi{position:relative;display:inline-flex;align-items:center;gap:7px;m
 button.mc-moi.pris{background:linear-gradient(135deg,rgba(255,46,154,.32),rgba(242,196,107,.22))}
 button.mc-moi img,button.mc-moi > span{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;object-fit:cover;object-position:50% 16%;background:#FF2E9A;font-size:16px}
 .mc-droite{display:flex;align-items:center;gap:8px;min-width:0}
-.mc-cloche{position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.08);text-decoration:none;font-size:18px;-webkit-tap-highlight-color:transparent}
+.mc-cloche{position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:inherit;font:inherit;text-decoration:none;font-size:18px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mc-cloche i{position:absolute;right:-3px;top:-3px;display:grid;place-items:center;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#FF2E9A;color:#fff;font-style:normal;font-size:10.5px;font-weight:900}
 .mc-feuille-proteger .cn-proteger{padding:2px 0 4px;border:0;background:none}
 .mc-feuille-proteger .cn-proteger > b{padding-right:40px;font-size:19px}

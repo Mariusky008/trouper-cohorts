@@ -11,8 +11,14 @@
  * qui a été dit en bulle, une vraie vignette avec « +2 » ; « Chez toi pendant ton absence » en carte dorée en haut ; les
  * filtres comptent leurs lignes (cachés s'ils sont vides) ; la page d'un bord à l'autre sur téléphone, deux colonnes
  * sur ordinateur (filtres à gauche, la liste à droite).
+ *
+ * 🪟 (30 novembre 2026, le propriétaire : « quand j'appuie sur la cloche, je change de page et ça prend du temps ; je
+ * préférerais, comme pour les messages, une fenêtre avec les notifications » ; « la cloche affiche 2 nouvelles notifs
+ * alors que je les ai déjà regardées plusieurs fois ») La cloche l'ouvre en fenêtre, par-dessus l'appli (`fenetre`) ; et
+ * l'ouvrir, c'est avoir vu : tout passe lu dès qu'elle s'ouvre (la cloche s'éteint), ce qui était nouveau reste marqué
+ * « Nouveau » le temps de cette ouverture. La page `/univers/activite` reste, pour les anciens liens.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PHRASES_ACTIVITE as P, listePrenoms, quandActivite, type ActiviteVue, type LigneActivite } from "@/lib/direct/activite";
 import { lienDiscussion } from "@/lib/direct/discussion-video";
 import { vignetteYouTube } from "@/lib/direct/tele";
@@ -35,24 +41,45 @@ function dit(l: LigneActivite): string {
   return !l.reponse && l.cercle === "tous" && l.dernier ? P.vocal : "";
 }
 
-export function ActiviteEcran() {
+/** `fenetre` : ouverte par la cloche, par-dessus l'appli (✕, Échap) ; `onLu` : tout est passé lu (la cloche s'éteint). */
+export function ActiviteEcran({ fenetre }: { fenetre?: { onFermer: () => void; onLu?: () => void } } = {}) {
   const [etat, setEtat] = useState<Etat>(null);
   const [filtre, setFiltre] = useState<Filtre>("tout");
-  const [occupe, setOccupe] = useState(false);
+  // (🪟 ouvrir, c'est avoir vu : à la première lecture, tout passe lu — une fois)
+  const premiere = useRef(true);
+  const quandLu = useRef(fenetre?.onLu);
+  useEffect(() => {
+    quandLu.current = fenetre?.onLu;
+  }, [fenetre?.onLu]);
 
   const charger = useCallback(async () => {
     try {
       const r = await fetch("/api/direct/activite", { cache: "no-store" });
       const j = (await r.json().catch(() => ({}))) as Partial<ActiviteVue> & { error?: string };
       if (!r.ok || !Array.isArray(j.lignes)) return setEtat({ erreur: j.error || P.erreur });
-      setEtat({ a: { lignes: j.lignes, nouveau: Number(j.nouveau) || 0 } });
+      const nouveau = Number(j.nouveau) || 0;
+      if (premiere.current) {
+        premiere.current = false;
+        if (nouveau > 0)
+          void fetch("/api/direct/activite", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "lu" }) })
+            .then((x) => x.ok && quandLu.current?.())
+            .catch(() => undefined);
+        else quandLu.current?.();
+        // (ce qui était nouveau reste marqué « Nouveau » le temps de cette ouverture)
+        return setEtat({ a: { lignes: j.lignes, nouveau } });
+      }
+      // (revenue d'une discussion : elle relit — ce qu'elle montrait comme nouveau l'était à l'ouverture)
+      setEtat((e) => {
+        const avant = new Set(e && "a" in e ? e.a.lignes.filter((x) => x.neuf).map((x) => x.cle) : []);
+        return { a: { lignes: (j.lignes ?? []).map((x) => (avant.has(x.cle) || x.neuf ? { ...x, neuf: true } : x)), nouveau } };
+      });
     } catch {
       setEtat({ erreur: P.erreur });
     }
   }, []);
   useEffect(() => {
     void Promise.resolve().then(charger);
-    // (revenue d'une discussion : la ligne est passée dans « Déjà vu »)
+    // (revenue d'une discussion : elle relit)
     const revoir = () => document.visibilityState === "visible" && void charger();
     document.addEventListener("visibilitychange", revoir);
     window.addEventListener("pageshow", revoir);
@@ -61,6 +88,14 @@ export function ActiviteEcran() {
       window.removeEventListener("pageshow", revoir);
     };
   }, [charger]);
+  // (🪟 la fenêtre : Échap la ferme)
+  const fermer = fenetre?.onFermer;
+  useEffect(() => {
+    if (!fermer) return;
+    const touche = (e: KeyboardEvent) => e.key === "Escape" && fermer();
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  }, [fermer]);
 
   const lignes = useMemo(() => {
     const l = etat && "a" in etat ? etat.a.lignes : [];
@@ -69,13 +104,6 @@ export function ActiviteEcran() {
   const neuves = lignes.filter((x) => x.neuf);
   const vues = lignes.filter((x) => !x.neuf);
 
-  const toutLu = async () => {
-    if (occupe) return;
-    setOccupe(true);
-    await fetch("/api/direct/activite", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "lu" }) }).catch(() => null);
-    await charger();
-    setOccupe(false);
-  };
   const retour = () => {
     if (window.history.length > 1) window.history.back();
     else window.location.assign("/collection#decouvrir");
@@ -128,22 +156,23 @@ export function ActiviteEcran() {
   const toutes = etat && "a" in etat ? etat.a.lignes : [];
   const combien = (f: Filtre) => (f === "tout" ? toutes.length : f === "reponses" ? toutes.filter((x) => x.reponse).length : toutes.filter((x) => x.cercle === f).length);
 
-  return (
-    <div className="ac" data-activite>
+  const ecran = (
+    <div className={`ac${fenetre ? " ac-fenetre" : ""}`} data-activite data-fenetre={fenetre ? "" : undefined} role={fenetre ? "dialog" : undefined} aria-modal={fenetre ? true : undefined} aria-label={fenetre ? P.titre : undefined}>
       <div className="ac-cadre">
         <aside className="ac-cote">
           <header className="ac-barre">
-            <button type="button" className="ac-rond" aria-label="Retour" onClick={retour}>
-              ‹
-            </button>
+            {!fenetre && (
+              <button type="button" className="ac-rond" aria-label="Retour" onClick={retour}>
+                ‹
+              </button>
+            )}
             <h1>🛎️ {P.titre}</h1>
+            {fenetre && (
+              <button type="button" className="ac-rond" aria-label={P.fermer} onClick={fenetre.onFermer} data-fermer-activite>
+                ✕
+              </button>
+            )}
           </header>
-          {etat && "a" in etat && etat.a.nouveau > 0 && (
-            <button type="button" className="ac-toutlu" data-tout-lu disabled={occupe} onClick={() => void toutLu()} aria-label={P.toutLu}>
-              <span className="ac-court">{P.toutLuCourt}</span>
-              <span className="ac-long">✓ {P.toutLu}</span>
-            </button>
-          )}
           {/* (🏠 « Pendant ton absence » : la feuille de Ma maison, ouverte d'office) */}
           <a className="ac-chez" href="/collection?absence=1#maison" data-chez-toi>
             <span className="ac-chez-ic" aria-hidden="true">
@@ -211,12 +240,25 @@ export function ActiviteEcran() {
         </section>
       </div>
       <style>{STYLES}</style>
+      {!fenetre && <style>{"html,body{background:#24180f}"}</style>}
+    </div>
+  );
+  if (!fenetre) return ecran;
+  return (
+    <div className="ac-voile" onClick={(e) => e.target === e.currentTarget && fenetre.onFermer()} data-voile-activite>
+      {ecran}
     </div>
   );
 }
 
 const STYLES = `
-html,body{background:#24180f}
+.ac-voile{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
+.ac.ac-fenetre{min-height:0;max-height:88dvh;max-width:560px;overflow:auto;overscroll-behavior:contain;border-radius:22px 22px 0 0;box-shadow:0 -20px 50px -20px #000;animation:ac-monte .22s cubic-bezier(.2,.9,.3,1)}
+.ac-fenetre .ac-cadre{padding-top:16px}
+.ac-fenetre .ac-cote{grid-template-areas:"barre barre" "chez chez" "filtres filtres"}
+@keyframes ac-monte{from{transform:translateY(40px);opacity:.4}}
+@media (min-width:900px){.ac-voile{align-items:center}.ac.ac-fenetre{border-radius:22px;max-height:82dvh}.ac-fenetre .ac-cadre{display:flex;flex-direction:column;gap:14px;max-width:none;padding:20px 22px 26px}.ac-fenetre .ac-cote{position:static;min-height:0;border:0;padding:0;grid-template-columns:1fr;grid-template-areas:"barre" "chez" "filtres"}.ac-fenetre .ac-filtres{flex-direction:row;overflow-x:auto}.ac-fenetre .ac-principal{padding:0;max-width:none}.ac-fenetre .ac-vig{width:120px}}
+@media (prefers-reduced-motion:reduce){.ac.ac-fenetre{animation:none}}
 .ac{min-height:100svh;width:100%;box-sizing:border-box;background:#24180f;color:#fbf3ea;font-family:inherit}
 .ac *{box-sizing:border-box}
 .ac-cadre{display:flex;flex-direction:column;gap:14px;padding:calc(12px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}

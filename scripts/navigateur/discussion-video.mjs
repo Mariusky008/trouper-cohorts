@@ -13,7 +13,7 @@
 // signalé ; une vidéo partie de YouTube : la discussion reste, sans « ▶ Revoir ».
 import crypto from "node:crypto";
 import sharp from "sharp";
-import { BASE, D, F, duLecteurYouTube, lancer } from "./commun.mjs";
+import { BASE, D, F, duLecteurYouTube, fermerPablito, lancer } from "./commun.mjs";
 import { lancerSecondeApp } from "../seconde-app.mjs";
 
 const STOCK = F.replace("/rest/v1", "/storage/v1/object");
@@ -172,21 +172,31 @@ await ctx.addCookies([{ name: "clikme_habitant", value: LEA.jeton, url: ALLUME }
 await p.goto(`${ALLUME}/collection#decouvrir`, { waitUntil: "domcontentloaded" });
 const cloche = p.locator("[data-cloche]");
 ok(await attendre(async () => (await texte(p.locator("[data-cloche-nombre]"))) === "1"), `la cloche 🛎️ en haut : « ${await texte(p.locator("[data-cloche-nombre]"))} »`);
-ok((await cloche.getAttribute("aria-label").catch(() => "")) === "Activité : du nouveau dans 1 discussion" && (await cloche.getAttribute("href").catch(() => "")) === "/univers/activite", `« ${await cloche.getAttribute("aria-label").catch(() => "")} », vers Activité`);
-arreter();
-await p.goto(`${BASE}/univers/activite`, { waitUntil: "domcontentloaded" });
-const ligneA = p.locator("[data-ligne-activite][data-reponse]");
-ok(await attendre(async () => (await ligneA.count()) === 1), "Activité : la réponse d'Inès");
+ok((await cloche.getAttribute("aria-label").catch(() => "")) === "Activité : du nouveau dans 1 discussion", `« ${await cloche.getAttribute("aria-label").catch(() => "")} »`);
+// 🪟 (30 novembre 2026, le propriétaire : « quand j'appuie sur la cloche, je change de page et ça prend du temps ; je
+// préférerais une fenêtre, comme pour les messages » ; « 2 nouvelles notifs alors que je les ai déjà regardées »)
+// (sur cette seconde app, la bienvenue de Pablito s'ouvre par-dessus : on la passe d'abord)
+await fermerPablito(p);
+await cloche.click();
+const fenetreA = p.locator("[data-activite][data-fenetre]");
+const ligneA = fenetreA.locator("[data-ligne-activite][data-reponse]");
+ok(await attendre(async () => (await ligneA.count()) === 1), "🪟 un toucher : Activité s'ouvre en fenêtre, la réponse d'Inès");
+ok(new URL(p.url()).pathname === "/collection", `… sans changer de page (${new URL(p.url()).pathname})`);
 ok(/↩ Inès t’a répondu/.test(await texte(ligneA)) && /« Merci, c’est gentil ! »/.test(await texte(ligneA)) && /🌍 Tous/.test(await texte(ligneA)), `« ${await texte(ligneA)} »`);
-ok((await ligneA.getAttribute("data-neuf")) === "" && (await p.locator("[data-tout-lu]").count()) === 1, "… en « Nouveau », avec « Tout marquer lu »");
+ok((await ligneA.getAttribute("data-neuf")) === "", "… en « Nouveau »");
+ok(await attendre(async () => (await p.locator("[data-cloche-nombre]").count()) === 0), "… et la cloche s'éteint : l'ouvrir, c'est avoir vu");
 ok((await p.evaluate(() => document.documentElement.scrollWidth)) <= 390, "Activité : rien ne déborde");
-await ligneA.click();
+ok((await fenetreA.locator("[data-chez-toi]").getAttribute("href")) === "/collection?absence=1#maison", "« 🏠 Pendant ton absence, chez toi » renvoie à Ma maison");
+ok(!/exemple/i.test(await fenetreA.innerText()), "Activité : jamais le mot « exemple »");
+await p.screenshot({ path: `${D}/discussion-video-cloche.png` });
+await fenetreA.locator("[data-fermer-activite]").click();
+ok(await attendre(async () => (await fenetreA.count()) === 0), "✕ : la fenêtre se ferme");
+await cloche.click();
+ok(await attendre(async () => (await fenetreA.locator("[data-ligne-activite]").count()) >= 1 && (await fenetreA.locator("[data-ligne-activite][data-neuf]").count()) === 0), "rouverte : « Déjà vu »");
+await fenetreA.locator("[data-ligne-activite]").first().click();
 await p.waitForURL(/\/univers\/discussion\?video=/);
 ok(await attendre(async () => (await p.locator('[data-cercle="tous"]').getAttribute("aria-selected")) === "true"), "un toucher ouvre la discussion, sur 🌍 Tous");
-await p.goBack({ waitUntil: "domcontentloaded" });
-ok(await attendre(async () => (await p.locator("[data-ligne-activite]").count()) >= 1 && (await p.locator("[data-ligne-activite][data-neuf]").count()) === 0), "au retour : « Déjà vu »");
-ok((await p.locator("[data-chez-toi]").getAttribute("href")) === "/collection?absence=1#maison", "« 🏠 Pendant ton absence, chez toi » renvoie à Ma maison");
-ok(!/exemple/i.test(await p.locator("body").innerText()), "Activité : jamais le mot « exemple »");
+arreter();
 
 // ═══ (A6) 👥 LE CERCLE D'UN GROUPE ═══
 const qui8 = (h) => crypto.createHash("sha256").update(`clikme-talkie:qui:${h}`).digest("hex").slice(0, 8);

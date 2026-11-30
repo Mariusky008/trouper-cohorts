@@ -165,7 +165,9 @@ async function aimeesDesJours(supabase: Supabase, m: MaisonSalons, q: string, ma
 /**
  * 👯 « Ce que mes proches ont aimé » (en haut de « Mes groupes », 30 novembre 2026) : ses proches qui ont réagi ces sept
  * derniers jours, le plus récent d'abord — combien de vidéos, la dernière. Pas ceux qu'il ne veut plus voir ; « Ma
- * figurine peut réapparaître » coupé : non.
+ * figurine peut réapparaître » coupé : rien de ses vidéos. (Le soir même, le propriétaire : « la liste de mes amis
+ * n'apparaît nulle part » — tous ses proches y sont, ceux qui n'ont pas réagi cette semaine ensuite : « Pas de réaction
+ * cette semaine ».)
  */
 export async function mesProchesQuiOntAime(supabase: Supabase, moi: Habitant, maintenant = Date.now()): Promise<Resultat<{ proches?: ProcheQuiAAime[] }>> {
   const m = await maisonDeMoi(supabase, moi.id);
@@ -177,21 +179,28 @@ export async function mesProchesQuiOntAime(supabase: Supabase, moi: Habitant, ma
     [...proches]
       .filter((h) => h !== moi.id && !cachesQ.has(qui8(h)))
       .slice(0, 40)
-      .map(async (h): Promise<ProcheQuiAAime | null> => {
-        if (!(await reapparaitDansLesSalons(supabase, h).catch(() => false))) return null;
-        const a = await aimeesDesJours(supabase, m, qui8(h), maintenant);
+      .map(async (h): Promise<ProcheQuiAAime> => {
+        const voit = await reapparaitDansLesSalons(supabase, h).catch(() => false);
+        const a = voit ? await aimeesDesJours(supabase, m, qui8(h), maintenant) : null;
         const d = a?.videos[0];
-        if (!a || !d) return null;
-        const [figurine, video] = await Promise.all([figurineDeLaMaison(supabase, h).catch(() => null), chercher(d.id, d.jour)]);
-        return { cle: qui8(h), prenom: a.prenom, figurine: figurine?.src ?? null, n: a.videos.length, derniere: { id: d.id, titre: video?.titre ?? "" }, le: d.le };
+        const [figurine, video, prenom] = await Promise.all([
+          figurineDeLaMaison(supabase, h).catch(() => null),
+          d ? chercher(d.id, d.jour) : Promise.resolve(null),
+          a?.prenom ? Promise.resolve(a.prenom) : prenomDuProche(supabase, h),
+        ]);
+        return { cle: qui8(h), prenom, figurine: figurine?.src ?? null, n: a?.videos.length ?? 0, ...(d ? { derniere: { id: d.id, titre: video?.titre ?? "" } } : {}), le: d?.le ?? 0 };
       }),
   );
   return {
-    proches: l
-      .filter((x): x is ProcheQuiAAime => Boolean(x))
-      .sort((a, b) => b.le - a.le)
-      .slice(0, PROCHES_ONT_AIME.prochesMax),
+    proches: l.sort((a, b) => b.le - a.le || a.prenom.localeCompare(b.prenom, "fr")).slice(0, PROCHES_ONT_AIME.prochesMax),
   };
+}
+
+/** (son prénom : son compte, sinon celui de sa figurine) */
+async function prenomDuProche(supabase: Supabase, h: string): Promise<string> {
+  const { data } = await supabase.from("human_habitants").select("prenom").eq("id", h).maybeSingle();
+  const p = s((data as { prenom?: string } | null)?.prenom) || (await prenomDe(supabase, { id: h } as Habitant).catch(() => ""));
+  return p || "Ton proche";
 }
 
 /**
