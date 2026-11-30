@@ -55,12 +55,13 @@ export async function fermerPablito(p, ici = "") {
   } catch {
     return false;
   }
-  // (👋 29 novembre 2026 : la bienvenue en démo, `bienvenue-demo.tsx` — son « Passer » est là dès son chargement ; l'ancienne
-  // la remplace quand la démo ne peut pas se jouer, comme sur le faux Supabase sans figurines d'essai)
-  const passer = p.locator(".tu .tu-passer, .bd [data-passer-demo]").first();
+  // (👋 29 novembre 2026 : la bienvenue en démo — depuis le 30 novembre au soir, dans le vrai fil, `bienvenue-fil.tsx` —
+  // son « Passer » est là dès son chargement ; l'ancienne la remplace quand la démo ne peut pas se jouer, comme sur le faux
+  // Supabase sans figurines d'essai)
+  const passer = p.locator(".tu .tu-passer, [data-passer-demo]").first();
   if (!(await passer.count())) return false;
   await passer.click();
-  await p.locator(".tu, .bd").first().waitFor({ state: "detached", timeout: 5000 }).catch(() => null);
+  await p.locator(".tu, [data-bienvenue-fil]").first().waitFor({ state: "detached", timeout: 5000 }).catch(() => null);
   return true;
 }
 /**
