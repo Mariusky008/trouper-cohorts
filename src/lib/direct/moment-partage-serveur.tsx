@@ -26,7 +26,8 @@ import { jourParis } from "@/lib/jour-paris";
 import { policesClikme } from "@/lib/og/clikme-og";
 import type { Habitant } from "./habitant";
 import { SEAU_FIGURINES, deposer, ecrireJson, lireJson, oublierAdresse, prenomDe, telecharger } from "./ma-figurine-serveur";
-import { figurineDuJourEnImage, vueDuDouble } from "./image-du-double-serveur";
+import { figurineDuJourEnImage, imageEnPng, vueDuDouble } from "./image-du-double-serveur";
+import { figurineDesSalles } from "./ma-maison-serveur";
 import { MOMENTS, motDuMoment, type Moment } from "./grands-moments";
 import { CHOIX_REPONSE } from "./moment-reponses";
 import { MOMENT_PARTAGE as MP, PHRASES_MOMENT as P, adresseCourte, cleMomentValide, idMomentValide, idVideoValide, minuteDuMoment, type MomentPartage } from "./moment-partage";
@@ -184,7 +185,13 @@ export async function creerMoment(supabase: Supabase, moi: Habitant, p: Record<s
   if (o.brouillon ? nB >= MP.brouillonsParJour : n >= MP.parJour) return { error: P.trop, statut: 429 };
   // (ma figurine, la tête de l'émotion si elle est prête)
   const tete = d.tetes.some((x) => x.cle === m.tete) ? m.tete : undefined;
-  const fig = await figurineDuJourEnImage(supabase, { ...d, ...(tete ? { choisie: tete } : {}) }, origine).catch(() => null);
+  // (🪑 30 novembre 2026, « quand je veux créer un moment : Il faut d'abord ta figurine » — sa figurine du jour ne s'est
+  // pas faite : sa figurine des salles, telle quelle, plutôt que rien)
+  const fig =
+    (await figurineDuJourEnImage(supabase, { ...d, ...(tete ? { choisie: tete } : {}) }, origine).catch(() => null)) ??
+    (await figurineDesSalles(supabase, moi.id)
+      .then((x) => (x ? imageEnPng(supabase, x.src, origine) : null))
+      .catch(() => null));
   if (!fig) return { error: P.sansFigurine, statut: 404 };
   const id = randomBytes(5).toString("hex");
   const ecrit = s(p.mot);

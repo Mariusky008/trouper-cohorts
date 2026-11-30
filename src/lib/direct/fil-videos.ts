@@ -396,7 +396,7 @@ export const PHRASES_FIL_VIDEOS = {
   ficheLa: "Dans cette salle · prénom et figurine seulement",
   ficheVue: (quand: string) => `A vu la vidéo ${quand} · prénom et figurine seulement`,
   voirFiche: (prenom: string) => `Voir la fiche de ${prenom}`,
-  gestesPlusTard: "Les gestes, c’est pour ceux qui sont là maintenant.",
+  gestesPlusTard: "Plus dans la salle : les gestes, c’est pour ceux qui sont là maintenant. Écris-lui, ou ajoute-le en proche.",
   gesteVers: (de: string, e: string, a: string) => `${e} ${de} → ${a}`,
   gesteFait: (e: string, a: string) => `${e} envoyé à ${a}`,
   sesMots: "Ses mots",

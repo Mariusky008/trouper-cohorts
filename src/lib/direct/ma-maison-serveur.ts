@@ -20,7 +20,7 @@
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { lireFichePerso } from "./fiches-serveur";
-import { SEAU_FIGURINES, depotDans, ecrireJson, lireJson, lireLigne } from "./ma-figurine-serveur";
+import { SEAU_FIGURINES, depotDans, ecrireJson, lireJson, lireLigne, signer } from "./ma-figurine-serveur";
 import { jourParis } from "@/lib/jour-paris";
 import { humeurDe } from "./rituel";
 import { objetDe } from "./visites";
@@ -151,6 +151,22 @@ export async function figurineDeLaMaison(supabase: Supabase, h: string): Promise
     await d.ecrire("figurine.json", Buffer.from(JSON.stringify({ source, le: new Date().toISOString() })), "application/json");
   }
   return imageSalon(supabase, `${dossierMaison(h)}/figurine.png`, LARGEURS_FIGURINE);
+}
+
+/**
+ * 🪑 (30 novembre 2026, le propriétaire : « ma figurine n'apparaît pas dans la salle, ni mes réactions » ; « je ne vois pas
+ * mon ami ») Sa figurine pour les salles (le fil, ceux qui ont vu une vidéo avant moi) : celle de sa maison ; sinon — une
+ * figurine d'avant le nouveau style, ou dont le fauteuil n'est pas encore détouré — son image de « Ma collection », telle
+ * quelle, plutôt que son initiale : sans elle, il n'apparaissait pas aux autres. `null` : il n'a pas de figurine.
+ */
+export async function figurineDesSalles(supabase: Supabase, h: string): Promise<MaMaisonVue["figurine"]> {
+  const f = await figurineDeLaMaison(supabase, h).catch(() => null);
+  if (f) return f;
+  const { ligne } = await lireLigne(supabase, h).catch(() => ({ ligne: null }));
+  const neutre = s(ligne?.neutre);
+  if (!ligne?.prete_le || !neutre) return null;
+  const src = await signer(supabase, neutre, 7 * 86_400).catch(() => "");
+  return src ? { src, srcset: "", largeur: 0, hauteur: 0, flou: "" } : null;
 }
 
 /** 🚪 (lot M4) qui peut entrer chez lui (`<habitant>/ma-piece/visibilite.json`) : ses proches, d'office. */

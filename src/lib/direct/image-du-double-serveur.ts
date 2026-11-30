@@ -38,7 +38,9 @@ export async function vueDuDouble(supabase: Supabase, h: string): Promise<MonDou
   const v = humeurDe(humeur);
   return {
     ...(calques?.sansTete ? { corps: { src: calques.sansTete.fichier, ratio: calques.ratio, boite: calques.tete.boite }, habituelle: calques.tete.fichier } : {}),
-    ...(!calques?.sansTete && assise?.src ? { image: assise.src } : {}),
+    // (🪑 30 novembre 2026, « quand je veux créer un moment : Il faut d'abord ta figurine » — son corps sans tête ne se
+    // lisait pas, et il n'y avait rien derrière : sa figurine assise, d'une seule pièce, reste toujours là en secours)
+    ...(assise?.src ? { image: assise.src } : {}),
     tetes,
     ...(eH && v ? { humeur: { e: eH, emoji: v.emoji, nom: v.court } } : {}),
     ...(double.choisie && tetes.some((t) => t.cle === double.choisie) ? { choisie: double.choisie } : {}),
@@ -61,6 +63,19 @@ async function octets(supabase: Supabase, src: string | undefined, origine: stri
     if (nom && NOM_FICHIER_SALON.test(nom)) return await telecharger(supabase, cheminFichierSalon(nom));
     const r = await fetch(new URL(src, origine), { cache: "no-store" });
     return r.ok ? Buffer.from(await r.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** (🪑 30 novembre 2026) une image de lui, en PNG (sa figurine des salles, en dernier secours) ; rien : illisible. */
+export async function imageEnPng(supabase: Supabase, src: string, origine: string): Promise<{ png: Buffer; largeur: number; hauteur: number } | null> {
+  const o = await octets(supabase, src, origine);
+  if (!o) return null;
+  try {
+    const png = await sharp(o).ensureAlpha().png().toBuffer();
+    const m = await sharp(png).metadata();
+    return m.width && m.height ? { png, largeur: m.width, hauteur: m.height } : null;
   } catch {
     return null;
   }

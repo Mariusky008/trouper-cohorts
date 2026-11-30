@@ -634,3 +634,40 @@ Le propriétaire, après la mise en ligne de « Quoi de neuf ? » :
 **Les essais** : `essai-fil-autour-route.mjs` (Léa réagit la première : sa carte à elle, puis Sam et Zoé la remplacent) ;
 `navigateur/fil-autour.mjs` (plus de surprise en haut ; la vidéo part seule, muette, « 🔊 Le son ») ;
 `navigateur/bascule-univers.mjs` (rien ne se superpose à l'ouverture).
+
+## 18. La salle du fil, les pastilles (retours du 30 novembre 2026, suite)
+
+- **« Ma figurine sur le salon n'apparaît pas, ni les réactions » (un « T » à sa place, sa photo) ; « je ne vois pas mon
+  ami, un autre compte que je gère, qui vient de réagir »** : la salle ne savait montrer que la figurine assise du nouveau
+  style (`figurineDeLaMaison`) ; un compte qui ne l'avait pas encore (une figurine d'avant, ou son fauteuil pas encore
+  détouré) avait son initiale chez lui, et **n'apparaissait pas du tout chez les autres** (ni là maintenant, ni plus tard
+  à la seconde de sa réaction). `figurineDesSalles` (`ma-maison-serveur.ts`) prend alors son image de « Ma collection »
+  (`clik_ma_figurine.neutre`) : son fil, sa place, ses réactions, ceux qui le voient — et ceux qui ont vu la vidéo avant
+  moi, dans les salons ouverts aussi (`spectateursDeLaVideo`). Sans aucune figurine : son initiale, comme avant.
+- **« Quand je veux créer un moment : Il faut d'abord ta figurine »** (alors qu'il a sa figurine assise) : l'image du
+  moment se fait avec son corps sans tête et la tête de l'émotion ; quand ce corps ne se lisait pas, il n'y avait rien
+  derrière. Sa figurine assise, d'une seule pièce, reste maintenant toujours là en secours (`vueDuDouble`, `image`), et en
+  dernier secours sa figurine des salles (`figurineDesSalles`, `imageEnPng`). Le fil gardé en mémoire ne garde plus non
+  plus une ancienne place sans figurine : ses vidéos restent, sa figurine est toujours la nouvelle.
+- **« Quand j'appuie sur une émotion, c'est toujours la même figurine assise »** : sa tête prend l'émotion seulement si ses
+  têtes d'expression sont faites pour sa figurine assise d'aujourd'hui (`figurineVivante`) ; sinon, sa figurine habituelle.
+  Où le voir : `/admin/humain/visage`, « Les expressions des habitants » (et « ▶ Rattraper maintenant »).
+- **« Quand je touche quelqu'un, j'ai juste son prénom, "ne plus voir" et "signaler" ; le reste n'arrive que 10 ou 20
+  secondes plus tard, et je n'ai pas toutes les options »** : la fiche attendait le serveur pour tout montrer, et le
+  serveur refaisait sa figurine (l'écran l'a déjà). Maintenant les gestes (👋 👏 😂, et 🎯 le défi) sont là tout de
+  suite ; pour quelqu'un qui n'est plus dans la salle, ils restent visibles, éteints, avec pourquoi (« Plus dans la salle :
+  les gestes, c'est pour ceux qui sont là maintenant. Écris-lui, ou ajoute-le en proche. ») ; « Lui écrire » / « Ajouter
+  en proche » et sa maison arrivent dans deux cases qui battent en attendant. Côté serveur (`ficheDansLaSalle`) : ses
+  proches lus pendant qu'on cherche qui c'est, ses deux fiches (« dedans », « l'a vue ») lues ensemble, sa figurine plus
+  recalculée.
+- **« Messages : 8 alors que je n'ai pas reçu de nouveaux messages »** (`proches.tsx`, `mesVisites`) : la pastille de
+  Messages comptait, en plus des messages non lus, tous les cadeaux qui attendent d'être posés — même déjà découverts.
+  Elle ne compte plus que le nouveau : les messages non lus, qui a frappé depuis la dernière fois, et les cadeaux pas
+  encore découverts (`nouveau`) ; un cadeau découvert attend dans sa maison sans compter.
+- **La cloche** (« 2 nouvelles notifs alors que je les ai déjà regardées », et une page lente) : en fenêtre, et l'ouvrir,
+  c'est avoir vu (`discussions-video.md`, la cloche en fenêtre).
+
+**Les essais** : `essai-fil-ancienne-figurine-route.mjs` (nouveau : Max, une figurine d'avant — son fil a sa figurine ;
+dans la salle, Léa le voit avec elle ; plus tard, à la seconde de sa réaction ; sa fiche s'ouvre ; son moment se fait ;
+Noa, sans figurine : rien) ; `essai-visites-route.mjs` (des cadeaux découverts attendent sans être nouveaux) ; `navigateur/discussion-video.mjs`
+(la cloche en fenêtre).
