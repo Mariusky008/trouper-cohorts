@@ -1,12 +1,16 @@
 "use client";
 
 /**
- * 🎬 LA VIDÉO DE MA RÉACTION (les grands moments, lot R5 ; refaite en montage le 27/11 — V1 ; `docs/univers/grands-moments.md`).
- * Pour TikTok et les Reels : le téléphone la fabrique lui-même, sans serveur (rien à payer). Un canevas 720 × 1280, 5 s :
+ * 🎬 LA VIDÉO DE MA RÉACTION (les grands moments, lot R5 ; refaite en montage le 27/11 — V1 ; refaite pour « Mon Moment »,
+ * lot M3, le 30/11 ; `docs/univers/grands-moments.md`). Pour TikTok, les Reels et les stories : le téléphone la fabrique
+ * lui-même, sans serveur (rien à payer). Un canevas 720 × 1280, 7,8 s (`MONTAGE`) :
+ * 0. l'affiche : le sommet de ma réaction, la première image (celle qu'on voit avant de toucher), puis ⏪ on rembobine ;
  * 1. le moment arrive : la télé en grand qui s'approche, le compteur qui monte (0:26… 0:27… 0:28…), ma figurine assise ;
- * 2. le flash : l'écran blanchit, tout tremble, ma figurine explose à l'écran (rayons, aura, son geste), sa bulle claque,
- *    les émojis et les confettis jaillissent ;
- * 3. la fin : « Et toi, tu réagis comment ? » et l'adresse du moment. Le canevas est filmé (`captureStream` + `MediaRecorder`) :
+ * 2. le flash : l'écran blanchit, tout tremble, ma figurine explose à l'écran (rayons, aura) et joue sa réaction (le fou
+ *    rire la secoue, le choc la fait reculer d'un bond, la réflexion la penche…), sa bulle claque, les émojis et les
+ *    confettis jaillissent ;
+ * 3. « ET TOI ? Tu aurais réagi comment ? » et les cinq réactions de sa page ; puis « Découvre sa réaction. Donne la
+ *    tienne. » L'adresse du moment est là tout du long. Le canevas est filmé (`captureStream` + `MediaRecorder`) :
  * en MP4 quand le téléphone sait le faire (iPhone, Chrome récent), sinon en WebM. Il ne sait pas : pas de vidéo, l'image
  * reste.
  *
@@ -16,13 +20,23 @@
  * vidéo qu'il envoie lui-même. Le téléphone ne sait pas mettre le son : la vidéo reste muette (`avecVoix: false`).
  * Jamais de voix de synthèse, jamais de bruitage.
  */
-import { eclatsDuMoment, type Moment } from "@/lib/direct/grands-moments";
+import { MOMENTS, eclatsDuMoment, type Moment } from "@/lib/direct/grands-moments";
+import { CHOIX_REPONSE } from "@/lib/direct/moment-reponses";
 import { MOMENT_PARTAGE as MP, PHRASES_MOMENT as P, VOIX_MOMENT, adresseCourte, minuteDuMoment, type MomentPartage } from "@/lib/direct/moment-partage";
 import { boucheOuverte, enveloppeDe } from "@/lib/direct/bouche";
 
-export const VIDEO_MOMENT = { largeur: 720, hauteur: 1280, ms: 5000, ips: 30, debit: 3_000_000 } as const;
-/** le montage (en secondes) : le compteur monte jusqu'au flash, ma figurine explose, puis « Et toi ? » */
-export const MONTAGE = { arrive: 1.6, fin: 4.2 } as const;
+export const VIDEO_MOMENT = { largeur: 720, hauteur: 1280, ms: 7800, ips: 30, debit: 3_000_000 } as const;
+/**
+ * 📸 (« Mon Moment », M3, 30 novembre 2026) le montage, en secondes :
+ * - jusqu'à `affiche` : le sommet de sa réaction — la première image, celle qu'on voit dans le fil de TikTok ou
+ *   d'Instagram et sur WhatsApp, avant de toucher ;
+ * - jusqu'à `retour` : ⏪ on rembobine ;
+ * - jusqu'à `arrive` : le moment arrive (la télé en grand, le compteur qui monte quatre secondes, le titre) ;
+ * - `arrive` : le flash, sa figurine explose et joue sa réaction (🎙 sa voix part ici) ;
+ * - `question` : « ET TOI ? », « Tu aurais réagi comment ? » et les cinq réactions de sa page ;
+ * - `fin` : « Découvre sa réaction. Donne la tienne. », et l'adresse (visible tout du long) monte au milieu.
+ */
+export const MONTAGE = { affiche: 0.8, retour: 1.15, arrive: 2.9, question: 5.3, fin: 6.5 } as const;
 
 const FORMATS = ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
 /** 🎙 avec sa voix : l'image et le son — H.264 d'abord (ce que TikTok, Instagram et WhatsApp lisent partout), avec de l'AAC
@@ -144,17 +158,20 @@ export async function fabriquerVideoDuMoment({ moment, m, police, voix }: { mome
   const titre = moment.video.titre.length > MP.titre ? `${moment.video.titre.slice(0, MP.titre - 1)}…` : moment.video.titre;
   const systeme = `system-ui,-apple-system,"Segoe UI",sans-serif`;
 
-  // (trois temps : la télé en grand et le compteur qui monte — le flash — ma figurine qui explose ; puis « Et toi ? »)
-  const { arrive, fin: finale } = MONTAGE;
+  // 📸 (« Mon Moment », M3) l'affiche (le sommet de sa réaction : la première image) — on rembobine — la télé en grand et
+  // le compteur qui monte — le flash, sa figurine qui explose — « ET TOI ? » et les cinq réactions — la fin
+  const { affiche, retour, arrive, question, fin: finale } = MONTAGE;
   const sol = H - 205;
   const hAssise = 230;
   const hFig = 500;
   const petite = { l: W - 200, x: 100, y: 130 };
   const grande = { l: W - 32, x: 16, y: 190 };
   const debutCompte = Math.max(0, moment.t - MP.avant);
+  /** (l'affiche : sa réaction déjà posée — la bulle, ce qui jaillit encore —, sans flash ni secousse) */
+  const APRES_AFFICHE = 1.25;
 
-  /** la télé : la miniature, sa place entre la grande et la petite */
-  const tele = (k: number, s: number, sombre: number) => {
+  /** la télé : la miniature, sa place entre la grande et la petite ; `u` : le moment qui arrive (elle s'approche) */
+  const tele = (k: number, u: number, sombre: number) => {
     const l = grande.l + (petite.l - grande.l) * k;
     const x = grande.x + (petite.x - grande.x) * k;
     const y = grande.y + (petite.y - grande.y) * k;
@@ -165,7 +182,7 @@ export async function fabriquerVideoDuMoment({ moment, m, police, voix }: { mome
     c.fillStyle = "#000";
     c.fillRect(x, y, l, h);
     if (mini) {
-      const z = 1 + 0.14 * Math.min(1, s / arrive);
+      const z = 1 + 0.14 * u;
       c.drawImage(mini, x - (l * z - l) / 2, y - (h * z - h) / 2, l * z, h * z);
     }
     c.fillStyle = `rgba(0,0,0,${sombre})`;
@@ -186,9 +203,11 @@ export async function fabriquerVideoDuMoment({ moment, m, police, voix }: { mome
     c.fillText(texte, x + taille * 0.55, y + taille * 1.13);
   };
 
-  const dessiner = (ms0: number) => {
-    const s = ms0 / 1000;
-    const apres = s - arrive;
+  /**
+   * La scène : `apres` (en secondes) depuis le flash — avant (≤ 0), la télé en grand et le compteur (`u` : de 0 à 1, le
+   * moment qui arrive) ; après, sa figurine qui explose. `flash` : le flash et la secousse ; `voix` : sa bouche suit sa voix.
+   */
+  const scene = (apres: number, u: number, o: { flash: boolean; voix: boolean }) => {
     c.save();
     c.fillStyle = "#1B0A17";
     c.fillRect(0, 0, W, H);
@@ -201,7 +220,7 @@ export async function fabriquerVideoDuMoment({ moment, m, police, voix }: { mome
       c.fillRect(0, 0, W, H);
       c.globalAlpha = 1;
       // la secousse du flash
-      if (apres < 0.55) {
+      if (o.flash && apres < 0.55) {
         const amp = 16 * (1 - apres / 0.55);
         c.translate(Math.sin(apres * 95) * amp, Math.cos(apres * 70) * amp * 0.6);
       }
@@ -214,11 +233,11 @@ export async function fabriquerVideoDuMoment({ moment, m, police, voix }: { mome
     c.textBaseline = "alphabetic";
     c.fillText("ClikMe", W / 2, 96);
 
-    // 1. le moment arrive : la télé en grand, le compteur qui monte (0:26… 0:27… 0:28…)
+    // le moment arrive : la télé en grand, le compteur qui monte (0:26… 0:27… 0:28…)
     const k = sortie(apres / 0.4);
-    const t = tele(apres > 0 ? k : 0, s, apres > 0 ? 0.35 * k : 0);
+    const t = tele(apres > 0 ? k : 0, apres > 0 ? 1 : u, apres > 0 ? 0.35 * k : 0);
     if (apres <= 0) {
-      const sec = Math.min(moment.t, debutCompte + Math.floor((s / arrive) * (moment.t - debutCompte + 0.001)));
+      const sec = Math.min(moment.t, debutCompte + Math.floor(borne(u) * (moment.t - debutCompte + 0.001)));
       heure(minuteDuMoment(sec), t.x + 20, t.y + t.h - 78, 40);
     } else heure(`à ${minute}`, t.x + 18, t.y + t.h - 62, 30);
     if (titre && apres <= 0) {
@@ -228,7 +247,7 @@ export async function fabriquerVideoDuMoment({ moment, m, police, voix }: { mome
       c.fillText(titre.length > 46 ? `${titre.slice(0, 45)}…` : titre, t.x + 4, t.y + t.h + 40);
     }
 
-    // ma figurine : assise et sage, puis elle explose au flash
+    // sa figurine : assise et sage, puis elle explose au flash
     const a = apres / 0.5;
     const hAuj = a <= 0 ? hAssise : hAssise + (hFig - hAssise) * rebond(a);
     const l = (fig.width / fig.height) * hAuj;
@@ -236,7 +255,7 @@ export async function fabriquerVideoDuMoment({ moment, m, police, voix }: { mome
       // les rayons qui tournent, l'aura qui bat
       c.save();
       c.translate(W / 2, sol - hAuj * 0.45);
-      c.rotate(s * 0.9);
+      c.rotate(1.2 + apres * 0.9);
       c.globalAlpha = (m.rayons ? 0.24 : 0.14) * sortie(a);
       c.fillStyle = "#fff";
       for (let i = 0; i < 26; i++) {
@@ -247,7 +266,7 @@ export async function fabriquerVideoDuMoment({ moment, m, police, voix }: { mome
         c.fill();
       }
       c.restore();
-      const pouls = 0.92 + 0.08 * Math.sin(s * 7);
+      const pouls = 0.92 + 0.08 * Math.sin(apres * 7);
       const aura = c.createRadialGradient(W / 2, sol - hAuj * 0.5, 10, W / 2, sol - hAuj * 0.5, hAuj * 0.78 * pouls);
       aura.addColorStop(0, m.couleur);
       aura.addColorStop(0.55, `${m.couleur}66`);
@@ -262,24 +281,30 @@ export async function fabriquerVideoDuMoment({ moment, m, police, voix }: { mome
     let kx = 1;
     let ky = 1;
     // 🎙 sa voix, à partir du flash : sa bouche s'ouvre quand elle est forte (sans tête qui parle, elle bat dessus)
-    const parle = Boolean(dite && apres >= 0 && apres <= dite.duree && boucheOuverte(dite.enveloppe, apres));
+    const parle = Boolean(o.voix && dite && apres >= 0 && apres <= dite.duree && boucheOuverte(dite.enveloppe, apres));
     if (parle && !figParle) {
       ky = 1.04;
       kx = 0.985;
     }
+    // (📸 M3 : elle joue sa réaction — le fou rire la secoue, le choc la fait reculer d'un bond, la réflexion la penche)
     const g = apres - 0.55;
     if (g > 0) {
       if (m.geste === "sautille") {
         dy = -Math.abs(Math.sin(g * 7.5)) * 34;
-        rot = Math.sin(g * 7.5) * 0.05;
+        rot = m.cle === "rire" ? Math.sin(g * 9.5) * 0.085 : Math.sin(g * 7.5) * 0.05;
       } else if (m.geste === "saute") dy = -Math.abs(Math.sin(g * 6.3)) * 60;
       else if (m.geste === "flotte") dy = -Math.sin(g * 3.5) * 26;
-      else if (m.geste === "bondit" && g < 0.5) kx = ky = 1 + 0.12 * Math.sin(g * Math.PI * 2);
-      else if (m.geste === "tremble") dy = Math.sin(g * 140) * 4;
+      else if (m.geste === "bondit") {
+        if (g < 0.45) {
+          const r = Math.sin((g / 0.45) * Math.PI);
+          dy = -70 * r;
+          kx = ky = 1 - 0.1 * r;
+        } else dy = Math.sin(g * 120) * 3;
+      } else if (m.geste === "tremble") dy = Math.sin(g * 140) * 4;
       else if (m.geste === "affaisse") {
         ky = 1 - 0.07 * sortie(g / 0.9);
         dy = 14 * sortie(g / 0.9);
-      }
+      } else if (m.geste === "penche") rot = -0.1 * sortie(g / 0.7) + Math.sin(g * 2.4) * 0.025;
     }
     c.save();
     c.translate(W / 2, sol + dy);
@@ -294,7 +319,7 @@ export async function fabriquerVideoDuMoment({ moment, m, police, voix }: { mome
     c.globalAlpha = 1;
 
     if (apres > 0) {
-      // le nuage (la tristesse)
+      // le nuage (la tristesse, la réflexion)
       if (m.nuage && apres > 0.4) {
         c.globalAlpha = sortie((apres - 0.4) / 0.4);
         c.font = `90px ${systeme}`;
@@ -376,41 +401,135 @@ export async function fabriquerVideoDuMoment({ moment, m, police, voix }: { mome
     c.fillText(apres > 0 ? `${m.e} ${P.aReagi(moment.prenom, minute)}` : moment.prenom, W / 2, H - 150);
 
     // le flash
-    if (apres > 0 && apres < 0.35) {
+    if (o.flash && apres > 0 && apres < 0.35) {
       c.fillStyle = `rgba(255,255,255,${0.95 * (1 - apres / 0.35)})`;
       c.fillRect(-40, -40, W + 80, H + 80);
     }
-
-    // 3. la fin : « Et toi, tu réagis comment ? » et l'adresse
-    const f = (s - finale) / 0.3;
-    if (f > 0) {
-      c.fillStyle = `rgba(27,10,23,${0.82 * sortie(f)})`;
-      c.fillRect(-40, -40, W + 80, H + 80);
-      c.save();
-      c.globalAlpha = sortie(f);
-      c.translate(W / 2, H / 2 - 80);
-      const kf = 0.85 + 0.15 * rebond(f);
-      c.scale(kf, kf);
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillStyle = "#fff";
-      c.font = `76px ${police}, ${systeme}`;
-      lignes(c, P.etToi.toUpperCase(), W - 120).forEach((x, i, tout) => c.fillText(x, 0, (i - (tout.length - 1) / 2) * 82));
-      c.restore();
-    }
-    c.globalAlpha = 1;
-    c.textAlign = "center";
-    c.textBaseline = "alphabetic";
-    c.font = `800 30px ${systeme}`;
-    const al = c.measureText(adresse).width + 48;
-    c.fillStyle = "#FF2E9A";
-    arrondi(c, (W - al) / 2, H - 112, al, 56, 28);
-    c.fill();
-    c.fillStyle = "#fff";
-    c.fillText(adresse, W / 2, H - 74);
     c.restore();
   };
 
+  /** ⏪ on rembobine (`k` : de 0 à 1) : des traits blancs qui filent, le signe au milieu */
+  const rembobine = (k: number) => {
+    const a = Math.sin(borne(k) * Math.PI);
+    c.save();
+    c.fillStyle = `rgba(255,255,255,${0.1 * a})`;
+    c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 9; i++) {
+      c.fillStyle = `rgba(255,255,255,${0.2 * a})`;
+      c.fillRect(0, (i * 157 + k * 900) % H, W, 5 + (i % 3) * 4);
+    }
+    c.globalAlpha = a;
+    c.fillStyle = "#fff";
+    c.translate(W / 2, H / 2 - 60);
+    for (const dx of [-8, 62]) {
+      c.beginPath();
+      c.moveTo(dx - 70, 0);
+      c.lineTo(dx, -52);
+      c.lineTo(dx, 52);
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
+  };
+
+  /** 📸 (M3) « ET TOI ? », « Tu aurais réagi comment ? », les cinq réactions qui sautent l'une après l'autre ; puis la fin */
+  const etToi = (s: number) => {
+    const q = (s - question) / 0.3;
+    if (q <= 0) return;
+    c.save();
+    c.fillStyle = `rgba(27,10,23,${0.86 * sortie(q)})`;
+    c.fillRect(-40, -40, W + 80, H + 80);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    // « ET TOI ? »
+    c.save();
+    c.globalAlpha = sortie(q);
+    c.translate(W / 2, H / 2 - 250);
+    const kq = 0.7 + 0.3 * rebond(q);
+    c.scale(kq, kq);
+    c.rotate(-0.04);
+    c.fillStyle = "#fff";
+    c.font = `128px ${police}, ${systeme}`;
+    c.fillText(P.etToiCourt.toUpperCase(), 0, 0);
+    c.restore();
+    // « Tu aurais réagi comment ? »
+    const q2 = (s - question - 0.25) / 0.3;
+    if (q2 > 0) {
+      c.globalAlpha = sortie(q2);
+      c.fillStyle = m.couleur;
+      c.font = `56px ${police}, ${systeme}`;
+      lignes(c, P.commentToi.toUpperCase(), W - 100).forEach((x, i, tout) => c.fillText(x, W / 2, H / 2 - 120 + (i - (tout.length - 1) / 2) * 62));
+      c.globalAlpha = 1;
+    }
+    // les cinq réactions (celle de son ami, à sa couleur)
+    const R = 52;
+    const pas = R * 2 + 18;
+    CHOIX_REPONSE.forEach((e, i) => {
+      const p = (s - question - 0.5 - i * 0.09) / 0.32;
+      if (p <= 0) return;
+      const x = W / 2 + (i - 2) * pas;
+      const y = H / 2 + 30;
+      const kr = rebond(p);
+      c.save();
+      c.translate(x, y);
+      c.scale(kr, kr);
+      c.globalAlpha = sortie(p * 2);
+      c.beginPath();
+      c.arc(0, 0, R, 0, Math.PI * 2);
+      c.fillStyle = e === m.cle ? m.couleur : "rgba(255,255,255,.16)";
+      c.fill();
+      c.font = `58px ${systeme}`;
+      c.fillStyle = "#fff";
+      c.fillText(MOMENTS[e].e, 0, 4);
+      c.restore();
+    });
+    // la fin : « Découvre sa réaction. Donne la tienne. », « Léa · sa réaction à 0:03 »
+    const f = (s - finale) / 0.35;
+    if (f > 0) {
+      c.globalAlpha = sortie(f);
+      c.fillStyle = "#FFF4E6";
+      c.font = `800 40px ${systeme}`;
+      lignes(c, P.decouvre, W - 120).forEach((x, i, tout) => c.fillText(x, W / 2, H / 2 + 170 + (i - (tout.length - 1) / 2) * 50));
+      c.fillStyle = "rgba(255,244,230,.7)";
+      c.font = `600 30px ${systeme}`;
+      c.fillText(P.saReaction(moment.prenom, minute), W / 2, H / 2 + 262);
+    }
+    c.restore();
+  };
+
+  /** l'adresse du moment, visible tout du long ; à la fin, elle monte au milieu et grandit */
+  const adresseDuMoment = (s: number) => {
+    const f = sortie((s - finale) / 0.45);
+    const y = H - 84 + (H / 2 + 345 - (H - 84)) * f;
+    const k = (1 + 0.3 * f) * (f > 0.99 ? 1 + 0.035 * Math.sin((s - finale) * 6) : 1);
+    c.save();
+    c.translate(W / 2, y);
+    c.scale(k, k);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.font = `800 30px ${systeme}`;
+    const al = c.measureText(adresse).width + 48;
+    c.fillStyle = "#FF2E9A";
+    arrondi(c, -al / 2, -28, al, 56, 28);
+    c.fill();
+    c.fillStyle = "#fff";
+    c.fillText(adresse, 0, 2);
+    c.restore();
+  };
+
+  const dessiner = (ms0: number) => {
+    const s = ms0 / 1000;
+    if (s < affiche) scene(APRES_AFFICHE + s * 0.35, 1, { flash: false, voix: false });
+    else if (s < retour) {
+      // (sa réaction se rembobine : elle se rassoit, la télé revient en grand)
+      const k = (s - affiche) / (retour - affiche);
+      scene((APRES_AFFICHE + affiche * 0.35) * (1 - k), 1, { flash: false, voix: false });
+      rembobine(k);
+    } else if (s < arrive) scene(s - arrive, (s - retour) / (arrive - retour), { flash: false, voix: false });
+    else scene(s - arrive, 1, { flash: true, voix: true });
+    etToi(s);
+    adresseDuMoment(s);
+  };
   dessiner(0);
   const filmee = (toile as HTMLCanvasElement & { captureStream: (ips?: number) => MediaStream }).captureStream(ips);
   // (🎙 sa voix : une piste de son à côté de l'image)
