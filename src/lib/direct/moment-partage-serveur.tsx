@@ -28,6 +28,7 @@ import type { Habitant } from "./habitant";
 import { SEAU_FIGURINES, deposer, ecrireJson, lireJson, oublierAdresse, prenomDe, telecharger } from "./ma-figurine-serveur";
 import { figurineDuJourEnImage, vueDuDouble } from "./image-du-double-serveur";
 import { MOMENTS, motDuMoment, type Moment } from "./grands-moments";
+import { CHOIX_REPONSE } from "./moment-reponses";
 import { MOMENT_PARTAGE as MP, PHRASES_MOMENT as P, adresseCourte, cleMomentValide, idMomentValide, idVideoValide, minuteDuMoment, type MomentPartage } from "./moment-partage";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -222,7 +223,7 @@ export async function creerMoment(supabase: Supabase, moi: Habitant, p: Record<s
 async function effacerBrouillon(supabase: Supabase, h: string, id: string): Promise<void> {
   const f = await lireJson<{ h?: string; brouillon?: boolean }>(supabase, cheminFiche(id)).catch(() => ({}) as { h?: string; brouillon?: boolean });
   if (f.h !== h || !f.brouillon) return;
-  const chemins = [cheminFiche(id), cheminImageMoment(id), cheminFigurineMoment(id), cheminParleMoment(id)];
+  const chemins = [cheminFiche(id), cheminImageMoment(id), cheminFigurineMoment(id), cheminParleMoment(id), cheminApercuMoment(id)];
   for (const c of chemins) oublierAdresse(c);
   await Promise.resolve(supabase.storage.from(SEAU_FIGURINES).remove(chemins)).catch(() => undefined);
 }
@@ -287,10 +288,22 @@ export async function imageDeMoment(supabase: Supabase, id: unknown, quoi: "imag
 
 /**
  * 🔗 L'aperçu du lien (WhatsApp, Messenger, iMessage…) : 1200 × 630 en JPEG, moins de 300 Ko. WhatsApp n'affiche pas
- * l'image story (1080 × 1920, plus d'un mégaoctet) : il ne gardait que le texte. Ici, l'image story entière au centre,
- * sur elle-même agrandie et floutée.
+ * l'image story (1080 × 1920, plus d'un mégaoctet) : il ne gardait que le texte.
+ *
+ * 📸 (« Mon Moment », lot M3, 30 novembre 2026) une carte faite pour lui, qui annonce « Et toi ? » : à gauche la vidéo
+ * (sa miniature officielle, « à 0:03 », son titre), à droite sa figurine en pleine réaction (la tête de l'émotion, son
+ * aura, sa bulle), « Léa a réagi à 0:03 », « Et toi, tu aurais réagi comment ? » et les cinq réactions à toucher sur sa
+ * page (dessinées : pas d'émoji dans l'image). Faite juste après l'envoi (`preparerApercuMoment`, après la réponse de
+ * la route), gardée (`moments/<id>-apercu.jpg`) ; sinon à la première demande. Sans sa figurine seule (un moment d'avant
+ * le lot R4) : l'image story au centre, sur elle-même floutée, comme avant.
  */
 export async function apercuDeMoment(supabase: Supabase, id: unknown): Promise<Buffer | null> {
+  const m = await lireMoment(supabase, id);
+  if (!m) return null;
+  const garde = await telecharger(supabase, cheminApercuMoment(m.id)).catch(() => null);
+  if (garde) return garde;
+  const fait = await preparerApercuMoment(supabase, m.id, m).catch(() => null);
+  if (fait) return fait;
   const png = await imageDeMoment(supabase, id);
   if (!png) return null;
   const [L, H] = [APERCU.largeur, APERCU.hauteur];
@@ -302,6 +315,156 @@ export async function apercuDeMoment(supabase: Supabase, id: unknown): Promise<B
     .toBuffer();
 }
 export const APERCU = { largeur: 1200, hauteur: 630 } as const;
+/** 📸 (M3) l'aperçu du lien, gardé : il part avec le moment (le balayage emporte `moments/<id>-…`) */
+export const cheminApercuMoment = (id: string) => `${DOSSIER}/${id}-apercu.jpg`;
+
+/**
+ * 📸 (M3) L'aperçu qui annonce « Et toi ? », fait et gardé : sa figurine seule (gardée à la création), la miniature de
+ * la vidéo, les polices. Rien : le moment est inconnu, ou sa figurine seule n'est pas là.
+ */
+export async function preparerApercuMoment(supabase: Supabase, id: string, connu?: MomentPartage): Promise<Buffer | null> {
+  const m = connu ?? (await lireMoment(supabase, id));
+  if (!m) return null;
+  const mini = miniature(m.video.id);
+  const polices = policesClikme();
+  void mini.catch(() => null);
+  void polices.catch(() => null);
+  const png = await telecharger(supabase, cheminFigurineMoment(m.id)).catch(() => null);
+  if (!png) return null;
+  const meta = await sharp(png).metadata();
+  if (!meta.width || !meta.height) return null;
+  const jpg = await carteApercu({ m: MOMENTS[m.e], mot: m.mot, prenom: m.prenom, video: m.video, t: m.t, fig: { png, largeur: meta.width, hauteur: meta.height }, mini, polices });
+  await deposer(supabase, cheminApercuMoment(m.id), jpg, "image/jpeg");
+  return jpg;
+}
+
+/**
+ * (les cinq réactions de « Et toi ? », dessinées : un visage rond, ou le cœur — en listes, jamais en fragments : le
+ * dessin de `next/og` ne les lit pas dans un SVG)
+ */
+function Visage({ e, t }: { e: Moment["cle"]; t: number }) {
+  const trait = { stroke: "#3B2412", strokeWidth: 3.6, strokeLinecap: "round" as const, fill: "none" };
+  const larme = (k: string, x: number, y: number) => <path key={k} d={`M${x} ${y}c0 0-5 7-5 10a5 5 0 0 0 10 0c0-3-5-10-5-10z`} fill="#5BC0FF" />;
+  if (e === "coeur")
+    return (
+      <svg viewBox="0 0 64 64" width={t} height={t}>
+        <path d="M32 56L10 34C2 26 6 11 18 11C24 11 29 15 32 19C35 15 40 11 46 11C58 11 62 26 54 34Z" fill="#FF3B6E" />
+      </svg>
+    );
+  const traits =
+    e === "rire"
+      ? [<path key="y" d="M15 27q6-8 12 0M37 27q6-8 12 0" {...trait} />, <path key="b" d="M15 36h34a17 17 0 0 1-34 0z" fill="#3B2412" />, <path key="d" d="M18 36h28v4h-28z" fill="#FFFFFF" />, larme("l1", 8, 26), larme("l2", 56, 26)]
+      : e === "choc"
+        ? [
+            <path key="s" d="M14 15q7-6 13-1M37 14q6-5 13 1" {...trait} />,
+            <circle key="o1" cx="21" cy="26" r="7" fill="#FFFFFF" stroke="#3B2412" strokeWidth="2" />,
+            <circle key="o2" cx="43" cy="26" r="7" fill="#FFFFFF" stroke="#3B2412" strokeWidth="2" />,
+            <circle key="p1" cx="21" cy="26" r="3" fill="#3B2412" />,
+            <circle key="p2" cx="43" cy="26" r="3" fill="#3B2412" />,
+            <ellipse key="b" cx="32" cy="47" rx="7" ry="9.5" fill="#3B2412" />,
+          ]
+        : e === "reflexion"
+          ? [<path key="s" d="M16 20h11M37 15q6-5 12 0" {...trait} />, <circle key="p1" cx="22" cy="27" r="3.4" fill="#3B2412" />, <circle key="p2" cx="43" cy="25" r="3.4" fill="#3B2412" />, <path key="b" d="M23 46L42 41" {...trait} />]
+          : [<path key="s" d="M15 22L27 18M37 18L49 22" {...trait} />, <circle key="p1" cx="21" cy="28" r="3.2" fill="#3B2412" />, <circle key="p2" cx="43" cy="28" r="3.2" fill="#3B2412" />, <path key="b" d="M21 49q11-10 22 0" {...trait} />, larme("l", 19, 33)];
+  return (
+    <svg viewBox="0 0 64 64" width={t} height={t}>
+      <circle cx="32" cy="32" r="29" fill="#FFC83D" stroke="#E3A11E" strokeWidth="2" />
+      {traits}
+    </svg>
+  );
+}
+
+/** (ce qui jaillit autour de sa figurine, sur l'aperçu : loin de sa bulle) */
+const DECOR_APERCU: readonly [number, number, number, number][] = [
+  [1118, 36, 48, 14],
+  [1136, 246, 40, -10],
+  [652, 262, 40, 8],
+  [1046, 330, 30, -6],
+  [704, 344, 26, 20],
+];
+
+/** (une image en `data:` recadrée à la taille voulue) */
+async function recadrer(d: string | null, l: number, h: number): Promise<string | null> {
+  if (!d) return null;
+  try {
+    const jpg = await sharp(Buffer.from(d.slice(d.indexOf(",") + 1), "base64"))
+      .resize(l, h, { fit: "cover" })
+      .jpeg({ quality: 80 })
+      .toBuffer();
+    return `data:image/jpeg;base64,${jpg.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
+async function carteApercu(o: { m: Moment; mot: string; prenom: string; video: { id: string; titre: string }; t: number; fig: { png: Buffer; largeur: number; hauteur: number }; mini: Promise<string | null>; polices: ReturnType<typeof policesClikme> }): Promise<Buffer> {
+  const { largeur: L, hauteur: H } = APERCU;
+  const moitie = L / 2;
+  const [mini, polices] = await Promise.all([o.mini.then((d) => recadrer(d, moitie, H)), o.polices]);
+  const minute = minuteDuMoment(o.t);
+  const c = o.m.couleur;
+  // (sa figurine : 360 de haut au plus, posée à 392, au milieu de la moitié droite)
+  const FIG = { h: 360, lMax: 420, bas: 392, x: 930 };
+  const k = Math.min(FIG.h / o.fig.hauteur, FIG.lMax / o.fig.largeur);
+  const [fl, fh] = [Math.round(o.fig.largeur * k), Math.round(o.fig.hauteur * k)];
+  const titre = [...o.video.titre].length > 70 ? `${[...o.video.titre].slice(0, 69).join("")}…` : o.video.titre;
+  const longue = [...o.mot].length > 12;
+  const carte = new ImageResponse(
+    (
+      <div style={{ width: L, height: H, display: "flex", position: "relative", fontFamily: "Poppins", color: "#FFF4E6", backgroundColor: "#1B0A17" }}>
+        {/* à gauche : la vidéo — sa miniature officielle, l'heure, son titre */}
+        <div style={{ position: "absolute", left: 0, top: 0, width: moitie, height: H, display: "flex", backgroundColor: "#000" }}>
+          {mini ? (
+            // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+            <img src={mini} width={moitie} height={H} style={{ position: "absolute", left: 0, top: 0 }} />
+          ) : (
+            <div style={{ position: "absolute", left: moitie / 2 - 64, top: H / 2 - 64, width: 128, height: 128, borderRadius: 64, backgroundColor: "rgba(255,255,255,0.14)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <svg viewBox="0 0 24 24" width={64} height={64}>
+                <path d="M8 4.8v14.4a1.2 1.2 0 0 0 1.8 1l11.4-7.2a1.2 1.2 0 0 0 0-2L9.8 3.8A1.2 1.2 0 0 0 8 4.8Z" fill="#FFF4E6" />
+              </svg>
+            </div>
+          )}
+          <div style={{ position: "absolute", left: 0, bottom: 0, width: moitie, height: 320, backgroundImage: "linear-gradient(180deg, rgba(27,10,23,0) 0%, rgba(27,10,23,0.94) 100%)" }} />
+          <div style={{ position: "absolute", left: 28, top: 26, display: "flex", padding: "6px 18px", borderRadius: 999, backgroundColor: "rgba(27,10,23,0.8)", fontSize: 30, fontWeight: 800 }}>
+            <span>Clik</span>
+            <span style={{ color: "#FF2E9A" }}>Me</span>
+          </div>
+          <div style={{ position: "absolute", left: 28, bottom: titre ? 116 : 34, display: "flex", padding: "6px 22px", borderRadius: 16, backgroundColor: "#FF2E9A", color: "#FFFFFF", fontSize: 40, fontWeight: 800 }}>{`à ${minute}`}</div>
+          {titre ? <div style={{ position: "absolute", left: 28, bottom: 28, width: moitie - 56, height: 72, display: "flex", fontSize: 26, fontWeight: 600, lineHeight: 1.3, color: "#F2DCE8", overflow: "hidden" }}>{titre}</div> : null}
+        </div>
+        {/* à droite : son aura, ce qui jaillit (sa figurine est posée ensuite, par `sharp`) */}
+        <div style={{ position: "absolute", left: FIG.x - 300, top: FIG.bas - FIG.h / 2 - 300, width: 600, height: 600, borderRadius: 300, backgroundImage: `radial-gradient(circle, ${c} 0%, ${c}88 30%, ${c}00 68%)` }} />
+        {DECOR_APERCU.map(([x, y, t, r], i) => (
+          <svg key={i} viewBox="-2 -2 28 28" width={t} height={t} style={{ position: "absolute", left: x, top: y, transform: `rotate(${r}deg)` }}>
+            <path d={FORME[o.m.cle]} fill={i % 3 === 2 ? "#FFF4E6" : c} />
+          </svg>
+        ))}
+        {/* sa bulle, qui déborde sur la vidéo */}
+        <div style={{ position: "absolute", left: 548, top: 44, display: "flex", transform: "rotate(-5deg)" }}>
+          <div style={{ display: "flex", maxWidth: 280, padding: "8px 20px", borderRadius: 22, border: "5px solid #1B0A17", backgroundColor: c, color: "#1B0A17", fontSize: longue ? 30 : 42, fontWeight: 800, lineHeight: 1.05, textAlign: "center", boxShadow: "6px 7px 0 #1B0A17" }}>{o.mot}</div>
+        </div>
+        {/* qui, et la question : les cinq réactions à toucher sur sa page */}
+        <div style={{ position: "absolute", left: moitie + 24, top: 402, width: moitie - 48, display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <div style={{ display: "flex", fontSize: 26, fontWeight: 600, color: "#E6CFDC" }}>{P.aReagi(o.prenom, minute)}</div>
+          <div style={{ display: "flex", marginTop: 4, fontSize: 38, fontWeight: 800, lineHeight: 1.12, textAlign: "center" }}>{P.etToiLien}</div>
+          <div style={{ display: "flex", marginTop: 14 }}>
+            {CHOIX_REPONSE.map((e) => (
+              <div key={e} style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 62, height: 62, margin: "0 7px", borderRadius: 31, backgroundColor: e === o.m.cle ? c : "rgba(255,255,255,0.12)" }}>
+                <Visage e={e} t={46} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    ),
+    { width: L, height: H, fonts: polices },
+  );
+  const [fond, figure] = await Promise.all([carte.arrayBuffer().then((b) => Buffer.from(b)), sharp(o.fig.png).resize(fl, fh, { fit: "fill" }).png().toBuffer()]);
+  return sharp(fond)
+    .composite([{ input: figure, left: Math.round(FIG.x - fl / 2), top: FIG.bas - fh }])
+    .jpeg({ quality: 84, mozjpeg: true })
+    .toBuffer();
+}
 
 /** 🎬 (lot R5) La miniature de sa vidéo, relayée (pour la dessiner sur le téléphone) ; rien : inconnu, ou pas de miniature. */
 export async function miniatureDeMoment(supabase: Supabase, id: unknown): Promise<Buffer | null> {

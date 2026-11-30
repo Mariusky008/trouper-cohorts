@@ -95,7 +95,7 @@ la scène n'était pas compris. À la place :
 - **L'aperçu du lien** (WhatsApp, iMessage…) : `/api/direct/moment/<id>/apercu`, 1200 × 630 en JPEG (~30 Ko). L'image
   story (plus d'un mégaoctet) n'était pas affichée par WhatsApp, qui ne gardait que le texte.
 
-## 6. La vidéo de ma réaction, en montage (27 novembre, V1)
+## 6. La vidéo de ma réaction, en montage (27 novembre, V1 ; refaite pour « Mon Moment », section 11)
 
 marius trouvait la vidéo de 4 s presque pareille que l'image. Choisi : un vrai montage, puis sa voix (V2, maquette d'abord).
 V1 (`video-du-moment.ts`, `MONTAGE`) dure 5 s :
@@ -118,8 +118,8 @@ pas lisible depuis la session qui l'a codé : le plan suivait cette doc).
 - **Le micro** : un toucher, et il écoute (« Parle ! 3 s », le compte qui descend, « ■ C'est dit » pour finir avant) ; au
   bout de 3 s, il s'arrête tout seul (`VOIX_MOMENT`, `lib/direct/moment-partage.ts` : 3 s au plus, 0,5 s au moins —
   sinon « Je n'ai rien entendu : recommence »). Micro refusé : « Le micro n'a pas répondu : autorise-le… ».
-- **La vidéo refaite** (« Ta voix entre dans la vidéo… », 5 s : le téléphone la filme en temps réel) : sa voix part au
-  flash (1,6 s), quand sa figurine explose. Puis « Avec ta voix ✓ », « ▶ Réécouter » (du début, avec le son),
+- **La vidéo refaite** (« Ta voix entre dans la vidéo… », 5 s, 7,8 s depuis le lot M3 : le téléphone la filme en temps
+  réel) : sa voix part au flash (1,6 s ; 2,9 s depuis le lot M3), quand sa figurine explose. Puis « Avec ta voix ✓ », « ▶ Réécouter » (du début, avec le son),
   « ↺ Recommencer », « Sans ma voix » (la vidéo muette revient). C'est elle qui part dans WhatsApp, Story, TikTok, Autre
   et Enregistrer.
 - **Sa bouche suit sa voix** : à la création du moment, le serveur garde aussi sa figurine bouche ouverte (sa tête qui
@@ -232,4 +232,55 @@ accord (« oui je suis d'accord avec toi ») : un **moment**, pas une vidéo ent
   « ↻ Revoir », « Et toi ? », la réponse, revenu, changer d'avis, la page de Léa ;
 - `essai-mon-compte-route.mjs` : les réponses partent avec le compte.
 
-**Reste (M3)** : l'aperçu du lien qui annonce « Et toi ? », et la vidéo verticale de 4 à 10 secondes autour de la réaction.
+**M3** : section 11.
+
+## 11. 📸 « Mon Moment », lot M3 : le lien qui annonce « Et toi ? », le clip vertical refait (30 novembre 2026)
+
+La réflexion validée par le propriétaire : **deux partages, chacun son rôle**. Le lien, pour WhatsApp (un proche :
+« regarde ma réaction », il répond) ; le clip, pour TikTok, Instagram et les stories (tout le monde : il doit se
+comprendre sans toucher, la marque et l'adresse visibles tout du long). Les images d'une vidéo YouTube ne vont jamais
+dans un fichier : seule sa miniature officielle, comme avant.
+
+**WhatsApp envoie le lien** (`envoyer-moment.tsx`) : le bouton WhatsApp de « Envoie ta réaction » ouvre WhatsApp avec le
+lien, plus le fichier (un fichier se télécharge et ne mène nulle part ; le lien montre son grand aperçu, et un toucher
+rejoue le moment). Le texte pose la question : « J'ai réagi à 0:10 😂 Et toi, tu aurais réagi comment ? 👉 <lien> ».
+Story, TikTok et Autre partagent toujours le fichier (Autre : la feuille du téléphone, qui sait aussi l'envoyer à
+WhatsApp). La feuille le dit : « WhatsApp envoie le lien : ton ami revoit le moment et te répond. Story et TikTok :
+l'adresse est écrite dessus. »
+
+**L'aperçu du lien** (`apercuDeMoment`, `preparerApercuMoment`, `moment-partage-serveur.tsx`) : une carte à lui,
+1200 × 630 en JPEG (environ 60 Ko), à la place de l'image story réduite :
+- à gauche, la vidéo : sa miniature officielle, « ClikMe », « à 0:10 » et son titre ;
+- à droite, sa figurine en pleine réaction (la tête de l'émotion), son aura, ce qui jaillit, et sa bulle, qui déborde
+  sur la vidéo ;
+- dessous, « Léa a réagi à 0:10 », « Et toi, tu aurais réagi comment ? » et les cinq réactions de sa page (dessinées :
+  pas d'émoji dans l'image), la sienne sur sa couleur ;
+- la page dit aussi « Et toi ? » à WhatsApp : son titre « 😂 Léa a réagi à 0:10. Et toi ? », sa description « « Le
+  titre » · Regarde le moment, puis dis comment tu aurais réagi : pas besoin de compte. ».
+
+Elle se fait **juste après l'envoi** (la route la prépare après sa réponse, `after`), avant que WhatsApp ne vienne la
+chercher, et se garde (`moments/<id>-apercu.jpg`, qui part avec le moment). Sinon, à la première demande. Un moment
+d'avant le lot R4 (sans sa figurine seule) garde l'ancien aperçu (l'image story au centre, sur elle-même floutée). Un
+brouillon n'en a pas. (Le dessin de `next/og` ne lit pas un fragment React dans un SVG : les visages sont des listes.)
+
+**Le clip vertical refait** (`video-du-moment.ts`, `MONTAGE`) : 7,8 s (de 4 à 10 s autour de la réaction), toujours
+fabriqué par le téléphone :
+1. **l'affiche** (0 à 0,8 s) : le sommet de sa réaction, sa bulle, ce qui jaillit — **la première image**, celle qu'on
+   voit dans le fil de TikTok ou d'Instagram, et sur WhatsApp avant de toucher ;
+2. **⏪ on rembobine** (0,8 à 1,15 s) : sa réaction repart à l'envers, des traits blancs filent ;
+3. **le moment arrive** (jusqu'à 2,9 s) : la télé en grand qui s'approche, le compteur qui monte quatre secondes, le
+   titre (la phrase qui situe) ;
+4. **le flash** (2,9 s) : sa figurine explose et **joue** sa réaction — le fou rire la secoue, le choc la fait reculer
+   d'un bond, la réflexion la penche, la tristesse l'affaisse… ; 🎙 sa voix part ici (« Dis-le ») ;
+5. **« ET TOI ? »** (5,3 s), « Tu aurais réagi comment ? » et les cinq réactions qui sautent l'une après l'autre (la
+   sienne sur sa couleur) ;
+6. **la fin** (6,5 s) : « Découvre sa réaction. Donne la tienne. », « Léa · sa réaction à 0:10 », et l'adresse — en
+   bas tout du long — monte au milieu et grandit.
+
+**Les essais** :
+- `essai-moment-apercu-route.mjs` (nouveau) : l'aperçu se fait juste après l'envoi et se garde ; 1200 × 630, léger ;
+  sa figurine à droite, les cinq réactions (la sienne à sa couleur) ; le titre et la description « Et toi ? » ; un moment
+  d'avant le lot M3 (à la première demande, puis gardé) ; plus ancien (l'image story) ; un brouillon, un inconnu : rien ;
+- `navigateur/salons-ouverts.mjs` : WhatsApp ouvre le lien avec la question ; la première image du clip est le sommet de
+  sa réaction ; il dure 7,8 s ; sa voix arrive au flash (rien avant 2,7 s) ; le lien annonce « Et toi ? » et sa carte
+  fait 1200 × 630 (gardée avec les captures).

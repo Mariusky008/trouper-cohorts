@@ -70,7 +70,7 @@ export const PHRASES_MOMENT = {
   aLaMinute: (minute: string) => `à ${minute}`,
   envoyerAmi: "Envoyer à un ami",
   titre: "Envoie ta réaction",
-  sousTitre: (minute: string) => `Ton ami voit ta figurine réagir à ${minute}, et peut revoir le moment.`,
+  sousTitre: (minute: string) => `Ton ami revoit le moment avec ta figurine à ${minute}, puis te dit comment il aurait réagi.`,
   image: "Image",
   videoCourte: "Vidéo",
   prepare: "Je prépare ton image…",
@@ -87,19 +87,27 @@ export const PHRASES_MOMENT = {
   copie: "Lien copié ✓",
   /** la vidéo de 4 secondes (lot R5) */
   videoPrepare: "Je fais ta vidéo…",
-  /** le texte qui part avec l'image */
-  texte: (minute: string) => `J’ai réagi à ${minute} 👉`,
+  /** le texte qui part avec l'image ; 📸 (M3) il pose la question */
+  texte: (minute: string, e: string) => `J’ai réagi à ${minute} ${e} Et toi, tu aurais réagi comment ? 👉`,
   /** sur l'image et sur la page */
   aReagi: (prenom: string, minute: string) => `${prenom} a réagi à ${minute}`,
-  /** la fin de la vidéo de ma réaction */
-  etToi: "Et toi, tu réagis comment ?",
+  /** 📸 (M3) la fin de la vidéo de ma réaction : « ET TOI ? », la question, les cinq réactions, puis la fin */
+  etToiCourt: "Et toi ?",
+  commentToi: "Tu aurais réagi comment ?",
+  decouvre: "Découvre sa réaction. Donne la tienne.",
+  saReaction: (prenom: string, minute: string) => `${prenom} · sa réaction à ${minute}`,
+  /** 📸 (M3) l'aperçu du lien (WhatsApp, iMessage…) : il annonce « Et toi ? » */
+  etToiLien: "Et toi, tu aurais réagi comment ?",
+  titreLien: (e: string, prenom: string, minute: string) => `${e} ${prenom} a réagi à ${minute}. Et toi ?`,
+  descriptionLien: "Regarde le moment, puis dis comment tu aurais réagi : pas besoin de compte.",
   regarde: "Regarde le moment avec ta figurine",
   voirYouTube: (minute: string) => `▶ Voir à ${minute} sur YouTube`,
   /** 📸 (M1) la vidéo s'est arrêtée quatre secondes après sa réaction */
   revoirEncore: "↻ Revoir",
   reagis: "✨ Réagis avec ta figurine",
   efface: "Ce moment s’est effacé (au bout de trente jours).",
-  aide: "Instagram et TikTok gardent l’image : l’adresse est écrite dessus.",
+  /** 📸 (M3) WhatsApp envoie le lien (son aperçu annonce « Et toi ? ») ; Story et TikTok, le fichier */
+  aide: "WhatsApp envoie le lien : ton ami revoit le moment et te répond. Story et TikTok : l’adresse est écrite dessus.",
   trop: "Vingt images par jour : reviens demain 🙂",
   sansFigurine: "Il faut d’abord ta figurine.",
   /** (📸 le brouillon n'est plus là : le téléphone refait l'image) */

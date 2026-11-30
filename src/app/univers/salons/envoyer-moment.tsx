@@ -8,9 +8,11 @@
  *   (`preparerMoment`, un brouillon que la feuille garde d'un appel) ; sinon à l'ouverture de la feuille, comme avant ;
  *   le téléphone, s'il sait filmer, en fait aussi la vidéo de
  *   4 secondes (`video-du-moment.ts`) pendant qu'on regarde l'image : « Image | Vidéo 4 s » ;
- * - un grand aperçu, puis WhatsApp, Story, TikTok, Autre : la feuille de partage du téléphone, AVEC le fichier (un site
- *   ne peut pas ouvrir lui-même la story d'Instagram ou TikTok : on y choisit l'appli). Sans feuille de partage pour un
- *   fichier (un ordinateur) : WhatsApp envoie le lien (son aperçu montre l'image), les autres enregistrent le fichier ;
+ * - un grand aperçu, puis WhatsApp, Story, TikTok, Autre. 📸 (« Mon Moment », M3) WhatsApp envoie le LIEN : son
+ *   aperçu annonce « Et toi ? », un toucher rejoue le moment et son ami répond sans compte (un fichier, lui, ne mène
+ *   nulle part). Story, TikTok, Autre : la feuille de partage du téléphone, AVEC le fichier (un site ne peut pas ouvrir
+ *   lui-même la story d'Instagram ou TikTok : on y choisit l'appli) ; sans feuille de partage pour un fichier (un
+ *   ordinateur), ils l'enregistrent ;
  * - « Enregistrer », « Copier le lien ». Rien n'est envoyé sans un toucher ;
  * - 🎙 « Dis-le » (V2, validé le 28/11), côté « Vidéo » : trois secondes de sa voix au micro ; le téléphone refait la vidéo
  *   avec elle, posée au flash (sa bouche la suit) ; « ▶ Réécouter », « ↺ Recommencer », « Sans ma voix ». Sa voix ne part
@@ -79,7 +81,7 @@ export function EnvoyerMoment({ demande, brouillon }: Envoi) {
   const sonDuTelephone = useRef<AudioContext | null>(null);
   const apercu = useRef<HTMLVideoElement>(null);
   const minute = minuteDuMoment(demande.t);
-  const texte = P.texte(minute);
+  const texte = P.texte(minute, MOMENTS[demande.e].e);
 
   useEffect(() => {
     let fini = false;
@@ -216,10 +218,11 @@ export function EnvoyerMoment({ demande, brouillon }: Envoi) {
   const choisi = (p: Pret): Fichier | null => (enVideo && video && video !== "prepare" ? (videoVoix ?? video) : p.fichier);
 
   async function envoyer(p: Pret, vers: "whatsapp" | "story" | "tiktok" | "autre") {
+    // (📸 M3 : WhatsApp, le lien — son aperçu annonce « Et toi ? », un toucher rejoue le moment)
+    if (vers === "whatsapp") return void window.open(lienWhatsApp(texte, p.lien), "_blank", "noopener");
     const f = choisi(p);
     try {
       if (f && peutPartager(f.fichier)) return void (await navigator.share({ files: [f.fichier], text: `${texte} ${p.lien}` }));
-      if (vers === "whatsapp") return void window.open(lienWhatsApp(texte, p.lien), "_blank", "noopener");
       if (vers === "autre" && navigator.share) return void (await navigator.share({ text: texte, url: p.lien }));
     } catch {
       return; /* (la feuille fermée sans rien choisir) */

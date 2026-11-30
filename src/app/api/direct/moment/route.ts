@@ -7,10 +7,12 @@
 // POST { video, titre, t, e, mot?, preparer: true } → { brouillon } : la même image, préparée, montrée à personne.
 // POST { garder: <id> }                            → { moment, image, lien } : « Envoyer ta réaction » la garde ; 404 :
 //                                                    elle n'est plus là (le téléphone la refait comme avant).
-import { NextResponse } from "next/server";
+// 📸 (« Mon Moment », M3) un moment envoyé : son aperçu du lien (« Et toi ? ») se fait juste après la réponse, avant
+// que WhatsApp ne vienne le chercher.
+import { NextResponse, after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { creerMoment, garderMoment } from "@/lib/direct/moment-partage-serveur";
+import { creerMoment, garderMoment, preparerApercuMoment } from "@/lib/direct/moment-partage-serveur";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,5 +28,7 @@ export async function POST(req: Request) {
   const r = p.garder !== undefined ? await garderMoment(supabase, moi, p.garder, origine) : await creerMoment(supabase, moi, p, origine, { brouillon: p.preparer === true });
   if (r.error !== undefined) return NextResponse.json({ error: r.error }, { status: r.statut, headers: sansCache });
   if (p.preparer === true && p.garder === undefined) return NextResponse.json({ ok: true, brouillon: r.moment.id }, { headers: sansCache });
+  const envoye = r.moment;
+  after(() => preparerApercuMoment(supabase, envoye.id, envoye).catch(() => null));
   return NextResponse.json({ ok: true, moment: r.moment, image: r.image, lien: r.lien }, { headers: sansCache });
 }

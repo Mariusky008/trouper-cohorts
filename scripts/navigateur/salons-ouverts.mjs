@@ -249,6 +249,16 @@ const imageMoment = await lea.request.get(new URL((await lea.locator("[data-imag
 ok(imageMoment.ok() && /image\/jpeg/.test(imageMoment.headers()["content-type"] ?? "") && (await imageMoment.body()).length < 600 * 1024, `… l'image (JPEG, 1080 × 1920, ${Math.round((await imageMoment.body()).length / 1024)} Ko)`);
 ok(/Envoie ta réaction/.test(await texte(lea.locator("[data-envoyer-moment] h2"))) && (await lea.locator("[data-whatsapp]").count()) === 1 && (await lea.locator("[data-story]").count()) === 1 && (await lea.locator("[data-tiktok]").count()) === 1 && (await lea.locator("[data-partager]").count()) === 1 && (await lea.locator("[data-enregistrer]").count()) === 1 && (await lea.locator("[data-copier]").count()) === 1, "… « Envoie ta réaction » : WhatsApp, Story, TikTok, Autre, Enregistrer, Copier le lien");
 await lea.screenshot({ path: `${D}/salons-ouverts-3b-envoyer-moment.png` });
+// 📸 (« Mon Moment », M3) WhatsApp envoie le lien (son aperçu annonce « Et toi ? »), avec la question
+await lea.evaluate(() => {
+  window.__ouverts = [];
+  window.open = (u) => (window.__ouverts.push(String(u)), null);
+});
+await lea.locator("[data-whatsapp]").click();
+const ouverts = await lea.evaluate(() => window.__ouverts);
+const texteWa = decodeURIComponent((ouverts[0] ?? "").split("text=")[1] ?? "");
+ok(ouverts.length === 1 && /^https:\/\/api\.whatsapp\.com\/send\?text=/.test(ouverts[0]) && /^J’ai réagi à \d+:\d\d 😂 Et toi, tu aurais réagi comment \? 👉 /.test(texteWa) && texteWa.endsWith(lienMoment), `📸 WhatsApp envoie le lien, qui pose la question (« ${texteWa} »)`);
+ok(/WhatsApp envoie le lien : ton ami revoit le moment et te répond/.test(await texte(lea.locator("[data-lien-moment]"))), "… et la feuille le dit");
 // (la vidéo de 4 secondes : le téléphone la fait tout seul pendant qu'on regarde l'image)
 await lea.locator("[data-video]").waitFor({ timeout: 30000 });
 const typeVideo = (await lea.locator("[data-video]").getAttribute("data-video")) ?? "";
@@ -265,6 +275,39 @@ const video64 = await lea.locator("[data-apercu-video]").evaluate(async (v) => {
 });
 writeFileSync(`${D}/salons-ouverts-video-reaction.${typeVideo === "video/mp4" ? "mp4" : "webm"}`, Buffer.from(video64, "base64"));
 ok(video64.length > 20000, `… la vidéo pèse ${Math.round((video64.length * 3) / 4 / 1000)} Ko`);
+// 📸 (M3) sa première image (celle qu'on voit dans le fil de TikTok, et sur WhatsApp avant de toucher) : le sommet de sa
+// réaction — sa bulle et l'aura de son émotion (😂, jaune), pas la télé du début
+const affiche = await lea.locator("[data-apercu-video]").evaluate(async (v) => {
+  const x = document.createElement("video");
+  x.muted = true;
+  x.playsInline = true;
+  x.src = v.src;
+  await new Promise((ok, ko) => {
+    x.onloadeddata = ok;
+    x.onerror = ko;
+    setTimeout(ko, 5000);
+  });
+  // (Chromium ne dessine la première image qu'une fois la lecture partie : un dixième de seconde, toujours l'affiche)
+  await x.play().catch(() => undefined);
+  await new Promise((r) => setTimeout(r, 100));
+  x.pause();
+  const t = document.createElement("canvas");
+  t.width = 72;
+  t.height = 128;
+  const c = t.getContext("2d");
+  c.drawImage(x, 0, 0, 72, 128);
+  const d = c.getImageData(0, 40, 72, 75).data;
+  let jaune = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i] > 150 && d[i + 1] > 100 && d[i + 2] < 110 && d[i] - d[i + 2] > 90) jaune++;
+  // (sa durée : un WebM filmé ne la dit qu'une fois qu'on a sauté tout au bout)
+  if (!Number.isFinite(x.duration)) {
+    x.currentTime = 1e6;
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  return { jaune, t: Math.round(x.currentTime * 100) / 100, duree: Math.round(x.duration * 10) / 10 };
+}).catch((e) => ({ erreur: String(e) }));
+ok(!affiche.erreur && affiche.t < 0.6 && affiche.jaune > 150, `📸 sa première image : le sommet de sa réaction (${affiche.jaune ?? affiche.erreur} points de sa couleur à ${affiche.t} s)`);
+ok(affiche.duree >= 7 && affiche.duree <= 8.5, `… la vidéo dure ${affiche.duree} s (de 4 à 10 s autour de sa réaction)`);
 await lea.screenshot({ path: `${D}/salons-ouverts-3b-envoyer-video.png` });
 // 🎙 « Dis-le » (V2) : trois secondes de sa voix au micro, posées au flash ; rien ne part au serveur
 await lea.context().grantPermissions(["microphone"], { origin: BASE });
@@ -282,12 +325,13 @@ const son = await lea.locator("[data-apercu-video]").evaluate(async (v) => {
       for (let i = Math.floor(a * t.sampleRate); i < Math.min(d.length, z * t.sampleRate); i++) m = Math.max(m, Math.abs(d[i]));
       return Math.round(m * 1000) / 1000;
     };
-    return { duree: Math.round(t.duration * 10) / 10, avant: pic(0, 1.4), apres: pic(1.6, 4.7) };
+    // (📸 M3 : le flash est à 2,9 s — `MONTAGE.arrive`, après l'affiche et le retour en arrière)
+    return { duree: Math.round(t.duration * 10) / 10, avant: pic(0, 2.7), apres: pic(2.9, 6) };
   } catch (e) {
     return { erreur: String(e) };
   }
 });
-ok(!son.erreur && son.avant < 0.01 && son.apres > 0.02, `… sa voix est dans la vidéo, au moment du flash : rien avant (${son.avant ?? son.erreur}), sa voix après 1,6 s (${son.apres})`);
+ok(!son.erreur && son.avant < 0.01 && son.apres > 0.02, `… sa voix est dans la vidéo, au moment du flash : rien avant (${son.avant ?? son.erreur}), sa voix après 2,9 s (${son.apres})`);
 ok((await texte(lea.locator("[data-avec-ta-voix]"))) === "Avec ta voix ✓" && (await lea.locator("[data-reecouter]").count()) === 1 && (await lea.locator("[data-recommencer]").count()) === 1 && (await lea.locator("[data-sans-voix]").count()) === 1, "… « Avec ta voix ✓ » : Réécouter, Recommencer, Sans ma voix");
 await lea.locator("[data-reecouter]").click({ timeout: 5000 }).catch(() => undefined);
 ok(await attendre(lea, async () => lea.locator("[data-apercu-video]").evaluate((v) => !v.muted && !v.paused && !v.loop), 4000), "… « ▶ Réécouter » : la vidéo repart du début, avec le son");
@@ -312,6 +356,11 @@ const apercu = ogImage ? await pageMoment.request.get(new URL(new URL(ogImage).p
 const tailleApercu = apercu?.ok() ? (await apercu.body()).length : 0;
 // (WhatsApp ne montre pas une image de plus de ~600 Ko : il ne gardait que le texte)
 ok(/\/apercu$/.test(ogImage) && /image\/jpeg/.test(apercu?.headers()["content-type"] ?? "") && tailleApercu > 5000 && tailleApercu < 300000, `… et son aperçu (og:image en JPEG, ${Math.round(tailleApercu / 1000)} Ko)`);
+// 📸 (M3) le lien annonce « Et toi ? » : son titre, et sa carte à lui (1200 × 630)
+const ogTitre = (await pageMoment.locator('meta[property="og:title"]').first().getAttribute("content")) ?? "";
+const metaApercu = tailleApercu ? await sharp(await apercu.body()).metadata() : {};
+ok(/^😂 Léa a réagi à \d+:\d\d\. Et toi \?$/.test(ogTitre) && metaApercu.width === 1200 && metaApercu.height === 630, `📸 le lien annonce « Et toi ? » (« ${ogTitre} », sa carte en ${metaApercu.width} × ${metaApercu.height})`);
+if (tailleApercu) writeFileSync(`${D}/salons-ouverts-3d-apercu-lien.jpg`, await apercu.body());
 await lea.locator(".so-fermer").click();
 await lea.waitForTimeout(2200);
 const noteEncore = await texte(lea.locator("[data-note]"));

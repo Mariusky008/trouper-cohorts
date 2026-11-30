@@ -3,8 +3,8 @@
 // Quelqu'un a réagi à une seconde d'une vidéo et l'a envoyé (WhatsApp, Instagram, TikTok…). Ici : son image (la
 // miniature de la vidéo puis la vidéo qui repart quatre secondes avant et s'arrête quatre secondes après, sa figurine
 // qui rejoue son grand moment — lots R4 et M1), puis « Et toi, tu aurais réagi comment ? » (lot M2, sans compte :
-// `et-toi.tsx`), « ✨ Crée ta figurine » et « ▶ Voir à 2:47 sur YouTube ». L'aperçu du lien : la même image. Trente
-// jours ; jamais dans les moteurs de recherche.
+// `et-toi.tsx`), « ✨ Crée ta figurine » et « ▶ Voir à 2:47 sur YouTube ». L'aperçu du lien (lot M3) : sa carte à lui,
+// qui annonce « Et toi ? » (`apercuDeMoment`). Trente jours ; jamais dans les moteurs de recherche.
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -32,8 +32,9 @@ const charger = cache(async (id: string) => {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const id = (await params).id;
   const m = await charger(id);
-  const titre = m ? `${MOMENTS[m.e].e} ${P.aReagi(m.prenom, minuteDuMoment(m.t))}` : "Un moment ClikMe";
-  const description = m ? (m.video.titre ? `« ${m.mot} » — ${m.video.titre}` : `« ${m.mot} »`) : P.efface;
+  // (📸 « Mon Moment », M3 : le lien annonce « Et toi ? » — son titre, sa description, et sa carte)
+  const titre = m ? P.titreLien(MOMENTS[m.e].e, m.prenom, minuteDuMoment(m.t)) : "Un moment ClikMe";
+  const description = m ? (m.video.titre ? `« ${m.video.titre} » · ${P.descriptionLien}` : P.descriptionLien) : P.efface;
   // (l'aperçu du lien : 1200 × 630 en JPEG — WhatsApp n'affiche pas une image story de plus d'un mégaoctet)
   const images = m ? [{ url: `/api/direct/moment/${encodeURIComponent(id)}/apercu`, width: APERCU.largeur, height: APERCU.hauteur, type: "image/jpeg", alt: titre }] : [];
   return {
