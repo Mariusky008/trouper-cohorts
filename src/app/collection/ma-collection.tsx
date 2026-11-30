@@ -66,7 +66,7 @@ import { STYLES_VIVANT } from "./conversation-vivante";
 import { STYLES_ETAGERE } from "./etagere";
 import { STYLES_TUTO, ecrireTuto, lireTuto } from "./tuto";
 import { BienvenueTuto, STYLES_BIENVENUE } from "./bienvenue";
-import { BienvenueDemo } from "./bienvenue-demo";
+import { BienvenueDemo, DemoPasChargee } from "./bienvenue-demo";
 import { BienvenueSelonPablito, STYLES_BIENVENUE_CHEZ } from "./bienvenue-chez";
 import { BIENVENUE_CHEZ_PABLITO } from "@/lib/direct/bienvenue";
 import { MaMaison, STYLES_MA_MAISON } from "./ma-maison";
@@ -608,7 +608,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
           const ancienne = () => <BienvenueTuto onFini={finirBienvenue} onCreer={creer} catalogue={maison} />;
           return BIENVENUE_CHEZ_PABLITO ? <BienvenueSelonPablito onFini={finirBienvenue} onCreer={creer} /> : <BienvenueDemo onFini={finirBienvenue} onCreer={creer} onDeja={deja} secours={ancienne} />;
         })()}
-      {charge && !bienvenue && revoirDemo && <BienvenueDemo onFini={fermerDemo} onCreer={fermerDemo} onDeja={fermerDemo} secours={() => null} />}
+      {charge && !bienvenue && revoirDemo && <BienvenueDemo onFini={fermerDemo} onCreer={fermerDemo} onDeja={fermerDemo} secours={(reessayer) => <DemoPasChargee reessayer={reessayer} fermer={fermerDemo} />} />}
 
       {/* LE MENU, EN BAS (6 novembre 2026 : « il faut qu'on voie en un coup d'œil qu'on est différent ») : un dock qui flotte ;
           au milieu, en gros bouton rond avec SA figurine dedans : « Créer » (7 novembre 2026), puis « Chez moi » (le menu à

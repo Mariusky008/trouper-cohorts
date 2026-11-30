@@ -36,6 +36,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantOuPanne } from "@/lib/direct/habitant";
 import { autourDesVideos, humeursDuJourDeMesProches } from "@/lib/direct/fil-decouvrir-serveur";
+import { chrono } from "@/lib/direct/lenteur-serveur";
 import { detailsDeLaVideo, direAuFil, filDUnProche, mesProchesQuiOntAime, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle } from "@/lib/direct/fil-videos-serveur";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +63,13 @@ export async function GET(request: Request) {
     if (q.get("fiche") !== null) return rendre(await ficheDansLaSalle(supabase, moi, q.get("id"), q.get("fiche")));
     if (q.get("autour") !== null) return rendre({ autour: await autourDesVideos(supabase, moi) });
     if (q.get("humeurs") !== null) return rendre({ humeurs: await humeursDuJourDeMesProches(supabase, moi) });
-    if (q.get("proches") !== null) return rendre(await mesProchesQuiOntAime(supabase, moi));
+    if (q.get("proches") !== null) {
+      // (🐢 30 novembre 2026, le soir : « 30 à 50 secondes » — écrit dans le journal si c'est lent)
+      const c = chrono("proches-ont-aime");
+      const r = await c.part("proches", mesProchesQuiOntAime(supabase, moi));
+      c.fin();
+      return rendre(r);
+    }
     if (q.get("proche") !== null) return rendre(await filDUnProche(supabase, moi, q.get("proche")));
     return rendre(video !== null ? await detailsDeLaVideo(supabase, moi, video) : await filDesVideos(supabase, moi));
   } catch (e) {

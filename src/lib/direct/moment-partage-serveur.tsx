@@ -206,7 +206,12 @@ export async function creerMoment(supabase: Supabase, moi: Habitant, p: Record<s
   };
   // (🎙 sa figurine bouche ouverte, s'il a sa tête qui parle : la vidéo de sa réaction la fait parler avec sa voix)
   const [image, parle] = await Promise.all([
-    imageDuMoment({ m, mot: moment.mot, prenom: moment.prenom, video: moment.video, t: moment.t, adresse: adresseCourte(origine, id), fig, mini, polices }).catch(() => null),
+    // (🔎 30 novembre 2026, le soir : « L'image n'a pas pu se faire » en production — la raison est écrite dans le journal
+    // du serveur, au lieu de se perdre)
+    imageDuMoment({ m, mot: moment.mot, prenom: moment.prenom, video: moment.video, t: moment.t, adresse: adresseCourte(origine, id), fig, mini, polices }).catch((e: unknown) => {
+      console.error("[moment] l'image n'a pas pu se faire", { video, e: m.cle, fig: [fig.largeur, fig.hauteur] }, e);
+      return null;
+    }),
     d.corps && d.parle ? figurineDuJourEnImage(supabase, d, origine, { tete: d.parle }).catch(() => null) : Promise.resolve(null),
   ]);
   if (!image) return { error: P.rate, statut: 502 };
@@ -217,7 +222,10 @@ export async function creerMoment(supabase: Supabase, moi: Habitant, p: Record<s
     parle ? deposer(supabase, cheminParleMoment(id), parle.png, "image/png") : Promise.resolve(true),
     ecrireJson(supabase, cheminFiche(id), { ...moment, h: moi.id, ...(o.brouillon ? { brouillon: true } : {}) }),
   ]);
-  if (deposes.some((x) => !x)) return { error: P.rate, statut: 502 };
+  if (deposes.some((x) => !x)) {
+    console.error("[moment] un dépôt a raté", id, deposes);
+    return { error: P.rate, statut: 502 };
+  }
   if (o.brouillon) {
     // (un seul brouillon : le précédent, s'il n'a pas été envoyé, s'efface)
     await ecrireJson(supabase, cheminBrouillon(moi.id), { id, jour, n: nB + 1 });

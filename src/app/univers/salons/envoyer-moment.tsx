@@ -92,6 +92,9 @@ export function EnvoyerMoment({ demande, brouillon }: Envoi) {
       const id = brouillon ? await brouillon : null;
       let r = id ? await posterMoment({ garder: id }) : null;
       if (!r || (!r.ok && r.statut !== 429)) r = await posterMoment(corpsDe(demande));
+      // (🔁 30 novembre 2026, le soir, le propriétaire : « L'image n'a pas pu se faire » — un serveur qui se réveille, une
+      // lecture qui traîne : une seconde fois, avant de le dire)
+      if (!fini && (!r || r.statut >= 500)) r = await posterMoment(corpsDe(demande));
       const j = r?.j;
       if (fini) return;
       if (!r?.ok || !j?.image || !j.lien) return setEtat({ erreur: j?.error || P.rate });

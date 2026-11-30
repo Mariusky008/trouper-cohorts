@@ -671,3 +671,37 @@ Le propriétaire, après la mise en ligne de « Quoi de neuf ? » :
 dans la salle, Léa le voit avec elle ; plus tard, à la seconde de sa réaction ; sa fiche s'ouvre ; son moment se fait ;
 Noa, sans figurine : rien) ; `essai-visites-route.mjs` (des cadeaux découverts attendent sans être nouveaux) ; `navigateur/discussion-video.mjs`
 (la cloche en fenêtre).
+
+## 19. Les retours du 30 novembre 2026, le soir : ce qui se perdait en silence
+
+Le propriétaire, à trois sur l'appli : « ça fait beaucoup de problèmes ». Plusieurs venaient du même défaut : une réponse
+ratée du serveur (une lecture lente, une fonction qui se réveille) était gardée comme une vérité jusqu'au bout, sans que
+rien ne se voie.
+
+- **« Sur tous les comptes, ma tête reste la même ; dans le fil, ça marche parfois »** (`chargerMaVivante`) : une seule
+  réponse vide pour ma figurine vivante, et la page s'en souvenait jusqu'au bout — plus jamais de tête d'émotion. Une
+  réponse vide ne se garde plus : elle se redemande, au plus tôt 15 s après (`VIVANTE_REDEMANDER`). Les autres figurines
+  de la salle, elles, ne changent pas encore de tête (seulement leur émoji) : c'est à faire.
+- **« Deux comptes sur la même chanson : je suis seul » ; « Entre dans la salle pour jouer » alors qu'il y est**
+  (`regarderLaVideo`, `jouerPoster`) : un battement perdu, et sa fiche « dedans » passait les 35 s ; le serveur le sortait
+  pour de bon, son écran le montrait encore dedans. Son téléphone redit maintenant à chaque battement qu'il y est
+  (`dedans: true`) : il y est remis (sauf exclu des salles). Et un geste de jeu refusé pour cette raison le fait rentrer,
+  puis repart, une fois.
+- **Son moment disait « à 0:00 »** : le lecteur ne répondait pas à cet instant ; la dernière seconde vue de la vidéo prend
+  la place de zéro (réagir, dire un mot).
+- **WhatsApp montrait le logo de ClikMe sous le lien** (`app/api/direct/moment/route.ts`) : la carte « Et toi ? » se
+  faisait après la réponse, et WhatsApp venait la chercher avant (puis s'en souvient). Elle se fait maintenant avant que le
+  lien parte (quatre secondes au plus ; plus longue, elle finit juste après).
+- **« L'image n'a pas pu se faire. Réessaie. »** : la feuille redemande une fois avant de le dire ; et la raison d'un
+  échec est maintenant écrite dans le journal du serveur (`[moment] …`), au lieu de se perdre.
+- **« La démo de la bienvenue » (admin) menait à Découvrir** (`BienvenueDemo`) : sans réponse du serveur, la démo
+  revue ne montrait rien, et l'appli continuait derrière. Elle se redemande une fois, puis dit « La démo n’a pas pu se
+  charger », avec « Réessayer ».
+- **Mes groupes : 30 à 50 s** : la lenteur ne se voit qu'en production (le faux Supabase répond en quelques
+  millisecondes). Les deux routes écrivent maintenant, dans le journal de Vercel, combien chacune de leurs parties a pris
+  quand elles dépassent 2,5 s (`lenteur-serveur.ts`, `[lenteur] …`) : de quoi corriger la bonne.
+
+**Les essais** : `essai-fil-salle-route.mjs` (le serveur perd Léa : Hugo ne la voit plus, elle ne peut plus jouer ; son
+battement « je regarde » ne la remet pas ; son battement « j'y suis » la remet, Hugo la revoit, elle joue) ;
+`navigateur/bienvenue-demo.mjs` (le serveur muet : redemandée une fois, puis « La démo n’a pas pu se charger » ;
+« Réessayer » : elle se joue).

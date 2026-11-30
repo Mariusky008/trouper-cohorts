@@ -187,6 +187,23 @@ ok((await p.locator(".bd[data-bienvenue-demo]").count()) === 1, "« ?demo=bienve
 await p.locator("[data-passer-demo]").click();
 await p.locator(".bd").waitFor({ state: "detached", timeout: 5000 });
 ok(!p.url().includes("demo=") && (await p.evaluate(() => localStorage.getItem("clikme-tuto-bienvenue"))) === "1", "« Passer » : elle s'en va, l'adresse oublie la démo");
+// (🔁 30 novembre 2026, le soir, le propriétaire : « La démo de la bienvenue » l'envoyait sur Découvrir — le serveur ne
+// répondait pas, et il ne restait rien. Elle se redemande une fois ; puis elle le dit, avec « Réessayer »)
+let demandesDemo = 0;
+const muette = (r) => {
+  demandesDemo++;
+  return r.fulfill({ status: 503, contentType: "application/json", body: "{}" });
+};
+await p.route(/\/api\/direct\/bienvenue-demo$/, muette);
+await p.goto(`${BASE}/collection?demo=bienvenue`, { waitUntil: "domcontentloaded" });
+await p.locator("[data-demo-pas-chargee]").waitFor({ state: "visible", timeout: 30000 });
+ok(demandesDemo === 2 && (await p.locator("[data-demo-pas-chargee]").innerText()).includes("La démo n’a pas pu se charger"), `le serveur muet : redemandée une fois (${demandesDemo}), puis « La démo n’a pas pu se charger », plus un écran vide`);
+await p.unroute(/\/api\/direct\/bienvenue-demo$/, muette);
+await p.locator("[data-reessayer-demo]").click();
+await etape(p, "fauteuil", 30000);
+ok((await p.locator(".bd[data-bienvenue-demo]").count()) === 1 && (await p.locator("[data-demo-pas-chargee]").count()) === 0, "« Réessayer » : la démo se joue");
+await p.locator("[data-passer-demo]").click();
+await p.locator(".bd").waitFor({ state: "detached", timeout: 5000 });
 
 // ═══ « J'AI DÉJÀ UNE FIGURINE » ═══
 const deja = await tel();

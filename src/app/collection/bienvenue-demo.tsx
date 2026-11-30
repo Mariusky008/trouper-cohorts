@@ -151,24 +151,55 @@ function plan(figs: FigurineDemo[]): [number, (e: Etat) => Partial<Etat>][] {
   ];
 }
 
-export function BienvenueDemo({ onFini, onCreer, onDeja, secours }: { onFini: () => void; onCreer: () => void; onDeja: () => void; secours: () => ReactNode }) {
+export function BienvenueDemo({ onFini, onCreer, onDeja, secours }: { onFini: () => void; onCreer: () => void; onDeja: () => void; secours: (reessayer: () => void) => ReactNode }) {
   const [demo, setDemo] = useState<DemoBienvenue | null | false>(null);
+  const [essai, setEssai] = useState(0);
   useEffect(() => {
     let fini = false;
-    void fetch("/api/direct/bienvenue-demo")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: { demo?: DemoBienvenue } | null) => {
-        if (fini) return;
-        const d = j?.demo;
-        setDemo(d && d.video && d.figurines.length >= DEMO_BIENVENUE.figurinesMin ? d : false);
-      })
-      .catch(() => !fini && setDemo(false));
+    // (🔁 30 novembre 2026, le soir, le propriétaire : « La démo de la bienvenue » l'envoyait sur Découvrir — le serveur
+    // ne répondait pas à temps, et sans démo il ne restait rien. Une réponse ratée se redemande une fois)
+    const lire = () =>
+      fetch("/api/direct/bienvenue-demo", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { demo?: DemoBienvenue } | null) => {
+          const d = j?.demo;
+          return d && d.video && d.figurines.length >= DEMO_BIENVENUE.figurinesMin ? d : null;
+        })
+        .catch(() => null);
+    void lire()
+      .then((d) => d ?? new Promise<DemoBienvenue | null>((ok) => window.setTimeout(() => void lire().then(ok), 1500)))
+      .then((d) => !fini && setDemo(d ?? false));
     return () => {
       fini = true;
     };
-  }, []);
-  if (demo === false) return <>{secours()}</>;
+  }, [essai]);
+  if (demo === false)
+    return (
+      <>
+        {secours(() => {
+          setDemo(null);
+          setEssai((n) => n + 1);
+        })}
+      </>
+    );
   return <Demo demo={demo} onFini={onFini} onCreer={onCreer} onDeja={onDeja} />;
+}
+
+/** (revoir la démo, quand elle ne se charge pas : le dire, plutôt qu'un écran vide derrière lequel l'appli continue) */
+export function DemoPasChargee({ reessayer, fermer }: { reessayer: () => void; fermer: () => void }) {
+  return (
+    <div className="bd" role="dialog" aria-modal="true" data-demo-pas-chargee style={{ alignItems: "center", flexDirection: "column", gap: 14, padding: 24, textAlign: "center" }}>
+      <p style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>{P.pasChargee}</p>
+      <div style={{ display: "flex", gap: 10 }}>
+        <button type="button" onClick={reessayer} data-reessayer-demo style={{ border: 0, borderRadius: 999, padding: "11px 18px", background: "#FF2E9A", color: "#fff", fontWeight: 800, font: "inherit" }}>
+          {P.reessayer}
+        </button>
+        <button type="button" onClick={fermer} data-fermer-demo style={{ border: 0, borderRadius: 999, padding: "11px 18px", background: "rgba(255,255,255,.12)", color: "#FFF4E6", fontWeight: 700, font: "inherit" }}>
+          {P.fermer}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; onFini: () => void; onCreer: () => void; onDeja: () => void }) {
