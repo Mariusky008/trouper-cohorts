@@ -29,6 +29,14 @@ export async function POST(req: Request) {
   if (r.error !== undefined) return NextResponse.json({ error: r.error }, { status: r.statut, headers: sansCache });
   if (p.preparer === true && p.garder === undefined) return NextResponse.json({ ok: true, brouillon: r.moment.id }, { headers: sansCache });
   const envoye = r.moment;
-  after(() => preparerApercuMoment(supabase, envoye.id, envoye).catch(() => null));
+  // (🔁 30 novembre 2026, le soir, le propriétaire : WhatsApp montrait le logo de ClikMe sous le lien, pas la carte — elle
+  // se faisait après la réponse, et WhatsApp venait la chercher avant qu'elle soit prête (puis s'en souvient). Elle se fait
+  // maintenant avant que le lien parte, quatre secondes au plus ; plus longue, elle finit juste après)
+  const carte = preparerApercuMoment(supabase, envoye.id, envoye).catch((e: unknown) => {
+    console.error("[moment] l'aperçu du lien n'a pas pu se faire", envoye.id, e);
+    return null;
+  });
+  await Promise.race([carte, new Promise((ok) => setTimeout(ok, 4000))]);
+  after(() => carte);
   return NextResponse.json({ ok: true, moment: r.moment, image: r.image, lien: r.lien }, { headers: sansCache });
 }

@@ -71,6 +71,10 @@ export const ETAPES_DEMO = [
 export const FIN_DEMO_MS = 37100;
 
 export const PHRASES_DEMO = {
+  // (🔁 30 novembre 2026, le soir : revoir la démo depuis l'admin quand elle ne se charge pas — plus un écran vide)
+  pasChargee: "La démo n’a pas pu se charger.",
+  reessayer: "Réessayer",
+  fermer: "Fermer",
   passer: "Passer",
   creer: "Créer ma figurine",
   deja: "J’ai déjà une figurine",

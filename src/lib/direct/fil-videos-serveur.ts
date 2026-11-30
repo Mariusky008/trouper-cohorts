@@ -466,7 +466,12 @@ export async function regarderLaVideo(supabase: Supabase, moi: Habitant, p: Reco
     lireJson<FicheDedans>(supabase, `${dossierSalle(m, v.id)}/dedans/${q}.json`).catch(() => ({}) as FicheDedans),
     lireJson<{ h?: string; le?: number }>(supabase, `${dossierSalle(m, v.id)}/regardent/${q}.json`).catch(() => ({}) as { h?: string; le?: number }),
   ]);
-  if (s(dedans.h) === moi.id && Number(dedans.le) > maintenant - FIL_PRESENCE.fraisMs) await assurerDedans(supabase, m, v.id, moi, q, maintenant);
+  // (🔁 30 novembre 2026, le soir, le propriétaire : « deux comptes sur la même chanson : je suis seul, l'autre n'apparaît
+  // pas » et « Entre dans la salle pour jouer » alors qu'il y est — un battement perdu (le réseau, une fonction qui se
+  // réveille) et sa fiche passait les 35 s : le serveur le sortait pour de bon, son écran le montrait encore dedans.
+  // Son téléphone dit maintenant qu'il y est (`dedans`) : il y est remis, au battement suivant)
+  const ilYEst = s(dedans.h) === moi.id && Number(dedans.le) > maintenant - FIL_PRESENCE.fraisMs;
+  if (ilYEst || (p.dedans === true && !(await exclusion(supabase, q, maintenant)))) await assurerDedans(supabase, m, v.id, moi, q, maintenant);
   else await ecrireJson(supabase, `${dossierSalle(m, v.id)}/regardent/${q}.json`, { h: moi.id, le: maintenant });
   // (📊 une vue : le deuxième « je regarde » d'affilée, soit au moins 12 s sur la vidéo)
   if (s(avant.h) === moi.id && Number(avant.le) > maintenant - FIL_PRESENCE.fraisMs) compterApres(moi.id, v.id, ["vue"]);

@@ -106,6 +106,21 @@ const l5 = (await salle(LEA)).salle;
 ok(!l5.dedans.some((x) => x.prenom === "Hugo") && l5.regardent === 1, "… chez Léa, il n'est plus là, ni compté");
 await poster(LEA, { action: "regarder", id: V });
 ok((await salle(LEA)).salle.moi === true, "Léa redit qu'elle regarde : elle reste dans la salle (on ne sort qu'en partant)");
+// (🔁 30 novembre 2026, le soir, le propriétaire : « je suis seul, l'autre n'apparaît pas » et « Entre dans la salle pour
+// jouer » alors qu'il y était — un battement perdu, et le serveur le sortait pour de bon. Son téléphone dit maintenant
+// qu'il y est : il y est remis)
+const ficheLea = `decouvrir/fil-salles/adultes/${V}/dedans/${qui8(LEA.id)}.json`;
+const perdre = () => fetch(`${STOCK}/figurines-clients`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ prefixes: [ficheLea] }) });
+await perdre();
+ok((await salle(HUGO)).salle.dedans.every((x) => x.prenom !== "Léa"), "(le serveur a perdu Léa : chez Hugo, elle n'est plus là)");
+const jPerdu = await poster(LEA, { action: "jeu", id: V, sorte: "accord", texte: "On est d’accord ?" });
+ok(jPerdu.statut === 409 && /Entre dans la salle/.test(jPerdu.error ?? ""), `… pour jouer, il faut y être (${jPerdu.statut})`);
+await poster(LEA, { action: "regarder", id: V });
+ok((await salle(HUGO)).salle.dedans.every((x) => x.prenom !== "Léa"), "son battement sans rien dire (« je regarde ») ne la remet pas dans la salle");
+const r7 = await poster(LEA, { action: "regarder", id: V, dedans: true });
+ok(r7.statut === 200 && r7.salle?.moi === true, "son battement qui dit « j'y suis » : elle est remise dans la salle");
+ok((await salle(HUGO)).salle.dedans.some((x) => x.prenom === "Léa"), "… et Hugo la voit de nouveau");
+ok((await poster(LEA, { action: "jeu", id: V, sorte: "accord", texte: "On est d’accord ?" })).statut === 200, "… et elle peut jouer");
 
 // ═══ « NE PLUS VOIR » ; EXCLUE DES SALLES ═══
 ok((await appel(LEA, "/api/direct/salons-ouverts", { action: "ne-plus-voir", q: qui8(ZOE.id) })).statut === 200, "Léa ne veut plus voir Zoé");

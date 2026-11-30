@@ -37,6 +37,7 @@ import { habitantCourant } from "@/lib/direct/habitant";
 import { maisonDeMoi, mesDemandes, mesInvitations, seancesDesProches } from "@/lib/direct/salons-ouverts-serveur";
 import { accueilsDuGroupe, ajouterTheme, partantAccueil, proposerAccueil, quitterGroupe, signalerDansLeGroupe } from "@/lib/direct/groupes-grandir-serveur";
 import { qui8 } from "@/lib/direct/talkie-serveur";
+import { chrono } from "@/lib/direct/lenteur-serveur";
 import { journalDuGroupe } from "@/lib/direct/groupes-journal-serveur";
 import { aujourdhuiDuGroupe, envieDuJour, proposerVideoDuJour, retirerVideoDuJour } from "@/lib/direct/groupes-jour-serveur";
 import { ajouterRdv, ecrireAuGroupe, repondreRdv, retirerRdv, vieDuGroupe } from "@/lib/direct/groupes-vie-serveur";
@@ -61,14 +62,17 @@ export async function GET(request: Request) {
     const accueils = r.error ? [] : await accueilsDuGroupe(supabase, String(groupe), qui8(moi.id)).catch(() => []);
     return NextResponse.json(r.error ? { error: r.error } : { ok: true, vie: r.vie, accueils, ...(j.aujourdhui ? { aujourdhui: j.aujourdhui } : {}) }, { status: r.error ? (r.statut ?? 400) : 200, headers: sansCache });
   }
+  // (🐢 30 novembre 2026, le soir : « 30 à 50 secondes » — chaque partie chronométrée, écrite dans le journal si c'est lent)
+  const c = chrono("mes-groupes");
   const [invitations, demandes, seances, propositions, maison, groupes] = await Promise.all([
-    mesInvitations(supabase, moi).catch(() => []),
-    mesDemandes(supabase, moi).catch(() => []),
-    seancesDesProches(supabase, moi).catch(() => []),
-    propositionsPourMoi(supabase, moi).catch(() => []),
-    maisonDeMoi(supabase, moi.id).catch(() => null),
-    mesGroupes(supabase, moi).catch(() => []),
+    c.part("invitations", mesInvitations(supabase, moi).catch(() => [])),
+    c.part("demandes", mesDemandes(supabase, moi).catch(() => [])),
+    c.part("seances", seancesDesProches(supabase, moi).catch(() => [])),
+    c.part("propositions", propositionsPourMoi(supabase, moi).catch(() => [])),
+    c.part("maison", maisonDeMoi(supabase, moi.id).catch(() => null)),
+    c.part("groupes", mesGroupes(supabase, moi).catch(() => [])),
   ]);
+  c.fin();
   return NextResponse.json({ ok: true, invitations, demandes, seances, propositions, groupes, ...(maison === "adultes" ? { adulte: true } : {}) }, { headers: sansCache });
 }
 

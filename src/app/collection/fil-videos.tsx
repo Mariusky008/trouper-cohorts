@@ -350,7 +350,9 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
       if (nouveaux.length) ecouteursSalle.current.get(id)?.(nouveaux);
     };
     const lire = (r: Response) => r.json().then((j: { salle?: SalleVue }) => recevoir(j.salle));
-    const regarder = () => poster({ action: "regarder", id }).then(lire).catch(() => undefined);
+    // (🔁 30 novembre 2026, le soir : entré sur ce téléphone, il le redit à chaque battement — un battement perdu ne le
+    // sort plus de la salle pour les autres)
+    const regarder = () => poster({ action: "regarder", id, ...(dedansIci.current.has(id) ? { dedans: true } : {}) }).then(lire).catch(() => undefined);
     const pouls = () => {
       if (document.visibilityState !== "visible" || !depuis) return;
       void fetch(`${ROUTE}?salle=${encodeURIComponent(id)}&depuis=${depuis}`, { cache: "no-store" }).then(lire).catch(() => undefined);
@@ -746,21 +748,32 @@ let numero = 0;
  * chargées d'avance) : pendant mon grand moment, elle fait la tête de l'émotion, avec sa couleur, comme dans les salons.
  * Sans elle (pas encore faite, ou la route muette) : l'image de ma figurine, comme avant.
  */
-let maVivante: FigurineVivante | null | undefined;
+let maVivante: FigurineVivante | undefined;
 let maVivanteEnCours: Promise<FigurineVivante | null> | null = null;
+/** (🔁 30 novembre 2026, le soir, le propriétaire : « sur tous les comptes, ma tête reste la même ; dans le fil, ça marche
+ * parfois » — une seule réponse vide du serveur (une lecture lente, une fonction qui se réveille) et la page s'en
+ * souvenait jusqu'au bout : plus jamais de tête d'émotion. Une réponse vide ne se garde plus : elle se redemande, au plus
+ * tôt `VIVANTE_REDEMANDER` après) */
+let maVivanteRateeLe = 0;
+export const VIVANTE_REDEMANDER = 15000;
 export function chargerMaVivante(): Promise<FigurineVivante | null> {
-  if (maVivante !== undefined) return Promise.resolve(maVivante);
+  if (maVivante) return Promise.resolve(maVivante);
+  if (!maVivanteEnCours && Date.now() - maVivanteRateeLe < VIVANTE_REDEMANDER) return Promise.resolve(null);
   maVivanteEnCours ??= fetch("/api/direct/tele-du-jour?vivante=1", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : {}))
     .then((j: { vivante?: FigurineVivante | null }) => {
-      maVivante = j.vivante ?? null;
+      if (!j.vivante) throw new Error("vide");
+      maVivante = j.vivante;
       // (son corps, sa tête et ses expressions, chargés d'avance : tout est prêt pour sa première réaction)
-      if (maVivante) for (const src of [maVivante.corps, maVivante.tete.src, ...Object.values(maVivante.expressions)]) if (src) new Image().src = src;
+      for (const src of [maVivante.corps, maVivante.tete.src, ...Object.values(maVivante.expressions)]) if (src) new Image().src = src;
       return maVivante;
     })
     .catch(() => {
-      maVivanteEnCours = null;
+      maVivanteRateeLe = Date.now();
       return null;
+    })
+    .finally(() => {
+      maVivanteEnCours = null;
     });
   return maVivanteEnCours;
 }
@@ -768,7 +781,7 @@ function MaFigurineDuMoment({ src, h, m }: { src: string; h: number; m: Moment }
   const [v, setV] = useState<FigurineVivante | null>(maVivante ?? null);
   useEffect(() => {
     let fini = false;
-    void chargerMaVivante().then((x) => !fini && setV(x));
+    void chargerMaVivante().then((x) => !fini && x && setV(x));
     return () => {
       fini = true;
     };
@@ -944,7 +957,9 @@ function Carte({
   const reagir = async (cle: string) => {
     const r = reactionDuFil(cle);
     if (!r) return;
-    const t = secondeDeLApercu(c.id) ?? 0;
+    // (🔁 30 novembre 2026, le soir, le propriétaire : son moment disait « à 0:00 » — le lecteur ne répondait pas à cet
+    // instant : la dernière seconde vue de cette vidéo, plutôt que zéro)
+    const t = secondeDeLApercu(c.id) ?? dernier.current ?? 0;
     setMaReaction(r.e);
     const gm = momentDeReaction(cle);
     if (moi && gm) {
@@ -998,7 +1013,7 @@ function Carte({
     if (avecAccord) donnerAccord();
     setAccord(false);
     setOccupe(true);
-    const t = secondeDeLApercu(c.id) ?? 0;
+    const t = secondeDeLApercu(c.id) ?? dernier.current ?? 0;
     const rep = await poster({ action: "dire", id: c.id, t: Math.round(t * 10) / 10, texte: t0, accord: true }).catch(() => null);
     const j = (await rep?.json().catch(() => ({}))) as { ecrit?: { id: string }; error?: string } | undefined;
     setOccupe(false);
@@ -1063,9 +1078,15 @@ function Carte({
     window.setTimeout(() => setNote((n) => (n === texte ? "" : n)), 3600);
   };
   const jouerPoster = async (corps: Record<string, unknown>) => {
-    const r = await poster({ id: c.id, ...corps }).catch(() => null);
-    const j = ((await r?.json().catch(() => ({}))) ?? {}) as { jeu?: JeuVu; error?: string };
-    return { ok: Boolean(r?.ok), j };
+    const une = async () => {
+      const r = await poster({ id: c.id, ...corps }).catch(() => null);
+      return { ok: Boolean(r?.ok), j: ((await r?.json().catch(() => ({}))) ?? {}) as { jeu?: JeuVu; error?: string } };
+    };
+    const r = await une();
+    // (🔁 30 novembre 2026, le soir, le propriétaire : « Entre dans la salle pour jouer » alors qu'il y était — le serveur
+    // l'avait perdu : il y rentre, et son geste repart, une fois)
+    if (!r.ok && r.j.error === P.entrerPourJouer && dedans && !(await entrer(c.id))) return une();
+    return r;
   };
   /** (les secondes qui restent à la vidéo, pour « à la fin de la vidéo » ; 0 : on ne sait pas) */
   const resteVideo = () => {
