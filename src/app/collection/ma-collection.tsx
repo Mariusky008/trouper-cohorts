@@ -168,6 +168,10 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   const [etat, setEtat] = useState<EtatMaFigurine | null>(null);
   const [charge, setCharge] = useState(false);
   const [vue, setVue] = useState<Vue>("figurine");
+  // 🧭 (30 novembre 2026, le propriétaire : « quand j'arrive sur Découvrir, plusieurs écrans se superposent une seconde »)
+  // tant que l'appli n'a pas choisi où elle s'ouvre (son adresse, sinon sa figurine lue), aucun onglet ne se montre : avant,
+  // « Créer » passait le temps d'un éclair, puis Découvrir
+  const [decide, setDecide] = useState(false);
   const [ouverts, setOuverts] = useState<Set<Vue>>(() => new Set(["figurine"]));
   // 🎞️ (lot FV4, 29 novembre 2026) le fil des vidéos du jour, pour tous ; `?fil=pieces` remet le fil « de pièce en
   // pièce » sur ce téléphone (lu après le premier rendu : rien ne s'affiche dans Découvrir d'ici là, pas même un instant
@@ -243,6 +247,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
    */
   const aller = useCallback((v: Vue, ancre?: string, garderDefilement = false, pousser = false) => {
     setVue(v);
+    setDecide(true);
     setOuverts((o) => (o.has(v) ? o : new Set([...o, v])));
     try {
       const adresse = `${window.location.pathname}${window.location.search}#${ancre ?? v}`;
@@ -286,7 +291,14 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
       return aller(!etat?.compte || (tel.installee && !tel.plusTard && tel.notif === "a-demander") ? "proches" : "decouvrir");
     }
     if (etat?.etape === "prete" && etat.messages.length > 0 && sansAdresse) aller("decouvrir");
+    // (🧭 rien ne mène ailleurs : « Créer », qui attendait derrière, se montre)
+    setDecide(true);
   }, [charge, etat, aller, univers]);
+  // (🧭 au cas où le serveur se tairait : au bout de quatre secondes, l'onglet du moment se montre quand même)
+  useEffect(() => {
+    const t = window.setTimeout(() => setDecide(true), 4000);
+    return () => window.clearTimeout(t);
+  }, []);
 
   const finirBienvenue = useCallback(() => retenir((s) => ({ ...s, bienvenue: true })), [retenir]);
   // 👋 REVOIR LA DÉMO DE LA BIENVENUE (`?demo=bienvenue`, depuis la page de l'essai du visage) : qui a déjà sa figurine la
@@ -329,7 +341,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
 
   // (« Tous les salons » est dans Découvrir : son onglet reste allumé ; 📍 Autour, une tuile de Ma maison dans le menu
   // de l'univers : « Ma maison » reste allumé)
-  const onglet = vue === "salons" ? "decouvrir" : univers && vue === "autour" ? "maison" : vue;
+  const onglet = !decide ? null : vue === "salons" ? "decouvrir" : univers && vue === "autour" ? "maison" : vue;
   const compte = charge ? Boolean(etat?.compte) : null;
   const prete = etat?.etape === "prete";
 
@@ -437,7 +449,15 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
         </span>
       </header>
 
-      <div className="mc-onglets">
+      {/* (🧭 l'appli choisit où elle s'ouvre : trois points, rien d'autre) */}
+      {!decide && (
+        <div className="mc-ouverture" aria-hidden="true" data-ouverture>
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
+      <div className="mc-onglets" data-indecis={decide ? undefined : ""}>
         {/* 🎭 CRÉER */}
         <section className="mc-onglet" id="o-figurine" hidden={vue !== "figurine"} aria-label="Créer">
           <OngletVisible.Provider value={vue === "figurine"}>
@@ -706,6 +726,13 @@ button.mc-moi img,button.mc-moi > span{flex:none;display:grid;place-items:center
 .mc-onglets{padding:14px 16px 0}
 .mc-onglet{animation:mc-entre .35s cubic-bezier(.2,.9,.3,1)}
 .mc-onglet[hidden]{display:none}
+.mc-onglets[data-indecis]>.mc-onglet{visibility:hidden}
+.mc-ouverture{position:fixed;left:50%;top:45%;z-index:5;display:flex;gap:8px;transform:translate(-50%,-50%);pointer-events:none}
+.mc-ouverture i{width:9px;height:9px;border-radius:50%;background:#FF2E9A;opacity:.35;animation:mc-ouvre 1s ease-in-out infinite}
+.mc-ouverture i:nth-child(2){animation-delay:.15s}
+.mc-ouverture i:nth-child(3){animation-delay:.3s}
+@keyframes mc-ouvre{50%{opacity:1;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.mc-ouverture i{animation:none;opacity:.7}}
 /* (« Autour » est en plein écran, en position fixe : pas d'entrée animée, qui ferait bouger la carte ; 🎞️ le fil aussi) */
 .mc-onglet.mc-autour,.mc-onglet.mc-fil{animation:none}
 .mc-retour-fil{display:inline-flex;align-items:center;min-height:38px;margin:0 0 10px;padding:0 14px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:#FFF4E6;font:inherit;font-size:14px;font-weight:800;cursor:pointer}

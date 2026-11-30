@@ -610,3 +610,27 @@ l'étagère ; « Lui répondre » ouvre la conversation dans Proches. Sa route :
   « Ma maison » ;
 - `navigateur/fil-autour.mjs` : en haut, la carte de Sam (😂 à 0:12, la vignette, sa figurine, le liseré doré) ; plus les
   humeurs dans Découvrir ; un toucher, le moment rejoué ; « Réagis toi aussi » emmène à la vidéo.
+
+## 17. Les retours du 30 novembre 2026 : l'ouverture, la surprise, ma dernière réaction, la vidéo qui part seule
+
+Le propriétaire, après la mise en ligne de « Quoi de neuf ? » :
+
+- **« Quand j'arrive sur Découvrir, plusieurs écrans se superposent une seconde avant l'écran normal »** : l'appli
+  montrait « Créer » (son premier onglet) le temps de lire où elle s'ouvre, puis Découvrir. Maintenant, tant qu'elle n'a
+  pas choisi (son adresse, sinon sa figurine lue, quatre secondes au plus), aucun onglet ne se montre, ni le gros bouton
+  du menu : trois points roses au milieu (`ma-collection.tsx`, `decide`). L'essai `navigateur/bascule-univers.mjs`
+  regarde, à chaque image dès le début de la page, que « Créer » ne passe jamais avant le fil.
+- **« En haut de Découvrir, "Jean Philippe a frappé à ta porte", qui m'amène sur la messagerie : sûrement un bug »** :
+  c'était la surprise d'une visite (lot F2), restée tant que la visite n'avait pas été découverte dans Messages. Elle
+  n'est plus en haut du fil ; elle attend dans Messages (sa pastille sur l'onglet). La route la donne toujours.
+- **« Quand il n'y a aucune réaction de quiconque, laisse ma carte avec ma dernière réaction personnelle »** : personne
+  d'autre n'a réagi aujourd'hui, la rangée garde **ma** dernière réaction des sept derniers jours (`maDerniereReaction`),
+  « Toi à 0:03 », un liseré rose, « Personne n'a encore réagi aujourd'hui ». Sa feuille la rejoue (« Ta réaction à 0:03 ») ;
+  « 🛋️ La revoir dans le fil » seulement si la vidéo y est. Dès que quelqu'un d'autre réagit, elle laisse la place.
+- **« Il me faut appuyer sur play pour que la vidéo se lance »** : un téléphone ne laisse partir seule qu'une vidéo
+  muette (le toucher sur la carte est passé quand le lecteur YouTube est prêt). La feuille la lance muette, et
+  « 🔊 Le son » le remet d'un toucher (`RejouerLeMoment`, `auto`) ; « ↻ Revoir », touché, repart avec le son.
+
+**Les essais** : `essai-fil-autour-route.mjs` (Léa réagit la première : sa carte à elle, puis Sam et Zoé la remplacent) ;
+`navigateur/fil-autour.mjs` (plus de surprise en haut ; la vidéo part seule, muette, « 🔊 Le son ») ;
+`navigateur/bascule-univers.mjs` (rien ne se superpose à l'ouverture).

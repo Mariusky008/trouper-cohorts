@@ -104,11 +104,15 @@ ok(Array.isArray(a1.reactions) && a1.reactions.length === 0, "☀️ personne n'
 const filLea = (await appel(LEA, "/api/direct/fil-videos")).fil;
 const [V1, V2] = (filLea?.cartes ?? []).map((c) => c.id);
 ok(Boolean(V1 && V2), "(deux vidéos du fil)");
+// (30 novembre 2026, le propriétaire : « quand il n'y a aucune réaction de quiconque, laisse ma carte avec ma dernière
+// réaction ») Léa réagit la première : personne d'autre — sa carte à elle
+ok((await appel(LEA, "/api/direct/fil-videos", { action: "reagir", id: V1, t: 3, cle: "coeur" })).statut === 200, "(Léa réagit, à 0:03 de la première)");
+const r0 = garder(await autour(LEA)).reactions ?? [];
+ok(r0.length === 1 && r0[0].moi === true && r0[0].prenom === "Toi" && r0[0].video.id === V1 && r0[0].t === 3 && r0[0].cle === "coeur" && Boolean(r0[0].figurine || r0[0].vivante), `☀️ personne d'autre n'a réagi : sa dernière réaction reste là, la sienne (${JSON.stringify(r0.map((x) => ({ prenom: x.prenom, moi: x.moi, t: x.t, cle: x.cle })))})`);
 ok((await appel(ZOE, "/api/direct/fil-videos", { action: "reagir", id: V1, t: 20, cle: "rire" })).statut === 200, "(Zoé rit à 0:20 de la première)");
 ok((await appel(SAM, "/api/direct/fil-videos", { action: "reagir", id: V2, t: 7, cle: "surprise" })).statut === 200, "(Sam, le choc à 0:07 de la deuxième)");
-ok((await appel(LEA, "/api/direct/fil-videos", { action: "reagir", id: V1, t: 3, cle: "coeur" })).statut === 200, "(Léa aussi, à 0:03)");
 const r1 = garder(await autour(LEA)).reactions ?? [];
-ok(r1.map((x) => x.prenom).join() === "Sam,Zoé", `ses proches d'abord (Sam), puis les autres de sa maison (Zoé) ; jamais elle (${r1.map((x) => x.prenom).join()})`);
+ok(r1.map((x) => x.prenom).join() === "Sam,Zoé" && !r1.some((x) => x.moi), `ses proches d'abord (Sam), puis les autres de sa maison (Zoé) ; plus la sienne (${r1.map((x) => x.prenom).join()})`);
 ok(r1[0].video.id === V2 && r1[0].t === 7 && r1[0].cle === "surprise" && r1[0].proche === true && typeof r1[0].video.titre === "string" && r1[0].video.titre.length > 0, `Sam : la vidéo, sa seconde, son émotion (« ${r1[0].video.titre} », ${r1[0].t} s, ${r1[0].cle})`);
 ok(r1[1].video.id === V1 && r1[1].t === 20 && r1[1].cle === "rire" && r1[1].proche === false, "Zoé : pas une proche");
 ok(r1.every((x) => x.figurine || x.vivante) && !GENS.some((x) => JSON.stringify(r1).includes(x.id)), "leur figurine ; jamais un compte");

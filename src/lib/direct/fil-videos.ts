@@ -429,6 +429,8 @@ export type ReactionDuMoment = {
   figurine: string | null;
   /** sa figurine vivante : la tête de l'émotion */
   vivante: FigurineVivante | null;
+  /** (30 novembre 2026) la mienne : personne d'autre n'a réagi aujourd'hui, ma dernière réaction (sept jours) reste là */
+  moi?: true;
 };
 export const REACTIONS_DU_MOMENT = {
   /** au plus, dans la rangée */
@@ -445,6 +447,12 @@ export const PHRASES_REACTIONS_DU_MOMENT = {
   aReagi: (prenom: string, minute: string) => `${prenom} a réagi à ${minute}`,
   reagisAussi: "🛋️ Réagis toi aussi",
   fermer: "Fermer",
+  /** (30 novembre 2026, le propriétaire : « quand il n'y a aucune réaction de quiconque, laisse ma carte avec ma dernière
+   *  réaction ») */
+  sousMoi: "Personne n’a encore réagi aujourd’hui",
+  toi: "Toi",
+  taReaction: (minute: string) => `Ta réaction à ${minute}`,
+  revoirDansLeFil: "🛋️ La revoir dans le fil",
 } as const;
 
 /**
