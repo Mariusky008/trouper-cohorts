@@ -205,6 +205,28 @@ Deux règles de fond :
 4. Les duels : d'abord en différé, puis en direct avec la loge.
 5. Le théâtre de 21 h.
 
+### Idées du propriétaire à étudier (1er décembre, en fin de session)
+
+1. **« Les 40 vidéos du jour » selon l'âge, comme cœur du fil, puis les filtres de thèmes.**
+   - Un même lot de 40 vidéos marquantes du jour pour chaque maison (les 15-17 ans, les adultes). Le fil commence par elles ; les filtres de thèmes restent.
+   - Gros avantage : tout le monde voit les mêmes vidéos. On se retrouve donc dans les mêmes salles, ce qui sert directement les duels et le théâtre (moins de salles vides).
+   - Faisable avec YouTube :
+     - le classement « les plus populaires » en France (`videos.list chart=mostPopular regionCode=FR`, par catégorie) ne coûte qu'une unité de quota par appel ;
+     - on le mélange avec les meilleures vidéos des thèmes.
+   - TikTok et Instagram n'ont pas d'API publique des tendances : rester sur YouTube.
+   - L'ordre peut rester un peu personnalisé (ses passions d'abord), mais sur le même lot de 40 pour tous.
+2. **L'historique** (« combien de temps garde-t-on les vidéos ? comment retrouver une vidéo où j'ai réagi, ou un débat ? »).
+   - Ce qui existe, à vérifier dans le code :
+     - « 📼 Revoir », l'historique des vidéos vues (Découvrir et Ma maison) ;
+     - les réactions de ceux qui ont vu avant, gardées 7 jours dans la salle (`SPECTATEURS_AVANT.jours`) ;
+     - « Ce que mes proches ont aimé » sur 7 jours ;
+     - les moments envoyés gardés 30 jours ;
+     - les sélections rangées par jour (`decouvrir/selection/<jour>/`).
+   - À proposer :
+     - une page « Mon historique » qui liste les vidéos où j'ai réagi ou débattu, avec mes réactions à leur seconde et le résultat des duels, et une recherche par titre ;
+     - une durée claire, par exemple 90 jours pour les réactions, plus longtemps pour les duels (à décider avec le propriétaire) ;
+     - la salle d'une ancienne vidéo se rouvre même quand elle n'est plus dans le fil du jour.
+
 ### Étape 5 : la phase 2 de l'audit UX
 
 À lire d'abord : `docs/audit-ux.md`, le rapport du 28 novembre, ses cinq priorités et l'état de leurs lots.
