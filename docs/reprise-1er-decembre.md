@@ -162,6 +162,19 @@ Les réactions : 😂 ❤️ 😱 😠 😢 👏 🤔.
      - Ceux qui regardent la vidéo ensuite voient l'écriteau « ⚔️ en cours : vote » et votent.
      - Les meilleurs vont au théâtre de 21 h.
   - On écarte l'idée de caler les lecteurs l'un sur l'autre (pause forcée ou saut) : elle gâche le visionnage.
+- **Prévenir** (le propriétaire : « si je suis parti et qu'on me défie, il faut que je sois averti, et les autres spectateurs aussi »). On réutilise la cloche 🛎️ (Activité), le suivi d'une vidéo et les notifications (`discussions-video.md`).
+  - **Le défié** reçoit une notification sur son téléphone et une ligne dans la cloche : « ⚔️ Léa te défie sur ton 😠 à 1:14 de « … » : 24 h pour répondre ».
+    - Toucher la notification ouvre la salle de la vidéo à cette seconde, avec le face-à-face.
+    - Sans réponse en 24 h, le défi s'éteint sans rien afficher de blessant (« pas de réponse »).
+  - **Les spectateurs** sont prévenus par une ligne dans la cloche seulement, sans notification sur le téléphone pour ne pas déranger :
+    - ceux qui ont vu la vidéo et réagi près de ce passage, ou qui suivent sa discussion : « ⚔️ Débat sur « … » : viens voter » ;
+    - les proches des deux joueurs.
+    - La carte du fil affiche « ⚔️ Débat en cours » pour tous ceux qui passent.
+  - **Le résultat** : une notification sur leur téléphone aux deux joueurs, une ligne dans la cloche à ceux qui ont voté.
+  - **Garde-fous** :
+    - un nombre limité de défis reçus par jour ;
+    - on peut couper les défis dans ses réglages ;
+    - chez les 15-17 ans, seulement entre proches.
 
 **Le rendez-vous de 21 h devient « Le débat de 21 h »** :
 - 20 minutes, 5 points chauds du jour rejoués en extraits de 10 à 20 s ;
