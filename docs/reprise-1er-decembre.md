@@ -90,114 +90,110 @@ Les micro-animations :
 - **la respiration de la salle** : une seule figurine animée à la fois, 1,5 s ;
 - **le cartouche de moment** : le timecode et « rejouer ».
 
-### Étape 4 : le théâtre de 21 h (une à deux semaines, sur la nouvelle base Realtime)
+### Étape 4 : que les réactions servent à quelque chose, les duels, et le théâtre de 21 h
+
+Ce sont les décisions prises avec le propriétaire le 1er décembre 2026 ; elles remplacent l'idée de départ (« revoir les moments forts du jour à 21 h »). Les chiffres (durées, nombre de tours) sont des propositions à confirmer avec lui. **Rien de cela n'est codé.** À faire après la stabilisation, car tout repose sur une présence fiable et le temps réel.
+
+#### Le principe
+
+Le propriétaire : « il faut que la réaction d'un utilisateur ait une incidence sur quelque chose, pour qu'il sache que ça sert ».
+
+Les 7 réactions (😂 ❤️ 😱 😠 😢 👏 🤔) doivent produire quelque chose de visible.
+
+Deux règles de fond :
+- **on regarde la vidéo sans être dérangé** : pas de débat pendant la vidéo ;
+- **le débat se fait à la fin de la vidéo, ou le soir au théâtre.**
+
+#### A. Ce que les réactions construisent (retenu)
+
+1. **Une trace collective visible.**
+   - Chaque réaction s'ajoute à la courbe des émotions de la vidéo, à sa seconde.
+   - À la fin, la salle rend son verdict (« 62 % 😂 hilarante, 20 % 🤔 discutable »).
+   - Le verdict reste sur la carte du fil pour ceux qui passent après (« tu fais partie des 12 qui ont ri à 1:14 »).
+2. **Les points chauds, repérés en silence.**
+   - Le serveur repère les secondes où les réactions s'opposent (😂 contre 😠, ❤️ contre 🤔).
+   - Rien ne s'affiche pendant la vidéo. Ces passages alimentent les duels et le théâtre.
+   - À valider : une seule ligne discrète après la vidéo (« 🔥 Tu as réagi à un passage qui divise »).
+3. **La salle qui change.**
+   - Dans la salle de chaque vidéo du fil, la lumière et l'ambiance autour des fauteuils suivent les réactions : beaucoup de 😂, la lumière monte ; des 😢, il pleut à la fenêtre (la météo existe déjà) ; des 🤔, un tableau apparaît.
+   - Jamais rien par-dessus la vidéo.
+   - **Il faut d'abord revoir l'UX des salons pour que ce soit vraiment joli** : maquette à montrer au propriétaire avant de coder.
+4. **« Les chaînes de la semaine ».**
+   - Les ❤️ et les 👏 de tout le monde sur la semaine font monter des chaînes YouTube, comme un like qui aide le créateur.
+   - Dans le fil, pas dans le menu du bas : une pastille « ⭐ Chaînes de la semaine » dans la rangée des filtres de thèmes, et de temps en temps une carte dans le fil.
+
+**Écartés par le propriétaire** :
+- la signature de chacun d'après ses réactions (trop changeante, ne dit pas grand-chose de soi) ;
+- les récompenses (« Tu étais là », « Flair », trophées).
+
+#### B. Les duels (le face-à-face), au cœur du système
+
+1. **Lancer un duel.**
+   - Pendant la vidéo, on touche la réaction ou le mot de quelqu'un de la salle, et on choisit « ⚔️ Le défier là-dessus ».
+   - On peut aussi passer par sa fiche : « ⚔️ Débattre ».
+   - Le duel est accroché à cette seconde : il s'ouvrira en rejouant le passage (environ 10 s), pour que le public comprenne.
+2. **L'écriteau.**
+   - Au-dessus des deux figurines, un écriteau discret que tous les participants de la salle voient : « ⚔️ Léa contre Hugo, à la fin ».
+   - Il est aussi sur la carte du fil : « ⚔️ Débat en cours ».
+3. **L'accord.** L'autre accepte ou refuse ; sa première réponse vaut acceptation.
+4. **Quand il se joue** (le décalage : dans le fil, chacun regarde à son rythme) :
+   - **En direct**, si les deux sont encore dans la salle à la fin de la vidéo.
+     - Celui qui finit le premier attend dans une petite loge, avec le compte à rebours de l'autre calculé d'après sa seconde (« Hugo arrive dans 0:42 »), et peut revoir le passage disputé.
+     - Le duel s'ouvre quand le second arrive au bout : 3 tours de 30 s chacun, environ 3 minutes.
+     - Au-delà d'environ 2 minutes d'attente, on passe en différé.
+   - **En différé**, le cas le plus fréquent avec peu d'utilisateurs.
+     - Chacun répond quand il veut, chacun son tour (A, B, A, B, A, B), 3 tours chacun au plus.
+     - Un tour, c'est quelques lignes relues, ou 30 s avec sa propre voix (jamais de voix de synthèse).
+     - Les tours se jouent jusqu'à 20 h ; un défi lancé après 20 h passe au lendemain.
+     - Un tour manquant ne bloque rien : on juge sur ce qui a été dit.
+   - On écarte l'idée de caler les lecteurs l'un sur l'autre (pause forcée, saut) : elle gâche le visionnage.
+5. **Le vote.**
+   - Les spectateurs votent pour celui qui les a convaincus.
+   - Le vote s'ouvre dès que chacun a joué au moins un tour, et se ferme à 21 h.
+6. **Prévenir.** On réutilise la cloche 🛎️ (Activité), le suivi d'une vidéo et les notifications (`docs/univers/discussions-video.md`).
+   - **Le défié** :
+     - une notification sur son téléphone et une ligne dans la cloche (« ⚔️ Léa te défie sur ton 😠 à 1:14 de « … » : jusqu'à 20 h pour répondre ») ;
+     - toucher la notification ouvre la salle de la vidéo à cette seconde, avec le duel ;
+     - sans réponse, le défi s'éteint sans rien de blessant (« pas de réponse »).
+   - **Les spectateurs**, par une ligne dans la cloche seulement (pas de notification sur le téléphone) :
+     - ceux qui ont vu la vidéo et réagi près de ce passage, ou qui suivent sa discussion (« ⚔️ Débat sur « … » : viens voter ») ;
+     - les proches des deux joueurs.
+   - **Le résultat** : une notification sur le téléphone des deux joueurs, une ligne dans la cloche pour ceux qui ont voté.
+7. **Les garde-fous.**
+   - L'accord est obligatoire.
+   - Un duel par personne et par vidéo, et un nombre limité de défis reçus par jour.
+   - Les textes sont relus (la relecture existe).
+   - « Ne plus voir » et « signaler » restent disponibles.
+   - On peut couper les défis dans ses réglages.
+   - Chez les 15-17 ans, seulement entre proches.
+8. **Réutiliser l'existant.**
+   - Le jeu « 🎯 Je te mets au défi » sait déjà proposer à quelqu'un de la salle, attendre son accord et jouer « à la fin de la vidéo » (`jeux-salon-serveur.ts`, `quand: "fin"`).
+   - La fiche de la salle du fil existe (FV7).
+   - Les compagnons (étape 3) pourront prendre l'autre camp quand on est peu nombreux.
+
+#### C. Le théâtre de 21 h : le temps fort du soir
 
 - **Une seule séance au début, à 21 h.** On ajoutera 20 h et 22 h si elle se remplit ; pas 22 h pour les 15-17 ans.
-- **Une version 1** :
-  - les moments forts du jour, enchaînés (YouTube ne permet pas de montage : on joue les passages avec un début et une fin, sur une horloge partagée comme `positionSeance`) ;
-  - un plan de salle selon les réactions identiques.
-- **L'invitation** naît au moment de la réaction : « Même vibe que 6 personnes aujourd'hui — séance de 21 h ».
-- **Plus tard** : la météo de la salle, le Maître du temps.
+- **On y montre les meilleurs duels du jour et leur résultat** : le passage disputé, les arguments des deux joueurs, le vote.
+- **On y rejoue aussi les points chauds du jour** en extraits (YouTube ne permet pas de montage : on enchaîne les passages avec un début et une fin, sur une horloge partagée comme `positionSeance`).
+- **Le plan de salle** place côte à côte ceux qui ont réagi de la même façon au même passage.
+- **Plus tard** : la météo de la salle (la posture générale selon l'humeur du public), le Maître du temps (quelqu'un qui peut figer l'image ou rejouer un passage).
 
-### Étape 4 revue : que les 7 réactions construisent quelque chose (idées du 1er décembre, à décider avec le propriétaire)
+#### Le fil de la journée (pour bien comprendre)
 
-Le propriétaire : revoir ce qu'on a déjà vu n'intéressera pas forcément. Ce qui l'intéresse, c'est réagir à des extraits en en parlant avec les autres. Et chaque réaction doit servir à quelque chose : appartenir à une communauté, être identifié, obtenir quelque chose, que son avis compte, débattre.
+1. On regarde une vidéo tranquille. Les réactions nourrissent la trace collective, l'ambiance de la salle et les chaînes de la semaine.
+2. On défie quelqu'un sur ce qu'il a dit ou fait. L'écriteau s'affiche, il est prévenu.
+3. On argumente : tout de suite si les deux sont là, sinon dans la journée, jusqu'à 20 h.
+4. Les spectateurs votent jusqu'à 21 h.
+5. À 21 h, le théâtre montre les meilleurs duels et les points chauds du jour.
 
-Les réactions : 😂 ❤️ 😱 😠 😢 👏 🤔.
+#### L'ordre de construction proposé
 
-1. **Une trace collective visible** (son avis compte) :
-   - chaque réaction dessine la courbe des émotions sur la ligne du temps de la vidéo ;
-   - à la fin, le verdict de la salle : « 62 % 😂 hilarante » ;
-   - une étiquette sur la carte du fil, vue par ceux qui passent après.
-2. **Les points chauds** (le débat) : des réactions opposées sur les mêmes secondes ouvrent un débat accroché à ce passage.
-   - Exemple : « Ça divise ! 5 😂 contre 4 😠 à 1:14. Et toi ? »
-   - Chacun choisit son camp, et sa figurine change de côté dans la salle.
-3. **Une signature** (être identifié) :
-   - les réactions de la semaine donnent une étiquette sur la pancarte et la fiche (« Le rieur », « L'éternel 🤔 ») ;
-   - la posture de la figurine s'y accorde.
-4. **La salle qui change** (un effet immédiat) :
-   - beaucoup de 😂 : la lumière monte ;
-   - des 😢 : il pleut à la fenêtre (la météo existe déjà) ;
-   - des 🤔 : le tableau du débat apparaît.
-5. **Une petite récompense** :
-   - « Tu étais là » sur l'affiche du moment du jour ;
-   - « Flair » pour celui qui a ri avant tout le monde ;
-   - un trophée sur l'étagère de sa maison.
-6. **Soutenir une chaîne** : les ❤️ et les 👏 font entrer une chaîne dans « Les chaînes de la semaine ».
-
-**Retenu par le propriétaire le 1er décembre** :
-- **Gardés : 1, 2, 4 et 6.**
-  - **Les points chauds (2) ne dérangent jamais pendant la vidéo** (précisé par le propriétaire) : on regarde la vidéo tranquille, et on débat le soir, au théâtre conçu pour ça.
-    - Pendant la journée, les réactions sont seulement recueillies ; le serveur repère en silence les passages qui divisent.
-    - Le débat a lieu à 21 h, sur les points les plus chauds du jour.
-    - À valider : une seule ligne discrète après la vidéo, jamais pendant : « 🔥 Tu as réagi à un passage qui divise : débat ce soir à 21 h ».
-  - **La salle qui change (4)** se passe dans la salle de chaque vidéo du fil : la lumière et l'ambiance autour des fauteuils, rien par-dessus la vidéo.
-    - Il faut d'abord revoir l'UX des salons pour que ce soit vraiment joli (maquette à montrer au propriétaire avant de coder).
-  - « Les chaînes de la semaine » (6) s'ajoute au fil : une pastille dans la rangée des filtres de thèmes, et de temps en temps une carte dans le fil (pas un nouvel onglet du menu).
-- **Écartés : la signature (3)**, trop changeante si on réagit 20 fois par jour, et qui ne dit pas grand-chose de soi ; **les récompenses (5)**.
-
-**Idée du propriétaire, 1er décembre : le face-à-face à la fin de la vidéo** (à préférer comme première version du débat).
-- Dans la fiche d'un participant de la salle : « ⚔️ Débattre ».
-- L'autre accepte ou refuse.
-- À la fin de la vidéo, les deux figurines se font face au milieu de la salle, les autres regardent depuis le gradin :
-  - deux ou trois tours courts chacun, en mots courts relus, ou avec sa propre voix au talkie ;
-  - puis le public vote pour celui qui l'a convaincu ;
-  - le résultat s'affiche.
-- On réutilise le jeu « 🎯 Je te mets au défi », qui sait déjà proposer à quelqu'un de la salle, attendre son accord et jouer « à la fin de la vidéo » (`jeux-salon-serveur.ts`, `quand: "fin"`).
-- Garde-fous :
-  - l'accord est obligatoire ;
-  - un face-à-face par personne et par vidéo ;
-  - « ne plus voir » et « signaler » restent là ;
-  - chez les 15-17 ans, seulement entre proches.
-- Il suffit de deux personnes : ça marche même avec peu d'utilisateurs, mieux qu'un rendez-vous à heure fixe.
-- Il faut que les deux soient encore là à la fin : ça dépend de la présence fiable, donc de la stabilisation.
-- **Le théâtre de 21 h montre les meilleurs face-à-face du jour** (validé par le propriétaire).
-- **Défier sur ce qu'il a dit ou fait** (précisé par le propriétaire) : on touche la réaction ou le mot de quelqu'un, pendant la vidéo, et on choisit « ⚔️ Le défier là-dessus ».
-  - Le face-à-face est accroché à cette seconde : il s'ouvre en rejouant ce passage (10 s), pour que le public comprenne.
-  - Au-dessus des deux figurines, un écriteau discret que tous les participants voient : « ⚔️ Léa contre Hugo, à la fin ».
-- **Le décalage** : dans le fil, chacun regarde à son rythme. La solution proposée est hybride :
-  1. **Les deux sont dans la salle en même temps** (présence fiable) : celui qui finit le premier attend dans une loge, avec le compte à rebours de l'autre calculé d'après sa seconde (« Hugo arrive dans 0:42 »), et peut revoir le passage disputé. Le face-à-face s'ouvre quand le second arrive au bout. Au-delà d'environ 2 minutes d'attente, on bascule en différé.
-  2. **Ils ne sont pas là en même temps** (le cas le plus fréquent avec peu d'utilisateurs) : le face-à-face se joue en différé, tour par tour, en 24 h.
-     - Le défi est notifié, chacun a 2 ou 3 tours.
-     - Ceux qui regardent la vidéo ensuite voient l'écriteau « ⚔️ en cours : vote » et votent.
-     - Les meilleurs vont au théâtre de 21 h.
-  - On écarte l'idée de caler les lecteurs l'un sur l'autre (pause forcée ou saut) : elle gâche le visionnage.
-- **Quand le duel commence, et son rythme** (proposé le 1er décembre, à valider) :
-  - **En différé** (le cas le plus fréquent) :
-    - le duel commence quand le défié accepte (sa première réponse vaut acceptation) ;
-    - chacun répond quand il veut, chacun son tour (A, B, A, B, A, B), 3 tours chacun au plus ;
-    - chaque tour est court : quelques lignes relues, ou 30 s avec sa propre voix ;
-    - l'heure de la journée donne le rythme : les tours se jouent jusqu'à 20 h ; un défi lancé après 20 h passe au lendemain ;
-    - le vote s'ouvre dès que chacun a joué au moins un tour, et se ferme à 21 h ;
-    - le théâtre de 21 h montre les meilleurs duels et leur résultat ;
-    - un tour manquant ne bloque rien : on juge sur ce qui a été dit.
-  - **En direct** (les deux encore dans la salle à la fin de la vidéo) : tout de suite, 3 tours de 30 s chacun, environ 3 minutes. Le duel entre ensuite dans le vote du jour et peut aller au théâtre.
-- **Prévenir** (le propriétaire : « si je suis parti et qu'on me défie, il faut que je sois averti, et les autres spectateurs aussi »). On réutilise la cloche 🛎️ (Activité), le suivi d'une vidéo et les notifications (`discussions-video.md`).
-  - **Le défié** reçoit une notification sur son téléphone et une ligne dans la cloche : « ⚔️ Léa te défie sur ton 😠 à 1:14 de « … » : 24 h pour répondre ».
-    - Toucher la notification ouvre la salle de la vidéo à cette seconde, avec le face-à-face.
-    - Sans réponse en 24 h, le défi s'éteint sans rien afficher de blessant (« pas de réponse »).
-  - **Les spectateurs** sont prévenus par une ligne dans la cloche seulement, sans notification sur le téléphone pour ne pas déranger :
-    - ceux qui ont vu la vidéo et réagi près de ce passage, ou qui suivent sa discussion : « ⚔️ Débat sur « … » : viens voter » ;
-    - les proches des deux joueurs.
-    - La carte du fil affiche « ⚔️ Débat en cours » pour tous ceux qui passent.
-  - **Le résultat** : une notification sur leur téléphone aux deux joueurs, une ligne dans la cloche à ceux qui ont voté.
-  - **Garde-fous** :
-    - un nombre limité de défis reçus par jour ;
-    - on peut couper les défis dans ses réglages ;
-    - chez les 15-17 ans, seulement entre proches.
-
-**Le rendez-vous de 21 h devient « Le débat de 21 h »** :
-- 20 minutes, 5 points chauds du jour rejoués en extraits de 10 à 20 s ;
-- on choisit son camp, on en parle (mots courts, et sa propre voix au talkie) ;
-- on revote ; le lendemain, le fil affiche le résultat.
-
-Les compagnons prennent l'autre camp quand on est peu nombreux. La relecture et les règles 15-17 ans s'appliquent.
-
-Ordre proposé :
-1. la trace collective, et le repérage silencieux des points chauds ;
-2. la refonte de l'UX des salons, puis la salle qui change ;
-3. « Les chaînes de la semaine » ;
-4. le débat de 21 h.
+1. La trace collective et le repérage des points chauds.
+2. La refonte de l'UX des salons, puis la salle qui change.
+3. Les chaînes de la semaine.
+4. Les duels : d'abord en différé, puis en direct avec la loge.
+5. Le théâtre de 21 h.
 
 ### Étape 5 : la phase 2 de l'audit UX
 
