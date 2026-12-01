@@ -136,6 +136,23 @@ Les réactions : 😂 ❤️ 😱 😠 😢 👏 🤔.
   - « Les chaînes de la semaine » (6) s'ajoute au fil : une pastille dans la rangée des filtres de thèmes, et de temps en temps une carte dans le fil (pas un nouvel onglet du menu).
 - **Écartés : la signature (3)**, trop changeante si on réagit 20 fois par jour, et qui ne dit pas grand-chose de soi ; **les récompenses (5)**.
 
+**Idée du propriétaire, 1er décembre : le face-à-face à la fin de la vidéo** (à préférer comme première version du débat).
+- Dans la fiche d'un participant de la salle : « ⚔️ Débattre ».
+- L'autre accepte ou refuse.
+- À la fin de la vidéo, les deux figurines se font face au milieu de la salle, les autres regardent depuis le gradin :
+  - deux ou trois tours courts chacun, en mots courts relus, ou avec sa propre voix au talkie ;
+  - puis le public vote pour celui qui l'a convaincu ;
+  - le résultat s'affiche.
+- On réutilise le jeu « 🎯 Je te mets au défi », qui sait déjà proposer à quelqu'un de la salle, attendre son accord et jouer « à la fin de la vidéo » (`jeux-salon-serveur.ts`, `quand: "fin"`).
+- Garde-fous :
+  - l'accord est obligatoire ;
+  - un face-à-face par personne et par vidéo ;
+  - « ne plus voir » et « signaler » restent là ;
+  - chez les 15-17 ans, seulement entre proches.
+- Il suffit de deux personnes : ça marche même avec peu d'utilisateurs, mieux qu'un rendez-vous à heure fixe.
+- Il faut que les deux soient encore là à la fin : ça dépend de la présence fiable, donc de la stabilisation.
+- Le théâtre de 21 h pourra plus tard montrer les meilleurs face-à-face du jour.
+
 **Le rendez-vous de 21 h devient « Le débat de 21 h »** :
 - 20 minutes, 5 points chauds du jour rejoués en extraits de 10 à 20 s ;
 - on choisit son camp, on en parle (mots courts, et sa propre voix au talkie) ;
