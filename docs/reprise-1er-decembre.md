@@ -151,7 +151,17 @@ Les réactions : 😂 ❤️ 😱 😠 😢 👏 🤔.
   - chez les 15-17 ans, seulement entre proches.
 - Il suffit de deux personnes : ça marche même avec peu d'utilisateurs, mieux qu'un rendez-vous à heure fixe.
 - Il faut que les deux soient encore là à la fin : ça dépend de la présence fiable, donc de la stabilisation.
-- Le théâtre de 21 h pourra plus tard montrer les meilleurs face-à-face du jour.
+- **Le théâtre de 21 h montre les meilleurs face-à-face du jour** (validé par le propriétaire).
+- **Défier sur ce qu'il a dit ou fait** (précisé par le propriétaire) : on touche la réaction ou le mot de quelqu'un, pendant la vidéo, et on choisit « ⚔️ Le défier là-dessus ».
+  - Le face-à-face est accroché à cette seconde : il s'ouvre en rejouant ce passage (10 s), pour que le public comprenne.
+  - Au-dessus des deux figurines, un écriteau discret que tous les participants voient : « ⚔️ Léa contre Hugo, à la fin ».
+- **Le décalage** : dans le fil, chacun regarde à son rythme. La solution proposée est hybride :
+  1. **Les deux sont dans la salle en même temps** (présence fiable) : celui qui finit le premier attend dans une loge, avec le compte à rebours de l'autre calculé d'après sa seconde (« Hugo arrive dans 0:42 »), et peut revoir le passage disputé. Le face-à-face s'ouvre quand le second arrive au bout. Au-delà d'environ 2 minutes d'attente, on bascule en différé.
+  2. **Ils ne sont pas là en même temps** (le cas le plus fréquent avec peu d'utilisateurs) : le face-à-face se joue en différé, tour par tour, en 24 h.
+     - Le défi est notifié, chacun a 2 ou 3 tours.
+     - Ceux qui regardent la vidéo ensuite voient l'écriteau « ⚔️ en cours : vote » et votent.
+     - Les meilleurs vont au théâtre de 21 h.
+  - On écarte l'idée de caler les lecteurs l'un sur l'autre (pause forcée ou saut) : elle gâche le visionnage.
 
 **Le rendez-vous de 21 h devient « Le débat de 21 h »** :
 - 20 minutes, 5 points chauds du jour rejoués en extraits de 10 à 20 s ;
