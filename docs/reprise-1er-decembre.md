@@ -125,6 +125,13 @@ Les réactions : 😂 ❤️ 😱 😠 😢 👏 🤔.
    - un trophée sur l'étagère de sa maison.
 6. **Soutenir une chaîne** : les ❤️ et les 👏 font entrer une chaîne dans « Les chaînes de la semaine ».
 
+**Retenu par le propriétaire le 1er décembre** :
+- **Gardés : 1, 2, 4 et 6.**
+  - Les points chauds (2) et la salle qui change (4) vivent dans la salle de chaque vidéo du fil de Découvrir.
+  - Les points chauds se voient aussi sur la carte avant d'entrer (« 🔥 Ça divise à 1:14 ») et dans la discussion de la vidéo.
+  - « Les chaînes de la semaine » (6) s'ajoute au fil : une pastille dans la rangée des filtres de thèmes, et de temps en temps une carte dans le fil (pas un nouvel onglet du menu).
+- **Écartés : la signature (3)**, trop changeante si on réagit 20 fois par jour, et qui ne dit pas grand-chose de soi ; **les récompenses (5)**.
+
 **Le rendez-vous de 21 h devient « Le débat de 21 h »** :
 - 20 minutes, 5 points chauds du jour rejoués en extraits de 10 à 20 s ;
 - on choisit son camp, on en parle (mots courts, et sa propre voix au talkie) ;
@@ -133,10 +140,10 @@ Les réactions : 😂 ❤️ 😱 😠 😢 👏 🤔.
 Les compagnons prennent l'autre camp quand on est peu nombreux. La relecture et les règles 15-17 ans s'appliquent.
 
 Ordre proposé :
-1. la trace collective et les points chauds (ils donnent tout de suite un sens au geste) ;
-2. la signature ;
-3. le débat de 21 h ;
-4. les récompenses, à doser pour ne pas devenir du bruit.
+1. la trace collective et les points chauds ;
+2. la salle qui change ;
+3. « Les chaînes de la semaine » ;
+4. le débat de 21 h.
 
 ### Étape 5 : la phase 2 de l'audit UX
 
