@@ -1,0 +1,125 @@
+# Reprise du 1er décembre 2026 : ce qui est fait, ce qu'il reste
+
+À lire en premier par la session qui reprend. La session précédente (30 novembre 2026) s'est arrêtée faute de crédit.
+
+## 1. Où on en est
+
+### Fusionné et en production (déploiements Vercel réussis)
+
+- **#372 à #376** (30 novembre) : Mon Moment M3, Découvrir, la cloche en fenêtre, les pastilles, Mes groupes, la fiche.
+- **#377** : l'essai de la fiche du fil attend la fiche ; `main` est de nouveau vert.
+- **#378 « Ce qui se perdait en silence »** (`docs/univers/fil-videos.md` section 19) :
+  - la figurine vivante redemande au lieu de garder un `null` (`chargerMaVivante`, 15 s) ;
+  - la présence dans la salle du fil : le téléphone envoie `regarder { dedans: true }` et le serveur le remet dedans ; un jeu refusé par un 409 « Entre dans la salle » fait rentrer, puis rejoue une fois ;
+  - « à 0:00 » : quand le lecteur ne répond pas, on prend la dernière seconde vue ;
+  - la carte WhatsApp du moment se fait **avant** la réponse (4 s au plus, `app/api/direct/moment/route.ts`) ; la feuille redemande une fois ; les échecs s'écrivent au journal (`[moment] …`) ;
+  - la démo revue qui ne charge pas : « La démo n'a pas pu se charger », avec « Réessayer » ;
+  - `lenteur-serveur.ts` : Mes groupes et « Ce que mes proches ont aimé » écrivent `[lenteur] …` dans le journal Vercel quand la route dépasse 2,5 s.
+- **#379 Les têtes des autres figurines dans la salle du fil** (fil-videos.md section 20) : `GET /api/direct/fil-videos?vivante=<clé>&id=<vidéo>`, `AssiseVivante` ; la tête prend l'émotion 3 s quand la personne réagit, en direct ou rejouée à sa seconde.
+
+### En cours : la PR #380 (brouillon), la démo de la bienvenue dans le vrai fil
+
+- Branche `claude/ecstatic-volta-gio0lp`, CI verte, sans conflit.
+- **Le propriétaire a vu l'enregistrement : « pas encore satisfait, on regardera demain ».** Lui demander ce qui ne va pas.
+- **Ne pas fusionner sans son accord.**
+- Ce que contient la PR :
+  - `src/app/collection/bienvenue-fil.tsx` : la démo.
+    - `Scene` : le vrai `FilVideos` en mode `demo`, Pablito dans un rond avec une bulle de BD, un doigt, le minutage.
+    - `installerServeur` : remplace `window.fetch` pour les routes du fil, pour que rien ne parte au serveur.
+  - `src/lib/direct/bienvenue-fil.ts` : `scenarioDeLaDemo`, `salleDeLaDemo`, `MINUTAGE_BIENVENUE_FIL`, `PHRASES_BIENVENUE_FIL`.
+  - `fil-videos.tsx` : la prop `demo` (ni mémoire, ni préchargement, ni « Quoi de neuf ? »).
+  - `ma-collection.tsx` : `BienvenueDansLeFil`. Revue avec `?demo=bienvenue`, l'appli s'ouvre dessous sur « Messages ».
+  - `bienvenue-demo.tsx` (l'ancienne démo) est effacé.
+  - L'essai `scripts/navigateur/bienvenue-demo.mjs` est réécrit.
+  - `docs/audit-ux.md` section 15 bis.
+- Refaire un enregistrement pour le propriétaire (le script d'enregistrement était dans le dossier temporaire et il est perdu) :
+  1. Playwright avec `recordVideo` (390 × 844).
+  2. Router `/api/direct/bienvenue-demo` vers le JSON de production (`https://www.clikme.fr/api/direct/bienvenue-demo`), en rendant les adresses d'images absolues.
+  3. Un faux `YT.Player` qui affiche la vignette `i.ytimg.com` et avance d'une seconde par seconde (YouTube est bloqué par le proxy).
+  4. Convertir en MP4 avec `ffmpeg`.
+
+## 2. Ce qu'il reste : l'ordre validé par le propriétaire
+
+### Étape 1 : finir la démo (#380) avec lui
+
+### Étape 2 : la stabilisation (environ une semaine, gel des nouveautés)
+
+Pourquoi : à 3 utilisateurs il y a déjà beaucoup de bugs.
+- Le direct est rangé en **fichiers Supabase Storage**, relus toutes les 4 à 12 s. Par exemple `decouvrir/fil-salles/<maison>/<vidéo>/{regardent,dedans,direct}`, présence fraîche si moins de 35 s (`FIL_PRESENCE`).
+- **1 412** `.catch(() => null…)` avalent les erreurs, dans `src/lib/direct` et `src/app`.
+- Les essais tournent contre un faux Supabase.
+
+Ce qu'il faut faire :
+1. **Voir les erreurs** :
+   - un outil de suivi (Sentry, gratuit), côté téléphone et serveur ;
+   - remplacer les catch silencieux sur les chemins critiques ;
+   - lire les journaux `[lenteur]` et `[moment]` de Vercel (les demander au propriétaire).
+2. **Le direct dans la vraie base** : présence, salles du fil et des salons, réactions, jeux.
+   - Passer en tables Postgres avec Supabase Realtime, au lieu du Storage relu en boucle.
+   - Les migrations SQL : le propriétaire les applique lui-même dans Supabase, comme `20261129160000_clik_reveil.sql`. Lui donner le fichier et le chemin exact.
+3. **Une préproduction**, et une liste de gestes à faire sur un vrai iPhone avant chaque mise en ligne.
+4. **Un budget de vitesse** : chaque écran en moins de 2 s.
+
+Bugs connus encore ouverts :
+- **La vidéo du moment sur iPhone** : `formatVideo` ou `fabriquerVideoDuMoment` échouent en silence.
+- **Mes groupes met 30 à 50 s** : lire `[lenteur]`.
+- **La cause exacte de « L'image n'a pas pu se faire »** : lire `[moment]`.
+
+### Étape 3 : compagnons et micro-animations (environ une semaine)
+
+Décisions à prendre avec le propriétaire :
+- les compagnons sont-ils la bande de Pablito ou quatre personnages à part ?
+- laissent-ils leur place aux vrais ? Recommandé : seul, on a 4 compagnons ; au-delà de 3 vraies personnes, 1 au plus.
+
+Règles proposées :
+- **4 personnalités** : l'Enthousiaste, le Sceptique, le Chambreur, l'Analyste.
+- **Un badge « Habitué du salon »**, et ils ne comptent jamais dans les compteurs. C'est aussi une obligation de transparence de la loi européenne sur l'IA. Prudence en plus chez les 15-17 ans.
+- **Des répliques écrites d'avance**, pas d'IA au début.
+- **Ni voix ni son** : la règle « jamais de voix de synthèse » s'applique.
+- **Réutiliser le moteur scripté de la démo** (scénario et `installerServeur`).
+
+Les micro-animations :
+- **le penchement et le regard vers l'autre** : `FigurineVivanteVue` a déjà `roulis` et `lacet` ;
+- **un fil de lumière entre deux réactions** proches (± 2 s sur le même passage) ;
+- **la respiration de la salle** : une seule figurine animée à la fois, 1,5 s ;
+- **le cartouche de moment** : le timecode et « rejouer ».
+
+### Étape 4 : le théâtre de 21 h (une à deux semaines, sur la nouvelle base Realtime)
+
+- **Une seule séance au début, à 21 h.** On ajoutera 20 h et 22 h si elle se remplit ; pas 22 h pour les 15-17 ans.
+- **Une version 1** :
+  - les moments forts du jour, enchaînés (YouTube ne permet pas de montage : on joue les passages avec un début et une fin, sur une horloge partagée comme `positionSeance`) ;
+  - un plan de salle selon les réactions identiques.
+- **L'invitation** naît au moment de la réaction : « Même vibe que 6 personnes aujourd'hui — séance de 21 h ».
+- **Plus tard** : la météo de la salle, le Maître du temps.
+
+### Étape 5 : la phase 2 de l'audit UX
+
+À lire d'abord : `docs/audit-ux.md`, le rapport du 28 novembre, ses cinq priorités et l'état de leurs lots.
+
+- **Vérifier le lot 1 en production, sur 3 appareils** (iPhone, Android, ordinateur) : la fin de l'inscription, la bienvenue, la démo revue.
+- **Auditer les parcours qui n'ont pas encore été passés** :
+  - le social : proches, Mes groupes, la cloche, la messagerie ;
+  - la vidéo : le fil, la salle, les réactions, le moment, la carte WhatsApp ;
+  - la confiance : se déconnecter, supprimer son compte, signaler, « ne plus voir ».
+- **Méthode** : un compte d'essai en production, des captures sur téléphone. Les constats vont dans `docs/audit-ux.md`, avec un lot par priorité.
+- **Quand** : à faire de préférence juste après la stabilisation, pour auditer la version solide. On peut aussi le commencer dès l'étape 2, pour repérer les bugs à corriger pendant la stabilisation.
+
+### Souhaits notés (après la stabilisation)
+
+- Laisser un message vidéo à tout moment, placé à la fin de la vidéo, avec le compte des messages des figurines.
+
+## 3. La méthode de travail (rappel)
+
+- **En français.** Jamais de voix de synthèse. Jamais le mot « exemple » à l'écran.
+- **Une PR par lot**, sur la branche `claude/ecstatic-volta-gio0lp`.
+  - Autorisation permanente : fusion squash dès que la CI est entièrement verte et sans conflit. Sauf un brouillon qui attend l'avis du propriétaire.
+  - Toujours annoncer la fusion et le verdict du déploiement Vercel.
+- **GitHub par `gh api` REST seulement** :
+  - pas de `gh pr` ni de GraphQL ;
+  - fusion : `gh api -X PUT repos/Mariusky008/trouper-cohorts/pulls/{n}/merge -f merge_method=squash -f sha=<tête>`.
+- **Les essais** :
+  - contre le faux Supabase (`scripts/faux-supabase.mjs` ; `FAUX_LATENCE=80` et `/__compte` pour mesurer les allers-retours) ;
+  - l'appli construite (`npm run build`), puis `next start -p 3821` ;
+  - la liste et les variables d'environnement sont dans `scripts/lancer-essais.sh` et `.github/workflows/clikme-verifications.yml`.
+- **Piège de la CI** : un nouvel essai par les routes s'ajoute dans `lancer-essais.sh` **et** dans la liste lint du workflow. Un fichier supprimé mais encore listé casse « Types et lint » (c'est arrivé sur #380).
