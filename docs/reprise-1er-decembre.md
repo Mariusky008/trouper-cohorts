@@ -99,6 +99,45 @@ Les micro-animations :
 - **L'invitation** naît au moment de la réaction : « Même vibe que 6 personnes aujourd'hui — séance de 21 h ».
 - **Plus tard** : la météo de la salle, le Maître du temps.
 
+### Étape 4 revue : que les 7 réactions construisent quelque chose (idées du 1er décembre, à décider avec le propriétaire)
+
+Le propriétaire : revoir ce qu'on a déjà vu n'intéressera pas forcément. Ce qui l'intéresse, c'est réagir à des extraits en en parlant avec les autres. Et chaque réaction doit servir à quelque chose : appartenir à une communauté, être identifié, obtenir quelque chose, que son avis compte, débattre.
+
+Les réactions : 😂 ❤️ 😱 😠 😢 👏 🤔.
+
+1. **Une trace collective visible** (son avis compte) :
+   - chaque réaction dessine la courbe des émotions sur la ligne du temps de la vidéo ;
+   - à la fin, le verdict de la salle : « 62 % 😂 hilarante » ;
+   - une étiquette sur la carte du fil, vue par ceux qui passent après.
+2. **Les points chauds** (le débat) : des réactions opposées sur les mêmes secondes ouvrent un débat accroché à ce passage.
+   - Exemple : « Ça divise ! 5 😂 contre 4 😠 à 1:14. Et toi ? »
+   - Chacun choisit son camp, et sa figurine change de côté dans la salle.
+3. **Une signature** (être identifié) :
+   - les réactions de la semaine donnent une étiquette sur la pancarte et la fiche (« Le rieur », « L'éternel 🤔 ») ;
+   - la posture de la figurine s'y accorde.
+4. **La salle qui change** (un effet immédiat) :
+   - beaucoup de 😂 : la lumière monte ;
+   - des 😢 : il pleut à la fenêtre (la météo existe déjà) ;
+   - des 🤔 : le tableau du débat apparaît.
+5. **Une petite récompense** :
+   - « Tu étais là » sur l'affiche du moment du jour ;
+   - « Flair » pour celui qui a ri avant tout le monde ;
+   - un trophée sur l'étagère de sa maison.
+6. **Soutenir une chaîne** : les ❤️ et les 👏 font entrer une chaîne dans « Les chaînes de la semaine ».
+
+**Le rendez-vous de 21 h devient « Le débat de 21 h »** :
+- 20 minutes, 5 points chauds du jour rejoués en extraits de 10 à 20 s ;
+- on choisit son camp, on en parle (mots courts, et sa propre voix au talkie) ;
+- on revote ; le lendemain, le fil affiche le résultat.
+
+Les compagnons prennent l'autre camp quand on est peu nombreux. La relecture et les règles 15-17 ans s'appliquent.
+
+Ordre proposé :
+1. la trace collective et les points chauds (ils donnent tout de suite un sens au geste) ;
+2. la signature ;
+3. le débat de 21 h ;
+4. les récompenses, à doser pour ne pas devenir du bruit.
+
 ### Étape 5 : la phase 2 de l'audit UX
 
 À lire d'abord : `docs/audit-ux.md`, le rapport du 28 novembre, ses cinq priorités et l'état de leurs lots.
