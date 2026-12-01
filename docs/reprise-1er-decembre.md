@@ -162,6 +162,16 @@ Les réactions : 😂 ❤️ 😱 😠 😢 👏 🤔.
      - Ceux qui regardent la vidéo ensuite voient l'écriteau « ⚔️ en cours : vote » et votent.
      - Les meilleurs vont au théâtre de 21 h.
   - On écarte l'idée de caler les lecteurs l'un sur l'autre (pause forcée ou saut) : elle gâche le visionnage.
+- **Quand le duel commence, et son rythme** (proposé le 1er décembre, à valider) :
+  - **En différé** (le cas le plus fréquent) :
+    - le duel commence quand le défié accepte (sa première réponse vaut acceptation) ;
+    - chacun répond quand il veut, chacun son tour (A, B, A, B, A, B), 3 tours chacun au plus ;
+    - chaque tour est court : quelques lignes relues, ou 30 s avec sa propre voix ;
+    - l'heure de la journée donne le rythme : les tours se jouent jusqu'à 20 h ; un défi lancé après 20 h passe au lendemain ;
+    - le vote s'ouvre dès que chacun a joué au moins un tour, et se ferme à 21 h ;
+    - le théâtre de 21 h montre les meilleurs duels et leur résultat ;
+    - un tour manquant ne bloque rien : on juge sur ce qui a été dit.
+  - **En direct** (les deux encore dans la salle à la fin de la vidéo) : tout de suite, 3 tours de 30 s chacun, environ 3 minutes. Le duel entre ensuite dans le vote du jour et peut aller au théâtre.
 - **Prévenir** (le propriétaire : « si je suis parti et qu'on me défie, il faut que je sois averti, et les autres spectateurs aussi »). On réutilise la cloche 🛎️ (Activité), le suivi d'une vidéo et les notifications (`discussions-video.md`).
   - **Le défié** reçoit une notification sur son téléphone et une ligne dans la cloche : « ⚔️ Léa te défie sur ton 😠 à 1:14 de « … » : 24 h pour répondre ».
     - Toucher la notification ouvre la salle de la vidéo à cette seconde, avec le face-à-face.
