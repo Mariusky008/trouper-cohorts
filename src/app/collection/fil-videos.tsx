@@ -136,7 +136,11 @@ let premiereReactionDite = false;
  * 👯 (« Mes groupes », 30 novembre 2026) `proche` : le fil d'un proche — seulement les vidéos auxquelles il a réagi, les
  * mêmes cartes ; ni mémoire, ni « Quoi de neuf ? », ni filtre ; en haut, « Ce que Sam a aimé » et le retour.
  */
-export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; onFermer: () => void } } = {}) {
+/**
+ * 👋 (30 novembre 2026, le soir) `demo` : le fil de la démo de la bienvenue (`bienvenue-fil.tsx`) — le même fil, nourri par
+ * des réponses écrites d'avance ; ni mémoire, ni la réponse préchargée, ni « Quoi de neuf ? ».
+ */
+export function FilVideos({ proche, demo }: { proche?: { cle: string; prenom: string; onFermer: () => void }; demo?: true } = {}) {
   const routeDuFil = proche ? `${ROUTE}?proche=${encodeURIComponent(proche.cle)}` : ROUTE;
   const visible = useContext(OngletVisible);
   const [etat, setEtat] = useState<Etat>(null);
@@ -203,10 +207,10 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
   useEffect(() => {
     let fini = false;
     // (⚡ lot FV5 : ce que le fil montrait la dernière fois, tout de suite — le serveur répond pendant ce temps)
-    const deja = version === 0 && !proche ? lireMemoire<FilVideosVue>(MEMOIRE_FIL_VIDEOS) : null;
+    const deja = version === 0 && !proche && !demo ? lireMemoire<FilVideosVue>(MEMOIRE_FIL_VIDEOS) : null;
     if (deja?.cartes?.length) void Promise.resolve().then(() => !fini && setEtat((e) => e ?? { fil: deja }));
-    const demande = proche ? lire(routeDuFil) : version === 0 ? prendre(premierFil, ROUTE) : lire(ROUTE);
-    if (!proche) premierFil = null;
+    const demande = proche ? lire(routeDuFil) : demo ? lire(ROUTE) : version === 0 ? prendre(premierFil, ROUTE) : lire(ROUTE);
+    if (!proche && !demo) premierFil = null;
     demande
       .then((r) => {
         const j = r.j as { fil?: FilVideosVue; age?: true };
@@ -214,7 +218,7 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
         if (j.age) return setEtat({ age: true });
         if (!r.ok || !j.fil) return setEtat((e) => (e?.fil ? e : { panne: true }));
         const neuf = j.fil;
-        if (!proche) ecrireMemoire(MEMOIRE_FIL_VIDEOS, neuf);
+        if (!proche && !demo) ecrireMemoire(MEMOIRE_FIL_VIDEOS, neuf);
         // (le fil de la mémoire est déjà à l'écran : on ne change pas les vidéos sous ses doigts — le nouveau le remplace
         // s'il commence pareil, ou s'il n'a pas encore glissé ; sinon, il sera là à la prochaine visite)
         setEtat((e) => {
@@ -235,7 +239,7 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
   // 🧭 (lot FV4) ce qui vit autour des vidéos : à l'ouverture, et à chaque retour sur l'onglet (les séances bougent)
   const autourLu = useRef(false);
   useEffect(() => {
-    if (!visible || proche) return;
+    if (!visible || proche || demo) return;
     let fini = false;
     if (!autourLu.current) {
       const deja = lireMemoire<AutourDesVideos>(MEMOIRE_AUTOUR_VIDEOS);
@@ -254,7 +258,7 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
     return () => {
       fini = true;
     };
-  }, [visible, version, proche]);
+  }, [visible, version, proche, demo]);
 
   /** 🙋 Demander à rejoindre la séance d'un proche (l'hôte est prévenu) ; invité déjà, on y va. */
   const rejoindre = useCallback(async (s: SeanceFil): Promise<string | null> => {

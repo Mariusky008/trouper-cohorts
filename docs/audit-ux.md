@@ -507,6 +507,38 @@ Une figurine effacée de l'essai peut rester visible un jour au plus dans la dé
   Sans figurines d'essai (le faux Supabase), l'ancienne bienvenue la remplace : `tuto.mjs` et les autres la voient
   toujours.
 
+### 15 bis. Refaite dans le vrai fil (30 novembre 2026, le soir)
+
+Le propriétaire, de la démo ci-dessus : « ça ne ressemble pas à la réalité qu'on a, qui est beaucoup mieux. Il faudrait
+la refaire en mettant les figurines déjà créées dans le vrai fil d'actualité, à la troisième ou quatrième vidéo du jour,
+et de là on les fait interagir avec leur figurine qui réagit réellement […] Peut-être faudra-t-il que Pablito soit dans
+un rond quelque part et qu'il commente la scène dans des bulles de discussion au-dessus de lui, comme une BD. »
+
+La démo (`app/collection/bienvenue-fil.tsx`, `lib/direct/bienvenue-fil.ts`) joue maintenant le **vrai** fil de Découvrir
+(`FilVideos`, en mode `demo` : ni mémoire, ni réponse préchargée, ni « Quoi de neuf ? »), environ 32 s, sans le son :
+
+1. Pablito, dans un rond en bas à gauche, se présente dans une bulle de BD (sa tête change avec ce qu'il dit) ;
+2. le vrai fil des vidéos du jour défile tout seul : la deuxième, puis la troisième (celle de la démo), « 🔴 dedans » sur
+   son bouton — « Sur celle-là, il y a du monde ! » ;
+3. un doigt touche « 🛋️ Entrer » : la vraie salle, en plein écran, les figurines de l'essai du visage assises (pas Pablito,
+   qui commente) ; « Toi » : une silhouette, sa place ;
+4. au moment drôle (la seconde choisie par l'administrateur), leurs vraies têtes rient ou sursautent dans leur fauteuil
+   (`AssiseVivante`, fil-videos.md section 20), les émojis passent sur la vidéo, un mot à sa seconde ; si la vidéo ne joue
+   pas, leurs réactions arrivent quand même, en direct ;
+5. ils se parlent : un mot au-dessus d'un fauteuil, un 👋 d'une figurine à l'autre ;
+6. le doigt touche une figurine : sa vraie fiche (ses passions, les gestes, « Ajouter en proche ») ;
+7. « À toi ! Crée ta figurine et viens t'asseoir avec eux. » : sa place brille ; « Créer ma figurine », « J'ai déjà une
+   figurine », « ↻ Revoir ». « Passer » et « Créer ma figurine » sont là du début à la fin.
+
+Ce que le fil demande au serveur pendant la démo reçoit les réponses du scénario (`scenarioDeLaDemo`, `salleDeLaDemo`) :
+rien ne part au serveur, rien ne s'enregistre ; ce qui s'y dit est écrit d'avance. L'étape « envoyer sur WhatsApp » de la
+démo d'avant n'y est plus (la démo reste courte, sur la salle). Revue depuis l'administration (`?demo=bienvenue`), l'appli
+s'ouvre dessous sur « Messages » (le vrai fil ne joue pas en même temps).
+
+**L'essai** : `navigateur/bienvenue-demo.mjs`, réécrit (le fil, la troisième vidéo, le doigt sur « Entrer », la salle en
+plein écran, chaque figurine à sa place, leurs têtes qui rient, le mot, le 👋, la fiche, la fin, rien parti au serveur,
+« Revoir », « Passer », `?demo=bienvenue`, le serveur muet, « J'ai déjà une figurine », « Créer ma figurine », l'ordinateur).
+
 ## 16. Le réveil et les rappels de Mes groupes, par Supabase (29 novembre 2026)
 
 Le propriétaire : « le réveil par GitHub n'a tourné que deux fois cette nuit ; sans lui, la toute première ouverture
