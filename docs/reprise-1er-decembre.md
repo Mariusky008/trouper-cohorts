@@ -68,6 +68,7 @@ Bugs connus encore ouverts :
   - Dans `fil-videos.tsx`, `lireMemoire(MEMOIRE_FIL_VIDEOS)` n'a pas de limite d'âge.
   - Si on glisse avant que la nouvelle réponse arrive (`scrollTop >= 40`), on garde l'ancien fil toute la visite.
   - Correctif à faire : ne jamais montrer ni garder une mémoire d'un autre jour (comparer `fil.jour` au jour de Paris), et toujours remplacer quand le jour a changé. Petit lot à faire en premier.
+  - Autre cause possible, à vérifier aussi : il l'a vu sur ordinateur. Ma vérification publique ne couvrait que les thèmes ouverts aux 15-17 ans (la démo lit `THEMES_DECOUVRIR` sans les thèmes `adultes`). Il faut aussi vérifier que la sélection des adultes du jour a bien été écrite (`decouvrir/selection/<jour>/<thème>.json`, la tâche `/api/cron/decouvrir-selection` à 2 h 07 UTC). Si elle a raté, par exemple sur le quota YouTube, le fil retombe sur la veille.
 
 ### Étape 3 : compagnons et micro-animations (environ une semaine)
 
