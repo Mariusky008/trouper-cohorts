@@ -64,6 +64,10 @@ Bugs connus encore ouverts :
 - **La vidéo du moment sur iPhone** : `formatVideo` ou `fabriquerVideoDuMoment` échouent en silence.
 - **Mes groupes met 30 à 50 s** : lire `[lenteur]`.
 - **La cause exacte de « L'image n'a pas pu se faire »** : lire `[moment]`.
+- **« J'ai les mêmes vidéos qu'hier »** (le propriétaire, 1er décembre au matin) : la sélection du jour s'est bien faite (les titres de production ont changé), mais le fil garde sa mémoire de la veille.
+  - Dans `fil-videos.tsx`, `lireMemoire(MEMOIRE_FIL_VIDEOS)` n'a pas de limite d'âge.
+  - Si on glisse avant que la nouvelle réponse arrive (`scrollTop >= 40`), on garde l'ancien fil toute la visite.
+  - Correctif à faire : ne jamais montrer ni garder une mémoire d'un autre jour (comparer `fil.jour` au jour de Paris), et toujours remplacer quand le jour a changé. Petit lot à faire en premier.
 
 ### Étape 3 : compagnons et micro-animations (environ une semaine)
 
