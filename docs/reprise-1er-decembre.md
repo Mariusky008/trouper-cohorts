@@ -42,6 +42,16 @@
 
 ### Étape 1 : finir la démo (#380) avec lui
 
+**La démo devra évoluer avec l'étape 4** (le propriétaire, 1er décembre).
+- Aujourd'hui (#380), elle montre ce qui existe : le fil, la salle, les têtes qui réagissent, un mot, un 👋, la fiche.
+- Quand l'étape 4 existera, elle devra raconter la nouvelle journée :
+  - on réagit, et la salle change de lumière ;
+  - un défi part sur une réaction, avec l'écriteau « ⚔️ Léa contre Hugo, à la fin » ;
+  - le face-à-face à la fin de la vidéo, et le vote ;
+  - pour finir : « Ce soir à 21 h : les meilleurs duels du jour ».
+- Règle : la démo ne montre que ce qui existe vraiment dans l'appli. On ajoute chaque étape quand sa fonction est en ligne.
+- C'est simple à faire : le scénario est écrit d'avance (`lib/direct/bienvenue-fil.ts`) et s'ajoute étape par étape.
+
 ### Étape 2 : la stabilisation (environ une semaine, gel des nouveautés)
 
 Pourquoi : à 3 utilisateurs il y a déjà beaucoup de bugs.
