@@ -127,8 +127,12 @@ Les réactions : 😂 ❤️ 😱 😠 😢 👏 🤔.
 
 **Retenu par le propriétaire le 1er décembre** :
 - **Gardés : 1, 2, 4 et 6.**
-  - Les points chauds (2) et la salle qui change (4) vivent dans la salle de chaque vidéo du fil de Découvrir.
-  - Les points chauds se voient aussi sur la carte avant d'entrer (« 🔥 Ça divise à 1:14 ») et dans la discussion de la vidéo.
+  - **Les points chauds (2) ne dérangent jamais pendant la vidéo** (précisé par le propriétaire) : on regarde la vidéo tranquille, et on débat le soir, au théâtre conçu pour ça.
+    - Pendant la journée, les réactions sont seulement recueillies ; le serveur repère en silence les passages qui divisent.
+    - Le débat a lieu à 21 h, sur les points les plus chauds du jour.
+    - À valider : une seule ligne discrète après la vidéo, jamais pendant : « 🔥 Tu as réagi à un passage qui divise : débat ce soir à 21 h ».
+  - **La salle qui change (4)** se passe dans la salle de chaque vidéo du fil : la lumière et l'ambiance autour des fauteuils, rien par-dessus la vidéo.
+    - Il faut d'abord revoir l'UX des salons pour que ce soit vraiment joli (maquette à montrer au propriétaire avant de coder).
   - « Les chaînes de la semaine » (6) s'ajoute au fil : une pastille dans la rangée des filtres de thèmes, et de temps en temps une carte dans le fil (pas un nouvel onglet du menu).
 - **Écartés : la signature (3)**, trop changeante si on réagit 20 fois par jour, et qui ne dit pas grand-chose de soi ; **les récompenses (5)**.
 
@@ -140,8 +144,8 @@ Les réactions : 😂 ❤️ 😱 😠 😢 👏 🤔.
 Les compagnons prennent l'autre camp quand on est peu nombreux. La relecture et les règles 15-17 ans s'appliquent.
 
 Ordre proposé :
-1. la trace collective et les points chauds ;
-2. la salle qui change ;
+1. la trace collective, et le repérage silencieux des points chauds ;
+2. la refonte de l'UX des salons, puis la salle qui change ;
 3. « Les chaînes de la semaine » ;
 4. le débat de 21 h.
 
