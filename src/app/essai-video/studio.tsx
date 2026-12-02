@@ -6,6 +6,11 @@
  * dessinée sur une toile, en fait autant à chaque image — la tête qui penche, se tourne et hoche, le corps qui suit, sa
  * bouche qui s'ouvre quand il parle (la caméra ET le micro), son expression (sourire, rire, surprise, bof, grimace).
  *
+ * 🎭 (2 décembre 2026, le propriétaire a choisi « le vrai visage animé ») Sa tête n'est plus une image qu'on échange : sa
+ * tête habituelle, et par-dessus, zone par zone, des morceaux de ses autres têtes plus ou moins visibles (`visage-anime.ts`)
+ * — la bouche s'ouvre progressivement et prend la forme du son, les yeux clignent, les sourcils bougent. Ses huit têtes
+ * de plus se fabriquent une fois (« ✨ Fabriquer mon visage animé »). La lecture du visage se fait à part (`suivi.ts`).
+ *
  * « ● Enregistrer » : la toile (jamais l'image de la caméra) et sa vraie voix, 30 secondes au plus, en vidéo verticale
  * gardée sur le téléphone. « 📏 Mesures » : ce que l'essai doit dire (la fluidité, le poids, le moteur, le téléphone).
  */
@@ -13,9 +18,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { FigurineVivante } from "@/lib/direct/expressions-figurine";
 import { expressionDuVisage, type ExpressionVisage } from "@/lib/direct/visage-essai";
 import { ouvrirSuivi, type Lecture, type Suivi } from "./suivi";
+import type { PartieVisage } from "@/lib/direct/visage-anime";
+import { PARTIES_VISAGE } from "@/lib/direct/visage-anime";
+import { poidsDuVisage, preparerVisage, type Couche, type Poids, type VisageAnime } from "./visage-anime";
 
 export type FigurineStudio =
-  | { genre: "vivante"; v: FigurineVivante; fond: { src: string; x: number } | null }
+  | { genre: "vivante"; v: FigurineVivante; fond: { src: string; x: number } | null; anime: Partial<Record<PartieVisage, string>> }
   | { genre: "demo"; neutre: string; parle: string };
 
 const W = 720;
@@ -26,7 +34,7 @@ const vers = (a: number, b: number, k: number) => a + (b - a) * k;
 
 type Etat = "pret" | "charge" | "on" | "refus" | "rate";
 type Pose = { roulis: number; lacet: number; tangage: number; x: number; y: number; taille: number };
-type Mesures = { suivi: number; ecran: number; lecture: number; chargement: number; moteur: string; poids: number; vu: boolean };
+type Mesures = { suivi: number; ecran: number; lecture: number; chargement: number; moteur: string; poids: number; vu: boolean; aPart: boolean; zones: string; couches: number };
 const POSE0: Pose = { roulis: 0, lacet: 0, tangage: 0, x: 0.5, y: 0.5, taille: 0.3 };
 
 function chargerImage(src: string): Promise<HTMLImageElement | null> {
@@ -60,7 +68,7 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
   const [plan, setPlan] = useState<"pres" | "large">("pres");
   const [voirCamera, setVoirCamera] = useState(false);
   const [mesuresOuvertes, setMesuresOuvertes] = useState(false);
-  const [mesures, setMesures] = useState<Mesures>({ suivi: 0, ecran: 0, lecture: 0, chargement: 0, moteur: "", poids: 0, vu: false });
+  const [mesures, setMesures] = useState<Mesures>({ suivi: 0, ecran: 0, lecture: 0, chargement: 0, moteur: "", poids: 0, vu: false, aPart: false, zones: "", couches: 0 });
   const [expression, setExpression] = useState<ExpressionVisage | null>(null);
   const [enreg, setEnreg] = useState<{ debut: number; t: number } | null>(null);
   const [film, setFilm] = useState<{ url: string; blob: Blob; duree: number; type: string } | null>(null);
@@ -71,12 +79,17 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
   const camera = useRef<HTMLVideoElement>(null);
   const flux = useRef<MediaStream | null>(null);
   const suivi = useRef<Suivi | null>(null);
-  const audio = useRef<{ ctx: AudioContext; an: AnalyserNode; buf: Float32Array<ArrayBuffer> } | null>(null);
+  const audio = useRef<{ ctx: AudioContext; an: AnalyserNode; buf: Float32Array<ArrayBuffer>; freq: Uint8Array<ArrayBuffer> } | null>(null);
   const images = useRef<Record<string, HTMLImageElement | null>>({});
   const fondFlou = useRef<HTMLCanvasElement | null>(null);
   const planRef = useRef(plan);
   const enregistreur = useRef<MediaRecorder | null>(null);
   const morceaux = useRef<Blob[]>([]);
+  const visage = useRef<VisageAnime | null>(null);
+  const pretPourLesPoints = useRef<((s: Suivi) => Promise<void>) | null>(null);
+  const recevoir = useRef<((l: Lecture | null, ms: number) => void) | null>(null);
+  const [fabrique, setFabrique] = useState<"" | "en-cours" | "rate">("");
+  const [fabriqueErreur, setFabriqueErreur] = useState("");
   useEffect(() => {
     planRef.current = plan;
   }, [plan]);
@@ -90,11 +103,47 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
       if (fig.v.parle) srcs.parle = fig.v.parle;
       for (const [k, s] of Object.entries(fig.v.expressions)) if (s) srcs[`e:${k}`] = s;
       if (fig.fond) srcs.fond = fig.fond.src;
+      for (const [k, s] of Object.entries(fig.anime)) if (s) srcs[`a:${k}`] = s;
     } else {
       srcs.neutre = fig.neutre;
       srcs.parle = fig.parle;
     }
     let fini = false;
+    const preparer = async (points: [number, number][] | null) => {
+      const neutre = images.current.tete;
+      if (fig.genre !== "vivante" || !neutre) return;
+      const tetes: Partial<Record<Couche, HTMLImageElement>> = {};
+      if (images.current.parle) tetes.a = images.current.parle;
+      if (images.current["e:sourire"]) tetes.sourire = images.current["e:sourire"]!;
+      for (const x of PARTIES_VISAGE) {
+        const i = images.current[`a:${x.cle}`];
+        if (i) tetes[x.cle] = i;
+      }
+      visage.current = preparerVisage(neutre, tetes, points);
+      const vu = visage.current;
+      setMesures((m) => ({ ...m, zones: vu.parLesPoints ? "les points de son visage" : "les différences entre ses têtes", couches: vu.couches.length }));
+    };
+    pretPourLesPoints.current = async (s: Suivi) => {
+      const neutre = images.current.tete;
+      if (fig.genre !== "vivante" || !neutre) return;
+      // (sa tête au milieu d'une image plus grande : la lecture trouve mieux un visage qui ne touche pas les bords)
+      const l = neutre.naturalWidth;
+      const h = neutre.naturalHeight;
+      const S = Math.round(Math.max(l, h) * 1.6);
+      const c = document.createElement("canvas");
+      c.width = S;
+      c.height = S;
+      const x = c.getContext("2d");
+      if (!x) return;
+      x.fillStyle = "#808080";
+      x.fillRect(0, 0, S, S);
+      const [ox, oy] = [(S - l) / 2, (S - h) / 2];
+      x.drawImage(neutre, ox, oy);
+      let lu: Lecture | null = null;
+      for (let i = 0; i < 3 && !lu; i++) lu = await s.uneImage(c).catch(() => null);
+      if (!lu || fini) return;
+      await preparer(lu.points.map(([px, py]) => [(px * S - ox) / l, (py * S - oy) / h] as [number, number]));
+    };
     void Promise.all(Object.entries(srcs).map(async ([k, s]) => [k, await chargerImage(s)] as const)).then((l) => {
       if (fini) return;
       for (const [k, i] of l) images.current[k] = i;
@@ -107,6 +156,8 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
         c.getContext("2d")?.drawImage(f, 0, 0, c.width, c.height);
         fondFlou.current = c;
       }
+      // (le visage animé : d'abord par les différences entre ses têtes ; par les points de son visage dès que la lecture est prête)
+      void preparer(null);
     });
     return () => {
       fini = true;
@@ -125,7 +176,6 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
     let neutreTangage: number | null = null;
     let neutreLacet = 0;
     let vu = 0;
-    let derniereLecture = 0;
     let candidat: ExpressionVisage | null = null;
     let candidatDepuis = 0;
     let courante: ExpressionVisage | null = null;
@@ -136,26 +186,14 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
     let lectures = 0;
     let images_ = 0;
     let msLecture = 0;
-    let dureeLecture = 0;
     let fenetre = performance.now();
     const t0 = performance.now();
 
-    const lire = (maintenant: number) => {
-      const s = suivi.current;
-      const v = camera.current;
-      // (une lecture bloque l'écran le temps qu'elle dure : trop lente, on en saute une sur deux, pour que l'image reste fluide)
-      if (!s || !v || maintenant - derniereLecture < Math.max(30, dureeLecture * 2.2)) return;
-      derniereLecture = maintenant;
-      let l: Lecture | null = null;
-      const a = performance.now();
-      try {
-        l = s.lire(v);
-      } catch {
-        l = null;
-      }
-      const duree = performance.now() - a;
-      msLecture += duree;
-      dureeLecture = vers(dureeLecture, duree, 0.2);
+    let formes: Record<string, number> = {};
+    const poids: Poids = {};
+    recevoir.current = (l, ms) => {
+      const maintenant = performance.now();
+      msLecture += ms;
       lectures++;
       if (!l) return;
       vu = maintenant;
@@ -168,6 +206,7 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
         neutreLacet = vers(neutreLacet, l.lacet, 0.004);
       }
       cible = { roulis: l.roulis, lacet: l.lacet - neutreLacet, tangage: l.tangage - neutreTangage, x: l.x, y: l.y, taille: l.taille };
+      formes = l.formes;
       bouche = l.formes.jawOpen ?? 0;
       const e = expressionDuVisage(l.formes);
       if (e !== candidat) {
@@ -183,11 +222,17 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
 
     const niveauMicro = () => {
       const a = audio.current;
-      if (!a) return 0;
+      if (!a) return { rms: 0, clair: 0.5 };
       a.an.getFloatTimeDomainData(a.buf);
       let s = 0;
       for (const x of a.buf) s += x * x;
-      return Math.sqrt(s / a.buf.length);
+      // (clair ou sombre : l'énergie des aigus (2 à 5 kHz, « i ») contre celle des graves (250 Hz à 1 kHz, « o »))
+      a.an.getByteFrequencyData(a.freq);
+      const hz = a.ctx.sampleRate / a.an.fftSize;
+      let [grave, aigu] = [0, 0];
+      for (let i = Math.floor(250 / hz); i < Math.ceil(1000 / hz); i++) grave += a.freq[i] ?? 0;
+      for (let i = Math.floor(2000 / hz); i < Math.ceil(5000 / hz); i++) aigu += a.freq[i] ?? 0;
+      return { rms: Math.sqrt(s / a.buf.length), clair: aigu + grave > 0 ? Math.max(0, Math.min(1, (aigu / (aigu + grave) - 0.15) / 0.35)) : 0.5 };
     };
 
     const dessiner = (maintenant: number) => {
@@ -203,8 +248,15 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
       pose.y = vers(pose.y, c2.y, 0.25);
       pose.taille = vers(pose.taille, c2.taille, 0.1);
       // (la bouche : ouverte par la caméra, ou par la voix — tenue 90 ms au moins, pour ne pas clignoter)
-      const voix = niveauMicro();
+      const micro = niveauMicro();
+      const voix = micro.rms;
       const ouvrir = !perdu && (bouche > 0.14 || voix > 0.045);
+      // (les morceaux du visage : leurs poids voulus, rejoints en douceur entre deux lectures — les yeux plus vite)
+      const voulus = perdu ? {} : poidsDuVisage(formes, Math.max(0, Math.min(1, (voix - 0.012) / 0.09)), micro.clair);
+      for (const k of Object.keys({ ...voulus, ...poids }) as Couche[]) {
+        const rapide = k === "yeux" || k === "clin-g" || k === "clin-d";
+        poids[k] = vers(poids[k] ?? 0, voulus[k] ?? 0, rapide ? 0.7 : 0.4);
+      }
       if (ouvrir !== boucheOuverte && maintenant - boucheDepuis > 90) {
         boucheOuverte = ouvrir;
         boucheDepuis = maintenant;
@@ -279,9 +331,18 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
         // (la tête : autour de son pivot — elle penche, se tourne (glisse et s'amincit un peu), hoche (descend, s'écrase un peu))
         const px = ox + v.tete.pivot[0] * Wf;
         const py = oy + v.tete.pivot[1] * Hf;
-        const imgE = e ? images.current[`e:${e}`] : null;
-        const ouverte = boucheOuverte && e !== "rire" && e !== "surprise" && images.current.parle;
-        const tete = (ouverte ? images.current.parle : null) ?? imgE ?? images.current.tete;
+        // (une expression forte — le rire, la surprise, le bof, la grimace — prend toute la tête ; sinon, sa tête habituelle et
+        // les morceaux du visage animé par-dessus ; le sourire, lui, est un morceau)
+        const vis = visage.current;
+        const entiere = e && e !== "sourire" ? images.current[`e:${e}`] : null;
+        const habituelle = images.current.tete;
+        let tete: CanvasImageSource | null | undefined;
+        if (vis && habituelle) tete = vis.composer(entiere ?? habituelle, poids, !entiere, lacet);
+        else {
+          const imgE = e ? images.current[`e:${e}`] : null;
+          const ouverte = boucheOuverte && e !== "rire" && e !== "surprise" && images.current.parle;
+          tete = (ouverte ? images.current.parle : null) ?? imgE ?? habituelle;
+        }
         ctx.translate(px, py);
         ctx.rotate(roulis * 0.82);
         ctx.translate(lacet * bw * Wf * 0.16, tangage * bh * Hf * 0.12);
@@ -314,7 +375,7 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
       if (fini) return;
       r = requestAnimationFrame(tour);
       const maintenant = performance.now();
-      lire(maintenant);
+      if (suivi.current && camera.current) suivi.current.envoyer(camera.current);
       dessiner(maintenant);
       images_++;
       if (maintenant - fenetre >= 1000) {
@@ -325,8 +386,8 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
         const ecran = images_ / sec;
         const lecture = lu ? msLecture / lu : 0;
         const estVu = maintenant - vu < 1000;
-        const poids = s ? poidsDuSuivi() : 0;
-        setMesures((m) => ({ ...m, suivi: s ? lu / sec : 0, ecran, lecture, vu: estVu, ...(s ? { moteur: s.moteur, chargement: s.chargement, poids: poids || m.poids } : {}) }));
+        const telecharge = s ? poidsDuSuivi() : 0;
+        setMesures((m) => ({ ...m, suivi: s ? lu / sec : 0, ecran, lecture, vu: estVu, ...(s ? { moteur: s.moteur, chargement: s.chargement, poids: telecharge || m.poids, aPart: s.aPart } : {}) }));
         lectures = 0;
         images_ = 0;
         msLecture = 0;
@@ -368,15 +429,17 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
         const an = ctxAudio.createAnalyser();
         an.fftSize = 1024;
         src.connect(an);
-        audio.current = { ctx: ctxAudio, an, buf: new Float32Array(an.fftSize) };
+        audio.current = { ctx: ctxAudio, an, buf: new Float32Array(an.fftSize), freq: new Uint8Array(an.frequencyBinCount) };
       }
     } catch {
       setEtat("refus");
       return;
     }
     try {
-      suivi.current = await ouvrirSuivi();
+      const s = await ouvrirSuivi((l, ms) => recevoir.current?.(l, ms));
+      suivi.current = s;
       setEtat("on");
+      void pretPourLesPoints.current?.(s);
     } catch {
       setEtat("rate");
     }
@@ -437,6 +500,27 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
     return () => window.clearInterval(i);
   }, [enreg?.debut, arreter]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ─── fabriquer son visage animé (une fois : huit têtes du moteur, une à deux minutes) ───
+  const manquent = fig.genre === "vivante" ? PARTIES_VISAGE.filter((x) => !fig.anime[x.cle]).length : 0;
+  const fabriquer = async () => {
+    setFabrique("en-cours");
+    setFabriqueErreur("");
+    try {
+      const r = await fetch("/api/direct/visage-anime", { method: "POST" });
+      const j = (await r.json().catch(() => ({}))) as { error?: string; erreur?: string };
+      if (!r.ok || j.error) {
+        setFabrique("rate");
+        setFabriqueErreur(j.error ?? "Ça n’a pas marché.");
+        return;
+      }
+      // (même s'il en manque une : on recharge avec celles qui sont faites — un nouvel appui fera la suite)
+      window.location.reload();
+    } catch {
+      setFabrique("rate");
+      setFabriqueErreur("Pas de réseau : réessaie dans un instant.");
+    }
+  };
+
   const garder = async () => {
     if (!film) return;
     const nom = `ma-figurine.${film.type.includes("mp4") ? "mp4" : "webm"}`;
@@ -466,6 +550,8 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
       `Téléchargé pour le suivi : ${mesures.poids ? `${(mesures.poids / 1e6).toFixed(1)} Mo` : "inconnu (déjà en cache ?)"}`,
       `Enregistrement : ${typeVideo() || "impossible"}`,
       `Figurine : ${fig.genre === "vivante" ? "la tienne" : "celle de démonstration"}`,
+      `Lecture : ${mesures.aPart ? "à part (l’écran ne l’attend pas)" : "sur l’écran"}`,
+      ...(fig.genre === "vivante" ? [`Visage animé : ${mesures.couches} morceaux, placés d’après ${mesures.zones || "—"}`] : []),
       `Téléphone : ${navigator.userAgent}`,
     ].join("\n");
   const copier = async () => {
@@ -496,6 +582,15 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
             <p>Tu parles à la caméra comme pour une story. Ta figurine fait tes mouvements de tête, ta bouche et tes expressions, avec ta vraie voix.</p>
             <p className="ev-discret">Ton visage ne quitte jamais ce téléphone et n’apparaît jamais dans la vidéo. Rien n’est envoyé.</p>
             {fig.genre === "demo" && <p className="ev-discret">Pas de compte ClikMe sur ce navigateur : c’est la figurine de démonstration. Ouvre ce lien là où tu es connecté pour avoir la tienne.</p>}
+            {fig.genre === "vivante" && manquent > 0 && (
+              <>
+                <p className="ev-discret">Pour que ta figurine cligne des yeux, bouge les sourcils et forme chaque son avec sa bouche, il lui faut {manquent} têtes de plus. Elles se fabriquent une seule fois.</p>
+                <button type="button" className="ev-petit ev-fab" onClick={() => void fabriquer()} disabled={fabrique === "en-cours"}>
+                  {fabrique === "en-cours" ? "⏳ Ça se fabrique… (une à deux minutes, reste sur la page)" : "✨ Fabriquer mon visage animé"}
+                </button>
+                {fabrique === "rate" && <p className="ev-fort">{fabriqueErreur}</p>}
+              </>
+            )}
             {etat === "pret" && (
               <button type="button" className="ev-gros" onClick={() => void allumer()}>
                 📷 Allumer la caméra et le micro
@@ -582,6 +677,7 @@ const STYLES = `
 .ev-gros{min-height:52px;border:0;border-radius:16px;background:#ffb547;color:#1a1208;font-size:17px;font-weight:800;padding:0 18px}
 .ev-petit{min-height:44px;border:0;border-radius:999px;background:rgba(0,0,0,.6);color:#fff4e6;font-size:14px;font-weight:700;padding:0 14px}
 .ev-petit:disabled{opacity:.4}
+.ev-fab{background:#3d2f55;align-self:flex-start}
 .ev-bas{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-around;padding:0 10px}
 .ev-rond{width:74px;height:74px;border-radius:50%;border:5px solid #fff4e6;background:#d1332e;color:transparent;font-size:0}
 .ev-rond-stop{background:#fff4e6;border-color:#d1332e;border-radius:22px}
