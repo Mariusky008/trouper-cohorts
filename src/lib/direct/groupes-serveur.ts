@@ -103,8 +103,24 @@ async function lister(supabase: Supabase, dossier: string, limite = 100): Promis
 const effacer = (supabase: Supabase, chemins: string[]) => (chemins.length ? supabase.storage.from(SEAU_FIGURINES).remove(chemins).then(() => undefined, () => undefined) : Promise.resolve());
 
 async function lireProposition(supabase: Supabase, id: string): Promise<FicheProposition | null> {
+  if (finies.has(id)) return null;
   const f = await lireJson<Partial<FicheProposition>>(supabase, cheminProposition(id)).catch(() => ({}) as Partial<FicheProposition>);
+  if (f.id === id && (f.retiree || Number(f.quand) + Math.max(OUVERT_APRES_MS, GARDER_JUSQUA_MS) < Date.now())) retenirFinie(id);
   return f.id === id && f.h && !f.retiree && Number.isFinite(f.quand) ? (f as FicheProposition) : null;
+}
+/**
+ * 🐢 (lot S7, 2 décembre 2026) Les propositions retirées ou passées depuis plus de deux jours ne reviennent jamais (on ne
+ * change plus l'heure d'une séance finie) : une fois lues, on s'en souvient ici, et on ne les relit plus. Sans ça, chaque
+ * ouverture de Mes groupes (et du fil) relisait tout le dossier, une connexion à la base par fichier.
+ */
+const finies = new Set<string>();
+function retenirFinie(id: string) {
+  if (finies.size > 5000) finies.clear();
+  finies.add(id);
+}
+/** Les noms du dossier, sans celles qu'on sait finies. */
+async function propositionsALire(supabase: Supabase, limite: number): Promise<string[]> {
+  return (await lister(supabase, DOSSIER, limite)).filter((n) => !finies.has(n.replace(/\.json$/, "")));
 }
 async function placesDe(supabase: Supabase, id: string): Promise<FichePlace[]> {
   const noms = await lister(supabase, dossierPlaces(id), 20);
@@ -167,7 +183,7 @@ async function garderDe(supabase: Supabase, f: FicheProposition, places: FichePl
 
 /** 👥 Les propositions que je peux voir, à venir (et celles qu'on peut encore rejoindre), les plus proches d'abord. */
 export async function propositionsPourMoi(supabase: Supabase, moi: Habitant, maintenant = Date.now()): Promise<PropositionGroupe[]> {
-  const [noms, maison, proches] = await Promise.all([lister(supabase, DOSSIER, 200), maisonDeMoi(supabase, moi.id).catch(() => null), prochesDe(supabase, moi.id).catch(() => new Set<string>())]);
+  const [noms, maison, proches] = await Promise.all([propositionsALire(supabase, 200), maisonDeMoi(supabase, moi.id).catch(() => null), prochesDe(supabase, moi.id).catch(() => new Set<string>())]);
   // (💛 lot G4 : une séance finie depuis moins de deux jours reste là pour ceux qui y étaient — « On garde ce groupe ? »)
   const fiches = (await Promise.all(noms.map((n) => lireProposition(supabase, n.replace(/\.json$/, ""))))).filter((f): f is FicheProposition => Boolean(f && f.quand + Math.max(OUVERT_APRES_MS, GARDER_JUSQUA_MS) > maintenant));
   const visibles: FicheProposition[] = [];
@@ -227,7 +243,7 @@ export async function proposer(supabase: Supabase, moi: Habitant, p: Record<stri
   if (v.error) return { error: v.error, statut: v.statut };
   const q = qui8(moi.id);
   // (trois propositions à venir au plus)
-  const miennes = (await lister(supabase, DOSSIER, 200)).filter((n) => n.split("-")[1] === q);
+  const miennes = (await propositionsALire(supabase, 200)).filter((n) => n.split("-")[1] === q);
   const aVenir = (await Promise.all(miennes.map((n) => lireProposition(supabase, n.replace(/\.json$/, ""))))).filter((f) => f && f.quand + OUVERT_APRES_MS > maintenant);
   if (aVenir.length >= PROPOSITIONS_MAX) return { error: P.tropDePropositions, statut: 409 };
   const place = await maPlace(supabase, moi, maintenant);
@@ -361,7 +377,7 @@ async function noterLEssai(supabase: Supabase, moi: Habitant, f: FichePropositio
 export async function rappelerLesGroupes(supabase: Supabase, o: { maintenant?: number; fin?: number } = {}): Promise<{ rappels: number; personnes: number }> {
   const maintenant = o.maintenant ?? Date.now();
   const fin = o.fin ?? Date.now() + 50_000;
-  const noms = await lister(supabase, DOSSIER, 500);
+  const noms = await propositionsALire(supabase, 500);
   let rappels = 0;
   let personnes = 0;
   for (const n of noms) {
