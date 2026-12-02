@@ -28,6 +28,7 @@
  * « ⚡ Ou réagir en un toucher » ouvre ses réactions et ses gags (`MesReactions`) dans une feuille. Les étapes (9 et
  * 10 novembre 2026 : 9.0 unvicies, 9.0 tervicies) sont parties. Voir `docs/figurines.md`, 9.0 quattervicies.
  */
+import { useRetourFerme } from "./retour";
 import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { EnvoyerAUnProche } from "./meme-pour";
 import {
@@ -74,6 +75,8 @@ export const EVT_ANCRE = "clikme-ancre";
  * fabriquer dedans).
  */
 export function Feuille({ ouverte, onFermer, titre, className = "", children }: { ouverte: boolean; onFermer: () => void; titre: string; className?: string; children: ReactNode }) {
+  // (⬅️ S4, l'audit du 2 décembre 2026 : « Retour » ferme la feuille, au lieu de changer d'onglet derrière)
+  useRetourFerme(ouverte, onFermer);
   useEffect(() => {
     if (!ouverte) return;
     // (l'atelier de Pablito, par-dessus, se ferme d'abord : la feuille reste)

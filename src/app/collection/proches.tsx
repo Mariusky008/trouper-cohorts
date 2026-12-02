@@ -19,6 +19,7 @@
  *     visite ») : quand son univers est créé, la scène est SON DÉCOR ; sa figurine assise à sa place, celle du proche
  *     qui entre et s'assoit à la place de l'invité ; celle qui parle le fait avec sa voix, sa bouche, les sous-titres.
  */
+import { useRetourFerme } from "./retour";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Feuille } from "./ma-figurine";
@@ -172,25 +173,13 @@ export function Proches({
     (x: { cle: string; parler: boolean }) => {
       // (⚡ le salon mesure son ouverture depuis ce toucher : « ⚡ La vitesse du salon », chez l'administrateur)
       if (salon) marquer("salon:toucher");
-      try {
-        window.history.pushState({ clikmeFil: true }, "");
-      } catch {
-        /* rien */
-      }
       setOuvert(x);
     },
     [salon],
   );
-  const fermer = useCallback(() => {
-    if ((window.history.state as { clikmeFil?: boolean } | null)?.clikmeFil) window.history.back();
-    else setOuvert(null);
-  }, []);
-  useEffect(() => {
-    if (!ouvert) return;
-    const retour = () => setOuvert(null);
-    window.addEventListener("popstate", retour);
-    return () => window.removeEventListener("popstate", retour);
-  }, [ouvert]);
+  const fermer = useCallback(() => setOuvert(null), []);
+  // (⬅️ S4 : la même pile que les feuilles — « Retour » ferme d'abord ce qui est au-dessus de la conversation)
+  useRetourFerme(Boolean(ouvert), fermer);
 
   const charger = useCallback(async () => {
     try {
