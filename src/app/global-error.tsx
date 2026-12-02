@@ -13,6 +13,8 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error(error);
+    // 🛰️ (lot S2) l'erreur qui casse toute la page part à Sentry, s'il est branché
+    if (process.env.NEXT_PUBLIC_SENTRY_DSN) void import("@sentry/nextjs").then((Sentry) => Sentry.captureException(error)).catch(() => undefined);
   }, [error]);
 
   return (
