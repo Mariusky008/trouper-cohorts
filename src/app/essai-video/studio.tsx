@@ -1,0 +1,595 @@
+"use client";
+
+/**
+ * 🎥 L'ESSAI « MA FIGURINE À L'ÉCRAN » (2 décembre 2026 ; `page.tsx`) — une vidéo verticale, comme une story, où c'est sa
+ * figurine qui est à l'écran : la caméra de devant lit son visage (`suivi.ts`, sur le téléphone), et sa figurine,
+ * dessinée sur une toile, en fait autant à chaque image — la tête qui penche, se tourne et hoche, le corps qui suit, sa
+ * bouche qui s'ouvre quand il parle (la caméra ET le micro), son expression (sourire, rire, surprise, bof, grimace).
+ *
+ * « ● Enregistrer » : la toile (jamais l'image de la caméra) et sa vraie voix, 30 secondes au plus, en vidéo verticale
+ * gardée sur le téléphone. « 📏 Mesures » : ce que l'essai doit dire (la fluidité, le poids, le moteur, le téléphone).
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { FigurineVivante } from "@/lib/direct/expressions-figurine";
+import { expressionDuVisage, type ExpressionVisage } from "@/lib/direct/visage-essai";
+import { ouvrirSuivi, type Lecture, type Suivi } from "./suivi";
+
+export type FigurineStudio =
+  | { genre: "vivante"; v: FigurineVivante; fond: { src: string; x: number } | null }
+  | { genre: "demo"; neutre: string; parle: string };
+
+const W = 720;
+const H = 1280;
+const DUREE_MAX = 30;
+const borne = (v: number, a: number) => Math.max(-a, Math.min(a, v));
+const vers = (a: number, b: number, k: number) => a + (b - a) * k;
+
+type Etat = "pret" | "charge" | "on" | "refus" | "rate";
+type Pose = { roulis: number; lacet: number; tangage: number; x: number; y: number; taille: number };
+type Mesures = { suivi: number; ecran: number; lecture: number; chargement: number; moteur: string; poids: number; vu: boolean };
+const POSE0: Pose = { roulis: 0, lacet: 0, tangage: 0, x: 0.5, y: 0.5, taille: 0.3 };
+
+function chargerImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((ok) => {
+    const i = new Image();
+    i.crossOrigin = "anonymous";
+    i.decoding = "async";
+    i.onload = () => ok(i);
+    i.onerror = () => ok(null);
+    i.src = src;
+  });
+}
+
+/** Le poids de ce que la lecture du visage a téléchargé (le moteur, le modèle), en octets — ce que le navigateur en dit. */
+function poidsDuSuivi(): number {
+  let n = 0;
+  for (const e of performance.getEntriesByType("resource") as PerformanceResourceTiming[]) {
+    if (/mediapipe|tasks-vision|face_landmarker/.test(e.name)) n += e.transferSize || e.encodedBodySize || e.decodedBodySize || 0;
+  }
+  return n;
+}
+
+function typeVideo(): string {
+  const types = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+  if (typeof MediaRecorder === "undefined") return "";
+  return types.find((t) => MediaRecorder.isTypeSupported?.(t)) ?? "";
+}
+
+export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
+  const [etat, setEtat] = useState<Etat>("pret");
+  const [plan, setPlan] = useState<"pres" | "large">("pres");
+  const [voirCamera, setVoirCamera] = useState(false);
+  const [mesuresOuvertes, setMesuresOuvertes] = useState(false);
+  const [mesures, setMesures] = useState<Mesures>({ suivi: 0, ecran: 0, lecture: 0, chargement: 0, moteur: "", poids: 0, vu: false });
+  const [expression, setExpression] = useState<ExpressionVisage | null>(null);
+  const [enreg, setEnreg] = useState<{ debut: number; t: number } | null>(null);
+  const [film, setFilm] = useState<{ url: string; blob: Blob; duree: number; type: string } | null>(null);
+  const [copie, setCopie] = useState(false);
+  const [erreurFilm, setErreurFilm] = useState("");
+
+  const toile = useRef<HTMLCanvasElement>(null);
+  const camera = useRef<HTMLVideoElement>(null);
+  const flux = useRef<MediaStream | null>(null);
+  const suivi = useRef<Suivi | null>(null);
+  const audio = useRef<{ ctx: AudioContext; an: AnalyserNode; buf: Float32Array<ArrayBuffer> } | null>(null);
+  const images = useRef<Record<string, HTMLImageElement | null>>({});
+  const fondFlou = useRef<HTMLCanvasElement | null>(null);
+  const planRef = useRef(plan);
+  const enregistreur = useRef<MediaRecorder | null>(null);
+  const morceaux = useRef<Blob[]>([]);
+  useEffect(() => {
+    planRef.current = plan;
+  }, [plan]);
+
+  // ─── les images de la figurine (et de sa pièce), chargées d'avance ───
+  useEffect(() => {
+    const srcs: Record<string, string> = {};
+    if (fig.genre === "vivante") {
+      srcs.corps = fig.v.corps;
+      srcs.tete = fig.v.tete.src;
+      if (fig.v.parle) srcs.parle = fig.v.parle;
+      for (const [k, s] of Object.entries(fig.v.expressions)) if (s) srcs[`e:${k}`] = s;
+      if (fig.fond) srcs.fond = fig.fond.src;
+    } else {
+      srcs.neutre = fig.neutre;
+      srcs.parle = fig.parle;
+    }
+    let fini = false;
+    void Promise.all(Object.entries(srcs).map(async ([k, s]) => [k, await chargerImage(s)] as const)).then((l) => {
+      if (fini) return;
+      for (const [k, i] of l) images.current[k] = i;
+      // (la pièce, floue pour le plan rapproché : réduite puis agrandie — le flou des toiles n'existe pas partout)
+      const f = images.current.fond;
+      if (f) {
+        const c = document.createElement("canvas");
+        c.width = 96;
+        c.height = Math.max(1, Math.round((96 * f.naturalHeight) / f.naturalWidth));
+        c.getContext("2d")?.drawImage(f, 0, 0, c.width, c.height);
+        fondFlou.current = c;
+      }
+    });
+    return () => {
+      fini = true;
+    };
+  }, [fig]);
+
+  // ─── la boucle : lire le visage, lisser, dessiner ───
+  useEffect(() => {
+    const c = toile.current;
+    const ctx = c?.getContext("2d");
+    if (!c || !ctx) return;
+    let r = 0;
+    let fini = false;
+    const pose: Pose = { ...POSE0 };
+    let cible: Pose = { ...POSE0 };
+    let neutreTangage: number | null = null;
+    let neutreLacet = 0;
+    let vu = 0;
+    let derniereLecture = 0;
+    let candidat: ExpressionVisage | null = null;
+    let candidatDepuis = 0;
+    let courante: ExpressionVisage | null = null;
+    let couranteDepuis = 0;
+    let bouche = 0;
+    let boucheOuverte = false;
+    let boucheDepuis = 0;
+    let lectures = 0;
+    let images_ = 0;
+    let msLecture = 0;
+    let dureeLecture = 0;
+    let fenetre = performance.now();
+    const t0 = performance.now();
+
+    const lire = (maintenant: number) => {
+      const s = suivi.current;
+      const v = camera.current;
+      // (une lecture bloque l'écran le temps qu'elle dure : trop lente, on en saute une sur deux, pour que l'image reste fluide)
+      if (!s || !v || maintenant - derniereLecture < Math.max(30, dureeLecture * 2.2)) return;
+      derniereLecture = maintenant;
+      let l: Lecture | null = null;
+      const a = performance.now();
+      try {
+        l = s.lire(v);
+      } catch {
+        l = null;
+      }
+      const duree = performance.now() - a;
+      msLecture += duree;
+      dureeLecture = vers(dureeLecture, duree, 0.2);
+      lectures++;
+      if (!l) return;
+      vu = maintenant;
+      // (le visage « droit » : appris dans les premières images, puis suivi très lentement)
+      if (neutreTangage === null) {
+        neutreTangage = l.tangage;
+        neutreLacet = l.lacet;
+      } else {
+        neutreTangage = vers(neutreTangage, l.tangage, 0.004);
+        neutreLacet = vers(neutreLacet, l.lacet, 0.004);
+      }
+      cible = { roulis: l.roulis, lacet: l.lacet - neutreLacet, tangage: l.tangage - neutreTangage, x: l.x, y: l.y, taille: l.taille };
+      bouche = l.formes.jawOpen ?? 0;
+      const e = expressionDuVisage(l.formes);
+      if (e !== candidat) {
+        candidat = e;
+        candidatDepuis = maintenant;
+      }
+      if (candidat !== courante && maintenant - candidatDepuis > 150 && maintenant - couranteDepuis > 400) {
+        courante = candidat;
+        couranteDepuis = maintenant;
+        setExpression(courante);
+      }
+    };
+
+    const niveauMicro = () => {
+      const a = audio.current;
+      if (!a) return 0;
+      a.an.getFloatTimeDomainData(a.buf);
+      let s = 0;
+      for (const x of a.buf) s += x * x;
+      return Math.sqrt(s / a.buf.length);
+    };
+
+    const dessiner = (maintenant: number) => {
+      const t = (maintenant - t0) / 1000;
+      // (plus de visage depuis une seconde : la tête revient droite, doucement)
+      const perdu = maintenant - vu > 1000;
+      const c2 = perdu ? { ...POSE0 } : cible;
+      const k = 0.45;
+      pose.roulis = vers(pose.roulis, c2.roulis, k);
+      pose.lacet = vers(pose.lacet, c2.lacet, k);
+      pose.tangage = vers(pose.tangage, c2.tangage, k);
+      pose.x = vers(pose.x, c2.x, 0.25);
+      pose.y = vers(pose.y, c2.y, 0.25);
+      pose.taille = vers(pose.taille, c2.taille, 0.1);
+      // (la bouche : ouverte par la caméra, ou par la voix — tenue 90 ms au moins, pour ne pas clignoter)
+      const voix = niveauMicro();
+      const ouvrir = !perdu && (bouche > 0.14 || voix > 0.045);
+      if (ouvrir !== boucheOuverte && maintenant - boucheDepuis > 90) {
+        boucheOuverte = ouvrir;
+        boucheDepuis = maintenant;
+      }
+      const e = perdu ? null : courante;
+
+      ctx.save();
+      ctx.fillStyle = "#14121a";
+      ctx.fillRect(0, 0, W, H);
+      const pres = planRef.current === "pres";
+      // (miroir : la figurine fait comme dans une glace)
+      const roulis = -borne(pose.roulis, 0.26);
+      const lacet = -borne(pose.lacet, 0.7);
+      const tangage = borne(pose.tangage, 0.45);
+      const dx = -(pose.x - 0.5);
+      const dy = pose.y - 0.5;
+      const souffle = Math.sin(t * 2.1) * 0.006;
+
+      if (fig.genre === "vivante") {
+        const v = fig.v;
+        const [bx, by, bw, bh] = v.tete.boite;
+        const Hf = pres ? (0.5 * W) / Math.max(0.05, bw * v.ratio) : 0.8 * H;
+        const Wf = Hf * v.ratio;
+        // (la pièce derrière : centrée sur sa place ; floue de près, nette de loin — elle bouge un peu, à l'inverse)
+        const fond = images.current.fond;
+        const flou = fondFlou.current;
+        if (fond) {
+          const src = pres && flou ? flou : fond;
+          const sw = src.width;
+          const sh = src.height;
+          const echelle = Math.max(H / sh, W / sw) * (pres ? 1.35 : 1.05);
+          const dw = sw * echelle;
+          const dh = sh * echelle;
+          const cx = (fig.fond?.x ?? 0.5) * dw;
+          let ox = W / 2 - cx - dx * W * 0.04;
+          ox = Math.min(0, Math.max(W - dw, ox));
+          ctx.drawImage(src, ox, (H - dh) / 2 - dy * H * 0.02, dw, dh);
+          ctx.fillStyle = "rgba(10,8,14,.18)";
+          ctx.fillRect(0, 0, W, H);
+        } else {
+          const g = ctx.createRadialGradient(W / 2, H * 0.35, 40, W / 2, H * 0.45, H * 0.8);
+          g.addColorStop(0, "#3a2f45");
+          g.addColorStop(1, "#14121a");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, W, H);
+        }
+        // (où se pose le cadre de la figurine : de près, sa tête au tiers du haut ; de loin, entière, posée en bas)
+        let ox: number;
+        let oy: number;
+        if (pres) {
+          ox = W / 2 - (bx + bw / 2) * Wf;
+          oy = H * 0.36 - (by + bh / 2) * Hf;
+        } else {
+          ox = W / 2 - Wf / 2;
+          oy = H * 0.97 - Hf;
+        }
+        ox += dx * W * (pres ? 0.22 : 0.12);
+        oy += dy * H * (pres ? 0.05 : 0.02);
+        // (le corps suit : il se penche un peu avec la tête, autour du bas du cadre ; il respire)
+        const baseX = ox + Wf / 2;
+        const baseY = oy + Hf;
+        ctx.translate(baseX, baseY);
+        ctx.rotate(roulis * 0.18 + lacet * 0.02);
+        ctx.scale(1 + lacet * 0.015, 1 + souffle);
+        ctx.translate(-baseX, -baseY);
+        ctx.shadowColor = "rgba(0,0,0,.45)";
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 10;
+        const corps = images.current.corps;
+        if (corps) ctx.drawImage(corps, ox, oy, Wf, Hf);
+        ctx.shadowColor = "transparent";
+        // (la tête : autour de son pivot — elle penche, se tourne (glisse et s'amincit un peu), hoche (descend, s'écrase un peu))
+        const px = ox + v.tete.pivot[0] * Wf;
+        const py = oy + v.tete.pivot[1] * Hf;
+        const imgE = e ? images.current[`e:${e}`] : null;
+        const ouverte = boucheOuverte && e !== "rire" && e !== "surprise" && images.current.parle;
+        const tete = (ouverte ? images.current.parle : null) ?? imgE ?? images.current.tete;
+        ctx.translate(px, py);
+        ctx.rotate(roulis * 0.82);
+        ctx.translate(lacet * bw * Wf * 0.16, tangage * bh * Hf * 0.12);
+        ctx.scale(1 - Math.abs(lacet) * 0.07, 1 - Math.max(0, tangage) * 0.06 + Math.max(0, -tangage) * 0.02);
+        ctx.translate(-px, -py);
+        if (tete) ctx.drawImage(tete, ox + bx * Wf, oy + by * Hf, bw * Wf, bh * Hf);
+      } else {
+        // (la figurine de démonstration : une seule image, qui bouge en entier ; sa bouche s'ouvre)
+        const img = (boucheOuverte ? images.current.parle : null) ?? images.current.neutre;
+        if (img) {
+          // (derrière : le coin de l’image étiré, sa couleur de fond jusqu’aux bords)
+          ctx.globalAlpha = 0.9;
+          ctx.drawImage(img, 0, 0, 8, 8, 0, 0, W, H);
+          ctx.globalAlpha = 1;
+          const dw = W * (pres ? 1.25 : 1);
+          const dh = (dw * img.naturalHeight) / img.naturalWidth;
+          const ox = W / 2 - dw / 2 + dx * W * 0.18 + lacet * W * 0.05;
+          const oy = pres ? H * 0.05 : H * 0.97 - dh;
+          ctx.translate(W / 2, H);
+          ctx.rotate(roulis * 0.35);
+          ctx.scale(1, 1 + souffle);
+          ctx.translate(-W / 2, -H);
+          ctx.drawImage(img, ox, oy + tangage * H * 0.03, dw, dh);
+        }
+      }
+      ctx.restore();
+    };
+
+    const tour = () => {
+      if (fini) return;
+      r = requestAnimationFrame(tour);
+      const maintenant = performance.now();
+      lire(maintenant);
+      dessiner(maintenant);
+      images_++;
+      if (maintenant - fenetre >= 1000) {
+        const sec = (maintenant - fenetre) / 1000;
+        const s = suivi.current;
+        // (les valeurs prises maintenant : la mise à jour de l'écran passe plus tard, après la remise à zéro)
+        const lu = lectures;
+        const ecran = images_ / sec;
+        const lecture = lu ? msLecture / lu : 0;
+        const estVu = maintenant - vu < 1000;
+        const poids = s ? poidsDuSuivi() : 0;
+        setMesures((m) => ({ ...m, suivi: s ? lu / sec : 0, ecran, lecture, vu: estVu, ...(s ? { moteur: s.moteur, chargement: s.chargement, poids: poids || m.poids } : {}) }));
+        lectures = 0;
+        images_ = 0;
+        msLecture = 0;
+        fenetre = maintenant;
+      }
+    };
+    tour();
+    return () => {
+      fini = true;
+      cancelAnimationFrame(r);
+    };
+  }, [fig]);
+
+  // ─── allumer : la caméra de devant et le micro (une seule demande), puis la lecture du visage ───
+  const allumer = useCallback(async () => {
+    setEtat("charge");
+    // (le son : créé pendant le toucher, sinon l'iPhone le laisse muet)
+    let ctxAudio: AudioContext | null = null;
+    try {
+      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      ctxAudio = Ctx ? new Ctx() : null;
+    } catch {
+      ctxAudio = null;
+    }
+    try {
+      const f = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+      flux.current = f;
+      const v = camera.current;
+      if (v) {
+        v.srcObject = new MediaStream(f.getVideoTracks());
+        await v.play().catch(() => undefined);
+      }
+      if (ctxAudio && f.getAudioTracks().length) {
+        await ctxAudio.resume().catch(() => undefined);
+        const src = ctxAudio.createMediaStreamSource(new MediaStream(f.getAudioTracks()));
+        const an = ctxAudio.createAnalyser();
+        an.fftSize = 1024;
+        src.connect(an);
+        audio.current = { ctx: ctxAudio, an, buf: new Float32Array(an.fftSize) };
+      }
+    } catch {
+      setEtat("refus");
+      return;
+    }
+    try {
+      suivi.current = await ouvrirSuivi();
+      setEtat("on");
+    } catch {
+      setEtat("rate");
+    }
+  }, []);
+
+  useEffect(
+    () => () => {
+      suivi.current?.fermer();
+      flux.current?.getTracks().forEach((x) => x.stop());
+      void audio.current?.ctx.close().catch(() => undefined);
+    },
+    [],
+  );
+
+  // ─── l'enregistrement : la toile et la voix, jamais la caméra ───
+  const arreter = useCallback(() => {
+    const m = enregistreur.current;
+    if (m && m.state !== "inactive") m.stop();
+  }, []);
+  const enregistrer = useCallback(() => {
+    setErreurFilm("");
+    const c = toile.current as (HTMLCanvasElement & { captureStream?: (fps?: number) => MediaStream }) | null;
+    const type = typeVideo();
+    if (!c?.captureStream || !type) {
+      setErreurFilm("Ce téléphone ne sait pas enregistrer la toile (il faudrait iOS 15 ou plus récent).");
+      return;
+    }
+    const piste = c.captureStream(30);
+    const sons = flux.current?.getAudioTracks() ?? [];
+    const tout = new MediaStream([...piste.getVideoTracks(), ...sons]);
+    let m: MediaRecorder;
+    try {
+      m = new MediaRecorder(tout, { mimeType: type, videoBitsPerSecond: 4_000_000 });
+    } catch {
+      setErreurFilm("L’enregistrement n’a pas démarré sur ce téléphone.");
+      return;
+    }
+    morceaux.current = [];
+    const debut = performance.now();
+    m.ondataavailable = (ev) => ev.data.size && morceaux.current.push(ev.data);
+    m.onstop = () => {
+      piste.getTracks().forEach((x) => x.stop());
+      const blob = new Blob(morceaux.current, { type: type.split(";")[0] });
+      setEnreg(null);
+      setFilm({ url: URL.createObjectURL(blob), blob, duree: (performance.now() - debut) / 1000, type: type.split(";")[0] });
+    };
+    enregistreur.current = m;
+    m.start(500);
+    setEnreg({ debut, t: 0 });
+  }, []);
+  useEffect(() => {
+    if (!enreg) return;
+    const i = window.setInterval(() => {
+      const t = (performance.now() - enreg.debut) / 1000;
+      if (t >= DUREE_MAX) arreter();
+      setEnreg((x) => (x ? { ...x, t } : x));
+    }, 250);
+    return () => window.clearInterval(i);
+  }, [enreg?.debut, arreter]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const garder = async () => {
+    if (!film) return;
+    const nom = `ma-figurine.${film.type.includes("mp4") ? "mp4" : "webm"}`;
+    const fichier = new File([film.blob], nom, { type: film.type });
+    const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };
+    if (nav.canShare?.({ files: [fichier] })) {
+      await nav.share({ files: [fichier] }).catch(() => undefined);
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = film.url;
+    a.download = nom;
+    a.click();
+  };
+  const recommencer = () => {
+    if (film) URL.revokeObjectURL(film.url);
+    setFilm(null);
+  };
+
+  const texteMesures = () =>
+    [
+      `Suivi du visage : ${mesures.suivi.toFixed(0)} images/s`,
+      `Écran : ${mesures.ecran.toFixed(0)} images/s`,
+      `Une lecture : ${mesures.lecture.toFixed(1)} ms`,
+      `Chargement du suivi : ${(mesures.chargement / 1000).toFixed(1)} s`,
+      `Moteur : ${mesures.moteur === "GPU" ? "carte graphique" : mesures.moteur === "CPU" ? "processeur" : "—"}`,
+      `Téléchargé pour le suivi : ${mesures.poids ? `${(mesures.poids / 1e6).toFixed(1)} Mo` : "inconnu (déjà en cache ?)"}`,
+      `Enregistrement : ${typeVideo() || "impossible"}`,
+      `Figurine : ${fig.genre === "vivante" ? "la tienne" : "celle de démonstration"}`,
+      `Téléphone : ${navigator.userAgent}`,
+    ].join("\n");
+  const copier = async () => {
+    await navigator.clipboard?.writeText(texteMesures()).catch(() => undefined);
+    setCopie(true);
+    window.setTimeout(() => setCopie(false), 1500);
+  };
+
+  const EMOJI: Record<ExpressionVisage, string> = { sourire: "🙂", rire: "😂", surprise: "😮", bof: "😑", grimace: "😜" };
+
+  return (
+    <main className="ev">
+      <div className="ev-scene">
+        <canvas ref={toile} width={W} height={H} className="ev-toile" />
+        <video ref={camera} muted playsInline className={voirCamera && etat === "on" ? "ev-cam ev-cam-vue" : "ev-cam"} aria-hidden="true" />
+
+        {etat === "on" && (
+          <div className="ev-haut">
+            <span className={mesures.vu ? "ev-pastille" : "ev-pastille ev-perdu"}>{mesures.vu ? `👀 ${mesures.suivi.toFixed(0)} i/s` : "Je ne te vois plus"}</span>
+            {expression && <span className="ev-pastille">{EMOJI[expression]}</span>}
+            {enreg && <span className="ev-pastille ev-rec">● {Math.floor(enreg.t)} s / {DUREE_MAX}</span>}
+          </div>
+        )}
+
+        {etat !== "on" && (
+          <div className="ev-accueil">
+            <h1>🎥 Ma figurine à l’écran</h1>
+            <p>Tu parles à la caméra comme pour une story. Ta figurine fait tes mouvements de tête, ta bouche et tes expressions, avec ta vraie voix.</p>
+            <p className="ev-discret">Ton visage ne quitte jamais ce téléphone et n’apparaît jamais dans la vidéo. Rien n’est envoyé.</p>
+            {fig.genre === "demo" && <p className="ev-discret">Pas de compte ClikMe sur ce navigateur : c’est la figurine de démonstration. Ouvre ce lien là où tu es connecté pour avoir la tienne.</p>}
+            {etat === "pret" && (
+              <button type="button" className="ev-gros" onClick={() => void allumer()}>
+                📷 Allumer la caméra et le micro
+              </button>
+            )}
+            {etat === "charge" && <p className="ev-fort">Ça se prépare… (quelques secondes la première fois)</p>}
+            {etat === "refus" && <p className="ev-fort">La caméra ou le micro est refusé. Autorise-les dans Réglages › Safari, puis recharge la page.</p>}
+            {etat === "rate" && <p className="ev-fort">La lecture du visage n’a pas pu démarrer sur ce téléphone.</p>}
+          </div>
+        )}
+
+        {etat === "on" && !film && (
+          <div className="ev-bas">
+            <button type="button" className="ev-petit" onClick={() => setPlan((p) => (p === "pres" ? "large" : "pres"))} disabled={Boolean(enreg)}>
+              {plan === "pres" ? "🔭 Plan large" : "🔍 De près"}
+            </button>
+            {enreg ? (
+              <button type="button" className="ev-rond ev-rond-stop" onClick={arreter} aria-label="Arrêter">
+                ■
+              </button>
+            ) : (
+              <button type="button" className="ev-rond" onClick={enregistrer} aria-label="Enregistrer">
+                ●
+              </button>
+            )}
+            <button type="button" className="ev-petit" onClick={() => setVoirCamera((x) => !x)}>
+              {voirCamera ? "🙈 Cacher ma caméra" : "👁 Ma caméra"}
+            </button>
+          </div>
+        )}
+        {erreurFilm && <p className="ev-erreur">{erreurFilm}</p>}
+
+        {film && (
+          <div className="ev-film">
+            <video src={film.url} controls playsInline autoPlay loop className="ev-film-video" />
+            <p className="ev-discret">
+              {film.duree.toFixed(0)} s · {(film.blob.size / 1e6).toFixed(1)} Mo · {film.type.includes("mp4") ? "MP4" : "WebM"} — gardée sur ce téléphone seulement.
+            </p>
+            <div className="ev-ligne">
+              <button type="button" className="ev-gros" onClick={() => void garder()}>
+                📥 Garder la vidéo
+              </button>
+              <button type="button" className="ev-petit" onClick={recommencer}>
+                ↺ Recommencer
+              </button>
+            </div>
+          </div>
+        )}
+
+        {etat === "on" && (
+          <button type="button" className="ev-mesures-bouton" onClick={() => setMesuresOuvertes((x) => !x)}>
+            📏
+          </button>
+        )}
+        {mesuresOuvertes && (
+          <div className="ev-mesures">
+            <pre>{texteMesures()}</pre>
+            <button type="button" className="ev-petit" onClick={() => void copier()}>
+              {copie ? "✓ Copié" : "📋 Copier les mesures"}
+            </button>
+          </div>
+        )}
+      </div>
+      <style>{STYLES}</style>
+    </main>
+  );
+}
+
+const STYLES = `
+.ev{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;color:#fff4e6;font-family:system-ui,-apple-system,sans-serif}
+.ev-scene{position:relative;height:100%;max-height:100dvh;aspect-ratio:9/16;max-width:100vw;overflow:hidden;background:#14121a}
+.ev-toile{position:absolute;inset:0;width:100%;height:100%}
+.ev-cam{position:absolute;right:10px;top:54px;width:1px;height:1px;opacity:.01;pointer-events:none;transform:scaleX(-1);object-fit:cover;border-radius:14px}
+.ev-cam-vue{width:72px;height:96px;opacity:1;box-shadow:0 0 0 2px #fff4e6}
+.ev-haut{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;flex-wrap:wrap}
+.ev-pastille{background:rgba(0,0,0,.55);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+.ev-perdu{background:rgba(160,60,40,.75)}
+.ev-rec{background:#d1332e}
+.ev-accueil{position:absolute;inset:auto 0 0 0;padding:28px 20px calc(28px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.85) 30%);display:flex;flex-direction:column;gap:12px}
+.ev-accueil h1{margin:0;font-size:26px}
+.ev-accueil p{margin:0;font-size:16px;line-height:1.4}
+.ev-discret{color:#cdb8a4;font-size:14px!important}
+.ev-fort{font-weight:700}
+.ev-gros{min-height:52px;border:0;border-radius:16px;background:#ffb547;color:#1a1208;font-size:17px;font-weight:800;padding:0 18px}
+.ev-petit{min-height:44px;border:0;border-radius:999px;background:rgba(0,0,0,.6);color:#fff4e6;font-size:14px;font-weight:700;padding:0 14px}
+.ev-petit:disabled{opacity:.4}
+.ev-bas{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-around;padding:0 10px}
+.ev-rond{width:74px;height:74px;border-radius:50%;border:5px solid #fff4e6;background:#d1332e;color:transparent;font-size:0}
+.ev-rond-stop{background:#fff4e6;border-color:#d1332e;border-radius:22px}
+.ev-erreur{position:absolute;left:12px;right:12px;bottom:110px;background:rgba(160,40,30,.85);padding:10px 12px;border-radius:12px;margin:0}
+.ev-film{position:absolute;inset:0;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+.ev-film-video{max-height:70%;max-width:100%;border-radius:16px;background:#000}
+.ev-ligne{display:flex;gap:10px;align-items:center}
+.ev-mesures-bouton{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.55);font-size:20px}
+.ev-mesures{position:absolute;left:10px;right:10px;top:calc(62px + env(safe-area-inset-top));background:rgba(0,0,0,.85);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.ev-mesures pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.45;font-family:ui-monospace,monospace}
+`;
