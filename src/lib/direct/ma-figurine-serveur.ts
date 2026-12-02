@@ -66,6 +66,7 @@ import { themeDuJour, type EtatDuJour } from "./theme-du-jour";
 import { motInterdit } from "./mots-interdits";
 import { FABRICATIONS_PAR_JOUR, NOM_NEUTRE, NOM_PARLE, fabricationsParJourPourTous, fabriquerUnPas, moteurBranche } from "./ma-figurine-fabrique-serveur";
 import { universPourTous } from "./univers-pour-tous";
+import { estAbsent, signaler } from "@/lib/signaler";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Ligne = Record<string, unknown>;
@@ -87,7 +88,10 @@ export async function deposer(supabase: Supabase, chemin: string, octets: Buffer
     await supabase.storage.createBucket(SEAU_FIGURINES, { public: false });
     ({ error } = await envoyer());
   }
-  if (error) console.error("[stockage] dépôt refusé :", chemin, error.message);
+  if (error) {
+    console.error("[stockage] dépôt refusé :", chemin, error.message);
+    signaler("stockage · dépôt", error);
+  }
   oublierAdresse(chemin);
   return !error;
 }
@@ -131,6 +135,9 @@ const empreinte = (b: Buffer | string) => createHash("sha1").update(b).digest("h
 
 export async function telecharger(supabase: Supabase, chemin: string): Promise<Buffer | null> {
   const { data, error } = await supabase.storage.from(SEAU_FIGURINES).download(chemin);
+  // (🚨 S3 : un fichier absent est normal ; le Storage en panne ne l'est pas — il est signalé, sans le chemin, qui peut
+  // porter un identifiant)
+  if (error && !estAbsent(error)) signaler("stockage · lecture", error);
   // (🪶 un `….png` rangé en WebP redevient un PNG pour le serveur)
   return error || !data ? null : enPngSiBesoin(chemin, Buffer.from(await data.arrayBuffer()));
 }
@@ -476,7 +483,8 @@ const jourParis = () => new Date().toLocaleDateString("en-CA", { timeZone: "Euro
 export async function lireJson<T extends object>(supabase: Supabase, chemin: string): Promise<Partial<T>> {
   try {
     return JSON.parse((await telecharger(supabase, chemin))?.toString() || "{}") as Partial<T>;
-  } catch {
+  } catch (e) {
+    signaler("stockage · JSON illisible", e);
     return {};
   }
 }
