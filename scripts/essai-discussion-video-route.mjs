@@ -157,7 +157,8 @@ await new Promise((r) => setTimeout(r, 3100));
 const e3 = await ecrire(LEA, { action: "publier", id: V, texte: "Ta voix est trop drôle", repond: `mot:${INES.q}`, accord: true });
 ok(e3.statut === 200 && e3.ecrit?.repond?.prenom === "Inès" && e3.ecrit.repond.id === `mot:${INES.q}`, "Léa répond par écrit au mot dit d'Inès");
 const salonFoot = "foot-1";
-await json(`decouvrir/salons/adultes/${salonFoot}/presents/${SAM.q}.json`, { q: SAM.q, prenom: "Sam", place: 0 });
+// (🛋️ lot S5 : assis au salon = une ligne de `clik_salle_presence`)
+await semer("clik_salle_presence", [{ lieu: `decouvrir/salons/adultes/${salonFoot}`, q: SAM.q, h: SAM.id, regarde_le: Date.now(), dedans_le: Date.now(), fiche: { q: SAM.q, h: SAM.id, prenom: "Sam", place: 0 } }]);
 const e4 = await ecrire(SAM, { action: "publier", id: V, texte: "Quel but !", accord: true, salon: salonFoot });
 ok(e4.statut === 200 && /salon du foot/.test(e4.ecrit?.de ?? ""), `écrit depuis le salon ouvert où il est assis : « ${e4.ecrit?.de} »`);
 const l2 = await ouvrir(LEA, V);

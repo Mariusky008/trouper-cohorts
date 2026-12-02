@@ -58,6 +58,7 @@ import { cleDuRdv, ouValide } from "./rattrapage";
 import { BULLES_FRAICHES_MS, PHRASES_FIL, TRACES_MS, type BulleFil, type MomentFil, type SalonFil, type SeanceFil } from "./fil-decouvrir";
 import { momentDeReaction, motDuMoment } from "./grands-moments";
 import { noterAimee } from "./fil-aimees-serveur";
+import { ecrireFicheIci, effacerFicheIci, fichesIci, lireFicheIci, presentsParLieu } from "./salle-direct-serveur";
 import {
   AIMES_POUR_ETAGERE,
   CONSERVE_MS,
@@ -135,8 +136,16 @@ async function lister(supabase: Supabase, dossier: string, o: { limite?: number;
 }
 const effacer = (supabase: Supabase, chemins: string[]) => (chemins.length ? supabase.storage.from(SEAU_FIGURINES).remove(chemins).then(() => undefined, () => undefined) : Promise.resolve());
 
+// (🛋️ 2 décembre 2026, lot S5 : la fiche de chaque présent est une ligne de `clik_salle_presence` — le lieu est le
+// dossier du salon — dès que la migration est appliquée ; ses fichiers `presents/<q>.json` en attendant)
+
 /** Les présents d'un salon (vus depuis moins de 2 min 30) : leur `q` et quand on les a vus. */
 export async function presentsFrais(supabase: Supabase, m: Lieu, id: string, maintenant = Date.now()): Promise<Entree[]> {
+  const t = await fichesIci<FichePresent>(supabase, dossierSalon(m, id), maintenant - PRESENCE_MS);
+  if (t) return t.map((x) => ({ nom: x.q, ms: x.ms }));
+  return presentsFraisFichiers(supabase, m, id, maintenant);
+}
+async function presentsFraisFichiers(supabase: Supabase, m: Lieu, id: string, maintenant: number): Promise<Entree[]> {
   const l = await lister(supabase, dossierPresents(m, id));
   const frais = l.filter((e) => e.nom.endsWith(".json") && maintenant - e.ms < PRESENCE_MS);
   // (les fiches de ceux partis depuis plus d'un jour : effacées en passant)
@@ -144,7 +153,35 @@ export async function presentsFrais(supabase: Supabase, m: Lieu, id: string, mai
   if (vieux.length) void effacer(supabase, vieux);
   return frais.map((e) => ({ nom: e.nom.replace(/\.json$/, ""), ms: e.ms }));
 }
-export const lirePresent = (supabase: Supabase, m: Lieu, id: string, q: string) => lireJson<Partial<FichePresent>>(supabase, `${dossierPresents(m, id)}/${q}.json`);
+export async function lirePresent(supabase: Supabase, m: Lieu, id: string, q: string): Promise<Partial<FichePresent>> {
+  const t = await lireFicheIci<FichePresent>(supabase, dossierSalon(m, id), q);
+  if (t !== null) return t?.fiche ?? {};
+  return lireJson<Partial<FichePresent>>(supabase, `${dossierPresents(m, id)}/${q}.json`);
+}
+/** Il est là (sa fiche ; redite, la date avance). */
+async function ecrirePresent(supabase: Supabase, m: Lieu, id: string, q: string, fiche: Partial<FichePresent>): Promise<boolean> {
+  const t = await ecrireFicheIci(supabase, dossierSalon(m, id), q, s(fiche.h), fiche);
+  if (t !== null) return t;
+  return ecrireJson(supabase, `${dossierPresents(m, id)}/${q}.json`, fiche);
+}
+/** Il n'est plus là. */
+async function effacerPresent(supabase: Supabase, m: Lieu, id: string, q: string): Promise<void> {
+  if ((await effacerFicheIci(supabase, dossierSalon(m, id), q).catch(() => null)) === null) await effacer(supabase, [`${dossierPresents(m, id)}/${q}.json`]);
+}
+/**
+ * Les salons d'une maison et leurs présents frais : ceux du seau (leurs dossiers), et ceux de la table — en une requête
+ * au lieu d'une liste par salon.
+ */
+async function salonsEtPresents(supabase: Supabase, m: Lieu, maintenant = Date.now()): Promise<{ id: string; presents: Entree[] }[]> {
+  const [noms, parLieu] = await Promise.all([
+    lister(supabase, base(m)).then((l) => l.map((e) => e.nom)),
+    presentsParLieu(supabase, base(m), maintenant - PRESENCE_MS).catch(() => null),
+  ]);
+  if (!parLieu) return Promise.all(noms.map(async (id) => ({ id, presents: await presentsFraisFichiers(supabase, m, id, maintenant) })));
+  const ids = new Set(noms);
+  for (const lieu of parLieu.keys()) ids.add(lieu.slice(base(m).length + 1));
+  return [...ids].filter((id) => id && !id.includes("/")).map((id) => ({ id, presents: (parLieu.get(dossierSalon(m, id)) ?? []).map((x) => ({ nom: x.q, ms: x.ms })) }));
+}
 const publicDe = (f: Partial<FichePresent>): PresentSalon => ({
   q: s(f.q),
   prenom: s(f.prenom) || "Quelqu’un",
@@ -266,8 +303,7 @@ export async function videosDuSalon(supabase: Supabase, theme: IdTheme, m: Maiso
 // ─── 🚪 entrer ───
 /** Les salons d'un thème (« foot-1 », « foot-2 »…), et combien y sont. */
 async function salonsDuTheme(supabase: Supabase, m: MaisonSalons, theme: IdTheme, maintenant = Date.now()): Promise<{ id: string; n: number; presents: Entree[] }[]> {
-  const noms = (await lister(supabase, base(m))).map((e) => e.nom).filter((n) => salonDe(n)?.theme === theme);
-  const l = await Promise.all(noms.map(async (id) => ({ id, n: salonDe(id)!.n, presents: await presentsFrais(supabase, m, id, maintenant) })));
+  const l = (await salonsEtPresents(supabase, m, maintenant)).filter((x) => salonDe(x.id)?.theme === theme).map((x) => ({ ...x, n: salonDe(x.id)!.n }));
   return l.sort((a, b) => a.n - b.n);
 }
 
@@ -350,7 +386,7 @@ export async function entrerAuSalon(supabase: Supabase, moi: Habitant, theme: un
   // (ma fiche s'écrit pendant qu'on lit les messages et la platine ; 👀 « Ma figurine », lot 2 : ceux qui sont là voient
   // sa figurine, et il les voit — leur journée, et la sienne)
   const [ecrit, , messages, platine] = await Promise.all([
-    ecrireJson(supabase, `${dossierPresents(m, id)}/${q}.json`, fiche),
+    ecrirePresent(supabase, m, id, q, fiche),
     noterVusAuSalon(supabase, { h: moi.id, prenom: fiche.prenom }, fiches),
     derniersMessages(supabase, m, id, { depuis: maintenant - CONSERVE_MS, limite: 20, caches }),
     estSalonMusique(t.id) ? platineAJour(supabase, m, id, maintenant).catch(() => null) : Promise.resolve(null),
@@ -425,7 +461,7 @@ export async function entrerAuGroupe(supabase: Supabase, moi: Habitant, groupe: 
   const prises = new Set(fiches.map((f) => Number(f.place)));
   const { place, dorment } = await placeEnEntrant(supabase, lieu, id, prises, await dormeurs(supabase, lieu, id, new Set([q, ...autres.map((p) => p.nom)]), maintenant), ancienne ? Number(ancienne.place) : undefined);
   const fiche: FichePresent = { q, h: moi.id, prenom: prenom || "Quelqu’un", figurine, place, arrive: ancienne?.arrive ?? maintenant, ecrits: ancienne?.ecrits ?? [], ...profil, ...double };
-  if (!(await ecrireJson(supabase, `${dossierPresents(lieu, id)}/${q}.json`, fiche))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+  if (!(await ecrirePresent(supabase, lieu, id, q, fiche))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   await ecrireJson(supabase, `${dossierPassages(gid)}/${q}.json`, { q, prenom: fiche.prenom, le: maintenant });
   // (📖 lot G7 : à l'heure d'un rendez-vous du groupe, j'y étais — le journal s'en souvient)
   const seances = await noterPresence(supabase, gid, { q, prenom: fiche.prenom, src: figurine.src }, maintenant).catch(() => []);
@@ -542,11 +578,11 @@ export async function poulsDuSalon(supabase: Supabase, moi: Habitant, id: unknow
   }
   if (maintenant - mien.ms > REDIRE_MS) {
     if (await exclusion(supabase, q, maintenant)) {
-      await effacer(supabase, [`${dossierPresents(m, sid)}/${q}.json`]);
+      await effacerPresent(supabase, m, sid, q);
       return { pouls: { ici: [], nouveaux: [], messages: [], maintenant, exclu: true } };
     }
     const f = await lirePresent(supabase, m, sid, q);
-    if (f.q) await ecrireJson(supabase, `${dossierPresents(m, sid)}/${q}.json`, f);
+    if (f.q) await ecrirePresent(supabase, m, sid, q, f);
   }
   const deja = new Set(s(connus).split(",").filter(Boolean));
   const inconnus = presents.filter((p) => !deja.has(p.nom));
@@ -648,7 +684,7 @@ export async function ecrireAuSalon(supabase: Supabase, moi: Habitant, p: Record
   const id = `${maintenant}-${q}-${randomBytes(3).toString("hex")}`;
   const message: FicheMessage = { id, de: q, prenom: s(f.prenom) || "Quelqu’un", le: maintenant, ...corps, h: moi.id };
   if (!(await ecrireJson(supabase, `${dossierMessages(m, sid)}/${id}.json`, message))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
-  await ecrireJson(supabase, `${dossierPresents(m, sid)}/${q}.json`, { ...f, ecrits: [...ecrits, maintenant] });
+  await ecrirePresent(supabase, m, sid, q, { ...f, ecrits: [...ecrits, maintenant] });
   // (👥 discussions des vidéos, lot A6 : au salon d'un groupe, ce qu'on écrit pendant une vidéo va aussi dans le cercle
   // du groupe pour cette vidéo — ce qu'on dit dans le salon du groupe y reste)
   const gid = groupeDuSalon(sid);
@@ -835,12 +871,11 @@ export async function conversationDuSalon(supabase: Supabase, moi: Habitant, id:
 export async function sortirDuSalon(supabase: Supabase, moi: Habitant, id: unknown, vu: { t?: unknown; duree?: unknown } = {}): Promise<Resultat> {
   const r = await sonSalon(supabase, moi, id);
   if (r.error || !r.m || !r.id) return { error: r.error, statut: r.statut };
-  const chemin = `${dossierPresents(r.m, r.id)}/${qui8(moi.id)}.json`;
   if (!r.seance && Number(vu.t) > 0) {
     const f = await lirePresent(supabase, r.m, r.id, qui8(moi.id)).catch(() => ({}) as Partial<FichePresent>);
     if (f.q === qui8(moi.id)) await endormir(supabase, r.m, r.id, moi.id, f, Number(vu.t), Number(vu.duree));
   }
-  await effacer(supabase, [chemin]);
+  await effacerPresent(supabase, r.m, r.id, qui8(moi.id));
   return {};
 }
 
@@ -916,13 +951,12 @@ export async function signalerHorsSalon(
 async function exclureDesSalons(supabase: Supabase, x: { q: string; h: string; prenom: string; salon?: string; maison?: MaisonSalons; par: "signalements" | "administrateur"; ms: number }): Promise<void> {
   const maintenant = Date.now();
   await ecrireJson(supabase, cheminExclu(x.q), { q: x.q, h: x.h, prenom: x.prenom, salon: x.salon ?? "", par: x.par, le: maintenant, jusqua: maintenant + x.ms });
-  if (x.maison && x.salon) await effacer(supabase, [`${dossierPresents(x.maison, x.salon)}/${x.q}.json`]);
+  if (x.maison && x.salon) await effacerPresent(supabase, x.maison, x.salon, x.q);
 }
 
 // ─── 🧭 l'accueil de Découvrir : les salons de mes passions, puis les autres ───
 async function comptesDesSalons(supabase: Supabase, m: MaisonSalons): Promise<{ parTheme: Map<IdTheme, { presents: number; salons: number }>; plusVivant: { id: string; theme: IdTheme; presents: Entree[] } | null }> {
-  const noms = (await lister(supabase, base(m))).map((e) => e.nom).filter((n) => salonDe(n));
-  const l = await Promise.all(noms.map(async (id) => ({ id, theme: salonDe(id)!.theme, presents: await presentsFrais(supabase, m, id) })));
+  const l = (await salonsEtPresents(supabase, m)).filter((x) => salonDe(x.id)).map((x) => ({ ...x, theme: salonDe(x.id)!.theme }));
   const parTheme = new Map<IdTheme, { presents: number; salons: number }>();
   for (const x of l) {
     const c = parTheme.get(x.theme) ?? { presents: 0, salons: 0 };
@@ -1024,8 +1058,9 @@ export async function salonsEnDirect(supabase: Supabase, moi: Habitant, maintena
   const q = qui8(moi.id);
   const themes = themesDesSalons(m);
   const permis = new Set(themes.map((t) => t.id));
-  const noms = (await lister(supabase, base(m))).map((e) => e.nom).filter((n) => salonDe(n) && permis.has(salonDe(n)!.theme));
-  const l = await Promise.all(noms.map(async (id) => ({ id, n: salonDe(id)!.n, theme: salonDe(id)!.theme, presents: (await presentsFrais(supabase, m, id, maintenant)).filter((p) => p.nom !== q) })));
+  const l = (await salonsEtPresents(supabase, m, maintenant))
+    .filter((x) => salonDe(x.id) && permis.has(salonDe(x.id)!.theme))
+    .map((x) => ({ id: x.id, n: salonDe(x.id)!.n, theme: salonDe(x.id)!.theme, presents: x.presents.filter((p) => p.nom !== q) }));
   const parTheme = new Map<IdTheme, (typeof l)[number]>();
   for (const x of l) if (x.presents.length && x.presents.length > (parTheme.get(x.theme)?.presents.length ?? 0)) parTheme.set(x.theme, x);
   const [passions, caches, proches] = await Promise.all([lirePassions(supabase, moi.id).catch(() => null), mesCaches(supabase, moi.id), prochesDe(supabase, moi.id).catch(() => new Set<string>())]);
@@ -1244,7 +1279,7 @@ export async function entrerChez(supabase: Supabase, moi: Habitant, chez: unknow
   // (👥 sa maison, sur sa fiche : entre proches et proches de proches, « 🏠 Voir sa maison » — sa maison décide qui entre)
   const double = await sonDoubleDeSalon(supabase, moi.id);
   const fiche: FichePresent = { q, h: moi.id, prenom: prenom || "Quelqu’un", figurine, place, arrive: maintenant, ecrits: [], ...(maCle ? { maison: maCle } : {}), ...double };
-  if (!(await ecrireJson(supabase, `${dossierPresents(m, id)}/${q}.json`, fiche))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+  if (!(await ecrirePresent(supabase, m, id, q, fiche))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   // (👀 « Ma figurine », lot 2 : ceux de la séance voient sa figurine, et il les voit)
   await noterVusAuSalon(supabase, { h: moi.id, prenom: fiche.prenom }, fiches);
   void nettoyerMessages(supabase, m, id, maintenant);

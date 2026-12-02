@@ -176,6 +176,61 @@ export async function evenementsDepuis(supabase: Supabase, lieu: string, apres: 
   return Promise.all(choisis.map(async (e) => ({ id: sansJson(e.nom), f: await lireJson<FicheEvenement>(supabase, `${lieu}/direct/${e.nom}`).catch(() => ({}) as FicheEvenement) })));
 }
 
+// ─── 🛋️ les salons ouverts (une fiche par présent, sa date dit quand on l'a vu) ───────────────────────────────────
+// (Ces fonctions rendent `null` quand la table manque : `salons-ouverts-serveur.ts` garde alors ses fichiers.)
+
+/** Sa fiche de présent, et quand on l'a vu (ms). */
+export async function lireFicheIci<T extends object>(supabase: Supabase, lieu: string, q: string): Promise<{ fiche: Partial<T>; ms: number } | null | undefined> {
+  return enTable(
+    "salon · lire une fiche",
+    () => supabase.from(PRESENCE).select("dedans_le, fiche").eq("lieu", lieu).eq("q", q).maybeSingle(),
+    (data) => {
+      const l = ficheDe(data);
+      return l.dedans_le ? { fiche: ficheDe(l.fiche) as Partial<T>, ms: Number(l.dedans_le) } : undefined;
+    },
+  );
+}
+
+/** Il est là : sa fiche (redite : la date avance). `false` si ça n'a pas marché ; `null` si la table manque. */
+export async function ecrireFicheIci(supabase: Supabase, lieu: string, q: string, h: string, fiche: object, le = Date.now()): Promise<boolean | null> {
+  return enTable("salon · écrire une fiche", () => supabase.from(PRESENCE).upsert({ lieu, q, h, regarde_le: le, dedans_le: le, fiche }, { onConflict: "lieu,q" }), () => true).catch(() => false);
+}
+
+/** Il n'est plus là. `null` si la table manque. */
+export async function effacerFicheIci(supabase: Supabase, lieu: string, q: string): Promise<true | null> {
+  return enTable("salon · effacer une fiche", () => supabase.from(PRESENCE).delete().eq("lieu", lieu).eq("q", q), () => true as const);
+}
+
+/** Ceux d'un lieu vus après `apres` (ms), avec leur fiche. `null` si la table manque. */
+export async function fichesIci<T extends object>(supabase: Supabase, lieu: string, apres: number): Promise<{ q: string; ms: number; fiche: Partial<T> }[] | null> {
+  return enTable(
+    "salon · présents",
+    () => supabase.from(PRESENCE).select("q, dedans_le, fiche").eq("lieu", lieu).gt("dedans_le", apres).order("q", { ascending: true }).limit(200),
+    (data) => lignes(data).map((x) => ({ q: s(x.q), ms: Number(x.dedans_le) || 0, fiche: ficheDe(x.fiche) as Partial<T> })),
+  );
+}
+
+/** Tous les lieux sous `prefixe/` qui ont quelqu'un vu après `apres` : lieu → ses présents (sans fiche). `null` si la table manque. */
+export async function presentsParLieu(supabase: Supabase, prefixe: string, apres: number): Promise<Map<string, { q: string; ms: number }[]> | null> {
+  // (un préfixe du code, sans « % » ni « _ » ; on revérifie quand même chaque lieu)
+  const debut = `${prefixe}/`;
+  return enTable(
+    "salons · qui est où",
+    () => supabase.from(PRESENCE).select("lieu, q, dedans_le").like("lieu", `${debut}%`).gt("dedans_le", apres).limit(2000),
+    (data) => {
+      const m = new Map<string, { q: string; ms: number }[]>();
+      for (const x of lignes(data)) {
+        const l = s(x.lieu);
+        if (!l.startsWith(debut)) continue;
+        if (!m.has(l)) m.set(l, []);
+        m.get(l)!.push({ q: s(x.q), ms: Number(x.dedans_le) || 0 });
+      }
+      for (const v of m.values()) v.sort((a, b) => a.q.localeCompare(b.q));
+      return m;
+    },
+  );
+}
+
 /** (pour les essais : oublier qu'une table manquait) */
 export const _oublierAbsence = () => {
   absenteJusqua = 0;
