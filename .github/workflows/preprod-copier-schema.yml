@@ -1,0 +1,81 @@
+# 🧪 LA PRÉPRODUCTION : RECOPIER LA FORME DE LA VRAIE BASE (phase 0, lot S6 — `docs/univers/suite.md`, 4.1 ;
+# `docs/preproduction.md`).
+#
+# La base de production a été montée en partie à la main (des tables d'avant les migrations : `profiles`, `admins`,
+# `human_members`, `human_habitants`…) : rejouer `supabase/migrations/` sur un projet neuf ne la reconstruit pas. Cette
+# tâche recopie donc la FORME de la vraie base (ses tables, fonctions, règles d'accès, et la liste des seaux du
+# stockage), JAMAIS ses données, dans le projet de préproduction (« clikme-preprod »).
+#
+# - Lancée à la main seulement (GitHub, onglet Actions, « Préproduction : recopier la forme de la base », Run workflow).
+# - La production n'est que LUE (`pg_dump`). Rien n'y est jamais écrit.
+# - Deux secrets GitHub, rangés par le propriétaire (jamais dans la discussion ni dans le dépôt) :
+#   `PROD_DB_URL` (la chaîne de connexion de la production) et `PREPROD_DB_URL` (celle de la préproduction).
+# - Garde : si `PREPROD_DB_URL` désigne la production, la tâche s'arrête avant d'écrire quoi que ce soit.
+# - « Tout effacer d'abord » : vide le schéma `public` de la préproduction avant de recopier (pour la remettre à neuf).
+name: "Préproduction : recopier la forme de la base"
+
+on:
+  workflow_dispatch:
+    inputs:
+      repartir_de_zero:
+        description: "Tout effacer d'abord dans la préproduction (schéma public)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  copier:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PROD_DB_URL: ${{ secrets.PROD_DB_URL }}
+      PREPROD_DB_URL: ${{ secrets.PREPROD_DB_URL }}
+      PROD_REF: itzhkjfineixyndseacu
+    steps:
+      - name: Les deux secrets sont là, et la préproduction n'est pas la production
+        run: |
+          if [ -z "$PROD_DB_URL" ] || [ -z "$PREPROD_DB_URL" ]; then
+            echo "::error::Il manque un secret : PROD_DB_URL et PREPROD_DB_URL (GitHub, Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
+          if [ "$PROD_DB_URL" = "$PREPROD_DB_URL" ] || echo "$PREPROD_DB_URL" | grep -q "$PROD_REF"; then
+            echo "::error::PREPROD_DB_URL désigne la production : rien n'est fait."
+            exit 1
+          fi
+
+      - name: Le client Postgres 17 (au moins la version des serveurs de Supabase)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Lire la forme de la production (lecture seule)
+        run: |
+          pg_dump "$PROD_DB_URL" --schema-only --schema=public --no-owner --no-comments --file=forme.sql
+          pg_dump "$PROD_DB_URL" --data-only --table=storage.buckets --no-owner --file=seaux.sql
+          echo "Tables recopiées : $(grep -c '^CREATE TABLE' forme.sql)"
+          echo "Seaux du stockage : $(grep -c '^COPY\|^INSERT' seaux.sql || true) bloc(s)"
+
+      - name: Tout effacer d'abord dans la préproduction
+        if: ${{ inputs.repartir_de_zero }}
+        run: psql "$PREPROD_DB_URL" -v ON_ERROR_STOP=1 -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public; GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role; GRANT ALL ON SCHEMA public TO postgres, service_role;"
+
+      - name: Écrire la forme dans la préproduction
+        run: |
+          # (une ligne qui existe déjà — une extension, un schéma — ne doit pas tout arrêter : on compte les erreurs)
+          psql "$PREPROD_DB_URL" -v ON_ERROR_STOP=0 -q -f forme.sql 2> erreurs.txt || true
+          # (les seaux : ceux qui existent déjà sont gardés)
+          sed -i 's/^COPY storage.buckets/COPY storage.buckets/' seaux.sql
+          psql "$PREPROD_DB_URL" -v ON_ERROR_STOP=0 -q -c "CREATE TEMP TABLE s (LIKE storage.buckets INCLUDING DEFAULTS)" -f <(sed 's/^COPY storage.buckets /COPY s /' seaux.sql) -c "INSERT INTO storage.buckets SELECT * FROM s ON CONFLICT (id) DO NOTHING" 2>> erreurs.txt || true
+          echo "Erreurs : $(grep -c ERROR erreurs.txt || true)"
+          grep ERROR erreurs.txt | grep -v "already exists" | head -40 || true
+
+      - name: Ce que contient maintenant la préproduction
+        run: |
+          psql "$PREPROD_DB_URL" -At -c "SELECT 'tables : ' || count(*) FROM information_schema.tables WHERE table_schema = 'public'"
+          psql "$PREPROD_DB_URL" -At -c "SELECT 'seaux : ' || string_agg(id, ', ' ORDER BY id) FROM storage.buckets"
