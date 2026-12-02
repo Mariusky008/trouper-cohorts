@@ -58,6 +58,8 @@ export type EtatNouvelleFigurine = {
   photoDAvant?: string;
   /** son personnage maître, une fois validé : ses images de référence (assise, et bientôt bouche ouverte et debout) */
   figurine?: { version: number; images: Record<string, string>; enCours: boolean };
+  /** 🔐 (S4, 2 décembre 2026) son adresse vérifiée protège déjà sa figurine (masquée) : rien à proposer après « C'est moi ! » */
+  protegee?: string;
 };
 
 /** Sa retouche, avec ses mots : nettoyée, entre 3 et 120 caractères ; « » sinon. */

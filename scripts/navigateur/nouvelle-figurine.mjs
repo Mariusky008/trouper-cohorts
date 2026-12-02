@@ -106,6 +106,8 @@ ok((await texte(".nf-validee .nf-titre")) === "Ta figurine est prête !", "« C'
 // (🧭 l'audit du 28/11 : ce téléphone retient le jour de l'inscription — ce jour-là, l'humeur ne s'ouvre pas d'elle-même)
 const inscrit = await p.evaluate(() => [window.localStorage.getItem("clikme-inscrit-le"), new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" })]);
 ok(inscrit[0] === inscrit[1], `… ce téléphone retient le jour de l'inscription (${inscrit[0]})`);
+// (🔐 S4, l'audit du 2 décembre 2026 : l'adresse proposée juste au moment où on tient à sa figurine)
+ok((await p.locator("[data-proteger-apres] .cn-proteger").isVisible()) && (await p.locator('[data-proteger-apres] input[type="email"]').isVisible()) && (await texte("[data-proteger-apres] .cn-proteger > b")).includes("Ne perds jamais ta figurine"), "… et tout de suite « 🔐 Ne perds jamais ta figurine » : son adresse, un code");
 await p.waitForSelector(".nf-poses img", { timeout: 60000 }).catch(() => null);
 ok((await p.locator(".nf-poses img").count()) === 1 && (await p.locator(".nf-parler").count()) === 1, "sa pose debout arrive ; « Fais-la parler »");
 await p.locator(".nf-parler").click();

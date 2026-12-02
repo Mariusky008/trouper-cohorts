@@ -25,6 +25,7 @@ import { PRENOM_MAX, prenomValide } from "@/lib/direct/ma-figurine";
 import { TEXTES_PIECE } from "@/lib/direct/choisis-ta-piece";
 import { CLE_INSCRIT_LE } from "@/lib/direct/rituel";
 import { jourParis } from "@/lib/jour-paris";
+import { ProtegerFigurine, STYLES_CONNAITRE } from "@/app/collection/connaitre";
 
 const ROUTE = "/api/direct/nouvelle-figurine";
 
@@ -142,7 +143,7 @@ export function NouvelleFigurine({ piece = "", place }: { piece?: string; place?
           {erreur}
         </p>
       )}
-      <style>{STYLES}</style>
+      <style>{STYLES + STYLES_CONNAITRE}</style>
     </main>
   );
 }
@@ -453,6 +454,13 @@ function Validee({ etat, piece, place, onRefaire }: { etat: EtatNouvelleFigurine
           </div>
         )
       )}
+      {/* 🔐 (S4, l'audit du 2 décembre 2026 : « sans ça, changer de téléphone = perdre sa figurine ») son adresse, juste au
+          moment où il y tient — une fois protégée, rien ici */}
+      {!etat.protegee && (
+        <div className="nf-proteger" data-proteger-apres>
+          <ProtegerFigurine mode="proteger" />
+        </div>
+      )}
       {place ? (
         // (➕ arrivé par le lien WhatsApp d'une place libre : sa place, devant la télé de son ami)
         <>
@@ -501,6 +509,12 @@ const STYLES = `
 .nf-validee .nf-vers{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 10px 26px rgba(58,36,18,.45)}
 .nf-validee .nf-scene{max-height:58dvh}
 .nf-centre{margin:40vh 0 0}
+/* 🔐 (S4) « Ne perds jamais ta figurine », juste après « C'est moi ! » : la carte sombre de l'appli */
+.nf-proteger{align-self:stretch;border-radius:22px;background:#2A0F1F;color:#FFF4E6;text-align:left}
+.nf-proteger .cn-proteger{border:0;background:none}
+.nf-proteger .mp-bouton{min-height:46px;padding:0 16px;border:0;border-radius:14px;background:#FF2E9A;color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.nf-proteger .mp-bouton:disabled{opacity:.5}
+.nf-proteger .tf-erreur{margin:0;font-size:13.5px;color:#FFB4B4}
 .nf-erreur{margin:0;max-width:440px;padding:10px 12px;border-radius:12px;background:#fde3dc;color:#8a1c14}
 .nf-photo{position:relative;width:200px;height:200px;border-radius:50%;background:#fff8ec;border:3px dashed #c98c4a;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:20px;font-weight:700;color:#8a5a2b;cursor:pointer}
 .nf-photo.prise{border-style:solid}

@@ -124,6 +124,7 @@ const v = await appeler({ action: "valider", id: r2.id });
 ok(v.statut === 200 && v.version === 1, `« C'est moi ! » : sa fiche, version 1 (${v.statut}, v${v.version})`);
 const e4 = await attendre((e) => e.etape === "validee" && e.figurine && !e.figurine.enCours && e.figurine.images.debout);
 ok(e4.etape === "validee" && ["assise", "assise_parle", "debout"].every((n) => /^http/.test(e4.figurine?.images?.[n] ?? "")), "validée : sa bouche ouverte et debout arrivent");
+ok(e4.protegee === undefined, "🔐 (S4) pas encore d'adresse vérifiée : rien ne dit qu'elle est protégée (l'écran la propose)");
 const ia = await consignes();
 ok(ia.some((c) => c.includes("Change ONLY this: its mouth is now open")) && ia.some((c) => c.includes("STANDING upright")), "ses deux autres images : la même figurine, la bouche ouverte, puis debout");
 const fiche = await lire(`${h}/perso/fiche.json`);
