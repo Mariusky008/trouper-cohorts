@@ -38,6 +38,7 @@ import type { JeuVu } from "./jeux-salon";
 import { FIL_PRESENCE, FIL_VIDEOS, GESTES_PAR_MINUTE, type GesteMesure, PHRASES_FIL_VIDEOS, gesteDuFil, ordreDesVideos, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FicheFil, type FilVideos, type PresentFil, type ReactionDuMoment, type SalleVue, type VideoDuFil, type CarteVideo, type ProcheQuiAAime, REACTIONS_DU_MOMENT, PHRASES_REACTIONS_DU_MOMENT, PROCHES_ONT_AIME, PHRASES_PROCHES_ONT_AIME } from "./fil-videos";
 import { enSilence } from "@/lib/signaler";
 import { ID_EVENEMENT, clesDedans, evenementsDepuis, maPresence, noterDedans, noterEvenementIci, noterRegarde, noterSorti, presences, saFicheDedans, type FicheDedans, type FicheEvenement, type Presences } from "./salle-direct-serveur";
+import { canalDe, pinger } from "./canal-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const createClientPourMesure = () => createAdminClient();
@@ -442,6 +443,8 @@ async function assurerDedans(supabase: Supabase, m: MaisonSalons, video: string,
   const prenom = deja && s(f.prenom) ? s(f.prenom) : s(await prenomDe(supabase, moi).catch(() => "")) || "Quelqu’un";
   const figurine = deja && f.figurine !== undefined ? (f.figurine ?? null) : ((await figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null)))?.src ?? null);
   await noterDedans(supabase, lieu, q, { h: moi.id, prenom, figurine, depuis: deja ? Number(f.depuis) || maintenant : maintenant, le: maintenant });
+  // (📡 il vient d'entrer : ceux de la salle le voient tout de suite)
+  if (!deja) pinger(lieu);
   return { prenom, figurine };
 }
 
@@ -455,6 +458,7 @@ async function noterEvenement(
 ): Promise<void> {
   const id = `${maintenant}-${qui.q}-${randomBytes(3).toString("hex")}`;
   await noterEvenementIci(supabase, dossierSalle(m, video), id, { q: qui.q, h: qui.h, prenom: qui.prenom, figurine: qui.figurine, ...corps, le: maintenant });
+  pinger(dossierSalle(m, video));
 }
 
 /** 👀 Il la regarde (la vidéo joue sur son écran) ; s'il était dans la salle, il y reste. */
@@ -498,6 +502,7 @@ export async function sortirDeLaSalle(supabase: Supabase, moi: Habitant, p: Reco
   if (!ID_VIDEO.test(id)) return { error: "Quelle vidéo ?", statut: 400 };
   const q = qui8(moi.id);
   await noterSorti(supabase, dossierSalle(m, id), q);
+  pinger(dossierSalle(m, id));
   return { ok: true };
 }
 
@@ -549,7 +554,7 @@ async function laSalle(supabase: Supabase, moi: Habitant, m: MaisonSalons, video
   });
   // (🎮 lot FV9 : le jeu en cours dans la salle — pas celui de quelqu'un qu'il ne veut plus voir)
   const jeu = await jeuDuLieu(supabase, d, presentDansLaSalle(supabase, m, video), caches, maintenant, q).catch(() => null);
-  return { salle: { id: video, dedans: presents, regardent: nRegardent, moi: moiDedans, cle: q, evenements, maintenant, jeu } };
+  return { salle: { id: video, dedans: presents, regardent: nRegardent, moi: moiDedans, cle: q, evenements, maintenant, jeu, canal: canalDe(d) } };
 }
 
 // ═══ 🎮 LES JEUX DANS LA SALLE (lot FV9, 29 novembre 2026) ═══

@@ -38,6 +38,7 @@
  */
 import { jouerBonjour, useBoucheDuBonjour } from "@/app/collection/bonjour";
 import { PHRASES_BONJOUR } from "@/lib/direct/bonjour";
+import { RELIRE_BRANCHE_MS, useCanalDirect } from "@/app/collection/canal-direct";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { chargerYouTube } from "@/app/univers/tele-duo";
 import { lecteurYouTube, vignetteYouTube } from "@/lib/direct/tele";
@@ -856,13 +857,24 @@ function Salon({ o, onDehors, onExclu }: { o: OuvertureSalonOuvert; onDehors: ()
     [jouer],
   );
 
+  // ─── 📡 (lot S5) le canal du salon : un ping, et l'on relit tout de suite ; branché, toutes les 12 s seulement ───
+  const [canal, setCanal] = useState<string | undefined>(undefined);
+  const battreRef = useRef<(() => void) | null>(null);
+  const brancheRef = useRef(false);
+  const branche = useCanalDirect(canal, () => battreRef.current?.());
+  useEffect(() => {
+    brancheRef.current = branche;
+  }, [branche]);
+
   // ─── 💓 le pouls ───
   useEffect(() => {
     let fini = false;
     let attente = false;
+    let dernierPouls = 0;
     const battre = async () => {
       if (fini || attente || document.visibilityState === "hidden") return;
       attente = true;
+      dernierPouls = Date.now();
       const connus = etatRef.current.presents.map((p) => p.q).join(",");
       const r = await fetch(`${ROUTE}?salon=${encodeURIComponent(salon.id)}&depuis=${dernier.current}&connus=${encodeURIComponent(connus)}`, { cache: "no-store" }).catch(() => null);
       attente = false;
@@ -870,6 +882,7 @@ function Salon({ o, onDehors, onExclu }: { o: OuvertureSalonOuvert; onDehors: ()
       const p = j?.pouls;
       if (fini || !p) return;
       decalage.current = p.maintenant - Date.now();
+      if (p.canal) setCanal(p.canal);
       if (p.exclu) return etatRef.current.onExclu();
       if (p.dehors) return etatRef.current.onDehors();
       // (🚪 l'entrée au salon : ceux qui viennent d'arriver font leur entrée — pas ceux déjà là quand je suis entré)
@@ -911,12 +924,17 @@ function Salon({ o, onDehors, onExclu }: { o: OuvertureSalonOuvert; onDehors: ()
       setTetes(p.tetes ?? {});
       for (const q of Object.keys(p.tetes ?? {})) demanderVivante.current(q);
     };
-    const id = window.setInterval(() => void battre(), POULS_MS);
+    battreRef.current = () => void battre();
+    const id = window.setInterval(() => {
+      if (brancheRef.current && Date.now() - dernierPouls < RELIRE_BRANCHE_MS) return;
+      void battre();
+    }, POULS_MS);
     // (quitter la page : sa place se libère tout de suite — pas au simple remontage de l'écran)
     const partir = () => sortir(salon.id);
     window.addEventListener("pagehide", partir);
     return () => {
       fini = true;
+      battreRef.current = null;
       window.clearInterval(id);
       window.removeEventListener("pagehide", partir);
     };

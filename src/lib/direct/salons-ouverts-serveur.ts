@@ -103,6 +103,7 @@ import {
   type VideoSalon,
   type VitrineSalon,
 } from "./salons-ouverts";
+import { canalDe, pinger } from "./canal-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T = object> = T & { error?: string; statut?: number };
@@ -160,13 +161,16 @@ export async function lirePresent(supabase: Supabase, m: Lieu, id: string, q: st
   return lireJson<Partial<FichePresent>>(supabase, `${dossierPresents(m, id)}/${q}.json`);
 }
 /** Il est là (sa fiche ; redite, la date avance). */
-async function ecrirePresent(supabase: Supabase, m: Lieu, id: string, q: string, fiche: Partial<FichePresent>): Promise<boolean> {
+async function ecrirePresent(supabase: Supabase, m: Lieu, id: string, q: string, fiche: Partial<FichePresent>, o: { arrive?: true } = {}): Promise<boolean> {
   const t = await ecrireFicheIci(supabase, dossierSalon(m, id), q, s(fiche.h), fiche);
+  // (📡 il arrive : ceux du salon le voient tout de suite)
+  if (t && o.arrive) pinger(dossierSalon(m, id));
   if (t !== null) return t;
   return ecrireJson(supabase, `${dossierPresents(m, id)}/${q}.json`, fiche);
 }
 /** Il n'est plus là. */
 async function effacerPresent(supabase: Supabase, m: Lieu, id: string, q: string): Promise<void> {
+  pinger(dossierSalon(m, id));
   if ((await effacerFicheIci(supabase, dossierSalon(m, id), q).catch(() => null)) === null) await effacer(supabase, [`${dossierPresents(m, id)}/${q}.json`]);
 }
 /**
@@ -396,7 +400,7 @@ export async function entrerAuSalon(supabase: Supabase, moi: Habitant, theme: un
   // (ma fiche s'écrit pendant qu'on lit les messages et la platine ; 👀 « Ma figurine », lot 2 : ceux qui sont là voient
   // sa figurine, et il les voit — leur journée, et la sienne)
   const [ecrit, , messages, platine] = await Promise.all([
-    ecrirePresent(supabase, m, id, q, fiche),
+    ecrirePresent(supabase, m, id, q, fiche, { arrive: true }),
     noterVusAuSalon(supabase, { h: moi.id, prenom: fiche.prenom }, fiches),
     derniersMessages(supabase, m, id, { depuis: maintenant - CONSERVE_MS, limite: 20, caches, aussiFichiers: true }),
     estSalonMusique(t.id) ? platineAJour(supabase, m, id, maintenant).catch(() => null) : Promise.resolve(null),
@@ -471,7 +475,7 @@ export async function entrerAuGroupe(supabase: Supabase, moi: Habitant, groupe: 
   const prises = new Set(fiches.map((f) => Number(f.place)));
   const { place, dorment } = await placeEnEntrant(supabase, lieu, id, prises, await dormeurs(supabase, lieu, id, new Set([q, ...autres.map((p) => p.nom)]), maintenant), ancienne ? Number(ancienne.place) : undefined);
   const fiche: FichePresent = { q, h: moi.id, prenom: prenom || "Quelqu’un", figurine, place, arrive: ancienne?.arrive ?? maintenant, ecrits: ancienne?.ecrits ?? [], ...profil, ...double };
-  if (!(await ecrirePresent(supabase, lieu, id, q, fiche))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+  if (!(await ecrirePresent(supabase, lieu, id, q, fiche, { arrive: true }))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   await ecrireJson(supabase, `${dossierPassages(gid)}/${q}.json`, { q, prenom: fiche.prenom, le: maintenant });
   // (📖 lot G7 : à l'heure d'un rendez-vous du groupe, j'y étais — le journal s'en souvient)
   const seances = await noterPresence(supabase, gid, { q, prenom: fiche.prenom, src: figurine.src }, maintenant).catch(() => []);
@@ -504,6 +508,7 @@ export async function presentsDuGroupe(supabase: Supabase, gid: string, maintena
 /** Un message de plus (la table ; le seau si elle manque). */
 async function ecrireMessage(supabase: Supabase, m: Lieu, id: string, message: FicheMessage): Promise<boolean> {
   const t = await ecrireLigneIci(supabase, dossierSalon(m, id), message.id, message.de, message.le, message);
+  if (t) pinger(dossierSalon(m, id));
   if (t !== null) return t;
   return ecrireJson(supabase, `${dossierMessages(m, id)}/${message.id}.json`, message);
 }
@@ -571,6 +576,8 @@ export async function sonSalon(supabase: Supabase, moi: Habitant, id: unknown): 
 
 // ─── 💓 le pouls : qui est là, ce qui s'est dit depuis ───
 export type PoulsSalonOuvert = {
+  /** 📡 (lot S5) le canal du direct : un « ping » dessus, et l’on relit tout de suite */
+  canal?: string;
   ici: string[];
   nouveaux: PresentSalon[];
   messages: MessageSalon[];
@@ -635,7 +642,7 @@ export async function poulsDuSalon(supabase: Supabase, moi: Habitant, id: unknow
   const rejoindre = r.seance?.hote ? await demandesARejoindre(supabase, r.seance.qHote, maintenant).catch(() => []) : [];
   // (🎬 « Regarder à deux » : vue ensemble, la vidéo devient un souvenir commun)
   const souvenir = r.seance && seance && presents.length >= 2 ? await souvenirSiEnsemble(supabase, r.seance.qHote, q, presents, seance, maintenant).catch(() => null) : null;
-  return { pouls: { ici: presents.map((p) => p.nom), nouveaux: nouveaux.filter((f) => f.q).map((f) => avecProche(f, proches)), messages, maintenant, ...(r.seance ? { seance: seance ?? null } : {}), ...(souvenir ? { souvenir } : {}), ...(tetes ? { tetes } : {}), ...(platine ? { platine: vueDeLaPlatine(platine, q) } : {}), ...(rejoindre.length ? { rejoindre } : {}), ...(r.seance ? {} : { dorment }), jeu } };
+  return { pouls: { canal: canalDe(dossierSalon(m, sid)), ici: presents.map((p) => p.nom), nouveaux: nouveaux.filter((f) => f.q).map((f) => avecProche(f, proches)), messages, maintenant, ...(r.seance ? { seance: seance ?? null } : {}), ...(souvenir ? { souvenir } : {}), ...(tetes ? { tetes } : {}), ...(platine ? { platine: vueDeLaPlatine(platine, q) } : {}), ...(rejoindre.length ? { rejoindre } : {}), ...(r.seance ? {} : { dorment }), jeu } };
 }
 
 // ─── 📷 (21 novembre 2026, « tout pour tous ») LA TÊTE EN DIRECT, DANS LA SÉANCE ───
@@ -1317,7 +1324,7 @@ export async function entrerChez(supabase: Supabase, moi: Habitant, chez: unknow
   // (👥 sa maison, sur sa fiche : entre proches et proches de proches, « 🏠 Voir sa maison » — sa maison décide qui entre)
   const double = await sonDoubleDeSalon(supabase, moi.id);
   const fiche: FichePresent = { q, h: moi.id, prenom: prenom || "Quelqu’un", figurine, place, arrive: maintenant, ecrits: [], ...(maCle ? { maison: maCle } : {}), ...double };
-  if (!(await ecrirePresent(supabase, m, id, q, fiche))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+  if (!(await ecrirePresent(supabase, m, id, q, fiche, { arrive: true }))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   // (👀 « Ma figurine », lot 2 : ceux de la séance voient sa figurine, et il les voit)
   await noterVusAuSalon(supabase, { h: moi.id, prenom: fiche.prenom }, fiches);
   void nettoyerMessages(supabase, m, id, maintenant);
