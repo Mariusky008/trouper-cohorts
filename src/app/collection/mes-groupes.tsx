@@ -52,6 +52,8 @@ export const PHRASES_GROUPES = {
   toi: "Toi",
   vide: "Invite tes proches devant ta télé : leurs invitations et leurs séances arrivent ici.",
   reseau: "Pas de réseau : réessaie dans un instant.",
+  sansFigurine: "Crée ta figurine pour retrouver tes proches et tes groupes.",
+  panne: "Le serveur ne répond pas pour l’instant : réessaie dans un instant.",
 } as const;
 const P = PHRASES_GROUPES;
 
@@ -69,8 +71,11 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
 
   const charger = useCallback(async () => {
     const r = await fetch(ROUTE, { cache: "no-store" }).catch(() => null);
+    // (👀 S4, l'audit du 2 décembre 2026 : « Pas de réseau » n'était pas vrai — le serveur répondait « pas de figurine » :
+    // la vraie raison ; « Pas de réseau » seulement quand rien n'est arrivé)
+    if (r && !r.ok) return setErreur(r.status === 401 ? P.sansFigurine : P.panne);
     const j = (r?.ok ? await r.json().catch(() => null) : null) as Partial<MesGroupesVue> | null;
-    if (!j) return setErreur(P.reseau);
+    if (!j) return setErreur(r ? P.panne : P.reseau);
     const n: MesGroupesVue = { invitations: j.invitations ?? [], demandes: j.demandes ?? [], seances: j.seances ?? [], propositions: j.propositions ?? [], groupes: j.groupes ?? [], ...(j.adulte ? { adulte: true } : {}) };
     setErreur("");
     setV(n);

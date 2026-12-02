@@ -341,6 +341,17 @@ export async function filDesVideos(supabase: Supabase, moi: Habitant): Promise<R
   return { fil: { jour, themes: themesDuFiltre(cartes, mesPassions), cartes, moi: { figurine: figurine?.src ?? null } } };
 }
 
+/**
+ * 👀 (S4, l'audit du 2 décembre 2026 : « après Passer, Découvrir dit "Le fil ne répond pas" ») le fil d'un visiteur
+ * sans figurine : les vidéos du jour à regarder, sans rien de personne (ni réactions, ni salle, ni proches). La
+ * sélection des moins de 18 ans : on ne sait pas encore son âge.
+ */
+export async function filDuVisiteur(supabase: Supabase): Promise<{ fil: FilVideos }> {
+  const { jour, parTheme } = await selectionDeLaMaison(supabase, "jeunes");
+  const cartes = ordreDesVideos({ parTheme, passions: [], aimees: {} });
+  return { fil: { jour, themes: themesDuFiltre(cartes, []), cartes, moi: { figurine: null }, visiteur: true } };
+}
+
 /** Ce qui vit sur une vidéo : ceux qui l'ont vue avant lui, les mots dits à leur seconde, combien ont réagi, ses réactions. */
 export async function detailsDeLaVideo(supabase: Supabase, moi: Habitant, id: unknown): Promise<Resultat<{ details?: DetailsVideo }>> {
   const m = await maisonDeMoi(supabase, moi.id);

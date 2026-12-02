@@ -180,6 +180,16 @@ await p.reload({ waitUntil: "domcontentloaded" });
 await p.locator("main.mc[data-charge]").waitFor({ state: "attached", timeout: 30000 });
 await p.waitForTimeout(1500);
 ok((await p.locator(".bd, .tu").count()) === 0, "revenu : plus de bienvenue");
+// 👀 (S4, l'audit du 2 décembre 2026 : « après Passer, Messages sans bouton, et Découvrir dit "Le fil ne répond pas" »)
+// (ces essais tournent « Univers pour tous » éteint : l'appli s'ouvre alors sur « Créer » — on va sur Découvrir)
+await p.goto(`${BASE}/collection#decouvrir`, { waitUntil: "domcontentloaded" });
+await p.locator("[data-fil-videos] article[data-video]").first().waitFor({ state: "visible", timeout: 20000 });
+ok((await p.locator("[data-fil-videos] article[data-video]").count()) === 3 && (await p.locator("[data-panne]").count()) === 0, "sans figurine : Découvrir montre les vidéos du jour, à regarder (plus « Le fil ne répond pas »)");
+ok((await p.locator("[data-bande-creer]").isVisible()) && (await p.locator("[data-creer-haut]").isVisible()) && (await p.locator(".mc-barre").innerText()).includes("Créer ma figurine") && !(await p.locator(".mc-barre").innerText()).includes("Ta figurine qui parle"), "« ✨ Crée ta figurine » : la bande au-dessus du menu, et le bouton du haut");
+await p.screenshot({ path: `${D}/bienvenue-demo-6b-visiteur.png` });
+await p.locator("[data-fil-videos] article[data-video] [data-reagir]").first().click({ force: true });
+await p.waitForURL(/#creer$|\/univers\/figurine/, { timeout: 10000 }).catch(() => undefined);
+ok(/#creer$|\/univers\/figurine/.test(p.url()), `réagir sans figurine : la faire d'abord (${new URL(p.url()).pathname}${new URL(p.url()).hash})`);
 // (« ▶ Voir la démo », depuis la page de l'essai du visage : elle se rejoue, sans rien retenir ni rien changer)
 await p.goto(`${BASE}/collection?demo=bienvenue`, { waitUntil: "domcontentloaded" });
 await etape(p, "fauteuil", 30000);

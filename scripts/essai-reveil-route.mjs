@@ -47,8 +47,10 @@ for (const r of routes) {
   const ms = Date.now() - t0;
   const corps = await rep.json().catch(() => ({}));
   ok(rep.status < 500, `/api/direct/${r} : ${rep.status}, en ${ms} ms`);
-  // (sans cookie : personne — ni sa figurine, ni sa maison, ni ses proches, ni son fil)
-  const quelquun = Boolean(corps?.etat?.compte || corps?.maison || corps?.proches?.length || corps?.fil || corps?.groupes?.length || corps?.etat?.prenom);
+  // (sans cookie : personne — ni sa figurine, ni sa maison, ni ses proches, ni son fil ; 👀 S4, 2 décembre 2026 : le fil
+  // d'un visiteur, les vidéos du jour seules, n'est celui de personne)
+  const filDeQuelquun = corps?.fil && !(corps.fil.visiteur === true && corps.fil.moi?.figurine === null);
+  const quelquun = Boolean(corps?.etat?.compte || corps?.maison || corps?.proches?.length || filDeQuelquun || corps?.groupes?.length || corps?.etat?.prenom);
   ok(!quelquun, "… et ne répond pour personne");
   ok(ms < 5000, "… vite (moins de 5 s, même au premier appel)");
 }

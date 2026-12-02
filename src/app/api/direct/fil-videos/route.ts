@@ -33,13 +33,13 @@
 // GET ?proche=<clé>                                → { fil } : le fil d'un proche (seulement ses vidéos) ; pas un proche : 404.
 // GET ?humeurs=1                                   → { humeurs: { moi, quoiDeNeuf } } : les humeurs du jour de ses proches
 //                                                    (ou des maisons à découvrir), pour « Ma maison » (30 novembre 2026).
-// Sans figurine : 401 ; sans âge dit : 403 avec `age` (l'écran le demande d'abord).
+// Sans figurine : le fil seul (`visiteur: true`, les vidéos à regarder), tout le reste 401 ; sans âge dit : 403 avec `age` (l'écran le demande d'abord).
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantOuPanne } from "@/lib/direct/habitant";
 import { autourDesVideos, humeursDuJourDeMesProches } from "@/lib/direct/fil-decouvrir-serveur";
 import { chrono } from "@/lib/direct/lenteur-serveur";
-import { detailsDeLaVideo, direAuFil, filDUnProche, mesProchesQuiOntAime, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle, vivanteDansLaSalle } from "@/lib/direct/fil-videos-serveur";
+import { detailsDeLaVideo, direAuFil, filDUnProche, mesProchesQuiOntAime, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, filDuVisiteur, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle, vivanteDansLaSalle } from "@/lib/direct/fil-videos-serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -57,8 +57,17 @@ export async function GET(request: Request) {
   const supabase = createAdminClient();
   const { moi, panne } = await habitantOuPanne(supabase);
   if (panne) return NextResponse.json(PANNE, { status: 503, headers: sansCache });
-  if (!moi) return NextResponse.json(SANS_FIGURINE, { status: 401, headers: sansCache });
   const q = new URL(request.url).searchParams;
+  // (👀 S4 : sans figurine, le fil se regarde quand même — seulement les vidéos du jour ; le reste demande la figurine)
+  if (!moi && !q.size) {
+    try {
+      return rendre(await filDuVisiteur(supabase));
+    } catch (e) {
+      console.error("[fil-videos] visiteur", e instanceof Error ? e.message : String(e));
+      return NextResponse.json(PANNE, { status: 503, headers: sansCache });
+    }
+  }
+  if (!moi) return NextResponse.json(SANS_FIGURINE, { status: 401, headers: sansCache });
   const video = q.get("video");
   try {
     if (q.get("salle") !== null) return rendre(await salleDeLaVideo(supabase, moi, q.get("salle"), q.get("depuis")));

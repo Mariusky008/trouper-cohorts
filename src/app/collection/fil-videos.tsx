@@ -127,7 +127,7 @@ const appeler = <T,>(route: string, corps: Record<string, unknown>) =>
     .then(async (r) => ({ ok: r.ok, j: ((await r.json().catch(() => ({}))) ?? {}) as T & { error?: string } }))
     .catch(() => ({ ok: false, j: {} as T & { error?: string } }));
 
-type Etat = { fil?: FilVideosVue; age?: true; panne?: true } | null;
+type Etat = { fil?: FilVideosVue; age?: true; panne?: true; sansFigurine?: true } | null;
 type Ecouteur = (t: number) => void;
 type EcouteurSalle = (e: EvenementFil[]) => void;
 const poster = (corps: Record<string, unknown>) => fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
@@ -139,7 +139,7 @@ let premiereReactionDite = false;
  * 👯 (« Mes groupes », 30 novembre 2026) `proche` : le fil d'un proche — seulement les vidéos auxquelles il a réagi, les
  * mêmes cartes ; ni mémoire, ni « Quoi de neuf ? », ni filtre ; en haut, « Ce que Sam a aimé » et le retour.
  */
-export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; onFermer: () => void } } = {}) {
+export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom: string; onFermer: () => void }; onCreer?: () => void } = {}) {
   const routeDuFil = proche ? `${ROUTE}?proche=${encodeURIComponent(proche.cle)}` : ROUTE;
   const visible = useContext(OngletVisible);
   const [etat, setEtat] = useState<Etat>(null);
@@ -148,6 +148,8 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
   useEffect(() => {
     etatRef.current = etat;
   }, [etat]);
+  // 👀 (S4, 2 décembre 2026) un visiteur sans figurine regarde : ni réactions des autres, ni salle ; un geste → « Crée ta figurine »
+  const visiteur = Boolean(etat?.fil?.visiteur);
   // 🧭 (lot FV4) « Quoi de neuf ? », la surprise d'une visite, les séances de ses proches, un rendez-vous
   const [autour, setAutour] = useState<AutourDesVideos | null>(null);
   const [filtre, setFiltre] = useState<IdTheme | "tout">("tout");
@@ -219,12 +221,15 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
     if (!proche) premierFil = null;
     demande
       .then((r) => {
-        const j = r.j as { fil?: FilVideosVue; age?: true };
+        const j = r.j as { fil?: FilVideosVue; age?: true; sansFigurine?: true };
         if (fini) return;
         if (j.age) return setEtat({ age: true });
+        // (👀 S4 : pas de figurine — on le dit, au lieu de « Le fil ne répond pas »)
+        if (j.sansFigurine) return setEtat({ sansFigurine: true });
         if (!r.ok || !j.fil) return setEtat((e) => (e?.fil ? e : { panne: true }));
         const neuf = j.fil;
-        if (!proche) ecrireMemoire(MEMOIRE_FIL_VIDEOS, neuf);
+        // (👀 le fil d'un visiteur ne se garde pas : sa figurine faite, c'est le sien qui se montre)
+        if (!proche && !neuf.visiteur) ecrireMemoire(MEMOIRE_FIL_VIDEOS, neuf);
         // (le fil de la mémoire est déjà à l'écran : on ne change pas les vidéos sous ses doigts — le nouveau le remplace
         // s'il commence pareil, ou s'il n'a pas encore glissé ; sinon, il sera là à la prochaine visite)
         setEtat((e) => {
@@ -344,7 +349,7 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
     // (une seule salle à la fois : celles où l'on était entré, d'une autre vidéo, on en sort dans 4 s)
     for (const [x, salle] of Object.entries(sallesRef.current)) if (salle.moi && x !== actif) sortirDans(x);
     const id = actif;
-    if (!id) return;
+    if (!id || visiteur) return;
     const attente = lesSorties.get(id);
     if (attente) {
       window.clearTimeout(attente);
@@ -384,7 +389,7 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
       // (quittée : on en sort dans 4 s, sauf si on y revient d'ici là)
       sortirDans(id);
     };
-  }, [actif, sortir, avecMoi]);
+  }, [actif, sortir, avecMoi, visiteur]);
 
   // 🌙 l'appli en arrière-plan : on sort tout de suite de la salle qui joue, et de toute salle où l'on était entré
   useEffect(() => {
@@ -444,7 +449,7 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
   }, []);
 
   const chargerDetails = useCallback((id: string) => {
-    if (demandes.current.has(id)) return;
+    if (demandes.current.has(id) || visiteur) return;
     demandes.current.add(id);
     fetch(`${ROUTE}?video=${encodeURIComponent(id)}`, { cache: "no-store" })
       .then((r) => r.json())
@@ -453,7 +458,7 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
         else demandes.current.delete(id);
       })
       .catch(() => demandes.current.delete(id));
-  }, []);
+  }, [visiteur]);
 
   const majDetails = useCallback((id: string, f: (d: DetailsVideo) => DetailsVideo) => {
     setDetails((tous) => ({ ...tous, [id]: f(tous[id] ?? { id, avant: [], mots: [], reagi: 0, coms: 0, miennes: [] }) }));
@@ -581,6 +586,17 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
         </div>
       )}
 
+      {etat?.sansFigurine && (
+        <div className="fv-message" data-sans-figurine>
+          <p>{P.sansFigurine}</p>
+          {onCreer && (
+            <button type="button" className="fv-bouton" onClick={onCreer}>
+              {P.creerFigurine}
+            </button>
+          )}
+        </div>
+      )}
+
       {fil && !fil.cartes.length && (
         <div className="fv-message" data-fil-vide>
           <p>{proche ? PPA.rien(proche.prenom) : P.rien}</p>
@@ -608,6 +624,7 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
               ecouterSalle={ecouterSalle}
               plein={plein === x.c.id}
               onPlein={(oui) => (oui ? ouvrirPlein(x.c.id) : fermerPlein())}
+              invite={visiteur ? (onCreer ?? (() => undefined)) : undefined}
             />
           ),
         )}
@@ -831,6 +848,7 @@ function Carte({
   ecouterSalle,
   plein,
   onPlein,
+  invite,
 }: {
   c: CarteVideo;
   d: DetailsVideo | undefined;
@@ -845,6 +863,8 @@ function Carte({
   /** 🛋️ (lot FV6) la salle en plein écran */
   plein: boolean;
   onPlein: (oui: boolean) => void;
+  /** 👀 (S4) un visiteur sans figurine : réagir, dire un mot, entrer → « Crée ta figurine » */
+  invite?: () => void;
 }) {
   const art = useRef<HTMLElement>(null);
   const video = useRef<HTMLDivElement>(null);
@@ -1013,6 +1033,7 @@ function Carte({
   }, [c.id, ecouterSalle, pop, dire, majDetails, montrerGeste, montrerTete]);
 
   const reagir = async (cle: string) => {
+    if (invite) return invite();
     const r = reactionDuFil(cle);
     if (!r) return;
     // (🔁 30 novembre 2026, le soir, le propriétaire : son moment disait « à 0:00 » — le lecteur ne répondait pas à cet
@@ -1065,6 +1086,7 @@ function Carte({
   };
 
   const envoyer = async (avecAccord: boolean) => {
+    if (invite) return invite();
     const t0 = texte.replace(/\s+/g, " ").trim();
     if (!t0 || occupe) return;
     if (!avecAccord && !accordDonne()) return setAccord(true);
@@ -1212,6 +1234,7 @@ function Carte({
     onPlein(false);
   }, [onPlein]);
   const basculer = async () => {
+    if (invite) return invite();
     if (ouverte) return replier();
     setDeplie(true);
     onPlein(true);

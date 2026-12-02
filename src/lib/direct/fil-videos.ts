@@ -49,6 +49,8 @@ export type FilVideos = {
   cartes: CarteVideo[];
   /** sa figurine (assise, détourée) : elle prend la scène quand il réagit */
   moi: { figurine: string | null };
+  /** 👀 (S4, 2 décembre 2026) un visiteur sans figurine : il regarde, il ne réagit pas encore (« ✨ Crée ta figurine ») */
+  visiteur?: true;
 };
 
 /** Quelqu'un qui l'a vue avant moi : sa figurine, ses réactions à leur seconde. */
@@ -373,6 +375,10 @@ export const PHRASES_FIL_VIDEOS = {
   rien: "Pas encore de vidéos aujourd’hui : la sélection arrive dans la nuit.",
   panne: "Le fil ne répond pas pour l’instant.",
   reessayer: "Réessayer",
+  /** 👀 (S4, 2 décembre 2026) sans figurine : la vraie raison, et le bouton pour la faire */
+  sansFigurine: "Crée ta figurine pour voir le fil : elle réagit aux vidéos avec toi.",
+  creerFigurine: "✨ Créer ma figurine",
+  bandeCreer: "✨ Crée ta figurine pour réagir aux vidéos",
   tuAsReagi: "Ta figurine a réagi : ceux qui la regarderont après toi le verront.",
   tuAsReagiCache: "Ta figurine a réagi. « Ma figurine peut réapparaître dans les salons » est coupé : personne d’autre ne le verra.",
   reagir: (nom: string) => `Réagir : ${nom}`,
