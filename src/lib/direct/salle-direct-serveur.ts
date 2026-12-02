@@ -166,7 +166,9 @@ export async function evenementsDepuis(supabase: Supabase, lieu: string, apres: 
     (data) => lignes(data).map((x) => ({ id: s(x.id), f: ficheDe(x.fiche) as FicheEvenement })).reverse(),
   );
   if (t) {
-    if (Math.random() < 0.02) void Promise.resolve(supabase.from(EVENEMENTS).delete().lt("le", garde)).catch(() => undefined);
+    // (de temps en temps, les vieux s'en vont — seulement ceux des salles du même genre : les messages des salons, dans
+    // la même table, se gardent 48 h)
+    if (Math.random() < 0.02) void Promise.resolve(supabase.from(EVENEMENTS).delete().like("lieu", `${genreDe(lieu)}/%`).lt("le", garde)).catch(() => undefined);
     return t;
   }
   const direct = await listerDates(supabase, `${lieu}/direct`);
@@ -229,6 +231,50 @@ export async function presentsParLieu(supabase: Supabase, prefixe: string, apres
       return m;
     },
   );
+}
+
+// ─── 💬 les messages des salons (dans la table des événements, gardés 48 h) ─────────────────────────────────────────
+// (Ces fonctions rendent `null` quand la table manque : `salons-ouverts-serveur.ts` garde alors ses fichiers.)
+
+/** « decouvrir/fil-salles/adultes/<vidéo> » → « decouvrir/fil-salles » : le genre du lieu, pour le ménage. */
+const genreDe = (lieu: string) => lieu.split("/").slice(0, 2).join("/");
+
+/** Une ligne de plus (un message). `false` si ça n'a pas marché ; `null` si la table manque. */
+export async function ecrireLigneIci(supabase: Supabase, lieu: string, id: string, q: string, le: number, fiche: object): Promise<boolean | null> {
+  return enTable("salon · écrire un message", () => supabase.from(EVENEMENTS).insert({ id, lieu, q, le, fiche }), () => true).catch(() => false);
+}
+
+/** Les lignes après `apres` (ms), les `n` plus récentes, le plus ancien d'abord. `null` si la table manque. */
+export async function lignesIci<T extends object>(supabase: Supabase, lieu: string, apres: number, n: number): Promise<{ id: string; fiche: Partial<T> }[] | null> {
+  return enTable(
+    "salon · les messages",
+    () => supabase.from(EVENEMENTS).select("id, fiche").eq("lieu", lieu).gt("le", apres).order("le", { ascending: false }).limit(n),
+    (data) => lignes(data).map((x) => ({ id: s(x.id), fiche: ficheDe(x.fiche) as Partial<T> })).reverse(),
+  );
+}
+
+/** Une ligne par son identifiant (`undefined` : pas là ; `null` : la table manque). */
+export async function ligneIci<T extends object>(supabase: Supabase, lieu: string, id: string): Promise<Partial<T> | null | undefined> {
+  return enTable(
+    "salon · un message",
+    () => supabase.from(EVENEMENTS).select("fiche").eq("lieu", lieu).eq("id", id).maybeSingle(),
+    (data) => (data ? (ficheDe(ficheDe(data).fiche) as Partial<T>) : undefined),
+  );
+}
+
+/** Les lieux sous `prefixe/` où quelque chose s'est dit après `apres` (ms). `null` si la table manque. */
+export async function lieuxAvecLignes(supabase: Supabase, prefixe: string, apres: number): Promise<Set<string> | null> {
+  const debut = `${prefixe}/`;
+  return enTable(
+    "salons · où l'on a parlé",
+    () => supabase.from(EVENEMENTS).select("lieu").like("lieu", `${debut}%`).gt("le", apres).limit(2000),
+    (data) => new Set(lignes(data).map((x) => s(x.lieu)).filter((l) => l.startsWith(debut))),
+  );
+}
+
+/** Les lignes d'un lieu d'avant `avant` (ms) s'en vont. `null` si la table manque. */
+export async function effacerLignesAvant(supabase: Supabase, lieu: string, avant: number): Promise<true | null> {
+  return enTable("salon · ménage", () => supabase.from(EVENEMENTS).delete().eq("lieu", lieu).lt("le", avant), () => true as const);
 }
 
 /** (pour les essais : oublier qu'une table manquait) */
