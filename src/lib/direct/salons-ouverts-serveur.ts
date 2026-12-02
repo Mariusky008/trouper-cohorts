@@ -58,6 +58,7 @@ import { cleDuRdv, ouValide } from "./rattrapage";
 import { BULLES_FRAICHES_MS, PHRASES_FIL, TRACES_MS, type BulleFil, type MomentFil, type SalonFil, type SeanceFil } from "./fil-decouvrir";
 import { momentDeReaction, motDuMoment } from "./grands-moments";
 import { noterAimee } from "./fil-aimees-serveur";
+import { oublier, souvenu } from "./memoire-courte";
 import { ecrireFicheIci, effacerFicheIci, fichesIci, lireFicheIci, presentsParLieu } from "./salle-direct-serveur";
 import {
   AIMES_POUR_ETAGERE,
@@ -267,14 +268,21 @@ const messagePublic = (f: Partial<FicheMessage>): MessageSalon => {
 
 // ─── son âge, son exclusion, ceux qu'il ne veut plus voir ───
 export async function maisonDeMoi(supabase: Supabase, h: string): Promise<MaisonSalons | null> {
-  return maisonDe(await sesDixHuitAns(supabase, h).catch(() => null));
+  // (⏳ lot S5 : lue à chaque pouls ; une réponse connue ne change plus — gardée 10 min sur ce serveur)
+  const adulte = await souvenu(`majeur:${h}`, 600_000, async () => {
+    const x = await sesDixHuitAns(supabase, h).catch(() => null);
+    if (x === null) throw new Error("pas encore");
+    return x;
+  }).catch(() => null);
+  return maisonDe(adulte);
 }
 export async function exclusion(supabase: Supabase, q: string, maintenant = Date.now()): Promise<number> {
   const e = await lireJson<{ jusqua?: number }>(supabase, cheminExclu(q)).catch(() => ({}) as { jusqua?: number });
   return Number(e.jusqua) > maintenant ? Number(e.jusqua) : 0;
 }
 export async function mesCaches(supabase: Supabase, h: string): Promise<string[]> {
-  const c = await lireJson<{ qs?: string[] }>(supabase, cheminCaches(h)).catch(() => ({}) as { qs?: string[] });
+  // (⏳ lot S5 : lue à chaque pouls — gardée 20 s sur ce serveur ; « ne plus voir » l'oublie)
+  const c = await souvenu(`caches:${h}`, 20_000, () => lireJson<{ qs?: string[] }>(supabase, cheminCaches(h))).catch(() => ({}) as { qs?: string[] });
   return Array.isArray(c.qs) ? c.qs.map(s).filter(Boolean) : [];
 }
 
@@ -886,6 +894,7 @@ export async function nePlusVoir(supabase: Supabase, moi: Habitant, q: unknown, 
   if (!/^[A-Za-z0-9_-]{4,16}$/.test(x) || x === qui8(moi.id)) return { error: "Qui ?", statut: 400 };
   const avant = await mesCaches(supabase, moi.id);
   const caches = revoir ? avant.filter((y) => y !== x) : [...new Set([...avant, x])].slice(-200);
+  oublier(`caches:${moi.id}`);
   if (!(await ecrireJson(supabase, cheminCaches(moi.id), { qs: caches, le: new Date().toISOString() }))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   return { caches };
 }

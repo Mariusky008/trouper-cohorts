@@ -12,6 +12,7 @@
  */
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, ecrireJson } from "./ma-figurine-serveur";
+import { oublier } from "./memoire-courte";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v));
@@ -51,6 +52,7 @@ export async function direSesDixHuitAns(supabase: Supabase, h: string, oui: unkn
   if (typeof oui !== "boolean") return { error: "Demande incomplète.", statut: 400 };
   const m = (await lireAvecSoin<Record<string, unknown>>(supabase, cheminMajeur(h))) ?? {};
   if (m.adulte === false && oui) return { adulte: false };
+  oublier(`majeur:${h}`);
   if (!(await ecrireJson(supabase, cheminMajeur(h), { ...m, le: s(m.le) || new Date().toISOString(), age: Number(m.age) || 15, adulte: oui, adulte_le: new Date().toISOString() })))
     return { error: "Ça n’est pas passé. Réessaie.", statut: 502 };
   return { adulte: oui };
