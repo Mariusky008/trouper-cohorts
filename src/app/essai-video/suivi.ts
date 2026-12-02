@@ -54,6 +54,8 @@ export type Suivi = {
   envoyer: (v: HTMLVideoElement) => void;
   uneImage: (c: HTMLCanvasElement) => Promise<Lecture | null>;
   fermer: () => void;
+  /** (sur l'écran) pourquoi la lecture n'a pas pu se faire à part */
+  pourquoi?: string;
   /** détourer la personne à chaque lecture (`false` : impossible ici) */
   detourer: (oui: boolean) => boolean;
   moteur: string;
@@ -135,7 +137,25 @@ const DETOURAGE = "https://storage.googleapis.com/mediapipe-models/image_segment
 type ModuleLecture = {
   FilesetResolver: { forVisionTasks: (chemin: string) => Promise<unknown> };
   FaceLandmarker: { createFromOptions: (f: unknown, o: Record<string, unknown>) => Promise<{ detectForVideo: (v: TexImageSource, t: number) => unknown; close?: () => void }> };
+  ImageSegmenter?: { createFromOptions: (f: unknown, o: Record<string, unknown>) => Promise<Detoureur> };
 };
+type MasqueBrut = { getAsFloat32Array: () => Float32Array; width: number; height: number };
+type Detoureur = { segmentForVideo: (v: TexImageSource, t: number, rappel: (r: { confidenceMasks?: MasqueBrut[] }) => void) => void; close?: () => void };
+
+/** (le masque de la lecture, réduit à 160 points de large, de 0 à 255) */
+function masqueDe(m: MasqueBrut | undefined): Masque | null {
+  if (!m) return null;
+  const f = m.getAsFloat32Array();
+  const [w, h] = [m.width, m.height];
+  const L = Math.min(160, w);
+  const H = Math.max(1, Math.round((L * h) / w));
+  const d = new Uint8ClampedArray(L * H);
+  for (let y = 0; y < H; y++) {
+    const sy = Math.min(h - 1, Math.floor(((y + 0.5) * h) / H)) * w;
+    for (let x = 0; x < L; x++) d[y * L + x] = Math.round(f[sy + Math.min(w - 1, Math.floor(((x + 0.5) * w) / L))] * 255);
+  }
+  return { l: L, h: H, d };
+}
 const importer = new Function("u", "return import(u)") as (u: string) => Promise<ModuleLecture>;
 const brutDe = (r: unknown): Brut => {
   const x = r as { faceBlendshapes?: { categories?: { categoryName: string; score: number }[] }[]; faceLandmarks?: { x: number; y: number }[][] } | null;
@@ -144,18 +164,25 @@ const brutDe = (r: unknown): Brut => {
   return f && p ? { formes: f.map((c) => [c.categoryName, c.score] as [string, number]), points: p.map((q) => [q.x, q.y] as [number, number]) } : null;
 };
 
+let pourquoiPasAPart = "";
+
 /** Ouvre le suivi : à part si le téléphone sait le faire, sinon sur l'écran. `quand` reçoit chaque lecture de la caméra. */
 export async function ouvrirSuivi(quand: (l: Lecture | null, ms: number, masque?: Masque | null) => void): Promise<Suivi> {
   const debut = performance.now();
   // (`?lecture=ecran` : sur l'écran, pour comparer)
   const surLEcran = new URLSearchParams(window.location.search).get("lecture") === "ecran";
-  const aPart = surLEcran ? null : await ouvrirAPart(quand, debut).catch(() => null);
+  pourquoiPasAPart = surLEcran ? "demandé (?lecture=ecran)" : "";
+  const aPart = surLEcran ? null : await ouvrirAPart(quand, debut).catch((e: unknown) => ((pourquoiPasAPart = String(e)), null));
   if (aPart) return aPart;
-  return ouvrirSurLEcran(quand, debut);
+  const ecran = await ouvrirSurLEcran(quand, debut);
+  return { ...ecran, pourquoi: pourquoiPasAPart || "le worker n’a pas répondu" };
 }
 
 async function ouvrirAPart(quand: (l: Lecture | null, ms: number, masque?: Masque | null) => void, debut: number): Promise<Suivi | null> {
-  if (typeof Worker === "undefined" || typeof createImageBitmap === "undefined") return null;
+  if (typeof Worker === "undefined" || typeof createImageBitmap === "undefined") {
+    pourquoiPasAPart = "pas de worker ici";
+    return null;
+  }
   const url = URL.createObjectURL(new Blob([CODE_WORKER], { type: "text/javascript" }));
   const w = new Worker(url, { type: "module" });
   URL.revokeObjectURL(url);
@@ -164,9 +191,10 @@ async function ouvrirAPart(quand: (l: Lecture | null, ms: number, masque?: Masqu
   let id = 0;
   let detourage = false;
   const ouvert = await new Promise<string | null>((ok) => {
-    const minuterie = window.setTimeout(() => ok(null), 15_000);
-    w.onerror = () => {
+    const minuterie = window.setTimeout(() => ((pourquoiPasAPart = "trop long (15 s)"), ok(null)), 15_000);
+    w.onerror = (e) => {
       window.clearTimeout(minuterie);
+      pourquoiPasAPart = `erreur du worker : ${e.message || "sans message"}`;
       ok(null);
     };
     w.onmessage = (ev: MessageEvent<Message>) => {
@@ -174,6 +202,7 @@ async function ouvrirAPart(quand: (l: Lecture | null, ms: number, masque?: Masqu
         window.clearTimeout(minuterie);
         ok(ev.data.moteur);
       } else if (ev.data.type === "rate") {
+        pourquoiPasAPart = ev.data.erreur;
         console.warn("[essai-video] lecture à part impossible :", ev.data.erreur);
         window.clearTimeout(minuterie);
         ok(null);
@@ -243,6 +272,36 @@ async function ouvrirSurLEcran(quand: (l: Lecture | null, ms: number, masque?: M
   let dernier = -1;
   let dernierEnvoi = 0;
   let duree = 0;
+  // (📷 le détourage, sur l'écran aussi : ouvert à la première demande — une image sur deux, pour garder l'écran fluide)
+  let detourage = false;
+  let detoureur: Detoureur | null = null;
+  let detoureurOuvert: Promise<void> | null = null;
+  let tours = 0;
+  const ouvrirDetoureur = () => {
+    if (!detoureurOuvert && m.ImageSegmenter) {
+      const seg = m.ImageSegmenter;
+      const o = (d: "GPU" | "CPU") => ({ baseOptions: { modelAssetPath: DETOURAGE, delegate: d }, runningMode: "VIDEO", outputConfidenceMasks: true, outputCategoryMask: false });
+      detoureurOuvert = seg
+        .createFromOptions(fichiers, o("GPU"))
+        .catch(() => seg.createFromOptions(fichiers, o("CPU")))
+        .then(
+          (x) => void (detoureur = x),
+          (e: unknown) => console.warn("[essai-video] détourage impossible :", e),
+        );
+    }
+  };
+  const detourer = (s: TexImageSource): Masque | null => {
+    if (!detoureur) return null;
+    let r: Masque | null = null;
+    try {
+      detoureur.segmentForVideo(s, dernier, (x) => {
+        r = masqueDe(x.confidenceMasks?.[0]);
+      });
+    } catch (e) {
+      console.warn("[essai-video] détourage raté :", e);
+    }
+    return r;
+  };
   const lire = (s: TexImageSource) => {
     const t = Math.max(dernier + 1, performance.now());
     dernier = t;
@@ -256,8 +315,11 @@ async function ouvrirSurLEcran(quand: (l: Lecture | null, ms: number, masque?: M
     return { b, ms: performance.now() - a };
   };
   return {
-    // (sur l'écran : pas de détourage — il bloquerait l'écran encore plus)
-    detourer: () => false,
+    detourer: (oui) => {
+      detourage = oui;
+      if (oui) ouvrirDetoureur();
+      return Boolean(m.ImageSegmenter);
+    },
     aPart: false,
     moteur,
     chargement: performance.now() - debut,
@@ -267,10 +329,14 @@ async function ouvrirSurLEcran(quand: (l: Lecture | null, ms: number, masque?: M
       if (v.readyState < 2 || maintenant - dernierEnvoi < Math.max(30, duree * 2.2)) return;
       dernierEnvoi = maintenant;
       const { b, ms } = lire(v);
-      duree = duree + (ms - duree) * 0.2;
-      quand(lectureDe(b), ms);
+      const masque = detourage && ++tours % 2 === 0 ? detourer(v) : null;
+      duree = duree + (performance.now() - maintenant - duree) * 0.2;
+      quand(lectureDe(b), ms, masque);
     },
     uneImage: async (c) => lectureDe(lire(c).b),
-    fermer: () => lecteur.close?.(),
+    fermer: () => {
+      lecteur.close?.();
+      detoureur?.close?.();
+    },
   };
 }
