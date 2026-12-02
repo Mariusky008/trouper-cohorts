@@ -80,6 +80,10 @@ export function NouvelleFigurine({ piece = "", place }: { piece?: string; place?
   const [occupe, setOccupe] = useState(false);
   // (« Refaire ma figurine » après l'avoir validée : on repasse par le selfie)
   const [refaireDepuisLeDebut, setRefaireDepuisLeDebut] = useState(false);
+  // ⏳ (S4, l'audit du 2 décembre 2026 : « la barre reste presque vide pendant les 15 premières secondes ») l'atelier se
+  // montre dès « Créer ma figurine » touché, pendant que le selfie part ; sa barre compte depuis ce toucher
+  const [selfieEnRoute, setSelfieEnRoute] = useState(false);
+  const debutAtelier = useRef(0);
 
   const charger = useCallback(async () => {
     try {
@@ -105,6 +109,8 @@ export function NouvelleFigurine({ piece = "", place }: { piece?: string; place?
   async function faire(corps: Record<string, unknown>) {
     setOccupe(true);
     setErreur("");
+    if (corps.action === "selfie" || corps.action === "retoucher" || corps.action === "refaire") debutAtelier.current = Date.now();
+    if (corps.action === "selfie") setSelfieEnRoute(true);
     try {
       await demander(corps);
       if (corps.action === "selfie") setRefaireDepuisLeDebut(false);
@@ -114,10 +120,11 @@ export function NouvelleFigurine({ piece = "", place }: { piece?: string; place?
       setErreur(message(e));
     } finally {
       setOccupe(false);
+      setSelfieEnRoute(false);
     }
   }
 
-  const etape = refaireDepuisLeDebut ? "selfie" : etat?.etape;
+  const etape = selfieEnRoute ? "fabrication" : refaireDepuisLeDebut ? "selfie" : etat?.etape;
   return (
     <main className="nf" data-etape={etape ?? "chargement"}>
       {!etat ? (
@@ -132,7 +139,7 @@ export function NouvelleFigurine({ piece = "", place }: { piece?: string; place?
           onEnvoyer={(photo, ville, prenom, adulte) => faire({ action: "selfie", photo, moi: true, age: true, adulte, ...(ville ? { ville } : {}), ...(prenom ? { prenom } : {}) })}
         />
       ) : etape === "fabrication" ? (
-        <Atelier key={etat.propositions[0]?.id} demande={etat.propositions[0]?.demande} />
+        <Atelier key={selfieEnRoute ? "envoi" : etat.propositions[0]?.id} demande={selfieEnRoute ? undefined : etat.propositions[0]?.demande} depuis={debutAtelier.current || undefined} />
       ) : etape === "decouverte" ? (
         <Decouverte etat={etat} occupe={occupe} faire={faire} />
       ) : (
@@ -277,25 +284,27 @@ function Selfie({
 const PHRASES = [
   "Je sors la pâte à modeler…",
   "Je sculpte ta tête, en un peu plus grand 😄",
-  "Je vérifie que c’est bien toi… Oui, c’est bien toi.",
+  "Je regarde bien ton selfie 🔍",
   "Un petit coup de pinceau sur les joues 🎨",
   "Je rembourre ton fauteuil 🛋️",
   "Le vernis sèche… Souffle dessus si tu veux 💨",
   "Dernières retouches : on y est presque !",
 ];
-const ENCORE = ["Ça arrive, ça arrive… 🥁", "L’artiste peaufine : il est perfectionniste.", "Encore un petit coup de chiffon…"];
+// (l'audit du 2 décembre 2026 : « Je vérifie que c'est bien toi… Oui, c'est bien toi », écrit d'avance, est parti — une
+// fausse réponse ; et trois phrases d'attente à la suite, c'était trop : une seule)
+const ENCORE = ["Ça arrive, ça arrive… 🥁"];
 const TETES: readonly Visage[] = ["grimace", "louche", "euphorie", "joie", "rire", "amour"];
 /** La barre : vite au début, puis de plus en plus lentement — elle ne touche le bout que quand c'est prêt. */
 const avance = (ms: number) => 0.95 * (1 - Math.exp(-ms / 30_000));
 
-function Atelier({ demande }: { demande?: string }) {
+function Atelier({ demande, depuis }: { demande?: string; depuis?: number }) {
   const debut = useRef(0);
   const [t, setT] = useState(0);
   useEffect(() => {
-    debut.current = Date.now();
+    debut.current = depuis && Date.now() - depuis < 5 * 60_000 ? depuis : Date.now();
     const i = window.setInterval(() => setT(Date.now() - debut.current), 250);
     return () => window.clearInterval(i);
-  }, []);
+  }, [depuis]);
   const n = Math.floor(t / 4500);
   const phrase = n < PHRASES.length ? PHRASES[n] : ENCORE[(n - PHRASES.length) % ENCORE.length];
   const tete = TETES[Math.floor(t / 1700) % TETES.length];
@@ -304,8 +313,11 @@ function Atelier({ demande }: { demande?: string }) {
       <p className="nf-titre">{demande ? "Pablito retouche ta figurine" : "Pablito sculpte ta figurine"}</p>
       {demande && <p className="nf-demande">« {demande} »</p>}
       <div className="nf-pablito">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={imageVisage(tete, "n")} alt="" draggable={false} />
+        {/* (l'audit du 2/12 : chaque tête était retéléchargée 4 à 5 fois — toutes posées une fois, une seule se montre) */}
+        {TETES.map((v) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={v} src={imageVisage(v, "n")} alt="" draggable={false} className={v === tete ? "la" : undefined} />
+        ))}
         <span className="nf-outils" aria-hidden="true">
           🔨 🖌️ ✂️
         </span>
@@ -531,7 +543,10 @@ const STYLES = `
 .nf-champ input{box-sizing:border-box;width:100%;padding:12px 14px;border-radius:14px;border:1.5px solid #e3cfb4;background:#fffaf3;color:#2b1a0c;font:inherit;font-size:16px;font-weight:500}
 .nf-atelier{padding-top:5vh}
 .nf-pablito{position:relative;width:170px;height:200px}
-.nf-pablito img{width:100%;height:100%;object-fit:contain;animation:nf-sculpte 1.7s ease-in-out infinite}
+.nf-pablito img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;animation:nf-sculpte 1.7s ease-in-out infinite}
+.nf-pablito img.la{opacity:1}
+/* (l'audit du 2/12 : les outils passaient sur la phrase — la place de leur tour, au-dessus et au-dessous) */
+.nf-atelier .nf-pablito{margin:28px 0 34px}
 .nf-outils{position:absolute;left:50%;top:50%;width:0;height:0;font-size:26px;animation:nf-tourne 4s linear infinite;white-space:nowrap}
 .nf-phrase{min-height:48px;margin:0;font-size:18px;font-weight:600}
 .nf-demande{margin:0;font-style:italic;color:#6b4a2b}

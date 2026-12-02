@@ -1326,11 +1326,13 @@ function Choix({ catalogue, actuelle, onChoisir, onFermer }: { catalogue: Catalo
         <div className="mmc-grille">{[0, 1, 2, 3].map((k) => <span key={k} className="mmc-carte attente" aria-hidden="true" />)}</div>
       ) : pretes.length ? (
         <div className="mmc-grille">
-          {pretes.map((p) => (
+          {pretes.map((p, i) => (
             <button key={p.cle} type="button" className={`mmc-carte${p.cle === actuelle ? " sienne" : ""}`} data-piece={p.cle} onClick={() => setApercu(p)}>
               <span className="mmc-vignette" style={{ backgroundImage: `url(${p.vignette!.flou})` }}>
+                {/* (l'audit du 2/12 : « les vignettes arrivent floues » — deux colonnes, des images deux fois moins grandes ; les
+                    quatre premières, tout de suite) */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.vignette!.src} srcSet={p.vignette!.srcset} sizes="(max-width: 600px) 90vw, 420px" alt="" loading="lazy" draggable={false} />
+                <img src={p.vignette!.src} srcSet={p.vignette!.srcset} sizes="(max-width: 600px) 46vw, 300px" alt="" loading={i < 4 ? "eager" : "lazy"} draggable={false} />
               </span>
               <b>
                 {p.emoji} {p.nom}
@@ -1419,6 +1421,10 @@ export function MaisonDuCatalogue({ actif, plein = false, onRenoncer }: { actif:
     // (⚡ 21 novembre 2026 : sa maison de la dernière fois, tout de suite ; le serveur la remplace dès qu'il répond)
     const deja = lireMemoire<MaMaisonVue>(MEMOIRE_MAISON);
     if (deja) void Promise.resolve().then(() => !fini && setMaison((x) => x ?? deja));
+    // (⏳ S4, l'audit du 2 décembre 2026 : « entre Choisis ta pièce et la liste, 3 à 5 secondes d'un grand rectangle
+    // vide » — la maison, puis seulement après les pièces. Sans mémoire de sa maison, c'est souvent sa première fois : les
+    // pièces sont demandées en même temps)
+    if (!deja?.scene) void lire(`${ROUTE}?catalogue=1`).then((r) => !fini && r.catalogue && setCatalogue((c) => c ?? r.catalogue ?? null));
     void lire(ROUTE).then((r) => {
       if (fini) return;
       if (r.maison) {
@@ -1713,6 +1719,8 @@ const STYLES_MAISON_CATALOGUE = `
 .mmc-fermer{width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#FFF4E6;font-size:16px;cursor:pointer}
 .mmc-sous{margin:6px 0 14px;color:#CDB4C0;font-size:14.5px;line-height:1.45}
 .mmc-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+/* (l'audit du 2/12 : « une seule pièce par écran, 9 écrans à faire défiler » — deux colonnes sur un téléphone) */
+@media (max-width:600px){.mmc-grille{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mmc-carte b{font-size:14px}.mmc-carte small{font-size:12px}}
 .mmc-carte{display:flex;flex-direction:column;gap:3px;padding:0 0 10px;border:0;border-radius:18px;overflow:hidden;background:#22141b;color:#FFF4E6;text-align:left;cursor:pointer}
 .mmc-carte.attente{height:200px;background:linear-gradient(110deg,#22141b 30%,#2d1a23 50%,#22141b 70%);background-size:200% 100%;animation:mmc-attente 1.4s linear infinite}
 .mmc-carte.sienne{box-shadow:0 0 0 2px #FF2E9A}
