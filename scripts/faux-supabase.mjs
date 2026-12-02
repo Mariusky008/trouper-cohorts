@@ -230,6 +230,11 @@ function filtre(param, brut) {
         return x !== null && x !== undefined && String(x) <= valeur(reste);
       case "lt":
         return x !== null && x !== undefined && String(x) < valeur(reste);
+      case "like": {
+        const brut = reste.startsWith('"') && reste.endsWith('"') ? reste.slice(1, -1) : reste;
+        const motif = brut.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*").replace(/_/g, ".");
+        return x !== null && x !== undefined && new RegExp(`^${motif}$`, "s").test(String(x));
+      }
       case "ilike": {
         // « %annecy% » : % pour n'importe quoi, _ pour un caractère, sans tenir compte de la casse
         // (pas `valeur` : l'adresse est déjà décodée, et un « % » nu ne se décode pas)

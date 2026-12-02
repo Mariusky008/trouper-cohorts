@@ -109,8 +109,9 @@ ok((await salle(LEA)).salle.moi === true, "Léa redit qu'elle regarde : elle res
 // (🔁 30 novembre 2026, le soir, le propriétaire : « je suis seul, l'autre n'apparaît pas » et « Entre dans la salle pour
 // jouer » alors qu'il y était — un battement perdu, et le serveur le sortait pour de bon. Son téléphone dit maintenant
 // qu'il y est : il y est remis)
-const ficheLea = `decouvrir/fil-salles/adultes/${V}/dedans/${qui8(LEA.id)}.json`;
-const perdre = () => fetch(`${STOCK}/figurines-clients`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ prefixes: [ficheLea] }) });
+// (🛋️ lot S5 : sa présence est une ligne de `clik_salle_presence`, plus un fichier)
+const lieuSalle = `decouvrir/fil-salles/adultes/${V}`;
+const perdre = () => fetch(`${F}/clik_salle_presence?lieu=eq.${encodeURIComponent(lieuSalle)}&q=eq.${qui8(LEA.id)}`, { method: "DELETE" });
 await perdre();
 ok((await salle(HUGO)).salle.dedans.every((x) => x.prenom !== "Léa"), "(le serveur a perdu Léa : chez Hugo, elle n'est plus là)");
 const jPerdu = await poster(LEA, { action: "jeu", id: V, sorte: "accord", texte: "On est d’accord ?" });

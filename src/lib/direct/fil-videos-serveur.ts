@@ -22,7 +22,7 @@ import { THEMES_DECOUVRIR, type IdTheme } from "./decouvrir";
 import { randomBytes } from "node:crypto";
 import { after } from "next/server";
 import { mesurer } from "./fil-mesure-serveur";
-import { SEAU_FIGURINES, ecrireJson, lireJson, prenomDe, prochesDe } from "./ma-figurine-serveur";
+import { ecrireJson, lireJson, prenomDe, prochesDe } from "./ma-figurine-serveur";
 import { qui8 } from "./talkie-serveur";
 import { demanderProcheA, exclusion, listerLeSeau, maisonDeMoi, mesCaches, mesReactionsVues, nePlusVoir, noterVuAuSalon, reapparaitDansLesSalons, saFicheVue, signalerHorsSalon, sonProfilDeSalon, spectateursDeLaVideo } from "./salons-ouverts-serveur";
 import { MOTIFS_SIGNALEMENT, PHRASES_SALONS, SPECTATEURS_AVANT, type MaisonSalons } from "./salons-ouverts";
@@ -37,6 +37,7 @@ import { jeuDuLieu, lancerJeuIci, pasMaintenantIci, temoignerIci, voterIci, type
 import type { JeuVu } from "./jeux-salon";
 import { FIL_PRESENCE, FIL_VIDEOS, GESTES_PAR_MINUTE, type GesteMesure, PHRASES_FIL_VIDEOS, gesteDuFil, ordreDesVideos, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FicheFil, type FilVideos, type PresentFil, type ReactionDuMoment, type SalleVue, type VideoDuFil, type CarteVideo, type ProcheQuiAAime, REACTIONS_DU_MOMENT, PHRASES_REACTIONS_DU_MOMENT, PROCHES_ONT_AIME, PHRASES_PROCHES_ONT_AIME } from "./fil-videos";
 import { enSilence } from "@/lib/signaler";
+import { ID_EVENEMENT, clesDedans, evenementsDepuis, maPresence, noterDedans, noterEvenementIci, noterRegarde, noterSorti, presences, saFicheDedans, type FicheDedans, type FicheEvenement, type Presences } from "./salle-direct-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const createClientPourMesure = () => createAdminClient();
@@ -430,29 +431,17 @@ export async function direAuFil(supabase: Supabase, moi: Habitant, p: Record<str
 //   · `direct/<ms>-<q>-<hasard>.json` : ce qui vient de s'y passer (une réaction, un mot), gardé deux minutes.
 // Présent : sa fiche a moins de 35 s (la date que le seau garde ; comme les salons ouverts).
 const dossierSalle = (m: MaisonSalons, video: string) => `decouvrir/fil-salles/${m}/${video}`;
-type FicheDedans = { h?: string; prenom?: string; figurine?: string | null; depuis?: number; le?: number };
-type FicheEvenement = { q?: string; h?: string; prenom?: string; figurine?: string | null; sorte?: string; reaction?: string; texte?: string; geste?: string; a?: string; aPrenom?: string; le?: number };
-const ID_EVENEMENT = /^(\d{13})-([A-Za-z0-9_-]{4,16})-[0-9a-f]{6}\.json$/;
-
-async function listerDates(supabase: Supabase, dossier: string): Promise<{ nom: string; ms: number }[]> {
-  const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossier, { limit: 1000, sortBy: { column: "name", order: "asc" } });
-  return ((Array.isArray(data) ? data : []) as { name?: string; updated_at?: string | null; created_at?: string | null }[])
-    .map((f) => ({ nom: s(f.name), ms: Date.parse(s(f.updated_at) || s(f.created_at)) || 0 }))
-    .filter((f) => f.nom.endsWith(".json"));
-}
-const effacer = (supabase: Supabase, chemins: string[]) => (chemins.length ? supabase.storage.from(SEAU_FIGURINES).remove(chemins).then(() => undefined, () => undefined) : Promise.resolve());
+// (🛋️ 2 décembre 2026, lot S5 : dans les tables `clik_salle_presence` et `clik_salle_evenements` dès que la migration est
+// appliquée — `salle-direct-serveur.ts` ; les fichiers ci-dessus en attendant)
 
 /** Il est dans la salle (sa fiche, écrite une fois : son prénom et sa figurine, gardés pour ce qu'il y fait). */
 async function assurerDedans(supabase: Supabase, m: MaisonSalons, video: string, moi: Habitant, q: string, maintenant = Date.now()): Promise<{ prenom: string; figurine: string | null }> {
-  const chemin = `${dossierSalle(m, video)}/dedans/${q}.json`;
-  const f = await lireJson<FicheDedans>(supabase, chemin).catch(() => ({}) as FicheDedans);
+  const lieu = dossierSalle(m, video);
+  const f = await saFicheDedans(supabase, lieu, q).catch(() => ({}) as FicheDedans);
   const deja = s(f.h) === moi.id && Number(f.le) > maintenant - FIL_PRESENCE.fraisMs;
   const prenom = deja && s(f.prenom) ? s(f.prenom) : s(await prenomDe(supabase, moi).catch(() => "")) || "Quelqu’un";
   const figurine = deja && f.figurine !== undefined ? (f.figurine ?? null) : ((await figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null)))?.src ?? null);
-  await Promise.all([
-    ecrireJson(supabase, chemin, { h: moi.id, prenom, figurine, depuis: deja ? Number(f.depuis) || maintenant : maintenant, le: maintenant }),
-    ecrireJson(supabase, `${dossierSalle(m, video)}/regardent/${q}.json`, { h: moi.id, le: maintenant }),
-  ]);
+  await noterDedans(supabase, lieu, q, { h: moi.id, prenom, figurine, depuis: deja ? Number(f.depuis) || maintenant : maintenant, le: maintenant });
   return { prenom, figurine };
 }
 
@@ -465,7 +454,7 @@ async function noterEvenement(
   maintenant = Date.now(),
 ): Promise<void> {
   const id = `${maintenant}-${qui.q}-${randomBytes(3).toString("hex")}`;
-  await ecrireJson(supabase, `${dossierSalle(m, video)}/direct/${id}.json`, { q: qui.q, h: qui.h, prenom: qui.prenom, figurine: qui.figurine, ...corps, le: maintenant } satisfies FicheEvenement);
+  await noterEvenementIci(supabase, dossierSalle(m, video), id, { q: qui.q, h: qui.h, prenom: qui.prenom, figurine: qui.figurine, ...corps, le: maintenant });
 }
 
 /** 👀 Il la regarde (la vidéo joue sur son écran) ; s'il était dans la salle, il y reste. */
@@ -475,17 +464,14 @@ export async function regarderLaVideo(supabase: Supabase, moi: Habitant, p: Reco
   const v = await videoDuFil(supabase, m, p.id);
   if (!v) return { error: "Cette vidéo n’est plus dans le fil.", statut: 404 };
   const q = qui8(moi.id);
-  const [dedans, avant] = await Promise.all([
-    lireJson<FicheDedans>(supabase, `${dossierSalle(m, v.id)}/dedans/${q}.json`).catch(() => ({}) as FicheDedans),
-    lireJson<{ h?: string; le?: number }>(supabase, `${dossierSalle(m, v.id)}/regardent/${q}.json`).catch(() => ({}) as { h?: string; le?: number }),
-  ]);
+  const { dedans, regarde: avant } = await maPresence(supabase, dossierSalle(m, v.id), q).catch(() => ({ dedans: {} as FicheDedans, regarde: {} as { h?: string; le?: number } }));
   // (🔁 30 novembre 2026, le soir, le propriétaire : « deux comptes sur la même chanson : je suis seul, l'autre n'apparaît
   // pas » et « Entre dans la salle pour jouer » alors qu'il y est — un battement perdu (le réseau, une fonction qui se
   // réveille) et sa fiche passait les 35 s : le serveur le sortait pour de bon, son écran le montrait encore dedans.
   // Son téléphone dit maintenant qu'il y est (`dedans`) : il y est remis, au battement suivant)
   const ilYEst = s(dedans.h) === moi.id && Number(dedans.le) > maintenant - FIL_PRESENCE.fraisMs;
   if (ilYEst || (p.dedans === true && !(await exclusion(supabase, q, maintenant)))) await assurerDedans(supabase, m, v.id, moi, q, maintenant);
-  else await ecrireJson(supabase, `${dossierSalle(m, v.id)}/regardent/${q}.json`, { h: moi.id, le: maintenant });
+  else await noterRegarde(supabase, dossierSalle(m, v.id), q, moi.id, maintenant);
   // (📊 une vue : le deuxième « je regarde » d'affilée, soit au moins 12 s sur la vidéo)
   if (s(avant.h) === moi.id && Number(avant.le) > maintenant - FIL_PRESENCE.fraisMs) compterApres(moi.id, v.id, ["vue"]);
   return laSalle(supabase, moi, m, v.id, 0, maintenant);
@@ -511,7 +497,7 @@ export async function sortirDeLaSalle(supabase: Supabase, moi: Habitant, p: Reco
   const id = s(p.id);
   if (!ID_VIDEO.test(id)) return { error: "Quelle vidéo ?", statut: 400 };
   const q = qui8(moi.id);
-  await effacer(supabase, [`${dossierSalle(m, id)}/dedans/${q}.json`, `${dossierSalle(m, id)}/regardent/${q}.json`]);
+  await noterSorti(supabase, dossierSalle(m, id), q);
   return { ok: true };
 }
 
@@ -527,37 +513,32 @@ export async function salleDeLaVideo(supabase: Supabase, moi: Habitant, id: unkn
 async function laSalle(supabase: Supabase, moi: Habitant, m: MaisonSalons, video: string, depuis: number, maintenant: number): Promise<{ salle: SalleVue }> {
   const q = qui8(moi.id);
   const d = dossierSalle(m, video);
-  const frais = (ms: number) => ms > maintenant - FIL_PRESENCE.fraisMs;
-  const [regardent, dedans, direct, caches, proches] = await Promise.all([
-    listerDates(supabase, `${d}/regardent`),
-    listerDates(supabase, `${d}/dedans`),
-    listerDates(supabase, `${d}/direct`),
+  const apres = maintenant - FIL_PRESENCE.fraisMs;
+  // (🛋️ lot S5 : deux requêtes à la base, au lieu de trois listes et des dizaines de fichiers)
+  const [ici, direct, caches, proches] = await Promise.all([
+    presences(supabase, d, apres).catch(enSilence("fil · la salle", { regardent: [], dedans: [] } as Presences)),
+    evenementsDepuis(supabase, d, Math.max(depuis, maintenant - FIL_PRESENCE.evenementsMs), maintenant - FIL_PRESENCE.evenementsMs).catch(enSilence("fil · ce qui s'est passé", [] as { id: string; f: FicheEvenement }[])),
     mesCaches(supabase, moi.id).catch(() => [] as string[]),
     prochesDe(supabase, moi.id).catch(enSilence("fil · mes proches", new Set<string>())),
   ]);
   const cachesQ = new Set(caches);
-  const qDe = (nom: string) => nom.replace(/\.json$/, "");
-  const dedansFrais = dedans.filter((e) => frais(e.ms)).map((e) => qDe(e.nom));
+  const dedansFrais = ici.dedans.map((e) => e.q);
   const moiDedans = dedansFrais.includes(q);
-  const autresDedans = dedansFrais.filter((x) => x !== q && !cachesQ.has(x)).slice(0, 24);
-  const fiches = await Promise.all(autresDedans.map(async (x) => ({ x, f: await lireJson<FicheDedans>(supabase, `${d}/dedans/${x}.json`).catch(() => ({}) as FicheDedans) })));
-  const presents: PresentFil[] = fiches
-    .filter(({ f }) => s(f.h))
-    .sort((a, b) => Number(proches.has(s(b.f.h))) - Number(proches.has(s(a.f.h))) || Number(a.f.depuis) - Number(b.f.depuis))
-    .map(({ x, f }) => ({ cle: x, prenom: s(f.prenom) || "Quelqu’un", figurine: typeof f.figurine === "string" ? f.figurine : null, proche: proches.has(s(f.h)) }));
+  const presents: PresentFil[] = ici.dedans
+    .filter((e) => e.q !== q && !cachesQ.has(e.q) && s(e.fiche.h))
+    .slice(0, 24)
+    .sort((a, b) => Number(proches.has(s(b.fiche.h))) - Number(proches.has(s(a.fiche.h))) || Number(a.fiche.depuis) - Number(b.fiche.depuis))
+    .map(({ q: x, fiche: f }) => ({ cle: x, prenom: s(f.prenom) || "Quelqu’un", figurine: typeof f.figurine === "string" ? f.figurine : null, proche: proches.has(s(f.h)) }));
   // (ceux qui la regardent sans être entrés : comptés, jamais nommés ; ceux qu'il ne veut plus voir aussi, sans nom)
   const tousDedans = new Set(dedansFrais);
-  const nRegardent = regardent.filter((e) => frais(e.ms) && qDe(e.nom) !== q && !tousDedans.has(qDe(e.nom))).length;
-  // (ce qui s'est passé : depuis `depuis`, pas le mien, pas ceux qu'il ne veut plus voir ; les vieux partent)
-  const vieux = direct.filter((e) => Number(ID_EVENEMENT.exec(e.nom)?.[1]) < maintenant - FIL_PRESENCE.evenementsMs).map((e) => `${d}/direct/${e.nom}`);
-  if (vieux.length) void effacer(supabase, vieux.slice(0, 100));
-  const nouveaux = direct
-    .map((e) => ({ e, x: ID_EVENEMENT.exec(e.nom) }))
-    .filter(({ x }) => x && Number(x[1]) > Math.max(depuis, maintenant - FIL_PRESENCE.evenementsMs) && x[2] !== q && !cachesQ.has(x[2]))
-    .slice(-20);
-  const lus = await Promise.all(nouveaux.map(async ({ e }) => ({ nom: e.nom, f: await lireJson<FicheEvenement>(supabase, `${d}/direct/${e.nom}`).catch(() => ({}) as FicheEvenement) })));
-  const evenements: EvenementFil[] = lus.flatMap(({ nom, f }): EvenementFil[] => {
-    const base = { id: nom.replace(/\.json$/, ""), cle: s(f.q), prenom: s(f.prenom) || "Quelqu’un", figurine: typeof f.figurine === "string" ? f.figurine : null, proche: proches.has(s(f.h)), le: Number(f.le) || 0 };
+  const nRegardent = ici.regardent.filter((e) => e.q !== q && !tousDedans.has(e.q)).length;
+  // (ce qui s'est passé : depuis `depuis`, pas le mien, pas ceux qu'il ne veut plus voir)
+  const lus = direct.filter(({ id }) => {
+    const x = ID_EVENEMENT.exec(id);
+    return x && x[2] !== q && !cachesQ.has(x[2]);
+  }).slice(-20);
+  const evenements: EvenementFil[] = lus.flatMap(({ id, f }): EvenementFil[] => {
+    const base = { id, cle: s(f.q), prenom: s(f.prenom) || "Quelqu’un", figurine: typeof f.figurine === "string" ? f.figurine : null, proche: proches.has(s(f.h)), le: Number(f.le) || 0 };
     const r = reactionDuFil(f.reaction);
     if (f.sorte === "reaction" && r) return [{ ...base, sorte: "reaction", reaction: r.cle }];
     if (f.sorte === "mot" && s(f.texte)) return [{ ...base, sorte: "mot", texte: s(f.texte) }];
@@ -580,7 +561,7 @@ async function laSalle(supabase: Supabase, moi: Habitant, m: MaisonSalons, video
 const presentDansLaSalle =
   (supabase: Supabase, m: MaisonSalons, video: string) =>
   async (q: string): Promise<{ h?: string; prenom?: string }> => {
-    const f = await lireJson<FicheDedans>(supabase, `${dossierSalle(m, video)}/dedans/${q}.json`).catch(() => ({}) as FicheDedans);
+    const f = await saFicheDedans(supabase, dossierSalle(m, video), q).catch(() => ({}) as FicheDedans);
     return { h: s(f.h), prenom: s(f.prenom) };
   };
 
@@ -593,7 +574,7 @@ async function lieuDeJeuDuFil(supabase: Supabase, moi: Habitant, p: Record<strin
   const q = qui8(moi.id);
   if (await exclusion(supabase, q, maintenant)) return { error: PHRASES_FIL_VIDEOS.exclu, statut: 403 };
   const d = dossierSalle(m, v.id);
-  const presents = (await listerDates(supabase, `${d}/dedans`)).filter((e) => e.ms > maintenant - FIL_PRESENCE.fraisMs).map((e) => e.nom.replace(/\.json$/, ""));
+  const presents = await clesDedans(supabase, d, maintenant - FIL_PRESENCE.fraisMs);
   if (!presents.includes(q)) return { error: PHRASES_FIL_VIDEOS.entrerPourJouer, statut: 409 };
   return { lieu: { dossier: d, q, presents, relu: true, presentDe: presentDansLaSalle(supabase, m, v.id), parSorte: true }, video: v.id };
 }
@@ -625,7 +606,7 @@ async function quelquunDeLaSalle(supabase: Supabase, m: MaisonSalons, video: str
   type Vue = { h?: string; prenom?: string; vu?: number; reactions?: unknown[] };
   // (⚡ 30 novembre 2026, « les autres infos n'arrivent que 10 ou 20 secondes plus tard » : les deux lectures ensemble)
   const [f, v] = await Promise.all([
-    lireJson<FicheDedans>(supabase, `${dossierSalle(m, video)}/dedans/${q}.json`).catch(() => ({}) as FicheDedans),
+    saFicheDedans(supabase, dossierSalle(m, video), q).catch(() => ({}) as FicheDedans),
     lireJson<Vue>(supabase, `decouvrir/salons-vus/${m}/${video}/${q}.json`).catch(() => ({}) as Vue),
   ]);
   if (s(f.h) && Number(f.le) > maintenant - FIL_PRESENCE.fraisMs) return { h: s(f.h), prenom: s(f.prenom) || "Quelqu’un", figurine: typeof f.figurine === "string" ? f.figurine : null, la: true };
@@ -701,11 +682,10 @@ export async function gesteDansLaSalle(supabase: Supabase, moi: Habitant, p: Rec
   if (r.error || !r.x || !r.q || !r.m || !r.video) return { error: r.error, statut: r.statut, ...(r.age ? { age: true as const } : {}) };
   if (!r.x.la) return PLUS_LA;
   // (douze par minute au plus, un toutes les 0,7 s : ce qu'il a fait dans la salle, la dernière minute)
-  const miens = (await listerDates(supabase, `${dossierSalle(r.m, r.video)}/direct`))
-    .map((e) => ID_EVENEMENT.exec(e.nom))
+  const miens = (await evenementsDepuis(supabase, dossierSalle(r.m, r.video), maintenant - 60_000, maintenant - FIL_PRESENCE.evenementsMs, 200))
+    .map((e) => ID_EVENEMENT.exec(e.id))
     .filter((x) => x && x[2] === qMoi)
-    .map((x) => Number(x![1]))
-    .filter((ms) => maintenant - ms < 60_000);
+    .map((x) => Number(x![1]));
   if (miens.length >= GESTES_PAR_MINUTE || (miens.length && maintenant - Math.max(...miens) < FIL_VIDEOS.ecartReactionMs)) return { error: "Doucement 🙂 Un geste à la fois.", statut: 429 };
   const ici = await assurerDedans(supabase, r.m, r.video, moi, qMoi, maintenant);
   await noterEvenement(supabase, r.m, r.video, { q: qMoi, h: moi.id, ...ici }, { sorte: "geste", geste: g.cle, a: r.q, aPrenom: r.x.prenom }, maintenant);
