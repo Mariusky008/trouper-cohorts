@@ -25,7 +25,7 @@ export default async function PageEssaiVideo() {
     if (moi) {
       const [vivante, piece, anime] = await Promise.all([figurineVivante(supabase, moi.id).catch(() => null), lireSaPiece(supabase, moi.id).catch(() => null), sonVisageAnime(supabase, moi.id).catch(() => null)]);
       const scene = piece ? await sceneDeLaMaison(supabase, piece).catch(() => null) : null;
-      if (vivante) fig = { genre: "vivante", v: vivante, fond: scene ? { src: scene.panorama.src, x: scene.centre.x } : null, anime: anime?.tetes ?? {} };
+      if (vivante) fig = { genre: "vivante", v: vivante, fond: scene ? { src: scene.panorama.src, x: scene.centre.x } : null, anime: anime?.tetes ?? {}, ...(anime?.debout ? { debout: anime.debout } : {}) };
     }
   } catch {
     // (pas de base : la figurine de démonstration)

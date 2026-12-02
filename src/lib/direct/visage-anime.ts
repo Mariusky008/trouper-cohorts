@@ -16,4 +16,11 @@ export const PARTIES_VISAGE: readonly { cle: PartieVisage; zone: "yeux" | "bouch
   { cle: "bas", zone: "sourcils", nom: "Les sourcils froncés" },
 ];
 /** Ses têtes animées (leurs adresses stables, publiées), pour son image d'aujourd'hui (`empreinte`). */
-export type VisageAnime = { empreinte: string; tetes: Partial<Record<PartieVisage, string>>; le?: string; erreur?: string };
+export type VisageAnime = {
+  empreinte: string;
+  tetes: Partial<Record<PartieVisage, string>>;
+  /** 🧍 (le vrai décor) sa figurine entière, debout, sans fauteuil — sa tête animée se pose sur la sienne */
+  debout?: string;
+  le?: string;
+  erreur?: string;
+};

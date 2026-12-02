@@ -54,6 +54,8 @@ export type Suivi = {
   envoyer: (v: HTMLVideoElement) => void;
   uneImage: (c: HTMLCanvasElement) => Promise<Lecture | null>;
   fermer: () => void;
+  /** détourer la personne à chaque lecture (`false` : impossible ici) */
+  detourer: (oui: boolean) => boolean;
   moteur: string;
   chargement: number;
   aPart: boolean;
@@ -61,7 +63,36 @@ export type Suivi = {
 
 // (le worker : un module à part, écrit ici — il importe la lecture depuis son dépôt public, comme l'écran)
 const CODE_WORKER = `
-let lecteur = null; let dernier = -1;
+let lecteur = null; let dernier = -1; let mod = null; let chargeur = "";
+// (le moteur se charge à nouveau avant chaque tâche : la lecture l'oublie une fois la tâche créée)
+const poserChargeur = () => { if (!self.ModuleFactory && chargeur) (0, eval)(chargeur); }; let fichiersVision = null; let detoureur = null; let detoureurOuvert = null;
+const MASQUE_L = 160;
+// (le détourage : ouvert à la première demande — la personne, en niveaux de 0 à 255, réduite à MASQUE_L de large)
+const ouvrirDetoureur = (modele) => {
+  if (!detoureurOuvert) detoureurOuvert = (async () => {
+    const o = (d) => ({ baseOptions: { modelAssetPath: modele, delegate: d }, runningMode: "VIDEO", outputConfidenceMasks: true, outputCategoryMask: false });
+    poserChargeur();
+    try { detoureur = await mod.ImageSegmenter.createFromOptions(fichiersVision, o("GPU")); }
+    catch (e) { poserChargeur(); try { detoureur = await mod.ImageSegmenter.createFromOptions(fichiersVision, o("CPU")); } catch (e2) { detoureur = null; self.postMessage({ type: "journal", texte: "détourage impossible : " + String(e2) }); } }
+  })();
+  return detoureurOuvert;
+};
+const detourer = (image, t) => {
+  let masque = null;
+  try {
+    detoureur.segmentForVideo(image, t, (r) => {
+      const m = r && r.confidenceMasks && r.confidenceMasks[0];
+      if (!m) return;
+      const f = m.getAsFloat32Array(); const w = m.width; const h = m.height;
+      const L = Math.min(MASQUE_L, w); const H = Math.max(1, Math.round((L * h) / w));
+      const d = new Uint8ClampedArray(L * H);
+      for (let y = 0; y < H; y++) { const sy = Math.min(h - 1, Math.floor((y + 0.5) * h / H)) * w;
+        for (let x = 0; x < L; x++) d[y * L + x] = Math.round(f[sy + Math.min(w - 1, Math.floor((x + 0.5) * w / L))] * 255); }
+      masque = { l: L, h: H, d };
+    });
+  } catch (e) { masque = null; self.postMessage({ type: "journal", texte: "détourage raté : " + String(e) }); }
+  return masque;
+};
 const brut = (r) => {
   const f = r && r.faceBlendshapes && r.faceBlendshapes[0] && r.faceBlendshapes[0].categories;
   const p = r && r.faceLandmarks && r.faceLandmarks[0];
@@ -71,17 +102,16 @@ self.onmessage = async (ev) => {
   const m = ev.data;
   if (m.type === "ouvrir") {
     try {
-      const mod = await import(m.module);
+      mod = await import(m.module);
       const fichiers = await mod.FilesetResolver.forVisionTasks(m.fichiers);
+      fichiersVision = fichiers;
       // (un worker « module » ne sait pas charger le moteur comme la lecture le voudrait : on le charge nous-mêmes, au niveau global)
-      if (!self.ModuleFactory && fichiers.wasmLoaderPath) {
-        const code = await (await fetch(fichiers.wasmLoaderPath)).text();
-        (0, eval)(code);
-      }
+      if (fichiers.wasmLoaderPath) chargeur = await (await fetch(fichiers.wasmLoaderPath)).text();
+      poserChargeur();
       const options = (d) => ({ baseOptions: { modelAssetPath: m.modele, delegate: d }, outputFaceBlendshapes: true, runningMode: "VIDEO", numFaces: 1 });
       let moteur = "GPU";
       try { lecteur = await mod.FaceLandmarker.createFromOptions(fichiers, options("GPU")); }
-      catch (e) { moteur = "CPU"; lecteur = await mod.FaceLandmarker.createFromOptions(fichiers, options("CPU")); }
+      catch (e) { moteur = "CPU"; poserChargeur(); lecteur = await mod.FaceLandmarker.createFromOptions(fichiers, options("CPU")); }
       self.postMessage({ type: "ouvert", moteur });
     } catch (e) { self.postMessage({ type: "rate", erreur: String(e) }); }
     return;
@@ -90,12 +120,18 @@ self.onmessage = async (ev) => {
     const t = Math.max(dernier + 1, m.t); dernier = t;
     const a = performance.now(); let r = null;
     try { r = lecteur ? lecteur.detectForVideo(m.image, t) : null; } catch (e) { r = null; }
+    const ms = performance.now() - a;
+    let masque = null;
+    if (m.detourage) { await ouvrirDetoureur(m.detourage); if (detoureur) masque = detourer(m.image, t); }
     try { m.image.close && m.image.close(); } catch (e) {}
-    self.postMessage({ type: "lu", id: m.id, ms: performance.now() - a, brut: brut(r) });
+    self.postMessage({ type: "lu", id: m.id, ms, brut: brut(r), masque }, masque ? [masque.d.buffer] : []);
   }
 };`;
 
-type Message = { type: "ouvert"; moteur: string } | { type: "rate"; erreur: string } | { type: "lu"; id: number; ms: number; brut: Brut };
+/** La personne détourée (0 à 255 par point, `l` × `h`, l'image de la caméra, pas en miroir). */
+export type Masque = { l: number; h: number; d: Uint8ClampedArray };
+type Message = { type: "journal"; texte: string } | { type: "ouvert"; moteur: string } | { type: "rate"; erreur: string } | { type: "lu"; id: number; ms: number; brut: Brut; masque: Masque | null };
+const DETOURAGE = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
 type ModuleLecture = {
   FilesetResolver: { forVisionTasks: (chemin: string) => Promise<unknown> };
   FaceLandmarker: { createFromOptions: (f: unknown, o: Record<string, unknown>) => Promise<{ detectForVideo: (v: TexImageSource, t: number) => unknown; close?: () => void }> };
@@ -109,7 +145,7 @@ const brutDe = (r: unknown): Brut => {
 };
 
 /** Ouvre le suivi : à part si le téléphone sait le faire, sinon sur l'écran. `quand` reçoit chaque lecture de la caméra. */
-export async function ouvrirSuivi(quand: (l: Lecture | null, ms: number) => void): Promise<Suivi> {
+export async function ouvrirSuivi(quand: (l: Lecture | null, ms: number, masque?: Masque | null) => void): Promise<Suivi> {
   const debut = performance.now();
   // (`?lecture=ecran` : sur l'écran, pour comparer)
   const surLEcran = new URLSearchParams(window.location.search).get("lecture") === "ecran";
@@ -118,7 +154,7 @@ export async function ouvrirSuivi(quand: (l: Lecture | null, ms: number) => void
   return ouvrirSurLEcran(quand, debut);
 }
 
-async function ouvrirAPart(quand: (l: Lecture | null, ms: number) => void, debut: number): Promise<Suivi | null> {
+async function ouvrirAPart(quand: (l: Lecture | null, ms: number, masque?: Masque | null) => void, debut: number): Promise<Suivi | null> {
   if (typeof Worker === "undefined" || typeof createImageBitmap === "undefined") return null;
   const url = URL.createObjectURL(new Blob([CODE_WORKER], { type: "text/javascript" }));
   const w = new Worker(url, { type: "module" });
@@ -126,6 +162,7 @@ async function ouvrirAPart(quand: (l: Lecture | null, ms: number) => void, debut
   const attentes = new Map<number, (b: Brut) => void>();
   let occupe = false;
   let id = 0;
+  let detourage = false;
   const ouvert = await new Promise<string | null>((ok) => {
     const minuterie = window.setTimeout(() => ok(null), 15_000);
     w.onerror = () => {
@@ -149,6 +186,7 @@ async function ouvrirAPart(quand: (l: Lecture | null, ms: number) => void, debut
     return null;
   }
   w.onmessage = (ev: MessageEvent<Message>) => {
+    if (ev.data.type === "journal") console.warn("[essai-video]", ev.data.texte);
     if (ev.data.type !== "lu") return;
     const attente = attentes.get(ev.data.id);
     if (attente) {
@@ -157,14 +195,18 @@ async function ouvrirAPart(quand: (l: Lecture | null, ms: number) => void, debut
       return;
     }
     occupe = false;
-    quand(lectureDe(ev.data.brut), ev.data.ms);
+    quand(lectureDe(ev.data.brut), ev.data.ms, ev.data.masque);
   };
   const lire = (image: ImageBitmap) => {
     id += 1;
-    w.postMessage({ type: "lire", id, t: performance.now(), image }, [image]);
+    w.postMessage({ type: "lire", id, t: performance.now(), image, detourage: detourage ? DETOURAGE : "" }, [image]);
     return id;
   };
   return {
+    detourer: (oui) => {
+      detourage = oui;
+      return true;
+    },
     aPart: true,
     moteur: ouvert,
     chargement: performance.now() - debut,
@@ -189,7 +231,7 @@ async function ouvrirAPart(quand: (l: Lecture | null, ms: number) => void, debut
   };
 }
 
-async function ouvrirSurLEcran(quand: (l: Lecture | null, ms: number) => void, debut: number): Promise<Suivi> {
+async function ouvrirSurLEcran(quand: (l: Lecture | null, ms: number, masque?: Masque | null) => void, debut: number): Promise<Suivi> {
   const m = await importer(MODULE_LECTURE);
   const fichiers = await m.FilesetResolver.forVisionTasks(FICHIERS);
   const options = (delegate: "GPU" | "CPU") => ({ baseOptions: { modelAssetPath: MODELE, delegate }, outputFaceBlendshapes: true, runningMode: "VIDEO", numFaces: 1 });
@@ -214,6 +256,8 @@ async function ouvrirSurLEcran(quand: (l: Lecture | null, ms: number) => void, d
     return { b, ms: performance.now() - a };
   };
   return {
+    // (sur l'écran : pas de détourage — il bloquerait l'écran encore plus)
+    detourer: () => false,
     aPart: false,
     moteur,
     chargement: performance.now() - debut,

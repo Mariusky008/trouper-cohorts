@@ -20,7 +20,8 @@ import { teteAuMemeEndroit, type Cadrage } from "./expressions-figurine-serveur"
 import { LARGEURS_CALQUES } from "./figurine-calques";
 import { depotDans, telecharger } from "./ma-figurine-serveur";
 import { demanderUneImage } from "./moteur-images-serveur";
-import { consigneVisageAssiseLibre } from "./perso-consignes";
+import { consigneMemeFigurine, consigneVisageAssiseLibre } from "./perso-consignes";
+import { lireFichePerso } from "./fiches-serveur";
 import { prendre, rendre } from "./pieces-duo-serveur";
 import { imageSalon } from "./salon-fichiers-serveur";
 import { PARTIES_VISAGE, type PartieVisage, type VisageAnime } from "./visage-anime";
@@ -50,6 +51,7 @@ const NOMS = {
   etat: (k: string) => `${k}-visage-anime.json`,
   entiere: (k: string, p: PartieVisage) => `${k}-anime-${p}.png`,
   tete: (k: string, p: PartieVisage) => `${k}-tete-anime-${p}.png`,
+  debout: (k: string) => `${k}-debout.png`,
 };
 const lesParties = PARTIES_VISAGE.map((x) => x.cle);
 
@@ -66,7 +68,7 @@ async function lireEtat(supabase: Supabase, h: string, k: string): Promise<Visag
   if (o.empreinte !== k) return { empreinte: k, tetes: {} };
   const tetes: VisageAnime["tetes"] = {};
   for (const p of lesParties) if (s(o.tetes?.[p])) tetes[p] = s(o.tetes?.[p]);
-  return { empreinte: k, tetes, ...(s(o.le) ? { le: s(o.le) } : {}), ...(s(o.erreur) ? { erreur: s(o.erreur) } : {}) };
+  return { empreinte: k, tetes, ...(s(o.debout) ? { debout: s(o.debout) } : {}), ...(s(o.le) ? { le: s(o.le) } : {}), ...(s(o.erreur) ? { erreur: s(o.erreur) } : {}) };
 }
 
 /** 🎭 Son visage animé pour son image d'aujourd'hui (rien n'est fabriqué ici) ; `null` : pas de figurine assise. */
@@ -90,7 +92,7 @@ export async function fabriquerVisageAnime(supabase: Supabase, h: string, o: { a
   try {
     const etat = await lireEtat(supabase, h, k);
     const manquent = lesParties.filter((p) => !etat.tetes[p]);
-    if (!manquent.length) return { etat };
+    if (!manquent.length && etat.debout) return { etat };
     const calques = await calquesDeFigurine(supabase, h).catch(() => null);
     if (!calques?.sources) return { erreur: "Tes calques ne sont pas prêts." };
     const figurine = await telecharger(supabase, chemin);
@@ -99,6 +101,32 @@ export async function fabriquerVisageAnime(supabase: Supabase, h: string, o: { a
     if (!boite || !m.width || !m.height) return { erreur: "Ta figurine n’a pas pu être relue." };
     const [tx, ty, tw, th] = calques.tete.boite;
     const r: Cadrage = { boite, tetePx: [Math.round(tx * boite[2]), Math.round(ty * boite[3]), Math.max(1, Math.round(tw * boite[2])), Math.max(1, Math.round(th * boite[3]))], taille: [m.width, m.height] };
+    // (🧍 debout, sans fauteuil : son image de référence « debout » si elle existe — faite à « C'est moi ! » —, sinon le moteur)
+    const deboutP = etat.debout
+      ? Promise.resolve<{ src?: string; erreur?: string }>({ src: etat.debout })
+      : (async (): Promise<{ src?: string; erreur?: string }> => {
+          try {
+            let png = await d.lire(NOMS.debout(k)).catch(() => null);
+            if (!png) {
+              const { fiche } = await lireFichePerso(supabase, h).catch(() => ({ fiche: null }));
+              const ref = fiche?.references?.debout?.chemin;
+              png = ref ? await telecharger(supabase, ref).catch(() => null) : null;
+              if (!png) {
+                if (!cle()) return { erreur: "Le moteur d’image n’est pas branché ici." };
+                const img = await demanderUneImage({ images: [figurine], consigne: consigneMemeFigurine("debout"), transparent: true, fidelite: "high", avant: o.avant, cle: cle(), base: base(), qualite: "medium" });
+                if ("erreur" in img) return { erreur: img.erreur };
+                png = img.png;
+              }
+              // (rognée au plus près : la figurine, sans le vide autour)
+              png = await sharp(png).trim().png().toBuffer();
+              await d.ecrire(NOMS.debout(k), png, "image/png");
+            }
+            const pub = await imageSalon(supabase, `${dossier(h)}/${NOMS.debout(k)}`, LARGEURS_CALQUES.corps);
+            return pub ? { src: pub.src } : { erreur: "Sa figurine debout n’a pas pu être publiée." };
+          } catch {
+            return { erreur: "Sa figurine debout n’a pas marché." };
+          }
+        })();
     const rendus = await Promise.all(
       manquent.map(async (p): Promise<{ p: PartieVisage; src?: string; erreur?: string }> => {
         try {
@@ -119,8 +147,9 @@ export async function fabriquerVisageAnime(supabase: Supabase, h: string, o: { a
       }),
     );
     for (const x of rendus) if (x.src) etat.tetes[x.p] = x.src;
-    const rate = rendus.find((x) => x.erreur);
-    const fin: VisageAnime = { empreinte: k, tetes: etat.tetes, le: new Date().toISOString(), ...(rate?.erreur ? { erreur: rate.erreur } : {}) };
+    const debout = await deboutP;
+    const rate = rendus.find((x) => x.erreur) ?? (debout.erreur ? debout : null);
+    const fin: VisageAnime = { empreinte: k, tetes: etat.tetes, ...(debout.src ? { debout: debout.src } : {}), le: new Date().toISOString(), ...(rate?.erreur ? { erreur: rate.erreur } : {}) };
     await d.ecrire(NOMS.etat(k), Buffer.from(JSON.stringify(fin)), "application/json");
     return rate?.erreur ? { etat: fin, erreur: rate.erreur } : { etat: fin };
   } catch {
