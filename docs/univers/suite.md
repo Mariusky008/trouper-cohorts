@@ -1,0 +1,221 @@
+# La suite de ClikMe : le concept final (décidé le 2 décembre 2026)
+
+À lire en premier par toute session qui travaille sur la frise des moments, les camps, la pancarte plantée à la seconde,
+les duels, l'épisode, la chaîne (Ma maison), le portrait de la figurine, ou la stabilisation qui passe avant.
+
+Le propriétaire : « c'est la dernière fois que le projet évolue ». **Ce cahier remplace les idées de départ quand elles
+se contredisent.** Il réunit :
+
+- l'analyse de ses parties 2 (« CLICKME – cahier des charges global ») et 3 (« Ma maison bis »), **validée le 2 décembre
+  2026 à 11 h 37** (« ok » aux 18 décisions) : https://claude.ai/artifact/2AevjuebKuSa2HW6HrY3c8 ;
+- la maquette cliquable du parcours, revue sept fois avec lui le même jour, **validée le 2 décembre 2026 à 14 h**
+  (« bon ok on est parti alors ») : https://claude.ai/artifact/6sZDEYi5o6bjGd3tiG3QXG.
+
+**Quand la maquette et l'analyse diffèrent, c'est la maquette qui compte** (elle est plus récente) : par exemple le duel
+est un duel éclair à un tour, pas trois tours ; le vote, c'est la tribune où l'on est à 21 h.
+
+## 1. La promesse et ses quatre règles
+
+> Chacun a quelque chose à dire. Personne n'est condamné à passer inaperçu.
+
+Phrase de l'appli : « Tu regardes, tu choisis ton camp, tu te fais entendre. »
+
+| Règle | Dans l'appli | Interdit |
+| --- | --- | --- |
+| 1. Un toucher suffit pour avoir un avis | Réagir, choisir son camp, traverser, donner un ❤️ : aucune ligne à écrire | Un écran où il faut écrire ou parler pour exister |
+| 2. Toute prise de parole a un public | Une pancarte, une réplique, un tour de duel sont montrés à de vraies personnes (les proches d'abord, puis tous ceux qui regardent la vidéo) | Une prise de parole qui part dans le vide |
+| 3. On peut ne pas gagner sans perdre la face | Des ❤️ et des mentions pour les deux joueurs ; résultats en têtes, jamais humiliants | « Perdu », un score contre quelqu'un, un classement public |
+| 4. Personne ne parle à ta place | Ta voix reste la tienne, tes mots ne sont jamais réécrits | Une IA qui invente un argument ; un faux adversaire ; une voix de synthèse |
+
+**L'unité commune de toute l'appli : l'épisode**, un moment ou un duel qui a vraiment eu lieu. La scène publique produit
+des épisodes ; Ma maison les range.
+
+**La mesure** (chaque semaine) : la part des gens qui ont pris la parole (un camp choisi, une pancarte, une réplique, un
+tour de duel) et ont reçu au moins une réaction d'une autre vraie personne dans les 24 h. Les compagnons ne comptent pas.
+Le seuil se fixe après la première semaine mesurée, pas avant. À côté : ceux qui arrivent par un lien de duel et créent
+leur figurine, et ceux qui reviennent le lendemain.
+
+## 2. Le parcours, écran par écran (la maquette)
+
+### 2.1 La carte du fil et la frise des moments
+
+- **La carte du fil ne change pas** : la vidéo part toute seule (pas de bouton « Regarder »), « 🛋️ Entrer » à côté du
+  titre, la zone pour dire un mot. On y **ajoute seulement** la frise et la question de fin.
+- **La frise, c'est la barre de lecture elle-même** : de petits repères 😂 ⚡ ❤️ 🪧 posés aux secondes où les gens ont
+  réagi, comme les chapitres d'une vidéo. On voit où, jamais ce qui s'y passe (pas de spoiler).
+- **⚡ = un moment qui divise** : à la même seconde, des réactions opposées (😂 contre 😠, ❤️ contre 🤔, 👏 contre 😠).
+- Pendant les premières secondes de la vidéo, un bandeau annonce le moment fort (« ⚡ à 1:14, la salle se coupe en
+  deux », avec les têtes des deux côtés), puis disparaît : ensuite, on regarde tranquille. Rien d'autre pendant la vidéo.
+- **Jamais un chiffre inventé** : sans assez de vraies réactions ClikMe sur une vidéo, pas de frise ; la carte reste
+  comme aujourd'hui, et le premier qui réagit pose le premier repère. Les compagnons n'y comptent jamais. Pas de secondes
+  tirées des commentaires YouTube (écarté le 2 décembre : trop complexe).
+
+### 2.2 Réagir, et planter sa pancarte à la seconde
+
+- Réagir reste un toucher (les 7 réactions), et la figurine prend la tête de l'émotion dans la salle.
+- **La pancarte plantée à la seconde** (décidée le 2 décembre, pour les salles où il y a peu de monde) : pendant la
+  vidéo, on touche sa figurine (elle clignote doucement après une réaction), on écrit 3 ou 4 mots (28 signes au plus),
+  « 🪧 Planter à 1:14 ». La pancarte **reste plantée à cette seconde** : tous ceux qui regarderont la vidéo plus tard
+  verront cette figurine la lever à cette seconde pile, avec « Sami · ce matin ». Un 🪧 la marque sur la barre.
+- Ce n'est pas une réaction : c'est une trace dans la vidéo. Même seul dans la salle, on parle à ceux qui viendront après.
+- Une pancarte par personne et par vidéo ; relue comme le reste (l'insulte part, le désaccord reste) ; Signaler et
+  Effacer, comme pour les répliques ; jamais réécrite.
+- Refusé le 2 décembre pour remplir les salles vides : les compagnons qui interviennent (ils ne savent pas ce que dit la
+  vidéo), « Devine la salle », les secondes des commentaires YouTube.
+
+### 2.3 Choisir son camp
+
+- **L'écran arrive tout seul quand la vidéo se termine** : la carte se retourne sur la dernière image (« Vidéo terminée ·
+  ⚡ à 1:14, ça divise ») et pose la question. On peut aussi y venir en touchant le ⚡ de la barre, une fois le passage vu.
+  Sans réponse, on glisse simplement à la vidéo suivante.
+- **Chaque thème a ses camps, écrits d'avance par nous (jamais par une IA)** :
+
+| Thème | Question | Camp 1 | Camp 2 |
+| --- | --- | --- | --- |
+| Humour | Ça t'a fait rire ? | 😂 Ça m'a fait rire | 😐 Pas drôle |
+| Société | Tu es d'accord avec lui ? | 👍 Totalement d'accord | 👎 Pas d'accord |
+| Télé-réalité | Elle a eu raison ? | 👑 Elle a eu raison | 🙄 Elle abuse |
+| Sport | Il y a faute ? | 🟥 Faute | ✅ Pas faute |
+| Musique | Ce son ? | 🔥 Énorme | 🗑️ Surcoté |
+| Animaux | Ce chat ? | 😂 Trop drôle | 😠 Ça va trop loin |
+| Cuisine | Tu goûtes ? | 😋 Direct | 🤢 Jamais |
+
+- Chaque vidéo du jour reçoit son thème à la sélection de la nuit ; le propriétaire peut affiner la question à la main
+  (le duel de la semaine). **Chez les 15-17 ans, pas de thème politique.**
+- Les camps se montrent en têtes, jamais en chiffres. Après le choix : « ✓ Ta figurine a rejoint sa tribune », les duels
+  déjà en cours sur ce moment (« ▶ Regarder et choisir ma tribune »), et « ⚔️ Lancer mon propre duel ».
+- « Mes camps » : la liste des camps que j'ai choisis, privée. Pas de fichier des opinions tenu par une IA.
+
+### 2.4 Qui lance le duel
+
+- **C'est toujours une personne qui lance, mais ClikMe trouve l'adversaire** : quelqu'un de l'autre camp, qui a vu la même
+  vidéo aujourd'hui, dans la même maison. L'écran est réduit à **un visage contre un visage, un bouton** (« ⚔️ Le
+  défier », « Quelqu'un d'autre »).
+- Aussi : le défi ouvert (« 📣 Qui veut me contredire ? »), et « ⚔️ Débattre » depuis la fiche d'une figurine de la salle.
+- L'autre reçoit « ⚔️ Léa te défie sur ton 😠 à 1:14 », qui ouvre la salle à 1:14 ; sa première réponse vaut acceptation.
+  Sans réponse, le défi s'éteint sans rien de blessant.
+- Le défi avec une opinion tirée au sort (défendre un camp sans exposer son vrai avis) reste prévu, pour ceux qui n'osent
+  pas.
+- **15-17 ans** : duels entre proches par défaut, ouverts à la maison des 15-17 ans sur choix (jamais avec des adultes),
+  relecture obligatoire. **À faire relire par un juriste avant d'ouvrir.**
+
+### 2.5 Le duel éclair, sur scène
+
+- Décidé le 2 décembre à 13 h 42 : **un seul tour chacun, 30 s au plus** (on ajoutera des tours si ça prend). Les tours
+  jusqu'à 20 h, le vote jusqu'à 21 h.
+- **Le duel n'est pas une conversation, c'est une scène dans la salle** : le passage disputé sur l'écran du fond, les deux
+  figurines devant, les spectateurs dans **deux tribunes**, de chaque côté. Entrée « Léa ⚔️ Hugo » de 1,5 s.
+- **L'arme au choix** : 🎙 sa voix (la vraie, sous-titrée, jamais réécrite ; si elle contient une insulte, on propose de
+  la refaire), 🪧 une pancarte (40 signes, en gros), ⏪ une preuve vidéo (3 s de la vidéo rejouées, comme le ralenti au
+  foot).
+- Sons : des effets seulement, jamais de voix. Vibration et salle à peu de monde : à régler au moment du code.
+
+### 2.6 La salle traverse (le vote)
+
+- **On ne vote pas dans une case, on traverse la salle** : un spectateur convaincu change de tribune, et sa figurine
+  marche d'un côté à l'autre (« 🚶 Tom passe chez Léa »). La lumière de la scène penche vers la tribune qui gagne.
+- **Le vote, c'est la tribune où l'on est à 21 h.** Des têtes, jamais de chiffres.
+- **Le ❤️ est donné à un joueur précis** (« ❤️ à Léa », « ❤️ à Hugo »), indépendant du vote : on peut aimer le tour de
+  quelqu'un sans être convaincu. Les ❤️ sont des visages ; le nombre n'est montré qu'à celui qui les reçoit.
+- « ↓ Duel suivant sur cette vidéo » : on enchaîne les duels.
+- En direct, on voit les gens traverser ; en différé (le plus fréquent), chacun regarde les tours comme une petite
+  émission, et sa traversée s'ajoute à la salle.
+
+### 2.7 21 h, le résultat
+
+- Le résultat, c'est la salle elle-même : de quel côté elle a basculé.
+- **Trois mentions**, données par les spectateurs à l'un ou l'autre joueur : 😂 le plus drôle, 🎯 le plus convaincant,
+  🤝 le plus fair-play. Elles remplacent les niveaux et les distinctions.
+- Pour soi seul : combien de personnes ont vu le duel (« Toi seule vois ce chiffre »), et qui on a fait traverser.
+
+### 2.8 L'épisode
+
+- **Le duel rejoué comme une mini-émission de 45 s** : le passage, les tours, la salle qui bascule, le verdict. Il se lance
+  tout seul, comme une story. Un seul épisode partagé par les deux joueurs ; titre tiré de la question du camp.
+- Le même objet partout : sur l'étagère, dans le fil (« ⚔️ Débat terminé »), en vidéo verticale sur TikTok.
+
+### 2.9 Ma maison devient la chaîne
+
+Presque tout reste ; Ma maison gagne une étagère d'épisodes.
+
+| Ce qui existe | Ce que ça devient |
+| --- | --- |
+| La pièce choisie (les 9 pièces) | Reste : le décor de ma chaîne |
+| Ma figurine assise au centre, « ✨ Ma figurine » | Restent ; la pancarte sert aussi d'arme en duel |
+| L'étagère (ce qu'on garde) | « ⭐ Mes moments forts » : moments et épisodes |
+| L'humeur du jour, l'auréole de série, le cœur-souvenir | Restent |
+| Les visites (👋 coucou, 🚪 frapper) | Restent ; s'y ajoute ＋ Suivre (jamais un adulte qui suit un 15-17 ans) |
+| « Mes défis » (les jeux du salon) | « Mes duels » |
+| « Pendant ton absence », la cloche 🛎️ | Restent ; le récit devient le portrait |
+| La tuile Autour | En pause (rien n'est effacé) |
+
+Les épisodes avec les mêmes personnes se rangent ensemble, privés par défaut (« Léa et Hugo · 3 épisodes · 🔒 vous deux »).
+Les conversations privées (famille, couple) ne deviennent pas des épisodes pour l'instant.
+
+### 2.10 Mon portrait
+
+- **La figurine en grand, au centre.** On la touche : elle change de tête et dit une chose sur soi, dans une bulle, avec
+  l'objet qui va avec à côté (la vidéo, Hugo qui surgit, la vraie voix de Julie, les têtes de ceux qui l'ont aimée).
+- Chaque phrase vient de **vrais gestes**, avec sa source (« ↳ tes 2 traversées, les 2 pour elle ») ; son point de vue ne
+  vient que de mes propres gestes. Rien d'intéressant, rien d'inventé.
+- **Jamais de voix de synthèse** : des bulles ; les seules voix sont les vraies voix des participants, s'ils l'ont permis.
+- Privé ; « Ça ne me ressemble pas » ; partage seulement avec l'accord de ceux qui y apparaissent, signé « raconté par ta
+  figurine ».
+
+### 2.11 Le partage et l'amie qui arrive
+
+- Ce qui part (WhatsApp, Story, TikTok), c'est l'épisode en vidéo verticale et sa carte (« J'ai fait basculer la salle ! ·
+  Et toi, tu serais dans quelle tribune ? »).
+- **L'accord des deux joueurs** : une case demandée à l'acceptation du duel ; sans accord, l'autre est en silhouette, sans
+  sa voix. Chez les 15-17 ans, jamais la voix de l'autre dans un partage extérieur.
+- Celle qui touche le lien arrive **directement sur le duel**, peut choisir sa tribune sans compte (en silhouette), puis
+  « ✨ Créer ma figurine » (1 minute, un selfie). Jamais de cul-de-sac.
+
+## 3. Ce qui est jeté (ne pas y revenir)
+
+- L'IA qui donne du style (mode B), et toute IA qui réécrit la voix. L'IA ne corrige que l'écrit, sur demande, et c'est
+  l'utilisateur qui valide (phase 4).
+- Les 5 niveaux, la détection de talents, les 8 distinctions (remplacés par les 3 mentions).
+- Les compteurs publics (de ❤️, de votes).
+- L'IA arbitre (« qui a la position la mieux étayée »). Plus tard peut-être : « Ce qui reste à discuter », neutre.
+- Les compagnons qui débattent ou prennent l'autre camp (une fausse réponse). Les compagnons (4 personnages à part,
+  Pablito reste le guide) remplissent la salle sans compter, et passent plus tard.
+- Les questions du public pendant un duel en direct (modération des mineurs) : repoussé.
+- La voix de synthèse pour les récits de la figurine.
+
+## 4. L'ordre de construction
+
+Chaque phase ne commence que quand la précédente tient en production. Une PR par lot, fusion en squash dès la CI verte.
+
+| Phase | Contenu | Finie quand |
+| --- | --- | --- |
+| 0. Stabiliser | Voir 4.1 | Les gestes de la liste passent sur un vrai iPhone ; aucun écran ne dépasse 2 s |
+| 1. Tout le monde a un avis | Les 40 vidéos du jour ; la frise sur la barre de lecture et le bandeau ; la pancarte plantée à la seconde ; l'écran des camps à la fin de la vidéo, les camps par thème | On voit de vrais moments qui divisent sur les vidéos du jour |
+| 2. Le duel éclair | Proposer l'adversaire, le défi ouvert, la fiche ; la scène, les trois armes ; la relecture ; la salle qui traverse, les ❤️ à un joueur, le vote à 21 h, les mentions | Des duels se jouent jusqu'au bout sans aide |
+| 3. Le faire voir | L'épisode de 45 s, l'étagère « mes moments forts », la chaîne ; l'accord de partage, la vidéo verticale, le lien qui mène au duel, l'accueil sans compte ; **la nouvelle démo de la bienvenue** (la PR #380 est refaite à ce moment-là, et ne montre que ce qui existe) | Des gens arrivent par un lien de duel et créent leur figurine |
+| 4. Le spectacle | Le théâtre de 21 h avec une place réservée aux nouvelles voix (part à fixer avec le propriétaire) ; le duel en direct ; suivre ; le portrait de la figurine ; la correction de l'écrit | Le théâtre se remplit chaque soir |
+| 5. Plus tard | Les compagnons, le duel de la semaine, « Mes camps », les séries plus riches, les récits du mois | À revoir à ce moment-là |
+
+Réglages décidés : réactions gardées 90 jours, duels un an.
+
+### 4.1 Phase 0 : la stabilisation (le plan du 1er décembre 2026, plus l'audit Collection)
+
+À trois utilisateurs, il y a déjà beaucoup de bugs. Gel des nouveautés pendant cette phase.
+
+| Lot | Contenu | Qui fait quoi |
+| --- | --- | --- |
+| S1 | « J'ai les mêmes vidéos qu'hier » : `lireMemoire(MEMOIRE_FIL_VIDEOS)` (`fil-videos.tsx`) n'a pas de limite d'âge, et un glissé avant la réponse garde l'ancien fil. Ne jamais montrer ni garder une mémoire d'un autre jour (jour de Paris), toujours remplacer quand le jour a changé | |
+| S2 | Voir les erreurs : Sentry (gratuit), téléphone et serveur | Le propriétaire crée le compte et range la clé dans Vercel |
+| S3 | Remplacer les `.catch(() => null)` silencieux sur les chemins critiques (1 412 dans `src/lib/direct` et `src/app`) | |
+| S4 | L'audit Collection du 2 décembre (https://claude.ai/artifact/JkJt1PrRjm6wSd2nN4acCx), ses 5 priorités : plus de cul-de-sac après « Passer » ; l'e-mail de sauvegarde après « C'est moi ! » et l'envoi des codes ; un bouton Retour ; plus d'écrans vides au chargement ; les fausses notes | |
+| S5 | Le direct dans la vraie base : présence, salles du fil et des salons, réactions, jeux, en tables Postgres avec Supabase Realtime, au lieu des fichiers du Storage relus toutes les 4 à 12 s | Le propriétaire applique la migration SQL lui-même (fichier et chemin exact donnés) |
+| S6 | Une préproduction (un 2e projet Supabase gratuit), une liste de gestes à faire sur un vrai iPhone avant chaque mise en ligne, un budget de vitesse (chaque écran en moins de 2 s) | Le propriétaire crée le projet Supabase |
+| S7 | Les bugs connus : la vidéo du moment sur iPhone (échec silencieux) ; Mes groupes en 30 à 50 s et « L'image n'a pas pu se faire » (lire les journaux `[lenteur]` et `[moment]` de Vercel) | Le propriétaire copie les journaux |
+
+## 5. Les risques
+
+- **La densité d'utilisateurs** (le plus gros) : la frise, les camps et les duels ont besoin de monde sur les mêmes
+  vidéos. D'où les 40 vidéos du jour avant tout, et la pancarte plantée à la seconde, qui reste pour les suivants.
+- La carte du fil trop chargée : on n'y ajoute que la frise et la question de fin.
+- La stabilisation d'abord : tout repose sur une présence fiable.
+- Recommandé : faire essayer la maquette à cinq jeunes de 15 à 20 ans.

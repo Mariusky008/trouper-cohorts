@@ -51,6 +51,10 @@ rapport, les cinq priorités et l'état de leurs lots.
 **Si un déploiement Vercel échoue** (« Deployment has failed ») ou si la garde « 🏗️ Mémoire de la construction » de la CI
 saute, lisez d'abord `docs/construction-vercel.md` : la construction doit tenir dans les 8 Go de l'offre gratuite.
 
+**Si vous travaillez sur la suite décidée le 2 décembre 2026** (la frise des moments, la pancarte plantée à la seconde,
+les camps, le duel éclair et la salle qui traverse, l'épisode, Ma maison devenue chaîne, le portrait de la figurine, et
+la stabilisation qui passe avant), lisez d'abord `docs/univers/suite.md` : il l'emporte sur les idées plus anciennes.
+
 Règles communes :
 
 - On travaille en français.
