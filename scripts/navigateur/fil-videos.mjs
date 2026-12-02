@@ -249,6 +249,28 @@ ok(await attendre(async () => (await cartes.count()) === 8, 4000), `en revenant,
 ok((await p.locator("[data-chargement]").count()) === 0, "… sans l'attente");
 lent = 0;
 
+// ═══ 📅 (1er décembre 2026, « j'ai les mêmes vidéos qu'hier ») UNE MÉMOIRE D'HIER NE SE MONTRE JAMAIS ═══
+const vieillie = await p.evaluate(() => {
+  let n = 0;
+  for (let i = 0; i < window.localStorage.length; i++) {
+    const k = window.localStorage.key(i);
+    if (!k || !k.startsWith("clikme-memoire-fil-videos-1:")) continue;
+    const x = JSON.parse(window.localStorage.getItem(k));
+    x.v.jour = "2020-01-01";
+    x.v.cartes = x.v.cartes.slice(0, 2);
+    window.localStorage.setItem(k, JSON.stringify(x));
+    n++;
+  }
+  return n;
+});
+ok(vieillie === 1, "(la mémoire du fil, réécrite comme si elle datait d'un autre jour)");
+lent = 3000;
+await p.goto(`${BASE}/collection?h=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+await p.waitForTimeout(1500);
+ok((await cartes.count()) !== 2, "une mémoire d'un autre jour ne se montre pas, même avec le serveur lent");
+ok(await attendre(async () => (await cartes.count()) === 8, 15000), "… le fil du jour arrive à sa place");
+lent = 0;
+
 // ═══ ?fil=pieces : LE FIL « DE PIÈCE EN PIÈCE » REVIENT ═══
 await p.goto(`${BASE}/collection?fil=pieces#decouvrir`, { waitUntil: "domcontentloaded" });
 await fermerPablito(p, "#o-decouvrir");
