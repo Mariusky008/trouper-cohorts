@@ -147,7 +147,7 @@ await p.locator('.mmc-carte[data-piece="hangar"]').click();
 await p.locator('button[data-geste="installer"]').click();
 // (💬 l'audit du 28/11 : juste après son premier choix, la dernière étape, « Tes proches » ; « Qui peut venir voir ta
 // pièce ? » attend la première chose mise chez elle — d'ici là, ses proches seulement)
-ok(await attendre(p, async () => (await p.locator("[data-etape-proches]").count()) === 1 && /Étape 4 sur 4/.test(await p.locator("[data-etape-proches]").innerText())), "« Je m’installe ici » : « Étape 4 sur 4 · 💬 Dernière étape : tes proches »");
+ok(await attendre(p, async () => (await p.locator("[data-etape-proches]").count()) === 1 && /Dernière étape : tes proches/.test(await p.locator("[data-etape-proches]").innerText()) && !/Étape 4 sur 4/.test(await p.locator("[data-etape-proches]").innerText())), "« Je m’installe ici » : sa figurine s’installe, puis « 💬 Dernière étape : tes proches » (plus « Étape 4 sur 4 »)");
 ok((await p.locator("[data-question-porte]").count()) === 0, "… sans « Qui peut venir voir ta pièce ? » (plus à l’inscription)");
 await p.screenshot({ path: `${D}/choisis-ta-piece-3a-tes-proches.png` });
 await p.locator("[data-etape-proches] [data-plus-tard]").click();

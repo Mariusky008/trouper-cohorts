@@ -1448,6 +1448,18 @@ export function MaisonDuCatalogue({ actif, plein = false, onRenoncer }: { actif:
   }, [ouvert, catalogue]);
   // 💬 (l'audit du 28/11) juste après le premier choix de sa pièce : la dernière étape de l'inscription, « Tes proches »
   const [invite, setInvite] = useState(false);
+  // (✨ S4, l'audit du 2 décembre 2026 : « l'invitation recouvre la maison à la seconde où on y arrive : on n'a même pas vu
+  // sa pièce » — sa figurine s'installe d'abord, l'invitation vient un instant après ; la maison reste « en train de
+  // s'installer » pendant ce temps, rien d'autre ne s'ouvre)
+  const [inviteVue, setInviteVue] = useState(false);
+  useEffect(() => {
+    if (!invite) return;
+    const t = window.setTimeout(() => setInviteVue(true), 2500);
+    return () => {
+      window.clearTimeout(t);
+      setInviteVue(false);
+    };
+  }, [invite]);
   async function choisir(p: PieceAuCatalogue): Promise<string | null> {
     const premiere = !maison?.scene;
     const r = await lire(ROUTE, { action: "choisir", piece: p.cle });
@@ -1488,7 +1500,7 @@ export function MaisonDuCatalogue({ actif, plein = false, onRenoncer }: { actif:
         </>
       ) : null}
       {ouvert && maison && <Choix catalogue={catalogue} actuelle={maison.scene ? maison.piece : null} onChoisir={choisir} onFermer={maison.scene ? () => setChoix(false) : onRenoncer} />}
-      {invite && createPortal(<DerniereEtapeProches cle={maison?.cle} onFini={() => setInvite(false)} />, document.body)}
+      {invite && inviteVue && createPortal(<DerniereEtapeProches cle={maison?.cle} onFini={() => setInvite(false)} />, document.body)}
       {porte &&
         createPortal(
           <QuestionPorte

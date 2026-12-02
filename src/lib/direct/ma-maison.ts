@@ -86,10 +86,10 @@ export const bulleDuCoucou = (c: { geste?: GesteCoucou; e?: string }) => {
 
 /**
  * 💬 (l'audit du 28 novembre 2026) LA DERNIÈRE ÉTAPE DE L'INSCRIPTION, « TES PROCHES » : celle que le chemin annonçait
- * (« Ton selfie › Ta figurine › Ta pièce › Tes proches »), juste après « Je m'installe ici ».
+ * (« Ton selfie › Ta figurine › Ta pièce › Tes proches »), juste après « Je m'installe ici ». (« Étape 4 sur 4 » est
+ * parti le 2 décembre 2026 : l'audit, « alors que les étapes 1 à 3 n'ont jamais été numérotées ».)
  */
 export const PHRASES_TES_PROCHES = {
-  etape: "Étape 4 sur 4",
   titre: "💬 Dernière étape : tes proches",
   chapo: "Ta figurine est chez elle. Invite un proche : vos figurines se parleront, et vous regarderez des vidéos ensemble.",
   whatsapp: "📲 Inviter sur WhatsApp",

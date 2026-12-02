@@ -324,7 +324,7 @@ export function Autour({ allerA }: { allerA: (o: string) => void }) {
             </button>
           </div>
         ) : carte && carte.derniers.length === 0 ? (
-          <p className="atr-vide">Personne n’a encore posé sa figurine par ici aujourd’hui. Sois la première !</p>
+          <p className="atr-vide">Personne n’a encore posé sa figurine par ici aujourd’hui : pose la tienne !</p>
         ) : (
           <div className="afg-derniers">
             {(carte?.derniers ?? []).map((f) => (
@@ -430,7 +430,7 @@ function VueLieu({ id, ville, onFermer, onPoser, onFiche }: { id: string; ville:
         </h2>
         <p>{r === null ? "…" : figs.length ? `${figs.length} figurine${figs.length > 1 ? "s" : ""} posée${figs.length > 1 ? "s" : ""} aujourd’hui` : "Personne n’est posé ici aujourd’hui"}</p>
       </header>
-      {r !== null && figs.length === 0 && <p className="atr-vide afg-vide">Sois la première figurine : pose la tienne, avec ton mot du jour.</p>}
+      {r !== null && figs.length === 0 && <p className="atr-vide afg-vide">Personne ici pour l’instant : pose ta figurine, avec ton mot du jour.</p>}
       <div className="afg-scene" data-figurines={figs.length}>
         {figs.map((f) => {
           const aCote = f.reponseA ? figs.find((o) => o.id === f.reponseA) : undefined;

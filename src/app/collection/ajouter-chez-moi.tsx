@@ -313,7 +313,6 @@ export function DerniereEtapeProches({ cle, onFini }: { cle?: string; onFini: ()
   return (
     <div className="acm" role="dialog" aria-modal="true" aria-label={PHRASES_TES_PROCHES.titre} data-etape-proches>
       <div className="acm-feuille">
-        <small className="acm-etape">{PHRASES_TES_PROCHES.etape}</small>
         <div className="acm-tete">
           <b>{PHRASES_TES_PROCHES.titre}</b>
         </div>
@@ -744,7 +743,6 @@ const STYLES_AJOUTER = `
 .acm-quoi small{font-weight:600;color:#c9b29c}
 .acm-champ{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #5a4232;border-radius:12px;background:#170f0a;color:#FFF4E6;font:inherit;font-size:16px}
 .acm-apercu{max-width:100%;max-height:34svh;align-self:center;border-radius:8px;object-fit:contain}
-.acm-etape{color:#ffd27a;font-size:12.5px;font-weight:800;letter-spacing:.02em}
 .acm-plus-tard{align-self:center;min-height:40px;padding:0 14px;border:0;background:none;color:#c9b29c;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
 .acm-principal{padding:13px;border:0;border-radius:999px;background:linear-gradient(135deg,#ff9a3c,#ff5e62);color:#fff;font:inherit;font-weight:900;font-size:16px;cursor:pointer}
 .acm-principal.danger{background:#c0392b}
