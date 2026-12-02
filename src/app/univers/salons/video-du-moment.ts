@@ -581,7 +581,15 @@ async function tourner(o: {
   const enreg = new MediaRecorder(flux, { mimeType: format, videoBitsPerSecond: debit, ...(dite ? { audioBitsPerSecond: 96_000 } : {}) });
   const morceaux: Blob[] = [];
   enreg.ondataavailable = (x) => x.data.size && morceaux.push(x.data);
-  const fin = new Promise<void>((ok) => (enreg.onstop = () => ok()));
+  // (🍎 lot S7 : une panne de l'enregistreur se dit, au lieu de laisser attendre pour rien)
+  let panne: unknown = null;
+  const fin = new Promise<void>((ok) => {
+    enreg.onstop = () => ok();
+    enreg.onerror = (x) => {
+      panne = (x as unknown as { error?: unknown }).error ?? x;
+      ok();
+    };
+  });
   enreg.start(250);
   const debut = performance.now();
   dite?.lancer(arrive);
@@ -596,10 +604,16 @@ async function tourner(o: {
     };
     requestAnimationFrame(tour);
   });
-  enreg.stop();
+  // (🍎 lot S7 : sur l'iPhone, couper les pistes avant que l'enregistreur ait rendu ses dernières images peut tout perdre :
+  //  on attend qu'il ait fini — trois secondes au plus, Safari ne dit pas toujours « fini » —, puis on coupe)
+  if (enreg.state !== "inactive") {
+    enreg.requestData?.();
+    enreg.stop();
+  }
+  const aTemps = await Promise.race([fin.then(() => true), new Promise<boolean>((ok) => window.setTimeout(() => ok(false), 3000))]);
   flux.getTracks().forEach((x) => x.stop());
-  await fin;
-  if (!morceaux.length) return rate("rien de filmé", format);
+  if (panne) return rate("enregistreur", format, panne);
+  if (!morceaux.length) return rate(aTemps ? "rien de filmé" : "enregistreur muet", format);
   const type = format.split(";")[0];
   const blob = new Blob(morceaux, { type });
   if (blob.size < 10_000) return rate("vidéo vide", format);
