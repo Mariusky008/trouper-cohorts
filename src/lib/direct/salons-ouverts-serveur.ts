@@ -59,7 +59,7 @@ import { BULLES_FRAICHES_MS, PHRASES_FIL, TRACES_MS, type BulleFil, type MomentF
 import { momentDeReaction, motDuMoment } from "./grands-moments";
 import { noterAimee } from "./fil-aimees-serveur";
 import { oublier, souvenu } from "./memoire-courte";
-import { ecrireFicheIci, ecrireLigneIci, effacerFicheIci, effacerLignesAvant, fichesIci, ligneIci, lignesIci, lireFicheIci, presentsParLieu } from "./salle-direct-serveur";
+import { lieuxAvecLignes, ecrireFicheIci, ecrireLigneIci, effacerFicheIci, effacerLignesAvant, fichesIci, ligneIci, lignesIci, lireFicheIci, presentsParLieu } from "./salle-direct-serveur";
 import {
   AIMES_POUR_ETAGERE,
   CONSERVE_MS,
@@ -174,13 +174,15 @@ async function effacerPresent(supabase: Supabase, m: Lieu, id: string, q: string
  * au lieu d'une liste par salon.
  */
 async function salonsEtPresents(supabase: Supabase, m: Lieu, maintenant = Date.now()): Promise<{ id: string; presents: Entree[] }[]> {
-  const [noms, parLieu] = await Promise.all([
+  const [noms, parLieu, parles] = await Promise.all([
     lister(supabase, base(m)).then((l) => l.map((e) => e.nom)),
     presentsParLieu(supabase, base(m), maintenant - PRESENCE_MS).catch(() => null),
+    // (💬 les salons où l'on a parlé ces dernières 48 h, même vides : leurs traces)
+    lieuxAvecLignes(supabase, base(m), maintenant - CONSERVE_MS).catch(() => null),
   ]);
   if (!parLieu) return Promise.all(noms.map(async (id) => ({ id, presents: await presentsFraisFichiers(supabase, m, id, maintenant) })));
   const ids = new Set(noms);
-  for (const lieu of parLieu.keys()) ids.add(lieu.slice(base(m).length + 1));
+  for (const lieu of [...parLieu.keys(), ...(parles ?? [])]) ids.add(lieu.slice(base(m).length + 1));
   return [...ids].filter((id) => id && !id.includes("/")).map((id) => ({ id, presents: (parLieu.get(dossierSalon(m, id)) ?? []).map((x) => ({ nom: x.q, ms: x.ms })) }));
 }
 const publicDe = (f: Partial<FichePresent>): PresentSalon => ({

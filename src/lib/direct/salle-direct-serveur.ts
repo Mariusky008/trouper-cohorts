@@ -262,6 +262,16 @@ export async function ligneIci<T extends object>(supabase: Supabase, lieu: strin
   );
 }
 
+/** Les lieux sous `prefixe/` où quelque chose s'est dit après `apres` (ms). `null` si la table manque. */
+export async function lieuxAvecLignes(supabase: Supabase, prefixe: string, apres: number): Promise<Set<string> | null> {
+  const debut = `${prefixe}/`;
+  return enTable(
+    "salons · où l'on a parlé",
+    () => supabase.from(EVENEMENTS).select("lieu").like("lieu", `${debut}%`).gt("le", apres).limit(2000),
+    (data) => new Set(lignes(data).map((x) => s(x.lieu)).filter((l) => l.startsWith(debut))),
+  );
+}
+
 /** Les lignes d'un lieu d'avant `avant` (ms) s'en vont. `null` si la table manque. */
 export async function effacerLignesAvant(supabase: Supabase, lieu: string, avant: number): Promise<true | null> {
   return enTable("salon · ménage", () => supabase.from(EVENEMENTS).delete().eq("lieu", lieu).lt("le", avant), () => true as const);
