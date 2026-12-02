@@ -10,6 +10,7 @@ import { habitantCourant } from "@/lib/direct/habitant";
 import { figurineVivante } from "@/lib/direct/expressions-figurine-serveur";
 import { lireSaPiece, sceneDeLaMaison } from "@/lib/direct/ma-maison-serveur";
 import { IMAGES_DEMO } from "@/lib/direct/ma-figurine";
+import { sonVisageAnime } from "@/lib/direct/visage-anime-serveur";
 import { StudioFigurine, type FigurineStudio } from "./studio";
 
 export const dynamic = "force-dynamic";
@@ -22,9 +23,9 @@ export default async function PageEssaiVideo() {
     const supabase = createAdminClient();
     const moi = await habitantCourant(supabase);
     if (moi) {
-      const [vivante, piece] = await Promise.all([figurineVivante(supabase, moi.id).catch(() => null), lireSaPiece(supabase, moi.id).catch(() => null)]);
+      const [vivante, piece, anime] = await Promise.all([figurineVivante(supabase, moi.id).catch(() => null), lireSaPiece(supabase, moi.id).catch(() => null), sonVisageAnime(supabase, moi.id).catch(() => null)]);
       const scene = piece ? await sceneDeLaMaison(supabase, piece).catch(() => null) : null;
-      if (vivante) fig = { genre: "vivante", v: vivante, fond: scene ? { src: scene.panorama.src, x: scene.centre.x } : null };
+      if (vivante) fig = { genre: "vivante", v: vivante, fond: scene ? { src: scene.panorama.src, x: scene.centre.x } : null, anime: anime?.tetes ?? {}, ...(anime?.debout ? { debout: anime.debout } : {}) };
     }
   } catch {
     // (pas de base : la figurine de démonstration)
