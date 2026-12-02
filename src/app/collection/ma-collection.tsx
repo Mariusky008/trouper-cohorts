@@ -49,7 +49,8 @@ import { MesMemes, STYLES_MES_MEMES } from "./mes-memes";
 import { TeleDuJourEcran } from "./tele-du-jour";
 import { FilDecouvrir, STYLES_FIL } from "./fil-decouvrir";
 import { FilVideos, STYLES_FIL_VIDEOS, filVideosChoisi, prechargerFilVideos } from "./fil-videos";
-import { STYLES_APERCU } from "./apercu-video";
+import { STYLES_APERCU, useSuspendreApercus } from "./apercu-video";
+import { PHRASES_FIL_VIDEOS } from "@/lib/direct/fil-videos";
 import { STYLES_QUOI_DE_NEUF } from "./quoi-de-neuf";
 import { STYLES_MES_REACTIONS } from "./mes-reactions";
 import { STYLES_THEME_DU_JOUR } from "./theme-du-jour";
@@ -294,7 +295,9 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
     // « Messages » aussi, où la bienvenue l'accueille
     if (univers && sansAdresse && etat?.etape !== "fabrication") {
       const tel = lireInstantane(instantane());
-      return aller(!etat?.compte || (tel.installee && !tel.plusTard && tel.notif === "a-demander") ? "proches" : "decouvrir");
+      // (👀 S4, l'audit du 2 décembre 2026 : « après Passer, on atterrit sur Messages, sans bouton pour créer » — un
+      // nouveau venu arrive aussi sur Découvrir : le fil se regarde sans figurine, la bienvenue passe devant)
+      return aller(etat?.compte && tel.installee && !tel.plusTard && tel.notif === "a-demander" ? "proches" : "decouvrir");
     }
     if (etat?.etape === "prete" && etat.messages.length > 0 && sansAdresse) aller("decouvrir");
     // (🧭 rien ne mène ailleurs : « Créer », qui attendait derrière, se montre)
@@ -307,6 +310,12 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   }, []);
 
   const finirBienvenue = useCallback(() => retenir((s) => ({ ...s, bienvenue: true })), [retenir]);
+  /** ✨ Faire sa figurine : l'atelier du nouveau style (l'univers), sinon « Créer » */
+  const creerFigurine = useCallback(() => {
+    finirBienvenue();
+    if (univers) window.location.assign("/univers/figurine");
+    else allerA("creer");
+  }, [finirBienvenue, univers, allerA]);
   // 👋 REVOIR LA DÉMO DE LA BIENVENUE (`?demo=bienvenue`, depuis la page de l'essai du visage) : qui a déjà sa figurine la
   // revoit aussi — rien n'est retenu, rien ne change
   const [revoirDemo, setRevoirDemo] = useState(false);
@@ -421,6 +430,10 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
 
   // 👋 la bienvenue : à la toute première arrivée (pas encore de figurine, ni en fabrication), une fois sur ce téléphone
   const bienvenue = charge && Boolean(etat) && etat?.etape !== "prete" && etat?.etape !== "fabrication" && !souvenir.bienvenue;
+  // (👀 S4 : Découvrir s'ouvre derrière la bienvenue — ses vidéos attendent qu'elle se ferme)
+  useSuspendreApercus(bienvenue || revoirDemo);
+  // ✨ (S4) sans figurine, une bande sur chaque onglet (sauf « Créer », où l'on la fait déjà)
+  const bandeCreer = compte === false && !bienvenue && decide && vue !== "figurine";
   return (
     <main className="mc" data-charge={charge ? "" : undefined}>
       {/* 📡 (l'audit du 28/11, lot 5b) pas de connexion : l'appli le dit */}
@@ -451,9 +464,12 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
               )}
               {etat?.prenom || "Moi"}
             </button>
-          ) : (
-            <span className="mc-moi">🎭 Ta figurine qui parle</span>
-          )}
+          ) : compte === false ? (
+            // (👀 S4 : « 🎭 Ta figurine qui parle », qu'un visiteur ne comprenait pas, est devenu le bouton pour la faire)
+            <button type="button" className="mc-moi mc-moi-creer" data-creer-haut onClick={creerFigurine}>
+              {PHRASES_FIL_VIDEOS.creerFigurine}
+            </button>
+          ) : null}
         </span>
       </header>
 
@@ -483,7 +499,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
           <section className="mc-onglet mc-fil" id="o-decouvrir" hidden={vue !== "decouvrir"} aria-label="Découvrir">
             <OngletVisible.Provider value={vue === "decouvrir"}>
               {filVideos === null ? null : filVideos ? (
-                <FilVideos />
+                <FilVideos onCreer={creerFigurine} />
               ) : (
                 <FilDecouvrir
                   onAutour={() => aller("autour", undefined, false, true)}
@@ -590,13 +606,14 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
       {/* (👋 29 novembre 2026, l'audit UX lot 2 : la bienvenue est une démo muette de l'appli, `bienvenue-demo.tsx` — le fil,
           la vidéo à huit, les figurines entre elles, la fiche, l'envoi sur WhatsApp ; l'ancienne la remplace si elle ne
           peut pas se jouer. « J'ai déjà une figurine » : « Créer », « Retrouve ta figurine » ouvert) */}
+      {bandeCreer && (
+        <button type="button" className="mc-bande-creer" data-bande-creer onClick={creerFigurine}>
+          {PHRASES_FIL_VIDEOS.bandeCreer}
+        </button>
+      )}
       {bienvenue &&
         (() => {
-          const creer = () => {
-            finirBienvenue();
-            if (univers) window.location.assign("/univers/figurine");
-            else allerA("creer");
-          };
+          const creer = creerFigurine;
           const deja = () => {
             try {
               window.sessionStorage.setItem(RETROUVER_DEMANDE, "1");
@@ -733,6 +750,12 @@ button.mc-moi img,button.mc-moi > span{flex:none;display:grid;place-items:center
 .mc-feuille-proteger .cn-proteger{padding:2px 0 4px;border:0;background:none}
 .mc-feuille-proteger .cn-proteger > b{padding-right:40px;font-size:19px}
 .mc-onglets{padding:14px 16px 0}
+.mc:has(.mc-bande-creer){padding-bottom:calc(176px + env(safe-area-inset-bottom))}
+/* ✨ (S4) sans figurine : le bouton du haut, et la bande au-dessus du menu, sur chaque onglet */
+button.mc-moi-creer{padding:3px 14px;background:linear-gradient(135deg,#FF2E9A,#FF7A59)}
+.mc-bande-creer{position:fixed;left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:19;display:block;max-width:516px;min-height:46px;margin:0 auto;padding:10px 16px;border:0;border-radius:16px;
+  background:linear-gradient(135deg,#FF2E9A,#FF7A59);color:#fff;font:inherit;font-size:15px;font-weight:800;text-align:center;cursor:pointer;box-shadow:0 12px 26px -12px rgba(255,46,154,.95);-webkit-tap-highlight-color:transparent}
+.mc-bande-creer:focus-visible,button.mc-moi-creer:focus-visible{outline:2px solid #FFF4E6;outline-offset:3px}
 .mc-onglet{animation:mc-entre .35s cubic-bezier(.2,.9,.3,1)}
 .mc-onglet[hidden]{display:none}
 .mc-onglets[data-indecis]>.mc-onglet{visibility:hidden}
@@ -785,6 +808,7 @@ button.mc-moi img,button.mc-moi > span{flex:none;display:grid;place-items:center
   .mc-onglets{padding:28px 32px 0}
   .og-tete h1,.og-tete h2{font-size:48px}
   .mc-nav{bottom:16px}
+  .mc-bande-creer{bottom:96px}
 }
 @keyframes mc-entre{from{opacity:0;transform:translateY(10px)}}
 @keyframes mc-reflet{to{background-position:-200% 0}}

@@ -4,7 +4,7 @@
 //
 // La nuit : la sélection note les vidéos en hauteur. Le fil de Léa : les vidéos du jour de sa maison, dans l'ordre (ses
 // passions, puis le plus regardé, mélangés ; jamais deux du même thème de suite), le filtre, sa figurine. Inès (16 ans) :
-// les vidéos des 15-17 ans seulement. Sans figurine : 401 ; sans âge : la question.
+// les vidéos des 15-17 ans seulement. Sans figurine : le fil des moins de 18 ans, à regarder (le reste : 401) ; sans âge : la question.
 // Hugo, son proche, réagit à une vidéo : « Hugo a réagi » la met en tête du fil de Léa ; ses réactions passent à leur
 // seconde (les détails de la vidéo), avant celles de Zoé, qu'elle ne connaît pas. Doucement : pas deux réactions d'un
 // coup. Léa réagit, puis dit un mot à sa seconde (l'accord d'abord ; un lien est refusé) : il est dans la discussion de
@@ -90,7 +90,15 @@ for (const t of THEMES) {
 }
 
 // ═══ QUI PEUT L'OUVRIR ═══
-ok((await fil(null)).statut === 401, "sans figurine sur ce téléphone : 401");
+// (👀 S4, 2 décembre 2026 : un visiteur sans figurine regarde le fil — les vidéos des moins de 18 ans, rien de personne)
+const visiteur = await fil(null);
+const vids = (visiteur.fil?.cartes ?? []).map((c) => c.id).sort();
+ok(visiteur.statut === 200 && visiteur.fil?.visiteur === true, "sans figurine sur ce téléphone : le fil se regarde quand même (`visiteur`)");
+ok(vids.join(",") === "fvJeun00001,fvJeun00002", `… les vidéos des moins de 18 ans seulement, on ne sait pas son âge (${vids.join(",")})`);
+ok(visiteur.fil?.moi?.figurine === null && visiteur.fil.cartes.every((c) => c.raison?.sorte !== "proches"), "… sans figurine, sans proches");
+ok((await details(null, "fvJeun00001")).statut === 401, "… mais les détails d'une vidéo (ceux qui ont réagi) : 401");
+ok((await poster(null, { action: "reagir", id: "fvJeun00001", t: 3, cle: "rire" })).statut === 401, "… et réagir : 401");
+ok((await appel(null, `${ROUTE}?autour=1`)).statut === 401, "… et ce qui vit autour : 401");
 const tom = await fil(TOM);
 ok(tom.statut === 403 && tom.age === true, "sans âge dit : la question d'abord (403, `age`)");
 
