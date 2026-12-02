@@ -142,6 +142,8 @@ export const GESTES_PAR_MINUTE = 12;
 /** La salle d'une vidéo, là maintenant (soi exclu des comptes et des noms). */
 export type SalleVue = {
   id: string;
+  /** 📡 (lot S5) le canal du direct : un « ping » dessus, et l'on relit tout de suite */
+  canal?: string;
   /** dans la salle : nommés, avec leur figurine */
   dedans: PresentFil[];
   /** ceux qui la regardent sans être entrés : comptés seulement */

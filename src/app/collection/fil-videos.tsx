@@ -31,6 +31,7 @@
  * - entre les vidéos (« Tout » seulement), les séances de ses proches et un rendez-vous de Mes groupes (`filAvecAutour`).
  */
 import { useRetourFerme } from "./retour";
+import { RELIRE_BRANCHE_MS, useCanalDirect } from "./canal-direct";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ApercuVideo, basculerPauseDeLApercu, secondeDeLApercu, useApercuEnPause } from "./apercu-video";
@@ -336,6 +337,14 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     });
   }, []);
 
+  // 📡 (lot S5) le canal de la salle qui joue : un ping, et l'on relit tout de suite ; branché, on relit toutes les 12 s
+  const poulsRef = useRef<(() => void) | null>(null);
+  const brancheRef = useRef(false);
+  const branche = useCanalDirect(actif ? salles[actif]?.canal : undefined, () => poulsRef.current?.());
+  useEffect(() => {
+    brancheRef.current = branche;
+  }, [branche]);
+
   // 👀 la vidéo qui joue : « je regarde » (toutes les 12 s), ce qui se passe dans sa salle (toutes les 4 s)
   useEffect(() => {
     const lesSorties = sorties.current;
@@ -372,13 +381,20 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     // (🔁 30 novembre 2026, le soir : entré sur ce téléphone, il le redit à chaque battement — un battement perdu ne le
     // sort plus de la salle pour les autres)
     const regarder = () => poster({ action: "regarder", id, ...(dedansIci.current.has(id) ? { dedans: true } : {}) }).then(lire).catch(() => undefined);
+    let dernierPouls = 0;
     const pouls = () => {
       if (document.visibilityState !== "visible" || !depuis) return;
+      dernierPouls = Date.now();
       void fetch(`${ROUTE}?salle=${encodeURIComponent(id)}&depuis=${depuis}`, { cache: "no-store" }).then(lire).catch(() => undefined);
     };
+    poulsRef.current = pouls;
     void regarder();
     const battement = window.setInterval(() => document.visibilityState === "visible" && void regarder(), FIL_PRESENCE.battementMs);
-    const minuteur = window.setInterval(pouls, FIL_PRESENCE.poulsMs);
+    // (📡 le canal branché : seulement toutes les 12 s, au cas où un ping se perde)
+    const minuteur = window.setInterval(() => {
+      if (brancheRef.current && Date.now() - dernierPouls < RELIRE_BRANCHE_MS) return;
+      pouls();
+    }, FIL_PRESENCE.poulsMs);
     const surVisibilite = () => {
       if (document.visibilityState === "hidden") depuis = 0;
       else void regarder();
@@ -386,6 +402,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     document.addEventListener("visibilitychange", surVisibilite);
     return () => {
       fini = true;
+      if (poulsRef.current === pouls) poulsRef.current = null;
       window.clearInterval(battement);
       window.clearInterval(minuteur);
       document.removeEventListener("visibilitychange", surVisibilite);

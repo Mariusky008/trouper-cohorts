@@ -67,6 +67,7 @@ import { motInterdit } from "./mots-interdits";
 import { FABRICATIONS_PAR_JOUR, NOM_NEUTRE, NOM_PARLE, fabricationsParJourPourTous, fabriquerUnPas, moteurBranche } from "./ma-figurine-fabrique-serveur";
 import { universPourTous } from "./univers-pour-tous";
 import { estAbsent, signaler } from "@/lib/signaler";
+import { lieuDuChemin, pinger } from "./canal-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Ligne = Record<string, unknown>;
@@ -93,6 +94,8 @@ export async function deposer(supabase: Supabase, chemin: string, octets: Buffer
     signaler("stockage · dépôt", error);
   }
   oublierAdresse(chemin);
+  // (📡 lot S5 : un fichier d'un salon ou d'une salle — un jeu, la platine… : ceux qui y sont relisent)
+  if (!error) pinger(lieuDuChemin(chemin));
   return !error;
 }
 
