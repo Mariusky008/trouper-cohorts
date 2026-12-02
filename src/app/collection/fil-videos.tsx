@@ -30,6 +30,7 @@
  * - en haut, la surprise d'une visite et « Quoi de neuf ? » (`quoi-de-neuf.tsx`), au-dessus du filtre ;
  * - entre les vidéos (« Tout » seulement), les séances de ses proches et un rendez-vous de Mes groupes (`filAvecAutour`).
  */
+import { useRetourFerme } from "./retour";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ApercuVideo, basculerPauseDeLApercu, secondeDeLApercu, useApercuEnPause } from "./apercu-video";
@@ -162,6 +163,8 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     setPlein(id);
   }, []);
   const fermerPlein = useCallback(() => setPlein(null), []);
+  // (⬅️ S4, l'audit du 2 décembre 2026 : « dans un salon, Retour fait sortir de l'appli » — il replie la salle)
+  useRetourFerme(Boolean(plein), fermerPlein);
   // (le fil se replie sur la carte, ou revient où il en était ; le lecteur partagé se replace sur la vidéo)
   const pleinAvant = useRef<string | null>(null);
   useLayoutEffect(() => {

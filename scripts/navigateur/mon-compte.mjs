@@ -100,6 +100,18 @@ const propre = async (p, nom) => {
   await f.getByRole("button", { name: "Annuler" }).click();
   ok(await attendre(p, async () => (await p.locator(".tf-feuille.ouverte [data-feuille-deconnexion]").count()) === 0), "« Annuler » : la feuille se ferme");
   ok((await ctx.cookies()).some((c) => c.name === "clikme_habitant"), "… et elle est toujours connectée");
+  // ⬅️ (S4, l'audit du 2 décembre 2026) « Retour » ferme la feuille ouverte, et seulement elle : on reste dans Moi
+  const adresse = p.url();
+  await groupe.locator('[data-ligne="deconnecter"]').click();
+  ok(await attendre(p, async () => (await p.locator(".tf-feuille.ouverte [data-feuille-deconnexion]").count()) === 1), "la feuille rouverte");
+  await p.goBack();
+  ok(await attendre(p, async () => (await p.locator(".tf-feuille.ouverte [data-feuille-deconnexion]").count()) === 0), "« Retour » : la feuille se ferme");
+  ok(p.url() === adresse && (await p.locator("#o-personnage").isVisible()), `… et on reste dans Moi (${new URL(p.url()).pathname}${new URL(p.url()).hash})`);
+  // (fermée d'un toucher : sa page d'historique s'en va aussi — un « Retour » de plus ne la rouvre pas)
+  await groupe.locator('[data-ligne="deconnecter"]').click();
+  ok(await attendre(p, async () => (await p.locator(".tf-feuille.ouverte [data-feuille-deconnexion]").count()) === 1), "rouverte encore");
+  await p.keyboard.press("Escape");
+  ok(await attendre(p, async () => (await p.locator(".tf-feuille.ouverte [data-feuille-deconnexion]").count()) === 0 && (await p.evaluate(() => Boolean(window.history.state?.clikmeOuvert))) === false), "Échap : la feuille se ferme, sa page d'historique aussi");
   await propre(p, "Moi");
   await ctx.close();
 }

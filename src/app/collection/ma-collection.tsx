@@ -33,6 +33,7 @@
  * serveur « il est là » toutes les minutes (« Là maintenant » chez ses proches, s'il le veut) et apprend ses messages non
  * lus (la pastille de « Proches »).
  */
+import { useRetourFerme } from "./retour";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PHRASES_ACTIVITE } from "@/lib/direct/activite";
@@ -200,6 +201,8 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   // 🪟 (30 novembre 2026) Activité, en fenêtre par-dessus l'appli
   const [activite, setActivite] = useState(false);
   const fermerActivite = useCallback(() => setActivite(false), []);
+  // (⬅️ S4 : « Retour » ferme Activité)
+  useRetourFerme(activite, fermerActivite);
   const activiteVue = useCallback(() => setCloche(0), []);
   // (stable : la fabrication rappelle le serveur dans un effet qui en dépend)
   const poserEtat = useCallback((e: EtatMaFigurine) => setEtat(e), []);

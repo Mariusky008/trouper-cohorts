@@ -15,6 +15,7 @@
  *   posés emballés sur sa table basse (les souvenirs du lot 6 des visites).
  */
 import { useEffect, useRef, useState } from "react";
+import { useRetourFerme } from "./retour";
 import { PHRASES_JOURNEE, journeeVide, type JourneeFigurine } from "@/lib/direct/journee-figurine";
 import {
   AJOUTS_MAISON,
@@ -70,6 +71,8 @@ async function photoReduite(f: File): Promise<string | null> {
 }
 
 export function AjouterChezMoi({ onFermer, onAjoute }: { onFermer: () => void; onAjoute: (r: { maison: MaMaisonVue; id: string; ou: string }) => void }) {
+  // (⬅️ S4 : « Retour » la ferme)
+  useRetourFerme(true, onFermer);
   const [quoi, setQuoi] = useState<QuoiAjout | null>(null);
   const [titre, setTitre] = useState("");
   const [lien, setLien] = useState("");
@@ -175,6 +178,8 @@ export function AjouterChezMoi({ onFermer, onAjoute }: { onFermer: () => void; o
 }
 
 export function EnleverDeChezMoi({ objet, onFermer, onEnleve }: { objet: ObjetMaison; onFermer: () => void; onEnleve: (m: MaMaisonVue) => void }) {
+  // (⬅️ S4 : « Retour » la ferme)
+  useRetourFerme(true, onFermer);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState("");
   return (
@@ -337,6 +342,8 @@ export function DerniereEtapeProches({ cle, onFini }: { cle?: string; onFini: ()
 }
 
 export function QuiPeutEntrer({ maison, onFermer, onChoisi }: { maison: MaMaisonVue; onFermer: () => void; onChoisi: (m: MaMaisonVue) => void }) {
+  // (⬅️ S4 : « Retour » la ferme)
+  useRetourFerme(true, onFermer);
   const [choix, setChoix] = useState<VisibiliteMaison>(maison.visibilite ?? "proches");
   const [adulte, setAdulte] = useState(false);
   const [enCours, setEnCours] = useState(false);
@@ -419,6 +426,8 @@ export function QuiPeutEntrer({ maison, onFermer, onChoisi }: { maison: MaMaison
 }
 
 export function LaisserUneSurprise({ cle, prenom, onFermer, onPosee }: { cle: string; prenom: string; onFermer: () => void; onPosee: () => void }) {
+  // (⬅️ S4 : « Retour » la ferme)
+  useRetourFerme(true, onFermer);
   const [objet, setObjet] = useState<string>("");
   const [mot, setMot] = useState("");
   const [enCours, setEnCours] = useState(false);
@@ -478,6 +487,8 @@ export function LaisserUneSurprise({ cle, prenom, onFermer, onPosee }: { cle: st
  * lien YouTube ; « Proposer à Léa » — ma séance est prête, elle est invitée. Puis « 📺 Aller devant ma télé ».
  */
 export function RegarderADeux({ cle, prenom, onFermer, onPropose }: { cle: string; prenom: string; onFermer: () => void; onPropose: (titre: string) => void }) {
+  // (⬅️ S4 : « Retour » la ferme)
+  useRetourFerme(true, onFermer);
   const [videos, setVideos] = useState<{ id: string; titre: string; chaine: string }[] | null>(null);
   const [choisie, setChoisie] = useState("");
   const [lien, setLien] = useState("");
@@ -613,6 +624,8 @@ export function PendantTonAbsence({
   journee?: JourneeFigurine;
   figurine?: string;
 }) {
+  // (⬅️ S4 : « Retour » la ferme)
+  useRetourFerme(true, onFermer);
   return (
     <div className="acm" role="dialog" aria-modal="true" aria-label={PHRASES_BAS.absence} data-absence onClick={onFermer}>
       <div className="acm-feuille" onClick={(e) => e.stopPropagation()}>
