@@ -59,7 +59,7 @@ import { BULLES_FRAICHES_MS, PHRASES_FIL, TRACES_MS, type BulleFil, type MomentF
 import { momentDeReaction, motDuMoment } from "./grands-moments";
 import { noterAimee } from "./fil-aimees-serveur";
 import { oublier, souvenu } from "./memoire-courte";
-import { ecrireFicheIci, effacerFicheIci, fichesIci, lireFicheIci, presentsParLieu } from "./salle-direct-serveur";
+import { ecrireFicheIci, ecrireLigneIci, effacerFicheIci, effacerLignesAvant, fichesIci, ligneIci, lignesIci, lireFicheIci, presentsParLieu } from "./salle-direct-serveur";
 import {
   AIMES_POUR_ETAGERE,
   CONSERVE_MS,
@@ -396,7 +396,7 @@ export async function entrerAuSalon(supabase: Supabase, moi: Habitant, theme: un
   const [ecrit, , messages, platine] = await Promise.all([
     ecrirePresent(supabase, m, id, q, fiche),
     noterVusAuSalon(supabase, { h: moi.id, prenom: fiche.prenom }, fiches),
-    derniersMessages(supabase, m, id, { depuis: maintenant - CONSERVE_MS, limite: 20, caches }),
+    derniersMessages(supabase, m, id, { depuis: maintenant - CONSERVE_MS, limite: 20, caches, aussiFichiers: true }),
     estSalonMusique(t.id) ? platineAJour(supabase, m, id, maintenant).catch(() => null) : Promise.resolve(null),
   ]);
   if (!ecrit) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
@@ -478,7 +478,7 @@ export async function entrerAuGroupe(supabase: Supabase, moi: Habitant, groupe: 
     await entrerDansLaSeance(supabase, { cle: cleDuRdv(gid, x.fois, x.rdv), nom: x.nom, e: x.e, theme: t.id, videos, salon: id, moi: { q, h: moi.id, prenom: fiche.prenom, src: figurine.src } }, maintenant).catch(() => undefined);
   await noterVusAuSalon(supabase, { h: moi.id, prenom: fiche.prenom }, fiches);
   void nettoyerMessages(supabase, lieu, id, maintenant);
-  const messages = await derniersMessages(supabase, lieu, id, { depuis: maintenant - CONSERVE_MS, limite: 20, caches });
+  const messages = await derniersMessages(supabase, lieu, id, { depuis: maintenant - CONSERVE_MS, limite: 20, caches, aussiFichiers: true });
   return {
     ouverture: {
       salon: { id, theme: t.id, n: 1, nom: `${t.e} ${s(g.nom) || nomDuSalon(t.id).replace(/^\S+\s/, "")}`, maison: lieu },
@@ -499,21 +499,44 @@ export async function presentsDuGroupe(supabase: Supabase, gid: string, maintena
   return (await presentsFrais(supabase, "prives", idSalonDuGroupe(gid), maintenant)).map((p) => p.nom);
 }
 
+/** Un message de plus (la table ; le seau si elle manque). */
+async function ecrireMessage(supabase: Supabase, m: Lieu, id: string, message: FicheMessage): Promise<boolean> {
+  const t = await ecrireLigneIci(supabase, dossierSalon(m, id), message.id, message.de, message.le, message);
+  if (t !== null) return t;
+  return ecrireJson(supabase, `${dossierMessages(m, id)}/${message.id}.json`, message);
+}
+/** Un message par son identifiant (la table, puis le seau : ceux d'avant). */
+async function lireMessage(supabase: Supabase, m: Lieu, id: string, idm: string): Promise<Partial<FicheMessage>> {
+  const t = await ligneIci<FicheMessage>(supabase, dossierSalon(m, id), idm).catch(() => null);
+  if (t) return t;
+  return lireJson<Partial<FicheMessage>>(supabase, `${dossierMessages(m, id)}/${idm}.json`);
+}
+
 async function nettoyerMessages(supabase: Supabase, m: Lieu, id: string, maintenant: number): Promise<void> {
+  await effacerLignesAvant(supabase, dossierSalon(m, id), maintenant - CONSERVE_MS).catch(() => null);
   const l = await lister(supabase, dossierMessages(m, id), { limite: 60 }).catch(() => [] as Entree[]);
   const vieux = l.filter((e) => maintenant - (Number(e.nom.split("-")[0]) || 0) > CONSERVE_MS).map((e) => `${dossierMessages(m, id)}/${e.nom}`);
   await effacer(supabase, vieux);
 }
 
-/** Les messages d'un salon après `depuis` (ms), les plus récents (`limite`), sans ceux de qui il ne veut plus voir. */
-async function derniersMessages(supabase: Supabase, m: Lieu, id: string, o: { depuis: number; limite: number; caches: string[]; avecH?: true }): Promise<(MessageSalon & { h?: string })[]> {
-  const l = await lister(supabase, dossierMessages(m, id), { limite: o.limite, recents: true });
+/**
+ * Les messages d'un salon après `depuis` (ms), les plus récents (`limite`), sans ceux de qui il ne veut plus voir.
+ * (🛋️ lot S5, 2 décembre 2026 : dans la table `clik_salle_evenements` — le pouls ne relit plus un fichier par message ;
+ * `aussiFichiers` : en entrant, ceux d'avant, encore dans le seau, les 48 premières heures)
+ */
+async function derniersMessages(supabase: Supabase, m: Lieu, id: string, o: { depuis: number; limite: number; caches: string[]; avecH?: true; aussiFichiers?: true }): Promise<(MessageSalon & { h?: string })[]> {
   const caches = new Set(o.caches);
-  const noms = l.filter((e) => {
-    const [ms, q] = e.nom.split("-");
-    return Number(ms) > o.depuis && !caches.has(q);
-  });
-  const lus = await Promise.all(noms.map((e) => lireJson<Partial<FicheMessage>>(supabase, `${dossierMessages(m, id)}/${e.nom}`)));
+  const t = await lignesIci<FicheMessage>(supabase, dossierSalon(m, id), o.depuis, o.limite).catch(() => null);
+  let lus: Partial<FicheMessage>[] = t ? t.map((x) => x.fiche).filter((x) => !caches.has(s(x.de))) : [];
+  if (!t || o.aussiFichiers) {
+    const l = await lister(supabase, dossierMessages(m, id), { limite: o.limite, recents: true });
+    const deja = new Set(lus.map((x) => s(x.id)));
+    const noms = l.filter((e) => {
+      const [ms, q] = e.nom.split("-");
+      return Number(ms) > o.depuis && !caches.has(q) && !deja.has(e.nom.replace(/\.json$/, ""));
+    });
+    lus = [...lus, ...(await Promise.all(noms.map((e) => lireJson<Partial<FicheMessage>>(supabase, `${dossierMessages(m, id)}/${e.nom}`))))];
+  }
   return lus
     .filter((x) => x.id && x.de)
     .map((x) => (o.avecH && x.h ? { ...messagePublic(x), h: s(x.h) } : messagePublic(x)))
@@ -691,7 +714,7 @@ export async function ecrireAuSalon(supabase: Supabase, moi: Habitant, p: Record
   if (ecrits.length >= ECRITS_PAR_MINUTE || (ecrits.length && maintenant - Math.max(...ecrits) < ECART_MS)) return { error: "Doucement 🙂 Un message à la fois.", statut: 429 };
   const id = `${maintenant}-${q}-${randomBytes(3).toString("hex")}`;
   const message: FicheMessage = { id, de: q, prenom: s(f.prenom) || "Quelqu’un", le: maintenant, ...corps, h: moi.id };
-  if (!(await ecrireJson(supabase, `${dossierMessages(m, sid)}/${id}.json`, message))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+  if (!(await ecrireMessage(supabase, m, sid, message))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   await ecrirePresent(supabase, m, sid, q, { ...f, ecrits: [...ecrits, maintenant] });
   // (👥 discussions des vidéos, lot A6 : au salon d'un groupe, ce qu'on écrit pendant une vidéo va aussi dans le cercle
   // du groupe pour cette vidéo — ce qu'on dit dans le salon du groupe y reste)
@@ -869,7 +892,7 @@ export async function conversationDuSalon(supabase: Supabase, moi: Habitant, id:
   const r = await sonSalon(supabase, moi, id);
   if (r.error || !r.m || !r.id) return { error: r.error, statut: r.statut };
   const caches = await mesCaches(supabase, moi.id);
-  return { messages: await derniersMessages(supabase, r.m, r.id, { depuis: Date.now() - CONSERVE_MS, limite: 80, caches }) };
+  return { messages: await derniersMessages(supabase, r.m, r.id, { depuis: Date.now() - CONSERVE_MS, limite: 80, caches, aussiFichiers: true }) };
 }
 
 /**
@@ -917,7 +940,7 @@ export async function signalerAuSalon(supabase: Supabase, moi: Habitant, p: Reco
   if (!f.q) return { error: "Cette personne n’est plus là.", statut: 404 };
   // (le message en cause, s'il est donné : sa copie, pour l'administrateur)
   const idm = s(p.message);
-  const msg = /^\d{13}-[A-Za-z0-9_-]{4,16}-[0-9a-f]{6}$/.test(idm) ? await lireJson<Partial<FicheMessage>>(supabase, `${dossierMessages(m, sid)}/${idm}.json`) : {};
+  const msg = /^\d{13}-[A-Za-z0-9_-]{4,16}-[0-9a-f]{6}$/.test(idm) ? await lireMessage(supabase, m, sid, idm) : {};
   return signalerHorsSalon(supabase, moi, { cible: { q: cible, h: s(f.h), prenom: s(f.prenom) }, salon: sid, lieu: m, motif, ...(msg.de === cible && msg.texte ? { texte: msg.texte } : {}) });
 }
 
@@ -1154,13 +1177,17 @@ export async function administrationDesSalons(supabase: Supabase): Promise<{ sal
   const salons = (
     await Promise.all(
       (["adultes", "jeunes"] as const).map(async (m) => {
-        const noms = (await lister(supabase, base(m))).map((e) => e.nom).filter((n) => salonDe(n));
+        const noms = (await salonsEtPresents(supabase, m, maintenant)).map((x) => x.id).filter((n) => salonDe(n));
         return Promise.all(
           noms.map(async (id): Promise<SalonEnCours> => {
-            const [presents, messages] = await Promise.all([presentsFrais(supabase, m, id, maintenant), lister(supabase, dossierMessages(m, id), { limite: 100, recents: true })]);
+            const [presents, messages, enTable] = await Promise.all([
+              presentsFrais(supabase, m, id, maintenant),
+              lister(supabase, dossierMessages(m, id), { limite: 100, recents: true }),
+              lignesIci(supabase, dossierSalon(m, id), maintenant - 24 * 3600_000, 100).catch(() => null),
+            ]);
             const fiches = await Promise.all(presents.map((p) => lirePresent(supabase, m, id, p.nom)));
             const x = salonDe(id)!;
-            return { maison: m, id, nom: nomDuSalon(x.theme, x.n), presents: fiches.filter((f) => f.q).map((f) => ({ q: s(f.q), prenom: s(f.prenom) })), messages24h: messages.filter((e) => maintenant - (Number(e.nom.split("-")[0]) || 0) < 24 * 3600_000).length };
+            return { maison: m, id, nom: nomDuSalon(x.theme, x.n), presents: fiches.filter((f) => f.q).map((f) => ({ q: s(f.q), prenom: s(f.prenom) })), messages24h: messages.filter((e) => maintenant - (Number(e.nom.split("-")[0]) || 0) < 24 * 3600_000).length + (enTable?.length ?? 0) };
           }),
         );
       }),
@@ -1309,7 +1336,7 @@ export async function entrerChez(supabase: Supabase, moi: Habitant, chez: unknow
     await ecrireJson(supabase, cheminTeleSeance(qHote), seance);
   }
   const decor = (piece ? await sceneDeLaMaison(supabase, piece).catch(() => null) : null) ?? (await decorDuSalon(supabase, "series"));
-  const messages = await derniersMessages(supabase, m, id, { depuis: maintenant - CONSERVE_MS, limite: 20, caches: [] });
+  const messages = await derniersMessages(supabase, m, id, { depuis: maintenant - CONSERVE_MS, limite: 20, caches: [], aussiFichiers: true });
   const nomHote = hote ? prenom : prenomHote;
   // (🎞️ « il garde sa vidéo » : invité avec une vidéo, il la regarde depuis le début, à son rythme — ensemble en direct
   // tant que l'hôte est dessus)
@@ -1660,7 +1687,7 @@ export async function aimerMessage(supabase: Supabase, moi: Habitant, p: Record<
   const x = salonDe(r.id)!;
   const idm = s(p.message);
   if (!ID_MESSAGE.test(idm)) return { error: "Quel message ?", statut: 400 };
-  const msg = await lireJson<Partial<FicheMessage>>(supabase, `${dossierMessages(r.m, r.id)}/${idm}.json`);
+  const msg = await lireMessage(supabase, r.m, r.id, idm);
   if (msg.sorte !== "texte" || !msg.texte) return { error: "Ce message n’est plus là.", statut: 404 };
   const q = qui8(moi.id);
   if (msg.de === q) return { error: "Tes propres mots, d’autres les aimeront 🙂", statut: 400 };

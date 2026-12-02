@@ -26,6 +26,7 @@ import { MOMENTS, type CleMoment } from "@/lib/direct/grands-moments";
 import type { MomentPartage } from "@/lib/direct/moment-partage";
 import { POLICE_BULLE } from "./grand-moment";
 import { fabriquerVideoDuMoment, formatVideo } from "./video-du-moment";
+import { signaler } from "@/lib/signaler";
 
 export type DemandeEnvoi = { video: { id: string; titre: string }; t: number; e: CleMoment; mot?: string };
 /** 📸 (audit UX, lot 4) ce que la feuille reçoit : la demande, et son brouillon s'il se prépare déjà (son identifiant) */
@@ -118,7 +119,9 @@ export function EnvoyerMoment({ demande, brouillon }: Envoi) {
   // (la vidéo de 4 secondes : le téléphone la fait pendant qu'on regarde l'image — le partage doit partir d'un toucher)
   const moment = etat !== "prepare" && !("erreur" in etat) ? etat.moment : undefined;
   useEffect(() => {
-    if (!moment || !formatVideo()) return;
+    if (!moment) return;
+    // (🚨 lot S7 : un téléphone qui ne sait filmer dans aucun format — à Sentry, pour savoir lesquels)
+    if (!formatVideo()) return signaler("moment · vidéo · aucun format", new Error(`aucun format vidéo (${typeof MediaRecorder === "undefined" ? "sans MediaRecorder" : "MediaRecorder sans format"})`));
     let fini = false;
     let url = "";
     fabriquerVideoDuMoment({ moment, m: MOMENTS[moment.e], police: POLICE_BULLE })

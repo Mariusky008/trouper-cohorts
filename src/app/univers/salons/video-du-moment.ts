@@ -24,6 +24,16 @@ import { MOMENTS, eclatsDuMoment, type Moment } from "@/lib/direct/grands-moment
 import { CHOIX_REPONSE } from "@/lib/direct/moment-reponses";
 import { MOMENT_PARTAGE as MP, PHRASES_MOMENT as P, VOIX_MOMENT, adresseCourte, minuteDuMoment, type MomentPartage } from "@/lib/direct/moment-partage";
 import { boucheOuverte, enveloppeDe } from "@/lib/direct/bouche";
+import { signaler } from "@/lib/signaler";
+
+/**
+ * 🚨 (lot S7, 2 décembre 2026 : « la vidéo du moment sur iPhone, échec silencieux ») pourquoi elle ne s'est pas faite, à
+ * Sentry — le format que le téléphone dit savoir filmer, et l'étape ; jamais le moment ni la personne.
+ */
+const rate = (etape: string, format: string, e?: unknown) => {
+  signaler(`moment · vidéo · ${etape}`, e ?? new Error(`vidéo du moment : ${etape} (${format || "aucun format"})`));
+  return null;
+};
 
 export const VIDEO_MOMENT = { largeur: 720, hauteur: 1280, ms: 7800, ips: 30, debit: 3_000_000 } as const;
 /**
@@ -134,24 +144,58 @@ export async function fabriquerVideoDuMoment({ moment, m, police, voix }: { mome
   const dite = voix && formatVideo(true) ? await voixPrete(voix) : null;
   const format = formatVideo(Boolean(dite));
   if (!format) return null;
+  try {
+    return await fabriquer({ moment, m, police, dite, format });
+  } catch (e) {
+    return rate("exception", format, e);
+  }
+}
+
+async function fabriquer({ moment, m, police, dite, format }: { moment: MomentPartage; m: Moment; police: string; dite: VoixPrete | null; format: string }): Promise<{ fichier: File; avecVoix: boolean } | null> {
   const [mini, fig, figParle] = await Promise.all([
     image(`/api/direct/moment/${moment.id}/miniature`),
     image(`/api/direct/moment/${moment.id}/figurine`),
     dite ? image(`/api/direct/moment/${moment.id}/figurine?bouche=1`) : Promise.resolve(null),
   ]);
-  if (!fig) return null;
+  if (!fig) return rate("figurine introuvable", format);
   try {
     await document.fonts?.load(`64px ${police}`);
   } catch {
     /* (la police du système) */
   }
 
-  const { largeur: W, hauteur: H, ms, ips, debit } = VIDEO_MOMENT;
+  const { largeur: W, hauteur: H } = VIDEO_MOMENT;
   const toile = document.createElement("canvas");
   toile.width = W;
   toile.height = H;
   const c = toile.getContext("2d");
-  if (!c) return null;
+  if (!c) return rate("pas de toile", format);
+  // (📱 l'iPhone ne filme pas toujours une toile qui n'est pas dans la page : elle y est posée, invisible, le temps du
+  // tournage)
+  toile.setAttribute("aria-hidden", "true");
+  toile.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1";
+  document.body.appendChild(toile);
+  try {
+    return await tourner({ moment, m, dite, format, toile, c, mini, fig, figParle, police });
+  } finally {
+    toile.remove();
+  }
+}
+
+async function tourner(o: {
+  moment: MomentPartage;
+  m: Moment;
+  dite: VoixPrete | null;
+  format: string;
+  toile: HTMLCanvasElement;
+  c: CanvasRenderingContext2D;
+  mini: Awaited<ReturnType<typeof image>>;
+  fig: NonNullable<Awaited<ReturnType<typeof image>>>;
+  figParle: Awaited<ReturnType<typeof image>>;
+  police: string;
+}): Promise<{ fichier: File; avecVoix: boolean } | null> {
+  const { moment, m, dite, format, toile, c, mini, fig, figParle, police } = o;
+  const { largeur: W, hauteur: H, ms, ips, debit } = VIDEO_MOMENT;
   const minute = minuteDuMoment(moment.t);
   const adresse = adresseCourte(window.location.origin, moment.id);
   const eclats = eclatsDuMoment(m, moment.id, 18, 300);
@@ -555,8 +599,9 @@ export async function fabriquerVideoDuMoment({ moment, m, police, voix }: { mome
   enreg.stop();
   flux.getTracks().forEach((x) => x.stop());
   await fin;
-  if (!morceaux.length) return null;
+  if (!morceaux.length) return rate("rien de filmé", format);
   const type = format.split(";")[0];
   const blob = new Blob(morceaux, { type });
+  if (blob.size < 10_000) return rate("vidéo vide", format);
   return { fichier: new File([blob], `clikme-moment.${type === "video/mp4" ? "mp4" : "webm"}`, { type }), avecVoix: Boolean(dite) };
 }
