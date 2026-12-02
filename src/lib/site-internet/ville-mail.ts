@@ -10,6 +10,7 @@
 import { Resend } from "resend";
 import { MARQUE } from "@/lib/marque";
 import { SITE_URL } from "@/lib/site-url";
+import { signaler } from "@/lib/signaler";
 import { echeanceCourte } from "./echeance";
 import type { PartnerOffer } from "./collectif";
 
@@ -134,8 +135,8 @@ export async function sendCodeMaison(email: string, code: string): Promise<boole
  * service d'e-mail, écrite dans le journal du serveur (et Sentry) — jamais l'adresse.
  */
 function noterEchecEnvoi(quoi: string, e: unknown) {
-  const x = (e ?? {}) as { name?: unknown; message?: unknown; statusCode?: unknown };
-  console.error(`[e-mail] ${quoi} pas parti :`, String(x.name ?? ""), String(x.statusCode ?? ""), String(x.message ?? e));
+  // (S3 : le journal, et Sentry — `src/lib/signaler.ts`)
+  signaler(`e-mail · ${quoi}`, e);
 }
 
 /**

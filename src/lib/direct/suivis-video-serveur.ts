@@ -13,6 +13,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, ecrireJson, lireJson } from "./ma-figurine-serveur";
 import { qui8 } from "./talkie-serveur";
 import { NIVEAUX_SUIVI, type CercleDiscussion, type NiveauSuivi } from "./discussion-video";
+import { enSilence } from "@/lib/signaler";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Suivi = { niveau?: NiveauSuivi; lu?: number; depuis?: number; titre?: string };
@@ -36,7 +37,7 @@ async function ecrire(supabase: Supabase, h: string, suivis: Record<string, Suiv
   const gardes = Object.entries(suivis)
     .sort((a, b) => (Number(b[1].lu ?? b[1].depuis) || 0) - (Number(a[1].lu ?? a[1].depuis) || 0))
     .slice(0, MAX);
-  await ecrireJson(supabase, cheminSuivis(h), { suivis: Object.fromEntries(gardes) }).catch(() => false);
+  await ecrireJson(supabase, cheminSuivis(h), { suivis: Object.fromEntries(gardes) }).catch(enSilence("suivi · écrire mes suivis", false));
 }
 
 /** (👥 lot A6) Changer quelques clés de mes suivis (« <groupe>:<vidéo> »), le reste gardé. */
@@ -60,7 +61,7 @@ export async function choisirNiveau(supabase: Supabase, h: string, o: { cercle: 
   await ecrire(supabase, h, l);
   const chemin = `${dossierSuiveurs(o.cercle, o.tranche, o.video)}/${qui8(h)}.json`;
   if (o.niveau === "non") await supabase.storage.from(SEAU_FIGURINES).remove([chemin]).then(() => undefined, () => undefined);
-  else await ecrireJson(supabase, chemin, { h, niveau: o.niveau }).catch(() => false);
+  else await ecrireJson(supabase, chemin, { h, niveau: o.niveau }).catch(enSilence("suivi · écrire le niveau", false));
 }
 
 /**

@@ -30,6 +30,7 @@ import { noterFicheVideo } from "./fiche-video-serveur";
 import { suivreApresPublication } from "./suivis-video-serveur";
 import { prevenirLaDiscussion } from "./activite-serveur";
 import { MOTS_VIDEO, ordonnerMots, tetesValides, type MotDeQuelquun, type MotVu, type SuiteVue, type TeteMot } from "./mots-video";
+import { enSilence } from "@/lib/signaler";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T = object> = T & { error?: string; statut?: number; age?: true };
@@ -214,7 +215,7 @@ export async function publierMot(
   const fiche: FicheMot = { h: moi.id, q, prenom: await prenomDu(supabase, moi.id), chemin, type: son.type, duree, le, tetes: tetesValides(p.tetes, duree) as TeteMot[], ...(repond ? { repond } : {}) };
   if (!(await ecrireJson(supabase, cheminMot(m, v.id, q), fiche))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   if (avant?.chemin && avant.chemin !== chemin) await effacer(supabase, [s(avant.chemin)]);
-  await ecrireJson(supabase, `${dossierSesMots(m, q)}/${v.id}.json`, { le }).catch(() => false);
+  await ecrireJson(supabase, `${dossierSesMots(m, q)}/${v.id}.json`, { le }).catch(enSilence("discussion · noter mes mots", false));
   // (💬 la fiche de la vidéo : sa discussion se retrouvera, même quand elle aura quitté la télé ou le salon)
   await noterFicheVideo(supabase, v);
   // (🔔 je suis désormais la discussion 🌍 de cette vidéo, sans bruit — sauf si j'ai déjà choisi)

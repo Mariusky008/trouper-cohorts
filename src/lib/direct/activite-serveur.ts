@@ -23,6 +23,7 @@ import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { NOTIF_DISCUSSION_MS, heureCalme } from "./regle-de-bruit";
 import { titreCourt } from "./reactions-video";
 import { ACTIVITE, PHRASES_ACTIVITE, type ActiviteVue, type LigneActivite, type SorteEvenement } from "./activite";
+import { enSilence } from "@/lib/signaler";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 /** (`h` : qui a parlé, depuis le 27/11/2026 — pour sa figurine ; les fiches plus anciennes n'ont que le prénom) */
@@ -87,7 +88,7 @@ export async function prevenirLaDiscussion(
   const fiche: FicheEvenement = { h: auteur, prenom: o.prenom, titre: o.titre, ...(o.texte ? { texte: o.texte } : {}), ...(o.vocal ? { vocal: true } : {}), ...(o.groupe ? { groupe: o.groupe.nom } : {}) };
   const ou = { cercle: o.cercle, ...(o.groupe ? { groupe: o.groupe.id } : {}) };
   await Promise.all(
-    [...pour].map(([h, sorte]) => ecrireJson(supabase, `${dossierActivite(h)}/${le}.${segment(ou)}.${o.video}.${q}.${sorte}.${randomBytes(2).toString("hex")}.json`, fiche).catch(() => false)),
+    [...pour].map(([h, sorte]) => ecrireJson(supabase, `${dossierActivite(h)}/${le}.${segment(ou)}.${o.video}.${q}.${sorte}.${randomBytes(2).toString("hex")}.json`, fiche).catch(enSilence("activité · noter", false))),
   );
   // (📱 lot A5 : puis le téléphone, selon la règle de bruit)
   const niveaux = new Map(suiveurs.map((x) => [s(x.h), niveauDe(x.niveau)] as const));
