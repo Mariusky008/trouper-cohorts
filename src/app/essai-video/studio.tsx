@@ -35,11 +35,7 @@ const vers = (a: number, b: number, k: number) => a + (b - a) * k;
 
 type Etat = "pret" | "charge" | "on" | "refus" | "rate";
 type Pose = { roulis: number; lacet: number; tangage: number; x: number; y: number; taille: number };
-<<<<<<< HEAD
 type Mesures = { suivi: number; ecran: number; lecture: number; chargement: number; moteur: string; poids: number; vu: boolean; aPart: boolean; pourquoi: string; zones: string; couches: number };
-=======
-type Mesures = { suivi: number; ecran: number; lecture: number; chargement: number; moteur: string; poids: number; vu: boolean; aPart: boolean; zones: string; couches: number };
->>>>>>> 2fe418b62c5f15ff5ca609cea021506118619df6
 const POSE0: Pose = { roulis: 0, lacet: 0, tangage: 0, x: 0.5, y: 0.5, taille: 0.3 };
 
 function chargerImage(src: string): Promise<HTMLImageElement | null> {
@@ -73,11 +69,7 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
   const [plan, setPlan] = useState<"pres" | "large">("pres");
   const [voirCamera, setVoirCamera] = useState(false);
   const [mesuresOuvertes, setMesuresOuvertes] = useState(false);
-<<<<<<< HEAD
   const [mesures, setMesures] = useState<Mesures>({ suivi: 0, ecran: 0, lecture: 0, chargement: 0, moteur: "", poids: 0, vu: false, aPart: false, pourquoi: "", zones: "", couches: 0 });
-=======
-  const [mesures, setMesures] = useState<Mesures>({ suivi: 0, ecran: 0, lecture: 0, chargement: 0, moteur: "", poids: 0, vu: false, aPart: false, zones: "", couches: 0 });
->>>>>>> 2fe418b62c5f15ff5ca609cea021506118619df6
   const [expression, setExpression] = useState<ExpressionVisage | null>(null);
   const [enreg, setEnreg] = useState<{ debut: number; t: number } | null>(null);
   const [film, setFilm] = useState<{ url: string; blob: Blob; duree: number; type: string } | null>(null);
@@ -294,16 +286,11 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
         ctx.shadowColor = "transparent";
         if (tete) {
           const s = (e * db.d) / rep.d;
-<<<<<<< HEAD
           // (elle penche autour de son cou, pas de ses yeux : la tête reste sur le corps)
           const cou = place.d * GRANDE * 0.8;
           ctx.translate(place.x, place.y + cou);
           ctx.rotate(roulis * 0.6);
           ctx.translate(0, -cou);
-=======
-          ctx.translate(place.x, place.y);
-          ctx.rotate(roulis * 0.85);
->>>>>>> 2fe418b62c5f15ff5ca609cea021506118619df6
           ctx.scale(s, s);
           ctx.drawImage(tete, -rep.mx, -rep.my);
         }
@@ -325,11 +312,7 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
         const px = ox + v.tete.pivot[0] * Wf;
         const py = oy + v.tete.pivot[1] * Hf;
         ctx.translate(px, py);
-<<<<<<< HEAD
         ctx.rotate(roulis * 0.6);
-=======
-        ctx.rotate(roulis * 0.82);
->>>>>>> 2fe418b62c5f15ff5ca609cea021506118619df6
         ctx.translate(-px, -py);
         if (tete) ctx.drawImage(tete, ox + bx * Wf, oy + by * Hf, bw * Wf, bh * Hf);
       }
@@ -546,11 +529,7 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
         const lecture = lu ? msLecture / lu : 0;
         const estVu = maintenant - vu < 1000;
         const telecharge = s ? poidsDuSuivi() : 0;
-<<<<<<< HEAD
         setMesures((m) => ({ ...m, suivi: s ? lu / sec : 0, ecran, lecture, vu: estVu, ...(s ? { moteur: s.moteur, chargement: s.chargement, poids: telecharge || m.poids, aPart: s.aPart, pourquoi: s.pourquoi ?? "" } : {}) }));
-=======
-        setMesures((m) => ({ ...m, suivi: s ? lu / sec : 0, ecran, lecture, vu: estVu, ...(s ? { moteur: s.moteur, chargement: s.chargement, poids: telecharge || m.poids, aPart: s.aPart } : {}) }));
->>>>>>> 2fe418b62c5f15ff5ca609cea021506118619df6
         lectures = 0;
         images_ = 0;
         msLecture = 0;
@@ -727,11 +706,7 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
       `Téléchargé pour le suivi : ${mesures.poids ? `${(mesures.poids / 1e6).toFixed(1)} Mo` : "inconnu (déjà en cache ?)"}`,
       `Enregistrement : ${typeVideo() || "impossible"}`,
       `Figurine : ${fig.genre === "vivante" ? "la tienne" : "celle de démonstration"}`,
-<<<<<<< HEAD
       `Lecture : ${mesures.aPart ? "à part (l’écran ne l’attend pas)" : `sur l’écran${mesures.pourquoi ? ` (à part impossible : ${mesures.pourquoi})` : ""}`}`,
-=======
-      `Lecture : ${mesures.aPart ? "à part (l’écran ne l’attend pas)" : "sur l’écran"}`,
->>>>>>> 2fe418b62c5f15ff5ca609cea021506118619df6
       ...(fig.genre === "vivante" ? [`Visage animé : ${mesures.couches} morceaux, placés d’après ${mesures.zones || "—"}`] : []),
       `Téléphone : ${navigator.userAgent}`,
     ].join("\n");
