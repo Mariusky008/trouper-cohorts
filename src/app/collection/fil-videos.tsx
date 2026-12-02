@@ -36,6 +36,7 @@ import { ApercuVideo, basculerPauseDeLApercu, secondeDeLApercu, useApercuEnPause
 import { CarteDuJeu, FeuilleAccord, FeuilleDefi, PancarteDeJeu, voteAffiche } from "@/app/univers/salons/jeux";
 import { PHRASES_JEUX as PJ, etapeDuJeu, type JeuVu } from "@/lib/direct/jeux-salon";
 import type { PresentSalon } from "@/lib/direct/salons-ouverts";
+import { jourParis } from "@/lib/jour-paris";
 import { MEMOIRE_AUTOUR_VIDEOS, MEMOIRE_FIL_VIDEOS, ecrireMemoire, lireMemoire } from "./memoire-locale";
 import { EnvoyerMoment, memeMoment, preparerMoment, type DemandeEnvoi, type Envoi } from "@/app/univers/salons/envoyer-moment";
 import { MOMENT_PARTAGE, PHRASES_MOMENT, minuteDuMoment } from "@/lib/direct/moment-partage";
@@ -116,6 +117,8 @@ export function prechargerFilVideos(): void {
   premierFil = lire(ROUTE);
   premierAutour = lire(`${ROUTE}?autour=1`);
 }
+/** (📅 le fil est-il celui d'aujourd'hui, à Paris ? — sans jour, on ne le croit pas) */
+const duJour = (f: { jour?: string }) => f.jour === jourParis();
 const prendre = (deja: Promise<Lu> | null, url: string) => deja ?? lire(url);
 const GROUPES = "/api/direct/mes-groupes";
 /** (une réponse de route, quelle qu'elle soit : `ok` et le JSON) */
@@ -141,6 +144,10 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
   const visible = useContext(OngletVisible);
   const [etat, setEtat] = useState<Etat>(null);
   const [version, setVersion] = useState(0);
+  const etatRef = useRef<Etat>(null);
+  useEffect(() => {
+    etatRef.current = etat;
+  }, [etat]);
   // 🧭 (lot FV4) « Quoi de neuf ? », la surprise d'une visite, les séances de ses proches, un rendez-vous
   const [autour, setAutour] = useState<AutourDesVideos | null>(null);
   const [filtre, setFiltre] = useState<IdTheme | "tout">("tout");
@@ -203,7 +210,10 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
   useEffect(() => {
     let fini = false;
     // (⚡ lot FV5 : ce que le fil montrait la dernière fois, tout de suite — le serveur répond pendant ce temps)
-    const deja = version === 0 && !proche ? lireMemoire<FilVideosVue>(MEMOIRE_FIL_VIDEOS) : null;
+    // (📅 1er décembre 2026, le propriétaire : « j'ai les mêmes vidéos qu'hier » — une mémoire d'un autre jour ne se montre
+    // jamais : le fil change chaque nuit)
+    const lue = version === 0 && !proche ? lireMemoire<FilVideosVue>(MEMOIRE_FIL_VIDEOS) : null;
+    const deja = lue && duJour(lue) ? lue : null;
     if (deja?.cartes?.length) void Promise.resolve().then(() => !fini && setEtat((e) => e ?? { fil: deja }));
     const demande = proche ? lire(routeDuFil) : version === 0 ? prendre(premierFil, ROUTE) : lire(ROUTE);
     if (!proche) premierFil = null;
@@ -219,7 +229,8 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
         // s'il commence pareil, ou s'il n'a pas encore glissé ; sinon, il sera là à la prochaine visite)
         setEtat((e) => {
           const avant = e?.fil;
-          if (!avant) return { fil: neuf };
+          // (📅 un fil d'un autre jour est toujours remplacé, même s'il a déjà glissé)
+          if (!avant || avant.jour !== neuf.jour) return { fil: neuf };
           const memeDebut = neuf.cartes.slice(0, 3).map((c) => c.id).join() === avant.cartes.slice(0, 3).map((c) => c.id).join();
           // (🪑 30 novembre 2026 : les vidéos de la mémoire restent, mais ma figurine est toujours la nouvelle — une mémoire
           // écrite un jour où elle manquait ne laisse plus mon initiale à ma place)
@@ -452,6 +463,20 @@ export function FilVideos({ proche }: { proche?: { cle: string; prenom: string; 
     if (f) ecouteurs.current.set(id, f);
     else ecouteurs.current.delete(id);
   }, []);
+
+  // 📅 (1er décembre 2026) l'appli restée ouverte depuis la veille : au retour sur l'onglet ou dans l'appli, un fil d'un
+  // autre jour se redemande — les nouvelles vidéos arrivent sans recharger la page
+  useEffect(() => {
+    if (proche) return;
+    const verifier = () => {
+      if (document.visibilityState !== "visible") return;
+      const f = etatRef.current?.fil;
+      if (f && !duJour(f)) setVersion((v) => v + 1);
+    };
+    if (visible) verifier();
+    document.addEventListener("visibilitychange", verifier);
+    return () => document.removeEventListener("visibilitychange", verifier);
+  }, [visible, proche]);
 
   const repondreAge = async (adulte: boolean) => {
     await fetch(SALONS, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "age", adulte }) }).catch(() => undefined);
