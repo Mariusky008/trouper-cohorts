@@ -120,10 +120,22 @@ export async function sendCodeMaison(email: string, code: string): Promise<boole
   );
   try {
     const r = await getResend().emails.send({ from: MAIL_FROM, to: email, subject: `${code} — votre code ${MARQUE}`, html });
-    return !(r as { error?: unknown } | undefined)?.error;
-  } catch {
+    const erreur = (r as { error?: unknown } | undefined)?.error;
+    if (erreur) noterEchecEnvoi("code de la Maison", erreur);
+    return !erreur;
+  } catch (e) {
+    noterEchecEnvoi("code de la Maison", e);
     return false;
   }
+}
+
+/**
+ * 🔎 (S4, l'audit du 2 décembre 2026 : « L'e-mail n'est pas parti », 502, sans savoir pourquoi) la raison que donne le
+ * service d'e-mail, écrite dans le journal du serveur (et Sentry) — jamais l'adresse.
+ */
+function noterEchecEnvoi(quoi: string, e: unknown) {
+  const x = (e ?? {}) as { name?: unknown; message?: unknown; statusCode?: unknown };
+  console.error(`[e-mail] ${quoi} pas parti :`, String(x.name ?? ""), String(x.statusCode ?? ""), String(x.message ?? e));
 }
 
 /**
@@ -150,8 +162,11 @@ export async function envoyerCodeFigurine(email: string, code: string): Promise<
   );
   try {
     const r = await getResend().emails.send({ from: MAIL_FROM, to: email, subject: `${code} — ton code ${MARQUE}`, html });
-    return !(r as { error?: unknown } | undefined)?.error;
-  } catch {
+    const erreur = (r as { error?: unknown } | undefined)?.error;
+    if (erreur) noterEchecEnvoi("code de Ma figurine", erreur);
+    return !erreur;
+  } catch (e) {
+    noterEchecEnvoi("code de Ma figurine", e);
     return false;
   }
 }

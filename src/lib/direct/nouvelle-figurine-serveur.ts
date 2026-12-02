@@ -23,6 +23,7 @@ import { jourParis } from "@/lib/jour-paris";
 import type { Traits } from "./figurine-pro";
 import { decrireTraits } from "./figurine-pro-serveur";
 import type { Habitant } from "./habitant";
+import { adresseMasquee } from "./connaitre";
 import { universValide } from "./ma-figurine";
 import { confirmerSonAge, deposer, ecrireJson, lireJson, lireLigne, signer, telecharger } from "./ma-figurine-serveur";
 import { direSesDixHuitAns } from "./majorite-serveur";
@@ -149,7 +150,11 @@ export async function etatNouvelleFigurine(supabase: Supabase, h: string | null)
     await Promise.all(Object.entries(fiche.references).map(async ([nom, r]) => void (images[nom] = await signer(supabase, r.chemin))));
     const ref = b.references;
     const enCours = Boolean(ref && ref.version === fiche.version && !ref.fini && !ref.erreur && Date.now() - (Date.parse(ref.le) || 0) < PERIMEE_MS);
-    return { etape: "validee", propositions, restantes, branche, figurine: { version: fiche.version, images, enCours } };
+    // (🔐 S4 : son adresse la protège-t-elle déjà ? sinon, l'écran la propose tout de suite)
+    const { data: adresse } = await Promise.resolve(supabase.from("human_habitants").select("email, email_verifie_le").eq("id", h).maybeSingle()).catch(() => ({ data: null }));
+    const v = adresse as { email?: string | null; email_verifie_le?: string | null } | null;
+    const protegee = v?.email && v.email_verifie_le ? adresseMasquee(v.email) : "";
+    return { etape: "validee", propositions, restantes, branche, figurine: { version: fiche.version, images, enCours }, ...(protegee ? { protegee } : {}) };
   }
   if (!b.selfie) {
     const avant = await sonCheminDePhotoDAvant(supabase, h);
