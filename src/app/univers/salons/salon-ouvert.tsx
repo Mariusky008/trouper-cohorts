@@ -1472,10 +1472,16 @@ function Salon({ o, onDehors, onExclu }: { o: OuvertureSalonOuvert; onDehors: ()
     if (!h || !texte) return;
     habitueDernier.current = Date.now();
     const n = Date.now();
-    window.setTimeout(() => {
+    // (3 décembre 2026, le propriétaire : ma figurine, en grand pendant mon moment, cachait les autres — il attend qu'elle
+    // soit revenue à sa place)
+    const parler = () => {
+      const c = momentRef.current;
+      const reste = c && c.vedettes.some((v) => v.cle === o.moi) ? c.fin - Date.now() : 0;
+      if (reste > 0) return void window.setTimeout(parler, reste + 350);
       setHabitueParle({ k: h.k, texte, e: teteDHabitue(h, cle), n });
       window.setTimeout(() => setHabitueParle((x) => (x?.n === n ? null : x)), HABITUES_REGLES.animeMs);
-    }, HABITUES_REGLES.delaiMs);
+    };
+    window.setTimeout(parler, HABITUES_REGLES.delaiMs);
   };
   // (🎆 un proche en souvenir : sa vedette — assis en souvenir, ou sur sa propre figurine s'il est là)
   cleDuSouvenir.current = (c: string) => (assisF.some((x) => x.f.cle === c) ? `f:${c}` : (ici.find((p) => souvenirDe.get(nomDe(p.prenom))?.cle === c)?.q ?? null));

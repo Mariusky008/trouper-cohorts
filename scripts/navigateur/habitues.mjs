@@ -131,7 +131,8 @@ ok(!JSON.stringify(salle).includes("Jojo"), "… et rien côté serveur");
 await p.screenshot({ path: `${D}/habitues-1-salle.png` });
 
 await carte.locator('[data-reagir="rire"]').click();
-ok(await attendre(async () => (await carte.locator("[data-habitue-parle]").count()) === 1, 4000), "Sam rit : un habitué lui répond");
+ok(await attendre(async () => (await carte.locator("[data-habitue-parle]").count()) === 1, 6000), "Sam rit : un habitué lui répond");
+ok((await carte.locator("[data-moment-salle]").count()) === 0, "… une fois sa figurine revenue à sa place (elle ne le cache plus)");
 ok((await texte(carte.locator("[data-habitue-parle]"))) === "Haha, toi aussi ! 😂", "… Jojo : « Haha, toi aussi ! 😂 »");
 ok((await carte.locator("[data-habitue].parle").count()) === 1, "… un seul bouge à la fois");
 ok((await carte.locator('[data-habitue="enthousiaste"] [data-vivante]').getAttribute("data-expression")) === "rire", "… avec la tête du rire");
