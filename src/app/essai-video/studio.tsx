@@ -26,7 +26,7 @@ import { deposerAvecProgres, videoPourEnvoi } from "@/app/collection/videos";
 import { PHRASES_VIDEOS_FIGURINES, SUJETS_VIDEO, VIDEOS_FIGURINES, questionDuJour, type IdSujet } from "@/lib/direct/videos-figurines";
 
 /** 🎭 (lot F1 du fil des figurines) le studio qui publie : le jour (pour la question du jour de chaque sujet). */
-export type Publication = { jour: string };
+export type Publication = { jour: string; reponse?: { id: string; prenom: string; vignette: string; question?: string } };
 type EtatPublication = { quoi: "" } | { quoi: "prepare" } | { quoi: "envoi"; part: number } | { quoi: "controle" } | { quoi: "erreur"; texte: string } | { quoi: "fait" };
 
 async function demanderFil<T>(corps: Record<string, unknown>): Promise<T & { error?: string }> {
@@ -740,7 +740,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     const partie = await deposerAvecProgres(d.seau, d.chemin, d.jeton, lue.blob, (part) => setPub({ quoi: "envoi", part }));
     if (!partie) return setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.partie });
     setPub({ quoi: "controle" });
-    const r = await demanderFil<{ ok?: boolean }>({ action: "publier", id: d.id, type: lue.type, duree: lue.duree, images: lue.images, sujet });
+    const r = await demanderFil<{ ok?: boolean }>({ action: "publier", id: d.id, type: lue.type, duree: lue.duree, images: lue.images, sujet: publication.reponse ? null : sujet, reponse: publication.reponse?.id ?? null });
     if (!r.ok) return setPub({ quoi: "erreur", texte: r.error || PHRASES_VIDEOS_FIGURINES.partie });
     setPub({ quoi: "fait" });
   };
@@ -808,7 +808,17 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
           </div>
         )}
 
-        {publication && etat === "on" && !film && !enreg && (
+        {publication?.reponse && !film && (
+          <div className="ev-reponse">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={publication.reponse.vignette} alt="" />
+            <span>
+              ↩ En réponse à <b>{publication.reponse.prenom}</b>
+              {publication.reponse.question && <small>« {publication.reponse.question} »</small>}
+            </span>
+          </div>
+        )}
+        {publication && !publication.reponse && etat === "on" && !film && !enreg && (
           <div className="ev-sujet">
             {sujet && <p className="ev-question">« {questionDuJour(sujet, publication.jour)} »</p>}
             <div className="ev-sujets">
@@ -959,6 +969,9 @@ const STYLES = `
 .ev-ligne{display:flex;gap:10px;align-items:center}
 .ev-lien{display:inline-flex;align-items:center;text-decoration:none}
 .ev-sujet{position:absolute;left:10px;right:10px;top:calc(60px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;align-items:center}
+.ev-reponse{position:absolute;left:10px;right:10px;top:calc(60px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.6);border-radius:14px;padding:6px 8px;font-size:14px}
+.ev-reponse img{width:40px;height:54px;border-radius:8px;object-fit:cover;flex:none}
+.ev-reponse small{display:block;color:#cdb8a4;font-size:12.5px}
 .ev-sujets{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .ev-question{margin:0;background:rgba(0,0,0,.6);border-radius:14px;padding:8px 12px;font-size:16px;font-weight:700;text-align:center}
 .ev-mesures-bouton{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.55);font-size:20px}

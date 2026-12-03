@@ -29,6 +29,8 @@ export const VIDEOS_FIGURINES = {
   liste: 40,
   /** Les jours que le fil remonte : aujourd'hui et hier. */
   jours: 2,
+  /** Les réponses en vidéo d'une conversation, au plus (lot F3). */
+  reponsesMax: 20,
 } as const;
 
 /** « Trop longue ? » (une demi-seconde de tolérance) */
@@ -120,6 +122,8 @@ export type VideoFigurine = {
   le: number;
   /** c'est la mienne (je peux l'effacer) */
   moi?: true;
+  /** ↩ (lot F3) les réponses en vidéo, à la suite, la plus ancienne d'abord (seulement sur la première d'une conversation) */
+  reponses?: VideoFigurine[];
 };
 export type MaisonVideos = MaisonSalons;
 
@@ -138,6 +142,8 @@ export const PHRASES_VIDEOS_FIGURINES = {
   injoignable: "La vidéo n’a pas pu être vérifiée. Réessaie dans un instant.",
   partie: "Ta vidéo n’est pas partie. Réessaie dans un instant.",
   age: "Dis-nous d’abord si tu as 18 ans.",
+  repondreAbsente: "Cette vidéo n’est plus là.",
+  repondreAssez: "Cette conversation est complète.",
   publiee: "Ta vidéo est publiée",
   publieeSuite: "Elle passe dans l’onglet Figurines de Découvrir, pour ta maison.",
 } as const;

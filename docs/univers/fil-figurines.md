@@ -38,7 +38,7 @@ retenues avec la validation.
 | F1 | Publier sa vidéo : la caméra « Créer » (`/collection/creer-video`), les sujets, le dépôt, le contrôle, la table | fait (section 4) |
 | F2 | L'onglet Figurines dans Découvrir, « ＋ Créer », la vidéo en grand, une par écran | fait (section 5) |
 | F2b | La salle d'une vidéo de figurine (réactions à la seconde, camps, duel) | à faire |
-| F3 | Répondre en vidéo, la conversation à la suite, la notification | à faire |
+| F3 | Répondre en vidéo, la conversation à la suite, la notification | fait (section 6) |
 | F4 | Les vidéos de figurines glissées dans le fil principal | à faire |
 
 ## 4. Le lot F1 : publier sa vidéo
@@ -79,7 +79,22 @@ retenues avec la validation.
 - **Après une publication**, « Retour à Découvrir » ouvre l'onglet Figurines (`/collection?figurines=1#decouvrir`).
 - En bas de la liste : « C'est tout pour aujourd'hui » et « ＋ Créer ma vidéo ».
 
-## 6. Ce qui coûte
+## 6. Le lot F3 : répondre en vidéo
+
+- **« ↩ Répondre »** à droite de chaque vidéo : la caméra (`/collection/creer-video?reponse=<id>`), avec en haut la
+  vignette et « ↩ En réponse à Inès » (et sa question du jour). Pas de puces de sujet pour une réponse.
+- **Une seule conversation qui s'allonge** : la réponse est rangée sous la PREMIÈRE vidéo de la conversation
+  (`reponse_a` = la première), on répond toujours à la dernière. 20 réponses au plus. Seulement dans sa maison.
+- **Dans l'onglet**, chaque conversation n'apparaît qu'une fois, à la place de sa première vidéo ; la plus vivante (la
+  dernière réponse) d'abord. Les réponses s'enchaînent à la fin de chaque vidéo, les petits traits en haut disent où on
+  en est ; « ↓ 2 réponses en vidéo » saute à la suivante, « ↑ Depuis le début » revient. Sous le prénom : « ↩ répond à
+  Inès ».
+- **La lecture** : trois requêtes au plus à l'ouverture (les vidéos récentes, les premières plus anciennes d'une
+  conversation encore vivante, toutes leurs réponses).
+- **🔔 La notification** « 🎭 Léa t'a répondu en vidéo » : à celui à qui on répond, et à celui qui a lancé la conversation
+  (l'interrupteur « Quand on me répond »). Elle ouvre l'onglet sur la conversation (`/collection?figurines=<id>`).
+
+## 7. Ce qui coûte
 
 Chaque vidéo regardée est téléchargée depuis Supabase (la sortie du stockage, qui a déjà coupé le service le 19 novembre
 2026). D'où le débit bas, la vidéo qui ne se charge qu'à l'écran (lot F2), et les adresses signées gardées 24 h (le
