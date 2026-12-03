@@ -107,7 +107,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
   const visage = useRef<VisageAnime | null>(null);
   const pretPourLesPoints = useRef<((s: Suivi) => Promise<void>) | null>(null);
   // 📷 le vrai décor
-  const [lieu, setLieu] = useState<"piece" | "ici">("piece");
+  const [lieu, setLieu] = useState<"piece" | "ici" | "lieu">("piece");
   const [posture, setPosture] = useState<"auto" | "assise" | "debout">("auto");
   const [compte, setCompte] = useState(0);
   const [decorImpossible, setDecorImpossible] = useState(false);
@@ -136,6 +136,50 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     const s = suivi.current;
     if (s && !s.detourer(lieu === "ici") && lieu === "ici") setDecorImpossible(true);
   }, [lieu, posture, etat]);
+
+  // ─── 🎥 filmer un lieu : la caméra de derrière (une seule caméra à la fois sur l'iPhone — le visage ne se lit plus) ───
+  const [camDerriere, setCamDerriere] = useState(true);
+  const face = useRef<"user" | "environment">("user");
+  useEffect(() => {
+    if (etat !== "on") return;
+    const voulu = lieu === "lieu" ? "environment" : "user";
+    const f = flux.current;
+    if (!f || (face.current === voulu && f.getVideoTracks().some((x) => x.readyState === "live"))) return;
+    let annule = false;
+    void (async () => {
+      // (l'ancienne s'arrête d'abord : l'iPhone n'en ouvre pas deux)
+      for (const x of f.getVideoTracks()) {
+        x.stop();
+        f.removeTrack(x);
+      }
+      const taille = { width: { ideal: 1280 }, height: { ideal: 720 } };
+      let nv: MediaStream | null = null;
+      let derriere = voulu === "environment";
+      try {
+        nv = await navigator.mediaDevices.getUserMedia({ video: { facingMode: voulu === "environment" ? { exact: "environment" } : "user", ...taille } });
+      } catch {
+        derriere = false;
+        nv = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", ...taille } }).catch(() => null);
+      }
+      const piste = nv?.getVideoTracks()[0];
+      if (!piste) return;
+      if (annule) {
+        piste.stop();
+        return;
+      }
+      face.current = voulu;
+      setCamDerriere(voulu === "user" || derriere);
+      f.addTrack(piste);
+      const v = camera.current;
+      if (v) {
+        v.srcObject = new MediaStream([piste]);
+        await v.play().catch(() => undefined);
+      }
+    })();
+    return () => {
+      annule = true;
+    };
+  }, [lieu, etat]);
 
   // ─── les images de la figurine (et de sa pièce), chargées d'avance ───
   useEffect(() => {
@@ -266,6 +310,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     const t0 = performance.now();
 
     let formes: Record<string, number> = {};
+    let clin = 2;
     let pointsVus: [number, number][] | null = null;
     const place = { x: W / 2, y: H * 0.35, d: 0, fh: 0 };
 
@@ -292,6 +337,15 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         postureVue.current = posture;
         setPostureAffichee(posture);
       }
+      poser(tete, roulis, posture, planRef.current === "large" ? "large" : "visage");
+    };
+
+    /**
+     * sa figurine posée : « visage » — ses yeux sur ceux de la personne (`place`), sa tête un peu plus grande que la sienne ;
+     * « large » — en entier, posée en bas de l'image ; « milieu » — de plus près, coupée en bas, sa tête au tiers du haut.
+     */
+    const poser = (tete: CanvasImageSource | null | undefined, roulis: number, posture: "assise" | "debout", mode: "visage" | "large" | "milieu") => {
+      if (fig.genre !== "vivante") return;
       const rep = teteRepere.current;
       const db = deboutPret.current;
       // (son visage un peu plus large que celui de la personne : il la recouvre)
@@ -302,11 +356,11 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       ctx.shadowOffsetY = 8;
       // (🔭 plan large : sa figurine en entier, posée en bas de l'image à l'endroit de la personne — le décor autour se voit ;
       // de près : ses yeux sur ceux de la personne, sa tête un peu plus grande que la sienne)
-      const large = planRef.current === "large";
+      const large = mode !== "visage";
       const xLarge = Math.max(W * 0.25, Math.min(W * 0.75, place.x));
       if (posture === "debout" && db && rep) {
-        const e = large ? (H * 0.78) / db.img.height : (place.d * GRANDE) / db.d;
-        const [yx, yy] = large ? [xLarge, H * 0.97 - (db.img.height - db.my) * e] : [place.x, place.y];
+        const e = mode === "milieu" ? (H * 1.3) / db.img.height : large ? (H * 0.78) / db.img.height : (place.d * GRANDE) / db.d;
+        const [yx, yy] = mode === "milieu" ? [xLarge, H * 0.3] : large ? [xLarge, H * 0.97 - (db.img.height - db.my) * e] : [place.x, place.y];
         ctx.drawImage(db.img, yx - db.mx * e, yy - db.my * e, db.img.width * e, db.img.height * e);
         ctx.shadowColor = "transparent";
         if (tete) {
@@ -326,11 +380,11 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         const l = neutre?.naturalWidth || 1;
         const h = neutre?.naturalHeight || 1;
         // (la taille de son cadre : l'écart de ses yeux à elle, un peu plus grand que celui de la personne)
-        const Wf = large ? H * 0.62 * v.ratio : rep ? (place.d * GRANDE * l) / (rep.d * bw) : (place.fh * 1.8) / (bh / v.ratio);
+        const Wf = mode === "milieu" ? H * 0.95 * v.ratio : large ? H * 0.62 * v.ratio : rep ? (place.d * GRANDE * l) / (rep.d * bw) : (place.fh * 1.8) / (bh / v.ratio);
         const Hf = Wf / v.ratio;
         const yeux: [number, number] = rep ? [bx + (rep.mx / l) * bw, by + (rep.my / h) * bh] : [bx + bw / 2, by + bh * 0.5];
         const ox = large ? xLarge - Wf / 2 : place.x - yeux[0] * Wf;
-        const oy = large ? H * 0.97 - Hf : place.y - yeux[1] * Hf;
+        const oy = mode === "milieu" ? H * 1.02 - Hf : large ? H * 0.97 - Hf : place.y - yeux[1] * Hf;
         const corps = images.current.corps;
         if (corps) ctx.drawImage(corps, ox, oy, Wf, Hf);
         ctx.shadowColor = "transparent";
@@ -392,9 +446,18 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
 
     const dessiner = (maintenant: number) => {
       const t = (maintenant - t0) / 1000;
+      // (🎥 un lieu filmé avec la caméra de derrière : pas de visage à lire — sa tête bouge un peu toute seule, ses yeux
+      // clignent tout seuls, sa bouche suit la voix)
+      const filme = lieuRef.current === "lieu";
+      if (filme && t > clin + 0.16) clin = t + 2.2 + Math.random() * 3.2;
+      const cligne = filme && t > clin ? 1 : 0;
       // (plus de visage depuis une seconde : la tête revient droite, doucement)
-      const perdu = maintenant - vu > 1000;
-      const c2 = perdu ? { ...POSE0 } : cible;
+      const perdu = !filme && maintenant - vu > 1000;
+      const c2 = filme
+        ? { ...POSE0, roulis: Math.sin(t * 0.7) * 0.06, lacet: Math.sin(t * 0.43) * 0.18, tangage: Math.sin(t * 0.9 + 1) * 0.06 }
+        : perdu
+          ? { ...POSE0 }
+          : cible;
       const k = 0.45;
       pose.roulis = vers(pose.roulis, c2.roulis, k);
       pose.lacet = vers(pose.lacet, c2.lacet, k);
@@ -405,9 +468,9 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       // (la bouche : ouverte par la caméra, ou par la voix — tenue 90 ms au moins, pour ne pas clignoter)
       const micro = niveauMicro();
       const voix = micro.rms;
-      const ouvrir = !perdu && (bouche > 0.14 || voix > 0.045);
+      const ouvrir = !perdu && ((!filme && bouche > 0.14) || voix > 0.045);
       // (les morceaux du visage : leurs poids voulus, rejoints en douceur entre deux lectures — les yeux plus vite)
-      const voulus = perdu ? {} : poidsDuVisage(formes, Math.max(0, Math.min(1, (voix - 0.012) / 0.09)), micro.clair);
+      const voulus = perdu ? {} : poidsDuVisage(filme ? { eyeBlinkLeft: cligne, eyeBlinkRight: cligne } : formes, Math.max(0, Math.min(1, (voix - 0.012) / 0.09)), micro.clair);
       for (const k of Object.keys({ ...voulus, ...poids }) as Couche[]) {
         const rapide = k === "yeux" || k === "clin-g" || k === "clin-d";
         poids[k] = vers(poids[k] ?? 0, voulus[k] ?? 0, rapide ? 0.7 : 0.4);
@@ -416,7 +479,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         boucheOuverte = ouvrir;
         boucheDepuis = maintenant;
       }
-      const e = perdu ? null : courante;
+      const e = perdu || filme ? null : courante;
 
       ctx.save();
       ctx.fillStyle = "#14121a";
@@ -438,7 +501,21 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         // (📷 le vrai décor : l'image de la caméra sans la personne, et sa figurine à sa place)
         const cam = camera.current;
         const cadre = lieuRef.current === "ici" && decorRef.current && cam ? decorRef.current.dessiner(ctx, cam) : null;
-        if (cadre) {
+        if (filme && cam && cam.videoWidth) {
+          // (l'image de la caméra de derrière, telle quelle — pas en miroir —, et sa figurine au milieu)
+          const ec = Math.max(W / cam.videoWidth, H / cam.videoHeight);
+          ctx.drawImage(cam, (W - cam.videoWidth * ec) / 2, (H - cam.videoHeight * ec) / 2, cam.videoWidth * ec, cam.videoHeight * ec);
+          const vis = visage.current;
+          const habituelle = images.current.tete;
+          const tete = vis && habituelle ? vis.composer(habituelle, poids, true, lacet) : (boucheOuverte ? images.current.parle : null) ?? habituelle;
+          place.x = W / 2;
+          const posture = postureRef.current === "auto" ? (deboutPret.current ? "debout" : "assise") : postureRef.current;
+          if (posture !== postureVue.current) {
+            postureVue.current = posture;
+            setPostureAffichee(posture);
+          }
+          poser(tete, roulis, posture, pres ? "milieu" : "large");
+        } else if (cadre) {
           const vis = visage.current;
           const entiere = e && e !== "sourire" ? images.current[`e:${e}`] : null;
           const habituelle = images.current.tete;
@@ -542,7 +619,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       if (fini) return;
       r = requestAnimationFrame(tour);
       const maintenant = performance.now();
-      if (suivi.current && camera.current) suivi.current.envoyer(camera.current);
+      if (suivi.current && camera.current && lieuRef.current !== "lieu") suivi.current.envoyer(camera.current);
       dessiner(maintenant);
       images_++;
       if (maintenant - fenetre >= 1000) {
@@ -776,7 +853,11 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
 
         {etat === "on" && (
           <div className="ev-haut">
-            <span className={mesures.vu ? "ev-pastille" : "ev-pastille ev-perdu"}>{mesures.vu ? `👀 ${mesures.suivi.toFixed(0)} i/s` : "Je ne te vois plus"}</span>
+            {lieu === "lieu" ? (
+              <span className="ev-pastille">🎙 ta voix fait parler</span>
+            ) : (
+              <span className={mesures.vu ? "ev-pastille" : "ev-pastille ev-perdu"}>{mesures.vu ? `👀 ${mesures.suivi.toFixed(0)} i/s` : "Je ne te vois plus"}</span>
+            )}
             {expression && <span className="ev-pastille">{EMOJI[expression]}</span>}
             {enreg && <span className="ev-pastille ev-rec">● {Math.floor(enreg.t)} s / {dureeMax}</span>}
           </div>
@@ -828,11 +909,16 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             <button type="button" className={lieu === "ici" ? "ev-petit ev-choisi" : "ev-petit"} onClick={() => setLieu("ici")}>
               📷 Là où je suis
             </button>
-            {lieu === "ici" && (
+            <button type="button" className={lieu === "lieu" ? "ev-petit ev-choisi" : "ev-petit"} onClick={() => setLieu("lieu")}>
+              🎥 Filmer un lieu
+            </button>
+            {lieu !== "piece" && (
               <>
-                <button type="button" className="ev-petit" onClick={fondVide} disabled={compte > 0}>
-                  {compte > 0 ? `Sors du cadre… ${compte}` : "📸 Fond vide"}
-                </button>
+                {lieu === "ici" && (
+                  <button type="button" className="ev-petit" onClick={fondVide} disabled={compte > 0}>
+                    {compte > 0 ? `Sors du cadre… ${compte}` : "📸 Fond vide"}
+                  </button>
+                )}
                 <button type="button" className="ev-petit" onClick={() => setPosture((p) => (p === "auto" ? "assise" : p === "assise" ? "debout" : "auto"))}>
                   {posture === "auto" ? `✨ Auto (${postureAffichee === "debout" ? "debout" : "assise"})` : posture === "assise" ? "🪑 Assise" : "🧍 Debout"}
                 </button>
@@ -843,6 +929,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         {lieu === "ici" && !decorImpossible && !decorNet && etat === "on" && !enreg && (
           <p className="ev-conseil">Pour disparaître vraiment : pose le téléphone et sors du cadre deux secondes, le vrai décor se garde tout seul.</p>
         )}
+        {lieu === "lieu" && etat === "on" && !enreg && !camDerriere && <p className="ev-conseil">La caméra de derrière ne s’ouvre pas ici : c’est celle de devant qui filme.</p>}
         {lieu === "ici" && decorImpossible && <p className="ev-erreur">Le vrai décor ne marche pas sur ce téléphone (le détourage n’a pas pu démarrer).</p>}
         {etat === "on" && !film && (
           <div className="ev-bas">
