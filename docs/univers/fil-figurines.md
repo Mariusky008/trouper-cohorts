@@ -26,6 +26,8 @@ La maquette : https://claude.ai/artifact/BTGsCDeC2vkmqMQToMQSHG. Il l'a validée
 - **Au début**, les vidéos de figurines se glissent aussi dans le fil principal (une toutes les 3 ou 4 vidéos), celles des
   proches et de la maison d'abord, avec l'étiquette « 🎭 Une figurine de ta maison ». On arrête quand l'onglet tient seul.
 - **Jamais d'onglet vide** : tant qu'il n'y a aucune vidéo de figurine du jour, l'onglet ne s'affiche pas.
+- **Le décor** (décidé le 3 décembre 2026) : « 🏠 Ma pièce » par défaut ; « 📷 Là où je suis » en option, avec le conseil
+  « 📸 Fond vide » (téléphone posé). Pas de traitement de la vidéo côté serveur pour l'instant.
 - **Qui voit** : sa maison (les adultes entre eux, les 15-17 ans entre eux, comme les salons).
 
 Les propositions de la maquette (nom « Figurines », 15 à 60 s, conversation linéaire, une toutes les 3 ou 4 vidéos) sont
