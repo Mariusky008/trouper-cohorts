@@ -122,5 +122,19 @@ ok(sorte(F.filAvecAutour([], [seance("Léa")], null)).join() === "S:Léa", "aucu
 ok(F.filAvecAutour(fil, ["a", "b", "c", "d", "e"].map((x) => seance(x)), null).filter((x) => x.sorte === "seance").length === F.SEANCES_DANS_LE_FIL, `${F.SEANCES_DANS_LE_FIL} séances au plus`);
 ok(sorte(F.filAvecAutour(fil, [], null)).join() === ids.join(), "rien autour : les vidéos seules");
 
+// ═══ 🎯 LES 40 VIDÉOS DU JOUR (phase 1, 3 décembre 2026) ═══
+const grand = {};
+for (const t of ["humour", "foot", "cuisine", "animaux", "musique"]) grand[t] = Array.from({ length: 15 }, (_, i) => v(`${t}-${i}`, 1000 - i));
+grand.foot.push(v("humour-0", 5));
+const j40 = F.videosDuJour(grand);
+const tous40 = Object.values(j40).flat();
+ok(tous40.length === F.VIDEOS_DU_JOUR && new Set(tous40.map((x) => x.id)).size === tous40.length, `quarante vidéos, chacune une fois (${tous40.length})`);
+ok(Object.values(j40).every((l) => l.length === 8) && j40.humour[0].id === "humour-0" && j40.humour[7].id === "humour-7", "les thèmes à tour de rôle, chacun par vues décroissantes (8 × 5)");
+ok(JSON.stringify(F.videosDuJour(grand)) === JSON.stringify(j40), "le même calcul pour toute la maison");
+const peu = F.videosDuJour({ humour: [v("h1", 3), v("h2", 2)], foot: [v("f1", 10)] });
+ok(Object.values(peu).flat().length === 3, "moins de quarante dans la sélection : toutes");
+const filDuJour = F.ordreDesVideos({ parTheme: j40, passions: ["cuisine"], aimees: {} });
+ok(filDuJour.length === 40 && filDuJour.every((c) => tous40.some((x) => x.id === c.id)), "le fil de chacun : ces quarante, dans son ordre");
+
 console.log(echecs ? `\n${echecs} échec(s).` : "\nL'ordre du fil des vidéos : tout est bon.");
 process.exit(echecs ? 1 : 0);

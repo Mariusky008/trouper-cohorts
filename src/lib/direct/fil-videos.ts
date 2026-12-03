@@ -276,6 +276,35 @@ export function ordreDesVideos(o: { parTheme: Partial<Record<IdTheme, VideoDuFil
   return fil;
 }
 
+/**
+ * 🎯 LES 40 VIDÉOS DU JOUR (phase 1 de `docs/univers/suite.md`, 3 décembre 2026). La frise, les camps et les duels ont
+ * besoin de monde sur les mêmes vidéos : chaque maison (adultes, 15-17 ans) a les mêmes quarante vidéos dans la journée,
+ * prises dans la sélection de la nuit, les thèmes à tour de rôle (dans l'ordre du catalogue), chacun par vues
+ * décroissantes. Le même calcul pour tous : seul l'ordre du fil change d'une personne à l'autre (`ordreDesVideos`).
+ */
+export const VIDEOS_DU_JOUR = 40;
+export function videosDuJour<V extends VideoDuFil>(parTheme: Partial<Record<IdTheme, V[]>>, n: number = VIDEOS_DU_JOUR): Partial<Record<IdTheme, V[]>> {
+  const vues = (v: V) => (typeof v.vues === "number" ? v.vues : -1);
+  const deja = new Set<string>();
+  const listes = THEMES_DECOUVRIR.map((t) => ({
+    id: t.id,
+    l: (parTheme[t.id] ?? []).filter((v) => v?.id).sort((a, b) => vues(b) - vues(a) || a.id.localeCompare(b.id)),
+  }));
+  const gardees: Partial<Record<IdTheme, V[]>> = {};
+  let pris = 0;
+  for (let i = 0; pris < n && listes.some((x) => i < x.l.length); i++) {
+    for (const { id, l } of listes) {
+      if (pris >= n) break;
+      const v = l[i];
+      if (!v || deja.has(v.id)) continue;
+      deja.add(v.id);
+      (gardees[id] ??= []).push(v);
+      pris++;
+    }
+  }
+  return gardees;
+}
+
 /** Les thèmes du filtre : ses passions d'abord, puis les autres qui ont des vidéos aujourd'hui. */
 export function themesDuFiltre(cartes: CarteVideo[], passions: IdTheme[]): IdTheme[] {
   const avec = new Set(cartes.map((c) => c.theme));
