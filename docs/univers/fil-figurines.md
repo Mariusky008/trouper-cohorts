@@ -36,7 +36,8 @@ retenues avec la validation.
 | Lot | Contenu | État |
 | --- | --- | --- |
 | F1 | Publier sa vidéo : la caméra « Créer » (`/collection/creer-video`), les sujets, le dépôt, le contrôle, la table | fait (section 4) |
-| F2 | L'onglet Figurines dans Découvrir, « ＋ Créer », la vidéo en plein écran, la salle | à faire |
+| F2 | L'onglet Figurines dans Découvrir, « ＋ Créer », la vidéo en grand, une par écran | fait (section 5) |
+| F2b | La salle d'une vidéo de figurine (réactions à la seconde, camps, duel) | à faire |
 | F3 | Répondre en vidéo, la conversation à la suite, la notification | à faire |
 | F4 | Les vidéos de figurines glissées dans le fil principal | à faire |
 
@@ -60,7 +61,25 @@ retenues avec la validation.
   en production et en préproduction. Tant qu'elle ne l'est pas, rien ne casse : le fil est vide et « Publier » répond
   « Les vidéos de figurines arrivent bientôt ».
 
-## 5. Ce qui coûte
+## 5. Le lot F2 : l'onglet
+
+- **Dans la barre des thèmes** (`fil-videos.tsx`, `fil-figurines.tsx`), qui reste collée en haut : « ＋ Créer » en tête
+  (pour qui a sa figurine), qui ouvre `/collection/creer-video`, puis « Tout », « 🎭 Figurines », les thèmes. On n'a pas
+  ajouté une deuxième barre : le fil garde sa place (« Quoi de neuf ? » au-dessus, la barre collée sous celle de l'appli,
+  les thèmes en colonne sur un ordinateur). « 🎭 Figurines » n'apparaît que s'il y a au moins une vidéo (jamais d'onglet
+  vide) ; « ＋ Créer » est toujours là, sinon personne ne pourrait publier la première. Un thème ou « Tout » ramène aux
+  vidéos du jour.
+- **La liste est lue une fois**, un peu après l'ouverture du fil ; relue en revenant sur l'onglet, deux minutes après au
+  plus tôt. Jamais en boucle.
+- **Une vidéo par écran**, on glisse pour la suivante (aimantée). Elle ne se télécharge qu'une fois à l'écran
+  (`preload="none"`, sa vignette avant), joue quand elle est aux trois cinquièmes visible, s'arrête sinon. Sans le son au
+  départ (« 🔇 Touche pour le son ») ; le son mis reste pour la visite ; ensuite un toucher met en pause.
+- **Dessus** : la tête de l'auteur, son prénom (« Toi » pour la sienne), depuis quand, la question du jour s'il en a
+  choisi une ; la sienne : « 🗑 Effacer » (deux touchers).
+- **Après une publication**, « Retour à Découvrir » ouvre l'onglet Figurines (`/collection?figurines=1#decouvrir`).
+- En bas de la liste : « C'est tout pour aujourd'hui » et « ＋ Créer ma vidéo ».
+
+## 6. Ce qui coûte
 
 Chaque vidéo regardée est téléchargée depuis Supabase (la sortie du stockage, qui a déjà coupé le service le 19 novembre
 2026). D'où le débit bas, la vidéo qui ne se charge qu'à l'écran (lot F2), et les adresses signées gardées 24 h (le
