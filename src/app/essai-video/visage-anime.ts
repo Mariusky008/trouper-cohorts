@@ -152,7 +152,7 @@ function morceau(img: CanvasImageSource, l: number, h: number, m: HTMLCanvasElem
 
 export type VisageAnime = {
   /** sa tête du moment : `base` (l'habituelle ou une expression entière), les morceaux selon `poids`, et le relief (`tourne` : -1 à 1) */
-  composer: (base: HTMLImageElement, poids: Poids, avecMorceaux: boolean, tourne: number) => HTMLCanvasElement;
+  composer: (base: CanvasImageSource, poids: Poids, avecMorceaux: boolean, tourne: number) => HTMLCanvasElement;
   couches: Couche[];
   /** les zones viennent des points du visage de la figurine (sinon : des différences entre ses têtes) */
   parLesPoints: boolean;

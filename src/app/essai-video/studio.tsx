@@ -120,7 +120,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
   /** sur sa tête habituelle (en pixels) : le milieu des yeux, et la largeur du visage (d'une joue à l'autre) */
   const teteRepere = useRef<{ mx: number; my: number; d: number } | null>(null);
   /** sa figurine debout, sans sa tête, et sur elle : le milieu des yeux et la largeur du visage (en pixels) */
-  const deboutPret = useRef<{ img: HTMLCanvasElement; mx: number; my: number; d: number } | null>(null);
+  const deboutPret = useRef<{ img: HTMLCanvasElement; entiere: HTMLImageElement; mx: number; my: number; d: number } | null>(null);
   const postureVue = useRef<"assise" | "debout">("assise");
   const [postureAffichee, setPostureAffichee] = useState<"assise" | "debout">("assise");
   const recevoir = useRef<((l: Lecture | null, ms: number, masque?: Masque | null) => void) | null>(null);
@@ -263,7 +263,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       x3.drawImage(db, 0, 0);
       x3.globalCompositeOperation = "destination-out";
       x3.fillRect(0, 0, dl, menton[1] - (menton[1] - front[1]) * 0.25);
-      deboutPret.current = { img: sansTete, mx: (g2[0] + d2[0]) / 2, my: (g2[1] + d2[1]) / 2, d: Math.hypot(j2b[0] - j1b[0], j2b[1] - j1b[1]) };
+      deboutPret.current = { img: sansTete, entiere: db, mx: (g2[0] + d2[0]) / 2, my: (g2[1] + d2[1]) / 2, d: Math.hypot(j2b[0] - j1b[0], j2b[1] - j1b[1]) };
     };
     void Promise.all(Object.entries(srcs).map(async ([k, s]) => [k, await chargerImage(s)] as const)).then((l) => {
       if (fini) return;
@@ -311,6 +311,10 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     const t0 = performance.now();
 
     let formes: Record<string, number> = {};
+    // (une tête vide : composée dessus, il ne reste que les morceaux du visage animé)
+    const rien = document.createElement("canvas");
+    rien.width = 1;
+    rien.height = 1;
     let clin = 2;
     let pointsVus: [number, number][] | null = null;
     const place = { x: W / 2, y: H * 0.35, d: 0, fh: 0 };
@@ -360,19 +364,23 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       const large = mode !== "visage";
       const xLarge = Math.max(W * 0.25, Math.min(W * 0.75, place.x));
       if (posture === "debout" && db && rep) {
+        // (debout, elle garde SA tête — la tête assise a la main au menton : trois bras, et un cou qui ne raccorde pas ;
+        // seuls les morceaux du visage animé — yeux, bouche, sourcils — viennent s'y poser, à la place de ses yeux)
         const e = mode === "milieu" ? (H * 1.3) / db.img.height : large ? (H * 0.78) / db.img.height : (place.d * GRANDE) / db.d;
         const [yx, yy] = mode === "milieu" ? [xLarge, H * 0.3] : large ? [xLarge, H * 0.97 - (db.img.height - db.my) * e] : [place.x, place.y];
-        ctx.drawImage(db.img, yx - db.mx * e, yy - db.my * e, db.img.width * e, db.img.height * e);
+        // (elle se balance un peu, toute entière, autour de ses pieds)
+        const pieds = yy + (db.img.height - db.my) * e;
+        ctx.translate(yx, pieds);
+        ctx.rotate(roulis * 0.12);
+        ctx.translate(-yx, -pieds);
+        ctx.drawImage(db.entiere, yx - db.mx * e, yy - db.my * e, db.img.width * e, db.img.height * e);
         ctx.shadowColor = "transparent";
-        if (tete) {
+        const vis = visage.current;
+        if (vis) {
           const s = (e * db.d) / rep.d;
-          // (elle penche autour de son cou, pas de ses yeux : la tête reste sur le corps)
-          const cou = db.d * e * 0.8;
-          ctx.translate(yx, yy + cou);
-          ctx.rotate(roulis * 0.6);
-          ctx.translate(0, -cou);
+          ctx.translate(yx, yy);
           ctx.scale(s, s);
-          ctx.drawImage(tete, -rep.mx, -rep.my);
+          ctx.drawImage(vis.composer(rien, poids, true, 0), -rep.mx, -rep.my);
         }
       } else {
         const v = fig.v;
