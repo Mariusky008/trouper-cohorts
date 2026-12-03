@@ -17,6 +17,7 @@
  */
 import type { Frise } from "./frise";
 import type { PancarteVue } from "./pancarte";
+import type { CampsVus } from "./camps";
 import { THEMES_DECOUVRIR, themeDe, type IdTheme } from "./decouvrir";
 import type { JeuVu } from "./jeux-salon";
 import { GESTES_SALON, REACTIONS_SALON, type CleGeste, type CleReaction } from "./salons-ouverts";
@@ -84,6 +85,8 @@ export type DetailsVideo = {
   frise?: Frise;
   /** 🪧 (phase 1, P3) les pancartes plantées à leur seconde (la mienne comprise) */
   pancartes?: PancarteVue[];
+  /** ⚖️ (phase 1, P4) les camps de son thème (s'il en a), en têtes ; le mien */
+  camps?: CampsVus;
 };
 
 // ─── 🛋️ LA SALLE DE LA VIDÉO, EN DIRECT (lot FV2) ───

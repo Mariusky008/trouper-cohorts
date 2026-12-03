@@ -82,6 +82,7 @@ import {
 import { MOTIFS_SIGNALEMENT, PHRASES_SALONS as PS } from "@/lib/direct/salons-ouverts";
 import { PHRASES_BONJOUR } from "@/lib/direct/bonjour";
 import { FRISE, PHRASES_FRISE, type Frise } from "@/lib/direct/frise";
+import { PHRASES_CAMPS, finDeLaVideo, type CampsVus } from "@/lib/direct/camps";
 import { PANCARTE, PHRASES_PANCARTE, quandPlantee, type PancarteVue } from "@/lib/direct/pancarte";
 import { PHRASES_MOTS as PMOTS, type MotDeQuelquun } from "@/lib/direct/mots-video";
 
@@ -986,6 +987,9 @@ function Carte({
   const [planter, setPlanter] = useState<{ t: number } | null>(null);
   const [textePancarte, setTextePancarte] = useState("");
   const [levee, setLevee] = useState<(PancarteVue & { k: number }) | null>(null);
+  // ⚖️ (phase 1, P4) l'écran des camps : il arrive tout seul à la fin de la vidéo (une fois), ou d'un toucher sur le ⚡
+  const [ecranCamps, setEcranCamps] = useState(false);
+  const campsMontres = useRef(false);
   const lever = useCallback((x: PancarteVue) => {
     const k = ++numero;
     setLevee({ ...x, k });
@@ -1098,6 +1102,11 @@ function Carte({
     ecouter(c.id, (t) => {
       const avant = dernier.current;
       dernier.current = t;
+      // (⚖️ la vidéo se termine : la carte se retourne sur la question de son thème, une fois)
+      if (!campsMontres.current && detailsRef.current?.camps && finDeLaVideo(avant, t, c.duree)) {
+        campsMontres.current = true;
+        setEcranCamps(true);
+      }
       // (la première seconde vue, un saut, ou la vidéo qui recommence : on repart d'ici, sans rafale)
       if (avant === null || t < avant - 0.5 || t - avant > 3) {
         ditsALInstant.current.clear();
@@ -1117,7 +1126,7 @@ function Carte({
       for (const pc of x.pancartes ?? []) if (pc.t > avant && pc.t <= t) lever(pc);
     });
     return () => ecouter(c.id, null);
-  }, [c.id, ecouter, pop, dire, montrerTete, lever]);
+  }, [c.id, c.duree, ecouter, pop, dire, montrerTete, lever]);
 
   // 🔴 (lot FV2) ce qui se passe dans la salle, en direct : leurs réactions et leurs mots, tout de suite
   useEffect(() => {
@@ -1248,6 +1257,17 @@ function Carte({
     marquerDedans(c.id);
     majDetails(c.id, (x) => ({ ...x, pancartes: [...(x.pancartes ?? []).filter((y) => !y.moi), pc].sort((a, b) => a.t - b.t) }));
     lever(pc);
+  };
+  const choisirMonCamp = async (camp: 1 | 2) => {
+    if (invite) return invite();
+    if (occupe) return;
+    setOccupe(true);
+    const r = await appeler<{ camps?: CampsVus }>(ROUTE, { action: "camp", id: c.id, camp });
+    setOccupe(false);
+    const cv = r.j.camps;
+    if (!r.ok || !cv) return setNote(r.j.error ?? P.panne);
+    marquerDedans(c.id);
+    majDetails(c.id, (x) => ({ ...x, camps: cv }));
   };
   const enleverPancarte = async (x: PancarteVue) => {
     setLevee(null);
@@ -1453,7 +1473,46 @@ function Carte({
         <img className="fv-vignette" src={vignetteYouTube(c.id)} alt="" loading="lazy" draggable={false} />
         <ApercuVideo id={c.id} />
         {/* (⚡ phase 1, P2 : la frise des moments sur la barre de lecture, et le bandeau des premières secondes) */}
-        {(d?.frise || d?.pancartes?.length) && c.duree > 0 && <FriseDuFil id={c.id} duree={c.duree} frise={d.frise ?? null} pancartes={d.pancartes ?? []} avant={d.avant} />}
+        {(d?.frise || d?.pancartes?.length) && c.duree > 0 && <FriseDuFil id={c.id} duree={c.duree} frise={d.frise ?? null} pancartes={d.pancartes ?? []} avant={d.avant} onEclair={d.camps ? () => setEcranCamps(true) : undefined} />}
+        {ecranCamps && d?.camps && (
+          <div className="fv-camps" data-camps={d.camps.mien ?? 0}>
+            <p className="fv-camps-tete">
+              <b>{PHRASES_CAMPS.terminee}</b>
+              {d.frise?.fort && <span> · {PHRASES_CAMPS.divise(d.frise.fort.t)}</span>}
+            </p>
+            <p className="fv-camps-question" data-camps-question>
+              {d.camps.question}
+            </p>
+            <div className="fv-camps-cotes">
+              {d.camps.cotes.map((cote, i) => {
+                const n = (i + 1) as 1 | 2;
+                return (
+                  <button key={n} type="button" className={`fv-camp${d.camps?.mien === n ? " mien" : ""}`} data-camp={n} aria-pressed={d.camps?.mien === n} aria-label={PHRASES_CAMPS.choisir(cote.texte)} disabled={occupe} onClick={() => void choisirMonCamp(n)}>
+                    <span className="fv-camp-e">{cote.e}</span>
+                    <span className="fv-camp-texte">{cote.texte}</span>
+                    <span className="fv-camp-tetes" data-camp-tetes>
+                      {cote.qui.map((x) => (
+                        <span key={x.q} className={x.proche ? "proche" : x.moi ? "toi" : undefined} title={x.prenom}>
+                          <Tete src={x.figurine} prenom={x.prenom} />
+                        </span>
+                      ))}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {d.camps.mien ? (
+              <p className="fv-camps-rejoint" data-camps-rejoint>
+                {PHRASES_CAMPS.rejoint}
+              </p>
+            ) : (
+              !d.camps.cotes.some((x) => x.qui.length) && <p className="fv-camps-rejoint">{PHRASES_CAMPS.personne}</p>
+            )}
+            <button type="button" className="fv-camps-fermer" data-camps-fermer onClick={() => setEcranCamps(false)}>
+              {PHRASES_CAMPS.plusTard}
+            </button>
+          </div>
+        )}
         {levee && (
           <div key={levee.k} className={`fv-pancarte${levee.proche ? " proche" : ""}`} data-pancarte={levee.t}>
             <p className="fv-pancarte-panneau" data-pancarte-texte>
@@ -2268,12 +2327,15 @@ function Attente() {
  * repères aux secondes où les gens ont réagi (on voit où, jamais ce qui s'y passe). Pendant les premières secondes, le
  * moment qui divise le plus est annoncé, avec les têtes des deux côtés (seulement celles qu'on connaît), puis s'efface.
  */
-function FriseDuFil({ id, duree, frise, pancartes, avant }: { id: string; duree: number; frise: Frise | null; pancartes: PancarteVue[]; avant: DetailsVideo["avant"] }) {
+function FriseDuFil({ id, duree, frise, pancartes, avant, onEclair }: { id: string; duree: number; frise: Frise | null; pancartes: PancarteVue[]; avant: DetailsVideo["avant"]; onEclair?: () => void }) {
+  // (⚖️ phase 1, P4 : le ⚡ se touche, une fois le passage vu — il ouvre les camps)
+  const [vuJusqua, setVuJusqua] = useState(0);
   const [t, setT] = useState<number | null>(null);
   useEffect(() => {
     const h = window.setInterval(() => {
       const s = secondeDeLApercu(id);
       setT((x) => (s === null ? x : Math.floor(s * 2) / 2));
+      if (s !== null) setVuJusqua((v) => Math.max(v, s));
     }, 500);
     return () => window.clearInterval(h);
   }, [id]);
@@ -2307,11 +2369,17 @@ function FriseDuFil({ id, duree, frise, pancartes, avant }: { id: string; duree:
       )}
       <div className="fv-frise" data-frise={reperes.length} aria-label={PHRASES_FRISE.barre}>
         <span className="fv-frise-lu" style={{ width: t === null ? 0 : pct(t) }} />
-        {reperes.map((r) => (
+        {reperes.map((r) =>
+          onEclair && "divise" in r && r.divise && vuJusqua >= r.t ? (
+            <button key={r.t} type="button" className="fv-frise-repere divise touchable" style={{ left: pct(r.t) }} data-repere={r.e} data-eclair-camps aria-label={PHRASES_CAMPS.ouvrir} onClick={onEclair}>
+              {r.e}
+            </button>
+          ) : (
           <span key={r.t} className={`fv-frise-repere${"divise" in r && r.divise ? " divise" : ""}`} style={{ left: pct(r.t) }} data-repere={r.e} title={PHRASES_FRISE.repere(r.e, r.t)}>
             {r.e}
           </span>
-        ))}
+          ),
+        )}
       </div>
     </>
   );
@@ -2482,6 +2550,23 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-frise-repere.divise{font-size:16px}
 .fv-frise-bandeau{position:absolute;left:10px;right:10px;top:10px;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:14px;background:rgba(10,10,20,.72);color:#fff;font-size:13px;font-weight:700;pointer-events:none;z-index:3;animation:fv-frise-entre .35s ease-out}
 .fv-frise-cote{display:inline-flex;align-items:center;gap:2px}
+.fv-frise-repere.touchable{pointer-events:auto;border:0;background:transparent;padding:6px;margin-bottom:-6px;cursor:pointer;color:inherit}
+/* ⚖️ (phase 1, P4) l'écran des camps : la carte se retourne sur la dernière image */
+.fv-camps{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,4,9,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#FBF3EA;text-align:center;animation:fv-camps-retourne .45s ease-out}
+.fv-camps-tete{margin:0;font-size:12.5px;opacity:.85}
+.fv-camps-question{margin:0;font-size:21px;font-weight:900;letter-spacing:-.01em}
+.fv-camps-cotes{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:420px}
+.fv-camp{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:16px;border:2px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;font:inherit;cursor:pointer;min-width:0}
+.fv-camp.mien{border-color:#FF2E9A;background:rgba(255,46,154,.16)}
+.fv-camp-e{font-size:30px;line-height:1}
+.fv-camp-texte{font-size:14px;font-weight:800}
+.fv-camp-tetes{display:flex;justify-content:center;flex-wrap:wrap;min-height:26px}
+.fv-camp-tetes span{margin:0 -4px}
+.fv-camp-tetes .fv-rond{width:26px;height:26px;border:2px solid #0B0409}
+.fv-camp-tetes .proche .fv-rond{border-color:#FF2E9A}
+.fv-camps-rejoint{margin:0;font-size:13.5px;font-weight:700}
+.fv-camps-fermer{border:0;background:transparent;color:rgba(255,255,255,.7);font:inherit;font-size:13px;text-decoration:underline;padding:6px;cursor:pointer}
+@keyframes fv-camps-retourne{from{opacity:0;transform:perspective(600px) rotateY(-40deg)}to{opacity:1;transform:none}}
 /* 🪧 (phase 1, P3) la pancarte plantée à la seconde : sa figurine la lève, en bas à gauche de la vidéo */
 .fv-pancarte{position:absolute;left:12px;bottom:22px;z-index:4;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:70%;animation:fv-pancarte-leve .45s cubic-bezier(.2,1.4,.4,1)}
 .fv-pancarte-panneau{margin:0;padding:8px 12px;border-radius:6px;background:#FFF6DC;color:#1B1020;font-size:18px;font-weight:900;line-height:1.15;letter-spacing:-.01em;box-shadow:0 3px 0 #C9A96B,0 6px 14px rgba(0,0,0,.45);transform:rotate(-2deg);word-break:break-word}
@@ -2647,5 +2732,5 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-filtres button[aria-pressed="true"]{background:#FF2E9A;color:#fff}
 }
 @media (prefers-reduced-motion:reduce){.fv-carte.pleine{animation:none}.fv.fv-plein{transition:none}}
-@media (prefers-reduced-motion:reduce){.fv-envoi,.fv-envoi-temps,.fv-pancarte,.fv-planter.clignote .fv-rond,.fv-pop,.fv-dit,.fv-attente-tele::before,.fv-attente-tele b,.fv-attente-siege i,.fv-direct::before,.fv-gradin,.fv-parole,.fv-devant-fig{animation:none}}
+@media (prefers-reduced-motion:reduce){.fv-envoi,.fv-envoi-temps,.fv-pancarte,.fv-camps,.fv-planter.clignote .fv-rond,.fv-pop,.fv-dit,.fv-attente-tele::before,.fv-attente-tele b,.fv-attente-siege i,.fv-direct::before,.fv-gradin,.fv-parole,.fv-devant-fig{animation:none}}
 `;
