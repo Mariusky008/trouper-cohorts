@@ -5,6 +5,12 @@
  * garde la réponse quelques secondes sur ce serveur. Ce qui l'écrit l'oublie aussitôt (`oublier`).
  */
 const MAX = 5000;
+/**
+ * (sur le faux Supabase des essais, qui repart neuf à chaque essai avec d'autres fichiers aux mêmes chemins, une mémoire
+ * de plusieurs minutes servirait ceux de l'essai d'avant : `garde(ms)` y vaut 0, on relit toujours)
+ */
+const SUR_LES_ESSAIS = /^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+export const garde = (ms: number) => (SUR_LES_ESSAIS ? 0 : ms);
 const souvenirs = new Map<string, { fin: number; v: Promise<unknown> }>();
 
 export function souvenu<T>(cle: string, ms: number, lire: () => Promise<T>): Promise<T> {
