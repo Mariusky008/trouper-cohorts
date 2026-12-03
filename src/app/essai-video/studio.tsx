@@ -23,7 +23,7 @@ import { PARTIES_VISAGE } from "@/lib/direct/visage-anime";
 import { creerDecor, type Cadre, type Decor } from "./decor";
 import { poidsDuVisage, preparerVisage, type Couche, type Poids, type VisageAnime } from "./visage-anime";
 import { deposerAvecProgres, videoPourEnvoi } from "@/app/collection/videos";
-import { PHRASES_VIDEOS_FIGURINES, SUJETS_VIDEO, VIDEOS_FIGURINES, questionDuJour, type IdSujet } from "@/lib/direct/videos-figurines";
+import { PHRASES_VIDEOS_FIGURINES, VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
 
 /** 🎭 (lot F1 du fil des figurines) le studio qui publie : le jour (pour la question du jour de chaque sujet). */
 export type Publication = { jour: string; reponse?: { id: string; prenom: string; vignette: string; question?: string } };
@@ -81,7 +81,6 @@ function typeVideo(): string {
 
 export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publication?: Publication }) {
   const dureeMax = publication ? VIDEOS_FIGURINES.dureeMax : DUREE_MAX;
-  const [sujet, setSujet] = useState<IdSujet | null>(null);
   const [pub, setPub] = useState<EtatPublication>({ quoi: "" });
   const [etat, setEtat] = useState<Etat>("pret");
   const [plan, setPlan] = useState<"pres" | "large">("pres");
@@ -697,6 +696,18 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       setEtat("refus");
       return;
     }
+    // (en « Filmer un lieu » d'emblée — « ＋ Créer » —, on ne lit pas le visage, c'est la voix qui fait parler la figurine :
+    // la caméra est prête tout de suite ; le suivi se charge derrière, seulement pour trouver la bouche de sa figurine)
+    if (lieuRef.current === "lieu") {
+      setEtat("on");
+      void ouvrirSuivi((l, ms, m) => recevoir.current?.(l, ms, m))
+        .then((s) => {
+          suivi.current = s;
+          void pretPourLesPoints.current?.(s);
+        })
+        .catch(() => undefined);
+      return;
+    }
     try {
       const s = await ouvrirSuivi((l, ms, m) => recevoir.current?.(l, ms, m));
       suivi.current = s;
@@ -833,7 +844,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     const partie = await deposerAvecProgres(d.seau, d.chemin, d.jeton, lue.blob, (part) => setPub({ quoi: "envoi", part }));
     if (!partie) return setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.partie });
     setPub({ quoi: "controle" });
-    const r = await demanderFil<{ ok?: boolean }>({ action: "publier", id: d.id, type: lue.type, duree, images: lue.images, sujet: publication.reponse ? null : sujet, reponse: publication.reponse?.id ?? null });
+    const r = await demanderFil<{ ok?: boolean }>({ action: "publier", id: d.id, type: lue.type, duree, images: lue.images, sujet: null, reponse: publication.reponse?.id ?? null });
     if (!r.ok) return setPub({ quoi: "erreur", texte: r.error || PHRASES_VIDEOS_FIGURINES.partie });
     setPub({ quoi: "fait" });
   };
@@ -867,7 +878,12 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         <canvas ref={toile} width={W} height={H} className="ev-toile" />
         <video ref={camera} muted playsInline className={voirCamera && etat === "on" ? "ev-cam ev-cam-vue" : "ev-cam"} aria-hidden="true" />
 
-        {etat === "on" && (
+        {etat === "on" && publication && enreg && (
+          <div className="ev-haut">
+            <span className="ev-pastille ev-rec">● {Math.floor(enreg.t)} s / {dureeMax}</span>
+          </div>
+        )}
+        {etat === "on" && !publication && (
           <div className="ev-haut">
             {lieu === "lieu" ? (
               <span className="ev-pastille">🎙 ta voix fait parler</span>
@@ -915,19 +931,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             </span>
           </div>
         )}
-        {publication && !publication.reponse && etat === "on" && !film && !enreg && (
-          <div className="ev-sujet">
-            {sujet && <p className="ev-question">« {questionDuJour(sujet, publication.jour)} »</p>}
-            <div className="ev-sujets">
-              {SUJETS_VIDEO.map((x) => (
-                <button key={x.id} type="button" className={sujet === x.id ? "ev-petit ev-choisi" : "ev-petit"} onClick={() => setSujet((y) => (y === x.id ? null : x.id))}>
-                  {x.emoji} {x.titre}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {etat === "on" && !film && fig.genre === "vivante" && !enreg && (
+        {etat === "on" && !film && fig.genre === "vivante" && !enreg && !publication && (
           <div className="ev-lieux">
             <button type="button" className={lieu === "piece" ? "ev-petit ev-choisi" : "ev-petit"} onClick={() => setLieu("piece")}>
               🏠 Ma pièce
@@ -959,9 +963,13 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         {lieu === "ici" && decorImpossible && <p className="ev-erreur">Le vrai décor ne marche pas sur ce téléphone (le détourage n’a pas pu démarrer).</p>}
         {etat === "on" && !film && (
           <div className="ev-bas">
-            <button type="button" className="ev-petit" onClick={() => setPlan((p) => (p === "pres" ? "large" : "pres"))} disabled={Boolean(enreg)}>
-              {plan === "pres" ? "🔭 Plan large" : "🔍 De près"}
-            </button>
+            {publication ? (
+              <span />
+            ) : (
+              <button type="button" className="ev-petit" onClick={() => setPlan((p) => (p === "pres" ? "large" : "pres"))} disabled={Boolean(enreg)}>
+                {plan === "pres" ? "🔭 Plan large" : "🔍 De près"}
+              </button>
+            )}
             {enreg ? (
               <button type="button" className="ev-rond ev-rond-stop" onClick={arreter} aria-label="Arrêter">
                 ■
@@ -971,9 +979,13 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
                 ●
               </button>
             )}
-            <button type="button" className="ev-petit" onClick={() => setVoirCamera((x) => !x)}>
-              {voirCamera ? "🙈 Cacher ma caméra" : "👁 Ma caméra"}
-            </button>
+            {publication ? (
+              <span />
+            ) : (
+              <button type="button" className="ev-petit" onClick={() => setVoirCamera((x) => !x)}>
+                {voirCamera ? "🙈 Cacher ma caméra" : "👁 Ma caméra"}
+              </button>
+            )}
           </div>
         )}
         {erreurFilm && <p className="ev-erreur">{erreurFilm}</p>}

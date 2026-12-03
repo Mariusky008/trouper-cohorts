@@ -30,7 +30,7 @@ import { bonjourDe } from "./bonjour-serveur";
 import { cleProfil } from "./autour-serveur";
 import { ecritsDeLaVideo, publierEcrit } from "./discussion-video-serveur";
 import { dossierAimees, fichesAimees, fichesAimeesRecentes } from "./fil-aimees-serveur";
-import { souvenu } from "./memoire-courte";
+import { garde, souvenu } from "./memoire-courte";
 import { friseDeLaVideo } from "./frise-serveur";
 import { campsDeLaVideo, choisirCamp } from "./camps-serveur";
 import { effacerPancarte, pancartesDeLaVideo, planterPancarte, signalerPancarte } from "./pancarte-serveur";
@@ -605,7 +605,8 @@ async function laSalle(supabase: Supabase, moi: Habitant, m: MaisonSalons, video
     presences(supabase, d, apres).catch(enSilence("fil · la salle", { regardent: [], dedans: [] } as Presences)),
     evenementsDepuis(supabase, d, Math.max(depuis, maintenant - FIL_PRESENCE.evenementsMs), maintenant - FIL_PRESENCE.evenementsMs).catch(enSilence("fil · ce qui s'est passé", [] as { id: string; f: FicheEvenement }[])),
     mesCaches(supabase, moi.id).catch(() => [] as string[]),
-    prochesDe(supabase, moi.id).catch(enSilence("fil · mes proches", new Set<string>())),
+    // (🚦 3 décembre 2026 : deux fichiers du Storage à chaque pouls de 4 s — ses proches ne changent presque jamais : une minute)
+    souvenu(`proches-salle:${moi.id}`, garde(60_000), () => prochesDe(supabase, moi.id)).catch(enSilence("fil · mes proches", new Set<string>())),
   ]);
   const cachesQ = new Set(caches);
   const dedansFrais = ici.dedans.map((e) => e.q);

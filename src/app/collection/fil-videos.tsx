@@ -2691,7 +2691,7 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-camps-fermer{border:0;background:transparent;color:rgba(255,255,255,.7);font:inherit;font-size:13px;text-decoration:underline;padding:6px;cursor:pointer}
 @keyframes fv-camps-retourne{from{opacity:0;transform:perspective(600px) rotateY(-40deg)}to{opacity:1;transform:none}}
 /* 🪧 (phase 1, P3) la pancarte plantée à la seconde : sa figurine la lève, en bas à gauche de la vidéo */
-.fv-pancarte{position:absolute;left:12px;bottom:22px;z-index:4;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:70%;animation:fv-pancarte-leve .45s cubic-bezier(.2,1.4,.4,1)}
+.fv-pancarte{position:absolute;left:12px;bottom:22px;z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:70%;animation:fv-pancarte-leve .45s cubic-bezier(.2,1.4,.4,1)}
 .fv-pancarte-panneau{margin:0;padding:8px 12px;border-radius:6px;background:#FFF6DC;color:#1B1020;font-size:18px;font-weight:900;line-height:1.15;letter-spacing:-.01em;box-shadow:0 3px 0 #C9A96B,0 6px 14px rgba(0,0,0,.45);transform:rotate(-2deg);word-break:break-word}
 .fv-pancarte.proche .fv-pancarte-panneau{box-shadow:0 3px 0 #FF2E9A,0 6px 14px rgba(0,0,0,.45)}
 .fv-pancarte-qui{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;border-radius:999px;background:rgba(10,10,20,.7);color:#fff;font-size:12px}

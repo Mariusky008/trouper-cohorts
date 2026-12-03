@@ -20,7 +20,9 @@
  */
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis } from "@/lib/jour-paris";
-import { ecrireJson, lireJson } from "./ma-figurine-serveur";
+import { SEAU_FIGURINES, ecrireJson, lireJson } from "./ma-figurine-serveur";
+import { garde, oublier, souvenu } from "./memoire-courte";
+import { lectureAbsente, panneDuStockage, signaler } from "@/lib/signaler";
 import { videoYouTube } from "./tele";
 import { DUREE_MAX, DUREE_MIN, FRAICHEUR_JOURS, MOTS_EXCLUS, THEMES_DECOUVRIR, VIDEOS_PAR_THEME, dureeIso, themeDe, type IdTheme, type SelectionDuJour, type VideoDuJour } from "./decouvrir";
 
@@ -104,11 +106,45 @@ async function retirees(supabase: Supabase): Promise<Set<string>> {
   return new Set(Array.isArray(r.ids) ? r.ids : []);
 }
 
-/** La sélection d'un thème, un jour donné (sinon `null`). */
-export async function lireSelection(supabase: Supabase, jour: string, theme: IdTheme, jeunes: boolean): Promise<SelectionDuJour | null> {
+/** La sélection d'un thème, un jour donné (sinon `null`), relue au Storage : pour ceux qui l'écrivent (ici). */
+async function lireSelectionFraiche(supabase: Supabase, jour: string, theme: IdTheme, jeunes: boolean): Promise<SelectionDuJour | null> {
   const x = await lireJson<Partial<SelectionDuJour>>(supabase, cheminSelection(jour, theme, jeunes)).catch(() => ({}) as Partial<SelectionDuJour>);
-  return Array.isArray(x.videos) ? ({ jour, theme, jeunes, videos: x.videos, le: s(x.le), ...(x.erreur ? { erreur: x.erreur } : {}) } as SelectionDuJour) : null;
+  return enSelection(x, jour, theme, jeunes);
 }
+const enSelection = (x: Partial<SelectionDuJour>, jour: string, theme: IdTheme, jeunes: boolean) =>
+  Array.isArray(x.videos) ? ({ jour, theme, jeunes, videos: x.videos, le: s(x.le), ...(x.erreur ? { erreur: x.erreur } : {}) } as SelectionDuJour) : null;
+
+/**
+ * 🚦 La sélection d'un thème, un jour donné (sinon `null`), pour ceux qui la LISENT : gardée cinq minutes sur ce serveur.
+ * (3 décembre 2026 : les journaux du propriétaire pleins de « Storage 429 too_many_connections ». Le fil relisait les
+ * douze sélections de sa maison — vingt-quatre fichiers avant la sélection de la nuit — à chaque pouls de la salle (4 s),
+ * chaque battement (12 s), chaque réaction, chaque fiche de vidéo, et la télé du jour aussi : des centaines de lectures
+ * du Storage par minute pour des fichiers qui changent une fois par nuit.) Une panne du Storage n'est pas retenue (on
+ * relira) ; un fichier absent l'est (la sélection de la nuit n'est pas encore là). Ce serveur l'oublie quand il l'écrit.
+ */
+const SELECTION_GARDEE_MS = garde(5 * 60_000);
+export async function lireSelection(supabase: Supabase, jour: string, theme: IdTheme, jeunes: boolean): Promise<SelectionDuJour | null> {
+  const chemin = cheminSelection(jour, theme, jeunes);
+  return souvenu(`selection:${chemin}`, SELECTION_GARDEE_MS, async () => {
+    const { data, error } = await supabase.storage.from(SEAU_FIGURINES).download(chemin);
+    if (error) {
+      if (await lectureAbsente(error)) return null;
+      signaler("stockage · lecture", await panneDuStockage(error));
+      throw error;
+    }
+    let x: Partial<SelectionDuJour> = {};
+    try {
+      x = JSON.parse((await data.text()) || "{}") as Partial<SelectionDuJour>;
+    } catch (e) {
+      signaler("stockage · JSON illisible", e);
+    }
+    return enSelection(x, jour, theme, jeunes);
+  }).catch(() => null);
+}
+const ecrireSelection = (supabase: Supabase, chemin: string, x: unknown) => {
+  oublier(`selection:${chemin}`);
+  return ecrireJson(supabase, chemin, x);
+};
 
 /** 🌙 Un thème (ses deux variantes) : ses trois recherches, puis les vidéos qui passent ; ce que l'administrateur a ajouté reste. */
 async function selectionnerUnTheme(supabase: Supabase, jour: string, theme: IdTheme, exclues: Set<string>): Promise<{ theme: IdTheme; jeunes: boolean; n: number; erreur?: string }[]> {
@@ -116,7 +152,7 @@ async function selectionnerUnTheme(supabase: Supabase, jour: string, theme: IdTh
   const depuis = new Date(Date.now() - FRAICHEUR_JOURS * 86400_000).toISOString();
   return Promise.all(
     variantes(theme).map(async (jeunes) => {
-      const avant = await lireSelection(supabase, jour, theme, jeunes);
+      const avant = await lireSelectionFraiche(supabase, jour, theme, jeunes);
       const ajoutees = (avant?.videos ?? []).filter((v) => v.ajoutee && !exclues.has(v.id));
       try {
         // (les trois recherches, mêlées une à une : la première de chacune, puis la deuxième…)
@@ -125,13 +161,13 @@ async function selectionnerUnTheme(supabase: Supabase, jour: string, theme: IdTh
         for (let k = 0; k < 25; k++) for (const l of listes) if (l[k] && !ids.includes(l[k]) && !exclues.has(l[k])) ids.push(l[k]);
         const trouvees = await details(ids);
         const videos = [...ajoutees, ...trouvees.filter((v) => !ajoutees.some((a) => a.id === v.id))].slice(0, VIDEOS_PAR_THEME);
-        await ecrireJson(supabase, cheminSelection(jour, theme, jeunes), { jour, theme, jeunes, videos, le: new Date().toISOString() } satisfies SelectionDuJour);
+        await ecrireSelection(supabase, cheminSelection(jour, theme, jeunes), { jour, theme, jeunes, videos, le: new Date().toISOString() } satisfies SelectionDuJour);
         return { theme, jeunes, n: videos.length };
       } catch (e) {
         // (une panne de YouTube : la sélection d'avant reste ; l'erreur est notée pour la page d'administration)
         const erreur = e instanceof Error ? e.message : String(e);
         console.error("[decouvrir] sélection", theme, jeunes ? "jeunes" : "", erreur);
-        await ecrireJson(supabase, cheminSelection(jour, theme, jeunes), { jour, theme, jeunes, videos: avant?.videos ?? [], le: new Date().toISOString(), erreur: erreur.slice(0, 300) } satisfies SelectionDuJour);
+        await ecrireSelection(supabase, cheminSelection(jour, theme, jeunes), { jour, theme, jeunes, videos: avant?.videos ?? [], le: new Date().toISOString(), erreur: erreur.slice(0, 300) } satisfies SelectionDuJour);
         return { theme, jeunes, n: avant?.videos.length ?? 0, erreur };
       }
     }),
@@ -163,8 +199,8 @@ export async function retirerVideo(supabase: Supabase, jour: string, theme: unkn
   await Promise.all(
     THEMES_DECOUVRIR.flatMap((x) =>
       variantes(x.id).map(async (jeunes) => {
-        const sel = await lireSelection(supabase, jour, x.id, jeunes);
-        if (sel?.videos.some((w) => w.id === v)) await ecrireJson(supabase, cheminSelection(jour, x.id, jeunes), { ...sel, videos: sel.videos.filter((w) => w.id !== v) });
+        const sel = await lireSelectionFraiche(supabase, jour, x.id, jeunes);
+        if (sel?.videos.some((w) => w.id === v)) await ecrireSelection(supabase, cheminSelection(jour, x.id, jeunes), { ...sel, videos: sel.videos.filter((w) => w.id !== v) });
       }),
     ),
   );
@@ -184,10 +220,10 @@ export async function videoRefusee(supabase: Supabase, jour: string, id: unknown
   await Promise.all(
     THEMES_DECOUVRIR.flatMap((x) =>
       variantes(x.id).map(async (jeunes) => {
-        const sel = await lireSelection(supabase, jour, x.id, jeunes);
+        const sel = await lireSelectionFraiche(supabase, jour, x.id, jeunes);
         if (!sel?.videos.some((w) => w.id === v)) return;
         trouvee = true;
-        await ecrireJson(supabase, cheminSelection(jour, x.id, jeunes), { ...sel, videos: sel.videos.filter((w) => w.id !== v) });
+        await ecrireSelection(supabase, cheminSelection(jour, x.id, jeunes), { ...sel, videos: sel.videos.filter((w) => w.id !== v) });
       }),
     ),
   );
@@ -214,8 +250,8 @@ export async function ajouterVideo(supabase: Supabase, jour: string, theme: unkn
   if (!v) return { error: `Cette vidéo ne peut pas passer : introuvable, privée, ne se lit pas ailleurs, hors de ${DUREE_MIN} s à ${DUREE_MAX / 60} min, ou son titre parle d’alcool.`, statut: 422 };
   const video: VideoDuJour = { ...v, ajoutee: true };
   for (const jeunes of variantes(t.id)) {
-    const sel = (await lireSelection(supabase, jour, t.id, jeunes)) ?? { jour, theme: t.id, jeunes, videos: [], le: new Date().toISOString() };
-    await ecrireJson(supabase, cheminSelection(jour, t.id, jeunes), { ...sel, videos: [video, ...sel.videos.filter((w) => w.id !== video.id)].slice(0, VIDEOS_PAR_THEME + 5) });
+    const sel = (await lireSelectionFraiche(supabase, jour, t.id, jeunes)) ?? { jour, theme: t.id, jeunes, videos: [], le: new Date().toISOString() };
+    await ecrireSelection(supabase, cheminSelection(jour, t.id, jeunes), { ...sel, videos: [video, ...sel.videos.filter((w) => w.id !== video.id)].slice(0, VIDEOS_PAR_THEME + 5) });
   }
   return { video };
 }
@@ -223,6 +259,6 @@ export async function ajouterVideo(supabase: Supabase, jour: string, theme: unkn
 /** Pour la page d'administration : chaque thème, ses deux variantes du jour. */
 export async function selectionsDuJour(supabase: Supabase, jour: string): Promise<{ theme: IdTheme; adultes: SelectionDuJour | null; jeunes: SelectionDuJour | null }[]> {
   return Promise.all(
-    THEMES_DECOUVRIR.map(async (t) => ({ theme: t.id, adultes: await lireSelection(supabase, jour, t.id, false), jeunes: t.adultes ? null : await lireSelection(supabase, jour, t.id, true) })),
+    THEMES_DECOUVRIR.map(async (t) => ({ theme: t.id, adultes: await lireSelectionFraiche(supabase, jour, t.id, false), jeunes: t.adultes ? null : await lireSelectionFraiche(supabase, jour, t.id, true) })),
   );
 }
