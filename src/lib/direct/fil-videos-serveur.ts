@@ -22,7 +22,7 @@ import { THEMES_DECOUVRIR, type IdTheme } from "./decouvrir";
 import { randomBytes } from "node:crypto";
 import { after } from "next/server";
 import { mesurer } from "./fil-mesure-serveur";
-import { ecrireJson, lireJson, prenomDe, prochesDe } from "./ma-figurine-serveur";
+import { ecrireJson, lireJson, prenomDe, prochesDe, SEAU_FIGURINES } from "./ma-figurine-serveur";
 import { qui8 } from "./talkie-serveur";
 import { demanderProcheA, exclusion, listerLeSeau, maisonDeMoi, mesCaches, mesReactionsVues, nePlusVoir, noterVuAuSalon, reapparaitDansLesSalons, saFicheVue, signalerHorsSalon, sonProfilDeSalon, spectateursDeLaVideo } from "./salons-ouverts-serveur";
 import { MOTIFS_SIGNALEMENT, PHRASES_SALONS, SPECTATEURS_AVANT, type MaisonSalons } from "./salons-ouverts";
@@ -30,6 +30,7 @@ import { bonjourDe } from "./bonjour-serveur";
 import { cleProfil } from "./autour-serveur";
 import { ecritsDeLaVideo, publierEcrit } from "./discussion-video-serveur";
 import { dossierAimees, fichesAimees, fichesAimeesRecentes } from "./fil-aimees-serveur";
+import { souvenu } from "./memoire-courte";
 import { figurineVivante } from "./expressions-figurine-serveur";
 import type { FigurineVivante } from "./expressions-figurine";
 import { figurineDesSalles } from "./ma-maison-serveur";
@@ -149,11 +150,42 @@ function selectionsDesJours(supabase: Supabase, m: MaisonSalons) {
   };
 }
 
+/** Qui a une fiche ce jour-là (une liste du dossier : une requête au lieu d'une lecture par personne) ; null : on ne sait pas. */
+type QuiAUneFiche = (jour: string) => Promise<Set<string> | null>;
+function quiAUneFiche(supabase: Supabase, m: MaisonSalons): QuiAUneFiche {
+  const deja = new Map<string, Promise<Set<string> | null>>();
+  return (jour) => {
+    if (!deja.has(jour))
+      deja.set(
+        jour,
+        // (une liste refusée : null — on relit alors chaque fiche, comme avant, plutôt que de dire « rien cette semaine »)
+        supabase.storage
+          .from(SEAU_FIGURINES)
+          .list(dossierAimees(jour, m), { limit: 1000 })
+          .then(
+            ({ data, error }) => (error || !Array.isArray(data) || data.length >= 1000 ? null : new Set(data.map((x) => String(x.name ?? "").replace(/\.json$/, "")))),
+            () => null,
+          ),
+      );
+    return deja.get(jour)!;
+  };
+}
+
 /** 👯 Ce qu'il a aimé ces sept derniers jours (ses fiches du jour), la plus récente d'abord, avec le jour. */
-async function aimeesDesJours(supabase: Supabase, m: MaisonSalons, q: string, maintenant: number): Promise<{ h: string; prenom: string; videos: { id: string; le: number; jour: string }[] } | null> {
+async function aimeesDesJours(supabase: Supabase, m: MaisonSalons, q: string, maintenant: number, qui: QuiAUneFiche = quiAUneFiche(supabase, m)): Promise<{ h: string; prenom: string; videos: { id: string; le: number; jour: string }[] } | null> {
   const jour = jourParis(new Date(maintenant));
   const jours = Array.from({ length: PROCHES_ONT_AIME.jours }, (_, k) => (k ? jourAvant(jour, k) : jour));
-  const l = await Promise.all(jours.map(async (j) => ({ j, f: (await fichesAimeesRecentes(supabase, m, [q], j).catch(() => []))[0] })));
+  // (🐢 lot S7, 3 décembre 2026 : jusqu'à 40 proches × 7 jours, une lecture du Storage chacune — 2,5 s. Une liste par jour
+  //  dit qui a une fiche : on ne lit que celles-là. La fiche d'un jour passé ne change plus (on n'écrit que celle
+  //  d'aujourd'hui) : une fois trouvée, ce serveur la garde six heures.)
+  const lire = (j: string) => fichesAimeesRecentes(supabase, m, [q], j);
+  const l = await Promise.all(
+    jours.map(async (j) => {
+      const ici = await qui(j);
+      if (ici && !ici.has(q)) return { j, f: undefined };
+      return { j, f: (await (j === jour ? lire(j) : souvenu(`aime:${j}:${m}:${q}`, 6 * 3600_000, () => lire(j))).catch(() => []))[0] };
+    }),
+  );
   let h = "";
   let prenom = "";
   const vues = new Map<string, { id: string; le: number; jour: string }>();
@@ -179,13 +211,14 @@ export async function mesProchesQuiOntAime(supabase: Supabase, moi: Habitant, ma
   const [proches, caches] = await Promise.all([prochesDe(supabase, moi.id).catch(enSilence("fil · mes proches", new Set<string>())), mesCaches(supabase, moi.id).catch(() => [] as string[])]);
   const cachesQ = new Set(caches);
   const chercher = selectionsDesJours(supabase, m);
+  const qui = quiAUneFiche(supabase, m);
   const l = await Promise.all(
     [...proches]
       .filter((h) => h !== moi.id && !cachesQ.has(qui8(h)))
       .slice(0, 40)
       .map(async (h): Promise<ProcheQuiAAime> => {
         const voit = await reapparaitDansLesSalons(supabase, h).catch(() => false);
-        const a = voit ? await aimeesDesJours(supabase, m, qui8(h), maintenant) : null;
+        const a = voit ? await aimeesDesJours(supabase, m, qui8(h), maintenant, qui) : null;
         const d = a?.videos[0];
         const [figurine, video, prenom] = await Promise.all([
           figurineDesSalles(supabase, h).catch(() => null),
