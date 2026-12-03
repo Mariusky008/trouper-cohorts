@@ -426,6 +426,7 @@ export async function detailsDeLaVideo(supabase: Supabase, moi: Habitant, id: un
     ...(frise ? { frise } : {}),
     ...(pancartes.length ? { pancartes } : {}),
     ...(camps ? { camps } : {}),
+    ...(m === "jeunes" ? { jeunes: true as const } : {}),
   };
   return { details };
 }

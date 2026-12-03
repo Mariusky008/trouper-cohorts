@@ -87,6 +87,8 @@ export type DetailsVideo = {
   pancartes?: PancarteVue[];
   /** ⚖️ (phase 1, P4) les camps de son thème (s'il en a), en têtes ; le mien */
   camps?: CampsVus;
+  /** la maison des 15-17 ans (🛋️ les habitués y parlent plus doucement) */
+  jeunes?: true;
 };
 
 // ─── 🛋️ LA SALLE DE LA VIDÉO, EN DIRECT (lot FV2) ───

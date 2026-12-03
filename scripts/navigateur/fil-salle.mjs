@@ -158,7 +158,9 @@ ok(maFig && maFig.height >= 85, `… sa figurine en grand dans son fauteuil (${M
 ok(await attendre(() => p.evaluate((id) => (window.__yt ?? []).some((x) => x.id === id && x.etat === 1 && !x.parti), V), 3000), "… et la vidéo continue (le même lecteur)");
 await p.screenshot({ path: `${D}/fil-salle-1b-plein-ecran.png` });
 ok((await carte.locator('[data-siege="toi"].la').count()) === 1 && (await carte.locator(".fv-siege.la", { hasText: "Hugo" }).count()) === 1, "elle y est assise (« Toi », là maintenant), et Hugo brille");
-ok((await carte.locator("[data-siege-vide]").count()) >= 4, "les autres fauteuils restent vides (personne d'inventé)");
+// (🛋️ 3 décembre 2026 : les habitués du salon prennent des fauteuils libres — toujours marqués, jamais comptés)
+const habitues = carte.locator("[data-habitue]");
+ok((await carte.locator("[data-siege-vide]").count()) + (await habitues.count()) >= 4 && (await habitues.count()) === (await habitues.filter({ hasText: "Habitué du salon" }).count()), `les autres fauteuils : vides, ou un habitué marqué « Habitué du salon » (${await habitues.count()}) ; aucune vraie personne inventée`);
 ok((await carte.locator("[data-entrer]").innerText()).includes("Replier"), "« Replier ▴ »");
 ok(await attendre(async () => (await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), 5000), "Hugo la voit entrer dans la salle");
 // (🚪 lot FV5, le propriétaire : « la salle s'ouvre mais se referme parfois au bout de 1 ou 2 secondes » — une réponse partie
