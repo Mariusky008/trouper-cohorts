@@ -66,7 +66,7 @@ import { themeDuJour, type EtatDuJour } from "./theme-du-jour";
 import { motInterdit } from "./mots-interdits";
 import { FABRICATIONS_PAR_JOUR, NOM_NEUTRE, NOM_PARLE, fabricationsParJourPourTous, fabriquerUnPas, moteurBranche } from "./ma-figurine-fabrique-serveur";
 import { universPourTous } from "./univers-pour-tous";
-import { estAbsent, signaler } from "@/lib/signaler";
+import { lectureAbsente, panneDuStockage, signaler } from "@/lib/signaler";
 import { lieuDuChemin, pinger } from "./canal-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -140,7 +140,7 @@ export async function telecharger(supabase: Supabase, chemin: string): Promise<B
   const { data, error } = await supabase.storage.from(SEAU_FIGURINES).download(chemin);
   // (🚨 S3 : un fichier absent est normal ; le Storage en panne ne l'est pas — il est signalé, sans le chemin, qui peut
   // porter un identifiant)
-  if (error && !estAbsent(error)) signaler("stockage · lecture", error);
+  if (error && !(await lectureAbsente(error))) signaler("stockage · lecture", await panneDuStockage(error));
   // (🪶 un `….png` rangé en WebP redevient un PNG pour le serveur)
   return error || !data ? null : enPngSiBesoin(chemin, Buffer.from(await data.arrayBuffer()));
 }

@@ -30,6 +30,7 @@ import { bonjourDe } from "./bonjour-serveur";
 import { cleProfil } from "./autour-serveur";
 import { ecritsDeLaVideo, publierEcrit } from "./discussion-video-serveur";
 import { dossierAimees, fichesAimees, fichesAimeesRecentes } from "./fil-aimees-serveur";
+import { souvenu } from "./memoire-courte";
 import { figurineVivante } from "./expressions-figurine-serveur";
 import type { FigurineVivante } from "./expressions-figurine";
 import { figurineDesSalles } from "./ma-maison-serveur";
@@ -153,7 +154,10 @@ function selectionsDesJours(supabase: Supabase, m: MaisonSalons) {
 async function aimeesDesJours(supabase: Supabase, m: MaisonSalons, q: string, maintenant: number): Promise<{ h: string; prenom: string; videos: { id: string; le: number; jour: string }[] } | null> {
   const jour = jourParis(new Date(maintenant));
   const jours = Array.from({ length: PROCHES_ONT_AIME.jours }, (_, k) => (k ? jourAvant(jour, k) : jour));
-  const l = await Promise.all(jours.map(async (j) => ({ j, f: (await fichesAimeesRecentes(supabase, m, [q], j).catch(() => []))[0] })));
+  // (🐢 lot S7, 3 décembre 2026 : jusqu'à 40 proches × 7 jours, une lecture du Storage chacune — 2,5 s. La fiche d'un jour
+  //  passé ne change plus (on n'écrit que celle d'aujourd'hui) : ce serveur la garde six heures ; celle du jour est relue.)
+  const lire = (j: string) => fichesAimeesRecentes(supabase, m, [q], j);
+  const l = await Promise.all(jours.map(async (j) => ({ j, f: (await (j === jour ? lire(j) : souvenu(`aime:${j}:${m}:${q}`, 6 * 3600_000, () => lire(j))).catch(() => []))[0] })));
   let h = "";
   let prenom = "";
   const vues = new Map<string, { id: string; le: number; jour: string }>();
