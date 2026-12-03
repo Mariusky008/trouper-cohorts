@@ -41,7 +41,7 @@ retenues avec la validation.
 | F2 | L'onglet Figurines dans Découvrir, « ＋ Créer », la vidéo en grand, une par écran | fait (section 5) |
 | F2b | La salle d'une vidéo de figurine (réactions à la seconde, camps, duel) | à faire |
 | F3 | Répondre en vidéo, la conversation à la suite, la notification | fait (section 6) |
-| F4 | Les vidéos de figurines glissées dans le fil principal | à faire |
+| F4 | Les vidéos de figurines glissées dans le fil principal | fait (section 7) |
 
 ## 4. Le lot F1 : publier sa vidéo
 
@@ -96,7 +96,16 @@ retenues avec la validation.
 - **🔔 La notification** « 🎭 Léa t'a répondu en vidéo » : à celui à qui on répond, et à celui qui a lancé la conversation
   (l'interrupteur « Quand on me répond »). Elle ouvre l'onglet sur la conversation (`/collection?figurines=<id>`).
 
-## 7. Ce qui coûte
+## 7. Le lot F4 : dans le fil principal
+
+- **Une vidéo de figurine toutes les trois vidéos du jour** (seulement sur « Tout », pas dans le fil d'un proche), tant
+  que l'onglet en a moins de 12 (`glisseeToutesLes`, `glisseesJusqua`) : ensuite, l'onglet tient seul.
+- **Sa vignette seulement**, l'étiquette ambre « 🎭 Une figurine de ta maison », l'auteur, sa question, « ↓ 2 réponses » ;
+  rien d'autre ne se télécharge. « ▶ Voir les figurines » (ou un toucher sur l'image) ouvre l'onglet sur elle.
+- Les conversations les plus vivantes d'abord (l'ordre de l'onglet). Les proches d'abord : pas encore (il faudrait
+  savoir qui sont ses proches côté serveur pour cette liste ; à faire si le propriétaire le redemande).
+
+## 8. Ce qui coûte
 
 Chaque vidéo regardée est téléchargée depuis Supabase (la sortie du stockage, qui a déjà coupé le service le 19 novembre
 2026). D'où le débit bas, la vidéo qui ne se charge qu'à l'écran (lot F2), et les adresses signées gardées 24 h (le

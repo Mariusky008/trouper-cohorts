@@ -29,6 +29,10 @@ export const VIDEOS_FIGURINES = {
   liste: 40,
   /** Les jours que le fil remonte : aujourd'hui et hier. */
   jours: 2,
+  /** (lot F4) Dans le fil principal : une vidéo de figurine toutes les … vidéos du jour, */
+  glisseeToutesLes: 3,
+  /** … tant que l'onglet en a moins de tant (ensuite, l'onglet tient seul). */
+  glisseesJusqua: 12,
   /** Les réponses en vidéo d'une conversation, au plus (lot F3). */
   reponsesMax: 20,
 } as const;
