@@ -9,6 +9,9 @@
 // 🪧 (phase 1, P3) POST { action: "planter", id, t, texte, accord } → { pancarte } ; { action: "pancarte-effacer", id } ;
 //    { action: "pancarte-signaler", id, q } → { cache } : la pancarte plantée à la seconde.
 // ⚖️ (phase 1, P4) POST { action: "camp", id, camp: 1 | 2 } → { camps } : choisir son camp à la fin de la vidéo.
+// ⚔️ (phase 2, D1-D2) POST { action: "duel-adversaire", id, sauf? } → { adversaire? } ; { action: "duel-lancer", id, contre | ouvert,
+//    t? } → { duel } ; { action: "duel-jouer", id, duel, arme: "pancarte" | "preuve", texte | t } → { duel } ;
+//    { action: "duel-decliner", id, duel } : le duel éclair.
 // 🛋️ (lot FV2) la salle de la vidéo, en direct :
 // GET ?salle=<id>&depuis=<ms>                      → { salle } : qui y est (nommés), combien la regardent sans entrer
 //                                                    (comptés), ce qui s'y est passé depuis `depuis`.
@@ -42,7 +45,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantOuPanne } from "@/lib/direct/habitant";
 import { autourDesVideos, humeursDuJourDeMesProches } from "@/lib/direct/fil-decouvrir-serveur";
 import { chrono } from "@/lib/direct/lenteur-serveur";
-import { campAuFil, detailsDeLaVideo, direAuFil, pancarteAuFil, filDUnProche, mesProchesQuiOntAime, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, filDuVisiteur, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle, vivanteDansLaSalle } from "@/lib/direct/fil-videos-serveur";
+import { campAuFil, duelAuFil, detailsDeLaVideo, direAuFil, pancarteAuFil, filDUnProche, mesProchesQuiOntAime, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, filDuVisiteur, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle, vivanteDansLaSalle } from "@/lib/direct/fil-videos-serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -105,6 +108,10 @@ export async function POST(request: Request) {
   if (p.action === "pancarte-effacer") return rendre((await pancarteAuFil(supabase, moi, "effacer", p)) as Reponse);
   if (p.action === "pancarte-signaler") return rendre((await pancarteAuFil(supabase, moi, "signaler", p)) as Reponse);
   if (p.action === "camp") return rendre((await campAuFil(supabase, moi, p)) as Reponse);
+  if (p.action === "duel-adversaire") return rendre((await duelAuFil(supabase, moi, "adversaire", p)) as Reponse);
+  if (p.action === "duel-lancer") return rendre((await duelAuFil(supabase, moi, "lancer", p)) as Reponse);
+  if (p.action === "duel-jouer") return rendre((await duelAuFil(supabase, moi, "jouer", p)) as Reponse);
+  if (p.action === "duel-decliner") return rendre((await duelAuFil(supabase, moi, "decliner", p)) as Reponse);
   if (p.action === "regarder") return rendre(await regarderLaVideo(supabase, moi, p));
   if (p.action === "entrer") return rendre(await entrerDansLaSalle(supabase, moi, p));
   if (p.action === "sortir") return rendre(await sortirDeLaSalle(supabase, moi, p));

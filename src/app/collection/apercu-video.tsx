@@ -171,6 +171,18 @@ export function secondeDeLApercu(id: string): number | null {
     return null;
   }
 }
+/** ⏪ (phase 2, le duel éclair) la preuve vidéo : l'aperçu qui joue cette vidéo saute à cette seconde, et rejoue. */
+export function allerALaSecondeDeLApercu(id: string, t: number): boolean {
+  const a = lecteurActif;
+  if (!a || a.id !== id || !(t >= 0)) return false;
+  try {
+    a.lecteur.seekTo?.(t, true);
+    a.lecteur.playVideo?.();
+    return true;
+  } catch {
+    return false;
+  }
+}
 const abonnes = new Set<() => void>();
 const prevenir = () => abonnes.forEach((f) => f());
 const sAbonner = (f: () => void) => {

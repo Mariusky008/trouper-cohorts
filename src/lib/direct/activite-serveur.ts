@@ -11,6 +11,7 @@
  *
  * FICHIER SERVEUR.
  */
+import { mesInvitationsDuel } from "./duel-eclair-serveur";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { randomBytes } from "node:crypto";
 import { SEAU_FIGURINES, ecrireJson, lireJson } from "./ma-figurine-serveur";
@@ -192,7 +193,9 @@ export async function monActivite(supabase: Supabase, h: string, o: { compter?: 
     if (suivi?.niveau === "non" || groupes.has(`proches:${x.id}`)) continue;
     lignes.push({ cle: `proches:${x.id}`, cercle: "proches", video: x.id, titre: x.titre, le: x.le, neuf: x.le > lu, nouveaux: x.le > lu ? x.n : 0, prenoms: x.de.slice(-3).reverse(), ...(x.dernierH ? { qui: x.dernierH } : {}) });
   }
-  const nouveau = lignes.filter((x) => x.neuf).length;
+  // (⚔️ phase 2 : les défis qu'on m'a lancés, qui m'attendent encore — chacun compte comme du nouveau)
+  const duels = await mesInvitationsDuel(supabase, h, maintenant).catch(() => []);
+  const nouveau = lignes.filter((x) => x.neuf).length + duels.length;
   if (o.compter) return { lignes: [], nouveau };
 
   // (les réponses directes nouvelles en haut, puis le nouveau, puis le déjà vu ; le plus récent d'abord)
@@ -235,7 +238,7 @@ export async function monActivite(supabase: Supabase, h: string, o: { compter?: 
     delete x.qui;
     if (src) x.figurine = src;
   }
-  return { lignes: gardees, nouveau };
+  return { lignes: gardees, nouveau, ...(duels.length ? { duels } : {}) };
 }
 
 /** ✓ Tout marquer lu. */

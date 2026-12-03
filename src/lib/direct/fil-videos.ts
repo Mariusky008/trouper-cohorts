@@ -16,6 +16,7 @@
  * FICHIER PARTAGÉ (l'écran et le serveur).
  */
 import type { VideoFigurine } from "./videos-figurines";
+import type { DuelVu } from "./duel-eclair";
 import type { Frise } from "./frise";
 import type { PancarteVue } from "./pancarte";
 import type { CampsVus } from "./camps";
@@ -92,6 +93,8 @@ export type DetailsVideo = {
   pancartes?: PancarteVue[];
   /** ⚖️ (phase 1, P4) les camps de son thème (s'il en a), en têtes ; le mien */
   camps?: CampsVus;
+  /** ⚔️ (phase 2, D1-D2) les duels éclair sur cette vidéo */
+  duels?: DuelVu[];
   /** la maison des 15-17 ans (🛋️ les habitués y parlent plus doucement) */
   jeunes?: true;
 };

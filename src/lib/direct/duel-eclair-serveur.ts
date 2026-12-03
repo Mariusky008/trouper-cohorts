@@ -1,0 +1,260 @@
+/**
+ * ⚔️ LE DUEL ÉCLAIR, CÔTÉ SERVEUR (phase 2, lots D1 et D2 — `duel-eclair.ts`, `docs/univers/suite.md`, 2.4 et 2.5).
+ *
+ * Des fichiers, sans migration :
+ * - `decouvrir/duels/<maison>/<vidéo>/<id>.json` = le duel (`DuelEclair`, plus les `h` des joueurs, jamais envoyés) ;
+ *   ceux d'une vidéo sont relus au plus toutes les 30 s par serveur (un changement l'oublie sur ce serveur) ;
+ * - `<h>/duels.json` = { l: [{ id, m, video, titre, role, le }] } : mes duels, et les défis qu'on m'a lancés.
+ *
+ * L'adversaire proposé : quelqu'un de l'autre camp (sa fiche de camp, `camps-serveur.ts`) qui l'a choisi aujourd'hui, dans
+ * la même maison, qu'on ne cache pas, pas déjà en duel avec moi sur cette vidéo ; chez les 15-17 ans, un de mes proches
+ * seulement (relu par le juriste le 3 décembre). Le défi lui arrive en notification et dans Activité.
+ *
+ * FICHIER SERVEUR.
+ */
+import { randomBytes } from "node:crypto";
+import type { createAdminClient } from "@/lib/supabase/admin";
+import { jourParis } from "@/lib/jour-paris";
+import { SEAU_FIGURINES, ecrireJson, lireJson, prochesDe } from "./ma-figurine-serveur";
+import { oublier, souvenu } from "./memoire-courte";
+import { fichesDeLaVideo, type FicheCamp } from "./camps-serveur";
+import { campValide, campsDuTheme } from "./camps";
+import type { MaisonSalons } from "./salons-ouverts";
+import {
+  DUEL,
+  PHRASES_DUEL,
+  armeValide,
+  debutDePreuve,
+  etatDuel,
+  idDuelValide,
+  lienDuel,
+  monTour,
+  texteDePancarteDuel,
+  type DuelEclair,
+  type DuelVu,
+  type InvitationDuel,
+  type JoueurDuel,
+  type TourDuel,
+} from "./duel-eclair";
+
+type Supabase = ReturnType<typeof createAdminClient>;
+type Qui = { q: string; h: string; prenom: string; figurine: string | null };
+type VideoDuel = { id: string; titre: string; theme: string; duree: number };
+type DuelGarde = DuelEclair & { ha: string; hb: string | null };
+type MesDuels = { l?: { id: string; m: MaisonSalons; video: string; titre: string; role: "a" | "b"; le: number }[] };
+
+const s = (v: unknown) => (v == null ? "" : String(v)).trim();
+const GARDES_MS = 30_000;
+const dossier = (m: MaisonSalons, video: string) => `decouvrir/duels/${m}/${video}`;
+const cleMemoire = (m: MaisonSalons, video: string) => `duels:${m}:${video}`;
+const cheminMes = (h: string) => `${h}/duels.json`;
+const nouvelId = () => [...randomBytes(12)].map((o) => "abcdefghijklmnopqrstuvwxyz0123456789"[o % 36]).join("");
+
+async function duelsDeLaVideoGardes(supabase: Supabase, m: MaisonSalons, video: string): Promise<DuelGarde[]> {
+  return souvenu(cleMemoire(m, video), GARDES_MS, async () => {
+    const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossier(m, video), { limit: 200, sortBy: { column: "name", order: "asc" } });
+    const noms = ((Array.isArray(data) ? data : []) as { name?: string }[]).map((f) => s(f.name)).filter((n) => /^[a-z0-9]{12}\.json$/.test(n));
+    const l = await Promise.all(noms.map((n) => lireJson<DuelGarde>(supabase, `${dossier(m, video)}/${n}`).catch(() => ({}) as Partial<DuelGarde>)));
+    return l.filter((d): d is DuelGarde => idDuelValide(d.id) && Boolean(d.a?.q) && Array.isArray(d.tours));
+  });
+}
+
+async function lireDuel(supabase: Supabase, m: MaisonSalons, video: string, id: unknown): Promise<DuelGarde | null> {
+  if (!idDuelValide(id)) return null;
+  const d = (await lireJson<DuelGarde>(supabase, `${dossier(m, video)}/${id}.json`).catch(() => ({}))) as Partial<DuelGarde>;
+  return idDuelValide(d.id) && d.a?.q && Array.isArray(d.tours) ? (d as DuelGarde) : null;
+}
+
+async function ecrireDuel(supabase: Supabase, m: MaisonSalons, d: DuelGarde): Promise<boolean> {
+  const ok = await ecrireJson(supabase, `${dossier(m, d.video)}/${d.id}.json`, d);
+  oublier(cleMemoire(m, d.video));
+  return ok;
+}
+
+async function noterDansMesDuels(supabase: Supabase, h: string, x: NonNullable<MesDuels["l"]>[number]) {
+  const mes = await lireJson<MesDuels>(supabase, cheminMes(h)).catch(() => ({}) as MesDuels);
+  const l = (Array.isArray(mes.l) ? mes.l : []).filter((y) => y.id !== x.id);
+  await ecrireJson(supabase, cheminMes(h), { l: [x, ...l].slice(0, DUEL.mesDuels) }).catch(() => false);
+}
+
+/** Mon camp sur cette vidéo (ma fiche de camp), sinon rien. */
+async function monCamp(supabase: Supabase, m: MaisonSalons, video: string, q: string): Promise<{ camp: 1 | 2; fiche: FicheCamp } | null> {
+  const f = (await fichesDeLaVideo(supabase, m, video)).find((x) => s(x.q) === q);
+  const camp = campValide(f?.camp);
+  return f && camp ? { camp, fiche: f } : null;
+}
+
+const vu = (d: DuelEclair, q: string, monC: 1 | 2 | null, maintenant: number): DuelVu => {
+  const aMoi = monTour(d, q, monC, maintenant);
+  return {
+    id: d.id,
+    video: d.video,
+    t: d.t,
+    question: d.question,
+    camps: d.camps,
+    a: { ...d.a, moi: d.a.q === q },
+    b: d.b ? { ...d.b, moi: d.b.q === q } : null,
+    etat: etatDuel(d, maintenant),
+    tours: d.tours,
+    ...(aMoi ? { aMoi } : {}),
+  };
+};
+const sansH = (g: DuelGarde): DuelEclair => {
+  const { ha, hb, ...d } = g;
+  void ha;
+  void hb;
+  return d;
+};
+
+/** ⚔️ Les duels d'une vidéo pour moi : les miens d'abord, puis ceux qui m'attendent, puis les autres (sans les éteints, sauf les miens). */
+export async function duelsDeLaVideo(supabase: Supabase, m: MaisonSalons, video: string, o: { q: string; caches: Set<string> }, maintenant = Date.now()): Promise<DuelVu[]> {
+  const [l, mien] = await Promise.all([duelsDeLaVideoGardes(supabase, m, video), monCamp(supabase, m, video, o.q).catch(() => null)]);
+  const vus = l
+    .filter((d) => !o.caches.has(d.a.q) && !(d.b && o.caches.has(d.b.q)))
+    .map((d) => vu(sansH(d), o.q, mien?.camp ?? null, maintenant))
+    .filter((d) => d.etat !== "eteint" || d.a.moi || d.b?.moi);
+  const rang = (d: DuelVu) => (d.aMoi ? 3 : d.a.moi || d.b?.moi ? 2 : d.etat === "attend-b" && !d.b ? 1 : 0);
+  return vus.sort((x, y) => rang(y) - rang(x) || (y.tours.at(-1)?.le ?? 0) - (x.tours.at(-1)?.le ?? 0)).slice(0, DUEL.parVideo);
+}
+
+/** L'adversaire proposé : quelqu'un de l'autre camp, vu aujourd'hui (`sauf` : ceux qu'on a passés). */
+export async function adversaireDuDuel(
+  supabase: Supabase,
+  m: MaisonSalons,
+  video: string,
+  moi: Qui,
+  o: { sauf: string[]; caches: Set<string> },
+  maintenant = Date.now(),
+): Promise<{ adversaire?: JoueurDuel & { proche: boolean }; error?: string; statut?: number }> {
+  const [fiches, duels, mien] = await Promise.all([fichesDeLaVideo(supabase, m, video), duelsDeLaVideoGardes(supabase, m, video), monCamp(supabase, m, video, moi.q)]);
+  if (!mien) return { error: "Choisis d’abord ton camp.", statut: 409 };
+  const aujourdhui = jourParis(new Date(maintenant));
+  const dejaContre = new Set(duels.filter((d) => d.a.q === moi.q || d.b?.q === moi.q).flatMap((d) => [d.a.q, d.b?.q ?? ""]));
+  const proches = await prochesDe(supabase, moi.h).catch(() => new Set<string>());
+  const candidats = fiches
+    .filter((f) => campValide(f.camp) && f.camp !== mien.camp && s(f.q) !== moi.q && s(f.h))
+    .filter((f) => jourParis(new Date(Number(f.le) || 0)) === aujourdhui)
+    .filter((f) => !o.caches.has(s(f.q)) && !o.sauf.includes(s(f.q)) && !dejaContre.has(s(f.q)))
+    // (🧒 15-17 ans : entre proches seulement, par défaut)
+    .filter((f) => m !== "jeunes" || proches.has(s(f.h)))
+    .sort((a, b) => Number(proches.has(s(b.h))) - Number(proches.has(s(a.h))) || (Number(b.le) || 0) - (Number(a.le) || 0));
+  const f = candidats[0];
+  if (!f) return {};
+  return { adversaire: { q: s(f.q), prenom: s(f.prenom) || "Quelqu’un", figurine: f.figurine ? s(f.figurine) : null, camp: f.camp as 1 | 2, proche: proches.has(s(f.h)) } };
+}
+
+/** ⚔️ Lancer un duel : contre l'adversaire proposé (`contre` : sa clé), ou ouvert (`ouvert`). */
+export async function lancerDuel(
+  supabase: Supabase,
+  m: MaisonSalons,
+  v: VideoDuel,
+  moi: Qui,
+  p: { contre?: unknown; ouvert?: unknown; t?: number | null },
+  prevenir: (h: string, notif: { titre: string; corps: string; url: string; tag: string }) => Promise<unknown>,
+  maintenant = Date.now(),
+): Promise<{ duel?: DuelVu; error?: string; statut?: number }> {
+  const c = campsDuTheme(v.theme);
+  if (!c) return { error: "Pas de duel sur cette vidéo.", statut: 404 };
+  const [mien, duels, fiches] = await Promise.all([monCamp(supabase, m, v.id, moi.q), duelsDeLaVideoGardes(supabase, m, v.id), fichesDeLaVideo(supabase, m, v.id)]);
+  if (!mien) return { error: "Choisis d’abord ton camp.", statut: 409 };
+  const jour = jourParis(new Date(maintenant));
+  if (etatDuel({ tours: [], jour }, maintenant) === "eteint") return { error: "Les duels du jour sont finis à 20 h. Reviens demain.", statut: 409 };
+  const lances = duels.filter((d) => d.a.q === moi.q && etatDuel(d, maintenant) !== "eteint" && etatDuel(d, maintenant) !== "fini");
+  if (lances.length >= DUEL.lancesParVideo) return { error: "Tu as déjà un duel en cours sur cette vidéo.", statut: 409 };
+  const ouvert = p.ouvert === true;
+  let b: JoueurDuel | null = null;
+  let hb: string | null = null;
+  if (!ouvert) {
+    const f = fiches.find((x) => s(x.q) === s(p.contre));
+    if (!f || !campValide(f.camp) || f.camp === mien.camp || s(f.q) === moi.q) return { error: "Cette personne n’est plus dans l’autre camp.", statut: 409 };
+    if (m === "jeunes" && !(await prochesDe(supabase, moi.h).catch(() => new Set<string>())).has(s(f.h))) return { error: "Chez les 15-17 ans, on défie un proche.", statut: 403 };
+    b = { q: s(f.q), prenom: s(f.prenom) || "Quelqu’un", figurine: f.figurine ? s(f.figurine) : null, camp: f.camp as 1 | 2 };
+    hb = s(f.h);
+  }
+  const t = typeof p.t === "number" && Number.isFinite(p.t) && p.t >= 0 ? Math.round(p.t) : null;
+  const d: DuelGarde = { id: nouvelId(), video: v.id, titre: v.titre, t, question: c.question, camps: c.camps, a: { q: moi.q, prenom: moi.prenom, figurine: moi.figurine, camp: mien.camp }, b, jour, le: maintenant, tours: [], ha: moi.h, hb };
+  if (!(await ecrireDuel(supabase, m, d))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+  await noterDansMesDuels(supabase, moi.h, { id: d.id, m, video: v.id, titre: v.titre, role: "a", le: maintenant });
+  if (b && hb) {
+    await noterDansMesDuels(supabase, hb, { id: d.id, m, video: v.id, titre: v.titre, role: "b", le: maintenant });
+    await prevenir(hb, { titre: PHRASES_DUEL.invitation(moi.prenom, c.camps[b.camp - 1].e, t), corps: `« ${v.titre} » · ${PHRASES_DUEL.jusqua}`, url: lienDuel(v.id, d.id), tag: `duel-${d.id}` }).catch(() => undefined);
+  }
+  return { duel: vu(sansH(d), moi.q, mien.camp, maintenant) };
+}
+
+/** 🪧 ⏪ Jouer son tour (le premier de l'adversaire vaut acceptation ; le défi ouvert : le premier de l'autre camp le prend). */
+export async function jouerTourDuel(
+  supabase: Supabase,
+  m: MaisonSalons,
+  v: VideoDuel,
+  moi: Qui,
+  p: { id?: unknown; arme?: unknown; texte?: unknown; t?: unknown },
+  prevenir: (h: string, notif: { titre: string; corps: string; url: string; tag: string }) => Promise<unknown>,
+  maintenant = Date.now(),
+): Promise<{ duel?: DuelVu; error?: string; statut?: number }> {
+  const d = await lireDuel(supabase, m, v.id, p.id);
+  if (!d) return { error: "Ce duel n’existe plus.", statut: 404 };
+  const mien = await monCamp(supabase, m, v.id, moi.q);
+  const role = monTour(d, moi.q, mien?.camp ?? null, maintenant);
+  if (!role) return { error: etatDuel(d, maintenant) === "attend-b" || etatDuel(d, maintenant) === "attend-a" ? "Ce n’est pas ton tour." : "Ce duel est fini.", statut: 409 };
+  if (!armeValide(p.arme)) return { error: "Quelle arme ?", statut: 400 };
+  let tour: TourDuel;
+  if (p.arme === "pancarte") {
+    const r = texteDePancarteDuel(p.texte);
+    if ("refus" in r) return { error: PHRASES_DUEL.refus(r.refus), statut: 400 };
+    tour = { de: role, arme: "pancarte", texte: r.texte, le: maintenant };
+  } else {
+    const t = debutDePreuve(p.t, v.duree);
+    if (t === null) return { error: "À quel moment de la vidéo ?", statut: 400 };
+    tour = { de: role, arme: "preuve", t, le: maintenant };
+  }
+  // (le défi ouvert : je le prends)
+  if (role === "b" && !d.b) {
+    if (m === "jeunes" && !(await prochesDe(supabase, moi.h).catch(() => new Set<string>())).has(d.ha)) return { error: "Chez les 15-17 ans, on répond au défi d’un proche.", statut: 403 };
+    d.b = { q: moi.q, prenom: moi.prenom, figurine: moi.figurine, camp: (mien?.camp ?? 1) as 1 | 2 };
+    d.hb = moi.h;
+  }
+  d.tours = [...d.tours.filter((x) => x.de !== role), tour];
+  if (!(await ecrireDuel(supabase, m, d))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+  if (role === "b") {
+    await noterDansMesDuels(supabase, moi.h, { id: d.id, m, video: v.id, titre: v.titre, role: "b", le: maintenant });
+    // (à celui qui a lancé : son tour, le seul)
+    await prevenir(d.ha, { titre: `⚔️ ${moi.prenom} a relevé ton défi`, corps: `${PHRASES_DUEL.aToi} « ${v.titre} »`, url: lienDuel(v.id, d.id), tag: `duel-${d.id}` }).catch(() => undefined);
+  } else if (d.hb) {
+    await prevenir(d.hb, { titre: `⚔️ ${moi.prenom} a joué son tour`, corps: `« ${v.titre} » · ${PHRASES_DUEL.fini}`, url: lienDuel(v.id, d.id), tag: `duel-${d.id}` }).catch(() => undefined);
+  }
+  return { duel: vu(sansH(d), moi.q, mien?.camp ?? null, maintenant) };
+}
+
+/** « Pas aujourd'hui » : le défi s'éteint, sans rien de blessant (celui qui a lancé le voit éteint, sans plus). */
+export async function declinerDuel(supabase: Supabase, m: MaisonSalons, video: string, moi: Qui, id: unknown, maintenant = Date.now()): Promise<{ ok?: true; error?: string; statut?: number }> {
+  const d = await lireDuel(supabase, m, video, id);
+  if (!d) return { error: "Ce duel n’existe plus.", statut: 404 };
+  if (d.b?.q !== moi.q || etatDuel(d, maintenant) !== "attend-b") return { ok: true };
+  d.refuse = true;
+  await ecrireDuel(supabase, m, d);
+  return { ok: true };
+}
+
+/** Un duel, pour moi (le lien d'une notification). */
+export async function unDuel(supabase: Supabase, m: MaisonSalons, video: string, q: string, id: unknown, maintenant = Date.now()): Promise<DuelVu | null> {
+  const d = await lireDuel(supabase, m, video, id);
+  if (!d) return null;
+  const mien = await monCamp(supabase, m, video, q).catch(() => null);
+  return vu(sansH(d), q, mien?.camp ?? null, maintenant);
+}
+
+/** 🛎️ Les défis qu'on m'a lancés, qui m'attendent encore (Activité, la cloche). */
+export async function mesInvitationsDuel(supabase: Supabase, h: string, maintenant = Date.now()): Promise<InvitationDuel[]> {
+  const mes = await lireJson<MesDuels>(supabase, cheminMes(h)).catch(() => ({}) as MesDuels);
+  const aujourdhui = jourParis(new Date(maintenant));
+  const candidats = (Array.isArray(mes.l) ? mes.l : []).filter((x) => x.role === "b" && jourParis(new Date(Number(x.le) || 0)) === aujourdhui).slice(0, 10);
+  const l = await Promise.all(
+    candidats.map(async (x): Promise<InvitationDuel | null> => {
+      const d = await lireDuel(supabase, x.m, x.video, x.id);
+      if (!d || d.hb !== h || etatDuel(d, maintenant) !== "attend-b") return null;
+      return { id: d.id, video: d.video, titre: d.titre, de: d.a.prenom, figurine: d.a.figurine, e: d.b ? d.camps[d.b.camp - 1].e : "⚡", t: d.t, le: d.le };
+    }),
+  );
+  return l.filter((x): x is InvitationDuel => x !== null);
+}

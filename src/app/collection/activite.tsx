@@ -18,6 +18,7 @@
  * l'ouvrir, c'est avoir vu : tout passe lu dès qu'elle s'ouvre (la cloche s'éteint), ce qui était nouveau reste marqué
  * « Nouveau » le temps de cette ouverture. La page `/univers/activite` reste, pour les anciens liens.
  */
+import { PHRASES_DUEL, lienDuel } from "@/lib/direct/duel-eclair";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PHRASES_ACTIVITE as P, listePrenoms, quandActivite, type ActiviteVue, type LigneActivite } from "@/lib/direct/activite";
 import { lienDiscussion } from "@/lib/direct/discussion-video";
@@ -66,12 +67,12 @@ export function ActiviteEcran({ fenetre }: { fenetre?: { onFermer: () => void; o
             .catch(() => undefined);
         else quandLu.current?.();
         // (ce qui était nouveau reste marqué « Nouveau » le temps de cette ouverture)
-        return setEtat({ a: { lignes: j.lignes, nouveau } });
+        return setEtat({ a: { lignes: j.lignes, nouveau, ...(j.duels?.length ? { duels: j.duels } : {}) } });
       }
       // (revenue d'une discussion : elle relit — ce qu'elle montrait comme nouveau l'était à l'ouverture)
       setEtat((e) => {
         const avant = new Set(e && "a" in e ? e.a.lignes.filter((x) => x.neuf).map((x) => x.cle) : []);
-        return { a: { lignes: (j.lignes ?? []).map((x) => (avant.has(x.cle) || x.neuf ? { ...x, neuf: true } : x)), nouveau } };
+        return { a: { lignes: (j.lignes ?? []).map((x) => (avant.has(x.cle) || x.neuf ? { ...x, neuf: true } : x)), nouveau, ...(j.duels?.length ? { duels: j.duels } : {}) } };
       });
     } catch {
       setEtat({ erreur: P.erreur });
@@ -200,6 +201,22 @@ export function ActiviteEcran({ fenetre }: { fenetre?: { onFermer: () => void; o
           )}
         </aside>
         <section className="ac-principal">
+          {/* (⚔️ phase 2 : « Léa te défie sur ton 😠 à 1:14 », en haut) */}
+          {etat && "a" in etat && etat.a.duels?.length ? (
+            <ul className="ac-liste ac-duels" data-activite-duels>
+              {etat.a.duels.map((x) => (
+                <li key={x.id}>
+                  <a className="ac-duel" href={lienDuel(x.video, x.id)} data-invitation-duel={x.id}>
+                    <b>{PHRASES_DUEL.invitation(x.de, x.e, x.t)}</b>
+                    <span>
+                      « {x.titre} » · {PHRASES_DUEL.jusqua}
+                    </span>
+                    <em>{PHRASES_DUEL.relever}</em>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {!etat ? (
             <p className="ac-doux">…</p>
           ) : "erreur" in etat ? (
@@ -286,6 +303,12 @@ const STYLES = `
 .ac h2{margin:0;padding:0 2px;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#8f7a66}
 .ac-doux{margin:8px 0;color:#c9b29c;font-size:14.5px;line-height:1.45}
 .ac-liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ac-duel{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,#5a2a1c,#3a2919);color:#fff4e4;text-decoration:none;border:1px solid rgba(255,210,122,.35)}
+.ac-duel b{font-size:15.5px;line-height:1.3}
+.ac-duel span{font-size:13px;color:#e9cfae}
+.ac-duel em{align-self:flex-start;margin-top:6px;padding:7px 14px;border-radius:999px;background:#ffd27a;color:#24180f;font-style:normal;font-weight:900;font-size:13.5px}
+.ac-duel:hover{filter:brightness(1.08)}
+.ac-duel:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
 .ac-ligne{position:relative;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border-radius:18px;background:#2f2116;color:inherit;text-decoration:none;transition:background .15s}
 .ac-ligne.neuf{background:#3a2919}
 .ac-ligne:hover{background:#45311f}

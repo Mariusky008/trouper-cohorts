@@ -35,6 +35,8 @@ import { salleDeFigurine } from "./videos-figurines-serveur";
 import { THEME_CAMPS_FIGURINE } from "./camps";
 import { friseDeLaVideo } from "./frise-serveur";
 import { campsDeLaVideo, choisirCamp } from "./camps-serveur";
+import { adversaireDuDuel, declinerDuel, duelsDeLaVideo, jouerTourDuel, lancerDuel } from "./duel-eclair-serveur";
+import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { effacerPancarte, pancartesDeLaVideo, planterPancarte, signalerPancarte } from "./pancarte-serveur";
 import { figurineVivante } from "./expressions-figurine-serveur";
 import type { FigurineVivante } from "./expressions-figurine";
@@ -409,7 +411,7 @@ export async function detailsDeLaVideo(supabase: Supabase, moi: Habitant, id: un
   if (!v) return { error: "Cette vidéo n’est plus dans le fil.", statut: 404 };
   const q = qui8(moi.id);
   const caches = await mesCaches(supabase, moi.id).catch(() => [] as string[]);
-  const [{ avant, total }, ecrits, miennes, frise, pancartes, camps] = await Promise.all([
+  const [{ avant, total }, ecrits, miennes, frise, pancartes, camps, duels] = await Promise.all([
     spectateursDeLaVideo(supabase, moi, m, v.id, { exclus: new Set([q, ...caches]), places: FIL_VIDEOS.places }),
     ecritsDeLaVideo(supabase, moi, m, v.id).catch(() => []),
     mesReactionsVues(supabase, m, v.id, q).catch(() => []),
@@ -419,6 +421,8 @@ export async function detailsDeLaVideo(supabase: Supabase, moi: Habitant, id: un
     pancartesDeLaVideo(supabase, moi, m, v.id, { q, caches: new Set(caches) }).catch(enSilence("fil · pancartes", [])),
     // (⚖️ phase 1, P4 : les camps de son thème, en têtes)
     campsDeLaVideo(supabase, moi.id, m, { id: v.id, theme: themeDesCamps(v) }, { q, caches: new Set(caches) }).catch(enSilence("fil · camps", null)),
+    // (⚔️ phase 2, D1-D2 : les duels éclair de la vidéo)
+    duelsDeLaVideo(supabase, m, v.id, { q, caches: new Set(caches) }).catch(enSilence("fil · duels", [])),
   ]);
   const cles = (l: { t: number; sorte: string }[]) => l.flatMap((r) => (reactionDuFil(r.sorte) ? [{ t: r.t, cle: reactionDuFil(r.sorte)!.cle }] : []));
   const details: DetailsVideo = {
@@ -434,6 +438,7 @@ export async function detailsDeLaVideo(supabase: Supabase, moi: Habitant, id: un
     ...(frise ? { frise } : {}),
     ...(pancartes.length ? { pancartes } : {}),
     ...(camps ? { camps } : {}),
+    ...(camps && duels.length ? { duels } : {}),
     ...(m === "jeunes" ? { jeunes: true as const } : {}),
   };
   return { details };
@@ -495,6 +500,31 @@ export async function campAuFil(supabase: Supabase, moi: Habitant, p: Record<str
   if (!r.ok) return r;
   const caches = await mesCaches(supabase, moi.id).catch(() => [] as string[]);
   return { camps: await campsDeLaVideo(supabase, moi.id, m, { id: v.id, theme: themeDesCamps(v) }, { q, caches: new Set(caches) }) };
+}
+
+/**
+ * ⚔️ (phase 2, D1-D2) Le duel éclair : `adversaire` (qui ClikMe propose ; `sauf` : ceux qu'on a passés), `lancer` (contre
+ * lui, ou ouvert), `jouer` (son seul tour : 🪧 une pancarte ou ⏪ une preuve), `decliner` (« Pas aujourd'hui »).
+ */
+export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "adversaire" | "lancer" | "jouer" | "decliner", p: Record<string, unknown>, maintenant = Date.now()) {
+  const m = await maisonDeMoi(supabase, moi.id);
+  if (!m) return SANS_AGE;
+  const v = await videoDuFil(supabase, m, p.id);
+  if (!v) return { error: "Cette vidéo n’est plus dans le fil.", statut: 404 };
+  const q = qui8(moi.id);
+  const [prenom, figurine, caches] = await Promise.all([
+    prenomDe(supabase, moi).catch(() => ""),
+    figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null)),
+    mesCaches(supabase, moi.id).catch(() => [] as string[]),
+  ]);
+  const qui = { q, h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null };
+  const video = { id: v.id, titre: v.titre, theme: themeDesCamps(v), duree: v.duree };
+  const prevenir = (h: string, notif: { titre: string; corps: string; url: string; tag: string }) => prevenirUnHabitantAppli(supabase, h, notif, "repondu");
+  if (quoi === "adversaire") return adversaireDuDuel(supabase, m, v.id, qui, { sauf: Array.isArray(p.sauf) ? p.sauf.map(s).slice(0, 30) : [], caches: new Set(caches) }, maintenant);
+  if (quoi === "decliner") return declinerDuel(supabase, m, v.id, qui, p.duel, maintenant);
+  if (await exclusion(supabase, q, maintenant)) return { error: PHRASES_SALONS.exclu, statut: 403 };
+  if (quoi === "lancer") return lancerDuel(supabase, m, video, qui, { contre: p.contre, ouvert: p.ouvert, t: typeof p.t === "number" ? p.t : null }, prevenir, maintenant);
+  return jouerTourDuel(supabase, m, video, qui, { id: p.duel, arme: p.arme, texte: p.texte, t: p.t }, prevenir, maintenant);
 }
 
 /** ✍️ Dire un mot pendant la vidéo : dans sa discussion (🌍), à sa seconde. */

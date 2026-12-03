@@ -6,6 +6,7 @@
  * Partagé par le serveur et le téléphone.
  */
 import type { CercleDiscussion } from "./discussion-video";
+import type { InvitationDuel } from "./duel-eclair";
 
 export const ACTIVITE = {
   /** un événement est gardé trente jours */
@@ -47,7 +48,7 @@ export type LigneActivite = {
   dernier?: { prenom: string; texte?: string };
 };
 
-export type ActiviteVue = { lignes: LigneActivite[]; nouveau: number };
+export type ActiviteVue = { lignes: LigneActivite[]; nouveau: number; /** ⚔️ (phase 2) les défis qu'on m'a lancés, qui m'attendent */ duels?: InvitationDuel[] };
 
 export const PHRASES_ACTIVITE = {
   titre: "Activité",
