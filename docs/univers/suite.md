@@ -212,6 +212,15 @@ Réglages décidés : réactions gardées 90 jours, duels un an.
 | S6 | Une préproduction (un 2e projet Supabase gratuit), une liste de gestes à faire sur un vrai iPhone avant chaque mise en ligne, un budget de vitesse (chaque écran en moins de 2 s) | Le propriétaire crée le projet Supabase |
 | S7 | Les bugs connus : la vidéo du moment sur iPhone (échec silencieux) ; Mes groupes en 30 à 50 s et « L'image n'a pas pu se faire » (lire les journaux `[lenteur]` et `[moment]` de Vercel) | Le propriétaire copie les journaux |
 
+### 4.2 Phase 1 : où on en est
+
+| Lot | Contenu | État |
+| --- | --- | --- |
+| P1 | Les 40 vidéos du jour : les mêmes pour toute la maison (`videosDuJour`, `fil-videos.ts`), dans un ordre à soi | fait |
+| P2 | La frise des moments sur la barre de lecture, et le bandeau ⚡ des premières secondes (vraies réactions seulement) | à faire |
+| P3 | La pancarte plantée à la seconde | à faire |
+| P4 | L'écran des camps à la fin de la vidéo, les camps par thème | à faire |
+
 ## 5. Les risques
 
 - **La densité d'utilisateurs** (le plus gros) : la frise, les camps et les duels ont besoin de monde sur les mêmes

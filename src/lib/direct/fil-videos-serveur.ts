@@ -36,7 +36,7 @@ import type { FigurineVivante } from "./expressions-figurine";
 import { figurineDesSalles } from "./ma-maison-serveur";
 import { jeuDuLieu, lancerJeuIci, pasMaintenantIci, temoignerIci, voterIci, type LieuDeJeu } from "./jeux-salon-serveur";
 import type { JeuVu } from "./jeux-salon";
-import { FIL_PRESENCE, FIL_VIDEOS, GESTES_PAR_MINUTE, type GesteMesure, PHRASES_FIL_VIDEOS, gesteDuFil, ordreDesVideos, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FicheFil, type FilVideos, type PresentFil, type ReactionDuMoment, type SalleVue, type VideoDuFil, type CarteVideo, type ProcheQuiAAime, REACTIONS_DU_MOMENT, PHRASES_REACTIONS_DU_MOMENT, PROCHES_ONT_AIME, PHRASES_PROCHES_ONT_AIME } from "./fil-videos";
+import { FIL_PRESENCE, FIL_VIDEOS, GESTES_PAR_MINUTE, type GesteMesure, PHRASES_FIL_VIDEOS, gesteDuFil, ordreDesVideos, videosDuJour, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FicheFil, type FilVideos, type PresentFil, type ReactionDuMoment, type SalleVue, type VideoDuFil, type CarteVideo, type ProcheQuiAAime, REACTIONS_DU_MOMENT, PHRASES_REACTIONS_DU_MOMENT, PROCHES_ONT_AIME, PHRASES_PROCHES_ONT_AIME } from "./fil-videos";
 import { enSilence } from "@/lib/signaler";
 import { ID_EVENEMENT, clesDedans, evenementsDepuis, maPresence, noterDedans, noterEvenementIci, noterRegarde, noterSorti, presences, saFicheDedans, type FicheDedans, type FicheEvenement, type Presences } from "./salle-direct-serveur";
 import { canalDe, pinger } from "./canal-serveur";
@@ -372,8 +372,10 @@ export async function filDesVideos(supabase: Supabase, moi: Habitant): Promise<R
     aimeesParMesProches(supabase, moi, m).catch(enSilence("fil · aimées par mes proches", {} as Record<string, string[]>)),
     figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null)),
   ]);
-  const mesPassions = (passions?.passions ?? []).filter((p) => (parTheme[p]?.length ?? 0) > 0);
-  const cartes = ordreDesVideos({ parTheme, passions: mesPassions, aimees });
+  // (🎯 phase 1 : les mêmes 40 vidéos pour toute la maison, dans un ordre à soi)
+  const duJour = videosDuJour(parTheme);
+  const mesPassions = (passions?.passions ?? []).filter((p) => (duJour[p]?.length ?? 0) > 0);
+  const cartes = ordreDesVideos({ parTheme: duJour, passions: mesPassions, aimees });
   return { fil: { jour, themes: themesDuFiltre(cartes, mesPassions), cartes, moi: { figurine: figurine?.src ?? null } } };
 }
 
@@ -384,7 +386,7 @@ export async function filDesVideos(supabase: Supabase, moi: Habitant): Promise<R
  */
 export async function filDuVisiteur(supabase: Supabase): Promise<{ fil: FilVideos }> {
   const { jour, parTheme } = await selectionDeLaMaison(supabase, "jeunes");
-  const cartes = ordreDesVideos({ parTheme, passions: [], aimees: {} });
+  const cartes = ordreDesVideos({ parTheme: videosDuJour(parTheme), passions: [], aimees: {} });
   return { fil: { jour, themes: themesDuFiltre(cartes, []), cartes, moi: { figurine: null }, visiteur: true } };
 }
 
