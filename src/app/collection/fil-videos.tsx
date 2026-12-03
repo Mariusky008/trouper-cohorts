@@ -30,6 +30,8 @@
  * - en haut, la surprise d'une visite et « Quoi de neuf ? » (`quoi-de-neuf.tsx`), au-dessus du filtre ;
  * - entre les vidéos (« Tout » seulement), les séances de ses proches et un rendez-vous de Mes groupes (`filAvecAutour`).
  */
+import { ADRESSE_CREER_VIDEO, FilFigurines, STYLES_FIL_FIGURINES, chargerVideosFigurines } from "./fil-figurines";
+import type { VideoFigurine } from "@/lib/direct/videos-figurines";
 import { useRetourFerme } from "./retour";
 import { RELIRE_BRANCHE_MS, useCanalDirect } from "./canal-direct";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -98,6 +100,8 @@ export function filVideosChoisi(): boolean {
 }
 
 const ROUTE = "/api/direct/fil-videos";
+// 🎭 (lot F2 du fil des figurines, `docs/univers/fil-figurines.md`) le deuxième onglet : lu une fois, à l'ouverture du fil
+const FIGURINES_RELIRE_MS = 120_000;
 const SALONS = "/api/direct/salons-ouverts";
 
 /**
@@ -155,6 +159,31 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   // 🧭 (lot FV4) « Quoi de neuf ? », la surprise d'une visite, les séances de ses proches, un rendez-vous
   const [autour, setAutour] = useState<AutourDesVideos | null>(null);
   const [filtre, setFiltre] = useState<IdTheme | "tout">("tout");
+  // 🎭 (lot F2) « Vidéos du jour » | « Figurines » : les vidéos de figurines, lues à l'ouverture (et relues en revenant sur
+  // l'onglet, deux minutes après au plus tôt) — jamais en boucle
+  const [onglet, setOnglet] = useState<"videos" | "figurines">("videos");
+  const [figurines, setFigurines] = useState<VideoFigurine[] | null>(null);
+  const figurinesLues = useRef(0);
+  const lireFigurines = useCallback(async (ouvrir?: boolean) => {
+    figurinesLues.current = Date.now();
+    const l = await chargerVideosFigurines();
+    setFigurines(l);
+    if (ouvrir && l.length) setOnglet("figurines");
+  }, []);
+  useEffect(() => {
+    if (proche) return;
+    // (« Retour à Découvrir » après une publication : `?figurines=1` ouvre l'onglet sur la sienne)
+    const ouvrir = new URLSearchParams(window.location.search).has("figurines");
+    if (ouvrir) window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+    const t = window.setTimeout(() => void lireFigurines(ouvrir), ouvrir ? 0 : 1200);
+    return () => window.clearTimeout(t);
+  }, [proche, lireFigurines]);
+  const choisirOnglet = (o: "videos" | "figurines") => {
+    setOnglet(o);
+    boite.current?.scrollTo({ top: 0 });
+    if (o === "figurines" && Date.now() - figurinesLues.current > FIGURINES_RELIRE_MS) void lireFigurines();
+  };
+  const ongletFigurines = !proche && onglet === "figurines" && Boolean(figurines?.length);
   // 🛋️ (lot FV6, le propriétaire : « quand on clique sur Entrer, la vidéo et le salon prennent tout l'écran […] quand on
   // veut sortir, on glisse vers le bas et on retombe sur le fil ») la carte en plein écran ; où il en était dans le fil
   const [plein, setPlein] = useState<string | null>(null);
@@ -544,9 +573,23 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   }, [aSaFigurine]);
   // (🌗 lot FV10 : le plein écran, seulement si sa carte est vraiment ouverte — jamais un écran tout noir)
   const pleinVrai = plein && salles[plein]?.moi ? plein : null;
+  const barreDuFil = !proche && !pleinVrai && Boolean(figurines?.length || aSaFigurine);
+  const filtresDuFil = () =>
+    fil && fil.themes.length > 0 ? (
+        <nav className="fv-filtres" aria-label="Les thèmes" data-filtres>
+          {(["tout", ...fil.themes] as const).map((k) => {
+            const t = k === "tout" ? null : themeDe(k);
+            return (
+              <button key={k} type="button" aria-pressed={filtre === k} data-filtre={k} onClick={() => choisir(k)}>
+                {t ? `${t.e} ${t.court}` : P.tout}
+              </button>
+            );
+          })}
+        </nav>
+    ) : null;
 
   return (
-    <div className={`fv${pleinVrai ? " fv-plein" : ""}${proche ? " fv-proche" : ""}`} data-fil-videos={proche ? undefined : ""} data-fil-proche={proche?.cle} data-plein={pleinVrai ?? undefined} ref={boite} data-apercu-scene>
+    <div className={`fv${pleinVrai ? " fv-plein" : ""}${proche ? " fv-proche" : ""}${ongletFigurines ? " fv-figurines" : ""}`} data-fil-videos={proche ? undefined : ""} data-fil-proche={proche?.cle} data-plein={pleinVrai ?? undefined} ref={boite} data-apercu-scene>
       {/* (le haut de l'écran, sous la barre de l'appli : rien n'y passe en glissant) */}
       <div className="fv-masque" aria-hidden="true" />
       {proche && (
@@ -563,24 +606,39 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       {/* (30 novembre 2026, le propriétaire : « en haut de Découvrir, "Jean Philippe a frappé à ta porte", qui m'amène sur la
           messagerie : sûrement un bug » — la surprise d'une visite n'est plus en haut du fil ; elle attend dans Messages, sa
           pastille sur l'onglet) */}
+      {/* 🎭 (lot F2) les deux onglets, et « ＋ Créer » (sa figurine d'abord) ; « Figurines » seulement s'il y a des vidéos */}
+      {barreDuFil ? (
+        <div className="fv-barre" data-onglets-fil>
+          <div className="fv-onglets">
+            {figurines?.length ? (
+              <>
+                <button type="button" aria-pressed={!ongletFigurines} onClick={() => choisirOnglet("videos")} data-onglet="videos">
+                  Vidéos du jour
+                </button>
+                <button type="button" aria-pressed={ongletFigurines} onClick={() => choisirOnglet("figurines")} data-onglet="figurines">
+                  Figurines
+                </button>
+              </>
+            ) : null}
+            {aSaFigurine && (
+              <a className="fv-creer" href={ADRESSE_CREER_VIDEO} data-creer-video>
+                ＋ Créer
+              </a>
+            )}
+          </div>
+          {!ongletFigurines && filtresDuFil()}
+        </div>
+      ) : null}
+      {ongletFigurines && figurines && <FilFigurines videos={figurines} onEffacee={(id) => setFigurines((l) => (l ?? []).filter((v) => v.id !== id))} />}
+      {!ongletFigurines && (
+      <>
       {autour && !sansAge && (
         // ☀️ (30 novembre 2026, le propriétaire : « en haut de Quoi de neuf, les réactions plutôt que les humeurs ») les
         // réactions du moment ; les humeurs du jour sont dans « Ma maison »
         <ReactionsDuMoment l={autour.reactions ?? []} onReagir={allerALaVideo} auFil={(id) => Boolean(fil?.cartes.some((c) => c.id === id))} />
       )}
       <div ref={debut} aria-hidden="true" />
-      {fil && fil.themes.length > 0 && (
-        <nav className="fv-filtres" aria-label="Les thèmes" data-filtres>
-          {(["tout", ...fil.themes] as const).map((k) => {
-            const t = k === "tout" ? null : themeDe(k);
-            return (
-              <button key={k} type="button" aria-pressed={filtre === k} data-filtre={k} onClick={() => choisir(k)}>
-                {t ? `${t.e} ${t.court}` : P.tout}
-              </button>
-            );
-          })}
-        </nav>
-      )}
+      {!barreDuFil && filtresDuFil()}
 
       {etat === null && <Attente />}
 
@@ -648,6 +706,8 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
             />
           ),
         )}
+      </>
+      )}
     </div>
   );
 }
@@ -2099,7 +2159,7 @@ function Tete({ src, prenom }: { src: string | null; prenom: string }) {
   );
 }
 
-export const STYLES_FIL_VIDEOS = `
+export const STYLES_FIL_VIDEOS = STYLES_FIL_FIGURINES + `
 .fv{position:fixed;inset:0;z-index:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:#0B0409;color:#FBF3EA;
   padding:calc(60px + env(safe-area-inset-top)) 0 calc(112px + env(safe-area-inset-bottom));box-sizing:border-box}
 .fv::-webkit-scrollbar{display:none}

@@ -857,7 +857,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
               <>
                 <p className="ev-fort">✓ {PHRASES_VIDEOS_FIGURINES.publiee}</p>
                 <p className="ev-discret">{PHRASES_VIDEOS_FIGURINES.publieeSuite}</p>
-                <a className="ev-gros ev-lien" href="/collection#decouvrir">
+                <a className="ev-gros ev-lien" href="/collection?figurines=1#decouvrir">
                   Retour à Découvrir
                 </a>
               </>
