@@ -105,10 +105,12 @@ self.onmessage = async (ev) => {
   if (m.type === "ouvrir") {
     try {
       mod = await import(m.module);
-      const fichiers = await mod.FilesetResolver.forVisionTasks(m.fichiers);
+      const tous = await mod.FilesetResolver.forVisionTasks(m.fichiers);
+      // (un worker « module » ne sait pas charger le moteur comme la lecture le voudrait — Safari : « importScripts cannot be
+      // used if worker type is module » : on le charge nous-mêmes, au niveau global, et la lecture ne le cherche plus)
+      if (tous.wasmLoaderPath) chargeur = await (await fetch(tous.wasmLoaderPath)).text();
+      const fichiers = chargeur ? { ...tous, wasmLoaderPath: "" } : tous;
       fichiersVision = fichiers;
-      // (un worker « module » ne sait pas charger le moteur comme la lecture le voudrait : on le charge nous-mêmes, au niveau global)
-      if (fichiers.wasmLoaderPath) chargeur = await (await fetch(fichiers.wasmLoaderPath)).text();
       poserChargeur();
       const options = (d) => ({ baseOptions: { modelAssetPath: m.modele, delegate: d }, outputFaceBlendshapes: true, runningMode: "VIDEO", numFaces: 1 });
       let moteur = "GPU";

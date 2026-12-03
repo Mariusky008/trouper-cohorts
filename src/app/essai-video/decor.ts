@@ -31,6 +31,8 @@ export type Decor = {
   dessiner: (ctx: CanvasRenderingContext2D, v: HTMLVideoElement) => Cadre | null;
   /** le décor vide : l'image de maintenant devient le décor gardé, en entier */
   garderFondVide: () => void;
+  /** le vrai décor est gardé (« 📸 Fond vide », ou la personne sortie du cadre) */
+  aFondVide: () => boolean;
   oublier: () => void;
 };
 
@@ -72,6 +74,8 @@ export function creerDecor(W: number, H: number): Decor {
   let gardeSansPersonne = false;
   let fondVide = false;
   let tour = 0;
+  // (la personne sortie du cadre quelques images de suite : le décor vu alors est le vrai, gardé tout seul)
+  let sansPersonne = 0;
 
   return {
     majMasque: (m) => {
@@ -92,16 +96,20 @@ export function creerDecor(W: number, H: number): Decor {
       }
       x.putImageData(id, 0, 0);
       silhouetteCam = bas >= 0 ? { haut: haut / m.h, bas: (bas + 1) / m.h } : null;
+      sansPersonne = silhouetteCam ? 0 : sansPersonne + 1;
+      if (aMasque && sansPersonne === 4 && !fondVide) fondVideVoulu = true;
       aMasque = true;
     },
     garderFondVide: () => {
       fondVideVoulu = true;
     },
+    aFondVide: () => fondVide,
     oublier: () => {
       gardeInitialise = false;
       gardeSansPersonne = false;
       fondVide = false;
       aMasque = false;
+      sansPersonne = 0;
       silhouetteCam = null;
     },
     dessiner: (ctx, v) => {
