@@ -31,14 +31,17 @@ const ok = (c, m) => {
   console.log(c ? "  ok  " : "ÉCHEC ", m);
 };
 
+const cles = ["rire", "coeur", "surprise", "fache", "triste", "bravo", "reflexion"];
 ok(H.HABITUES.map((h) => h.prenom).join() === "Jojo,Gus,Titi,Lou", "quatre habitués : Jojo, Gus, Titi, Lou");
 ok(H.nomComplet(H.HABITUES[0]) === "Jojo · l’Enthousiaste" && H.nomComplet(H.HABITUES[2]) === "Titi · le Chambreur", "toujours avec leur rôle : « Jojo · l’Enthousiaste »");
 ok([0, 1, 2, 3, 4, 9].map(H.combienDHabitues).join() === "4,3,2,1,1,1", "seul : 4 ; un de moins par vraie personne ; 1 au plus au-delà de 3");
 ok(H.habituesAssis(0, 6).length === 4 && H.habituesAssis(0, 2).length === 2 && H.habituesAssis(1, 0).length === 0, "assis seulement dans les fauteuils libres");
+ok(H.habituesAssis(0, 6, 2).length === 2 && H.habituesAssis(0, 6, 0).length === 0, "seulement ceux qui ont la figurine d'un ami : sans figurine, pas d'habitué");
+ok(H.teteDHabitue(H.HABITUES[0], "rire") === "rire" && H.teteDHabitue(H.HABITUES[1], "rire") === "bof" && H.teteDHabitue(H.HABITUES[0], "inconnue") === "sourire", "la tête qu'il fait : Jojo rit, Gus fait « bof »");
+ok(H.HABITUES.every((h) => cles.every((c) => ["sourire", "rire", "surprise", "bof", "grimace"].includes(H.teteDHabitue(h, c)))), "une tête de l'essai du visage pour chaque réaction");
 const assis = H.habituesAssis(0, 6);
 ok([0, 1, 2, 3, 4].map((n) => H.quiRepond(assis, n).prenom).join() === "Jojo,Gus,Titi,Lou,Jojo", "chacun son tour");
 ok(H.quiRepond([], 3) === null, "personne d'assis : personne ne répond");
-const cles = ["rire", "coeur", "surprise", "fache", "triste", "bravo", "reflexion"];
 ok(H.HABITUES.every((h) => cles.every((c) => typeof H.repliqueDHabitue(h, c, 10) === "string")), "une réplique à chacune des 7 réactions, pour chacun");
 ok(H.repliqueDHabitue(H.HABITUES[3], "rire", 74.6) === "Noté : 😂 à 1:14", "Lou dit la seconde : « Noté : 😂 à 1:14 »");
 ok(H.repliqueDHabitue(H.HABITUES[0], "inconnue", 3) === null, "une réaction inconnue : rien");

@@ -1,7 +1,8 @@
 // 🛋️ LES QUATRE HABITUÉS DU SALON, DANS UN VRAI NAVIGATEUR (un iPhone) : la salle du fil (`fil-videos.tsx`,
 // `habitues-salle.ts` ; `docs/univers/suite.md`, 4.3), contre le faux Supabase et un faux YouTube.
 //
-// Sam entre seul dans la salle : Jojo, Gus, Titi et Lou sont assis, chacun marqué « Habitué du salon ». Il rit : un seul
+// Sam entre seul dans la salle : Jojo, Gus, Titi et Lou sont assis — les figurines des amis de l'essai du visage, pas
+// des bonshommes dessinés — chacun marqué « Habitué du salon ». Il rit : un seul
 // lui répond (« Haha, toi aussi ! 😂 »), puis la salle revient au calme. Il touche Lou : la fiche le dit en clair.
 import sharp from "sharp";
 import { BASE, D, F, fermerPablito, lancer } from "./commun.mjs";
@@ -45,6 +46,19 @@ const appel = async (x, chemin, corps) => {
   return { statut: r.status, ...((await r.json().catch(() => ({}))) ?? {}) };
 };
 
+// (🛋️ les figurines des amis de l'essai du visage — la sienne, puis quatre amis : les habitués du salon les prennent)
+{
+  const carre = (w, h, c) => sharp({ create: { width: w, height: h, channels: 4, background: c } }).png().toBuffer();
+  for (const [k, couleur] of ["#888888", "#e67e22", "#3498db", "#27ae60", "#8e44ad"].entries()) {
+    const id = `ab${String(k).padStart(10, "0")}`;
+    const d = `essais-visage/${id}`;
+    await json(`${d}/fiche.json`, { id, prenom: `Ami ${k}`, moi: k === 0, le: new Date(Date.now() - (10 - k) * 60000).toISOString(), accord: true });
+    await json(`${d}/reperes.json`, { ratio: 0.6, reperes: { tete: [0.3, 0.04, 0.4, 0.3], pivot: [0.5, 0.32] }, boite: [0, 0, 1, 1], tetePx: [0, 0, 1, 1], taille: [300, 500] });
+    await deposer(`${d}/corps.png`, await carre(300, 500, couleur), "image/png");
+    await deposer(`${d}/tete.png`, await carre(120, 150, "#f5cba7"), "image/png");
+    for (const e of ["sourire", "rire", "surprise", "bof", "grimace"]) await deposer(`${d}/tete-${e}.png`, await carre(120, 150, e === "rire" ? "#f1948a" : "#fad7a0"), "image/png");
+  }
+}
 // (un faux lecteur YouTube qui avance d'une seconde par seconde)
 const FAUX_YT = `
 window.YT = { Player: function (el, o) {
@@ -109,6 +123,8 @@ ok(await attendre(async () => (await hab.count()) === 4), `seul : les quatre hab
 ok((await hab.filter({ hasText: "Habitué du salon" }).count()) === 4, "… chacun marqué « Habitué du salon »");
 const tous = await texte(carte.locator("[data-gradin]"));
 ok(["Jojo", "Gus", "Titi", "Lou"].every((x) => tous.includes(x)), "… Jojo, Gus, Titi et Lou");
+ok(await attendre(async () => (await hab.locator("[data-vivante] img.fvv-corps").evaluateAll((l) => l.filter((i) => i.complete && i.naturalWidth > 0).length)) === 4), "… chacun avec la vraie figurine d'un ami (son corps, sa tête)");
+ok(!/Ami \d/.test(tous), "… jamais le prénom de l'ami : le nom du rôle");
 ok(!/dedans/.test(await texte(carte.locator("[data-entrer]"))), "… jamais comptés dans « dedans »");
 const salle = await appel(SAM, `/api/direct/fil-videos?video=${VID}`);
 ok(!JSON.stringify(salle).includes("Jojo"), "… et rien côté serveur");
@@ -118,6 +134,7 @@ await carte.locator('[data-reagir="rire"]').click();
 ok(await attendre(async () => (await carte.locator("[data-habitue-parle]").count()) === 1, 4000), "Sam rit : un habitué lui répond");
 ok((await texte(carte.locator("[data-habitue-parle]"))) === "Haha, toi aussi ! 😂", "… Jojo : « Haha, toi aussi ! 😂 »");
 ok((await carte.locator("[data-habitue].parle").count()) === 1, "… un seul bouge à la fois");
+ok((await carte.locator('[data-habitue="enthousiaste"] [data-vivante]').getAttribute("data-expression")) === "rire", "… avec la tête du rire");
 await p.screenshot({ path: `${D}/habitues-2-reponse.png` });
 ok(await attendre(async () => (await carte.locator("[data-habitue-parle]").count()) === 0, 3000), "… puis la salle revient au calme");
 await carte.locator('[data-reagir="coeur"]').click();

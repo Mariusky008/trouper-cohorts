@@ -239,6 +239,15 @@ personne, 1 au plus au-delà de 3), ne répondent qu'à MES gestes (chacun son t
 les 8 s au plus), jamais au contenu de la vidéo ; badge « Habitué du salon » et une fiche qui le dit en clair ; jamais
 comptés, rien côté serveur.
 
+**Les vraies figurines de ses amis** (le propriétaire, le 3 décembre : « il faut qu'ils fassent humain ») : les habitués
+prennent les figurines de l'essai du visage (`/univers/visage`, ses amis ont donné leur accord), sauf la sienne, un rôle
+chacune dans l'ordre, avec leurs têtes d'expression (Jojo rit quand je ris, Gus fait « bof »). Sous la figurine, le nom du
+rôle, jamais le prénom de l'ami (décidé le 3 décembre : ses répliques écrites d'avance ne passent pas pour les siennes).
+Sans figurine prête, pas d'habitué : plus de bonhomme dessiné. Une seule lecture, gardée une heure
+(`GET /api/direct/habitues`, `habitues-salle-serveur.ts`) ; les images passent par la route de la démo de la bienvenue.
+Les salons ouverts les ont aussi (pas les séances entre proches, ni le salon de la musique), toujours une place gardée pour
+inviter.
+
 À faire aussi : le fil de lumière entre deux réactions à ±2 s, la respiration de la salle (une figurine animée à la fois,
 1,5 s au plus), « 🔥 Tu as réagi à un passage qui divise » à la fin, la cartouche du moment dans la salle, la courbe
 d'émotions ; en phase 2 le penchement vers l'autre et l'ambiance autour des fauteuils ; en phase 3 « ⭐ Chaînes de la semaine ».

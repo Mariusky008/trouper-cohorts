@@ -80,6 +80,19 @@ await deposer("salons-gradins/tribune/decor.png", tribune, "image/png");
 await json("salons-gradins/tribune/releve.json", { le: maintenant, places: PLAN, source: "plan" });
 await json("salons-gradins/tribune/valide.json", { le: maintenant });
 
+// (🛋️ les figurines des amis de l'essai du visage — la sienne, puis quatre amis : les habitués du salon les prennent)
+{
+  const carre = (w, h, c) => sharp({ create: { width: w, height: h, channels: 4, background: c } }).png().toBuffer();
+  for (const [k, couleur] of ["#888888", "#e67e22", "#3498db", "#27ae60", "#8e44ad"].entries()) {
+    const id = `ab${String(k).padStart(10, "0")}`;
+    const d = `essais-visage/${id}`;
+    await json(`${d}/fiche.json`, { id, prenom: `Ami ${k}`, moi: k === 0, le: new Date(Date.now() - (10 - k) * 60000).toISOString(), accord: true });
+    await json(`${d}/reperes.json`, { ratio: 0.6, reperes: { tete: [0.3, 0.04, 0.4, 0.3], pivot: [0.5, 0.32] }, boite: [0, 0, 1, 1], tetePx: [0, 0, 1, 1], taille: [300, 500] });
+    await deposer(`${d}/corps.png`, await carre(300, 500, couleur), "image/png");
+    await deposer(`${d}/tete.png`, await carre(120, 150, "#f5cba7"), "image/png");
+    for (const e of ["sourire", "rire", "surprise", "bof", "grimace"]) await deposer(`${d}/tete-${e}.png`, await carre(120, 150, e === "rire" ? "#f1948a" : "#fad7a0"), "image/png");
+  }
+}
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const b = await lancer();
 const erreurs = [];
@@ -142,13 +155,29 @@ const gy = image.y - piece.y;
 ok(Math.abs(image.width - image.height) < 2 && image.width >= piece.width - 1 && Math.abs(gy + image.height - piece.height) < 2 && gy + 0.34 * image.height >= -1, `l'image carrée couvre la bande, posée sur son sol, toutes les têtes visibles (${Math.round(image.width)} pt, de ${Math.round(gy)} à ${Math.round(gy + image.height)} ; la pièce : ${Math.round(piece.height)} pt)`);
 const moi = await placeDe(lea, ".so-fig[data-moi]");
 ok(moi && Math.abs(moi.x - (gx + 0.375 * image.width)) < 3 && Math.abs(moi.bas - (gy + 0.9 * image.height)) < 3 && Math.abs(moi.h - 0.27 * image.height) < 3 && /Toi/.test(await texte(lea.locator(".so-fig[data-moi]"))), `sa figurine devant, au milieu, sur son tapis : « Toi » (${Math.round(moi?.x)} pt, ${Math.round(moi?.h)} pt de haut)`);
-ok((await lea.locator(".so-libre").count()) === 7, `les sept autres places brillent (${await lea.locator(".so-libre").count()})`);
-const libre = await lea.locator('.so-libre[data-libre="4"]').boundingBox();
-ok(libre && Math.abs(libre.x + libre.width / 2 - piece.x - (gx + 0.4 * image.width)) < 3 && Math.abs(libre.y + libre.height / 2 - piece.y - (gy + 0.6 * image.height)) < 3, "… chacune sur son tapis (la première du fond, à sa place)");
+ok((await lea.locator(".so-libre").count()) + (await lea.locator("[data-habitue]").count()) === 7 && (await lea.locator("[data-habitue]").count()) === 4, `les sept autres places : les quatre habitués du salon, et des places qui brillent (${await lea.locator(".so-libre").count()})`);
+const libre = await lea.locator('.so-libre[data-libre="5"]').boundingBox();
+ok(libre && Math.abs(libre.x + libre.width / 2 - piece.x - (gx + 0.6 * image.width)) < 3 && Math.abs(libre.y + libre.height / 2 - piece.y - (gy + 0.6 * image.height)) < 3, "… chacune sur son tapis (la première du fond, à sa place)");
 ok((await lea.locator("[data-seul-salon]").count()) === 0 && !/Tu ouvres le salon/.test(await texte(lea.locator(".so"))), "plus de « Tu ouvres le salon… » (retirée le 27/11)");
 ok(/1 ici · 7 places libres · 8 places/.test(await texte(lea.locator("[data-places]"))), "« 1 ici · 7 places libres · 8 places »");
 await lea.waitForTimeout(300);
 await lea.screenshot({ path: `${D}/salons-gradins-1-seule.png` });
+
+// ═══ 🛋️ LES HABITUÉS DU SALON (`docs/univers/suite.md`, 4.3) ═══
+const habs = lea.locator("[data-habitue]");
+ok((await habs.filter({ hasText: "Habitué du salon" }).count()) === 4 && /Jojo · l’Enthousiaste/.test(await texte(lea.locator(".so-piece"))), "seule : les quatre habitués, prénom et rôle, « Habitué du salon »");
+ok(/1 ici/.test(await texte(lea.locator("[data-places]"))), "… jamais comptés (« 1 ici »)");
+await lea.locator('[data-reagir] [data-r="rire"]').click();
+ok(await attendre(lea, async () => (await texte(lea.locator("[data-habitue-parle]"))) === "Haha, toi aussi ! 😂", 4000), "😂 : Jojo lui répond, à son geste");
+ok((await lea.locator("[data-habitue-parle]").count()) === 1, "… un seul à la fois");
+ok((await lea.locator('[data-habitue="enthousiaste"] [data-vivante]').getAttribute("data-expression")) === "rire" && (await lea.locator("[data-habitue] [data-vivante]").count()) === 4, "… les vraies figurines des amis, la sienne avec la tête du rire");
+await lea.screenshot({ path: `${D}/salons-gradins-habitue.png` });
+ok(await attendre(lea, async () => (await lea.locator("[data-habitue-parle]").count()) === 0, 3000), "… puis le calme");
+await lea.waitForTimeout(3500);
+await lea.locator('[data-habitue="analyste"]').click();
+ok(await attendre(lea, async () => /Lou · l’Analyste/.test(await texte(lea.locator("[data-fiche-habitue]"))) && /pas une vraie personne/.test(await texte(lea.locator("[data-fiche-habitue]")))), "toucher Lou : sa fiche, « pas une vraie personne »");
+await lea.locator("[data-fermer-habitue]").click();
+ok(await attendre(lea, async () => (await lea.locator("[data-fiche-habitue]").count()) === 0), "… Fermer");
 
 // ═══ SAM ENTRE ═══
 const r = await fetch(`${BASE}/api/direct/salons-ouverts`, { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${SAM.jeton}` }, body: JSON.stringify({ action: "entrer", theme: "foot" }) });
@@ -158,7 +187,7 @@ ok(await attendre(lea, async () => (await lea.locator(".so-fig").count()) === 2)
 ok(await posees(lea), "🚪 … après son entrée");
 const sam = await placeDe(lea, ".so-fig:not([data-moi])");
 ok(sam && Math.abs(sam.x - (gx + 0.625 * image.width)) < 3 && Math.abs(sam.bas - (gy + 0.9 * image.height)) < 3, `… devant, à côté d'elle (${Math.round(sam?.x)} pt)`);
-ok(await attendre(lea, async () => (await lea.locator(".so-libre").count()) === 6), "six places brillent");
+ok(await attendre(lea, async () => (await lea.locator(".so-libre").count()) + (await lea.locator("[data-habitue]").count()) === 6 && (await lea.locator("[data-habitue]").count()) === 3), "six places : un habitué lui a laissé la sienne, trois restent");
 await lea.waitForTimeout(300);
 await lea.screenshot({ path: `${D}/salons-gradins-2-avec-sam.png` });
 // (toucher Sam, dans le gradin : sa fiche, un geste qui vole jusqu'à lui)

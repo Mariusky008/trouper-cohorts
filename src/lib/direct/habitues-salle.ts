@@ -11,11 +11,15 @@
  *   nous, sans IA, sans voix ni son de synthèse ; ils ne débattent pas et ne prennent pas de camp.
  * Calmes : un seul bouge à la fois, 1,5 s au plus ; il se penche vers moi ; au plus une réplique toutes les 8 s.
  *
+ * Le 3 décembre, le propriétaire : « il faut qu'ils fassent humain » — ils prennent les vraies figurines de ses amis (l'essai
+ * du visage, avec leur accord ; `habitues-salle-serveur.ts`), un rôle chacune, et leurs têtes d'expression ; sans
+ * figurine prête, pas d'habitué (jamais un bonhomme dessiné).
  * Décidé le 3 décembre : des prénoms toujours montrés avec le rôle (« Jojo · l'Enthousiaste ») ; les mêmes chez les 15-17
  * ans, le Chambreur plus doux (il ne taquine pas leurs émotions) ; partout (la salle du fil d'abord, les salons ouverts ensuite). Rien côté serveur : aucun calcul de plus sur Vercel.
  * Pur, partagé, essayé par `scripts/verifier-habitues.mjs`.
  */
 import type { CleReaction } from "./salons-ouverts";
+import type { ExpressionVisage } from "./visage-essai";
 
 export type Habitue = {
   k: "enthousiaste" | "sceptique" | "chambreur" | "analyste";
@@ -23,10 +27,8 @@ export type Habitue = {
   prenom: string;
   nom: string;
   desc: string;
-  /** les couleurs de sa figurine dessinée : peau, habit, cheveux */
-  peau: string;
-  habit: string;
-  cheveux: string;
+  /** la tête qu'il fait en me répondant, à chacune de mes réactions (les têtes de la figurine de l'ami qui le joue) */
+  tetes: Partial<Record<CleReaction, ExpressionVisage>>;
   /** sa réplique à chacune de mes réactions (`{t}` : la seconde, « 1:14 ») */
   rep: Record<CleReaction, string>;
   /** chez les 15-17 ans, à la place (le Chambreur ne taquine pas leurs émotions) */
@@ -36,43 +38,35 @@ export type Habitue = {
 export const HABITUES: readonly Habitue[] = [
   {
     k: "enthousiaste",
+    tetes: { rire: "rire", coeur: "sourire", surprise: "surprise", fache: "surprise", triste: "bof", bravo: "rire", reflexion: "sourire" },
     prenom: "Jojo",
     nom: "L’Enthousiaste",
     desc: "Content de tout, il applaudit tes réactions.",
-    peau: "#f6c39a",
-    habit: "#FF7A2E",
-    cheveux: "#7a3b12",
     rep: { rire: "Haha, toi aussi ! 😂", coeur: "Oh oui ❤️", surprise: "Ouh, ça surprend 😱", fache: "Ah, ça t’a énervé ?", triste: "Ça touche, hein", bravo: "Bravo, bien vu 👏", reflexion: "Tu te poses des questions 🤔" },
   },
   {
     k: "sceptique",
+    tetes: { rire: "bof", coeur: "bof", surprise: "bof", fache: "grimace", triste: "bof", bravo: "bof", reflexion: "sourire" },
     prenom: "Gus",
     nom: "Le Sceptique",
     desc: "Jamais convaincu, il lève un sourcil.",
-    peau: "#e8b48f",
-    habit: "#4F7DD8",
-    cheveux: "#2b2b2b",
     rep: { rire: "Mouais… si tu le dis", coeur: "Carrément ? 🤨", surprise: "Il en faut peu 😏", fache: "Je comprends 😠", triste: "Hmm.", bravo: "On applaudit déjà ?", reflexion: "Bonne question 🤔" },
   },
   {
     k: "chambreur",
+    tetes: { rire: "grimace", coeur: "grimace", surprise: "rire", fache: "rire", triste: "sourire", bravo: "rire", reflexion: "grimace" },
     prenom: "Titi",
     nom: "Le Chambreur",
     desc: "Il te taquine gentiment, jamais méchant.",
-    peau: "#c98f6a",
-    habit: "#2FB57A",
-    cheveux: "#1d1d1d",
     rep: { rire: "Tu ris de tout, toi 😄", coeur: "Oh, le cœur fragile", surprise: "Tu as sursauté, avoue", fache: "Calme, calme 😅", triste: "Tiens, un mouchoir", bravo: "Le public est conquis 👏", reflexion: "Le philosophe est là" },
     repJeunes: { coeur: "Joli ❤️", surprise: "Ah ouais, quand même 😮", fache: "Je comprends 😅", triste: "Je suis là 🫶", reflexion: "Bonne question 🤔" },
   },
   {
     k: "analyste",
+    tetes: { rire: "sourire", coeur: "sourire", surprise: "surprise", fache: "bof", triste: "bof", bravo: "sourire", reflexion: "sourire" },
     prenom: "Lou",
     nom: "L’Analyste",
     desc: "Il remarque les moments, sans les commenter.",
-    peau: "#f1cfb0",
-    habit: "#8E5BD8",
-    cheveux: "#a0a0a0",
     rep: { rire: "Noté : 😂 à {t}", coeur: "❤️ à {t}, noté", surprise: "😱 à {t}, noté", fache: "😠 à {t}, noté", triste: "😢 à {t}, noté", bravo: "👏 à {t}, noté", reflexion: "🤔 à {t}, intéressant" },
   },
 ];
@@ -89,8 +83,11 @@ export const HABITUES_REGLES = {
 /** Combien d'habitués, selon les vraies personnes dans la salle (moi non compris) : 4, puis un de moins par personne, 1 au plus au-delà de 3. */
 export const combienDHabitues = (autresVrais: number): number => (autresVrais <= 0 ? 4 : autresVrais >= 3 ? 1 : 4 - autresVrais);
 
-/** Les habitués assis : autant que la règle le dit, dans les fauteuils restés libres. */
-export const habituesAssis = (autresVrais: number, fauteuilsLibres: number): Habitue[] => HABITUES.slice(0, Math.max(0, Math.min(combienDHabitues(autresVrais), fauteuilsLibres)));
+/** Les habitués assis : autant que la règle le dit, dans les fauteuils restés libres, et seulement ceux qui ont une figurine (`figurines` : combien d'amis prêts). */
+export const habituesAssis = (autresVrais: number, fauteuilsLibres: number, figurines = HABITUES.length): Habitue[] => HABITUES.slice(0, Math.max(0, Math.min(combienDHabitues(autresVrais), fauteuilsLibres, figurines)));
+
+/** La tête qu'il fait en me répondant ; le sourire, sinon. */
+export const teteDHabitue = (h: Habitue, cle: string): ExpressionVisage => (h.tetes as Record<string, ExpressionVisage | undefined>)[cle] ?? "sourire";
 
 /** Qui répond à mon geste : chacun son tour (`tour` : combien ont déjà répondu). */
 export const quiRepond = (assis: readonly Habitue[], tour: number): Habitue | null => (assis.length ? assis[((tour % assis.length) + assis.length) % assis.length] : null);
@@ -108,7 +105,7 @@ export function repliqueDHabitue(h: Habitue, cle: string, t: number, jeunes = fa
 
 export const PHRASES_HABITUES = {
   badge: "Habitué du salon",
-  fiche: "Je ne suis pas une vraie personne : je tiens compagnie quand la salle est calme. Je réponds à tes gestes avec des phrases écrites d’avance, je ne connais pas la vidéo, et je ne compte jamais parmi ceux qui regardent.",
+  fiche: "Je ne suis pas une vraie personne présente : je tiens compagnie quand la salle est calme, avec la figurine d’un ami de ClikMe qui l’a prêtée. Je réponds à tes gestes avec des phrases écrites d’avance, je ne connais pas la vidéo, et je ne compte jamais parmi ceux qui regardent.",
   fermer: "Fermer",
   voir: (nom: string) => `Qui est ${nom} ?`,
 } as const;
