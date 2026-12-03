@@ -30,7 +30,7 @@
  * - en haut, la surprise d'une visite et « Quoi de neuf ? » (`quoi-de-neuf.tsx`), au-dessus du filtre ;
  * - entre les vidéos (« Tout » seulement), les séances de ses proches et un rendez-vous de Mes groupes (`filAvecAutour`).
  */
-import { ADRESSE_CREER_VIDEO, FigurineDansLeFil, FilFigurines, STYLES_FIL_FIGURINES, chargerVideosFigurines } from "./fil-figurines";
+import { ADRESSE_CREER_VIDEO, FigurineDansLeFil, FinDesFigurines, STYLES_FIL_FIGURINES, SurLaFigurine, carteDeFigurine, chargerVideosFigurines, morceauxDeLaCarte, salleDeLaVideoFigurine } from "./fil-figurines";
 import { VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
 import type { VideoFigurine } from "@/lib/direct/videos-figurines";
 import { useRetourFerme } from "./retour";
@@ -551,6 +551,15 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   };
 
   const fil = etat?.fil;
+  const cartesFigurines = useMemo(() => (figurines ?? []).map(carteDeFigurine), [figurines]);
+  // (🔔 une notification « t'a répondu en vidéo », ou « ▶ Voir les figurines » : l'onglet s'ouvre sur cette conversation)
+  useEffect(() => {
+    if (!ongletFigurines || !versFigurine || !figurines) return;
+    const id = salleDeLaVideoFigurine(figurines, versFigurine);
+    if (!id) return;
+    const t = window.setTimeout(() => boite.current?.querySelector(`article[data-video="${id}"]`)?.scrollIntoView({ block: "start" }), 60);
+    return () => window.clearTimeout(t);
+  }, [ongletFigurines, versFigurine, figurines]);
   const cartes = useMemo(() => (fil?.cartes ?? []).filter((c) => filtre === "tout" || c.theme === filtre), [fil, filtre]);
   // (🧭 lot FV4 : les séances de ses proches et un rendez-vous, entre les vidéos — dans « Tout » seulement)
   const elementsDuJour = useMemo<ElementDuFil[]>(() => (filtre === "tout" && fil ? filAvecAutour(cartes, autour?.seances ?? [], autour?.rdv ?? null) : cartes.map((c) => ({ sorte: "video", c }))), [cartes, autour, filtre, fil]);
@@ -653,7 +662,31 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       )}
       <div ref={debut} aria-hidden="true" />
       {filtresDuFil()}
-      {ongletFigurines && figurines && <FilFigurines videos={figurines} vers={versFigurine} onChange={(id) => (id && setFigurines((l) => (l ?? []).filter((v) => v.id !== id)), void lireFigurines())} />}
+      {/* 🛋️ (lot F2b) l'onglet Figurines : chaque conversation est une carte du fil, avec toute sa salle */}
+      {ongletFigurines && figurines && fil && (
+        <>
+          {cartesFigurines.map((c) => (
+            <Carte
+              key={c.id}
+              c={c}
+              d={details[c.id]}
+              salle={salles[c.id]}
+              moi={fil.moi.figurine}
+              chargerDetails={chargerDetails}
+              majDetails={majDetails}
+              ecouter={ecouter}
+              entrer={entrer}
+              marquerDedans={marquerDedans}
+              ecouterSalle={ecouterSalle}
+              plein={plein === c.id}
+              onPlein={(oui) => (oui ? ouvrirPlein(c.id) : fermerPlein())}
+              invite={visiteur ? (onCreer ?? (() => undefined)) : undefined}
+              onEffacee={(id) => (setFigurines((l) => (l ?? []).filter((v) => v.id !== id)), void lireFigurines())}
+            />
+          ))}
+          <FinDesFigurines />
+        </>
+      )}
       {!ongletFigurines && (
       <>
 
@@ -955,6 +988,7 @@ function Carte({
   plein,
   onPlein,
   invite,
+  onEffacee,
 }: {
   c: CarteVideo;
   d: DetailsVideo | undefined;
@@ -971,8 +1005,14 @@ function Carte({
   onPlein: (oui: boolean) => void;
   /** 👀 (S4) un visiteur sans figurine : réagir, dire un mot, entrer → « Crée ta figurine » */
   invite?: () => void;
+  /** 🎭 (lot F2b) une vidéo de figurine effacée (la sienne) */
+  onEffacee?: (id: string) => void;
 }) {
   const art = useRef<HTMLElement>(null);
+  // 🎭 (lot F2b) une conversation de figurines : ses morceaux à la suite, celui qui joue
+  const fig = c.figurine;
+  const [morceau, setMorceau] = useState(0);
+  const morceaux = useMemo(() => (fig ? morceauxDeLaCarte(fig) : undefined), [fig]);
   const video = useRef<HTMLDivElement>(null);
   const [grand, setGrand] = useState(false);
   const [pops, setPops] = useState<Pop[]>([]);
@@ -1500,8 +1540,9 @@ function Carte({
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="fv-vignette" src={vignetteYouTube(c.id)} alt="" loading="lazy" draggable={false} />
-        <ApercuVideo id={c.id} />
+        <img className="fv-vignette" src={fig ? fig.vignette : vignetteYouTube(c.id)} alt="" loading="lazy" draggable={false} />
+        <ApercuVideo id={c.id} morceaux={morceaux} onMorceau={fig ? setMorceau : undefined} />
+        {fig && <SurLaFigurine c={c.id} v={fig} morceau={morceau} onEffacee={(id) => onEffacee?.(id)} />}
         {/* (⚡ phase 1, P2 : la frise des moments sur la barre de lecture, et le bandeau des premières secondes) */}
         {(d?.frise || d?.pancartes?.length) && c.duree > 0 && <FriseDuFil id={c.id} duree={c.duree} frise={d.frise ?? null} pancartes={d.pancartes ?? []} avant={d.avant} onEclair={d.camps ? () => setEcranCamps(true) : undefined} />}
         {ecranCamps && d?.camps && (

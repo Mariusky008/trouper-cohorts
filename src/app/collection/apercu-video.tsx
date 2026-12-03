@@ -492,11 +492,73 @@ function allumerDansScene(el: HTMLElement, slot: Element, id: string, r: Rappels
   };
 }
 
+// ═══ 🎭 (lot F2b du fil des figurines) UNE CONVERSATION DE VIDÉOS À NOUS, À LA SUITE, VUE COMME UN LECTEUR YOUTUBE ═══
+/** Un morceau d'une conversation : sa vidéo et sa durée (secondes). */
+export type MorceauApercu = { url: string; duree: number };
+/**
+ * Un <video> qui enchaîne les morceaux (la première vidéo, puis ses réponses), et se présente comme un lecteur YouTube :
+ * sa seconde court sur toute la conversation (`getCurrentTime`), `seekTo` saute au bon morceau. À la fin, il recommence.
+ */
+function lecteurDeMorceaux(v: HTMLVideoElement, morceaux: MorceauApercu[], surMorceau: (i: number) => void): Lecteur & { aller: (i: number) => void } {
+  let i = 0;
+  const debutDe = (k: number) => morceaux.slice(0, k).reduce((n, m) => n + (m.duree || 0), 0);
+  const aller = (k: number, t = 0) => {
+    i = ((k % morceaux.length) + morceaux.length) % morceaux.length;
+    const muet = v.muted;
+    v.src = morceaux[i].url;
+    v.muted = muet;
+    if (t > 0) v.currentTime = t;
+    void v.play().catch(() => undefined);
+    surMorceau(i);
+  };
+  v.addEventListener("ended", () => aller(i + 1));
+  return {
+    aller: (k) => aller(k),
+    playVideo: () => void v.play().catch(() => undefined),
+    pauseVideo: () => v.pause(),
+    mute: () => void (v.muted = true),
+    unMute: () => void (v.muted = false),
+    isMuted: () => v.muted,
+    setVolume: (x: number) => void (v.volume = Math.max(0, Math.min(1, x / 100))),
+    // (comme YouTube : 1 joue, 2 en pause, 0 finie, 3 charge)
+    getPlayerState: () => (v.ended ? 0 : v.paused ? (v.readyState < 3 && !v.error ? 3 : 2) : 1),
+    getCurrentTime: () => debutDe(i) + (Number.isFinite(v.currentTime) ? v.currentTime : 0),
+    seekTo: (t: number) => {
+      let k = 0;
+      while (k < morceaux.length - 1 && t >= debutDe(k + 1)) k++;
+      const dans = Math.max(0, t - debutDe(k));
+      if (k === i) v.currentTime = dans;
+      else aller(k, dans);
+    },
+    destroy: () => {
+      v.pause();
+      v.removeAttribute("src");
+      v.load();
+    },
+  };
+}
+/** les lecteurs de conversations, par vignette : pour sauter au morceau suivant (« ↓ 2 réponses en vidéo ») */
+const conversations = new Map<string, { aller: (i: number) => void }>();
+/** 🎭 Saute au morceau `i` de la conversation qui joue (s'il joue) ; rend `false` sinon. */
+export function allerAuMorceau(id: string, i: number): boolean {
+  const c = conversations.get(id);
+  if (!c || lecteurActif?.id !== id) return false;
+  c.aller(i);
+  return true;
+}
+
 /**
  * ▶ L'aperçu d'une vidéo YouTube : posé DANS le cadre de la vignette (`position: relative`), par-dessus l'image, sous ce
  * qui est écrit dessus. Rien ne change tant qu'il n'est pas à l'écran.
  */
-export function ApercuVideo({ id, className }: { id: string; className?: string }) {
+export function ApercuVideo({ id, className, morceaux, onMorceau }: { id: string; className?: string; morceaux?: MorceauApercu[]; onMorceau?: (i: number) => void }) {
+  const surMorceau = useRef(onMorceau);
+  useEffect(() => {
+    surMorceau.current = onMorceau;
+  }, [onMorceau]);
+  const lesMorceaux = morceaux?.length ? morceaux : null;
+  const cleMorceaux = lesMorceaux ? lesMorceaux.map((m) => m.url).join("|") : "";
+  const natif = Boolean(lesMorceaux);
   const cadre = useRef<HTMLSpanElement>(null);
   const hote = useRef<HTMLSpanElement>(null);
   const [allume, setAllume] = useState(false);
@@ -514,9 +576,58 @@ export function ApercuVideo({ id, className }: { id: string; className?: string 
     return inscrire(el, setAllume);
   }, []);
 
+  // 🎭 (lot F2b) allumée, une conversation de vidéos à nous : son propre <video>, jamais le lecteur partagé de YouTube
+  useEffect(() => {
+    if (!allume || !lesMorceaux) return;
+    const parent = cadre.current?.parentElement;
+    const ici = hote.current;
+    if (!ici) return;
+    let fini = false;
+    let arreterVerif = () => {};
+    const v = document.createElement("video");
+    v.muted = true;
+    v.playsInline = true;
+    v.setAttribute("playsinline", "");
+    v.preload = "auto";
+    v.className = "av-natif";
+    ici.replaceChildren(v);
+    const lecteur = lecteurDeMorceaux(v, lesMorceaux, (i) => surMorceau.current?.(i));
+    conversations.set(id, lecteur);
+    const essayerLeSon = () => {
+      if (fini) return;
+      arreterVerif();
+      arreterVerif = essayerLeSonSur(lecteur, () => !fini, setEtat);
+    };
+    const joue = () => {
+      if (fini) return;
+      oublierLaPause(lecteur);
+      parent?.setAttribute("data-apercu-joue", "");
+    };
+    v.addEventListener("playing", joue);
+    v.addEventListener("error", () => !fini && (setEtat("rien"), parent?.removeAttribute("data-apercu-joue")));
+    void Promise.resolve().then(() => !fini && setEtat("charge"));
+    lecteur.aller(0);
+    lecteurActif = { lecteur, donnerLeSon: essayerLeSon, id };
+    if (!sonCoupe && aEteTouche()) essayerLeSon();
+    else void Promise.resolve().then(() => !fini && setEtat("muet"));
+    return () => {
+      fini = true;
+      arreterVerif();
+      oublierLaPause(lecteur);
+      if (lecteurActif?.lecteur === lecteur) lecteurActif = null;
+      if (conversations.get(id) === lecteur) conversations.delete(id);
+      lecteur.destroy?.();
+      ici.replaceChildren();
+      parent?.removeAttribute("data-apercu-joue");
+      setEtat("rien");
+    };
+    // (les morceaux : leur suite d'adresses, pas le tableau)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allume, id, cleMorceaux]);
+
   // ▶ allumé : le lecteur, sans le son d'abord (toujours permis), puis le son si on a déjà touché la page
   useEffect(() => {
-    if (!allume) return;
+    if (!allume || natif) return;
     const parent = cadre.current?.parentElement;
     const scene = cadre.current?.closest<HTMLElement>("[data-apercu-scene]");
     if (scene && cadre.current)
@@ -598,7 +709,7 @@ export function ApercuVideo({ id, className }: { id: string; className?: string 
       parent?.removeAttribute("data-apercu-joue");
       setEtat("rien");
     };
-  }, [allume, id]);
+  }, [allume, id, natif]);
 
   // (le son coupé ou remis depuis un autre aperçu : celui-ci suit)
   useEffect(() => {
@@ -652,6 +763,7 @@ export const STYLES_APERCU = `
 .av-lecteur{position:absolute;inset:0;opacity:0;transition:opacity .35s ease}
 [data-apercu-joue] .av-lecteur{opacity:1}
 .av-lecteur iframe,.av-lecteur>div{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.av-lecteur .av-natif{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;pointer-events:none}
 .av-scene{position:absolute;left:0;top:0;width:0;height:0;z-index:1;overflow:hidden;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .35s ease}
 .av-scene.la{visibility:visible}
 .av-scene.la.joue{opacity:1}

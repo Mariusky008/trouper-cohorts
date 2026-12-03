@@ -131,6 +131,18 @@ export type VideoFigurine = {
 };
 export type MaisonVideos = MaisonSalons;
 
+/**
+ * 🛋️ (lot F2b) LA SALLE D'UNE VIDÉO DE FIGURINE : la même que celle des vidéos du jour (réactions à la seconde, présence,
+ * mots, pancartes, camps). La salle range tout sous un identifiant de onze caractères (celui des vidéos YouTube) : une
+ * conversation de figurines y prend « f » et les dix premiers chiffres de sa première vidéo. Ses secondes courent sur toute
+ * la conversation, les réponses à la suite (une réponse arrive au bout : les secondes d'avant ne bougent pas).
+ */
+export const idDeSalleFigurine = (id: string) => `f${id.replace(/-/g, "").slice(0, 10).toLowerCase()}`;
+export const ID_SALLE_FIGURINE = /^f[0-9a-f]{10}$/;
+/** Les morceaux de la conversation, à la suite : la première, puis ses réponses. */
+export const morceauxDe = (v: VideoFigurine): VideoFigurine[] => [v, ...(v.reponses ?? [])];
+export const dureeDeLaConversation = (v: VideoFigurine) => morceauxDe(v).reduce((n, x) => n + (Number(x.duree) || 0), 0);
+
 export const PHRASES_VIDEOS_FIGURINES = {
   ferme: "Les vidéos de figurines ne sont pas encore ouvertes.",
   pasPrete: "Les vidéos de figurines arrivent bientôt.",
