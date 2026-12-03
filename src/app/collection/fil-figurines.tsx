@@ -198,12 +198,7 @@ function CarteFigurine({
 }
 
 export const STYLES_FIL_FIGURINES = `
-.fv-barre{position:sticky;top:0;z-index:5;background:linear-gradient(#0B0409 85%,rgba(11,4,9,0))}
-.fv-barre .fv-filtres{position:static;background:none}
-.fv-onglets{display:flex;align-items:center;gap:6px;padding:6px 12px 0}
-.fv-onglets>button{min-height:40px;padding:0 10px;border:0;border-bottom:2px solid transparent;background:none;color:rgba(251,243,234,.65);font:inherit;font-size:15px;font-weight:900;cursor:pointer}
-.fv-onglets>button[aria-pressed="true"]{color:#FBF3EA;border-color:#FBF3EA}
-.fv-creer{margin-left:auto;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:#FF2E9A;color:#fff;font-size:14px;font-weight:900;text-decoration:none;white-space:nowrap}
+.fv-creer{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:#FF2E9A;color:#fff;font-size:13.5px;font-weight:900;text-decoration:none;white-space:nowrap}
 .fv.fv-figurines{scroll-snap-type:y mandatory}
 .ff{display:flex;flex-direction:column;gap:12px;padding:8px 12px 0}
 .ff-carte{position:relative;scroll-snap-align:start;scroll-margin-top:56px;height:calc(100dvh - 240px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:360px;border-radius:22px;overflow:hidden;background:#000}

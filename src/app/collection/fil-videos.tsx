@@ -573,17 +573,31 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   }, [aSaFigurine]);
   // (🌗 lot FV10 : le plein écran, seulement si sa carte est vraiment ouverte — jamais un écran tout noir)
   const pleinVrai = plein && salles[plein]?.moi ? plein : null;
-  const barreDuFil = !proche && !pleinVrai && Boolean(figurines?.length || aSaFigurine);
   const filtresDuFil = () =>
     fil && fil.themes.length > 0 ? (
         <nav className="fv-filtres" aria-label="Les thèmes" data-filtres>
-          {(["tout", ...fil.themes] as const).map((k) => {
+          {/* 🎭 (lot F2 du fil des figurines) « ＋ Créer » (sa figurine d'abord), et « Figurines » à côté de « Tout »
+              (seulement s'il y a des vidéos : jamais d'onglet vide) */}
+          {!proche && aSaFigurine && (
+            <a className="fv-creer" href={ADRESSE_CREER_VIDEO} data-creer-video>
+              ＋ Créer
+            </a>
+          )}
+          {(["tout", ...fil.themes] as const).flatMap((k) => {
             const t = k === "tout" ? null : themeDe(k);
-            return (
-              <button key={k} type="button" aria-pressed={filtre === k} data-filtre={k} onClick={() => choisir(k)}>
+            const bouton = (
+              <button key={k} type="button" aria-pressed={!ongletFigurines && filtre === k} data-filtre={k} onClick={() => (setOnglet("videos"), choisir(k))}>
                 {t ? `${t.e} ${t.court}` : P.tout}
               </button>
             );
+            return k === "tout" && !proche && figurines?.length
+              ? [
+                  bouton,
+                  <button key="figurines" type="button" aria-pressed={ongletFigurines} data-onglet="figurines" onClick={() => choisirOnglet("figurines")}>
+                    🎭 Figurines
+                  </button>,
+                ]
+              : [bouton];
           })}
         </nav>
     ) : null;
@@ -606,39 +620,16 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       {/* (30 novembre 2026, le propriétaire : « en haut de Découvrir, "Jean Philippe a frappé à ta porte", qui m'amène sur la
           messagerie : sûrement un bug » — la surprise d'une visite n'est plus en haut du fil ; elle attend dans Messages, sa
           pastille sur l'onglet) */}
-      {/* 🎭 (lot F2) les deux onglets, et « ＋ Créer » (sa figurine d'abord) ; « Figurines » seulement s'il y a des vidéos */}
-      {barreDuFil ? (
-        <div className="fv-barre" data-onglets-fil>
-          <div className="fv-onglets">
-            {figurines?.length ? (
-              <>
-                <button type="button" aria-pressed={!ongletFigurines} onClick={() => choisirOnglet("videos")} data-onglet="videos">
-                  Vidéos du jour
-                </button>
-                <button type="button" aria-pressed={ongletFigurines} onClick={() => choisirOnglet("figurines")} data-onglet="figurines">
-                  Figurines
-                </button>
-              </>
-            ) : null}
-            {aSaFigurine && (
-              <a className="fv-creer" href={ADRESSE_CREER_VIDEO} data-creer-video>
-                ＋ Créer
-              </a>
-            )}
-          </div>
-          {!ongletFigurines && filtresDuFil()}
-        </div>
-      ) : null}
-      {ongletFigurines && figurines && <FilFigurines videos={figurines} onEffacee={(id) => setFigurines((l) => (l ?? []).filter((v) => v.id !== id))} />}
-      {!ongletFigurines && (
-      <>
-      {autour && !sansAge && (
+      {!ongletFigurines && autour && !sansAge && (
         // ☀️ (30 novembre 2026, le propriétaire : « en haut de Quoi de neuf, les réactions plutôt que les humeurs ») les
         // réactions du moment ; les humeurs du jour sont dans « Ma maison »
         <ReactionsDuMoment l={autour.reactions ?? []} onReagir={allerALaVideo} auFil={(id) => Boolean(fil?.cartes.some((c) => c.id === id))} />
       )}
       <div ref={debut} aria-hidden="true" />
-      {!barreDuFil && filtresDuFil()}
+      {filtresDuFil()}
+      {ongletFigurines && figurines && <FilFigurines videos={figurines} onEffacee={(id) => setFigurines((l) => (l ?? []).filter((v) => v.id !== id))} />}
+      {!ongletFigurines && (
+      <>
 
       {etat === null && <Attente />}
 

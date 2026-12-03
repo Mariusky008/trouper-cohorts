@@ -63,9 +63,12 @@ retenues avec la validation.
 
 ## 5. Le lot F2 : l'onglet
 
-- **En haut du fil** (`fil-videos.tsx`, `fil-figurines.tsx`) : « Vidéos du jour » | « Figurines », et « ＋ Créer » à droite
-  (pour qui a sa figurine) qui ouvre `/collection/creer-video`. « Figurines » n'apparaît que s'il y a au moins une vidéo
-  (jamais d'onglet vide) ; « ＋ Créer » est toujours là, sinon personne ne pourrait publier la première.
+- **Dans la barre des thèmes** (`fil-videos.tsx`, `fil-figurines.tsx`), qui reste collée en haut : « ＋ Créer » en tête
+  (pour qui a sa figurine), qui ouvre `/collection/creer-video`, puis « Tout », « 🎭 Figurines », les thèmes. On n'a pas
+  ajouté une deuxième barre : le fil garde sa place (« Quoi de neuf ? » au-dessus, la barre collée sous celle de l'appli,
+  les thèmes en colonne sur un ordinateur). « 🎭 Figurines » n'apparaît que s'il y a au moins une vidéo (jamais d'onglet
+  vide) ; « ＋ Créer » est toujours là, sinon personne ne pourrait publier la première. Un thème ou « Tout » ramène aux
+  vidéos du jour.
 - **La liste est lue une fois**, un peu après l'ouverture du fil ; relue en revenant sur l'onglet, deux minutes après au
   plus tôt. Jamais en boucle.
 - **Une vidéo par écran**, on glisse pour la suivante (aimantée). Elle ne se télécharge qu'une fois à l'écran
