@@ -4,7 +4,10 @@
  * Des fichiers, sans migration :
  * - `decouvrir/duels/<maison>/<vidéo>/<id>.json` = le duel (`DuelEclair`, plus les `h` des joueurs, jamais envoyés) ;
  *   ceux d'une vidéo sont relus au plus toutes les 30 s par serveur (un changement l'oublie sur ce serveur) ;
- * - `<h>/duels.json` = { l: [{ id, m, video, titre, role, le }] } : mes duels, et les défis qu'on m'a lancés.
+ * - `<h>/duels.json` = { l: [{ id, m, video, titre, role, le }] } : mes duels, et les défis qu'on m'a lancés ;
+ * - 🎙 (lot D3) `decouvrir/duels/<maison>/<vidéo>/son/<id>-<a|b>.<ext>` : la voix d'un tour, lue par une adresse signée
+ *   (une heure). Elle est transcrite à l'envoi (la transcription du talkie, dans ses 40 par jour) : ses sous-titres, tels
+ *   quels ; un mot interdit, et on propose de la refaire.
  *
  * L'adversaire proposé : quelqu'un de l'autre camp (sa fiche de camp, `camps-serveur.ts`) qui l'a choisi aujourd'hui, dans
  * la même maison, qu'on ne cache pas, pas déjà en duel avec moi sur cette vidéo ; chez les 15-17 ans, un de mes proches
@@ -15,7 +18,9 @@
 import { randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis } from "@/lib/jour-paris";
-import { SEAU_FIGURINES, ecrireJson, lireJson, prochesDe } from "./ma-figurine-serveur";
+import { SEAU_FIGURINES, deposer, ecrireJson, lireJson, prochesDe, signer } from "./ma-figurine-serveur";
+import { motInterdit } from "./mots-interdits";
+import { sonDe, transcrireDuJour } from "./talkie-serveur";
 import { oublier, souvenu } from "./memoire-courte";
 import { fichesDeLaVideo, type FicheCamp } from "./camps-serveur";
 import { campValide, campsDuTheme } from "./camps";
@@ -25,6 +30,7 @@ import {
   PHRASES_DUEL,
   armeValide,
   debutDePreuve,
+  dureeDeVoix,
   etatDuel,
   idDuelValide,
   lienDuel,
@@ -106,6 +112,13 @@ const sansH = (g: DuelGarde): DuelEclair => {
   return d;
 };
 
+/** 🎙 Les voix des tours : leur adresse signée (le chemin ne part jamais). */
+async function avecLesVoix(supabase: Supabase, d: DuelVu): Promise<DuelVu> {
+  if (!d.tours.some((x) => x.son)) return d;
+  const tours = await Promise.all(d.tours.map(async (x) => (x.son ? { ...x, son: await signer(supabase, x.son).catch(() => "") } : x)));
+  return { ...d, tours };
+}
+
 /** ⚔️ Les duels d'une vidéo pour moi : les miens d'abord, puis ceux qui m'attendent, puis les autres (sans les éteints, sauf les miens). */
 export async function duelsDeLaVideo(supabase: Supabase, m: MaisonSalons, video: string, o: { q: string; caches: Set<string> }, maintenant = Date.now()): Promise<DuelVu[]> {
   const [l, mien] = await Promise.all([duelsDeLaVideoGardes(supabase, m, video), monCamp(supabase, m, video, o.q).catch(() => null)]);
@@ -114,7 +127,8 @@ export async function duelsDeLaVideo(supabase: Supabase, m: MaisonSalons, video:
     .map((d) => vu(sansH(d), o.q, mien?.camp ?? null, maintenant))
     .filter((d) => d.etat !== "eteint" || d.a.moi || d.b?.moi);
   const rang = (d: DuelVu) => (d.aMoi ? 3 : d.a.moi || d.b?.moi ? 2 : d.etat === "attend-b" && !d.b ? 1 : 0);
-  return vus.sort((x, y) => rang(y) - rang(x) || (y.tours.at(-1)?.le ?? 0) - (x.tours.at(-1)?.le ?? 0)).slice(0, DUEL.parVideo);
+  const tries = vus.sort((x, y) => rang(y) - rang(x) || (y.tours.at(-1)?.le ?? 0) - (x.tours.at(-1)?.le ?? 0)).slice(0, DUEL.parVideo);
+  return Promise.all(tries.map((d) => avecLesVoix(supabase, d)));
 }
 
 /** L'adversaire proposé : quelqu'un de l'autre camp, vu aujourd'hui (`sauf` : ceux qu'on a passés). */
@@ -188,7 +202,7 @@ export async function jouerTourDuel(
   m: MaisonSalons,
   v: VideoDuel,
   moi: Qui,
-  p: { id?: unknown; arme?: unknown; texte?: unknown; t?: unknown },
+  p: { id?: unknown; arme?: unknown; texte?: unknown; t?: unknown; son?: unknown; duree?: unknown },
   prevenir: (h: string, notif: { titre: string; corps: string; url: string; tag: string }) => Promise<unknown>,
   maintenant = Date.now(),
 ): Promise<{ duel?: DuelVu; error?: string; statut?: number }> {
@@ -203,6 +217,17 @@ export async function jouerTourDuel(
     const r = texteDePancarteDuel(p.texte);
     if ("refus" in r) return { error: PHRASES_DUEL.refus(r.refus), statut: 400 };
     tour = { de: role, arme: "pancarte", texte: r.texte, le: maintenant };
+  } else if (p.arme === "voix") {
+    const son = sonDe(p.son);
+    const duree = dureeDeVoix(p.duree);
+    if (!son || duree === null) return { error: "Ta voix n’a pas pu partir : refais-la (une à trente secondes).", statut: 400 };
+    // (ses sous-titres : sa transcription, telle quelle ; sans transcription ce jour-là, la voix part sans)
+    const segments = await transcrireDuJour(supabase, moi.h, son, duree).catch(() => null);
+    const sous = (segments ?? []).map((x) => s(x.text)).join(" ").replace(/\s+/g, " ").trim().slice(0, 600);
+    if (sous && motInterdit(sous)) return { error: PHRASES_DUEL.voixRefaite, statut: 400 };
+    const chemin = `${dossier(m, v.id)}/son/${d.id}-${role}.${son.ext}`;
+    if (!(await deposer(supabase, chemin, son.octets, son.type))) return { error: "Ta voix n’est pas partie. Réessaie dans un instant.", statut: 502 };
+    tour = { de: role, arme: "voix", son: chemin, duree, ...(sous ? { texte: sous } : {}), le: maintenant };
   } else {
     const t = debutDePreuve(p.t, v.duree);
     if (t === null) return { error: "À quel moment de la vidéo ?", statut: 400 };
@@ -223,7 +248,7 @@ export async function jouerTourDuel(
   } else if (d.hb) {
     await prevenir(d.hb, { titre: `⚔️ ${moi.prenom} a joué son tour`, corps: `« ${v.titre} » · ${PHRASES_DUEL.fini}`, url: lienDuel(v.id, d.id), tag: `duel-${d.id}` }).catch(() => undefined);
   }
-  return { duel: vu(sansH(d), moi.q, mien?.camp ?? null, maintenant) };
+  return { duel: await avecLesVoix(supabase, vu(sansH(d), moi.q, mien?.camp ?? null, maintenant)) };
 }
 
 /** « Pas aujourd'hui » : le défi s'éteint, sans rien de blessant (celui qui a lancé le voit éteint, sans plus). */
@@ -241,7 +266,7 @@ export async function unDuel(supabase: Supabase, m: MaisonSalons, video: string,
   const d = await lireDuel(supabase, m, video, id);
   if (!d) return null;
   const mien = await monCamp(supabase, m, video, q).catch(() => null);
-  return vu(sansH(d), q, mien?.camp ?? null, maintenant);
+  return avecLesVoix(supabase, vu(sansH(d), q, mien?.camp ?? null, maintenant));
 }
 
 /** 🛎️ Les défis qu'on m'a lancés, qui m'attendent encore (Activité, la cloche). */

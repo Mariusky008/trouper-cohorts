@@ -1940,7 +1940,10 @@ function Carte({
 
       {envoi && <FeuilleEnvoi envoi={envoi} onFermer={() => setEnvoi(null)} />}
       {discussion && <FeuilleDiscussion video={c.id} onFermer={() => setDiscussion(false)} />}
-      {duelVue?.sorte === "proposition" && d?.camps && (
+      {/* (⚔️ par-dessus l'appli, comme les autres feuilles : sinon la barre du bas en cache le bas) */}
+      {duelVue?.sorte === "proposition" &&
+        d?.camps &&
+        createPortal(
         <PropositionDuel
           video={c.id}
           t={d.frise?.fort?.t ?? null}
@@ -1953,9 +1956,12 @@ function Carte({
             setEcranCamps(false);
             setDuelVue({ sorte: "scene", id: x.id });
           }}
-        />
-      )}
-      {duelVue?.sorte === "scene" && d?.duels?.find((x) => x.id === duelVue.id) && (
+        />,
+          document.body,
+        )}
+      {duelVue?.sorte === "scene" &&
+        d?.duels?.find((x) => x.id === duelVue.id) &&
+        createPortal(
         <SceneDuel
           duel={d.duels.find((x) => x.id === duelVue.id)!}
           camps={d.camps}
@@ -1964,8 +1970,9 @@ function Carte({
           onRejouer={(t) => void allerALaSecondeDeLApercu(c.id, t)}
           onMaj={majDuel}
           onFermer={() => setDuelVue(null)}
-        />
-      )}
+        />,
+          document.body,
+        )}
       {ficheHabitue && <FicheHabitue h={ficheHabitue} v={figsHabitues[HABITUES_K.indexOf(ficheHabitue.k)]} onFermer={() => setFicheHabitue(null)} />}
       {fiche && (
         <FeuilleFiche

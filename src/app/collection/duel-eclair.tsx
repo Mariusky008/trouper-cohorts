@@ -7,9 +7,10 @@
  *   mon propre duel » ;
  * - `PropositionDuel` : un visage contre un visage, un bouton (« ⚔️ Le défier », « Quelqu'un d'autre »), et le défi ouvert ;
  * - `SceneDuel` : la scène — la vidéo reste au-dessus (l'écran du fond), les deux figurines devant, les deux tribunes de
- *   chaque côté ; les tours joués ; à moi : 🪧 une pancarte (40 signes) ou ⏪ une preuve (3 s de la vidéo).
+ *   chaque côté ; les tours joués ; à moi : 🎙 ma voix (30 s, lot D3), 🪧 une pancarte (40 signes) ou ⏪ une preuve (3 s
+ *   de la vidéo).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CampsVus } from "@/lib/direct/camps";
 import { ARMES_DUEL, DUEL, PHRASES_DUEL as P, type ArmeDuel, type DuelVu, type JoueurDuel, type TourDuel } from "@/lib/direct/duel-eclair";
 
@@ -134,11 +135,162 @@ export function PropositionDuel({ video, t, camps, moi, onFermer, onLance }: { v
   );
 }
 
+const TYPES_SON = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+const enDataUrl = (b: Blob) =>
+  new Promise<string>((ok, ko) => {
+    const l = new FileReader();
+    l.onload = () => ok(String(l.result));
+    l.onerror = () => ko(new Error(""));
+    l.readAsDataURL(b);
+  });
+export type VoixPrete = { blob: Blob; url: string; duree: number };
+type Prise = { r: MediaRecorder; flux: MediaStream; t0: number; morceaux: Blob[]; fin: number; tic: number };
+
+/** 🎙 Ma voix, pour mon tour : « Enregistrer », 30 s au plus, « C'est dit » ; réécouter ou recommencer (rien ne part avant « Jouer mon tour »). */
+function VoixDuel({ pret, onPret }: { pret: VoixPrete | null; onPret: (v: VoixPrete | null) => void }) {
+  const [micro, setMicro] = useState(false);
+  const [reste, setReste] = useState<number>(DUEL.voixMax);
+  const [message, setMessage] = useState("");
+  const [joue, setJoue] = useState(false);
+  const prise = useRef<Prise | null>(null);
+  const ecoute = useRef<HTMLAudioElement | null>(null);
+  const couper = () => {
+    const p = prise.current;
+    if (!p) return;
+    window.clearTimeout(p.fin);
+    window.clearInterval(p.tic);
+    p.flux.getTracks().forEach((t) => t.stop());
+  };
+  useEffect(
+    () => () => {
+      couper();
+      prise.current = null;
+      ecoute.current?.pause();
+    },
+    [],
+  );
+  useEffect(() => () => (pret ? URL.revokeObjectURL(pret.url) : undefined), [pret]);
+  const finir = () => {
+    const p = prise.current;
+    if (p && p.r.state !== "inactive") p.r.stop();
+  };
+  async function demarrer() {
+    if (micro) return;
+    setMessage("");
+    ecoute.current?.pause();
+    onPret(null);
+    try {
+      const flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const type = TYPES_SON.find((t) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported?.(t));
+      const r = new MediaRecorder(flux, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 48_000 });
+      const p: Prise = { r, flux, t0: performance.now(), morceaux: [], fin: 0, tic: 0 };
+      r.ondataavailable = (ev) => ev.data.size && p.morceaux.push(ev.data);
+      r.onstop = () => {
+        couper();
+        const duree = Math.min(DUEL.voixMax, (performance.now() - p.t0) / 1000);
+        prise.current = null;
+        setMicro(false);
+        if (duree < DUEL.voixMin || !p.morceaux.length) return setMessage(P.voixCourt);
+        const blob = new Blob(p.morceaux, { type: r.mimeType || "audio/webm" });
+        onPret({ blob, url: URL.createObjectURL(blob), duree: Math.round(duree * 10) / 10 });
+      };
+      prise.current = p;
+      r.start(250);
+      setReste(DUEL.voixMax);
+      setMicro(true);
+      p.fin = window.setTimeout(finir, DUEL.voixMax * 1000);
+      p.tic = window.setInterval(() => setReste(Math.max(0, Math.ceil(DUEL.voixMax - (performance.now() - p.t0) / 1000))), 250);
+    } catch {
+      setMicro(false);
+      setMessage(P.voixMicro);
+    }
+  }
+  const reecouter = () => {
+    if (!pret) return;
+    if (!ecoute.current) ecoute.current = new Audio();
+    const a = ecoute.current;
+    if (joue) {
+      a.pause();
+      return setJoue(false);
+    }
+    a.src = pret.url;
+    a.onended = () => setJoue(false);
+    a.onerror = () => setJoue(false);
+    setJoue(true);
+    void a.play().catch(() => setJoue(false));
+  };
+  return (
+    <div className="de-voix" data-voix-duel={micro ? "micro" : pret ? "prete" : "rien"}>
+      {micro ? (
+        <>
+          <p className="de-voix-parle">
+            <span className="de-voix-rond" aria-hidden="true">
+              🎙
+            </span>
+            {P.voixParle} · <b data-voix-reste={reste}>{P.voixReste(reste)}</b>
+          </p>
+          <button type="button" className="de-principal" data-voix-fini onClick={finir}>
+            {P.voixFini}
+          </button>
+        </>
+      ) : pret ? (
+        <div className="de-preuve">
+          <button type="button" className="de-voir" data-voix-reecouter onClick={reecouter}>
+            {joue ? "■" : P.voixReecouter(pret.duree)}
+          </button>
+          <button type="button" data-voix-recommencer onClick={() => void demarrer()}>
+            {P.voixRecommencer}
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="de-voir" data-voix-enregistrer onClick={() => void demarrer()}>
+          {P.voixAppuie}
+        </button>
+      )}
+      {message && (
+        <p className="de-note" role="status" data-voix-message>
+          {message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** 🎙 Le tour d'une voix : on l'écoute, ses sous-titres dessous. */
+function TourVoix({ tour }: { tour: TourDuel }) {
+  const [joue, setJoue] = useState(false);
+  const a = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => () => a.current?.pause(), []);
+  const basculer = () => {
+    if (!tour.son) return;
+    if (!a.current) a.current = new Audio(tour.son);
+    const x = a.current;
+    if (joue) {
+      x.pause();
+      return setJoue(false);
+    }
+    x.currentTime = 0;
+    x.onended = () => setJoue(false);
+    x.onerror = () => setJoue(false);
+    setJoue(true);
+    void x.play().catch(() => setJoue(false));
+  };
+  return (
+    <span className="de-tour voix" data-tour={tour.de} data-arme-tour="voix">
+      <button type="button" data-ecouter-voix disabled={!tour.son} onClick={basculer}>
+        {joue ? "■" : P.voixEcoute(tour.duree ?? 0)}
+      </button>
+      {tour.texte && <small data-sous-titres>« {tour.texte} »</small>}
+    </span>
+  );
+}
+
 const etatTexte = (d: DuelVu) =>
   d.etat === "attend-b" ? (d.b ? P.attendB(d.b.prenom) : P.attendOuvert) : d.etat === "attend-a" ? P.attendA(d.a.prenom) : d.etat === "fini" ? P.fini : P.eteint;
 
 function TourVu({ tour, onRejouer }: { tour?: TourDuel; onRejouer: (t: number) => void }) {
   if (!tour) return <span className="de-tour vide">…</span>;
+  if (tour.arme === "voix") return <TourVoix tour={tour} />;
   if (tour.arme === "pancarte")
     return (
       <span className="de-tour pancarte" data-tour={tour.de}>
@@ -175,18 +327,28 @@ export function SceneDuel({
   const [debut, setDebut] = useState(() => Math.max(0, Math.floor(duel.t ?? seconde())));
   const [occupe, setOccupe] = useState(false);
   const [note, setNote] = useState("");
+  const [voix, setVoix] = useState<VoixPrete | null>(null);
   const tourDe = (x: "a" | "b") => duel.tours.find((y) => y.de === x);
   const tribune = (n: 1 | 2) => camps?.cotes[n - 1]?.qui.filter((x) => x.q !== duel.a.q && x.q !== duel.b?.q).slice(0, 4) ?? [];
   const campA = duel.a.camp;
   const campB: 1 | 2 = campA === 1 ? 2 : 1;
   const finPreuve = Math.max(0, Math.floor(duree - DUEL.preuveS));
   const jouer = async () => {
-    if (!arme || occupe) return;
+    if (!arme || occupe || (arme === "voix" && !voix)) return;
     setOccupe(true);
-    const r = await poster<{ duel?: DuelVu }>({ action: "duel-jouer", id: duel.video, duel: duel.id, arme, ...(arme === "pancarte" ? { texte } : { t: debut }) });
+    if (arme === "voix") setNote(P.voixEnvoi);
+    let corps: Record<string, unknown>;
+    try {
+      corps = arme === "voix" && voix ? { son: await enDataUrl(voix.blob), duree: voix.duree } : arme === "pancarte" ? { texte } : { t: debut };
+    } catch {
+      setOccupe(false);
+      return setNote("Ça n’a pas marché. Réessaie.");
+    }
+    const r = await poster<{ duel?: DuelVu }>({ action: "duel-jouer", id: duel.video, duel: duel.id, arme, ...corps });
     setOccupe(false);
     if (!r.ok || !r.j.duel) return setNote(r.j.error ?? "Ça n’a pas marché. Réessaie.");
     setArme(null);
+    setVoix(null);
     setNote(duel.aMoi === "b" ? P.relevee : P.joue);
     onMaj(r.j.duel);
   };
@@ -238,6 +400,7 @@ export function SceneDuel({
               </button>
             ))}
           </div>
+          {arme === "voix" && <VoixDuel pret={voix} onPret={setVoix} />}
           {arme === "pancarte" && (
             <input className="de-saisie" data-texte-duel value={texte} maxLength={DUEL.pancarte} placeholder={P.placePancarte} aria-label={P.placePancarte} onChange={(e) => setTexte(e.target.value)} />
           )}
@@ -255,7 +418,7 @@ export function SceneDuel({
             </div>
           )}
           {arme && (
-            <button type="button" className="de-principal" data-jouer-duel disabled={occupe || (arme === "pancarte" && !texte.trim())} onClick={() => void jouer()}>
+            <button type="button" className="de-principal" data-jouer-duel disabled={occupe || (arme === "pancarte" && !texte.trim()) || (arme === "voix" && !voix)} onClick={() => void jouer()}>
               {P.jouer}
             </button>
           )}
@@ -293,6 +456,13 @@ const STYLES_DUEL = `
 .de-visage img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
 .de-visage b{font-size:60%}
 .de-qui{font-size:28px;font-weight:900}
+.de-voix{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.de-voix-parle{margin:0;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.de-voix-rond{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#FF2E9A;animation:de-pouls 1s ease-in-out infinite}
+@keyframes de-pouls{50%{transform:scale(1.12)}}
+.de-tour.voix{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:150px}
+.de-tour.voix button{border:0;border-radius:999px;padding:6px 12px;font:inherit;font-weight:800;font-size:13px;background:#FBF3EA;color:#1d1219;cursor:pointer}
+.de-tour.voix small{font-size:12px;line-height:1.3;opacity:.9;overflow-wrap:anywhere}
 .de-feuille{position:fixed;left:0;right:0;bottom:0;z-index:70;max-height:72vh;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px max(16px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px));box-sizing:border-box;background:#1d1219;color:#FBF3EA;border-radius:22px 22px 0 0;box-shadow:0 -12px 32px rgba(0,0,0,.45);text-align:center;animation:de-monte .3s ease-out}
 .de-tete{margin:0;font-size:17px;font-weight:800}
 .de-tete small{font-weight:600;opacity:.75;font-size:13px}
@@ -328,5 +498,5 @@ const STYLES_DUEL = `
 .de-preuve .de-voir{flex:1;background:#FBF3EA;color:#1d1219}
 .de-etat{margin:0;font-size:14px;opacity:.85}
 @keyframes de-monte{from{transform:translateY(100%)}to{transform:none}}
-@media (prefers-reduced-motion:reduce){.de-feuille{animation:none}}
+@media (prefers-reduced-motion:reduce){.de-feuille,.de-voix-rond{animation:none}}
 `;

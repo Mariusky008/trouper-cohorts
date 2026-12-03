@@ -11,7 +11,7 @@
 import sharp from "sharp";
 import { poserPiece } from "../piece-en-hauteur.mjs";
 import crypto from "node:crypto";
-import { BASE, D, F, lancer } from "./commun.mjs";
+import { BASE, D, F, duLecteurYouTube, lancer } from "./commun.mjs";
 
 const STOCK = F.replace("/rest/v1", "/storage/v1/object");
 const semer = (t, l) => fetch(`${F}/${t}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(l) });
@@ -111,7 +111,8 @@ const tel = async (q, admin = false) => {
   await ctx.addCookies([{ name: "clikme_habitant", value: q.jeton, url: BASE }, ...(admin ? [{ name: "sb-127-auth-token", value: `base64-${b64(session)}`, url: BASE }] : [])]);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => erreurs.push(String(e)));
-  p.on("console", (m) => m.type() === "error" && !/Failed to load resource/.test(m.text()) && erreurs.push(m.text()));
+  // (📺 le lecteur YouTube écrit dans la console (« compute-pressure » en CI) : pas l'appli — `duLecteurYouTube`)
+  p.on("console", (m) => m.type() === "error" && !/Failed to load resource/.test(m.text()) && !duLecteurYouTube(m) && erreurs.push(m.text()));
   return p;
 };
 const attendre = async (p, f, ms = 15000) => {

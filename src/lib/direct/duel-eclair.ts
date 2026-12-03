@@ -10,8 +10,9 @@
  *   20 h, le défi s'éteint sans rien de blessant.
  * - **Un seul tour chacun** (décidé le 2 décembre à 13 h 42), l'adversaire d'abord, puis celui qui a lancé ; les tours
  *   jusqu'à 20 h (heure de Paris), le vote jusqu'à 21 h (lot D4).
- * - Les armes : 🪧 une pancarte (40 signes, en gros), ⏪ une preuve vidéo (3 s de la vidéo rejouées) ; 🎙 sa voix au lot D3.
- *   Relues comme le reste : l'insulte part, le désaccord reste.
+ * - Les armes : 🎙 sa voix (la vraie, 30 s au plus, sous-titrée par sa transcription, jamais réécrite ; une insulte : on
+ *   propose de la refaire — lot D3), 🪧 une pancarte (40 signes, en gros), ⏪ une preuve vidéo (3 s de la vidéo
+ *   rejouées). Relues comme le reste : l'insulte part, le désaccord reste.
  * - **15-17 ans** (relu par le juriste, le 3 décembre) : entre proches par défaut, jamais avec des adultes (chaque maison a
  *   ses duels).
  *
@@ -30,6 +31,9 @@ export const DUEL = {
   pancarte: 40,
   /** une preuve vidéo : 3 s rejouées */
   preuveS: 3,
+  /** 🎙 sa voix : 30 s au plus (« un seul tour chacun, 30 s au plus »), une seconde au moins */
+  voixMax: 30,
+  voixMin: 1,
   /** les duels d'une vidéo montrés, au plus */
   parVideo: 12,
   /** un duel lancé par personne et par vidéo */
@@ -38,8 +42,9 @@ export const DUEL = {
   mesDuels: 100,
 } as const;
 
-export type ArmeDuel = "pancarte" | "preuve";
+export type ArmeDuel = "voix" | "pancarte" | "preuve";
 export const ARMES_DUEL: readonly { cle: ArmeDuel; e: string; nom: string }[] = [
+  { cle: "voix", e: "🎙", nom: "Ma voix" },
   { cle: "pancarte", e: "🪧", nom: "Une pancarte" },
   { cle: "preuve", e: "⏪", nom: "Une preuve vidéo" },
 ];
@@ -47,7 +52,11 @@ export const armeValide = (x: unknown): x is ArmeDuel => ARMES_DUEL.some((a) => 
 
 /** Un joueur (jamais un compte : la clé courte). */
 export type JoueurDuel = { q: string; prenom: string; figurine: string | null; camp: 1 | 2 };
-export type TourDuel = { de: "a" | "b"; arme: ArmeDuel; texte?: string; t?: number; le: number };
+/**
+ * Un tour. 🎙 : `son` (côté serveur, le chemin du fichier ; à l'écran, son adresse signée), `duree`, et `texte` = ses
+ * sous-titres (sa transcription, telle quelle ; absents si la transcription n'a pas pu se faire).
+ */
+export type TourDuel = { de: "a" | "b"; arme: ArmeDuel; texte?: string; t?: number; son?: string; duree?: number; le: number };
 /** Un duel, tel qu'il est gardé (sans les `h` des joueurs, gardés à part côté serveur). */
 export type DuelEclair = {
   id: string;
@@ -119,6 +128,16 @@ export function debutDePreuve(x: unknown, duree: number): number | null {
   return Math.round(Math.min(t, fin) * 10) / 10;
 }
 
+/** La durée d'une voix (secondes, au dixième), si elle tient entre 1 et 30 s ; sinon rien. */
+export function dureeDeVoix(x: unknown): number | null {
+  const d = Number(x);
+  if (typeof x !== "number" || !Number.isFinite(d) || d < DUEL.voixMin || d > DUEL.voixMax + 1.5) return null;
+  return Math.round(Math.min(DUEL.voixMax, d) * 10) / 10;
+}
+
+/** Une durée, « 0:12 ». */
+export const dureeLue = (d: number) => minuteFrise(Math.round(d));
+
 /** Un identifiant de duel (12 signes). */
 export const idDuelValide = (x: unknown): x is string => typeof x === "string" && /^[a-z0-9]{12}$/.test(x);
 
@@ -185,6 +204,17 @@ export const PHRASES_DUEL = {
   annuler: "Annuler",
   refus: (r: string) => `Pas comme ça : ${r}.`,
   joue: "✓ Ton tour est joué.",
+  voixParle: "Parle : ta vraie voix, 30 s au plus",
+  voixAppuie: "🎙 Enregistrer",
+  voixFini: "C’est dit",
+  voixReste: (n: number) => `${n} s`,
+  voixReecouter: (d: number) => `▶ Réécouter · ${minuteFrise(Math.round(d))}`,
+  voixRecommencer: "Recommencer",
+  voixCourt: "Trop court : garde la parole au moins une seconde.",
+  voixMicro: "Le micro n’est pas accessible : autorise-le dans ton téléphone, ou choisis une autre arme.",
+  voixEcoute: (d: number) => `🎙 ${minuteFrise(Math.round(d))}`,
+  voixEnvoi: "Ta voix part, elle est sous-titrée…",
+  voixRefaite: "Un mot de ta voix ne passe pas ici : refais-la, ton avis reste le bienvenu.",
   relevee: "Défi relevé : ton tour est joué.",
   decline: "D’accord, ce sera pour une autre fois.",
   tribune: (texte: string) => `Tribune « ${texte} »`,
