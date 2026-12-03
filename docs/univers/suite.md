@@ -218,8 +218,20 @@ Réglages décidés : réactions gardées 90 jours, duels un an.
 | --- | --- | --- |
 | P1 | Les 40 vidéos du jour : les mêmes pour toute la maison (`videosDuJour`, `fil-videos.ts`), dans un ordre à soi | fait |
 | P2 | La frise des moments sur la barre de lecture, et le bandeau ⚡ des premières secondes (vraies réactions seulement) | fait (#411 ; table `clik_reactions_secondes` à créer, migration `20261203090000`) |
-| P3 | La pancarte plantée à la seconde : toucher sa figurine (elle clignote après une réaction), 28 signes, « 🪧 Planter à 1:14 » ; levée à sa seconde pour ceux d'après (« Sami · ce matin »), 🪧 sur la barre ; une par vidéo, Signaler et Effacer (`pancarte.ts`, `pancarte-serveur.ts`, fichiers `decouvrir/pancartes/`, sans migration) | fait |
-| P4 | L'écran des camps à la fin de la vidéo, les camps par thème | à faire |
+| P3 | La pancarte plantée à la seconde (#413) : toucher sa figurine (elle clignote après une réaction), 28 signes, « 🪧 Planter à 1:14 » ; levée à sa seconde pour ceux d'après (« Sami · ce matin »), 🪧 sur la barre ; une par vidéo, Signaler et Effacer (`pancarte.ts`, `pancarte-serveur.ts`, fichiers `decouvrir/pancartes/`, sans migration) | fait |
+| P4 | L'écran des camps (#414) à la fin de la vidéo, les camps par thème : la carte se retourne quand la vidéo finit (ou d'un toucher sur le ⚡ une fois le passage vu), la question du thème, les têtes de chaque camp (jamais un chiffre), « ✓ Ta figurine a rejoint sa tribune », « Mes camps » privé (`camps.ts`, `camps-serveur.ts`, fichiers `decouvrir/camps/`, sans migration). Seuls les thèmes du tableau 2.3 ont des camps ; les duels qui suivent sont en phase 2 | fait |
+
+### 4.3 La partie 1 du 1er décembre (ajoutée le 3 décembre)
+
+Le texte du propriétaire « Les réactions, les salons et les figurines » est dans le cahier (Claude Doc, section « Partie 1 du
+1er décembre »). Décidé le 3 décembre :
+- **les 4 compagnons de salon** (l'Enthousiaste, le Sceptique, le Chambreur, l'Analyste ; seul : les 4, au-delà de 3 vraies
+  personnes : 1 au plus ; badge « Habitué du salon », jamais comptés, répliques écrites d'avance, ni IA ni voix de synthèse)
+  se construisent **juste après la phase 1**, avant le duel éclair ; maquette d'abord ;
+- **le verdict de la salle se montre en têtes, sans chiffres** (pas de « 62 % », pas de « les 12 qui ont ri »).
+À faire aussi : le fil de lumière entre deux réactions à ±2 s, la respiration de la salle (une figurine animée à la fois,
+1,5 s au plus), « 🔥 Tu as réagi à un passage qui divise » à la fin, la cartouche du moment dans la salle, la courbe
+d'émotions ; en phase 2 le penchement vers l'autre et l'ambiance autour des fauteuils ; en phase 3 « ⭐ Chaînes de la semaine ».
 
 ## 5. Les risques
 

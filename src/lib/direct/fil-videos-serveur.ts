@@ -32,6 +32,7 @@ import { ecritsDeLaVideo, publierEcrit } from "./discussion-video-serveur";
 import { dossierAimees, fichesAimees, fichesAimeesRecentes } from "./fil-aimees-serveur";
 import { garde, souvenu } from "./memoire-courte";
 import { friseDeLaVideo } from "./frise-serveur";
+import { campsDeLaVideo, choisirCamp } from "./camps-serveur";
 import { effacerPancarte, pancartesDeLaVideo, planterPancarte, signalerPancarte } from "./pancarte-serveur";
 import { figurineVivante } from "./expressions-figurine-serveur";
 import type { FigurineVivante } from "./expressions-figurine";
@@ -400,7 +401,7 @@ export async function detailsDeLaVideo(supabase: Supabase, moi: Habitant, id: un
   if (!v) return { error: "Cette vidéo n’est plus dans le fil.", statut: 404 };
   const q = qui8(moi.id);
   const caches = await mesCaches(supabase, moi.id).catch(() => [] as string[]);
-  const [{ avant, total }, ecrits, miennes, frise, pancartes] = await Promise.all([
+  const [{ avant, total }, ecrits, miennes, frise, pancartes, camps] = await Promise.all([
     spectateursDeLaVideo(supabase, moi, m, v.id, { exclus: new Set([q, ...caches]), places: FIL_VIDEOS.places }),
     ecritsDeLaVideo(supabase, moi, m, v.id).catch(() => []),
     mesReactionsVues(supabase, m, v.id, q).catch(() => []),
@@ -408,6 +409,8 @@ export async function detailsDeLaVideo(supabase: Supabase, moi: Habitant, id: un
     friseDeLaVideo(supabase, m, v.id, new Set(caches)).catch(() => null),
     // (🪧 phase 1, P3 : les pancartes plantées à leur seconde)
     pancartesDeLaVideo(supabase, moi, m, v.id, { q, caches: new Set(caches) }).catch(enSilence("fil · pancartes", [])),
+    // (⚖️ phase 1, P4 : les camps de son thème, en têtes)
+    campsDeLaVideo(supabase, moi.id, m, { id: v.id, theme: v.theme }, { q, caches: new Set(caches) }).catch(enSilence("fil · camps", null)),
   ]);
   const cles = (l: { t: number; sorte: string }[]) => l.flatMap((r) => (reactionDuFil(r.sorte) ? [{ t: r.t, cle: reactionDuFil(r.sorte)!.cle }] : []));
   const details: DetailsVideo = {
@@ -422,6 +425,7 @@ export async function detailsDeLaVideo(supabase: Supabase, moi: Habitant, id: un
     miennes: cles(miennes),
     ...(frise ? { frise } : {}),
     ...(pancartes.length ? { pancartes } : {}),
+    ...(camps ? { camps } : {}),
   };
   return { details };
 }
@@ -468,6 +472,20 @@ export async function pancarteAuFil(supabase: Supabase, moi: Habitant, quoi: "pl
   const r = await planterPancarte(supabase, m, v, { q, h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null }, { texte: p.texte, t: p.t, accord: p.accord }, maintenant);
   if (r.pancarte) await assurerDedans(supabase, m, v.id, moi, q, maintenant).catch(enSilence("fil · entrer dans la salle", null));
   return r;
+}
+
+/** ⚖️ (phase 1, P4) Choisir son camp à la fin de la vidéo (ou le changer). */
+export async function campAuFil(supabase: Supabase, moi: Habitant, p: Record<string, unknown>, maintenant = Date.now()) {
+  const m = await maisonDeMoi(supabase, moi.id);
+  if (!m) return SANS_AGE;
+  const v = await videoDuFil(supabase, m, p.id);
+  if (!v) return { error: "Cette vidéo n’est plus dans le fil.", statut: 404 };
+  const q = qui8(moi.id);
+  const [prenom, figurine] = await Promise.all([prenomDe(supabase, moi).catch(() => ""), figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null))]);
+  const r = await choisirCamp(supabase, m, { id: v.id, theme: v.theme, titre: v.titre }, { q, h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null }, p.camp, maintenant);
+  if (!r.ok) return r;
+  const caches = await mesCaches(supabase, moi.id).catch(() => [] as string[]);
+  return { camps: await campsDeLaVideo(supabase, moi.id, m, { id: v.id, theme: v.theme }, { q, caches: new Set(caches) }) };
 }
 
 /** ✍️ Dire un mot pendant la vidéo : dans sa discussion (🌍), à sa seconde. */
