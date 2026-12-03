@@ -62,6 +62,8 @@ import type { Zone } from "@/lib/direct/pieces-duo";
 import { PHRASES_PLATINE as PM, REACTIONS_MUSIQUE, estSalonMusique, type PlatineVue } from "@/lib/direct/platine";
 import { PHRASES_MOTS as PMOTS, type MotDeQuelquun } from "@/lib/direct/mots-video";
 import { SuiteDeLaVideo } from "@/app/collection/suite-de-la-video";
+import { FicheHabitue, FigurineHabitue, useFigurinesHabitues } from "@/app/collection/habitues";
+import { HABITUES, HABITUES_REGLES, PHRASES_HABITUES, habituesAssis, nomComplet, quiRepond, repliqueDHabitue, teteDHabitue, type Habitue } from "@/lib/direct/habitues-salle";
 import { InfosSousLaVideo, STYLES_INFOS_VIDEO } from "@/app/collection/infos-video";
 import { accordDonne, donnerAccord } from "@/app/collection/discussion-video";
 import { PHRASES_DISCUSSION as PDV, lienDiscussion } from "@/lib/direct/discussion-video";
@@ -427,6 +429,14 @@ function Salon({ o, onDehors, onExclu }: { o: OuvertureSalonOuvert; onDehors: ()
     seance ? (seance.hote && o.presents.length < 2 ? P.seuls : P.bienvenue) : salon.plein ? P.plein(salon.nom.replace(/^\S+\s/, "").replace(/ · \d+$/, "").replace(/^Le /, "").toLowerCase()) : P.bienvenue,
   );
   const [fiche, setFiche] = useState<PresentSalon | null>(null);
+  // (🛋️ les habitués du salon : celui qui me répond, sa fiche ; une réplique toutes les 8 s au plus, chacun son tour)
+  const [habitueParle, setHabitueParle] = useState<{ k: Habitue["k"]; texte: string; e: ExpressionVisage; n: number } | null>(null);
+  const [ficheHabitue, setFicheHabitue] = useState<Habitue | null>(null);
+  const habitueDernier = useRef(0);
+  const habitueTour = useRef(0);
+  // (leurs figurines : celles des amis de l'essai du visage — sans figurine prête, pas d'habitué)
+  const figsHabitues = useFigurinesHabitues(!prive);
+  const figDe = (h: Habitue) => figsHabitues[HABITUES.findIndex((x) => x.k === h.k)];
   const [signaler, setSignaler] = useState<PresentSalon | null>(null);
   const [conversation, setConversation] = useState<MessageSalon[] | null>(null);
   const [indice, setIndice] = useState(true);
@@ -1449,7 +1459,24 @@ function Salon({ o, onDehors, onExclu }: { o: OuvertureSalonOuvert; onDehors: ()
     // (🛋️ un salon ouvert : cinq au plus, et toujours un fauteuil libre pour inviter)
     .slice(0, Math.max(0, Math.min(prive ? Infinity : SPECTATEURS_AVANT.places, toutesLibres.length - 1)))
     .map((f, i) => ({ f, g: toutesLibres[i].g }));
-  const libres = toutesLibres.slice(assisF.length);
+  // (🛋️ les habitués du salon, dans un salon ouvert : seul, les quatre ; un de moins par vraie personne ; un au plus au-delà
+  // de trois — dans les places restées libres, toujours une gardée pour inviter. Jamais comptés : `ici` reste les vrais.)
+  const apresF = toutesLibres.slice(assisF.length);
+  const assisH = prive || musique ? [] : habituesAssis(ici.filter((p) => p.q !== o.moi && !caches.includes(p.q)).length, apresF.length - 1, figsHabitues.length).map((h, i) => ({ h, g: apresF[i].g }));
+  const libres = apresF.slice(assisH.length);
+  /** 🛋️ Un habitué répond à MON geste (jamais à la vidéo), un instant après, le temps d'une réplique. */
+  const repondreHabitue = (cle: string) => {
+    if (!assisH.length || Date.now() - habitueDernier.current < HABITUES_REGLES.ecartMs) return;
+    const h = quiRepond(assisH.map((x) => x.h), habitueTour.current++);
+    const texte = h ? repliqueDHabitue(h, cle, videoEtSeconde()?.t ?? 0, salon.maison === "jeunes") : null;
+    if (!h || !texte) return;
+    habitueDernier.current = Date.now();
+    const n = Date.now();
+    window.setTimeout(() => {
+      setHabitueParle({ k: h.k, texte, e: teteDHabitue(h, cle), n });
+      window.setTimeout(() => setHabitueParle((x) => (x?.n === n ? null : x)), HABITUES_REGLES.animeMs);
+    }, HABITUES_REGLES.delaiMs);
+  };
   // (🎆 un proche en souvenir : sa vedette — assis en souvenir, ou sur sa propre figurine s'il est là)
   cleDuSouvenir.current = (c: string) => (assisF.some((x) => x.f.cle === c) ? `f:${c}` : (ici.find((p) => souvenirDe.get(nomDe(p.prenom))?.cle === c)?.q ?? null));
   /** 🎆 Où est la vedette, dans la pièce. */
@@ -1771,6 +1798,35 @@ function Salon({ o, onDehors, onExclu }: { o: OuvertureSalonOuvert; onDehors: ()
               );
             })}
           {L > 0 &&
+            assisH.map(({ h, g }) => {
+              const v = figDe(h);
+              if (!v) return null;
+              const x = gx + g.x * lG;
+              const y = gy + g.y * hG;
+              const parle = habitueParle?.k === h.k ? habitueParle : null;
+              const versMoi = (ou(o.moi)?.x ?? L / 2) >= x ? "vers-d" : "vers-g";
+              return (
+                <button
+                  key={`habitue-${h.k}`}
+                  type="button"
+                  className={`so-hab${parle ? ` parle ${versMoi}` : ""}`}
+                  data-habitue={h.k}
+                  aria-label={PHRASES_HABITUES.voir(nomComplet(h))}
+                  style={{ left: x, bottom: H - y, height: g.hauteur * hG, zIndex: Math.round(y) }}
+                  onClick={() => setFicheHabitue(h)}
+                >
+                  <FigurineHabitue h={h} v={v} hauteur={Math.round(g.hauteur * hG)} e={parle?.e ?? null} />
+                  <small>{nomComplet(h)}</small>
+                  <em className="so-habitue-badge">{PHRASES_HABITUES.badge}</em>
+                  {parle && (
+                    <i key={parle.n} className="so-bulle so-bulle-fantome so-bulle-habitue" data-habitue-parle>
+                      {parle.texte}
+                    </i>
+                  )}
+                </button>
+              );
+            })}
+          {L > 0 &&
             anims.map((a) => {
               const de = ou(a.q);
               if (!de) return null;
@@ -1908,6 +1964,7 @@ function Salon({ o, onDehors, onExclu }: { o: OuvertureSalonOuvert; onDehors: ()
                 // (✨ 22 novembre 2026, le propriétaire : « quand je clique, j'ai l'impression que rien ne se produit » — elle
                 // part du bouton, vole jusqu'à ma figurine et y éclate, tout de suite)
                 jaillir(r.e, ev.currentTarget);
+                repondreHabitue(r.cle);
                 const local: MessageSalon = { id: `local-${Date.now()}`, de: o.moi, prenom: "", le: Date.now(), sorte: "reaction", cle: r.cle };
                 const gm = momentDeReaction(r.cle);
                 if (gm) {
@@ -2055,6 +2112,7 @@ function Salon({ o, onDehors, onExclu }: { o: OuvertureSalonOuvert; onDehors: ()
           <EnvoyerMoment demande={envoi.demande} brouillon={envoi.brouillon} />
         </Feuille>
       )}
+      {ficheHabitue && <FicheHabitue h={ficheHabitue} v={figDe(ficheHabitue)} onFermer={() => setFicheHabitue(null)} />}
       {fiche && (
         <Feuille onFermer={() => setFiche(null)}>
           <div className={`so-fiche${fiche.pancarte ? " a-pancarte" : ""}${fiche.ornements?.coeur ? " a-coeur" : ""}`} data-fiche={fiche.q}>
@@ -3381,6 +3439,14 @@ ${STYLES_INFOS_VIDEO}
 .so-fig small{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:rgba(0,0,0,.6);white-space:nowrap;max-width:110%;overflow:hidden;text-overflow:ellipsis}
 .so-fig.moi small{background:#FF2E9A;color:#2a0f1f}
 .so-fig.fantome{cursor:default;pointer-events:none}
+.so-hab{position:absolute;transform:translateX(-50%);padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent}
+.so-hab .hab-fig{filter:drop-shadow(0 6px 8px rgba(0,0,0,.5)) drop-shadow(0 0 5px rgba(245,181,61,.45));transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.so-hab.parle.vers-d .hab-fig{transform:rotate(8deg) translateX(3px)}
+.so-hab.parle.vers-g .hab-fig{transform:rotate(-8deg) translateX(-3px)}
+.so-hab small{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;white-space:nowrap}
+.so-habitue-badge{position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);font-size:9.5px;font-weight:800;font-style:normal;color:#F5B53D;white-space:nowrap;padding:0 6px;border-radius:999px;background:rgba(0,0,0,.6)}
+.so-bulle-habitue{bottom:calc(100% + 6px);max-width:170px;white-space:normal}
+@media (prefers-reduced-motion:reduce){.so-hab .hab-fig{transition:none}}
 .so-fig.dort{cursor:default;pointer-events:none}
 .so-fig.dort img{filter:grayscale(.55) brightness(.72);transform:rotate(-7deg);transform-origin:50% 100%}
 .so-fig.dort small{display:flex;flex-direction:column;align-items:center;max-width:none;padding:2px 8px;border-radius:10px;background:rgba(0,0,0,.6);font-weight:800;line-height:1.15}
