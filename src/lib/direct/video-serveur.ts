@@ -79,7 +79,7 @@ export async function depotVideo(supabase: Supabase, moi: Habitant, cle: unknown
 }
 
 /** Une image tirée de la vidéo (une adresse `data:`), relue et remise en JPEG ; `null` : illisible ou trop lourde. */
-async function imageTiree(x: unknown): Promise<{ octets: Buffer; l: number; h: number } | null> {
+export async function imageTiree(x: unknown): Promise<{ octets: Buffer; l: number; h: number } | null> {
   const m = typeof x === "string" ? /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(x) : null;
   if (!m) return null;
   const brut = Buffer.from(m[2], "base64");

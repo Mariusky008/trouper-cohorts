@@ -1,0 +1,67 @@
+# 🎭 Découvrir : le fil des figurines
+
+## 1. D'où ça vient
+
+Le 2 décembre 2026, après l'essai « Ma figurine à l'écran » (`/essai-video`, PR #386, #390, #394), le propriétaire demande
+comment on verrait « le fil d'actualité annexe au fil d'actualité des figurines ». La réponse : un deuxième onglet du fil,
+« Figurines », où chaque vidéo est filmée par quelqu'un, mais où l'on ne voit que sa figurine, dans son vrai décor, avec sa
+vraie voix.
+
+La maquette : https://claude.ai/artifact/BTGsCDeC2vkmqMQToMQSHG. Il l'a validée telle quelle le 3 décembre 2026 au matin
+(« non c'est ok »).
+
+## 2. Ce qui est décidé
+
+- **Un deuxième onglet en haut de Découvrir** : « Vidéos du jour » (le fil d'aujourd'hui, `fil-videos.md`) et « Figurines ».
+- **Une vidéo = une personne qui parle, mais on ne voit que sa figurine**, à sa place, dans son vrai décor (ou sa pièce),
+  avec sa vraie voix. Une minute au plus, en plein écran, on glisse pour la suivante. Son visage n'apparaît jamais.
+- **Le sujet est libre**. Quatre puces aident à se lancer, chacune avec une question du jour écrite par nous (jamais par
+  une IA) : 😅 Une anecdote, 🤔 Un avis, 😤 Un coup de gueule, 📍 Ma rue (`SUJETS_VIDEO`, `lib/direct/videos-figurines.ts`).
+- **« ＋ Créer »**, le seul nouveau bouton, en haut à droite de l'onglet : il ouvre la caméra (le studio de l'essai).
+- **La même salle que le fil d'aujourd'hui** : réactions à la seconde, pancarte, camps, duel éclair. En plus :
+  « ↩ Répondre en vidéo ».
+- **Répondre en vidéo** : la même caméra, « ↩ En réponse à … ». La réponse se colle à la suite de la vidéo, comme un
+  épisode ; une seule conversation qui s'allonge ; l'auteur est prévenu ; dans le fil, la conversation n'apparaît qu'une
+  fois.
+- **Au début**, les vidéos de figurines se glissent aussi dans le fil principal (une toutes les 3 ou 4 vidéos), celles des
+  proches et de la maison d'abord, avec l'étiquette « 🎭 Une figurine de ta maison ». On arrête quand l'onglet tient seul.
+- **Jamais d'onglet vide** : tant qu'il n'y a aucune vidéo de figurine du jour, l'onglet ne s'affiche pas.
+- **Qui voit** : sa maison (les adultes entre eux, les 15-17 ans entre eux, comme les salons).
+
+Les propositions de la maquette (nom « Figurines », 15 à 60 s, conversation linéaire, une toutes les 3 ou 4 vidéos) sont
+retenues avec la validation.
+
+## 3. Les lots
+
+| Lot | Contenu | État |
+| --- | --- | --- |
+| F1 | Publier sa vidéo : la caméra « Créer » (`/collection/creer-video`), les sujets, le dépôt, le contrôle, la table | fait (section 4) |
+| F2 | L'onglet Figurines dans Découvrir, « ＋ Créer », la vidéo en plein écran, la salle | à faire |
+| F3 | Répondre en vidéo, la conversation à la suite, la notification | à faire |
+| F4 | Les vidéos de figurines glissées dans le fil principal | à faire |
+
+## 4. Le lot F1 : publier sa vidéo
+
+- **La page** `/collection/creer-video` : le studio de l'essai (`src/app/essai-video/studio.tsx`) avec `publication`. Il
+  faut sa figurine vivante (sinon, retour à l'appli). Avant de filmer, les quatre puces de sujet ; la question du jour
+  s'affiche au-dessus. Une minute au plus, enregistrée à 1,5 Mbit/s (environ 11 Mo la minute). On revoit, puis
+  « Publier » ou « ↺ Recommencer ».
+- **Le chemin** (comme les vidéos entre proches, `video-serveur.ts`) : le téléphone tire trois images (début, milieu,
+  fin), demande une adresse signée (`POST /api/direct/videos-figurines { action: "depot" }`) et dépose la vidéo tout droit
+  dans le seau privé des figurines (`videos-figurines/brut/…`) ; Vercel ne la voit pas passer. Puis
+  `{ action: "publier" }` : le serveur relit la vidéo une fois, lit sa durée dans son en-tête (2 s à 1 min), fait contrôler
+  les trois images par le service de modération, la range (`videos-figurines/<maison>/<id>.<ext>` et sa vignette) et pose
+  sa ligne dans `clik_videos_figurines`.
+- **La lecture** : `GET /api/direct/videos-figurines`, les vidéos de sa maison d'aujourd'hui et d'hier (40 au plus), en
+  UNE requête, seulement quand on ouvre l'onglet. Rien ne relit en boucle (le calcul de Vercel en offre gratuite).
+- **Les limites** : 5 vidéos par personne et par jour ; 30 Mo au plus ; `{ action: "effacer" }` pour effacer la sienne.
+- **Le frein** : `CLIKME_VIDEOS_FIGURINES=0` chez l'hébergeur (plus de publication).
+- **La migration** `supabase/migrations/20261203090000_clik_videos_figurines.sql` est à appliquer à la main (SQL Editor),
+  en production et en préproduction. Tant qu'elle ne l'est pas, rien ne casse : le fil est vide et « Publier » répond
+  « Les vidéos de figurines arrivent bientôt ».
+
+## 5. Ce qui coûte
+
+Chaque vidéo regardée est téléchargée depuis Supabase (la sortie du stockage, qui a déjà coupé le service le 19 novembre
+2026). D'où le débit bas, la vidéo qui ne se charge qu'à l'écran (lot F2), et les adresses signées gardées 24 h (le
+téléphone garde la vidéo en cache).
