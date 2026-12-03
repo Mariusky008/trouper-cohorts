@@ -123,7 +123,11 @@ export async function publierVideoFigurine(supabase: Supabase, moi: Habitant, p:
   }
   const octets = new Uint8Array(await blob.arrayBuffer());
   const lue = ext === "webm" ? dureeDuWebm(octets) : dureeDuMp4(octets);
-  const secondes = lue ?? (ext === "webm" && octets.length >= 4 && octets[0] === 0x1a && octets[1] === 0x45 && Number(p.duree) > 0 ? Number(p.duree) : null);
+  // (l'enregistreur d'un téléphone écrit souvent une vidéo « en morceaux » : l'iPhone met 0 s dans l'en-tête de son MP4,
+  // Chrome n'en met aucune dans son WebM. Alors on prend la durée que le studio a mesurée, si c'est bien une vidéo.)
+  const conteneur = ext === "webm" ? octets.length >= 4 && octets[0] === 0x1a && octets[1] === 0x45 : octets.length >= 12 && /^(ftyp|moov|mdat|wide|free|skip)$/.test(String.fromCharCode(...octets.subarray(4, 8)));
+  const annoncee = Number(p.duree);
+  const secondes = lue !== null && lue >= V.dureeMin ? lue : conteneur && Number.isFinite(annoncee) && annoncee > 0 ? annoncee : lue;
   if (secondes === null) {
     await effacerBrut();
     return { error: P.illisible, statut: 400 };

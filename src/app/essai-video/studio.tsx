@@ -107,7 +107,8 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
   const visage = useRef<VisageAnime | null>(null);
   const pretPourLesPoints = useRef<((s: Suivi) => Promise<void>) | null>(null);
   // 📷 le vrai décor
-  const [lieu, setLieu] = useState<"piece" | "ici" | "lieu">("piece");
+  // (« ＋ Créer » ouvre tout de suite la caméra de derrière : on filme devant soi, sa figurine au milieu — décidé le 3/12)
+  const [lieu, setLieu] = useState<"piece" | "ici" | "lieu">(publication ? "lieu" : "piece");
   const [posture, setPosture] = useState<"auto" | "assise" | "debout">("auto");
   const [compte, setCompte] = useState(0);
   const [decorImpossible, setDecorImpossible] = useState(false);
@@ -660,11 +661,16 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       ctxAudio = null;
     }
     try {
-      const f = await navigator.mediaDevices.getUserMedia({
-        // (pas plus grand : en 1920×1080, l'iPhone ne lisait plus que 4 visages par seconde)
-        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      });
+      // (pas plus grand : en 1920×1080, l'iPhone ne lisait plus que 4 visages par seconde)
+      const taille = { width: { ideal: 1280 }, height: { ideal: 720 } };
+      const son = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+      // 🎥 en « Filmer un lieu » (« ＋ Créer »), la caméra de derrière d'emblée ; sinon (ou si elle ne s'ouvre pas), celle de devant
+      let f: MediaStream | null = null;
+      if (lieuRef.current === "lieu") {
+        f = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: "environment" }, ...taille }, audio: son }).catch(() => null);
+        if (f) face.current = "environment";
+      }
+      f ??= await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", ...taille }, audio: son });
       flux.current = f;
       const v = camera.current;
       if (v) {
@@ -811,13 +817,15 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     const lue = await videoPourEnvoi(fichier, { duree: VIDEOS_FIGURINES.dureeMax, max: VIDEOS_FIGURINES.max });
     if ("erreur" in lue) return setPub({ quoi: "erreur", texte: lue.erreur });
     URL.revokeObjectURL(lue.apercu);
-    if (lue.duree < VIDEOS_FIGURINES.dureeMin) return setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.courte });
+    // (la durée écrite dans la vidéo : l'iPhone y met souvent 0 s ; alors celle que le studio a mesurée en filmant)
+    const duree = Number.isFinite(lue.duree) && lue.duree >= VIDEOS_FIGURINES.dureeMin ? lue.duree : Math.min(film.duree, VIDEOS_FIGURINES.dureeMax);
+    if (duree < VIDEOS_FIGURINES.dureeMin) return setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.courte });
     const d = await demanderFil<{ seau?: string; chemin?: string; jeton?: string; id?: string }>({ action: "depot", type: lue.type });
     if (!d.jeton || !d.seau || !d.chemin || !d.id) return setPub({ quoi: "erreur", texte: d.error || PHRASES_VIDEOS_FIGURINES.partie });
     const partie = await deposerAvecProgres(d.seau, d.chemin, d.jeton, lue.blob, (part) => setPub({ quoi: "envoi", part }));
     if (!partie) return setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.partie });
     setPub({ quoi: "controle" });
-    const r = await demanderFil<{ ok?: boolean }>({ action: "publier", id: d.id, type: lue.type, duree: lue.duree, images: lue.images, sujet: publication.reponse ? null : sujet, reponse: publication.reponse?.id ?? null });
+    const r = await demanderFil<{ ok?: boolean }>({ action: "publier", id: d.id, type: lue.type, duree, images: lue.images, sujet: publication.reponse ? null : sujet, reponse: publication.reponse?.id ?? null });
     if (!r.ok) return setPub({ quoi: "erreur", texte: r.error || PHRASES_VIDEOS_FIGURINES.partie });
     setPub({ quoi: "fait" });
   };

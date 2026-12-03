@@ -26,8 +26,10 @@ La maquette : https://claude.ai/artifact/BTGsCDeC2vkmqMQToMQSHG. Il l'a validée
 - **Au début**, les vidéos de figurines se glissent aussi dans le fil principal (une toutes les 3 ou 4 vidéos), celles des
   proches et de la maison d'abord, avec l'étiquette « 🎭 Une figurine de ta maison ». On arrête quand l'onglet tient seul.
 - **Jamais d'onglet vide** : tant qu'il n'y a aucune vidéo de figurine du jour, l'onglet ne s'affiche pas.
-- **Le décor** (décidé le 3 décembre 2026) : « 🏠 Ma pièce » par défaut ; « 📷 Là où je suis » en option, avec le conseil
-  « 📸 Fond vide » (téléphone posé). Pas de traitement de la vidéo côté serveur pour l'instant.
+- **Le décor** (décidé le 3 décembre 2026, revu l'après-midi après l'essai du propriétaire sur son iPhone) : « ＋ Créer »
+  ouvre directement la **caméra de derrière**, sa figurine au milieu, et on filme ce qu'on a devant soi (« 🎥 Filmer un
+  lieu » de l'essai) : avec la caméra de devant, on était soi-même derrière la figurine. « 🏠 Ma pièce » et « 📷 Là où je
+  suis » (avec le conseil « 📸 Fond vide ») restent en option. Pas de traitement de la vidéo côté serveur pour l'instant.
 - **Qui voit** : sa maison (les adultes entre eux, les 15-17 ans entre eux, comme les salons).
 
 Les propositions de la maquette (nom « Figurines », 15 à 60 s, conversation linéaire, une toutes les 3 ou 4 vidéos) sont
@@ -53,7 +55,8 @@ retenues avec la validation.
   fin), demande une adresse signée (`POST /api/direct/videos-figurines { action: "depot" }`) et dépose la vidéo tout droit
   dans le seau privé des figurines (`videos-figurines/brut/…`) ; Vercel ne la voit pas passer. Puis
   `{ action: "publier" }` : le serveur relit la vidéo une fois, lit sa durée dans son en-tête (2 s à 1 min), fait contrôler
-  les trois images par le service de modération, la range (`videos-figurines/<maison>/<id>.<ext>` et sa vignette) et pose
+  les trois images par le service de modération (l'iPhone écrit 0 s dans l'en-tête du MP4 qu'il enregistre, Chrome rien
+  dans son WebM : alors le serveur prend la durée que le studio a mesurée en filmant, si le fichier est bien une vidéo), la range (`videos-figurines/<maison>/<id>.<ext>` et sa vignette) et pose
   sa ligne dans `clik_videos_figurines`.
 - **La lecture** : `GET /api/direct/videos-figurines`, les vidéos de sa maison d'aujourd'hui et d'hier (40 au plus), en
   UNE requête, seulement quand on ouvre l'onglet. Rien ne relit en boucle (le calcul de Vercel en offre gratuite).
