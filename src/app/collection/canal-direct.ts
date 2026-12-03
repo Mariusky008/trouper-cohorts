@@ -11,8 +11,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 
-/** Relire toutes les 12 s quand le canal est branché (au lieu de toutes les 4 s). */
-export const RELIRE_BRANCHE_MS = 12_000;
+/** Relire toutes les 30 s quand le canal est branché (au lieu de toutes les 4 s) — 🚦 3 décembre 2026 : 12 s avant la pause de Vercel. */
+export const RELIRE_BRANCHE_MS = 30_000;
 
 let client: Promise<SupabaseClient | null> | null = null;
 function leClient(): Promise<SupabaseClient | null> {
