@@ -15,6 +15,7 @@
  *
  * FICHIER PARTAGÉ (l'écran et le serveur).
  */
+import type { Frise } from "./frise";
 import { THEMES_DECOUVRIR, themeDe, type IdTheme } from "./decouvrir";
 import type { JeuVu } from "./jeux-salon";
 import { GESTES_SALON, REACTIONS_SALON, type CleGeste, type CleReaction } from "./salons-ouverts";
@@ -78,6 +79,8 @@ export type DetailsVideo = {
   coms: number;
   /** mes réactions déjà laissées (une autre fois) */
   miennes: { t: number; cle: CleReaction }[];
+  /** ⚡ (phase 1, P2) la frise des moments : absente sans assez de vraies réactions */
+  frise?: Frise;
 };
 
 // ─── 🛋️ LA SALLE DE LA VIDÉO, EN DIRECT (lot FV2) ───

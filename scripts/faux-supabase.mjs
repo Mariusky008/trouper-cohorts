@@ -318,6 +318,14 @@ async function rest(req, res, url, table) {
       if (!representation) return repondre(res, 201, undefined);
       return repondre(res, 201, sortie.map((r) => projeter(r, select)));
     }
+    // (`resolution=ignore-duplicates` : la ligne qui existe déjà reste telle quelle, la nouvelle n'entre pas — la frise, P2)
+    if (/resolution=ignore-duplicates/.test(prefer) && cles) {
+      const neuves = recues.filter((d) => !lignes(table).some((r) => cles.every((k) => String(r[k]) === String(d[k])))).map((d) => ({ ...(DEFAUTS[table]?.() ?? {}), ...d }));
+      lignes(table).push(...neuves);
+      gardePause(table);
+      if (!representation) return repondre(res, 201, undefined);
+      return repondre(res, 201, neuves.map((r) => projeter(r, select)));
+    }
     const neuves = recues.map((d) => ({ ...(DEFAUTS[table]?.() ?? {}), ...d }));
     for (const n of neuves)
       if (cles && lignes(table).some((r) => cles.every((k) => String(r[k]) === String(n[k]))))

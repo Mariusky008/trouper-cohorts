@@ -31,6 +31,7 @@ import { cleProfil } from "./autour-serveur";
 import { ecritsDeLaVideo, publierEcrit } from "./discussion-video-serveur";
 import { dossierAimees, fichesAimees, fichesAimeesRecentes } from "./fil-aimees-serveur";
 import { souvenu } from "./memoire-courte";
+import { friseDeLaVideo } from "./frise-serveur";
 import { figurineVivante } from "./expressions-figurine-serveur";
 import type { FigurineVivante } from "./expressions-figurine";
 import { figurineDesSalles } from "./ma-maison-serveur";
@@ -398,10 +399,12 @@ export async function detailsDeLaVideo(supabase: Supabase, moi: Habitant, id: un
   if (!v) return { error: "Cette vidéo n’est plus dans le fil.", statut: 404 };
   const q = qui8(moi.id);
   const caches = await mesCaches(supabase, moi.id).catch(() => [] as string[]);
-  const [{ avant, total }, ecrits, miennes] = await Promise.all([
+  const [{ avant, total }, ecrits, miennes, frise] = await Promise.all([
     spectateursDeLaVideo(supabase, moi, m, v.id, { exclus: new Set([q, ...caches]), places: FIL_VIDEOS.places }),
     ecritsDeLaVideo(supabase, moi, m, v.id).catch(() => []),
     mesReactionsVues(supabase, m, v.id, q).catch(() => []),
+    // (⚡ phase 1, P2 : la frise des moments — les vraies réactions de la maison, sans ceux que je ne veux plus voir)
+    friseDeLaVideo(supabase, m, v.id, new Set(caches)).catch(() => null),
   ]);
   const cles = (l: { t: number; sorte: string }[]) => l.flatMap((r) => (reactionDuFil(r.sorte) ? [{ t: r.t, cle: reactionDuFil(r.sorte)!.cle }] : []));
   const details: DetailsVideo = {
@@ -414,6 +417,7 @@ export async function detailsDeLaVideo(supabase: Supabase, moi: Habitant, id: un
     reagi: total + (miennes.length ? 1 : 0),
     coms: ecrits.length,
     miennes: cles(miennes),
+    ...(frise ? { frise } : {}),
   };
   return { details };
 }
