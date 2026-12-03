@@ -8,11 +8,12 @@
  * - `PropositionDuel` : un visage contre un visage, un bouton (« ⚔️ Le défier », « Quelqu'un d'autre »), et le défi ouvert ;
  * - `SceneDuel` : la scène — la vidéo reste au-dessus (l'écran du fond), les deux figurines devant, les deux tribunes de
  *   chaque côté ; les tours joués ; à moi : 🎙 ma voix (30 s, lot D3), 🪧 une pancarte (40 signes) ou ⏪ une preuve (3 s
- *   de la vidéo).
+ *   de la vidéo). 🚶 (lot D4) La salle qui traverse : je suis dans une tribune (celle de mon camp, au départ), « 🚶 Passer
+ *   chez Léa » ; la lumière penche vers la tribune la plus pleine ; « ❤️ à Léa », des visages (le nombre : à elle seule).
  */
 import { useEffect, useRef, useState } from "react";
 import type { CampsVus } from "@/lib/direct/camps";
-import { ARMES_DUEL, DUEL, PHRASES_DUEL as P, type ArmeDuel, type DuelVu, type JoueurDuel, type TourDuel } from "@/lib/direct/duel-eclair";
+import { ARMES_DUEL, DUEL, PHRASES_DUEL as P, type ArmeDuel, type CoteDuel, type DuelVu, type JoueurDuel, type SalleDuel, type SpectateurDuel, type TourDuel } from "@/lib/direct/duel-eclair";
 
 const ROUTE = "/api/direct/fil-videos";
 const poster = <T,>(corps: Record<string, unknown>) =>
@@ -285,6 +286,19 @@ function TourVoix({ tour }: { tour: TourDuel }) {
   );
 }
 
+/** ❤️ Les visages de ceux qui ont donné un ❤️ à ce joueur (jamais leur nombre, sauf à lui, plus bas). */
+function Coeurs({ l, cote }: { l?: SpectateurDuel[]; cote: CoteDuel }) {
+  if (!l?.length) return null;
+  return (
+    <span className="de-coeurs" data-coeurs-de={cote}>
+      <i aria-hidden="true">❤️</i>
+      {l.map((x) => (
+        <Visage key={x.q} src={x.figurine} prenom={x.prenom} taille={18} />
+      ))}
+    </span>
+  );
+}
+
 const etatTexte = (d: DuelVu) =>
   d.etat === "attend-b" ? (d.b ? P.attendB(d.b.prenom) : P.attendOuvert) : d.etat === "attend-a" ? P.attendA(d.a.prenom) : d.etat === "fini" ? P.fini : P.eteint;
 
@@ -328,8 +342,28 @@ export function SceneDuel({
   const [occupe, setOccupe] = useState(false);
   const [note, setNote] = useState("");
   const [voix, setVoix] = useState<VoixPrete | null>(null);
+  // 🚶 (lot D4) la salle : lue à l'ouverture, et après chaque geste (rien n'est relu tout seul)
+  const [salle, setSalle] = useState<SalleDuel | null>(null);
+  const [bouge, setBouge] = useState(false);
+  useEffect(() => {
+    let vivant = true;
+    void poster<{ salle?: SalleDuel }>({ action: "duel-salle", id: duel.video, duel: duel.id }).then((r) => vivant && r.j.salle && setSalle(r.j.salle));
+    return () => {
+      vivant = false;
+    };
+  }, [duel.video, duel.id, duel.etat]);
+  const bouger = async (corps: { cote: CoteDuel } | { coeur: CoteDuel }, apres: string) => {
+    if (bouge) return;
+    setBouge(true);
+    const r = await poster<{ salle?: SalleDuel }>({ action: "duel-bouger", id: duel.video, duel: duel.id, ...corps });
+    setBouge(false);
+    if (!r.ok || !r.j.salle) return setNote(r.j.error ?? "Ça n’a pas marché. Réessaie.");
+    setSalle(r.j.salle);
+    setNote(apres);
+  };
+  const prenomDe = (c: CoteDuel) => (c === "a" ? (duel.a.moi ? "toi" : duel.a.prenom) : duel.b ? (duel.b.moi ? "toi" : duel.b.prenom) : "📣");
   const tourDe = (x: "a" | "b") => duel.tours.find((y) => y.de === x);
-  const tribune = (n: 1 | 2) => camps?.cotes[n - 1]?.qui.filter((x) => x.q !== duel.a.q && x.q !== duel.b?.q).slice(0, 4) ?? [];
+  const tribune = (n: 1 | 2): SpectateurDuel[] => (salle ? salle.tribunes[n === duel.a.camp ? "a" : "b"] : (camps?.cotes[n - 1]?.qui.filter((x) => x.q !== duel.a.q && x.q !== duel.b?.q).slice(0, 4) ?? []));
   const campA = duel.a.camp;
   const campB: 1 | 2 = campA === 1 ? 2 : 1;
   const finPreuve = Math.max(0, Math.floor(duree - DUEL.preuveS));
@@ -364,8 +398,12 @@ export function SceneDuel({
         <b>{duel.question}</b>
         {duel.t !== null && <small> · {P.passage(duel.t)}</small>}
       </p>
-      <div className="de-plateau">
-        <div className="de-tribune" aria-label={P.tribune(duel.camps[campA - 1].texte)} data-tribune={campA}>
+      <div
+        className="de-plateau"
+        data-penche={!salle || salle.penche === 0 ? "egal" : salle.penche < 0 ? "a" : "b"}
+        style={{ "--penche": String(salle?.penche ?? 0) } as React.CSSProperties}
+      >
+        <div className={`de-tribune${salle?.mienne === "a" ? " mienne" : ""}`} aria-label={P.tribune(duel.camps[campA - 1].texte)} data-tribune={campA} data-cote="a">
           <span>{duel.camps[campA - 1].e}</span>
           {tribune(campA).map((x) => (
             <Visage key={x.q} src={x.figurine} prenom={x.prenom} taille={22} />
@@ -375,14 +413,16 @@ export function SceneDuel({
           <Visage src={duel.a.figurine} prenom={duel.a.prenom} taille={66} />
           <figcaption>{duel.a.moi ? "Toi" : duel.a.prenom}</figcaption>
           <TourVu tour={tourDe("a")} onRejouer={onRejouer} />
+          <Coeurs l={salle?.coeurs.a} cote="a" />
         </figure>
         <span className="de-vs">{P.vs}</span>
         <figure className="de-joueur" data-joueur="b">
           {duel.b ? <Visage src={duel.b.figurine} prenom={duel.b.prenom} taille={66} /> : <span className="de-visage de-qui">?</span>}
           <figcaption>{duel.b ? (duel.b.moi ? "Toi" : duel.b.prenom) : "📣"}</figcaption>
           <TourVu tour={tourDe("b")} onRejouer={onRejouer} />
+          <Coeurs l={salle?.coeurs.b} cote="b" />
         </figure>
-        <div className="de-tribune" aria-label={P.tribune(duel.camps[campB - 1].texte)} data-tribune={campB}>
+        <div className={`de-tribune${salle?.mienne === "b" ? " mienne" : ""}`} aria-label={P.tribune(duel.camps[campB - 1].texte)} data-tribune={campB} data-cote="b">
           <span>{duel.camps[campB - 1].e}</span>
           {tribune(campB).map((x) => (
             <Visage key={x.q} src={x.figurine} prenom={x.prenom} taille={22} />
@@ -433,6 +473,56 @@ export function SceneDuel({
           {etatTexte(duel)}
         </p>
       )}
+      {salle && duel.etat !== "eteint" && (
+        <div className="de-salle" data-salle>
+          {salle.passages.map((x) => (
+            <p key={`${x.prenom}-${x.le}`} className="de-passage" data-passage>
+              {x.moi ? P.tuPasses(prenomDe(x.vers)) : P.passe(x.prenom, prenomDe(x.vers))}
+            </p>
+          ))}
+          {salle.joueur ? (
+            <p className="de-doux" data-salle-joueur>
+              {P.joueurSalle}
+              {salle.recus ? <b data-coeurs-recus> · {P.recus(salle.recus)}</b> : null}
+            </p>
+          ) : !salle.ouvert ? (
+            <p className="de-doux" data-vote-fini>
+              {P.voteFini}
+            </p>
+          ) : (
+            <>
+              <p className="de-doux" data-ma-tribune={salle.mienne ?? ""}>
+                {salle.mienne ? P.taTribune(prenomDe(salle.mienne)) : P.sansTribune}
+              </p>
+              <div className="de-gestes">
+                {(["a", "b"] as const)
+                  .filter((c) => c !== salle.mienne && (c === "a" || duel.b))
+                  .map((c) => (
+                    <button key={c} type="button" className="de-traverser" data-traverser={c} disabled={bouge} onClick={() => void bouger({ cote: c }, P.tuPasses(prenomDe(c)))}>
+                      {salle.mienne ? P.traverser(prenomDe(c)) : P.rejoindre(prenomDe(c))}
+                    </button>
+                  ))}
+                {(["a", "b"] as const)
+                  .filter((c) => c === "a" || duel.b)
+                  .map((c) => (
+                    <button
+                      key={`c${c}`}
+                      type="button"
+                      className={`de-coeur${salle.mesCoeurs.includes(c) ? " donne" : ""}`}
+                      data-coeur={c}
+                      aria-pressed={salle.mesCoeurs.includes(c)}
+                      disabled={bouge}
+                      onClick={() => void bouger({ coeur: c }, salle.mesCoeurs.includes(c) ? "" : P.coeurDonne(prenomDe(c)))}
+                    >
+                      {P.coeur(prenomDe(c))}
+                    </button>
+                  ))}
+              </div>
+              <small className="de-doux">{P.voteJusqua}</small>
+            </>
+          )}
+        </div>
+      )}
       {note && (
         <p className="de-note" role="status" data-note-duel>
           {note}
@@ -482,7 +572,19 @@ const STYLES_DUEL = `
 .de-attente{margin:12px;opacity:.6}
 .de-plateau{display:grid;grid-template-columns:34px 1fr auto 1fr 34px;align-items:start;gap:6px;width:100%;max-width:440px}
 .de-plateau .de-vs{align-self:center;font-size:22px}
-.de-tribune{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border-radius:12px;background:rgba(255,255,255,.06);min-height:80px}
+.de-tribune{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border-radius:12px;background:rgba(255,255,255,.06);min-height:80px;transition:box-shadow .3s}
+.de-tribune.mienne{box-shadow:0 0 0 2px #FFD27A}
+.de-plateau{background:radial-gradient(ellipse 60% 90% at calc(50% + var(--penche,0) * 40%) 40%,rgba(255,210,122,.22),transparent 70%);border-radius:16px;transition:background .6s}
+.de-coeurs{display:inline-flex;align-items:center;gap:2px;margin-top:2px}
+.de-coeurs i{font-style:normal;font-size:12px}
+.de-salle{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;max-width:440px}
+.de-passage{margin:0;font-size:13px;font-weight:700;animation:de-monte .4s ease-out}
+.de-doux{margin:0;font-size:13px;opacity:.85}
+.de-gestes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.de-traverser,.de-coeur{border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer}
+.de-traverser{background:#FBF3EA;color:#1d1219}
+.de-coeur{background:rgba(255,255,255,.1);color:#FBF3EA}
+.de-coeur.donne{background:#FF2E9A;color:#fff}
 .de-tribune>span{font-size:16px}
 .de-tour{display:block;max-width:150px;font-size:15px;font-weight:900;line-height:1.2;padding:8px 10px;border-radius:12px;background:#FBF3EA;color:#1d1219;word-break:break-word}
 .de-tour.vide{background:transparent;color:rgba(255,255,255,.5)}
@@ -498,5 +600,5 @@ const STYLES_DUEL = `
 .de-preuve .de-voir{flex:1;background:#FBF3EA;color:#1d1219}
 .de-etat{margin:0;font-size:14px;opacity:.85}
 @keyframes de-monte{from{transform:translateY(100%)}to{transform:none}}
-@media (prefers-reduced-motion:reduce){.de-feuille,.de-voix-rond{animation:none}}
+@media (prefers-reduced-motion:reduce){.de-feuille,.de-voix-rond,.de-passage{animation:none}}
 `;

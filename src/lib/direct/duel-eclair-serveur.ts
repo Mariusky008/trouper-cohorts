@@ -41,6 +41,14 @@ import {
   type InvitationDuel,
   type JoueurDuel,
   type TourDuel,
+  SALLE_DUEL,
+  coteValide,
+  penche,
+  voteOuvert,
+  type CoteDuel,
+  type PassageDuel,
+  type SalleDuel,
+  type SpectateurDuel,
 } from "./duel-eclair";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -282,4 +290,113 @@ export async function mesInvitationsDuel(supabase: Supabase, h: string, maintena
     }),
   );
   return l.filter((x): x is InvitationDuel => x !== null);
+}
+
+// ═══ 🚶 LA SALLE QUI TRAVERSE (lot D4) ═══
+// `decouvrir/duels/<maison>/<vidéo>/salle-<id>/<q>.json` = { h, prenom, figurine, cote?, de?, passe?, coeurs?, le } : ma
+// place dans la salle de ce duel (la tribune où je suis, d'où je viens, quand j'ai traversé) et mes ❤️. Sans fiche, un
+// spectateur est assis dans la tribune de son camp (sa fiche de camp). Relue au plus toutes les 15 s par serveur.
+type PlaceSalle = { h?: string; prenom?: string; figurine?: string | null; cote?: CoteDuel; de?: CoteDuel; passe?: number; coeurs?: CoteDuel[]; le?: number };
+const dossierSalle = (m: MaisonSalons, video: string, id: string) => `${dossier(m, video)}/salle-${id}`;
+const cleSalle = (m: MaisonSalons, video: string, id: string) => `duel-salle:${m}:${video}:${id}`;
+
+async function placesDeLaSalle(supabase: Supabase, m: MaisonSalons, video: string, id: string): Promise<Map<string, PlaceSalle>> {
+  return souvenu(cleSalle(m, video, id), 15_000, async () => {
+    const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossierSalle(m, video, id), { limit: 300, sortBy: { column: "name", order: "asc" } });
+    const noms = ((Array.isArray(data) ? data : []) as { name?: string }[]).map((f) => s(f.name)).filter((n) => /^[A-Za-z0-9_-]{4,16}\.json$/.test(n));
+    const l = await Promise.all(noms.map(async (n) => [n.replace(/\.json$/, ""), await lireJson<PlaceSalle>(supabase, `${dossierSalle(m, video, id)}/${n}`).catch(() => ({}) as PlaceSalle)] as const));
+    return new Map(l);
+  });
+}
+
+/** 🚶 La salle d'un duel, vue par moi : les deux tribunes (des têtes), les dernières traversées, les ❤️. */
+export async function salleDuDuel(supabase: Supabase, m: MaisonSalons, video: string, id: unknown, q: string, caches: Set<string>, maintenant = Date.now()): Promise<{ salle?: SalleDuel; error?: string; statut?: number }> {
+  const d = await lireDuel(supabase, m, video, id);
+  if (!d) return { error: "Ce duel n’existe plus.", statut: 404 };
+  const [places, fiches] = await Promise.all([placesDeLaSalle(supabase, m, video, d.id), fichesDeLaVideo(supabase, m, video)]);
+  const campVers = (camp: unknown): CoteDuel | undefined => (campValide(camp) ? (camp === d.a.camp ? "a" : "b") : undefined);
+  const joueurs = new Set([d.a.q, d.b?.q].filter(Boolean) as string[]);
+  // (chacun : sa fiche de salle, sinon son camp)
+  const gens = new Map<string, { prenom: string; figurine: string | null; cote?: CoteDuel; place?: PlaceSalle }>();
+  for (const f of fiches) if (s(f.q)) gens.set(s(f.q), { prenom: s(f.prenom) || "Quelqu’un", figurine: f.figurine ? s(f.figurine) : null, cote: campVers(f.camp) });
+  for (const [k, p] of places) gens.set(k, { prenom: s(p.prenom) || gens.get(k)?.prenom || "Quelqu’un", figurine: p.figurine !== undefined ? (p.figurine ? s(p.figurine) : null) : (gens.get(k)?.figurine ?? null), cote: coteValide(p.cote) ? p.cote : gens.get(k)?.cote, place: p });
+  const spect = (k: string, x: { prenom: string; figurine: string | null }): SpectateurDuel => ({ q: k, prenom: x.prenom, figurine: x.figurine, moi: k === q });
+  const tribunes: SalleDuel["tribunes"] = { a: [], b: [] };
+  const coeurs: SalleDuel["coeurs"] = { a: [], b: [] };
+  const passages: PassageDuel[] = [];
+  let recus = 0;
+  const joueur: CoteDuel | undefined = d.a.q === q ? "a" : d.b?.q === q ? "b" : undefined;
+  for (const [k, x] of gens) {
+    if (caches.has(k)) continue;
+    for (const c of x.place?.coeurs ?? []) {
+      if (!coteValide(c)) continue;
+      if (joueur === c) recus++;
+      coeurs[c].push(spect(k, x));
+    }
+    if (joueurs.has(k) || !x.cote) continue;
+    tribunes[x.cote].push(spect(k, x));
+    if (x.place?.passe && coteValide(x.place.de) && x.place.de !== x.cote) passages.push({ prenom: x.prenom, vers: x.cote, le: x.place.passe, ...(k === q ? { moi: true as const } : {}) });
+  }
+  // (moi d'abord : des têtes, sans compter)
+  const ordre = (l: SpectateurDuel[]) => l.sort((x, y) => Number(y.moi) - Number(x.moi)).slice(0, SALLE_DUEL.tetes);
+  const mienne = joueur ? undefined : gens.get(q)?.cote;
+  return {
+    salle: {
+      tribunes: { a: ordre(tribunes.a), b: ordre(tribunes.b) },
+      ...(mienne ? { mienne } : {}),
+      ...(joueur ? { joueur, recus } : {}),
+      passages: passages.sort((x, y) => y.le - x.le).slice(0, SALLE_DUEL.passages),
+      coeurs: { a: ordre(coeurs.a).slice(0, SALLE_DUEL.coeurs), b: ordre(coeurs.b).slice(0, SALLE_DUEL.coeurs) },
+      mesCoeurs: (gens.get(q)?.place?.coeurs ?? []).filter(coteValide),
+      ouvert: voteOuvert(d, maintenant) && etatDuel(d, maintenant) !== "eteint",
+      // (la lumière : sur toute la salle, pas sur les têtes montrées, qui sont plafonnées)
+      penche: penche(tribunes.a.length, tribunes.b.length),
+    },
+  };
+}
+
+/** 🚶 Traverser (ou s'asseoir) : ma tribune dans ce duel ; ❤️ : en donner un à un joueur (ou le reprendre). */
+export async function bougerDansLaSalle(
+  supabase: Supabase,
+  m: MaisonSalons,
+  video: string,
+  moi: Qui,
+  p: { id?: unknown; cote?: unknown; coeur?: unknown },
+  caches: Set<string>,
+  maintenant = Date.now(),
+): Promise<{ salle?: SalleDuel; error?: string; statut?: number }> {
+  const d = await lireDuel(supabase, m, video, p.id);
+  if (!d) return { error: "Ce duel n’existe plus.", statut: 404 };
+  if (!voteOuvert(d, maintenant) || etatDuel(d, maintenant) === "eteint") return { error: PHRASES_DUEL.voteFini, statut: 409 };
+  const joueur = d.a.q === moi.q || d.b?.q === moi.q;
+  const chemin = `${dossierSalle(m, video, d.id)}/${moi.q}.json`;
+  const avant = (await placesDeLaSalle(supabase, m, video, d.id)).get(moi.q) ?? {};
+  const place: PlaceSalle = { ...avant, h: moi.h, prenom: moi.prenom, figurine: moi.figurine, le: maintenant };
+  if (p.cote !== undefined) {
+    if (joueur) return { error: PHRASES_DUEL.joueurSalle, statut: 409 };
+    if (!coteValide(p.cote)) return { error: "Quelle tribune ?", statut: 400 };
+    // (d'où je viens : ma tribune d'avant, sinon celle de mon camp)
+    const fiche = (await fichesDeLaVideo(supabase, m, video)).find((x) => s(x.q) === moi.q);
+    const dOu: CoteDuel | undefined = coteValide(avant.cote) ? avant.cote : campValide(fiche?.camp) ? (fiche?.camp === d.a.camp ? "a" : "b") : undefined;
+    if (dOu !== p.cote) {
+      place.cote = p.cote;
+      if (dOu) {
+        place.de = dOu;
+        place.passe = maintenant;
+      } else {
+        delete place.de;
+        delete place.passe;
+      }
+    }
+  } else if (coteValide(p.coeur)) {
+    if ((p.coeur === "a" && d.a.q === moi.q) || (p.coeur === "b" && d.b?.q === moi.q)) return { error: "Un ❤️ se donne à l’autre.", statut: 409 };
+    if (p.coeur === "b" && !d.b) return { error: "Personne n’a encore relevé ce défi.", statut: 409 };
+    const l = new Set((avant.coeurs ?? []).filter(coteValide));
+    if (l.has(p.coeur)) l.delete(p.coeur);
+    else l.add(p.coeur);
+    place.coeurs = [...l];
+  } else return { error: "Que faire ?", statut: 400 };
+  if (!(await ecrireJson(supabase, chemin, place))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+  oublier(cleSalle(m, video, d.id));
+  return salleDuDuel(supabase, m, video, d.id, moi.q, caches, maintenant);
 }

@@ -1,4 +1,4 @@
-// ⚔️ LE DUEL ÉCLAIR (phase 2, lots D1, D2 et D3, 3 décembre 2026), SANS TÉLÉPHONE — `src/lib/direct/duel-eclair.ts`.
+// ⚔️ LE DUEL ÉCLAIR (phase 2, lots D1 à D4, 3 décembre 2026), SANS TÉLÉPHONE — `src/lib/direct/duel-eclair.ts`.
 //
 // Ce qui se vérifie ici : 20 h à Paris (heure d'hiver comme d'été), l'état d'un duel (l'adversaire d'abord, un seul tour
 // chacun, éteint sans réponse avant 20 h ou après « Pas aujourd'hui »), à qui le tour (le défi ouvert compris), la
@@ -81,6 +81,15 @@ ok(lien === "/collection?duel=dQw4w9WgXcQ.abc123def456#decouvrir", "le lien de l
 const lu = D.duelDuLien(new URL(lien, "https://clikme.fr").searchParams.get("duel"));
 ok(lu?.video === "dQw4w9WgXcQ" && lu?.id === "abc123def456", "le lien relu : la vidéo et le duel");
 ok(D.duelDuLien("nimporte") === null && D.duelDuLien(null) === null, "un lien faux : rien");
+
+// 🚶 la salle qui traverse (lot D4)
+ok(D.voteOuvert({ jour: "2026-12-03" }, D.heureDeParis("2026-12-03", 21) - 1000) && !D.voteOuvert({ jour: "2026-12-03" }, D.heureDeParis("2026-12-03", 21)), "on traverse jusqu'à 21 h (Paris)");
+ok(!D.voteOuvert({ jour: "2026-12-03", refuse: true }, D.heureDeParis("2026-12-03", 12)), "un défi refusé : pas de salle");
+ok(D.penche(0, 0) === 0 && D.penche(3, 3) === 0, "la lumière : au milieu quand c'est égal ou vide");
+ok(D.penche(3, 1) < 0 && D.penche(1, 3) > 0 && D.penche(0, 5) === 1, "… elle penche vers la tribune la plus pleine");
+ok(D.coteValide("a") && D.coteValide("b") && !D.coteValide("c") && !D.coteValide(1), "une tribune : « a » ou « b »");
+ok(D.PHRASES_DUEL.passe("Tom", "Léa") === "🚶 Tom passe chez Léa" && D.PHRASES_DUEL.coeur("Léa") === "❤️ à Léa", "« 🚶 Tom passe chez Léa », « ❤️ à Léa »");
+ok(!/\d/.test(D.PHRASES_DUEL.taTribune("Léa") + D.PHRASES_DUEL.traverser("Léa") + D.PHRASES_DUEL.voteJusqua.replaceAll("21 h", "")), "la salle : jamais un chiffre (sauf l'heure)");
 
 // les armes, les phrases
 ok(D.ARMES_DUEL.map((a) => a.e).join() === "🎙,🪧,⏪" && D.armeValide("voix") && !D.armeValide("photo"), "les armes : 🎙 sa voix, 🪧, ⏪");

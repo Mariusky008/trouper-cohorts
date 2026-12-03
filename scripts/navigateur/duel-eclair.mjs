@@ -4,7 +4,7 @@
 // « Le chat et le piano » dure 8 s. Léa a trouvé ça pas drôle (😐). Sam arrive à la fin, choisit 😂, puis « ⚔️ Lancer mon
 // propre duel » : ClikMe lui propose Léa, « ⚔️ Le défier ». Léa voit « ⚔️ Sam te défie sur ton 😐 » dans Activité, le
 // lien ouvre la scène du duel : elle joue une 🪧 pancarte. Sam rouvre le duel et joue 🎙 sa voix : les deux tours sont
-// joués. Après 20 h (heure de Paris), les duels du jour sont finis : l'essai vérifie le refus, puis pose lui-même le duel
+// joués. Tom, qui a ri, passe chez Léa et donne un ❤️ à Sam (lot D4). Après 20 h (heure de Paris), les duels du jour sont finis : l'essai vérifie le refus, puis pose lui-même le duel
 // (daté du lendemain) pour la suite.
 import sharp from "sharp";
 import { BASE, D, F, fermerPablito, lancer } from "./commun.mjs";
@@ -24,7 +24,8 @@ const ok = (c, m) => {
 const qui = (n, prenom) => ({ id: `4d4d4d4d-0000-4000-8000-0000004d83${String(n).padStart(2, "0")}`, jeton: `jeton-duel-nav-${String(n).padStart(2, "0")}`, prenom });
 const LEA = qui(1, "Léa");
 const SAM = qui(2, "Sam");
-const GENS = [LEA, SAM];
+const TOM = qui(3, "Tom");
+const GENS = [LEA, SAM, TOM];
 const maintenant = new Date().toISOString();
 const jour = parisDu(Date.now());
 await semer("human_habitants", GENS.map((x) => ({ id: x.id, device_token: x.jeton, prenom: x.prenom, ville_slug: "dax" })));
@@ -49,6 +50,7 @@ const appel = async (x, chemin, corps) => {
   return { statut: r.status, ...((await r.json().catch(() => ({}))) ?? {}) };
 };
 ok((await appel(LEA, "/api/direct/fil-videos", { action: "camp", id: VID, camp: 2 })).statut === 200, "(Léa a trouvé ça pas drôle)");
+ok((await appel(TOM, "/api/direct/fil-videos", { action: "camp", id: VID, camp: 1 })).statut === 200, "(Tom a ri)");
 const SOIR = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).format(new Date())) >= 20;
 
 // (un faux lecteur YouTube qui avance d'une seconde par seconde)
@@ -209,6 +211,46 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   const son = tv?.son ? await fetch(tv.son) : null;
   ok(son?.ok && (await son.arrayBuffer()).byteLength > 1000, "… et la voix s'entend");
   await p.screenshot({ path: `${D}/duel-6-fini.png` });
+  // ═══ 🚶 TOM, DANS LA SALLE (lot D4) ═══
+  const ctxT = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, userAgent: IPHONE, isMobile: true, hasTouch: true });
+  await ctxT.addCookies([{ name: "clikme_habitant", value: TOM.jeton, url: BASE }]);
+  await ctxT.route(/^https:\/\/i\.ytimg\.com\//, (r) => r.fulfill({ status: 200, contentType: "image/png", body: PNG }));
+  await ctxT.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: FAUX_YT }));
+  await ctxT.addInitScript(() => {
+    try {
+      window.localStorage.setItem("clikme-tuto-bienvenue", "1");
+    } catch {
+      /* rien */
+    }
+  });
+  const pT = await ctxT.newPage();
+  pT.on("pageerror", (e) => erreurs.push(String(e)));
+  await pT.goto(`${BASE}/collection?duel=${VID}.${duel?.id}&v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+  await fermerPablito(pT, "#o-decouvrir");
+  const sceneT = pT.locator("[data-scene-duel]");
+  const salleT = sceneT.locator("[data-salle]");
+  ok(await attendre(async () => (await salleT.locator('[data-ma-tribune="a"]').count()) === 1, 30000), "Tom ouvre le duel : il est dans la tribune de Sam (son camp)");
+  ok((await sceneT.locator('[data-cote="a"] .de-visage').count()) === 1 && (await sceneT.locator('[data-cote="b"] .de-visage').count()) === 0, "… sa tête dans la tribune de Sam, personne en face");
+  ok((await sceneT.locator(".de-plateau").getAttribute("data-penche")) === "a", "… la lumière penche vers Sam");
+  ok(!/\d/.test((await texte(salleT)).replace(/21 h/g, "")), "… jamais un chiffre");
+  await sceneT.locator('[data-traverser="b"]').click();
+  ok(await attendre(async () => (await salleT.locator('[data-ma-tribune="b"]').count()) === 1), "« 🚶 Passer chez Léa » : Tom traverse");
+  ok(/🚶 Tu passes chez Léa/.test(await texte(sceneT.locator("[data-note-duel]"))), "… « 🚶 Tu passes chez Léa »");
+  ok((await sceneT.locator(".de-plateau").getAttribute("data-penche")) === "b", "… la lumière penche vers Léa");
+  await sceneT.locator('[data-coeur="a"]').click();
+  ok(await attendre(async () => (await sceneT.locator('[data-coeur="a"][aria-pressed="true"]').count()) === 1), "« ❤️ à Sam » : on peut aimer son tour sans être convaincu");
+  ok((await sceneT.locator('[data-coeurs-de="a"] .de-visage').count()) === 1, "… un visage sous Sam, pas un nombre");
+  await pT.screenshot({ path: `${D}/duel-7-salle.png` });
+  const vueS = await appel(SAM, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: duel?.id });
+  ok(vueS.salle?.joueur === "a" && vueS.salle?.recus === 1, "Sam (le joueur) : « ❤️ 1 pour toi », lui seul");
+  ok(vueS.salle?.passages?.[0]?.prenom === "Tom" && vueS.salle?.passages?.[0]?.vers === "b", "… et il voit « 🚶 Tom passe chez Léa »");
+  const vueL2 = await appel(LEA, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: duel?.id });
+  const vueT = (await appel(TOM, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: duel?.id })).salle ?? {};
+  ok(vueL2.salle?.recus === 0 && !("recus" in vueT), "le nombre des ❤️ : jamais aux autres");
+  ok((await appel(SAM, "/api/direct/fil-videos", { action: "duel-bouger", id: VID, duel: duel?.id, cote: "b" })).statut === 409, "un joueur ne traverse pas");
+  ok((await appel(SAM, "/api/direct/fil-videos", { action: "duel-bouger", id: VID, duel: duel?.id, coeur: "a" })).statut === 409, "… ni ne se donne de ❤️");
+  ok((await pT.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, "rien ne déborde chez Tom");
+
   const r4 = await appel(LEA, "/api/direct/activite");
   ok(!(r4.duels ?? []).length, "Activité : plus d'invitation");
   ok((await pL.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, "rien ne déborde chez Léa");
