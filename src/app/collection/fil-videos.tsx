@@ -30,7 +30,8 @@
  * - en haut, la surprise d'une visite et « Quoi de neuf ? » (`quoi-de-neuf.tsx`), au-dessus du filtre ;
  * - entre les vidéos (« Tout » seulement), les séances de ses proches et un rendez-vous de Mes groupes (`filAvecAutour`).
  */
-import { ADRESSE_CREER_VIDEO, FilFigurines, STYLES_FIL_FIGURINES, chargerVideosFigurines } from "./fil-figurines";
+import { ADRESSE_CREER_VIDEO, FigurineDansLeFil, FilFigurines, STYLES_FIL_FIGURINES, chargerVideosFigurines } from "./fil-figurines";
+import { VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
 import type { VideoFigurine } from "@/lib/direct/videos-figurines";
 import { useRetourFerme } from "./retour";
 import { RELIRE_BRANCHE_MS, useCanalDirect } from "./canal-direct";
@@ -548,7 +549,21 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   const fil = etat?.fil;
   const cartes = useMemo(() => (fil?.cartes ?? []).filter((c) => filtre === "tout" || c.theme === filtre), [fil, filtre]);
   // (🧭 lot FV4 : les séances de ses proches et un rendez-vous, entre les vidéos — dans « Tout » seulement)
-  const elements = useMemo<ElementDuFil[]>(() => (filtre === "tout" && fil ? filAvecAutour(cartes, autour?.seances ?? [], autour?.rdv ?? null) : cartes.map((c) => ({ sorte: "video", c }))), [cartes, autour, filtre, fil]);
+  const elementsDuJour = useMemo<ElementDuFil[]>(() => (filtre === "tout" && fil ? filAvecAutour(cartes, autour?.seances ?? [], autour?.rdv ?? null) : cartes.map((c) => ({ sorte: "video", c }))), [cartes, autour, filtre, fil]);
+  // 🎭 (lot F4 du fil des figurines) au début, tant que l'onglet a peu de vidéos, une vidéo de figurine toutes les trois
+  // vidéos du jour (sa vignette seulement : rien ne se télécharge avant d'ouvrir l'onglet)
+  const elements = useMemo<(ElementDuFil | { sorte: "figurine"; v: VideoFigurine })[]>(() => {
+    const l = filtre === "tout" && !proche && figurines && figurines.length < VIDEOS_FIGURINES.glisseesJusqua ? figurines : [];
+    if (!l.length) return elementsDuJour;
+    const out: (ElementDuFil | { sorte: "figurine"; v: VideoFigurine })[] = [];
+    let n = 0;
+    let k = 0;
+    for (const x of elementsDuJour) {
+      out.push(x);
+      if (x.sorte === "video" && ++n % VIDEOS_FIGURINES.glisseeToutesLes === 0 && k < l.length) out.push({ sorte: "figurine", v: l[k++] });
+    }
+    return out;
+  }, [elementsDuJour, figurines, filtre, proche]);
   /** (le début des vidéos, juste au-dessus du filtre) */
   const debut = useRef<HTMLDivElement>(null);
   const choisir = (f: IdTheme | "tout") => {
@@ -681,7 +696,16 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
 
       {fil &&
         elements.map((x) =>
-          x.sorte === "seance" ? (
+          x.sorte === "figurine" ? (
+            <FigurineDansLeFil
+              key={`f:${x.v.id}`}
+              v={x.v}
+              onVoir={() => {
+                setVersFigurine(x.v.id);
+                choisirOnglet("figurines");
+              }}
+            />
+          ) : x.sorte === "seance" ? (
             <CarteSeance key={`s:${x.s.cle}`} s={x.s} rejoindre={rejoindre} />
           ) : x.sorte === "rdv" ? (
             <CarteRdv key={`r:${x.p.id}`} p={x.p} confirmer={confirmerRdv} />

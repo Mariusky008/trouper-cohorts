@@ -220,6 +220,45 @@ function CarteFigurine({ v, onChange }: { v: VideoFigurine; onChange: (efface?: 
   );
 }
 
+/**
+ * 🎭 (lot F4) Une vidéo de figurine glissée dans le fil des vidéos du jour, au début (tant que l'onglet a peu de vidéos) :
+ * sa vignette, l'étiquette ambre, l'auteur et sa question ; « ▶ Voir les figurines » ouvre l'onglet sur elle. Rien ne se
+ * télécharge d'autre que la vignette.
+ */
+export function FigurineDansLeFil({ v, onVoir }: { v: VideoFigurine; onVoir: () => void }) {
+  const n = v.reponses?.length ?? 0;
+  return (
+    <article className="ff-glissee" data-figurine-glissee={v.id}>
+      <button type="button" className="ff-glissee-image" onClick={onVoir} aria-label={`Voir la vidéo de ${v.prenom}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={v.vignette} alt="" loading="lazy" />
+      </button>
+      <span className="ff-etiquette">🎭 Une figurine de ta maison</span>
+      <div className="ff-glissee-bas">
+        <div className="ff-qui">
+          {v.tete ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={v.tete} alt="" className="ff-tete" />
+          ) : (
+            <span className="ff-tete ff-tete-vide" aria-hidden="true">
+              🎭
+            </span>
+          )}
+          <b>{v.moi ? "Toi" : v.prenom}</b>
+          <small>· {ilYA(v.le)}</small>
+        </div>
+        {v.question && <p className="ff-question">« {v.question} »</p>}
+        <div className="ff-ligne">
+          <button type="button" className="fv-bouton ff-voir" onClick={onVoir}>
+            ▶ Voir les figurines
+          </button>
+          {n > 0 && <span className="ff-petit ff-info">↓ {n === 1 ? "1 réponse" : `${n} réponses`}</span>}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export const STYLES_FIL_FIGURINES = `
 .fv-creer{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:#FF2E9A;color:#fff;font-size:13.5px;font-weight:900;text-decoration:none;white-space:nowrap}
 .fv.fv-figurines{scroll-snap-type:y mandatory}
@@ -244,6 +283,14 @@ export const STYLES_FIL_FIGURINES = `
 .ff-droite{position:absolute;right:10px;bottom:120px;display:flex;flex-direction:column;gap:14px}
 .ff-rond{display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;font-size:11px;font-weight:700;text-decoration:none}
 .ff-rond i{font-style:normal;font-size:22px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.5)}
+.ff-glissee{position:relative;margin:0 12px 12px;height:min(440px,70dvh);border-radius:22px;overflow:hidden;background:#000}
+.ff-glissee-image{position:absolute;inset:0;padding:0;border:0;background:none;cursor:pointer}
+.ff-glissee-image img{width:100%;height:100%;object-fit:cover;display:block}
+.ff-etiquette{position:absolute;left:10px;top:10px;background:#F2C46B;color:#1a0812;font-size:12px;font-weight:900;border-radius:999px;padding:4px 10px;pointer-events:none}
+.ff-glissee-bas{position:absolute;left:0;right:0;bottom:0;padding:48px 14px 14px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(transparent,rgba(0,0,0,.85));pointer-events:none}
+.ff-glissee-bas button{pointer-events:auto}
+.ff-voir{padding:0 18px}
+.ff-info{display:inline-flex;align-items:center}
 .ff-fin{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 16px 8px;text-align:center;color:#C9AFC0}
 .ff-fin p{margin:0;font-weight:800}
 .ff-creer-grand{display:inline-flex;align-items:center;justify-content:center;padding:0 20px;text-decoration:none}
