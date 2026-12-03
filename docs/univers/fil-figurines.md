@@ -30,10 +30,13 @@ La maquette : https://claude.ai/artifact/BTGsCDeC2vkmqMQToMQSHG. Il l'a validée
   ouvre directement la **caméra de derrière**, sa figurine au milieu, et on filme ce qu'on a devant soi (« 🎥 Filmer un
   lieu » de l'essai) : avec la caméra de devant, on était soi-même derrière la figurine. « 🏠 Ma pièce » et « 📷 Là où je
   suis » (avec le conseil « 📸 Fond vide ») restent en option. Pas de traitement de la vidéo côté serveur pour l'instant.
+<<<<<<< HEAD
   Puis, au deuxième essai (3 décembre 2026, 15 h) : « trop de boutons ». L'écran de « ＋ Créer » n'a plus qu'**un seul
   bouton, enregistrer** : plus de choix du décor, plus de puces de sujet, plus de plan large ni de « Ma caméra », plus de
   compteur d'images. La caméra s'allume sans attendre le suivi du visage (il se charge derrière, seulement pour la bouche
   de la figurine). Les options restent dans l'essai `/essai-video`.
+=======
+>>>>>>> c78f76558da131397d8362fd5779d892e8c01797
 - **Qui voit** : sa maison (les adultes entre eux, les 15-17 ans entre eux, comme les salons).
 
 Les propositions de la maquette (nom « Figurines », 15 à 60 s, conversation linéaire, une toutes les 3 ou 4 vidéos) sont
