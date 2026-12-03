@@ -93,6 +93,8 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
   const [posture, setPosture] = useState<"auto" | "assise" | "debout">("auto");
   const [compte, setCompte] = useState(0);
   const [decorImpossible, setDecorImpossible] = useState(false);
+  const [decorNet, setDecorNet] = useState(false);
+  const [tailleCamera, setTailleCamera] = useState("");
   const lieuRef = useRef(lieu);
   const postureRef = useRef(posture);
   const decorRef = useRef<Decor | null>(null);
@@ -280,15 +282,20 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
       ctx.shadowColor = "rgba(0,0,0,.35)";
       ctx.shadowBlur = 18;
       ctx.shadowOffsetY = 8;
+      // (🔭 plan large : sa figurine en entier, posée en bas de l'image à l'endroit de la personne — le décor autour se voit ;
+      // de près : ses yeux sur ceux de la personne, sa tête un peu plus grande que la sienne)
+      const large = planRef.current === "large";
+      const xLarge = Math.max(W * 0.25, Math.min(W * 0.75, place.x));
       if (posture === "debout" && db && rep) {
-        const e = (place.d * GRANDE) / db.d;
-        ctx.drawImage(db.img, place.x - db.mx * e, place.y - db.my * e, db.img.width * e, db.img.height * e);
+        const e = large ? (H * 0.78) / db.img.height : (place.d * GRANDE) / db.d;
+        const [yx, yy] = large ? [xLarge, H * 0.97 - (db.img.height - db.my) * e] : [place.x, place.y];
+        ctx.drawImage(db.img, yx - db.mx * e, yy - db.my * e, db.img.width * e, db.img.height * e);
         ctx.shadowColor = "transparent";
         if (tete) {
           const s = (e * db.d) / rep.d;
           // (elle penche autour de son cou, pas de ses yeux : la tête reste sur le corps)
-          const cou = place.d * GRANDE * 0.8;
-          ctx.translate(place.x, place.y + cou);
+          const cou = db.d * e * 0.8;
+          ctx.translate(yx, yy + cou);
           ctx.rotate(roulis * 0.6);
           ctx.translate(0, -cou);
           ctx.scale(s, s);
@@ -301,11 +308,11 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
         const l = neutre?.naturalWidth || 1;
         const h = neutre?.naturalHeight || 1;
         // (la taille de son cadre : l'écart de ses yeux à elle, un peu plus grand que celui de la personne)
-        const Wf = rep ? (place.d * GRANDE * l) / (rep.d * bw) : (place.fh * 1.8) / (bh / v.ratio) ;
+        const Wf = large ? H * 0.62 * v.ratio : rep ? (place.d * GRANDE * l) / (rep.d * bw) : (place.fh * 1.8) / (bh / v.ratio);
         const Hf = Wf / v.ratio;
         const yeux: [number, number] = rep ? [bx + (rep.mx / l) * bw, by + (rep.my / h) * bh] : [bx + bw / 2, by + bh * 0.5];
-        const ox = place.x - yeux[0] * Wf;
-        const oy = place.y - yeux[1] * Hf;
+        const ox = large ? xLarge - Wf / 2 : place.x - yeux[0] * Wf;
+        const oy = large ? H * 0.97 - Hf : place.y - yeux[1] * Hf;
         const corps = images.current.corps;
         if (corps) ctx.drawImage(corps, ox, oy, Wf, Hf);
         ctx.shadowColor = "transparent";
@@ -529,6 +536,9 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
         const lecture = lu ? msLecture / lu : 0;
         const estVu = maintenant - vu < 1000;
         const telecharge = s ? poidsDuSuivi() : 0;
+        setDecorNet(Boolean(decorRef.current?.aFondVide()));
+        const cam = camera.current;
+        if (cam?.videoWidth) setTailleCamera(`${cam.videoWidth}×${cam.videoHeight}`);
         setMesures((m) => ({ ...m, suivi: s ? lu / sec : 0, ecran, lecture, vu: estVu, ...(s ? { moteur: s.moteur, chargement: s.chargement, poids: telecharge || m.poids, aPart: s.aPart, pourquoi: s.pourquoi ?? "" } : {}) }));
         lectures = 0;
         images_ = 0;
@@ -556,7 +566,8 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
     }
     try {
       const f = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
+        // (assez grand pour que l'image, recadrée en hauteur, reste nette)
+        video: { facingMode: "user", width: { ideal: 1920 }, height: { ideal: 1080 } },
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
       flux.current = f;
@@ -708,6 +719,7 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
       `Figurine : ${fig.genre === "vivante" ? "la tienne" : "celle de démonstration"}`,
       `Lecture : ${mesures.aPart ? "à part (l’écran ne l’attend pas)" : `sur l’écran${mesures.pourquoi ? ` (à part impossible : ${mesures.pourquoi})` : ""}`}`,
       ...(fig.genre === "vivante" ? [`Visage animé : ${mesures.couches} morceaux, placés d’après ${mesures.zones || "—"}`] : []),
+      `Caméra : ${tailleCamera || "—"}`,
       `Téléphone : ${navigator.userAgent}`,
     ].join("\n");
   const copier = async () => {
@@ -778,10 +790,13 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
             )}
           </div>
         )}
+        {lieu === "ici" && !decorImpossible && !decorNet && etat === "on" && !enreg && (
+          <p className="ev-conseil">Pour disparaître vraiment : pose le téléphone et sors du cadre deux secondes, le vrai décor se garde tout seul.</p>
+        )}
         {lieu === "ici" && decorImpossible && <p className="ev-erreur">Le vrai décor ne marche pas sur ce téléphone (le détourage n’a pas pu démarrer).</p>}
         {etat === "on" && !film && (
           <div className="ev-bas">
-            <button type="button" className="ev-petit" onClick={() => setPlan((p) => (p === "pres" ? "large" : "pres"))} disabled={Boolean(enreg) || lieu === "ici"}>
+            <button type="button" className="ev-petit" onClick={() => setPlan((p) => (p === "pres" ? "large" : "pres"))} disabled={Boolean(enreg)}>
               {plan === "pres" ? "🔭 Plan large" : "🔍 De près"}
             </button>
             {enreg ? (
@@ -861,6 +876,7 @@ const STYLES = `
 .ev-rond{width:74px;height:74px;border-radius:50%;border:5px solid #fff4e6;background:#d1332e;color:transparent;font-size:0}
 .ev-rond-stop{background:#fff4e6;border-color:#d1332e;border-radius:22px}
 .ev-erreur{position:absolute;left:12px;right:12px;bottom:110px;background:rgba(160,40,30,.85);padding:10px 12px;border-radius:12px;margin:0}
+.ev-conseil{position:absolute;left:70px;right:70px;top:16px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;line-height:1.35;padding:8px 10px;border-radius:12px;margin:0;text-align:center}
 .ev-film{position:absolute;inset:0;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 .ev-film-video{max-height:70%;max-width:100%;border-radius:16px;background:#000}
 .ev-ligne{display:flex;gap:10px;align-items:center}
