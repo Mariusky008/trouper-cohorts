@@ -942,6 +942,9 @@ let maVivanteEnCours: Promise<FigurineVivante | null> | null = null;
 let maVivanteRateeLe = 0;
 /** (🎭 le temps qu'une figurine de la salle garde la tête de son émotion) */
 const TETE_DU_MOMENT_MS = 3000;
+/** mon grand moment, dans la salle : ma figurine au centre, puis elle revient à sa place */
+const MON_MOMENT_MS = 2600;
+const RETOUR_A_SA_PLACE_MS = 350;
 export const VIVANTE_REDEMANDER = 15000;
 export function chargerMaVivante(): Promise<FigurineVivante | null> {
   if (maVivante) return Promise.resolve(maVivante);
@@ -1116,12 +1119,21 @@ function Carte({
     [c.id],
   );
   const [tetesDe, setTetesDe] = useState<Record<string, { e: Moment["tete"]; teinte: string; k: number }>>({});
+  // (3 décembre 2026, le propriétaire : « quand je réagis, ma figurine prend pas mal de place sur l'écran et peut cacher les
+  // expressions des autres figurines » — les leurs arrivent une fois la mienne revenue à sa place)
+  const finDeMonMoment = useRef(0);
+  const apresMonMoment = () => Math.max(0, finDeMonMoment.current - Date.now());
   const montrerTete = useCallback((cle: string, reaction: string | undefined) => {
     const m = momentDeReaction(reaction);
     if (!m) return;
     const k = ++numero;
-    setTetesDe((x) => ({ ...x, [cle]: { e: m.tete, teinte: m.teinte, k } }));
-    window.setTimeout(() => setTetesDe((x) => (x[cle]?.k === k ? Object.fromEntries(Object.entries(x).filter(([q]) => q !== cle)) : x)), TETE_DU_MOMENT_MS);
+    const montrer = () => {
+      setTetesDe((x) => ({ ...x, [cle]: { e: m.tete, teinte: m.teinte, k } }));
+      window.setTimeout(() => setTetesDe((x) => (x[cle]?.k === k ? Object.fromEntries(Object.entries(x).filter(([q]) => q !== cle)) : x)), TETE_DU_MOMENT_MS);
+    };
+    const attente = Math.max(0, finDeMonMoment.current - Date.now());
+    if (attente > 0) window.setTimeout(montrer, attente + RETOUR_A_SA_PLACE_MS);
+    else montrer();
   }, []);
   // 🪪 (lot FV7) la fiche d'une figurine de la salle, et ceux qu'il ne veut plus voir (tout de suite, sans attendre le pouls)
   const [fiche, setFiche] = useState<Siege | null>(null);
@@ -1215,17 +1227,6 @@ function Carte({
     // instant : la dernière seconde vue de cette vidéo, plutôt que zéro)
     const t = secondeDeLApercu(c.id) ?? dernier.current ?? 0;
     setMaReaction(r.e);
-    // (🛋️ un habitué de la salle me répond, chacun son tour — seulement la salle ouverte, jamais pendant que j'écris)
-    if (ouverte && habitues.length && !texte.trim() && Date.now() - habitueDernier.current >= HABITUES_REGLES.ecartMs) {
-      const h = quiRepond(habitues, habitueTour.current++);
-      const dit = h ? repliqueDHabitue(h, cle, t, Boolean(d?.jeunes)) : null;
-      if (h && dit) {
-        habitueDernier.current = Date.now();
-        const n = ++numero;
-        window.setTimeout(() => setHabitueParle({ k: h.k, texte: dit, e: teteDHabitue(h, cle), n }), HABITUES_REGLES.delaiMs);
-        window.setTimeout(() => setHabitueParle((x) => (x?.n === n ? null : x)), HABITUES_REGLES.delaiMs + HABITUES_REGLES.animeMs);
-      }
-    }
     const gm = momentDeReaction(cle);
     if (moi && gm) {
       const id = `${c.id}-${++numero}`;
@@ -1246,7 +1247,8 @@ function Carte({
         }
       }
       setMoment({ id, cle, ...(salleM ? { salle: salleM } : {}) });
-      window.setTimeout(() => setMoment((m) => (m?.id === id ? null : m)), 2600);
+      finDeMonMoment.current = Date.now() + MON_MOMENT_MS;
+      window.setTimeout(() => setMoment((m) => (m?.id === id ? null : m)), MON_MOMENT_MS);
       // (📤 l'image se prépare tout de suite ; touchée encore, la même — la pastille arrive à la fin du moment, 6 s)
       const neuve: DemandeEnvoi = { video: { id: c.id, titre: c.titre }, t: Math.round(t * 10) / 10, e: gm.cle };
       const avant = preparation.current;
@@ -1260,6 +1262,19 @@ function Carte({
         pastilleMinuteur.current = window.setTimeout(() => setPastille((x) => (x?.n === n ? null : x)), MOMENT_PARTAGE.pastille);
       }, Math.min(GRAND_MOMENT.ms, 2600));
     } else pop({ prenom: "Toi", figurine: moi, e: r.e });
+    // (🛋️ un habitué de la salle me répond, chacun son tour — seulement la salle ouverte, jamais pendant que j'écris)
+    if (ouverte && habitues.length && !texte.trim() && Date.now() - habitueDernier.current >= HABITUES_REGLES.ecartMs) {
+      const h = quiRepond(habitues, habitueTour.current++);
+      const dit = h ? repliqueDHabitue(h, cle, t, Boolean(d?.jeunes)) : null;
+      if (h && dit) {
+        habitueDernier.current = Date.now();
+        const n = ++numero;
+        // (il attend que ma figurine soit revenue à sa place : elle ne le cache plus)
+        const attente = apresMonMoment() > 0 ? apresMonMoment() + RETOUR_A_SA_PLACE_MS : HABITUES_REGLES.delaiMs;
+        window.setTimeout(() => setHabitueParle({ k: h.k, texte: dit, e: teteDHabitue(h, cle), n }), attente);
+        window.setTimeout(() => setHabitueParle((x) => (x?.n === n ? null : x)), attente + HABITUES_REGLES.animeMs);
+      }
+    }
     const rep = await poster({ action: "reagir", id: c.id, t: Math.round(t * 10) / 10, cle }).catch(() => null);
     const j = (await rep?.json().catch(() => ({}))) as { garde?: boolean; error?: string } | undefined;
     if (!rep?.ok) return setNote(j?.error ?? P.panne);
