@@ -66,6 +66,10 @@ export function creerDecor(W: number, H: number): Decor {
   // (le même, rendu franc : posé quatre fois sur lui-même — là où la lecture hésite, c'est quand même elle)
   const masqueFort = toile(ml, mh);
   const ctxF = masqueFort.getContext("2d");
+  // (le même, encore élargi : là où le décor gardé ne se met PAS à jour — les bords de la personne bougent plus vite que la
+  // lecture ; sans cette marge, des bouts d'elle entraient dans le décor gardé et y laissaient des traînées)
+  const masqueLarge = toile(ml, mh);
+  const ctxL = masqueLarge.getContext("2d");
   let source: HTMLCanvasElement | null = null;
   let silhouetteCam: { haut: number; bas: number } | null = null;
   let gardeInitialise = false;
@@ -114,7 +118,7 @@ export function creerDecor(W: number, H: number): Decor {
     },
     dessiner: (ctx, v) => {
       const [vw, vh] = [v.videoWidth, v.videoHeight];
-      if (!vw || !vh || !ctxI || !ctxG || !ctxT || !ctxM || !ctxF) return null;
+      if (!vw || !vh || !ctxI || !ctxG || !ctxT || !ctxM || !ctxF || !ctxL) return null;
       const e = Math.max(W / vw, H / vh);
       const [dw, dh] = [vw * e, vh * e];
       const [ox, oy] = [(W - dw) / 2, (H - dh) / 2];
@@ -156,13 +160,16 @@ export function creerDecor(W: number, H: number): Decor {
       ctxM.restore();
       ctxF.clearRect(0, 0, ml, mh);
       for (let i = 0; i < 4; i++) ctxF.drawImage(masqueEcran, 0, 0);
+      ctxL.clearRect(0, 0, ml, mh);
+      const d2 = ml * 0.07;
+      for (const [a, b] of [[0, 0], [d2, 0], [-d2, 0], [0, d2], [0, -d2], [d2, d2], [-d2, -d2], [d2, -d2], [-d2, d2]]) ctxL.drawImage(masqueFort, a, b);
       // (le décor gardé se met à jour partout où la personne n'est pas)
       ctxT.globalCompositeOperation = "source-over";
       ctxT.clearRect(0, 0, W, H);
       ctxT.drawImage(image, 0, 0);
       // (rien d'elle ne doit entrer dans le décor gardé — sinon elle s'y accumule, image après image)
       ctxT.globalCompositeOperation = "destination-out";
-      ctxT.drawImage(masqueFort, 0, 0, W, H);
+      ctxT.drawImage(masqueLarge, 0, 0, W, H);
       ctxT.globalCompositeOperation = "source-over";
       if (!gardeSansPersonne && silhouetteCam) {
         // (au premier masque : le flou du départ refait SANS la personne — réduite, l'image sans elle ne garde que les
@@ -176,7 +183,12 @@ export function creerDecor(W: number, H: number): Decor {
         flouSansTrou(tmp, ctxG, W, H, 0.15);
       }
       // (pas de personne lue sur cette image : on ne touche pas au décor gardé — elle y entrerait toute entière)
-      if (silhouetteCam) ctxG.drawImage(tmp, 0, 0);
+      // (et doucement : ce qui s'y glisserait d'elle s'efface en quelques images au lieu de rester)
+      if (silhouetteCam) {
+        ctxG.globalAlpha = fondVide ? 0.25 : 0.5;
+        ctxG.drawImage(tmp, 0, 0);
+        ctxG.globalAlpha = 1;
+      }
       // (là où elle est : le décor gardé)
       ctxT.clearRect(0, 0, W, H);
       ctxT.drawImage(garde, 0, 0);
