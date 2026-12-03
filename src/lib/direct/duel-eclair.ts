@@ -159,6 +159,56 @@ export type DuelVu = {
 /** 🛎️ Une invitation en attente (Activité, la cloche). */
 export type InvitationDuel = { id: string; video: string; titre: string; de: string; figurine: string | null; e: string; t: number | null; le: number };
 
+// ═══ 🚶 LA SALLE QUI TRAVERSE (lot D4 — `docs/univers/suite.md`, 2.6) ═══
+// On ne vote pas dans une case : chaque spectateur est assis dans une tribune (au départ celle de son camp), et s'il est
+// convaincu, il traverse (« 🚶 Tom passe chez Léa »). Le vote, c'est la tribune où l'on est à 21 h (lot D5). La lumière
+// de la scène penche vers la tribune la plus pleine. Des têtes, jamais de chiffres. Le ❤️ est donné à un joueur précis,
+// indépendant du vote ; ce sont des visages, et leur nombre n'est montré qu'à celui qui les reçoit.
+
+export type CoteDuel = "a" | "b";
+export const coteValide = (x: unknown): x is CoteDuel => x === "a" || x === "b";
+/** Un spectateur dans la salle (`moi` : vu par moi). */
+export type SpectateurDuel = { q: string; prenom: string; figurine: string | null; moi: boolean };
+export type PassageDuel = { prenom: string; vers: CoteDuel; le: number; moi?: true };
+/** La salle d'un duel, vue par moi. */
+export type SalleDuel = {
+  tribunes: { a: SpectateurDuel[]; b: SpectateurDuel[] };
+  /** ma tribune ; absente si je suis un des joueurs, ou sans camp ni choix */
+  mienne?: CoteDuel;
+  joueur?: CoteDuel;
+  /** les dernières traversées (« 🚶 Tom passe chez Léa ») */
+  passages: PassageDuel[];
+  /** les visages des ❤️, par joueur (quelques-uns) */
+  coeurs: { a: SpectateurDuel[]; b: SpectateurDuel[] };
+  /** ❤️ que j'ai donnés */
+  mesCoeurs: CoteDuel[];
+  /** à un joueur seulement : combien de ❤️ il a reçus (jamais montré aux autres) */
+  recus?: number;
+  /** le vote est-il encore ouvert (jusqu'à 21 h, Paris) */
+  ouvert: boolean;
+  /** la lumière de la scène, de -1 (vers « a ») à 1 (vers « b ») — jamais montrée en chiffre */
+  penche: number;
+};
+export const SALLE_DUEL = {
+  /** les têtes montrées par tribune, au plus */
+  tetes: 12,
+  /** les visages des ❤️ montrés, par joueur */
+  coeurs: 5,
+  /** les dernières traversées montrées */
+  passages: 3,
+  /** une traversée de moins de tant compte comme « en direct » */
+  directMs: 2 * 60_000,
+} as const;
+
+/** Le vote est-il ouvert (jusqu'à 21 h à Paris, le jour du duel) ? */
+export const voteOuvert = (d: Pick<DuelEclair, "jour" | "refuse">, maintenant: number) => !d.refuse && maintenant < heureDeParis(d.jour, DUEL.finVote);
+
+/** La lumière de la scène : de -1 (tout vers « a ») à 1 (tout vers « b ») ; 0 quand c'est égal ou vide. Jamais montré en chiffre. */
+export function penche(na: number, nb: number): number {
+  const t = na + nb;
+  return t > 0 ? Math.round(((nb - na) / t) * 100) / 100 : 0;
+}
+
 /** Le lien qui ouvre un duel dans le fil. */
 export const lienDuel = (video: string, id: string) => `/collection?duel=${encodeURIComponent(`${video}.${id}`)}#decouvrir`;
 /** `?duel=<vidéo>.<id>` : la vidéo et le duel ; sinon rien. */
@@ -219,4 +269,18 @@ export const PHRASES_DUEL = {
   decline: "D’accord, ce sera pour une autre fois.",
   tribune: (texte: string) => `Tribune « ${texte} »`,
   repondsOuvert: "📣 Répondre à ce défi",
+  // (🚶 lot D4)
+  tribuneDe: (prenom: string) => `Tribune de ${prenom}`,
+  taTribune: (prenom: string) => `Tu es dans la tribune de ${prenom}`,
+  sansTribune: "Qui t’a convaincu ? Choisis ta tribune.",
+  traverser: (prenom: string) => `🚶 Passer chez ${prenom}`,
+  rejoindre: (prenom: string) => `Rejoindre ${prenom}`,
+  passe: (qui: string, chez: string) => `🚶 ${qui} passe chez ${chez}`,
+  tuPasses: (chez: string) => `🚶 Tu passes chez ${chez}`,
+  coeur: (prenom: string) => `❤️ à ${prenom}`,
+  coeurDonne: (prenom: string) => `❤️ donné à ${prenom}`,
+  recus: (n: number) => `❤️ ${n} pour toi`,
+  voteFini: "Le vote est fini : la salle a choisi à 21 h.",
+  voteJusqua: "On traverse jusqu’à 21 h : la tribune où tu es à 21 h, c’est ton vote.",
+  joueurSalle: "Tu joues : la salle décide.",
 } as const;
