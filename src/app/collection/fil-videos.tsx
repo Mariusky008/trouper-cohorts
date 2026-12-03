@@ -164,6 +164,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   const [onglet, setOnglet] = useState<"videos" | "figurines">("videos");
   const [figurines, setFigurines] = useState<VideoFigurine[] | null>(null);
   const figurinesLues = useRef(0);
+  const [versFigurine, setVersFigurine] = useState<string | null>(null);
   const lireFigurines = useCallback(async (ouvrir?: boolean) => {
     figurinesLues.current = Date.now();
     const l = await chargerVideosFigurines();
@@ -172,10 +173,16 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   }, []);
   useEffect(() => {
     if (proche) return;
-    // (« Retour à Découvrir » après une publication : `?figurines=1` ouvre l'onglet sur la sienne)
-    const ouvrir = new URLSearchParams(window.location.search).has("figurines");
+    // (« Retour à Découvrir » après une publication : `?figurines=1` ouvre l'onglet ; une notification de réponse :
+    // `?figurines=<conversation>`, l'onglet sur elle)
+    const q = new URLSearchParams(window.location.search).get("figurines");
+    const ouvrir = q !== null;
+    const vers = q && /^[a-z0-9]{12}$/.test(q) ? q : null;
     if (ouvrir) window.history.replaceState(null, "", window.location.pathname + window.location.hash);
-    const t = window.setTimeout(() => void lireFigurines(ouvrir), ouvrir ? 0 : 1200);
+    const t = window.setTimeout(() => {
+      if (vers) setVersFigurine(vers);
+      void lireFigurines(ouvrir);
+    }, ouvrir ? 0 : 1200);
     return () => window.clearTimeout(t);
   }, [proche, lireFigurines]);
   const choisirOnglet = (o: "videos" | "figurines") => {
@@ -627,7 +634,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       )}
       <div ref={debut} aria-hidden="true" />
       {filtresDuFil()}
-      {ongletFigurines && figurines && <FilFigurines videos={figurines} onEffacee={(id) => setFigurines((l) => (l ?? []).filter((v) => v.id !== id))} />}
+      {ongletFigurines && figurines && <FilFigurines videos={figurines} vers={versFigurine} onChange={(id) => (id && setFigurines((l) => (l ?? []).filter((v) => v.id !== id)), void lireFigurines())} />}
       {!ongletFigurines && (
       <>
 
