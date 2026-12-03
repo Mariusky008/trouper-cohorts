@@ -1,4 +1,4 @@
-// ⚔️ LE DUEL ÉCLAIR (phase 2, lots D1 et D2, 3 décembre 2026), SANS TÉLÉPHONE — `src/lib/direct/duel-eclair.ts`.
+// ⚔️ LE DUEL ÉCLAIR (phase 2, lots D1, D2 et D3, 3 décembre 2026), SANS TÉLÉPHONE — `src/lib/direct/duel-eclair.ts`.
 //
 // Ce qui se vérifie ici : 20 h à Paris (heure d'hiver comme d'été), l'état d'un duel (l'adversaire d'abord, un seul tour
 // chacun, éteint sans réponse avant 20 h ou après « Pas aujourd'hui »), à qui le tour (le défi ouvert compris), la
@@ -83,7 +83,13 @@ ok(lu?.video === "dQw4w9WgXcQ" && lu?.id === "abc123def456", "le lien relu : la 
 ok(D.duelDuLien("nimporte") === null && D.duelDuLien(null) === null, "un lien faux : rien");
 
 // les armes, les phrases
-ok(D.armeValide("pancarte") && D.armeValide("preuve") && !D.armeValide("voix"), "les armes : 🪧 et ⏪ (🎙 au lot D3)");
+ok(D.ARMES_DUEL.map((a) => a.e).join() === "🎙,🪧,⏪" && D.armeValide("voix") && !D.armeValide("photo"), "les armes : 🎙 sa voix, 🪧, ⏪");
+
+// 🎙 la voix (lot D3)
+ok(D.dureeDeVoix(12.34) === 12.3, "une voix de 12 s");
+ok(D.dureeDeVoix(31) === 30, "30 s au plus (un peu d'air au relâché)");
+ok(D.dureeDeVoix(0.5) === null && D.dureeDeVoix(40) === null && D.dureeDeVoix("12") === null && D.dureeDeVoix(NaN) === null, "trop courte, trop longue, fausse : refusée");
+ok(D.PHRASES_DUEL.voixEcoute(12.4) === "🎙 0:12", "« 🎙 0:12 »");
 ok(D.PHRASES_DUEL.invitation("Léa", "😠", 74) === "⚔️ Léa te défie sur ton 😠 à 1:14", "« ⚔️ Léa te défie sur ton 😠 à 1:14 »");
 ok(!/exemple/i.test(JSON.stringify(D.PHRASES_DUEL)) && !/exemple/i.test(D.PHRASES_DUEL.envoye("Sam")), "jamais le mot « exemple »");
 

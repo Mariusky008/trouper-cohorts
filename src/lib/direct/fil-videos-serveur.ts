@@ -524,7 +524,7 @@ export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "advers
   if (quoi === "decliner") return declinerDuel(supabase, m, v.id, qui, p.duel, maintenant);
   if (await exclusion(supabase, q, maintenant)) return { error: PHRASES_SALONS.exclu, statut: 403 };
   if (quoi === "lancer") return lancerDuel(supabase, m, video, qui, { contre: p.contre, ouvert: p.ouvert, t: typeof p.t === "number" ? p.t : null }, prevenir, maintenant);
-  return jouerTourDuel(supabase, m, video, qui, { id: p.duel, arme: p.arme, texte: p.texte, t: p.t }, prevenir, maintenant);
+  return jouerTourDuel(supabase, m, video, qui, { id: p.duel, arme: p.arme, texte: p.texte, t: p.t, son: p.son, duree: p.duree }, prevenir, maintenant);
 }
 
 /** ✍️ Dire un mot pendant la vidéo : dans sa discussion (🌍), à sa seconde. */

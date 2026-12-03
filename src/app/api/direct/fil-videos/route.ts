@@ -10,7 +10,7 @@
 //    { action: "pancarte-signaler", id, q } → { cache } : la pancarte plantée à la seconde.
 // ⚖️ (phase 1, P4) POST { action: "camp", id, camp: 1 | 2 } → { camps } : choisir son camp à la fin de la vidéo.
 // ⚔️ (phase 2, D1-D2) POST { action: "duel-adversaire", id, sauf? } → { adversaire? } ; { action: "duel-lancer", id, contre | ouvert,
-//    t? } → { duel } ; { action: "duel-jouer", id, duel, arme: "pancarte" | "preuve", texte | t } → { duel } ;
+//    t? } → { duel } ; { action: "duel-jouer", id, duel, arme: "voix" | "pancarte" | "preuve", son + duree | texte | t } → { duel } ;
 //    { action: "duel-decliner", id, duel } : le duel éclair.
 // 🛋️ (lot FV2) la salle de la vidéo, en direct :
 // GET ?salle=<id>&depuis=<ms>                      → { salle } : qui y est (nommés), combien la regardent sans entrer
