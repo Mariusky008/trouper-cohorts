@@ -81,6 +81,7 @@ import {
 } from "@/lib/direct/fil-videos";
 import { MOTIFS_SIGNALEMENT, PHRASES_SALONS as PS } from "@/lib/direct/salons-ouverts";
 import { PHRASES_BONJOUR } from "@/lib/direct/bonjour";
+import { FRISE, PHRASES_FRISE, type Frise } from "@/lib/direct/frise";
 import { PHRASES_MOTS as PMOTS, type MotDeQuelquun } from "@/lib/direct/mots-video";
 
 /**
@@ -1406,6 +1407,8 @@ function Carte({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="fv-vignette" src={vignetteYouTube(c.id)} alt="" loading="lazy" draggable={false} />
         <ApercuVideo id={c.id} />
+        {/* (⚡ phase 1, P2 : la frise des moments sur la barre de lecture, et le bandeau des premières secondes) */}
+        {d?.frise && c.duree > 0 && <FriseDuFil id={c.id} duree={c.duree} frise={d.frise} avant={d.avant} />}
         <div className="fv-pops" aria-hidden="true">
           {pops.map((x, i) => (
             <span key={x.k} className={`fv-pop${x.direct ? " direct" : ""}`} style={{ bottom: `${20 + (i % 3) * 16}%` }} data-pop>
@@ -2172,6 +2175,55 @@ function Attente() {
 }
 
 /** Une tête dans un rond : sa figurine, sinon son initiale. */
+/**
+ * ⚡ (phase 1, P2 — `docs/univers/suite.md`, 2.1) La frise des moments : la barre de lecture de la carte, avec de petits
+ * repères aux secondes où les gens ont réagi (on voit où, jamais ce qui s'y passe). Pendant les premières secondes, le
+ * moment qui divise le plus est annoncé, avec les têtes des deux côtés (seulement celles qu'on connaît), puis s'efface.
+ */
+function FriseDuFil({ id, duree, frise, avant }: { id: string; duree: number; frise: Frise; avant: DetailsVideo["avant"] }) {
+  const [t, setT] = useState<number | null>(null);
+  useEffect(() => {
+    const h = window.setInterval(() => {
+      const s = secondeDeLApercu(id);
+      setT((x) => (s === null ? x : Math.floor(s * 2) / 2));
+    }, 500);
+    return () => window.clearInterval(h);
+  }, [id]);
+  const pct = (s: number) => `${Math.max(0, Math.min(100, (s / duree) * 100))}%`;
+  const fort = frise.fort;
+  const bandeau = fort && t !== null && t < FRISE.bandeauJusqua && fort.t > t;
+  const tetes = (qs: string[]) =>
+    qs
+      .map((q) => avant.find((a) => a.cle === q))
+      .filter((a): a is DetailsVideo["avant"][number] => Boolean(a))
+      .slice(0, FRISE.tetesParCote);
+  return (
+    <>
+      {bandeau && fort && (
+        <p className="fv-frise-bandeau" data-frise-bandeau={fort.t}>
+          {fort.cotes.map((cote, i) => (
+            <span key={i} className="fv-frise-cote">
+              {tetes(cote.qs).map((a) => (
+                <Tete key={a.cle} src={a.figurine} prenom={a.prenom} />
+              ))}
+              <b>{cote.e}</b>
+            </span>
+          ))}
+          <span>{PHRASES_FRISE.bandeau(fort.t)}</span>
+        </p>
+      )}
+      <div className="fv-frise" data-frise={frise.reperes.length} aria-label={PHRASES_FRISE.barre}>
+        <span className="fv-frise-lu" style={{ width: t === null ? 0 : pct(t) }} />
+        {frise.reperes.map((r) => (
+          <span key={r.t} className={`fv-frise-repere${r.divise ? " divise" : ""}`} style={{ left: pct(r.t) }} data-repere={r.e} title={PHRASES_FRISE.repere(r.e, r.t)}>
+            {r.e}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+}
+
 function Tete({ src, prenom }: { src: string | null; prenom: string }) {
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element
@@ -2330,6 +2382,15 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-envoi{position:absolute;left:50%;bottom:12px;z-index:5;display:flex;align-items:center;gap:7px;min-height:38px;padding:4px 14px 4px 4px;transform:translateX(-50%);overflow:hidden;border:1px solid #ff6fbd;border-radius:999px;background:rgba(43,20,36,.94);color:#FFF4E6;font:inherit;font-size:13.5px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 8px 20px -8px #000;animation:fv-envoi-monte .35s ease-out both}
 .fv-envoi i{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#FF2E9A;color:#fff}
 .fv-envoi small{font-size:12px;font-weight:600;color:#d9c3cf}
+/* (⚡ phase 1, P2 : la frise des moments, posée au bas de la vidéo ; elle ne prend aucun toucher) */
+.fv-frise{position:absolute;left:10px;right:10px;bottom:8px;height:3px;border-radius:2px;background:rgba(255,255,255,.28);pointer-events:none;z-index:3}
+.fv-frise-lu{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:#FF2E9A;transition:width .5s linear}
+.fv-frise-repere{position:absolute;bottom:4px;transform:translateX(-50%);font-size:13px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+.fv-frise-repere.divise{font-size:16px}
+.fv-frise-bandeau{position:absolute;left:10px;right:10px;top:10px;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:14px;background:rgba(10,10,20,.72);color:#fff;font-size:13px;font-weight:700;pointer-events:none;z-index:3;animation:fv-frise-entre .35s ease-out}
+.fv-frise-cote{display:inline-flex;align-items:center;gap:2px}
+.fv-frise-cote .fv-rond{width:22px;height:22px}
+@keyframes fv-frise-entre{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .fv-envoi-temps{position:absolute;left:0;bottom:0;height:2px;width:100%;background:#FF2E9A;transform-origin:0 50%;animation:fv-envoi-temps var(--duree) linear forwards}
 @keyframes fv-envoi-monte{from{opacity:0;transform:translate(-50%,10px)}}
 .fv-video:has(.fv-envoi) .fv-dits{bottom:58px;transition:bottom .25s}

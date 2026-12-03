@@ -58,6 +58,7 @@ import { cleDuRdv, ouValide } from "./rattrapage";
 import { BULLES_FRAICHES_MS, PHRASES_FIL, TRACES_MS, type BulleFil, type MomentFil, type SalonFil, type SeanceFil } from "./fil-decouvrir";
 import { momentDeReaction, motDuMoment } from "./grands-moments";
 import { noterAimee } from "./fil-aimees-serveur";
+import { noterALaSeconde } from "./frise-serveur";
 import { oublier, souvenu } from "./memoire-courte";
 import { lieuxAvecLignes, ecrireFicheIci, ecrireLigneIci, effacerFicheIci, effacerLignesAvant, fichesIci, ligneIci, lignesIci, lireFicheIci, presentsParLieu } from "./salle-direct-serveur";
 import {
@@ -785,6 +786,8 @@ export async function noterVuAuSalon(supabase: Supabase, m: Lieu, ou: { video: s
   await ecrireJson(supabase, chemin, { h: moi.h, prenom: moi.prenom, vu: maintenant, reactions });
   // (💗 le fil des vidéos : ses proches verront « Léa a réagi » en tête de leur fil, aujourd'hui)
   if (m !== "prives") await noterAimee(supabase, m, moi, ou.video, maintenant).catch(() => undefined);
+  // (⚡ phase 1, P2 : la frise des moments — une ligne à sa seconde)
+  if (m !== "prives") await noterALaSeconde(supabase, m, ou.video, moi.q, ou.t, cle, maintenant).catch(() => undefined);
   return true;
 }
 
