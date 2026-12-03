@@ -22,6 +22,21 @@ import type { PartieVisage } from "@/lib/direct/visage-anime";
 import { PARTIES_VISAGE } from "@/lib/direct/visage-anime";
 import { creerDecor, type Cadre, type Decor } from "./decor";
 import { poidsDuVisage, preparerVisage, type Couche, type Poids, type VisageAnime } from "./visage-anime";
+import { deposerAvecProgres, videoPourEnvoi } from "@/app/collection/videos";
+import { PHRASES_VIDEOS_FIGURINES, SUJETS_VIDEO, VIDEOS_FIGURINES, questionDuJour, type IdSujet } from "@/lib/direct/videos-figurines";
+
+/** 🎭 (lot F1 du fil des figurines) le studio qui publie : le jour (pour la question du jour de chaque sujet). */
+export type Publication = { jour: string };
+type EtatPublication = { quoi: "" } | { quoi: "prepare" } | { quoi: "envoi"; part: number } | { quoi: "controle" } | { quoi: "erreur"; texte: string } | { quoi: "fait" };
+
+async function demanderFil<T>(corps: Record<string, unknown>): Promise<T & { error?: string }> {
+  try {
+    const r = await fetch("/api/direct/videos-figurines", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
+    return ((await r.json().catch(() => ({}))) ?? {}) as T & { error?: string };
+  } catch {
+    return { error: "Pas de réseau : réessaie dans un instant." } as T & { error?: string };
+  }
+}
 
 export type FigurineStudio =
   | { genre: "vivante"; v: FigurineVivante; fond: { src: string; x: number } | null; anime: Partial<Record<PartieVisage, string>>; debout?: string }
@@ -64,7 +79,10 @@ function typeVideo(): string {
   return types.find((t) => MediaRecorder.isTypeSupported?.(t)) ?? "";
 }
 
-export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
+export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publication?: Publication }) {
+  const dureeMax = publication ? VIDEOS_FIGURINES.dureeMax : DUREE_MAX;
+  const [sujet, setSujet] = useState<IdSujet | null>(null);
+  const [pub, setPub] = useState<EtatPublication>({ quoi: "" });
   const [etat, setEtat] = useState<Etat>("pret");
   const [plan, setPlan] = useState<"pres" | "large">("pres");
   const [voirCamera, setVoirCamera] = useState(false);
@@ -614,7 +632,7 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
     const tout = new MediaStream([...piste.getVideoTracks(), ...sons]);
     let m: MediaRecorder;
     try {
-      m = new MediaRecorder(tout, { mimeType: type, videoBitsPerSecond: 4_000_000 });
+      m = new MediaRecorder(tout, { mimeType: type, videoBitsPerSecond: publication ? VIDEOS_FIGURINES.debit : 4_000_000 });
     } catch {
       setErreurFilm("L’enregistrement n’a pas démarré sur ce téléphone.");
       return;
@@ -631,12 +649,12 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
     enregistreur.current = m;
     m.start(500);
     setEnreg({ debut, t: 0 });
-  }, []);
+  }, [publication]);
   useEffect(() => {
     if (!enreg) return;
     const i = window.setInterval(() => {
       const t = (performance.now() - enreg.debut) / 1000;
-      if (t >= DUREE_MAX) arreter();
+      if (t >= dureeMax) arreter();
       setEnreg((x) => (x ? { ...x, t } : x));
     }, 250);
     return () => window.clearInterval(i);
@@ -694,6 +712,26 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
   const recommencer = () => {
     if (film) URL.revokeObjectURL(film.url);
     setFilm(null);
+    setPub({ quoi: "" });
+  };
+
+  // ─── 🎭 publier (le fil des figurines) : ses trois images tirées, déposée tout droit au seau, puis contrôlée et rangée ───
+  const publier = async () => {
+    if (!film || !publication) return;
+    setPub({ quoi: "prepare" });
+    const fichier = new File([film.blob], `ma-figurine.${film.type.includes("mp4") ? "mp4" : "webm"}`, { type: film.type });
+    const lue = await videoPourEnvoi(fichier, { duree: VIDEOS_FIGURINES.dureeMax, max: VIDEOS_FIGURINES.max });
+    if ("erreur" in lue) return setPub({ quoi: "erreur", texte: lue.erreur });
+    URL.revokeObjectURL(lue.apercu);
+    if (lue.duree < VIDEOS_FIGURINES.dureeMin) return setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.courte });
+    const d = await demanderFil<{ seau?: string; chemin?: string; jeton?: string; id?: string }>({ action: "depot", type: lue.type });
+    if (!d.jeton || !d.seau || !d.chemin || !d.id) return setPub({ quoi: "erreur", texte: d.error || PHRASES_VIDEOS_FIGURINES.partie });
+    const partie = await deposerAvecProgres(d.seau, d.chemin, d.jeton, lue.blob, (part) => setPub({ quoi: "envoi", part }));
+    if (!partie) return setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.partie });
+    setPub({ quoi: "controle" });
+    const r = await demanderFil<{ ok?: boolean }>({ action: "publier", id: d.id, type: lue.type, duree: lue.duree, images: lue.images, sujet });
+    if (!r.ok) return setPub({ quoi: "erreur", texte: r.error || PHRASES_VIDEOS_FIGURINES.partie });
+    setPub({ quoi: "fait" });
   };
 
   const texteMesures = () =>
@@ -728,15 +766,15 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
           <div className="ev-haut">
             <span className={mesures.vu ? "ev-pastille" : "ev-pastille ev-perdu"}>{mesures.vu ? `👀 ${mesures.suivi.toFixed(0)} i/s` : "Je ne te vois plus"}</span>
             {expression && <span className="ev-pastille">{EMOJI[expression]}</span>}
-            {enreg && <span className="ev-pastille ev-rec">● {Math.floor(enreg.t)} s / {DUREE_MAX}</span>}
+            {enreg && <span className="ev-pastille ev-rec">● {Math.floor(enreg.t)} s / {dureeMax}</span>}
           </div>
         )}
 
         {etat !== "on" && (
           <div className="ev-accueil">
-            <h1>🎥 Ma figurine à l’écran</h1>
+            <h1>{publication ? "🎬 Ma vidéo" : "🎥 Ma figurine à l’écran"}</h1>
             <p>Tu parles à la caméra comme pour une story. Ta figurine fait tes mouvements de tête, ta bouche et tes expressions, avec ta vraie voix.</p>
-            <p className="ev-discret">Ton visage ne quitte jamais ce téléphone et n’apparaît jamais dans la vidéo. Rien n’est envoyé.</p>
+            <p className="ev-discret">Ton visage ne quitte jamais ce téléphone et n’apparaît jamais dans la vidéo. {publication ? "Rien ne part avant que tu appuies sur « Publier »." : "Rien n’est envoyé."}</p>
             {fig.genre === "demo" && <p className="ev-discret">Pas de compte ClikMe sur ce navigateur : c’est la figurine de démonstration. Ouvre ce lien là où tu es connecté pour avoir la tienne.</p>}
             {fig.genre === "vivante" && manquent > 0 && (
               <>
@@ -758,6 +796,18 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
           </div>
         )}
 
+        {publication && etat === "on" && !film && !enreg && (
+          <div className="ev-sujet">
+            {sujet && <p className="ev-question">« {questionDuJour(sujet, publication.jour)} »</p>}
+            <div className="ev-sujets">
+              {SUJETS_VIDEO.map((x) => (
+                <button key={x.id} type="button" className={sujet === x.id ? "ev-petit ev-choisi" : "ev-petit"} onClick={() => setSujet((y) => (y === x.id ? null : x.id))}>
+                  {x.emoji} {x.titre}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {etat === "on" && !film && fig.genre === "vivante" && !enreg && (
           <div className="ev-lieux">
             <button type="button" className={lieu === "piece" ? "ev-petit ev-choisi" : "ev-petit"} onClick={() => setLieu("piece")}>
@@ -800,7 +850,34 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
         )}
         {erreurFilm && <p className="ev-erreur">{erreurFilm}</p>}
 
-        {film && (
+        {film && publication && (
+          <div className="ev-film">
+            <video src={film.url} controls playsInline autoPlay loop className="ev-film-video" />
+            {pub.quoi === "fait" ? (
+              <>
+                <p className="ev-fort">✓ {PHRASES_VIDEOS_FIGURINES.publiee}</p>
+                <p className="ev-discret">{PHRASES_VIDEOS_FIGURINES.publieeSuite}</p>
+                <a className="ev-gros ev-lien" href="/collection#decouvrir">
+                  Retour à Découvrir
+                </a>
+              </>
+            ) : (
+              <>
+                <p className="ev-discret">{Math.round(film.duree)} s · ta figurine, ta voix, ton décor : ton visage n’apparaît pas.</p>
+                {pub.quoi === "erreur" && <p className="ev-fort">{pub.texte}</p>}
+                <div className="ev-ligne">
+                  <button type="button" className="ev-gros" onClick={() => void publier()} disabled={pub.quoi === "prepare" || pub.quoi === "envoi" || pub.quoi === "controle"}>
+                    {pub.quoi === "prepare" ? "⏳ Ça se prépare…" : pub.quoi === "envoi" ? `⏳ Envoi… ${Math.round(pub.part * 100)} %` : pub.quoi === "controle" ? "⏳ Vérification…" : "Publier"}
+                  </button>
+                  <button type="button" className="ev-petit" onClick={recommencer} disabled={pub.quoi === "prepare" || pub.quoi === "envoi" || pub.quoi === "controle"}>
+                    ↺ Recommencer
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+        {film && !publication && (
           <div className="ev-film">
             <video src={film.url} controls playsInline autoPlay loop className="ev-film-video" />
             <p className="ev-discret">
@@ -817,7 +894,7 @@ export function StudioFigurine({ fig }: { fig: FigurineStudio }) {
           </div>
         )}
 
-        {etat === "on" && (
+        {etat === "on" && !publication && (
           <button type="button" className="ev-mesures-bouton" onClick={() => setMesuresOuvertes((x) => !x)}>
             📏
           </button>
@@ -864,6 +941,10 @@ const STYLES = `
 .ev-film{position:absolute;inset:0;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 .ev-film-video{max-height:70%;max-width:100%;border-radius:16px;background:#000}
 .ev-ligne{display:flex;gap:10px;align-items:center}
+.ev-lien{display:inline-flex;align-items:center;text-decoration:none}
+.ev-sujet{position:absolute;left:10px;right:10px;top:calc(60px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;align-items:center}
+.ev-sujets{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.ev-question{margin:0;background:rgba(0,0,0,.6);border-radius:14px;padding:8px 12px;font-size:16px;font-weight:700;text-align:center}
 .ev-mesures-bouton{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.55);font-size:20px}
 .ev-mesures{position:absolute;left:10px;right:10px;top:calc(62px + env(safe-area-inset-top));background:rgba(0,0,0,.85);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .ev-mesures pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.45;font-family:ui-monospace,monospace}

@@ -26,7 +26,7 @@ import { BoutonEffacer } from "./ecrire";
 import { sentimentDe, type Expressions, type Sentiment } from "@/lib/direct/ma-figurine";
 import { proposerParRegles, tetesJouables, type MessageFil } from "@/lib/direct/talkie";
 import { PHRASES_PHOTO, legendePhoto, PHOTO } from "@/lib/direct/photo";
-import { FORMATS_VIDEO, PHRASES_VIDEO, VIDEO, extVideo, phraseTropLongue, sansPosition, tropLongue } from "@/lib/direct/video";
+import { FORMATS_VIDEO, PHRASES_VIDEO, VIDEO, extVideo, sansPosition } from "@/lib/direct/video";
 import { signes } from "@/lib/direct/ecrit";
 
 /** « 0:12 » */
@@ -85,10 +85,10 @@ export type VideoLue = { blob: Blob; type: string; duree: number; l: number; h: 
  * adresse locale, pour la revoir dans la feuille (à rendre avec `URL.revokeObjectURL`). `{ erreur }` : elle ne peut pas
  * partir (et pourquoi).
  */
-export async function videoPourEnvoi(fichier: File): Promise<VideoLue | { erreur: string }> {
+export async function videoPourEnvoi(fichier: File, limites: { duree: number; max: number } = { duree: VIDEO.duree, max: VIDEO.max }): Promise<VideoLue | { erreur: string }> {
   const type = typeDe(fichier);
   if (!type) return { erreur: fichier.type && !fichier.type.startsWith("video/") ? PHRASES_VIDEO.illisible : PHRASES_VIDEO.format };
-  if (fichier.size > VIDEO.max) return { erreur: PHRASES_VIDEO.lourde };
+  if (fichier.size > limites.max) return { erreur: PHRASES_VIDEO.lourde };
   const apercu = URL.createObjectURL(fichier);
   const v = document.createElement("video");
   v.muted = true;
@@ -107,9 +107,9 @@ export async function videoPourEnvoi(fichier: File): Promise<VideoLue | { erreur
       d = v.duration;
     }
     if (!Number.isFinite(d) || d <= 0 || !v.videoWidth || !v.videoHeight) throw new Error("lecture");
-    if (tropLongue(d)) {
+    if (d > limites.duree + 0.5) {
       URL.revokeObjectURL(apercu);
-      return { erreur: phraseTropLongue(d) };
+      return { erreur: `${Math.round(d)} s : ${limites.duree} secondes au plus` };
     }
     // (un iPhone ne charge parfois les images d'une vidéo hors de la page qu'une fois lancée : lancée, sans son, aussitôt
     // arrêtée — trois secondes au plus)
