@@ -31,6 +31,8 @@ import { cleProfil } from "./autour-serveur";
 import { ecritsDeLaVideo, publierEcrit } from "./discussion-video-serveur";
 import { dossierAimees, fichesAimees, fichesAimeesRecentes } from "./fil-aimees-serveur";
 import { garde, souvenu } from "./memoire-courte";
+import { salleDeFigurine } from "./videos-figurines-serveur";
+import { THEME_CAMPS_FIGURINE } from "./camps";
 import { friseDeLaVideo } from "./frise-serveur";
 import { campsDeLaVideo, choisirCamp } from "./camps-serveur";
 import { effacerPancarte, pancartesDeLaVideo, planterPancarte, signalerPancarte } from "./pancarte-serveur";
@@ -98,6 +100,10 @@ async function videoDuFil(supabase: Supabase, m: MaisonSalons, id: unknown): Pro
     const v = parTheme[t.id]?.find((x) => x.id === i);
     if (v) return { ...v, theme: t.id };
   }
+  // (🛋️ lot F2b : une conversation de figurines de sa maison — sa salle est la même ; son « thème » ne sert qu'à ranger, ses
+  // camps sont les siens)
+  const f = await salleDeFigurine(supabase, m, i);
+  if (f) return { ...f, theme: "humour" };
   // (👯 « Mes groupes », 30 novembre 2026 : une vidéo d'un jour d'avant, que le fil d'un proche a montrée, reste au fil
   // le temps de la revoir — sa salle, ses réactions, les miennes)
   const c = await lireJson<VideoDuFil & { theme?: IdTheme; le?: number }>(supabase, cheminConnue(m, i)).catch(() => ({}) as Partial<VideoDuFil & { theme?: IdTheme; le?: number }>);
@@ -108,6 +114,8 @@ async function videoDuFil(supabase: Supabase, m: MaisonSalons, id: unknown): Pro
   }
   return null;
 }
+/** (⚖️ le « thème » des camps : celui de la vidéo, ou celui des figurines) */
+const themeDesCamps = (v: { theme: IdTheme; salleFigurine?: true }) => (v.salleFigurine ? THEME_CAMPS_FIGURINE : v.theme);
 /** (👯 une vidéo d'un jour d'avant, montrée par le fil d'un proche : huit jours) */
 const cheminConnue = (m: MaisonSalons, id: string) => `decouvrir/fil-connues/${m}/${id}.json`;
 const CONNUE_MS = 8 * 86_400_000;
@@ -410,7 +418,7 @@ export async function detailsDeLaVideo(supabase: Supabase, moi: Habitant, id: un
     // (🪧 phase 1, P3 : les pancartes plantées à leur seconde)
     pancartesDeLaVideo(supabase, moi, m, v.id, { q, caches: new Set(caches) }).catch(enSilence("fil · pancartes", [])),
     // (⚖️ phase 1, P4 : les camps de son thème, en têtes)
-    campsDeLaVideo(supabase, moi.id, m, { id: v.id, theme: v.theme }, { q, caches: new Set(caches) }).catch(enSilence("fil · camps", null)),
+    campsDeLaVideo(supabase, moi.id, m, { id: v.id, theme: themeDesCamps(v) }, { q, caches: new Set(caches) }).catch(enSilence("fil · camps", null)),
   ]);
   const cles = (l: { t: number; sorte: string }[]) => l.flatMap((r) => (reactionDuFil(r.sorte) ? [{ t: r.t, cle: reactionDuFil(r.sorte)!.cle }] : []));
   const details: DetailsVideo = {
@@ -483,10 +491,10 @@ export async function campAuFil(supabase: Supabase, moi: Habitant, p: Record<str
   if (!v) return { error: "Cette vidéo n’est plus dans le fil.", statut: 404 };
   const q = qui8(moi.id);
   const [prenom, figurine] = await Promise.all([prenomDe(supabase, moi).catch(() => ""), figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null))]);
-  const r = await choisirCamp(supabase, m, { id: v.id, theme: v.theme, titre: v.titre }, { q, h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null }, p.camp, maintenant);
+  const r = await choisirCamp(supabase, m, { id: v.id, theme: themeDesCamps(v), titre: v.titre }, { q, h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null }, p.camp, maintenant);
   if (!r.ok) return r;
   const caches = await mesCaches(supabase, moi.id).catch(() => [] as string[]);
-  return { camps: await campsDeLaVideo(supabase, moi.id, m, { id: v.id, theme: v.theme }, { q, caches: new Set(caches) }) };
+  return { camps: await campsDeLaVideo(supabase, moi.id, m, { id: v.id, theme: themeDesCamps(v) }, { q, caches: new Set(caches) }) };
 }
 
 /** ✍️ Dire un mot pendant la vidéo : dans sa discussion (🌍), à sa seconde. */

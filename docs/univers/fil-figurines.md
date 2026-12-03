@@ -45,7 +45,7 @@ retenues avec la validation.
 | --- | --- | --- |
 | F1 | Publier sa vidéo : la caméra « Créer » (`/collection/creer-video`), les sujets, le dépôt, le contrôle, la table | fait (section 4) |
 | F2 | L'onglet Figurines dans Découvrir, « ＋ Créer », la vidéo en grand, une par écran | fait (section 5) |
-| F2b | La salle d'une vidéo de figurine (réactions à la seconde, camps, duel) | à faire |
+| F2b | La salle d'une vidéo de figurine (réactions à la seconde, présence, mots, pancartes, camps) | fait (section 7 bis) |
 | F3 | Répondre en vidéo, la conversation à la suite, la notification | fait (section 6) |
 | F4 | Les vidéos de figurines glissées dans le fil principal | fait (section 7) |
 
@@ -111,6 +111,25 @@ retenues avec la validation.
   rien d'autre ne se télécharge. « ▶ Voir les figurines » (ou un toucher sur l'image) ouvre l'onglet sur elle.
 - Les conversations les plus vivantes d'abord (l'ordre de l'onglet). Les proches d'abord : pas encore (il faudrait
   savoir qui sont ses proches côté serveur pour cette liste ; à faire si le propriétaire le redemande).
+
+## 7 bis. Le lot F2b : la salle d'une vidéo de figurine
+
+Demandé le 3 décembre 2026 (« oui » du propriétaire, après son essai de « ＋ Créer »).
+
+- **Chaque conversation est une carte du fil** (`Carte` de `fil-videos.tsx`, `carteDeFigurine` de `fil-figurines.tsx`),
+  avec TOUTE la salle des vidéos du jour : réactions à la seconde, la rangée de ceux qui l'ont vue, « 🛋️ Entrer », les
+  mots, la pancarte plantée, la frise, les camps. Rien de neuf côté salle.
+- **Son identifiant de salle** : la salle range tout sous onze caractères (ceux d'une vidéo YouTube) ; une conversation y
+  prend « f » et les dix premiers chiffres de sa première vidéo (`idDeSalleFigurine`). Le serveur la reconnaît dans
+  `videoDuFil` (`salleDeFigurine`, `videos-figurines-serveur.ts` : seulement dans sa maison, gardée 30 s).
+- **Ses secondes courent sur toute la conversation** : la première vidéo puis ses réponses, à la suite. Une réponse
+  arrive au bout, donc les réactions déjà posées ne bougent pas.
+- **Le lecteur** : `ApercuVideo` avec `morceaux` (son propre `<video>`, jamais le lecteur partagé de YouTube), qui se
+  présente comme un lecteur YouTube (`getCurrentTime` sur toute la conversation, `seekTo` qui saute au bon morceau). Les
+  mêmes règles que le fil : une seule vidéo joue, sans le son avant le premier toucher, un toucher met en pause.
+- **Sur la vidéo** (`SurLaFigurine`) : les petits traits des morceaux, « ↩ Léa, en réponse à Inès », « ↓ 2 réponses en
+  vidéo » / « ↑ Depuis le début », « ↩ Répondre », « 🗑 Effacer » pour la sienne.
+- **Les camps d'une figurine** : « Tu es d'accord ? » 👍 D'accord / 🙅 Pas d'accord (`CAMPS_FIGURINE`, écrits par nous).
 
 ## 8. Ce qui coûte
 

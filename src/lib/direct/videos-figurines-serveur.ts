@@ -31,8 +31,8 @@ import { modererPhoto } from "./photo-serveur";
 import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { imageTiree } from "./video-serveur";
 import { dureeDuMp4, dureeDuWebm, extVideo } from "./video";
-import { souvenu } from "./memoire-courte";
-import { PHRASES_VIDEOS_FIGURINES as P, VIDEOS_FIGURINES as V, questionDuJour, sujetValide, tropLongueFigurine, type IdSujet, type VideoFigurine } from "./videos-figurines";
+import { garde, souvenu } from "./memoire-courte";
+import { ID_SALLE_FIGURINE, PHRASES_VIDEOS_FIGURINES as P, VIDEOS_FIGURINES as V, idDeSalleFigurine, questionDuJour, sujetValide, tropLongueFigurine, type IdSujet, type VideoFigurine } from "./videos-figurines";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T = object> = T & { error?: string; statut?: number; age?: true };
@@ -298,4 +298,28 @@ export async function effacerVideoFigurine(supabase: Supabase, moi: Habitant, id
   if (e2) return { error: "Elle n’a pas pu être effacée. Réessaie.", statut: 502 };
   await supabase.storage.from(SEAU_FIGURINES).remove([l.chemin, l.vignette]).catch(() => undefined);
   return { ok: true };
+}
+
+/**
+ * 🛋️ (lot F2b) Une conversation de figurines vue par la salle du fil (`fil-videos-serveur.ts`, `videoDuFil`) : son
+ * identifiant de salle (« f » et dix chiffres de sa première vidéo), seulement dans sa maison. Sa durée : toute la
+ * conversation, les réponses à la suite. Gardée 30 s sur ce serveur (la salle la demande à chaque pouls).
+ */
+export async function salleDeFigurine(supabase: Supabase, maison: string, id: string): Promise<{ id: string; titre: string; chaine: string; duree: number; salleFigurine: true } | null> {
+  if (!ID_SALLE_FIGURINE.test(id)) return null;
+  return souvenu(`salle-figurine:${maison}:${id}`, garde(30_000), async () => {
+    const x = id.slice(1);
+    // (les uuid se rangent comme leurs chiffres : tous ceux qui commencent par ces dix-là)
+    const bas = `${x.slice(0, 8)}-${x.slice(8, 10)}00-0000-0000-000000000000`;
+    const haut = `${x.slice(0, 8)}-${x.slice(8, 10)}ff-ffff-ffff-ffffffffffff`;
+    const { data, error } = await supabase.from(TABLE).select("id, duree, question, fiche").eq("maison", maison).eq("efface", false).is("reponse_a", null).gte("id", bas).lte("id", haut).limit(2);
+    if (error) throw error;
+    const r = ((data ?? []) as Pick<Ligne, "id" | "duree" | "question" | "fiche">[]).find((l) => idDeSalleFigurine(l.id) === id);
+    if (!r) return null;
+    const { data: reps, error: e2 } = await supabase.from(TABLE).select("duree").eq("reponse_a", r.id).eq("efface", false).limit(V.reponsesMax);
+    if (e2) throw e2;
+    const duree = (Number(r.duree) || 0) + ((reps ?? []) as { duree: number }[]).reduce((n, l) => n + (Number(l.duree) || 0), 0);
+    const prenom = s(r.fiche?.prenom) || "Quelqu’un";
+    return { id, titre: s(r.question) || `🎭 ${prenom}`, chaine: prenom, duree: Math.round(duree * 10) / 10, salleFigurine: true as const };
+  }).catch(() => null);
 }

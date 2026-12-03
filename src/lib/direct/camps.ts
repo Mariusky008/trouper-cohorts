@@ -25,7 +25,13 @@ export const CAMPS: Partial<Record<IdTheme, CampsDuTheme>> = {
   cuisine: { question: "Tu goûtes ?", camps: [{ e: "😋", texte: "Direct" }, { e: "🤢", texte: "Jamais" }] },
 };
 
-export const campsDuTheme = (theme: unknown): CampsDuTheme | null => (typeof theme === "string" && Object.prototype.hasOwnProperty.call(CAMPS, theme) ? (CAMPS[theme as IdTheme] ?? null) : null);
+/** 🎭 (lot F2b du fil des figurines, 3 décembre 2026) Les camps d'une vidéo de figurine : quelqu'un a donné son avis. */
+export const CAMPS_FIGURINE: CampsDuTheme = { question: "Tu es d’accord ?", camps: [{ e: "👍", texte: "D’accord" }, { e: "🙅", texte: "Pas d’accord" }] };
+/** (le « thème » des camps d'une vidéo de figurine) */
+export const THEME_CAMPS_FIGURINE = "figurines";
+
+export const campsDuTheme = (theme: unknown): CampsDuTheme | null =>
+  theme === THEME_CAMPS_FIGURINE ? CAMPS_FIGURINE : typeof theme === "string" && Object.prototype.hasOwnProperty.call(CAMPS, theme) ? (CAMPS[theme as IdTheme] ?? null) : null;
 
 /** 1 ou 2 ; sinon `null`. */
 export const campValide = (x: unknown): 1 | 2 | null => (x === 1 || x === 2 ? x : null);

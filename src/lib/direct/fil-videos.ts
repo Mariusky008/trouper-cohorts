@@ -15,6 +15,7 @@
  *
  * FICHIER PARTAGÉ (l'écran et le serveur).
  */
+import type { VideoFigurine } from "./videos-figurines";
 import type { Frise } from "./frise";
 import type { PancarteVue } from "./pancarte";
 import type { CampsVus } from "./camps";
@@ -37,6 +38,10 @@ export type VideoDuFil = {
   publiee?: string;
   /** la vidéo est en hauteur (un Short) : elle prend tout l'écran */
   hauteur?: true;
+  /** 🎭 (lot F2b) une conversation de vidéos de figurines (l'onglet Figurines) : pas YouTube, ses propres vidéos */
+  figurine?: VideoFigurine;
+  /** (le serveur : c'est la salle d'une conversation de figurines) */
+  salleFigurine?: true;
 };
 
 /** Pourquoi elle est là : « Léa a réagi », « Pour toi : ⚽ Foot », « Tendance aujourd'hui ». */
