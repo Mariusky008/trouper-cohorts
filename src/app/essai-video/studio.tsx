@@ -584,8 +584,8 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     }
     try {
       const f = await navigator.mediaDevices.getUserMedia({
-        // (assez grand pour que l'image, recadrée en hauteur, reste nette)
-        video: { facingMode: "user", width: { ideal: 1920 }, height: { ideal: 1080 } },
+        // (pas plus grand : en 1920×1080, l'iPhone ne lisait plus que 4 visages par seconde)
+        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
       flux.current = f;

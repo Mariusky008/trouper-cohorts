@@ -171,9 +171,12 @@ let pourquoiPasAPart = "";
 /** Ouvre le suivi : à part si le téléphone sait le faire, sinon sur l'écran. `quand` reçoit chaque lecture de la caméra. */
 export async function ouvrirSuivi(quand: (l: Lecture | null, ms: number, masque?: Masque | null) => void): Promise<Suivi> {
   const debut = performance.now();
-  // (`?lecture=ecran` : sur l'écran, pour comparer)
-  const surLEcran = new URLSearchParams(window.location.search).get("lecture") === "ecran";
-  pourquoiPasAPart = surLEcran ? "demandé (?lecture=ecran)" : "";
+  // (`?lecture=ecran` / `?lecture=apart` : forcer l'un ou l'autre, pour comparer. Sur iPhone et iPad, sur l'écran : à part,
+  // Safari lit le visage cinq fois plus lentement — 3 décembre 2026, son iPhone : 72 ms à part, 14 ms sur l'écran)
+  const voulu = new URLSearchParams(window.location.search).get("lecture");
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const surLEcran = voulu === "ecran" || (ios && voulu !== "apart");
+  pourquoiPasAPart = voulu === "ecran" ? "demandé (?lecture=ecran)" : surLEcran ? "iPhone : plus rapide sur l’écran" : "";
   const aPart = surLEcran ? null : await ouvrirAPart(quand, debut).catch((e: unknown) => ((pourquoiPasAPart = String(e)), null));
   if (aPart) return aPart;
   const ecran = await ouvrirSurLEcran(quand, debut);
