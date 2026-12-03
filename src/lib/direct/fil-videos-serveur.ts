@@ -523,9 +523,9 @@ export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "advers
   if (quoi === "adversaire") return adversaireDuDuel(supabase, m, v.id, qui, { sauf: Array.isArray(p.sauf) ? p.sauf.map(s).slice(0, 30) : [], caches: new Set(caches) }, maintenant);
   if (quoi === "decliner") return declinerDuel(supabase, m, v.id, qui, p.duel, maintenant);
   // (🚶 lot D4 : la salle qui traverse, les ❤️)
-  if (quoi === "salle") return salleDuDuel(supabase, m, v.id, p.duel, q, new Set(caches), maintenant);
+  if (quoi === "salle") return salleDuDuel(supabase, m, v.id, p.duel, qui, new Set(caches), maintenant);
   if (await exclusion(supabase, q, maintenant)) return { error: PHRASES_SALONS.exclu, statut: 403 };
-  if (quoi === "bouger") return bougerDansLaSalle(supabase, m, v.id, qui, { id: p.duel, cote: p.cote, coeur: p.coeur }, new Set(caches), maintenant);
+  if (quoi === "bouger") return bougerDansLaSalle(supabase, m, v.id, qui, { id: p.duel, cote: p.cote, coeur: p.coeur, mention: p.mention, pour: p.pour }, new Set(caches), maintenant);
   if (quoi === "lancer") return lancerDuel(supabase, m, video, qui, { contre: p.contre, ouvert: p.ouvert, t: typeof p.t === "number" ? p.t : null }, prevenir, maintenant);
   return jouerTourDuel(supabase, m, video, qui, { id: p.duel, arme: p.arme, texte: p.texte, t: p.t, son: p.son, duree: p.duree }, prevenir, maintenant);
 }

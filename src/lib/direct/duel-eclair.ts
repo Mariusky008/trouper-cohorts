@@ -188,7 +188,34 @@ export type SalleDuel = {
   ouvert: boolean;
   /** la lumière de la scène, de -1 (vers « a ») à 1 (vers « b ») — jamais montrée en chiffre */
   penche: number;
+  /** 🏅 (lot D5) mes mentions données, une par mention */
+  mesMentions: Partial<Record<CleMention, CoteDuel>>;
+  /** 🏁 (lot D5) après 21 h : de quel côté la salle a basculé, et les mentions gagnées */
+  resultat?: ResultatDuel;
+  /** à un joueur seulement : combien l'ont vu (« Toi seul vois ce chiffre »), et ceux qu'il a fait traverser */
+  pourMoi?: { vus: number; traverses: SpectateurDuel[] };
 };
+
+// ═══ 🏁 21 H, LE RÉSULTAT (lot D5 — `docs/univers/suite.md`, 2.7) ═══
+// Le résultat, c'est la salle elle-même : la tribune où chacun est à 21 h. Trois mentions, données par les spectateurs à
+// l'un ou l'autre joueur, jusqu'à 21 h : 😂 le plus drôle, 🎯 le plus convaincant, 🤝 le plus fair-play. Calculé à la
+// lecture, sans cron ; jamais de chiffre, sauf pour le joueur lui-même (combien l'ont vu).
+export type CleMention = "drole" | "convaincant" | "fairplay";
+export const MENTIONS_DUEL: readonly { cle: CleMention; e: string; nom: string }[] = [
+  { cle: "drole", e: "😂", nom: "Le plus drôle" },
+  { cle: "convaincant", e: "🎯", nom: "Le plus convaincant" },
+  { cle: "fairplay", e: "🤝", nom: "Le plus fair-play" },
+];
+export const mentionValide = (x: unknown): x is CleMention => MENTIONS_DUEL.some((m) => m.cle === x);
+export type ResultatDuel = { bascule: CoteDuel | "egal"; mentions: { cle: CleMention; pour: CoteDuel[] }[] };
+
+/** De quel côté la salle a basculé : la tribune la plus pleine ; « egal » si autant (ou personne). */
+export const bascule = (na: number, nb: number): CoteDuel | "egal" => (na > nb ? "a" : nb > na ? "b" : "egal");
+/** Qui a une mention : celui qui en a reçu le plus ; les deux à égalité ; personne si aucune. */
+export function mentionGagnee(na: number, nb: number): CoteDuel[] {
+  if (na <= 0 && nb <= 0) return [];
+  return na > nb ? ["a"] : nb > na ? ["b"] : ["a", "b"];
+}
 export const SALLE_DUEL = {
   /** les têtes montrées par tribune, au plus */
   tetes: 12,
@@ -283,4 +310,12 @@ export const PHRASES_DUEL = {
   voteFini: "Le vote est fini : la salle a choisi à 21 h.",
   voteJusqua: "On traverse jusqu’à 21 h : la tribune où tu es à 21 h, c’est ton vote.",
   joueurSalle: "Tu joues : la salle décide.",
+  // (🏁 lot D5)
+  mentionsQuestion: "Tes mentions (jusqu’à 21 h)",
+  mentionPour: (e: string, prenom: string) => `${e} ${prenom}`,
+  basculeChez: (prenom: string) => `🏁 À 21 h, la salle a basculé chez ${prenom}`,
+  basculeEgal: "🏁 À 21 h, la salle est restée partagée",
+  mentionGagnee: (e: string, nom: string, prenoms: string) => `${e} ${nom} : ${prenoms}`,
+  vusParMoi: (n: number) => `👀 ${n} personne${n > 1 ? "s ont" : " a"} vu ton duel · personne d’autre ne voit ce chiffre`,
+  tuAsFaitTraverser: "🚶 Tu as fait traverser :",
 } as const;

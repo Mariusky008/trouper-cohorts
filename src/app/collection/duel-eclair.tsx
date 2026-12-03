@@ -13,7 +13,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { CampsVus } from "@/lib/direct/camps";
-import { ARMES_DUEL, DUEL, PHRASES_DUEL as P, type ArmeDuel, type CoteDuel, type DuelVu, type JoueurDuel, type SalleDuel, type SpectateurDuel, type TourDuel } from "@/lib/direct/duel-eclair";
+import { ARMES_DUEL, DUEL, MENTIONS_DUEL, PHRASES_DUEL as P, type ArmeDuel, type CleMention, type CoteDuel, type DuelVu, type JoueurDuel, type SalleDuel, type SpectateurDuel, type TourDuel } from "@/lib/direct/duel-eclair";
 
 const ROUTE = "/api/direct/fil-videos";
 const poster = <T,>(corps: Record<string, unknown>) =>
@@ -352,7 +352,7 @@ export function SceneDuel({
       vivant = false;
     };
   }, [duel.video, duel.id, duel.etat]);
-  const bouger = async (corps: { cote: CoteDuel } | { coeur: CoteDuel }, apres: string) => {
+  const bouger = async (corps: { cote: CoteDuel } | { coeur: CoteDuel } | { mention: CleMention; pour: CoteDuel }, apres: string) => {
     if (bouge) return;
     setBouge(true);
     const r = await poster<{ salle?: SalleDuel }>({ action: "duel-bouger", id: duel.video, duel: duel.id, ...corps });
@@ -480,15 +480,43 @@ export function SceneDuel({
               {x.moi ? P.tuPasses(prenomDe(x.vers)) : P.passe(x.prenom, prenomDe(x.vers))}
             </p>
           ))}
+          {salle.resultat && (
+            <div className="de-resultat" data-resultat={salle.resultat.bascule}>
+              <b>{salle.resultat.bascule === "egal" ? P.basculeEgal : P.basculeChez(prenomDe(salle.resultat.bascule))}</b>
+              {salle.resultat.mentions.map((x) => {
+                const m = MENTIONS_DUEL.find((y) => y.cle === x.cle)!;
+                return (
+                  <span key={x.cle} data-mention-gagnee={x.cle}>
+                    {P.mentionGagnee(m.e, m.nom, x.pour.map(prenomDe).join(" et "))}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          {salle.pourMoi && (
+            <div className="de-pour-moi" data-pour-moi>
+              <small data-vus={salle.pourMoi.vus}>{P.vusParMoi(salle.pourMoi.vus)}</small>
+              {salle.pourMoi.traverses.length > 0 && (
+                <span className="de-traverses" data-traverses>
+                  <small>{P.tuAsFaitTraverser}</small>
+                  {salle.pourMoi.traverses.map((x) => (
+                    <Visage key={x.q} src={x.figurine} prenom={x.prenom} taille={20} />
+                  ))}
+                </span>
+              )}
+            </div>
+          )}
           {salle.joueur ? (
             <p className="de-doux" data-salle-joueur>
               {P.joueurSalle}
               {salle.recus ? <b data-coeurs-recus> · {P.recus(salle.recus)}</b> : null}
             </p>
           ) : !salle.ouvert ? (
-            <p className="de-doux" data-vote-fini>
-              {P.voteFini}
-            </p>
+            salle.resultat ? null : (
+              <p className="de-doux" data-vote-fini>
+                {P.voteFini}
+              </p>
+            )
           ) : (
             <>
               <p className="de-doux" data-ma-tribune={salle.mienne ?? ""}>
@@ -518,6 +546,24 @@ export function SceneDuel({
                     </button>
                   ))}
               </div>
+              {duel.b && (
+                <div className="de-mentions" data-mentions>
+                  <small>{P.mentionsQuestion}</small>
+                  {MENTIONS_DUEL.map((m) => (
+                    <div key={m.cle} className="de-mention" data-mention={m.cle}>
+                      <span title={m.nom}>{m.nom}</span>
+                      {(["a", "b"] as const).map((c) => {
+                        const donnee = salle.mesMentions[m.cle] === c;
+                        return (
+                          <button key={c} type="button" className={donnee ? "donne" : ""} aria-pressed={donnee} data-pour={c} disabled={bouge} onClick={() => void bouger({ mention: m.cle, pour: c }, "")}>
+                            {P.mentionPour(m.e, prenomDe(c))}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              )}
               <small className="de-doux">{P.voteJusqua}</small>
             </>
           )}
@@ -585,6 +631,15 @@ const STYLES_DUEL = `
 .de-traverser{background:#FBF3EA;color:#1d1219}
 .de-coeur{background:rgba(255,255,255,.1);color:#FBF3EA}
 .de-coeur.donne{background:#FF2E9A;color:#fff}
+.de-mentions{display:flex;flex-direction:column;gap:6px;width:100%;padding:8px;border-radius:14px;background:rgba(255,255,255,.05);box-sizing:border-box}
+.de-mention{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;font-size:12.5px;text-align:left}
+.de-mention span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.de-mention button{border:0;border-radius:999px;padding:6px 10px;font:inherit;font-weight:800;font-size:12.5px;background:rgba(255,255,255,.1);color:#FBF3EA;cursor:pointer;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.de-mention button.donne{background:#FFD27A;color:#1d1219}
+.de-resultat{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 12px;border-radius:14px;background:rgba(255,210,122,.14);font-size:13.5px}
+.de-resultat b{font-size:15px}
+.de-pour-moi{display:flex;flex-direction:column;align-items:center;gap:4px}
+.de-traverses{display:inline-flex;align-items:center;gap:4px}
 .de-tribune>span{font-size:16px}
 .de-tour{display:block;max-width:150px;font-size:15px;font-weight:900;line-height:1.2;padding:8px 10px;border-radius:12px;background:#FBF3EA;color:#1d1219;word-break:break-word}
 .de-tour.vide{background:transparent;color:rgba(255,255,255,.5)}
