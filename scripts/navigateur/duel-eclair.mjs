@@ -1,10 +1,10 @@
-// ⚔️ LE DUEL ÉCLAIR, DANS UN VRAI NAVIGATEUR (un iPhone) : lancer et jouer son tour (lots D1, D2 et D3 ; `duel-eclair.tsx`,
+// ⚔️ LE DUEL ÉCLAIR, DANS UN VRAI NAVIGATEUR (un iPhone) : lancer et jouer son tour (lots D1 à D5 ; `duel-eclair.tsx`,
 // `duel-eclair-serveur.ts` ; `docs/univers/suite.md`, 2.4 et 2.5), contre le faux Supabase et un faux YouTube.
 //
 // « Le chat et le piano » dure 8 s. Léa a trouvé ça pas drôle (😐). Sam arrive à la fin, choisit 😂, puis « ⚔️ Lancer mon
 // propre duel » : ClikMe lui propose Léa, « ⚔️ Le défier ». Léa voit « ⚔️ Sam te défie sur ton 😐 » dans Activité, le
 // lien ouvre la scène du duel : elle joue une 🪧 pancarte. Sam rouvre le duel et joue 🎙 sa voix : les deux tours sont
-// joués. Tom, qui a ri, passe chez Léa et donne un ❤️ à Sam (lot D4). Après 20 h (heure de Paris), les duels du jour sont finis : l'essai vérifie le refus, puis pose lui-même le duel
+// joués. Tom, qui a ri, passe chez Léa et donne un ❤️ à Sam (lot D4), et « 😂 Léa » ; un duel d'hier montre le résultat de 21 h (lot D5). Après 20 h (heure de Paris), les duels du jour sont finis : l'essai vérifie le refus, puis pose lui-même le duel
 // (daté du lendemain) pour la suite.
 import sharp from "sharp";
 import { BASE, D, F, fermerPablito, lancer } from "./commun.mjs";
@@ -249,7 +249,48 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok(vueL2.salle?.recus === 0 && !("recus" in vueT), "le nombre des ❤️ : jamais aux autres");
   ok((await appel(SAM, "/api/direct/fil-videos", { action: "duel-bouger", id: VID, duel: duel?.id, cote: "b" })).statut === 409, "un joueur ne traverse pas");
   ok((await appel(SAM, "/api/direct/fil-videos", { action: "duel-bouger", id: VID, duel: duel?.id, coeur: "a" })).statut === 409, "… ni ne se donne de ❤️");
+  // 🏅 (lot D5) les mentions, jusqu'à 21 h
+  const mention = sceneT.locator('[data-mention="drole"] [data-pour="b"]');
+  ok((await sceneT.locator("[data-mention]").count()) === 3, "Tom : les trois mentions, 😂 🎯 🤝");
+  await mention.click();
+  ok(await attendre(async () => (await mention.getAttribute("aria-pressed")) === "true"), "« 😂 Léa » : la plus drôle, pour Tom");
+  ok((await appel(SAM, "/api/direct/fil-videos", { action: "duel-bouger", id: VID, duel: duel?.id, mention: "drole", pour: "a" })).statut === 409, "un joueur ne donne pas de mention");
+  ok(!(await appel(TOM, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: duel?.id })).salle?.resultat, "avant 21 h : pas de résultat");
   ok((await pT.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, "rien ne déborde chez Tom");
+
+  // 🏁 (lot D5) un duel d'hier : la salle a voté à 21 h (posé par l'essai)
+  const hier = parisDu(Date.now() - 86_400_000);
+  const vueH = await appel(LEA, `/api/direct/fil-videos?video=${VID}`);
+  const qSamH = vueH.details?.camps?.cotes?.[0]?.qui?.find((x) => x.prenom === "Sam")?.q;
+  const qLeaH = vueH.details?.camps?.cotes?.[1]?.qui?.find((x) => x.moi)?.q;
+  const idH = "hier00duel01";
+  await json(`decouvrir/duels/adultes/${VID}/${idH}.json`, {
+    id: idH, video: VID, titre: "Le chat et le piano", t: null, question: vueH.details?.camps?.question, camps: (vueH.details?.camps?.cotes ?? []).map((x) => ({ e: x.e, texte: x.texte })),
+    a: { q: qSamH, prenom: "Sam", figurine: null, camp: 1 }, b: { q: qLeaH, prenom: "Léa", figurine: null, camp: 2 }, jour: hier, le: Date.now() - 86_400_000,
+    tours: [{ de: "b", arme: "pancarte", texte: "Non", le: 1 }, { de: "a", arme: "pancarte", texte: "Si", le: 2 }], ha: SAM.id, hb: LEA.id,
+  });
+  const place = (prenom, cote, de, mentions) => ({ h: "x", prenom, figurine: null, cote, ...(de ? { de, passe: Date.now() - 86_000_000 } : {}), mentions, le: 1 });
+  await json(`decouvrir/duels/adultes/${VID}/salle-${idH}/spec0001.json`, place("Inès", "b", "a", { convaincant: "b", fairplay: "a" }));
+  await json(`decouvrir/duels/adultes/${VID}/salle-${idH}/spec0002.json`, place("Nour", "b", null, { convaincant: "b", fairplay: "b" }));
+  await json(`decouvrir/duels/adultes/${VID}/salle-${idH}/spec0003.json`, place("Paul", "a", null, { drole: "a" }));
+  await json(`decouvrir/duels/adultes/${VID}/salle-${idH}/spec0004.json`, place("Zoé", "b", null, {}));
+  // (Tom, qui n'a pas ouvert ce duel, reste assis dans la tribune de son camp : Sam. Sam 2 — Paul, Tom ; Léa 3)
+  const resL = (await appel(LEA, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: idH })).salle;
+  ok(resL?.ouvert === false && resL?.resultat?.bascule === "b", `après 21 h : la salle a basculé chez Léa (${JSON.stringify(resL?.resultat ?? {})})`);
+  const mn = Object.fromEntries((resL?.resultat?.mentions ?? []).map((x) => [x.cle, x.pour.join()]));
+  ok(mn.convaincant === "b" && mn.drole === "a" && mn.fairplay === "a,b", "… 🎯 Léa, 😂 Sam, 🤝 les deux");
+  ok(resL?.pourMoi?.vus === 4 && resL?.pourMoi?.traverses?.map((x) => x.prenom).join() === "Inès", "Léa seule : 4 l'ont vu, elle a fait traverser Inès");
+  const resT = (await appel(TOM, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: idH })).salle;
+  ok(resT?.resultat?.bascule === "b" && !resT?.pourMoi, "Tom voit le résultat, pas le chiffre");
+  ok((await appel(TOM, "/api/direct/fil-videos", { action: "duel-bouger", id: VID, duel: idH, cote: "a" })).statut === 409, "après 21 h, on ne traverse plus");
+  await new Promise((r) => setTimeout(r, 31_000)); // (les duels d'une vidéo sont gardés 30 s par serveur)
+  await pL.goto(`${BASE}/collection?duel=${VID}.${idH}&v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+  await fermerPablito(pL, "#o-decouvrir");
+  const resultat = pL.locator('[data-scene-duel] [data-resultat="b"]');
+  ok(await attendre(async () => (await resultat.count()) === 1, 30000), "Léa ouvre le duel d'hier : « 🏁 À 21 h, la salle a basculé chez toi »");
+  ok(/🎯 Le plus convaincant : toi/.test(await texte(resultat)), `… « ${await texte(resultat)} »`);
+  ok(/👀 4 personnes ont vu ton duel/.test(await texte(pL.locator("[data-pour-moi]"))), "… « 👀 4 personnes ont vu ton duel », pour elle seule");
+  await pL.screenshot({ path: `${D}/duel-8-resultat.png` });
 
   const r4 = await appel(LEA, "/api/direct/activite");
   ok(!(r4.duels ?? []).length, "Activité : plus d'invitation");

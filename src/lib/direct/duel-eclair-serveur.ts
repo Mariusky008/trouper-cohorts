@@ -49,6 +49,12 @@ import {
   type PassageDuel,
   type SalleDuel,
   type SpectateurDuel,
+  MENTIONS_DUEL,
+  bascule,
+  mentionGagnee,
+  mentionValide,
+  type CleMention,
+  type ResultatDuel,
 } from "./duel-eclair";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -293,10 +299,11 @@ export async function mesInvitationsDuel(supabase: Supabase, h: string, maintena
 }
 
 // ═══ 🚶 LA SALLE QUI TRAVERSE (lot D4) ═══
-// `decouvrir/duels/<maison>/<vidéo>/salle-<id>/<q>.json` = { h, prenom, figurine, cote?, de?, passe?, coeurs?, le } : ma
-// place dans la salle de ce duel (la tribune où je suis, d'où je viens, quand j'ai traversé) et mes ❤️. Sans fiche, un
-// spectateur est assis dans la tribune de son camp (sa fiche de camp). Relue au plus toutes les 15 s par serveur.
-type PlaceSalle = { h?: string; prenom?: string; figurine?: string | null; cote?: CoteDuel; de?: CoteDuel; passe?: number; coeurs?: CoteDuel[]; le?: number };
+// `decouvrir/duels/<maison>/<vidéo>/salle-<id>/<q>.json` = { h, prenom, figurine, cote?, de?, passe?, coeurs?, mentions?,
+// vu?, le } : ma place dans la salle de ce duel (la tribune où je suis, d'où je viens, quand j'ai traversé), mes ❤️, mes
+// mentions (lot D5) ; écrite à ma première visite (combien l'ont vu, pour les joueurs). Sans fiche, un spectateur est
+// assis dans la tribune de son camp (sa fiche de camp). Relue au plus toutes les 15 s par serveur.
+type PlaceSalle = { h?: string; prenom?: string; figurine?: string | null; cote?: CoteDuel; de?: CoteDuel; passe?: number; coeurs?: CoteDuel[]; mentions?: Partial<Record<CleMention, CoteDuel>>; vu?: number; le?: number };
 const dossierSalle = (m: MaisonSalons, video: string, id: string) => `${dossier(m, video)}/salle-${id}`;
 const cleSalle = (m: MaisonSalons, video: string, id: string) => `duel-salle:${m}:${video}:${id}`;
 
@@ -310,10 +317,19 @@ async function placesDeLaSalle(supabase: Supabase, m: MaisonSalons, video: strin
 }
 
 /** 🚶 La salle d'un duel, vue par moi : les deux tribunes (des têtes), les dernières traversées, les ❤️. */
-export async function salleDuDuel(supabase: Supabase, m: MaisonSalons, video: string, id: unknown, q: string, caches: Set<string>, maintenant = Date.now()): Promise<{ salle?: SalleDuel; error?: string; statut?: number }> {
+export async function salleDuDuel(supabase: Supabase, m: MaisonSalons, video: string, id: unknown, moi: Qui, caches: Set<string>, maintenant = Date.now()): Promise<{ salle?: SalleDuel; error?: string; statut?: number }> {
   const d = await lireDuel(supabase, m, video, id);
   if (!d) return { error: "Ce duel n’existe plus.", statut: 404 };
-  const [places, fiches] = await Promise.all([placesDeLaSalle(supabase, m, video, d.id), fichesDeLaVideo(supabase, m, video)]);
+  const q = moi.q;
+  const [lues, fiches] = await Promise.all([placesDeLaSalle(supabase, m, video, d.id), fichesDeLaVideo(supabase, m, video)]);
+  let places = lues;
+  // (👀 ma première visite, spectateur : elle compte pour « combien l'ont vu » — une fois)
+  if (d.a.q !== q && d.b?.q !== q && !places.has(q) && voteOuvert(d, maintenant)) {
+    if (await ecrireJson(supabase, `${dossierSalle(m, video, d.id)}/${q}.json`, { h: moi.h, prenom: moi.prenom, figurine: moi.figurine, vu: maintenant, le: maintenant } satisfies PlaceSalle).catch(() => false)) {
+      oublier(cleSalle(m, video, d.id));
+      places = await placesDeLaSalle(supabase, m, video, d.id);
+    }
+  }
   const campVers = (camp: unknown): CoteDuel | undefined => (campValide(camp) ? (camp === d.a.camp ? "a" : "b") : undefined);
   const joueurs = new Set([d.a.q, d.b?.q].filter(Boolean) as string[]);
   // (chacun : sa fiche de salle, sinon son camp)
@@ -340,6 +356,32 @@ export async function salleDuDuel(supabase: Supabase, m: MaisonSalons, video: st
   // (moi d'abord : des têtes, sans compter)
   const ordre = (l: SpectateurDuel[]) => l.sort((x, y) => Number(y.moi) - Number(x.moi)).slice(0, SALLE_DUEL.tetes);
   const mienne = joueur ? undefined : gens.get(q)?.cote;
+  const ouvert = voteOuvert(d, maintenant) && etatDuel(d, maintenant) !== "eteint";
+  // 🏁 (lot D5) après 21 h : la salle telle qu'elle est (plus personne ne bouge), et les mentions
+  const spectateurs = [...places].filter(([k]) => !joueurs.has(k));
+  let resultat: ResultatDuel | undefined;
+  if (!ouvert && !d.refuse && d.b) {
+    resultat = {
+      bascule: bascule(tribunes.a.length, tribunes.b.length),
+      mentions: MENTIONS_DUEL.map((x) => {
+        const n = { a: 0, b: 0 };
+        for (const [, p] of spectateurs) {
+          const c = p.mentions?.[x.cle];
+          if (coteValide(c)) n[c]++;
+        }
+        return { cle: x.cle, pour: mentionGagnee(n.a, n.b) };
+      }).filter((x) => x.pour.length),
+    };
+  }
+  const pourMoi = joueur
+    ? {
+        vus: spectateurs.length,
+        traverses: spectateurs
+          .filter(([k, p]) => !caches.has(k) && p.passe && coteValide(p.de) && p.cote === joueur && p.de !== joueur)
+          .map(([k, p]) => spect(k, { prenom: s(p.prenom) || "Quelqu’un", figurine: p.figurine ? s(p.figurine) : null }))
+          .slice(0, SALLE_DUEL.tetes),
+      }
+    : undefined;
   return {
     salle: {
       tribunes: { a: ordre(tribunes.a), b: ordre(tribunes.b) },
@@ -348,7 +390,10 @@ export async function salleDuDuel(supabase: Supabase, m: MaisonSalons, video: st
       passages: passages.sort((x, y) => y.le - x.le).slice(0, SALLE_DUEL.passages),
       coeurs: { a: ordre(coeurs.a).slice(0, SALLE_DUEL.coeurs), b: ordre(coeurs.b).slice(0, SALLE_DUEL.coeurs) },
       mesCoeurs: (gens.get(q)?.place?.coeurs ?? []).filter(coteValide),
-      ouvert: voteOuvert(d, maintenant) && etatDuel(d, maintenant) !== "eteint",
+      ouvert,
+      mesMentions: Object.fromEntries(Object.entries(gens.get(q)?.place?.mentions ?? {}).filter(([k, c]) => mentionValide(k) && coteValide(c))),
+      ...(resultat ? { resultat } : {}),
+      ...(pourMoi ? { pourMoi } : {}),
       // (la lumière : sur toute la salle, pas sur les têtes montrées, qui sont plafonnées)
       penche: penche(tribunes.a.length, tribunes.b.length),
     },
@@ -361,7 +406,7 @@ export async function bougerDansLaSalle(
   m: MaisonSalons,
   video: string,
   moi: Qui,
-  p: { id?: unknown; cote?: unknown; coeur?: unknown },
+  p: { id?: unknown; cote?: unknown; coeur?: unknown; mention?: unknown; pour?: unknown },
   caches: Set<string>,
   maintenant = Date.now(),
 ): Promise<{ salle?: SalleDuel; error?: string; statut?: number }> {
@@ -395,8 +440,16 @@ export async function bougerDansLaSalle(
     if (l.has(p.coeur)) l.delete(p.coeur);
     else l.add(p.coeur);
     place.coeurs = [...l];
+  } else if (mentionValide(p.mention)) {
+    // 🏅 (lot D5) une mention à l'un ou l'autre joueur (la redonner au même la reprend)
+    if (joueur) return { error: PHRASES_DUEL.joueurSalle, statut: 409 };
+    if (!coteValide(p.pour) || (p.pour === "b" && !d.b)) return { error: "À qui ?", statut: 400 };
+    const l = { ...(avant.mentions ?? {}) };
+    if (l[p.mention] === p.pour) delete l[p.mention];
+    else l[p.mention] = p.pour;
+    place.mentions = l;
   } else return { error: "Que faire ?", statut: 400 };
   if (!(await ecrireJson(supabase, chemin, place))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   oublier(cleSalle(m, video, d.id));
-  return salleDuDuel(supabase, m, video, d.id, moi.q, caches, maintenant);
+  return salleDuDuel(supabase, m, video, d.id, moi, caches, maintenant);
 }

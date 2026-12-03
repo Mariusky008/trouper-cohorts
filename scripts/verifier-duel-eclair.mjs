@@ -91,6 +91,14 @@ ok(D.coteValide("a") && D.coteValide("b") && !D.coteValide("c") && !D.coteValide
 ok(D.PHRASES_DUEL.passe("Tom", "Léa") === "🚶 Tom passe chez Léa" && D.PHRASES_DUEL.coeur("Léa") === "❤️ à Léa", "« 🚶 Tom passe chez Léa », « ❤️ à Léa »");
 ok(!/\d/.test(D.PHRASES_DUEL.taTribune("Léa") + D.PHRASES_DUEL.traverser("Léa") + D.PHRASES_DUEL.voteJusqua.replaceAll("21 h", "")), "la salle : jamais un chiffre (sauf l'heure)");
 
+// 🏁 21 h, le résultat (lot D5)
+ok(D.bascule(3, 1) === "a" && D.bascule(1, 3) === "b" && D.bascule(2, 2) === "egal" && D.bascule(0, 0) === "egal", "la salle a basculé du côté le plus plein (ou elle reste partagée)");
+ok(D.mentionGagnee(2, 1).join() === "a" && D.mentionGagnee(0, 1).join() === "b", "une mention : à qui en a reçu le plus");
+ok(D.mentionGagnee(1, 1).join() === "a,b" && D.mentionGagnee(0, 0).length === 0, "… les deux à égalité, personne sans mention");
+ok(D.MENTIONS_DUEL.map((m) => m.e).join() === "😂,🎯,🤝" && D.mentionValide("fairplay") && !D.mentionValide("niveau"), "trois mentions : 😂 🎯 🤝");
+ok(D.PHRASES_DUEL.basculeChez("Léa") === "🏁 À 21 h, la salle a basculé chez Léa", "« 🏁 À 21 h, la salle a basculé chez Léa »");
+ok(/personne d’autre ne voit ce chiffre/.test(D.PHRASES_DUEL.vusParMoi(3)) && D.PHRASES_DUEL.vusParMoi(1).includes("1 personne a vu"), "combien l'ont vu : au joueur seul");
+
 // les armes, les phrases
 ok(D.ARMES_DUEL.map((a) => a.e).join() === "🎙,🪧,⏪" && D.armeValide("voix") && !D.armeValide("photo"), "les armes : 🎙 sa voix, 🪧, ⏪");
 
