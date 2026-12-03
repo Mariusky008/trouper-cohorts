@@ -82,6 +82,7 @@ import {
 import { MOTIFS_SIGNALEMENT, PHRASES_SALONS as PS } from "@/lib/direct/salons-ouverts";
 import { PHRASES_BONJOUR } from "@/lib/direct/bonjour";
 import { FRISE, PHRASES_FRISE, type Frise } from "@/lib/direct/frise";
+import { PANCARTE, PHRASES_PANCARTE, quandPlantee, type PancarteVue } from "@/lib/direct/pancarte";
 import { PHRASES_MOTS as PMOTS, type MotDeQuelquun } from "@/lib/direct/mots-video";
 
 /**
@@ -979,7 +980,17 @@ function Carte({
   const [maReaction, setMaReaction] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [texte, setTexte] = useState("");
-  const [accord, setAccord] = useState(false);
+  // (🪧 phase 1, P3 : l'accord se demande aussi avant de planter sa pancarte)
+  const [accord, setAccord] = useState<false | "dire" | "planter">(false);
+  // 🪧 (phase 1, P3) la pancarte plantée à la seconde : celle que j'écris (sa seconde, prise au toucher), celle qui est levée
+  const [planter, setPlanter] = useState<{ t: number } | null>(null);
+  const [textePancarte, setTextePancarte] = useState("");
+  const [levee, setLevee] = useState<(PancarteVue & { k: number }) | null>(null);
+  const lever = useCallback((x: PancarteVue) => {
+    const k = ++numero;
+    setLevee({ ...x, k });
+    window.setTimeout(() => setLevee((y) => (y?.k === k ? null : y)), PANCARTE.montreeMs);
+  }, []);
   const [occupe, setOccupe] = useState(false);
   // 🛋️ (lot FV2) la salle dépliée ; les bulles au-dessus des fauteuils ; la dernière réaction de chacun
   const [deplie, setDeplie] = useState(false);
@@ -1102,9 +1113,11 @@ function Carte({
             montrerTete(qui.cle, r.cle);
           }
       for (const m of x.mots) if (m.t > avant && m.t <= t && !ditsALInstant.current.has(m.id)) dire({ prenom: m.moi ? "Toi" : m.prenom, figurine: m.figurine, texte: m.texte, proche: m.proche, moi: m.moi });
+      // (🪧 phase 1, P3 : une pancarte plantée à cette seconde se lève)
+      for (const pc of x.pancartes ?? []) if (pc.t > avant && pc.t <= t) lever(pc);
     });
     return () => ecouter(c.id, null);
-  }, [c.id, ecouter, pop, dire, montrerTete]);
+  }, [c.id, ecouter, pop, dire, montrerTete, lever]);
 
   // 🔴 (lot FV2) ce qui se passe dans la salle, en direct : leurs réactions et leurs mots, tout de suite
   useEffect(() => {
@@ -1192,7 +1205,7 @@ function Carte({
     if (invite) return invite();
     const t0 = texte.replace(/\s+/g, " ").trim();
     if (!t0 || occupe) return;
-    if (!avecAccord && !accordDonne()) return setAccord(true);
+    if (!avecAccord && !accordDonne()) return setAccord("dire");
     if (avecAccord) donnerAccord();
     setAccord(false);
     setOccupe(true);
@@ -1209,6 +1222,38 @@ function Carte({
     window.setTimeout(() => setParoles((x) => (x.toi === t0 ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== "toi")) : x)), 3500);
     dire({ prenom: "Toi", figurine: moi, texte: t0, proche: false, moi: true });
     majDetails(c.id, (x) => ({ ...x, coms: x.coms + 1, mots: [...x.mots, { id: j.ecrit!.id, q: "", prenom: "Toi", texte: t0, t, le: Date.now(), moi: true, proche: false, figurine: moi }] }));
+  };
+
+  // 🪧 (phase 1, P3) toucher sa figurine : la seconde est prise là, on écrit 3 ou 4 mots, « 🪧 Planter à 1:14 »
+  const maPancarte = d?.pancartes?.find((x) => x.moi) ?? null;
+  const ouvrirPlanter = () => {
+    if (invite) return invite();
+    if (maPancarte) return setNote(PHRASES_PANCARTE.dejaPlantee);
+    setPlanter({ t: Math.floor(secondeDeLApercu(c.id) ?? dernier.current ?? 0) });
+  };
+  const planterPancarte = async (avecAccord: boolean) => {
+    const t0 = textePancarte.replace(/\s+/g, " ").trim();
+    if (!planter || !t0 || occupe) return;
+    if (!avecAccord && !accordDonne()) return setAccord("planter");
+    if (avecAccord) donnerAccord();
+    setAccord(false);
+    setOccupe(true);
+    const r = await appeler<{ pancarte?: PancarteVue }>(ROUTE, { action: "planter", id: c.id, t: planter.t, texte: t0, accord: true });
+    setOccupe(false);
+    const pc = r.j.pancarte;
+    if (!r.ok || !pc) return setNote(r.j.error ?? P.panne);
+    setPlanter(null);
+    setTextePancarte("");
+    setNote(PHRASES_PANCARTE.plantee(pc.t));
+    marquerDedans(c.id);
+    majDetails(c.id, (x) => ({ ...x, pancartes: [...(x.pancartes ?? []).filter((y) => !y.moi), pc].sort((a, b) => a.t - b.t) }));
+    lever(pc);
+  };
+  const enleverPancarte = async (x: PancarteVue) => {
+    setLevee(null);
+    majDetails(c.id, (y) => ({ ...y, pancartes: (y.pancartes ?? []).filter((z) => z.q !== x.q) }));
+    const r = await appeler(ROUTE, x.moi ? { action: "pancarte-effacer", id: c.id } : { action: "pancarte-signaler", id: c.id, q: x.q });
+    setNote(r.ok ? (x.moi ? PHRASES_PANCARTE.effacee : PHRASES_PANCARTE.signalee) : (r.j.error ?? P.panne));
   };
 
   // 🛋️ (lot FV2) la salle, là maintenant ; dépliée seulement quand on y est (déplier, c'est entrer) — 🛋️ (lot FV6)
@@ -1408,7 +1453,23 @@ function Carte({
         <img className="fv-vignette" src={vignetteYouTube(c.id)} alt="" loading="lazy" draggable={false} />
         <ApercuVideo id={c.id} />
         {/* (⚡ phase 1, P2 : la frise des moments sur la barre de lecture, et le bandeau des premières secondes) */}
-        {d?.frise && c.duree > 0 && <FriseDuFil id={c.id} duree={c.duree} frise={d.frise} avant={d.avant} />}
+        {(d?.frise || d?.pancartes?.length) && c.duree > 0 && <FriseDuFil id={c.id} duree={c.duree} frise={d.frise ?? null} pancartes={d.pancartes ?? []} avant={d.avant} />}
+        {levee && (
+          <div key={levee.k} className={`fv-pancarte${levee.proche ? " proche" : ""}`} data-pancarte={levee.t}>
+            <p className="fv-pancarte-panneau" data-pancarte-texte>
+              {levee.texte}
+            </p>
+            <span className="fv-pancarte-qui">
+              <Tete src={levee.figurine} prenom={levee.prenom} />
+              <small>{PHRASES_PANCARTE.qui(levee.prenom, quandPlantee(levee.le, Date.now()))}</small>
+              {!invite && (
+                <button type="button" data-pancarte-enlever={levee.moi ? "effacer" : "signaler"} onClick={() => void enleverPancarte(levee)}>
+                  {levee.moi ? PHRASES_PANCARTE.effacer : PHRASES_PANCARTE.signaler}
+                </button>
+              )}
+            </span>
+          </div>
+        )}
         <div className="fv-pops" aria-hidden="true">
           {pops.map((x, i) => (
             <span key={x.k} className={`fv-pop${x.direct ? " direct" : ""}`} style={{ bottom: `${20 + (i % 3) * 16}%` }} data-pop>
@@ -1582,6 +1643,12 @@ function Carte({
             {r.e}
           </button>
         ))}
+        {!maPancarte && (
+          <button type="button" className={`fv-planter${maReaction && !planter ? " clignote" : ""}`} data-planter aria-label={PHRASES_PANCARTE.ouvrir} aria-expanded={Boolean(planter)} onClick={ouvrirPlanter}>
+            <Tete src={moi} prenom="Toi" />
+            <i aria-hidden="true">🪧</i>
+          </button>
+        )}
         <a
           className="fv-com"
           href={lienDiscussion(c.id)}
@@ -1613,6 +1680,27 @@ function Carte({
         </div>
       )}
 
+      {planter && (
+        <form
+          className="fv-planter-feuille"
+          data-planter-feuille
+          onSubmit={(e) => {
+            e.preventDefault();
+            void planterPancarte(false);
+          }}
+        >
+          <small>{PHRASES_PANCARTE.explication}</small>
+          <input type="text" value={textePancarte} maxLength={PANCARTE.signes} placeholder={PHRASES_PANCARTE.place} aria-label={PHRASES_PANCARTE.place} onChange={(e) => setTextePancarte(e.target.value)} data-pancarte-texte-saisi autoFocus />
+          <span className="fv-accord-boutons">
+            <button type="button" onClick={() => (setPlanter(null), setTextePancarte(""))}>
+              {PHRASES_PANCARTE.annuler}
+            </button>
+            <button type="submit" className="oui" data-planter-ici disabled={occupe || !textePancarte.trim()}>
+              {PHRASES_PANCARTE.planter(planter.t)}
+            </button>
+          </span>
+        </form>
+      )}
       <form
         className="fv-dire"
         onSubmit={(e) => {
@@ -1633,7 +1721,7 @@ function Carte({
             <button type="button" onClick={() => setAccord(false)}>
               {PD.annuler}
             </button>
-            <button type="button" className="oui" data-accord-publier onClick={() => void envoyer(true)}>
+            <button type="button" className="oui" data-accord-publier onClick={() => void (accord === "planter" ? planterPancarte(true) : envoyer(true))}>
               {PD.publier}
             </button>
           </span>
@@ -2180,7 +2268,7 @@ function Attente() {
  * repères aux secondes où les gens ont réagi (on voit où, jamais ce qui s'y passe). Pendant les premières secondes, le
  * moment qui divise le plus est annoncé, avec les têtes des deux côtés (seulement celles qu'on connaît), puis s'efface.
  */
-function FriseDuFil({ id, duree, frise, avant }: { id: string; duree: number; frise: Frise; avant: DetailsVideo["avant"] }) {
+function FriseDuFil({ id, duree, frise, pancartes, avant }: { id: string; duree: number; frise: Frise | null; pancartes: PancarteVue[]; avant: DetailsVideo["avant"] }) {
   const [t, setT] = useState<number | null>(null);
   useEffect(() => {
     const h = window.setInterval(() => {
@@ -2190,7 +2278,12 @@ function FriseDuFil({ id, duree, frise, avant }: { id: string; duree: number; fr
     return () => window.clearInterval(h);
   }, [id]);
   const pct = (s: number) => `${Math.max(0, Math.min(100, (s / duree) * 100))}%`;
-  const fort = frise.fort;
+  const fort = frise?.fort;
+  // (🪧 phase 1, P3 : un 🪧 marque chaque pancarte ; à la même seconde qu'un repère, le repère reste)
+  const reperes = [
+    ...(frise?.reperes ?? []),
+    ...[...new Set(pancartes.map((x) => x.t))].filter((t) => !(frise?.reperes ?? []).some((r) => r.t === t)).map((t) => ({ t, e: "🪧", pancarte: true as const })),
+  ].sort((a, b) => a.t - b.t);
   const bandeau = fort && t !== null && t < FRISE.bandeauJusqua && fort.t > t;
   const tetes = (qs: string[]) =>
     qs
@@ -2212,10 +2305,10 @@ function FriseDuFil({ id, duree, frise, avant }: { id: string; duree: number; fr
           <span>{PHRASES_FRISE.bandeau(fort.t)}</span>
         </p>
       )}
-      <div className="fv-frise" data-frise={frise.reperes.length} aria-label={PHRASES_FRISE.barre}>
+      <div className="fv-frise" data-frise={reperes.length} aria-label={PHRASES_FRISE.barre}>
         <span className="fv-frise-lu" style={{ width: t === null ? 0 : pct(t) }} />
-        {frise.reperes.map((r) => (
-          <span key={r.t} className={`fv-frise-repere${r.divise ? " divise" : ""}`} style={{ left: pct(r.t) }} data-repere={r.e} title={PHRASES_FRISE.repere(r.e, r.t)}>
+        {reperes.map((r) => (
+          <span key={r.t} className={`fv-frise-repere${"divise" in r && r.divise ? " divise" : ""}`} style={{ left: pct(r.t) }} data-repere={r.e} title={PHRASES_FRISE.repere(r.e, r.t)}>
             {r.e}
           </span>
         ))}
@@ -2389,6 +2482,21 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-frise-repere.divise{font-size:16px}
 .fv-frise-bandeau{position:absolute;left:10px;right:10px;top:10px;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:14px;background:rgba(10,10,20,.72);color:#fff;font-size:13px;font-weight:700;pointer-events:none;z-index:3;animation:fv-frise-entre .35s ease-out}
 .fv-frise-cote{display:inline-flex;align-items:center;gap:2px}
+/* 🪧 (phase 1, P3) la pancarte plantée à la seconde : sa figurine la lève, en bas à gauche de la vidéo */
+.fv-pancarte{position:absolute;left:12px;bottom:22px;z-index:4;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:70%;animation:fv-pancarte-leve .45s cubic-bezier(.2,1.4,.4,1)}
+.fv-pancarte-panneau{margin:0;padding:8px 12px;border-radius:6px;background:#FFF6DC;color:#1B1020;font-size:18px;font-weight:900;line-height:1.15;letter-spacing:-.01em;box-shadow:0 3px 0 #C9A96B,0 6px 14px rgba(0,0,0,.45);transform:rotate(-2deg);word-break:break-word}
+.fv-pancarte.proche .fv-pancarte-panneau{box-shadow:0 3px 0 #FF2E9A,0 6px 14px rgba(0,0,0,.45)}
+.fv-pancarte-qui{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;border-radius:999px;background:rgba(10,10,20,.7);color:#fff;font-size:12px}
+.fv-pancarte-qui .fv-rond{width:26px;height:26px}
+.fv-pancarte-qui button{border:0;background:transparent;color:rgba(255,255,255,.7);font:inherit;font-size:11px;text-decoration:underline;padding:2px 4px;cursor:pointer}
+@keyframes fv-pancarte-leve{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.fv-planter{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:0;background:transparent;border:0}
+.fv-planter .fv-rond{width:30px;height:30px}
+.fv-planter i{position:absolute;right:-4px;bottom:-4px;font-size:13px;font-style:normal}
+.fv-planter.clignote .fv-rond{animation:fv-planter-clignote 1.6s ease-in-out infinite}
+@keyframes fv-planter-clignote{0%,100%{box-shadow:0 0 0 0 rgba(255,246,220,0)}50%{box-shadow:0 0 0 4px rgba(255,246,220,.55)}}
+.fv-planter-feuille{display:flex;flex-direction:column;gap:8px;margin:8px 16px 0;padding:10px 12px;border-radius:14px;background:rgba(255,246,220,.12);font-size:13px}
+.fv-planter-feuille input{font:inherit;font-size:16px;font-weight:800;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#FFF6DC;color:#1B1020}
 .fv-frise-cote .fv-rond{width:22px;height:22px}
 @keyframes fv-frise-entre{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .fv-envoi-temps{position:absolute;left:0;bottom:0;height:2px;width:100%;background:#FF2E9A;transform-origin:0 50%;animation:fv-envoi-temps var(--duree) linear forwards}
@@ -2539,5 +2647,5 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-filtres button[aria-pressed="true"]{background:#FF2E9A;color:#fff}
 }
 @media (prefers-reduced-motion:reduce){.fv-carte.pleine{animation:none}.fv.fv-plein{transition:none}}
-@media (prefers-reduced-motion:reduce){.fv-envoi,.fv-envoi-temps,.fv-pop,.fv-dit,.fv-attente-tele::before,.fv-attente-tele b,.fv-attente-siege i,.fv-direct::before,.fv-gradin,.fv-parole,.fv-devant-fig{animation:none}}
+@media (prefers-reduced-motion:reduce){.fv-envoi,.fv-envoi-temps,.fv-pancarte,.fv-planter.clignote .fv-rond,.fv-pop,.fv-dit,.fv-attente-tele::before,.fv-attente-tele b,.fv-attente-siege i,.fv-direct::before,.fv-gradin,.fv-parole,.fv-devant-fig{animation:none}}
 `;
