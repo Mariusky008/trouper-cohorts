@@ -82,6 +82,7 @@ import {
 import { MOTIFS_SIGNALEMENT, PHRASES_SALONS as PS } from "@/lib/direct/salons-ouverts";
 import { PHRASES_BONJOUR } from "@/lib/direct/bonjour";
 import { FRISE, PHRASES_FRISE, type Frise } from "@/lib/direct/frise";
+import { HABITUES_REGLES, PHRASES_HABITUES, habituesAssis, nomComplet, quiRepond, repliqueDHabitue, type Habitue } from "@/lib/direct/habitues-salle";
 import { PHRASES_CAMPS, finDeLaVideo, type CampsVus } from "@/lib/direct/camps";
 import { PANCARTE, PHRASES_PANCARTE, quandPlantee, type PancarteVue } from "@/lib/direct/pancarte";
 import { PHRASES_MOTS as PMOTS, type MotDeQuelquun } from "@/lib/direct/mots-video";
@@ -990,6 +991,11 @@ function Carte({
   // ⚖️ (phase 1, P4) l'écran des camps : il arrive tout seul à la fin de la vidéo (une fois), ou d'un toucher sur le ⚡
   const [ecranCamps, setEcranCamps] = useState(false);
   const campsMontres = useRef(false);
+  // 🛋️ (les habitués du salon, 3 décembre 2026) celui qui me répond, sa fiche ; au plus une réplique toutes les 8 s
+  const [habitueParle, setHabitueParle] = useState<{ k: Habitue["k"]; texte: string; n: number } | null>(null);
+  const [ficheHabitue, setFicheHabitue] = useState<Habitue | null>(null);
+  const habitueDernier = useRef(0);
+  const habitueTour = useRef(0);
   const lever = useCallback((x: PancarteVue) => {
     const k = ++numero;
     setLevee({ ...x, k });
@@ -1165,6 +1171,17 @@ function Carte({
     // instant : la dernière seconde vue de cette vidéo, plutôt que zéro)
     const t = secondeDeLApercu(c.id) ?? dernier.current ?? 0;
     setMaReaction(r.e);
+    // (🛋️ un habitué de la salle me répond, chacun son tour — seulement la salle ouverte, jamais pendant que j'écris)
+    if (ouverte && habitues.length && !texte.trim() && Date.now() - habitueDernier.current >= HABITUES_REGLES.ecartMs) {
+      const h = quiRepond(habitues, habitueTour.current++);
+      const dit = h ? repliqueDHabitue(h, cle, t, Boolean(d?.jeunes)) : null;
+      if (h && dit) {
+        habitueDernier.current = Date.now();
+        const n = ++numero;
+        window.setTimeout(() => setHabitueParle({ k: h.k, texte: dit, n }), HABITUES_REGLES.delaiMs);
+        window.setTimeout(() => setHabitueParle((x) => (x?.n === n ? null : x)), HABITUES_REGLES.delaiMs + HABITUES_REGLES.animeMs);
+      }
+    }
     const gm = momentDeReaction(cle);
     if (moi && gm) {
       const id = `${c.id}-${++numero}`;
@@ -1280,6 +1297,19 @@ function Carte({
   // dépliée, elle prend tout l'écran avec la vidéo ; replier (glisser vers le bas, « Replier ») ramène au fil
   const dedans = Boolean(salle?.moi);
   const ouverte = deplie && dedans && plein;
+  // 🛋️ les habitués assis : selon les vraies personnes là maintenant, dans les fauteuils restés libres
+  const habitues = useMemo(() => {
+    if (!salle) return [];
+    const cq = new Set(caches);
+    const la = salle.dedans.filter((x) => !cq.has(x.cle));
+    const ici = new Set(la.map((x) => x.cle));
+    const avantN = (d?.avant ?? []).filter((a) => !ici.has(a.cle) && !cq.has(a.cle)).length;
+    const pris = Math.min(FIL_PRESENCE.fauteuils - 1, la.length + avantN);
+    return habituesAssis(la.length, FIL_PRESENCE.fauteuils - 1 - pris);
+  }, [salle, d, caches]);
+  useEffect(() => {
+    if (!ouverte) setFicheHabitue(null);
+  }, [ouverte]);
   // (🎭 la salle ouverte : la figurine vivante de ceux qu'on y voit, demandée une fois chacun)
   useEffect(() => {
     if (!ouverte || !salle) return;
@@ -1686,6 +1716,9 @@ function Carte({
           onFiche={setFiche}
           vivantes={vivantesDe}
           tetes={tetesDe}
+          habitues={habitues}
+          habitueParle={habitueParle}
+          onHabitue={setFicheHabitue}
           pancarte={jeu && heureJeu ? (cle) => voteAffiche(jeu, cle === "toi" ? (salle.cle ?? "") : cle, heureJeu) : undefined}
         />
       )}
@@ -1794,6 +1827,20 @@ function Carte({
 
       {envoi && <FeuilleEnvoi envoi={envoi} onFermer={() => setEnvoi(null)} />}
       {discussion && <FeuilleDiscussion video={c.id} onFermer={() => setDiscussion(false)} />}
+      {ficheHabitue && (
+        <div className="fv-habitue-fiche" role="dialog" aria-label={nomComplet(ficheHabitue)} data-fiche-habitue={ficheHabitue.k}>
+          <FigurineHabitue h={ficheHabitue} />
+          <div>
+            <b>{nomComplet(ficheHabitue)}</b>
+            <span className="fv-habitue-badge">{PHRASES_HABITUES.badge}</span>
+            <p>{ficheHabitue.desc}</p>
+            <p>{PHRASES_HABITUES.fiche}</p>
+            <button type="button" data-fermer-habitue onClick={() => setFicheHabitue(null)}>
+              {PHRASES_HABITUES.fermer}
+            </button>
+          </div>
+        </div>
+      )}
       {fiche && (
         <FeuilleFiche
           x={fiche}
@@ -2156,6 +2203,24 @@ function AssiseVivante({ v, tete }: { v: FigurineVivante; tete?: { e: Moment["te
  * - les autres fauteuils restent vides ;
  * - leurs mots en bulle au-dessus d'eux.
  */
+/** 🛋️ La figurine dessinée d'un habitué du salon (assise, son badge « H »). */
+function FigurineHabitue({ h }: { h: Habitue }) {
+  return (
+    <svg className="fv-assise fv-habitue-fig" viewBox="0 0 72 84" aria-hidden="true">
+      <path d="M14 80q0-26 22-26t22 26z" fill={h.habit} />
+      <circle cx="36" cy="34" r="17" fill={h.peau} />
+      <path d="M19 32q2-18 17-18t17 18q-6-8-17-8t-17 8z" fill={h.cheveux} />
+      <circle cx="30" cy="35" r="2" fill="#1b1020" />
+      <circle cx="42" cy="35" r="2" fill="#1b1020" />
+      <path d="M31 42q5 4 10 0" stroke="#1b1020" strokeWidth="2" fill="none" strokeLinecap="round" />
+      <circle cx="58" cy="18" r="8" fill="#F5B53D" />
+      <text x="58" y="22" fontSize="10" textAnchor="middle" fill="#1b1020" fontWeight="900">
+        H
+      </text>
+    </svg>
+  );
+}
+
 type Siege = { cle: string; prenom: string; figurine: string | null; la: boolean; quand: string; proche: boolean; emoji?: string };
 function Gradin({
   salle,
@@ -2171,6 +2236,9 @@ function Gradin({
   pancarte,
   vivantes = {},
   tetes = {},
+  habitues = [],
+  habitueParle = null,
+  onHabitue,
 }: {
   salle: SalleVue;
   d: DetailsVideo | undefined;
@@ -2190,6 +2258,10 @@ function Gradin({
   /** 🎭 (30 novembre 2026, le soir) la figurine vivante de chacun, et la tête de son émotion quand il réagit */
   vivantes?: Record<string, FigurineVivante | null>;
   tetes?: Record<string, { e: Moment["tete"]; teinte: string }>;
+  /** 🛋️ (3 décembre 2026) les habitués du salon, dans les fauteuils libres ; celui qui me répond */
+  habitues?: Habitue[];
+  habitueParle?: { k: Habitue["k"]; texte: string; n: number } | null;
+  onHabitue?: (h: Habitue) => void;
 }) {
   const mS = moment?.salle ? momentDeReaction(moment.cle) : null;
   const ici = new Set(salle.dedans.map((x) => x.cle));
@@ -2209,6 +2281,44 @@ function Gradin({
       })),
   ].slice(0, FIL_PRESENCE.fauteuils - 1);
   while (autres.length < FIL_PRESENCE.fauteuils - 1) autres.push(null);
+  // (🛋️ les habitués prennent les fauteuils libres, dans l'ordre)
+  const assis: (Habitue | null)[] = autres.map(() => null);
+  {
+    let i = 0;
+    autres.forEach((x, k) => {
+      if (!x && i < habitues.length) assis[k] = habitues[i++];
+    });
+  }
+  // (il se penche vers moi : ceux à ma gauche penchent à droite, et l'inverse — 0, 1, 3 à gauche ; 2, 5 à droite)
+  const vers = (k: number) => (k === 2 || k === 5 ? "g" : "d");
+  const habitue = (h: Habitue, k: number) => {
+    const parle = habitueParle?.k === h.k ? habitueParle : null;
+    return (
+      <div
+        key={`habitue-${h.k}`}
+        className={`fv-siege habitue touchable${parle ? ` parle penche-${vers(k)}` : ""}`}
+        data-siege={`habitue-${h.k}`}
+        data-habitue={h.k}
+        role="button"
+        tabIndex={0}
+        aria-label={PHRASES_HABITUES.voir(nomComplet(h))}
+        onClick={() => onHabitue?.(h)}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onHabitue?.(h))}
+      >
+        <span className="fv-fauteuil" />
+        {parle && (
+          <span key={parle.n} className="fv-parole" data-habitue-parle>
+            {parle.texte}
+          </span>
+        )}
+        <FigurineHabitue h={h} />
+        <small>{h.prenom}</small>
+        <span className="fv-quand fv-habitue-role">{h.nom.charAt(0).toLowerCase() + h.nom.slice(1)}</span>
+        <span className="fv-quand fv-habitue-badge">{PHRASES_HABITUES.badge}</span>
+      </div>
+    );
+  };
+  const place = (k: number) => (assis[k] ? habitue(assis[k] as Habitue, k) : fauteuil(autres[k], k));
   const toi: Siege = { cle: "toi", prenom: P.toi, figurine: moi, la: true, quand: P.laMaintenant, proche: false, emoji: emojis.toi ?? monEmoji };
   const fauteuil = (x: Siege | null, k: number) =>
     x ? (
@@ -2253,12 +2363,12 @@ function Gradin({
     );
   return (
     <div className="fv-gradin" data-gradin>
-      <div className="fv-rang arriere">{autres.slice(3, 6).map((x, k) => fauteuil(x, k + 3))}</div>
+      <div className="fv-rang arriere">{[3, 4, 5].map((k) => place(k))}</div>
       <div className="fv-rang">
-        {fauteuil(autres[0], 0)}
-        {fauteuil(autres[1], 1)}
+        {place(0)}
+        {place(1)}
         {fauteuil(toi, -1)}
-        {fauteuil(autres[2], 2)}
+        {place(2)}
       </div>
       {salle.regardent > 0 && (
         <p className="fv-silence" data-sans-entrer>
@@ -2550,6 +2660,19 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-frise-repere.divise{font-size:16px}
 .fv-frise-bandeau{position:absolute;left:10px;right:10px;top:10px;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:14px;background:rgba(10,10,20,.72);color:#fff;font-size:13px;font-weight:700;pointer-events:none;z-index:3;animation:fv-frise-entre .35s ease-out}
 .fv-frise-cote{display:inline-flex;align-items:center;gap:2px}
+/* 🛋️ (3 décembre 2026) les habitués du salon : leur badge ambre, celui qui me répond se penche vers moi, 1,5 s */
+.fv-siege.habitue .fv-habitue-fig{object-fit:contain;transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.fv-siege.habitue.parle.penche-d .fv-habitue-fig{transform:rotate(9deg) translateX(3px)}
+.fv-siege.habitue.parle.penche-g .fv-habitue-fig{transform:rotate(-9deg) translateX(-3px)}
+.fv-habitue-badge{color:#F5B53D;font-weight:800}
+.fv-habitue-role{color:#FBF3EA;opacity:.8}
+.fv-siege.habitue .fv-assise{filter:drop-shadow(0 0 5px rgba(245,181,61,.55))}
+.fv-habitue-fiche{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:14px;align-items:flex-start;padding:18px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px));background:#1d1219;color:#FBF3EA;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.4);animation:fv-habitue-monte .3s ease-out}
+.fv-habitue-fiche svg{width:64px;height:76px;flex:none}
+.fv-habitue-fiche b{display:block;font-size:17px}
+.fv-habitue-fiche p{margin:6px 0;font-size:13.5px;line-height:1.45;opacity:.88}
+.fv-habitue-fiche button{margin-top:6px;font:inherit;font-weight:800;border:0;border-radius:12px;padding:9px 14px;background:rgba(255,255,255,.12);color:inherit;cursor:pointer}
+@keyframes fv-habitue-monte{from{transform:translateY(100%)}to{transform:none}}
 .fv-frise-repere.touchable{pointer-events:auto;border:0;background:transparent;padding:6px;margin-bottom:-6px;cursor:pointer;color:inherit}
 /* ⚖️ (phase 1, P4) l'écran des camps : la carte se retourne sur la dernière image */
 .fv-camps{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,4,9,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#FBF3EA;text-align:center;animation:fv-camps-retourne .45s ease-out}
@@ -2732,5 +2855,5 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-filtres button[aria-pressed="true"]{background:#FF2E9A;color:#fff}
 }
 @media (prefers-reduced-motion:reduce){.fv-carte.pleine{animation:none}.fv.fv-plein{transition:none}}
-@media (prefers-reduced-motion:reduce){.fv-envoi,.fv-envoi-temps,.fv-pancarte,.fv-camps,.fv-planter.clignote .fv-rond,.fv-pop,.fv-dit,.fv-attente-tele::before,.fv-attente-tele b,.fv-attente-siege i,.fv-direct::before,.fv-gradin,.fv-parole,.fv-devant-fig{animation:none}}
+@media (prefers-reduced-motion:reduce){.fv-envoi,.fv-envoi-temps,.fv-pancarte,.fv-camps,.fv-habitue-fiche,.fv-siege.habitue .fv-habitue-fig,.fv-planter.clignote .fv-rond,.fv-pop,.fv-dit,.fv-attente-tele::before,.fv-attente-tele b,.fv-attente-siege i,.fv-direct::before,.fv-gradin,.fv-parole,.fv-devant-fig{animation:none}}
 `;

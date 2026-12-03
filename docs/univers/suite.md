@@ -229,6 +229,16 @@ Le texte du propriétaire « Les réactions, les salons et les figurines » est 
   personnes : 1 au plus ; badge « Habitué du salon », jamais comptés, répliques écrites d'avance, ni IA ni voix de synthèse)
   se construisent **juste après la phase 1**, avant le duel éclair ; maquette d'abord ;
 - **le verdict de la salle se montre en têtes, sans chiffres** (pas de « 62 % », pas de « les 12 qui ont ri »).
+
+**Les compagnons, faits dans la salle du fil** (maquette validée le 3 décembre,
+https://claude.ai/artifact/5V3kRqW5TJU1th9bH8xjJc ; `habitues-salle.ts`) : Jojo · l'Enthousiaste, Gus · le Sceptique,
+Titi · le Chambreur, Lou · l'Analyste. Des prénoms, toujours montrés avec le rôle ; les mêmes chez les 15-17 ans, le
+Chambreur y est plus doux (il ne taquine pas leurs émotions) ; « partout pour éviter les salles vides » : la salle du fil
+d'abord, les salons ouverts ensuite. Ils s'assoient dans les fauteuils libres (seul : 4, puis un de moins par vraie
+personne, 1 au plus au-delà de 3), ne répondent qu'à MES gestes (chacun son tour, 0,5 s après, 1,5 s, une réplique toutes
+les 8 s au plus), jamais au contenu de la vidéo ; badge « Habitué du salon » et une fiche qui le dit en clair ; jamais
+comptés, rien côté serveur.
+
 À faire aussi : le fil de lumière entre deux réactions à ±2 s, la respiration de la salle (une figurine animée à la fois,
 1,5 s au plus), « 🔥 Tu as réagi à un passage qui divise » à la fin, la cartouche du moment dans la salle, la courbe
 d'émotions ; en phase 2 le penchement vers l'autre et l'ambiance autour des fauteuils ; en phase 3 « ⭐ Chaînes de la semaine ».
