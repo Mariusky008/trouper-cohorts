@@ -37,7 +37,7 @@ import { useRetourFerme } from "./retour";
 import { RELIRE_BRANCHE_MS, useCanalDirect } from "./canal-direct";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ApercuVideo, basculerPauseDeLApercu, secondeDeLApercu, useApercuEnPause } from "./apercu-video";
+import { ApercuVideo, basculerPauseDeLApercu, secondeDeLApercu, allerALaSecondeDeLApercu, useApercuEnPause } from "./apercu-video";
 import { CarteDuJeu, FeuilleAccord, FeuilleDefi, PancarteDeJeu, voteAffiche } from "@/app/univers/salons/jeux";
 import { PHRASES_JEUX as PJ, etapeDuJeu, type JeuVu } from "@/lib/direct/jeux-salon";
 import type { PresentSalon } from "@/lib/direct/salons-ouverts";
@@ -88,6 +88,8 @@ import { HABITUES } from "@/lib/direct/habitues-salle";
 const HABITUES_K = HABITUES.map((h) => h.k);
 import type { ExpressionVisage } from "@/lib/direct/visage-essai";
 import { PHRASES_CAMPS, finDeLaVideo, type CampsVus } from "@/lib/direct/camps";
+import { DuelsDuCamp, PropositionDuel, SceneDuel } from "./duel-eclair";
+import { PHRASES_DUEL, duelDuLien, type DuelVu } from "@/lib/direct/duel-eclair";
 import { PANCARTE, PHRASES_PANCARTE, quandPlantee, type PancarteVue } from "@/lib/direct/pancarte";
 import { PHRASES_MOTS as PMOTS, type MotDeQuelquun } from "@/lib/direct/mots-video";
 
@@ -603,6 +605,28 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       b.scrollTo({ top: Math.max(0, el.offsetTop - (parseFloat(getComputedStyle(b).paddingTop) || 0)), behavior: "smooth" });
     }, 80);
   }, []);
+  // ⚔️ (phase 2) `?duel=<vidéo>.<id>` (une notification « Léa te défie ») : la vidéo, puis le duel ouvert sur sa carte
+  const [duelLien, setDuelLien] = useState<{ video: string; id: string } | null>(null);
+  useEffect(() => {
+    const x = duelDuLien(new URLSearchParams(window.location.search).get("duel"));
+    if (!x) return;
+    // (l'adresse est nettoyée une fois le duel lu : en mode strict, l'effet passe deux fois)
+    const t = window.setTimeout(() => {
+      window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+      setDuelLien(x);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
+  const duelVu = useRef(false);
+  useEffect(() => {
+    if (!duelLien || duelVu.current || !fil?.cartes.some((c) => c.id === duelLien.video)) return;
+    const t = window.setTimeout(() => {
+      duelVu.current = true;
+      allerALaVideo(duelLien.video);
+      chargerDetails(duelLien.video);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [duelLien, fil, allerALaVideo, chargerDetails]);
   // (🎭 lot FV10 : ma figurine vivante, demandée un peu après l'arrivée — prête avant ma première réaction)
   const aSaFigurine = Boolean(fil?.moi.figurine);
   useEffect(() => {
@@ -766,6 +790,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
               plein={plein === x.c.id}
               onPlein={(oui) => (oui ? ouvrirPlein(x.c.id) : fermerPlein())}
               invite={visiteur ? (onCreer ?? (() => undefined)) : undefined}
+              duelAOuvrir={duelLien?.video === x.c.id ? duelLien.id : undefined}
             />
           ),
         )}
@@ -996,6 +1021,7 @@ function Carte({
   onPlein,
   invite,
   onEffacee,
+  duelAOuvrir,
 }: {
   c: CarteVideo;
   d: DetailsVideo | undefined;
@@ -1014,6 +1040,8 @@ function Carte({
   invite?: () => void;
   /** 🎭 (lot F2b) une vidéo de figurine effacée (la sienne) */
   onEffacee?: (id: string) => void;
+  /** ⚔️ (phase 2) un duel à ouvrir sur cette carte (le lien d'une notification) */
+  duelAOuvrir?: string;
 }) {
   const art = useRef<HTMLElement>(null);
   // 🎭 (lot F2b) une conversation de figurines : ses morceaux à la suite, celui qui joue
@@ -1038,6 +1066,16 @@ function Carte({
   // ⚖️ (phase 1, P4) l'écran des camps : il arrive tout seul à la fin de la vidéo (une fois), ou d'un toucher sur le ⚡
   const [ecranCamps, setEcranCamps] = useState(false);
   const campsMontres = useRef(false);
+  // ⚔️ (phase 2, D1-D2) le duel éclair : la proposition (un visage contre un visage), ou la scène d'un duel
+  const [duelVue, setDuelVue] = useState<{ sorte: "proposition" } | { sorte: "scene"; id: string } | null>(null);
+  const duelOuvert = useRef<string | null>(null);
+  useEffect(() => {
+    if (!duelAOuvrir || duelOuvert.current === duelAOuvrir || !d) return;
+    duelOuvert.current = duelAOuvrir;
+    if (d.duels?.some((x) => x.id === duelAOuvrir)) setDuelVue({ sorte: "scene", id: duelAOuvrir });
+    else setNote(PHRASES_DUEL.eteint);
+  }, [duelAOuvrir, d]);
+  const majDuel = (x: DuelVu) => majDetails(c.id, (y) => ({ ...y, duels: [x, ...(y.duels ?? []).filter((z) => z.id !== x.id)] }));
   // 🛋️ (les habitués du salon, 3 décembre 2026) celui qui me répond, sa fiche ; au plus une réplique toutes les 8 s
   const [habitueParle, setHabitueParle] = useState<{ k: Habitue["k"]; texte: string; e: ExpressionVisage; n: number } | null>(null);
   const [ficheHabitue, setFicheHabitue] = useState<Habitue | null>(null);
@@ -1594,9 +1632,21 @@ function Carte({
               })}
             </div>
             {d.camps.mien ? (
-              <p className="fv-camps-rejoint" data-camps-rejoint>
-                {PHRASES_CAMPS.rejoint}
-              </p>
+              <>
+                <p className="fv-camps-rejoint" data-camps-rejoint>
+                  {PHRASES_CAMPS.rejoint}
+                </p>
+                {!invite && (
+                  <DuelsDuCamp
+                    duels={d.duels ?? []}
+                    onRegarder={(id) => {
+                      setEcranCamps(false);
+                      setDuelVue({ sorte: "scene", id });
+                    }}
+                    onLancer={() => setDuelVue({ sorte: "proposition" })}
+                  />
+                )}
+              </>
             ) : (
               !d.camps.cotes.some((x) => x.qui.length) && <p className="fv-camps-rejoint">{PHRASES_CAMPS.personne}</p>
             )}
@@ -1890,6 +1940,32 @@ function Carte({
 
       {envoi && <FeuilleEnvoi envoi={envoi} onFermer={() => setEnvoi(null)} />}
       {discussion && <FeuilleDiscussion video={c.id} onFermer={() => setDiscussion(false)} />}
+      {duelVue?.sorte === "proposition" && d?.camps && (
+        <PropositionDuel
+          video={c.id}
+          t={d.frise?.fort?.t ?? null}
+          camps={d.camps}
+          moi={{ prenom: "Toi", figurine: moi }}
+          onFermer={() => setDuelVue(null)}
+          onLance={(x, n) => {
+            majDuel(x);
+            setNote(n);
+            setEcranCamps(false);
+            setDuelVue({ sorte: "scene", id: x.id });
+          }}
+        />
+      )}
+      {duelVue?.sorte === "scene" && d?.duels?.find((x) => x.id === duelVue.id) && (
+        <SceneDuel
+          duel={d.duels.find((x) => x.id === duelVue.id)!}
+          camps={d.camps}
+          duree={c.duree}
+          seconde={() => secondeDeLApercu(c.id) ?? dernier.current ?? 0}
+          onRejouer={(t) => void allerALaSecondeDeLApercu(c.id, t)}
+          onMaj={majDuel}
+          onFermer={() => setDuelVue(null)}
+        />
+      )}
       {ficheHabitue && <FicheHabitue h={ficheHabitue} v={figsHabitues[HABITUES_K.indexOf(ficheHabitue.k)]} onFermer={() => setFicheHabitue(null)} />}
       {fiche && (
         <FeuilleFiche

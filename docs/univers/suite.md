@@ -221,7 +221,16 @@ Réglages décidés : réactions gardées 90 jours, duels un an.
 | P3 | La pancarte plantée à la seconde (#413) : toucher sa figurine (elle clignote après une réaction), 28 signes, « 🪧 Planter à 1:14 » ; levée à sa seconde pour ceux d'après (« Sami · ce matin »), 🪧 sur la barre ; une par vidéo, Signaler et Effacer (`pancarte.ts`, `pancarte-serveur.ts`, fichiers `decouvrir/pancartes/`, sans migration) | fait |
 | P4 | L'écran des camps (#414) à la fin de la vidéo, les camps par thème : la carte se retourne quand la vidéo finit (ou d'un toucher sur le ⚡ une fois le passage vu), la question du thème, les têtes de chaque camp (jamais un chiffre), « ✓ Ta figurine a rejoint sa tribune », « Mes camps » privé (`camps.ts`, `camps-serveur.ts`, fichiers `decouvrir/camps/`, sans migration). Seuls les thèmes du tableau 2.3 ont des camps ; les duels qui suivent sont en phase 2 | fait |
 
-### 4.3 La partie 1 du 1er décembre (ajoutée le 3 décembre)
+### 4.3 Phase 2 : le duel éclair, où on en est
+
+| Lot | Contenu | État |
+| --- | --- | --- |
+| D1+D2 | Lancer le duel et jouer son tour (une seule PR, pour qu'une invitation mène quelque part). Après son camp : « ⚔️ Lancer mon propre duel » ; ClikMe propose quelqu'un de l'autre camp qui a vu la vidéo aujourd'hui dans la même maison (les proches d'abord), « ⚔️ Le défier », « Quelqu'un d'autre », ou « 📣 Défi ouvert » (le premier de l'autre camp qui passe le prend). L'autre est prévenu (notification, et en haut d'Activité « ⚔️ Léa te défie sur ton 😠 à 1:14 ») ; le lien `/collection?duel=<vidéo>.<id>` ouvre la scène sur la carte. Un seul tour chacun, l'adversaire d'abord : 🪧 une pancarte (40 signes, relue comme le reste) ou ⏪ une preuve (3 s de la vidéo, rejouées dans le lecteur de la carte) ; « Pas aujourd'hui » l'éteint sans rien de blessant. Les tours jusqu'à 20 h (Paris), calculé à la lecture, sans cron. Un duel lancé par personne et par vidéo. 15-17 ans : entre proches seulement, jamais avec des adultes (chaque maison a ses duels). `duel-eclair.ts`, `duel-eclair-serveur.ts`, `duel-eclair.tsx`, fichiers `decouvrir/duels/`, sans migration | en cours |
+| D3 | 🎙 Sa voix, comme troisième arme (sa propre voix, jamais de synthèse). Les sous-titres coûtent une transcription : à redemander au propriétaire à ce lot | |
+| D4 | La salle qui traverse (les tribunes de chaque camp autour de la scène) et ❤️ à un joueur | |
+| D5 | 21 h : le résultat en têtes, sans chiffres, et les 3 mentions, calculés à la lecture (sans cron) | |
+
+### 4.4 La partie 1 du 1er décembre (ajoutée le 3 décembre)
 
 Le texte du propriétaire « Les réactions, les salons et les figurines » est dans le cahier (Claude Doc, section « Partie 1 du
 1er décembre »). Décidé le 3 décembre :

@@ -1,0 +1,91 @@
+// ⚔️ LE DUEL ÉCLAIR (phase 2, lots D1 et D2, 3 décembre 2026), SANS TÉLÉPHONE — `src/lib/direct/duel-eclair.ts`.
+//
+// Ce qui se vérifie ici : 20 h à Paris (heure d'hiver comme d'été), l'état d'un duel (l'adversaire d'abord, un seul tour
+// chacun, éteint sans réponse avant 20 h ou après « Pas aujourd'hui »), à qui le tour (le défi ouvert compris), la
+// pancarte de 40 signes relue, la preuve de 3 s, le lien d'invitation, les phrases.
+//
+//   node scripts/verifier-duel-eclair.mjs
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const exige = createRequire(import.meta.url);
+const ts = exige("typescript");
+const charges = new Map();
+function charger(fichier) {
+  if (charges.has(fichier)) return charges.get(fichier).exports;
+  const js = ts.transpileModule(readFileSync(fichier, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const boite = { exports: {} };
+  charges.set(fichier, boite);
+  new Function("exports", "module", "require", js)(boite.exports, boite, (x) => {
+    if (!x.startsWith("./")) throw new Error(`import inattendu : ${x}`);
+    return charger(path.join(path.dirname(fichier), `${x}.ts`));
+  });
+  return boite.exports;
+}
+const D = charger("src/lib/direct/duel-eclair.ts");
+
+let echecs = 0;
+const ok = (c, m) => {
+  if (!c) echecs++;
+  console.log(c ? "  ok  " : "ÉCHEC ", m);
+};
+
+// 20 h à Paris
+ok(D.heureDeParis("2026-12-03", 20) === Date.UTC(2026, 11, 3, 19), "3 décembre, 20 h à Paris = 19 h UTC (heure d'hiver)");
+ok(D.heureDeParis("2026-07-14", 20) === Date.UTC(2026, 6, 14, 18), "14 juillet, 20 h à Paris = 18 h UTC (heure d'été)");
+
+const vingt = D.heureDeParis("2026-12-03", 20);
+const avant = vingt - 3600_000;
+const apres = vingt + 60_000;
+const joueur = (q, camp) => ({ q, prenom: q, figurine: null, camp });
+const duel = (tours, b = joueur("bb", 2), refuse) => ({
+  id: "abcdefabcdef", video: "abcdefghijk", titre: "T", t: 74, question: "?", camps: [{}, {}],
+  a: joueur("aa", 1), b, jour: "2026-12-03", le: 0, tours, ...(refuse ? { refuse: true } : {}),
+});
+const tb = { de: "b", arme: "pancarte", texte: "non", le: 1 };
+const ta = { de: "a", arme: "preuve", t: 70, le: 2 };
+
+ok(D.etatDuel(duel([]), avant) === "attend-b", "lancé : l'adversaire d'abord");
+ok(D.etatDuel(duel([]), apres) === "eteint", "sans réponse à 20 h : il s'éteint");
+ok(D.etatDuel(duel([], undefined, true), avant) === "eteint", "« Pas aujourd'hui » : il s'éteint");
+ok(D.etatDuel(duel([tb]), avant) === "attend-a", "l'adversaire a joué : à celui qui a lancé");
+ok(D.etatDuel(duel([tb]), apres) === "fini", "à 20 h, un seul tour joué : fini quand même");
+ok(D.etatDuel(duel([tb, ta]), avant) === "fini", "un tour chacun : fini");
+
+ok(D.monTour(duel([]), "bb", 2, avant) === "b", "l'adversaire voit son tour");
+ok(D.monTour(duel([]), "aa", 1, avant) === null, "celui qui a lancé attend");
+ok(D.monTour(duel([tb]), "aa", 1, avant) === "a", "puis c'est à lui");
+ok(D.monTour(duel([tb]), "bb", 2, avant) === null, "un seul tour chacun");
+ok(D.monTour(duel([], null), "cc", 2, avant) === "b", "défi ouvert : quelqu'un de l'autre camp peut le prendre");
+ok(D.monTour(duel([], null), "cc", 1, avant) === null, "défi ouvert : pas quelqu'un du même camp");
+ok(D.monTour(duel([], null), "cc", null, avant) === null, "défi ouvert : pas sans camp");
+ok(D.monTour(duel([]), "bb", 2, apres) === null, "après 20 h : plus personne");
+
+// la pancarte
+ok(D.texteDePancarteDuel("  C'était   une faute ! ")?.texte === "C'était une faute !", "une pancarte : les espaces resserrés");
+ok("refus" in D.texteDePancarteDuel("   "), "une pancarte vide : refusée");
+ok("refus" in D.texteDePancarteDuel("a".repeat(41)) && "texte" in D.texteDePancarteDuel("a".repeat(40)), "40 signes au plus");
+ok("refus" in D.texteDePancarteDuel("va sur www.site.fr"), "un lien : refusé (relue comme le reste)");
+ok("refus" in D.texteDePancarteDuel(42), "pas un texte : refusé");
+
+// la preuve
+ok(D.debutDePreuve(74, 150) === 74, "une preuve à 1:14");
+ok(D.debutDePreuve(149, 150) === 147, "les 3 s tiennent dans la vidéo");
+ok(D.debutDePreuve(-1, 150) === null && D.debutDePreuve("74", 150) === null && D.debutDePreuve(NaN, 150) === null, "une seconde fausse : refusée");
+
+// l'identifiant et le lien
+ok(D.idDuelValide("abc123def456") && !D.idDuelValide("ABC123def456") && !D.idDuelValide("abc"), "un identifiant de duel : 12 signes");
+const lien = D.lienDuel("dQw4w9WgXcQ", "abc123def456");
+ok(lien === "/collection?duel=dQw4w9WgXcQ.abc123def456#decouvrir", "le lien de l'invitation");
+const lu = D.duelDuLien(new URL(lien, "https://clikme.fr").searchParams.get("duel"));
+ok(lu?.video === "dQw4w9WgXcQ" && lu?.id === "abc123def456", "le lien relu : la vidéo et le duel");
+ok(D.duelDuLien("nimporte") === null && D.duelDuLien(null) === null, "un lien faux : rien");
+
+// les armes, les phrases
+ok(D.armeValide("pancarte") && D.armeValide("preuve") && !D.armeValide("voix"), "les armes : 🪧 et ⏪ (🎙 au lot D3)");
+ok(D.PHRASES_DUEL.invitation("Léa", "😠", 74) === "⚔️ Léa te défie sur ton 😠 à 1:14", "« ⚔️ Léa te défie sur ton 😠 à 1:14 »");
+ok(!/exemple/i.test(JSON.stringify(D.PHRASES_DUEL)) && !/exemple/i.test(D.PHRASES_DUEL.envoye("Sam")), "jamais le mot « exemple »");
+
+console.log(echecs ? `\n${echecs} échec(s).` : "\nLe duel éclair : tout est bon.");
+process.exit(echecs ? 1 : 0);

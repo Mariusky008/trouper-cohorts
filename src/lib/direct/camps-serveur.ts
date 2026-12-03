@@ -15,7 +15,7 @@ import { CAMPS_REGLES, campValide, campsDuTheme, type CampsVus, type DansLeCamp 
 import type { MaisonSalons } from "./salons-ouverts";
 
 type Supabase = ReturnType<typeof createAdminClient>;
-type FicheCamp = { q?: string; h?: string; prenom?: string; figurine?: string | null; camp?: number; le?: number };
+export type FicheCamp = { q?: string; h?: string; prenom?: string; figurine?: string | null; camp?: number; le?: number };
 type MesCamps = { l?: { video: string; titre: string; camp: 1 | 2; texte: string; le: number }[] };
 
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -23,7 +23,7 @@ const GARDES_MS = 30_000;
 const dossier = (m: MaisonSalons, video: string) => `decouvrir/camps/${m}/${video}`;
 const cleMemoire = (m: MaisonSalons, video: string) => `camps:${m}:${video}`;
 
-async function fichesDeLaVideo(supabase: Supabase, m: MaisonSalons, video: string): Promise<FicheCamp[]> {
+export async function fichesDeLaVideo(supabase: Supabase, m: MaisonSalons, video: string): Promise<FicheCamp[]> {
   return souvenu(cleMemoire(m, video), GARDES_MS, async () => {
     const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossier(m, video), { limit: 300, sortBy: { column: "name", order: "asc" } });
     const noms = ((Array.isArray(data) ? data : []) as { name?: string }[]).map((f) => s(f.name)).filter((n) => /^[A-Za-z0-9_-]{4,16}\.json$/.test(n));

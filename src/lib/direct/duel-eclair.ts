@@ -1,0 +1,192 @@
+/**
+ * ⚔️ LE DUEL ÉCLAIR (phase 2, lots D1 et D2 — `docs/univers/suite.md`, 2.4 et 2.5 ; maquette du parcours validée le
+ * 2 décembre 2026, https://claude.ai/artifact/6sZDEYi5o6bjGd3tiG3QXG, étapes « Qui lance le duel ? » et « Le duel, sur
+ * scène »).
+ *
+ * - **C'est toujours une personne qui lance, mais ClikMe trouve l'adversaire** : après son camp, quelqu'un de l'autre camp
+ *   qui a vu la même vidéo aujourd'hui, dans la même maison — un visage contre un visage, « ⚔️ Le défier » ou « Quelqu'un
+ *   d'autre ». Aussi le défi ouvert (« 📣 Qui veut me contredire ? »).
+ * - L'autre reçoit « ⚔️ Léa te défie sur ton 😠 à 1:14 » ; **sa première réponse vaut acceptation**. Sans réponse avant
+ *   20 h, le défi s'éteint sans rien de blessant.
+ * - **Un seul tour chacun** (décidé le 2 décembre à 13 h 42), l'adversaire d'abord, puis celui qui a lancé ; les tours
+ *   jusqu'à 20 h (heure de Paris), le vote jusqu'à 21 h (lot D4).
+ * - Les armes : 🪧 une pancarte (40 signes, en gros), ⏪ une preuve vidéo (3 s de la vidéo rejouées) ; 🎙 sa voix au lot D3.
+ *   Relues comme le reste : l'insulte part, le désaccord reste.
+ * - **15-17 ans** (relu par le juriste, le 3 décembre) : entre proches par défaut, jamais avec des adultes (chaque maison a
+ *   ses duels).
+ *
+ * Pur, partagé, essayé par `scripts/verifier-duel-eclair.mjs`.
+ */
+import type { Camp } from "./camps";
+import { minuteFrise } from "./frise";
+import { refusDuMessage } from "./salons-ouverts";
+
+export const DUEL = {
+  /** les tours, jusqu'à 20 h (Paris) */
+  finTours: 20,
+  /** le vote, jusqu'à 21 h (Paris) */
+  finVote: 21,
+  /** une pancarte de duel : 40 signes, en gros */
+  pancarte: 40,
+  /** une preuve vidéo : 3 s rejouées */
+  preuveS: 3,
+  /** les duels d'une vidéo montrés, au plus */
+  parVideo: 12,
+  /** un duel lancé par personne et par vidéo */
+  lancesParVideo: 1,
+  /** « Mes duels » : les derniers, au plus */
+  mesDuels: 100,
+} as const;
+
+export type ArmeDuel = "pancarte" | "preuve";
+export const ARMES_DUEL: readonly { cle: ArmeDuel; e: string; nom: string }[] = [
+  { cle: "pancarte", e: "🪧", nom: "Une pancarte" },
+  { cle: "preuve", e: "⏪", nom: "Une preuve vidéo" },
+];
+export const armeValide = (x: unknown): x is ArmeDuel => ARMES_DUEL.some((a) => a.cle === x);
+
+/** Un joueur (jamais un compte : la clé courte). */
+export type JoueurDuel = { q: string; prenom: string; figurine: string | null; camp: 1 | 2 };
+export type TourDuel = { de: "a" | "b"; arme: ArmeDuel; texte?: string; t?: number; le: number };
+/** Un duel, tel qu'il est gardé (sans les `h` des joueurs, gardés à part côté serveur). */
+export type DuelEclair = {
+  id: string;
+  video: string;
+  titre: string;
+  /** la seconde du passage disputé (le ⚡), s'il y en a une */
+  t: number | null;
+  question: string;
+  camps: readonly [Camp, Camp];
+  /** celui qui a lancé */
+  a: JoueurDuel;
+  /** l'adversaire ; `null` : le défi ouvert, le premier de l'autre camp qui répond le prend */
+  b: JoueurDuel | null;
+  /** le jour de Paris (les tours jusqu'à 20 h ce jour-là) */
+  jour: string;
+  le: number;
+  tours: TourDuel[];
+  /** « Pas aujourd'hui » : il s'éteint, sans rien de blessant */
+  refuse?: true;
+};
+
+export type EtatDuel = "attend-b" | "attend-a" | "fini" | "eteint";
+
+/** L'instant (ms) où il est `heure` h à Paris, ce jour-là. */
+export function heureDeParis(jour: string, heure: number): number {
+  const [y, m, d] = jour.split("-").map(Number);
+  for (const decalage of [1, 2, 0]) {
+    const ms = Date.UTC(y, m - 1, d, heure - decalage);
+    const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).find((x) => x.type === "hour")?.value);
+    if (h === heure) return ms;
+  }
+  return Date.UTC(y, m - 1, d, heure - 1);
+}
+
+/** Où en est le duel. */
+export function etatDuel(d: Pick<DuelEclair, "tours" | "jour" | "refuse">, maintenant: number): EtatDuel {
+  const aJoue = d.tours.some((x) => x.de === "a");
+  const bJoue = d.tours.some((x) => x.de === "b");
+  if (aJoue && bJoue) return "fini";
+  const fini = maintenant >= heureDeParis(d.jour, DUEL.finTours);
+  if (!bJoue) return d.refuse || fini ? "eteint" : "attend-b";
+  return fini ? "fini" : "attend-a";
+}
+
+/** À qui le tour, pour moi (`q`, mon camp sur cette vidéo) : « a », « b », ou personne. */
+export function monTour(d: DuelEclair, q: string, monCamp: 1 | 2 | null, maintenant: number): "a" | "b" | null {
+  const e = etatDuel(d, maintenant);
+  if (e === "attend-a") return d.a.q === q ? "a" : null;
+  if (e !== "attend-b") return null;
+  if (d.b) return d.b.q === q ? "b" : null;
+  // (le défi ouvert : quelqu'un de l'autre camp)
+  return q !== d.a.q && monCamp !== null && monCamp !== d.a.camp ? "b" : null;
+}
+
+/** Le texte d'une pancarte de duel, propre ; ou le refus (vide, trop long, une insulte). */
+export function texteDePancarteDuel(brut: unknown): { texte: string } | { refus: string } {
+  const texte = (typeof brut === "string" ? brut : "").replace(/\s+/g, " ").trim();
+  if (!texte) return { refus: "elle est vide" };
+  if ([...texte].length > DUEL.pancarte) return { refus: `${DUEL.pancarte} signes au plus` };
+  const r = refusDuMessage(texte);
+  return r ? { refus: r } : { texte };
+}
+
+/** Le début d'une preuve vidéo : une seconde de la vidéo (les 3 s doivent y tenir). */
+export function debutDePreuve(x: unknown, duree: number): number | null {
+  const t = Number(x);
+  if (typeof x !== "number" || !Number.isFinite(t) || t < 0) return null;
+  const fin = duree > 0 ? Math.max(0, duree - DUEL.preuveS) : t;
+  return Math.round(Math.min(t, fin) * 10) / 10;
+}
+
+/** Un identifiant de duel (12 signes). */
+export const idDuelValide = (x: unknown): x is string => typeof x === "string" && /^[a-z0-9]{12}$/.test(x);
+
+/** Un duel vu par moi (ce que l'écran reçoit). */
+export type DuelVu = {
+  id: string;
+  video: string;
+  t: number | null;
+  question: string;
+  camps: readonly [Camp, Camp];
+  a: JoueurDuel & { moi: boolean };
+  b: (JoueurDuel & { moi: boolean }) | null;
+  etat: EtatDuel;
+  tours: TourDuel[];
+  /** à moi de jouer : « a » ou « b » */
+  aMoi?: "a" | "b";
+};
+
+/** 🛎️ Une invitation en attente (Activité, la cloche). */
+export type InvitationDuel = { id: string; video: string; titre: string; de: string; figurine: string | null; e: string; t: number | null; le: number };
+
+/** Le lien qui ouvre un duel dans le fil. */
+export const lienDuel = (video: string, id: string) => `/collection?duel=${encodeURIComponent(`${video}.${id}`)}#decouvrir`;
+/** `?duel=<vidéo>.<id>` : la vidéo et le duel ; sinon rien. */
+export function duelDuLien(x: string | null): { video: string; id: string } | null {
+  const m = /^([A-Za-z0-9_-]{11})\.([a-z0-9]{12})$/.exec(x ?? "");
+  return m ? { video: m[1], id: m[2] } : null;
+}
+
+export const PHRASES_DUEL = {
+  lancer: "⚔️ Lancer mon propre duel",
+  enCours: (n: number) => `⚔️ ${n} duel${n > 1 ? "s" : ""} sur ce moment`,
+  regarder: "▶ Regarder",
+  pense: (prenom: string) => `${prenom} pense l’inverse`,
+  contre: (a: string, b: string) => `« ${a} » contre « ${b} »`,
+  vu: "A vu la vidéo aujourd’hui, dans ta maison",
+  vuProche: "Un de tes proches, qui a vu la vidéo aujourd’hui",
+  defier: "⚔️ Le défier",
+  autre: "Quelqu’un d’autre",
+  ouvert: "📣 Défi ouvert : qui veut me contredire ?",
+  personne: "Personne de l’autre camp pour l’instant. Lance un défi ouvert : le premier qui passe pourra te répondre.",
+  fermer: "Plus tard",
+  envoye: (prenom: string) => `⚔️ Défi envoyé à ${prenom} : jusqu’à 20 h pour te répondre.`,
+  ouvertEnvoye: "📣 Ton défi est ouvert jusqu’à 20 h : le premier de l’autre camp qui passe pourra te répondre.",
+  invitation: (prenom: string, e: string, t: number | null) => `⚔️ ${prenom} te défie sur ton ${e}${t !== null ? ` à ${minuteFrise(t)}` : ""}`,
+  jusqua: "Jusqu’à 20 h pour répondre",
+  relever: "Relever le défi",
+  pasAujourdhui: "Pas aujourd’hui",
+  vs: "⚔️",
+  passage: (t: number) => `Le passage disputé : ${minuteFrise(t)}`,
+  tonTour: "Ton tour, le seul : choisis ton arme",
+  aToi: "À toi : ton seul tour, avant 20 h.",
+  attendB: (prenom: string) => `${prenom} n’a pas encore répondu (jusqu’à 20 h).`,
+  attendOuvert: "En attente de quelqu’un de l’autre camp (jusqu’à 20 h).",
+  attendA: (prenom: string) => `${prenom} joue son tour (jusqu’à 20 h).`,
+  fini: "Les deux tours sont joués. Le vote se fait en tribune, jusqu’à 21 h.",
+  eteint: "Ce défi s’est éteint.",
+  placePancarte: "Ton argument, en 40 signes",
+  preuve: (t: number) => `⏪ Les 3 s à partir de ${minuteFrise(t)}`,
+  plusTot: "− 1 s",
+  plusTard: "+ 1 s",
+  revoir: (t: number) => `⏪ Revoir 3 s à ${minuteFrise(t)}`,
+  jouer: "Jouer mon tour",
+  annuler: "Annuler",
+  refus: (r: string) => `Pas comme ça : ${r}.`,
+  joue: "✓ Ton tour est joué.",
+  relevee: "Défi relevé : ton tour est joué.",
+  decline: "D’accord, ce sera pour une autre fois.",
+  tribune: (texte: string) => `Tribune « ${texte} »`,
+  repondsOuvert: "📣 Répondre à ce défi",
+} as const;
