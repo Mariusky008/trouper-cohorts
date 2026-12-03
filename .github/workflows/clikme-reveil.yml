@@ -15,9 +15,10 @@
 #   liste de routes : l'essai `scripts/essai-reveil-route.mjs` le vérifie). Ce travail reste en secours.
 name: ClikMe — le réveil
 
+# 🚦 3 décembre 2026 : ARRÊTÉ. Vercel a mis le site en pause (offre gratuite : 4 h de calcul sur 30 jours dépassées, « Fluid
+#   Active CPU ») ; ces réveils (et ceux de Supabase, `20261203060000_clik_reveil_arrete.sql`) en coûtaient une bonne
+#   part pour rien. Il ne part plus qu'à la main (Actions → « ClikMe — le réveil » → Run workflow).
 on:
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 concurrency:

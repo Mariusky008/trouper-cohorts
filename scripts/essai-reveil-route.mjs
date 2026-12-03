@@ -27,7 +27,10 @@ const travail = fs.readFileSync(new URL("../.github/workflows/clikme-reveil.yml"
 const boucle = travail.match(/for r in (.+?); do/)?.[1] ?? "";
 const routes = [...boucle.matchAll(/"([^"]+)"|(\S+)/g)].map((x) => x[1] ?? x[2]);
 ok(routes.length >= 9 && routes.includes("fil-videos") && routes.includes("fil-videos?autour=1") && !routes.includes("fil-decouvrir") && routes.includes("ma-figurine"), `le travail appelle les routes du premier écran (${routes.length} : ${routes.join(", ")})`);
-ok(/cron: "\*\/5 \* \* \* \*"/.test(travail), "… toutes les cinq minutes");
+// (🚦 3 décembre 2026 : le réveil est arrêté — Vercel a mis le site en pause pour trop de calcul ; il ne part plus qu'à la main)
+ok(!/^\s*schedule:/m.test(travail) && /workflow_dispatch/.test(travail), "… à la main seulement (plus de passage planifié)");
+const arret = fs.readFileSync(new URL("../supabase/migrations/20261203060000_clik_reveil_arrete.sql", import.meta.url), "utf8");
+ok(/cron\.unschedule\(jobid\) from cron\.job where jobname = 'clikme-reveil'/.test(arret), "… et Supabase ne l'appelle plus");
 ok(!/cookie|Authorization|secrets\./i.test(travail.replace(/^#.*$/gm, "")), "… sans cookie ni secret");
 
 // (⏰ 29 novembre 2026 : GitHub ne tient pas ses « toutes les cinq minutes » — c'est Supabase qui appelle, toutes les quatre

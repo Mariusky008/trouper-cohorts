@@ -38,6 +38,15 @@ export default async function proxy(request: NextRequest) {
     return sansIdentite();
   }
 
+  // 🚦 (3 décembre 2026 : Vercel a mis le site en pause pour trop de calcul) L'appli ClikMe ne se sert pas de la session
+  // Supabase des commerçants : son habitant vient de son propre cookie (`habitantCourant`). Ses routes, appelées toutes
+  // les quelques secondes par chaque téléphone, ne paient donc plus `updateSession` (un aller-retour à Supabase Auth et
+  // la lecture du jeton, à chaque appel). Elles gardent le nettoyage des en-têtes d'identité, fait plus haut.
+  const estClikMe = /^\/(api\/direct|collection|univers)(\/|$)/.test(pathname);
+  if (estClikMe && !isVitrineHost && !isPopeyLinkHost) {
+    return sansIdentite();
+  }
+
   const isHumanMemberArea = pathname.startsWith("/popey-human/app");
   const isHumanAdminArea = pathname.startsWith("/admin/humain");
   const isHumanLogin = pathname.startsWith("/popey-human/login");
