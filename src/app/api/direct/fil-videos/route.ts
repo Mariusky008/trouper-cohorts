@@ -6,6 +6,8 @@
 //                    seconde, combien ont réagi, combien de mots, ses réactions à lui.
 // POST { action: "reagir", id, t, cle }            → { ok, garde } : sa réaction à cette seconde.
 // POST { action: "dire", id, t, texte, accord }    → { ecrit } : un mot dans la discussion de la vidéo, à sa seconde.
+// 🪧 (phase 1, P3) POST { action: "planter", id, t, texte, accord } → { pancarte } ; { action: "pancarte-effacer", id } ;
+//    { action: "pancarte-signaler", id, q } → { cache } : la pancarte plantée à la seconde.
 // 🛋️ (lot FV2) la salle de la vidéo, en direct :
 // GET ?salle=<id>&depuis=<ms>                      → { salle } : qui y est (nommés), combien la regardent sans entrer
 //                                                    (comptés), ce qui s'y est passé depuis `depuis`.
@@ -39,7 +41,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantOuPanne } from "@/lib/direct/habitant";
 import { autourDesVideos, humeursDuJourDeMesProches } from "@/lib/direct/fil-decouvrir-serveur";
 import { chrono } from "@/lib/direct/lenteur-serveur";
-import { detailsDeLaVideo, direAuFil, filDUnProche, mesProchesQuiOntAime, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, filDuVisiteur, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle, vivanteDansLaSalle } from "@/lib/direct/fil-videos-serveur";
+import { detailsDeLaVideo, direAuFil, pancarteAuFil, filDUnProche, mesProchesQuiOntAime, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, filDuVisiteur, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle, vivanteDansLaSalle } from "@/lib/direct/fil-videos-serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -98,6 +100,9 @@ export async function POST(request: Request) {
   const p = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   if (p.action === "reagir") return rendre(await reagirAuFil(supabase, moi, p));
   if (p.action === "dire") return rendre((await direAuFil(supabase, moi, p)) as Reponse);
+  if (p.action === "planter") return rendre((await pancarteAuFil(supabase, moi, "planter", p)) as Reponse);
+  if (p.action === "pancarte-effacer") return rendre((await pancarteAuFil(supabase, moi, "effacer", p)) as Reponse);
+  if (p.action === "pancarte-signaler") return rendre((await pancarteAuFil(supabase, moi, "signaler", p)) as Reponse);
   if (p.action === "regarder") return rendre(await regarderLaVideo(supabase, moi, p));
   if (p.action === "entrer") return rendre(await entrerDansLaSalle(supabase, moi, p));
   if (p.action === "sortir") return rendre(await sortirDeLaSalle(supabase, moi, p));

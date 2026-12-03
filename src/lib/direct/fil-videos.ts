@@ -16,6 +16,7 @@
  * FICHIER PARTAGÉ (l'écran et le serveur).
  */
 import type { Frise } from "./frise";
+import type { PancarteVue } from "./pancarte";
 import { THEMES_DECOUVRIR, themeDe, type IdTheme } from "./decouvrir";
 import type { JeuVu } from "./jeux-salon";
 import { GESTES_SALON, REACTIONS_SALON, type CleGeste, type CleReaction } from "./salons-ouverts";
@@ -81,6 +82,8 @@ export type DetailsVideo = {
   miennes: { t: number; cle: CleReaction }[];
   /** ⚡ (phase 1, P2) la frise des moments : absente sans assez de vraies réactions */
   frise?: Frise;
+  /** 🪧 (phase 1, P3) les pancartes plantées à leur seconde (la mienne comprise) */
+  pancartes?: PancarteVue[];
 };
 
 // ─── 🛋️ LA SALLE DE LA VIDÉO, EN DIRECT (lot FV2) ───

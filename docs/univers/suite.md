@@ -217,8 +217,8 @@ Réglages décidés : réactions gardées 90 jours, duels un an.
 | Lot | Contenu | État |
 | --- | --- | --- |
 | P1 | Les 40 vidéos du jour : les mêmes pour toute la maison (`videosDuJour`, `fil-videos.ts`), dans un ordre à soi | fait |
-| P2 | La frise des moments sur la barre de lecture, et le bandeau ⚡ des premières secondes (vraies réactions seulement) | fait (PR à venir ; table `clik_reactions_secondes` à créer, migration `20261203090000`) |
-| P3 | La pancarte plantée à la seconde | à faire |
+| P2 | La frise des moments sur la barre de lecture, et le bandeau ⚡ des premières secondes (vraies réactions seulement) | fait (#411 ; table `clik_reactions_secondes` à créer, migration `20261203090000`) |
+| P3 | La pancarte plantée à la seconde : toucher sa figurine (elle clignote après une réaction), 28 signes, « 🪧 Planter à 1:14 » ; levée à sa seconde pour ceux d'après (« Sami · ce matin »), 🪧 sur la barre ; une par vidéo, Signaler et Effacer (`pancarte.ts`, `pancarte-serveur.ts`, fichiers `decouvrir/pancartes/`, sans migration) | fait |
 | P4 | L'écran des camps à la fin de la vidéo, les camps par thème | à faire |
 
 ## 5. Les risques

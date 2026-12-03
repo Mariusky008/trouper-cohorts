@@ -1176,7 +1176,8 @@ export type SignalementVu = { le: number; q: string; prenom: string; motif: stri
 export type ExclusionVue = { q: string; prenom: string; jusqua: number; par: string; salon: string };
 
 /** 🗑️ (discussions des vidéos, lot A7) un mot écrit sous une vidéo (🌍) ou dans le cercle d'un groupe (👥) */
-const CHEMIN_ECRIT = /^(decouvrir\/ecrits\/(adultes|jeunes)\/[A-Za-z0-9_-]{11}|groupes\/videos\/g-\d{13}-[A-Za-z0-9_-]{4,16}-[0-9a-f]{6}\/[A-Za-z0-9_-]{11})\/\d{13}-[A-Za-z0-9_-]{4,16}-[0-9a-f]{6}\.json$/;
+// (🪧 phase 1, lot P3 : une pancarte plantée à la seconde s'efface pareil — `decouvrir/pancartes/<maison>/<vidéo>/<q>.json`)
+const CHEMIN_ECRIT = /^((decouvrir\/ecrits\/(adultes|jeunes)\/[A-Za-z0-9_-]{11}|groupes\/videos\/g-\d{13}-[A-Za-z0-9_-]{4,16}-[0-9a-f]{6}\/[A-Za-z0-9_-]{11})\/\d{13}-[A-Za-z0-9_-]{4,16}-[0-9a-f]{6}|decouvrir\/pancartes\/(adultes|jeunes)\/[A-Za-z0-9_-]{11}\/[A-Za-z0-9_-]{4,16})\.json$/;
 export async function effacerEcritParAdministrateur(supabase: Supabase, chemin: unknown): Promise<{ ok?: true; error?: string; statut?: number }> {
   const c = s(chemin);
   if (!CHEMIN_ECRIT.test(c)) return { error: "Quel mot ?", statut: 400 };
