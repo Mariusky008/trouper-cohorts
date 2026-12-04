@@ -43,10 +43,13 @@ import type { FigurineVivante } from "./expressions-figurine";
 import { figurineDesSalles } from "./ma-maison-serveur";
 import { jeuDuLieu, lancerJeuIci, pasMaintenantIci, temoignerIci, voterIci, type LieuDeJeu } from "./jeux-salon-serveur";
 import type { JeuVu } from "./jeux-salon";
-import { FIL_PRESENCE, FIL_VIDEOS, GESTES_PAR_MINUTE, type GesteMesure, PHRASES_FIL_VIDEOS, gesteDuFil, ordreDesVideos, videosDuJour, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FicheFil, type FilVideos, type PresentFil, type ReactionDuMoment, type SalleVue, type VideoDuFil, type CarteVideo, type ProcheQuiAAime, REACTIONS_DU_MOMENT, PHRASES_REACTIONS_DU_MOMENT, PROCHES_ONT_AIME, PHRASES_PROCHES_ONT_AIME } from "./fil-videos";
+import { FIL_PRESENCE, FIL_VIDEOS, GESTES_PAR_MINUTE, type GesteMesure, PHRASES_FIL_VIDEOS, gesteDuFil, glisserMesChaines, ordreDesVideos, videosDuJour, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FicheFil, type FilVideos, type PresentFil, type ReactionDuMoment, type SalleVue, type VideoDuFil, type CarteVideo, type ProcheQuiAAime, REACTIONS_DU_MOMENT, PHRASES_REACTIONS_DU_MOMENT, PROCHES_ONT_AIME, PHRASES_PROCHES_ONT_AIME } from "./fil-videos";
 import { enSilence } from "@/lib/signaler";
 import { ID_EVENEMENT, clesDedans, evenementsDepuis, maPresence, noterDedans, noterEvenementIci, noterRegarde, noterSorti, presences, saFicheDedans, type FicheDedans, type FicheEvenement, type Presences } from "./salle-direct-serveur";
 import { canalDe, pinger } from "./canal-serveur";
+import { videosDeMesChaines } from "./chaines-serveur";
+import type { VideoTele } from "./tele-du-jour";
+import { themeDeLaChaine } from "./mes-equipes";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const createClientPourMesure = () => createAdminClient();
@@ -379,16 +382,44 @@ async function maDerniereReaction(supabase: Supabase, moi: Habitant, m: MaisonSa
 export async function filDesVideos(supabase: Supabase, moi: Habitant): Promise<Resultat<{ fil?: FilVideos }>> {
   const m = await maisonDeMoi(supabase, moi.id);
   if (!m) return SANS_AGE;
-  const [{ jour, parTheme }, passions, aimees, figurine] = await Promise.all([
+  const [{ jour, parTheme }, passions, aimees, figurine, deMesChaines] = await Promise.all([
     selectionDeLaMaison(supabase, m),
     lirePassions(supabase, moi.id).catch(() => null),
     aimeesParMesProches(supabase, moi, m).catch(enSilence("fil · aimées par mes proches", {} as Record<string, string[]>)),
     figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null)),
+    videosDeMesChaines(supabase, moi.id).catch(enSilence("fil · mes chaînes", [] as VideoTele[])),
   ]);
   // (🎯 phase 1 : les mêmes 40 vidéos pour toute la maison, dans un ordre à soi)
   const duJour = videosDuJour(parTheme);
   const mesPassions = (passions?.passions ?? []).filter((p) => (duJour[p]?.length ?? 0) > 0);
-  const cartes = ordreDesVideos({ parTheme: duJour, passions: mesPassions, aimees });
+  // (🏅 lot T4 de `choisir-ses-themes.md` : les vidéos de ses chaînes — son équipe, ses idoles — de temps en temps, en plus ;
+  // gardées comme « connues » huit jours, le temps d'y réagir, d'y choisir son camp)
+  const themeParDefaut: IdTheme = passions?.passions?.[0] ?? "influ";
+  const miennes: CarteVideo[] = deMesChaines.slice(0, FIL_VIDEOS.chaines.max * 2).map((v) => ({
+    id: v.id,
+    titre: s(v.titre),
+    chaine: s(v.chaine),
+    duree: Number(v.duree) || 0,
+    ...(typeof v.vues === "number" ? { vues: v.vues } : {}),
+    ...(v.publiee ? { publiee: v.publiee } : {}),
+    ...(v.hauteur === true ? { hauteur: true as const } : {}),
+    theme: (v.suivie && themeDeLaChaine(v.suivie.id)) || themeParDefaut,
+    raison: { sorte: "chaine" as const, nom: v.suivie?.nom ?? s(v.chaine) },
+  }));
+  const cartes = glisserMesChaines(ordreDesVideos({ parTheme: duJour, passions: mesPassions, aimees }), miennes);
+  const glissees = cartes.filter((c) => c.raison.sorte === "chaine");
+  if (glissees.length) {
+    const maintenant = Date.now();
+    await Promise.all(
+      glissees.map(async (c) => {
+        const deja = await lireJson<{ le?: number }>(supabase, cheminConnue(m, c.id)).catch(() => ({}) as { le?: number });
+        if (Number(deja?.le) > maintenant - CONNUE_MS / 2) return;
+        const { raison: _r, ...v } = c;
+        void _r;
+        await ecrireJson(supabase, cheminConnue(m, c.id), { ...v, le: maintenant }).catch(enSilence("fil · vidéo de ma chaîne", false));
+      }),
+    );
+  }
   return { fil: { jour, themes: themesDuFiltre(cartes, mesPassions), cartes, moi: { figurine: figurine?.src ?? null } } };
 }
 

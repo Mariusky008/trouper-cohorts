@@ -24,6 +24,7 @@ import { appeler, details, youtubeBranche } from "./selection-serveur";
 import { CHAINES, ID_CHAINE, PHRASES_CHAINES as P, chaineDuLien, encoreNouvelle, type ChaineSuivie } from "./chaines";
 import type { VideoDuJour } from "./decouvrir";
 import type { VideoTele } from "./tele-du-jour";
+import { prendreUneRecherche } from "./passion-perso-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T & { error?: string; statut?: number };
@@ -64,8 +65,14 @@ export async function mesChaines(supabase: Supabase, h: string): Promise<ChaineS
 }
 
 /** Retrouver une chaîne sur YouTube : par son identifiant, son `@nom`, ou une de ses vidéos ; sinon `null`. */
-async function trouverChaine(q: { id: string } | { poignee: string } | { video: string }): Promise<ChaineSuivie | null> {
+async function trouverChaine(q: { id: string } | { poignee: string } | { video: string } | { nom: string }): Promise<ChaineSuivie | null> {
   let id = "id" in q ? q.id : "";
+  if ("nom" in q) {
+    // (🏅 un nom écrit : la chaîne la plus pertinente en France ; `search.list`, 100 unités, comptée dans le budget du jour)
+    const j = await appeler<{ items?: { id?: { channelId?: string } }[] }>("search", { part: "snippet", type: "channel", q: q.nom, regionCode: "FR", relevanceLanguage: "fr", maxResults: "1" });
+    id = s(j.items?.[0]?.id?.channelId);
+    if (!ID_CHAINE.test(id)) return null;
+  }
   if ("video" in q) {
     const j = await appeler<{ items?: { snippet?: { channelId?: string } }[] }>("videos", { part: "snippet", id: q.video });
     id = s(j.items?.[0]?.snippet?.channelId);
@@ -107,11 +114,14 @@ export async function rafraichirChaine(supabase: Supabase, id: string): Promise<
  * 📺 Suivre une chaîne : `lien` (son lien, son `@nom`, le lien d'une de ses vidéos) ou `video` (l'identifiant d'une
  * vidéo de ma télé : « Suivre cette chaîne »). 10 au plus. Ses vidéos sont cherchées tout de suite.
  */
-export async function suivreChaine(supabase: Supabase, moi: Habitant, x: { lien?: unknown; video?: unknown }): Promise<Resultat<{ chaine?: ChaineSuivie; chaines?: ChaineSuivie[]; deja?: true }>> {
+export async function suivreChaine(supabase: Supabase, moi: Habitant, x: { lien?: unknown; video?: unknown; nom?: unknown }): Promise<Resultat<{ chaine?: ChaineSuivie; chaines?: ChaineSuivie[]; deja?: true }>> {
   const video = s(x.video);
-  const q = /^[\w-]{11}$/.test(video) ? { video } : chaineDuLien(x.lien);
+  // (🏅 lot T3 de `choisir-ses-themes.md` : « Écris un nom » — un nom qui n'est ni un lien ni un @nom est cherché sur YouTube)
+  const nom = s(x.nom).slice(0, 60);
+  const q = /^[\w-]{11}$/.test(video) ? { video } : (chaineDuLien(x.lien) ?? (nom ? (chaineDuLien(nom) ?? { nom }) : null));
   if (!q) return { error: P.pasUnLien, statut: 400 };
   if (!youtubeBranche()) return { error: "La clé YouTube n’est pas branchée.", statut: 503 };
+  if ("nom" in q && !(await prendreUneRecherche(supabase, "journee"))) return { error: P.plusTard, statut: 429 };
   const miennes = await mesChaines(supabase, moi.id);
   let chaine: ChaineSuivie | null = "id" in q ? (miennes.find((c) => c.id === q.id) ?? null) : null;
   if (!chaine) {

@@ -48,8 +48,11 @@ export async function refusees(supabase: Supabase): Promise<Set<string>> {
   return new Set(Array.isArray(r.cles) ? r.cles : []);
 }
 
-/** Le budget de recherches du jour (heure de Paris) : `quand` — la nuit ou la journée ; vrai s'il en restait une (comptée). */
-async function prendreUneRecherche(supabase: Supabase, quand: "nuit" | "journee"): Promise<boolean> {
+/**
+ * Le budget de recherches du jour (heure de Paris) : `quand` — la nuit ou la journée ; vrai s'il en restait une (comptée).
+ * (🏅 lot T3 de `choisir-ses-themes.md` : « Écris un nom » de « Tes camps » prend aussi dans celui de la journée.)
+ */
+export async function prendreUneRecherche(supabase: Supabase, quand: "nuit" | "journee"): Promise<boolean> {
   const jour = jourParis();
   const b = await lireJson<{ jour?: string; nuit?: number; journee?: number }>(supabase, CHEMIN_BUDGET).catch(() => ({}) as { jour?: string; nuit?: number; journee?: number });
   const n = b.jour === jour ? { nuit: Number(b.nuit) || 0, journee: Number(b.journee) || 0 } : { nuit: 0, journee: 0 };

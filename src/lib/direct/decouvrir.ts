@@ -121,5 +121,41 @@ export const PHRASES_PASSIONS = {
   potins: "🗞️ Les potins de ta ville : pour tout le monde, en plus.",
   gardees: "C’est noté : ta télé du jour suivra tes passions.",
   plus: "＋ Plus de thèmes",
+  /** 🏅 (lot T5) rouvre « Ton sport, tes idoles » */
+  tesCamps: "🏅 Ton sport, tes idoles, ton son",
   moins: "Moins de thèmes",
+} as const;
+
+/**
+ * ✨ « TA FIGURINE CHOISIT AVEC TOI » (`docs/univers/choisir-ses-themes.md`, lot T2 ; 4 décembre 2026) : juste après sa
+ * figurine, avant sa pièce. Ses trois thèmes de la vitrine ; sa figurine répond à chacun dans une bulle écrite (jamais de
+ * voix). Écrites par nous.
+ */
+export const CHOIX_THEMES_NOMBRE = 3;
+export const PHRASES_FIGURINE_CHOISIT = {
+  sur: "Ta figurine est née",
+  titre: "Touche ce qui te fait réagir",
+  bonjour: "Salut ! Choisis 3 trucs qui te font réagir. Je prendrai parti avec toi.",
+  trop: "Trois, pas plus ! Touche un rond pour en retirer un.",
+  parfait: "Parfait. On va bien s’amuser, toi et moi.",
+  oublie: (court: string) => `Ok, on oublie ${court}.`,
+  reste: (n: number) => `${n} sur ${CHOIX_THEMES_NOMBRE} · tes choix vont dans les ronds`,
+  retirer: (nom: string) => `Retirer ${nom}`,
+  libre: "Place libre",
+  go: "On y va, ensemble",
+  plusTard: "Plus tard",
+  erreur: "Ça n’a pas marché : réessaie.",
+  reactions: {
+    influ: "Les clashs d’influenceurs ? Je prends des notes.",
+    foot: "Sport ! Tu me diras ton équipe.",
+    musique: "Mets le son, je juge.",
+    tele: "Télé-réalité… j’ai déjà un avis.",
+    societe: "Les vrais débats. J’adore.",
+    series: "Pop-corn prêt.",
+    humour: "Si c’est pas drôle, je le dirai.",
+    jeux: "Manette en main.",
+    manga: "Enfin quelqu’un de cultivé.",
+    mode: "Je juge les tenues, promis.",
+    cuisine: "J’ai faim maintenant.",
+  } as Partial<Record<IdTheme, string>>,
 } as const;

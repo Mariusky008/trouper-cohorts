@@ -47,6 +47,9 @@ import {
   type PieceAuCatalogue,
 } from "@/lib/direct/ma-maison";
 import { createPortal } from "react-dom";
+import { TaFigurineChoisit } from "./ta-figurine-choisit";
+import { TesEquipes } from "./tes-equipes";
+import { PASSIONS_MIN } from "@/lib/direct/decouvrir";
 import { AjouterChezMoi, DerniereEtapeProches, EnleverDeChezMoi, LaisserUneSurprise, PendantTonAbsence, QuestionPorte, QuiPeutEntrer, RegarderADeux, type LigneAbsence } from "./ajouter-chez-moi";
 import { PHRASES_REGARDER } from "@/lib/direct/regarder-a-deux";
 import { PHRASES_CARNET } from "@/lib/direct/carnet-proches";
@@ -1440,7 +1443,26 @@ export function MaisonDuCatalogue({ actif, plein = false, onRenoncer }: { actif:
     };
   }, [actif]);
   const sansPiece = Boolean(maison && !maison.scene);
-  const ouvert = choix || sansPiece;
+  // ✨ (lots T2 et T3 de `choisir-ses-themes.md`, 4 décembre 2026) juste après sa figurine, avant sa pièce : sa figurine
+  // choisit ses thèmes avec lui (s'il n'a pas encore ses passions), puis « Tes camps » (son sport, ses idoles, son son).
+  // Pas pour qui garde son univers d'avant (`onRenoncer`) : seulement à l'inscription.
+  const [themes, setThemes] = useState<"?" | "a-faire" | "equipes" | "fait">("?");
+  useEffect(() => {
+    if (!sansPiece || themes !== "?") return;
+    let fini = false;
+    if (onRenoncer) void Promise.resolve().then(() => !fini && setThemes("fait"));
+    else
+      fetch("/api/direct/passions", { cache: "no-store" })
+        .then(async (r) => (r.ok ? ((await r.json().catch(() => ({}))) as { passions?: string[] }) : null))
+        .then((j) => !fini && setThemes(j && (j.passions?.length ?? 0) < PASSIONS_MIN ? "a-faire" : "fait"))
+        .catch(() => !fini && setThemes("fait"));
+    return () => {
+      fini = true;
+    };
+  }, [sansPiece, themes, onRenoncer]);
+  const finiThemes = useCallback((choisis: boolean) => setThemes(choisis ? "equipes" : "fait"), []);
+  const finiEquipes = useCallback(() => setThemes("fait"), []);
+  const ouvert = choix || (sansPiece && themes === "fait");
   useEffect(() => {
     if (!ouvert || catalogue) return;
     let fini = false;
@@ -1503,6 +1525,8 @@ export function MaisonDuCatalogue({ actif, plein = false, onRenoncer }: { actif:
         </>
       ) : null}
       {ouvert && maison && <Choix catalogue={catalogue} actuelle={maison.scene ? maison.piece : null} onChoisir={choisir} onFermer={maison.scene ? () => setChoix(false) : onRenoncer} />}
+      {sansPiece && themes === "a-faire" && createPortal(<TaFigurineChoisit figurine={maison?.figurine?.src ?? null} onFini={finiThemes} />, document.body)}
+      {sansPiece && themes === "equipes" && createPortal(<TesEquipes figurine={maison?.figurine?.src ?? null} onFini={finiEquipes} />, document.body)}
       {invite && inviteVue && createPortal(<DerniereEtapeProches cle={maison?.cle} onFini={() => setInvite(false)} />, document.body)}
       {porte &&
         createPortal(

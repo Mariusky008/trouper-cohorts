@@ -48,3 +48,21 @@ nom écrit à la main : la recherche de « Ma passion à moi ».
 - **T3 — « Tes camps »** : sport, équipe ou joueur, personnalités, son.
 - **T4 — leurs vidéos dans le fil**, de temps en temps.
 - **T5 — Tes passions dans Ma maison** comme la maquette.
+
+## 5. Ce qui est fait
+
+- **T1** (PR #432) : le catalogue, « Plus de thèmes », un camp par thème, le budget de « Ma passion à moi ».
+- **T2 et T3** : à l'inscription, dans `MaisonDuCatalogue` (`maison-catalogue.tsx`), quand la maison n'a pas encore de
+  pièce et qu'il n'a pas ses passions (pas pour qui garde son univers d'avant) : `TaFigurineChoisit`
+  (`ta-figurine-choisit.tsx`, les phrases `PHRASES_FIGURINE_CHOISIT` de `decouvrir.ts`), puis, s'il a choisi,
+  `TesEquipes` (`tes-equipes.tsx`, `mes-equipes.ts`), puis « Choisis ta pièce ». La maison reste « en train de
+  s'installer » pendant ce temps (l'humeur attend).
+  - Les idoles proposées (`SPORTS`, `PERSONNALITES`) : des chaînes certifiées relevées sur YouTube le 4 décembre 2026.
+    Une touchée : `POST /api/direct/chaines { action: "suivre", lien: "UC…" }` (« Mes chaînes », 10 au plus).
+  - « Écris un nom » : `{ action: "suivre", nom }` ; un nom qui n'est ni un lien ni un @nom est cherché
+    (`search.list type=channel`, 100 unités) dans le budget de la journée de « Ma passion à moi » (429 s'il est vide).
+  - Son sport et son style : `POST /api/direct/passions { action: "equipes", sports, styles }`, rangés dans
+    `<h>/equipes.json` (`mes-equipes-serveur.ts`) ; `GET` les rend (`equipes`). Les artistes de ses styles passent devant.
+  - Essais : `scripts/verifier-mes-equipes.mjs` ; `navigateur/choisis-ta-piece.mjs` (Léa : les onze thèmes, la bulle,
+    « Trois, pas plus », un rond rendu, « On y va, ensemble », ses passions gardées ; « Tes camps » : le basket, le rap,
+    « C'est mon équipe » ; Zoé : « Passer ») ; `navigateur/ma-maison-catalogue.mjs` (« Plus tard » : ni thèmes ni camps).
