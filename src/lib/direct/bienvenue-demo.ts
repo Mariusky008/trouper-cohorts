@@ -88,22 +88,24 @@ export const DEMO_BIENVENUE = {
  * (🎬 v7, 4 décembre 2026, le soir : dix temps, calés sur la durée des voix de Pablito, plus 1 à 2 s pour respirer —
  * 1 = 8,5 s, 2 = 8,9 s, le salon = 6,5 s, 3 = 9,6 s (l'écran dure 11,6 s), 4 = 9,2 s, 5 = 8,8 s, 6 = 9 s, 7 = 9,1 s,
  * 8 = 9,6 s, « En vrai » = 10,3 s, puis la fin (9 = 5,4 s). Deux temps de plus : « elle prend place dans le salon »,
- * entre les passions et la vidéo, et le grand final « En vrai », avant l'invitation. `docs/univers/suite.md`, 4.6.)
+ * entre les passions et la vidéo, et le grand final « En vrai », avant l'invitation. `docs/univers/suite.md`, 4.6.
+ * Après le premier enregistrement, le propriétaire : « entre les scènes c'est trop long, ça manque de rythme » — chaque
+ * temps suit sa voix, une demi-seconde après la fin de sa phrase (1 min 37 en tout au lieu de 1 min 46).)
  */
 export const ETAPES_DEMO = [
   { cle: "matin", ms: 0 },
-  { cle: "passions", ms: 10000 },
-  { cle: "salon", ms: 20000 },
-  { cle: "rire", ms: 28000 },
-  { cle: "desaccord", ms: 39600 },
-  { cle: "defi", ms: 50100 },
-  { cle: "episode", ms: 60100 },
-  { cle: "histoire", ms: 70300 },
-  { cle: "video", ms: 80500 },
-  { cle: "vrai", ms: 91300 },
+  { cle: "passions", ms: 9100 },
+  { cle: "salon", ms: 18500 },
+  { cle: "rire", ms: 25400 },
+  { cle: "desaccord", ms: 35700 },
+  { cle: "defi", ms: 45400 },
+  { cle: "episode", ms: 54700 },
+  { cle: "histoire", ms: 64200 },
+  { cle: "video", ms: 73800 },
+  { cle: "vrai", ms: 84000 },
 ] as const;
 /** La fin : « À toi ! ». */
-export const FIN_DEMO_MS = 106000;
+export const FIN_DEMO_MS = 97000;
 
 /**
  * 🎙 La voix de Pablito : une phrase par temps, et la fin (`public/collection/pablito/demo-<n>.mp3`). Des fichiers fournis
@@ -235,10 +237,17 @@ export const PHRASES_DEMO = {
   // (🎬 le grand final, décidé le 4 décembre 2026 : le lien qui chauffe — une lueur, jamais un chiffre —, le casting,
   // la passion commune, « En vrai » entre adultes, la table, la photo souvenir en figurines, l'épisode fort de la saison)
   casting: "🎬 Son casting",
-  passion: "😂 Humour · leur passion commune",
+  passion: "😂 Humour",
+  passionSous: "leur passion commune",
+  // (ce qu'ils ont partagé, qui vole de l'un à l'autre)
+  partages: ["😂 PTDR !", "⚔️ Qui a raison ?", "🎬 L’épisode", "🫶 Au même moment"],
+  clikme: "clikme",
+  maintenant: "maintenant",
   enVrai: "🎬 Épisode spécial : En vrai",
   conditions: "Entre adultes · dans un lieu public · avec l’accord de chacun",
   propose: "Sa figurine leur propose de se retrouver",
+  // (sa vidéo : là où elle se filme, sa figurine par-dessus, et ses amis qui réagissent comme dans l'appli)
+  reagit: (qui: string) => `${qui} a réagi`,
   jEnSuis: "✓ J’en suis",
   cafe: "📍 Au café, en vrai",
   photo: "En vrai · la bande",

@@ -181,24 +181,28 @@ await p.screenshot({ path: `${D}/bienvenue-demo-7-histoire.png` });
 
 // 8 · sa figurine en vidéo
 await etape(p, "video");
+await p.waitForFunction(() => document.querySelectorAll("[data-reaction-video-demo]").length === 3, null, { timeout: 8000 }).catch(() => null);
+ok((await p.locator("[data-reaction-video-demo]").count()) === 3 && (await p.locator(".s7 .rxl.vu").first().innerText()).includes("Fabiano a réagi"), "elle se filme là où elle est, sa figurine par-dessus ; ses amis réagissent");
+ok(await p.evaluate(() => { const i = document.querySelector("[data-lieu-demo]"); return !!i && i.complete && i.naturalWidth > 0; }), "le lieu où elle se filme : un vrai décor");
+await p.screenshot({ path: `${D}/bienvenue-demo-8-video.png` });
 await p.waitForSelector('[data-video-figurine-demo="postee"]', { timeout: 9000 });
-ok((await p.locator("[data-poster-demo]").innerText()).includes("Postée"), "elle se filme, c'est sa figurine qui parle ; postée dans 🎭 Figurines");
+ok((await p.locator("[data-poster-demo]").innerText()).includes("Postée"), "postée dans 🎭 Figurines");
 
 // 9 · le grand final « En vrai »
 await etape(p, "vrai");
 ok((await phrase(p)) === "Et un jour, la série se vit en vrai.", "« Et un jour, la série se vit en vrai. »");
 await p.waitForSelector('[data-vrai-demo="lien"]', { timeout: 4000 });
-ok((await p.locator(".sV .lien.chaud").count()) === 1 && (await p.locator(".sV .noeud.chaud:not(.centre) small").first().innerText()) === "Fabiano", "le lien avec Fabiano chauffe (une lueur)");
+ok((await p.locator(".sV .coeur.chaud").count()) === 1 && (await p.locator(".sV .membre.vu").count()) === 2 && (await p.locator(".sV .membre.lui small").innerText()) === "Fabiano", "Elodie et Fabiano : ce qu'ils partagent vole de l'un à l'autre, leur cœur grandit (une lueur)");
 await p.waitForSelector('[data-vrai-demo="passion"]', { timeout: 6000 });
-ok((await p.locator(".sV .lien.chaud").count()) === 4 && (await p.locator(".sV .casting").innerText()).trim() === "🎬 Son casting" && (await p.locator(".sV .passion").innerText()).includes("leur passion commune"), "les autres chauffent aussi : son casting, leur passion commune");
+ok((await p.locator(".sV .membre.vu").count()) === 5 && (await p.locator(".sV .casting").innerText()).trim() === "🎬 Son casting" && (await p.locator("[data-neon-demo]").innerText()).includes("leur passion commune"), "la bande se forme (son casting), le néon de leur passion s'allume");
 await p.waitForSelector('[data-vrai-demo="proposition"]', { timeout: 4000 });
 const invit = (await p.locator("[data-invitation-demo]").innerText()).replace(/\s+/g, " ");
 ok(invit.includes("🎬 Épisode spécial : En vrai") && invit.includes("Entre adultes") && invit.includes("lieu public") && invit.includes("l’accord de chacun"), `sa figurine leur propose « En vrai » (${invit.slice(0, 120)}…)`);
-await p.waitForFunction(() => document.querySelectorAll(".sV .tick.vu").length === 4, null, { timeout: 4000 }).catch(() => null);
-ok((await p.locator(".sV .tick.vu").count()) === 4, "chacun touche « J’en suis »");
+await p.waitForFunction(() => document.querySelectorAll(".sV .tampon.vu").length === 4, null, { timeout: 4000 }).catch(() => null);
+ok((await p.locator(".sV .tampon.vu").count()) === 4, "chacun tamponne « J’en suis »");
 await p.screenshot({ path: `${D}/bienvenue-demo-9-en-vrai.png` });
 await p.waitForSelector('[data-vrai-demo="table"]', { timeout: 4000 });
-ok((await p.locator(".sV .attable").count()) === 5, "à la même table, au café");
+ok((await p.locator(".sV .attable").count()) === 5 && (await p.locator(".sV .trinque").count()) === 1, "à la même table, au café : ils trinquent");
 await p.waitForSelector('[data-vrai-demo="photo"]', { timeout: 4000 });
 ok((await p.locator("[data-photo-demo] [data-rond-demo]").count()) === 5 && (await p.locator("[data-photo-demo] img[src*='photo']").count()) === 0, "la photo souvenir : leurs figurines, jamais de vrais visages");
 await p.waitForSelector('[data-vrai-demo="episode"]', { timeout: 4000 });

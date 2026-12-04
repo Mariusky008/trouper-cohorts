@@ -327,11 +327,17 @@ fichiers qu'il fournit, `public/collection/pablito/demo-*.mp3`).
 
 **État de la démo au 4 décembre au soir : codée, en entier** (la PR de la branche `claude/demo-v7-1796392549`). Ce qui
 était « à reprendre » à 15 h 25 est fait :
-- **dix temps, puis la fin** (`ETAPES_DEMO`, `FIN_DEMO_MS` = 106 s) : le matin (0 s), les passions (10 s), **elle prend
-  place dans le salon** (20 s, nouveau : elle touche la vidéo dans le fil, la carte s'ouvre en grand, la salle apparaît
-  dessous, les fauteuils se remplissent un à un, sa figurine tombe dans le sien au milieu, « 🛋️ Elodie prend place »), la
-  vidéo en **grands moments** (28 s), « Ça t'a fait rire ? » (39,6 s), « Qui a raison ? » (50,1 s), l'épisode (60,1 s),
-  Mes moments forts (70,3 s), sa figurine en vidéo (80,5 s), **le grand final « En vrai »** (91,3 s, nouveau), la fin ;
+- **dix temps, puis la fin** (`ETAPES_DEMO`, `FIN_DEMO_MS` = 97 s ; après le premier enregistrement, le propriétaire :
+  « entre les scènes c'est trop long, ça manque de rythme » — chaque temps suit sa voix, une demi-seconde après la fin
+  de sa phrase, et les écrans s'enchaînent plus vite) : le matin (0 s ; la figurine arrive sur « avec sa figurine », à
+  1,5 s), les passions (9,1 s), **elle prend place dans le salon** (18,5 s, nouveau : elle touche la vidéo dans le fil, la
+  carte s'ouvre en grand, la salle apparaît dessous, les fauteuils se remplissent un à un, sa figurine tombe dans le sien
+  au milieu, « 🛋️ Elodie prend place »), la vidéo en **grands moments** (25,4 s), « Ça t'a fait rire ? » (35,7 s), « Qui a
+  raison ? » (45,4 s), l'épisode (54,7 s), Mes moments forts (64,2 s), **sa figurine en vidéo** (73,8 s : elle se filme là
+  où elle est — un vrai décor de l'appli, `public/direct/double/librairie/decor.jpg`, qui bouge comme tenu à la main —,
+  sa figurine par-dessus change d'expression avec ses mots, « Fabiano a réagi 😂 », « Teddy a réagi ❤️ »… arrivent comme
+  dans l'appli et les réactions montent ; le propriétaire : « le background devrait être l'endroit qu'elle filme »),
+  **le grand final « En vrai »** (84 s, nouveau), la fin ;
 - **l'écran 3 en grands moments de l'appli** : Elodie touche, quitte son fauteuil (le fauteuil reste) et grandit au centre,
   sa tête prend la couleur du fou rire (le même `Teinte` que la salle de l'appli, `visage/figurine-vivante.tsx`), son
   aura, « MDR !!! », les émojis qui jaillissent, les autres assombris et penchés vers elle ; puis de retour dans son
@@ -340,19 +346,24 @@ fichiers qu'il fournit, `public/collection/pablito/demo-*.mp3`).
   `lib/direct/grands-moments.ts` (`MOMENTS`). Plus de bulles d'émoji sur les têtes ; la rangée 😂 ❤️ 😱 😠 😢 👏 ;
 - l'écran 1 lisible (la figurine plus petite à droite, la photo du matin à gauche avec sa légende, le texte à droite) ;
   Pablito plus petit, en bas à droite ; plus de badge « Bientôt » à l'écran 7 ;
-- **le grand final** : les quatre autres autour d'elle, reliés par un fil ; le lien avec Fabiano chauffe (« plus leur lien
-  devient fort »), puis les trois autres (« une petite bande se forme ») : « 🎬 Son casting » ; « 😂 Humour · leur passion
-  commune » s'allume (« autour d'une même passion ») ; sa figurine propose « 🎬 Épisode spécial : En vrai » (« Entre
-  adultes · dans un lieu public · avec l'accord de chacun »), chacun touche « ✓ J'en suis » ; « 📍 Au café, en vrai », les
-  cinq figurines à la même table (« en vrai ») ; le flash et la photo souvenir (leurs têtes de figurines, jamais de vrais
-  visages), « En vrai · la bande » ; « ⭐ L'épisode fort de la saison ». **Aucun chiffre** à l'écran (l'essai le vérifie) ;
+- **le grand final, façon story** (refait après le premier enregistrement, le propriétaire : « plus fun et plus
+  moderne ») : Elodie et Fabiano face à face, ce qu'ils ont partagé (« 😂 PTDR ! », « ⚔️ Qui a raison ? », « 🎬
+  L'épisode », « 🫶 Au même moment ») vole de l'un à l'autre et leur cœur grandit (« plus leur lien devient fort ») ; les
+  trois autres arrivent, la bande se forme en selfie de groupe, « 🎬 Son casting » (« une petite bande se forme ») ; le
+  néon « 😂 HUMOUR · leur passion commune » s'allume en grésillant (« autour d'une même passion ») ; l'invitation arrive
+  comme une notification de l'appli, « 🎬 Épisode spécial : En vrai » (« Entre adultes · dans un lieu public · avec
+  l'accord de chacun ») ; chacun tamponne « ✓ J'en suis », confettis ; on bascule au café (« en vrai ») : « 📍 Au café, en
+  vrai », les cinq à la même table, ils trinquent 🥂 ; le flash, la photo souvenir qui tombe (leurs têtes de figurines,
+  jamais de vrais visages), « En vrai · la bande » ; le tampon « ⭐ L'épisode fort de la saison ». **Aucun chiffre** à
+  l'écran (l'essai le vérifie) ;
 - l'essai `scripts/navigateur/bienvenue-demo.mjs` réécrit pour la v7 (chaque temps, les onze voix servies, « Créer ma
   figurine » seulement à la fin).
 
 **La maquette** : l'artifact https://claude.ai/artifact/TJYfGQHgpymBh2VvV2rzx9 n'a pas pu être lu par la session du
 4 décembre au soir (« introuvable ou non partagé »). Les deux temps nouveaux sont codés d'après les points 4 et 5 décidés
-par le propriétaire (le texte ci-dessus) ; il a reçu l'enregistrement de la démo codée. Ses retours vont dans une PR de
-suite.
+par le propriétaire (le texte ci-dessus) ; il a reçu l'enregistrement de la démo codée, ses premiers retours (le rythme,
+la figurine qui arrivait trop tard, l'écran de sa vidéo trop plat, le final à refaire) sont pris dans la même PR, et il a
+reçu le second enregistrement.
 
 **Le lien et l'épisode « En vrai » (le pilier final, validé par le propriétaire le 4 décembre 2026, 15 h 39 ; à faire, après
 la démo et les vrais écrans, avec sa maquette d'abord).** Entre ma figurine et chacune des autres, une **chaleur
