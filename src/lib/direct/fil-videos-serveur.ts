@@ -35,7 +35,7 @@ import { salleDeFigurine } from "./videos-figurines-serveur";
 import { THEME_CAMPS_FIGURINE } from "./camps";
 import { friseDeLaVideo } from "./frise-serveur";
 import { campsDeLaVideo, choisirCamp } from "./camps-serveur";
-import { adversaireDuDuel, bougerDansLaSalle, declinerDuel, duelsDeLaVideo, jouerTourDuel, lancerDuel, salleDuDuel } from "./duel-eclair-serveur";
+import { adversaireDuDuel, bougerDansLaSalle, debatsTermines, declinerDuel, duelsDeLaVideo, jouerTourDuel, lancerDuel, salleDuDuel } from "./duel-eclair-serveur";
 import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { effacerPancarte, pancartesDeLaVideo, planterPancarte, signalerPancarte } from "./pancarte-serveur";
 import { figurineVivante } from "./expressions-figurine-serveur";
@@ -528,6 +528,18 @@ export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "advers
   if (quoi === "bouger") return bougerDansLaSalle(supabase, m, v.id, qui, { id: p.duel, cote: p.cote, coeur: p.coeur, mention: p.mention, pour: p.pour }, new Set(caches), maintenant);
   if (quoi === "lancer") return lancerDuel(supabase, m, video, qui, { contre: p.contre, ouvert: p.ouvert, t: typeof p.t === "number" ? p.t : null }, prevenir, maintenant);
   return jouerTourDuel(supabase, m, video, qui, { id: p.duel, arme: p.arme, texte: p.texte, t: p.t, son: p.son, duree: p.duree }, prevenir, maintenant);
+}
+
+/** ⚔️ (phase 3, lot E2) Les débats terminés hier, sur une vidéo que j'ai vue : la carte « ⚔️ Débat terminé » du fil. */
+export async function debatsDuFil(supabase: Supabase, moi: Habitant, maintenant = Date.now()) {
+  const m = await maisonDeMoi(supabase, moi.id);
+  if (!m) return [];
+  const [prenom, figurine, caches] = await Promise.all([
+    prenomDe(supabase, moi).catch(() => ""),
+    figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null)),
+    mesCaches(supabase, moi.id).catch(() => [] as string[]),
+  ]);
+  return debatsTermines(supabase, m, { q: qui8(moi.id), h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null }, new Set(caches), maintenant);
 }
 
 /** ✍️ Dire un mot pendant la vidéo : dans sa discussion (🌍), à sa seconde. */

@@ -121,7 +121,7 @@ async function prochesDansLesSalons(supabase: Supabase, moi: Habitant, salons: S
  * lectures que le fil « de pièce en pièce », sans les salons ni Autour.
  */
 export async function autourDesVideos(supabase: Supabase, moi: Habitant): Promise<AutourDesVideos> {
-  const [figurine, mienne, humeurs, maisons, surprise, seances, rdv, reactions] = await Promise.all([
+  const [figurine, mienne, humeurs, maisons, surprise, seances, rdv, reactions, debats] = await Promise.all([
     silhouetteDuFil(supabase, moi.id).catch(() => null),
     humeurDuJour(supabase, moi.id).catch(() => null),
     humeursDesProches(supabase, moi, QUOI_DE_NEUF_MAX).catch(() => [] as ProcheHumeurFil[]),
@@ -134,6 +134,8 @@ export async function autourDesVideos(supabase: Supabase, moi: Habitant): Promis
       .catch(() => null),
     // (☀️ 30 novembre 2026 : en haut de « Quoi de neuf ? », les réactions du moment)
     import("./fil-videos-serveur").then((x) => x.reactionsDuMoment(supabase, moi)).catch(() => [] as ReactionDuMoment[]),
+    // (⚔️ phase 3, lot E2 : les débats terminés hier, sur une vidéo que j'ai vue)
+    import("./fil-videos-serveur").then((x) => x.debatsDuFil(supabase, moi)).catch(() => []),
   ]);
   const h = humeurDe(mienne);
   return {
@@ -143,6 +145,7 @@ export async function autourDesVideos(supabase: Supabase, moi: Habitant): Promis
     ...(surprise ? { surprise } : {}),
     seances,
     rdv: rdv ?? null,
+    ...(debats.length ? { debats } : {}),
   };
 }
 

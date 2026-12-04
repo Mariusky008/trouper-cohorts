@@ -15,6 +15,7 @@
  *
  * FICHIER PARTAGÉ (l'écran et le serveur).
  */
+import type { DebatTermine } from "./episode-duel";
 import type { VideoFigurine } from "./videos-figurines";
 import type { DuelVu } from "./duel-eclair";
 import type { Frise } from "./frise";
@@ -367,9 +368,11 @@ export type AutourDesVideos = {
   surprise?: { genre: "cadeau" | "toc"; prenom: string };
   seances: SeanceFil[];
   rdv: PropositionGroupe | null;
+  /** ⚔️ (phase 3, lot E2) les débats terminés hier, sur une vidéo que j'ai vue : leur épisode */
+  debats?: DebatTermine[];
 };
-/** Une carte du fil : une vidéo, la séance d'un proche, ou un rendez-vous de Mes groupes. */
-export type ElementDuFil = { sorte: "video"; c: CarteVideo } | { sorte: "seance"; s: SeanceFil } | { sorte: "rdv"; p: PropositionGroupe };
+/** Une carte du fil : une vidéo, la séance d'un proche, un rendez-vous de Mes groupes, ou un débat terminé. */
+export type ElementDuFil = { sorte: "video"; c: CarteVideo } | { sorte: "seance"; s: SeanceFil } | { sorte: "rdv"; p: PropositionGroupe } | { sorte: "debat"; d: DebatTermine };
 /** Combien de séances de ses proches au plus dans le fil. */
 export const SEANCES_DANS_LE_FIL = 3;
 
@@ -378,8 +381,10 @@ export const SEANCES_DANS_LE_FIL = 3;
  * (une invitation en premier), puis le rendez-vous ; le premier après la première vidéo — le fil s'ouvre toujours sur une
  * vidéo qui joue —, puis un toutes les trois vidéos. Ce qui ne trouve pas de place vient à la fin.
  */
-export function filAvecAutour(cartes: CarteVideo[], seances: SeanceFil[], rdv: PropositionGroupe | null): ElementDuFil[] {
+export function filAvecAutour(cartes: CarteVideo[], seances: SeanceFil[], rdv: PropositionGroupe | null, debats: DebatTermine[] = []): ElementDuFil[] {
   const autour: ElementDuFil[] = [
+    // (⚔️ lot E2 : les débats d'hier d'abord, ils ne reviennent pas)
+    ...debats.map((d): ElementDuFil => ({ sorte: "debat", d })),
     ...[...seances]
       .sort((a, b) => Number(Boolean(b.invite)) - Number(Boolean(a.invite)))
       .slice(0, SEANCES_DANS_LE_FIL)

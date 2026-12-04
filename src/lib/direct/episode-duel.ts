@@ -79,6 +79,15 @@ export function ouEnEst(plans: readonly PlanEpisode[], t: number): { i: number; 
 /** L'instant (secondes) où commence le plan `i`. */
 export const debutDuPlan = (plans: readonly PlanEpisode[], i: number) => plans.slice(0, Math.max(0, i)).reduce((n, p) => n + p.duree, 0);
 
+/** ⚔️ (lot E2) Un débat terminé hier, pour la carte du fil : le duel, sa salle à 21 h, la vidéo. */
+export type DebatTermine = { titre: string; duel: DuelVu; salle: SalleDuel };
+
+/** Les prénoms de ceux qui étaient dans la salle (pas moi, pas les joueurs), deux au plus ; jamais un nombre. */
+export function etaientLa(s: Pick<SalleDuel, "tribunes">): { prenoms: string[]; autres: boolean } {
+  const l = [...s.tribunes.a, ...s.tribunes.b].filter((x) => !x.moi);
+  return { prenoms: l.slice(0, 2).map((x) => x.prenom), autres: l.length > 2 };
+}
+
 /** Le titre de l'épisode : la question du camp. */
 export const titreDeLEpisode = (d: Pick<DuelVu, "question">) => d.question;
 
@@ -98,4 +107,11 @@ export const PHRASES_EPISODE = {
   leDuel: "⚔️ Le duel",
   suite: "Passer à la suite",
   fermer: "Fermer l’épisode",
+  // (⚔️ lot E2 : la carte du fil)
+  termine: "⚔️ Débat terminé",
+  hierSoir: "hier soir, 21 h",
+  duree: (s: number) => `Épisode · ${minuteFrise(s)}`,
+  regarder: "▶ Regarder l’épisode",
+  etaientLa: (prenoms: string[], autres: boolean) =>
+    !prenoms.length ? "" : autres ? `${prenoms.join(", ")} et d’autres étaient dans la salle` : prenoms.length === 2 ? `${prenoms[0]} et ${prenoms[1]} étaient dans la salle` : `${prenoms[0]} était dans la salle`,
 } as const;

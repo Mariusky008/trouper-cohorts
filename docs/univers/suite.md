@@ -237,7 +237,7 @@ Décidé avec la maquette : le passage est un plan « le passage à 1:14 » **sa
 | Lot | Ce que c'est | État |
 | --- | --- | --- |
 | E1 | L'épisode dans l'appli : après 21 h, « ▶ L'épisode · 0:39 » sur la scène du duel ; plein écran en 9:16, il se lance tout seul comme une story (le générique, le passage, le tour du défié puis du lanceur, la salle qui bascule, le verdict et ses mentions) ; un toucher passe au plan suivant ; « ↻ Revoir », « ⚔️ Le duel ». `episode-duel.ts`, `episode-duel.tsx` | en cours |
-| E2 | La carte « ⚔️ Débat terminé » dans le fil, le lendemain, chez ceux qui ont vu la vidéo | à faire |
+| E2 | La carte « ⚔️ Débat terminé » dans le fil, le lendemain, chez ceux qui ont vu la vidéo (leur fiche de la salle) et chez les deux joueurs : la vignette (la question, « Léa ⚔️ Hugo », le verdict), « Tom et Sam étaient dans la salle », « ▶ Regarder l'épisode ». Au second tour, le duel est noté dans `decouvrir/duels/<maison>/jours/<jour>.json` ; la liste d'hier est gardée six heures par serveur | en cours |
 | E3 | L'étagère « ⭐ Mes moments forts » dans Ma maison, les épisodes rangés par paire (« Léa et Hugo · 3 épisodes · 🔒 vous deux ») | à faire |
 | E4 | L'accord des deux joueurs : la case à l'acceptation du duel ; sans accord, la silhouette sans voix ; 15-17 ans : jamais la voix de l'autre dehors | à faire |
 | E5 | La vidéo verticale (faite sur le téléphone) et sa carte « J'ai fait basculer la salle ! · Et toi, tu serais dans quelle tribune ? » | à faire |

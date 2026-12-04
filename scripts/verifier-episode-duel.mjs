@@ -57,6 +57,15 @@ ok(E.ouEnEst(plans, 7).i === 2 && E.ouEnEst(plans, 7).part === 0, "à 7 s : le t
 ok(E.ouEnEst(plans, 100).fini && E.ouEnEst(plans, 100).i === 5, "après la fin : le verdict reste");
 ok(E.debutDuPlan(plans, 3) === 20.4, "le tour de Léa commence à 20,4 s");
 
+// ⚔️ (lot E2) la carte du fil : ceux qui étaient dans la salle, des prénoms, jamais un nombre
+const sp = (prenom, moi = false) => ({ q: prenom, prenom, figurine: null, moi });
+const la = E.etaientLa({ tribunes: { a: [sp("Tom"), sp("Moi", true)], b: [sp("Sam"), sp("Inès")] } });
+ok(la.prenoms.join() === "Tom,Sam" && la.autres, "deux prénoms au plus (pas moi), et « d'autres »");
+ok(E.PHRASES_EPISODE.etaientLa(la.prenoms, la.autres) === "Tom, Sam et d’autres étaient dans la salle", "« Tom, Sam et d’autres étaient dans la salle »");
+ok(E.PHRASES_EPISODE.etaientLa(["Tom", "Sam"], false) === "Tom et Sam étaient dans la salle", "« Tom et Sam étaient dans la salle »");
+ok(E.PHRASES_EPISODE.etaientLa(["Tom"], false) === "Tom était dans la salle", "« Tom était dans la salle »");
+ok(E.PHRASES_EPISODE.etaientLa([], false) === "", "personne d'autre : rien");
+
 const P = E.PHRASES_EPISODE;
 ok(P.ouvrir(39) === "▶ L’épisode · 0:39", "« ▶ L’épisode · 0:39 »");
 ok(P.preuve("Léa", 76) === "⏪ La preuve de Léa : 3 s à 1:16", "« ⏪ La preuve de Léa : 3 s à 1:16 »");

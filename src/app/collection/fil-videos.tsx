@@ -89,6 +89,7 @@ const HABITUES_K = HABITUES.map((h) => h.k);
 import type { ExpressionVisage } from "@/lib/direct/visage-essai";
 import { PHRASES_CAMPS, finDeLaVideo, type CampsVus } from "@/lib/direct/camps";
 import { DuelsDuCamp, PropositionDuel, SceneDuel } from "./duel-eclair";
+import { CarteDebat } from "./episode-duel";
 import { PHRASES_DUEL, duelDuLien, type DuelVu } from "@/lib/direct/duel-eclair";
 import { PANCARTE, PHRASES_PANCARTE, quandPlantee, type PancarteVue } from "@/lib/direct/pancarte";
 import { PHRASES_MOTS as PMOTS, type MotDeQuelquun } from "@/lib/direct/mots-video";
@@ -316,7 +317,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       if (fini || !a) return;
       setAutour(a);
       // (les séances sont en direct : jamais gardées)
-      ecrireMemoire(MEMOIRE_AUTOUR_VIDEOS, { ...a, seances: [] });
+      ecrireMemoire(MEMOIRE_AUTOUR_VIDEOS, { ...a, seances: [], debats: [] });
     });
     return () => {
       fini = true;
@@ -568,7 +569,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   }, [ongletFigurines, versFigurine, figurines]);
   const cartes = useMemo(() => (fil?.cartes ?? []).filter((c) => filtre === "tout" || c.theme === filtre), [fil, filtre]);
   // (🧭 lot FV4 : les séances de ses proches et un rendez-vous, entre les vidéos — dans « Tout » seulement)
-  const elementsDuJour = useMemo<ElementDuFil[]>(() => (filtre === "tout" && fil ? filAvecAutour(cartes, autour?.seances ?? [], autour?.rdv ?? null) : cartes.map((c) => ({ sorte: "video", c }))), [cartes, autour, filtre, fil]);
+  const elementsDuJour = useMemo<ElementDuFil[]>(() => (filtre === "tout" && fil ? filAvecAutour(cartes, autour?.seances ?? [], autour?.rdv ?? null, autour?.debats ?? []) : cartes.map((c) => ({ sorte: "video", c }))), [cartes, autour, filtre, fil]);
   // 🎭 (lot F4 du fil des figurines) au début, tant que l'onglet a peu de vidéos, une vidéo de figurine toutes les trois
   // vidéos du jour (sa vignette seulement : rien ne se télécharge avant d'ouvrir l'onglet)
   const elements = useMemo<(ElementDuFil | { sorte: "figurine"; v: VideoFigurine })[]>(() => {
@@ -774,6 +775,8 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
             <CarteSeance key={`s:${x.s.cle}`} s={x.s} rejoindre={rejoindre} />
           ) : x.sorte === "rdv" ? (
             <CarteRdv key={`r:${x.p.id}`} p={x.p} confirmer={confirmerRdv} />
+          ) : x.sorte === "debat" ? (
+            <CarteDebat key={`d:${x.d.duel.id}`} d={x.d} />
           ) : (
             <Carte
               key={x.c.id}

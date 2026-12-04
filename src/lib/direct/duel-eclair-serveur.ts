@@ -5,6 +5,8 @@
  * - `decouvrir/duels/<maison>/<vidéo>/<id>.json` = le duel (`DuelEclair`, plus les `h` des joueurs, jamais envoyés) ;
  *   ceux d'une vidéo sont relus au plus toutes les 30 s par serveur (un changement l'oublie sur ce serveur) ;
  * - `<h>/duels.json` = { l: [{ id, m, video, titre, role, le }] } : mes duels, et les défis qu'on m'a lancés ;
+ * - 🎬 (phase 3, lot E2) `decouvrir/duels/<maison>/jours/<jour>.json` = { l: [{ video, id, le }] } : les duels de ce jour
+ *   dont les deux tours sont joués (écrit au second tour), pour la carte « ⚔️ Débat terminé » du lendemain ;
  * - 🎙 (lot D3) `decouvrir/duels/<maison>/<vidéo>/son/<id>-<a|b>.<ext>` : la voix d'un tour, lue par une adresse signée
  *   (une heure). Elle est transcrite à l'envoi (la transcription du talkie, dans ses 40 par jour) : ses sous-titres, tels
  *   quels ; un mot interdit, et on propose de la refaire.
@@ -17,11 +19,13 @@
  */
 import { randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
-import { jourParis } from "@/lib/jour-paris";
+import { jourAvant, jourParis } from "@/lib/jour-paris";
 import { SEAU_FIGURINES, deposer, ecrireJson, lireJson, prochesDe, signer } from "./ma-figurine-serveur";
 import { motInterdit } from "./mots-interdits";
 import { sonDe, transcrireDuJour } from "./talkie-serveur";
 import { oublier, souvenu } from "./memoire-courte";
+import { saFicheVue } from "./salons-ouverts-serveur";
+import type { DebatTermine } from "./episode-duel";
 import { fichesDeLaVideo, type FicheCamp } from "./camps-serveur";
 import { campValide, campsDuTheme } from "./camps";
 import type { MaisonSalons } from "./salons-ouverts";
@@ -255,6 +259,8 @@ export async function jouerTourDuel(
   }
   d.tours = [...d.tours.filter((x) => x.de !== role), tour];
   if (!(await ecrireDuel(supabase, m, d))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+  // 🎬 (phase 3, E2) les deux tours joués : le duel aura son épisode, on le note pour le fil du lendemain
+  if (d.b && d.tours.some((x) => x.de === "a") && d.tours.some((x) => x.de === "b")) await noterDuelDuJour(supabase, m, d, maintenant).catch(() => undefined);
   if (role === "b") {
     await noterDansMesDuels(supabase, moi.h, { id: d.id, m, video: v.id, titre: v.titre, role: "b", le: maintenant });
     // (à celui qui a lancé : son tour, le seul)
@@ -452,4 +458,41 @@ export async function bougerDansLaSalle(
   if (!(await ecrireJson(supabase, chemin, place))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   oublier(cleSalle(m, video, d.id));
   return salleDuDuel(supabase, m, video, d.id, moi, caches, maintenant);
+}
+
+// ═══ 🎬 LE LENDEMAIN, « ⚔️ DÉBAT TERMINÉ » DANS LE FIL (phase 3, lot E2) ═══
+// Décidé le 4 décembre 2026 avec la maquette : la carte arrive le lendemain chez ceux qui ont vu la vidéo (leur fiche de
+// la salle de la vidéo), et chez les deux joueurs. Les duels d'hier ne bougent plus : leur liste est gardée six heures.
+type JourDesDuels = { l?: { video: string; id: string; le: number }[] };
+const cheminJour = (m: MaisonSalons, jour: string) => `decouvrir/duels/${m}/jours/${jour}.json`;
+const DEBATS = { parJour: 200, lus: 8, montres: 2 } as const;
+
+async function noterDuelDuJour(supabase: Supabase, m: MaisonSalons, d: DuelEclair, maintenant: number) {
+  const j = await lireJson<JourDesDuels>(supabase, cheminJour(m, d.jour)).catch(() => ({}) as JourDesDuels);
+  const l = (Array.isArray(j.l) ? j.l : []).filter((x) => x.id !== d.id);
+  await ecrireJson(supabase, cheminJour(m, d.jour), { l: [{ video: d.video, id: d.id, le: maintenant }, ...l].slice(0, DEBATS.parJour) });
+}
+
+/** ⚔️ Les débats terminés hier que j'ai vus (ou joués) : leur épisode, pour le fil. */
+export async function debatsTermines(supabase: Supabase, m: MaisonSalons, moi: Qui, caches: Set<string>, maintenant = Date.now()): Promise<DebatTermine[]> {
+  const hier = jourAvant(jourParis(new Date(maintenant)), 1);
+  const jour = await souvenu(`debats:${m}:${hier}`, 6 * 3600_000, () => lireJson<JourDesDuels>(supabase, cheminJour(m, hier)).catch(() => ({}) as JourDesDuels));
+  const candidats = (Array.isArray(jour.l) ? jour.l : []).sort((a, b) => b.le - a.le).slice(0, DEBATS.lus);
+  const lus = await Promise.all(
+    candidats.map(async (x) => {
+      const d = await lireDuel(supabase, m, x.video, x.id).catch(() => null);
+      if (!d?.b || d.refuse || d.jour !== hier || caches.has(d.a.q) || caches.has(d.b.q)) return null;
+      const joueur = d.a.q === moi.q || d.b.q === moi.q;
+      if (!joueur && !(await saFicheVue(supabase, m, d.video, moi.q).catch(() => null))) return null;
+      return d;
+    }),
+  );
+  const gardes = lus.filter((d): d is DuelGarde => d !== null).slice(0, DEBATS.montres);
+  const l = await Promise.all(
+    gardes.map(async (g): Promise<DebatTermine | null> => {
+      const [{ salle }, duel] = await Promise.all([salleDuDuel(supabase, m, g.video, g.id, moi, caches, maintenant), avecLesVoix(supabase, vu(sansH(g), moi.q, null, maintenant))]);
+      return salle?.resultat ? { titre: g.titre, duel, salle } : null;
+    }),
+  );
+  return l.filter((x): x is DebatTermine => x !== null);
 }

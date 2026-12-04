@@ -45,6 +45,8 @@ const v = (id, titre) => ({ id, titre, chaine: "La chaîne d’essai", duree: 8,
 const VID = "dUelNav0001";
 for (const t of ["foot", "series", "musique", "jeux", "tele", "humour", "cuisine", "mode", "manga", "animaux", "revisions", "parents"])
   await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: t === "humour" ? [v(VID, "Le chat et le piano")] : [], le: maintenant });
+// (⚔️ lot E2 : la liste des duels d'hier, posée avant la première lecture du fil — ce serveur la garde six heures)
+await json(`decouvrir/duels/adultes/jours/${parisDu(Date.now() - 86_400_000)}.json`, { l: [{ video: VID, id: "hier00duel01", le: Date.now() }] });
 const appel = async (x, chemin, corps) => {
   const r = await fetch(`${BASE}${chemin}`, corps ? { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${x.jeton}` }, body: JSON.stringify(corps) } : { headers: { cookie: `clikme_habitant=${x.jeton}` } });
   return { statut: r.status, ...((await r.json().catch(() => ({}))) ?? {}) };
@@ -318,6 +320,22 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok(await attendre(async () => (await ep.getAttribute("data-plan")) === "generique"), "↻ Revoir : depuis le début");
   await pL.locator("[data-retour-duel]").click();
   ok(await attendre(async () => (await ep.count()) === 0 && (await pL.locator("[data-scene-duel]").count()) === 1), "⚔️ Le duel : retour sur la scène");
+
+  // ⚔️ (lot E2) le lendemain, dans le fil : « ⚔️ Débat terminé »
+  const autourL = (await appel(LEA, "/api/direct/fil-videos?autour=1")).autour;
+  ok(autourL?.debats?.[0]?.duel?.id === idH && autourL.debats[0].salle?.resultat?.bascule === "b", "Léa (une des joueuses) : le débat d'hier dans ce qui vit autour du fil");
+  await pL.goto(`${BASE}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+  await fermerPablito(pL, "#o-decouvrir");
+  const carteD = pL.locator(`[data-debat="${idH}"]`);
+  ok(await attendre(async () => (await carteD.count()) === 1, 30000), "la carte « ⚔️ Débat terminé » dans le fil");
+  ok(/⚔️ Débat terminé/.test(await texte(carteD)) && /La salle a basculé chez Léa/i.test(await texte(carteD.locator("[data-verdict-debat]"))), "… « La salle a basculé chez Léa »");
+  ok(/(Inès|Nour|Zoé|Paul|Tom).* dans la salle/.test(await texte(carteD.locator("[data-etaient-la]"))), `… « ${await texte(carteD.locator("[data-etaient-la]"))} »`);
+  ok(!/\d/.test((await texte(carteD)).replace(/21 h|0:\d\d/g, "")), "… jamais un chiffre (sauf l'heure et la durée)");
+  await carteD.scrollIntoViewIfNeeded();
+  await pL.screenshot({ path: `${D}/duel-11-debat-termine.png` });
+  await carteD.locator("[data-regarder-debat]").click();
+  ok(await attendre(async () => (await pL.locator(`[data-episode-duel="${idH}"]`).getAttribute("data-plan").catch(() => "")) === "generique", 5000), "« ▶ Regarder l’épisode » : il se lance");
+  await pL.locator("[data-fermer-episode]").click();
 
   const r4 = await appel(LEA, "/api/direct/activite");
   ok(!(r4.duels ?? []).length, "Activité : plus d'invitation");

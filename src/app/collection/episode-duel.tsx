@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MENTIONS_DUEL, type CoteDuel, type DuelVu, type SalleDuel, type SpectateurDuel } from "@/lib/direct/duel-eclair";
-import { PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, ouEnEst, plansDeLEpisode, titreDeLEpisode } from "@/lib/direct/episode-duel";
+import { PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, etaientLa, ouEnEst, plansDeLEpisode, titreDeLEpisode, type DebatTermine } from "@/lib/direct/episode-duel";
 import { minuteFrise } from "@/lib/direct/frise";
 
 function Tete({ src, prenom, taille, classe }: { src: string | null; prenom: string; taille: number; classe?: string }) {
@@ -33,6 +33,76 @@ export function BoutonEpisode({ duel, salle, onOuvrir }: { duel: DuelVu; salle: 
     </button>
   );
 }
+
+/**
+ * ⚔️ (lot E2) La carte « ⚔️ Débat terminé » du fil, le lendemain, chez ceux qui ont vu la vidéo : la vignette de
+ * l'épisode (la question, « Léa ⚔️ Hugo », le verdict), ceux qui étaient dans la salle (des prénoms, jamais un nombre),
+ * « ▶ Regarder l'épisode ».
+ */
+export function CarteDebat({ d }: { d: DebatTermine }) {
+  const [ouvert, setOuvert] = useState(false);
+  const plans = plansDeLEpisode(d.duel, d.salle);
+  const r = d.salle.resultat;
+  if (!plans.length || !r || !d.duel.b) return null;
+  const prenomDe = (c: CoteDuel) => (c === "a" ? d.duel.a.prenom : d.duel.b!.prenom);
+  const la = etaientLa(d.salle);
+  const tetes = [...d.salle.tribunes.a, ...d.salle.tribunes.b].filter((x) => !x.moi).slice(0, 4);
+  return (
+    <article className="fv-carte fv-autour" data-autour="debat" data-debat={d.duel.id}>
+      <style>{STYLES_CARTE}</style>
+      <header className="fv-tete">
+        <span className="fv-direct">{P.termine}</span>
+        <small>{P.hierSoir}</small>
+      </header>
+      <button type="button" className="ep-vignette" data-ouvrir-debat onClick={() => setOuvert(true)} aria-label={`${P.regarder} · ${titreDeLEpisode(d.duel)}`}>
+        <i className="ep-coin c1" aria-hidden="true" />
+        <i className="ep-coin c2" aria-hidden="true" />
+        <i className="ep-coin c3" aria-hidden="true" />
+        <i className="ep-coin c4" aria-hidden="true" />
+        <b className="ep-v-titre">{titreDeLEpisode(d.duel)}</b>
+        <span className="ep-v-vs">{P.vs(d.duel.a.prenom, d.duel.b.prenom)}</span>
+        <span className="ep-v-verdict" data-verdict-debat={r.bascule}>
+          {r.bascule === "egal" ? P.egal : P.basculeChez(prenomDe(r.bascule))}
+        </span>
+        <span className="ep-v-duree">{P.duree(dureeDeLEpisode(plans))}</span>
+      </button>
+      <div className="fv-autour-bas">
+        {la.prenoms.length > 0 && (
+          <p className="ep-v-la" data-etaient-la>
+            <span className="ep-v-tetes" aria-hidden="true">
+              {tetes.map((x) => (
+                <Tete key={x.q} src={x.figurine} prenom={x.prenom} taille={26} />
+              ))}
+            </span>
+            {P.etaientLa(la.prenoms, la.autres)}
+          </p>
+        )}
+        <button type="button" className="fv-bouton" data-regarder-debat onClick={() => setOuvert(true)}>
+          {P.regarder}
+        </button>
+      </div>
+      {ouvert && <EpisodeDuel duel={d.duel} salle={d.salle} onFermer={() => setOuvert(false)} />}
+    </article>
+  );
+}
+
+const STYLES_CARTE = `
+.ep-vignette{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:calc(100% - 24px);margin:0 12px;min-height:280px;padding:28px 18px 64px;box-sizing:border-box;border:0;border-radius:20px;background:radial-gradient(circle at 25% 60%,rgba(245,162,58,.3),transparent 60%),#120c09;color:#fff4e6;font:inherit;text-align:center;cursor:pointer}
+.ep-vignette .ep-coin{position:absolute;border:0 solid #ff2e9a;pointer-events:none;top:10px;left:10px;right:auto;bottom:auto;width:16px;height:16px}
+.ep-vignette .ep-coin.c1{border-top-width:3px;border-left-width:3px}
+.ep-vignette .ep-coin.c2{left:auto;right:10px;border-top-width:3px;border-right-width:3px}
+.ep-vignette .ep-coin.c3{top:auto;bottom:10px;border-bottom-width:3px;border-left-width:3px}
+.ep-vignette .ep-coin.c4{top:auto;left:auto;bottom:10px;right:10px;border-bottom-width:3px;border-right-width:3px}
+.ep-v-titre{font-size:clamp(28px,9vw,42px);line-height:1.02;font-weight:900;text-transform:uppercase;overflow-wrap:anywhere}
+.ep-v-vs{font-weight:700;font-size:15px}
+.ep-v-verdict{font-size:20px;line-height:1.1;font-weight:900;text-transform:uppercase;color:#f6b54b}
+.ep-v-duree{position:absolute;left:14px;bottom:16px;padding:6px 10px;border-radius:999px;background:rgba(18,12,9,.85);font-size:12px;font-weight:700}
+.ep-v-la{display:flex;align-items:center;gap:10px}
+.ep-v-tetes{display:inline-flex;padding-left:8px}
+.ep-v-tetes .ep-tete{display:inline-grid;place-items:center;flex:none;border-radius:50%;overflow:hidden;background:#3a2433;color:#fff4e6;margin-left:-8px;box-shadow:0 0 0 2px #140910}
+.ep-v-tetes .ep-tete img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.ep-v-tetes .ep-tete b{font-size:50%}
+`;
 
 export function EpisodeDuel({ duel, salle, onFermer }: { duel: DuelVu; salle: SalleDuel; onFermer: () => void }) {
   const plans = plansDeLEpisode(duel, salle);
