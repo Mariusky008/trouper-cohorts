@@ -352,9 +352,16 @@ dans une seule PR :**
    s'ouvre en grand et la salle apparaît dessous, les fauteuils se remplissent, sa figurine prend sa place. Faire d'abord ce
    temps dans la maquette (même adresse), puis dans le code ; les numéros des voix suivantes se décalent (renommer les
    fichiers ou ajouter l'entrée dans `VOIX_DEMO`) ;
-5. **ajouté le 4 décembre, 15 h 39 : à l'écran 7 (Mes moments forts / son histoire), une promesse au futur**, sans scène
-   de plus : la lueur du lien Elodie-Fabiano qui chauffe à côté de leur série, et la phrase « Et un jour, la série se vit en
-   vrai. » marquée « Bientôt » (voir « Le lien » plus bas) ; d'abord dans la maquette, puis dans le code ;
+5. **le grand final, décidé le 4 décembre, 15 h 40** (l'appli ne sortira qu'une fois tout fait, donc ce n'est plus une
+   promesse « Bientôt ») : **une vraie scène avant l'invitation**, d'abord dans la maquette, puis dans le code. Le lien
+   Elodie-Fabiano qui chauffe (une lueur, jamais un chiffre), Teddy, Kilian et Aurelia qui chauffent aussi : le casting se
+   forme (4-5 figurines autour d'Elodie) ; leur passion commune s'allume (l'humour) ; la figurine d'Elodie propose
+   « 🎬 Épisode spécial : En vrai » (entre adultes, lieu public, l'accord de chacun : chacun touche « J'en suis ») ; la
+   rencontre (les figurines s'assoient à la même table, puis la photo souvenir du groupe, des figurines, jamais de vrais
+   visages) ; l'épisode souvenir se range en tête de « Mes moments forts », « l'épisode fort de la saison ». Phrase de
+   Pablito proposée au propriétaire (sa voix à générer, `demo-vrai.mp3`) : « Plus ils partagent de moments, plus leur lien
+   devient fort. Et quand une petite bande se forme autour d'une même passion, leur figurine leur propose de se retrouver…
+   en vrai. » ;
 6. ouvrir la PR, la fusionner dès la CI verte (son oui est acquis).
 
 **Le lien et l'épisode « En vrai » (le pilier final, validé par le propriétaire le 4 décembre 2026, 15 h 39 ; à faire, après
