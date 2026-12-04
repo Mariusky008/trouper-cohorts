@@ -394,6 +394,22 @@ vrai » attendra ; le chat commun à cinq rejoint le pilier ci-dessous. Ordre : 
 validée, puis les voix, puis le code, en réutilisant les briques de la version longue (la salle en grands moments, le
 salon, la figurine sur un vrai décor, le final façon story).
 
+**La maquette de l'intro (4 décembre au soir) : https://claude.ai/artifact/WfWh2GezWhg1b8guKenfZM**, version 3, jouable,
+avec les voix du propriétaire (« 🔊 Avec le son »), environ 48 s. Ses retours, pris un à un : une seule histoire dans les vrais
+écrans de l'appli, enchaînée par un doigt (le fil qu'on scrolle, quatre vidéos, on s'arrête, on voit qui est dans la salle,
+« Entrer ») ; dans le salon, les **vrais grands moments de l'appli** (`univers/salons/grand-moment.tsx` : la figurine
+quitte son fauteuil, grossit au centre, aura, tête colorée, bulle de BD, émojis ; « J'ADORE !! » pour toi, « LA HONTE !!! »
+pour Fabiano, la pièce tremble) ; « Fabiano te lance un duel », les fauteuils disparaissent, les autres en miniature en
+bas, les deux au centre (comme sa photo), la jauge VS, la salle vote ; **pas de montage** : ClikMe sort les trois meilleurs
+moments, ils se rangent dans « ÉPISODE » (comme sa seconde photo), partage WhatsApp, les potes votent, le compteur monte ;
+le **baromètre dans l'onglet « Mes groupes »** (jets d'émojis à chaque duel, rire, épisode, soutien ; rayons qui chauffent
+avec des étincelles ; le fond passe du froid au brûlant ; onde de choc, confettis ; « 🔥 Ta bande ») ; le **générique de
+la bande façon série** (chacun surgit avec son prénom, « TOI » en dernier, « LA BANDE ») ; au café chacun vit à son rythme
+(expressions, répliques, tchin, selfie) ; la fin : « Tu ne regarderas plus jamais tes vidéos préférées de la même
+manière… Crée ta figurine et lance-toi. » Les voix : `voix/1..6.mp3` de la maquette (1 fil, 2 salon et duel, 3 « pas
+besoin de faire un montage… », 4 baromètre, 5 « en vrai… une série », 6 la fin) ; les textes exacts des voix 2 et 4 sont
+à demander au propriétaire (plus courts que ceux écrits ici). Prochaine étape : son avis sur la version 3, puis le code.
+
 **Le lien et l'épisode « En vrai » (le pilier final, validé par le propriétaire le 4 décembre 2026, 15 h 39 ; à faire, après
 la démo et les vrais écrans, avec sa maquette d'abord).** Entre ma figurine et chacune des autres, une **chaleur
 réciproque**. Elle monte surtout quand on fait des choses ensemble : un « Qui a raison ? » l'un contre l'autre ou côte à
