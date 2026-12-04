@@ -230,6 +230,20 @@ Réglages décidés : réactions gardées 90 jours, duels un an.
 | D4 | La salle qui traverse : chaque spectateur est dans une tribune (au départ celle de son camp, sinon il choisit), « 🚶 Passer chez Léa » jusqu'à 21 h ; « 🚶 Tom passe chez Léa » pour la salle ; la lumière de la scène penche vers la tribune la plus pleine ; des têtes, jamais de chiffres. « ❤️ à Léa » : à un joueur précis, indépendant de la tribune, des visages sous le joueur ; le nombre, seulement à lui. Les joueurs ne traversent pas et ne se donnent pas de ❤️. Relue à l'ouverture et après chaque geste (rien ne se relit tout seul). Fichiers `decouvrir/duels/<maison>/<vidéo>/salle-<id>/<q>.json` | fait (#422) |
 | D5 | 21 h, le résultat, calculé à la lecture (sans cron) : « 🏁 À 21 h, la salle a basculé chez Léa » (la tribune la plus pleine, ou « restée partagée »). Trois mentions données par les spectateurs jusqu'à 21 h, à l'un ou l'autre joueur : 😂 le plus drôle, 🎯 le plus convaincant, 🤝 le plus fair-play ; à qui en a reçu le plus, les deux à égalité. Pour le joueur seul : « 👀 4 personnes ont vu ton duel · personne d'autre ne voit ce chiffre » (une visite = une fiche dans la salle) et ceux qu'il a fait traverser. Les joueurs ne donnent pas de mention | fait (#423) |
 
+### 4.4 Phase 3, le faire voir (maquette validée le 4 décembre 2026, https://claude.ai/artifact/4jHD4QgfBsDCP3GreZobe2)
+
+Décidé avec la maquette : le passage est un plan « le passage à 1:14 » **sans l'image de la vidéo** (les droits) ; une voix n'est jamais coupée (l'épisode peut dépasser 45 s) ; celui qui n'a pas donné son accord est en silhouette, sans sa voix, ses sous-titres gardés ; la carte « ⚔️ Débat terminé » arrive le lendemain chez ceux qui ont vu la vidéo.
+
+| Lot | Ce que c'est | État |
+| --- | --- | --- |
+| E1 | L'épisode dans l'appli : après 21 h, « ▶ L'épisode · 0:39 » sur la scène du duel ; plein écran en 9:16, il se lance tout seul comme une story (le générique, le passage, le tour du défié puis du lanceur, la salle qui bascule, le verdict et ses mentions) ; un toucher passe au plan suivant ; « ↻ Revoir », « ⚔️ Le duel ». `episode-duel.ts`, `episode-duel.tsx` | en cours |
+| E2 | La carte « ⚔️ Débat terminé » dans le fil, le lendemain, chez ceux qui ont vu la vidéo | à faire |
+| E3 | L'étagère « ⭐ Mes moments forts » dans Ma maison, les épisodes rangés par paire (« Léa et Hugo · 3 épisodes · 🔒 vous deux ») | à faire |
+| E4 | L'accord des deux joueurs : la case à l'acceptation du duel ; sans accord, la silhouette sans voix ; 15-17 ans : jamais la voix de l'autre dehors | à faire |
+| E5 | La vidéo verticale (faite sur le téléphone) et sa carte « J'ai fait basculer la salle ! · Et toi, tu serais dans quelle tribune ? » | à faire |
+| E6 | Le lien qui mène au duel : choisir sa tribune sans compte (en silhouette), puis « ✨ Créer ma figurine » | à faire |
+| E7 | La nouvelle démo de la bienvenue (la PR #380 refaite, seulement ce qui existe) | à faire |
+
 ### 4.4 La partie 1 du 1er décembre (ajoutée le 3 décembre)
 
 Le texte du propriétaire « Les réactions, les salons et les figurines » est dans le cahier (Claude Doc, section « Partie 1 du
