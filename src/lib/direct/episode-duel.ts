@@ -1,0 +1,101 @@
+/**
+ * 🎬 L'ÉPISODE D'UN DUEL (phase 3, lot E1 — `docs/univers/suite.md`, 2.8 ; maquette validée le 4 décembre 2026,
+ * https://claude.ai/artifact/4jHD4QgfBsDCP3GreZobe2).
+ *
+ * Le duel rejoué comme une mini-émission d'environ 45 s : le générique (la question du camp en titre, « Léa ⚔️ Hugo »),
+ * le passage disputé, le tour de celui qui a été défié, puis celui de celui qui a lancé, la salle qui bascule, le verdict
+ * de 21 h et ses trois mentions. Il se lance tout seul, comme une story. Un seul épisode pour les deux joueurs.
+ *
+ * Décidé le 4 décembre 2026 (avec la maquette) :
+ * - le passage est un plan « le passage à 1:14 », **sans l'image de la vidéo** (les droits de la vidéo ne partent pas) ;
+ * - **une voix n'est jamais coupée** : si les tours sont longs, l'épisode dure plus de 45 s ;
+ * - celui qui n'a pas donné son accord apparaît en silhouette, sans sa voix, ses sous-titres gardés (lot E4) ;
+ * - dans le fil, la carte « ⚔️ Débat terminé » arrive le lendemain chez ceux qui ont vu la vidéo (lot E2).
+ *
+ * Pur, partagé, essayé par `scripts/verifier-episode-duel.mjs`.
+ */
+import { minuteFrise } from "./frise";
+import type { CoteDuel, DuelVu, SalleDuel, TourDuel } from "./duel-eclair";
+
+export type CleePlan = "generique" | "passage" | "tour" | "salle" | "verdict";
+/** Un plan de l'épisode, et sa durée (secondes). `de` : le joueur du tour. */
+export type PlanEpisode = { cle: CleePlan; duree: number; de?: CoteDuel };
+
+export const EPISODE = {
+  generique: 3,
+  passage: 4,
+  /** 🪧 une pancarte : le temps de la lire */
+  pancarte: 6,
+  /** ⏪ une preuve : ses 3 s, et une seconde pour la poser */
+  preuve: 4,
+  /** 🎙 une voix : sa durée entière, et une seconde de respiration (jamais coupée) */
+  apresVoix: 1,
+  /** une voix sans durée connue */
+  voixInconnue: 8,
+  salle: 7,
+  /** la dernière image reste : c'est elle qu'on voit en vignette */
+  verdict: 6,
+} as const;
+
+/** La durée d'un tour dans l'épisode. Une voix n'est jamais coupée. */
+export function dureeDuTour(t: Pick<TourDuel, "arme" | "duree">): number {
+  if (t.arme === "voix") return (typeof t.duree === "number" && t.duree > 0 ? t.duree : EPISODE.voixInconnue) + EPISODE.apresVoix;
+  return t.arme === "pancarte" ? EPISODE.pancarte : EPISODE.preuve;
+}
+
+/**
+ * Les plans d'un épisode, dans l'ordre ; rien si le duel n'a pas d'épisode (pas encore ses deux tours, ou pas encore son
+ * verdict de 21 h).
+ */
+export function plansDeLEpisode(d: Pick<DuelVu, "t" | "tours" | "b">, s: Pick<SalleDuel, "resultat"> | null | undefined): PlanEpisode[] {
+  const b = d.tours.find((x) => x.de === "b");
+  const a = d.tours.find((x) => x.de === "a");
+  if (!d.b || !a || !b || !s?.resultat) return [];
+  return [
+    { cle: "generique", duree: EPISODE.generique },
+    ...(d.t !== null ? [{ cle: "passage" as const, duree: EPISODE.passage }] : []),
+    // (celui qui a été défié joue d'abord)
+    { cle: "tour", duree: dureeDuTour(b), de: "b" },
+    { cle: "tour", duree: dureeDuTour(a), de: "a" },
+    { cle: "salle", duree: EPISODE.salle },
+    { cle: "verdict", duree: EPISODE.verdict },
+  ];
+}
+
+/** La durée totale (secondes, arrondie). */
+export const dureeDeLEpisode = (plans: readonly PlanEpisode[]) => Math.round(plans.reduce((n, p) => n + p.duree, 0));
+
+/** Où en est la lecture à `t` secondes : le plan, et sa part jouée (0 à 1). */
+export function ouEnEst(plans: readonly PlanEpisode[], t: number): { i: number; part: number; fini: boolean } {
+  let debut = 0;
+  for (let i = 0; i < plans.length; i++) {
+    const fin = debut + plans[i].duree;
+    if (t < fin) return { i, part: Math.max(0, Math.min(1, (t - debut) / plans[i].duree)), fini: false };
+    debut = fin;
+  }
+  return { i: Math.max(0, plans.length - 1), part: 1, fini: true };
+}
+
+/** L'instant (secondes) où commence le plan `i`. */
+export const debutDuPlan = (plans: readonly PlanEpisode[], i: number) => plans.slice(0, Math.max(0, i)).reduce((n, p) => n + p.duree, 0);
+
+/** Le titre de l'épisode : la question du camp. */
+export const titreDeLEpisode = (d: Pick<DuelVu, "question">) => d.question;
+
+export const PHRASES_EPISODE = {
+  emission: "ClikMe · Le débat",
+  ouvrir: (s: number) => `▶ L’épisode · ${minuteFrise(s)}`,
+  vs: (a: string, b: string) => `${a} ⚔️ ${b}`,
+  passage: "Le passage disputé",
+  preuve: (prenom: string, t: number) => `⏪ La preuve de ${prenom} : 3 s à ${minuteFrise(t)}`,
+  penche: "La salle penche…",
+  tribuneDe: (prenom: string) => `Tribune de ${prenom}`,
+  verdict: "21 h · le verdict",
+  basculeChez: (prenom: string) => `La salle a basculé chez ${prenom}`,
+  egal: "La salle est restée partagée",
+  tribune: "Et toi, tu serais dans quelle tribune ?",
+  revoir: "↻ Revoir",
+  leDuel: "⚔️ Le duel",
+  suite: "Passer à la suite",
+  fermer: "Fermer l’épisode",
+} as const;

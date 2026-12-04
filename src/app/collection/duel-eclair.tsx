@@ -13,6 +13,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { CampsVus } from "@/lib/direct/camps";
+import { BoutonEpisode, EpisodeDuel } from "./episode-duel";
 import { ARMES_DUEL, DUEL, MENTIONS_DUEL, PHRASES_DUEL as P, type ArmeDuel, type CleMention, type CoteDuel, type DuelVu, type JoueurDuel, type SalleDuel, type SpectateurDuel, type TourDuel } from "@/lib/direct/duel-eclair";
 
 const ROUTE = "/api/direct/fil-videos";
@@ -345,6 +346,8 @@ export function SceneDuel({
   // 🚶 (lot D4) la salle : lue à l'ouverture, et après chaque geste (rien n'est relu tout seul)
   const [salle, setSalle] = useState<SalleDuel | null>(null);
   const [bouge, setBouge] = useState(false);
+  // 🎬 (phase 3, E1) l'épisode, après 21 h
+  const [episode, setEpisode] = useState(false);
   useEffect(() => {
     let vivant = true;
     void poster<{ salle?: SalleDuel }>({ action: "duel-salle", id: duel.video, duel: duel.id }).then((r) => vivant && r.j.salle && setSalle(r.j.salle));
@@ -491,8 +494,10 @@ export function SceneDuel({
                   </span>
                 );
               })}
+              <BoutonEpisode duel={duel} salle={salle} onOuvrir={() => setEpisode(true)} />
             </div>
           )}
+          {episode && salle.resultat && <EpisodeDuel duel={duel} salle={salle} onFermer={() => setEpisode(false)} />}
           {salle.pourMoi && (
             <div className="de-pour-moi" data-pour-moi>
               <small data-vus={salle.pourMoi.vus}>{P.vusParMoi(salle.pourMoi.vus)}</small>

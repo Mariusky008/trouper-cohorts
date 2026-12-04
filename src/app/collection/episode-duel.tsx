@@ -1,0 +1,295 @@
+"use client";
+/**
+ * 🎬 L'ÉPISODE D'UN DUEL, À L'ÉCRAN (phase 3, lot E1 — `src/lib/direct/episode-duel.ts`, `docs/univers/suite.md`, 2.8 ;
+ * maquette validée le 4 décembre 2026, https://claude.ai/artifact/4jHD4QgfBsDCP3GreZobe2, cadre « Il se lance tout seul,
+ * comme une story »).
+ *
+ * Plein écran, en 9:16 : les barres de story en haut, les quatre coins roses, « ClikMe · Le débat ». Les plans défilent
+ * tout seuls ; un toucher passe au suivant. Les voix sont les vraies voix des joueurs, jouées en entier, sous-titrées
+ * (jamais de voix de synthèse). Le passage est un plan sans l'image de la vidéo. Des têtes, jamais un chiffre.
+ */
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { MENTIONS_DUEL, type CoteDuel, type DuelVu, type SalleDuel, type SpectateurDuel } from "@/lib/direct/duel-eclair";
+import { PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, ouEnEst, plansDeLEpisode, titreDeLEpisode } from "@/lib/direct/episode-duel";
+import { minuteFrise } from "@/lib/direct/frise";
+
+function Tete({ src, prenom, taille, classe }: { src: string | null; prenom: string; taille: number; classe?: string }) {
+  return (
+    <span className={`ep-tete${classe ? ` ${classe}` : ""}`} style={{ width: taille, height: taille }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {src ? <img src={src} alt="" draggable={false} /> : <b>{(prenom.trim()[0] ?? "?").toUpperCase()}</b>}
+    </span>
+  );
+}
+
+/** Le bouton qui ouvre l'épisode (sur la scène du duel, après 21 h). */
+export function BoutonEpisode({ duel, salle, onOuvrir }: { duel: DuelVu; salle: SalleDuel | null; onOuvrir: () => void }) {
+  const plans = plansDeLEpisode(duel, salle);
+  if (!plans.length) return null;
+  return (
+    <button type="button" className="de-principal" data-ouvrir-episode onClick={onOuvrir}>
+      {P.ouvrir(dureeDeLEpisode(plans))}
+    </button>
+  );
+}
+
+export function EpisodeDuel({ duel, salle, onFermer }: { duel: DuelVu; salle: SalleDuel; onFermer: () => void }) {
+  const plans = plansDeLEpisode(duel, salle);
+  const total = plans.reduce((n, p) => n + p.duree, 0);
+  const [t, setT] = useState(0);
+  const depart = useRef(0);
+  const son = useRef<HTMLAudioElement | null>(null);
+  const [monte, setMonte] = useState(false);
+  useEffect(() => setMonte(true), []);
+
+  // (l'horloge : elle avance toute seule jusqu'à la fin ; « Revoir » et un toucher la déplacent et la relancent)
+  const [lance, setLance] = useState(0);
+  useEffect(() => {
+    let id = 0;
+    const tic = () => {
+      const x = Math.min(total, (performance.now() - depart.current) / 1000);
+      setT(x);
+      if (x < total) id = requestAnimationFrame(tic);
+    };
+    id = requestAnimationFrame(tic);
+    return () => cancelAnimationFrame(id);
+  }, [lance, total]);
+  useEffect(() => {
+    depart.current = performance.now();
+  }, []);
+  const aller = (x: number) => {
+    depart.current = performance.now() - x * 1000;
+    setT(x);
+    setLance((n) => n + 1);
+  };
+
+  const { i, part, fini } = ouEnEst(plans, t);
+  const plan = plans[i];
+  const tour = plan?.cle === "tour" ? duel.tours.find((x) => x.de === plan.de) : undefined;
+  const joueur = (c: CoteDuel) => (c === "a" ? duel.a : duel.b!);
+
+  // 🎙 la vraie voix du tour : jouée en entier au début de son plan (arrêtée en le quittant)
+  const sonDuPlan = tour?.arme === "voix" && tour.son ? `${i}:${tour.son}` : "";
+  useEffect(() => {
+    son.current?.pause();
+    son.current = null;
+    if (!sonDuPlan || !tour?.son) return;
+    const a = new Audio(tour.son);
+    son.current = a;
+    void a.play().catch(() => undefined);
+    return () => a.pause();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sonDuPlan]);
+  useEffect(() => () => son.current?.pause(), []);
+
+  if (!plans.length || !monte) return null;
+  const a = duel.a;
+  const b = duel.b!;
+  const camp = (c: CoteDuel) => duel.camps[joueur(c).camp - 1];
+  const r = salle.resultat!;
+  const suivant = () => {
+    if (fini) return;
+    aller(debutDuPlan(plans, i + 1));
+  };
+  // (les traversées apparaissent l'une après l'autre pendant le plan de la salle)
+  const passages = [...salle.passages].reverse();
+  const vus = plan?.cle === "salle" ? passages.slice(0, Math.max(1, Math.ceil(part * passages.length))) : [];
+  const tetes = (l: SpectateurDuel[]) => l.map((x) => <Tete key={x.q} src={x.figurine} prenom={x.prenom} taille={34} classe={x.moi ? "moi" : ""} />);
+
+  return createPortal(
+    <div className="ep-fond" role="dialog" aria-label={titreDeLEpisode(duel)} data-episode-duel={duel.id} data-plan={plan?.cle} data-plan-de={plan?.de ?? ""} data-fini={fini ? "1" : "0"}>
+      <style>{STYLES_EPISODE}</style>
+      <div className="ep-scene">
+        <div className="ep-barres" aria-hidden="true">
+          {plans.map((p, k) => (
+            <span key={k}>
+              <i style={{ width: `${k < i || fini ? 100 : k === i ? Math.round(part * 100) : 0}%` }} />
+            </span>
+          ))}
+        </div>
+        <div className="ep-haut">
+          <b>{P.emission}</b>
+          <button type="button" aria-label={P.fermer} data-fermer-episode onClick={onFermer}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+        <i className="ep-coin c1" aria-hidden="true" />
+        <i className="ep-coin c2" aria-hidden="true" />
+        <i className="ep-coin c3" aria-hidden="true" />
+        <i className="ep-coin c4" aria-hidden="true" />
+        {plan?.cle !== "generique" && <small className="ep-titre">{`${titreDeLEpisode(duel)} · ${P.vs(a.prenom, b.prenom)}`}</small>}
+
+        <button type="button" className="ep-toucher" aria-label={P.suite} data-suite-episode onClick={suivant} />
+
+        {plan?.cle === "generique" && (
+          <div className="ep-plan ep-centre" data-plan-generique>
+            <h2 className="ep-grand">{titreDeLEpisode(duel)}</h2>
+            <div className="ep-face">
+              <figure>
+                <Tete src={a.figurine} prenom={a.prenom} taille={74} />
+                <figcaption>{a.prenom}</figcaption>
+              </figure>
+              <span className="ep-vs">⚔️</span>
+              <figure>
+                <Tete src={b.figurine} prenom={b.prenom} taille={74} />
+                <figcaption>{b.prenom}</figcaption>
+              </figure>
+            </div>
+            <div className="ep-pills">
+              <span>{`${camp("a").e} ${camp("a").texte}`}</span>
+              <span>{`${camp("b").e} ${camp("b").texte}`}</span>
+            </div>
+          </div>
+        )}
+
+        {plan?.cle === "passage" && duel.t !== null && (
+          <div className="ep-plan" data-plan-passage>
+            <div className="ep-ecran">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <b>{P.passage}</b>
+              <span className="ep-seconde">⏪ {minuteFrise(duel.t)}</span>
+            </div>
+            <div className="ep-devant">
+              <Tete src={a.figurine} prenom={a.prenom} taille={56} />
+              <Tete src={b.figurine} prenom={b.prenom} taille={56} />
+            </div>
+          </div>
+        )}
+
+        {plan?.cle === "tour" && tour && plan.de && (
+          <div className="ep-plan ep-centre" data-plan-tour={plan.de} data-arme={tour.arme}>
+            <span className="ep-qui">{`${tour.arme === "voix" ? "🎙" : tour.arme === "pancarte" ? "🪧" : "⏪"} ${joueur(plan.de).prenom} · ${camp(plan.de).e} ${camp(plan.de).texte}`}</span>
+            {tour.arme === "pancarte" && (
+              <div className="ep-pancarte" data-pancarte-episode>
+                <p>{tour.texte}</p>
+                <i aria-hidden="true" />
+              </div>
+            )}
+            <Tete src={joueur(plan.de).figurine} prenom={joueur(plan.de).prenom} taille={tour.arme === "pancarte" ? 88 : 150} classe={tour.arme === "voix" ? "parle" : ""} />
+            {tour.arme === "voix" && tour.texte && (
+              <p className="ep-sous-titres" data-sous-titres-episode>
+                {tour.texte}
+              </p>
+            )}
+            {tour.arme === "preuve" && <p className="ep-sous-titres">{P.preuve(joueur(plan.de).prenom, tour.t ?? 0)}</p>}
+          </div>
+        )}
+
+        {plan?.cle === "salle" && (
+          <div className="ep-plan" data-plan-salle style={{ "--penche": String(salle.penche) } as React.CSSProperties}>
+            <div className="ep-lumiere" aria-hidden="true" />
+            <p className="ep-penche">{P.penche}</p>
+            <div className="ep-tribunes">
+              <div data-tribune-episode="a">
+                <div className="ep-tetes">{tetes(salle.tribunes.a)}</div>
+                <small>{P.tribuneDe(a.prenom)}</small>
+              </div>
+              <div data-tribune-episode="b">
+                <div className="ep-tetes">{tetes(salle.tribunes.b)}</div>
+                <small>{P.tribuneDe(b.prenom)}</small>
+              </div>
+            </div>
+            <div className="ep-passages">
+              {vus.map((x) => (
+                <span key={`${x.prenom}-${x.le}`} data-passage-episode>
+                  {`🚶 ${x.prenom} passe chez ${joueur(x.vers).prenom}`}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {plan?.cle === "verdict" && (
+          <div className="ep-plan ep-centre" data-plan-verdict={r.bascule}>
+            <small className="ep-or">{P.verdict}</small>
+            <h2 className="ep-grand petit">{r.bascule === "egal" ? P.egal : P.basculeChez(joueur(r.bascule).prenom)}</h2>
+            <div className="ep-mentions">
+              {r.mentions.map((x) => {
+                const m = MENTIONS_DUEL.find((y) => y.cle === x.cle)!;
+                return (
+                  <span key={x.cle} data-mention-episode={x.cle}>
+                    <b>{`${m.e} ${m.nom}`}</b>
+                    <em>{x.pour.map((c) => joueur(c).prenom).join(" et ")}</em>
+                  </span>
+                );
+              })}
+            </div>
+            <p className="ep-main">{P.tribune}</p>
+          </div>
+        )}
+      </div>
+      <div className="ep-bas">
+        <button type="button" data-revoir-episode onClick={() => aller(0)}>
+          {P.revoir}
+        </button>
+        <button type="button" data-retour-duel onClick={onFermer}>
+          {P.leDuel}
+        </button>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+const STYLES_EPISODE = `
+.ep-fond{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#0d0907;color:#fff4e6;padding:max(8px,env(safe-area-inset-top,0px)) 0 calc(10px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+.ep-scene{position:relative;height:min(calc(100dvh - 90px),calc(100vw * 16 / 9));aspect-ratio:9/16;max-width:100vw;overflow:hidden;border-radius:20px;background:radial-gradient(circle at 0% 0%,rgba(245,162,58,.18),transparent 45%),radial-gradient(circle at 100% 15%,rgba(255,46,154,.14),transparent 45%),#120c09;text-align:center}
+.ep-barres{position:absolute;top:10px;left:12px;right:12px;display:flex;gap:4px;z-index:3}
+.ep-barres span{flex:1;height:4px;border-radius:2px;background:rgba(255,244,230,.22);overflow:hidden}
+.ep-barres i{display:block;height:100%;background:#fff4e6}
+.ep-haut{position:absolute;top:20px;left:16px;right:6px;display:flex;justify-content:space-between;align-items:center;z-index:3}
+.ep-haut b{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.ep-haut button{width:44px;height:44px;border:0;background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer}
+.ep-coin{position:absolute;width:20px;height:20px;border:0 solid #ff2e9a;z-index:2;pointer-events:none}
+.ep-coin.c1{top:58px;left:12px;border-top-width:3px;border-left-width:3px}
+.ep-coin.c2{top:58px;right:12px;border-top-width:3px;border-right-width:3px}
+.ep-coin.c3{bottom:12px;left:12px;border-bottom-width:3px;border-left-width:3px}
+.ep-coin.c4{bottom:12px;right:12px;border-bottom-width:3px;border-right-width:3px}
+.ep-titre{position:absolute;top:66px;left:0;right:0;font-size:12px;color:#cdb8a4;z-index:2}
+.ep-toucher{position:absolute;inset:60px 0 0 0;z-index:1;border:0;background:transparent;cursor:pointer}
+.ep-plan{position:absolute;inset:88px 18px 24px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:14px;pointer-events:none;animation:ep-entre .35s ease-out}
+.ep-centre{justify-content:center}
+.ep-grand{margin:0;font-size:clamp(34px,11vw,58px);line-height:1.02;font-weight:900;text-transform:uppercase;letter-spacing:-.01em;overflow-wrap:anywhere}
+.ep-grand.petit{font-size:clamp(26px,8vw,40px)}
+.ep-face{display:flex;align-items:flex-end;gap:18px}
+.ep-face figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.ep-face figcaption{font-weight:800;font-size:14px}
+.ep-vs{font-size:30px;margin-bottom:30px}
+.ep-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.ep-pills span,.ep-qui{padding:6px 12px;border-radius:999px;background:#261b16;font-weight:700;font-size:13px}
+.ep-tete{display:inline-grid;place-items:center;flex:none;border-radius:50%;overflow:hidden;background:#3a2433;color:#fff4e6;box-shadow:0 0 0 2px rgba(255,255,255,.16)}
+.ep-tete img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.ep-tete b{font-size:50%}
+.ep-tete.moi{box-shadow:0 0 0 3px #ff2e9a}
+.ep-tete.parle{animation:ep-parle .5s ease-in-out infinite alternate;box-shadow:0 0 0 4px rgba(245,162,58,.65)}
+.ep-ecran{width:100%;flex:1;max-height:56%;border-radius:16px;background:linear-gradient(160deg,#3a2a20,#1c1411);border:2px solid rgba(245,162,58,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.ep-seconde{padding:4px 12px;border-radius:999px;background:#f5a23a;color:#120c09;font-weight:800;font-size:13px}
+.ep-devant{display:flex;gap:70px;padding-bottom:16px}
+.ep-pancarte{display:flex;flex-direction:column;align-items:center;width:100%}
+.ep-pancarte p{margin:0;width:100%;box-sizing:border-box;padding:20px 14px;border-radius:12px;background:#fff4e6;color:#120c09;font-size:clamp(24px,7.5vw,36px);line-height:1.08;font-weight:900;text-transform:uppercase;transform:rotate(-3deg);box-shadow:0 14px 34px rgba(245,162,58,.3);overflow-wrap:anywhere}
+.ep-pancarte i{display:block;width:10px;height:56px;background:#a87a52}
+.ep-sous-titres{margin:0;padding:12px 14px;border-radius:14px;background:rgba(28,20,17,.92);font-size:17px;line-height:1.35;font-weight:600;max-height:34%;overflow:auto}
+.ep-lumiere{position:absolute;inset:-88px -18px -24px;background:radial-gradient(ellipse 60% 70% at calc(50% + var(--penche,0) * 45%) 45%,rgba(245,162,58,.36),transparent 70%);transition:background .6s}
+.ep-penche{position:relative;margin:0;font-size:22px;font-weight:800}
+.ep-tribunes{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+.ep-tribunes>div{display:flex;flex-direction:column;align-items:center;gap:8px}
+.ep-tribunes small{color:#cdb8a4;font-weight:700;font-size:12px}
+.ep-tetes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:40px}
+.ep-passages{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:90px}
+.ep-passages span{padding:8px 14px;border-radius:999px;background:#261b16;font-weight:700;font-size:14px;animation:ep-entre .4s ease-out}
+.ep-or{color:#f5a23a;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.ep-mentions{display:flex;flex-direction:column;gap:8px;width:100%}
+.ep-mentions span{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:14px;background:#1c1411;font-size:14px;text-align:left}
+.ep-mentions em{font-style:normal;font-weight:800}
+.ep-main{margin:0;font-size:20px;font-weight:700;font-style:italic;color:#f6b54b}
+.ep-bas{display:flex;gap:8px;width:min(100vw - 24px,420px)}
+.ep-bas button{flex:1;height:46px;border-radius:999px;border:1px solid rgba(255,196,140,.14);background:#1c1411;color:#fff4e6;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+@keyframes ep-entre{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes ep-parle{to{transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.ep-plan,.ep-passages span,.ep-tete.parle{animation:none}}
+`;

@@ -292,6 +292,33 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok(/👀 4 personnes ont vu ton duel/.test(await texte(pL.locator("[data-pour-moi]"))), "… « 👀 4 personnes ont vu ton duel », pour elle seule");
   await pL.screenshot({ path: `${D}/duel-8-resultat.png` });
 
+  // 🎬 (phase 3, E1) l'épisode : il se lance tout seul, comme une story
+  const ouvrirEp = pL.locator("[data-ouvrir-episode]");
+  ok(/▶ L’épisode · 0:\d\d/.test(await texte(ouvrirEp)), `« ${await texte(ouvrirEp)} »`);
+  await ouvrirEp.click();
+  const ep = pL.locator(`[data-episode-duel="${idH}"]`);
+  ok(await attendre(async () => (await ep.getAttribute("data-plan")) === "generique", 5000), "l'épisode s'ouvre sur le générique");
+  ok(/Ce chat|\?/.test(await texte(ep.locator("[data-plan-generique]"))) && /Sam/.test(await texte(ep)) && /Léa/.test(await texte(ep)), "… la question du camp en titre, Sam ⚔️ Léa");
+  ok(await attendre(async () => (await ep.getAttribute("data-plan")) === "tour" && (await ep.getAttribute("data-plan-de")) === "b", 6000), "tout seul, le tour de Léa (celle qui a été défiée) d'abord");
+  ok(/^non$/i.test(await texte(ep.locator("[data-pancarte-episode]"))), "… sa pancarte, en grand");
+  await pL.screenshot({ path: `${D}/duel-9-episode-tour.png` });
+  await ep.locator("[data-suite-episode]").click();
+  ok(await attendre(async () => (await ep.getAttribute("data-plan-de")) === "a"), "un toucher : le tour de Sam");
+  await ep.locator("[data-suite-episode]").click();
+  ok(await attendre(async () => (await ep.getAttribute("data-plan")) === "salle"), "… la salle qui bascule");
+  ok(await attendre(async () => /🚶 Inès passe chez Léa/.test(await texte(ep))), "… « 🚶 Inès passe chez Léa »");
+  ok((await ep.locator('[data-tribune-episode="b"] .ep-tete').count()) >= 3, "… des têtes dans la tribune de Léa, jamais un chiffre");
+  await ep.locator("[data-suite-episode]").click();
+  ok(await attendre(async () => (await ep.getAttribute("data-plan")) === "verdict"), "… le verdict");
+  ok(/La salle a basculé chez Léa/i.test(await texte(ep)) && (await ep.locator("[data-mention-episode]").count()) === 3, "« La salle a basculé chez Léa » et les trois mentions");
+  ok(/Et toi, tu serais dans quelle tribune/.test(await texte(ep)), "… « Et toi, tu serais dans quelle tribune ? »");
+  ok(!/\b4\b/.test(await texte(ep)), "aucun chiffre de spectateurs dans l'épisode");
+  await pL.screenshot({ path: `${D}/duel-10-episode-verdict.png` });
+  await pL.locator("[data-revoir-episode]").click();
+  ok(await attendre(async () => (await ep.getAttribute("data-plan")) === "generique"), "↻ Revoir : depuis le début");
+  await pL.locator("[data-retour-duel]").click();
+  ok(await attendre(async () => (await ep.count()) === 0 && (await pL.locator("[data-scene-duel]").count()) === 1), "⚔️ Le duel : retour sur la scène");
+
   const r4 = await appel(LEA, "/api/direct/activite");
   ok(!(r4.duels ?? []).length, "Activité : plus d'invitation");
   ok((await pL.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, "rien ne déborde chez Léa");
