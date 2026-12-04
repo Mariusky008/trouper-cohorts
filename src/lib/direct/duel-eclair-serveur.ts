@@ -23,7 +23,7 @@ import { jourAvant, jourParis } from "@/lib/jour-paris";
 import { SEAU_FIGURINES, deposer, ecrireJson, lireJson, prochesDe, signer } from "./ma-figurine-serveur";
 import { motInterdit } from "./mots-interdits";
 import { sonDe, transcrireDuJour } from "./talkie-serveur";
-import { oublier, souvenu } from "./memoire-courte";
+import { garde, oublier, souvenu } from "./memoire-courte";
 import { saFicheVue } from "./salons-ouverts-serveur";
 import { groupesParPaire, type DebatTermine, type GroupeEpisodes } from "./episode-duel";
 import { fichesDeLaVideo, type FicheCamp } from "./camps-serveur";
@@ -498,7 +498,7 @@ async function noterDuelDuJour(supabase: Supabase, m: MaisonSalons, d: DuelEclai
 /** ⚔️ Les débats terminés hier que j'ai vus (ou joués) : leur épisode, pour le fil. */
 export async function debatsTermines(supabase: Supabase, m: MaisonSalons, moi: Qui, caches: Set<string>, maintenant = Date.now()): Promise<DebatTermine[]> {
   const hier = jourAvant(jourParis(new Date(maintenant)), 1);
-  const jour = await souvenu(`debats:${m}:${hier}`, 6 * 3600_000, () => lireJson<JourDesDuels>(supabase, cheminJour(m, hier)).catch(() => ({}) as JourDesDuels));
+  const jour = await souvenu(`debats:${m}:${hier}`, garde(6 * 3600_000), () => lireJson<JourDesDuels>(supabase, cheminJour(m, hier)).catch(() => ({}) as JourDesDuels));
   const candidats = (Array.isArray(jour.l) ? jour.l : []).sort((a, b) => b.le - a.le).slice(0, DEBATS.lus);
   const lus = await Promise.all(
     candidats.map(async (x) => {
@@ -525,7 +525,7 @@ const EPISODES = { lus: 24, montres: 12, gardeMs: 60_000 } as const;
 
 /** ⭐ Mes épisodes, rangés par paire (les plus récents d'abord). */
 export async function mesEpisodes(supabase: Supabase, moi: Qui, caches: Set<string>, maintenant = Date.now()): Promise<GroupeEpisodes[]> {
-  return souvenu(`episodes:${moi.h}`, EPISODES.gardeMs, async () => {
+  return souvenu(`episodes:${moi.h}`, garde(EPISODES.gardeMs), async () => {
     const mes = await lireJson<MesDuels>(supabase, cheminMes(moi.h)).catch(() => ({}) as MesDuels);
     const lus = await Promise.all(
       (Array.isArray(mes.l) ? mes.l : []).slice(0, EPISODES.lus).map(async (x) => {
