@@ -325,6 +325,39 @@ figurine en vidéo, fin. Phrases à réenregistrer : la 1 (matin), la nouvelle d
 restent. **La voix de Pablito de la démo peut être une voix ElevenLabs** (décidé par le propriétaire le 4 décembre, 13 h 48 ;
 fichiers qu'il fournit, `public/collection/pablito/demo-*.mp3`).
 
+**État de la démo au 4 décembre, 15 h 25 (à reprendre par la session suivante).** La maquette **v7.5 est VALIDÉE** par le
+propriétaire (même adresse, https://claude.ai/artifact/TJYfGQHgpymBh2VvV2rzx9 ; la lire avec l'outil Artifact, action
+« read »). Le code est commencé sur la branche `claude/demo-v7-1796392549` (poussée, pas encore de PR) :
+`src/app/collection/bienvenue-demo.tsx` (les neuf temps animés, scène fixe 390 × 572 mise à l'échelle, la salle dans ses
+fauteuils et espacée, plus de « Créer ma figurine » ni « J'ai déjà une figurine » pendant la démo, seulement à la fin ; lint
+et types passent) et `src/lib/direct/bienvenue-demo.ts` (`ETAPES_DEMO`, `FIN_DEMO_MS`, les textes, `PHRASES_DEMO.pablito` =
+**le script en 9 phrases du propriétaire**, la phrase 4 remplacée par « Pour elle, dans cette vidéo, la mise en scène est du
+génie. Fabiano, lui, n'a pas ri du tout : ça sonne faux, c'est tout ! Intriguée, elle veut comprendre. »). **Reste à faire,
+dans une seule PR :**
+1. reporter dans le code ce que la maquette v7.5 a de plus : l'écran 3 en **grands moments de l'appli** (Elodie touche 😂,
+   quitte son fauteuil et grossit au centre, tête colorée, aura, bulle « MDR !!! », émojis qui jaillissent, les autres
+   assombris et penchés vers elle ; puis Teddy et Kilian « 🫶 Au même moment », « PTDR ! » ; puis ceux qui ont réagi
+   autrement : Aurelia « QUOI ?! » (le choc, rayons, la salle tremble), Fabiano « MAIS NON !!! » (il tremble) ; plus de
+   bulles d'émojis sur les têtes ; la rangée 😂 ❤️ 😱 😠 😢 👏 ; signatures dans `lib/direct/grands-moments.ts`) ; les
+   pancartes et bulles « Une mise en scène de génie » / « Ça sonne faux, c'est tout » ; l'écran 1 lisible (figurine plus
+   petite, la photo du matin à gauche avec sa légende, le texte à droite) ; Pablito en bas à droite, loin des figurines ;
+   les vraies vignettes dans le fil des passions (`demo.cartes`, `vignetteYouTube`) ;
+2. caler `ETAPES_DEMO` sur la durée des voix (+ 1 à 2 s) : 1 = 8,5 s, 2 = 8,9 s, 3 = 9,6 s (l'écran 3 dure 11,6 s dans la
+   maquette), 4 = 9,2 s, 8 = 9,6 s ;
+3. réécrire `scripts/navigateur/bienvenue-demo.mjs` pour les neuf temps et les nouveaux `data-*-demo` (il attend encore la v6) ;
+4. ouvrir la PR, la fusionner dès la CI verte (son oui est acquis).
+
+**Les voix** (`public/collection/pablito/demo-1..9.mp3`, ElevenLabs fournies par le propriétaire) : 1, 2, 3, 4 et 8 sont
+celles du nouveau script. **Il en manque quatre, à lui demander**, les anciennes jouent en attendant :
+- **5** « Alors elle le défie ! Chacun défend son idée avec sa voix, répond à l'autre… et les spectateurs peuvent écouter,
+  réagir et soutenir leurs favoris. »
+- **6** « Le soir, leur échange devient un épisode avec leurs vraies voix et les réactions de la communauté. Élodie peut le
+  partager avec ses amis, même ceux qui ne sont pas encore sur ClikMe ! »
+- **7** « Épisode après épisode, ses échanges, ses rencontres et ses moments forts construisent son histoire. Et demain, sa
+  figurine pourra même lui raconter tout ce qu'elle a vécu ici. »
+- **9** « Ta vie sociale devient une série. À toi ! Crée ta figurine et viens écrire la tienne sur ClikMe ! »
+Je ne peux pas écouter un fichier : demander au propriétaire le numéro de chaque voix qu'il envoie.
+
 **Les vrais écrans de l'appli : rien de cette refonte n'est encore fait.** Un lot par écran, chacun avec sa maquette validée
 avant le code, sur le modèle de la démo et de la direction artistique ci-dessus :
 
