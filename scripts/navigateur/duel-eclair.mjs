@@ -129,7 +129,7 @@ const ecran = carte.locator("[data-camps]");
 await ecran.locator('[data-camp="1"]').click();
 ok(await attendre(async () => (await ecran.locator("[data-camps-rejoint]").count()) === 1), "Sam choisit 😂");
 const lancerDuel = ecran.locator("[data-lancer-duel]");
-ok(await attendre(async () => (await lancerDuel.count()) === 1), "« ⚔️ Lancer mon propre duel »");
+ok(await attendre(async () => (await lancerDuel.count()) === 1), "« ⚔️ Lancer mon « Qui a raison ? » »");
 await lancerDuel.click();
 const prop = p.locator("[data-proposition-duel]");
 ok(await attendre(async () => (await prop.locator("[data-adversaire]").count()) === 1), "ClikMe trouve l'adversaire");
@@ -142,7 +142,7 @@ await prop.locator("[data-defier]").click();
 
 let duel;
 if (SOIR) {
-  ok(await attendre(async () => /finis à 20 h/.test(await texte(prop.locator(".de-note")))), "après 20 h : « Les duels du jour sont finis à 20 h »");
+  ok(await attendre(async () => /s’arrêtent à 20 h/.test(await texte(prop.locator(".de-note")))), "après 20 h : « Les « Qui a raison ? » du jour s’arrêtent à 20 h »");
   // (le soir, l'essai pose le duel lui-même, daté du lendemain : la suite se vérifie à toute heure)
   const qLea = await prop.locator("[data-adversaire]").getAttribute("data-adversaire");
   const vueL = await appel(LEA, `/api/direct/fil-videos?video=${VID}`);
@@ -304,7 +304,7 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   const resultat = pL.locator('[data-scene-duel] [data-resultat="b"]');
   ok(await attendre(async () => (await resultat.count()) === 1, 30000), "Léa ouvre le duel d'hier : « 🏁 À 21 h, la salle a basculé chez toi »");
   ok(/🎯 Le plus convaincant : toi/.test(await texte(resultat)), `… « ${await texte(resultat)} »`);
-  ok(/👀 4 personnes ont vu ton duel/.test(await texte(pL.locator("[data-pour-moi]"))), "… « 👀 4 personnes ont vu ton duel », pour elle seule");
+  ok(/👀 4 personnes ont vu ton « Qui a raison \? »/.test(await texte(pL.locator("[data-pour-moi]"))), "… « 👀 4 personnes ont vu ton « Qui a raison ? » », pour elle seule");
   await pL.screenshot({ path: `${D}/duel-8-resultat.png` });
 
   // 🎬 (phase 3, E1) l'épisode : il se lance tout seul, comme une story
@@ -354,8 +354,8 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   await pL.goto(`${BASE}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
   await fermerPablito(pL, "#o-decouvrir");
   const carteD = pL.locator(`[data-debat="${idH}"]`);
-  ok(await attendre(async () => (await carteD.count()) === 1, 30000), "la carte « ⚔️ Débat terminé » dans le fil");
-  ok(/⚔️ Débat terminé/.test(await texte(carteD)) && /La salle a basculé chez Léa/i.test(await texte(carteD.locator("[data-verdict-debat]"))), "… « La salle a basculé chez Léa »");
+  ok(await attendre(async () => (await carteD.count()) === 1, 30000), "la carte « ⚔️ Qui avait raison ? » dans le fil");
+  ok(/⚔️ Qui avait raison \?/.test(await texte(carteD)) && /La salle a basculé chez Léa/i.test(await texte(carteD.locator("[data-verdict-debat]"))), "… « La salle a basculé chez Léa »");
   ok(/(Inès|Nour|Zoé|Paul|Tom).* dans la salle/.test(await texte(carteD.locator("[data-etaient-la]"))), `… « ${await texte(carteD.locator("[data-etaient-la]"))} »`);
   ok(!/\d/.test((await texte(carteD)).replace(/21 h|0:\d\d/g, "")), "… jamais un chiffre (sauf l'heure et la durée)");
   await carteD.scrollIntoViewIfNeeded();
@@ -379,7 +379,7 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   await pV.goto(`${BASE}/debat/a.${VID}.${idH}`, { waitUntil: "domcontentloaded" });
   const db = pV.locator(`[data-debat-ouvert="${idH}"]`);
   ok(await attendre(async () => (await db.getAttribute("data-pret").catch(() => "")) === "1", 30000), "le lien mène directement au débat, sans compte");
-  ok(/Un débat de Sam et Léa/.test(await texte(db)) && /La salle a basculé chez Léa/i.test(await texte(db.locator("[data-jouer-episode]"))), "… « Un débat de Sam et Léa », le verdict");
+  ok(/Sam et Léa : qui a raison \?/.test(await texte(db)) && /La salle a basculé chez Léa/i.test(await texte(db.locator("[data-jouer-episode]"))), "… « Sam et Léa : qui a raison ? », le verdict");
   ok(!/Inès|Nour|Zoé|Paul|Tom/.test(await texte(db)), "… la salle sans nom (les spectateurs n'ont rien accepté)");
   ok(/Et toi, tu serais dans quelle tribune/.test(await texte(db)) && /Pas besoin de compte/.test(await texte(db)), "« Et toi, tu serais dans quelle tribune ? » — pas besoin de compte");
   const avantA = await db.locator('[data-tribune-debat="a"] .db-tetes i').count();

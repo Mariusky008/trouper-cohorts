@@ -123,7 +123,7 @@ export function etaientLa(s: Pick<SalleDuel, "tribunes">): { prenoms: string[]; 
 export const titreDeLEpisode = (d: Pick<DuelVu, "question">) => d.question;
 
 export const PHRASES_EPISODE = {
-  emission: "ClikMe · Le débat",
+  emission: "Clikme · Qui a raison ?",
   ouvrir: (s: number) => `▶ L’épisode · ${minuteFrise(s)}`,
   vs: (a: string, b: string) => `${a} ⚔️ ${b}`,
   passage: "Le passage disputé",
@@ -135,11 +135,11 @@ export const PHRASES_EPISODE = {
   egal: "La salle est restée partagée",
   tribune: "Et toi, tu serais dans quelle tribune ?",
   revoir: "↻ Revoir",
-  leDuel: "⚔️ Le duel",
+  leDuel: "⚔️ Revenir à la scène",
   suite: "Passer à la suite",
   fermer: "Fermer l’épisode",
   // (⚔️ lot E2 : la carte du fil)
-  termine: "⚔️ Débat terminé",
+  termine: "⚔️ Qui avait raison ?",
   hierSoir: "hier soir, 21 h",
   duree: (s: number) => `Épisode · ${minuteFrise(s)}`,
   regarder: "▶ Regarder l’épisode",
@@ -161,7 +161,7 @@ export const PHRASES_EPISODE = {
   enregistrer: "↓ Enregistrer la vidéo",
   copier: "🔗 Copier le lien",
   copie: "✓ Lien copié",
-  pasDeVideo: "Ce téléphone ne sait pas fabriquer la vidéo : envoie le lien, il mène au duel.",
+  pasDeVideo: "Ce téléphone ne sait pas fabriquer la vidéo : envoie le lien, il mène à l’épisode.",
   etaientLa: (prenoms: string[], autres: boolean) =>
     !prenoms.length ? "" : autres ? `${prenoms.join(", ")} et d’autres étaient dans la salle` : prenoms.length === 2 ? `${prenoms[0]} et ${prenoms[1]} étaient dans la salle` : `${prenoms[0]} était dans la salle`,
 } as const;

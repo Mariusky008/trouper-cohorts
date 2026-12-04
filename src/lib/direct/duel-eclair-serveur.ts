@@ -189,13 +189,13 @@ export async function lancerDuel(
   maintenant = Date.now(),
 ): Promise<{ duel?: DuelVu; error?: string; statut?: number }> {
   const c = campsDuTheme(v.theme);
-  if (!c) return { error: "Pas de duel sur cette vidéo.", statut: 404 };
+  if (!c) return { error: "Pas de « Qui a raison ? » sur cette vidéo.", statut: 404 };
   const [mien, duels, fiches] = await Promise.all([monCamp(supabase, m, v.id, moi.q), duelsDeLaVideoGardes(supabase, m, v.id), fichesDeLaVideo(supabase, m, v.id)]);
   if (!mien) return { error: "Choisis d’abord ton camp.", statut: 409 };
   const jour = jourParis(new Date(maintenant));
-  if (etatDuel({ tours: [], jour }, maintenant) === "eteint") return { error: "Les duels du jour sont finis à 20 h. Reviens demain.", statut: 409 };
+  if (etatDuel({ tours: [], jour }, maintenant) === "eteint") return { error: "Les « Qui a raison ? » du jour s’arrêtent à 20 h. Reviens demain.", statut: 409 };
   const lances = duels.filter((d) => d.a.q === moi.q && etatDuel(d, maintenant) !== "eteint" && etatDuel(d, maintenant) !== "fini");
-  if (lances.length >= DUEL.lancesParVideo) return { error: "Tu as déjà un duel en cours sur cette vidéo.", statut: 409 };
+  if (lances.length >= DUEL.lancesParVideo) return { error: "Tu en as déjà un en cours sur cette vidéo.", statut: 409 };
   const ouvert = p.ouvert === true;
   let b: JoueurDuel | null = null;
   let hb: string | null = null;
@@ -228,10 +228,10 @@ export async function jouerTourDuel(
   maintenant = Date.now(),
 ): Promise<{ duel?: DuelVu; error?: string; statut?: number }> {
   const d = await lireDuel(supabase, m, v.id, p.id);
-  if (!d) return { error: "Ce duel n’existe plus.", statut: 404 };
+  if (!d) return { error: "Ce « Qui a raison ? » n’existe plus.", statut: 404 };
   const mien = await monCamp(supabase, m, v.id, moi.q);
   const role = monTour(d, moi.q, mien?.camp ?? null, maintenant);
-  if (!role) return { error: etatDuel(d, maintenant) === "attend-b" || etatDuel(d, maintenant) === "attend-a" ? "Ce n’est pas ton tour." : "Ce duel est fini.", statut: 409 };
+  if (!role) return { error: etatDuel(d, maintenant) === "attend-b" || etatDuel(d, maintenant) === "attend-a" ? "Ce n’est pas ton tour." : "C’est fini pour celui-ci.", statut: 409 };
   if (!armeValide(p.arme)) return { error: "Quelle arme ?", statut: 400 };
   let tour: TourDuel;
   if (p.arme === "pancarte") {
@@ -280,7 +280,7 @@ export async function jouerTourDuel(
 /** 🤝 (lot E4) Changer d'avis sur le partage (un joueur, jusqu'au partage). */
 export async function changerAccordDuel(supabase: Supabase, m: MaisonSalons, video: string, moi: Qui, id: unknown, oui: unknown, maintenant = Date.now()): Promise<{ duel?: DuelVu; error?: string; statut?: number }> {
   const d = await lireDuel(supabase, m, video, id);
-  if (!d) return { error: "Ce duel n’existe plus.", statut: 404 };
+  if (!d) return { error: "Ce « Qui a raison ? » n’existe plus.", statut: 404 };
   const cote = d.a.q === moi.q ? "a" : d.b?.q === moi.q ? "b" : null;
   if (!cote) return { error: "Seuls les deux joueurs choisissent.", statut: 403 };
   const accord = { ...d.accord };
@@ -295,7 +295,7 @@ export async function changerAccordDuel(supabase: Supabase, m: MaisonSalons, vid
 /** « Pas aujourd'hui » : le défi s'éteint, sans rien de blessant (celui qui a lancé le voit éteint, sans plus). */
 export async function declinerDuel(supabase: Supabase, m: MaisonSalons, video: string, moi: Qui, id: unknown, maintenant = Date.now()): Promise<{ ok?: true; error?: string; statut?: number }> {
   const d = await lireDuel(supabase, m, video, id);
-  if (!d) return { error: "Ce duel n’existe plus.", statut: 404 };
+  if (!d) return { error: "Ce « Qui a raison ? » n’existe plus.", statut: 404 };
   if (d.b?.q !== moi.q || etatDuel(d, maintenant) !== "attend-b") return { ok: true };
   d.refuse = true;
   await ecrireDuel(supabase, m, d);
@@ -346,7 +346,7 @@ async function placesDeLaSalle(supabase: Supabase, m: MaisonSalons, video: strin
 /** 🚶 La salle d'un duel, vue par moi : les deux tribunes (des têtes), les dernières traversées, les ❤️. */
 export async function salleDuDuel(supabase: Supabase, m: MaisonSalons, video: string, id: unknown, moi: Qui, caches: Set<string>, maintenant = Date.now()): Promise<{ salle?: SalleDuel; error?: string; statut?: number }> {
   const d = await lireDuel(supabase, m, video, id);
-  if (!d) return { error: "Ce duel n’existe plus.", statut: 404 };
+  if (!d) return { error: "Ce « Qui a raison ? » n’existe plus.", statut: 404 };
   const q = moi.q;
   const [lues, fiches] = await Promise.all([placesDeLaSalle(supabase, m, video, d.id), fichesDeLaVideo(supabase, m, video)]);
   let places = lues;
@@ -439,7 +439,7 @@ export async function bougerDansLaSalle(
   maintenant = Date.now(),
 ): Promise<{ salle?: SalleDuel; error?: string; statut?: number }> {
   const d = await lireDuel(supabase, m, video, p.id);
-  if (!d) return { error: "Ce duel n’existe plus.", statut: 404 };
+  if (!d) return { error: "Ce « Qui a raison ? » n’existe plus.", statut: 404 };
   if (!voteOuvert(d, maintenant) || etatDuel(d, maintenant) === "eteint") return { error: PHRASES_DUEL.voteFini, statut: 409 };
   const joueur = d.a.q === moi.q || d.b?.q === moi.q;
   const chemin = `${dossierSalle(m, video, d.id)}/${moi.q}.json`;

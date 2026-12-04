@@ -273,8 +273,8 @@ export function duelDuLien(x: string | null): { video: string; id: string } | nu
 }
 
 export const PHRASES_DUEL = {
-  lancer: "⚔️ Lancer mon propre duel",
-  enCours: (n: number) => `⚔️ ${n} duel${n > 1 ? "s" : ""} sur ce moment`,
+  lancer: "⚔️ Lancer mon « Qui a raison ? »",
+  enCours: (n: number) => `⚔️ ${n} « Qui a raison ? » sur ce moment`,
   regarder: "▶ Regarder",
   pense: (prenom: string) => `${prenom} pense l’inverse`,
   contre: (a: string, b: string) => `« ${a} » contre « ${b} »`,
@@ -344,7 +344,7 @@ export const PHRASES_DUEL = {
   basculeChez: (prenom: string) => `🏁 À 21 h, la salle a basculé chez ${prenom}`,
   basculeEgal: "🏁 À 21 h, la salle est restée partagée",
   mentionGagnee: (e: string, nom: string, prenoms: string) => `${e} ${nom} : ${prenoms}`,
-  vusParMoi: (n: number) => `👀 ${n} personne${n > 1 ? "s ont" : " a"} vu ton duel · personne d’autre ne voit ce chiffre`,
+  vusParMoi: (n: number) => `👀 ${n} personne${n > 1 ? "s ont" : " a"} vu ton « Qui a raison ? » · personne d’autre ne voit ce chiffre`,
   tuAsFaitTraverser: "🚶 Tu as fait traverser :",
   // (🤝 lot E4 : l'accord de partage)
   accordCase: "Si l’épisode est partagé hors de ClikMe, on peut y voir ma figurine et entendre ma voix.",
@@ -353,8 +353,8 @@ export const PHRASES_DUEL = {
   accordNon: "Hors de ClikMe : en silhouette, sans ta voix",
   accordChanger: "Changer",
   // (↗ lot E6 : la page du débat, ouverte par le lien)
-  debatDe: (a: string, b: string) => `Un débat de ${a} et ${b}`,
-  debatEfface: "Ce débat n’est plus là.",
+  debatDe: (a: string, b: string) => `${a} et ${b} : qui a raison ?`,
+  debatEfface: "Ce « Qui a raison ? » n’est plus là.",
   etToi: "Et toi, tu serais dans quelle tribune ?",
   avec: (prenom: string) => `avec ${prenom}`,
   sansCompte: "Pas besoin de compte : touche une tribune, tu t’y assois en silhouette.",
@@ -362,6 +362,6 @@ export const PHRASES_DUEL = {
   visage: "Donne-lui ton visage : une minute, un selfie.",
   creer: "✨ Créer ma figurine",
   ouvrir: "▶ Ouvrir ClikMe",
-  autres: "▶ Voir d’autres débats du jour",
+  autres: "▶ Voir d’autres « Qui a raison ? » du jour",
   apresCoup: "La salle a voté à 21 h ; ta tribune s’ajoute après coup.",
 } as const;
