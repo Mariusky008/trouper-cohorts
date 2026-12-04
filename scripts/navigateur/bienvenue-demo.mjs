@@ -1,16 +1,16 @@
-// 👋 LA BIENVENUE EN DÉMO (l'audit UX, lot 2 ; `app/collection/bienvenue-demo.tsx`, `lib/direct/bienvenue-demo.ts`,
-// `docs/audit-ux.md` section 15) — contre le faux Supabase, jamais la vraie base, jamais un vrai visage (les figurines
-// d'essai sont des formes de couleur), jamais le vrai YouTube (le cadre et les vignettes sont servis par l'essai).
+// 👋 LA BIENVENUE EN DÉMO (l'audit UX, lot 2 ; refaite le 4 décembre 2026, lot E7 de `docs/univers/suite.md` ;
+// `app/collection/bienvenue-demo.tsx`, `lib/direct/bienvenue-demo.ts`) — contre le faux Supabase, jamais la vraie base,
+// jamais un vrai visage (les figurines d'essai sont des formes de couleur), jamais le vrai YouTube (le cadre et les
+// vignettes sont servis par l'essai).
 //
-// Un nouveau venu, à sa toute première arrivée : la démo muette se joue toute seule (environ 37 s) — Pablito dans son
-// fauteuil ; le fil (deux vidéos passent, la troisième, « Entrer ») ; la vraie vidéo, sans le son, et le gradin de huit
-// figurines qui réagit au moment drôle ; les figurines entre elles (un geste qui s'envole) ; la fiche d'une figurine (ses
-// passions, les gestes, Ajouter en proche, Voir sa maison, Ne plus voir, Signaler) ; Pablito prend la scène, « Envoyer ta
-// réaction », WhatsApp, le message et la réponse de l'ami ; puis « À toi ! », ce qui l'attend, « Revoir la démo ».
-// « Passer », « Créer ma figurine », « J'ai déjà une figurine » sont là dès la première seconde. « Passer » : une seule
-// fois sur ce téléphone. « J'ai déjà une figurine » : « Créer », « Retrouve ta figurine » ouvert. Le mouvement réduit :
-// la fin tout de suite. Sur un ordinateur : la démo au milieu, à la taille d'un téléphone. Rien ne déborde, jamais le mot
-// interdit, aucune erreur. (Sans figurines d'essai, l'ancienne bienvenue la remplace : `tuto.mjs`.)
+// Un nouveau venu, à sa toute première arrivée : la démo muette se joue toute seule (environ 30 s, cinq temps) —
+// « Ta vie sociale devient une série. » ; la vraie vidéo, sans le son, un toucher et la figurine de Pablito éclate de
+// rire, les autres aussi ; il l'envoie à Léa ; la figurine de Léa répond, « Qui a raison ? », les potes choisissent leur
+// côté ; l'épisode, « ↗ Story » ; puis « À toi ! », ce qui l'attend, « Revoir la démo ». « Passer », « Créer ma
+// figurine », « J'ai déjà une figurine » sont là dès la première seconde. « Passer » : une seule fois sur ce téléphone.
+// « J'ai déjà une figurine » : « Créer », « Retrouve ta figurine » ouvert. Le mouvement réduit : la fin tout de suite.
+// Sur un ordinateur : la démo au milieu, à la taille d'un téléphone. Rien ne déborde, jamais le mot interdit, aucune
+// erreur. (Sans figurines d'essai, l'ancienne bienvenue la remplace : `tuto.mjs`.)
 import sharp from "sharp";
 import { BASE, D, F, lancer } from "./commun.mjs";
 
@@ -74,102 +74,73 @@ const imagesChargees = (p, sel) => p.evaluate((s) => [...document.querySelectorA
 const p = await tel();
 await p.goto(`${BASE}/collection`, { waitUntil: "domcontentloaded" });
 await p.waitForSelector(".bd[data-bienvenue-demo]", { timeout: 60000 });
-await etape(p, "fauteuil");
-await p.waitForSelector(".bd-fauteuil [data-fig-demo]", { timeout: 15000 });
+await etape(p, "accroche");
+await p.waitForSelector(".l-accroche [data-fig-demo]", { timeout: 15000 });
 ok((await p.locator(".tu").count()) === 0, "à la première arrivée : la démo, pas l'ancienne bienvenue");
 ok((await phrase(p)).startsWith("Salut ! Moi, c’est Pablito"), `Pablito se présente (« ${await phrase(p)} »)`);
-ok((await p.locator(".bd-fauteuil [data-fig-demo]").getAttribute("data-fig-demo")) === ids[0], "dans son fauteuil : la figurine du propriétaire");
-await p.waitForTimeout(600);
-ok(await imagesChargees(p, ".bd-fauteuil img"), "sa figurine est là : son corps, sa tête et ses expressions (la route publique de la démo)");
-ok((await p.locator(".bd-points i").count()) === 6, "six points, six étapes");
+ok((await p.locator(".l-accroche .bd-serie").innerText()).includes("Ta vie sociale devient une série."), "l'accroche : « Ta vie sociale devient une série. »");
+ok((await p.locator(".l-accroche .milieu [data-fig-demo]").getAttribute("data-fig-demo")) === ids[0] && (await p.locator(".l-accroche [data-fig-demo]").count()) === 3, "trois figurines de potes, celle du propriétaire au milieu");
+await p.waitForFunction(() => [...document.querySelectorAll(".l-accroche img")].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 8000 }).catch(() => null);
+ok(await imagesChargees(p, ".l-accroche img"), "les figurines sont là : leur corps, leur tête et leurs expressions (la route publique de la démo)");
+ok((await p.locator(".bd-points i").count()) === 5, "cinq points, cinq temps");
 ok((await visible(p, "[data-passer-demo]")) && (await visible(p, "[data-creer-demo]")) && (await visible(p, "[data-deja-demo]")), "« Passer », « Créer ma figurine », « J’ai déjà une figurine » : dès la première seconde");
 ok((await dansLEcran(p, "[data-creer-demo]")) && (await dansLEcran(p, "[data-deja-demo]")), "les deux boutons tiennent dans l'écran, sans défiler");
 ok((await p.locator(".bd img[src*='photo']").count()) === 0, "jamais une photo : des figurines seulement");
-await p.screenshot({ path: `${D}/bienvenue-demo-1-fauteuil.png` });
+await p.screenshot({ path: `${D}/bienvenue-demo-1-accroche.png` });
 
-// 2 · le fil
-await etape(p, "fil");
-ok((await p.locator(".bd-carte").count()) === 3, "le fil : trois vidéos du jour");
-ok((await p.locator(".bd-carte").last().innerText()).includes("Le chat qui saute trop loin") && (await p.locator(".bd-carte").first().innerText()).includes("Le but de l'année"), "deux autres thèmes d'abord, la vidéo de la démo en dernier");
-await p.waitForSelector('[data-doigt-demo="glisse"]', { timeout: 5000 });
-ok(true, "un doigt fait glisser le fil");
-await p.waitForSelector('[data-doigt-demo="entrer"]', { timeout: 8000 });
-await p.waitForTimeout(800);
-const doigtSurEntrer = await p.evaluate(() => {
-  const d = document.querySelector(".bd-doigt").getBoundingClientRect();
-  const e = document.querySelectorAll(".bd-entrer")[2].getBoundingClientRect();
-  return Math.abs(d.left + 10 - (e.left + e.width / 2)) < 30 && Math.abs(d.top + 6 - (e.top + e.height / 2)) < 30;
-});
-ok(doigtSurEntrer, "le doigt touche « Entrer » sur la troisième vidéo");
-await p.screenshot({ path: `${D}/bienvenue-demo-2-fil.png` });
-
-// 3 · la vidéo, à huit
-await etape(p, "video");
+// 2 · la vidéo drôle : un toucher, sa figurine réagit
+await etape(p, "reaction");
 const cadre = await p.locator("[data-video-demo]").getAttribute("src");
 ok(/youtube-nocookie\.com\/embed\/animauxani1\?/.test(cadre) && /mute=1/.test(cadre) && /autoplay=1/.test(cadre) && /playsinline=1/.test(cadre), "la vraie vidéo YouTube, lue sans le son, dans la page");
 ok(/start=3(&|$)/.test(cadre), `elle part trois secondes avant le moment drôle (${cadre.match(/start=\d+/)?.[0]})`);
-ok((await p.locator(".bd-siege").count()) === 8, "le gradin : huit fauteuils");
-const prenoms = await p.locator(".bd-siege small").allInnerTexts();
-ok(prenoms[0] === "Pablito" && !prenoms.includes("Marius") && prenoms.includes("Léa") && !prenoms.includes("Jules"), `Pablito d'abord (son prénom de l'essai ne sort pas), ses amis, pas une figurine pas encore prête (${prenoms.join(", ")})`);
-ok(await dansLEcran(p, ".bd-tele"), "la vidéo est à l'écran, au-dessus du gradin");
-await p.waitForSelector('.bd-gradin [data-expression="rire"]', { timeout: 8000 });
-const rient = await p.locator('.bd-gradin [data-expression="rire"]').count();
-ok(rient >= 4 && (await p.locator(".bd-gradin .bd-emo").count()) >= 6, `au moment drôle, tout le gradin réagit : leurs têtes rient (${rient}), les émojis jaillissent`);
-await p.waitForSelector(".bd-dit", { timeout: 4000 });
-ok(true, "des mots s'écrivent au-dessus des figurines");
-await p.screenshot({ path: `${D}/bienvenue-demo-3-video.png` });
+ok(await dansLEcran(p, ".bd-tele"), "la vidéo est à l'écran");
+await p.waitForSelector('[data-doigt-demo="moi"]', { timeout: 5000 });
+await p.waitForSelector('[data-moi-demo] [data-expression="rire"]', { timeout: 5000 });
+ok((await p.locator("[data-moi-demo] .bd-grand-emo").count()) === 1, "le doigt touche sa figurine : elle éclate de rire (😂)");
+await p.waitForSelector('.bd-rang [data-expression="rire"]', { timeout: 4000 });
+ok((await p.locator('.bd-rang [data-expression="rire"]').count()) === 3 && (await p.locator(".bd-rang small").innerText()).includes("à la même seconde"), "les autres rient aussi, « à la même seconde »");
+ok(!(await p.locator(".l-reaction").innerText()).includes("Marius"), "le prénom de l'essai du propriétaire ne sort pas");
+await p.screenshot({ path: `${D}/bienvenue-demo-2-reaction.png` });
 
-// 4 · entre figurines
-await etape(p, "entre");
-await p.waitForSelector(".bd-vol", { timeout: 6000 });
-ok((await phrase(p)).includes("réagissent entre elles"), "« Nos figurines réagissent entre elles. »");
-const depart = await p.locator(".bd-vol").first().boundingBox();
-await p.waitForTimeout(500);
-const arrivee = await p.locator(".bd-vol").first().boundingBox().catch(() => null);
-ok(depart && arrivee && Math.abs(arrivee.x - depart.x) > 20, "un geste s'envole d'une figurine à l'autre");
-
-// 5 · la fiche d'une figurine
-await etape(p, "fiche");
-await p.waitForSelector(".bd-siege.vise", { timeout: 6000 });
-ok((await p.locator(".bd-siege.vise").getAttribute("data-siege-demo")) === ids[1], "le doigt touche une figurine (Léa)");
-await p.waitForSelector("[data-fiche-demo].la", { timeout: 4000 });
-await p.waitForTimeout(500);
-const fiche = (await p.locator("[data-fiche-demo]").innerText()).replace(/\s+/g, " ");
-ok(["Léa", "Ses passions", "👋 Coucou", "👯 Ajouter en proche", "🏠 Voir sa maison", "Ne plus voir", "Signaler"].every((x) => fiche.includes(x)), "sa fiche : sa figurine en grand, ses passions, les gestes, Ajouter en proche, Voir sa maison, Ne plus voir, Signaler");
-ok(await dansLEcran(p, "[data-fiche-demo]"), "la fiche tient dans l'écran");
-await p.screenshot({ path: `${D}/bienvenue-demo-4-fiche.png` });
-await p.waitForSelector(".bd-gestes .tape", { timeout: 6000 });
-ok(true, "le doigt touche « 👋 Coucou »");
-
-// 6 · envoyer à un ami
+// 3 · il l'envoie à un pote
 await etape(p, "envoi");
-await p.waitForSelector(".bd-vedette.la", { timeout: 4000 });
-await p.waitForTimeout(700);
-// (sa taille posée, sans le rire qui le fait pencher)
-const vedette = await p.evaluate(() => {
-  const c = document.querySelector(".bd-vedette .bd-corps");
-  return { width: c.offsetWidth, height: c.offsetHeight, w: c.naturalWidth, h: c.naturalHeight };
-});
-ok(vedette.height > 150 && Math.abs(vedette.width / vedette.height - vedette.w / vedette.h) < 0.03, `Pablito prend la scène, en grand, sans s'étirer (${vedette.width} × ${vedette.height})`);
-await p.waitForSelector(".bd-pastille.la", { timeout: 4000 });
-ok(/Envoyer ta réaction à \d:\d\d/.test(await p.locator(".bd-pastille").innerText()), "« Envoyer ta réaction à 0:0x »");
-await p.waitForSelector(".bd-canaux .c0.tape", { timeout: 6000 });
-ok((await p.locator(".bd-canaux").innerText()).includes("WhatsApp"), "la feuille d'envoi : WhatsApp, Story, TikTok…");
-await p.waitForSelector(".bd-message.la", { timeout: 4000 });
-await p.waitForSelector(".bd-bul.lui.la", { timeout: 4000 });
-const conv = (await p.locator(".bd-message").innerText()).replace(/\s+/g, " ");
-ok(conv.includes("Sami") && conv.includes("Regarde ma tête à ce moment-là") && conv.includes("j’arrive dans le salon"), "le message part chez Sami, qui répond");
-await p.screenshot({ path: `${D}/bienvenue-demo-5-whatsapp.png` });
+ok((await phrase(p)) === "Je l’envoie à Léa.", `« Je l’envoie à Léa. » (« ${await phrase(p)} »)`);
+const amis = (await p.locator("[data-envoi-demo] .bd-amis").innerText()).replace(/\s+/g, " ");
+ok(amis.includes("Léa") && !amis.includes("Jules"), `« Envoyer à… » : ses potes, pas une figurine pas encore prête (${amis})`);
+await p.waitForSelector('[data-envoye-demo="1"]', { timeout: 5000 });
+ok((await p.locator("[data-envoye-demo]").innerText()) === "✓ Envoyé à Léa", "le doigt touche Léa : « ✓ Envoyé à Léa »");
+ok(await dansLEcran(p, "[data-envoi-demo]"), "la feuille tient dans l'écran");
+await p.screenshot({ path: `${D}/bienvenue-demo-3-envoi.png` });
+
+// 4 · ça clashe : « Qui a raison ? »
+await etape(p, "clash");
+ok((await p.locator("[data-video-demo]").count()) === 0, "la vidéo s'arrête");
+ok((await p.locator("[data-clash-demo] .bd-question").innerText()) === "Qui a raison ?", "« Qui a raison ? »");
+await p.waitForSelector(".bd-replique.la", { timeout: 4000 });
+ok((await p.locator(".bd-replique").innerText()).includes("Sérieux ?"), "la figurine de Léa répond, en sous-titres");
+await p.waitForFunction(() => document.querySelector('[data-cote-demo="pote"] small')?.textContent?.includes("avec Léa"), null, { timeout: 8000 });
+const cotes = (await p.locator(".bd-tribunes").innerText()).replace(/\s+/g, " ");
+ok(/Zoé et Hugo : avec moi/.test(cotes) && /Inès : avec Léa/.test(cotes), `les potes choisissent leur côté (${cotes})`);
+ok(!/duel|débat/i.test(await p.locator(".bd").innerText()), "jamais « duel » ni « débat » à l'écran");
+await p.screenshot({ path: `${D}/bienvenue-demo-4-clash.png` });
+
+// 5 · l'épisode, en story
+await etape(p, "episode");
+const story = (await p.locator("[data-episode-demo] .bd-story").innerText()).replace(/\s+/g, " ");
+ok(story.includes("Qui a raison ?") && story.includes("J’ai fait basculer la salle !") && story.includes("Et toi, tu serais dans quelle tribune ?"), `l'épisode et sa carte (${story})`);
+await p.waitForSelector('[data-story-demo="1"]', { timeout: 5000 });
+ok(true, "le doigt touche « ↗ Story »");
+await p.screenshot({ path: `${D}/bienvenue-demo-5-episode.png` });
 
 // la fin
 await etape(p, "fin", 6000);
-ok((await phrase(p)).startsWith("À toi !"), "« À toi ! Crée ta figurine et rejoins-nous. »");
-ok((await p.locator(".bd-recap").innerText()).includes("Retrouve ton groupe"), "ce qui l'attend (« 👥 Retrouve ton groupe » : famille, c'est groupe)");
+ok((await phrase(p)).startsWith("À toi !"), "« À toi ! Crée ta figurine, et lance ta série. »");
+ok((await p.locator(".bd-recap").innerText()).includes("Envoie à tes potes"), "ce qui l'attend (« 📤 Envoie à tes potes »…)");
 ok(await visible(p, "[data-revoir-demo]"), "« Revoir la démo »");
 ok((await debordement(p)) <= 0 && (await sansMotInterdit(p)), "rien ne déborde, jamais le mot interdit");
 await p.screenshot({ path: `${D}/bienvenue-demo-6-fin.png` });
 await p.locator("[data-revoir-demo]").click();
-await etape(p, "fauteuil", 3000);
+await etape(p, "accroche", 3000);
 ok((await p.locator("[data-video-demo]").count()) === 0, "« Revoir » : la démo repart du début");
 
 // « Passer » : une seule fois
@@ -192,7 +163,7 @@ await p.waitForURL(/#creer$|\/univers\/figurine/, { timeout: 10000 }).catch(() =
 ok(/#creer$|\/univers\/figurine/.test(p.url()), `réagir sans figurine : la faire d'abord (${new URL(p.url()).pathname}${new URL(p.url()).hash})`);
 // (« ▶ Voir la démo », depuis la page de l'essai du visage : elle se rejoue, sans rien retenir ni rien changer)
 await p.goto(`${BASE}/collection?demo=bienvenue`, { waitUntil: "domcontentloaded" });
-await etape(p, "fauteuil", 30000);
+await etape(p, "accroche", 30000);
 ok((await p.locator(".bd[data-bienvenue-demo]").count()) === 1, "« ?demo=bienvenue » : la démo se rejoue, même une fois passée");
 await p.locator("[data-passer-demo]").click();
 await p.locator(".bd").waitFor({ state: "detached", timeout: 5000 });
@@ -210,7 +181,7 @@ await p.locator("[data-demo-pas-chargee]").waitFor({ state: "visible", timeout: 
 ok(demandesDemo === 2 && (await p.locator("[data-demo-pas-chargee]").innerText()).includes("La démo n’a pas pu se charger"), `le serveur muet : redemandée une fois (${demandesDemo}), puis « La démo n’a pas pu se charger », plus un écran vide`);
 await p.unroute(/\/api\/direct\/bienvenue-demo$/, muette);
 await p.locator("[data-reessayer-demo]").click();
-await etape(p, "fauteuil", 30000);
+await etape(p, "accroche", 30000);
 ok((await p.locator(".bd[data-bienvenue-demo]").count()) === 1 && (await p.locator("[data-demo-pas-chargee]").count()) === 0, "« Réessayer » : la démo se joue");
 await p.locator("[data-passer-demo]").click();
 await p.locator(".bd").waitFor({ state: "detached", timeout: 5000 });
@@ -227,7 +198,7 @@ await deja.screenshot({ path: `${D}/bienvenue-demo-7-retrouver.png` });
 // ═══ « CRÉER MA FIGURINE », PENDANT LA DÉMO ═══
 const creer = await tel();
 await creer.goto(`${BASE}/collection`, { waitUntil: "domcontentloaded" });
-await etape(creer, "fil", 60000);
+await etape(creer, "reaction", 60000);
 await creer.locator("[data-creer-demo]").click();
 await creer.locator(".bd").waitFor({ state: "detached", timeout: 5000 });
 await creer.waitForTimeout(1200);
@@ -242,7 +213,7 @@ ok((await phrase(calme)).startsWith("À toi !"), "le mouvement réduit : la dém
 // ═══ SUR UN ORDINATEUR ═══
 const ordi = await tel({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
 await ordi.goto(`${BASE}/collection`, { waitUntil: "domcontentloaded" });
-await etape(ordi, "video", 60000);
+await etape(ordi, "reaction", 60000);
 const app = await ordi.locator(".bd-app").boundingBox();
 ok(app && app.width <= 480 && Math.abs(app.x + app.width / 2 - 640) < 2, `au milieu, à la taille d'un téléphone (${Math.round(app?.width)} points)`);
 ok((await dansLEcran(ordi, ".bd-tele")) && (await dansLEcran(ordi, "[data-creer-demo]")) && (await debordement(ordi)) <= 0, "la vidéo et les boutons à l'écran, rien ne déborde");
