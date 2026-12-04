@@ -170,10 +170,12 @@ export function useConversationDemandee(ouvrir: (cle: string, parler: boolean) =
 
 // ─── sa figurine, ses visages ─────────────────────────────────────────────────────────────────────
 let maFigurine: Promise<FigurineVue | null> | null = null;
+/** (⚡ 4 décembre 2026) sa figurine déjà lue : la rangée de ses visages s'affiche d'emblée avec ses têtes, sans passer par les emojis */
+let maFigurineLue: FigurineVue | null = null;
 function chargerMaFigurine(): Promise<FigurineVue | null> {
   maFigurine ??= fetch("/api/direct/proches?moi=1", { cache: "no-store" })
     .then((r) => r.json())
-    .then((j: { moi?: FigurineVue }) => j.moi ?? null)
+    .then((j: { moi?: FigurineVue }) => (maFigurineLue = j.moi ?? null))
     .catch(() => {
       maFigurine = null;
       return null;
@@ -243,11 +245,20 @@ export function fabriquerMesTetes() {
 }
 
 /** Il choisit son humeur : le serveur la garde ; les figurines de ses proches écrivent ; son visage se fait s'il manque. */
+/**
+ * ⚡ (4 décembre 2026, « quand on sélectionne l'une d'elles, c'est assez long pour que la sélection s'opère ») son humeur
+ * est posée TOUT DE SUITE à l'écran ; le serveur suit. S'il refuse, elle revient comme avant, avec pourquoi.
+ */
 async function choisir(visage: Sentiment): Promise<void> {
-  const j = await demander<{ humeur: Sentiment; ecrire: boolean; reponse?: ReponseHumeur | null }>({
-    action: "humeur",
-    visage,
-  });
+  const avant = etat;
+  if (etat) poser({ ...etat, humeur: visage, reponse: null });
+  let j: { humeur: Sentiment; ecrire: boolean; reponse?: ReponseHumeur | null };
+  try {
+    j = await demander<{ humeur: Sentiment; ecrire: boolean; reponse?: ReponseHumeur | null }>({ action: "humeur", visage });
+  } catch (e) {
+    if (avant && etat?.humeur === visage) poser(avant);
+    throw e;
+  }
   if (etat)
     poser({
       ...etat,
@@ -263,7 +274,7 @@ async function choisir(visage: Sentiment): Promise<void> {
 
 /** 😄 LA RANGÉE DE SES VISAGES : les siens quand ils sont faits, sinon l'emoji (le visage se fait une fois choisi). */
 function ChoixHumeur({ choisie, onChoisi, petit = false }: { choisie: Sentiment | null; onChoisi: (v: Sentiment) => void; petit?: boolean }) {
-  const [fig, setFig] = useState<FigurineVue | null>(null);
+  const [fig, setFig] = useState<FigurineVue | null>(() => maFigurineLue);
   useEffect(() => {
     let fini = false;
     void chargerMaFigurine().then((f) => !fini && setFig(f));
@@ -280,7 +291,7 @@ function ChoixHumeur({ choisie, onChoisi, petit = false }: { choisie: Sentiment 
           <button key={v} type="button" role="radio" aria-checked={choisie === v} className={choisie === v ? "pris" : ""} data-humeur={v} onClick={() => onChoisi(v)}>
             {img ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={img} alt="" draggable={false} />
+              <img src={img} alt="" draggable={false} decoding="async" />
             ) : (
               <span className="rt-emoji" aria-hidden="true">
                 {h?.emoji}
@@ -292,6 +303,24 @@ function ChoixHumeur({ choisie, onChoisi, petit = false }: { choisie: Sentiment 
       })}
     </div>
   );
+}
+
+/** (⚡ ses têtes, lues puis téléchargées d'avance : la feuille s'ouvre avec elles) */
+const ATTENTE_TETES_MS = 2000;
+function prechargerMesTetes(): Promise<void> {
+  return chargerMaFigurine().then(async (f) => {
+    const srcs = HUMEURS.map((v) => f?.expressions[v]?.n).filter((x): x is string => Boolean(x));
+    await Promise.all(
+      srcs.map(
+        (src) =>
+          new Promise<void>((ok) => {
+            const i = new Image();
+            i.onload = i.onerror = () => ok();
+            i.src = src;
+          }),
+      ),
+    );
+  });
 }
 
 // ─── la feuille du matin ──────────────────────────────────────────────────────────────────────────
@@ -317,11 +346,16 @@ export function HumeurDuMatin({ actif, onRepondre }: { actif: boolean; onRepondr
   useEffect(() => {
     if (!actif) return;
     let fini = false;
+    // (⚡ 4 décembre 2026, « au départ ce n'est que des émoticônes, les têtes arrivent lentement » : ses têtes sont lues
+    // et téléchargées PENDANT le répit, et la feuille attend qu'elles soient là — deux secondes au plus)
+    const tetes = prechargerMesTetes();
     const t = window.setTimeout(() => {
-      void chargerRituel().then((x) => {
+      void chargerRituel().then(async (x) => {
         if (fini || !x) return;
         // (le jour de l'inscription, elle ne s'ouvre pas d'elle-même : la carte « Ton humeur » reste là)
-        if (!x.humeur && lire(CLE_PASSEE) !== x.jour && lire(CLE_INSCRIT_LE) !== x.jour) setOuverte(true);
+        if (x.humeur || lire(CLE_PASSEE) === x.jour || lire(CLE_INSCRIT_LE) === x.jour) return;
+        await Promise.race([tetes, new Promise((ok) => window.setTimeout(ok, ATTENTE_TETES_MS))]);
+        if (!fini) setOuverte(true);
       });
     }, REPIT_MS);
     return () => {
@@ -377,7 +411,19 @@ export function HumeurDuMatin({ actif, onRepondre }: { actif: boolean; onRepondr
               Ton humeur : {humeurDe(r.humeur)?.emoji} {humeurDe(r.humeur)?.court}
             </b>
             {r.reponse && <ReponseDeMaFigurine reponse={r.reponse} fig={fig} onAller={() => setOuverte(false)} />}
-            <MotsDesFigurines r={r} onRepondre={(cle) => (setOuverte(false), onRepondre(cle))} />
+            {/* (⚡ son humeur est déjà posée ; le serveur n'a pas encore répondu : les trois points, pas un faux « aucun mot ») */}
+            {envoi ? (
+              <p className="rt-ecrivent" aria-live="polite" data-humeur-envoi>
+                <span className="rt-points" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                C’est noté…
+              </p>
+            ) : (
+              <MotsDesFigurines r={r} onRepondre={(cle) => (setOuverte(false), onRepondre(cle))} />
+            )}
             <button type="button" className="pr-bouton grand" onClick={() => setOuverte(false)}>
               C’est parti
             </button>
