@@ -138,7 +138,7 @@ export function TeleDuJourEcran({ onglet = false }: { onglet?: boolean }) {
       const t = Number(u.searchParams.get("t"));
       u.searchParams.delete("tele");
       u.searchParams.delete("t");
-      window.history.replaceState(window.history.state, "", u.toString());
+      window.history.replaceState(null, "", u.toString());
       const r = await fetch(`${ROUTE}?video=${encodeURIComponent(id)}`, { cache: "no-store" }).catch(() => null);
       const j = (r?.ok ? await r.json().catch(() => null) : null) as { video?: VideoTele } | null;
       if (!j?.video) return;

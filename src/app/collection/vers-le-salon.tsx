@@ -58,7 +58,9 @@ export function useSalonDuDuo(pourTous?: boolean): boolean {
     }
     u.searchParams.delete("salon");
     try {
-      window.history.replaceState(window.history.state, "", `${u.pathname}${u.search}${u.hash}`);
+      // (4 décembre 2026 : `null`, pour que le routeur de Next suive l'adresse nettoyée — sinon, la page arrivant en flux,
+      // il remettait l'adresse d'origine un instant plus tard)
+      window.history.replaceState(null, "", `${u.pathname}${u.search}${u.hash}`);
     } catch {
       /* rien */
     }

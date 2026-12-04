@@ -116,7 +116,7 @@ function oublierLaReponse() {
     const u = new URL(window.location.href);
     if (u.searchParams.has("repondre")) {
       u.searchParams.delete("repondre");
-      window.history.replaceState(window.history.state, "", u.toString());
+      window.history.replaceState(null, "", u.toString());
     }
   } catch {
     /* rien */

@@ -12,6 +12,8 @@ import { jetonValide } from "@/lib/direct/appli-collection-serveur";
 import { universPourTous } from "@/lib/direct/univers-pour-tous";
 import { maisonPourTous, salonPourTous } from "@/lib/direct/interrupteurs-serveur";
 import { MaCollection } from "./ma-collection";
+import { OuvertureCollection } from "./ouverture";
+import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
@@ -76,7 +78,19 @@ async function villesClikMe(): Promise<{ villes: { slug: string; nom: string }[]
   }
 }
 
-export default async function PageCollection() {
+/**
+ * ⏳ (4 décembre 2026, « une page blanche pendant 4 ou 5 secondes ») l'ouverture animée part tout de suite ; l'appli la
+ * remplace dès que le serveur a lu ses villes et son compte (`ouverture.tsx`).
+ */
+export default function PageCollection() {
+  return (
+    <Suspense fallback={<OuvertureCollection />}>
+      <Collection />
+    </Suspense>
+  );
+}
+
+async function Collection() {
   // (🔀 les interrupteurs, côté serveur : il peut les freiner sans déployer — `interrupteurs-serveur.ts`)
   const { villes, qui } = await villesClikMe();
   return <MaCollection villes={villes} qui={qui} univers={universPourTous()} maison={maisonPourTous()} salon={salonPourTous()} />;
