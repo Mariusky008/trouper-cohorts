@@ -54,7 +54,10 @@ await ctxLea.addCookies([{ name: "clikme_habitant", value: LEA.jeton, url: BASE 
 const lea = await page(ctxLea);
 await lea.goto(`${BASE}/univers/passions`, { waitUntil: "domcontentloaded" });
 const tuiles = lea.locator("[data-passion]");
-ok(await attendre(lea, async () => (await tuiles.count()) === 11), `onze vignettes (${await tuiles.count()})`);
+ok(await attendre(lea, async () => (await tuiles.count()) === 11), `onze vignettes, celles de la vitrine (${await tuiles.count()})`);
+ok((await lea.locator('[data-passion="sciences"]').count()) === 0 && (await lea.locator("[data-plus-de-themes]").count()) === 1, "« ＋ Plus de thèmes » cache les autres (4 décembre 2026)");
+await lea.locator("[data-plus-de-themes]").click();
+ok(await attendre(lea, async () => (await lea.locator('[data-passion="sciences"]').count()) === 1 && (await lea.locator('[data-passion="livres"]').count()) === 1 && (await tuiles.count()) === 15), `… ouvert : sciences, livres, animaux, révisions (${await tuiles.count()})`);
 ok((await lea.locator('[data-passion="parents"]').count()) === 0, "… pas le salon des jeunes parents (15 ans)");
 const go = lea.locator("[data-go]");
 ok(await go.isDisabled(), "rien de choisi : « C’est parti » attend");
@@ -67,18 +70,18 @@ await lea.screenshot({ path: `${D}/tes-passions-1.png` });
 await go.click();
 ok(await attendre(lea, async () => /C’est noté/.test(await texte(lea.locator("[data-note]")))), "« C’est parti » : « C’est noté »");
 await lea.reload({ waitUntil: "domcontentloaded" });
-ok(await attendre(lea, async () => (await lea.locator('[data-passion][aria-pressed="true"]').count()) === 5), "elle revient : ses cinq passions sont là");
+ok(await attendre(lea, async () => (await lea.locator('[data-passion][aria-pressed="true"]').count()) === 5), "elle revient : ses cinq passions sont là (les animaux aussi, même rangés sous « Plus de thèmes »)");
 ok(!/exemple/i.test(await lea.evaluate(() => document.body.innerText)), "jamais le mot « exemple »");
 
 // ═══ LA SÉLECTION DU JOUR, CHEZ L'ADMINISTRATEUR ═══
 const nuit = await (await fetch(`${BASE}/api/cron/decouvrir-selection`)).json();
-ok(nuit.faites?.length === 23, "la nuit est passée (23 sélections)");
+ok(nuit.faites?.length === 31, `la nuit est passée (31 sélections : ${nuit.faites?.length})`);
 const ctxAdmin = await b.newContext({ viewport: { width: 1100, height: 900 } });
 await ctxAdmin.addCookies([COOKIE_ADMIN]);
 const ad = await page(ctxAdmin);
 await ad.goto(`${BASE}/admin/humain/decouvrir`, { waitUntil: "domcontentloaded" });
 const foot = ad.locator('[data-theme="foot"]');
-ok(await attendre(ad, async () => (await ad.locator("[data-theme]").count()) === 12), "les douze thèmes");
+ok(await attendre(ad, async () => (await ad.locator("[data-theme]").count()) === 16), "les seize thèmes");
 ok((await foot.locator("[data-video]").count()) === 15, "le foot : quinze vidéos");
 ok((await ad.locator("[data-pas-branche]").count()) === 0, "la clé est branchée : pas d’avertissement");
 await foot.locator('[data-cote="jeunes"]').click();

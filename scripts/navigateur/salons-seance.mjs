@@ -65,7 +65,7 @@ await json(`${ANA.id}/ma-piece/visibilite.json`, { v: "tous" });
 await json(`${ANA.id}/passions.json`, { passions: ["foot", "musique"], poids: {}, le: maintenant });
 await poserPiece(deposer, "salon", { le: maintenant });
 const nuit = await (await fetch(`${BASE}/api/cron/decouvrir-selection`)).json();
-ok(nuit.faites?.length === 23, "la nuit est passée");
+ok(nuit.faites?.length === 31, "la nuit est passée");
 
 // (un faux lecteur de YouTube : il montre la vidéo, sa pause, et à quelle seconde on l'a recalé)
 const FAUX_YT = `
