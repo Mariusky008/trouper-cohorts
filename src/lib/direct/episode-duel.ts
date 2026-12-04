@@ -102,6 +102,17 @@ export function groupesParPaire(l: readonly DebatTermine[]): GroupeEpisodes[] {
   return [...parQ.values()];
 }
 
+/**
+ * ↗ (lot E5) La carte qui part avec la vidéo : « J'ai fait basculer la salle ! » pour le joueur chez qui la salle a
+ * basculé ; sinon ce qui s'est passé (« La salle a basculé chez Léa »). Puis « Et toi, tu serais dans quelle tribune ? ».
+ */
+export function texteDeLaCarte(d: Pick<DuelVu, "a" | "b">, s: Pick<SalleDuel, "resultat">): [string, string] {
+  const r = s.resultat;
+  const gagnant = r && r.bascule !== "egal" ? (r.bascule === "a" ? d.a : d.b) : null;
+  const premier = gagnant?.moi ? PHRASES_EPISODE.carteGagne : gagnant ? PHRASES_EPISODE.basculeChez(gagnant.prenom) : PHRASES_EPISODE.egal;
+  return [premier, PHRASES_EPISODE.tribune];
+}
+
 /** Les prénoms de ceux qui étaient dans la salle (pas moi, pas les joueurs), deux au plus ; jamais un nombre. */
 export function etaientLa(s: Pick<SalleDuel, "tribunes">): { prenoms: string[]; autres: boolean } {
   const l = [...s.tribunes.a, ...s.tribunes.b].filter((x) => !x.moi);
@@ -138,6 +149,19 @@ export const PHRASES_EPISODE = {
   paire: (moi: string, autre: string) => `${moi} et ${autre}`,
   nEpisodes: (n: number) => `${n} épisode${n > 1 ? "s" : ""}`,
   vousDeux: "🔒 vous deux",
+  // (↗ lot E5 : la vidéo verticale et sa carte)
+  partager: "↗ Partager",
+  carteGagne: "J’ai fait basculer la salle !",
+  silhouette: (prenom: string) => `${prenom} n’a pas coché l’accord : sa figurine sera une silhouette, sans sa voix.`,
+  silhouetteJeune: (prenom: string) => `Chez les 15-17 ans, la voix de ${prenom} ne part jamais hors de ClikMe : ses sous-titres restent.`,
+  preparer: "🎬 Préparer la vidéo",
+  prepare: (fait: number, total: number) => `Ta vidéo se prépare… ${minuteFrise(Math.floor(fait))} / ${minuteFrise(Math.round(total))}`,
+  prete: "✓ Ta vidéo est prête",
+  envoyer: "↗ Envoyer",
+  enregistrer: "↓ Enregistrer la vidéo",
+  copier: "🔗 Copier le lien",
+  copie: "✓ Lien copié",
+  pasDeVideo: "Ce téléphone ne sait pas fabriquer la vidéo : envoie le lien, il mène au duel.",
   etaientLa: (prenoms: string[], autres: boolean) =>
     !prenoms.length ? "" : autres ? `${prenoms.join(", ")} et d’autres étaient dans la salle` : prenoms.length === 2 ? `${prenoms[0]} et ${prenoms[1]} étaient dans la salle` : `${prenoms[0]} était dans la salle`,
 } as const;

@@ -210,6 +210,8 @@ export type SalleDuel = {
   mesMentions: Partial<Record<CleMention, CoteDuel>>;
   /** 🏁 (lot D5) après 21 h : de quel côté la salle a basculé, et les mentions gagnées */
   resultat?: ResultatDuel;
+  /** 🧒 (lot E5) un duel de la maison des 15-17 ans : jamais la voix de l'autre dans un partage */
+  jeunes?: true;
   /** à un joueur seulement : combien l'ont vu (« Toi seul vois ce chiffre »), et ceux qu'il a fait traverser */
   pourMoi?: { vus: number; traverses: SpectateurDuel[] };
 };

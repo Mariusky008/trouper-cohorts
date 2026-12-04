@@ -329,6 +329,20 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok(/Et toi, tu serais dans quelle tribune/.test(await texte(ep)), "… « Et toi, tu serais dans quelle tribune ? »");
   ok(!/\b4\b/.test(await texte(ep)), "aucun chiffre de spectateurs dans l'épisode");
   await pL.screenshot({ path: `${D}/duel-10-episode-verdict.png` });
+  // ↗ (lot E5) partager : la carte, la silhouette de Sam (pas d'accord), la vidéo verticale fabriquée sur le téléphone
+  await pL.locator("[data-partager-episode]").click();
+  const part = pL.locator("[data-partage-episode]");
+  ok(await attendre(async () => (await part.count()) === 1), "↗ Partager : la feuille du partage");
+  ok((await texte(part.locator("[data-carte-partage]"))) === "J’ai fait basculer la salle !" && /Et toi, tu serais dans quelle tribune/.test(await texte(part)), "… « J'ai fait basculer la salle ! · Et toi, tu serais dans quelle tribune ? »");
+  ok((await part.getAttribute("data-silhouette")) === "a" && /Sam n’a pas coché l’accord/.test(await texte(part.locator("[data-avertir-silhouette]"))), "… Sam n'a pas coché : silhouette, sans sa voix");
+  await part.locator("[data-preparer-video]").click();
+  ok(await attendre(async () => /Ta vidéo se prépare/.test(await texte(part.locator("[data-video-prepare]"))), 5000), "« Ta vidéo se prépare… »");
+  ok(await attendre(async () => Number((await part.locator("[data-video-prete]").getAttribute("data-video-prete").catch(() => "0")) || 0) > 5000, 60000), "… la vidéo verticale est prête");
+  const dims = await part.locator("video[data-video-prete]").evaluate((v) => new Promise((ok) => (v.readyState >= 1 ? ok([v.videoWidth, v.videoHeight]) : v.addEventListener("loadedmetadata", () => ok([v.videoWidth, v.videoHeight]), { once: true }))));
+  ok(dims[0] === 720 && dims[1] === 1280, `… en 720 × 1280 (${dims.join(" × ")})`);
+  ok((await part.locator("[data-enregistrer-video]").getAttribute("download"))?.startsWith("clikme-"), "… « ↓ Enregistrer la vidéo »");
+  await pL.screenshot({ path: `${D}/duel-12-partage.png` });
+  await part.getByRole("button", { name: "Fermer" }).click();
   await pL.locator("[data-revoir-episode]").click();
   ok(await attendre(async () => (await ep.getAttribute("data-plan")) === "generique"), "↻ Revoir : depuis le début");
   await pL.locator("[data-retour-duel]").click();

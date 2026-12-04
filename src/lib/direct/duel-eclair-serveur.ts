@@ -419,6 +419,7 @@ export async function salleDuDuel(supabase: Supabase, m: MaisonSalons, video: st
       mesMentions: Object.fromEntries(Object.entries(gens.get(q)?.place?.mentions ?? {}).filter(([k, c]) => mentionValide(k) && coteValide(c))),
       ...(resultat ? { resultat } : {}),
       ...(pourMoi ? { pourMoi } : {}),
+      ...(m === "jeunes" ? { jeunes: true as const } : {}),
       // (la lumière : sur toute la salle, pas sur les têtes montrées, qui sont plafonnées)
       penche: penche(tribunes.a.length, tribunes.b.length),
     },

@@ -10,9 +10,10 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MENTIONS_DUEL, type CoteDuel, type DuelVu, type SalleDuel, type SpectateurDuel } from "@/lib/direct/duel-eclair";
-import { PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, etaientLa, ouEnEst, plansDeLEpisode, titreDeLEpisode, type DebatTermine, type GroupeEpisodes } from "@/lib/direct/episode-duel";
+import { MENTIONS_DUEL, lienDuel, type CoteDuel, type DuelVu, type SalleDuel, type SpectateurDuel } from "@/lib/direct/duel-eclair";
+import { PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, etaientLa, ouEnEst, plansDeLEpisode, texteDeLaCarte, titreDeLEpisode, type DebatTermine, type GroupeEpisodes } from "@/lib/direct/episode-duel";
 import { minuteFrise } from "@/lib/direct/frise";
+import { fabriquerLaVideo, formatVideo, partageDe } from "./video-episode";
 
 function Tete({ src, prenom, taille, classe }: { src: string | null; prenom: string; taille: number; classe?: string }) {
   return (
@@ -206,6 +207,94 @@ export function MesMomentsForts() {
   );
 }
 
+/**
+ * ↗ (lot E5) Partager l'épisode : la vidéo verticale (fabriquée sur ce téléphone) et sa carte. Seuls les deux joueurs
+ * partagent ; l'autre, sans son accord, est en silhouette, sans sa voix.
+ */
+function PartageEpisode({ duel, salle, onFermer }: { duel: DuelVu; salle: SalleDuel; onFermer: () => void }) {
+  const [fait, setFait] = useState<number | null>(null);
+  const [video, setVideo] = useState<{ blob: Blob; url: string } | null>(null);
+  const [note, setNote] = useState("");
+  const arret = useRef<AbortController | null>(null);
+  useEffect(() => () => arret.current?.abort(), []);
+  useEffect(() => () => void (video && URL.revokeObjectURL(video.url)), [video]);
+  const b = duel.b!;
+  const moi: CoteDuel = duel.a.moi ? "a" : "b";
+  const autre: CoteDuel = moi === "a" ? "b" : "a";
+  const prenomAutre = autre === "a" ? duel.a.prenom : b.prenom;
+  const p = partageDe(duel, salle);
+  const [ligne1, ligne2] = texteDeLaCarte(duel, salle);
+  const lien = typeof window !== "undefined" ? `${window.location.origin}${lienDuel(duel.video, duel.id).replace(/#.*$/, "")}` : "";
+  const texte = `${ligne1} · ${ligne2}`;
+  const possible = formatVideo() !== null;
+  const nom = `clikme-${duel.id}.${video?.blob.type.includes("mp4") ? "mp4" : "webm"}`;
+  const preparer = async () => {
+    arret.current?.abort();
+    arret.current = new AbortController();
+    setFait(0);
+    const x = await fabriquerLaVideo(duel, salle, (t) => setFait(t), arret.current.signal).catch(() => null);
+    setFait(null);
+    if (!x) return setNote(P.pasDeVideo);
+    setVideo({ blob: x, url: URL.createObjectURL(x) });
+  };
+  const envoyer = async () => {
+    if (!video) return;
+    const fichier = new File([video.blob], nom, { type: video.blob.type });
+    if (navigator.canShare?.({ files: [fichier] })) await navigator.share({ files: [fichier], text: `${texte} ${lien}` }).catch(() => undefined);
+    else if (navigator.share) await navigator.share({ text: texte, url: lien }).catch(() => undefined);
+  };
+  const copier = async () => {
+    await navigator.clipboard?.writeText(`${texte} ${lien}`).catch(() => undefined);
+    setNote(P.copie);
+  };
+  return (
+    <div className="ep-partage" role="dialog" aria-label={P.partager} data-partage-episode data-silhouette={p.figurine[autre] ? "" : autre} data-sans-voix={p.voix[autre] ? "" : autre}>
+      <b className="ep-carte-1" data-carte-partage>
+        {ligne1}
+      </b>
+      <p className="ep-carte-2">{ligne2}</p>
+      {!p.figurine[autre] ? (
+        <p className="ep-avertir" data-avertir-silhouette>
+          {P.silhouette(prenomAutre)}
+        </p>
+      ) : !p.voix[autre] ? (
+        <p className="ep-avertir">{P.silhouetteJeune(prenomAutre)}</p>
+      ) : null}
+      {video ? (
+        <>
+          <video className="ep-apercu" src={video.url} controls playsInline data-video-prete={video.blob.size} />
+          <small className="ep-pret">{P.prete}</small>
+          <button type="button" className="ep-rose" data-envoyer-video onClick={() => void envoyer()}>
+            {P.envoyer}
+          </button>
+          <a className="ep-second" href={video.url} download={nom} data-enregistrer-video>
+            {P.enregistrer}
+          </a>
+        </>
+      ) : fait !== null ? (
+        <p className="ep-prepare" role="status" data-video-prepare>
+          {P.prepare(fait, plansDeLEpisode(duel, salle).reduce((n, x) => n + x.duree, 0))}
+        </p>
+      ) : possible ? (
+        <button type="button" className="ep-rose" data-preparer-video onClick={() => void preparer()}>
+          {P.preparer}
+        </button>
+      ) : null}
+      <button type="button" className="ep-second" data-copier-lien onClick={() => void copier()}>
+        {P.copier}
+      </button>
+      {note && (
+        <p className="ep-avertir" role="status" data-note-partage>
+          {note}
+        </p>
+      )}
+      <button type="button" className="ep-fermer-partage" onClick={onFermer}>
+        Fermer
+      </button>
+    </div>
+  );
+}
+
 export function EpisodeDuel({ duel, salle, onFermer }: { duel: DuelVu; salle: SalleDuel; onFermer: () => void }) {
   const plans = plansDeLEpisode(duel, salle);
   const total = plans.reduce((n, p) => n + p.duree, 0);
@@ -213,6 +302,7 @@ export function EpisodeDuel({ duel, salle, onFermer }: { duel: DuelVu; salle: Sa
   const depart = useRef(0);
   const son = useRef<HTMLAudioElement | null>(null);
   const [monte, setMonte] = useState(false);
+  const [partage, setPartage] = useState(false);
   useEffect(() => setMonte(true), []);
 
   // (l'horloge : elle avance toute seule jusqu'à la fin ; « Revoir » et un toucher la déplacent et la relancent)
@@ -402,7 +492,13 @@ export function EpisodeDuel({ duel, salle, onFermer }: { duel: DuelVu; salle: Sa
         <button type="button" data-retour-duel onClick={onFermer}>
           {P.leDuel}
         </button>
+        {(duel.a.moi || duel.b?.moi) && (
+          <button type="button" className="rose" data-partager-episode onClick={() => setPartage(true)}>
+            {P.partager}
+          </button>
+        )}
       </div>
+      {partage && <PartageEpisode duel={duel} salle={salle} onFermer={() => setPartage(false)} />}
     </div>,
     document.body,
   );
@@ -461,6 +557,17 @@ const STYLES_EPISODE = `
 .ep-main{margin:0;font-size:20px;font-weight:700;font-style:italic;color:#f6b54b}
 .ep-bas{display:flex;gap:8px;width:min(100vw - 24px,420px)}
 .ep-bas button{flex:1;height:46px;border-radius:999px;border:1px solid rgba(255,196,140,.14);background:#1c1411;color:#fff4e6;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.ep-bas button.rose{border:0;background:#ff2e9a;font-weight:800;box-shadow:0 8px 22px rgba(255,46,154,.35)}
+.ep-partage{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:center;gap:10px;max-height:88dvh;overflow:auto;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box;border-radius:24px 24px 0 0;background:#1c1411;border-top:1px solid rgba(255,196,140,.14);text-align:center}
+.ep-carte-1{font-size:18px;font-weight:800}
+.ep-carte-2{margin:0;font-size:18px;font-style:italic;font-weight:700;color:#f6b54b}
+.ep-avertir{margin:0;max-width:380px;padding:10px 12px;border-radius:14px;border:1px solid rgba(245,162,58,.35);font-size:13.5px;line-height:1.45}
+.ep-apercu{width:150px;aspect-ratio:9/16;border-radius:14px;background:#000}
+.ep-pret,.ep-prepare{margin:0;font-size:13.5px;font-weight:700;color:#f5a23a}
+.ep-rose,.ep-second{width:100%;max-width:380px;min-height:48px;border-radius:999px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
+.ep-rose{border:0;background:#ff2e9a;color:#fff}
+.ep-second{border:1px solid rgba(255,196,140,.14);background:#261b16;color:#fff4e6}
+.ep-fermer-partage{border:0;background:transparent;color:rgba(255,255,255,.7);font:inherit;font-size:13px;text-decoration:underline;padding:8px;cursor:pointer}
 @keyframes ep-entre{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes ep-parle{to{transform:scale(1.04)}}
 @media (prefers-reduced-motion:reduce){.ep-plan,.ep-passages span,.ep-tete.parle{animation:none}}

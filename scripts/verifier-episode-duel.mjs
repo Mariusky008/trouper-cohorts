@@ -72,6 +72,12 @@ const g = E.groupesParPaire([ep("1", true, "Hugo", 10), ep("2", false, "Sam", 30
 ok(g.map((x) => `${x.moi}+${x.avec.prenom}:${x.episodes.map((e) => e.duel.id).join("")}`).join() === "Léa+Sam:2,Léa+Hugo:31", "rangés par paire, le plus récent d'abord ; un duel où je ne joue pas : ignoré");
 ok(E.PHRASES_EPISODE.paire("Léa", "Hugo") === "Léa et Hugo" && E.PHRASES_EPISODE.nEpisodes(3) === "3 épisodes" && E.PHRASES_EPISODE.nEpisodes(1) === "1 épisode", "« Léa et Hugo · 3 épisodes »");
 
+// ↗ (lot E5) la carte qui part avec la vidéo
+const jj = (moiA, moiB) => ({ a: { prenom: "Léa", moi: moiA }, b: { prenom: "Hugo", moi: moiB } });
+ok(E.texteDeLaCarte(jj(true, false), { resultat: { bascule: "a" } }).join(" · ") === "J’ai fait basculer la salle ! · Et toi, tu serais dans quelle tribune ?", "Léa, chez qui la salle a basculé : « J'ai fait basculer la salle ! »");
+ok(E.texteDeLaCarte(jj(false, true), { resultat: { bascule: "a" } })[0] === "La salle a basculé chez Léa", "Hugo : ce qui s'est passé, sans rien inventer");
+ok(E.texteDeLaCarte(jj(true, false), { resultat: { bascule: "egal" } })[0] === "La salle est restée partagée", "à égalité : « La salle est restée partagée »");
+
 const P = E.PHRASES_EPISODE;
 ok(P.ouvrir(39) === "▶ L’épisode · 0:39", "« ▶ L’épisode · 0:39 »");
 ok(P.preuve("Léa", 76) === "⏪ La preuve de Léa : 3 s à 1:16", "« ⏪ La preuve de Léa : 3 s à 1:16 »");
