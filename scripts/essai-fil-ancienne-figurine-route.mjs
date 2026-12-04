@@ -46,7 +46,7 @@ await deposer(`${MAX.id}/parle-ancien.png`, PNG, "image/png");
 for (const x of GENS) await json(`${x.id}/majeur.json`, { age: 30, adulte: true, le: maintenant });
 const V = "faAnci00001";
 const v = (id) => ({ id, titre: `Vidéo d’essai ${id}`, chaine: "La chaîne d’essai", duree: 120, publiee: maintenant, vues: 1000 });
-for (const t of ["foot", "series", "musique", "jeux", "tele", "humour", "cuisine", "mode", "manga", "animaux", "revisions", "parents"]) {
+for (const t of ["influ", "foot", "musique", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "cuisine", "sciences", "livres", "animaux", "revisions", "parents"]) {
   await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: t === "humour" ? [v(V)] : [], le: maintenant });
 }
 

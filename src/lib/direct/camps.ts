@@ -17,12 +17,17 @@ export type CampsDuTheme = { question: string; camps: readonly [Camp, Camp] };
 
 /** Le tableau du cahier (2.3), pour les thèmes du fil qui y correspondent. Pas de thème politique (les 15-17 ans aussi). */
 export const CAMPS: Partial<Record<IdTheme, CampsDuTheme>> = {
-  humour: { question: "Ça t’a fait rire ?", camps: [{ e: "😂", texte: "Ça m’a fait rire" }, { e: "😐", texte: "Pas drôle" }] },
-  tele: { question: "Elle a eu raison ?", camps: [{ e: "👑", texte: "Elle a eu raison" }, { e: "🙄", texte: "Elle abuse" }] },
-  foot: { question: "Il y a faute ?", camps: [{ e: "🟥", texte: "Faute" }, { e: "✅", texte: "Pas faute" }] },
+  // (4 décembre 2026 : un camp pour chaque thème ; `docs/univers/choisir-ses-themes.md`)
+  influ: { question: "Il a raison ?", camps: [{ e: "👑", texte: "Il a raison" }, { e: "🙄", texte: "Il abuse" }] },
+  foot: { question: "Il méritait ?", camps: [{ e: "🏆", texte: "Il méritait" }, { e: "🤨", texte: "Volé" }] },
   musique: { question: "Ce son ?", camps: [{ e: "🔥", texte: "Énorme" }, { e: "🗑️", texte: "Surcoté" }] },
-  animaux: { question: "Ce chat ?", camps: [{ e: "😂", texte: "Trop drôle" }, { e: "😠", texte: "Ça va trop loin" }] },
+  tele: { question: "Elle a eu raison ?", camps: [{ e: "👑", texte: "Elle a eu raison" }, { e: "🙄", texte: "Elle abuse" }] },
+  societe: { question: "Tu es d’accord ?", camps: [{ e: "👍", texte: "D’accord" }, { e: "🙅", texte: "Pas d’accord" }] },
+  humour: { question: "Ça t’a fait rire ?", camps: [{ e: "😂", texte: "Ça m’a fait rire" }, { e: "😐", texte: "Pas drôle" }] },
   cuisine: { question: "Tu goûtes ?", camps: [{ e: "😋", texte: "Direct" }, { e: "🤢", texte: "Jamais" }] },
+  sciences: { question: "Tu y crois ?", camps: [{ e: "🤯", texte: "Incroyable" }, { e: "🤨", texte: "J’y crois pas" }] },
+  livres: { question: "Tu le lirais ?", camps: [{ e: "📖", texte: "Je le lis" }, { e: "💤", texte: "Pas pour moi" }] },
+  animaux: { question: "Ce chat ?", camps: [{ e: "😂", texte: "Trop drôle" }, { e: "😠", texte: "Ça va trop loin" }] },
   // (4 décembre 2026, le propriétaire : « j'ai été jusqu'à la fin de la vidéo et rien n'est apparu pour me demander mon
   // camp » — sa vidéo était une bande-annonce, et « Séries et films » n'avait pas de camps. Chaque thème du fil a
   // désormais les siens, écrits par nous comme les autres)

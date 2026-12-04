@@ -54,7 +54,7 @@ await deposer(`${HUGO.id}/bonjour/1700000000000.webm`, Buffer.from("faux son"), 
 await json(`${HUGO.id}/bonjour.json`, { chemin: `${HUGO.id}/bonjour/1700000000000.webm`, type: "audio/webm", duree: 2.4, le: 1700000000000 });
 const V = "f7Humo00009";
 const v = (id, vues) => ({ id, titre: `La vidéo ${id}`, chaine: "La chaîne d’essai", duree: 150, publiee: maintenant, vues });
-for (const t of ["foot", "series", "musique", "jeux", "tele", "humour", "cuisine", "mode", "manga", "animaux", "revisions", "parents"])
+for (const t of ["influ", "foot", "musique", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "cuisine", "sciences", "livres", "animaux", "revisions", "parents"])
   await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: t === "humour" ? [v(V, 5000)] : [], le: maintenant });
 
 const ROUTE = "/api/direct/fil-videos";
@@ -141,7 +141,7 @@ ok(/Hugo/.test(await fiche.locator("h2").innerText()) && /Dans cette salle/.test
 ok((await fiche.locator("[data-fiche-figurine]").count()) === 1 && ((await fiche.locator("[data-fiche-figurine]").boundingBox())?.height ?? 0) >= 120, "… sa figurine en grand");
 ok((await fiche.locator("[data-bonjour]").count()) === 1, "… « 🔊 Le bonjour de Hugo »");
 const passions = await fiche.locator("[data-passions]").innerText();
-ok(/animaux/.test(passions) && /foot/i.test(passions), `… ses passions (${passions.replace(/\s+/g, " ")})`);
+ok(/animaux/.test(passions) && /sport/i.test(passions), `… ses passions (${passions.replace(/\s+/g, " ")})`);
 ok((await fiche.locator("[data-lui-ecrire]").count()) === 1 && (await fiche.locator("[data-ajouter-proche]").count()) === 0, "… « 💬 Lui écrire » (ils sont proches)");
 ok(/^\/univers\/chez\/.+/.test((await fiche.locator("[data-voir-maison]").getAttribute("href")) ?? ""), "… « 🏠 Voir sa maison » (ouverte à tous)");
 ok(await attendre(async () => /Ce chat est trop fort/.test(await fiche.locator("[data-ses-mots]").innerText()), 3000), "… ses mots sous la vidéo");

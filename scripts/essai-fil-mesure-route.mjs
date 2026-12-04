@@ -47,7 +47,7 @@ for (const x of [LEA, HUGO]) {
 const V = "fmHumo00001";
 const W = "fmHumo00002";
 const v = (id, vues) => ({ id, titre: `La vidéo ${id}`, chaine: "La chaîne d’essai", duree: 150, publiee: maintenant, vues });
-for (const t of ["foot", "series", "musique", "jeux", "tele", "humour", "cuisine", "mode", "manga", "animaux", "revisions", "parents"])
+for (const t of ["influ", "foot", "musique", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "cuisine", "sciences", "livres", "animaux", "revisions", "parents"])
   await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: t === "humour" ? [v(V, 5000), v(W, 4000)] : [], le: maintenant });
 
 const ROUTE = "/api/direct/fil-videos";

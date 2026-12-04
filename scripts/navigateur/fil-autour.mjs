@@ -65,7 +65,7 @@ const SEL = {
   cuisine: [v("faCuis00001", 300), v("faCuis00002", 200)],
   humour: [v("faHumo00001", 5000), v("faHumo00002", 4000)],
 };
-for (const t of ["foot", "series", "musique", "jeux", "tele", "humour", "cuisine", "mode", "manga", "animaux", "revisions", "parents"]) await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: SEL[t] ?? [], le: maintenant });
+for (const t of ["influ", "foot", "musique", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "cuisine", "sciences", "livres", "animaux", "revisions", "parents"]) await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: SEL[t] ?? [], le: maintenant });
 
 // (autour de Léa, par les routes, comme sur leurs téléphones : la séance chez Hugo, la soirée de Zoé, Sam qui frappe)
 const appel = async (x, chemin, corps) => {
@@ -172,7 +172,7 @@ await rejoindre.click();
 ok(await attendre(async () => (await carteS.getAttribute("data-demande")) === "1" && (await texte(carteS.locator("[data-demande-envoyee]"))) === "🙋 Demande envoyée" && /Demande envoyée à Hugo/.test(await texte(carteS.locator(".fv-autour-bas p")))), "« 🙋 Demande envoyée à Hugo »");
 
 const carteR = fil.locator('article[data-autour="rdv"]');
-ok((await texte(carteR.locator(".fv-tete"))) === "📣 On se retrouve ?" && /^⚽ Soirée foot · /.test(await texte(carteR.locator("[data-titre-rdv]"))), `« 📣 On se retrouve ? », « ${await texte(carteR.locator("[data-titre-rdv]"))} »`);
+ok((await texte(carteR.locator(".fv-tete"))) === "📣 On se retrouve ?" && /^🏅 Soirée foot · /.test(await texte(carteR.locator("[data-titre-rdv]"))), `« 📣 On se retrouve ? », « ${await texte(carteR.locator("[data-titre-rdv]"))} »`);
 ok(/On regarde le match ensemble/.test(await texte(carteR.locator(".fv-rdv-mot"))) && (await carteR.locator(".fv-place").count()) === 4 && (await carteR.locator(".fv-place.libre").count()) === 3, "… le mot de Zoé, quatre places dont trois libres");
 ok(/Zoé propose de se retrouver/.test(await texte(carteR.locator(".fv-autour-bas > p"))) && /1\/4 confirmé/.test(await texte(carteR.locator(".fv-autour-bas > p"))), `… « ${await texte(carteR.locator(".fv-autour-bas > p"))} »`);
 await carteR.scrollIntoViewIfNeeded();

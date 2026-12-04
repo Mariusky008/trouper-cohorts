@@ -56,7 +56,7 @@ await json(`${HUGO.id}/bonjour.json`, { chemin: `${HUGO.id}/bonjour/170000000000
 const V = "f8Haut00001";
 // (🛋️ lot FV8 : une vidéo en hauteur, comme la plupart des vidéos du fil)
 const v = (id, vues) => ({ id, titre: `La vidéo ${id}`, chaine: "La chaîne d’essai", duree: 150, publiee: maintenant, vues, hauteur: true });
-for (const t of ["foot", "series", "musique", "jeux", "tele", "humour", "cuisine", "mode", "manga", "animaux", "revisions", "parents"])
+for (const t of ["influ", "foot", "musique", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "cuisine", "sciences", "livres", "animaux", "revisions", "parents"])
   await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: t === "humour" ? [v(V, 5000)] : [], le: maintenant });
 
 const ROUTE = "/api/direct/fil-videos";

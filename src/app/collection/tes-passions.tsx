@@ -2,8 +2,9 @@
 
 /**
  * 🧭 « TES PASSIONS » (`lib/direct/decouvrir.ts` ; `docs/univers/decouvrir.md`, section 3 ; le lot D0) : la première
- * fois qu'il ouvre Découvrir (et plus tard depuis Moi). Douze vignettes (onze avant ses 18 ans : le salon des jeunes
- * parents est réservé aux adultes), un toucher par passion, de 3 à 5 ; « C'est parti » les range.
+ * fois qu'il ouvre Découvrir (et plus tard depuis Moi). Les vignettes de la vitrine, puis « ＋ Plus de thèmes » (4 décembre
+ * 2026 : sciences, livres, animaux, révisions, jeunes parents — ce dernier réservé aux adultes), un toucher par passion,
+ * de 3 à 5 ; « C'est parti » les range.
  *
  * ✨ Sous les vignettes, « Ta passion à toi » (le lot D9, section 23.2) : une passion écrite librement, une seule, en plus
  * des autres ; « Garder » la range (relue), ✕ l'enlève.
@@ -19,6 +20,10 @@ import { PASSION_PERSO, PHRASES_PASSION_PERSO as PP } from "@/lib/direct/passion
 const ROUTE = "/api/direct/passions";
 /** (la couleur de chaque vignette : celle de son salon) */
 const FONDS: Record<string, [string, string]> = {
+  influ: ["#7a2d5e", "#331029"],
+  societe: ["#3d6470", "#182b31"],
+  sciences: ["#2f5e78", "#132834"],
+  livres: ["#6e4a34", "#311f15"],
   foot: ["#2a6a50", "#123024"],
   series: ["#4f3a7a", "#20163a"],
   musique: ["#6a3366", "#29112f"],
@@ -40,6 +45,7 @@ export function TesPassions({ onFini, onglet = false }: { onFini?: (passions: st
   const [note, setNote] = useState("");
   const [occupe, setOccupe] = useState(false);
   const [perso, setPerso] = useState<{ mots: string; refusee?: true } | null>(null);
+  const [plus, setPlus] = useState(false);
 
   useEffect(() => {
     let fini = false;
@@ -91,8 +97,9 @@ export function TesPassions({ onFini, onglet = false }: { onFini?: (passions: st
         <p className="tp-intro">{PHRASES_PASSIONS.intro}</p>
       </div>
       {themes ? (
-        <div className="tp-tuiles">
-          {themes.map((t) => {
+        <>
+          <div className="tp-tuiles">
+          {themes.filter((t) => !t.plus || plus || choix.includes(t.id)).map((t) => {
             const pris = choix.includes(t.id);
             const [a, b] = FONDS[t.id] ?? ["#4a2440", "#22101e"];
             return (
@@ -109,7 +116,13 @@ export function TesPassions({ onFini, onglet = false }: { onFini?: (passions: st
               </button>
             );
           })}
-        </div>
+          </div>
+          {themes.some((t) => t.plus && !choix.includes(t.id)) && (
+            <button type="button" className="tp-plus" data-plus-de-themes aria-expanded={plus} onClick={() => setPlus((x) => !x)}>
+              {plus ? PHRASES_PASSIONS.moins : PHRASES_PASSIONS.plus}
+            </button>
+          )}
+        </>
       ) : (
         !erreur && <p className="tp-intro">…</p>
       )}
@@ -142,6 +155,7 @@ export function TesPassions({ onFini, onglet = false }: { onFini?: (passions: st
 .tp-tuile.prise{border-color:#FF2E9A;transform:scale(.96)}
 .tp-e{font-family:var(--emoji),"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:32px;line-height:1}
 .tp-coche{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:#FF2E9A;color:#fff;font-style:normal;font-size:12px;line-height:20px}
+.tp-plus{align-self:center;border:0;background:none;padding:10px 14px;color:#F2C46B;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
 .tp-potins{margin:4px 0 0;font-size:13.5px;color:#a88a9b}
 .tp-note{margin:0;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.08);font-size:13.5px;font-weight:700}
 .tp-erreur{background:rgba(255,91,110,.16);color:#ff9aa6}

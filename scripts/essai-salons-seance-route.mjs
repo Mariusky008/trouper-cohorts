@@ -67,7 +67,7 @@ await json(`${ANA.id}/ma-piece/piece.json`, { piece: "salon" });
 await json(`${ANA.id}/ma-piece/visibilite.json`, { v: "tous" });
 await poserPiece(deposer, "salon", { le: maintenant });
 const nuit = await (await fetch(`${BASE}/api/cron/decouvrir-selection`)).json();
-ok(nuit.faites?.length === 23, "la nuit est passée (la sélection du jour)");
+ok(nuit.faites?.length === 31, "la nuit est passée (la sélection du jour)");
 
 // (Ma maison, derrière son interrupteur coupé ici : l'administrateur la voit)
 const ADMIN = "00000000-0000-4000-8000-0000000ad001";
@@ -159,7 +159,7 @@ ok(oB.presents.find((p) => p.q === oB.moi)?.maison === undefined, "… celle de 
 const mesSalons = await lire(`${ANA.id}/mes-salons.json`);
 ok(mesSalons.themes?.foot?.dernier > 0, "🏠 « Mes salons » d'Ana retient le foot");
 const maison = await appel(ANA, "/api/direct/ma-piece", null, COOKIE_ADMIN);
-ok(maison.maison?.salons?.[0]?.theme === "foot" && maison.maison.salons[0].e === "⚽", "… et sa maison le retient (⚽)");
+ok(maison.maison?.salons?.[0]?.theme === "foot" && maison.maison.salons[0].e === "🏅", "… et sa maison le retient (🏅)");
 const mA = await poster(ANA, { action: "ecrire", salon: "foot-1", sorte: "texte", texte: "Quel but de Mbappé !" });
 const ID = mA.message?.id;
 ok(mA.statut === 200 && ID, "Ana : « Quel but de Mbappé ! »");
@@ -181,7 +181,7 @@ ok((await poster(BEN, { action: "garder", salon: "foot-1", moment: "123456789012
 const d1 = await poster(BEN, { action: "proche", salon: "foot-1", q: A });
 ok(d1.statut === 200 && d1.envoyee === true && d1.proches === false, "Ben veut ajouter Ana : la demande part");
 const aAna = await accueil(ANA);
-ok(aAna.demandes?.length === 1 && aAna.demandes[0].q === oB.moi && aAna.demandes[0].prenom === "Ben" && aAna.demandes[0].salon === "Le salon du foot", `l'accueil d'Ana : « 👯 Ben (${aAna.demandes?.[0]?.salon}) veut t'ajouter en proche »`);
+ok(aAna.demandes?.length === 1 && aAna.demandes[0].q === oB.moi && aAna.demandes[0].prenom === "Ben" && aAna.demandes[0].salon === "Le salon du sport", `l'accueil d'Ana : « 👯 Ben (${aAna.demandes?.[0]?.salon}) veut t'ajouter en proche »`);
 const rep = await poster(ANA, { action: "repondre-proche", q: oB.moi, oui: true });
 const pA = await lire(`${ANA.id}/proches.json`);
 const pB = await lire(`${BEN.id}/proches.json`);

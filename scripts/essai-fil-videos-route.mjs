@@ -83,7 +83,7 @@ const SEL = {
   parents: [v("fvPare00001", 50)],
 };
 const JEUNES = { foot: [v("fvJeun00001", 70), v("fvJeun00002", 60)] };
-const THEMES = ["foot", "series", "musique", "jeux", "tele", "humour", "cuisine", "mode", "manga", "animaux", "revisions", "parents"];
+const THEMES = ["influ", "foot", "musique", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "cuisine", "sciences", "livres", "animaux", "revisions", "parents"];
 for (const t of THEMES) {
   await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: SEL[t] ?? [], le: maintenant });
   if (t !== "parents") await json(`decouvrir/selection/${jour}/${t}-jeunes.json`, { jour, theme: t, jeunes: true, videos: JEUNES[t] ?? [], le: maintenant });

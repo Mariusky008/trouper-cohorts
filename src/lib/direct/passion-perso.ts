@@ -16,8 +16,9 @@ export const PASSION_PERSO = {
   max: 40,
   /** refaite tous les trois jours */
   jours: 3,
-  /** les recherches YouTube (100 unités chacune) : 20 la nuit, 10 dans la journée (quand quelqu'un en choisit une) */
-  budgetNuit: 20,
+  /** les recherches YouTube (100 unités chacune) : 14 la nuit, 10 dans la journée (quand quelqu'un en choisit une) ;
+   *  (4 décembre 2026 : 20 → 14 la nuit, la sélection des thèmes passant de 69 à 75 recherches) */
+  budgetNuit: 14,
   budgetJournee: 10,
   /** ses vidéos : publiées dans les trente derniers jours (une passion rare a peu de vidéos chaque semaine) */
   fraicheurJours: 30,

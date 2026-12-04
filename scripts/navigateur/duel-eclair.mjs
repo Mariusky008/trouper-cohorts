@@ -43,7 +43,7 @@ for (const x of GENS) {
 }
 const v = (id, titre) => ({ id, titre, chaine: "La chaîne d’essai", duree: 8, publiee: maintenant, vues: 1000 });
 const VID = "dUelNav0001";
-for (const t of ["foot", "series", "musique", "jeux", "tele", "humour", "cuisine", "mode", "manga", "animaux", "revisions", "parents"])
+for (const t of ["influ", "foot", "musique", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "cuisine", "sciences", "livres", "animaux", "revisions", "parents"])
   await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: t === "humour" ? [v(VID, "Le chat et le piano")] : [], le: maintenant });
 // (⚔️ lot E2 : la liste des duels d'hier, posée avant la première lecture du fil — ce serveur la garde six heures)
 await json(`decouvrir/duels/adultes/jours/${parisDu(Date.now() - 86_400_000)}.json`, { l: [{ video: VID, id: "hier00duel01", le: Date.now() }] });

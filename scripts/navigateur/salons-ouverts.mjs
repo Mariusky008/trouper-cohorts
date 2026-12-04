@@ -60,7 +60,7 @@ for (const x of GENS) await json(`${x.id}/passions.json`, { passions: ["foot", "
 // (le décor du salon du foot : le salon du catalogue)
 await poserPiece(deposer, "salon", { le: maintenant });
 const nuit = await (await fetch(`${BASE}/api/cron/decouvrir-selection`)).json();
-ok(nuit.faites?.length === 23, "la nuit est passée");
+ok(nuit.faites?.length === 31, "la nuit est passée");
 
 const FAUX_YT = `
 window.YT = { Player: function (el, o) {
@@ -113,14 +113,14 @@ await zoe.goto(`${BASE}/collection?v=${Date.now()}#salons`, { waitUntil: "domcon
 await fermerPablito(zoe, "#o-salons");
 ok(await attendre(zoe, async () => (await zoe.locator("#o-salons [data-salons-age]").count()) === 1, 45000), "Zoé : « as-tu 18 ans ou plus ? » avant les salons");
 await zoe.locator("#o-salons [data-salons-age] [data-adulte]").click();
-ok(await attendre(zoe, async () => (await zoe.locator("#o-salons [data-salon]").count()) === 12), "« J'ai 18 ans ou plus » : les douze salons");
+ok(await attendre(zoe, async () => (await zoe.locator("#o-salons [data-salon]").count()) === 16), "« J'ai 18 ans ou plus » : les seize salons");
 await zoe.context().close();
 
 // ═══ NOÉ : LES SALONS DES 15-17 ANS ═══
 const noe = await ouvrir(NOE);
 await noe.goto(`${BASE}/collection?v=${Date.now()}#salons`, { waitUntil: "domcontentloaded" });
 await fermerPablito(noe, "#o-salons");
-ok(await attendre(noe, async () => (await noe.locator("#o-salons [data-salon]").count()) === 11 && (await noe.locator('#o-salons [data-salon="parents"]').count()) === 0), "Noé (15 ans) : onze salons, sans celui des jeunes parents");
+ok(await attendre(noe, async () => (await noe.locator("#o-salons [data-salon]").count()) === 15 && (await noe.locator('#o-salons [data-salon="parents"]').count()) === 0), "Noé (15 ans) : quinze salons, sans celui des jeunes parents");
 ok(/tu n’y croises jamais d’adulte/.test(await texte(noe.locator("#o-salons .td-salons-chapo"))), "… « les salons des 15-17 ans : tu n'y croises jamais d'adulte »");
 await noe.context().close();
 
@@ -129,11 +129,11 @@ const lea = await ouvrir(LEA);
 await lea.goto(`${BASE}/collection?v=${Date.now()}#salons`, { waitUntil: "domcontentloaded" });
 await fermerPablito(lea, "#o-salons");
 ok(await attendre(lea, async () => (await lea.locator("#o-salons [data-carte-tele]").count()) === 1), "l'accueil de Découvrir : la carte « Ma télé du jour »");
-ok(await attendre(lea, async () => (await lea.locator("#o-salons [data-salon]").count()) === 12), "les douze salons");
+ok(await attendre(lea, async () => (await lea.locator("#o-salons [data-salon]").count()) === 16), "les seize salons");
 const ordre = await lea.locator("#o-salons [data-salon]").evaluateAll((l) => l.map((a) => a.getAttribute("data-salon")));
 ok(ordre.slice(0, 3).sort().join() === "animaux,cuisine,foot", `ses passions d'abord (${ordre.slice(0, 3).join(", ")})`);
 // (🟢 21 novembre 2026, la maquette B choisie par le propriétaire : la vitrine en direct, puis deux rangées qui défilent)
-ok(/^⚽\s*Foot\s*Personne$/.test(await texte(lea.locator('#o-salons [data-salon="foot"]'))), `la carte du foot : un grand émoji, un nom court, « Personne » (${await texte(lea.locator('#o-salons [data-salon="foot"]'))})`);
+ok(/^🏅\s*Sport\s*Personne$/.test(await texte(lea.locator('#o-salons [data-salon="foot"]'))), `la carte du foot : un grand émoji, un nom court, « Personne » (${await texte(lea.locator('#o-salons [data-salon="foot"]'))})`);
 const fonds = await lea.locator("#o-salons [data-salon]").evaluateAll((l) => l.slice(0, 4).map((a) => getComputedStyle(a.querySelector(".td-salon-haut")).backgroundImage));
 ok(fonds.every((f) => /gradient/.test(f)) && new Set(fonds).size === fonds.length, "une couleur par passion (quatre cartes, quatre dégradés)");
 ok(/Tes passions/.test(await texte(lea.locator("#o-salons .td-salons"))) && /À découvrir/.test(await texte(lea.locator("#o-salons .td-salons"))), "deux rangées : « Tes passions », « À découvrir »");
@@ -166,7 +166,7 @@ const salon = lea.locator(".so[data-salon]");
 ok(await attendre(lea, async () => (await salon.getAttribute("data-salon")) === "foot-1"), "elle entre : le salon du foot");
 lea.off("request", compterEntree);
 ok(!(await lea.evaluate(() => window.__ecranDuTheme?.length ?? 0)) && !entreesDuTelephone.length, `⚡ le salon tout de suite : ni l'écran du thème, ni d'entrée faite par le téléphone (${entreesDuTelephone.length})`);
-ok(/⚽ Le salon du foot/.test(await texte(lea.locator("[data-nom]"))) && /1 ici · 7 places libres · 8 places/.test(await texte(lea.locator("[data-places]"))), `« ${await texte(lea.locator("[data-nom]"))} », « ${await texte(lea.locator("[data-places]"))} »`);
+ok(/🏅 Le salon du sport/.test(await texte(lea.locator("[data-nom]"))) && /1 ici · 7 places libres · 8 places/.test(await texte(lea.locator("[data-places]"))), `« ${await texte(lea.locator("[data-nom]"))} », « ${await texte(lea.locator("[data-places]"))} »`);
 ok(await attendre(lea, async () => (await lea.locator('.so-fig[data-moi] img').evaluate((i) => i.complete && i.naturalWidth > 0)) === true && /Toi/.test(await texte(lea.locator(".so-fig[data-moi]")))), "sa figurine, dans la pièce : « Toi »");
 // (🎭 21 novembre 2026, « comme la photo 2 » : plus jamais la pièce — sans décor validé, le fond sombre et les places du plan)
 ok((await lea.locator('.so-piece[data-gradin="plan"]').count()) === 1 && (await lea.locator(".so-pano").count()) === 0 && (await lea.locator(".so-libre").count()) + (await lea.locator("[data-habitue]").count()) === 7, "le salon en gradin, comme l'essai du visage (sans décor validé : le fond sombre, sept places : des habitués du salon, et des places qui brillent)");

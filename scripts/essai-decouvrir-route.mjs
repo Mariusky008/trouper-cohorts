@@ -2,8 +2,8 @@
 // `/api/cron/decouvrir-selection`, `/api/admin/direct/decouvrir`) — contre le faux Supabase et le faux YouTube, jamais la
 // vraie base, jamais YouTube.
 //
-// SES PASSIONS : sans compte, 401. Léa (15-17 ans) voit onze thèmes (pas le salon des jeunes parents) ; deux : refusé ;
-// six : refusé ; avec les jeunes parents : refusé ; trois : rangées, et relues. Sam (adulte) voit les douze, et peut
+// SES PASSIONS : sans compte, 401. Léa (15-17 ans) voit quinze thèmes (pas le salon des jeunes parents) ; deux : refusé ;
+// six : refusé ; avec les jeunes parents : refusé ; trois : rangées, et relues. Sam (adulte) voit les seize, et peut
 // choisir les jeunes parents.
 // LA SÉLECTION DE LA NUIT : 23 sélections (12 thèmes pour les adultes, 11 pour les 15-17 ans), 69 recherches (trois par
 // sélection : en France, en français, lisibles ailleurs, de la semaine ; filtre strict pour les 15-17 ans) ; quinze
@@ -49,7 +49,7 @@ const admin = (corps, cookie = COOKIE_ADMIN) => appel("/api/admin/direct/decouvr
 // ═══ SES PASSIONS ═══
 ok((await passions(null)).statut === 401, "sans compte : 401");
 const vueLea = await passions(LEA);
-ok(vueLea.themes?.length === 11 && !vueLea.themes.some((t) => t.id === "parents") && vueLea.adulte === false, `Léa (15-17 ans) : onze thèmes, sans les jeunes parents (${vueLea.themes?.length})`);
+ok(vueLea.themes?.length === 15 && !vueLea.themes.some((t) => t.id === "parents") && vueLea.adulte === false, `Léa (15-17 ans) : quinze thèmes, sans les jeunes parents (${vueLea.themes?.length})`);
 ok(Array.isArray(vueLea.passions) && vueLea.passions.length === 0, "… rien de choisi encore");
 ok((await passions(LEA, { passions: ["foot", "cuisine"] })).statut === 400, "deux : refusé (de 3 à 5)");
 ok((await passions(LEA, { passions: ["foot", "cuisine", "animaux", "humour", "mode", "manga"] })).statut === 400, "six : refusé");
@@ -60,19 +60,20 @@ const p2 = await passions(LEA, { passions: ["foot", "cuisine", "animaux", "foot"
 ok(p2.statut === 200 && p2.passions?.join() === "foot,cuisine,animaux", `trois (le double compte une fois) : rangées (${p2.passions})`);
 ok((await passions(LEA)).passions?.join() === "foot,cuisine,animaux", "… et relues");
 const vueSam = await passions(SAM);
-ok(vueSam.themes?.length === 12 && vueSam.adulte === true, "Sam (adulte) : les douze thèmes");
+ok(vueSam.themes?.length === 16 && vueSam.adulte === true, "Sam (adulte) : les seize thèmes");
 ok((await passions(SAM, { passions: ["parents", "humour", "series", "musique", "jeux"] })).statut === 200, "… et peut choisir les jeunes parents (cinq)");
 
 // ═══ LA SÉLECTION DE LA NUIT ═══
 ok((await admin(undefined, "")).statut === 403 && (await admin(undefined, `clikme_habitant=${SAM.jeton}`)).statut === 403, "la sélection : l’administrateur seulement");
 const avant = await admin();
-ok(avant.branche === true && avant.themes?.length === 12 && avant.themes.every((t) => !t.adultes), "avant la nuit : la clé branchée, rien de sélectionné");
+ok(avant.branche === true && avant.themes?.length === 16 && avant.themes.every((t) => !t.adultes), "avant la nuit : la clé branchée, rien de sélectionné");
 const nuit = await appel("/api/cron/decouvrir-selection", "");
-ok(nuit.statut === 200 && nuit.faites?.length === 23, `la nuit : 23 sélections (${nuit.faites?.length})`);
-ok(nuit.faites?.every((f) => f.n === 15 && !f.erreur), `… quinze vidéos chacune (${[...new Set(nuit.faites?.map((f) => f.n))]})`);
+ok(nuit.statut === 200 && nuit.faites?.length === 31, `la nuit : 31 sélections (${nuit.faites?.length})`);
+const UNE_RECHERCHE = ["sciences", "livres", "animaux", "revisions", "parents"]; // (« Plus de thèmes » : une recherche, cinq vidéos)
+ok(nuit.faites?.every((f) => f.n === (UNE_RECHERCHE.includes(f.theme) ? 5 : 15) && !f.erreur), `… quinze vidéos chacune, cinq pour « Plus de thèmes » (${[...new Set(nuit.faites?.map((f) => f.n))]})`);
 const demandes = await (await fetch(`${FAUX}/__youtube`)).json();
-ok(demandes.length === 69, `69 recherches YouTube (${demandes.length})`);
-ok(demandes.filter((d) => d.safeSearch === "strict").length === 33 && demandes.filter((d) => d.safeSearch === "moderate").length === 36, "… le filtre strict pour les 15-17 ans (33), modéré pour les adultes (36)");
+ok(demandes.length === 75, `75 recherches YouTube (${demandes.length})`);
+ok(demandes.filter((d) => d.safeSearch === "strict").length === 37 && demandes.filter((d) => d.safeSearch === "moderate").length === 38, "… le filtre strict pour les 15-17 ans (37), modéré pour les adultes (38)");
 const semaine = Date.now() - 8 * 86400_000;
 ok(demandes.every((d) => d.regionCode === "FR" && d.relevanceLanguage === "fr" && d.videoEmbeddable === "true" && Date.parse(d.publishedAfter) > semaine), "… en France, en français, lisibles ailleurs, de la semaine");
 const apres = await admin();

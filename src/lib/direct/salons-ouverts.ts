@@ -45,7 +45,11 @@ export const maisonDe = (adulte: boolean | null): MaisonSalons | null => (adulte
 
 /** Le nom de chaque salon, et le décor (une pièce du catalogue) qu'il préfère. */
 export const SALONS: Record<IdTheme, { nom: string; decor: PieceDuo }> = {
-  foot: { nom: "Le salon du foot", decor: "salon" },
+  influ: { nom: "Le salon des influenceurs", decor: "chambre" },
+  foot: { nom: "Le salon du sport", decor: "salon" },
+  societe: { nom: "Le salon des vrais débats", decor: "cafe" },
+  sciences: { nom: "Le salon des sciences", decor: "cafe" },
+  livres: { nom: "Le salon des livres", decor: "cafe" },
   series: { nom: "Le salon des séries", decor: "salon" },
   musique: { nom: "Le salon de la musique", decor: "chambre-musicale" },
   jeux: { nom: "Le salon des jeux vidéo", decor: "chambre" },

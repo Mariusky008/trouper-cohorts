@@ -2,7 +2,7 @@
 // contre le faux Supabase, le faux YouTube (la sélection de la nuit) et un faux lecteur de YouTube (rien ne part chez
 // Google ; les vignettes non plus).
 //
-// Noé, sans passions : « Tes passions » d'abord. Léa (le foot, la cuisine, les animaux ; sa pièce, le hangar) : la télé
+// Noé, sans passions : « Tes passions » d'abord. Léa (le foot, la cuisine, l'humour ; sa pièce, le hangar) : la télé
 // en grand écran, toute la largeur, en 16/9 ; sa pièce et sa figurine dessous ; « 🎬 40 vidéos t'attendent », le thème,
 // le titre, la chaîne, la durée. « ▶ Allumer la télé » : le lecteur de YouTube, la première vidéo. « ⏭ Suivante » (à 3
 // secondes) : la deuxième, dans le même lecteur ; son thème descend. Finie : la suivante arrive toute seule, son thème
@@ -61,14 +61,14 @@ await semer("clik_ma_figurine", GENS.map((x) => ({ habitant_id: x.id, prenom: x.
 await json(`${LEA.id}/proches.json`, { ids: [SAM.id] });
 await json(`${SAM.id}/proches.json`, { ids: [LEA.id] });
 await json(`${LEA.id}/majeur.json`, { age: 34, adulte: true, le: maintenant });
-await json(`${LEA.id}/passions.json`, { passions: ["foot", "cuisine", "animaux"], poids: {}, le: maintenant });
+await json(`${LEA.id}/passions.json`, { passions: ["foot", "cuisine", "humour"], poids: {}, le: maintenant });
 // (sa pièce : le hangar, sa télé relevée)
 await poserPiece(deposer, "hangar", { le: maintenant });
 const choisie = await fetch(`${BASE}/api/direct/ma-piece`, { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${LEA.jeton}; ${COOKIE_ADMIN}` }, body: JSON.stringify({ action: "choisir", piece: "hangar" }) });
 ok(choisie.ok, `sa pièce : le hangar (${choisie.status})`);
 // (la nuit passe : la sélection du jour)
 const nuit = await (await fetch(`${BASE}/api/cron/decouvrir-selection`)).json();
-ok(nuit.faites?.length === 23, "la nuit est passée");
+ok(nuit.faites?.length === 31, "la nuit est passée");
 
 // ─── un faux lecteur de YouTube : il dit quelle vidéo il passe (`data-yt`), et se commande d'ici ───
 const FAUX_YT = `
@@ -189,7 +189,7 @@ const carte = lea.locator("#o-salons [data-carte-tele]");
 ok(await attendre(lea, async () => (await carte.count()) === 1 && /vidéos t’attendent/.test(await texte(carte)) && /Ta télé est allumée/.test(await texte(carte))), `l'accueil de Découvrir : la carte « Ma télé du jour » (${await texte(carte)})`);
 ok(await attendre(lea, async () => (await lea.locator("#o-salons .td-carte-pano").evaluate((i) => i.complete && i.naturalWidth > 0)) === true && (await lea.locator("#o-salons .td-carte-fig").count()) === 1), "… sa pièce et sa figurine dans la vignette");
 ok(/Regarde tes vidéos avec ceux que tu aimes/.test(await texte(lea.locator("#o-salons .td-slogan"))), "la phrase de ClikMe");
-ok(await attendre(lea, async () => (await lea.locator("#o-salons [data-salon]").count()) === 12), "les salons ouverts : douze, ses passions d'abord");
+ok(await attendre(lea, async () => (await lea.locator("#o-salons [data-salon]").count()) === 16), "les salons ouverts : seize, ses passions d'abord");
 // (📼 section 31 : ses vidéos déjà vues, sous la carte — un toucher la rouvre dans son salon)
 const revoir = lea.locator(`#o-salons [data-revoir] [data-revoir-video="${premiere}"]`);
 ok(await attendre(lea, async () => (await revoir.count()) === 1), "« 📼 Revoir » : la vidéo qu'elle a vue, sous sa télé du jour");

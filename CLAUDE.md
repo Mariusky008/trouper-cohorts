@@ -31,6 +31,10 @@ lisez d'abord `docs/univers/decouvrir.md`. **Le fil « de pièce en pièce »** 
 28 novembre 2026 pour le remplacer : les vidéos en grand, les autres qui réagissent à leur seconde, la salle qui se
 déplie ; pour tous depuis le 29 novembre 2026, `?fil=pieces` remet l'ancien sur un téléphone) : `docs/univers/fil-videos.md`.
 
+**Si vous travaillez sur les thèmes de Découvrir** (le catalogue des passions, « Plus de thèmes », les camps de chaque
+thème, l'écran « wow » qui suit la figurine, « Tes camps » : sport, équipe ou joueur, personnalités), lisez d'abord
+`docs/univers/choisir-ses-themes.md`.
+
 **Si vous travaillez sur le fil des figurines** (l'onglet « Figurines » de Découvrir : les vidéos courtes où l'on ne voit
 que sa figurine, « ＋ Créer », répondre en vidéo), lisez d'abord `docs/univers/fil-figurines.md`.
 

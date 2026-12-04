@@ -2,7 +2,7 @@
 // `app/api/direct/salons-ouverts`, `app/api/admin/direct/salons` ; les lots D3 et D4, `docs/univers/decouvrir.md` section
 // 18), PAR LES ROUTES — contre le faux Supabase et le faux YouTube (jamais la vraie base, jamais Google).
 //
-// L'accueil : douze salons pour les adultes (onze pour les 15-17 ans), ses passions d'abord ; sans âge dit, la question
+// L'accueil : seize salons pour les adultes (quinze pour les 15-17 ans), ses passions d'abord ; sans âge dit, la question
 // d'abord. Entrer : le salon du thème (sa pièce, la télé du jour, sa place) ; les 15-17 ans dans leur maison à part — ils
 // ne voient jamais les adultes. Écrire : relu avant de partir (lien, numéro, réseau, question personnelle, gros mot,
 // alcool : refusés, et rien n'est rangé) ; réagir, un geste à quelqu'un qui est là ; doucement (pas deux d'un coup). Le
@@ -60,7 +60,7 @@ await json(`${LEA.id}/passions.json`, { passions: ["cuisine", "foot", "animaux"]
 await poserPiece(deposer, "salon", { le: maintenant });
 // (la nuit passe : la sélection du jour)
 const nuit = await (await fetch(`${BASE}/api/cron/decouvrir-selection`)).json();
-ok(nuit.faites?.length === 23, "la nuit est passée");
+ok(nuit.faites?.length === 31, "la nuit est passée");
 
 const ADMIN = "00000000-0000-4000-8000-0000000ad001";
 await semer("admins", [{ user_id: ADMIN }]);
@@ -84,21 +84,21 @@ ok(z0.age === true && z0.cartes?.length === 0, "sans son âge dit : la question 
 ok((await entrer(ZOE)).age === true, "… et on n'entre pas");
 ok((await poster(ZOE, { action: "age", adulte: true })).adulte === true, "« J'ai 18 ans ou plus »");
 const a1 = await accueil(LEA);
-ok(a1.maison === "adultes" && a1.cartes?.length === 12, `Léa (adulte) : les douze salons (${a1.cartes?.length})`);
+ok(a1.maison === "adultes" && a1.cartes?.length === 16, `Léa (adulte) : les seize salons (${a1.cartes?.length})`);
 ok(a1.cartes.slice(0, 3).every((c) => c.mien) && a1.cartes.slice(0, 3).map((c) => c.theme).sort().join() === "animaux,cuisine,foot", "ses passions d'abord");
 const foot = a1.cartes.find((c) => c.theme === "foot");
-ok(foot?.nom === "Le salon du foot" && foot.presents === 0 && /\/api\/direct\/salon\/fichier\//.test(foot.decor?.src ?? ""), "le salon du foot : personne, son décor (le salon)");
+ok(foot?.nom === "Le salon du sport" && foot.presents === 0 && /\/api\/direct\/salon\/fichier\//.test(foot.decor?.src ?? ""), "le salon du foot : personne, son décor (le salon)");
 // (🟢 la vitrine « En direct maintenant » : personne nulle part — sa première passion, sa télé du moment, personne)
-ok(a1.vitrine?.theme === "foot" && a1.vitrine.nom === "Le salon du foot" && a1.vitrine.presents === 0 && a1.vitrine.figurines.length === 0 && /^[A-Za-z0-9_-]{11}$/.test(a1.vitrine.video?.id ?? "") && a1.vitrine.video.titre, `la vitrine, personne nulle part : sa première passion et sa vidéo du moment (${a1.vitrine?.theme}, « ${a1.vitrine?.video?.titre} »)`);
+ok(a1.vitrine?.theme === "foot" && a1.vitrine.nom === "Le salon du sport" && a1.vitrine.presents === 0 && a1.vitrine.figurines.length === 0 && /^[A-Za-z0-9_-]{11}$/.test(a1.vitrine.video?.id ?? "") && a1.vitrine.video.titre, `la vitrine, personne nulle part : sa première passion et sa vidéo du moment (${a1.vitrine?.theme}, « ${a1.vitrine?.video?.titre} »)`);
 const n0 = await accueil(NOE);
-ok(n0.maison === "jeunes" && n0.cartes.length === 11 && !n0.cartes.some((c) => c.theme === "parents"), "Noé (15 ans) : onze salons, pas celui des jeunes parents");
+ok(n0.maison === "jeunes" && n0.cartes.length === 15 && !n0.cartes.some((c) => c.theme === "parents"), "Noé (15 ans) : quinze salons, pas celui des jeunes parents");
 ok((await entrer(NOE, "parents")).statut === 403, "… il n'y entre pas");
 ok((await entrer(TOM)).figurine === true, "Tom, sans sa figurine assise : il ne peut pas entrer");
 
 // ═══ ENTRER ═══
 const e1 = await entrer(LEA);
 const o1 = e1.ouverture;
-ok(e1.statut === 200 && o1?.salon?.id === "foot-1" && o1.salon.nom === "⚽ Le salon du foot" && o1.salon.maison === "adultes", `Léa entre : le salon du foot (${o1?.salon?.id})`);
+ok(e1.statut === 200 && o1?.salon?.id === "foot-1" && o1.salon.nom === "🏅 Le salon du sport" && o1.salon.maison === "adultes", `Léa entre : le salon du foot (${o1?.salon?.id})`);
 ok(o1.presents.length === 1 && o1.presents[0].q === o1.moi && o1.presents[0].place === 0 && o1.presents[0].prenom === "Léa" && /\/api\/direct\/salon\/fichier\//.test(o1.presents[0].figurine?.src ?? ""), "… seule, à la première place, sa figurine");
 ok(!JSON.stringify(o1).includes(LEA.id), "… son compte n'est jamais montré");
 ok(o1.decor?.piece === "salon" && o1.tele?.videos?.length >= 10 && o1.tele.videos.every((v) => /^[A-Za-z0-9_-]{11}$/.test(v.id) && v.duree > 0) && Math.abs(o1.tele.maintenant - Date.now()) < 10_000, `le décor du salon, la télé du jour (${o1.tele?.videos?.length} vidéos), l'heure du serveur`);
@@ -167,7 +167,7 @@ ok(plein?.ici?.length === 8, `huit dans le salon du foot (${plein?.ici?.length})
 const places = (await Promise.all([LEA, SAM, ...AUTRES.slice(0, 6)].map(async (x) => (await entrer(x)).ouverture))).map((o) => o?.presents.find((p) => p.q === o.moi)?.place);
 ok(new Set(places).size === 8 && places.every((k) => k >= 0 && k < 8), `chacun sa place, de 0 à 7 (${places.join(" ")})`);
 const o7 = (await entrer(AUTRES[6])).ouverture;
-ok(o7?.salon?.id === "foot-2" && o7.salon.nom === "⚽ Le salon du foot · 2" && o7.salon.plein === true, "le neuvième : le salon du foot · 2 (« le premier est complet »)");
+ok(o7?.salon?.id === "foot-2" && o7.salon.nom === "🏅 Le salon du sport · 2" && o7.salon.plein === true, "le neuvième : le salon du foot · 2 (« le premier est complet »)");
 ok(((await accueil(LEA)).cartes ?? []).find((c) => c.theme === "foot")?.presents >= 1, "l'accueil compte ceux qui y sont");
 ok((await poster(AUTRES[0], { action: "sortir", salon: "foot-1" })).statut === 200, "Ana sort : sa place se libère");
 const o8 = (await entrer(AUTRES[7])).ouverture;

@@ -59,7 +59,7 @@ const choisie = await fetch(`${BASE}/api/direct/ma-piece`, { method: "POST", hea
 ok(choisie.ok, `sa pièce : le hangar (${choisie.status})`);
 // (la nuit passe : la sélection du jour)
 const nuit = await (await fetch(`${BASE}/api/cron/decouvrir-selection`)).json();
-ok(nuit.faites?.length === 23, "la nuit est passée");
+ok(nuit.faites?.length === 31, "la nuit est passée");
 
 // ─── un faux lecteur de YouTube : il dit quelle vidéo il passe (`data-yt`), et se commande d'ici ───
 const FAUX_YT = `

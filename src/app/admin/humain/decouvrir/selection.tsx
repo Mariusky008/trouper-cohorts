@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { THEMES_DECOUVRIR, type IdTheme, type SelectionDuJour } from "@/lib/direct/decouvrir";
 import { surYouTube, vignetteYouTube } from "@/lib/direct/tele";
+import { PASSION_PERSO } from "@/lib/direct/passion-perso";
 
 const ROUTE = "/api/admin/direct/decouvrir";
 type ChaineAdmin = { id: string; nom: string; image?: string; abonnes: number; videos: number; le: string; erreur?: string; retiree?: true };
@@ -175,9 +176,9 @@ export function SelectionDecouvrir() {
         <h2 style={{ margin: "0 0 4px", fontSize: 18 }}>✨ Les passions à soi</h2>
         <p style={{ margin: "0 0 8px", color: "#666", fontSize: 14 }}>
           Chacun peut écrire une passion qui n’est pas dans la liste. Ceux qui écrivent la même chose la partagent. Elle est cherchée sur YouTube tout de
-          suite (10 recherches par jour), puis tous les trois jours la nuit (20 par nuit, les plus suivies d’abord). Aujourd’hui :{" "}
+          suite (10 recherches par jour), puis tous les trois jours la nuit ({PASSION_PERSO.budgetNuit} par nuit, les plus suivies d’abord). Aujourd’hui :{" "}
           <b data-budget>
-            {etat.perso?.budget.nuit ?? 0}/20 la nuit, {etat.perso?.budget.journee ?? 0}/10 dans la journée
+            {etat.perso?.budget.nuit ?? 0}/{PASSION_PERSO.budgetNuit} la nuit, {etat.perso?.budget.journee ?? 0}/10 dans la journée
           </b>
           . Si c’est souvent plein, il faut demander à Google plus de quota (un formulaire, gratuit). Des mots refusés disparaissent pour tout le monde.
         </p>
