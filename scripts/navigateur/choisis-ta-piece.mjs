@@ -248,6 +248,8 @@ await z.reload({ waitUntil: "networkidle" });
 ok(await attendre(z, async () => (await humeurZ.count()) === 1 && /Comment tu te sens aujourd’hui/.test(await humeurZ.innerText()), 20000), "un autre jour : l'humeur du jour s'ouvre, sa maison installée");
 await humeurZ.locator('button:has-text("Joie")').click();
 ok(await attendre(z, async () => /Ton humeur/.test(await humeurZ.innerText()), 10000), "… « Joie » : un toucher, qui arrive bien à l'humeur");
+// (⚡ 4 décembre 2026 : l'humeur s'affiche tout de suite, « C'est noté… » le temps que le serveur réponde)
+await attendre(z, async () => (await humeurZ.locator("[data-humeur-envoi]").count()) === 0, 10000);
 const apresJoie = await humeurZ.innerText();
 ok(!apresJoie.includes("t’écrivent un mot") && apresJoie.includes("Quand tu auras des proches sur ClikMe"), "sans un seul proche : jamais « les figurines de tes proches t'écrivent un mot… »");
 await humeurZ.locator('button:has-text("C’est parti")').click();
