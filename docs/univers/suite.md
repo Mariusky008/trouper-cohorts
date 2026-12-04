@@ -408,7 +408,14 @@ la bande façon série** (chacun surgit avec son prénom, « TOI » en dernier, 
 (expressions, répliques, tchin, selfie) ; la fin : « Tu ne regarderas plus jamais tes vidéos préférées de la même
 manière… Crée ta figurine et lance-toi. » Les voix : `voix/1..6.mp3` de la maquette (1 fil, 2 salon et duel, 3 « pas
 besoin de faire un montage… », 4 baromètre, 5 « en vrai… une série », 6 la fin) ; les textes exacts des voix 2 et 4 sont
-à demander au propriétaire (plus courts que ceux écrits ici). Prochaine étape : son avis sur la version 3, puis le code.
+à demander au propriétaire (plus courts que ceux écrits ici). **Version 4** (ses retours suivants) : plus de bulle de
+Pablito en bas (« ça prend de la place et on n'a pas le temps de la lire ») — il reste un petit rond en haut qui pulse
+quand il parle, et l'appli prend tout l'écran ; plus d'écran WhatsApp (le partage, l'épisode qui part vers WhatsApp et les
+réseaux, les votes qui montent) ; les meilleurs moments montrés par les figurines qui débattent vraiment (l'extrait, le
+zoom sur celui qui parle, les trois moments découpés dans la ligne du débat, l'épisode où elles débattent encore) ; le café
+dans le vrai décor de l'appli (`public/direct/double/librairie/decor.jpg`), la bande derrière le comptoir, tasses, lattes
+et gâteau dessinés, plus de champagne. Dans le code, le fil de départ montre les vraies vidéos du jour (vignettes
+YouTube) et le duel une vraie vidéo choisie dans l'admin. Prochaine étape : son avis sur la version 4, puis le code.
 
 **Le lien et l'épisode « En vrai » (le pilier final, validé par le propriétaire le 4 décembre 2026, 15 h 39 ; à faire, après
 la démo et les vrais écrans, avec sa maquette d'abord).** Entre ma figurine et chacune des autres, une **chaleur
