@@ -365,6 +365,35 @@ par le propriétaire (le texte ci-dessus) ; il a reçu l'enregistrement de la d�
 la figurine qui arrivait trop tard, l'écran de sa vidéo trop plat, le final à refaire) sont pris dans la même PR, et il a
 reçu le second enregistrement.
 
+**La bienvenue refaite en 40 s (décidée par le propriétaire le 4 décembre au soir, à reprendre ici).** La version longue
+ci-dessus (1 min 37) est **mise de côté pour autre chose** (une visite « Découvrir ClikMe », plus tard) : la PR #440 est en
+brouillon, non fusionnée, sur sa branche ; sa CI est verte. Pour l'arrivée, c'était « beaucoup trop long » et « une
+présentation guidée de fonctionnalités plutôt qu'un déclencheur d'envie ». Ce qui doit y être : une accroche à chaud,
+un sujet de friction qui pique (plus sage que « le chat au piano »), un vrai déclic quand l'échange devient épisode, et
+très tôt la force du « ça se joue avec tes vrais potes, même sans l'appli ». Son scénario 2, retenu, en cinq temps :
+1. tes vidéos selon tes goûts, le fil défile vite et s'arrête net sur un extrait ; dans l'image, la salle explose tout de
+   suite (« MAIS NON !!! » contre « MDR !!! ») avant toute explication ;
+2. le salon : elle balance sa réaction, ça débat, les autres réagissent ; un duel apparaît entre deux figurines, les
+   autres votent pour dire avec qui elles sont d'accord ;
+3. l'épisode, sans montage, avec les réactions du salon ; un clic, il part sur WhatsApp (même aux potes sans l'appli) ;
+4. le baromètre ClikMe : à force de réagir, les affinités avec quatre autres figurines montent ; **montrées par des ronds
+   qui chauffent et rougissent (une lueur), pas par une jauge** (le propriétaire : « essayons pour voir si c'est
+   compréhensible visuellement immédiatement ») ; la bande de cinq se dessine ;
+5. un jour, ClikMe leur propose de se retrouver en vrai (un chat commun pour la bande, puis un café) ; « Ta vie sociale
+   devient une série ! ».
+Le texte de Pablito (à générer par le propriétaire une fois la maquette validée) : « Tout commence avec tes vidéos, selon
+tes vrais goûts. Jusqu'à ce qu'un extrait te fasse vraiment réagir. » / « C'est alors que tu entres dans le salon, tu
+balances ta réaction… et ça débat ! Les autres figurines réagissent aussi et si un duel apparaît entre deux figurines,
+les autres figurines votent pour dire avec qui elles sont d'accord. » / « Sans montage, votre échange devient un
+épisode. Un clic, et il part sur WhatsApp : qui va ramener sa fraise ? » / « À force de réagir sur des vidéos et des
+duels, des affinités avec d'autres figurines se créent, le baromètre ClikMe est là pour te les montrer. C'est là que ta
+bande de cinq se dessine. » / « Et un jour, ClikMe vous propose de vous retrouver en vrai. Ta vie sociale devient une
+série ! » (environ 130 mots, plutôt 50 s : à resserrer à la maquette si besoin). Décisions : dans une démo, des chiffres
+qui montrent comment ça marchera sont assumés (« huit autres personnes », une foule) ; le cas des 15-17 ans pour « en
+vrai » attendra ; le chat commun à cinq rejoint le pilier ci-dessous. Ordre : la maquette animée (répliques écrites),
+validée, puis les voix, puis le code, en réutilisant les briques de la version longue (la salle en grands moments, le
+salon, la figurine sur un vrai décor, le final façon story).
+
 **Le lien et l'épisode « En vrai » (le pilier final, validé par le propriétaire le 4 décembre 2026, 15 h 39 ; à faire, après
 la démo et les vrais écrans, avec sa maquette d'abord).** Entre ma figurine et chacune des autres, une **chaleur
 réciproque**. Elle monte surtout quand on fait des choses ensemble : un « Qui a raison ? » l'un contre l'autre ou côte à
@@ -373,7 +402,8 @@ interaction. **Aucune jauge ni aucun chiffre public** : seulement une lueur sur 
 jamais qu'on est « froid » avec lui. Quand le lien devient **brûlant des deux côtés**, la personne entre dans mon
 **casting** (les gens de ma série). Quand un casting de 4 ou 5 personnes très liées partage une **passion commune**, ma
 figurine propose **l'épisode spécial « En vrai »** : une rencontre réelle, entre adultes seulement, dans un lieu public,
-avec l'accord de chacun ; elle devient l'épisode fort de la saison. La promesse : **« Ta vie sociale devient une série. Et
+avec l'accord de chacun ; elle devient l'épisode fort de la saison. **Pour s'organiser, la bande a un chat commun à
+cinq** (ajouté le 4 décembre au soir ; il n'existe pas encore). La promesse : **« Ta vie sociale devient une série. Et
 un jour, la série se vit en vrai. »**
 
 
