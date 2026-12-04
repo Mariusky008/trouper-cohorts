@@ -1,21 +1,27 @@
 "use client";
 
 /**
- * 👋 LA BIENVENUE EN DÉMO (l'audit UX, lot 2 ; `lib/direct/bienvenue-demo.ts`, `docs/audit-ux.md` section 15 ; la maquette
- * validée le 29 novembre 2026 : https://claude.ai/artifact/R67u7nGnvyLxxAi42EuXmB).
+ * 👋 LA BIENVENUE EN DÉMO (l'audit UX, lot 2 ; `lib/direct/bienvenue-demo.ts`, `docs/audit-ux.md` section 15). Refaite le
+ * 4 décembre 2026 (lot E7 de `docs/univers/suite.md` ; maquette validée le jour même :
+ * https://claude.ai/artifact/L4SMKMEtkJ99xvfQqMWr6Y).
  *
- * Le propriétaire : « cette petite présentation doit être entièrement tournée vers une démo de l'application », muette,
- * avec sa figurine dans son fauteuil et celles de ses amis. Elle se joue toute seule (environ 37 s), un doigt montre chaque
- * toucher, une phrase de Pablito par étape : le fil (deux vidéos passent, la troisième, « Entrer »), la vidéo à huit, les
- * figurines entre elles, la fiche d'une figurine, l'envoi d'un moment sur WhatsApp — puis « À toi ! ». « Créer ma figurine »,
- * « J'ai déjà une figurine » et « Passer » sont là dès la première seconde.
+ * Le propriétaire : « ta vie sociale devient une série ». Pour tout le monde, mais ce sont les jeunes qui partagent
+ * d'abord : un ton court et léger, autour des potes. Une démo muette d'environ 30 s, jouée toute seule, un doigt qui
+ * montre chaque toucher, une phrase de Pablito par temps :
+ *   1. l'accroche : « Ta vie sociale devient une série. », trois figurines de potes ;
+ *   2. une vraie vidéo drôle, sans le son : un toucher, sa figurine éclate de rire ; les autres rient à la même seconde ;
+ *   3. il l'envoie à un pote ;
+ *   4. la figurine du pote répond (ses sous-titres) et ça clashe : « Qui a raison ? » ; les autres potes choisissent leur côté ;
+ *   5. le soir, ça devient un épisode, qui part en story ;
+ *   puis « À toi ! ». « Créer ma figurine », « J'ai déjà une figurine » et « Passer » sont là dès la première seconde.
  *
- * Tout ce qui s'y dit est écrit d'avance. La vidéo est une vraie vidéo YouTube, lue sans le son. Si la démo ne peut pas se
- * jouer (pas assez de figurines prêtes, pas de vidéo, le serveur muet), l'ancienne bienvenue la remplace (`secours`).
+ * Tout ce qui s'y dit est écrit d'avance : la démo ne se fait jamais passer pour une vraie conversation. La vidéo est une
+ * vraie vidéo YouTube, lue sans le son. Si la démo ne peut pas se jouer (pas assez de figurines prêtes, pas de vidéo, le
+ * serveur muet), l'ancienne bienvenue la remplace (`secours`).
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { DEMO_BIENVENUE, ETAPES_DEMO, FIN_DEMO_MS, PHRASES_DEMO as P, minuteDemo, type DemoBienvenue, type FigurineDemo } from "@/lib/direct/bienvenue-demo";
-import { themeDe } from "@/lib/direct/decouvrir";
+import { PHRASES_EPISODE } from "@/lib/direct/episode-duel";
 import { vignetteYouTube } from "@/lib/direct/tele";
 import type { ExpressionVisage } from "@/lib/direct/visage-essai";
 
@@ -39,115 +45,67 @@ function FigDemo({ f, h, e }: { f: FigurineDemo; h: number; e?: ExpressionVisage
   );
 }
 
-type Reaction = { e?: ExpressionVisage; emo?: string };
-type Vol = { k: number; e: string; de: string; a: string };
 type Etat = {
   etape: number;
   phrase: string;
-  fil: boolean;
-  glisse: number;
-  salon: boolean;
+  /** la vidéo, et sa seconde (depuis le début choisi) */
+  video: boolean;
   chrono: number;
-  reactions: Record<string, Reaction>;
-  dits: Record<string, string>;
-  tourne: Record<string, "g" | "d">;
-  vise: string | null;
-  fiche: boolean;
-  gesteTape: boolean;
-  vedette: boolean;
-  pastille: boolean;
+  /** sa figurine rit ; les autres aussi, à la même seconde */
+  rit: boolean;
+  rientAussi: boolean;
   envoi: boolean;
-  waTape: boolean;
-  message: boolean;
-  reponse: boolean;
+  envoye: boolean;
+  /** la réplique du pote ; combien de potes ont choisi leur côté (0 à 3) */
+  replique: boolean;
+  cotes: number;
+  story: boolean;
   fin: boolean;
   doigt: string | null;
   /** chaque toucher du doigt (son onde), et ce qu'il touchait */
   tape: number;
   tapeSur: string | null;
-  vols: Vol[];
 };
-const DEPART: Etat = {
-  etape: 0,
-  phrase: P.fauteuil,
-  fil: false,
-  glisse: 0,
-  salon: false,
-  chrono: 0,
-  reactions: {},
-  dits: {},
-  tourne: {},
-  vise: null,
-  fiche: false,
-  gesteTape: false,
-  vedette: false,
-  pastille: false,
-  envoi: false,
-  waTape: false,
-  message: false,
-  reponse: false,
-  fin: false,
-  doigt: null,
-  tape: 0,
-  tapeSur: null,
-  vols: [],
-};
+const DEPART: Etat = { etape: 0, phrase: P.accroche, video: false, chrono: 0, rit: false, rientAussi: false, envoi: false, envoye: false, replique: false, cotes: 0, story: false, fin: false, doigt: null, tape: 0, tapeSur: null };
 
-/** Le minutage de la démo (en ms), sur les figurines reçues : `moi` (Pablito), et ses amis a, b, c, d (les suivants). */
-function plan(figs: FigurineDemo[]): [number, (e: Etat) => Partial<Etat>][] {
+/** Les figurines de la démo : `moi` (Pablito, celui qui raconte), son pote, et trois autres. */
+function distribution(figs: FigurineDemo[]) {
   const moi = figs.find((f) => f.moi) ?? figs[0];
-  const amis = figs.filter((f) => f !== moi);
-  const [a, b, c, d] = [amis[0], amis[1] ?? amis[0], amis[2] ?? amis[0], amis[3] ?? amis[1] ?? amis[0]];
-  const exprs: ExpressionVisage[] = ["rire", "surprise", "rire", "rire", "surprise", "rire", "rire", "rire"];
-  const emos = ["🤣", "😱", "😂", "😆", "😮", "😂", "🤣", "😂"];
-  let vol = 0;
-  const voler = (e: string, de: string, aa: string) => (s: Etat): Partial<Etat> => ({ vols: [...s.vols.slice(-3), { k: ++vol, e, de, a: aa }] });
-  const reac = (x: Record<string, Reaction>) => (s: Etat): Partial<Etat> => ({ reactions: { ...s.reactions, ...x } });
-  const sans = (cle: string) => (s: Etat): Partial<Etat> => ({ dits: Object.fromEntries(Object.entries(s.dits).filter(([k]) => k !== cle)) });
+  const autres = figs.filter((f) => f !== moi);
+  const pote = autres[0];
+  const [b, c, d] = [autres[1] ?? pote, autres[2] ?? autres[1] ?? pote, autres[3] ?? autres[1] ?? pote];
+  return { moi, pote, b, c, d };
+}
+
+/** Le minutage de la démo (en ms). */
+function plan(figs: FigurineDemo[]): [number, (e: Etat) => Partial<Etat>][] {
+  const pote = distribution(figs).pote?.prenom ?? "";
   const taper = (s: Etat): Partial<Etat> => ({ tape: s.tape + 1, tapeSur: s.doigt });
   return [
-    // (le fil : deux vidéos passent, la troisième, « Entrer »)
-    [2600, () => ({ etape: 1, phrase: P.fil, fil: true })],
-    [3500, () => ({ doigt: "glisse", glisse: 1 })],
-    [4700, () => ({ glisse: 2 })],
-    [6000, () => ({ doigt: "entrer" })],
-    [6800, taper],
-    // (le salon : la vidéo, à huit ; au moment drôle, tout le gradin réagit)
-    [7300, () => ({ etape: 2, phrase: P.video, fil: false, salon: true, doigt: null })],
-    ...[1, 2, 3, 4].map((k): [number, (e: Etat) => Partial<Etat>] => [7300 + k * 1100, () => ({ chrono: k })]),
-    [11700, () => ({ reactions: Object.fromEntries(figs.map((f, k) => [f.id, { e: exprs[k % exprs.length], emo: emos[k % emos.length] }])) })],
-    [12100, (s) => ({ dits: { ...s.dits, [a.id]: P.mots[0] } })],
-    [12600, (s) => ({ dits: { ...s.dits, [b.id]: P.mots[1] } })],
-    [13900, () => ({ reactions: {}, dits: {} })],
-    // (entre figurines)
-    [14300, () => ({ etape: 3, phrase: P.entre, tourne: { [a.id]: "d" } })],
-    [14800, voler("👏", a.id, b.id)],
-    [16000, (s) => ({ tourne: { ...s.tourne, [b.id]: "g" }, dits: { ...s.dits, [b.id]: P.mots[2] }, reactions: { ...s.reactions, [b.id]: { e: "rire" } } })],
-    [17300, (s) => ({ tourne: {}, ...voler("❤️", c.id, d.id)(s) })],
-    [18600, (s) => ({ dits: { ...s.dits, [d.id]: P.mots[3] }, ...reac({ [d.id]: { e: "rire", emo: "😆" } })(s) })],
-    [19700, () => ({ dits: {}, reactions: {}, tourne: {} })],
-    // (toucher une figurine : sa fiche, un coucou)
-    [20300, () => ({ etape: 4, phrase: P.fiche })],
-    [20700, () => ({ doigt: `siege-${a.id}` })],
-    [21600, (s) => ({ ...taper(s), vise: a.id })],
-    [22000, () => ({ fiche: true })],
-    [24100, () => ({ doigt: "geste" })],
-    [24900, (s) => ({ ...taper(s), gesteTape: true })],
-    [25500, () => ({ fiche: false, gesteTape: false, doigt: null })],
-    [25800, voler("👋", moi.id, a.id)],
-    [26700, (s) => ({ reactions: { ...s.reactions, [a.id]: { e: "sourire", emo: "👋" } }, dits: { ...s.dits, [a.id]: P.mots[4] }, tourne: { [a.id]: "g" } })],
-    [27900, (s) => ({ reactions: {}, tourne: {}, vise: null, ...sans(a.id)(s) })],
-    // (envoyer à un ami)
-    [28300, () => ({ etape: 5, phrase: P.envoi, vedette: true })],
-    [30700, () => ({ vedette: false, pastille: true })],
-    [31200, () => ({ doigt: "pastille" })],
-    [32000, taper],
-    [32300, () => ({ pastille: false, envoi: true, doigt: null })],
-    [33200, () => ({ doigt: "wa" })],
-    [33900, (s) => ({ ...taper(s), waTape: true })],
-    [34300, () => ({ envoi: false, waTape: false, doigt: null, message: true })],
-    [35600, () => ({ reponse: true })],
-    [FIN_DEMO_MS, () => ({ etape: 6, phrase: P.fin, message: false, fin: true })],
+    // 2 · la vidéo drôle : un toucher, ma figurine réagit
+    [4000, () => ({ etape: 1, phrase: P.reaction, video: true })],
+    ...[1, 2, 3].map((k): [number, (e: Etat) => Partial<Etat>] => [4000 + k * 1000, () => ({ chrono: k })]),
+    [6200, () => ({ doigt: "moi" })],
+    [7000, (s) => ({ ...taper(s), rit: true })],
+    [7500, () => ({ rientAussi: true, doigt: null })],
+    [10300, () => ({ rit: false, rientAussi: false })],
+    // 3 · je l'envoie à un pote
+    [11000, () => ({ etape: 2, phrase: P.envoi(pote), envoi: true })],
+    [11900, () => ({ doigt: "pote" })],
+    [12700, taper],
+    [13100, () => ({ envoye: true, doigt: null })],
+    // 4 · sa figurine répond, et ça clashe
+    [16000, () => ({ etape: 3, phrase: P.clash(pote), video: false, envoi: false, envoye: false })],
+    [17000, () => ({ replique: true })],
+    [19200, () => ({ cotes: 1 })],
+    [20200, () => ({ cotes: 2 })],
+    [21200, () => ({ cotes: 3 })],
+    // 5 · le soir, l'épisode, en story
+    [24000, () => ({ etape: 4, phrase: P.episode, replique: false })],
+    [25800, () => ({ doigt: "story" })],
+    [26600, (s) => ({ ...taper(s), story: true })],
+    [27400, () => ({ doigt: null })],
+    [FIN_DEMO_MS, () => ({ etape: 5, phrase: P.fin, fin: true })],
   ];
 }
 
@@ -208,11 +166,8 @@ function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; o
   const scene = useRef<HTMLDivElement>(null);
   const cibles = useRef<Record<string, HTMLElement | null>>({});
   const [doigtXY, setDoigtXY] = useState<{ x: number; y: number } | null>(null);
-  const [volsXY, setVolsXY] = useState<Record<number, { de: { x: number; y: number }; a: { x: number; y: number }; parti: boolean }>>({});
   const figs = demo?.figurines ?? [];
-  const moi = figs.find((f) => f.moi) ?? figs[0];
-  const amis = figs.filter((f) => f !== moi);
-  const a = amis[0];
+  const { moi, pote, b, c, d } = distribution(figs);
 
   const jouer = useCallback(
     (depuis: number) => {
@@ -221,7 +176,7 @@ function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; o
       let e = { ...DEPART };
       const p = plan(figs);
       for (const [t, f] of p) if (t < depuis) e = { ...e, ...f(e) };
-      setS({ ...e, vols: [] });
+      setS(e);
       for (const [t, f] of p) if (t >= depuis) minuteurs.current.push(window.setTimeout(() => setS((x) => ({ ...x, ...f(x) })), t - depuis));
     },
     // (les figurines ne changent pas pendant la démo)
@@ -238,54 +193,35 @@ function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; o
     };
   }, [demo, jouer]);
 
-  // (le doigt : posé sur ce qu'il montre ; « glisse » : du bas vers le haut du fil)
-  const centre = (el: HTMLElement | null | undefined) => {
-    const sc = scene.current;
-    if (!el || !sc) return null;
-    const r = el.getBoundingClientRect();
-    const c = sc.getBoundingClientRect();
-    return { x: r.left - c.left + r.width / 2, y: r.top - c.top + r.height / 2 };
-  };
+  // (le doigt : posé sur ce qu'il montre ; la cible vient peut-être d'apparaître, un tour plus tard)
   useLayoutEffect(() => {
     const sc = scene.current;
     if (!s.doigt || !sc) return void setDoigtXY(null);
-    if (s.doigt === "glisse") {
-      setDoigtXY({ x: sc.clientWidth * 0.62, y: sc.clientHeight * 0.7 });
-      const t = window.setTimeout(() => setDoigtXY({ x: sc.clientWidth * 0.62, y: sc.clientHeight * 0.28 }), 60);
-      return () => window.clearTimeout(t);
-    }
-    // (la cible vient peut-être d'apparaître : un tour plus tard)
-    const t = window.setTimeout(() => setDoigtXY(centre(cibles.current[s.doigt ?? ""])), 30);
+    const t = window.setTimeout(() => {
+      const el = cibles.current[s.doigt ?? ""];
+      if (!el) return setDoigtXY(null);
+      const r = el.getBoundingClientRect();
+      const cc = sc.getBoundingClientRect();
+      setDoigtXY({ x: r.left - cc.left + r.width / 2, y: r.top - cc.top + r.height / 2 });
+    }, 30);
     return () => window.clearTimeout(t);
-  }, [s.doigt, s.glisse]);
-  // (un geste qui s'envole d'un fauteuil à l'autre)
-  // (`s.vols` ne change qu'à un nouveau geste : il part de son fauteuil, et s'envole un instant plus tard)
-  useLayoutEffect(() => {
-    const v = s.vols[s.vols.length - 1];
-    if (!v) return;
-    const de = centre(cibles.current[`siege-${v.de}`]);
-    const aa = centre(cibles.current[`siege-${v.a}`]);
-    if (!de || !aa) return;
-    setVolsXY((x) => ({ ...x, [v.k]: { de, a: aa, parti: false } }));
-    const t = window.setTimeout(() => setVolsXY((x) => (x[v.k] ? { ...x, [v.k]: { ...x[v.k], parti: true } } : x)), 40);
-    return () => window.clearTimeout(t);
-  }, [s.vols]);
+  }, [s.doigt]);
 
   const ref = (cle: string) => (el: HTMLElement | null) => {
     cibles.current[cle] = el;
   };
   const video = demo?.video;
-  // (la vidéo part 3 s avant le moment drôle : le temps qu'elle se charge, le gradin réagit dessus)
+  // (la vidéo part 3 s avant le moment drôle : le temps qu'elle se charge, la figurine réagit dessus)
   const gag = video ? Math.max(0, video.debut + video.gag - 3) : 0;
-  const cartes = demo?.cartes ?? [];
   const tChrono = minuteDemo(gag + s.chrono);
+  const cle = ETAPES_DEMO[s.etape]?.cle ?? "fin";
 
   return (
-    <div className="bd" role="dialog" aria-modal="true" aria-label="Bienvenue sur ClikMe" data-bienvenue-demo data-etape={ETAPES_DEMO[s.etape]?.cle ?? "fin"}>
+    <div className="bd" role="dialog" aria-modal="true" aria-label="Bienvenue sur Clikme" data-bienvenue-demo data-etape={cle}>
       <div className="bd-app">
         <header className="bd-haut">
           <span className="bd-logo" aria-hidden="true">
-            Clik<b>Me</b>
+            clik<b>me</b>
           </span>
           <span className="bd-points" aria-hidden="true">
             {ETAPES_DEMO.map((x, k) => (
@@ -297,54 +233,32 @@ function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; o
           </button>
         </header>
 
-        <div className={`bd-scene${s.salon ? " salon" : ""}${s.fil ? " fil-la" : ""}${s.fin ? " fin" : ""}`} ref={scene}>
-          {!demo ? (
+        <div className="bd-scene" data-temps={cle} ref={scene}>
+          {!demo || !moi || !pote ? (
             <div className="bd-attente" aria-busy="true" />
           ) : (
             <>
-              {/* 1 · Pablito dans son fauteuil */}
-              {moi && (
-                <div className="bd-fauteuil" aria-hidden="true">
-                  <span className="bd-dossier" />
-                  <FigDemo f={moi} h={210} e={s.etape === 0 ? "sourire" : null} />
-                  <span className="bd-main">👋</span>
-                </div>
-              )}
-
-              {/* 2 · le fil : trois vidéos du jour */}
-              <div className="bd-fil" aria-hidden="true">
-                <div className="bd-bande" style={{ transform: `translateY(${-s.glisse * 100}%)` }}>
-                  {cartes.map((c, k) => {
-                    const t = themeDe(c.theme);
-                    const derniere = k === cartes.length - 1;
-                    return (
-                      <div key={c.id} className="bd-carte" style={{ top: `calc(${k * 100}% + 6px)` }}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={vignetteYouTube(c.id)} alt="" referrerPolicy="no-referrer" />
-                        <div className="bd-carte-infos">
-                          <b>
-                            {t ? `${t.e} ` : ""}
-                            {c.titre}
-                          </b>
-                          <small>{P.regardent(derniere ? figs.length : [12, 5][k] ?? 7)}</small>
-                          <span className="bd-entrer" ref={derniere ? ref("entrer") : undefined}>
-                            {P.entrer}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
+              {/* 1 · l'accroche */}
+              <div className="bd-l l-accroche" aria-hidden="true">
+                <small className="bd-saison">{P.saison}</small>
+                <p className="bd-serie">{P.serie}</p>
+                <div className="bd-potes">
+                  {[pote, moi, b].map((f, k) => (
+                    <span key={`${f.id}-${k}`} className={k === 1 ? "milieu" : ""}>
+                      <FigDemo f={f} h={k === 1 ? 170 : 130} e={k === 1 ? "sourire" : null} />
+                    </span>
+                  ))}
                 </div>
               </div>
 
-              {/* 3 · le salon : la vraie vidéo, sans le son ; le gradin */}
-              <div className="bd-salle" aria-hidden="true">
+              {/* 2 · la vidéo drôle, et ma figurine qui réagit */}
+              <div className="bd-l l-reaction" aria-hidden="true">
                 <div className="bd-tele">
                   {video && (
                     <>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img className="bd-tele-image" src={vignetteYouTube(video.id)} alt="" referrerPolicy="no-referrer" />
-                      {s.salon && (
+                      {s.video && (
                         <iframe
                           title={video.titre || "La vidéo"}
                           src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}?autoplay=1&mute=1&playsinline=1&controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&iv_load_policy=3&start=${gag}`}
@@ -354,127 +268,109 @@ function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; o
                       )}
                     </>
                   )}
-                  <span className={`bd-pastille${s.pastille ? " la" : ""}`} ref={ref("pastille")}>
-                    <i>📤</i>
-                    {P.envoyerTa(tChrono)}
-                  </span>
                   <span className="bd-chrono">{tChrono}</span>
                 </div>
-                <div className="bd-gradin">
-                  {figs.slice(0, DEMO_BIENVENUE.fauteuils).map((f, k) => {
-                    const r = s.reactions[f.id];
-                    return (
-                      <div key={f.id} className={`bd-siege${k >= 4 ? " rang2" : ""}${s.vise === f.id ? " vise" : ""}${s.vedette && f === moi ? " en-scene" : ""}`} ref={ref(`siege-${f.id}`)} data-siege-demo={f.id}>
-                        <span className={`bd-assise${s.tourne[f.id] ? ` tourne-${s.tourne[f.id]}` : ""}${r?.e === "rire" ? " rit" : ""}${r?.e === "surprise" ? " choc" : ""}`}>
-                          {r?.emo && <span className="bd-emo">{r.emo}</span>}
-                          {s.dits[f.id] && <span className={`bd-dit${k % 4 >= 2 ? " droite" : ""}`}>{s.dits[f.id]}</span>}
-                          <FigDemo f={f} h={84} e={r?.e ?? null} />
-                        </span>
-                        <small>{f.prenom}</small>
-                      </div>
-                    );
-                  })}
+                <div className={`bd-moi${s.rit ? " rit" : ""}`} ref={ref("moi")} data-moi-demo>
+                  {s.rit && <span className="bd-grand-emo">😂</span>}
+                  <FigDemo f={moi} h={180} e={s.rit ? "rire" : null} />
+                </div>
+                <div className="bd-rang">
+                  {[b, c, d].map((f, k) => (
+                    <span key={`${f.id}-${k}`} className={s.rientAussi ? "rit" : ""}>
+                      {s.rientAussi && <i>{["🤣", "😂", "😆"][k]}</i>}
+                      <FigDemo f={f} h={64} e={s.rientAussi ? "rire" : null} />
+                    </span>
+                  ))}
+                  {s.rientAussi && <small>{P.aLaSeconde}</small>}
                 </div>
               </div>
 
-              {/* 6 · Pablito prend la scène */}
-              {moi && (
-                <div className={`bd-vedette${s.vedette ? " la" : ""}`} aria-hidden="true">
-                  <FigDemo f={moi} h={230} e={s.vedette ? "rire" : null} />
-                  <span className="bd-grand-emo">😂</span>
+              {/* 3 · je l'envoie à un pote */}
+              <div className="bd-l l-envoi" aria-hidden="true">
+                <div className="bd-moment">
+                  <span className="bd-moment-carte">
+                    <FigDemo f={moi} h={84} e="rire" />
+                  </span>
+                  <b>😂 {tChrono}</b>
                 </div>
-              )}
-
-              {/* 5 · la fiche d'une figurine */}
-              {a && (
-                <div className={`bd-feuille${s.fiche ? " la" : ""}`} aria-hidden="true" data-fiche-demo>
-                  <div className="bd-fiche-tete">
-                    <FigDemo f={a} h={92} e={null} />
-                    <div>
-                      <b>{a.prenom}</b>
-                      <span>{P.ficheLa}</span>
-                    </div>
-                  </div>
-                  <p className="bd-passions">
-                    <b>{P.passions}</b>
-                    <span>🐾 animaux</span>
-                    <span>🎵 musique</span>
-                    <span>😂 humour</span>
-                  </p>
-                  <div className="bd-gestes">
-                    {P.gestes.map((g, k) => (
-                      <span key={g} ref={k === 0 ? ref("geste") : undefined} className={k === 0 && s.gesteTape ? "tape" : ""}>
-                        {g}
+                <div className={`bd-feuille${s.envoi ? " la" : ""}`} data-envoi-demo>
+                  <b className="bd-feuille-titre">{P.envoyerA}</b>
+                  <div className="bd-amis">
+                    {[pote, b, c].map((f, k) => (
+                      <span key={`${f.id}-${k}`} className={k === 0 && s.tape > 0 && s.tapeSur === "pote" ? "choisi" : ""} ref={k === 0 ? ref("pote") : undefined}>
+                        <span className="bd-rond">
+                          <FigDemo f={f} h={58} e={null} />
+                        </span>
+                        <small>{f.prenom}</small>
                       </span>
                     ))}
                   </div>
-                  <div className="bd-actions">
-                    <span className="plein">{P.defi}</span>
-                    <span>{P.proche}</span>
-                    <span>{P.maison}</span>
-                  </div>
-                  <p className="bd-discret">
-                    <span>{P.nePlusVoir}</span>
-                    <span>{P.signaler}</span>
+                  <p className={`bd-envoye${s.envoye ? " la" : ""}`} data-envoye-demo={s.envoye ? "1" : "0"}>
+                    {P.envoye(pote.prenom)}
                   </p>
                 </div>
-              )}
-
-              {/* 6 · la feuille d'envoi */}
-              <div className={`bd-feuille${s.envoi ? " la" : ""}`} aria-hidden="true">
-                <div className="bd-moment">
-                  <span className="bd-moment-carte">{moi && <FigDemo f={moi} h={70} e="rire" />}</span>
-                  <div>
-                    <b>{P.taReaction(tChrono)}</b>
-                    <span>{P.quatreSecondes}</span>
-                  </div>
-                </div>
-                <div className="bd-canaux">
-                  {P.canaux.map((c, k) => (
-                    <span key={c} className={`c${k}${k === 0 && s.waTape ? " tape" : ""}`} ref={k === 0 ? ref("wa") : undefined}>
-                      <i>{["✆", "◎", "♪", "⋯"][k]}</i>
-                      {c}
-                    </span>
-                  ))}
-                </div>
-                <div className="bd-liens">
-                  <span>{P.enregistrer}</span>
-                  <span>{P.copier}</span>
-                </div>
               </div>
 
-              {/* le message qui part chez un ami (écrit d'avance) */}
-              <div className={`bd-message${s.message ? " la" : ""}`} aria-hidden="true">
-                <header>
-                  <b>{P.ami}</b>
-                  <small>WhatsApp</small>
-                </header>
-                <div className="bd-conv">
-                  <div className="bd-bul moi">
-                    <div className="bd-apercu">
-                      <span className="bd-moment-carte">{moi && <FigDemo f={moi} h={52} e="rire" />}</span>
-                      <div>
-                        <b>{P.taReaction(tChrono)}</b>
-                        <span>clikme.fr</span>
-                      </div>
-                    </div>
-                    {P.messageAmi}
-                  </div>
-                  <div className={`bd-bul lui${s.reponse ? " la" : ""}`}>{P.reponseAmi}</div>
-                </div>
-              </div>
-
-              {/* les gestes qui s'envolent */}
-              {s.vols.map((v) => {
-                const xy = volsXY[v.k];
-                if (!xy) return null;
-                const p = xy.parti ? xy.a : xy.de;
-                return (
-                  <span key={v.k} className={`bd-vol${xy.parti ? " parti" : ""}`} style={{ left: p.x - 12, top: p.y - 40 }} aria-hidden="true">
-                    {v.e}
+              {/* 4 · ça clashe : qui a raison ? */}
+              <div className="bd-l l-clash" aria-hidden="true" data-clash-demo>
+                <p className="bd-question">{P.quiARaison}</p>
+                <div className="bd-face">
+                  <span>
+                    <FigDemo f={moi} h={140} e="rire" />
+                    <small>{P.campMoi}</small>
                   </span>
-                );
-              })}
+                  <b className="bd-vs">⚔️</b>
+                  <span>
+                    <FigDemo f={pote} h={140} e={s.replique ? "surprise" : null} />
+                    <small>{P.campAmi}</small>
+                  </span>
+                </div>
+                <p className={`bd-replique${s.replique ? " la" : ""}`}>
+                  <b>🎙 {pote.prenom}</b> {P.repliqueAmi}
+                </p>
+                <div className="bd-tribunes">
+                  <div data-cote-demo="moi">
+                    <span className="bd-tetes">
+                      {[b, c].slice(0, Math.min(2, s.cotes)).map((f, k) => (
+                        <span key={`${f.id}-${k}`} className="bd-rond petit">
+                          <FigDemo f={f} h={44} e="rire" />
+                        </span>
+                      ))}
+                    </span>
+                    <small>{s.cotes >= 1 ? P.avec([b, c].slice(0, Math.min(2, s.cotes)).map((f) => f.prenom), P.avecMoi) : " "}</small>
+                  </div>
+                  <div data-cote-demo="pote">
+                    <span className="bd-tetes">
+                      {s.cotes >= 3 && (
+                        <span className="bd-rond petit">
+                          <FigDemo f={d} h={44} e={null} />
+                        </span>
+                      )}
+                    </span>
+                    <small>{s.cotes >= 3 ? P.avec([d.prenom], pote.prenom) : " "}</small>
+                  </div>
+                </div>
+              </div>
+
+              {/* 5 · l'épisode, en story */}
+              <div className="bd-l l-episode" aria-hidden="true" data-episode-demo>
+                <div className="bd-story">
+                  <small>{PHRASES_EPISODE.emission}</small>
+                  <div className="bd-story-face">
+                    <FigDemo f={moi} h={96} e="rire" />
+                    <b>⚔️</b>
+                    <FigDemo f={pote} h={96} e={null} />
+                  </div>
+                  <p>{PHRASES_EPISODE.carteGagne}</p>
+                  <span>{PHRASES_EPISODE.tribune}</span>
+                </div>
+                <div className="bd-partage">
+                  <span className={s.story ? "tape" : ""} ref={ref("story")} data-story-demo={s.story ? "1" : "0"}>
+                    {P.story}
+                  </span>
+                  <span>{P.lien}</span>
+                </div>
+              </div>
 
               <div className="bd-recap" aria-hidden="true">
                 {P.recap.map((x) => (
@@ -521,16 +417,16 @@ function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; o
 }
 
 const STYLES_DEMO = `
-.bd{position:fixed;inset:0;z-index:1100;display:flex;overscroll-behavior:contain;touch-action:manipulation;justify-content:center;background:radial-gradient(120% 70% at 50% 100%,rgba(255,46,154,.16),transparent 60%),#12040E;color:#FFF4E6;font-family:var(--font-clikme),Poppins,system-ui,sans-serif}
+.bd{position:fixed;inset:0;z-index:1100;display:flex;overscroll-behavior:contain;touch-action:manipulation;justify-content:center;background:radial-gradient(120% 50% at 0% 0%,rgba(245,162,58,.2),transparent 60%),radial-gradient(120% 50% at 100% 0%,rgba(255,46,154,.16),transparent 60%),#120c09;color:#FFF4E6;font-family:var(--font-clikme),Poppins,system-ui,sans-serif}
 .bd-app{position:relative;display:flex;flex-direction:column;width:100%;max-width:480px;height:100%;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .bd-haut{display:flex;align-items:center;gap:10px;padding:12px 16px 6px;z-index:6}
-.bd-logo{font-weight:900;font-size:19px;letter-spacing:-.02em}
+.bd-logo{font-weight:900;font-size:19px;letter-spacing:-.03em}
 .bd-logo b{color:#FF2E9A}
 .bd-points{display:flex;flex:1;justify-content:center;gap:5px}
 .bd-points i{width:7px;height:7px;border-radius:9px;background:rgba(255,255,255,.18);transition:width .3s,background .3s}
 .bd-points i.la{width:20px;background:#FF2E9A}
 .bd-points i.fait{background:#FF8FCB}
-.bd-passer{min-height:44px;padding:0 8px;border:0;background:none;color:#CDB4C0;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.bd-passer{min-height:44px;padding:0 8px;border:0;background:none;color:#CDB8A4;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .bd-scene{position:relative;flex:1;min-height:0;overflow:hidden}
 .bd-scene>*{position:absolute}
 .bd-attente{inset:0}
@@ -539,110 +435,82 @@ const STYLES_DEMO = `
 .bd-tete{position:absolute}
 .bd-tete img{position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:0}
 .bd-tete img.vue{opacity:1}
-.bd-fauteuil{inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .5s,transform .7s cubic-bezier(.3,.9,.3,1)}
-.bd-dossier{position:absolute;left:50%;top:50%;width:250px;height:250px;margin:-110px 0 0 -125px;border-radius:120px 120px 30px 30px;background:linear-gradient(180deg,#93286A,#6E1C4E);box-shadow:inset 0 -18px 0 rgba(0,0,0,.2),0 30px 40px rgba(0,0,0,.4)}
-.bd-fauteuil .bd-fig{z-index:1;margin-top:40px}
-.bd-main{position:absolute;left:calc(50% + 70px);top:calc(50% - 120px);z-index:2;font-size:36px;transform-origin:70% 85%;animation:bd-salut .5s ease-in-out infinite alternate}
-.bd-scene.fil-la .bd-fauteuil,.bd-scene.salon .bd-fauteuil{opacity:0;transform:scale(.55) translateY(40%);pointer-events:none}
-.bd-fil{inset:0;opacity:0;transition:opacity .4s;overflow:hidden}
-.bd-scene.fil-la .bd-fil{opacity:1}
-.bd-bande{position:absolute;inset:0;transition:transform .6s cubic-bezier(.3,.9,.3,1)}
-.bd-carte{position:absolute;left:12px;right:12px;height:calc(100% - 78px);display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:#2C0C25;box-shadow:0 12px 30px rgba(0,0,0,.45)}
-.bd-carte img{flex:1;min-height:0;width:100%;object-fit:cover;max-width:none}
-.bd-carte-infos{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center;padding:10px 12px}
-.bd-carte-infos b{font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.bd-carte-infos small{grid-row:2;font-size:11.5px;color:#B79AAE;font-weight:600}
-.bd-entrer{grid-row:1/3;grid-column:2;padding:8px 16px;border-radius:999px;background:#FF2E9A;color:#fff;font-size:13px;font-weight:800}
-.bd-salle{inset:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0 70px;opacity:0;transition:opacity .5s}
-.bd-scene.salon .bd-salle{opacity:1}
-.bd-scene.fin .bd-salle{opacity:.28}
-.bd-tele{position:relative;flex:none;width:94%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 0 0 3px #1b0816,0 14px 30px rgba(0,0,0,.55)}
+.bd-l{inset:0 0 64px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 12px 0;opacity:0;transform:translateY(14px);transition:opacity .45s,transform .45s cubic-bezier(.2,.9,.3,1.2);pointer-events:none}
+.bd-scene[data-temps="accroche"] .l-accroche,.bd-scene[data-temps="reaction"] .l-reaction,.bd-scene[data-temps="envoi"] .l-envoi,.bd-scene[data-temps="clash"] .l-clash,.bd-scene[data-temps="episode"] .l-episode{opacity:1;transform:none}
+.bd-scene[data-temps="fin"] .l-episode{opacity:.25;transform:none}
+.l-accroche{justify-content:center;text-align:center}
+.bd-saison{font-size:12px;font-weight:700;letter-spacing:.1em;color:#CDB8A4;text-transform:uppercase}
+.bd-serie{margin:0;font-size:31px;line-height:1.05;font-weight:900;letter-spacing:-.035em;max-width:330px}
+.bd-potes{display:flex;align-items:flex-end;justify-content:center;gap:2px;margin-top:6px}
+.bd-potes .milieu{z-index:1;animation:bd-rit .6s ease-in-out infinite alternate}
+.bd-tele{position:relative;flex:none;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 14px 30px rgba(0,0,0,.55)}
 .bd-tele-image,.bd-tele iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover;max-width:none;pointer-events:none}
 .bd-chrono{position:absolute;right:6px;bottom:4px;padding:0 5px;border-radius:4px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
-.bd-pastille{position:absolute;left:50%;bottom:10px;z-index:2;display:flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border:1px solid #FF8FCB;border-radius:999px;background:rgba(43,20,36,.95);font-size:12px;font-weight:800;white-space:nowrap;transform:translate(-50%,40px);opacity:0;transition:transform .35s,opacity .35s}
-.bd-pastille i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#FF2E9A;font-style:normal;font-size:12px}
-.bd-pastille.la{transform:translate(-50%,0);opacity:1}
-.bd-gradin{flex:1;min-height:0;width:96%;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:auto auto;align-content:center;gap:12px 2px}
-.bd-siege{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
-.bd-siege::before{content:"";position:absolute;left:10%;right:10%;bottom:16px;height:54%;border-radius:16px 16px 6px 6px;background:linear-gradient(180deg,#7B1F55,#5A1240);box-shadow:inset 0 -6px 0 rgba(0,0,0,.25)}
-.bd-siege.rang2::before{background:linear-gradient(180deg,#6A1A49,#4C0F37)}
-.bd-siege small{position:relative;z-index:1;margin-top:1px;padding:0 6px;border-radius:999px;background:rgba(0,0,0,.45);font-size:10px;font-weight:800;line-height:15px;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bd-assise{position:relative;z-index:1;display:block;transition:transform .45s}
-.bd-assise.rit{animation:bd-rit .4s ease-in-out 3 alternate}
-.bd-assise.choc{animation:bd-choc .5s ease-out}
-.bd-assise.tourne-d{transform:rotate(8deg) translateX(3px)}
-.bd-assise.tourne-g{transform:rotate(-8deg) translateX(-3px)}
-.bd-siege.vise .bd-assise{filter:drop-shadow(0 0 8px #FF2E9A)}
-.bd-siege.en-scene .bd-assise{opacity:0}
-.bd-emo{position:absolute;left:50%;top:-16px;z-index:3;font-size:21px;transform:translateX(-50%);animation:bd-pop .35s cubic-bezier(.2,1.6,.4,1)}
-.bd-dit{position:absolute;bottom:100%;left:2px;z-index:4;margin-bottom:6px;padding:3px 8px;border-radius:11px;background:#FFF4E6;color:#22091B;font-size:10.5px;font-weight:700;white-space:nowrap;animation:bd-pop .3s ease-out}
-.bd-dit.droite{left:auto;right:2px}
-.bd-vedette{left:50%;top:46%;z-index:7;transform:translate(-50%,-30%) scale(.3);opacity:0;transition:transform .5s cubic-bezier(.2,1.3,.4,1),opacity .3s;filter:drop-shadow(0 0 18px rgba(255,46,154,.6))}
-.bd-vedette.la{transform:translate(-50%,-30%) scale(1);opacity:1}
-.bd-vedette.la .bd-fig{animation:bd-rit .35s ease-in-out 6 alternate}
-.bd-grand-emo{position:absolute;right:-12%;top:-4%;font-size:44px}
-.bd-feuille{left:8px;right:8px;bottom:8px;z-index:8;padding:12px;border-radius:20px;background:#FFF4E6;color:#22091B;box-shadow:0 -10px 30px rgba(0,0,0,.5);transform:translateY(130%);transition:transform .4s cubic-bezier(.2,1,.3,1)}
-.bd-feuille.la{transform:none}
-.bd-fiche-tete{display:flex;align-items:flex-end;gap:10px;margin-bottom:8px}
-.bd-fiche-tete b{display:block;font-size:16px}
-.bd-fiche-tete span{font-size:11.5px;color:#7a4a66;font-weight:600}
-.bd-passions{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 8px;font-size:11px}
-.bd-passions span{padding:2px 8px;border-radius:999px;background:#F3E1D6;font-weight:700}
-.bd-gestes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px}
-.bd-gestes span,.bd-actions span{padding:8px 4px;border-radius:12px;background:#F3E1D6;font-size:12px;font-weight:800;text-align:center}
-.bd-gestes span.tape{background:#ffd0e8;box-shadow:0 0 0 2px #FF2E9A}
-.bd-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-.bd-actions .plein{grid-column:1/-1;background:#FF2E9A;color:#fff}
-.bd-discret{display:flex;justify-content:center;gap:14px;margin:8px 0 0;font-size:10.5px;color:#7a4a66;text-decoration:underline}
-.bd-moment{display:flex;gap:10px;align-items:center;margin-bottom:10px}
-.bd-moment-carte{flex:none;display:grid;place-items:end center;width:56px;height:80px;border-radius:10px;overflow:hidden;background:linear-gradient(170deg,#2C0C25,#12040E)}
-.bd-moment b{display:block;font-size:13px}
-.bd-moment span{font-size:11px;color:#7a4a66;font-weight:600}
-.bd-canaux{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:10.5px;font-weight:700}
-.bd-canaux i{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 3px;border-radius:50%;font-style:normal;font-size:18px;color:#fff}
-.bd-canaux .c0 i{background:#25A35A}
-.bd-canaux .c1 i{background:linear-gradient(135deg,#F9A14B,#E1306C,#8A3AB9)}
-.bd-canaux .c2 i{background:#111}
-.bd-canaux .c3 i{background:#9a7a8c}
-.bd-canaux .c0.tape i{box-shadow:0 0 0 3px #fff,0 0 0 5px #25A35A}
-.bd-liens{display:flex;gap:6px;margin-top:9px}
-.bd-liens span{flex:1;padding:7px;border-radius:10px;background:#F3E1D6;font-size:11px;font-weight:700;text-align:center}
-.bd-message{inset:0;z-index:9;display:flex;flex-direction:column;background:#ECE3D9;color:#1b1b1b;transform:translateX(100%);transition:transform .45s cubic-bezier(.2,1,.3,1)}
-.bd-message.la{transform:none}
-.bd-message header{display:flex;flex-direction:column;padding:10px 14px;background:#25A35A;color:#fff}
-.bd-message header b{font-size:14px}
-.bd-message header small{font-size:11px;opacity:.85}
-.bd-conv{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:12px 12px 80px}
-.bd-bul{max-width:82%;padding:7px 9px;border-radius:10px;font-size:12.5px;font-weight:500;line-height:1.35;box-shadow:0 1px 1px rgba(0,0,0,.12)}
-.bd-bul.moi{align-self:flex-end;background:#D7F8C6;border-top-right-radius:2px}
-.bd-bul.lui{align-self:flex-start;background:#fff;border-top-left-radius:2px;opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s}
-.bd-bul.lui.la{opacity:1;transform:none}
-.bd-apercu{display:flex;gap:8px;align-items:center;margin-bottom:5px;padding:6px;border-radius:8px;background:rgba(0,0,0,.06)}
-.bd-apercu .bd-moment-carte{width:42px;height:60px}
-.bd-apercu b{display:block;font-size:11.5px}
-.bd-apercu span{font-size:10.5px;color:#555}
-.bd-vol{z-index:5;font-size:22px;pointer-events:none;transition:left .9s cubic-bezier(.4,.1,.3,1),top .9s cubic-bezier(.4,.1,.3,1),opacity .4s .7s}
-.bd-vol.parti{opacity:0}
-.bd-recap{left:12px;right:12px;bottom:66px;z-index:6;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px;border-radius:18px;background:rgba(18,4,14,.9);box-shadow:0 0 24px 12px rgba(18,4,14,.9);opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s;pointer-events:none}
-.bd-recap span{padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,143,203,.3);font-size:12px;font-weight:700}
-.bd-scene.fin .bd-recap{opacity:1;transform:none}
+.bd-moi{position:relative;display:flex;justify-content:center;margin-top:4px}
+.bd-moi.rit .bd-fig{animation:bd-rit .35s ease-in-out 6 alternate}
+.bd-grand-emo{position:absolute;right:-34px;top:-6px;z-index:2;font-size:40px;animation:bd-pop .35s cubic-bezier(.2,1.6,.4,1)}
+.bd-rang{display:flex;align-items:flex-end;gap:10px}
+.bd-rang>span{position:relative}
+.bd-rang>span.rit .bd-fig{animation:bd-rit .4s ease-in-out 3 alternate}
+.bd-rang i{position:absolute;left:50%;top:-14px;z-index:2;font-style:normal;font-size:18px;transform:translateX(-50%);animation:bd-pop .35s cubic-bezier(.2,1.6,.4,1)}
+.bd-rang small{align-self:center;font-size:12px;font-weight:700;color:#CDB8A4}
+.l-envoi{gap:14px}
+.bd-moment{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:18px;background:#1c1411;border:1px solid rgba(255,196,140,.14)}
+.bd-moment b{font-size:17px;font-variant-numeric:tabular-nums}
+.bd-moment-carte{display:grid;place-items:end center;width:64px;height:92px;border-radius:12px;overflow:hidden;background:#261b16}
+.bd-feuille{width:100%;box-sizing:border-box;padding:14px;border-radius:22px;background:#FFF4E6;color:#2a1a10;box-shadow:0 -10px 30px rgba(0,0,0,.5);transform:translateY(40px);opacity:0;transition:transform .4s cubic-bezier(.2,1,.3,1),opacity .3s}
+.bd-feuille.la{transform:none;opacity:1}
+.bd-feuille-titre{display:block;font-size:17px;font-weight:800;margin-bottom:10px}
+.bd-amis{display:flex;gap:14px}
+.bd-amis>span{display:flex;flex-direction:column;align-items:center;gap:4px}
+.bd-amis small{font-size:12px;font-weight:700}
+.bd-rond{display:grid;place-items:end center;width:58px;height:58px;border-radius:50%;overflow:hidden;background:#261b16;border:3px solid #F5A23A}
+.bd-rond.petit{width:40px;height:40px;border-width:2px}
+.bd-amis .choisi .bd-rond{border-color:#FF2E9A;box-shadow:0 0 0 3px rgba(255,46,154,.3)}
+.bd-envoye{margin:12px 0 0;font-size:14px;font-weight:800;color:#0b7a52;opacity:0;transition:opacity .3s}
+.bd-envoye.la{opacity:1}
+.bd-question{margin:4px 0 0;font-size:28px;font-weight:900;letter-spacing:-.03em}
+.bd-face{display:flex;align-items:flex-end;justify-content:center;gap:8px}
+.bd-face>span{display:flex;flex-direction:column;align-items:center;gap:4px}
+.bd-face small{padding:3px 10px;border-radius:999px;background:#1c1411;border:1px solid rgba(255,196,140,.14);font-size:12px;font-weight:800}
+.bd-vs{padding-bottom:46px;font-size:26px;color:#FF2E9A}
+.bd-replique{margin:0;max-width:320px;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.5);font-size:13.5px;font-weight:600;line-height:1.35;text-align:center;opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s}
+.bd-replique.la{opacity:1;transform:none}
+.bd-replique b{color:#F5A23A}
+.bd-tribunes{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.bd-tribunes>div{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:74px;padding:8px;border-radius:16px;border:1px solid rgba(255,196,140,.14);background:#1c1411}
+.bd-tribunes small{font-size:11.5px;font-weight:700;color:#CDB8A4;text-align:center}
+.bd-tetes{display:flex;gap:4px;min-height:40px}
+.bd-tetes>span{animation:bd-pop2 .35s cubic-bezier(.2,1.6,.4,1)}
+.l-episode{justify-content:center;gap:14px}
+.bd-story{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:210px;aspect-ratio:9/16;max-height:100%;box-sizing:border-box;padding:14px;border-radius:22px;background:#1c1411;border:2px solid #FF2E9A;text-align:center;box-shadow:0 20px 36px -16px rgba(255,46,154,.85)}
+.bd-story small{font-size:11px;font-weight:700;color:#CDB8A4}
+.bd-story-face{display:flex;align-items:flex-end;gap:2px}
+.bd-story-face b{padding-bottom:30px;color:#FF2E9A}
+.bd-story p{margin:0;font-size:19px;line-height:1.1;font-weight:900;letter-spacing:-.03em}
+.bd-story>span{font-size:12px;color:#CDB8A4}
+.bd-partage{display:flex;gap:8px}
+.bd-partage span{padding:10px 16px;border-radius:999px;background:#1c1411;border:1px solid rgba(255,196,140,.14);font-size:14px;font-weight:800}
+.bd-partage span.tape{background:#FF2E9A;border-color:#FF2E9A;color:#fff}
+.bd-recap{left:12px;right:12px;bottom:66px;z-index:6;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px;border-radius:18px;background:rgba(18,12,9,.92);box-shadow:0 0 24px 12px rgba(18,12,9,.9);opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s;pointer-events:none}
+.bd-recap span{padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,196,140,.3);font-size:12px;font-weight:700}
+.bd-scene[data-temps="fin"] .bd-recap{opacity:1;transform:none}
 .bd-legende{left:10px;right:10px;bottom:10px;z-index:11;display:flex;align-items:center;gap:8px}
 .bd-legende[hidden]{display:none}
-.bd-avatar{flex:none;width:38px;height:38px;border-radius:50%;overflow:hidden;border:2px solid #FF2E9A;background:#2C0C25}
+.bd-avatar{flex:none;width:38px;height:38px;border-radius:50%;overflow:hidden;border:2px solid #FF2E9A;background:#261b16}
 .bd-avatar img{width:100%;height:100%;object-fit:cover;max-width:none}
-.bd-legende p{margin:0;padding:8px 12px;border-radius:16px 16px 16px 5px;background:#FFF4E6;color:#22091B;font-weight:700;font-size:14px;line-height:1.3}
+.bd-legende p{margin:0;padding:8px 12px;border-radius:16px 16px 16px 5px;background:#FFF4E6;color:#2a1a10;font-weight:800;font-size:14px;line-height:1.3}
 .bd-doigt{z-index:12;width:34px;height:34px;margin:-6px 0 0 -10px;font-size:30px;line-height:1;pointer-events:none;transition:left .7s cubic-bezier(.4,.1,.3,1),top .7s cubic-bezier(.4,.1,.3,1);filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
 .bd-onde{position:absolute;left:4px;top:-2px;width:26px;height:26px;border-radius:50%;border:3px solid #fff;opacity:0;animation:bd-tape .5s ease-out}
 .bd-bas{display:grid;gap:6px;padding:10px 16px 14px;z-index:6}
-.bd-creer{min-height:50px;border:0;border-radius:999px;background:linear-gradient(135deg,#ff5fb2,#FF2E9A);color:#fff;font:inherit;font-weight:800;font-size:16.5px;box-shadow:0 8px 22px rgba(255,46,154,.35);cursor:pointer}
-.bd-scene.fin~.bd-bas .bd-creer{animation:bd-appel 1s ease-in-out infinite alternate}
+.bd-creer{min-height:52px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-weight:800;font-size:18px;box-shadow:0 10px 28px rgba(255,46,154,.38);cursor:pointer}
+.bd-scene[data-temps="fin"]~.bd-bas .bd-creer{animation:bd-appel 1s ease-in-out infinite alternate}
 .bd-deja,.bd-revoir{min-height:40px;border:0;background:none;color:#FFF4E6;font:inherit;font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px;opacity:.88;cursor:pointer}
-.bd-revoir{text-decoration:none;color:#CDB4C0;font-size:13px}
+.bd-revoir{text-decoration:none;color:#CDB8A4;font-size:13px}
 .bd-passer:focus-visible,.bd-creer:focus-visible,.bd-deja:focus-visible,.bd-revoir:focus-visible{outline:2px solid #FFF4E6;outline-offset:3px}
-@keyframes bd-salut{to{transform:rotate(18deg)}}
 @keyframes bd-rit{to{transform:translateY(-5px) rotate(-4deg)}}
-@keyframes bd-choc{30%{transform:translateY(3px) scale(1.06,.94)}}
 @keyframes bd-pop{from{transform:translateX(-50%) scale(0)}}
+@keyframes bd-pop2{from{transform:scale(0)}}
 @keyframes bd-tape{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(1.6)}}
 @keyframes bd-appel{to{transform:scale(1.03);box-shadow:0 10px 30px rgba(255,46,154,.6)}}
 @media (prefers-reduced-motion:reduce){.bd *{animation:none!important;transition:none!important}}

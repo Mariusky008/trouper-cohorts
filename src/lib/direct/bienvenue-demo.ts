@@ -58,17 +58,24 @@ export const DEMO_BIENVENUE = {
   secondesMax: 600,
 } as const;
 
-/** Les étapes (leur début, en ms) : les points du haut, et les boutons pour revoir une étape. */
+/**
+ * Les étapes (leur début, en ms) : les points du haut, et les boutons pour revoir une étape.
+ *
+ * (🎬 4 décembre 2026, lot E7 de `docs/univers/suite.md` : la démo refaite, maquette validée le jour même,
+ * https://claude.ai/artifact/L4SMKMEtkJ99xvfQqMWr6Y. Le propriétaire : « ta vie sociale devient une série » ; pour tout
+ * le monde, mais ce sont les jeunes qui partagent d'abord ; un ton court et léger, autour des potes. Cinq temps, environ
+ * 30 s : l'accroche ; ma figurine réagit à une vidéo ; je l'envoie à un pote ; sa figurine répond et ça clashe, « Qui a
+ * raison ? » ; l'épisode part en story. Le duel, la chaîne et la figurine qui raconte n'y sont pas.)
+ */
 export const ETAPES_DEMO = [
-  { cle: "fauteuil", ms: 0 },
-  { cle: "fil", ms: 2600 },
-  { cle: "video", ms: 7300 },
-  { cle: "entre", ms: 14300 },
-  { cle: "fiche", ms: 20300 },
-  { cle: "envoi", ms: 28300 },
+  { cle: "accroche", ms: 0 },
+  { cle: "reaction", ms: 4000 },
+  { cle: "envoi", ms: 11000 },
+  { cle: "clash", ms: 16000 },
+  { cle: "episode", ms: 24000 },
 ] as const;
 /** La fin : « À toi ! ». */
-export const FIN_DEMO_MS = 37100;
+export const FIN_DEMO_MS = 30000;
 
 export const PHRASES_DEMO = {
   // (🔁 30 novembre 2026, le soir : revoir la démo depuis l'admin quand elle ne se charge pas — plus un écran vide)
@@ -78,38 +85,30 @@ export const PHRASES_DEMO = {
   passer: "Passer",
   creer: "Créer ma figurine",
   deja: "J’ai déjà une figurine",
-  // (les phrases de Pablito, une par étape — sans voix)
-  fauteuil: "Salut ! Moi, c’est Pablito. Viens, je te montre.",
-  fil: "Ici, c’est le fil : les vidéos du jour.",
-  video: "On entre : on regarde la vidéo ensemble.",
-  entre: "Nos figurines réagissent entre elles.",
-  fiche: "Touche une figurine pour lui parler.",
-  envoi: "Je réagis, et j’envoie le moment à un ami.",
-  fin: "À toi ! Crée ta figurine et rejoins-nous.",
-  // (ce qui se dit dans le salon : écrit d'avance)
-  regardent: (n: number) => `👀 ${n} regardent`,
-  entrer: "Entrer",
-  ensemble: (n: number) => `${n} ensemble`,
-  mots: ["Nooon 😂", "Il l’a fait !", "Trop fort 😂", "😂😂", "Coucou !"],
-  ficheLa: "Dans ce salon · prénom et figurine seulement",
-  passions: "Ses passions",
-  gestes: ["👋 Coucou", "👏 Bravo", "😂 Rire"],
-  defi: "🎯 Je te mets au défi",
-  proche: "👯 Ajouter en proche",
-  maison: "🏠 Voir sa maison",
-  nePlusVoir: "Ne plus voir",
-  signaler: "Signaler",
-  envoyerTa: (t: string) => `Envoyer ta réaction à ${t}`,
-  taReaction: (t: string) => `Ta réaction à ${t}`,
-  quatreSecondes: "ta figurine, en vidéo de 4 s",
-  canaux: ["WhatsApp", "Story", "TikTok", "Autre"],
-  enregistrer: "⬇ Enregistrer",
-  copier: "🔗 Copier le lien",
-  ami: "Sami",
-  messageAmi: "Regarde ma tête à ce moment-là 😂",
-  reponseAmi: "Mdr 😂 j’arrive dans le salon !",
-  // (la fin : ce qui l'attend ; « famille », c'est « groupe »)
-  recap: ["🎬 Regarde ensemble", "👥 Retrouve ton groupe", "📸 Partage tes moments"],
+  // (l'accroche)
+  serie: "Ta vie sociale devient une série.",
+  saison: "Saison 1 · Épisode 1",
+  // (les phrases de Pablito, une par temps — sans voix)
+  accroche: "Salut ! Moi, c’est Pablito. Regarde ma série.",
+  reaction: "Une vidéo drôle : un toucher, ma figurine réagit.",
+  envoi: (ami: string) => `Je l’envoie à ${ami}.`,
+  clash: (ami: string) => `${ami} n’est pas d’accord. Les potes tranchent !`,
+  episode: "Le soir, ça devient un épisode à partager.",
+  fin: "À toi ! Crée ta figurine, et lance ta série.",
+  // (ce qui se dit dans la démo : écrit d'avance)
+  aLaSeconde: "à la même seconde",
+  envoyerA: "Envoyer à…",
+  envoye: (ami: string) => `✓ Envoyé à ${ami}`,
+  quiARaison: "Qui a raison ?",
+  campMoi: "😂 Trop drôle",
+  campAmi: "😐 Vu 100 fois",
+  repliqueAmi: "« Sérieux ? Je l’ai déjà vue 100 fois »",
+  avec: (l: string[], qui: string) => `${l.join(" et ")} : avec ${qui}`,
+  avecMoi: "moi",
+  story: "↗ Story",
+  lien: "🔗 Lien",
+  // (la fin : ce qui l'attend)
+  recap: ["😂 Réagis avec ta figurine", "📤 Envoie à tes potes", "⚔️ Qui a raison ?", "🎬 Ta série"],
   revoir: "Revoir la démo",
 } as const;
 
