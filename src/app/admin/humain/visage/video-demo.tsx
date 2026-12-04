@@ -7,7 +7,7 @@
  * début). Vide : la première vidéo animaux du jour. « ▶ Voir la démo » la joue dans l'appli, telle quelle.
  */
 import { useCallback, useEffect, useState } from "react";
-import { DEMO_BIENVENUE, minuteDemo, type DemoBienvenue } from "@/lib/direct/bienvenue-demo";
+import { DEMO_BIENVENUE, HISTOIRE_DEMO, minuteDemo, type DemoBienvenue } from "@/lib/direct/bienvenue-demo";
 
 const ROUTE = "/api/admin/direct/bienvenue-demo";
 const bouton = { border: "1px solid #111", borderRadius: 8, padding: "5px 10px", background: "#111", color: "#fff", cursor: "pointer", fontSize: 13 } as const;
@@ -58,13 +58,38 @@ export function VideoDemoBienvenue() {
     setOccupe(false);
     if (!j.error) await charger();
   };
+  // 🌅 (🎬 4 décembre 2026, v6) la photo du matin de l'héroïne
+  const [accordMatin, setAccordMatin] = useState(false);
+  const deposerMatin = async (f: File | null) => {
+    if (!f) return;
+    setOccupe(true);
+    setNote("…");
+    const photo = await new Promise<string>((ok) => {
+      const r = new FileReader();
+      r.onload = () => ok(String(r.result ?? ""));
+      r.onerror = () => ok("");
+      r.readAsDataURL(f);
+    });
+    const r = await fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "matin", photo, accord: accordMatin }) }).catch(() => null);
+    const j = ((await r?.json().catch(() => ({}))) ?? {}) as { error?: string };
+    setNote(j.error ? j.error : "✓ La photo du matin est enregistrée.");
+    setOccupe(false);
+    if (!j.error) await charger();
+  };
+  const effacerMatin = async () => {
+    setOccupe(true);
+    await fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "matin", photo: "" }) }).catch(() => null);
+    setNote("✓ La photo du matin est effacée.");
+    setOccupe(false);
+    await charger();
+  };
   const v = demo?.video;
   const pret = !!v && (demo?.figurines.length ?? 0) >= DEMO_BIENVENUE.figurinesMin;
   return (
     <section style={{ marginTop: 28 }} data-video-demo-admin>
       <h2 style={{ fontSize: 19, margin: "0 0 4px" }}>👋 La démo de la bienvenue</h2>
       <p style={{ margin: "0 0 8px", color: "#52525b", fontSize: 14 }}>
-        Ce qu’un nouveau venu voit à sa toute première arrivée, sans le son : le fil, la vidéo à huit, les figurines entre elles, la fiche, l’envoi sur WhatsApp. Les figurines prêtes ci-dessus y jouent (la tienne s’appelle « Pablito »).
+        Ce qu’un nouveau venu voit à sa toute première arrivée : la journée de {HISTOIRE_DEMO.heroine}, racontée par Pablito. {HISTOIRE_DEMO.heroine} et {HISTOIRE_DEMO.pote} sont pris dans les figurines prêtes ci-dessus, par leur prénom ; la vidéo doit montrer un chat qui joue du piano (Pablito en parle).
       </p>
       {demo && (
         <p style={{ margin: "0 0 8px", fontSize: 14 }} data-demo-prete={pret ? "oui" : "non"}>
@@ -104,6 +129,25 @@ export function VideoDemoBienvenue() {
         <a href="/collection?demo=bienvenue" style={{ ...leger, textDecoration: "none" }} data-voir-demo>
           ▶ Voir la démo
         </a>
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", marginTop: 12 }} data-matin-admin>
+        {demo?.matin ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={demo.matin} alt="" style={{ width: 64, height: 80, objectFit: "cover", borderRadius: 8 }} data-matin-apercu />
+        ) : null}
+        <span style={{ fontSize: 13 }}>
+          🌅 La photo du matin de {HISTOIRE_DEMO.heroine} (pas coiffée), {demo?.histoire ? "✓ " + HISTOIRE_DEMO.heroine + " et " + HISTOIRE_DEMO.pote + " sont prêts" : "✗ " + HISTOIRE_DEMO.heroine + " ou " + HISTOIRE_DEMO.pote + " manque : la démo se joue sans la voix de Pablito"}
+        </span>
+        <label style={{ fontSize: 13, display: "flex", gap: 4, alignItems: "center" }}>
+          <input type="checkbox" checked={accordMatin} onChange={(e) => setAccordMatin(e.target.checked)} data-matin-accord />
+          Elle est d’accord
+        </label>
+        <input type="file" accept="image/*" disabled={occupe || !accordMatin} onChange={(e) => void deposerMatin(e.target.files?.[0] ?? null)} data-matin-fichier />
+        {demo?.matin && (
+          <button type="button" style={leger} disabled={occupe} onClick={() => void effacerMatin()} data-matin-effacer>
+            Effacer la photo
+          </button>
+        )}
       </div>
       {note && (
         <p style={{ margin: "6px 0 0", fontSize: 13 }} data-note-demo>

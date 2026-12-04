@@ -130,6 +130,35 @@ ok((await admin({ video: "https://youtu.be/abcdefghijk", debut: 99999, gag: -4 }
 ok((await admin({ video: "https://www.youtube.com/shorts/ABCDEFGHIJK" })).reglage?.video === "ABCDEFGHIJK" && (await admin({ video: "zyxwvutsrqp" })).reglage?.video === "zyxwvutsrqp", "un short ; l'identifiant seul");
 ok((await admin({ video: "" })).statut === 200 && (await demo()).demo.video?.id === "animauxani1", "vide : la démo revient à la première vidéo animaux du jour");
 
+// ═══ LA JOURNÉE D'ELODIE (le 4 décembre 2026, v6) : sa figurine entière, l'histoire, sa photo du matin ═══
+ok(figs.every((f) => f.corpsEntier === `/api/direct/bienvenue-demo/image/${f.id}/corps.png`), "la figurine entière, d'un seul tenant (plus de raccord au visage)");
+ok(d2.demo.histoire === null && d2.demo.matin === null, "sans Elodie ni Fabiano dans l'essai : pas d'histoire ; pas de photo du matin");
+for (const [k, [id, prenom]] of [["bd0000000007", "élodie"], ["bd0000000008", "Fabiano"]].entries()) {
+  const d = `essais-visage/${id}`;
+  await json(`${d}/fiche.json`, { id, prenom, moi: false, le: new Date(Date.now() - (5 - k) * 60000).toISOString(), accord: true });
+  await json(`${d}/reperes.json`, { ratio: 0.6, reperes: { tete: [0.3, 0.04, 0.4, 0.3], pivot: [0.5, 0.32] }, boite: [0, 0, 1, 1], tetePx: [0, 0, 1, 1], taille: [600, 1000] });
+  await deposer(`${d}/corps.png`, await rect(600, 1000, "#8e44ad"), "image/png");
+  await deposer(`${d}/tete.png`, await rect(400, 500, "#f5cba7"), "image/png");
+}
+const d4 = await demo();
+ok(d4.demo.histoire?.heroine === "bd0000000007" && d4.demo.histoire.pote === "bd0000000008" && d4.demo.figurines.find((f) => f.id === "bd0000000007")?.prenom === "Élodie", "Elodie et Fabiano, par leur prénom (sans compter les accents ni les majuscules)");
+const matin = (corps, cookie) => admin({ action: "matin", ...corps }, cookie);
+const selfie = `data:image/jpeg;base64,${(await sharp({ create: { width: 1800, height: 2400, channels: 3, background: "#c9a27e" } }).jpeg().toBuffer()).toString("base64")}`;
+ok((await matin({ photo: selfie, accord: true }, "")).statut === 403 && (await matin({ photo: selfie, accord: true }, `clikme_habitant=${LEA.jeton}`)).statut === 403 && (await matin({ photo: "" }, "")).statut === 403, "la photo du matin : l'administrateur seul (déposer comme effacer)");
+const sansAccord = await matin({ photo: selfie });
+ok(sansAccord.statut === 400 && /accord/.test(sansAccord.error ?? ""), "sans son accord : refusée");
+ok((await matin({ photo: "data:text/plain;base64,aGVsbG8=", accord: true })).statut === 400, "pas une image : refusée");
+ok((await matin({ photo: selfie, accord: true })).statut === 200, "avec son accord : déposée");
+const m1 = await fetch(`${BASE}/api/direct/bienvenue-demo/matin`);
+const mImg = m1.ok ? await sharp(Buffer.from(await m1.arrayBuffer())).metadata() : null;
+ok(m1.ok && m1.headers.get("content-type") === "image/webp" && mImg?.width === 600, `servie en WebP, 600 points de large (${mImg?.width})`);
+const d5 = await demo();
+ok(/^\/api\/direct\/bienvenue-demo\/matin\?v=/.test(d5.demo.matin ?? "") && !/photo/.test(d5.brut), `la démo la montre (${d5.demo.matin})`);
+await admin({ video: "dQw4w9WgXcQ" });
+ok((await demo()).demo.matin === d5.demo.matin, "régler la vidéo ne l'efface pas");
+await admin({ video: "" });
+ok((await matin({ photo: "" })).statut === 200 && (await fetch(`${BASE}/api/direct/bienvenue-demo/matin`)).status === 404 && (await demo()).demo.matin === null, "vide : elle s'efface");
+
 if (echecs) {
   console.log(`\n${echecs} échec(s)`);
   process.exit(1);

@@ -13,17 +13,25 @@
  */
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis, jourAvant } from "@/lib/jour-paris";
-import { ecrireJson, lireJson } from "./ma-figurine-serveur";
+import sharp from "sharp";
+import { depotDans, ecrireJson, lireJson } from "./ma-figurine-serveur";
 import { lireSelection } from "./selection-serveur";
 import { THEMES_DECOUVRIR, type IdTheme } from "./decouvrir";
 import { figurinesDeLaDemo } from "./visage-essai-serveur";
-import { DEMO_BIENVENUE, type CarteDemo, type DemoBienvenue, type FigurineDemo, type VideoDemo } from "./bienvenue-demo";
+import { DEMO_BIENVENUE, HISTOIRE_DEMO, type CarteDemo, type DemoBienvenue, type FigurineDemo, type HistoireDemo, type VideoDemo } from "./bienvenue-demo";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 const ID_VIDEO = /^[A-Za-z0-9_-]{11}$/;
 const CHEMIN_REGLAGE = "bienvenue/demo.json";
-type Reglage = { video?: string; titre?: string; debut?: number; gag?: number; le?: string };
+/** (🎬 4 décembre 2026, v6) la photo du matin de l'héroïne : déposée par l'administrateur, avec son accord */
+const DOSSIER = "bienvenue";
+const MATIN = "matin.jpg";
+export const ADRESSE_MATIN = "/api/direct/bienvenue-demo/matin";
+/** « Élodie », « elodie » et « Elodie » se valent */
+const memePrenom = (a: string, b: string) => a.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() === b.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const majuscule = (x: string) => (x ? x[0].toLocaleUpperCase("fr") + x.slice(1) : x);
+type Reglage = { video?: string; titre?: string; debut?: number; gag?: number; le?: string; matinLe?: string };
 
 /** L'adresse publique d'un fichier d'une figurine de la démo. */
 export const adresseDemo = (id: string, nom: string) => `/api/direct/bienvenue-demo/image/${id}/${nom}`;
@@ -45,19 +53,23 @@ async function videosDuJour(supabase: Supabase): Promise<{ theme: IdTheme; id: s
 
 /** 👋 La démo : les figurines, le fil, la vidéo. */
 export async function demoBienvenue(supabase: Supabase): Promise<DemoBienvenue> {
-  const [figs, reglage, videos] = await Promise.all([
+  const [figs, reglage, videos, dossier] = await Promise.all([
     figurinesDeLaDemo(supabase).catch(() => []),
     lireJson<Reglage>(supabase, CHEMIN_REGLAGE).catch(() => ({}) as Reglage),
     videosDuJour(supabase).catch(() => [] as { theme: IdTheme; id: string; titre: string }[]),
+    depotDans(supabase, DOSSIER)
+      .lister()
+      .catch(() => [] as string[]),
   ]);
   const figurines: FigurineDemo[] = figs.slice(0, DEMO_BIENVENUE.fauteuils).map((f) => ({
     id: f.id,
     // (la sienne : Pablito, comme le dit la démo — son prénom de l'essai ne sort pas)
-    prenom: f.moi ? "Pablito" : f.prenom,
+    prenom: f.moi ? "Pablito" : majuscule(f.prenom),
     moi: f.moi,
     ratio: f.ratio,
     corps: adresseDemo(f.id, f.corps),
     tete: adresseDemo(f.id, f.tete),
+    corpsEntier: adresseDemo(f.id, "corps.png"),
     boite: f.boite,
     pivot: f.pivot,
     expressions: Object.fromEntries(Object.entries(f.expressions).map(([e, nom]) => [e, adresseDemo(f.id, nom as string)])),
@@ -80,20 +92,53 @@ export async function demoBienvenue(supabase: Supabase): Promise<DemoBienvenue> 
   }
   const themeVideo = (video && videos.find((v) => v.id === video.id)?.theme) || "animaux";
   const cartes: CarteDemo[] = video ? [...autres, { id: video.id, titre: video.titre, theme: themeVideo }] : autres;
-  return { figurines, cartes, video };
+  // (l'histoire : Elodie et Fabiano, par leur prénom de l'essai ; jamais la figurine du propriétaire, dont le prénom ne sort pas)
+  const parPrenom = (x: string) => figs.find((f) => !f.moi && memePrenom(f.prenom, x))?.id ?? "";
+  const histoire: HistoireDemo | null = parPrenom(HISTOIRE_DEMO.heroine) && parPrenom(HISTOIRE_DEMO.pote) ? { heroine: parPrenom(HISTOIRE_DEMO.heroine), pote: parPrenom(HISTOIRE_DEMO.pote) } : null;
+  const matin = dossier.includes(MATIN) ? `${ADRESSE_MATIN}?v=${encodeURIComponent(s(reglage.matinLe) || "1")}` : null;
+  return { figurines, cartes, video, histoire, matin };
+}
+
+/** 🌅 (l'administrateur) la photo du matin de l'héroïne : une adresse `data:` (JPEG, PNG, WebP), avec son accord ; vide, elle s'efface. */
+export async function reglerMatinDemo(supabase: Supabase, p: Record<string, unknown>): Promise<{ ok?: true; error?: string }> {
+  const d = depotDans(supabase, DOSSIER);
+  const reglage = await lireJson<Reglage>(supabase, CHEMIN_REGLAGE).catch(() => ({}) as Reglage);
+  if (!s(p.photo)) {
+    await d.effacer(MATIN).catch(() => undefined);
+    await ecrireJson(supabase, CHEMIN_REGLAGE, { ...reglage, matinLe: undefined });
+    return { ok: true };
+  }
+  if (p.accord !== true) return { error: "Il faut son accord." };
+  const m = /^data:image\/(?:jpeg|jpg|png|webp|heic|heif);base64,(.+)$/i.exec(s(p.photo));
+  const brut = m ? Buffer.from(m[1], "base64") : null;
+  if (!brut?.length || brut.length > 10 * 1024 * 1024) return { error: "Une photo (10 Mo au plus)." };
+  const jpeg = await sharp(brut).rotate().resize({ width: 900, height: 1200, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 86 }).toBuffer().catch(() => null);
+  if (!jpeg) return { error: "Cette photo ne se lit pas : essaie une autre (JPEG ou PNG)." };
+  if (!(await d.ecrire(MATIN, jpeg, "image/jpeg"))) return { error: "Ça n’a pas marché. Réessaie." };
+  await ecrireJson(supabase, CHEMIN_REGLAGE, { ...reglage, matinLe: new Date().toISOString() });
+  return { ok: true };
+}
+/** 🌅 La photo du matin, telle que la démo la montre (WebP, 600 points de large au plus), sinon rien. */
+export async function photoMatinDemo(supabase: Supabase): Promise<Buffer | null> {
+  const brut = await depotDans(supabase, DOSSIER)
+    .lire(MATIN)
+    .catch(() => null);
+  return brut ? sharp(brut).resize({ width: 600, withoutEnlargement: true }).webp({ quality: 84 }).toBuffer().catch(() => null) : null;
 }
 
 /** ⚙️ (l'administrateur) la vidéo de la démo : un lien YouTube (ou son identifiant), où elle commence, le moment drôle. */
 export async function reglerVideoDemo(supabase: Supabase, p: Record<string, unknown>): Promise<{ ok?: true; error?: string; reglage?: Reglage }> {
   const brut = s(p.video);
   if (!brut) {
-    await ecrireJson(supabase, CHEMIN_REGLAGE, { le: new Date().toISOString() });
+    const avant = await lireJson<Reglage>(supabase, CHEMIN_REGLAGE).catch(() => ({}) as Reglage);
+    await ecrireJson(supabase, CHEMIN_REGLAGE, { le: new Date().toISOString(), ...(avant.matinLe ? { matinLe: avant.matinLe } : {}) });
     return { ok: true, reglage: {} };
   }
   const id = /(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/.exec(brut)?.[1] ?? (ID_VIDEO.test(brut) ? brut : "");
   if (!id) return { error: "Ce lien YouTube n’est pas lisible." };
   const n = (x: unknown) => Math.max(0, Math.min(DEMO_BIENVENUE.secondesMax, Math.round(Number(x) || 0)));
-  const reglage: Reglage = { video: id, ...(s(p.titre) ? { titre: s(p.titre).slice(0, 120) } : {}), debut: n(p.debut), gag: n(p.gag) || DEMO_BIENVENUE.gagParDefaut, le: new Date().toISOString() };
+  const avant = await lireJson<Reglage>(supabase, CHEMIN_REGLAGE).catch(() => ({}) as Reglage);
+  const reglage: Reglage = { ...(avant.matinLe ? { matinLe: avant.matinLe } : {}), video: id, ...(s(p.titre) ? { titre: s(p.titre).slice(0, 120) } : {}), debut: n(p.debut), gag: n(p.gag) || DEMO_BIENVENUE.gagParDefaut, le: new Date().toISOString() };
   if (!(await ecrireJson(supabase, CHEMIN_REGLAGE, reglage))) return { error: "Ça n’a pas marché. Réessaie." };
   return { ok: true, reglage };
 }
