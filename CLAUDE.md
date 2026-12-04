@@ -70,4 +70,6 @@ Règles communes :
   décidée par lui le 4 novembre 2026 : le texte qu'un client fait dire à SA figurine (« Ma collection »), lu par une
   voix ElevenLabs côté serveur (`src/lib/direct/voix-figurine-serveur.ts`). Jamais la voix du téléphone. Depuis le
   10 novembre 2026, « Créer » ne s'en sert plus : un mème est écrit (sans voix), ou dit avec la propre voix du client.
+  Deuxième exception, décidée par lui le 4 décembre 2026 : la voix de Pablito dans la démo de la bienvenue peut être une
+  voix ElevenLabs qu'il fournit lui-même en fichiers (`public/collection/pablito/demo-*.mp3`).
 - Jamais le mot « exemple » à l'écran.
