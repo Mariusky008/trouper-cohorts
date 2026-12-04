@@ -23,8 +23,10 @@
  * serveur muet), l'ancienne bienvenue la remplace (`secours`).
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { DEMO_BIENVENUE, ETAPES_DEMO, FIN_DEMO_MS, PHRASES_DEMO as P, VOIX_DEMO, VOIX_DEMO_PRETES, minuteDemo, type DemoBienvenue, type FigurineDemo } from "@/lib/direct/bienvenue-demo";
+import { DEMO_BIENVENUE, ETAPES_DEMO, FIN_DEMO_MS, PHRASES_DEMO as P, VOIX_DEMO, VOIX_DEMO_PRETES, type DemoBienvenue, type FigurineDemo } from "@/lib/direct/bienvenue-demo";
 import { vignetteYouTube } from "@/lib/direct/tele";
+import { MOMENTS } from "@/lib/direct/grands-moments";
+import { Teinte } from "@/app/univers/visage/figurine-vivante";
 import type { ExpressionVisage } from "@/lib/direct/visage-essai";
 import { Pancarte } from "./pancarte";
 
@@ -32,7 +34,7 @@ import { Pancarte } from "./pancarte";
  * Une figurine de la démo, assise. Sans expression : le corps avec sa tête, d'un seul tenant (plus de raccord au visage) ;
  * avec une expression : le corps sans sa tête, et la tête de l'expression posée au même endroit.
  */
-function FigDemo({ f, h, e }: { f: FigurineDemo; h: number; e?: ExpressionVisage | null }) {
+function FigDemo({ f, h, e, teinte }: { f: FigurineDemo; h: number; e?: ExpressionVisage | null; teinte?: string }) {
   const [bx, by, bw, bh] = f.boite;
   const choisie = e && f.expressions[e] ? e : null;
   return (
@@ -46,6 +48,8 @@ function FigDemo({ f, h, e }: { f: FigurineDemo; h: number; e?: ExpressionVisage
           // eslint-disable-next-line @next/next/no-img-element
           <img key={k} src={src} alt="" draggable={false} className={choisie === k ? "vue" : ""} />
         ))}
+        {/* (🎬 v7.5 : le grand moment colore la tête de l'émotion, comme dans l'appli) */}
+        {teinte && choisie && <Teinte src={f.expressions[choisie]!} couleur={teinte} />}
       </span>
     </span>
   );
@@ -99,6 +103,14 @@ function distribution(demo: DemoBienvenue | null) {
   return { elle, lui, b, c, d: reste[2] ?? c };
 }
 
+/** (🎬 « En vrai » : où se posent les quatre autres autour d'elle, au centre) */
+const NOEUDS_VRAI: [number, number][] = [
+  [64, 92],
+  [326, 92],
+  [64, 262],
+  [326, 262],
+];
+
 const E = Object.fromEntries(ETAPES_DEMO.map((x) => [x.cle, x.ms])) as Record<(typeof ETAPES_DEMO)[number]["cle"], number>;
 
 /** Le minutage de la démo (en ms, depuis le toucher du départ) : chaque moment, et ce qu'il fait. */
@@ -121,17 +133,32 @@ function plan(): [number, (e: Etat) => Partial<Etat>][] {
     [E.passions + 4600, k("r2")],
     [E.passions + 6000, k("s2")],
     [E.passions + 7000, k("r3")],
-    // 3 · la vidéo, et la salle qui réagit à sa réaction
-    [E.rire, temps(2)],
-    [E.rire + 2000, doigt("elle")],
-    [E.rire + 2800, tap("b")],
-    [E.rire + 3400, doigt(null)],
-    [E.rire + 4100, k("t")],
-    [E.rire + 4500, k("c")],
-    [E.rire + 5200, k("a")],
-    [E.rire + 5600, k("f")],
+    // 2 bis · elle prend place dans le salon : elle touche une vidéo, la carte s'ouvre en grand, la salle apparaît dessous,
+    // les fauteuils se remplissent, sa figurine prend sa place
+    [E.salon, temps(2)],
+    [E.salon + 900, doigt("carteS")],
+    [E.salon + 1600, tap("ouvre")],
+    [E.salon + 2200, doigt(null)],
+    [E.salon + 2700, k("s")],
+    [E.salon + 3100, k("f1")],
+    [E.salon + 3500, k("f2")],
+    [E.salon + 3900, k("f3")],
+    [E.salon + 4300, k("f4")],
+    [E.salon + 5100, k("assise")],
+    [E.salon + 5800, k("prend")],
+    // 3 · la vidéo, et la salle qui réagit à sa réaction, en grands moments (v7.5) : elle quitte son fauteuil et prend la
+    // scène (« MDR !!! »), puis deux autres au même moment (« PTDR ! »), puis ceux qui ont réagi autrement
+    [E.rire, temps(3)],
+    [E.rire + 1800, doigt("elle")],
+    [E.rire + 2600, tap("b")],
+    [E.rire + 3200, doigt(null)],
+    [E.rire + 5200, k("p")],
+    [E.rire + 5800, k("t")],
+    [E.rire + 6300, k("c")],
+    [E.rire + 7900, k("a")],
+    [E.rire + 9300, k("f")],
     // 4 · « Ça t'a fait rire ? »
-    [E.desaccord, temps(3)],
+    [E.desaccord, temps(4)],
     [E.desaccord + 200, k("a")],
     [E.desaccord + 900, k("b")],
     [E.desaccord + 1500, k("h1")],
@@ -144,7 +171,7 @@ function plan(): [number, (e: Etat) => Partial<Etat>][] {
     [E.desaccord + 7300, tap("h")],
     [E.desaccord + 7900, doigt(null)],
     // 5 · « Qui a raison ? »
-    [E.defi, temps(4)],
+    [E.defi, temps(5)],
     [E.defi + 100, k("a")],
     [E.defi + 400, k("s1")],
     [E.defi + 600, k("lui")],
@@ -157,7 +184,7 @@ function plan(): [number, (e: Etat) => Partial<Etat>][] {
     [E.defi + 5200, k("passe")],
     [E.defi + 6800, k("coeur")],
     // 6 · l'épisode, et les amis qui tranchent
-    [E.episode, temps(5)],
+    [E.episode, temps(6)],
     [E.episode + 100, k("a")],
     [E.episode + 1100, k("b")],
     [E.episode + 1700, k("m1")],
@@ -168,19 +195,35 @@ function plan(): [number, (e: Etat) => Partial<Etat>][] {
     [E.episode + 5100, doigt(null)],
     [E.episode + 6600, k("amie")],
     // 7 · Mes moments forts
-    [E.histoire, temps(6)],
+    [E.histoire, temps(7)],
     [E.histoire + 200, k("a")],
     [E.histoire + 800, k("b")],
     [E.histoire + 1300, k("c")],
     [E.histoire + 3400, k("d")],
     // 8 · sa figurine en vidéo
-    [E.video, temps(7)],
+    [E.video, temps(8)],
     [E.video + 300, k("dit")],
     [E.video + 3800, k("f")],
     [E.video + 5400, doigt("poster")],
     [E.video + 6100, tap("c")],
     [E.video + 6800, doigt(null)],
-    [FIN_DEMO_MS, temps(8)],
+    // 9 · le grand final « En vrai » : le lien qui chauffe (une lueur, jamais un chiffre), le casting, leur passion
+    // commune, sa figurine qui propose « En vrai » (entre adultes, lieu public, l'accord de chacun), la table, la photo
+    // souvenir (des figurines, jamais de vrais visages), l'épisode fort de la saison
+    [E.vrai, temps(9)],
+    [E.vrai + 200, k("a")],
+    [E.vrai + 1000, k("l1")],
+    [E.vrai + 3300, k("l2")],
+    [E.vrai + 5200, k("p")],
+    [E.vrai + 6600, k("inv")],
+    [E.vrai + 7400, k("j1")],
+    [E.vrai + 7800, k("j2")],
+    [E.vrai + 8200, k("j3")],
+    [E.vrai + 8600, k("j4")],
+    [E.vrai + 9400, k("rdv")],
+    [E.vrai + 11000, k("photo")],
+    [E.vrai + 12100, k("ep")],
+    [FIN_DEMO_MS, temps(10)],
   ];
 }
 
@@ -199,7 +242,7 @@ function Mots({ texte, dit, ms }: { texte: string; dit: boolean; ms: number }) {
 }
 
 /** Une figurine assise, posée dans la scène (la salle, le fil) : son expression, et ce qu'elle fait ; dans la salle, dans son fauteuil, espacée des autres comme dans l'appli. */
-function Assise({ f, h, e, classe, style, fauteuil, children }: { f: FigurineDemo; h: number; e?: ExpressionVisage | null; classe?: string; style?: CSSProperties; fauteuil?: boolean; children?: ReactNode }) {
+function Assise({ f, h, e, teinte, classe, style, fauteuil, children }: { f: FigurineDemo; h: number; e?: ExpressionVisage | null; teinte?: string; classe?: string; style?: CSSProperties; fauteuil?: boolean; children?: ReactNode }) {
   return (
     <span className={`bd-fs${classe ? ` ${classe}` : ""}`} style={{ width: Math.round(h * f.ratio), height: h, ...style }} data-assise={f.id}>
       {fauteuil && (
@@ -210,7 +253,7 @@ function Assise({ f, h, e, classe, style, fauteuil, children }: { f: FigurineDem
           <i className="bras d" />
         </span>
       )}
-      <FigDemo f={f} h={h} e={e} />
+      <FigDemo f={f} h={h} e={e} teinte={teinte} />
       {children}
     </span>
   );
@@ -362,7 +405,6 @@ function Demo({ demo, onFini, onCreer }: { demo: DemoBienvenue | null; onFini: (
 
   const video = demo?.video;
   const debutLecture = video ? Math.max(0, video.debut + video.gag - 3) : 0;
-  const tGag = minuteDemo(video ? video.debut + video.gag : 0);
   const cle = s.etape < 0 ? "depart" : (ETAPES_DEMO[s.etape]?.cle ?? "fin");
   const haut = s.etape < 0 ? "" : s.etape >= ETAPES_DEMO.length ? P.hautFin : P.haut[s.etape];
   const a = (x: string) => s.k.includes(x);
@@ -420,7 +462,7 @@ function Demo({ demo, onFini, onCreer }: { demo: DemoBienvenue | null; onFini: (
                 )}
                 <div className="pouf" />
                 <div className="fig">
-                  <FigDemo f={elle} h={405} e={null} />
+                  <FigDemo f={elle} h={330} e={null} />
                 </div>
                 <span className="pill nom">{elle.prenom}</span>
                 {demo.matin && <span className="avant">{P.avant}</span>}
@@ -457,14 +499,50 @@ function Demo({ demo, onFini, onCreer }: { demo: DemoBienvenue | null; onFini: (
                 <Assise f={elle} h={190} e={exprP} classe={`moi${/r\d/.test(s.k[s.k.length - 1] ?? "") ? " vit" : ""}`} style={{ right: 6, bottom: 30 }} />
               </div>
 
-              {/* 3 · la vidéo, et la salle assise qui réagit à sa réaction */}
-              <div className={t(2, "s2")} data-rire-demo={a("b") ? "plantee" : "0"}>
+              {/* 2 bis · elle prend place dans le salon : la carte du fil s'ouvre en grand, la salle apparaît dessous, les
+                  fauteuils se remplissent, sa figurine prend sa place */}
+              <div className={t(2, "sS")} data-salon-demo={a("assise") ? "assise" : a("ouvre") ? "ouvre" : "0"}>
+                <div className="carteS" ref={ref("carteS")}>
+                  {video && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={vignetteYouTube(video.id)} alt="" referrerPolicy="no-referrer" />
+                  )}
+                  <b>{video?.titre || P.sujetCourt}</b>
+                  <span className="lec">▶</span>
+                </div>
+                <div className="titre">
+                  <span>
+                    <b>{video?.titre || P.sujetCourt}</b>
+                    <small>humour · la vidéo du jour</small>
+                  </span>
+                  <span className="pill">{P.salle}</span>
+                </div>
+                <div className="salon">
+                  <small>{P.laSalle}</small>
+                  {[c, b, null, lui, d].map((f, i) => {
+                    const qui = f ?? elle;
+                    const vu = f ? a(`f${[1, 2, 0, 3, 4][i]}`) : a("assise");
+                    return (
+                      <Assise key={i} f={qui} h={104} fauteuil classe={`place${vu ? " vu" : ""}${f ? "" : " moi"}`} style={{ left: [39, 111, 183, 255, 327][i], marginLeft: -Math.round((104 * qui.ratio) / 2) }}>
+                        <span className={`nomf${f ? "" : " moi"}`}>{qui.prenom}</span>
+                      </Assise>
+                    );
+                  })}
+                  <span className="pill prend" data-prend-place-demo>
+                    {P.prendPlace(elle.prenom)}
+                  </span>
+                </div>
+              </div>
+
+              {/* 3 · la vidéo, et la salle qui réagit à sa réaction, en grands moments (v7.5) : elle quitte son fauteuil et
+                  prend la scène, deux autres rient au même moment, puis ceux qui ont réagi autrement */}
+              <div className={t(3, "s2")} data-rire-demo={a("p") ? "plantee" : a("b") ? "moment" : "0"}>
                 <div className="tele">
                   {video && (
                     <>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={vignetteYouTube(video.id)} alt="" referrerPolicy="no-referrer" />
-                      {s.etape === 2 && (
+                      {s.etape === 3 && (
                         <iframe
                           title={video.titre || "La vidéo"}
                           src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}?autoplay=1&mute=1&playsinline=1&controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&iv_load_policy=3&start=${debutLecture}`}
@@ -486,37 +564,63 @@ function Demo({ demo, onFini, onCreer }: { demo: DemoBienvenue | null; onFini: (
                   </span>
                   <span className="pill">{P.salle}</span>
                 </div>
-                <div className="salon">
+                <div className={`salon${a("b") && !a("p") ? " gm" : ""}${a("a") ? " tremble" : ""}`}>
                   <small>{P.laSalle}</small>
-                  <Assise f={c} h={104} fauteuil e={a("c") ? "rire" : null} classe={a("c") ? "reagit gr2 vit" : ""} style={{ left: 39, marginLeft: -Math.round((104 * c.ratio) / 2) }}>
-                    <span className="rx">😂</span>
+                  <Assise f={c} h={104} fauteuil e={a("t") ? "rire" : null} classe={`gauche${a("t") ? " gr2 vit" : ""}`} style={{ left: 39, marginLeft: -Math.round((104 * c.ratio) / 2) }}>
+                    <span className={`gmb${a("t") ? " vu" : ""}`} style={{ borderColor: MOMENTS.rire.couleur }}>
+                      {P.gmAussi}
+                    </span>
                     <span className="nomf">{c.prenom}</span>
                   </Assise>
-                  <Assise f={b} h={104} fauteuil e={a("t") ? "rire" : null} classe={a("t") ? "reagit gr2 vit" : ""} style={{ left: 111, marginLeft: -Math.round((104 * b.ratio) / 2) }}>
-                    <span className="rx">😂</span>
+                  <Assise f={b} h={104} fauteuil e={a("t") ? "rire" : null} classe={`gauche${a("t") ? " gr2 vit" : ""}`} style={{ left: 111, marginLeft: -Math.round((104 * b.ratio) / 2) }}>
+                    <span className={`gmb${a("t") ? " vu" : ""}`} style={{ borderColor: MOMENTS.rire.couleur }}>
+                      {P.gmAussi}
+                    </span>
                     <span className="nomf">{b.prenom}</span>
                   </Assise>
-                  <Assise f={d} h={104} fauteuil e={a("a") ? "surprise" : null} classe={a("a") ? "reagit" : ""} style={{ left: 327, marginLeft: -Math.round((104 * d.ratio) / 2) }}>
-                    <span className="rx">😮</span>
+                  <Assise f={d} h={104} fauteuil e={a("a") ? "surprise" : null} teinte={a("a") ? MOMENTS.choc.teinte : undefined} classe={`droite${a("a") ? " choc" : ""}`} style={{ left: 327, marginLeft: -Math.round((104 * d.ratio) / 2) }}>
+                    <span className="rayons" />
+                    <span className={`gmb${a("a") ? " vu" : ""}`} style={{ borderColor: MOMENTS.choc.couleur }} data-choc-demo>
+                      {P.gmChoc}
+                    </span>
                     <span className="nomf">{d.prenom}</span>
                   </Assise>
-                  <Assise f={lui} h={104} fauteuil e="bof" classe={a("f") ? "reagit non" : ""} style={{ left: 255, marginLeft: -Math.round((104 * lui.ratio) / 2) }}>
-                    <span className="rx">😐</span>
+                  <Assise f={lui} h={104} fauteuil e={a("f") ? "grimace" : "bof"} teinte={a("f") ? MOMENTS.colere.teinte : undefined} classe={`droite${a("f") ? " colere" : ""}`} style={{ left: 255, marginLeft: -Math.round((104 * lui.ratio) / 2) }}>
+                    <span className={`gmb${a("f") ? " vu" : ""}`} style={{ borderColor: MOMENTS.colere.couleur }} data-non-demo>
+                      {P.gmNon}
+                    </span>
                     <span className="nomf">{lui.prenom}</span>
                   </Assise>
                   <span ref={ref("elle")} className="cible-elle" />
-                  <Assise f={elle} h={104} fauteuil e={a("b") ? "rire" : null} classe={`moi${a("b") ? " gr" : ""}${s.tapeSur === "elle" && a("b") ? " tape" : ""}`} style={{ left: 183, marginLeft: -Math.round((104 * elle.ratio) / 2) }}>
+                  <Assise
+                    f={elle}
+                    h={104}
+                    fauteuil
+                    e={a("b") ? "rire" : null}
+                    teinte={a("b") && !a("p") ? MOMENTS.rire.teinte : undefined}
+                    classe={`moi${a("b") && !a("p") ? " scene" : a("p") ? " gr" : ""}`}
+                    style={{ left: 183, marginLeft: -Math.round((104 * elle.ratio) / 2) }}
+                  >
+                    <span className="aura" />
+                    {MOMENTS.rire.parts.map((x, i) => (
+                      <span key={i} className="jail" style={{ ["--x" as string]: `${(i - 1.5) * 26}px`, animationDelay: `${i * 0.12}s` } as CSSProperties}>
+                        {x}
+                      </span>
+                    ))}
+                    <span className={`gmb grand${a("b") && !a("p") ? " vu" : ""}`} style={{ borderColor: MOMENTS.rire.couleur }} data-mdr-demo>
+                      {P.gmElle}
+                    </span>
                     <span className="pancarte-d">
                       <Pancarte texte={P.pancarteElle} taille={11} bas="100%" />
                     </span>
                     <span className="nomf moi">{elle.prenom}</span>
                   </Assise>
                   <span className="pill aussi" data-aussi-demo>
-                    {P.aussi(b.prenom, c.prenom, tGag)}
+                    {P.memeMoment}
                   </span>
                 </div>
                 <div className="emo">
-                  {"😂 ❤️ 😮 😠 😢 👏 🤔".split(" ").map((x, i) => (
+                  {"😂 ❤️ 😱 😠 😢 👏".split(" ").map((x, i) => (
                     <span key={x} className={i === 0 && a("b") ? "pris" : ""}>
                       {x}
                     </span>
@@ -525,7 +629,7 @@ function Demo({ demo, onFini, onCreer }: { demo: DemoBienvenue | null; onFini: (
               </div>
 
               {/* 4 · « Ça t'a fait rire ? » : les deux avis en grand, la salle tombe dans les camps */}
-              <div className={t(3, "s3")} data-camps-demo={a("h3") ? "3" : a("h2") ? "2" : a("h1") ? "1" : "0"}>
+              <div className={t(4, "s3")} data-camps-demo={a("h3") ? "3" : a("h2") ? "2" : a("h1") ? "1" : "0"}>
                 <div className="q">
                   {P.question}
                   <i />
@@ -565,7 +669,7 @@ function Demo({ demo, onFini, onCreer }: { demo: DemoBienvenue | null; onFini: (
               </div>
 
               {/* 5 · « Qui a raison ? » : face à face, la salle écoute */}
-              <div className={t(4, "s4")} data-defi-demo={a("elle") ? "elle" : a("lui") ? "lui" : "0"}>
+              <div className={t(5, "s4")} data-defi-demo={a("elle") ? "elle" : a("lui") ? "lui" : "0"}>
                 <div className="sujet">
                   <b>{P.quiARaison}</b>
                   <span>{P.sujet}</span>
@@ -644,7 +748,7 @@ function Demo({ demo, onFini, onCreer }: { demo: DemoBienvenue | null; onFini: (
               </div>
 
               {/* 6 · l'épisode, et les amis qui tranchent sans compte */}
-              <div className={t(5, "s5")} data-episode-demo={a("f") ? "partage" : "1"}>
+              <div className={t(6, "s5")} data-episode-demo={a("f") ? "partage" : "1"}>
                 <div className="couv">
                   <div className="balaye" />
                   <span className="pill bad">{P.episode}</span>
@@ -712,7 +816,7 @@ function Demo({ demo, onFini, onCreer }: { demo: DemoBienvenue | null; onFini: (
               </div>
 
               {/* 7 · Mes moments forts : sa bibliothèque, et la figurine qui racontera */}
-              <div className={t(6, "s6")} data-histoire-demo={a("d") ? "demain" : "1"}>
+              <div className={t(7, "s6")} data-histoire-demo={a("d") ? "demain" : "1"}>
                 <div className="tete6">
                   <b>{P.momentsForts}</b>
                   <small>{P.momentsFortsSous}</small>
@@ -766,7 +870,6 @@ function Demo({ demo, onFini, onCreer }: { demo: DemoBienvenue | null; onFini: (
                     <FigDemo f={elle} h={106} e={null} />
                   </span>
                   <div>
-                    <span className="bientot">{P.bientot}</span>
                     <p>
                       <Mots texte={P.demain} dit={a("d")} ms={2600} />
                     </p>
@@ -775,7 +878,7 @@ function Demo({ demo, onFini, onCreer }: { demo: DemoBienvenue | null; onFini: (
               </div>
 
               {/* 8 · sa figurine en vidéo : elle se filme, c'est sa figurine qui parle */}
-              <div className={t(7, "s7")} data-video-figurine-demo={a("c") ? "postee" : a("f") ? "prete" : "0"}>
+              <div className={t(8, "s7")} data-video-figurine-demo={a("c") ? "postee" : a("f") ? "prete" : "0"}>
                 <div className="cam">
                   <span className="pill rec">
                     <i />
@@ -822,8 +925,77 @@ function Demo({ demo, onFini, onCreer }: { demo: DemoBienvenue | null; onFini: (
                 </div>
               </div>
 
+              {/* 9 · le grand final « En vrai » : le lien qui chauffe (une lueur, jamais un chiffre), son casting, leur passion
+                  commune ; sa figurine propose « En vrai » (entre adultes, lieu public, l'accord de chacun) ; la table ; la
+                  photo souvenir, en figurines (jamais de vrais visages) ; l'épisode fort de la saison */}
+              <div className={t(9, "sV")} data-vrai-demo={a("ep") ? "episode" : a("photo") ? "photo" : a("rdv") ? "table" : a("inv") ? "proposition" : a("p") ? "passion" : a("l1") ? "lien" : "0"}>
+                <div className="cast">
+                  <span className="pill casting">{P.casting}</span>
+                  <svg className="liens" viewBox="0 0 390 420" aria-hidden="true">
+                    {NOEUDS_VRAI.map(([x, y], i) => (
+                      <line key={i} x1={195} y1={170} x2={x} y2={y} className={`lien${(i === 0 ? a("l1") : a("l2")) ? " chaud" : ""}`} />
+                    ))}
+                  </svg>
+                  {[lui, b, c, d].map((f, i) => (
+                    <span key={f.id} className={`noeud${(i === 0 ? a("l1") : a("l2")) ? " chaud" : ""}`} style={{ left: NOEUDS_VRAI[i][0], top: NOEUDS_VRAI[i][1] }}>
+                      <Rond f={f} t={66} e={a("p") ? "rire" : null} />
+                      <small>{f.prenom}</small>
+                      <span className={`tick${a(`j${i + 1}`) ? " vu" : ""}`}>✓</span>
+                    </span>
+                  ))}
+                  <span className="noeud centre chaud" style={{ left: 195, top: 170 }}>
+                    <Rond f={elle} t={104} e={a("p") ? "rire" : "sourire"} />
+                    <small>{elle.prenom}</small>
+                  </span>
+                  <span className="pill passion">{P.passion}</span>
+                  <div className="invit" data-invitation-demo>
+                    <span className="ifig">
+                      <FigDemo f={elle} h={104} e="sourire" />
+                    </span>
+                    <span>
+                      <small>{P.propose}</small>
+                      <b>{P.enVrai}</b>
+                      <em>{P.conditions}</em>
+                      <span className="pill jensuis">{P.jEnSuis}</span>
+                    </span>
+                  </div>
+                </div>
+                <div className="cafe">
+                  <span className="pill lieu">{P.cafe}</span>
+                  {[lui, b, elle, c, d].map((f, i) => (
+                    <Assise key={f.id} f={f} h={124} e={a("rdv") ? (i === 2 ? "rire" : i % 2 ? "sourire" : "rire") : null} classe={`attable${f === elle ? " moi" : ""}`} style={{ left: [44, 118, 195, 272, 346][i], marginLeft: -Math.round((124 * f.ratio) / 2), animationDelay: `${i * 0.12}s` }} />
+                  ))}
+                  <span className="plateau">
+                    <i>☕</i>
+                    <i>🥤</i>
+                    <i>☕</i>
+                    <i>🍰</i>
+                  </span>
+                </div>
+                <span className="flash" />
+                <div className="polaroid" data-photo-demo>
+                  <div className="cadre">
+                    {[lui, b, elle, c, d].map((f) => (
+                      <Rond key={f.id} f={f} t={52} e="rire" />
+                    ))}
+                  </div>
+                  <small>{P.photo}</small>
+                </div>
+                <div className="fort" data-episode-fort-demo>
+                  <span className="duo">
+                    <Rond f={elle} t={40} e="rire" />
+                    <Rond f={lui} t={40} e="rire" classe="chevauche" />
+                    <Rond f={b} t={40} e="rire" classe="chevauche" />
+                  </span>
+                  <span>
+                    <b>{P.episodeFort}</b>
+                    <small>{P.episodeFortSous(`${lui.prenom}, ${b.prenom}, ${c.prenom} et ${d.prenom}`)}</small>
+                  </span>
+                </div>
+              </div>
+
               {/* la fin : « Ta vie sociale devient une série. » */}
-              <div className={t(8, "s8")}>
+              <div className={t(10, "s8")}>
                 <div className="halo" />
                 <div className="ffig">
                   <FigDemo f={elle} h={385} e="sourire" />
@@ -897,7 +1069,7 @@ const STYLES_DEMO = `
 .bd-pablito-grand img,.bd-pablito img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;max-width:none}
 .bd-depart-titre{margin:0;max-width:320px;font-size:26px;line-height:1.1;font-weight:900;letter-spacing:-.03em}
 .bd-regarder{min-height:54px;padding:0 26px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-weight:800;font-size:18px;box-shadow:0 10px 28px rgba(255,46,154,.4);cursor:pointer}
-.bd-pablito{right:14px;bottom:12px;z-index:11;width:54px;height:54px;border-radius:50%;overflow:visible;border:3px solid #FF2E9A;background:#261b16;box-shadow:0 0 0 6px rgba(255,46,154,.16),0 10px 24px -8px rgba(0,0,0,.7)}
+.bd-pablito{right:10px;bottom:10px;z-index:11;width:48px;height:48px;border-radius:50%;overflow:visible;border:3px solid #FF2E9A;background:#261b16;box-shadow:0 0 0 6px rgba(255,46,154,.16),0 10px 24px -8px rgba(0,0,0,.7)}
 .bd-pablito img{border-radius:50%}
 .bd-pablito i{position:absolute;left:-30px;top:14px;padding:2px 6px;border-radius:999px;background:#FFF4E6;font-size:13px;font-style:normal;opacity:.5}
 .bd-pablito.parle i{opacity:1}
@@ -949,18 +1121,18 @@ const STYLES_DEMO = `
 .s1 .photo img{display:block;width:100%;height:250px;object-fit:cover;border-radius:3px;filter:saturate(.85)}
 .s1 .photo small{position:absolute;left:12px;bottom:9px;font-size:13px;font-weight:700;color:#5a4636}
 .s1.a .photo{opacity:1;transform:rotate(-4deg) scale(1)}
-.s1.b .photo{transform:translate(-62px,300px) rotate(-10deg) scale(.42);opacity:.95}
-.s1 .halo{left:50%;top:330px;width:300px;height:80px;margin-left:-150px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,46,154,.45),transparent);opacity:0;transition:opacity .8s .2s}
-.s1 .fig{left:50%;top:6px;transform:translate(-50%,40px) scale(.85);opacity:0;transition:all .8s cubic-bezier(.3,1.4,.5,1) .15s}
+.s1.b .photo{transform:translate(-119px,209px) rotate(-6deg) scale(.56);opacity:.95}
+.s1 .halo{left:63%;top:306px;width:300px;height:80px;margin-left:-150px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,46,154,.45),transparent);opacity:0;transition:opacity .8s .2s}
+.s1 .fig{left:63%;top:6px;transform:translate(-50%,40px) scale(.85);opacity:0;transition:all .8s cubic-bezier(.3,1.4,.5,1) .15s}
 .s1.b .fig{opacity:1;transform:translateX(-50%)}.s1.b .halo{opacity:1}
-.s1 .pouf{left:50%;top:160px;width:20px;height:20px;margin-left:-10px;border-radius:50%;border:2px solid rgba(255,244,230,.7);opacity:0}
+.s1 .pouf{left:63%;top:160px;width:20px;height:20px;margin-left:-10px;border-radius:50%;border:2px solid rgba(255,244,230,.7);opacity:0}
 .s1.b .pouf{animation:bd-pouf2 .8s ease-out}
 @keyframes bd-pouf2{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(16)}}
-.s1 .nom{left:50%;top:420px;transform:translateX(-50%);border-color:#FF2E9A;opacity:0;transition:opacity .5s .7s}
+.s1 .nom{left:63%;top:352px;transform:translateX(-50%);border-color:#FF2E9A;opacity:0;transition:opacity .5s .7s}
 .s1.b .nom{opacity:1}
-.s1 .avant{left:44px;top:500px;font-size:11px;font-weight:700;color:#CDB8A4;opacity:0;transition:opacity .4s .9s}
+.s1 .avant{left:12px;top:478px;width:130px;text-align:center;font-size:11.5px;font-weight:700;color:#CDB8A4;opacity:0;transition:opacity .4s .9s}
 .s1.b .avant{opacity:1}
-.s1 .libre{left:150px;right:12px;top:470px;margin:0;font-size:14px;line-height:1.3;color:#CDB8A4;text-align:right;opacity:0;transform:translateY(8px);transition:all .5s 1.2s}
+.s1 .libre{left:160px;right:14px;top:402px;margin:0;font-size:15px;line-height:1.3;color:#CDB8A4;text-align:right;opacity:0;transform:translateY(8px);transition:all .5s 1.2s}
 .s1.b .libre{opacity:1;transform:none}.s1 .libre b{color:#FFF4E6}
 /* 2 · les passions */
 .sP .themes{left:14px;right:14px;top:0;display:flex;flex-wrap:wrap;gap:7px}
@@ -987,34 +1159,148 @@ const STYLES_DEMO = `
 @keyframes bd-lit{to{width:78%}}
 .s2 .repere{position:absolute;left:46%;bottom:6px;font-size:16px;transform:translate(-50%,6px) scale(0);transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
 .s2.b .repere{transform:translate(-50%,0) scale(1)}
-.s2 .titre{left:18px;right:18px;top:212px;display:flex;justify-content:space-between;align-items:center}
-.s2 .titre b{font-size:14px}.s2 .titre small{display:block;font-size:11.5px;color:#CDB8A4;font-weight:600}
-.s2 .salon{left:12px;right:12px;top:256px;height:226px;border-radius:22px;background:radial-gradient(80% 60% at 50% 100%,rgba(255,46,154,.12),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0));border:1px solid rgba(255,196,140,.16)}
-.s2 .salon>small{position:absolute;left:14px;top:10px;font-size:11px;font-weight:700;color:#CDB8A4}
-.s2 .salon .bd-fs{bottom:26px}
+.s2 .titre,.sS .titre{left:18px;right:18px;top:212px;display:flex;justify-content:space-between;align-items:center}
+.s2 .titre b,.sS .titre b{font-size:14px}.s2 .titre small,.sS .titre small{display:block;font-size:11.5px;color:#CDB8A4;font-weight:600}
+.s2 .salon,.sS .salon{left:12px;right:12px;top:256px;height:226px;border-radius:22px;background:radial-gradient(80% 60% at 50% 100%,rgba(255,46,154,.12),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0));border:1px solid rgba(255,196,140,.16)}
+.s2 .salon>small,.sS .salon>small{position:absolute;left:14px;top:10px;font-size:11px;font-weight:700;color:#CDB8A4}
+.s2 .salon .bd-fs,.sS .salon .bd-fs{bottom:26px}
 .bd-fauteuil{position:absolute;left:-14%;right:-14%;bottom:-6px;height:62%;z-index:-1;pointer-events:none}
 .bd-fauteuil i{position:absolute;display:block}
 .bd-fauteuil .dos{left:12%;right:12%;top:0;height:64%;border-radius:16px 16px 8px 8px;background:linear-gradient(180deg,#7d3654,#5a2239)}
 .bd-fauteuil .assise{left:6%;right:6%;bottom:0;height:44%;border-radius:10px;background:linear-gradient(180deg,#8e4062,#612641)}
 .bd-fauteuil .bras{bottom:0;width:20%;height:62%;border-radius:10px;background:linear-gradient(180deg,#6a2a45,#4a1b30)}
 .bd-fauteuil .bras.g{left:0}.bd-fauteuil .bras.d{right:0}
-.s2 .bd-fs{z-index:1}.s2 .bd-fs.moi{z-index:2}
+.s2 .bd-fs,.sS .bd-fs{z-index:1}.s2 .bd-fs.moi,.sS .bd-fs.moi{z-index:2}
 .s2 .bd-fs.gr{transform:scale(1.28);z-index:4}
 .s2 .bd-fs.gr2{transform:scale(1.1) translateY(-4px)}
-.s2 .bd-fs.non{animation:bd-non .6s ease-in-out 2}
 .s2 .bd-fs.vit{animation:bd-sautille .5s ease-in-out 3}
-.s2 .rx{position:absolute;left:50%;top:-6px;font-size:15px;background:#FFF4E6;border-radius:999px;padding:2px 7px;transform:translate(-50%,6px) scale(0);transition:transform .4s cubic-bezier(.3,1.6,.5,1);z-index:3}
-.s2 .reagit .rx{transform:translate(-50%,0) scale(1)}
-.s2 .nomf{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);font-size:11px;font-weight:700;color:#CDB8A4;white-space:nowrap}
-.s2 .nomf.moi{color:#FFF4E6}
+.s2 .nomf,.sS .nomf{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);font-size:11px;font-weight:700;color:#CDB8A4;white-space:nowrap}
+.s2 .nomf.moi,.sS .nomf.moi{color:#FFF4E6}
 .s2 .pancarte-d{position:absolute;left:0;right:0;top:-4px;height:0;opacity:0;transform:scale(.4);transform-origin:50% 100%;transition:transform .45s cubic-bezier(.3,1.6,.5,1),opacity .25s}
 .s2 .gr .pancarte-d{opacity:1;transform:scale(.85)}
 .s2 .cible-elle{position:absolute;left:150px;bottom:70px;width:50px;height:50px}
-.s2 .aussi{left:50%;top:196px;transform:translate(-50%,8px);opacity:0;transition:all .4s;z-index:5}
-.s2.c .aussi{opacity:1;transform:translate(-50%,0)}
 .s2 .emo{left:16px;right:16px;top:494px;display:flex;justify-content:space-between}
 .s2 .emo span{width:44px;height:40px;border-radius:12px;background:#1f1714;border:1px solid rgba(255,196,140,.16);display:flex;align-items:center;justify-content:center;font-size:18px;transition:all .3s}
 .s2 .emo span.pris{border-color:#FF2E9A;background:rgba(255,46,154,.16)}
+/* 3 · les grands moments (v7.5) : elle quitte son fauteuil et prend la scène, les autres s'assombrissent et se penchent */
+.s2 .salon{transition:transform .2s}
+.s2 .salon.tremble{animation:bd-secoue .5s ease-in-out 2}
+@keyframes bd-secoue{20%{transform:translate(-4px,1px)}40%{transform:translate(4px,-1px)}60%{transform:translate(-3px,0)}80%{transform:translate(3px,1px)}}
+.s2 .bd-fs .bd-fig{transform-origin:50% 100%;transition:transform .6s cubic-bezier(.3,1.4,.5,1),filter .4s}
+.s2 .bd-fs.scene{z-index:6}
+.s2 .bd-fs.scene .bd-fig{transform:translateY(-46px) scale(1.7);animation:bd-sautille2 .55s ease-in-out .6s 4}
+@keyframes bd-sautille2{50%{translate:0 -7px}}
+.s2 .salon.gm .bd-fs:not(.scene) .bd-fig{filter:brightness(.45) saturate(.7)}
+.s2 .salon.gm .bd-fs.gauche:not(.scene) .bd-fig{transform:rotate(7deg)}
+.s2 .salon.gm .bd-fs.droite:not(.scene) .bd-fig{transform:rotate(-7deg)}
+.s2 .aura{position:absolute;left:50%;top:-150px;width:230px;height:230px;margin-left:-115px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,194,61,.55),rgba(255,96,64,.18) 60%,transparent);opacity:0;transform:scale(.4);transition:opacity .4s,transform .6s cubic-bezier(.3,1.4,.5,1);z-index:-2;pointer-events:none}
+.s2 .scene .aura{opacity:1;transform:none;animation:bd-respire 1.6s ease-in-out infinite}
+.s2 .jail{position:absolute;left:50%;top:-40px;font-size:22px;opacity:0;pointer-events:none}
+.s2 .scene .jail{animation:bd-jaillit 1.5s ease-out infinite}
+@keyframes bd-jaillit{0%{opacity:0;transform:translate(-50%,0) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x) * 3),-120px) scale(1.25) rotate(14deg)}}
+.s2 .gmb{position:absolute;left:50%;top:-50px;z-index:7;white-space:nowrap;font-size:12px;font-weight:900;letter-spacing:.01em;color:#2a1a10;background:#FFF4E6;border:3px solid;border-radius:14px;padding:3px 8px;transform:translate(-50%,8px) scale(0);transform-origin:50% 100%;transition:transform .4s cubic-bezier(.3,1.7,.5,1)}
+.s2 .gmb.vu{transform:translate(-50%,0) scale(1)}
+.s2 .gmb.grand{top:-172px;font-size:24px;padding:5px 14px;border-radius:18px;transform:translate(-50%,8px) scale(0) rotate(-4deg)}
+.s2 .gmb.grand.vu{transform:translate(-50%,0) scale(1) rotate(-4deg)}
+.s2 .gmb::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:inherit;border-bottom:0}
+.s2 .bd-fs.gr2{transform:none}
+.s2 .bd-fs.gr2 .bd-fig{transform:scale(1.12) translateY(-4px)}
+.s2 .bd-fs.choc .bd-fig{transform:scale(1.12) translateY(-8px);animation:bd-bondit .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bd-bondit{0%{translate:0 0}40%{translate:0 -16px}100%{translate:0 0}}
+.s2 .rayons{position:absolute;left:50%;top:-30px;width:150px;height:150px;margin-left:-75px;border-radius:50%;background:repeating-conic-gradient(rgba(167,139,255,.55) 0 8deg,transparent 8deg 24deg);-webkit-mask-image:radial-gradient(closest-side,transparent 30%,#000 45%,transparent 100%);mask-image:radial-gradient(closest-side,transparent 30%,#000 45%,transparent 100%);opacity:0;transform:scale(.3);transition:opacity .3s,transform .5s cubic-bezier(.3,1.4,.5,1);z-index:-2;pointer-events:none}
+.s2 .choc .rayons{opacity:1;transform:scale(1);animation:bd-tourne 6s linear infinite}
+@keyframes bd-tourne{to{rotate:360deg}}
+.s2 .bd-fs.colere .bd-fig{transform:scale(1.08);animation:bd-tremble .12s linear 14}
+@keyframes bd-tremble{25%{translate:-2px 0}75%{translate:2px 0}}
+.s2 .bd-fs.gr .bd-fig{transform:scale(1.2)}
+.s2 .bd-fs.gr{transform:none;z-index:4}
+.s2 .gr .pancarte-d{opacity:1;transform:scale(.85)}
+.s2 .pancarte-d{top:-22px}
+.s2 .aussi{position:absolute;left:10px;top:6px;transform:translateY(6px);opacity:0;transition:all .4s;z-index:5;font-size:11px;padding:5px 9px;border-color:#FFC23D}
+.s2.c .aussi{opacity:1;transform:none}
+.s2.c .salon>small{opacity:0}
+.s2 .salon>small{transition:opacity .3s}
+.s2 .choc .gmb{top:-84px}
+.s2 .colere .gmb{margin-left:26px;font-size:11px}
+.s2 .emo span{width:52px}
+/* 2 bis · elle prend place : la carte du fil s'ouvre en grand, la salle apparaît, les fauteuils se remplissent */
+.sS .carteS{left:34px;right:34px;top:34px;height:300px;border-radius:22px;overflow:hidden;background:#000;border:1px solid rgba(255,196,140,.16);z-index:3;transition:all .8s cubic-bezier(.5,0,.2,1)}
+.sS .carteS img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;opacity:.85}
+.sS .carteS b{position:absolute;left:14px;right:14px;bottom:16px;font-size:18px;line-height:1.15;font-weight:900;text-shadow:0 2px 10px rgba(0,0,0,.8);transition:opacity .3s}
+.sS .carteS .lec{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:18px;transition:opacity .3s}
+.sS.ouvre .carteS{left:16px;right:16px;top:0;height:202px;border-radius:16px}
+.sS.ouvre .carteS b,.sS.ouvre .carteS .lec{opacity:0}
+.sS .titre{opacity:0;transition:opacity .4s .5s}
+.sS.ouvre .titre{opacity:1}
+.sS .salon{opacity:0;transform:translateY(40px);transition:opacity .5s,transform .6s cubic-bezier(.3,1.2,.5,1)}
+.sS.s .salon{opacity:1;transform:none}
+.sS .place .bd-fig,.sS .place .nomf{opacity:0;transition:opacity .3s,transform .5s cubic-bezier(.3,1.6,.5,1)}
+.sS .place .bd-fig{transform:translateY(-34px) scale(.7);transform-origin:50% 100%}
+.sS .place.vu .bd-fig,.sS .place.vu .nomf{opacity:1}
+.sS .place.vu .bd-fig{transform:none}
+.sS .place.moi .bd-fig{transform:translateY(-120px) scale(1.1)}
+.sS .place.moi.vu .bd-fig{transform:none;transition:opacity .2s,transform .7s cubic-bezier(.3,1.8,.5,1)}
+.sS .place.moi::before{content:"";position:absolute;left:50%;bottom:-12px;width:120px;height:40px;margin-left:-60px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,46,154,.5),transparent);opacity:0;transition:opacity .5s .4s;z-index:-2}
+.sS .place.moi.vu::before{opacity:1}
+.sS .prend{position:absolute;left:50%;top:6px;transform:translate(-50%,8px);opacity:0;transition:all .4s;border-color:#FF2E9A;z-index:5}
+.sS.prend .prend{opacity:1;transform:translate(-50%,0)}
+.sS .salon>small{transition:opacity .3s}
+.sS.prend .salon>small{opacity:0}
+/* 9 · le grand final « En vrai » */
+.sV .cast{left:0;right:0;top:0;height:420px;transition:opacity .5s,transform .6s}
+.sV.rdv .cast{opacity:0;transform:scale(.92)}
+.sV .casting{position:absolute;left:50%;top:0;transform:translate(-50%,-6px);opacity:0;transition:all .4s;border-color:#FF2E9A}
+.sV.l2 .casting{opacity:1;transform:translate(-50%,0)}
+.sV .liens{position:absolute;left:0;top:0;width:390px;height:420px;overflow:visible}
+.sV .lien{stroke:#7AA2FF;stroke-width:3;stroke-linecap:round;stroke-dasharray:4 9;opacity:0;transition:stroke .9s,stroke-width .9s,opacity .5s}
+.sV.a .lien{opacity:.55}
+.sV .lien.chaud{stroke:#FF6FA8;stroke-width:6;stroke-dasharray:none;opacity:1;filter:drop-shadow(0 0 6px rgba(255,111,168,.9));animation:bd-chauffe 1.6s ease-in-out infinite}
+@keyframes bd-chauffe{50%{stroke:#FFB24A}}
+.sV .noeud{position:absolute;transform:translate(-50%,-50%) scale(.5);opacity:0;display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .55s cubic-bezier(.3,1.5,.5,1),opacity .4s}
+.sV.a .noeud{opacity:1;transform:translate(-50%,-50%)}
+.sV .noeud small{font-size:12px;font-weight:800;color:#CDB8A4}
+.sV .noeud .bd-rond{border:3px solid #3a2c25;transition:border-color .8s,box-shadow .8s}
+.sV .noeud.chaud .bd-rond{border-color:#FF6FA8;box-shadow:0 0 22px -2px rgba(255,111,168,.85)}
+.sV .noeud.centre .bd-rond{border:4px solid #FF2E9A;box-shadow:0 0 0 8px rgba(255,46,154,.14),0 0 34px -4px rgba(255,46,154,.8)}
+.sV.p .noeud .bd-rond{animation:bd-anneau 1.4s ease-out infinite}
+@keyframes bd-anneau{0%{box-shadow:0 0 0 0 rgba(255,194,61,.7)}100%{box-shadow:0 0 0 16px rgba(255,194,61,0)}}
+.sV .tick{position:absolute;right:-4px;top:-4px;width:24px;height:24px;border-radius:50%;background:#2e7d4f;color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;transform:scale(0);transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
+.sV .tick.vu{transform:scale(1)}
+.sV .passion{position:absolute;left:50%;top:312px;transform:translate(-50%,8px);opacity:0;transition:all .45s;border-color:#FFC23D;box-shadow:0 0 0 0 rgba(255,194,61,0)}
+.sV.p .passion{opacity:1;transform:translate(-50%,0);box-shadow:0 0 24px -2px rgba(255,194,61,.7)}
+.sV .invit{position:absolute;left:14px;right:14px;top:350px;height:136px;border-radius:20px;padding:10px 12px;display:flex;gap:10px;align-items:center;background:linear-gradient(120deg,rgba(255,46,154,.2),rgba(245,162,58,.16));border:2px solid #FF2E9A;box-shadow:0 0 30px -8px rgba(255,46,154,.6);opacity:0;transform:translateY(24px);transition:all .55s cubic-bezier(.3,1.2,.5,1)}
+.sV.inv .invit{opacity:1;transform:none}
+.sV .ifig{position:relative;flex:none;animation:bd-respire 3s ease-in-out infinite}
+.sV .invit>span:last-child{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.sV .invit small{font-size:11.5px;font-weight:700;color:#CDB8A4}
+.sV .invit b{font-size:17px;line-height:1.1;font-weight:900}
+.sV .invit em{font-style:normal;font-size:11.5px;line-height:1.25;color:#FFF4E6;opacity:.85}
+.sV .jensuis{border-color:#2e7d4f;font-size:12px;padding:5px 10px}
+.sV.j1 .jensuis{background:#2e7d4f}
+.sV .cafe{left:0;right:0;top:40px;height:330px;opacity:0;transform:translateY(30px);transition:opacity .6s,transform .7s cubic-bezier(.3,1.2,.5,1)}
+.sV.rdv .cafe{opacity:1;transform:none}
+.sV.photo .cafe{filter:brightness(.55)}
+.sV .cafe::before{content:"";position:absolute;left:10px;right:10px;top:0;bottom:0;border-radius:24px;background:radial-gradient(60% 50% at 30% 20%,rgba(245,162,58,.28),transparent 70%),radial-gradient(50% 40% at 80% 25%,rgba(255,46,154,.18),transparent 70%),linear-gradient(180deg,#2a1d18,#160f0c);border:1px solid rgba(255,196,140,.16)}
+.sV .lieu{position:absolute;z-index:4;left:50%;top:14px;transform:translateX(-50%);border-color:#F5A23A}
+.sV .attable{bottom:80px;opacity:0;transform:translateY(16px)}
+.sV.rdv .attable{opacity:1;transform:none;transition:transform .5s cubic-bezier(.3,1.5,.5,1),opacity .3s}
+.sV.rdv .attable .bd-fig{animation:bd-sautille 1.1s ease-in-out infinite}
+.sV .attable.moi{z-index:2}
+.sV .plateau{position:absolute;left:24px;right:24px;bottom:46px;height:62px;border-radius:14px 14px 24px 24px;background:linear-gradient(180deg,#8a5a3c,#5a3826);box-shadow:0 14px 24px -10px rgba(0,0,0,.8);display:flex;justify-content:space-around;align-items:flex-start;padding-top:2px;z-index:3}
+.sV .plateau i{font-style:normal;font-size:20px;transform:translateY(-12px)}
+.sV .flash{inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
+.sV.photo .flash{animation:bd-flash .7s ease-out}
+@keyframes bd-flash{0%{opacity:.95}100%{opacity:0}}
+.sV .polaroid{left:50%;top:58px;width:300px;margin-left:-150px;padding:12px 12px 40px;border-radius:6px;background:#FFF4E6;box-shadow:0 24px 44px -14px rgba(0,0,0,.95);opacity:0;transform:rotate(-8deg) scale(.6);transition:all .7s cubic-bezier(.3,1.3,.5,1);z-index:8}
+.sV.photo .polaroid{opacity:1;transform:rotate(-3deg)}
+.sV.ep .polaroid{transform:translateY(-30px) rotate(-3deg) scale(.82)}
+.sV .polaroid .cadre{height:170px;border-radius:3px;display:flex;align-items:center;justify-content:center;gap:2px;background:radial-gradient(60% 60% at 50% 40%,rgba(255,194,61,.45),transparent 70%),linear-gradient(160deg,#5a2a3a,#2a1d18)}
+.sV .polaroid small{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:15px;font-weight:800;color:#5a4636}
+.sV .fort{left:14px;right:14px;top:396px;height:84px;border-radius:20px;display:flex;align-items:center;gap:12px;padding:0 14px;background:#1a1310;border:2px solid #FFC23D;box-shadow:0 0 30px -6px rgba(255,194,61,.6);opacity:0;transform:translateY(30px);transition:all .6s cubic-bezier(.3,1.3,.5,1);z-index:8}
+.sV.ep .fort{opacity:1;transform:none}
+.sV .fort .duo{display:flex;flex:none}
+.sV .fort b{display:block;font-size:15px;line-height:1.15}
+.sV .fort small{display:block;margin-top:3px;font-size:11.5px;color:#CDB8A4;font-weight:600;line-height:1.25}
 /* 4 · « Ça t'a fait rire ? » */
 .s3 .q{left:50%;top:0;transform:translateX(-50%);font-size:22px;font-weight:900;letter-spacing:-.02em;padding:8px 20px 12px;border-radius:999px;background:#1f1714;border:1px solid rgba(255,196,140,.16);white-space:nowrap}
 .s3 .q i{position:absolute;left:22px;right:22px;bottom:8px;height:3px;border-radius:2px;background:#FF2E9A;transform:scaleX(0);transform-origin:0 50%;transition:transform .6s .3s}
@@ -1121,7 +1407,6 @@ const STYLES_DEMO = `
 .s6.d .narre{opacity:1;transform:none}
 .s6 .nfig{position:relative;width:64px;height:106px;flex:none;animation:bd-respire 3s ease-in-out infinite}
 .s6 .narre p{margin:0;font-size:14px;font-weight:700;line-height:1.3}
-.s6 .bientot{display:inline-block;margin-bottom:6px;font-size:11px;font-weight:800;background:#F5A23A;color:#2a1a10;border-radius:999px;padding:2px 8px}
 /* 8 · sa figurine en vidéo */
 .s7 .cam{left:14px;right:14px;top:0;height:560px;border-radius:24px;overflow:hidden;background:radial-gradient(30% 22% at 20% 30%,rgba(245,162,58,.5),transparent),radial-gradient(26% 20% at 82% 22%,rgba(255,46,154,.35),transparent),radial-gradient(40% 30% at 60% 70%,rgba(122,162,255,.25),transparent),linear-gradient(180deg,#3a2a35,#1b1418 60%,#0f0b0c)}
 .s7 .cam>*{position:absolute}

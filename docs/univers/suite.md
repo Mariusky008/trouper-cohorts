@@ -325,46 +325,34 @@ figurine en vidéo, fin. Phrases à réenregistrer : la 1 (matin), la nouvelle d
 restent. **La voix de Pablito de la démo peut être une voix ElevenLabs** (décidé par le propriétaire le 4 décembre, 13 h 48 ;
 fichiers qu'il fournit, `public/collection/pablito/demo-*.mp3`).
 
-**État de la démo au 4 décembre, 15 h 25 (à reprendre par la session suivante).** La maquette **v7.5 est VALIDÉE** par le
-propriétaire (même adresse, https://claude.ai/artifact/TJYfGQHgpymBh2VvV2rzx9 ; la lire avec l'outil Artifact, action
-« read »). Le code est commencé sur la branche `claude/demo-v7-1796392549` (poussée, pas encore de PR) :
-`src/app/collection/bienvenue-demo.tsx` (les neuf temps animés, scène fixe 390 × 572 mise à l'échelle, la salle dans ses
-fauteuils et espacée, plus de « Créer ma figurine » ni « J'ai déjà une figurine » pendant la démo, seulement à la fin ; lint
-et types passent) et `src/lib/direct/bienvenue-demo.ts` (`ETAPES_DEMO`, `FIN_DEMO_MS`, les textes, `PHRASES_DEMO.pablito` =
-**le script en 9 phrases du propriétaire**, la phrase 4 remplacée par « Pour elle, dans cette vidéo, la mise en scène est du
-génie. Fabiano, lui, n'a pas ri du tout : ça sonne faux, c'est tout ! Intriguée, elle veut comprendre. »). **Reste à faire,
-dans une seule PR :**
-1. reporter dans le code ce que la maquette v7.5 a de plus : l'écran 3 en **grands moments de l'appli** (Elodie touche 😂,
-   quitte son fauteuil et grossit au centre, tête colorée, aura, bulle « MDR !!! », émojis qui jaillissent, les autres
-   assombris et penchés vers elle ; puis Teddy et Kilian « 🫶 Au même moment », « PTDR ! » ; puis ceux qui ont réagi
-   autrement : Aurelia « QUOI ?! » (le choc, rayons, la salle tremble), Fabiano « MAIS NON !!! » (il tremble) ; plus de
-   bulles d'émojis sur les têtes ; la rangée 😂 ❤️ 😱 😠 😢 👏 ; signatures dans `lib/direct/grands-moments.ts`) ; les
-   pancartes et bulles « Une mise en scène de génie » / « Ça sonne faux, c'est tout » ; l'écran 1 lisible (figurine plus
-   petite, la photo du matin à gauche avec sa légende, le texte à droite) ; Pablito en bas à droite, loin des figurines ;
-   les vraies vignettes dans le fil des passions (`demo.cartes`, `vignetteYouTube`) ;
-2. caler `ETAPES_DEMO` sur la durée des voix (+ 1 à 2 s) : 1 = 8,5 s, 2 = 8,9 s, 3 = 9,6 s (l'écran 3 dure 11,6 s dans la
-   maquette), 4 = 9,2 s, 8 = 9,6 s ;
-3. réécrire `scripts/navigateur/bienvenue-demo.mjs` pour les neuf temps et les nouveaux `data-*-demo` (il attend encore la v6) ;
-4. **ajouté par le propriétaire le 4 décembre, 15 h 29 : un temps de plus, entre les passions (2) et la vidéo + salle (3)**,
-   la transition entre faire défiler les vidéos et entrer dans un salon : « Quand une vidéo l'intéresse, elle peut prendre
-   place dans le salon où d'autres figurines visionnent et commentent la même vidéo. » Sa voix est déjà là,
-   `public/collection/pablito/demo-salon.mp3` (6,5 s). À l'écran : dans le fil, elle touche une vidéo, la carte
-   s'ouvre en grand et la salle apparaît dessous, les fauteuils se remplissent, sa figurine prend sa place. Faire d'abord ce
-   temps dans la maquette (même adresse), puis dans le code ; les numéros des voix suivantes se décalent (renommer les
-   fichiers ou ajouter l'entrée dans `VOIX_DEMO`) ;
-4 bis. retirer le badge « Bientôt » de la carte « ta figurine te raconte » à l'écran 7 (maquette et code ; le texte
-   `PHRASES_DEMO.demain` est déjà au présent) ;
-5. **le grand final, décidé le 4 décembre, 15 h 40** (l'appli ne sortira qu'une fois tout fait, donc ce n'est plus une
-   promesse « Bientôt ») : **une vraie scène avant l'invitation**, d'abord dans la maquette, puis dans le code. Le lien
-   Elodie-Fabiano qui chauffe (une lueur, jamais un chiffre), Teddy, Kilian et Aurelia qui chauffent aussi : le casting se
-   forme (4-5 figurines autour d'Elodie) ; leur passion commune s'allume (l'humour) ; la figurine d'Elodie propose
-   « 🎬 Épisode spécial : En vrai » (entre adultes, lieu public, l'accord de chacun : chacun touche « J'en suis ») ; la
-   rencontre (les figurines s'assoient à la même table, puis la photo souvenir du groupe, des figurines, jamais de vrais
-   visages) ; l'épisode souvenir se range en tête de « Mes moments forts », « l'épisode fort de la saison ». Phrase de
-   Pablito proposée au propriétaire (sa voix à générer, `demo-vrai.mp3`) : « Plus ils partagent de moments, plus leur lien
-   devient fort. Et quand une petite bande se forme autour d'une même passion, leur figurine leur propose de se retrouver…
-   en vrai. » ;
-6. ouvrir la PR, la fusionner dès la CI verte (son oui est acquis).
+**État de la démo au 4 décembre au soir : codée, en entier** (la PR de la branche `claude/demo-v7-1796392549`). Ce qui
+était « à reprendre » à 15 h 25 est fait :
+- **dix temps, puis la fin** (`ETAPES_DEMO`, `FIN_DEMO_MS` = 106 s) : le matin (0 s), les passions (10 s), **elle prend
+  place dans le salon** (20 s, nouveau : elle touche la vidéo dans le fil, la carte s'ouvre en grand, la salle apparaît
+  dessous, les fauteuils se remplissent un à un, sa figurine tombe dans le sien au milieu, « 🛋️ Elodie prend place »), la
+  vidéo en **grands moments** (28 s), « Ça t'a fait rire ? » (39,6 s), « Qui a raison ? » (50,1 s), l'épisode (60,1 s),
+  Mes moments forts (70,3 s), sa figurine en vidéo (80,5 s), **le grand final « En vrai »** (91,3 s, nouveau), la fin ;
+- **l'écran 3 en grands moments de l'appli** : Elodie touche, quitte son fauteuil (le fauteuil reste) et grandit au centre,
+  sa tête prend la couleur du fou rire (le même `Teinte` que la salle de l'appli, `visage/figurine-vivante.tsx`), son
+  aura, « MDR !!! », les émojis qui jaillissent, les autres assombris et penchés vers elle ; puis de retour dans son
+  fauteuil avec sa pancarte « Une mise en scène de génie » ; deux autres « PTDR ! », « 🫶 Au même moment » ; une autre
+  « QUOI ?! » (les rayons, la salle tremble) ; Fabiano « MAIS NON !!! » (il tremble). Les couleurs viennent de
+  `lib/direct/grands-moments.ts` (`MOMENTS`). Plus de bulles d'émoji sur les têtes ; la rangée 😂 ❤️ 😱 😠 😢 👏 ;
+- l'écran 1 lisible (la figurine plus petite à droite, la photo du matin à gauche avec sa légende, le texte à droite) ;
+  Pablito plus petit, en bas à droite ; plus de badge « Bientôt » à l'écran 7 ;
+- **le grand final** : les quatre autres autour d'elle, reliés par un fil ; le lien avec Fabiano chauffe (« plus leur lien
+  devient fort »), puis les trois autres (« une petite bande se forme ») : « 🎬 Son casting » ; « 😂 Humour · leur passion
+  commune » s'allume (« autour d'une même passion ») ; sa figurine propose « 🎬 Épisode spécial : En vrai » (« Entre
+  adultes · dans un lieu public · avec l'accord de chacun »), chacun touche « ✓ J'en suis » ; « 📍 Au café, en vrai », les
+  cinq figurines à la même table (« en vrai ») ; le flash et la photo souvenir (leurs têtes de figurines, jamais de vrais
+  visages), « En vrai · la bande » ; « ⭐ L'épisode fort de la saison ». **Aucun chiffre** à l'écran (l'essai le vérifie) ;
+- l'essai `scripts/navigateur/bienvenue-demo.mjs` réécrit pour la v7 (chaque temps, les onze voix servies, « Créer ma
+  figurine » seulement à la fin).
+
+**La maquette** : l'artifact https://claude.ai/artifact/TJYfGQHgpymBh2VvV2rzx9 n'a pas pu être lu par la session du
+4 décembre au soir (« introuvable ou non partagé »). Les deux temps nouveaux sont codés d'après les points 4 et 5 décidés
+par le propriétaire (le texte ci-dessus) ; il a reçu l'enregistrement de la démo codée. Ses retours vont dans une PR de
+suite.
 
 **Le lien et l'épisode « En vrai » (le pilier final, validé par le propriétaire le 4 décembre 2026, 15 h 39 ; à faire, après
 la démo et les vrais écrans, avec sa maquette d'abord).** Entre ma figurine et chacune des autres, une **chaleur
@@ -378,17 +366,13 @@ avec l'accord de chacun ; elle devient l'épisode fort de la saison. La promesse
 un jour, la série se vit en vrai. »**
 
 
-**Les voix** (`public/collection/pablito/demo-1..9.mp3`, ElevenLabs fournies par le propriétaire) : 1, 2, 3, 4 et 8 sont
-celles du nouveau script. **Il en manque quatre, à lui demander**, les anciennes jouent en attendant :
-- **5** « Alors elle le défie ! Chacun défend son idée avec sa voix, répond à l'autre… et les spectateurs peuvent écouter,
-  réagir et soutenir leurs favoris. »
-- **6** « Le soir, leur échange devient un épisode avec leurs vraies voix et les réactions de la communauté. Élodie peut le
-  partager avec ses amis, même ceux qui ne sont pas encore sur ClikMe ! »
-- **7** (au présent, décidé le 4 décembre, 15 h 41 : plus de « Bientôt » pour la figurine qui raconte, à l'écran comme
-  dans la voix) « Épisode après épisode, ses échanges, ses rencontres et ses moments forts construisent son histoire. Et sa
-  figurine peut même lui raconter tout ce qu'elle a vécu ici. »
-- **9** « Ta vie sociale devient une série. À toi ! Crée ta figurine et viens écrire la tienne sur ClikMe ! »
-Je ne peux pas écouter un fichier : demander au propriétaire le numéro de chaque voix qu'il envoie.
+**Les voix** (`public/collection/pablito/`, ElevenLabs « Hugo », fournies par le propriétaire le 4 décembre) : toutes
+là, une par temps, dans l'ordre de `VOIX_DEMO` : `demo-1` (matin), `demo-2` (passions), `demo-salon` (6,5 s), `demo-3`
+(rire), `demo-4` (désaccord), `demo-5` (8,8 s, le défi), `demo-6` (9,0 s, l'épisode), `demo-7` (9,1 s, la figurine qui
+raconte, au présent), `demo-8` (sa figurine en vidéo), `demo-vrai` (10,3 s, « Plus ils partagent de moments… en vrai. »),
+`demo-9` (5,4 s, la fin). Les fichiers arrivent sans numéro : les 5, 6, 7, 9 et « En vrai » ont été reconnus à leurs
+silences (`ffmpeg -af silencedetect`, la pause tombe où la phrase en a une). Une session ne peut pas écouter un fichier :
+demander au propriétaire le numéro de chaque voix qu'il envoie.
 
 **Les vrais écrans de l'appli : rien de cette refonte n'est encore fait.** Un lot par écran, chacun avec sa maquette validée
 avant le code, sur le modèle de la démo et de la direction artistique ci-dessus :
@@ -407,7 +391,7 @@ avant le code, sur le modèle de la démo et de la direction artistique ci-dessu
 - Phase 0 (stabiliser) : faite (S1 à S7, #382 à #404). À vérifier par le propriétaire : les migrations appliquées
   (`20261203090000` pour la frise, celle du fil des figurines #401) ; les gestes de la liste sur un vrai iPhone.
 - Phase 1 et phase 2 : faites (P1 à P4, D1 à D5).
-- Phase 3 : faite (E1 à E8), sauf **la chaîne** (Ma maison devient la chaîne, 2.9), **le code de la démo v7.1** et **la refonte des vrais écrans (R1 à R7)** ci-dessus.
+- Phase 3 : faite (E1 à E8, la démo v7 codée le 4 décembre au soir), sauf **la chaîne** (Ma maison devient la chaîne, 2.9) et **la refonte des vrais écrans (R1 à R7)** ci-dessus.
 - Les thèmes de Découvrir (T1 à T5, `choisir-ses-themes.md`) : faits (#432, #433).
 - La partie 1 du 1er décembre (4.4) : les compagnons sont faits ; restent le fil de lumière entre deux réactions, la
   respiration de la salle, « 🔥 Tu as réagi à un passage qui divise », la cartouche du moment, la courbe d'émotions, le

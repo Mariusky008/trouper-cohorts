@@ -84,18 +84,26 @@ export const DEMO_BIENVENUE = {
  *   6. il se range dans « ⭐ Mes moments forts », et « Et demain, ta figurine pourra te raconter… » (dit au futur : la
  *   figurine qui raconte n'existe pas encore). Le salon et le café ne sont pas dans la démo.)
  */
+/*
+ * (🎬 v7, 4 décembre 2026, le soir : dix temps, calés sur la durée des voix de Pablito, plus 1 à 2 s pour respirer —
+ * 1 = 8,5 s, 2 = 8,9 s, le salon = 6,5 s, 3 = 9,6 s (l'écran dure 11,6 s), 4 = 9,2 s, 5 = 8,8 s, 6 = 9 s, 7 = 9,1 s,
+ * 8 = 9,6 s, « En vrai » = 10,3 s, puis la fin (9 = 5,4 s). Deux temps de plus : « elle prend place dans le salon »,
+ * entre les passions et la vidéo, et le grand final « En vrai », avant l'invitation. `docs/univers/suite.md`, 4.6.)
+ */
 export const ETAPES_DEMO = [
   { cle: "matin", ms: 0 },
-  { cle: "passions", ms: 9000 },
-  { cle: "rire", ms: 18200 },
-  { cle: "desaccord", ms: 26200 },
-  { cle: "defi", ms: 34700 },
-  { cle: "episode", ms: 43700 },
-  { cle: "histoire", ms: 52700 },
-  { cle: "video", ms: 61200 },
+  { cle: "passions", ms: 10000 },
+  { cle: "salon", ms: 20000 },
+  { cle: "rire", ms: 28000 },
+  { cle: "desaccord", ms: 39600 },
+  { cle: "defi", ms: 50100 },
+  { cle: "episode", ms: 60100 },
+  { cle: "histoire", ms: 70300 },
+  { cle: "video", ms: 80500 },
+  { cle: "vrai", ms: 91300 },
 ] as const;
 /** La fin : « À toi ! ». */
-export const FIN_DEMO_MS = 70400;
+export const FIN_DEMO_MS = 106000;
 
 /**
  * 🎙 La voix de Pablito : une phrase par temps, et la fin (`public/collection/pablito/demo-<n>.mp3`). Des fichiers fournis
@@ -108,7 +116,7 @@ export const FIN_DEMO_MS = 70400;
  * à face où celui qui parle s'avance ; la couverture de l'épisode et ses amis qui tranchent sans compte ; la bibliothèque ;
  * et deux temps de plus : ses passions, et sa figurine en vidéo. Voir `docs/univers/suite.md`, section 4.6.)
  */
-export const VOIX_DEMO = ["demo-1", "demo-2", "demo-3", "demo-4", "demo-5", "demo-6", "demo-7", "demo-8", "demo-9"] as const;
+export const VOIX_DEMO = ["demo-1", "demo-2", "demo-salon", "demo-3", "demo-4", "demo-5", "demo-6", "demo-7", "demo-8", "demo-vrai", "demo-9"] as const;
 export const VOIX_DEMO_PRETES: readonly string[] = VOIX_DEMO;
 
 export const PHRASES_DEMO = {
@@ -130,24 +138,28 @@ export const PHRASES_DEMO = {
   haut: [
     "Exprime-toi avec ta figurine.",
     "Regarde ce qui te passionne.",
+    "Prends place dans le salon de la vidéo.",
     "Montre ce qui t’a fait rire… et qui a ri avec toi.",
     "Et lui, il n’a pas ri du tout.",
     "Pas d’accord ? Confrontez vos figurines !",
     "Votre échange devient un épisode. Tes amis tranchent !",
     "Ta vie sociale devient une série.",
     "Dis ce que tu penses, avec ta figurine.",
+    "Et un jour, la série se vit en vrai.",
   ],
   hautFin: "À toi ! Crée ta figurine.",
   // (ce que dit Pablito : les mots de ses enregistrements, `VOIX_DEMO`)
   pablito: [
     "Voici Elodie. Avec sa figurine, elle peut être elle-même, s’exprimer, réagir et participer… sans forcément avoir à montrer son visage.",
     "Sur ClikMe, elle retrouve des vidéos sur les sujets qui la passionnent : musique, sport, personnalités, humour… Et elle peut intervenir à tout moment avec sa figurine.",
+    "Quand une vidéo l’intéresse, elle peut prendre place dans le salon où d’autres figurines visionnent et commentent la même vidéo.",
     "Une vidéo la fait rire. Elle montre précisément le passage qui l’a fait réagir… et découvre que d’autres ont ri avec elle. Certains ont même réagi complètement différemment !",
     "Pour elle, dans cette vidéo, la mise en scène est du génie. Fabiano, lui, n’a pas ri du tout : ça sonne faux, c’est tout ! Intriguée, elle veut comprendre.",
     "Alors elle le défie ! Chacun défend son idée avec sa voix, répond à l’autre… et les spectateurs peuvent écouter, réagir et soutenir leurs favoris.",
     "Le soir, leur échange devient un épisode avec leurs vraies voix et les réactions de la communauté. Elodie peut le partager avec ses amis, même ceux qui ne sont pas encore sur ClikMe !",
     "Épisode après épisode, ses échanges, ses rencontres et ses moments forts construisent son histoire. Et sa figurine peut même lui raconter tout ce qu’elle a vécu ici.",
     "Et quand elle a quelque chose à raconter, elle crée ses propres vidéos. C’est sa figurine qui prend la parole avec sa voix. Elle peut les partager avec ses amis ou les publier sur ClikMe.",
+    "Plus ils partagent de moments, plus leur lien devient fort. Et quand une petite bande se forme autour d’une même passion, leur figurine leur propose de se retrouver… en vrai.",
     "Ta vie sociale devient une série. À toi ! Crée ta figurine et viens écrire la tienne sur ClikMe !",
   ],
   // (ce qui se voit dans les écrans : écrit d'avance, la démo ne se fait jamais passer pour une vraie conversation)
@@ -158,11 +170,18 @@ export const PHRASES_DEMO = {
   themes: ["🎤 Personnalités", "🎵 Musique", "📺 Séries", "🏅 Sport", "😂 Humour", "🎮 Jeux vidéo"],
   laSalle: "🛋️ La salle · ils regardent en même temps que toi",
   salle: "🛋️ La salle",
-  pancarteElle: "Ce chat est un génie",
-  aussi: (a: string, b: string, t: string) => `😂 ${a} et ${b} ont ri avec toi, à ${t}`,
+  pancarteElle: "Une mise en scène de génie",
+  // (🎬 v7.5 : les grands moments de l'appli dans la salle — `lib/direct/grands-moments.ts`)
+  gmElle: "MDR !!!",
+  gmAussi: "PTDR !",
+  memeMoment: "🫶 Au même moment",
+  gmChoc: "QUOI ?!",
+  gmNon: "MAIS NON !!!",
+  // (le salon : elle touche une vidéo, la carte s'ouvre, la salle se remplit, sa figurine prend sa place)
+  prendPlace: (qui: string) => `🛋️ ${qui} prend place`,
   question: "Ça t’a fait rire ?",
-  bulleElle: "« Ce chat est un génie ! »",
-  bulleLui: "« Il joue faux, c’est tout. »",
+  bulleElle: "« Une mise en scène de génie ! »",
+  bulleLui: "« Ça sonne faux, c’est tout. »",
   campOui: "😂 Ça m’a fait rire",
   campNon: "😐 Pas drôle",
   lancer: "⚔️ Lancer « Qui a raison ? »",
@@ -203,7 +222,6 @@ export const PHRASES_DEMO = {
   vousDeux: "🔒 vous deux",
   revoirLEp: "▶ Revoir l’épisode",
   categories: ["⚔️ Qui a raison ?", "😂 Réactions"],
-  bientot: "Bientôt",
   demain: "Et ta figurine peut te raconter les histoires que tu as vécues ici.",
   rec: "REC 0:07",
   maFigurine: "🎭 Ma figurine",
@@ -214,6 +232,18 @@ export const PHRASES_DEMO = {
   postee: "✓ Postée dans 🎭 Figurines",
   ailleurs: ["Instagram", "TikTok", "WhatsApp", "Snapchat"],
   fin: "Ta vie sociale devient une série.",
+  // (🎬 le grand final, décidé le 4 décembre 2026 : le lien qui chauffe — une lueur, jamais un chiffre —, le casting,
+  // la passion commune, « En vrai » entre adultes, la table, la photo souvenir en figurines, l'épisode fort de la saison)
+  casting: "🎬 Son casting",
+  passion: "😂 Humour · leur passion commune",
+  enVrai: "🎬 Épisode spécial : En vrai",
+  conditions: "Entre adultes · dans un lieu public · avec l’accord de chacun",
+  propose: "Sa figurine leur propose de se retrouver",
+  jEnSuis: "✓ J’en suis",
+  cafe: "📍 Au café, en vrai",
+  photo: "En vrai · la bande",
+  episodeFort: "⭐ L’épisode fort de la saison",
+  episodeFortSous: (qui: string) => `🎬 En vrai · avec ${qui}`,
 } as const;
 
 /** « 0:07 » */
