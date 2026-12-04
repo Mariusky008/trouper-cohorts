@@ -110,5 +110,13 @@ ok(D.PHRASES_DUEL.voixEcoute(12.4) === "🎙 0:12", "« 🎙 0:12 »");
 ok(D.PHRASES_DUEL.invitation("Léa", "😠", 74) === "⚔️ Léa te défie sur ton 😠 à 1:14", "« ⚔️ Léa te défie sur ton 😠 à 1:14 »");
 ok(!/exemple/i.test(JSON.stringify(D.PHRASES_DUEL)) && !/exemple/i.test(D.PHRASES_DUEL.envoye("Sam")), "jamais le mot « exemple »");
 
+// 🤝 (phase 3, lot E4) ce qu'on voit d'un joueur dans un partage hors de ClikMe
+const acc = { a: true, b: false };
+ok(JSON.stringify(D.dansLePartage(acc, "b", "a", false)) === '{"figurine":false,"voix":false}', "Hugo sans accord, partagé par Léa : silhouette, sans sa voix");
+ok(JSON.stringify(D.dansLePartage(acc, "a", "b", false)) === '{"figurine":true,"voix":true}', "Léa d'accord, partagé par Hugo : sa figurine et sa voix");
+ok(JSON.stringify(D.dansLePartage(acc, "a", "b", true)) === '{"figurine":true,"voix":false}', "15-17 ans : jamais la voix de l'autre, même d'accord");
+ok(JSON.stringify(D.dansLePartage(acc, "b", "b", true)) === '{"figurine":true,"voix":true}', "sa propre voix, toujours");
+ok(JSON.stringify(D.dansLePartage(acc, "a", null, false)) === '{"figurine":true,"voix":true}' && D.dansLePartage(acc, "b", null, false).voix === false, "partagé par un spectateur : chacun selon son accord");
+
 console.log(echecs ? `\n${echecs} échec(s).` : "\nLe duel éclair : tout est bon.");
 process.exit(echecs ? 1 : 0);

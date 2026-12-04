@@ -121,6 +121,7 @@ const vu = (d: DuelEclair, q: string, monC: 1 | 2 | null, maintenant: number): D
     etat: etatDuel(d, maintenant),
     tours: d.tours,
     ...(aMoi ? { aMoi } : {}),
+    accord: { a: Boolean(d.accord?.a), b: Boolean(d.accord?.b) },
   };
 };
 const sansH = (g: DuelGarde): DuelEclair => {
@@ -181,7 +182,7 @@ export async function lancerDuel(
   m: MaisonSalons,
   v: VideoDuel,
   moi: Qui,
-  p: { contre?: unknown; ouvert?: unknown; t?: number | null },
+  p: { contre?: unknown; ouvert?: unknown; t?: number | null; accord?: unknown },
   prevenir: (h: string, notif: { titre: string; corps: string; url: string; tag: string }) => Promise<unknown>,
   maintenant = Date.now(),
 ): Promise<{ duel?: DuelVu; error?: string; statut?: number }> {
@@ -204,7 +205,7 @@ export async function lancerDuel(
     hb = s(f.h);
   }
   const t = typeof p.t === "number" && Number.isFinite(p.t) && p.t >= 0 ? Math.round(p.t) : null;
-  const d: DuelGarde = { id: nouvelId(), video: v.id, titre: v.titre, t, question: c.question, camps: c.camps, a: { q: moi.q, prenom: moi.prenom, figurine: moi.figurine, camp: mien.camp }, b, jour, le: maintenant, tours: [], ha: moi.h, hb };
+  const d: DuelGarde = { id: nouvelId(), video: v.id, titre: v.titre, t, question: c.question, camps: c.camps, a: { q: moi.q, prenom: moi.prenom, figurine: moi.figurine, camp: mien.camp }, b, jour, le: maintenant, tours: [], ...(p.accord === true ? { accord: { a: true as const } } : {}), ha: moi.h, hb };
   if (!(await ecrireDuel(supabase, m, d))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   await noterDansMesDuels(supabase, moi.h, { id: d.id, m, video: v.id, titre: v.titre, role: "a", le: maintenant });
   if (b && hb) {
@@ -220,7 +221,7 @@ export async function jouerTourDuel(
   m: MaisonSalons,
   v: VideoDuel,
   moi: Qui,
-  p: { id?: unknown; arme?: unknown; texte?: unknown; t?: unknown; son?: unknown; duree?: unknown },
+  p: { id?: unknown; arme?: unknown; texte?: unknown; t?: unknown; son?: unknown; duree?: unknown; accord?: unknown },
   prevenir: (h: string, notif: { titre: string; corps: string; url: string; tag: string }) => Promise<unknown>,
   maintenant = Date.now(),
 ): Promise<{ duel?: DuelVu; error?: string; statut?: number }> {
@@ -257,6 +258,9 @@ export async function jouerTourDuel(
     d.b = { q: moi.q, prenom: moi.prenom, figurine: moi.figurine, camp: (mien?.camp ?? 1) as 1 | 2 };
     d.hb = moi.h;
   }
+  // (🤝 lot E4 : sa première réponse vaut acceptation — et sa case d'accord de partage avec)
+  if (role === "b" && p.accord !== undefined) d.accord = { ...d.accord, ...(p.accord === true ? { b: true as const } : {}) };
+  if (role === "b" && p.accord === false && d.accord?.b) delete d.accord.b;
   d.tours = [...d.tours.filter((x) => x.de !== role), tour];
   if (!(await ecrireDuel(supabase, m, d))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   // 🎬 (phase 3, E2) les deux tours joués : le duel aura son épisode, on le note pour le fil du lendemain
@@ -269,6 +273,21 @@ export async function jouerTourDuel(
     await prevenir(d.hb, { titre: `⚔️ ${moi.prenom} a joué son tour`, corps: `« ${v.titre} » · ${PHRASES_DUEL.fini}`, url: lienDuel(v.id, d.id), tag: `duel-${d.id}` }).catch(() => undefined);
   }
   return { duel: await avecLesVoix(supabase, vu(sansH(d), moi.q, mien?.camp ?? null, maintenant)) };
+}
+
+/** 🤝 (lot E4) Changer d'avis sur le partage (un joueur, jusqu'au partage). */
+export async function changerAccordDuel(supabase: Supabase, m: MaisonSalons, video: string, moi: Qui, id: unknown, oui: unknown, maintenant = Date.now()): Promise<{ duel?: DuelVu; error?: string; statut?: number }> {
+  const d = await lireDuel(supabase, m, video, id);
+  if (!d) return { error: "Ce duel n’existe plus.", statut: 404 };
+  const cote = d.a.q === moi.q ? "a" : d.b?.q === moi.q ? "b" : null;
+  if (!cote) return { error: "Seuls les deux joueurs choisissent.", statut: 403 };
+  const accord = { ...d.accord };
+  if (oui === true) accord[cote] = true;
+  else delete accord[cote];
+  d.accord = accord;
+  if (!(await ecrireDuel(supabase, m, d))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+  oublier(`episodes:${moi.h}`);
+  return { duel: await avecLesVoix(supabase, vu(sansH(d), moi.q, null, maintenant)) };
 }
 
 /** « Pas aujourd'hui » : le défi s'éteint, sans rien de blessant (celui qui a lancé le voit éteint, sans plus). */

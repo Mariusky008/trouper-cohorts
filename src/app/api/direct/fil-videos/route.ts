@@ -11,7 +11,8 @@
 // ⚖️ (phase 1, P4) POST { action: "camp", id, camp: 1 | 2 } → { camps } : choisir son camp à la fin de la vidéo.
 // ⚔️ (phase 2, D1-D2) POST { action: "duel-adversaire", id, sauf? } → { adversaire? } ; { action: "duel-lancer", id, contre | ouvert,
 //    t? } → { duel } ; { action: "duel-jouer", id, duel, arme: "voix" | "pancarte" | "preuve", son + duree | texte | t } → { duel } ;
-//    { action: "duel-decliner", id, duel } : le duel éclair. 🚶 (D4) { action: "duel-salle", id, duel } → { salle } ;
+//    { action: "duel-decliner", id, duel } : le duel éclair. 🤝 (E4) `accord: true` au lancer et à la réponse ;
+//    { action: "duel-accord", id, duel, oui } → { duel } : un joueur change d'avis sur le partage. 🚶 (D4) { action: "duel-salle", id, duel } → { salle } ;
 //    { action: "duel-bouger", id, duel, cote: "a" | "b" } (traverser) | { …, coeur: "a" | "b" } (❤️, ou le reprendre) → { salle }.
 // 🛋️ (lot FV2) la salle de la vidéo, en direct :
 // GET ?salle=<id>&depuis=<ms>                      → { salle } : qui y est (nommés), combien la regardent sans entrer
@@ -115,6 +116,7 @@ export async function POST(request: Request) {
   if (p.action === "duel-lancer") return rendre((await duelAuFil(supabase, moi, "lancer", p)) as Reponse);
   if (p.action === "duel-jouer") return rendre((await duelAuFil(supabase, moi, "jouer", p)) as Reponse);
   if (p.action === "duel-decliner") return rendre((await duelAuFil(supabase, moi, "decliner", p)) as Reponse);
+  if (p.action === "duel-accord") return rendre((await duelAuFil(supabase, moi, "accord", p)) as Reponse);
   if (p.action === "duel-salle") return rendre((await duelAuFil(supabase, moi, "salle", p)) as Reponse);
   if (p.action === "duel-bouger") return rendre((await duelAuFil(supabase, moi, "bouger", p)) as Reponse);
   if (p.action === "regarder") return rendre(await regarderLaVideo(supabase, moi, p));

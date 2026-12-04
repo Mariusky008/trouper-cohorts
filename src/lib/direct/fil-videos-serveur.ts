@@ -35,7 +35,7 @@ import { salleDeFigurine } from "./videos-figurines-serveur";
 import { THEME_CAMPS_FIGURINE } from "./camps";
 import { friseDeLaVideo } from "./frise-serveur";
 import { campsDeLaVideo, choisirCamp } from "./camps-serveur";
-import { adversaireDuDuel, bougerDansLaSalle, debatsTermines, mesEpisodes, declinerDuel, duelsDeLaVideo, jouerTourDuel, lancerDuel, salleDuDuel } from "./duel-eclair-serveur";
+import { adversaireDuDuel, bougerDansLaSalle, changerAccordDuel, debatsTermines, mesEpisodes, declinerDuel, duelsDeLaVideo, jouerTourDuel, lancerDuel, salleDuDuel } from "./duel-eclair-serveur";
 import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { effacerPancarte, pancartesDeLaVideo, planterPancarte, signalerPancarte } from "./pancarte-serveur";
 import { figurineVivante } from "./expressions-figurine-serveur";
@@ -506,7 +506,7 @@ export async function campAuFil(supabase: Supabase, moi: Habitant, p: Record<str
  * ⚔️ (phase 2, D1-D2) Le duel éclair : `adversaire` (qui ClikMe propose ; `sauf` : ceux qu'on a passés), `lancer` (contre
  * lui, ou ouvert), `jouer` (son seul tour : 🪧 une pancarte ou ⏪ une preuve), `decliner` (« Pas aujourd'hui »).
  */
-export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "adversaire" | "lancer" | "jouer" | "decliner" | "salle" | "bouger", p: Record<string, unknown>, maintenant = Date.now()) {
+export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "adversaire" | "lancer" | "jouer" | "decliner" | "salle" | "bouger" | "accord", p: Record<string, unknown>, maintenant = Date.now()) {
   const m = await maisonDeMoi(supabase, moi.id);
   if (!m) return SANS_AGE;
   const v = await videoDuFil(supabase, m, p.id);
@@ -522,12 +522,13 @@ export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "advers
   const prevenir = (h: string, notif: { titre: string; corps: string; url: string; tag: string }) => prevenirUnHabitantAppli(supabase, h, notif, "repondu");
   if (quoi === "adversaire") return adversaireDuDuel(supabase, m, v.id, qui, { sauf: Array.isArray(p.sauf) ? p.sauf.map(s).slice(0, 30) : [], caches: new Set(caches) }, maintenant);
   if (quoi === "decliner") return declinerDuel(supabase, m, v.id, qui, p.duel, maintenant);
+  if (quoi === "accord") return changerAccordDuel(supabase, m, v.id, qui, p.duel, p.oui, maintenant);
   // (🚶 lot D4 : la salle qui traverse, les ❤️)
   if (quoi === "salle") return salleDuDuel(supabase, m, v.id, p.duel, qui, new Set(caches), maintenant);
   if (await exclusion(supabase, q, maintenant)) return { error: PHRASES_SALONS.exclu, statut: 403 };
   if (quoi === "bouger") return bougerDansLaSalle(supabase, m, v.id, qui, { id: p.duel, cote: p.cote, coeur: p.coeur, mention: p.mention, pour: p.pour }, new Set(caches), maintenant);
-  if (quoi === "lancer") return lancerDuel(supabase, m, video, qui, { contre: p.contre, ouvert: p.ouvert, t: typeof p.t === "number" ? p.t : null }, prevenir, maintenant);
-  return jouerTourDuel(supabase, m, video, qui, { id: p.duel, arme: p.arme, texte: p.texte, t: p.t, son: p.son, duree: p.duree }, prevenir, maintenant);
+  if (quoi === "lancer") return lancerDuel(supabase, m, video, qui, { contre: p.contre, ouvert: p.ouvert, t: typeof p.t === "number" ? p.t : null, accord: p.accord }, prevenir, maintenant);
+  return jouerTourDuel(supabase, m, video, qui, { id: p.duel, arme: p.arme, texte: p.texte, t: p.t, son: p.son, duree: p.duree, accord: p.accord }, prevenir, maintenant);
 }
 
 /** ⚔️ (phase 3, lot E2) Les débats terminés hier, sur une vidéo que j'ai vue : la carte « ⚔️ Débat terminé » du fil. */

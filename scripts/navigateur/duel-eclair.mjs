@@ -135,6 +135,9 @@ const prop = p.locator("[data-proposition-duel]");
 ok(await attendre(async () => (await prop.locator("[data-adversaire]").count()) === 1), "ClikMe trouve l'adversaire");
 ok(/Léa/.test(await texte(prop.locator("[data-adversaire]"))), `… Léa, de l'autre camp (« ${await texte(prop.locator("[data-adversaire]"))} »)`);
 await p.screenshot({ path: `${D}/duel-1-proposition.png` });
+// (🤝 lot E4 : la case d'accord de partage, jamais cochée d'avance ; Sam la coche)
+ok(!(await prop.locator("[data-case-accord] input").isChecked()), "🤝 la case d'accord de partage : jamais cochée d'avance");
+await prop.locator("[data-case-accord] input").check();
 await prop.locator("[data-defier]").click();
 
 let duel;
@@ -178,11 +181,19 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok(await attendre(async () => (await scene.locator('[data-mon-tour="b"]').count()) === 1, 30000), "le lien ouvre la scène du duel : à Léa de jouer");
   await scene.locator('[data-arme="pancarte"]').click();
   await scene.locator("[data-texte-duel]").fill("Le chat joue faux, c'est tout");
+  ok((await scene.locator("[data-case-accord]").count()) === 1, "🤝 en relevant le défi : la case d'accord, elle aussi");
   await pL.screenshot({ path: `${D}/duel-4-pancarte.png` });
   await scene.locator("[data-jouer-duel]").click();
   ok(await attendre(async () => (await scene.getAttribute("data-etat-duel")) === "attend-a"), "Léa joue sa 🪧 : à Sam");
   ok(/Le chat joue faux/.test(await texte(scene.locator('[data-tour="b"]'))), "… sa pancarte, en gros");
   ok((await appel(LEA, "/api/direct/fil-videos", { action: "duel-jouer", id: VID, duel: duel?.id, arme: "pancarte", texte: "Encore" })).statut === 409, "un seul tour chacun");
+  // 🤝 (lot E4) Léa n'a pas coché : elle change d'avis depuis la scène
+  const avantAccord = (await appel(LEA, `/api/direct/fil-videos?video=${VID}`)).details?.duels?.[0]?.accord;
+  ok(avantAccord?.a === !SOIR && avantAccord?.b === false, `l'accord de chacun : Sam ${avantAccord?.a ? "oui" : "non"}, Léa non`);
+  ok((await scene.locator("[data-mon-accord]").getAttribute("data-mon-accord")) === "non", "… « Hors de ClikMe : en silhouette, sans ta voix »");
+  await scene.locator("[data-changer-accord]").click();
+  ok(await attendre(async () => (await scene.locator("[data-mon-accord]").getAttribute("data-mon-accord")) === "oui"), "« Changer » : « ✓ Hors de ClikMe : ta figurine et ta voix »");
+  ok((await appel(TOM, "/api/direct/fil-videos", { action: "duel-accord", id: VID, duel: duel?.id, oui: true })).statut === 403, "un spectateur ne choisit pas pour eux");
 
   // ═══ SAM : SA VOIX (lot D3) ═══
   const r2 = await appel(SAM, `/api/direct/fil-videos?video=${VID}`);

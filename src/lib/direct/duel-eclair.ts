@@ -76,6 +76,11 @@ export type DuelEclair = {
   tours: TourDuel[];
   /** « Pas aujourd'hui » : il s'éteint, sans rien de blessant */
   refuse?: true;
+  /**
+   * 🤝 (phase 3, lot E4) l'accord de partage de chaque joueur : la case demandée à l'acceptation du duel (au lancer pour
+   * « a », à sa réponse pour « b »). Sans accord, il est en silhouette, sans sa voix, dans ce qui part hors de ClikMe.
+   */
+  accord?: { a?: true; b?: true };
 };
 
 export type EtatDuel = "attend-b" | "attend-a" | "fini" | "eteint";
@@ -154,7 +159,20 @@ export type DuelVu = {
   tours: TourDuel[];
   /** à moi de jouer : « a » ou « b » */
   aMoi?: "a" | "b";
+  /** 🤝 (lot E4) l'accord de partage de chacun */
+  accord: { a: boolean; b: boolean };
 };
+
+/**
+ * 🤝 (phase 3, lot E4 — `docs/univers/suite.md`, 2.11) Ce qu'on voit d'un joueur dans un partage hors de ClikMe, partagé
+ * par `partageur` : sa figurine et sa voix s'il a donné son accord (lui-même, toujours) ; sinon une silhouette, sans sa
+ * voix, ses sous-titres gardés (décidé le 4 décembre 2026). Chez les 15-17 ans, jamais la voix de l'autre.
+ */
+export function dansLePartage(accord: { a: boolean; b: boolean }, cote: "a" | "b", partageur: "a" | "b" | null, jeunes: boolean): { figurine: boolean; voix: boolean } {
+  if (cote === partageur) return { figurine: true, voix: true };
+  const oui = Boolean(accord[cote]);
+  return { figurine: oui, voix: oui && !jeunes };
+}
 
 /** 🛎️ Une invitation en attente (Activité, la cloche). */
 export type InvitationDuel = { id: string; video: string; titre: string; de: string; figurine: string | null; e: string; t: number | null; le: number };
@@ -318,4 +336,10 @@ export const PHRASES_DUEL = {
   mentionGagnee: (e: string, nom: string, prenoms: string) => `${e} ${nom} : ${prenoms}`,
   vusParMoi: (n: number) => `👀 ${n} personne${n > 1 ? "s ont" : " a"} vu ton duel · personne d’autre ne voit ce chiffre`,
   tuAsFaitTraverser: "🚶 Tu as fait traverser :",
+  // (🤝 lot E4 : l'accord de partage)
+  accordCase: "Si l’épisode est partagé hors de ClikMe, on peut y voir ma figurine et entendre ma voix.",
+  accordSous: "Sans cette case, tu y seras en silhouette, sans ta voix. Tu peux changer d’avis jusqu’au partage.",
+  accordOui: "✓ Hors de ClikMe : ta figurine et ta voix",
+  accordNon: "Hors de ClikMe : en silhouette, sans ta voix",
+  accordChanger: "Changer",
 } as const;
