@@ -228,25 +228,45 @@ export async function mesProchesQuiOntAime(supabase: Supabase, moi: Habitant, ma
   const cachesQ = new Set(caches);
   const chercher = selectionsDesJours(supabase, m);
   const qui = quiAUneFiche(supabase, m);
-  const l = await Promise.all(
-    [...proches]
-      .filter((h) => h !== moi.id && !cachesQ.has(qui8(h)))
-      .slice(0, 40)
-      .map(async (h): Promise<ProcheQuiAAime> => {
-        const voit = await reapparaitDansLesSalons(supabase, h).catch(() => false);
-        const a = voit ? await aimeesDesJours(supabase, m, qui8(h), maintenant, qui) : null;
-        const d = a?.videos[0];
-        const [figurine, video, prenom] = await Promise.all([
-          figurineDesSalles(supabase, h).catch(() => null),
-          d ? chercher(d.id, d.jour) : Promise.resolve(null),
-          a?.prenom ? Promise.resolve(a.prenom) : prenomDuProche(supabase, h),
-        ]);
-        return { cle: qui8(h), prenom, figurine: figurine?.src ?? null, n: a?.videos.length ?? 0, ...(d ? { derniere: { id: d.id, titre: video?.titre ?? "" } } : {}), le: d?.le ?? 0 };
-      }),
+  // (🐢 4 décembre 2026 : 5,9 s, et le Storage qui répond « trop de connexions » — jusqu'à 40 proches à la fois, quatre
+  // ou cinq lectures chacun, en même temps. Maintenant : les listes des sept jours d'abord (sept appels en tout) ; on ne
+  // lit ce qu'a aimé un proche, et s'il veut réapparaître, que s'il a une fiche cette semaine ; sa figurine et son prénom
+  // sont gardés une demi-heure par ce serveur ; et pas plus de huit proches lus à la fois)
+  const jour = jourParis(new Date(maintenant));
+  const listes = await Promise.all(Array.from({ length: PROCHES_ONT_AIME.jours }, (_, k) => qui(k ? jourAvant(jour, k) : jour)));
+  const aReagi = (q: string) => listes.some((x) => !x || x.has(q));
+  const l = await parPaquetsDe(
+    8,
+    [...proches].filter((h) => h !== moi.id && !cachesQ.has(qui8(h))).slice(0, 40),
+    async (h): Promise<ProcheQuiAAime> => {
+      const a = aReagi(qui8(h)) && (await reapparaitDansLesSalons(supabase, h).catch(() => false)) ? await aimeesDesJours(supabase, m, qui8(h), maintenant, qui) : null;
+      const d = a?.videos[0];
+      const [figurine, video, prenom] = await Promise.all([
+        souvenu(`fig-salles:${h}`, 30 * 60_000, () => figurineDesSalles(supabase, h)).catch(() => null),
+        d ? chercher(d.id, d.jour) : Promise.resolve(null),
+        a?.prenom ? Promise.resolve(a.prenom) : souvenu(`prenom-proche:${h}`, 30 * 60_000, () => prenomDuProche(supabase, h)),
+      ]);
+      return { cle: qui8(h), prenom, figurine: figurine?.src ?? null, n: a?.videos.length ?? 0, ...(d ? { derniere: { id: d.id, titre: video?.titre ?? "" } } : {}), le: d?.le ?? 0 };
+    },
   );
   return {
     proches: l.sort((a, b) => b.le - a.le || a.prenom.localeCompare(b.prenom, "fr")).slice(0, PROCHES_ONT_AIME.prochesMax),
   };
+}
+
+/** (pas plus de `n` à la fois : le Storage refuse quand trop de lectures partent ensemble) */
+async function parPaquetsDe<T, R>(n: number, l: T[], f: (x: T) => Promise<R>): Promise<R[]> {
+  const r: R[] = new Array(l.length);
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(n, l.length) }, async () => {
+      while (i < l.length) {
+        const k = i++;
+        r[k] = await f(l[k]);
+      }
+    }),
+  );
+  return r;
 }
 
 /** (son prénom : son compte, sinon celui de sa figurine) */

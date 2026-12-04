@@ -137,12 +137,24 @@ export async function signer(supabase: Supabase, chemin: string, secondes = 3600
 const empreinte = (b: Buffer | string) => createHash("sha1").update(b).digest("hex").slice(0, 16);
 
 export async function telecharger(supabase: Supabase, chemin: string): Promise<Buffer | null> {
-  const { data, error } = await supabase.storage.from(SEAU_FIGURINES).download(chemin);
+  let { data, error } = await supabase.storage.from(SEAU_FIGURINES).download(chemin);
+  // (🚦 4 décembre 2026 : « 429 too_many_connections / SlowDown » — le Storage demande de ralentir. On réessaie une fois,
+  // un peu plus tard, plutôt que de rendre « rien » : un fichier lu comme absent serait une fausse réponse)
+  if (error && trop(error)) {
+    await new Promise((r) => setTimeout(r, 300 + Math.random() * 400));
+    ({ data, error } = await supabase.storage.from(SEAU_FIGURINES).download(chemin));
+  }
   // (🚨 S3 : un fichier absent est normal ; le Storage en panne ne l'est pas — il est signalé, sans le chemin, qui peut
   // porter un identifiant)
   if (error && !(await lectureAbsente(error))) signaler("stockage · lecture", await panneDuStockage(error));
   // (🪶 un `….png` rangé en WebP redevient un PNG pour le serveur)
   return error || !data ? null : enPngSiBesoin(chemin, Buffer.from(await data.arrayBuffer()));
+}
+
+/** (le Storage a répondu 429 : trop de connexions en même temps) */
+function trop(e: unknown): boolean {
+  const r = (e as { originalError?: unknown } | null)?.originalError;
+  return typeof Response !== "undefined" && r instanceof Response && r.status === 429;
 }
 
 /** Ce fichier est-il dans ce dossier du seau ? (sans le télécharger) */
