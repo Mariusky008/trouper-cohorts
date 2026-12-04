@@ -2,10 +2,11 @@
 // ce qui est très long ; soit raccourcir ce temps, soit une petite animation pour montrer que ce n'est pas un bug »).
 //
 // La page `/collection` se prépare sur le serveur (ses villes, son compte) avant d'être envoyée : tant qu'elle n'était pas
-// prête, le téléphone n'avait RIEN à montrer, donc du blanc. Ce fichier est envoyé tout de suite, avant elle (le
-// découpage en flux de Next) : le fond de l'appli, son nom, et les trois points qui battent, les mêmes que ceux de
+// prête, le téléphone n'avait RIEN à montrer, donc du blanc. Ceci est envoyé tout de suite, avant elle (`page.tsx`, dans
+// un `Suspense` de la page — pas un `loading.tsx` : celui-là faisait revenir l'adresse d'avant, `?parler=`, `?salon=1`,
+// quand la page arrivait) : le fond de l'appli, son nom, et les trois points qui battent, les mêmes que ceux de
 // `ma-collection.tsx` quand elle choisit son onglet — on passe de l'un à l'autre sans saut.
-export default function OuvertureCollection() {
+export function OuvertureCollection() {
   return (
     <main className="mco" aria-busy="true" aria-label="ClikMe s’ouvre" data-ouverture-appli>
       <b className="mco-logo">
