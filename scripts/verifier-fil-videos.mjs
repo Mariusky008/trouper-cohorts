@@ -139,5 +139,15 @@ ok(Object.values(peu).flat().length === 3, "moins de quarante dans la sélection
 const filDuJour = F.ordreDesVideos({ parTheme: j40, passions: ["cuisine"], aimees: {} });
 ok(filDuJour.length === 40 && filDuJour.every((c) => tous40.some((x) => x.id === c.id)), "le fil de chacun : ces quarante, dans son ordre");
 
+// 🏅 (lot T4 de `choisir-ses-themes.md`) les vidéos de ses chaînes, de temps en temps
+const ch = (id) => ({ id, titre: id, chaine: "Son club", duree: 60, theme: "foot", raison: { sorte: "chaine", nom: "Son club" } });
+const glisse = F.glisserMesChaines(filDuJour, [ch("c1"), ch("c2"), ch(filDuJour[5].id), ch("c3"), ch("c4")]);
+const ou = glisse.map((c, i) => (c.raison.sorte === "chaine" ? i : -1)).filter((i) => i >= 0);
+ok(glisse.length === 43 && ou.join() === "2,10,18", `trois vidéos de ses chaînes au plus, en 3ᵉ puis toutes les 8 places (${ou.join()})`);
+ok(new Set(glisse.map((c) => c.id)).size === glisse.length, "… jamais une vidéo déjà dans le fil, jamais deux fois");
+ok(F.glisserMesChaines(filDuJour, []).length === 40, "sans chaîne : le fil tel quel");
+ok(F.glisserMesChaines([], [ch("c1")]).map((c) => c.id).join() === "c1", "un fil vide : la vidéo de sa chaîne quand même");
+ok(F.PHRASES_FIL_VIDEOS.deTaChaine("OM") === "⭐ OM", "« ⭐ OM » sur la carte");
+
 console.log(echecs ? `\n${echecs} échec(s).` : "\nL'ordre du fil des vidéos : tout est bon.");
 process.exit(echecs ? 1 : 0);

@@ -1748,6 +1748,12 @@ function Carte({
         <img className="fv-vignette" src={fig ? fig.vignette : vignetteYouTube(c.id)} alt="" loading="lazy" draggable={false} />
         <ApercuVideo id={c.id} morceaux={morceaux} onMorceau={fig ? setMorceau : undefined} />
         {fig && <SurLaFigurine c={c.id} v={fig} morceau={morceau} onEffacee={(id) => onEffacee?.(id)} />}
+        {/* (🏅 lot T4 de `choisir-ses-themes.md` : une vidéo d'une chaîne qu'il suit — son équipe, une idole) */}
+        {c.raison.sorte === "chaine" && (
+          <span className="fv-suivie" data-de-ma-chaine>
+            {P.deTaChaine(c.raison.nom)}
+          </span>
+        )}
         {/* (⚡ phase 1, P2 : la frise des moments sur la barre de lecture, et le bandeau des premières secondes) */}
         {(d?.frise || d?.pancartes?.length) && c.duree > 0 && <FriseDuFil id={c.id} duree={c.duree} frise={d.frise ?? null} pancartes={d.pancartes ?? []} avant={d.avant} onEclair={d.camps ? () => setEcranCamps(true) : undefined} />}
         {ecranCamps && d?.camps && (
@@ -2854,6 +2860,7 @@ export const STYLES_FIL_VIDEOS = STYLES_FIL_FIGURINES + `
 .fv-tete{display:flex;align-items:center;gap:8px;padding:0 16px 8px;font-size:12.5px;color:#C9AFC0;min-width:0}
 .fv-theme{flex:none;color:#FBF3EA;font-weight:800}
 .fv-theme::after{content:"·";margin-left:8px;color:#8a7383;font-weight:400}
+.fv-suivie{position:absolute;top:10px;left:10px;z-index:3;max-width:calc(100% - 90px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 10px;border-radius:999px;background:rgba(58,24,48,.88);border:1px solid #FF2E9A;color:#FFF4E6;font-size:12px;font-weight:800;pointer-events:none}
 .fv-raison{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fv-raison.proches{color:#F2C46B;font-weight:800}
 .fv-video{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden}

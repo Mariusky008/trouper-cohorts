@@ -163,6 +163,14 @@ export const PERSONNALITES: Record<FamilleIdoles, readonly (Idole & { styles?: r
 };
 
 export const SPORTS_MAX = 2;
+
+/** 🏅 (lot T4) Le thème d'une chaîne proposée (ses camps, au fil) : le sport, la musique, les influenceurs ; sinon `null`. */
+export function themeDeLaChaine(id: string): "foot" | "musique" | "influ" | null {
+  if (SPORTS.some((s) => s.idoles.some((i) => i.chaine === id)) || PERSONNALITES.Sportifs.some((i) => i.chaine === id)) return "foot";
+  if (PERSONNALITES.Artistes.some((i) => i.chaine === id)) return "musique";
+  if (PERSONNALITES.Créateurs.some((i) => i.chaine === id)) return "influ";
+  return null;
+}
 export const sportDe = (cle: unknown) => SPORTS.find((s) => s.cle === cle);
 
 /** Les artistes, ceux de ses styles d'abord (l'ordre de la liste sinon). */

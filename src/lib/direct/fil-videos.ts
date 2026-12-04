@@ -47,7 +47,7 @@ export type VideoDuFil = {
 };
 
 /** Pourquoi elle est là : « Léa a réagi », « Pour toi : ⚽ Foot », « Tendance aujourd'hui ». */
-export type RaisonCarte = { sorte: "proches"; prenoms: string[] } | { sorte: "passion" } | { sorte: "tendance" };
+export type RaisonCarte = { sorte: "proches"; prenoms: string[] } | { sorte: "passion" } | { sorte: "tendance" } | { sorte: "chaine"; nom: string };
 
 export type CarteVideo = VideoDuFil & { theme: IdTheme; raison: RaisonCarte };
 
@@ -243,6 +243,9 @@ export const FIL_VIDEOS = {
   places: 8,
   /** les mots montrés sur la vidéo, à leur seconde */
   motsMontres: 30,
+  /** 🏅 (lot T4 de `choisir-ses-themes.md`) les vidéos de ses chaînes (son équipe, ses idoles), en plus des 40 du jour :
+   *  la première en 3ᵉ position, puis une toutes les 7 cartes, 3 au plus */
+  chaines: { premiere: 2, ecart: 7, max: 3 },
 } as const;
 
 /**
@@ -294,6 +297,19 @@ export function ordreDesVideos(o: { parTheme: Partial<Record<IdTheme, VideoDuFil
     fil.push(l.splice(i, 1)[0]);
   }
   return fil;
+}
+
+/**
+ * 🏅 (lot T4 de `choisir-ses-themes.md`, 4 décembre 2026) Les vidéos de ses chaînes (son équipe, son joueur, ses idoles)
+ * glissées dans son fil, de temps en temps : la première à `premiere`, puis une toutes les `ecart` cartes, `max` au plus,
+ * jamais une vidéo déjà dans le fil. Pur (essayé par `scripts/verifier-fil-videos.mjs`).
+ */
+export function glisserMesChaines(fil: CarteVideo[], miennes: CarteVideo[], o: { premiere: number; ecart: number; max: number } = FIL_VIDEOS.chaines): CarteVideo[] {
+  const deja = new Set(fil.map((c) => c.id));
+  const aGlisser = miennes.filter((c) => !deja.has(c.id) && Boolean(deja.add(c.id))).slice(0, o.max);
+  const l = [...fil];
+  aGlisser.forEach((c, k) => l.splice(Math.min(l.length, o.premiere + k * (o.ecart + 1)), 0, c));
+  return l;
 }
 
 /**
@@ -419,6 +435,8 @@ export const PHRASES_FIL_VIDEOS = {
     return t ? `Pour toi : ${t.e} ${t.nom}` : "Pour toi";
   },
   tendance: "Tendance aujourd’hui",
+  /** 🏅 (lot T4) une vidéo d'une chaîne qu'il suit (son équipe, son joueur, une idole) */
+  deTaChaine: (nom: string) => `⭐ ${nom}`,
   dis: "Dis un mot sur cette vidéo…",
   envoyer: "Envoyer",
   plusGrand: "⤢ Plus grand",
