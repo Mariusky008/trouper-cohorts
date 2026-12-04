@@ -79,6 +79,22 @@ function typeVideo(): string {
   return types.find((t) => MediaRecorder.isTypeSupported?.(t)) ?? "";
 }
 
+/** 😂 les expressions qu'on touche pendant qu'on filme, et ce qu'elles font aux morceaux de son visage (ses vraies têtes) */
+const EXPRESSIONS_TOUCHEES: { e: ExpressionVisage; emoji: string; nom: string; ms: number }[] = [
+  { e: "rire", emoji: "😂", nom: "Rire", ms: 2600 },
+  { e: "sourire", emoji: "🙂", nom: "Sourire", ms: 3000 },
+  { e: "surprise", emoji: "😮", nom: "Surpris", ms: 2000 },
+  { e: "bof", emoji: "😑", nom: "Bof", ms: 2500 },
+  { e: "grimace", emoji: "😜", nom: "Grimace", ms: 2000 },
+];
+const FORMES_EXPRESSION: Record<ExpressionVisage, Record<string, number>> = {
+  rire: { mouthSmileLeft: 1, mouthSmileRight: 1, jawOpen: 0.55, eyeBlinkLeft: 0.5, eyeBlinkRight: 0.5, browInnerUp: 0.5 },
+  sourire: { mouthSmileLeft: 0.85, mouthSmileRight: 0.85 },
+  surprise: { jawOpen: 0.6, mouthFunnel: 0.6, browInnerUp: 1, browOuterUpLeft: 1, browOuterUpRight: 1 },
+  bof: { browDownLeft: 0.7, browDownRight: 0.7, mouthPucker: 0.3 },
+  grimace: { eyeBlinkLeft: 1, eyeBlinkRight: 0, mouthStretchLeft: 0.8, mouthStretchRight: 0.8 },
+};
+
 /** 🤏 sa taille dans le lieu filmé : au départ, puis entre ces deux bornes (1 : la hauteur d'avant, en plan large) */
 const REGLAGE_TAILLE_DEPART = 0.72;
 const REGLAGE_TAILLE_MIN = 0.25;
@@ -152,6 +168,13 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
    */
   const reglage = useRef({ x: 0, y: 0, s: REGLAGE_TAILLE_DEPART });
   const [reglee, setReglee] = useState(false);
+  /**
+   * 😂 (4 décembre 2026, le propriétaire : « mes yeux bougent et ma bouche, mais rien d'autre ; aucune expression, pas de
+   * rire quand je ris ») la caméra de derrière ne voit pas son visage : il touche une expression pendant qu'il filme, sa
+   * figurine la prend quelques secondes (les morceaux de son visage animé, assise comme debout)
+   */
+  const exprTouchee = useRef<{ e: ExpressionVisage; jusqua: number } | null>(null);
+  const [exprVue, setExprVue] = useState<ExpressionVisage | null>(null);
   /** (« ＋ Créer » : la figurine se règle au doigt, la caméra s'ouvre au plus large) */
   const creerRef = useRef(Boolean(publication));
   const touches = useRef(new Map<number, { x: number; y: number }>());
@@ -371,6 +394,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     rien.width = 1;
     rien.height = 1;
     let clin = 2;
+    let energie = 0;
     let pointsVus: [number, number][] | null = null;
     const place = { x: W / 2, y: H * 0.35, d: 0, fh: 0 };
 
@@ -534,7 +558,12 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       const voix = micro.rms;
       const ouvrir = !perdu && ((!filme && bouche > 0.14) || voix > 0.045);
       // (les morceaux du visage : leurs poids voulus, rejoints en douceur entre deux lectures — les yeux plus vite)
-      const voulus = perdu ? {} : poidsDuVisage(filme ? { eyeBlinkLeft: cligne, eyeBlinkRight: cligne } : formes, Math.max(0, Math.min(1, (voix - 0.012) / 0.09)), micro.clair);
+      // (😂 l'expression touchée, tant qu'elle dure)
+      const ex = exprTouchee.current && maintenant < exprTouchee.current.jusqua ? exprTouchee.current.e : null;
+      const formesFilmees = { eyeBlinkLeft: cligne, eyeBlinkRight: cligne, ...(ex ? FORMES_EXPRESSION[ex] : {}) };
+      const voulus = perdu ? {} : poidsDuVisage(filme ? formesFilmees : formes, Math.max(0, Math.min(1, (voix - 0.012) / 0.09)), micro.clair);
+      // (🕺 son corps bouge avec sa voix : plus il parle fort, plus il se balance — et il sautille quand il rit)
+      energie = vers(energie, Math.max(0, Math.min(1, (voix - 0.01) / 0.08)), voix > energie ? 0.3 : 0.06);
       for (const k of Object.keys({ ...voulus, ...poids }) as Couche[]) {
         const rapide = k === "yeux" || k === "clin-g" || k === "clin-d";
         poids[k] = vers(poids[k] ?? 0, voulus[k] ?? 0, rapide ? 0.7 : 0.4);
@@ -591,9 +620,16 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             // (🤏 « ＋ Créer » : en entier, à la taille et à la place qu'il a choisies)
             const r = reglage.current;
             const [ax, ay] = [W / 2, H * 0.97];
+            const exNow = exprTouchee.current && maintenant < exprTouchee.current.jusqua ? exprTouchee.current.e : null;
+            const rit = exNow === "rire";
+            const balance = Math.sin(t * 1.3) * (0.012 + 0.05 * energie) + (rit ? Math.sin(t * 17) * 0.02 : 0);
+            const saut = (Math.abs(Math.sin(t * 5.5)) * energie * 16 + (rit ? Math.abs(Math.sin(t * 11)) * 14 : 0)) * r.s;
+            const glisse = Math.sin(t * 0.8) * (3 + 10 * energie) * r.s;
+            const souffleCorps = 1 + Math.sin(t * 2.1) * 0.008 + (exNow === "surprise" ? 0.03 : 0);
             ctx.save();
-            ctx.translate(ax + r.x, ay + r.y);
-            ctx.scale(r.s, r.s);
+            ctx.translate(ax + r.x + glisse, ay + r.y - saut);
+            ctx.rotate(balance);
+            ctx.scale(r.s * souffleCorps, r.s * souffleCorps);
             ctx.translate(-ax, -ay);
             poser(tete, roulis, posture, "large");
             ctx.restore();
@@ -1003,6 +1039,27 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
           onPointerUp={(e) => toucherFigurine.haut(e)}
           onPointerCancel={(e) => toucherFigurine.haut(e)}
         />
+        {publication && lieu === "lieu" && etat === "on" && !film && fig.genre === "vivante" && (
+          <div className="ev-expressions" role="group" aria-label="Les expressions de ta figurine" data-expressions-creer>
+            {EXPRESSIONS_TOUCHEES.map((x) => (
+              <button
+                key={x.e}
+                type="button"
+                aria-label={x.nom}
+                aria-pressed={exprVue === x.e}
+                data-expression={x.e}
+                onClick={() => {
+                  const fin = performance.now() + x.ms;
+                  exprTouchee.current = { e: x.e, jusqua: fin };
+                  setExprVue(x.e);
+                  window.setTimeout(() => setExprVue((v) => (v === x.e && exprTouchee.current?.jusqua === fin ? null : v)), x.ms);
+                }}
+              >
+                {x.emoji}
+              </button>
+            ))}
+          </div>
+        )}
         {publication && lieu === "lieu" && etat === "on" && !film && !enreg && !reglee && (
           <p className="ev-conseil-reglage" data-conseil-reglage>
             🤏 Pince ta figurine pour l’agrandir ou la rapetisser, glisse-la pour la placer
@@ -1190,6 +1247,10 @@ const STYLES = `
 .ev-scene{position:relative;height:100%;max-height:100dvh;aspect-ratio:9/16;max-width:100vw;overflow:hidden;background:#14121a}
 .ev-toile{position:absolute;inset:0;width:100%;height:100%}
 .ev-toile-reglable{touch-action:none;cursor:grab}
+.ev-expressions{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:3}
+.ev-expressions button{width:48px;height:48px;border:0;border-radius:50%;background:rgba(0,0,0,.5);font-size:24px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.ev-expressions button:active{transform:scale(.88)}
+.ev-expressions button[aria-pressed="true"]{background:#FF2E9A;box-shadow:0 0 0 3px rgba(255,255,255,.85)}
 .ev-conseil-reglage{position:absolute;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:86%;margin:0;padding:8px 13px;border-radius:999px;background:rgba(0,0,0,.6);font-size:13px;font-weight:700;text-align:center;pointer-events:none}
 .ev-cam{position:absolute;right:10px;top:54px;width:1px;height:1px;opacity:.01;pointer-events:none;transform:scaleX(-1);object-fit:cover;border-radius:14px}
 .ev-cam-vue{width:72px;height:96px;opacity:1;box-shadow:0 0 0 2px #fff4e6}
