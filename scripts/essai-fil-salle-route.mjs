@@ -51,7 +51,7 @@ await json(`${LEA.id}/proches.json`, { ids: [HUGO.id] });
 await json(`${HUGO.id}/proches.json`, { ids: [LEA.id] });
 const V = "fsHumo00001";
 const v = (id, vues) => ({ id, titre: `La vidéo ${id}`, chaine: "La chaîne d’essai", duree: 150, publiee: maintenant, vues });
-for (const t of ["foot", "series", "musique", "jeux", "tele", "humour", "cuisine", "mode", "manga", "animaux", "revisions", "parents"]) {
+for (const t of ["influ", "foot", "musique", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "cuisine", "sciences", "livres", "animaux", "revisions", "parents"]) {
   await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: t === "humour" ? [v(V, 5000), v("fsHumo00002", 4000)] : [], le: maintenant });
   if (t !== "parents") await json(`decouvrir/selection/${jour}/${t}-jeunes.json`, { jour, theme: t, jeunes: true, videos: t === "humour" ? [v("fsJeun00001", 10)] : [], le: maintenant });
 }

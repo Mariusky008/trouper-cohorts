@@ -2,7 +2,7 @@
 // sur un iPhone, contre le faux Supabase.
 //
 // Zoé (le foot) a ouvert sa pièce à ceux qui aiment ce qu'elle aime. Léa (le foot aussi) glisse dans son fil : la maison
-// de Zoé (« ⚽ Foot et sport, comme toi », « Chez Zoé », sa pièce, sa figurine). « 👋 Lui faire coucou » : « Ta figurine
+// de Zoé (« 🏅 Sport, comme toi », « Chez Zoé », sa pièce, sa figurine). « 👋 Lui faire coucou » : « Ta figurine
 // est chez Zoé ». Chez Zoé (Ma maison, l'adresse d'essai `/univers/maison`) : la figurine de Léa est dans sa pièce,
 // « 👋 Coucou ! », et la carte « Léa te fait coucou » ; « 👋 Lui répondre » : la figurine s'en va. Léa revient : « 👋 Zoé
 // t'a répondu ! ». « 🚪 Frapper à sa porte » ouvre sa maison. Sam a frappé chez Léa : en haut du fil, « 🚪 Sam a frappé à
@@ -104,20 +104,20 @@ await lea.goto(`${BASE}/collection?fil=pieces&v=${Date.now()}#decouvrir`, { wait
 await fermerPablito(lea, "#o-decouvrir");
 const chez = lea.locator('#o-decouvrir [data-piece="maison"]');
 ok(await attendre(lea, async () => (await chez.count()) === 1, 45000), "dans le fil de Léa : la maison de Zoé");
-ok((await texte(chez.locator(".fd-etiquette"))) === "⚽ Foot et sport, comme toi" && (await texte(chez.locator("h2"))) === "Chez Zoé", `« ⚽ Foot et sport, comme toi », « Chez Zoé » (${await texte(chez.locator(".fd-etiquette"))})`);
-ok(/Vous aimez tous les deux : foot/.test(await texte(chez.locator(".fd-bas p"))), "« Vous aimez tous les deux : foot »");
+ok((await texte(chez.locator(".fd-etiquette"))) === "🏅 Sport, comme toi" && (await texte(chez.locator("h2"))) === "Chez Zoé", `« 🏅 Sport, comme toi », « Chez Zoé » (${await texte(chez.locator(".fd-etiquette"))})`);
+ok(/Vous aimez tous les deux : sport/.test(await texte(chez.locator(".fd-bas p"))), "« Vous aimez tous les deux : sport »");
 const surprise = lea.locator("[data-surprise]");
 ok((await surprise.getAttribute("data-surprise")) === "toc" && (await texte(surprise)) === "🚪 Sam a frappé à ta porte", "en haut : « 🚪 Sam a frappé à ta porte »");
 // (☀️ « Quoi de neuf ? », 26 novembre 2026 : sans proche qui a dit son humeur, ceux qui aiment ce qu'elle aime)
 const qdn = lea.locator("#o-decouvrir [data-quoi-de-neuf]");
-ok((await qdn.count()) === 1 && /Ils aiment ce que tu aimes/.test(await texte(qdn.locator(".qn-tete small"))) && (await texte(qdn.locator("[data-carte] .qn-nom"))) === "Zoé" && (await texte(qdn.locator("[data-carte] .qn-passion"))) === "⚽ Foot, comme toi", "en haut, « Quoi de neuf ? » : Zoé, « ⚽ Foot, comme toi »");
+ok((await qdn.count()) === 1 && /Ils aiment ce que tu aimes/.test(await texte(qdn.locator(".qn-tete small"))) && (await texte(qdn.locator("[data-carte] .qn-nom"))) === "Zoé" && (await texte(qdn.locator("[data-carte] .qn-passion"))) === "🏅 Sport, comme toi", "en haut, « Quoi de neuf ? » : Zoé, « 🏅 Sport, comme toi »");
 const sp = await surprise.boundingBox();
 const titre = await qdn.locator(".qn-tete").boundingBox();
 ok(sp && titre && sp.y + sp.height <= titre.y + 1, "… sous la pastille de la surprise, sans la cacher");
 await qdn.locator("[data-carte]").click();
 const histoire = lea.locator("[data-histoire]");
-ok(await attendre(lea, async () => (await histoire.count()) === 1) && (await histoire.locator("[data-geste]").allInnerTexts()).map((x) => x.replace(/\s+/g, " ").trim()).join("|") === "👋 Coucou|⚽ Allez !|😂 Je ris|👏 Bravo" && ((await histoire.locator("[data-frapper-histoire]").getAttribute("href")) ?? "").startsWith("/univers/chez/"), "toucher Zoé : sa figurine en grand, quatre gestes (👋, « ⚽ Allez ! », 😂, 👏), « Frapper à sa porte »");
-ok((await histoire.locator("[data-salon-passion]").getAttribute("href")) === "/univers/salons?theme=foot" && /Le salon du foot/.test(await texte(histoire.locator("[data-salon-passion]"))), `… et le salon de leur passion (« ${await texte(histoire.locator("[data-salon-passion]"))} »)`);
+ok(await attendre(lea, async () => (await histoire.count()) === 1) && (await histoire.locator("[data-geste]").allInnerTexts()).map((x) => x.replace(/\s+/g, " ").trim()).join("|") === "👋 Coucou|🏅 Allez !|😂 Je ris|👏 Bravo" && ((await histoire.locator("[data-frapper-histoire]").getAttribute("href")) ?? "").startsWith("/univers/chez/"), "toucher Zoé : sa figurine en grand, quatre gestes (👋, « 🏅 Allez ! », 😂, 👏), « Frapper à sa porte »");
+ok((await histoire.locator("[data-salon-passion]").getAttribute("href")) === "/univers/salons?theme=foot" && /Le salon du sport/.test(await texte(histoire.locator("[data-salon-passion]"))), `… et le salon de leur passion (« ${await texte(histoire.locator("[data-salon-passion]"))} »)`);
 await histoire.locator('[data-geste="coucou"]').click();
 ok(await attendre(lea, async () => /C’est parti : Zoé va voir ta figurine/.test(await texte(histoire.locator("[data-geste-parti]")))), "👋 : sa figurine part chez Zoé");
 await histoire.locator('[data-geste="bravo"]').click();

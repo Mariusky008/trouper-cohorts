@@ -102,7 +102,7 @@ const f1 = await fil(LEA);
 const m1 = maisonsDu(f1);
 ok(m1.map((m) => m.prenom).join() === "Paul,Zoé", `les maisons de ceux qui aiment ce qu'elle aime, les plus récentes d'abord : ${m1.map((m) => m.prenom).join()} — pas Max (rien en commun), ni Sam (son proche), ni Noé (15 ans)`);
 const chezZoe = m1.find((m) => m.prenom === "Zoé");
-ok(chezZoe?.passion?.e === "⚽" && chezZoe.passion.court === "foot" && m1.find((m) => m.prenom === "Paul")?.passion?.court === "cuisine", "… la passion en commun : le foot avec Zoé, la cuisine avec Paul");
+ok(chezZoe?.passion?.e === "🏅" && chezZoe.passion.court === "sport" && m1.find((m) => m.prenom === "Paul")?.passion?.court === "cuisine", "… la passion en commun : le sport avec Zoé, la cuisine avec Paul");
 ok(/^\/api\/direct\/salon\/fichier\//.test(chezZoe?.image ?? "") && Boolean(chezZoe?.figurine?.tete) && /^[a-f0-9]{16}$/.test(chezZoe?.cle ?? "") && !chezZoe?.coucou, "… sa pièce, sa figurine, sa clé ; pas encore de coucou");
 ok(!JSON.stringify(f1).includes(ZOE.id) && !JSON.stringify(f1).includes(PAUL.id), "… leurs comptes ne sont jamais montrés");
 

@@ -54,7 +54,7 @@ const SEL = {
   humour: [v("fvHumo00001", 5000), v("fvHumo00002", 4000)],
   musique: [v("fvMusi00001", 8000)],
 };
-for (const t of ["foot", "series", "musique", "jeux", "tele", "humour", "cuisine", "mode", "manga", "animaux", "revisions", "parents"]) await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: SEL[t] ?? [], le: maintenant });
+for (const t of ["influ", "foot", "musique", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "cuisine", "sciences", "livres", "animaux", "revisions", "parents"]) await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: SEL[t] ?? [], le: maintenant });
 
 // (avant Léa : Hugo réagit à 0:01, Zoé dit un mot à 0:01,5 — par les routes, comme sur leur téléphone)
 const ROUTE = "/api/direct/fil-videos";

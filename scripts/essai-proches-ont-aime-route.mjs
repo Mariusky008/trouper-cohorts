@@ -58,7 +58,7 @@ const v = (id, titre) => ({ id, titre, chaine: "La chaîne d’essai", duree: 15
 const AUJ = "paAujo00001";
 const AUJ2 = "paAujo00002";
 const VIEILLE = "paVieu00001";
-for (const t of ["foot", "series", "musique", "jeux", "tele", "humour", "cuisine", "mode", "manga", "animaux", "revisions", "parents"]) {
+for (const t of ["influ", "foot", "musique", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "cuisine", "sciences", "livres", "animaux", "revisions", "parents"]) {
   await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: t === "humour" ? [v(AUJ, "Le chat et le piano"), v(AUJ2, "La chute")] : [], le: maintenant });
   await json(`decouvrir/selection/${ilYA3}/${t}.json`, { jour: ilYA3, theme: t, jeunes: false, videos: t === "cuisine" ? [v(VIEILLE, "La tarte ratée")] : [], le: maintenant });
 }

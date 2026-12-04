@@ -258,7 +258,7 @@ await ben.locator(".so-fermer").click();
 // la fiche d'Ana : ses passions, sa maison, « Ajouter en proche »
 await ben.locator(`.so-fig[data-q="${A}"]`).click();
 const fiche = ben.locator(".so-feuille");
-ok(await attendre(ben, async () => /Ses passions/.test(await texte(fiche.locator("[data-passions]"))) && /foot/.test(await texte(fiche.locator("[data-passions]")))), `sa fiche : ses passions (${await texte(fiche.locator("[data-passions]"))})`);
+ok(await attendre(ben, async () => /Ses passions/.test(await texte(fiche.locator("[data-passions]"))) && /sport/.test(await texte(fiche.locator("[data-passions]")))), `sa fiche : ses passions (${await texte(fiche.locator("[data-passions]"))})`);
 ok(/^\/univers\/chez\/[0-9a-f]{16}$/.test((await fiche.locator("[data-voir-maison]").getAttribute("href")) ?? ""), "« 🏠 Voir sa maison » (ouverte à tous)");
 await ben.screenshot({ path: `${D}/salons-seance-6-fiche.png` });
 await fiche.locator("[data-ajouter-proche]").click();
@@ -271,7 +271,7 @@ const ana = await ouvrir(ANA);
 await ana.goto(`${BASE}/collection?v=${Date.now()}#salons`, { waitUntil: "domcontentloaded" });
 await fermerPablito(ana, "#o-salons");
 const demande = ana.locator("#o-salons [data-demande]");
-ok(await attendre(ana, async () => /Ben \(Le salon du foot\) veut t’ajouter en proche/.test(await texte(demande)), 45000), "Découvrir d'Ana : « 👯 Ben (Le salon du foot) veut t'ajouter en proche »");
+ok(await attendre(ana, async () => /Ben \(Le salon du sport\) veut t’ajouter en proche/.test(await texte(demande)), 45000), "Découvrir d'Ana : « 👯 Ben (Le salon du sport) veut t'ajouter en proche »");
 await demande.locator("[data-accepter]").click();
 ok(await attendre(ana, async () => /Ben et toi êtes proches/.test(await texte(ana.locator("[data-note-attente]"))) && (await ana.locator("#o-salons [data-demande]").count()) === 0, 8000), "« Accepter » : « Ben et toi êtes proches »");
 await ana.goto(`${BASE}/univers/maison`, { waitUntil: "domcontentloaded" });

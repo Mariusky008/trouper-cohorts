@@ -2,7 +2,7 @@
 // contre le faux Supabase (jamais la vraie base).
 //
 // Sur « Le chat et le piano » (humour) : « Ça t’a fait rire ? ». Léa et Sam rient, Hugo trouve ça pas drôle ; Zoé voit
-// les têtes, jamais un chiffre. Sam change d'avis. Une vidéo de séries n'a pas de camps (jamais inventés).
+// les têtes, jamais un chiffre. Sam change d'avis. Une vidéo de séries a sa question à elle ; hors du fil, pas de camps.
 import sharp from "sharp";
 
 const F = "http://127.0.0.1:54321/rest/v1";
@@ -45,7 +45,7 @@ for (const x of GENS) {
 const v = (id, titre) => ({ id, titre, chaine: "La chaîne d’essai", duree: 150, publiee: maintenant, vues: 1000 });
 const VID = "cAmpsVid001";
 const SERIE = "cAmpsSer001";
-for (const t of ["foot", "series", "musique", "jeux", "tele", "humour", "cuisine", "mode", "manga", "animaux", "revisions", "parents"])
+for (const t of ["influ", "foot", "musique", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "cuisine", "sciences", "livres", "animaux", "revisions", "parents"])
   await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: t === "humour" ? [v(VID, "Le chat et le piano")] : t === "series" ? [v(SERIE, "La bande-annonce")] : [], le: maintenant });
 
 const appel = async (x, chemin, corps) => {
@@ -60,8 +60,8 @@ const camps = async (x, id) => (await appel(x, `${ROUTE}?video=${id}`)).details?
 
 const c0 = await camps(ZOE, VID);
 ok(c0?.question === "Ça t’a fait rire ?" && c0.cotes[0].texte === "Ça m’a fait rire" && c0.cotes.every((x) => x.qui.length === 0) && !c0.mien, "personne n'a choisi : la question du thème, deux camps vides");
-ok((await camps(ZOE, SERIE)) === undefined, "une vidéo de séries : pas de camps");
-ok((await camp(LEA, SERIE, 1)).statut === 404, "… on ne peut pas y en choisir");
+ok((await camps(ZOE, SERIE))?.question === "Ça vaut le coup ?", "une vidéo de séries : sa question à elle (« Ça vaut le coup ? »)");
+ok((await camp(LEA, "zzzzzzzzzzz", 1)).statut === 404, "une vidéo hors du fil : on ne peut pas y choisir de camp");
 ok((await camp(LEA, VID, 3)).statut === 400, "un camp qui n'existe pas : refusé");
 
 ok((await camp(LEA, VID, 1)).statut === 200, "Léa : 😂 Ça m’a fait rire");

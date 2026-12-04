@@ -160,7 +160,7 @@ const salonFoot = "foot-1";
 // (🛋️ lot S5 : assis au salon = une ligne de `clik_salle_presence`)
 await semer("clik_salle_presence", [{ lieu: `decouvrir/salons/adultes/${salonFoot}`, q: SAM.q, h: SAM.id, regarde_le: Date.now(), dedans_le: Date.now(), fiche: { q: SAM.q, h: SAM.id, prenom: "Sam", place: 0 } }]);
 const e4 = await ecrire(SAM, { action: "publier", id: V, texte: "Quel but !", accord: true, salon: salonFoot });
-ok(e4.statut === 200 && /salon du foot/.test(e4.ecrit?.de ?? ""), `écrit depuis le salon ouvert où il est assis : « ${e4.ecrit?.de} »`);
+ok(e4.statut === 200 && /salon du sport/.test(e4.ecrit?.de ?? ""), `écrit depuis le salon ouvert où il est assis : « ${e4.ecrit?.de} »`);
 const l2 = await ouvrir(LEA, V);
 const ecritsL = (l2.discussion?.ecrits ?? []).map((e) => e.texte);
 ok(ecritsL.length === 4, `Léa voit les quatre mots écrits (${ecritsL.length})`);

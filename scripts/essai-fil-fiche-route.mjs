@@ -61,7 +61,7 @@ await json(`${HUGO.id}/bonjour.json`, { chemin: `${HUGO.id}/bonjour/170000000000
 await json(`${ZOE.id}/ma-piece/visibilite.json`, { v: "proches" });
 const V = "f7Humo00001";
 const v = (id, vues) => ({ id, titre: `La vidéo ${id}`, chaine: "La chaîne d’essai", duree: 150, publiee: maintenant, vues });
-for (const t of ["foot", "series", "musique", "jeux", "tele", "humour", "cuisine", "mode", "manga", "animaux", "revisions", "parents"]) {
+for (const t of ["influ", "foot", "musique", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "cuisine", "sciences", "livres", "animaux", "revisions", "parents"]) {
   await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: t === "humour" ? [v(V, 5000)] : [], le: maintenant });
 }
 // (Sam l'a vue ce matin : sa réaction à sa seconde, dans la mémoire des salons)

@@ -2,7 +2,7 @@
 // D1 de Découvrir, `docs/univers/decouvrir.md` section 15), PAR LES ROUTES — contre le faux Supabase et le faux YouTube
 // (jamais la vraie base, jamais Google).
 //
-// La nuit passe (la sélection du lot D0). Léa (adulte : le foot, la cuisine, les animaux) : ses vidéos, celles de ses
+// La nuit passe (la sélection du lot D0). Léa (adulte : le foot, la cuisine, l'humour) : ses vidéos, celles de ses
 // trois passions, mêlées (les trois thèmes dès les trois premières), sans doublon, quarante au plus. Vue jusqu'au bout :
 // elle ne revient plus, son thème monte ; passée avant 15 s : il descend ; illisible : rien ne bouge. Le foot très
 // regardé revient plus souvent, sans faire disparaître les autres. 📌 Garder : elle va chez elle (un clip, son lien) ;
@@ -59,7 +59,7 @@ await json(`${SAM.id}/proches.json`, { ids: [LEA.id] });
 await json(`${MAX.id}/proches.json`, { ids: [LEA.id] });
 await json(`${LEA.id}/majeur.json`, { age: 34, adulte: true, le: maintenant });
 await json(`${NOE.id}/majeur.json`, { age: 15, adulte: false, le: maintenant });
-await json(`${LEA.id}/passions.json`, { passions: ["foot", "cuisine", "animaux"], poids: {}, le: maintenant });
+await json(`${LEA.id}/passions.json`, { passions: ["foot", "cuisine", "humour"], poids: {}, le: maintenant });
 await json(`${NOE.id}/passions.json`, { passions: ["foot", "parents", "manga"], poids: {}, le: maintenant });
 
 const voir = async (x) => {
@@ -78,13 +78,13 @@ ok((await voir(ZOE)).tele?.passions?.length === 0, "sans passions : rien (« Tes
 
 // ═══ LA NUIT PASSE ═══
 const nuit = await (await fetch(`${BASE}/api/cron/decouvrir-selection`)).json();
-ok(nuit.faites?.length === 23, `la nuit est passée (${nuit.faites?.length} sélections)`);
+ok(nuit.faites?.length === 31, `la nuit est passée (${nuit.faites?.length} sélections)`);
 
 // ═══ CE QUI ATTEND LÉA ═══
 const t1 = (await voir(LEA)).tele;
 const v1 = t1?.videos ?? [];
-ok(t1?.passions?.join() === "foot,cuisine,animaux", "ses trois passions");
-ok(v1.length === 40 && v1.every((v) => ["foot", "cuisine", "animaux"].includes(v.theme)) && new Set(v1.map((v) => v.id)).size === v1.length, `quarante vidéos de ses passions, sans doublon (${v1.length})`);
+ok(t1?.passions?.join() === "foot,cuisine,humour", "ses trois passions");
+ok(v1.length === 40 && v1.every((v) => ["foot", "cuisine", "humour"].includes(v.theme)) && new Set(v1.map((v) => v.id)).size === v1.length, `quarante vidéos de ses passions, sans doublon (${v1.length})`);
 ok(new Set(v1.slice(0, 3).map((v) => v.theme)).size === 3, `mêlées : les trois thèmes dès les trois premières (${v1.slice(0, 3).map((v) => v.theme).join(", ")})`);
 ok(v1.every((v) => /^[A-Za-z0-9_-]{11}$/.test(v.id) && v.titre && v.chaine && v.duree >= 30), "chacune : son identifiant YouTube, son titre, sa chaîne, sa durée");
 ok(t1.vuesAujourdhui === 0 && !t1.vide, "rien de vu aujourd'hui");
@@ -96,14 +96,14 @@ const t2 = (await voir(LEA)).tele;
 ok(!t2.videos.some((v) => v.id === a.id) && t2.vuesAujourdhui === 1 && (await poids(LEA))[a.theme] === 1, `elle ne revient plus ; son thème monte (${a.theme} : ${(await poids(LEA))[a.theme]})`);
 await poster(LEA, { action: "vue", id: b.id, secondes: 4 });
 ok((await poids(LEA))[b.theme] === -1, `passée avant 15 s : son thème descend (${b.theme} : ${(await poids(LEA))[b.theme]})`);
-const c = t2.videos.find((v) => v.id !== b.id && v.theme === "animaux");
-const avantC = (await poids(LEA)).animaux ?? 0;
+const c = t2.videos.find((v) => v.id !== b.id && v.theme === "humour");
+const avantC = (await poids(LEA)).humour ?? 0;
 await poster(LEA, { action: "vue", id: c.id, illisible: true, secondes: 0 });
-ok(((await poids(LEA)).animaux ?? 0) === avantC && !(await voir(LEA)).tele.videos.some((v) => v.id === c.id), "illisible : elle part, rien ne bouge");
+ok(((await poids(LEA)).humour ?? 0) === avantC && !(await voir(LEA)).tele.videos.some((v) => v.id === c.id), "illisible : elle part, rien ne bouge");
 ok((await poster(LEA, { action: "vue", id: "AbCdEfGhIjK" })).statut === 404, "une vidéo qui n'est pas à sa télé : 404");
 
 // ═══ LE FOOT TRÈS REGARDÉ REVIENT PLUS SOUVENT ═══
-await json(`${LEA.id}/passions.json`, { passions: ["foot", "cuisine", "animaux"], poids: { foot: 12 }, le: maintenant });
+await json(`${LEA.id}/passions.json`, { passions: ["foot", "cuisine", "humour"], poids: { foot: 12 }, le: maintenant });
 const dix = (await voir(LEA)).tele.videos.slice(0, 10);
 const foot = dix.filter((v) => v.theme === "foot").length;
 ok(foot >= 5 && dix.some((v) => v.theme !== "foot"), `le foot très regardé : ${foot} sur les dix premières, les autres restent`);

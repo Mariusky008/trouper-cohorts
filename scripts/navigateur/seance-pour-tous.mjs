@@ -71,7 +71,7 @@ await json(`${LEA.id}/proches.json`, { ids: [SAM.id] });
 await json(`${SAM.id}/proches.json`, { ids: [LEA.id] });
 await poserPiece(deposer, "salon", { le: maintenant });
 const nuit = await (await fetch(`${BASE}/api/cron/decouvrir-selection`)).json();
-ok(nuit.faites?.length === 23, "la nuit est passée");
+ok(nuit.faites?.length === 31, "la nuit est passée");
 
 const appelTele = async (x, corps, q = "") => {
   const r = await fetch(`${BASE}/api/direct/tele-du-jour${q}`, corps ? { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${x.jeton}` }, body: JSON.stringify(corps) } : { headers: { cookie: `clikme_habitant=${x.jeton}` } });

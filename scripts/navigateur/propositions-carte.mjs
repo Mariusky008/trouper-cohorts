@@ -85,7 +85,7 @@ const ecran = await carte.locator(".mg-ecran").boundingBox();
 const largeur = await carte.boundingBox();
 ok(ecran && largeur && ecran.width >= largeur.width - 2 && Math.abs(ecran.height - (ecran.width * 9) / 16) < 3, `la vidéo en grand : toute la largeur, en 16:9 (${Math.round(ecran?.width ?? 0)} × ${Math.round(ecran?.height ?? 0)})`);
 ok(/i\.ytimg\.com/.test((await carte.locator(".mg-ecran").getAttribute("style")) ?? "") && (await texte(carte.locator(".mg-ecran-titre"))) === V.titre, "… sa vignette, son titre");
-ok(/^🕘 Ce soir|^🕘 Aujourd|^🕘 Demain/.test(await texte(carte.locator(".mg-ecran-quand"))) && /Foot/.test(await texte(carte.locator(".mg-ecran-theme"))), `l'heure et la passion posées dessus (« ${await texte(carte.locator(".mg-ecran-quand"))} », « ${await texte(carte.locator(".mg-ecran-theme"))} »)`);
+ok(/^🕘 Ce soir|^🕘 Aujourd|^🕘 Demain/.test(await texte(carte.locator(".mg-ecran-quand"))) && /Sport/.test(await texte(carte.locator(".mg-ecran-theme"))), `l'heure et la passion posées dessus (« ${await texte(carte.locator(".mg-ecran-quand"))} », « ${await texte(carte.locator(".mg-ecran-theme"))} »)`);
 ok(/Proposé par Léa/.test(await texte(carte.locator(".mg-bulle"))) && /On la regarde ensemble \?/.test(await texte(carte.locator(".mg-bulle"))), "le mot de Léa dans une bulle");
 ok((await carte.locator(".mg-siege").count()) === 8 && (await carte.locator(".mg-siege .mg-siege-tete").count()) === 1 && (await carte.locator(".mg-siege.attend").count()) === 1, "huit fauteuils : la tête de Léa dans le premier, le suivant qui brille");
 ok((await texte(carte.locator("[data-confirmes]"))) === "1 vient · 7 places libres", `« ${await texte(carte.locator("[data-confirmes]"))} »`);

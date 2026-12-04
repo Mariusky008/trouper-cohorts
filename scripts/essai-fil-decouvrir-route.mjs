@@ -106,11 +106,11 @@ ok(fTom?.age === true && !fTom.pieces.some((p) => p.sorte === "salon"), "Tom, sa
 const f1 = garder(await fil(LEA));
 ok(f1?.moi?.prenom === "Léa" && Boolean(f1.moi.figurine?.tete), "sa figurine, au bord de chaque pièce");
 const ordre = f1.pieces.map((p) => (p.sorte === "salon" ? p.theme : p.sorte));
-const RESTE = ["series", "jeux", "tele", "humour", "mode", "manga", "animaux", "revisions", "parents"];
+const RESTE = ["influ", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "sciences", "livres", "animaux", "revisions"]; // (seize pièces au plus : les jeunes parents attendent)
 ok(ordre.join() === ["foot", "autour", "musique", "cuisine", ...RESTE].join(), `l'ordre (lot F4) : ses proches en direct (Sam et Hugo, au foot), Autour, les autres salons en direct ; puis les salons sans personne, sa passion d'abord — l'humeur de ses proches est montée dans « Quoi de neuf ? » (${ordre.join()})`);
 ok([...(f1.pieces[0]?.proches ?? [])].sort().join() === "Hugo,Sam" && !f1.pieces.find((p) => p.theme === "musique")?.proches, "… « 👋 Sam et Hugo sont là » (ses proches) ; pas au salon de la musique (Zoé ne l'est pas des deux côtés)");
 const foot = f1.pieces[0];
-ok(foot?.sorte === "salon" && foot.mien && foot.id === "foot-1" && foot.nom === "Le salon du foot" && foot.e === "⚽", "le salon du foot, sa passion");
+ok(foot?.sorte === "salon" && foot.mien && foot.id === "foot-1" && foot.nom === "Le salon du sport" && foot.e === "🏅", "le salon du foot, sa passion");
 ok(foot.presents.length === 2 && foot.presents.map((p) => p.prenom).sort().join() === "Hugo,Sam" && foot.presents.every((p) => /\/api\/direct\/salon\/fichier\//.test(p.src)), "… Sam et Hugo, leurs figurines (pas elle)");
 ok(foot.bulles.map((b) => b.texte).join(" ") === "Quel but ! 😂" && foot.bulles.every((b) => b.prenom === "Sam"), `… leurs bulles des dix dernières minutes (${foot.bulles.map((b) => b.texte).join(" ")})`);
 ok(/^[A-Za-z0-9_-]{11}$/.test(foot.video?.id ?? "") && Boolean(foot.video.titre), "… ce qui passe à sa télé");
@@ -160,7 +160,7 @@ ok(f4.invitation?.prenom === "Sam" && /^[a-f0-9]{16}$/.test(f4.invitation.cle), 
 // ═══ NOÉ (15 ANS) ═══
 const fNoe = garder(await fil(NOE));
 const salonsNoe = fNoe.pieces.filter((p) => p.sorte === "salon");
-ok(!fNoe.age && salonsNoe.length === 11 && salonsNoe.every((p) => p.presents.length === 0) && !salonsNoe.some((p) => p.theme === "parents"), "Noé : les salons des 15-17 ans (seul dans le sien, sans personne d'autre), jamais celui des jeunes parents");
+ok(!fNoe.age && salonsNoe.length === 15 && salonsNoe.every((p) => p.presents.length === 0) && !salonsNoe.some((p) => p.theme === "parents"), "Noé : les salons des 15-17 ans (seul dans le sien, sans personne d'autre), jamais celui des jeunes parents");
 ok(!JSON.stringify(fNoe).includes("Quel but") && !JSON.stringify(fNoe).includes("crêpes") && !JSON.stringify(fNoe).includes("Sam"), "… jamais ce qui se dit chez les adultes");
 
 ok(!/exemple/i.test(JSON.stringify(tous)), "jamais le mot « exemple »");

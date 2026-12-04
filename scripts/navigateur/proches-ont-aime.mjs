@@ -49,7 +49,7 @@ await json(`${SAM.id}/proches.json`, { ids: [LEA.id] });
 const v = (id, titre) => ({ id, titre, chaine: "La chaîne d’essai", duree: 150, publiee: maintenant, vues: 1000 });
 const AUJ = "pnAujo00001";
 const VIEILLE = "pnVieu00001";
-for (const t of ["foot", "series", "musique", "jeux", "tele", "humour", "cuisine", "mode", "manga", "animaux", "revisions", "parents"]) {
+for (const t of ["influ", "foot", "musique", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "cuisine", "sciences", "livres", "animaux", "revisions", "parents"]) {
   await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: t === "humour" ? [v(AUJ, "Le chat et le piano"), v("pnAujo00002", "La chute")] : t === "foot" ? [v("pnFoot00001", "Le but")] : [], le: maintenant });
   await json(`decouvrir/selection/${ilYA3}/${t}.json`, { jour: ilYA3, theme: t, jeunes: false, videos: t === "cuisine" ? [v(VIEILLE, "La tarte ratée")] : [], le: maintenant });
 }
