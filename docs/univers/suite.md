@@ -242,7 +242,7 @@ Décidé avec la maquette : le passage est un plan « le passage à 1:14 » **sa
 | E4 | L'accord des deux joueurs : la case « Si l'épisode est partagé hors de ClikMe, on peut y voir ma figurine et entendre ma voix », jamais cochée d'avance, au lancer (« ⚔️ Le défier », défi ouvert) et en relevant le défi ; « Changer » sur la scène jusqu'au partage (`duel-accord`). `dansLePartage` : sans accord, silhouette sans voix (sous-titres gardés) ; 15-17 ans : jamais la voix de l'autre ; sa propre voix, toujours | fait (#426) |
 | E5 | « ↗ Partager » dans l'épisode, pour les deux joueurs : la carte (« J'ai fait basculer la salle ! » pour celui chez qui elle a basculé, sinon « La salle a basculé chez Léa » ; « Et toi, tu serais dans quelle tribune ? »), « 🎬 Préparer la vidéo » : la vidéo verticale 720 × 1280 **fabriquée sur le téléphone** (toile + `MediaRecorder`, mp4 sur iPhone, webm ailleurs ; rien sur le serveur), les vraies voix de ceux qui l'ont permis ; puis « ↗ Envoyer » (le partage du téléphone), « ↓ Enregistrer la vidéo », « 🔗 Copier le lien ». `video-episode.ts` | fait (#426) |
 | E6 | Le lien qui mène au duel, `/debat/<a\|j>.<vidéo>.<duel>` (jamais indexé) : la page s'ouvre sans compte (« Un débat de Léa et Sam », la vignette et son verdict, l'épisode à un toucher, les deux tribunes sans les noms des spectateurs, ni cœurs ni mentions) ; « Et toi, tu serais dans quelle tribune ? Pas besoin de compte » : sa silhouette s'assoit (cookie de visiteur), le verdict de 21 h ne bouge pas ; puis « ✨ Créer ma figurine ». Les joueurs sans accord : silhouettes sans voix. Lien effacé : « Ce débat n’est plus là. » et le chemin vers Découvrir. `debatPublic`, `POST /api/direct/debat/<clé>` | fait (#426) |
-| E7 | La nouvelle démo de la bienvenue, refaite (décidé le 4 décembre 2026 avec sa maquette https://claude.ai/artifact/L4SMKMEtkJ99xvfQqMWr6Y) : cinq temps, environ 30 s, sans le son, un ton léger, autour des potes (pour tout le monde, mais ce sont les jeunes qui partagent d'abord) : « Ta vie sociale devient une série » ; ta figurine réagit à une vidéo ; tu l'envoies à un pote ; sa figurine répond et ça clashe, « Qui a raison ? » ; l'épisode part en story. Le duel, la chaîne et la figurine qui raconte n'y sont pas. Complétée le même jour (même maquette, v3) : six temps, environ 36 s. Elle s'ouvre sur « Pas coiffé ? Pas grave. » (la tête du matin, un dessin, devient sa figurine), puis sa figurine sert tout de suite dans une vidéo filmée dans la rue (le fil « 🎭 Figurines ») ; « Ta vie sociale devient une série. » passe à la fin, sur l'épisode. Refaite l'après-midi même (« on ne comprend strictement rien » ; maquette v6 validée sur la même adresse, scénario et phrases https://claude.ai/artifact/DGADrtHprzyN9eyaCs9Dr9) : « la journée d'Elodie », racontée par la voix enregistrée de Pablito (`public/collection/pablito/demo-1..7.mp3`), une phrase courte en haut, un toucher « ▶ Regarder (avec le son) » au départ ; sa vraie tête du matin (déposée dans l'admin Visage, avec son accord, jamais dans le dépôt) puis sa figurine entière ; la vidéo du chat au piano qui la fait rire, sa pancarte plantée à la seconde ; Fabiano n'a pas ri, les camps ; elle le défie ; l'épisode (soutiens et trois mentions), « ↗ Partager » ; « ⭐ Mes moments forts » et « Et demain, ta figurine pourra te raconter… » (au futur) | fait (#429, #434, v6) |
+| E7 | La nouvelle démo de la bienvenue, refaite (décidé le 4 décembre 2026 avec sa maquette https://claude.ai/artifact/L4SMKMEtkJ99xvfQqMWr6Y) : cinq temps, environ 30 s, sans le son, un ton léger, autour des potes (pour tout le monde, mais ce sont les jeunes qui partagent d'abord) : « Ta vie sociale devient une série » ; ta figurine réagit à une vidéo ; tu l'envoies à un pote ; sa figurine répond et ça clashe, « Qui a raison ? » ; l'épisode part en story. Le duel, la chaîne et la figurine qui raconte n'y sont pas. Complétée le même jour (même maquette, v3) : six temps, environ 36 s. Elle s'ouvre sur « Pas coiffé ? Pas grave. » (la tête du matin, un dessin, devient sa figurine), puis sa figurine sert tout de suite dans une vidéo filmée dans la rue (le fil « 🎭 Figurines ») ; « Ta vie sociale devient une série. » passe à la fin, sur l'épisode. Refaite l'après-midi même (« on ne comprend strictement rien » ; maquette v6 validée sur la même adresse, scénario et phrases https://claude.ai/artifact/DGADrtHprzyN9eyaCs9Dr9) : « la journée d'Elodie », racontée par la voix enregistrée de Pablito (`public/collection/pablito/demo-1..7.mp3`), une phrase courte en haut, un toucher « ▶ Regarder (avec le son) » au départ ; sa vraie tête du matin (déposée dans l'admin Visage, avec son accord, jamais dans le dépôt) puis sa figurine entière ; la vidéo du chat au piano qui la fait rire, sa pancarte plantée à la seconde ; Fabiano n'a pas ri, les camps ; elle le défie ; l'épisode (soutiens et trois mentions), « ↗ Partager » ; « ⭐ Mes moments forts » et « Et demain, ta figurine pourra te raconter… » (au futur) | fait (#429, #434, #436 ; la v7 animée est en cours, voir 4.6) |
 | E8 | Les mots (décidé le 4 décembre 2026) : à l'écran, le duel éclair s'appelle « Qui a raison ? », jamais « duel » ni « débat » (« ⚔️ Lancer mon « Qui a raison ? » », « ⚔️ Qui avait raison ? » le lendemain, « Clikme · Qui a raison ? » dans l'épisode). Le code garde ses noms | fait (#427) |
 
 ### 4.4 La partie 1 du 1er décembre (ajoutée le 3 décembre)
@@ -275,6 +275,56 @@ inviter.
 À faire aussi : le fil de lumière entre deux réactions à ±2 s, la respiration de la salle (une figurine animée à la fois,
 1,5 s au plus), « 🔥 Tu as réagi à un passage qui divise » à la fin, la cartouche du moment dans la salle, la courbe
 d'émotions ; en phase 2 le penchement vers l'autre et l'ambiance autour des fauteuils ; en phase 3 « ⭐ Chaînes de la semaine ».
+
+### 4.6 Le 4 décembre au soir : la refonte animée, et ce qui reste
+
+**La direction artistique, pour toute l'appli** (le texte du propriétaire, 4 décembre 2026) : une interface
+intergénérationnelle, vivante, premium. Une personne de 16 ans la trouve moderne et drôle ; une de 45 ans peut y réagir à un
+sujet de société sans avoir l'impression d'une appli pour enfants. Des figurines expressives au rendu soigné, de tous âges ;
+des animations fluides qui servent la compréhension et l'émotion (une animation = un vrai événement : quelqu'un réagit,
+arrive, parle, soutient) ; les interactions entre figurines mises en scène ; une interface lisible et structurée ; une
+ambiance qui s'adapte au sujet (humour, politique, sport, musique, société) sans perdre l'identité ClikMe. **À éviter** :
+le dessin animé pour enfants, les emojis géants, les confettis permanents, les personnages caricaturaux, les couleurs
+criardes, les animations gratuites, les grands vides, les tableaux de scores froids, les cartes administratives. Les règles
+de toujours tiennent : jamais un chiffre inventé, jamais une fausse réponse, ce qui n'existe pas encore est marqué « Bientôt ».
+
+**La refonte, écran par écran** (ses consignes du 4 décembre ; elles valent pour la démo ET pour les vrais écrans) :
+- **la vidéo du fil** : les figurines de la salle autour de la vidéo, qui grandissent quand elles réagissent, avec leur
+  pancarte ; on voit qui rit avec soi, à la même seconde ;
+- **« Ça t'a fait rire ? »** (les camps) : les deux figurines en grand, chacune avec sa phrase ; la salle choisit son camp,
+  tête par tête, avec animation ;
+- **« Qui a raison ? »** (la scène) : face à face, celui qui parle mis en avant (onde sonore, transcription synchronisée), celui
+  qui écoute réagit ; la salle visible pendant tout l'échange (les arrivées, les réactions, les soutiens, les ❤️) ; on comprend
+  tout de suite comment écouter, soutenir, envoyer un ❤️, réagir, poser une question, demander la parole. Critère : deux
+  personnes échangent vraiment, d'autres écoutent et réagissent, et je peux participer ;
+- **l'épisode** : une vraie couverture (les deux figurines, le sujet, « ▶ Revoir »), le public qui a participé, les trois
+  distinctions comme des moments valorisants (venues des vraies mentions, sans confondre popularité et qualité des
+  arguments), revoir, revenir à la scène, partager, donner son avis. Critère : « il s'est passé quelque chose ici » ;
+- **« Ta vie sociale devient une série »** (Mes moments forts, puis la chaîne) : une bibliothèque éditoriale, chaque épisode
+  avec sa couverture, son titre, ses participants, sa confidentialité, la lecture directe ; des catégories (réactions,
+  « Qui a raison ? », défis, discussions, expériences collectives, rendez-vous) jamais montrées vides ; les séries partagées
+  (« Elodie et Fabiano ») ; un épisode commun reste un seul objet ; la figurine narratrice en « Bientôt » ;
+- **nouveau, dans la démo** : sa figurine sert à faire des vidéos pour dire ce qu'on pense, à envoyer à qui on veut ou à
+  poster dans 🎭 Figurines ; et tout se partage sur les autres réseaux.
+
+**L'ordre décidé** (le propriétaire, 4 décembre, 13 h 16) : la démo d'abord, l'appli ensuite. 1) une maquette animée de la
+démo (v7, jouable, avec la voix de Pablito ; une phrase de plus à enregistrer pour l'écran nouveau), validée avant tout
+code ; 2) le code de la démo ; 3) les vrais écrans de l'appli refaits sur le même modèle, un lot par écran, chacun avec sa
+maquette : la vidéo du fil et sa salle, les camps, la scène « Qui a raison ? », l'épisode, Mes moments forts.
+
+**Ce qui reste, phase par phase** (le 4 décembre au soir) :
+- Phase 0 (stabiliser) : faite (S1 à S7, #382 à #404). À vérifier par le propriétaire : les migrations appliquées
+  (`20261203090000` pour la frise, celle du fil des figurines #401) ; les gestes de la liste sur un vrai iPhone.
+- Phase 1 et phase 2 : faites (P1 à P4, D1 à D5).
+- Phase 3 : faite (E1 à E8), sauf **la chaîne** (Ma maison devient la chaîne, 2.9) et **la refonte animée** ci-dessus.
+- Les thèmes de Découvrir (T1 à T5, `choisir-ses-themes.md`) : faits (#432, #433).
+- La partie 1 du 1er décembre (4.4) : les compagnons sont faits ; restent le fil de lumière entre deux réactions, la
+  respiration de la salle, « 🔥 Tu as réagi à un passage qui divise », la cartouche du moment, la courbe d'émotions, le
+  penchement vers l'autre, « ⭐ Chaînes de la semaine ».
+- Phase 4 (le spectacle) : tout reste : le théâtre de 21 h et sa place pour les nouvelles voix, le duel en direct, suivre,
+  le portrait de la figurine (2.10), la correction de l'écrit.
+- Phase 5 (plus tard) : le duel de la semaine, « Mes camps » enrichi, les séries plus riches, les récits du mois, la figurine
+  qui raconte.
 
 ## 5. Les risques
 
