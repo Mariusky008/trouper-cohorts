@@ -127,17 +127,17 @@ const figurineChoisit = async (p, nom, complet = false) => {
     ok((await o.locator("[data-go]").count()) === 0, "… pas encore « On y va, ensemble »");
   }
   for (const t of ["influ", "foot", "musique"]) {
-    await o.locator(`button[data-theme="${t}"]`).click();
+    await o.locator(`button[data-theme="${t}"]`).click({ force: true }); // (ils flottent sans fin : jamais « stables » pour Playwright)
     await p.waitForTimeout(250);
   }
   ok(await attendre(p, async () => (await o.locator("[data-rond]").count()) === 3), `${nom} : trois touchers, trois ronds remplis`);
   if (complet) {
     ok((await o.locator("[data-bulle]").innerText()).includes("Parfait"), "… « Parfait. On va bien s’amuser, toi et moi. »");
-    await o.locator('button[data-theme="humour"]').click();
+    await o.locator('button[data-theme="humour"]').click({ force: true });
     ok(await attendre(p, async () => (await o.locator("[data-bulle]").innerText()).includes("Trois, pas plus")), "un quatrième : « Trois, pas plus ! »");
     await o.locator('[data-rond="musique"]').click();
     ok(await attendre(p, async () => (await o.locator("[data-rond]").count()) === 2 && (await o.locator("[data-go]").count()) === 0), "un rond touché : le thème revient");
-    await o.locator('button[data-theme="humour"]').click();
+    await o.locator('button[data-theme="humour"]').click({ force: true });
     ok(await attendre(p, async () => (await o.locator("[data-rond]").count()) === 3 && (await o.locator("[data-go]").count()) === 1), "… et l’humour prend sa place : « On y va, ensemble »");
     await p.waitForTimeout(800);
     await p.screenshot({ path: `${D}/choisis-ta-piece-0a-themes.png` });
