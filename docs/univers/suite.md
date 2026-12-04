@@ -312,11 +312,37 @@ démo (v7, jouable, avec la voix de Pablito ; une phrase de plus à enregistrer 
 code ; 2) le code de la démo ; 3) les vrais écrans de l'appli refaits sur le même modèle, un lot par écran, chacun avec sa
 maquette : la vidéo du fil et sa salle, les camps, la scène « Qui a raison ? », l'épisode, Mes moments forts.
 
+**La maquette animée de la démo** (v7.1, jouable, avec la voix de Pablito) : https://claude.ai/artifact/TJYfGQHgpymBh2VvV2rzx9.
+Retours du propriétaire intégrés le 4 décembre (14 h 50) : sous la vidéo, **la vraie salle**, les figurines assises dans
+leurs fauteuils (corps sans tête + tête de l'expression à sa boîte, comme `FigDemo`), celle qui réagit grandit et lève sa
+pancarte, les autres réagissent **à sa réaction** (rire, surprise, « non » de la tête) ; après le matin, « coiffée ou pas,
+maquillée ou pas : sa figurine parle pour elle », puis **un écran des passions** (elle choisit personnalités, musique,
+sport, humour ; le fil défile, sa figurine au bord réagit) ; **l'épisode dit pourquoi le partager** : « Elodie ou Fabiano :
+choisis ta tribune ! Pas besoin de compte » (le lien sans compte d'E6), une amie sans compte s'assoit chez Elodie ; l'écran
+« ta figurine en vidéo » (se filmer, la figurine parle, l'envoyer, la poster dans 🎭 Figurines, la partager ailleurs).
+Neuf temps : matin, passions, vidéo + salle, « Ça t'a fait rire ? », « Qui a raison ? », épisode, Mes moments forts,
+figurine en vidéo, fin. Phrases à réenregistrer : la 1 (matin), la nouvelle des passions, celle de l'épisode ; les autres
+restent. **La voix de Pablito de la démo peut être une voix ElevenLabs** (décidé par le propriétaire le 4 décembre, 13 h 48 ;
+fichiers qu'il fournit, `public/collection/pablito/demo-*.mp3`).
+
+**Les vrais écrans de l'appli : rien de cette refonte n'est encore fait.** Un lot par écran, chacun avec sa maquette validée
+avant le code, sur le modèle de la démo et de la direction artistique ci-dessus :
+
+| Lot | Écran (fichiers d'aujourd'hui) | Ce qui change | État |
+| --- | --- | --- | --- |
+| R1 | La vidéo du fil et sa salle (`fil-videos.tsx`, la salle du fil) | La salle visible autour de la vidéo, figurines assises ; celle qui réagit grandit avec sa pancarte ; les autres réagissent à sa réaction ; « qui a ri avec toi, à la même seconde » | à faire |
+| R2 | « Ça t'a fait rire ? », les camps (`CampEnPartant`, `camps.ts`) | Les deux avis en grand, chacun sa phrase ; la salle tombe dans les camps, tête par tête ; « ⚔️ Lancer « Qui a raison ? » » mis en avant | à faire |
+| R3 | La scène « Qui a raison ? » (`duel-eclair.tsx`, `SceneDuel`) | Face à face en grand ; celui qui parle s'avance (onde, transcription synchronisée), celui qui écoute réagit ; la salle présente tout du long (arrivées, traversées, ❤️) ; soutenir, ❤️, réagir, poser une question, demander la parole compris d'un coup d'œil | à faire |
+| R4 | L'épisode (`episode-duel.tsx`, `EpisodeDuel`) | Une couverture (les deux figurines, le sujet, « ▶ Revoir ») ; le public qui a participé ; les trois mentions une à une ; revoir, la scène, partager, donner son avis ; le partage dit pourquoi : les amis tranchent sans compte | à faire |
+| R5 | Mes moments forts (`MesMomentsForts`, `.mf-*`) | Une bibliothèque éditoriale : couvertures, titres, participants, confidentialité, lecture directe ; catégories jamais vides ; séries partagées ; la figurine narratrice en « Bientôt » | à faire |
+| R6 | L'arrivée : les passions (`ta-figurine-choisit.tsx`, `tes-passions.tsx`) | Le choix des thèmes vivant (la figurine réagit à chaque choix), dans l'esprit de l'écran des passions de la démo | à faire |
+| R7 | 🎭 Figurines, « ＋ Créer » et le partage (`fil-figurines.md`) | Dire clairement qu'on se filme pour dire ce qu'on pense, l'envoyer à qui on veut, le poster dans 🎭 Figurines, le partager sur les autres réseaux | à faire |
+
 **Ce qui reste, phase par phase** (le 4 décembre au soir) :
 - Phase 0 (stabiliser) : faite (S1 à S7, #382 à #404). À vérifier par le propriétaire : les migrations appliquées
   (`20261203090000` pour la frise, celle du fil des figurines #401) ; les gestes de la liste sur un vrai iPhone.
 - Phase 1 et phase 2 : faites (P1 à P4, D1 à D5).
-- Phase 3 : faite (E1 à E8), sauf **la chaîne** (Ma maison devient la chaîne, 2.9) et **la refonte animée** ci-dessus.
+- Phase 3 : faite (E1 à E8), sauf **la chaîne** (Ma maison devient la chaîne, 2.9), **le code de la démo v7.1** et **la refonte des vrais écrans (R1 à R7)** ci-dessus.
 - Les thèmes de Découvrir (T1 à T5, `choisir-ses-themes.md`) : faits (#432, #433).
 - La partie 1 du 1er décembre (4.4) : les compagnons sont faits ; restent le fil de lumière entre deux réactions, la
   respiration de la salle, « 🔥 Tu as réagi à un passage qui divise », la cartouche du moment, la courbe d'émotions, le
