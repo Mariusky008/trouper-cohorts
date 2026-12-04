@@ -3,10 +3,11 @@
 // jamais un vrai visage (les figurines d'essai sont des formes de couleur), jamais le vrai YouTube (le cadre et les
 // vignettes sont servis par l'essai).
 //
-// Un nouveau venu, à sa toute première arrivée : la démo muette se joue toute seule (environ 30 s, cinq temps) —
-// « Ta vie sociale devient une série. » ; la vraie vidéo, sans le son, un toucher et la figurine de Pablito éclate de
+// Un nouveau venu, à sa toute première arrivée : la démo muette se joue toute seule (environ 36 s, six temps) —
+// « Pas coiffé ? Pas grave. » (la tête du matin, dessinée, devient la figurine) ; la figurine en vidéo (« ＋ Créer », la rue
+// filmée) ; la vraie vidéo, sans le son, un toucher et la figurine de Pablito éclate de
 // rire, les autres aussi ; il l'envoie à Léa ; la figurine de Léa répond, « Qui a raison ? », les potes choisissent leur
-// côté ; l'épisode, « ↗ Story » ; puis « À toi ! », ce qui l'attend, « Revoir la démo ». « Passer », « Créer ma
+// côté ; l'épisode, « ↗ Story », « Ta vie sociale devient une série. » ; puis « À toi ! », ce qui l'attend, « Revoir la démo ». « Passer », « Créer ma
 // figurine », « J'ai déjà une figurine » sont là dès la première seconde. « Passer » : une seule fois sur ce téléphone.
 // « J'ai déjà une figurine » : « Créer », « Retrouve ta figurine » ouvert. Le mouvement réduit : la fin tout de suite.
 // Sur un ordinateur : la démo au milieu, à la taille d'un téléphone. Rien ne déborde, jamais le mot interdit, aucune
@@ -74,19 +75,31 @@ const imagesChargees = (p, sel) => p.evaluate((s) => [...document.querySelectorA
 const p = await tel();
 await p.goto(`${BASE}/collection`, { waitUntil: "domcontentloaded" });
 await p.waitForSelector(".bd[data-bienvenue-demo]", { timeout: 60000 });
-await etape(p, "accroche");
-await p.waitForSelector(".l-accroche [data-fig-demo]", { timeout: 15000 });
+await etape(p, "matin");
+await p.waitForSelector(".l-matin [data-fig-demo]", { timeout: 15000 });
 ok((await p.locator(".tu").count()) === 0, "à la première arrivée : la démo, pas l'ancienne bienvenue");
-ok((await phrase(p)).startsWith("Salut ! Moi, c’est Pablito"), `Pablito se présente (« ${await phrase(p)} »)`);
-ok((await p.locator(".l-accroche .bd-serie").innerText()).includes("Ta vie sociale devient une série."), "l'accroche : « Ta vie sociale devient une série. »");
-ok((await p.locator(".l-accroche .milieu [data-fig-demo]").getAttribute("data-fig-demo")) === ids[0] && (await p.locator(".l-accroche [data-fig-demo]").count()) === 3, "trois figurines de potes, celle du propriétaire au milieu");
-await p.waitForFunction(() => [...document.querySelectorAll(".l-accroche img")].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 8000 }).catch(() => null);
-ok(await imagesChargees(p, ".l-accroche img"), "les figurines sont là : leur corps, leur tête et leurs expressions (la route publique de la démo)");
-ok((await p.locator(".bd-points i").count()) === 5, "cinq points, cinq temps");
+ok((await phrase(p)).startsWith("Salut ! Ici, personne ne voit ta tête du matin"), `Pablito ouvre (« ${await phrase(p)} »)`);
+ok((await p.locator(".l-matin .bd-titre-matin").innerText()).replace(/\s+/g, " ") === "Pas coiffé ? Pas grave." && (await p.locator(".l-matin").innerText()).includes("sans montrer ta tête"), "« Pas coiffé ? Pas grave. » : ta figurine parle pour toi");
+ok((await p.locator("[data-matin-demo]").getAttribute("data-matin-demo")) === "tete" && (await p.locator(".l-matin img").count()) > 0 && (await p.locator(".bd-tete-matin img").count()) === 0, "d'abord la tête du matin : un dessin, jamais une photo");
+await p.waitForSelector('[data-matin-demo="figurine"]', { timeout: 5000 });
+ok((await p.locator(".l-matin [data-fig-demo]").getAttribute("data-fig-demo")) === ids[0], "pouf : elle devient la figurine (celle du propriétaire)");
+await p.waitForFunction(() => [...document.querySelectorAll(".l-matin img")].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 8000 }).catch(() => null);
+ok(await imagesChargees(p, ".l-matin img"), "la figurine est là : son corps, sa tête et ses expressions (la route publique de la démo)");
+ok((await p.locator(".bd-points i").count()) === 6, "six points, six temps");
 ok((await visible(p, "[data-passer-demo]")) && (await visible(p, "[data-creer-demo]")) && (await visible(p, "[data-deja-demo]")), "« Passer », « Créer ma figurine », « J’ai déjà une figurine » : dès la première seconde");
 ok((await dansLEcran(p, "[data-creer-demo]")) && (await dansLEcran(p, "[data-deja-demo]")), "les deux boutons tiennent dans l'écran, sans défiler");
 ok((await p.locator(".bd img[src*='photo']").count()) === 0, "jamais une photo : des figurines seulement");
-await p.screenshot({ path: `${D}/bienvenue-demo-1-accroche.png` });
+await p.screenshot({ path: `${D}/bienvenue-demo-0-matin.png` });
+
+// 1 · la figurine en vidéo
+await etape(p, "video");
+ok((await phrase(p)) === "Tu filmes, c’est ta figurine qui parle.", "« Tu filmes, c’est ta figurine qui parle. »");
+await p.waitForSelector('[data-doigt-demo="creer"]', { timeout: 5000 });
+ok(/🎭 Figurines/.test(await p.locator(".bd-onglets").innerText()), "le doigt touche « ＋ Créer », dans « 🎭 Figurines »");
+await p.waitForSelector('[data-video-figurine="1"]', { timeout: 5000 });
+const rue = (await p.locator(".l-video .bd-rue").innerText()).replace(/\s+/g, " ");
+ok(rue.includes("Filmé dans la rue") && rue.includes("boulangerie") && rue.includes("↩ Répondre en vidéo") && (await p.locator(".l-video .bd-rue [data-fig-demo]").count()) === 1, `la rue filmée, sa figurine au milieu qui parle (${rue})`);
+await p.screenshot({ path: `${D}/bienvenue-demo-1-video.png` });
 
 // 2 · la vidéo drôle : un toucher, sa figurine réagit
 await etape(p, "reaction");
@@ -127,7 +140,7 @@ await p.screenshot({ path: `${D}/bienvenue-demo-4-clash.png` });
 // 5 · l'épisode, en story
 await etape(p, "episode");
 const story = (await p.locator("[data-episode-demo] .bd-story").innerText()).replace(/\s+/g, " ");
-ok(story.includes("Qui a raison ?") && story.includes("J’ai fait basculer la salle !") && story.includes("Et toi, tu serais dans quelle tribune ?"), `l'épisode et sa carte (${story})`);
+ok((await p.locator(".l-episode .bd-serie").innerText()) === "Ta vie sociale devient une série." && story.includes("Qui a raison ?") && story.includes("J’ai fait basculer la salle !") && story.includes("Et toi, tu serais dans quelle tribune ?"), `l'épisode et sa carte (${story})`);
 await p.waitForSelector('[data-story-demo="1"]', { timeout: 5000 });
 ok(true, "le doigt touche « ↗ Story »");
 await p.screenshot({ path: `${D}/bienvenue-demo-5-episode.png` });
@@ -140,7 +153,7 @@ ok(await visible(p, "[data-revoir-demo]"), "« Revoir la démo »");
 ok((await debordement(p)) <= 0 && (await sansMotInterdit(p)), "rien ne déborde, jamais le mot interdit");
 await p.screenshot({ path: `${D}/bienvenue-demo-6-fin.png` });
 await p.locator("[data-revoir-demo]").click();
-await etape(p, "accroche", 3000);
+await etape(p, "matin", 3000);
 ok((await p.locator("[data-video-demo]").count()) === 0, "« Revoir » : la démo repart du début");
 
 // « Passer » : une seule fois
@@ -163,7 +176,7 @@ await p.waitForURL(/#creer$|\/univers\/figurine/, { timeout: 10000 }).catch(() =
 ok(/#creer$|\/univers\/figurine/.test(p.url()), `réagir sans figurine : la faire d'abord (${new URL(p.url()).pathname}${new URL(p.url()).hash})`);
 // (« ▶ Voir la démo », depuis la page de l'essai du visage : elle se rejoue, sans rien retenir ni rien changer)
 await p.goto(`${BASE}/collection?demo=bienvenue`, { waitUntil: "domcontentloaded" });
-await etape(p, "accroche", 30000);
+await etape(p, "matin", 30000);
 ok((await p.locator(".bd[data-bienvenue-demo]").count()) === 1, "« ?demo=bienvenue » : la démo se rejoue, même une fois passée");
 await p.locator("[data-passer-demo]").click();
 await p.locator(".bd").waitFor({ state: "detached", timeout: 5000 });
@@ -181,7 +194,7 @@ await p.locator("[data-demo-pas-chargee]").waitFor({ state: "visible", timeout: 
 ok(demandesDemo === 2 && (await p.locator("[data-demo-pas-chargee]").innerText()).includes("La démo n’a pas pu se charger"), `le serveur muet : redemandée une fois (${demandesDemo}), puis « La démo n’a pas pu se charger », plus un écran vide`);
 await p.unroute(/\/api\/direct\/bienvenue-demo$/, muette);
 await p.locator("[data-reessayer-demo]").click();
-await etape(p, "accroche", 30000);
+await etape(p, "matin", 30000);
 ok((await p.locator(".bd[data-bienvenue-demo]").count()) === 1 && (await p.locator("[data-demo-pas-chargee]").count()) === 0, "« Réessayer » : la démo se joue");
 await p.locator("[data-passer-demo]").click();
 await p.locator(".bd").waitFor({ state: "detached", timeout: 5000 });

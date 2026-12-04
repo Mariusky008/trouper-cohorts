@@ -6,13 +6,14 @@
  * https://claude.ai/artifact/L4SMKMEtkJ99xvfQqMWr6Y).
  *
  * Le propriétaire : « ta vie sociale devient une série ». Pour tout le monde, mais ce sont les jeunes qui partagent
- * d'abord : un ton court et léger, autour des potes. Une démo muette d'environ 30 s, jouée toute seule, un doigt qui
+ * d'abord : un ton court et léger, autour des potes. Une démo muette d'environ 36 s, jouée toute seule, un doigt qui
  * montre chaque toucher, une phrase de Pablito par temps :
- *   1. l'accroche : « Ta vie sociale devient une série. », trois figurines de potes ;
+ *   0. « Pas coiffé ? Pas grave. » : la tête du matin (un dessin, jamais une photo) devient sa figurine ;
+ *   1. sa figurine en vidéo : « ＋ Créer », la rue filmée, la figurine qui parle au milieu (le fil « 🎭 Figurines ») ;
  *   2. une vraie vidéo drôle, sans le son : un toucher, sa figurine éclate de rire ; les autres rient à la même seconde ;
  *   3. il l'envoie à un pote ;
  *   4. la figurine du pote répond (ses sous-titres) et ça clashe : « Qui a raison ? » ; les autres potes choisissent leur côté ;
- *   5. le soir, ça devient un épisode, qui part en story ;
+ *   5. le soir, ça devient un épisode, qui part en story : « Ta vie sociale devient une série. » ;
  *   puis « À toi ! ». « Créer ma figurine », « J'ai déjà une figurine » et « Passer » sont là dès la première seconde.
  *
  * Tout ce qui s'y dit est écrit d'avance : la démo ne se fait jamais passer pour une vraie conversation. La vidéo est une
@@ -48,6 +49,9 @@ function FigDemo({ f, h, e }: { f: FigurineDemo; h: number; e?: ExpressionVisage
 type Etat = {
   etape: number;
   phrase: string;
+  /** la tête du matin devient la figurine ; la vidéo de la figurine est filmée */
+  pouf: boolean;
+  filme: boolean;
   /** la vidéo, et sa seconde (depuis le début choisi) */
   video: boolean;
   chrono: number;
@@ -66,7 +70,7 @@ type Etat = {
   tape: number;
   tapeSur: string | null;
 };
-const DEPART: Etat = { etape: 0, phrase: P.accroche, video: false, chrono: 0, rit: false, rientAussi: false, envoi: false, envoye: false, replique: false, cotes: 0, story: false, fin: false, doigt: null, tape: 0, tapeSur: null };
+const DEPART: Etat = { etape: 0, phrase: P.matin, pouf: false, filme: false, video: false, chrono: 0, rit: false, rientAussi: false, envoi: false, envoye: false, replique: false, cotes: 0, story: false, fin: false, doigt: null, tape: 0, tapeSur: null };
 
 /** Les figurines de la démo : `moi` (Pablito, celui qui raconte), son pote, et trois autres. */
 function distribution(figs: FigurineDemo[]) {
@@ -82,30 +86,37 @@ function plan(figs: FigurineDemo[]): [number, (e: Etat) => Partial<Etat>][] {
   const pote = distribution(figs).pote?.prenom ?? "";
   const taper = (s: Etat): Partial<Etat> => ({ tape: s.tape + 1, tapeSur: s.doigt });
   return [
+    // 0 · la tête du matin devient la figurine
+    [2000, () => ({ pouf: true })],
+    // 1 · la figurine en vidéo
+    [5000, () => ({ etape: 1, phrase: P.video })],
+    [5700, () => ({ doigt: "creer" })],
+    [6500, taper],
+    [6900, () => ({ filme: true, doigt: null })],
     // 2 · la vidéo drôle : un toucher, ma figurine réagit
-    [4000, () => ({ etape: 1, phrase: P.reaction, video: true })],
-    ...[1, 2, 3].map((k): [number, (e: Etat) => Partial<Etat>] => [4000 + k * 1000, () => ({ chrono: k })]),
-    [6200, () => ({ doigt: "moi" })],
-    [7000, (s) => ({ ...taper(s), rit: true })],
-    [7500, () => ({ rientAussi: true, doigt: null })],
-    [10300, () => ({ rit: false, rientAussi: false })],
+    [11000, () => ({ etape: 2, phrase: P.reaction, video: true })],
+    ...[1, 2, 3].map((k): [number, (e: Etat) => Partial<Etat>] => [11000 + k * 1000, () => ({ chrono: k })]),
+    [13200, () => ({ doigt: "moi" })],
+    [14000, (s) => ({ ...taper(s), rit: true })],
+    [14500, () => ({ rientAussi: true, doigt: null })],
+    [16600, () => ({ rit: false, rientAussi: false })],
     // 3 · je l'envoie à un pote
-    [11000, () => ({ etape: 2, phrase: P.envoi(pote), envoi: true })],
-    [11900, () => ({ doigt: "pote" })],
-    [12700, taper],
-    [13100, () => ({ envoye: true, doigt: null })],
+    [17000, () => ({ etape: 3, phrase: P.envoi(pote), envoi: true, video: false })],
+    [17700, () => ({ doigt: "pote" })],
+    [18400, taper],
+    [18800, () => ({ envoye: true, doigt: null })],
     // 4 · sa figurine répond, et ça clashe
-    [16000, () => ({ etape: 3, phrase: P.clash(pote), video: false, envoi: false, envoye: false })],
-    [17000, () => ({ replique: true })],
-    [19200, () => ({ cotes: 1 })],
-    [20200, () => ({ cotes: 2 })],
-    [21200, () => ({ cotes: 3 })],
-    // 5 · le soir, l'épisode, en story
-    [24000, () => ({ etape: 4, phrase: P.episode, replique: false })],
-    [25800, () => ({ doigt: "story" })],
-    [26600, (s) => ({ ...taper(s), story: true })],
-    [27400, () => ({ doigt: null })],
-    [FIN_DEMO_MS, () => ({ etape: 5, phrase: P.fin, fin: true })],
+    [21000, () => ({ etape: 4, phrase: P.clash(pote), envoi: false, envoye: false })],
+    [22000, () => ({ replique: true })],
+    [24000, () => ({ cotes: 1 })],
+    [25000, () => ({ cotes: 2 })],
+    [26000, () => ({ cotes: 3 })],
+    // 5 · le soir, l'épisode, en story : « Ta vie sociale devient une série. »
+    [29000, () => ({ etape: 5, phrase: P.episode, replique: false })],
+    [31000, () => ({ doigt: "story" })],
+    [31800, (s) => ({ ...taper(s), story: true })],
+    [32600, () => ({ doigt: null })],
+    [FIN_DEMO_MS, () => ({ etape: 6, phrase: P.fin, fin: true })],
   ];
 }
 
@@ -238,16 +249,48 @@ function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; o
             <div className="bd-attente" aria-busy="true" />
           ) : (
             <>
-              {/* 1 · l'accroche */}
-              <div className="bd-l l-accroche" aria-hidden="true">
-                <small className="bd-saison">{P.saison}</small>
-                <p className="bd-serie">{P.serie}</p>
-                <div className="bd-potes">
-                  {[pote, moi, b].map((f, k) => (
-                    <span key={`${f.id}-${k}`} className={k === 1 ? "milieu" : ""}>
-                      <FigDemo f={f} h={k === 1 ? 170 : 130} e={k === 1 ? "sourire" : null} />
-                    </span>
-                  ))}
+              {/* 0 · pas coiffé ? pas grave : la tête du matin (un dessin) devient la figurine */}
+              <div className={`bd-l l-matin${s.pouf ? " pouf" : ""}`} aria-hidden="true" data-matin-demo={s.pouf ? "figurine" : "tete"}>
+                <div className="bd-matin">
+                  <span className="bd-tete-matin">
+                    <i className="mt-cheveux" />
+                    <i className="mt-meche m1" />
+                    <i className="mt-meche m2" />
+                    <i className="mt-yeux" />
+                    <i className="mt-bouche" />
+                  </span>
+                  <span className="bd-nuage">💨</span>
+                  <span className="bd-matin-fig">
+                    <FigDemo f={moi} h={190} e={s.pouf ? "sourire" : null} />
+                  </span>
+                </div>
+                <p className="bd-titre-matin">
+                  {P.pasCoiffe} <b>{P.pasGrave}</b>
+                </p>
+                <small className="bd-sous-matin">{P.parlePourToi}</small>
+              </div>
+
+              {/* 1 · la figurine en vidéo (le fil « 🎭 Figurines », « ＋ Créer ») */}
+              <div className="bd-l l-video" aria-hidden="true" data-video-figurine={s.filme ? "1" : "0"}>
+                <div className="bd-onglets">
+                  <span className="la">{P.figurines}</span>
+                  <span className={`bd-creer-video${s.tape > 0 && s.tapeSur === "creer" ? " tape" : ""}`} ref={ref("creer")}>
+                    {P.creerVideo}
+                  </span>
+                </div>
+                <div className={`bd-rue${s.filme ? " filme" : ""}`}>
+                  <small>
+                    <i />
+                    {P.filme}
+                  </small>
+                  <span className="bd-rue-fig">
+                    <FigDemo f={moi} h={170} e={s.filme ? "sourire" : null} />
+                  </span>
+                  <p className="bd-sous">{P.ditVideo}</p>
+                  <span className="bd-rue-boutons">
+                    <span>{P.reagir}</span>
+                    <span>{P.repondre}</span>
+                  </span>
                 </div>
               </div>
 
@@ -364,6 +407,7 @@ function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; o
                   <p>{PHRASES_EPISODE.carteGagne}</p>
                   <span>{PHRASES_EPISODE.tribune}</span>
                 </div>
+                <p className="bd-serie">{P.serie}</p>
                 <div className="bd-partage">
                   <span className={s.story ? "tape" : ""} ref={ref("story")} data-story-demo={s.story ? "1" : "0"}>
                     {P.story}
@@ -436,13 +480,42 @@ const STYLES_DEMO = `
 .bd-tete img{position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:0}
 .bd-tete img.vue{opacity:1}
 .bd-l{inset:0 0 64px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 12px 0;opacity:0;transform:translateY(14px);transition:opacity .45s,transform .45s cubic-bezier(.2,.9,.3,1.2);pointer-events:none}
-.bd-scene[data-temps="accroche"] .l-accroche,.bd-scene[data-temps="reaction"] .l-reaction,.bd-scene[data-temps="envoi"] .l-envoi,.bd-scene[data-temps="clash"] .l-clash,.bd-scene[data-temps="episode"] .l-episode{opacity:1;transform:none}
+.bd-scene[data-temps="matin"] .l-matin,.bd-scene[data-temps="video"] .l-video,.bd-scene[data-temps="reaction"] .l-reaction,.bd-scene[data-temps="envoi"] .l-envoi,.bd-scene[data-temps="clash"] .l-clash,.bd-scene[data-temps="episode"] .l-episode{opacity:1;transform:none}
 .bd-scene[data-temps="fin"] .l-episode{opacity:.25;transform:none}
-.l-accroche{justify-content:center;text-align:center}
-.bd-saison{font-size:12px;font-weight:700;letter-spacing:.1em;color:#CDB8A4;text-transform:uppercase}
-.bd-serie{margin:0;font-size:31px;line-height:1.05;font-weight:900;letter-spacing:-.035em;max-width:330px}
-.bd-potes{display:flex;align-items:flex-end;justify-content:center;gap:2px;margin-top:6px}
-.bd-potes .milieu{z-index:1;animation:bd-rit .6s ease-in-out infinite alternate}
+.l-matin{justify-content:center;text-align:center}
+.bd-matin{position:relative;width:200px;height:210px;display:grid;place-items:center}
+.bd-tete-matin{position:absolute;left:50%;top:50%;width:120px;height:140px;margin:-60px 0 0 -60px;border-radius:56px 56px 50px 50px;background:#e8c4a0;transition:opacity .25s,transform .35s}
+.bd-tete-matin i{position:absolute;display:block}
+.mt-cheveux{left:6px;right:6px;top:-16px;height:42px;border-radius:36px 36px 10px 10px;background:#5a3a24;transform:rotate(-6deg)}
+.mt-meche{width:16px;height:30px;border-radius:9px;background:#5a3a24;top:-28px}
+.mt-meche.m1{left:36px;transform:rotate(-30deg)}
+.mt-meche.m2{right:28px;transform:rotate(35deg)}
+.mt-yeux{left:30px;right:30px;top:66px;height:5px;border-left:20px solid #2a1a10;border-right:20px solid #2a1a10;border-radius:4px}
+.mt-bouche{left:50%;top:96px;width:26px;height:7px;margin-left:-13px;border-radius:6px;background:#8a4a3a}
+.bd-tete-matin{animation:bd-baille 1.2s ease-in-out infinite alternate}
+.bd-nuage{position:absolute;left:50%;top:50%;font-size:70px;transform:translate(-50%,-50%) scale(0);opacity:0}
+.bd-matin-fig{position:absolute;inset:0;display:grid;place-items:end center;opacity:0;transform:scale(.6);transition:opacity .35s .2s,transform .45s .2s cubic-bezier(.2,1.4,.4,1)}
+.l-matin.pouf .bd-tete-matin{opacity:0;transform:scale(.4)}
+.l-matin.pouf .bd-nuage{animation:bd-pouf .6s ease-out}
+.l-matin.pouf .bd-matin-fig{opacity:1;transform:none}
+.bd-titre-matin{margin:6px 0 0;font-size:29px;line-height:1.05;font-weight:900;letter-spacing:-.035em}
+.bd-titre-matin b{color:#FF2E9A}
+.bd-sous-matin{max-width:300px;font-size:14px;line-height:1.45;color:#CDB8A4;font-weight:500}
+.bd-onglets{display:flex;justify-content:space-between;width:100%}
+.bd-onglets span{padding:7px 12px;border-radius:999px;background:#1c1411;border:1px solid rgba(255,196,140,.14);font-size:13px;font-weight:800}
+.bd-onglets .la{border-color:#F5A23A}
+.bd-creer-video{color:#FF2E9A;border-color:#FF2E9A!important}
+.bd-creer-video.tape{background:#FF2E9A!important;color:#fff}
+.bd-rue{position:relative;flex:1;min-height:0;width:100%;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#5b6b7a 0%,#7d6a58 55%,#3a2a1e 56%,#1c1411 100%);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding-bottom:12px;opacity:.35;transition:opacity .4s}
+.bd-rue.filme{opacity:1}
+.bd-rue small{position:absolute;top:10px;left:12px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700}
+.bd-rue small i{width:9px;height:9px;border-radius:50%;background:#FF2E9A;animation:bd-rec 1s steps(2) infinite}
+.bd-rue.filme .bd-rue-fig .bd-fig{animation:bd-parle .25s ease-in-out infinite alternate}
+.bd-sous{margin:0 12px;padding:7px 10px;border-radius:10px;background:rgba(0,0,0,.55);font-size:13.5px;font-weight:600;line-height:1.35;text-align:center;opacity:0;transition:opacity .3s .4s}
+.bd-rue.filme .bd-sous{opacity:1}
+.bd-rue-boutons{display:flex;gap:6px}
+.bd-rue-boutons span{padding:6px 11px;border-radius:999px;background:rgba(28,20,17,.9);border:1px solid rgba(255,196,140,.14);font-size:12px;font-weight:800}
+.bd-serie{margin:0;font-size:21px;line-height:1.1;font-weight:900;letter-spacing:-.03em;text-align:center;max-width:320px}
 .bd-tele{position:relative;flex:none;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 14px 30px rgba(0,0,0,.55)}
 .bd-tele-image,.bd-tele iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover;max-width:none;pointer-events:none}
 .bd-chrono{position:absolute;right:6px;bottom:4px;padding:0 5px;border-radius:4px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -482,8 +555,8 @@ const STYLES_DEMO = `
 .bd-tribunes small{font-size:11.5px;font-weight:700;color:#CDB8A4;text-align:center}
 .bd-tetes{display:flex;gap:4px;min-height:40px}
 .bd-tetes>span{animation:bd-pop2 .35s cubic-bezier(.2,1.6,.4,1)}
-.l-episode{justify-content:center;gap:14px}
-.bd-story{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:210px;aspect-ratio:9/16;max-height:100%;box-sizing:border-box;padding:14px;border-radius:22px;background:#1c1411;border:2px solid #FF2E9A;text-align:center;box-shadow:0 20px 36px -16px rgba(255,46,154,.85)}
+.l-episode{justify-content:center;gap:10px}
+.bd-story{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:190px;aspect-ratio:9/16;max-height:100%;box-sizing:border-box;padding:14px;border-radius:22px;background:#1c1411;border:2px solid #FF2E9A;text-align:center;box-shadow:0 20px 36px -16px rgba(255,46,154,.85)}
 .bd-story small{font-size:11px;font-weight:700;color:#CDB8A4}
 .bd-story-face{display:flex;align-items:flex-end;gap:2px}
 .bd-story-face b{padding-bottom:30px;color:#FF2E9A}
@@ -511,6 +584,10 @@ const STYLES_DEMO = `
 @keyframes bd-rit{to{transform:translateY(-5px) rotate(-4deg)}}
 @keyframes bd-pop{from{transform:translateX(-50%) scale(0)}}
 @keyframes bd-pop2{from{transform:scale(0)}}
+@keyframes bd-pouf{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}
+@keyframes bd-baille{to{transform:rotate(-4deg) translateY(3px)}}
+@keyframes bd-rec{to{opacity:.2}}
+@keyframes bd-parle{to{transform:translateY(-2px)}}
 @keyframes bd-tape{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(1.6)}}
 @keyframes bd-appel{to{transform:scale(1.03);box-shadow:0 10px 30px rgba(255,46,154,.6)}}
 @media (prefers-reduced-motion:reduce){.bd *{animation:none!important;transition:none!important}}
