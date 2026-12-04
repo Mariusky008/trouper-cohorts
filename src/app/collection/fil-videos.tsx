@@ -87,7 +87,7 @@ import { FicheHabitue, useFigurinesHabitues } from "./habitues";
 import { HABITUES } from "@/lib/direct/habitues-salle";
 const HABITUES_K = HABITUES.map((h) => h.k);
 import type { ExpressionVisage } from "@/lib/direct/visage-essai";
-import { PHRASES_CAMPS, finDeLaVideo, type CampsVus } from "@/lib/direct/camps";
+import { CAMP_EN_PARTANT, CAMPS_REGLES, PHRASES_CAMPS, finDeLaVideo, type CampsVus } from "@/lib/direct/camps";
 import { DuelsDuCamp, PropositionDuel, SceneDuel } from "./duel-eclair";
 import { CarteDebat } from "./episode-duel";
 import { PHRASES_DUEL, duelDuLien, type DuelVu } from "@/lib/direct/duel-eclair";
@@ -344,6 +344,33 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     return null;
   }, []);
 
+  /**
+   * ⚖️ LE CAMP, EN PARTANT (4 décembre 2026, le propriétaire : « la plupart des gens ne vont pas attendre la toute dernière
+   * seconde pour changer de vidéo ; lorsqu'on sort de la vidéo, on demande le camp par-dessus la vidéo quand on l'a vue
+   * au moins à 50 % ? ») : en glissant à la suivante, une petite carte demande le camp de celle qu'on quitte — si on en a
+   * vu au moins la moitié, qu'elle a des camps, qu'on n'en a pas choisi, et que sa fin ne l'a pas déjà demandé. Une fois
+   * par vidéo ; elle se ferme d'un toucher, ou toute seule.
+   */
+  const vuJusqua = useRef(new Map<string, number>());
+  /** (la dernière vidéo qui a joué : entre deux vidéos, un instant, aucune ne joue) */
+  const dernierJoue = useRef<string | null>(null);
+  const campDemande = useRef(new Set<string>());
+  const [campEnPartant, setCampEnPartant] = useState<string | null>(null);
+  const fermerCampEnPartant = useCallback(() => setCampEnPartant(null), []);
+  const detailsDuFil = useRef(details);
+  useEffect(() => {
+    detailsDuFil.current = details;
+  }, [details]);
+  const demanderCampEnPartant = useCallback((id: string) => {
+    const c = etatRef.current?.fil?.cartes.find((x) => x.id === id);
+    const camps = detailsDuFil.current[id]?.camps;
+    const vu = vuJusqua.current.get(id) ?? 0;
+    if (!c || !(c.duree > 0) || !camps || camps.mien || campDemande.current.has(id)) return;
+    if (vu < c.duree * CAMP_EN_PARTANT.part || vu >= c.duree - CAMPS_REGLES.finS) return;
+    campDemande.current.add(id);
+    setCampEnPartant(id);
+  }, []);
+
   // ⏱️ un seul métronome : la vidéo qui joue dit sa seconde à sa carte (les autres ne jouent pas)
   useEffect(() => {
     if (!visible) return;
@@ -354,10 +381,14 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
         if (t !== null) {
           f(t);
           joue = v;
+          vuJusqua.current.set(v, Math.max(vuJusqua.current.get(v) ?? 0, t));
         }
       }
       // (la vidéo qui joue est celle dont on est dans la salle ; aucune ne joue : on n'est nulle part)
       if (joue !== actifRef.current) {
+        // (⚖️ on passe à une autre vidéo : celle qu'on quitte, vue à moitié, demande son camp — une fois)
+        if (joue && dernierJoue.current && dernierJoue.current !== joue) demanderCampEnPartant(dernierJoue.current);
+        if (joue) dernierJoue.current = joue;
         actifRef.current = joue;
         setActif(joue);
       }
@@ -367,7 +398,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       actifRef.current = null;
       setActif(null);
     };
-  }, [visible]);
+  }, [visible, demanderCampEnPartant]);
 
   // 👋 sortir d'une salle (une autre vidéo, 4 s après ; l'appli en arrière-plan, tout de suite)
   const sortir = useCallback((id: string, balise = false) => {
@@ -670,6 +701,25 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     <div className={`fv${pleinVrai ? " fv-plein" : ""}${proche ? " fv-proche" : ""}${ongletFigurines ? " fv-figurines" : ""}`} data-fil-videos={proche ? undefined : ""} data-fil-proche={proche?.cle} data-plein={pleinVrai ?? undefined} ref={boite} data-apercu-scene>
       {/* (le haut de l'écran, sous la barre de l'appli : rien n'y passe en glissant) */}
       <div className="fv-masque" aria-hidden="true" />
+      {/* ⚖️ (4 décembre 2026) le camp de la vidéo qu'on vient de quitter, par-dessus la suivante */}
+      {campEnPartant &&
+        !visiteur &&
+        details[campEnPartant]?.camps &&
+        fil?.cartes.some((x) => x.id === campEnPartant) &&
+        createPortal(
+          <CampEnPartant
+            key={campEnPartant}
+            id={campEnPartant}
+            titre={fil.cartes.find((x) => x.id === campEnPartant)?.titre ?? ""}
+            camps={details[campEnPartant].camps!}
+            onChoisi={(cv) => {
+              marquerDedans(campEnPartant);
+              majDetails(campEnPartant, (x) => ({ ...x, camps: cv }));
+            }}
+            onFermer={fermerCampEnPartant}
+          />,
+          document.body,
+        )}
       {proche && (
         <header className="fv-proche-tete" data-tete-proche>
           <button type="button" className="fv-proche-retour" onClick={proche.onFermer} aria-label={PPA.retour} data-retour-proche>
@@ -798,6 +848,70 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
           ),
         )}
       </>
+      )}
+    </div>
+  );
+}
+
+/** ⚔️ (4 décembre 2026) le duel depuis la fiche */
+const PF_DUEL = {
+  bouton: "⚔️ Le défier en duel",
+  pasDeCamps: "Pas de duel sur cette vidéo.",
+  sansCamp: (prenom: string) => `${prenom} n’a pas choisi de camp sur cette vidéo : un duel se joue entre les deux camps.`,
+  memeCamp: (prenom: string) => `${prenom} est dans ton camp : un duel se joue contre l’autre camp.`,
+} as const;
+
+/**
+ * ⚖️ (4 décembre 2026) « Avant de passer à la suite » : le camp de la vidéo qu'on vient de quitter, en petite carte au-dessus
+ * du menu. Un toucher choisit (« ✓ Ta figurine a rejoint sa tribune », puis elle s'en va) ; ✕ ou rien : elle s'en va seule.
+ */
+function CampEnPartant({ id, titre, camps, onChoisi, onFermer }: { id: string; titre: string; camps: CampsVus; onChoisi: (cv: CampsVus) => void; onFermer: () => void }) {
+  const [occupe, setOccupe] = useState<1 | 2 | null>(null);
+  const [fait, setFait] = useState(false);
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    const t = window.setTimeout(onFermer, fait ? 1600 : CAMP_EN_PARTANT.ms);
+    return () => window.clearTimeout(t);
+  }, [fait, onFermer, note]);
+  const choisir = async (camp: 1 | 2) => {
+    if (occupe) return;
+    setOccupe(camp);
+    const r = await appeler<{ camps?: CampsVus }>(ROUTE, { action: "camp", id, camp });
+    setOccupe(null);
+    if (!r.ok || !r.j.camps) return setNote(r.j.error ?? P.panne);
+    onChoisi(r.j.camps);
+    setFait(true);
+  };
+  return (
+    <div className="fv-camp-partant" role="dialog" aria-label={PHRASES_CAMPS.avantDePartir} data-camp-en-partant={id}>
+      <button type="button" className="fv-camp-partant-fermer" aria-label={P.fermer} onClick={onFermer} data-camp-en-partant-fermer>
+        ✕
+      </button>
+      <div className="fv-camp-partant-tete">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={vignetteYouTube(id)} alt="" draggable={false} />
+        <span>
+          <small>{PHRASES_CAMPS.avantDePartir}</small>
+          <b>{titre}</b>
+        </span>
+      </div>
+      {fait ? (
+        <p className="fv-camp-partant-fait">{PHRASES_CAMPS.rejoint}</p>
+      ) : (
+        <>
+          <p className="fv-camp-partant-question">{camps.question}</p>
+          <div className="fv-camp-partant-cotes">
+            {camps.cotes.map((cote, i) => {
+              const n = (i + 1) as 1 | 2;
+              return (
+                <button key={n} type="button" data-camp-partant={n} aria-label={PHRASES_CAMPS.choisir(cote.texte)} disabled={occupe !== null} onClick={() => void choisir(n)}>
+                  <span aria-hidden="true">{cote.e}</span> {cote.texte}
+                </button>
+              );
+            })}
+          </div>
+          {note && <p className="fv-camp-partant-note">{note}</p>}
+        </>
       )}
     </div>
   );
@@ -1522,10 +1636,39 @@ function Carte({
     const g = gesteDuFil(cle);
     if (!g) return;
     setFiche(null);
-    montrerGeste(x.cle, g.e);
-    pop({ prenom: P.gesteVers(P.toi, "", x.prenom).trim(), figurine: moi, e: g.e });
-    const r = await appeler(ROUTE, { action: "geste", id: c.id, a: x.cle, cle });
+    // (👋 4 décembre 2026 : plus dans la salle, il le recevra en notification — rien ne se joue ici)
+    if (x.la) {
+      montrerGeste(x.cle, g.e);
+      pop({ prenom: P.gesteVers(P.toi, "", x.prenom).trim(), figurine: moi, e: g.e });
+    }
+    const r = await appeler<{ plusTard?: boolean }>(ROUTE, { action: "geste", id: c.id, a: x.cle, cle });
     if (!r.ok) setNote(r.j.error ?? P.panne);
+    else if (r.j.plusTard) setNote(P.gesteEnvoyePlusTard(x.prenom));
+  };
+  /**
+   * ⚔️ (4 décembre 2026, le propriétaire : « quand j'appuie sur une figurine dans un salon, je n'ai pas la possibilité de
+   * le défier en duel ») le duel éclair depuis sa fiche (« ⚔️ Débattre depuis la fiche », le cahier 2.4) : sans camp à moi,
+   * l'écran des camps s'ouvre d'abord ; dans l'autre camp que moi, le défi part tout de suite ; sinon, pourquoi pas.
+   */
+  const duelDepuisFiche = async (x: Siege): Promise<string | null> => {
+    if (invite) return invite(), null;
+    const cv = d?.camps;
+    if (!cv) return PF_DUEL.pasDeCamps;
+    if (!cv.mien) {
+      setFiche(null);
+      setEcranCamps(true);
+      return null;
+    }
+    const sien = cv.cotes.findIndex((k) => k.qui.some((z) => z.q === x.cle)) + 1;
+    if (!sien) return PF_DUEL.sansCamp(x.prenom);
+    if (sien === cv.mien) return PF_DUEL.memeCamp(x.prenom);
+    const r = await appeler<{ duel?: DuelVu }>(ROUTE, { action: "duel-lancer", id: c.id, contre: x.cle, ...(d?.frise?.fort ? { t: d.frise.fort.t } : {}) });
+    if (!r.ok || !r.j.duel) return r.j.error ?? P.panne;
+    majDuel(r.j.duel);
+    setFiche(null);
+    setNote(PHRASES_DUEL.envoye(x.prenom));
+    setDuelVue({ sorte: "scene", id: r.j.duel.id });
+    return null;
   };
   const direct = enDirect(salle);
   const phraseLive = salle ? phraseDeLaSalle(salle.dedans.map((x) => x.prenom), salle.regardent, dedans) : null;
@@ -1985,6 +2128,7 @@ function Carte({
           onFermer={() => setFiche(null)}
           onGeste={(x, cle) => void faireGeste(x, cle)}
           onCacher={(x) => setCaches((l) => [...l, x.cle])}
+          onDuel={d?.camps && !invite ? duelDepuisFiche : undefined}
           onDefier={
             fiche.la && !jeu
               ? (x) => {
@@ -2103,6 +2247,7 @@ function FeuilleFiche({
   onGeste,
   onCacher,
   onDefier,
+  onDuel,
 }: {
   x: Siege;
   video: string;
@@ -2112,11 +2257,14 @@ function FeuilleFiche({
   onCacher: (x: Siege) => void;
   /** 🎯 (lot FV9) le défier, s'il est là maintenant et qu'aucun jeu ne tourne */
   onDefier?: (x: Siege) => void;
+  /** ⚔️ (4 décembre 2026) le défier en duel éclair ; une phrase revient quand ce n'est pas possible */
+  onDuel?: (x: Siege) => Promise<string | null>;
 }) {
   const [f, setF] = useState<FicheFil | null>(null);
   const [erreur, setErreur] = useState("");
   const [note, setNote] = useState("");
   const [signaler, setSignaler] = useState(false);
+  const [duelEnCours, setDuelEnCours] = useState(false);
   const [vocaux, setVocaux] = useState<MotDeQuelquun[]>([]);
   const son = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
@@ -2213,9 +2361,11 @@ function FeuilleFiche({
         {/* (⚡ 30 novembre 2026, « les autres infos n'arrivent que 10 ou 20 secondes plus tard ; je n'ai pas toutes les
             options » : les gestes sont là tout de suite — ils ne dépendent pas de sa fiche ; pour quelqu'un qui n'est plus
             dans la salle, ils restent visibles, éteints, avec pourquoi) */}
-        <div className={`fv-fiche-gestes${la ? "" : " eteints"}`} data-gestes-fiche={la ? "" : "eteints"}>
+        {/* (👋 4 décembre 2026, le propriétaire : « je ne peux pas faire coucou, bravo ou rire » — pour quelqu'un qui n'est
+            plus dans la salle, ils marchent aussi : il les reçoit en notification) */}
+        <div className="fv-fiche-gestes" data-gestes-fiche={la ? "" : "plus-tard"}>
           {GESTES_FIL.map((g) => (
-            <button key={g.cle} type="button" data-geste={g.cle} disabled={!la} onClick={() => onGeste(x, g.cle)}>
+            <button key={g.cle} type="button" data-geste={g.cle} onClick={() => onGeste(x, g.cle)}>
               {g.e} {g.nom}
             </button>
           ))}
@@ -2226,6 +2376,22 @@ function FeuilleFiche({
           )}
         </div>
         {!la && <p className="fv-fiche-note">{P.gestesPlusTard}</p>}
+        {onDuel && (
+          <button
+            type="button"
+            className="fv-fiche-duel"
+            data-duel-fiche={x.cle}
+            disabled={duelEnCours}
+            onClick={async () => {
+              setDuelEnCours(true);
+              const n = await onDuel(x);
+              setDuelEnCours(false);
+              if (n) setNote(n);
+            }}
+          >
+            {PF_DUEL.bouton}
+          </button>
+        )}
         {!f && !erreur && (
           <div className="fv-fiche-liens fv-fiche-attente" aria-hidden="true" data-fiche-attente>
             <span />
@@ -2628,6 +2794,22 @@ function Tete({ src, prenom }: { src: string | null; prenom: string }) {
 }
 
 export const STYLES_FIL_VIDEOS = STYLES_FIL_FIGURINES + `
+.fv-fiche-duel{display:block;width:100%;min-height:46px;margin:8px 0 2px;border:0;border-radius:14px;background:linear-gradient(135deg,#FF2E9A,#FF7A59);color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
+.fv-fiche-duel:disabled{opacity:.6}
+/* ⚖️ (4 décembre 2026) le camp demandé en partant : une petite carte au-dessus du menu */
+.fv-camp-partant{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:40;max-width:440px;margin:0 auto;box-sizing:border-box;padding:12px 14px 14px;border-radius:20px;background:rgba(30,12,24,.96);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 40px -16px rgba(0,0,0,.8);color:#FFF4E6;font-family:var(--font-clikme),Poppins,system-ui,sans-serif;animation:fv-camp-partant .32s ease-out}
+@keyframes fv-camp-partant{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.fv-camp-partant-fermer{position:absolute;right:8px;top:8px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.fv-camp-partant-tete{display:flex;align-items:center;gap:10px;padding-right:36px}
+.fv-camp-partant-tete img{flex:none;width:54px;height:34px;border-radius:8px;object-fit:cover}
+.fv-camp-partant-tete span{display:flex;flex-direction:column;min-width:0}
+.fv-camp-partant-tete small{font-size:11.5px;color:#D9C3CB}
+.fv-camp-partant-tete b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.fv-camp-partant-question{margin:10px 0 8px;font-size:17px;font-weight:900}
+.fv-camp-partant-cotes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fv-camp-partant-cotes button{min-height:46px;padding:8px 6px;border:2px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.fv-camp-partant-fait{margin:12px 0 2px;font-size:15px;font-weight:800;color:#8FE3B0}
+.fv-camp-partant-note{margin:8px 0 0;font-size:13px;color:#FFB4A0}
 .fv{position:fixed;inset:0;z-index:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:#0B0409;color:#FBF3EA;
   padding:calc(60px + env(safe-area-inset-top)) 0 calc(112px + env(safe-area-inset-bottom));box-sizing:border-box}
 .fv::-webkit-scrollbar{display:none}

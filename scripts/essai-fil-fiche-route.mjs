@@ -109,7 +109,11 @@ const eh = (await salle(HUGO, depuisH)).salle.evenements.find((e) => e.sorte ===
 ok(eh?.aPrenom === "Zoé" && !eh.aMoi && eh.a === qui8(ZOE.id), "… Hugo le voit passer : de Léa, vers Zoé");
 ok((await poster(LEA, { action: "geste", id: V, a: qui8(ZOE.id), cle: "bravo" })).statut === 429, "un deuxième tout de suite : doucement (429)");
 await pause(800);
-ok((await poster(LEA, { action: "geste", id: V, a: qui8(SAM.id), cle: "coucou" })).statut === 404, "vers Sam, qui l'a vue plus tôt : non (les gestes, c'est pour ceux qui sont là)");
+// (👋 4 décembre 2026 : vers quelqu'un qui n'est plus là, le geste part en notification — une fois par vidéo)
+const versSam = await poster(LEA, { action: "geste", id: V, a: qui8(SAM.id), cle: "coucou" });
+ok(versSam.statut === 200 && versSam.plusTard === true, "vers Sam, qui l'a vue plus tôt : il le recevra en notification (plusTard)");
+ok((await poster(LEA, { action: "geste", id: V, a: qui8(SAM.id), cle: "rire" })).statut === 429, "… une fois par vidéo : le deuxième est refusé (429)");
+ok(!(await salle(HUGO, depuisH)).salle.evenements.some((e) => e.sorte === "geste" && e.a === qui8(SAM.id)), "… et rien ne passe dans la salle");
 ok((await poster(LEA, { action: "geste", id: V, a: qui8(ZOE.id), cle: "bisou" })).statut === 400, "un geste inconnu : 400");
 await poster(TOM, { action: "regarder", id: V });
 const gt = await poster(TOM, { action: "geste", id: V, a: qui8(ZOE.id), cle: "bravo" });
