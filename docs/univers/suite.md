@@ -352,7 +352,22 @@ dans une seule PR :**
    s'ouvre en grand et la salle apparaît dessous, les fauteuils se remplissent, sa figurine prend sa place. Faire d'abord ce
    temps dans la maquette (même adresse), puis dans le code ; les numéros des voix suivantes se décalent (renommer les
    fichiers ou ajouter l'entrée dans `VOIX_DEMO`) ;
-5. ouvrir la PR, la fusionner dès la CI verte (son oui est acquis).
+5. **ajouté le 4 décembre, 15 h 39 : à l'écran 7 (Mes moments forts / son histoire), une promesse au futur**, sans scène
+   de plus : la lueur du lien Elodie-Fabiano qui chauffe à côté de leur série, et la phrase « Et un jour, la série se vit en
+   vrai. » marquée « Bientôt » (voir « Le lien » plus bas) ; d'abord dans la maquette, puis dans le code ;
+6. ouvrir la PR, la fusionner dès la CI verte (son oui est acquis).
+
+**Le lien et l'épisode « En vrai » (le pilier final, validé par le propriétaire le 4 décembre 2026, 15 h 39 ; à faire, après
+la démo et les vrais écrans, avec sa maquette d'abord).** Entre ma figurine et chacune des autres, une **chaleur
+réciproque**. Elle monte surtout quand on fait des choses ensemble : un « Qui a raison ? » l'un contre l'autre ou côte à
+côte, des rires à la même seconde, des réponses en vidéo, des épisodes communs ; elle refroidit avec le temps sans
+interaction. **Aucune jauge ni aucun chiffre public** : seulement une lueur sur la fiche de la figurine, et personne ne voit
+jamais qu'on est « froid » avec lui. Quand le lien devient **brûlant des deux côtés**, la personne entre dans mon
+**casting** (les gens de ma série). Quand un casting de 4 ou 5 personnes très liées partage une **passion commune**, ma
+figurine propose **l'épisode spécial « En vrai »** : une rencontre réelle, entre adultes seulement, dans un lieu public,
+avec l'accord de chacun ; elle devient l'épisode fort de la saison. La promesse : **« Ta vie sociale devient une série. Et
+un jour, la série se vit en vrai. »**
+
 
 **Les voix** (`public/collection/pablito/demo-1..9.mp3`, ElevenLabs fournies par le propriétaire) : 1, 2, 3, 4 et 8 sont
 celles du nouveau script. **Il en manque quatre, à lui demander**, les anciennes jouent en attendant :
