@@ -32,7 +32,9 @@ const poster = (url: string, corps: unknown): Promise<Reponse> =>
     }))
     .catch(() => ({ ok: false, j: { error: P.erreur } }));
 
-export function TesEquipes({ figurine, onFini }: { figurine: string | null; onFini: () => void }) {
+export function TesEquipes({ figurine: donnee, onFini }: { figurine?: string | null; onFini: () => void }) {
+  // (🏅 lot T5 : ouvert depuis « Tes passions », sa figurine est demandée ici)
+  const [figurine, setFigurine] = useState<string | null>(donnee ?? null);
   const [sports, setSports] = useState<string[]>([]);
   const [styles, setStyles] = useState<string[]>([]);
   const [famille, setFamille] = useState<FamilleIdoles>("Créateurs");
@@ -45,6 +47,32 @@ export function TesEquipes({ figurine, onFini }: { figurine: string | null; onFi
   const [nom, setNom] = useState("");
   const [occupe, setOccupe] = useState(false);
 
+  useEffect(() => {
+    if (donnee !== undefined) return;
+    let fini = false;
+    void fetch("/api/direct/ma-piece", { cache: "no-store" })
+      .then(async (r) => (r.ok ? ((await r.json().catch(() => ({}))) as { maison?: { figurine?: { src?: string } | null } }) : {}))
+      .then((j) => !fini && setFigurine(j.maison?.figurine?.src ?? null))
+      .catch(() => undefined);
+    return () => {
+      fini = true;
+    };
+  }, [donnee]);
+  // (ce qu'il a déjà choisi : son sport, son son)
+  useEffect(() => {
+    let fini = false;
+    void fetch(PASSIONS, { cache: "no-store" })
+      .then(async (r) => (r.ok ? ((await r.json().catch(() => ({}))) as { equipes?: { sports?: string[]; styles?: string[] } }) : {}))
+      .then((j) => {
+        if (fini || !j.equipes) return;
+        setSports((l) => (l.length ? l : (j.equipes?.sports ?? [])));
+        setStyles((l) => (l.length ? l : (j.equipes?.styles ?? [])));
+      })
+      .catch(() => undefined);
+    return () => {
+      fini = true;
+    };
+  }, []);
   useEffect(() => {
     let fini = false;
     void fetch(CHAINES, { cache: "no-store" })

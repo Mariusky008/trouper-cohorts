@@ -121,6 +121,8 @@ export const PHRASES_PASSIONS = {
   potins: "🗞️ Les potins de ta ville : pour tout le monde, en plus.",
   gardees: "C’est noté : ta télé du jour suivra tes passions.",
   plus: "＋ Plus de thèmes",
+  /** 🏅 (lot T5) rouvre « Ton sport, tes idoles » */
+  tesCamps: "🏅 Ton sport, tes idoles, ton son",
   moins: "Moins de thèmes",
 } as const;
 

@@ -16,6 +16,8 @@ import { useEffect, useState } from "react";
 import { PASSIONS_MAX, PASSIONS_MIN, PHRASES_PASSIONS, type ThemeDecouvrir } from "@/lib/direct/decouvrir";
 import { CHAINES, PHRASES_CHAINES as PC, type ChaineSuivie } from "@/lib/direct/chaines";
 import { PASSION_PERSO, PHRASES_PASSION_PERSO as PP } from "@/lib/direct/passion-perso";
+import { createPortal } from "react-dom";
+import { TesEquipes } from "./tes-equipes";
 
 const ROUTE = "/api/direct/passions";
 /** (la couleur de chaque vignette : celle de son salon) */
@@ -46,6 +48,9 @@ export function TesPassions({ onFini, onglet = false }: { onFini?: (passions: st
   const [occupe, setOccupe] = useState(false);
   const [perso, setPerso] = useState<{ mots: string; refusee?: true } | null>(null);
   const [plus, setPlus] = useState(false);
+  // 🏅 (lot T5 de `choisir-ses-themes.md`) « Ton sport, tes idoles » : l'écran de l'inscription, rouvert ici
+  const [equipes, setEquipes] = useState(false);
+  const [chainesVues, setChainesVues] = useState(0);
 
   useEffect(() => {
     let fini = false;
@@ -128,7 +133,22 @@ export function TesPassions({ onFini, onglet = false }: { onFini?: (passions: st
       )}
       {themes && <MaPassion perso={perso} peut={choix.length >= PASSIONS_MIN} onChange={setPerso} />}
       <p className="tp-potins">{PHRASES_PASSIONS.potins}</p>
-      {themes && <MesChaines />}
+      {themes && (
+        <button type="button" className="tp-camps" onClick={() => setEquipes(true)} data-tes-camps>
+          {PHRASES_PASSIONS.tesCamps}
+        </button>
+      )}
+      {themes && <MesChaines key={chainesVues} />}
+      {equipes &&
+        createPortal(
+          <TesEquipes
+            onFini={() => {
+              setEquipes(false);
+              setChainesVues((n) => n + 1);
+            }}
+          />,
+          document.body,
+        )}
       {(erreur || note) && (
         <p className={`tp-note${erreur ? " tp-erreur" : ""}`} role="status" data-note>
           {erreur || note}
@@ -155,6 +175,7 @@ export function TesPassions({ onFini, onglet = false }: { onFini?: (passions: st
 .tp-tuile.prise{border-color:#FF2E9A;transform:scale(.96)}
 .tp-e{font-family:var(--emoji),"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:32px;line-height:1}
 .tp-coche{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:#FF2E9A;color:#fff;font-style:normal;font-size:12px;line-height:20px}
+.tp-camps{align-self:stretch;min-height:48px;border:1px solid rgba(255,46,154,.6);border-radius:16px;background:rgba(58,24,48,.6);color:#FFF4E6;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
 .tp-plus{align-self:center;border:0;background:none;padding:10px 14px;color:#F2C46B;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
 .tp-potins{margin:4px 0 0;font-size:13.5px;color:#a88a9b}
 .tp-note{margin:0;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.08);font-size:13.5px;font-weight:700}
