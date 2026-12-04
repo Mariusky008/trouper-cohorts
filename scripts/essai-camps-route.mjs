@@ -2,7 +2,7 @@
 // contre le faux Supabase (jamais la vraie base).
 //
 // Sur « Le chat et le piano » (humour) : « Ça t’a fait rire ? ». Léa et Sam rient, Hugo trouve ça pas drôle ; Zoé voit
-// les têtes, jamais un chiffre. Sam change d'avis. Une vidéo de séries a sa question à elle ; hors du fil, pas de camps.
+// les têtes, jamais un chiffre. Sam change d'avis. Une vidéo de séries a les siens depuis le 4 décembre 2026.
 import sharp from "sharp";
 
 const F = "http://127.0.0.1:54321/rest/v1";
@@ -60,8 +60,9 @@ const camps = async (x, id) => (await appel(x, `${ROUTE}?video=${id}`)).details?
 
 const c0 = await camps(ZOE, VID);
 ok(c0?.question === "Ça t’a fait rire ?" && c0.cotes[0].texte === "Ça m’a fait rire" && c0.cotes.every((x) => x.qui.length === 0) && !c0.mien, "personne n'a choisi : la question du thème, deux camps vides");
-ok((await camps(ZOE, SERIE))?.question === "Ça vaut le coup ?", "une vidéo de séries : sa question à elle (« Ça vaut le coup ? »)");
-ok((await camp(LEA, "zzzzzzzzzzz", 1)).statut === 404, "une vidéo hors du fil : on ne peut pas y choisir de camp");
+// (4 décembre 2026 : « Séries et films » a ses camps, comme chaque thème du fil)
+ok((await camps(ZOE, SERIE))?.question === "Tu vas regarder ?", "une vidéo de séries : « Tu vas regarder ? » (4 décembre 2026)");
+ok((await camp(LEA, SERIE, 1)).statut === 200, "… on peut y choisir son camp : 🍿 Je regarde");
 ok((await camp(LEA, VID, 3)).statut === 400, "un camp qui n'existe pas : refusé");
 
 ok((await camp(LEA, VID, 1)).statut === 200, "Léa : 😂 Ça m’a fait rire");

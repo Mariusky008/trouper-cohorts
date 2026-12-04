@@ -457,7 +457,12 @@ export const PHRASES_FIL_VIDEOS = {
   ficheLa: "Dans cette salle · prénom et figurine seulement",
   ficheVue: (quand: string) => `A vu la vidéo ${quand} · prénom et figurine seulement`,
   voirFiche: (prenom: string) => `Voir la fiche de ${prenom}`,
-  gestesPlusTard: "Plus dans la salle : les gestes, c’est pour ceux qui sont là maintenant. Écris-lui, ou ajoute-le en proche.",
+  gestesPlusTard: "Plus dans la salle : ton geste lui arrivera en notification.",
+  // (👋 4 décembre 2026 : un geste vers quelqu'un qui n'est plus là part en notification)
+  gesteEnvoyePlusTard: (prenom: string) => `Envoyé : ${prenom} le verra en notification.`,
+  gesteDejaEnvoye: "Tu lui as déjà fait signe pour cette vidéo.",
+  gesteDiffereTitre: (prenom: string, e: string, cle: string) => `${e} ${prenom} ${cle === "coucou" ? "t’a fait coucou" : cle === "bravo" ? "t’applaudit" : "a ri avec toi"}`,
+  gesteDiffereCorps: "Sur une vidéo que vous avez regardée tous les deux. Viens voir le fil du jour.",
   gesteVers: (de: string, e: string, a: string) => `${e} ${de} → ${a}`,
   gesteFait: (e: string, a: string) => `${e} envoyé à ${a}`,
   sesMots: "Ses mots",

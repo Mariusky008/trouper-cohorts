@@ -5,8 +5,8 @@
  * pose la question de son thème. On peut aussi y venir en touchant le ⚡ de la barre, une fois le passage vu. Sans
  * réponse, on glisse simplement à la vidéo suivante.
  *
- * Les camps sont écrits d'avance par nous, jamais par une IA (le tableau du cahier, 2.3) : un thème qui n'y est pas n'a
- * pas de camps. Ils se montrent en têtes, jamais en chiffres. « Mes camps » reste privé.
+ * Les camps sont écrits d'avance par nous, jamais par une IA (le tableau du cahier, 2.3, complété le 4 décembre 2026 pour
+ * les six thèmes qui n'en avaient pas) : un thème inconnu n'a pas de camps. Ils se montrent en têtes, jamais en chiffres. « Mes camps » reste privé.
  * Pur, partagé, essayé par `scripts/verifier-camps.mjs`.
  */
 import type { IdTheme } from "./decouvrir";
@@ -23,17 +23,20 @@ export const CAMPS: Partial<Record<IdTheme, CampsDuTheme>> = {
   musique: { question: "Ce son ?", camps: [{ e: "🔥", texte: "Énorme" }, { e: "🗑️", texte: "Surcoté" }] },
   tele: { question: "Elle a eu raison ?", camps: [{ e: "👑", texte: "Elle a eu raison" }, { e: "🙄", texte: "Elle abuse" }] },
   societe: { question: "Tu es d’accord ?", camps: [{ e: "👍", texte: "D’accord" }, { e: "🙅", texte: "Pas d’accord" }] },
-  series: { question: "Ça vaut le coup ?", camps: [{ e: "🍿", texte: "À voir" }, { e: "💤", texte: "Surcoté" }] },
   humour: { question: "Ça t’a fait rire ?", camps: [{ e: "😂", texte: "Ça m’a fait rire" }, { e: "😐", texte: "Pas drôle" }] },
-  jeux: { question: "Ce jeu ?", camps: [{ e: "🔥", texte: "Il faut y jouer" }, { e: "🗑️", texte: "Surcoté" }] },
-  manga: { question: "Cet anime ?", camps: [{ e: "🔥", texte: "Chef-d’œuvre" }, { e: "💤", texte: "Surcoté" }] },
-  mode: { question: "Tu portes ?", camps: [{ e: "😍", texte: "Je porte" }, { e: "🙅", texte: "Jamais" }] },
   cuisine: { question: "Tu goûtes ?", camps: [{ e: "😋", texte: "Direct" }, { e: "🤢", texte: "Jamais" }] },
   sciences: { question: "Tu y crois ?", camps: [{ e: "🤯", texte: "Incroyable" }, { e: "🤨", texte: "J’y crois pas" }] },
   livres: { question: "Tu le lirais ?", camps: [{ e: "📖", texte: "Je le lis" }, { e: "💤", texte: "Pas pour moi" }] },
   animaux: { question: "Ce chat ?", camps: [{ e: "😂", texte: "Trop drôle" }, { e: "😠", texte: "Ça va trop loin" }] },
-  revisions: { question: "Ça marche ?", camps: [{ e: "✅", texte: "Ça marche" }, { e: "🙅", texte: "Pas pour moi" }] },
-  parents: { question: "Tu fais pareil ?", camps: [{ e: "👍", texte: "Pareil" }, { e: "🙅", texte: "Jamais" }] },
+  // (4 décembre 2026, le propriétaire : « j'ai été jusqu'à la fin de la vidéo et rien n'est apparu pour me demander mon
+  // camp » — sa vidéo était une bande-annonce, et « Séries et films » n'avait pas de camps. Chaque thème du fil a
+  // désormais les siens, écrits par nous comme les autres)
+  series: { question: "Tu vas regarder ?", camps: [{ e: "🍿", texte: "Je regarde" }, { e: "🥱", texte: "Pas pour moi" }] },
+  jeux: { question: "Ce jeu ?", camps: [{ e: "🎮", texte: "J’y joue" }, { e: "😴", texte: "Bof" }] },
+  mode: { question: "Ce look ?", camps: [{ e: "😍", texte: "Validé" }, { e: "🙅", texte: "Non merci" }] },
+  manga: { question: "Tu accroches ?", camps: [{ e: "🔥", texte: "J’ai hâte" }, { e: "🥱", texte: "Bof" }] },
+  revisions: { question: "Ça t’aide ?", camps: [{ e: "💡", texte: "Utile" }, { e: "🤷", texte: "Pas vraiment" }] },
+  parents: { question: "Tu ferais pareil ?", camps: [{ e: "👍", texte: "Pareil" }, { e: "🙅", texte: "Jamais" }] },
 };
 
 /** 🎭 (lot F2b du fil des figurines, 3 décembre 2026) Les camps d'une vidéo de figurine : quelqu'un a donné son avis. */
@@ -71,7 +74,14 @@ export function finDeLaVideo(avant: number | null, t: number, duree: number): bo
   return (avant < fin && t >= fin) || (avant >= duree - 4 && t < avant - 2);
 }
 
+/**
+ * ⚖️ (4 décembre 2026) Le camp demandé EN PARTANT : on glisse à la vidéo suivante après en avoir vu au moins la moitié
+ * (`part`), sans avoir choisi — une petite carte, par-dessus la suivante, qui se ferme toute seule après `ms`.
+ */
+export const CAMP_EN_PARTANT = { part: 0.5, ms: 9000 } as const;
+
 export const PHRASES_CAMPS = {
+  avantDePartir: "Avant de passer à la suite",
   terminee: "Vidéo terminée",
   divise: (t: number) => `⚡ à ${minuteFrise(t)}, ça divise`,
   rejoint: "✓ Ta figurine a rejoint sa tribune",
