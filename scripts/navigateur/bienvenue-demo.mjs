@@ -132,8 +132,9 @@ await p.screenshot({ path: `${D}/bienvenue-demo-4-defi.png` });
 
 // 5 · l'épisode
 await etape(p, "episode");
-const ep = (await p.locator("[data-episode-demo]").innerText()).replace(/\s+/g, " ");
-ok(ep.includes("21 h · le verdict") && ep.includes("La salle a basculé chez Elodie") && /Le plus drôle Fabiano/.test(ep) && /Le plus convaincant Elodie/.test(ep) && /Le plus fair-play Elodie et Fabiano/.test(ep), `le verdict : les soutiens, puis les trois mentions (${ep.slice(0, 140)}…)`);
+// (le texte, pas son rendu : l'épisode écrit ses titres en capitales)
+const ep = (await p.locator("[data-episode-demo]").textContent()).replace(/\s+/g, " ");
+ok(ep.includes("21 h · le verdict") && ep.includes("La salle a basculé chez Elodie") && /Le plus drôle ?Fabiano/.test(ep) && /Le plus convaincant ?Elodie/.test(ep) && /Le plus fair-play ?Elodie et Fabiano/.test(ep), `le verdict : les soutiens, puis les trois mentions (${ep.slice(0, 140)}…)`);
 await p.waitForSelector('[data-episode-demo="partage"]', { timeout: 7000 });
 ok(true, "le doigt touche « ↗ Partager »");
 await p.screenshot({ path: `${D}/bienvenue-demo-5-episode.png` });
