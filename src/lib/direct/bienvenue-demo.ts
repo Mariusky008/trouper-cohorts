@@ -65,17 +65,21 @@ export const DEMO_BIENVENUE = {
  * https://claude.ai/artifact/L4SMKMEtkJ99xvfQqMWr6Y. Le propriétaire : « ta vie sociale devient une série » ; pour tout
  * le monde, mais ce sont les jeunes qui partagent d'abord ; un ton court et léger, autour des potes. Cinq temps, environ
  * 30 s : l'accroche ; ma figurine réagit à une vidéo ; je l'envoie à un pote ; sa figurine répond et ça clashe, « Qui a
- * raison ? » ; l'épisode part en story. Le duel, la chaîne et la figurine qui raconte n'y sont pas.)
+ * raison ? » ; l'épisode part en story. Le duel, la chaîne et la figurine qui raconte n'y sont pas.
+ * Le même jour, 9 h 19, il ajoute l'ouverture : « Pas coiffé ? Pas grave. », la tête du matin (un dessin, jamais une
+ * photo) devient la figurine, qui sert aussitôt à faire une vidéo (« ＋ Créer », le fil « 🎭 Figurines ») ; l'accroche
+ * passe à la fin, sur l'épisode. Six temps, environ 36 s.)
  */
 export const ETAPES_DEMO = [
-  { cle: "accroche", ms: 0 },
-  { cle: "reaction", ms: 4000 },
-  { cle: "envoi", ms: 11000 },
-  { cle: "clash", ms: 16000 },
-  { cle: "episode", ms: 24000 },
+  { cle: "matin", ms: 0 },
+  { cle: "video", ms: 5000 },
+  { cle: "reaction", ms: 11000 },
+  { cle: "envoi", ms: 17000 },
+  { cle: "clash", ms: 21000 },
+  { cle: "episode", ms: 29000 },
 ] as const;
 /** La fin : « À toi ! ». */
-export const FIN_DEMO_MS = 30000;
+export const FIN_DEMO_MS = 36000;
 
 export const PHRASES_DEMO = {
   // (🔁 30 novembre 2026, le soir : revoir la démo depuis l'admin quand elle ne se charge pas — plus un écran vide)
@@ -85,11 +89,22 @@ export const PHRASES_DEMO = {
   passer: "Passer",
   creer: "Créer ma figurine",
   deja: "J’ai déjà une figurine",
-  // (l'accroche)
+  // (l'ouverture : la tête du matin, puis la figurine)
+  pasCoiffe: "Pas coiffé ?",
+  pasGrave: "Pas grave.",
+  parlePourToi: "Ta figurine parle pour toi : tu dis ce que tu penses, sans montrer ta tête.",
+  // (la figurine en vidéo)
+  figurines: "🎭 Figurines",
+  creerVideo: "＋ Créer",
+  filme: "Filmé dans la rue",
+  ditVideo: "« La boulangerie d’en bas vient de rouvrir, foncez ! »",
+  reagir: "😂 Réagir",
+  repondre: "↩ Répondre en vidéo",
+  // (l'accroche, sur l'épisode)
   serie: "Ta vie sociale devient une série.",
-  saison: "Saison 1 · Épisode 1",
   // (les phrases de Pablito, une par temps — sans voix)
-  accroche: "Salut ! Moi, c’est Pablito. Regarde ma série.",
+  matin: "Salut ! Ici, personne ne voit ta tête du matin.",
+  video: "Tu filmes, c’est ta figurine qui parle.",
   reaction: "Une vidéo drôle : un toucher, ma figurine réagit.",
   envoi: (ami: string) => `Je l’envoie à ${ami}.`,
   clash: (ami: string) => `${ami} n’est pas d’accord. Les potes tranchent !`,
