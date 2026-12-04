@@ -10,12 +10,14 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MENTIONS_DUEL, lienDuel, type CoteDuel, type DuelVu, type SalleDuel, type SpectateurDuel } from "@/lib/direct/duel-eclair";
+import { MENTIONS_DUEL, lienDebat, type CoteDuel, type DuelVu, type SalleDuel, type SpectateurDuel } from "@/lib/direct/duel-eclair";
 import { PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, etaientLa, ouEnEst, plansDeLEpisode, texteDeLaCarte, titreDeLEpisode, type DebatTermine, type GroupeEpisodes } from "@/lib/direct/episode-duel";
 import { minuteFrise } from "@/lib/direct/frise";
 import { fabriquerLaVideo, formatVideo, partageDe } from "./video-episode";
 
-function Tete({ src, prenom, taille, classe }: { src: string | null; prenom: string; taille: number; classe?: string }) {
+function Tete({ src, prenom, taille, classe, silhouette }: { src: string | null; prenom: string; taille: number; classe?: string; silhouette?: boolean }) {
+  // (↗ lot E6 : sans son accord, hors de ClikMe, une silhouette — ni visage ni initiale ; une tête sans nom de la salle, pareil)
+  if (silhouette || !prenom) return <span className={`ep-tete ep-silhouette${classe ? ` ${classe}` : ""}`} style={{ width: taille, height: taille }} data-silhouette />;
   return (
     <span className={`ep-tete${classe ? ` ${classe}` : ""}`} style={{ width: taille, height: taille }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -224,7 +226,8 @@ function PartageEpisode({ duel, salle, onFermer }: { duel: DuelVu; salle: SalleD
   const prenomAutre = autre === "a" ? duel.a.prenom : b.prenom;
   const p = partageDe(duel, salle);
   const [ligne1, ligne2] = texteDeLaCarte(duel, salle);
-  const lien = typeof window !== "undefined" ? `${window.location.origin}${lienDuel(duel.video, duel.id).replace(/#.*$/, "")}` : "";
+  // (↗ lot E6 : le lien mène à la page du débat, ouverte sans compte)
+  const lien = typeof window !== "undefined" ? `${window.location.origin}${lienDebat(Boolean(salle.jeunes), duel.video, duel.id)}` : "";
   const texte = `${ligne1} · ${ligne2}`;
   const possible = formatVideo() !== null;
   const nom = `clikme-${duel.id}.${video?.blob.type.includes("mp4") ? "mp4" : "webm"}`;
@@ -295,7 +298,7 @@ function PartageEpisode({ duel, salle, onFermer }: { duel: DuelVu; salle: SalleD
   );
 }
 
-export function EpisodeDuel({ duel, salle, onFermer }: { duel: DuelVu; salle: SalleDuel; onFermer: () => void }) {
+export function EpisodeDuel({ duel, salle, silhouettes, onFermer }: { duel: DuelVu; salle: SalleDuel; silhouettes?: { a: boolean; b: boolean }; onFermer: () => void }) {
   const plans = plansDeLEpisode(duel, salle);
   const total = plans.reduce((n, p) => n + p.duree, 0);
   const [t, setT] = useState(0);
@@ -391,12 +394,12 @@ export function EpisodeDuel({ duel, salle, onFermer }: { duel: DuelVu; salle: Sa
             <h2 className="ep-grand">{titreDeLEpisode(duel)}</h2>
             <div className="ep-face">
               <figure>
-                <Tete src={a.figurine} prenom={a.prenom} taille={74} />
+                <Tete src={a.figurine} prenom={a.prenom} taille={74} silhouette={silhouettes?.a} />
                 <figcaption>{a.prenom}</figcaption>
               </figure>
               <span className="ep-vs">⚔️</span>
               <figure>
-                <Tete src={b.figurine} prenom={b.prenom} taille={74} />
+                <Tete src={b.figurine} prenom={b.prenom} taille={74} silhouette={silhouettes?.b} />
                 <figcaption>{b.prenom}</figcaption>
               </figure>
             </div>
@@ -417,8 +420,8 @@ export function EpisodeDuel({ duel, salle, onFermer }: { duel: DuelVu; salle: Sa
               <span className="ep-seconde">⏪ {minuteFrise(duel.t)}</span>
             </div>
             <div className="ep-devant">
-              <Tete src={a.figurine} prenom={a.prenom} taille={56} />
-              <Tete src={b.figurine} prenom={b.prenom} taille={56} />
+              <Tete src={a.figurine} prenom={a.prenom} taille={56} silhouette={silhouettes?.a} />
+              <Tete src={b.figurine} prenom={b.prenom} taille={56} silhouette={silhouettes?.b} />
             </div>
           </div>
         )}
@@ -432,7 +435,7 @@ export function EpisodeDuel({ duel, salle, onFermer }: { duel: DuelVu; salle: Sa
                 <i aria-hidden="true" />
               </div>
             )}
-            <Tete src={joueur(plan.de).figurine} prenom={joueur(plan.de).prenom} taille={tour.arme === "pancarte" ? 88 : 150} classe={tour.arme === "voix" ? "parle" : ""} />
+            <Tete src={joueur(plan.de).figurine} prenom={joueur(plan.de).prenom} taille={tour.arme === "pancarte" ? 88 : 150} classe={tour.arme === "voix" ? "parle" : ""} silhouette={silhouettes?.[plan.de]} />
             {tour.arme === "voix" && tour.texte && (
               <p className="ep-sous-titres" data-sous-titres-episode>
                 {tour.texte}
@@ -533,6 +536,7 @@ const STYLES_EPISODE = `
 .ep-tete{display:inline-grid;place-items:center;flex:none;border-radius:50%;overflow:hidden;background:#3a2433;color:#fff4e6;box-shadow:0 0 0 2px rgba(255,255,255,.16)}
 .ep-tete img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
 .ep-tete b{font-size:50%}
+.ep-silhouette{background:#3a2c25;box-shadow:none;border:2px dashed rgba(255,244,230,.5);box-sizing:border-box}
 .ep-tete.moi{box-shadow:0 0 0 3px #ff2e9a}
 .ep-tete.parle{animation:ep-parle .5s ease-in-out infinite alternate;box-shadow:0 0 0 4px rgba(245,162,58,.65)}
 .ep-ecran{width:100%;flex:1;max-height:56%;border-radius:16px;background:linear-gradient(160deg,#3a2a20,#1c1411);border:2px solid rgba(245,162,58,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}

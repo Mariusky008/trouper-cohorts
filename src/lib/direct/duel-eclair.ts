@@ -258,6 +258,14 @@ export function penche(na: number, nb: number): number {
 
 /** Le lien qui ouvre un duel dans le fil. */
 export const lienDuel = (video: string, id: string) => `/collection?duel=${encodeURIComponent(`${video}.${id}`)}#decouvrir`;
+/** ↗ (phase 3, lot E6) Le lien qui part avec l'épisode : la page du débat, ouverte sans compte. */
+export const lienDebat = (jeunes: boolean, video: string, id: string) => `/debat/${jeunes ? "j" : "a"}.${video}.${id}`;
+/** `/debat/<a|j>.<vidéo>.<id>` : la maison, la vidéo et le duel ; sinon rien. */
+export function debatDuLien(x: string | null | undefined): { jeunes: boolean; video: string; id: string } | null {
+  const m = /^([aj])\.([A-Za-z0-9_-]{11})\.([a-z0-9]{12})$/.exec(decodeURIComponent(x ?? ""));
+  return m ? { jeunes: m[1] === "j", video: m[2], id: m[3] } : null;
+}
+
 /** `?duel=<vidéo>.<id>` : la vidéo et le duel ; sinon rien. */
 export function duelDuLien(x: string | null): { video: string; id: string } | null {
   const m = /^([A-Za-z0-9_-]{11})\.([a-z0-9]{12})$/.exec(x ?? "");
@@ -344,4 +352,16 @@ export const PHRASES_DUEL = {
   accordOui: "✓ Hors de ClikMe : ta figurine et ta voix",
   accordNon: "Hors de ClikMe : en silhouette, sans ta voix",
   accordChanger: "Changer",
+  // (↗ lot E6 : la page du débat, ouverte par le lien)
+  debatDe: (a: string, b: string) => `Un débat de ${a} et ${b}`,
+  debatEfface: "Ce débat n’est plus là.",
+  etToi: "Et toi, tu serais dans quelle tribune ?",
+  avec: (prenom: string) => `avec ${prenom}`,
+  sansCompte: "Pas besoin de compte : touche une tribune, tu t’y assois en silhouette.",
+  assis: (prenom: string) => `✓ Ta silhouette est dans la tribune de ${prenom}.`,
+  visage: "Donne-lui ton visage : une minute, un selfie.",
+  creer: "✨ Créer ma figurine",
+  ouvrir: "▶ Ouvrir ClikMe",
+  autres: "▶ Voir d’autres débats du jour",
+  apresCoup: "La salle a voté à 21 h ; ta tribune s’ajoute après coup.",
 } as const;

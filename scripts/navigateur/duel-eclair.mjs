@@ -370,6 +370,36 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok(etagereL[0]?.episodes?.[0]?.salle?.resultat?.bascule === "b", "… avec son verdict");
   ok(!((await appel(TOM, "/api/direct/fil-videos?episodes=1")).groupes ?? []).length, "Tom (spectateur) : rien sur son étagère");
 
+  // ↗ (lot E6) l'amie qui arrive par le lien : la page du débat, sans compte
+  const ctxV = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, userAgent: IPHONE, isMobile: true, hasTouch: true });
+  const pV = await ctxV.newPage();
+  pV.on("pageerror", (e) => erreurs.push(String(e)));
+  await pV.goto(`${BASE}/debat/a.${VID}.zzzzzzzzzzzz`, { waitUntil: "domcontentloaded" });
+  ok((await pV.locator("[data-debat-efface]").count()) === 1 && (await pV.locator('a[href="/collection#decouvrir"]').count()) === 1, "un lien faux : « Ce débat n’est plus là. », et une suite (jamais de cul-de-sac)");
+  await pV.goto(`${BASE}/debat/a.${VID}.${idH}`, { waitUntil: "domcontentloaded" });
+  const db = pV.locator(`[data-debat-ouvert="${idH}"]`);
+  ok(await attendre(async () => (await db.getAttribute("data-pret").catch(() => "")) === "1", 30000), "le lien mène directement au débat, sans compte");
+  ok(/Un débat de Sam et Léa/.test(await texte(db)) && /La salle a basculé chez Léa/i.test(await texte(db.locator("[data-jouer-episode]"))), "… « Un débat de Sam et Léa », le verdict");
+  ok(!/Inès|Nour|Zoé|Paul|Tom/.test(await texte(db)), "… la salle sans nom (les spectateurs n'ont rien accepté)");
+  ok(/Et toi, tu serais dans quelle tribune/.test(await texte(db)) && /Pas besoin de compte/.test(await texte(db)), "« Et toi, tu serais dans quelle tribune ? » — pas besoin de compte");
+  const avantA = await db.locator('[data-tribune-debat="a"] .db-tetes i').count();
+  await db.locator('[data-tribune-debat="a"]').click();
+  ok(await attendre(async () => (await db.getAttribute("data-ma-tribune")) === "a"), "elle touche la tribune de Sam : sa silhouette s'y assoit");
+  ok((await db.locator('[data-tribune-debat="a"] .db-tetes i').count()) === avantA + 1 && (await db.locator('[data-tribune-debat="a"] .db-tetes i.moi').count()) === 1, "… une tête de plus, la sienne");
+  ok(/✓ Ta silhouette est dans la tribune de Sam/.test(await texte(db.locator("[data-assis]"))) && /un selfie/.test(await texte(db.locator("[data-assis]"))), "… « Donne-lui ton visage : une minute, un selfie. »");
+  ok((await db.locator("[data-creer-figurine]").getAttribute("href")) === "/collection" && /Créer ma figurine/.test(await texte(db.locator("[data-creer-figurine]"))), "« ✨ Créer ma figurine »");
+  ok(((await appel(LEA, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: idH })).salle?.resultat?.bascule) === "b", "le verdict de 21 h ne bouge pas");
+  await pV.screenshot({ path: `${D}/duel-13-lien.png` });
+  await db.locator("[data-jouer-episode]").click();
+  const epV = pV.locator(`[data-episode-duel="${idH}"]`);
+  ok(await attendre(async () => (await epV.getAttribute("data-plan")) === "generique", 8000), "un toucher : l'épisode se joue");
+  ok((await epV.locator("[data-plan-generique] [data-silhouette]").count()) === 2, "… sans leur accord, Sam et Léa sont des silhouettes");
+  await pV.reload({ waitUntil: "domcontentloaded" });
+  await attendre(async () => (await pV.locator("[data-debat-ouvert]").getAttribute("data-pret").catch(() => "")) === "1", 30000);
+  ok(await attendre(async () => (await pV.locator("[data-debat-ouvert]").getAttribute("data-ma-tribune")) === "a", 30000), "elle revient : sa tribune est gardée (sans compte)");
+  ok(!/exemple/i.test(await pV.evaluate(() => document.body.innerText)), "jamais le mot « exemple » sur la page du débat");
+  await ctxV.close();
+
   const r4 = await appel(LEA, "/api/direct/activite");
   ok(!(r4.duels ?? []).length, "Activité : plus d'invitation");
   ok((await pL.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, "rien ne déborde chez Léa");

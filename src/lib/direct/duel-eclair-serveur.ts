@@ -59,6 +59,8 @@ import {
   mentionValide,
   type CleMention,
   type ResultatDuel,
+  dansLePartage,
+  debatDuLien,
 } from "./duel-eclair";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -546,4 +548,69 @@ export async function mesEpisodes(supabase: Supabase, moi: Qui, caches: Set<stri
     );
     return groupesParPaire(l.filter((x): x is DebatTermine => x !== null));
   });
+}
+
+// ═══ ↗ LA PAGE DU DÉBAT, OUVERTE PAR LE LIEN (phase 3, lot E6) ═══
+// `clikme.fr/debat/<a|j>.<vidéo>.<id>` : celle qui touche le lien arrive directement sur le duel, sans compte. Elle voit
+// l'épisode tel qu'il part hors de ClikMe (chaque joueur selon son accord : sinon une silhouette, sans sa voix ; chez les
+// 15-17 ans, aucune voix), une salle sans nom ni visage (les spectateurs n'ont rien accepté), et choisit sa tribune après
+// coup : `decouvrir/duels/<maison>/<vidéo>/apres-<id>/<clé>.json` = { cote, le } (sa clé de visiteur, ou celle de sa
+// figurine). Le verdict de 21 h ne bouge pas.
+type PlaceApres = { cote?: CoteDuel; le?: number };
+const dossierApres = (m: MaisonSalons, video: string, id: string) => `${dossier(m, video)}/apres-${id}`;
+export type DebatPublic = { duel: DuelVu; salle: SalleDuel; silhouettes: { a: boolean; b: boolean }; mienne?: CoteDuel };
+
+export async function debatPublic(supabase: Supabase, cle: unknown, qui: string | null, maintenant = Date.now()): Promise<DebatPublic | null> {
+  const x = debatDuLien(s(cle));
+  if (!x) return null;
+  const m: MaisonSalons = x.jeunes ? "jeunes" : "adultes";
+  const d = await lireDuel(supabase, m, x.video, x.id);
+  if (!d?.b || d.refuse || voteOuvert(d, maintenant) || etatDuel(d, maintenant) !== "fini") return null;
+  // (personne : la salle telle que la voit quelqu'un qui n'y était pas — rien n'est écrit, le vote est fini)
+  const { salle } = await salleDuDuel(supabase, m, x.video, d.id, { q: "-", h: "", prenom: "", figurine: null }, new Set(), maintenant);
+  if (!salle?.resultat) return null;
+  const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossierApres(m, x.video, d.id), { limit: 300 });
+  const apres = await Promise.all(
+    ((Array.isArray(data) ? data : []) as { name?: string }[])
+      .map((f) => s(f.name))
+      .filter((n) => /^[A-Za-z0-9_-]{4,20}\.json$/.test(n))
+      .map(async (n) => [n.replace(/\.json$/, ""), await lireJson<PlaceApres>(supabase, `${dossierApres(m, x.video, d.id)}/${n}`).catch(() => ({}) as PlaceApres)] as const),
+  );
+  const accord = { a: Boolean(d.accord?.a), b: Boolean(d.accord?.b) };
+  const part = (c: CoteDuel) => dansLePartage(accord, c, null, x.jeunes);
+  const anonyme = (n: number, moi = false): SpectateurDuel => ({ q: `s${n}`, prenom: "", figurine: null, moi });
+  let k = 0;
+  const tribunes = { a: salle.tribunes.a.map(() => anonyme(k++)), b: salle.tribunes.b.map(() => anonyme(k++)) };
+  let mienne: CoteDuel | undefined;
+  for (const [q, p] of apres) {
+    if (!coteValide(p.cote)) continue;
+    if (q === qui) mienne = p.cote;
+    if (tribunes[p.cote].length < SALLE_DUEL.tetes || q === qui) tribunes[p.cote].push(anonyme(k++, q === qui));
+  }
+  const joueur = (j: JoueurDuel, c: CoteDuel) => ({ ...j, q: c, figurine: part(c).figurine ? j.figurine : null, moi: false });
+  const duel: DuelVu = {
+    ...vu(sansH(d), "-", null, maintenant),
+    a: joueur(d.a, "a"),
+    b: joueur(d.b, "b"),
+    tours: d.tours.map((t) => (t.son && !part(t.de).voix ? { ...t, son: undefined } : t)),
+  };
+  return {
+    duel: await avecLesVoix(supabase, duel),
+    salle: { ...salle, tribunes, passages: [], coeurs: { a: [], b: [] }, mesCoeurs: [], mesMentions: {} },
+    silhouettes: { a: !part("a").figurine, b: !part("b").figurine },
+    ...(mienne ? { mienne } : {}),
+  };
+}
+
+/** ↗ (lot E6) Choisir sa tribune après coup, sans compte (`qui` : sa clé de visiteur, ou celle de sa figurine). */
+export async function tribuneApresCoup(supabase: Supabase, cle: unknown, qui: string, cote: unknown, maintenant = Date.now()): Promise<{ debat?: DebatPublic; error?: string; statut?: number }> {
+  const x = debatDuLien(s(cle));
+  if (!x || !/^[A-Za-z0-9_-]{4,20}$/.test(qui)) return { error: PHRASES_DUEL.debatEfface, statut: 404 };
+  if (!coteValide(cote)) return { error: "Quelle tribune ?", statut: 400 };
+  const m: MaisonSalons = x.jeunes ? "jeunes" : "adultes";
+  const d = await lireDuel(supabase, m, x.video, x.id);
+  if (!d?.b || voteOuvert(d, maintenant)) return { error: PHRASES_DUEL.debatEfface, statut: 404 };
+  if (!(await ecrireJson(supabase, `${dossierApres(m, x.video, d.id)}/${qui}.json`, { cote, le: maintenant } satisfies PlaceApres))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+  const debat = await debatPublic(supabase, cle, qui, maintenant);
+  return debat ? { debat } : { error: PHRASES_DUEL.debatEfface, statut: 404 };
 }
