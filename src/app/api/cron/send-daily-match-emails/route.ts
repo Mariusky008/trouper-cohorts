@@ -2,6 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
+import { render } from '@react-email/render';
 import { DailyMatchEmail } from '@/emails/daily-match-email';
 import { generateMatches } from '@/lib/matching';
 import { isCronAuthorized } from '@/lib/cron-auth';
@@ -9,6 +10,8 @@ import { SITE_URL } from "@/lib/site-url";
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60; // Allow up to 60 seconds execution time
+// (4 décembre 2026 : on s'arrête de préparer des mails avant la limite, pour envoyer ceux qui sont prêts au lieu de tout perdre)
+const PREPARER_AVANT_MS = 40_000;
 
 const GOAL_LABELS: Record<string, string> = {
     clients: "Trouver des clients",
@@ -32,6 +35,7 @@ export async function POST(request: Request) {
 }
 
 async function handleSendEmails(request: Request) {
+  const debut = Date.now();
   if (!isCronAuthorized(request)) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
@@ -189,7 +193,12 @@ async function handleSendEmails(request: Request) {
     // Construct Array of Email Options
     const emailsToSend: any[] = [];
 
+    let nonPrepares = 0;
     for (const match of matches) {
+        if (Date.now() - debut > PREPARER_AVANT_MS) {
+            nonPrepares++;
+            continue;
+        }
         let user1 = profileMap.get(match.user1_id);
         let user2 = profileMap.get(match.user2_id);
 
@@ -203,7 +212,7 @@ async function handleSendEmails(request: Request) {
             from: fromEmail,
             to: user1.email,
             subject: `⚓️ Votre match du jour : ${user2.display_name} !`,
-            react: DailyMatchEmail({
+            html: await render(DailyMatchEmail({
                 userName: user1.display_name,
                 matchName: user2.display_name,
                 matchJob: user2.trade || "Entrepreneur",
@@ -213,7 +222,7 @@ async function handleSendEmails(request: Request) {
                 matchSuperpower: user2.superpower,
                 matchNeed: user2.current_need,
                 dashboardUrl: `${SITE_URL}/mon-reseau-local/dashboard`
-            })
+            }))
         });
 
         // Email for User 2
@@ -222,7 +231,7 @@ async function handleSendEmails(request: Request) {
             from: fromEmail,
             to: user2.email,
             subject: `⚓️ Votre match du jour : ${user1.display_name} !`,
-            react: DailyMatchEmail({
+            html: await render(DailyMatchEmail({
                 userName: user2.display_name,
                 matchName: user1.display_name,
                 matchJob: user1.trade || "Entrepreneur",
@@ -232,9 +241,11 @@ async function handleSendEmails(request: Request) {
                 matchSuperpower: user1.superpower,
                 matchNeed: user1.current_need,
                 dashboardUrl: `${SITE_URL}/mon-reseau-local/dashboard`
-            })
+            }))
         });
     }
+
+    if (nonPrepares > 0) log(`[CRON] Time limit reached: ${nonPrepares} matches not prepared.`);
 
     // Execute Batch Send (Resend limit is 100 emails per batch call)
     const BATCH_SIZE = 100;

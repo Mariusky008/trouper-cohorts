@@ -212,6 +212,24 @@ export async function fichesIci<T extends object>(supabase: Supabase, lieu: stri
   );
 }
 
+/** Les présents (avec leur fiche) de plusieurs lieux d'un coup, en UNE requête : lieu → ses présents. `null` si la table manque. */
+export async function fichesDesLieux<T extends object>(supabase: Supabase, lieux: string[], apres: number): Promise<Map<string, { q: string; ms: number; fiche: Partial<T> }[]> | null> {
+  if (!lieux.length) return new Map();
+  return enTable(
+    "salons · présents de plusieurs lieux",
+    () => supabase.from(PRESENCE).select("lieu, q, dedans_le, fiche").in("lieu", lieux).gt("dedans_le", apres).order("q", { ascending: true }).limit(1000),
+    (data) => {
+      const m = new Map<string, { q: string; ms: number; fiche: Partial<T> }[]>();
+      for (const x of lignes(data)) {
+        const l = s(x.lieu);
+        if (!m.has(l)) m.set(l, []);
+        m.get(l)!.push({ q: s(x.q), ms: Number(x.dedans_le) || 0, fiche: ficheDe(x.fiche) as Partial<T> });
+      }
+      return m;
+    },
+  );
+}
+
 /** Tous les lieux sous `prefixe/` qui ont quelqu'un vu après `apres` : lieu → ses présents (sans fiche). `null` si la table manque. */
 export async function presentsParLieu(supabase: Supabase, prefixe: string, apres: number): Promise<Map<string, { q: string; ms: number }[]> | null> {
   // (un préfixe du code, sans « % » ni « _ » ; on revérifie quand même chaque lieu)

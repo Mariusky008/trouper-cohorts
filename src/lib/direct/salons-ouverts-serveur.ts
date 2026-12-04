@@ -60,7 +60,7 @@ import { momentDeReaction, motDuMoment } from "./grands-moments";
 import { noterAimee } from "./fil-aimees-serveur";
 import { noterALaSeconde } from "./frise-serveur";
 import { oublier, souvenu } from "./memoire-courte";
-import { lieuxAvecLignes, ecrireFicheIci, ecrireLigneIci, effacerFicheIci, effacerLignesAvant, fichesIci, ligneIci, lignesIci, lireFicheIci, presentsParLieu } from "./salle-direct-serveur";
+import { lieuxAvecLignes, ecrireFicheIci, ecrireLigneIci, effacerFicheIci, effacerLignesAvant, fichesDesLieux, fichesIci, ligneIci, lignesIci, lireFicheIci, presentsParLieu } from "./salle-direct-serveur";
 import {
   AIMES_POUR_ETAGERE,
   CONSERVE_MS,
@@ -1836,15 +1836,26 @@ type FicheRejoindre = { h?: string; cle?: string; prenom?: string; le?: number }
 export async function seancesDesProches(supabase: Supabase, moi: Habitant, maintenant = Date.now()): Promise<SeanceFil[]> {
   const q = qui8(moi.id);
   const miens = [...(await prochesDe(supabase, moi.id))].filter((h) => h !== moi.id).slice(0, 30);
+  if (!miens.length) return [];
+  // (🐢 4 décembre 2026 : 4,5 s. Avant, une requête de présents PAR proche, puis ses proches à lui, puis sept lectures.
+  // Maintenant : les présents de toutes leurs séances en UNE requête ; on ne lit le reste que pour celles où il y a
+  // quelqu'un — d'habitude aucune ou une ou deux)
+  const lieuDe = (h: string) => dossierSalon("prives", idSeance(qui8(h)));
+  const tous = await fichesDesLieux<FichePresent>(supabase, miens.map(lieuDe), maintenant - PRESENCE_MS).catch(() => null);
+  const occupes = tous ? miens.filter((h) => tous.get(lieuDe(h))?.length) : miens;
   const vues = await Promise.all(
-    miens.map(async (h): Promise<SeanceFil | null> => {
+    occupes.map(async (h): Promise<SeanceFil | null> => {
       const qHote = qui8(h);
       const id = idSeance(qHote);
-      const presents = await presentsFrais(supabase, "prives", id, maintenant).catch(() => [] as Entree[]);
+      const deLaTable = tous?.get(lieuDe(h));
+      const presents: Entree[] = deLaTable ? deLaTable.map((x) => ({ nom: x.q, ms: x.ms })) : await presentsFrais(supabase, "prives", id, maintenant).catch(() => [] as Entree[]);
       if (!presents.length || presents.some((p) => p.nom === q)) return null;
-      if (!(await seParlent(supabase, moi.id, h).catch(() => false))) return null;
+      // (il est dans mes proches : reste à savoir si je suis dans les siens)
+      if (!(await prochesDe(supabase, h).catch(() => new Set<string>())).has(moi.id)) return null;
       const [fiches, tele, hote, cle, monInvite, demande, piece] = await Promise.all([
-        Promise.all(presents.map((p) => lirePresent(supabase, "prives", id, p.nom).catch(() => ({}) as Partial<FichePresent>))),
+        deLaTable
+          ? Promise.resolve(deLaTable.map((x) => x.fiche))
+          : Promise.all(presents.map((p) => lirePresent(supabase, "prives", id, p.nom).catch(() => ({}) as Partial<FichePresent>))),
         lireTeleSeance(supabase, qHote),
         prenomDuCompte(supabase, h),
         poserProfil(supabase, h).catch(() => ""),
