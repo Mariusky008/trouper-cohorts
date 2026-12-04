@@ -352,6 +352,8 @@ dans une seule PR :**
    s'ouvre en grand et la salle apparaît dessous, les fauteuils se remplissent, sa figurine prend sa place. Faire d'abord ce
    temps dans la maquette (même adresse), puis dans le code ; les numéros des voix suivantes se décalent (renommer les
    fichiers ou ajouter l'entrée dans `VOIX_DEMO`) ;
+4 bis. retirer le badge « Bientôt » de la carte « ta figurine te raconte » à l'écran 7 (maquette et code ; le texte
+   `PHRASES_DEMO.demain` est déjà au présent) ;
 5. **le grand final, décidé le 4 décembre, 15 h 40** (l'appli ne sortira qu'une fois tout fait, donc ce n'est plus une
    promesse « Bientôt ») : **une vraie scène avant l'invitation**, d'abord dans la maquette, puis dans le code. Le lien
    Elodie-Fabiano qui chauffe (une lueur, jamais un chiffre), Teddy, Kilian et Aurelia qui chauffent aussi : le casting se
@@ -382,8 +384,9 @@ celles du nouveau script. **Il en manque quatre, à lui demander**, les ancienne
   réagir et soutenir leurs favoris. »
 - **6** « Le soir, leur échange devient un épisode avec leurs vraies voix et les réactions de la communauté. Élodie peut le
   partager avec ses amis, même ceux qui ne sont pas encore sur ClikMe ! »
-- **7** « Épisode après épisode, ses échanges, ses rencontres et ses moments forts construisent son histoire. Et demain, sa
-  figurine pourra même lui raconter tout ce qu'elle a vécu ici. »
+- **7** (au présent, décidé le 4 décembre, 15 h 41 : plus de « Bientôt » pour la figurine qui raconte, à l'écran comme
+  dans la voix) « Épisode après épisode, ses échanges, ses rencontres et ses moments forts construisent son histoire. Et sa
+  figurine peut même lui raconter tout ce qu'elle a vécu ici. »
 - **9** « Ta vie sociale devient une série. À toi ! Crée ta figurine et viens écrire la tienne sur ClikMe ! »
 Je ne peux pas écouter un fichier : demander au propriétaire le numéro de chaque voix qu'il envoie.
 
