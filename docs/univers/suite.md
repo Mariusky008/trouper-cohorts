@@ -348,7 +348,7 @@ dans une seule PR :**
 4. **ajouté par le propriétaire le 4 décembre, 15 h 29 : un temps de plus, entre les passions (2) et la vidéo + salle (3)**,
    la transition entre faire défiler les vidéos et entrer dans un salon : « Quand une vidéo l'intéresse, elle peut prendre
    place dans le salon où d'autres figurines visionnent et commentent la même vidéo. » Sa voix est déjà là,
-   `public/collection/pablito/demo-salon.mp3` (6,2 s environ). À l'écran : dans le fil, elle touche une vidéo, la carte
+   `public/collection/pablito/demo-salon.mp3` (6,5 s). À l'écran : dans le fil, elle touche une vidéo, la carte
    s'ouvre en grand et la salle apparaît dessous, les fauteuils se remplissent, sa figurine prend sa place. Faire d'abord ce
    temps dans la maquette (même adresse), puis dans le code ; les numéros des voix suivantes se décalent (renommer les
    fichiers ou ajouter l'entrée dans `VOIX_DEMO`) ;
