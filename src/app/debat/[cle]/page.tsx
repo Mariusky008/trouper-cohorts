@@ -32,7 +32,7 @@ const charger = cache(async (cle: string) => {
 
 export async function generateMetadata({ params }: { params: Promise<{ cle: string }> }): Promise<Metadata> {
   const { debat } = await charger((await params).cle);
-  const titre = debat?.duel.b ? `⚔️ ${debat.duel.question} · ${debat.duel.a.prenom} ⚔️ ${debat.duel.b.prenom}` : "Un débat ClikMe";
+  const titre = debat?.duel.b ? `⚔️ ${debat.duel.question} · ${debat.duel.a.prenom} ⚔️ ${debat.duel.b.prenom}` : "Qui a raison ? · Clikme";
   const description = debat ? P.etToi : P.debatEfface;
   return { title: titre, description, robots: { index: false, follow: false }, openGraph: { title: titre, description, type: "website" } };
 }
