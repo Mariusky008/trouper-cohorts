@@ -143,7 +143,7 @@ export const PHRASES_DEMO = {
     "Voici Elodie. Avec sa figurine, elle peut être elle-même, s’exprimer, réagir et participer… sans forcément avoir à montrer son visage.",
     "Sur ClikMe, elle retrouve des vidéos sur les sujets qui la passionnent : musique, sport, personnalités, humour… Et elle peut intervenir à tout moment avec sa figurine.",
     "Une vidéo la fait rire. Elle montre précisément le passage qui l’a fait réagir… et découvre que d’autres ont ri avec elle. Certains ont même réagi complètement différemment !",
-    "Elodie trouve ça hilarant. Fabiano, lui, ne comprend vraiment pas ce qu’il y a de drôle. Et c’est justement ce qui intrigue Elodie !",
+    "Pour elle, dans cette vidéo, la mise en scène est du génie. Fabiano, lui, n’a pas ri du tout : ça sonne faux, c’est tout ! Intriguée, elle veut comprendre.",
     "Alors elle le défie ! Chacun défend son idée avec sa voix, répond à l’autre… et les spectateurs peuvent écouter, réagir et soutenir leurs favoris.",
     "Le soir, leur échange devient un épisode avec leurs vraies voix et les réactions de la communauté. Elodie peut le partager avec ses amis, même ceux qui ne sont pas encore sur ClikMe !",
     "Épisode après épisode, ses échanges, ses rencontres et ses moments forts construisent son histoire. Et demain, sa figurine pourra même lui raconter tout ce qu’elle a vécu ici.",
