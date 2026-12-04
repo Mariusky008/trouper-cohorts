@@ -86,22 +86,30 @@ export const DEMO_BIENVENUE = {
  */
 export const ETAPES_DEMO = [
   { cle: "matin", ms: 0 },
-  { cle: "rire", ms: 8500 },
-  { cle: "desaccord", ms: 16500 },
-  { cle: "defi", ms: 25000 },
-  { cle: "episode", ms: 34000 },
-  { cle: "histoire", ms: 40500 },
+  { cle: "passions", ms: 9000 },
+  { cle: "rire", ms: 18200 },
+  { cle: "desaccord", ms: 26200 },
+  { cle: "defi", ms: 34700 },
+  { cle: "episode", ms: 43700 },
+  { cle: "histoire", ms: 52700 },
+  { cle: "video", ms: 61200 },
 ] as const;
 /** La fin : « À toi ! ». */
-export const FIN_DEMO_MS = 49000;
+export const FIN_DEMO_MS = 70400;
 
 /**
- * 🎙 La voix de Pablito (le propriétaire, enregistrée ; jamais une voix de synthèse) : une phrase par temps, et la fin.
- * `public/collection/pablito/demo-<n>.mp3`. Tant qu'un fichier manque, ce temps se joue sans voix. `voixPrete` dit
- * lesquels sont arrivés.
+ * 🎙 La voix de Pablito : une phrase par temps, et la fin (`public/collection/pablito/demo-<n>.mp3`). Des fichiers fournis
+ * par le propriétaire ; depuis le 4 décembre 2026 (sa décision), une voix ElevenLabs qu'il fabrique lui-même est permise
+ * ici (voir `CLAUDE.md`). Tant qu'un fichier manque, ce temps se joue sans voix.
+ *
+ * (🎬 v7, 4 décembre 2026, l'après-midi : la maquette animée https://claude.ai/artifact/TJYfGQHgpymBh2VvV2rzx9 ; le
+ * propriétaire trouvait chaque écran « statique », « une scène morte ». Chaque écran bouge pour une vraie raison : la salle
+ * assise sous la vidéo, celle qui réagit grandit et les autres réagissent à sa réaction ; les deux avis en grand ; le face
+ * à face où celui qui parle s'avance ; la couverture de l'épisode et ses amis qui tranchent sans compte ; la bibliothèque ;
+ * et deux temps de plus : ses passions, et sa figurine en vidéo. Voir `docs/univers/suite.md`, section 4.6.)
  */
-export const VOIX_DEMO = ["demo-1", "demo-2", "demo-3", "demo-4", "demo-5", "demo-6", "demo-7"] as const;
-export const VOIX_DEMO_PRETES: readonly string[] = VOIX_DEMO; // (🎙 arrivés le 4 décembre 2026 ; chaque temps dure le temps de sa phrase)
+export const VOIX_DEMO = ["demo-1", "demo-2", "demo-3", "demo-4", "demo-5", "demo-6", "demo-7", "demo-8", "demo-9"] as const;
+export const VOIX_DEMO_PRETES: readonly string[] = VOIX_DEMO;
 
 export const PHRASES_DEMO = {
   // (🔁 30 novembre 2026, le soir : revoir la démo depuis l'admin quand elle ne se charge pas — plus un écran vide)
@@ -121,63 +129,90 @@ export const PHRASES_DEMO = {
   // (la phrase du haut, une par temps : elle suffit si le son est coupé)
   haut: [
     "Exprime-toi avec ta figurine.",
+    "Regarde ce qui te passionne.",
     "Montre ce qui t’a fait rire… et qui a ri avec toi.",
     "Et lui, il n’a pas ri du tout.",
     "Pas d’accord ? Confrontez vos figurines !",
-    "Votre échange devient un épisode.",
+    "Votre échange devient un épisode. Tes amis tranchent !",
     "Ta vie sociale devient une série.",
+    "Dis ce que tu penses, avec ta figurine.",
   ],
   hautFin: "À toi ! Crée ta figurine.",
   // (ce que dit Pablito : les mots de ses enregistrements, `VOIX_DEMO`)
   pablito: [
-    "Voici Elodie, ce matin. Pas coiffée, pas réveillée… mais elle a des choses à dire. Ici, elle s’exprime avec sa figurine.",
+    "Voici Elodie, ce matin. Pas coiffée, pas maquillée… pas grave : elle a créé sa figurine. Avec elle, elle peut s’exprimer quand elle veut.",
+    "Sur ClikMe, elle regarde des vidéos sur ce qui la passionne : musique, sport, personnalités… et elle y réagit avec sa figurine. C’est beaucoup plus fun !",
     "Une vidéo la fait rire. Elle partage précisément le passage qui l’a fait rire… et découvre qui a ri avec elle.",
     "Pour elle, ce chat est un génie. Fabiano, lui, n’a pas ri du tout : il joue faux, c’est tout ! Intriguée, elle veut comprendre.",
     "Alors elle le défie. Chacun défend son idée, avec sa voix, et répond à l’autre. Et les autres peuvent réagir et soutenir l’un ou l’autre.",
-    "Le soir, leur échange devient un épisode. Elle le garde… et elle le partage.",
+    "Le soir, leur échange devient un épisode, avec leurs vraies voix. Elle l’envoie à ses amis : même sans compte, ils peuvent dire qui avait raison !",
     "Épisode après épisode, on découvre sa personnalité. Et demain, sa figurine pourra même lui raconter les histoires qu’elle a vécues ici.",
+    "Et quand elle a envie de dire ce qu’elle pense, elle se filme : c’est sa figurine qui parle. Elle l’envoie à qui elle veut, la poste dans le fil, ou la partage partout.",
     "Ta vie sociale devient une série. À toi ! Crée ta figurine.",
   ],
   // (ce qui se voit dans les écrans : écrit d'avance, la démo ne se fait jamais passer pour une vraie conversation)
-  heure: "7:02",
-  creerApp: "＋ Créer",
-  tout: "Tout",
-  plusGrand: "⤢ Plus grand",
-  laSalle: "🛋️ La salle",
-  dansLaSalle: (l: string[]) => `${l.join(" et ")} sont dans la salle`,
-  ecrire: "Dis un mot sur cette vidéo…",
-  plantee: (t: string) => `🪧 Plantée à ${t}`,
+  heure: "7:02 · ce matin",
+  avant: "sa vraie tête du matin",
+  libre: ["Coiffée ou pas, maquillée ou pas :", "sa figurine parle pour elle."],
+  passions: "Ce qui la passionne",
+  themes: ["🎤 Personnalités", "🎵 Musique", "📺 Séries", "🏅 Sport", "😂 Humour", "🎮 Jeux vidéo"],
+  laSalle: "🛋️ La salle · ils regardent en même temps que toi",
+  salle: "🛋️ La salle",
   pancarteElle: "Ce chat est un génie",
-  pancarteLui: "Il joue faux, c’est tout",
-  aussi: (t: string) => `😂 à ${t} aussi`,
+  aussi: (a: string, b: string, t: string) => `😂 ${a} et ${b} ont ri avec toi, à ${t}`,
   question: "Ça t’a fait rire ?",
-  campOui: "Ça m’a fait rire",
-  campNon: "Pas drôle",
-  rejoint: "✓ Ta figurine a rejoint sa tribune",
+  bulleElle: "« Ce chat est un génie ! »",
+  bulleLui: "« Il joue faux, c’est tout. »",
+  campOui: "😂 Ça m’a fait rire",
+  campNon: "😐 Pas drôle",
+  lancer: "⚔️ Lancer « Qui a raison ? »",
   quiARaison: "⚔️ Qui a raison ?",
+  sujet: "Le chat au piano : un génie, ou il joue faux ?",
+  sujetCourt: "Le chat au piano",
+  tour: (qui: string, t: string) => `🎙 ${qui} · sa voix · ${t}`,
   tourLui: "« Il tape au hasard sur les touches. Il joue faux, c’est tout. »",
   tourElle: "« Au hasard ? Il attend la fin de la mélodie pour taper ! »",
-  maVoix: "🎙 Ma voix",
+  repondre: "🎙 Répondre avec ma voix",
+  ecoute: "La salle écoute · avec elle ←  → avec lui",
   passeChez: (qui: string, chez: string) => `🚶 ${qui} passe chez ${chez}`,
-  coeur: (chez: string) => `❤️ à ${chez}`,
-  emission: "Clikme · Qui a raison ?",
-  vs: (a: string, b: string) => `${a} ⚔️ ${b}`,
-  verdict: "21 h · le verdict",
-  bascule: (qui: string) => `La salle a basculé chez ${qui}`,
+  coeur: (de: string, a: string) => `❤️ ${de}, à ${a}`,
+  avec: (qui: string) => `❤️ Je suis avec ${qui}`,
+  avecLui: (qui: string) => `Avec ${qui}`,
+  parole: "✋ La parole",
+  episode: "▶ Épisode · à revoir",
+  et: (a: string, b: string) => `${a} et ${b}`,
+  bascule: (qui: string) => `🏁 La salle a basculé chez ${qui}`,
   mentions: [
     ["😂", "Le plus drôle"],
     ["🎯", "Le plus convaincant"],
     ["🤝", "Le plus fair-play"],
   ] as const,
-  et: (a: string, b: string) => `${a} et ${b}`,
   revoirEp: "↻ Revoir",
   scene: "⚔️ Revenir à la scène",
   partager: "↗ Partager",
+  amisTitre: "Tes amis, qui a raison ?",
+  amisMessage: (a: string, b: string) => `« ${a} ou ${b} : choisis ta tribune ! Pas besoin de compte. »`,
+  amisSous: "l’épisode, avec leurs vraies voix · un lien",
+  reseaux: ["WhatsApp", "Story Instagram", "TikTok", "Snapchat", "🔗 Le lien"],
+  amie: "Une amie, sans compte",
+  amieSous: (chez: string) => `s’est assise dans la tribune de ${chez}`,
   momentsForts: "⭐ Mes moments forts",
   momentsFortsSous: "Tes épisodes, rangés avec ceux qui les ont joués avec toi",
   nEpisodes: (n: number) => `${n} épisode${n > 1 ? "s" : ""}`,
+  avecQui: (qui: string) => `avec ${qui}`,
   vousDeux: "🔒 vous deux",
+  revoirLEp: "▶ Revoir l’épisode",
+  categories: ["⚔️ Qui a raison ?", "😂 Réactions"],
+  bientot: "Bientôt",
   demain: "Et demain, ta figurine pourra te raconter les histoires que tu as vécues ici.",
+  rec: "REC 0:07",
+  maFigurine: "🎭 Ma figurine",
+  ditFigurine: "« Ce chat mérite un concert. Je ne retire rien ! »",
+  prete: "Ta vidéo est prête",
+  preteSous: "C’est ta figurine qui parle, avec ta voix. Ton visage reste chez toi.",
+  poster: "🎭 Poster dans Figurines",
+  postee: "✓ Postée dans 🎭 Figurines",
+  ailleurs: ["Instagram", "TikTok", "WhatsApp", "Snapchat"],
   fin: "Ta vie sociale devient une série.",
 } as const;
 

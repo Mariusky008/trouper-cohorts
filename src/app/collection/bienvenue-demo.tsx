@@ -22,7 +22,7 @@
  * vraie vidéo YouTube, lue sans le son. Si la démo ne peut pas se jouer (pas assez de figurines prêtes, pas de vidéo, le
  * serveur muet), l'ancienne bienvenue la remplace (`secours`).
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { DEMO_BIENVENUE, ETAPES_DEMO, FIN_DEMO_MS, PHRASES_DEMO as P, VOIX_DEMO, VOIX_DEMO_PRETES, minuteDemo, type DemoBienvenue, type FigurineDemo } from "@/lib/direct/bienvenue-demo";
 import { vignetteYouTube } from "@/lib/direct/tele";
 import type { ExpressionVisage } from "@/lib/direct/visage-essai";
@@ -74,29 +74,18 @@ function dire(a: HTMLAudioElement, src: string, parle: (oui: boolean) => void) {
 }
 
 type Etat = {
-  /** -1 : le départ (un toucher pour le son) ; 0 à 5 : les six temps ; 6 : la fin */
+  /** -1 : le départ (un toucher pour le son) ; 0 à 7 : les huit temps ; 8 : la fin */
   etape: number;
-  pouf: boolean;
-  video: boolean;
-  rit: boolean;
-  plantee: boolean;
-  aussi: boolean;
-  /** les têtes arrivées dans les camps (0 à 4 : elle, deux autres, puis lui) */
-  camps: number;
-  tourLui: boolean;
-  tourElle: boolean;
-  passe: boolean;
-  coeur: boolean;
-  partage: boolean;
-  demain: boolean;
+  /** ce qui s'est passé dans le temps en cours (« r.b » : Elodie a ri, etc.) */
+  k: string[];
   doigt: string | null;
   /** chaque toucher du doigt (son onde), et ce qu'il touchait */
   tape: number;
   tapeSur: string | null;
 };
-const DEPART: Etat = { etape: -1, pouf: false, video: false, rit: false, plantee: false, aussi: false, camps: 0, tourLui: false, tourElle: false, passe: false, coeur: false, partage: false, demain: false, doigt: null, tape: 0, tapeSur: null };
+const DEPART: Etat = { etape: -1, k: [], doigt: null, tape: 0, tapeSur: null };
 
-/** Les figurines de la démo : l'héroïne, celui qui n'est pas d'accord, et deux autres (jamais la figurine du propriétaire, s'il y en a assez). */
+/** Les figurines de la démo : l'héroïne, celui qui n'est pas d'accord, et trois autres (jamais la figurine du propriétaire, s'il y en a assez). */
 function distribution(demo: DemoBienvenue | null) {
   const figs = demo?.figurines ?? [];
   const par = (id?: string) => figs.find((f) => f.id === id);
@@ -105,47 +94,128 @@ function distribution(demo: DemoBienvenue | null) {
   const elle = par(demo?.histoire?.heroine) ?? ordre[0];
   const lui = par(demo?.histoire?.pote) ?? ordre.find((f) => f !== elle);
   const reste = ordre.filter((f) => f !== elle && f !== lui);
-  return { elle, lui, b: reste[0] ?? lui, c: reste[1] ?? reste[0] ?? lui };
+  const b = reste[0] ?? lui;
+  const c = reste[1] ?? b;
+  return { elle, lui, b, c, d: reste[2] ?? c };
 }
 
 const E = Object.fromEntries(ETAPES_DEMO.map((x) => [x.cle, x.ms])) as Record<(typeof ETAPES_DEMO)[number]["cle"], number>;
 
-/** Le minutage de la démo (en ms, depuis le toucher du départ). */
+/** Le minutage de la démo (en ms, depuis le toucher du départ) : chaque moment, et ce qu'il fait. */
 function plan(): [number, (e: Etat) => Partial<Etat>][] {
   const taper = (s: Etat): Partial<Etat> => ({ tape: s.tape + 1, tapeSur: s.doigt });
+  const k = (...x: string[]) => (s: Etat) => ({ k: [...s.k, ...x] });
+  const doigt = (d: string | null) => () => ({ doigt: d });
+  const tap = (...x: string[]) => (s: Etat) => ({ ...taper(s), k: [...s.k, ...x] });
+  const temps = (n: number) => () => ({ etape: n, k: [] });
   return [
     // 1 · sa vraie tête du matin, puis sa figurine
-    [E.matin, () => ({ etape: 0 })],
-    [E.matin + 5000, () => ({ pouf: true })],
-    // 2 · une vidéo la fait rire : sa réaction à la seconde, et ceux qui ont ri avec elle
-    [E.rire, () => ({ etape: 1, video: true })],
-    [E.rire + 2000, () => ({ doigt: "elle" })],
-    [E.rire + 2800, (s) => ({ ...taper(s), rit: true, plantee: true })],
-    [E.rire + 4500, () => ({ aussi: true, doigt: null })],
-    // 3 · Fabiano n'a pas ri du tout
-    [E.desaccord, () => ({ etape: 2, video: false })],
-    [E.desaccord + 500, () => ({ camps: 1 })],
-    [E.desaccord + 1200, () => ({ camps: 2 })],
-    [E.desaccord + 1800, () => ({ camps: 3 })],
-    [E.desaccord + 2600, () => ({ camps: 4 })],
-    // 4 · elle le défie
-    [E.defi, () => ({ etape: 3 })],
-    [E.defi + 600, () => ({ tourLui: true })],
-    [E.defi + 3000, () => ({ doigt: "voix" })],
-    [E.defi + 3700, (s) => ({ ...taper(s), tourElle: true })],
-    [E.defi + 4300, () => ({ doigt: null })],
-    [E.defi + 5000, () => ({ passe: true })],
-    [E.defi + 6700, () => ({ coeur: true })],
-    // 5 · leur échange devient un épisode
-    [E.episode, () => ({ etape: 4 })],
-    [E.episode + 4000, () => ({ doigt: "partager" })],
-    [E.episode + 4600, (s) => ({ ...taper(s), partage: true })],
-    [E.episode + 5400, () => ({ doigt: null })],
-    // 6 · ça devient son histoire
-    [E.histoire, () => ({ etape: 5 })],
-    [E.histoire + 3400, () => ({ demain: true })],
-    [FIN_DEMO_MS, () => ({ etape: 6 })],
+    [E.matin, temps(0)],
+    [E.matin + 100, k("a")],
+    [E.matin + 5200, k("b")],
+    // 2 · ses passions : elle choisit, le fil défile, sa figurine réagit
+    [E.passions, temps(1)],
+    ...[400, 800, 1200, 1600].map((t, i): [number, (e: Etat) => Partial<Etat>] => [E.passions + t, k(`t${i + 1}`)]),
+    [E.passions + 2200, k("r1")],
+    [E.passions + 3600, k("s1")],
+    [E.passions + 4600, k("r2")],
+    [E.passions + 6000, k("s2")],
+    [E.passions + 7000, k("r3")],
+    // 3 · la vidéo, et la salle qui réagit à sa réaction
+    [E.rire, temps(2)],
+    [E.rire + 2000, doigt("elle")],
+    [E.rire + 2800, tap("b")],
+    [E.rire + 3400, doigt(null)],
+    [E.rire + 4100, k("t")],
+    [E.rire + 4500, k("c")],
+    [E.rire + 5200, k("a")],
+    [E.rire + 5600, k("f")],
+    // 4 · « Ça t'a fait rire ? »
+    [E.desaccord, temps(3)],
+    [E.desaccord + 200, k("a")],
+    [E.desaccord + 900, k("b")],
+    [E.desaccord + 1500, k("h1")],
+    [E.desaccord + 1900, k("h2")],
+    [E.desaccord + 2400, k("e")],
+    [E.desaccord + 3300, k("h3")],
+    [E.desaccord + 5600, k("ex")],
+    [E.desaccord + 6000, k("g")],
+    [E.desaccord + 6600, doigt("lancer")],
+    [E.desaccord + 7300, tap("h")],
+    [E.desaccord + 7900, doigt(null)],
+    // 5 · « Qui a raison ? »
+    [E.defi, temps(4)],
+    [E.defi + 100, k("a")],
+    [E.defi + 400, k("s1")],
+    [E.defi + 600, k("lui")],
+    [E.defi + 800, k("s2")],
+    [E.defi + 1200, k("s3")],
+    [E.defi + 2800, k("c")],
+    [E.defi + 3000, doigt("repondre")],
+    [E.defi + 3700, tap("elle")],
+    [E.defi + 4300, doigt(null)],
+    [E.defi + 5200, k("passe")],
+    [E.defi + 6800, k("coeur")],
+    // 6 · l'épisode, et les amis qui tranchent
+    [E.episode, temps(5)],
+    [E.episode + 100, k("a")],
+    [E.episode + 1100, k("b")],
+    [E.episode + 1700, k("m1")],
+    [E.episode + 2200, k("m2")],
+    [E.episode + 2700, k("m3")],
+    [E.episode + 3900, doigt("partager")],
+    [E.episode + 4500, tap("f")],
+    [E.episode + 5100, doigt(null)],
+    [E.episode + 6600, k("amie")],
+    // 7 · Mes moments forts
+    [E.histoire, temps(6)],
+    [E.histoire + 200, k("a")],
+    [E.histoire + 800, k("b")],
+    [E.histoire + 1300, k("c")],
+    [E.histoire + 3400, k("d")],
+    // 8 · sa figurine en vidéo
+    [E.video, temps(7)],
+    [E.video + 300, k("dit")],
+    [E.video + 3800, k("f")],
+    [E.video + 5400, doigt("poster")],
+    [E.video + 6100, tap("c")],
+    [E.video + 6800, doigt(null)],
+    [FIN_DEMO_MS, temps(8)],
   ];
+}
+
+/** Des mots qui s'allument un à un, au rythme de la voix. */
+function Mots({ texte, dit, ms }: { texte: string; dit: boolean; ms: number }) {
+  const mots = texte.split(" ");
+  return (
+    <span className={`bd-mots${dit ? " dit" : ""}`}>
+      {mots.map((m, i) => (
+        <span key={i} style={{ transitionDelay: `${Math.round((i * ms) / mots.length)}ms` }}>
+          {m}{" "}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Une figurine assise, posée dans la scène (la salle, le fil) : son expression, et ce qu'elle fait. */
+function Assise({ f, h, e, classe, style, children }: { f: FigurineDemo; h: number; e?: ExpressionVisage | null; classe?: string; style?: CSSProperties; children?: ReactNode }) {
+  return (
+    <span className={`bd-fs${classe ? ` ${classe}` : ""}`} style={{ width: Math.round(h * f.ratio), height: h, ...style }} data-assise={f.id}>
+      <FigDemo f={f} h={h} e={e} />
+      {children}
+    </span>
+  );
+}
+
+/** Le haut d'une figurine en grand (une carte, la scène) : la tête de son expression, sinon sa tête habituelle. */
+function Buste({ f, e }: { f: FigurineDemo; e?: ExpressionVisage | null }) {
+  return (
+    <span className="bd-buste">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={(e && f.expressions[e]) || f.tete} alt="" draggable={false} />
+    </span>
+  );
 }
 
 export function BienvenueDemo({ onFini, onCreer, onDeja, secours }: { onFini: () => void; onCreer: () => void; onDeja: () => void; secours: (reessayer: () => void) => ReactNode }) {
@@ -205,7 +275,8 @@ function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; o
   const scene = useRef<HTMLDivElement>(null);
   const cibles = useRef<Record<string, HTMLElement | null>>({});
   const [doigtXY, setDoigtXY] = useState<{ x: number; y: number } | null>(null);
-  const { elle, lui, b, c } = distribution(demo);
+  const [echelle, setEchelle] = useState(1);
+  const { elle, lui, b, c, d } = distribution(demo);
   // 🎙 la voix de Pablito : seulement pour l'histoire qu'il raconte (Elodie et Fabiano), et ses fichiers arrivés
   const avecVoix = Boolean(demo?.histoire) && VOIX_DEMO_PRETES.length > 0;
   const son = useRef<HTMLAudioElement | null>(null);
@@ -240,7 +311,7 @@ function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; o
     jouer(calme ? FIN_DEMO_MS : 0);
   };
 
-  // 🎙 à chaque temps, sa phrase (si son enregistrement est arrivé) ; sa bouche bouge tant qu'il parle
+  // 🎙 à chaque temps, sa phrase ; sa bouche bouge tant qu'il parle
   useEffect(() => {
     if (!avecVoix || s.etape < 0) return;
     const nom = VOIX_DEMO[s.etape];
@@ -252,6 +323,17 @@ function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; o
     const t = window.setInterval(() => setBouche((x) => !x), 170);
     return () => window.clearInterval(t);
   }, [parle]);
+
+  // (la scène est dessinée pour 390 × 572 points, et se met à l'échelle de l'écran)
+  useLayoutEffect(() => {
+    const sc = scene.current;
+    if (!sc) return;
+    const ajuste = () => setEchelle(Math.min(1.25, sc.clientWidth / 390, sc.clientHeight / 572) || 1);
+    ajuste();
+    const ro = new ResizeObserver(ajuste);
+    ro.observe(sc);
+    return () => ro.disconnect();
+  }, []);
 
   // (le doigt : posé sur ce qu'il montre ; la cible vient peut-être d'apparaître, un tour plus tard)
   useLayoutEffect(() => {
@@ -269,15 +351,18 @@ function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; o
   const ref = (cle: string) => (el: HTMLElement | null) => {
     cibles.current[cle] = el;
   };
-  const tape = (cle: string) => (s.tape > 0 && s.tapeSur === cle ? " tape" : "");
 
   const video = demo?.video;
-  // (la vidéo part 3 s avant le moment drôle : le temps qu'elle se charge, la figurine réagit dessus)
   const debutLecture = video ? Math.max(0, video.debut + video.gag - 3) : 0;
   const tGag = minuteDemo(video ? video.debut + video.gag : 0);
   const cle = s.etape < 0 ? "depart" : (ETAPES_DEMO[s.etape]?.cle ?? "fin");
   const haut = s.etape < 0 ? "" : s.etape >= ETAPES_DEMO.length ? P.hautFin : P.haut[s.etape];
-  const prenoms = elle && lui ? { elle: elle.prenom, lui: lui.prenom } : { elle: "", lui: "" };
+  const a = (x: string) => s.k.includes(x);
+  /** les classes d'un temps : « on » s'il est à l'écran, et ce qui s'y est passé */
+  const t = (n: number, nom: string) => `bd-t ${nom}${s.etape === n ? ` on ${s.k.join(" ")}` : ""}`;
+  // (les passions : l'expression de sa figurine suit ce qu'elle regarde)
+  const exprP: ExpressionVisage | null = a("r3") ? "rire" : a("s2") ? "surprise" : a("r2") ? "rire" : a("s1") ? "sourire" : a("r1") ? "surprise" : null;
+  const cartes = demo?.cartes?.length ? demo.cartes.slice(-3) : [];
 
   return (
     <div className="bd" role="dialog" aria-modal="true" aria-label="Bienvenue sur Clikme" data-bienvenue-demo data-etape={cle} data-voix-demo={avecVoix ? "1" : "0"}>
@@ -295,67 +380,83 @@ function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; o
             {P.passer}
           </button>
         </header>
-        <p className="bd-phrase" aria-live="polite" data-phrase-demo>
+        <p className="bd-phrase" aria-live="polite" data-phrase-demo key={cle}>
           {haut}
         </p>
 
         <div className="bd-scene" data-temps={cle} ref={scene}>
           {!demo || !elle || !lui ? (
             <div className="bd-attente" aria-busy="true" />
+          ) : s.etape < 0 ? (
+            <div className="bd-depart" data-depart-demo>
+              <span className="bd-pablito-grand" aria-hidden="true">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/api/direct/guide/neutre-n" alt="" />
+              </span>
+              <p className="bd-depart-titre">{demo.histoire ? P.depart(elle.prenom) : P.departSans}</p>
+              <button type="button" className="bd-regarder" onClick={regarder} data-regarder-demo>
+                {avecVoix ? P.regarderSon : P.regarder}
+              </button>
+            </div>
           ) : (
-            <>
-              {/* 0 · le départ : un toucher pour le son */}
-              <div className="bd-l l-depart" data-depart-demo>
-                <span className="bd-pablito-grand" aria-hidden="true">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/api/direct/guide/neutre-n" alt="" />
-                </span>
-                <p className="bd-depart-titre">{demo.histoire ? P.depart(elle.prenom) : P.departSans}</p>
-                <button type="button" className="bd-regarder" onClick={regarder} data-regarder-demo>
-                  {avecVoix ? P.regarderSon : P.regarder}
-                </button>
-              </div>
-
+            <div className="bd-stage" style={{ transform: `translateX(-50%) scale(${echelle})` }} aria-hidden="true">
               {/* 1 · sa vraie tête du matin, un « pouf », sa figurine */}
-              <div className={`bd-l l-matin${s.pouf ? " pouf" : ""}`} aria-hidden="true" data-matin-demo={s.pouf ? "figurine" : demo.matin ? "photo" : "rien"}>
-                <div className="bd-matin">
-                  {demo.matin && (
-                    <span className="bd-photo">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={demo.matin} alt="" draggable={false} />
-                      <small>{P.heure}</small>
-                    </span>
-                  )}
-                  <span className="bd-nuage">💨</span>
-                  <span className="bd-matin-fig">
-                    <FigDemo f={elle} h={250} e={null} />
-                  </span>
+              <div className={t(0, "s1")} data-matin-demo={a("b") ? "figurine" : demo.matin ? "photo" : "rien"}>
+                <div className="halo" />
+                {demo.matin && (
+                  <div className="photo">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={demo.matin} alt="" draggable={false} />
+                    <small>{P.heure}</small>
+                  </div>
+                )}
+                <div className="pouf" />
+                <div className="fig">
+                  <FigDemo f={elle} h={405} e={null} />
                 </div>
-                <b className="bd-nom">{elle.prenom}</b>
+                <span className="pill nom">{elle.prenom}</span>
+                {demo.matin && <span className="avant">{P.avant}</span>}
+                <p className="libre">
+                  {P.libre[0]}
+                  <br />
+                  <b>{P.libre[1]}</b>
+                </p>
               </div>
 
-              {/* 2 · le fil : la vidéo, sa réaction plantée à la seconde, ceux qui ont ri avec elle */}
-              <div className="bd-l l-rire bd-ecran" aria-hidden="true" data-rire-demo={s.plantee ? "plantee" : "0"}>
-                <div className="ap-haut">
-                  <span className="ap-logo">
-                    Clik<b>Me</b>
-                  </span>
-                  <span className="ap-moi">
-                    <Rond f={elle} t={24} />
-                    {elle.prenom}
-                  </span>
+              {/* 2 · ses passions, et le fil où sa figurine réagit */}
+              <div className={t(1, "sP")} data-passions-demo>
+                <div className="themes">
+                  <small>{P.passions}</small>
+                  {P.themes.map((x, i) => (
+                    <span key={x} className={`pill th${[0, 1, 3, 4].indexOf(i) >= 0 && a(`t${[0, 1, 3, 4].indexOf(i) + 1}`) ? " pris" : ""}`}>
+                      {x}
+                    </span>
+                  ))}
                 </div>
-                <div className="ap-puces">
-                  <span className="rose">{P.creerApp}</span>
-                  <span className="rose">{P.tout}</span>
-                  <span>😂 humour</span>
+                <div className="fil">
+                  <div className="rail" style={{ transform: `translateY(${a("s2") ? -628 : a("s1") ? -314 : 0}px)` }}>
+                    {cartes.map((x, i) => (
+                      <div key={x.id} className="vcarte">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={vignetteYouTube(x.id)} alt="" referrerPolicy="no-referrer" />
+                        <b>{x.titre}</b>
+                        <span className="lec">▶</span>
+                        <span className={`rx2${a(`r${i + 1}`) ? " vu" : ""}`}>{["😮", "👏", "😂"][i]}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div className="ap-tele">
+                <Assise f={elle} h={190} e={exprP} classe={`moi${/r\d/.test(s.k[s.k.length - 1] ?? "") ? " vit" : ""}`} style={{ right: 6, bottom: 30 }} />
+              </div>
+
+              {/* 3 · la vidéo, et la salle assise qui réagit à sa réaction */}
+              <div className={t(2, "s2")} data-rire-demo={a("b") ? "plantee" : "0"}>
+                <div className="tele">
                   {video && (
                     <>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img className="ap-tele-image" src={vignetteYouTube(video.id)} alt="" referrerPolicy="no-referrer" />
-                      {s.video && (
+                      <img src={vignetteYouTube(video.id)} alt="" referrerPolicy="no-referrer" />
+                      {s.etape === 2 && (
                         <iframe
                           title={video.titre || "La vidéo"}
                           src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}?autoplay=1&mute=1&playsinline=1&controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&iv_load_policy=3&start=${debutLecture}`}
@@ -365,217 +466,363 @@ function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; o
                       )}
                     </>
                   )}
-                  <span className="ap-grand">{P.plusGrand}</span>
-                  <span className={`ap-sa-fig${s.rit ? " rit" : ""}${tape("elle")}`} ref={ref("elle")} data-elle-demo>
-                    {s.plantee && <Pancarte texte={P.pancarteElle} taille={12} bas="92%" />}
-                    <FigDemo f={elle} h={118} e={s.rit ? "rire" : null} />
-                  </span>
-                  <span className="ap-barre">
-                    <i style={{ width: "46%" }} />
-                    {s.plantee && <b className="ap-repere" style={{ left: "46%" }}>🪧</b>}
-                  </span>
-                  {s.aussi && (
-                    <span className="ap-aussi" data-aussi-demo>
-                      <Rond f={b} t={22} e="rire" />
-                      <Rond f={c} t={22} e="rire" classe="chevauche" />
-                      {P.aussi(tGag)}
-                    </span>
-                  )}
+                  <div className="barre">
+                    <i />
+                  </div>
+                  <span className="repere">🪧</span>
                 </div>
-                <div className="ap-titre">
+                <div className="titre">
                   <span>
-                    <b>{video?.titre || "La vidéo du jour"}</b>
+                    <b>{video?.titre || P.sujetCourt}</b>
                     <small>humour · la vidéo du jour</small>
                   </span>
-                  <em>{P.laSalle}</em>
+                  <span className="pill">{P.salle}</span>
                 </div>
-                <div className="ap-salle">
-                  <Rond f={elle} t={26} />
-                  <Rond f={b} t={26} classe="chevauche" />
-                  {P.dansLaSalle(["Toi", b.prenom])}
+                <div className="salon">
+                  <small>{P.laSalle}</small>
+                  <Assise f={c} h={168} e={a("c") ? "rire" : null} classe={a("c") ? "reagit gr2 vit" : ""} style={{ left: 0 }}>
+                    <span className="rx">😂</span>
+                    <span className="nomf">{c.prenom}</span>
+                  </Assise>
+                  <Assise f={b} h={168} e={a("t") ? "rire" : null} classe={a("t") ? "reagit gr2 vit" : ""} style={{ left: 64 }}>
+                    <span className="rx">😂</span>
+                    <span className="nomf">{b.prenom}</span>
+                  </Assise>
+                  <Assise f={d} h={168} e={a("a") ? "surprise" : null} classe={a("a") ? "reagit" : ""} style={{ left: 256 }}>
+                    <span className="rx">😮</span>
+                    <span className="nomf">{d.prenom}</span>
+                  </Assise>
+                  <Assise f={lui} h={168} e="bof" classe={a("f") ? "reagit non" : ""} style={{ left: 194 }}>
+                    <span className="rx">😐</span>
+                    <span className="nomf">{lui.prenom}</span>
+                  </Assise>
+                  <span ref={ref("elle")} className="cible-elle" />
+                  <Assise f={elle} h={168} e={a("b") ? "rire" : null} classe={`moi${a("b") ? " gr" : ""}${s.tapeSur === "elle" && a("b") ? " tape" : ""}`} style={{ left: 126 }}>
+                    <span className="pancarte-d">
+                      <Pancarte texte={P.pancarteElle} taille={11} bas="100%" />
+                    </span>
+                    <span className="nomf moi">{elle.prenom}</span>
+                  </Assise>
+                  <span className="pill aussi" data-aussi-demo>
+                    {P.aussi(b.prenom, c.prenom, tGag)}
+                  </span>
                 </div>
-                <div className="ap-emojis">{"😂 ❤️ 😱 😠 😢 👏 🤔".split(" ").map((x) => <span key={x}>{x}</span>)}</div>
-                <div className="ap-ecrire">{P.ecrire}</div>
-                {s.plantee && <small className="ap-plantee">{P.plantee(tGag)}</small>}
+                <div className="emo">
+                  {"😂 ❤️ 😮 😠 😢 👏 🤔".split(" ").map((x, i) => (
+                    <span key={x} className={i === 0 && a("b") ? "pris" : ""}>
+                      {x}
+                    </span>
+                  ))}
+                </div>
               </div>
 
-              {/* 3 · Fabiano n'a pas ri du tout : les camps, chacun avec sa pancarte */}
-              <div className="bd-l l-desaccord bd-ecran" aria-hidden="true" data-camps-demo={s.camps}>
-                <p className="ap-question">{P.question}</p>
-                <div className="ap-camps">
-                  <div className="ap-camp oui">
-                    <span className="ap-camp-e">😂</span>
-                    <b>{P.campOui}</b>
-                    <span className="ap-tetes">
-                      {s.camps >= 1 && (
-                        <span className="ap-tete-pancarte">
-                          <Pancarte texte={P.pancarteElle} taille={11} bas="104%" />
-                          <Rond f={elle} t={40} e="rire" />
-                        </span>
-                      )}
-                      {s.camps >= 2 && <Rond f={b} t={34} e="rire" classe="arrive" />}
-                      {s.camps >= 3 && <Rond f={c} t={34} e="rire" classe="arrive" />}
+              {/* 4 · « Ça t'a fait rire ? » : les deux avis en grand, la salle tombe dans les camps */}
+              <div className={t(3, "s3")} data-camps-demo={a("h3") ? "3" : a("h2") ? "2" : a("h1") ? "1" : "0"}>
+                <div className="q">
+                  {P.question}
+                  <i />
+                </div>
+                <div className="carte ce">
+                  <div className="bul">{P.bulleElle}</div>
+                  <Buste f={elle} e={a("ex") ? "surprise" : "rire"} />
+                  <span className="pill nm rose">{elle.prenom}</span>
+                </div>
+                <div className="carte cf">
+                  <div className="bul droite">{P.bulleLui}</div>
+                  <Buste f={lui} e="bof" />
+                  <span className="pill nm bleu">{lui.prenom}</span>
+                </div>
+                <div className="camp g">
+                  <b>{P.campOui}</b>
+                  <div className="tetes">
+                    <span className={`rondp${a("h1") ? " vu" : ""}`} style={{ left: 0 }}>
+                      <Rond f={b} t={40} e="rire" />
+                    </span>
+                    <span className={`rondp${a("h2") ? " vu" : ""}`} style={{ left: 32 }}>
+                      <Rond f={c} t={40} e="rire" />
                     </span>
                   </div>
-                  <div className="ap-camp">
-                    <span className="ap-camp-e">😐</span>
-                    <b>{P.campNon}</b>
-                    <span className="ap-tetes">
-                      {s.camps >= 4 && (
-                        <span className="ap-tete-pancarte arrive" data-lui-demo>
-                          <Pancarte texte={P.pancarteLui} taille={11} bas="104%" />
-                          <Rond f={lui} t={40} e="bof" />
-                        </span>
-                      )}
+                </div>
+                <div className="camp d">
+                  <b>{P.campNon}</b>
+                  <div className="tetes">
+                    <span className={`rondp${a("h3") ? " vu" : ""}`} style={{ left: 0 }} data-lui-demo>
+                      <Rond f={d} t={40} e="bof" />
                     </span>
                   </div>
                 </div>
-                <p className="ap-rejoint">{P.rejoint}</p>
-                <div className="bd-duo">
-                  <span className={s.camps >= 1 ? "la" : ""}>
-                    <FigDemo f={elle} h={120} e={s.camps >= 1 ? "rire" : null} />
-                    <small>{elle.prenom}</small>
-                  </span>
-                  <span className={s.camps >= 4 ? "la" : ""}>
-                    <FigDemo f={lui} h={120} e={s.camps >= 4 ? "bof" : null} />
-                    <small>{lui.prenom}</small>
-                  </span>
-                </div>
+                <span className="pill defier" ref={ref("lancer")}>
+                  {P.lancer}
+                </span>
               </div>
 
-              {/* 4 · elle le défie : « Qui a raison ? » */}
-              <div className="bd-l l-defi bd-ecran" aria-hidden="true" data-defi-demo={s.tourElle ? "elle" : s.tourLui ? "lui" : "0"}>
-                <p className="ap-question">
-                  {P.quiARaison}
-                  <small>{P.question}</small>
-                </p>
-                <div className="ap-face">
-                  <span className="ap-joueur">
-                    <Rond f={elle} t={66} e={s.tourElle ? "sourire" : null} />
-                    <b>{elle.prenom}</b>
-                  </span>
-                  <b className="ap-vs">⚔️</b>
-                  <span className="ap-joueur">
-                    <Rond f={lui} t={66} e={s.tourLui && !s.tourElle ? "bof" : s.tourElle ? "surprise" : null} />
-                    <b>{lui.prenom}</b>
-                  </span>
+              {/* 5 · « Qui a raison ? » : face à face, la salle écoute */}
+              <div className={t(4, "s4")} data-defi-demo={a("elle") ? "elle" : a("lui") ? "lui" : "0"}>
+                <div className="sujet">
+                  <b>{P.quiARaison}</b>
+                  <span>{P.sujet}</span>
                 </div>
-                <div className="ap-tours">
-                  <p className={`ap-tour lui${s.tourLui ? " la" : ""}`}>
-                    <small>🎙 {lui.prenom} · 0:04</small>
-                    {P.tourLui}
-                  </p>
-                  <p className={`ap-tour elle${s.tourElle ? " la" : ""}`}>
-                    <small>🎙 {elle.prenom} · 0:05</small>
-                    {P.tourElle}
-                  </p>
-                </div>
-                <div className="ap-armes">
-                  <span className={`choisie${tape("voix")}`} ref={ref("voix")}>
-                    {P.maVoix}
-                  </span>
-                  <span>🪧 Une pancarte</span>
-                  <span>⏪ Une preuve vidéo</span>
-                </div>
-                <div className="ap-salle-duel">
-                  {s.passe && (
-                    <p data-passe-demo>
-                      <Rond f={b} t={22} /> {P.passeChez(b.prenom, elle.prenom)}
-                    </p>
-                  )}
-                  {s.coeur && <p>{P.coeur(elle.prenom)}</p>}
-                </div>
-              </div>
-
-              {/* 5 · leur échange devient un épisode */}
-              <div className="bd-l l-episode bd-ecran" aria-hidden="true" data-episode-demo={s.partage ? "partage" : "1"}>
-                <div className="ap-story">
-                  <span className="ap-traits">
-                    {[0, 1, 2, 3, 4].map((k) => (
-                      <i key={k} className={k < 4 ? "plein" : ""} />
-                    ))}
-                  </span>
-                  <small className="ap-emission">{P.emission}</small>
-                  <small className="ap-sous">
-                    {P.question} · {P.vs(prenoms.elle, prenoms.lui)}
-                  </small>
-                  <i className="ap-coin c1" />
-                  <i className="ap-coin c2" />
-                  <i className="ap-coin c3" />
-                  <i className="ap-coin c4" />
-                  <div className="ap-face petite">
-                    <Rond f={elle} t={46} e="sourire" />
-                    <b className="ap-vs">⚔️</b>
-                    <Rond f={lui} t={46} e="rire" />
+                <div className="scene">
+                  <div className="sep" />
+                  <div className={`cote g ${a("elle") ? "parle" : "ecoute"}`}>
+                    <Buste f={elle} e={a("elle") ? "rire" : "bof"} />
+                    <span className="pill nm">
+                      <i className="rose" />
+                      {elle.prenom}
+                    </span>
+                    <span className="voix rose">
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                    </span>
                   </div>
-                  <small className="ap-verdict">{P.verdict}</small>
-                  <b className="ap-bascule">{P.bascule(prenoms.elle)}</b>
-                  <ul className="ap-mentions">
-                    {P.mentions.map(([e, t], k) => (
-                      <li key={t}>
-                        <span>
-                          {e} {t}
-                        </span>
-                        <b>{k === 0 ? prenoms.lui : k === 1 ? prenoms.elle : P.et(prenoms.elle, prenoms.lui)}</b>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className={`cote d ${a("lui") && !a("elle") ? "parle" : "ecoute"}`}>
+                    <Buste f={lui} e={a("elle") ? "surprise" : "bof"} />
+                    <span className="pill nm">
+                      <i className="bleu" />
+                      {lui.prenom}
+                    </span>
+                    <span className="voix bleu">
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                  </div>
                 </div>
-                <div className="ap-boutons-ep">
-                  <span>{P.revoirEp}</span>
-                  <span>{P.scene}</span>
-                  <span className={`rose${tape("partager")}`} ref={ref("partager")} data-partager-demo>
+                <div className={`tour f${a("lui") && !a("elle") ? " vu" : ""}`}>
+                  <small>{P.tour(lui.prenom, "0:04")}</small>
+                  <p>
+                    <Mots texte={P.tourLui} dit={a("lui")} ms={2200} />
+                  </p>
+                </div>
+                <div className={`tour e${a("elle") ? " vu" : ""}`}>
+                  <small>{P.tour(elle.prenom, "0:05")}</small>
+                  <p>
+                    <Mots texte={P.tourElle} dit={a("elle")} ms={2200} />
+                  </p>
+                </div>
+                <span className="pill repondre" ref={ref("repondre")}>
+                  {P.repondre}
+                </span>
+                <span className={`pill toast${a("passe") || a("coeur") ? " vu" : ""}`} key={a("coeur") ? "c" : "p"} data-passe-demo={a("passe") ? "1" : "0"}>
+                  {a("coeur") ? P.coeur(b.prenom, elle.prenom) : P.passeChez(d.prenom, elle.prenom)}
+                </span>
+                <div className="salle">
+                  <small>{P.ecoute}</small>
+                  <span className={`rondp${a("s1") ? " vu" : ""}${a("coeur") ? " coeur" : ""}`} style={{ left: 0 }}>
+                    <Rond f={b} t={40} e="rire" />
+                  </span>
+                  <span className={`rondp${a("s2") ? " vu" : ""}`} style={{ left: 34 }}>
+                    <Rond f={c} t={40} />
+                  </span>
+                  <span className={`rondp${a("s3") ? " vu" : ""}`} style={{ left: a("passe") ? 68 : 318 }}>
+                    <Rond f={d} t={40} />
+                  </span>
+                </div>
+                <span className={`coeurv${a("coeur") ? " part" : ""}`}>❤️</span>
+                <div className="choix">
+                  <span className="pill rose">{P.avec(elle.prenom)}</span>
+                  <span className="pill bleu">{P.avecLui(lui.prenom)}</span>
+                  <span className="pill">{P.parole}</span>
+                </div>
+              </div>
+
+              {/* 6 · l'épisode, et les amis qui tranchent sans compte */}
+              <div className={t(5, "s5")} data-episode-demo={a("f") ? "partage" : "1"}>
+                <div className="couv">
+                  <div className="balaye" />
+                  <span className="pill bad">{P.episode}</span>
+                  <span className="play">▶</span>
+                  <span className="re">
+                    <Rond f={elle} t={118} e="rire" />
+                  </span>
+                  <span className="vs">⚔️</span>
+                  <span className="rf">
+                    <Rond f={lui} t={118} e="rire" />
+                  </span>
+                  <h3>
+                    {P.quiARaison.replace("⚔️ ", "")}
+                    <small>
+                      {P.sujetCourt} · {P.et(elle.prenom, lui.prenom)}
+                    </small>
+                  </h3>
+                </div>
+                <div className="bascule">
+                  <b>{P.bascule(elle.prenom)}</b>
+                  <span className="pile">
+                    <Rond f={b} t={34} e="rire" />
+                    <Rond f={c} t={34} e="rire" classe="chevauche" />
+                    <Rond f={d} t={34} classe="chevauche" />
+                  </span>
+                </div>
+                {P.mentions.map(([e, lb], i) => (
+                  <div key={lb} className={`ment${a(`m${i + 1}`) ? " vu" : ""}`} style={{ top: 284 + i * 54 }}>
+                    <span>{e}</span>
+                    <span className="lb">{lb}</span>
+                    <span className="qui">
+                      {i < 2 && <Rond f={i === 0 ? lui : elle} t={30} e="rire" />}
+                      {i === 0 ? lui.prenom : i === 1 ? elle.prenom : P.et(elle.prenom, lui.prenom)}
+                    </span>
+                  </div>
+                ))}
+                <div className="btns5">
+                  <span className="pill">{P.revoirEp}</span>
+                  <span className="pill">{P.scene}</span>
+                  <span className="pill plein" ref={ref("partager")} data-partager-demo>
                     {P.partager}
                   </span>
                 </div>
+                <div className={`feuille${a("f") ? " vu" : ""}`}>
+                  <h4>{P.amisTitre}</h4>
+                  <div className="msg">
+                    {P.amisMessage(elle.prenom, lui.prenom)}
+                    <small>{P.amisSous}</small>
+                  </div>
+                  <div className="grille">
+                    {P.reseaux.map((x) => (
+                      <span key={x} className="pill">
+                        {x}
+                      </span>
+                    ))}
+                  </div>
+                  <div className={`amie${a("amie") ? " vu" : ""}`} data-amie-demo>
+                    <span className="silh" />
+                    <span>
+                      <b>{P.amie}</b>
+                      <small>{P.amieSous(elle.prenom)}</small>
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              {/* 6 · ça devient son histoire : « ⭐ Mes moments forts », puis demain */}
-              <div className="bd-l l-histoire bd-ecran" aria-hidden="true" data-histoire-demo={s.demain ? "demain" : "1"}>
-                <header className="ap-mf">
+              {/* 7 · Mes moments forts : sa bibliothèque, et la figurine qui racontera */}
+              <div className={t(6, "s6")} data-histoire-demo={a("d") ? "demain" : "1"}>
+                <div className="tete6">
                   <b>{P.momentsForts}</b>
                   <small>{P.momentsFortsSous}</small>
-                </header>
-                <div className="ap-paire">
-                  <span className="ap-pile">
-                    <i className="ap-dessous" />
-                    <span className="ap-vignette">
-                      <i className="ap-coin c1" />
-                      <i className="ap-coin c2" />
-                      <i className="ap-coin c3" />
-                      <i className="ap-coin c4" />
-                      <b>{P.question}</b>
-                      <small>{P.vs(prenoms.elle, prenoms.lui)}</small>
-                      <em>{P.bascule(prenoms.elle)}</em>
-                    </span>
-                  </span>
-                  <span className="ap-qui">
-                    <b>{P.et(prenoms.elle, prenoms.lui)}</b>
-                    <small>{P.nEpisodes(1)}</small>
-                    <span>{P.vousDeux}</span>
-                  </span>
                 </div>
-                <div className="ap-paire petite">
-                  <Rond f={b} t={36} e="rire" />
-                  <span className="ap-qui">
-                    <b>{P.et(prenoms.elle, b.prenom)}</b>
+                <div className="vedette">
+                  <div className="mini">
+                    <Rond f={elle} t={72} e="rire" />
+                    <Rond f={lui} t={72} e="rire" classe="chevauche" />
+                    <span className="play">▶</span>
+                  </div>
+                  <div className="tx">
+                    <b>
+                      {P.quiARaison.replace("⚔️ ", "")}
+                      <br />
+                      {P.sujetCourt}
+                    </b>
                     <small>
-                      {P.nEpisodes(2)} · {P.vousDeux}
+                      {P.nEpisodes(1)} · {P.avecQui(lui.prenom)}
                     </small>
-                  </span>
+                    <span className="pill">{P.vousDeux}</span>
+                    <span className="pill rose">{P.revoirLEp}</span>
+                  </div>
                 </div>
-                <p className={`ap-demain${s.demain ? " la" : ""}`} data-demain-demo>
-                  <Rond f={elle} t={42} e="rire" />
-                  <span>{P.demain}</span>
-                </p>
+                <div className="cats">
+                  {P.categories.map((x, i) => (
+                    <span key={x} className={`pill${i === 0 ? " rose" : ""}`}>
+                      {x}
+                    </span>
+                  ))}
+                </div>
+                {[
+                  [b, 2],
+                  [c, 1],
+                ].map(([f, n], i) => (
+                  <div key={i} className={`serie x${i + 1}`} style={{ top: 280 + i * 72 }}>
+                    <span className="duo">
+                      <Rond f={elle} t={44} e={i ? "rire" : null} />
+                      <Rond f={f as FigurineDemo} t={44} e="rire" classe="chevauche" />
+                    </span>
+                    <span>
+                      <b>{P.et(elle.prenom, (f as FigurineDemo).prenom)}</b>
+                      <small>
+                        {P.nEpisodes(n as number)} · {P.vousDeux}
+                      </small>
+                    </span>
+                    <span className="fl">›</span>
+                  </div>
+                ))}
+                <div className="narre" data-demain-demo>
+                  <span className="nfig">
+                    <FigDemo f={elle} h={106} e={null} />
+                  </span>
+                  <div>
+                    <span className="bientot">{P.bientot}</span>
+                    <p>
+                      <Mots texte={P.demain} dit={a("d")} ms={2600} />
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* 8 · sa figurine en vidéo : elle se filme, c'est sa figurine qui parle */}
+              <div className={t(7, "s7")} data-video-figurine-demo={a("c") ? "postee" : a("f") ? "prete" : "0"}>
+                <div className="cam">
+                  <span className="pill rec">
+                    <i />
+                    {P.rec}
+                  </span>
+                  <span className="pill ma">{P.maFigurine}</span>
+                  <div className="cfig">
+                    <FigDemo f={elle} h={374} e={null} />
+                  </div>
+                  <span className="voix va">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <p className="st">
+                    <Mots texte={P.ditFigurine} dit={a("dit")} ms={2400} />
+                  </p>
+                </div>
+                <div className={`feuille${a("f") ? " vu" : ""}`}>
+                  <h4>{P.prete}</h4>
+                  <p>{P.preteSous}</p>
+                  <div className="envoi">
+                    {[lui, b, c].map((f) => (
+                      <span key={f.id}>
+                        <Rond f={f} t={46} />
+                        {f.prenom}
+                      </span>
+                    ))}
+                  </div>
+                  <span className="poster" ref={ref("poster")} data-poster-demo>
+                    {a("c") ? P.postee : P.poster}
+                  </span>
+                  <div className="grille">
+                    {P.ailleurs.map((x) => (
+                      <span key={x} className="pill">
+                        {x}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               {/* la fin : « Ta vie sociale devient une série. » */}
-              <div className="bd-l l-fin" aria-hidden="true">
-                <FigDemo f={elle} h={200} e="sourire" />
-                <p className="bd-serie">{P.fin}</p>
+              <div className={t(8, "s8")}>
+                <div className="halo" />
+                <div className="ffig">
+                  <FigDemo f={elle} h={385} e="sourire" />
+                </div>
+                <h3 className="bd-serie">{P.fin}</h3>
               </div>
-            </>
+            </div>
           )}
 
           {/* 🎙 Pablito, dans le coin : il raconte (sa bouche bouge quand sa voix joue) */}
@@ -639,130 +886,10 @@ const STYLES_DEMO = `
 .bd-rond img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 18%}
 .bd-rond.chevauche{margin-left:-9px}
 .bd-rond.arrive,.arrive{animation:bd-pop2 .35s cubic-bezier(.2,1.4,.4,1)}
-.bd-l{inset:0 0 6px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 12px 0;opacity:0;transform:translateY(14px);transition:opacity .45s,transform .45s cubic-bezier(.2,.9,.3,1.2);pointer-events:none}
-.bd-scene[data-temps="depart"] .l-depart,.bd-scene[data-temps="matin"] .l-matin,.bd-scene[data-temps="rire"] .l-rire,.bd-scene[data-temps="desaccord"] .l-desaccord,.bd-scene[data-temps="defi"] .l-defi,.bd-scene[data-temps="episode"] .l-episode,.bd-scene[data-temps="histoire"] .l-histoire,.bd-scene[data-temps="fin"] .l-fin{opacity:1;transform:none;pointer-events:auto}
-.l-depart{justify-content:center;text-align:center;gap:16px}
 .bd-pablito-grand{width:118px;height:118px;border-radius:50%;overflow:hidden;border:4px solid #FF2E9A;background:#261b16;box-shadow:0 0 0 8px rgba(255,46,154,.16)}
 .bd-pablito-grand img,.bd-pablito img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;max-width:none}
 .bd-depart-titre{margin:0;max-width:320px;font-size:26px;line-height:1.1;font-weight:900;letter-spacing:-.03em}
 .bd-regarder{min-height:54px;padding:0 26px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-weight:800;font-size:18px;box-shadow:0 10px 28px rgba(255,46,154,.4);cursor:pointer}
-.l-matin{justify-content:center;text-align:center}
-.bd-matin{position:relative;width:300px;height:290px}
-.bd-photo{position:absolute;left:50%;top:50%;width:190px;height:240px;margin:-120px 0 0 -95px;border-radius:22px;overflow:hidden;box-shadow:0 16px 34px rgba(0,0,0,.6);transition:opacity .3s,transform .45s}
-.bd-photo img{width:100%;height:100%;object-fit:cover;filter:saturate(.85)}
-.bd-photo small{position:absolute;top:8px;left:10px;padding:2px 7px;border-radius:7px;background:rgba(0,0,0,.5);font-size:12px;font-weight:800}
-.bd-nuage{position:absolute;left:50%;top:50%;font-size:80px;transform:translate(-50%,-50%) scale(0);opacity:0}
-.bd-matin-fig{position:absolute;inset:0;display:grid;place-items:end center;opacity:0;transform:scale(.6);transition:opacity .35s .2s,transform .45s .2s cubic-bezier(.2,1.4,.4,1)}
-.l-matin.pouf .bd-photo{opacity:0;transform:scale(.5) rotate(-8deg)}
-.l-matin.pouf .bd-nuage{animation:bd-pouf .6s ease-out}
-.l-matin.pouf .bd-matin-fig{opacity:1;transform:none}
-.bd-nom{font-size:18px;font-weight:800}
-.bd-ecran{margin:0 10px;inset:0 0 6px;padding:10px 10px 0;border-radius:24px 24px 0 0;background:#140c0c;border:1px solid rgba(255,196,140,.1);border-bottom:0;align-items:stretch;gap:9px;overflow:hidden}
-.ap-haut{display:flex;align-items:center;justify-content:space-between}
-.ap-logo{font-weight:900;font-size:17px;letter-spacing:-.03em}
-.ap-logo b{color:#FF2E9A}
-.ap-moi{display:flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:#241a18;font-size:13px;font-weight:800}
-.ap-moi .bd-rond{border-color:#FF2E9A}
-.ap-puces{display:flex;gap:6px}
-.ap-puces span{padding:6px 12px;border-radius:999px;background:#241a18;border:1px solid rgba(255,196,140,.14);font-size:13px;font-weight:800}
-.ap-puces .rose{background:#FF2E9A;border-color:#FF2E9A;color:#fff}
-.ap-tele{position:relative;flex:none;margin:0 -10px;aspect-ratio:16/10;background:#000;overflow:visible}
-.ap-tele-image,.ap-tele iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
-.ap-tele iframe{pointer-events:none}
-.ap-grand{position:absolute;top:8px;left:8px;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.6);font-size:11.5px;font-weight:800}
-.ap-sa-fig{position:absolute;right:10px;bottom:6px;display:flex;flex-direction:column;align-items:center;z-index:2}
-.ap-sa-fig.rit .bd-fig{animation:bd-rit .32s ease-in-out 4 alternate}
-.ap-barre{position:absolute;left:10px;right:10px;bottom:4px;height:4px;border-radius:4px;background:rgba(255,244,230,.28)}
-.ap-barre i{display:block;height:4px;border-radius:4px;background:#FF2E9A}
-.ap-repere{position:absolute;bottom:4px;font-size:15px;transform:translateX(-50%);animation:bd-pop2 .35s}
-.ap-aussi{position:absolute;left:10px;bottom:14px;display:flex;align-items:center;gap:4px;padding:3px 9px 3px 3px;border-radius:999px;background:rgba(18,12,9,.86);font-size:11.5px;font-weight:800;animation:bd-pop2 .35s}
-.ap-titre{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.ap-titre span{display:grid;min-width:0}
-.ap-titre b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ap-titre small{font-size:12px;color:#CDB8A4}
-.ap-titre em{flex:none;font-style:normal;padding:7px 11px;border-radius:14px;border:2px solid #FF2E9A;font-size:13px;font-weight:800}
-.ap-salle{display:flex;align-items:center;gap:6px;font-size:13px}
-.ap-salle .bd-rond:first-child{border-color:#FF2E9A}
-.ap-emojis{display:flex;justify-content:space-between;font-size:20px}
-.ap-ecrire{padding:10px 14px;border-radius:999px;background:#241a18;color:#a08f84;font-size:14px}
-.ap-plantee{color:#F6B54B;font-size:12.5px;font-weight:700}
-.ap-question{margin:2px 0 0;font-size:20px;font-weight:900;text-align:center;letter-spacing:-.02em;display:grid;gap:2px}
-.ap-question small{font-size:12.5px;font-weight:600;color:#CDB8A4}
-.ap-camps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ap-camp{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:150px;padding:10px 6px 8px;border-radius:16px;border:2px solid rgba(255,196,140,.16);background:#1c1411}
-.ap-camp.oui{border-color:#FF2E9A;background:#2a1420}
-.ap-camp-e{font-size:26px}
-.ap-camp b{font-size:14px;font-weight:800}
-.ap-tetes{display:flex;align-items:flex-end;justify-content:center;gap:3px;margin-top:auto;min-height:44px;padding-top:30px}
-.ap-tete-pancarte{position:relative;display:inline-flex}
-.ap-rejoint{margin:0;text-align:center;font-size:13px;font-weight:800}
-.bd-duo{display:flex;justify-content:space-around;align-items:flex-end;margin-top:auto;padding-bottom:6px}
-.bd-duo>span{display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.35;transition:opacity .4s}
-.bd-duo>span.la{opacity:1}
-.bd-duo small{font-size:13px;font-weight:800}
-.ap-face{display:flex;align-items:flex-start;justify-content:space-around}
-.ap-face.petite{justify-content:center;gap:12px;align-items:center}
-.ap-joueur{display:flex;flex-direction:column;align-items:center;gap:4px}
-.ap-joueur b{font-size:14px;font-weight:800}
-.ap-joueur .bd-rond{border-color:#F5A23A}
-.ap-vs{font-size:22px;align-self:center}
-.ap-tours{display:grid;gap:6px}
-.ap-tour{margin:0;padding:8px 11px;border-radius:14px;background:#FFF4E6;color:#2a1a10;font-size:13.5px;font-weight:700;line-height:1.3;opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s}
-.ap-tour small{display:block;font-size:11px;font-weight:800;color:#9a5a3a}
-.ap-tour.lui{margin-left:28px;border-radius:14px 14px 4px 14px}
-.ap-tour.elle{margin-right:28px;border-radius:14px 14px 14px 4px}
-.ap-tour.la{opacity:1;transform:none}
-.ap-armes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.ap-armes span{display:flex;align-items:center;justify-content:center;min-height:46px;padding:4px;border-radius:12px;background:#241a18;font-size:12px;font-weight:800;text-align:center}
-.ap-armes .choisie{background:#FFF4E6;color:#2a1a10}
-.ap-armes .tape{box-shadow:0 0 0 3px #FF2E9A}
-.ap-salle-duel{display:grid;gap:4px;min-height:52px}
-.ap-salle-duel p{margin:0;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:700;animation:bd-pop2 .35s}
-.ap-story{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 16px;border-radius:18px;background:linear-gradient(180deg,#24130f,#160c0c);text-align:center}
-.ap-traits{display:flex;gap:4px;width:100%}
-.ap-traits i{flex:1;height:3px;border-radius:3px;background:rgba(255,244,230,.25)}
-.ap-traits i.plein{background:#FFF4E6}
-.ap-emission{align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
-.ap-sous{font-size:12px;color:#CDB8A4}
-.ap-coin{position:absolute;width:14px;height:14px;border:0 solid #FF2E9A}
-.ap-story .c1{top:56px;left:12px;border-top-width:3px;border-left-width:3px}
-.ap-story .c2{top:56px;right:12px;border-top-width:3px;border-right-width:3px}
-.ap-story .c3{bottom:12px;left:12px;border-bottom-width:3px;border-left-width:3px}
-.ap-story .c4{bottom:12px;right:12px;border-bottom-width:3px;border-right-width:3px}
-.ap-verdict{margin-top:6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#F6B54B}
-.ap-bascule{font-size:25px;line-height:1.02;font-weight:900;text-transform:uppercase;letter-spacing:-.02em}
-.ap-mentions{list-style:none;margin:4px 0 0;padding:0;width:100%;display:grid;gap:6px}
-.ap-mentions li{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,244,230,.06);font-size:13px;font-weight:700}
-.ap-mentions b{font-weight:800;color:#F6B54B}
-.ap-boutons-ep{display:flex;gap:6px;padding-bottom:6px}
-.ap-boutons-ep span{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 6px;border-radius:999px;border:1px solid rgba(255,196,140,.2);font-size:12.5px;font-weight:800;text-align:center}
-.ap-boutons-ep .rose{background:#FF2E9A;border-color:#FF2E9A;color:#fff}
-.ap-boutons-ep .tape{transform:scale(.96)}
-.ap-mf{display:grid;gap:2px}
-.ap-mf b{font-size:18px;font-weight:800}
-.ap-mf small{font-size:12.5px;color:#CDB8A4}
-.ap-paire{display:grid;grid-template-columns:116px minmax(0,1fr);gap:14px;align-items:center}
-.ap-paire.petite{display:flex;gap:10px;padding:8px 10px;border-radius:14px;border:1px solid rgba(255,196,140,.14)}
-.ap-pile{position:relative;width:96px;height:178px}
-.ap-dessous{position:absolute;inset:4px -6px 0 6px;border-radius:14px;background:#1c1411;border:1px solid rgba(255,196,140,.18);transform:rotate(3deg)}
-.ap-vignette{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:96px;height:170px;margin-top:8px;padding:8px;box-sizing:border-box;border:1px solid rgba(255,196,140,.18);border-radius:14px;background:#120c09;text-align:center;box-shadow:0 10px 24px rgba(0,0,0,.4)}
-.ap-vignette .ap-coin{width:9px;height:9px}
-.ap-vignette .c1{top:6px;left:6px;border-top-width:2px;border-left-width:2px}
-.ap-vignette .c2{top:6px;right:6px;border-top-width:2px;border-right-width:2px}
-.ap-vignette .c3{bottom:6px;left:6px;border-bottom-width:2px;border-left-width:2px}
-.ap-vignette .c4{bottom:6px;right:6px;border-bottom-width:2px;border-right-width:2px}
-.ap-vignette b{font-size:15px;line-height:1;font-weight:900;text-transform:uppercase}
-.ap-vignette small{font-size:10px;font-weight:700}
-.ap-vignette em{font-style:normal;font-size:10.5px;line-height:1.05;font-weight:900;text-transform:uppercase;color:#F6B54B}
-.ap-qui{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
-.ap-qui b{font-size:15px;font-weight:800}
-.ap-qui small{font-size:12.5px;color:#CDB8A4}
-.ap-qui>span{padding:5px 10px;border-radius:999px;background:#261b16;font-size:12px;font-weight:700}
-.ap-demain{display:flex;align-items:center;gap:10px;margin:4px 0 0;padding:12px;border-radius:18px;border:1px solid rgba(255,46,154,.4);background:linear-gradient(135deg,#2a1420,#1c1411);font-size:15px;line-height:1.3;font-weight:800;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}
-.ap-demain.la{opacity:1;transform:none}
-.ap-demain .bd-rond{border-color:#FF2E9A}
-.l-fin{justify-content:center;text-align:center;gap:14px}
-.bd-serie{margin:0;max-width:320px;font-size:28px;line-height:1.08;font-weight:900;letter-spacing:-.03em}
 .bd-pablito{right:14px;bottom:12px;z-index:11;width:54px;height:54px;border-radius:50%;overflow:visible;border:3px solid #FF2E9A;background:#261b16;box-shadow:0 0 0 6px rgba(255,46,154,.16),0 10px 24px -8px rgba(0,0,0,.7)}
 .bd-pablito img{border-radius:50%}
 .bd-pablito i{position:absolute;left:-30px;top:14px;padding:2px 6px;border-radius:999px;background:#FFF4E6;font-size:13px;font-style:normal;opacity:.5}
@@ -781,6 +908,225 @@ const STYLES_DEMO = `
 @keyframes bd-pouf{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}
 @keyframes bd-tape{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(1.6)}}
 @keyframes bd-appel{to{transform:scale(1.03);box-shadow:0 10px 30px rgba(255,46,154,.6)}}
-@media (max-height:700px){.bd-phrase{font-size:19px;min-height:44px}.ap-camp{min-height:120px}.bd-duo .bd-fig{transform:scale(.8);transform-origin:bottom}.ap-pile{height:150px}.ap-vignette{height:142px}}
 @media (prefers-reduced-motion:reduce){.bd *{animation:none!important;transition:none!important}}
+.bd-phrase{animation:bd-entre .45s ease-out}
+@keyframes bd-entre{from{opacity:0;transform:translateY(8px)}}
+.bd-depart{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 20px;text-align:center}
+.bd-stage{left:50%;top:0;width:390px;height:572px;transform-origin:50% 0}
+.bd-stage *{box-sizing:border-box}
+.bd-stage .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;background:#1f1714;border:1px solid rgba(255,196,140,.16);color:#FFF4E6;white-space:nowrap}
+.bd-stage .pill.rose{border-color:#FF2E9A}.bd-stage .pill.bleu{border-color:#7AA2FF}.bd-stage .pill.plein{background:#FF2E9A;border-color:#FF2E9A;color:#fff}
+.bd-t{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .5s}
+.bd-t.on{opacity:1}
+.bd-t>*{position:absolute}
+.bd-mots span{opacity:.18;transition:opacity .25s}.bd-mots.dit span{opacity:1}
+.bd-fs{position:absolute;bottom:22px;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+.bd-fs .bd-fig{position:absolute;left:0;bottom:0}
+.bd-buste{position:absolute;inset:0}
+.bd-buste img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 18%}
+.bd-stage .voix{display:flex;gap:3px;align-items:center;height:22px}.bd-stage .voix i{width:3px;border-radius:2px;background:currentColor;height:30%}
+.bd-stage .voix.rose{color:#FF2E9A}.bd-stage .voix.bleu{color:#7AA2FF}
+.parle .voix i,.bd-stage .voix.va i{animation:bd-onde-v .9s ease-in-out infinite}
+.bd-stage .voix i:nth-child(2){animation-delay:-.2s}.bd-stage .voix i:nth-child(3){animation-delay:-.5s}.bd-stage .voix i:nth-child(4){animation-delay:-.1s}.bd-stage .voix i:nth-child(5){animation-delay:-.7s}.bd-stage .voix i:nth-child(6){animation-delay:-.35s}.bd-stage .voix i:nth-child(7){animation-delay:-.6s}
+@keyframes bd-onde-v{0%,100%{height:25%}50%{height:100%}}
+@keyframes bd-halo{0%{box-shadow:0 0 0 0 rgba(255,46,154,.45)}100%{box-shadow:0 0 0 14px rgba(255,46,154,0)}}
+@keyframes bd-respire{50%{transform:scale(1.04)}}
+@keyframes bd-sautille{50%{transform:translateY(-6px)}}
+@keyframes bd-non{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+@keyframes bd-flotte{50%{transform:translateY(-5px)}}
+.bd-stage .feuille{left:0;right:0;bottom:-10px;height:300px;border-radius:24px 24px 0 0;background:#211814;border-top:1px solid rgba(255,196,140,.16);padding:16px;transform:translateY(110%);transition:transform .55s cubic-bezier(.3,1.1,.4,1);z-index:8;box-shadow:0 -20px 40px -10px rgba(0,0,0,.8)}
+.bd-stage .feuille.vu{transform:none}
+.bd-stage .feuille h4{margin:0 0 6px;font-size:16px}.bd-stage .feuille p{margin:0 0 10px;font-size:12px;color:#CDB8A4}
+.bd-stage .grille{display:flex;flex-wrap:wrap;gap:6px}
+/* 1 · le matin */
+.s1 .photo{left:85px;top:26px;width:220px;padding:10px 10px 34px;background:#FFF4E6;border-radius:6px;box-shadow:0 20px 40px -14px rgba(0,0,0,.9);transform:rotate(-4deg) scale(.92);opacity:0;transition:all .9s cubic-bezier(.5,0,.2,1)}
+.s1 .photo img{display:block;width:100%;height:250px;object-fit:cover;border-radius:3px;filter:saturate(.85)}
+.s1 .photo small{position:absolute;left:12px;bottom:9px;font-size:13px;font-weight:700;color:#5a4636}
+.s1.a .photo{opacity:1;transform:rotate(-4deg) scale(1)}
+.s1.b .photo{transform:translate(-62px,300px) rotate(-10deg) scale(.42);opacity:.95}
+.s1 .halo{left:50%;top:330px;width:300px;height:80px;margin-left:-150px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,46,154,.45),transparent);opacity:0;transition:opacity .8s .2s}
+.s1 .fig{left:50%;top:6px;transform:translate(-50%,40px) scale(.85);opacity:0;transition:all .8s cubic-bezier(.3,1.4,.5,1) .15s}
+.s1.b .fig{opacity:1;transform:translateX(-50%)}.s1.b .halo{opacity:1}
+.s1 .pouf{left:50%;top:160px;width:20px;height:20px;margin-left:-10px;border-radius:50%;border:2px solid rgba(255,244,230,.7);opacity:0}
+.s1.b .pouf{animation:bd-pouf2 .8s ease-out}
+@keyframes bd-pouf2{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(16)}}
+.s1 .nom{left:50%;top:420px;transform:translateX(-50%);border-color:#FF2E9A;opacity:0;transition:opacity .5s .7s}
+.s1.b .nom{opacity:1}
+.s1 .avant{left:44px;top:500px;font-size:11px;font-weight:700;color:#CDB8A4;opacity:0;transition:opacity .4s .9s}
+.s1.b .avant{opacity:1}
+.s1 .libre{left:150px;right:12px;top:470px;margin:0;font-size:14px;line-height:1.3;color:#CDB8A4;text-align:right;opacity:0;transform:translateY(8px);transition:all .5s 1.2s}
+.s1.b .libre{opacity:1;transform:none}.s1 .libre b{color:#FFF4E6}
+/* 2 · les passions */
+.sP .themes{left:14px;right:14px;top:0;display:flex;flex-wrap:wrap;gap:7px}
+.sP .themes small{flex-basis:100%;font-size:11px;font-weight:700;color:#CDB8A4}
+.sP .th{font-size:13px;padding:8px 12px;transition:all .35s cubic-bezier(.3,1.5,.5,1)}
+.sP .th.pris{background:#FF2E9A;border-color:#FF2E9A;color:#fff;transform:scale(1.06)}
+.sP .fil{left:14px;right:14px;top:110px;height:440px;overflow:hidden;border-radius:22px}
+.sP .rail{position:absolute;left:0;right:0;top:0;transition:transform .8s cubic-bezier(.5,0,.2,1)}
+.sP .vcarte{position:relative;height:300px;margin-bottom:14px;border-radius:22px;overflow:hidden;border:1px solid rgba(255,196,140,.16);background:#000}
+.sP .vcarte img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;opacity:.85}
+.sP .vcarte b{position:absolute;left:14px;right:110px;bottom:16px;font-size:18px;line-height:1.15;font-weight:900;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+.sP .vcarte .lec{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:18px}
+.sP .rx2{position:absolute;right:120px;top:20px;font-size:18px;background:#FFF4E6;border-radius:999px;padding:3px 9px;transform:scale(0);transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.sP .rx2.vu{transform:scale(1)}
+.sP .bd-fs{z-index:5}.sP .bd-fs.vit{animation:bd-sautille .5s ease-in-out 2}
+/* 3 · la vidéo et la salle */
+.s2 .tele{left:16px;right:16px;top:0;height:202px;border-radius:16px;overflow:hidden;background:#000}
+.s2 .tele img,.s2 .tele iframe{position:absolute;inset:0;width:100%;height:100%;max-width:none;border:0;object-fit:cover}
+.s2.on .tele img{animation:bd-ken 9s linear forwards}
+@keyframes bd-ken{to{transform:scale(1.1)}}
+.s2 .barre{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.22)}
+.s2 .barre i{position:absolute;left:0;top:0;bottom:0;width:0;background:#FF2E9A}
+.s2.on .barre i{animation:bd-lit 8s linear forwards}
+@keyframes bd-lit{to{width:78%}}
+.s2 .repere{position:absolute;left:46%;bottom:6px;font-size:16px;transform:translate(-50%,6px) scale(0);transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.s2.b .repere{transform:translate(-50%,0) scale(1)}
+.s2 .titre{left:18px;right:18px;top:212px;display:flex;justify-content:space-between;align-items:center}
+.s2 .titre b{font-size:14px}.s2 .titre small{display:block;font-size:11.5px;color:#CDB8A4;font-weight:600}
+.s2 .salon{left:12px;right:12px;top:256px;height:226px;border-radius:22px;background:radial-gradient(80% 60% at 50% 100%,rgba(255,46,154,.12),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0));border:1px solid rgba(255,196,140,.16)}
+.s2 .salon>small{position:absolute;left:14px;top:10px;font-size:11px;font-weight:700;color:#CDB8A4}
+.s2 .bd-fs{z-index:1}.s2 .bd-fs.moi{z-index:2}
+.s2 .bd-fs.gr{transform:scale(1.28);z-index:4}
+.s2 .bd-fs.gr2{transform:scale(1.1) translateY(-4px)}
+.s2 .bd-fs.non{animation:bd-non .6s ease-in-out 2}
+.s2 .bd-fs.vit{animation:bd-sautille .5s ease-in-out 3}
+.s2 .rx{position:absolute;left:50%;top:-6px;font-size:15px;background:#FFF4E6;border-radius:999px;padding:2px 7px;transform:translate(-50%,6px) scale(0);transition:transform .4s cubic-bezier(.3,1.6,.5,1);z-index:3}
+.s2 .reagit .rx{transform:translate(-50%,0) scale(1)}
+.s2 .nomf{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);font-size:11px;font-weight:700;color:#CDB8A4;white-space:nowrap}
+.s2 .nomf.moi{color:#FFF4E6}
+.s2 .pancarte-d{position:absolute;left:0;right:0;top:-4px;height:0;opacity:0;transform:scale(.4);transform-origin:50% 100%;transition:transform .45s cubic-bezier(.3,1.6,.5,1),opacity .25s}
+.s2 .gr .pancarte-d{opacity:1;transform:scale(.85)}
+.s2 .cible-elle{position:absolute;left:150px;bottom:70px;width:50px;height:50px}
+.s2 .aussi{left:50%;top:196px;transform:translate(-50%,8px);opacity:0;transition:all .4s;z-index:5}
+.s2.c .aussi{opacity:1;transform:translate(-50%,0)}
+.s2 .emo{left:16px;right:16px;top:494px;display:flex;justify-content:space-between}
+.s2 .emo span{width:44px;height:40px;border-radius:12px;background:#1f1714;border:1px solid rgba(255,196,140,.16);display:flex;align-items:center;justify-content:center;font-size:18px;transition:all .3s}
+.s2 .emo span.pris{border-color:#FF2E9A;background:rgba(255,46,154,.16)}
+/* 4 · « Ça t'a fait rire ? » */
+.s3 .q{left:50%;top:0;transform:translateX(-50%);font-size:22px;font-weight:900;letter-spacing:-.02em;padding:8px 20px 12px;border-radius:999px;background:#1f1714;border:1px solid rgba(255,196,140,.16);white-space:nowrap}
+.s3 .q i{position:absolute;left:22px;right:22px;bottom:8px;height:3px;border-radius:2px;background:#FF2E9A;transform:scaleX(0);transform-origin:0 50%;transition:transform .6s .3s}
+.s3.a .q i{transform:scaleX(1)}
+.s3 .carte{top:66px;width:172px;height:290px;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#2a1d18,#160f0c);transition:transform .7s cubic-bezier(.3,1.2,.5,1),opacity .5s,box-shadow .5s;opacity:0}
+.s3 .carte .nm{position:absolute;left:10px;bottom:10px;z-index:2}
+.s3 .ce{left:14px;border:2px solid #FF2E9A;transform:translateX(-120px) rotate(-4deg)}
+.s3 .cf{right:14px;border:2px solid #7AA2FF;transform:translateX(120px) rotate(4deg)}
+.s3.a .ce,.s3.a .cf{transform:none;opacity:1}
+.s3.a .ce{animation:bd-flotte 4s ease-in-out .8s infinite;box-shadow:0 0 30px -6px rgba(255,46,154,.55)}
+.s3.a .cf{animation:bd-flotte 4s ease-in-out 2.4s infinite}
+.s3 .bul{position:absolute;z-index:3;top:12px;left:10px;right:10px;background:#FFF4E6;color:#2a1a10;border-radius:14px 14px 14px 4px;padding:8px 10px;font-size:13px;font-weight:800;line-height:1.15;transform:scale(.3);transform-origin:10% 100%;opacity:0;transition:transform .45s cubic-bezier(.3,1.6,.5,1),opacity .25s}
+.s3 .bul.droite{border-radius:14px 14px 4px 14px}
+.s3.b .ce .bul,.s3.e .cf .bul{transform:none;opacity:1}
+.s3 .camp{top:366px;width:172px;height:84px;border-radius:16px;background:#1a1310;border:1px solid rgba(255,196,140,.16);padding:8px 10px}
+.s3 .camp.g{left:14px}.s3 .camp.d{right:14px}
+.s3 .camp b{font-size:12px;display:block}
+.s3 .tetes{position:relative;height:44px;margin-top:6px}
+.bd-stage .rondp{position:absolute;top:0;transform:translateY(-60px) scale(.5);opacity:0;transition:left .9s cubic-bezier(.5,0,.2,1),transform .55s cubic-bezier(.3,1.5,.5,1),opacity .3s}
+.bd-stage .rondp.vu{transform:none;opacity:1}
+.bd-stage .rondp .bd-rond{display:block}
+.s3 .defier{left:50%;top:470px;transform:translate(-50%,10px);opacity:0;transition:all .45s;border-color:#FF2E9A;font-size:14px;padding:10px 18px}
+.s3.g .defier{opacity:1;transform:translate(-50%,0)}
+.s3.h .defier{background:#FF2E9A;color:#fff}
+/* 5 · « Qui a raison ? » */
+.s4 .sujet{left:18px;right:18px;top:0;text-align:center}
+.s4 .sujet b{display:block;font-size:13px;color:#FF2E9A;font-weight:800}
+.s4 .sujet span{font-size:15px;font-weight:800}
+.s4 .scene{left:0;right:0;top:52px;height:262px;overflow:hidden;background:radial-gradient(60% 90% at 25% 100%,rgba(255,46,154,.18),transparent 70%),radial-gradient(60% 90% at 75% 100%,rgba(122,162,255,.16),transparent 70%)}
+.s4 .sep{position:absolute;left:50%;top:30px;bottom:0;width:2px;margin-left:-1px;background:linear-gradient(180deg,transparent,rgba(255,244,230,.5),transparent)}
+.s4 .cote{position:absolute;bottom:0;width:195px;height:262px;opacity:0;transition:transform .7s cubic-bezier(.3,1.2,.5,1),opacity .5s,filter .5s}
+.s4 .cote.g{left:0;transform:translateX(-60px)}.s4 .cote.d{right:0;transform:translateX(60px)}
+.s4.a .cote{opacity:1;transform:none}
+.s4 .cote .bd-buste{left:12px;right:12px;top:14px;-webkit-mask-image:linear-gradient(180deg,#000 80%,transparent);mask-image:linear-gradient(180deg,#000 80%,transparent)}
+.s4 .cote .nm{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:2}
+.s4 .cote .nm i{width:8px;height:8px;border-radius:50%;background:#FF2E9A}.s4 .cote .nm i.bleu{background:#7AA2FF}
+.s4 .cote .voix{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);opacity:0;transition:opacity .3s}
+.s4.a .cote.ecoute{filter:brightness(.62) saturate(.8);transform:scale(.97)}
+.s4.a .cote.parle{transform:scale(1.04)}.s4 .cote.parle .voix{opacity:1}
+.s4 .tour{left:16px;right:16px;top:324px;height:96px;border-radius:16px;padding:10px 12px;background:#1a1310;border:1px solid rgba(255,196,140,.16);opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s}
+.s4 .tour.vu{opacity:1;transform:none}
+.s4 .tour small{display:block;font-size:11.5px;font-weight:700;color:#CDB8A4}
+.s4 .tour p{margin:4px 0 0;font-size:15px;font-weight:700;line-height:1.3}
+.s4 .tour.f{border-left:3px solid #7AA2FF}.s4 .tour.e{border-left:3px solid #FF2E9A}
+.s4 .repondre{right:16px;top:430px;border-color:#FF2E9A;opacity:0;transition:opacity .3s;z-index:3}
+.s4.c .repondre{opacity:1}.s4.elle .repondre{opacity:0}
+.s4 .salle{left:16px;right:16px;top:432px;height:72px}
+.s4 .salle small{position:absolute;left:0;top:0;font-size:11px;font-weight:700;color:#CDB8A4}
+.s4 .salle .rondp{top:24px}
+.s4 .rondp.coeur .bd-rond{box-shadow:0 0 0 3px #FF2E9A}
+.s4 .toast{left:50%;top:392px;transform:translate(-50%,6px);opacity:0;transition:all .35s;z-index:5}
+.s4 .toast.vu{opacity:1;transform:translate(-50%,0)}
+.s4 .coeurv{left:20px;top:452px;font-size:18px;z-index:6;opacity:0}
+.s4 .coeurv.part{animation:bd-vole 1.3s cubic-bezier(.4,.1,.3,1) forwards}
+@keyframes bd-vole{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translate(-10px,-330px) scale(1.2)}}
+.s4 .choix{left:16px;right:16px;top:518px;display:flex;gap:6px;justify-content:space-between}
+.s4 .choix .pill{font-size:11.5px;padding:7px 9px}
+/* 6 · l'épisode */
+.s5 .couv{left:14px;right:14px;top:0;height:226px;border-radius:22px;overflow:hidden;background:radial-gradient(50% 60% at 50% 0%,rgba(255,244,230,.14),transparent 70%),linear-gradient(160deg,#2b1220,#120c09 55%,#121a2b);border:1px solid rgba(255,196,140,.16)}
+.s5 .couv>*{position:absolute}
+.s5 .re,.s5 .rf{top:46px;opacity:0;transition:transform .8s cubic-bezier(.3,1.2,.5,1),opacity .5s}
+.s5 .re{left:28px;transform:translateX(-80px)}.s5 .rf{right:28px;transform:translateX(80px)}
+.s5 .re .bd-rond{border:3px solid #FF2E9A}.s5 .rf .bd-rond{border:3px solid #7AA2FF}
+.s5.a .re,.s5.a .rf{transform:none;opacity:1}
+.s5 .vs{left:50%;top:88px;transform:translateX(-50%);font-size:22px;opacity:0;transition:opacity .4s .5s}.s5.a .vs{opacity:1}
+.s5 .bad{left:12px;top:12px;font-size:11.5px}
+.s5 .couv h3{left:0;right:0;bottom:14px;margin:0;text-align:center;font-size:20px;font-weight:900;letter-spacing:-.02em}
+.s5 .couv h3 small{display:block;font-size:12px;font-weight:600;color:#CDB8A4;letter-spacing:0}
+.s5 .balaye{top:0;bottom:0;width:80px;left:-120px;background:linear-gradient(90deg,transparent,rgba(255,244,230,.16),transparent);transform:skewX(-18deg)}
+.s5.a .balaye{animation:bd-balaye 1.4s .3s ease-in-out}
+@keyframes bd-balaye{to{left:420px}}
+.s5 .play{right:14px;top:12px;width:38px;height:38px;border-radius:50%;background:#FF2E9A;display:flex;align-items:center;justify-content:center;font-size:14px;animation:bd-halo 1.6s ease-out infinite}
+.s5 .bascule{left:16px;right:16px;top:238px;display:flex;align-items:center;justify-content:space-between;opacity:0;transform:translateY(8px);transition:all .45s}
+.s5.b .bascule{opacity:1;transform:none}
+.s5 .bascule b{font-size:14px}
+.s5 .pile{display:flex}
+.s5 .ment{left:14px;right:14px;height:48px;border-radius:14px;background:#1a1310;border:1px solid rgba(255,196,140,.16);display:flex;align-items:center;gap:10px;padding:0 12px;opacity:0;transform:translateX(30px);transition:all .5s cubic-bezier(.3,1.2,.5,1)}
+.s5 .ment.vu{opacity:1;transform:none}
+.s5 .ment .lb{flex:1;font-size:13.5px;font-weight:700}
+.s5 .ment .qui{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800}
+.s5 .btns5{left:14px;right:14px;top:452px;display:flex;gap:6px;justify-content:space-between}
+.s5 .btns5 .pill{font-size:12px}
+.s5 .msg{background:#2d211c;border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:14px;font-weight:700;margin-bottom:12px;line-height:1.3}
+.s5 .msg small{display:block;margin-top:4px;font-size:11.5px;font-weight:600;color:#CDB8A4}
+.s5 .amie{display:flex;align-items:center;gap:10px;margin-top:14px;opacity:0;transform:translateY(8px);transition:all .4s}
+.s5 .amie.vu{opacity:1;transform:none}
+.s5 .silh{width:36px;height:36px;border-radius:50%;flex:none;background:radial-gradient(circle at 50% 38%,#8a7466 0 28%,transparent 29%),radial-gradient(ellipse at 50% 100%,#8a7466 0 45%,transparent 46%),#3a2c25;border:2px solid #FF2E9A}
+.s5 .amie b{display:block;font-size:13px}.s5 .amie small{font-size:12px;color:#CDB8A4}
+/* 7 · Mes moments forts */
+.s6 .tete6{left:18px;right:18px;top:0}
+.s6 .tete6 b{font-size:18px}.s6 .tete6 small{display:block;font-size:12px;color:#CDB8A4;font-weight:600}
+.s6 .vedette{left:14px;right:14px;top:58px;height:164px;border-radius:20px;background:#1a1310;border:2px solid #FF2E9A;box-shadow:0 0 30px -8px rgba(255,46,154,.5);display:flex;gap:12px;padding:10px;opacity:0;transform:translateY(14px);transition:all .6s cubic-bezier(.3,1.2,.5,1)}
+.s6 .mini{position:relative;width:140px;flex:none;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,#2b1220,#121a2b);display:flex;align-items:center;justify-content:center}
+.s6 .mini .play{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:rgba(255,46,154,.92);display:flex;align-items:center;justify-content:center;font-size:12px}
+.s6 .tx{display:flex;flex-direction:column;gap:6px;justify-content:center;align-items:flex-start}
+.s6 .tx b{font-size:16px;line-height:1.1}.s6 .tx small{font-size:12px;color:#CDB8A4;font-weight:600}
+.s6 .cats{left:14px;right:14px;top:234px;display:flex;gap:6px;opacity:0;transition:opacity .4s}
+.s6 .serie{left:14px;right:14px;height:64px;border-radius:16px;background:#1a1310;border:1px solid rgba(255,196,140,.16);display:flex;align-items:center;gap:12px;padding:0 12px;opacity:0;transform:translateY(12px);transition:all .55s cubic-bezier(.3,1.2,.5,1)}
+.s6 .duo{display:flex;flex:none}
+.s6 .serie b{font-size:14px;display:block}.s6 .serie small{font-size:12px;color:#CDB8A4;font-weight:600}
+.s6 .fl{margin-left:auto;color:#CDB8A4;font-size:18px}
+.s6.a .vedette,.s6.b .serie.x1,.s6.c .serie.x2{opacity:1;transform:none}.s6.b .cats{opacity:1}
+.s6 .narre{left:14px;right:14px;top:420px;height:126px;border-radius:20px;background:linear-gradient(120deg,rgba(245,162,58,.16),rgba(255,46,154,.12));border:1px solid rgba(245,162,58,.4);display:flex;gap:10px;padding:10px 12px;opacity:0;transform:translateY(16px);transition:all .6s cubic-bezier(.3,1.2,.5,1)}
+.s6.d .narre{opacity:1;transform:none}
+.s6 .nfig{position:relative;width:64px;height:106px;flex:none;animation:bd-respire 3s ease-in-out infinite}
+.s6 .narre p{margin:0;font-size:14px;font-weight:700;line-height:1.3}
+.s6 .bientot{display:inline-block;margin-bottom:6px;font-size:11px;font-weight:800;background:#F5A23A;color:#2a1a10;border-radius:999px;padding:2px 8px}
+/* 8 · sa figurine en vidéo */
+.s7 .cam{left:14px;right:14px;top:0;height:560px;border-radius:24px;overflow:hidden;background:radial-gradient(30% 22% at 20% 30%,rgba(245,162,58,.5),transparent),radial-gradient(26% 20% at 82% 22%,rgba(255,46,154,.35),transparent),radial-gradient(40% 30% at 60% 70%,rgba(122,162,255,.25),transparent),linear-gradient(180deg,#3a2a35,#1b1418 60%,#0f0b0c)}
+.s7 .cam>*{position:absolute}
+.s7 .rec{left:14px;top:14px;background:rgba(0,0,0,.45);border-color:transparent}
+.s7 .rec i{width:9px;height:9px;border-radius:50%;background:#ff3b30;animation:bd-clic 1s steps(2) infinite}
+@keyframes bd-clic{50%{opacity:0}}
+.s7 .ma{right:14px;top:14px;background:rgba(0,0,0,.45);border-color:transparent}
+.s7 .cfig{left:50%;top:40px;transform-origin:50% 100%;animation:bd-parler 1.4s ease-in-out infinite;margin-left:-107px}
+@keyframes bd-parler{25%{transform:rotate(-1.5deg) translateY(-2px)}75%{transform:rotate(1.5deg)}}
+.s7 .voix{left:50%;top:420px;transform:translateX(-50%);color:#FFF4E6}
+.s7 .st{left:20px;right:20px;top:450px;margin:0;text-align:center;font-size:17px;font-weight:800;line-height:1.25;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+.s7 .envoi{display:flex;gap:14px;margin:6px 0 12px}
+.s7 .envoi>span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#CDB8A4}
+.s7 .poster{display:block;text-align:center;border-radius:999px;padding:11px;font-weight:800;font-size:14px;background:#FF2E9A;color:#fff;margin-bottom:12px;transition:background .3s}
+.s7.c .poster{background:#2e7d4f}
+/* la fin */
+.s8 .ffig{left:50%;top:10px;transform:translateX(-50%);animation:bd-respire2 3s ease-in-out infinite}
+@keyframes bd-respire2{50%{transform:translateX(-50%) scale(1.03)}}
+.s8 .halo{left:50%;top:330px;width:300px;height:80px;margin-left:-150px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,46,154,.45),transparent)}
+.s8 .bd-serie{left:20px;right:20px;top:410px;text-align:center;max-width:none}
 `;
