@@ -57,6 +57,27 @@ ok(E.ouEnEst(plans, 7).i === 2 && E.ouEnEst(plans, 7).part === 0, "à 7 s : le t
 ok(E.ouEnEst(plans, 100).fini && E.ouEnEst(plans, 100).i === 5, "après la fin : le verdict reste");
 ok(E.debutDuPlan(plans, 3) === 20.4, "le tour de Léa commence à 20,4 s");
 
+// ⚔️ (lot E2) la carte du fil : ceux qui étaient dans la salle, des prénoms, jamais un nombre
+const sp = (prenom, moi = false) => ({ q: prenom, prenom, figurine: null, moi });
+const la = E.etaientLa({ tribunes: { a: [sp("Tom"), sp("Moi", true)], b: [sp("Sam"), sp("Inès")] } });
+ok(la.prenoms.join() === "Tom,Sam" && la.autres, "deux prénoms au plus (pas moi), et « d'autres »");
+ok(E.PHRASES_EPISODE.etaientLa(la.prenoms, la.autres) === "Tom, Sam et d’autres étaient dans la salle", "« Tom, Sam et d’autres étaient dans la salle »");
+ok(E.PHRASES_EPISODE.etaientLa(["Tom", "Sam"], false) === "Tom et Sam étaient dans la salle", "« Tom et Sam étaient dans la salle »");
+ok(E.PHRASES_EPISODE.etaientLa(["Tom"], false) === "Tom était dans la salle", "« Tom était dans la salle »");
+ok(E.PHRASES_EPISODE.etaientLa([], false) === "", "personne d'autre : rien");
+
+// ⭐ (lot E3) mes épisodes, rangés par paire
+const ep = (id, moiA, autre, le) => ({ titre: "x", salle: {}, duel: { id, a: { q: moiA ? "moi" : autre, prenom: moiA ? "Léa" : autre, figurine: null, moi: moiA }, b: { q: moiA ? autre : "moi", prenom: moiA ? autre : "Léa", figurine: null, moi: !moiA }, tours: [{ le }] } });
+const g = E.groupesParPaire([ep("1", true, "Hugo", 10), ep("2", false, "Sam", 30), ep("3", false, "Hugo", 20), { titre: "x", salle: {}, duel: { id: "4", a: { q: "x", moi: false }, b: { q: "y", moi: false }, tours: [] } }]);
+ok(g.map((x) => `${x.moi}+${x.avec.prenom}:${x.episodes.map((e) => e.duel.id).join("")}`).join() === "Léa+Sam:2,Léa+Hugo:31", "rangés par paire, le plus récent d'abord ; un duel où je ne joue pas : ignoré");
+ok(E.PHRASES_EPISODE.paire("Léa", "Hugo") === "Léa et Hugo" && E.PHRASES_EPISODE.nEpisodes(3) === "3 épisodes" && E.PHRASES_EPISODE.nEpisodes(1) === "1 épisode", "« Léa et Hugo · 3 épisodes »");
+
+// ↗ (lot E5) la carte qui part avec la vidéo
+const jj = (moiA, moiB) => ({ a: { prenom: "Léa", moi: moiA }, b: { prenom: "Hugo", moi: moiB } });
+ok(E.texteDeLaCarte(jj(true, false), { resultat: { bascule: "a" } }).join(" · ") === "J’ai fait basculer la salle ! · Et toi, tu serais dans quelle tribune ?", "Léa, chez qui la salle a basculé : « J'ai fait basculer la salle ! »");
+ok(E.texteDeLaCarte(jj(false, true), { resultat: { bascule: "a" } })[0] === "La salle a basculé chez Léa", "Hugo : ce qui s'est passé, sans rien inventer");
+ok(E.texteDeLaCarte(jj(true, false), { resultat: { bascule: "egal" } })[0] === "La salle est restée partagée", "à égalité : « La salle est restée partagée »");
+
 const P = E.PHRASES_EPISODE;
 ok(P.ouvrir(39) === "▶ L’épisode · 0:39", "« ▶ L’épisode · 0:39 »");
 ok(P.preuve("Léa", 76) === "⏪ La preuve de Léa : 3 s à 1:16", "« ⏪ La preuve de Léa : 3 s à 1:16 »");

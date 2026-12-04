@@ -45,6 +45,8 @@ const v = (id, titre) => ({ id, titre, chaine: "La chaîne d’essai", duree: 8,
 const VID = "dUelNav0001";
 for (const t of ["foot", "series", "musique", "jeux", "tele", "humour", "cuisine", "mode", "manga", "animaux", "revisions", "parents"])
   await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: t === "humour" ? [v(VID, "Le chat et le piano")] : [], le: maintenant });
+// (⚔️ lot E2 : la liste des duels d'hier, posée avant la première lecture du fil — ce serveur la garde six heures)
+await json(`decouvrir/duels/adultes/jours/${parisDu(Date.now() - 86_400_000)}.json`, { l: [{ video: VID, id: "hier00duel01", le: Date.now() }] });
 const appel = async (x, chemin, corps) => {
   const r = await fetch(`${BASE}${chemin}`, corps ? { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${x.jeton}` }, body: JSON.stringify(corps) } : { headers: { cookie: `clikme_habitant=${x.jeton}` } });
   return { statut: r.status, ...((await r.json().catch(() => ({}))) ?? {}) };
@@ -133,6 +135,9 @@ const prop = p.locator("[data-proposition-duel]");
 ok(await attendre(async () => (await prop.locator("[data-adversaire]").count()) === 1), "ClikMe trouve l'adversaire");
 ok(/Léa/.test(await texte(prop.locator("[data-adversaire]"))), `… Léa, de l'autre camp (« ${await texte(prop.locator("[data-adversaire]"))} »)`);
 await p.screenshot({ path: `${D}/duel-1-proposition.png` });
+// (🤝 lot E4 : la case d'accord de partage, jamais cochée d'avance ; Sam la coche)
+ok(!(await prop.locator("[data-case-accord] input").isChecked()), "🤝 la case d'accord de partage : jamais cochée d'avance");
+await prop.locator("[data-case-accord] input").check();
 await prop.locator("[data-defier]").click();
 
 let duel;
@@ -176,11 +181,19 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok(await attendre(async () => (await scene.locator('[data-mon-tour="b"]').count()) === 1, 30000), "le lien ouvre la scène du duel : à Léa de jouer");
   await scene.locator('[data-arme="pancarte"]').click();
   await scene.locator("[data-texte-duel]").fill("Le chat joue faux, c'est tout");
+  ok((await scene.locator("[data-case-accord]").count()) === 1, "🤝 en relevant le défi : la case d'accord, elle aussi");
   await pL.screenshot({ path: `${D}/duel-4-pancarte.png` });
   await scene.locator("[data-jouer-duel]").click();
   ok(await attendre(async () => (await scene.getAttribute("data-etat-duel")) === "attend-a"), "Léa joue sa 🪧 : à Sam");
   ok(/Le chat joue faux/.test(await texte(scene.locator('[data-tour="b"]'))), "… sa pancarte, en gros");
   ok((await appel(LEA, "/api/direct/fil-videos", { action: "duel-jouer", id: VID, duel: duel?.id, arme: "pancarte", texte: "Encore" })).statut === 409, "un seul tour chacun");
+  // 🤝 (lot E4) Léa n'a pas coché : elle change d'avis depuis la scène
+  const avantAccord = (await appel(LEA, `/api/direct/fil-videos?video=${VID}`)).details?.duels?.[0]?.accord;
+  ok(avantAccord?.a === !SOIR && avantAccord?.b === false, `l'accord de chacun : Sam ${avantAccord?.a ? "oui" : "non"}, Léa non`);
+  ok((await scene.locator("[data-mon-accord]").getAttribute("data-mon-accord")) === "non", "… « Hors de ClikMe : en silhouette, sans ta voix »");
+  await scene.locator("[data-changer-accord]").click();
+  ok(await attendre(async () => (await scene.locator("[data-mon-accord]").getAttribute("data-mon-accord")) === "oui"), "« Changer » : « ✓ Hors de ClikMe : ta figurine et ta voix »");
+  ok((await appel(TOM, "/api/direct/fil-videos", { action: "duel-accord", id: VID, duel: duel?.id, oui: true })).statut === 403, "un spectateur ne choisit pas pour eux");
 
   // ═══ SAM : SA VOIX (lot D3) ═══
   const r2 = await appel(SAM, `/api/direct/fil-videos?video=${VID}`);
@@ -269,6 +282,8 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
     a: { q: qSamH, prenom: "Sam", figurine: null, camp: 1 }, b: { q: qLeaH, prenom: "Léa", figurine: null, camp: 2 }, jour: hier, le: Date.now() - 86_400_000,
     tours: [{ de: "b", arme: "pancarte", texte: "Non", le: 1 }, { de: "a", arme: "pancarte", texte: "Si", le: 2 }], ha: SAM.id, hb: LEA.id,
   });
+  // (⭐ lot E3 : dans les duels de Léa, comme le second tour l'aurait noté)
+  await json(`${LEA.id}/duels.json`, { l: [{ id: idH, m: "adultes", video: VID, titre: "Le chat et le piano", role: "b", le: Date.now() - 86_400_000 }] });
   const place = (prenom, cote, de, mentions) => ({ h: "x", prenom, figurine: null, cote, ...(de ? { de, passe: Date.now() - 86_000_000 } : {}), mentions, le: 1 });
   await json(`decouvrir/duels/adultes/${VID}/salle-${idH}/spec0001.json`, place("Inès", "b", "a", { convaincant: "b", fairplay: "a" }));
   await json(`decouvrir/duels/adultes/${VID}/salle-${idH}/spec0002.json`, place("Nour", "b", null, { convaincant: "b", fairplay: "b" }));
@@ -314,10 +329,76 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok(/Et toi, tu serais dans quelle tribune/.test(await texte(ep)), "… « Et toi, tu serais dans quelle tribune ? »");
   ok(!/\b4\b/.test(await texte(ep)), "aucun chiffre de spectateurs dans l'épisode");
   await pL.screenshot({ path: `${D}/duel-10-episode-verdict.png` });
+  // ↗ (lot E5) partager : la carte, la silhouette de Sam (pas d'accord), la vidéo verticale fabriquée sur le téléphone
+  await pL.locator("[data-partager-episode]").click();
+  const part = pL.locator("[data-partage-episode]");
+  ok(await attendre(async () => (await part.count()) === 1), "↗ Partager : la feuille du partage");
+  ok((await texte(part.locator("[data-carte-partage]"))) === "J’ai fait basculer la salle !" && /Et toi, tu serais dans quelle tribune/.test(await texte(part)), "… « J'ai fait basculer la salle ! · Et toi, tu serais dans quelle tribune ? »");
+  ok((await part.getAttribute("data-silhouette")) === "a" && /Sam n’a pas coché l’accord/.test(await texte(part.locator("[data-avertir-silhouette]"))), "… Sam n'a pas coché : silhouette, sans sa voix");
+  await part.locator("[data-preparer-video]").click();
+  ok(await attendre(async () => /Ta vidéo se prépare/.test(await texte(part.locator("[data-video-prepare]"))), 5000), "« Ta vidéo se prépare… »");
+  ok(await attendre(async () => Number((await part.locator("[data-video-prete]").getAttribute("data-video-prete").catch(() => "0")) || 0) > 5000, 60000), "… la vidéo verticale est prête");
+  const dims = await part.locator("video[data-video-prete]").evaluate((v) => new Promise((ok) => (v.readyState >= 1 ? ok([v.videoWidth, v.videoHeight]) : v.addEventListener("loadedmetadata", () => ok([v.videoWidth, v.videoHeight]), { once: true }))));
+  ok(dims[0] === 720 && dims[1] === 1280, `… en 720 × 1280 (${dims.join(" × ")})`);
+  ok((await part.locator("[data-enregistrer-video]").getAttribute("download"))?.startsWith("clikme-"), "… « ↓ Enregistrer la vidéo »");
+  await pL.screenshot({ path: `${D}/duel-12-partage.png` });
+  await part.getByRole("button", { name: "Fermer" }).click();
   await pL.locator("[data-revoir-episode]").click();
   ok(await attendre(async () => (await ep.getAttribute("data-plan")) === "generique"), "↻ Revoir : depuis le début");
   await pL.locator("[data-retour-duel]").click();
   ok(await attendre(async () => (await ep.count()) === 0 && (await pL.locator("[data-scene-duel]").count()) === 1), "⚔️ Le duel : retour sur la scène");
+
+  // ⚔️ (lot E2) le lendemain, dans le fil : « ⚔️ Débat terminé »
+  const autourL = (await appel(LEA, "/api/direct/fil-videos?autour=1")).autour;
+  ok(autourL?.debats?.[0]?.duel?.id === idH && autourL.debats[0].salle?.resultat?.bascule === "b", "Léa (une des joueuses) : le débat d'hier dans ce qui vit autour du fil");
+  await pL.goto(`${BASE}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+  await fermerPablito(pL, "#o-decouvrir");
+  const carteD = pL.locator(`[data-debat="${idH}"]`);
+  ok(await attendre(async () => (await carteD.count()) === 1, 30000), "la carte « ⚔️ Débat terminé » dans le fil");
+  ok(/⚔️ Débat terminé/.test(await texte(carteD)) && /La salle a basculé chez Léa/i.test(await texte(carteD.locator("[data-verdict-debat]"))), "… « La salle a basculé chez Léa »");
+  ok(/(Inès|Nour|Zoé|Paul|Tom).* dans la salle/.test(await texte(carteD.locator("[data-etaient-la]"))), `… « ${await texte(carteD.locator("[data-etaient-la]"))} »`);
+  ok(!/\d/.test((await texte(carteD)).replace(/21 h|0:\d\d/g, "")), "… jamais un chiffre (sauf l'heure et la durée)");
+  await carteD.scrollIntoViewIfNeeded();
+  await pL.screenshot({ path: `${D}/duel-11-debat-termine.png` });
+  await carteD.locator("[data-regarder-debat]").click();
+  ok(await attendre(async () => (await pL.locator(`[data-episode-duel="${idH}"]`).getAttribute("data-plan").catch(() => "")) === "generique", 5000), "« ▶ Regarder l’épisode » : il se lance");
+  await pL.locator("[data-fermer-episode]").click();
+
+  // ⭐ (lot E3) « Mes moments forts » : l'épisode rangé avec Sam, à Léa seule
+  const etagereL = (await appel(LEA, "/api/direct/fil-videos?episodes=1")).groupes ?? [];
+  ok(etagereL.length === 1 && etagereL[0].avec?.prenom === "Sam" && etagereL[0].moi === "Léa" && etagereL[0].episodes?.[0]?.duel?.id === idH, `Léa : « Léa et Sam · 1 épisode » (${JSON.stringify(etagereL.map((g) => [g.moi, g.avec?.prenom, g.episodes?.length]))})`);
+  ok(etagereL[0]?.episodes?.[0]?.salle?.resultat?.bascule === "b", "… avec son verdict");
+  ok(!((await appel(TOM, "/api/direct/fil-videos?episodes=1")).groupes ?? []).length, "Tom (spectateur) : rien sur son étagère");
+
+  // ↗ (lot E6) l'amie qui arrive par le lien : la page du débat, sans compte
+  const ctxV = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, userAgent: IPHONE, isMobile: true, hasTouch: true });
+  const pV = await ctxV.newPage();
+  pV.on("pageerror", (e) => erreurs.push(String(e)));
+  await pV.goto(`${BASE}/debat/a.${VID}.zzzzzzzzzzzz`, { waitUntil: "domcontentloaded" });
+  ok((await pV.locator("[data-debat-efface]").count()) === 1 && (await pV.locator('a[href="/collection#decouvrir"]').count()) === 1, "un lien faux : « Ce débat n’est plus là. », et une suite (jamais de cul-de-sac)");
+  await pV.goto(`${BASE}/debat/a.${VID}.${idH}`, { waitUntil: "domcontentloaded" });
+  const db = pV.locator(`[data-debat-ouvert="${idH}"]`);
+  ok(await attendre(async () => (await db.getAttribute("data-pret").catch(() => "")) === "1", 30000), "le lien mène directement au débat, sans compte");
+  ok(/Un débat de Sam et Léa/.test(await texte(db)) && /La salle a basculé chez Léa/i.test(await texte(db.locator("[data-jouer-episode]"))), "… « Un débat de Sam et Léa », le verdict");
+  ok(!/Inès|Nour|Zoé|Paul|Tom/.test(await texte(db)), "… la salle sans nom (les spectateurs n'ont rien accepté)");
+  ok(/Et toi, tu serais dans quelle tribune/.test(await texte(db)) && /Pas besoin de compte/.test(await texte(db)), "« Et toi, tu serais dans quelle tribune ? » — pas besoin de compte");
+  const avantA = await db.locator('[data-tribune-debat="a"] .db-tetes i').count();
+  await db.locator('[data-tribune-debat="a"]').click();
+  ok(await attendre(async () => (await db.getAttribute("data-ma-tribune")) === "a"), "elle touche la tribune de Sam : sa silhouette s'y assoit");
+  ok((await db.locator('[data-tribune-debat="a"] .db-tetes i').count()) === avantA + 1 && (await db.locator('[data-tribune-debat="a"] .db-tetes i.moi').count()) === 1, "… une tête de plus, la sienne");
+  ok(/✓ Ta silhouette est dans la tribune de Sam/.test(await texte(db.locator("[data-assis]"))) && /un selfie/.test(await texte(db.locator("[data-assis]"))), "… « Donne-lui ton visage : une minute, un selfie. »");
+  ok((await db.locator("[data-creer-figurine]").getAttribute("href")) === "/collection" && /Créer ma figurine/.test(await texte(db.locator("[data-creer-figurine]"))), "« ✨ Créer ma figurine »");
+  ok(((await appel(LEA, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: idH })).salle?.resultat?.bascule) === "b", "le verdict de 21 h ne bouge pas");
+  await pV.screenshot({ path: `${D}/duel-13-lien.png` });
+  await db.locator("[data-jouer-episode]").click();
+  const epV = pV.locator(`[data-episode-duel="${idH}"]`);
+  ok(await attendre(async () => (await epV.getAttribute("data-plan")) === "generique", 8000), "un toucher : l'épisode se joue");
+  ok((await epV.locator("[data-plan-generique] [data-silhouette]").count()) === 2, "… sans leur accord, Sam et Léa sont des silhouettes");
+  await pV.reload({ waitUntil: "domcontentloaded" });
+  await attendre(async () => (await pV.locator("[data-debat-ouvert]").getAttribute("data-pret").catch(() => "")) === "1", 30000);
+  ok(await attendre(async () => (await pV.locator("[data-debat-ouvert]").getAttribute("data-ma-tribune")) === "a", 30000), "elle revient : sa tribune est gardée (sans compte)");
+  ok(!/exemple/i.test(await pV.evaluate(() => document.body.innerText)), "jamais le mot « exemple » sur la page du débat");
+  await ctxV.close();
 
   const r4 = await appel(LEA, "/api/direct/activite");
   ok(!(r4.duels ?? []).length, "Activité : plus d'invitation");

@@ -31,6 +31,19 @@ function Visage({ src, prenom, taille }: { src: string | null; prenom: string; t
   );
 }
 
+/** 🤝 (lot E4) La case d'accord de partage, demandée à l'acceptation du duel (jamais cochée d'avance). */
+function CaseAccord({ coche, onChange }: { coche: boolean; onChange: (oui: boolean) => void }) {
+  return (
+    <label className="de-accord" data-case-accord>
+      <input type="checkbox" checked={coche} onChange={(e) => onChange(e.target.checked)} />
+      <span>
+        {P.accordCase}
+        <small>{P.accordSous}</small>
+      </span>
+    </label>
+  );
+}
+
 /** Sous l'écran des camps : les duels sur ce moment, et lancer le sien. */
 export function DuelsDuCamp({ duels, onRegarder, onLancer }: { duels: DuelVu[]; onRegarder: (id: string) => void; onLancer: () => void }) {
   const enCours = duels.filter((d) => d.etat !== "eteint");
@@ -67,6 +80,7 @@ export function PropositionDuel({ video, t, camps, moi, onFermer, onLance }: { v
   const [sauf, setSauf] = useState<string[]>([]);
   const [occupe, setOccupe] = useState(false);
   const [note, setNote] = useState("");
+  const [accord, setAccord] = useState(false);
   useEffect(() => {
     let vivant = true;
     void poster<{ adversaire?: JoueurDuel & { proche: boolean } }>({ action: "duel-adversaire", id: video, sauf }).then((r) => {
@@ -82,7 +96,7 @@ export function PropositionDuel({ video, t, camps, moi, onFermer, onLance }: { v
   const lancer = async (corps: Record<string, unknown>, apres: (d: DuelVu) => string) => {
     if (occupe) return;
     setOccupe(true);
-    const r = await poster<{ duel?: DuelVu }>({ action: "duel-lancer", id: video, ...(t !== null ? { t } : {}), ...corps });
+    const r = await poster<{ duel?: DuelVu }>({ action: "duel-lancer", id: video, ...(t !== null ? { t } : {}), accord, ...corps });
     setOccupe(false);
     if (!r.ok || !r.j.duel) return setNote(r.j.error ?? "Ça n’a pas marché. Réessaie.");
     onLance(r.j.duel, apres(r.j.duel));
@@ -110,6 +124,7 @@ export function PropositionDuel({ video, t, camps, moi, onFermer, onLance }: { v
           </div>
           {mien && <p className="de-contre">{P.contre(camps.cotes[mien - 1].texte, camps.cotes[adv.camp - 1].texte)}</p>}
           <small className="de-vu">{adv.proche ? P.vuProche : P.vu}</small>
+          <CaseAccord coche={accord} onChange={setAccord} />
           <button type="button" className="de-principal" data-defier disabled={occupe} onClick={() => void lancer({ contre: adv.q }, () => P.envoye(adv.prenom))}>
             {P.defier}
           </button>
@@ -343,6 +358,8 @@ export function SceneDuel({
   const [occupe, setOccupe] = useState(false);
   const [note, setNote] = useState("");
   const [voix, setVoix] = useState<VoixPrete | null>(null);
+  // 🤝 (lot E4) ma case d'accord, si je relève le défi
+  const [accord, setAccord] = useState(false);
   // 🚶 (lot D4) la salle : lue à l'ouverture, et après chaque geste (rien n'est relu tout seul)
   const [salle, setSalle] = useState<SalleDuel | null>(null);
   const [bouge, setBouge] = useState(false);
@@ -381,12 +398,20 @@ export function SceneDuel({
       setOccupe(false);
       return setNote("Ça n’a pas marché. Réessaie.");
     }
-    const r = await poster<{ duel?: DuelVu }>({ action: "duel-jouer", id: duel.video, duel: duel.id, arme, ...corps });
+    const r = await poster<{ duel?: DuelVu }>({ action: "duel-jouer", id: duel.video, duel: duel.id, arme, ...(duel.aMoi === "b" ? { accord } : {}), ...corps });
     setOccupe(false);
     if (!r.ok || !r.j.duel) return setNote(r.j.error ?? "Ça n’a pas marché. Réessaie.");
     setArme(null);
     setVoix(null);
     setNote(duel.aMoi === "b" ? P.relevee : P.joue);
+    onMaj(r.j.duel);
+  };
+  const monAccord = duel.a.moi ? duel.accord?.a : duel.b?.moi ? duel.accord?.b : false;
+  const changerAccord = async (oui: boolean) => {
+    setOccupe(true);
+    const r = await poster<{ duel?: DuelVu }>({ action: "duel-accord", id: duel.video, duel: duel.id, oui });
+    setOccupe(false);
+    if (!r.ok || !r.j.duel) return setNote(r.j.error ?? "Ça n’a pas marché. Réessaie.");
     onMaj(r.j.duel);
   };
   const decliner = async () => {
@@ -460,6 +485,7 @@ export function SceneDuel({
               </button>
             </div>
           )}
+          {arme && duel.aMoi === "b" && <CaseAccord coche={accord} onChange={setAccord} />}
           {arme && (
             <button type="button" className="de-principal" data-jouer-duel disabled={occupe || (arme === "pancarte" && !texte.trim()) || (arme === "voix" && !voix)} onClick={() => void jouer()}>
               {P.jouer}
@@ -472,9 +498,19 @@ export function SceneDuel({
           )}
         </div>
       ) : (
+        <>
+        {(duel.a.moi || duel.b?.moi) && duel.etat !== "eteint" && (
+          <p className="de-doux de-mon-accord" data-mon-accord={monAccord ? "oui" : "non"}>
+            {monAccord ? P.accordOui : P.accordNon}
+            <button type="button" data-changer-accord disabled={occupe} onClick={() => void changerAccord(!monAccord)}>
+              {P.accordChanger}
+            </button>
+          </p>
+        )}
         <p className="de-etat" data-etat-texte>
           {etatTexte(duel)}
         </p>
+        </>
       )}
       {salle && duel.etat !== "eteint" && (
         <div className="de-salle" data-salle>
@@ -659,6 +695,11 @@ const STYLES_DUEL = `
 .de-preuve button{border:0;border-radius:12px;padding:10px;font:inherit;font-weight:800;background:rgba(255,255,255,.1);color:inherit;cursor:pointer}
 .de-preuve .de-voir{flex:1;background:#FBF3EA;color:#1d1219}
 .de-etat{margin:0;font-size:14px;opacity:.85}
+.de-accord{display:flex;gap:10px;align-items:flex-start;width:100%;max-width:380px;box-sizing:border-box;padding:12px;border-radius:14px;background:rgba(255,255,255,.07);text-align:left;font-size:13.5px;line-height:1.4;cursor:pointer}
+.de-accord input{width:22px;height:22px;margin:0;flex:none;accent-color:#FF2E9A}
+.de-accord small{display:block;margin-top:4px;opacity:.75;font-size:12.5px}
+.de-mon-accord{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.de-mon-accord button{min-height:36px;border:0;border-radius:999px;padding:0 12px;font:inherit;font-weight:800;font-size:12.5px;background:rgba(255,255,255,.1);color:inherit;cursor:pointer}
 @keyframes de-monte{from{transform:translateY(100%)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.de-feuille,.de-voix-rond,.de-passage{animation:none}}
 `;

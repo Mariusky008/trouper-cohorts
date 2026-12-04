@@ -10,11 +10,14 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MENTIONS_DUEL, type CoteDuel, type DuelVu, type SalleDuel, type SpectateurDuel } from "@/lib/direct/duel-eclair";
-import { PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, ouEnEst, plansDeLEpisode, titreDeLEpisode } from "@/lib/direct/episode-duel";
+import { MENTIONS_DUEL, lienDebat, type CoteDuel, type DuelVu, type SalleDuel, type SpectateurDuel } from "@/lib/direct/duel-eclair";
+import { PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, etaientLa, ouEnEst, plansDeLEpisode, texteDeLaCarte, titreDeLEpisode, type DebatTermine, type GroupeEpisodes } from "@/lib/direct/episode-duel";
 import { minuteFrise } from "@/lib/direct/frise";
+import { fabriquerLaVideo, formatVideo, partageDe } from "./video-episode";
 
-function Tete({ src, prenom, taille, classe }: { src: string | null; prenom: string; taille: number; classe?: string }) {
+function Tete({ src, prenom, taille, classe, silhouette }: { src: string | null; prenom: string; taille: number; classe?: string; silhouette?: boolean }) {
+  // (↗ lot E6 : sans son accord, hors de ClikMe, une silhouette — ni visage ni initiale ; une tête sans nom de la salle, pareil)
+  if (silhouette || !prenom) return <span className={`ep-tete ep-silhouette${classe ? ` ${classe}` : ""}`} style={{ width: taille, height: taille }} data-silhouette />;
   return (
     <span className={`ep-tete${classe ? ` ${classe}` : ""}`} style={{ width: taille, height: taille }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -34,13 +37,275 @@ export function BoutonEpisode({ duel, salle, onOuvrir }: { duel: DuelVu; salle: 
   );
 }
 
-export function EpisodeDuel({ duel, salle, onFermer }: { duel: DuelVu; salle: SalleDuel; onFermer: () => void }) {
+/**
+ * ⚔️ (lot E2) La carte « ⚔️ Débat terminé » du fil, le lendemain, chez ceux qui ont vu la vidéo : la vignette de
+ * l'épisode (la question, « Léa ⚔️ Hugo », le verdict), ceux qui étaient dans la salle (des prénoms, jamais un nombre),
+ * « ▶ Regarder l'épisode ».
+ */
+export function CarteDebat({ d }: { d: DebatTermine }) {
+  const [ouvert, setOuvert] = useState(false);
+  const plans = plansDeLEpisode(d.duel, d.salle);
+  const r = d.salle.resultat;
+  if (!plans.length || !r || !d.duel.b) return null;
+  const prenomDe = (c: CoteDuel) => (c === "a" ? d.duel.a.prenom : d.duel.b!.prenom);
+  const la = etaientLa(d.salle);
+  const tetes = [...d.salle.tribunes.a, ...d.salle.tribunes.b].filter((x) => !x.moi).slice(0, 4);
+  return (
+    <article className="fv-carte fv-autour" data-autour="debat" data-debat={d.duel.id}>
+      <style>{STYLES_CARTE}</style>
+      <header className="fv-tete">
+        <span className="fv-direct">{P.termine}</span>
+        <small>{P.hierSoir}</small>
+      </header>
+      <button type="button" className="ep-vignette" data-ouvrir-debat onClick={() => setOuvert(true)} aria-label={`${P.regarder} · ${titreDeLEpisode(d.duel)}`}>
+        <i className="ep-coin c1" aria-hidden="true" />
+        <i className="ep-coin c2" aria-hidden="true" />
+        <i className="ep-coin c3" aria-hidden="true" />
+        <i className="ep-coin c4" aria-hidden="true" />
+        <b className="ep-v-titre">{titreDeLEpisode(d.duel)}</b>
+        <span className="ep-v-vs">{P.vs(d.duel.a.prenom, d.duel.b.prenom)}</span>
+        <span className="ep-v-verdict" data-verdict-debat={r.bascule}>
+          {r.bascule === "egal" ? P.egal : P.basculeChez(prenomDe(r.bascule))}
+        </span>
+        <span className="ep-v-duree">{P.duree(dureeDeLEpisode(plans))}</span>
+      </button>
+      <div className="fv-autour-bas">
+        {la.prenoms.length > 0 && (
+          <p className="ep-v-la" data-etaient-la>
+            <span className="ep-v-tetes" aria-hidden="true">
+              {tetes.map((x) => (
+                <Tete key={x.q} src={x.figurine} prenom={x.prenom} taille={26} />
+              ))}
+            </span>
+            {P.etaientLa(la.prenoms, la.autres)}
+          </p>
+        )}
+        <button type="button" className="fv-bouton" data-regarder-debat onClick={() => setOuvert(true)}>
+          {P.regarder}
+        </button>
+      </div>
+      {ouvert && <EpisodeDuel duel={d.duel} salle={d.salle} onFermer={() => setOuvert(false)} />}
+    </article>
+  );
+}
+
+const STYLES_CARTE = `
+.ep-vignette{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:calc(100% - 24px);margin:0 12px;min-height:280px;padding:28px 18px 64px;box-sizing:border-box;border:0;border-radius:20px;background:radial-gradient(circle at 25% 60%,rgba(245,162,58,.3),transparent 60%),#120c09;color:#fff4e6;font:inherit;text-align:center;cursor:pointer}
+.ep-vignette .ep-coin{position:absolute;border:0 solid #ff2e9a;pointer-events:none;top:10px;left:10px;right:auto;bottom:auto;width:16px;height:16px}
+.ep-vignette .ep-coin.c1{border-top-width:3px;border-left-width:3px}
+.ep-vignette .ep-coin.c2{left:auto;right:10px;border-top-width:3px;border-right-width:3px}
+.ep-vignette .ep-coin.c3{top:auto;bottom:10px;border-bottom-width:3px;border-left-width:3px}
+.ep-vignette .ep-coin.c4{top:auto;left:auto;bottom:10px;right:10px;border-bottom-width:3px;border-right-width:3px}
+.ep-v-titre{font-size:clamp(28px,9vw,42px);line-height:1.02;font-weight:900;text-transform:uppercase;overflow-wrap:anywhere}
+.ep-v-vs{font-weight:700;font-size:15px}
+.ep-v-verdict{font-size:20px;line-height:1.1;font-weight:900;text-transform:uppercase;color:#f6b54b}
+.ep-v-duree{position:absolute;left:14px;bottom:16px;padding:6px 10px;border-radius:999px;background:rgba(18,12,9,.85);font-size:12px;font-weight:700}
+.mf-etagere{display:flex;flex-direction:column;gap:14px;width:100%;max-width:440px;margin:14px auto 0;padding:0 4px;box-sizing:border-box;text-align:left;color:#fff4e6}
+.mf-etagere header{display:flex;flex-direction:column;gap:2px}
+.mf-etagere header b{font-size:18px;font-weight:800}
+.mf-etagere header small{font-size:12.5px;color:#cdb8a4}
+.mf-paire{display:grid;grid-template-columns:116px minmax(0,1fr);gap:14px;align-items:center}
+.mf-pile{position:relative;width:96px;height:178px}
+.mf-dessous{position:absolute;inset:4px -6px 0 6px;border-radius:14px;background:#1c1411;border:1px solid rgba(255,196,140,.18);transform:rotate(3deg)}
+.mf-dessous.deux{inset:2px -12px 2px 12px;transform:rotate(6deg);opacity:.6}
+.mf-vignette{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:96px;height:170px;margin-top:8px;padding:8px;box-sizing:border-box;border:1px solid rgba(255,196,140,.18);border-radius:14px;background:#120c09;color:#fff4e6;font:inherit;text-align:center;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.mf-vignette .ep-coin{position:absolute;width:9px;height:9px;border:0 solid #ff2e9a;pointer-events:none}
+.mf-vignette .ep-coin.c1{top:6px;left:6px;border-top-width:2px;border-left-width:2px}
+.mf-vignette .ep-coin.c2{top:6px;right:6px;border-top-width:2px;border-right-width:2px}
+.mf-vignette .ep-coin.c3{bottom:6px;left:6px;border-bottom-width:2px;border-left-width:2px}
+.mf-vignette .ep-coin.c4{bottom:6px;right:6px;border-bottom-width:2px;border-right-width:2px}
+.mf-vignette b{font-size:16px;line-height:1;font-weight:900;text-transform:uppercase;overflow-wrap:anywhere}
+.mf-vignette small{font-size:10px;font-weight:700}
+.mf-vignette em{font-style:normal;font-size:10.5px;line-height:1.05;font-weight:900;text-transform:uppercase;color:#f6b54b}
+.mf-qui{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.mf-qui b{font-size:16px;font-weight:800;overflow-wrap:anywhere}
+.mf-qui small{font-size:12.5px;color:#cdb8a4}
+.mf-prive{padding:5px 10px;border-radius:999px;background:#261b16;font-size:12px;font-weight:700}
+.mf-tous{min-height:44px;padding:0 14px;border:1px solid rgba(255,196,140,.14);border-radius:999px;background:transparent;color:#f5a23a;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.mf-tous-liste{grid-column:1/-1;display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.mf-tous-liste .mf-vignette{flex:none;margin-top:0}
+.ep-v-la{display:flex;align-items:center;gap:10px}
+.ep-v-tetes{display:inline-flex;padding-left:8px}
+.ep-v-tetes .ep-tete{display:inline-grid;place-items:center;flex:none;border-radius:50%;overflow:hidden;background:#3a2433;color:#fff4e6;margin-left:-8px;box-shadow:0 0 0 2px #140910}
+.ep-v-tetes .ep-tete img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.ep-v-tetes .ep-tete b{font-size:50%}
+`;
+
+/** Une petite vignette d'épisode, en 9:16 (l'étagère). */
+function Vignette({ d, onOuvrir }: { d: DebatTermine; onOuvrir: () => void }) {
+  const r = d.salle.resultat;
+  const b = d.duel.b;
+  if (!r || !b) return null;
+  const prenom = r.bascule === "a" ? d.duel.a.prenom : r.bascule === "b" ? b.prenom : "";
+  return (
+    <button type="button" className="mf-vignette" data-episode-etagere={d.duel.id} onClick={onOuvrir} aria-label={`${P.regarder} · ${titreDeLEpisode(d.duel)}`}>
+      <i className="ep-coin c1" aria-hidden="true" />
+      <i className="ep-coin c2" aria-hidden="true" />
+      <i className="ep-coin c3" aria-hidden="true" />
+      <i className="ep-coin c4" aria-hidden="true" />
+      <b>{titreDeLEpisode(d.duel)}</b>
+      <small>{P.vs(d.duel.a.prenom, b.prenom)}</small>
+      <em>{prenom ? P.basculeChez(prenom) : P.egal}</em>
+    </button>
+  );
+}
+
+/**
+ * ⭐ (lot E3) « Mes moments forts », dans Ma maison : mes épisodes rangés par paire (« Léa et Hugo · 3 épisodes · 🔒 vous
+ * deux »), à moi seul. Un toucher sur la pile joue le dernier ; « Tous » déplie les autres. Rien tant que je n'en ai pas.
+ */
+export function MesMomentsForts() {
+  const [groupes, setGroupes] = useState<GroupeEpisodes[]>([]);
+  const [ouvert, setOuvert] = useState<DebatTermine | null>(null);
+  const [deplie, setDeplie] = useState<string | null>(null);
+  useEffect(() => {
+    let fini = false;
+    void fetch("/api/direct/fil-videos?episodes=1", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { groupes?: GroupeEpisodes[] } | null) => !fini && setGroupes(Array.isArray(j?.groupes) ? j.groupes : []))
+      .catch(() => undefined);
+    return () => {
+      fini = true;
+    };
+  }, []);
+  if (!groupes.length) return null;
+  return (
+    <section className="mf-etagere" data-moments-forts aria-label={P.momentsForts}>
+      <style>{STYLES_CARTE}</style>
+      <header>
+        <b>{P.momentsForts}</b>
+        <small>{P.momentsFortsSous}</small>
+      </header>
+      {groupes.map((g) => (
+        <div key={g.avec.q} className="mf-paire" data-paire={g.avec.q}>
+          <div className="mf-pile">
+            {g.episodes.length > 2 && <span className="mf-dessous deux" aria-hidden="true" />}
+            {g.episodes.length > 1 && <span className="mf-dessous" aria-hidden="true" />}
+            <Vignette d={g.episodes[0]} onOuvrir={() => setOuvert(g.episodes[0])} />
+          </div>
+          <div className="mf-qui">
+            <b data-nom-paire>{P.paire(g.moi, g.avec.prenom)}</b>
+            <small>{P.nEpisodes(g.episodes.length)}</small>
+            <span className="mf-prive" data-prive>
+              {P.vousDeux}
+            </span>
+            {g.episodes.length > 1 && (
+              <button type="button" className="mf-tous" data-deplier-paire aria-expanded={deplie === g.avec.q} onClick={() => setDeplie((x) => (x === g.avec.q ? null : g.avec.q))}>
+                {deplie === g.avec.q ? "Replier" : "Tous"}
+              </button>
+            )}
+          </div>
+          {deplie === g.avec.q && (
+            <div className="mf-tous-liste">
+              {g.episodes.map((d) => (
+                <Vignette key={d.duel.id} d={d} onOuvrir={() => setOuvert(d)} />
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+      {ouvert && <EpisodeDuel duel={ouvert.duel} salle={ouvert.salle} onFermer={() => setOuvert(null)} />}
+    </section>
+  );
+}
+
+/**
+ * ↗ (lot E5) Partager l'épisode : la vidéo verticale (fabriquée sur ce téléphone) et sa carte. Seuls les deux joueurs
+ * partagent ; l'autre, sans son accord, est en silhouette, sans sa voix.
+ */
+function PartageEpisode({ duel, salle, onFermer }: { duel: DuelVu; salle: SalleDuel; onFermer: () => void }) {
+  const [fait, setFait] = useState<number | null>(null);
+  const [video, setVideo] = useState<{ blob: Blob; url: string } | null>(null);
+  const [note, setNote] = useState("");
+  const arret = useRef<AbortController | null>(null);
+  useEffect(() => () => arret.current?.abort(), []);
+  useEffect(() => () => void (video && URL.revokeObjectURL(video.url)), [video]);
+  const b = duel.b!;
+  const moi: CoteDuel = duel.a.moi ? "a" : "b";
+  const autre: CoteDuel = moi === "a" ? "b" : "a";
+  const prenomAutre = autre === "a" ? duel.a.prenom : b.prenom;
+  const p = partageDe(duel, salle);
+  const [ligne1, ligne2] = texteDeLaCarte(duel, salle);
+  // (↗ lot E6 : le lien mène à la page du débat, ouverte sans compte)
+  const lien = typeof window !== "undefined" ? `${window.location.origin}${lienDebat(Boolean(salle.jeunes), duel.video, duel.id)}` : "";
+  const texte = `${ligne1} · ${ligne2}`;
+  const possible = formatVideo() !== null;
+  const nom = `clikme-${duel.id}.${video?.blob.type.includes("mp4") ? "mp4" : "webm"}`;
+  const preparer = async () => {
+    arret.current?.abort();
+    arret.current = new AbortController();
+    setFait(0);
+    const x = await fabriquerLaVideo(duel, salle, (t) => setFait(t), arret.current.signal).catch(() => null);
+    setFait(null);
+    if (!x) return setNote(P.pasDeVideo);
+    setVideo({ blob: x, url: URL.createObjectURL(x) });
+  };
+  const envoyer = async () => {
+    if (!video) return;
+    const fichier = new File([video.blob], nom, { type: video.blob.type });
+    if (navigator.canShare?.({ files: [fichier] })) await navigator.share({ files: [fichier], text: `${texte} ${lien}` }).catch(() => undefined);
+    else if (navigator.share) await navigator.share({ text: texte, url: lien }).catch(() => undefined);
+  };
+  const copier = async () => {
+    await navigator.clipboard?.writeText(`${texte} ${lien}`).catch(() => undefined);
+    setNote(P.copie);
+  };
+  return (
+    <div className="ep-partage" role="dialog" aria-label={P.partager} data-partage-episode data-silhouette={p.figurine[autre] ? "" : autre} data-sans-voix={p.voix[autre] ? "" : autre}>
+      <b className="ep-carte-1" data-carte-partage>
+        {ligne1}
+      </b>
+      <p className="ep-carte-2">{ligne2}</p>
+      {!p.figurine[autre] ? (
+        <p className="ep-avertir" data-avertir-silhouette>
+          {P.silhouette(prenomAutre)}
+        </p>
+      ) : !p.voix[autre] ? (
+        <p className="ep-avertir">{P.silhouetteJeune(prenomAutre)}</p>
+      ) : null}
+      {video ? (
+        <>
+          <video className="ep-apercu" src={video.url} controls playsInline data-video-prete={video.blob.size} />
+          <small className="ep-pret">{P.prete}</small>
+          <button type="button" className="ep-rose" data-envoyer-video onClick={() => void envoyer()}>
+            {P.envoyer}
+          </button>
+          <a className="ep-second" href={video.url} download={nom} data-enregistrer-video>
+            {P.enregistrer}
+          </a>
+        </>
+      ) : fait !== null ? (
+        <p className="ep-prepare" role="status" data-video-prepare>
+          {P.prepare(fait, plansDeLEpisode(duel, salle).reduce((n, x) => n + x.duree, 0))}
+        </p>
+      ) : possible ? (
+        <button type="button" className="ep-rose" data-preparer-video onClick={() => void preparer()}>
+          {P.preparer}
+        </button>
+      ) : null}
+      <button type="button" className="ep-second" data-copier-lien onClick={() => void copier()}>
+        {P.copier}
+      </button>
+      {note && (
+        <p className="ep-avertir" role="status" data-note-partage>
+          {note}
+        </p>
+      )}
+      <button type="button" className="ep-fermer-partage" onClick={onFermer}>
+        Fermer
+      </button>
+    </div>
+  );
+}
+
+export function EpisodeDuel({ duel, salle, silhouettes, onFermer }: { duel: DuelVu; salle: SalleDuel; silhouettes?: { a: boolean; b: boolean }; onFermer: () => void }) {
   const plans = plansDeLEpisode(duel, salle);
   const total = plans.reduce((n, p) => n + p.duree, 0);
   const [t, setT] = useState(0);
   const depart = useRef(0);
   const son = useRef<HTMLAudioElement | null>(null);
   const [monte, setMonte] = useState(false);
+  const [partage, setPartage] = useState(false);
   useEffect(() => setMonte(true), []);
 
   // (l'horloge : elle avance toute seule jusqu'à la fin ; « Revoir » et un toucher la déplacent et la relancent)
@@ -129,12 +394,12 @@ export function EpisodeDuel({ duel, salle, onFermer }: { duel: DuelVu; salle: Sa
             <h2 className="ep-grand">{titreDeLEpisode(duel)}</h2>
             <div className="ep-face">
               <figure>
-                <Tete src={a.figurine} prenom={a.prenom} taille={74} />
+                <Tete src={a.figurine} prenom={a.prenom} taille={74} silhouette={silhouettes?.a} />
                 <figcaption>{a.prenom}</figcaption>
               </figure>
               <span className="ep-vs">⚔️</span>
               <figure>
-                <Tete src={b.figurine} prenom={b.prenom} taille={74} />
+                <Tete src={b.figurine} prenom={b.prenom} taille={74} silhouette={silhouettes?.b} />
                 <figcaption>{b.prenom}</figcaption>
               </figure>
             </div>
@@ -155,8 +420,8 @@ export function EpisodeDuel({ duel, salle, onFermer }: { duel: DuelVu; salle: Sa
               <span className="ep-seconde">⏪ {minuteFrise(duel.t)}</span>
             </div>
             <div className="ep-devant">
-              <Tete src={a.figurine} prenom={a.prenom} taille={56} />
-              <Tete src={b.figurine} prenom={b.prenom} taille={56} />
+              <Tete src={a.figurine} prenom={a.prenom} taille={56} silhouette={silhouettes?.a} />
+              <Tete src={b.figurine} prenom={b.prenom} taille={56} silhouette={silhouettes?.b} />
             </div>
           </div>
         )}
@@ -170,7 +435,7 @@ export function EpisodeDuel({ duel, salle, onFermer }: { duel: DuelVu; salle: Sa
                 <i aria-hidden="true" />
               </div>
             )}
-            <Tete src={joueur(plan.de).figurine} prenom={joueur(plan.de).prenom} taille={tour.arme === "pancarte" ? 88 : 150} classe={tour.arme === "voix" ? "parle" : ""} />
+            <Tete src={joueur(plan.de).figurine} prenom={joueur(plan.de).prenom} taille={tour.arme === "pancarte" ? 88 : 150} classe={tour.arme === "voix" ? "parle" : ""} silhouette={silhouettes?.[plan.de]} />
             {tour.arme === "voix" && tour.texte && (
               <p className="ep-sous-titres" data-sous-titres-episode>
                 {tour.texte}
@@ -230,7 +495,13 @@ export function EpisodeDuel({ duel, salle, onFermer }: { duel: DuelVu; salle: Sa
         <button type="button" data-retour-duel onClick={onFermer}>
           {P.leDuel}
         </button>
+        {(duel.a.moi || duel.b?.moi) && (
+          <button type="button" className="rose" data-partager-episode onClick={() => setPartage(true)}>
+            {P.partager}
+          </button>
+        )}
       </div>
+      {partage && <PartageEpisode duel={duel} salle={salle} onFermer={() => setPartage(false)} />}
     </div>,
     document.body,
   );
@@ -265,6 +536,7 @@ const STYLES_EPISODE = `
 .ep-tete{display:inline-grid;place-items:center;flex:none;border-radius:50%;overflow:hidden;background:#3a2433;color:#fff4e6;box-shadow:0 0 0 2px rgba(255,255,255,.16)}
 .ep-tete img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
 .ep-tete b{font-size:50%}
+.ep-silhouette{background:#3a2c25;box-shadow:none;border:2px dashed rgba(255,244,230,.5);box-sizing:border-box}
 .ep-tete.moi{box-shadow:0 0 0 3px #ff2e9a}
 .ep-tete.parle{animation:ep-parle .5s ease-in-out infinite alternate;box-shadow:0 0 0 4px rgba(245,162,58,.65)}
 .ep-ecran{width:100%;flex:1;max-height:56%;border-radius:16px;background:linear-gradient(160deg,#3a2a20,#1c1411);border:2px solid rgba(245,162,58,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
@@ -289,6 +561,17 @@ const STYLES_EPISODE = `
 .ep-main{margin:0;font-size:20px;font-weight:700;font-style:italic;color:#f6b54b}
 .ep-bas{display:flex;gap:8px;width:min(100vw - 24px,420px)}
 .ep-bas button{flex:1;height:46px;border-radius:999px;border:1px solid rgba(255,196,140,.14);background:#1c1411;color:#fff4e6;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.ep-bas button.rose{border:0;background:#ff2e9a;font-weight:800;box-shadow:0 8px 22px rgba(255,46,154,.35)}
+.ep-partage{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:center;gap:10px;max-height:88dvh;overflow:auto;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box;border-radius:24px 24px 0 0;background:#1c1411;border-top:1px solid rgba(255,196,140,.14);text-align:center}
+.ep-carte-1{font-size:18px;font-weight:800}
+.ep-carte-2{margin:0;font-size:18px;font-style:italic;font-weight:700;color:#f6b54b}
+.ep-avertir{margin:0;max-width:380px;padding:10px 12px;border-radius:14px;border:1px solid rgba(245,162,58,.35);font-size:13.5px;line-height:1.45}
+.ep-apercu{width:150px;aspect-ratio:9/16;border-radius:14px;background:#000}
+.ep-pret,.ep-prepare{margin:0;font-size:13.5px;font-weight:700;color:#f5a23a}
+.ep-rose,.ep-second{width:100%;max-width:380px;min-height:48px;border-radius:999px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
+.ep-rose{border:0;background:#ff2e9a;color:#fff}
+.ep-second{border:1px solid rgba(255,196,140,.14);background:#261b16;color:#fff4e6}
+.ep-fermer-partage{border:0;background:transparent;color:rgba(255,255,255,.7);font:inherit;font-size:13px;text-decoration:underline;padding:8px;cursor:pointer}
 @keyframes ep-entre{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes ep-parle{to{transform:scale(1.04)}}
 @media (prefers-reduced-motion:reduce){.ep-plan,.ep-passages span,.ep-tete.parle{animation:none}}

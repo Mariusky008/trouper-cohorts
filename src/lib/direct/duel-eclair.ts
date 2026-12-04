@@ -76,6 +76,11 @@ export type DuelEclair = {
   tours: TourDuel[];
   /** « Pas aujourd'hui » : il s'éteint, sans rien de blessant */
   refuse?: true;
+  /**
+   * 🤝 (phase 3, lot E4) l'accord de partage de chaque joueur : la case demandée à l'acceptation du duel (au lancer pour
+   * « a », à sa réponse pour « b »). Sans accord, il est en silhouette, sans sa voix, dans ce qui part hors de ClikMe.
+   */
+  accord?: { a?: true; b?: true };
 };
 
 export type EtatDuel = "attend-b" | "attend-a" | "fini" | "eteint";
@@ -154,7 +159,20 @@ export type DuelVu = {
   tours: TourDuel[];
   /** à moi de jouer : « a » ou « b » */
   aMoi?: "a" | "b";
+  /** 🤝 (lot E4) l'accord de partage de chacun */
+  accord: { a: boolean; b: boolean };
 };
+
+/**
+ * 🤝 (phase 3, lot E4 — `docs/univers/suite.md`, 2.11) Ce qu'on voit d'un joueur dans un partage hors de ClikMe, partagé
+ * par `partageur` : sa figurine et sa voix s'il a donné son accord (lui-même, toujours) ; sinon une silhouette, sans sa
+ * voix, ses sous-titres gardés (décidé le 4 décembre 2026). Chez les 15-17 ans, jamais la voix de l'autre.
+ */
+export function dansLePartage(accord: { a: boolean; b: boolean }, cote: "a" | "b", partageur: "a" | "b" | null, jeunes: boolean): { figurine: boolean; voix: boolean } {
+  if (cote === partageur) return { figurine: true, voix: true };
+  const oui = Boolean(accord[cote]);
+  return { figurine: oui, voix: oui && !jeunes };
+}
 
 /** 🛎️ Une invitation en attente (Activité, la cloche). */
 export type InvitationDuel = { id: string; video: string; titre: string; de: string; figurine: string | null; e: string; t: number | null; le: number };
@@ -192,6 +210,8 @@ export type SalleDuel = {
   mesMentions: Partial<Record<CleMention, CoteDuel>>;
   /** 🏁 (lot D5) après 21 h : de quel côté la salle a basculé, et les mentions gagnées */
   resultat?: ResultatDuel;
+  /** 🧒 (lot E5) un duel de la maison des 15-17 ans : jamais la voix de l'autre dans un partage */
+  jeunes?: true;
   /** à un joueur seulement : combien l'ont vu (« Toi seul vois ce chiffre »), et ceux qu'il a fait traverser */
   pourMoi?: { vus: number; traverses: SpectateurDuel[] };
 };
@@ -238,6 +258,14 @@ export function penche(na: number, nb: number): number {
 
 /** Le lien qui ouvre un duel dans le fil. */
 export const lienDuel = (video: string, id: string) => `/collection?duel=${encodeURIComponent(`${video}.${id}`)}#decouvrir`;
+/** ↗ (phase 3, lot E6) Le lien qui part avec l'épisode : la page du débat, ouverte sans compte. */
+export const lienDebat = (jeunes: boolean, video: string, id: string) => `/debat/${jeunes ? "j" : "a"}.${video}.${id}`;
+/** `/debat/<a|j>.<vidéo>.<id>` : la maison, la vidéo et le duel ; sinon rien. */
+export function debatDuLien(x: string | null | undefined): { jeunes: boolean; video: string; id: string } | null {
+  const m = /^([aj])\.([A-Za-z0-9_-]{11})\.([a-z0-9]{12})$/.exec(decodeURIComponent(x ?? ""));
+  return m ? { jeunes: m[1] === "j", video: m[2], id: m[3] } : null;
+}
+
 /** `?duel=<vidéo>.<id>` : la vidéo et le duel ; sinon rien. */
 export function duelDuLien(x: string | null): { video: string; id: string } | null {
   const m = /^([A-Za-z0-9_-]{11})\.([a-z0-9]{12})$/.exec(x ?? "");
@@ -318,4 +346,22 @@ export const PHRASES_DUEL = {
   mentionGagnee: (e: string, nom: string, prenoms: string) => `${e} ${nom} : ${prenoms}`,
   vusParMoi: (n: number) => `👀 ${n} personne${n > 1 ? "s ont" : " a"} vu ton duel · personne d’autre ne voit ce chiffre`,
   tuAsFaitTraverser: "🚶 Tu as fait traverser :",
+  // (🤝 lot E4 : l'accord de partage)
+  accordCase: "Si l’épisode est partagé hors de ClikMe, on peut y voir ma figurine et entendre ma voix.",
+  accordSous: "Sans cette case, tu y seras en silhouette, sans ta voix. Tu peux changer d’avis jusqu’au partage.",
+  accordOui: "✓ Hors de ClikMe : ta figurine et ta voix",
+  accordNon: "Hors de ClikMe : en silhouette, sans ta voix",
+  accordChanger: "Changer",
+  // (↗ lot E6 : la page du débat, ouverte par le lien)
+  debatDe: (a: string, b: string) => `Un débat de ${a} et ${b}`,
+  debatEfface: "Ce débat n’est plus là.",
+  etToi: "Et toi, tu serais dans quelle tribune ?",
+  avec: (prenom: string) => `avec ${prenom}`,
+  sansCompte: "Pas besoin de compte : touche une tribune, tu t’y assois en silhouette.",
+  assis: (prenom: string) => `✓ Ta silhouette est dans la tribune de ${prenom}.`,
+  visage: "Donne-lui ton visage : une minute, un selfie.",
+  creer: "✨ Créer ma figurine",
+  ouvrir: "▶ Ouvrir ClikMe",
+  autres: "▶ Voir d’autres débats du jour",
+  apresCoup: "La salle a voté à 21 h ; ta tribune s’ajoute après coup.",
 } as const;

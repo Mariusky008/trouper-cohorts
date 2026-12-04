@@ -119,6 +119,9 @@ ok(autour[0] === ids[0] && autour[1] === "S:Sam" && autour[2] === ids[1] && auto
 ok(autour.indexOf("R:rdv-1") === 9 && autour.length === ids.length + 3, "puis le rendez-vous, trois vidéos plus loin ; aucune vidéo perdue");
 ok(sorte(F.filAvecAutour(fil.slice(0, 2), [seance("Léa"), seance("Sam")], rdv)).join() === [ids[0], "S:Léa", ids[1], "S:Sam", "R:rdv-1"].join(), "peu de vidéos : ce qui n'a pas trouvé de place vient à la fin");
 ok(sorte(F.filAvecAutour([], [seance("Léa")], null)).join() === "S:Léa", "aucune vidéo encore (la nuit n'est pas passée) : la séance quand même");
+// (⚔️ phase 3, lot E2 : un débat terminé hier passe d'abord, après la première vidéo)
+const avecDebat = F.filAvecAutour(fil, [seance("Léa")], null, [{ titre: "x", duel: { id: "d1" }, salle: {} }]).map((x) => (x.sorte === "debat" ? `D:${x.d.duel.id}` : x.sorte === "video" ? x.c.id : `S:${x.s.cle}`));
+ok(avecDebat[0] === ids[0] && avecDebat[1] === "D:d1" && avecDebat[5] === "S:Léa", "⚔️ un débat d'hier : juste après la première vidéo, la séance trois vidéos plus loin");
 ok(F.filAvecAutour(fil, ["a", "b", "c", "d", "e"].map((x) => seance(x)), null).filter((x) => x.sorte === "seance").length === F.SEANCES_DANS_LE_FIL, `${F.SEANCES_DANS_LE_FIL} séances au plus`);
 ok(sorte(F.filAvecAutour(fil, [], null)).join() === ids.join(), "rien autour : les vidéos seules");
 
