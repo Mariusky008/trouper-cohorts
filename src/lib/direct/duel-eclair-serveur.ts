@@ -25,7 +25,7 @@ import { motInterdit } from "./mots-interdits";
 import { sonDe, transcrireDuJour } from "./talkie-serveur";
 import { oublier, souvenu } from "./memoire-courte";
 import { saFicheVue } from "./salons-ouverts-serveur";
-import type { DebatTermine } from "./episode-duel";
+import { groupesParPaire, type DebatTermine, type GroupeEpisodes } from "./episode-duel";
 import { fichesDeLaVideo, type FicheCamp } from "./camps-serveur";
 import { campValide, campsDuTheme } from "./camps";
 import type { MaisonSalons } from "./salons-ouverts";
@@ -495,4 +495,35 @@ export async function debatsTermines(supabase: Supabase, m: MaisonSalons, moi: Q
     }),
   );
   return l.filter((x): x is DebatTermine => x !== null);
+}
+
+// ═══ ⭐ « MES MOMENTS FORTS » DANS MA MAISON (phase 3, lot E3) ═══
+// Mes duels (`<h>/duels.json`) qui ont leur épisode (les deux tours, le verdict de 21 h), rangés par paire. À moi seul.
+const EPISODES = { lus: 24, montres: 12, gardeMs: 60_000 } as const;
+
+/** ⭐ Mes épisodes, rangés par paire (les plus récents d'abord). */
+export async function mesEpisodes(supabase: Supabase, moi: Qui, caches: Set<string>, maintenant = Date.now()): Promise<GroupeEpisodes[]> {
+  return souvenu(`episodes:${moi.h}`, EPISODES.gardeMs, async () => {
+    const mes = await lireJson<MesDuels>(supabase, cheminMes(moi.h)).catch(() => ({}) as MesDuels);
+    const lus = await Promise.all(
+      (Array.isArray(mes.l) ? mes.l : []).slice(0, EPISODES.lus).map(async (x) => {
+        const d = await lireDuel(supabase, x.m, x.video, x.id).catch(() => null);
+        if (!d?.b || d.refuse || voteOuvert(d, maintenant) || etatDuel(d, maintenant) !== "fini") return null;
+        if (caches.has(d.a.q) || caches.has(d.b.q)) return null;
+        return { m: x.m, d };
+      }),
+    );
+    const l = await Promise.all(
+      lus
+        .filter((x): x is { m: MaisonSalons; d: DuelGarde } => x !== null)
+        .slice(0, EPISODES.montres)
+        .map(async ({ m, d }): Promise<DebatTermine | null> => {
+          // (ma clé dans cette maison-là : celle du duel)
+          const qui = { ...moi, q: d.ha === moi.h ? d.a.q : d.b?.q ?? moi.q };
+          const [{ salle }, duel] = await Promise.all([salleDuDuel(supabase, m, d.video, d.id, qui, caches, maintenant), avecLesVoix(supabase, vu(sansH(d), qui.q, null, maintenant))]);
+          return salle?.resultat ? { titre: d.titre, duel, salle } : null;
+        }),
+    );
+    return groupesParPaire(l.filter((x): x is DebatTermine => x !== null));
+  });
 }

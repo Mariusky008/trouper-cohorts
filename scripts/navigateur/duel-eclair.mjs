@@ -271,6 +271,8 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
     a: { q: qSamH, prenom: "Sam", figurine: null, camp: 1 }, b: { q: qLeaH, prenom: "Léa", figurine: null, camp: 2 }, jour: hier, le: Date.now() - 86_400_000,
     tours: [{ de: "b", arme: "pancarte", texte: "Non", le: 1 }, { de: "a", arme: "pancarte", texte: "Si", le: 2 }], ha: SAM.id, hb: LEA.id,
   });
+  // (⭐ lot E3 : dans les duels de Léa, comme le second tour l'aurait noté)
+  await json(`${LEA.id}/duels.json`, { l: [{ id: idH, m: "adultes", video: VID, titre: "Le chat et le piano", role: "b", le: Date.now() - 86_400_000 }] });
   const place = (prenom, cote, de, mentions) => ({ h: "x", prenom, figurine: null, cote, ...(de ? { de, passe: Date.now() - 86_000_000 } : {}), mentions, le: 1 });
   await json(`decouvrir/duels/adultes/${VID}/salle-${idH}/spec0001.json`, place("Inès", "b", "a", { convaincant: "b", fairplay: "a" }));
   await json(`decouvrir/duels/adultes/${VID}/salle-${idH}/spec0002.json`, place("Nour", "b", null, { convaincant: "b", fairplay: "b" }));
@@ -336,6 +338,12 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   await carteD.locator("[data-regarder-debat]").click();
   ok(await attendre(async () => (await pL.locator(`[data-episode-duel="${idH}"]`).getAttribute("data-plan").catch(() => "")) === "generique", 5000), "« ▶ Regarder l’épisode » : il se lance");
   await pL.locator("[data-fermer-episode]").click();
+
+  // ⭐ (lot E3) « Mes moments forts » : l'épisode rangé avec Sam, à Léa seule
+  const etagereL = (await appel(LEA, "/api/direct/fil-videos?episodes=1")).groupes ?? [];
+  ok(etagereL.length === 1 && etagereL[0].avec?.prenom === "Sam" && etagereL[0].moi === "Léa" && etagereL[0].episodes?.[0]?.duel?.id === idH, `Léa : « Léa et Sam · 1 épisode » (${JSON.stringify(etagereL.map((g) => [g.moi, g.avec?.prenom, g.episodes?.length]))})`);
+  ok(etagereL[0]?.episodes?.[0]?.salle?.resultat?.bascule === "b", "… avec son verdict");
+  ok(!((await appel(TOM, "/api/direct/fil-videos?episodes=1")).groupes ?? []).length, "Tom (spectateur) : rien sur son étagère");
 
   const r4 = await appel(LEA, "/api/direct/activite");
   ok(!(r4.duels ?? []).length, "Activité : plus d'invitation");

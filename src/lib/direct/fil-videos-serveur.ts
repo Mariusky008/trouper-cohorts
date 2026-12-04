@@ -35,7 +35,7 @@ import { salleDeFigurine } from "./videos-figurines-serveur";
 import { THEME_CAMPS_FIGURINE } from "./camps";
 import { friseDeLaVideo } from "./frise-serveur";
 import { campsDeLaVideo, choisirCamp } from "./camps-serveur";
-import { adversaireDuDuel, bougerDansLaSalle, debatsTermines, declinerDuel, duelsDeLaVideo, jouerTourDuel, lancerDuel, salleDuDuel } from "./duel-eclair-serveur";
+import { adversaireDuDuel, bougerDansLaSalle, debatsTermines, mesEpisodes, declinerDuel, duelsDeLaVideo, jouerTourDuel, lancerDuel, salleDuDuel } from "./duel-eclair-serveur";
 import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { effacerPancarte, pancartesDeLaVideo, planterPancarte, signalerPancarte } from "./pancarte-serveur";
 import { figurineVivante } from "./expressions-figurine-serveur";
@@ -540,6 +540,16 @@ export async function debatsDuFil(supabase: Supabase, moi: Habitant, maintenant 
     mesCaches(supabase, moi.id).catch(() => [] as string[]),
   ]);
   return debatsTermines(supabase, m, { q: qui8(moi.id), h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null }, new Set(caches), maintenant);
+}
+
+/** ⭐ (phase 3, lot E3) « Mes moments forts » dans Ma maison : mes épisodes, rangés par paire. À moi seul. */
+export async function mesEpisodesDuFil(supabase: Supabase, moi: Habitant, maintenant = Date.now()) {
+  const [prenom, figurine, caches] = await Promise.all([
+    prenomDe(supabase, moi).catch(() => ""),
+    figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null)),
+    mesCaches(supabase, moi.id).catch(() => [] as string[]),
+  ]);
+  return mesEpisodes(supabase, { q: qui8(moi.id), h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null }, new Set(caches), maintenant);
 }
 
 /** ✍️ Dire un mot pendant la vidéo : dans sa discussion (🌍), à sa seconde. */

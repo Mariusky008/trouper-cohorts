@@ -82,6 +82,26 @@ export const debutDuPlan = (plans: readonly PlanEpisode[], i: number) => plans.s
 /** ⚔️ (lot E2) Un débat terminé hier, pour la carte du fil : le duel, sa salle à 21 h, la vidéo. */
 export type DebatTermine = { titre: string; duel: DuelVu; salle: SalleDuel };
 
+/**
+ * ⭐ (lot E3) « Mes moments forts » : mes épisodes, rangés par paire — ceux avec la même personne ensemble, le groupe le
+ * plus récent d'abord, l'épisode le plus récent d'abord. Privés par défaut (« 🔒 vous deux »).
+ */
+export type GroupeEpisodes = { avec: { q: string; prenom: string; figurine: string | null }; moi: string; episodes: DebatTermine[] };
+export function groupesParPaire(l: readonly DebatTermine[]): GroupeEpisodes[] {
+  const parQ = new Map<string, GroupeEpisodes>();
+  const quand = (x: DebatTermine) => Math.max(0, ...x.duel.tours.map((t) => t.le));
+  for (const x of [...l].sort((a, b) => quand(b) - quand(a))) {
+    const b = x.duel.b;
+    if (!b || (!x.duel.a.moi && !b.moi)) continue;
+    const autre = x.duel.a.moi ? b : x.duel.a;
+    const moi = x.duel.a.moi ? x.duel.a : b;
+    const g = parQ.get(autre.q) ?? { avec: { q: autre.q, prenom: autre.prenom, figurine: autre.figurine }, moi: moi.prenom, episodes: [] };
+    g.episodes.push(x);
+    parQ.set(autre.q, g);
+  }
+  return [...parQ.values()];
+}
+
 /** Les prénoms de ceux qui étaient dans la salle (pas moi, pas les joueurs), deux au plus ; jamais un nombre. */
 export function etaientLa(s: Pick<SalleDuel, "tribunes">): { prenoms: string[]; autres: boolean } {
   const l = [...s.tribunes.a, ...s.tribunes.b].filter((x) => !x.moi);
@@ -112,6 +132,12 @@ export const PHRASES_EPISODE = {
   hierSoir: "hier soir, 21 h",
   duree: (s: number) => `Épisode · ${minuteFrise(s)}`,
   regarder: "▶ Regarder l’épisode",
+  // (⭐ lot E3 : l'étagère de Ma maison)
+  momentsForts: "⭐ Mes moments forts",
+  momentsFortsSous: "Tes épisodes, rangés avec ceux qui les ont joués avec toi",
+  paire: (moi: string, autre: string) => `${moi} et ${autre}`,
+  nEpisodes: (n: number) => `${n} épisode${n > 1 ? "s" : ""}`,
+  vousDeux: "🔒 vous deux",
   etaientLa: (prenoms: string[], autres: boolean) =>
     !prenoms.length ? "" : autres ? `${prenoms.join(", ")} et d’autres étaient dans la salle` : prenoms.length === 2 ? `${prenoms[0]} et ${prenoms[1]} étaient dans la salle` : `${prenoms[0]} était dans la salle`,
 } as const;

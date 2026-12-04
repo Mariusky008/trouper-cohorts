@@ -40,13 +40,14 @@
 // GET ?proche=<clé>                                → { fil } : le fil d'un proche (seulement ses vidéos) ; pas un proche : 404.
 // GET ?humeurs=1                                   → { humeurs: { moi, quoiDeNeuf } } : les humeurs du jour de ses proches
 //                                                    (ou des maisons à découvrir), pour « Ma maison » (30 novembre 2026).
+// ⭐ (phase 3, lot E3) GET ?episodes=1             → { groupes } : mes épisodes de duel, rangés par paire (Ma maison).
 // Sans figurine : le fil seul (`visiteur: true`, les vidéos à regarder), tout le reste 401 ; sans âge dit : 403 avec `age` (l'écran le demande d'abord).
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantOuPanne } from "@/lib/direct/habitant";
 import { autourDesVideos, humeursDuJourDeMesProches } from "@/lib/direct/fil-decouvrir-serveur";
 import { chrono } from "@/lib/direct/lenteur-serveur";
-import { campAuFil, duelAuFil, detailsDeLaVideo, direAuFil, pancarteAuFil, filDUnProche, mesProchesQuiOntAime, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, filDuVisiteur, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle, vivanteDansLaSalle } from "@/lib/direct/fil-videos-serveur";
+import { campAuFil, duelAuFil, mesEpisodesDuFil, detailsDeLaVideo, direAuFil, pancarteAuFil, filDUnProche, mesProchesQuiOntAime, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, filDuVisiteur, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle, vivanteDansLaSalle } from "@/lib/direct/fil-videos-serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +82,7 @@ export async function GET(request: Request) {
     if (q.get("fiche") !== null) return rendre(await ficheDansLaSalle(supabase, moi, q.get("id"), q.get("fiche")));
     if (q.get("vivante") !== null) return rendre(await vivanteDansLaSalle(supabase, moi, { id: q.get("id"), q: q.get("vivante") }));
     if (q.get("autour") !== null) return rendre({ autour: await autourDesVideos(supabase, moi) });
+    if (q.get("episodes") !== null) return rendre({ groupes: await mesEpisodesDuFil(supabase, moi) });
     if (q.get("humeurs") !== null) return rendre({ humeurs: await humeursDuJourDeMesProches(supabase, moi) });
     if (q.get("proches") !== null) {
       // (🐢 30 novembre 2026, le soir : « 30 à 50 secondes » — écrit dans le journal si c'est lent)

@@ -66,6 +66,12 @@ ok(E.PHRASES_EPISODE.etaientLa(["Tom", "Sam"], false) === "Tom et Sam étaient d
 ok(E.PHRASES_EPISODE.etaientLa(["Tom"], false) === "Tom était dans la salle", "« Tom était dans la salle »");
 ok(E.PHRASES_EPISODE.etaientLa([], false) === "", "personne d'autre : rien");
 
+// ⭐ (lot E3) mes épisodes, rangés par paire
+const ep = (id, moiA, autre, le) => ({ titre: "x", salle: {}, duel: { id, a: { q: moiA ? "moi" : autre, prenom: moiA ? "Léa" : autre, figurine: null, moi: moiA }, b: { q: moiA ? autre : "moi", prenom: moiA ? autre : "Léa", figurine: null, moi: !moiA }, tours: [{ le }] } });
+const g = E.groupesParPaire([ep("1", true, "Hugo", 10), ep("2", false, "Sam", 30), ep("3", false, "Hugo", 20), { titre: "x", salle: {}, duel: { id: "4", a: { q: "x", moi: false }, b: { q: "y", moi: false }, tours: [] } }]);
+ok(g.map((x) => `${x.moi}+${x.avec.prenom}:${x.episodes.map((e) => e.duel.id).join("")}`).join() === "Léa+Sam:2,Léa+Hugo:31", "rangés par paire, le plus récent d'abord ; un duel où je ne joue pas : ignoré");
+ok(E.PHRASES_EPISODE.paire("Léa", "Hugo") === "Léa et Hugo" && E.PHRASES_EPISODE.nEpisodes(3) === "3 épisodes" && E.PHRASES_EPISODE.nEpisodes(1) === "1 épisode", "« Léa et Hugo · 3 épisodes »");
+
 const P = E.PHRASES_EPISODE;
 ok(P.ouvrir(39) === "▶ L’épisode · 0:39", "« ▶ L’épisode · 0:39 »");
 ok(P.preuve("Léa", 76) === "⏪ La preuve de Léa : 3 s à 1:16", "« ⏪ La preuve de Léa : 3 s à 1:16 »");
