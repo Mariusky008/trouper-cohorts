@@ -83,6 +83,11 @@ const deborde = () => p.evaluate(() => document.scrollingElement.scrollWidth > w
 
 // ─── « Choisis ta pièce » ───
 await p.goto(`${BASE}/univers/maison`, { waitUntil: "domcontentloaded" });
+// (✨ lot T2 de `choisir-ses-themes.md` : d'abord, sa figurine choisit ses thèmes avec lui ; « Plus tard » laisse passer)
+const tfc = p.locator("[data-figurine-choisit]");
+ok(await attendre(async () => (await tfc.locator("button[data-theme]").count()) >= 3, 30000), "sans pièce ni passions : d'abord, sa figurine choisit ses thèmes");
+await tfc.locator("[data-plus-tard]").click();
+ok(await attendre(async () => (await tfc.count()) === 0 && (await p.locator("[data-tes-equipes]").count()) === 0), "« Plus tard » : on passe (et pas de « Tes camps » sans thèmes)");
 const choix = p.locator('[role="dialog"][aria-label="Choisis ta pièce"]');
 ok(await attendre(async () => (await choix.locator(".mmc-carte[data-piece]").count()) === 2), "sans pièce : « Choisis ta pièce » s'ouvre, les deux pièces prêtes seulement");
 ok((await choix.locator(".mmc-carte[data-piece]").evaluateAll((l) => l.map((x) => x.getAttribute("data-piece")).join())) === "hangar,salon" && (await choix.locator(".mmc-fermer").count()) === 0, "celles des plus jeunes d'abord (le hangar, puis le salon) ; pas de ✕ : il faut choisir");

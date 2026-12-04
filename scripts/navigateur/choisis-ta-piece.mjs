@@ -116,6 +116,57 @@ const propre = async (p, nom) => {
   ok(!/exemple/i.test(await p.evaluate(() => document.body.innerText)), `${nom} : jamais le mot interdit`);
 };
 
+// ✨ (lots T2 et T3 de `choisir-ses-themes.md`, 4 décembre 2026) juste après la figurine, avant la pièce : sa figurine choisit
+// ses trois thèmes avec lui, puis « Tes camps » (son sport, ses idoles, son son)
+const figurineChoisit = async (p, nom, complet = false) => {
+  const o = p.locator("[data-figurine-choisit]");
+  ok(await attendre(p, async () => (await o.count()) === 1 && (await o.locator("button[data-theme]").count()) >= 3, 30000), `${nom} : « Ta figurine est née · Touche ce qui te fait réagir »`);
+  if (complet) {
+    ok((await o.locator("button[data-theme]").count()) === 11 && (await o.locator('button[data-theme="sciences"]').count()) === 0, "… les onze thèmes de la vitrine (pas ceux de « Plus de thèmes »)");
+    ok((await o.locator("[data-bulle]").innerText()).includes("Choisis 3 trucs"), "… sa figurine parle dans une bulle écrite");
+    ok((await o.locator("[data-go]").count()) === 0, "… pas encore « On y va, ensemble »");
+  }
+  for (const t of ["influ", "foot", "musique"]) {
+    await o.locator(`button[data-theme="${t}"]`).click();
+    await p.waitForTimeout(250);
+  }
+  ok(await attendre(p, async () => (await o.locator("[data-rond]").count()) === 3), `${nom} : trois touchers, trois ronds remplis`);
+  if (complet) {
+    ok((await o.locator("[data-bulle]").innerText()).includes("Parfait"), "… « Parfait. On va bien s’amuser, toi et moi. »");
+    await o.locator('button[data-theme="humour"]').click();
+    ok(await attendre(p, async () => (await o.locator("[data-bulle]").innerText()).includes("Trois, pas plus")), "un quatrième : « Trois, pas plus ! »");
+    await o.locator('[data-rond="musique"]').click();
+    ok(await attendre(p, async () => (await o.locator("[data-rond]").count()) === 2 && (await o.locator("[data-go]").count()) === 0), "un rond touché : le thème revient");
+    await o.locator('button[data-theme="humour"]').click();
+    ok(await attendre(p, async () => (await o.locator("[data-rond]").count()) === 3 && (await o.locator("[data-go]").count()) === 1), "… et l’humour prend sa place : « On y va, ensemble »");
+    await p.waitForTimeout(800);
+    await p.screenshot({ path: `${D}/choisis-ta-piece-0a-themes.png` });
+    await propre(p, "ta figurine choisit");
+  }
+  await o.locator("[data-go]").click();
+  ok(await attendre(p, async () => (await o.count()) === 0), `${nom} : ses thèmes rangés, l’écran s’en va`);
+  const passions = await p.evaluate(() => fetch("/api/direct/passions").then((r) => r.json()));
+  ok((passions.passions ?? []).length === 3, `… ses trois passions gardées (${(passions.passions ?? []).join(", ")})`);
+  // 🏅 « Tes camps »
+  const e = p.locator("[data-tes-equipes]");
+  ok(await attendre(p, async () => (await e.count()) === 1), `${nom} : puis « Ton sport, tes idoles »`);
+  if (complet) {
+    await e.locator('button[data-sport="basket"]').click();
+    ok(await attendre(p, async () => (await e.innerText()).includes("Basket : ton équipe ou ton joueur") && (await e.locator("[data-bulle]").innerText()).includes("Basket !")), "un sport : ses équipes et ses joueurs ; la figurine réagit");
+    await e.locator('button[data-style="Rap FR"]').click();
+    await p.waitForTimeout(600);
+    await p.screenshot({ path: `${D}/choisis-ta-piece-0b-tes-camps.png` });
+    await propre(p, "tes camps");
+    await e.locator("[data-go]").click();
+    ok(await attendre(p, async () => (await e.count()) === 0), "« C’est mon équipe » : l’écran s’en va");
+    const apres = await p.evaluate(() => fetch("/api/direct/passions").then((r) => r.json()));
+    ok(apres.equipes?.sports?.join() === "basket" && apres.equipes?.styles?.join() === "Rap FR", `… son sport et son son gardés (${JSON.stringify(apres.equipes)})`);
+  } else {
+    await e.locator("[data-passer]").click();
+    ok(await attendre(p, async () => (await e.count()) === 0), "« Passer » : l’écran s’en va");
+  }
+};
+
 // ═══ LÉA : APRÈS « C'EST MOI ! » ═══
 const p = await telephone(LEA);
 // (sans le demander : le parcours d'aujourd'hui, tant que l'interrupteur est éteint)
@@ -137,6 +188,7 @@ ok(await attendre(p, async () => (await carte.count()) === 1), "l’accueil : «
 ok((await carte.innerText()).includes("Ta pièce t’attend") && (await p.locator('a[href="/univers/conversation"]').count()) === 0, "… et plus « Parler avec Pablito »");
 await p.screenshot({ path: `${D}/choisis-ta-piece-2-accueil.png` });
 await carte.locator("a").click();
+await figurineChoisit(p, "Léa", true);
 
 // ═══ LE CHOIX, PUIS CHEZ ELLE ═══
 const choix = p.locator(".mmc-choix");
@@ -217,6 +269,7 @@ await z.goto(`${ALLUME}/univers/conversation`, { waitUntil: "networkidle" });
 ok(await attendre(z, async () => new URL(z.url()).pathname === "/collection" && new URL(z.url()).hash === "#maison"), `la conversation avec Pablito renvoie au choix de sa pièce (${z.url().replace(ALLUME, "")})`);
 // (ce téléphone d'essai n'a jamais vu la bienvenue de Pablito : on la passe, comme on l'a passée avant de faire sa figurine)
 if (await attendre(z, async () => (await z.locator(".bv .tu-passer").count()) === 1, 8000)) await z.locator(".bv .tu-passer").click();
+await figurineChoisit(z, "Zoé");
 
 ok(await attendre(z, async () => (await z.locator("#o-maison .mmc-choix").count()) === 1, 30000), "l’onglet « Ma maison » s’ouvre sur « Choisis ta pièce »");
 await z.waitForTimeout(1500);

@@ -6,6 +6,8 @@
 //                                                vidéos ; 400 : pas une chaîne, ou déjà 10 ; 404 : introuvable ; 403 :
 //                                                retirée par l'administrateur
 // POST { action: "suivre", video }             → pareil, depuis une vidéo de sa télé (« 📺 Suivre cette chaîne »)
+// POST { action: "suivre", nom }               → (🏅 lot T3) un nom écrit, cherché sur YouTube ; 429 : plus de recherche
+//                                                aujourd'hui
 // POST { action: "ne-plus-suivre", id }        → { chaines }
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -32,7 +34,7 @@ export async function POST(request: Request) {
   const repondre = (r: { error?: string; statut?: number }, ok: Record<string, unknown> = {}) =>
     NextResponse.json(r.error ? { error: r.error } : { ok: true, ...ok }, { status: r.error ? (r.statut ?? 400) : 200, headers: sansCache });
   if (p?.action === "suivre") {
-    const r = await suivreChaine(supabase, moi, { lien: p.lien, video: p.video });
+    const r = await suivreChaine(supabase, moi, { lien: p.lien, video: p.video, nom: p.nom });
     return repondre(r, { chaine: r.chaine, chaines: r.chaines, ...(r.deja ? { deja: true } : {}) });
   }
   if (p?.action === "ne-plus-suivre") {

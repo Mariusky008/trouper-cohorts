@@ -86,5 +86,6 @@ export const PHRASES_CHAINES = {
   nouvelles: (n: number) => (n === 1 ? "🆕 1 nouvelle vidéo de tes chaînes" : `🆕 ${n} nouvelles vidéos de tes chaînes`),
   pasUnLien: "Ce n’est pas une chaîne YouTube : colle son lien, ou son @nom.",
   introuvable: "Cette chaîne est introuvable sur YouTube.",
+  plusTard: "Trop de recherches aujourd’hui : colle plutôt le lien de sa chaîne, ou réessaie demain.",
   retiree: "Cette chaîne ne peut pas être suivie sur ClikMe.",
 };
