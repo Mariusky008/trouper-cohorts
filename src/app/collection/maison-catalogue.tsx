@@ -290,7 +290,7 @@ function Piece({
     const u = new URL(window.location.href);
     if (u.searchParams.get("absence") !== "1") return;
     u.searchParams.delete("absence");
-    window.history.replaceState(window.history.state, "", `${u.pathname}${u.search}${u.hash}`);
+    window.history.replaceState(null, "", `${u.pathname}${u.search}${u.hash}`);
     void Promise.resolve().then(() => setAbsenceOuverte(true));
   }, [visite]);
   const [accueil, setAccueil] = useState(false);

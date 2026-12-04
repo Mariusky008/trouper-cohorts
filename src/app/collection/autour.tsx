@@ -169,7 +169,9 @@ export function Autour({ allerA }: { allerA: (o: string) => void }) {
       const lieu = u.searchParams.get("autour") ?? "";
       if (!lieu) return;
       for (const k of ["autour", "pose", "meme"]) u.searchParams.delete(k);
-      window.history.replaceState(window.history.state, "", u.toString());
+      // (4 décembre 2026 : `null`, pour que le routeur de Next suive l'adresse nettoyée — sinon, la page arrivant en flux,
+      // il remettait l'adresse d'origine un instant plus tard)
+      window.history.replaceState(null, "", u.toString());
       if (lieuIdValide(lieu)) setVue({ t: "lieu", id: lieu });
     });
   }, [visible]);

@@ -7,9 +7,8 @@
  *   1. Safari sur iPhone n'allume `:active` (l'état « pressé ») que si la page écoute le toucher : on l'écoute, à vide.
  *   2. Dès que le doigt se pose, le bouton s'éclaire (`data-touche`), même si le geste est trop bref pour `:active`.
  *   3. Si ce toucher envoie quelque chose au serveur (un `fetch` POST parti dans la foulée), le bouton reste marqué
- *      « en cours » (`data-occupe` : il pulse doucement) jusqu'à la réponse ; un second toucher sur LE MÊME bouton
- *      pendant ce temps est ignoré (c'est lui qui faisait partir deux fois la même chose). Jamais plus de
- *      `OCCUPE_MAX_MS` : un envoi long (une vidéo) ne bloque pas le bouton indéfiniment.
+ *      « en cours » (`data-occupe` : il pulse doucement) jusqu'à la réponse : on voit que ça part. Jamais plus de
+ *      `OCCUPE_MAX_MS`. Un second toucher n'est pas bloqué (une réaction touchée deux fois, vite, fait ×2).
  * Rien n'est envoyé ni retenu : tout se passe dans le téléphone.
  */
 const ECLAIRE_MS = 380;
@@ -46,18 +45,13 @@ export function brancherLeToucher(): void {
     { capture: true, passive: true },
   );
 
-  // (un second toucher sur un bouton encore « en cours » : ignoré)
+  // (le toucher qui vient d'avoir lieu : un envoi parti dans la foulée lui appartient. Un second toucher n'est JAMAIS
+  // bloqué : certains se font exprès en rafale — une réaction touchée encore, vite, fait ×2)
   doc.addEventListener(
     "click",
     (e) => {
       const el = e.target instanceof Element ? e.target.closest(CIBLE) : null;
-      if (!el) return;
-      if (el.hasAttribute("data-occupe")) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        return;
-      }
-      dernier = { el, le: performance.now() };
+      if (el) dernier = { el, le: performance.now() };
     },
     { capture: true },
   );
