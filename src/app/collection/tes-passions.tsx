@@ -2,8 +2,9 @@
 
 /**
  * 🧭 « TES PASSIONS » (`lib/direct/decouvrir.ts` ; `docs/univers/decouvrir.md`, section 3 ; le lot D0) : la première
- * fois qu'il ouvre Découvrir (et plus tard depuis Moi). Douze vignettes (onze avant ses 18 ans : le salon des jeunes
- * parents est réservé aux adultes), un toucher par passion, de 3 à 5 ; « C'est parti » les range.
+ * fois qu'il ouvre Découvrir (et plus tard depuis Moi). Les vignettes de la vitrine, puis « ＋ Plus de thèmes » (4 décembre
+ * 2026 : sciences, livres, animaux, révisions, jeunes parents — ce dernier réservé aux adultes), un toucher par passion,
+ * de 3 à 5 ; « C'est parti » les range.
  *
  * ✨ Sous les vignettes, « Ta passion à toi » (le lot D9, section 23.2) : une passion écrite librement, une seule, en plus
  * des autres ; « Garder » la range (relue), ✕ l'enlève.
@@ -12,13 +13,29 @@
  * coller un lien ou un @nom les ajoute tout de suite, ✕ les enlève ; leurs nouvelles vidéos arrivent en premier.
  */
 import { useEffect, useState } from "react";
-import { PASSIONS_MAX, PASSIONS_MIN, PHRASES_PASSIONS, type ThemeDecouvrir } from "@/lib/direct/decouvrir";
-import { CHAINES, PHRASES_CHAINES as PC, type ChaineSuivie } from "@/lib/direct/chaines";
-import { PASSION_PERSO, PHRASES_PASSION_PERSO as PP } from "@/lib/direct/passion-perso";
+import {
+  PASSIONS_MAX,
+  PASSIONS_MIN,
+  PHRASES_PASSIONS,
+  type ThemeDecouvrir,
+} from "@/lib/direct/decouvrir";
+import {
+  CHAINES,
+  PHRASES_CHAINES as PC,
+  type ChaineSuivie,
+} from "@/lib/direct/chaines";
+import {
+  PASSION_PERSO,
+  PHRASES_PASSION_PERSO as PP,
+} from "@/lib/direct/passion-perso";
 
 const ROUTE = "/api/direct/passions";
 /** (la couleur de chaque vignette : celle de son salon) */
 const FONDS: Record<string, [string, string]> = {
+  influ: ["#7a2d5e", "#331029"],
+  societe: ["#3d6470", "#182b31"],
+  sciences: ["#2f5e78", "#132834"],
+  livres: ["#6e4a34", "#311f15"],
   foot: ["#2a6a50", "#123024"],
   series: ["#4f3a7a", "#20163a"],
   musique: ["#6a3366", "#29112f"],
@@ -33,18 +50,35 @@ const FONDS: Record<string, [string, string]> = {
   parents: ["#6a5078", "#32233c"],
 };
 
-export function TesPassions({ onFini, onglet = false }: { onFini?: (passions: string[]) => void; onglet?: boolean }) {
+export function TesPassions({
+  onFini,
+  onglet = false,
+}: {
+  onFini?: (passions: string[]) => void;
+  onglet?: boolean;
+}) {
   const [themes, setThemes] = useState<ThemeDecouvrir[] | null>(null);
   const [choix, setChoix] = useState<string[]>([]);
   const [erreur, setErreur] = useState("");
   const [note, setNote] = useState("");
   const [occupe, setOccupe] = useState(false);
-  const [perso, setPerso] = useState<{ mots: string; refusee?: true } | null>(null);
+  const [perso, setPerso] = useState<{ mots: string; refusee?: true } | null>(
+    null,
+  );
+  const [plus, setPlus] = useState(false);
 
   useEffect(() => {
     let fini = false;
     fetch(ROUTE, { cache: "no-store" })
-      .then(async (r) => ({ ok: r.ok, j: (await r.json().catch(() => ({}))) as { themes?: ThemeDecouvrir[]; passions?: string[]; perso?: { mots: string; refusee?: true } | null; error?: string } }))
+      .then(async (r) => ({
+        ok: r.ok,
+        j: (await r.json().catch(() => ({}))) as {
+          themes?: ThemeDecouvrir[];
+          passions?: string[];
+          perso?: { mots: string; refusee?: true } | null;
+          error?: string;
+        },
+      }))
       .then(({ ok, j }) => {
         if (fini) return;
         if (!ok) return setErreur(j.error || "Ça n’a pas marché. Réessaie.");
@@ -52,7 +86,9 @@ export function TesPassions({ onFini, onglet = false }: { onFini?: (passions: st
         setChoix(j.passions ?? []);
         setPerso(j.perso ?? null);
       })
-      .catch(() => !fini && setErreur("Pas de réseau : réessaie dans un instant."));
+      .catch(
+        () => !fini && setErreur("Pas de réseau : réessaie dans un instant."),
+      );
     return () => {
       fini = true;
     };
@@ -74,9 +110,25 @@ export function TesPassions({ onFini, onglet = false }: { onFini?: (passions: st
   const valider = async () => {
     setOccupe(true);
     setErreur("");
-    const r = await fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passions: choix }) })
-      .then(async (x) => ({ ok: x.ok, j: (await x.json().catch(() => ({}))) as { passions?: string[]; error?: string } }))
-      .catch(() => ({ ok: false, j: { error: "Pas de réseau : réessaie dans un instant." } as { passions?: string[]; error?: string } }));
+    const r = await fetch(ROUTE, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ passions: choix }),
+    })
+      .then(async (x) => ({
+        ok: x.ok,
+        j: (await x.json().catch(() => ({}))) as {
+          passions?: string[];
+          error?: string;
+        },
+      }))
+      .catch(() => ({
+        ok: false,
+        j: { error: "Pas de réseau : réessaie dans un instant." } as {
+          passions?: string[];
+          error?: string;
+        },
+      }));
     setOccupe(false);
     if (!r.ok) return setErreur(r.j.error || "Ça n’a pas marché. Réessaie.");
     setNote(PHRASES_PASSIONS.gardees);
@@ -84,47 +136,93 @@ export function TesPassions({ onFini, onglet = false }: { onFini?: (passions: st
   };
 
   return (
-    <section className={`tp${onglet ? " onglet" : ""}`} aria-label={PHRASES_PASSIONS.titre}>
+    <section
+      className={`tp${onglet ? " onglet" : ""}`}
+      aria-label={PHRASES_PASSIONS.titre}
+    >
       <div className="tp-haut">
         <p className="tp-sur">{PHRASES_PASSIONS.sur}</p>
         <h1>{PHRASES_PASSIONS.titre}</h1>
         <p className="tp-intro">{PHRASES_PASSIONS.intro}</p>
       </div>
       {themes ? (
-        <div className="tp-tuiles">
-          {themes.map((t) => {
-            const pris = choix.includes(t.id);
-            const [a, b] = FONDS[t.id] ?? ["#4a2440", "#22101e"];
-            return (
-              <button key={t.id} type="button" className={`tp-tuile${pris ? " prise" : ""}`} data-passion={t.id} aria-pressed={pris} onClick={() => basculer(t.id)} style={{ background: `linear-gradient(160deg,${a},${b})` }}>
-                <span className="tp-e" aria-hidden="true">
-                  {t.e}
-                </span>
-                <span>{t.nom}</span>
-                {pris && (
-                  <i className="tp-coche" aria-hidden="true">
-                    ✓
-                  </i>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <>
+          <div className="tp-tuiles">
+            {themes
+              .filter((t) => !t.plus || plus || choix.includes(t.id))
+              .map((t) => {
+                const pris = choix.includes(t.id);
+                const [a, b] = FONDS[t.id] ?? ["#4a2440", "#22101e"];
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`tp-tuile${pris ? " prise" : ""}`}
+                    data-passion={t.id}
+                    aria-pressed={pris}
+                    onClick={() => basculer(t.id)}
+                    style={{ background: `linear-gradient(160deg,${a},${b})` }}
+                  >
+                    <span className="tp-e" aria-hidden="true">
+                      {t.e}
+                    </span>
+                    <span>{t.nom}</span>
+                    {pris && (
+                      <i className="tp-coche" aria-hidden="true">
+                        ✓
+                      </i>
+                    )}
+                  </button>
+                );
+              })}
+          </div>
+          {themes.some((t) => t.plus && !choix.includes(t.id)) && (
+            <button
+              type="button"
+              className="tp-plus"
+              data-plus-de-themes
+              aria-expanded={plus}
+              onClick={() => setPlus((x) => !x)}
+            >
+              {plus ? PHRASES_PASSIONS.moins : PHRASES_PASSIONS.plus}
+            </button>
+          )}
+        </>
       ) : (
         !erreur && <p className="tp-intro">…</p>
       )}
-      {themes && <MaPassion perso={perso} peut={choix.length >= PASSIONS_MIN} onChange={setPerso} />}
+      {themes && (
+        <MaPassion
+          perso={perso}
+          peut={choix.length >= PASSIONS_MIN}
+          onChange={setPerso}
+        />
+      )}
       <p className="tp-potins">{PHRASES_PASSIONS.potins}</p>
       {themes && <MesChaines />}
       {(erreur || note) && (
-        <p className={`tp-note${erreur ? " tp-erreur" : ""}`} role="status" data-note>
+        <p
+          className={`tp-note${erreur ? " tp-erreur" : ""}`}
+          role="status"
+          data-note
+        >
           {erreur || note}
         </p>
       )}
       {themes && (
         <div className="tp-bas">
           <span data-compte>{PHRASES_PASSIONS.compte(choix.length)}</span>
-          <button type="button" className="tp-go" data-go disabled={occupe || choix.length < PASSIONS_MIN || choix.length > PASSIONS_MAX} onClick={valider}>
+          <button
+            type="button"
+            className="tp-go"
+            data-go
+            disabled={
+              occupe ||
+              choix.length < PASSIONS_MIN ||
+              choix.length > PASSIONS_MAX
+            }
+            onClick={valider}
+          >
             {PHRASES_PASSIONS.go}
           </button>
         </div>
@@ -142,6 +240,7 @@ export function TesPassions({ onFini, onglet = false }: { onFini?: (passions: st
 .tp-tuile.prise{border-color:#FF2E9A;transform:scale(.96)}
 .tp-e{font-family:var(--emoji),"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:32px;line-height:1}
 .tp-coche{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:#FF2E9A;color:#fff;font-style:normal;font-size:12px;line-height:20px}
+.tp-plus{align-self:center;border:0;background:none;padding:10px 14px;color:#F2C46B;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
 .tp-potins{margin:4px 0 0;font-size:13.5px;color:#a88a9b}
 .tp-note{margin:0;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.08);font-size:13.5px;font-weight:700}
 .tp-erreur{background:rgba(255,91,110,.16);color:#ff9aa6}
@@ -155,21 +254,57 @@ export function TesPassions({ onFini, onglet = false }: { onFini?: (passions: st
 }
 
 /** ✨ Ta passion à toi (le lot D9) : un champ ; « Garder » (relue) ; ✕ pour l'enlever. Il faut d'abord ses passions. */
-function MaPassion({ perso, peut, onChange }: { perso: { mots: string; refusee?: true } | null; peut: boolean; onChange: (p: { mots: string } | null) => void }) {
+function MaPassion({
+  perso,
+  peut,
+  onChange,
+}: {
+  perso: { mots: string; refusee?: true } | null;
+  peut: boolean;
+  onChange: (p: { mots: string } | null) => void;
+}) {
   const [mots, setMots] = useState("");
-  const [note, setNote] = useState<{ t: string; erreur?: boolean } | null>(null);
+  const [note, setNote] = useState<{ t: string; erreur?: boolean } | null>(
+    null,
+  );
   const [occupe, setOccupe] = useState(false);
   const envoyer = async (texte: string) => {
     setOccupe(true);
     setNote(null);
-    const r = await fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "perso", mots: texte }) })
-      .then(async (x) => ({ ok: x.ok, j: (await x.json().catch(() => ({}))) as { perso?: { mots: string } | null; bientot?: boolean; error?: string } }))
-      .catch(() => ({ ok: false, j: { error: "Pas de réseau : réessaie dans un instant." } as { perso?: { mots: string } | null; bientot?: boolean; error?: string } }));
+    const r = await fetch(ROUTE, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "perso", mots: texte }),
+    })
+      .then(async (x) => ({
+        ok: x.ok,
+        j: (await x.json().catch(() => ({}))) as {
+          perso?: { mots: string } | null;
+          bientot?: boolean;
+          error?: string;
+        },
+      }))
+      .catch(() => ({
+        ok: false,
+        j: { error: "Pas de réseau : réessaie dans un instant." } as {
+          perso?: { mots: string } | null;
+          bientot?: boolean;
+          error?: string;
+        },
+      }));
     setOccupe(false);
-    if (!r.ok) return setNote({ t: r.j.error || "Ça n’a pas marché. Réessaie.", erreur: true });
+    if (!r.ok)
+      return setNote({
+        t: r.j.error || "Ça n’a pas marché. Réessaie.",
+        erreur: true,
+      });
     onChange(r.j.perso ?? null);
     setMots("");
-    setNote({ t: r.j.perso ? `${PP.gardee(r.j.perso.mots)}${r.j.bientot ? ` ${PP.bientot}` : ""}` : PP.enlevee });
+    setNote({
+      t: r.j.perso
+        ? `${PP.gardee(r.j.perso.mots)}${r.j.bientot ? ` ${PP.bientot}` : ""}`
+        : PP.enlevee,
+    });
   };
   return (
     <section className="tp-perso" data-ma-passion aria-label={PP.titre}>
@@ -177,7 +312,13 @@ function MaPassion({ perso, peut, onChange }: { perso: { mots: string; refusee?:
       {perso && !perso.refusee ? (
         <div className="tp-perso-la" data-passion-perso>
           <b>{PP.etiquette(perso.mots)}</b>
-          <button type="button" aria-label={PP.enlever} data-enlever-passion disabled={occupe} onClick={() => void envoyer("")}>
+          <button
+            type="button"
+            aria-label={PP.enlever}
+            data-enlever-passion
+            disabled={occupe}
+            onClick={() => void envoyer("")}
+          >
             ✕
           </button>
         </div>
@@ -190,13 +331,29 @@ function MaPassion({ perso, peut, onChange }: { perso: { mots: string; refusee?:
           if (mots.trim()) void envoyer(mots.trim());
         }}
       >
-        <input value={mots} onChange={(e) => setMots(e.target.value)} placeholder={PP.champ} aria-label={PP.titre} maxLength={PASSION_PERSO.max} disabled={!peut} data-mots-passion />
-        <button type="submit" disabled={occupe || !peut || !mots.trim()} data-garder-passion>
+        <input
+          value={mots}
+          onChange={(e) => setMots(e.target.value)}
+          placeholder={PP.champ}
+          aria-label={PP.titre}
+          maxLength={PASSION_PERSO.max}
+          disabled={!peut}
+          data-mots-passion
+        />
+        <button
+          type="submit"
+          disabled={occupe || !peut || !mots.trim()}
+          data-garder-passion
+        >
           {perso && !perso.refusee ? PP.changer : PP.garder}
         </button>
       </form>
       {note && (
-        <p className={`tp-note${note.erreur ? " tp-erreur" : ""}`} role="status" data-note-passion>
+        <p
+          className={`tp-note${note.erreur ? " tp-erreur" : ""}`}
+          role="status"
+          data-note-passion
+        >
           {note.t}
         </p>
       )}
@@ -220,13 +377,18 @@ function MaPassion({ perso, peut, onChange }: { perso: { mots: string; refusee?:
 function MesChaines() {
   const [chaines, setChaines] = useState<ChaineSuivie[] | null>(null);
   const [lien, setLien] = useState("");
-  const [note, setNote] = useState<{ t: string; erreur?: boolean } | null>(null);
+  const [note, setNote] = useState<{ t: string; erreur?: boolean } | null>(
+    null,
+  );
   const [occupe, setOccupe] = useState(false);
   useEffect(() => {
     let fini = false;
     fetch("/api/direct/chaines", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { chaines?: ChaineSuivie[] } | null) => !fini && setChaines(j?.chaines ?? []))
+      .then(
+        (j: { chaines?: ChaineSuivie[] } | null) =>
+          !fini && setChaines(j?.chaines ?? []),
+      )
       .catch(() => !fini && setChaines([]));
     return () => {
       fini = true;
@@ -235,9 +397,29 @@ function MesChaines() {
   const poster = async (corps: Record<string, unknown>) => {
     setOccupe(true);
     setNote(null);
-    const r = await fetch("/api/direct/chaines", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) })
-      .then(async (x) => ({ ok: x.ok, j: (await x.json().catch(() => ({}))) as { chaines?: ChaineSuivie[]; chaine?: ChaineSuivie; deja?: boolean; error?: string } }))
-      .catch(() => ({ ok: false, j: { error: "Pas de réseau : réessaie dans un instant." } as { chaines?: ChaineSuivie[]; chaine?: ChaineSuivie; deja?: boolean; error?: string } }));
+    const r = await fetch("/api/direct/chaines", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(corps),
+    })
+      .then(async (x) => ({
+        ok: x.ok,
+        j: (await x.json().catch(() => ({}))) as {
+          chaines?: ChaineSuivie[];
+          chaine?: ChaineSuivie;
+          deja?: boolean;
+          error?: string;
+        },
+      }))
+      .catch(() => ({
+        ok: false,
+        j: { error: "Pas de réseau : réessaie dans un instant." } as {
+          chaines?: ChaineSuivie[];
+          chaine?: ChaineSuivie;
+          deja?: boolean;
+          error?: string;
+        },
+      }));
     setOccupe(false);
     if (r.j.chaines) setChaines(r.j.chaines);
     return r;
@@ -246,9 +428,16 @@ function MesChaines() {
     e.preventDefault();
     if (!lien.trim()) return;
     const r = await poster({ action: "suivre", lien: lien.trim() });
-    if (!r.ok) return setNote({ t: r.j.error || "Ça n’a pas marché. Réessaie.", erreur: true });
+    if (!r.ok)
+      return setNote({
+        t: r.j.error || "Ça n’a pas marché. Réessaie.",
+        erreur: true,
+      });
     setLien("");
-    if (r.j.chaine) setNote({ t: r.j.deja ? PC.dejaSuivie(r.j.chaine.nom) : PC.suivie(r.j.chaine.nom) });
+    if (r.j.chaine)
+      setNote({
+        t: r.j.deja ? PC.dejaSuivie(r.j.chaine.nom) : PC.suivie(r.j.chaine.nom),
+      });
   };
   if (!chaines) return null;
   const plein = chaines.length >= CHAINES.max;
@@ -263,14 +452,22 @@ function MesChaines() {
           {chaines.map((c) => (
             <li key={c.id} data-chaine={c.id}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {c.image ? <img src={c.image} alt="" referrerPolicy="no-referrer" /> : <span className="tp-rond" aria-hidden="true" />}
+              {c.image ? (
+                <img src={c.image} alt="" referrerPolicy="no-referrer" />
+              ) : (
+                <span className="tp-rond" aria-hidden="true" />
+              )}
               <b>{c.nom}</b>
               <button
                 type="button"
                 aria-label={PC.enlever(c.nom)}
                 data-enlever
                 disabled={occupe}
-                onClick={() => void poster({ action: "ne-plus-suivre", id: c.id }).then((r) => r.ok && setNote({ t: PC.plusSuivie(c.nom) }))}
+                onClick={() =>
+                  void poster({ action: "ne-plus-suivre", id: c.id }).then(
+                    (r) => r.ok && setNote({ t: PC.plusSuivie(c.nom) }),
+                  )
+                }
               >
                 ✕
               </button>
@@ -281,14 +478,32 @@ function MesChaines() {
         <p className="tp-doux">{PC.aucune}</p>
       )}
       <form onSubmit={(e) => void suivre(e)}>
-        <input value={lien} onChange={(e) => setLien(e.target.value)} placeholder={PC.champ} aria-label={PC.champ} inputMode="url" autoCapitalize="none" autoCorrect="off" disabled={plein} data-lien-chaine />
-        <button type="submit" disabled={occupe || plein || !lien.trim()} data-suivre>
+        <input
+          value={lien}
+          onChange={(e) => setLien(e.target.value)}
+          placeholder={PC.champ}
+          aria-label={PC.champ}
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          disabled={plein}
+          data-lien-chaine
+        />
+        <button
+          type="submit"
+          disabled={occupe || plein || !lien.trim()}
+          data-suivre
+        >
           {PC.ajouter}
         </button>
       </form>
       {plein && <p className="tp-doux">{PC.max}</p>}
       {note && (
-        <p className={`tp-note${note.erreur ? " tp-erreur" : ""}`} role="status" data-note-chaines>
+        <p
+          className={`tp-note${note.erreur ? " tp-erreur" : ""}`}
+          role="status"
+          data-note-chaines
+        >
           {note.t}
         </p>
       )}

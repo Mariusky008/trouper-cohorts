@@ -24,6 +24,7 @@ function charger(fichier) {
   return boite.exports;
 }
 const C = charger("src/lib/direct/camps.ts");
+const D = charger("src/lib/direct/decouvrir.ts");
 
 let echecs = 0;
 const ok = (c, m) => {
@@ -33,9 +34,10 @@ const ok = (c, m) => {
 
 const h = C.campsDuTheme("humour");
 ok(h?.question === "Ça t’a fait rire ?" && h.camps[0].texte === "Ça m’a fait rire" && h.camps[1].e === "😐", "Humour : « Ça t’a fait rire ? » 😂 / 😐");
-ok(C.campsDuTheme("foot")?.camps.map((x) => x.e).join() === "🟥,✅", "Sport : 🟥 Faute / ✅ Pas faute");
+ok(C.campsDuTheme("foot")?.camps.map((x) => x.e).join() === "🏆,🤨", "Sport : 🏆 Il méritait / 🤨 Volé");
 ok(["tele", "musique", "animaux", "cuisine"].every((t) => C.campsDuTheme(t)), "Télé-réalité, Musique, Animaux, Cuisine : leurs camps");
-ok(["series", "jeux", "mode", "manga", "revisions", "parents", "toString", "", null].every((t) => C.campsDuTheme(t) === null), "les autres thèmes : pas de camps (jamais inventés)");
+ok(D.IDS_THEMES.every((t) => C.campsDuTheme(t)?.camps.length === 2), "(4 décembre 2026) chaque thème a ses deux camps");
+ok(["politique", "toString", "", null].every((t) => C.campsDuTheme(t) === null), "un thème inconnu : pas de camps (jamais inventés)");
 ok(C.campValide(1) === 1 && C.campValide(2) === 2 && C.campValide(3) === null && C.campValide("1") === null, "un camp : 1 ou 2");
 
 ok(C.finDeLaVideo(147, 148.6, 150), "elle arrive à sa fin : terminée");

@@ -5,8 +5,9 @@
  * CHAQUE NUIT (`/api/cron/decouvrir-selection`) : pour chaque thème, ses trois recherches (`search.list`, 100 unités
  * chacune : en France, en français, lisibles ailleurs, publiées dans les sept derniers jours ; `safeSearch=strict` pour
  * les 15-17 ans), puis `videos.list` (1 unité) pour la durée et le droit d'être lue ailleurs. On garde une quinzaine de
- * vidéos par thème, entre 30 secondes et 20 minutes, sans rien d'alcoolisé. 12 thèmes × 2 (sans « jeunes parents » pour
- * les 15-17 ans) × 3 recherches = 6 900 unités sur les 10 000 du jour.
+ * vidéos par thème, entre 30 secondes et 20 minutes, sans rien d'alcoolisé. (4 décembre 2026) 11 thèmes de la vitrine × 2
+ * × 3 recherches, et ceux de « Plus de thèmes » une seule (5 pour les adultes, 4 pour les 15-17 ans) : 75 recherches, 7 500
+ * unités sur les 10 000 du jour (les passions à soi en gardent 2 400).
  *
  * L'ADMINISTRATEUR (`/admin/humain/decouvrir`) voit la sélection du jour ; il retire une vidéo (elle disparaît de toutes
  * les télés, et ne revient plus les nuits suivantes : `decouvrir/retirees.json`) ou en ajoute une par son lien ; il peut
