@@ -79,6 +79,49 @@ function typeVideo(): string {
   return types.find((t) => MediaRecorder.isTypeSupported?.(t)) ?? "";
 }
 
+/** 🤏 sa taille dans le lieu filmé : au départ, puis entre ces deux bornes (1 : la hauteur d'avant, en plan large) */
+const REGLAGE_TAILLE_DEPART = 0.72;
+const REGLAGE_TAILLE_MIN = 0.25;
+const REGLAGE_TAILLE_MAX = 1.9;
+
+/**
+ * 🔭 (4 décembre 2026, « le fond doit être en plan très large, pour voir le maximum de ce qu'on filme ») la caméra de
+ * derrière, le plus large possible : son zoom au plus bas quand le téléphone le laisse régler, et l'objectif ultra
+ * grand-angle quand il en a un (son nom, en français ou en anglais). Sans l'un ni l'autre, on garde la caméra ouverte.
+ */
+async function elargir(f: MediaStream, taille: MediaTrackConstraints) {
+  const piste = f.getVideoTracks()[0];
+  if (!piste) return;
+  try {
+    const ici = piste.getSettings().deviceId;
+    const cameras = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+    const ultra = cameras.find((d) => /ultra|grand[- ]?angle/i.test(d.label) && !/avant|front|frontale/i.test(d.label));
+    if (ultra && ultra.deviceId && ultra.deviceId !== ici) {
+      const nv = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: ultra.deviceId }, ...taille } }).catch(() => null);
+      const p2 = nv?.getVideoTracks()[0];
+      if (p2) {
+        piste.stop();
+        f.removeTrack(piste);
+        f.addTrack(p2);
+        await zoomAuPlusBas(p2);
+        return;
+      }
+    }
+  } catch {
+    /* la caméra ouverte reste */
+  }
+  await zoomAuPlusBas(piste);
+}
+async function zoomAuPlusBas(piste: MediaStreamTrack) {
+  try {
+    const cap = (piste.getCapabilities?.() ?? {}) as { zoom?: { min?: number } };
+    const min = cap.zoom?.min;
+    if (typeof min === "number") await piste.applyConstraints({ advanced: [{ zoom: min } as MediaTrackConstraintSet] });
+  } catch {
+    /* rien : le zoom n'est pas réglable ici */
+  }
+}
+
 export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publication?: Publication }) {
   const dureeMax = publication ? VIDEOS_FIGURINES.dureeMax : DUREE_MAX;
   const [pub, setPub] = useState<EtatPublication>({ quoi: "" });
@@ -101,6 +144,18 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
   const images = useRef<Record<string, HTMLImageElement | null>>({});
   const fondFlou = useRef<HTMLCanvasElement | null>(null);
   const planRef = useRef(plan);
+  /**
+   * 🤏 (4 décembre 2026, le propriétaire : « on ne voit pas du tout l'espace derrière ; il faudrait qu'on puisse soi-même
+   * agrandir ou rapetisser la figurine et la déplacer où l'on veut sur l'écran ») sa figurine, telle qu'il l'a placée dans
+   * le lieu filmé : décalée de `x`, `y` (en pixels de l'image) depuis ses pieds au milieu en bas, et grandie de `s`. Elle
+   * part plus petite qu'avant (le décor se voit) ; un doigt la déplace, deux la pincent.
+   */
+  const reglage = useRef({ x: 0, y: 0, s: REGLAGE_TAILLE_DEPART });
+  const [reglee, setReglee] = useState(false);
+  /** (« ＋ Créer » : la figurine se règle au doigt, la caméra s'ouvre au plus large) */
+  const creerRef = useRef(Boolean(publication));
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const geste = useRef<{ milieu: { x: number; y: number }; ecart: number; de: { x: number; y: number; s: number } } | null>(null);
   const enregistreur = useRef<MediaRecorder | null>(null);
   const morceaux = useRef<Blob[]>([]);
   const visage = useRef<VisageAnime | null>(null);
@@ -170,9 +225,10 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       face.current = voulu;
       setCamDerriere(voulu === "user" || derriere);
       f.addTrack(piste);
+      if (creerRef.current && voulu === "environment" && derriere) await elargir(f, taille);
       const v = camera.current;
       if (v) {
-        v.srcObject = new MediaStream([piste]);
+        v.srcObject = new MediaStream(f.getVideoTracks());
         await v.play().catch(() => undefined);
       }
     })();
@@ -512,7 +568,16 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         if (filme && cam && cam.videoWidth) {
           // (l'image de la caméra de derrière, telle quelle — pas en miroir —, et sa figurine au milieu)
           const ec = Math.max(W / cam.videoWidth, H / cam.videoHeight);
-          ctx.drawImage(cam, (W - cam.videoWidth * ec) / 2, (H - cam.videoHeight * ec) / 2, cam.videoWidth * ec, cam.videoHeight * ec);
+          if (creerRef.current && cam.videoWidth > cam.videoHeight * 1.05) {
+            // (🔭 une image couchée : rognée pour remplir l'écran, on n'en verrait qu'une tranche — elle est montrée en
+            // entier, sur toute la largeur, et le haut et le bas prennent la même image, floue)
+            ctx.save();
+            ctx.filter = "blur(22px) brightness(.7)";
+            ctx.drawImage(cam, (W - cam.videoWidth * ec) / 2, (H - cam.videoHeight * ec) / 2, cam.videoWidth * ec, cam.videoHeight * ec);
+            ctx.restore();
+            const el = W / cam.videoWidth;
+            ctx.drawImage(cam, 0, (H - cam.videoHeight * el) / 2, W, cam.videoHeight * el);
+          } else ctx.drawImage(cam, (W - cam.videoWidth * ec) / 2, (H - cam.videoHeight * ec) / 2, cam.videoWidth * ec, cam.videoHeight * ec);
           const vis = visage.current;
           const habituelle = images.current.tete;
           const tete = vis && habituelle ? vis.composer(habituelle, poids, true, lacet) : (boucheOuverte ? images.current.parle : null) ?? habituelle;
@@ -522,7 +587,17 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             postureVue.current = posture;
             setPostureAffichee(posture);
           }
-          poser(tete, roulis, posture, pres ? "milieu" : "large");
+          if (creerRef.current) {
+            // (🤏 « ＋ Créer » : en entier, à la taille et à la place qu'il a choisies)
+            const r = reglage.current;
+            const [ax, ay] = [W / 2, H * 0.97];
+            ctx.save();
+            ctx.translate(ax + r.x, ay + r.y);
+            ctx.scale(r.s, r.s);
+            ctx.translate(-ax, -ay);
+            poser(tete, roulis, posture, "large");
+            ctx.restore();
+          } else poser(tete, roulis, posture, pres ? "milieu" : "large");
         } else if (cadre) {
           const vis = visage.current;
           const entiere = e && e !== "sourire" ? images.current[`e:${e}`] : null;
@@ -675,7 +750,11 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       let f: MediaStream | null = null;
       if (lieuRef.current === "lieu") {
         f = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: "environment" }, ...taille }, audio: son }).catch(() => null);
-        if (f) face.current = "environment";
+        if (f) {
+          face.current = "environment";
+          // (🔭 le plan le plus large que le téléphone permet)
+          if (creerRef.current) await elargir(f, taille);
+        }
       }
       f ??= await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", ...taille }, audio: son });
       flux.current = f;
@@ -870,12 +949,65 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     window.setTimeout(() => setCopie(false), 1500);
   };
 
+  /** 🤏 un doigt : la figurine suit ; deux doigts : elle grandit ou rapetisse (et suit le milieu des deux) */
+  const toucherFigurine = (() => {
+    const doigts = touches.current;
+    const versImage = (e: React.PointerEvent) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      return { x: ((e.clientX - r.left) * W) / Math.max(1, r.width), y: ((e.clientY - r.top) * H) / Math.max(1, r.height) };
+    };
+    const depart = () => {
+      const l = [...doigts.values()];
+      const milieu = l.length > 1 ? { x: (l[0].x + l[1].x) / 2, y: (l[0].y + l[1].y) / 2 } : l[0];
+      const ecart = l.length > 1 ? Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y) : 0;
+      geste.current = milieu ? { milieu, ecart, de: { ...reglage.current } } : null;
+    };
+    return {
+      bas(e: React.PointerEvent<HTMLCanvasElement>) {
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        doigts.set(e.pointerId, versImage(e));
+        depart();
+        setReglee(true);
+      },
+      bouge(e: React.PointerEvent<HTMLCanvasElement>) {
+        if (!doigts.has(e.pointerId) || !geste.current) return;
+        doigts.set(e.pointerId, versImage(e));
+        const l = [...doigts.values()];
+        const g = geste.current;
+        const milieu = l.length > 1 ? { x: (l[0].x + l[1].x) / 2, y: (l[0].y + l[1].y) / 2 } : l[0];
+        const s = l.length > 1 && g.ecart > 8 ? Math.max(REGLAGE_TAILLE_MIN, Math.min(REGLAGE_TAILLE_MAX, (g.de.s * Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y)) / g.ecart)) : g.de.s;
+        // (elle ne sort jamais tout à fait de l'image)
+        const x = Math.max(-W * 0.48, Math.min(W * 0.48, g.de.x + milieu.x - g.milieu.x));
+        const y = Math.max(-H * 0.8, Math.min(H * 0.35, g.de.y + milieu.y - g.milieu.y));
+        reglage.current = { x, y, s };
+      },
+      haut(e: React.PointerEvent<HTMLCanvasElement>) {
+        if (!doigts.delete(e.pointerId)) return;
+        depart();
+      },
+    };
+  })();
+
   const EMOJI: Record<ExpressionVisage, string> = { sourire: "🙂", rire: "😂", surprise: "😮", bof: "😑", grimace: "😜" };
 
   return (
     <main className="ev">
       <div className="ev-scene">
-        <canvas ref={toile} width={W} height={H} className="ev-toile" />
+        <canvas
+          ref={toile}
+          width={W}
+          height={H}
+          className={publication && lieu === "lieu" && etat === "on" && !film ? "ev-toile ev-toile-reglable" : "ev-toile"}
+          onPointerDown={(e) => publication && lieu === "lieu" && etat === "on" && !film && toucherFigurine.bas(e)}
+          onPointerMove={(e) => toucherFigurine.bouge(e)}
+          onPointerUp={(e) => toucherFigurine.haut(e)}
+          onPointerCancel={(e) => toucherFigurine.haut(e)}
+        />
+        {publication && lieu === "lieu" && etat === "on" && !film && !enreg && !reglee && (
+          <p className="ev-conseil-reglage" data-conseil-reglage>
+            🤏 Pince ta figurine pour l’agrandir ou la rapetisser, glisse-la pour la placer
+          </p>
+        )}
         <video ref={camera} muted playsInline className={voirCamera && etat === "on" ? "ev-cam ev-cam-vue" : "ev-cam"} aria-hidden="true" />
 
         {etat === "on" && publication && enreg && (
@@ -1057,6 +1189,8 @@ const STYLES = `
 .ev{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;color:#fff4e6;font-family:system-ui,-apple-system,sans-serif}
 .ev-scene{position:relative;height:100%;max-height:100dvh;aspect-ratio:9/16;max-width:100vw;overflow:hidden;background:#14121a}
 .ev-toile{position:absolute;inset:0;width:100%;height:100%}
+.ev-toile-reglable{touch-action:none;cursor:grab}
+.ev-conseil-reglage{position:absolute;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:86%;margin:0;padding:8px 13px;border-radius:999px;background:rgba(0,0,0,.6);font-size:13px;font-weight:700;text-align:center;pointer-events:none}
 .ev-cam{position:absolute;right:10px;top:54px;width:1px;height:1px;opacity:.01;pointer-events:none;transform:scaleX(-1);object-fit:cover;border-radius:14px}
 .ev-cam-vue{width:72px;height:96px;opacity:1;box-shadow:0 0 0 2px #fff4e6}
 .ev-haut{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;flex-wrap:wrap}
