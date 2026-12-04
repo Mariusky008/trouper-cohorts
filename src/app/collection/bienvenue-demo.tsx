@@ -198,10 +198,18 @@ function Mots({ texte, dit, ms }: { texte: string; dit: boolean; ms: number }) {
   );
 }
 
-/** Une figurine assise, posée dans la scène (la salle, le fil) : son expression, et ce qu'elle fait. */
-function Assise({ f, h, e, classe, style, children }: { f: FigurineDemo; h: number; e?: ExpressionVisage | null; classe?: string; style?: CSSProperties; children?: ReactNode }) {
+/** Une figurine assise, posée dans la scène (la salle, le fil) : son expression, et ce qu'elle fait ; dans la salle, dans son fauteuil, espacée des autres comme dans l'appli. */
+function Assise({ f, h, e, classe, style, fauteuil, children }: { f: FigurineDemo; h: number; e?: ExpressionVisage | null; classe?: string; style?: CSSProperties; fauteuil?: boolean; children?: ReactNode }) {
   return (
     <span className={`bd-fs${classe ? ` ${classe}` : ""}`} style={{ width: Math.round(h * f.ratio), height: h, ...style }} data-assise={f.id}>
+      {fauteuil && (
+        <span className="bd-fauteuil" aria-hidden="true">
+          <i className="dos" />
+          <i className="assise" />
+          <i className="bras g" />
+          <i className="bras d" />
+        </span>
+      )}
       <FigDemo f={f} h={h} e={e} />
       {children}
     </span>
@@ -218,7 +226,7 @@ function Buste({ f, e }: { f: FigurineDemo; e?: ExpressionVisage | null }) {
   );
 }
 
-export function BienvenueDemo({ onFini, onCreer, onDeja, secours }: { onFini: () => void; onCreer: () => void; onDeja: () => void; secours: (reessayer: () => void) => ReactNode }) {
+export function BienvenueDemo({ onFini, onCreer, secours }: { onFini: () => void; onCreer: () => void; onDeja?: () => void; secours: (reessayer: () => void) => ReactNode }) {
   const [demo, setDemo] = useState<DemoBienvenue | null | false>(null);
   const [essai, setEssai] = useState(0);
   useEffect(() => {
@@ -249,7 +257,7 @@ export function BienvenueDemo({ onFini, onCreer, onDeja, secours }: { onFini: ()
         })}
       </>
     );
-  return <Demo demo={demo} onFini={onFini} onCreer={onCreer} onDeja={onDeja} />;
+  return <Demo demo={demo} onFini={onFini} onCreer={onCreer} />;
 }
 
 /** (revoir la démo, quand elle ne se charge pas : le dire, plutôt qu'un écran vide derrière lequel l'appli continue) */
@@ -269,7 +277,7 @@ export function DemoPasChargee({ reessayer, fermer }: { reessayer: () => void; f
   );
 }
 
-function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; onFini: () => void; onCreer: () => void; onDeja: () => void }) {
+function Demo({ demo, onFini, onCreer }: { demo: DemoBienvenue | null; onFini: () => void; onCreer: () => void }) {
   const [s, setS] = useState<Etat>(DEPART);
   const minuteurs = useRef<number[]>([]);
   const scene = useRef<HTMLDivElement>(null);
@@ -480,24 +488,24 @@ function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; o
                 </div>
                 <div className="salon">
                   <small>{P.laSalle}</small>
-                  <Assise f={c} h={168} e={a("c") ? "rire" : null} classe={a("c") ? "reagit gr2 vit" : ""} style={{ left: 0 }}>
+                  <Assise f={c} h={104} fauteuil e={a("c") ? "rire" : null} classe={a("c") ? "reagit gr2 vit" : ""} style={{ left: 39, marginLeft: -Math.round((104 * c.ratio) / 2) }}>
                     <span className="rx">😂</span>
                     <span className="nomf">{c.prenom}</span>
                   </Assise>
-                  <Assise f={b} h={168} e={a("t") ? "rire" : null} classe={a("t") ? "reagit gr2 vit" : ""} style={{ left: 64 }}>
+                  <Assise f={b} h={104} fauteuil e={a("t") ? "rire" : null} classe={a("t") ? "reagit gr2 vit" : ""} style={{ left: 111, marginLeft: -Math.round((104 * b.ratio) / 2) }}>
                     <span className="rx">😂</span>
                     <span className="nomf">{b.prenom}</span>
                   </Assise>
-                  <Assise f={d} h={168} e={a("a") ? "surprise" : null} classe={a("a") ? "reagit" : ""} style={{ left: 256 }}>
+                  <Assise f={d} h={104} fauteuil e={a("a") ? "surprise" : null} classe={a("a") ? "reagit" : ""} style={{ left: 327, marginLeft: -Math.round((104 * d.ratio) / 2) }}>
                     <span className="rx">😮</span>
                     <span className="nomf">{d.prenom}</span>
                   </Assise>
-                  <Assise f={lui} h={168} e="bof" classe={a("f") ? "reagit non" : ""} style={{ left: 194 }}>
+                  <Assise f={lui} h={104} fauteuil e="bof" classe={a("f") ? "reagit non" : ""} style={{ left: 255, marginLeft: -Math.round((104 * lui.ratio) / 2) }}>
                     <span className="rx">😐</span>
                     <span className="nomf">{lui.prenom}</span>
                   </Assise>
                   <span ref={ref("elle")} className="cible-elle" />
-                  <Assise f={elle} h={168} e={a("b") ? "rire" : null} classe={`moi${a("b") ? " gr" : ""}${s.tapeSur === "elle" && a("b") ? " tape" : ""}`} style={{ left: 126 }}>
+                  <Assise f={elle} h={104} fauteuil e={a("b") ? "rire" : null} classe={`moi${a("b") ? " gr" : ""}${s.tapeSur === "elle" && a("b") ? " tape" : ""}`} style={{ left: 183, marginLeft: -Math.round((104 * elle.ratio) / 2) }}>
                     <span className="pancarte-d">
                       <Pancarte texte={P.pancarteElle} taille={11} bas="100%" />
                     </span>
@@ -841,19 +849,18 @@ function Demo({ demo, onFini, onCreer, onDeja }: { demo: DemoBienvenue | null; o
           )}
         </div>
 
-        <footer className="bd-bas">
-          <button type="button" className="bd-creer" onClick={onCreer} data-creer-demo>
-            {s.etape < 0 ? P.creerTout : P.creer}
-          </button>
-          <button type="button" className="bd-deja" onClick={onDeja} data-deja-demo>
-            {P.deja}
-          </button>
-          {s.etape >= ETAPES_DEMO.length && (
+        {/* (4 décembre 2026, le propriétaire : pas de « Créer ma figurine » ni « J'ai déjà une figurine » pendant la démo,
+            « Passer » y mène ; seulement à la fin, « À toi ! ») */}
+        {s.etape >= ETAPES_DEMO.length && (
+          <footer className="bd-bas">
+            <button type="button" className="bd-creer" onClick={onCreer} data-creer-demo>
+              {P.creer}
+            </button>
             <button type="button" className="bd-revoir" onClick={() => jouer(0)} data-revoir-demo>
               {P.revoir}
             </button>
-          )}
-        </footer>
+          </footer>
+        )}
       </div>
       <style>{STYLES_DEMO}</style>
     </div>
@@ -898,7 +905,6 @@ const STYLES_DEMO = `
 .bd-onde{position:absolute;left:4px;top:-2px;width:26px;height:26px;border-radius:50%;border:3px solid #fff;opacity:0;animation:bd-tape .5s ease-out}
 .bd-bas{display:grid;gap:4px;padding:8px 16px 12px;z-index:6}
 .bd-creer{min-height:50px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-weight:800;font-size:17px;box-shadow:0 10px 28px rgba(255,46,154,.38);cursor:pointer}
-.bd-scene[data-temps="depart"]~.bd-bas .bd-creer{background:#1c1411;border:1px solid rgba(255,196,140,.2);box-shadow:none;font-size:15px;min-height:46px}
 .bd-scene[data-temps="fin"]~.bd-bas .bd-creer{animation:bd-appel 1s ease-in-out infinite alternate}
 .bd-deja,.bd-revoir{min-height:38px;border:0;background:none;color:#FFF4E6;font:inherit;font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px;opacity:.88;cursor:pointer}
 .bd-revoir{text-decoration:none;color:#CDB8A4;font-size:13px}
@@ -985,6 +991,13 @@ const STYLES_DEMO = `
 .s2 .titre b{font-size:14px}.s2 .titre small{display:block;font-size:11.5px;color:#CDB8A4;font-weight:600}
 .s2 .salon{left:12px;right:12px;top:256px;height:226px;border-radius:22px;background:radial-gradient(80% 60% at 50% 100%,rgba(255,46,154,.12),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0));border:1px solid rgba(255,196,140,.16)}
 .s2 .salon>small{position:absolute;left:14px;top:10px;font-size:11px;font-weight:700;color:#CDB8A4}
+.s2 .salon .bd-fs{bottom:26px}
+.bd-fauteuil{position:absolute;left:-14%;right:-14%;bottom:-6px;height:62%;z-index:-1;pointer-events:none}
+.bd-fauteuil i{position:absolute;display:block}
+.bd-fauteuil .dos{left:12%;right:12%;top:0;height:64%;border-radius:16px 16px 8px 8px;background:linear-gradient(180deg,#7d3654,#5a2239)}
+.bd-fauteuil .assise{left:6%;right:6%;bottom:0;height:44%;border-radius:10px;background:linear-gradient(180deg,#8e4062,#612641)}
+.bd-fauteuil .bras{bottom:0;width:20%;height:62%;border-radius:10px;background:linear-gradient(180deg,#6a2a45,#4a1b30)}
+.bd-fauteuil .bras.g{left:0}.bd-fauteuil .bras.d{right:0}
 .s2 .bd-fs{z-index:1}.s2 .bd-fs.moi{z-index:2}
 .s2 .bd-fs.gr{transform:scale(1.28);z-index:4}
 .s2 .bd-fs.gr2{transform:scale(1.1) translateY(-4px)}
