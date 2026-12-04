@@ -345,7 +345,14 @@ dans une seule PR :**
 2. caler `ETAPES_DEMO` sur la durée des voix (+ 1 à 2 s) : 1 = 8,5 s, 2 = 8,9 s, 3 = 9,6 s (l'écran 3 dure 11,6 s dans la
    maquette), 4 = 9,2 s, 8 = 9,6 s ;
 3. réécrire `scripts/navigateur/bienvenue-demo.mjs` pour les neuf temps et les nouveaux `data-*-demo` (il attend encore la v6) ;
-4. ouvrir la PR, la fusionner dès la CI verte (son oui est acquis).
+4. **ajouté par le propriétaire le 4 décembre, 15 h 29 : un temps de plus, entre les passions (2) et la vidéo + salle (3)**,
+   la transition entre faire défiler les vidéos et entrer dans un salon : « Quand une vidéo l'intéresse, elle peut prendre
+   place dans le salon où d'autres figurines visionnent et commentent la même vidéo. » Sa voix est déjà là,
+   `public/collection/pablito/demo-salon.mp3` (6,2 s environ). À l'écran : dans le fil, elle touche une vidéo, la carte
+   s'ouvre en grand et la salle apparaît dessous, les fauteuils se remplissent, sa figurine prend sa place. Faire d'abord ce
+   temps dans la maquette (même adresse), puis dans le code ; les numéros des voix suivantes se décalent (renommer les
+   fichiers ou ajouter l'entrée dans `VOIX_DEMO`) ;
+5. ouvrir la PR, la fusionner dès la CI verte (son oui est acquis).
 
 **Les voix** (`public/collection/pablito/demo-1..9.mp3`, ElevenLabs fournies par le propriétaire) : 1, 2, 3, 4 et 8 sont
 celles du nouveau script. **Il en manque quatre, à lui demander**, les anciennes jouent en attendant :
