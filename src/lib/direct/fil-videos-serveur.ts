@@ -831,7 +831,7 @@ export async function gesteDansLaSalle(supabase: Supabase, moi: Habitant, p: Rec
   if (await exclusion(supabase, qMoi, maintenant)) return { error: PHRASES_FIL_VIDEOS.exclu, statut: 403 };
   const r = await dansLaSalle(supabase, moi, p, maintenant);
   if (r.error || !r.x || !r.q || !r.m || !r.video) return { error: r.error, statut: r.statut, ...(r.age ? { age: true as const } : {}) };
-  if (!r.x.la) return PLUS_LA;
+  if (!r.x.la) return gesteEnDiffere(supabase, moi, qMoi, { q: r.q, h: r.x.h }, r.video, g, maintenant);
   // (douze par minute au plus, un toutes les 0,7 s : ce qu'il a fait dans la salle, la dernière minute)
   const miens = (await evenementsDepuis(supabase, dossierSalle(r.m, r.video), maintenant - 60_000, maintenant - FIL_PRESENCE.evenementsMs, 200))
     .map((e) => ID_EVENEMENT.exec(e.id))
@@ -841,6 +841,25 @@ export async function gesteDansLaSalle(supabase: Supabase, moi: Habitant, p: Rec
   const ici = await assurerDedans(supabase, r.m, r.video, moi, qMoi, maintenant);
   await noterEvenement(supabase, r.m, r.video, { q: qMoi, h: moi.id, ...ici }, { sorte: "geste", geste: g.cle, a: r.q, aPrenom: r.x.prenom }, maintenant);
   return { ok: true };
+}
+
+/**
+ * 👋 (4 décembre 2026, le propriétaire : « quand j'appuie sur une figurine dans un salon, je ne peux pas faire coucou,
+ * bravo ou rire ») un geste vers quelqu'un qui a vu la vidéo mais n'est plus dans la salle : il le reçoit en notification
+ * (« 👋 Léa t'a fait coucou »), qui ouvre Découvrir. Un geste par personne et par vidéo, toutes les six heures au plus
+ * (retenu par ce serveur seulement : rien n'est écrit) ; ses réglages de notifications décident s'il le reçoit.
+ */
+const GESTES_DIFFERES = new Map<string, number>();
+const GESTE_DIFFERE_MS = 6 * 3_600_000;
+async function gesteEnDiffere(supabase: Supabase, moi: Habitant, qMoi: string, a: { q: string; h: string }, video: string, g: { cle: string; e: string; nom: string }, maintenant: number): Promise<Resultat<{ ok?: true; plusTard?: true }>> {
+  const cle = `${qMoi}>${a.q}>${video}`;
+  const avant = GESTES_DIFFERES.get(cle);
+  if (avant && maintenant - avant < GESTE_DIFFERE_MS) return { error: PHRASES_FIL_VIDEOS.gesteDejaEnvoye, statut: 429 };
+  if (GESTES_DIFFERES.size > 5000) GESTES_DIFFERES.clear();
+  GESTES_DIFFERES.set(cle, maintenant);
+  const prenom = s(await prenomDe(supabase, moi).catch(() => "")) || "Quelqu’un";
+  await prevenirUnHabitantAppli(supabase, a.h, { titre: PHRASES_FIL_VIDEOS.gesteDiffereTitre(prenom, g.e, g.cle), corps: PHRASES_FIL_VIDEOS.gesteDiffereCorps, url: "/collection#decouvrir", tag: `geste-${qMoi}-${video}` }, "repondu").catch(() => "rien");
+  return { ok: true, plusTard: true };
 }
 
 /** 👯 « Ajouter en proche » depuis sa fiche : comme dans les salons (« Léa (le fil des vidéos) veut t'ajouter en proche »). */
