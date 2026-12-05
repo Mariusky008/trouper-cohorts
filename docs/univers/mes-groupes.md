@@ -277,3 +277,20 @@ première ouverture de l'onglet. Maintenant :
 - « Ma figurine peut réapparaître » coupé : il reste dans la liste, sans ses vidéos.
 Les essais : `essai-proches-ont-aime-route.mjs` (personne n'a réagi : Hugo et Sam quand même ; puis Sam d'abord, Hugo
 ensuite ; Sam coupe « réapparaître » : il reste, sans vidéos).
+
+## L4, le baromètre ClikMe, dans le code (5 décembre 2026)
+
+Le déroulé : `suite.md`, section 0.1 (« la bande sort du brouillard ») ; la maquette : https://claude.ai/artifact/Wy6hjyqGX2Hsjh5t3Qx7xz.
+
+- `src/lib/direct/bande.ts` (partagé) : les gestes qui font chauffer et leur poids (duel, épisode, réponse en vidéo,
+  soutien ❤️, rire à la même seconde, geste, même camp), la chaleur d'une paire (les deux côtés comptent davantage, une
+  demi-vie de six jours sans geste commun), les quatre niveaux, les quatre places, les phrases. Vérifié sans téléphone :
+  `node scripts/verifier-bande.mjs`.
+- `src/lib/direct/bande-serveur.ts` : `bande/liens/<q>.json` (mes gestes avec chacun, moi seul l'écris) et
+  `bande/vers/<autre>/<q>.json` (une marque à mon nom chez l'autre, pour qu'il me retrouve). `noterGesteBande` ne fait
+  jamais échouer le geste ; `monBarometre` ne donne ni prénom ni visage de qui est encore flou.
+- Les gestes notés aujourd'hui (`fil-videos-serveur.ts`) : une réaction à la même seconde qu'un autre de la salle (à 1,5 s
+  près), un geste à quelqu'un de la salle, un duel (accepté, ou un tour joué). Pas encore : l'épisode, la réponse en vidéo,
+  le soutien ❤️ dans la salle d'un duel, le même camp.
+- L'écran : `src/app/collection/barometre.tsx`, en haut de Mes groupes ; `GET /api/direct/mes-groupes?barometre=1`.
+  Les quatre temps sans attendre : `/collection?apercu-bande=0` (à `4`) `#groupes` (les figurines de la démo).

@@ -67,6 +67,8 @@ jobs:
         run: node scripts/verifier-duel-direct.mjs
       - name: Les propositions de Mes groupes (lot G2), sans téléphone (l'heure de Paris, « Ce soir 21 h », l'entrée, la modération, les phrases)
         run: node scripts/verifier-groupes.mjs
+      - name: 🌡️ Le baromètre ClikMe et la bande (lots L4 et L5), sans téléphone
+        run: node scripts/verifier-bande.mjs
       - name: Lint de l'épisode
         run: >-
           npx eslint

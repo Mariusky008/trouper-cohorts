@@ -47,6 +47,8 @@ import { FIL_PRESENCE, FIL_VIDEOS, GESTES_PAR_MINUTE, type GesteMesure, PHRASES_
 import { enSilence } from "@/lib/signaler";
 import { ID_EVENEMENT, clesDedans, evenementsDepuis, maPresence, noterDedans, noterEvenementIci, noterRegarde, noterSorti, presences, saFicheDedans, type FicheDedans, type FicheEvenement, type Presences } from "./salle-direct-serveur";
 import { canalDe, pinger } from "./canal-serveur";
+import { noterGesteBande } from "./bande-serveur";
+import { BAROMETRE } from "./bande";
 import { videosDeMesChaines } from "./chaines-serveur";
 import type { VideoTele } from "./tele-du-jour";
 import { themeDeLaChaine } from "./mes-equipes";
@@ -516,6 +518,8 @@ export async function reagirAuFil(supabase: Supabase, moi: Habitant, p: Record<s
   // (🛋️ lot FV2 : réagir, c'est entrer dans la salle ; ceux qui y sont la voient tout de suite)
   const ici = await assurerDedans(supabase, m, v.id, moi, q, maintenant).catch(enSilence("fil · entrer dans la salle", null));
   if (ici) await noterEvenement(supabase, m, v.id, { q, h: moi.id, ...ici }, { sorte: "reaction", reaction: r.cle, t: Math.round(t * 10) / 10 }, maintenant).catch(enSilence("fil · noter la réaction", undefined));
+  // (🌡️ lot L4 : réagir à la même seconde qu'un autre de la salle, ça chauffe entre eux — le baromètre de Mes groupes)
+  if (ici) await chaufferALaMemeSeconde(supabase, m, { id: v.id, theme: themeDesCamps(v) }, { q, ...ici }, t, maintenant).catch(enSilence("fil · baromètre", undefined));
   compterApres(moi.id, v.id, ["reaction"]);
   return { ok: true, garde };
 }
@@ -597,6 +601,10 @@ export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "advers
   if (quoi === "accepter") {
     const r = await accepterDuel(supabase, m, v.id, qui, { id: p.duel, accord: p.accord }, maintenant);
     if (r.duel?.direct) await annoncer(r.duel.id, "accepte");
+    // (🌡️ lot L4 : un duel, le geste qui chauffe le plus — celui qui l'accepte le note ici, celui qui l'a lancé quand il
+    // joue son tour : il compte ainsi des deux côtés)
+    const lui = r.duel ? (r.duel.a.moi ? r.duel.b : r.duel.a) : null;
+    if (lui) await noterGesteBande(supabase, qui, lui, "duel", { th: video.theme, maintenant });
     return r;
   }
   if (quoi === "lancer") {
@@ -610,6 +618,8 @@ export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "advers
   }
   const r = await jouerTourDuel(supabase, m, video, qui, { id: p.duel, arme: p.arme, texte: p.texte, t: p.t, son: p.son, duree: p.duree, accord: p.accord }, prevenir, maintenant);
   if (r.duel?.direct) await annoncer(r.duel.id, "tour");
+  const contreQui = r.duel ? (r.duel.a.moi ? r.duel.b : r.duel.a) : null;
+  if (contreQui) await noterGesteBande(supabase, qui, contreQui, "duel", { th: video.theme, maintenant });
   return r;
 }
 
@@ -673,6 +683,21 @@ async function assurerDedans(supabase: Supabase, m: MaisonSalons, video: string,
   // (📡 il vient d'entrer : ceux de la salle le voient tout de suite)
   if (!deja) pinger(lieu);
   return { prenom, figurine };
+}
+
+/**
+ * 🌡️ (lot L4, `bande-serveur.ts`) Ceux de la salle qui ont réagi à la même seconde de la vidéo que moi (à 1,5 s près, ces
+ * deux dernières minutes) : un rire partagé avec chacun (trois au plus).
+ */
+async function chaufferALaMemeSeconde(supabase: Supabase, m: MaisonSalons, v: { id: string; theme: string }, moi: { q: string; prenom: string; figurine: string | null }, t: number, maintenant = Date.now()): Promise<void> {
+  const evts = await evenementsDepuis(supabase, dossierSalle(m, v.id), maintenant - FIL_PRESENCE.evenementsMs, maintenant - FIL_PRESENCE.evenementsMs, 80);
+  const avec = new Map<string, { q: string; prenom?: string; figurine?: string | null }>();
+  for (const e of evts) {
+    const q = s(e.f.q);
+    if (!q || q === moi.q || e.f.sorte !== "reaction" || typeof e.f.t !== "number" || Math.abs(e.f.t - t) > BAROMETRE.memeSecondeS) continue;
+    avec.set(q, { q, prenom: s(e.f.prenom), figurine: e.f.figurine ?? null });
+  }
+  await Promise.all([...avec.values()].slice(0, 3).map((a) => noterGesteBande(supabase, moi, a, "rire", { th: v.theme, maintenant })));
 }
 
 async function noterEvenement(
@@ -928,6 +953,8 @@ export async function gesteDansLaSalle(supabase: Supabase, moi: Habitant, p: Rec
   if (miens.length >= GESTES_PAR_MINUTE || (miens.length && maintenant - Math.max(...miens) < FIL_VIDEOS.ecartReactionMs)) return { error: "Doucement 🙂 Un geste à la fois.", statut: 429 };
   const ici = await assurerDedans(supabase, r.m, r.video, moi, qMoi, maintenant);
   await noterEvenement(supabase, r.m, r.video, { q: qMoi, h: moi.id, ...ici }, { sorte: "geste", geste: g.cle, a: r.q, aPrenom: r.x.prenom }, maintenant);
+  // (🌡️ lot L4 : un geste à quelqu'un de la salle chauffe un peu)
+  await noterGesteBande(supabase, { q: qMoi, ...ici }, { q: r.q, prenom: r.x.prenom, figurine: r.x.figurine ?? null }, "geste", { maintenant });
   return { ok: true };
 }
 

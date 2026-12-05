@@ -1,0 +1,105 @@
+// 🌡️ LE BAROMÈTRE CLIKME ET LA BANDE (lots L4 et L5, 5 décembre 2026), SANS TÉLÉPHONE — `src/lib/direct/bande.ts`.
+//
+// Ce qui se vérifie ici :
+//   · une rafale de la même sorte avec la même personne compte une fois ; les vieux gestes s'oublient ;
+//   · la chaleur monte avec les gestes, compte davantage des deux côtés, refroidit avec le temps ;
+//   · on ne brûle pas tout seul (brûlant : des deux côtés) ; les quatre places, les plus chaudes d'abord ;
+//   · l'identifiant d'une bande est le même pour les cinq ;
+//   · les phrases : jamais le prénom d'une figurine floue, jamais de chiffre, jamais le mot interdit.
+//
+//   node scripts/verifier-bande.mjs
+import { readFileSync, existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const exige = createRequire(import.meta.url);
+const ts = exige("typescript");
+const charges = new Map();
+function charger(fichier) {
+  if (charges.has(fichier)) return charges.get(fichier).exports;
+  const js = ts.transpileModule(readFileSync(fichier, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const boite = { exports: {} };
+  charges.set(fichier, boite);
+  new Function("exports", "module", "require", js)(boite.exports, boite, (x) => {
+    const base = x.startsWith("@/") ? path.join("src", x.slice(2)) : x.startsWith(".") ? path.join(path.dirname(fichier), x) : null;
+    if (!base) return exige(x);
+    const f = [`${base}.ts`, `${base}.tsx`, path.join(base, "index.ts")].find((c) => existsSync(c));
+    if (!f) throw new Error(`introuvable : ${x}`);
+    return charger(f);
+  });
+  return boite.exports;
+}
+const B = charger("src/lib/direct/bande.ts");
+
+let echecs = 0;
+const ok = (c, m) => {
+  if (!c) echecs++;
+  console.log(c ? "  ok  " : "ÉCHEC ", m);
+};
+const J = 86_400_000;
+const T0 = Date.UTC(2026, 11, 5, 10);
+
+console.log("· les gestes");
+const un = B.ajouterGeste(undefined, { s: "rire", le: T0 });
+ok(un && un.g.length === 1, "un premier rire est noté");
+ok(B.ajouterGeste(un, { s: "rire", le: T0 + 60_000 }) === null, "un deuxième rire une minute après : une rafale, rien ne change");
+ok(B.ajouterGeste(un, { s: "duel", le: T0 + 60_000 })?.g.length === 2, "un duel juste après : il compte");
+ok(B.ajouterGeste(un, { s: "rire", le: T0 + 11 * 60_000 })?.g.length === 2, "un rire onze minutes après : il compte");
+ok(B.ajouterGeste({ g: [{ s: "rire", le: T0 - 60 * J }] }, { s: "geste", le: T0 })?.g.length === 1, "un geste de plus de 45 jours s'oublie");
+let l;
+for (let i = 0; i < 50; i++) l = B.ajouterGeste(l, { s: "geste", le: T0 + i * 3_600_000 }) ?? l;
+ok(l.g.length === B.BAROMETRE.gestesGardes, "trente gestes gardés par lien, pas plus");
+
+console.log("· la chaleur");
+const duel = [{ s: "duel", le: T0 }];
+const rire = [{ s: "rire", le: T0 }];
+ok(B.chaleur(duel, [], T0) > B.chaleur(rire, [], T0), "un duel chauffe plus qu'un rire");
+ok(B.chaleur(rire, rire, T0) > 2 * B.chaleur(rire, [], T0), "des deux côtés, ça compte davantage que deux fois un seul côté");
+ok(B.chaleur(duel, rire, T0) === B.chaleur(rire, duel, T0), "la même chaleur vue de chaque côté");
+ok(Math.abs(B.chaleur(duel, [], T0 + B.BAROMETRE.demiVieJours * J) - B.chaleur(duel, [], T0) / 2) < 1e-9, "elle perd la moitié de sa force en une demi-vie");
+ok(B.chaleur([{ s: "inconnu", le: T0 }], [], T0) === 0, "un geste inconnu ne compte pas");
+
+console.log("· les niveaux");
+ok(B.niveau(0.5, false) === 0, "presque rien : le brouillard");
+ok(B.niveau(2, false) === 1, "les premiers gestes : elle s'approche");
+ok(B.niveau(6, false) === 2, "ça chauffe : « Qui est-ce ? »");
+ok(B.niveau(50, false) === 2, "très chaud d'un seul côté : pas brûlant (on ne brûle pas tout seul)");
+ok(B.niveau(12, true) === 3, "brûlant, des deux côtés");
+const beaucoup = [];
+for (let i = 0; i < 4; i++) beaucoup.push({ s: "duel", le: T0 - i * 3_600_000 });
+ok(B.niveau(B.chaleur(beaucoup.slice(0, 2), beaucoup.slice(2), T0), true) === 3, "deux duels de chaque côté : brûlant");
+
+console.log("· les quatre places");
+const lien = (q, chaleur, niveau, passions = []) => ({ q, chaleur, niveau, deuxCotes: true, prenom: q, figurine: null, passions });
+const quatre = B.lesQuatre([lien("a", 2, 1), lien("b", 20, 3), lien("c", 0.5, 0), lien("d", 6, 2), lien("e", 6, 2, ["foot"]), lien("f", 3, 1), lien("g", 2.5, 1)], ["foot"]);
+ok(quatre.length === 4, "quatre places, pas plus");
+ok(quatre[0].q === "b", "la plus chaude d'abord");
+ok(quatre[1].q === "e" && quatre[2].q === "d", "à chaleur égale, celle qui partage une passion avec moi");
+ok(!quatre.some((x) => x.q === "c"), "celle du brouillard ne prend pas de place");
+ok(B.temperatureDe([]) === "demarre" && B.temperatureDe([{ niveau: 2 }]) === "chauffe" && B.temperatureDe([3, 3, 3, 3].map((niveau) => ({ niveau }))) === "brulant", "les trois états de la pastille");
+
+console.log("· la bande");
+ok(B.idDeBande(["aaaa", "bbbb", "cccc", "dddd", "eeee"]) === B.idDeBande(["eeee", "cccc", "aaaa", "dddd", "bbbb"]), "le même identifiant pour les cinq, dans n'importe quel ordre");
+ok(B.idDeBande(["aaaa", "bbbb", "cccc", "dddd", "eeee"]) !== B.idDeBande(["aaaa", "bbbb", "cccc", "dddd", "ffff"]), "une autre bande, un autre identifiant");
+ok(B.ID_BANDE.test(B.idDeBande(["x1x1", "y2y2"])), "l'identifiant a la bonne forme");
+ok(B.passionCommune([{ s: "rire", le: 1, th: "humour" }, { s: "duel", le: 2, th: "foot" }, { s: "rire", le: 3, th: "humour" }]) === "humour", "la passion commune : le thème qui revient le plus");
+ok(B.etiquetteValide("Le blagueur") && !B.etiquetteValide("Le roi"), "l'étiquette du générique : seulement dans la liste");
+
+console.log("· les phrases");
+const toutes = [];
+for (const s of Object.keys(B.GESTES_CHALEUR)) for (const deMoi of [true, false]) {
+  const floue = B.phraseGeste(s, null, deMoi);
+  toutes.push(floue, B.phraseGeste(s, "Fabiano", deMoi));
+  ok(!/Fabiano/.test(floue), `${s} (${deMoi ? "de moi" : "de l'autre"}), floue : sans prénom — « ${floue} »`);
+}
+for (const n of [[], [{ niveau: 1 }], [{ niveau: 2 }], [{ niveau: 3, prenom: "Léa" }], [3, 3, 3, 3].map((niveau) => ({ niveau })), [{ niveau: 3 }, { niveau: 3 }, { niveau: 3 }]]) {
+  const a = B.appelDuBarometre(n);
+  toutes.push(a.cta, a.sous);
+}
+toutes.push(...Object.values(B.PHRASES_BAROMETRE).flatMap((x) => (typeof x === "string" ? [x] : Array.isArray(x) ? x : Object.values(x))));
+ok(!toutes.some((t) => /exemple/i.test(t)), "jamais le mot interdit");
+ok(!toutes.filter((t) => !t.startsWith("/")).some((t) => /[0-9]/.test(t)), "jamais de chiffre à l'écran");
+ok(B.appelDuBarometre([{ niveau: 3, prenom: "Léa" }]).sous.includes("Léa"), "« Léa sort du brouillard » : le prénom révélé est dit");
+
+console.log(echecs ? `\n${echecs} échec(s).` : "\nTout est bon.");
+process.exit(echecs ? 1 : 0);

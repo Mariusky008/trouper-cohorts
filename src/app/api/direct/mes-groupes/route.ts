@@ -31,7 +31,9 @@
 // POST { action: "accueil-partant", groupe, q }    → { accueils, invite? } : au deuxième partant, il est invité
 // POST { action: "quitter-groupe", groupe }        → { ok }
 // POST { action: "signaler-groupe", groupe, q, motif?, message? } → { caches } : je ne vois plus ses messages
+// 🌡️ (lot L4, `bande-serveur.ts`) GET `?barometre=1` → { barometre } : mon baromètre ClikMe (à part : il ne ralentit pas le reste)
 import { NextResponse } from "next/server";
+import { monBarometre } from "@/lib/direct/bande-serveur";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
 import { maisonDeMoi, mesDemandes, mesInvitations, seancesDesProches } from "@/lib/direct/salons-ouverts-serveur";
@@ -52,6 +54,10 @@ export async function GET(request: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
   if (!moi) return NextResponse.json(SANS_COMPTE, { status: 401, headers: sansCache });
+  if (new URL(request.url).searchParams.get("barometre")) {
+    const barometre = await monBarometre(supabase, moi).catch(() => null);
+    return NextResponse.json(barometre ? { ok: true, barometre } : { error: "Le baromètre ne répond pas pour l’instant." }, { status: barometre ? 200 : 503, headers: sansCache });
+  }
   const groupe = new URL(request.url).searchParams.get("groupe");
   if (groupe && new URL(request.url).searchParams.get("journal")) {
     const r = await journalDuGroupe(supabase, moi, groupe);
