@@ -11,7 +11,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MENTIONS_DUEL, lienDebat, type CoteDuel, type DuelVu, type SalleDuel, type SpectateurDuel } from "@/lib/direct/duel-eclair";
-import { PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, etaientLa, ouEnEst, plansDeLEpisode, texteDeLaCarte, titreDeLEpisode, type DebatTermine, type GroupeEpisodes } from "@/lib/direct/episode-duel";
+import { PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, dureeDuTour, etaientLa, ouEnEst, plansDeLEpisode, texteDeLaCarte, titreDeLEpisode, type DebatTermine, type GroupeEpisodes } from "@/lib/direct/episode-duel";
+import { PHRASES_MOMENTS as PM, type Montage, type PhraseVue } from "@/lib/direct/moments-duel";
 import { minuteFrise } from "@/lib/direct/frise";
 import { fabriquerLaVideo, formatVideo, partageDe } from "./video-episode";
 import { PHRASES_DUEL_DIRECT as PDD } from "@/lib/direct/duel-direct";
@@ -299,6 +300,91 @@ function PartageEpisode({ duel, salle, onFermer }: { duel: DuelVu; salle: SalleD
   );
 }
 
+/**
+ * ✨ (lot L3) « 🎬 Votre épisode se fait tout seul » : les phrases du débat, ce que la salle a fait à chacune (🚶 ❤️, à la
+ * seconde), les trois gardées qui s'allument et tombent dans l'épisode. Une fois par téléphone ; un toucher la passe.
+ */
+function Fabrication({ duel, montage, duree, silhouettes, onFini }: { duel: DuelVu; montage: Montage; duree: number; silhouettes?: { a: boolean; b: boolean }; onFini: () => void }) {
+  const [ms, setMs] = useState(0);
+  const fin = useRef(onFini);
+  useEffect(() => {
+    fin.current = onFini;
+  });
+  const n = montage.phrases.length;
+  const T = { rx: 500, parPhrase: 320, parMoment: 520, apres: 1100 };
+  const debutMoments = T.rx + n * T.parPhrase + 300;
+  const total = debutMoments + montage.moments.length * T.parMoment + T.apres;
+  useEffect(() => {
+    const t0 = performance.now();
+    let id = 0;
+    const tic = () => {
+      const x = performance.now() - t0;
+      setMs(x);
+      if (x >= total) return fin.current();
+      id = requestAnimationFrame(tic);
+    };
+    id = requestAnimationFrame(tic);
+    return () => cancelAnimationFrame(id);
+  }, [total]);
+  const tourB = duel.tours.find((x) => x.de === "b");
+  const decalage = (c: CoteDuel) => (c === "a" && tourB ? dureeDuTour(tourB) : 0);
+  const debat = duel.tours.reduce((t, x) => t + dureeDuTour(x), 0);
+  const joueur = (c: CoteDuel) => (c === "a" ? duel.a : duel.b!);
+  const allume = (i: number) => {
+    const k = montage.moments.indexOf(i);
+    return k >= 0 && ms >= debutMoments + k * T.parMoment ? k + 1 : 0;
+  };
+  return (
+    <div className="ep-fab" role="status" data-fabrication-episode>
+      <span className="ep-fab-titre">{PM.garde}</span>
+      <small className="ep-fab-sous">{PM.debat(minuteFrise(Math.round(debat)))}</small>
+      <ol className="ep-fab-lignes">
+        {montage.phrases.map((x, i) => {
+          const k = allume(i);
+          const tour = duel.tours.find((y) => y.de === x.de);
+          const texte = x.arme === "preuve" ? P.preuve(joueur(x.de).prenom, tour?.t ?? 0) : x.arme === "pancarte" ? (tour?.texte ?? "") : (x.texte ?? "🎙");
+          return (
+            <li key={i} className={k ? "garde" : ""} data-phrase-montage={i} data-gardee={k || undefined} style={{ animationDelay: `${i * 0.06}s` }}>
+              <span className="ep-fab-t">{minuteFrise(Math.round(decalage(x.de) + x.a))}</span>
+              <Tete src={joueur(x.de).figurine} prenom={joueur(x.de).prenom} taille={24} silhouette={silhouettes?.[x.de]} />
+              <span className="ep-fab-arme">{x.arme === "voix" ? "🎙" : x.arme === "pancarte" ? "🪧" : "⏪"}</span>
+              <q>{texte}</q>
+              <span className="ep-fab-rx" aria-hidden="true">
+                {x.rx.map((r, j) => (
+                  <i key={j} className={ms >= T.rx + i * T.parPhrase + j * 90 ? "vu" : ""}>
+                    {r.quoi === "passe" ? "🚶" : "❤️"}
+                  </i>
+                ))}
+              </span>
+              {k ? <b className="ep-fab-n">{k}</b> : null}
+            </li>
+          );
+        })}
+      </ol>
+      <span className={`ep-fab-coupe${ms >= debutMoments ? " vu" : ""}`}>{PM.coupe}</span>
+      <div className="ep-fab-bac">
+        <b>
+          {PM.episode}
+          <small>{PM.toutSeul(minuteFrise(Math.round(duree)))}</small>
+        </b>
+        {montage.moments.map((i, k) => {
+          const x = montage.phrases[i];
+          return (
+            <span key={i} className={allume(i) ? "vu" : ""} data-bac-moment={k + 1}>
+              <i>{k + 1}</i>
+              {x ? <Tete src={joueur(x.de).figurine} prenom={joueur(x.de).prenom} taille={30} silhouette={silhouettes?.[x.de]} /> : null}
+            </span>
+          );
+        })}
+      </div>
+      <p className="ep-fab-juge">{PM.juge}</p>
+      <button type="button" className="ep-fab-passer" data-passer-fabrication onClick={() => fin.current()}>
+        {PM.passer}
+      </button>
+    </div>
+  );
+}
+
 export function EpisodeDuel({ duel, salle, silhouettes, onFermer }: { duel: DuelVu; salle: SalleDuel; silhouettes?: { a: boolean; b: boolean }; onFermer: () => void }) {
   const plans = plansDeLEpisode(duel, salle);
   const total = plans.reduce((n, p) => n + p.duree, 0);
@@ -308,6 +394,16 @@ export function EpisodeDuel({ duel, salle, silhouettes, onFermer }: { duel: Duel
   const [monte, setMonte] = useState(false);
   const [partage, setPartage] = useState(false);
   useEffect(() => setMonte(true), []);
+  // ✨ (lot L3) la première fois sur ce téléphone : « Votre épisode se fait tout seul », les phrases, les moments gardés
+  const nMoments = plans.filter((x) => x.cle === "moment").length;
+  const [fabrique, setFabrique] = useState(() => {
+    if (!nMoments || typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+    try {
+      return !window.localStorage.getItem(`clikme-montage:${duel.id}`);
+    } catch {
+      return false;
+    }
+  });
 
   // (l'horloge : elle avance toute seule jusqu'à la fin ; « Revoir » et un toucher la déplacent et la relancent)
   const [lance, setLance] = useState(0);
@@ -332,19 +428,41 @@ export function EpisodeDuel({ duel, salle, silhouettes, onFermer }: { duel: Duel
 
   const { i, part, fini } = ouEnEst(plans, t);
   const plan = plans[i];
-  const tour = plan?.cle === "tour" ? duel.tours.find((x) => x.de === plan.de) : undefined;
+  const tour = plan?.cle === "tour" || plan?.cle === "moment" ? duel.tours.find((x) => x.de === plan.de) : undefined;
+  const phrase: PhraseVue | undefined = plan?.cle === "moment" && plan.i !== undefined ? salle.montage?.phrases[plan.i] : undefined;
   const joueur = (c: CoteDuel) => (c === "a" ? duel.a : duel.b!);
 
-  // 🎙 la vraie voix du tour : jouée en entier au début de son plan (arrêtée en le quittant)
-  const sonDuPlan = tour?.arme === "voix" && tour.son ? `${i}:${tour.son}` : "";
+  // 🎙 la vraie voix du tour : jouée en entier au début de son plan (arrêtée en le quittant) ; ✨ d'un moment, sa phrase
+  // seule — de sa fenêtre, qui tombe entre deux phrases (jamais au milieu)
+  const sonDuPlan = !fabrique && tour?.arme === "voix" && tour.son ? `${i}:${tour.son}` : "";
   useEffect(() => {
     son.current?.pause();
     son.current = null;
     if (!sonDuPlan || !tour?.son) return;
     const a = new Audio(tour.son);
     son.current = a;
+    let garde = 0;
+    if (phrase) {
+      const debut = phrase.a;
+      const fin = phrase.b;
+      // (avant le chargement, certains téléphones refusent : la position se reprend dès qu'il est là)
+      try {
+        a.currentTime = debut;
+      } catch {
+        /* (reprise au chargement) */
+      }
+      a.addEventListener("loadedmetadata", () => {
+        if (a.currentTime < debut - 0.05) a.currentTime = debut;
+      });
+      garde = window.setInterval(() => {
+        if (a.currentTime >= fin) a.pause();
+      }, 40);
+    }
     void a.play().catch(() => undefined);
-    return () => a.pause();
+    return () => {
+      window.clearInterval(garde);
+      a.pause();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sonDuPlan]);
   useEffect(() => () => son.current?.pause(), []);
@@ -446,6 +564,38 @@ export function EpisodeDuel({ duel, salle, silhouettes, onFermer }: { duel: Duel
           </div>
         )}
 
+        {plan?.cle === "moment" && phrase && tour && plan.de && (
+          <div className="ep-plan ep-centre" data-plan-moment={plan.n} data-plan-de={plan.de} data-arme={phrase.arme}>
+            <span className="ep-mtag" data-moment-episode={plan.n}>
+              {PM.moment(plan.n ?? 1, nMoments)}
+            </span>
+            <span className="ep-qui">{`${phrase.arme === "voix" ? "🎙" : phrase.arme === "pancarte" ? "🪧" : "⏪"} ${joueur(plan.de).prenom} · ${camp(plan.de).e} ${camp(plan.de).texte}`}</span>
+            {phrase.arme === "pancarte" && (
+              <div className="ep-pancarte" data-pancarte-episode>
+                <p>{tour.texte}</p>
+                <i aria-hidden="true" />
+              </div>
+            )}
+            <Tete src={joueur(plan.de).figurine} prenom={joueur(plan.de).prenom} taille={phrase.arme === "pancarte" ? 84 : 140} classe={phrase.arme === "voix" ? "parle" : ""} silhouette={silhouettes?.[plan.de]} />
+            {phrase.arme === "voix" && phrase.texte && (
+              <p className="ep-sous-titres" data-sous-titres-episode>
+                {phrase.texte}
+              </p>
+            )}
+            {phrase.arme === "preuve" && <p className="ep-sous-titres">{P.preuve(joueur(plan.de).prenom, tour.t ?? 0)}</p>}
+            {phrase.rx.length > 0 && (
+              <div className="ep-rx" data-reactions-moment>
+                {phrase.rx.map((x, k) => (
+                  <span key={k} style={{ animationDelay: `${0.4 + k * 0.35}s` }}>
+                    <Tete src={x.figurine} prenom={x.prenom} taille={22} />
+                    {x.quoi === "passe" ? PM.passeChez(x.prenom, joueur(x.vers ?? phrase.de).prenom) : PM.coeurA(x.prenom, joueur(x.vers ?? phrase.de).prenom)}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {plan?.cle === "salle" && (
           <div className="ep-plan" data-plan-salle style={{ "--penche": String(salle.penche) } as React.CSSProperties}>
             <div className="ep-lumiere" aria-hidden="true" />
@@ -487,6 +637,23 @@ export function EpisodeDuel({ duel, salle, silhouettes, onFermer }: { duel: Duel
             </div>
             <p className="ep-main">{P.tribune}</p>
           </div>
+        )}
+        {fabrique && salle.montage && (
+          <Fabrication
+            duel={duel}
+            montage={salle.montage}
+            duree={total}
+            silhouettes={silhouettes}
+            onFini={() => {
+              try {
+                window.localStorage.setItem(`clikme-montage:${duel.id}`, "1");
+              } catch {
+                /* (sans mémoire : elle reviendra) */
+              }
+              setFabrique(false);
+              aller(0);
+            }}
+          />
         )}
       </div>
       <div className="ep-bas">
@@ -573,7 +740,34 @@ const STYLES_EPISODE = `
 .ep-rose{border:0;background:#ff2e9a;color:#fff}
 .ep-second{border:1px solid rgba(255,196,140,.14);background:#261b16;color:#fff4e6}
 .ep-fermer-partage{border:0;background:transparent;color:rgba(255,255,255,.7);font:inherit;font-size:13px;text-decoration:underline;padding:8px;cursor:pointer}
+.ep-mtag{padding:5px 12px;border-radius:999px;background:#f5a23a;color:#120c09;font-weight:900;font-size:13px}
+.ep-rx{display:flex;flex-direction:column;align-items:center;gap:6px}
+.ep-rx span{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#261b16;font-weight:700;font-size:13px;opacity:0;animation:ep-entre .4s ease-out forwards}
+.ep-fab{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:16px 12px 14px;box-sizing:border-box;background:#120c09;text-align:left;overflow:hidden}
+.ep-fab-titre{align-self:center;padding:6px 12px;border-radius:999px;border:1px solid #f5a23a;background:#1c1411;font-weight:800;font-size:13px}
+.ep-fab-sous{align-self:center;color:#cdb8a4;font-size:12px;font-weight:700;text-align:center}
+.ep-fab-lignes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;overflow:hidden}
+.ep-fab-lignes li{position:relative;display:flex;align-items:center;gap:7px;padding:7px 9px;min-height:50px;border-radius:14px;background:#1c1411;border:1.5px solid rgba(255,196,140,.14);transition:border-color .3s,background .3s,opacity .3s;animation:ep-entre .35s ease-out both}
+.ep-fab-lignes li.garde{border-color:#f5a23a;background:linear-gradient(90deg,rgba(245,162,58,.2),rgba(245,162,58,.05))}
+.ep-fab-t{flex:none;width:30px;font-size:10.5px;font-weight:800;color:#cdb8a4;text-align:center}
+.ep-fab-arme{flex:none;font-size:14px}
+.ep-fab-lignes q{flex:1;min-width:0;font-size:12.5px;font-weight:700;line-height:1.25;quotes:"« " " »";display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ep-fab-rx{flex:none;width:52px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:1px}
+.ep-fab-rx i{font-style:normal;font-size:14px;opacity:0;transform:scale(.3);transition:opacity .25s,transform .3s cubic-bezier(.3,1.8,.5,1)}
+.ep-fab-rx i.vu{opacity:1;transform:none}
+.ep-fab-n{position:absolute;left:-5px;top:-7px;width:20px;height:20px;border-radius:50%;background:#f5a23a;color:#120c09;font-size:12px;font-weight:900;display:grid;place-items:center;animation:ep-pop .3s cubic-bezier(.3,1.8,.5,1)}
+.ep-fab-coupe{align-self:center;padding:5px 11px;border-radius:999px;border:1px solid #f5a23a;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s}
+.ep-fab-coupe.vu{opacity:1}
+.ep-fab-bac{display:flex;align-items:center;gap:8px;padding:10px;border-radius:18px;border:2px dashed rgba(245,162,58,.55)}
+.ep-fab-bac>b{flex:none;width:84px;font-size:13px;line-height:1.2}
+.ep-fab-bac>b small{display:block;font-size:11px;color:#cdb8a4;font-weight:600}
+.ep-fab-bac>span{position:relative;flex:1;height:58px;border-radius:12px;border:1px solid rgba(255,196,140,.14);background:rgba(255,255,255,.04);display:grid;place-items:center;opacity:.35;transform:translateY(-12px) scale(.85);transition:all .4s cubic-bezier(.3,1.5,.5,1)}
+.ep-fab-bac>span.vu{opacity:1;transform:none;border-color:#f5a23a;background:linear-gradient(160deg,#2b1630,#3a1a12)}
+.ep-fab-bac>span i{position:absolute;left:6px;top:2px;font-style:normal;font-weight:900;color:#f5a23a;font-size:13px}
+.ep-fab-juge{margin:0;text-align:center;font-size:11.5px;color:#cdb8a4}
+.ep-fab-passer{align-self:center;margin-top:auto;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,196,140,.14);background:#1c1411;color:#fff4e6;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+@keyframes ep-pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
 @keyframes ep-entre{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes ep-parle{to{transform:scale(1.04)}}
-@media (prefers-reduced-motion:reduce){.ep-plan,.ep-passages span,.ep-tete.parle{animation:none}}
+@media (prefers-reduced-motion:reduce){.ep-plan,.ep-passages span,.ep-tete.parle,.ep-rx span{animation:none;opacity:1}}
 `;

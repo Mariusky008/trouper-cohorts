@@ -871,3 +871,58 @@ scène** (elle remplace la feuille du bas, `SceneDuel`, retirée) :
 - `scripts/navigateur/duel-eclair.mjs`, refait pour la scène dans la salle : Sam lance, la scène s'ouvre dans la salle ; le
   lien de Léa, l'entrée « Sam ⚔️ Léa », sa pancarte qui se lève ; Sam rouvre, la pancarte de Léa se rejoue, il joue sa voix ;
   Tom choisit, traverse, donne un ❤️ et une mention ; le duel d'hier, le verdict de 21 h par-dessus la scène, l'épisode.
+
+## 24. L'épisode des meilleurs moments (lot L3 de `suite.md`, 5 décembre 2026)
+
+Décision 3 de `suite.md` : « Pas de montage » — ClikMe garde les trois moments du débat où la salle a le plus réagi, et en
+fait l'épisode. Maquette validée par le propriétaire le 5 décembre 2026 (« Parfait »),
+https://claude.ai/artifact/EJLjg6fvJLfgCxpFR7qBx1 (la scène « Vu par Elodie, juste après le duel »). La logique pure est
+dans `src/lib/direct/moments-duel.ts` ; l'écran, dans `episode-duel.tsx`.
+
+**Les phrases du débat** :
+- une pancarte, une preuve : une phrase ;
+- une voix : ses phrases, telles que sa transcription les a horodatées (les segments de Whisper, déjà demandés pour les
+  sous-titres ; `TourDuel.phrases`, gardées au moment où le tour est joué), recollées jusqu'à une fin de phrase (. ! ? …) :
+  **une voix n'est jamais coupée au milieu d'une phrase**. Chaque phrase se joue de sa fenêtre : 0,2 s avant elle, 0,4 s
+  après, sans mordre sur la voisine (les fenêtres se touchent dans le silence entre deux phrases) ;
+- une voix sans transcription (pas de service, plus de place ce jour-là, ou un tour joué avant le 5 décembre) reste une
+  seule phrase.
+
+**Ce que la salle y a fait, à la seconde** : quand un spectateur traverse (🚶) ou donne un ❤️ pendant un tour, son
+téléphone envoie le tour regardé et la seconde de son passage (`moment: { de, s }` avec `duel-bouger`) ; relue sans
+confiance, sinon, en direct, la seconde du tour qui passe pour tout le monde ; rien en dehors d'un tour. Elle est gardée
+dans sa place de la salle (`rx`, 24 au plus). Une réaction compte pour la phrase dite une seconde avant elle. Les gestes
+des joueurs ne comptent pas.
+
+> Écart avec la maquette, à savoir : pendant un duel, la salle n'a pas de barre « Réagis » (la scène du lot L2, validée) ;
+> les moments se choisissent donc sur les traversées et les ❤️, pas sur des 😂. Si le propriétaire veut les réactions,
+> il faudra une rangée « Réagis » pour la salle pendant les tours (une maquette d'abord).
+
+**Les trois moments** : les phrases où le plus de gens ont réagi (une personne compte une fois par phrase), **au moins
+une de chaque joueur**, dans l'ordre du débat. Rien n'est jugé : jamais une IA qui note les arguments. Si le débat n'a pas
+plus de trois phrases, ou si la salle a fait moins de trois réactions, pas de moments : l'épisode garde les deux tours
+entiers, comme avant. Calculé à la lecture, après le verdict (`SalleDuel.montage`), sans rien écrire.
+
+**L'épisode** : le générique, le passage disputé, puis « ✨ Moment 1/3 » … à la place des deux tours — la phrase entière,
+sous-titrée, la voix jouée de sa fenêtre seulement, et ce que la salle y a fait (« 🚶 Kilian passe chez Elodie », « ❤️
+Aurelia · à Elodie ») ; puis la salle qui bascule et le verdict. Un moment dure sa fenêtre et une respiration (1 s) ; une
+pancarte, 6 s ; une preuve, 4 s. La vidéo verticale qui part (E5) joue les mêmes moments, la voix de chacun coupée à sa
+fenêtre (`start(quand, depuis, durée)`).
+
+**La fabrication**, la première fois qu'on ouvre l'épisode sur un téléphone (et jamais si on a demandé moins
+d'animations) : « ✨ ClikMe garde les 3 meilleurs moments », « Le débat · 0:19 · ce que la salle a fait, à la seconde »,
+les phrases et leurs 🚶 ❤️ qui apparaissent, les trois gardées qui s'allument et tombent dans « 🎬 L'épisode · 0:32 · il
+se fait tout seul », « ✂️ Coupé entre deux phrases, jamais au milieu », « Rien n'est jugé : seulement ce que la salle a
+fait. » ; environ 5 s, « Passer » à tout moment. Ensuite l'épisode s'ouvre direct.
+
+**Hors de ClikMe** (la page du lien, `/debat/…`, et la vidéo qui part) : les règles d'E4 à E6 restent — ce que la salle
+a fait sans nom ni visage (« 🚶 passe chez Fabiano », une silhouette), un joueur sans accord en silhouette, sans sa voix.
+
+**Les essais** :
+- `scripts/verifier-episode-duel.mjs` : les phrases d'une transcription (recollées, bornées, 12 au plus), les fenêtres qui
+  ne mordent jamais sur la voisine, la phrase d'une réaction, les trois moments (au moins un de chaque joueur, une personne
+  une fois, trop peu de réactions, pas plus de trois phrases), les plans et leurs durées, les phrases à l'écran ;
+- `scripts/navigateur/episode-moments.mjs` : pendant un duel en direct, les gestes de Teddy gardent leur seconde (celle
+  de son téléphone, sinon celle du tour qui passe ; ceux d'un joueur ne comptent pas) ; le débat d'hier par le lien, sans
+  compte : la fabrication une fois, « ✨ Moment 1/3 » … chacun sa phrase, sa voix partie de sa fenêtre (3,7 s, 0 s, 4,4 s),
+  ce que la salle y a fait sans nom.

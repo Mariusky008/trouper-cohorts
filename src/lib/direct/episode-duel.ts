@@ -12,14 +12,19 @@
  * - celui qui n'a pas donné son accord apparaît en silhouette, sans sa voix, ses sous-titres gardés (lot E4) ;
  * - dans le fil, la carte « ⚔️ Débat terminé » arrive le lendemain chez ceux qui ont vu la vidéo (lot E2).
  *
+ * ✨ Lot L3 (maquette validée le 5 décembre 2026, https://claude.ai/artifact/EJLjg6fvJLfgCxpFR7qBx1) : quand la salle a
+ * assez réagi, les deux tours laissent la place aux **trois meilleurs moments** (`moments-duel.ts`) — chacun sa phrase
+ * entière, jamais coupée. Sinon, les tours entiers, comme avant.
+ *
  * Pur, partagé, essayé par `scripts/verifier-episode-duel.mjs`.
  */
 import { minuteFrise } from "./frise";
 import type { CoteDuel, DuelVu, SalleDuel, TourDuel } from "./duel-eclair";
+import type { PhraseDuel } from "./moments-duel";
 
-export type CleePlan = "generique" | "passage" | "tour" | "salle" | "verdict";
-/** Un plan de l'épisode, et sa durée (secondes). `de` : le joueur du tour. */
-export type PlanEpisode = { cle: CleePlan; duree: number; de?: CoteDuel };
+export type CleePlan = "generique" | "passage" | "tour" | "moment" | "salle" | "verdict";
+/** Un plan de l'épisode, et sa durée (secondes). `de` : le joueur du tour ; ✨ un moment : sa phrase (`i`), son rang (`n`). */
+export type PlanEpisode = { cle: CleePlan; duree: number; de?: CoteDuel; i?: number; n?: number };
 
 export const EPISODE = {
   generique: 3,
@@ -43,20 +48,32 @@ export function dureeDuTour(t: Pick<TourDuel, "arme" | "duree">): number {
   return t.arme === "pancarte" ? EPISODE.pancarte : EPISODE.preuve;
 }
 
+/** ✨ (lot L3) La durée d'un moment : sa phrase entière et une respiration ; une pancarte ou une preuve, comme leur tour. */
+export function dureeDuMoment(p: Pick<PhraseDuel, "arme" | "a" | "b">): number {
+  if (p.arme === "voix") return Math.max(0.5, p.b - p.a) + EPISODE.apresVoix;
+  return p.arme === "pancarte" ? EPISODE.pancarte : EPISODE.preuve;
+}
+
 /**
  * Les plans d'un épisode, dans l'ordre ; rien si le duel n'a pas d'épisode (pas encore ses deux tours, ou pas encore son
- * verdict de 21 h).
+ * verdict de 21 h). ✨ Avec ses meilleurs moments quand la salle en a fait (sinon les deux tours entiers).
  */
-export function plansDeLEpisode(d: Pick<DuelVu, "t" | "tours" | "b">, s: Pick<SalleDuel, "resultat"> | null | undefined): PlanEpisode[] {
+export function plansDeLEpisode(d: Pick<DuelVu, "t" | "tours" | "b">, s: Pick<SalleDuel, "resultat" | "montage"> | null | undefined): PlanEpisode[] {
   const b = d.tours.find((x) => x.de === "b");
   const a = d.tours.find((x) => x.de === "a");
   if (!d.b || !a || !b || !s?.resultat) return [];
+  const m = s.montage;
+  const moments = m ? m.moments.filter((i) => m.phrases[i]) : [];
   return [
     { cle: "generique", duree: EPISODE.generique },
     ...(d.t !== null ? [{ cle: "passage" as const, duree: EPISODE.passage }] : []),
-    // (celui qui a été défié joue d'abord)
-    { cle: "tour", duree: dureeDuTour(b), de: "b" },
-    { cle: "tour", duree: dureeDuTour(a), de: "a" },
+    // (celui qui a été défié joue d'abord ; ✨ ou ses meilleurs moments, dans l'ordre du débat)
+    ...(m && moments.length
+      ? moments.map((i, k): PlanEpisode => ({ cle: "moment", duree: dureeDuMoment(m.phrases[i]), de: m.phrases[i].de, i, n: k + 1 }))
+      : ([
+          { cle: "tour", duree: dureeDuTour(b), de: "b" },
+          { cle: "tour", duree: dureeDuTour(a), de: "a" },
+        ] as PlanEpisode[])),
     { cle: "salle", duree: EPISODE.salle },
     { cle: "verdict", duree: EPISODE.verdict },
   ];

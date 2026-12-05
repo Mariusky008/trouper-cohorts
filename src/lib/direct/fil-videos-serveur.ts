@@ -590,7 +590,7 @@ export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "advers
   if (quoi === "direct") return duelEnDirect(supabase, m, v.id, qui, p.duel, new Set(caches), p.regarde !== false, maintenant);
   if (await exclusion(supabase, q, maintenant)) return { error: PHRASES_SALONS.exclu, statut: 403 };
   if (quoi === "bouger") {
-    const r = await bougerDansLaSalle(supabase, m, v.id, qui, { id: p.duel, cote: p.cote, coeur: p.coeur, mention: p.mention, pour: p.pour }, new Set(caches), maintenant);
+    const r = await bougerDansLaSalle(supabase, m, v.id, qui, { id: p.duel, cote: p.cote, coeur: p.coeur, mention: p.mention, pour: p.pour, moment: p.moment }, new Set(caches), maintenant);
     if (r.enDirect) await annoncer(p.duel, "bouge");
     return r;
   }
