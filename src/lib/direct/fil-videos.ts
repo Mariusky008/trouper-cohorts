@@ -131,6 +131,8 @@ export type EvenementFil = { id: string; cle: string; prenom: string; figurine: 
   | { sorte: "reaction"; reaction: CleReaction; /** (🛋️ lot L1) la seconde de la vidéo où il a réagi */ t?: number }
   | { sorte: "mot"; texte: string }
   | { sorte: "geste"; geste: CleGeste; a: string; aPrenom: string; /** le geste est pour moi */ aMoi?: true }
+  /** ⚔️ (lot L2) un duel en direct dans la salle : le défi, l'acceptation, un tour, une traversée ou un ❤️ (on relit le duel) */
+  | { sorte: "duel"; duel: string; quoi: string }
 );
 
 /**
@@ -178,6 +180,8 @@ export type SalleVue = {
   maintenant: number;
   /** 🎮 (lot FV9) le jeu en cours dans la salle (les jeux des salons : 🙋 « Qui est d'accord ? », 🎯 « Je te mets au défi ») */
   jeu?: JeuVu | null;
+  /** ⚔️ (lot L2) un duel en direct dans la salle (sa dernière annonce, ces deux dernières minutes) : son identifiant */
+  duelDirect?: string;
 };
 
 /** « 🔴 12 en direct » : tous ceux qui la regardent en ce moment (soi exclu). */
