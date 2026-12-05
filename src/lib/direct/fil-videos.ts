@@ -128,7 +128,7 @@ export const FIL_PRESENCE = {
 export type PresentFil = { cle: string; prenom: string; figurine: string | null; proche: boolean };
 /** Ce qui vient de se passer dans la salle : une réaction, un mot, ou (🪪 lot FV7) un geste vers quelqu'un. */
 export type EvenementFil = { id: string; cle: string; prenom: string; figurine: string | null; proche: boolean; le: number } & (
-  | { sorte: "reaction"; reaction: CleReaction }
+  | { sorte: "reaction"; reaction: CleReaction; /** (🛋️ lot L1) la seconde de la vidéo où il a réagi */ t?: number }
   | { sorte: "mot"; texte: string }
   | { sorte: "geste"; geste: CleGeste; a: string; aPrenom: string; /** le geste est pour moi */ aMoi?: true }
 );

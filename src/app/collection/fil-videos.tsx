@@ -50,6 +50,7 @@ import { DiscussionVideoEcran, accordDonne, donnerAccord } from "./discussion-vi
 import { ReactionsDuMoment } from "./reactions-du-moment";
 import { PHRASES_PROCHES_ONT_AIME as PPA } from "@/lib/direct/fil-videos";
 import { GrandMoment } from "@/app/univers/salons/grand-moment";
+import { PHRASES_SALLE_VIVANTE as PSV, SALLE_VIVANTE, divise as diviseAutour, memeMoment as memeMomentQue, opposees, type ReactionVue } from "@/lib/direct/salle-vivante";
 import { GRAND_MOMENT, momentDeReaction, motDuMoment, type Moment } from "@/lib/direct/grands-moments";
 import { FigurineVivanteVue } from "@/app/univers/visage/figurine-vivante";
 import type { FigurineVivante } from "@/lib/direct/expressions-figurine";
@@ -1065,7 +1066,20 @@ function CarteRdv({ p, confirmer }: { p: PropositionGroupe; confirmer: (id: stri
 
 type Pop = { k: number; prenom: string; figurine: string | null; e: string; direct?: boolean };
 /** Mon grand moment ; 🛋️ (lot FV6) salle ouverte : il part de mon fauteuil et prend la scène de la salle (sa taille, ma place) */
-type MomentToi = { id: string; cle: string; salle?: { L: number; H: number; /** (lot FV8) sa scène, posée à cette hauteur dans la salle */ haut: number; de: { x: number; y: number; h: number } } };
+type MomentToi = {
+  id: string;
+  cle: string;
+  salle?: { L: number; H: number; /** (lot FV8) sa scène, posée à cette hauteur dans la salle */ haut: number; de: { x: number; y: number; h: number }; /** 🫶 (lot L1) l'autre, monté avec moi */ deAvec?: { x: number; y: number; h: number } };
+  /** 🫶 (lot L1) au même moment que moi, la même réaction : nous montons ensemble */
+  avec?: { q: string; prenom: string; figurine: string | null };
+  ensemble?: string;
+};
+/** 🛋️ (lot L1) la scène de la salle ouverte (sa taille, sa hauteur), et d'où part chacun */
+type Geometrie = { L: number; H: number; haut: number; de: Record<string, { x: number; y: number; h: number }> };
+/** 🛋️ (lot L1) le grand moment d'un autre (ou de deux, « au même moment »), dans la salle ouverte */
+type SceneAutre = { id: string; cle: string; qui: { q: string; prenom: string; figurine: string | null }[]; geo: Geometrie; ensemble?: string };
+/** ⚡ (lot L1) un passage qui divise, là, maintenant : les deux côtés ; « contre » : ceux d'en face, si j'en suis */
+type Coupe = { k: number; t: number; cote: ReactionVue[]; face: ReactionVue[]; contre: ReactionVue[] };
 type Dit = { k: number; prenom: string; figurine: string | null; texte: string; proche: boolean; moi: boolean; part?: boolean; direct?: boolean };
 let numero = 0;
 
@@ -1307,6 +1321,141 @@ function Carte({
   };
   const [caches, setCaches] = useState<string[]>([]);
 
+  // 🛋️ (lot L1, la salle vivante — `lib/direct/salle-vivante.ts`) les réactions vues (la mienne comprise), le grand moment
+  // d'un autre, la salle qui se tourne vers lui, le fil de lumière, les annonces, « ça divise », les arrivées
+  const vues = useRef<ReactionVue[]>([]);
+  const ouverteRef = useRef(false);
+  const [sceneAutre, setSceneAutre] = useState<SceneAutre | null>(null);
+  const finScene = useRef(0);
+  const derniereScene = useRef(0);
+  const [tournes, setTournes] = useState<{ vers: Record<string, "g" | "d">; non: string[]; k: number } | null>(null);
+  const [lien, setLien] = useState<{ a: string; b: string; k: number } | null>(null);
+  const [annonce, setAnnonce] = useState<{ texte: string; k: number } | null>(null);
+  const [arrivees, setArrivees] = useState<string[]>([]);
+  const [cartouche, setCartouche] = useState<Coupe | null>(null);
+  const [carteCoupe, setCarteCoupe] = useState<Coupe | null>(null);
+  const dernierDivise = useRef(0);
+  const [sauts, setSauts] = useState<Record<string, number>>({});
+  const annoncer = useCallback((texte: string) => {
+    const k = ++numero;
+    setAnnonce({ texte, k });
+    window.setTimeout(() => setAnnonce((x) => (x?.k === k ? null : x)), SALLE_VIVANTE.annonceMs);
+  }, []);
+  const relier = useCallback((a: string, b: string) => {
+    const k = ++numero;
+    setLien({ a, b, k });
+    window.setTimeout(() => setLien((x) => (x?.k === k ? null : x)), SALLE_VIVANTE.lienMs);
+  }, []);
+  /** (la scène de la salle ouverte, et le fauteuil de chacun de ceux-là : sans l'un d'eux à l'écran, rien) */
+  const geometrie = useCallback((qs: string[]): Geometrie | null => {
+    const g = art.current?.querySelector<HTMLElement>(".fv-gradin");
+    if (!g) return null;
+    const rg = g.getBoundingClientRect();
+    if (!(rg.width > 0 && rg.height > 0)) return null;
+    const rps: DOMRect[] = [];
+    for (const q of qs) {
+      const el = g.querySelector<HTMLElement>(`[data-siege="${q}"] .fv-assise`);
+      if (!el) return null;
+      rps.push(el.getBoundingClientRect());
+    }
+    // (🛋️ lot FV8 : sur un ordinateur, la salle est haute et étroite — la scène reste à la mesure de sa largeur, posée
+    // au-dessus des fauteuils)
+    const H = Math.min(rg.height, Math.round(rg.width * 1.25));
+    const bas = Math.max(...rps.map((r) => r.bottom));
+    const haut = Math.max(0, Math.min(rg.height - H, Math.round(bas - rg.top + 16 - H)));
+    return { L: rg.width, H, haut, de: Object.fromEntries(qs.map((q, i) => [q, { x: rps[i].left - rg.left + rps[i].width / 2, y: rps[i].bottom - rg.top - haut, h: rps[i].height }])) };
+  }, []);
+  /** (son grand moment fini : la salle se tourne vers lui ; ceux qui ont réagi à l'opposé, au même moment, font non de la tête) */
+  const tourner = useCallback((vedettes: string[], cle: string, avant: ReactionVue[]) => {
+    const g = art.current?.querySelector<HTMLElement>(".fv-gradin");
+    if (!g) return;
+    const centre = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return r.left + r.width / 2;
+    };
+    const sieges = [...g.querySelectorAll<HTMLElement>("[data-siege]")];
+    const xs = sieges.filter((el) => vedettes.includes(el.dataset.siege ?? "")).map(centre);
+    if (!xs.length) return;
+    const cx = xs.reduce((a, b) => a + b, 0) / xs.length;
+    const vers: Record<string, "g" | "d"> = {};
+    for (const el of sieges) {
+      const q = el.dataset.siege ?? "";
+      if (!q || vedettes.includes(q) || el.classList.contains("vide")) continue;
+      vers[q] = centre(el) < cx ? "d" : "g";
+    }
+    const non = [...new Set(avant.filter((y) => opposees(y.cle, cle)).map((y) => y.q))];
+    const k = ++numero;
+    setTournes({ vers, non, k });
+    window.setTimeout(() => setTournes((x) => (x?.k === k ? null : x)), SALLE_VIVANTE.salleReagitMs);
+  }, []);
+  /** ⚡ (un passage qui divise, autour de cette réaction : la cartouche sur la vidéo ; si j'en suis, la carte du duel) */
+  const verifierDivise = useCallback((r: ReactionVue) => {
+    const maintenant = Date.now();
+    if (maintenant - dernierDivise.current < SALLE_VIVANTE.diviseEcartMs) return;
+    const dv = diviseAutour(
+      vues.current.filter((y) => y !== r),
+      r,
+    );
+    if (!dv) return;
+    dernierDivise.current = maintenant;
+    const contre = dv.cote.some((y) => y.q === "toi") ? dv.face : dv.face.some((y) => y.q === "toi") ? dv.cote : [];
+    const x: Coupe = { k: ++numero, t: dv.t, cote: dv.cote, face: dv.face, contre: contre.filter((y) => y.q !== "toi") };
+    setCartouche(x);
+    window.setTimeout(() => setCartouche((y) => (y?.k === x.k ? null : y)), SALLE_VIVANTE.diviseMs);
+    if (x.contre.length) {
+      setCarteCoupe(x);
+      window.setTimeout(() => setCarteCoupe((y) => (y?.k === x.k ? null : y)), SALLE_VIVANTE.carteDiviseMs);
+    }
+  }, []);
+  /**
+   * 🛋️ (lot L1) une réaction d'un autre, vue dans la salle (en direct, ou d'avant, rejouée à sa seconde) : avec la mienne au
+   * même moment, le fil de lumière et « … a ri avec toi » ; sinon son grand moment, si rien d'autre ne joue ; puis la salle
+   * se tourne vers lui.
+   */
+  const voirReaction = useCallback(
+    (x: Omit<ReactionVue, "recu">) => {
+      const r: ReactionVue = { ...x, recu: Date.now() };
+      const avant = vues.current.filter((y) => r.recu - y.recu <= SALLE_VIVANTE.fraicheMs);
+      vues.current = [...avant, r];
+      if (!ouverteRef.current) return;
+      verifierDivise(r);
+      const mien = memeMomentQue(
+        avant.filter((y) => y.q === "toi"),
+        r,
+      );
+      if (mien) {
+        relier("toi", r.q);
+        annoncer(PSV.memeSeconde(reactionDuFil(r.cle)?.e ?? "", r.cle, r.prenom));
+        return;
+      }
+      const maintenant = Date.now();
+      if (maintenant < finDeMonMoment.current || maintenant < finScene.current || maintenant - derniereScene.current < SALLE_VIVANTE.ecartMomentsMs) return;
+      if (!momentDeReaction(r.cle)) return;
+      const pareil = memeMomentQue(
+        avant.filter((y) => y.q !== "toi"),
+        r,
+      );
+      const duo = pareil ? geometrie([pareil.q, r.q]) : null;
+      const geo = duo ?? geometrie([r.q]);
+      if (!geo) return;
+      const qui = (duo && pareil ? [pareil, r] : [r]).map((y) => ({ q: y.q, prenom: y.prenom, figurine: y.figurine }));
+      const id = `${c.id}-a${++numero}`;
+      setSceneAutre({ id, cle: r.cle, qui, geo, ...(duo ? { ensemble: PSV.auMemeMoment(r.t) } : {}) });
+      finScene.current = maintenant + SALLE_VIVANTE.momentAutreMs;
+      derniereScene.current = maintenant;
+      window.setTimeout(() => {
+        setSceneAutre((y) => (y?.id === id ? null : y));
+        tourner(
+          qui.map((y) => y.q),
+          r.cle,
+          avant,
+        );
+        if (duo && pareil) relier(pareil.q, r.q);
+      }, SALLE_VIVANTE.momentAutreMs);
+    },
+    [c.id, annoncer, relier, geometrie, tourner, verifierDivise],
+  );
+
   // ⏱️ à chaque seconde de la vidéo qui joue : ce qui s'est passé à ce moment-là chez ceux d'avant
   const dernier = useRef<number | null>(null);
   /** (les mots que je viens de dire : déjà sur la vidéo, ils ne repassent qu'au prochain tour de la vidéo) */
@@ -1337,13 +1486,14 @@ function Carte({
             const e = reactionDuFil(r.cle)?.e;
             if (e) pop({ prenom: qui.prenom, figurine: qui.figurine, e });
             montrerTete(qui.cle, r.cle);
+            voirReaction({ q: qui.cle, prenom: qui.prenom, figurine: qui.figurine, cle: r.cle, t: r.t });
           }
       for (const m of x.mots) if (m.t > avant && m.t <= t && !ditsALInstant.current.has(m.id)) dire({ prenom: m.moi ? "Toi" : m.prenom, figurine: m.figurine, texte: m.texte, proche: m.proche, moi: m.moi });
       // (🪧 phase 1, P3 : une pancarte plantée à cette seconde se lève)
       for (const pc of x.pancartes ?? []) if (pc.t > avant && pc.t <= t) lever(pc);
     });
     return () => ecouter(c.id, null);
-  }, [c.id, c.duree, ecouter, pop, dire, montrerTete, lever]);
+  }, [c.id, c.duree, ecouter, pop, dire, montrerTete, lever, voirReaction]);
 
   // 🔴 (lot FV2) ce qui se passe dans la salle, en direct : leurs réactions et leurs mots, tout de suite
   useEffect(() => {
@@ -1354,7 +1504,10 @@ function Carte({
           if (!em) continue;
           pop({ prenom: e.prenom, figurine: e.figurine, e: em, direct: true });
           setEmojis((x) => ({ ...x, [e.cle]: em }));
+          // (🛋️ lot L1 : dans la rangée du fil, sa tête saute avec son émoji)
+          setSauts((x) => ({ ...x, [e.cle]: ++numero }));
           montrerTete(e.cle, e.reaction);
+          voirReaction({ q: e.cle, prenom: e.prenom, figurine: e.figurine, cle: e.reaction, t: e.t ?? secondeDeLApercu(c.id) ?? dernier.current ?? 0 });
         } else if (e.sorte === "geste") {
           // (🪪 lot FV7 : un geste vers quelqu'un de la salle — moi peut-être)
           const g = gesteDuFil(e.geste);
@@ -1372,7 +1525,7 @@ function Carte({
       }
     });
     return () => ecouterSalle(c.id, null);
-  }, [c.id, ecouterSalle, pop, dire, majDetails, montrerGeste, montrerTete]);
+  }, [c.id, ecouterSalle, pop, dire, majDetails, montrerGeste, montrerTete, voirReaction]);
 
   const reagir = async (cle: string) => {
     if (invite) return invite();
@@ -1387,21 +1540,24 @@ function Carte({
       const id = `${c.id}-${++numero}`;
       // (🛋️ lot FV6, le propriétaire : « au lieu que ma figurine prenne la forme de l'animation, j'ai juste un émoticône et
       // l'animation va sur la vidéo » — la salle ouverte, c'est ma figurine, dans son fauteuil, qui prend la scène)
-      const g = ouverte ? art.current?.querySelector<HTMLElement>(".fv-gradin") : null;
-      const place = g?.querySelector<HTMLElement>('[data-siege="toi"] .fv-assise');
-      let salleM: MomentToi["salle"];
-      if (g && place) {
-        const rg = g.getBoundingClientRect();
-        const rp = place.getBoundingClientRect();
-        // (🛋️ lot FV8, le propriétaire : « quand je réagis, la figurine est allongée » — sur un ordinateur, la salle est haute et
-        // étroite : la scène reste à la mesure de sa largeur, posée au-dessus de son fauteuil)
-        if (rg.width > 0 && rg.height > 0) {
-          const H = Math.min(rg.height, Math.round(rg.width * 1.25));
-          const haut = Math.max(0, Math.min(rg.height - H, Math.round(rp.bottom - rg.top + 16 - H)));
-          salleM = { L: rg.width, H, haut, de: { x: rp.left - rg.left + rp.width / 2, y: rp.bottom - rg.top - haut, h: rp.height } };
-        }
-      }
-      setMoment({ id, cle, ...(salleM ? { salle: salleM } : {}) });
+      // (🫶 lot L1 : quelqu'un de la salle a réagi pareil, au même moment — nous montons ensemble ; sa scène à lui s'efface)
+      const pareil = ouverte
+        ? memeMomentQue(
+            vues.current.filter((y) => y.q !== "toi"),
+            { q: "toi", cle, t, recu: Date.now() },
+          )
+        : null;
+      const duo = pareil ? geometrie(["toi", pareil.q]) : null;
+      const geo = ouverte ? (duo ?? geometrie(["toi"])) : null;
+      const salleM: MomentToi["salle"] = geo ? { L: geo.L, H: geo.H, haut: geo.haut, de: geo.de.toi, ...(duo && pareil ? { deAvec: geo.de[pareil.q] } : {}) } : undefined;
+      setSceneAutre(null);
+      finScene.current = 0;
+      setMoment({ id, cle, ...(salleM ? { salle: salleM } : {}), ...(duo && pareil ? { avec: { q: pareil.q, prenom: pareil.prenom, figurine: pareil.figurine }, ensemble: PSV.auMemeMoment(t) } : {}) });
+      if (duo && pareil)
+        window.setTimeout(() => {
+          relier("toi", pareil.q);
+          annoncer(PSV.memeSeconde(r.e, cle, pareil.prenom));
+        }, MON_MOMENT_MS);
       finDeMonMoment.current = Date.now() + MON_MOMENT_MS;
       window.setTimeout(() => setMoment((m) => (m?.id === id ? null : m)), MON_MOMENT_MS);
       // (📤 l'image se prépare tout de suite ; touchée encore, la même — la pastille arrive à la fin du moment, 6 s)
@@ -1417,6 +1573,10 @@ function Carte({
         pastilleMinuteur.current = window.setTimeout(() => setPastille((x) => (x?.n === n ? null : x)), MOMENT_PARTAGE.pastille);
       }, Math.min(GRAND_MOMENT.ms, 2600));
     } else pop({ prenom: "Toi", figurine: moi, e: r.e });
+    // (🛋️ lot L1 : ma réaction compte dans la salle — « ça divise », et « au même moment » pour celles qui suivent)
+    const mienne: ReactionVue = { q: "toi", prenom: P.toi, figurine: moi, cle, t, recu: Date.now() };
+    vues.current = [...vues.current.filter((y) => mienne.recu - y.recu <= SALLE_VIVANTE.fraicheMs), mienne];
+    if (ouverte) verifierDivise(mienne);
     // (🛋️ un habitué de la salle me répond, chacun son tour — seulement la salle ouverte, jamais pendant que j'écris)
     if (ouverte && habitues.length && !texte.trim() && Date.now() - habitueDernier.current >= HABITUES_REGLES.ecartMs) {
       const h = quiRepond(habitues, habitueTour.current++);
@@ -1511,6 +1671,47 @@ function Carte({
   // dépliée, elle prend tout l'écran avec la vidéo ; replier (glisser vers le bas, « Replier ») ramène au fil
   const dedans = Boolean(salle?.moi);
   const ouverte = deplie && dedans && plein;
+  useEffect(() => {
+    ouverteRef.current = ouverte;
+    if (ouverte) return;
+    setSceneAutre(null);
+    setCartouche(null);
+    setCarteCoupe(null);
+  }, [ouverte]);
+  // 👋 (lot L1) une arrivée se voit : « Aurelia vient d'entrer dans la salle », sa figurine se pose dans son fauteuil
+  const dejaDedans = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!ouverte || !salle) {
+      dejaDedans.current = null;
+      return;
+    }
+    const ici = salle.dedans.filter((x) => !caches.includes(x.cle));
+    const avant = dejaDedans.current;
+    dejaDedans.current = new Set(ici.map((x) => x.cle));
+    if (!avant) return;
+    const neufs = ici.filter((x) => !avant.has(x.cle));
+    if (!neufs.length) return;
+    annoncer(PSV.arrive(neufs[0].prenom));
+    setArrivees(neufs.map((x) => x.cle));
+    const t = window.setTimeout(() => setArrivees([]), SALLE_VIVANTE.arriveeMs);
+    return () => window.clearTimeout(t);
+  }, [ouverte, salle, caches, annoncer]);
+  /** ＋ (lot L1) inviter quelqu'un dans la salle : le lien de la vidéo (le partage du téléphone, sinon copié) */
+  const inviter = async () => {
+    const url = `${window.location.origin}${lienDiscussion(c.id)}`;
+    const texte = PSV.invitation(c.titre);
+    try {
+      if (navigator.share) return void (await navigator.share({ title: "ClikMe", text: texte, url }));
+    } catch (e) {
+      if ((e as Error)?.name === "AbortError") return;
+    }
+    try {
+      await navigator.clipboard.writeText(`${texte} ${url}`);
+      setNote(PSV.lienCopie);
+    } catch {
+      setNote(url);
+    }
+  };
   // 🛋️ les habitués assis : selon les vraies personnes là maintenant, dans les fauteuils restés libres
   // (leurs figurines : celles des amis de l'essai du visage — sans figurine prête, pas d'habitué)
   const figsHabitues = useFigurinesHabitues(ouverte);
@@ -1823,6 +2024,24 @@ function Carte({
             </span>
           </div>
         )}
+        {/* ⚡ (lot L1) un passage qui divise, là, maintenant : la cartouche du moment, les têtes de chaque côté */}
+        {ouverte && cartouche && (
+          <div key={cartouche.k} className="fv-coupe" data-coupe={cartouche.t} role="status">
+            <span className="fv-coupe-cote">
+              {cartouche.cote.slice(0, SALLE_VIVANTE.tetesParCote).map((x) => (
+                <Tete key={x.q} src={x.figurine} prenom={x.prenom} />
+              ))}
+              <b>{reactionDuFil(cartouche.cote[0]?.cle)?.e}</b>
+            </span>
+            <span className="fv-coupe-texte">{PSV.divise(cartouche.t)}</span>
+            <span className="fv-coupe-cote">
+              <b>{reactionDuFil(cartouche.face[0]?.cle)?.e}</b>
+              {cartouche.face.slice(0, SALLE_VIVANTE.tetesParCote).map((x) => (
+                <Tete key={x.q} src={x.figurine} prenom={x.prenom} />
+              ))}
+            </span>
+          </div>
+        )}
         <div className="fv-pops" aria-hidden="true">
           {pops.map((x, i) => (
             <span key={x.k} className={`fv-pop${x.direct ? " direct" : ""}`} style={{ bottom: `${20 + (i % 3) * 16}%` }} data-pop>
@@ -1937,7 +2156,8 @@ function Carte({
                 </span>
               )}
               {(salle?.dedans ?? []).slice(0, dedans ? 4 : 5).map((x) => (
-                <span key={x.cle} className={`direct${x.proche ? " proche" : ""}`} title={x.prenom}>
+                // (🛋️ lot L1 : quand il réagit, sa tête saute avec son émoji — la clé change, l'animation repart)
+                <span key={`${x.cle}-${sauts[x.cle] ?? 0}`} className={`direct${x.proche ? " proche" : ""}${sauts[x.cle] ? " saute" : ""}`} title={x.prenom} data-tete-rangee={x.cle}>
                   <Tete src={x.figurine} prenom={x.prenom} />
                   {emojis[x.cle] && <i>{emojis[x.cle]}</i>}
                 </span>
@@ -1985,6 +2205,23 @@ function Carte({
           figsHabitues={figsHabitues}
           onHabitue={setFicheHabitue}
           pancarte={jeu && heureJeu ? (cle) => voteAffiche(jeu, cle === "toi" ? (salle.cle ?? "") : cle, heureJeu) : undefined}
+          scene={sceneAutre}
+          tournes={tournes}
+          lien={lien}
+          annonce={annonce}
+          arrivees={arrivees}
+          mots={dits.filter((x) => !x.part).slice(-SALLE_VIVANTE.motsMontres)}
+          coupe={carteCoupe}
+          onDuelCoupe={
+            d?.camps && !invite
+              ? (x) => {
+                  setCarteCoupe(null);
+                  void duelDepuisFiche({ cle: x.q, prenom: x.prenom, figurine: x.figurine, la: true, quand: "", proche: false }).then((n) => n && setNote(n));
+                }
+              : undefined
+          }
+          onFermerCoupe={() => setCarteCoupe(null)}
+          onInviter={invite ? undefined : () => void inviter()}
         />
       )}
       {/* 🎮 (lot FV9) le jeu en cours dans la salle : on vote, le moment de vérité, le résultat */}
@@ -2530,6 +2767,16 @@ function Gradin({
   habitueParle = null,
   figsHabitues = [],
   onHabitue,
+  scene = null,
+  tournes = null,
+  lien = null,
+  annonce = null,
+  arrivees = [],
+  mots = [],
+  coupe = null,
+  onDuelCoupe,
+  onFermerCoupe,
+  onInviter,
 }: {
   salle: SalleVue;
   d: DetailsVideo | undefined;
@@ -2554,8 +2801,49 @@ function Gradin({
   habitueParle?: { k: Habitue["k"]; texte: string; e: ExpressionVisage; n: number } | null;
   figsHabitues?: FigurineVivante[];
   onHabitue?: (h: Habitue) => void;
+  /** 🛋️ (lot L1) le grand moment d'un autre ; la salle tournée vers lui ; le fil de lumière ; une annonce ; ceux qui arrivent */
+  scene?: SceneAutre | null;
+  tournes?: { vers: Record<string, "g" | "d">; non: string[]; k: number } | null;
+  lien?: { a: string; b: string; k: number } | null;
+  annonce?: { texte: string; k: number } | null;
+  arrivees?: string[];
+  /** 🛋️ (lot L1) les mots de la salle, en liste ; ⚡ la carte « Tu as réagi à un passage qui divise » ; ＋ inviter */
+  mots?: Dit[];
+  coupe?: Coupe | null;
+  onDuelCoupe?: (x: ReactionVue) => void;
+  onFermerCoupe?: () => void;
+  onInviter?: () => void;
 }) {
   const mS = moment?.salle ? momentDeReaction(moment.cle) : null;
+  const mScene = scene ? momentDeReaction(scene.cle) : null;
+  // (🛋️ lot L1 : ceux qui sont en scène quittent leur fauteuil, le temps du moment)
+  const enScene = new Set([...(scene?.qui.map((x) => x.q) ?? []), ...(moment?.salle?.deAvec && moment.avec ? [moment.avec.q] : [])]);
+  const tourne = (q: string) => `${tournes?.vers[q] ? ` tourne-${tournes.vers[q]}` : ""}${tournes?.non.includes(q) ? " non" : ""}`;
+  // (✨ la figurine d'un autre qui prend la scène : sa figurine vivante, avec la tête et la couleur de l'émotion)
+  const figureDe = (x: { q: string; figurine: string | null }, h: number, m: Moment) => {
+    const v = vivantes[x.q];
+    if (v) return <FigurineVivanteVue v={v} hauteur={h} e={m.tete} teinte={m.teinte} />;
+    // eslint-disable-next-line @next/next/no-img-element
+    return x.figurine ? <img src={x.figurine} alt="" draggable={false} style={{ height: h, width: "auto" }} /> : <span />;
+  };
+  // (🫶 le fil de lumière entre deux fauteuils : mesuré une fois posé)
+  const boite = useRef<HTMLDivElement>(null);
+  const [arc, setArc] = useState<{ d: string; k: number; w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const g = boite.current;
+    const a = lien && g?.querySelector(`[data-siege="${lien.a}"] .fv-assise`);
+    const b = lien && g?.querySelector(`[data-siege="${lien.b}"] .fv-assise`);
+    if (!lien || !g || !a || !b) return setArc(null);
+    const rg = g.getBoundingClientRect();
+    const ra = a.getBoundingClientRect();
+    const rb = b.getBoundingClientRect();
+    const ax = ra.left - rg.left + ra.width / 2;
+    const bx = rb.left - rg.left + rb.width / 2;
+    const ay = ra.top - rg.top + ra.height * 0.3;
+    const by = rb.top - rg.top + rb.height * 0.3;
+    const my = Math.max(4, Math.min(ay, by) - Math.max(26, Math.abs(bx - ax) * 0.35));
+    setArc({ d: `M${Math.round(ax)} ${Math.round(ay)} Q${Math.round((ax + bx) / 2)} ${Math.round(my)} ${Math.round(bx)} ${Math.round(by)}`, k: lien.k, w: Math.round(rg.width), h: Math.round(rg.height) });
+  }, [lien]);
   const ici = new Set(salle.dedans.map((x) => x.cle));
   const cachesQ = new Set(caches);
   const autres: (Siege | null)[] = [
@@ -2588,7 +2876,7 @@ function Gradin({
     return (
       <div
         key={`habitue-${h.k}`}
-        className={`fv-siege habitue touchable${parle ? ` parle penche-${vers(k)}` : ""}`}
+        className={`fv-siege habitue touchable${parle ? ` parle penche-${vers(k)}` : tourne(`habitue-${h.k}`)}`}
         data-siege={`habitue-${h.k}`}
         data-habitue={h.k}
         role="button"
@@ -2614,12 +2902,16 @@ function Gradin({
     );
   };
   const place = (k: number) => (assis[k] ? habitue(assis[k] as Habitue, k) : fauteuil(autres[k], k));
+  // (＋ lot L1 : la première place libre invite — dans l'ordre où on les voit, devant d'abord)
+  const libresK = [0, 1, 2, 3, 4, 5].filter((k) => !autres[k] && !assis[k]);
+  const inviterK = onInviter ? libresK[0] : undefined;
+  const nIci = 1 + salle.dedans.filter((x) => !cachesQ.has(x.cle)).length;
   const toi: Siege = { cle: "toi", prenom: P.toi, figurine: moi, la: true, quand: P.laMaintenant, proche: false, emoji: emojis.toi ?? monEmoji };
   const fauteuil = (x: Siege | null, k: number) =>
     x ? (
       <div
         key={x.cle}
-        className={`fv-siege${x.la ? " la" : ""}${x.proche ? " proche" : ""}${x.cle === "toi" && mS ? " en-scene" : ""}${x.cle !== "toi" ? " touchable" : ""}`}
+        className={`fv-siege${x.la ? " la" : ""}${x.proche ? " proche" : ""}${(x.cle === "toi" && mS) || enScene.has(x.cle) ? " en-scene" : ""}${x.cle !== "toi" ? " touchable" : ""}${tourne(x.cle)}${arrivees.includes(x.cle) ? " arrive" : ""}`}
         data-siege={x.cle}
         {...(x.cle !== "toi"
           ? {
@@ -2654,10 +2946,23 @@ function Gradin({
     ) : (
       <div key={`vide-${k}`} className="fv-siege vide" data-siege-vide>
         <span className="fv-fauteuil" />
+        {k === inviterK && (
+          <button type="button" className="fv-inviter" data-inviter aria-label={PSV.inviterAria} onClick={onInviter}>
+            {PSV.inviter}
+          </button>
+        )}
       </div>
     );
   return (
-    <div className="fv-gradin" data-gradin>
+    <div ref={boite} className="fv-gradin" data-gradin>
+      <span className="fv-places" data-places>
+        {PSV.ici(nIci, libresK.length)}
+      </span>
+      {annonce && (
+        <span key={annonce.k} className="fv-annonce" data-annonce role="status">
+          {annonce.texte}
+        </span>
+      )}
       <div className="fv-rang arriere">{[3, 4, 5].map((k) => place(k))}</div>
       <div className="fv-rang">
         {place(0)}
@@ -2680,6 +2985,7 @@ function Gradin({
             m={mS}
             L={moment.salle.L}
             H={moment.salle.H}
+            ensemble={moment.avec && moment.salle.deAvec ? moment.ensemble : undefined}
             vedettes={[
               {
                 cle: "toi",
@@ -2687,9 +2993,61 @@ function Gradin({
                 de: moment.salle.de,
                 figure: (h: number) => <MaFigurineDuMoment src={moi} h={h} m={mS} />,
               },
+              ...(moment.avec && moment.salle.deAvec
+                ? [{ cle: moment.avec.q, mot: motDuMoment(mS, `${moment.id}-avec`), de: moment.salle.deAvec, figure: (h: number) => figureDe(moment.avec as { q: string; figurine: string | null }, h, mS) }]
+                : []),
             ]}
           />
         </div>
+      )}
+      {/* ✨ (lot L1) la réaction d'un autre prend la scène, comme la mienne — ou de deux, « au même moment » */}
+      {scene && mScene && !moment?.salle && (
+        <div className="fv-moment" data-scene-autre={scene.cle} data-scene-qui={scene.qui.map((x) => x.q).join(" ")} style={{ top: scene.geo.haut, height: scene.geo.H }}>
+          <GrandMoment
+            id={scene.id}
+            m={mScene}
+            L={scene.geo.L}
+            H={scene.geo.H}
+            ensemble={scene.ensemble}
+            vedettes={scene.qui.map((x) => ({ cle: x.q, mot: motDuMoment(mScene, `${scene.id}-${x.q}`), de: scene.geo.de[x.q], figure: (h: number) => figureDe(x, h, mScene) }))}
+          />
+        </div>
+      )}
+      {arc && lien && (
+        <svg key={arc.k} className="fv-lien" data-lien={`${lien.a} ${lien.b}`} viewBox={`0 0 ${arc.w} ${arc.h}`} aria-hidden="true">
+          <path d={arc.d} />
+        </svg>
+      )}
+      {/* ⚡ (lot L1) « Tu as réagi à un passage qui divise » — sinon, les derniers mots de la salle */}
+      {coupe && coupe.contre.length > 0 ? (
+        <div className="fv-coupe-carte" data-coupe-carte>
+          <Tete src={coupe.contre[0].figurine} prenom={coupe.contre[0].prenom} />
+          <span className="fv-coupe-carte-texte">
+            <b>{PSV.tuAsReagiDivise}</b>
+            <small>{PSV.pasDAccord(coupe.contre.slice(0, 2).map((x) => x.prenom))}</small>
+          </span>
+          {onDuelCoupe && (
+            <button type="button" className="fv-coupe-duel" data-coupe-duel onClick={() => onDuelCoupe(coupe.contre[0])}>
+              {PSV.lancerDuel}
+            </button>
+          )}
+          <button type="button" className="fv-coupe-fermer" aria-label={PSV.fermer} onClick={onFermerCoupe}>
+            ✕
+          </button>
+        </div>
+      ) : (
+        mots.length > 0 && (
+          <div className="fv-mots-salle" data-mots-salle aria-live="polite">
+            {mots.map((x) => (
+              <p key={x.k} className={x.proche ? "proche" : undefined} data-mot-salle>
+                <Tete src={x.figurine} prenom={x.prenom} />
+                <span>
+                  <b>{x.prenom}</b> {x.texte}
+                </span>
+              </p>
+            ))}
+          </div>
+        )
       )}
     </div>
   );
@@ -2911,7 +3269,8 @@ export const STYLES_FIL_VIDEOS = STYLES_FIL_FIGURINES + `
 .fv-feuille-jeu .so-refus{margin:0;color:#FFB3C1;font-size:13px;font-weight:700}
 .fv-fiche-gestes button.defi{background:#FF9F43;color:#2b1600}
 .fv-fauteuil{position:absolute;left:5px;right:5px;top:34px;height:30px;border-radius:12px 12px 7px 7px;background:linear-gradient(#6b2f55,#4a1d3c);box-shadow:inset 0 -6px 0 rgba(0,0,0,.25)}
-.fv-siege.vide .fv-fauteuil{background:none;border:2px dashed rgba(255,255,255,.22)}
+/* 🛋️ (lot L1) une place libre : un vrai fauteuil vide, plus une case en pointillés */
+.fv-siege.vide .fv-fauteuil{opacity:.42}
 .fv-assise{position:relative;height:62px;width:auto;max-width:60px;object-fit:contain;-webkit-user-drag:none}
 span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;background:#3a1530}
 .fv-siege.la .fv-assise{filter:drop-shadow(0 0 6px rgba(255,46,154,.85))}
@@ -2973,7 +3332,7 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-frise-bandeau{position:absolute;left:10px;right:10px;top:10px;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:14px;background:rgba(10,10,20,.72);color:#fff;font-size:13px;font-weight:700;pointer-events:none;z-index:3;animation:fv-frise-entre .35s ease-out}
 .fv-frise-cote{display:inline-flex;align-items:center;gap:2px}
 /* 🛋️ (3 décembre 2026) les habitués du salon : leur badge ambre, celui qui me répond se penche vers moi, 1,5 s */
-.fv-siege.habitue .fv-assise{transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.fv-siege.habitue .fv-assise{transition:transform .5s cubic-bezier(.3,1.4,.5,1),rotate .4s ease,translate .4s ease}
 .fv-siege.habitue.parle.penche-d .fv-assise{transform:rotate(7deg) translateX(3px)}
 .fv-siege.habitue.parle.penche-g .fv-assise{transform:rotate(-7deg) translateX(-3px)}
 .fv-habitue-h{position:absolute;right:2px;top:0;z-index:3;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background:#F5B53D;color:#1b1020;font-size:10.5px;font-weight:900;line-height:1}
@@ -3113,6 +3472,51 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-carte.pleine .fv-quand{font-size:10.5px}
 .fv-carte.pleine .fv-bulle{font-size:22px;top:-14px}
 .fv-carte.pleine .fv-rang.arriere{transform:scale(.8);margin-bottom:-14px}
+/* 🛋️ (lot L1) la salle vivante : les places, les annonces, la salle tournée vers celui qui réagit, le fil de lumière, les mots, « ça divise » */
+.fv-siege .fv-assise{transition:rotate .4s ease,translate .4s ease}
+.fv-siege.tourne-d .fv-assise{rotate:7deg;translate:3px 0}
+.fv-siege.tourne-g .fv-assise{rotate:-7deg;translate:-3px 0}
+.fv-siege.non .fv-assise{animation:fv-non .45s ease-in-out 3}
+@keyframes fv-non{25%{rotate:-6deg}75%{rotate:6deg}}
+.fv-siege.arrive .fv-assise{animation:fv-arrive .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes fv-arrive{from{opacity:0;translate:0 -24px;scale:.7}}
+.fv-inviter{position:absolute;left:50%;top:6px;z-index:2;transform:translateX(-50%);min-height:30px;padding:0 10px;border:1.5px dashed rgba(255,196,140,.55);border-radius:999px;background:rgba(23,8,18,.72);color:#FBF3EA;font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer}
+.fv-inviter:focus-visible{outline:2px solid #FF8FCB;outline-offset:2px}
+.fv-places{position:absolute;right:8px;top:6px;z-index:3;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);color:#FBF3EA;font-size:11px;font-weight:800;white-space:nowrap}
+.fv-annonce{position:absolute;left:50%;top:30px;z-index:7;transform:translateX(-50%);max-width:calc(100% - 24px);padding:5px 12px;border-radius:999px;background:rgba(31,23,20,.94);border:1.5px solid #FFC23D;color:#FBF3EA;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:fv-annonce .35s cubic-bezier(.3,1.5,.5,1)}
+@keyframes fv-annonce{from{opacity:0;transform:translate(-50%,-8px)}}
+.fv-gradin .fv-moment[data-scene-autre]{bottom:auto}
+.fv-lien{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:visible}
+.fv-lien path{fill:none;stroke:#FFC23D;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:900;stroke-dashoffset:900;animation:fv-trace .7s ease-out forwards}
+@keyframes fv-trace{to{stroke-dashoffset:0}}
+.fv-carte.pleine .fv-video .fv-dits{display:none}
+.fv-carte.pleine .fv-gradin{padding-bottom:62px}
+.fv-mots-salle{position:absolute;left:8px;right:8px;bottom:6px;z-index:4;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}
+.fv-mots-salle p{display:flex;align-items:center;gap:6px;max-width:100%;margin:0;padding:3px 10px 3px 3px;border-radius:14px;background:rgba(31,23,20,.9);border:1px solid rgba(255,196,140,.16);font-size:11.5px;line-height:1.25;animation:fv-monte .3s ease-out}
+.fv-mots-salle p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fv-mots-salle b{color:#FFC23D}
+.fv-mots-salle p.proche b{color:#F2C46B}
+.fv-mots-salle .fv-rond{width:20px;height:20px;flex:none}
+@keyframes fv-monte{from{opacity:0;transform:translateY(6px)}}
+.fv-coupe-carte{position:absolute;left:8px;right:8px;bottom:6px;z-index:6;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:16px;background:linear-gradient(90deg,rgba(255,194,61,.2),rgba(255,46,154,.18)),#1d0b17;border:1.5px solid rgba(255,194,61,.6);animation:fv-monte .35s ease-out}
+.fv-coupe-carte .fv-rond{width:32px;height:32px;flex:none}
+.fv-coupe-carte-texte{display:flex;flex:1;flex-direction:column;min-width:0}
+.fv-coupe-carte-texte b{font-size:12.5px;line-height:1.2}
+.fv-coupe-carte-texte small{font-size:11px;line-height:1.2;color:#C9AFC0}
+.fv-coupe-duel{flex:none;min-height:34px;padding:0 12px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+.fv-coupe-fermer{flex:none;width:28px;height:28px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#FBF3EA;font:inherit;font-size:12px;cursor:pointer}
+.fv-coupe-duel:focus-visible,.fv-coupe-fermer:focus-visible{outline:2px solid #FFF4E6;outline-offset:2px}
+.fv-coupe{position:absolute;left:50%;bottom:44px;z-index:5;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 16px);padding:5px 10px;border-radius:16px;background:rgba(18,12,9,.86);border:1.5px solid #FFC23D;color:#FBF3EA;font-size:12px;font-weight:800;white-space:nowrap;animation:fv-coupe .4s cubic-bezier(.3,1.5,.5,1)}
+@keyframes fv-coupe{from{opacity:0;transform:translate(-50%,12px)}}
+.fv-coupe-cote{display:flex;flex:none;align-items:center;gap:2px}
+.fv-coupe-cote .fv-rond{width:20px;height:20px;margin-left:-5px;border:1.5px solid #120c09}
+.fv-coupe-cote .fv-rond:first-child{margin-left:0}
+.fv-coupe-texte{overflow:hidden;text-overflow:ellipsis}
+.fv-tetes>span.saute{animation:fv-saute .5s cubic-bezier(.3,1.8,.5,1)}
+.fv-tetes>span.saute i{animation:fv-badge .4s cubic-bezier(.3,1.8,.5,1)}
+@keyframes fv-saute{40%{transform:translateY(-6px) scale(1.15)}}
+@keyframes fv-badge{from{transform:scale(0)}}
+@media (prefers-reduced-motion:reduce){.fv-tetes>span.saute,.fv-tetes>span.saute i,.fv-siege .fv-assise,.fv-annonce,.fv-coupe,.fv-coupe-carte,.fv-mots-salle p{animation:none!important;transition:none!important}.fv-lien path{animation:none;stroke-dashoffset:0}}
 .fv-siege.en-scene .fv-assise{opacity:0}
 .fv-gradin .fv-moment{position:absolute;inset:0;z-index:6;pointer-events:none}
 .fv-gradin .fv-moment[data-moment-salle]{bottom:auto}

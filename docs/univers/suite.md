@@ -41,7 +41,7 @@ le code**, une PR par lot, fusion en squash dès la CI verte.
 
 | Lot | Contenu | Reprend |
 | --- | --- | --- |
-| L1 | **Le fil et sa salle** : la salle visible autour de la vidéo, les figurines assises ; celle qui réagit grandit (les grands moments) ; les autres réagissent à sa réaction ; qui est dans la salle, « 🛋️ Entrer » | R1 |
+| L1 | **Le fil et sa salle** : la salle visible autour de la vidéo, les figurines assises ; celle qui réagit grandit (les grands moments) ; les autres réagissent à sa réaction ; qui est dans la salle, « 🛋️ Entrer ». **Fait le 5 décembre** (maquette https://claude.ai/artifact/8ZYGnbxUNQdaFqxc9nqe9c ; `fil-videos.md`, section 21) : les autres se tournent vers celui qui réagit, sans prendre d'émotion qu'ils n'ont pas eue | R1 |
 | L2 | **Le duel en direct dans le salon** (décision 2) ; le duel éclair reste pour le différé, sa scène refaite sur le même modèle | R3 |
 | L3 | **L'épisode des meilleurs moments** (décision 3), le partage, « Et tes potes ? » (décision 4) | R4 |
 | L4 | **Le baromètre ClikMe** dans « Mes groupes » (décision 5) : la chaleur (quels gestes la font monter, son refroidissement sans interaction, la réciprocité), l'écran | Le pilier |
