@@ -22,7 +22,7 @@ import type { Camp } from "./camps";
 import { minuteFrise } from "./frise";
 import { refusDuMessage } from "./salons-ouverts";
 import { phaseDirect, type Direct, type PhaseDirect } from "./duel-direct";
-import type { Montage, PhraseVoix } from "./moments-duel";
+import type { CleReactionDuel, Montage, PhraseVoix } from "./moments-duel";
 import type { PotesVus } from "./potes-duel";
 
 export const DUEL = {
@@ -230,6 +230,8 @@ export type SalleDuel = {
   montage?: Montage;
   /** 🗳️ (lot L3) « Et tes potes ? » : aux joueurs, le compteur et la jauge ; aux autres, le verdict des potes une fois fermé */
   potes?: PotesVus;
+  /** 😂 les réactions de la salle de ces dernières secondes (la rangée « Réagis ») : elles s'envolent des têtes */
+  reactions?: { q: string; prenom: string; cle: CleReactionDuel; le: number; moi?: true }[];
 };
 
 // ═══ 🏁 21 H, LE RÉSULTAT (lot D5 — `docs/univers/suite.md`, 2.7) ═══

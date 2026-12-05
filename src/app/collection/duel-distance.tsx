@@ -17,7 +17,7 @@ import { PHRASES_DUEL as P, type CoteDuel, type DuelVu, type SalleDuel, type Tou
 import { PHRASES_DUEL_DIRECT as PD, motsDits } from "@/lib/direct/duel-direct";
 import { DUEL_DISTANCE, PHRASES_DUEL_DISTANCE as PX, emission } from "@/lib/direct/duel-distance";
 import { CaseAccord } from "./duel-eclair";
-import { ArmesDuel, BandeDuel, ChoixDuCote, JaugeVS, JoueurDeScene, LigneAccord, MentionsADonner, MentionsGagnees, Rond, STYLES_DUEL_DIRECT, SousTitre, ToastsDuel, coteDe, useHorloge, useToasts, type GesteSalle } from "./duel-direct";
+import { ArmesDuel, BandeDuel, ChoixDuCote, JaugeVS, JoueurDeScene, LigneAccord, MentionsADonner, MentionsGagnees, ReagirDuel, Rond, STYLES_DUEL_DIRECT, SousTitre, ToastsDuel, coteDe, messagesDesReactions, useEnvols, useHorloge, useToasts, type GesteSalle } from "./duel-direct";
 import { BoutonEpisode, EpisodeDuel } from "./episode-duel";
 import { PotesDesJoueurs } from "./potes-duel";
 
@@ -148,6 +148,10 @@ export function SceneDistance({
   const emissionFinie = em.etape === "fin";
   // (✨ lot L3 : un geste de la salle pendant un tour rejoué garde sa seconde — les meilleurs moments de l'épisode)
   const geste = () => (tourMontre ? { moment: { de: tourMontre.de, s: Math.round(ecoule * 10) / 10 } } : {});
+  // (😂 les réactions de la salle s'envolent des têtes ; les joueurs les lisent)
+  const envols = useEnvols(salle, (l) => {
+    if (moi) for (const m of messagesDesReactions(l)) toast(m);
+  });
 
   // 🎙 le tour qui passe : sa voix, la preuve rejouée sur la vidéo
   const cleTour = tourMontre ? `${tourMontre.de}-${tourMontre.le}-${emis.debut}` : "";
@@ -361,7 +365,7 @@ export function SceneDistance({
         )}
       </div>
       <JaugeVS penche={salle?.penche ?? 0} g={nom("b")} d={nom("a")} />
-      <BandeDuel salle={salle} />
+      <BandeDuel salle={salle} envols={envols} />
       <ToastsDuel l={toasts} />
 
       {resultat ? (
@@ -477,6 +481,8 @@ export function SceneDistance({
             ) : (
               <p className="dd-doux">{duel.etat === "eteint" ? P.eteint : P.voteFini}</p>
             )}
+            {/* (😂 pendant un tour rejoué : « Réagis » — maquette validée le 5 décembre 2026) */}
+            {ouvert && b && tourMontre && <ReagirDuel onReagir={(c) => void bouger({ reaction: c, ...geste() })} />}
             <span className="dd-liens">
               {ouvert && b && (
                 <button type="button" className="dd-lien" data-mes-mentions onClick={() => setMentions(true)}>

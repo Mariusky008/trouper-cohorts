@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MENTIONS_DUEL, lienDebat, type CoteDuel, type DuelVu, type SalleDuel, type SpectateurDuel } from "@/lib/direct/duel-eclair";
 import { PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, dureeDuTour, etaientLa, ouEnEst, plansDeLEpisode, texteDeLaCarte, titreDeLEpisode, type DebatTermine, type GroupeEpisodes } from "@/lib/direct/episode-duel";
-import { PHRASES_MOMENTS as PM, type Montage, type PhraseVue } from "@/lib/direct/moments-duel";
+import { PHRASES_MOMENTS as PM, iconeGeste, lignesDuMoment, type Montage, type PhraseVue } from "@/lib/direct/moments-duel";
 import { PHRASES_POTES as PP, jusquA } from "@/lib/direct/potes-duel";
 import { PotesDesJoueurs, VerdictDesPotes } from "./potes-duel";
 import { minuteFrise } from "@/lib/direct/frise";
@@ -371,7 +371,7 @@ function Fabrication({ duel, montage, duree, silhouettes, onFini }: { duel: Duel
               <span className="ep-fab-rx" aria-hidden="true">
                 {x.rx.map((r, j) => (
                   <i key={j} className={ms >= T.rx + i * T.parPhrase + j * 90 ? "vu" : ""}>
-                    {r.quoi === "passe" ? "🚶" : "❤️"}
+                    {iconeGeste(r.quoi)}
                   </i>
                 ))}
               </span>
@@ -605,12 +605,27 @@ export function EpisodeDuel({ duel, salle, silhouettes, partageDabord, onFermer 
             {phrase.arme === "preuve" && <p className="ep-sous-titres">{P.preuve(joueur(plan.de).prenom, tour.t ?? 0)}</p>}
             {phrase.rx.length > 0 && (
               <div className="ep-rx" data-reactions-moment>
-                {phrase.rx.map((x, k) => (
-                  <span key={k} style={{ animationDelay: `${0.4 + k * 0.35}s` }}>
-                    <Tete src={x.figurine} prenom={x.prenom} taille={22} />
-                    {x.quoi === "passe" ? PM.passeChez(x.prenom, joueur(x.vers ?? phrase.de).prenom) : PM.coeurA(x.prenom, joueur(x.vers ?? phrase.de).prenom)}
-                  </span>
-                ))}
+                {lignesDuMoment(phrase.rx, (c) => joueur(c).prenom, phrase.de).map((l, k) =>
+                  l.e ? (
+                    // (😂 les réactions : les têtes qui rient, et qui a ri)
+                    <span key={k} className="ep-rires" style={{ animationDelay: `${0.4 + k * 0.35}s` }} data-reaction-moment={l.e}>
+                      <span className="ep-rires-tetes" aria-hidden="true">
+                        {l.visages.map((v, j) => (
+                          <span key={j}>
+                            <Tete src={v.figurine} prenom={v.prenom} taille={34} />
+                            <em style={{ animationDelay: `${0.6 + j * 0.25}s` }}>{l.e}</em>
+                          </span>
+                        ))}
+                      </span>
+                      {l.texte}
+                    </span>
+                  ) : (
+                    <span key={k} style={{ animationDelay: `${0.4 + k * 0.35}s` }}>
+                      <Tete src={l.visages[0]?.figurine ?? null} prenom={l.visages[0]?.prenom ?? ""} taille={22} />
+                      {l.texte}
+                    </span>
+                  ),
+                )}
               </div>
             )}
           </div>
@@ -767,7 +782,12 @@ const STYLES_EPISODE = `
 .ep-fermer-partage{border:0;background:transparent;color:rgba(255,255,255,.7);font:inherit;font-size:13px;text-decoration:underline;padding:8px;cursor:pointer}
 .ep-mtag{padding:5px 12px;border-radius:999px;background:#f5a23a;color:#120c09;font-weight:900;font-size:13px}
 .ep-rx{display:flex;flex-direction:column;align-items:center;gap:6px}
-.ep-rx span{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#261b16;font-weight:700;font-size:13px;opacity:0;animation:ep-entre .4s ease-out forwards}
+.ep-rx>span{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#261b16;font-weight:700;font-size:13px;opacity:0;animation:ep-entre .4s ease-out forwards}
+.ep-rx>span.ep-rires{flex-direction:column;gap:4px;background:transparent;padding:0}
+.ep-rires-tetes{display:flex;gap:10px}
+.ep-rires-tetes>span{position:relative}
+.ep-rires-tetes em{position:absolute;left:50%;top:-8px;font-style:normal;font-size:20px;opacity:0;transform:translate(-50%,6px);animation:ep-rit 1.2s ease-out infinite}
+@keyframes ep-rit{0%{opacity:0;transform:translate(-50%,8px) scale(.4)}30%{opacity:1;transform:translate(-50%,-12px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-34px)}}
 .ep-fab{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:16px 12px 14px;box-sizing:border-box;background:#120c09;text-align:left;overflow:hidden}
 .ep-fab-titre{align-self:center;padding:6px 12px;border-radius:999px;border:1px solid #f5a23a;background:#1c1411;font-weight:800;font-size:13px}
 .ep-fab-sous{align-self:center;color:#cdb8a4;font-size:12px;font-weight:700;text-align:center}
@@ -794,5 +814,5 @@ const STYLES_EPISODE = `
 @keyframes ep-pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
 @keyframes ep-entre{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes ep-parle{to{transform:scale(1.04)}}
-@media (prefers-reduced-motion:reduce){.ep-plan,.ep-passages span,.ep-tete.parle,.ep-rx span{animation:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.ep-plan,.ep-passages span,.ep-tete.parle,.ep-rx>span,.ep-rires-tetes em{animation:none;opacity:1}}
 `;

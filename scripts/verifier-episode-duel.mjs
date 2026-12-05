@@ -148,6 +148,24 @@ const PM = M.PHRASES_MOMENTS;
 ok(PM.moment(2, 3) === "✨ Moment 2/3" && PM.passeChez("Kilian", "Elodie") === "🚶 Kilian passe chez Elodie" && PM.passeChez("", "Fabiano") === "🚶 passe chez Fabiano", "« ✨ Moment 2/3 », « 🚶 Kilian passe chez Elodie », sans nom hors de ClikMe");
 ok(!/exemple/i.test(JSON.stringify(PM)), "jamais le mot « exemple »");
 
+// 😂 la rangée « Réagis » d'un duel (maquette validée le 5 décembre 2026)
+ok(M.REACTIONS_DUEL.map((x) => x.e).join("") === "😂😱😠👏🤔" && !M.REACTIONS_DUEL.some((x) => x.cle === "coeur"), "cinq réactions (😂 😱 😠 👏 🤔), sans ❤️ (le cœur reste sous la figurine)");
+ok(M.reactionDuelValide("rire") && !M.reactionDuelValide("coeur") && M.quoiValide("passe") && M.quoiValide("bravo") && !M.quoiValide("triste"), "les gestes connus : 🚶, ❤️, et les cinq réactions");
+ok(M.REACTIONS_PAR_MINUTE === 12, "douze réactions par minute au plus, comme dans le fil");
+ok(M.listePrenoms(["Teddy"]) === "Teddy" && M.listePrenoms(["Teddy", "Kilian"]) === "Teddy et Kilian" && M.listePrenoms(["Teddy", "Kilian", "Aurelia"]) === "Teddy, Kilian et Aurelia" && M.listePrenoms(["A", "B", "C", "D"]) === "A, B et d’autres", "« Teddy, Kilian et Aurelia », « A, B et d’autres » (jamais un nombre)");
+ok(M.PHRASES_MOMENTS.ontReagi("rire", ["Teddy", "Kilian", "Aurelia"]) === "😂 Teddy, Kilian et Aurelia ont ri" && M.PHRASES_MOMENTS.ontReagi("bravo", ["Lou"]) === "👏 Lou a applaudi", "« 😂 Teddy, Kilian et Aurelia ont ri », « 👏 Lou a applaudi » (sans accord de genre)");
+ok(M.PHRASES_MOMENTS.reagissent("rire", ["Teddy", "Kilian"]) === "😂 Teddy et Kilian rient" && M.PHRASES_MOMENTS.reagissent("surprise", ["Teddy"]) === "😱 Teddy sursaute", "aux joueurs, pendant leur tour : « 😂 Teddy et Kilian rient »");
+ok(M.PHRASES_MOMENTS.salleA("rire") === "😂 La salle a ri", "hors de ClikMe : « 😂 La salle a ri »");
+const vis = (prenom, quoi, vers) => ({ quoi, vers, prenom, figurine: null });
+const lignes = M.lignesDuMoment([vis("Kilian", "passe", "a"), vis("Teddy", "rire"), vis("Aurelia", "rire"), vis("Lou", "coeur", "a")], (c) => (c === "a" ? "Fabiano" : "Elodie"), "a");
+ok(lignes.length === 3 && lignes[0].texte === "🚶 Kilian passe chez Fabiano" && lignes[1].texte === "❤️ Lou · à Fabiano" && lignes[2].texte === "😂 Teddy et Aurelia ont ri" && lignes[2].e === "😂" && lignes[2].visages.length === 2, "dans un moment : 🚶 et ❤️ un par un, les rires ensemble");
+ok(M.lignesDuMoment([vis("", "rire"), vis("", "rire")], () => "Fabiano", "a")[0].texte === "😂 La salle a ri", "… sans nom : « 😂 La salle a ri »");
+ok(M.iconeGeste("passe") === "🚶" && M.iconeGeste("coeur") === "❤️" && M.iconeGeste("reflexion") === "🤔", "les icônes de la fabrication");
+// (les rires comptent pour les moments, une personne une fois par phrase)
+const rires = [r("lou", "a", 17.5, "rire"), r("max", "a", 17.7, "rire"), r("zoe", "a", 18, "bravo"), r("lou", "a", 18.2, "rire")];
+ok(JSON.stringify(M.choisirMoments(debat, rires)) === JSON.stringify([0, 1, 4]), "les rires choisissent « C'est un piège ! » (la pancarte du défié reste, au moins une de chaque joueur)");
+ok(M.montageDuDuel([voixA, pancarteB], rires.map((x) => ({ ...x, prenom: x.q, figurine: null }))).phrases[4].rx.length === 3, "… et leurs visages (Lou une fois)");
+
 // 🗳️ (lot L3) « Et tes potes ? » — `src/lib/direct/potes-duel.ts` (maquette validée le 5 décembre 2026)
 const T = charger("src/lib/direct/potes-duel.ts");
 const D = charger("src/lib/direct/duel-eclair.ts");

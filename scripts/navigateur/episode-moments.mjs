@@ -88,6 +88,18 @@ ok((await appel(FABIANO, { action: "duel-bouger", id: V, duel: ID, coeur: "b", m
 const placeF = await lire(`decouvrir/duels/adultes/${V}/salle-${ID}/${q8(FABIANO.id)}.json`);
 ok(Array.isArray(placeF?.coeurs) && placeF.coeurs.includes("b"), "(son ❤️ est gardé)");
 ok(!placeF?.rx?.length, "… mais ses gestes ne comptent pas pour les moments (seule la salle compte)");
+// 😂 (la rangée « Réagis ») une réaction pendant le tour : sa seconde, son heure ; douze par minute ; pas les joueurs
+const rit = await appel(TEDDY, { action: "duel-bouger", id: V, duel: ID, reaction: "rire", moment: { de: "b", s: 2.2 } });
+ok(rit.statut === 200, `😂 Teddy rit pendant le tour d'Elodie (${rit.statut} ${rit.error ?? ""})`);
+ok(rit.salle?.reactions?.some((x) => x.cle === "rire" && x.moi && x.prenom === "Teddy"), "… sa réaction revient avec la salle (elle s'envole de sa tête)");
+const rxT = (await lire(`decouvrir/duels/adultes/${V}/salle-${ID}/${moi}.json`))?.rx ?? [];
+ok(rxT.at(-1)?.quoi === "rire" && rxT.at(-1)?.de === "b" && rxT.at(-1)?.s === 2.2 && typeof rxT.at(-1)?.le === "number", "… gardée avec le tour, sa seconde et son heure");
+ok((await appel(FABIANO, { action: "duel-bouger", id: V, duel: ID, reaction: "rire", moment: { de: "b", s: 2 } })).statut === 409, "un joueur ne réagit pas dans la salle du duel");
+const vueTeddy = (await appel(ELODIE, { action: "duel-salle", id: V, duel: ID })).salle;
+ok(vueTeddy?.reactions?.some((x) => x.cle === "rire" && x.prenom === "Teddy" && !x.moi), "Elodie voit le rire de Teddy (pour le message « 😂 Teddy rit »)");
+let n429 = 0;
+for (let k = 0; k < 12; k++) if ((await appel(TEDDY, { action: "duel-bouger", id: V, duel: ID, reaction: "bravo", moment: { de: "b", s: 3 + k * 0.1 } })).statut === 429) n429++;
+ok(n429 === 1, "douze réactions par minute au plus : la treizième attend (« Doucement »)");
 
 // ═══ 2. LE DÉBAT D'HIER : SES MEILLEURS MOMENTS ═══
 const ID2 = "hier0moments";
@@ -109,6 +121,7 @@ await json(`decouvrir/duels/adultes/${V}/salle-${ID2}/spec0002.json`, spect("Nou
 await json(`decouvrir/duels/adultes/${V}/salle-${ID2}/spec0003.json`, spect("Paul", "a", { de: "a", s: 2.5, quoi: "passe", vers: "a" }));
 await json(`decouvrir/duels/adultes/${V}/salle-${ID2}/spec0004.json`, spect("Zoé", "b", { de: "a", s: 7, quoi: "coeur", vers: "a" }));
 await json(`decouvrir/duels/adultes/${V}/salle-${ID2}/spec0005.json`, spect("Tom", "a", { de: "a", s: 7.4, quoi: "passe", vers: "a" }));
+await json(`decouvrir/duels/adultes/${V}/salle-${ID2}/spec0006.json`, spect("Lou", "b", { de: "a", s: 7.2, quoi: "rire", le: 1 }));
 const vueE = (await appel(ELODIE, { action: "duel-salle", id: V, duel: ID2 })).salle;
 ok(vueE?.resultat?.bascule === "b", "le verdict d'hier : la salle a basculé chez Elodie");
 ok(JSON.stringify(vueE?.montage?.moments) === "[1,2,3]", `les moments : « Un stade entier… », « Devant tout un stade… », « C’est un piège ! » (${JSON.stringify(vueE?.montage?.moments)})`);
@@ -151,7 +164,7 @@ const fab = ep.locator("[data-fabrication-episode]");
 ok(await attendre(async () => (await fab.count()) === 1, 5000), "la première fois : « ✨ ClikMe garde les 3 meilleurs moments »");
 ok((await fab.locator("[data-phrase-montage]").count()) === 4, "… les phrases du débat, les quatre");
 ok(/Le débat · 0:19 · ce que la salle a fait, à la seconde/.test(await texte(fab)), `… « ${await texte(fab.locator(".ep-fab-sous"))} »`);
-ok(await attendre(async () => (await fab.locator(".ep-fab-rx i.vu").count()) === 5, 4000), "… ce que la salle a fait à chacune (🚶 ❤️), à la seconde");
+ok(await attendre(async () => (await fab.locator(".ep-fab-rx i.vu").count()) === 6, 4000) && (await fab.locator('[data-phrase-montage="3"] .ep-fab-rx').innerText()).includes("😂"), "… ce que la salle a fait à chacune (🚶 ❤️ 😂), à la seconde");
 ok(await attendre(async () => (await fab.locator("[data-gardee]").count()) === 3, 5000), "… les trois gardées s'allument");
 ok((await fab.locator('[data-phrase-montage="0"][data-gardee]').count()) === 0, "… pas « Elle a dit oui… » (personne n'y a réagi)");
 ok(/Coupé entre deux phrases, jamais au milieu/.test(await texte(fab)) && /Rien n’est jugé/.test(await texte(fab)), "… « ✂️ Coupé entre deux phrases, jamais au milieu », « Rien n’est jugé »");
@@ -176,6 +189,7 @@ ok(s2 && /-a\.webm/.test(s2.src) && s2.t < 0.05, `… sa voix depuis le début (
 await ep.locator("[data-suite-episode]").click();
 ok(await attendre(async () => (await p.locator("[data-plan-moment]").getAttribute("data-plan-moment")) === "3"), "le moment 3");
 ok((await texte(p.locator("[data-sous-titres-episode]"))) === "C’est un piège !" && /✨ Moment 3\/3/.test(await texte(p.locator("[data-moment-episode]"))), "… « C’est un piège ! », « ✨ Moment 3/3 »");
+ok(await attendre(async () => /😂 La salle a ri/.test(await texte(p.locator('[data-reaction-moment="😂"]'))), 3000), "… « 😂 La salle a ri » (sans nom, hors de ClikMe)");
 const s3 = await dernierSon();
 ok(s3 && Math.abs(s3.t - 4.4) < 0.05, `… sa voix part de 4,4 s, entre les deux phrases (${s3?.t})`);
 await ep.locator("[data-suite-episode]").click();

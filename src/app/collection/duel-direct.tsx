@@ -18,6 +18,7 @@ import { ARMES_DUEL, DUEL, MENTIONS_DUEL, type ArmeDuel, type CleMention, type C
 import { DUEL_DIRECT, PHRASES_DUEL_DIRECT as PD, chrono, curseurDeLaJauge, motsDits, phaseDirect, placeDansLaBande, resteS, type PhaseDirect } from "@/lib/direct/duel-direct";
 import { PHRASES_DUEL as P } from "@/lib/direct/duel-eclair";
 import { REACTIONS_FIL } from "@/lib/direct/fil-videos";
+import { PHRASES_MOMENTS as PM, REACTIONS_DUEL, emojiReaction, type CleReactionDuel } from "@/lib/direct/moments-duel";
 import { VoixDuel, enDataUrl, type VoixPrete } from "./duel-eclair";
 import { BoutonEpisode, EpisodeDuel } from "./episode-duel";
 import { PotesDesJoueurs } from "./potes-duel";
@@ -216,7 +217,66 @@ export function JaugeVS({ penche, g, d }: { penche: number; g: string; d: string
 }
 
 /** La salle en petit : à gauche la tribune du défié, à droite celle de celui qui a lancé, au milieu ceux qui n'ont pas choisi. */
-export function BandeDuel({ salle }: { salle: SalleDuel | null }) {
+/** 😂 Une réaction qui s'envole d'une tête de la bande. */
+export type Envol = { id: string; q: string; e: string };
+
+/**
+ * 😂 (la rangée « Réagis ») Les réactions de la salle qui arrivent, une fois chacune : elles s'envolent de leur tête
+ * (2 s). `onAutres` : celles des autres, à chaque lecture de la salle (pour le message des joueurs).
+ */
+export function useEnvols(salle: SalleDuel | null, onAutres?: (l: NonNullable<SalleDuel["reactions"]>) => void) {
+  const [envols, setEnvols] = useState<Envol[]>([]);
+  const vues = useRef<Set<string> | null>(null);
+  const autres = useRef(onAutres);
+  useEffect(() => {
+    autres.current = onAutres;
+  });
+  useEffect(() => {
+    const l = salle?.reactions ?? [];
+    const premiere = vues.current === null;
+    const v = vues.current ?? new Set<string>();
+    vues.current = v;
+    // (à l'ouverture, celles d'avant ne s'envolent pas)
+    const neuves = l.filter((x) => !v.has(`${x.q}:${x.le}`));
+    for (const x of neuves) v.add(`${x.q}:${x.le}`);
+    if (premiere || !neuves.length) return;
+    const ajout = neuves.map((x) => ({ id: `${x.q}:${x.le}`, q: x.q, e: emojiReaction(x.cle) }));
+    const t0 = window.setTimeout(() => {
+      setEnvols((e) => [...e, ...ajout].slice(-24));
+      const deAutres = neuves.filter((x) => !x.moi);
+      if (deAutres.length) autres.current?.(deAutres);
+    }, 0);
+    const t1 = window.setTimeout(() => setEnvols((e) => e.filter((x) => !ajout.some((y) => y.id === x.id))), 2200);
+    return () => {
+      window.clearTimeout(t0);
+      window.clearTimeout(t1);
+    };
+  }, [salle?.reactions]);
+  return envols;
+}
+
+/** 😂 « Réagis : 😂 😱 😠 🤔 👏 » : pendant un tour, pour la salle (le ❤️ reste sous chaque figurine). */
+export function ReagirDuel({ onReagir }: { onReagir: (c: CleReactionDuel) => void }) {
+  return (
+    <div className="dd-bas dd-reagis dd-reagis-salle" data-reagir-salle>
+      <small>{PM.reagis}</small>
+      {REACTIONS_DUEL.map((r) => (
+        <button key={r.cle} type="button" aria-label={r.nom} data-reagir-duel={r.cle} onClick={() => onReagir(r.cle)}>
+          {r.e}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Le message aux joueurs : « 😂 Teddy, Kilian et Aurelia rient » (une ligne par réaction). */
+export function messagesDesReactions(l: NonNullable<SalleDuel["reactions"]>): string[] {
+  const par = new Map<CleReactionDuel, string[]>();
+  for (const x of l) par.set(x.cle, [...new Set([...(par.get(x.cle) ?? []), x.prenom])]);
+  return [...par].map(([c, prenoms]) => PM.reagissent(c, prenoms));
+}
+
+export function BandeDuel({ salle, envols = [] }: { salle: SalleDuel | null; envols?: Envol[] }) {
   const bande: { x: SpectateurDuel; pos: number }[] = [];
   if (salle) {
     const groupes: [CoteDuel | null, SpectateurDuel[]][] = [
@@ -232,6 +292,13 @@ export function BandeDuel({ salle }: { salle: SalleDuel | null }) {
         <span key={x.q} className={`dd-tete${x.moi ? " moi" : ""}`} style={{ left: `${pos}%` }} data-tete-direct={x.q} data-place={pos}>
           <Rond src={x.figurine} prenom={x.prenom} taille={28} />
           <small>{x.moi ? "Toi" : x.prenom}</small>
+          {envols
+            .filter((e) => e.q === x.q)
+            .map((e) => (
+              <em key={e.id} className="dd-envol" aria-hidden="true" data-envol={e.e}>
+                {e.e}
+              </em>
+            ))}
         </span>
       ))}
     </div>
@@ -443,7 +510,7 @@ export function ArmesDuel({
 }
 
 /** 🚶❤️🏅 Un geste de la salle ; ✨ (lot L3) pendant un tour, avec le tour regardé et la seconde de son passage. */
-export type GesteSalle = ({ cote: CoteDuel } | { coeur: CoteDuel } | { mention: CleMention; pour: CoteDuel }) & { moment?: { de: CoteDuel; s: number } };
+export type GesteSalle = ({ cote: CoteDuel } | { coeur: CoteDuel } | { mention: CleMention; pour: CoteDuel } | { reaction: CleReactionDuel }) & { moment?: { de: CoteDuel; s: number } };
 
 /** ⚔️ Le face-à-face, à la place des fauteuils. */
 export function SceneDirect({
@@ -497,6 +564,10 @@ export function SceneDirect({
   const aMoi = moi !== null && (etape === "tour-b" ? moi === "b" : etape === "tour-a" ? moi === "a" : false) && !tourDe(moi);
   // (✨ lot L3 : un geste de la salle pendant un tour garde sa seconde — les meilleurs moments de l'épisode)
   const geste = () => (tourMontre && joue ? { moment: { de: joue, s: Math.round(ecoule * 10) / 10 } } : {});
+  // (😂 les réactions de la salle s'envolent des têtes ; les joueurs les lisent : « 😂 Teddy et Kilian rient »)
+  const envols = useEnvols(salle, (l) => {
+    if (moi) for (const m of messagesDesReactions(l)) toast(m);
+  });
 
   // 🚶 la salle : qui a changé de côté (« passe chez », « revient chez »), les ❤️ qui m'arrivent
   const avant = useRef<{ cotes: Map<string, CoteDuel | null>; vus: Map<string, Set<CoteDuel>>; coeurs: Set<string> } | null>(null);
@@ -653,7 +724,7 @@ export function SceneDirect({
           ))}
       </div>
       <JaugeVS penche={salle?.penche ?? 0} g={nom("b")} d={nom("a")} />
-      <BandeDuel salle={salle} />
+      <BandeDuel salle={salle} envols={envols} />
       <ToastsDuel l={toasts} />
 
       {verdict ? (
@@ -712,14 +783,25 @@ export function SceneDirect({
           ))}
         </div>
       ) : (
-        <ChoixDuCote
-          duel={duel}
-          salle={salle}
-          onChoisir={async (c) => {
-            const n = await onBouger({ cote: c, ...geste() });
-            if (n) setNote(n);
-          }}
-        />
+        <>
+          <ChoixDuCote
+            duel={duel}
+            salle={salle}
+            onChoisir={async (c) => {
+              const n = await onBouger({ cote: c, ...geste() });
+              if (n) setNote(n);
+            }}
+          />
+          {/* (😂 pendant un tour : « Réagis » — maquette validée le 5 décembre 2026) */}
+          {tourMontre && joue && (
+            <ReagirDuel
+              onReagir={async (c) => {
+                const n = await onBouger({ reaction: c, ...geste() });
+                if (n) setNote(n);
+              }}
+            />
+          )}
+        </>
       )}
       {note && (
         <p className="dd-note" role="status" data-note-direct>
@@ -807,6 +889,11 @@ span.dd-figurine{display:grid;place-items:center;width:90px;height:90px;border-r
 .dd-preuve .dd-voir{flex:1;background:#FBF3EA;color:#1d1219}
 .dd-preuve .dd-oui{width:100%}
 .dd-reagis{flex-direction:row;align-items:center;justify-content:space-between}
+.dd-reagis-salle{gap:6px}
+.dd-reagis-salle > small{flex:none;width:72px;font-size:11px;font-weight:800;color:#cdb8a4}
+.dd-reagis-salle button{flex:1;max-width:52px}
+.dd-envol{position:absolute;left:50%;top:-6px;font-style:normal;font-size:24px;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));animation:dd-envol 2s ease-out forwards}
+@keyframes dd-envol{0%{opacity:0;transform:translate(-50%,6px) scale(.4)}15%{opacity:1;transform:translate(-50%,-14px) scale(1.3)}70%{opacity:1;transform:translate(-50%,-40px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
 .dd-reagis button{width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.08);font-size:20px;cursor:pointer}
 .dd-choix{flex-direction:row;align-items:center}
 .dd-choix > small{flex:none;width:72px;line-height:1.2}
