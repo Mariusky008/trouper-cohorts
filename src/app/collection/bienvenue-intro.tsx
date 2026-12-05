@@ -1532,6 +1532,8 @@ const STYLES_INTRO = `
 .fD.bande .dot{opacity:0;transform:scale(.3)}
 .fD .beam{left:183px;top:270px;width:10px;height:4px;margin-top:-2px;transform-origin:0 50%;border-radius:4px;--bc:#7AA2FF;background:linear-gradient(90deg,rgba(255,46,154,.9),var(--bc));opacity:0;transition:width 1.1s cubic-bezier(.5,0,.2,1),transform 1.1s cubic-bezier(.5,0,.2,1),opacity .5s,height .6s,box-shadow .6s;z-index:2}
 .fD .beam.on{opacity:.14}
+/* (le propriétaire, le 5 décembre : au début, ce ne sont que des présomptions ; les quatre traits n'apparaissent qu'une fois la bande formée) */
+.fD:not(.bande) .beam.on,.fD:not(.bande) .beam.c1,.fD:not(.bande) .beam.c2,.fD:not(.bande) .beam.c3{opacity:0}
 .fD .beam.c1{--bc:#FFB24A;opacity:.85;height:5px;box-shadow:0 0 10px #FFB24A}
 .fD .beam.c2{--bc:#FF6A3D;opacity:.95;height:6px;box-shadow:0 0 14px #FF6A3D}
 .fD .beam.c3{--bc:#FF2E5A;opacity:1;height:8px;box-shadow:0 0 22px #FF2E5A}
