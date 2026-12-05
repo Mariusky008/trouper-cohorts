@@ -67,7 +67,7 @@ import {
   mentionsOuvertes,
 } from "./duel-eclair";
 import { PHRASES_DUEL_DIRECT, montreMs, phaseDirect, seJoue } from "./duel-direct";
-import { MOMENTS, momentValide, montageDuDuel, phrasesDeLaTranscription, type Montage } from "./moments-duel";
+import { MOMENTS, PHRASES_MOMENTS, REACTIONS_PAR_MINUTE, momentValide, montageDuDuel, phrasesDeLaTranscription, quoiValide, reactionDuelValide, type CleReactionDuel, type Montage, type QuoiGeste } from "./moments-duel";
 import { PHRASES_POTES, fenetreDesPotes, potesOuverts, potesVus, type PotesVus } from "./potes-duel";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -381,7 +381,9 @@ export async function mesInvitationsDuel(supabase: Supabase, h: string, maintena
 // assis dans la tribune de son camp (sa fiche de camp). Relue au plus toutes les 15 s par serveur.
 type PlaceSalle = { h?: string; prenom?: string; figurine?: string | null; cote?: CoteDuel; de?: CoteDuel; passe?: number; coeurs?: CoteDuel[]; mentions?: Partial<Record<CleMention, CoteDuel>>; vu?: number; le?: number; rx?: ReactionGardee[] };
 // ✨ (lot L3) mes gestes pendant un tour, à la seconde (le tour regardé, la seconde de son passage) : les meilleurs moments
-type ReactionGardee = { de: CoteDuel; s: number; quoi: "passe" | "coeur"; vers?: CoteDuel };
+type ReactionGardee = { de: CoteDuel; s: number; quoi: QuoiGeste; vers?: CoteDuel; le?: number };
+/** 😂 les réactions montrées (elles s'envolent des têtes) : celles de ces dernières secondes */
+const REACTIONS_RECENTES_MS = 20_000;
 const dossierSalle = (m: MaisonSalons, video: string, id: string) => `${dossier(m, video)}/salle-${id}`;
 const cleSalle = (m: MaisonSalons, video: string, id: string) => `duel-salle:${m}:${video}:${id}`;
 
@@ -476,11 +478,23 @@ async function salleDe(supabase: Supabase, m: MaisonSalons, video: string, d: Du
           .filter(([k]) => !caches.has(k))
           .flatMap(([k, p]) =>
             (Array.isArray(p.rx) ? p.rx : [])
-              .filter((r) => coteValide(r?.de) && typeof r.s === "number" && Number.isFinite(r.s) && (r.quoi === "passe" || r.quoi === "coeur"))
+              .filter((r) => coteValide(r?.de) && typeof r.s === "number" && Number.isFinite(r.s) && quoiValide(r.quoi))
               .map((r) => ({ q: k, de: r.de, s: r.s, quoi: r.quoi, ...(coteValide(r.vers) ? { vers: r.vers } : {}), prenom: s(p.prenom) || "Quelqu’un", figurine: p.figurine ? s(p.figurine) : null })),
           ),
       )
     : undefined;
+  // 😂 (la rangée « Réagis ») les réactions de ces dernières secondes, tant que la salle vote : elles s'envolent des têtes
+  const reactions = ouvert
+    ? spectateurs
+        .filter(([k]) => !caches.has(k))
+        .flatMap(([k, p]) =>
+          (Array.isArray(p.rx) ? p.rx : [])
+            .filter((r) => reactionDuelValide(r?.quoi) && typeof r.le === "number" && maintenant - r.le < REACTIONS_RECENTES_MS)
+            .map((r) => ({ q: k, prenom: s(p.prenom) || "Quelqu’un", cle: r.quoi as CleReactionDuel, le: r.le as number, ...(k === q ? { moi: true as const } : {}) })),
+        )
+        .sort((x, y) => x.le - y.le)
+        .slice(-20)
+    : [];
   // 🗳️ (lot L3) « Et tes potes ? » : aux joueurs, le compteur et la jauge ; aux autres, rien tant que les potes votent,
   // puis leur verdict (sans le nombre)
   let potes: PotesVus | undefined;
@@ -514,6 +528,7 @@ async function salleDe(supabase: Supabase, m: MaisonSalons, video: string, d: Du
       ...(resultat ? { resultat } : {}),
       ...(montage ? { montage } : {}),
       ...(potes ? { potes } : {}),
+      ...(reactions.length ? { reactions } : {}),
       ...(pourMoi ? { pourMoi } : {}),
       ...(m === "jeunes" ? { jeunes: true as const } : {}),
       // (la lumière : sur toute la salle, pas sur les têtes montrées, qui sont plafonnées)
@@ -527,7 +542,7 @@ export async function bougerDansLaSalle(
   m: MaisonSalons,
   video: string,
   moi: Qui,
-  p: { id?: unknown; cote?: unknown; coeur?: unknown; mention?: unknown; pour?: unknown; moment?: unknown },
+  p: { id?: unknown; cote?: unknown; coeur?: unknown; mention?: unknown; pour?: unknown; moment?: unknown; reaction?: unknown },
   caches: Set<string>,
   maintenant = Date.now(),
 ): Promise<{ salle?: SalleDuel; enDirect?: true; error?: string; statut?: number }> {
@@ -543,9 +558,16 @@ export async function bougerDansLaSalle(
   // ✨ (lot L3) le geste, à la seconde du tour regardé (ce que la salle a fait à chaque phrase : les meilleurs moments)
   const quand = momentDuGeste(d, p.moment, maintenant);
   const noter = (quoi: ReactionGardee["quoi"], vers?: CoteDuel) => {
-    if (quand && !joueur) place.rx = [...(Array.isArray(avant.rx) ? avant.rx : []), { ...quand, quoi, ...(vers ? { vers } : {}) }].slice(-MOMENTS.reactionsMax);
+    if (quand && !joueur) place.rx = [...(Array.isArray(avant.rx) ? avant.rx : []), { ...quand, quoi, ...(vers ? { vers } : {}), le: maintenant }].slice(-MOMENTS.reactionsMax);
   };
-  if (p.cote !== undefined) {
+  if (reactionDuelValide(p.reaction)) {
+    // 😂 (la rangée « Réagis ») pendant un tour seulement, pas les joueurs, douze par minute au plus
+    if (joueur) return { error: PHRASES_DUEL.joueurSalle, statut: 409 };
+    if (!quand) return { error: PHRASES_MOMENTS.pendantUnTour, statut: 409 };
+    const recentes = (Array.isArray(avant.rx) ? avant.rx : []).filter((r) => reactionDuelValide(r?.quoi) && typeof r.le === "number" && maintenant - r.le < 60_000).length;
+    if (recentes >= REACTIONS_PAR_MINUTE) return { error: PHRASES_MOMENTS.doucement, statut: 429 };
+    noter(p.reaction);
+  } else if (p.cote !== undefined) {
     if (joueur) return { error: PHRASES_DUEL.joueurSalle, statut: 409 };
     if (!coteValide(p.cote)) return { error: "Quelle tribune ?", statut: 400 };
     // (d'où je viens : ma tribune d'avant, sinon celle de mon camp)

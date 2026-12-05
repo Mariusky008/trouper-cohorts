@@ -894,9 +894,7 @@ confiance, sinon, en direct, la seconde du tour qui passe pour tout le monde ; r
 dans sa place de la salle (`rx`, 24 au plus). Une réaction compte pour la phrase dite une seconde avant elle. Les gestes
 des joueurs ne comptent pas.
 
-> Écart avec la maquette, à savoir : pendant un duel, la salle n'a pas de barre « Réagis » (la scène du lot L2, validée) ;
-> les moments se choisissent donc sur les traversées et les ❤️, pas sur des 😂. Si le propriétaire veut les réactions,
-> il faudra une rangée « Réagis » pour la salle pendant les tours (une maquette d'abord).
+> Les 😂 de la maquette : la rangée « Réagis » pour la salle pendant les tours est venue ensuite (section 26).
 
 **Les trois moments** : les phrases où le plus de gens ont réagi (une personne compte une fois par phrase), **au moins
 une de chaque joueur**, dans l'ordre du débat. Rien n'est jugé : jamais une IA qui note les arguments. Si le débat n'a pas
@@ -975,3 +973,29 @@ eux, pendant 24 h » ; sur la feuille : « Tes potes le voient et votent, sans c
   Elodie voit le compteur sur la page et sur le verdict, « ↗ Partager encore » ; Teddy jamais le nombre ; le vote fermé ;
 - `scripts/navigateur/duel-eclair.mjs` : la page du lien refaite (avant ou après 21 h), la carte du lendemain avec le
   compteur de la joueuse et aucun autre chiffre.
+
+## 26. « Réagis » pour la salle, pendant un duel (5 décembre 2026)
+
+Pour que les rires comptent dans les meilleurs moments (section 24). Maquette validée par le propriétaire le 5 décembre
+2026 (« Parfait »), https://claude.ai/artifact/DGNqymG9Z37NsmGGTjdgVN. Le reste de la scène ne change pas (lot L2).
+
+- **La rangée** : pendant un tour (en direct, le tour qui passe ; à distance, le tour rejoué), sous « Tu es avec qui ? »,
+  « Réagis : 😂 😱 😠 👏 🤔 » (`REACTIONS_DUEL`, `moments-duel.ts`). Pas de ❤️ : le cœur à un joueur reste sous sa
+  figurine. Hors des tours (le défi, le dernier mot, le verdict), la rangée disparaît. Les joueurs ne l'ont pas.
+- **Un toucher** : `duel-bouger` avec `reaction` et `moment` (le tour regardé, sa seconde) ; gardée dans la place de la
+  salle (`rx`, avec son heure). Pendant un tour seulement (sinon « On réagit pendant un tour. »), pas les joueurs, **douze
+  par minute au plus** (sinon « Doucement : douze réactions par minute au plus. »), comme dans le fil.
+- **L'envol** : la salle renvoie les réactions de ces 20 dernières secondes (`SalleDuel.reactions`) ; chacune s'envole
+  une fois de sa tête dans la bande, chez tout le monde (`useEnvols`, `BandeDuel`). En direct, la salle des autres se relit
+  aussitôt (l'annonce « bouge »).
+- **Les joueurs** voient la salle réagir pendant leur tour : « 😂 Teddy, Kilian et Aurelia rient » (un message par
+  réaction ; des verbes sans accord de genre : rit, sursaute, proteste, applaudit, réfléchit).
+- **Les moments** : une réaction compte comme une traversée (une personne, une fois par phrase). Dans l'épisode, les têtes
+  qui rient et « 😂 Teddy, Kilian et Aurelia ont ri » (`lignesDuMoment`) ; dans la fabrication, les 😂 à côté de la
+  phrase ; hors de ClikMe (la page du lien, la vidéo qui part), « 😂 La salle a ri », sans nom ni nombre.
+
+**Les essais** : `scripts/verifier-episode-duel.mjs` (les réactions, les verbes, « Teddy, Kilian et d'autres », le
+regroupement, « La salle a ri », les rires qui choisissent un moment) ; `scripts/navigateur/episode-moments.mjs` (la
+réaction gardée avec sa seconde et son heure, renvoyée pour l'envol, un joueur refusé, la treizième de la minute refusée ;
+« 😂 La salle a ri » dans le moment, sur la page du lien) ; `scripts/navigateur/duel-direct.mjs` (pendant la preuve de
+Fabiano, Teddy a sa rangée, son 😂 s'envole, Elodie lit « 😂 Teddy rit »).

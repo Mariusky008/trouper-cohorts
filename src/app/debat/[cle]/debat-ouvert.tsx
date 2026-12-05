@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { PHRASES_DUEL as P, type CoteDuel, type DuelVu, type SpectateurDuel } from "@/lib/direct/duel-eclair";
 import { PHRASES_EPISODE as PE, dureeDeLEpisode, plansDeLEpisode } from "@/lib/direct/episode-duel";
-import { PHRASES_MOMENTS as PM, type Montage } from "@/lib/direct/moments-duel";
+import { PHRASES_MOMENTS as PM, lignesDuMoment, type Montage } from "@/lib/direct/moments-duel";
 import { PHRASES_POTES as PP, jusquA } from "@/lib/direct/potes-duel";
 import type { DebatPublic } from "@/lib/direct/duel-eclair-serveur";
 import { EpisodeDuel } from "@/app/collection/episode-duel";
@@ -55,14 +55,15 @@ function MomentsMuets({ duel, montage, silhouettes }: { duel: DuelVu; montage: M
   const j = x.de === "a" ? duel.a : duel.b!;
   const tour = duel.tours.find((t) => t.de === x.de);
   const texte = x.arme === "pancarte" ? tour?.texte : x.arme === "preuve" ? PE.preuve(j.prenom, tour?.t ?? 0) : x.texte;
-  const rx = x.rx[0];
   const chez = (c: CoteDuel) => (c === "a" ? duel.a.prenom : (duel.b?.prenom ?? ""));
+  // (la salle sans nom : « 🚶 passe chez Fabiano », « 😂 La salle a ri »)
+  const ligne = lignesDuMoment(x.rx, chez, x.de).at(-1);
   return (
     <span className="db-muet" key={k} data-moment-muet={k + 1}>
       <span className="db-tag">{PM.moment(k + 1, n)}</span>
       <Rond src={j.figurine} prenom={j.prenom} taille={64} silhouette={silhouettes[x.de]} />
       {texte ? <span className="db-st">{x.arme === "pancarte" ? texte : `« ${texte} »`}</span> : null}
-      {rx ? <span className="db-ps">{rx.quoi === "passe" ? PM.passeChez("", chez(rx.vers ?? x.de)) : PM.coeurA("", chez(rx.vers ?? x.de))}</span> : null}
+      {ligne ? <span className="db-ps">{ligne.texte}</span> : null}
     </span>
   );
 }

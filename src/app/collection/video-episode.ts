@@ -10,7 +10,7 @@
 import { MENTIONS_DUEL, dansLePartage, type CoteDuel, type DuelVu, type SalleDuel } from "@/lib/direct/duel-eclair";
 import { PHRASES_EPISODE as P, debutDuPlan, ouEnEst, plansDeLEpisode, titreDeLEpisode, type PlanEpisode } from "@/lib/direct/episode-duel";
 import { minuteFrise } from "@/lib/direct/frise";
-import { PHRASES_MOMENTS as PM } from "@/lib/direct/moments-duel";
+import { PHRASES_MOMENTS as PM, lignesDuMoment } from "@/lib/direct/moments-duel";
 import { PHRASES_DUEL_DIRECT as PDD } from "@/lib/direct/duel-direct";
 
 const L = 720;
@@ -239,8 +239,9 @@ export function dessiner(c: CanvasRenderingContext2D, duel: DuelVu, salle: Salle
     pilule(c, `${e} ${joueur(plan.de).prenom} · ${camp(plan.de).e} ${camp(plan.de).texte}`, L / 2, 200, { centre: true });
     if (phrase) {
       pilule(c, PM.moment(plan.n ?? 1, plans.filter((x) => x.cle === "moment").length), L / 2, 270, { centre: true, fond: AMBRE, couleur: FOND, taille: 28 });
-      const rx = phrase.rx[0];
-      if (rx && part > 0.15) pilule(c, rx.quoi === "passe" ? PM.passeChez("", joueur(rx.vers ?? plan.de).prenom) : PM.coeurA("", joueur(rx.vers ?? plan.de).prenom), L / 2, tour.arme === "pancarte" ? 1080 : 770, { centre: true, taille: 28 });
+      // (hors de ClikMe : ce que la salle a fait, sans nom — « 🚶 passe chez Léa », « 😂 La salle a ri »)
+      const ligne = lignesDuMoment(phrase.rx.map((x) => ({ ...x, prenom: "", figurine: null })), (x) => joueur(x).prenom, plan.de).at(-1);
+      if (ligne && part > 0.15) pilule(c, ligne.texte, L / 2, tour.arme === "pancarte" ? 1080 : 770, { centre: true, taille: 28 });
     }
     if (tour.arme === "pancarte") {
       c.save();
