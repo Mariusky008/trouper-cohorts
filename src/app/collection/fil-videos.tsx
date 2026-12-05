@@ -50,7 +50,7 @@ import { DiscussionVideoEcran, accordDonne, donnerAccord } from "./discussion-vi
 import { ReactionsDuMoment } from "./reactions-du-moment";
 import { PHRASES_PROCHES_ONT_AIME as PPA } from "@/lib/direct/fil-videos";
 import { GrandMoment } from "@/app/univers/salons/grand-moment";
-import { PHRASES_SALLE_VIVANTE as PSV, SALLE_VIVANTE, divise as diviseAutour, memeMoment as memeMomentQue, opposees, type ReactionVue } from "@/lib/direct/salle-vivante";
+import { PHRASES_SALLE_VIVANTE as PSV, SALLE_VIVANTE, divise as diviseAutour, lienSalle, memeMoment as memeMomentQue, opposees, salleDuLien, type ReactionVue } from "@/lib/direct/salle-vivante";
 import { GRAND_MOMENT, momentDeReaction, motDuMoment, type Moment } from "@/lib/direct/grands-moments";
 import { FigurineVivanteVue } from "@/app/univers/visage/figurine-vivante";
 import type { FigurineVivante } from "@/lib/direct/expressions-figurine";
@@ -642,26 +642,32 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   }, []);
   // ⚔️ (phase 2) `?duel=<vidéo>.<id>` (une notification « Léa te défie ») : la vidéo, puis le duel ouvert sur sa carte
   const [duelLien, setDuelLien] = useState<{ video: string; id: string } | null>(null);
+  // 🔗 (5 décembre 2026) `?salle=<vidéo>` (le lien de « ＋ Inviter ») : la vidéo, sa salle ouverte
+  const [salleLien, setSalleLien] = useState<string | null>(null);
   useEffect(() => {
-    const x = duelDuLien(new URLSearchParams(window.location.search).get("duel"));
-    if (!x) return;
-    // (l'adresse est nettoyée une fois le duel lu : en mode strict, l'effet passe deux fois)
+    const q = new URLSearchParams(window.location.search);
+    const x = duelDuLien(q.get("duel"));
+    const s = salleDuLien(q.get("salle"));
+    if (!x && !s) return;
+    // (l'adresse est nettoyée une fois le lien lu : en mode strict, l'effet passe deux fois)
     const t = window.setTimeout(() => {
       window.history.replaceState(null, "", window.location.pathname + window.location.hash);
-      setDuelLien(x);
+      if (x) setDuelLien(x);
+      else setSalleLien(s);
     }, 0);
     return () => window.clearTimeout(t);
   }, []);
   const duelVu = useRef(false);
   useEffect(() => {
-    if (!duelLien || duelVu.current || !fil?.cartes.some((c) => c.id === duelLien.video)) return;
+    const video = duelLien?.video ?? salleLien;
+    if (!video || duelVu.current || !fil?.cartes.some((c) => c.id === video)) return;
     const t = window.setTimeout(() => {
       duelVu.current = true;
-      allerALaVideo(duelLien.video);
-      chargerDetails(duelLien.video);
+      allerALaVideo(video);
+      chargerDetails(video);
     }, 0);
     return () => window.clearTimeout(t);
-  }, [duelLien, fil, allerALaVideo, chargerDetails]);
+  }, [duelLien, salleLien, fil, allerALaVideo, chargerDetails]);
   // (🎭 lot FV10 : ma figurine vivante, demandée un peu après l'arrivée — prête avant ma première réaction)
   const aSaFigurine = Boolean(fil?.moi.figurine);
   useEffect(() => {
@@ -847,6 +853,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
               onPlein={(oui) => (oui ? ouvrirPlein(x.c.id) : fermerPlein())}
               invite={visiteur ? (onCreer ?? (() => undefined)) : undefined}
               duelAOuvrir={duelLien?.video === x.c.id ? duelLien.id : undefined}
+              salleAOuvrir={salleLien === x.c.id}
             />
           ),
         )}
@@ -1155,6 +1162,7 @@ function Carte({
   invite,
   onEffacee,
   duelAOuvrir,
+  salleAOuvrir,
 }: {
   c: CarteVideo;
   d: DetailsVideo | undefined;
@@ -1175,6 +1183,8 @@ function Carte({
   onEffacee?: (id: string) => void;
   /** ⚔️ (phase 2) un duel à ouvrir sur cette carte (le lien d'une notification) */
   duelAOuvrir?: string;
+  /** 🔗 (5 décembre 2026) sa salle à ouvrir (le lien de « ＋ Inviter ») */
+  salleAOuvrir?: boolean;
 }) {
   const art = useRef<HTMLElement>(null);
   // 🎭 (lot F2b) une conversation de figurines : ses morceaux à la suite, celui qui joue
@@ -1815,7 +1825,8 @@ function Carte({
   }, [ouverte, salle, caches, annoncer]);
   /** ＋ (lot L1) inviter quelqu'un dans la salle : le lien de la vidéo (le partage du téléphone, sinon copié) */
   const inviter = async () => {
-    const url = `${window.location.origin}${lienDiscussion(c.id)}`;
+    // (🔗 5 décembre 2026 : la vidéo et sa salle — plus sa discussion)
+    const url = `${window.location.origin}${lienSalle(c.id)}`;
     const texte = PSV.invitation(c.titre);
     try {
       if (navigator.share) return void (await navigator.share({ title: "ClikMe", text: texte, url }));
@@ -2016,6 +2027,17 @@ function Carte({
     if (!plein) setDeplie(false);
   }, [plein]);
   // 👇 (lot FV6) glisser vers le bas, depuis le haut (la vidéo, la rangée) : la salle se replie, on retombe sur le fil
+  // 🔗 (5 décembre 2026) arrivé par le lien de « ＋ Inviter » : il entre dans la salle, une fois (un visiteur, non : il
+  // n'a pas encore sa figurine)
+  const salleOuverteParLien = useRef(false);
+  useEffect(() => {
+    if (!salleAOuvrir || invite || salleOuverteParLien.current) return;
+    const t = window.setTimeout(() => {
+      salleOuverteParLien.current = true;
+      if (!ouverteRef.current) void basculer();
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [salleAOuvrir]); // eslint-disable-line react-hooks/exhaustive-deps
   const glisse = useRef<{ y: number; dy: number } | null>(null);
   const surDebut = (e: React.TouchEvent) => {
     if (!ouverte || (e.target as HTMLElement).closest(".fv-gradin,.fv-actions,.fv-dire,input,textarea")) return;

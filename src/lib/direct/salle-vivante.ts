@@ -76,6 +76,15 @@ export function divise(vues: readonly ReactionVue[], r: ReactionVue): { t: numbe
   return { t: Math.min(...[...cote, ...face].map((x) => x.t)), cote, face };
 }
 
+/**
+ * 🔗 Le lien de « ＋ Inviter » : la vidéo dans le fil, sa salle ouverte (5 décembre 2026 : il menait à la discussion de la
+ * vidéo, alors que le bouton dit « Inviter quelqu'un dans cette salle »). Celui qui le suit pendant un duel en direct en
+ * devient un spectateur comme les autres ; les potes appelés pour voter, eux, voteront dans « Et tes potes ? » (lot L3).
+ */
+export const lienSalle = (video: string) => `/collection?salle=${encodeURIComponent(video)}#decouvrir`;
+/** `?salle=<vidéo>` : la vidéo dont il faut ouvrir la salle ; sinon rien. */
+export const salleDuLien = (x: string | null | undefined): string | null => (/^[A-Za-z0-9_-]{11}$/.test(x ?? "") ? (x as string) : null);
+
 export const PHRASES_SALLE_VIVANTE = {
   /** combien sont là (de vraies personnes, toi compris) ; les places libres */
   ici: (n: number, libres: number) => `🛋️ ${n} ici${libres > 0 ? ` · ${libres} place${libres > 1 ? "s" : ""} libre${libres > 1 ? "s" : ""}` : ""}`,
