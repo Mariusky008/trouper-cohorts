@@ -415,7 +415,11 @@ réseaux, les votes qui montent) ; les meilleurs moments montrés par les figuri
 zoom sur celui qui parle, les trois moments découpés dans la ligne du débat, l'épisode où elles débattent encore) ; le café
 dans le vrai décor de l'appli (`public/direct/double/librairie/decor.jpg`), la bande derrière le comptoir, tasses, lattes
 et gâteau dessinés, plus de champagne. Dans le code, le fil de départ montre les vraies vidéos du jour (vignettes
-YouTube) et le duel une vraie vidéo choisie dans l'admin. Prochaine étape : son avis sur la version 4, puis le code.
+YouTube) et le duel une vraie vidéo choisie dans l'admin. **Version 5** : le chat de la bande devient la messagerie de
+ClikMe, sans allonger la démo (les cinq figurines dans leur salon ; Kilian envoie une vidéo de sa figurine, « Café samedi ? »,
+dans son vrai décor, avec sa voix ; Aurelia répond d'un geste, Fabiano d'un mème ; les outils du chat : talkie, vidéo, geste,
+mème, télé) — pour montrer qu'on fait des vidéos avec sa figurine pour ses amis et que le chat est une autre façon de se
+parler. Prochaine étape : son avis sur la version 5, puis le code.
 
 **Le lien et l'épisode « En vrai » (le pilier final, validé par le propriétaire le 4 décembre 2026, 15 h 39 ; à faire, après
 la démo et les vrais écrans, avec sa maquette d'abord).** Entre ma figurine et chacune des autres, une **chaleur
