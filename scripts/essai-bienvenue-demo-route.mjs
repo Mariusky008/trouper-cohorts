@@ -62,7 +62,7 @@ await json(`decouvrir/selection/${jour}/animaux-jeunes.json`, sel([["animauxani1
 await json(`decouvrir/selection/${jour}/animaux.json`, sel([["adultesadu1", "Pour les adultes"]]));
 const d1 = await demo();
 ok(d1.demo?.video?.id === "animauxani1" && d1.demo.video.debut === 0 && d1.demo.video.gag === 6, "la vidéo : la première animaux du jour des 15-17 ans, le moment drôle six secondes après");
-ok(d1.demo.cartes.map((c) => c.id).join(",") === "footfootfo1,musiquemus1,animauxani1" && d1.demo.cartes[2].theme === "animaux", "le fil : deux autres vidéos, de deux thèmes différents, puis celle de la démo");
+ok(d1.demo.cartes.map((c) => c.id).join(",") === "footfootfo1,musiquemus1,footfootfo2,animauxani1" && d1.demo.cartes[3].theme === "animaux", "le fil : trois autres vidéos, de thèmes différents d'abord, puis celle de la démo");
 ok(!d1.brut.includes("adultesadu1"), "jamais la sélection des adultes");
 
 // ═══ LES FIGURINES DE L'ESSAI ═══
@@ -125,7 +125,7 @@ const r1 = await admin({ video: "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5
 ok(r1.statut === 200 && r1.reglage?.video === "dQw4w9WgXcQ" && r1.reglage.debut === 12 && r1.reglage.gag === 7, "un lien YouTube : son identifiant, son début, son moment drôle");
 const d3 = await demo();
 ok(d3.demo.video?.id === "dQw4w9WgXcQ" && d3.demo.video.debut === 12 && d3.demo.video.gag === 7 && d3.demo.video.titre === "Le chien et la balle", "la démo prend la vidéo choisie");
-ok(d3.demo.cartes.length === 3 && d3.demo.cartes[2].id === "dQw4w9WgXcQ" && !d3.demo.cartes.slice(0, 2).some((c) => c.id === "dQw4w9WgXcQ"), "le fil finit sur elle");
+ok(d3.demo.cartes.length === 4 && d3.demo.cartes[3].id === "dQw4w9WgXcQ" && !d3.demo.cartes.slice(0, 3).some((c) => c.id === "dQw4w9WgXcQ"), "le fil finit sur elle");
 ok((await admin({ video: "https://youtu.be/abcdefghijk", debut: 99999, gag: -4 })).reglage?.debut === 600 && (await admin()).reglage.gag === 6, "youtu.be ; le début borné à dix minutes ; un moment drôle impossible : six secondes");
 ok((await admin({ video: "https://www.youtube.com/shorts/ABCDEFGHIJK" })).reglage?.video === "ABCDEFGHIJK" && (await admin({ video: "zyxwvutsrqp" })).reglage?.video === "zyxwvutsrqp", "un short ; l'identifiant seul");
 ok((await admin({ video: "" })).statut === 200 && (await demo()).demo.video?.id === "animauxani1", "vide : la démo revient à la première vidéo animaux du jour");

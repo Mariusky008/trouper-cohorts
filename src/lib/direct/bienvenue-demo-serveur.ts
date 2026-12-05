@@ -83,13 +83,15 @@ export async function demoBienvenue(supabase: Supabase): Promise<DemoBienvenue> 
     : duJour
       ? { id: duJour.id, titre: duJour.titre, debut: 0, gag: DEMO_BIENVENUE.gagParDefaut }
       : null;
-  // (le fil : deux autres vidéos du jour, de deux thèmes différents, puis celle de la démo)
+  // (le fil : trois autres vidéos du jour, de thèmes différents tant qu'il y en a, puis celle de la démo — 5 décembre 2026,
+  // l'intro de 40 s : « au bout de 4 vidéos on s'arrête » ; la version longue n'en montre que les trois dernières)
   const autres: CarteDemo[] = [];
-  for (const v of videos) {
-    if (autres.length >= 2) break;
-    if (v.id === video?.id || autres.some((x) => x.theme === v.theme)) continue;
-    autres.push({ id: v.id, titre: v.titre, theme: v.theme });
-  }
+  for (const meme of [false, true])
+    for (const v of videos) {
+      if (autres.length >= 3) break;
+      if (v.id === video?.id || autres.some((x) => x.id === v.id) || (!meme && autres.some((x) => x.theme === v.theme))) continue;
+      autres.push({ id: v.id, titre: v.titre, theme: v.theme });
+    }
   const themeVideo = (video && videos.find((v) => v.id === video.id)?.theme) || "animaux";
   const cartes: CarteDemo[] = video ? [...autres, { id: video.id, titre: video.titre, theme: themeVideo }] : autres;
   // (l'histoire : Elodie et Fabiano, par leur prénom de l'essai ; jamais la figurine du propriétaire, dont le prénom ne sort pas)
