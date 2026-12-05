@@ -294,3 +294,23 @@ Le déroulé : `suite.md`, section 0.1 (« la bande sort du brouillard ») ; la 
   le soutien ❤️ dans la salle d'un duel, le même camp.
 - L'écran : `src/app/collection/barometre.tsx`, en haut de Mes groupes ; `GET /api/direct/mes-groupes?barometre=1`.
   Les quatre temps sans attendre : `/collection?apercu-bande=0` (à `4`) `#groupes` (les figurines de la démo).
+
+## L5, la bande et son salon, dans le code (5 décembre 2026)
+
+- **La naissance** (`bande-serveur.ts`, `fairenaitreBande`) : quand mes quatre places sont brûlantes et que chaque paire
+  entre elles chauffe aussi (`BAROMETRE.seuilEntreEux`), et qu'aucune n'a déjà une bande, la bande naît :
+  `bande/bandes/<id>.json` (l'identité, écrite une fois ; `idDeBande` donne le même identifiant aux cinq), une marque
+  `bande/miennes/<q>/<id>.json` chez chacun, et « 🔥 Ta bande de cinq » à ceux qu'on peut prévenir.
+- **La proposition** (`bande-proposition.tsx`, « Voir » sur la carte « 🔥 Ta bande ») : les cinq têtes et leur pastille,
+  la passion commune, ce qu'on a partagé, « ✓ J'en suis » / « Pas maintenant », puis l'étiquette du générique.
+  `bande/accords/<id>/<q>.json` (ma réponse, écrite par moi). `POST { action: "bande", bande, reponse }`.
+- **Le salon** (`salon-bande.tsx`) : en haut les cinq assis (les absents pâles, les bulles du direct, les gestes qui
+  s'envolent), en dessous tout l'historique (« Nouveau depuis ton passage »), « ▾ Replier ». `bande/messages/<id>/`,
+  `bande/passages/<id>/<q>.json`, `bande/ici/<id>/<q>.json`. `GET ?salon-bande=<id>&apres=&lu=1` (relu toutes les 4 s),
+  `POST { action: "bande-ecrire", bande, texte? | geste? }`. Ouvert seulement à ceux qui ont dit oui.
+- **Dans Messages** : `LigneBandeMessages` en tête de « Mes conversations » (`GET ?ligne-bande=1`).
+- **Choix simples, à confirmer** (les trois questions de `suite.md`, 0.1) : une seule bande à la fois ; le salon s'ouvre
+  entre ceux qui disent oui (dès deux), la place d'un « Pas maintenant » ne se rouvre pas ; la bande formée reste au
+  centre du baromètre ; quitter la rouvre pour celui qui part.
+- **Pas encore** : 🎙 Talkie, 🎭 Vidéo, 🖼️ Mème et 📺 Télé dans le salon de la bande (et donc les murs du salon replié),
+  le bandeau qui résume l'absence en une phrase, signaler depuis « ⋯ ».

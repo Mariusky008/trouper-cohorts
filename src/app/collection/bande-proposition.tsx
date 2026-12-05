@@ -15,11 +15,11 @@ import { ETIQUETTES_BANDE, PHRASES_BANDE as PB, ouEnEstLaBande, type BandeVue, t
 const ROUTE = "/api/direct/mes-groupes";
 /** les cinq têtes : la mienne au centre, plus grande */
 const PLACES = [
-  { x: 6, y: 18, d: 64 },
-  { x: 26, y: 70, d: 64 },
-  { x: 50, y: 30, d: 92 },
-  { x: 74, y: 70, d: 64 },
-  { x: 94, y: 18, d: 64 },
+  { x: 13, y: 18, d: 62 },
+  { x: 31, y: 74, d: 62 },
+  { x: 50, y: 26, d: 92 },
+  { x: 69, y: 74, d: 62 },
+  { x: 87, y: 18, d: 62 },
 ];
 
 /** La passion commune, avec son emoji et son nom (« 😂 HUMOUR »). */

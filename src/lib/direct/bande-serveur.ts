@@ -21,8 +21,11 @@ import { qui8 } from "./talkie-serveur";
 import { figurineDesSalles } from "./ma-maison-serveur";
 import { mesCaches } from "./salons-ouverts-serveur";
 import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
+import { randomBytes } from "node:crypto";
+import { MESSAGE_GROUPE_MAX, refusDuGroupe } from "./groupes";
 import {
   BAROMETRE,
+  GESTES_BANDE,
   ID_BANDE,
   PHRASES_BANDE,
   ajouterGeste,
@@ -38,6 +41,10 @@ import {
   sorteGeste,
   temperatureDe,
   type BandeVue,
+  type GesteBande,
+  type LigneBande,
+  type MessageBande,
+  type SalonBandeVue,
   type BarometreVue,
   type MembreBande,
   type ChaleurRecente,
@@ -311,4 +318,120 @@ export async function repondreBande(supabase: Supabase, habitant: Habitant, p: R
   if (!(await ecrireJson(supabase, cheminAccord(id, q), fiche))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   if (quoi === "quitter") return { bande: null };
   return { bande: await vueDeBande(supabase, q, id) };
+}
+
+// ═══ 💬 LE SALON DE LA BANDE (lot L5) ═══
+// `bande/messages/<id>/<ms>-<q>-<hasard>.json` (`MessageBande`) : un message (écrit, ou un geste), écrit par son auteur ;
+// `bande/passages/<id>/<q>.json` = { vu } : mon dernier passage (le repère « Nouveau depuis ton passage ») ;
+// `bande/ici/<id>/<q>.json` = { le } : je suis dans le salon (redit à chaque relecture ; présent : moins de 35 s).
+// Le salon n'est ouvert qu'à ceux qui ont dit oui.
+export const dossierMessagesBande = (id: string) => `bande/messages/${id}`;
+export const cheminPassageBande = (id: string, q: string) => `bande/passages/${id}/${q}.json`;
+export const dossierIciBande = (id: string) => `bande/ici/${id}`;
+const ID_MESSAGE_BANDE = /^(\d{13})-([A-Za-z0-9_-]{4,16})-[0-9a-f]{6}$/;
+const PRESENT_MS = 35_000;
+
+/** Les noms (sans `.json`) d'un dossier, avec leur date, les plus récents d'abord. */
+async function lister(supabase: Supabase, dossier: string, limite: number, colonne: "name" | "updated_at" = "name"): Promise<{ nom: string; ms: number }[]> {
+  const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossier, { limit: limite, sortBy: { column: colonne, order: "desc" } });
+  return ((Array.isArray(data) ? data : []) as { name?: string; updated_at?: string; created_at?: string }[])
+    .filter((f) => s(f.name).endsWith(".json"))
+    .map((f) => ({ nom: s(f.name).slice(0, -5), ms: Date.parse(s(f.updated_at) || s(f.created_at)) || 0 }));
+}
+
+/** Suis-je dans cette bande, et ai-je dit oui ? */
+async function membreQuiADitOui(supabase: Supabase, q: string, id: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
+  const x = s(id);
+  if (!ID_BANDE.test(x)) return { error: "Quelle bande ?", statut: 400 };
+  const [b, a] = await Promise.all([lireBande(supabase, x), lireAccord(supabase, x, q)]);
+  if (b.id !== x || !b.membres?.includes(q)) return { error: "Cette bande n’est plus là.", statut: 404 };
+  if (!a.oui || a.quitte) return { error: "Dis d’abord oui à ta bande.", statut: 403 };
+  return { id: x };
+}
+
+/**
+ * 💬 Le salon, tel que je le vois : la bande, les messages (après `apres`, sinon les 60 derniers), qui est là, et mon
+ * passage d'avant (lu une fois : `lu` le remplace par maintenant).
+ */
+export async function salonDeBande(
+  supabase: Supabase,
+  habitant: Habitant,
+  p: { bande?: unknown; apres?: unknown; lu?: boolean },
+  maintenant = Date.now(),
+): Promise<{ salon?: SalonBandeVue; error?: string; statut?: number }> {
+  const q = qui8(habitant.id);
+  const m = await membreQuiADitOui(supabase, q, p.bande);
+  if (!m.id) return { error: m.error, statut: m.statut };
+  const id = m.id;
+  const apres = s(p.apres);
+  const [bande, noms, presents, passage] = await Promise.all([
+    vueDeBande(supabase, q, id),
+    lister(supabase, dossierMessagesBande(id), 200),
+    lister(supabase, dossierIciBande(id), 10, "updated_at"),
+    lireJson<{ vu?: number }>(supabase, cheminPassageBande(id, q)).catch(() => ({}) as { vu?: number }),
+    ecrireJson(supabase, `${dossierIciBande(id)}/${q}.json`, { le: maintenant }),
+  ]);
+  if (!bande) return { error: "Cette bande n’est plus là.", statut: 404 };
+  if (p.lu) await ecrireJson(supabase, cheminPassageBande(id, q), { vu: maintenant });
+  const nouveaux = noms.filter((x) => ID_MESSAGE_BANDE.test(x.nom) && (!apres || x.nom > apres)).slice(0, 60);
+  const lus = await Promise.all(nouveaux.map((x) => lireJson<MessageBande>(supabase, `${dossierMessagesBande(id)}/${x.nom}.json`).catch(() => ({}) as Partial<MessageBande>)));
+  const messages = lus
+    .map((f, i): MessageBande | null => {
+      const ok = ID_MESSAGE_BANDE.exec(nouveaux[i].nom);
+      if (!ok || !bande.membres.some((x) => x.q === f.q)) return null;
+      if (f.sorte === "texte" && s(f.texte)) return { id: nouveaux[i].nom, q: s(f.q), sorte: "texte", texte: s(f.texte), le: Number(ok[1]) };
+      if (f.sorte === "geste" && GESTES_BANDE.includes(s(f.geste) as GesteBande)) return { id: nouveaux[i].nom, q: s(f.q), sorte: "geste", geste: s(f.geste) as GesteBande, le: Number(ok[1]) };
+      return null;
+    })
+    .filter((x): x is MessageBande => Boolean(x))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const ici = presents.filter((x) => Q.test(x.nom) && maintenant - x.ms < PRESENT_MS).map((x) => x.nom);
+  if (!ici.includes(q)) ici.push(q);
+  return { salon: { bande, messages, ici, ...(Number(passage.vu) > 0 ? { passage: Number(passage.vu) } : {}), maintenant } };
+}
+
+/** 💬 Écrire à ma bande (la modération des salons, 90 signes), ou lui faire un geste. */
+export async function ecrireABande(supabase: Supabase, habitant: Habitant, p: Record<string, unknown>, maintenant = Date.now()): Promise<{ message?: MessageBande; error?: string; statut?: number }> {
+  const q = qui8(habitant.id);
+  const m = await membreQuiADitOui(supabase, q, p.bande);
+  if (!m.id) return { error: m.error, statut: m.statut };
+  let f: Omit<MessageBande, "id">;
+  if (p.geste !== undefined) {
+    const g = s(p.geste) as GesteBande;
+    if (!GESTES_BANDE.includes(g)) return { error: "Quel geste ?", statut: 400 };
+    f = { q, sorte: "geste", geste: g, le: maintenant };
+  } else {
+    const texte = s(p.texte).replace(/\s+/g, " ");
+    const refus = refusDuGroupe(texte, MESSAGE_GROUPE_MAX);
+    if (!texte) return { error: "Écris quelques mots.", statut: 400 };
+    if (refus) return { error: `Ce message ne part pas : ${refus}.`, statut: 400 };
+    f = { q, sorte: "texte", texte, le: maintenant };
+  }
+  const id = `${maintenant}-${q}-${randomBytes(3).toString("hex")}`;
+  if (!(await ecrireJson(supabase, `${dossierMessagesBande(m.id)}/${id}.json`, f))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+  return { message: { id, ...f } };
+}
+
+/** Ma bande, pour la liste de Messages : ses têtes, son dernier message, ce que je n'ai pas lu (seulement si j'ai dit oui). */
+export async function bandePourMessages(supabase: Supabase, habitant: Habitant): Promise<LigneBande | null> {
+  const q = qui8(habitant.id);
+  const id = await maBandeId(supabase, q);
+  if (!id) return null;
+  const [bande, noms, passage] = await Promise.all([
+    vueDeBande(supabase, q, id),
+    lister(supabase, dossierMessagesBande(id), 30),
+    lireJson<{ vu?: number }>(supabase, cheminPassageBande(id, q)).catch(() => ({}) as { vu?: number }),
+  ]);
+  if (!bande?.oui) return null;
+  const vu = Number(passage.vu) || 0;
+  const valides = noms.filter((x) => ID_MESSAGE_BANDE.test(x.nom));
+  const dernierNom = valides[0]?.nom;
+  const dernier = dernierNom ? await lireJson<MessageBande>(supabase, `${dossierMessagesBande(id)}/${dernierNom}.json`).catch(() => ({}) as Partial<MessageBande>) : null;
+  const auteur = dernier ? bande.membres.find((x) => x.q === dernier.q) : undefined;
+  const nonLus = valides.filter((x) => Number(ID_MESSAGE_BANDE.exec(x.nom)?.[1]) > vu && ID_MESSAGE_BANDE.exec(x.nom)?.[2] !== q).length;
+  return {
+    bande,
+    ...(dernier && auteur ? { dernier: { prenom: auteur.moi ? "Toi" : auteur.prenom, texte: dernier.sorte === "geste" ? s(dernier.geste) : s(dernier.texte), le: Number(ID_MESSAGE_BANDE.exec(dernierNom!)?.[1]) || 0 } } : {}),
+    nonLus,
+  };
 }

@@ -16,6 +16,7 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { OngletVisible } from "./guide";
 import { PHRASES_BAROMETRE as PB, appelDuBarometre, type BandeVue, type BarometreVue, type FigurineBarometre, type Niveau } from "@/lib/direct/bande";
 import { PropositionBande } from "./bande-proposition";
+import { SalonBande } from "./salon-bande";
 
 const ROUTE = "/api/direct/mes-groupes?barometre=1";
 /** l'arène de la maquette : 358 × 318, ma figurine au centre */
@@ -112,11 +113,21 @@ function apercu(etape: number, tetes: string[], moi: string | null): BarometreVu
   };
 }
 
-export function Barometre({ onSalon }: { onSalon?: (b: BandeVue) => void }) {
+export function Barometre() {
   const visible = useContext(OngletVisible);
   const [v, setV] = useState<BarometreVue | null>(null);
   const [voirBande, setVoirBande] = useState(false);
   const [estApercu, setEstApercu] = useState(false);
+  const [salon, setSalon] = useState(false);
+  const onSalon = () => {
+    setVoirBande(false);
+    setSalon(true);
+  };
+  const quitter = async (b: BandeVue) => {
+    if (!estApercu) await fetch("/api/direct/mes-groupes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "bande", bande: b.id, reponse: "quitter" }) }).catch(() => null);
+    setSalon(false);
+    setV((x) => (x ? { ...x, bande: undefined, places: [], temperature: "demarre" } : x));
+  };
 
   useEffect(() => {
     if (!visible) return;
@@ -296,8 +307,8 @@ export function Barometre({ onSalon }: { onSalon?: (b: BandeVue) => void }) {
         </div>
       )}
 
-      {v.bande?.oui && v.bande.ouvert && onSalon ? (
-        <button type="button" className="bmt-cta chaud" onClick={() => onSalon(v.bande!)}>
+      {v.bande?.oui && v.bande.ouvert ? (
+        <button type="button" className="bmt-cta chaud" onClick={onSalon}>
           {PB.salon}
         </button>
       ) : brulant && onBande ? (
@@ -319,16 +330,10 @@ export function Barometre({ onSalon }: { onSalon?: (b: BandeVue) => void }) {
             setV((x) => (x ? (b ? { ...x, bande: b } : { ...x, bande: undefined, places: [], temperature: "demarre" }) : x));
             if (!b) setVoirBande(false);
           }}
-          onSalon={
-            onSalon
-              ? () => {
-                  setVoirBande(false);
-                  onSalon(v.bande!);
-                }
-              : undefined
-          }
+          onSalon={onSalon}
         />
       )}
+      {salon && v.bande && <SalonBande bande={v.bande} apercu={estApercu} onFermer={() => setSalon(false)} onQuitter={() => void quitter(v.bande!)} />}
       <style>{STYLES_BAROMETRE}</style>
     </section>
   );

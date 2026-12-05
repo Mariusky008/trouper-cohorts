@@ -296,3 +296,33 @@ export function ouEnEstLaBande(membres: readonly MembreBande[]): string {
   const deja = oui.length === 1 ? `✓ ${oui[0]} est déjà dans le salon.` : `✓ ${et(oui)} sont déjà dans le salon.`;
   return attente.length ? `${deja} On attend ${et(attente)}.` : `${deja} Toute la bande est là !`;
 }
+
+// ═══ 💬 LE SALON DE LA BANDE ═══
+/** Les gestes du salon de la bande (ils s'envolent au-dessus de la tête, et restent dans l'historique). */
+export const GESTES_BANDE = ["🙌", "😂", "❤️", "🔥", "👋", "😮"] as const;
+export type GesteBande = (typeof GESTES_BANDE)[number];
+export type MessageBande = { id: string; q: string; sorte: "texte" | "geste"; texte?: string; geste?: GesteBande; le: number };
+export type SalonBandeVue = { bande: BandeVue; messages: MessageBande[]; ici: string[]; passage?: number; maintenant: number };
+export type LigneBande = { bande: BandeVue; dernier?: { prenom: string; texte: string; le: number }; nonLus: number };
+/** une bulle reste au-dessus de la tête tant de secondes (le direct) */
+export const BULLE_DIRECT_MS = 45_000;
+
+export const PHRASES_SALON_BANDE = {
+  titre: "🔥 Ta bande · votre salon",
+  dansMessages: "🔥 Ta bande",
+  personne: "Personne d’autre n’est là pour l’instant",
+  sontLa: (prenoms: string[]) => (prenoms.length === 1 ? `${prenoms[0]} est là` : `${prenoms.slice(0, -1).join(", ")} et ${prenoms[prenoms.length - 1]} sont là`),
+  messages: "💬 Les messages",
+  replier: "▾ Replier",
+  deplier: "▴ Déplier",
+  nouveau: "Nouveau depuis ton passage",
+  absence: "💬 Pendant ton absence, la bande a parlé",
+  vide: "Le salon vient d’ouvrir. Dis bonjour à ta bande 👋",
+  ecrire: "Écris à ta bande…",
+  envoyer: "Envoyer",
+  geste: "Geste",
+  options: "Options : quitter la bande",
+  retour: "Retour",
+  unGeste: "un geste",
+  toi: "Toi",
+} as const;
