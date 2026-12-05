@@ -192,7 +192,8 @@ const boite = await toast.evaluate((e) => {
   const r = e.getBoundingClientRect();
   return { h: r.height, g: r.left, d: r.right };
 });
-ok(boite.h < 48 && boite.g >= 0 && boite.d <= 390, `… sur une ligne, dans l'écran (${Math.round(boite.h)} px de haut)`);
+// (sur deux lignes au plus, équilibrées, et jamais coincé dans la moitié de l'écran)
+ok(boite.h < 64 && boite.g >= 0 && boite.d <= 390 && boite.d - boite.g > 300, `… dans l'écran, sur deux lignes au plus (${Math.round(boite.h)} px de haut, ${Math.round(boite.d - boite.g)} px de large)`);
 await pE.screenshot({ path: `${D}/generique-elodie-5-toast.png` });
 ok((await salonDe(ELODIE))?.bande?.etiquette === "La nouvelle de la bande", "… gardée par le serveur");
 await pE.locator("[data-revoir-generique]").click();
