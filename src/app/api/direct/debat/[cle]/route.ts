@@ -1,7 +1,8 @@
 // ↗ LA PAGE DU DÉBAT, SANS COMPTE (phase 3, lot E6 — `lib/direct/duel-eclair-serveur.ts`, `debatPublic`).
 //
-// POST { cote: "a" | "b" } → { debat } : choisir sa tribune après coup (le verdict de 21 h ne bouge pas). Sans figurine
-// ni clé : le cookie de visiteur `clikme_visiteur` est posé (seize signes au hasard, rien d'autre).
+// POST { cote: "a" | "b" } → { debat } : 🗳️ (lot L3) voter dans « Et tes potes ? », pendant 24 h après le verdict (celui
+// de la salle ne bouge pas) ; un vote par téléphone, pas les joueurs (409). Sans figurine ni clé : le cookie de visiteur
+// `clikme_visiteur` est posé (seize signes au hasard, rien d'autre).
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";

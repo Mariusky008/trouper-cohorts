@@ -926,3 +926,52 @@ a fait sans nom ni visage (« 🚶 passe chez Fabiano », une silhouette), un jo
   de son téléphone, sinon celle du tour qui passe ; ceux d'un joueur ne comptent pas) ; le débat d'hier par le lien, sans
   compte : la fabrication une fois, « ✨ Moment 1/3 » … chacun sa phrase, sa voix partie de sa fenêtre (3,7 s, 0 s, 4,4 s),
   ce que la salle y a fait sans nom.
+
+## 25. « Et tes potes ? » (lot L3 de `suite.md`, 5 décembre 2026)
+
+Décision 4 de `suite.md` : l'épisode partagé ouvre un second verdict, à part de celui de la salle (qui ne bouge pas).
+Maquette validée par le propriétaire le 5 décembre 2026 (« Parfait »), https://claude.ai/artifact/EJLjg6fvJLfgCxpFR7qBx1
+(scènes « Vu par Inès, une pote d'Elodie, sans compte » et « Le lendemain, chez Elodie »). La logique pure est dans
+`src/lib/direct/potes-duel.ts` ; l'écran, dans `debat-ouvert.tsx` (la page du lien) et `potes-duel.tsx` (le bloc des
+joueurs).
+
+**La règle** :
+- les potes votent par le lien du débat (`/debat/<a|j>.<vidéo>.<duel>`, lot E6), sans compte, **pendant 24 h après le
+  verdict** : en direct, 24 h après lui ; à distance, de 21 h au lendemain 21 h (l'heure de Paris, même la nuit du
+  changement d'heure) ;
+- **un vote par téléphone** (la clé de visiteur, ou celle de sa figurine ; le garder, c'est le changer) ; **les deux joueurs
+  ne votent pas** (« Tu joues ce duel : ce sont tes potes qui votent. ») ;
+- les votes sont ceux d'E6 (`apres-<duel>/<clé>.json` = { cote, le }), relus au plus toutes les 10 s par serveur ;
+- **on ne voit où penchent les potes qu'après avoir voté** (des silhouettes, jamais un chiffre), pour ne pas suivre le
+  mouvement ;
+- **le compteur (« 🗳️ 47 votes ») n'est vu que par les deux joueurs** ; aux autres, rien tant que les potes votent ;
+- à la fin des 24 h : « 🏁 Les potes ont basculé chez Fabiano » (ou « sont restés partagés »), pour tous, sans le nombre ;
+- pas de notification à la fin : la carte du lendemain suffit (le calcul reste bas).
+
+**La page du lien** : la vignette joue les meilleurs moments en silence (« ✨ Moment 2/3 », la tête, la phrase, « 🚶 passe
+chez Fabiano » ; un toucher : l'épisode avec les voix ; sans moments, la vignette d'avant) ; « 🗳️ Et tes potes ? Qui a
+raison ? · Pas besoin de compte · jusqu'à demain 18 h 42 » ; deux gros boutons, un camp chacun (« 🪤 C'est un piège ·
+avec Fabiano ») ; « La salle a déjà rendu son verdict ; celui des potes compte à part. Un toucher, et ta silhouette
+s'assoit. » ; après le vote, « ✓ Ta silhouette s'assoit chez Fabiano » et les silhouettes des deux côtés ; les deux verdicts
+côte à côte (« 🏁 La salle · chez Elodie · son verdict ne bouge pas », « 🗳️ Les potes · jusqu'à demain 18 h 42 ») ; « ✨
+Créer ma figurine · 1 minute, un selfie », « ▶ Voir d'autres « Qui a raison ? » du jour ». Un des deux joueurs qui ouvre
+son lien y voit le compteur, sans boutons. Une fois fermé : « Le vote des potes est fermé. », les deux verdicts.
+
+**Les deux joueurs, dans l'appli** (le verdict de la scène, en direct ou à distance ; la carte « ⚔️ Qui avait raison ? »
+du lendemain) : « 🗳️ Et tes potes ? · 7 votes », la jauge (sans chiffre de côté), « 🔒 Fabiano et toi seuls voyez ce
+chiffre · jusqu'à demain 18 h 42 », « ↗ Partager encore » (l'épisode s'ouvre sur sa feuille de partage) ; à la fin,
+« 🏁 Les potes ont basculé chez Fabiano · 47 votes » et les deux verdicts côte à côte. Dans « ⭐ Mes moments forts » : le
+compteur du dernier épisode. Les autres voient, sur la carte du lendemain, le verdict des potes une fois fermé.
+
+**Le partage** : « ↗ Partager l'épisode · À tes potes, pour récolter des votes », « 🗳️ « Et tes potes ? » : leur vote à
+eux, pendant 24 h » ; sur la feuille : « Tes potes le voient et votent, sans compte · jusqu'à demain 18 h 42 ».
+
+**Les essais** :
+- `scripts/verifier-episode-duel.mjs` : la fenêtre (à distance, le changement d'heure, en direct), ouverte puis fermée, qui
+  voit quoi (le pote qui a voté, celui qui n'a pas voté, un joueur, tous une fois fermé), « jusqu'à demain 21 h », les
+  phrases ;
+- `scripts/navigateur/potes-duel.mjs` : deux duels en direct (verdict il y a 1 h, et il y a 26 h, pour ne pas dépendre de
+  l'heure) ; Inès vote sans compte, ne voit rien avant, sa silhouette après, son vote gardé ; une joueuse ne vote pas ;
+  Elodie voit le compteur sur la page et sur le verdict, « ↗ Partager encore » ; Teddy jamais le nombre ; le vote fermé ;
+- `scripts/navigateur/duel-eclair.mjs` : la page du lien refaite (avant ou après 21 h), la carte du lendemain avec le
+  compteur de la joueuse et aucun autre chiffre.

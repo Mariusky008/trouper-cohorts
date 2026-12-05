@@ -374,7 +374,16 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok(await attendre(async () => (await carteD.count()) === 1, 30000), "la carte « ⚔️ Qui avait raison ? » dans le fil");
   ok(/⚔️ Qui avait raison \?/.test(await texte(carteD)) && /La salle a basculé chez Léa/i.test(await texte(carteD.locator("[data-verdict-debat]"))), "… « La salle a basculé chez Léa »");
   ok(/(Inès|Nour|Zoé|Paul|Tom).* dans la salle/.test(await texte(carteD.locator("[data-etaient-la]"))), `… « ${await texte(carteD.locator("[data-etaient-la]"))} »`);
-  ok(!/\d/.test((await texte(carteD)).replace(/21 h|0:\d\d/g, "")), "… jamais un chiffre (sauf l'heure et la durée)");
+  // (🗳️ lot L3 : Léa est une des joueuses — « Et tes potes ? » et son compteur, à elle seule et à Sam)
+  ok((await carteD.locator("[data-potes-joueurs]").count()) === 1 && /🗳️ Et tes potes \?|🏁 Les potes/.test(await texte(carteD.locator("[data-potes-joueurs]"))), `… « ${await texte(carteD.locator("[data-potes-joueurs]"))} » (à elle, une des joueuses)`);
+  const horsPotes = await carteD.evaluate((el) => {
+    const c = el.cloneNode(true);
+    c.querySelector("[data-potes-joueurs]")?.remove();
+    // (détachée, la copie n'est pas rendue : ses styles compteraient dans son texte)
+    for (const x of c.querySelectorAll("style")) x.remove();
+    return (c.textContent ?? "").replace(/\s+/g, " ");
+  });
+  ok(!/\d/.test(horsPotes.replace(/21 h|0:\d\d/g, "")), "… et ailleurs, jamais un chiffre (sauf l'heure et la durée)");
   await carteD.scrollIntoViewIfNeeded();
   await pL.screenshot({ path: `${D}/duel-11-debat-termine.png` });
   await carteD.locator("[data-regarder-debat]").click();
@@ -398,13 +407,17 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok(await attendre(async () => (await db.getAttribute("data-pret").catch(() => "")) === "1", 30000), "le lien mène directement au débat, sans compte");
   ok(/Sam et Léa : qui a raison \?/.test(await texte(db)) && /La salle a basculé chez Léa/i.test(await texte(db.locator("[data-jouer-episode]"))), "… « Sam et Léa : qui a raison ? », le verdict");
   ok(!/Inès|Nour|Zoé|Paul|Tom/.test(await texte(db)), "… la salle sans nom (les spectateurs n'ont rien accepté)");
-  ok(/Et toi, tu serais dans quelle tribune/.test(await texte(db)) && /Pas besoin de compte/.test(await texte(db)), "« Et toi, tu serais dans quelle tribune ? » — pas besoin de compte");
-  const avantA = await db.locator('[data-tribune-debat="a"] .db-tetes i').count();
-  await db.locator('[data-tribune-debat="a"]').click();
-  ok(await attendre(async () => (await db.getAttribute("data-ma-tribune")) === "a"), "elle touche la tribune de Sam : sa silhouette s'y assoit");
-  ok((await db.locator('[data-tribune-debat="a"] .db-tetes i').count()) === avantA + 1 && (await db.locator('[data-tribune-debat="a"] .db-tetes i.moi').count()) === 1, "… une tête de plus, la sienne");
-  ok(/✓ Ta silhouette est dans la tribune de Sam/.test(await texte(db.locator("[data-assis]"))) && /un selfie/.test(await texte(db.locator("[data-assis]"))), "… « Donne-lui ton visage : une minute, un selfie. »");
-  ok((await db.locator("[data-creer-figurine]").getAttribute("href")) === "/collection" && /Créer ma figurine/.test(await texte(db.locator("[data-creer-figurine]"))), "« ✨ Créer ma figurine »");
+  // (🗳️ lot L3 : « Et tes potes ? », jusqu'à aujourd'hui 21 h pour un duel d'hier — après, le vote des potes est fermé)
+  const potesOuverts = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).format(new Date())) < 21;
+  ok(/🗳️ Et tes potes \? Qui a raison \?/.test(await texte(db)), "« 🗳️ Et tes potes ? Qui a raison ? »");
+  if (potesOuverts) {
+    ok(/Pas besoin de compte/.test(await texte(db)), "… pas besoin de compte");
+    await db.locator('[data-tribune-debat="a"]').click();
+    ok(await attendre(async () => (await db.getAttribute("data-ma-tribune")) === "a"), "elle vote pour Sam : sa silhouette s'assoit");
+    ok((await db.locator('[data-potes-tetes="a"] i.moi').count()) === 1, "… sa tête, chez Sam");
+    ok(/✓ Ta silhouette s’assoit chez Sam/.test(await texte(db.locator("[data-assis]"))), "… « ✓ Ta silhouette s’assoit chez Sam »");
+  } else ok(/Le vote des potes est fermé/.test(await texte(db)) && (await db.locator("[data-tribune-debat]").count()) === 0, "après 21 h : le vote des potes est fermé");
+  ok((await db.locator("[data-creer-figurine]").getAttribute("href")) === "/collection" && /Créer ma figurine/.test(await texte(db.locator("[data-creer-figurine]"))) && /1 minute, un selfie/.test(await texte(db.locator("[data-creer-figurine]"))), "« ✨ Créer ma figurine · 1 minute, un selfie »");
   ok(((await appel(LEA, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: idH })).salle?.resultat?.bascule) === "b", "le verdict de 21 h ne bouge pas");
   await pV.screenshot({ path: `${D}/duel-13-lien.png` });
   await db.locator("[data-jouer-episode]").click();
@@ -413,7 +426,7 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok((await epV.locator("[data-plan-generique] [data-silhouette]").count()) === 2, "… sans leur accord, Sam et Léa sont des silhouettes");
   await pV.reload({ waitUntil: "domcontentloaded" });
   await attendre(async () => (await pV.locator("[data-debat-ouvert]").getAttribute("data-pret").catch(() => "")) === "1", 30000);
-  ok(await attendre(async () => (await pV.locator("[data-debat-ouvert]").getAttribute("data-ma-tribune")) === "a", 30000), "elle revient : sa tribune est gardée (sans compte)");
+  if (potesOuverts) ok(await attendre(async () => (await pV.locator("[data-debat-ouvert]").getAttribute("data-ma-tribune")) === "a", 30000), "elle revient : son vote est gardé (sans compte)");
   ok(!/exemple/i.test(await pV.evaluate(() => document.body.innerText)), "jamais le mot « exemple » sur la page du débat");
   await ctxV.close();
 
