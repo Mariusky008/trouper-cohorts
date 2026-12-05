@@ -13,6 +13,8 @@
  *   · les messages se replient (« ▾ Replier ») : le salon prend tout l'écran, les figurines grandissent, la barre garde le
  *     dernier message (« ▴ Déplier ») ;
  *   · en bas : 🙌 Geste et « Écris à ta bande… » ; « ⋯ » pour quitter la bande.
+ * 🎬 Le générique (lot L6, `generique-bande.tsx`) : il se joue tout seul à ma première entrée (puis l'entrée seule de qui
+ * arrive après), et à la demande (« 🎬 Le générique ») ; « 🏷️ Mon étiquette » à côté.
  * On y entre par la carte « 🔥 Ta bande » de Mes groupes, et par l'onglet Messages.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -21,6 +23,8 @@ import { BoutonMicro, type FinMicro } from "@/app/salon/micro";
 import { niveauxEnTexte } from "@/lib/direct/vocal";
 import { vignetteYouTube } from "@/lib/direct/tele";
 import { BulleVocal, CarteMeme, CarteTele, CarteVideo, EnGrand, FeuilleMeme, FeuilleTele, FeuilleVideo, STYLES_SALON_BANDE_OUTILS } from "./salon-bande-outils";
+import { PHRASES_GENERIQUE as PG, etiquetteMontree, generiqueEntier, passionDuGenerique, planDuGenerique, vusDuGenerique, type PlanGenerique } from "@/lib/direct/generique-bande";
+import { FeuilleEtiquette, GeneriqueBande, STYLES_GENERIQUE, retenirVus, vusSurCeTelephone } from "./generique-bande";
 
 const ROUTE = "/api/direct/mes-groupes";
 const RELIRE_MS = 4000;
@@ -32,8 +36,13 @@ const heure = (ms: number) => new Date(ms).toLocaleTimeString("fr-FR", { timeZon
 /** Ce qu'on envoie à sa bande (un seul à la fois). */
 type Corps = { texte?: string; geste?: GesteBande; son?: string; duree?: number; niveaux?: string; meme?: { texte: string; tete: string }; video?: string; tele?: { id?: string; lien?: string; titre: string } };
 /** ce qui s'envole au-dessus de la tête (le direct), pour ce qui n'est pas un écrit */
-const ENVOL: Partial<Record<MessageBande["sorte"], string>> = { vocal: "🎙", meme: "🖼️", video: "🎭", tele: "📺" };
-type Feuille = "gestes" | "meme" | "video" | "tele" | null;
+const ENVOL: Partial<Record<MessageBande["sorte"], string>> = { vocal: "🎙", meme: "🖼️", video: "🎭", tele: "📺", arrivee: "🎬" };
+type Feuille = "gestes" | "meme" | "video" | "tele" | "etiquette" | null;
+/** 🎬 Ce qui se joue tout seul à l'entrée (d'après ce que ce téléphone a déjà vu). */
+const generiqueALEntree = (b: BandeVue): PlanGenerique | null => {
+  const vus = vusSurCeTelephone(b.id);
+  return vus === undefined ? null : planDuGenerique(b.membres, vus);
+};
 const lireEnDataUrl = (blob: Blob) =>
   new Promise<string>((ok) => {
     const l = new FileReader();
@@ -69,6 +78,10 @@ function salonApercu(bande: BandeVue): SalonBandeVue {
 
 export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: BandeVue; onFermer: () => void; onQuitter?: () => void; apercu?: boolean }) {
   const [salon, setSalon] = useState<SalonBandeVue | null>(() => (apercu ? salonApercu(b0) : null));
+  // 🎬 (le générique : décidé une fois, à l'arrivée)
+  const [generique, setGenerique] = useState<PlanGenerique | null>(() => (apercu ? generiqueALEntree(b0) : null));
+  const generiqueDecide = useRef(Boolean(apercu));
+  const [toast, setToast] = useState("");
   const [ouvert, setOuvert] = useState(true);
   const [texte, setTexte] = useState("");
   const [feuille, setFeuille] = useState<Feuille>(null);
@@ -93,6 +106,10 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
     const j = ((await r?.json().catch(() => null)) ?? {}) as { salon?: SalonBandeVue; error?: string };
     if (!r?.ok || !j.salon) return setErreur(j.error || "Pas de réseau : réessaie dans un instant.");
     setErreur("");
+    if (!generiqueDecide.current) {
+      generiqueDecide.current = true;
+      setGenerique(generiqueALEntree(j.salon.bande));
+    }
     setPassage((x) => (x === null ? (j.salon!.passage ?? 0) : x));
     setSalon((x) => {
       const deja = new Set((x?.messages ?? []).map((m) => m.id));
@@ -197,6 +214,37 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
   }
   useEffect(() => () => lecteur.current?.pause(), []);
 
+  /** 🎬 Le générique fini (ou passé) : ce téléphone retient qui y était. */
+  function finGenerique() {
+    retenirVus(bande.id, vusDuGenerique(bande.membres));
+    setGenerique(null);
+  }
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(""), 2800);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  /** 🏷️ Changer mon étiquette : elle compte au prochain générique. */
+  async function changerEtiquette(e: string) {
+    if (envoi) return;
+    if (apercu) {
+      setSalon((x) => (x ? { ...x, bande: { ...x.bande, etiquette: e, membres: x.bande.membres.map((m) => (m.moi ? { ...m, etiquette: e } : m)) } } : x));
+      setFeuille(null);
+      return setToast(PG.auProchain(e));
+    }
+    setEnvoi(true);
+    const r = await fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "bande", bande: bande.id, reponse: "etiquette", etiquette: e }) }).catch(() => null);
+    const j = ((await r?.json().catch(() => null)) ?? {}) as { bande?: BandeVue | null; error?: string };
+    setEnvoi(false);
+    if (!r?.ok || !j.bande) return setErreur(j.error || "Pas de réseau : réessaie dans un instant.");
+    setErreur("");
+    const b = j.bande;
+    setSalon((x) => (x ? { ...x, bande: b } : x));
+    setFeuille(null);
+    setToast(PG.auProchain(e));
+  }
+
   const lisible = (m: MessageBande) => ligneMessageBande(m);
   const tele = salon?.tele;
   const dernierMeme = [...messages].reverse().find((m) => m.sorte === "meme");
@@ -235,6 +283,14 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
           </div>
         )}
       </header>
+      <div className="sbd-gen">
+        <button type="button" onClick={() => setGenerique(generiqueEntier(bande.membres))} data-revoir-generique>
+          {PG.revoir}
+        </button>
+        <button type="button" onClick={() => setFeuille((x) => (x === "etiquette" ? null : "etiquette"))} aria-expanded={feuille === "etiquette"} data-mon-etiquette>
+          {PG.monEtiquette}
+        </button>
+      </div>
 
       <div className={`sbd-salon${ouvert ? "" : " grand"}`}>
         {!ouvert && dernierMeme?.meme && (
@@ -306,34 +362,40 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
                     <span />
                   </div>
                 )}
-                <div className={`sbd-msg${mien ? " mien" : ""}`}>
-                  {p?.figurine ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.figurine} alt="" style={{ boxShadow: `0 0 0 2px ${p.coul}` }} />
-                  ) : (
-                    <i />
-                  )}
-                  <div>
-                    <span className="sbd-qui">
-                      <b style={{ color: p?.coul }}>{mien ? PS.toi : (p?.prenom ?? "")}</b> · {heure(m.le)}
-                    </span>
-                    {m.sorte === "geste" ? (
-                      <span className="sbd-geste">
-                        {m.geste} <small>{PS.unGeste}</small>
-                      </span>
-                    ) : m.sorte === "vocal" && m.voix ? (
-                      <BulleVocal voix={m.voix} joue={joue === m.id} onJouer={() => jouer(m)} />
-                    ) : m.sorte === "meme" && m.meme ? (
-                      <CarteMeme meme={m.meme} figurine={p?.figurine ?? null} />
-                    ) : m.sorte === "video" && m.video ? (
-                      <CarteVideo video={m.video} figurine={p?.figurine ?? null} onOuvrir={() => setGrand({ video: m.video })} />
-                    ) : m.sorte === "tele" && m.tele ? (
-                      <CarteTele tele={m.tele} onOuvrir={() => setGrand({ tele: m.tele })} />
-                    ) : (
-                      <span className="sbd-texte">{m.texte}</span>
-                    )}
+                {m.sorte === "arrivee" ? (
+                  <div className="sbd-arrivee" data-arrivee-bande>
+                    {mien ? PG.tuRejoins(etiquetteMontree(p?.etiquette)) : PG.rejoint(p?.prenom ?? "", etiquetteMontree(p?.etiquette))}
                   </div>
-                </div>
+                ) : (
+                  <div className={`sbd-msg${mien ? " mien" : ""}`}>
+                    {p?.figurine ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={p.figurine} alt="" style={{ boxShadow: `0 0 0 2px ${p.coul}` }} />
+                    ) : (
+                      <i />
+                    )}
+                    <div>
+                      <span className="sbd-qui">
+                        <b style={{ color: p?.coul }}>{mien ? PS.toi : (p?.prenom ?? "")}</b> · {heure(m.le)}
+                      </span>
+                      {m.sorte === "geste" ? (
+                        <span className="sbd-geste">
+                          {m.geste} <small>{PS.unGeste}</small>
+                        </span>
+                      ) : m.sorte === "vocal" && m.voix ? (
+                        <BulleVocal voix={m.voix} joue={joue === m.id} onJouer={() => jouer(m)} />
+                      ) : m.sorte === "meme" && m.meme ? (
+                        <CarteMeme meme={m.meme} figurine={p?.figurine ?? null} />
+                      ) : m.sorte === "video" && m.video ? (
+                        <CarteVideo video={m.video} figurine={p?.figurine ?? null} onOuvrir={() => setGrand({ video: m.video })} />
+                      ) : m.sorte === "tele" && m.tele ? (
+                        <CarteTele tele={m.tele} onOuvrir={() => setGrand({ tele: m.tele })} />
+                      ) : (
+                        <span className="sbd-texte">{m.texte}</span>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -353,6 +415,7 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
         {feuille === "meme" && <FeuilleMeme figurine={bande.membres.find((m) => m.moi)?.figurine ?? null} onFermer={() => setFeuille(null)} onEnvoyer={(meme) => void envoyer({ meme })} />}
         {feuille === "video" && <FeuilleVideo bande={bande.id} apercu={apercu} onFermer={() => setFeuille(null)} onEnvoyer={(video) => void envoyer({ video })} />}
         {feuille === "tele" && <FeuilleTele apercu={apercu} onFermer={() => setFeuille(null)} onMettre={(t) => void envoyer({ tele: t })} />}
+        {feuille === "etiquette" && <FeuilleEtiquette actuelle={bande.etiquette} occupe={envoi} onChoisir={(e) => void changerEtiquette(e)} />}
         {erreur && (
           <p className="sbd-erreur" role="alert">
             {erreur}
@@ -394,7 +457,13 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
         </form>
       </div>
       {grand && <EnGrand video={grand.video} tele={grand.tele} onFermer={() => setGrand(null)} />}
-      <style>{STYLES_SALON_BANDE + STYLES_SALON_BANDE_OUTILS}</style>
+      {toast && (
+        <span className="gbd-toast" role="status">
+          {toast}
+        </span>
+      )}
+      {generique && <GeneriqueBande plan={generique} passion={passionDuGenerique(bande.passion)} onFin={finGenerique} />}
+      <style>{STYLES_SALON_BANDE + STYLES_SALON_BANDE_OUTILS + STYLES_GENERIQUE}</style>
     </div>
   );
 }
