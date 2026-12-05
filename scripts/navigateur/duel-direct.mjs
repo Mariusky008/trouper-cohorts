@@ -159,7 +159,7 @@ ok(lance.statut === 200 && lance.duel?.direct?.etape === "defi", `les deux sont 
 const ID = lance.duel?.id;
 const defi = pE.locator(`[data-defi-direct="${ID}"]`);
 ok(await attendre(async () => (await defi.count()) === 1, 12000), "Elodie : le défi arrive dans la salle");
-ok(/Fabiano te lance un duel !/.test(await texte(defi)) && /Ça m’a fait rire/.test(await texte(defi)), `… « ${await texte(defi)} »`);
+ok(/Fabiano te lance un duel !/.test(await texte(defi)) && /J’ai ri/.test(await texte(defi)), `… « ${await texte(defi)} »`);
 const reste = Number(await defi.locator("[data-reste-defi]").getAttribute("data-reste-defi"));
 ok(reste > 5 && reste <= 20, `… 20 s pour accepter (il en reste ${reste})`);
 ok(await attendre(async () => /Fabiano défie Elodie · \d+ s pour accepter/.test(await texte(pT.locator(`[data-defi-salle="${ID}"]`))), 12000), `Teddy : « ${await texte(pT.locator(`[data-defi-salle="${ID}"]`))} »`);
