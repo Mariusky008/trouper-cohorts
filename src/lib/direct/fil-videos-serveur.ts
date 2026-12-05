@@ -519,7 +519,7 @@ export async function reagirAuFil(supabase: Supabase, moi: Habitant, p: Record<s
   const ici = await assurerDedans(supabase, m, v.id, moi, q, maintenant).catch(enSilence("fil · entrer dans la salle", null));
   if (ici) await noterEvenement(supabase, m, v.id, { q, h: moi.id, ...ici }, { sorte: "reaction", reaction: r.cle, t: Math.round(t * 10) / 10 }, maintenant).catch(enSilence("fil · noter la réaction", undefined));
   // (🌡️ lot L4 : réagir à la même seconde qu'un autre de la salle, ça chauffe entre eux — le baromètre de Mes groupes)
-  if (ici) await chaufferALaMemeSeconde(supabase, m, { id: v.id, theme: themeDesCamps(v) }, { q, ...ici }, t, maintenant).catch(enSilence("fil · baromètre", undefined));
+  if (ici) await chaufferALaMemeSeconde(supabase, m, { id: v.id, theme: themeDesCamps(v) }, { q, h: moi.id, ...ici }, t, maintenant).catch(enSilence("fil · baromètre", undefined));
   compterApres(moi.id, v.id, ["reaction"]);
   return { ok: true, garde };
 }
@@ -689,7 +689,7 @@ async function assurerDedans(supabase: Supabase, m: MaisonSalons, video: string,
  * 🌡️ (lot L4, `bande-serveur.ts`) Ceux de la salle qui ont réagi à la même seconde de la vidéo que moi (à 1,5 s près, ces
  * deux dernières minutes) : un rire partagé avec chacun (trois au plus).
  */
-async function chaufferALaMemeSeconde(supabase: Supabase, m: MaisonSalons, v: { id: string; theme: string }, moi: { q: string; prenom: string; figurine: string | null }, t: number, maintenant = Date.now()): Promise<void> {
+async function chaufferALaMemeSeconde(supabase: Supabase, m: MaisonSalons, v: { id: string; theme: string }, moi: { q: string; h: string; prenom: string; figurine: string | null }, t: number, maintenant = Date.now()): Promise<void> {
   const evts = await evenementsDepuis(supabase, dossierSalle(m, v.id), maintenant - FIL_PRESENCE.evenementsMs, maintenant - FIL_PRESENCE.evenementsMs, 80);
   const avec = new Map<string, { q: string; prenom?: string; figurine?: string | null }>();
   for (const e of evts) {
@@ -954,7 +954,7 @@ export async function gesteDansLaSalle(supabase: Supabase, moi: Habitant, p: Rec
   const ici = await assurerDedans(supabase, r.m, r.video, moi, qMoi, maintenant);
   await noterEvenement(supabase, r.m, r.video, { q: qMoi, h: moi.id, ...ici }, { sorte: "geste", geste: g.cle, a: r.q, aPrenom: r.x.prenom }, maintenant);
   // (🌡️ lot L4 : un geste à quelqu'un de la salle chauffe un peu)
-  await noterGesteBande(supabase, { q: qMoi, ...ici }, { q: r.q, prenom: r.x.prenom, figurine: r.x.figurine ?? null }, "geste", { maintenant });
+  await noterGesteBande(supabase, { q: qMoi, h: moi.id, ...ici }, { q: r.q, prenom: r.x.prenom, figurine: r.x.figurine ?? null }, "geste", { maintenant });
   return { ok: true };
 }
 

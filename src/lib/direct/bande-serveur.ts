@@ -20,9 +20,16 @@ import { SEAU_FIGURINES, ecrireJson, lireJson, prenomDe } from "./ma-figurine-se
 import { qui8 } from "./talkie-serveur";
 import { figurineDesSalles } from "./ma-maison-serveur";
 import { mesCaches } from "./salons-ouverts-serveur";
+import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import {
   BAROMETRE,
+  ID_BANDE,
+  PHRASES_BANDE,
   ajouterGeste,
+  etiquetteValide,
+  idDeBande,
+  partageAvec,
+  passionCommune,
   chaleur,
   force,
   lesQuatre,
@@ -30,7 +37,9 @@ import {
   phraseGeste,
   sorteGeste,
   temperatureDe,
+  type BandeVue,
   type BarometreVue,
+  type MembreBande,
   type ChaleurRecente,
   type FicheLiens,
   type FigurineBarometre,
@@ -46,7 +55,7 @@ export const cheminLiens = (q: string) => `bande/liens/${q}.json`;
 export const dossierVers = (q: string) => `bande/vers/${q}`;
 
 /** Qui fait le geste, ou avec qui : son identifiant court, son prénom, sa figurine (jamais son compte). */
-export type QuiBande = { q: string; prenom?: string; figurine?: string | null };
+export type QuiBande = { q: string; h?: string; prenom?: string; figurine?: string | null };
 
 const lireLiens = (supabase: Supabase, q: string) => lireJson<FicheLiens>(supabase, cheminLiens(q)).catch(() => ({}) as Partial<FicheLiens>);
 
@@ -68,7 +77,8 @@ export async function noterGesteBande(supabase: Supabase, moi: QuiBande, autre: 
     const gardes = Object.entries(liens)
       .sort((a, b) => force(b[1].g, maintenant) - force(a[1].g, maintenant))
       .slice(0, BAROMETRE.liensGardes);
-    const fiche: FicheLiens = { q: moi.q, prenom: s(moi.prenom) || f.prenom || "", figurine: moi.figurine !== undefined ? (moi.figurine ?? null) : (f.figurine ?? null), liens: Object.fromEntries(gardes), le: maintenant };
+    const h = s(moi.h) || s(f.h);
+    const fiche: FicheLiens = { q: moi.q, ...(h ? { h } : {}), prenom: s(moi.prenom) || f.prenom || "", figurine: moi.figurine !== undefined ? (moi.figurine ?? null) : (f.figurine ?? null), liens: Object.fromEntries(gardes), le: maintenant };
     const [ok] = await Promise.all([ecrireJson(supabase, cheminLiens(moi.q), fiche), ecrireJson(supabase, `${dossierVers(autre.q)}/${moi.q}.json`, { le: maintenant })]);
     return Boolean(ok);
   } catch (e) {
@@ -142,6 +152,22 @@ export async function monBarometre(supabase: Supabase, habitant: Habitant, maint
   ]);
   const { moi, liens, leurs } = await mesLiens(supabase, q, new Set(caches), maintenant);
   const quatre = lesQuatre(liens);
+  // (🔥 lot L5 : ma bande, si elle existe — elle reste alors au centre ; sinon, quatre brûlantes qui chauffent aussi entre
+  // elles la font naître)
+  let id = await maBandeId(supabase, q).catch(() => null);
+  if (!id && quatre.length === BAROMETRE.places && quatre.every((l) => l.niveau === 3)) id = await fairenaitreBande(supabase, q, quatre, leurs, moi, maintenant).catch(enSilence("bande · naître", null));
+  const bande = id ? await vueDeBande(supabase, q, id).catch(enSilence("bande · la voir", null)) : null;
+  if (bande) {
+    const autres = bande.membres.filter((x) => !x.moi);
+    return {
+      moi: { prenom: s(prenom) || "Toi", figurine: figurine?.src ?? null },
+      places: autres.map((x, i) => ({ k: `b${i}`, niveau: 3, figurine: x.figurine, prenom: x.prenom })),
+      foule: Math.min(BAROMETRE.fouleMax, liens.length),
+      temperature: "brulant",
+      semaine: [],
+      bande,
+    };
+  }
   const vue = (l: LienCalcule, i: number): FigurineBarometre => ({
     k: `p${i}`,
     niveau: l.niveau,
@@ -159,4 +185,130 @@ export async function monBarometre(supabase: Supabase, habitant: Habitant, maint
     ...(recentes[0] ? { dernier: recentes[0] } : {}),
     semaine: recentes.slice(0, 2),
   };
+}
+
+// ═══ 🔥 LA BANDE (lot L5) ═══
+// `bande/bandes/<id>.json` (`FicheBande`) : son identité, écrite une fois, par celui dont le baromètre la voit naître ;
+// `bande/miennes/<q>/<id>.json` = { le } : une marque dans le dossier de chacun des cinq (« tu as une bande ») ;
+// `bande/accords/<id>/<q>.json` (`FicheAccord`) : ma réponse (oui, pas maintenant, j'ai quitté) et mon étiquette, écrite par moi.
+// Choix simples, en attendant que le propriétaire tranche (`suite.md`, 0.1, « À trancher ») : une seule bande à la fois ;
+// le salon s'ouvre entre ceux qui disent oui (dès deux), la place de celui qui dit « Pas maintenant » ne se rouvre pas ;
+// la bande formée reste au centre du baromètre. Quitter la bande rouvre le baromètre (pour celui qui part).
+export const cheminBande = (id: string) => `bande/bandes/${id}.json`;
+export const dossierMiennes = (q: string) => `bande/miennes/${q}`;
+export const cheminAccord = (id: string, q: string) => `bande/accords/${id}/${q}.json`;
+export type FicheBande = { id: string; membres: string[]; passion: string | null; le: number };
+export type FicheAccord = { q: string; oui?: boolean; pasMaintenant?: boolean; quitte?: boolean; etiquette?: string; le: number };
+
+const lireAccord = (supabase: Supabase, id: string, q: string) => lireJson<FicheAccord>(supabase, cheminAccord(id, q)).catch(() => ({}) as Partial<FicheAccord>);
+const lireBande = (supabase: Supabase, id: string) => lireJson<FicheBande>(supabase, cheminBande(id)).catch(() => ({}) as Partial<FicheBande>);
+
+/** Ma bande (celle que je n'ai pas quittée), la plus récente d'abord. */
+export async function maBandeId(supabase: Supabase, q: string): Promise<string | null> {
+  const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossierMiennes(q), { limit: 10, sortBy: { column: "updated_at", order: "desc" } });
+  const ids = ((Array.isArray(data) ? data : []) as { name?: string }[]).map((f) => s(f.name).replace(/\.json$/, "")).filter((x) => ID_BANDE.test(x));
+  for (const id of ids) {
+    const a = await lireAccord(supabase, id, q);
+    if (!a.quitte) return id;
+  }
+  return null;
+}
+
+/**
+ * Quatre brûlantes avec moi : chaque paire entre elles chauffe-t-elle aussi (au moins « ça chauffe ») ? Aucune n'a-t-elle
+ * déjà une bande ? Alors la bande naît : son identité, une marque chez chacun, et une notification à ceux qu'on peut prévenir.
+ */
+async function fairenaitreBande(supabase: Supabase, q: string, quatre: LienCalcule[], leurs: Map<string, Partial<FicheLiens>>, moi: Partial<FicheLiens>, maintenant: number): Promise<string | null> {
+  const qs = quatre.map((l) => l.q);
+  for (let i = 0; i < qs.length; i++)
+    for (let j = i + 1; j < qs.length; j++) {
+      const a = leurs.get(qs[i])?.liens?.[qs[j]]?.g;
+      const b = leurs.get(qs[j])?.liens?.[qs[i]]?.g;
+      if (chaleur(a, b, maintenant) < BAROMETRE.seuilEntreEux) return null;
+    }
+  if ((await Promise.all(qs.map((x) => maBandeId(supabase, x).catch(() => null)))).some(Boolean)) return null;
+  const membres = [q, ...qs];
+  const id = idDeBande(membres);
+  const deja = await lireBande(supabase, id);
+  if (deja.id === id) {
+    if ((await lireAccord(supabase, id, q)).quitte) return null;
+    await ecrireJson(supabase, `${dossierMiennes(q)}/${id}.json`, { le: maintenant });
+    return id;
+  }
+  const gestes = [...quatre.flatMap((l) => moi.liens?.[l.q]?.g ?? []), ...qs.flatMap((x) => Object.values(leurs.get(x)?.liens ?? {}).flatMap((l) => l.g ?? []))];
+  const fiche: FicheBande = { id, membres, passion: passionCommune(gestes), le: maintenant };
+  if (!(await ecrireJson(supabase, cheminBande(id), fiche))) return null;
+  await Promise.all(membres.map((x) => ecrireJson(supabase, `${dossierMiennes(x)}/${id}.json`, { le: maintenant })));
+  // (« 🔥 Ta bande de cinq » : à chacun des quatre autres qu'on peut prévenir ; moi, je la vois déjà)
+  await Promise.all(
+    qs.map((x) => {
+      const h = s(leurs.get(x)?.h);
+      return h ? prevenirUnHabitantAppli(supabase, h, { titre: PHRASES_BANDE.notifTitre, corps: PHRASES_BANDE.notifCorps, url: "/collection#groupes", tag: `bande-${id}` }).catch(() => "rien") : null;
+    }),
+  );
+  return id;
+}
+
+/** 🔥 Ma bande telle que je la vois : les cinq, où en est chacun, ce que j'ai partagé avec chacun. */
+export async function vueDeBande(supabase: Supabase, q: string, id: string): Promise<BandeVue | null> {
+  const b = await lireBande(supabase, id);
+  if (b.id !== id || !Array.isArray(b.membres) || !b.membres.includes(q)) return null;
+  const membres = b.membres.filter((x) => Q.test(x)).slice(0, 5);
+  const [accords, fiches] = await Promise.all([Promise.all(membres.map((x) => lireAccord(supabase, id, x))), Promise.all(membres.map((x) => lireLiens(supabase, x)))]);
+  const mienne = fiches[membres.indexOf(q)] ?? {};
+  const vus: MembreBande[] = membres.map((x, i) => {
+    const a = accords[i];
+    const f = fiches[i];
+    const lien = mienne.liens?.[x];
+    return {
+      q: x,
+      prenom: x === q ? "Toi" : s(f.prenom) || s(lien?.prenom) || "Quelqu’un",
+      figurine: (f.figurine ?? lien?.figurine ?? null) || null,
+      oui: Boolean(a.oui && !a.quitte),
+      ...(x === q ? { moi: true as const } : {}),
+      ...(a.etiquette ? { etiquette: a.etiquette } : {}),
+      ...(a.quitte ? { parti: true as const } : {}),
+    };
+  });
+  const moiA = accords[membres.indexOf(q)];
+  const partages = vus
+    .filter((x) => !x.moi)
+    .map((x, i) => ({ x, i, g: [...(mienne.liens?.[x.q]?.g ?? []), ...(fiches[membres.indexOf(x.q)]?.liens?.[q]?.g ?? [])] }))
+    .filter((y) => y.g.length)
+    .map((y) => partageAvec(y.g, y.x.prenom, true));
+  const oui = vus.filter((x) => x.oui).length;
+  return {
+    id,
+    membres: vus,
+    passion: b.passion ?? null,
+    partages: partages.slice(0, 4),
+    oui: Boolean(moiA.oui),
+    ...(moiA.pasMaintenant && !moiA.oui ? { pasMaintenant: true as const } : {}),
+    ...(moiA.etiquette ? { etiquette: moiA.etiquette } : {}),
+    ouvert: oui >= 2,
+  };
+}
+
+/** Ma réponse : « ✓ J'en suis », « Pas maintenant », mon étiquette pour le générique, ou je quitte la bande. */
+export async function repondreBande(supabase: Supabase, habitant: Habitant, p: Record<string, unknown>, maintenant = Date.now()): Promise<{ bande?: BandeVue | null; error?: string; statut?: number }> {
+  const q = qui8(habitant.id);
+  const id = s(p.bande);
+  if (!ID_BANDE.test(id)) return { error: "Quelle bande ?", statut: 400 };
+  const b = await lireBande(supabase, id);
+  if (b.id !== id || !b.membres?.includes(q)) return { error: "Cette bande n’est plus là.", statut: 404 };
+  const avant = await lireAccord(supabase, id, q);
+  const quoi = s(p.reponse);
+  let fiche: FicheAccord;
+  if (quoi === "oui") fiche = { ...avant, q, oui: true, pasMaintenant: false, quitte: false, le: maintenant };
+  else if (quoi === "pas-maintenant") fiche = { ...avant, q, oui: false, pasMaintenant: true, le: maintenant };
+  else if (quoi === "quitter") fiche = { ...avant, q, oui: false, quitte: true, le: maintenant };
+  else if (quoi === "etiquette") {
+    const e = etiquetteValide(p.etiquette);
+    if (!e) return { error: "Choisis une étiquette dans la liste.", statut: 400 };
+    if (!avant.oui) return { error: "Dis d’abord oui à ta bande.", statut: 409 };
+    fiche = { ...avant, q, etiquette: e, le: maintenant } as FicheAccord;
+  } else return { error: "Quelle réponse ?", statut: 400 };
+  if (!(await ecrireJson(supabase, cheminAccord(id, q), fiche))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+  if (quoi === "quitter") return { bande: null };
+  return { bande: await vueDeBande(supabase, q, id) };
 }

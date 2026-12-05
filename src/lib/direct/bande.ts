@@ -60,7 +60,7 @@ export type GesteGarde = { s: SorteGeste; le: number; th?: string };
 /** Ce que je sais de l'autre (son prénom, sa figurine), pris au moment du geste. */
 export type FicheLien = { prenom?: string; figurine?: string | null; g: GesteGarde[] };
 /** `bande/liens/<q>.json` : mes gestes avec chacun (moi seul l'écris). */
-export type FicheLiens = { q?: string; prenom?: string; figurine?: string | null; liens?: Record<string, FicheLien>; le?: number };
+export type FicheLiens = { q?: string; /** (le serveur seul : son compte, pour le prévenir) */ h?: string; prenom?: string; figurine?: string | null; liens?: Record<string, FicheLien>; le?: number };
 
 /** Ajoute un geste à mon lien avec quelqu'un (null : une rafale, rien ne change). */
 export function ajouterGeste(lien: FicheLien | undefined, g: GesteGarde, maintenant = g.le): FicheLien | null {
@@ -167,7 +167,7 @@ export type BarometreVue = {
 };
 
 /** 🔥 La bande telle que chacun la voit. */
-export type MembreBande = { q: string; prenom: string; figurine: string | null; oui: boolean; moi?: true; etiquette?: string; ici?: boolean };
+export type MembreBande = { q: string; prenom: string; figurine: string | null; oui: boolean; moi?: true; etiquette?: string; ici?: boolean; parti?: true };
 export type BandeVue = {
   id: string;
   membres: MembreBande[];
@@ -266,4 +266,33 @@ export function appelDuBarometre(places: readonly { niveau: Niveau; prenom?: str
   if (qui > 0) return { cta: "▶ Qui est-ce ? Va réagir", sous: "Leurs visages se devinent. Continue à réagir avec elles." };
   if (proches > 0) return { cta: "▶ Retourner dans les salons", sous: "Elle s’approche… encore un fou rire et tu verras son visage." };
   return { cta: "▶ Réagir aux vidéos du jour", sous: "Plus vous réagissez ensemble, plus elles sortent du brouillard." };
+}
+
+export const PHRASES_BANDE = {
+  notifTitre: "🔥 Ta bande de cinq",
+  notifCorps: "À force de réagir ensemble, vous vous êtes trouvés.",
+  titre: "🔥 Ta bande",
+  passion: (p: string) => `${p} · votre passion commune`,
+  regle: "Chacun dit oui de son côté. Le chat ne s’ouvre qu’entre ceux qui disent oui, et tu peux quitter la bande quand tu veux.",
+  oui: "✓ J’en suis",
+  pasMaintenant: "Pas maintenant",
+  pasMaintenantDit: "Tu as dit « Pas maintenant ». Ta place t’attend, si tu changes d’avis.",
+  etiquetteTitre: "🎬 Ton étiquette pour le générique",
+  etiquetteSous: "C’est toi qui choisis. Sans choix, ton prénom seul.",
+  ouvrir: "💬 Ouvrir le salon de la bande",
+  quitter: "Quitter la bande",
+  fermer: "Fermer",
+  aDitOui: "a dit oui",
+  pasEncore: "pas encore",
+  toi: "Toi",
+} as const;
+
+/** « ✓ Fabiano et Kilian sont déjà dans le salon. On attend Aurélia et Teddy. » */
+export function ouEnEstLaBande(membres: readonly MembreBande[]): string {
+  const et = (l: string[]) => (l.length <= 1 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} et ${l[l.length - 1]}`);
+  const oui = membres.filter((m) => !m.moi && !m.parti && m.oui).map((m) => m.prenom);
+  const attente = membres.filter((m) => !m.moi && !m.parti && !m.oui).map((m) => m.prenom);
+  if (!oui.length) return attente.length ? `On attend ${et(attente)}.` : "";
+  const deja = oui.length === 1 ? `✓ ${oui[0]} est déjà dans le salon.` : `✓ ${et(oui)} sont déjà dans le salon.`;
+  return attente.length ? `${deja} On attend ${et(attente)}.` : `${deja} Toute la bande est là !`;
 }

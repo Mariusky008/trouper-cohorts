@@ -85,6 +85,12 @@ ok(B.ID_BANDE.test(B.idDeBande(["x1x1", "y2y2"])), "l'identifiant a la bonne for
 ok(B.passionCommune([{ s: "rire", le: 1, th: "humour" }, { s: "duel", le: 2, th: "foot" }, { s: "rire", le: 3, th: "humour" }]) === "humour", "la passion commune : le thème qui revient le plus");
 ok(B.etiquetteValide("Le blagueur") && !B.etiquetteValide("Le roi"), "l'étiquette du générique : seulement dans la liste");
 
+console.log("· où en est la bande");
+const m = (prenom, oui, x = {}) => ({ q: prenom, prenom, figurine: null, oui, ...x });
+ok(B.ouEnEstLaBande([m("Toi", true, { moi: true }), m("Fabiano", true), m("Kilian", true), m("Aurélia", false), m("Teddy", false)]) === "✓ Fabiano et Kilian sont déjà dans le salon. On attend Aurélia et Teddy.", "« ✓ Fabiano et Kilian sont déjà dans le salon. On attend Aurélia et Teddy. »");
+ok(B.ouEnEstLaBande([m("Toi", true, { moi: true }), m("Fabiano", true), m("Kilian", false, { parti: true })]) === "✓ Fabiano est déjà dans le salon. Toute la bande est là !", "celui qui est parti n'est plus attendu");
+ok(!/exemple/i.test(Object.values(B.PHRASES_BANDE).map((x) => (typeof x === "function" ? x("HUMOUR") : x)).join(" ")), "les phrases de la bande : jamais le mot interdit");
+
 console.log("· les phrases");
 const toutes = [];
 for (const s of Object.keys(B.GESTES_CHALEUR)) for (const deMoi of [true, false]) {

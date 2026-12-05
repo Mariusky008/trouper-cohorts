@@ -14,7 +14,8 @@
  */
 import { useContext, useEffect, useMemo, useState } from "react";
 import { OngletVisible } from "./guide";
-import { PHRASES_BAROMETRE as PB, appelDuBarometre, type BarometreVue, type FigurineBarometre, type Niveau } from "@/lib/direct/bande";
+import { PHRASES_BAROMETRE as PB, appelDuBarometre, type BandeVue, type BarometreVue, type FigurineBarometre, type Niveau } from "@/lib/direct/bande";
+import { PropositionBande } from "./bande-proposition";
 
 const ROUTE = "/api/direct/mes-groupes?barometre=1";
 /** l'arène de la maquette : 358 × 318, ma figurine au centre */
@@ -92,18 +93,37 @@ function apercu(etape: number, tetes: string[], moi: string | null): BarometreVu
     temperature: etape === 4 ? "brulant" : etape >= 2 ? "chauffe" : "demarre",
     ...(EVT[etape] ? { dernier: { texte: EVT[etape], quand: maintenant } } : {}),
     semaine: (SEM[etape] ?? []).map((texte, i) => ({ texte, quand: maintenant - i * 86_400_000 })),
+    ...(etape === 4
+      ? {
+          bande: {
+            id: "bapercu",
+            membres: [
+              ...places.slice(0, 2).map((p, i) => ({ q: `a${i}`, prenom: p.prenom ?? "", figurine: p.figurine ?? null, oui: i === 0 })),
+              { q: "moi", prenom: PB.toi, figurine: moi, oui: false, moi: true as const },
+              ...places.slice(2).map((p, i) => ({ q: `a${i + 2}`, prenom: p.prenom ?? "", figurine: p.figurine ?? null, oui: i === 0 })),
+            ],
+            passion: "humour",
+            partages: ["⚔️ Ton duel avec Fabiano", "😂 Des fous rires avec Teddy", "🎬 Un épisode avec Kilian", "❤️ Aurélia a soutenu ton avis"],
+            oui: false,
+            ouvert: true,
+          },
+        }
+      : {}),
   };
 }
 
-export function Barometre({ onBande }: { onBande?: () => void }) {
+export function Barometre({ onSalon }: { onSalon?: (b: BandeVue) => void }) {
   const visible = useContext(OngletVisible);
   const [v, setV] = useState<BarometreVue | null>(null);
+  const [voirBande, setVoirBande] = useState(false);
+  const [estApercu, setEstApercu] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
     const ap = new URLSearchParams(window.location.search).get("apercu-bande");
     if (ap !== null) {
       const etape = Math.max(0, Math.min(4, Number(ap) || 0));
+      void Promise.resolve().then(() => setEstApercu(true));
       void fetch("/api/direct/bienvenue-demo")
         .then((r) => (r.ok ? r.json() : null))
         .then((j: { demo?: { figurines?: { tete: string; moi: boolean }[] } } | null) => {
@@ -129,6 +149,7 @@ export function Barometre({ onBande }: { onBande?: () => void }) {
   const foule = useMemo(() => laFoule(Math.min(38, 16 + (v?.foule ?? 0))), [v?.foule]);
   if (!v) return null;
 
+  const onBande = v.bande ? () => setVoirBande(true) : undefined;
   const e = etapeDe(v.places);
   const brulant = e === 4;
   const appel = appelDuBarometre(v.places);
@@ -275,7 +296,11 @@ export function Barometre({ onBande }: { onBande?: () => void }) {
         </div>
       )}
 
-      {brulant && onBande ? (
+      {v.bande?.oui && v.bande.ouvert && onSalon ? (
+        <button type="button" className="bmt-cta chaud" onClick={() => onSalon(v.bande!)}>
+          {PB.salon}
+        </button>
+      ) : brulant && onBande ? (
         <button type="button" className={`bmt-cta chaud`} onClick={onBande}>
           {appel.cta}
         </button>
@@ -284,7 +309,26 @@ export function Barometre({ onBande }: { onBande?: () => void }) {
           {appel.cta}
         </a>
       )}
-      <p className="bmt-cta-sous">{appel.sous}</p>
+      <p className="bmt-cta-sous">{v.bande?.oui ? "" : appel.sous}</p>
+      {voirBande && v.bande && (
+        <PropositionBande
+          bande={v.bande}
+          apercu={estApercu}
+          onFermer={() => setVoirBande(false)}
+          onChange={(b) => {
+            setV((x) => (x ? (b ? { ...x, bande: b } : { ...x, bande: undefined, places: [], temperature: "demarre" }) : x));
+            if (!b) setVoirBande(false);
+          }}
+          onSalon={
+            onSalon
+              ? () => {
+                  setVoirBande(false);
+                  onSalon(v.bande!);
+                }
+              : undefined
+          }
+        />
+      )}
       <style>{STYLES_BAROMETRE}</style>
     </section>
   );
