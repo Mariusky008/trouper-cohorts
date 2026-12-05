@@ -320,11 +320,13 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
     else allerA("creer");
   }, [finirBienvenue, univers, allerA]);
   // 👋 REVOIR LA DÉMO DE LA BIENVENUE (`?demo=bienvenue`, depuis la page de l'essai du visage) : qui a déjà sa figurine la
-  // revoit aussi — rien n'est retenu, rien ne change
-  const [revoirDemo, setRevoirDemo] = useState(false);
+  // revoit aussi — rien n'est retenu, rien ne change. (5 décembre 2026) `?demo=longue` : la version longue, mise de côté
+  // « pour autre chose » quand l'intro de 40 s l'a remplacée.
+  const [revoirDemo, setRevoirDemo] = useState<false | "intro" | "longue">(false);
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("demo") !== "bienvenue") return;
-    const t = window.setTimeout(() => setRevoirDemo(true), 0);
+    const q = new URLSearchParams(window.location.search).get("demo");
+    if (q !== "bienvenue" && q !== "longue") return;
+    const t = window.setTimeout(() => setRevoirDemo(q === "longue" ? "longue" : "intro"), 0);
     return () => window.clearTimeout(t);
   }, []);
   const fermerDemo = useCallback(() => {
@@ -434,7 +436,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   // 👋 la bienvenue : à la toute première arrivée (pas encore de figurine, ni en fabrication), une fois sur ce téléphone
   const bienvenue = charge && Boolean(etat) && etat?.etape !== "prete" && etat?.etape !== "fabrication" && !souvenir.bienvenue;
   // (👀 S4 : Découvrir s'ouvre derrière la bienvenue — ses vidéos attendent qu'elle se ferme)
-  useSuspendreApercus(bienvenue || revoirDemo);
+  useSuspendreApercus(bienvenue || Boolean(revoirDemo));
   // ✨ (S4) sans figurine, une bande sur chaque onglet (sauf « Créer », où l'on la fait déjà)
   const bandeCreer = compte === false && !bienvenue && decide && vue !== "figurine";
   return (
@@ -626,9 +628,9 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             window.dispatchEvent(new Event(RETROUVER_DEMANDE));
           };
           const ancienne = () => <BienvenueTuto onFini={finirBienvenue} onCreer={creer} catalogue={maison} />;
-          return BIENVENUE_CHEZ_PABLITO ? <BienvenueSelonPablito onFini={finirBienvenue} onCreer={creer} /> : <BienvenueDemo onFini={finirBienvenue} onCreer={creer} onDeja={deja} secours={ancienne} />;
+          return BIENVENUE_CHEZ_PABLITO ? <BienvenueSelonPablito onFini={finirBienvenue} onCreer={creer} /> : <BienvenueDemo longue={revoirDemo === "longue"} onFini={finirBienvenue} onCreer={creer} onDeja={deja} secours={ancienne} />;
         })()}
-      {charge && !bienvenue && revoirDemo && <BienvenueDemo onFini={fermerDemo} onCreer={fermerDemo} onDeja={fermerDemo} secours={(reessayer) => <DemoPasChargee reessayer={reessayer} fermer={fermerDemo} />} />}
+      {charge && !bienvenue && revoirDemo && <BienvenueDemo longue={revoirDemo === "longue"} onFini={fermerDemo} onCreer={fermerDemo} onDeja={fermerDemo} secours={(reessayer) => <DemoPasChargee reessayer={reessayer} fermer={fermerDemo} />} />}
 
       {/* LE MENU, EN BAS (6 novembre 2026 : « il faut qu'on voie en un coup d'œil qu'on est différent ») : un dock qui flotte ;
           au milieu, en gros bouton rond avec SA figurine dedans : « Créer » (7 novembre 2026), puis « Chez moi » (le menu à

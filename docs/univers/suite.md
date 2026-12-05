@@ -419,7 +419,23 @@ YouTube) et le duel une vraie vidéo choisie dans l'admin. **Version 5** : le ch
 ClikMe, sans allonger la démo (les cinq figurines dans leur salon ; Kilian envoie une vidéo de sa figurine, « Café samedi ? »,
 dans son vrai décor, avec sa voix ; Aurelia répond d'un geste, Fabiano d'un mème ; les outils du chat : talkie, vidéo, geste,
 mème, télé) — pour montrer qu'on fait des vidéos avec sa figurine pour ses amis et que le chat est une autre façon de se
-parler. Prochaine étape : son avis sur la version 5, puis le code.
+parler.
+
+**Codée le 5 décembre 2026 (« oui, passe au code »), dans la PR #440, qui devient « la bienvenue en 40 s ».**
+`app/collection/bienvenue-intro.tsx` (le composant, la maquette version 5 portée écran par écran) et
+`lib/direct/bienvenue-intro.ts` (les six temps calés sur les voix, la fin à 48,4 s, les phrases) ; les voix du propriétaire
+dans `public/collection/pablito/intro-1..6.mp3`. Les grands moments sont ceux des salons (`GrandMoment`, `MOMENTS.coeur`
+et `MOMENTS.colere`), pas une imitation. Ce que les deux démos partagent (la figurine assise, son rond, la voix, la
+distribution des rôles, le cadre plein écran) est dans `app/collection/demo-commun.tsx`. **La version longue reste dans le
+code, mise de côté** : `/collection?demo=longue` (et « ▶ La version longue » dans l'admin de l'essai du visage). Le fil de la
+démo a maintenant quatre vidéos (trois du jour, de thèmes différents tant qu'il y en a, puis celle de la démo, en dernier) ;
+la version longue n'en montre que les trois dernières. **À faire par le propriétaire : choisir dans l'admin (la page de
+l'essai du visage, « 👋 La démo de la bienvenue ») une vraie vidéo de demande en mariage dans un stade** — c'est la dernière
+du fil et celle du salon, et les répliques du duel en parlent (« Elle peut pas dire non devant tout le stade »). Sans
+réglage, c'est la première vidéo animaux du jour. Les textes exacts des voix 2 et 4 ne sont toujours pas connus : ce que lit
+un lecteur d'écran en est une version proche. L'essai : `scripts/navigateur/bienvenue-demo.mjs` (chaque temps, le doigt,
+les grands moments, le duel, l'épisode et ses votes, le baromètre, la messagerie et le générique, le café, la fin, la version
+longue, le mouvement réduit, l'ordinateur, l'admin).
 
 **Le lien et l'épisode « En vrai » (le pilier final, validé par le propriétaire le 4 décembre 2026, 15 h 39 ; à faire, après
 la démo et les vrais écrans, avec sa maquette d'abord).** Entre ma figurine et chacune des autres, une **chaleur
