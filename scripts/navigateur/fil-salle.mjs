@@ -7,7 +7,11 @@
 // - elle touche la rangée : la salle se déplie, elle y est assise au premier rang, Hugo brille ; Hugo la voit entrer ;
 // - Hugo dit un mot : il arrive en direct sur la vidéo, et en bulle au-dessus de son fauteuil ; il réagit : en direct, et dans son
 //   fauteuil sa figurine prend la tête du rire, puis reprend la sienne (30 novembre 2026, le soir) ;
-// - Sam regarde sans entrer : « 👀 1 autre regarde, sans entrer » ;
+// - Sam regarde sans entrer : « 👀 1 autre regarde, sans entrer » ; puis il entre : « 👋 Sam vient d’entrer dans la salle » ;
+// - 🛋️ (lot L1, la salle vivante) : « 🛋️ 2 ici · … places libres », une place libre en vrai fauteuil « ＋ Inviter » ; la
+//   réaction de Hugo prend la scène en grand, puis la salle se tourne vers lui ; elle rit à la même seconde que lui : ils
+//   montent ensemble (« 🫶 Au même moment »), le fil de lumière, « 😂 Hugo a ri avec toi » ; elle applaudit, il s'énerve à
+//   la même seconde : « ⚡ … la salle se coupe en deux », « 🔥 Tu as réagi à un passage qui divise » ;
 // - « ▲ Replier la salle » : la salle se range, elle y reste (« 🛋️ La salle ») ;
 // - elle glisse à la vidéo suivante : quelques secondes après, Hugo ne la voit plus dans la salle ;
 // - l'appli en arrière-plan : elle sort tout de suite.
@@ -118,6 +122,8 @@ const attendre = async (f, ms = 15000) => {
   }
   return false;
 };
+/** (🛋️ lot L1 : le faux lecteur de Léa à cette seconde de la vidéo — pour qu'elle et Hugo réagissent au même moment) */
+const aLaSeconde = (t) => p.evaluate(([id, t]) => { for (const x of window.__yt ?? []) if (x.id === id && !x.parti) x.t0 = Date.now() - t * 1000; }, [V, t]);
 const propre = async (nom) => {
   ok((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, `${nom} : rien ne déborde`);
   ok(!/exemple/i.test(await p.evaluate(() => document.body.innerText)), `${nom} : jamais le mot interdit`);
@@ -162,6 +168,13 @@ ok((await carte.locator('[data-siege="toi"].la').count()) === 1 && (await carte.
 const habitues = carte.locator("[data-habitue]");
 ok((await carte.locator("[data-siege-vide]").count()) + (await habitues.count()) >= 4 && (await habitues.count()) === (await habitues.filter({ hasText: "Habitué du salon" }).count()), `les autres fauteuils : vides, ou un habitué marqué « Habitué du salon » (${await habitues.count()}) ; aucune vraie personne inventée`);
 ok((await carte.locator("[data-entrer]").innerText()).includes("Replier"), "« Replier ▴ »");
+// (🛋️ lot L1 : combien sont là — de vraies personnes, elle comprise ; une place libre en vrai fauteuil, « ＋ Inviter »)
+ok(/^🛋️ 2 ici/.test(await carte.locator("[data-places]").innerText()), `« ${await carte.locator("[data-places]").innerText()} » : de vraies personnes, elle comprise`);
+if ((await carte.locator("[data-siege-vide]").count()) > 0) {
+  ok((await carte.locator("[data-inviter]").count()) === 1 && (await carte.locator("[data-siege-vide] .fv-fauteuil").first().evaluate((el) => getComputedStyle(el).borderStyle)) !== "dashed", "une place libre : un vrai fauteuil vide (plus de pointillés), et « ＋ Inviter » sur la première");
+  await carte.locator("[data-inviter]").click();
+  ok(await attendre(async () => /Lien copié|discussion\?video=/.test(await carte.locator("[data-note]").innerText().catch(() => "")), 4000), "« ＋ Inviter » : le lien de la vidéo, à envoyer");
+}
 ok(await attendre(async () => (await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), 5000), "Hugo la voit entrer dans la salle");
 // (🚪 lot FV5, le propriétaire : « la salle s'ouvre mais se referme parfois au bout de 1 ou 2 secondes » — une réponse partie
 // avant « Entrer » revenait sans elle dedans ; ici, pendant 6 s, chaque pouls revient comme s'il était parti avant)
@@ -189,6 +202,12 @@ ok(/💬\s*1/.test(await carte.locator("[data-discussion-video]").innerText()), 
 await p.screenshot({ path: `${D}/fil-salle-2-salle.png` });
 ok((await appel(HUGO, ROUTE, { action: "reagir", id: V, t: 4, cle: "rire" })).statut === 200, "(Hugo réagit 😂)");
 ok(await attendre(async () => (await carte.locator("[data-pop].direct", { hasText: "Hugo" }).count()) >= 1, 12000), "sa réaction passe en direct sur la vidéo");
+// (🛋️ lot L1 : sa réaction prend la scène en grand, comme la mienne ; puis la salle se tourne vers lui)
+const qHugo = await carte.locator(".fv-siege", { hasText: "Hugo" }).getAttribute("data-siege");
+ok(await attendre(async () => (await carte.locator(`[data-gradin] [data-scene-autre="rire"] [data-vedette="${qHugo}"]`).count()) === 1, 3000), "✨ sa réaction prend la scène de la salle, en grand (le grand moment des salons)");
+ok((await carte.locator(`[data-siege="${qHugo}"].en-scene`).count()) === 1 && (await carte.locator("[data-moment-salle]").count()) === 0, "… son fauteuil se vide le temps du moment ; ce n'est pas le mien");
+await p.screenshot({ path: `${D}/fil-salle-2b-reaction-hugo.png` });
+ok(await attendre(async () => /tourne-/.test((await carte.locator('[data-siege="toi"]').getAttribute("class")) ?? ""), 5000), "… puis la salle se tourne vers lui (ma figurine se penche de son côté)");
 // (🎭 30 novembre 2026, le soir, le propriétaire : « les têtes des autres figurines ne changent pas » — sa figurine vivante,
 // dans son fauteuil, prend la tête du rire, puis reprend la sienne)
 const fauteuilHugo = carte.locator(".fv-siege", { hasText: "Hugo" }).locator("[data-assise-vivante]");
@@ -202,6 +221,10 @@ ok((await appel(SAM, ROUTE, { action: "regarder", id: V })).statut === 200, "(Sa
 ok(await attendre(async () => /1 autre regarde, sans entrer/.test(await carte.locator("[data-sans-entrer]").innerText()), 12000), "« 👀 1 autre regarde, sans entrer » sous la salle — jamais son nom");
 ok(!(await carte.locator("[data-gradin]").innerText()).includes("Sam"), "… Sam n'est nommé nulle part");
 await propre("la salle");
+// (👋 lot L1 : une arrivée se voit)
+ok((await appel(SAM, ROUTE, { action: "entrer", id: V })).statut === 200, "(Sam entre dans la salle)");
+ok(await attendre(async () => /Sam vient d’entrer dans la salle/.test(await carte.locator("[data-annonce]").innerText().catch(() => "")), 12000), "👋 « Sam vient d’entrer dans la salle »");
+ok(await attendre(async () => /^🛋️ 3 ici/.test(await carte.locator("[data-places]").innerText()), 3000) && (await carte.locator(".fv-siege", { hasText: "Sam" }).count()) === 1, "… il s'assoit : « 🛋️ 3 ici »");
 
 // ═══ REPLIER NE FAIT PAS SORTIR ═══
 // (🛋️ lot FV8 : en plein écran, « Replier ▴ », en haut de la salle — le bouton du bas, coupé, est parti)
@@ -215,18 +238,36 @@ ok((await p.locator("[data-fil-videos]").getAttribute("data-plein")) === null &&
 // ═══ 🛋️ (lot FV6) EN PLEIN ÉCRAN, ELLE RÉAGIT : SA FIGURINE PREND LA SCÈNE DEPUIS SON FAUTEUIL ; ELLE GLISSE VERS LE BAS ═══
 await carte.locator("[data-entrer]").click();
 ok(await attendre(async () => (await carte.getAttribute("data-pleine")) === "1"), "elle rouvre la salle : en plein écran");
+// (🫶 lot L1 : Hugo rit à la 22e seconde ; elle aussi, à la même seconde — ils montent ensemble)
+await aLaSeconde(20);
+ok((await appel(HUGO, ROUTE, { action: "reagir", id: V, t: 22, cle: "rire" })).statut === 200, "(Hugo rit, à 0:22)");
+ok(await attendre(async () => (await carte.locator(`[data-scene-autre="rire"][data-scene-qui="${qHugo}"]`).count()) === 1, 12000), "(sa réaction arrive : il prend la scène)");
+await aLaSeconde(22);
 await carte.locator('[data-reagir="rire"]').click();
 ok(await attendre(async () => (await carte.locator('[data-gradin] [data-moment-salle][data-moment-toi="rire"]').count()) === 1, 3000), "😂 : sa figurine quitte son fauteuil et prend la scène de la salle (pas un émoji sur la vidéo)");
+ok((await carte.locator(`[data-moment-salle] [data-vedette="${qHugo}"]`).count()) === 1 && (await carte.locator("[data-moment-salle] [data-vedette]").count()) === 2 && /Au même moment · à 0:22/.test(await carte.locator("[data-moment-salle] [data-ensemble]").innerText()), "🫶 Hugo a ri à la même seconde : ils montent ensemble, « 🫶 Au même moment · à 0:22 »");
+await p.screenshot({ path: `${D}/fil-salle-3a-au-meme-moment.png` });
 ok((await carte.locator('[data-siege="toi"].en-scene').count()) === 1 && (await carte.locator('.fv-video [data-moment-toi]').count()) === 0, "… son fauteuil se vide le temps du moment ; rien sur la vidéo");
 // (🎭 lot FV10, le propriétaire : « j'ai bien l'animation, mais ma tête est toujours la même quelle que soit la réaction »)
-ok(await attendre(async () => (await carte.locator('[data-moment-salle] [data-vivante]').getAttribute("data-expression").catch(() => null)) === "rire", 3000), "… avec la tête du fou rire (sa figurine vivante), pas son visage de tous les jours");
+ok(await attendre(async () => (await carte.locator('[data-moment-salle] [data-vedette="toi"] [data-vivante]').getAttribute("data-expression").catch(() => null)) === "rire", 3000), "… avec la tête du fou rire (sa figurine vivante), pas son visage de tous les jours");
+ok(await attendre(async () => (await carte.locator(`[data-lien="toi ${qHugo}"]`).count()) === 1 && /Hugo a ri avec toi, à la même seconde/.test(await carte.locator("[data-annonce]").innerText().catch(() => "")), 5000), "… puis le fil de lumière entre leurs fauteuils, « 😂 Hugo a ri avec toi, à la même seconde »");
 await p.waitForTimeout(3600);
 await carte.locator('[data-reagir="triste"]').click();
 ok(await attendre(async () => (await carte.locator('[data-moment-salle][data-moment-toi="triste"] [data-vivante]').getAttribute("data-expression").catch(() => null)) === "triste", 3000), "😢 : la tête de la tristesse — une tête par émotion");
 await p.waitForTimeout(700);
-const vedette = await carte.locator("[data-moment-salle] [data-vedette]").boundingBox();
+const vedette = await carte.locator('[data-moment-salle] [data-vedette="toi"]').boundingBox();
 ok(vedette && vedette.height > 150, `… en grand dans la salle (${Math.round(vedette?.height ?? 0)} pt)`);
 await p.screenshot({ path: `${D}/fil-salle-3-moment-salle.png` });
+// (⚡ lot L1 : elle applaudit à 0:40, Hugo s'énerve à la même seconde — la salle se coupe en deux)
+await p.waitForTimeout(2600);
+await aLaSeconde(40);
+await carte.locator('[data-reagir="bravo"]').click();
+ok((await appel(HUGO, ROUTE, { action: "reagir", id: V, t: 41, cle: "fache" })).statut === 200, "(Hugo s'énerve, à 0:41)");
+ok(await attendre(async () => /0:40 · la salle se coupe en deux/.test(await carte.locator("[data-coupe]").innerText().catch(() => "")), 12000), "⚡ « 0:40 · la salle se coupe en deux », sur la vidéo, les têtes de chaque côté");
+ok(/Tu as réagi à un passage qui divise/.test(await carte.locator("[data-coupe-carte]").innerText()) && /Hugo n’est pas d’accord avec toi/.test(await carte.locator("[data-coupe-carte]").innerText()), "« 🔥 Tu as réagi à un passage qui divise · Hugo n’est pas d’accord avec toi »");
+await p.screenshot({ path: `${D}/fil-salle-3b-ca-divise.png` });
+await carte.locator("[data-coupe-carte] .fv-coupe-fermer").click();
+ok((await carte.locator("[data-coupe-carte]").count()) === 0, "✕ : la carte s'en va");
 // (glisser vers le bas, depuis la vidéo)
 await carte.locator("[data-fv-video]").evaluate((el) => {
   const toucher = (type, y) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [new Touch({ identifier: 1, target: el, clientX: 195, clientY: y })], changedTouches: [new Touch({ identifier: 1, target: el, clientX: 195, clientY: y })] }));

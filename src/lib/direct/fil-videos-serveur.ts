@@ -515,7 +515,7 @@ export async function reagirAuFil(supabase: Supabase, moi: Habitant, p: Record<s
   const garde = await noterVuAuSalon(supabase, m, { video: v.id, t: Math.round(t * 10) / 10 }, { q, h: moi.id, prenom }, r.cle, undefined, maintenant);
   // (🛋️ lot FV2 : réagir, c'est entrer dans la salle ; ceux qui y sont la voient tout de suite)
   const ici = await assurerDedans(supabase, m, v.id, moi, q, maintenant).catch(enSilence("fil · entrer dans la salle", null));
-  if (ici) await noterEvenement(supabase, m, v.id, { q, h: moi.id, ...ici }, { sorte: "reaction", reaction: r.cle }, maintenant).catch(enSilence("fil · noter la réaction", undefined));
+  if (ici) await noterEvenement(supabase, m, v.id, { q, h: moi.id, ...ici }, { sorte: "reaction", reaction: r.cle, t: Math.round(t * 10) / 10 }, maintenant).catch(enSilence("fil · noter la réaction", undefined));
   compterApres(moi.id, v.id, ["reaction"]);
   return { ok: true, garde };
 }
@@ -649,7 +649,7 @@ async function noterEvenement(
   m: MaisonSalons,
   video: string,
   qui: { q: string; h: string; prenom: string; figurine: string | null },
-  corps: { sorte: "reaction"; reaction: string } | { sorte: "mot"; texte: string } | { sorte: "geste"; geste: string; a: string; aPrenom: string },
+  corps: { sorte: "reaction"; reaction: string; t?: number } | { sorte: "mot"; texte: string } | { sorte: "geste"; geste: string; a: string; aPrenom: string },
   maintenant = Date.now(),
 ): Promise<void> {
   const id = `${maintenant}-${qui.q}-${randomBytes(3).toString("hex")}`;
@@ -742,7 +742,9 @@ async function laSalle(supabase: Supabase, moi: Habitant, m: MaisonSalons, video
   const evenements: EvenementFil[] = lus.flatMap(({ id, f }): EvenementFil[] => {
     const base = { id, cle: s(f.q), prenom: s(f.prenom) || "Quelqu’un", figurine: typeof f.figurine === "string" ? f.figurine : null, proche: proches.has(s(f.h)), le: Number(f.le) || 0 };
     const r = reactionDuFil(f.reaction);
-    if (f.sorte === "reaction" && r) return [{ ...base, sorte: "reaction", reaction: r.cle }];
+    // (🛋️ lot L1 : la seconde de la vidéo où il a réagi — « au même moment », « ça divise »)
+    const t = typeof f.t === "number" && Number.isFinite(f.t) && f.t >= 0 ? f.t : null;
+    if (f.sorte === "reaction" && r) return [{ ...base, sorte: "reaction", reaction: r.cle, ...(t !== null ? { t } : {}) }];
     if (f.sorte === "mot" && s(f.texte)) return [{ ...base, sorte: "mot", texte: s(f.texte) }];
     // (🪪 lot FV7 : un geste vers quelqu'un de la salle — pas vers ceux qu'il ne veut plus voir)
     const g = gesteDuFil(f.geste);

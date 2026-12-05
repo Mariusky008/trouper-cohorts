@@ -718,3 +718,46 @@ secondes (`TETE_DU_MOMENT_MS`), puis reprend la sienne.
 
 **Les essais** : `navigateur/fil-salle.mjs` (Hugo rit : dans son fauteuil, sa tête du rire se voit, puis il reprend la
 sienne) ; `essai-fil-ancienne-figurine-route.mjs` (une figurine d'avant : `null` ; quelqu'un qu'on ne voit pas : 404).
+
+## 21. La salle vivante (lot L1 de `suite.md`, 5 décembre 2026)
+
+Le premier lot du nouvel ordre (`suite.md`, section 0), sur la maquette validée par le propriétaire le 5 décembre
+(https://claude.ai/artifact/8ZYGnbxUNQdaFqxc9nqe9c, « ok c'est validé, passe au code ») : la salle du fil refaite sur le
+modèle de la bienvenue en 40 s. La logique, sans écran : `lib/direct/salle-vivante.ts` ; l'écran : `fil-videos.tsx`.
+
+**Ce qui change** :
+- **dans le fil** : quand quelqu'un de la salle réagit, sa tête saute dans la rangée, avec son émoji ;
+- **les places libres** : un vrai fauteuil vide (plus de pointillés), « ＋ Inviter » sur la première (le lien de la vidéo, par
+  le partage du téléphone, sinon copié) ; en haut à droite, « 🛋️ 4 ici · 1 place libre » — de vraies personnes, soi compris ;
+  jamais les habitués ni ceux d'avant ;
+- **une arrivée se voit** : « 👋 Aurelia vient d'entrer dans la salle », sa figurine se pose dans son fauteuil (pas à la
+  première ouverture de la salle : seulement ceux qui arrivent ensuite) ;
+- **les mots de la salle** aussi en liste, sous les fauteuils (les deux derniers) ; en plein écran, ils ne passent plus sur la
+  vidéo (toujours en bulle au-dessus du fauteuil) ;
+- **la réaction d'un autre prend la scène**, comme la mienne (le même `GrandMoment`, sa figurine vivante avec la tête et la
+  couleur de l'émotion), une seule à la fois : jamais pendant mon grand moment, au plus une toutes les 3,5 s ; ma réaction
+  efface la sienne. À son retour, **la salle se tourne vers lui** (chacun se penche de son côté) ; ceux qui ont réagi à
+  l'opposé, au même moment, font non de la tête ;
+- **au même moment** : la même réaction, à deux secondes près dans la vidéo, reçue il y a moins de huit secondes. Avec moi :
+  nous montons ensemble (« 🫶 Au même moment · à 0:22 », le grand moment à deux des salons), puis un fil de lumière relie nos
+  fauteuils et « 😂 Hugo a ri avec toi, à la même seconde ». Deux autres : ils montent ensemble, puis le fil de lumière ;
+- **ça divise** : des réactions opposées au même moment (😂 contre 😠, ❤️ contre 🤔, 👏 contre 😠 — la règle de la frise) :
+  « ⚡ 0:40 · la salle se coupe en deux » sur la vidéo, les têtes de chaque côté (6,5 s) ; si j'en suis, « 🔥 Tu as réagi à un
+  passage qui divise · Hugo n'est pas d'accord avec toi » et « ⚔️ Lancer un duel » (le duel depuis la fiche : sans camp,
+  l'écran des camps d'abord ; sur une vidéo sans camps, pas de bouton). Au plus un toutes les vingt secondes.
+
+**Rien n'est inventé** : seules de vraies réactions comptent (en direct, ou celles d'avant, rejouées à leur seconde). Une
+figurine ne prend jamais une émotion qu'elle n'a pas eue : dans la maquette, Kilian riait de la réaction de Teddy ; dans
+l'appli, les autres **se tournent** vers celui qui réagit (un geste d'attention, sans émotion), et seule leur propre réaction
+change leur tête (la règle 4 du cahier : personne ne parle à ta place). « Au même moment » compare la seconde de la vidéo :
+chacun la regarde de son côté — la réaction en direct porte donc sa seconde (`t`, ajoutée au direct de la salle,
+`fil-videos-serveur.ts`).
+
+**Les essais** :
+- `scripts/verifier-salle-vivante.mjs` (sans téléphone) : au même moment (la seconde, la fraîcheur, jamais soi-même) ; ça
+  divise (les trois paires, une personne une fois, la seconde où le passage commence) ; les phrases ;
+- `scripts/essai-fil-salle-route.mjs` : la réaction en direct dit sa seconde ;
+- `scripts/navigateur/fil-salle.mjs`, sur un iPhone : « 🛋️ 2 ici · … », le fauteuil vide et « ＋ Inviter » ; la réaction de
+  Hugo prend la scène, son fauteuil se vide, puis la salle se tourne vers lui ; « 👋 Sam vient d'entrer dans la salle »,
+  « 🛋️ 3 ici » ; Hugo et elle rient à 0:22 : ils montent ensemble, le fil de lumière, « 😂 Hugo a ri avec toi » ; elle
+  applaudit à 0:40, il s'énerve à 0:41 : « ⚡ 0:40 · la salle se coupe en deux », la carte, ✕.

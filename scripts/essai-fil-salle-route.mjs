@@ -89,6 +89,7 @@ const l3 = (await salle(LEA, depuis)).salle;
 ok(l3.dedans.map((x) => x.prenom).join(",") === "Hugo,Zoé", `réagir et dire un mot, c'est entrer : Hugo (son proche) d'abord, puis Zoé (${l3.dedans.map((x) => x.prenom).join(",")})`);
 const ev = l3.evenements;
 ok(ev.length === 2 && ev[0].sorte === "reaction" && ev[0].reaction === "surprise" && ev[0].prenom === "Zoé" && ev[1].sorte === "mot" && ev[1].texte === "Je ne m’y attendais pas", "Léa reçoit ce qui vient de se passer : la réaction de Zoé, puis son mot");
+ok(ev[0].t === 4, `🛋️ (lot L1) sa réaction dit à quelle seconde de la vidéo (${ev[0].t}) : « au même moment », « ça divise »`);
 ok(!JSON.stringify(l3).includes(ZOE.id) && !JSON.stringify(l3).includes(HUGO.id) && !JSON.stringify(l3).includes(LEA.id), "… jamais un compte");
 depuis = l3.maintenant;
 ok((await salle(LEA, depuis)).salle.evenements.length === 0, "redemandé ensuite : rien de neuf (seulement ce qui arrive après)");
