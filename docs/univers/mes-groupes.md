@@ -308,6 +308,9 @@ Le déroulé : `suite.md`, section 0.1 (« la bande sort du brouillard ») ; la 
   s'envolent), en dessous tout l'historique (« Nouveau depuis ton passage »), « ▾ Replier ». `bande/messages/<id>/`,
   `bande/passages/<id>/<q>.json`, `bande/ici/<id>/<q>.json`. `GET ?salon-bande=<id>&apres=&lu=1` (relu toutes les 4 s),
   `POST { action: "bande-ecrire", bande, texte? | geste? }`. Ouvert seulement à ceux qui ont dit oui.
+- **Rien encore** (aucun geste avec personne, pas de bande) : le baromètre se fait petit (son titre, « Ris, réagis, lance
+  un duel : ta bande sortira du brouillard. », « Voir » le déplie), pour que les soirées proposées restent à l'écran à
+  l'ouverture et que la vidéo de la première se lance (`scripts/navigateur/apercu-video.mjs`).
 - **Dans Messages** : `LigneBandeMessages` en tête de « Mes conversations » (`GET ?ligne-bande=1`).
 - **Choix validés par le propriétaire le 5 décembre 2026** (les trois questions de `suite.md`, 0.1) : une seule bande à la fois ; le salon s'ouvre
   entre ceux qui disent oui (dès deux), la place d'un « Pas maintenant » ne se rouvre pas ; la bande formée reste au

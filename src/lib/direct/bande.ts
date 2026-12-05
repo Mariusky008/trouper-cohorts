@@ -238,6 +238,7 @@ export const PHRASES_BAROMETRE = {
   sous: "Ta bande se dessine, en secret",
   temperature: { demarre: "❄️ Ça démarre", chauffe: "🔥 Ça chauffe", brulant: "🔥🔥 Brûlant !" } satisfies Record<Temperature, string>,
   debut: "❄️ Ta bande est quelque part là-dedans",
+  vide: "❄️ Ris, réagis, lance un duel : ta bande sortira du brouillard.",
   brulantEvt: "🔥🔥 Ta bande est là !",
   quiEst: "Qui est-ce ?",
   floue: "Une figurine encore floue",

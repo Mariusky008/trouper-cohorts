@@ -119,6 +119,7 @@ export function Barometre() {
   const [voirBande, setVoirBande] = useState(false);
   const [estApercu, setEstApercu] = useState(false);
   const [salon, setSalon] = useState(false);
+  const [deplie, setDeplie] = useState(false);
   const onSalon = () => {
     setVoirBande(false);
     setSalon(true);
@@ -162,6 +163,25 @@ export function Barometre() {
 
   const foule = useMemo(() => laFoule(Math.min(38, 16 + (v?.foule ?? 0))), [v?.foule]);
   if (!v) return null;
+
+  // ❄️ rien encore (aucun geste avec personne, pas de bande) : le baromètre se fait petit, pour laisser voir les soirées
+  // proposées tout de suite (et leur vidéo qui se lance) ; « Voir » le déplie
+  if (!deplie && !v.bande && !v.foule && v.places.every((p) => p.niveau === 0)) {
+    return (
+      <section className="bmt bmt-petit" aria-label={PB.titre} data-barometre={v.temperature} data-barometre-petit>
+        <div className="bmt-tete">
+          <div>
+            <div className="bmt-titre">{PB.titre}</div>
+            <div className="bmt-sous">{PB.vide}</div>
+          </div>
+          <button type="button" className="bmt-deplier" onClick={() => setDeplie(true)}>
+            {PB.voir}
+          </button>
+        </div>
+        <style>{STYLES_BAROMETRE}</style>
+      </section>
+    );
+  }
 
   const onBande = v.bande ? () => setVoirBande(true) : undefined;
   const e = etapeDe(v.places);
@@ -347,6 +367,9 @@ export const STYLES_BAROMETRE = `
 .bmt-tete{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:14px 14px 0}
 .bmt-titre{font-size:15px;font-weight:800;white-space:nowrap}
 .bmt-sous{margin-top:2px;font-size:12px;color:#c9b8bd}
+.bmt-petit .bmt-tete{align-items:center;padding:12px 14px}
+.bmt-petit .bmt-sous{white-space:normal}
+.bmt-deplier{flex:none;padding:7px 13px;border:1px solid rgba(255,255,255,.18);border-radius:16px;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:12.5px;font-weight:800}
 .bmt-temp{flex:none;padding:5px 9px;border:1px solid;border-radius:16px;font-size:11.5px;font-weight:800;white-space:nowrap;transition:all 1s}
 .bmt-arene{position:relative;width:100%;aspect-ratio:358/318;margin-top:6px;overflow:hidden;transition:background 1.2s}
 .bmt-foule{position:absolute;inset:0;transition:opacity 1.2s}
