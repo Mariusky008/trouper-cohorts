@@ -277,3 +277,54 @@ première ouverture de l'onglet. Maintenant :
 - « Ma figurine peut réapparaître » coupé : il reste dans la liste, sans ses vidéos.
 Les essais : `essai-proches-ont-aime-route.mjs` (personne n'a réagi : Hugo et Sam quand même ; puis Sam d'abord, Hugo
 ensuite ; Sam coupe « réapparaître » : il reste, sans vidéos).
+
+## L4, le baromètre ClikMe, dans le code (5 décembre 2026)
+
+Le déroulé : `suite.md`, section 0.1 (« la bande sort du brouillard ») ; la maquette : https://claude.ai/artifact/Wy6hjyqGX2Hsjh5t3Qx7xz.
+
+- `src/lib/direct/bande.ts` (partagé) : les gestes qui font chauffer et leur poids (duel, épisode, réponse en vidéo,
+  soutien ❤️, rire à la même seconde, geste, même camp), la chaleur d'une paire (les deux côtés comptent davantage, une
+  demi-vie de six jours sans geste commun), les quatre niveaux, les quatre places, les phrases. Vérifié sans téléphone :
+  `node scripts/verifier-bande.mjs`.
+- `src/lib/direct/bande-serveur.ts` : `bande/liens/<q>.json` (mes gestes avec chacun, moi seul l'écris) et
+  `bande/vers/<autre>/<q>.json` (une marque à mon nom chez l'autre, pour qu'il me retrouve). `noterGesteBande` ne fait
+  jamais échouer le geste ; `monBarometre` ne donne ni prénom ni visage de qui est encore flou.
+- Les gestes notés aujourd'hui (`fil-videos-serveur.ts`) : une réaction à la même seconde qu'un autre de la salle (à 1,5 s
+  près), un geste à quelqu'un de la salle, un duel (accepté, ou un tour joué). Pas encore : l'épisode, la réponse en vidéo,
+  le soutien ❤️ dans la salle d'un duel, le même camp.
+- L'écran : `src/app/collection/barometre.tsx`, en haut de Mes groupes ; `GET /api/direct/mes-groupes?barometre=1`.
+  Les quatre temps sans attendre : `/collection?apercu-bande=0` (à `4`) `#groupes` (les figurines de la démo).
+
+## L5, la bande et son salon, dans le code (5 décembre 2026)
+
+- **La naissance** (`bande-serveur.ts`, `fairenaitreBande`) : quand mes quatre places sont brûlantes et que chaque paire
+  entre elles chauffe aussi (`BAROMETRE.seuilEntreEux`), et qu'aucune n'a déjà une bande, la bande naît :
+  `bande/bandes/<id>.json` (l'identité, écrite une fois ; `idDeBande` donne le même identifiant aux cinq), une marque
+  `bande/miennes/<q>/<id>.json` chez chacun, et « 🔥 Ta bande de cinq » à ceux qu'on peut prévenir.
+- **La proposition** (`bande-proposition.tsx`, « Voir » sur la carte « 🔥 Ta bande ») : les cinq têtes et leur pastille,
+  la passion commune, ce qu'on a partagé, « ✓ J'en suis » / « Pas maintenant », puis l'étiquette du générique.
+  `bande/accords/<id>/<q>.json` (ma réponse, écrite par moi). `POST { action: "bande", bande, reponse }`.
+- **Le salon** (`salon-bande.tsx`) : en haut les cinq assis (les absents pâles, les bulles du direct, les gestes qui
+  s'envolent), en dessous tout l'historique (« Nouveau depuis ton passage »), « ▾ Replier ». `bande/messages/<id>/`,
+  `bande/passages/<id>/<q>.json`, `bande/ici/<id>/<q>.json`. `GET ?salon-bande=<id>&apres=&lu=1` (relu toutes les 4 s),
+  `POST { action: "bande-ecrire", bande, texte? | geste? }`. Ouvert seulement à ceux qui ont dit oui.
+- **Rien encore** (aucun geste avec personne, pas de bande) : le baromètre se fait petit (son titre, « Ris, réagis, lance
+  un duel : ta bande sortira du brouillard. », « Voir » le déplie), pour que les soirées proposées restent à l'écran à
+  l'ouverture et que la vidéo de la première se lance (`scripts/navigateur/apercu-video.mjs`).
+- **Dans Messages** : `LigneBandeMessages` en tête de « Mes conversations » (`GET ?ligne-bande=1`).
+- **Choix validés par le propriétaire le 5 décembre 2026** (les trois questions de `suite.md`, 0.1) : une seule bande à la fois ; le salon s'ouvre
+  entre ceux qui disent oui (dès deux), la place d'un « Pas maintenant » ne se rouvre pas ; la bande formée reste au
+  centre du baromètre ; quitter la rouvre pour celui qui part.
+- **Les outils du salon** (`salon-bande-outils.tsx`, même jour) : 🎙 Talkie (le micro du salon du duo, `app/salon/micro.tsx` :
+  gardé appuyé, sa vraie voix, une minute au plus ; `bande/sons/<id>/`), 🎭 Vidéo (une de mes vidéos de figurine du fil
+  des figurines, ces deux jours, ou « ＋ Filmer une vidéo » ; relue chaque fois par `videoARepondre`), 🙌 Geste, 🖼️ Mème
+  (écrit, 120 signes, sa tête, les mèmes prêts en idées ; la modération), 📺 Télé (une vidéo du jour ou un lien YouTube,
+  `bande/tele/<id>.json` ; la télé du salon montre sa vignette, un toucher la lit). Repliés, le dernier mème et la
+  dernière vidéo sont aux murs. Le direct : l'écrit en bulle, le reste s'envole (🎙 🖼️ 🎭 📺).
+- **La vidéo filmée pour la bande seule** (décidé le 5 décembre 2026 : un salon privé ne fuit pas dans le fil) :
+  « ＋ Filmer une vidéo pour ta bande » ouvre le studio avec `/collection/creer-video?bande=<id>` ; « 🔥 Envoyer à ma
+  bande » publie avec `{ action: "publier", …, bande }` : relue et contrôlée comme les autres, mais rangée dans
+  `bande/films/<id>/` sans ligne dans `clik_videos_figurines` (ni le fil, ni le compte des vidéos du jour), puis posée en
+  message du salon (`envoyerFilmABande`). Le retour du studio rouvre le salon (`/collection?salon-bande=1#groupes`).
+  On peut toujours envoyer une des siennes déjà dans le fil.
+- **Pas encore** : la transcription des vocaux, le bandeau qui résume l'absence en une phrase, signaler depuis « ⋯ ».
