@@ -214,17 +214,17 @@ const CONFETTIS = ["#FF2E9A", "#FFC23D", "#4FD1FF", "#7CFF6B", "#FFFFFF", "#A78B
  * (🎬 5 décembre 2026, le propriétaire : on doit comprendre qu'il y a des centaines d'autres figurines, et que quatre
  * sortent du lot petit à petit) huit figurines lointaines, à la place de huit pastilles : floues, petites, elles
  * grossissent un peu et rétrécissent, sans jamais grossir assez pour qu'on les voie vraiment. Les quatre de la bande
- * partent de la même taille, du même flou, puis grossissent bien plus qu'elles. (x, y, durée, retard, ampleur)
+ * partent de la même taille, du même flou, puis grossissent bien plus qu'elles. (x, y, durée, retard, ampleur : chacune palpite à son moment, deux grossissent plus avant de retomber)
  */
 const LOINS: [number, number, number, number, number][] = [
-  [130, 100, 3.1, -0.4, 1.45],
-  [238, 98, 2.6, -1.7, 1.3],
-  [30, 262, 3.6, -0.9, 1.5],
-  [334, 276, 2.9, -2.2, 1.35],
-  [128, 428, 3.3, -1.1, 1.4],
-  [240, 430, 2.7, -0.2, 1.5],
-  [183, 112, 3.8, -2.8, 1.3],
-  [183, 440, 3.0, -1.4, 1.45],
+  [130, 100, 3.1, -0.4, 1.5],
+  [238, 98, 4.6, -3.7, 1.8],
+  [30, 262, 2.4, -0.9, 1.4],
+  [334, 276, 3.7, -2.2, 1.55],
+  [128, 428, 5.2, -1.1, 1.8],
+  [240, 430, 2.8, -2.6, 1.45],
+  [183, 112, 4.2, -0.1, 1.35],
+  [183, 440, 3.3, -1.8, 1.6],
 ];
 /** (la foule du baromètre : les autres figurines croisées, des pastilles qui flottent ; tirées une fois pour toutes) */
 const FOULE = (() => {
@@ -939,7 +939,16 @@ export function Intro({ demo, onFini, onCreer }: { demo: DemoBienvenue | null; o
                   {amis.map((f, i) => {
                     const [px, py] = pos(i);
                     return (
-                      <span key={f.id} className={`ami${chaleur(i)}`} style={{ left: px, top: py }} data-ami-demo={f.id}>
+                      <span key={f.id} className={`ami${chaleur(i)}${i < 2 ? " hesite" : ""}`}
+                        style={
+                          {
+                            left: px,
+                            top: py,
+                            ["--dec" as string]: `${[0, 420, 160, 620][i]}ms`,
+                            ["--du" as string]: `${[3.4, 2.7, 4.1, 3.0][i]}s`,
+                            ["--dl" as string]: `${[-0.6, -2.1, -1.3, -0.2][i]}s`,
+                          } as CSSProperties
+                        } data-ami-demo={f.id}>
                         <span className="boum" />
                         <span className="flammes">
                           {[-14, 4, 18].map((x, j) => (
@@ -1540,15 +1549,17 @@ const STYLES_INTRO = `
 .fD .moi4 .bd-rond{border:4px solid #FF2E9A;box-shadow:0 0 0 7px rgba(255,46,154,.16),0 0 34px -4px rgba(255,46,154,.9)}
 .fD.chaud3 .moi4 .bd-rond{animation:bi-bat .8s ease-in-out infinite;box-shadow:0 0 0 10px rgba(255,46,90,.25),0 0 50px 0 rgba(255,46,90,.95)}
 .bi-loin{position:absolute;transform:translate(-50%,-50%);scale:.3;opacity:.55;filter:blur(1.8px) saturate(.6);transition:opacity .9s,filter .9s,scale .9s;z-index:2}
-.bi-loin .bd-rond{border:4px solid rgba(122,162,255,.55);animation:bi-respire var(--du) ease-in-out var(--dl) infinite alternate}
-@keyframes bi-respire{from{scale:1}to{scale:var(--amp)}}
+.bi-loin .bd-rond{border:4px solid rgba(122,162,255,.55);animation:bi-palpite var(--du) ease-in-out var(--dl) infinite}
+@keyframes bi-palpite{0%,18%{scale:1}46%{scale:var(--amp)}74%,100%{scale:1}}
 .fD.chaud3 .bi-loin{opacity:.32;scale:.26;filter:blur(2.6px) saturate(.4)}
 .fD.bande .bi-loin{opacity:0;scale:.15}
-.fD .ami{transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;scale:.34;opacity:.6;filter:blur(1.6px) saturate(.65);transition:left 1.1s cubic-bezier(.5,0,.2,1),top 1.1s cubic-bezier(.5,0,.2,1),scale 1s cubic-bezier(.4,1.5,.5,1),opacity .8s,filter .8s;z-index:3}
-.fD .ami:not(.c1):not(.c2):not(.c3) .bd-rond{animation:bi-respire 3.2s ease-in-out infinite alternate;--amp:1.4}
+.fD .ami{transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;scale:.34;opacity:.6;filter:blur(1.6px) saturate(.65);transition:left 1.1s cubic-bezier(.5,0,.2,1),top 1.1s cubic-bezier(.5,0,.2,1),scale 1s cubic-bezier(.4,1.5,.5,1),opacity .8s,filter .8s;transition-delay:0s,0s,var(--dec),var(--dec),var(--dec);z-index:3}
+.fD .ami:not(.c1):not(.c2):not(.c3) .bd-rond{animation:bi-palpite var(--du) ease-in-out var(--dl) infinite;--amp:1.45}
 .fD .ami.c1{scale:.62;opacity:.92;filter:blur(.3px)}
 .fD .ami.c2{scale:.82;opacity:1;filter:none}
 .fD .ami.c3{scale:1;opacity:1;filter:none}
+.fD .ami.hesite.c1:not(.c2){animation:bi-hesite 2.2s ease-in-out .7s}
+@keyframes bi-hesite{0%{scale:.62}35%{scale:.4}70%{scale:.66}100%{scale:.62}}
 .fD .ami small{opacity:0;transition:opacity .6s}
 .fD .ami.c1 small,.fD .ami.c2 small,.fD .ami.c3 small{opacity:1}
 .fD .ami .bd-rond{border:4px solid #7AA2FF;box-shadow:0 0 12px -4px rgba(122,162,255,.8);transition:border-color .8s,box-shadow .8s}
