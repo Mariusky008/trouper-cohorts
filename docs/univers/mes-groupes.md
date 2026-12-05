@@ -6,6 +6,8 @@ une discussion avec un ami : les salons sont vides quand on arrive le premier ; 
 - Maquette validée (G0) : https://claude.ai/artifact/Syeeh2D6NSQTSiKYA9RuE1 (planches Mes groupes, ＋ Proposer, l'intérieur
   d'un groupe).
 - Plan de développement : https://claude.ai/artifact/V2kVBjXJz1pVNdx4kFEM4N
+- **Le baromètre et la bande des 5** (5 décembre 2026, lots L4 et L5) arrivent en haut de cet onglet : leur déroulé est dans
+  `suite.md`, section 0.1 (« la bande sort du brouillard »).
 
 ## Ce qui est décidé
 
