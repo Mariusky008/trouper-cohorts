@@ -830,3 +830,44 @@ serveur cale le chrono), puis toutes les 6 s le temps des mentions, puis plus ri
 - `scripts/navigateur/duel-direct.mjs`, sur deux iPhone : Fabiano défie Elodie dans la salle ; elle accepte, lève sa
   pancarte ; Teddy choisit, envoie un ❤️, traverse, revient pendant le dernier mot ; Fabiano montre sa preuve ; le verdict
   tout de suite, la mention, l'épisode ; un défi à quelqu'un qui n'est pas dans la salle reste un duel éclair.
+
+## 23. La scène du duel à distance, dans la salle (lot L2, suite, 5 décembre 2026)
+
+La fin du lot L2 (`suite.md`, section 0 : « le duel éclair reste pour le différé, sa scène refaite sur le même modèle »),
+sur la maquette validée par le propriétaire le 5 décembre (https://claude.ai/artifact/8VBYrfRnNkq1o7ditj8z26, « Ok
+parfait »). La logique, sans écran : `lib/direct/duel-distance.ts` ; l'écran : `app/collection/duel-distance.tsx` (qui
+reprend les morceaux de la scène en direct, `duel-direct.tsx` : les figurines, la jauge, la bande, les armes, les
+mentions) ; posée dans `fil-videos.tsx`, à la place des fauteuils.
+
+**Les règles du duel éclair ne changent pas** : un seul tour chacun, le défié d'abord, jusqu'à 20 h ; la salle traverse
+jusqu'à 21 h ; le verdict, c'est la tribune où l'on est à 21 h ; les trois mentions jusqu'à 21 h. **Ce qui change, c'est la
+scène** (elle remplace la feuille du bas, `SceneDuel`, retirée) :
+- **elle s'ouvre dans la salle de la vidéo** (la salle s'ouvre toute seule) : le lien d'une notification, « ▶ Regarder »
+  (l'écran des camps, ou la carte en haut de la salle), le défi qu'on vient de lancer ; le passage disputé se cale sur la
+  vidéo, en haut ;
+- **en haut de la salle**, une carte : « ⚔️ Sam te défie sur ton 😐 à 1:14 · Jusqu'à 20 h pour répondre · Relever le défi »,
+  « ⚔️ Léa a relevé ton défi · Jouer mon tour », ou « ⚔️ 2 « Qui a raison ? » sur ce moment · Sam contre Léa · ▶ Regarder »
+  (✕ pour la fermer) ; un duel qui se joue en ce moment en direct a sa propre scène ;
+- **l'entrée « Sam ⚔️ Léa »** (1,5 s), puis le face-à-face, les figurines dans leur fauteuil ;
+- **les tours joués se rejouent tout seuls, comme une petite émission** (« ▶ En différé · Le tour de Léa »), le défié
+  d'abord : la pancarte levée le temps de la lire, la voix entière et ses sous-titres qui s'écrivent, la preuve rejouée sur
+  la vidéo ; ensuite, chaque tour laisse sa trace sous la figurine (la pancarte, « 🎙 0:04 » à réécouter, « ⏪ Revoir 3 s ») ;
+  « ↻ Revoir les tours » ;
+- **à mon tour**, pas de chrono : « Ton tour, le seul · jusqu'à 20 h » ; le défié voit le camp de l'autre en bulle (« Le
+  camp de Sam : « Ça m'a fait rire » »), la case d'accord de partage et « Pas aujourd'hui » ; les trois armes (la voix se
+  réécoute avant « Jouer mon tour ») ; mon tour passe aussitôt devant la salle, puis « ✓ Ton tour est joué · Sam a jusqu'à
+  20 h pour répondre » et « 🗳️ La salle vote jusqu'à 21 h : chacun verra ta pancarte » ;
+- **les spectateurs** : « Tu es avec qui ? » (leur camp, au départ), leur tête traverse la bande, « 🚶 Tu passes chez Léa ·
+  ta traversée s'ajoute à la salle » ; la jauge VS sans chiffres ; le ❤️ sous chaque figurine ; « 🏅 Tes mentions (jusqu'à
+  21 h) » (ouvertes d'elles-mêmes au premier choix, une fois les deux tours joués), « ✓ Merci ! Le verdict tombe à 21 h ;
+  demain, dans le fil : « ⚔️ Qui avait raison ? » » ; « ↓ Duel suivant sur cette vidéo » ;
+- **à 21 h, le verdict par-dessus la scène** : « 🏁 À 21 h, la salle a basculé chez toi », ses mentions, et pour les joueurs
+  seuls « 🚶 Tu as fait traverser » (des visages), combien l'ont vu et leurs ❤️ (personne d'autre ne voit ces chiffres),
+  l'épisode, l'accord de partage.
+
+**Les essais** :
+- `scripts/verifier-duel-direct.mjs` (la partie « à distance ») : l'entrée, le défié d'abord, le temps de chaque tour,
+  « ↻ Revoir » sans l'entrée, les phrases ;
+- `scripts/navigateur/duel-eclair.mjs`, refait pour la scène dans la salle : Sam lance, la scène s'ouvre dans la salle ; le
+  lien de Léa, l'entrée « Sam ⚔️ Léa », sa pancarte qui se lève ; Sam rouvre, la pancarte de Léa se rejoue, il joue sa voix ;
+  Tom choisit, traverse, donne un ❤️ et une mention ; le duel d'hier, le verdict de 21 h par-dessus la scène, l'épisode.

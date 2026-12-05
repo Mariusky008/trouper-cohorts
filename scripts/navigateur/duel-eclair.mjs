@@ -3,7 +3,8 @@
 //
 // « Le chat et le piano » dure 8 s. Léa a trouvé ça pas drôle (😐). Sam arrive à la fin, choisit 😂, puis « ⚔️ Lancer mon
 // propre duel » : ClikMe lui propose Léa, « ⚔️ Le défier ». Léa voit « ⚔️ Sam te défie sur ton 😐 » dans Activité, le
-// lien ouvre la scène du duel : elle joue une 🪧 pancarte. Sam rouvre le duel et joue 🎙 sa voix : les deux tours sont
+// lien ouvre la scène du duel, dans la salle de la vidéo (lot L2, suite : l'entrée « Sam ⚔️ Léa », les tours rejoués comme
+// une petite émission) : elle joue une 🪧 pancarte. Sam rouvre le duel et joue 🎙 sa voix : les deux tours sont
 // joués. Tom, qui a ri, passe chez Léa et donne un ❤️ à Sam (lot D4), et « 😂 Léa » ; un duel d'hier montre le résultat de 21 h (lot D5). Après 20 h (heure de Paris), les duels du jour sont finis : l'essai vérifie le refus, puis pose lui-même le duel
 // (daté du lendemain) pour la suite.
 import sharp from "sharp";
@@ -161,6 +162,7 @@ if (SOIR) {
   duel = (await appel(LEA, `/api/direct/fil-videos?video=${VID}`)).details?.duels?.[0];
 } else {
   ok(await attendre(async () => (await p.locator('[data-scene-duel][data-etat-duel="attend-b"]').count()) === 1), "Sam lance : la scène du duel, en attente de Léa");
+  ok((await p.locator("[data-scene-duel]").evaluate((el) => Boolean(el.closest("article[data-pleine]")))) && (await p.locator("[data-gradin]").count()) === 0, "… dans la salle de la vidéo, à la place des fauteuils (plus de feuille en bas)");
   ok(await attendre(async () => /Défi envoyé à Léa : jusqu’à 20 h pour te répondre/.test(await p.evaluate(() => document.body.innerText))), "« ⚔️ Défi envoyé à Léa : jusqu’à 20 h pour te répondre. »");
   await p.screenshot({ path: `${D}/duel-2-envoye.png` });
   duel = (await appel(LEA, `/api/direct/fil-videos?video=${VID}`)).details?.duels?.[0];
@@ -178,14 +180,20 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   await pL.goto(`${BASE}${lien}`, { waitUntil: "domcontentloaded" });
   await fermerPablito(pL, "#o-decouvrir");
   const scene = pL.locator("[data-scene-duel]");
-  ok(await attendre(async () => (await scene.locator('[data-mon-tour="b"]').count()) === 1, 30000), "le lien ouvre la scène du duel : à Léa de jouer");
-  await scene.locator('[data-arme="pancarte"]').click();
-  await scene.locator("[data-texte-duel]").fill("Le chat joue faux, c'est tout");
+  ok(await attendre(async () => (await scene.locator("[data-entree-duel]").count()) === 1, 30000), "le lien ouvre la scène du duel dans la salle : l'entrée « Sam ⚔️ Léa »");
+  ok(/Sam ⚔️ Léa/.test(await texte(scene.locator("[data-entree-duel]"))), `… « ${await texte(scene.locator("[data-entree-duel]"))} »`);
+  ok(await attendre(async () => (await scene.locator('[data-mon-tour="b"]').count()) === 1, 10000), "… puis à Léa de jouer");
+  ok(/Ton tour, le seul · jusqu’à 20 h/.test(await texte(scene.locator("[data-etat-texte]"))) && /Jusqu’à 20 h/.test(await texte(scene.locator("[data-delai-duel]"))), "… « Ton tour, le seul · jusqu’à 20 h », pas de chrono");
+  ok(/Le camp de Sam/.test(await texte(scene.locator("[data-camp-adverse]"))), `… le camp de Sam en bulle (« ${await texte(scene.locator("[data-camp-adverse]"))} »)`);
+  await scene.locator('[data-arme-direct="pancarte"]').click();
+  await scene.locator("[data-pancarte-direct-texte]").fill("Le chat joue faux, c'est tout");
   ok((await scene.locator("[data-case-accord]").count()) === 1, "🤝 en relevant le défi : la case d'accord, elle aussi");
   await pL.screenshot({ path: `${D}/duel-4-pancarte.png` });
-  await scene.locator("[data-jouer-duel]").click();
+  await scene.locator("[data-lever-pancarte]").click();
   ok(await attendre(async () => (await scene.getAttribute("data-etat-duel")) === "attend-a"), "Léa joue sa 🪧 : à Sam");
-  ok(/Le chat joue faux/.test(await texte(scene.locator('[data-tour="b"]'))), "… sa pancarte, en gros");
+  ok(await attendre(async () => (await pL.locator("[data-toast-direct]", { hasText: "Sam a jusqu’à 20 h pour répondre" }).count()) === 1, 2500), "… « ✓ Ton tour est joué · Sam a jusqu’à 20 h pour répondre »");
+  ok(await attendre(async () => /le chat joue faux/i.test(await texte(scene.locator('[data-pancarte-direct="b"]'))), 5000), "… sa pancarte se lève au-dessus de sa figurine");
+  ok(await attendre(async () => /Le chat joue faux/.test(await texte(scene.locator('[data-tour="b"]'))), 10000), "… puis elle reste sous sa figurine");
   ok((await appel(LEA, "/api/direct/fil-videos", { action: "duel-jouer", id: VID, duel: duel?.id, arme: "pancarte", texte: "Encore" })).statut === 409, "un seul tour chacun");
   // 🤝 (lot E4) Léa n'a pas coché : elle change d'avis depuis la scène
   const avantAccord = (await appel(LEA, `/api/direct/fil-videos?video=${VID}`)).details?.duels?.[0]?.accord;
@@ -203,10 +211,12 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   await p.goto(`${BASE}/collection?duel=${VID}.${duel?.id}&v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
   await fermerPablito(p, "#o-decouvrir");
   const sceneS = p.locator("[data-scene-duel]");
-  ok(await attendre(async () => (await sceneS.locator('[data-mon-tour="a"]').count()) === 1, 30000), "Sam rouvre le duel : à lui");
+  ok(await attendre(async () => /le chat joue faux/i.test(await texte(sceneS.locator('[data-pancarte-direct="b"]'))), 30000), "Sam rouvre le duel : la pancarte de Léa se rejoue, comme une petite émission");
+  ok(/En différé · Le tour de Léa/.test(await texte(sceneS.locator("[data-etat-texte]"))), `… « ${await texte(sceneS.locator("[data-etat-texte]"))} »`);
+  ok(await attendre(async () => (await sceneS.locator('[data-mon-tour="a"]').count()) === 1, 12000), "… puis à lui");
   ok(/Le chat joue faux/.test(await texte(sceneS.locator('[data-tour="b"]'))), "… la pancarte de Léa est là");
-  await sceneS.locator('[data-arme="voix"]').click();
-  ok((await sceneS.locator("[data-jouer-duel]").isDisabled()), "🎙 : rien ne part avant d'avoir parlé");
+  await sceneS.locator('[data-arme-direct="voix"]').click();
+  ok((await sceneS.locator("[data-jouer-voix]").count()) === 0, "🎙 : rien ne part avant d'avoir parlé");
   await sceneS.locator("[data-voix-enregistrer]").click();
   ok(await attendre(async () => (await sceneS.locator('[data-voix-duel="micro"]').count()) === 1), "« Parle : ta vraie voix, 30 s au plus »");
   await p.waitForTimeout(2200);
@@ -214,10 +224,10 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   await sceneS.locator("[data-voix-fini]").click();
   ok(await attendre(async () => (await sceneS.locator('[data-voix-duel="prete"]').count()) === 1), "« C’est dit » : réécouter ou recommencer");
   ok(/Réécouter · 0:0[23]/.test(await texte(sceneS.locator("[data-voix-reecouter]"))), `… « ${await texte(sceneS.locator("[data-voix-reecouter]"))} »`);
-  await sceneS.locator("[data-jouer-duel]").click();
+  await sceneS.locator("[data-jouer-voix]").click();
   ok(await attendre(async () => (await sceneS.getAttribute("data-etat-duel")) === "fini"), "Sam joue 🎙 sa voix : les deux tours sont joués");
   const tourVoix = sceneS.locator('[data-tour="a"][data-arme-tour="voix"]');
-  ok(/🎙 0:0[23]/.test(await texte(tourVoix.locator("[data-ecouter-voix]"))), `sa voix s'écoute (« ${await texte(tourVoix.locator("[data-ecouter-voix]"))} »)`);
+  ok(await attendre(async () => /🎙 0:0[23]/.test(await texte(tourVoix)), 12000), `sa voix passe, puis s'écoute sous sa figurine (« ${await texte(tourVoix)} »)`);
   const r3 = await appel(LEA, `/api/direct/fil-videos?video=${VID}`);
   const tv = r3.details?.duels?.[0]?.tours?.find((x) => x.de === "a");
   ok(tv?.arme === "voix" && /^https?:\/\//.test(tv?.son ?? "") && tv?.duree >= 2, "Léa la reçoit : une adresse signée, sa durée");
@@ -242,17 +252,20 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   await fermerPablito(pT, "#o-decouvrir");
   const sceneT = pT.locator("[data-scene-duel]");
   const salleT = sceneT.locator("[data-salle]");
-  ok(await attendre(async () => (await salleT.locator('[data-ma-tribune="a"]').count()) === 1, 30000), "Tom ouvre le duel : il est dans la tribune de Sam (son camp)");
-  ok((await sceneT.locator('[data-cote="a"] .de-visage').count()) === 1 && (await sceneT.locator('[data-cote="b"] .de-visage').count()) === 0, "… sa tête dans la tribune de Sam, personne en face");
-  ok((await sceneT.locator(".de-plateau").getAttribute("data-penche")) === "a", "… la lumière penche vers Sam");
-  ok(!/\d/.test((await texte(salleT)).replace(/21 h/g, "")), "… jamais un chiffre");
-  await sceneT.locator('[data-traverser="b"]').click();
-  ok(await attendre(async () => (await salleT.locator('[data-ma-tribune="b"]').count()) === 1), "« 🚶 Passer chez Léa » : Tom traverse");
-  ok(/🚶 Tu passes chez Léa/.test(await texte(sceneT.locator("[data-note-duel]"))), "… « 🚶 Tu passes chez Léa »");
-  ok((await sceneT.locator(".de-plateau").getAttribute("data-penche")) === "b", "… la lumière penche vers Léa");
-  await sceneT.locator('[data-coeur="a"]').click();
-  ok(await attendre(async () => (await sceneT.locator('[data-coeur="a"][aria-pressed="true"]').count()) === 1), "« ❤️ à Sam » : on peut aimer son tour sans être convaincu");
-  ok((await sceneT.locator('[data-coeurs-de="a"] .de-visage').count()) === 1, "… un visage sous Sam, pas un nombre");
+  const teteT = sceneT.locator("[data-tete-direct]");
+  ok(await attendre(async () => (await salleT.locator('[data-avec="a"][aria-pressed="true"]').count()) === 1, 30000), "Tom ouvre le duel : « Tu es avec qui ? », il est avec Sam (son camp)");
+  ok(await attendre(async () => (await teteT.count()) === 1 && Number(await teteT.getAttribute("data-place")) > 58, 5000), "… sa tête dans la bande, du côté de Sam, personne en face");
+  ok(Number(await sceneT.locator("[data-jauge-direct]").getAttribute("data-jauge-direct")) > 50, "… la jauge VS penche vers Sam");
+  ok(!/\d/.test(`${await texte(sceneT.locator("[data-bande-direct]"))} ${await texte(salleT.locator("[data-avec-qui]"))}`), "… jamais un chiffre");
+  ok(await attendre(async () => (await sceneT.getAttribute("data-emission")) === "fin", 20000), "… les deux tours se sont rejoués (la pancarte, puis la voix)");
+  ok(/Vote jusqu’à 21 h/.test(await texte(sceneT.locator("[data-etat-texte]"))), "… « 🗳️ Vote jusqu’à 21 h »");
+  await salleT.locator('[data-avec="b"]').click();
+  ok(await attendre(async () => (await salleT.locator('[data-avec="b"][aria-pressed="true"]').count()) === 1), "« Tu es avec qui ? » → Léa : Tom traverse");
+  ok(await attendre(async () => (await pT.locator("[data-toast-direct]", { hasText: "Tu passes chez Léa · ta traversée s’ajoute à la salle" }).count()) === 1, 3000), "… « 🚶 Tu passes chez Léa · ta traversée s’ajoute à la salle »");
+  ok(await attendre(async () => Number(await teteT.getAttribute("data-place")) < 42, 4000) && Number(await sceneT.locator("[data-jauge-direct]").getAttribute("data-jauge-direct")) < 50, "… sa tête traverse, la jauge penche vers Léa");
+  await sceneT.locator('[data-coeur-direct="a"]').click();
+  ok(await attendre(async () => (await sceneT.locator('[data-coeur-direct="a"][aria-pressed="true"]').count()) === 1), "« ❤️ » sous Sam : on peut aimer son tour sans être convaincu");
+  ok(await attendre(async () => (await pT.locator("[data-toast-direct]", { hasText: "❤️ à Sam · personne d’autre ne voit combien" }).count()) === 1, 3000), "… « ❤️ à Sam · personne d’autre ne voit combien »");
   await pT.screenshot({ path: `${D}/duel-7-salle.png` });
   const vueS = await appel(SAM, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: duel?.id });
   ok(vueS.salle?.joueur === "a" && vueS.salle?.recus === 1, "Sam (le joueur) : « ❤️ 1 pour toi », lui seul");
@@ -263,10 +276,13 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok((await appel(SAM, "/api/direct/fil-videos", { action: "duel-bouger", id: VID, duel: duel?.id, cote: "b" })).statut === 409, "un joueur ne traverse pas");
   ok((await appel(SAM, "/api/direct/fil-videos", { action: "duel-bouger", id: VID, duel: duel?.id, coeur: "a" })).statut === 409, "… ni ne se donne de ❤️");
   // 🏅 (lot D5) les mentions, jusqu'à 21 h
-  const mention = sceneT.locator('[data-mention="drole"] [data-pour="b"]');
-  ok((await sceneT.locator("[data-mention]").count()) === 3, "Tom : les trois mentions, 😂 🎯 🤝");
+  await sceneT.locator("[data-mes-mentions]").click();
+  const mention = sceneT.locator('[data-mention-direct="drole"] [data-pour="b"]');
+  ok((await sceneT.locator("[data-mention-direct]").count()) === 3 && /Tes mentions \(jusqu’à 21 h\)/.test(await texte(sceneT.locator("[data-mentions-distance]"))), "Tom : « 🏅 Tes mentions (jusqu’à 21 h) », 😂 🎯 🤝");
   await mention.click();
   ok(await attendre(async () => (await mention.getAttribute("aria-pressed")) === "true"), "« 😂 Léa » : la plus drôle, pour Tom");
+  ok(await attendre(async () => /Le verdict tombe à 21 h/.test(await texte(sceneT.locator("[data-merci-distance]"))), 3000), "… « ✓ Merci ! Le verdict tombe à 21 h ; demain, dans le fil : « ⚔️ Qui avait raison ? » »");
+  await sceneT.locator("[data-fermer-mentions]").click();
   ok((await appel(SAM, "/api/direct/fil-videos", { action: "duel-bouger", id: VID, duel: duel?.id, mention: "drole", pour: "a" })).statut === 409, "un joueur ne donne pas de mention");
   ok(!(await appel(TOM, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: duel?.id })).salle?.resultat, "avant 21 h : pas de résultat");
   ok((await pT.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, "rien ne déborde chez Tom");
@@ -303,7 +319,8 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   await fermerPablito(pL, "#o-decouvrir");
   const resultat = pL.locator('[data-scene-duel] [data-resultat="b"]');
   ok(await attendre(async () => (await resultat.count()) === 1, 30000), "Léa ouvre le duel d'hier : « 🏁 À 21 h, la salle a basculé chez toi »");
-  ok(/🎯 Le plus convaincant : toi/.test(await texte(resultat)), `… « ${await texte(resultat)} »`);
+  ok(/À 21 h, la salle a basculé chez toi/.test(await texte(resultat.locator("h4"))), `… « ${await texte(resultat.locator("h4"))} », par-dessus la scène`);
+  ok(/🎯 Le plus convaincant\s*(T\s*)?Toi/.test(await texte(resultat)), `… « ${await texte(resultat)} »`);
   ok(/👀 4 personnes ont vu ton « Qui a raison \? »/.test(await texte(pL.locator("[data-pour-moi]"))), "… « 👀 4 personnes ont vu ton « Qui a raison ? » », pour elle seule");
   await pL.screenshot({ path: `${D}/duel-8-resultat.png` });
 
