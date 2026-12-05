@@ -92,8 +92,8 @@ import { CAMP_EN_PARTANT, CAMPS_REGLES, PHRASES_CAMPS, finDeLaVideo, type CampsV
 import { DuelsDuCamp, PropositionDuel } from "./duel-eclair";
 import { CarteDuelsSalle, SceneDistance, duelsDeLaSalle } from "./duel-distance";
 import { CarteDebat } from "./episode-duel";
-import { PHRASES_DUEL, duelDuLien, type CleMention, type CoteDuel, type DuelVu, type SalleDuel } from "@/lib/direct/duel-eclair";
-import { DefiDirect, SceneDirect, etapeIci } from "./duel-direct";
+import { PHRASES_DUEL, duelDuLien, type DuelVu, type SalleDuel } from "@/lib/direct/duel-eclair";
+import { DefiDirect, SceneDirect, etapeIci, type GesteSalle } from "./duel-direct";
 import { DUEL_DIRECT, PHRASES_DUEL_DIRECT as PDD, seJoue } from "@/lib/direct/duel-direct";
 import { PANCARTE, PHRASES_PANCARTE, quandPlantee, type PancarteVue } from "@/lib/direct/pancarte";
 import { PHRASES_MOTS as PMOTS, type MotDeQuelquun } from "@/lib/direct/mots-video";
@@ -2114,7 +2114,7 @@ function Carte({
     prendreDuel(r.j.duel);
     return null;
   };
-  const bougerDirect = async (corps: { cote: CoteDuel } | { coeur: CoteDuel } | { mention: CleMention; pour: CoteDuel }): Promise<string | null> => {
+  const bougerDirect = async (corps: GesteSalle): Promise<string | null> => {
     const l = liveRef.current;
     if (!l) return null;
     const r = await appeler<{ salle?: SalleDuel }>(ROUTE, { action: "duel-bouger", id: c.id, duel: l.id, ...corps });

@@ -66,7 +66,8 @@ import {
   debatDuLien,
   mentionsOuvertes,
 } from "./duel-eclair";
-import { PHRASES_DUEL_DIRECT, phaseDirect, seJoue } from "./duel-direct";
+import { PHRASES_DUEL_DIRECT, montreMs, phaseDirect, seJoue } from "./duel-direct";
+import { MOMENTS, momentValide, montageDuDuel, phrasesDeLaTranscription, type Montage } from "./moments-duel";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Qui = { q: string; h: string; prenom: string; figurine: string | null };
@@ -264,7 +265,9 @@ export async function jouerTourDuel(
     if (sous && motInterdit(sous)) return { error: PHRASES_DUEL.voixRefaite, statut: 400 };
     const chemin = `${dossier(m, v.id)}/son/${d.id}-${role}.${son.ext}`;
     if (!(await deposer(supabase, chemin, son.octets, son.type))) return { error: "Ta voix n’est pas partie. Réessaie dans un instant.", statut: 502 };
-    tour = { de: role, arme: "voix", son: chemin, duree, ...(sous ? { texte: sous } : {}), le: maintenant };
+    // (✨ lot L3 : ses phrases, horodatées par la transcription — pour couper les meilleurs moments entre deux phrases)
+    const phrases = phrasesDeLaTranscription(segments, duree);
+    tour = { de: role, arme: "voix", son: chemin, duree, ...(sous ? { texte: sous } : {}), ...(phrases.length > 1 ? { phrases } : {}), le: maintenant };
   } else {
     const t = debutDePreuve(p.t, v.duree);
     if (t === null) return { error: "À quel moment de la vidéo ?", statut: 400 };
@@ -375,7 +378,9 @@ export async function mesInvitationsDuel(supabase: Supabase, h: string, maintena
 // vu?, le } : ma place dans la salle de ce duel (la tribune où je suis, d'où je viens, quand j'ai traversé), mes ❤️, mes
 // mentions (lot D5) ; écrite à ma première visite (combien l'ont vu, pour les joueurs). Sans fiche, un spectateur est
 // assis dans la tribune de son camp (sa fiche de camp). Relue au plus toutes les 15 s par serveur.
-type PlaceSalle = { h?: string; prenom?: string; figurine?: string | null; cote?: CoteDuel; de?: CoteDuel; passe?: number; coeurs?: CoteDuel[]; mentions?: Partial<Record<CleMention, CoteDuel>>; vu?: number; le?: number };
+type PlaceSalle = { h?: string; prenom?: string; figurine?: string | null; cote?: CoteDuel; de?: CoteDuel; passe?: number; coeurs?: CoteDuel[]; mentions?: Partial<Record<CleMention, CoteDuel>>; vu?: number; le?: number; rx?: ReactionGardee[] };
+// ✨ (lot L3) mes gestes pendant un tour, à la seconde (le tour regardé, la seconde de son passage) : les meilleurs moments
+type ReactionGardee = { de: CoteDuel; s: number; quoi: "passe" | "coeur"; vers?: CoteDuel };
 const dossierSalle = (m: MaisonSalons, video: string, id: string) => `${dossier(m, video)}/salle-${id}`;
 const cleSalle = (m: MaisonSalons, video: string, id: string) => `duel-salle:${m}:${video}:${id}`;
 
@@ -462,6 +467,19 @@ async function salleDe(supabase: Supabase, m: MaisonSalons, video: string, d: Du
       }).filter((x) => x.pour.length),
     };
   }
+  // ✨ (lot L3) après le verdict : les phrases du débat, ce que la salle y a fait à la seconde, les meilleurs moments
+  const montage: Montage | undefined = resultat
+    ? montageDuDuel(
+        d.tours,
+        spectateurs
+          .filter(([k]) => !caches.has(k))
+          .flatMap(([k, p]) =>
+            (Array.isArray(p.rx) ? p.rx : [])
+              .filter((r) => coteValide(r?.de) && typeof r.s === "number" && Number.isFinite(r.s) && (r.quoi === "passe" || r.quoi === "coeur"))
+              .map((r) => ({ q: k, de: r.de, s: r.s, quoi: r.quoi, ...(coteValide(r.vers) ? { vers: r.vers } : {}), prenom: s(p.prenom) || "Quelqu’un", figurine: p.figurine ? s(p.figurine) : null })),
+          ),
+      )
+    : undefined;
   const pourMoi = joueur
     ? {
         vus: spectateurs.length,
@@ -482,6 +500,7 @@ async function salleDe(supabase: Supabase, m: MaisonSalons, video: string, d: Du
       ouvert,
       mesMentions: Object.fromEntries(Object.entries(gens.get(q)?.place?.mentions ?? {}).filter(([k, c]) => mentionValide(k) && coteValide(c))),
       ...(resultat ? { resultat } : {}),
+      ...(montage ? { montage } : {}),
       ...(pourMoi ? { pourMoi } : {}),
       ...(m === "jeunes" ? { jeunes: true as const } : {}),
       // (la lumière : sur toute la salle, pas sur les têtes montrées, qui sont plafonnées)
@@ -495,7 +514,7 @@ export async function bougerDansLaSalle(
   m: MaisonSalons,
   video: string,
   moi: Qui,
-  p: { id?: unknown; cote?: unknown; coeur?: unknown; mention?: unknown; pour?: unknown },
+  p: { id?: unknown; cote?: unknown; coeur?: unknown; mention?: unknown; pour?: unknown; moment?: unknown },
   caches: Set<string>,
   maintenant = Date.now(),
 ): Promise<{ salle?: SalleDuel; enDirect?: true; error?: string; statut?: number }> {
@@ -508,6 +527,11 @@ export async function bougerDansLaSalle(
   const chemin = `${dossierSalle(m, video, d.id)}/${moi.q}.json`;
   const avant = (await placesDeLaSalle(supabase, m, video, d.id)).get(moi.q) ?? {};
   const place: PlaceSalle = { ...avant, h: moi.h, prenom: moi.prenom, figurine: moi.figurine, le: maintenant };
+  // ✨ (lot L3) le geste, à la seconde du tour regardé (ce que la salle a fait à chaque phrase : les meilleurs moments)
+  const quand = momentDuGeste(d, p.moment, maintenant);
+  const noter = (quoi: ReactionGardee["quoi"], vers?: CoteDuel) => {
+    if (quand && !joueur) place.rx = [...(Array.isArray(avant.rx) ? avant.rx : []), { ...quand, quoi, ...(vers ? { vers } : {}) }].slice(-MOMENTS.reactionsMax);
+  };
   if (p.cote !== undefined) {
     if (joueur) return { error: PHRASES_DUEL.joueurSalle, statut: 409 };
     if (!coteValide(p.cote)) return { error: "Quelle tribune ?", statut: 400 };
@@ -516,6 +540,7 @@ export async function bougerDansLaSalle(
     const dOu: CoteDuel | undefined = coteValide(avant.cote) ? avant.cote : campValide(fiche?.camp) ? (fiche?.camp === d.a.camp ? "a" : "b") : undefined;
     if (dOu !== p.cote) {
       place.cote = p.cote;
+      noter("passe", p.cote);
       if (dOu) {
         place.de = dOu;
         place.passe = maintenant;
@@ -529,7 +554,10 @@ export async function bougerDansLaSalle(
     if (p.coeur === "b" && !d.b) return { error: "Personne n’a encore relevé ce défi.", statut: 409 };
     const l = new Set((avant.coeurs ?? []).filter(coteValide));
     if (l.has(p.coeur)) l.delete(p.coeur);
-    else l.add(p.coeur);
+    else {
+      l.add(p.coeur);
+      noter("coeur", p.coeur);
+    }
     place.coeurs = [...l];
   } else if (mentionValide(p.mention)) {
     // 🏅 (lot D5) une mention à l'un ou l'autre joueur (la redonner au même la reprend)
@@ -544,6 +572,18 @@ export async function bougerDansLaSalle(
   oublier(cleSalle(m, video, d.id));
   const salle = await salleDe(supabase, m, video, d, moi, caches, maintenant);
   return { salle, ...(phaseDirect(d, maintenant) ? { enDirect: true as const } : {}) };
+}
+
+/**
+ * ✨ (lot L3) Le moment d'un geste de la salle : celui que le téléphone a vu (le tour regardé, la seconde de son passage),
+ * relu sans confiance ; sinon, en direct, le tour qui passe pour tout le monde. Rien en dehors d'un tour.
+ */
+function momentDuGeste(d: DuelGarde, x: unknown, maintenant: number): { de: CoteDuel; s: number } | null {
+  const m = momentValide(x, d.tours, (t) => montreMs(t) / 1000);
+  if (m) return m;
+  const ph = phaseDirect(d, maintenant);
+  if (ph && (ph.etape === "montre-b" || ph.etape === "montre-a")) return { de: ph.etape === "montre-b" ? "b" : "a", s: Math.round((maintenant - ph.debut) / 100) / 10 };
+  return null;
 }
 
 // ═══ 🎬 LE LENDEMAIN, « ⚔️ DÉBAT TERMINÉ » DANS LE FIL (phase 3, lot E2) ═══
@@ -660,7 +700,16 @@ export async function debatPublic(supabase: Supabase, cle: unknown, qui: string 
   };
   return {
     duel: await avecLesVoix(supabase, duel),
-    salle: { ...salle, tribunes, passages: [], coeurs: { a: [], b: [] }, mesCoeurs: [], mesMentions: {} },
+    salle: {
+      ...salle,
+      tribunes,
+      passages: [],
+      coeurs: { a: [], b: [] },
+      mesCoeurs: [],
+      mesMentions: {},
+      // (✨ les moments : ce que la salle a fait, sans nom ni visage)
+      ...(salle.montage ? { montage: { ...salle.montage, phrases: salle.montage.phrases.map((x) => ({ ...x, rx: x.rx.map((r) => ({ ...r, prenom: "", figurine: null })) })) } } : {}),
+    },
     silhouettes: { a: !part("a").figurine, b: !part("b").figurine },
     ...(mienne ? { mienne } : {}),
   };

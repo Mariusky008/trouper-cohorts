@@ -441,6 +441,9 @@ export function ArmesDuel({
   );
 }
 
+/** 🚶❤️🏅 Un geste de la salle ; ✨ (lot L3) pendant un tour, avec le tour regardé et la seconde de son passage. */
+export type GesteSalle = ({ cote: CoteDuel } | { coeur: CoteDuel } | { mention: CleMention; pour: CoteDuel }) & { moment?: { de: CoteDuel; s: number } };
+
 /** ⚔️ Le face-à-face, à la place des fauteuils. */
 export function SceneDirect({
   duel,
@@ -462,7 +465,7 @@ export function SceneDirect({
   duree: number;
   seconde: () => number;
   onJouer: (corps: Record<string, unknown>) => Promise<string | null>;
-  onBouger: (corps: { cote: CoteDuel } | { coeur: CoteDuel } | { mention: CleMention; pour: CoteDuel }) => Promise<string | null>;
+  onBouger: (corps: GesteSalle) => Promise<string | null>;
   onReagir: (cle: string) => void;
   onRejouer: (t: number) => void;
   onFiche: (q: string, prenom: string, figurine: string | null) => void;
@@ -491,6 +494,8 @@ export function SceneDirect({
   const ecoule = ph ? Math.max(0, (t - ph.debut) / 1000) : 0;
   const reste = ph ? resteS(ph, t) : 0;
   const aMoi = moi !== null && (etape === "tour-b" ? moi === "b" : etape === "tour-a" ? moi === "a" : false) && !tourDe(moi);
+  // (✨ lot L3 : un geste de la salle pendant un tour garde sa seconde — les meilleurs moments de l'épisode)
+  const geste = () => (tourMontre && joue ? { moment: { de: joue, s: Math.round(ecoule * 10) / 10 } } : {});
 
   // 🚶 la salle : qui a changé de côté (« passe chez », « revient chez »), les ❤️ qui m'arrivent
   const avant = useRef<{ cotes: Map<string, CoteDuel | null>; vus: Map<string, Set<CoteDuel>>; coeurs: Set<string> } | null>(null);
@@ -602,7 +607,7 @@ export function SceneDirect({
                 aria: PD.coeurAria(j.prenom),
                 onClick: async () => {
                   const donne = !salle.mesCoeurs.includes(c);
-                  const n = await onBouger({ coeur: c });
+                  const n = await onBouger({ coeur: c, ...geste() });
                   if (n) setNote(n);
                   else if (donne) toast(PD.coeurA(j.prenom));
                 },
@@ -708,7 +713,7 @@ export function SceneDirect({
           duel={duel}
           salle={salle}
           onChoisir={async (c) => {
-            const n = await onBouger({ cote: c });
+            const n = await onBouger({ cote: c, ...geste() });
             if (n) setNote(n);
           }}
         />

@@ -10,6 +10,7 @@
 import { MENTIONS_DUEL, dansLePartage, type CoteDuel, type DuelVu, type SalleDuel } from "@/lib/direct/duel-eclair";
 import { PHRASES_EPISODE as P, debutDuPlan, ouEnEst, plansDeLEpisode, titreDeLEpisode, type PlanEpisode } from "@/lib/direct/episode-duel";
 import { minuteFrise } from "@/lib/direct/frise";
+import { PHRASES_MOMENTS as PM } from "@/lib/direct/moments-duel";
 import { PHRASES_DUEL_DIRECT as PDD } from "@/lib/direct/duel-direct";
 
 const L = 720;
@@ -229,11 +230,18 @@ export function dessiner(c: CanvasRenderingContext2D, duel: DuelVu, salle: Salle
     pilule(c, `⏪ ${minuteFrise(duel.t ?? 0)}`, L / 2, 620, { centre: true, fond: AMBRE, couleur: FOND, taille: 30 });
     sa("a", 130, 230, 960);
     sa("b", 130, 490, 960);
-  } else if (plan.cle === "tour" && plan.de) {
+  } else if ((plan.cle === "tour" || plan.cle === "moment") && plan.de) {
     const tour = duel.tours.find((x) => x.de === plan.de);
     if (!tour) return;
+    // (✨ lot L3 : un moment — sa phrase seule, et ce que la salle y a fait, sans nom ni visage hors de ClikMe)
+    const phrase = plan.cle === "moment" && plan.i !== undefined ? salle.montage?.phrases[plan.i] : undefined;
     const e = tour.arme === "voix" ? "🎙" : tour.arme === "pancarte" ? "🪧" : "⏪";
     pilule(c, `${e} ${joueur(plan.de).prenom} · ${camp(plan.de).e} ${camp(plan.de).texte}`, L / 2, 200, { centre: true });
+    if (phrase) {
+      pilule(c, PM.moment(plan.n ?? 1, plans.filter((x) => x.cle === "moment").length), L / 2, 270, { centre: true, fond: AMBRE, couleur: FOND, taille: 28 });
+      const rx = phrase.rx[0];
+      if (rx && part > 0.15) pilule(c, rx.quoi === "passe" ? PM.passeChez("", joueur(rx.vers ?? plan.de).prenom) : PM.coeurA("", joueur(rx.vers ?? plan.de).prenom), L / 2, tour.arme === "pancarte" ? 1080 : 770, { centre: true, taille: 28 });
+    }
     if (tour.arme === "pancarte") {
       c.save();
       c.translate(L / 2, 470);
@@ -254,7 +262,7 @@ export function dessiner(c: CanvasRenderingContext2D, duel: DuelVu, salle: Salle
     } else {
       const parle = tour.arme === "voix" && Math.floor(t * 4) % 2 === 0;
       sa(plan.de, 300, L / 2, 560, parle ? "rgba(245,162,58,.65)" : undefined);
-      const sous = tour.arme === "voix" ? (tour.texte ?? "") : P.preuve(joueur(plan.de).prenom, tour.t ?? 0);
+      const sous = tour.arme === "voix" ? ((phrase ? phrase.texte : tour.texte) ?? "") : P.preuve(joueur(plan.de).prenom, tour.t ?? 0);
       if (sous) {
         c.font = `600 36px ${POLICE}`;
         const l = lignes(c, sous, L - 160).slice(0, 6);
@@ -334,18 +342,22 @@ export async function fabriquerLaVideo(duel: DuelVu, salle: SalleDuel, avance: (
   const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   const audio = Ctx ? new Ctx() : null;
   const sortie = audio?.createMediaStreamDestination();
-  const voix: { debut: number; buffer: AudioBuffer }[] = [];
+  // (✨ lot L3 : la voix d'un moment, de sa fenêtre seulement — elle tombe entre deux phrases, jamais au milieu)
+  const voix: { debut: number; buffer: AudioBuffer; depuis: number; duree?: number }[] = [];
   if (audio && sortie) {
+    const decodees = new Map<string, Promise<AudioBuffer | null>>();
+    const decoder = (url: string) => {
+      if (!decodees.has(url)) decodees.set(url, fetch(url).then((r) => r.arrayBuffer()).then((o) => audio.decodeAudioData(o)).catch(() => null));
+      return decodees.get(url)!;
+    };
     await Promise.all(
       plans.map(async (p, i) => {
-        const tour = p.cle === "tour" && p.de ? duel.tours.find((x) => x.de === p.de) : undefined;
+        const tour = (p.cle === "tour" || p.cle === "moment") && p.de ? duel.tours.find((x) => x.de === p.de) : undefined;
         if (!tour || tour.arme !== "voix" || !tour.son || !p.de || !partage.voix[p.de]) return;
-        try {
-          const octets = await (await fetch(tour.son)).arrayBuffer();
-          voix.push({ debut: debutDuPlan(plans, i), buffer: await audio.decodeAudioData(octets) });
-        } catch {
-          /* (sans sa voix : ses sous-titres restent) */
-        }
+        const phrase = p.cle === "moment" && p.i !== undefined ? salle.montage?.phrases[p.i] : undefined;
+        const buffer = await decoder(tour.son);
+        // (sans sa voix : ses sous-titres restent)
+        if (buffer) voix.push({ debut: debutDuPlan(plans, i), buffer, depuis: phrase?.a ?? 0, ...(phrase ? { duree: Math.max(0.1, phrase.b - phrase.a) } : {}) });
       }),
     );
     for (const x of sortie.stream.getAudioTracks()) flux.addTrack(x);
@@ -362,7 +374,8 @@ export async function fabriquerLaVideo(duel: DuelVu, salle: SalleDuel, avance: (
       const src = audio.createBufferSource();
       src.buffer = v.buffer;
       src.connect(sortie);
-      src.start(t0 + v.debut);
+      if (v.duree !== undefined) src.start(t0 + v.debut, v.depuis, v.duree);
+      else src.start(t0 + v.debut);
     }
   }
   const depart = performance.now();

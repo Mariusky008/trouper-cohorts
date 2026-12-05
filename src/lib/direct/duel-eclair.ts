@@ -22,6 +22,7 @@ import type { Camp } from "./camps";
 import { minuteFrise } from "./frise";
 import { refusDuMessage } from "./salons-ouverts";
 import { phaseDirect, type Direct, type PhaseDirect } from "./duel-direct";
+import type { Montage, PhraseVoix } from "./moments-duel";
 
 export const DUEL = {
   /** les tours, jusqu'à 20 h (Paris) */
@@ -55,9 +56,10 @@ export const armeValide = (x: unknown): x is ArmeDuel => ARMES_DUEL.some((a) => 
 export type JoueurDuel = { q: string; prenom: string; figurine: string | null; camp: 1 | 2 };
 /**
  * Un tour. 🎙 : `son` (côté serveur, le chemin du fichier ; à l'écran, son adresse signée), `duree`, et `texte` = ses
- * sous-titres (sa transcription, telle quelle ; absents si la transcription n'a pas pu se faire).
+ * sous-titres (sa transcription, telle quelle ; absents si la transcription n'a pas pu se faire) ; ✨ (lot L3) `phrases` :
+ * ses phrases, horodatées par la transcription (pour couper les meilleurs moments sans jamais couper une phrase).
  */
-export type TourDuel = { de: "a" | "b"; arme: ArmeDuel; texte?: string; t?: number; son?: string; duree?: number; le: number };
+export type TourDuel = { de: "a" | "b"; arme: ArmeDuel; texte?: string; t?: number; son?: string; duree?: number; phrases?: PhraseVoix[]; le: number };
 /** Un duel, tel qu'il est gardé (sans les `h` des joueurs, gardés à part côté serveur). */
 export type DuelEclair = {
   id: string;
@@ -223,6 +225,8 @@ export type SalleDuel = {
   pourMoi?: { vus: number; traverses: SpectateurDuel[] };
   /** ⚔️ (lot L2) en direct : ceux qui regardent sans avoir choisi de côté (ni de camp) — au milieu, sans compter */
   milieu?: SpectateurDuel[];
+  /** ✨ (lot L3) après le verdict : les phrases du débat, ce que la salle y a fait, les meilleurs moments */
+  montage?: Montage;
 };
 
 // ═══ 🏁 21 H, LE RÉSULTAT (lot D5 — `docs/univers/suite.md`, 2.7) ═══

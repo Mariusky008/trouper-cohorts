@@ -14,6 +14,7 @@
 //    { action: "duel-decliner", id, duel } : le duel éclair. 🤝 (E4) `accord: true` au lancer et à la réponse ;
 //    { action: "duel-accord", id, duel, oui } → { duel } : un joueur change d'avis sur le partage. 🚶 (D4) { action: "duel-salle", id, duel } → { salle } ;
 //    { action: "duel-bouger", id, duel, cote: "a" | "b" } (traverser) | { …, coeur: "a" | "b" } (❤️, ou le reprendre) → { salle }.
+//      ✨ (lot L3) `moment: { de, s }` : le tour regardé et la seconde de son passage (les meilleurs moments de l’épisode).
 // ⚔️ (lot L2) le duel en direct, quand les deux sont dans la salle (`duel-lancer` le voit tout seul) : { action:
 //    "duel-accepter", id, duel, accord? } → { duel } (ses 20 s) ; { action: "duel-direct", id, duel } → { duel, salle }.
 // 🛋️ (lot FV2) la salle de la vidéo, en direct :
