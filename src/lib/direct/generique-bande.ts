@@ -131,7 +131,8 @@ export const PHRASES_GENERIQUE = {
   monEtiquette: "🏷️ Mon étiquette",
   etiquetteTitre: "🏷️ Ton étiquette pour le générique",
   etiquetteSous: "C’est toi qui choisis. Sans choix, ton prénom seul.",
-  auProchain: (e: string) => `✓ « ${e} » · au prochain générique`,
+  // (des espaces insécables : les guillemets restent avec l'étiquette, la ligne se coupe avant « au prochain générique »)
+  auProchain: (e: string) => `✓ «\u00a0${e}\u00a0»\u00a0· au prochain générique`,
   /** dans le salon : « 🎬 Teddy rejoint la bande · Le fou rire » */
   rejoint: (prenom: string, etiquette: string | null) => `🎬 ${prenom} rejoint la bande${etiquette ? ` · ${etiquette}` : ""}`,
   tuRejoins: (etiquette: string | null) => `🎬 Tu rejoins la bande${etiquette ? ` · ${etiquette}` : ""}`,
