@@ -2181,7 +2181,8 @@ function Carte({
         {/* (⚡ phase 1, P2 : la frise des moments sur la barre de lecture, et le bandeau des premières secondes) */}
         {(d?.frise || d?.pancartes?.length) && c.duree > 0 && <FriseDuFil id={c.id} duree={c.duree} frise={d.frise ?? null} pancartes={d.pancartes ?? []} avant={d.avant} onEclair={d.camps ? () => setEcranCamps(true) : undefined} />}
         {/* ✨ (lot R2) « Ça t'a fait rire ? » : les deux avis en grand, les tribunes, le duel mis en avant (`ecran-camps.tsx`) */}
-        {ecranCamps && d?.camps && (
+        {/* (pas par-dessus la scène d’un duel : elle passe devant) */}
+        {ecranCamps && d?.camps && !duelVue && !live?.duel && (
           <EcranCamps
             camps={d.camps}
             fort={d.frise?.fort?.t ?? null}
