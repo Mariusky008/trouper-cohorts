@@ -19,6 +19,7 @@ import { DUEL_DISTANCE, PHRASES_DUEL_DISTANCE as PX, emission } from "@/lib/dire
 import { CaseAccord } from "./duel-eclair";
 import { ArmesDuel, BandeDuel, ChoixDuCote, JaugeVS, JoueurDeScene, LigneAccord, MentionsADonner, MentionsGagnees, Rond, STYLES_DUEL_DIRECT, SousTitre, ToastsDuel, coteDe, useHorloge, useToasts, type GesteSalle } from "./duel-direct";
 import { BoutonEpisode, EpisodeDuel } from "./episode-duel";
+import { PotesDesJoueurs } from "./potes-duel";
 
 const ROUTE = "/api/direct/fil-videos";
 const poster = <T,>(corps: Record<string, unknown>) =>
@@ -114,7 +115,7 @@ export function SceneDistance({
   const [salle, setSalle] = useState<SalleDuel | null>(null);
   const [note, setNote] = useState("");
   const [toasts, toast] = useToasts();
-  const [episode, setEpisode] = useState(false);
+  const [episode, setEpisode] = useState<boolean | "partage">(false);
   const [bloque, setBloque] = useState(false);
   const [accord, setAccord] = useState(false);
   const [mentions, setMentions] = useState(false);
@@ -385,6 +386,8 @@ export function SceneDistance({
             </div>
           )}
           {salle && <BoutonEpisode duel={duel} salle={salle} onOuvrir={() => setEpisode(true)} />}
+          {/* (🗳️ lot L3 : « Et tes potes ? », aux deux joueurs seulement) */}
+          {salle && <PotesDesJoueurs duel={duel} salle={salle} onPartager={() => setEpisode("partage")} />}
           {moi && <LigneAccord oui={duel.accord[moi]} onChanger={() => void changerAccord()} />}
           <span className="dd-liens">
             {onSuivant && (
@@ -501,7 +504,7 @@ export function SceneDistance({
           {note}
         </p>
       )}
-      {episode && salle?.resultat && createPortal(<EpisodeDuel duel={duel} salle={salle} onFermer={() => setEpisode(false)} />, document.body)}
+      {episode && salle?.resultat && createPortal(<EpisodeDuel duel={duel} salle={salle} partageDabord={episode === "partage"} onFermer={() => setEpisode(false)} />, document.body)}
     </section>
   );
 }

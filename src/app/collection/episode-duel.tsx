@@ -13,6 +13,8 @@ import { createPortal } from "react-dom";
 import { MENTIONS_DUEL, lienDebat, type CoteDuel, type DuelVu, type SalleDuel, type SpectateurDuel } from "@/lib/direct/duel-eclair";
 import { PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, dureeDuTour, etaientLa, ouEnEst, plansDeLEpisode, texteDeLaCarte, titreDeLEpisode, type DebatTermine, type GroupeEpisodes } from "@/lib/direct/episode-duel";
 import { PHRASES_MOMENTS as PM, type Montage, type PhraseVue } from "@/lib/direct/moments-duel";
+import { PHRASES_POTES as PP, jusquA } from "@/lib/direct/potes-duel";
+import { PotesDesJoueurs, VerdictDesPotes } from "./potes-duel";
 import { minuteFrise } from "@/lib/direct/frise";
 import { fabriquerLaVideo, formatVideo, partageDe } from "./video-episode";
 import { PHRASES_DUEL_DIRECT as PDD } from "@/lib/direct/duel-direct";
@@ -45,7 +47,7 @@ export function BoutonEpisode({ duel, salle, onOuvrir }: { duel: DuelVu; salle: 
  * « ▶ Regarder l'épisode ».
  */
 export function CarteDebat({ d }: { d: DebatTermine }) {
-  const [ouvert, setOuvert] = useState(false);
+  const [ouvert, setOuvert] = useState<boolean | "partage">(false);
   const plans = plansDeLEpisode(d.duel, d.salle);
   const r = d.salle.resultat;
   if (!plans.length || !r || !d.duel.b) return null;
@@ -82,11 +84,14 @@ export function CarteDebat({ d }: { d: DebatTermine }) {
             {P.etaientLa(la.prenoms, la.autres)}
           </p>
         )}
+        {/* (🗳️ lot L3 : « Et tes potes ? » — le compteur aux deux joueurs ; aux autres, le verdict des potes à la fin) */}
+        <PotesDesJoueurs duel={d.duel} salle={d.salle} onPartager={() => setOuvert("partage")} />
+        <VerdictDesPotes duel={d.duel} potes={d.salle.potes} />
         <button type="button" className="fv-bouton" data-regarder-debat onClick={() => setOuvert(true)}>
           {P.regarder}
         </button>
       </div>
-      {ouvert && <EpisodeDuel duel={d.duel} salle={d.salle} onFermer={() => setOuvert(false)} />}
+      {ouvert && <EpisodeDuel duel={d.duel} salle={d.salle} partageDabord={ouvert === "partage"} onFermer={() => setOuvert(false)} />}
     </article>
   );
 }
@@ -123,6 +128,7 @@ const STYLES_CARTE = `
 .mf-qui b{font-size:16px;font-weight:800;overflow-wrap:anywhere}
 .mf-qui small{font-size:12.5px;color:#cdb8a4}
 .mf-prive{padding:5px 10px;border-radius:999px;background:#261b16;font-size:12px;font-weight:700}
+.mf-potes{color:#f5a23a!important;font-weight:800}
 .mf-tous{min-height:44px;padding:0 14px;border:1px solid rgba(255,196,140,.14);border-radius:999px;background:transparent;color:#f5a23a;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
 .mf-tous-liste{grid-column:1/-1;display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
 .mf-tous-liste .mf-vignette{flex:none;margin-top:0}
@@ -191,6 +197,12 @@ export function MesMomentsForts() {
             <span className="mf-prive" data-prive>
               {P.vousDeux}
             </span>
+            {/* (🗳️ lot L3 : « Et tes potes ? » du dernier épisode — à moi seul, et à l'autre joueur) */}
+            {typeof g.episodes[0].salle.potes?.total === "number" && (
+              <small className="mf-potes" data-potes-etagere={g.episodes[0].salle.potes.ouvert ? "ouvert" : "ferme"}>
+                {PP.compteur(g.episodes[0].salle.potes.total)}
+              </small>
+            )}
             {g.episodes.length > 1 && (
               <button type="button" className="mf-tous" data-deplier-paire aria-expanded={deplie === g.avec.q} onClick={() => setDeplie((x) => (x === g.avec.q ? null : g.avec.q))}>
                 {deplie === g.avec.q ? "Replier" : "Tous"}
@@ -228,6 +240,7 @@ function PartageEpisode({ duel, salle, onFermer }: { duel: DuelVu; salle: SalleD
   const prenomAutre = autre === "a" ? duel.a.prenom : b.prenom;
   const p = partageDe(duel, salle);
   const [ligne1, ligne2] = texteDeLaCarte(duel, salle);
+  const [ouvertLe] = useState(() => Date.now());
   // (↗ lot E6 : le lien mène à la page du débat, ouverte sans compte)
   const lien = typeof window !== "undefined" ? `${window.location.origin}${lienDebat(Boolean(salle.jeunes), duel.video, duel.id)}` : "";
   const texte = `${ligne1} · ${ligne2}`;
@@ -258,6 +271,12 @@ function PartageEpisode({ duel, salle, onFermer }: { duel: DuelVu; salle: SalleD
         {ligne1}
       </b>
       <p className="ep-carte-2">{ligne2}</p>
+      {/* (🗳️ lot L3 : le partage ouvre « Et tes potes ? ») */}
+      {salle.potes?.ouvert && (
+        <p className="ep-feuille-potes" data-feuille-potes>
+          {PP.feuille(jusquA(salle.potes.jusqua, ouvertLe))}
+        </p>
+      )}
       {!p.figurine[autre] ? (
         <p className="ep-avertir" data-avertir-silhouette>
           {P.silhouette(prenomAutre)}
@@ -385,19 +404,20 @@ function Fabrication({ duel, montage, duree, silhouettes, onFini }: { duel: Duel
   );
 }
 
-export function EpisodeDuel({ duel, salle, silhouettes, onFermer }: { duel: DuelVu; salle: SalleDuel; silhouettes?: { a: boolean; b: boolean }; onFermer: () => void }) {
+export function EpisodeDuel({ duel, salle, silhouettes, partageDabord, onFermer }: { duel: DuelVu; salle: SalleDuel; silhouettes?: { a: boolean; b: boolean }; partageDabord?: boolean; onFermer: () => void }) {
   const plans = plansDeLEpisode(duel, salle);
   const total = plans.reduce((n, p) => n + p.duree, 0);
   const [t, setT] = useState(0);
   const depart = useRef(0);
   const son = useRef<HTMLAudioElement | null>(null);
   const [monte, setMonte] = useState(false);
-  const [partage, setPartage] = useState(false);
+  // (🗳️ lot L3 : « ↗ Partager encore » ouvre l'épisode sur sa feuille de partage)
+  const [partage, setPartage] = useState(Boolean(partageDabord));
   useEffect(() => setMonte(true), []);
   // ✨ (lot L3) la première fois sur ce téléphone : « Votre épisode se fait tout seul », les phrases, les moments gardés
   const nMoments = plans.filter((x) => x.cle === "moment").length;
   const [fabrique, setFabrique] = useState(() => {
-    if (!nMoments || typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+    if (!nMoments || partageDabord || typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
     try {
       return !window.localStorage.getItem(`clikme-montage:${duel.id}`);
     } catch {
@@ -665,10 +685,12 @@ export function EpisodeDuel({ duel, salle, silhouettes, onFermer }: { duel: Duel
         </button>
         {(duel.a.moi || duel.b?.moi) && (
           <button type="button" className="rose" data-partager-episode onClick={() => setPartage(true)}>
-            {P.partager}
+            {PP.partager}
+            <small>{PP.partagerSous}</small>
           </button>
         )}
       </div>
+      {(duel.a.moi || duel.b?.moi) && salle.potes?.ouvert && <small className="ep-potes-ouvre">{PP.ouvre}</small>}
       {partage && <PartageEpisode duel={duel} salle={salle} onFermer={() => setPartage(false)} />}
     </div>,
     document.body,
@@ -729,10 +751,13 @@ const STYLES_EPISODE = `
 .ep-main{margin:0;font-size:20px;font-weight:700;font-style:italic;color:#f6b54b}
 .ep-bas{display:flex;gap:8px;width:min(100vw - 24px,420px)}
 .ep-bas button{flex:1;height:46px;border-radius:999px;border:1px solid rgba(255,196,140,.14);background:#1c1411;color:#fff4e6;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
-.ep-bas button.rose{border:0;background:#ff2e9a;font-weight:800;box-shadow:0 8px 22px rgba(255,46,154,.35)}
+.ep-bas button.rose{border:0;background:#ff2e9a;font-weight:800;box-shadow:0 8px 22px rgba(255,46,154,.35);flex:1.6;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.ep-bas button.rose small{font-size:10.5px;font-weight:700}
+.ep-potes-ouvre{font-size:11.5px;font-weight:700;color:#cdb8a4;text-align:center;padding:0 12px}
 .ep-partage{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:center;gap:10px;max-height:88dvh;overflow:auto;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box;border-radius:24px 24px 0 0;background:#1c1411;border-top:1px solid rgba(255,196,140,.14);text-align:center}
 .ep-carte-1{font-size:18px;font-weight:800}
 .ep-carte-2{margin:0;font-size:18px;font-style:italic;font-weight:700;color:#f6b54b}
+.ep-feuille-potes{margin:0;max-width:380px;font-size:13px;color:#cdb8a4;text-align:center}
 .ep-avertir{margin:0;max-width:380px;padding:10px 12px;border-radius:14px;border:1px solid rgba(245,162,58,.35);font-size:13.5px;line-height:1.45}
 .ep-apercu{width:150px;aspect-ratio:9/16;border-radius:14px;background:#000}
 .ep-pret,.ep-prepare{margin:0;font-size:13.5px;font-weight:700;color:#f5a23a}

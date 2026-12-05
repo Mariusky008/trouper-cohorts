@@ -148,5 +148,46 @@ const PM = M.PHRASES_MOMENTS;
 ok(PM.moment(2, 3) === "✨ Moment 2/3" && PM.passeChez("Kilian", "Elodie") === "🚶 Kilian passe chez Elodie" && PM.passeChez("", "Fabiano") === "🚶 passe chez Fabiano", "« ✨ Moment 2/3 », « 🚶 Kilian passe chez Elodie », sans nom hors de ClikMe");
 ok(!/exemple/i.test(JSON.stringify(PM)), "jamais le mot « exemple »");
 
+// 🗳️ (lot L3) « Et tes potes ? » — `src/lib/direct/potes-duel.ts` (maquette validée le 5 décembre 2026)
+const T = charger("src/lib/direct/potes-duel.ts");
+const D = charger("src/lib/direct/duel-eclair.ts");
+const H = 3_600_000;
+ok(T.POTES.dureeMs === 24 * H, "les potes votent 24 h");
+// à distance : le verdict à 21 h, les potes jusqu'au lendemain 21 h (l'heure de Paris, même au changement d'heure)
+const joues = [{ de: "b", arme: "pancarte", le: 1 }, { de: "a", arme: "pancarte", le: 2 }];
+const distance = { jour: "2026-12-05", tours: joues, b: { q: "x" } };
+const f1 = T.fenetreDesPotes(distance, D.heureDeParis("2026-12-05", 22));
+ok(f1 && f1.verdict === D.heureDeParis("2026-12-05", 21) && f1.fin === D.heureDeParis("2026-12-06", 21), "à distance : du verdict de 21 h au lendemain 21 h");
+ok(T.fenetreDesPotes({ ...distance, jour: "2026-10-24" }, 0).fin - T.fenetreDesPotes({ ...distance, jour: "2026-10-24" }, 0).verdict === 25 * H, "… le soir du passage à l'heure d'hiver, la nuit dure une heure de plus : jusqu'au lendemain 21 h quand même");
+ok(!T.potesOuverts(distance, D.heureDeParis("2026-12-05", 20)) && T.potesOuverts(distance, D.heureDeParis("2026-12-05", 21)) && T.potesOuverts(distance, D.heureDeParis("2026-12-06", 20)) && !T.potesOuverts(distance, D.heureDeParis("2026-12-06", 21)), "ouverts du verdict à la fin, fermés avant et après");
+ok(T.fenetreDesPotes({ ...distance, tours: joues.slice(0, 1) }, 0) === null && T.fenetreDesPotes({ ...distance, refuse: true }, 0) === null, "sans les deux tours, ou refusé : pas de vote des potes");
+// en direct : 24 h après le verdict, qui tombe tout de suite
+const t0 = Date.UTC(2026, 11, 5, 17, 0);
+const direct = { jour: "2026-12-05", b: { q: "x" }, direct: { lance: t0, accepte: t0 + 2000 }, tours: [{ de: "b", arme: "pancarte", le: t0 + 5000 }, { de: "a", arme: "pancarte", le: t0 + 12_000 }] };
+const vd = t0 + 12_000 + 6000 + 10_000; // (le tour de « a », joué à 12 s, passe 6 s ; puis 10 s de dernier mot)
+const f2 = T.fenetreDesPotes(direct, t0 + H);
+ok(f2 && f2.verdict === vd && f2.fin === vd + 24 * H, "en direct : 24 h après le verdict (tombé tout de suite)");
+ok(T.fenetreDesPotes(direct, t0 + 20_000) === null, "… pas avant le verdict (le duel se joue encore)");
+// qui voit quoi
+const votes = new Map([["vInes", "a"], ["vSarah", "b"], ["vLou", "a"]]);
+const fin = { fin: 99 };
+const ines = T.potesVus(votes, fin, true, "vInes", false);
+ok(ines.mien === "a" && ines.tetes.a.length === 2 && ines.tetes.a[0].moi && ines.penche < 0 && !("total" in ines) && !("bascule" in ines), "Inès a voté : son vote, des têtes (la sienne d'abord), la jauge ; jamais le nombre, pas encore de verdict");
+const nouveau = T.potesVus(votes, fin, true, "vNoe", false);
+ok(!nouveau.mien && !nouveau.tetes && !("penche" in nouveau), "un pote qui n'a pas voté ne voit pas où penchent les autres");
+const vuJoueur = T.potesVus(votes, fin, true, null, true);
+ok(vuJoueur.total === 3 && vuJoueur.tetes && typeof vuJoueur.penche === "number", "un joueur : le compteur (3 votes) et la jauge");
+const ferme = T.potesVus(votes, fin, false, "vNoe", false);
+ok(ferme.bascule === "a" && ferme.tetes && !("total" in ferme), "fermé : le verdict des potes (chez « a ») pour tous, jamais le nombre");
+ok(T.potesVus(new Map([["v1", "a"], ["v2", "b"]]), fin, false, null, false).bascule === "egal", "autant de chaque côté : à égalité");
+ok(JSON.stringify(T.potesVus(votes, fin, true, "vInes", false).tetes).includes('"prenom":""'), "des têtes sans nom");
+// l'heure, à Paris
+ok(T.jusquA(D.heureDeParis("2026-12-06", 21), D.heureDeParis("2026-12-05", 22)) === "jusqu’à demain 21 h", "« jusqu’à demain 21 h »");
+ok(T.jusquA(Date.UTC(2026, 11, 5, 17, 42), Date.UTC(2026, 11, 5, 9, 0)) === "jusqu’à 18 h 42", "« jusqu’à 18 h 42 »");
+const PP = T.PHRASES_POTES;
+ok(PP.compteur(47) === "🗳️ Et tes potes ? · 47 votes" && PP.compteur(1) === "🗳️ Et tes potes ? · 1 vote", "« 🗳️ Et tes potes ? · 47 votes », « · 1 vote »");
+ok(PP.seuls("Fabiano") === "🔒 Fabiano et toi seuls voyez ce chiffre" && PP.basculeChez("Fabiano") === "🏁 Les potes ont basculé chez Fabiano", "« 🔒 Fabiano et toi seuls voyez ce chiffre », « 🏁 Les potes ont basculé chez Fabiano »");
+ok(!/exemple/i.test(JSON.stringify(PP)), "jamais le mot « exemple »");
+
 console.log(echecs ? `\n${echecs} échec(s).` : "\nL'épisode d'un duel : tout est bon.");
 process.exit(echecs ? 1 : 0);

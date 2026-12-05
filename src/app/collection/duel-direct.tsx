@@ -20,6 +20,7 @@ import { PHRASES_DUEL as P } from "@/lib/direct/duel-eclair";
 import { REACTIONS_FIL } from "@/lib/direct/fil-videos";
 import { VoixDuel, enDataUrl, type VoixPrete } from "./duel-eclair";
 import { BoutonEpisode, EpisodeDuel } from "./episode-duel";
+import { PotesDesJoueurs } from "./potes-duel";
 
 /** L'étape du duel à cet instant (l'heure du serveur), calculée sur le téléphone comme sur le serveur. */
 export function etapeIci(duel: DuelVu | null | undefined, maintenant: number): PhaseDirect | null {
@@ -479,7 +480,7 @@ export function SceneDirect({
   const [note, setNote] = useState("");
   const [toasts, toast] = useToasts();
   const [coeursVolent, setCoeursVolent] = useState(0);
-  const [episode, setEpisode] = useState(false);
+  const [episode, setEpisode] = useState<boolean | "partage">(false);
   const [bloque, setBloque] = useState(false);
   const [mentionnee, setMentionnee] = useState(false);
   const [debutPreuve] = useState(() => Math.max(0, Math.floor(duel.t ?? seconde())));
@@ -684,6 +685,8 @@ export function SceneDirect({
             </>
           )}
           {moi && salle && resultat && <BoutonEpisode duel={duel} salle={salle} onOuvrir={() => setEpisode(true)} />}
+          {/* (🗳️ lot L3 : « Et tes potes ? », aux deux joueurs seulement) */}
+          {moi && salle && resultat && <PotesDesJoueurs duel={duel} salle={salle} onPartager={() => setEpisode("partage")} />}
           {moi && (
             <LigneAccord
               oui={monAccord}
@@ -723,7 +726,7 @@ export function SceneDirect({
           {note}
         </p>
       )}
-      {episode && salle?.resultat && createPortal(<EpisodeDuel duel={duel} salle={salle} onFermer={() => setEpisode(false)} />, document.body)}
+      {episode && salle?.resultat && createPortal(<EpisodeDuel duel={duel} salle={salle} partageDabord={episode === "partage"} onFermer={() => setEpisode(false)} />, document.body)}
     </section>
   );
 }

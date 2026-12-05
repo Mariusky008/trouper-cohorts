@@ -23,6 +23,7 @@ import { minuteFrise } from "./frise";
 import { refusDuMessage } from "./salons-ouverts";
 import { phaseDirect, type Direct, type PhaseDirect } from "./duel-direct";
 import type { Montage, PhraseVoix } from "./moments-duel";
+import type { PotesVus } from "./potes-duel";
 
 export const DUEL = {
   /** les tours, jusqu'à 20 h (Paris) */
@@ -227,6 +228,8 @@ export type SalleDuel = {
   milieu?: SpectateurDuel[];
   /** ✨ (lot L3) après le verdict : les phrases du débat, ce que la salle y a fait, les meilleurs moments */
   montage?: Montage;
+  /** 🗳️ (lot L3) « Et tes potes ? » : aux joueurs, le compteur et la jauge ; aux autres, le verdict des potes une fois fermé */
+  potes?: PotesVus;
 };
 
 // ═══ 🏁 21 H, LE RÉSULTAT (lot D5 — `docs/univers/suite.md`, 2.7) ═══
