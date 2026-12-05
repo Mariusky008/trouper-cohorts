@@ -91,6 +91,12 @@ ok(B.ouEnEstLaBande([m("Toi", true, { moi: true }), m("Fabiano", true), m("Kilia
 ok(B.ouEnEstLaBande([m("Toi", true, { moi: true }), m("Fabiano", true), m("Kilian", false, { parti: true })]) === "✓ Fabiano est déjà dans le salon. Toute la bande est là !", "celui qui est parti n'est plus attendu");
 ok(!/exemple/i.test(Object.values(B.PHRASES_BANDE).map((x) => (typeof x === "function" ? x("HUMOUR") : x)).join(" ")), "les phrases de la bande : jamais le mot interdit");
 
+console.log("· les messages du salon");
+ok(B.ligneMessageBande({ sorte: "vocal" }) === "🎙 Un vocal", "un vocal, en une ligne");
+ok(B.ligneMessageBande({ sorte: "meme", meme: { texte: "Coucou", tete: "joie" } }) === "🖼️ « Coucou »", "un mème, en une ligne");
+ok(B.ligneMessageBande({ sorte: "tele", tele: { id: "x", titre: "Le clip" } }).includes("Le clip"), "la télé, en une ligne");
+ok(!/exemple/i.test(Object.values(B.PHRASES_SALON_BANDE).map((x) => (typeof x === "function" ? x(["Léa", "Sam"]) : x)).join(" ")), "les phrases du salon : jamais le mot interdit");
+
 console.log("· les phrases");
 const toutes = [];
 for (const s of Object.keys(B.GESTES_CHALEUR)) for (const deMoi of [true, false]) {

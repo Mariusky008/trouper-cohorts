@@ -301,8 +301,36 @@ export function ouEnEstLaBande(membres: readonly MembreBande[]): string {
 /** Les gestes du salon de la bande (ils s'envolent au-dessus de la tête, et restent dans l'historique). */
 export const GESTES_BANDE = ["🙌", "😂", "❤️", "🔥", "👋", "😮"] as const;
 export type GesteBande = (typeof GESTES_BANDE)[number];
-export type MessageBande = { id: string; q: string; sorte: "texte" | "geste"; texte?: string; geste?: GesteBande; le: number };
-export type SalonBandeVue = { bande: BandeVue; messages: MessageBande[]; ici: string[]; passage?: number; maintenant: number };
+/** Ce qui se dit dans le salon de la bande : un écrit, un geste, 🎙 un vocal, 🖼️ un mème, 🎭 la vidéo d'une figurine, 📺 la télé. */
+export type SorteMessageBande = "texte" | "geste" | "vocal" | "meme" | "video" | "tele";
+export type MessageBande = {
+  id: string;
+  q: string;
+  sorte: SorteMessageBande;
+  texte?: string;
+  geste?: GesteBande;
+  /** 🎙 sa vraie voix : son adresse (signée, une heure), sa durée (s), ses niveaux (`vocal.ts`) */
+  voix?: { url: string; duree: number; niveaux: string };
+  /** 🖼️ un mème : ce qu'il dit, sa tête (`meme-salon.ts`) */
+  meme?: { texte: string; tete: string };
+  /** 🎭 la vidéo de sa figurine (le fil des figurines), et sa question si elle en a une */
+  video?: { id: string; url: string; vignette: string; duree: number; question?: string };
+  /** 📺 ce qu'il a mis à la télé (une vidéo YouTube) */
+  tele?: TeleBande;
+  le: number;
+};
+/** 📺 La télé du salon de la bande : une vidéo YouTube, qui l'y a mise, quand. */
+export type TeleBande = { id: string; titre: string; q?: string; le?: number };
+export type SalonBandeVue = { bande: BandeVue; messages: MessageBande[]; ici: string[]; passage?: number; tele?: TeleBande; maintenant: number };
+/** La ligne courte d'un message (la barre repliée, la liste de Messages). */
+export function ligneMessageBande(m: Pick<MessageBande, "sorte" | "texte" | "geste" | "meme" | "tele">): string {
+  if (m.sorte === "geste") return m.geste ?? "";
+  if (m.sorte === "vocal") return "🎙 Un vocal";
+  if (m.sorte === "meme") return `🖼️ « ${m.meme?.texte ?? ""} »`;
+  if (m.sorte === "video") return "🎭 Une vidéo de sa figurine";
+  if (m.sorte === "tele") return `📺 « ${m.tele?.titre ?? ""} » à la télé`;
+  return m.texte ?? "";
+}
 export type LigneBande = { bande: BandeVue; dernier?: { prenom: string; texte: string; le: number }; nonLus: number };
 /** une bulle reste au-dessus de la tête tant de secondes (le direct) */
 export const BULLE_DIRECT_MS = 45_000;
@@ -325,4 +353,26 @@ export const PHRASES_SALON_BANDE = {
   retour: "Retour",
   unGeste: "un geste",
   toi: "Toi",
+  talkie: "Talkie",
+  video: "Vidéo",
+  meme: "Mème",
+  tele: "Télé",
+  talkieAide: "Garde le micro appuyé et parle à ta bande",
+  saVoix: "🎭 sa figurine, sa voix",
+  memeTitre: "🖼️ Ton mème",
+  memeIdee: "Des idées",
+  memeEcrire: "Ce que dit ta figurine…",
+  memeEnvoyer: "🎬 Envoyer le mème",
+  videoTitre: "🎭 La vidéo de ta figurine",
+  videoAucune: "Tu n’as pas encore de vidéo de ta figurine ces deux derniers jours.",
+  videoFilmer: "＋ Filmer une vidéo",
+  videoEnvoyer: "Envoyer à ta bande",
+  teleTitre: "📺 Mettre à la télé",
+  teleDuJour: "Les vidéos du jour",
+  teleLien: "Ou colle un lien YouTube",
+  teleMettre: "📺 À la télé !",
+  teleEteinte: "La télé est éteinte. Touche-la pour y mettre une vidéo.",
+  teleQui: (prenom: string) => `📺 Mise à la télé par ${prenom}`,
+  teleRegarder: "▶ Regarder",
+  fermer: "Fermer",
 } as const;

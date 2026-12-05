@@ -312,5 +312,11 @@ Le déroulé : `suite.md`, section 0.1 (« la bande sort du brouillard ») ; la 
 - **Choix validés par le propriétaire le 5 décembre 2026** (les trois questions de `suite.md`, 0.1) : une seule bande à la fois ; le salon s'ouvre
   entre ceux qui disent oui (dès deux), la place d'un « Pas maintenant » ne se rouvre pas ; la bande formée reste au
   centre du baromètre ; quitter la rouvre pour celui qui part.
-- **Pas encore** : 🎙 Talkie, 🎭 Vidéo, 🖼️ Mème et 📺 Télé dans le salon de la bande (et donc les murs du salon replié),
-  le bandeau qui résume l'absence en une phrase, signaler depuis « ⋯ ».
+- **Les outils du salon** (`salon-bande-outils.tsx`, même jour) : 🎙 Talkie (le micro du salon du duo, `app/salon/micro.tsx` :
+  gardé appuyé, sa vraie voix, une minute au plus ; `bande/sons/<id>/`), 🎭 Vidéo (une de mes vidéos de figurine du fil
+  des figurines, ces deux jours, ou « ＋ Filmer une vidéo » ; relue chaque fois par `videoARepondre`), 🙌 Geste, 🖼️ Mème
+  (écrit, 120 signes, sa tête, les mèmes prêts en idées ; la modération), 📺 Télé (une vidéo du jour ou un lien YouTube,
+  `bande/tele/<id>.json` ; la télé du salon montre sa vignette, un toucher la lit). Repliés, le dernier mème et la
+  dernière vidéo sont aux murs. Le direct : l'écrit en bulle, le reste s'envole (🎙 🖼️ 🎭 📺).
+- **Pas encore** : la vidéo de figurine filmée seulement pour la bande (aujourd'hui, elle passe aussi dans le fil des
+  figurines), la transcription des vocaux, le bandeau qui résume l'absence en une phrase, signaler depuis « ⋯ ».

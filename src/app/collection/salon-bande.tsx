@@ -16,7 +16,11 @@
  * On y entre par la carte « 🔥 Ta bande » de Mes groupes, et par l'onglet Messages.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BULLE_DIRECT_MS, GESTES_BANDE, type LigneBande, PHRASES_SALON_BANDE as PS, PHRASES_BANDE, type BandeVue, type GesteBande, type MessageBande, type SalonBandeVue } from "@/lib/direct/bande";
+import { BULLE_DIRECT_MS, GESTES_BANDE, type LigneBande, PHRASES_SALON_BANDE as PS, PHRASES_BANDE, ligneMessageBande, type BandeVue, type GesteBande, type MessageBande, type SalonBandeVue, type TeleBande } from "@/lib/direct/bande";
+import { BoutonMicro, type FinMicro } from "@/app/salon/micro";
+import { niveauxEnTexte } from "@/lib/direct/vocal";
+import { vignetteYouTube } from "@/lib/direct/tele";
+import { BulleVocal, CarteMeme, CarteTele, CarteVideo, EnGrand, FeuilleMeme, FeuilleTele, FeuilleVideo, STYLES_SALON_BANDE_OUTILS } from "./salon-bande-outils";
 
 const ROUTE = "/api/direct/mes-groupes";
 const RELIRE_MS = 4000;
@@ -24,6 +28,19 @@ const COULEURS = ["#ff8a1f", "#16b37a", "#FF2E9A", "#2f6bff", "#a142ff"] as cons
 /** (l'heure de maintenant, hors du rendu : pour les gestes du doigt) */
 const horloge = () => Date.now();
 const heure = (ms: number) => new Date(ms).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).replace(":", " h ");
+
+/** Ce qu'on envoie à sa bande (un seul à la fois). */
+type Corps = { texte?: string; geste?: GesteBande; son?: string; duree?: number; niveaux?: string; meme?: { texte: string; tete: string }; video?: string; tele?: { id?: string; lien?: string; titre: string } };
+/** ce qui s'envole au-dessus de la tête (le direct), pour ce qui n'est pas un écrit */
+const ENVOL: Partial<Record<MessageBande["sorte"], string>> = { vocal: "🎙", meme: "🖼️", video: "🎭", tele: "📺" };
+type Feuille = "gestes" | "meme" | "video" | "tele" | null;
+const lireEnDataUrl = (blob: Blob) =>
+  new Promise<string>((ok) => {
+    const l = new FileReader();
+    l.onload = () => ok(String(l.result));
+    l.onerror = () => ok("");
+    l.readAsDataURL(blob);
+  });
 
 /** 👀 L'aperçu (`?apercu-bande=4`) : un salon qui vit sans serveur. */
 function salonApercu(bande: BandeVue): SalonBandeVue {
@@ -35,12 +52,15 @@ function salonApercu(bande: BandeVue): SalonBandeVue {
     bande,
     ici: [a.q, b.q, moi.q],
     passage: t - 70 * 60_000,
+    tele: { id: "7CGKeID7nRc", titre: "Le clip du jour", q: a.q, le: t - 30 * 60_000 },
     maintenant: t,
     messages: [
       m(c.q, 72, { texte: "Café samedi ? ☕" }),
       m(b.q, 71, { sorte: "geste", geste: "🙌" }),
       m(d.q, 69, { texte: "Grave !! Samedi 15 h ?" }),
       m(c.q, 68, { texte: "Au café de la place, celui avec la terrasse ☕" }),
+      m(a.q, 66, { sorte: "meme", meme: { texte: "J’avais raison pour le stade 😏", tete: "grimace" } }),
+      m(d.q, 64, { sorte: "vocal", voix: { url: "", duree: 6.4, niveaux: "3579bdb97546789abcba9876543579bcdcb97" } }),
       m(b.q, 5, { texte: "Moi je peux qu’après 16 h 😅" }),
       m(a.q, 0.3, { texte: "16 h c’est parfait 👌" }),
     ],
@@ -51,7 +71,10 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
   const [salon, setSalon] = useState<SalonBandeVue | null>(() => (apercu ? salonApercu(b0) : null));
   const [ouvert, setOuvert] = useState(true);
   const [texte, setTexte] = useState("");
-  const [gestes, setGestes] = useState(false);
+  const [feuille, setFeuille] = useState<Feuille>(null);
+  const [grand, setGrand] = useState<{ video?: NonNullable<MessageBande["video"]>; tele?: TeleBande } | null>(null);
+  const [joue, setJoue] = useState<string | null>(null);
+  const lecteur = useRef<HTMLAudioElement | null>(null);
   const [menu, setMenu] = useState(false);
   const [erreur, setErreur] = useState("");
   const [envoi, setEnvoi] = useState(false);
@@ -63,7 +86,7 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
   const premier = useRef(true);
   const bande = salon?.bande ?? b0;
 
-  const relire = useCallback(async () => {
+  const relire = async () => {
     if (apercu) return;
     const apres = salon?.messages.at(-1)?.id ?? "";
     const r = await fetch(`${ROUTE}?salon-bande=${encodeURIComponent(b0.id)}&lu=1${apres ? `&apres=${encodeURIComponent(apres)}` : ""}`, { cache: "no-store" }).catch(() => null);
@@ -75,12 +98,12 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
       const deja = new Set((x?.messages ?? []).map((m) => m.id));
       return { ...j.salon!, messages: [...(x?.messages ?? []), ...j.salon!.messages.filter((m) => !deja.has(m.id))] };
     });
-  }, [apercu, b0.id, salon?.messages]);
+  };
 
   const relireRef = useRef(relire);
   useEffect(() => {
     relireRef.current = relire;
-  }, [relire]);
+  });
   useEffect(() => {
     if (apercu) return;
     void relireRef.current();
@@ -113,12 +136,24 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
   const bulles = new Map<string, MessageBande>();
   for (const m of messages) if (maintenant - m.le < BULLE_DIRECT_MS) bulles.set(m.q, m);
 
-  async function envoyer(corps: { texte?: string; geste?: GesteBande }) {
+  async function envoyer(corps: Corps) {
     if (envoi) return;
+    setFeuille(null);
     if (apercu) {
       const moi = bande.membres.find((m) => m.moi)!;
       const t = horloge();
-      setSalon((x) => (x ? { ...x, messages: [...x.messages, { id: `${t}-${moi.q}-000000`, q: moi.q, le: t, ...(corps.geste ? { sorte: "geste" as const, geste: corps.geste } : { sorte: "texte" as const, texte: corps.texte }) }] } : x));
+      const base = { id: `${t}-${moi.q}-000000`, q: moi.q, le: t };
+      const msg: MessageBande | null = corps.geste
+        ? { ...base, sorte: "geste", geste: corps.geste }
+        : corps.meme
+          ? { ...base, sorte: "meme", meme: corps.meme }
+          : corps.tele?.id
+            ? { ...base, sorte: "tele", tele: { id: corps.tele.id, titre: corps.tele.titre } }
+            : corps.texte
+              ? { ...base, sorte: "texte", texte: corps.texte }
+              : null;
+      if (!msg) return setErreur("Dans l’aperçu, rien ne part vraiment.");
+      setSalon((x) => (x ? { ...x, messages: [...x.messages, msg], ...(msg.tele ? { tele: { ...msg.tele, q: moi.q, le: t } } : {}) } : x));
       setMaintenant(t);
       setTexte("");
       return;
@@ -131,10 +166,41 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
     setErreur("");
     if (corps.texte) setTexte("");
     setMaintenant(horloge());
-    setSalon((x) => (x && !x.messages.some((m) => m.id === j.message!.id) ? { ...x, messages: [...x.messages, j.message!] } : x));
+    const m = j.message;
+    setSalon((x) => (x && !x.messages.some((y) => y.id === m.id) ? { ...x, messages: [...x.messages, m], ...(m.tele ? { tele: { ...m.tele, q: m.q, le: m.le } } : {}) } : x));
   }
 
-  const lisible = (m: MessageBande) => (m.sorte === "geste" ? m.geste : m.texte) ?? "";
+  /** 🎙 Le micro relâché : sa voix part (une minute au plus). */
+  async function finMicro(f: FinMicro) {
+    if ("court" in f) return setErreur(PS.talkieAide);
+    if ("erreur" in f) return setErreur(f.erreur);
+    if (!("vocal" in f)) return;
+    if (apercu) return setErreur("Dans l’aperçu, rien ne part vraiment.");
+    const son = await lireEnDataUrl(f.vocal.blob);
+    if (!son) return setErreur("Ce son ne passe pas. Réessaie.");
+    await envoyer({ son, duree: Math.round(f.vocal.duree * 100) / 100, niveaux: niveauxEnTexte(f.vocal.niveaux) });
+  }
+
+  /** ▶ Un vocal : un seul lecteur pour tout le salon. */
+  function jouer(m: MessageBande) {
+    const a = lecteur.current ?? new Audio();
+    lecteur.current = a;
+    if (joue === m.id) {
+      a.pause();
+      return setJoue(null);
+    }
+    if (!m.voix?.url) return;
+    a.src = m.voix.url;
+    a.onended = a.onpause = () => setJoue((x) => (x === m.id ? null : x));
+    setJoue(m.id);
+    void a.play().catch(() => setJoue(null));
+  }
+  useEffect(() => () => lecteur.current?.pause(), []);
+
+  const lisible = (m: MessageBande) => ligneMessageBande(m);
+  const tele = salon?.tele;
+  const dernierMeme = [...messages].reverse().find((m) => m.sorte === "meme");
+  const derniereVideo = [...messages].reverse().find((m) => m.sorte === "video");
   const qui = (q: string) => parQ.get(q);
   const d = ouvert ? 50 : 68;
 
@@ -171,7 +237,26 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
       </header>
 
       <div className={`sbd-salon${ouvert ? "" : " grand"}`}>
-        <span className="sbd-tele" aria-hidden="true" />
+        {!ouvert && dernierMeme?.meme && (
+          <span className="sbd-mur g">
+            <CarteMeme meme={dernierMeme.meme} figurine={qui(dernierMeme.q)?.figurine ?? null} grand />
+          </span>
+        )}
+        {!ouvert && derniereVideo?.video && (
+          <span className="sbd-mur d">
+            <CarteVideo video={derniereVideo.video} figurine={qui(derniereVideo.q)?.figurine ?? null} onOuvrir={() => setGrand({ video: derniereVideo.video })} />
+          </span>
+        )}
+        <button
+          type="button"
+          className={`sbd-tele${tele ? " allumee" : ""}`}
+          style={tele ? { backgroundImage: `url(${JSON.stringify(vignetteYouTube(tele.id))})` } : undefined}
+          onClick={() => (tele ? setGrand({ tele }) : setFeuille("tele"))}
+          aria-label={tele ? `${PS.teleRegarder} : ${tele.titre}` : PS.teleEteinte}
+          data-tele-bande
+        >
+          {tele && <i aria-hidden="true">▶</i>}
+        </button>
         {membres.map((m, i) => {
           const x = ((i + 0.5) / membres.length) * 100;
           const la = ici.has(m.q) || m.moi;
@@ -180,8 +265,8 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
           return (
             <span key={m.q} className={`sbd-assis${la ? "" : " absent"}`} style={{ left: `${x}%`, animationDelay: `${-i * 0.6}s` }}>
               {bulle && (
-                <span key={bulle.id} className={bulle.sorte === "geste" ? "sbd-envol" : `sbd-bulle${i === 0 ? " g" : i === membres.length - 1 ? " d" : ""}`}>
-                  {lisible(bulle)}
+                <span key={bulle.id} className={bulle.sorte !== "texte" ? "sbd-envol" : `sbd-bulle${i === 0 ? " g" : i === membres.length - 1 ? " d" : ""}`}>
+                  {bulle.sorte === "texte" ? bulle.texte : (ENVOL[bulle.sorte] ?? bulle.geste)}
                 </span>
               )}
               <span className="sbd-rond" style={{ width: d, height: d, boxShadow: `0 0 0 2.5px ${coul}, 0 6px 14px rgba(0,0,0,.5)` }}>
@@ -236,6 +321,14 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
                       <span className="sbd-geste">
                         {m.geste} <small>{PS.unGeste}</small>
                       </span>
+                    ) : m.sorte === "vocal" && m.voix ? (
+                      <BulleVocal voix={m.voix} joue={joue === m.id} onJouer={() => jouer(m)} />
+                    ) : m.sorte === "meme" && m.meme ? (
+                      <CarteMeme meme={m.meme} figurine={p?.figurine ?? null} />
+                    ) : m.sorte === "video" && m.video ? (
+                      <CarteVideo video={m.video} figurine={p?.figurine ?? null} onOuvrir={() => setGrand({ video: m.video })} />
+                    ) : m.sorte === "tele" && m.tele ? (
+                      <CarteTele tele={m.tele} onOuvrir={() => setGrand({ tele: m.tele })} />
                     ) : (
                       <span className="sbd-texte">{m.texte}</span>
                     )}
@@ -248,27 +341,42 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
       )}
 
       <div className="sbd-bas">
-        {gestes && (
+        {feuille === "gestes" && (
           <div className="sbd-gestes">
             {GESTES_BANDE.map((g) => (
-              <button
-                key={g}
-                type="button"
-                onClick={() => {
-                  setGestes(false);
-                  void envoyer({ geste: g });
-                }}
-              >
+              <button key={g} type="button" onClick={() => void envoyer({ geste: g })}>
                 {g}
               </button>
             ))}
           </div>
         )}
+        {feuille === "meme" && <FeuilleMeme figurine={bande.membres.find((m) => m.moi)?.figurine ?? null} onFermer={() => setFeuille(null)} onEnvoyer={(meme) => void envoyer({ meme })} />}
+        {feuille === "video" && <FeuilleVideo apercu={apercu} onFermer={() => setFeuille(null)} onEnvoyer={(video) => void envoyer({ video })} />}
+        {feuille === "tele" && <FeuilleTele apercu={apercu} onFermer={() => setFeuille(null)} onMettre={(t) => void envoyer({ tele: t })} />}
         {erreur && (
           <p className="sbd-erreur" role="alert">
             {erreur}
           </p>
         )}
+        <div className="sbd-outils">
+          <span className="sbd-outil sbd-talkie">
+            <BoutonMicro prenom="ta bande" desactive={envoi} onDebut={() => setErreur("")} onNiveau={() => undefined} onFin={(f) => void finMicro(f)} />
+            <span aria-hidden="true">{PS.talkie}</span>
+          </span>
+          {(
+            [
+              ["video", "🎭", PS.video],
+              ["gestes", "🙌", PS.geste],
+              ["meme", "🖼️", PS.meme],
+              ["tele", "📺", PS.tele],
+            ] as const
+          ).map(([k, e, nom]) => (
+            <button key={k} type="button" className={`sbd-outil${feuille === k ? " actif" : ""}`} onClick={() => setFeuille((x) => (x === k ? null : k))} aria-expanded={feuille === k}>
+              <span aria-hidden="true">{e}</span>
+              {nom}
+            </button>
+          ))}
+        </div>
         <form
           className="sbd-ecrire"
           onSubmit={(e) => {
@@ -276,20 +384,17 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
             if (texte.trim()) void envoyer({ texte: texte.trim() });
           }}
         >
-          <button type="button" className={`sbd-outil${gestes ? " actif" : ""}`} onClick={() => setGestes((x) => !x)} aria-expanded={gestes}>
-            <span aria-hidden="true">🙌</span>
-            {PS.geste}
-          </button>
           <label htmlFor="sbd-champ" className="sbd-cache">
             {PS.ecrire}
           </label>
-          <input id="sbd-champ" value={texte} maxLength={90} onChange={(e) => setTexte(e.target.value)} placeholder={PS.ecrire} enterKeyHint="send" autoComplete="off" />
+          <input id="sbd-champ" value={texte} maxLength={90} onChange={(e) => setTexte(e.target.value)} onFocus={() => setFeuille(null)} placeholder={PS.ecrire} enterKeyHint="send" autoComplete="off" />
           <button type="submit" className="sbd-envoyer" aria-label={PS.envoyer} disabled={envoi || !texte.trim()}>
             ➤
           </button>
         </form>
       </div>
-      <style>{STYLES_SALON_BANDE}</style>
+      {grand && <EnGrand video={grand.video} tele={grand.tele} onFermer={() => setGrand(null)} />}
+      <style>{STYLES_SALON_BANDE + STYLES_SALON_BANDE_OUTILS}</style>
     </div>
   );
 }
@@ -372,7 +477,13 @@ export const STYLES_SALON_BANDE = `
 .sbd-menu button{min-height:44px;padding:0 14px;border:0;background:none;color:#ffb3c4;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .sbd-salon{position:relative;flex:none;height:196px;overflow:hidden;background:linear-gradient(180deg,#3b2230 0%,#2c1822 58%,#4a2a1c 58%,#3a1f14 100%);transition:height .45s ease}
 .sbd-salon.grand{flex:1;height:auto}
-.sbd-tele{position:absolute;left:50%;top:12px;width:90px;height:54px;margin-left:-45px;border:4px solid #5a3442;border-radius:8px;background:linear-gradient(180deg,#ffcf8a,#ff8f6b 70%,#b85a6a);box-shadow:0 0 30px rgba(255,180,110,.4)}
+.sbd-tele{position:absolute;left:50%;top:12px;width:90px;height:54px;margin-left:-45px;padding:0;border:4px solid #5a3442;border-radius:8px;background:linear-gradient(180deg,#ffcf8a,#ff8f6b 70%,#b85a6a) center/cover no-repeat;box-shadow:0 0 30px rgba(255,180,110,.4);cursor:pointer}
+.sbd-tele.allumee{box-shadow:0 0 34px rgba(140,190,255,.55)}
+.sbd-tele i{display:grid;place-items:center;width:100%;height:100%;font-style:normal;font-size:14px;text-shadow:0 1px 4px #000}
+.sbd-salon.grand .sbd-tele{width:150px;height:88px;margin-left:-75px;top:18px}
+.sbd-mur{position:absolute;top:120px;z-index:1}
+.sbd-mur.g{left:12px}
+.sbd-mur.d{right:12px;transform:rotate(-2deg)}
 .sbd-assis{position:absolute;bottom:8px;width:70px;margin-left:-35px;display:flex;flex-direction:column;align-items:center;animation:sbd-respire 3s ease-in-out infinite;transition:opacity .6s}
 .sbd-assis.absent{opacity:.45;filter:grayscale(.6)}
 .sbd-rond{position:relative;z-index:2;border-radius:50%;overflow:hidden;background:#3a2430;transition:width .45s,height .45s}
@@ -403,12 +514,24 @@ export const STYLES_SALON_BANDE = `
 .sbd-msg.mien .sbd-texte{border-radius:16px 16px 4px 16px;background:linear-gradient(135deg,#FF2E9A,#c2207a)}
 .sbd-geste{padding:4px 12px;border-radius:16px;background:rgba(255,255,255,.06);font-size:28px;line-height:1.2}
 .sbd-geste small{color:#c9b8bd;font-size:11px;vertical-align:middle}
-.sbd-bas{flex:none;padding:8px 10px calc(10px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08);background:#120a0c}
+.sbd-bas{position:relative;flex:none;padding:8px 10px calc(10px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08);background:#120a0c}
 .sbd-gestes{display:flex;justify-content:space-between;gap:6px;margin-bottom:8px}
 .sbd-gestes button{flex:1;min-height:46px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.06);font-size:22px;cursor:pointer}
 .sbd-erreur{margin:0 0 6px;text-align:center;color:#ffb3c4;font-size:12.5px}
-.sbd-ecrire{display:flex;align-items:center;gap:8px}
-.sbd-outil{flex:none;display:grid;place-items:center;align-content:center;width:56px;height:46px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:10.5px;font-weight:700;cursor:pointer}
+.sbd-outils{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.sbd-ecrire{position:relative;display:flex;align-items:center;gap:8px}
+.sbd-talkie{position:relative;padding:0;overflow:visible}
+.sbd-talkie .sd-micro{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;border-radius:12px;background:transparent;display:grid;place-items:start center;padding-top:5px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer;transition:transform .15s,background .15s}
+.sbd-talkie .sd-micro svg{width:18px;height:18px}
+.sbd-talkie .sd-micro.actif{transform:scale(1.15);background:#ff3b5c;box-shadow:0 0 0 8px rgba(255,59,92,.2)}
+.sbd-outil.sbd-talkie > span{position:absolute;left:0;right:0;bottom:5px;text-align:center;font-size:10.5px;pointer-events:none}
+.sbd-bas .sd-enreg{position:absolute;left:10px;right:10px;bottom:calc(100% + 6px);z-index:3;height:44px;box-sizing:border-box;border-radius:22px;background:#170816;display:flex;align-items:center;gap:9px;padding:0 14px;box-shadow:inset 0 0 0 1.5px rgba(255,90,110,.7);transform:translateX(var(--dx,0px))}
+.sbd-bas .sd-pt-rouge{width:10px;height:10px;border-radius:50%;background:#ff3b5c;flex:none;animation:sbd-clignote 1s steps(2) infinite}
+.sbd-bas .sd-enreg b{flex:none;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.sbd-bas .sd-enreg canvas{flex:1;min-width:0;height:26px}
+.sbd-bas .sd-glisse{flex:none;color:#c08fb0;font-size:11px;font-weight:600;white-space:nowrap}
+@keyframes sbd-clignote{50%{opacity:0}}
+.sbd-outil{display:grid;place-items:center;align-content:center;height:46px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:10.5px;font-weight:700;cursor:pointer}
 .sbd-outil span{font-size:16px}
 .sbd-outil.actif{border-color:#FF2E9A;background:rgba(255,46,154,.16)}
 .sbd-ecrire input{flex:1;min-width:0;height:44px;box-sizing:border-box;padding:0 16px;border:1px solid rgba(255,255,255,.15);border-radius:22px;background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px}

@@ -16,18 +16,24 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { Habitant } from "./habitant";
 import { enSilence } from "@/lib/signaler";
-import { SEAU_FIGURINES, ecrireJson, lireJson, prenomDe } from "./ma-figurine-serveur";
+import { SEAU_FIGURINES, deposer, ecrireJson, lireJson, prenomDe, signer } from "./ma-figurine-serveur";
 import { qui8 } from "./talkie-serveur";
 import { figurineDesSalles } from "./ma-maison-serveur";
 import { mesCaches } from "./salons-ouverts-serveur";
 import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { randomBytes } from "node:crypto";
 import { MESSAGE_GROUPE_MAX, refusDuGroupe } from "./groupes";
+import { MEME_MAX, memeValide } from "./meme-salon";
+import { dureeVocal, niveauxValides } from "./vocal";
+import { sonDe } from "./talkie-serveur";
+import { videoARepondre } from "./videos-figurines-serveur";
+import { videoYouTube } from "./tele";
 import {
   BAROMETRE,
   GESTES_BANDE,
   ID_BANDE,
   PHRASES_BANDE,
+  ligneMessageBande,
   ajouterGeste,
   etiquetteValide,
   idDeBande,
@@ -45,6 +51,7 @@ import {
   type LigneBande,
   type MessageBande,
   type SalonBandeVue,
+  type TeleBande,
   type BarometreVue,
   type MembreBande,
   type ChaleurRecente,
@@ -374,32 +381,59 @@ export async function salonDeBande(
   if (!bande) return { error: "Cette bande n’est plus là.", statut: 404 };
   if (p.lu) await ecrireJson(supabase, cheminPassageBande(id, q), { vu: maintenant });
   const nouveaux = noms.filter((x) => ID_MESSAGE_BANDE.test(x.nom) && (!apres || x.nom > apres)).slice(0, 60);
-  const lus = await Promise.all(nouveaux.map((x) => lireJson<MessageBande>(supabase, `${dossierMessagesBande(id)}/${x.nom}.json`).catch(() => ({}) as Partial<MessageBande>)));
-  const messages = lus
-    .map((f, i): MessageBande | null => {
-      const ok = ID_MESSAGE_BANDE.exec(nouveaux[i].nom);
-      if (!ok || !bande.membres.some((x) => x.q === f.q)) return null;
-      if (f.sorte === "texte" && s(f.texte)) return { id: nouveaux[i].nom, q: s(f.q), sorte: "texte", texte: s(f.texte), le: Number(ok[1]) };
-      if (f.sorte === "geste" && GESTES_BANDE.includes(s(f.geste) as GesteBande)) return { id: nouveaux[i].nom, q: s(f.q), sorte: "geste", geste: s(f.geste) as GesteBande, le: Number(ok[1]) };
-      return null;
-    })
+  const lus = await Promise.all(nouveaux.map((x) => lireJson<FicheMessageBande>(supabase, `${dossierMessagesBande(id)}/${x.nom}.json`).catch(() => ({}) as Partial<FicheMessageBande>)));
+  const messages = (await Promise.all(lus.map((f, i) => vueDuMessage(supabase, habitant, bande, nouveaux[i].nom, f))))
     .filter((x): x is MessageBande => Boolean(x))
     .sort((a, b) => a.id.localeCompare(b.id));
+  const tele = await lireJson<TeleBande>(supabase, cheminTeleBande(id)).catch(() => ({}) as Partial<TeleBande>);
   const ici = presents.filter((x) => Q.test(x.nom) && maintenant - x.ms < PRESENT_MS).map((x) => x.nom);
   if (!ici.includes(q)) ici.push(q);
-  return { salon: { bande, messages, ici, ...(Number(passage.vu) > 0 ? { passage: Number(passage.vu) } : {}), maintenant } };
+  return { salon: { bande, messages, ici, ...(Number(passage.vu) > 0 ? { passage: Number(passage.vu) } : {}), ...(tele.id && tele.titre ? { tele: { id: tele.id, titre: tele.titre, ...(tele.q ? { q: tele.q } : {}), ...(tele.le ? { le: tele.le } : {}) } } : {}), maintenant } };
 }
 
-/** 💬 Écrire à ma bande (la modération des salons, 90 signes), ou lui faire un geste. */
+/**
+ * 💬 Écrire à ma bande (la modération des salons, 90 signes), lui faire un geste, 🎙 lui laisser un vocal (sa vraie voix,
+ * une minute au plus), 🖼️ un mème (120 signes), 🎭 la vidéo de ma figurine (une des miennes du fil des figurines), ou
+ * 📺 mettre une vidéo YouTube à la télé du salon.
+ */
 export async function ecrireABande(supabase: Supabase, habitant: Habitant, p: Record<string, unknown>, maintenant = Date.now()): Promise<{ message?: MessageBande; error?: string; statut?: number }> {
   const q = qui8(habitant.id);
   const m = await membreQuiADitOui(supabase, q, p.bande);
   if (!m.id) return { error: m.error, statut: m.statut };
-  let f: Omit<MessageBande, "id">;
+  const id = `${maintenant}-${q}-${randomBytes(3).toString("hex")}`;
+  let f: FicheMessageBande;
   if (p.geste !== undefined) {
     const g = s(p.geste) as GesteBande;
     if (!GESTES_BANDE.includes(g)) return { error: "Quel geste ?", statut: 400 };
     f = { q, sorte: "geste", geste: g, le: maintenant };
+  } else if (p.son !== undefined) {
+    const son = sonDe(p.son);
+    const duree = dureeVocal(p.duree);
+    if (!son) return { error: "Ce son ne passe pas. Réessaie.", statut: 400 };
+    if (duree == null) return { error: "Garde le micro appuyé et parle, comme un talkie-walkie.", statut: 400 };
+    const chemin = `${dossierSonsBande(m.id)}/${id}.${son.ext}`;
+    if (!(await deposer(supabase, chemin, son.octets, son.type))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+    f = { q, sorte: "vocal", son: chemin, duree, niveaux: niveauxValides(p.niveaux, duree) ?? "", le: maintenant };
+  } else if (p.meme !== undefined) {
+    const x = (p.meme ?? {}) as Record<string, unknown>;
+    const meme = memeValide({ texte: x.texte, tete: x.tete });
+    if (!meme) return { error: "Écris ce que dit ta figurine.", statut: 400 };
+    const refus = refusDuGroupe(meme.texte, MEME_MAX);
+    if (refus) return { error: `Ce mème ne part pas : ${refus}.`, statut: 400 };
+    f = { q, sorte: "meme", meme: { texte: meme.texte, tete: meme.tete }, le: maintenant };
+  } else if (p.video !== undefined) {
+    const v = await videoARepondre(supabase, habitant, p.video).catch(() => null);
+    if (!v || !v.moi) return { error: "Cette vidéo n’est plus là.", statut: 404 };
+    f = { q, sorte: "video", video: v.id, le: maintenant };
+  } else if (p.tele !== undefined) {
+    const x = (p.tele ?? {}) as Record<string, unknown>;
+    const yt = videoYouTube(s(x.lien)) ?? (/^[A-Za-z0-9_-]{11}$/.test(s(x.id)) ? { id: s(x.id) } : null);
+    if (!yt) return { error: "Ce lien ne passe pas à la télé : colle un lien YouTube.", statut: 422 };
+    const titre = s(x.titre).replace(/[<>]/g, "").slice(0, 90) || "Une vidéo";
+    if (refusDuGroupe(titre, 90)) return { error: "Ce titre ne passe pas.", statut: 400 };
+    const tele: TeleBande = { id: yt.id, titre, q, le: maintenant };
+    if (!(await ecrireJson(supabase, cheminTeleBande(m.id), tele))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+    f = { q, sorte: "tele", tele: { id: yt.id, titre }, le: maintenant };
   } else {
     const texte = s(p.texte).replace(/\s+/g, " ");
     const refus = refusDuGroupe(texte, MESSAGE_GROUPE_MAX);
@@ -407,9 +441,47 @@ export async function ecrireABande(supabase: Supabase, habitant: Habitant, p: Re
     if (refus) return { error: `Ce message ne part pas : ${refus}.`, statut: 400 };
     f = { q, sorte: "texte", texte, le: maintenant };
   }
-  const id = `${maintenant}-${q}-${randomBytes(3).toString("hex")}`;
   if (!(await ecrireJson(supabase, `${dossierMessagesBande(m.id)}/${id}.json`, f))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
-  return { message: { id, ...f } };
+  const bande = await vueDeBande(supabase, q, m.id);
+  const message = bande ? await vueDuMessage(supabase, habitant, bande, id, f) : null;
+  return message ? { message } : { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+}
+
+/** Un message, tel qu'il est gardé (le son par son chemin, la vidéo par son identifiant). */
+type FicheMessageBande = {
+  q: string;
+  sorte: MessageBande["sorte"];
+  texte?: string;
+  geste?: GesteBande;
+  son?: string;
+  duree?: number;
+  niveaux?: string;
+  meme?: { texte: string; tete: string };
+  video?: string;
+  tele?: { id: string; titre: string };
+  le: number;
+};
+export const dossierSonsBande = (id: string) => `bande/sons/${id}`;
+export const cheminTeleBande = (id: string) => `bande/tele/${id}.json`;
+
+/** Ce que l'écran voit d'un message (le son signé, la vidéo retrouvée) ; `null` : illisible, ou d'un inconnu. */
+async function vueDuMessage(supabase: Supabase, habitant: Habitant, bande: BandeVue, nom: string, f: Partial<FicheMessageBande>): Promise<MessageBande | null> {
+  const ok = ID_MESSAGE_BANDE.exec(nom);
+  if (!ok || !bande.membres.some((x) => x.q === f.q)) return null;
+  const base = { id: nom, q: s(f.q), le: Number(ok[1]) };
+  if (f.sorte === "texte" && s(f.texte)) return { ...base, sorte: "texte", texte: s(f.texte) };
+  if (f.sorte === "geste" && GESTES_BANDE.includes(s(f.geste) as GesteBande)) return { ...base, sorte: "geste", geste: s(f.geste) as GesteBande };
+  if (f.sorte === "vocal" && s(f.son).startsWith("bande/sons/")) {
+    const url = await signer(supabase, s(f.son)).catch(() => "");
+    return url ? { ...base, sorte: "vocal", voix: { url, duree: Number(f.duree) || 0, niveaux: s(f.niveaux) } } : null;
+  }
+  if (f.sorte === "meme" && s(f.meme?.texte)) return { ...base, sorte: "meme", meme: { texte: s(f.meme?.texte), tete: s(f.meme?.tete) || "joie" } };
+  if (f.sorte === "video" && s(f.video)) {
+    const v = await videoARepondre(supabase, habitant, f.video).catch(() => null);
+    return v ? { ...base, sorte: "video", video: { id: v.id, url: v.url, vignette: v.vignette, duree: v.duree, ...(v.question ? { question: v.question } : {}) } } : null;
+  }
+  if (f.sorte === "tele" && s(f.tele?.id)) return { ...base, sorte: "tele", tele: { id: s(f.tele?.id), titre: s(f.tele?.titre) } };
+  return null;
 }
 
 /** Ma bande, pour la liste de Messages : ses têtes, son dernier message, ce que je n'ai pas lu (seulement si j'ai dit oui). */
@@ -426,12 +498,12 @@ export async function bandePourMessages(supabase: Supabase, habitant: Habitant):
   const vu = Number(passage.vu) || 0;
   const valides = noms.filter((x) => ID_MESSAGE_BANDE.test(x.nom));
   const dernierNom = valides[0]?.nom;
-  const dernier = dernierNom ? await lireJson<MessageBande>(supabase, `${dossierMessagesBande(id)}/${dernierNom}.json`).catch(() => ({}) as Partial<MessageBande>) : null;
+  const dernier = dernierNom ? await lireJson<FicheMessageBande>(supabase, `${dossierMessagesBande(id)}/${dernierNom}.json`).catch(() => ({}) as Partial<MessageBande>) : null;
   const auteur = dernier ? bande.membres.find((x) => x.q === dernier.q) : undefined;
   const nonLus = valides.filter((x) => Number(ID_MESSAGE_BANDE.exec(x.nom)?.[1]) > vu && ID_MESSAGE_BANDE.exec(x.nom)?.[2] !== q).length;
   return {
     bande,
-    ...(dernier && auteur ? { dernier: { prenom: auteur.moi ? "Toi" : auteur.prenom, texte: dernier.sorte === "geste" ? s(dernier.geste) : s(dernier.texte), le: Number(ID_MESSAGE_BANDE.exec(dernierNom!)?.[1]) || 0 } } : {}),
+    ...(dernier && auteur ? { dernier: { prenom: auteur.moi ? "Toi" : auteur.prenom, texte: ligneMessageBande({ sorte: dernier.sorte ?? "texte", texte: s(dernier.texte), geste: dernier.geste, meme: dernier.meme, tele: dernier.tele ? { id: s(dernier.tele.id), titre: s(dernier.tele.titre) } : undefined }), le: Number(ID_MESSAGE_BANDE.exec(dernierNom!)?.[1]) || 0 } } : {}),
     nonLus,
   };
 }
