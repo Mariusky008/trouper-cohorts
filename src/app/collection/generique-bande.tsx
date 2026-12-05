@@ -155,7 +155,7 @@ export const STYLES_GENERIQUE = `
 .gbd-feuille div{display:flex;flex-wrap:wrap;gap:8px}
 .gbd-feuille button{min-height:40px;padding:0 13px;border:1.5px solid rgba(255,255,255,.14);border-radius:999px;background:#2a1d18;color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .gbd-feuille button.la{border-color:#FF2E9A;background:rgba(255,46,154,.22)}
-.gbd-toast{position:absolute;left:50%;top:150px;z-index:15;max-width:calc(100% - 32px);padding:9px 14px;border:1.5px solid #ffc23d;border-radius:999px;background:rgba(31,23,20,.97);color:#fff;font-size:12.5px;font-weight:800;text-align:center;transform:translateX(-50%);animation:gbd-toast .35s ease-out;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.gbd-toast{position:absolute;left:50%;top:150px;z-index:15;box-sizing:border-box;width:max-content;max-width:calc(100% - 32px);padding:9px 14px;border:1.5px solid #ffc23d;border-radius:999px;background:rgba(31,23,20,.97);color:#fff;font-size:12.5px;font-weight:800;text-align:center;transform:translateX(-50%);animation:gbd-toast .35s ease-out;box-shadow:0 10px 24px rgba(0,0,0,.45)}
 @keyframes gbd-toast{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translateX(-50%)}}
 .sbd-arrivee{align-self:center;margin:4px auto;max-width:90%;padding:6px 12px;border:1px dashed rgba(255,46,154,.6);border-radius:14px;color:#ffd0e8;font-size:12px;font-weight:700;text-align:center}
 `;

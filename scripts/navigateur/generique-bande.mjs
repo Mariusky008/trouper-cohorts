@@ -33,10 +33,14 @@ const TEDDY = qui(5, "Teddy", "#a142ff");
 const GENS = [ELODIE, FABIANO, KILIAN, AURELIA, TEDDY];
 for (const x of GENS) x.q = q8(x.id);
 // (une figurine assise, dessinée : sa couleur la reconnaît)
-const figurine = (x) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect x="20" y="130" width="160" height="170" rx="40" fill="${x.coul}"/><circle cx="100" cy="80" r="70" fill="#f0c8a0"/></svg>`)}`;
+const figurine = (x) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect x="20" y="130" width="160" height="170" rx="40" fill="${x.coul}"/><circle cx="100" cy="80" r="70" fill="#f0c8a0"/></svg>`)}`;
 const maintenant = new Date().toISOString();
 const T0 = Date.now() - 3 * 86_400_000;
-await semer("human_habitants", GENS.map((x) => ({ id: x.id, device_token: x.jeton, prenom: x.prenom, ville_slug: "dax" })));
+await semer(
+  "human_habitants",
+  GENS.map((x) => ({ id: x.id, device_token: x.jeton, prenom: x.prenom, ville_slug: "dax" })),
+);
 for (const x of GENS) {
   await json(`${x.id}/majeur.json`, { age: 30, adulte: true, le: maintenant });
   await json(`bande/liens/${x.q}.json`, { q: x.q, prenom: x.prenom, figurine: figurine(x), liens: {}, le: T0 });
@@ -83,7 +87,15 @@ const attendre = async (f, ms = 15000) => {
   }
   return false;
 };
-const texte = async (loc) => (await loc.first().innerText({ timeout: 8000 }).catch(() => "")).replace(/\s+/g, " ").trim();
+const texte = async (loc) =>
+  (
+    await loc
+      .first()
+      .innerText({ timeout: 8000 })
+      .catch(() => "")
+  )
+    .replace(/\s+/g, " ")
+    .trim();
 const debordement = (p) => p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
 /** Ouvre le salon de la bande depuis Mes groupes (le baromètre : « 💬 Le salon de ta bande »). */
@@ -114,7 +126,11 @@ async function regarder(p, capture) {
         etiquette: (await pan.locator(".gbd-etiquette").count()) ? await texte(pan.locator(".gbd-etiquette")) : null,
         nouveau: (await pan.locator(".gbd-nouv").count()) ? await texte(pan.locator(".gbd-nouv")) : null,
       });
-      if (capture && plans.length === 1) await p.screenshot({ path: `${D}/${capture}-1-plan.png` });
+      // (une fois l'entrée jouée : le prénom et l'étiquette arrivent un peu après la figurine)
+      if (capture && plans.length === 1) {
+        await p.waitForTimeout(700);
+        await p.screenshot({ path: `${D}/${capture}-1-plan.png` });
+      }
     }
     if (etape === "bande" && !titre) {
       const t = g.locator("[data-generique-titre]");
@@ -171,6 +187,12 @@ await pE.screenshot({ path: `${D}/generique-elodie-4-etiquette.png` });
 await feuille.locator("button", { hasText: "La nouvelle de la bande" }).click();
 const toast = pE.locator(".gbd-toast");
 ok(await attendre(async () => (await texte(toast)) === "✓ « La nouvelle de la bande » · au prochain générique", 5000), "« ✓ « La nouvelle de la bande » · au prochain générique »");
+await pE.waitForTimeout(450);
+const boite = await toast.evaluate((e) => {
+  const r = e.getBoundingClientRect();
+  return { h: r.height, g: r.left, d: r.right };
+});
+ok(boite.h < 48 && boite.g >= 0 && boite.d <= 390, `… sur une ligne, dans l'écran (${Math.round(boite.h)} px de haut)`);
 await pE.screenshot({ path: `${D}/generique-elodie-5-toast.png` });
 ok((await salonDe(ELODIE))?.bande?.etiquette === "La nouvelle de la bande", "… gardée par le serveur");
 await pE.locator("[data-revoir-generique]").click();
@@ -190,7 +212,10 @@ ok(arrivees.length === 1 && arrivees[0].q === TEDDY.q, "« Teddy rejoint la band
 await ouvrirLeSalon(pE);
 ok(await attendre(async () => (await pE.locator('[data-generique-bande="arrivee"]').count()) === 1, 10000), "la prochaine entrée d'Elodie : l'entrée de Teddy");
 const vu3 = await regarder(pE, "generique-arrivee");
-ok(vu3.plans.length === 1 && vu3.plans[0].nom === "TEDDY" && vu3.plans[0].nouveau === "＋ Nouveau dans la bande" && vu3.plans[0].etiquette === "Le fou rire", `son entrée seule : « ＋ Nouveau dans la bande », « Le fou rire », TEDDY (${JSON.stringify(vu3.plans[0] ?? {})})`);
+ok(
+  vu3.plans.length === 1 && vu3.plans[0].nom === "TEDDY" && vu3.plans[0].nouveau === "＋ Nouveau dans la bande" && vu3.plans[0].etiquette === "Le fou rire",
+  `son entrée seule : « ＋ Nouveau dans la bande », « Le fou rire », TEDDY (${JSON.stringify(vu3.plans[0] ?? {})})`,
+);
 ok(vu3.titre?.tetes === 5, "puis « LA BANDE » à cinq");
 const ligne = pE.locator("[data-arrivee-bande]");
 ok(await attendre(async () => (await texte(ligne)) === "🎬 Teddy rejoint la bande · Le fou rire", 5000), `dans le salon : « ${await texte(ligne)} »`);
