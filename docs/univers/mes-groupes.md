@@ -309,7 +309,7 @@ Le déroulé : `suite.md`, section 0.1 (« la bande sort du brouillard ») ; la 
   `bande/passages/<id>/<q>.json`, `bande/ici/<id>/<q>.json`. `GET ?salon-bande=<id>&apres=&lu=1` (relu toutes les 4 s),
   `POST { action: "bande-ecrire", bande, texte? | geste? }`. Ouvert seulement à ceux qui ont dit oui.
 - **Dans Messages** : `LigneBandeMessages` en tête de « Mes conversations » (`GET ?ligne-bande=1`).
-- **Choix simples, à confirmer** (les trois questions de `suite.md`, 0.1) : une seule bande à la fois ; le salon s'ouvre
+- **Choix validés par le propriétaire le 5 décembre 2026** (les trois questions de `suite.md`, 0.1) : une seule bande à la fois ; le salon s'ouvre
   entre ceux qui disent oui (dès deux), la place d'un « Pas maintenant » ne se rouvre pas ; la bande formée reste au
   centre du baromètre ; quitter la rouvre pour celui qui part.
 - **Pas encore** : 🎙 Talkie, 🎭 Vidéo, 🖼️ Mème et 📺 Télé dans le salon de la bande (et donc les murs du salon replié),

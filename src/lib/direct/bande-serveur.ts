@@ -198,7 +198,7 @@ export async function monBarometre(supabase: Supabase, habitant: Habitant, maint
 // `bande/bandes/<id>.json` (`FicheBande`) : son identité, écrite une fois, par celui dont le baromètre la voit naître ;
 // `bande/miennes/<q>/<id>.json` = { le } : une marque dans le dossier de chacun des cinq (« tu as une bande ») ;
 // `bande/accords/<id>/<q>.json` (`FicheAccord`) : ma réponse (oui, pas maintenant, j'ai quitté) et mon étiquette, écrite par moi.
-// Choix simples, en attendant que le propriétaire tranche (`suite.md`, 0.1, « À trancher ») : une seule bande à la fois ;
+// Choix validés par le propriétaire le 5 décembre 2026 (`suite.md`, 0.1, « À trancher ») : une seule bande à la fois ;
 // le salon s'ouvre entre ceux qui disent oui (dès deux), la place de celui qui dit « Pas maintenant » ne se rouvre pas ;
 // la bande formée reste au centre du baromètre. Quitter la bande rouvre le baromètre (pour celui qui part).
 export const cheminBande = (id: string) => `bande/bandes/${id}.json`;
