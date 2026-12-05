@@ -34,8 +34,14 @@ function Rond({ src, prenom, taille, classe }: { src: string | null; prenom: str
   );
 }
 
-function Avis({ v, cote }: { v: VoixDuCamp | null; cote: 1 | 2 }) {
-  if (!v) return <div className={`ec-avis c${cote} vide`} aria-hidden="true" />;
+function Avis({ v, cote, e }: { v: VoixDuCamp | null; cote: 1 | 2; e: string }) {
+  // (personne d'autre dans ce camp : son emoji, en attendant)
+  if (!v)
+    return (
+      <div className={`ec-avis c${cote} vide`} aria-hidden="true">
+        <span className="ec-avis-e">{e}</span>
+      </div>
+    );
   return (
     <div className={`ec-avis c${cote}`} data-avis-camp={cote} data-avis-phrase={v.texte ? "1" : undefined}>
       {v.texte && <p className="ec-bulle">{v.texte}</p>}
@@ -116,8 +122,8 @@ export function EcranCamps({
         <b data-camps-question>{camps.question}</b>
       </header>
       <div className="ec-avis-rangee">
-        <Avis v={voix[0]} cote={1} />
-        <Avis v={voix[1]} cote={2} />
+        <Avis v={voix[0]} cote={1} e={camps.cotes[0].e} />
+        <Avis v={voix[1]} cote={2} e={camps.cotes[1].e} />
       </div>
       <div className="ec-tribunes">
         {camps.cotes.map((cote, i) => {
@@ -220,7 +226,8 @@ const STYLES_ECRAN_CAMPS = `
 .ec-avis{position:relative;height:210px;border-radius:20px;overflow:hidden;animation:ec-avis .5s cubic-bezier(.3,1.4,.5,1) both}
 .ec-avis.c1{background:radial-gradient(80% 70% at 50% 100%,rgba(255,46,154,.42),transparent 70%),#1C1215;border:1.5px solid rgba(255,46,154,.55)}
 .ec-avis.c2{background:radial-gradient(80% 70% at 50% 100%,rgba(122,162,255,.4),transparent 70%),#12141C;border:1.5px solid rgba(122,162,255,.55);animation-delay:.15s}
-.ec-avis.vide{border-style:dashed;opacity:.35;animation:none}
+.ec-avis.vide{border-style:dashed;opacity:.45;animation:none;display:grid;place-items:center}
+.ec-avis-e{font-size:56px;filter:grayscale(.3);opacity:.7}
 @keyframes ec-avis{from{opacity:0;transform:translateY(20px) scale(.92)}to{opacity:1;transform:none}}
 .ec-buste{position:absolute;left:0;right:0;bottom:0;height:150px;display:flex;justify-content:center;overflow:hidden}
 .ec-buste img{height:300px;width:auto;max-width:none;object-fit:contain;object-position:50% 0;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}

@@ -114,6 +114,7 @@ await p.screenshot({ path: `${D}/camps-1-question.png` });
 await ecran.locator('[data-camp="1"]').click();
 ok(await attendre(async () => (await ecran.locator("[data-camps-rejoint]").count()) === 1), "Sam choisit 😂 : « ✓ Ta figurine a rejoint sa tribune »");
 ok((await ecran.locator('[data-camp="1"].mien [data-camp-tetes] .ec-rond').count()) === 1, "… sa tête rejoint le camp 😂");
+await p.waitForTimeout(1200);
 await p.screenshot({ path: `${D}/camps-2-choisi.png` });
 const lu = await appel(LEA, `/api/direct/fil-videos?video=${VID}`);
 ok(lu.details?.camps?.cotes[0].qui.some((x) => x.prenom === "Sam"), "Léa le verra dans l'autre camp");
