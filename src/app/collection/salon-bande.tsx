@@ -351,7 +351,7 @@ export function SalonBande({ bande: b0, onFermer, onQuitter, apercu }: { bande: 
           </div>
         )}
         {feuille === "meme" && <FeuilleMeme figurine={bande.membres.find((m) => m.moi)?.figurine ?? null} onFermer={() => setFeuille(null)} onEnvoyer={(meme) => void envoyer({ meme })} />}
-        {feuille === "video" && <FeuilleVideo apercu={apercu} onFermer={() => setFeuille(null)} onEnvoyer={(video) => void envoyer({ video })} />}
+        {feuille === "video" && <FeuilleVideo bande={bande.id} apercu={apercu} onFermer={() => setFeuille(null)} onEnvoyer={(video) => void envoyer({ video })} />}
         {feuille === "tele" && <FeuilleTele apercu={apercu} onFermer={() => setFeuille(null)} onMettre={(t) => void envoyer({ tele: t })} />}
         {erreur && (
           <p className="sbd-erreur" role="alert">

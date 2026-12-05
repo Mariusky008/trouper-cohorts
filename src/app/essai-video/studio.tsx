@@ -26,7 +26,12 @@ import { deposerAvecProgres, videoPourEnvoi } from "@/app/collection/videos";
 import { PHRASES_VIDEOS_FIGURINES, VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
 
 /** 🎭 (lot F1 du fil des figurines) le studio qui publie : le jour (pour la question du jour de chaque sujet). */
-export type Publication = { jour: string; reponse?: { id: string; prenom: string; vignette: string; question?: string } };
+export type Publication = {
+  jour: string;
+  reponse?: { id: string; prenom: string; vignette: string; question?: string };
+  /** 🔥 (lot L5) filmée pour sa bande seule : envoyée dans le salon de la bande, pas dans le fil des figurines */
+  bande?: string;
+};
 type EtatPublication = { quoi: "" } | { quoi: "prepare" } | { quoi: "envoi"; part: number } | { quoi: "controle" } | { quoi: "erreur"; texte: string } | { quoi: "fait" };
 
 async function demanderFil<T>(corps: Record<string, unknown>): Promise<T & { error?: string }> {
@@ -959,7 +964,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     const partie = await deposerAvecProgres(d.seau, d.chemin, d.jeton, lue.blob, (part) => setPub({ quoi: "envoi", part }));
     if (!partie) return setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.partie });
     setPub({ quoi: "controle" });
-    const r = await demanderFil<{ ok?: boolean }>({ action: "publier", id: d.id, type: lue.type, duree, images: lue.images, sujet: null, reponse: publication.reponse?.id ?? null });
+    const r = await demanderFil<{ ok?: boolean }>({ action: "publier", id: d.id, type: lue.type, duree, images: lue.images, sujet: null, reponse: publication.reponse?.id ?? null, ...(publication.bande ? { bande: publication.bande } : {}) });
     if (!r.ok) return setPub({ quoi: "erreur", texte: r.error || PHRASES_VIDEOS_FIGURINES.partie });
     setPub({ quoi: "fait" });
   };
@@ -1184,10 +1189,10 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             <video src={film.url} controls playsInline autoPlay loop className="ev-film-video" />
             {pub.quoi === "fait" ? (
               <>
-                <p className="ev-fort">✓ {PHRASES_VIDEOS_FIGURINES.publiee}</p>
-                <p className="ev-discret">{PHRASES_VIDEOS_FIGURINES.publieeSuite}</p>
-                <a className="ev-gros ev-lien" href="/collection?figurines=1#decouvrir">
-                  Retour à Découvrir
+                <p className="ev-fort">✓ {publication.bande ? "Envoyée à ta bande." : PHRASES_VIDEOS_FIGURINES.publiee}</p>
+                <p className="ev-discret">{publication.bande ? "Elle ne va que dans le salon de ta bande : pas dans le fil." : PHRASES_VIDEOS_FIGURINES.publieeSuite}</p>
+                <a className="ev-gros ev-lien" href={publication.bande ? "/collection?salon-bande=1#groupes" : "/collection?figurines=1#decouvrir"}>
+                  {publication.bande ? "Retour au salon de ta bande" : "Retour à Découvrir"}
                 </a>
               </>
             ) : (
@@ -1196,7 +1201,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
                 {pub.quoi === "erreur" && <p className="ev-fort">{pub.texte}</p>}
                 <div className="ev-ligne">
                   <button type="button" className="ev-gros" onClick={() => void publier()} disabled={pub.quoi === "prepare" || pub.quoi === "envoi" || pub.quoi === "controle"}>
-                    {pub.quoi === "prepare" ? "⏳ Ça se prépare…" : pub.quoi === "envoi" ? `⏳ Envoi… ${Math.round(pub.part * 100)} %` : pub.quoi === "controle" ? "⏳ Vérification…" : "Publier"}
+                    {pub.quoi === "prepare" ? "⏳ Ça se prépare…" : pub.quoi === "envoi" ? `⏳ Envoi… ${Math.round(pub.part * 100)} %` : pub.quoi === "controle" ? "⏳ Vérification…" : publication.bande ? "🔥 Envoyer à ma bande" : "Publier"}
                   </button>
                   <button type="button" className="ev-petit" onClick={recommencer} disabled={pub.quoi === "prepare" || pub.quoi === "envoi" || pub.quoi === "controle"}>
                     ↺ Recommencer

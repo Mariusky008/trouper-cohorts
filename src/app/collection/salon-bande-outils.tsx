@@ -154,8 +154,8 @@ export function FeuilleMeme({ figurine, onFermer, onEnvoyer }: { figurine: strin
 }
 
 type MaVideo = { id: string; vignette: string; duree: number; question?: string; moi?: true };
-/** 🎭 La vidéo de ma figurine : une des miennes (le fil des figurines, ces deux jours), ou en filmer une. */
-export function FeuilleVideo({ onFermer, onEnvoyer, apercu }: { onFermer: () => void; onEnvoyer: (id: string) => void; apercu?: boolean }) {
+/** 🎭 La vidéo de ma figurine : en filmer une pour ma bande seule (elle ne va pas dans le fil), ou une des miennes du fil. */
+export function FeuilleVideo({ bande, onFermer, onEnvoyer, apercu }: { bande: string; onFermer: () => void; onEnvoyer: (id: string) => void; apercu?: boolean }) {
   const [miennes, setMiennes] = useState<MaVideo[] | null>(apercu ? [] : null);
   useEffect(() => {
     if (apercu) return;
@@ -174,7 +174,11 @@ export function FeuilleVideo({ onFermer, onEnvoyer, apercu }: { onFermer: () => 
   }, [apercu]);
   return (
     <Feuille titre={PS.videoTitre} onFermer={onFermer}>
-      {miennes && !miennes.length && <p className="sbo-doux">{PS.videoAucune}</p>}
+      <a className="sbo-go" href={`/collection/creer-video?bande=${encodeURIComponent(bande)}`}>
+        {PS.videoFilmer}
+      </a>
+      <p className="sbo-doux">{PS.videoPrivee}</p>
+      {miennes && miennes.length > 0 && <p className="sbo-doux">{PS.videoDuFil}</p>}
       {miennes && miennes.length > 0 && (
         <div className="sbo-miennes">
           {miennes.map((v) => (
@@ -185,9 +189,6 @@ export function FeuilleVideo({ onFermer, onEnvoyer, apercu }: { onFermer: () => 
           ))}
         </div>
       )}
-      <a className="sbo-go second" href="/collection/creer-video">
-        {PS.videoFilmer}
-      </a>
     </Feuille>
   );
 }

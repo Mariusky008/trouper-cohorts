@@ -441,10 +441,31 @@ export async function ecrireABande(supabase: Supabase, habitant: Habitant, p: Re
     if (refus) return { error: `Ce message ne part pas : ${refus}.`, statut: 400 };
     f = { q, sorte: "texte", texte, le: maintenant };
   }
-  if (!(await ecrireJson(supabase, `${dossierMessagesBande(m.id)}/${id}.json`, f))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
-  const bande = await vueDeBande(supabase, q, m.id);
+  return poserMessage(supabase, habitant, m.id, id, f);
+}
+
+/** Range le message dans le salon, et le rend tel que l'écran le voit. */
+async function poserMessage(supabase: Supabase, habitant: Habitant, bandeId: string, id: string, f: FicheMessageBande): Promise<{ message?: MessageBande; error?: string; statut?: number }> {
+  if (!(await ecrireJson(supabase, `${dossierMessagesBande(bandeId)}/${id}.json`, f))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+  const bande = await vueDeBande(supabase, f.q, bandeId);
   const message = bande ? await vueDuMessage(supabase, habitant, bande, id, f) : null;
   return message ? { message } : { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+}
+
+/** 🎭🔥 Où ranger la vidéo filmée POUR ma bande (elle n'alimente pas le fil) : seulement si j'en suis et que j'ai dit oui. */
+export async function dossierFilmPourBande(supabase: Supabase, habitant: Habitant, bande: unknown): Promise<{ dossier?: string; bande?: string; error?: string; statut?: number }> {
+  const m = await membreQuiADitOui(supabase, qui8(habitant.id), bande);
+  return m.id ? { dossier: dossierFilmsBande(m.id), bande: m.id } : { error: m.error, statut: m.statut };
+}
+
+/** 🎭🔥 La vidéo filmée pour ma bande (déjà relue, contrôlée et rangée dans son dossier privé) : un message du salon. */
+export async function envoyerFilmABande(supabase: Supabase, habitant: Habitant, bande: string, film: FilmBande, maintenant = Date.now()): Promise<{ message?: MessageBande; error?: string; statut?: number }> {
+  const q = qui8(habitant.id);
+  const m = await membreQuiADitOui(supabase, q, bande);
+  if (!m.id) return { error: m.error, statut: m.statut };
+  if (!film.chemin.startsWith(`${dossierFilmsBande(m.id)}/`) || !film.vignette.startsWith(`${dossierFilmsBande(m.id)}/`)) return { error: "Cette vidéo n’est plus là.", statut: 404 };
+  const id = `${maintenant}-${q}-${randomBytes(3).toString("hex")}`;
+  return poserMessage(supabase, habitant, m.id, id, { q, sorte: "video", video: { chemin: film.chemin, vignette: film.vignette, duree: film.duree }, le: maintenant });
 }
 
 /** Un message, tel qu'il est gardé (le son par son chemin, la vidéo par son identifiant). */
@@ -457,10 +478,13 @@ type FicheMessageBande = {
   duree?: number;
   niveaux?: string;
   meme?: { texte: string; tete: string };
-  video?: string;
+  /** une des miennes du fil des figurines (son identifiant), ou filmée pour la bande seule (ses fichiers privés) */
+  video?: string | FilmBande;
   tele?: { id: string; titre: string };
   le: number;
 };
+type FilmBande = { chemin: string; vignette: string; duree: number };
+export const dossierFilmsBande = (id: string) => `bande/films/${id}`;
 export const dossierSonsBande = (id: string) => `bande/sons/${id}`;
 export const cheminTeleBande = (id: string) => `bande/tele/${id}.json`;
 
@@ -476,7 +500,15 @@ async function vueDuMessage(supabase: Supabase, habitant: Habitant, bande: Bande
     return url ? { ...base, sorte: "vocal", voix: { url, duree: Number(f.duree) || 0, niveaux: s(f.niveaux) } } : null;
   }
   if (f.sorte === "meme" && s(f.meme?.texte)) return { ...base, sorte: "meme", meme: { texte: s(f.meme?.texte), tete: s(f.meme?.tete) || "joie" } };
-  if (f.sorte === "video" && s(f.video)) {
+  if (f.sorte === "video" && f.video && typeof f.video === "object") {
+    const film = f.video;
+    const dossier = `${dossierFilmsBande(bande.id)}/`;
+    if (!s(film.chemin).startsWith(dossier) || !s(film.vignette).startsWith(dossier)) return null;
+    const [url, vignette] = await Promise.all([signer(supabase, s(film.chemin)).catch(() => ""), signer(supabase, s(film.vignette)).catch(() => "")]);
+    const idFilm = s(film.chemin).slice(dossier.length).replace(/\.[a-z0-9]+$/, "");
+    return url ? { ...base, sorte: "video", video: { id: idFilm, url, vignette, duree: Number(film.duree) || 0 } } : null;
+  }
+  if (f.sorte === "video" && typeof f.video === "string" && s(f.video)) {
     const v = await videoARepondre(supabase, habitant, f.video).catch(() => null);
     return v ? { ...base, sorte: "video", video: { id: v.id, url: v.url, vignette: v.vignette, duree: v.duree, ...(v.question ? { question: v.question } : {}) } } : null;
   }

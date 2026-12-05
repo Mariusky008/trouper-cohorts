@@ -91,7 +91,13 @@ export async function depotVideoFigurine(supabase: Supabase, moi: Habitant, type
  * puis rangée avec sa vignette et une ligne dans la table. `duree` : celle que le téléphone a lue (seulement quand le
  * fichier ne la donne pas, comme certains WebM). `sujet` : la puce choisie avant de filmer (facultative).
  */
-export async function publierVideoFigurine(supabase: Supabase, moi: Habitant, p: { id?: unknown; type?: unknown; duree?: unknown; images?: unknown; sujet?: unknown; reponse?: unknown }): Promise<Resultat<{ video?: VideoFigurine }>> {
+export async function publierVideoFigurine(
+  supabase: Supabase,
+  moi: Habitant,
+  p: { id?: unknown; type?: unknown; duree?: unknown; images?: unknown; sujet?: unknown; reponse?: unknown },
+  /** 🔥 (lot L5) une vidéo pour SA BANDE seule : rangée dans ce dossier privé, sans ligne dans la table (elle n'alimente pas le fil) */
+  prive?: string,
+): Promise<Resultat<{ video?: VideoFigurine; prive?: { chemin: string; vignette: string; duree: number } }>> {
   const i = idValide(p.id);
   const ext = extVideo(p.type);
   if (!i || !ext) return { error: P.absente, statut: 400 };
@@ -104,7 +110,7 @@ export async function publierVideoFigurine(supabase: Supabase, moi: Habitant, p:
   // ↩ (lot F3) une réponse : à une vidéo de sa maison, encore là ; rangée sous la première de la conversation
   let cible: Ligne | null = null;
   let racine: string | null = null;
-  if (p.reponse != null && p.reponse !== "") {
+  if (!prive && p.reponse != null && p.reponse !== "") {
     cible = await uneLigne(supabase, p.reponse);
     if (!cible || cible.maison !== maison) return { error: P.repondreAbsente, statut: 404 };
     racine = cible.reponse_a ?? cible.id;
@@ -150,14 +156,16 @@ export async function publierVideoFigurine(supabase: Supabase, moi: Habitant, p:
 
   // 3. rangée, avec sa vignette (l'image du milieu), et sa ligne
   const vignette = await sharp(imgs[1].octets).resize({ width: V.vignette, height: V.vignette, fit: "inside", withoutEnlargement: true }).webp({ quality: 78 }).toBuffer();
-  const cheminV = cheminVignette(maison, i);
-  const chemin = cheminVideo(maison, i, ext);
+  const cheminV = prive ? `${prive}/${i}.webp` : cheminVignette(maison, i);
+  const chemin = prive ? `${prive}/${i}.${ext}` : cheminVideo(maison, i, ext);
   if (!(await deposer(supabase, cheminV, vignette, "image/webp"))) return { error: P.partie, statut: 502 };
   const { error: deplacee } = await supabase.storage.from(SEAU_FIGURINES).move(brut, chemin);
   if (deplacee) {
     await supabase.storage.from(SEAU_FIGURINES).remove([cheminV]).catch(() => undefined);
     return { error: P.partie, statut: 502 };
   }
+  // 🔥 pour sa bande : rangée à part, rien dans la table (ni le fil, ni ses vidéos du jour)
+  if (prive) return { prive: { chemin, vignette: cheminV, duree: Math.round(secondes * 10) / 10 } };
   const sujet = sujetValide(p.sujet);
   const [prenom, cle] = await Promise.all([prenomDe(supabase, moi).catch(() => moi.prenom), poserProfil(supabase, moi.id).catch(() => "")]);
   const le = Date.now();

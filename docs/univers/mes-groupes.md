@@ -318,5 +318,10 @@ Le déroulé : `suite.md`, section 0.1 (« la bande sort du brouillard ») ; la 
   (écrit, 120 signes, sa tête, les mèmes prêts en idées ; la modération), 📺 Télé (une vidéo du jour ou un lien YouTube,
   `bande/tele/<id>.json` ; la télé du salon montre sa vignette, un toucher la lit). Repliés, le dernier mème et la
   dernière vidéo sont aux murs. Le direct : l'écrit en bulle, le reste s'envole (🎙 🖼️ 🎭 📺).
-- **Pas encore** : la vidéo de figurine filmée seulement pour la bande (aujourd'hui, elle passe aussi dans le fil des
-  figurines), la transcription des vocaux, le bandeau qui résume l'absence en une phrase, signaler depuis « ⋯ ».
+- **La vidéo filmée pour la bande seule** (décidé le 5 décembre 2026 : un salon privé ne fuit pas dans le fil) :
+  « ＋ Filmer une vidéo pour ta bande » ouvre le studio avec `/collection/creer-video?bande=<id>` ; « 🔥 Envoyer à ma
+  bande » publie avec `{ action: "publier", …, bande }` : relue et contrôlée comme les autres, mais rangée dans
+  `bande/films/<id>/` sans ligne dans `clik_videos_figurines` (ni le fil, ni le compte des vidéos du jour), puis posée en
+  message du salon (`envoyerFilmABande`). Le retour du studio rouvre le salon (`/collection?salon-bande=1#groupes`).
+  On peut toujours envoyer une des siennes déjà dans le fil.
+- **Pas encore** : la transcription des vocaux, le bandeau qui résume l'absence en une phrase, signaler depuis « ⋯ ».

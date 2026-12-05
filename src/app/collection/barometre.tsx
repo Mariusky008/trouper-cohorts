@@ -149,7 +149,10 @@ export function Barometre() {
     void fetch(ROUTE, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { barometre?: BarometreVue } | null) => {
-        if (!fini && j?.barometre) setV(j.barometre);
+        if (fini || !j?.barometre) return;
+        setV(j.barometre);
+        // ↩ (retour du studio, la vidéo filmée pour la bande) `?salon-bande=1` : le salon se rouvre
+        if (j.barometre.bande?.oui && new URLSearchParams(window.location.search).has("salon-bande")) setSalon(true);
       })
       .catch(() => undefined);
     return () => {
