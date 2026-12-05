@@ -59,13 +59,13 @@ const camp = (x, id, n) => appel(x, ROUTE, { action: "camp", id, camp: n });
 const camps = async (x, id) => (await appel(x, `${ROUTE}?video=${id}`)).details?.camps;
 
 const c0 = await camps(ZOE, VID);
-ok(c0?.question === "Ça t’a fait rire ?" && c0.cotes[0].texte === "Ça m’a fait rire" && c0.cotes.every((x) => x.qui.length === 0) && !c0.mien, "personne n'a choisi : la question du thème, deux camps vides");
+ok(c0?.question === "Ça t’a fait rire ?" && c0.cotes[0].texte === "J’ai ri" && c0.cotes.every((x) => x.qui.length === 0) && !c0.mien, "personne n'a choisi : la question du thème, deux camps vides");
 // (4 décembre 2026 : « Séries et films » a ses camps, comme chaque thème du fil)
 ok((await camps(ZOE, SERIE))?.question === "Tu vas regarder ?", "une vidéo de séries : « Tu vas regarder ? » (4 décembre 2026)");
 ok((await camp(LEA, SERIE, 1)).statut === 200, "… on peut y choisir son camp : 🍿 Je regarde");
 ok((await camp(LEA, VID, 3)).statut === 400, "un camp qui n'existe pas : refusé");
 
-ok((await camp(LEA, VID, 1)).statut === 200, "Léa : 😂 Ça m’a fait rire");
+ok((await camp(LEA, VID, 1)).statut === 200, "Léa : 😂 J’ai ri");
 const s1 = await camp(SAM, VID, 1);
 ok(s1.statut === 200 && s1.camps?.mien === 1 && s1.camps.cotes[0].qui[0]?.prenom === "Toi", "Sam aussi : sa tête en premier, « Toi »");
 ok((await camp(HUGO, VID, 2)).statut === 200, "Hugo : 😐 Pas drôle");
