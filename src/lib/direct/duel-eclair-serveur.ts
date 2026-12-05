@@ -11,6 +11,9 @@
  *   (une heure). Elle est transcrite à l'envoi (la transcription du talkie, dans ses 40 par jour) : ses sous-titres, tels
  *   quels ; un mot interdit, et on propose de la refaire.
  *
+ * ⚔️ (lot L2, `duel-direct.ts`) Le duel en direct : le même fichier, avec `direct` = { lance, accepte? } ; lancé quand les
+ * deux sont dans la salle de la vidéo (c'est `fil-videos-serveur.ts` qui le voit). Pas de notification : ils sont là.
+ *
  * L'adversaire proposé : quelqu'un de l'autre camp (sa fiche de camp, `camps-serveur.ts`) qui l'a choisi aujourd'hui, dans
  * la même maison, qu'on ne cache pas, pas déjà en duel avec moi sur cette vidéo ; chez les 15-17 ans, un de mes proches
  * seulement (relu par le juriste le 3 décembre). Le défi lui arrive en notification et dans Activité.
@@ -61,7 +64,9 @@ import {
   type ResultatDuel,
   dansLePartage,
   debatDuLien,
+  mentionsOuvertes,
 } from "./duel-eclair";
+import { PHRASES_DUEL_DIRECT, phaseDirect, seJoue } from "./duel-direct";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Qui = { q: string; h: string; prenom: string; figurine: string | null };
@@ -112,6 +117,7 @@ async function monCamp(supabase: Supabase, m: MaisonSalons, video: string, q: st
 
 const vu = (d: DuelEclair, q: string, monC: 1 | 2 | null, maintenant: number): DuelVu => {
   const aMoi = monTour(d, q, monC, maintenant);
+  const direct = phaseDirect(d, maintenant);
   return {
     id: d.id,
     video: d.video,
@@ -124,6 +130,7 @@ const vu = (d: DuelEclair, q: string, monC: 1 | 2 | null, maintenant: number): D
     tours: d.tours,
     ...(aMoi ? { aMoi } : {}),
     accord: { a: Boolean(d.accord?.a), b: Boolean(d.accord?.b) },
+    ...(direct && d.direct ? { direct: { ...direct, lance: d.direct.lance, ...(typeof d.direct.accepte === "number" ? { accepte: d.direct.accepte } : {}), maintenant } } : {}),
   };
 };
 const sansH = (g: DuelGarde): DuelEclair => {
@@ -178,22 +185,28 @@ export async function adversaireDuDuel(
   return { adversaire: { q: s(f.q), prenom: s(f.prenom) || "Quelqu’un", figurine: f.figurine ? s(f.figurine) : null, camp: f.camp as 1 | 2, proche: proches.has(s(f.h)) } };
 }
 
-/** ⚔️ Lancer un duel : contre l'adversaire proposé (`contre` : sa clé), ou ouvert (`ouvert`). */
+/**
+ * ⚔️ Lancer un duel : contre l'adversaire proposé (`contre` : sa clé), ou ouvert (`ouvert`). ⚔️ (lot L2) `direct` : les deux
+ * sont dans la salle — le défi y arrive tout de suite, 20 s pour accepter, sans notification ; à toute heure.
+ */
 export async function lancerDuel(
   supabase: Supabase,
   m: MaisonSalons,
   v: VideoDuel,
   moi: Qui,
-  p: { contre?: unknown; ouvert?: unknown; t?: number | null; accord?: unknown },
+  p: { contre?: unknown; ouvert?: unknown; t?: number | null; accord?: unknown; direct?: boolean },
   prevenir: (h: string, notif: { titre: string; corps: string; url: string; tag: string }) => Promise<unknown>,
   maintenant = Date.now(),
 ): Promise<{ duel?: DuelVu; error?: string; statut?: number }> {
   const c = campsDuTheme(v.theme);
+  const direct = p.direct === true && p.ouvert !== true;
   if (!c) return { error: "Pas de « Qui a raison ? » sur cette vidéo.", statut: 404 };
   const [mien, duels, fiches] = await Promise.all([monCamp(supabase, m, v.id, moi.q), duelsDeLaVideoGardes(supabase, m, v.id), fichesDeLaVideo(supabase, m, v.id)]);
   if (!mien) return { error: "Choisis d’abord ton camp.", statut: 409 };
   const jour = jourParis(new Date(maintenant));
-  if (etatDuel({ tours: [], jour }, maintenant) === "eteint") return { error: "Les « Qui a raison ? » du jour s’arrêtent à 20 h. Reviens demain.", statut: 409 };
+  if (!direct && etatDuel({ tours: [], jour }, maintenant) === "eteint") return { error: "Les « Qui a raison ? » du jour s’arrêtent à 20 h. Reviens demain.", statut: 409 };
+  // (⚔️ un seul duel en direct à la fois dans la salle : c'est une scène)
+  if (direct && duels.some((x) => seJoue(phaseDirect(x, maintenant)))) return { error: PHRASES_DUEL_DIRECT.dejaUnDuel, statut: 409 };
   const lances = duels.filter((d) => d.a.q === moi.q && etatDuel(d, maintenant) !== "eteint" && etatDuel(d, maintenant) !== "fini");
   if (lances.length >= DUEL.lancesParVideo) return { error: "Tu en as déjà un en cours sur cette vidéo.", statut: 409 };
   const ouvert = p.ouvert === true;
@@ -207,12 +220,13 @@ export async function lancerDuel(
     hb = s(f.h);
   }
   const t = typeof p.t === "number" && Number.isFinite(p.t) && p.t >= 0 ? Math.round(p.t) : null;
-  const d: DuelGarde = { id: nouvelId(), video: v.id, titre: v.titre, t, question: c.question, camps: c.camps, a: { q: moi.q, prenom: moi.prenom, figurine: moi.figurine, camp: mien.camp }, b, jour, le: maintenant, tours: [], ...(p.accord === true ? { accord: { a: true as const } } : {}), ha: moi.h, hb };
+  const d: DuelGarde = { id: nouvelId(), video: v.id, titre: v.titre, t, question: c.question, camps: c.camps, a: { q: moi.q, prenom: moi.prenom, figurine: moi.figurine, camp: mien.camp }, b, jour, le: maintenant, tours: [], ...(p.accord === true ? { accord: { a: true as const } } : {}), ...(direct ? { direct: { lance: maintenant } } : {}), ha: moi.h, hb };
   if (!(await ecrireDuel(supabase, m, d))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   await noterDansMesDuels(supabase, moi.h, { id: d.id, m, video: v.id, titre: v.titre, role: "a", le: maintenant });
   if (b && hb) {
     await noterDansMesDuels(supabase, hb, { id: d.id, m, video: v.id, titre: v.titre, role: "b", le: maintenant });
-    await prevenir(hb, { titre: PHRASES_DUEL.invitation(moi.prenom, c.camps[b.camp - 1].e, t), corps: `« ${v.titre} » · ${PHRASES_DUEL.jusqua}`, url: lienDuel(v.id, d.id), tag: `duel-${d.id}` }).catch(() => undefined);
+    // (⚔️ en direct, il est dans la salle : le défi y arrive, pas de notification)
+    if (!direct) await prevenir(hb, { titre: PHRASES_DUEL.invitation(moi.prenom, c.camps[b.camp - 1].e, t), corps: `« ${v.titre} » · ${PHRASES_DUEL.jusqua}`, url: lienDuel(v.id, d.id), tag: `duel-${d.id}` }).catch(() => undefined);
   }
   return { duel: vu(sansH(d), moi.q, mien.camp, maintenant) };
 }
@@ -233,6 +247,8 @@ export async function jouerTourDuel(
   const role = monTour(d, moi.q, mien?.camp ?? null, maintenant);
   if (!role) return { error: etatDuel(d, maintenant) === "attend-b" || etatDuel(d, maintenant) === "attend-a" ? "Ce n’est pas ton tour." : "C’est fini pour celui-ci.", statut: 409 };
   if (!armeValide(p.arme)) return { error: "Quelle arme ?", statut: 400 };
+  // (⚔️ lot L2 : en direct, son tour joué pendant le défi vaut acceptation ; personne n'est prévenu, ils sont dans la salle)
+  const enDirect = phaseDirect(d, maintenant);
   let tour: TourDuel;
   if (p.arme === "pancarte") {
     const r = texteDePancarteDuel(p.texte);
@@ -263,15 +279,16 @@ export async function jouerTourDuel(
   // (🤝 lot E4 : sa première réponse vaut acceptation — et sa case d'accord de partage avec)
   if (role === "b" && p.accord !== undefined) d.accord = { ...d.accord, ...(p.accord === true ? { b: true as const } : {}) };
   if (role === "b" && p.accord === false && d.accord?.b) delete d.accord.b;
+  if (role === "b" && enDirect?.etape === "defi" && d.direct) d.direct = { ...d.direct, accepte: maintenant };
   d.tours = [...d.tours.filter((x) => x.de !== role), tour];
   if (!(await ecrireDuel(supabase, m, d))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   // 🎬 (phase 3, E2) les deux tours joués : le duel aura son épisode, on le note pour le fil du lendemain
   if (d.b && d.tours.some((x) => x.de === "a") && d.tours.some((x) => x.de === "b")) await noterDuelDuJour(supabase, m, d, maintenant).catch(() => undefined);
   if (role === "b") {
     await noterDansMesDuels(supabase, moi.h, { id: d.id, m, video: v.id, titre: v.titre, role: "b", le: maintenant });
-    // (à celui qui a lancé : son tour, le seul)
-    await prevenir(d.ha, { titre: `⚔️ ${moi.prenom} a relevé ton défi`, corps: `${PHRASES_DUEL.aToi} « ${v.titre} »`, url: lienDuel(v.id, d.id), tag: `duel-${d.id}` }).catch(() => undefined);
-  } else if (d.hb) {
+    // (à celui qui a lancé : son tour, le seul — en direct, il le voit dans la salle)
+    if (!enDirect) await prevenir(d.ha, { titre: `⚔️ ${moi.prenom} a relevé ton défi`, corps: `${PHRASES_DUEL.aToi} « ${v.titre} »`, url: lienDuel(v.id, d.id), tag: `duel-${d.id}` }).catch(() => undefined);
+  } else if (d.hb && !enDirect) {
     await prevenir(d.hb, { titre: `⚔️ ${moi.prenom} a joué son tour`, corps: `« ${v.titre} » · ${PHRASES_DUEL.fini}`, url: lienDuel(v.id, d.id), tag: `duel-${d.id}` }).catch(() => undefined);
   }
   return { duel: await avecLesVoix(supabase, vu(sansH(d), moi.q, mien?.camp ?? null, maintenant)) };
@@ -293,13 +310,41 @@ export async function changerAccordDuel(supabase: Supabase, m: MaisonSalons, vid
 }
 
 /** « Pas aujourd'hui » : le défi s'éteint, sans rien de blessant (celui qui a lancé le voit éteint, sans plus). */
-export async function declinerDuel(supabase: Supabase, m: MaisonSalons, video: string, moi: Qui, id: unknown, maintenant = Date.now()): Promise<{ ok?: true; error?: string; statut?: number }> {
+export async function declinerDuel(supabase: Supabase, m: MaisonSalons, video: string, moi: Qui, id: unknown, maintenant = Date.now()): Promise<{ ok?: true; enDirect?: true; error?: string; statut?: number }> {
   const d = await lireDuel(supabase, m, video, id);
   if (!d) return { error: "Ce « Qui a raison ? » n’existe plus.", statut: 404 };
   if (d.b?.q !== moi.q || etatDuel(d, maintenant) !== "attend-b") return { ok: true };
+  const enDirect = Boolean(phaseDirect(d, maintenant));
   d.refuse = true;
   await ecrireDuel(supabase, m, d);
-  return { ok: true };
+  return { ok: true, ...(enDirect ? { enDirect: true as const } : {}) };
+}
+
+/** ⚔️ (lot L2) « Accepter » le défi en direct (dans ses 20 s) : son tour commence, 30 s au plus. */
+export async function accepterDuel(supabase: Supabase, m: MaisonSalons, video: string, moi: Qui, p: { id?: unknown; accord?: unknown }, maintenant = Date.now()): Promise<{ duel?: DuelVu; error?: string; statut?: number }> {
+  const d = await lireDuel(supabase, m, video, p.id);
+  if (!d) return { error: "Ce « Qui a raison ? » n’existe plus.", statut: 404 };
+  if (d.b?.q !== moi.q) return { error: PHRASES_DUEL_DIRECT.pasPourToi, statut: 403 };
+  const ph = phaseDirect(d, maintenant);
+  if (!ph || !d.direct) return { error: PHRASES_DUEL_DIRECT.plusEnDirect, statut: 409 };
+  if (ph.etape === "defi") {
+    d.direct = { ...d.direct, accepte: maintenant };
+    if (p.accord === true) d.accord = { ...d.accord, b: true };
+    if (!(await ecrireDuel(supabase, m, d))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
+  }
+  const mien = await monCamp(supabase, m, video, moi.q).catch(() => null);
+  return { duel: await avecLesVoix(supabase, vu(sansH(d), moi.q, mien?.camp ?? null, maintenant)) };
+}
+
+/**
+ * ⚔️ (lot L2) Le duel en direct, là maintenant, pour moi : le duel (son étape, l'heure du serveur) et sa salle. `regarde` :
+ * j'ai la salle ouverte sous les yeux — je compte alors parmi ceux qui ont regardé le duel (sinon, je ne fais que lire).
+ */
+export async function duelEnDirect(supabase: Supabase, m: MaisonSalons, video: string, moi: Qui, id: unknown, caches: Set<string>, regarde: boolean, maintenant = Date.now()): Promise<{ duel?: DuelVu; salle?: SalleDuel; error?: string; statut?: number }> {
+  const d = await lireDuel(supabase, m, video, id);
+  if (!d || caches.has(d.a.q) || (d.b && caches.has(d.b.q))) return { error: "Ce « Qui a raison ? » n’existe plus.", statut: 404 };
+  const [mien, salle] = await Promise.all([monCamp(supabase, m, video, moi.q).catch(() => null), salleDe(supabase, m, video, d, moi, caches, maintenant, regarde)]);
+  return { duel: await avecLesVoix(supabase, vu(sansH(d), moi.q, mien?.camp ?? null, maintenant)), salle };
 }
 
 /** Un duel, pour moi (le lien d'une notification). */
@@ -334,8 +379,8 @@ type PlaceSalle = { h?: string; prenom?: string; figurine?: string | null; cote?
 const dossierSalle = (m: MaisonSalons, video: string, id: string) => `${dossier(m, video)}/salle-${id}`;
 const cleSalle = (m: MaisonSalons, video: string, id: string) => `duel-salle:${m}:${video}:${id}`;
 
-async function placesDeLaSalle(supabase: Supabase, m: MaisonSalons, video: string, id: string): Promise<Map<string, PlaceSalle>> {
-  return souvenu(cleSalle(m, video, id), 15_000, async () => {
+async function placesDeLaSalle(supabase: Supabase, m: MaisonSalons, video: string, id: string, gardeMs = 15_000): Promise<Map<string, PlaceSalle>> {
+  return souvenu(cleSalle(m, video, id), gardeMs, async () => {
     const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossierSalle(m, video, id), { limit: 300, sortBy: { column: "name", order: "asc" } });
     const noms = ((Array.isArray(data) ? data : []) as { name?: string }[]).map((f) => s(f.name)).filter((n) => /^[A-Za-z0-9_-]{4,16}\.json$/.test(n));
     const l = await Promise.all(noms.map(async (n) => [n.replace(/\.json$/, ""), await lireJson<PlaceSalle>(supabase, `${dossierSalle(m, video, id)}/${n}`).catch(() => ({}) as PlaceSalle)] as const));
@@ -347,24 +392,37 @@ async function placesDeLaSalle(supabase: Supabase, m: MaisonSalons, video: strin
 export async function salleDuDuel(supabase: Supabase, m: MaisonSalons, video: string, id: unknown, moi: Qui, caches: Set<string>, maintenant = Date.now()): Promise<{ salle?: SalleDuel; error?: string; statut?: number }> {
   const d = await lireDuel(supabase, m, video, id);
   if (!d) return { error: "Ce « Qui a raison ? » n’existe plus.", statut: 404 };
+  return { salle: await salleDe(supabase, m, video, d, moi, caches, maintenant) };
+}
+
+async function salleDe(supabase: Supabase, m: MaisonSalons, video: string, d: DuelGarde, moi: Qui, caches: Set<string>, maintenant: number, compter = true): Promise<SalleDuel> {
   const q = moi.q;
-  const [lues, fiches] = await Promise.all([placesDeLaSalle(supabase, m, video, d.id), fichesDeLaVideo(supabase, m, video)]);
+  // (⚔️ lot L2 : en direct, on voit les gens traverser — la salle se relit toutes les 2 s, au lieu de 15)
+  const enDirect = phaseDirect(d, maintenant);
+  const gardeMs = enDirect ? 2_000 : 15_000;
+  const [lues, fiches] = await Promise.all([placesDeLaSalle(supabase, m, video, d.id, gardeMs), fichesDeLaVideo(supabase, m, video)]);
   let places = lues;
   // (👀 ma première visite, spectateur : elle compte pour « combien l'ont vu » — une fois)
-  if (d.a.q !== q && d.b?.q !== q && !places.has(q) && voteOuvert(d, maintenant)) {
+  if (compter && d.a.q !== q && d.b?.q !== q && !places.has(q) && voteOuvert(d, maintenant)) {
     if (await ecrireJson(supabase, `${dossierSalle(m, video, d.id)}/${q}.json`, { h: moi.h, prenom: moi.prenom, figurine: moi.figurine, vu: maintenant, le: maintenant } satisfies PlaceSalle).catch(() => false)) {
       oublier(cleSalle(m, video, d.id));
-      places = await placesDeLaSalle(supabase, m, video, d.id);
+      places = await placesDeLaSalle(supabase, m, video, d.id, gardeMs);
     }
   }
   const campVers = (camp: unknown): CoteDuel | undefined => (campValide(camp) ? (camp === d.a.camp ? "a" : "b") : undefined);
   const joueurs = new Set([d.a.q, d.b?.q].filter(Boolean) as string[]);
-  // (chacun : sa fiche de salle, sinon son camp)
+  // (chacun : sa fiche de salle, sinon son camp ; ⚔️ en direct, seulement ceux qui ont regardé le duel — leur place)
   const gens = new Map<string, { prenom: string; figurine: string | null; cote?: CoteDuel; place?: PlaceSalle }>();
-  for (const f of fiches) if (s(f.q)) gens.set(s(f.q), { prenom: s(f.prenom) || "Quelqu’un", figurine: f.figurine ? s(f.figurine) : null, cote: campVers(f.camp) });
-  for (const [k, p] of places) gens.set(k, { prenom: s(p.prenom) || gens.get(k)?.prenom || "Quelqu’un", figurine: p.figurine !== undefined ? (p.figurine ? s(p.figurine) : null) : (gens.get(k)?.figurine ?? null), cote: coteValide(p.cote) ? p.cote : gens.get(k)?.cote, place: p });
+  const parFiche = new Map<string, { prenom: string; figurine: string | null; cote?: CoteDuel }>();
+  for (const f of fiches) if (s(f.q)) parFiche.set(s(f.q), { prenom: s(f.prenom) || "Quelqu’un", figurine: f.figurine ? s(f.figurine) : null, cote: campVers(f.camp) });
+  if (!enDirect) for (const [k, x] of parFiche) gens.set(k, x);
+  for (const [k, p] of places) {
+    const f = parFiche.get(k);
+    gens.set(k, { prenom: s(p.prenom) || f?.prenom || "Quelqu’un", figurine: p.figurine !== undefined ? (p.figurine ? s(p.figurine) : null) : (f?.figurine ?? null), cote: coteValide(p.cote) ? p.cote : f?.cote, place: p });
+  }
   const spect = (k: string, x: { prenom: string; figurine: string | null }): SpectateurDuel => ({ q: k, prenom: x.prenom, figurine: x.figurine, moi: k === q });
   const tribunes: SalleDuel["tribunes"] = { a: [], b: [] };
+  const milieu: SpectateurDuel[] = [];
   const coeurs: SalleDuel["coeurs"] = { a: [], b: [] };
   const passages: PassageDuel[] = [];
   let recus = 0;
@@ -376,7 +434,11 @@ export async function salleDuDuel(supabase: Supabase, m: MaisonSalons, video: st
       if (joueur === c) recus++;
       coeurs[c].push(spect(k, x));
     }
-    if (joueurs.has(k) || !x.cote) continue;
+    if (joueurs.has(k)) continue;
+    if (!x.cote) {
+      if (enDirect) milieu.push(spect(k, x));
+      continue;
+    }
     tribunes[x.cote].push(spect(k, x));
     if (x.place?.passe && coteValide(x.place.de) && x.place.de !== x.cote) passages.push({ prenom: x.prenom, vers: x.cote, le: x.place.passe, ...(k === q ? { moi: true as const } : {}) });
   }
@@ -410,8 +472,8 @@ export async function salleDuDuel(supabase: Supabase, m: MaisonSalons, video: st
       }
     : undefined;
   return {
-    salle: {
       tribunes: { a: ordre(tribunes.a), b: ordre(tribunes.b) },
+      ...(enDirect ? { milieu: ordre(milieu) } : {}),
       ...(mienne ? { mienne } : {}),
       ...(joueur ? { joueur, recus } : {}),
       passages: passages.sort((x, y) => y.le - x.le).slice(0, SALLE_DUEL.passages),
@@ -424,7 +486,6 @@ export async function salleDuDuel(supabase: Supabase, m: MaisonSalons, video: st
       ...(m === "jeunes" ? { jeunes: true as const } : {}),
       // (la lumière : sur toute la salle, pas sur les têtes montrées, qui sont plafonnées)
       penche: penche(tribunes.a.length, tribunes.b.length),
-    },
   };
 }
 
@@ -437,10 +498,12 @@ export async function bougerDansLaSalle(
   p: { id?: unknown; cote?: unknown; coeur?: unknown; mention?: unknown; pour?: unknown },
   caches: Set<string>,
   maintenant = Date.now(),
-): Promise<{ salle?: SalleDuel; error?: string; statut?: number }> {
+): Promise<{ salle?: SalleDuel; enDirect?: true; error?: string; statut?: number }> {
   const d = await lireDuel(supabase, m, video, p.id);
   if (!d) return { error: "Ce « Qui a raison ? » n’existe plus.", statut: 404 };
-  if (!voteOuvert(d, maintenant) || etatDuel(d, maintenant) === "eteint") return { error: PHRASES_DUEL.voteFini, statut: 409 };
+  // (🏅 ⚔️ en direct, les mentions se donnent encore après le verdict ; le reste, jusqu'au verdict)
+  const ouvert = mentionValide(p.mention) && p.cote === undefined && !coteValide(p.coeur) ? mentionsOuvertes(d, maintenant) : voteOuvert(d, maintenant);
+  if (!ouvert || etatDuel(d, maintenant) === "eteint") return { error: PHRASES_DUEL.voteFini, statut: 409 };
   const joueur = d.a.q === moi.q || d.b?.q === moi.q;
   const chemin = `${dossierSalle(m, video, d.id)}/${moi.q}.json`;
   const avant = (await placesDeLaSalle(supabase, m, video, d.id)).get(moi.q) ?? {};
@@ -479,7 +542,8 @@ export async function bougerDansLaSalle(
   } else return { error: "Que faire ?", statut: 400 };
   if (!(await ecrireJson(supabase, chemin, place))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   oublier(cleSalle(m, video, d.id));
-  return salleDuDuel(supabase, m, video, d.id, moi, caches, maintenant);
+  const salle = await salleDe(supabase, m, video, d, moi, caches, maintenant);
+  return { salle, ...(phaseDirect(d, maintenant) ? { enDirect: true as const } : {}) };
 }
 
 // ═══ 🎬 LE LENDEMAIN, « ⚔️ DÉBAT TERMINÉ » DANS LE FIL (phase 3, lot E2) ═══

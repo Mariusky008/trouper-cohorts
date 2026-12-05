@@ -14,6 +14,7 @@ import { MENTIONS_DUEL, lienDebat, type CoteDuel, type DuelVu, type SalleDuel, t
 import { PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, etaientLa, ouEnEst, plansDeLEpisode, texteDeLaCarte, titreDeLEpisode, type DebatTermine, type GroupeEpisodes } from "@/lib/direct/episode-duel";
 import { minuteFrise } from "@/lib/direct/frise";
 import { fabriquerLaVideo, formatVideo, partageDe } from "./video-episode";
+import { PHRASES_DUEL_DIRECT as PDD } from "@/lib/direct/duel-direct";
 
 function Tete({ src, prenom, taille, classe, silhouette }: { src: string | null; prenom: string; taille: number; classe?: string; silhouette?: boolean }) {
   // (↗ lot E6 : sans son accord, hors de ClikMe, une silhouette — ni visage ni initiale ; une tête sans nom de la salle, pareil)
@@ -55,7 +56,7 @@ export function CarteDebat({ d }: { d: DebatTermine }) {
       <style>{STYLES_CARTE}</style>
       <header className="fv-tete">
         <span className="fv-direct">{P.termine}</span>
-        <small>{P.hierSoir}</small>
+        <small>{d.duel.direct ? PDD.hierEnDirect : P.hierSoir}</small>
       </header>
       <button type="button" className="ep-vignette" data-ouvrir-debat onClick={() => setOuvert(true)} aria-label={`${P.regarder} · ${titreDeLEpisode(d.duel)}`}>
         <i className="ep-coin c1" aria-hidden="true" />
@@ -471,7 +472,7 @@ export function EpisodeDuel({ duel, salle, silhouettes, onFermer }: { duel: Duel
 
         {plan?.cle === "verdict" && (
           <div className="ep-plan ep-centre" data-plan-verdict={r.bascule}>
-            <small className="ep-or">{P.verdict}</small>
+            <small className="ep-or">{duel.direct ? PDD.verdictDirect : P.verdict}</small>
             <h2 className="ep-grand petit">{r.bascule === "egal" ? P.egal : P.basculeChez(joueur(r.bascule).prenom)}</h2>
             <div className="ep-mentions">
               {r.mentions.map((x) => {

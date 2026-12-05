@@ -21,6 +21,7 @@
 import type { Camp } from "./camps";
 import { minuteFrise } from "./frise";
 import { refusDuMessage } from "./salons-ouverts";
+import { phaseDirect, type Direct, type PhaseDirect } from "./duel-direct";
 
 export const DUEL = {
   /** les tours, jusqu'à 20 h (Paris) */
@@ -81,6 +82,8 @@ export type DuelEclair = {
    * « a », à sa réponse pour « b »). Sans accord, il est en silhouette, sans sa voix, dans ce qui part hors de ClikMe.
    */
   accord?: { a?: true; b?: true };
+  /** ⚔️ (lot L2, `duel-direct.ts`) lancé en direct, dans la salle : quand, et quand il a été accepté */
+  direct?: Direct;
 };
 
 export type EtatDuel = "attend-b" | "attend-a" | "fini" | "eteint";
@@ -97,10 +100,12 @@ export function heureDeParis(jour: string, heure: number): number {
 }
 
 /** Où en est le duel. */
-export function etatDuel(d: Pick<DuelEclair, "tours" | "jour" | "refuse">, maintenant: number): EtatDuel {
+export function etatDuel(d: Pick<DuelEclair, "tours" | "jour" | "refuse" | "direct">, maintenant: number): EtatDuel {
   const aJoue = d.tours.some((x) => x.de === "a");
   const bJoue = d.tours.some((x) => x.de === "b");
   if (aJoue && bJoue) return "fini";
+  // (⚔️ lot L2 : en direct, l'heure ne compte pas — le chrono du duel, si)
+  if (phaseDirect(d, maintenant)) return bJoue ? "attend-a" : "attend-b";
   const fini = maintenant >= heureDeParis(d.jour, DUEL.finTours);
   if (!bJoue) return d.refuse || fini ? "eteint" : "attend-b";
   return fini ? "fini" : "attend-a";
@@ -161,6 +166,8 @@ export type DuelVu = {
   aMoi?: "a" | "b";
   /** 🤝 (lot E4) l'accord de partage de chacun */
   accord: { a: boolean; b: boolean };
+  /** ⚔️ (lot L2) en direct : où il en est, l'heure du serveur (pour caler le chrono du téléphone), quand il a été lancé et accepté */
+  direct?: PhaseDirect & Direct & { maintenant: number };
 };
 
 /**
@@ -214,6 +221,8 @@ export type SalleDuel = {
   jeunes?: true;
   /** à un joueur seulement : combien l'ont vu (« Toi seul vois ce chiffre »), et ceux qu'il a fait traverser */
   pourMoi?: { vus: number; traverses: SpectateurDuel[] };
+  /** ⚔️ (lot L2) en direct : ceux qui regardent sans avoir choisi de côté (ni de camp) — au milieu, sans compter */
+  milieu?: SpectateurDuel[];
 };
 
 // ═══ 🏁 21 H, LE RÉSULTAT (lot D5 — `docs/univers/suite.md`, 2.7) ═══
@@ -247,8 +256,19 @@ export const SALLE_DUEL = {
   directMs: 2 * 60_000,
 } as const;
 
-/** Le vote est-il ouvert (jusqu'à 21 h à Paris, le jour du duel) ? */
-export const voteOuvert = (d: Pick<DuelEclair, "jour" | "refuse">, maintenant: number) => !d.refuse && maintenant < heureDeParis(d.jour, DUEL.finVote);
+/** Le vote est-il ouvert (jusqu'à 21 h à Paris, le jour du duel ; ⚔️ en direct, jusqu'au verdict) ? */
+export function voteOuvert(d: Pick<DuelEclair, "jour" | "refuse" | "tours" | "direct">, maintenant: number): boolean {
+  const p = phaseDirect(d, maintenant);
+  if (p) return p.etape !== "verdict";
+  return !d.refuse && maintenant < heureDeParis(d.jour, DUEL.finVote);
+}
+
+/** 🏅 Les mentions se donnent-elles encore (comme le vote ; ⚔️ en direct, encore deux minutes après le verdict) ? */
+export function mentionsOuvertes(d: Pick<DuelEclair, "jour" | "refuse" | "tours" | "direct">, maintenant: number): boolean {
+  const p = phaseDirect(d, maintenant);
+  if (p?.etape === "verdict") return maintenant < p.fin;
+  return voteOuvert(d, maintenant);
+}
 
 /** La lumière de la scène : de -1 (tout vers « a ») à 1 (tout vers « b ») ; 0 quand c'est égal ou vide. Jamais montré en chiffre. */
 export function penche(na: number, nb: number): number {

@@ -761,3 +761,64 @@ chacun la regarde de son côté — la réaction en direct porte donc sa seconde
   Hugo prend la scène, son fauteuil se vide, puis la salle se tourne vers lui ; « 👋 Sam vient d'entrer dans la salle »,
   « 🛋️ 3 ici » ; Hugo et elle rient à 0:22 : ils montent ensemble, le fil de lumière, « 😂 Hugo a ri avec toi » ; elle
   applaudit à 0:40, il s'énerve à 0:41 : « ⚡ 0:40 · la salle se coupe en deux », la carte, ✕.
+
+## 22. Le duel en direct dans la salle (lot L2 de `suite.md`, 5 décembre 2026)
+
+Le deuxième lot du nouvel ordre (`suite.md`, section 0, décision 2), sur la maquette validée par le propriétaire le
+5 décembre (https://claude.ai/artifact/G6J9zVXWpPCS1GF5DMu84n ; il a d'abord rappelé « on avait pas dit qu'il n'y aurait
+qu'une seule réplique de maximum 30 secondes ? » — la maquette a été refaite ainsi —, puis « ok c'est validé, passe au
+code »). La logique, sans écran : `lib/direct/duel-direct.ts` ; le serveur : `duel-eclair-serveur.ts` et
+`fil-videos-serveur.ts` ; l'écran : `app/collection/duel-direct.tsx`, posé dans `fil-videos.tsx`.
+
+**C'est le duel éclair, joué tout de suite** : le même fichier (`decouvrir/duels/<maison>/<vidéo>/<id>.json`, avec
+`direct` = { lance, accepte? }), les mêmes tours, les mêmes tribunes, le même épisode. Il se lance en direct **quand les deux
+sont dans la salle** de la vidéo (leur fiche « dedans », fraîche) : depuis la fiche d'une figurine (« ⚔️ Le défier en duel »),
+la carte « ça divise » (« ⚔️ Lancer un duel ») ou l'écran des camps. Sinon, c'est le duel éclair, comme avant. Il faut
+toujours deux camps opposés sur la vidéo. Un seul duel en direct à la fois dans une salle.
+
+**Les règles** (validées avec la maquette) :
+- **le défi arrive dans la salle, 20 s pour accepter** : chez le défié, en haut de l'écran, « ⚔️ Fabiano te lance un
+  duel ! », le camp de celui qui lance (« « Ça m'a fait rire » »), le rond des secondes, « Accepter » et « Pas aujourd'hui »
+  (il s'éteint, sans rien de blessant) ; chez les autres, « ⚔️ Fabiano défie Elodie · 16 s pour accepter ». Pas de
+  notification : ils sont là. Sans réponse en 20 s, il redevient **un défi à distance** (le duel éclair : jusqu'à 20 h,
+  dans Activité) ;
+- **un seul tour chacun, 30 s au plus**, le défié d'abord, puis celui qui a lancé (l'ordre du duel éclair) ; une arme au
+  choix : 🎙 sa voix (enregistrée, elle part dès qu'elle est dite), 🪧 une pancarte (40 signes, « 🪧 Lever »), ⏪ une preuve
+  (3 s de la vidéo, « ⏪ Montrer ces 3 s ») ; une pancarte écrite part toute seule à la fin du chrono. Le serveur attend 15 s
+  de plus que le chrono (la voix met un peu de temps à partir) ; un tour qui ne vient pas : **le duel continue à distance**
+  (« ⏱️ Le temps est passé : le duel continue à distance, jusqu'à 20 h ») ;
+- **chaque tour passe ensuite devant toute la salle, en entier** (le temps de l'épisode : la voix entière et une seconde,
+  la pancarte 6 s, la preuve 4 s) : celui qui parle s'avance dans la lumière, l'onde de sa voix dessous, ses sous-titres
+  s'écrivent pendant qu'il parle (sa transcription, telle quelle) ; la pancarte se lève au-dessus de sa figurine ; la preuve
+  se rejoue sur la vidéo, en haut (« ⏪ La preuve de Fabiano · 0:12 → 0:15 »). Pendant qu'il prépare son tour, les autres
+  voient « ✍️ Elodie prépare son tour… » (pas de voix en direct : elle passe une fois dite) ;
+- **la salle vote en direct** : « Tu es avec qui ? », deux gros boutons ; un toucher, et sa tête traverse la bande (« 🚶
+  Teddy passe chez Fabiano », « 🚶 Teddy revient chez toi ») ; la jauge VS penche vers la tribune la plus pleine, sans
+  chiffres ; le ❤️ sous chaque figurine, à part du vote (« ❤️ à Elodie · personne d'autre ne voit combien » ; chez elle,
+  « ❤️ Teddy t'envoie un cœur ») ;
+- **10 s de dernier mot** après les deux tours (« 🗳️ Le dernier mot à la salle : 10 s », « 🗳️ 10 s pour te décider ») : on
+  peut encore traverser ;
+- **le verdict tout de suite** (plus d'attente jusqu'à 21 h) : « 🏁 La salle a basculé chez toi » (ou « est restée
+  partagée ») ; **les trois mentions** se donnent encore deux minutes (« Donne une mention (un toucher) », puis « ✓ Merci !
+  Demain, dans le fil : « ⚔️ Qui avait raison ? » et leur épisode ») ; les joueurs les voient arriver, et l'épisode du débat
+  (celui du lot E1, en attendant les meilleurs moments du lot L3) ; « ↩ La salle » ramène les fauteuils.
+
+**Ce qui compte, en direct** : l'heure ne compte pas (ni 20 h, ni 21 h : un duel en direct se joue à toute heure ; le vote
+finit au verdict) — `phaseDirect` l'emporte sur l'heure dans `etatDuel`, `voteOuvert` et `mentionsOuvertes`. La salle du
+duel, ce sont **ceux qui l'ont regardé** (leur place dans sa salle, écrite à leur première lecture) : de leur côté, sinon
+celui de leur camp, sinon au milieu (ils ne comptent pas). Elle se relit toutes les 2 s pendant le duel (15 s sinon). Les
+textes « 21 h » de l'épisode, de la carte du lendemain et de la page du débat disent « en direct » pour un duel joué en direct.
+
+**Le direct** : chaque geste du duel (le défi, l'acceptation, un tour, une traversée, un ❤️, le refus) est noté dans la salle
+de la vidéo (`clik_salle_evenements`, sorte « duel ») ; ceux qui y sont relisent le duel tout de suite (le canal de la salle,
+sinon le pouls de 4 s). La salle donne aussi son duel en direct à celui qui arrive (`SalleVue.duelDirect`). Pendant le duel,
+chaque téléphone de la salle relit l'état toutes les 3 s (`POST { action: "duel-direct" }` → { duel, salle } ; l'heure du
+serveur cale le chrono), puis toutes les 6 s le temps des mentions, puis plus rien.
+
+**Les essais** :
+- `scripts/verifier-duel-direct.mjs` (sans téléphone) : 20 s, 30 s, 10 s, deux minutes ; chaque étape ; un temps passé ; un
+  tour joué pendant le défi (il vaut acceptation), trop tard, ou pendant que l'autre passe ; l'heure qui ne compte pas ; le
+  vote et les mentions ; le chrono, les sous-titres, la bande, la jauge ; les phrases (jamais « exemple », jamais un chiffre) ;
+- `scripts/navigateur/duel-direct.mjs`, sur deux iPhone : Fabiano défie Elodie dans la salle ; elle accepte, lève sa
+  pancarte ; Teddy choisit, envoie un ❤️, traverse, revient pendant le dernier mot ; Fabiano montre sa preuve ; le verdict
+  tout de suite, la mention, l'épisode ; un défi à quelqu'un qui n'est pas dans la salle reste un duel éclair.

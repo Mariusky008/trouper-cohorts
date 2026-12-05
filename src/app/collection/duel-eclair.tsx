@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CampsVus } from "@/lib/direct/camps";
 import { BoutonEpisode, EpisodeDuel } from "./episode-duel";
 import { ARMES_DUEL, DUEL, MENTIONS_DUEL, PHRASES_DUEL as P, type ArmeDuel, type CleMention, type CoteDuel, type DuelVu, type JoueurDuel, type SalleDuel, type SpectateurDuel, type TourDuel } from "@/lib/direct/duel-eclair";
+import { PHRASES_DUEL_DIRECT as PDD } from "@/lib/direct/duel-direct";
 
 const ROUTE = "/api/direct/fil-videos";
 const poster = <T,>(corps: Record<string, unknown>) =>
@@ -153,7 +154,7 @@ export function PropositionDuel({ video, t, camps, moi, onFermer, onLance }: { v
 }
 
 const TYPES_SON = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
-const enDataUrl = (b: Blob) =>
+export const enDataUrl = (b: Blob) =>
   new Promise<string>((ok, ko) => {
     const l = new FileReader();
     l.onload = () => ok(String(l.result));
@@ -164,7 +165,7 @@ export type VoixPrete = { blob: Blob; url: string; duree: number };
 type Prise = { r: MediaRecorder; flux: MediaStream; t0: number; morceaux: Blob[]; fin: number; tic: number };
 
 /** 🎙 Ma voix, pour mon tour : « Enregistrer », 30 s au plus, « C'est dit » ; réécouter ou recommencer (rien ne part avant « Jouer mon tour »). */
-function VoixDuel({ pret, onPret }: { pret: VoixPrete | null; onPret: (v: VoixPrete | null) => void }) {
+export function VoixDuel({ pret, onPret }: { pret: VoixPrete | null; onPret: (v: VoixPrete | null) => void }) {
   const [micro, setMicro] = useState(false);
   const [reste, setReste] = useState<number>(DUEL.voixMax);
   const [message, setMessage] = useState("");
@@ -316,7 +317,8 @@ function Coeurs({ l, cote }: { l?: SpectateurDuel[]; cote: CoteDuel }) {
 }
 
 const etatTexte = (d: DuelVu) =>
-  d.etat === "attend-b" ? (d.b ? P.attendB(d.b.prenom) : P.attendOuvert) : d.etat === "attend-a" ? P.attendA(d.a.prenom) : d.etat === "fini" ? P.fini : P.eteint;
+  // (⚔️ lot L2 : joué en direct, l'heure ne compte pas)
+  d.etat === "fini" && d.direct ? PDD.fini : d.etat === "attend-b" ? (d.b ? P.attendB(d.b.prenom) : P.attendOuvert) : d.etat === "attend-a" ? P.attendA(d.a.prenom) : d.etat === "fini" ? P.fini : P.eteint;
 
 function TourVu({ tour, onRejouer }: { tour?: TourDuel; onRejouer: (t: number) => void }) {
   if (!tour) return <span className="de-tour vide">…</span>;
@@ -521,7 +523,7 @@ export function SceneDuel({
           ))}
           {salle.resultat && (
             <div className="de-resultat" data-resultat={salle.resultat.bascule}>
-              <b>{salle.resultat.bascule === "egal" ? P.basculeEgal : P.basculeChez(prenomDe(salle.resultat.bascule))}</b>
+              <b>{salle.resultat.bascule === "egal" ? (duel.direct ? PDD.basculeEgal : P.basculeEgal) : (duel.direct ? PDD.basculeChez : P.basculeChez)(prenomDe(salle.resultat.bascule))}</b>
               {salle.resultat.mentions.map((x) => {
                 const m = MENTIONS_DUEL.find((y) => y.cle === x.cle)!;
                 return (

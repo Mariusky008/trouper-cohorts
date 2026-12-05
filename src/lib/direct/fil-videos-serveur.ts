@@ -35,7 +35,7 @@ import { salleDeFigurine } from "./videos-figurines-serveur";
 import { THEME_CAMPS_FIGURINE } from "./camps";
 import { friseDeLaVideo } from "./frise-serveur";
 import { campsDeLaVideo, choisirCamp } from "./camps-serveur";
-import { adversaireDuDuel, bougerDansLaSalle, changerAccordDuel, debatsTermines, mesEpisodes, declinerDuel, duelsDeLaVideo, jouerTourDuel, lancerDuel, salleDuDuel } from "./duel-eclair-serveur";
+import { accepterDuel, adversaireDuDuel, bougerDansLaSalle, changerAccordDuel, debatsTermines, duelEnDirect, mesEpisodes, declinerDuel, duelsDeLaVideo, jouerTourDuel, lancerDuel, salleDuDuel } from "./duel-eclair-serveur";
 import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { effacerPancarte, pancartesDeLaVideo, planterPancarte, signalerPancarte } from "./pancarte-serveur";
 import { figurineVivante } from "./expressions-figurine-serveur";
@@ -556,8 +556,11 @@ export async function campAuFil(supabase: Supabase, moi: Habitant, p: Record<str
 /**
  * ⚔️ (phase 2, D1-D2) Le duel éclair : `adversaire` (qui ClikMe propose ; `sauf` : ceux qu'on a passés), `lancer` (contre
  * lui, ou ouvert), `jouer` (son seul tour : 🪧 une pancarte ou ⏪ une preuve), `decliner` (« Pas aujourd'hui »).
+ * ⚔️ (lot L2, `duel-direct.ts`) Quand les deux sont dans la salle de la vidéo, `lancer` le lance en direct ; `accepter`
+ * (ses 20 s), `direct` (le duel et sa salle, là maintenant). Ce qui s'y passe (le défi, l'acceptation, un tour, une
+ * traversée, un ❤️) est noté dans la salle : ceux qui y sont relisent le duel tout de suite.
  */
-export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "adversaire" | "lancer" | "jouer" | "decliner" | "salle" | "bouger" | "accord", p: Record<string, unknown>, maintenant = Date.now()) {
+export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "adversaire" | "lancer" | "jouer" | "decliner" | "salle" | "bouger" | "accord" | "accepter" | "direct", p: Record<string, unknown>, maintenant = Date.now()) {
   const m = await maisonDeMoi(supabase, moi.id);
   if (!m) return SANS_AGE;
   const v = await videoDuFil(supabase, m, p.id);
@@ -571,15 +574,43 @@ export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "advers
   const qui = { q, h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null };
   const video = { id: v.id, titre: v.titre, theme: themeDesCamps(v), duree: v.duree };
   const prevenir = (h: string, notif: { titre: string; corps: string; url: string; tag: string }) => prevenirUnHabitantAppli(supabase, h, notif, "repondu");
+  // (⚔️ lot L2 : en direct, la salle le sait tout de suite)
+  const annoncer = (duel: unknown, quoiDuel: "defi" | "accepte" | "refuse" | "tour" | "bouge") =>
+    typeof duel === "string" ? noterEvenement(supabase, m, v.id, qui, { sorte: "duel", duel, quoi: quoiDuel }, maintenant).catch(enSilence("fil · noter le duel", undefined)) : Promise.resolve();
   if (quoi === "adversaire") return adversaireDuDuel(supabase, m, v.id, qui, { sauf: Array.isArray(p.sauf) ? p.sauf.map(s).slice(0, 30) : [], caches: new Set(caches) }, maintenant);
-  if (quoi === "decliner") return declinerDuel(supabase, m, v.id, qui, p.duel, maintenant);
+  if (quoi === "decliner") {
+    const r = await declinerDuel(supabase, m, v.id, qui, p.duel, maintenant);
+    if (r.enDirect) await annoncer(p.duel, "refuse");
+    return r;
+  }
   if (quoi === "accord") return changerAccordDuel(supabase, m, v.id, qui, p.duel, p.oui, maintenant);
   // (🚶 lot D4 : la salle qui traverse, les ❤️)
   if (quoi === "salle") return salleDuDuel(supabase, m, v.id, p.duel, qui, new Set(caches), maintenant);
+  // (⚔️ `regarde` : la salle ouverte sous ses yeux — sinon, il lit le duel sans compter parmi ceux qui l'ont regardé)
+  if (quoi === "direct") return duelEnDirect(supabase, m, v.id, qui, p.duel, new Set(caches), p.regarde !== false, maintenant);
   if (await exclusion(supabase, q, maintenant)) return { error: PHRASES_SALONS.exclu, statut: 403 };
-  if (quoi === "bouger") return bougerDansLaSalle(supabase, m, v.id, qui, { id: p.duel, cote: p.cote, coeur: p.coeur, mention: p.mention, pour: p.pour }, new Set(caches), maintenant);
-  if (quoi === "lancer") return lancerDuel(supabase, m, video, qui, { contre: p.contre, ouvert: p.ouvert, t: typeof p.t === "number" ? p.t : null, accord: p.accord }, prevenir, maintenant);
-  return jouerTourDuel(supabase, m, video, qui, { id: p.duel, arme: p.arme, texte: p.texte, t: p.t, son: p.son, duree: p.duree, accord: p.accord }, prevenir, maintenant);
+  if (quoi === "bouger") {
+    const r = await bougerDansLaSalle(supabase, m, v.id, qui, { id: p.duel, cote: p.cote, coeur: p.coeur, mention: p.mention, pour: p.pour }, new Set(caches), maintenant);
+    if (r.enDirect) await annoncer(p.duel, "bouge");
+    return r;
+  }
+  if (quoi === "accepter") {
+    const r = await accepterDuel(supabase, m, v.id, qui, { id: p.duel, accord: p.accord }, maintenant);
+    if (r.duel?.direct) await annoncer(r.duel.id, "accepte");
+    return r;
+  }
+  if (quoi === "lancer") {
+    // (⚔️ les deux sont dans la salle : le duel se joue tout de suite, devant elle)
+    const contre = s(p.contre);
+    const dedans = contre && p.ouvert !== true ? await clesDedans(supabase, dossierSalle(m, v.id), maintenant - FIL_PRESENCE.fraisMs).catch(() => [] as string[]) : [];
+    const direct = dedans.includes(q) && dedans.includes(contre);
+    const r = await lancerDuel(supabase, m, video, qui, { contre: p.contre, ouvert: p.ouvert, t: typeof p.t === "number" ? p.t : null, accord: p.accord, direct }, prevenir, maintenant);
+    if (r.duel?.direct) await annoncer(r.duel.id, "defi");
+    return r;
+  }
+  const r = await jouerTourDuel(supabase, m, video, qui, { id: p.duel, arme: p.arme, texte: p.texte, t: p.t, son: p.son, duree: p.duree, accord: p.accord }, prevenir, maintenant);
+  if (r.duel?.direct) await annoncer(r.duel.id, "tour");
+  return r;
 }
 
 /** ⚔️ (phase 3, lot E2) Les débats terminés hier, sur une vidéo que j'ai vue : la carte « ⚔️ Débat terminé » du fil. */
@@ -649,7 +680,7 @@ async function noterEvenement(
   m: MaisonSalons,
   video: string,
   qui: { q: string; h: string; prenom: string; figurine: string | null },
-  corps: { sorte: "reaction"; reaction: string; t?: number } | { sorte: "mot"; texte: string } | { sorte: "geste"; geste: string; a: string; aPrenom: string },
+  corps: { sorte: "reaction"; reaction: string; t?: number } | { sorte: "mot"; texte: string } | { sorte: "geste"; geste: string; a: string; aPrenom: string } | { sorte: "duel"; duel: string; quoi: string },
   maintenant = Date.now(),
 ): Promise<void> {
   const id = `${maintenant}-${qui.q}-${randomBytes(3).toString("hex")}`;
@@ -739,6 +770,9 @@ async function laSalle(supabase: Supabase, moi: Habitant, m: MaisonSalons, video
     const x = ID_EVENEMENT.exec(id);
     return x && x[2] !== q && !cachesQ.has(x[2]);
   }).slice(-20);
+  // (⚔️ lot L2 : le duel en direct de la salle — sa dernière annonce, la mienne comprise ; celui qui arrive le voit aussi)
+  const annonceDuel = [...direct].reverse().find(({ id, f }) => f.sorte === "duel" && /^[a-z0-9]{12}$/.test(s(f.duel)) && !cachesQ.has(ID_EVENEMENT.exec(id)?.[2] ?? ""));
+  const duelDirect = annonceDuel && s(annonceDuel.f.quoi) !== "refuse" ? s(annonceDuel.f.duel) : undefined;
   const evenements: EvenementFil[] = lus.flatMap(({ id, f }): EvenementFil[] => {
     const base = { id, cle: s(f.q), prenom: s(f.prenom) || "Quelqu’un", figurine: typeof f.figurine === "string" ? f.figurine : null, proche: proches.has(s(f.h)), le: Number(f.le) || 0 };
     const r = reactionDuFil(f.reaction);
@@ -749,11 +783,12 @@ async function laSalle(supabase: Supabase, moi: Habitant, m: MaisonSalons, video
     // (🪪 lot FV7 : un geste vers quelqu'un de la salle — pas vers ceux qu'il ne veut plus voir)
     const g = gesteDuFil(f.geste);
     if (f.sorte === "geste" && g && s(f.a) && !cachesQ.has(s(f.a))) return [{ ...base, sorte: "geste", geste: g.cle, a: s(f.a), aPrenom: s(f.aPrenom) || "Quelqu’un", ...(s(f.a) === q ? { aMoi: true as const } : {}) }];
+    if (f.sorte === "duel" && /^[a-z0-9]{12}$/.test(s(f.duel))) return [{ ...base, sorte: "duel", duel: s(f.duel), quoi: s(f.quoi) }];
     return [];
   });
   // (🎮 lot FV9 : le jeu en cours dans la salle — pas celui de quelqu'un qu'il ne veut plus voir)
   const jeu = await jeuDuLieu(supabase, d, presentDansLaSalle(supabase, m, video), caches, maintenant, q).catch(() => null);
-  return { salle: { id: video, dedans: presents, regardent: nRegardent, moi: moiDedans, cle: q, evenements, maintenant, jeu, canal: canalDe(d) } };
+  return { salle: { id: video, dedans: presents, regardent: nRegardent, moi: moiDedans, cle: q, evenements, maintenant, jeu, canal: canalDe(d), ...(duelDirect ? { duelDirect } : {}) } };
 }
 
 // ═══ 🎮 LES JEUX DANS LA SALLE (lot FV9, 29 novembre 2026) ═══

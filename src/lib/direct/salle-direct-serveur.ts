@@ -18,7 +18,24 @@ type Supabase = ReturnType<typeof createAdminClient>;
 const s = (x: unknown) => (typeof x === "string" ? x.trim() : "");
 
 export type FicheDedans = { h?: string; prenom?: string; figurine?: string | null; depuis?: number; le?: number };
-export type FicheEvenement = { q?: string; h?: string; prenom?: string; figurine?: string | null; sorte?: string; reaction?: string; /** (🛋️ lot L1) la seconde de la vidéo d'une réaction */ t?: number; texte?: string; geste?: string; a?: string; aPrenom?: string; le?: number };
+export type FicheEvenement = {
+  q?: string;
+  h?: string;
+  prenom?: string;
+  figurine?: string | null;
+  sorte?: string;
+  reaction?: string;
+  /** (🛋️ lot L1) la seconde de la vidéo d'une réaction */
+  t?: number;
+  texte?: string;
+  geste?: string;
+  a?: string;
+  aPrenom?: string;
+  /** (⚔️ lot L2) un duel en direct dans la salle : lequel, et ce qui vient de s'y passer */
+  duel?: string;
+  quoi?: string;
+  le?: number;
+};
 export type Presences = { regardent: { q: string; ms: number }[]; dedans: { q: string; ms: number; fiche: FicheDedans }[] };
 
 const PRESENCE = "clik_salle_presence";

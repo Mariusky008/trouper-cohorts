@@ -91,7 +91,9 @@ import type { ExpressionVisage } from "@/lib/direct/visage-essai";
 import { CAMP_EN_PARTANT, CAMPS_REGLES, PHRASES_CAMPS, finDeLaVideo, type CampsVus } from "@/lib/direct/camps";
 import { DuelsDuCamp, PropositionDuel, SceneDuel } from "./duel-eclair";
 import { CarteDebat } from "./episode-duel";
-import { PHRASES_DUEL, duelDuLien, type DuelVu } from "@/lib/direct/duel-eclair";
+import { PHRASES_DUEL, duelDuLien, type CleMention, type CoteDuel, type DuelVu, type SalleDuel } from "@/lib/direct/duel-eclair";
+import { DefiDirect, SceneDirect, etapeIci } from "./duel-direct";
+import { DUEL_DIRECT, PHRASES_DUEL_DIRECT as PDD, seJoue } from "@/lib/direct/duel-direct";
 import { PANCARTE, PHRASES_PANCARTE, quandPlantee, type PancarteVue } from "@/lib/direct/pancarte";
 import { PHRASES_MOTS as PMOTS, type MotDeQuelquun } from "@/lib/direct/mots-video";
 
@@ -1207,6 +1209,91 @@ function Carte({
     else setNote(PHRASES_DUEL.eteint);
   }, [duelAOuvrir, d]);
   const majDuel = (x: DuelVu) => majDetails(c.id, (y) => ({ ...y, duels: [x, ...(y.duels ?? []).filter((z) => z.id !== x.id)] }));
+  // ⚔️ (lot L2, `duel-direct.ts`) le duel en direct de la salle : relu à chaque annonce (le canal de la salle), et toutes les
+  // 3 s pendant qu'il se joue ; sa scène prend la place des fauteuils. Un seul à la fois.
+  const ouverteRef = useRef(false);
+  const [live, setLive] = useState<{ id: string; duel: DuelVu | null; salle: SalleDuel | null; decalage: number } | null>(null);
+  const liveRef = useRef(live);
+  const [sceneFermee, setSceneFermee] = useState<string | null>(null);
+  const [horloge, setHorloge] = useState(0);
+  const relireBientot = useRef(0);
+  useEffect(() => () => window.clearTimeout(relireBientot.current), []);
+  const poserLive = useCallback((x: typeof live) => {
+    liveRef.current = x;
+    setLive(x);
+  }, []);
+  const prendreDuel = useCallback(
+    (duel: DuelVu) => {
+      if (!duel.direct) return;
+      const l = liveRef.current;
+      poserLive({ id: duel.id, duel, salle: l?.id === duel.id ? l.salle : null, decalage: duel.direct.maintenant - Date.now() });
+    },
+    [poserLive],
+  );
+  const relireDuel = useCallback(
+    async (id: string) => {
+      // (la salle ouverte sous ses yeux, ou s'il y joue : il compte parmi ceux qui ont regardé le duel ; sinon, il le lit seulement)
+      const l0 = liveRef.current;
+      const regarde = ouverteRef.current || Boolean(l0?.duel && (l0.duel.a.moi || l0.duel.b?.moi));
+      const r = await appeler<{ duel?: DuelVu; salle?: SalleDuel }>(ROUTE, { action: "duel-direct", id: c.id, duel: id, regarde });
+      const avant = liveRef.current;
+      if (avant?.id !== id) return;
+      if (!r.ok || !r.j.duel) {
+        if (r.j.error) poserLive(null);
+        return;
+      }
+      const duel = r.j.duel;
+      majDetails(c.id, (y) => ({ ...y, duels: [duel, ...(y.duels ?? []).filter((z) => z.id !== duel.id)] }));
+      if (!duel.direct) {
+        // (plus en direct : refusé, ou un temps passé sans réponse — il continue à distance, comme un duel éclair)
+        const etait = avant.duel ? etapeIci(avant.duel, Date.now() + avant.decalage) : null;
+        if (avant.duel && (etait?.etape !== "defi" || duel.a.moi)) setNote(duel.etat === "eteint" ? PDD.eteint : PDD.continueADistance);
+        poserLive(null);
+        return;
+      }
+      poserLive({ id, duel, salle: r.j.salle ?? avant.salle, decalage: duel.direct.maintenant - Date.now() });
+    },
+    [c.id, majDetails, poserLive],
+  );
+  const suivreDuel = useCallback(
+    (id: string) => {
+      const l = liveRef.current;
+      if (l && l.id !== id && l.duel && seJoue(etapeIci(l.duel, Date.now() + l.decalage))) return;
+      if (!l || l.id !== id) poserLive({ id, duel: null, salle: null, decalage: 0 });
+      window.clearTimeout(relireBientot.current);
+      relireBientot.current = window.setTimeout(() => void relireDuel(id), 400);
+    },
+    [poserLive, relireDuel],
+  );
+  // (l'horloge du duel, pour passer d'une étape à l'autre ; elle s'arrête quand les mentions ne se donnent plus)
+  const avecDuel = Boolean(live?.duel);
+  const idDuLive = live?.id;
+  useEffect(() => {
+    if (!avecDuel) return;
+    let id = 0;
+    const tic = () => {
+      const t = Date.now();
+      setHorloge(t);
+      const l = liveRef.current;
+      const ph = l?.duel ? etapeIci(l.duel, t + l.decalage) : null;
+      if (ph?.etape === "verdict" && l && t + l.decalage > ph.fin + 5_000) window.clearInterval(id);
+    };
+    const t0 = window.setTimeout(tic, 0);
+    id = window.setInterval(tic, 500);
+    return () => {
+      window.clearTimeout(t0);
+      window.clearInterval(id);
+    };
+  }, [avecDuel, idDuLive]);
+  // (rechargé en plein duel, ou le lien d'une notification : mon duel en direct reprend)
+  const monDuelEnDirect = d?.duels?.find((x) => x.direct && x.direct.etape !== "verdict" && (x.a.moi || x.b?.moi))?.id;
+  useEffect(() => {
+    if (monDuelEnDirect) suivreDuel(monDuelEnDirect);
+  }, [monDuelEnDirect, suivreDuel]);
+  const duelDeLaSalle = salle?.duelDirect;
+  useEffect(() => {
+    if (duelDeLaSalle) suivreDuel(duelDeLaSalle);
+  }, [duelDeLaSalle, suivreDuel]);
   // 🛋️ (les habitués du salon, 3 décembre 2026) celui qui me répond, sa fiche ; au plus une réplique toutes les 8 s
   const [habitueParle, setHabitueParle] = useState<{ k: Habitue["k"]; texte: string; e: ExpressionVisage; n: number } | null>(null);
   const [ficheHabitue, setFicheHabitue] = useState<Habitue | null>(null);
@@ -1324,7 +1411,6 @@ function Carte({
   // 🛋️ (lot L1, la salle vivante — `lib/direct/salle-vivante.ts`) les réactions vues (la mienne comprise), le grand moment
   // d'un autre, la salle qui se tourne vers lui, le fil de lumière, les annonces, « ça divise », les arrivées
   const vues = useRef<ReactionVue[]>([]);
-  const ouverteRef = useRef(false);
   const [sceneAutre, setSceneAutre] = useState<SceneAutre | null>(null);
   const finScene = useRef(0);
   const derniereScene = useRef(0);
@@ -1499,6 +1585,11 @@ function Carte({
   useEffect(() => {
     ecouterSalle(c.id, (evenements) => {
       for (const e of evenements) {
+        // (⚔️ lot L2 : un duel en direct dans la salle — on le relit tout de suite)
+        if (e.sorte === "duel") {
+          suivreDuel(e.duel);
+          continue;
+        }
         if (e.sorte === "reaction") {
           const em = reactionDuFil(e.reaction)?.e;
           if (!em) continue;
@@ -1525,7 +1616,7 @@ function Carte({
       }
     });
     return () => ecouterSalle(c.id, null);
-  }, [c.id, ecouterSalle, pop, dire, majDetails, montrerGeste, montrerTete, voirReaction]);
+  }, [c.id, ecouterSalle, pop, dire, majDetails, montrerGeste, montrerTete, voirReaction, suivreDuel]);
 
   const reagir = async (cle: string) => {
     if (invite) return invite();
@@ -1671,6 +1762,32 @@ function Carte({
   // dépliée, elle prend tout l'écran avec la vidéo ; replier (glisser vers le bas, « Replier ») ramène au fil
   const dedans = Boolean(salle?.moi);
   const ouverte = deplie && dedans && plein;
+  // ⚔️ (lot L2) le duel en direct : relu toutes les 3 s pendant qu'il se joue (la salle ouverte, ou si j'y joue), puis le
+  // temps des mentions ; sa scène prend la place des fauteuils
+  const liveId = live?.id;
+  const joueurLive = Boolean(live?.duel && (live.duel.a.moi || live.duel.b?.moi));
+  useEffect(() => {
+    if (!liveId || !(ouverte || joueurLive)) return;
+    let fini = false;
+    let minuteur = 0;
+    const suite = () => {
+      const l = liveRef.current;
+      if (fini || !l || l.id !== liveId) return;
+      const ph = l.duel ? etapeIci(l.duel, Date.now() + l.decalage) : null;
+      if (ph?.etape === "verdict" && Date.now() + l.decalage > ph.fin + 5_000) return;
+      void relireDuel(liveId).finally(() => {
+        if (!fini) minuteur = window.setTimeout(suite, ph?.etape === "verdict" ? DUEL_DIRECT.relireVerdictMs : DUEL_DIRECT.relireMs);
+      });
+    };
+    // (la salle vient de s'ouvrir : on relit tout de suite)
+    minuteur = window.setTimeout(suite, 300);
+    return () => {
+      fini = true;
+      window.clearTimeout(minuteur);
+    };
+  }, [liveId, ouverte, joueurLive, relireDuel]);
+  const phLive = live?.duel && horloge ? etapeIci(live.duel, horloge + live.decalage) : null;
+  const sceneDirecte = Boolean(ouverte && salle && live?.duel && phLive && phLive.etape !== "defi" && sceneFermee !== live.id);
   useEffect(() => {
     ouverteRef.current = ouverte;
     if (ouverte) return;
@@ -1867,6 +1984,12 @@ function Carte({
     if (!r.ok || !r.j.duel) return r.j.error ?? P.panne;
     majDuel(r.j.duel);
     setFiche(null);
+    // (⚔️ lot L2 : les deux sont dans la salle — le défi y arrive, 20 s pour accepter)
+    if (r.j.duel.direct) {
+      setSceneFermee(null);
+      prendreDuel(r.j.duel);
+      return null;
+    }
     setNote(PHRASES_DUEL.envoye(x.prenom));
     setDuelVue({ sorte: "scene", id: r.j.duel.id });
     return null;
@@ -1912,6 +2035,54 @@ function Carte({
     scene()?.style.removeProperty("transform");
     if (g && g.dy > 90) replier();
   };
+  // ⚔️ (lot L2) les gestes du duel en direct
+  const accepterDirect = async (): Promise<string | null> => {
+    const l = liveRef.current;
+    if (!l?.duel) return null;
+    const r = await appeler<{ duel?: DuelVu }>(ROUTE, { action: "duel-accepter", id: c.id, duel: l.id });
+    if (!r.ok || !r.j.duel) return r.j.error ?? P.panne;
+    majDuel(r.j.duel);
+    setSceneFermee(null);
+    prendreDuel(r.j.duel);
+    if (!ouverte) void basculer();
+    return null;
+  };
+  const declinerDirect = () => {
+    const l = liveRef.current;
+    if (!l) return;
+    poserLive(null);
+    setNote(PHRASES_DUEL.decline);
+    void appeler(ROUTE, { action: "duel-decliner", id: c.id, duel: l.id });
+  };
+  const jouerDirect = async (corps: Record<string, unknown>): Promise<string | null> => {
+    const l = liveRef.current;
+    if (!l) return null;
+    const r = await appeler<{ duel?: DuelVu }>(ROUTE, { action: "duel-jouer", id: c.id, duel: l.id, ...corps });
+    if (!r.ok || !r.j.duel) return r.j.error ?? P.panne;
+    majDuel(r.j.duel);
+    prendreDuel(r.j.duel);
+    return null;
+  };
+  const bougerDirect = async (corps: { cote: CoteDuel } | { coeur: CoteDuel } | { mention: CleMention; pour: CoteDuel }): Promise<string | null> => {
+    const l = liveRef.current;
+    if (!l) return null;
+    const r = await appeler<{ salle?: SalleDuel }>(ROUTE, { action: "duel-bouger", id: c.id, duel: l.id, ...corps });
+    const nouvelle = r.j.salle;
+    if (!r.ok || !nouvelle) return r.j.error ?? P.panne;
+    const x = liveRef.current;
+    if (x?.id === l.id) poserLive({ ...x, salle: nouvelle });
+    return null;
+  };
+  const accordDirect = async (oui: boolean): Promise<string | null> => {
+    const l = liveRef.current;
+    if (!l) return null;
+    const r = await appeler<{ duel?: DuelVu }>(ROUTE, { action: "duel-accord", id: c.id, duel: l.id, oui });
+    if (!r.ok || !r.j.duel) return r.j.error ?? P.panne;
+    majDuel(r.j.duel);
+    prendreDuel(r.j.duel);
+    return null;
+  };
+
   // (la rangée : ceux qui ont réagi, toi d'abord si tu as réagi)
   const avecToi = Boolean(maReaction || d?.miennes.length);
   const monEmoji = maReaction ?? (d?.miennes.length ? reactionDuFil(d.miennes[d.miennes.length - 1].cle)?.e : undefined);
@@ -1922,7 +2093,7 @@ function Carte({
   return (
     <article
       ref={art}
-      className={`fv-carte${c.hauteur ? " haute" : ""}${ouverte ? " pleine" : ""}`}
+      className={`fv-carte${c.hauteur ? " haute" : ""}${ouverte ? " pleine" : ""}${sceneDirecte ? " duel-direct" : ""}`}
       data-video={c.id}
       data-theme={c.theme}
       data-raison={c.raison.sorte}
@@ -1994,6 +2165,14 @@ function Carte({
                     duels={d.duels ?? []}
                     onRegarder={(id) => {
                       setEcranCamps(false);
+                      // (⚔️ lot L2 : un duel qui se joue en direct se regarde dans la salle)
+                      const x = d.duels?.find((y) => y.id === id);
+                      if (x?.direct && x.direct.etape !== "verdict") {
+                        setSceneFermee(null);
+                        suivreDuel(id);
+                        if (!ouverte) void basculer();
+                        return;
+                      }
                       setDuelVue({ sorte: "scene", id });
                     }}
                     onLancer={() => setDuelVue({ sorte: "proposition" })}
@@ -2136,10 +2315,18 @@ function Carte({
           onClick={() => void basculer()}
         >
           <span>{ouverte ? P.replier : dedans ? P.laSalle : P.entrer}</span>
-          {!ouverte && direct > 0 && (
-            <small className="fv-direct" data-en-direct>
-              {P.dedans(direct)}
+          {/* (⚔️ lot L2 : un duel se joue en direct dans la salle) */}
+          {!ouverte && seJoue(phLive) ? (
+            <small className="fv-direct" data-duel-en-direct aria-label={PDD.enDirectAria}>
+              {PDD.enDirect}
             </small>
+          ) : (
+            !ouverte &&
+            direct > 0 && (
+              <small className="fv-direct" data-en-direct>
+                {P.dedans(direct)}
+              </small>
+            )
           )}
         </button>
       </div>
@@ -2186,7 +2373,25 @@ function Carte({
       </button>
       )}
 
-      {ouverte && salle && (
+      {/* ⚔️ (lot L2) le duel en direct : le face-à-face prend la place des fauteuils */}
+      {sceneDirecte && live?.duel && (
+        <SceneDirect
+          duel={live.duel}
+          salle={live.salle}
+          decalage={live.decalage}
+          duree={c.duree}
+          seconde={() => secondeDeLApercu(c.id) ?? dernier.current ?? 0}
+          onJouer={jouerDirect}
+          onBouger={bougerDirect}
+          onReagir={(cle) => void reagir(cle)}
+          onRejouer={(t) => void allerALaSecondeDeLApercu(c.id, t)}
+          onFiche={(q, prenom, figurine) => setFiche({ cle: q, prenom, figurine, la: true, quand: "", proche: false })}
+          onAccord={accordDirect}
+          onFermer={() => setSceneFermee(live.id)}
+        />
+      )}
+      {live?.duel && phLive?.etape === "defi" && (ouverte || live.duel.a.moi || live.duel.b?.moi) && <DefiDirect duel={live.duel} decalage={live.decalage} onAccepter={accepterDirect} onDecliner={declinerDirect} />}
+      {ouverte && salle && !sceneDirecte && (
         <Gradin
           salle={salle}
           d={d}
@@ -2341,8 +2546,15 @@ function Carte({
           onFermer={() => setDuelVue(null)}
           onLance={(x, n) => {
             majDuel(x);
-            setNote(n);
             setEcranCamps(false);
+            // (⚔️ lot L2 : l'adversaire est dans la salle — le défi y arrive, 20 s pour accepter)
+            if (x.direct) {
+              setDuelVue(null);
+              setSceneFermee(null);
+              prendreDuel(x);
+              return;
+            }
+            setNote(n);
             setDuelVue({ sorte: "scene", id: x.id });
           }}
         />,

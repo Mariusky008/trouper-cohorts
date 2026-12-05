@@ -10,6 +10,7 @@
 import { MENTIONS_DUEL, dansLePartage, type CoteDuel, type DuelVu, type SalleDuel } from "@/lib/direct/duel-eclair";
 import { PHRASES_EPISODE as P, debutDuPlan, ouEnEst, plansDeLEpisode, titreDeLEpisode, type PlanEpisode } from "@/lib/direct/episode-duel";
 import { minuteFrise } from "@/lib/direct/frise";
+import { PHRASES_DUEL_DIRECT as PDD } from "@/lib/direct/duel-direct";
 
 const L = 720;
 const H = 1280;
@@ -284,7 +285,7 @@ export function dessiner(c: CanvasRenderingContext2D, duel: DuelVu, salle: Salle
   } else if (plan.cle === "verdict") {
     const r = salle.resultat;
     if (!r) return;
-    texteCentre(c, P.verdict.toUpperCase(), 300, { taille: 28, couleur: AMBRE, poids: 700 });
+    texteCentre(c, (duel.direct ? PDD.verdictDirect : P.verdict).toUpperCase(), 300, { taille: 28, couleur: AMBRE, poids: 700 });
     texteCentre(c, r.bascule === "egal" ? P.egal : P.basculeChez(joueur(r.bascule).prenom), 430, { taille: 72, poids: 900, haut: true });
     r.mentions.forEach((x, k) => {
       const m = MENTIONS_DUEL.find((y) => y.cle === x.cle)!;

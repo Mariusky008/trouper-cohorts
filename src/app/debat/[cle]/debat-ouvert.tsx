@@ -11,6 +11,7 @@ import { PHRASES_DUEL as P, type CoteDuel, type SpectateurDuel } from "@/lib/dir
 import { PHRASES_EPISODE as PE, dureeDeLEpisode, plansDeLEpisode } from "@/lib/direct/episode-duel";
 import type { DebatPublic } from "@/lib/direct/duel-eclair-serveur";
 import { EpisodeDuel } from "@/app/collection/episode-duel";
+import { PHRASES_DUEL_DIRECT as PDD } from "@/lib/direct/duel-direct";
 
 function Tetes({ l }: { l: SpectateurDuel[] }) {
   return (
@@ -75,7 +76,7 @@ export function DebatOuvert({ cle, depart, habitant }: { cle: string; depart: De
       {d.mienne ? (
         <div className="db-assis" data-assis>
           <b>{P.assis(prenom(d.mienne))}</b>
-          <small>{habitant ? P.apresCoup : P.visage}</small>
+          <small>{habitant ? (d.duel.direct ? PDD.apresCoup : P.apresCoup) : P.visage}</small>
         </div>
       ) : (
         <p className="db-doux">{P.sansCompte}</p>
