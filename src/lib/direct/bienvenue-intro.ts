@@ -131,6 +131,16 @@ export const PHRASES_INTRO = {
     ["📺", "Télé"],
   ] as const,
   ecrisBande: "Écris à ta bande…",
+  // (🎬 5 décembre 2026, le propriétaire : qui arrive une heure après doit pouvoir lire tout ce qui s'est dit) l'historique
+  // écrit, sous le salon : ce qui s'est dit avant ton passage, le repère, puis ce qui arrive pendant que tu regardes
+  avant: (b: string, lui: string) => [
+    [b, "hier 22:14", "Le duel d'hier soir 😂😂"],
+    [lui, "hier 22:16", "C'était un piège, je maintiens 😏"],
+  ],
+  nouveauDepuis: "Nouveau depuis ton passage",
+  filVideo: "🎭 sa vidéo · « Café samedi ? ☕ »",
+  filMeme: "🖼️ un mème · « J'avais raison 😏 »",
+  maintenantCourt: "à l'instant",
   generique: ["Le blagueur", "Toujours cash", "Le fou rire", "A toujours raison 😏", "La nouvelle de la bande"],
   toiGenerique: "TOI",
   laBande: "LA BANDE",

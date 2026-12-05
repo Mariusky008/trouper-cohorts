@@ -140,15 +140,15 @@ function plan(): [number, (e: Etat) => Partial<Etat>][] {
     [E.bande + 1100, doigt(null)],
     ...suite(E.bande, [
       [1200, "c1"],
-      [1900, "c2"],
-      [2600, "c3"],
-      [3400, "gen"],
-      [3400, "g1"],
-      [3850, "g2"],
-      [4300, "g3"],
-      [4750, "g4"],
-      [5200, "g5"],
-      [5650, "titre"],
+      [1850, "c2"],
+      [2500, "c3"],
+      [3700, "gen"],
+      [3700, "g1"],
+      [4100, "g2"],
+      [4500, "g3"],
+      [4900, "g4"],
+      [5300, "g5"],
+      [5700, "titre"],
     ]),
     // 6 · au café, en vrai ; « Crée ta figurine »
     [E.cafe, temps(5)],
@@ -1041,9 +1041,9 @@ export function Intro({ demo, onFini, onCreer }: { demo: DemoBienvenue | null; o
                         [d, 338, "sourire,c2:rire"],
                       ] as const
                     ).map(([f, x, e]) => (
-                      <span key={f.id} className="assis" style={{ left: x - Math.round((124 * f.ratio) / 2) }}>
+                      <span key={f.id} className="assis" style={{ left: x - Math.round((100 * f.ratio) / 2) }}>
                         {f === d && <span className={`dit5${vu("c2")}`}>{P.grave}</span>}
-                        <FigDemo f={f} h={124} e={xp(e, a)} />
+                        <FigDemo f={f} h={100} e={xp(e, a)} />
                         <small>{nomDe(f)}</small>
                       </span>
                     ))}
@@ -1087,6 +1087,31 @@ export function Intro({ demo, onFini, onCreer }: { demo: DemoBienvenue | null; o
                         <span className="geste g3">🙌</span>
                       </>
                     )}
+                  </div>
+                  <div className="fil5" data-historique-demo>
+                    {P.avant(b.prenom, lui.prenom).map(([qui, quand, quoi]) => (
+                      <div key={quand} className="ligne5">
+                        <Rond f={qui === b.prenom ? b : lui} t={22} e="sourire" />
+                        <span>
+                          <b>{qui}</b> {quoi} <small>{quand}</small>
+                        </span>
+                      </div>
+                    ))}
+                    <div className="depuis5">{P.nouveauDepuis}</div>
+                    {(
+                      [
+                        [c, "c1", P.filVideo],
+                        [d, "c2", P.grave],
+                        [elle, "c3", P.filMeme],
+                      ] as const
+                    ).map(([f, k, quoi]) => (
+                      <div key={k} className={`ligne5 neuve${vu(k)}`}>
+                        <Rond f={f} t={22} e="rire" />
+                        <span>
+                          <b>{nomDe(f)}</b> {quoi} <small>{P.maintenantCourt}</small>
+                        </span>
+                      </div>
+                    ))}
                   </div>
                   <div className="outils">
                     {P.outils.map(([e, n], i) => (
@@ -1600,13 +1625,13 @@ const STYLES_INTRO = `
 .fE.chat .chat5{transform:none}
 .fE .chat5 header{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;padding-bottom:10px;border-bottom:1px solid rgba(255,196,140,.16)}
 .fE .chat5 header small{display:block;font-size:11px;color:#CDB8A4;font-weight:600}
-.fE .piece{position:absolute;left:10px;right:10px;top:66px;height:428px;border-radius:22px;overflow:hidden;background:radial-gradient(70% 45% at 50% 100%,rgba(255,170,90,.28),transparent 70%),radial-gradient(40% 30% at 86% 14%,rgba(255,214,150,.25),transparent 70%),linear-gradient(180deg,#3a2430,#24161a 62%,#1a1012);border:1px solid rgba(255,196,140,.16)}
+.fE .piece{position:absolute;left:10px;right:10px;top:66px;height:268px;border-radius:22px;overflow:hidden;background:radial-gradient(70% 45% at 50% 100%,rgba(255,170,90,.28),transparent 70%),radial-gradient(40% 30% at 86% 14%,rgba(255,214,150,.25),transparent 70%),linear-gradient(180deg,#3a2430,#24161a 62%,#1a1012);border:1px solid rgba(255,196,140,.16)}
 .fE .vitre{position:absolute;left:18px;top:20px;width:92px;height:72px;border-radius:6px;border:4px solid #5a3a2a;background:radial-gradient(circle at 74% 30%,#fff6d8 0 7px,transparent 8px),linear-gradient(180deg,#1b2a4a,#3a2a5a)}
 .fE .vitre::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#5a3a2a}
 .fE .tapis{position:absolute;left:8%;right:8%;bottom:10px;height:46px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,46,154,.28),transparent)}
 .fE .assis{position:absolute;bottom:22px;transform-origin:50% 100%}
 .fE .assis small{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);font-size:10.5px;font-weight:800;color:#CDB8A4;white-space:nowrap}
-.fE .vbulle{position:absolute;left:150px;top:18px;width:176px;height:240px;border-radius:18px;overflow:hidden;border:3px solid #fff;box-shadow:0 18px 40px -12px #000;background:#000;transform:translateY(90px) scale(.3);transform-origin:75% 100%;opacity:0;transition:all .45s cubic-bezier(.3,1.5,.5,1);z-index:5}
+.fE .vbulle{position:absolute;right:8px;top:8px;scale:.64;transform-origin:100% 0;width:176px;height:240px;border-radius:18px;overflow:hidden;border:3px solid #fff;box-shadow:0 18px 40px -12px #000;background:#000;transform:translateY(90px) scale(.3);transform-origin:75% 100%;opacity:0;transition:all .45s cubic-bezier(.3,1.5,.5,1);z-index:5}
 .fE.c1 .vbulle{transform:none;opacity:1}
 .fE .vbulle .decor{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover}
 .fE .vbulle .fvid{position:absolute;left:50%;bottom:-36px;translate:-50% 0;transform-origin:50% 100%;animation:bi-cause .32s ease-in-out infinite alternate}
@@ -1617,21 +1642,31 @@ const STYLES_INTRO = `
 @keyframes bi-ond{50%{height:100%}}
 .fE .vbulle .sous{position:absolute;left:6px;right:6px;bottom:8px;text-align:center;font-size:14px;font-weight:900;line-height:1.15;text-shadow:0 2px 8px #000}
 .fE .vbulle .sous small{font-size:10.5px;font-weight:700}
-.fE .geste{position:absolute;left:330px;top:330px;font-size:32px;z-index:7;animation:bi-geste .9s cubic-bezier(.4,.1,.3,1) both}
+.fE .geste{position:absolute;left:300px;top:200px;font-size:32px;z-index:7;animation:bi-geste .9s cubic-bezier(.4,.1,.3,1) both}
 .fE .geste.g2{animation-delay:.15s}.fE .geste.g3{animation-delay:.3s}
 @keyframes bi-geste{0%{opacity:0;transform:translate(0,0) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate(-90px,-210px) scale(1.4) rotate(-15deg)}}
 .fE .dit5{position:absolute;right:14px;bottom:calc(100% + 4px);white-space:nowrap;padding:5px 10px;border-radius:14px 14px 4px 14px;background:#FFF4E6;color:#2a1a10;font-size:12.5px;font-weight:800;opacity:0;transform:scale(.3);transform-origin:100% 100%;transition:all .3s cubic-bezier(.3,1.7,.5,1);z-index:6}
 .fE .dit5.vu{opacity:1;transform:none}
-.fE .meme{position:absolute;left:12px;top:104px;width:134px;border-radius:12px;overflow:hidden;background:#000;border:3px solid #fff;box-shadow:0 14px 30px -10px #000;transform:scale(.3) rotate(-12deg);transform-origin:20% 100%;opacity:0;transition:all .45s cubic-bezier(.3,1.6,.5,1);z-index:5}
+.fE .meme{position:absolute;left:10px;top:8px;scale:.72;transform-origin:0 0;width:134px;border-radius:12px;overflow:hidden;background:#000;border:3px solid #fff;box-shadow:0 14px 30px -10px #000;transform:scale(.3) rotate(-12deg);transform-origin:20% 100%;opacity:0;transition:all .45s cubic-bezier(.3,1.6,.5,1);z-index:5}
 .fE.c3 .meme{transform:rotate(-4deg);opacity:1}
 .fE .meme .img{position:relative;height:128px;display:flex;align-items:center;justify-content:center;background:radial-gradient(60% 60% at 50% 45%,#ffb24a,#6b2f0b)}
 .fE .meme b{position:absolute;left:0;right:0;text-align:center;font-weight:400;font-size:21px;line-height:1;color:#fff;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;z-index:2}
 .fE .meme b.h{top:5px}.fE .meme b.b{bottom:5px}
-.fE .outils{position:absolute;left:12px;right:12px;top:512px;display:flex;gap:6px}
+.fE .fil5{position:absolute;left:12px;right:12px;top:342px;height:206px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;overflow:hidden;font-size:12px;line-height:1.25;-webkit-mask-image:linear-gradient(180deg,transparent,#000 22px);mask-image:linear-gradient(180deg,transparent,#000 22px)}
+.fE .ligne5{display:flex;align-items:center;gap:8px;flex:none}
+.fE .ligne5>span{padding:4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:4px 14px 14px 14px;background:#1f1714;border:1px solid rgba(255,196,140,.12);color:#FFF4E6;font-weight:600}
+.fE .ligne5 b{font-weight:800}.fE .ligne5 small{font-size:10px;color:#8c7766;font-weight:600}
+.fE .ligne5.neuve{display:none}
+.fE .ligne5.neuve.vu{display:flex;animation:bi-ligne .35s cubic-bezier(.3,1.4,.5,1)}
+.fE .ligne5.neuve>span{border-color:rgba(255,46,154,.45)}
+@keyframes bi-ligne{from{opacity:0;transform:translateY(12px)}}
+.fE .depuis5{flex:none;display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:800;color:#FF2E9A;text-transform:uppercase;letter-spacing:.04em}
+.fE .depuis5::before,.fE .depuis5::after{content:"";flex:1;height:1px;background:rgba(255,46,154,.5)}
+.fE .outils{position:absolute;left:12px;right:12px;top:560px;display:flex;gap:6px}
 .fE .outils span{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:14px;background:#1f1714;border:1px solid rgba(255,196,140,.16);font-size:10.5px;font-weight:800;color:#CDB8A4;transition:all .25s}
 .fE .outils b{font-size:20px}
 .fE .outils span.vu{border-color:#FF2E9A;color:#FFF4E6;background:rgba(255,46,154,.2);transform:translateY(-3px)}
-.fE .ecris5{position:absolute;left:12px;right:12px;top:592px;height:40px;border-radius:999px;background:#1a1310;border:1px solid rgba(255,196,140,.16);font-size:12.5px;color:#8c7766;display:flex;align-items:center;padding:0 14px}
+.fE .ecris5{position:absolute;left:12px;right:12px;top:638px;height:40px;border-radius:999px;background:#1a1310;border:1px solid rgba(255,196,140,.16);font-size:12.5px;color:#8c7766;display:flex;align-items:center;padding:0 14px}
 .fE .gen{inset:0;z-index:7;display:none;background:#120c09}
 .fE.gen .gen{display:block}
 .fE .pan{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;background:var(--bgp);overflow:hidden}
