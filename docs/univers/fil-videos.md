@@ -728,7 +728,8 @@ modèle de la bienvenue en 40 s. La logique, sans écran : `lib/direct/salle-viv
 **Ce qui change** :
 - **dans le fil** : quand quelqu'un de la salle réagit, sa tête saute dans la rangée, avec son émoji ;
 - **les places libres** : un vrai fauteuil vide (plus de pointillés), « ＋ Inviter » sur la première (le lien de la vidéo, par
-  le partage du téléphone, sinon copié) ; en haut à droite, « 🛋️ 4 ici · 1 place libre » — de vraies personnes, soi compris ;
+  le partage du téléphone, sinon copié — depuis le 5 décembre, il ouvre la vidéo et sa salle, `?salle=<vidéo>`, au lieu de
+  sa discussion : section 22) ; en haut à droite, « 🛋️ 4 ici · 1 place libre » — de vraies personnes, soi compris ;
   jamais les habitués ni ceux d'avant ;
 - **une arrivée se voit** : « 👋 Aurelia vient d'entrer dans la salle », sa figurine se pose dans son fauteuil (pas à la
   première ouverture de la salle : seulement ceux qui arrivent ensuite) ;
@@ -808,6 +809,13 @@ finit au verdict) — `phaseDirect` l'emporte sur l'heure dans `etatDuel`, `vote
 duel, ce sont **ceux qui l'ont regardé** (leur place dans sa salle, écrite à leur première lecture) : de leur côté, sinon
 celui de leur camp, sinon au milieu (ils ne comptent pas). Elle se relit toutes les 2 s pendant le duel (15 s sinon). Les
 textes « 21 h » de l'épisode, de la carte du lendemain et de la page du débat disent « en direct » pour un duel joué en direct.
+
+**Validé par le propriétaire le 5 décembre** (« Partons sur mes choix faits seuls », puis « Ok ») : le duel en direct à
+toute heure ; seuls ceux qui ont la salle ouverte comptent ; la voix passe une fois dite (pas de son en direct). Et **les
+potes qu'un joueur appelle votent dans « Et tes potes ? »** (lot L3), jamais dans le verdict du salon. « ＋ Inviter »
+ouvre maintenant la vidéo et sa salle (`lienSalle` : `/collection?salle=<vidéo>#decouvrir` ; la salle s'ouvre toute seule à
+l'arrivée, sauf pour un visiteur sans figurine) : celui qui le suit pendant un duel en devient un spectateur comme les
+autres.
 
 **Le direct** : chaque geste du duel (le défi, l'acceptation, un tour, une traversée, un ❤️, le refus) est noté dans la salle
 de la vidéo (`clik_salle_evenements`, sorte « duel ») ; ceux qui y sont relisent le duel tout de suite (le canal de la salle,

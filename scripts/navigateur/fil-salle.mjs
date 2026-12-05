@@ -173,7 +173,7 @@ ok(/^🛋️ 2 ici/.test(await carte.locator("[data-places]").innerText()), `« 
 if ((await carte.locator("[data-siege-vide]").count()) > 0) {
   ok((await carte.locator("[data-inviter]").count()) === 1 && (await carte.locator("[data-siege-vide] .fv-fauteuil").first().evaluate((el) => getComputedStyle(el).borderStyle)) !== "dashed", "une place libre : un vrai fauteuil vide (plus de pointillés), et « ＋ Inviter » sur la première");
   await carte.locator("[data-inviter]").click();
-  ok(await attendre(async () => /Lien copié|discussion\?video=/.test(await carte.locator("[data-note]").innerText().catch(() => "")), 4000), "« ＋ Inviter » : le lien de la vidéo, à envoyer");
+  ok(await attendre(async () => /Lien copié|collection\?salle=/.test(await carte.locator("[data-note]").innerText().catch(() => "")), 4000), "« ＋ Inviter » : le lien de la vidéo et de sa salle, à envoyer");
 }
 ok(await attendre(async () => (await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), 5000), "Hugo la voit entrer dans la salle");
 // (🚪 lot FV5, le propriétaire : « la salle s'ouvre mais se referme parfois au bout de 1 ou 2 secondes » — une réponse partie
@@ -342,6 +342,28 @@ await o.screenshot({ path: `${D}/fil-salle-6-ordinateur-salle.png` });
 await o.keyboard.press("Escape");
 ok(await attendre(async () => (await o.locator("[data-fil-videos]").getAttribute("data-plein")) === null), "… Échap : retour au fil");
 await ordi.close();
+
+// ═══ 🔗 LE LIEN DE « ＋ INVITER » : SAM ARRIVE DIRECTEMENT DANS LA SALLE ═══
+const tel = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, userAgent: IPHONE, isMobile: true, hasTouch: true });
+await tel.addCookies([{ name: "clikme_habitant", value: SAM.jeton, url: BASE }]);
+await tel.route(/^https:\/\/i\.ytimg\.com\//, (r) => r.fulfill({ status: 200, contentType: "image/png", body: PNG }));
+await tel.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: FAUX_YT }));
+await tel.addInitScript(() => {
+  try {
+    window.localStorage.setItem("clikme-tuto-bienvenue", "1");
+  } catch {
+    /* rien */
+  }
+});
+const s = await tel.newPage();
+s.on("pageerror", (e) => erreurs.push(String(e)));
+await s.goto(`${BASE}/collection?salle=${V}#decouvrir`, { waitUntil: "domcontentloaded" });
+await fermerPablito(s, "#o-decouvrir");
+const carteS = s.locator(`[data-fil-videos] article[data-video="${V}"]`);
+ok(await attendre(async () => (await carteS.locator("[data-gradin]").count()) === 1 && (await s.locator("[data-fil-videos]").getAttribute("data-plein")) === V, 45000), "🔗 le lien de « ＋ Inviter » : Sam arrive sur la vidéo, sa salle ouverte");
+ok(!(await s.evaluate(() => window.location.search)).includes("salle="), "… l'adresse est nettoyée");
+await s.screenshot({ path: `${D}/fil-salle-7-lien-inviter.png` });
+await tel.close();
 
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.slice(0, 3).join(" | ")})` : ""}`);
 await b.close();

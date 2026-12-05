@@ -66,6 +66,11 @@ ok(P.pasDAccord(["Fabiano"]) === "Fabiano n’est pas d’accord avec toi" && P.
 const tout = JSON.stringify(Object.values(P).map((v) => (typeof v === "function" ? v.toString() : v)));
 ok(!/exemple/i.test(tout), "jamais le mot interdit");
 
+// 🔗 le lien de « ＋ Inviter » : la vidéo et sa salle (plus sa discussion)
+const L = S;
+ok(L.lienSalle("dQw4w9WgXcQ") === "/collection?salle=dQw4w9WgXcQ#decouvrir", "« ＋ Inviter » : la vidéo et sa salle");
+ok(L.salleDuLien("dQw4w9WgXcQ") === "dQw4w9WgXcQ" && L.salleDuLien("x") === null && L.salleDuLien(null) === null && L.salleDuLien("dQw4w9WgXcQ/../a") === null, "`?salle=` : une vidéo, sinon rien");
+
 if (echecs) {
   console.log(`\n${echecs} échec(s)`);
   process.exit(1);
