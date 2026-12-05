@@ -111,5 +111,27 @@ const toutes = Object.values(P).map((v) => (typeof v === "function" ? v("Léa", 
 ok(!/exemple/i.test(toutes), "jamais le mot « exemple »");
 ok(!/\d+ (votes?|personnes?)/.test(toutes), "jamais un chiffre de vote ni de cœurs");
 
+// ═══ ⚔️ LA SCÈNE DU DUEL À DISTANCE (lot L2, suite) — `src/lib/direct/duel-distance.ts` ═══
+const Z = charger("src/lib/direct/duel-distance.ts");
+const pb = pancarte("b", 1);
+const va = voix("a", 2, 8);
+ok(Z.DUEL_DISTANCE.entreeMs === 1500, "à distance : l'entrée « Fabiano ⚔️ Elodie », 1,5 s");
+ok(Z.emission([pb, va], 500).etape === "entree", "l'émission commence par l'entrée");
+const e1 = Z.emission([va, pb], 2000);
+ok(e1.etape === "tour" && e1.tour.de === "b" && e1.debut === 1500, "puis le tour du défié d'abord (même rangé après)");
+const e2 = Z.emission([pb, va], 1500 + 6000 + 100);
+ok(e2.etape === "tour" && e2.tour.de === "a" && e2.debut === 7500, "sa pancarte lue (6 s), le tour de celui qui a lancé");
+ok(Z.emission([pb, va], 1500 + 6000 + 9000).etape === "fin", "sa voix passée en entier (8 s et une respiration) : fini");
+ok(Z.dureeEmission([pb, va]) === 16_500 && Z.dureeEmission([]) === 1500, "la durée de l'émission");
+ok(Z.emission([pb], 0, 0).etape === "tour", "« ↻ Revoir », après mon tour : sans l'entrée");
+ok(Z.emission([], 2000).etape === "fin", "aucun tour joué : rien à rejouer");
+const PZ = Z.PHRASES_DUEL_DISTANCE;
+ok(PZ.tonTour === "Ton tour, le seul · jusqu’à 20 h" && PZ.voteJusqua.includes("21 h"), "« Ton tour, le seul · jusqu’à 20 h », « 🗳️ Vote jusqu’à 21 h »");
+ok(PZ.salleVote("pancarte").endsWith("verra ta pancarte") && PZ.salleVote("voix").endsWith("entendra ta voix"), "« chacun verra ta pancarte », « chacun entendra ta voix »");
+ok(PZ.tuPasses("Elodie") === "🚶 Tu passes chez Elodie · ta traversée s’ajoute à la salle", "« ta traversée s’ajoute à la salle »");
+const toutesZ = Object.values(PZ).map((v) => (typeof v === "function" ? v("pancarte", "Hugo") : v)).join(" ");
+ok(!/exemple/i.test(toutesZ), "à distance : jamais le mot « exemple »");
+ok(!/\d+ (votes?|personnes?|cœurs?)/.test(toutesZ), "à distance : jamais un chiffre de vote ni de cœurs");
+
 console.log(echecs ? `\n${echecs} échec(s)` : "\nTout est bon.");
 process.exit(echecs ? 1 : 0);

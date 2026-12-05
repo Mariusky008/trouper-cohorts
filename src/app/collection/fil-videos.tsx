@@ -89,7 +89,8 @@ import { HABITUES } from "@/lib/direct/habitues-salle";
 const HABITUES_K = HABITUES.map((h) => h.k);
 import type { ExpressionVisage } from "@/lib/direct/visage-essai";
 import { CAMP_EN_PARTANT, CAMPS_REGLES, PHRASES_CAMPS, finDeLaVideo, type CampsVus } from "@/lib/direct/camps";
-import { DuelsDuCamp, PropositionDuel, SceneDuel } from "./duel-eclair";
+import { DuelsDuCamp, PropositionDuel } from "./duel-eclair";
+import { CarteDuelsSalle, SceneDistance, duelsDeLaSalle } from "./duel-distance";
 import { CarteDebat } from "./episode-duel";
 import { PHRASES_DUEL, duelDuLien, type CleMention, type CoteDuel, type DuelVu, type SalleDuel } from "@/lib/direct/duel-eclair";
 import { DefiDirect, SceneDirect, etapeIci } from "./duel-direct";
@@ -1798,6 +1799,18 @@ function Carte({
   }, [liveId, ouverte, joueurLive, relireDuel]);
   const phLive = live?.duel && horloge ? etapeIci(live.duel, horloge + live.decalage) : null;
   const sceneDirecte = Boolean(ouverte && salle && live?.duel && phLive && phLive.etape !== "defi" && sceneFermee !== live.id);
+  // ⚔️ (lot L2, suite — `duel-distance.ts`) le duel à distance : sa scène aussi prend la place des fauteuils ; en haut de la
+  // salle, le défi qui m'attend ou les duels sur ce moment
+  const duelEnScene = duelVue?.sorte === "scene" ? d?.duels?.find((x) => x.id === duelVue.id) : undefined;
+  const sceneDistance = Boolean(ouverte && salle && duelEnScene && !sceneDirecte);
+  const duelsSalle = duelsDeLaSalle(d?.duels);
+  const [carteDuelsFermee, setCarteDuelsFermee] = useState(false);
+  const duelSuivant = (id: string) => {
+    const l = duelsDeLaSalle(d?.duels);
+    const i = l.findIndex((x) => x.id === id);
+    const prochain = l.length > 1 ? l[(i + 1) % l.length] : undefined;
+    return prochain && prochain.id !== id ? () => setDuelVue({ sorte: "scene", id: prochain.id }) : undefined;
+  };
   useEffect(() => {
     ouverteRef.current = ouverte;
     if (ouverte) return;
@@ -2027,6 +2040,22 @@ function Carte({
     if (!plein) setDeplie(false);
   }, [plein]);
   // 👇 (lot FV6) glisser vers le bas, depuis le haut (la vidéo, la rangée) : la salle se replie, on retombe sur le fil
+  // ⚔️ (lot L2, suite) un duel à regarder (le lien d'une notification, « ▶ Regarder », le défi lancé) : il se joue dans la
+  // salle — elle s'ouvre ; un duel qui se joue en ce moment en direct a sa propre scène
+  const idVue = duelVue?.sorte === "scene" ? duelVue.id : null;
+  useEffect(() => {
+    if (!idVue || invite) return;
+    const x = d?.duels?.find((y) => y.id === idVue);
+    const t = window.setTimeout(() => {
+      if (x?.direct && x.direct.etape !== "verdict") {
+        setDuelVue(null);
+        setSceneFermee(null);
+        suivreDuel(idVue);
+      }
+      if (!ouverteRef.current) void basculer();
+    }, 50);
+    return () => window.clearTimeout(t);
+  }, [idVue]); // eslint-disable-line react-hooks/exhaustive-deps
   // 🔗 (5 décembre 2026) arrivé par le lien de « ＋ Inviter » : il entre dans la salle, une fois (un visiteur, non : il
   // n'a pas encore sa figurine)
   const salleOuverteParLien = useRef(false);
@@ -2115,7 +2144,7 @@ function Carte({
   return (
     <article
       ref={art}
-      className={`fv-carte${c.hauteur ? " haute" : ""}${ouverte ? " pleine" : ""}${sceneDirecte ? " duel-direct" : ""}`}
+      className={`fv-carte${c.hauteur ? " haute" : ""}${ouverte ? " pleine" : ""}${sceneDirecte || sceneDistance ? " duel-direct" : ""}`}
       data-video={c.id}
       data-theme={c.theme}
       data-raison={c.raison.sorte}
@@ -2413,7 +2442,24 @@ function Carte({
         />
       )}
       {live?.duel && phLive?.etape === "defi" && (ouverte || live.duel.a.moi || live.duel.b?.moi) && <DefiDirect duel={live.duel} decalage={live.decalage} onAccepter={accepterDirect} onDecliner={declinerDirect} />}
-      {ouverte && salle && !sceneDirecte && (
+      {/* ⚔️ (lot L2, suite) le duel à distance, dans la salle */}
+      {sceneDistance && duelEnScene && (
+        <SceneDistance
+          key={duelEnScene.id}
+          duel={duelEnScene}
+          duree={c.duree}
+          seconde={() => secondeDeLApercu(c.id) ?? dernier.current ?? 0}
+          onRejouer={(t) => void allerALaSecondeDeLApercu(c.id, t)}
+          onMaj={majDuel}
+          onFiche={(q, prenom, figurine) => setFiche({ cle: q, prenom, figurine, la: true, quand: "", proche: false })}
+          onSuivant={duelSuivant(duelEnScene.id)}
+          onFermer={() => setDuelVue(null)}
+        />
+      )}
+      {ouverte && salle && !sceneDirecte && !sceneDistance && !carteDuelsFermee && duelsSalle.length > 0 && (
+        <CarteDuelsSalle duels={duelsSalle} onOuvrir={(id) => setDuelVue({ sorte: "scene", id })} onFermer={() => setCarteDuelsFermee(true)} />
+      )}
+      {ouverte && salle && !sceneDirecte && !sceneDistance && (
         <Gradin
           salle={salle}
           d={d}
@@ -2579,20 +2625,6 @@ function Carte({
             setNote(n);
             setDuelVue({ sorte: "scene", id: x.id });
           }}
-        />,
-          document.body,
-        )}
-      {duelVue?.sorte === "scene" &&
-        d?.duels?.find((x) => x.id === duelVue.id) &&
-        createPortal(
-        <SceneDuel
-          duel={d.duels.find((x) => x.id === duelVue.id)!}
-          camps={d.camps}
-          duree={c.duree}
-          seconde={() => secondeDeLApercu(c.id) ?? dernier.current ?? 0}
-          onRejouer={(t) => void allerALaSecondeDeLApercu(c.id, t)}
-          onMaj={majDuel}
-          onFermer={() => setDuelVue(null)}
         />,
           document.body,
         )}
