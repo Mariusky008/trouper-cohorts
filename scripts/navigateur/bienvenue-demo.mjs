@@ -163,6 +163,9 @@ ok((await p.locator(".fE .push").innerText()).includes("Et si vous vous retrouvi
 await p.waitForSelector(".fE.c3", { timeout: 4000 });
 ok((await p.locator("[data-messagerie-demo] header").innerText()).includes("Ici, on se parle avec sa figurine") && (await p.locator(".fE .assis [data-fig-demo]").count()) === 5, "la messagerie de la bande : leurs figurines dans leur salon");
 ok((await p.locator("[data-video-figurine-demo] [data-fig-demo]").count()) === 1 && (await p.locator("[data-video-figurine-demo]").innerText()).includes("Café samedi") && (await p.locator("[data-meme-demo]").textContent()).includes("J'AVAIS RAISON"), "la vidéo d'une figurine (« Café samedi ? »), un geste, un mème");
+// (5 décembre 2026, le propriétaire : qui arrive une heure après lit tout ce qui s'est dit) l'historique écrit, sous le salon
+const historique = await p.locator("[data-historique-demo]").innerText();
+ok(/nouveau depuis ton passage/i.test(historique) && historique.includes("hier"), `l'historique écrit : ce qui s'est dit avant ton passage, puis le repère (${historique.replace(/\s+/g, " ").slice(0, 90)}…)`);
 ok(await p.evaluate(() => { const i = document.querySelector("[data-video-figurine-demo] img.decor"); return !!i && i.complete && i.naturalWidth > 0; }), "là où elle se filme : un vrai décor");
 await p.screenshot({ path: `${D}/bienvenue-demo-5-messagerie.png` });
 await p.waitForSelector('[data-bande-demo="generique"]', { timeout: 4000 });
