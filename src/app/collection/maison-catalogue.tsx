@@ -16,7 +16,7 @@
  * Rien n'est généré à l'ouverture : des images à adresse stable (gardées par le téléphone), la vignette floue d'abord ;
  * on n'anime que `transform` et `opacity` (`ma-maison.md`, section 9).
  */
-import { MesMomentsForts } from "./episode-duel";
+import { MesMomentsForts } from "./moments-forts";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MEMOIRE_MAISON, ecrireMemoire, lireMemoire } from "./memoire-locale";
 import {
@@ -1123,7 +1123,7 @@ function Piece({
           </div>
           {/* (🎯 les jeux du salon, 26 novembre 2026 : mes points de défis — à moi seul, seulement si j'en ai) */}
           <MesDefis />
-          {/* (⭐ phase 3, lot E3 : mes épisodes de duel, rangés par paire — à moi seul) */}
+          {/* (⭐ lot R5 : l'étagère, les couvertures debout ; « Tout voir › » ouvre la bibliothèque — à moi seul) */}
           <MesMomentsForts />
           </>
         ) : (
