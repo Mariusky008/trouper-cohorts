@@ -6,7 +6,8 @@
  * - Les phrases du débat : la pancarte, la preuve, et chaque phrase d'une voix — ses vraies limites, celles de sa
  *   transcription (des segments horodatés), recollées jusqu'à la fin d'une phrase (. ! ? …) : **une voix n'est jamais
  *   coupée au milieu d'une phrase**. Une voix sans transcription reste une seule phrase.
- * - Ce que la salle y a fait, à la seconde : 🚶 les traversées et ❤️ les cœurs donnés pendant ce tour, à cette seconde-là.
+ * - Ce que la salle y a fait, à la seconde : 🚶 les traversées, ❤️ les cœurs donnés et 😂 les réactions (la rangée
+ *   « Réagis », maquette validée le 5 décembre 2026, https://claude.ai/artifact/DGNqymG9Z37NsmGGTjdgVN) pendant ce tour.
  *   Une personne compte une fois par phrase. Rien n'est jugé : jamais une IA qui note les arguments.
  * - Les trois phrases où le plus de gens ont réagi, **au moins une de chaque joueur**, dans l'ordre du débat.
  * - Si la salle a peu réagi (ou si le débat n'a pas plus de trois phrases) : pas de moments, l'épisode garde les deux
@@ -15,6 +16,7 @@
  * Pur, partagé, essayé par `scripts/verifier-episode-duel.mjs`.
  */
 import type { ArmeDuel, CoteDuel, TourDuel } from "./duel-eclair";
+import { REACTIONS_SALON } from "./salons-ouverts";
 
 export const MOMENTS = {
   /** combien de moments */
@@ -34,14 +36,25 @@ export const MOMENTS = {
   apresS: 0.4,
 } as const;
 
+/** 😂 La rangée « Réagis » d'un duel : cinq réactions (le ❤️ reste sous chaque figurine, un cœur à un joueur). */
+export const REACTIONS_DUEL = REACTIONS_SALON.filter((r) => r.cle === "rire" || r.cle === "surprise" || r.cle === "fache" || r.cle === "reflexion" || r.cle === "bravo");
+export type CleReactionDuel = "rire" | "surprise" | "fache" | "reflexion" | "bravo";
+export const reactionDuelValide = (x: unknown): x is CleReactionDuel => REACTIONS_DUEL.some((r) => r.cle === x);
+export const emojiReaction = (c: CleReactionDuel) => REACTIONS_DUEL.find((r) => r.cle === c)?.e ?? "😂";
+/** Ce qu'un geste de la salle a été : 🚶 une traversée, ❤️ un cœur, ou une réaction. */
+export type QuoiGeste = "passe" | "coeur" | CleReactionDuel;
+export const quoiValide = (x: unknown): x is QuoiGeste => x === "passe" || x === "coeur" || reactionDuelValide(x);
+/** Les réactions de la salle par minute, au plus (comme dans le fil). */
+export const REACTIONS_PAR_MINUTE = 12;
+
 /** Une phrase d'une voix, telle que la transcription l'a horodatée (secondes dans la voix). */
 export type PhraseVoix = { a: number; b: number; texte: string };
 /** 🚶❤️ Une réaction de la salle pendant un tour : qui, quel tour, à quelle seconde de son passage. */
-export type ReactionDuel = { q: string; de: CoteDuel; s: number; quoi: "passe" | "coeur"; vers?: CoteDuel };
+export type ReactionDuel = { q: string; de: CoteDuel; s: number; quoi: QuoiGeste; vers?: CoteDuel };
 /** Une phrase du débat : le tour, l'arme, la fenêtre jouée (secondes dans le tour), ses mots. */
 export type PhraseDuel = { de: CoteDuel; arme: ArmeDuel; a: number; b: number; texte?: string };
 /** …et, vue de l'épisode, ce que la salle y a fait (quelques visages, jamais un nombre). */
-export type VisageReaction = { quoi: "passe" | "coeur"; vers?: CoteDuel; prenom: string; figurine: string | null };
+export type VisageReaction = { quoi: QuoiGeste; vers?: CoteDuel; prenom: string; figurine: string | null };
 export type PhraseVue = PhraseDuel & { rx: VisageReaction[] };
 /** Le montage d'un duel : ses phrases, et les moments gardés (leurs places dans `phrases`, dans l'ordre du débat). */
 export type Montage = { phrases: PhraseVue[]; moments: number[] };
@@ -174,6 +187,26 @@ export function montageDuDuel(
   return { phrases: phrases.map((p, i) => ({ ...p, rx: [...vus[i].values()] })), moments: choisirMoments(phrases, reactions) };
 }
 
+/** Une ligne de ce que la salle a fait dans un moment : 🚶 et ❤️ une par personne, les réactions groupées (« 😂 Teddy et Kilian ont ri »). */
+export type LigneMoment = { texte: string; visages: VisageReaction[]; e?: string };
+export function lignesDuMoment(rx: readonly VisageReaction[], chez: (c: CoteDuel) => string, de: CoteDuel): LigneMoment[] {
+  const l: LigneMoment[] = [];
+  const groupes = new Map<CleReactionDuel, VisageReaction[]>();
+  for (const v of rx) {
+    if (v.quoi === "passe") l.push({ texte: PHRASES_MOMENTS.passeChez(v.prenom, chez(v.vers ?? de)), visages: [v] });
+    else if (v.quoi === "coeur") l.push({ texte: PHRASES_MOMENTS.coeurA(v.prenom, chez(v.vers ?? de)), visages: [v] });
+    else if (reactionDuelValide(v.quoi)) groupes.set(v.quoi, [...(groupes.get(v.quoi) ?? []), v]);
+  }
+  for (const [c, vs] of groupes) {
+    // (hors de ClikMe, la salle n'a pas de nom : « 😂 La salle a ri »)
+    const noms = [...new Set(vs.map((v) => v.prenom).filter(Boolean))];
+    l.push({ texte: noms.length ? PHRASES_MOMENTS.ontReagi(c, noms) : PHRASES_MOMENTS.salleA(c), visages: vs, e: emojiReaction(c) });
+  }
+  return l;
+}
+/** L'icône d'un geste de la salle (la fabrication de l'épisode). */
+export const iconeGeste = (q: QuoiGeste) => (q === "passe" ? "🚶" : q === "coeur" ? "❤️" : emojiReaction(q));
+
 /** 🚶❤️ Une réaction envoyée avec un geste de la salle (le tour regardé, la seconde de son passage), relue sans confiance. */
 export function momentValide(x: unknown, tours: readonly Pick<TourDuel, "de" | "arme" | "duree">[], montreS: (t: Pick<TourDuel, "arme" | "duree">) => number): { de: CoteDuel; s: number } | null {
   const m = x as { de?: unknown; s?: unknown } | null;
@@ -195,4 +228,27 @@ export const PHRASES_MOMENTS = {
   moment: (n: number, total: number) => `✨ Moment ${n}/${total}`,
   passeChez: (prenom: string, chez: string) => (prenom ? `🚶 ${prenom} passe chez ${chez}` : `🚶 passe chez ${chez}`),
   coeurA: (prenom: string, a: string) => (prenom ? `❤️ ${prenom} · à ${a}` : `❤️ à ${a}`),
+  // (😂 la rangée « Réagis » : des verbes sans accord, pour tout le monde)
+  reagis: "Réagis :",
+  ontReagi: (c: CleReactionDuel, prenoms: string[]) => `${emojiReaction(c)} ${listePrenoms(prenoms)} ${prenoms.length > 1 ? VERBES[c][1] : VERBES[c][0]}`,
+  reagissent: (c: CleReactionDuel, prenoms: string[]) => `${emojiReaction(c)} ${listePrenoms(prenoms)} ${prenoms.length > 1 ? VERBES[c][3] : VERBES[c][2]}`,
+  salleA: (c: CleReactionDuel) => `${emojiReaction(c)} La salle ${VERBES[c][0]}`,
+  doucement: "Doucement : douze réactions par minute au plus.",
+  pendantUnTour: "On réagit pendant un tour.",
 } as const;
+
+/** (passé : un, plusieurs ; présent : un, plusieurs) */
+const VERBES: Record<CleReactionDuel, [string, string, string, string]> = {
+  rire: ["a ri", "ont ri", "rit", "rient"],
+  surprise: ["a sursauté", "ont sursauté", "sursaute", "sursautent"],
+  fache: ["a protesté", "ont protesté", "proteste", "protestent"],
+  reflexion: ["a réfléchi", "ont réfléchi", "réfléchit", "réfléchissent"],
+  bravo: ["a applaudi", "ont applaudi", "applaudit", "applaudissent"],
+};
+/** « Teddy », « Teddy et Kilian », « Teddy, Kilian et Aurelia », « Teddy, Kilian et d'autres » (jamais un nombre). */
+export function listePrenoms(l: readonly string[]): string {
+  if (l.length <= 1) return l[0] ?? "";
+  if (l.length === 2) return `${l[0]} et ${l[1]}`;
+  if (l.length === 3) return `${l[0]}, ${l[1]} et ${l[2]}`;
+  return `${l[0]}, ${l[1]} et d’autres`;
+}

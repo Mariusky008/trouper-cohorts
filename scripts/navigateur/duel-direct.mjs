@@ -212,6 +212,11 @@ const preuve = await appel(FABIANO, { action: "duel-jouer", id: V, duel: ID, arm
 ok(preuve.statut === 200 && preuve.duel?.direct?.etape === "montre-a", `Fabiano montre sa preuve (${preuve.statut} ${preuve.duel?.direct?.etape ?? preuve.error ?? ""})`);
 ok(await attendre(async () => /La preuve de Fabiano · 0:12 → 0:15/.test(await texte(sceneT.locator("[data-sous-direct]"))), 8000), `Teddy : « ${await texte(sceneT.locator("[data-sous-direct]"))} »`);
 ok(await attendre(() => pT.evaluate((id) => (window.__yt ?? []).some((y) => y.id === id && y.cale === 12 && !y.parti), V), 4000), "… les 3 s rejouées sur la vidéo, en haut");
+// 😂 (la rangée « Réagis », maquette validée le 5 décembre 2026) pendant le tour, Teddy rit ; Elodie le voit
+ok((await sceneT.locator("[data-reagir-salle] [data-reagir-duel]").count()) === 5, "Teddy, pendant le tour : « Réagis : 😂 😱 😠 👏 🤔 »");
+await sceneT.locator('[data-reagir-duel="rire"]').click();
+ok(await attendre(async () => (await sceneT.locator('[data-envol="😂"]').count()) >= 1, 4000), "… un toucher : 😂 s'envole de sa tête dans la bande");
+ok(await attendre(async () => aVu("E", /😂 Teddy rit/), 8000), "Elodie, qui joue : « 😂 Teddy rit »");
 await sceneT.locator('[data-avec="a"]').click();
 ok(await attendre(async () => aVu("T", /Tu passes chez Fabiano/), 4000), "Teddy passe chez Fabiano");
 ok(await attendre(async () => aVu("E", /Teddy passe chez Fabiano/), 8000), "Elodie : « 🚶 Teddy passe chez Fabiano »");
@@ -228,7 +233,13 @@ await pE.screenshot({ path: `${D}/duel-direct-6-dernier-mot.png` });
 // ═══ LE VERDICT, TOUT DE SUITE ; LES MENTIONS ═══
 ok(await attendre(async () => (await sceneE.getAttribute("data-etape-direct")) === "verdict", 14000), "le verdict tombe tout de suite (pas à 21 h)");
 ok(await attendre(async () => /La salle a basculé chez toi · ses mentions/.test(await texte(sceneE.locator("[data-verdict-direct]"))), 8000), `Elodie : « ${(await texte(sceneE.locator("[data-verdict-direct] h4")))} »`);
-ok(!/21 h/.test(await texte(sceneE.locator("[data-verdict-direct]"))), "… sans « 21 h »");
+// (hors de « 🗳️ Et tes potes ? », qui dit jusqu'à quand votent les potes : « jusqu'à demain 21 h 21 » si le duel finit à 21 h 21)
+const verdictHorsPotes = await sceneE.locator("[data-verdict-direct]").evaluate((e) => {
+  const c = e.cloneNode(true);
+  c.querySelectorAll("[data-potes-joueurs], style").forEach((x) => x.remove());
+  return c.textContent ?? "";
+});
+ok(!/21 h/.test(verdictHorsPotes), "… sans « 21 h »");
 ok(await attendre(async () => /Donne une mention/.test(await texte(sceneT.locator("[data-verdict-direct]"))), 8000), "Teddy : « Donne une mention (un toucher) »");
 ok((await appel(TEDDY, { action: "duel-bouger", id: V, duel: ID, cote: "a" })).statut === 409, "au verdict, on ne traverse plus");
 await sceneT.locator('[data-mention-direct="drole"] [data-pour="a"]').click();
