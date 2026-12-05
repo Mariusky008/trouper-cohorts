@@ -11,8 +11,46 @@ se contredisent.** Il réunit :
 - la maquette cliquable du parcours, revue sept fois avec lui le même jour, **validée le 2 décembre 2026 à 14 h**
   (« bon ok on est parti alors ») : https://claude.ai/artifact/6sZDEYi5o6bjGd3tiG3QXG.
 
-**Quand la maquette et l'analyse diffèrent, c'est la maquette qui compte** (elle est plus récente) : par exemple le duel
+**Mise à jour du 5 décembre 2026 (section 0) : elle l'emporte sur tout ce qui suit.** **Quand la maquette et l'analyse diffèrent, c'est la maquette qui compte** (elle est plus récente) : par exemple le duel
 est un duel éclair à un tour, pas trois tours ; le vote, c'est la tribune où l'on est à 21 h.
+
+## 0. Le 5 décembre 2026 : ce que la bienvenue en 40 s change (l'emporte sur la suite de ce cahier)
+
+La bienvenue en 40 s (#440, section 4.6) montre l'appli **telle qu'elle doit devenir** : le duel en direct dans le salon,
+« pas de montage » et les meilleurs moments, les votes des potes, le baromètre ClikMe, la bande et son chat à cinq, son
+générique, le café « en vrai ». Plusieurs de ces choses n'existent pas encore, et certaines contredisent ce qui est écrit
+plus bas. Le propriétaire a validé le 5 décembre 2026 les décisions qui suivent (« ok pour tes recos », sauf la bande : il
+veut que les 15-17 ans puissent aussi former leurs bandes et discuter dans le chat). **Quand cette section contredit une
+section plus bas, c'est elle qui compte.** La démo n'a plus à « ne montrer que ce qui existe » : elle montre la cible, et
+l'appli la rattrape lot après lot (les nombres qui montrent comment ça marchera y sont assumés ; dans l'appli, jamais un
+chiffre inventé).
+
+| # | Décision | Ce qu'elle remplace |
+| --- | --- | --- |
+| 1 | **Les mots** : à l'écran, « duel » pour le défi (« ⚔️ Fabiano te lance un duel ! »), « débat » pour l'échange (« ⚔️ Débat en face-à-face », « le débat entier ») ; « Qui a raison ? » reste la question posée à la salle | E8 (jamais « duel » ni « débat » à l'écran) |
+| 2 | **Deux duels** : **en direct dans le salon** quand les deux y sont (le défi arrive dans la salle, « Accepter » ; les fauteuils s'effacent, les deux face à face au centre, les autres en petit dessous ; plusieurs répliques chacun, un chrono ; la salle vote en direct sur une jauge VS, sans chiffres ; « 🏁 La salle penche pour Fabiano ») ; **le duel éclair à distance** sinon (inchangé : un tour chacun, jusqu'à 20 h, la tribune à 21 h). Le duel en direct quitte la phase 4 et passe maintenant | 2.5, 2.6 ; « le duel en direct » de la phase 4 |
+| 3 | **Les meilleurs moments** (« Pas de montage ») : ClikMe garde les trois meilleurs moments du débat, **là où la salle a le plus réagi** (réactions, ❤️, votes à la seconde), et en fait l'épisode. Jamais une IA qui juge les arguments ; une voix n'est jamais coupée au milieu d'une phrase | 2.8 et E1 (l'épisode rejouait tout le duel) |
+| 4 | **Les votes des potes** : l'épisode partagé ouvre un second verdict, « Et tes potes ? », pendant 24 h, à part du verdict de la salle (qui, lui, ne bouge pas). Les potes votent sans compte (le lien d'E6). Le compteur (« 🗳️ 47 votes ») n'est vu que par les deux joueurs | E6 (seule la salle votait) ; les compteurs publics restent jetés (section 3) : celui-ci est privé |
+| 5 | **Le baromètre ClikMe** : un écran privé dans « Mes groupes », que moi seul vois : ma figurine au centre, les quatre (au plus) avec qui ça chauffe le plus, des rayons qui chauffent, et ce qui a fait monter chaque lien (« ⚔️ Ton duel avec Fabiano », « 😂 Teddy a ri au même moment que toi », « 🎬 Un épisode avec Kilian », « ❤️ Aurelia a soutenu ton avis »). Trois états en mots (❄️ Ça démarre, 🔥 Ça chauffe, 🔥🔥 Brûlant), jamais de chiffre, **jamais qui est froid**. La lueur sur la fiche reste | Le pilier « le lien » (seulement une lueur sur la fiche) |
+| 6 | **La bande et son chat** : quand 4 ou 5 personnes ont un lien brûlant des deux côtés et une passion commune, ClikMe propose « 🔥 Ta bande » **à chacun** ; le chat ne s'ouvre qu'entre ceux qui disent oui (jamais un groupe ouvert d'office) ; quitter et signaler, toujours. Le chat reprend le salon du duo élargi à cinq (`salon-du-duo.md`) : les figurines dans leur salon, le talkie, la vidéo de sa figurine avec sa voix, les gestes, les mèmes, la télé. **Les 15-17 ans aussi** : leurs bandes se forment entre 15-17 ans seulement, jamais avec un adulte (chaque maison a ses bandes, comme ses duels) ; l'écrit relu comme partout ; à faire relire par un juriste avant d'ouvrir | Le pilier (le casting, le chat commun à cinq « pour s'organiser ») |
+| 7 | **Le générique de la bande**, façon série : chacun surgit avec son prénom et son étiquette, « TOI » en dernier, « LA BANDE ». **Chacun choisit sa propre étiquette** dans une liste écrite par nous (« Le blagueur », « Toujours cash », « Le fou rire »…) ; sans choix, son prénom seul. Jamais une étiquette donnée par une IA ni par les autres (règle 4) | Nouveau |
+| 8 | **« En vrai »** : ce que dit le pilier, organisé depuis le chat de la bande ; entre adultes, dans un lieu public, avec l'accord de chacun ; la photo souvenir en figurines, l'épisode fort de la saison. Pour les 15-17 ans, une décision à part, plus tard (pas de proposition « En vrai » d'ici là) | Le pilier (précisé) |
+
+**Le nouvel ordre** (décidé avec ces décisions) : les lots dans l'ordre de l'intro, **chacun avec sa maquette validée avant
+le code**, une PR par lot, fusion en squash dès la CI verte.
+
+| Lot | Contenu | Reprend |
+| --- | --- | --- |
+| L1 | **Le fil et sa salle** : la salle visible autour de la vidéo, les figurines assises ; celle qui réagit grandit (les grands moments) ; les autres réagissent à sa réaction ; qui est dans la salle, « 🛋️ Entrer » | R1 |
+| L2 | **Le duel en direct dans le salon** (décision 2) ; le duel éclair reste pour le différé, sa scène refaite sur le même modèle | R3 |
+| L3 | **L'épisode des meilleurs moments** (décision 3), le partage, « Et tes potes ? » (décision 4) | R4 |
+| L4 | **Le baromètre ClikMe** dans « Mes groupes » (décision 5) : la chaleur (quels gestes la font monter, son refroidissement sans interaction, la réciprocité), l'écran | Le pilier |
+| L5 | **La bande et son chat à cinq** (décision 6), 15-17 ans compris | Le pilier |
+| L6 | **Le générique de la bande** (décision 7) | — |
+| L7 | **« En vrai »** (décision 8) | Le pilier |
+
+Ensuite : les camps (R2), Mes moments forts (R5), les passions (R6), 🎭 Figurines (R7), la chaîne (2.9), la partie 1 (4.4),
+puis la phase 4 (le théâtre de 21 h, suivre, le portrait de la figurine, la correction de l'écrit) et la phase 5.
 
 ## 1. La promesse et ses quatre règles
 
@@ -176,7 +214,7 @@ Les conversations privées (famille, couple) ne deviennent pas des épisodes pou
 - L'IA qui donne du style (mode B), et toute IA qui réécrit la voix. L'IA ne corrige que l'écrit, sur demande, et c'est
   l'utilisateur qui valide (phase 4).
 - Les 5 niveaux, la détection de talents, les 8 distinctions (remplacés par les 3 mentions).
-- Les compteurs publics (de ❤️, de votes).
+- Les compteurs publics (de ❤️, de votes). (Le compteur des votes des potes, vu des seuls joueurs, n'en est pas un : section 0, décision 4.)
 - L'IA arbitre (« qui a la position la mieux étayée »). Plus tard peut-être : « Ce qui reste à discuter », neutre.
 - Les compagnons qui débattent ou prennent l'autre camp (une fausse réponse). Les compagnons (4 personnages à part,
   Pablito reste le guide) remplissent la salle sans compter, et passent plus tard.
@@ -192,8 +230,8 @@ Chaque phase ne commence que quand la précédente tient en production. Une PR p
 | 0. Stabiliser | Voir 4.1 | Les gestes de la liste passent sur un vrai iPhone ; aucun écran ne dépasse 2 s |
 | 1. Tout le monde a un avis | Les 40 vidéos du jour ; la frise sur la barre de lecture et le bandeau ; la pancarte plantée à la seconde ; l'écran des camps à la fin de la vidéo, les camps par thème | On voit de vrais moments qui divisent sur les vidéos du jour |
 | 2. Le duel éclair | Proposer l'adversaire, le défi ouvert, la fiche ; la scène, les trois armes ; la relecture ; la salle qui traverse, les ❤️ à un joueur, le vote à 21 h, les mentions | Des duels se jouent jusqu'au bout sans aide |
-| 3. Le faire voir | L'épisode de 45 s, l'étagère « mes moments forts », la chaîne ; l'accord de partage, la vidéo verticale, le lien qui mène au duel, l'accueil sans compte ; **la nouvelle démo de la bienvenue** (la PR #380 est refaite à ce moment-là, et ne montre que ce qui existe) | Des gens arrivent par un lien de duel et créent leur figurine |
-| 4. Le spectacle | Le théâtre de 21 h avec une place réservée aux nouvelles voix (part à fixer avec le propriétaire) ; le duel en direct ; suivre ; le portrait de la figurine ; la correction de l'écrit | Le théâtre se remplit chaque soir |
+| 3. Le faire voir | L'épisode de 45 s, l'étagère « mes moments forts », la chaîne ; l'accord de partage, la vidéo verticale, le lien qui mène au duel, l'accueil sans compte ; **la nouvelle démo de la bienvenue** (la PR #380 est refaite à ce moment-là ; depuis le 5 décembre, elle montre la cible, section 0) | Des gens arrivent par un lien de duel et créent leur figurine |
+| 4. Le spectacle | Le théâtre de 21 h avec une place réservée aux nouvelles voix (part à fixer avec le propriétaire) ; le duel en direct (avancé au lot L2 le 5 décembre, section 0) ; suivre ; le portrait de la figurine ; la correction de l'écrit | Le théâtre se remplit chaque soir |
 | 5. Plus tard | Les compagnons, le duel de la semaine, « Mes camps », les séries plus riches, les récits du mois | À revoir à ce moment-là |
 
 Réglages décidés : réactions gardées 90 jours, duels un an.
@@ -243,7 +281,7 @@ Décidé avec la maquette : le passage est un plan « le passage à 1:14 » **sa
 | E5 | « ↗ Partager » dans l'épisode, pour les deux joueurs : la carte (« J'ai fait basculer la salle ! » pour celui chez qui elle a basculé, sinon « La salle a basculé chez Léa » ; « Et toi, tu serais dans quelle tribune ? »), « 🎬 Préparer la vidéo » : la vidéo verticale 720 × 1280 **fabriquée sur le téléphone** (toile + `MediaRecorder`, mp4 sur iPhone, webm ailleurs ; rien sur le serveur), les vraies voix de ceux qui l'ont permis ; puis « ↗ Envoyer » (le partage du téléphone), « ↓ Enregistrer la vidéo », « 🔗 Copier le lien ». `video-episode.ts` | fait (#426) |
 | E6 | Le lien qui mène au duel, `/debat/<a\|j>.<vidéo>.<duel>` (jamais indexé) : la page s'ouvre sans compte (« Un débat de Léa et Sam », la vignette et son verdict, l'épisode à un toucher, les deux tribunes sans les noms des spectateurs, ni cœurs ni mentions) ; « Et toi, tu serais dans quelle tribune ? Pas besoin de compte » : sa silhouette s'assoit (cookie de visiteur), le verdict de 21 h ne bouge pas ; puis « ✨ Créer ma figurine ». Les joueurs sans accord : silhouettes sans voix. Lien effacé : « Ce débat n’est plus là. » et le chemin vers Découvrir. `debatPublic`, `POST /api/direct/debat/<clé>` | fait (#426) |
 | E7 | La nouvelle démo de la bienvenue, refaite (décidé le 4 décembre 2026 avec sa maquette https://claude.ai/artifact/L4SMKMEtkJ99xvfQqMWr6Y) : cinq temps, environ 30 s, sans le son, un ton léger, autour des potes (pour tout le monde, mais ce sont les jeunes qui partagent d'abord) : « Ta vie sociale devient une série » ; ta figurine réagit à une vidéo ; tu l'envoies à un pote ; sa figurine répond et ça clashe, « Qui a raison ? » ; l'épisode part en story. Le duel, la chaîne et la figurine qui raconte n'y sont pas. Complétée le même jour (même maquette, v3) : six temps, environ 36 s. Elle s'ouvre sur « Pas coiffé ? Pas grave. » (la tête du matin, un dessin, devient sa figurine), puis sa figurine sert tout de suite dans une vidéo filmée dans la rue (le fil « 🎭 Figurines ») ; « Ta vie sociale devient une série. » passe à la fin, sur l'épisode. Refaite l'après-midi même (« on ne comprend strictement rien » ; maquette v6 validée sur la même adresse, scénario et phrases https://claude.ai/artifact/DGADrtHprzyN9eyaCs9Dr9) : « la journée d'Elodie », racontée par la voix enregistrée de Pablito (`public/collection/pablito/demo-1..7.mp3`), une phrase courte en haut, un toucher « ▶ Regarder (avec le son) » au départ ; sa vraie tête du matin (déposée dans l'admin Visage, avec son accord, jamais dans le dépôt) puis sa figurine entière ; la vidéo du chat au piano qui la fait rire, sa pancarte plantée à la seconde ; Fabiano n'a pas ri, les camps ; elle le défie ; l'épisode (soutiens et trois mentions), « ↗ Partager » ; « ⭐ Mes moments forts » et « Et demain, ta figurine pourra te raconter… » (au futur) | fait (#429, #434, #436 ; la v7 animée est en cours, voir 4.6) |
-| E8 | Les mots (décidé le 4 décembre 2026) : à l'écran, le duel éclair s'appelle « Qui a raison ? », jamais « duel » ni « débat » (« ⚔️ Lancer mon « Qui a raison ? » », « ⚔️ Qui avait raison ? » le lendemain, « Clikme · Qui a raison ? » dans l'épisode). Le code garde ses noms | fait (#427) |
+| E8 | Les mots (décidé le 4 décembre 2026) : à l'écran, le duel éclair s'appelle « Qui a raison ? », jamais « duel » ni « débat » (« ⚔️ Lancer mon « Qui a raison ? » », « ⚔️ Qui avait raison ? » le lendemain, « Clikme · Qui a raison ? » dans l'épisode). Le code garde ses noms. **Remplacé le 5 décembre 2026** : « duel » et « débat » reviennent à l'écran (section 0, décision 1) | fait (#427) |
 
 ### 4.4 La partie 1 du 1er décembre (ajoutée le 3 décembre)
 
@@ -421,7 +459,7 @@ dans son vrai décor, avec sa voix ; Aurelia répond d'un geste, Fabiano d'un m�
 mème, télé) — pour montrer qu'on fait des vidéos avec sa figurine pour ses amis et que le chat est une autre façon de se
 parler.
 
-**Codée le 5 décembre 2026 (« oui, passe au code »), dans la PR #440, qui devient « la bienvenue en 40 s ».**
+**Codée le 5 décembre 2026 (« oui, passe au code ») et fusionnée le même jour (#440, « la bienvenue en 40 s »).**
 `app/collection/bienvenue-intro.tsx` (le composant, la maquette version 5 portée écran par écran) et
 `lib/direct/bienvenue-intro.ts` (les six temps calés sur les voix, la fin à 48,4 s, les phrases) ; les voix du propriétaire
 dans `public/collection/pablito/intro-1..6.mp3`. Les grands moments sont ceux des salons (`GrandMoment`, `MOMENTS.coeur`
@@ -438,7 +476,8 @@ les grands moments, le duel, l'épisode et ses votes, le baromètre, la messager
 longue, le mouvement réduit, l'ordinateur, l'admin).
 
 **Le lien et l'épisode « En vrai » (le pilier final, validé par le propriétaire le 4 décembre 2026, 15 h 39 ; à faire, après
-la démo et les vrais écrans, avec sa maquette d'abord).** Entre ma figurine et chacune des autres, une **chaleur
+la démo et les vrais écrans, avec sa maquette d'abord ; précisé le 5 décembre : le baromètre, la bande et son chat, 15-17 ans
+compris, le générique, « En vrai » — section 0, décisions 5 à 8, lots L4 à L7).** Entre ma figurine et chacune des autres, une **chaleur
 réciproque**. Elle monte surtout quand on fait des choses ensemble : un « Qui a raison ? » l'un contre l'autre ou côte à
 côte, des rires à la même seconde, des réponses en vidéo, des épisodes communs ; elle refroidit avec le temps sans
 interaction. **Aucune jauge ni aucun chiffre public** : seulement une lueur sur la fiche de la figurine, et personne ne voit
@@ -458,7 +497,7 @@ raconte, au présent), `demo-8` (sa figurine en vidéo), `demo-vrai` (10,3 s, «
 silences (`ffmpeg -af silencedetect`, la pause tombe où la phrase en a une). Une session ne peut pas écouter un fichier :
 demander au propriétaire le numéro de chaque voix qu'il envoie.
 
-**Les vrais écrans de l'appli : rien de cette refonte n'est encore fait.** Un lot par écran, chacun avec sa maquette validée
+**Les vrais écrans de l'appli : rien de cette refonte n'est encore fait.** (Le 5 décembre, l'ordre change : section 0, lots L1 à L7 ; R1, R3 et R4 y sont repris, les autres viennent après.) Un lot par écran, chacun avec sa maquette validée
 avant le code, sur le modèle de la démo et de la direction artistique ci-dessus :
 
 | Lot | Écran (fichiers d'aujourd'hui) | Ce qui change | État |
