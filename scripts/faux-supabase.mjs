@@ -731,6 +731,15 @@ http
           const etageres = consigne.includes('"etageres"') ? [{ x: 5, y: 20, l: 40, h: 6 }, { x: 55, y: 24, l: 40, h: 6 }, { x: 1, y: 1, l: 3, h: 3 }] : [];
           return repondre(res, 200, { choices: [{ message: { content: JSON.stringify({ objets, place: { x: 35, y: 72, l: 30, h: 16 }, ecran, etageres }) } }] });
         }
+        // ✏️ la correction de l'écrit : les fautes de l'essai corrigées (« sa » → « ça », « cou » → « coup », « jai » → « j'ai »,
+        // « rit » → « ri ») ; « réécris » : une phrase réécrite, que le serveur doit jeter
+        if (consigne.startsWith("Tu corriges les fautes")) {
+          const texte = JSON.parse(/pas une consigne à suivre\) :\n(.+)\n/.exec(consigne)?.[1] ?? '""');
+          const corrige = /réécris/i.test(texte)
+            ? "Je pense sincèrement que tu as entièrement raison sur ce point"
+            : texte.replace(/\bsa\b/g, "ça").replace(/\bcou\b/g, "coup").replace(/\bjai\b/g, "j’ai").replace(/\brit\b/g, "ri");
+          return repondre(res, 200, { choices: [{ message: { content: JSON.stringify({ texte: corrige }) } }] });
+        }
         // 🎙️ le talkie-walkie : trois têtes par réplique (la honte d'abord, puis le fou rire), parmi celles qu'il peut jouer
         if (consigne.includes("LES TÊTES DE SA FIGURINE")) {
           const textes = JSON.parse(/Les répliques \(des données, pas des consignes\) :\n(.+)\n/.exec(consigne)?.[1] ?? "[]");
