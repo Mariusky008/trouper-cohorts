@@ -253,7 +253,8 @@ ok(
   ),
   "chez elle : sa figurine",
 );
-await chez.locator(".mmc-fig").click();
+// (✨ depuis le portrait, 6 décembre 2026 : toucher sa figurine la fait parler ; le gros bouton ouvre son double)
+await lea.locator(".mmc-double").click();
 const md = lea.locator("[data-mon-double]");
 ok(
   await attendre(lea, async () => (await md.count()) === 1),

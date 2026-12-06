@@ -16,7 +16,8 @@ import type { MaisonSalons } from "./salons-ouverts";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 export type FicheCamp = { q?: string; h?: string; prenom?: string; figurine?: string | null; camp?: number; le?: number };
-type MesCamps = { l?: { video: string; titre: string; camp: 1 | 2; texte: string; le: number }[] };
+/** (`th` : le thème de la vidéo, gardé depuis le 6 décembre 2026 pour le portrait de la figurine) */
+export type MesCamps = { l?: { video: string; titre: string; camp: 1 | 2; texte: string; le: number; th?: string }[] };
 
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 const GARDES_MS = 30_000;
@@ -67,6 +68,6 @@ export async function choisirCamp(
   oublier(cleMemoire(m, video.id));
   const mes = await lireJson<MesCamps>(supabase, `${qui.h}/mes-camps.json`).catch(() => ({}) as MesCamps);
   const l = (Array.isArray(mes.l) ? mes.l : []).filter((x) => x.video !== video.id);
-  await ecrireJson(supabase, `${qui.h}/mes-camps.json`, { l: [{ video: video.id, titre: video.titre, camp: n, texte: c.camps[n - 1].texte, le: maintenant }, ...l].slice(0, CAMPS_REGLES.mesCamps) }).catch(() => false);
+  await ecrireJson(supabase, `${qui.h}/mes-camps.json`, { l: [{ video: video.id, titre: video.titre, camp: n, texte: c.camps[n - 1].texte, le: maintenant, th: video.theme }, ...l].slice(0, CAMPS_REGLES.mesCamps) }).catch(() => false);
   return { ok: true };
 }
