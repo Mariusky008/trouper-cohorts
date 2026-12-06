@@ -5,7 +5,9 @@
 //   · la chaleur monte avec les gestes, compte davantage des deux côtés, refroidit avec le temps ;
 //   · on ne brûle pas tout seul (brûlant : des deux côtés) ; les quatre places, les plus chaudes d'abord ;
 //   · l'identifiant d'une bande est le même pour les cinq ;
-//   · les phrases : jamais le prénom d'une figurine floue, jamais de chiffre, jamais le mot interdit.
+//   · les phrases : jamais le prénom d'une figurine floue, jamais de chiffre, jamais le mot interdit ;
+//   · 🎬 le générique (lot L6) : ceux qui ont dit oui, dans l'ordre de leur oui, moi en dernier ; « Mon prénom seul » sans
+//     étiquette ; le générique entier la première fois, l'entrée seule de qui arrive après, sinon rien.
 //
 //   node scripts/verifier-bande.mjs
 import { readFileSync, existsSync } from "node:fs";
@@ -30,6 +32,7 @@ function charger(fichier) {
   return boite.exports;
 }
 const B = charger("src/lib/direct/bande.ts");
+const G = charger("src/lib/direct/generique-bande.ts");
 
 let echecs = 0;
 const ok = (c, m) => {
@@ -112,6 +115,42 @@ toutes.push(...Object.values(B.PHRASES_BAROMETRE).flatMap((x) => (typeof x === "
 ok(!toutes.some((t) => /exemple/i.test(t)), "jamais le mot interdit");
 ok(!toutes.filter((t) => !t.startsWith("/")).some((t) => /[0-9]/.test(t)), "jamais de chiffre à l'écran");
 ok(B.appelDuBarometre([{ niveau: 3, prenom: "Léa" }]).sous.includes("Léa"), "« Léa sort du brouillard » : le prénom révélé est dit");
+
+console.log("· 🎬 le générique de la bande (lot L6)");
+const membre = (q, prenom, x = {}) => ({ q, prenom, figurine: `/f/${q}.png`, oui: true, ...x });
+const BANDE = [
+  membre("qqelodie", "Toi", { moi: true, ouiLe: T0 + 1000, etiquette: "A toujours raison 😏" }),
+  membre("qqkilian", "Kilian", { ouiLe: T0 + 500, etiquette: "Toujours cash" }),
+  membre("qqteddy0", "Teddy", { oui: false }),
+  membre("qqfabian", "Fabiano", { ouiLe: T0, etiquette: "Le blagueur" }),
+  membre("qqaureli", "Aurélia", { ouiLe: T0 + 800, etiquette: "Mon prénom seul" }),
+];
+const ordre = G.ordreDuGenerique(BANDE).map((m) => m.q);
+ok(ordre.join(",") === "qqfabian,qqkilian,qqaureli,qqelodie", `l'ordre de leur oui, moi en dernier, sans qui n'a pas dit oui (${ordre.join(", ")})`);
+ok(G.ordreDuGenerique([...BANDE, membre("qqparti0", "Lou", { parti: true, ouiLe: T0 - 5 })]).length === 4, "qui a quitté la bande n'y est pas");
+const entier = G.planDuGenerique(BANDE, null);
+ok(entier?.sorte === "entier" && entier.pans.length === 4 && entier.bande.length === 4, "jamais vu : le générique entier, puis « LA BANDE » à quatre");
+ok(entier?.pans.map((p) => p.nom).join(",") === "FABIANO,KILIAN,AURÉLIA,TOI", `les prénoms en grand, « TOI » en dernier (${entier?.pans.map((p) => p.nom).join(", ")})`);
+ok(entier?.pans[2].etiquette === null && entier?.pans[0].etiquette === "Le blagueur" && entier?.pans[3].etiquette === "A toujours raison 😏", "« Mon prénom seul » : le prénom, sans étiquette ; les autres, leur étiquette");
+ok(entier?.pans[3].fond === G.FOND_MOI && new Set(entier?.pans.map((p) => p.fond)).size === 4, "chacun son fond, le mien rose");
+const vus = G.vusDuGenerique(BANDE);
+ok(G.planDuGenerique(BANDE, vus) === null, "déjà vu, personne de nouveau : rien ne se rejoue tout seul");
+const avecTeddy = BANDE.map((m) => (m.q === "qqteddy0" ? { ...m, oui: true, ouiLe: T0 + 9000, etiquette: "Le fou rire" } : m));
+const arrivee = G.planDuGenerique(avecTeddy, vus);
+ok(arrivee?.sorte === "arrivee" && arrivee.pans.length === 1 && arrivee.pans[0].nom === "TEDDY" && arrivee.pans[0].nouveau && arrivee.pans[0].etiquette === "Le fou rire", "Teddy dit oui plus tard : son entrée seule, « ＋ Nouveau dans la bande »");
+ok(arrivee?.bande.map((m) => m.q).join(",") === "qqfabian,qqkilian,qqaureli,qqteddy0,qqelodie", "puis « LA BANDE » à cinq, moi en dernier");
+ok(G.planDuGenerique(avecTeddy, null)?.pans.length === 5, "Teddy, à sa première entrée : le générique entier, à cinq");
+ok(G.generiqueEntier(BANDE)?.sorte === "entier" && G.generiqueEntier(BANDE.map((m) => (m.moi ? m : { ...m, oui: false }))) === null, "« 🎬 Le générique » : entier, à la demande ; rien tant que le salon n'est pas ouvert");
+const changee = BANDE.map((m) => (m.moi ? { ...m, etiquette: "La nouvelle de la bande" } : m));
+ok(G.generiqueEntier(changee)?.pans.at(-1)?.etiquette === "La nouvelle de la bande", "une étiquette changée compte au prochain générique");
+ok(G.ordreDuGenerique([membre("qqancien", "Ancien"), membre("qqnouvel", "Nouvel", { ouiLe: T0 }), membre("qqmoi000", "Toi", { moi: true })]).map((m) => m.q).join(",") === "qqnouvel,qqancien,qqmoi000", "un oui sans date passe après les oui datés");
+ok(G.vusValides(["qqfabian", 3, "x", "<script>"])?.join(",") === "qqfabian" && G.vusValides("n'importe quoi") === null, "ce que le téléphone retient est relu sans confiance");
+ok(G.dureeDuGenerique(entier) >= 6000 && G.dureeDuGenerique(entier) <= 9000, `environ 8 s (${G.dureeDuGenerique(entier)} ms)`);
+ok(G.passionDuGenerique("humour")?.includes("Humour") && G.passionDuGenerique("inconnue") === null, "la passion commune sous « LA BANDE »");
+const phrasesG = [...Object.values(G.PHRASES_GENERIQUE).filter((x) => typeof x === "string"), G.PHRASES_GENERIQUE.auProchain("Le blagueur"), G.PHRASES_GENERIQUE.rejoint("Teddy", "Le fou rire"), G.PHRASES_GENERIQUE.tuRejoins(null)];
+ok(G.PHRASES_GENERIQUE.rejoint("Teddy", "Le fou rire") === "🎬 Teddy rejoint la bande · Le fou rire" && G.PHRASES_GENERIQUE.rejoint("Aurélia", null) === "🎬 Aurélia rejoint la bande", "« 🎬 Teddy rejoint la bande · Le fou rire »");
+ok(!phrasesG.some((t) => /exemple/i.test(t) || /[0-9]/.test(t)), "le générique : jamais de chiffre, jamais le mot interdit");
+ok(B.ligneMessageBande({ sorte: "arrivee" }) === "🎬 rejoint la bande", "la ligne courte de Messages : « 🎬 rejoint la bande »");
 
 console.log(echecs ? `\n${echecs} échec(s).` : "\nTout est bon.");
 process.exit(echecs ? 1 : 0);
