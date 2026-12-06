@@ -247,17 +247,37 @@ await propre("la salle");
 ok((await appel(SAM, ROUTE, { action: "entrer", id: V })).statut === 200, "(Sam entre dans la salle)");
 ok(await attendre(async () => /Sam vient d’entrer dans la salle/.test(await carte.locator("[data-annonce]").innerText().catch(() => "")), 12000), "👋 « Sam vient d’entrer dans la salle »");
 ok(await attendre(async () => /^🛋️ 3 ici/.test(await carte.locator("[data-places]").innerText()), 3000) && (await carte.locator(".fv-siege", { hasText: "Sam" }).count()) === 1, "… il s'assoit : « 🛋️ 3 ici »");
-// (🌬️ la partie 1 du 1er décembre, une seule à la fois : Hugo rit et prend la scène ; Sam s'étonne juste après — sa réaction
-// attend son tour, puis passe dans son fauteuil, 1,5 s, avec son badge)
+// (🌬️ la partie 1 du 1er décembre, une seule à la fois : Hugo rit et prend la scène ; Sam s'étonne juste après. Si sa
+// réaction arrive pendant le grand moment de Hugo (ou moins de 3,5 s après), elle attend son tour puis passe dans son
+// fauteuil, 1,5 s, avec son badge ; si elle arrive plus tard, elle prend la scène à son tour — le direct décide, l'essai
+// regarde la salle 10 s : jamais deux badges à la fois, jamais un badge pendant un grand moment, et Sam a eu son tour)
 await p.waitForTimeout(3600);
 const qSam = await carte.locator(".fv-siege", { hasText: "Sam" }).getAttribute("data-siege");
+await carte.evaluate((el) => {
+  window.__salle = [];
+  const t0 = Date.now();
+  window.__salleMinuteur = setInterval(() => {
+    const scene = el.querySelector("[data-scene-autre]");
+    window.__salle.push({ ms: Date.now() - t0, badges: [...el.querySelectorAll("[data-badge-siege]")].map((b) => `${b.dataset.badgeSiege}=${b.textContent}`), scene: scene ? scene.getAttribute("data-scene-qui") : null, gestes: [...el.querySelectorAll(".fv-siege[class*='geste-']")].map((s) => s.className.match(/geste-\w+/)?.[0]) });
+  }, 80);
+});
+// (comme son téléphone le redit toutes les 12 s : il est toujours dans la salle)
+await appel(SAM, ROUTE, { action: "regarder", id: V, dedans: true });
 ok((await appel(HUGO, ROUTE, { action: "reagir", id: V, t: 9, cle: "rire" })).statut === 200 && (await appel(SAM, ROUTE, { action: "reagir", id: V, t: 9.5, cle: "surprise" })).statut === 200, "(Hugo rit, Sam s'étonne, presque ensemble)");
 ok(await attendre(async () => (await carte.locator(`[data-scene-autre="rire"][data-scene-qui="${qHugo}"]`).count()) === 1, 12000), "Hugo prend la scène");
-ok((await carte.locator(`[data-badge-siege="${qSam}"]`).count()) === 0, "… Sam attend son tour : rien dans son fauteuil pendant le grand moment");
-ok(await attendre(async () => /😱 0:09/.test(await carte.locator(`[data-badge-siege="${qSam}"]`).innerText().catch(() => "")), 7000), "🌬️ puis sa réaction passe dans son fauteuil : le badge « 😱 0:09 »");
-ok(/geste-surprise/.test((await carte.locator(`[data-siege="${qSam}"]`).getAttribute("class")) ?? "") && (await carte.locator("[data-badge-siege]").count()) === 1, "… il recule dans son fauteuil ; une seule réaction à la fois");
+await p.waitForTimeout(8000);
+const vu = await carte.evaluate(() => {
+  clearInterval(window.__salleMinuteur);
+  return window.__salle;
+});
+const tourSam = vu.find((x) => x.badges.some((b) => b.startsWith(`${qSam}=`)) || (x.scene ?? "").split(" ").includes(qSam));
+ok(Boolean(tourSam), `🌬️ Sam a eu son tour : ${tourSam ? (tourSam.badges.length ? `« ${tourSam.badges[0].split("=")[1]} » dans son fauteuil` : "sa réaction a pris la scène") : "rien"}`);
+if (tourSam?.badges.length) ok(/😱 0:09/.test(tourSam.badges[0]) && vu.some((x) => x.gestes.includes("geste-surprise")), "… le badge « 😱 0:09 », il recule dans son fauteuil");
+ok(vu.every((x) => x.badges.length <= 1), "… une seule réaction à la fois dans les fauteuils");
+ok(vu.every((x) => !(x.badges.length && x.scene)), "… jamais un badge pendant un grand moment");
+const badgeSam = vu.filter((x) => x.badges.some((b) => b.startsWith(`${qSam}=`)));
+ok(!badgeSam.length || badgeSam[badgeSam.length - 1].ms - badgeSam[0].ms <= 1700, `… 1,5 s, puis il se calme (${badgeSam.length ? badgeSam[badgeSam.length - 1].ms - badgeSam[0].ms : 0} ms)`);
 await p.screenshot({ path: `${D}/fil-salle-2c-un-a-la-fois.png` });
-ok(await attendre(async () => (await carte.locator(`[data-badge-siege="${qSam}"]`).count()) === 0, 3000), "… 1,5 s, puis il se calme");
 
 // ═══ REPLIER NE FAIT PAS SORTIR ═══
 // (🛋️ lot FV8 : en plein écran, « Replier ▴ », en haut de la salle — le bouton du bas, coupé, est parti)
