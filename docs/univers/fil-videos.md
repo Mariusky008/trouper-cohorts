@@ -745,7 +745,8 @@ modèle de la bienvenue en 40 s. La logique, sans écran : `lib/direct/salle-viv
 - **ça divise** : des réactions opposées au même moment (😂 contre 😠, ❤️ contre 🤔, 👏 contre 😠 — la règle de la frise) :
   « ⚡ 0:40 · la salle se coupe en deux » sur la vidéo, les têtes de chaque côté (6,5 s) ; si j'en suis, « 🔥 Tu as réagi à un
   passage qui divise · Hugo n'est pas d'accord avec toi » et « ⚔️ Lancer un duel » (le duel depuis la fiche : sans camp,
-  l'écran des camps d'abord ; sur une vidéo sans camps, pas de bouton). Au plus un toutes les vingt secondes.
+  l'écran des camps d'abord ; sur une vidéo sans camps, pas de bouton). Au plus un toutes les vingt secondes. Depuis le 6
+  décembre 2026 (section 28), la carte « 🔥 Tu as réagi… » attend la fin de la vidéo.
 
 **Rien n'est inventé** : seules de vraies réactions comptent (en direct, ou celles d'avant, rejouées à leur seconde). Une
 figurine ne prend jamais une émotion qu'elle n'a pas eue : dans la maquette, Kilian riait de la réaction de Teddy ; dans
@@ -1052,3 +1053,65 @@ sa question à Léa, elle s'affiche de son côté, une seule, ni lien ni joueur 
 revoit les tours : « ❓ La question de Tom », puis « 🪧 Léa répond à Tom », la salle peut réagir) ; la partie R3b de
 `scripts/verifier-duel-direct.mjs` (l'émission avec les réponses, `texteDeQuestion`).
 
+
+## 28. La salle respire, la cartouche du moment, la carte de la fin (la partie 1 du 1er décembre, 6 décembre 2026)
+
+La partie 1 du 1er décembre (`suite.md`, 4.4), pour la salle du fil, sur la maquette validée par le propriétaire le 6
+décembre 2026 (https://claude.ai/artifact/HyJUNXPXDiGintX39fACXN, « ok parfait »). Trois PR à la suite : celle-ci (la
+respiration, la cartouche, la carte de la fin), puis la courbe des émotions, puis l'ambiance autour des fauteuils. La
+logique, sans écran : `lib/direct/salle-vivante.ts` ; l'écran : `fil-videos.tsx`.
+
+**🌬️ La salle respire** (le texte du propriétaire du 30 novembre : « l'œil sait immédiatement qui vient de dire quelque
+chose et où regarder, sans cacophonie visuelle ») :
+- au calme, chaque figurine de la salle respire à peine, chacune à son rythme (`respiration(clé)` : entre 3,8 et 4,9 s,
+  décalé, toujours le même pour la même personne ; `fv-respire`) ; pas de clignement d'yeux, nos têtes n'en ont pas ;
+- une réaction qui ne prend pas la scène passe **dans son fauteuil**, une seule à la fois, 1,5 s (`siegeMs`, au lieu des
+  3 s d'avant) : sa tête de l'émotion, un geste selon l'émotion (😂 sautille, ❤️ se balance, 😱 recule, 😠 tremble, 😢
+  baisse la tête, 👏 hoche la tête, 🤔 penche la tête ; une pancarte plantée : il hoche la tête) et le badge « 😱 0:19 »
+  (l'émoji et sa seconde dans la vidéo), à la place de son émoji ;
+- les suivantes attendent leur tour : après mon grand moment, celui d'un autre (revenu à sa place, il garde la tête de son
+  émotion le temps d'un tour), ou un habitué qui parle ; une réaction qui attend plus de 4 s ne passe plus dans son
+  fauteuil (`attenteMaxMs` ; son émoji reste dans la rangée) ; une seule par personne, sa dernière ; ma réaction passe
+  avant (celle qui jouait s'arrête) ;
+- le grand moment d'un autre, la salle qui se tourne vers lui, « au même moment » et le fil de lumière (section 21) ne
+  changent pas.
+
+**🗂️ La cartouche du moment** : sous les fauteuils, les mots de la salle (les deux derniers) et maintenant les pancartes,
+chacun avec sa seconde et « ⏪ 0:24 » ; le toucher relance la vidéo deux secondes avant (`retourS`), « ⏪ 0:24 » passe sur
+la vidéo, l'écran des camps se range s'il la cachait. Pour cela :
+- le mot dit en direct porte sa seconde (`EvenementFil` « mot », `t`, comme la réaction depuis L1) ;
+- une pancarte plantée par quelqu'un de la salle y est annoncée (`EvenementFil` « pancarte », son texte et sa seconde ;
+  `pancarteAuFil`) : sa cartouche « 🪧 Hugo Trop fort · ⏪ 0:05 », il hoche la tête dans son fauteuil, et elle se lèvera
+  à sa seconde pour qui repassera (elle rejoint les pancartes de la vidéo) ; la mienne aussi a sa cartouche ; celles d'avant,
+  levées à leur seconde, aussi (pas deux fois de suite la même) ;
+- les pancartes ne passent pas en plus sur la vidéo (elles y sont déjà levées, P3) ; l'envoi d'un moment (📤) n'est pas
+  annoncé à la salle : il reste privé.
+
+**🔥 La carte de la fin** (le propriétaire, le 1er décembre : « on veut voir la vidéo sans être dérangé, et pas débattre
+pendant la vidéo ») : « 🔥 Tu as réagi à un passage qui divise » ne s'ouvre plus pendant la vidéo — seule la cartouche ⚡
+« 0:40 · la salle se coupe en deux » passe 6,5 s sur l'image. Les passages qui divisent où j'étais sont gardés
+(`ajouterCoupe` : le même passage une fois, avec tous ceux d'en face) ; quand la vidéo se termine (`finDeLaVideo`), la
+carte s'ouvre dans la salle sur celui où le plus de monde était en face (`coupeDeLaFin` ; à égalité, le premier) :
+« À 0:40, Hugo n'était pas d'accord avec toi », « ⏪ Revoir 0:40 » et « ⚔️ Lancer un duel » (sur une vidéo à camps).
+Elle reste jusqu'à ✕, au duel lancé, ou à la salle repliée. L'écran des camps (R2) n'a pas changé.
+
+Sans migration ; rien de plus calculé sur le serveur (la file, la respiration et la carte de la fin se font sur le
+téléphone).
+
+**🔁 Trouvé en chemin, corrigé** : le battement « je regarde » (toutes les 12 s) renvoie aussi les deux dernières minutes
+de la salle (`regarderLaVideo` lit la salle depuis zéro), et le téléphone les rejouait — chaque réaction, chaque mot des
+autres repassait toutes les 12 s pendant deux minutes (un grand moment rejoué, un mot qui revenait). Un événement ne passe
+plus qu'une fois sur le téléphone (`vus`, ses identifiants) ; le serveur n'a pas changé.
+
+**Les essais** :
+- `scripts/verifier-salle-vivante.mjs` : la respiration (la même pour la même personne, jamais toute la salle d'un bloc),
+  un geste par réaction, la carte de la fin (le plus de monde en face ; à égalité le premier ; personne en face : rien ; le
+  même passage une fois), les phrases ;
+- `scripts/essai-fil-salle-route.mjs` : le mot en direct dit sa seconde ; une pancarte plantée arrive dans la salle, avec
+  sa seconde ;
+- `scripts/navigateur/fil-salle.mjs`, sur un iPhone : au calme, chacun respire à son rythme ; le mot de Hugo sous les
+  fauteuils, « ⏪ 0:03 » relance la vidéo deux secondes avant ; sa pancarte « 🪧 Hugo Trop fort · ⏪ 0:05 », il hoche la
+  tête (« 🪧 0:05 ») ; Hugo rit et prend la scène, Sam s'étonne juste après : rien chez Sam pendant le grand moment, puis
+  « 😱 0:09 » dans son fauteuil, une seule réaction à la fois, 1,5 s ; « ça divise » à 0:40 : la cartouche ⚡, pas de
+  carte, et le mot et la pancarte de Hugo ne repassent pas (🔁) ; à la fin de la vidéo, la carte, « À 0:40, Hugo n'était pas d'accord avec toi », « ⏪ Revoir 0:40 » (la vidéo
+  repart à 0:38, l'écran des camps se range), ✕.

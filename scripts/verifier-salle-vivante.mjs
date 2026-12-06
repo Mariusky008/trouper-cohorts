@@ -5,7 +5,10 @@
 //     jamais soi-même ; le plus récent ;
 //   · « ça divise » : des réactions opposées au même moment (😂 contre 😠, ❤️ contre 🤔, 👏 contre 😠), une personne une
 //     fois (sa dernière réaction) ; sans personne en face, rien ;
-//   · les phrases (les places, les annonces, la cartouche), jamais le mot interdit.
+//   · les phrases (les places, les annonces, la cartouche), jamais le mot interdit ;
+//   · 🌬️ la partie 1 du 1er décembre : le rythme de la respiration (le même pour la même personne, jamais toute la salle
+//     d'un bloc), le geste de chaque réaction, la carte de la fin (le passage où le plus de monde était en face ; le même
+//     passage une fois), le badge et « ⏪ ».
 //
 //   node scripts/verifier-salle-vivante.mjs
 import { readFileSync } from "node:fs";
@@ -63,6 +66,22 @@ ok(P.arrive("Aurelia") === "👋 Aurelia vient d’entrer dans la salle", "l'arr
 ok(P.memeSeconde("😂", "rire", "Kilian") === "😂 Kilian a ri avec toi, à la même seconde" && P.memeSeconde("❤️", "coeur", "Zoé") === "❤️ Zoé a réagi comme toi, à la même seconde", "à la même seconde");
 ok(P.auMemeMoment(74) === "🫶 Au même moment · à 1:14" && P.divise(74) === "⚡ 1:14 · la salle se coupe en deux", "le grand moment à deux, la cartouche");
 ok(P.pasDAccord(["Fabiano"]) === "Fabiano n’est pas d’accord avec toi" && P.pasDAccord(["Fabiano", "Léa"]) === "Fabiano et Léa ne sont pas d’accord avec toi", "ceux d'en face");
+
+// ═══ 🌬️ LA PARTIE 1 DU 1ER DÉCEMBRE ═══
+const r1 = S.respiration("hugo1234");
+ok(JSON.stringify(r1) === JSON.stringify(S.respiration("hugo1234")) && r1.duree >= 3.8 && r1.duree <= 4.9 && r1.decalage <= 0 && r1.decalage > -5, `la respiration : la même pour la même personne, entre 3,8 et 4,9 s (${r1.duree} s, ${r1.decalage} s)`);
+const rythmes = ["toi", "hugo1234", "sam56789", "lea00001", "habitue-jojo", "habitue-gus"].map((q) => `${S.respiration(q).duree}/${S.respiration(q).decalage}`);
+ok(new Set(rythmes).size >= 5, `… jamais toute la salle d'un bloc (${rythmes.join(" ")})`);
+ok(S.gesteDuSiege("rire") === "rire" && S.gesteDuSiege("pancarte") === "pancarte" && S.gesteDuSiege("coucou") === null && S.GESTES_SIEGE.length === 8, "un geste par réaction (et la pancarte) ; rien d'autre");
+ok(S.SALLE_VIVANTE.siegeMs === 1500 && S.SALLE_VIVANTE.attenteMaxMs === 4000 && S.SALLE_VIVANTE.retourS === 2 && !("carteDiviseMs" in S.SALLE_VIVANTE), "1,5 s dans son fauteuil, 4 s d'attente au plus, « ⏪ » deux secondes avant ; plus de carte pendant la vidéo");
+const C = (t, ...qs) => ({ t, contre: qs.map((q) => ({ q, prenom: q, figurine: null })) });
+ok(S.coupeDeLaFin([C(12, "hugo"), C(40, "fab", "sam"), C(70, "lea")])?.t === 40, "la carte de la fin : le passage où le plus de monde était en face (0:40)");
+ok(S.coupeDeLaFin([C(70, "lea"), C(12, "hugo")])?.t === 12, "… à égalité, le premier de la vidéo");
+ok(S.coupeDeLaFin([C(12)]) === null && S.coupeDeLaFin([]) === null, "… personne en face : pas de carte (jamais inventée)");
+const deux = S.ajouterCoupe(S.ajouterCoupe([C(40, "fab")], C(41, "fab", "sam")), C(90, "lea"));
+ok(deux.length === 2 && deux[0].t === 40 && deux[0].contre.map((x) => x.q).join(",") === "fab,sam", "le même passage (0:40 puis 0:41) n'est gardé qu'une fois, avec tous ceux d'en face (une personne une fois)");
+ok(P.pasDAccordA(40, ["Fabiano"]) === "À 0:40, Fabiano n’était pas d’accord avec toi" && P.pasDAccordA(74, ["Fabiano", "Léa"]) === "À 1:14, Fabiano et Léa n’étaient pas d’accord avec toi", "« À 0:40, Fabiano n’était pas d’accord avec toi »");
+ok(P.revoir(40) === "⏪ Revoir 0:40" && P.badge("😱", 19.6) === "😱 0:19" && P.rejouer(26) === "⏪ 0:26" && P.rejouerAria(26) === "Revoir la vidéo à 0:26", "« ⏪ Revoir 0:40 », le badge « 😱 0:19 », « ⏪ 0:26 »");
 const tout = JSON.stringify(Object.values(P).map((v) => (typeof v === "function" ? v.toString() : v)));
 ok(!/exemple/i.test(tout), "jamais le mot interdit");
 

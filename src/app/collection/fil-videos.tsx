@@ -50,7 +50,20 @@ import { DiscussionVideoEcran, accordDonne, donnerAccord } from "./discussion-vi
 import { ReactionsDuMoment } from "./reactions-du-moment";
 import { PHRASES_PROCHES_ONT_AIME as PPA } from "@/lib/direct/fil-videos";
 import { GrandMoment } from "@/app/univers/salons/grand-moment";
-import { PHRASES_SALLE_VIVANTE as PSV, SALLE_VIVANTE, divise as diviseAutour, lienSalle, memeMoment as memeMomentQue, opposees, salleDuLien, type ReactionVue } from "@/lib/direct/salle-vivante";
+import {
+  PHRASES_SALLE_VIVANTE as PSV,
+  SALLE_VIVANTE,
+  ajouterCoupe,
+  coupeDeLaFin,
+  divise as diviseAutour,
+  gesteDuSiege,
+  lienSalle,
+  memeMoment as memeMomentQue,
+  opposees,
+  respiration,
+  salleDuLien,
+  type ReactionVue,
+} from "@/lib/direct/salle-vivante";
 import { GRAND_MOMENT, momentDeReaction, motDuMoment, type Moment } from "@/lib/direct/grands-moments";
 import { FigurineVivanteVue } from "@/app/univers/visage/figurine-vivante";
 import type { FigurineVivante } from "@/lib/direct/expressions-figurine";
@@ -452,10 +465,15 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     }
     let fini = false;
     let depuis = 0;
+    // (🔁 6 décembre 2026 : le battement « je regarde » renvoie aussi les deux dernières minutes de la salle — sans ce tri,
+    // chaque réaction, chaque mot et chaque pancarte des autres repassait toutes les 12 s ; un événement ne passe qu'une fois)
+    let vus = new Set<string>();
     const recevoir = (salle: SalleVue | undefined) => {
       if (!salle || fini) return;
       // (le premier coup d'œil ne rejoue pas les deux dernières minutes : seulement ce qui arrive ensuite)
-      const nouveaux = depuis ? salle.evenements : [];
+      const nouveaux = depuis ? salle.evenements.filter((e) => !vus.has(e.id)) : [];
+      for (const e of salle.evenements) vus.add(e.id);
+      if (vus.size > 400) vus = new Set([...vus].slice(-200));
       depuis = Math.max(depuis, salle.maintenant);
       setSalles((x) => ({ ...x, [id]: avecMoi(id, salle) }));
       if (nouveaux.length) ecouteursSalle.current.get(id)?.(nouveaux);
@@ -1090,7 +1108,12 @@ type Geometrie = { L: number; H: number; haut: number; de: Record<string, { x: n
 type SceneAutre = { id: string; cle: string; qui: { q: string; prenom: string; figurine: string | null }[]; geo: Geometrie; ensemble?: string };
 /** ⚡ (lot L1) un passage qui divise, là, maintenant : les deux côtés ; « contre » : ceux d'en face, si j'en suis */
 type Coupe = { k: number; t: number; cote: ReactionVue[]; face: ReactionVue[]; contre: ReactionVue[] };
-type Dit = { k: number; prenom: string; figurine: string | null; texte: string; proche: boolean; moi: boolean; part?: boolean; direct?: boolean };
+/** (🗂️ la partie 1 du 1er décembre : `t`, sa seconde dans la vidéo — « ⏪ » dans la salle ; `pancarte` : une pancarte plantée) */
+type Dit = { k: number; prenom: string; figurine: string | null; texte: string; proche: boolean; moi: boolean; part?: boolean; direct?: boolean; t?: number; pancarte?: true };
+/** 🌬️ (la partie 1 du 1er décembre) la réaction qui passe dans son fauteuil, une seule à la fois : son geste, son badge */
+type Anime = { q: string; geste: string; badge: string; k: number };
+/** (une réaction qui attend son tour ; `limite` : passé ce moment, elle ne passe plus) */
+type EnAttente = { q: string; cle: string; e: string; t: number; limite: number };
 let numero = 0;
 
 /**
@@ -1106,8 +1129,6 @@ let maVivanteEnCours: Promise<FigurineVivante | null> | null = null;
  * souvenait jusqu'au bout : plus jamais de tête d'émotion. Une réponse vide ne se garde plus : elle se redemande, au plus
  * tôt `VIVANTE_REDEMANDER` après) */
 let maVivanteRateeLe = 0;
-/** (🎭 le temps qu'une figurine de la salle garde la tête de son émotion) */
-const TETE_DU_MOMENT_MS = 3000;
 /** mon grand moment, dans la salle : ma figurine au centre, puis elle revient à sa place */
 const MON_MOMENT_MS = 2600;
 const RETOUR_A_SA_PLACE_MS = 350;
@@ -1390,17 +1411,14 @@ function Carte({
   // expressions des autres figurines » — les leurs arrivent une fois la mienne revenue à sa place)
   const finDeMonMoment = useRef(0);
   const apresMonMoment = () => Math.max(0, finDeMonMoment.current - Date.now());
+  // (🌬️ la partie 1 du 1er décembre : le temps de son tour, 1,5 s — c'est la file de la salle qui attend la fin de mon
+  // grand moment, plus la tête elle-même)
   const montrerTete = useCallback((cle: string, reaction: string | undefined) => {
     const m = momentDeReaction(reaction);
     if (!m) return;
     const k = ++numero;
-    const montrer = () => {
-      setTetesDe((x) => ({ ...x, [cle]: { e: m.tete, teinte: m.teinte, k } }));
-      window.setTimeout(() => setTetesDe((x) => (x[cle]?.k === k ? Object.fromEntries(Object.entries(x).filter(([q]) => q !== cle)) : x)), TETE_DU_MOMENT_MS);
-    };
-    const attente = Math.max(0, finDeMonMoment.current - Date.now());
-    if (attente > 0) window.setTimeout(montrer, attente + RETOUR_A_SA_PLACE_MS);
-    else montrer();
+    setTetesDe((x) => ({ ...x, [cle]: { e: m.tete, teinte: m.teinte, k } }));
+    window.setTimeout(() => setTetesDe((x) => (x[cle]?.k === k ? Object.fromEntries(Object.entries(x).filter(([q]) => q !== cle)) : x)), SALLE_VIVANTE.siegeMs);
   }, []);
   // 🪪 (lot FV7) la fiche d'une figurine de la salle, et ceux qu'il ne veut plus voir (tout de suite, sans attendre le pouls)
   const [fiche, setFiche] = useState<Siege | null>(null);
@@ -1430,8 +1448,62 @@ function Carte({
   const [annonce, setAnnonce] = useState<{ texte: string; k: number } | null>(null);
   const [arrivees, setArrivees] = useState<string[]>([]);
   const [cartouche, setCartouche] = useState<Coupe | null>(null);
-  const [carteCoupe, setCarteCoupe] = useState<Coupe | null>(null);
+  // (🔥 la partie 1 du 1er décembre : les passages qui divisent où j'étais, gardés jusqu'à la fin de la vidéo — la carte s'y
+  // ouvre, « regarder sans être dérangé »)
+  const coupesVues = useRef<Coupe[]>([]);
+  const [carteFin, setCarteFin] = useState<Coupe | null>(null);
   const dernierDivise = useRef(0);
+  // 🗂️ (la partie 1 du 1er décembre) « ⏪ » : la vidéo repart deux secondes avant ce moment ; « ⏪ 0:26 » passe sur la vidéo
+  const [retour, setRetour] = useState<{ t: number; k: number } | null>(null);
+  // 🌬️ (la partie 1 du 1er décembre) la salle respire : une réaction dans son fauteuil à la fois, 1,5 s (son geste, sa tête,
+  // son badge) ; les suivantes attendent leur tour — après mon grand moment, celui d'un autre, un habitué qui parle —, 4 s au
+  // plus, une par personne (sa dernière)
+  const [anime, setAnime] = useState<Anime | null>(null);
+  const fileSiege = useRef<EnAttente[]>([]);
+  const finSiege = useRef(0);
+  const finHabitue = useRef(0);
+  const pompeSiege = useRef(0);
+  useEffect(() => () => window.clearTimeout(pompeSiege.current), []);
+  const pomper = useCallback(
+    function pompe() {
+      window.clearTimeout(pompeSiege.current);
+      const maintenant = Date.now();
+      const libre = Math.max(finSiege.current, finDeMonMoment.current, finScene.current, finHabitue.current);
+      if (libre > maintenant) {
+        pompeSiege.current = window.setTimeout(pompe, libre - maintenant + 30);
+        return;
+      }
+      let x = fileSiege.current.shift();
+      while (x && (x.limite < maintenant || !art.current?.querySelector(`.fv-gradin [data-siege="${CSS.escape(x.q)}"]`))) x = fileSiege.current.shift();
+      if (!x) return;
+      const k = ++numero;
+      finSiege.current = maintenant + SALLE_VIVANTE.siegeMs;
+      if (x.cle !== "pancarte") montrerTete(x.q, x.cle);
+      setAnime({ q: x.q, geste: gesteDuSiege(x.cle) ?? "", badge: PSV.badge(x.e, x.t), k });
+      pompeSiege.current = window.setTimeout(() => {
+        setAnime((y) => (y?.k === k ? null : y));
+        pompe();
+      }, SALLE_VIVANTE.siegeMs);
+    },
+    [montrerTete],
+  );
+  const enfiler = useCallback(
+    (x: Omit<EnAttente, "limite">) => {
+      if (!x.e) return;
+      const limite = Math.max(Date.now(), finDeMonMoment.current, finScene.current, finHabitue.current) + SALLE_VIVANTE.attenteMaxMs;
+      fileSiege.current = [...fileSiege.current.filter((y) => y.q !== x.q), { ...x, limite }];
+      pomper();
+    },
+    [pomper],
+  );
+  /** 🗂️ « ⏪ » : la vidéo repart deux secondes avant ce moment (l'écran des camps, s'il la cache, se range) */
+  const rejouerA = (t: number) => {
+    setEcranCamps(false);
+    allerALaSecondeDeLApercu(c.id, Math.max(0, t - SALLE_VIVANTE.retourS));
+    const k = ++numero;
+    setRetour({ t, k });
+    window.setTimeout(() => setRetour((x) => (x?.k === k ? null : x)), SALLE_VIVANTE.retourMs);
+  };
   const [sauts, setSauts] = useState<Record<string, number>>({});
   const annoncer = useCallback((texte: string) => {
     const k = ++numero;
@@ -1487,22 +1559,20 @@ function Carte({
   }, []);
   /** ⚡ (un passage qui divise, autour de cette réaction : la cartouche sur la vidéo ; si j'en suis, la carte du duel) */
   const verifierDivise = useCallback((r: ReactionVue) => {
-    const maintenant = Date.now();
-    if (maintenant - dernierDivise.current < SALLE_VIVANTE.diviseEcartMs) return;
     const dv = diviseAutour(
       vues.current.filter((y) => y !== r),
       r,
     );
     if (!dv) return;
-    dernierDivise.current = maintenant;
     const contre = dv.cote.some((y) => y.q === "toi") ? dv.face : dv.face.some((y) => y.q === "toi") ? dv.cote : [];
     const x: Coupe = { k: ++numero, t: dv.t, cote: dv.cote, face: dv.face, contre: contre.filter((y) => y.q !== "toi") };
+    // (🔥 j'en suis : gardé pour la carte de la fin)
+    if (x.contre.length) coupesVues.current = ajouterCoupe(coupesVues.current, x);
+    const maintenant = Date.now();
+    if (maintenant - dernierDivise.current < SALLE_VIVANTE.diviseEcartMs) return;
+    dernierDivise.current = maintenant;
     setCartouche(x);
     window.setTimeout(() => setCartouche((y) => (y?.k === x.k ? null : y)), SALLE_VIVANTE.diviseMs);
-    if (x.contre.length) {
-      setCarteCoupe(x);
-      window.setTimeout(() => setCarteCoupe((y) => (y?.k === x.k ? null : y)), SALLE_VIVANTE.carteDiviseMs);
-    }
   }, []);
   /**
    * 🛋️ (lot L1) une réaction d'un autre, vue dans la salle (en direct, ou d'avant, rejouée à sa seconde) : avec la mienne au
@@ -1516,6 +1586,8 @@ function Carte({
       vues.current = [...avant, r];
       if (!ouverteRef.current) return;
       verifierDivise(r);
+      // (🌬️ sans prendre la scène, sa réaction passe dans son fauteuil, à son tour)
+      const siege = { q: r.q, cle: r.cle, e: reactionDuFil(r.cle)?.e ?? "", t: r.t };
       const mien = memeMomentQue(
         avant.filter((y) => y.q === "toi"),
         r,
@@ -1523,18 +1595,18 @@ function Carte({
       if (mien) {
         relier("toi", r.q);
         annoncer(PSV.memeSeconde(reactionDuFil(r.cle)?.e ?? "", r.cle, r.prenom));
+        enfiler(siege);
         return;
       }
       const maintenant = Date.now();
-      if (maintenant < finDeMonMoment.current || maintenant < finScene.current || maintenant - derniereScene.current < SALLE_VIVANTE.ecartMomentsMs) return;
-      if (!momentDeReaction(r.cle)) return;
+      if (maintenant < finDeMonMoment.current || maintenant < finScene.current || maintenant - derniereScene.current < SALLE_VIVANTE.ecartMomentsMs || !momentDeReaction(r.cle)) return enfiler(siege);
       const pareil = memeMomentQue(
         avant.filter((y) => y.q !== "toi"),
         r,
       );
       const duo = pareil ? geometrie([pareil.q, r.q]) : null;
       const geo = duo ?? geometrie([r.q]);
-      if (!geo) return;
+      if (!geo) return enfiler(siege);
       const qui = (duo && pareil ? [pareil, r] : [r]).map((y) => ({ q: y.q, prenom: y.prenom, figurine: y.figurine }));
       const id = `${c.id}-a${++numero}`;
       setSceneAutre({ id, cle: r.cle, qui, geo, ...(duo ? { ensemble: PSV.auMemeMoment(r.t) } : {}) });
@@ -1548,9 +1620,13 @@ function Carte({
           avant,
         );
         if (duo && pareil) relier(pareil.q, r.q);
+        // (🌬️ revenu à sa place, il garde la tête de son émotion le temps d'un tour ; les autres attendent)
+        for (const y of qui) montrerTete(y.q, r.cle);
+        finSiege.current = Math.max(finSiege.current, Date.now() + SALLE_VIVANTE.siegeMs);
+        pomper();
       }, SALLE_VIVANTE.momentAutreMs);
     },
-    [c.id, annoncer, relier, geometrie, tourner, verifierDivise],
+    [c.id, annoncer, relier, geometrie, tourner, verifierDivise, enfiler, montrerTete, pomper],
   );
 
   // ⏱️ à chaque seconde de la vidéo qui joue : ce qui s'est passé à ce moment-là chez ceux d'avant
@@ -1570,6 +1646,13 @@ function Carte({
         campsMontres.current = true;
         setEcranCamps(true);
       }
+      // (🔥 la partie 1 du 1er décembre : à la fin de la vidéo, le passage qui divise où j'étais — « Tu as réagi à un passage
+      // qui divise », dans la salle ; pendant la vidéo, seulement la cartouche ⚡)
+      if (coupesVues.current.length && finDeLaVideo(avant, t, c.duree)) {
+        const x = coupeDeLaFin(coupesVues.current);
+        coupesVues.current = [];
+        if (x) setCarteFin(x);
+      }
       // (la première seconde vue, un saut, ou la vidéo qui recommence : on repart d'ici, sans rafale)
       if (avant === null || t < avant - 0.5 || t - avant > 3) {
         ditsALInstant.current.clear();
@@ -1582,15 +1665,18 @@ function Carte({
           if (r.t > avant && r.t <= t) {
             const e = reactionDuFil(r.cle)?.e;
             if (e) pop({ prenom: qui.prenom, figurine: qui.figurine, e });
-            montrerTete(qui.cle, r.cle);
             voirReaction({ q: qui.cle, prenom: qui.prenom, figurine: qui.figurine, cle: r.cle, t: r.t });
           }
-      for (const m of x.mots) if (m.t > avant && m.t <= t && !ditsALInstant.current.has(m.id)) dire({ prenom: m.moi ? "Toi" : m.prenom, figurine: m.figurine, texte: m.texte, proche: m.proche, moi: m.moi });
-      // (🪧 phase 1, P3 : une pancarte plantée à cette seconde se lève)
-      for (const pc of x.pancartes ?? []) if (pc.t > avant && pc.t <= t) lever(pc);
+      for (const m of x.mots) if (m.t > avant && m.t <= t && !ditsALInstant.current.has(m.id)) dire({ prenom: m.moi ? "Toi" : m.prenom, figurine: m.figurine, texte: m.texte, proche: m.proche, moi: m.moi, t: m.t });
+      // (🪧 phase 1, P3 : une pancarte plantée à cette seconde se lève ; 🗂️ et sa cartouche passe dans la salle)
+      for (const pc of x.pancartes ?? [])
+        if (pc.t > avant && pc.t <= t && !ditsALInstant.current.has(`pancarte:${pc.q}`)) {
+          lever(pc);
+          dire({ prenom: pc.moi ? "Toi" : pc.prenom, figurine: pc.figurine, texte: pc.texte, proche: pc.proche, moi: pc.moi, t: pc.t, pancarte: true });
+        }
     });
     return () => ecouter(c.id, null);
-  }, [c.id, c.duree, ecouter, pop, dire, montrerTete, lever, voirReaction]);
+  }, [c.id, c.duree, ecouter, pop, dire, lever, voirReaction]);
 
   // 🔴 (lot FV2) ce qui se passe dans la salle, en direct : leurs réactions et leurs mots, tout de suite
   useEffect(() => {
@@ -1608,7 +1694,6 @@ function Carte({
           setEmojis((x) => ({ ...x, [e.cle]: em }));
           // (🛋️ lot L1 : dans la rangée du fil, sa tête saute avec son émoji)
           setSauts((x) => ({ ...x, [e.cle]: ++numero }));
-          montrerTete(e.cle, e.reaction);
           voirReaction({ q: e.cle, prenom: e.prenom, figurine: e.figurine, cle: e.reaction, t: e.t ?? secondeDeLApercu(c.id) ?? dernier.current ?? 0 });
         } else if (e.sorte === "geste") {
           // (🪪 lot FV7 : un geste vers quelqu'un de la salle — moi peut-être)
@@ -1617,8 +1702,16 @@ function Carte({
           const vers = e.aMoi ? "toi" : e.a;
           pop({ prenom: P.gesteVers(e.prenom, "", e.aMoi ? P.toi : e.aPrenom).trim(), figurine: e.figurine, e: g.e, direct: true });
           montrerGeste(vers, g.e);
+        } else if (e.sorte === "pancarte") {
+          // (🗂️ la partie 1 du 1er décembre : quelqu'un de la salle plante sa pancarte — sa cartouche, avec sa seconde ; dans son
+          // fauteuil, il hoche la tête, « 🪧 0:26 » ; elle se lèvera à sa seconde pour qui repassera)
+          const pc: PancarteVue = { q: e.cle, prenom: e.prenom, figurine: e.figurine, texte: e.texte, t: e.t, le: e.le, moi: false, proche: e.proche };
+          dire({ prenom: e.prenom, figurine: e.figurine, texte: e.texte, proche: e.proche, moi: false, direct: true, t: e.t, pancarte: true });
+          ditsALInstant.current.add(`pancarte:${pc.q}`);
+          majDetails(c.id, (x) => ({ ...x, pancartes: [...(x.pancartes ?? []).filter((y) => y.q !== pc.q), pc].sort((a, b) => a.t - b.t) }));
+          if (ouverteRef.current) enfiler({ q: e.cle, cle: "pancarte", e: "🪧", t: e.t });
         } else {
-          dire({ prenom: e.prenom, figurine: e.figurine, texte: e.texte, proche: e.proche, moi: false, direct: true });
+          dire({ prenom: e.prenom, figurine: e.figurine, texte: e.texte, proche: e.proche, moi: false, direct: true, ...(typeof e.t === "number" ? { t: e.t } : {}) });
           // (son mot est aussi dans la discussion de la vidéo : 💬 le compte)
           majDetails(c.id, (x) => ({ ...x, coms: x.coms + 1 }));
           setParoles((x) => ({ ...x, [e.cle]: e.texte }));
@@ -1627,7 +1720,7 @@ function Carte({
       }
     });
     return () => ecouterSalle(c.id, null);
-  }, [c.id, ecouterSalle, pop, dire, majDetails, montrerGeste, montrerTete, voirReaction, suivreDuel]);
+  }, [c.id, ecouterSalle, pop, dire, majDetails, montrerGeste, voirReaction, suivreDuel, enfiler]);
 
   const reagir = async (cle: string) => {
     if (invite) return invite();
@@ -1654,6 +1747,8 @@ function Carte({
       const salleM: MomentToi["salle"] = geo ? { L: geo.L, H: geo.H, haut: geo.haut, de: geo.de.toi, ...(duo && pareil ? { deAvec: geo.de[pareil.q] } : {}) } : undefined;
       setSceneAutre(null);
       finScene.current = 0;
+      // (🌬️ ma réaction passe avant : celle qui jouait dans un fauteuil s'arrête)
+      setAnime(null);
       setMoment({ id, cle, ...(salleM ? { salle: salleM } : {}), ...(duo && pareil ? { avec: { q: pareil.q, prenom: pareil.prenom, figurine: pareil.figurine }, ensemble: PSV.auMemeMoment(t) } : {}) });
       if (duo && pareil)
         window.setTimeout(() => {
@@ -1688,6 +1783,8 @@ function Carte({
         const n = ++numero;
         // (il attend que ma figurine soit revenue à sa place : elle ne le cache plus)
         const attente = apresMonMoment() > 0 ? apresMonMoment() + RETOUR_A_SA_PLACE_MS : HABITUES_REGLES.delaiMs;
+        // (🌬️ pendant qu'il parle, les réactions des autres attendent leur tour)
+        finHabitue.current = Date.now() + attente + HABITUES_REGLES.animeMs;
         window.setTimeout(() => setHabitueParle({ k: h.k, texte: dit, e: teteDHabitue(h, cle), n }), attente);
         window.setTimeout(() => setHabitueParle((x) => (x?.n === n ? null : x)), attente + HABITUES_REGLES.animeMs);
       }
@@ -1722,7 +1819,7 @@ function Carte({
     marquerDedans(c.id);
     setParoles((x) => ({ ...x, toi: t0 }));
     window.setTimeout(() => setParoles((x) => (x.toi === t0 ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== "toi")) : x)), 3500);
-    dire({ prenom: "Toi", figurine: moi, texte: t0, proche: false, moi: true });
+    dire({ prenom: "Toi", figurine: moi, texte: t0, proche: false, moi: true, t });
     majDetails(c.id, (x) => ({ ...x, coms: x.coms + 1, mots: [...x.mots, { id: j.ecrit!.id, q: "", prenom: "Toi", texte: t0, t, le: Date.now(), moi: true, proche: false, figurine: moi }] }));
   };
 
@@ -1750,6 +1847,8 @@ function Carte({
     marquerDedans(c.id);
     majDetails(c.id, (x) => ({ ...x, pancartes: [...(x.pancartes ?? []).filter((y) => !y.moi), pc].sort((a, b) => a.t - b.t) }));
     lever(pc);
+    dire({ prenom: "Toi", figurine: moi, texte: pc.texte, proche: false, moi: true, t: pc.t, pancarte: true });
+    ditsALInstant.current.add(`pancarte:${pc.q}`);
   };
   const choisirMonCamp = async (camp: 1 | 2) => {
     if (invite) return invite();
@@ -1816,7 +1915,9 @@ function Carte({
     if (ouverte) return;
     setSceneAutre(null);
     setCartouche(null);
-    setCarteCoupe(null);
+    setCarteFin(null);
+    fileSiege.current = [];
+    setAnime(null);
   }, [ouverte]);
   // 👋 (lot L1) une arrivée se voit : « Aurelia vient d'entrer dans la salle », sa figurine se pose dans son fauteuil
   const dejaDedans = useRef<Set<string> | null>(null);
@@ -2282,14 +2383,16 @@ function Carte({
           ))}
         </div>
         <div className="fv-dits" aria-live="polite">
-          {dits.map((x) => (
-            <p key={x.k} className={`fv-dit${x.part ? " part" : ""}${x.proche ? " proche" : ""}${x.direct ? " direct" : ""}`} data-dit>
-              <Tete src={x.figurine} prenom={x.prenom} />
-              <span>
-                <b>{x.prenom}</b> {x.texte}
-              </span>
-            </p>
-          ))}
+          {dits
+            .filter((x) => !x.pancarte)
+            .map((x) => (
+              <p key={x.k} className={`fv-dit${x.part ? " part" : ""}${x.proche ? " proche" : ""}${x.direct ? " direct" : ""}`} data-dit>
+                <Tete src={x.figurine} prenom={x.prenom} />
+                <span>
+                  <b>{x.prenom}</b> {x.texte}
+                </span>
+              </p>
+            ))}
         </div>
         {moment && m && moi && !moment.salle && taille && taille.L > 0 && taille.H > 0 && (
           <div className="fv-moment" data-moment-toi={moment.cle}>
@@ -2319,6 +2422,11 @@ function Carte({
         {eclair && (
           <span key={eclair.k} className="fv-eclair" aria-hidden="true" data-eclair={eclair.e}>
             {eclair.e === "pause" ? "❚❚" : "▶"}
+          </span>
+        )}
+        {retour && (
+          <span key={retour.k} className="fv-retour" aria-hidden="true" data-retour={Math.floor(retour.t)}>
+            {PSV.rejouer(retour.t)}
           </span>
         )}
         {pastille && (
@@ -2484,16 +2592,18 @@ function Carte({
           annonce={annonce}
           arrivees={arrivees}
           mots={dits.filter((x) => !x.part).slice(-SALLE_VIVANTE.motsMontres)}
-          coupe={carteCoupe}
+          coupe={carteFin}
           onDuelCoupe={
             d?.camps && !invite
               ? (x) => {
-                  setCarteCoupe(null);
+                  setCarteFin(null);
                   void duelDepuisFiche({ cle: x.q, prenom: x.prenom, figurine: x.figurine, la: true, quand: "", proche: false }).then((n) => n && setNote(n));
                 }
               : undefined
           }
-          onFermerCoupe={() => setCarteCoupe(null)}
+          onFermerCoupe={() => setCarteFin(null)}
+          anime={anime}
+          onRejouer={rejouerA}
           onInviter={invite ? undefined : () => void inviter()}
         />
       )}
@@ -3043,6 +3153,8 @@ function Gradin({
   onDuelCoupe,
   onFermerCoupe,
   onInviter,
+  anime = null,
+  onRejouer,
 }: {
   salle: SalleVue;
   d: DetailsVideo | undefined;
@@ -3073,12 +3185,16 @@ function Gradin({
   lien?: { a: string; b: string; k: number } | null;
   annonce?: { texte: string; k: number } | null;
   arrivees?: string[];
-  /** 🛋️ (lot L1) les mots de la salle, en liste ; ⚡ la carte « Tu as réagi à un passage qui divise » ; ＋ inviter */
+  /** 🛋️ (lot L1) les mots de la salle, en liste ; ⚡ la carte « Tu as réagi à un passage qui divise » (🔥 à la fin de la
+   * vidéo, depuis la partie 1 du 1er décembre) ; ＋ inviter */
   mots?: Dit[];
   coupe?: Coupe | null;
   onDuelCoupe?: (x: ReactionVue) => void;
   onFermerCoupe?: () => void;
   onInviter?: () => void;
+  /** 🌬️ (la partie 1 du 1er décembre) la réaction qui passe dans son fauteuil ; 🗂️ « ⏪ », la vidéo à ce moment-là */
+  anime?: Anime | null;
+  onRejouer?: (t: number) => void;
 }) {
   const mS = moment?.salle ? momentDeReaction(moment.cle) : null;
   const mScene = scene ? momentDeReaction(scene.cle) : null;
@@ -3135,6 +3251,11 @@ function Gradin({
       if (!x && i < habitues.length) assis[k] = habitues[i++];
     });
   }
+  // (🌬️ la partie 1 du 1er décembre : chacun respire à son rythme, jamais toute la salle d'un bloc)
+  const souffle = (q: string) => {
+    const r = respiration(q);
+    return { "--rd": `${r.duree}s`, "--rdl": `${r.decalage}s` } as React.CSSProperties;
+  };
   // (il se penche vers moi : ceux à ma gauche penchent à droite, et l'inverse — 0, 1, 3 à gauche ; 2, 5 à droite)
   const vers = (k: number) => (k === 2 || k === 5 ? "g" : "d");
   const habitue = (h: Habitue, k: number) => {
@@ -3143,6 +3264,7 @@ function Gradin({
       <div
         key={`habitue-${h.k}`}
         className={`fv-siege habitue touchable${parle ? ` parle penche-${vers(k)}` : tourne(`habitue-${h.k}`)}`}
+        style={souffle(`habitue-${h.k}`)}
         data-siege={`habitue-${h.k}`}
         data-habitue={h.k}
         role="button"
@@ -3177,7 +3299,8 @@ function Gradin({
     x ? (
       <div
         key={x.cle}
-        className={`fv-siege${x.la ? " la" : ""}${x.proche ? " proche" : ""}${(x.cle === "toi" && mS) || enScene.has(x.cle) ? " en-scene" : ""}${x.cle !== "toi" ? " touchable" : ""}${tourne(x.cle)}${arrivees.includes(x.cle) ? " arrive" : ""}`}
+        className={`fv-siege${x.la ? " la" : ""}${x.proche ? " proche" : ""}${(x.cle === "toi" && mS) || enScene.has(x.cle) ? " en-scene" : ""}${x.cle !== "toi" ? " touchable" : ""}${tourne(x.cle)}${arrivees.includes(x.cle) ? " arrive" : ""}${anime?.q === x.cle && anime.geste ? ` geste-${anime.geste}` : ""}`}
+        style={souffle(x.cle)}
         data-siege={x.cle}
         {...(x.cle !== "toi"
           ? {
@@ -3204,7 +3327,13 @@ function Gradin({
         ) : (
           <span className="fv-assise fv-initiale">{(x.prenom.trim().charAt(0) || "?").toUpperCase()}</span>
         )}
-        {x.emoji && <span className="fv-bulle">{x.emoji}</span>}
+        {anime?.q === x.cle ? (
+          <span key={anime.k} className="fv-badge" data-badge-siege={x.cle} data-geste={anime.geste}>
+            {anime.badge}
+          </span>
+        ) : (
+          x.emoji && <span className="fv-bulle">{x.emoji}</span>
+        )}
         {x.la && pancarte?.(x.cle) && <PancarteDeJeu e={pancarte(x.cle) ?? ""} q={x.cle} style={{ left: "50%", top: -4, zIndex: 6 }} />}
         <small>{x.prenom}</small>
         <span className="fv-quand">{x.quand}</span>
@@ -3284,32 +3413,51 @@ function Gradin({
           <path d={arc.d} />
         </svg>
       )}
-      {/* ⚡ (lot L1) « Tu as réagi à un passage qui divise » — sinon, les derniers mots de la salle */}
+      {/* 🔥 (la partie 1 du 1er décembre) à la fin de la vidéo, « Tu as réagi à un passage qui divise » — sinon, 🗂️ les
+          derniers mots et pancartes de la salle, chacun avec sa seconde et « ⏪ » */}
       {coupe && coupe.contre.length > 0 ? (
-        <div className="fv-coupe-carte" data-coupe-carte>
+        <div className="fv-coupe-carte" data-coupe-carte={Math.floor(coupe.t)}>
           <Tete src={coupe.contre[0].figurine} prenom={coupe.contre[0].prenom} />
           <span className="fv-coupe-carte-texte">
             <b>{PSV.tuAsReagiDivise}</b>
-            <small>{PSV.pasDAccord(coupe.contre.slice(0, 2).map((x) => x.prenom))}</small>
+            <small>
+              {PSV.pasDAccordA(
+                coupe.t,
+                coupe.contre.slice(0, 2).map((x) => x.prenom),
+              )}
+            </small>
           </span>
-          {onDuelCoupe && (
-            <button type="button" className="fv-coupe-duel" data-coupe-duel onClick={() => onDuelCoupe(coupe.contre[0])}>
-              {PSV.lancerDuel}
-            </button>
-          )}
           <button type="button" className="fv-coupe-fermer" aria-label={PSV.fermer} onClick={onFermerCoupe}>
             ✕
           </button>
+          <span className="fv-coupe-boutons">
+            {onRejouer && (
+              <button type="button" className="fv-coupe-revoir" data-coupe-revoir onClick={() => onRejouer(coupe.t)}>
+                {PSV.revoir(coupe.t)}
+              </button>
+            )}
+            {onDuelCoupe && (
+              <button type="button" className="fv-coupe-duel" data-coupe-duel onClick={() => onDuelCoupe(coupe.contre[0])}>
+                {PSV.lancerDuel}
+              </button>
+            )}
+          </span>
         </div>
       ) : (
         mots.length > 0 && (
           <div className="fv-mots-salle" data-mots-salle aria-live="polite">
             {mots.map((x) => (
-              <p key={x.k} className={x.proche ? "proche" : undefined} data-mot-salle>
+              <p key={x.k} className={x.proche ? "proche" : undefined} data-mot-salle {...(x.pancarte ? { "data-pancarte-salle": "" } : {})}>
                 <Tete src={x.figurine} prenom={x.prenom} />
                 <span>
+                  {x.pancarte && "🪧 "}
                   <b>{x.prenom}</b> {x.texte}
                 </span>
+                {typeof x.t === "number" && onRejouer && (
+                  <button type="button" className="fv-mot-rejouer" data-rejouer={Math.floor(x.t)} aria-label={PSV.rejouerAria(x.t)} onClick={() => onRejouer(x.t as number)}>
+                    {PSV.rejouer(x.t)}
+                  </button>
+                )}
               </p>
             ))}
           </div>
@@ -3783,6 +3931,47 @@ div.fv-assise.fv-vivante .fvv{display:block}
 @keyframes fv-saute{40%{transform:translateY(-6px) scale(1.15)}}
 @keyframes fv-badge{from{transform:scale(0)}}
 @media (prefers-reduced-motion:reduce){.fv-tetes>span.saute,.fv-tetes>span.saute i,.fv-siege .fv-assise,.fv-annonce,.fv-coupe,.fv-coupe-carte,.fv-mots-salle p{animation:none!important;transition:none!important}.fv-lien path{animation:none;stroke-dashoffset:0}}
+/* 🌬️ (la partie 1 du 1er décembre) la salle respire, chacun à son rythme ; une réaction dans son fauteuil : son geste, 1,5 s */
+.fv-gradin .fv-assise{transform-origin:50% 100%;animation:fv-respire var(--rd,4.2s) ease-in-out var(--rdl,0s) infinite}
+@keyframes fv-respire{0%,100%{scale:1 1}50%{scale:1.012 1.026}}
+.fv-siege.geste-rire .fv-assise{animation:fv-g-saute .5s ease-in-out 3}
+.fv-siege.geste-coeur .fv-assise{animation:fv-g-balance .75s ease-in-out 2}
+.fv-siege.geste-surprise .fv-assise{animation:fv-g-recule 1.5s ease-out}
+.fv-siege.geste-fache .fv-assise{animation:fv-g-tremble .09s linear 16 alternate}
+.fv-siege.geste-triste .fv-assise{animation:fv-g-baisse 1.5s ease-in-out}
+.fv-siege.geste-bravo .fv-assise,.fv-siege.geste-pancarte .fv-assise{animation:fv-g-hoche .5s ease-in-out 3}
+.fv-siege.geste-reflexion .fv-assise{animation:fv-g-penche 1.5s ease-in-out}
+@keyframes fv-g-saute{50%{translate:0 -6px}}
+@keyframes fv-g-balance{25%{rotate:-5deg}75%{rotate:5deg}}
+@keyframes fv-g-recule{25%,75%{translate:0 6px;scale:.95}}
+@keyframes fv-g-tremble{from{translate:-2px 0}to{translate:2px 0}}
+@keyframes fv-g-baisse{25%,75%{rotate:-4deg;translate:0 4px}}
+@keyframes fv-g-hoche{50%{rotate:5deg}}
+@keyframes fv-g-penche{25%,75%{rotate:-8deg}}
+.fv-badge{position:absolute;top:-12px;left:50%;z-index:3;transform:translateX(-50%);padding:2px 8px;border-radius:999px;background:rgba(18,12,9,.9);border:1.5px solid var(--c,#FFC23D);color:#FBF3EA;font-size:11px;font-weight:800;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none;animation:fv-badge-siege .25s cubic-bezier(.3,1.6,.5,1)}
+.fv-badge[data-geste=coeur]{--c:#FF2E9A}
+.fv-badge[data-geste=surprise]{--c:#7AA2FF}
+.fv-badge[data-geste=fache]{--c:#FF3B2F}
+.fv-badge[data-geste=triste]{--c:#5AC8FA}
+.fv-badge[data-geste=bravo]{--c:#38D39F}
+.fv-badge[data-geste=reflexion]{--c:#B48CFF}
+@keyframes fv-badge-siege{from{opacity:0;transform:translate(-50%,6px) scale(.6)}}
+/* 🗂️ (la partie 1 du 1er décembre) la cartouche du moment : sa seconde et « ⏪ » ; « ⏪ 0:26 » sur la vidéo */
+.fv-mots-salle p{align-self:stretch}
+.fv-mots-salle p span{flex:1;min-width:0}
+.fv-mot-rejouer{position:relative;flex:none;min-height:24px;padding:0 9px;border:1px solid rgba(255,196,140,.3);border-radius:999px;background:rgba(255,255,255,.08);color:#FBF3EA;font:inherit;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:auto;cursor:pointer}
+.fv-mot-rejouer::after{content:"";position:absolute;inset:-8px -4px}
+.fv-mot-rejouer:focus-visible,.fv-coupe-revoir:focus-visible{outline:2px solid #FFF4E6;outline-offset:2px}
+.fv-retour{position:absolute;left:50%;top:50%;z-index:5;transform:translate(-50%,-50%);padding:7px 14px;border-radius:999px;background:rgba(11,4,9,.7);color:#fff;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;pointer-events:none;animation:fv-retour .9s ease-out forwards}
+@keyframes fv-retour{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}20%,70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.05)}}
+/* 🔥 (la partie 1 du 1er décembre) la carte de la fin : « ⏪ Revoir 0:40 » et « ⚔️ Lancer un duel » sous le texte */
+.fv-coupe-carte{flex-wrap:wrap}
+.fv-coupe-boutons{display:flex;gap:8px;width:100%}
+.fv-coupe-boutons:empty{display:none}
+.fv-coupe-boutons>button{flex:1}
+.fv-coupe-revoir{min-height:34px;padding:0 12px;border:1px solid rgba(255,196,140,.3);border-radius:999px;background:rgba(255,255,255,.08);color:#FBF3EA;font:inherit;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+.fv-carte.pleine .fv-gradin:has(.fv-coupe-carte){padding-bottom:104px}
+@media (prefers-reduced-motion:reduce){.fv-badge,.fv-retour{animation:none}}
 .fv-siege.en-scene .fv-assise{opacity:0}
 .fv-gradin .fv-moment{position:absolute;inset:0;z-index:6;pointer-events:none}
 .fv-gradin .fv-moment[data-moment-salle]{bottom:auto}

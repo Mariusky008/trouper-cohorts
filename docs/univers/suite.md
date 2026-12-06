@@ -314,6 +314,13 @@ inviter.
 1,5 s au plus), « 🔥 Tu as réagi à un passage qui divise » à la fin, la cartouche du moment dans la salle, la courbe
 d'émotions ; en phase 2 le penchement vers l'autre et l'ambiance autour des fauteuils ; en phase 3 « ⭐ Chaînes de la semaine ».
 
+**Où on en est (6 décembre 2026)**, pour la salle du fil (maquette validée le 6 décembre,
+https://claude.ai/artifact/HyJUNXPXDiGintX39fACXN) : le fil de lumière et le penchement (la salle qui se tourne) sont faits
+avec L1 ; **la respiration de la salle, la cartouche du moment et la carte de la fin sont faites** (`fil-videos.md`,
+section 28) ; restent, dans cet ordre, une PR chacune : la courbe des émotions (sous la vidéo, à la place de la barre de
+lecture, quand la salle est ouverte), puis l'ambiance autour des fauteuils (la lumière selon la réaction la plus
+fréquente). « ⭐ Chaînes de la semaine » (dans le fil, pas dans la salle) : un lot à part, avec sa maquette.
+
 ### 4.6 Le 4 décembre au soir : la refonte animée, et ce qui reste
 
 **La direction artistique, pour toute l'appli** (le texte du propriétaire, 4 décembre 2026) : une interface
@@ -516,9 +523,9 @@ avant le code, sur le modèle de la démo et de la direction artistique ci-dessu
 - Phase 1 et phase 2 : faites (P1 à P4, D1 à D5).
 - Phase 3 : faite (E1 à E8, la démo v7 codée le 4 décembre au soir), sauf **la chaîne** (Ma maison devient la chaîne, 2.9) et **la refonte des vrais écrans (R1 à R7)** ci-dessus.
 - Les thèmes de Découvrir (T1 à T5, `choisir-ses-themes.md`) : faits (#432, #433).
-- La partie 1 du 1er décembre (4.4) : les compagnons sont faits ; restent le fil de lumière entre deux réactions, la
-  respiration de la salle, « 🔥 Tu as réagi à un passage qui divise », la cartouche du moment, la courbe d'émotions, le
-  penchement vers l'autre, « ⭐ Chaînes de la semaine ».
+- La partie 1 du 1er décembre (4.4) : les compagnons, le fil de lumière et le penchement (L1), la respiration de la salle,
+  la cartouche du moment et « 🔥 Tu as réagi à un passage qui divise » à la fin (6 décembre) sont faits ; restent la courbe
+  d'émotions, l'ambiance autour des fauteuils, « ⭐ Chaînes de la semaine ».
 - Phase 4 (le spectacle) : tout reste : le théâtre de 21 h et sa place pour les nouvelles voix, le duel en direct, suivre,
   le portrait de la figurine (2.10), la correction de l'écrit.
 - Phase 5 (plus tard) : le duel de la semaine, « Mes camps » enrichi, les séries plus riches, les récits du mois, la figurine
