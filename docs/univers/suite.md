@@ -50,7 +50,8 @@ le code**, une PR par lot, fusion en squash dès la CI verte.
 | L7 | **« En vrai »** (décision 8) | Le pilier |
 
 Ensuite : les camps (R2), Mes moments forts (R5), les passions (R6), 🎭 Figurines (R7), la chaîne (2.9), la partie 1 (4.4),
-puis la phase 4 (le théâtre de 21 h, suivre, le portrait de la figurine, la correction de l'écrit) et la phase 5.
+puis la phase 4 (le portrait de la figurine, la correction de l'écrit). Le reste (le théâtre de 21 h, « ＋ Suivre », l'ancienne
+phase 5) attend qu'il y ait du monde : décidé par le propriétaire le 6 décembre 2026, section 4, ligne « 5. Plus tard ».
 
 ## 1. La promesse et ses quatre règles
 
@@ -182,7 +183,7 @@ Presque tout reste ; Ma maison gagne une étagère d'épisodes.
 | Ma figurine assise au centre, « ✨ Ma figurine » | Restent ; la pancarte sert aussi d'arme en duel |
 | L'étagère (ce qu'on garde) | « ⭐ Mes moments forts » : moments et épisodes |
 | L'humeur du jour, l'auréole de série, le cœur-souvenir | Restent |
-| Les visites (👋 coucou, 🚪 frapper) | Restent ; s'y ajoute ＋ Suivre (jamais un adulte qui suit un 15-17 ans) |
+| Les visites (👋 coucou, 🚪 frapper) | Restent ; ＋ Suivre (jamais un adulte qui suit un 15-17 ans) attend qu'il y ait du monde (décidé le 6 décembre 2026, phase « Plus tard ») |
 | « Mes défis » (les jeux du salon) | « Mes duels » |
 | « Pendant ton absence », la cloche 🛎️ | Restent ; le récit devient le portrait |
 | La tuile Autour | En pause (rien n'est effacé) |
@@ -231,8 +232,8 @@ Chaque phase ne commence que quand la précédente tient en production. Une PR p
 | 1. Tout le monde a un avis | Les 40 vidéos du jour ; la frise sur la barre de lecture et le bandeau ; la pancarte plantée à la seconde ; l'écran des camps à la fin de la vidéo, les camps par thème | On voit de vrais moments qui divisent sur les vidéos du jour |
 | 2. Le duel éclair | Proposer l'adversaire, le défi ouvert, la fiche ; la scène, les trois armes ; la relecture ; la salle qui traverse, les ❤️ à un joueur, le vote à 21 h, les mentions | Des duels se jouent jusqu'au bout sans aide |
 | 3. Le faire voir | L'épisode de 45 s, l'étagère « mes moments forts », la chaîne ; l'accord de partage, la vidéo verticale, le lien qui mène au duel, l'accueil sans compte ; **la nouvelle démo de la bienvenue** (la PR #380 est refaite à ce moment-là ; depuis le 5 décembre, elle montre la cible, section 0) | Des gens arrivent par un lien de duel et créent leur figurine |
-| 4. Le spectacle | Le théâtre de 21 h avec une place réservée aux nouvelles voix (part à fixer avec le propriétaire) ; le duel en direct (avancé au lot L2 le 5 décembre, section 0) ; suivre ; le portrait de la figurine ; la correction de l'écrit | Le théâtre se remplit chaque soir |
-| 5. Plus tard | Les compagnons, le duel de la semaine, « Mes camps », les séries plus riches, les récits du mois | À revoir à ce moment-là |
+| 4. Le portrait et l'écrit | Le portrait de la figurine (2.10) ; la correction de l'écrit (sur demande, l'utilisateur valide, jamais la voix : section 3). Décidé le 6 décembre 2026 : la phase 4 ne garde que ces deux lots ; le duel en direct est déjà fait (lot L2, section 0) | Le portrait et la correction de l'écrit sont dans l'appli |
+| 5. Plus tard, quand il y aura du monde | Décidé le 6 décembre 2026 : ce qui a besoin de beaucoup de monde attend. Le théâtre de 21 h avec une place réservée aux nouvelles voix (part à fixer avec le propriétaire) ; « ＋ Suivre » sur la chaîne (2.9) ; le duel de la semaine ; « Mes camps » enrichi ; les séries plus riches ; les récits du mois et la figurine qui raconte. (Les compagnons n'y sont plus : ils sont faits, section 4.4) | À revoir quand il y aura du monde |
 
 Réglages décidés : réactions gardées 90 jours, duels un an.
 
@@ -519,10 +520,11 @@ avant le code, sur le modèle de la démo et de la direction artistique ci-dessu
 - La partie 1 du 1er décembre (4.4) : les compagnons sont faits ; restent le fil de lumière entre deux réactions, la
   respiration de la salle, « 🔥 Tu as réagi à un passage qui divise », la cartouche du moment, la courbe d'émotions, le
   penchement vers l'autre, « ⭐ Chaînes de la semaine ».
-- Phase 4 (le spectacle) : tout reste : le théâtre de 21 h et sa place pour les nouvelles voix, le duel en direct, suivre,
-  le portrait de la figurine (2.10), la correction de l'écrit.
-- Phase 5 (plus tard) : le duel de la semaine, « Mes camps » enrichi, les séries plus riches, les récits du mois, la figurine
-  qui raconte.
+- Phase 4 (redécidée le 6 décembre 2026) : le portrait de la figurine (2.10) et la correction de l'écrit, rien d'autre. Le
+  duel en direct est fait (lot L2).
+- Plus tard, quand il y aura du monde (décidé le 6 décembre 2026) : le théâtre de 21 h et sa place pour les nouvelles voix,
+  « ＋ Suivre », le duel de la semaine, « Mes camps » enrichi, les séries plus riches, les récits du mois, la figurine qui
+  raconte.
 
 ## 5. Les risques
 
