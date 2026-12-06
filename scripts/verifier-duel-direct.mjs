@@ -144,5 +144,24 @@ ok(Z.joueurARepondre({ a: 1, b: 2 }, 1) === "b" && Z.joueurARepondre({ a: 1, b: 
 ok(Z.joueurARepondre({ a: 1, b: 2 }, undefined) === null && Z.joueurARepondre({ a: 1 }, 2) === null, "✋ sans camp (ou sans adversaire), on ne sait pas encore qui");
 ok(PZ.repondreA("Elodie") === "✋ Répondre à Elodie" && PZ.defier("Elodie") === "⚔️ Défier Elodie", "« ✋ Répondre à Elodie », « ⚔️ Défier Elodie »");
 
+// ❓ (R3b) la question de la salle, et la réponse du joueur, rejouées après les tours
+const QD = Z.QUESTION_DUEL;
+const finTours = 1500 + 6000 + 9000;
+const rep = { b: { arme: "ecrit" }, a: { arme: "voix", duree: 4 } };
+ok(Z.emission([pb, va], finTours - 10, 1500, rep).etape === "tour", "avec des réponses, les tours passent d'abord");
+const q1 = Z.emission([pb, va], finTours + 100, 1500, rep);
+ok(q1.etape === "question" && q1.de === "b" && q1.debut === finTours, "puis « ❓ La question de … » posée au défié d'abord");
+const r1 = Z.emission([pb, va], finTours + QD.carteMs + 100, 1500, rep);
+ok(r1.etape === "reponse" && r1.de === "b", "… puis sa réponse");
+const q2 = Z.emission([pb, va], finTours + QD.carteMs + QD.ecritMs + 100, 1500, rep);
+ok(q2.etape === "question" && q2.de === "a", "puis la question posée à l'autre, et sa réponse");
+ok(Z.dureeReponseMs({ arme: "voix", duree: 4 }) === 4800 && Z.dureeReponseMs({ arme: "ecrit" }) === QD.ecritMs, "une voix entière et une respiration ; un écrit, le temps de le lire");
+const total = Z.dureeEmission([pb, va], 1500, rep);
+ok(total === finTours + 2 * QD.carteMs + QD.ecritMs + 4800 && Z.emission([pb, va], total + 10, 1500, rep).etape === "fin", "la durée de l'émission compte les réponses ; ensuite, fini");
+ok(Z.emission([pb, va], finTours + 100).etape === "fin" && Z.dureeEmission([pb, va]) === finTours, "sans réponse : rien ne change");
+ok("refus" in Z.texteDeQuestion("   ") && "refus" in Z.texteDeQuestion("a".repeat(91)) && "refus" in Z.texteDeQuestion("va voir https://exemple.invalid"), "❓ une question vide, trop longue ou avec un lien : refusée");
+ok(Z.texteDeQuestion("  Et si   elle avait dit non ? ").texte === "Et si elle avait dit non ?", "… sinon, propre");
+ok(PZ.demandeA("Teddy", "Elodie") === "❓ Teddy demande à Elodie" && PZ.repondA("Elodie", "Teddy", true) === "🎙 Elodie répond à Teddy" && PZ.laQuestionDe("Teddy") === "❓ La question de Teddy", "« ❓ Teddy demande à Elodie », « 🎙 Elodie répond à Teddy »");
+
 console.log(echecs ? `\n${echecs} échec(s)` : "\nTout est bon.");
 process.exit(echecs ? 1 : 0);

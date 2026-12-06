@@ -14,6 +14,8 @@
 //    { action: "duel-decliner", id, duel } : le duel éclair. 🤝 (E4) `accord: true` au lancer et à la réponse ;
 //    { action: "duel-accord", id, duel, oui } → { duel } : un joueur change d'avis sur le partage. 🚶 (D4) { action: "duel-salle", id, duel } → { salle } ;
 //    { action: "duel-bouger", id, duel, cote: "a" | "b" } (traverser) | { …, coeur: "a" | "b" } (❤️, ou le reprendre) → { salle }.
+// ❓ (R3b) { action: "duel-question", id, duel, a: "a" | "b", texte } → { salle } : ma question à un joueur (une par duel) ;
+//    { action: "duel-reponse", id, duel, question: <clé de qui l'a posée>, arme: "voix" | "ecrit", texte? | son + duree } → { salle }.
 //      ✨ (lot L3) `moment: { de, s }` : le tour regardé et la seconde de son passage (les meilleurs moments de l’épisode).
 //      😂 `reaction: "rire" | "surprise" | "fache" | "reflexion" | "bravo"` (avec `moment`) : la rangée « Réagis », pendant un tour.
 // ⚔️ (lot L2) le duel en direct, quand les deux sont dans la salle (`duel-lancer` le voit tout seul) : { action:
@@ -125,6 +127,8 @@ export async function POST(request: Request) {
   if (p.action === "duel-bouger") return rendre((await duelAuFil(supabase, moi, "bouger", p)) as Reponse);
   if (p.action === "duel-accepter") return rendre((await duelAuFil(supabase, moi, "accepter", p)) as Reponse);
   if (p.action === "duel-direct") return rendre((await duelAuFil(supabase, moi, "direct", p)) as Reponse);
+  if (p.action === "duel-question") return rendre((await duelAuFil(supabase, moi, "question", p)) as Reponse);
+  if (p.action === "duel-reponse") return rendre((await duelAuFil(supabase, moi, "reponse", p)) as Reponse);
   if (p.action === "regarder") return rendre(await regarderLaVideo(supabase, moi, p));
   if (p.action === "entrer") return rendre(await entrerDansLaSalle(supabase, moi, p));
   if (p.action === "sortir") return rendre(await sortirDeLaSalle(supabase, moi, p));

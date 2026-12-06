@@ -15,12 +15,17 @@
  *   qu'il le regarde, jusqu'à 21 h ; ses réactions se rejouent à la seconde où il les a eues (sa tête, l'émoji qui
  *   s'envole) ; sans réaction, sa figurine écoute, sans émotion inventée. Elles ne comptent pas pour les meilleurs moments ;
  * - ✋ **« Je veux répondre »** : un spectateur défie le joueur de l'autre camp sur ce moment (un nouveau duel, les règles
- *   du défi ne changent pas).
+ *   du défi ne changent pas) ;
+ * - ❓ **une question** (R3b) : les deux tours joués, un spectateur pose une question à l'un des joueurs (une par duel,
+ *   90 signes, la modération des salons) ; elle s'affiche dans la scène, de son côté, pour tous ; le joueur, prévenu une
+ *   fois, répond à une seule, 🎙 sa voix (30 s) ou 🪧 écrit, jusqu'à 21 h ; l'émission la rejoue après les tours
+ *   (« ❓ La question de Teddy », puis la réponse). Elle n'entre pas dans l'épisode.
  *
  * Pur, partagé, essayé par `scripts/verifier-duel-direct.mjs`.
  */
 import { montreMs } from "./duel-direct";
-import type { CoteDuel, SalleDuel, TourDuel } from "./duel-eclair";
+import type { CoteDuel, ReponseDuel, SalleDuel, TourDuel } from "./duel-eclair";
+import { refusDuMessage } from "./salons-ouverts";
 import type { CleReactionDuel } from "./moments-duel";
 
 export const DUEL_DISTANCE = {
@@ -30,14 +35,42 @@ export const DUEL_DISTANCE = {
   ecouteS: 2.2,
 } as const;
 
+/** ❓ (R3b) Les questions de la salle. */
+export const QUESTION_DUEL = {
+  /** 90 signes, comme un écrit dans les salons */
+  signes: 90,
+  /** les questions montrées par joueur, au plus */
+  parJoueur: 6,
+  /** « ❓ La question de Teddy », le temps de la lire */
+  carteMs: 2600,
+  /** une réponse écrite reste tant à l'écran */
+  ecritMs: 4500,
+  /** après une réponse en voix, une respiration */
+  apresVoixS: 0.8,
+} as const;
+
+/** ❓ Le texte d'une question (ou d'une réponse écrite), propre ; ou le refus (vide, trop long, un lien, une insulte…). */
+export function texteDeQuestion(brut: unknown): { texte: string } | { refus: string } {
+  const texte = (typeof brut === "string" ? brut : "").replace(/\s+/g, " ").trim();
+  const r = refusDuMessage(texte);
+  return r ? { refus: r } : { texte };
+}
+
+/** ❓ Le temps d'une réponse à l'écran : sa voix entière et une respiration, ou le temps de lire. */
+export const dureeReponseMs = (r: Pick<ReponseDuel, "arme" | "duree">) => (r.arme === "voix" ? Math.round(((typeof r.duree === "number" && r.duree > 0 ? r.duree : 3) + QUESTION_DUEL.apresVoixS) * 1000) : QUESTION_DUEL.ecritMs);
+
+/** ❓ Les réponses que l'émission rejoue (le défié d'abord). */
+export type ReponsesEmission = Partial<Record<CoteDuel, Pick<ReponseDuel, "arme" | "duree">>>;
+
 /** Où en est l'émission, `ecouleMs` après son début : l'entrée, un tour (et quand il a commencé), ou fini. */
-export type MomentEmission = { etape: "entree" } | { etape: "tour"; tour: TourDuel; debut: number } | { etape: "fin" };
+export type MomentEmission = { etape: "entree" } | { etape: "tour"; tour: TourDuel; debut: number } | { etape: "question" | "reponse"; de: CoteDuel; debut: number } | { etape: "fin" };
 
 /**
  * L'émission des tours joués : l'entrée (`entreeMs`, 0 pour la sauter), puis chaque tour, le défié d'abord, le temps de son
- * passage (le même que dans l'épisode et le duel en direct : une voix n'est jamais coupée).
+ * passage (le même que dans l'épisode et le duel en direct : une voix n'est jamais coupée). ❓ (R3b) Puis, pour chaque
+ * joueur qui a répondu (le défié d'abord), la question le temps de la lire, et sa réponse.
  */
-export function emission(tours: readonly TourDuel[], ecouleMs: number, entreeMs: number = DUEL_DISTANCE.entreeMs): MomentEmission {
+export function emission(tours: readonly TourDuel[], ecouleMs: number, entreeMs: number = DUEL_DISTANCE.entreeMs, reponses?: ReponsesEmission): MomentEmission {
   if (ecouleMs < entreeMs) return { etape: "entree" };
   let debut = entreeMs;
   for (const de of ["b", "a"] as const) {
@@ -47,12 +80,21 @@ export function emission(tours: readonly TourDuel[], ecouleMs: number, entreeMs:
     if (ecouleMs < fin) return { etape: "tour", tour, debut };
     debut = fin;
   }
+  for (const de of ["b", "a"] as const) {
+    const r = reponses?.[de];
+    if (!r) continue;
+    if (ecouleMs < debut + QUESTION_DUEL.carteMs) return { etape: "question", de, debut };
+    debut += QUESTION_DUEL.carteMs;
+    if (ecouleMs < debut + dureeReponseMs(r)) return { etape: "reponse", de, debut };
+    debut += dureeReponseMs(r);
+  }
   return { etape: "fin" };
 }
 
-/** La durée de toute l'émission (l'entrée comprise). */
-export function dureeEmission(tours: readonly TourDuel[], entreeMs: number = DUEL_DISTANCE.entreeMs): number {
-  return tours.filter((x) => x.de === "a" || x.de === "b").reduce((n, x) => n + montreMs(x), entreeMs);
+/** La durée de toute l'émission (l'entrée comprise ; ❓ les réponses aussi). */
+export function dureeEmission(tours: readonly TourDuel[], entreeMs: number = DUEL_DISTANCE.entreeMs, reponses?: ReponsesEmission): number {
+  const t = tours.filter((x) => x.de === "a" || x.de === "b").reduce((n, x) => n + montreMs(x), entreeMs);
+  return Object.values(reponses ?? {}).reduce((n, r) => n + (r ? QUESTION_DUEL.carteMs + dureeReponseMs(r) : 0), t);
 }
 
 /**
@@ -112,4 +154,31 @@ export const PHRASES_DUEL_DISTANCE = {
   defier: (prenom: string) => `⚔️ Défier ${prenom}`,
   paroleRegles: (prenom: string) => `${prenom} est dans l’autre camp que toi. Un tour chacun, jusqu’à 20 h ; un seul duel en cours par vidéo.`,
   defiParti: (prenom: string) => `⚔️ Ton défi part à ${prenom} · il arrive dans « ↓ Duel suivant sur cette vidéo »`,
+  // ❓ (R3b) une question
+  uneQuestion: "❓ Une question",
+  questionTitre: "❓ Ta question, à qui ?",
+  questionSous: "Elle s’affiche dans la scène, pour tous ; le joueur peut y répondre une fois, jusqu’à 21 h.",
+  questionChamp: "Ta question…",
+  questionSignes: "90 signes · la modération des salons",
+  envoyer: "Envoyer",
+  questionPartie: (prenom: string) => `✓ Ta question s’affiche dans la scène · ${prenom} peut y répondre jusqu’à 21 h`,
+  demandeA: (qui: string, a: string) => `❓ ${qui} demande à ${a}`,
+  teDemande: (qui: string) => `❓ ${qui} te demande`,
+  aRepondu: (prenom: string) => `✓ ${prenom} a répondu · après les tours`,
+  tuAsRepondu: "✓ Tu as répondu · après les tours",
+  tesQuestions: "❓ La salle te pose des questions",
+  tesQuestionsSous: "Tu réponds à une seule, jusqu’à 21 h : ta réponse passe après les tours.",
+  maVoix: "🎙 Ma voix · 30 s",
+  ecrire: "🪧 Écrire",
+  reponseChamp: "Ta réponse…",
+  repondre: "Répondre",
+  reponsePartie: "✓ Ta réponse passe après les tours, pour toute la salle",
+  laQuestionDe: (qui: string) => `❓ La question de ${qui}`,
+  repondA: (prenom: string, qui: string, voix: boolean) => `${voix ? "🎙" : "🪧"} ${prenom} répond à ${qui}`,
+  dejaQuestion: "Tu as déjà posé ta question sur ce duel.",
+  apresLesTours: "Les questions se posent une fois les deux tours joués.",
+  dejaRepondu: "Tu as déjà répondu à une question.",
+  plusLa: "Cette question n’est plus là.",
+  notifTitre: (qui: string) => `❓ ${qui} te pose une question`,
+  notifCorps: (titre: string) => `Sur votre « Qui a raison ? » · « ${titre} » · réponds jusqu’à 21 h`,
 } as const;
