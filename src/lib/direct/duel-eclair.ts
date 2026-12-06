@@ -24,6 +24,7 @@ import { refusDuMessage } from "./salons-ouverts";
 import { phaseDirect, type Direct, type PhaseDirect } from "./duel-direct";
 import type { CleReactionDuel, Montage, PhraseVoix } from "./moments-duel";
 import type { PotesVus } from "./potes-duel";
+import type { FigurineVivante } from "./expressions-figurine";
 
 export const DUEL = {
   /** les tours, jusqu'à 20 h (Paris) */
@@ -232,6 +233,15 @@ export type SalleDuel = {
   potes?: PotesVus;
   /** 😂 les réactions de la salle de ces dernières secondes (la rangée « Réagis ») : elles s'envolent des têtes */
   reactions?: { q: string; prenom: string; cle: CleReactionDuel; le: number; moi?: true }[];
+  /**
+   * 👂 (R3) celui qui écoute réagit : les réactions d'un joueur pendant le tour de l'autre (quand il l'a regardé), à la
+   * seconde de ce tour — rangées par le tour écouté (`ecoutes.b` : celles de « a » pendant le tour de « b »)
+   */
+  ecoutes?: Partial<Record<CoteDuel, { s: number; cle: CleReactionDuel }[]>>;
+  /** 🎭 (R3) la figurine vivante des deux joueurs (sa tête prend l'émotion), seulement quand on la demande */
+  vivantes?: Partial<Record<CoteDuel, FigurineVivante>>;
+  /** ✋ (R3) mon camp sur la vidéo, s'il est choisi (« Répondre à … » vise le joueur de l'autre camp) */
+  monCamp?: 1 | 2;
 };
 
 // ═══ 🏁 21 H, LE RÉSULTAT (lot D5 — `docs/univers/suite.md`, 2.7) ═══
