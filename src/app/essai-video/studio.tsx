@@ -24,6 +24,7 @@ import { creerDecor, type Cadre, type Decor } from "./decor";
 import { poidsDuVisage, preparerVisage, type Couche, type Poids, type VisageAnime } from "./visage-anime";
 import { deposerAvecProgres, videoPourEnvoi } from "@/app/collection/videos";
 import { PHRASES_VIDEOS_FIGURINES, VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
+import { CLES_CREER, PHRASES_CREER as PCR, basculerDestination, type DestinationCreer } from "@/lib/direct/creer";
 
 /** 🎭 (lot F1 du fil des figurines) le studio qui publie : le jour (pour la question du jour de chaque sujet). */
 export type Publication = {
@@ -146,6 +147,39 @@ async function zoomAuPlusBas(piste: MediaStreamTrack) {
 export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publication?: Publication }) {
   const dureeMax = publication ? VIDEOS_FIGURINES.dureeMax : DUREE_MAX;
   const [pub, setPub] = useState<EtatPublication>({ quoi: "" });
+  // ＋ (lot R7) « Où tu l'envoies ? » : 🎭 Figurines, 🔥 sa bande (si elle est formée), ↗ ailleurs — cumulables. Pas pour une
+  // réponse (elle va à la suite de la conversation) ni quand le studio est ouvert pour la bande (elle n'y va que là).
+  const libre = Boolean(publication && !publication.reponse && !publication.bande);
+  const [dest, setDest] = useState<DestinationCreer[]>(["figurines"]);
+  const [maBande, setMaBande] = useState<string | null>(null);
+  const [partieVers, setPartieVers] = useState<DestinationCreer[]>([]);
+  // (la première ouverture seulement : les trois lignes, par-dessus la caméra)
+  const [explique, setExplique] = useState(false);
+  useEffect(() => {
+    if (!libre) return;
+    let fini = false;
+    try {
+      if (!window.localStorage.getItem(CLES_CREER.explique)) window.setTimeout(() => !fini && setExplique(true), 0);
+    } catch {
+      /* (sans mémoire : rien) */
+    }
+    void fetch("/api/direct/mes-groupes?ligne-bande=1", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { ligne?: { bande?: { id?: string } } | null } | null) => !fini && j?.ligne?.bande?.id && setMaBande(j.ligne.bande.id))
+      .catch(() => undefined);
+    return () => {
+      fini = true;
+    };
+  }, [libre]);
+  const lu = () => {
+    setExplique(false);
+    try {
+      window.localStorage.setItem(CLES_CREER.explique, "1");
+    } catch {
+      /* rien */
+    }
+  };
+  const possibles: DestinationCreer[] = ["figurines", ...(maBande ? (["bande"] as const) : []), "ailleurs"];
   const [etat, setEtat] = useState<Etat>("pret");
   const [plan, setPlan] = useState<"pres" | "large">("pres");
   const [voirCamera, setVoirCamera] = useState(false);
@@ -949,24 +983,55 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
   };
 
   // ─── 🎭 publier (le fil des figurines) : ses trois images tirées, déposée tout droit au seau, puis contrôlée et rangée ───
-  const publier = async () => {
-    if (!film || !publication) return;
+  const publier = async (versBande: string | null = publication?.bande ?? null): Promise<boolean> => {
+    if (!film || !publication) return false;
     setPub({ quoi: "prepare" });
     const fichier = new File([film.blob], `ma-figurine.${film.type.includes("mp4") ? "mp4" : "webm"}`, { type: film.type });
     const lue = await videoPourEnvoi(fichier, { duree: VIDEOS_FIGURINES.dureeMax, max: VIDEOS_FIGURINES.max });
-    if ("erreur" in lue) return setPub({ quoi: "erreur", texte: lue.erreur });
+    if ("erreur" in lue) return (setPub({ quoi: "erreur", texte: lue.erreur }), false);
     URL.revokeObjectURL(lue.apercu);
     // (la durée écrite dans la vidéo : l'iPhone y met souvent 0 s ; alors celle que le studio a mesurée en filmant)
     const duree = Number.isFinite(lue.duree) && lue.duree >= VIDEOS_FIGURINES.dureeMin ? lue.duree : Math.min(film.duree, VIDEOS_FIGURINES.dureeMax);
-    if (duree < VIDEOS_FIGURINES.dureeMin) return setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.courte });
+    if (duree < VIDEOS_FIGURINES.dureeMin) return (setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.courte }), false);
     const d = await demanderFil<{ seau?: string; chemin?: string; jeton?: string; id?: string }>({ action: "depot", type: lue.type });
-    if (!d.jeton || !d.seau || !d.chemin || !d.id) return setPub({ quoi: "erreur", texte: d.error || PHRASES_VIDEOS_FIGURINES.partie });
+    if (!d.jeton || !d.seau || !d.chemin || !d.id) return (setPub({ quoi: "erreur", texte: d.error || PHRASES_VIDEOS_FIGURINES.partie }), false);
     const partie = await deposerAvecProgres(d.seau, d.chemin, d.jeton, lue.blob, (part) => setPub({ quoi: "envoi", part }));
-    if (!partie) return setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.partie });
+    if (!partie) return (setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.partie }), false);
     setPub({ quoi: "controle" });
-    const r = await demanderFil<{ ok?: boolean }>({ action: "publier", id: d.id, type: lue.type, duree, images: lue.images, sujet: null, reponse: publication.reponse?.id ?? null, ...(publication.bande ? { bande: publication.bande } : {}) });
-    if (!r.ok) return setPub({ quoi: "erreur", texte: r.error || PHRASES_VIDEOS_FIGURINES.partie });
+    const r = await demanderFil<{ ok?: boolean }>({ action: "publier", id: d.id, type: lue.type, duree, images: lue.images, sujet: null, reponse: publication.reponse?.id ?? null, ...(versBande ? { bande: versBande } : {}) });
+    if (!r.ok) return (setPub({ quoi: "erreur", texte: r.error || PHRASES_VIDEOS_FIGURINES.partie }), false);
     setPub({ quoi: "fait" });
+    return true;
+  };
+
+  // ＋ (lot R7) envoyer là où il a choisi : ↗ ailleurs d'abord (le partage du téléphone veut le toucher lui-même), puis
+  // 🎭 Figurines, puis 🔥 sa bande (déposée à part : elle ne va que dans le salon de la bande)
+  const envoyer = async () => {
+    if (!film || !dest.length) return;
+    const parties: DestinationCreer[] = [];
+    if (dest.includes("ailleurs")) {
+      const fichier = new File([film.blob], `ma-figurine.${film.type.includes("mp4") ? "mp4" : "webm"}`, { type: film.type });
+      let ok = false;
+      if (navigator.canShare?.({ files: [fichier] })) ok = await navigator.share({ files: [fichier], text: PCR.partage }).then(() => true).catch(() => false);
+      else {
+        const a = document.createElement("a");
+        a.href = film.url;
+        a.download = fichier.name;
+        a.click();
+        ok = true;
+      }
+      if (ok) parties.push("ailleurs");
+    }
+    if (dest.includes("figurines")) {
+      if (!(await publier(null))) return setPartieVers(parties);
+      parties.push("figurines");
+    }
+    if (dest.includes("bande") && maBande) {
+      if (!(await publier(maBande))) return setPartieVers(parties);
+      parties.push("bande");
+    }
+    setPartieVers(parties);
+    if (parties.length) setPub({ quoi: "fait" });
   };
 
   const texteMesures = () =>
@@ -1182,12 +1247,34 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             )}
           </div>
         )}
+        {explique && (
+          <div className="ev-explique" role="dialog" aria-modal="true" aria-label={PCR.expliqueTitre} data-creer-explique>
+            <b>{PCR.expliqueTitre}</b>
+            <ul>
+              {PCR.explique.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+            <button type="button" className="ev-gros" data-cest-parti onClick={lu}>
+              {PCR.cestParti}
+            </button>
+          </div>
+        )}
         {erreurFilm && <p className="ev-erreur">{erreurFilm}</p>}
 
         {film && publication && (
           <div className="ev-film">
             <video src={film.url} controls playsInline autoPlay loop className="ev-film-video" />
-            {pub.quoi === "fait" ? (
+            {pub.quoi === "fait" && libre ? (
+              <>
+                <p className="ev-fort" data-partie-vers={partieVers.join(" ")}>
+                  {PCR.partie(partieVers)}
+                </p>
+                <a className="ev-gros ev-lien" href={partieVers.includes("bande") && !partieVers.includes("figurines") ? "/collection?salon-bande=1#groupes" : "/collection?figurines=1#decouvrir"}>
+                  {partieVers.includes("bande") && !partieVers.includes("figurines") ? "Retour au salon de ta bande" : "Retour à Découvrir"}
+                </a>
+              </>
+            ) : pub.quoi === "fait" ? (
               <>
                 <p className="ev-fort">✓ {publication.bande ? "Envoyée à ta bande." : PHRASES_VIDEOS_FIGURINES.publiee}</p>
                 <p className="ev-discret">{publication.bande ? "Elle ne va que dans le salon de ta bande : pas dans le fil." : PHRASES_VIDEOS_FIGURINES.publieeSuite}</p>
@@ -1199,10 +1286,32 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
               <>
                 <p className="ev-discret">{Math.round(film.duree)} s · ta figurine, ta voix, ton décor : ton visage n’apparaît pas.</p>
                 {pub.quoi === "erreur" && <p className="ev-fort">{pub.texte}</p>}
+                {libre && (
+                  <div className="ev-ou" data-ou-envoyer>
+                    <b>{PCR.ou}</b>
+                    <small>{PCR.ouSous}</small>
+                    {possibles.map((x) => (
+                      <button key={x} type="button" className={`ev-ou-choix${dest.includes(x) ? " pris" : ""}`} aria-pressed={dest.includes(x)} data-destination={x} onClick={() => setDest((l) => basculerDestination(l, x, possibles))}>
+                        <i aria-hidden="true">{PCR.choix[x].e}</i>
+                        <span>
+                          <b>{PCR.choix[x].nom}</b>
+                          <small>{PCR.choix[x].sous}</small>
+                        </span>
+                        <em aria-hidden="true">{dest.includes(x) ? "✓" : ""}</em>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="ev-ligne">
+                  {libre ? (
+                    <button type="button" className="ev-gros" data-envoyer-creer onClick={() => void envoyer()} disabled={!dest.length || pub.quoi === "prepare" || pub.quoi === "envoi" || pub.quoi === "controle"}>
+                      {pub.quoi === "prepare" ? "⏳ Ça se prépare…" : pub.quoi === "envoi" ? `⏳ Envoi… ${Math.round(pub.part * 100)} %` : pub.quoi === "controle" ? "⏳ Vérification…" : PCR.envoyer(dest)}
+                    </button>
+                  ) : (
                   <button type="button" className="ev-gros" onClick={() => void publier()} disabled={pub.quoi === "prepare" || pub.quoi === "envoi" || pub.quoi === "controle"}>
                     {pub.quoi === "prepare" ? "⏳ Ça se prépare…" : pub.quoi === "envoi" ? `⏳ Envoi… ${Math.round(pub.part * 100)} %` : pub.quoi === "controle" ? "⏳ Vérification…" : publication.bande ? "🔥 Envoyer à ma bande" : "Publier"}
                   </button>
+                  )}
                   <button type="button" className="ev-petit" onClick={recommencer} disabled={pub.quoi === "prepare" || pub.quoi === "envoi" || pub.quoi === "controle"}>
                     ↺ Recommencer
                   </button>
@@ -1248,6 +1357,23 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
 }
 
 const STYLES = `
+.ev-explique{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:28px 24px;background:rgba(10,8,14,.88);backdrop-filter:blur(6px)}
+.ev-explique>b{font-size:24px;font-weight:900}
+.ev-explique ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.ev-explique li{font-size:17px;font-weight:700;line-height:1.35;animation:ev-ligne .4s ease-out both}
+.ev-explique li:nth-child(2){animation-delay:.5s}.ev-explique li:nth-child(3){animation-delay:1s}
+@keyframes ev-ligne{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.ev-ou{display:flex;flex-direction:column;gap:8px;width:100%;text-align:left}
+.ev-ou>b{font-size:18px;font-weight:900}
+.ev-ou>small{font-size:12.5px;opacity:.75;margin-top:-6px}
+.ev-ou-choix{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border-radius:16px;border:1.5px solid rgba(255,244,230,.2);background:rgba(28,20,17,.85);color:#fff4e6;font:inherit;text-align:left;cursor:pointer}
+.ev-ou-choix.pris{border-color:#FF2E9A;background:rgba(255,46,154,.18)}
+.ev-ou-choix i{font-style:normal;font-size:22px;width:28px;text-align:center}
+.ev-ou-choix span{display:flex;flex-direction:column;flex:1}
+.ev-ou-choix b{font-size:15px}
+.ev-ou-choix small{font-size:12px;opacity:.75}
+.ev-ou-choix em{font-style:normal;font-weight:900;color:#FF2E9A;width:18px}
+@media (prefers-reduced-motion:reduce){.ev-explique li{animation:none}}
 .ev{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;color:#fff4e6;font-family:system-ui,-apple-system,sans-serif}
 .ev-scene{position:relative;height:100%;max-height:100dvh;aspect-ratio:9/16;max-width:100vw;overflow:hidden;background:#14121a}
 .ev-toile{position:absolute;inset:0;width:100%;height:100%}
