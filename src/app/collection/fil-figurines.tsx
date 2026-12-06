@@ -13,7 +13,8 @@
  *   la vidéo, ensuite, la met en pause.
  * - La sienne : « Effacer » (deux touchers).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { CLES_CREER, PHRASES_CREER } from "@/lib/direct/creer";
 import { dureeDeLaConversation, idDeSalleFigurine, morceauxDe, type VideoFigurine } from "@/lib/direct/videos-figurines";
 import type { CarteVideo } from "@/lib/direct/fil-videos";
 import { allerAuMorceau } from "./apercu-video";
@@ -134,6 +135,39 @@ export function SurLaFigurine({ c, v, morceau, onEffacee }: { c: string; v: Vide
   );
 }
 
+/**
+ * ＋ (lot R7) La première fois, une bulle sous « ＋ Créer » : « Dis ce que tu penses. Ta figurine parle pour toi. » Un
+ * toucher la range (pour de bon), et toucher « ＋ Créer » aussi.
+ */
+export function BulleCreer() {
+  const [vue, setVue] = useState(false);
+  useEffect(() => {
+    let a = false;
+    try {
+      a = !window.localStorage.getItem(CLES_CREER.bulle);
+    } catch {
+      /* (sans mémoire : pas de bulle) */
+    }
+    const t = window.setTimeout(() => setVue(a), a ? 900 : 0);
+    return () => window.clearTimeout(t);
+  }, []);
+  if (!vue) return null;
+  const ranger = () => {
+    setVue(false);
+    try {
+      window.localStorage.setItem(CLES_CREER.bulle, "1");
+    } catch {
+      /* rien */
+    }
+  };
+  return (
+    <button type="button" className="ff-bulle-creer" data-bulle-creer onClick={ranger}>
+      {PHRASES_CREER.bulle}
+      <small>{PHRASES_CREER.bulleFermer}</small>
+    </button>
+  );
+}
+
 /** En bas de l'onglet : c'est tout, et « ＋ Créer ma vidéo ». */
 export function FinDesFigurines() {
   return (
@@ -214,5 +248,10 @@ export const STYLES_FIL_FIGURINES = `
 .ff-info{display:inline-flex;align-items:center}
 .ff-fin{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 16px 8px;text-align:center;color:#C9AFC0}
 .ff-fin p{margin:0;font-weight:800}
+.ff-bulle-creer{position:relative;display:flex;align-items:center;gap:10px;align-self:flex-start;max-width:min(320px,calc(100% - 24px));margin:2px 12px 6px;padding:10px 12px;border:0;border-radius:6px 16px 16px 16px;background:#FFF4E6;color:#120c09;font:inherit;font-weight:800;font-size:13.5px;line-height:1.3;text-align:left;box-shadow:0 10px 26px rgba(0,0,0,.4);cursor:pointer;animation:ff-bulle .35s cubic-bezier(.2,1.4,.4,1) both}
+.ff-bulle-creer::before{content:"";position:absolute;left:18px;top:-7px;border:7px solid transparent;border-top:0;border-bottom-color:#FFF4E6}
+.ff-bulle-creer small{flex:none;color:#FF2E9A;font-weight:900;font-size:12px}
+@keyframes ff-bulle{from{opacity:0;transform:translateY(-6px) scale(.9)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ff-bulle-creer{animation:none}}
 .ff-creer-grand{display:inline-flex;align-items:center;justify-content:center;padding:0 20px;text-decoration:none}
 `;
