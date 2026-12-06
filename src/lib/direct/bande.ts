@@ -166,8 +166,8 @@ export type BarometreVue = {
   bande?: BandeVue;
 };
 
-/** 🔥 La bande telle que chacun la voit. */
-export type MembreBande = { q: string; prenom: string; figurine: string | null; oui: boolean; moi?: true; etiquette?: string; ici?: boolean; parti?: true };
+/** 🔥 La bande telle que chacun la voit (`ouiLe` : quand il a dit oui, l'ordre du générique). */
+export type MembreBande = { q: string; prenom: string; figurine: string | null; oui: boolean; ouiLe?: number; moi?: true; etiquette?: string; ici?: boolean; parti?: true };
 export type BandeVue = {
   id: string;
   membres: MembreBande[];
@@ -302,8 +302,11 @@ export function ouEnEstLaBande(membres: readonly MembreBande[]): string {
 /** Les gestes du salon de la bande (ils s'envolent au-dessus de la tête, et restent dans l'historique). */
 export const GESTES_BANDE = ["🙌", "😂", "❤️", "🔥", "👋", "😮"] as const;
 export type GesteBande = (typeof GESTES_BANDE)[number];
-/** Ce qui se dit dans le salon de la bande : un écrit, un geste, 🎙 un vocal, 🖼️ un mème, 🎭 la vidéo d'une figurine, 📺 la télé. */
-export type SorteMessageBande = "texte" | "geste" | "vocal" | "meme" | "video" | "tele";
+/**
+ * Ce qui se dit dans le salon de la bande : un écrit, un geste, 🎙 un vocal, 🖼️ un mème, 🎭 la vidéo d'une figurine, 📺 la télé ;
+ * et 🎬 « Teddy rejoint la bande » (écrit par le serveur quand quelqu'un dit oui, lot L6).
+ */
+export type SorteMessageBande = "texte" | "geste" | "vocal" | "meme" | "video" | "tele" | "arrivee";
 export type MessageBande = {
   id: string;
   q: string;
@@ -330,6 +333,7 @@ export function ligneMessageBande(m: Pick<MessageBande, "sorte" | "texte" | "ges
   if (m.sorte === "meme") return `🖼️ « ${m.meme?.texte ?? ""} »`;
   if (m.sorte === "video") return "🎭 Une vidéo de sa figurine";
   if (m.sorte === "tele") return `📺 « ${m.tele?.titre ?? ""} » à la télé`;
+  if (m.sorte === "arrivee") return "🎬 rejoint la bande";
   return m.texte ?? "";
 }
 export type LigneBande = { bande: BandeVue; dernier?: { prenom: string; texte: string; le: number }; nonLus: number };

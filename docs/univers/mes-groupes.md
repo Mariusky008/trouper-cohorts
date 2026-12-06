@@ -328,3 +328,30 @@ Le déroulé : `suite.md`, section 0.1 (« la bande sort du brouillard ») ; la 
   message du salon (`envoyerFilmABande`). Le retour du studio rouvre le salon (`/collection?salon-bande=1#groupes`).
   On peut toujours envoyer une des siennes déjà dans le fil.
 - **Pas encore** : la transcription des vocaux, le bandeau qui résume l'absence en une phrase, signaler depuis « ⋯ ».
+
+## L6, le générique de la bande, dans le code (5 décembre 2026)
+
+Maquette validée par le propriétaire le 5 décembre 2026 : https://claude.ai/artifact/8rKNkCj6y3HuLZPBF3Prob (décision 7
+de `suite.md` : « façon série, chacun surgit avec son prénom et l'étiquette qu'il a choisie »).
+
+- **Le plan** (`src/lib/direct/generique-bande.ts`, pur) : ceux qui ont dit oui (pas partis), dans l'ordre de leur oui,
+  moi en dernier (« TOI ») ; chacun son fond, le mien rose ; « Mon prénom seul » : le prénom, sans étiquette. Puis
+  « LA BANDE » : les têtes qui sautent, la passion commune (`passionDuGenerique`). 1,3 s par personne, 2,8 s pour
+  « LA BANDE » : environ 8 s à quatre. Sans musique (un jingle seulement si le propriétaire fournit le fichier).
+- **Quand il se joue** (`planDuGenerique`) : tout seul à ma première entrée dans le salon (le générique entier) ; ensuite,
+  si quelqu'un a dit oui depuis, son entrée seule (« ＋ Nouveau dans la bande »), puis « LA BANDE » au complet ; sinon rien.
+  Ce téléphone retient qui était dans le dernier générique vu (`localStorage` `clikme-generique:<bande>`) ; s'il ne peut
+  rien retenir (navigation privée), le générique ne se joue pas tout seul, pour ne pas revenir à chaque entrée.
+  « 🎬 Le générique », en haut du salon, le rejoue en entier ; « Passer » (ou Échap) l'arrête.
+- **L'ordre du oui** (`bande-serveur.ts`) : `ouiLe` dans `bande/accords/<id>/<q>.json`, posé au premier oui (ou au retour
+  après avoir quitté), qui ne bouge plus ensuite (changer d'étiquette ne le change pas) ; une fiche d'avant le lot le prend
+  de sa date. `MembreBande.ouiLe` le donne à l'écran.
+- **« 🎬 Teddy rejoint la bande »** : un nouveau oui, quand quelqu'un est déjà dans le salon, écrit un message `arrivee`
+  (par le serveur, une seule fois) ; le salon le montre au milieu de l'historique avec l'étiquette du moment
+  (« 🎬 Teddy rejoint la bande · Le fou rire », « 🎬 Tu rejoins la bande » chez lui), 🎬 s'envole au-dessus de sa tête, et
+  Messages dit « Teddy · 🎬 rejoint la bande ».
+- **« 🏷️ Mon étiquette »** (`generique-bande.tsx`, `FeuilleEtiquette`) : la liste du lot L5, la mienne cochée ; un toucher
+  en change (`POST { action: "bande", reponse: "etiquette" }`), « ✓ « … » · au prochain générique ».
+- **Essais** : `scripts/verifier-bande.mjs` (l'ordre, les plans, les phrases), `scripts/navigateur/generique-bande.mjs`
+  (Elodie : le générique à sa première entrée, rien à la deuxième, « 🎬 Le générique », « Passer », son étiquette ; Teddy
+  dit oui plus tard : son entrée seule chez Elodie, le générique entier chez lui).

@@ -204,7 +204,8 @@ export async function monBarometre(supabase: Supabase, habitant: Habitant, maint
 // ═══ 🔥 LA BANDE (lot L5) ═══
 // `bande/bandes/<id>.json` (`FicheBande`) : son identité, écrite une fois, par celui dont le baromètre la voit naître ;
 // `bande/miennes/<q>/<id>.json` = { le } : une marque dans le dossier de chacun des cinq (« tu as une bande ») ;
-// `bande/accords/<id>/<q>.json` (`FicheAccord`) : ma réponse (oui, pas maintenant, j'ai quitté) et mon étiquette, écrite par moi.
+// `bande/accords/<id>/<q>.json` (`FicheAccord`) : ma réponse (oui, pas maintenant, j'ai quitté) et mon étiquette, écrite par moi ;
+// `ouiLe` : quand j'ai dit oui (l'ordre du générique, lot L6 ; une fiche d'avant lui le prend de sa date).
 // Choix validés par le propriétaire le 5 décembre 2026 (`suite.md`, 0.1, « À trancher ») : une seule bande à la fois ;
 // le salon s'ouvre entre ceux qui disent oui (dès deux), la place de celui qui dit « Pas maintenant » ne se rouvre pas ;
 // la bande formée reste au centre du baromètre. Quitter la bande rouvre le baromètre (pour celui qui part).
@@ -212,7 +213,7 @@ export const cheminBande = (id: string) => `bande/bandes/${id}.json`;
 export const dossierMiennes = (q: string) => `bande/miennes/${q}`;
 export const cheminAccord = (id: string, q: string) => `bande/accords/${id}/${q}.json`;
 export type FicheBande = { id: string; membres: string[]; passion: string | null; le: number };
-export type FicheAccord = { q: string; oui?: boolean; pasMaintenant?: boolean; quitte?: boolean; etiquette?: string; le: number };
+export type FicheAccord = { q: string; oui?: boolean; ouiLe?: number; pasMaintenant?: boolean; quitte?: boolean; etiquette?: string; le: number };
 
 const lireAccord = (supabase: Supabase, id: string, q: string) => lireJson<FicheAccord>(supabase, cheminAccord(id, q)).catch(() => ({}) as Partial<FicheAccord>);
 const lireBande = (supabase: Supabase, id: string) => lireJson<FicheBande>(supabase, cheminBande(id)).catch(() => ({}) as Partial<FicheBande>);
@@ -279,6 +280,7 @@ export async function vueDeBande(supabase: Supabase, q: string, id: string): Pro
       prenom: x === q ? "Toi" : s(f.prenom) || s(lien?.prenom) || "Quelqu’un",
       figurine: (f.figurine ?? lien?.figurine ?? null) || null,
       oui: Boolean(a.oui && !a.quitte),
+      ...(a.oui && !a.quitte ? { ouiLe: Number(a.ouiLe) || Number(a.le) || 0 } : {}),
       ...(x === q ? { moi: true as const } : {}),
       ...(a.etiquette ? { etiquette: a.etiquette } : {}),
       ...(a.quitte ? { parti: true as const } : {}),
@@ -303,7 +305,11 @@ export async function vueDeBande(supabase: Supabase, q: string, id: string): Pro
   };
 }
 
-/** Ma réponse : « ✓ J'en suis », « Pas maintenant », mon étiquette pour le générique, ou je quitte la bande. */
+/**
+ * Ma réponse : « ✓ J'en suis », « Pas maintenant », mon étiquette pour le générique, ou je quitte la bande.
+ * 🎬 Un nouveau oui (ou un retour après l'avoir quittée) : la date de mon oui (l'ordre du générique), et, si quelqu'un est
+ * déjà dans le salon, « 🎬 Teddy rejoint la bande » dans son historique (lot L6).
+ */
 export async function repondreBande(supabase: Supabase, habitant: Habitant, p: Record<string, unknown>, maintenant = Date.now()): Promise<{ bande?: BandeVue | null; error?: string; statut?: number }> {
   const q = qui8(habitant.id);
   const id = s(p.bande);
@@ -313,18 +319,26 @@ export async function repondreBande(supabase: Supabase, habitant: Habitant, p: R
   const avant = await lireAccord(supabase, id, q);
   const quoi = s(p.reponse);
   let fiche: FicheAccord;
-  if (quoi === "oui") fiche = { ...avant, q, oui: true, pasMaintenant: false, quitte: false, le: maintenant };
+  const arrive = quoi === "oui" && (!avant.oui || Boolean(avant.quitte));
+  // (la date du oui ne bouge plus ensuite ; une fiche d'avant le lot L6 la prend de sa date)
+  const ouiLe = arrive ? maintenant : Number(avant.ouiLe) || Number(avant.le) || maintenant;
+  if (quoi === "oui") fiche = { ...avant, q, oui: true, ouiLe, pasMaintenant: false, quitte: false, le: maintenant };
   else if (quoi === "pas-maintenant") fiche = { ...avant, q, oui: false, pasMaintenant: true, le: maintenant };
   else if (quoi === "quitter") fiche = { ...avant, q, oui: false, quitte: true, le: maintenant };
   else if (quoi === "etiquette") {
     const e = etiquetteValide(p.etiquette);
     if (!e) return { error: "Choisis une étiquette dans la liste.", statut: 400 };
     if (!avant.oui) return { error: "Dis d’abord oui à ta bande.", statut: 409 };
-    fiche = { ...avant, q, etiquette: e, le: maintenant } as FicheAccord;
+    fiche = { ...avant, q, etiquette: e, ouiLe, le: maintenant } as FicheAccord;
   } else return { error: "Quelle réponse ?", statut: 400 };
   if (!(await ecrireJson(supabase, cheminAccord(id, q), fiche))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   if (quoi === "quitter") return { bande: null };
-  return { bande: await vueDeBande(supabase, q, id) };
+  const bande = await vueDeBande(supabase, q, id);
+  if (arrive && bande?.membres.some((m) => !m.moi && m.oui)) {
+    const f: FicheMessageBande = { q, sorte: "arrivee", le: maintenant };
+    await ecrireJson(supabase, `${dossierMessagesBande(id)}/${maintenant}-${q}-${randomBytes(3).toString("hex")}.json`, f).catch(() => false);
+  }
+  return { bande };
 }
 
 // ═══ 💬 LE SALON DE LA BANDE (lot L5) ═══
@@ -513,6 +527,7 @@ async function vueDuMessage(supabase: Supabase, habitant: Habitant, bande: Bande
     return v ? { ...base, sorte: "video", video: { id: v.id, url: v.url, vignette: v.vignette, duree: v.duree, ...(v.question ? { question: v.question } : {}) } } : null;
   }
   if (f.sorte === "tele" && s(f.tele?.id)) return { ...base, sorte: "tele", tele: { id: s(f.tele?.id), titre: s(f.tele?.titre) } };
+  if (f.sorte === "arrivee") return { ...base, sorte: "arrivee" };
   return null;
 }
 
