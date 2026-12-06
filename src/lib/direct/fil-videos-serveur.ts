@@ -589,7 +589,7 @@ export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "advers
   }
   if (quoi === "accord") return changerAccordDuel(supabase, m, v.id, qui, p.duel, p.oui, maintenant);
   // (🚶 lot D4 : la salle qui traverse, les ❤️)
-  if (quoi === "salle") return salleDuDuel(supabase, m, v.id, p.duel, qui, new Set(caches), maintenant);
+  if (quoi === "salle") return salleDuDuel(supabase, m, v.id, p.duel, qui, new Set(caches), maintenant, { vivantes: p.vivantes === true });
   // (⚔️ `regarde` : la salle ouverte sous ses yeux — sinon, il lit le duel sans compter parmi ceux qui l'ont regardé)
   if (quoi === "direct") return duelEnDirect(supabase, m, v.id, qui, p.duel, new Set(caches), p.regarde !== false, maintenant);
   if (await exclusion(supabase, q, maintenant)) return { error: PHRASES_SALONS.exclu, statut: 403 };

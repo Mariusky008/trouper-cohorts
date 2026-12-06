@@ -133,5 +133,16 @@ const toutesZ = Object.values(PZ).map((v) => (typeof v === "function" ? v("panca
 ok(!/exemple/i.test(toutesZ), "à distance : jamais le mot « exemple »");
 ok(!/\d+ (votes?|personnes?|cœurs?)/.test(toutesZ), "à distance : jamais un chiffre de vote ni de cœurs");
 
+// 👂 (R3) celui qui écoute réagit pour de vrai ; ✋ « Répondre à … »
+const EC = { b: [{ s: 1.6, cle: "reflexion" }, { s: 3.4, cle: "fache" }] };
+ok(Z.reactionDeLEcoute(EC, "b", 1.0) === null, "avant sa première réaction, celui qui écoute n'a pas d'émotion");
+ok(Z.reactionDeLEcoute(EC, "b", 2.0)?.cle === "reflexion", "à 2 s du tour d'Elodie, Fabiano réfléchit (sa réaction de 1,6 s)");
+ok(Z.reactionDeLEcoute(EC, "b", 3.5)?.cle === "fache", "à 3,5 s : sa réaction suivante prend la place");
+ok(Z.reactionDeLEcoute(EC, "b", 6.5) === null, "longtemps après : il écoute, sans émotion inventée");
+ok(Z.reactionDeLEcoute(EC, "a", 2.0) === null && Z.reactionDeLEcoute(undefined, "b", 2.0) === null, "pas de réaction pendant l'autre tour, ni sans rien");
+ok(Z.joueurARepondre({ a: 1, b: 2 }, 1) === "b" && Z.joueurARepondre({ a: 1, b: 2 }, 2) === "a", "✋ on défie le joueur de l'autre camp");
+ok(Z.joueurARepondre({ a: 1, b: 2 }, undefined) === null && Z.joueurARepondre({ a: 1 }, 2) === null, "✋ sans camp (ou sans adversaire), on ne sait pas encore qui");
+ok(PZ.repondreA("Elodie") === "✋ Répondre à Elodie" && PZ.defier("Elodie") === "⚔️ Défier Elodie", "« ✋ Répondre à Elodie », « ⚔️ Défier Elodie »");
+
 console.log(echecs ? `\n${echecs} échec(s)` : "\nTout est bon.");
 process.exit(echecs ? 1 : 0);

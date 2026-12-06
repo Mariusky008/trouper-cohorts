@@ -10,12 +10,19 @@
  *   petite émission (le défié d'abord) ; à mon tour, les trois armes (« Ton tour, le seul · jusqu'à 20 h ») ; sinon « Tu es
  *   avec qui ? », le ❤️, mes mentions jusqu'à 21 h, « ↻ Revoir les tours », « ↓ Duel suivant sur cette vidéo » ; à 21 h, le
  *   verdict par-dessus la scène.
+ *
+ * R3 (maquette validée par le propriétaire le 6 décembre 2026, https://claude.ai/artifact/NHRazBCj4k2QjP7NNHBP6u) :
+ * - 👂 celui qui écoute réagit pour de vrai : un joueur a sa rangée « Réagis à son tour » pendant le tour de l'autre ; ses
+ *   réactions se rejouent à leur seconde sur sa figurine (vivante : la tête de l'émotion, l'émoji qui s'envole) ;
+ * - ✋ « Répondre à … » : un spectateur défie le joueur de l'autre camp sur ce moment (hors des tours, avant 20 h).
  */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { PHRASES_DUEL as P, type CoteDuel, type DuelVu, type SalleDuel, type TourDuel } from "@/lib/direct/duel-eclair";
+import { DUEL, PHRASES_DUEL as P, heureDeParis, type CoteDuel, type DuelVu, type SalleDuel, type TourDuel } from "@/lib/direct/duel-eclair";
 import { PHRASES_DUEL_DIRECT as PD, motsDits } from "@/lib/direct/duel-direct";
-import { DUEL_DISTANCE, PHRASES_DUEL_DISTANCE as PX, emission } from "@/lib/direct/duel-distance";
+import { DUEL_DISTANCE, PHRASES_DUEL_DISTANCE as PX, emission, joueurARepondre, reactionDeLEcoute } from "@/lib/direct/duel-distance";
+import { emojiReaction, type CleReactionDuel } from "@/lib/direct/moments-duel";
+import { momentDeReaction } from "@/lib/direct/grands-moments";
 import { CaseAccord } from "./duel-eclair";
 import { ArmesDuel, BandeDuel, ChoixDuCote, JaugeVS, JoueurDeScene, LigneAccord, MentionsADonner, MentionsGagnees, ReagirDuel, Rond, STYLES_DUEL_DIRECT, SousTitre, ToastsDuel, coteDe, messagesDesReactions, useEnvols, useHorloge, useToasts, type GesteSalle } from "./duel-direct";
 import { BoutonEpisode, EpisodeDuel } from "./episode-duel";
@@ -125,11 +132,20 @@ export function SceneDistance({
   const reduit = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const [emis, setEmis] = useState<{ debut: number; tours: TourDuel[] | null; entree: number }>(() => ({ debut: Date.now(), tours: null, entree: reduit ? 0 : DUEL_DISTANCE.entreeMs }));
   const [joueJuste, setJoueJuste] = useState(false);
+  // 🎭 (R3) les figurines vivantes des joueurs (lues à l'ouverture) ; 👂 mes réactions pendant le tour de l'autre, tout de suite
+  const [vivantes, setVivantes] = useState<SalleDuel["vivantes"]>(undefined);
+  const [mesEcoutes, setMesEcoutes] = useState<{ de: CoteDuel; s: number; cle: CleReactionDuel }[]>([]);
+  const dejaDit = useRef(false);
+  const [parole, setParole] = useState(false);
 
   // (la salle du duel : lue à l'ouverture — c'est là que je compte parmi ceux qui l'ont vu — et après chaque geste)
   useEffect(() => {
     let vivant = true;
-    void poster<{ salle?: SalleDuel }>({ action: "duel-salle", id: duel.video, duel: duel.id }).then((r) => vivant && r.j.salle && setSalle(r.j.salle));
+    void poster<{ salle?: SalleDuel }>({ action: "duel-salle", id: duel.video, duel: duel.id, vivantes: true }).then((r) => {
+      if (!vivant || !r.j.salle) return;
+      setSalle(r.j.salle);
+      if (r.j.salle.vivantes) setVivantes(r.j.salle.vivantes);
+    });
     return () => {
       vivant = false;
     };
@@ -197,6 +213,23 @@ export function SceneDistance({
     setSalle(r.j.salle);
     return true;
   };
+  // 👂 (R3) je joue ce duel et je regarde le tour de l'autre : ma réaction, à sa seconde (elle se rejoue pour la salle)
+  const reagirEnEcoutant = (cle: CleReactionDuel) => {
+    if (!tourMontre || tourMontre.de === moi) return;
+    const x = { de: tourMontre.de, s: Math.round(ecoule * 10) / 10, cle };
+    setMesEcoutes((l) => [...l, x]);
+    if (!dejaDit.current) {
+      dejaDit.current = true;
+      toast(PX.tesReactions);
+    }
+    void bouger({ reaction: cle, moment: { de: x.de, s: x.s } });
+  };
+  // (ce qu'a fait celui qui écoute : ce qu'en dit la salle, et mes réactions de tout à l'heure)
+  const ecoutes: SalleDuel["ecoutes"] = { ...(salle?.ecoutes ?? {}) };
+  for (const x of mesEcoutes) {
+    const l = ecoutes[x.de] ?? [];
+    if (!l.some((y) => y.s === x.s && y.cle === x.cle)) ecoutes[x.de] = [...l, { s: x.s, cle: x.cle }];
+  }
   const jouer = async (corps: Record<string, unknown>): Promise<string | null> => {
     const r = await poster<{ duel?: DuelVu }>({ action: "duel-jouer", id: duel.video, duel: duel.id, ...(duel.aMoi === "b" ? { accord } : {}), ...corps });
     if (!r.ok || !r.j.duel) return r.j.error ?? "Ça n’a pas marché. Réessaie.";
@@ -298,11 +331,16 @@ export function SceneDistance({
     const j = c === "a" ? duel.a : b;
     if (!j) return <div className="dd-joueur b" data-joueur-direct="b" />;
     const parle = tourMontre?.de === c;
+    // 👂 (R3) celui qui écoute : sa vraie réaction, à sa seconde ; sinon il écoute, sans émotion inventée
+    const r = tourMontre && !parle && !live ? reactionDeLEcoute(ecoutes, tourMontre.de, ecoule) : null;
     return (
       <JoueurDeScene
         c={c}
         j={j}
         nom={nom(c)}
+        vivante={vivantes?.[c] ?? null}
+        tete={r ? (momentDeReaction(r.cle)?.tete ?? null) : null}
+        envol={r ? { k: `${tourMontre?.de}-${r.s}-${r.cle}-${emis.debut}`, e: emojiReaction(r.cle) } : null}
         etat={parle ? "parle" : tourMontre ? "ecoute" : monTour && duel.aMoi === c ? "prepare" : null}
         onde={parle && tourMontre?.arme === "voix"}
         pancarte={parle && tourMontre?.arme === "pancarte" ? tourMontre.texte : undefined}
@@ -331,6 +369,9 @@ export function SceneDistance({
     if (tourMontre.arme === "preuve") return { texte: PD.preuveDe(qui, tourMontre.t ?? 0) };
     return null;
   })();
+  // ✋ (R3) le joueur que je défierais en voulant répondre : celui de l'autre camp ; défier, c'est avant 20 h
+  const cible = b ? joueurARepondre({ a: duel.a.camp, b: b.camp }, salle?.monCamp) : null;
+  const peutDefier = t < heureDeParis(new Date(t).toLocaleDateString("en-CA", { timeZone: "Europe/Paris" }), DUEL.finTours);
   const leSien = duel.camps[duel.a.camp - 1];
   const bulleCamp = monTour && duel.aMoi === "b" && leSien;
 
@@ -451,6 +492,8 @@ export function SceneDistance({
           </div>
         ) : moi ? (
           <div className="dd-bas dd-joueur-bas" data-salle-joueur>
+            {/* (👂 R3 : pendant le tour de l'autre, « Réagis à son tour » — maquette validée le 6 décembre 2026) */}
+            {ouvert && b && !live && tourMontre && tourMontre.de !== moi && <ReagirDuel joueur titre={PX.reagisSonTour} onReagir={reagirEnEcoutant} />}
             {duel.etat !== "eteint" && <LigneAccord oui={duel.accord[moi]} onChanger={() => void changerAccord()} />}
             {salle?.recus ? <small data-coeurs-recus>{P.recus(salle.recus)}</small> : null}
             <span className="dd-liens">
@@ -483,6 +526,14 @@ export function SceneDistance({
             )}
             {/* (😂 pendant un tour rejoué : « Réagis » — maquette validée le 5 décembre 2026) */}
             {ouvert && b && tourMontre && <ReagirDuel onReagir={(c) => void bouger({ reaction: c, ...geste() })} />}
+            {/* (✋ R3 : hors des tours, avant 20 h, « Répondre à … » — un nouveau duel contre le joueur de l'autre camp) */}
+            {ouvert && b && !tourMontre && !live && peutDefier && (
+              <div className="dd-rang-parole">
+                <button type="button" className="dd-parole" data-parole-duel={cible ?? ""} onClick={() => setParole(true)}>
+                  {cible ? PX.repondreA(nom(cible)) : PX.jeVeuxRepondre}
+                </button>
+              </div>
+            )}
             <span className="dd-liens">
               {ouvert && b && (
                 <button type="button" className="dd-lien" data-mes-mentions onClick={() => setMentions(true)}>
@@ -510,7 +561,86 @@ export function SceneDistance({
           {note}
         </p>
       )}
+      {parole && b && (
+        <ParoleDuel
+          duel={duel}
+          monCamp={salle?.monCamp}
+          onFermer={() => setParole(false)}
+          onLance={(neuf, prenom) => {
+            setParole(false);
+            onMaj(neuf);
+            toast(PX.defiParti(prenom));
+          }}
+          onCamp={(camp) => setSalle((x) => (x ? { ...x, monCamp: camp } : x))}
+        />
+      )}
       {episode && salle?.resultat && createPortal(<EpisodeDuel duel={duel} salle={salle} partageDabord={episode === "partage"} onFermer={() => setEpisode(false)} />, document.body)}
     </section>
+  );
+}
+
+/**
+ * ✋ (R3) « Tu veux répondre ? » : défier le joueur de l'autre camp sur ce moment — un nouveau « Qui a raison ? » (les règles
+ * du défi ne changent pas). Sans camp choisi sur la vidéo, on le demande d'abord.
+ */
+function ParoleDuel({ duel, monCamp, onFermer, onLance, onCamp }: { duel: DuelVu; monCamp?: 1 | 2; onFermer: () => void; onLance: (d: DuelVu, prenom: string) => void; onCamp: (camp: 1 | 2) => void }) {
+  const [camp, setCamp] = useState<1 | 2 | undefined>(monCamp);
+  const [accord, setAccord] = useState(false);
+  const [occupe, setOccupe] = useState(false);
+  const [note, setNote] = useState("");
+  const b = duel.b;
+  const cible = b ? joueurARepondre({ a: duel.a.camp, b: b.camp }, camp) : null;
+  const lui = cible === "a" ? duel.a : cible === "b" ? b : null;
+  const choisirCamp = async (c: 1 | 2) => {
+    if (occupe) return;
+    setOccupe(true);
+    const r = await poster<{ camps?: unknown }>({ action: "camp", id: duel.video, camp: c });
+    setOccupe(false);
+    if (!r.ok) return setNote(r.j.error ?? "Ça n’a pas marché. Réessaie.");
+    setNote("");
+    setCamp(c);
+    onCamp(c);
+  };
+  const defier = async () => {
+    if (occupe || !lui) return;
+    setOccupe(true);
+    const r = await poster<{ duel?: DuelVu }>({ action: "duel-lancer", id: duel.video, contre: lui.q, ...(duel.t !== null ? { t: duel.t } : {}), accord });
+    setOccupe(false);
+    if (!r.ok || !r.j.duel) return setNote(r.j.error ?? "Ça n’a pas marché. Réessaie.");
+    onLance(r.j.duel, lui.prenom);
+  };
+  return (
+    <div className="dd-feuille-parole" role="dialog" aria-label={PX.paroleTitre} data-feuille-parole>
+      <h4>{PX.paroleTitre}</h4>
+      {!lui ? (
+        <>
+          <p>{PX.paroleCamp}</p>
+          <div className="dd-camps-parole">
+            {duel.camps.map((x, i) => (
+              <button key={i} type="button" disabled={occupe} data-camp-parole={i + 1} onClick={() => void choisirCamp((i + 1) as 1 | 2)}>
+                {x.e} {x.texte}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <p>{PX.paroleSous(lui.prenom)}</p>
+          <CaseAccord coche={accord} onChange={setAccord} />
+          <button type="button" className="dd-defier-parole" disabled={occupe} data-defier-parole onClick={() => void defier()}>
+            {PX.defier(lui.prenom)}
+          </button>
+          <small className="dd-doux">{PX.paroleRegles(lui.prenom)}</small>
+        </>
+      )}
+      {note && (
+        <p className="dd-note" role="status">
+          {note}
+        </p>
+      )}
+      <button type="button" className="dd-retour" onClick={onFermer}>
+        {PX.fermer}
+      </button>
+    </div>
   );
 }

@@ -999,3 +999,34 @@ regroupement, « La salle a ri », les rires qui choisissent un moment) ; `scrip
 réaction gardée avec sa seconde et son heure, renvoyée pour l'envol, un joueur refusé, la treizième de la minute refusée ;
 « 😂 La salle a ri » dans le moment, sur la page du lien) ; `scripts/navigateur/duel-direct.mjs` (pendant la preuve de
 Fabiano, Teddy a sa rangée, son 😂 s'envole, Elodie lit « 😂 Teddy rit »).
+
+## 27. « Qui a raison ? » (R3) : celui qui écoute réagit, « ✋ Répondre à … » (6 décembre 2026)
+
+La scène du duel éclair (section 23) gagne ce que la ligne R3 de `suite.md` demandait encore. Maquette validée par le
+propriétaire le 6 décembre 2026 (« ok parfait »), https://claude.ai/artifact/NHRazBCj4k2QjP7NNHBP6u, sur ses trois choix du
+même jour. En deux PR : R3a (ici), puis R3b (« ❓ Une question » et la réponse du joueur).
+
+**👂 Celui qui écoute réagit pour de vrai** (`duel-distance.ts`, `duel-distance.tsx`) :
+- un joueur qui regarde le tour de l'autre (avant de jouer le sien, ou « ↻ Revoir les tours » ensuite), jusqu'à 21 h, a sa
+  rangée « Réagis à son tour : 😂 😱 😠 🤔 👏 » ; un toucher : sa figurine fait la tête de cette émotion tout de suite, et
+  « Tes réactions se rejouent pour la salle, à la seconde où tu les as eues » ;
+- `duel-bouger` avec `reaction` et `moment` : refusé pendant son propre tour (« Tu réagis pendant le tour de l'autre. »), en
+  direct, ou sans adversaire ; douze par minute au plus ; gardé dans sa place de la salle à part (`ecoute`, pas `rx`) :
+  **les réactions des joueurs ne comptent pas pour les meilleurs moments** et ne s'envolent pas de la bande ;
+- la salle renvoie `ecoutes` (par tour écouté : `ecoutes.b`, ce que « a » a fait pendant le tour de « b ») ; à
+  l'ouverture de la scène, `vivantes` (la figurine vivante des deux joueurs : `duel-salle` avec `vivantes: true`, une fois) ;
+- quand un tour se rejoue, la figurine de celui qui écoute prend sa vraie réaction à sa seconde (`reactionDeLEcoute` :
+  2,2 s), l'émoji s'envole au-dessus d'elle ; sans réaction, elle écoute, sans émotion inventée.
+
+**✋ « Répondre à … »** : pour un spectateur, hors des tours, avant 20 h (la règle du défi), sous « Tu es avec qui ? » :
+« ✋ Répondre à Léa » vise le joueur de l'autre camp (`joueurARepondre`, d'après `SalleDuel.monCamp`, lu dans les fiches de
+camp sans toucher à `camps.ts`) ; sans camp, « ✋ Je veux répondre » le demande d'abord (`action: "camp"`). La feuille
+« ✋ Tu veux répondre ? » : « Défie Léa sur ce moment… », la case d'accord de partage, « ⚔️ Défier Léa » (`duel-lancer` avec
+`contre` et la seconde du duel) ; le nouveau duel rejoint la liste de la vidéo (« ↓ Duel suivant sur cette vidéo »). Les
+règles du défi ne changent pas : un seul duel en cours par vidéo, les 15-17 ans défient un proche.
+
+**Les essais** : `scripts/verifier-duel-direct.mjs` (`reactionDeLEcoute`, `joueurARepondre`, les phrases) ;
+`scripts/navigateur/duel-eclair.mjs` (Sam réagit 😱 pendant la pancarte de Léa ; la salle reçoit `ecoutes.b`, rien dans la
+bande ; un joueur refusé pendant son propre tour ; Tom revoit les tours : la tête de Sam à sa seconde, l'émoji, Léa sans
+émotion pendant la voix de Sam ; à la fin, « ✋ Répondre à Léa » lance un nouveau duel, ou rien après 20 h).
+
