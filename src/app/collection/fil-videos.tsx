@@ -465,10 +465,15 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     }
     let fini = false;
     let depuis = 0;
+    // (🔁 6 décembre 2026 : le battement « je regarde » renvoie aussi les deux dernières minutes de la salle — sans ce tri,
+    // chaque réaction, chaque mot et chaque pancarte des autres repassait toutes les 12 s ; un événement ne passe qu'une fois)
+    let vus = new Set<string>();
     const recevoir = (salle: SalleVue | undefined) => {
       if (!salle || fini) return;
       // (le premier coup d'œil ne rejoue pas les deux dernières minutes : seulement ce qui arrive ensuite)
-      const nouveaux = depuis ? salle.evenements : [];
+      const nouveaux = depuis ? salle.evenements.filter((e) => !vus.has(e.id)) : [];
+      for (const e of salle.evenements) vus.add(e.id);
+      if (vus.size > 400) vus = new Set([...vus].slice(-200));
       depuis = Math.max(depuis, salle.maintenant);
       setSalles((x) => ({ ...x, [id]: avecMoi(id, salle) }));
       if (nouveaux.length) ecouteursSalle.current.get(id)?.(nouveaux);

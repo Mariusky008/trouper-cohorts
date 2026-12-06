@@ -85,7 +85,8 @@ window.YT = { Player: function (el, o) {
   f.setAttribute("data-faux", o.videoId);
   el.replaceWith(f);
   const ev = o.events || {};
-  const jouer = () => { moi.etat = 1; moi.t0 = Date.now(); ev.onStateChange && ev.onStateChange({ data: 1 }); };
+  // (comme le vrai : « playVideo » pendant qu'elle joue la laisse où elle en est — après un « seekTo », par exemple)
+  const jouer = () => { if (moi.etat !== 1) moi.t0 = Date.now(); moi.etat = 1; ev.onStateChange && ev.onStateChange({ data: 1 }); };
   this.mute = () => { moi.muet = true; };
   this.unMute = () => { moi.muet = false; };
   this.isMuted = () => moi.muet;
@@ -93,7 +94,7 @@ window.YT = { Player: function (el, o) {
   this.playVideo = jouer;
   this.pauseVideo = () => { moi.etat = 2; ev.onStateChange && ev.onStateChange({ data: 2 }); };
   this.seekTo = (s) => { moi.t0 = Date.now() - (Number(s) || 0) * 1000; };
-  this.loadVideoById = (id) => { moi.id = id; setTimeout(jouer, 30); };
+  this.loadVideoById = (id) => { moi.id = id; moi.etat = -1; setTimeout(jouer, 30); };
   this.getPlayerState = () => moi.etat;
   this.getCurrentTime = () => (moi.etat === 1 ? (Date.now() - moi.t0) / 1000 : 0);
   this.destroy = () => { moi.parti = true; f.remove(); };
@@ -297,6 +298,9 @@ await carte.locator('[data-reagir="bravo"]').click();
 ok((await appel(HUGO, ROUTE, { action: "reagir", id: V, t: 41, cle: "fache" })).statut === 200, "(Hugo s'énerve, à 0:41)");
 ok(await attendre(async () => /0:40 · la salle se coupe en deux/.test(await carte.locator("[data-coupe]").innerText().catch(() => "")), 12000), "⚡ « 0:40 · la salle se coupe en deux », sur la vidéo, les têtes de chaque côté");
 ok((await carte.locator("[data-coupe-carte]").count()) === 0, "🔥 … mais pas de carte au milieu de la vidéo : regarder sans être dérangé");
+// (🔁 6 décembre 2026 : le battement « je regarde » renvoyait les deux dernières minutes, et tout repassait toutes les 12 s)
+const motsAlors = await carte.locator("[data-mots-salle]").innerText().catch(() => "");
+ok(!/Salut Léa|Trop fort/.test(motsAlors), `🔁 le mot et la pancarte de Hugo, d'il y a longtemps, ne repassent pas (${motsAlors.replace(/\s+/g, " ").slice(0, 60) || "rien"})`);
 await p.screenshot({ path: `${D}/fil-salle-3b-ca-divise.png` });
 // (🔥 la partie 1 du 1er décembre : à la fin de la vidéo, la carte s'ouvre dans la salle)
 await aLaSeconde(146);

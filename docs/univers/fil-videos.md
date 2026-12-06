@@ -1098,6 +1098,11 @@ Elle reste jusqu'à ✕, au duel lancé, ou à la salle repliée. L'écran des c
 Sans migration ; rien de plus calculé sur le serveur (la file, la respiration et la carte de la fin se font sur le
 téléphone).
 
+**🔁 Trouvé en chemin, corrigé** : le battement « je regarde » (toutes les 12 s) renvoie aussi les deux dernières minutes
+de la salle (`regarderLaVideo` lit la salle depuis zéro), et le téléphone les rejouait — chaque réaction, chaque mot des
+autres repassait toutes les 12 s pendant deux minutes (un grand moment rejoué, un mot qui revenait). Un événement ne passe
+plus qu'une fois sur le téléphone (`vus`, ses identifiants) ; le serveur n'a pas changé.
+
 **Les essais** :
 - `scripts/verifier-salle-vivante.mjs` : la respiration (la même pour la même personne, jamais toute la salle d'un bloc),
   un geste par réaction, la carte de la fin (le plus de monde en face ; à égalité le premier ; personne en face : rien ; le
@@ -1108,5 +1113,5 @@ téléphone).
   fauteuils, « ⏪ 0:03 » relance la vidéo deux secondes avant ; sa pancarte « 🪧 Hugo Trop fort · ⏪ 0:05 », il hoche la
   tête (« 🪧 0:05 ») ; Hugo rit et prend la scène, Sam s'étonne juste après : rien chez Sam pendant le grand moment, puis
   « 😱 0:09 » dans son fauteuil, une seule réaction à la fois, 1,5 s ; « ça divise » à 0:40 : la cartouche ⚡, pas de
-  carte ; à la fin de la vidéo, la carte, « À 0:40, Hugo n'était pas d'accord avec toi », « ⏪ Revoir 0:40 » (la vidéo
+  carte, et le mot et la pancarte de Hugo ne repassent pas (🔁) ; à la fin de la vidéo, la carte, « À 0:40, Hugo n'était pas d'accord avec toi », « ⏪ Revoir 0:40 » (la vidéo
   repart à 0:38, l'écran des camps se range), ✕.
