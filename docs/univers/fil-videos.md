@@ -1004,7 +1004,7 @@ Fabiano, Teddy a sa rangée, son 😂 s'envole, Elodie lit « 😂 Teddy rit »)
 
 La scène du duel éclair (section 23) gagne ce que la ligne R3 de `suite.md` demandait encore. Maquette validée par le
 propriétaire le 6 décembre 2026 (« ok parfait »), https://claude.ai/artifact/NHRazBCj4k2QjP7NNHBP6u, sur ses trois choix du
-même jour. En deux PR : R3a (ici), puis R3b (« ❓ Une question » et la réponse du joueur).
+même jour. En deux PR : R3a (celui qui écoute, « ✋ »), puis R3b (« ❓ Une question » et la réponse du joueur).
 
 **👂 Celui qui écoute réagit pour de vrai** (`duel-distance.ts`, `duel-distance.tsx`) :
 - un joueur qui regarde le tour de l'autre (avant de jouer le sien, ou « ↻ Revoir les tours » ensuite), jusqu'à 21 h, a sa
@@ -1025,8 +1025,30 @@ camp sans toucher à `camps.ts`) ; sans camp, « ✋ Je veux répondre » le dem
 `contre` et la seconde du duel) ; le nouveau duel rejoint la liste de la vidéo (« ↓ Duel suivant sur cette vidéo »). Les
 règles du défi ne changent pas : un seul duel en cours par vidéo, les 15-17 ans défient un proche.
 
+**❓ Une question** (R3b) :
+- les deux tours joués, jusqu'à 21 h, un spectateur a « ❓ Une question » à côté de « ✋ » : « ❓ Ta question, à qui ? »
+  (l'un des deux joueurs), 90 signes, la modération des salons (`texteDeQuestion`) ; **une par duel** ; « ✓ Ta question
+  s'affiche dans la scène · Léa peut y répondre jusqu'à 21 h » ; un joueur ne pose pas de question ;
+- `duel-question` (`questionAuDuel`) : gardée dans la place de celui qui la pose ; le joueur est prévenu à la première
+  question qu'on lui pose (« ❓ Tom te pose une question »), pas à chacune ;
+- elle s'affiche dans la scène, du côté du joueur, pour tous (« ❓ Tom demande à Léa », « ❓ Tom te demande » chez elle) :
+  `SalleDuel.questions` (les plus récentes d'abord, six au plus par joueur), `maQuestion` ;
+- le joueur : « ❓ La salle te pose des questions » ; il en choisit une et répond **une seule fois**, 🎙 sa voix (30 s, sa
+  transcription en sous-titres, refaite si un mot interdit y passe) ou 🪧 écrit (90 signes), jusqu'à 21 h :
+  `duel-reponse` (`reponseAuDuel`), gardée dans sa place (sa voix dans `son/<duel>-<côté>-reponse.<ext>`) ; « ✓ Ta réponse
+  passe après les tours, pour toute la salle » ; `SalleDuel.reponses` (la question choisie, le texte, la voix signée) ;
+- l'émission la rejoue après les tours, le défié d'abord : « ❓ La question de Tom » (la carte mise en avant, 2,6 s), puis
+  la réponse (« 🪧 Léa répond à Tom » / « 🎙 … », il s'avance, sa voix et ses mots qui s'écrivent) ; la salle a « Réagis »
+  et l'autre joueur « Réagis à son tour » pendant la réponse (`moment.r` : gardé, mais **hors des meilleurs moments** —
+  le montage ignore ce qui s'est fait pendant une réponse ; `SalleDuel.ecoutesReponses`) ;
+- « ↻ Revoir les tours » relit la salle (les questions et réponses arrivées depuis) ;
+- la question et sa réponse n'entrent pas dans l'épisode (R4).
+
 **Les essais** : `scripts/verifier-duel-direct.mjs` (`reactionDeLEcoute`, `joueurARepondre`, les phrases) ;
 `scripts/navigateur/duel-eclair.mjs` (Sam réagit 😱 pendant la pancarte de Léa ; la salle reçoit `ecoutes.b`, rien dans la
 bande ; un joueur refusé pendant son propre tour ; Tom revoit les tours : la tête de Sam à sa seconde, l'émoji, Léa sans
-émotion pendant la voix de Sam ; à la fin, « ✋ Répondre à Léa » lance un nouveau duel, ou rien après 20 h).
+émotion pendant la voix de Sam ; à la fin, « ✋ Répondre à Léa » lance un nouveau duel, ou rien après 20 h ; ❓ Tom pose
+sa question à Léa, elle s'affiche de son côté, une seule, ni lien ni joueur ; Léa répond par écrit, une seule fois ; Tom
+revoit les tours : « ❓ La question de Tom », puis « 🪧 Léa répond à Tom », la salle peut réagir) ; la partie R3b de
+`scripts/verifier-duel-direct.mjs` (l'émission avec les réponses, `texteDeQuestion`).
 

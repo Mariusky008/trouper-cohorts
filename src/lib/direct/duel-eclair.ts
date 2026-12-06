@@ -200,6 +200,11 @@ export const coteValide = (x: unknown): x is CoteDuel => x === "a" || x === "b";
 export type SpectateurDuel = { q: string; prenom: string; figurine: string | null; moi: boolean };
 export type PassageDuel = { prenom: string; vers: CoteDuel; le: number; moi?: true };
 /** La salle d'un duel, vue par moi. */
+/** ❓ (R3b) Une question de la salle à un joueur (90 signes, la modération des salons) : qui la pose, ce qu'elle dit. */
+export type QuestionDuel = { q: string; prenom: string; figurine: string | null; texte: string; le: number; moi?: true };
+/** ❓ (R3b) La réponse d'un joueur à une des questions (une seule) : 🎙 sa voix (sa transcription en sous-titres) ou 🪧 écrite. */
+export type ReponseDuel = { question: QuestionDuel; arme: "voix" | "ecrit"; texte?: string; son?: string; duree?: number; le: number };
+
 export type SalleDuel = {
   tribunes: { a: SpectateurDuel[]; b: SpectateurDuel[] };
   /** ma tribune ; absente si je suis un des joueurs, ou sans camp ni choix */
@@ -242,6 +247,14 @@ export type SalleDuel = {
   vivantes?: Partial<Record<CoteDuel, FigurineVivante>>;
   /** ✋ (R3) mon camp sur la vidéo, s'il est choisi (« Répondre à … » vise le joueur de l'autre camp) */
   monCamp?: 1 | 2;
+  /** ❓ (R3b) les questions de la salle, par joueur (les plus récentes d'abord, quelques-unes) */
+  questions?: Partial<Record<CoteDuel, QuestionDuel[]>>;
+  /** ❓ (R3b) la réponse de chaque joueur (sa voix, signée), rejouée après les tours */
+  reponses?: Partial<Record<CoteDuel, ReponseDuel>>;
+  /** ❓ (R3b) ma question, si je l'ai posée (une par duel) */
+  maQuestion?: { a: CoteDuel; texte: string };
+  /** 👂 (R3b) celui qui écoute réagit aussi pendant la réponse de l'autre (rangées par la réponse écoutée) */
+  ecoutesReponses?: Partial<Record<CoteDuel, { s: number; cle: CleReactionDuel }[]>>;
 };
 
 // ═══ 🏁 21 H, LE RÉSULTAT (lot D5 — `docs/univers/suite.md`, 2.7) ═══

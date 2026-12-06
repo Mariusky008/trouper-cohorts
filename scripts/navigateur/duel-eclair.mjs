@@ -9,6 +9,8 @@
 // (daté du lendemain) pour la suite.
 // 👂 (R3) Sam réagit (😱) pendant la pancarte de Léa : Tom revoit les tours, la figurine de Sam fait sa vraie tête à sa
 // seconde ; pendant la voix de Sam, Léa écoute sans émotion. ✋ À la fin, Tom « Répondre à Léa » : un nouveau défi.
+// ❓ (R3b) Tom pose sa question à Léa ; elle s'affiche de son côté ; Léa y répond par écrit ; Tom revoit les tours :
+// « ❓ La question de Tom », puis « 🪧 Léa répond à Tom ».
 import sharp from "sharp";
 import { BASE, D, F, fermerPablito, lancer } from "./commun.mjs";
 
@@ -305,6 +307,54 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok((await appel(SAM, "/api/direct/fil-videos", { action: "duel-bouger", id: VID, duel: duel?.id, mention: "drole", pour: "a" })).statut === 409, "un joueur ne donne pas de mention");
   ok(!(await appel(TOM, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: duel?.id })).salle?.resultat, "avant 21 h : pas de résultat");
   ok((await pT.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, "rien ne déborde chez Tom");
+
+  // ❓ (R3b) Tom pose sa question à Léa
+  const boutonQ = sceneT.locator("[data-question-bouton]");
+  ok(await attendre(async () => (await texte(boutonQ)) === "❓ Une question", 5000), "❓ les deux tours joués : « ❓ Une question »");
+  await boutonQ.click();
+  const feuilleQ = pT.locator("[data-feuille-question]");
+  ok(/Ta question, à qui \?/.test(await texte(feuilleQ)) && (await feuilleQ.locator("[data-question-a]").count()) === 2, "« ❓ Ta question, à qui ? » : Léa ou Sam");
+  await feuilleQ.locator('[data-question-a="b"]').click();
+  await feuilleQ.locator("[data-champ-question]").fill("Et si le chat chantait juste ?");
+  await pT.screenshot({ path: `${D}/duel-7b-question.png` });
+  await feuilleQ.locator("[data-envoyer-question]").click();
+  ok(await attendre(async () => (await pT.locator("[data-toast-direct]", { hasText: "Ta question s’affiche dans la scène · Léa peut y répondre jusqu’à 21 h" }).count()) === 1, 5000), "… « ✓ Ta question s’affiche dans la scène · Léa peut y répondre jusqu’à 21 h »");
+  const carteQ = sceneT.locator('[data-question-duel="b"]');
+  ok(await attendre(async () => /❓ Tom demande à Léa/.test(await texte(carteQ)) && /Et si le chat chantait juste/.test(await texte(carteQ)), 5000), "… elle s'affiche du côté de Léa, pour tous");
+  ok((await boutonQ.count()) === 0, "… une question par duel : le bouton s'en va");
+  ok((await appel(TOM, "/api/direct/fil-videos", { action: "duel-question", id: VID, duel: duel?.id, a: "a", texte: "va voir https://chat.invalid" })).statut === 400, "une question avec un lien : refusée");
+  ok((await appel(TOM, "/api/direct/fil-videos", { action: "duel-question", id: VID, duel: duel?.id, a: "a", texte: "Et toi Sam ?" })).statut === 409, "une deuxième question : refusée");
+  ok((await appel(SAM, "/api/direct/fil-videos", { action: "duel-question", id: VID, duel: duel?.id, a: "b", texte: "Vraiment ?" })).statut === 409, "un joueur ne pose pas de question");
+  const vueQL = (await appel(LEA, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: duel?.id })).salle ?? {};
+  ok(vueQL.questions?.b?.[0]?.texte === "Et si le chat chantait juste ?" && vueQL.questions.b[0].prenom === "Tom" && !vueQL.questions.a, "Léa reçoit la question de Tom (à elle seule)");
+  ok((await appel(SAM, "/api/direct/fil-videos", { action: "duel-reponse", id: VID, duel: duel?.id, question: vueQL.questions?.b?.[0]?.q, arme: "ecrit", texte: "Non" })).statut === 404, "Sam ne répond pas à une question posée à Léa");
+
+  // ❓ Léa y répond, par écrit
+  await pL.goto(`${BASE}/collection?duel=${VID}.${duel?.id}&v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+  await fermerPablito(pL, "#o-decouvrir");
+  const sceneL = pL.locator("[data-scene-duel]");
+  const boutonR = sceneL.locator("[data-repondre-questions]");
+  ok(await attendre(async () => (await texte(boutonR)) === "❓ La salle te pose des questions", 40000), "Léa : « ❓ La salle te pose des questions »");
+  await boutonR.click();
+  const feuilleR = pL.locator("[data-feuille-reponse]");
+  ok(/Tu réponds à une seule, jusqu’à 21 h/.test(await texte(feuilleR)) && (await feuilleR.locator("[data-question-choix]").count()) === 1, "… elle en choisit une, et répond une fois, jusqu'à 21 h");
+  await feuilleR.locator("[data-question-choix]").first().click();
+  await feuilleR.locator('[data-reponse-arme="ecrit"]').click();
+  await feuilleR.locator("[data-champ-reponse]").fill("Il chante faux, et c’est ça le charme !");
+  await pL.screenshot({ path: `${D}/duel-7c-reponse.png` });
+  await feuilleR.locator("[data-envoyer-reponse]").click();
+  ok(await attendre(async () => (await pL.locator("[data-toast-direct]", { hasText: "Ta réponse passe après les tours, pour toute la salle" }).count()) === 1, 5000), "« ✓ Ta réponse passe après les tours, pour toute la salle »");
+  ok(await attendre(async () => /Tu as répondu · après les tours/.test(await texte(sceneL.locator('[data-question-duel="b"]'))), 5000), "… « ✓ Tu as répondu · après les tours »");
+  ok((await appel(LEA, "/api/direct/fil-videos", { action: "duel-reponse", id: VID, duel: duel?.id, question: vueQL.questions?.b?.[0]?.q, arme: "ecrit", texte: "Encore" })).statut === 409, "une seule réponse");
+
+  // ❓ Tom revoit : après les tours, la question, puis la réponse de Léa
+  await sceneT.locator("[data-revoir-tours]").click();
+  ok(await attendre(async () => /La question de Tom/.test(await texte(sceneT.locator("[data-etat-texte]"))), 25000) && (await sceneT.locator('[data-question-duel="b"].en-avant').count()) === 1, "Tom revoit les tours : puis « ❓ La question de Tom »");
+  const sousL = sceneT.locator('[data-sous-direct="b"]');
+  ok(await attendre(async () => /Léa répond à Tom/.test(await texte(sousL)) && /c’est ça le charme/.test(await texte(sousL)), 6000), `… puis « 🪧 Léa répond à Tom » (« ${await texte(sousL)} »)`);
+  ok((await sceneT.locator('[data-joueur-direct="b"][data-parle="1"]').count()) === 1 && (await sceneT.locator("[data-reagir-salle]").count()) === 1, "… Léa s'avance ; la salle peut réagir à sa réponse comme à un tour");
+  await pT.screenshot({ path: `${D}/duel-7d-la-reponse.png` });
+  ok(await attendre(async () => (await sceneT.getAttribute("data-emission")) === "fin", 12000), "… puis l'émission se termine");
 
   // 🏁 (lot D5) un duel d'hier : la salle a voté à 21 h (posé par l'essai)
   const hier = parisDu(Date.now() - 86_400_000);

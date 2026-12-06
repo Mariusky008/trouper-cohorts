@@ -35,7 +35,7 @@ import { salleDeFigurine } from "./videos-figurines-serveur";
 import { THEME_CAMPS_FIGURINE } from "./camps";
 import { friseDeLaVideo } from "./frise-serveur";
 import { campsDeLaVideo, choisirCamp } from "./camps-serveur";
-import { accepterDuel, adversaireDuDuel, bougerDansLaSalle, changerAccordDuel, debatsTermines, duelEnDirect, mesEpisodes, declinerDuel, duelsDeLaVideo, jouerTourDuel, lancerDuel, salleDuDuel } from "./duel-eclair-serveur";
+import { accepterDuel, adversaireDuDuel, bougerDansLaSalle, changerAccordDuel, debatsTermines, duelEnDirect, mesEpisodes, declinerDuel, duelsDeLaVideo, jouerTourDuel, lancerDuel, questionAuDuel, reponseAuDuel, salleDuDuel } from "./duel-eclair-serveur";
 import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { effacerPancarte, pancartesDeLaVideo, planterPancarte, signalerPancarte } from "./pancarte-serveur";
 import { figurineVivante } from "./expressions-figurine-serveur";
@@ -564,7 +564,7 @@ export async function campAuFil(supabase: Supabase, moi: Habitant, p: Record<str
  * (ses 20 s), `direct` (le duel et sa salle, là maintenant). Ce qui s'y passe (le défi, l'acceptation, un tour, une
  * traversée, un ❤️) est noté dans la salle : ceux qui y sont relisent le duel tout de suite.
  */
-export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "adversaire" | "lancer" | "jouer" | "decliner" | "salle" | "bouger" | "accord" | "accepter" | "direct", p: Record<string, unknown>, maintenant = Date.now()) {
+export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "adversaire" | "lancer" | "jouer" | "decliner" | "salle" | "bouger" | "accord" | "accepter" | "direct" | "question" | "reponse", p: Record<string, unknown>, maintenant = Date.now()) {
   const m = await maisonDeMoi(supabase, moi.id);
   if (!m) return SANS_AGE;
   const v = await videoDuFil(supabase, m, p.id);
@@ -598,6 +598,9 @@ export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "advers
     if (r.enDirect) await annoncer(p.duel, "bouge");
     return r;
   }
+  // ❓ (R3b) une question de la salle à un joueur ; la réponse du joueur (une seule)
+  if (quoi === "question") return questionAuDuel(supabase, m, video, qui, { id: p.duel, a: p.a, texte: p.texte }, new Set(caches), prevenir, maintenant);
+  if (quoi === "reponse") return reponseAuDuel(supabase, m, video, qui, { id: p.duel, question: p.question, arme: p.arme, texte: p.texte, son: p.son, duree: p.duree }, new Set(caches), maintenant);
   if (quoi === "accepter") {
     const r = await accepterDuel(supabase, m, v.id, qui, { id: p.duel, accord: p.accord }, maintenant);
     if (r.duel?.direct) await annoncer(r.duel.id, "accepte");

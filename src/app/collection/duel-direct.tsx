@@ -991,6 +991,23 @@ button.dd-trace{cursor:pointer}
 .dd-camps-parole button{min-height:42px;border:1.5px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
 .dd-defier-parole{min-height:46px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-weight:900;font-size:14.5px;cursor:pointer}
 .dd-defier-parole:disabled,.dd-camps-parole button:disabled{opacity:.6}
+.dd-carte-question{position:absolute;top:0;z-index:5;width:min(210px,56%);margin:0;padding:7px 10px 8px;border-radius:14px;background:#FFF4E6;color:#1b0a17;font-size:12.5px;font-weight:800;line-height:1.28;overflow-wrap:anywhere;box-shadow:0 8px 18px rgba(0,0,0,.4);animation:dd-arrive .35s cubic-bezier(.3,1.5,.5,1)}
+.dd-carte-question.b{left:0}.dd-carte-question.a{right:0}
+.dd-carte-question.en-avant{box-shadow:0 0 0 3px #FFC23D,0 10px 24px rgba(0,0,0,.5)}
+.dd-carte-question small{display:flex;align-items:center;gap:5px;margin-bottom:3px;font-size:10px;font-weight:900;color:#8a5a3a}
+.dd-carte-question em{display:block;margin-top:4px;font-style:normal;font-size:10px;font-weight:900;color:#0b7a4a}
+.dd-puces-question{display:flex;gap:8px}
+.dd-puces-question button,.dd-armes-reponse button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border:1.5px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.dd-puces-question button.la,.dd-armes-reponse button.la,.dd-liste-questions button.la{border-color:#FF2E9A;background:rgba(255,46,154,.22)}
+.dd-armes-reponse{display:flex;gap:8px}
+.dd-champ-question{box-sizing:border-box;width:100%;min-height:44px;padding:10px 12px;border-radius:14px;border:1.5px solid rgba(255,255,255,.16);background:#120c09;color:inherit;font:inherit;font-size:13.5px;font-weight:700;resize:none}
+.dd-bas-question{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dd-bas-question .dd-defier-parole{flex:none;padding:0 18px}
+.dd-liste-questions{display:flex;flex-direction:column;gap:6px;max-height:190px;overflow:auto}
+.dd-liste-questions button{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1.5px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:13px;font-weight:700;line-height:1.3;text-align:left;cursor:pointer}
+.dd-liste-questions button.pale{opacity:.45}
+.dd-liste-questions small{display:block;font-size:10.5px;font-weight:900;opacity:.75}
+.dd-questions-pour-moi{border-color:#FFC23D}
 .dd-pour-moi{display:flex;flex-direction:column;gap:4px;font-size:12px;opacity:.9}
 .dd-traverses{display:inline-flex;align-items:center;gap:4px;font-weight:800}
 .dd-joueur-bas{gap:4px}
