@@ -155,7 +155,7 @@ export function PageMoi({
         <button type="button" className="pm-retour" onClick={() => setVue("page")} data-retour-moi>
           {PHRASES_MOI.retour}
         </button>
-        <TesPassions onglet onFini={() => setVue("page")} />
+        <TesPassions onglet vivant onFini={() => setVue("page")} />
       </div>
     );
 

@@ -161,6 +161,7 @@ export function TeleDuJourEcran({ onglet = false }: { onglet?: boolean }) {
       <>
         <TesPassions
           onglet={onglet}
+          vivant={vue === "passions" && tele.passions.length > 0}
           onFini={() => {
             setVue("accueil");
             void charger();
