@@ -46,12 +46,15 @@
 // GET ?humeurs=1                                   → { humeurs: { moi, quoiDeNeuf } } : les humeurs du jour de ses proches
 //                                                    (ou des maisons à découvrir), pour « Ma maison » (30 novembre 2026).
 // ⭐ (phase 3, lot E3) GET ?episodes=1             → { groupes } : mes épisodes de duel, rangés par paire (Ma maison).
+// ⚔️ (6 décembre 2026, « Mes duels ») GET ?mes-duels=1 → { duels } : mes duels en cours (à jouer, en attente, au vote de
+//    21 h, en direct), pour Ma maison — à moi seul (`mes-duels.ts`).
 // Sans figurine : le fil seul (`visiteur: true`, les vidéos à regarder), tout le reste 401 ; sans âge dit : 403 avec `age` (l'écran le demande d'abord).
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantOuPanne } from "@/lib/direct/habitant";
 import { autourDesVideos, humeursDuJourDeMesProches } from "@/lib/direct/fil-decouvrir-serveur";
 import { chrono } from "@/lib/direct/lenteur-serveur";
+import { mesDuelsEnCours } from "@/lib/direct/mes-duels-serveur";
 import { campAuFil, duelAuFil, mesEpisodesDuFil, detailsDeLaVideo, direAuFil, pancarteAuFil, filDUnProche, mesProchesQuiOntAime, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, filDuVisiteur, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle, vivanteDansLaSalle } from "@/lib/direct/fil-videos-serveur";
 
 export const dynamic = "force-dynamic";
@@ -88,6 +91,7 @@ export async function GET(request: Request) {
     if (q.get("vivante") !== null) return rendre(await vivanteDansLaSalle(supabase, moi, { id: q.get("id"), q: q.get("vivante") }));
     if (q.get("autour") !== null) return rendre({ autour: await autourDesVideos(supabase, moi) });
     if (q.get("episodes") !== null) return rendre({ groupes: await mesEpisodesDuFil(supabase, moi) });
+    if (q.get("mes-duels") !== null) return rendre({ duels: await mesDuelsEnCours(supabase, moi) });
     if (q.get("humeurs") !== null) return rendre({ humeurs: await humeursDuJourDeMesProches(supabase, moi) });
     if (q.get("proches") !== null) {
       // (🐢 30 novembre 2026, le soir : « 30 à 50 secondes » — écrit dans le journal si c'est lent)

@@ -172,6 +172,15 @@ if (SOIR) {
 }
 ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adversaire d'abord)");
 {
+  // ═══ ⚔️ « MES DUELS » DANS MA MAISON (6 décembre 2026) : à moi seul, ce qui est en cours ═══
+  const mL = (await appel(LEA, "/api/direct/fil-videos?mes-duels=1")).duels ?? [];
+  const mS = (await appel(SAM, "/api/direct/fil-videos?mes-duels=1")).duels ?? [];
+  const mT = (await appel(TOM, "/api/direct/fil-videos?mes-duels=1")).duels ?? [];
+  ok(mL.length === 1 && mL[0].statut === "a-jouer" && mL[0].defie === true && mL[0].contre?.prenom === "Sam" && mL[0].lien === `/collection?duel=${VID}.${duel?.id}#decouvrir`, `Mes duels de Léa : Sam la défie, à elle de jouer (${JSON.stringify(mL[0] ?? {}).slice(0, 140)})`);
+  ok(mS.length === 1 && mS[0].statut === "attend" && mS[0].contre?.prenom === "Léa" && !("ha" in mS[0]), "Mes duels de Sam : il attend Léa");
+  ok(mT.length === 0, "Tom, qui ne joue pas : rien");
+}
+{
   // ═══ LÉA : L'INVITATION, PUIS SON TOUR ═══
   // (la cloche 🛎️ demande un compte et l'univers allumé : ce qu'Activité reçoit, puis le lien qu'elle donne)
   const act = await appel(LEA, "/api/direct/activite");
@@ -234,6 +243,8 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok(/Réécouter · 0:0[23]/.test(await texte(sceneS.locator("[data-voix-reecouter]"))), `… « ${await texte(sceneS.locator("[data-voix-reecouter]"))} »`);
   await sceneS.locator("[data-jouer-voix]").click();
   ok(await attendre(async () => (await sceneS.getAttribute("data-etat-duel")) === "fini"), "Sam joue 🎙 sa voix : les deux tours sont joués");
+  const mS2 = (await appel(SAM, "/api/direct/fil-videos?mes-duels=1")).duels ?? [];
+  ok(mS2.length === 1 && mS2[0].statut === "vote", "Mes duels de Sam : « 🗳️ La salle vote jusqu’à 21 h »");
   const vueEc = (await appel(TOM, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: duel?.id })).salle ?? {};
   ok(vueEc.ecoutes?.b?.length === 1 && vueEc.ecoutes.b[0].cle === "surprise" && !vueEc.ecoutes.a, "👂 la salle reçoit la réaction de Sam pendant le tour de Léa (Léa n'a pas réagi au sien)");
   ok(!(vueEc.reactions ?? []).some((x) => x.prenom === "Sam"), "… elle ne s'envole pas de la bande : ce n'est pas une réaction de la salle");

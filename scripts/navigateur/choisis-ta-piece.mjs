@@ -307,7 +307,7 @@ const apresJoie = await humeurZ.innerText();
 ok(!apresJoie.includes("t’écrivent un mot") && apresJoie.includes("Quand tu auras des proches sur ClikMe"), "sans un seul proche : jamais « les figurines de tes proches t'écrivent un mot… »");
 await humeurZ.locator('button:has-text("C’est parti")').click();
 await attendre(z, async () => (await humeurZ.count()) === 0, 5000);
-ok(await attendre(z, async () => (await z.locator("#o-maison .mmc-gros-bouton").count()) === 4 && /Ma maison/.test(await z.locator("#o-maison .mmc-entete").innerText())), "installée : dans l'onglet, « Ma maison », la pièce en carte, les quatre grands boutons (📍 Autour, depuis « Mes groupes »)");
+ok(await attendre(z, async () => (await z.locator("#o-maison .mmc-gros-bouton").count()) === 3 && /Ma maison/.test(await z.locator("#o-maison .mmc-entete").innerText())), "installée : dans l'onglet, « Ma maison », la pièce en carte, les trois grands boutons (📍 Autour en pause depuis le 6 décembre)");
 const cadreZ = await z.locator("#o-maison .mmc-cadre").boundingBox();
 ok(cadreZ && cadreZ.height > 300 && cadreZ.width > 300, `… une vraie carte (${Math.round(cadreZ?.width)} × ${Math.round(cadreZ?.height)} pt)`);
 const navZ = await z.locator(".mc-nav").boundingBox();

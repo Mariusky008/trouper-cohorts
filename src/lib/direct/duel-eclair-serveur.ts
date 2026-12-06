@@ -77,13 +77,13 @@ type Supabase = ReturnType<typeof createAdminClient>;
 type Qui = { q: string; h: string; prenom: string; figurine: string | null };
 type VideoDuel = { id: string; titre: string; theme: string; duree: number };
 type DuelGarde = DuelEclair & { ha: string; hb: string | null };
-type MesDuels = { l?: { id: string; m: MaisonSalons; video: string; titre: string; role: "a" | "b"; le: number }[] };
+export type MesDuels = { l?: { id: string; m: MaisonSalons; video: string; titre: string; role: "a" | "b"; le: number }[] };
 
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 const GARDES_MS = 30_000;
 const dossier = (m: MaisonSalons, video: string) => `decouvrir/duels/${m}/${video}`;
 const cleMemoire = (m: MaisonSalons, video: string) => `duels:${m}:${video}`;
-const cheminMes = (h: string) => `${h}/duels.json`;
+export const cheminMes = (h: string) => `${h}/duels.json`;
 const nouvelId = () => [...randomBytes(12)].map((o) => "abcdefghijklmnopqrstuvwxyz0123456789"[o % 36]).join("");
 
 async function duelsDeLaVideoGardes(supabase: Supabase, m: MaisonSalons, video: string): Promise<DuelGarde[]> {
@@ -95,7 +95,7 @@ async function duelsDeLaVideoGardes(supabase: Supabase, m: MaisonSalons, video: 
   });
 }
 
-async function lireDuel(supabase: Supabase, m: MaisonSalons, video: string, id: unknown): Promise<DuelGarde | null> {
+export async function lireDuel(supabase: Supabase, m: MaisonSalons, video: string, id: unknown): Promise<DuelGarde | null> {
   if (!idDuelValide(id)) return null;
   const d = (await lireJson<DuelGarde>(supabase, `${dossier(m, video)}/${id}.json`).catch(() => ({}))) as Partial<DuelGarde>;
   return idDuelValide(d.id) && d.a?.q && Array.isArray(d.tours) ? (d as DuelGarde) : null;
