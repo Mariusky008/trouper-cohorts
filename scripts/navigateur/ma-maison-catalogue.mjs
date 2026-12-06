@@ -128,8 +128,8 @@ const gros = scene.locator(".mmc-gros-bouton");
 // (📍 26 novembre 2026, « Mes groupes » a pris la place d'Autour dans le menu : Autour était la quatrième tuile ;
 //  ⏸️ 6 décembre 2026, `suite.md` 2.9 : la tuile Autour est en pause, l'écran `#autour` reste)
 ok((await gros.count()) === 3 && /Pendant ton absence/.test(await gros.nth(0).innerText()) && /Ajouter chez moi/.test(await gros.nth(1).innerText()) && /Mes proches/.test(await gros.nth(2).innerText()) && (await scene.locator('[data-geste="autour"]').count()) === 0, "le bas : « Pendant ton absence », « Ajouter chez moi », « 👯 Mes proches » (📍 Autour en pause)");
-const boites = await Promise.all([0, 1, 2, 3].map((k) => gros.nth(k).boundingBox()));
-ok(boites.every((x) => x && x.y + x.height <= 844 + 1 && x.height >= 56 && x.height < 90), `… les quatre à l'écran, de la même taille (${boites.map((x) => Math.round(x?.height)).join(", ")} pt)`);
+const boites = await Promise.all([0, 1, 2].map((k) => gros.nth(k).boundingBox()));
+ok(boites.every((x) => x && x.y + x.height <= 844 + 1 && x.height >= 56 && x.height < 90), `… les trois à l'écran, de la même taille (${boites.map((x) => Math.round(x?.height)).join(", ")} pt)`);
 // (✨ « Ma figurine », 25 novembre 2026 : la page s'épure — au-dessus des trois, LE bouton « ✨ Ma figurine », sa pastille
 // tant que son double n'est pas préparé aujourd'hui ; plus de « Aujourd'hui, si tu veux »)
 const leDouble = scene.locator('.mmc-double[data-geste="ma-figurine"]');
