@@ -97,6 +97,10 @@
       "schedule": "7 2 * * *"
     },
     {
+      "path": "/api/cron/potes-ia-fiches",
+      "schedule": "37 2 * * *"
+    },
+    {
       "path": "/api/cron/expressions-figurines",
       "schedule": "23 3 * * *"
     }

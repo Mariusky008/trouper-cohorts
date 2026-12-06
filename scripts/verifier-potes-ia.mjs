@@ -99,6 +99,17 @@ ok(P.quiRepond("salut", null, 0.5, []).length === 0, "sans pote : personne");
 ok(P.POTES_IA_REGLES.plafondJour === 40 && P.POTES_IA_REGLES.spontanesJour === 1, "plafond : 40 par jour ; un message d'eux-mêmes par jour");
 ok(P.MODELES_POTES.haiku.nom === "Claude Haiku 5.5" && P.MODELES_POTES.gpt.nom === "GPT-5.4 mini", "les deux modèles de l'essai");
 
+// P2 : la bande IA (réglages, qui répond selon le réglage, les phrases)
+ok(P.reglageValide("discrets") === "discrets" && P.reglageValide("tous") === null, "réglage : seulement bavards, discrets, en pause");
+ok(P.quiRepondSelon("pause", "gus ?", null, 0.5, P.POTES_IA).length === 0, "en pause : personne ne répond");
+ok([0.05, 0.4, 0.95].every((h) => P.quiRepondSelon("discrets", "trop bien", null, h, P.POTES_IA).length === 1), "discrets (défaut) : un seul répond");
+ok(P.quiRepondSelon("discrets", "gus et titi ?", null, 0.5, P.POTES_IA).map((p) => p.k).join() === "gus,titi", "discrets, on en nomme deux : les deux");
+ok(P.quiRepondSelon("bavards", "gus", null, 0.5, P.POTES_IA).map((p) => p.k).join() === "gus", "bavards, on nomme Gus : Gus");
+const tout = Object.values(P.PHRASES_BANDE_IA).map((v) => (typeof v === "function" ? v("foot") : Array.isArray(v) ? v.join(" ") : v)).join(" ");
+ok(!/exemple/i.test(tout), "jamais le mot « exemple » à l'écran");
+ok(P.PHRASES_BANDE_IA.feuille1("foot").includes("IA") && P.PHRASES_BANDE_IA.feuille1("foot").includes("foot"), "la proposition dit que ce sont des IA, et parle de ses passions");
+ok(P.versConversation([{ id: "a", de: "moi", texte: "salut", le: 1 }, { id: "b", de: "gus", texte: "mouais", le: 2 }]).map((m) => m.qui + ":" + m.texte).join() === "moi:salut,gus:mouais", "les messages de la bande deviennent la conversation");
+
 if (echecs) {
   console.error(`\n${echecs} échec(s).`);
   process.exit(1);

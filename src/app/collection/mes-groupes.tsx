@@ -28,6 +28,7 @@ import type { TeleDuJour } from "@/lib/direct/tele-du-jour";
 import { OUVERT_AVANT_MS, PHRASES_GROUPES_GARDES as PG, PHRASES_PROPOSITIONS as PP, PHRASES_VIE_DU_GROUPE as PV, aParis, heureLisible, quandLisible, type GroupeVue, type PropositionGroupe } from "@/lib/direct/groupes";
 import { ProposerGroupe } from "./proposer-groupe";
 import { Barometre } from "./barometre";
+import { BandeIA } from "./bande-ia";
 import { ApercuVideo, useSuspendreApercus } from "./apercu-video";
 import { CreerGroupe, EspaceGroupe, Figurine, STYLES_FIGURINES_GROUPE, salonDuGroupe } from "./groupe-espace";
 
@@ -171,6 +172,9 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
 
       {/* 🌡️ (lot L4, 5 décembre 2026) ton baromètre ClikMe : la bande qui sort du brouillard, en haut, que moi seul vois */}
       <Barometre />
+
+      {/* 🤖 (lot P2, 6 décembre 2026, `docs/univers/potes-ia.md`) les 4 potes IA de ma bande tant qu'elle n'est pas formée */}
+      <BandeIA />
 
       {/* 👯 (30 novembre 2026, le propriétaire : « c'est la clé de cette page ») ce que mes proches ont aimé : leurs vidéos,
           et un toucher, leur fil — cachée tant qu'aucun n'a réagi */}
