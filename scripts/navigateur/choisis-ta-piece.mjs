@@ -145,6 +145,12 @@ const figurineChoisit = async (p, nom, complet = false) => {
   }
   await o.locator("[data-go]").click();
   ok(await attendre(p, async () => (await o.count()) === 0), `${nom} : ses thèmes rangés, l’écran s’en va`);
+  // (✨ lot R6 : en passant, cinq secondes « Ton fil, à ton goût », sa figurine au bord y réagit déjà)
+  ok(await attendre(p, async () => (await p.locator("[data-ton-fil]").count()) === 1, 3000) && /Ton fil, à ton goût/i.test(await p.locator("[data-ton-fil]").innerText().catch(() => "")), `${nom} : « Ton fil, à ton goût »`);
+  if (complet) {
+    await p.waitForTimeout(1200);
+    await p.screenshot({ path: `${D}/choisis-ta-piece-0c-ton-fil.png` });
+  }
   const passions = await p.evaluate(() => fetch("/api/direct/passions").then((r) => r.json()));
   ok((passions.passions ?? []).length === 3, `… ses trois passions gardées (${(passions.passions ?? []).join(", ")})`);
   // 🏅 « Tes camps »

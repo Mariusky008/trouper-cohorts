@@ -18,6 +18,8 @@ import { CHAINES, PHRASES_CHAINES as PC, type ChaineSuivie } from "@/lib/direct/
 import { PASSION_PERSO, PHRASES_PASSION_PERSO as PP } from "@/lib/direct/passion-perso";
 import { createPortal } from "react-dom";
 import { TesEquipes } from "./tes-equipes";
+import { TaFigurineChoisit } from "./ta-figurine-choisit";
+import type { IdTheme } from "@/lib/direct/decouvrir";
 
 const ROUTE = "/api/direct/passions";
 /** (la couleur de chaque vignette : celle de son salon) */
@@ -40,7 +42,7 @@ const FONDS: Record<string, [string, string]> = {
   parents: ["#6a5078", "#32233c"],
 };
 
-export function TesPassions({ onFini, onglet = false }: { onFini?: (passions: string[]) => void; onglet?: boolean }) {
+export function TesPassions({ onFini, onglet = false, vivant: avecFigurine = false }: { onFini?: (passions: string[]) => void; onglet?: boolean; /** ✨ (lot R6) en y revenant : sa figurine vivante d'abord */ vivant?: boolean }) {
   const [themes, setThemes] = useState<ThemeDecouvrir[] | null>(null);
   const [choix, setChoix] = useState<string[]>([]);
   const [erreur, setErreur] = useState("");
@@ -51,6 +53,20 @@ export function TesPassions({ onFini, onglet = false }: { onFini?: (passions: st
   // 🏅 (lot T5 de `choisir-ses-themes.md`) « Ton sport, tes idoles » : l'écran de l'inscription, rouvert ici
   const [equipes, setEquipes] = useState(false);
   const [chainesVues, setChainesVues] = useState(0);
+  // ✨ (lot R6) en y revenant, le même écran qu'à l'inscription, sa figurine vivante d'abord ; « Tes chaînes, ta passion
+  // à toi » (et « Plus de thèmes » en liste) restent ici, à un toucher
+  const [vivant, setVivant] = useState(avecFigurine);
+  const [figurine, setFigurine] = useState<string | null>(null);
+  useEffect(() => {
+    let fini = false;
+    void fetch("/api/direct/ma-piece", { cache: "no-store" })
+      .then(async (r) => (r.ok ? ((await r.json().catch(() => ({}))) as { maison?: { figurine?: { src?: string } | null } }) : {}))
+      .then((j) => !fini && setFigurine(j.maison?.figurine?.src ?? null))
+      .catch(() => undefined);
+    return () => {
+      fini = true;
+    };
+  }, []);
 
   useEffect(() => {
     let fini = false;
@@ -94,6 +110,23 @@ export function TesPassions({ onFini, onglet = false }: { onFini?: (passions: st
     onFini?.(r.j.passions ?? choix);
   };
 
+  if (vivant && themes && typeof document !== "undefined")
+    return createPortal(
+      <TaFigurineChoisit
+        figurine={figurine}
+        retour={choix.filter((id) => themes.some((t) => t.id === id)) as IdTheme[]}
+        onReglages={() => setVivant(false)}
+        onFini={(choisis, passions) => {
+          if (choisis && passions) {
+            setChoix(passions);
+            return onFini ? onFini(passions) : setVivant(false);
+          }
+          if (onFini) onFini(choix);
+          else setVivant(false);
+        }}
+      />,
+      document.body,
+    );
   return (
     <section className={`tp${onglet ? " onglet" : ""}`} aria-label={PHRASES_PASSIONS.titre}>
       <div className="tp-haut">
