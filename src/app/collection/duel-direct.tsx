@@ -20,6 +20,8 @@ import { PHRASES_DUEL as P } from "@/lib/direct/duel-eclair";
 import { REACTIONS_FIL } from "@/lib/direct/fil-videos";
 import { PHRASES_MOMENTS as PM, REACTIONS_DUEL, emojiReaction, type CleReactionDuel } from "@/lib/direct/moments-duel";
 import { VoixDuel, enDataUrl, type VoixPrete } from "./duel-eclair";
+import { FigurineVivanteVue } from "@/app/univers/visage/figurine-vivante";
+import type { ExpressionFigurine, FigurineVivante } from "@/lib/direct/expressions-figurine";
 import { BoutonEpisode, EpisodeDuel } from "./episode-duel";
 import { PotesDesJoueurs } from "./potes-duel";
 
@@ -130,7 +132,33 @@ export function ToastsDuel({ l }: { l: Toast[] }) {
   );
 }
 
-/** Une figurine de la scène, dans son fauteuil : celle qui parle s'avance dans la lumière ; l'onde de sa voix ; sa pancarte ; son ❤️. */
+/**
+ * 🎭 (R3) Une figurine de la scène, vivante : son corps et sa tête ; quand elle réagit, la tête de son émotion. À la taille
+ * de la figurine de la scène (mesurée : elle change avec l'écran).
+ */
+function VivanteDeScene({ v, tete }: { v: FigurineVivante; tete: ExpressionFigurine | null }) {
+  const boite = useRef<HTMLDivElement>(null);
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    const el = boite.current;
+    if (!el) return;
+    const lire = () => setH(Math.round(el.clientHeight));
+    lire();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(lire) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, []);
+  return (
+    <div ref={boite} className="dd-figurine dd-vivante" style={{ aspectRatio: String(v.ratio) }} data-tete-scene={tete ?? "neutre"}>
+      {h > 0 && <FigurineVivanteVue v={v} hauteur={h} e={tete} />}
+    </div>
+  );
+}
+
+/**
+ * Une figurine de la scène, dans son fauteuil : celle qui parle s'avance dans la lumière ; l'onde de sa voix ; sa pancarte ;
+ * son ❤️. 👂 (R3) Celle qui écoute réagit : sa vraie réaction, à sa seconde (sa tête, l'émoji qui s'envole).
+ */
 export function JoueurDeScene({
   c,
   j,
@@ -141,6 +169,9 @@ export function JoueurDeScene({
   trace,
   coeur,
   onFiche,
+  vivante,
+  tete = null,
+  envol,
 }: {
   c: CoteDuel;
   j: { prenom: string; figurine: string | null; moi: boolean };
@@ -151,13 +182,27 @@ export function JoueurDeScene({
   trace?: ReactNode;
   coeur?: { donne: boolean; aria: string; onClick: () => void };
   onFiche: () => void;
+  vivante?: FigurineVivante | null;
+  tete?: ExpressionFigurine | null;
+  envol?: { k: string; e: string } | null;
 }) {
   return (
-    <div className={`dd-joueur ${c}${etat ? ` ${etat}` : ""}`} data-joueur-direct={c} data-parle={etat === "parle" || etat === "prepare" ? "1" : undefined}>
+    <div className={`dd-joueur ${c}${etat ? ` ${etat}` : ""}${tete ? " reagit" : ""}`} data-joueur-direct={c} data-parle={etat === "parle" || etat === "prepare" ? "1" : undefined} data-reagit-ecoute={tete ?? undefined}>
       <span className="dd-spot" aria-hidden="true" />
       <span className="dd-fauteuil" aria-hidden="true" />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {j.figurine ? <img className="dd-figurine" src={j.figurine} alt="" draggable={false} /> : <span className="dd-figurine dd-initiale">{(j.prenom.trim()[0] ?? "?").toUpperCase()}</span>}
+      {vivante ? (
+        <VivanteDeScene v={vivante} tete={tete} />
+      ) : j.figurine ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="dd-figurine" src={j.figurine} alt="" draggable={false} />
+      ) : (
+        <span className="dd-figurine dd-initiale">{(j.prenom.trim()[0] ?? "?").toUpperCase()}</span>
+      )}
+      {envol && (
+        <span key={envol.k} className="dd-ecoute-rx" aria-hidden="true" data-envol-ecoute={envol.e}>
+          {envol.e}
+        </span>
+      )}
       {onde && (
         <span className="dd-onde" aria-hidden="true" data-onde-direct={c}>
           <i />
@@ -256,10 +301,10 @@ export function useEnvols(salle: SalleDuel | null, onAutres?: (l: NonNullable<Sa
 }
 
 /** 😂 « Réagis : 😂 😱 😠 🤔 👏 » : pendant un tour, pour la salle (le ❤️ reste sous chaque figurine). */
-export function ReagirDuel({ onReagir }: { onReagir: (c: CleReactionDuel) => void }) {
+export function ReagirDuel({ onReagir, titre = PM.reagis, joueur }: { onReagir: (c: CleReactionDuel) => void; titre?: string; joueur?: boolean }) {
   return (
-    <div className="dd-bas dd-reagis dd-reagis-salle" data-reagir-salle>
-      <small>{PM.reagis}</small>
+    <div className="dd-bas dd-reagis dd-reagis-salle" data-reagir-salle={joueur ? undefined : ""} data-reagir-joueur={joueur ? "" : undefined}>
+      <small>{titre}</small>
       {REACTIONS_DUEL.map((r) => (
         <button key={r.cle} type="button" aria-label={r.nom} data-reagir-duel={r.cle} onClick={() => onReagir(r.cle)}>
           {r.e}
@@ -848,6 +893,10 @@ span.dd-figurine{display:grid;place-items:center;width:90px;height:90px;border-r
 .dd-joueur.parle .dd-figurine{transform:scale(1.08) translateY(-6px);filter:drop-shadow(0 0 18px rgba(255,194,61,.7))}
 .dd-joueur.prepare .dd-figurine{filter:drop-shadow(0 0 10px rgba(255,194,61,.45))}
 .dd-joueur.ecoute .dd-figurine{filter:brightness(.78)}
+.dd-joueur.ecoute.reagit .dd-figurine{filter:none}
+div.dd-vivante{display:block;flex:none}
+.dd-ecoute-rx{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(clamp(110px,24dvh,190px) + 4px);z-index:5;font-size:30px;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));animation:dd-ecoute 1.8s ease-out forwards}
+@keyframes dd-ecoute{0%{opacity:0;transform:translate(-50%,10px) scale(.4)}18%{opacity:1;transform:translate(-50%,-8px) scale(1.35)}70%{opacity:1;transform:translate(-50%,-34px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-52px) scale(1)}}
 .dd-nom{position:absolute;bottom:0;left:50%;transform:translateX(-50%);border:0;background:none;color:#FBF3EA;font:inherit;font-size:12.5px;font-weight:900;padding:4px 8px;cursor:pointer;white-space:nowrap}
 .dd-coeur{position:absolute;bottom:24px;left:calc(50% + 46px);width:38px;height:38px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);background:rgba(18,12,9,.85);font-size:16px;cursor:pointer}
 .dd-coeur.donne{border-color:#FF2E9A;background:rgba(255,46,154,.35)}
@@ -933,6 +982,15 @@ button.dd-trace{cursor:pointer}
 .dd-distance.entree .dd-joueur{opacity:.35}
 .dd-liens{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
 .dd-lien{min-height:34px;border:0;border-radius:999px;padding:0 12px;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-weight:800;font-size:12px;cursor:pointer}
+.dd-rang-parole{display:flex;gap:8px}
+.dd-parole{flex:1;min-height:42px;border:1.5px solid rgba(255,255,255,.16);border-radius:999px;padding:0 14px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.dd-feuille-parole{position:absolute;left:10px;right:10px;bottom:10px;z-index:10;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:20px;background:rgba(33,24,20,.98);border:1.5px solid rgba(255,46,154,.55);box-shadow:0 -10px 30px rgba(0,0,0,.45)}
+.dd-feuille-parole h4{margin:0;font-size:15px}
+.dd-feuille-parole p{margin:0;font-size:12.5px;line-height:1.35;opacity:.9}
+.dd-camps-parole{display:flex;flex-direction:column;gap:6px}
+.dd-camps-parole button{min-height:42px;border:1.5px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.dd-defier-parole{min-height:46px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-weight:900;font-size:14.5px;cursor:pointer}
+.dd-defier-parole:disabled,.dd-camps-parole button:disabled{opacity:.6}
 .dd-pour-moi{display:flex;flex-direction:column;gap:4px;font-size:12px;opacity:.9}
 .dd-traverses{display:inline-flex;align-items:center;gap:4px;font-weight:800}
 .dd-joueur-bas{gap:4px}
@@ -947,5 +1005,5 @@ button.dd-trace{cursor:pointer}
 @keyframes dd-onde{50%{height:100%}}
 @keyframes dd-leve{from{opacity:0;transform:translateX(-50%) rotate(-4deg) scale(.3)}to{opacity:1;transform:translateX(-50%) rotate(-4deg)}}
 @keyframes dd-vole{0%{opacity:0;transform:translateY(0) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate(-40px,-200px) scale(1.2)}}
-@media (prefers-reduced-motion:reduce){.dd-entree,.dd-carte-salle,.dd-defi,.dd-defi-salle,.dd-scene,.dd-toast,.dd-verdict,.dd-pancarte,.dd-vole,.dd-onde i{animation:none}.dd-vole{display:none}.dd-tete,.dd-curseur,.dd-figurine{transition:none}}
+@media (prefers-reduced-motion:reduce){.dd-entree,.dd-carte-salle,.dd-defi,.dd-defi-salle,.dd-scene,.dd-toast,.dd-verdict,.dd-pancarte,.dd-vole,.dd-onde i,.dd-ecoute-rx{animation:none}.dd-vole{display:none}.dd-tete,.dd-curseur,.dd-figurine{transition:none}}
 `;
