@@ -125,8 +125,9 @@ ok(pano && Math.abs(pano.width / pano.height - 1024 / 1536) < 0.01 && Math.abs(p
 ok(vue && vue.height > 844 * 0.55, `… une grande carte (${Math.round(vue?.height)} pt de haut)`);
 ok(/^Ma maison$/.test((await scene.locator(".mmc-entete .mmc-nom").innerText()).trim()) && /Hangar|hangar/.test(await scene.locator(".mmc-entete .mmc-ou").innerText()) && (await scene.locator(".mmc-entete .mmc-medaillon img").count()) === 1, `l'en-tête : sa figurine en médaillon, « Ma maison », sa pièce et son moment (${await scene.locator(".mmc-entete .mmc-ou").innerText()})`);
 const gros = scene.locator(".mmc-gros-bouton");
-// (📍 26 novembre 2026, « Mes groupes » a pris la place d'Autour dans le menu : Autour est la quatrième tuile)
-ok((await gros.count()) === 4 && /Pendant ton absence/.test(await gros.nth(0).innerText()) && /Ajouter chez moi/.test(await gros.nth(1).innerText()) && /Mes proches/.test(await gros.nth(2).innerText()) && /Autour/.test(await gros.nth(3).innerText()), "le bas : « Pendant ton absence », « Ajouter chez moi », « 👯 Mes proches », « 📍 Autour »");
+// (📍 26 novembre 2026, « Mes groupes » a pris la place d'Autour dans le menu : Autour était la quatrième tuile ;
+//  ⏸️ 6 décembre 2026, `suite.md` 2.9 : la tuile Autour est en pause, l'écran `#autour` reste)
+ok((await gros.count()) === 3 && /Pendant ton absence/.test(await gros.nth(0).innerText()) && /Ajouter chez moi/.test(await gros.nth(1).innerText()) && /Mes proches/.test(await gros.nth(2).innerText()) && (await scene.locator('[data-geste="autour"]').count()) === 0, "le bas : « Pendant ton absence », « Ajouter chez moi », « 👯 Mes proches » (📍 Autour en pause)");
 const boites = await Promise.all([0, 1, 2, 3].map((k) => gros.nth(k).boundingBox()));
 ok(boites.every((x) => x && x.y + x.height <= 844 + 1 && x.height >= 56 && x.height < 90), `… les quatre à l'écran, de la même taille (${boites.map((x) => Math.round(x?.height)).join(", ")} pt)`);
 // (✨ « Ma figurine », 25 novembre 2026 : la page s'épure — au-dessus des trois, LE bouton « ✨ Ma figurine », sa pastille

@@ -65,6 +65,8 @@ jobs:
         run: node scripts/verifier-episode-duel.mjs
       - name: ⚔️ Le duel en direct dans le salon (sans téléphone)
         run: node scripts/verifier-duel-direct.mjs
+      - name: ⚔️ « Mes duels » dans Ma maison (sans téléphone)
+        run: node scripts/verifier-mes-duels.mjs
       - name: Les propositions de Mes groupes (lot G2), sans téléphone (l'heure de Paris, « Ce soir 21 h », l'entrée, la modération, les phrases)
         run: node scripts/verifier-groupes.mjs
       - name: 🌡️ Le baromètre ClikMe, la bande et son générique (lots L4, L5 et L6), sans téléphone

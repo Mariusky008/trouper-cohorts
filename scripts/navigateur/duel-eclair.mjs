@@ -170,6 +170,15 @@ if (SOIR) {
 }
 ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adversaire d'abord)");
 {
+  // ═══ ⚔️ « MES DUELS » DANS MA MAISON (6 décembre 2026) : à moi seul, ce qui est en cours ═══
+  const mL = (await appel(LEA, "/api/direct/fil-videos?mes-duels=1")).duels ?? [];
+  const mS = (await appel(SAM, "/api/direct/fil-videos?mes-duels=1")).duels ?? [];
+  const mT = (await appel(TOM, "/api/direct/fil-videos?mes-duels=1")).duels ?? [];
+  ok(mL.length === 1 && mL[0].statut === "a-jouer" && mL[0].defie === true && mL[0].contre?.prenom === "Sam" && mL[0].lien === `/collection?duel=${VID}.${duel?.id}#decouvrir`, `Mes duels de Léa : Sam la défie, à elle de jouer (${JSON.stringify(mL[0] ?? {}).slice(0, 140)})`);
+  ok(mS.length === 1 && mS[0].statut === "attend" && mS[0].contre?.prenom === "Léa" && !("ha" in mS[0]), "Mes duels de Sam : il attend Léa");
+  ok(mT.length === 0, "Tom, qui ne joue pas : rien");
+}
+{
   // ═══ LÉA : L'INVITATION, PUIS SON TOUR ═══
   // (la cloche 🛎️ demande un compte et l'univers allumé : ce qu'Activité reçoit, puis le lien qu'elle donne)
   const act = await appel(LEA, "/api/direct/activite");
@@ -226,6 +235,8 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok(/Réécouter · 0:0[23]/.test(await texte(sceneS.locator("[data-voix-reecouter]"))), `… « ${await texte(sceneS.locator("[data-voix-reecouter]"))} »`);
   await sceneS.locator("[data-jouer-voix]").click();
   ok(await attendre(async () => (await sceneS.getAttribute("data-etat-duel")) === "fini"), "Sam joue 🎙 sa voix : les deux tours sont joués");
+  const mS2 = (await appel(SAM, "/api/direct/fil-videos?mes-duels=1")).duels ?? [];
+  ok(mS2.length === 1 && mS2[0].statut === "vote", "Mes duels de Sam : « 🗳️ La salle vote jusqu’à 21 h »");
   const tourVoix = sceneS.locator('[data-tour="a"][data-arme-tour="voix"]');
   ok(await attendre(async () => /🎙 0:0[23]/.test(await texte(tourVoix)), 12000), `sa voix passe, puis s'écoute sous sa figurine (« ${await texte(tourVoix)} »)`);
   const r3 = await appel(LEA, `/api/direct/fil-videos?video=${VID}`);
