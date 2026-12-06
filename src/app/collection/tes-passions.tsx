@@ -58,6 +58,8 @@ export function TesPassions({ onFini, onglet = false, vivant: avecFigurine = fal
   const [vivant, setVivant] = useState(avecFigurine);
   const [figurine, setFigurine] = useState<string | null>(null);
   useEffect(() => {
+    // (seulement si l'écran vivant est demandé : sinon, rien à charger)
+    if (!avecFigurine) return;
     let fini = false;
     void fetch("/api/direct/ma-piece", { cache: "no-store" })
       .then(async (r) => (r.ok ? ((await r.json().catch(() => ({}))) as { maison?: { figurine?: { src?: string } | null } }) : {}))
@@ -66,7 +68,7 @@ export function TesPassions({ onFini, onglet = false, vivant: avecFigurine = fal
     return () => {
       fini = true;
     };
-  }, []);
+  }, [avecFigurine]);
 
   useEffect(() => {
     let fini = false;
