@@ -115,9 +115,9 @@ export type MemeFil = { id: string; moi: boolean; le: string; image: string; tex
 /**
  * (`ecrire` : ✍️ lot M1 — on peut lui écrire ; `false` quand le frein `CLIKME_ECRIT=0` est tiré : le micro seulement ;
  * `photos` : 📷 lot M2 — on peut lui envoyer une photo ; `false` : `CLIKME_PHOTOS=0` ; `videos` : 🎬 lot M3, de même avec
- * `CLIKME_VIDEOS=0`)
+ * `CLIKME_VIDEOS=0` ; `corriger` : ✏️ le crayon « Corriger » du salon, `false` : `CLIKME_CORRECTION=0`)
  */
-export type Fil = { cle: string; lui: FigurineVue; moi: FigurineVue; la: boolean; messages: MessageFil[]; chezMoi?: ChezMoi; memes?: MemeFil[]; ecrire?: boolean; photos?: boolean; videos?: boolean; fichiers?: boolean };
+export type Fil = { cle: string; lui: FigurineVue; moi: FigurineVue; la: boolean; messages: MessageFil[]; chezMoi?: ChezMoi; memes?: MemeFil[]; ecrire?: boolean; corriger?: boolean; photos?: boolean; videos?: boolean; fichiers?: boolean };
 
 export const cleValide = (x: unknown): string | null => (typeof x === "string" && /^[a-f0-9]{16}$/.test(x) ? x : null);
 export const texteDuMessage = (r: readonly Replique[]) =>

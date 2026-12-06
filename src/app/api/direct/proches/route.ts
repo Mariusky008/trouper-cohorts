@@ -7,6 +7,7 @@
 // GET ?moi=1                            → { moi } : sa figurine, de quoi la faire parler (« Envoyer par WhatsApp »)
 // GET ?fil=<clé>                        → { fil } : sa conversation avec ce proche (ils se sont ajoutés tous les deux) ;
 //                                          `ecrire` : ✍️ on peut lui écrire (faux quand le frein `CLIKME_ECRIT=0` est tiré) ;
+//                                          `corriger` : ✏️ le crayon « Corriger » (faux : `CLIKME_CORRECTION=0`, ou pas de service) ;
 //                                          `photos` : 📷 on peut lui envoyer une photo (faux : `CLIKME_PHOTOS=0`) ;
 //                                          `videos` : 🎬 une vidéo (faux : `CLIKME_VIDEOS=0`)
 // GET ?vivant=<clé>                     → { vivant } : 🎭 la conversation vivante (lot R4a, `lib/direct/vivant.ts`) — s'il
@@ -15,6 +16,8 @@
 // POST { action: "comprendre", son, duree } → { repliques, par, transcrit, dispo } : « Ta figurine a compris ça » — ses phrases,
 //      et trois têtes proposées pour chacune. Rien n'est gardé, rien ne part.
 // POST { action: "envoyer", cle, son, duree, repliques } → { message } : il l'envoie (les têtes qu'il a choisies)
+// POST { action: "corriger", texte }    → { etat, passages?, reste? } : ✏️ la correction de l'écrit (`correction.ts`) — les
+//                                          fautes seulement, sur demande ; rien ne part, rien n'est gardé (30 par jour)
 // POST { action: "presence", oui }      → { presence } : « Montrer à mes proches quand je suis là »
 // POST { action: "proche", cle, oui }   → { ok } : « L'ajouter aussi » (ou le retirer de ses proches)
 // POST { action: "signaler", cle, id }  → { ok } : 🚩 un message qu'il ne veut plus voir (l'équipe le regarde)
@@ -97,6 +100,7 @@ import {
 } from "@/lib/direct/talkie-serveur";
 import { envoyerMemeAuProche } from "@/lib/direct/memes-proches-serveur";
 import { apresEcrit, ecritOuvert, ecrireMessage, effacerMessage } from "@/lib/direct/ecrit-serveur";
+import { correctionOuverte, corrigerEcrit } from "@/lib/direct/correction-serveur";
 import { apresPhoto, depotPhoto, envoyerPhoto, photosOuvertes } from "@/lib/direct/photo-serveur";
 import { apresVideo, depotVideo, envoyerVideo, videosOuvertes } from "@/lib/direct/video-serveur";
 import { apresFichier, depotFichier, envoyerFichier, fichiersOuverts } from "@/lib/direct/fichier-serveur";
@@ -145,7 +149,7 @@ export async function GET(request: Request) {
     // 🎭 (lot S1) une figurine sans ses calques : découpée après la réponse, pour la prochaine ouverture
     for (const id of r.aDecouper ?? []) after(() => calquesDeFigurine(supabase, id).catch(() => null));
     const o = r.ouverture;
-    return NextResponse.json({ ok: true, ouverture: { ...o, fil: { ...o.fil, ecrire: ecritOuvert(), photos: photosOuvertes(), videos: videosOuvertes(), fichiers: fichiersOuverts() } } }, { headers: sansCache });
+    return NextResponse.json({ ok: true, ouverture: { ...o, fil: { ...o.fil, ecrire: ecritOuvert(), corriger: correctionOuverte(), photos: photosOuvertes(), videos: videosOuvertes(), fichiers: fichiersOuverts() } } }, { headers: sansCache });
   }
   const vivant = q.get("vivant");
   if (vivant) {
@@ -168,7 +172,7 @@ export async function GET(request: Request) {
       const avant = Date.now() + maxDuration * 1000 - 20_000;
       after(() => peindreEtagere(supabase, moi.id, avant).catch(() => false));
     }
-    return NextResponse.json({ ok: true, fil: { ...r.fil, ecrire: ecritOuvert(), photos: photosOuvertes(), videos: videosOuvertes(), fichiers: fichiersOuverts() } }, { headers: sansCache });
+    return NextResponse.json({ ok: true, fil: { ...r.fil, ecrire: ecritOuvert(), corriger: correctionOuverte(), photos: photosOuvertes(), videos: videosOuvertes(), fichiers: fichiersOuverts() } }, { headers: sansCache });
   }
   const [vivants, presence, cle, supprimes] = await Promise.all([mesProchesVivants(supabase, moi), maPresence(supabase, moi), maCle(supabase, moi), avisDeComptesSupprimes(supabase, moi.id).catch(() => [])]);
   // 📚 la ligne de chacun, ce que l'étagère en dit (lot E2 : un rappel du jour, un souvenir pas encore vu, une relance)
@@ -204,6 +208,11 @@ export async function POST(request: Request) {
     if (a) after(() => prevenirDeLaParole(supabase, moi, a));
     after(() => battre(supabase, moi, p.cle).catch(() => undefined));
     return NextResponse.json({ ok: true, message: r.message }, { headers: sansCache });
+  }
+  // ✏️ (la correction de l'écrit) il demande la relecture de ce qu'il écrit : rien ne part, rien n'est gardé
+  if (p?.action === "corriger") {
+    const r = await corrigerEcrit(supabase, moi, p.texte);
+    return NextResponse.json({ ok: true, ...r }, { headers: sansCache });
   }
   // ✍️ (lot M1) un message écrit ; après la réponse, l'aperçu de son lien, puis « ✍️ Léa t'a écrit »
   if (p?.action === "ecrire") {
