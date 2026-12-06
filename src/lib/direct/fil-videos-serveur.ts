@@ -539,7 +539,11 @@ export async function pancarteAuFil(supabase: Supabase, moi: Habitant, quoi: "pl
   if (await exclusion(supabase, q, maintenant)) return { error: PHRASES_SALONS.exclu, statut: 403 };
   const [prenom, figurine] = await Promise.all([prenomDe(supabase, moi).catch(() => ""), figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null))]);
   const r = await planterPancarte(supabase, m, v, { q, h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null }, { texte: p.texte, t: p.t, accord: p.accord }, maintenant);
-  if (r.pancarte) await assurerDedans(supabase, m, v.id, moi, q, maintenant).catch(enSilence("fil · entrer dans la salle", null));
+  if (r.pancarte) {
+    const ici = await assurerDedans(supabase, m, v.id, moi, q, maintenant).catch(enSilence("fil · entrer dans la salle", null));
+    // (🗂️ la partie 1 du 1er décembre, la cartouche du moment : ceux qui sont dans la salle la voient, avec sa seconde)
+    if (ici) await noterEvenement(supabase, m, v.id, { q, h: moi.id, ...ici }, { sorte: "pancarte", texte: r.pancarte.texte, t: r.pancarte.t }, maintenant).catch(enSilence("fil · noter la pancarte", undefined));
+  }
   return r;
 }
 
@@ -659,7 +663,9 @@ export async function direAuFil(supabase: Supabase, moi: Habitant, p: Record<str
   if (r.ecrit) {
     const q = qui8(moi.id);
     const ici = await assurerDedans(supabase, m, v.id, moi, q).catch(enSilence("fil · entrer dans la salle", null));
-    if (ici) await noterEvenement(supabase, m, v.id, { q, h: moi.id, ...ici }, { sorte: "mot", texte: r.ecrit.texte }).catch(enSilence("fil · noter le mot", undefined));
+    // (🗂️ la partie 1 du 1er décembre, la cartouche du moment : le mot porte sa seconde, pour « ⏪ » dans la salle)
+    const t = typeof r.ecrit.t === "number" && Number.isFinite(r.ecrit.t) && r.ecrit.t >= 0 ? r.ecrit.t : null;
+    if (ici) await noterEvenement(supabase, m, v.id, { q, h: moi.id, ...ici }, { sorte: "mot", texte: r.ecrit.texte, ...(t !== null ? { t } : {}) }).catch(enSilence("fil · noter le mot", undefined));
     compterApres(moi.id, v.id, ["ecrit"]);
   }
   return r;
@@ -708,7 +714,12 @@ async function noterEvenement(
   m: MaisonSalons,
   video: string,
   qui: { q: string; h: string; prenom: string; figurine: string | null },
-  corps: { sorte: "reaction"; reaction: string; t?: number } | { sorte: "mot"; texte: string } | { sorte: "geste"; geste: string; a: string; aPrenom: string } | { sorte: "duel"; duel: string; quoi: string },
+  corps:
+    | { sorte: "reaction"; reaction: string; t?: number }
+    | { sorte: "mot"; texte: string; t?: number }
+    | { sorte: "pancarte"; texte: string; t: number }
+    | { sorte: "geste"; geste: string; a: string; aPrenom: string }
+    | { sorte: "duel"; duel: string; quoi: string },
   maintenant = Date.now(),
 ): Promise<void> {
   const id = `${maintenant}-${qui.q}-${randomBytes(3).toString("hex")}`;
@@ -807,7 +818,9 @@ async function laSalle(supabase: Supabase, moi: Habitant, m: MaisonSalons, video
     // (🛋️ lot L1 : la seconde de la vidéo où il a réagi — « au même moment », « ça divise »)
     const t = typeof f.t === "number" && Number.isFinite(f.t) && f.t >= 0 ? f.t : null;
     if (f.sorte === "reaction" && r) return [{ ...base, sorte: "reaction", reaction: r.cle, ...(t !== null ? { t } : {}) }];
-    if (f.sorte === "mot" && s(f.texte)) return [{ ...base, sorte: "mot", texte: s(f.texte) }];
+    if (f.sorte === "mot" && s(f.texte)) return [{ ...base, sorte: "mot", texte: s(f.texte), ...(t !== null ? { t } : {}) }];
+    // (🗂️ la partie 1 du 1er décembre : une pancarte plantée par quelqu'un de la salle, à sa seconde)
+    if (f.sorte === "pancarte" && s(f.texte) && t !== null) return [{ ...base, sorte: "pancarte", texte: s(f.texte), t }];
     // (🪪 lot FV7 : un geste vers quelqu'un de la salle — pas vers ceux qu'il ne veut plus voir)
     const g = gesteDuFil(f.geste);
     if (f.sorte === "geste" && g && s(f.a) && !cachesQ.has(s(f.a))) return [{ ...base, sorte: "geste", geste: g.cle, a: s(f.a), aPrenom: s(f.aPrenom) || "Quelqu’un", ...(s(f.a) === q ? { aMoi: true as const } : {}) }];
