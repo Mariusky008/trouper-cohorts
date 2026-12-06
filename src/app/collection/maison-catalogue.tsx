@@ -58,6 +58,8 @@ import { FeuilleRevoir } from "./revoir";
 import { PHRASES_REVOIR, lienRevoir } from "@/lib/direct/revoir";
 import { PHRASES_DOUBLE } from "@/lib/direct/mon-double";
 import { MonDouble } from "./mon-double";
+import { BulleDuPortrait, usePortrait } from "./portrait-figurine";
+import { PHRASES_PORTRAIT } from "@/lib/direct/portrait";
 import { Pancarte } from "./pancarte";
 import { Ornements } from "./ornements";
 import { MesDefis } from "@/app/univers/salons/mes-defis";
@@ -495,6 +497,13 @@ function Piece({
     setObjet(null);
     setCadeau(null);
   };
+  // ✨ (le portrait de la figurine, phase 4) chez moi, toucher ma figurine la fait parler ; un objet touché la fait taire
+  const portrait = usePortrait();
+  const fermerPortrait = portrait.fermer;
+  useEffect(() => {
+    if (bulle || objet) fermerPortrait();
+  }, [bulle, objet, fermerPortrait]);
+  const teteIci = (!visite && portrait.tete) || maison.tete;
   const lignesAbsence: LigneAbsence[] = visite
     ? []
     : [
@@ -736,29 +745,31 @@ function Piece({
               data-saute={saute % 2}
               data-ma-figurine={visite ? undefined : "1"}
               style={{ left: `${c.x * 100}%`, bottom: `${(1 - c.y) * 100}%`, height: `${c.hauteur * 100}%` }}
-              aria-label={visite ? "Sa figurine" : `${PHRASES_DOUBLE.bouton} : ${PHRASES_DOUBLE.titre.toLowerCase()}`}
+              aria-label={visite ? "Sa figurine" : PHRASES_PORTRAIT.toucher}
+              data-portrait-tete={!visite && portrait.tete ? portrait.tete.e : undefined}
               onClick={() => {
                 setIndice(false);
                 setBulle(null);
                 setObjet(null);
                 setSaute((n) => n + 1);
-                // (✨ « Ma figurine » : chez moi, elle est LE bouton de la page — la toucher ouvre mon double du jour)
-                if (!visite) window.setTimeout(() => setDouble(true), 260);
+                // (✨ le portrait, phase 4 — décidé le 6 décembre 2026 : chez moi, la toucher la fait parler ; le gros
+                // bouton « ✨ Ma figurine » ouvre toujours mon double du jour)
+                if (!visite) void portrait.toucher();
               }}
             >
               {/* ✨ (« Ma figurine ») elle brille doucement, chez moi ; 🪧 sa pancarte, partout */}
               {!visite && <span className="mmc-halo" aria-hidden="true" />}
-              {maison.double?.pancarte && <Pancarte texte={maison.double.pancarte} taille={Math.max(10, Math.min(16, (hauteur || 400) * c.hauteur / 13))} bas={maison.tete ? `${(1 - maison.tete.boite[1]) * 100 + 1}%` : "93%"} />}
-              {maison.tete ? (
+              {maison.double?.pancarte && <Pancarte texte={maison.double.pancarte} taille={Math.max(10, Math.min(16, (hauteur || 400) * c.hauteur / 13))} bas={teteIci ? `${(1 - teteIci.boite[1]) * 100 + 1}%` : "93%"} />}
+              {teteIci ? (
                 // 🙂 (22 novembre 2026) elle fait la tête de son humeur du jour : son corps sans sa tête, puis l'expression
-                <span className="mmc-fig-jour" data-tete-du-jour={maison.tete.e} style={{ aspectRatio: String(maison.tete.ratio) }}>
+                <span className="mmc-fig-jour" data-tete-du-jour={teteIci.e} style={{ aspectRatio: String(teteIci.ratio) }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={maison.tete.corps} alt="" draggable={false} />
+                  <img src={teteIci.corps} alt="" draggable={false} />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="mmc-fig-tete" src={maison.tete.src} alt="" draggable={false} style={{ left: `${maison.tete.boite[0] * 100}%`, top: `${maison.tete.boite[1] * 100}%`, width: `${maison.tete.boite[2] * 100}%`, height: `${maison.tete.boite[3] * 100}%` }} />
+                  <img className="mmc-fig-tete" src={teteIci.src} alt="" draggable={false} style={{ left: `${teteIci.boite[0] * 100}%`, top: `${teteIci.boite[1] * 100}%`, width: `${teteIci.boite[2] * 100}%`, height: `${teteIci.boite[3] * 100}%` }} />
                   {/* 🔥🎧❤️ (« Elle change toute seule ») ce qu'elle porte toute seule, par-dessus — chez moi comme en visite ; dans
                       le même cadre que sa tête, qui respire avec elle */}
-                  <Ornements o={maison.double?.ornements ? { ...maison.double.ornements, boite: maison.tete.boite } : null} taille={Math.max(9, Math.min(12, ((hauteur || 400) * c.hauteur) / 16))} />
+                  <Ornements o={maison.double?.ornements ? { ...maison.double.ornements, boite: teteIci.boite } : null} taille={Math.max(9, Math.min(12, ((hauteur || 400) * c.hauteur) / 16))} />
                 </span>
               ) : (
                 <>
@@ -790,12 +801,14 @@ function Piece({
           {arrivee}
         </p>
       )}
-      {indice && !arrivee && !objet && !(visite && !frappe) && (
+      {indice && !arrivee && !objet && portrait.etat === "ferme" && !(visite && !frappe) && (
         <div className="mmc-indice">
           {phrase && <span>{phrase}</span>}
           <b aria-hidden="true">{visite ? PHRASES_BAS.indiceVisite : PHRASES_BAS.indiceMoi}</b>
         </div>
       )}
+      {/* ✨ (le portrait, phase 4) ce que ma figurine dit de moi, et d'où elle le sait */}
+      {!visite && <BulleDuPortrait portrait={portrait} />}
       {dit && bulle && (
         <div className="mmc-bulle" role="status" data-bulle={bulle.cle}>
           <b>
