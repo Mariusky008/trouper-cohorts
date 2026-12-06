@@ -520,9 +520,28 @@ avant le code, sur le modèle de la démo et de la direction artistique ci-dessu
   respiration de la salle, « 🔥 Tu as réagi à un passage qui divise », la cartouche du moment, la courbe d'émotions, le
   penchement vers l'autre, « ⭐ Chaînes de la semaine ».
 - Phase 4 (le spectacle) : tout reste : le théâtre de 21 h et sa place pour les nouvelles voix, le duel en direct, suivre,
-  le portrait de la figurine (2.10), la correction de l'écrit.
+  le portrait de la figurine (2.10), la correction de l'écrit (dans le salon : 4.7).
 - Phase 5 (plus tard) : le duel de la semaine, « Mes camps » enrichi, les séries plus riches, les récits du mois, la figurine
   qui raconte.
+
+### 4.7 Phase 4 : la correction de l'écrit (maquette validée le 6 décembre 2026, https://claude.ai/artifact/56FWsN9Ag8bNdcygxkwvA7)
+
+Décidé avec la maquette : le bouton s'appelle « ✏️ Corriger », 30 relectures par personne et par jour, et **seulement dans
+le salon du duo** pour commencer (le propriétaire, le 6 décembre : « seulement le salon » ; le fil, les discussions, les
+duels et Mes groupes viendront plus tard s'il le demande).
+
+- Le crayon paraît au-dessus du champ, à droite, dès deux mots tapés ; rien ne se corrige tout seul.
+- « Je relis… », puis la carte : les mots corrigés en vert ; un toucher remet le sien (ambre) ; « Garder mes mots » ou
+  « ✓ Prendre » (le texte va dans le champ, on envoie soi-même). Aucune trace sur le message, le texte n'est gardé nulle part.
+- Les fautes seulement : l'argot, les émojis, les liens, les majuscules voulues restent. **La garde** (`correctionAcceptable`) :
+  chaque passage corrigé fait trois mots au plus, garde ses lettres à deux près (ou 40 % du mot), aucun mot ajouté ni retiré
+  (sauf de la ponctuation), les émojis et les liens à l'identique, la limite du champ ; sinon « Je n'y touche pas : c'est toi
+  qui sais ». (La maquette disait « plus d'un mot sur trois » : la phrase même de la maquette, quatre fautes sur dix mots,
+  aurait été refusée ; la garde porte donc sur chaque mot, pas sur la part.)
+- `correction.ts` (les règles, `scripts/verifier-correction.mjs`), `correction-serveur.ts` (le petit modèle de texte,
+  `OPENAI_CORRECTION_*` sinon `OPENAI_MEME_*` ; le compteur `<habitant>/correction-jour.json`), l'action `corriger` de
+  `/api/direct/proches`, `src/app/salon/corriger.tsx`, l'essai `scripts/navigateur/salon-correction.mjs`. Le frein :
+  `CLIKME_CORRECTION=0`. Sans migration.
 
 ## 5. Les risques
 

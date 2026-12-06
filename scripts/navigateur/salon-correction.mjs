@@ -128,6 +128,7 @@ ok(verts.join("|") === "ça|coup|j’ai|ri", `quatre mots verts (${verts.join(",
 const phrase = await texte(".sd-correction-phrase");
 ok(phrase.startsWith("jsp si ça") && phrase.endsWith("😂"), `« jsp » et 😂 restent (${phrase})`);
 ok((await crayon.count()) === 0, "le crayon s'efface pendant la proposition");
+await p.waitForTimeout(400);
 await p.screenshot({ path: `${D}/salon-correction-2-proposition.png` });
 await p.locator('[data-correction] .sd-mot:has-text("j’ai")').tap();
 ok(await attendre(async () => (await p.locator("[data-correction] .sd-mot.garde").allInnerTexts()).join() === "jai"), "un toucher sur « j’ai » : son mot revient (« jai », en ambre)");
@@ -142,7 +143,7 @@ ok(await attendre(async () => /à toi d’envoyer/.test(await texte("[data-corri
 await champ.fill("sa marche");
 await crayon.tap();
 ok(await attendre(async () => (await p.locator("[data-correction]").count()) === 1), "une autre relecture : la carte");
-await p.locator("[data-garder]").tap();
+await p.locator("[data-garder-mots]").tap();
 ok((await p.locator("[data-correction]").count()) === 0 && (await champ.inputValue()) === "sa marche", "« Garder mes mots » : rien ne change");
 
 // ═══ JETÉE, OU RIEN À CORRIGER ═══

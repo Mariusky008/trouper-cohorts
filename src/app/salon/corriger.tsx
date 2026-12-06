@@ -132,7 +132,7 @@ export function CorrigerEcrit({ texte, ouvert, onPris }: { texte: string; ouvert
           </p>
           <p className="sd-correction-aide">{P.aide}</p>
           <span className="sd-correction-choix">
-            <button type="button" data-garder onClick={() => setEtat({ quoi: "rien" })}>
+            <button type="button" data-garder-mots onClick={() => setEtat({ quoi: "rien" })}>
               {P.garder}
             </button>
             <button
