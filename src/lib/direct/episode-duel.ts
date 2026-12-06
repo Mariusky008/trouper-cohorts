@@ -179,6 +179,22 @@ export const PHRASES_EPISODE = {
   copier: "🔗 Copier le lien",
   copie: "✓ Lien copié",
   pasDeVideo: "Ce téléphone ne sait pas fabriquer la vidéo : envoie le lien, il mène à l’épisode.",
+  // (🎬 lot R4 : la vraie couverture, les moments, le public, le partage qui dit pourquoi ; maquette validée le
+  // 5 décembre 2026, https://claude.ai/artifact/SNsVfsb5xFXwCPd457v7cT#r4)
+  pret: "🎬 L’épisode est prêt",
+  pretMoments: (n: number) => (n > 1 ? `Les ${n} meilleurs moments du duel` : "Le meilleur moment du duel"),
+  pretTours: "Le duel, rejoué",
+  ruban: (n: number) => `✨ ${n > 1 ? `Les ${n} meilleurs moments` : "Le meilleur moment"} du duel`,
+  numero: (n: number | null, a: string, b: string) => (n ? `Épisode ${n} · ${a} et ${b}` : `${a} et ${b}`),
+  laVideo: "la vidéo du jour",
+  ouDuMoment: (t: number, dernier: boolean) => `${dernier ? "Le dernier mot" : `À ${minuteFrise(Math.round(t))} du duel`} · là où la salle a le plus réagi`,
+  parle: (prenom: string) => `${prenom} parle`,
+  salleMoment: "La salle, à ce moment-là",
+  ontEteLa: "Ils étaient dans la salle",
+  partagerPourquoi: "Tes potes tranchent aussi : qui a raison ? Sans compte.",
+  quiARaison: (a: string, b: string) => `${a} ou ${b} : qui a raison ?`,
+  sansCompte: "Choisis ta tribune · pas besoin de compte",
+  donnerMention: "🏅 Donner ma mention",
   etaientLa: (prenoms: string[], autres: boolean) =>
     !prenoms.length ? "" : autres ? `${prenoms.join(", ")} et d’autres étaient dans la salle` : prenoms.length === 2 ? `${prenoms[0]} et ${prenoms[1]} étaient dans la salle` : `${prenoms[0]} était dans la salle`,
 } as const;

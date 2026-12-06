@@ -196,12 +196,18 @@ await ep.locator("[data-suite-episode]").click();
 ok(await attendre(async () => (await ep.getAttribute("data-plan")) === "salle"), "… puis la salle qui bascule");
 await ep.locator("[data-suite-episode]").click();
 ok(await attendre(async () => (await ep.getAttribute("data-plan")) === "verdict"), "… et le verdict");
+await p.waitForTimeout(2600);
+await p.screenshot({ path: `${D}/episode-moments-3-verdict.png` });
 ok((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, "rien ne déborde");
 ok(!/exemple/i.test(await p.evaluate(() => document.body.innerText)), "jamais le mot interdit");
 
 await p.locator("[data-fermer-episode]").click();
 await db.locator("[data-jouer-episode]").click();
 ok(await attendre(async () => (await ep.getAttribute("data-plan")) === "generique", 5000) && (await ep.locator("[data-fabrication-episode]").count()) === 0, "la fois d'après : l'épisode s'ouvre direct (la fabrication ne se montre qu'une fois)");
+// (🎬 lot R4 : la vraie couverture — le titre de la vidéo, la question du camp, VS, le ruban des moments)
+ok(/✨ Les 3 meilleurs moments du duel/.test(await texte(ep.locator("[data-plan-generique]"))) && /VS/.test(await texte(ep.locator("[data-plan-generique]"))), "… sa couverture : « ✨ Les 3 meilleurs moments du duel », VS");
+await p.waitForTimeout(500);
+await p.screenshot({ path: `${D}/episode-moments-4-couverture.png` });
 
 ok(!erreurs.length, `aucune erreur dans la page${erreurs.length ? ` : ${erreurs.slice(0, 3).join(" | ")}` : ""}`);
 await b.close();
