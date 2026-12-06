@@ -158,6 +158,8 @@ export const idDuelValide = (x: unknown): x is string => typeof x === "string" &
 export type DuelVu = {
   id: string;
   video: string;
+  /** 🎬 (lot R4) le titre de la vidéo : la couverture de l'épisode */
+  titre?: string;
   t: number | null;
   question: string;
   camps: readonly [Camp, Camp];
