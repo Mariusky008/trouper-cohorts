@@ -68,7 +68,7 @@ Ceux qui avaient déjà une figurine avant les premiers pas voient tout, comme a
 | 1 | L'interrupteur et le jour d'inscription, sans rien changer à l'écran | fait le 7 décembre (#475) |
 | 2 | L'inscription raccourcie : après « C'est moi ! », « ✨ C'est parti » ; ses passions (sans « Tes camps »), sa pièce choisie d'après elles (`pieceDesPassions`), ni « Choisis ta pièce » ni « Tes proches », puis le fil (`#decouvrir`). Seulement le premier jour d'un nouveau venu ; il change de pièce quand il veut (⚙️) | fait le 7 décembre |
 | 3 | Le fil du premier jour : la salle la plus pleine d'abord (`laPlusPleineDabord`, `mondeParVideo`) ; sur la carte, la vidéo, la salle, les réactions, la frise et le camp — la pancarte, la courbe, le bandeau ⚡, les mots de la salle, dire un mot, la fiche d'une figurine, « ⚔️ Défier » et « ⚔️ Lancer un duel », 💬, 🎮, « Quoi de neuf ? », « ＋ Créer » et 🎭 Figurines attendent leur jour (`useDebloque`) ; une seule fin : sans duel, pas de carte de la fin sur une vidéo à camps | fait le 7 décembre |
-| 4 | Messages, Ma maison et Mes groupes du premier jour | à faire |
+| 4 | Messages, Ma maison et Mes groupes du premier jour | fait : Ma maison = la figurine seule, Messages = « Invite un pote », Mes groupes sans « ＋ Proposer », groupes à une heure ni séance à quatre (baromètre et potes IA gardés) |
 | 5 | Le déblocage jour après jour, annoncé par la figurine (« Nouveau : … », `nouveauAujourdhui`) | à faire |
 
 À côté, ce qu'on renforce (page validée) : moins de vidéos par jour au début (10 au lieu de 40) pour remplir les salles,

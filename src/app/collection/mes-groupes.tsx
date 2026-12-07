@@ -29,6 +29,7 @@ import { OUVERT_AVANT_MS, PHRASES_GROUPES_GARDES as PG, PHRASES_PROPOSITIONS as 
 import { ProposerGroupe } from "./proposer-groupe";
 import { Barometre } from "./barometre";
 import { BandeIA } from "./bande-ia";
+import { useDebloque } from "./premiers-pas";
 import { ApercuVideo, useSuspendreApercus } from "./apercu-video";
 import { CreerGroupe, EspaceGroupe, Figurine, STYLES_FIGURINES_GROUPE, salonDuGroupe } from "./groupe-espace";
 
@@ -70,6 +71,10 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
   // (💛 lot G4 : l'espace d'un groupe ouvert ; « Un groupe avec mes proches »)
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [creer, setCreer] = useState(false);
+  // 🌱 (premiers pas, lot 4, `docs/univers/premiers-pas.md`) le 1er jour : ni « ＋ Proposer » ni groupes à une heure,
+  // ni séance à quatre — le baromètre et les potes IA restent
+  const voitGroupes = useDebloque("groupesAUneHeure");
+  const voitSeance = useDebloque("seanceTele");
 
   const charger = useCallback(async () => {
     const r = await fetch(ROUTE, { cache: "no-store" }).catch(() => null);
@@ -164,10 +169,12 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
     <section className="mg" data-mes-groupes>
       <div className="mg-tete">
         <h1>{P.titre}</h1>
-        <button type="button" className="mg-proposer" onClick={() => setProposer(true)} data-proposer>
-          <b aria-hidden="true">＋</b>
-          {P.proposer}
-        </button>
+        {voitGroupes && (
+          <button type="button" className="mg-proposer" onClick={() => setProposer(true)} data-proposer>
+            <b aria-hidden="true">＋</b>
+            {P.proposer}
+          </button>
+        )}
       </div>
 
       {/* 🌡️ (lot L4, 5 décembre 2026) ton baromètre ClikMe : la bande qui sort du brouillard, en haut, que moi seul vois */}
@@ -209,7 +216,7 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
       )}
 
       {/* 📣 PROPOSITIONS DE GROUPES (lot G2) : « On se retrouve ? » — cachée tant qu'il n'y en a pas */}
-      {propositions.length > 0 && (
+      {voitGroupes && propositions.length > 0 && (
         <>
           {/* (« ＋ Lancer » est parti le 26 novembre 2026 au soir : il faisait la même chose que « ＋ Proposer », juste au-dessus) */}
           <h2 className="mg-rubrique">{PP.rangee}</h2>
@@ -224,6 +231,7 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
       <h2 className="mg-rubrique">{P.avecMesProches}</h2>
       <div className="mg-rang" data-avec-mes-proches>
         {/* 📺 ma télé du jour : ma séance à quatre places */}
+        {voitSeance && (
         <div className="mg-carte" data-ma-tele>
           <a className="mg-pochette" href={SEANCE} style={premiere ? { backgroundImage: `url(${vignetteYouTube(premiere.id)})` } : undefined} aria-label={P.ouvrirSeance}>
             <i aria-hidden="true">▶</i>
@@ -234,6 +242,7 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
             {P.ouvrirSeance}
           </a>
         </div>
+        )}
 
         {/* 🛋️ les séances en cours chez mes proches */}
         {seances.map((s) => (
@@ -311,14 +320,14 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
           </div>
         ))}
         {/* 👥 (lot G4) un groupe avec mes proches — quand je n'en ai encore aucun (sinon : « ＋ Créer », plus bas) */}
-        {v && !groupes.length && (
+        {voitGroupes && v && !groupes.length && (
           <button type="button" className="mg-carte-plus" onClick={() => setCreer(true)} data-creer-groupe-ouvrir>
             ＋<small>{PG.creerTitre}</small>
           </button>
         )}
       </div>
 
-      {v && !seances.length && !invitations.length && !demandes.length && <p className="mg-chapo">{P.vide}</p>}
+      {v && voitSeance && !seances.length && !invitations.length && !demandes.length && <p className="mg-chapo">{P.vide}</p>}
 
       {/* 👥 TOUS MES GROUPES (lot G4) : la table de chacun ; ceux où un proche m'invite */}
       {groupes.length > 0 && (

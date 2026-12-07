@@ -157,3 +157,10 @@ export function laPlusPleineDabord<T extends { id: string }>(cartes: readonly T[
   if (i <= 0) return [...cartes];
   return [cartes[i], ...cartes.slice(0, i), ...cartes.slice(i + 1)];
 }
+
+/** (lot 4) Messages, sans proche : une seule chose à faire. */
+export const PHRASES_PREMIERS_PAS_MESSAGES = {
+  titre: "Invite un pote",
+  texte: "Envoie-lui ton lien : sa figurine s’assoit à côté de la tienne, et vous vous parlez avec vos voix.",
+  bouton: "📤 Invite un pote",
+} as const;
