@@ -127,10 +127,10 @@ let vu = false;
 for (let essai = 0; essai < 2 && !vu; essai++) {
   await p.goto(`${BASE}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
   await fermerPablito(p, "#o-decouvrir");
-  vu = await attendre(async () => (await carte.locator("[data-camps]").count()) === 1, 30000);
+  vu = await attendre(async () => (await p.locator("[data-ecran-camps]").count()) === 1, 30000);
 }
 ok(vu, "la vidéo se termine : la carte se retourne");
-const ecran = carte.locator("[data-camps]");
+const ecran = p.locator("[data-ecran-camps]");
 await ecran.locator('[data-camp="1"]').click();
 ok(await attendre(async () => (await ecran.locator("[data-camps-rejoint]").count()) === 1), "Sam choisit 😂");
 const lancerDuel = ecran.locator("[data-lancer-duel]");

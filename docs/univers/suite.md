@@ -187,14 +187,20 @@ leur figurine, et ceux qui reviennent le lendemain.
   Sans réponse, on glisse simplement à la vidéo suivante.
 - **Chaque thème a ses camps, écrits d'avance par nous (jamais par une IA)** :
 
+Revu le 5 décembre 2026 avec Marius (lot R2) : **la question porte sur la vidéo, chaque camp est « ma réaction »**.
+On ne connaît pas le contenu de la vidéo : jamais « Il y avait penalty ? » ni « Tu es d'accord ? ». La table fait foi
+dans `CAMPS` (`src/lib/direct/camps.ts`) :
+
 | Thème | Question | Camp 1 | Camp 2 |
 | --- | --- | --- | --- |
-| Humour | Ça t'a fait rire ? | 😂 Ça m'a fait rire | 😐 Pas drôle |
-| Société | Tu es d'accord avec lui ? | 👍 Totalement d'accord | 👎 Pas d'accord |
-| Télé-réalité | Elle a eu raison ? | 👑 Elle a eu raison | 🙄 Elle abuse |
-| Sport | Il y a faute ? | 🟥 Faute | ✅ Pas faute |
-| Musique | Ce son ? | 🔥 Énorme | 🗑️ Surcoté |
-| Animaux | Ce chat ? | 😂 Trop drôle | 😠 Ça va trop loin |
+| Humour | Ça t'a fait rire ? | 😂 J'ai ri | 😐 Pas drôle |
+| Foot, sport | Énorme ou surcoté ? | 🔥 Énorme | 🥱 Surcoté |
+| Télé-réalité, influenceurs | Tu valides ou ça abuse ? | 👑 Je valide | 🙄 Ça abuse |
+| Musique | Ce son, tu le remets ? | 🔁 Je le remets | ⏭️ Je zappe |
+| Société | Ça te parle ? | 🙋 Ça me parle | 🙅 Pas du tout |
+| Animaux | Ça t'a fait craquer ? | 🥰 J'ai craqué | 😐 Bof |
+| Sciences | Tu y crois ? | 🤯 J'y crois | 🤨 J'y crois pas |
+| Mode | Ce look, tu le portes ? | 😍 Je le porte | 🙅 Jamais |
 | Cuisine | Tu goûtes ? | 😋 Direct | 🤢 Jamais |
 
 - Chaque vidéo du jour reçoit son thème à la sélection de la nuit ; le propriétaire peut affiner la question à la main
@@ -589,8 +595,8 @@ avant le code, sur le modèle de la démo et de la direction artistique ci-dessu
 | Lot | Écran (fichiers d'aujourd'hui) | Ce qui change | État |
 | --- | --- | --- | --- |
 | R1 | La vidéo du fil et sa salle (`fil-videos.tsx`, la salle du fil) | La salle visible autour de la vidéo, figurines assises ; celle qui réagit grandit avec sa pancarte ; les autres réagissent à sa réaction ; « qui a ri avec toi, à la même seconde » | à faire |
-| R2 | « Ça t'a fait rire ? », les camps (`CampEnPartant`, `camps.ts`) | Les deux avis en grand, chacun sa phrase ; la salle tombe dans les camps, tête par tête ; « ⚔️ Lancer « Qui a raison ? » » mis en avant | à faire |
-| R3 | La scène « Qui a raison ? » (`duel-eclair.tsx`, `SceneDuel`) | Face à face en grand ; celui qui parle s'avance (onde, transcription synchronisée), celui qui écoute réagit ; la salle présente tout du long (arrivées, traversées, ❤️) ; soutenir, ❤️, réagir, poser une question, demander la parole compris d'un coup d'œil | fait : la scène refaite (L2, `duel-distance.tsx`), « Réagis » ; maquette R3 validée le 6 décembre (https://claude.ai/artifact/NHRazBCj4k2QjP7NNHBP6u) ; **celui qui écoute réagit, « ✋ Répondre à … » et « ❓ Une question » (la réponse du joueur rejouée après les tours) faits le 6 décembre** (`fil-videos.md`, section 27) |
+| R2 | « Ça t'a fait rire ? », les camps (`CampEnPartant`, `camps.ts`) | Les deux avis en grand, chacun sa phrase ; la salle tombe dans les camps, tête par tête ; « ⚔️ Lancer « Qui a raison ? » » mis en avant | fait (`ecran-camps.tsx` : plein écran, un avis par camp, proche d'abord, sa vraie phrase sinon pas de bulle ; deux tribunes ; « Encore dans la salle » ; la carte du duel avec les têtes de l'autre camp) |
+| R3 | La scène « Qui a raison ? » (`duel-eclair.tsx`, `SceneDuel`) | Face à face en grand ; celui qui parle s'avance (onde, transcription synchronisée), celui qui écoute réagit ; la salle présente tout du long (arrivées, traversées, ❤️) ; soutenir, ❤️, réagir, poser une question, demander la parole compris d'un coup d'œil | à faire |
 | R4 | L'épisode (`episode-duel.tsx`, `EpisodeDuel`) | Une couverture (les deux figurines, le sujet, « ▶ Revoir ») ; le public qui a participé ; les trois mentions une à une ; revoir, la scène, partager, donner son avis ; le partage dit pourquoi : les amis tranchent sans compte | à faire |
 | R5 | Mes moments forts (`MesMomentsForts`, `.mf-*`) | Une bibliothèque éditoriale : couvertures, titres, participants, confidentialité, lecture directe ; catégories jamais vides ; séries partagées ; la figurine narratrice en « Bientôt » | à faire |
 | R6 | L'arrivée : les passions (`ta-figurine-choisit.tsx`, `tes-passions.tsx`) | Le choix des thèmes vivant (la figurine réagit à chaque choix), dans l'esprit de l'écran des passions de la démo | à faire |
