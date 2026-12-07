@@ -53,7 +53,9 @@ import { GrandMoment } from "@/app/univers/salons/grand-moment";
 import {
   PHRASES_SALLE_VIVANTE as PSV,
   SALLE_VIVANTE,
+  AMBIANCE,
   ajouterCoupe,
+  ambianceDeLaSalle,
   coupeDeLaFin,
   divise as diviseAutour,
   gesteDuSiege,
@@ -62,6 +64,7 @@ import {
   opposees,
   respiration,
   salleDuLien,
+  type Ambiance,
   type ReactionVue,
 } from "@/lib/direct/salle-vivante";
 import { GRAND_MOMENT, momentDeReaction, motDuMoment, type Moment } from "@/lib/direct/grands-moments";
@@ -1459,6 +1462,28 @@ function Carte({
   // la courbe des émotions, à leur seconde (celles d'avant y sont déjà)
   const [bossesDirect, setBossesDirect] = useState<(BosseCourbe & { k: number })[]>([]);
   const pousser = useCallback((t: number, cle: string) => setBossesDirect((l) => [...l.slice(-39), { t, cle, p: 0, k: ++numero }]), []);
+  // 🌅 (la partie 1 du 1er décembre) l'ambiance autour des fauteuils : la réaction la plus fréquente des 15 dernières
+  // secondes, vue dans la salle ouverte (la mienne comprise ; jamais les répliques des habitués) ; à égalité elle ne change
+  // pas ; sans réaction pendant 15 s, le calme revient
+  const [ambiance, setAmbiance] = useState<Ambiance | null>(null);
+  const ambianceRef = useRef<Ambiance | null>(null);
+  const ambianceVues = useRef<{ cle: string; t: number; recu: number }[]>([]);
+  const recalculerAmbiance = useCallback(() => {
+    const maintenant = Date.now();
+    ambianceVues.current = ambianceVues.current.filter((y) => maintenant - y.recu < AMBIANCE.fenetreMs);
+    const a = ambianceDeLaSalle(ambianceVues.current, maintenant, ambianceRef.current?.cle ?? null);
+    if (a?.cle === ambianceRef.current?.cle && a?.t === ambianceRef.current?.t) return;
+    ambianceRef.current = a;
+    setAmbiance(a);
+  }, []);
+  const ambiancer = useCallback(
+    (cle: string, t: number) => {
+      ambianceVues.current = [...ambianceVues.current.slice(-59), { cle, t, recu: Date.now() }];
+      recalculerAmbiance();
+      window.setTimeout(recalculerAmbiance, AMBIANCE.fenetreMs + 50);
+    },
+    [recalculerAmbiance],
+  );
   // 🌬️ (la partie 1 du 1er décembre) la salle respire : une réaction dans son fauteuil à la fois, 1,5 s (son geste, sa tête,
   // son badge) ; les suivantes attendent leur tour — après mon grand moment, celui d'un autre, un habitué qui parle —, 4 s au
   // plus, une par personne (sa dernière)
@@ -1590,6 +1615,7 @@ function Carte({
       vues.current = [...avant, r];
       if (!ouverteRef.current) return;
       verifierDivise(r);
+      ambiancer(r.cle, r.t);
       // (🌬️ sans prendre la scène, sa réaction passe dans son fauteuil, à son tour)
       const siege = { q: r.q, cle: r.cle, e: reactionDuFil(r.cle)?.e ?? "", t: r.t };
       const mien = memeMomentQue(
@@ -1630,7 +1656,7 @@ function Carte({
         pomper();
       }, SALLE_VIVANTE.momentAutreMs);
     },
-    [c.id, annoncer, relier, geometrie, tourner, verifierDivise, enfiler, montrerTete, pomper],
+    [c.id, annoncer, relier, geometrie, tourner, verifierDivise, enfiler, montrerTete, pomper, ambiancer],
   );
 
   // ⏱️ à chaque seconde de la vidéo qui joue : ce qui s'est passé à ce moment-là chez ceux d'avant
@@ -1780,7 +1806,10 @@ function Carte({
     // (🛋️ lot L1 : ma réaction compte dans la salle — « ça divise », et « au même moment » pour celles qui suivent)
     const mienne: ReactionVue = { q: "toi", prenom: P.toi, figurine: moi, cle, t, recu: Date.now() };
     vues.current = [...vues.current.filter((y) => mienne.recu - y.recu <= SALLE_VIVANTE.fraicheMs), mienne];
-    if (ouverte) verifierDivise(mienne);
+    if (ouverte) {
+      verifierDivise(mienne);
+      ambiancer(cle, t);
+    }
     // (🛋️ un habitué de la salle me répond, chacun son tour — seulement la salle ouverte, jamais pendant que j'écris)
     if (ouverte && habitues.length && !texte.trim() && Date.now() - habitueDernier.current >= HABITUES_REGLES.ecartMs) {
       const h = quiRepond(habitues, habitueTour.current++);
@@ -1925,6 +1954,9 @@ function Carte({
     setCarteFin(null);
     fileSiege.current = [];
     setAnime(null);
+    ambianceVues.current = [];
+    ambianceRef.current = null;
+    setAmbiance(null);
   }, [ouverte]);
   // 👋 (lot L1) une arrivée se voit : « Aurelia vient d'entrer dans la salle », sa figurine se pose dans son fauteuil
   const dejaDedans = useRef<Set<string> | null>(null);
@@ -2615,6 +2647,7 @@ function Carte({
           onFermerCoupe={() => setCarteFin(null)}
           anime={anime}
           onRejouer={rejouerA}
+          ambiance={ambiance}
           onInviter={invite ? undefined : () => void inviter()}
         />
       )}
@@ -3166,6 +3199,7 @@ function Gradin({
   onInviter,
   anime = null,
   onRejouer,
+  ambiance = null,
 }: {
   salle: SalleVue;
   d: DetailsVideo | undefined;
@@ -3206,6 +3240,8 @@ function Gradin({
   /** 🌬️ (la partie 1 du 1er décembre) la réaction qui passe dans son fauteuil ; 🗂️ « ⏪ », la vidéo à ce moment-là */
   anime?: Anime | null;
   onRejouer?: (t: number) => void;
+  /** 🌅 (la partie 1 du 1er décembre) l'ambiance autour des fauteuils */
+  ambiance?: Ambiance | null;
 }) {
   const mS = moment?.salle ? momentDeReaction(moment.cle) : null;
   const mScene = scene ? momentDeReaction(scene.cle) : null;
@@ -3360,7 +3396,35 @@ function Gradin({
       </div>
     );
   return (
-    <div ref={boite} className="fv-gradin" data-gradin>
+    <div ref={boite} className={`fv-gradin${ambiance ? ` amb-${ambiance.cle}` : ""}`} data-gradin {...(ambiance ? { "data-ambiance": ambiance.cle } : {})}>
+      {/* 🌅 (la partie 1 du 1er décembre) l'ambiance autour des fauteuils, derrière eux, jamais sur la vidéo : une lumière par
+          réaction ; seule celle de la salle se voit (et s'anime) */}
+      <span className="fv-ambiances" aria-hidden="true">
+        <span className="fv-amb fv-amb-rire">
+          {[8, 22, 37, 53, 68, 84].map((x, i) => (
+            <i key={x} style={{ left: `${x}%`, animationDuration: `${5 + (i % 3)}s`, animationDelay: `${-i * 0.9}s` }} />
+          ))}
+        </span>
+        <span className="fv-amb fv-amb-coeur">
+          {[14, 36, 61, 82].map((x, i) => (
+            <i key={x} style={{ left: `${x}%`, animationDuration: `${6 + (i % 2)}s`, animationDelay: `${-i * 1.4}s` }}>
+              ❤
+            </i>
+          ))}
+        </span>
+        <span className="fv-amb fv-amb-triste">
+          <span className="fv-amb-fenetre" />
+        </span>
+        <span className="fv-amb fv-amb-surprise" />
+        <span className="fv-amb fv-amb-fache">
+          <i />
+        </span>
+        <span className="fv-amb fv-amb-bravo">
+          <i />
+          <i />
+        </span>
+        <span className="fv-amb fv-amb-reflexion">{ambiance?.cle === "reflexion" && <span className="fv-amb-tableau">{PSV.tableau(ambiance.t)}</span>}</span>
+      </span>
       <span className="fv-places" data-places>
         {PSV.ici(nIci, libresK.length)}
       </span>
@@ -4130,6 +4194,39 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-courbe-repere.touchable{pointer-events:auto;border:0;background:transparent;padding:6px;margin-top:-6px;color:inherit;cursor:pointer}
 .fv-courbe-tete{position:absolute;bottom:-3px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.9);transition:left .25s linear;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.fv-bosse-neuve{animation:none}.fv-courbe-lu,.fv-courbe-tete{transition:none}}
+/* 🌅 (la partie 1 du 1er décembre) l'ambiance autour des fauteuils, derrière eux : une lumière par réaction, la seule qui
+   se voit est aussi la seule qui s'anime (rien de flou ni de mêlé qui bouge : les téléphones restent fluides) */
+.fv-gradin{position:relative;isolation:isolate}
+.fv-rang{position:relative;z-index:1}
+.fv-ambiances{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.fv-amb{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease}
+.fv-amb i,.fv-amb-fenetre::before{animation-play-state:paused}
+.fv-gradin.amb-rire .fv-amb-rire,.fv-gradin.amb-coeur .fv-amb-coeur,.fv-gradin.amb-triste .fv-amb-triste,.fv-gradin.amb-surprise .fv-amb-surprise,.fv-gradin.amb-fache .fv-amb-fache,.fv-gradin.amb-bravo .fv-amb-bravo,.fv-gradin.amb-reflexion .fv-amb-reflexion{opacity:1}
+.fv-gradin.amb-rire .fv-amb-rire i,.fv-gradin.amb-coeur .fv-amb-coeur i,.fv-gradin.amb-triste .fv-amb-fenetre::before,.fv-gradin.amb-fache .fv-amb-fache i,.fv-gradin.amb-bravo .fv-amb-bravo i{animation-play-state:running}
+.fv-amb-rire{background:radial-gradient(70% 55% at 50% 0%,rgba(255,194,61,.42),transparent 72%),radial-gradient(80% 45% at 50% 100%,rgba(255,150,40,.32),transparent 75%)}
+.fv-amb-rire i{position:absolute;bottom:-10px;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle,#FFE6A8 0 28%,rgba(255,194,61,.55) 46%,transparent 70%);animation:fv-amb-monte 6s linear infinite}
+.fv-amb-coeur{background:radial-gradient(70% 60% at 50% 30%,rgba(255,46,154,.36),transparent 72%),radial-gradient(80% 40% at 50% 100%,rgba(255,90,140,.26),transparent 75%)}
+.fv-amb-coeur i{position:absolute;bottom:-14px;font-style:normal;font-size:12px;line-height:1;color:#FF7AB8;opacity:.6;animation:fv-amb-monte 7s linear infinite}
+@keyframes fv-amb-monte{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(-340px);opacity:0}}
+.fv-amb-triste{background:linear-gradient(180deg,rgba(40,70,140,.5),rgba(20,30,70,.4))}
+.fv-amb-fenetre{position:absolute;left:50%;top:12px;width:112px;height:58px;margin-left:-56px;border-radius:8px;border:4px solid #3b2a4a;background:linear-gradient(180deg,#1a2a4a,#2a3d66);overflow:hidden}
+.fv-amb-fenetre::before{content:"";position:absolute;left:0;right:0;top:-60px;height:130px;background:repeating-linear-gradient(105deg,transparent 0 9px,rgba(170,200,255,.55) 9px 10px,transparent 10px 19px);animation:fv-amb-pluie .6s linear infinite}
+.fv-amb-fenetre::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#3b2a4a;box-shadow:0 25px 0 0 #3b2a4a}
+@keyframes fv-amb-pluie{to{transform:translateY(40px)}}
+.fv-amb-surprise{background:radial-gradient(80% 60% at 50% 20%,rgba(160,200,255,.36),transparent 75%)}
+.fv-amb-surprise::after{content:"";position:absolute;inset:0;background:#fff;opacity:0}
+.fv-gradin.amb-surprise .fv-amb-surprise::after{animation:fv-amb-eclair 1.2s ease-out}
+@keyframes fv-amb-eclair{0%{opacity:.45}20%{opacity:0}30%{opacity:.28}50%,100%{opacity:0}}
+.fv-amb-fache{background:radial-gradient(90% 55% at 50% 100%,rgba(255,40,20,.4),transparent 75%)}
+.fv-amb-fache i{position:absolute;inset:0;background:radial-gradient(70% 40% at 50% 100%,rgba(255,60,30,.35),transparent 75%);animation:fv-amb-pouls 2.4s ease-in-out infinite}
+@keyframes fv-amb-pouls{50%{opacity:.2}}
+.fv-amb-bravo i{position:absolute;top:-20px;width:110px;height:320px;background:linear-gradient(180deg,rgba(255,255,220,.4),transparent 85%);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%);transform-origin:50% 0;animation:fv-amb-balaye 3s ease-in-out infinite alternate}
+.fv-amb-bravo i:first-child{left:8px}
+.fv-amb-bravo i:last-child{right:8px;animation-delay:-1.5s}
+@keyframes fv-amb-balaye{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+.fv-amb-reflexion{background:linear-gradient(180deg,rgba(90,60,160,.42),rgba(40,20,70,.32))}
+.fv-amb-tableau{position:absolute;left:50%;top:12px;min-width:118px;height:54px;padding:0 12px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;border-radius:6px;border:5px solid #6b4a2e;background:#1f3a2c;color:rgba(255,255,255,.88);font-size:21px;font-weight:900;letter-spacing:.04em;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.fv-amb{transition:none}.fv-amb i,.fv-amb-fenetre::before,.fv-amb-surprise::after{animation:none!important}}
 .fv-siege.en-scene .fv-assise{opacity:0}
 .fv-gradin .fv-moment{position:absolute;inset:0;z-index:6;pointer-events:none}
 .fv-gradin .fv-moment[data-moment-salle]{bottom:auto}

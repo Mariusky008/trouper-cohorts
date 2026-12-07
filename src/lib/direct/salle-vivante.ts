@@ -17,7 +17,11 @@
  *   selon l'émotion et le badge « 😱 0:19 », une seule à la fois (les suivantes attendent leur tour, 4 s au plus) ;
  * - la cartouche du moment : sous les fauteuils, les mots et les pancartes avec leur seconde, et « ⏪ » (deux secondes avant) ;
  * - « 🔥 Tu as réagi à un passage qui divise » attend la fin de la vidéo (« regarder sans être dérangé ») : pendant la vidéo,
- *   seule la cartouche ⚡ ; à la fin, la carte, avec « ⏪ Revoir 0:40 » et « ⚔️ Lancer un duel ».
+ *   seule la cartouche ⚡ ; à la fin, la carte, avec « ⏪ Revoir 0:40 » et « ⚔️ Lancer un duel » ;
+ * - 🌅 l'ambiance autour des fauteuils (jamais sur la vidéo) : la réaction la plus fréquente des 15 dernières secondes
+ *   change la lumière de la salle (😂 elle monte, 😢 il pleut à la fenêtre, 🤔 le tableau…) ; à égalité, elle ne change
+ *   pas ; sans réaction pendant 15 s, la salle revient au calme. Seulement de vraies réactions, la mienne comprise ; jamais
+ *   les répliques des habitués.
  *
  * Rien n'est inventé : seules de vraies réactions comptent (en direct, ou celles d'avant, rejouées à leur seconde) ; une
  * figurine ne prend l'émotion que de sa propre réaction. « Au même moment » : à la même seconde de la vidéo (à deux près),
@@ -68,6 +72,28 @@ export function respiration(cle: string): { duree: number; decalage: number } {
   let h = 7;
   for (const c of cle) h = (h * 31 + c.charCodeAt(0)) % 1_000_003;
   return { duree: (38 + (h % 12)) / 10, decalage: -((h >> 4) % 49) / 10 };
+}
+
+/** 🌅 L'ambiance autour des fauteuils : la fenêtre regardée. */
+export const AMBIANCE = { fenetreMs: 15_000 } as const;
+/** Une ambiance par réaction. */
+export const AMBIANCES = ["rire", "coeur", "surprise", "fache", "triste", "bravo", "reflexion"] as const;
+/** L'ambiance de la salle : la réaction ; `t`, la seconde de la dernière (le tableau du 🤔 la montre). */
+export type Ambiance = { cle: (typeof AMBIANCES)[number]; t: number };
+/**
+ * 🌅 L'ambiance de la salle, maintenant : la réaction la plus fréquente des 15 dernières secondes (de vraies réactions,
+ * vues dans la salle) ; à égalité, celle d'avant reste (`actuelle`), sinon la plus récente ; sans réaction : le calme.
+ */
+export function ambianceDeLaSalle(vues: readonly { cle: string; t: number; recu: number }[], maintenant: number, actuelle: string | null): Ambiance | null {
+  const l = vues.filter((x) => maintenant - x.recu < AMBIANCE.fenetreMs && (AMBIANCES as readonly string[]).includes(x.cle));
+  if (!l.length) return null;
+  const n = new Map<string, number>();
+  for (const x of l) n.set(x.cle, (n.get(x.cle) ?? 0) + 1);
+  const max = Math.max(...n.values());
+  const entete = [...n].filter(([, k]) => k === max).map(([c]) => c);
+  const recentes = [...l].sort((a, b) => b.recu - a.recu);
+  const cle = actuelle && entete.includes(actuelle) ? actuelle : (recentes.find((x) => entete.includes(x.cle)) as (typeof l)[number]).cle;
+  return { cle: cle as Ambiance["cle"], t: (recentes.find((x) => x.cle === cle) as (typeof l)[number]).t };
 }
 
 /** 🌬️ Le geste d'une réaction dans son fauteuil (😂 sautille, 😱 recule, 😠 tremble…) ; une pancarte : il hoche la tête. */
@@ -158,6 +184,8 @@ export const PHRASES_SALLE_VIVANTE = {
   badge: (e: string, t: number) => `${e} ${minuteFrise(t)}`,
   rejouer: (t: number) => `⏪ ${minuteFrise(t)}`,
   rejouerAria: (t: number) => `Revoir la vidéo à ${minuteFrise(t)}`,
+  /** 🌅 le tableau du 🤔 : la seconde où l'on réfléchit, rien d'autre */
+  tableau: (t: number) => `🤔 ${minuteFrise(t)}`,
   lancerDuel: "⚔️ Lancer un duel",
   fermer: "Fermer",
 } as const;

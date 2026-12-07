@@ -1145,3 +1145,32 @@ fourni ; pas le passage d'une seule personne ; les deux réactions les plus part
 douze repères ; trois personnes jamais ensemble : une courbe plate) ; `scripts/navigateur/fil-salle.mjs` (trois personnes
 ont déjà réagi : la salle ouverte, la courbe sous la vidéo, trois bosses, plus de barre ; le point de lecture avance ; un
 toucher au milieu rejoue 1:15 ; sa réaction et celle de Hugo y poussent ; repliée, la barre revient).
+
+## 30. L'ambiance autour des fauteuils (la partie 1 du 1er décembre, 7 décembre 2026)
+
+La troisième et dernière PR de la partie 1 pour la salle du fil (sections 28 et 29), sur la même maquette validée
+(https://claude.ai/artifact/HyJUNXPXDiGintX39fACXN). Le propriétaire, le 1er décembre : « la salle qui change : oui, aussi
+dans la salle du fil. Seulement la lumière et l'ambiance autour des fauteuils, rien par-dessus la vidéo ».
+
+**La règle** (`ambianceDeLaSalle`, `salle-vivante.ts`) : la réaction la plus fréquente des 15 dernières secondes, vue dans
+la salle ouverte — de vraies réactions seulement, la mienne comprise (seul, mon 😂 allume déjà la salle ; les répliques
+des habitués ne comptent pas) ; à égalité, l'ambiance ne change pas (sans ambiance d'avant : la plus récente) ; sans
+réaction pendant 15 s, la salle revient au calme ; repliée, elle repart du calme. Calculée sur le téléphone : rien de plus
+sur le serveur.
+
+**Les ambiances**, derrière les fauteuils (`.fv-ambiances`, dans le gradin ; jamais sur la vidéo), en fondu d'1,2 s :
+- 😂 la lumière monte (une lueur dorée en haut et au sol, de petites lumières qui montent) ;
+- ❤️ une lueur rose, quelques cœurs qui montent ;
+- 😢 bleu, une fenêtre au fond où il pleut ;
+- 😱 un éclair, puis une lumière froide ;
+- 😠 la lumière rougit, au sol, et bat doucement ;
+- 👏 deux projecteurs qui balaient la salle ;
+- 🤔 violet, le tableau au fond, qui montre la seconde de la dernière réflexion (« 🤔 0:31 »), rien d'autre.
+
+Seule l'ambiance de la salle se voit et s'anime (les autres restent à l'arrêt) ; rien de flou ni de mêlé ne bouge, pour que
+les téléphones restent fluides ; sans animation pour qui les a coupées (`prefers-reduced-motion`).
+
+**Les essais** : `scripts/verifier-salle-vivante.mjs` (la plus fréquente des 15 dernières secondes ; seul ; à égalité, pas
+de changement ; sans ambiance d'avant, la plus récente ; le calme après 15 s ; le tableau et sa seconde) ;
+`scripts/navigateur/fil-salle.mjs` (le 😂 de Hugo allume la salle, une seule lumière, rien sur la vidéo ; repliée puis
+rouverte, la salle est au calme).
