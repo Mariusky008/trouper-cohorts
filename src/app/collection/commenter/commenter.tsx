@@ -1,0 +1,385 @@
+"use client";
+
+/**
+ * 📺 COMMENTER UNE VIDÉO DU JOUR (lot R9 — `lib/direct/commentaires.ts`, maquette #r9 validée le 7 décembre 2026).
+ *
+ * 1. Choisis la vidéo (celles du jour de son fil). 2. Choisis ton moment : la vidéo joue en petit, la frise dessous (en
+ * jaune, là où la salle a réagi), on glisse jusqu'à la seconde voulue. 3. « 💬 Commenter ce moment » : la vidéo s'arrête ;
+ * 🪧 pancarte, ✍️ écrit ou 🎤 sa voix (30 s), et jusqu'à 5 gags. « ▶ Voir l'aperçu » : la vidéo repart deux secondes avant,
+ * s'arrête, sa figurine surgit (le même écran que les autres verront), puis reprend. « Envoyer » : dans les vidéos du jour,
+ * à cette seconde. La vidéo YouTube n'est jamais copiée.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ApercuVideo, STYLES_APERCU, allerALaSecondeDeLApercu, basculerPauseDeLApercu, pauserPourCommentaire, reprendreApresCommentaire, secondeDeLApercu, useApercuEnPause } from "../apercu-video";
+import { CommentaireSurLaVideo, STYLES_COMMENTAIRE } from "../commentaire-moment";
+import { STYLES_DUEL, VoixDuel, enDataUrl, type VoixPrete } from "../duel-eclair";
+import { COMMENTAIRE, PHRASES_COMMENTAIRE as P, SORTES_COMMENTAIRE, minuteDe, type CommentaireVu, type SorteCommentaire } from "@/lib/direct/commentaires";
+import { RAYONS_GAGS, gagsDuRayon, type RayonGag } from "@/lib/direct/gags";
+import { vignetteYouTube } from "@/lib/direct/tele";
+import type { CarteVideo, DetailsVideo, FilVideos } from "@/lib/direct/fil-videos";
+
+const ROUTE = "/api/direct/fil-videos";
+
+type Etape = "video" | "moment" | "comment" | "envoye";
+
+export function CommenterUnMoment({ video: depart }: { video: string | null }) {
+  const [fil, setFil] = useState<FilVideos | null>(null);
+  const [panne, setPanne] = useState("");
+  const [choisie, setChoisie] = useState<CarteVideo | null>(null);
+  const [details, setDetails] = useState<DetailsVideo | null>(null);
+  const [etape, setEtape] = useState<Etape>("video");
+  const [t, setT] = useState(0);
+  const glisse = useRef(false);
+  const [sorte, setSorte] = useState<SorteCommentaire>("pancarte");
+  const [texte, setTexte] = useState("");
+  const [voix, setVoix] = useState<VoixPrete | null>(null);
+  const [gags, setGags] = useState<string[]>([]);
+  const [rayon, setRayon] = useState<RayonGag>("gestes");
+  const [apercu, setApercu] = useState<number>(0);
+  const [note, setNote] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+
+  // (les vidéos du jour : celles de son fil, sans les vidéos de figurines)
+  useEffect(() => {
+    let fini = false;
+    fetch(ROUTE, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j: { fil?: FilVideos; error?: string }) => {
+        if (fini) return;
+        if (!j.fil) return setPanne(j.error ?? P.aucune);
+        const f = { ...j.fil, cartes: j.fil.cartes.filter((c) => !c.figurine) };
+        setFil(f);
+        const c = depart ? f.cartes.find((x) => x.id === depart) : undefined;
+        if (c) {
+          setChoisie(c);
+          setEtape("moment");
+        }
+      })
+      .catch(() => !fini && setPanne(P.aucune));
+    return () => {
+      fini = true;
+    };
+  }, [depart]);
+
+  // (la frise et ses commentaires : un seul par personne)
+  const id = choisie?.id ?? null;
+  useEffect(() => {
+    if (!id) return;
+    let fini = false;
+    fetch(`${ROUTE}?video=${encodeURIComponent(id)}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j: { details?: DetailsVideo }) => !fini && setDetails(j.details ?? null))
+      .catch(() => undefined);
+    return () => {
+      fini = true;
+    };
+  }, [id]);
+  const mien = details?.commentaires?.find((c) => c.moi) ?? null;
+
+  // (la seconde de la vidéo, sous le curseur, tant qu'on ne le tient pas)
+  useEffect(() => {
+    if (!id || etape !== "moment") return;
+    const tic = window.setInterval(() => {
+      if (glisse.current) return;
+      const s = secondeDeLApercu(id);
+      if (s !== null) setT(s);
+    }, 250);
+    return () => window.clearInterval(tic);
+  }, [id, etape]);
+  const enPause = useApercuEnPause(id ?? "");
+
+  const choisir = (c: CarteVideo) => {
+    setChoisie(c);
+    setDetails(null);
+    setT(0);
+    setEtape("moment");
+    setNote("");
+  };
+  const commenter = () => {
+    if (!id) return;
+    const s = secondeDeLApercu(id);
+    if (s !== null) setT(Math.round(s * 10) / 10);
+    pauserPourCommentaire(id);
+    setEtape("comment");
+    setNote("");
+  };
+  const duree = Math.max(1, choisie?.duree ?? 0);
+
+  // (l'aperçu : la vidéo repart deux secondes avant, s'arrête à la seconde, la figurine surgit)
+  const attente = useRef(0);
+  useEffect(() => () => window.clearInterval(attente.current), []);
+  const voirApercu = () => {
+    if (!id) return;
+    window.clearInterval(attente.current);
+    reprendreApresCommentaire(id);
+    allerALaSecondeDeLApercu(id, Math.max(0, t - 2));
+    attente.current = window.setInterval(() => {
+      const s = secondeDeLApercu(id);
+      if (s === null || s < t) return;
+      window.clearInterval(attente.current);
+      pauserPourCommentaire(id);
+      setApercu(Date.now());
+    }, 120);
+  };
+  const finApercu = useCallback(() => {
+    setApercu(0);
+    if (id) reprendreApresCommentaire(id);
+  }, [id]);
+
+  const pret = sorte === "voix" ? Boolean(voix) : texte.trim().length > 0;
+  const max = sorte === "pancarte" ? COMMENTAIRE.signesPancarte : COMMENTAIRE.signesEcrit;
+  const vu: Pick<CommentaireVu, "prenom" | "figurine" | "sorte" | "texte" | "son" | "duree" | "gags" | "t"> = {
+    prenom: "Toi",
+    figurine: fil?.moi.figurine ?? null,
+    sorte,
+    texte: sorte === "voix" ? "" : texte.trim(),
+    ...(sorte === "voix" && voix ? { son: voix.url, duree: voix.duree } : {}),
+    gags,
+    t,
+  };
+
+  const envoyer = async () => {
+    if (!id || !pret || envoi) return;
+    setEnvoi(true);
+    setNote("");
+    try {
+      const son = sorte === "voix" && voix ? await enDataUrl(voix.blob) : undefined;
+      const r = await fetch(ROUTE, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "commenter", id, sorte, t, gags, ...(sorte === "voix" ? { son, duree: voix?.duree } : { texte }) }),
+      });
+      const j = (await r.json().catch(() => ({}))) as { error?: string };
+      if (!r.ok) return setNote(j.error ?? "Ça n'a pas marché. Réessaie.");
+      setEtape("envoye");
+    } catch {
+      setNote("Ça n'a pas marché. Réessaie.");
+    } finally {
+      setEnvoi(false);
+    }
+  };
+  const effacerLeMien = async () => {
+    if (!id) return;
+    const r = await fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "commentaire-effacer", id }) });
+    if (r.ok) setDetails((d) => (d ? { ...d, commentaires: (d.commentaires ?? []).filter((c) => !c.moi) } : d));
+    else setNote("Ça n'a pas marché. Réessaie.");
+  };
+  const toucherGag = (g: string) => setGags((l) => (l.includes(g) ? l.filter((x) => x !== g) : l.length >= COMMENTAIRE.gags ? l : [...l, g]));
+
+  return (
+    <main className="cmt" data-commenter={etape}>
+      <style>{STYLES_APERCU + STYLES_COMMENTAIRE + STYLES_DUEL + STYLES_COMMENTER}</style>
+      <header className="cmt-haut">
+        <a href="/collection" className="cmt-retour" aria-label={P.retour}>
+          ←
+        </a>
+        <h1>📺 {P.titre}</h1>
+      </header>
+
+      {etape === "video" && (
+        <section>
+          <h2>{P.choisirVideo}</h2>
+          {!fil && !panne && <p className="cmt-note">…</p>}
+          {(panne || (fil && !fil.cartes.length)) && <p className="cmt-note">{panne || P.aucune}</p>}
+          <ul className="cmt-liste">
+            {fil?.cartes.map((c) => (
+              <li key={c.id}>
+                <button type="button" onClick={() => choisir(c)} data-commenter-video={c.id}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={vignetteYouTube(c.id)} alt="" loading="lazy" />
+                  <span>
+                    <b>{c.titre}</b>
+                    <small>
+                      {c.chaine} · {minuteDe(c.duree)}
+                    </small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {choisie && (etape === "moment" || etape === "comment") && (
+        <section>
+          <div className="cmt-video">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="cmt-vignette" src={vignetteYouTube(choisie.id)} alt="" />
+            <ApercuVideo id={choisie.id} />
+            {apercu > 0 && <CommentaireSurLaVideo key={apercu} c={vu} onFin={finApercu} />}
+          </div>
+          <p className="cmt-titre">{choisie.titre}</p>
+
+          {etape === "moment" && (
+            <>
+              {mien ? (
+                <div className="cmt-deja">
+                  <p>{P.dejaFait}</p>
+                  <button type="button" onClick={() => void effacerLeMien()} data-commentaire-effacer>
+                    {P.effacer}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <h2>{P.choisirMoment}</h2>
+                  <div className="cmt-frise">
+                    {(details?.frise?.reperes ?? []).map((r) => (
+                      <span key={r.t} style={{ left: `${Math.min(100, (r.t / duree) * 100)}%` }} aria-hidden="true">
+                        {r.e}
+                      </span>
+                    ))}
+                    {(details?.frise?.courbe ?? []).map((b) => (
+                      <i key={`${b.t}-${b.cle}`} style={{ left: `${Math.min(100, (b.t / duree) * 100)}%`, height: `${8 + b.p * 22}px` }} aria-hidden="true" />
+                    ))}
+                  </div>
+                  <input
+                    className="cmt-curseur"
+                    type="range"
+                    min={0}
+                    max={duree}
+                    step={0.5}
+                    value={Math.min(t, duree)}
+                    aria-label={P.choisirMoment}
+                    onPointerDown={() => (glisse.current = true)}
+                    onChange={(e) => setT(Number(e.target.value))}
+                    onPointerUp={(e) => {
+                      glisse.current = false;
+                      if (id) allerALaSecondeDeLApercu(id, Number((e.target as HTMLInputElement).value));
+                    }}
+                    onKeyUp={(e) => id && allerALaSecondeDeLApercu(id, Number((e.target as HTMLInputElement).value))}
+                    data-commenter-curseur
+                  />
+                  <p className="cmt-sous">
+                    <b>{minuteDe(t)}</b> · {P.momentSous}
+                    <button type="button" className="cmt-pause" onClick={() => id && basculerPauseDeLApercu(id)}>
+                      {enPause ? "▶" : "⏸"}
+                    </button>
+                  </p>
+                  <button type="button" className="cmt-principal" onClick={commenter} data-commenter-moment>
+                    {P.commenter} · {minuteDe(t)}
+                  </button>
+                </>
+              )}
+            </>
+          )}
+
+          {etape === "comment" && (
+            <>
+              <h2>
+                {P.comment} <small>· {minuteDe(t)}</small>
+              </h2>
+              <div className="cmt-sortes" role="tablist">
+                {SORTES_COMMENTAIRE.map((s) => (
+                  <button key={s.cle} type="button" role="tab" aria-selected={sorte === s.cle} onClick={() => setSorte(s.cle)} data-commenter-sorte={s.cle}>
+                    {s.e} {s.nom}
+                  </button>
+                ))}
+              </div>
+              {sorte === "voix" ? (
+                <VoixDuel pret={voix} onPret={setVoix} />
+              ) : (
+                <label className="cmt-champ">
+                  <span>{sorte === "pancarte" ? P.ecrisPancarte : P.ecrisEcrit}</span>
+                  <textarea value={texte} maxLength={max} rows={sorte === "pancarte" ? 2 : 3} placeholder={P.place} onChange={(e) => setTexte(e.target.value)} data-commenter-texte />
+                  <small>
+                    {[...texte].length}/{max}
+                  </small>
+                </label>
+              )}
+              <h3>{P.gags}</h3>
+              <div className="cmt-rayons" role="tablist">
+                {RAYONS_GAGS.map((r) => (
+                  <button key={r.cle} type="button" role="tab" aria-selected={rayon === r.cle} onClick={() => setRayon(r.cle)}>
+                    {r.nom}
+                  </button>
+                ))}
+              </div>
+              <div className="cmt-gags">
+                {gagsDuRayon(rayon).map((g) => (
+                  <button key={g.cle} type="button" aria-pressed={gags.includes(g.cle)} onClick={() => toucherGag(g.cle)} data-commenter-gag={g.cle}>
+                    <b>{g.e}</b>
+                    <small>{g.nom}</small>
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="cmt-second" disabled={!pret} onClick={voirApercu} data-commenter-apercu>
+                {P.apercu}
+              </button>
+              <p className="cmt-sous">{P.apercuSous(t)}</p>
+              <button type="button" className="cmt-principal" disabled={!pret || envoi} onClick={() => void envoyer()} data-commenter-envoyer>
+                {envoi ? "…" : P.envoyer}
+              </button>
+              <p className="cmt-sous">{P.envoyerSous}</p>
+              <button type="button" className="cmt-lien" onClick={() => (id && reprendreApresCommentaire(id), setEtape("moment"))}>
+                {P.recommencer}
+              </button>
+            </>
+          )}
+          {note && (
+            <p className="cmt-note" role="status">
+              {note}
+            </p>
+          )}
+          {etape === "moment" && (
+            <button type="button" className="cmt-lien" onClick={() => setEtape("video")}>
+              ← {P.choisirVideo}
+            </button>
+          )}
+        </section>
+      )}
+
+      {etape === "envoye" && (
+        <section className="cmt-fin">
+          <p>{P.envoye}</p>
+          <a className="cmt-principal" href="/collection">
+            {P.retour}
+          </a>
+        </section>
+      )}
+    </main>
+  );
+}
+
+const STYLES_COMMENTER = `
+.cmt{min-height:100dvh;max-width:560px;margin:0 auto;padding:12px 14px 40px;background:#120c09;color:#FFF4E6;font-family:system-ui,-apple-system,sans-serif}
+.cmt-haut{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.cmt-haut h1{font-size:18px;margin:0}
+.cmt-retour{color:#FFF4E6;text-decoration:none;font-size:22px;padding:4px 8px}
+.cmt h2{font-size:16px;margin:14px 0 8px}
+.cmt h2 small{opacity:.7;font-weight:700}
+.cmt h3{font-size:14px;margin:14px 0 6px}
+.cmt-liste{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cmt-liste button{display:flex;gap:10px;align-items:center;width:100%;padding:6px;border:0;border-radius:14px;background:#24180f;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.cmt-liste img{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;flex:none}
+.cmt-liste b{display:block;font-size:14px;line-height:1.25}
+.cmt-liste small{opacity:.7;font-size:12px}
+.cmt-video{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}
+.cmt-vignette{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cmt-titre{margin:6px 2px 0;font-size:13px;font-weight:700;opacity:.85}
+.cmt-frise{position:relative;height:34px;margin:4px 9px 0}
+.cmt-frise span{position:absolute;top:0;transform:translateX(-50%);font-size:16px}
+.cmt-frise i{position:absolute;bottom:0;width:6px;transform:translateX(-50%);border-radius:3px 3px 0 0;background:#FFC23D;opacity:.8}
+.cmt-curseur{width:100%;accent-color:#FF2E9A}
+.cmt-sous{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0 8px;font-size:12.5px;opacity:.8}
+.cmt-pause{margin-left:auto;border:0;border-radius:999px;background:#2c1f15;color:#fff;padding:6px 12px;font:inherit;cursor:pointer}
+.cmt-principal{display:block;width:100%;margin-top:10px;padding:14px;border:0;border-radius:16px;background:#FF2E9A;color:#fff;font:inherit;font-weight:900;font-size:16px;text-align:center;text-decoration:none;cursor:pointer}
+.cmt-principal:disabled,.cmt-second:disabled{opacity:.45;cursor:default}
+.cmt-second{display:block;width:100%;margin-top:14px;padding:12px;border:2px solid #FFC23D;border-radius:16px;background:none;color:#FFC23D;font:inherit;font-weight:900;cursor:pointer}
+.cmt-lien{display:block;margin:14px auto 0;border:0;background:none;color:#FFC23D;font:inherit;font-weight:800;cursor:pointer}
+.cmt-sortes,.cmt-rayons{display:flex;gap:6px;flex-wrap:wrap}
+.cmt-sortes button,.cmt-rayons button{border:0;border-radius:999px;padding:9px 14px;background:#2c1f15;color:#FFF4E6;font:inherit;font-weight:800;cursor:pointer}
+.cmt-sortes button[aria-selected="true"],.cmt-rayons button[aria-selected="true"]{background:#FFF4E6;color:#120c09}
+.cmt-champ{display:grid;gap:4px;margin-top:10px;font-size:13px;font-weight:700}
+.cmt-champ textarea{width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:10px;background:#fff8ec;color:#1b0a17;font:800 16px/1.3 system-ui,sans-serif;resize:none}
+.cmt-champ small{justify-self:end;opacity:.6}
+.cmt-gags{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.cmt-gags button{display:grid;justify-items:center;gap:2px;padding:6px 2px;border:2px solid transparent;border-radius:12px;background:#24180f;color:inherit;font:inherit;cursor:pointer}
+.cmt-gags button[aria-pressed="true"]{border-color:#FF2E9A;background:#3a1b2c}
+.cmt-gags b{font-size:24px;line-height:1}
+.cmt-gags small{font-size:10px;line-height:1.1;text-align:center;opacity:.85}
+.cmt-deja{margin-top:12px;padding:12px;border-radius:14px;background:#24180f}
+.cmt-deja p{margin:0 0 8px;font-size:14px}
+.cmt-deja button{border:0;background:none;color:#FFC23D;font:inherit;font-weight:800;cursor:pointer;padding:0}
+.cmt-note{margin:10px 0 0;font-size:13px;color:#FFC23D}
+.cmt-fin{margin-top:30vh;text-align:center;font-size:16px;font-weight:800}
+`;

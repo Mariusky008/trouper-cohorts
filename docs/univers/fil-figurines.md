@@ -49,6 +49,7 @@ retenues avec la validation.
 | F3 | Répondre en vidéo, la conversation à la suite, la notification | fait (section 6) |
 | F4 | Les vidéos de figurines glissées dans le fil principal | fait (section 7) |
 | R8 | Parler, la pancarte, les gags ; la carte toutes les cinq vidéos ; la colonne de réponses | fait (section 7 ter) |
+| R9 | Commenter un moment d'une vidéo du jour ; « ＋ Créer » à deux choix | fait (section 7 quater) |
 
 ## 4. Le lot F1 : publier sa vidéo
 
@@ -155,6 +156,29 @@ https://claude.ai/artifact/SNsVfsb5xFXwCPd457v7cT, onglets #r7 (la fin, « Ça r
   💬 Un mot, ⚔️ Mon camp, ↩ Répondre. Les quatre premières ouvrent ce que la salle a déjà, chacune seulement quand elle est
   ouverte ; « Répondre » propose le même format : parler, pancarte ou gags (`FACONS_REPONDRE`, `adresseRepondre`).
 - Les essais : `scripts/verifier-creer.mjs`, `scripts/verifier-gags.mjs`.
+
+## 7 quater. Commenter un moment d'une vidéo du jour (lot R9)
+
+Décidé le 7 décembre 2026 (maquette https://claude.ai/artifact/SNsVfsb5xFXwCPd457v7cT#r9). Le propriétaire : « choisir une
+vidéo parmi celles du jour et choisir le moment qu'on veut commenter ; au moment où l'on veut commenter on appuie sur
+commenter (pancarte, voix ou écrit), la vidéo se met en pause et on apparaît sur la vidéo avec ce qu'on a à dire ».
+
+- **« ＋ Créer » ouvre deux choix** : 🎥 Ma vidéo (le studio, section 7 ter) et 📺 Commenter une vidéo du jour
+  (`/collection/commenter`). Chaque carte d'une vidéo du jour a aussi son « ⏱ » (`?video=<id>` : la vidéo déjà choisie).
+- **La page** (`src/app/collection/commenter/`) : choisir la vidéo (celles de son fil, sans les vidéos de figurines) ; la
+  vidéo joue en petit, la frise dessous (les repères et la courbe de la salle), un curseur pour la seconde ; « 💬 Commenter
+  ce moment » arrête la vidéo ; 🪧 pancarte (70 signes), ✍️ écrit (140) ou 🎤 sa voix (30 s, `VoixDuel`), et jusqu'à
+  5 gags du tiroir de R8 ; « ▶ Voir l'aperçu » rejoue les deux secondes d'avant et montre ce que les autres verront.
+- **La vidéo YouTube n'est jamais copiée** : on garde sa figurine, ce qu'elle dit, ses gags et la seconde
+  (`decouvrir/commentaires/<maison>/<vidéo>/<qui>.json`, la voix à côté ; `lib/direct/commentaires-serveur.ts`). Un
+  commentaire par personne et par vidéo ; on l'efface pour en faire un autre. La voix est relue par sa transcription
+  (comme celle d'un duel) ; trois signalements et il ne passe plus.
+- **À la lecture** (la carte du fil, `fil-videos.tsx`) : à sa seconde, la vidéo s'arrête (`pauserPourCommentaire`), sa
+  figurine surgit au milieu avec sa pancarte, sa bulle ou sa voix, ses gags autour, leurs bruitages (jamais une voix), puis
+  la vidéo reprend (4,5 s, ou le temps de la voix ; `commentaire-moment.tsx`). Effacer le sien, signaler celui d'un autre.
+- Les premiers pas : comme « ＋ Créer », au jour 3 (`useDebloque("creer")`).
+- Pas encore : les commentaires d'un moment dans l'onglet Figurines.
+- Vérifié sans téléphone : `scripts/verifier-commentaires.mjs`.
 
 ## 8. Ce qui coûte
 
