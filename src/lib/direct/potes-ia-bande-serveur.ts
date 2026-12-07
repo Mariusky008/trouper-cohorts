@@ -20,6 +20,7 @@ import { jourParis } from "@/lib/jour-paris";
 import { enSilence, signaler } from "@/lib/signaler";
 import { ecrireJson, lireJson } from "./ma-figurine-serveur";
 import { maBandeId } from "./bande-serveur";
+import { qui8 } from "./talkie-serveur";
 import { maisonDeMoi } from "./salons-ouverts-serveur";
 import { figurineDesSalles } from "./ma-maison-serveur";
 import { lirePassions } from "./passions-serveur";
@@ -89,7 +90,7 @@ async function laVideoDuJour(supabase: Supabase, passions: readonly IdTheme[], j
 export async function maBandeIA(supabase: Supabase, moi: Habitant, o: { video?: string } = {}): Promise<VueBandeIA> {
   const [e, bandeId, maison, passions, figurine] = await Promise.all([
     lireEtat(supabase, moi.id),
-    maBandeId(supabase, moi.id).catch(enSilence("potes IA · ma bande", null)),
+    maBandeId(supabase, qui8(moi.id)).catch(enSilence("potes IA · ma bande", null)),
     maisonDeMoi(supabase, moi.id).catch(() => null),
     lirePassions(supabase, moi.id).catch(() => null),
     figurineDesSalles(supabase, moi.id).catch(() => null),
