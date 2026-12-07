@@ -19,6 +19,8 @@
 // - 🎚️ (la partie 1 du 1er décembre, la courbe des émotions) : la salle ouverte, sous la vidéo, la courbe remplace la barre
 //   (trois personnes ont déjà réagi à la vidéo) ; un toucher rejoue ce moment ; sa réaction et celles de Hugo y poussent ;
 //   repliée, la barre revient ;
+// - 🌅 (la partie 1 du 1er décembre, l'ambiance autour des fauteuils) : le 😂 de Hugo allume la salle, derrière les
+//   fauteuils, jamais sur la vidéo ; repliée puis rouverte, la salle est au calme ;
 // - « ▲ Replier la salle » : la salle se range, elle y reste (« 🛋️ La salle ») ;
 // - elle glisse à la vidéo suivante : quelques secondes après, Hugo ne la voit plus dans la salle ;
 // - l'appli en arrière-plan : elle sort tout de suite.
@@ -243,6 +245,12 @@ await p.screenshot({ path: `${D}/fil-salle-2a-cartouche.png` });
 await p.screenshot({ path: `${D}/fil-salle-2-salle.png` });
 ok((await appel(HUGO, ROUTE, { action: "reagir", id: V, t: 4, cle: "rire" })).statut === 200, "(Hugo réagit 😂)");
 ok(await attendre(async () => (await carte.locator("[data-pop].direct", { hasText: "Hugo" }).count()) >= 1, 12000), "sa réaction passe en direct sur la vidéo");
+// (🌅 la partie 1 du 1er décembre : son 😂 allume la salle, autour des fauteuils — jamais sur la vidéo)
+ok(await attendre(async () => (await carte.locator('[data-gradin][data-ambiance="rire"]').count()) === 1, 3000), "🌅 son 😂 allume la salle : la lumière monte autour des fauteuils");
+ok(
+  (await attendre(async () => Number(await carte.locator(".fv-amb-rire").evaluate((el) => getComputedStyle(el).opacity)) > 0.9, 3000)) && (await carte.locator("[data-fv-video] .fv-amb").count()) === 0 && Number(await carte.locator(".fv-amb-coeur").evaluate((el) => getComputedStyle(el).opacity)) < 0.1,
+  "… derrière les fauteuils, une seule lumière, rien sur la vidéo",
+);
 // (🛋️ lot L1 : sa réaction prend la scène en grand, comme la mienne ; puis la salle se tourne vers lui)
 const qHugo = await carte.locator(".fv-siege", { hasText: "Hugo" }).getAttribute("data-siege");
 ok(await attendre(async () => (await carte.locator(`[data-gradin] [data-scene-autre="rire"] [data-vedette="${qHugo}"]`).count()) === 1, 3000), "✨ sa réaction prend la scène de la salle, en grand (le grand moment des salons)");
@@ -311,6 +319,7 @@ ok((await carte.locator("[data-courbe]").count()) === 0 && (await carte.locator(
 // ═══ 🛋️ (lot FV6) EN PLEIN ÉCRAN, ELLE RÉAGIT : SA FIGURINE PREND LA SCÈNE DEPUIS SON FAUTEUIL ; ELLE GLISSE VERS LE BAS ═══
 await carte.locator("[data-entrer]").click();
 ok(await attendre(async () => (await carte.getAttribute("data-pleine")) === "1"), "elle rouvre la salle : en plein écran");
+ok((await carte.locator("[data-gradin]").count()) === 1 && (await carte.locator("[data-gradin][data-ambiance]").count()) === 0, "🌅 rouverte, la salle est au calme");
 // (🫶 lot L1 : Hugo rit à la 22e seconde ; elle aussi, à la même seconde — ils montent ensemble)
 await aLaSeconde(20);
 ok((await appel(HUGO, ROUTE, { action: "reagir", id: V, t: 22, cle: "rire" })).statut === 200, "(Hugo rit, à 0:22)");

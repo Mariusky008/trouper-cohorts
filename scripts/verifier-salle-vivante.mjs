@@ -82,6 +82,18 @@ const deux = S.ajouterCoupe(S.ajouterCoupe([C(40, "fab")], C(41, "fab", "sam")),
 ok(deux.length === 2 && deux[0].t === 40 && deux[0].contre.map((x) => x.q).join(",") === "fab,sam", "le même passage (0:40 puis 0:41) n'est gardé qu'une fois, avec tous ceux d'en face (une personne une fois)");
 ok(P.pasDAccordA(40, ["Fabiano"]) === "À 0:40, Fabiano n’était pas d’accord avec toi" && P.pasDAccordA(74, ["Fabiano", "Léa"]) === "À 1:14, Fabiano et Léa n’étaient pas d’accord avec toi", "« À 0:40, Fabiano n’était pas d’accord avec toi »");
 ok(P.revoir(40) === "⏪ Revoir 0:40" && P.badge("😱", 19.6) === "😱 0:19" && P.rejouer(26) === "⏪ 0:26" && P.rejouerAria(26) === "Revoir la vidéo à 0:26", "« ⏪ Revoir 0:40 », le badge « 😱 0:19 », « ⏪ 0:26 »");
+
+// ═══ 🌅 L'AMBIANCE AUTOUR DES FAUTEUILS ═══
+const A = (cle, t, ilYa) => ({ cle, t, recu: T0 - ilYa });
+ok(S.ambianceDeLaSalle([A("rire", 10, 3000), A("rire", 11, 2000), A("surprise", 12, 1000)], T0, null)?.cle === "rire", "l'ambiance : la réaction la plus fréquente des 15 dernières secondes (😂)");
+ok(S.ambianceDeLaSalle([A("rire", 10, 3000)], T0, null)?.cle === "rire", "… seul, ma réaction allume déjà la salle");
+ok(S.ambianceDeLaSalle([A("rire", 10, 3000), A("coeur", 11, 1000)], T0, "rire")?.cle === "rire", "… à égalité, elle ne change pas");
+ok(S.ambianceDeLaSalle([A("rire", 10, 3000), A("coeur", 11, 1000)], T0, null)?.cle === "coeur", "… à égalité, sans ambiance d'avant : la plus récente");
+ok(S.ambianceDeLaSalle([A("rire", 10, 16000), A("rire", 11, 15500)], T0, "rire") === null, "… sans réaction depuis 15 s : la salle revient au calme");
+ok(S.ambianceDeLaSalle([A("coucou", 10, 1000)], T0, null) === null, "… ce qui n'est pas une réaction ne compte pas");
+const tab = S.ambianceDeLaSalle([A("reflexion", 19, 3000), A("reflexion", 31, 1000)], T0, null);
+ok(tab?.cle === "reflexion" && tab.t === 31 && P.tableau(tab.t) === "🤔 0:31", "🤔 le tableau montre la seconde de la dernière réflexion, rien d'autre");
+ok(S.AMBIANCES.length === 7 && S.AMBIANCE.fenetreMs === 15000, "une ambiance par réaction, 15 s");
 const tout = JSON.stringify(Object.values(P).map((v) => (typeof v === "function" ? v.toString() : v)));
 ok(!/exemple/i.test(tout), "jamais le mot interdit");
 

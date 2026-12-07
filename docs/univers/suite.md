@@ -318,7 +318,8 @@ d'émotions ; en phase 2 le penchement vers l'autre et l'ambiance autour des fau
 https://claude.ai/artifact/HyJUNXPXDiGintX39fACXN) : le fil de lumière et le penchement (la salle qui se tourne) sont faits
 avec L1 ; **la respiration de la salle, la cartouche du moment et la carte de la fin sont faites** (`fil-videos.md`,
 section 28, #466) ; **la courbe des émotions est faite** (sous la vidéo, à la place de la barre de lecture, quand la salle
-est ouverte ; section 29) ; reste l'ambiance autour des fauteuils (la lumière selon la réaction la plus fréquente). « ⭐ Chaînes de la semaine » (dans le fil, pas dans la salle) : un lot à part, avec sa maquette.
+est ouverte ; section 29, #469) ; **l'ambiance autour des fauteuils est faite** (la lumière selon la réaction la plus
+fréquente des 15 dernières secondes ; section 30). La partie 1 est finie pour la salle du fil. « ⭐ Chaînes de la semaine » (dans le fil, pas dans la salle) : un lot à part, avec sa maquette.
 
 ### 4.6 Le 4 décembre au soir : la refonte animée, et ce qui reste
 
@@ -523,8 +524,8 @@ avant le code, sur le modèle de la démo et de la direction artistique ci-dessu
 - Phase 3 : faite (E1 à E8, la démo v7 codée le 4 décembre au soir), sauf **la chaîne** (Ma maison devient la chaîne, 2.9) et **la refonte des vrais écrans (R1 à R7)** ci-dessus.
 - Les thèmes de Découvrir (T1 à T5, `choisir-ses-themes.md`) : faits (#432, #433).
 - La partie 1 du 1er décembre (4.4) : les compagnons, le fil de lumière et le penchement (L1), la respiration de la salle,
-  la cartouche du moment et « 🔥 Tu as réagi à un passage qui divise » à la fin (6 décembre), la courbe d'émotions (7
-  décembre) sont faits ; restent l'ambiance autour des fauteuils, « ⭐ Chaînes de la semaine ».
+  la cartouche du moment et « 🔥 Tu as réagi à un passage qui divise » à la fin (6 décembre), la courbe d'émotions et
+  l'ambiance autour des fauteuils (7 décembre) sont faits ; reste « ⭐ Chaînes de la semaine » (dans le fil).
 - Phase 4 (le spectacle) : tout reste : le théâtre de 21 h et sa place pour les nouvelles voix, le duel en direct, suivre,
   le portrait de la figurine (2.10), la correction de l'écrit.
 - Phase 5 (plus tard) : le duel de la semaine, « Mes camps » enrichi, les séries plus riches, les récits du mois, la figurine
