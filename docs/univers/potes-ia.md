@@ -155,3 +155,10 @@ Une PR par lot, dans l'ordre. Rien n'est montré aux habitants avant le lot P2.
 | Retours le lendemain et à 7 jours | S'ils font revenir (la silhouette qui grandit) |
 | Duels d'entraînement, puis premiers vrais duels | Si l'entraînement mène au vrai |
 | Réponses signalées | La qualité, et la sécurité |
+
+## 10. Trouvé en production
+
+- **7 décembre 2026, Sentry : « Claude refuse : `temperature` is deprecated for this model ».** Claude Haiku 5.5 refuse
+  `temperature`, `top_p` et `top_k` : la demande en portait un (0,9), et aucun pote ne répondait. Le ton vient de la consigne ;
+  la réflexion de Haiku, allumée d'office, est coupée (`thinking: { type: "disabled" }`), sans quoi elle mangerait les 220
+  jetons de la réplique. `scripts/verifier-potes-ia.mjs` le garde.

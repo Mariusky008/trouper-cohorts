@@ -117,7 +117,10 @@ async function demanderAuModele(m: CleModelePote, systeme: string, messages: { r
     const r = await fetch(`${s(process.env.ANTHROPIC_BASE_URL) || "https://api.anthropic.com"}/v1/messages`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": cle, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: modeleId(m), max_tokens: 220, temperature: 0.9, system: systeme, messages }),
+      // (🚨 7 décembre 2026, Sentry : « Claude refuse : `temperature` is deprecated for this model ». Haiku 5.5 refuse
+      // `temperature`, `top_p` et `top_k` : le ton vient de la consigne. Sa réflexion, allumée d'office, est coupée : une
+      // réplique de pote n'en a pas besoin, et elle mangerait les 220 jetons de la réponse.)
+      body: JSON.stringify({ model: modeleId(m), max_tokens: 220, thinking: { type: "disabled" }, system: systeme, messages }),
       signal: AbortSignal.timeout(25_000),
     }).catch(() => null);
     if (!r) return { erreur: "Claude ne répond pas." };
