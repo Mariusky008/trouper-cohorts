@@ -360,7 +360,7 @@ ok(/Tu as réagi à un passage qui divise/.test(fin) && /À 0:40, Hugo n’étai
 await p.screenshot({ path: `${D}/fil-salle-3c-la-fin.png` });
 await carte.locator("[data-coupe-revoir]").click();
 const tRevoir = await seconde();
-ok(tRevoir >= 37.5 && tRevoir < 40.5 && (await carte.locator(".fv-camps").count()) === 0, `« ⏪ Revoir 0:40 » : la vidéo repart deux secondes avant, l'écran des camps se range (${tRevoir.toFixed(1)} s)`);
+ok(tRevoir >= 37.5 && tRevoir < 40.5 && (await carte.locator("[data-ecran-camps]").count()) === 0, `« ⏪ Revoir 0:40 » : la vidéo repart deux secondes avant, l'écran des camps se range (${tRevoir.toFixed(1)} s)`);
 await carte.locator("[data-coupe-carte] .fv-coupe-fermer").click();
 ok((await carte.locator("[data-coupe-carte]").count()) === 0, "✕ : la carte s'en va");
 // (glisser vers le bas, depuis la vidéo)

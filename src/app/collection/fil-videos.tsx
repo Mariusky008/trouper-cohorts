@@ -2332,8 +2332,9 @@ function Carte({
           <FriseDuFil id={c.id} duree={c.duree} frise={d.frise ?? null} pancartes={d.pancartes ?? []} avant={d.avant} onEclair={d.camps ? () => setEcranCamps(true) : undefined} sansBarre={ouverte && Boolean(d.frise)} />
         )}
         {/* ✨ (lot R2) « Ça t'a fait rire ? » : les deux avis en grand, les tribunes, le duel mis en avant (`ecran-camps.tsx`) */}
-        {/* (pas par-dessus la scène d’un duel : elle passe devant) */}
-        {ecranCamps && d?.camps && !duelVue && !live?.duel && (
+        {/* (pas par-dessus la scène d’un duel : elle passe devant ; ni par-dessus la carte de la fin, « Hugo n’était pas
+            d’accord avec toi » : une chose à la fois — elle d’abord, puis les camps, sauf si « ⏪ Revoir » les a rangés) */}
+        {ecranCamps && d?.camps && !duelVue && !live?.duel && !carteFin && (
           <EcranCamps
             camps={d.camps}
             fort={d.frise?.fort?.t ?? null}
