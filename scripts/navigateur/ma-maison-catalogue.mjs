@@ -125,10 +125,11 @@ ok(pano && Math.abs(pano.width / pano.height - 1024 / 1536) < 0.01 && Math.abs(p
 ok(vue && vue.height > 844 * 0.55, `… une grande carte (${Math.round(vue?.height)} pt de haut)`);
 ok(/^Ma maison$/.test((await scene.locator(".mmc-entete .mmc-nom").innerText()).trim()) && /Hangar|hangar/.test(await scene.locator(".mmc-entete .mmc-ou").innerText()) && (await scene.locator(".mmc-entete .mmc-medaillon img").count()) === 1, `l'en-tête : sa figurine en médaillon, « Ma maison », sa pièce et son moment (${await scene.locator(".mmc-entete .mmc-ou").innerText()})`);
 const gros = scene.locator(".mmc-gros-bouton");
-// (📍 26 novembre 2026, « Mes groupes » a pris la place d'Autour dans le menu : Autour est la quatrième tuile)
-ok((await gros.count()) === 4 && /Pendant ton absence/.test(await gros.nth(0).innerText()) && /Ajouter chez moi/.test(await gros.nth(1).innerText()) && /Mes proches/.test(await gros.nth(2).innerText()) && /Autour/.test(await gros.nth(3).innerText()), "le bas : « Pendant ton absence », « Ajouter chez moi », « 👯 Mes proches », « 📍 Autour »");
-const boites = await Promise.all([0, 1, 2, 3].map((k) => gros.nth(k).boundingBox()));
-ok(boites.every((x) => x && x.y + x.height <= 844 + 1 && x.height >= 56 && x.height < 90), `… les quatre à l'écran, de la même taille (${boites.map((x) => Math.round(x?.height)).join(", ")} pt)`);
+// (📍 26 novembre 2026, « Mes groupes » a pris la place d'Autour dans le menu : Autour était la quatrième tuile ;
+//  ⏸️ 6 décembre 2026, `suite.md` 2.9 : la tuile Autour est en pause, l'écran `#autour` reste)
+ok((await gros.count()) === 3 && /Pendant ton absence/.test(await gros.nth(0).innerText()) && /Ajouter chez moi/.test(await gros.nth(1).innerText()) && /Mes proches/.test(await gros.nth(2).innerText()) && (await scene.locator('[data-geste="autour"]').count()) === 0, "le bas : « Pendant ton absence », « Ajouter chez moi », « 👯 Mes proches » (📍 Autour en pause)");
+const boites = await Promise.all([0, 1, 2].map((k) => gros.nth(k).boundingBox()));
+ok(boites.every((x) => x && x.y + x.height <= 844 + 1 && x.height >= 56 && x.height < 90), `… les trois à l'écran, de la même taille (${boites.map((x) => Math.round(x?.height)).join(", ")} pt)`);
 // (✨ « Ma figurine », 25 novembre 2026 : la page s'épure — au-dessus des trois, LE bouton « ✨ Ma figurine », sa pastille
 // tant que son double n'est pas préparé aujourd'hui ; plus de « Aujourd'hui, si tu veux »)
 const leDouble = scene.locator('.mmc-double[data-geste="ma-figurine"]');
@@ -172,7 +173,9 @@ await scene.locator(".mmc-fig").evaluate((x) => x.scrollIntoView({ inline: "cent
 const avant = await scene.locator(".mmc-fig").getAttribute("data-saute");
 await scene.locator(".mmc-fig").click();
 ok((await scene.locator(".mmc-fig").getAttribute("data-saute")) !== avant, "sa figurine : elle sautille");
-ok(await attendre(async () => (await p.locator("[data-mon-double]").count()) === 1), "… et ouvre « Mon double du jour »");
+ok(await attendre(async () => (await scene.locator("[data-portrait]").count()) === 1, 20000), "… et parle : son portrait (une phrase vraie, ou « Je te connais à peine »)");
+await p.locator(".mmc-double").click();
+ok(await attendre(async () => (await p.locator("[data-mon-double]").count()) === 1), "« ✨ Ma figurine » ouvre « Mon double du jour »");
 await p.locator("[data-mon-double] [data-retour-maison]").click();
 ok(await attendre(async () => (await p.locator("[data-mon-double]").count()) === 0), "« ‹ Ma maison » : on revient chez soi");
 

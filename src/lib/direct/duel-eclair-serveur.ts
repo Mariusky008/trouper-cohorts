@@ -71,19 +71,20 @@ import { MOMENTS, PHRASES_MOMENTS, REACTIONS_PAR_MINUTE, momentValide, montageDu
 import { PHRASES_POTES, fenetreDesPotes, potesOuverts, potesVus, type PotesVus } from "./potes-duel";
 import { PHRASES_DUEL_DISTANCE, QUESTION_DUEL, dureeReponseMs, texteDeQuestion } from "./duel-distance";
 import { figurineVivante } from "./expressions-figurine-serveur";
+import { noterTraversee } from "./portrait-traces-serveur";
 import type { FigurineVivante } from "./expressions-figurine";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Qui = { q: string; h: string; prenom: string; figurine: string | null };
 type VideoDuel = { id: string; titre: string; theme: string; duree: number };
 type DuelGarde = DuelEclair & { ha: string; hb: string | null };
-type MesDuels = { l?: { id: string; m: MaisonSalons; video: string; titre: string; role: "a" | "b"; le: number }[] };
+export type MesDuels = { l?: { id: string; m: MaisonSalons; video: string; titre: string; role: "a" | "b"; le: number }[] };
 
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 const GARDES_MS = 30_000;
 const dossier = (m: MaisonSalons, video: string) => `decouvrir/duels/${m}/${video}`;
 const cleMemoire = (m: MaisonSalons, video: string) => `duels:${m}:${video}`;
-const cheminMes = (h: string) => `${h}/duels.json`;
+export const cheminMes = (h: string) => `${h}/duels.json`;
 const nouvelId = () => [...randomBytes(12)].map((o) => "abcdefghijklmnopqrstuvwxyz0123456789"[o % 36]).join("");
 
 async function duelsDeLaVideoGardes(supabase: Supabase, m: MaisonSalons, video: string): Promise<DuelGarde[]> {
@@ -95,7 +96,7 @@ async function duelsDeLaVideoGardes(supabase: Supabase, m: MaisonSalons, video: 
   });
 }
 
-async function lireDuel(supabase: Supabase, m: MaisonSalons, video: string, id: unknown): Promise<DuelGarde | null> {
+export async function lireDuel(supabase: Supabase, m: MaisonSalons, video: string, id: unknown): Promise<DuelGarde | null> {
   if (!idDuelValide(id)) return null;
   const d = (await lireJson<DuelGarde>(supabase, `${dossier(m, video)}/${id}.json`).catch(() => ({}))) as Partial<DuelGarde>;
   return idDuelValide(d.id) && d.a?.q && Array.isArray(d.tours) ? (d as DuelGarde) : null;
@@ -126,6 +127,7 @@ const vu = (d: DuelEclair, q: string, monC: 1 | 2 | null, maintenant: number): D
   return {
     id: d.id,
     video: d.video,
+    ...(d.titre ? { titre: d.titre } : {}),
     t: d.t,
     question: d.question,
     camps: d.camps,
@@ -640,6 +642,9 @@ export async function bougerDansLaSalle(
       if (dOu) {
         place.de = dOu;
         place.passe = maintenant;
+        // (✨ le portrait de la figurine : vers qui j'ai changé de tribune — dans mon fichier à moi, sans attendre)
+        const vers = p.cote === "a" ? d.a : d.b;
+        if (vers) void noterTraversee(supabase, moi.h, { q: vers.q, prenom: vers.prenom, figurine: vers.figurine }, maintenant);
       } else {
         delete place.de;
         delete place.passe;

@@ -44,13 +44,92 @@ le code**, une PR par lot, fusion en squash dès la CI verte.
 | L1 | **Le fil et sa salle** : la salle visible autour de la vidéo, les figurines assises ; celle qui réagit grandit (les grands moments) ; les autres réagissent à sa réaction ; qui est dans la salle, « 🛋️ Entrer ». **Fait le 5 décembre** (maquette https://claude.ai/artifact/8ZYGnbxUNQdaFqxc9nqe9c ; `fil-videos.md`, section 21) : les autres se tournent vers celui qui réagit, sans prendre d'émotion qu'ils n'ont pas eue | R1 |
 | L2 | **Le duel en direct dans le salon** (décision 2) ; le duel éclair reste pour le différé, sa scène refaite sur le même modèle. **Le duel en direct est fait le 5 décembre** (maquette https://claude.ai/artifact/G6J9zVXWpPCS1GF5DMu84n ; `fil-videos.md`, section 22) : 20 s pour accepter, un tour chacun de 30 s, 10 s de dernier mot, le verdict tout de suite. **La scène du duel éclair est refaite le 5 décembre** (maquette https://claude.ai/artifact/8VBYrfRnNkq1o7ditj8z26 ; `fil-videos.md`, section 23) : dans la salle, les tours rejoués comme une émission, 20 h et 21 h gardés | R3 |
 | L3 | **L'épisode des meilleurs moments** (décision 3), le partage, « Et tes potes ? » (décision 4). Maquette validée le 5 décembre (https://claude.ai/artifact/EJLjg6fvJLfgCxpFR7qBx1). **Les meilleurs moments sont faits le 5 décembre** (`fil-videos.md`, section 24) : les phrases du débat (horodatées par la transcription), ce que la salle a fait à chacune (🚶, ❤️, à la seconde du tour regardé), les trois gardées, au moins une de chaque joueur, coupées entre deux phrases ; la fabrication montrée une fois. **« Et tes potes ? » est fait le 5 décembre** (`fil-videos.md`, section 25) : le second verdict des potes, sans compte, par le lien, 24 h après le verdict de la salle ; un vote par téléphone, pas les joueurs ; le compteur aux deux joueurs seulement. **La rangée « Réagis » pour la salle pendant les tours est faite le 5 décembre** (maquette https://claude.ai/artifact/DGNqymG9Z37NsmGGTjdgVN ; `fil-videos.md`, section 26) : les 😂 comptent dans les moments | R4 |
-| L4 | **Le baromètre ClikMe** dans « Mes groupes » (décision 5) : la chaleur (quels gestes la font monter, son refroidissement sans interaction, la réciprocité), l'écran | Le pilier |
-| L5 | **La bande et son chat à cinq** (décision 6), 15-17 ans compris | Le pilier |
+| L4 | **Le baromètre ClikMe** dans « Mes groupes » (décision 5) : la chaleur (quels gestes la font monter, son refroidissement sans interaction, la réciprocité), l'écran. **Déroulé retenu le 5 décembre** (« La bande sort du brouillard », section 0.1 ; maquette https://claude.ai/artifact/Wy6hjyqGX2Hsjh5t3Qx7xz) | Le pilier |
+| L5 | **La bande et son chat à cinq** (décision 6), 15-17 ans compris. **Déroulé retenu le 5 décembre** (section 0.1 : l'accord de chacun, le salon de la bande avec son historique repliable) | Le pilier |
 | L6 | **Le générique de la bande** (décision 7). **Fait le 5 décembre** (maquette https://claude.ai/artifact/8rKNkCj6y3HuLZPBF3Prob ; `mes-groupes.md`, « L6, le générique de la bande, dans le code ») : il se joue tout seul à la première entrée dans le salon, puis à la demande ; ceux qui ont dit oui, dans l'ordre de leur oui, « TOI » en dernier, puis « LA BANDE » ; celui qui arrive plus tard a son entrée seule chez les autres ; une étiquette changée compte au prochain ; sans musique | — |
 | L7 | **« En vrai »** (décision 8) | Le pilier |
 
 Ensuite : les camps (R2), Mes moments forts (R5), les passions (R6), 🎭 Figurines (R7), la chaîne (2.9), la partie 1 (4.4),
-puis la phase 4 (le théâtre de 21 h, suivre, le portrait de la figurine, la correction de l'écrit) et la phase 5.
+puis la phase 4 (le portrait de la figurine, la correction de l'écrit). Le reste (le théâtre de 21 h, « ＋ Suivre », l'ancienne
+phase 5) attend qu'il y ait du monde : décidé par le propriétaire le 6 décembre 2026, section 4, ligne « 5. Plus tard ».
+
+
+### 0.1 Mes groupes : la bande sort du brouillard (lots L4 et L5, déroulé retenu le 5 décembre 2026)
+
+La maquette : https://claude.ai/artifact/Wy6hjyqGX2Hsjh5t3Qx7xz (le baromètre jouable, ses quatre temps côte à côte, la
+proposition de la bande, le salon de la bande). Le propriétaire proposait deux pistes : des figurines méconnaissables qui
+deviennent peu à peu reconnaissables, ou un baromètre de chaleur par figurine. **Les deux sont réunies : c'est la chaleur
+qui révèle les visages.** Elle reprend l'esprit de l'étape « À force de réagir » de la bienvenue en 40 s (les figurines
+lointaines floues qui pulsent, les quatre qui grossissent, Elodie au centre). Elle se valide encore écran par écran avant le
+code, comme chaque lot.
+
+**L'écran, en haut de « Mes groupes »** (au-dessus des rangées de `mes-groupes.md`, que moi seul vois) : « 🌡️ Ton baromètre
+ClikMe », « Ta bande se dessine, en secret ». Ma figurine au centre, avec son anneau rose qui respire ; autour, la foule de
+toutes les figurines croisées dans les salons, floues, qui pulsent ; à côté de moi, **quatre places vides marquées « ? »**.
+Chaque figurine passe par quatre niveaux, montrés seulement par l'image :
+
+| Niveau | Ce qu'on voit | Ce qui l'amène |
+| --- | --- | --- |
+| Le brouillard | Une petite tête floue, grise, dans la foule. On ne sait pas qui c'est | Croisée dans un salon |
+| Elle s'approche | Elle quitte la foule, grandit un peu, reste méconnaissable, un liseré orange | Les premiers gestes partagés |
+| « Qui est-ce ? » | Elle prend une des quatre places ; son visage se devine (un léger flou), « Qui est-ce ? » sous elle, un rayon tiède vers moi | Ça chauffe |
+| Brûlant | Le flou tombe : son visage net, son prénom, une petite flamme, un rayon rouge qui brûle | Le lien est brûlant |
+
+Les trois états en mots de la décision 5 restent sur la pastille en haut à droite (❄️ Ça démarre, 🔥 Ça chauffe, 🔥🔥
+Brûlant !) et le fond de l'écran passe du froid (bleu nuit) au brûlant (rouge). En haut de l'arène, une pastille dit le
+dernier geste qui a chauffé : **sans prénom tant que la figurine est floue** (« 😂 Une figurine a ri au même moment que toi »),
+avec son prénom une fois révélée (« ⚔️ Ton duel avec Fabiano »). Sous l'arène, « Ce qui a chauffé cette semaine » (deux lignes,
+les mêmes règles) ; au tout début, « Ce qui fait chauffer » (rire à la même seconde, lancer ou accepter un duel). Le bouton
+du dessous change avec le temps, pour donner envie d'y retourner : « ▶ Réagir aux vidéos du jour », « ▶ Qui est-ce ? Va
+réagir », « ▶ Encore deux à découvrir ». **Jamais de chiffre ni de jauge** : les quatre places se voient, elles ne se
+comptent pas. **Jamais personne de « froid »** : celui avec qui ça refroidit retourne doucement dans la foule, sans message,
+et dans le brouillard on ne sait pas qui c'est.
+
+**Quand les quatre places sont brûlantes** : les rayons brûlent, un grand anneau rouge et son onde, le fond rougit, et la
+carte « 🔥 Ta bande » (les cinq têtes, « Fabiano, Aurélia, Kilian, Teddy », « Voir ») remplace la liste ; le bouton devient
+« 🔥 Découvrir ta bande ».
+
+**La proposition, à chacun** (décision 6) : une notification de ClikMe, « 🔥 Ta bande de cinq · À force de réagir ensemble,
+vous vous êtes trouvés », puis l'écran « 🔥 Ta bande » : les cinq têtes (la mienne au centre), chacune avec sa pastille
+(✓ a dit oui, … pas encore) ; le néon de la passion commune (« 😂 HUMOUR · votre passion commune ») ; ce qu'on a partagé
+avec chacun (« ⚔️ Ton duel avec Fabiano », « 😂 Des fous rires avec Teddy », « 🎬 Un épisode avec Kilian », « ❤️ Aurélia a
+soutenu ton avis ») ; « Chacun dit oui de son côté. Le chat ne s'ouvre qu'entre ceux qui disent oui, et tu peux quitter la
+bande quand tu veux. » ; « ✓ J'en suis » et « Pas maintenant ». Après le oui : **mon étiquette pour le générique**, choisie
+par moi dans notre liste (« Le blagueur », « Toujours cash », « Le fou rire », « A toujours raison 😏 », « La nouvelle de la
+bande », « Mon prénom seul » ; décision 7), « ✓ Fabiano et Kilian sont déjà dans le salon. On attend Aurélia et Teddy. », et
+« 💬 Ouvrir le salon de la bande ».
+
+**Le salon de la bande** (« 🔥 Ta bande · votre salon », le salon du duo élargi à cinq, `salon-du-duo.md`). On y entre par la
+carte « 🔥 Ta bande » de Mes groupes et par l'onglet Messages, où la bande est une conversation comme les autres. L'écran a
+deux parties (décidé par le propriétaire le 5 décembre : « si une figurine arrive une heure après, il faut bien qu'elle voie
+ce qui s'est dit ») :
+- **en haut, le salon** : les cinq figurines assises ; celles qui sont là en ce moment en couleur, les absentes pâles (l'en-tête
+  le dit : « Fabiano et Aurélia sont là ») ; **les bulles au-dessus des têtes pour ce qui se dit en direct** (le dernier écrit,
+  un geste qui s'envole) ;
+- **en dessous, tout l'historique**, qu'on fait défiler : chaque message avec la tête, le prénom et l'heure ; les écrits, et
+  aussi tout le reste, rangé dans la conversation : la vidéo d'une figurine avec sa voix (« « Café samedi ? ☕ » · 🎭 sa
+  figurine, sa voix », qu'on rejoue), un geste, un mème. Pour qui arrive plus tard : un bandeau en haut (« ☕ Pendant ton
+  absence, la bande organise un café ») et un repère **« Nouveau depuis ton passage »** là où il s'était arrêté ;
+- **les messages se replient** (décidé le même jour : « pour voir la scène complète ») : une barre « 💬 Les messages · ▾
+  Replier » ; repliés, le salon prend tout l'écran, les figurines grandissent, la dernière vidéo et le dernier mème
+  s'affichent aux murs, et la barre garde le dernier message (« 💬 Fabiano · 16 h c'est parfait 👌 · ▴ Déplier ») ;
+- en bas, toujours : les outils (🎙 Talkie, 🎭 Vidéo, 🙌 Geste, 🖼️ Mème, 📺 Télé) et « Écris à ta bande… » ; « ⋯ » pour
+  quitter la bande ou signaler. L'écrit est relu comme partout ; pour les 15-17 ans, une bande entre 15-17 ans seulement.
+
+**L'algorithme des potes potentiels (une esquisse, à préciser au lot L4 ; rien de tout cela ne s'affiche en chiffres)** :
+- **les candidats** : les figurines croisées dans les mêmes salons et sur les mêmes vidéos, dans la même maison (adultes
+  entre eux, 15-17 ans entre eux) ; jamais quelqu'un que j'ai bloqué ou signalé, ni qui m'a bloqué ;
+- **la chaleur d'une paire monte avec les gestes faits ensemble**, du plus fort au plus faible : un duel l'un contre l'autre
+  ou côte à côte ; un épisode commun ; une réponse en vidéo ; un soutien ❤️ ; un rire ou une réaction à la même seconde ;
+  le même camp sur une vidéo. Les gestes des deux côtés comptent plus qu'un geste d'un seul (la réciprocité) ;
+- **elle refroidit** un peu chaque jour sans geste commun (la vitesse se règle aux essais) ;
+- **les quatre places** : les quatre liens les plus chauds ; à chaleur égale, celui qui partage une passion avec moi ;
+- **une bande** : quatre personnes brûlantes avec moi **des deux côtés**, qui chauffent aussi entre elles (chaque paire au
+  moins « 🔥 Ça chauffe »), autour d'une passion commune. La même bande est alors proposée aux cinq.
+
+**À trancher au moment du lot** : peut-on être dans plusieurs bandes ; si l'un dit « Pas maintenant », la bande s'ouvre-t-elle
+à quatre, et sa place se rouvre-t-elle dans le baromètre de chacun ; ce que devient le baromètre une fois la bande formée (une
+nouvelle série de places, ou la bande qui reste au centre).
 
 ## 1. La promesse et ses quatre règles
 
@@ -108,14 +187,20 @@ leur figurine, et ceux qui reviennent le lendemain.
   Sans réponse, on glisse simplement à la vidéo suivante.
 - **Chaque thème a ses camps, écrits d'avance par nous (jamais par une IA)** :
 
+Revu le 5 décembre 2026 avec Marius (lot R2) : **la question porte sur la vidéo, chaque camp est « ma réaction »**.
+On ne connaît pas le contenu de la vidéo : jamais « Il y avait penalty ? » ni « Tu es d'accord ? ». La table fait foi
+dans `CAMPS` (`src/lib/direct/camps.ts`) :
+
 | Thème | Question | Camp 1 | Camp 2 |
 | --- | --- | --- | --- |
-| Humour | Ça t'a fait rire ? | 😂 Ça m'a fait rire | 😐 Pas drôle |
-| Société | Tu es d'accord avec lui ? | 👍 Totalement d'accord | 👎 Pas d'accord |
-| Télé-réalité | Elle a eu raison ? | 👑 Elle a eu raison | 🙄 Elle abuse |
-| Sport | Il y a faute ? | 🟥 Faute | ✅ Pas faute |
-| Musique | Ce son ? | 🔥 Énorme | 🗑️ Surcoté |
-| Animaux | Ce chat ? | 😂 Trop drôle | 😠 Ça va trop loin |
+| Humour | Ça t'a fait rire ? | 😂 J'ai ri | 😐 Pas drôle |
+| Foot, sport | Énorme ou surcoté ? | 🔥 Énorme | 🥱 Surcoté |
+| Télé-réalité, influenceurs | Tu valides ou ça abuse ? | 👑 Je valide | 🙄 Ça abuse |
+| Musique | Ce son, tu le remets ? | 🔁 Je le remets | ⏭️ Je zappe |
+| Société | Ça te parle ? | 🙋 Ça me parle | 🙅 Pas du tout |
+| Animaux | Ça t'a fait craquer ? | 🥰 J'ai craqué | 😐 Bof |
+| Sciences | Tu y crois ? | 🤯 J'y crois | 🤨 J'y crois pas |
+| Mode | Ce look, tu le portes ? | 😍 Je le porte | 🙅 Jamais |
 | Cuisine | Tu goûtes ? | 😋 Direct | 🤢 Jamais |
 
 - Chaque vidéo du jour reçoit son thème à la sélection de la nuit ; le propriétaire peut affiner la question à la main
@@ -182,10 +267,18 @@ Presque tout reste ; Ma maison gagne une étagère d'épisodes.
 | Ma figurine assise au centre, « ✨ Ma figurine » | Restent ; la pancarte sert aussi d'arme en duel |
 | L'étagère (ce qu'on garde) | « ⭐ Mes moments forts » : moments et épisodes |
 | L'humeur du jour, l'auréole de série, le cœur-souvenir | Restent |
-| Les visites (👋 coucou, 🚪 frapper) | Restent ; s'y ajoute ＋ Suivre (jamais un adulte qui suit un 15-17 ans) |
+| Les visites (👋 coucou, 🚪 frapper) | Restent ; ＋ Suivre (jamais un adulte qui suit un 15-17 ans) attend qu'il y ait du monde (décidé le 6 décembre 2026, phase « Plus tard ») |
 | « Mes défis » (les jeux du salon) | « Mes duels » |
 | « Pendant ton absence », la cloche 🛎️ | Restent ; le récit devient le portrait |
 | La tuile Autour | En pause (rien n'est effacé) |
+
+**Fait le 6 décembre 2026** (validé par le propriétaire le même jour) : « Mes duels » remplace « 🎯 Mes défis » sous les
+tuiles, à moi seul — mes duels en cours, le direct d'abord, puis ceux que je dois jouer (« Léa te défie, jusqu'à 20 h » ·
+« Relever le défi »), ceux qui attendent l'autre, et ceux qui attendent le vote de 21 h ; un toucher ouvre la scène du
+duel. Après le verdict, il quitte la liste : c'est un épisode, sur l'étagère. Les points des jeux du salon se comptent
+toujours (`mes-defis.tsx` reste, sans être montré). La tuile 📍 Autour est en pause (`TUILE_AUTOUR` dans
+`maison-catalogue.tsx`) : l'écran et l'adresse `#autour` restent. `mes-duels.ts`, `mes-duels-serveur.ts`,
+`GET /api/direct/fil-videos?mes-duels=1`, `scripts/verifier-mes-duels.mjs`.
 
 Les épisodes avec les mêmes personnes se rangent ensemble, privés par défaut (« Léa et Hugo · 3 épisodes · 🔒 vous deux »).
 Les conversations privées (famille, couple) ne deviennent pas des épisodes pour l'instant.
@@ -199,6 +292,10 @@ Les conversations privées (famille, couple) ne deviennent pas des épisodes pou
 - **Jamais de voix de synthèse** : des bulles ; les seules voix sont les vraies voix des participants, s'ils l'ont permis.
 - Privé ; « Ça ne me ressemble pas » ; partage seulement avec l'accord de ceux qui y apparaissent, signé « raconté par ta
   figurine ».
+- **Fait le 6 décembre 2026** (maquette validée https://claude.ai/artifact/DGZKeu7dtqX1Yp67hY2x99 ; `ma-figurine.md`,
+  section 8) : chez moi, toucher ma figurine la fait parler (le bouton « ✨ Ma figurine » ouvre mon double) ; six sortes de
+  phrases (traversées, fous rires, épisode, duels, gestes, camps) ; « 🙅 Ça ne me ressemble pas » ; partager une phrase
+  sans personne d'autre. Plus tard : partager avec l'accord de qui y apparaît.
 
 ### 2.11 Le partage et l'amie qui arrive
 
@@ -216,6 +313,8 @@ Les conversations privées (famille, couple) ne deviennent pas des épisodes pou
 - Les 5 niveaux, la détection de talents, les 8 distinctions (remplacés par les 3 mentions).
 - Les compteurs publics (de ❤️, de votes). (Le compteur des votes des potes, vu des seuls joueurs, n'en est pas un : section 0, décision 4.)
 - L'IA arbitre (« qui a la position la mieux étayée »). Plus tard peut-être : « Ce qui reste à discuter », neutre.
+- (Revu le 6 décembre 2026 : `potes-ia.md`. Dans la bande seulement, quatre potes IA, toujours marqués, ont un avis et
+  servent d'adversaires d'entraînement ; la salle du fil et les salons ouverts ne changent pas.)
 - Les compagnons qui débattent ou prennent l'autre camp (une fausse réponse). Les compagnons (4 personnages à part,
   Pablito reste le guide) remplissent la salle sans compter, et passent plus tard.
 - Les questions du public pendant un duel en direct (modération des mineurs) : repoussé.
@@ -231,8 +330,8 @@ Chaque phase ne commence que quand la précédente tient en production. Une PR p
 | 1. Tout le monde a un avis | Les 40 vidéos du jour ; la frise sur la barre de lecture et le bandeau ; la pancarte plantée à la seconde ; l'écran des camps à la fin de la vidéo, les camps par thème | On voit de vrais moments qui divisent sur les vidéos du jour |
 | 2. Le duel éclair | Proposer l'adversaire, le défi ouvert, la fiche ; la scène, les trois armes ; la relecture ; la salle qui traverse, les ❤️ à un joueur, le vote à 21 h, les mentions | Des duels se jouent jusqu'au bout sans aide |
 | 3. Le faire voir | L'épisode de 45 s, l'étagère « mes moments forts », la chaîne ; l'accord de partage, la vidéo verticale, le lien qui mène au duel, l'accueil sans compte ; **la nouvelle démo de la bienvenue** (la PR #380 est refaite à ce moment-là ; depuis le 5 décembre, elle montre la cible, section 0) | Des gens arrivent par un lien de duel et créent leur figurine |
-| 4. Le spectacle | Le théâtre de 21 h avec une place réservée aux nouvelles voix (part à fixer avec le propriétaire) ; le duel en direct (avancé au lot L2 le 5 décembre, section 0) ; suivre ; le portrait de la figurine ; la correction de l'écrit | Le théâtre se remplit chaque soir |
-| 5. Plus tard | Les compagnons, le duel de la semaine, « Mes camps », les séries plus riches, les récits du mois | À revoir à ce moment-là |
+| 4. Le portrait et l'écrit | Le portrait de la figurine (2.10) ; la correction de l'écrit (sur demande, l'utilisateur valide, jamais la voix : section 3). Décidé le 6 décembre 2026 : la phase 4 ne garde que ces deux lots ; le duel en direct est déjà fait (lot L2, section 0) | Le portrait et la correction de l'écrit sont dans l'appli |
+| 5. Plus tard, quand il y aura du monde | Décidé le 6 décembre 2026 : ce qui a besoin de beaucoup de monde attend. Le théâtre de 21 h avec une place réservée aux nouvelles voix (part à fixer avec le propriétaire) ; « ＋ Suivre » sur la chaîne (2.9) ; le duel de la semaine ; « Mes camps » enrichi ; les séries plus riches ; les récits du mois et la figurine qui raconte. (Les compagnons n'y sont plus : ils sont faits, section 4.4) | À revoir quand il y aura du monde |
 
 Réglages décidés : réactions gardées 90 jours, duels un an.
 
@@ -510,12 +609,12 @@ avant le code, sur le modèle de la démo et de la direction artistique ci-dessu
 | Lot | Écran (fichiers d'aujourd'hui) | Ce qui change | État |
 | --- | --- | --- | --- |
 | R1 | La vidéo du fil et sa salle (`fil-videos.tsx`, la salle du fil) | La salle visible autour de la vidéo, figurines assises ; celle qui réagit grandit avec sa pancarte ; les autres réagissent à sa réaction ; « qui a ri avec toi, à la même seconde » | à faire |
-| R2 | « Ça t'a fait rire ? », les camps (`CampEnPartant`, `camps.ts`) | Les deux avis en grand, chacun sa phrase ; la salle tombe dans les camps, tête par tête ; « ⚔️ Lancer « Qui a raison ? » » mis en avant | à faire |
-| R3 | La scène « Qui a raison ? » (`duel-eclair.tsx`, `SceneDuel`) | Face à face en grand ; celui qui parle s'avance (onde, transcription synchronisée), celui qui écoute réagit ; la salle présente tout du long (arrivées, traversées, ❤️) ; soutenir, ❤️, réagir, poser une question, demander la parole compris d'un coup d'œil | fait : la scène refaite (L2, `duel-distance.tsx`), « Réagis » ; maquette R3 validée le 6 décembre (https://claude.ai/artifact/NHRazBCj4k2QjP7NNHBP6u) ; **celui qui écoute réagit, « ✋ Répondre à … » et « ❓ Une question » (la réponse du joueur rejouée après les tours) faits le 6 décembre** (`fil-videos.md`, section 27) |
+| R2 | « Ça t'a fait rire ? », les camps (`CampEnPartant`, `camps.ts`) | Les deux avis en grand, chacun sa phrase ; la salle tombe dans les camps, tête par tête ; « ⚔️ Lancer « Qui a raison ? » » mis en avant | fait (`ecran-camps.tsx` : plein écran, un avis par camp, proche d'abord, sa vraie phrase sinon pas de bulle ; deux tribunes ; « Encore dans la salle » ; la carte du duel avec les têtes de l'autre camp) |
+| R3 | La scène « Qui a raison ? » (`duel-eclair.tsx`, `SceneDuel`) | Face à face en grand ; celui qui parle s'avance (onde, transcription synchronisée), celui qui écoute réagit ; la salle présente tout du long (arrivées, traversées, ❤️) ; soutenir, ❤️, réagir, poser une question, demander la parole compris d'un coup d'œil | à faire |
 | R4 | L'épisode (`episode-duel.tsx`, `EpisodeDuel`) | Une couverture (les deux figurines, le sujet, « ▶ Revoir ») ; le public qui a participé ; les trois mentions une à une ; revoir, la scène, partager, donner son avis ; le partage dit pourquoi : les amis tranchent sans compte | à faire |
 | R5 | Mes moments forts (`MesMomentsForts`, `.mf-*`) | Une bibliothèque éditoriale : couvertures, titres, participants, confidentialité, lecture directe ; catégories jamais vides ; séries partagées ; la figurine narratrice en « Bientôt » | à faire |
 | R6 | L'arrivée : les passions (`ta-figurine-choisit.tsx`, `tes-passions.tsx`) | Le choix des thèmes vivant (la figurine réagit à chaque choix), dans l'esprit de l'écran des passions de la démo | à faire |
-| R7 | 🎭 Figurines, « ＋ Créer » et le partage (`fil-figurines.md`) | Dire clairement qu'on se filme pour dire ce qu'on pense, l'envoyer à qui on veut, le poster dans 🎭 Figurines, le partager sur les autres réseaux | à faire |
+| R7 | 🎭 Figurines, « ＋ Créer » et le partage (`fil-figurines.md`) | Dire clairement qu'on se filme pour dire ce qu'on pense, l'envoyer à qui on veut, le poster dans 🎭 Figurines, le partager sur les autres réseaux | fait (`creer.ts`, `studio.tsx`, `fil-figurines.tsx` : la bulle de la première fois sous « ＋ Créer » ; les trois lignes à la première ouverture, puis « C'est parti » ; « Où tu l'envoies ? » — 🎭 Figurines, 🔥 ta bande (si elle est formée), ↗ ailleurs, cumulables — et le bouton qui dit où elle part. Pas encore : l'envoyer à un proche en particulier, les vidéos des proches s'arrêtent à 30 s) |
 
 **Ce qui reste, phase par phase** (le 4 décembre au soir) :
 - Phase 0 (stabiliser) : faite (S1 à S7, #382 à #404). À vérifier par le propriétaire : les migrations appliquées
@@ -526,10 +625,40 @@ avant le code, sur le modèle de la démo et de la direction artistique ci-dessu
 - La partie 1 du 1er décembre (4.4) : les compagnons, le fil de lumière et le penchement (L1), la respiration de la salle,
   la cartouche du moment et « 🔥 Tu as réagi à un passage qui divise » à la fin (6 décembre), la courbe d'émotions et
   l'ambiance autour des fauteuils (7 décembre) sont faits ; reste « ⭐ Chaînes de la semaine » (dans le fil).
+- La partie 1 du 1er décembre (4.4) : les compagnons sont faits ; restent le fil de lumière entre deux réactions, la
+  respiration de la salle, « 🔥 Tu as réagi à un passage qui divise », la cartouche du moment, la courbe d'émotions, le
+  penchement vers l'autre, « ⭐ Chaînes de la semaine ».
 - Phase 4 (le spectacle) : tout reste : le théâtre de 21 h et sa place pour les nouvelles voix, le duel en direct, suivre,
-  le portrait de la figurine (2.10), la correction de l'écrit.
+  le portrait de la figurine (2.10), la correction de l'écrit (dans le salon : 4.7).
 - Phase 5 (plus tard) : le duel de la semaine, « Mes camps » enrichi, les séries plus riches, les récits du mois, la figurine
   qui raconte.
+- Phase 4 (redécidée le 6 décembre 2026) : le portrait de la figurine (2.10) et la correction de l'écrit, rien d'autre. Le
+  duel en direct est fait (lot L2).
+- Plus tard, quand il y aura du monde (décidé le 6 décembre 2026) : le théâtre de 21 h et sa place pour les nouvelles voix,
+  « ＋ Suivre », le duel de la semaine, « Mes camps » enrichi, les séries plus riches, les récits du mois, la figurine qui
+  raconte.
+- La partie 1 du 1er décembre (4.4) : les compagnons, le fil de lumière et le penchement (L1), la respiration de la salle,
+  la cartouche du moment et « 🔥 Tu as réagi à un passage qui divise » à la fin (6 décembre), la courbe d'émotions et
+  l'ambiance autour des fauteuils (7 décembre) sont faits ; reste « ⭐ Chaînes de la semaine » (dans le fil).
+
+### 4.7 Phase 4 : la correction de l'écrit (maquette validée le 6 décembre 2026, https://claude.ai/artifact/56FWsN9Ag8bNdcygxkwvA7)
+
+Décidé avec la maquette : le bouton s'appelle « ✏️ Corriger », 30 relectures par personne et par jour, et **seulement dans
+le salon du duo** pour commencer (le propriétaire, le 6 décembre : « seulement le salon » ; le fil, les discussions, les
+duels et Mes groupes viendront plus tard s'il le demande).
+
+- Le crayon paraît au-dessus du champ, à droite, dès deux mots tapés ; rien ne se corrige tout seul.
+- « Je relis… », puis la carte : les mots corrigés en vert ; un toucher remet le sien (ambre) ; « Garder mes mots » ou
+  « ✓ Prendre » (le texte va dans le champ, on envoie soi-même). Aucune trace sur le message, le texte n'est gardé nulle part.
+- Les fautes seulement : l'argot, les émojis, les liens, les majuscules voulues restent. **La garde** (`correctionAcceptable`) :
+  chaque passage corrigé fait trois mots au plus, garde ses lettres à deux près (ou 40 % du mot), aucun mot ajouté ni retiré
+  (sauf de la ponctuation), les émojis et les liens à l'identique, la limite du champ ; sinon « Je n'y touche pas : c'est toi
+  qui sais ». (La maquette disait « plus d'un mot sur trois » : la phrase même de la maquette, quatre fautes sur dix mots,
+  aurait été refusée ; la garde porte donc sur chaque mot, pas sur la part.)
+- `correction.ts` (les règles, `scripts/verifier-correction.mjs`), `correction-serveur.ts` (le petit modèle de texte,
+  `OPENAI_CORRECTION_*` sinon `OPENAI_MEME_*` ; le compteur `<habitant>/correction-jour.json`), l'action `corriger` de
+  `/api/direct/proches`, `src/app/salon/corriger.tsx`, l'essai `scripts/navigateur/salon-correction.mjs`. Le frein :
+  `CLIKME_CORRECTION=0`. Sans migration.
 
 ## 5. Les risques
 

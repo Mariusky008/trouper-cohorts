@@ -10,6 +10,8 @@
  * on ne la suit plus. « Écris un nom » : son nom, son @nom ou le lien de sa chaîne. « Passer » est toujours là.
  */
 import { useEffect, useState } from "react";
+import type { ExpressionFigurine } from "@/lib/direct/expressions-figurine";
+import { FigurineQuiReagit, useMaVivante } from "./figurine-qui-reagit";
 import { FAMILLES, PERSONNALITES, PHRASES_EQUIPES as P, SPORTS, SPORTS_MAX, STYLES, artistesPour, initiales, sportDe, type FamilleIdoles, type Idole } from "@/lib/direct/mes-equipes";
 import type { ChaineSuivie } from "@/lib/direct/chaines";
 
@@ -84,8 +86,12 @@ export function TesEquipes({ figurine: donnee, onFini }: { figurine?: string | n
     };
   }, []);
 
-  const dire = (mot: string) => {
+  // (✨ lot R6 : sa vraie figurine change de tête avec ce qu'elle dit)
+  const [tete, setTete] = useState<ExpressionFigurine | null>("sourire");
+  const vivante = useMaVivante();
+  const dire = (mot: string, e: ExpressionFigurine | null = "sourire") => {
     setDit(mot);
+    setTete(e);
     setSaut((n) => n + 1);
   };
 
@@ -93,7 +99,7 @@ export function TesEquipes({ figurine: donnee, onFini }: { figurine?: string | n
     if (sports.includes(cle)) return setSports((l) => l.filter((x) => x !== cle));
     if (sports.length >= SPORTS_MAX) return;
     setSports((l) => [...l, cle]);
-    dire(P.reactionSport(sportDe(cle)?.nom ?? cle));
+    dire(P.reactionSport(sportDe(cle)?.nom ?? cle), "surprise");
   };
 
   const suivie = (chaine: string) => suivies.some((c) => c.id === chaine);
@@ -107,7 +113,7 @@ export function TesEquipes({ figurine: donnee, onFini }: { figurine?: string | n
       });
       if (r.ok) {
         setSuivies(r.j.chaines ?? suivies.filter((c) => c.id !== i.chaine));
-        dire(P.reactionRetire);
+        dire(P.reactionRetire, "bof");
       } else dire(r.j.error || P.erreur);
     } else {
       const r = await poster(CHAINES, { action: "suivre", lien: i.chaine });
@@ -142,7 +148,7 @@ export function TesEquipes({ figurine: donnee, onFini }: { figurine?: string | n
   const basculerStyle = (s: string) => {
     if (styles.includes(s)) return setStyles((l) => l.filter((x) => x !== s));
     setStyles((l) => [...l, s]);
-    dire(P.reactionStyle(s));
+    dire(P.reactionStyle(s), "rire");
   };
 
   const valider = async () => {
@@ -179,9 +185,13 @@ export function TesEquipes({ figurine: donnee, onFini }: { figurine?: string | n
   return (
     <div className="teq" role="dialog" aria-modal="true" aria-label={P.titre} data-tes-equipes>
       <div className="teq-haut">
-        <div key={`f${saut}`} className={`teq-fig${saut ? " saute" : ""}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {figurine ? <img src={figurine} alt="" /> : null}
+        <div key={`f${saut}`} className={`teq-fig${saut ? " saute" : ""}${vivante ? " vivante" : ""}`} data-tete-figurine={vivante ? (tete ?? "neutre") : undefined}>
+          {vivante ? (
+            <FigurineQuiReagit vivante={vivante} image={figurine} e={tete} hauteur={150} />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            figurine && <img src={figurine} alt="" />
+          )}
         </div>
         <div className="teq-cote">
           <p key={`b${saut}`} className="teq-bulle" role="status" data-bulle>
@@ -310,7 +320,9 @@ const STYLES_TEQ = `
 .teq{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;background:radial-gradient(120% 50% at 50% 0%,#3a1830 0%,#1c1411 50%,#120c09 100%);color:#FFF4E6;font-family:var(--font-clikme),Poppins,system-ui,-apple-system,sans-serif}
 .teq-haut{flex:none;display:flex;align-items:flex-end;gap:10px;padding:calc(14px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));background:linear-gradient(#2a1424,rgba(28,20,17,.92));border-bottom:1px solid rgba(255,196,140,.12)}
 .teq-fig{flex:none;width:64px;height:64px;border-radius:50%;overflow:hidden;background:#3a1830;box-shadow:0 0 0 3px #FF2E9A}
-.teq-fig img{width:100%;height:auto;object-fit:cover;object-position:top;transform:scale(1.9);transform-origin:50% 8%}
+.teq-fig>img{width:100%;height:auto;object-fit:cover;object-position:top;transform:scale(1.9);transform-origin:50% 8%}
+.teq-fig.vivante{display:flex;justify-content:center}
+.teq-fig.vivante .fvv{flex:none;margin-top:4px}
 .teq-fig.saute{animation:teq-saut .5s ease-out both}
 .teq-cote{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 .teq-bulle{margin:0;padding:9px 12px;border-radius:16px 16px 16px 4px;background:#FFF4E6;color:#120c09;font-weight:800;font-size:13px;line-height:1.3;animation:teq-bulle .3s ease-out both}

@@ -145,6 +145,12 @@ const figurineChoisit = async (p, nom, complet = false) => {
   }
   await o.locator("[data-go]").click();
   ok(await attendre(p, async () => (await o.count()) === 0), `${nom} : ses thèmes rangés, l’écran s’en va`);
+  // (✨ lot R6 : en passant, cinq secondes « Ton fil, à ton goût », sa figurine au bord y réagit déjà)
+  ok(await attendre(p, async () => (await p.locator("[data-ton-fil]").count()) === 1, 3000) && /Ton fil, à ton goût/i.test(await p.locator("[data-ton-fil]").innerText().catch(() => "")), `${nom} : « Ton fil, à ton goût »`);
+  if (complet) {
+    await p.waitForTimeout(1200);
+    await p.screenshot({ path: `${D}/choisis-ta-piece-0c-ton-fil.png` });
+  }
   const passions = await p.evaluate(() => fetch("/api/direct/passions").then((r) => r.json()));
   ok((passions.passions ?? []).length === 3, `… ses trois passions gardées (${(passions.passions ?? []).join(", ")})`);
   // 🏅 « Tes camps »
@@ -307,7 +313,7 @@ const apresJoie = await humeurZ.innerText();
 ok(!apresJoie.includes("t’écrivent un mot") && apresJoie.includes("Quand tu auras des proches sur ClikMe"), "sans un seul proche : jamais « les figurines de tes proches t'écrivent un mot… »");
 await humeurZ.locator('button:has-text("C’est parti")').click();
 await attendre(z, async () => (await humeurZ.count()) === 0, 5000);
-ok(await attendre(z, async () => (await z.locator("#o-maison .mmc-gros-bouton").count()) === 4 && /Ma maison/.test(await z.locator("#o-maison .mmc-entete").innerText())), "installée : dans l'onglet, « Ma maison », la pièce en carte, les quatre grands boutons (📍 Autour, depuis « Mes groupes »)");
+ok(await attendre(z, async () => (await z.locator("#o-maison .mmc-gros-bouton").count()) === 3 && /Ma maison/.test(await z.locator("#o-maison .mmc-entete").innerText())), "installée : dans l'onglet, « Ma maison », la pièce en carte, les trois grands boutons (📍 Autour en pause depuis le 6 décembre)");
 const cadreZ = await z.locator("#o-maison .mmc-cadre").boundingBox();
 ok(cadreZ && cadreZ.height > 300 && cadreZ.width > 300, `… une vraie carte (${Math.round(cadreZ?.width)} × ${Math.round(cadreZ?.height)} pt)`);
 const navZ = await z.locator(".mc-nav").boundingBox();

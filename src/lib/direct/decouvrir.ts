@@ -145,6 +145,18 @@ export const PHRASES_FIGURINE_CHOISIT = {
   go: "On y va, ensemble",
   plusTard: "Plus tard",
   erreur: "Ça n’a pas marché : réessaie.",
+  // (✨ lot R6 : en y revenant — « Mes passions », « ✎ Tes passions » — le même écran, sans « Ta figurine est née »)
+  surRetour: "Tes passions",
+  bonjourRetour: (min: number, max: number) => `Tes passions du moment. Touche un rond pour en retirer une ; de ${min} à ${max}.`,
+  resteRetour: (n: number, min: number, max: number) => (n < min ? `${n} sur ${max} · encore ${min - n} au moins` : `${n} sur ${max}`),
+  trop5: (max: number) => `${max}, pas plus ! Touche un rond pour en retirer un.`,
+  garder: "C’est bon",
+  fermer: "Fermer",
+  reglages: "📺 Tes chaînes, ta passion à toi ›",
+  // (✨ lot R6 : en passant, cinq secondes, les vraies vidéos du jour de ses thèmes ; elle au bord y réagit déjà)
+  fil: "Ton fil, à ton goût",
+  filSous: "Les vidéos du jour de tes passions",
+  filReagit: ["MDR !!!", "QUOI ?!", "Bof…"] as readonly string[],
   reactions: {
     influ: "Les clashs d’influenceurs ? Je prends des notes.",
     foot: "Sport ! Tu me diras ton équipe.",

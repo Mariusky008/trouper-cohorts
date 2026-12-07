@@ -67,6 +67,7 @@ import { texteDuMessage, type Fil, type MemeFil, type MessageFil } from "@/lib/d
 import { PHRASES_VOCAL, formeDeVoix, niveauxDuVocal, niveauxEnTexte, tempsDit } from "@/lib/direct/vocal";
 import { STYLES_TALKIE, arreterLecture, debloquerSon, entendreEnDirect, installerTalkiesTable, lireVocal, prendreTalkie, rangerTalkie, secouerTalkieTable, vivreVoix, type TalkiesSurTable } from "./talkie";
 import { BoutonMicro, type FinMicro } from "./micro";
+import { CorrigerEcrit } from "./corriger";
 import type { VoixEnregistree } from "./feuille-meme";
 import { STYLES_MEME, arreterMeme, jouerMeme } from "./memes";
 import { STYLES_LUMIERE, installerLumiere, type LumiereSalon } from "./lumiere";
@@ -2191,6 +2192,15 @@ export function SalonDuDuo({ cle, onRetour, essai = false }: { cle: string; onRe
         </div>
       )}
 
+      {/* ✏️ (la correction de l'écrit, 6 décembre 2026) le crayon au-dessus du champ, seulement s'il le touche */}
+      <CorrigerEcrit
+        texte={texte}
+        ouvert={Boolean(fil?.corriger) && peutEcrire && !enregistre}
+        onPris={(t) => {
+          setTexte(t);
+          champ.current?.focus();
+        }}
+      />
       <form
         className={`sd-saisie${enregistre ? " enregistre" : ""}`}
         autoComplete="off"

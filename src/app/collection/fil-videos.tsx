@@ -30,7 +30,8 @@
  * - en haut, la surprise d'une visite et « Quoi de neuf ? » (`quoi-de-neuf.tsx`), au-dessus du filtre ;
  * - entre les vidéos (« Tout » seulement), les séances de ses proches et un rendez-vous de Mes groupes (`filAvecAutour`).
  */
-import { ADRESSE_CREER_VIDEO, FigurineDansLeFil, FinDesFigurines, STYLES_FIL_FIGURINES, SurLaFigurine, carteDeFigurine, chargerVideosFigurines, morceauxDeLaCarte, salleDeLaVideoFigurine } from "./fil-figurines";
+import { ADRESSE_CREER_VIDEO, BulleCreer, FigurineDansLeFil, FinDesFigurines, STYLES_FIL_FIGURINES, SurLaFigurine, carteDeFigurine, chargerVideosFigurines, morceauxDeLaCarte, salleDeLaVideoFigurine } from "./fil-figurines";
+import { CLES_CREER } from "@/lib/direct/creer";
 import { VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
 import type { VideoFigurine } from "@/lib/direct/videos-figurines";
 import { useRetourFerme } from "./retour";
@@ -105,7 +106,8 @@ import { HABITUES } from "@/lib/direct/habitues-salle";
 const HABITUES_K = HABITUES.map((h) => h.k);
 import type { ExpressionVisage } from "@/lib/direct/visage-essai";
 import { CAMP_EN_PARTANT, CAMPS_REGLES, PHRASES_CAMPS, finDeLaVideo, type CampsVus } from "@/lib/direct/camps";
-import { DuelsDuCamp, PropositionDuel } from "./duel-eclair";
+import { PropositionDuel } from "./duel-eclair";
+import { EcranCamps } from "./ecran-camps";
 import { CarteDuelsSalle, SceneDistance, duelsDeLaSalle } from "./duel-distance";
 import { CarteDebat } from "./episode-duel";
 import { PHRASES_DUEL, duelDuLien, type DuelVu, type SalleDuel } from "@/lib/direct/duel-eclair";
@@ -705,7 +707,13 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
           {/* 🎭 (lot F2 du fil des figurines) « ＋ Créer » (sa figurine d'abord), et « Figurines » à côté de « Tout »
               (seulement s'il y a des vidéos : jamais d'onglet vide) */}
           {!proche && aSaFigurine && (
-            <a className="fv-creer" href={ADRESSE_CREER_VIDEO} data-creer-video>
+            <a className="fv-creer" href={ADRESSE_CREER_VIDEO} data-creer-video onClick={() => {
+                try {
+                  window.localStorage.setItem(CLES_CREER.bulle, "1");
+                } catch {
+                  /* rien */
+                }
+              }}>
               ＋ Créer
             </a>
           )}
@@ -772,6 +780,8 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       )}
       <div ref={debut} aria-hidden="true" />
       {filtresDuFil()}
+      {/* ＋ (lot R7) la première fois, la bulle sous « ＋ Créer » */}
+      {fil && fil.themes.length > 0 && !proche && aSaFigurine && <BulleCreer />}
       {/* 🛋️ (lot F2b) l'onglet Figurines : chaque conversation est une carte du fil, avec toute sa salle */}
       {ongletFigurines && figurines && fil && (
         <>
@@ -2321,64 +2331,39 @@ function Carte({
         {(d?.frise || d?.pancartes?.length) && c.duree > 0 && (
           <FriseDuFil id={c.id} duree={c.duree} frise={d.frise ?? null} pancartes={d.pancartes ?? []} avant={d.avant} onEclair={d.camps ? () => setEcranCamps(true) : undefined} sansBarre={ouverte && Boolean(d.frise)} />
         )}
-        {ecranCamps && d?.camps && (
-          <div className="fv-camps" data-camps={d.camps.mien ?? 0}>
-            <p className="fv-camps-tete">
-              <b>{PHRASES_CAMPS.terminee}</b>
-              {d.frise?.fort && <span> · {PHRASES_CAMPS.divise(d.frise.fort.t)}</span>}
-            </p>
-            <p className="fv-camps-question" data-camps-question>
-              {d.camps.question}
-            </p>
-            <div className="fv-camps-cotes">
-              {d.camps.cotes.map((cote, i) => {
-                const n = (i + 1) as 1 | 2;
-                return (
-                  <button key={n} type="button" className={`fv-camp${d.camps?.mien === n ? " mien" : ""}`} data-camp={n} aria-pressed={d.camps?.mien === n} aria-label={PHRASES_CAMPS.choisir(cote.texte)} disabled={occupe} onClick={() => void choisirMonCamp(n)}>
-                    <span className="fv-camp-e">{cote.e}</span>
-                    <span className="fv-camp-texte">{cote.texte}</span>
-                    <span className="fv-camp-tetes" data-camp-tetes>
-                      {cote.qui.map((x) => (
-                        <span key={x.q} className={x.proche ? "proche" : x.moi ? "toi" : undefined} title={x.prenom}>
-                          <Tete src={x.figurine} prenom={x.prenom} />
-                        </span>
-                      ))}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            {d.camps.mien ? (
-              <>
-                <p className="fv-camps-rejoint" data-camps-rejoint>
-                  {PHRASES_CAMPS.rejoint}
-                </p>
-                {!invite && (
-                  <DuelsDuCamp
-                    duels={d.duels ?? []}
-                    onRegarder={(id) => {
-                      setEcranCamps(false);
-                      // (⚔️ lot L2 : un duel qui se joue en direct se regarde dans la salle)
-                      const x = d.duels?.find((y) => y.id === id);
-                      if (x?.direct && x.direct.etape !== "verdict") {
-                        setSceneFermee(null);
-                        suivreDuel(id);
-                        if (!ouverte) void basculer();
-                        return;
-                      }
-                      setDuelVue({ sorte: "scene", id });
-                    }}
-                    onLancer={() => setDuelVue({ sorte: "proposition" })}
-                  />
-                )}
-              </>
-            ) : (
-              !d.camps.cotes.some((x) => x.qui.length) && <p className="fv-camps-rejoint">{PHRASES_CAMPS.personne}</p>
-            )}
-            <button type="button" className="fv-camps-fermer" data-camps-fermer onClick={() => setEcranCamps(false)}>
-              {PHRASES_CAMPS.plusTard}
-            </button>
-          </div>
+        {/* ✨ (lot R2) « Ça t'a fait rire ? » : les deux avis en grand, les tribunes, le duel mis en avant (`ecran-camps.tsx`) */}
+        {/* (pas par-dessus la scène d’un duel : elle passe devant ; ni par-dessus la carte de la fin, « Hugo n’était pas
+            d’accord avec toi » : une chose à la fois — elle d’abord, puis les camps, sauf si « ⏪ Revoir » les a rangés) */}
+        {ecranCamps && d?.camps && !duelVue && !live?.duel && !carteFin && (
+          <EcranCamps
+            camps={d.camps}
+            fort={d.frise?.fort?.t ?? null}
+            pancartes={d.pancartes ?? []}
+            dansLaSalle={salle?.moi ? salle.dedans : []}
+            maCle={salle?.moi ? (salle.cle ?? null) : null}
+            moi={moi}
+            occupe={occupe}
+            invite={Boolean(invite)}
+            duels={d.duels ?? []}
+            onChoisir={(n) => void choisirMonCamp(n)}
+            onRegarder={(id) => {
+              setEcranCamps(false);
+              // (⚔️ lot L2 : un duel qui se joue en direct se regarde dans la salle)
+              const x = d.duels?.find((y) => y.id === id);
+              if (x?.direct && x.direct.etape !== "verdict") {
+                setSceneFermee(null);
+                suivreDuel(id);
+                if (!ouverte) void basculer();
+                return;
+              }
+              setDuelVue({ sorte: "scene", id });
+            }}
+            onLancer={() => {
+              setEcranCamps(false);
+              setDuelVue({ sorte: "proposition" });
+            }}
+            onFermer={() => setEcranCamps(false)}
+          />
         )}
         {levee && (
           <div key={levee.k} className={`fv-pancarte${levee.proche ? " proche" : ""}`} data-pancarte={levee.t}>
@@ -3959,22 +3944,7 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-habitue-role{color:#FBF3EA;opacity:.8}
 .fv-siege.habitue .fv-assise{filter:drop-shadow(0 0 5px rgba(245,181,61,.55))}
 .fv-frise-repere.touchable{pointer-events:auto;border:0;background:transparent;padding:6px;margin-bottom:-6px;cursor:pointer;color:inherit}
-/* ⚖️ (phase 1, P4) l'écran des camps : la carte se retourne sur la dernière image */
-.fv-camps{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,4,9,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#FBF3EA;text-align:center;animation:fv-camps-retourne .45s ease-out}
-.fv-camps-tete{margin:0;font-size:12.5px;opacity:.85}
-.fv-camps-question{margin:0;font-size:21px;font-weight:900;letter-spacing:-.01em}
-.fv-camps-cotes{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:420px}
-.fv-camp{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:16px;border:2px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;font:inherit;cursor:pointer;min-width:0}
-.fv-camp.mien{border-color:#FF2E9A;background:rgba(255,46,154,.16)}
-.fv-camp-e{font-size:30px;line-height:1}
-.fv-camp-texte{font-size:14px;font-weight:800}
-.fv-camp-tetes{display:flex;justify-content:center;flex-wrap:wrap;min-height:26px}
-.fv-camp-tetes span{margin:0 -4px}
-.fv-camp-tetes .fv-rond{width:26px;height:26px;border:2px solid #0B0409}
-.fv-camp-tetes .proche .fv-rond{border-color:#FF2E9A}
-.fv-camps-rejoint{margin:0;font-size:13.5px;font-weight:700}
-.fv-camps-fermer{border:0;background:transparent;color:rgba(255,255,255,.7);font:inherit;font-size:13px;text-decoration:underline;padding:6px;cursor:pointer}
-@keyframes fv-camps-retourne{from{opacity:0;transform:perspective(600px) rotateY(-40deg)}to{opacity:1;transform:none}}
+/* ⚖️ (lot R2) l'écran des camps : ecran-camps.tsx */
 /* 🪧 (phase 1, P3) la pancarte plantée à la seconde : sa figurine la lève, en bas à gauche de la vidéo */
 .fv-pancarte{position:absolute;left:12px;bottom:22px;z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:70%;animation:fv-pancarte-leve .45s cubic-bezier(.2,1.4,.4,1)}
 .fv-pancarte-panneau{margin:0;padding:8px 12px;border-radius:6px;background:#FFF6DC;color:#1B1020;font-size:18px;font-weight:900;line-height:1.15;letter-spacing:-.01em;box-shadow:0 3px 0 #C9A96B,0 6px 14px rgba(0,0,0,.45);transform:rotate(-2deg);word-break:break-word}
@@ -4276,5 +4246,5 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-filtres button[aria-pressed="true"]{background:#FF2E9A;color:#fff}
 }
 @media (prefers-reduced-motion:reduce){.fv-carte.pleine{animation:none}.fv.fv-plein{transition:none}}
-@media (prefers-reduced-motion:reduce){.fv-envoi,.fv-envoi-temps,.fv-pancarte,.fv-camps,.fv-siege.habitue .fv-assise,.fv-planter.clignote .fv-rond,.fv-pop,.fv-dit,.fv-attente-tele::before,.fv-attente-tele b,.fv-attente-siege i,.fv-direct::before,.fv-gradin,.fv-parole,.fv-devant-fig{animation:none}}
+@media (prefers-reduced-motion:reduce){.fv-envoi,.fv-envoi-temps,.fv-pancarte,.fv-siege.habitue .fv-assise,.fv-planter.clignote .fv-rond,.fv-pop,.fv-dit,.fv-attente-tele::before,.fv-attente-tele b,.fv-attente-siege i,.fv-direct::before,.fv-gradin,.fv-parole,.fv-devant-fig{animation:none}}
 `;

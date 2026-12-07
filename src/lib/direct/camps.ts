@@ -18,22 +18,24 @@ export type CampsDuTheme = { question: string; camps: readonly [Camp, Camp] };
 /** Le tableau du cahier (2.3), pour les thèmes du fil qui y correspondent. Pas de thème politique (les 15-17 ans aussi). */
 export const CAMPS: Partial<Record<IdTheme, CampsDuTheme>> = {
   // (4 décembre 2026 : un camp pour chaque thème ; `docs/univers/choisir-ses-themes.md`)
-  influ: { question: "Il a raison ?", camps: [{ e: "👑", texte: "Il a raison" }, { e: "🙄", texte: "Il abuse" }] },
-  foot: { question: "Il méritait ?", camps: [{ e: "🏆", texte: "Il méritait" }, { e: "🤨", texte: "Volé" }] },
-  musique: { question: "Ce son ?", camps: [{ e: "🔥", texte: "Énorme" }, { e: "🗑️", texte: "Surcoté" }] },
-  tele: { question: "Elle a eu raison ?", camps: [{ e: "👑", texte: "Elle a eu raison" }, { e: "🙄", texte: "Elle abuse" }] },
-  societe: { question: "Tu es d’accord ?", camps: [{ e: "👍", texte: "D’accord" }, { e: "🙅", texte: "Pas d’accord" }] },
-  humour: { question: "Ça t’a fait rire ?", camps: [{ e: "😂", texte: "Ça m’a fait rire" }, { e: "😐", texte: "Pas drôle" }] },
+  // (5 décembre 2026, le propriétaire : « on connaît pas le contenu de la vidéo » ; « T'es d'accord avec quoi ? » — la
+  // question porte sur la vidéo elle-même, et chaque camp est MA réaction : elle a un sens quelle que soit la vidéo)
+  influ: { question: "Tu valides ou ça abuse ?", camps: [{ e: "👑", texte: "Je valide" }, { e: "🙄", texte: "Ça abuse" }] },
+  foot: { question: "Énorme ou surcoté ?", camps: [{ e: "🔥", texte: "Énorme" }, { e: "🥱", texte: "Surcoté" }] },
+  musique: { question: "Ce son, tu le remets ?", camps: [{ e: "🔁", texte: "Je le remets" }, { e: "⏭️", texte: "Je zappe" }] },
+  tele: { question: "Tu valides ou ça abuse ?", camps: [{ e: "👑", texte: "Je valide" }, { e: "🙄", texte: "Ça abuse" }] },
+  societe: { question: "Ça te parle ?", camps: [{ e: "🙋", texte: "Ça me parle" }, { e: "🙅", texte: "Pas du tout" }] },
+  humour: { question: "Ça t’a fait rire ?", camps: [{ e: "😂", texte: "J’ai ri" }, { e: "😐", texte: "Pas drôle" }] },
   cuisine: { question: "Tu goûtes ?", camps: [{ e: "😋", texte: "Direct" }, { e: "🤢", texte: "Jamais" }] },
-  sciences: { question: "Tu y crois ?", camps: [{ e: "🤯", texte: "Incroyable" }, { e: "🤨", texte: "J’y crois pas" }] },
+  sciences: { question: "Tu y crois ?", camps: [{ e: "🤯", texte: "J’y crois" }, { e: "🤨", texte: "J’y crois pas" }] },
   livres: { question: "Tu le lirais ?", camps: [{ e: "📖", texte: "Je le lis" }, { e: "💤", texte: "Pas pour moi" }] },
-  animaux: { question: "Ce chat ?", camps: [{ e: "😂", texte: "Trop drôle" }, { e: "😠", texte: "Ça va trop loin" }] },
+  animaux: { question: "Ça t’a fait craquer ?", camps: [{ e: "🥰", texte: "J’ai craqué" }, { e: "😐", texte: "Bof" }] },
   // (4 décembre 2026, le propriétaire : « j'ai été jusqu'à la fin de la vidéo et rien n'est apparu pour me demander mon
   // camp » — sa vidéo était une bande-annonce, et « Séries et films » n'avait pas de camps. Chaque thème du fil a
   // désormais les siens, écrits par nous comme les autres)
   series: { question: "Tu vas regarder ?", camps: [{ e: "🍿", texte: "Je regarde" }, { e: "🥱", texte: "Pas pour moi" }] },
   jeux: { question: "Ce jeu ?", camps: [{ e: "🎮", texte: "J’y joue" }, { e: "😴", texte: "Bof" }] },
-  mode: { question: "Ce look ?", camps: [{ e: "😍", texte: "Validé" }, { e: "🙅", texte: "Non merci" }] },
+  mode: { question: "Ce look, tu le portes ?", camps: [{ e: "😍", texte: "Je le porte" }, { e: "🙅", texte: "Jamais" }] },
   manga: { question: "Tu accroches ?", camps: [{ e: "🔥", texte: "J’ai hâte" }, { e: "🥱", texte: "Bof" }] },
   revisions: { question: "Ça t’aide ?", camps: [{ e: "💡", texte: "Utile" }, { e: "🤷", texte: "Pas vraiment" }] },
   parents: { question: "Tu ferais pareil ?", camps: [{ e: "👍", texte: "Pareil" }, { e: "🙅", texte: "Jamais" }] },
@@ -90,4 +92,35 @@ export const PHRASES_CAMPS = {
   changer: "Changer de camp",
   choisir: (texte: string) => `Choisir : ${texte}`,
   ouvrir: "Choisir son camp",
+  // (✨ lot R2, 5 décembre 2026 : l'écran refait — les deux avis en grand, les tribunes, le duel mis en avant)
+  pancarte: (t: number) => `🪧 sa pancarte à ${minuteFrise(t)}`,
+  dejaLa: "et ceux d’avant",
+  encore: "Encore dans la salle",
+  toi: "Toi",
+  autreCamp: (prenoms: string[]) => (prenoms.length > 1 ? `${prenoms.slice(0, -1).join(", ")} et ${prenoms[prenoms.length - 1]} sont dans l’autre camp` : `${prenoms[0]} est dans l’autre camp`),
+  autreCampVide: "Personne encore dans l’autre camp",
+  autreCampDit: "Un duel : un tour chacun, la salle tranche",
+  lancer: "⚔️ Lancer un duel",
+  tribune: (texte: string, n: number) => `${texte} : ${n === 0 ? "personne encore" : "sa tribune"}`,
 } as const;
+
+/** Celui qui parle pour un camp, en grand : sa vraie phrase s'il a planté une pancarte sur cette vidéo, sinon sa figurine seule. */
+export type VoixDuCamp = DansLeCamp & { texte?: string; t?: number };
+/**
+ * ✨ (lot R2) La voix d'un camp : un proche avec une pancarte d'abord, puis quelqu'un d'autre avec une pancarte, puis moi avec
+ * la mienne ; sans pancarte, un proche, puis quelqu'un d'autre (sa figurine seule, sans bulle : jamais une phrase inventée).
+ * Moi sans pancarte, jamais (ma figurine saute dans ma tribune). Personne : `null`.
+ */
+export function voixDuCamp(qui: DansLeCamp[], pancartes: { q: string; texte: string; t: number }[]): VoixDuCamp | null {
+  const dit = new Map(pancartes.map((p) => [p.q, p]));
+  const avec = (x: DansLeCamp): VoixDuCamp => {
+    const p = dit.get(x.q);
+    return p ? { ...x, texte: p.texte, t: p.t } : x;
+  };
+  const rang = (x: DansLeCamp) => (dit.has(x.q) ? (x.moi ? 2 : x.proche ? 0 : 1) : x.moi ? 9 : x.proche ? 3 : 4);
+  const meilleur = [...qui].sort((a, b) => rang(a) - rang(b))[0];
+  return meilleur && rang(meilleur) < 9 ? avec(meilleur) : null;
+}
+
+/** ✨ (lot R2) La tribune la plus pleine, vers laquelle la lumière penche (jamais un chiffre à l'écran) ; égalité : `null`. */
+export const tribunePleine = (c: CampsVus): 1 | 2 | null => (c.cotes[0].qui.length === c.cotes[1].qui.length ? null : c.cotes[0].qui.length > c.cotes[1].qui.length ? 1 : 2);

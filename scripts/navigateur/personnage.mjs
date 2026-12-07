@@ -69,9 +69,10 @@ ok(groupes.includes("aime") && groupes.includes("telephone") && groupes.includes
 await lea.waitForSelector('#o-personnage [data-ligne="passions"] .pm-puces', { timeout: 15000 }).catch(() => null);
 ok((await texte(lea, '#o-personnage [data-ligne="passions"]')).includes("Mes passions"), "❤️ « Mes passions » : elles choisissent ce qu'elle voit dans Découvrir");
 await lea.locator('#o-personnage [data-ligne="passions"]').click();
-await lea.waitForSelector("#o-personnage .tp-tuiles", { timeout: 15000 });
-ok((await lea.locator("#o-personnage [data-retour-moi]").count()) === 1, "un toucher : ses passions, dans la page, et « ‹ Moi » pour revenir");
-await lea.locator("#o-personnage [data-retour-moi]").click();
+// (✨ lot R6 : en y revenant, le même écran qu'à l'inscription, sa figurine vivante ; « Fermer » ramène à « Moi »)
+await lea.waitForSelector("[data-figurine-choisit]", { timeout: 15000 });
+ok(/Tes passions/.test(await texte(lea, "[data-figurine-choisit]")) && !/Ta figurine est née/.test(await texte(lea, "[data-figurine-choisit]")), "un toucher : « Tes passions », sa figurine qui réagit (sans « Ta figurine est née »)");
+await lea.locator("[data-figurine-choisit] [data-plus-tard]").click();
 await lea.waitForSelector('#o-personnage [data-ligne="passions"]', { timeout: 15000 });
 ok((await debordement(lea)) <= 0 && !/exemple/i.test(await texte(lea, "#o-personnage")), "« Moi » ne déborde pas, sans le mot interdit");
 await lea.screenshot({ path: `${D}/personnage-1-moi.png`, fullPage: true });
