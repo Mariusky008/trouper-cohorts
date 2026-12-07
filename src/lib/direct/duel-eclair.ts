@@ -21,6 +21,10 @@
 import type { Camp } from "./camps";
 import { minuteFrise } from "./frise";
 import { refusDuMessage } from "./salons-ouverts";
+import { phaseDirect, type Direct, type PhaseDirect } from "./duel-direct";
+import type { CleReactionDuel, Montage, PhraseVoix } from "./moments-duel";
+import type { PotesVus } from "./potes-duel";
+import type { FigurineVivante } from "./expressions-figurine";
 
 export const DUEL = {
   /** les tours, jusqu'à 20 h (Paris) */
@@ -54,9 +58,10 @@ export const armeValide = (x: unknown): x is ArmeDuel => ARMES_DUEL.some((a) => 
 export type JoueurDuel = { q: string; prenom: string; figurine: string | null; camp: 1 | 2 };
 /**
  * Un tour. 🎙 : `son` (côté serveur, le chemin du fichier ; à l'écran, son adresse signée), `duree`, et `texte` = ses
- * sous-titres (sa transcription, telle quelle ; absents si la transcription n'a pas pu se faire).
+ * sous-titres (sa transcription, telle quelle ; absents si la transcription n'a pas pu se faire) ; ✨ (lot L3) `phrases` :
+ * ses phrases, horodatées par la transcription (pour couper les meilleurs moments sans jamais couper une phrase).
  */
-export type TourDuel = { de: "a" | "b"; arme: ArmeDuel; texte?: string; t?: number; son?: string; duree?: number; le: number };
+export type TourDuel = { de: "a" | "b"; arme: ArmeDuel; texte?: string; t?: number; son?: string; duree?: number; phrases?: PhraseVoix[]; le: number };
 /** Un duel, tel qu'il est gardé (sans les `h` des joueurs, gardés à part côté serveur). */
 export type DuelEclair = {
   id: string;
@@ -81,6 +86,8 @@ export type DuelEclair = {
    * « a », à sa réponse pour « b »). Sans accord, il est en silhouette, sans sa voix, dans ce qui part hors de ClikMe.
    */
   accord?: { a?: true; b?: true };
+  /** ⚔️ (lot L2, `duel-direct.ts`) lancé en direct, dans la salle : quand, et quand il a été accepté */
+  direct?: Direct;
 };
 
 export type EtatDuel = "attend-b" | "attend-a" | "fini" | "eteint";
@@ -97,10 +104,12 @@ export function heureDeParis(jour: string, heure: number): number {
 }
 
 /** Où en est le duel. */
-export function etatDuel(d: Pick<DuelEclair, "tours" | "jour" | "refuse">, maintenant: number): EtatDuel {
+export function etatDuel(d: Pick<DuelEclair, "tours" | "jour" | "refuse" | "direct">, maintenant: number): EtatDuel {
   const aJoue = d.tours.some((x) => x.de === "a");
   const bJoue = d.tours.some((x) => x.de === "b");
   if (aJoue && bJoue) return "fini";
+  // (⚔️ lot L2 : en direct, l'heure ne compte pas — le chrono du duel, si)
+  if (phaseDirect(d, maintenant)) return bJoue ? "attend-a" : "attend-b";
   const fini = maintenant >= heureDeParis(d.jour, DUEL.finTours);
   if (!bJoue) return d.refuse || fini ? "eteint" : "attend-b";
   return fini ? "fini" : "attend-a";
@@ -161,6 +170,8 @@ export type DuelVu = {
   aMoi?: "a" | "b";
   /** 🤝 (lot E4) l'accord de partage de chacun */
   accord: { a: boolean; b: boolean };
+  /** ⚔️ (lot L2) en direct : où il en est, l'heure du serveur (pour caler le chrono du téléphone), quand il a été lancé et accepté */
+  direct?: PhaseDirect & Direct & { maintenant: number };
 };
 
 /**
@@ -189,6 +200,11 @@ export const coteValide = (x: unknown): x is CoteDuel => x === "a" || x === "b";
 export type SpectateurDuel = { q: string; prenom: string; figurine: string | null; moi: boolean };
 export type PassageDuel = { prenom: string; vers: CoteDuel; le: number; moi?: true };
 /** La salle d'un duel, vue par moi. */
+/** ❓ (R3b) Une question de la salle à un joueur (90 signes, la modération des salons) : qui la pose, ce qu'elle dit. */
+export type QuestionDuel = { q: string; prenom: string; figurine: string | null; texte: string; le: number; moi?: true };
+/** ❓ (R3b) La réponse d'un joueur à une des questions (une seule) : 🎙 sa voix (sa transcription en sous-titres) ou 🪧 écrite. */
+export type ReponseDuel = { question: QuestionDuel; arme: "voix" | "ecrit"; texte?: string; son?: string; duree?: number; le: number };
+
 export type SalleDuel = {
   tribunes: { a: SpectateurDuel[]; b: SpectateurDuel[] };
   /** ma tribune ; absente si je suis un des joueurs, ou sans camp ni choix */
@@ -214,6 +230,31 @@ export type SalleDuel = {
   jeunes?: true;
   /** à un joueur seulement : combien l'ont vu (« Toi seul vois ce chiffre »), et ceux qu'il a fait traverser */
   pourMoi?: { vus: number; traverses: SpectateurDuel[] };
+  /** ⚔️ (lot L2) en direct : ceux qui regardent sans avoir choisi de côté (ni de camp) — au milieu, sans compter */
+  milieu?: SpectateurDuel[];
+  /** ✨ (lot L3) après le verdict : les phrases du débat, ce que la salle y a fait, les meilleurs moments */
+  montage?: Montage;
+  /** 🗳️ (lot L3) « Et tes potes ? » : aux joueurs, le compteur et la jauge ; aux autres, le verdict des potes une fois fermé */
+  potes?: PotesVus;
+  /** 😂 les réactions de la salle de ces dernières secondes (la rangée « Réagis ») : elles s'envolent des têtes */
+  reactions?: { q: string; prenom: string; cle: CleReactionDuel; le: number; moi?: true }[];
+  /**
+   * 👂 (R3) celui qui écoute réagit : les réactions d'un joueur pendant le tour de l'autre (quand il l'a regardé), à la
+   * seconde de ce tour — rangées par le tour écouté (`ecoutes.b` : celles de « a » pendant le tour de « b »)
+   */
+  ecoutes?: Partial<Record<CoteDuel, { s: number; cle: CleReactionDuel }[]>>;
+  /** 🎭 (R3) la figurine vivante des deux joueurs (sa tête prend l'émotion), seulement quand on la demande */
+  vivantes?: Partial<Record<CoteDuel, FigurineVivante>>;
+  /** ✋ (R3) mon camp sur la vidéo, s'il est choisi (« Répondre à … » vise le joueur de l'autre camp) */
+  monCamp?: 1 | 2;
+  /** ❓ (R3b) les questions de la salle, par joueur (les plus récentes d'abord, quelques-unes) */
+  questions?: Partial<Record<CoteDuel, QuestionDuel[]>>;
+  /** ❓ (R3b) la réponse de chaque joueur (sa voix, signée), rejouée après les tours */
+  reponses?: Partial<Record<CoteDuel, ReponseDuel>>;
+  /** ❓ (R3b) ma question, si je l'ai posée (une par duel) */
+  maQuestion?: { a: CoteDuel; texte: string };
+  /** 👂 (R3b) celui qui écoute réagit aussi pendant la réponse de l'autre (rangées par la réponse écoutée) */
+  ecoutesReponses?: Partial<Record<CoteDuel, { s: number; cle: CleReactionDuel }[]>>;
 };
 
 // ═══ 🏁 21 H, LE RÉSULTAT (lot D5 — `docs/univers/suite.md`, 2.7) ═══
@@ -247,8 +288,19 @@ export const SALLE_DUEL = {
   directMs: 2 * 60_000,
 } as const;
 
-/** Le vote est-il ouvert (jusqu'à 21 h à Paris, le jour du duel) ? */
-export const voteOuvert = (d: Pick<DuelEclair, "jour" | "refuse">, maintenant: number) => !d.refuse && maintenant < heureDeParis(d.jour, DUEL.finVote);
+/** Le vote est-il ouvert (jusqu'à 21 h à Paris, le jour du duel ; ⚔️ en direct, jusqu'au verdict) ? */
+export function voteOuvert(d: Pick<DuelEclair, "jour" | "refuse" | "tours" | "direct">, maintenant: number): boolean {
+  const p = phaseDirect(d, maintenant);
+  if (p) return p.etape !== "verdict";
+  return !d.refuse && maintenant < heureDeParis(d.jour, DUEL.finVote);
+}
+
+/** 🏅 Les mentions se donnent-elles encore (comme le vote ; ⚔️ en direct, encore deux minutes après le verdict) ? */
+export function mentionsOuvertes(d: Pick<DuelEclair, "jour" | "refuse" | "tours" | "direct">, maintenant: number): boolean {
+  const p = phaseDirect(d, maintenant);
+  if (p?.etape === "verdict") return maintenant < p.fin;
+  return voteOuvert(d, maintenant);
+}
 
 /** La lumière de la scène : de -1 (tout vers « a ») à 1 (tout vers « b ») ; 0 quand c'est égal ou vide. Jamais montré en chiffre. */
 export function penche(na: number, nb: number): number {

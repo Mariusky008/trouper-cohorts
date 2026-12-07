@@ -90,6 +90,7 @@ ok(l3.dedans.map((x) => x.prenom).join(",") === "Hugo,Zoé", `réagir et dire un
 const ev = l3.evenements;
 ok(ev.length === 2 && ev[0].sorte === "reaction" && ev[0].reaction === "surprise" && ev[0].prenom === "Zoé" && ev[1].sorte === "mot" && ev[1].texte === "Je ne m’y attendais pas", "Léa reçoit ce qui vient de se passer : la réaction de Zoé, puis son mot");
 ok(ev[0].t === 4, `🛋️ (lot L1) sa réaction dit à quelle seconde de la vidéo (${ev[0].t}) : « au même moment », « ça divise »`);
+ok(ev[1].t === 5, `🗂️ (la partie 1 du 1er décembre) son mot aussi (${ev[1].t}) : « ⏪ » dans la salle`);
 ok(!JSON.stringify(l3).includes(ZOE.id) && !JSON.stringify(l3).includes(HUGO.id) && !JSON.stringify(l3).includes(LEA.id), "… jamais un compte");
 depuis = l3.maintenant;
 ok((await salle(LEA, depuis)).salle.evenements.length === 0, "redemandé ensuite : rien de neuf (seulement ce qui arrive après)");
@@ -97,6 +98,12 @@ ok((await poster(LEA, { action: "reagir", id: V, t: 6, cle: "rire" })).statut ==
 ok((await salle(LEA, depuis)).salle.evenements.length === 0 && (await salle(LEA)).salle.moi === true, "… elle ne reçoit pas sa propre réaction, et la voilà dans la salle");
 const z = (await salle(ZOE, depuis)).salle;
 ok(z.evenements.some((e) => e.prenom === "Léa" && e.reaction === "rire") && z.dedans.some((x) => x.prenom === "Léa"), "Zoé, elle, la voit réagir, et la voit dans la salle");
+// (🗂️ la partie 1 du 1er décembre, la cartouche du moment : une pancarte plantée arrive dans la salle, avec sa seconde)
+const avantPancarte = (await salle(LEA)).salle.maintenant;
+const plantee = await poster(ZOE, { action: "planter", id: V, t: 7, texte: "Incroyable", accord: true });
+ok(plantee.statut === 200, `Zoé plante sa pancarte à 0:07 (${plantee.statut})`);
+const zp = (await salle(LEA, avantPancarte)).salle.evenements.find((e) => e.sorte === "pancarte");
+ok(zp?.texte === "Incroyable" && zp?.t === 7 && zp?.prenom === "Zoé", "🗂️ … Léa la reçoit dans la salle, avec sa seconde");
 
 // ═══ SAM REGARDE SANS ENTRER ; HUGO S'EN VA ═══
 await poster(SAM, { action: "regarder", id: V });

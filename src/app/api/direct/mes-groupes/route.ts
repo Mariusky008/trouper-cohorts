@@ -31,7 +31,13 @@
 // POST { action: "accueil-partant", groupe, q }    → { accueils, invite? } : au deuxième partant, il est invité
 // POST { action: "quitter-groupe", groupe }        → { ok }
 // POST { action: "signaler-groupe", groupe, q, motif?, message? } → { caches } : je ne vois plus ses messages
+// 🌡️ (lot L4, `bande-serveur.ts`) GET `?barometre=1` → { barometre } : mon baromètre ClikMe (à part : il ne ralentit pas le reste)
 import { NextResponse } from "next/server";
+// 🔥 (lot L5) POST { action: "bande", bande, reponse: "oui" | "pas-maintenant" | "quitter" | "etiquette", etiquette? } → { bande }
+// 💬 (lot L5) GET `?salon-bande=<id>&apres=<id du dernier message>&lu=1` → { salon } : le salon de la bande
+//    GET `?ligne-bande=1` → { ligne } : ma bande dans la liste de Messages (seulement si j'ai dit oui)
+//    POST { action: "bande-ecrire", bande, texte? | geste? } → { message }
+import { bandePourMessages, ecrireABande, monBarometre, repondreBande, salonDeBande } from "@/lib/direct/bande-serveur";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
 import { maisonDeMoi, mesDemandes, mesInvitations, seancesDesProches } from "@/lib/direct/salons-ouverts-serveur";
@@ -52,6 +58,19 @@ export async function GET(request: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
   if (!moi) return NextResponse.json(SANS_COMPTE, { status: 401, headers: sansCache });
+  if (new URL(request.url).searchParams.get("barometre")) {
+    const barometre = await monBarometre(supabase, moi).catch(() => null);
+    return NextResponse.json(barometre ? { ok: true, barometre } : { error: "Le baromètre ne répond pas pour l’instant." }, { status: barometre ? 200 : 503, headers: sansCache });
+  }
+  const sp = new URL(request.url).searchParams;
+  if (sp.get("salon-bande")) {
+    const r = await salonDeBande(supabase, moi, { bande: sp.get("salon-bande"), apres: sp.get("apres"), lu: sp.get("lu") === "1" }).catch(() => ({ error: "Le salon ne répond pas pour l’instant.", statut: 503 }));
+    return NextResponse.json("salon" in r && r.salon ? { ok: true, salon: r.salon } : { error: r.error }, { status: "salon" in r && r.salon ? 200 : (r.statut ?? 400), headers: sansCache });
+  }
+  if (sp.get("ligne-bande")) {
+    const ligne = await bandePourMessages(supabase, moi).catch(() => null);
+    return NextResponse.json({ ok: true, ligne }, { headers: sansCache });
+  }
   const groupe = new URL(request.url).searchParams.get("groupe");
   if (groupe && new URL(request.url).searchParams.get("journal")) {
     const r = await journalDuGroupe(supabase, moi, groupe);
@@ -83,6 +102,14 @@ export async function POST(request: Request) {
   if (!moi) return NextResponse.json(SANS_COMPTE, { status: 401, headers: sansCache });
   const repondre = (r: { error?: string; statut?: number }, ok: Record<string, unknown> = {}) =>
     NextResponse.json(r.error ? { error: r.error } : { ok: true, ...ok }, { status: r.error ? (r.statut ?? 400) : 200, headers: sansCache });
+  if (p.action === "bande-ecrire") {
+    const r = await ecrireABande(supabase, moi, p);
+    return repondre(r, { message: r.message });
+  }
+  if (p.action === "bande") {
+    const r = await repondreBande(supabase, moi, p);
+    return repondre(r, { bande: r.bande ?? null });
+  }
   if (p.action === "proposer") {
     const r = await proposer(supabase, moi, p);
     return repondre(r, { proposition: r.proposition });

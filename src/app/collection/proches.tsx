@@ -28,6 +28,7 @@ import { FigurineQuiParle, type FigurineHandle } from "./figurine-qui-parle";
 import { OngletVisible } from "./guide";
 import { BandeauRituel, MonHumeur, chargerRituel, fabriquerMesTetes, useConversationDemandee, useRituel, useRituelAvec } from "./rituel";
 import { EnteteChezMoi } from "./chez-moi";
+import { LigneBandeMessages } from "./salon-bande";
 import { VisitesRecues, aDecouvrir, marquerVu, signatureDe, useMesVisites, type ADecouvrir } from "./visites-recues";
 import { MOT_SOUVENIR_MAX, OBJETS_SOUVENIR, objetDe, type MesVisites, type ObjetSouvenir, type SouvenirVu } from "@/lib/direct/visites";
 import { jouerDoux } from "@/lib/direct/sons";
@@ -561,6 +562,8 @@ export function Proches({
               </p>
             ))}
             <ul className="cm-liste" aria-label="Mes conversations">
+              {/* 🔥 (lot L5, 5 décembre 2026) ma bande : une conversation comme les autres, en tête de la liste */}
+              <LigneBandeMessages visible={visible} />
               {liste.map(({ p, e }, i) => (
                 <li key={p.cle} data-cle={p.cle}>
                   <button

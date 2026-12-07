@@ -2,7 +2,8 @@
 //
 // Le studio de l'essai (`/essai-video`) : sa caméra fait bouger SA figurine, avec sa vraie voix, une minute au plus ; on
 // choisit un sujet (et sa question du jour) si on veut, on revoit, on publie. `?reponse=<vidéo>` (lot F3) : une réponse
-// en vidéo, qui se colle à la suite de la conversation. Il faut sa figurine : sans compte sur ce
+// en vidéo, qui se colle à la suite de la conversation. `?bande=<id>` (lot L5) : filmée pour sa bande seule, envoyée dans
+// le salon de la bande, sans aller dans le fil. Il faut sa figurine : sans compte sur ce
 // navigateur, retour à l'appli.
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -11,16 +12,19 @@ import { StudioFigurine } from "@/app/essai-video/studio";
 import { figurineDuStudio } from "@/app/essai-video/figurine-du-studio";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { videoARepondre } from "@/lib/direct/videos-figurines-serveur";
+import { ID_BANDE } from "@/lib/direct/bande";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const metadata: Metadata = { title: "Ma vidéo — ClikMe", robots: { index: false, follow: false } };
 
-export default async function PageCreerVideo({ searchParams }: { searchParams: Promise<{ reponse?: string }> }) {
+export default async function PageCreerVideo({ searchParams }: { searchParams: Promise<{ reponse?: string; bande?: string }> }) {
   const { fig, moi } = await figurineDuStudio();
   if (!moi || fig.genre !== "vivante") redirect("/collection");
   // ↩ (lot F3) « Répondre en vidéo » : la vidéo à laquelle il répond (absente ou d'une autre maison : une vidéo à lui)
-  const { reponse } = await searchParams;
-  const cible = reponse ? await videoARepondre(createAdminClient(), moi, reponse).catch(() => null) : null;
-  return <StudioFigurine fig={fig} publication={{ jour: jourParis(), ...(cible ? { reponse: { id: cible.id, prenom: cible.moi ? "toi" : cible.prenom, vignette: cible.vignette, ...(cible.question ? { question: cible.question } : {}) } } : {}) }} />;
+  const { reponse, bande: b } = await searchParams;
+  // 🔥 pour sa bande (l'identifiant seul ; le serveur vérifie, à l'envoi, qu'il en est et qu'il a dit oui)
+  const bande = typeof b === "string" && ID_BANDE.test(b) ? b : null;
+  const cible = !bande && reponse ? await videoARepondre(createAdminClient(), moi, reponse).catch(() => null) : null;
+  return <StudioFigurine fig={fig} publication={{ jour: jourParis(), ...(bande ? { bande } : {}), ...(cible ? { reponse: { id: cible.id, prenom: cible.moi ? "toi" : cible.prenom, vignette: cible.vignette, ...(cible.question ? { question: cible.question } : {}) } } : {}) }} />;
 }

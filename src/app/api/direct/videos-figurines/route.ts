@@ -3,10 +3,13 @@
 // GET : les vidéos de figurines de sa maison, d'aujourd'hui et d'hier (une requête, quand on ouvre le fil).
 // POST { action: "depot", type } : où déposer sa vidéo (une adresse signée ; la vidéo ne passe pas par ici).
 // POST { action: "publier", id, type, duree, images, sujet } : la publier (relue, contrôlée, rangée).
+// POST { action: "publier", …, bande } (lot L5) : filmée POUR sa bande : rangée à part, envoyée dans le salon de la bande,
+//   sans alimenter le fil des figurines.
 // POST { action: "effacer", id } : effacer la sienne.
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
+import { dossierFilmPourBande, envoyerFilmABande } from "@/lib/direct/bande-serveur";
 import { depotVideoFigurine, effacerVideoFigurine, publierVideoFigurine, videosFigurinesDuJour } from "@/lib/direct/videos-figurines-serveur";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +37,14 @@ export async function POST(request: Request) {
   if (p.action === "depot") {
     const r = await depotVideoFigurine(supabase, moi, p.type);
     return repondre(r, { seau: r.seau, chemin: r.chemin, jeton: r.jeton, id: r.id });
+  }
+  if (p.action === "publier" && p.bande != null && p.bande !== "") {
+    const ou = await dossierFilmPourBande(supabase, moi, p.bande);
+    if (!ou.dossier || !ou.bande) return repondre({ error: ou.error ?? "Cette bande n’est plus là.", statut: ou.statut ?? 404 });
+    const r = await publierVideoFigurine(supabase, moi, p, ou.dossier);
+    if (r.error || !r.prive) return repondre(r.error ? r : { error: "Ça n’a pas marché. Réessaie.", statut: 502 });
+    const envoi = await envoyerFilmABande(supabase, moi, ou.bande, r.prive);
+    return repondre(envoi, { message: envoi.message });
   }
   if (p.action === "publier") {
     const r = await publierVideoFigurine(supabase, moi, p);
