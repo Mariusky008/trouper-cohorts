@@ -272,6 +272,14 @@ Presque tout reste ; Ma maison gagne une étagère d'épisodes.
 | « Pendant ton absence », la cloche 🛎️ | Restent ; le récit devient le portrait |
 | La tuile Autour | En pause (rien n'est effacé) |
 
+**Fait le 6 décembre 2026** (validé par le propriétaire le même jour) : « Mes duels » remplace « 🎯 Mes défis » sous les
+tuiles, à moi seul — mes duels en cours, le direct d'abord, puis ceux que je dois jouer (« Léa te défie, jusqu'à 20 h » ·
+« Relever le défi »), ceux qui attendent l'autre, et ceux qui attendent le vote de 21 h ; un toucher ouvre la scène du
+duel. Après le verdict, il quitte la liste : c'est un épisode, sur l'étagère. Les points des jeux du salon se comptent
+toujours (`mes-defis.tsx` reste, sans être montré). La tuile 📍 Autour est en pause (`TUILE_AUTOUR` dans
+`maison-catalogue.tsx`) : l'écran et l'adresse `#autour` restent. `mes-duels.ts`, `mes-duels-serveur.ts`,
+`GET /api/direct/fil-videos?mes-duels=1`, `scripts/verifier-mes-duels.mjs`.
+
 Les épisodes avec les mêmes personnes se rangent ensemble, privés par défaut (« Léa et Hugo · 3 épisodes · 🔒 vous deux »).
 Les conversations privées (famille, couple) ne deviennent pas des épisodes pour l'instant.
 
