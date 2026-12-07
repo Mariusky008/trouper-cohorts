@@ -44,13 +44,91 @@ le code**, une PR par lot, fusion en squash dès la CI verte.
 | L1 | **Le fil et sa salle** : la salle visible autour de la vidéo, les figurines assises ; celle qui réagit grandit (les grands moments) ; les autres réagissent à sa réaction ; qui est dans la salle, « 🛋️ Entrer ». **Fait le 5 décembre** (maquette https://claude.ai/artifact/8ZYGnbxUNQdaFqxc9nqe9c ; `fil-videos.md`, section 21) : les autres se tournent vers celui qui réagit, sans prendre d'émotion qu'ils n'ont pas eue | R1 |
 | L2 | **Le duel en direct dans le salon** (décision 2) ; le duel éclair reste pour le différé, sa scène refaite sur le même modèle. **Le duel en direct est fait le 5 décembre** (maquette https://claude.ai/artifact/G6J9zVXWpPCS1GF5DMu84n ; `fil-videos.md`, section 22) : 20 s pour accepter, un tour chacun de 30 s, 10 s de dernier mot, le verdict tout de suite. **La scène du duel éclair est refaite le 5 décembre** (maquette https://claude.ai/artifact/8VBYrfRnNkq1o7ditj8z26 ; `fil-videos.md`, section 23) : dans la salle, les tours rejoués comme une émission, 20 h et 21 h gardés | R3 |
 | L3 | **L'épisode des meilleurs moments** (décision 3), le partage, « Et tes potes ? » (décision 4). Maquette validée le 5 décembre (https://claude.ai/artifact/EJLjg6fvJLfgCxpFR7qBx1). **Les meilleurs moments sont faits le 5 décembre** (`fil-videos.md`, section 24) : les phrases du débat (horodatées par la transcription), ce que la salle a fait à chacune (🚶, ❤️, à la seconde du tour regardé), les trois gardées, au moins une de chaque joueur, coupées entre deux phrases ; la fabrication montrée une fois. **« Et tes potes ? » est fait le 5 décembre** (`fil-videos.md`, section 25) : le second verdict des potes, sans compte, par le lien, 24 h après le verdict de la salle ; un vote par téléphone, pas les joueurs ; le compteur aux deux joueurs seulement. **La rangée « Réagis » pour la salle pendant les tours est faite le 5 décembre** (maquette https://claude.ai/artifact/DGNqymG9Z37NsmGGTjdgVN ; `fil-videos.md`, section 26) : les 😂 comptent dans les moments | R4 |
-| L4 | **Le baromètre ClikMe** dans « Mes groupes » (décision 5) : la chaleur (quels gestes la font monter, son refroidissement sans interaction, la réciprocité), l'écran | Le pilier |
-| L5 | **La bande et son chat à cinq** (décision 6), 15-17 ans compris | Le pilier |
+| L4 | **Le baromètre ClikMe** dans « Mes groupes » (décision 5) : la chaleur (quels gestes la font monter, son refroidissement sans interaction, la réciprocité), l'écran. **Déroulé retenu le 5 décembre** (« La bande sort du brouillard », section 0.1 ; maquette https://claude.ai/artifact/Wy6hjyqGX2Hsjh5t3Qx7xz) | Le pilier |
+| L5 | **La bande et son chat à cinq** (décision 6), 15-17 ans compris. **Déroulé retenu le 5 décembre** (section 0.1 : l'accord de chacun, le salon de la bande avec son historique repliable) | Le pilier |
 | L6 | **Le générique de la bande** (décision 7). **Fait le 5 décembre** (maquette https://claude.ai/artifact/8rKNkCj6y3HuLZPBF3Prob ; `mes-groupes.md`, « L6, le générique de la bande, dans le code ») : il se joue tout seul à la première entrée dans le salon, puis à la demande ; ceux qui ont dit oui, dans l'ordre de leur oui, « TOI » en dernier, puis « LA BANDE » ; celui qui arrive plus tard a son entrée seule chez les autres ; une étiquette changée compte au prochain ; sans musique | — |
 | L7 | **« En vrai »** (décision 8) | Le pilier |
 
 Ensuite : les camps (R2), Mes moments forts (R5), les passions (R6), 🎭 Figurines (R7), la chaîne (2.9), la partie 1 (4.4),
 puis la phase 4 (le théâtre de 21 h, suivre, le portrait de la figurine, la correction de l'écrit) et la phase 5.
+
+
+### 0.1 Mes groupes : la bande sort du brouillard (lots L4 et L5, déroulé retenu le 5 décembre 2026)
+
+La maquette : https://claude.ai/artifact/Wy6hjyqGX2Hsjh5t3Qx7xz (le baromètre jouable, ses quatre temps côte à côte, la
+proposition de la bande, le salon de la bande). Le propriétaire proposait deux pistes : des figurines méconnaissables qui
+deviennent peu à peu reconnaissables, ou un baromètre de chaleur par figurine. **Les deux sont réunies : c'est la chaleur
+qui révèle les visages.** Elle reprend l'esprit de l'étape « À force de réagir » de la bienvenue en 40 s (les figurines
+lointaines floues qui pulsent, les quatre qui grossissent, Elodie au centre). Elle se valide encore écran par écran avant le
+code, comme chaque lot.
+
+**L'écran, en haut de « Mes groupes »** (au-dessus des rangées de `mes-groupes.md`, que moi seul vois) : « 🌡️ Ton baromètre
+ClikMe », « Ta bande se dessine, en secret ». Ma figurine au centre, avec son anneau rose qui respire ; autour, la foule de
+toutes les figurines croisées dans les salons, floues, qui pulsent ; à côté de moi, **quatre places vides marquées « ? »**.
+Chaque figurine passe par quatre niveaux, montrés seulement par l'image :
+
+| Niveau | Ce qu'on voit | Ce qui l'amène |
+| --- | --- | --- |
+| Le brouillard | Une petite tête floue, grise, dans la foule. On ne sait pas qui c'est | Croisée dans un salon |
+| Elle s'approche | Elle quitte la foule, grandit un peu, reste méconnaissable, un liseré orange | Les premiers gestes partagés |
+| « Qui est-ce ? » | Elle prend une des quatre places ; son visage se devine (un léger flou), « Qui est-ce ? » sous elle, un rayon tiède vers moi | Ça chauffe |
+| Brûlant | Le flou tombe : son visage net, son prénom, une petite flamme, un rayon rouge qui brûle | Le lien est brûlant |
+
+Les trois états en mots de la décision 5 restent sur la pastille en haut à droite (❄️ Ça démarre, 🔥 Ça chauffe, 🔥🔥
+Brûlant !) et le fond de l'écran passe du froid (bleu nuit) au brûlant (rouge). En haut de l'arène, une pastille dit le
+dernier geste qui a chauffé : **sans prénom tant que la figurine est floue** (« 😂 Une figurine a ri au même moment que toi »),
+avec son prénom une fois révélée (« ⚔️ Ton duel avec Fabiano »). Sous l'arène, « Ce qui a chauffé cette semaine » (deux lignes,
+les mêmes règles) ; au tout début, « Ce qui fait chauffer » (rire à la même seconde, lancer ou accepter un duel). Le bouton
+du dessous change avec le temps, pour donner envie d'y retourner : « ▶ Réagir aux vidéos du jour », « ▶ Qui est-ce ? Va
+réagir », « ▶ Encore deux à découvrir ». **Jamais de chiffre ni de jauge** : les quatre places se voient, elles ne se
+comptent pas. **Jamais personne de « froid »** : celui avec qui ça refroidit retourne doucement dans la foule, sans message,
+et dans le brouillard on ne sait pas qui c'est.
+
+**Quand les quatre places sont brûlantes** : les rayons brûlent, un grand anneau rouge et son onde, le fond rougit, et la
+carte « 🔥 Ta bande » (les cinq têtes, « Fabiano, Aurélia, Kilian, Teddy », « Voir ») remplace la liste ; le bouton devient
+« 🔥 Découvrir ta bande ».
+
+**La proposition, à chacun** (décision 6) : une notification de ClikMe, « 🔥 Ta bande de cinq · À force de réagir ensemble,
+vous vous êtes trouvés », puis l'écran « 🔥 Ta bande » : les cinq têtes (la mienne au centre), chacune avec sa pastille
+(✓ a dit oui, … pas encore) ; le néon de la passion commune (« 😂 HUMOUR · votre passion commune ») ; ce qu'on a partagé
+avec chacun (« ⚔️ Ton duel avec Fabiano », « 😂 Des fous rires avec Teddy », « 🎬 Un épisode avec Kilian », « ❤️ Aurélia a
+soutenu ton avis ») ; « Chacun dit oui de son côté. Le chat ne s'ouvre qu'entre ceux qui disent oui, et tu peux quitter la
+bande quand tu veux. » ; « ✓ J'en suis » et « Pas maintenant ». Après le oui : **mon étiquette pour le générique**, choisie
+par moi dans notre liste (« Le blagueur », « Toujours cash », « Le fou rire », « A toujours raison 😏 », « La nouvelle de la
+bande », « Mon prénom seul » ; décision 7), « ✓ Fabiano et Kilian sont déjà dans le salon. On attend Aurélia et Teddy. », et
+« 💬 Ouvrir le salon de la bande ».
+
+**Le salon de la bande** (« 🔥 Ta bande · votre salon », le salon du duo élargi à cinq, `salon-du-duo.md`). On y entre par la
+carte « 🔥 Ta bande » de Mes groupes et par l'onglet Messages, où la bande est une conversation comme les autres. L'écran a
+deux parties (décidé par le propriétaire le 5 décembre : « si une figurine arrive une heure après, il faut bien qu'elle voie
+ce qui s'est dit ») :
+- **en haut, le salon** : les cinq figurines assises ; celles qui sont là en ce moment en couleur, les absentes pâles (l'en-tête
+  le dit : « Fabiano et Aurélia sont là ») ; **les bulles au-dessus des têtes pour ce qui se dit en direct** (le dernier écrit,
+  un geste qui s'envole) ;
+- **en dessous, tout l'historique**, qu'on fait défiler : chaque message avec la tête, le prénom et l'heure ; les écrits, et
+  aussi tout le reste, rangé dans la conversation : la vidéo d'une figurine avec sa voix (« « Café samedi ? ☕ » · 🎭 sa
+  figurine, sa voix », qu'on rejoue), un geste, un mème. Pour qui arrive plus tard : un bandeau en haut (« ☕ Pendant ton
+  absence, la bande organise un café ») et un repère **« Nouveau depuis ton passage »** là où il s'était arrêté ;
+- **les messages se replient** (décidé le même jour : « pour voir la scène complète ») : une barre « 💬 Les messages · ▾
+  Replier » ; repliés, le salon prend tout l'écran, les figurines grandissent, la dernière vidéo et le dernier mème
+  s'affichent aux murs, et la barre garde le dernier message (« 💬 Fabiano · 16 h c'est parfait 👌 · ▴ Déplier ») ;
+- en bas, toujours : les outils (🎙 Talkie, 🎭 Vidéo, 🙌 Geste, 🖼️ Mème, 📺 Télé) et « Écris à ta bande… » ; « ⋯ » pour
+  quitter la bande ou signaler. L'écrit est relu comme partout ; pour les 15-17 ans, une bande entre 15-17 ans seulement.
+
+**L'algorithme des potes potentiels (une esquisse, à préciser au lot L4 ; rien de tout cela ne s'affiche en chiffres)** :
+- **les candidats** : les figurines croisées dans les mêmes salons et sur les mêmes vidéos, dans la même maison (adultes
+  entre eux, 15-17 ans entre eux) ; jamais quelqu'un que j'ai bloqué ou signalé, ni qui m'a bloqué ;
+- **la chaleur d'une paire monte avec les gestes faits ensemble**, du plus fort au plus faible : un duel l'un contre l'autre
+  ou côte à côte ; un épisode commun ; une réponse en vidéo ; un soutien ❤️ ; un rire ou une réaction à la même seconde ;
+  le même camp sur une vidéo. Les gestes des deux côtés comptent plus qu'un geste d'un seul (la réciprocité) ;
+- **elle refroidit** un peu chaque jour sans geste commun (la vitesse se règle aux essais) ;
+- **les quatre places** : les quatre liens les plus chauds ; à chaleur égale, celui qui partage une passion avec moi ;
+- **une bande** : quatre personnes brûlantes avec moi **des deux côtés**, qui chauffent aussi entre elles (chaque paire au
+  moins « 🔥 Ça chauffe »), autour d'une passion commune. La même bande est alors proposée aux cinq.
+
+**À trancher au moment du lot** : peut-on être dans plusieurs bandes ; si l'un dit « Pas maintenant », la bande s'ouvre-t-elle
+à quatre, et sa place se rouvre-t-elle dans le baromètre de chacun ; ce que devient le baromètre une fois la bande formée (une
+nouvelle série de places, ou la bande qui reste au centre).
 
 ## 1. La promesse et ses quatre règles
 
