@@ -313,6 +313,8 @@ Les conversations privées (famille, couple) ne deviennent pas des épisodes pou
 - Les 5 niveaux, la détection de talents, les 8 distinctions (remplacés par les 3 mentions).
 - Les compteurs publics (de ❤️, de votes). (Le compteur des votes des potes, vu des seuls joueurs, n'en est pas un : section 0, décision 4.)
 - L'IA arbitre (« qui a la position la mieux étayée »). Plus tard peut-être : « Ce qui reste à discuter », neutre.
+- (Revu le 6 décembre 2026 : `potes-ia.md`. Dans la bande seulement, quatre potes IA, toujours marqués, ont un avis et
+  servent d'adversaires d'entraînement ; la salle du fil et les salons ouverts ne changent pas.)
 - Les compagnons qui débattent ou prennent l'autre camp (une fausse réponse). Les compagnons (4 personnages à part,
   Pablito reste le guide) remplissent la salle sans compter, et passent plus tard.
 - Les questions du public pendant un duel en direct (modération des mineurs) : repoussé.

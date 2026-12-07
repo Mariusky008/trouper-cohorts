@@ -62,6 +62,10 @@ saute, lisez d'abord `docs/construction-vercel.md` : la construction doit tenir 
 les camps, le duel éclair et la salle qui traverse, l'épisode, Ma maison devenue chaîne, le portrait de la figurine, et
 la stabilisation qui passe avant), lisez d'abord `docs/univers/suite.md` : il l'emporte sur les idées plus anciennes.
 
+**Si vous travaillez sur les potes IA** (les quatre potes IA de la bande dès l'inscription, la fiche de chaque vidéo du
+jour, l'essai à l'aveugle des modèles, le duel d'entraînement, les vrais potes qui grandissent derrière), lisez d'abord
+`docs/univers/potes-ia.md` : décidé le 6 décembre 2026, il l'emporte sur `suite.md` pour ce sujet.
+
 Règles communes :
 
 - On travaille en français.

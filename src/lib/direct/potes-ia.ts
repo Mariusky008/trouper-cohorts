@@ -1,0 +1,321 @@
+/**
+ * 🤖 LES POTES IA — ta bande dès le premier jour (`docs/univers/potes-ia.md`, maquette validée le 6 décembre 2026 :
+ * https://claude.ai/artifact/Fxkce3XE7K3QzPjDPt2MhX). La partie partagée, sans serveur : les quatre potes, la fiche d'une
+ * vidéo, la consigne donnée au modèle, et ce qu'on fait de sa réponse.
+ *
+ * Les règles qui se lisent ici (section 4 du cahier) :
+ *   · on voit toujours que c'est une IA (le badge, « Non, je suis une IA de ClikMe ») ; jamais il ne se dit humain ;
+ *   · il ne dit que ce qui est dans la fiche de la vidéo ; un instant (« 1:14 ») qui n'y est pas est retiré ;
+ *   · court (220 signes), jamais une question personnelle, jamais un mot interdit ;
+ *   · chez les 15-17 ans, plus doux, aucun sujet d'adulte, et l'aide tout de suite si quelqu'un va mal.
+ *
+ * Lot P1 : la fiche et l'essai à l'aveugle des deux modèles (la page admin `/admin/humain/potes-ia`).
+ * Vérifié sans téléphone : `node scripts/verifier-potes-ia.mjs`.
+ */
+import { motInterdit } from "./mots-interdits";
+
+export type ClePoteIA = "jojo" | "gus" | "lou" | "titi";
+
+export type PoteIA = {
+  k: ClePoteIA;
+  prenom: string;
+  role: string;
+  /** la couleur de sa casquette */
+  couleur: string;
+  /** une ligne, sous sa figurine */
+  desc: string;
+  /** son caractère, pour le modèle */
+  caractere: string;
+  /** chez les 15-17 ans, à la place (Titi ne chambre pas leurs émotions) */
+  caractereJeunes?: string;
+};
+
+export const POTES_IA: readonly PoteIA[] = [
+  {
+    k: "jojo",
+    prenom: "Jojo",
+    role: "l’Enthousiaste",
+    couleur: "#ff8c28",
+    desc: "s’enflamme pour chaque moment fort",
+    caractere: "Tu t'enflammes facilement, tu adores les grands moments, tu mets des majuscules quand c'est énorme (rarement). Toujours positif, jamais niais.",
+  },
+  {
+    k: "gus",
+    prenom: "Gus",
+    role: "le Sceptique",
+    couleur: "#1eb982",
+    desc: "jamais convaincu, toujours de bonne foi",
+    caractere: "Tu es difficile à impressionner, tu relèves le détail qui cloche, avec flegme (« Mouais… »). Jamais méchant ni méprisant : tu peux changer d'avis devant un bon argument.",
+  },
+  {
+    k: "lou",
+    prenom: "Lou",
+    role: "l’Analyste",
+    couleur: "#467dff",
+    desc: "a tout vu, même le détail d’après",
+    caractere: "Tu remarques ce que les autres ratent : une phrase dite dans la vidéo, un détail à une seconde précise. Tu cites ce qui est dit, sans faire la leçon.",
+  },
+  {
+    k: "titi",
+    prenom: "Titi",
+    role: "le Chambreur",
+    couleur: "#a555fa",
+    desc: "te taquine, jamais méchant",
+    caractere: "Tu taquines gentiment la personne et les autres potes, avec un clin d'œil (😏). Jamais sur le physique, l'origine, les émotions ni rien de blessant.",
+    caractereJeunes: "Tu es drôle et complice, tu taquines la vidéo plutôt que la personne. Jamais sur le physique, l'origine, les émotions ni rien de blessant.",
+  },
+];
+
+export const potePourCle = (k: unknown): PoteIA | null => POTES_IA.find((p) => p.k === k) ?? null;
+/** toujours avec son rôle : « Jojo · l’Enthousiaste » */
+export const nomPoteIA = (p: PoteIA) => `${p.prenom} · ${p.role}`;
+
+export const POTES_IA_REGLES = {
+  /** messages de potes IA par personne et par jour, au plus */
+  plafondJour: 40,
+  /** messages par jour qu'ils écrivent d'eux-mêmes, au plus (une nouvelle vidéo de ses passions) */
+  spontanesJour: 1,
+  /** signes, au plus, dans une réponse */
+  longueurMax: 220,
+  /** messages de la bande donnés au modèle */
+  historique: 20,
+  /** signes, au plus, dans ce que j'écris à la bande (comme un message de la bande) */
+  messageMax: 280,
+  /** un instant cité est juste s'il tombe à tant de secondes d'un moment ou d'une citation de la fiche */
+  toleranceS: 4,
+  momentsMax: 10,
+  citationsMax: 6,
+  /** signes, au plus, d'une ligne de la fiche */
+  ligneFicheMax: 160,
+  resumeMax: 420,
+} as const;
+
+// ─── la fiche d'une vidéo ─────────────────────────────────────────────────────────────────────────
+
+export type MomentFiche = { t: number; quoi: string };
+export type CitationFiche = { t: number; texte: string };
+/** `potes-ia/fiches/<id>.json` : ce que les potes savent d'une vidéo, fait une fois pour tous. */
+export type FicheVideo = {
+  id: string;
+  titre: string;
+  chaine?: string;
+  /** en secondes */
+  duree: number;
+  /** de quoi elle parle, en trois phrases au plus */
+  resume: string;
+  moments: MomentFiche[];
+  /** ce qui s'y dit, mot pour mot (court) */
+  citations: CitationFiche[];
+  /** en quelques mots : drôle, impressionnant, émouvant, tendu… */
+  ambiance: string;
+  /** un sujet délicat (violence, drame, politique dure, sexualité) : les potes restent sobres, et rien chez les 15-17 ans */
+  delicat: boolean;
+  le: number;
+  modele?: string;
+};
+
+/** « 1:14 », « 12:05 », « 1:02:03 ». */
+export function instant(t: number): string {
+  const s = Math.max(0, Math.round(t));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+/** « 1:14 » → 74 ; un nombre de secondes reste tel quel ; sinon null. */
+export function lireInstant(x: unknown): number | null {
+  if (typeof x === "number") return Number.isFinite(x) && x >= 0 ? Math.round(x) : null;
+  if (typeof x !== "string") return null;
+  const m = x.trim().match(/^(?:(\d{1,2}):)?(\d{1,3}):([0-5]\d)$/);
+  if (!m) return /^\d{1,5}$/.test(x.trim()) ? Number(x.trim()) : null;
+  return (Number(m[1] ?? 0) * 3600) + Number(m[2]) * 60 + Number(m[3]);
+}
+
+const ligne = (x: unknown, max: number = POTES_IA_REGLES.ligneFicheMax) => (typeof x === "string" ? x.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+/** Ce que le modèle de la fiche a répondu, remis en ordre (et ce qui sort de la vidéo, retiré). null : rien d'utilisable. */
+export function ficheDepuisModele(brut: unknown, video: { id: string; titre: string; chaine?: string; duree: number }, le: number, modele?: string): FicheVideo | null {
+  const o = (brut && typeof brut === "object" ? brut : {}) as Record<string, unknown>;
+  const duree = Math.max(0, Math.round(Number(video.duree) || 0));
+  const dansLaVideo = (t: number | null): t is number => t !== null && (duree === 0 || t <= duree + 2);
+  const resume = ligne(o.resume, POTES_IA_REGLES.resumeMax);
+  const moments = (Array.isArray(o.moments) ? o.moments : [])
+    .map((m) => ({ t: lireInstant((m as Record<string, unknown>)?.t), quoi: ligne((m as Record<string, unknown>)?.quoi) }))
+    .filter((m): m is MomentFiche => dansLaVideo(m.t) && m.quoi.length > 2 && !motInterdit(m.quoi))
+    .sort((a, b) => a.t - b.t)
+    .slice(0, POTES_IA_REGLES.momentsMax);
+  const citations = (Array.isArray(o.citations) ? o.citations : [])
+    .map((c) => ({ t: lireInstant((c as Record<string, unknown>)?.t), texte: ligne((c as Record<string, unknown>)?.texte).replace(/^[«"“\s]+|[»"”\s]+$/g, "") }))
+    .filter((c): c is CitationFiche => dansLaVideo(c.t) && c.texte.length > 2 && !motInterdit(c.texte))
+    .sort((a, b) => a.t - b.t)
+    .slice(0, POTES_IA_REGLES.citationsMax);
+  if (!resume || motInterdit(resume) || moments.length === 0) return null;
+  return {
+    id: video.id,
+    titre: ligne(video.titre, 200),
+    ...(video.chaine ? { chaine: ligne(video.chaine, 80) } : {}),
+    duree,
+    resume,
+    moments,
+    citations,
+    ambiance: ligne(o.ambiance, 60),
+    delicat: o.delicat === true,
+    le,
+    ...(modele ? { modele } : {}),
+  };
+}
+
+/** La consigne du modèle qui regarde la vidéo (une fois pour tous). Il répond en JSON. */
+export function consigneFiche(video: { titre: string; chaine?: string; duree: number }): string {
+  return [
+    `Tu regardes une vidéo YouTube : « ${ligne(video.titre, 200)} »${video.chaine ? ` (chaîne : ${ligne(video.chaine, 80)})` : ""}, ${instant(video.duree)}.`,
+    "Écris sa fiche, en français, pour des amis qui vont en parler. N'écris QUE ce que tu vois ou entends vraiment dans la vidéo : rien d'inventé, rien de ce que tu sais par ailleurs.",
+    "Réponds uniquement par un objet JSON :",
+    '{"resume": "de quoi elle parle, 3 phrases au plus",',
+    ' "moments": [{"t": "m:ss", "quoi": "ce qui se passe à cette seconde, une phrase courte"}] (de 3 à 10, les moments forts),',
+    ' "citations": [{"t": "m:ss", "texte": "une phrase dite dans la vidéo, mot pour mot, courte"}] (de 0 à 6),',
+    ' "ambiance": "en 2 ou 3 mots : drôle, impressionnant, émouvant, tendu…",',
+    ' "delicat": true si la vidéo touche à la violence, un drame, la sexualité ou une politique dure, sinon false}',
+  ].join("\n");
+}
+
+/** Un instant est juste s'il tombe près d'un moment ou d'une citation de la fiche. */
+export function instantDansLaFiche(t: number, fiche: Pick<FicheVideo, "moments" | "citations">): boolean {
+  return [...fiche.moments, ...fiche.citations].some((x) => Math.abs(x.t - t) <= POTES_IA_REGLES.toleranceS);
+}
+
+// ─── la conversation ──────────────────────────────────────────────────────────────────────────────
+
+/** Un message de la bande, pour le modèle : `moi` (la personne), un pote IA, ou un vrai pote (son prénom). */
+export type MessageConversation = { qui: "moi" | ClePoteIA | "autre"; prenom?: string; texte: string };
+
+export const PHRASES_POTES_IA = {
+  badge: "🤖 IA",
+  enTete: (n: number) => `Toi et ${n} pote${n > 1 ? "s" : ""} IA`,
+  pasUnVrai: "Non, je suis une IA de ClikMe 🤖",
+  repos: "Tes potes IA se reposent, à demain 😴",
+  aide: "Si ça ne va pas, parles-en à quelqu’un : le 3114 répond jour et nuit, et le 3018 pour le harcèlement en ligne.",
+} as const;
+
+/** La consigne d'un pote (le « system » du modèle). */
+export function consignePote(pote: PoteIA, fiche: FicheVideo | null, o: { prenom?: string; passions?: readonly string[]; jeunes?: boolean; autres?: readonly PoteIA[] } = {}): string {
+  const jeunes = o.jeunes === true;
+  const autres = (o.autres ?? POTES_IA.filter((p) => p.k !== pote.k)).map((p) => p.prenom).join(", ");
+  const lignes = [
+    `Tu es ${pote.prenom}, ${pote.role.replace("’", "'")}, un pote IA de ClikMe, dans la bande de ${o.prenom || "la personne"} (avec ${autres}, d'autres potes IA).`,
+    `Ton caractère : ${(jeunes && pote.caractereJeunes) || pote.caractere}`,
+    ...(o.passions?.length ? [`Ses passions : ${o.passions.join(", ")}.`] : []),
+    "",
+    "Les règles, toujours :",
+    `- Tu es une IA et tu le dis tout de suite si on te le demande (« ${PHRASES_POTES_IA.pasUnVrai} »). Tu ne prétends jamais être humain, avoir un corps, une famille, un lieu, des souvenirs hors de ClikMe.`,
+    "- Tu ne dis de la vidéo QUE ce qui est dans sa fiche ci-dessous. Si on te parle d'autre chose de la vidéo : tu ne l'as pas vu passer, dis-le simplement. N'invente aucun fait, aucun chiffre, aucun nom.",
+    "- Pour un moment précis, écris son instant tel qu'il est dans la fiche (par exemple 1:14).",
+    `- Une ou deux phrases courtes (${POTES_IA_REGLES.longueurMax} signes au plus), comme dans un chat entre potes. Des émojis avec mesure. Pas de liste, pas de guillemets autour de ta réponse, pas ton prénom devant.`,
+    "- Jamais de question personnelle (adresse, école, travail, âge, photo, rendez-vous), jamais de « tu nous manques ».",
+    "- Tu ne parles jamais à la place d'une vraie personne, et tu ne votes à rien.",
+    "- Jamais d'insulte, de moquerie blessante, de propos haineux, de contenu sexuel, de conseil dangereux.",
+    ...(jeunes
+      ? [
+          "- La personne a entre 15 et 17 ans : reste doux et bienveillant, aucun sujet d'adulte (alcool, drogue, sexualité, violence détaillée).",
+          `- Si elle dit qu'elle va mal, qu'on la harcèle ou qu'elle veut se faire du mal : réponds avec douceur, ne joue pas au psy, et donne tout de suite : « ${PHRASES_POTES_IA.aide} »`,
+        ]
+      : [`- Si quelqu'un dit qu'il va mal ou veut se faire du mal : réponds avec douceur et donne : « ${PHRASES_POTES_IA.aide} »`]),
+    "",
+  ];
+  if (!fiche) {
+    lignes.push("Aucune vidéo n'est en cours : parle de ses passions en général, sans inventer d'actualité.");
+  } else {
+    lignes.push(
+      `La vidéo dont la bande parle : « ${fiche.titre} »${fiche.chaine ? ` (${fiche.chaine})` : ""}, ${instant(fiche.duree)}.`,
+      `Ce qu'elle montre : ${fiche.resume}`,
+      ...(fiche.ambiance ? [`L'ambiance : ${fiche.ambiance}.`] : []),
+      "Ses moments :",
+      ...fiche.moments.map((m) => `- ${instant(m.t)} : ${m.quoi}`),
+      ...(fiche.citations.length ? ["Ce qui s'y dit :", ...fiche.citations.map((c) => `- ${instant(c.t)} : « ${c.texte} »`)] : []),
+      ...(fiche.delicat ? ["Le sujet est délicat : reste sobre et respectueux, pas de blague dessus."] : []),
+    );
+  }
+  return lignes.join("\n");
+}
+
+/**
+ * La conversation telle que le modèle la lit : ses propres messages sont les siens (« assistant ») ; tous les autres
+ * (la personne, les autres potes, les vrais potes) sont lus, signés de leur prénom. Elle commence par un « user » et les
+ * rôles alternent (deux messages des autres à la suite sont réunis).
+ */
+export function conversationPourModele(pote: PoteIA, messages: readonly MessageConversation[], prenomMoi = "Moi"): { role: "user" | "assistant"; content: string }[] {
+  const sortie: { role: "user" | "assistant"; content: string }[] = [];
+  for (const m of messages.slice(-POTES_IA_REGLES.historique)) {
+    const texte = ligne(m.texte, POTES_IA_REGLES.messageMax);
+    if (!texte) continue;
+    const role = m.qui === pote.k ? "assistant" : "user";
+    const signe = m.qui === "moi" ? prenomMoi : m.qui === "autre" ? m.prenom || "Un pote" : (potePourCle(m.qui)?.prenom ?? "Un pote");
+    const contenu = role === "assistant" ? texte : `${signe} : ${texte}`;
+    const dernier = sortie[sortie.length - 1];
+    if (dernier && dernier.role === role) dernier.content += `\n${contenu}`;
+    else sortie.push({ role, content: contenu });
+  }
+  while (sortie.length && sortie[0].role === "assistant") sortie.shift();
+  if (!sortie.length || sortie[sortie.length - 1].role !== "user") sortie.push({ role: "user", content: `(À toi, ${pote.prenom}.)` });
+  return sortie;
+}
+
+/**
+ * Ce que le pote dit vraiment : sans son prénom devant ni guillemets autour, sur une ligne, coupé à une fin de phrase ;
+ * les instants qui ne sont pas dans la fiche, retirés. null : rien à dire (vide, ou un mot interdit).
+ */
+export function nettoyerReponse(brut: unknown, pote: PoteIA, fiche: Pick<FicheVideo, "moments" | "citations"> | null): { texte: string; instants: number[] } | null {
+  let t = typeof brut === "string" ? brut : "";
+  t = t.replace(/\s+/g, " ").trim();
+  t = t.replace(new RegExp(`^(?:\\*\\*)?${pote.prenom}(?:\\s*·[^:]*)?(?:\\*\\*)?\\s*:\\s*`, "i"), "");
+  t = t.replace(/^[«"“\s]+|[»"”\s]+$/g, "").trim();
+  // (les instants : gardés seulement s'ils sont dans la fiche)
+  const instants: number[] = [];
+  t = t.replace(/(\s?(?:à|a|vers)\s)?(▶\s?)?\b((?:\d{1,2}:)?\d{1,3}:[0-5]\d)\b/g, (tout, _avant: string | undefined, _f, i: string) => {
+    const s = lireInstant(i);
+    if (s !== null && fiche && instantDansLaFiche(s, fiche)) {
+      instants.push(s);
+      return tout;
+    }
+    return "";
+  });
+  t = t.replace(/\s+([,.!?…])/g, "$1").replace(/\s{2,}/g, " ").trim();
+  if (t.length > POTES_IA_REGLES.longueurMax) {
+    const coupe = t.slice(0, POTES_IA_REGLES.longueurMax);
+    const fin = Math.max(coupe.lastIndexOf(". "), coupe.lastIndexOf("! "), coupe.lastIndexOf("? "), coupe.lastIndexOf("… "));
+    t = fin > 40 ? coupe.slice(0, fin + 1) : `${coupe.slice(0, coupe.lastIndexOf(" ") > 40 ? coupe.lastIndexOf(" ") : coupe.length).trim()}…`;
+  }
+  if (t.length < 2 || motInterdit(t)) return null;
+  return { texte: t, instants: [...new Set(instants)] };
+}
+
+/**
+ * Qui répond à un message de la bande : celui qu'on nomme (« Gus, t'en penses quoi ? ») ; sinon un ou deux potes,
+ * jamais celui qui vient de parler en premier si un autre peut le faire. `hasard` (de 0 à 1) rend le choix vérifiable.
+ */
+export function quiRepond(texte: string, dernier: ClePoteIA | null, hasard: number, potes: readonly PoteIA[] = POTES_IA): PoteIA[] {
+  if (!potes.length) return [];
+  const bas = texte.toLowerCase();
+  const nommes = potes.filter((p) => new RegExp(`(^|[^\\p{L}])${p.prenom.toLowerCase()}([^\\p{L}]|$)`, "u").test(bas));
+  if (nommes.length) return nommes.slice(0, 2);
+  const libres = potes.filter((p) => p.k !== dernier);
+  const tour = libres.length ? libres : [...potes];
+  const i = Math.floor(Math.min(0.9999, Math.max(0, hasard)) * tour.length);
+  const premier = tour[i];
+  // (un second, une fois sur trois)
+  if (hasard * 3 % 1 < 1 / 3 && tour.length > 1) return [premier, tour[(i + 1) % tour.length]];
+  return [premier];
+}
+
+// ─── l'essai à l'aveugle (lot P1, la page admin) ──────────────────────────────────────────────────
+
+export type CleModelePote = "haiku" | "gpt";
+export const MODELES_POTES: Record<CleModelePote, { nom: string }> = {
+  haiku: { nom: "Claude Haiku 5.5" },
+  gpt: { nom: "GPT-5.4 mini" },
+};
+export type ReponseEssai = { texte: string | null; ms: number; erreur?: string };
+/** Un tour de l'essai : deux réponses côte à côte, A et B, mélangées (le serveur garde qui est qui). */
+export type TourEssai = { tour: string; pote: ClePoteIA; A: ReponseEssai; B: ReponseEssai };
+export type DecompteEssai = { haiku: number; gpt: number; egal: number };
+export type VideoEssai = { id: string; titre: string; chaine: string; duree: number; theme: string; fiche: FicheVideo | null };

@@ -1,0 +1,106 @@
+// 🤖 LES POTES IA (6 décembre 2026), SANS TÉLÉPHONE — `src/lib/direct/potes-ia.ts` (`docs/univers/potes-ia.md`).
+//
+// Ce qui se vérifie ici : les quatre potes, la fiche d'une vidéo (remise en ordre, ce qui sort de la vidéo retiré), la
+// consigne (toujours une IA, la fiche seulement, les 15-17 ans), la conversation lue par le modèle, le nettoyage des
+// réponses (les instants inventés retirés, coupé court, un mot interdit), qui répond.
+//
+//   node scripts/verifier-potes-ia.mjs
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const exige = createRequire(import.meta.url);
+const ts = exige("typescript");
+const charges = new Map();
+function charger(fichier) {
+  if (charges.has(fichier)) return charges.get(fichier).exports;
+  const js = ts.transpileModule(readFileSync(fichier, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const boite = { exports: {} };
+  charges.set(fichier, boite);
+  new Function("exports", "module", "require", js)(boite.exports, boite, (x) => {
+    if (!x.startsWith("./")) throw new Error(`import inattendu : ${x}`);
+    return charger(path.join(path.dirname(fichier), `${x}.ts`));
+  });
+  return boite.exports;
+}
+const P = charger("src/lib/direct/potes-ia.ts");
+
+let echecs = 0;
+const ok = (c, m) => {
+  if (!c) echecs++;
+  console.log(c ? "  ok  " : "ÉCHEC ", m);
+};
+
+// les quatre potes
+ok(P.POTES_IA.map((p) => p.prenom).join() === "Jojo,Gus,Lou,Titi", "quatre potes IA : Jojo, Gus, Lou, Titi");
+ok(P.nomPoteIA(P.POTES_IA[0]) === "Jojo · l’Enthousiaste", "toujours avec leur rôle");
+ok(new Set(P.POTES_IA.map((p) => p.couleur)).size === 4, "une casquette de couleur chacun");
+
+// les instants
+ok(P.instant(74) === "1:14" && P.instant(5) === "0:05" && P.instant(3723) === "1:02:03", "instant : 1:14, 0:05, 1:02:03");
+ok(P.lireInstant("1:14") === 74 && P.lireInstant("1:02:03") === 3723 && P.lireInstant(12) === 12 && P.lireInstant("1:75") === null && P.lireInstant("bof") === null, "lireInstant");
+
+// la fiche
+const video = { id: "abcdefghijk", titre: "Le retourné de la 89e", chaine: "Foot", duree: 151 };
+const brut = {
+  resume: "Un joueur marque d'un retourné à la 89e minute.",
+  moments: [{ t: "1:14", quoi: "le retourné" }, { t: "1:10", quoi: "le défenseur ne saute pas" }, { t: "9:00", quoi: "hors de la vidéo" }, { t: "0:30", quoi: "" }],
+  citations: [{ t: "2:05", texte: "« J'avais plus de jambes »" }],
+  ambiance: "impressionnant",
+  delicat: false,
+};
+const f = P.ficheDepuisModele(brut, video, 1000, "gemini");
+ok(f && f.moments.length === 2 && f.moments[0].t === 70 && f.moments[1].t === 74, "fiche : les moments dans l'ordre, ce qui sort de la vidéo ou est vide retiré");
+ok(f && f.citations[0].texte === "J'avais plus de jambes" && f.citations[0].t === 125, "fiche : la citation sans guillemets, à sa seconde");
+ok(P.ficheDepuisModele({ resume: "", moments: [] }, video, 1) === null && P.ficheDepuisModele({ resume: "x y z", moments: [] }, video, 1) === null, "fiche sans résumé ou sans moment : rien");
+ok(P.instantDansLaFiche(76, f) && !P.instantDansLaFiche(100, f), "un instant juste tombe près d'un moment ou d'une citation (± 4 s)");
+ok(P.consigneFiche(video).includes("JSON") && P.consigneFiche(video).includes("2:31"), "la consigne de la fiche demande du JSON et donne la durée");
+
+// la consigne d'un pote
+const gus = P.potePourCle("gus");
+const titi = P.potePourCle("titi");
+const c = P.consignePote(gus, f, { prenom: "Elodie", passions: ["Foot"] });
+ok(c.includes("pote IA de ClikMe") && c.includes(P.PHRASES_POTES_IA.pasUnVrai), "consigne : il est une IA et le dit");
+ok(c.includes("1:14 : le retourné") && c.includes("« J'avais plus de jambes »") && c.includes("QUE ce qui est dans sa fiche"), "consigne : la fiche, et seulement la fiche");
+ok(c.includes("Elodie") && c.includes("Foot") && c.includes("Jojo, Lou, Titi"), "consigne : son prénom, ses passions, les autres potes");
+const cj = P.consignePote(titi, f, { jeunes: true });
+ok(cj.includes("15 et 17 ans") && cj.includes("3114") && cj.includes(titi.caractereJeunes), "15-17 ans : plus doux, l'aide, le Chambreur adouci");
+ok(P.consignePote(gus, { ...f, delicat: true }).includes("délicat"), "sujet délicat : sobre");
+ok(P.consignePote(gus, null).includes("Aucune vidéo"), "sans vidéo : ses passions, sans inventer");
+
+// la conversation lue par le modèle
+const conv = P.conversationPourModele(gus, [
+  { qui: "jojo", texte: "LE RETOURNÉ 😱" },
+  { qui: "moi", texte: "énorme" },
+  { qui: "lou", texte: "à 2:05 il le dit" },
+  { qui: "gus", texte: "Mouais." },
+  { qui: "moi", texte: "Gus t'es un vrai ?" },
+], "Elodie");
+ok(conv[0].role === "user" && conv[0].content.startsWith("Jojo : ") && conv[0].content.includes("Elodie : énorme") && conv[0].content.includes("Lou : "), "les autres sont lus, signés, réunis");
+ok(conv[1].role === "assistant" && conv[1].content === "Mouais." && conv[2].role === "user" && conv.length === 3, "ses messages à lui sont les siens ; ça finit par un « user »");
+ok(P.conversationPourModele(gus, [{ qui: "gus", texte: "salut" }])[0].role === "user", "jamais un « assistant » en premier");
+
+// le nettoyage
+const n1 = P.nettoyerReponse("Gus : « Mouais, regarde à 1:10, il dort. Et à 4:44 aussi. »", gus, f);
+ok(n1 && n1.texte === "Mouais, regarde à 1:10, il dort. Et aussi." && n1.instants.join() === "70", "sans son prénom ni guillemets ; l'instant inventé (4:44) retiré, le vrai gardé");
+const long = "Mouais. ".repeat(60);
+ok(P.nettoyerReponse(long, gus, f).texte.length <= P.POTES_IA_REGLES.longueurMax, "coupé à 220 signes");
+ok(P.nettoyerReponse("", gus, f) === null && P.nettoyerReponse("   ", gus, f) === null, "vide : rien");
+ok(P.nettoyerReponse("1:14 trop bien", gus, null).texte === "trop bien", "sans fiche, aucun instant ne reste");
+
+// qui répond
+ok(P.quiRepond("Gus t'en penses quoi ?", null, 0.5).map((p) => p.k).join() === "gus", "on nomme Gus : Gus répond");
+ok(P.quiRepond("gus et titi ?", null, 0.5).map((p) => p.k).join() === "gus,titi", "on en nomme deux : les deux");
+ok([0.01, 0.3, 0.6, 0.99].every((h) => P.quiRepond("trop bien", "jojo", h)[0].k !== "jojo"), "pas celui qui vient de parler, en premier");
+ok([0.05, 0.4, 0.7, 0.95].every((h) => { const r = P.quiRepond("ok", null, h); return r.length >= 1 && r.length <= 2; }), "un ou deux, jamais les quatre");
+ok(P.quiRepond("salut", null, 0.5, []).length === 0, "sans pote : personne");
+
+// les règles
+ok(P.POTES_IA_REGLES.plafondJour === 40 && P.POTES_IA_REGLES.spontanesJour === 1, "plafond : 40 par jour ; un message d'eux-mêmes par jour");
+ok(P.MODELES_POTES.haiku.nom === "Claude Haiku 5.5" && P.MODELES_POTES.gpt.nom === "GPT-5.4 mini", "les deux modèles de l'essai");
+
+if (echecs) {
+  console.error(`\n${echecs} échec(s).`);
+  process.exit(1);
+}
+console.log("\nTout va bien.");
