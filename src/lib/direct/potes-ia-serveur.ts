@@ -21,13 +21,16 @@ import { signaler } from "@/lib/signaler";
 import { ecrireJson, lireJson } from "./ma-figurine-serveur";
 import { selectionsDuJour } from "./selection-serveur";
 import { motInterdit } from "./mots-interdits";
+import type { Camp } from "./camps";
 import {
   MODELES_POTES,
   POTES_IA_REGLES,
+  consigneDuelPote,
   consigneFiche,
   consignePote,
   conversationPourModele,
   ficheDepuisModele,
+  lireTourPote,
   nettoyerReponse,
   potePourCle,
   type CleModelePote,
@@ -37,6 +40,7 @@ import {
   type PoteIA,
   type ReponseEssai,
   type TourEssai,
+  type TourPoteDuel,
   type VideoEssai,
 } from "./potes-ia";
 
@@ -151,6 +155,28 @@ export async function reponseDUnPote(
   const ms = Date.now() - debut;
   if (r.erreur) return { texte: null, ms, erreur: r.erreur };
   return { texte: nettoyerReponse(r.texte, pote, fiche)?.texte ?? null, ms };
+}
+
+/**
+ * ⚔️ (lot P4) Le tour d'un pote IA dans un duel d'entraînement : une pancarte, une preuve prise dans la fiche, une phrase.
+ * Le modèle ne répond pas : un tour de secours (sa pancarte de toujours, le premier moment de la fiche).
+ */
+export async function tourDuelDUnPote(
+  m: CleModelePote,
+  pote: PoteIA,
+  fiche: FicheVideo,
+  question: string,
+  sonCamp: Camp,
+  campAdverse: Camp,
+  o: { prenom?: string; jeunes?: boolean } = {},
+): Promise<{ tour: TourPoteDuel; erreur?: string }> {
+  const r: { texte?: string; erreur?: string } = await demanderAuModele(m, consigneDuelPote(pote, fiche, question, sonCamp, campAdverse, o), [
+    { role: "user", content: "À toi de jouer ton tour." },
+  ]).catch((e: unknown) => {
+    signaler("potes IA · tour de duel", e);
+    return { erreur: "Le modèle ne répond pas." };
+  });
+  return { tour: lireTourPote(r.texte, pote, fiche), ...(r.erreur ? { erreur: r.erreur } : {}) };
 }
 
 // ─── l'essai à l'aveugle (la page admin) ──────────────────────────────────────────────────────────

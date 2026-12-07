@@ -27,11 +27,17 @@ import { lirePassions } from "./passions-serveur";
 import { lireSelection } from "./selection-serveur";
 import { THEMES_DECOUVRIR, themeDe, type IdTheme } from "./decouvrir";
 import { motInterdit } from "./mots-interdits";
-import { lireFiche, reponseDUnPote } from "./potes-ia-serveur";
+import { lireFiche, reponseDUnPote, tourDuelDUnPote } from "./potes-ia-serveur";
 import {
   POTES_IA,
+  DUEL_ENTRAINEMENT,
   POTES_IA_REGLES,
   PHRASES_DERRIERE,
+  PHRASES_DUEL_IA,
+  campsDuDuel,
+  motDeFin,
+  monTourValide,
+  salleDuDuel,
   nettoyerReponse,
   parlesAvec,
   placerDerriere,
@@ -41,8 +47,10 @@ import {
   reglageValide,
   versConversation,
   type ClePoteIA,
+  type ArmeEntrainement,
   type CleModelePote,
   type DerriereVue,
+  type DuelEntrainement,
   type MessagePoteIA,
   type ReglagePotes,
   type VideoBandeIA,
@@ -72,12 +80,17 @@ type EtatBandeIA = {
   vus?: { jour: string; t: Record<string, number>; d: Record<string, number> };
   /** ceux pour qui un pote IA a déjà dit « Je lui laisse ma place » */
   adieux?: string[];
+  /** ⚔️ (lot P4) le dernier duel d'entraînement, le compte du jour, les armes déjà essayées */
+  duel?: DuelEntrainement;
+  duels?: { jour: string; n: number };
+  armes?: ArmeEntrainement[];
 };
 
 const nouvelId = () => randomBytes(6).toString("hex");
 const modeleDesPotes = (): CleModelePote => (s(process.env.POTES_IA_MODELE) === "gpt" ? "gpt" : "haiku");
 const lireEtat = (supabase: Supabase, h: string) => lireJson<EtatBandeIA>(supabase, cheminEtatBandeIA(h)).catch(() => ({}) as Partial<EtatBandeIA>);
 const potesLa = (e: Partial<EtatBandeIA>, cedes: readonly ClePoteIA[] = []) => POTES_IA.filter((p) => !(e.retires ?? []).includes(p.k) && !cedes.includes(p.k));
+const duelsDuJour = (e: Partial<EtatBandeIA>, jour: string) => (e.duels?.jour === jour ? Number(e.duels.n) || 0 : 0);
 const reposDuJour = (e: Partial<EtatBandeIA>, jour: string) => e.jour === jour && (Number(e.n) || 0) >= POTES_IA_REGLES.plafondJour;
 
 /** La vidéo dont la bande parle : la première vidéo du jour de ses passions qui a sa fiche (sinon la première de ses passions). */
@@ -179,6 +192,9 @@ export async function maBandeIA(supabase: Supabase, moi: Habitant, o: { video?: 
     figurine: figurine?.src ?? null,
     derriere,
     vraie100: cedes.length >= POTES_IA.length,
+    duel: e.duel ?? null,
+    armes: e.armes ?? [],
+    duelsRestants: Math.max(0, DUEL_ENTRAINEMENT.parJour - duelsDuJour(e, jourParis(new Date(maintenant)))),
   };
 }
 
@@ -256,4 +272,64 @@ export async function signalerReponseIA(supabase: Supabase, moi: Habitant, id: u
     ecrireJson(supabase, CHEMIN_SIGNALES, { l: [...(Array.isArray(sig.l) ? sig.l : []), { h: moi.id, message: m, avant, le: Date.now() }].slice(-200) }),
   ]);
   return { bande: await maBandeIA(supabase, moi) };
+}
+
+// ═══ ⚔️ LE DUEL D'ENTRAÎNEMENT (lot P4) ═══
+// Tout reste dans `potes-ia/habitants/<h>.json` : aucun duel éclair n'est créé, rien n'est publié (ni épisode, ni partage,
+// ni vote à 21 h, ni mention), rien ne touche le baromètre, la frise ou les camps.
+
+/** « ⚔️ Défier Gus » : mon camp, puis le pote IA joue son seul tour (sa pancarte, sa preuve prise dans la fiche). */
+export async function lancerDuelIA(supabase: Supabase, moi: Habitant, p: Record<string, unknown>, maintenant = Date.now()): Promise<Resultat<{ bande?: VueBandeIA }>> {
+  const vue = await maBandeIA(supabase, moi, { video: s(p.video) || undefined, maintenant });
+  if (vue.choix !== "oui") return { error: "Tes potes IA ne sont pas là.", statut: 409 };
+  const pote = potePourCle(p.pote);
+  if (!pote || !vue.potes.includes(pote.k)) return { error: "Ce pote n’est pas dans ta bande.", statut: 400 };
+  const camp = p.camp === 1 || p.camp === 2 ? p.camp : null;
+  if (!camp) return { error: "Choisis ton camp.", statut: 400 };
+  const fiche = vue.video?.fiche ? await lireFiche(supabase, vue.video.id) : null;
+  if (!vue.video || !fiche) return { error: PHRASES_DUEL_IA.sansFiche, statut: 409 };
+  if (vue.duelsRestants <= 0) return { error: PHRASES_DUEL_IA.limite, statut: 429 };
+  const { question, camps } = campsDuDuel(vue.video.theme);
+  const sonCamp = camp === 1 ? camps[1] : camps[0];
+  const monCamp = camps[camp - 1];
+  const r = await tourDuelDUnPote(modeleDesPotes(), pote, fiche, question, sonCamp, monCamp, { prenom: s(moi.prenom) || undefined, jeunes: vue.jeunes });
+  if (r.erreur) signaler("potes IA · tour de duel", new Error(r.erreur));
+  const duel: DuelEntrainement = {
+    id: nouvelId(),
+    pote: pote.k,
+    video: vue.video.id,
+    titre: vue.video.titre,
+    question,
+    camps,
+    moi: camp,
+    moments: fiche.moments.slice(0, POTES_IA_REGLES.momentsMax),
+    duree: fiche.duree,
+    tourPote: r.tour,
+    le: maintenant,
+  };
+  const e = await lireEtat(supabase, moi.id);
+  const jour = jourParis(new Date(maintenant));
+  await ecrireJson(supabase, cheminEtatBandeIA(moi.id), { ...e, duel, duels: { jour, n: duelsDuJour(e, jour) + 1 } });
+  return { bande: { ...vue, duel, duelsRestants: Math.max(0, vue.duelsRestants - 1) } };
+}
+
+/** Mon tour (🎙 la voix reste sur le téléphone : seule sa durée arrive) ; les trois autres traversent ; le mot de la fin. */
+export async function jouerDuelIA(supabase: Supabase, moi: Habitant, p: Record<string, unknown>, maintenant = Date.now()): Promise<Resultat<{ bande?: VueBandeIA }>> {
+  const e = await lireEtat(supabase, moi.id);
+  const duel = e.duel;
+  if (!duel || duel.id !== s(p.id)) return { error: "Ce duel n’est plus là.", statut: 404 };
+  if (duel.monTour) return { bande: await maBandeIA(supabase, moi, { video: duel.video, maintenant }) };
+  const tour = monTourValide(p, duel.duree);
+  if ("erreur" in tour) return { error: tour.erreur, statut: 400 };
+  const { salle, gagne } = salleDuDuel(duel.pote, duel.moi, randomBytes(2).readUInt16BE(0) / 65536);
+  const mot = motDeFin(duel.pote, gagne);
+  const fini: DuelEntrainement = { ...duel, monTour: tour, salle, gagne, mot };
+  const m: MessagePoteIA = { id: nouvelId(), de: duel.pote, texte: `⚔️ ${mot}`, le: maintenant, video: duel.video };
+  await ecrireJson(supabase, cheminEtatBandeIA(moi.id), {
+    ...e,
+    duel: fini,
+    armes: [...new Set([...(e.armes ?? []), tour.arme])],
+    messages: [...(e.messages ?? []), m].slice(-MESSAGES_GARDES),
+  });
+  return { bande: await maBandeIA(supabase, moi, { video: duel.video, maintenant }) };
 }
