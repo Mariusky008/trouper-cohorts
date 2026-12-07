@@ -70,12 +70,19 @@ ok(F.calculerFrise([L("a", 5, "inconnue"), L("b", 5, "inconnue"), L("c", 5, "inc
 
 // ═══ 🎚️ LA COURBE DES ÉMOTIONS (la partie 1 du 1er décembre) ═══
 const c = f?.courbe ?? [];
-ok(c.map((b) => `${b.t}:${b.cle}:${b.p}`).join() === "10:rire:0.75,74:rire:0.5,74:fache:0.5,120:coeur:0.25,120:reflexion:0.25", `la courbe : une bosse par réaction de chaque passage, rapportée au plus fourni, 1:14 et ses quatre personnes (${c.map((b) => `${b.t}:${b.cle}:${b.p}`).join(" ")})`);
-ok(!c.some((b) => b.t === 30) && f?.unite === 0.25, "… le passage d'une seule personne n'y est pas ; la hauteur d'une personne (pour le direct)");
+ok(c.map((b) => `${b.t}:${b.cle}:${b.p}`).join() === "10:rire:0.75,30:coeur:0.25,74:rire:0.5,74:fache:0.5,120:coeur:0.25,120:reflexion:0.25", `la courbe : une bosse par réaction de chaque passage, rapportée au plus fourni, 1:14 et ses quatre personnes (${c.map((b) => `${b.t}:${b.cle}:${b.p}`).join(" ")})`);
+ok(c.some((b) => b.t === 30 && b.p === 0.25) && f?.unite === 0.25 && !f.reperes.some((r) => r.t === 30), "… le passage d'une seule personne y est, petit (pas un repère pour autant) ; la hauteur d'une personne (pour le direct)");
 const cinq = F.calculerFrise([L("a", 8, "rire"), L("b", 8, "rire"), L("c", 9, "coeur"), L("d", 9, "surprise"), L("e", 8, "bravo"), L("a", 8, "triste")]);
 ok(cinq?.courbe?.length === 2 && cinq.courbe.map((b) => b.cle).join() === "rire,coeur" && cinq.courbe[0].p === 0.4, `… les deux réactions les plus partagées du passage (${cinq?.courbe?.map((b) => `${b.cle}:${b.p}`).join(" ")})`);
 ok(h?.courbe?.length === 20 && h.courbe.every((b) => b.p === 1), "… tous les passages, pas seulement les douze repères");
-ok(F.calculerFrise([L("a", 5, "rire"), L("b", 50, "rire"), L("c", 90, "coeur")])?.courbe?.length === 0, "trois personnes, jamais deux au même passage : une courbe plate (rien d'inventé)");
+ok(F.calculerFrise([L("a", 5, "rire"), L("b", 50, "rire"), L("c", 90, "coeur")])?.courbe?.length === 3, "trois personnes, jamais deux au même passage : trois petites bosses, chacune à sa seconde");
+// (🎚️ 7 décembre 2026, le propriétaire : « la courbe, je ne la vois pas sur les vidéos » — la salle la dessine avec ce qu'elle a)
+const maisonF = F.calculerFrise([L("a", 10, "rire"), L("b", 10, "rire"), L("c", 11, "rire")]);
+ok(F.friseDeLaSalle(maisonF, [], []) === maisonF, "la salle : la frise de la maison, quand elle existe");
+const seule = F.friseDeLaSalle(null, [{ cle: "hugo", reactions: [{ t: 22, cle: "rire" }, { t: 40, cle: "fache" }] }], [{ t: 40.5, cle: "rire" }]);
+ok(seule?.courbe?.map((b) => `${b.t}:${b.cle}`).join() === "22:rire,40:rire,40:fache" && seule.reperes.map((r) => `${r.t}:${r.e}`).join() === "22:😂,40:⚡", `… sinon, dessinée avec ceux d'avant et moi, dès la première réaction (${seule?.courbe?.map((b) => `${b.t}:${b.cle}`).join(" ")} ; ${seule?.reperes.map((r) => r.e).join(" ")})`);
+ok(F.friseDeLaSalle(null, [], []) === null && F.friseDeLaSalle(undefined, [{ cle: "x", reactions: [] }], []) === null, "… personne n'a réagi : rien d'inventé");
+ok(F.calculerFrise([L("a", 10, "rire"), L("b", 10, "rire")]) === null, "la carte du fil garde sa règle : moins de trois personnes, pas de frise");
 ok(!/exemple/i.test(JSON.stringify(F.PHRASES_FRISE)), "jamais le mot « exemple »");
 
 console.log(echecs ? `\n${echecs} échec(s).` : "\nLa frise des moments : tout est bon.");
