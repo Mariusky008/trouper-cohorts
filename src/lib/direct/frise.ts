@@ -11,8 +11,10 @@
  *
  * 🎚️ La courbe des émotions (la partie 1 du 1er décembre, `suite.md` 4.4 ; maquette validée le 6 décembre 2026,
  * https://claude.ai/artifact/HyJUNXPXDiGintX39fACXN) : dans la salle ouverte, sous la vidéo, à la place de la barre de
- * lecture. Chaque passage où au moins deux personnes ont réagi y fait une bosse par réaction (ses deux plus partagées), à
- * la couleur de l'émotion, haute de sa part rapportée au passage le plus fourni : une forme, jamais un chiffre.
+ * lecture. Chaque passage où quelqu'un a réagi y fait une bosse par réaction (ses deux plus partagées), à la couleur de
+ * l'émotion, haute de sa part rapportée au passage le plus fourni : une forme, jamais un chiffre. (7 décembre 2026, le
+ * propriétaire : « la courbe, je ne la vois pas sur les vidéos » — elle attendait trois personnes sur la vidéo : dans la
+ * salle, le téléphone la dessine aussi avec ce qu'il a déjà, ceux d'avant et moi, `friseDeLaSalle`.)
  */
 import { REACTIONS_SALON, type CleReaction } from "./salons-ouverts";
 
@@ -53,11 +55,14 @@ export type Frise = { reperes: RepereFrise[]; fort?: FortFrise; personnes: numbe
 
 const emoji = (cle: string) => REACTIONS_SALON.find((r) => r.cle === cle)?.e ?? "";
 
+/** Les seuils de la frise (ceux de la carte par défaut ; la salle en a d'autres, `friseDeLaSalle`). */
+export type SeuilsFrise = { personnesMin: number; parRepere: number; reperesMax: number };
+
 /** La frise d'une vidéo, à partir de ses vraies réactions ; `null` : pas assez de monde. */
-export function calculerFrise(lignes: LigneFrise[]): Frise | null {
+export function calculerFrise(lignes: LigneFrise[], seuils: SeuilsFrise = FRISE): Frise | null {
   const ok = lignes.filter((l) => l.q && emoji(l.cle) && Number.isFinite(l.t) && l.t >= 0);
   const personnes = new Set(ok.map((l) => l.q)).size;
-  if (personnes < FRISE.personnesMin) return null;
+  if (!personnes || personnes < seuils.personnesMin) return null;
   // (par passage : les réactions qui se suivent à moins de `passage` secondes de la première du passage ; qui a eu quelle
   //  réaction — une personne compte une fois par réaction)
   const passages = new Map<number, Map<string, Set<string>>>();
@@ -74,7 +79,7 @@ export function calculerFrise(lignes: LigneFrise[]): Frise | null {
   const candidats: (RepereFrise & { n: number; fort?: FortFrise; poids: number })[] = [];
   for (const [t, parCle] of passages) {
     const tous = new Set([...parCle.values()].flatMap((x) => [...x]));
-    if (tous.size < FRISE.parRepere) continue;
+    if (tous.size < seuils.parRepere) continue;
     // (⚡ la paire opposée la plus fournie, chaque côté avec au moins une personne qui n'est pas de l'autre)
     let fort: FortFrise | undefined;
     let poids = 0;
@@ -92,10 +97,10 @@ export function calculerFrise(lignes: LigneFrise[]): Frise | null {
     const dominante = [...parCle.entries()].sort((x, y) => y[1].size - x[1].size || REACTIONS_SALON.findIndex((r) => r.cle === x[0]) - REACTIONS_SALON.findIndex((r) => r.cle === y[0]))[0];
     candidats.push(fort ? { t, e: "⚡", divise: true, n: tous.size, fort, poids } : { t, e: emoji(dominante[0]), n: tous.size, poids: 0 });
   }
-  // (🎚️ la courbe : les passages d'au moins deux personnes, leurs deux réactions les plus partagées, rapportées au passage le
-  //  plus fourni)
+  // (🎚️ la courbe : chaque passage où quelqu'un a réagi, ses deux réactions les plus partagées, rapportées au passage le plus
+  //  fourni)
   const ordre = (cle: string) => REACTIONS_SALON.findIndex((r) => r.cle === cle);
-  const fournis = [...passages.entries()].map(([t, parCle]) => ({ t, parCle, n: new Set([...parCle.values()].flatMap((x) => [...x])).size })).filter((x) => x.n >= FRISE.parRepere);
+  const fournis = [...passages.entries()].map(([t, parCle]) => ({ t, parCle, n: new Set([...parCle.values()].flatMap((x) => [...x])).size }));
   const max = Math.max(1, ...fournis.map((x) => x.n));
   const courbe = fournis
     .sort((a, b) => b.n - a.n || a.t - b.t)
@@ -109,7 +114,7 @@ export function calculerFrise(lignes: LigneFrise[]): Frise | null {
     .sort((a, b) => a.t - b.t || ordre(a.cle) - ordre(b.cle));
   const unite = Math.round((1 / max) * 100) / 100;
   if (!candidats.length) return { reperes: [], personnes, courbe, unite };
-  const gardes = [...candidats].sort((a, b) => Number(Boolean(b.divise)) - Number(Boolean(a.divise)) || b.n - a.n || a.t - b.t).slice(0, FRISE.reperesMax);
+  const gardes = [...candidats].sort((a, b) => Number(Boolean(b.divise)) - Number(Boolean(a.divise)) || b.n - a.n || a.t - b.t).slice(0, seuils.reperesMax);
   const fortest = gardes.filter((x) => x.fort).sort((a, b) => b.poids - a.poids || b.n - a.n || a.t - b.t)[0]?.fort;
   return {
     reperes: gardes.sort((a, b) => a.t - b.t).map(({ t, e, divise }) => ({ t, e, ...(divise ? { divise } : {}) })),
@@ -118,6 +123,18 @@ export function calculerFrise(lignes: LigneFrise[]): Frise | null {
     courbe,
     unite,
   };
+}
+
+/**
+ * 🎚️ (7 décembre 2026) La frise de la salle ouverte, pour la courbe des émotions : celle de la maison quand elle existe
+ * (au moins trois personnes, `calculerFrise`) ; sinon, dessinée sur le téléphone avec ce qu'il a déjà — les réactions de
+ * ceux qui l'ont vue avant (rejouées à leur seconde) et les miennes —, dès la première, et six repères au plus. Jamais une
+ * réaction inventée.
+ */
+export function friseDeLaSalle(maison: Frise | null | undefined, avant: readonly { cle: string; reactions: readonly { t: number; cle: string }[] }[], miennes: readonly { t: number; cle: string }[]): Frise | null {
+  if (maison) return maison;
+  const lignes: LigneFrise[] = [...avant.flatMap((a) => a.reactions.map((r) => ({ q: a.cle, t: r.t, cle: r.cle }))), ...miennes.map((r) => ({ q: "toi", t: r.t, cle: r.cle }))];
+  return calculerFrise(lignes, { personnesMin: 1, parRepere: 1, reperesMax: 6 });
 }
 
 /** « 1:14 » */

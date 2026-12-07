@@ -62,6 +62,9 @@ export const SALLE_VIVANTE = {
   retourS: 2,
   /** 🗂️ le signe « ⏪ 0:26 » sur la vidéo */
   retourMs: 900,
+  /** 🗂️ (7 décembre 2026, le propriétaire : « les messages, comme sur la maquette, n'apparaissent pas ») une cartouche reste
+   * sous les fauteuils (les deux dernières), au lieu de s'effacer avec le mot sur la vidéo */
+  cartoucheMs: 25_000,
 } as const;
 
 /**

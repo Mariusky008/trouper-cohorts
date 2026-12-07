@@ -18,7 +18,7 @@
 //   Hugo et sa pancarte passent sous les fauteuils avec leur seconde, « ⏪ » relance la vidéo deux secondes avant ;
 // - 🎚️ (la partie 1 du 1er décembre, la courbe des émotions) : la salle ouverte, sous la vidéo, la courbe remplace la barre
 //   (trois personnes ont déjà réagi à la vidéo) ; un toucher rejoue ce moment ; sa réaction et celles de Hugo y poussent ;
-//   repliée, la barre revient ;
+//   repliée, la barre revient ; sur une vidéo où personne n'a réagi, la courbe est là quand même et sa réaction y pousse ;
 // - 🌅 (la partie 1 du 1er décembre, l'ambiance autour des fauteuils) : le 😂 de Hugo allume la salle, derrière les
 //   fauteuils, jamais sur la vidéo ; repliée puis rouverte, la salle est au calme ;
 // - « ▲ Replier la salle » : la salle se range, elle y reste (« 🛋️ La salle ») ;
@@ -380,6 +380,20 @@ ok(await attendre(() => p.evaluate((id) => (window.__yt ?? []).some((x) => x.id 
 const tot = await salleDe(HUGO);
 ok(tot?.dedans.some((x) => x.prenom === "Léa"), "tout de suite : elle est encore là (un retour rapide ne la fait pas clignoter)");
 ok(await attendre(async () => !(await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), 12000), "quelques secondes après : Hugo ne la voit plus dans la salle");
+// (🎚️ 7 décembre 2026, le propriétaire : « la courbe, je ne la vois pas sur les vidéos » — elle attendait trois personnes
+// sur la vidéo. Sur une vidéo où personne n'a encore réagi, la salle ouverte a sa courbe quand même : la bande, sans rien
+// d'inventé, puis sa réaction y pousse)
+const suivante = p.locator("[data-fil-videos] article[data-video]").nth(1);
+await suivante.locator("[data-entrer]").click();
+ok(
+  (await attendre(async () => (await suivante.locator("[data-courbe]").count()) === 1, 8000)) && (await suivante.locator("[data-courbe] [data-bosse]").count()) === 0 && (await suivante.locator(".fv-frise").count()) === 0,
+  "🎚️ une vidéo où personne n'a encore réagi : la salle ouverte a sa courbe quand même (la bande, rien d'inventé), plus de barre",
+);
+await suivante.locator('[data-reagir="coeur"]').click();
+ok(await attendre(async () => (await suivante.locator('[data-courbe] [data-bosse="coeur"]').count()) === 1, 6000), "… sa réaction ❤️ y pousse, à sa seconde");
+await p.screenshot({ path: `${D}/fil-salle-4a-courbe-seule.png` });
+await suivante.locator("[data-entrer]").click();
+ok(await attendre(async () => (await p.locator("[data-fil-videos]").getAttribute("data-plein")) === null, 5000), "… « Replier » : retour au fil");
 
 // ═══ L'APPLI EN ARRIÈRE-PLAN : ELLE SORT TOUT DE SUITE ═══
 await p.locator("[data-fil-videos]").evaluate((f) => f.scrollTo(0, 0));
