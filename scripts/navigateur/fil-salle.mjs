@@ -16,6 +16,9 @@
 // - 🌬️ (la partie 1 du 1er décembre, la salle respire) : chacun respire à son rythme ; Hugo rit et prend la scène, Sam
 //   s'étonne juste après : sa réaction attend son tour, puis passe dans son fauteuil (1,5 s, « 😱 0:09 ») ; 🗂️ le mot de
 //   Hugo et sa pancarte passent sous les fauteuils avec leur seconde, « ⏪ » relance la vidéo deux secondes avant ;
+// - 🎚️ (la partie 1 du 1er décembre, la courbe des émotions) : la salle ouverte, sous la vidéo, la courbe remplace la barre
+//   (trois personnes ont déjà réagi à la vidéo) ; un toucher rejoue ce moment ; sa réaction et celles de Hugo y poussent ;
+//   repliée, la barre revient ;
 // - « ▲ Replier la salle » : la salle se range, elle y reste (« 🛋️ La salle ») ;
 // - elle glisse à la vidéo suivante : quelques secondes après, Hugo ne la voit plus dans la salle ;
 // - l'appli en arrière-plan : elle sort tout de suite.
@@ -61,6 +64,9 @@ const v = (id, vues) => ({ id, titre: `La vidéo ${id}`, chaine: "La chaîne d�
 for (const t of ["influ", "foot", "musique", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "cuisine", "sciences", "livres", "animaux", "revisions", "parents"])
   await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: t === "humour" ? [v(V, 5000)] : t === "foot" ? [v("fsFoot00001", 900), v("fsFoot00002", 800)] : [], le: maintenant });
 
+// (🎚️ trois personnes ont déjà réagi à la vidéo — la frise et la courbe des émotions : 😂 à 0:12, ❤️ à 1:00, 😂 à 1:40)
+const LIGNE = (q, t, cle) => ({ maison: "adultes", video: V, q, t, cle, le: Date.now() - 3_600_000 });
+await semer("clik_reactions_secondes", [LIGNE("avant001", 12, "rire"), LIGNE("avant002", 13, "rire"), LIGNE("avant001", 60, "coeur"), LIGNE("avant002", 61, "coeur"), LIGNE("avant003", 62, "coeur"), LIGNE("avant002", 100, "rire"), LIGNE("avant003", 101, "rire")]);
 const ROUTE = "/api/direct/fil-videos";
 const appel = async (x, chemin, corps) => {
   const r = await fetch(`${BASE}${chemin}`, corps ? { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${x.jeton}` }, body: JSON.stringify(corps) } : { headers: { cookie: `clikme_habitant=${x.jeton}` } });
@@ -166,6 +172,19 @@ const dire = await carte.locator("[data-dire]").boundingBox();
 ok(reac && dire && reac.y + reac.height <= 844 && dire.y + dire.height <= 844, `… les réactions et « Dis un mot » à l'écran, sans défiler (${Math.round((reac?.y ?? 0) + (reac?.height ?? 0))}, ${Math.round((dire?.y ?? 0) + (dire?.height ?? 0))} sur 844)`);
 const maFig = await carte.locator('[data-siege="toi"] .fv-assise').boundingBox();
 ok(maFig && maFig.height >= 85, `… sa figurine en grand dans son fauteuil (${Math.round(maFig?.height ?? 0)} pt ; 62 avant)`);
+// (🎚️ la partie 1 du 1er décembre : sous la vidéo, la courbe des émotions remplace la barre de lecture)
+ok(await attendre(async () => (await carte.locator("[data-courbe]").count()) === 1, 4000), "🎚️ sous la vidéo, la courbe des émotions");
+const bosses = await carte.locator("[data-courbe] [data-bosse]").evaluateAll((l) => l.map((x) => x.getAttribute("data-bosse")));
+ok(bosses.join() === "rire,coeur,rire" && (await carte.locator(".fv-frise").count()) === 0, `… une bosse par passage où l'on a réagi, à sa couleur (${bosses.join(" ")}) ; la barre de lecture laisse sa place`);
+const courbeBoite = await carte.locator("[data-courbe]").boundingBox();
+const videoBoite = await carte.locator("[data-fv-video]").boundingBox();
+ok(courbeBoite && videoBoite && courbeBoite.y >= videoBoite.y + videoBoite.height - 1, "… sous la vidéo, jamais dessus");
+const tete0 = await carte.locator("[data-courbe-tete]").getAttribute("data-courbe-tete");
+await p.waitForTimeout(1300);
+ok((await carte.locator("[data-courbe-tete]").getAttribute("data-courbe-tete")) !== tete0, `… le point de lecture avance (${tete0} → ${await carte.locator("[data-courbe-tete]").getAttribute("data-courbe-tete")})`);
+await carte.locator("[data-courbe-zone]").click({ position: { x: Math.round((courbeBoite?.width ?? 0) / 2), y: 17 } });
+ok(await attendre(async () => Math.abs(Number(await carte.locator("[data-retour]").getAttribute("data-retour").catch(() => -99)) - 75) <= 2, 2000), `… un toucher au milieu rejoue ce moment : « ⏪ 1:15 » (${await carte.locator("[data-retour]").innerText().catch(() => "rien")})`);
+await p.screenshot({ path: `${D}/fil-salle-1c-courbe.png` });
 ok(await attendre(() => p.evaluate((id) => (window.__yt ?? []).some((x) => x.id === id && x.etat === 1 && !x.parti), V), 3000), "… et la vidéo continue (le même lecteur)");
 await p.screenshot({ path: `${D}/fil-salle-1b-plein-ecran.png` });
 ok((await carte.locator('[data-siege="toi"].la').count()) === 1 && (await carte.locator(".fv-siege.la", { hasText: "Hugo" }).count()) === 1, "elle y est assise (« Toi », là maintenant), et Hugo brille");
@@ -287,6 +306,7 @@ ok(await attendre(async () => (await carte.locator("[data-gradin]").count()) ===
 ok((await carte.locator("[data-entrer]").innerText()).includes("La salle"), "… « La salle ▾ » : elle y est toujours");
 ok((await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), "… Hugo la voit toujours dans la salle");
 ok((await p.locator("[data-fil-videos]").getAttribute("data-plein")) === null && (await p.locator("[data-fil-videos] > article").evaluateAll((l) => l.filter((x) => x.getBoundingClientRect().height > 0).length)) > 1, "… et on retombe sur le fil");
+ok((await carte.locator("[data-courbe]").count()) === 0 && (await carte.locator(".fv-frise").count()) === 1, "🎚️ … la salle repliée : la barre de lecture revient, la courbe s'en va");
 
 // ═══ 🛋️ (lot FV6) EN PLEIN ÉCRAN, ELLE RÉAGIT : SA FIGURINE PREND LA SCÈNE DEPUIS SON FAUTEUIL ; ELLE GLISSE VERS LE BAS ═══
 await carte.locator("[data-entrer]").click();
@@ -298,6 +318,7 @@ ok(await attendre(async () => (await carte.locator(`[data-scene-autre="rire"][da
 await aLaSeconde(22);
 await carte.locator('[data-reagir="rire"]').click();
 ok(await attendre(async () => (await carte.locator('[data-gradin] [data-moment-salle][data-moment-toi="rire"]').count()) === 1, 3000), "😂 : sa figurine quitte son fauteuil et prend la scène de la salle (pas un émoji sur la vidéo)");
+ok((await carte.locator('[data-courbe] [data-bosse-direct="rire"]').count()) >= 2, `🎚️ … sa réaction et celle de Hugo poussent sur la courbe, à leur seconde (${await carte.locator("[data-courbe] [data-bosse-direct]").count()})`);
 ok((await carte.locator(`[data-moment-salle] [data-vedette="${qHugo}"]`).count()) === 1 && (await carte.locator("[data-moment-salle] [data-vedette]").count()) === 2 && /Au même moment · à 0:22/.test(await carte.locator("[data-moment-salle] [data-ensemble]").innerText()), "🫶 Hugo a ri à la même seconde : ils montent ensemble, « 🫶 Au même moment · à 0:22 »");
 await p.screenshot({ path: `${D}/fil-salle-3a-au-meme-moment.png` });
 ok((await carte.locator('[data-siege="toi"].en-scene').count()) === 1 && (await carte.locator('.fv-video [data-moment-toi]').count()) === 0, "… son fauteuil se vide le temps du moment ; rien sur la vidéo");

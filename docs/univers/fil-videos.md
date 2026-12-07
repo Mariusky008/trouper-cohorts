@@ -1115,3 +1115,33 @@ plus qu'une fois sur le téléphone (`vus`, ses identifiants) ; le serveur n'a p
   « 😱 0:09 » dans son fauteuil, une seule réaction à la fois, 1,5 s ; « ça divise » à 0:40 : la cartouche ⚡, pas de
   carte, et le mot et la pancarte de Hugo ne repassent pas (🔁) ; à la fin de la vidéo, la carte, « À 0:40, Hugo n'était pas d'accord avec toi », « ⏪ Revoir 0:40 » (la vidéo
   repart à 0:38, l'écran des camps se range), ✕.
+
+## 29. La courbe des émotions (la partie 1 du 1er décembre, 7 décembre 2026)
+
+La deuxième des trois PR de la partie 1 (section 28), sur la même maquette validée
+(https://claude.ai/artifact/HyJUNXPXDiGintX39fACXN). Mon texte du 1er décembre : « chaque réaction dessine la courbe des
+émotions de la vidéo, à la seconde près ».
+
+**Où** : seulement la salle ouverte, sous la vidéo (jamais dessus), à la place de la barre de lecture de la frise (le
+bandeau des premières secondes reste) ; la carte du fil, salle repliée, garde sa frise.
+
+**Ce qu'elle montre** (`calculerFrise`, `frise.ts` : `courbe`, `unite`) :
+- chaque passage (trois secondes) où **au moins deux personnes** ont réagi fait une bosse par réaction, ses deux plus
+  partagées, à la couleur de l'émotion (celle des grands moments), haute de sa part rapportée au passage le plus fourni :
+  une forme, **jamais un chiffre ni un axe** ; un passage d'une seule personne n'y est pas (la règle des repères) ;
+- sans au moins trois personnes sur la vidéo, pas de frise, donc pas de courbe : la barre, comme avant ;
+- les repères de la frise (😂 ⚡ ❤️…) et les 🪧 au-dessus de leurs bosses ; le ⚡ se touche une fois vu (il ouvre les camps,
+  comme sur la barre) ;
+- ce qui est lu, plus clair ; le point de lecture avance avec la vidéo ;
+- **ma réaction et celles de la salle, en direct, y poussent** à leur seconde (une petite bosse qui grandit, la hauteur
+  d'une personne, `unite`, au moins visible) ; celles d'avant y sont déjà ;
+- **un toucher rejoue ce moment** (« ⏪ 1:15 » sur la vidéo, deux secondes avant, comme la cartouche du moment ; au
+  clavier, le moment qui joue).
+
+Rien de plus sur le serveur : la frise, déjà lue pour la carte (une requête, gardée 30 s par serveur), donne aussi la courbe.
+
+**Les essais** : `scripts/verifier-frise.mjs` (la courbe : une bosse par réaction de chaque passage, rapportée au plus
+fourni ; pas le passage d'une seule personne ; les deux réactions les plus partagées ; tous les passages, pas seulement les
+douze repères ; trois personnes jamais ensemble : une courbe plate) ; `scripts/navigateur/fil-salle.mjs` (trois personnes
+ont déjà réagi : la salle ouverte, la courbe sous la vidéo, trois bosses, plus de barre ; le point de lecture avance ; un
+toucher au milieu rejoue 1:15 ; sa réaction et celle de Hugo y poussent ; repliée, la barre revient).
