@@ -159,7 +159,9 @@ await p.screenshot({ path: `${D}/fil-autour-1-haut.png` });
 await propre("le haut du fil");
 
 // ═══ ENTRE LES VIDÉOS : LA SÉANCE CHEZ HUGO, LA SOIRÉE DE ZOÉ ═══
-const ordre = await fil.locator(":scope > article").evaluateAll((l) => l.map((x) => x.getAttribute("data-autour") ?? "video"));
+// (＋ lot R8 : la carte « Crée ta vidéo avec ta figurine », toutes les cinq vidéos — à part de l'ordre des cartes d'autour)
+const ordre = await fil.locator(":scope > article:not([data-carte-creer])").evaluateAll((l) => l.map((x) => x.getAttribute("data-autour") ?? "video"));
+ok((await fil.locator(":scope > article[data-carte-creer]").count()) === 1, "＋ la carte « Crée ta vidéo avec ta figurine » : une fois (toutes les cinq vidéos)");
 ok(ordre.slice(0, 6).join() === "video,seance,video,video,video,rdv" && ordre.length === 9, `après la première vidéo, la séance ; trois vidéos plus loin, le rendez-vous (${ordre.join()})`);
 const carteS = fil.locator('article[data-autour="seance"]');
 ok((await texte(carteS.locator("[data-seance-etiquette]"))) === "Chez Hugo, en direct" && (await texte(carteS.locator("[data-titre-seance]"))) === "Hugo regarde sa télé", `« Chez Hugo, en direct », « ${await texte(carteS.locator("[data-titre-seance]"))} »`);
