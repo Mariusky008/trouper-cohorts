@@ -30,7 +30,8 @@
  * - en haut, la surprise d'une visite et « Quoi de neuf ? » (`quoi-de-neuf.tsx`), au-dessus du filtre ;
  * - entre les vidéos (« Tout » seulement), les séances de ses proches et un rendez-vous de Mes groupes (`filAvecAutour`).
  */
-import { ADRESSE_CREER_VIDEO, FigurineDansLeFil, FinDesFigurines, STYLES_FIL_FIGURINES, SurLaFigurine, carteDeFigurine, chargerVideosFigurines, morceauxDeLaCarte, salleDeLaVideoFigurine } from "./fil-figurines";
+import { ADRESSE_CREER_VIDEO, BulleCreer, FigurineDansLeFil, FinDesFigurines, STYLES_FIL_FIGURINES, SurLaFigurine, carteDeFigurine, chargerVideosFigurines, morceauxDeLaCarte, salleDeLaVideoFigurine } from "./fil-figurines";
+import { CLES_CREER } from "@/lib/direct/creer";
 import { VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
 import type { VideoFigurine } from "@/lib/direct/videos-figurines";
 import { useRetourFerme } from "./retour";
@@ -706,7 +707,13 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
           {/* 🎭 (lot F2 du fil des figurines) « ＋ Créer » (sa figurine d'abord), et « Figurines » à côté de « Tout »
               (seulement s'il y a des vidéos : jamais d'onglet vide) */}
           {!proche && aSaFigurine && (
-            <a className="fv-creer" href={ADRESSE_CREER_VIDEO} data-creer-video>
+            <a className="fv-creer" href={ADRESSE_CREER_VIDEO} data-creer-video onClick={() => {
+                try {
+                  window.localStorage.setItem(CLES_CREER.bulle, "1");
+                } catch {
+                  /* rien */
+                }
+              }}>
               ＋ Créer
             </a>
           )}
@@ -773,6 +780,8 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       )}
       <div ref={debut} aria-hidden="true" />
       {filtresDuFil()}
+      {/* ＋ (lot R7) la première fois, la bulle sous « ＋ Créer » */}
+      {fil && fil.themes.length > 0 && !proche && aSaFigurine && <BulleCreer />}
       {/* 🛋️ (lot F2b) l'onglet Figurines : chaque conversation est une carte du fil, avec toute sa salle */}
       {ongletFigurines && figurines && fil && (
         <>

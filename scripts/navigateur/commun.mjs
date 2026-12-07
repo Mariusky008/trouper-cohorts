@@ -106,6 +106,8 @@ export async function lancer({ humeur = false, ...options } = {}) {
   const passer = () => {
     try {
       window.localStorage.setItem("clikme-humeur-passee", new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" }));
+      // (＋ lot R7 : la bulle de la première fois sous « ＋ Créer » est déjà vue — elle pousserait le fil)
+      window.localStorage.setItem("clikme-creer-bulle", "1");
     } catch {
       /* rien */
     }
