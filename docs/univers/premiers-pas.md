@@ -65,8 +65,8 @@ Ceux qui avaient déjà une figurine avant les premiers pas voient tout, comme a
 | Lot | Contenu | État |
 | --- | --- | --- |
 | 0 | Le tri des PR ouvertes : les 15 PR validées réunies et fusionnées (#473), #380 et #333 fermées | fait le 7 décembre |
-| 1 | L'interrupteur et le jour d'inscription, sans rien changer à l'écran | fait le 7 décembre |
-| 2 | L'inscription raccourcie : les passions à la place de la pièce | à faire |
+| 1 | L'interrupteur et le jour d'inscription, sans rien changer à l'écran | fait le 7 décembre (#475) |
+| 2 | L'inscription raccourcie : après « C'est moi ! », « ✨ C'est parti » ; ses passions (sans « Tes camps »), sa pièce choisie d'après elles (`pieceDesPassions`), ni « Choisis ta pièce » ni « Tes proches », puis le fil (`#decouvrir`). Seulement le premier jour d'un nouveau venu ; il change de pièce quand il veut (⚙️) | fait le 7 décembre |
 | 3 | Le fil du premier jour : la salle la plus pleine, un seul geste, une seule fin | à faire |
 | 4 | Messages, Ma maison et Mes groupes du premier jour | à faire |
 | 5 | Le déblocage jour après jour, annoncé par la figurine (« Nouveau : … », `nouveauAujourdhui`) | à faire |
@@ -74,3 +74,9 @@ Ceux qui avaient déjà une figurine avant les premiers pas voient tout, comme a
 À côté, ce qu'on renforce (page validée) : moins de vidéos par jour au début (10 au lieu de 40) pour remplir les salles,
 une vraie réaction le premier soir, « Envoie ce moment à un pote » sans compte, un seul mot par chose (la salle, le salon,
 ta pièce).
+
+## 6. Les essais
+
+Les essais du navigateur d'avant tournent freinés (`CLIKME_PREMIERS_PAS: "0"` dans la CI, comme les autres
+interrupteurs) : ils gardent leur parcours. Les règles des premiers pas se vérifient sans téléphone
+(`scripts/verifier-premiers-pas.mjs`).

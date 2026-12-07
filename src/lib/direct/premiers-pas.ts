@@ -101,3 +101,43 @@ export function nouveauAujourdhui(e: EtatPremiersPas | null | undefined, allume:
   const jour = e.jour;
   return (Object.keys(DEBLOCAGE) as FonctionPremiersPas[]).find((f) => (DEBLOCAGE[f] as Regle).jour === jour) ?? null;
 }
+
+/**
+ * 🏠 (lot 2) SA PIÈCE, CHOISIE D'APRÈS SES PASSIONS : le premier jour, « Choisis ta pièce » ne se pose plus (une question
+ * de moins) ; la pièce qui va avec sa première passion qui en a une, parmi celles que son âge propose, sinon la première de
+ * son catalogue. Il en change quand il veut (« Ma maison », ⚙️).
+ */
+export const PIECE_DE_LA_PASSION: Readonly<Record<string, string>> = {
+  musique: "chambre-musicale",
+  cuisine: "cuisine",
+  foot: "hangar",
+  jeux: "chambre",
+  manga: "chambre",
+  revisions: "chambre",
+  series: "salon",
+  tele: "salon",
+  parents: "salon",
+  societe: "cafe",
+  influ: "cafe",
+  livres: "cafe",
+  mode: "newyork",
+  sciences: "newyork",
+  humour: "terrasse",
+  animaux: "terrasse",
+};
+
+/** `passions` : dans l'ordre où il les a choisies ; `pieces` : celles de son catalogue, dans l'ordre de son âge. */
+export function pieceDesPassions(passions: readonly string[], pieces: readonly string[]): string | null {
+  for (const p of passions) {
+    const c = PIECE_DE_LA_PASSION[p];
+    if (c && pieces.includes(c)) return c;
+  }
+  return pieces[0] ?? null;
+}
+
+/** Les mots des premiers pas (à l'écran seulement). */
+export const TEXTES_PREMIERS_PAS = {
+  /** après « C'est moi ! » : ses passions, puis sa première vidéo (plus « Choisis ta pièce ») */
+  suite: "Maintenant, dis-moi ce qui te fait réagir : ta première vidéo t’attend.",
+  bouton: "✨ C’est parti",
+} as const;

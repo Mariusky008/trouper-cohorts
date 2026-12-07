@@ -48,6 +48,8 @@ import {
 } from "@/lib/direct/ma-maison";
 import { createPortal } from "react-dom";
 import { TaFigurineChoisit } from "./ta-figurine-choisit";
+import { useEtatPremiersPas } from "./premiers-pas";
+import { pieceDesPassions } from "@/lib/direct/premiers-pas";
 import { TesEquipes } from "./tes-equipes";
 import { PASSIONS_MIN } from "@/lib/direct/decouvrir";
 import { AjouterChezMoi, DerniereEtapeProches, EnleverDeChezMoi, LaisserUneSurprise, PendantTonAbsence, QuestionPorte, QuiPeutEntrer, RegarderADeux, type LigneAbsence } from "./ajouter-chez-moi";
@@ -1480,9 +1482,13 @@ export function MaisonDuCatalogue({ actif, plein = false, onRenoncer }: { actif:
       fini = true;
     };
   }, [sansPiece, themes, onRenoncer]);
-  const finiThemes = useCallback((choisis: boolean) => setThemes(choisis ? "equipes" : "fait"), []);
+  // 👣 (les premiers pas, lot 2 : `docs/univers/premiers-pas.md`) le premier jour, une seule question après sa figurine :
+  // ses passions. Ni « Tes camps » (au jour 7, avec « Mes camps »), ni « Choisis ta pièce » (choisie d'après ses passions),
+  // ni « Tes proches » (« Envoie ce moment à un pote » viendra après sa première vidéo) ; puis tout droit au fil.
+  const premierJour = useEtatPremiersPas()?.jour === 1 && !onRenoncer;
+  const finiThemes = useCallback((choisis: boolean) => setThemes(choisis && !premierJour ? "equipes" : "fait"), [premierJour]);
   const finiEquipes = useCallback(() => setThemes("fait"), []);
-  const ouvert = choix || (sansPiece && themes === "fait");
+  const ouvert = choix || (sansPiece && themes === "fait" && !premierJour);
   useEffect(() => {
     if (!ouvert || catalogue) return;
     let fini = false;
@@ -1505,16 +1511,36 @@ export function MaisonDuCatalogue({ actif, plein = false, onRenoncer }: { actif:
       setInviteVue(false);
     };
   }, [invite]);
-  async function choisir(p: PieceAuCatalogue): Promise<string | null> {
+  async function choisir(p: Pick<PieceAuCatalogue, "cle">): Promise<string | null> {
     const premiere = !maison?.scene;
     const r = await lire(ROUTE, { action: "choisir", piece: p.cle });
     if (!r.maison) return r.error || "Ça n’a pas marché : réessaie.";
     setMaison(r.maison);
     setCatalogue(null);
     setChoix(false);
-    if (premiere) setInvite(true);
+    if (premiere && !premierJour) setInvite(true);
     return null;
   }
+  // 👣 (lot 2) le premier jour : sa pièce d'après ses passions, sans la lui demander, puis le fil — sa première vidéo
+  const auto = useRef(false);
+  useEffect(() => {
+    if (!premierJour || !sansPiece || themes !== "fait" || auto.current) return;
+    auto.current = true;
+    void (async () => {
+      const [cat, passions] = await Promise.all([
+        lire(`${ROUTE}?catalogue=1`).then((r) => r.catalogue?.pieces.map((x) => x.cle) ?? []),
+        fetch("/api/direct/passions", { cache: "no-store" })
+          .then(async (r) => (r.ok ? ((await r.json().catch(() => ({}))) as { passions?: string[] }).passions ?? [] : []))
+          .catch(() => [] as string[]),
+      ]);
+      const cle = pieceDesPassions(passions, cat);
+      const erreur = cle ? await choisir({ cle: cle as PieceAuCatalogue["cle"] }) : "Pas de pièce";
+      // (sans réponse du serveur : le choix d'avant, comme les autres jours)
+      if (erreur) return setChoix(true);
+      window.location.hash = "#decouvrir";
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [premierJour, sansPiece, themes]);
   // 🚪 (lot F2 du fil, déplacé par l'audit du 28/11) « Qui peut venir voir ta pièce ? » : plus à l'inscription (ses proches
   // seulement, d'office), mais quand sa pièce reçoit sa première chose — s'il n'a jamais répondu. C'est là qu'elle a un sens.
   const [porte, setPorte] = useState(false);

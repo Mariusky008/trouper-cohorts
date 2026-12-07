@@ -24,6 +24,7 @@ import { RETOUCHE_FIGURINE_MAX } from "@/lib/direct/perso-consignes";
 import { PRENOM_MAX, prenomValide } from "@/lib/direct/ma-figurine";
 import { TEXTES_PIECE } from "@/lib/direct/choisis-ta-piece";
 import { CLE_INSCRIT_LE } from "@/lib/direct/rituel";
+import { TEXTES_PREMIERS_PAS } from "@/lib/direct/premiers-pas";
 import { jourParis } from "@/lib/jour-paris";
 import { ProtegerFigurine, STYLES_CONNAITRE } from "@/app/collection/connaitre";
 
@@ -74,7 +75,7 @@ async function photoReduite(f: File): Promise<string> {
 }
 
 /** (`piece` : où mène « 🏠 Choisis ta pièce » — vide : le parcours d'avant, `choisis-ta-piece-serveur.ts`) */
-export function NouvelleFigurine({ piece = "", place }: { piece?: string; place?: string }) {
+export function NouvelleFigurine({ piece = "", place, premiersPas = false }: { piece?: string; place?: string; premiersPas?: boolean }) {
   const [etat, setEtat] = useState<EtatNouvelleFigurine | null>(null);
   const [erreur, setErreur] = useState("");
   const [occupe, setOccupe] = useState(false);
@@ -143,7 +144,7 @@ export function NouvelleFigurine({ piece = "", place }: { piece?: string; place?
       ) : etape === "decouverte" ? (
         <Decouverte etat={etat} occupe={occupe} faire={faire} />
       ) : (
-        <Validee etat={etat} piece={piece} place={place} onRefaire={() => setRefaireDepuisLeDebut(true)} />
+        <Validee etat={etat} piece={piece} place={place} premiersPas={premiersPas} onRefaire={() => setRefaireDepuisLeDebut(true)} />
       )}
       {erreur && etat && (
         <p className="nf-erreur" role="alert">
@@ -447,7 +448,7 @@ function Decouverte({ etat, occupe, faire }: { etat: EtatNouvelleFigurine; occup
 }
 
 // ─── validée ──────────────────────────────────────────────────────────────────────────────────────
-function Validee({ etat, piece, place, onRefaire }: { etat: EtatNouvelleFigurine; piece: string; place?: string; onRefaire: () => void }) {
+function Validee({ etat, piece, place, premiersPas = false, onRefaire }: { etat: EtatNouvelleFigurine; piece: string; place?: string; premiersPas?: boolean; onRefaire: () => void }) {
   const f = etat.figurine;
   if (!f?.images.assise) return <p className="nf-centre">Un instant…</p>;
   return (
@@ -484,9 +485,9 @@ function Validee({ etat, piece, place, onRefaire }: { etat: EtatNouvelleFigurine
       ) : piece ? (
         // (🏠 lot M3 : Pablito ne fabrique plus l'univers — on choisit sa pièce, et on arrive chez soi)
         <>
-          <p className="nf-suite">{TEXTES_PIECE.suite}</p>
+          <p className="nf-suite">{premiersPas ? TEXTES_PREMIERS_PAS.suite : TEXTES_PIECE.suite}</p>
           <a className="nf-bouton nf-vers" href={piece} data-suite="piece">
-            {TEXTES_PIECE.bouton}
+            {premiersPas ? TEXTES_PREMIERS_PAS.bouton : TEXTES_PIECE.bouton}
           </a>
         </>
       ) : (

@@ -70,5 +70,13 @@ ok(P.nouveauAujourdhui({ jour: 1 }) === null, "le premier jour, rien d'annoncé"
 ok(P.nouveauAujourdhui({ jour: 2 }) === "bandeauEclair" && P.nouveauAujourdhui({ jour: 3 }) === "duelDirect", "le jour où elle s'ouvre, une fonction annoncée");
 ok(P.nouveauAujourdhui({ jour: null }) === null, "ceux d'avant : rien d'annoncé");
 
+console.log("· sa pièce, d'après ses passions (lot 2)");
+const cat = ["salon", "cuisine", "terrasse", "chambre", "cafe", "hangar", "newyork", "rue", "chambre-musicale"];
+ok(P.pieceDesPassions(["musique", "foot"], cat) === "chambre-musicale", "sa première passion décide (musique : la chambre musicale)");
+ok(P.pieceDesPassions(["societe"], ["salon", "chambre"]) === "salon", "une pièce que son âge ne propose pas : la première de son catalogue");
+ok(P.pieceDesPassions(["inconnue", "cuisine"], cat) === "cuisine", "une passion sans pièce : la suivante");
+ok(P.pieceDesPassions([], cat) === "salon" && P.pieceDesPassions([], []) === null, "sans passion : la première ; sans catalogue : rien");
+ok(Object.values(P.PIECE_DE_LA_PASSION).every((c) => cat.includes(c)), "chaque passion mène à une vraie pièce du catalogue");
+
 console.log(echecs ? `\n${echecs} échec(s).` : "\nTout est bon.");
 process.exit(echecs ? 1 : 0);
