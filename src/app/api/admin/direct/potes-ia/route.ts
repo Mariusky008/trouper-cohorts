@@ -2,6 +2,7 @@
 // du jour et l'essai à l'aveugle des deux modèles. Réservé à l'administrateur.
 //
 // GET                                                        → { videos, decompte } : les vidéos du jour et leur fiche
+// GET ?suivi=1                                               → { mesure, signalees } : 📊 (lot P5) la mesure, les réponses signalées
 // POST { action: "fiche", id, refaire? }                     → { fiche } : Gemini regarde la vidéo (une minute au plus)
 // POST { action: "tour", pote, messages, video?, prenom?,    → { tour } : le même pote, les deux modèles, A et B mélangés
 //        passions?, jeunes? }
@@ -9,6 +10,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isCurrentUserAdmin } from "@/lib/admin-guard";
+import { mesureDesPotesIA, reponsesSignalees } from "@/lib/direct/potes-ia-bande-serveur";
 import { avisDEssai, decompteDeLEssai, ficheDeLaVideo, tourDEssai, videosDeLEssai } from "@/lib/direct/potes-ia-serveur";
 
 export const dynamic = "force-dynamic";
@@ -18,9 +20,13 @@ export const maxDuration = 120;
 const sansCache = { "cache-control": "private, no-store" };
 const REFUS = { error: "Accès refusé." };
 
-export async function GET() {
+export async function GET(request: Request) {
   if (!(await isCurrentUserAdmin())) return NextResponse.json(REFUS, { status: 403 });
   const supabase = createAdminClient();
+  if (new URL(request.url).searchParams.get("suivi") === "1") {
+    const [mesure, signalees] = await Promise.all([mesureDesPotesIA(supabase), reponsesSignalees(supabase)]);
+    return NextResponse.json({ ok: true, mesure, signalees }, { headers: sansCache });
+  }
   const [videos, decompte] = await Promise.all([videosDeLEssai(supabase), decompteDeLEssai(supabase)]);
   return NextResponse.json({ ok: true, videos, decompte }, { headers: sansCache });
 }

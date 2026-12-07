@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isCurrentUserAdmin } from "@/lib/admin-guard";
 import { EssaiPotesIA } from "./essai";
+import { SuiviPotesIA } from "./suivi";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -20,6 +21,7 @@ export default async function PagePotesIA() {
         Choisissez une vidéo du jour et faites sa fiche : Gemini la regarde une fois (images et son), pour tout le monde. Puis parlez à la bande : le même pote
         répond avec les deux modèles, A et B mélangés. Choisissez la meilleure réponse ; on apprend ensuite qui était qui. Rien n’est montré aux habitants.
       </p>
+      <SuiviPotesIA />
       <EssaiPotesIA />
     </main>
   );

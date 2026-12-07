@@ -18,7 +18,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import type { Habitant } from "./habitant";
 import { jourParis } from "@/lib/jour-paris";
 import { enSilence, signaler } from "@/lib/signaler";
-import { ecrireJson, lireJson } from "./ma-figurine-serveur";
+import { SEAU_FIGURINES, ecrireJson, lireJson } from "./ma-figurine-serveur";
 import { maBandeId, mesLiens } from "./bande-serveur";
 import { qui8 } from "./talkie-serveur";
 import { maisonDeMoi, mesCaches } from "./salons-ouverts-serveur";
@@ -31,16 +31,21 @@ import { lireFiche, reponseDUnPote, tourDuelDUnPote } from "./potes-ia-serveur";
 import {
   POTES_IA,
   DUEL_ENTRAINEMENT,
+  MESURE_POTES_IA,
   POTES_IA_REGLES,
   PHRASES_DERRIERE,
   PHRASES_DUEL_IA,
+  ajouterJours,
   campsDuDuel,
+  messageDuJour,
+  mesurePotesIA,
   motDeFin,
   monTourValide,
   salleDuDuel,
   nettoyerReponse,
   parlesAvec,
   placerDerriere,
+  quiAnnonce,
   vueDerriere,
   potePourCle,
   quiRepondSelon,
@@ -51,6 +56,8 @@ import {
   type CleModelePote,
   type DerriereVue,
   type DuelEntrainement,
+  type MesurePotesIA,
+  type ResumeMesure,
   type MessagePoteIA,
   type ReglagePotes,
   type VideoBandeIA,
@@ -84,6 +91,14 @@ type EtatBandeIA = {
   duel?: DuelEntrainement;
   duels?: { jour: string; n: number };
   armes?: ArmeEntrainement[];
+  /** 📊 (lot P5) la mesure : les jours de visite (30 au plus), le premier, mes messages par jour (14 jours), les duels */
+  visites?: string[];
+  debut?: string;
+  ecrits?: Record<string, number>;
+  duelsTotal?: number;
+  premierDuel?: number;
+  /** 📺 le jour du dernier message d'eux-mêmes */
+  spontane?: string;
 };
 
 const nouvelId = () => randomBytes(6).toString("hex");
@@ -162,6 +177,8 @@ export async function maBandeIA(supabase: Supabase, moi: Habitant, o: { video?: 
     figurineDesSalles(supabase, moi.id).catch(() => null),
   ]);
   let e = lu;
+  let change = false;
+  const jour = jourParis(new Date(maintenant));
   const jeunes = maison === "jeunes";
   const mesPassions = (passions?.passions ?? []) as IdTheme[];
   const choix = e.choix === "oui" || e.choix === "non" ? e.choix : null;
@@ -173,19 +190,41 @@ export async function maBandeIA(supabase: Supabase, moi: Habitant, o: { video?: 
       derriere = suivi.derriere;
       if (suivi.etat) {
         e = suivi.etat;
-        await ecrireJson(supabase, cheminEtatBandeIA(moi.id), e).catch(enSilence("potes IA · garder derrière", null));
+        change = true;
       }
     }
   }
   const cedes = derriere.filter((x) => x.niveau === 3).map((x) => x.pote);
   const video = choix === "oui" ? await laVideoDuJour(supabase, mesPassions, jeunes, o.video).catch(enSilence("potes IA · la vidéo du jour", null)) : null;
+  // (📺 lot P5 : au plus un message par jour d'eux-mêmes, une nouvelle vidéo de mes passions ; jamais en pause, jamais de
+  // notification, jamais après le plafond)
+  const potesIci = potesLa(e, cedes).map((p) => p.k);
+  if (choix === "oui" && !bandeId && video?.fiche && e.spontane !== jour && (reglageValide(e.reglage) ?? "discrets") !== "pause" && !reposDuJour(e, jour)) {
+    const qui = quiAnnonce(potesIci, jour);
+    const fiche = qui ? await lireFiche(supabase, video.id).catch(() => null) : null;
+    if (qui && fiche) {
+      const t = themeDe(video.theme ?? "");
+      const mot = messageDuJour(video, t ? { e: t.e, nom: t.nom } : null, fiche);
+      const m: MessagePoteIA = { id: nouvelId(), de: qui, texte: mot.texte, le: maintenant, video: video.id, ...(mot.instants ? { instants: mot.instants } : {}) };
+      const n = e.jour === jour ? Number(e.n) || 0 : 0;
+      e = { ...e, spontane: jour, messages: [...(e.messages ?? []), m].slice(-MESSAGES_GARDES), jour, n: n + 1 };
+      change = true;
+    }
+  }
+  // (📊 la mesure : le jour de la visite, une fois par jour)
+  // (pas pour qui a déjà sa vraie bande sans avoir jamais vu la proposition)
+  if (!(e.visites ?? []).includes(jour) && !(bandeId && choix === null)) {
+    e = { ...e, debut: e.debut ?? jour, visites: [...(e.visites ?? []), jour].slice(-MESURE_POTES_IA.visitesGardees) };
+    change = true;
+  }
+  if (change) await ecrireJson(supabase, cheminEtatBandeIA(moi.id), e).catch(enSilence("potes IA · garder", null));
   return {
     choix,
     reglage: reglageValide(e.reglage) ?? "discrets",
     potes: potesLa(e, cedes).map((p) => p.k),
     messages: (e.messages ?? []).slice(-MESSAGES_GARDES),
     video,
-    repos: reposDuJour(e, jourParis(new Date(maintenant))),
+    repos: reposDuJour(e, jour),
     jeunes,
     vraieBande: Boolean(bandeId),
     passions: mesPassions.map((t) => themeDe(t)?.nom ?? t),
@@ -194,7 +233,7 @@ export async function maBandeIA(supabase: Supabase, moi: Habitant, o: { video?: 
     vraie100: cedes.length >= POTES_IA.length,
     duel: e.duel ?? null,
     armes: e.armes ?? [],
-    duelsRestants: Math.max(0, DUEL_ENTRAINEMENT.parJour - duelsDuJour(e, jourParis(new Date(maintenant)))),
+    duelsRestants: Math.max(0, DUEL_ENTRAINEMENT.parJour - duelsDuJour(e, jour)),
   };
 }
 
@@ -256,7 +295,8 @@ export async function ecrireABandeIA(supabase: Supabase, moi: Habitant, p: Recor
       n++;
     }
   }
-  await ecrireJson(supabase, cheminEtatBandeIA(moi.id), { ...e, messages: messages.slice(-MESSAGES_GARDES), jour, n });
+  const ecrits = Object.fromEntries(Object.entries({ ...(e.ecrits ?? {}), [jour]: (e.ecrits?.[jour] ?? 0) + 1 }).filter(([j]) => j >= ajouterJours(jour, -13)));
+  await ecrireJson(supabase, cheminEtatBandeIA(moi.id), { ...e, messages: messages.slice(-MESSAGES_GARDES), jour, n, ecrits });
   return { bande: { ...vue, messages: messages.slice(-MESSAGES_GARDES), repos: n >= POTES_IA_REGLES.plafondJour }, nouveaux };
 }
 
@@ -309,7 +349,7 @@ export async function lancerDuelIA(supabase: Supabase, moi: Habitant, p: Record<
   };
   const e = await lireEtat(supabase, moi.id);
   const jour = jourParis(new Date(maintenant));
-  await ecrireJson(supabase, cheminEtatBandeIA(moi.id), { ...e, duel, duels: { jour, n: duelsDuJour(e, jour) + 1 } });
+  await ecrireJson(supabase, cheminEtatBandeIA(moi.id), { ...e, duel, duels: { jour, n: duelsDuJour(e, jour) + 1 }, duelsTotal: (Number(e.duelsTotal) || 0) + 1, premierDuel: e.premierDuel ?? maintenant });
   return { bande: { ...vue, duel, duelsRestants: Math.max(0, vue.duelsRestants - 1) } };
 }
 
@@ -332,4 +372,52 @@ export async function jouerDuelIA(supabase: Supabase, moi: Habitant, p: Record<s
     messages: [...(e.messages ?? []), m].slice(-MESSAGES_GARDES),
   });
   return { bande: await maBandeIA(supabase, moi, { video: duel.video, maintenant }) };
+}
+
+// ═══ 📊 LA MESURE ET LES RÉPONSES SIGNALÉES (lot P5, l'administrateur) ═══
+
+export type ReponseSignalee = { h: string; message: MessagePoteIA; avant: MessagePoteIA[]; le: number };
+
+/** Les réponses signalées, les plus récentes d'abord (l'administrateur ; `h` reste au serveur, coupé à l'écran). */
+export async function reponsesSignalees(supabase: Supabase): Promise<{ l: (Omit<ReponseSignalee, "h"> & { qui: string })[]; total: number }> {
+  const sig = await lireJson<{ l?: ReponseSignalee[] }>(supabase, CHEMIN_SIGNALES).catch(() => ({}) as { l?: ReponseSignalee[] });
+  const l = (Array.isArray(sig.l) ? sig.l : []).filter((x) => x && x.message);
+  return { l: [...l].reverse().map(({ h, ...x }) => ({ ...x, qui: s(h).slice(0, 6) })), total: l.length };
+}
+
+/** La mesure de la section 9 : les fichiers de chacun (5 000 au plus), puis, pour ceux qui se sont entraînés, leurs vrais duels. */
+export async function mesureDesPotesIA(supabase: Supabase, maintenant = Date.now()): Promise<MesurePotesIA & { signalees: number; lus: number }> {
+  const noms: string[] = [];
+  for (let offset = 0; offset < 5000; offset += 1000) {
+    const { data } = await supabase.storage.from(SEAU_FIGURINES).list("potes-ia/habitants", { limit: 1000, offset, sortBy: { column: "name", order: "asc" } });
+    const lot = ((Array.isArray(data) ? data : []) as { name?: string }[]).map((f) => s(f.name)).filter((n) => n.endsWith(".json"));
+    noms.push(...lot);
+    if (lot.length < 1000) break;
+  }
+  const resumes: ResumeMesure[] = [];
+  for (let i = 0; i < noms.length; i += 25) {
+    const lus = await Promise.all(
+      noms.slice(i, i + 25).map(async (nom) => {
+        const h = nom.replace(/\.json$/, "");
+        const e = await lireEtat(supabase, h);
+        let vraiDuelApres = false;
+        if ((Number(e.duelsTotal) || 0) > 0 && e.premierDuel) {
+          const mes = await lireJson<{ l?: { le?: number }[] }>(supabase, `${h}/duels.json`).catch(() => ({}) as { l?: { le?: number }[] });
+          vraiDuelApres = (Array.isArray(mes.l) ? mes.l : []).some((d) => Number(d.le) > Number(e.premierDuel));
+        }
+        const r: ResumeMesure = {
+          choix: e.choix === "oui" || e.choix === "non" ? e.choix : null,
+          ...(e.debut ? { debut: e.debut } : {}),
+          visites: Array.isArray(e.visites) ? e.visites : [],
+          ecrits: e.ecrits && typeof e.ecrits === "object" ? e.ecrits : {},
+          duelsTotal: Number(e.duelsTotal) || 0,
+          vraiDuelApres,
+        };
+        return r;
+      }),
+    );
+    resumes.push(...lus);
+  }
+  const sig = await lireJson<{ l?: unknown[] }>(supabase, CHEMIN_SIGNALES).catch(() => ({}) as { l?: unknown[] });
+  return { ...mesurePotesIA(resumes, jourParis(new Date(maintenant))), signalees: Array.isArray(sig.l) ? sig.l.length : 0, lus: noms.length };
 }

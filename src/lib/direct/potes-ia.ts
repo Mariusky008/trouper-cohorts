@@ -682,3 +682,109 @@ export const PHRASES_DUEL_IA = {
   limite: "Assez de duels d’entraînement pour aujourd’hui. Tes potes t’attendent demain ⚔️",
   defier: (prenom: string) => `⚔️ Défier ${prenom}`,
 } as const;
+
+// ─── la suite (lot P5) : le message du jour d'eux-mêmes, la mesure ────────────────────────────────
+
+/** « 📺 Nouvelle vidéo pour ta passion ⚽ Foot » : au plus un message par jour d'eux-mêmes, écrit d'avance (aucun appel au modèle). */
+export function messageDuJour(video: { titre: string }, passion: { e: string; nom: string } | null, fiche: Pick<FicheVideo, "moments"> | null): { texte: string; instants?: number[] } {
+  const m = fiche?.moments[0];
+  const tete = passion ? `📺 Nouvelle vidéo pour ta passion ${passion.e} ${passion.nom} : « ${video.titre} ».` : `📺 Nouvelle vidéo du jour : « ${video.titre} ».`;
+  const texte = m ? `${tete} Regarde à ${instant(m.t)} 👀` : tete;
+  return { texte: texte.slice(0, 260), ...(m ? { instants: [m.t] } : {}) };
+}
+
+/** Qui l'annonce : un des potes encore là, le même toute la journée (il change chaque jour). */
+export function quiAnnonce(potes: readonly ClePoteIA[], jour: string): ClePoteIA | null {
+  if (!potes.length) return null;
+  let h = 0;
+  for (const c of jour) h = (h * 31 + c.charCodeAt(0)) % 9973;
+  return potes[h % potes.length];
+}
+
+/** « 2026-12-07 » + n jours. */
+export function ajouterJours(jour: string, n: number): string {
+  const d = new Date(`${jour}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+export const MESURE_POTES_IA = {
+  /** les jours de visite gardés par personne */
+  visitesGardees: 30,
+  /** la fenêtre des messages par jour */
+  fenetreJours: 7,
+} as const;
+
+/** Ce que la mesure lit du fichier de chacun (rien d'autre : ni messages, ni prénom). */
+export type ResumeMesure = {
+  choix: "oui" | "non" | null;
+  debut?: string;
+  visites: readonly string[];
+  /** mes messages à la bande IA, par jour */
+  ecrits: Readonly<Record<string, number>>;
+  duelsTotal: number;
+  /** un vrai duel (duel éclair) après son premier duel d'entraînement */
+  vraiDuelApres: boolean;
+};
+
+export type MesurePotesIA = {
+  /** ceux qui ont vu « 4 potes IA pour démarrer » */
+  vus: number;
+  oui: number;
+  non: number;
+  sansReponse: number;
+  /** messages à la bande IA par personne et par jour d'activité, sur 7 jours */
+  messagesParJour: number;
+  joursActifs: number;
+  /** revenus le lendemain de leur première visite / 7 jours après ou plus (parmi ceux qui ont eu le temps) */
+  j1: { revenus: number; sur: number };
+  j7: { revenus: number; sur: number };
+  duels: { joueurs: number; total: number; vraiDuelApres: number };
+};
+
+/** La mesure de la section 9, à partir des résumés de chacun (le jour de référence : aujourd'hui, heure de Paris). */
+export function mesurePotesIA(resumes: readonly ResumeMesure[], aujourdHui: string): MesurePotesIA {
+  const debutFenetre = ajouterJours(aujourdHui, -(MESURE_POTES_IA.fenetreJours - 1));
+  let messages = 0;
+  let joursActifs = 0;
+  const j1 = { revenus: 0, sur: 0 };
+  const j7 = { revenus: 0, sur: 0 };
+  const duels = { joueurs: 0, total: 0, vraiDuelApres: 0 };
+  for (const r of resumes) {
+    for (const [jour, n] of Object.entries(r.ecrits)) {
+      if (jour >= debutFenetre && jour <= aujourdHui && n > 0) {
+        messages += n;
+        joursActifs++;
+      }
+    }
+    const debut = r.debut ?? [...r.visites].sort()[0];
+    if (debut) {
+      const lendemain = ajouterJours(debut, 1);
+      if (lendemain <= aujourdHui) {
+        j1.sur++;
+        if (r.visites.includes(lendemain)) j1.revenus++;
+      }
+      const septieme = ajouterJours(debut, 7);
+      if (septieme <= aujourdHui) {
+        j7.sur++;
+        if (r.visites.some((v) => v >= septieme)) j7.revenus++;
+      }
+    }
+    if (r.duelsTotal > 0) {
+      duels.joueurs++;
+      duels.total += r.duelsTotal;
+      if (r.vraiDuelApres) duels.vraiDuelApres++;
+    }
+  }
+  return {
+    vus: resumes.length,
+    oui: resumes.filter((r) => r.choix === "oui").length,
+    non: resumes.filter((r) => r.choix === "non").length,
+    sansReponse: resumes.filter((r) => r.choix === null).length,
+    messagesParJour: joursActifs ? Math.round((messages / joursActifs) * 10) / 10 : 0,
+    joursActifs,
+    j1,
+    j7,
+    duels,
+  };
+}
