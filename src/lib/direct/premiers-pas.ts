@@ -141,3 +141,51 @@ export const TEXTES_PREMIERS_PAS = {
   suite: "Maintenant, dis-moi ce qui te fait réagir : ta première vidéo t’attend.",
   bouton: "✨ C’est parti",
 } as const;
+
+/**
+ * 🛋️ (lot 3) LA SALLE LA PLUS PLEINE D'ABORD : le premier jour, le fil s'ouvre sur la vidéo où le plus de monde a déjà
+ * réagi aujourd'hui (une salle vide casse la promesse « toute prise de parole a un public »). Le reste de son ordre ne
+ * change pas ; sans personne nulle part, rien ne bouge. Les vidéos de ses chaînes ne passent pas devant pour autant.
+ */
+export function laPlusPleineDabord<T extends { id: string }>(cartes: readonly T[], monde: ReadonlyMap<string, number>): T[] {
+  let i = -1;
+  let n = 0;
+  cartes.forEach((c, k) => {
+    const x = monde.get(c.id) ?? 0;
+    if (x > n) {
+      i = k;
+      n = x;
+    }
+  });
+  if (i <= 0) return [...cartes];
+  return [cartes[i], ...cartes.slice(0, i), ...cartes.slice(i + 1)];
+}
+
+/** (lot 4) Messages, sans proche : une seule chose à faire. */
+export const PHRASES_PREMIERS_PAS_MESSAGES = {
+  titre: "Invite un pote",
+  texte: "Envoie-lui ton lien : sa figurine s’assoit à côté de la tienne, et vous vous parlez avec vos voix.",
+  bouton: "📤 Invite un pote",
+} as const;
+
+/**
+ * 🎉 (lot 5) CE QUI S'OUVRE AUJOURD'HUI, DIT PAR SA FIGURINE : au jour 2, 3 et 7, une bulle en haut du fil (une seule fois,
+ * un toucher la range). Revenu après un jour manqué, il voit la dernière qui n'a pas été vue : celles d'avant comptent
+ * comme vues.
+ */
+export const ANNONCES_PREMIERS_PAS: Readonly<Record<number, { titre: string; texte: string }>> = {
+  2: { titre: "Nouveau aujourd’hui", texte: "Plante ta pancarte à la seconde qui te fait réagir, et défie quelqu’un du camp d’en face." },
+  3: { titre: "Nouveau aujourd’hui", texte: "＋ Créer s’ouvre : ta figurine parle pour toi. Avec l’onglet 🎭 Figurines et le duel en direct." },
+  7: { titre: "Une semaine ensemble !", texte: "« Mes camps » s’ouvre : tous les camps que tu as choisis, et qui était avec toi." },
+};
+
+/** La bulle à montrer aujourd'hui (`vue` : le dernier jour d'annonce déjà rangé), ou `null`. */
+export function annonceDuJour(e: EtatPremiersPas | null | undefined, vue: number, allume: boolean = PREMIERS_PAS): { jour: number; titre: string; texte: string } | null {
+  if (!allume || !e || e.jour == null) return null;
+  const jours = Object.keys(ANNONCES_PREMIERS_PAS)
+    .map(Number)
+    .filter((d) => d <= (e.jour as number) && d > vue)
+    .sort((a, b) => b - a);
+  const d = jours[0];
+  return d ? { jour: d, ...ANNONCES_PREMIERS_PAS[d] } : null;
+}

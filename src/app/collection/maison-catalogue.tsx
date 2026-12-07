@@ -48,7 +48,7 @@ import {
 } from "@/lib/direct/ma-maison";
 import { createPortal } from "react-dom";
 import { TaFigurineChoisit } from "./ta-figurine-choisit";
-import { useEtatPremiersPas } from "./premiers-pas";
+import { useDebloque, useEtatPremiersPas } from "./premiers-pas";
 import { pieceDesPassions } from "@/lib/direct/premiers-pas";
 import { TesEquipes } from "./tes-equipes";
 import { PASSIONS_MIN } from "@/lib/direct/decouvrir";
@@ -503,6 +503,12 @@ function Piece({
   };
   // ✨ (le portrait de la figurine, phase 4) chez moi, toucher ma figurine la fait parler ; un objet touché la fait taire
   const portrait = usePortrait();
+  // 👣 (les premiers pas, lot 4 : `docs/univers/premiers-pas.md`) le premier jour, Ma maison ne montre que sa figurine dans
+  // sa pièce ; « ✨ Ma figurine » au jour 2, le portrait et la question du jour au jour 3
+  const jourPremiersPas = useEtatPremiersPas()?.jour;
+  const maisonPremierJour = !visite && jourPremiersPas === 1;
+  const voitPortrait = useDebloque("portrait");
+  const voitQuestion = useDebloque("questionDuJour");
   const fermerPortrait = portrait.fermer;
   useEffect(() => {
     if (bulle || objet) fermerPortrait();
@@ -577,7 +583,7 @@ function Piece({
   const pastille = (maison.absence?.length ?? 0) + (maison.regarder?.length ?? 0) + (maison.aRevoir?.length ?? 0) + cadeauxEnAttente.length + (repondus.length ? 1 : 0) + (neufsChezMoi?.ids.length ? 1 : 0);
   // (en visite : ce qui est nouveau chez lui aujourd'hui, en puces)
   const neufsVisite = visite?.nouveaux?.length ? objetsPlaces(maison.contenu ?? { cadres: [], platine: null, tele: null, etagere: [], total: 0 }).filter((o) => visite.nouveaux!.includes(o.id)).slice(0, 3) : [];
-  const questionIci = visite ? question : maison.question;
+  const questionIci = visite ? question : voitQuestion ? maison.question : undefined;
   // 🎬🖼️❓ (22 novembre 2026, le propriétaire : « quand je visite la maison de quelqu'un, je n'ai pas comme sur la
   // maquette : clip, photos, questions » — en visite, toujours, son clip à la télé et sa dernière photo, puis ce qui est
   // nouveau aujourd'hui ; « Nouveau aujourd'hui » s'il y a du neuf, sinon « À découvrir »)
@@ -758,7 +764,7 @@ function Piece({
                 setSaute((n) => n + 1);
                 // (✨ le portrait, phase 4 — décidé le 6 décembre 2026 : chez moi, la toucher la fait parler ; le gros
                 // bouton « ✨ Ma figurine » ouvre toujours mon double du jour)
-                if (!visite) void portrait.toucher();
+                if (!visite && voitPortrait) void portrait.toucher();
               }}
             >
               {/* ✨ (« Ma figurine ») elle brille doucement, chez moi ; 🪧 sa pancarte, partout */}
@@ -1077,7 +1083,7 @@ function Piece({
             )}
           </div>
         )}
-        {!visite ? (
+        {maisonPremierJour ? null : !visite ? (
           <>
           {/* ✨ (« Ma figurine ») LE bouton de la page : mon double du jour — sa pastille tant que je ne l'ai pas préparé */}
           <button type="button" className="mmc-double" data-geste="ma-figurine" data-pret={maison.double?.pret ? "1" : "0"} onClick={() => setDouble(true)}>

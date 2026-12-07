@@ -19,6 +19,8 @@
  *     visite ») : quand son univers est créé, la scène est SON DÉCOR ; sa figurine assise à sa place, celle du proche
  *     qui entre et s'assoit à la place de l'invité ; celle qui parle le fait avec sa voix, sa bouche, les sous-titres.
  */
+import { useEtatPremiersPas } from "./premiers-pas";
+import { PHRASES_PREMIERS_PAS_MESSAGES } from "@/lib/direct/premiers-pas";
 import { useRetourFerme } from "./retour";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -140,6 +142,8 @@ export function Proches({
   /** 🛋️ l'interrupteur `SALON_DU_DUO`, tel que le serveur le donne (`interrupteurs-serveur.ts`) */
   salonPourTous?: boolean;
 }) {
+  // 👣 (les premiers pas, lot 4) un nouveau venu sans proche : « Invite un pote »
+  const premiersPas = useEtatPremiersPas()?.jour != null;
   const visible = useContext(OngletVisible);
   // 🏡 (« Chez moi ») la feuille de mon humeur, et celle du « ＋ » (et, dedans, le choix du proche à qui parler)
   const [humeurOuverte, setHumeurOuverte] = useState(false);
@@ -600,11 +604,12 @@ export function Proches({
               ))}
             </ul>
             {donnees && !liste.length && (
-              <div className="cm-vide">
-                <b>Pas encore de conversation</b>
-                <p>Ajoute tes proches : vos figurines se parleront, avec vos voix.</p>
+              <div className="cm-vide" data-invite-un-pote={premiersPas ? "" : undefined}>
+                {/* (👣 les premiers pas, lot 4 : sans proche, Messages ne propose qu'une chose — inviter un pote) */}
+                <b>{premiersPas ? PHRASES_PREMIERS_PAS_MESSAGES.titre : "Pas encore de conversation"}</b>
+                <p>{premiersPas ? PHRASES_PREMIERS_PAS_MESSAGES.texte : "Ajoute tes proches : vos figurines se parleront, avec vos voix."}</p>
                 <button type="button" className="pr-bouton" onClick={() => setPlus("menu")}>
-                  ＋ Ajouter un proche
+                  {premiersPas ? PHRASES_PREMIERS_PAS_MESSAGES.bouton : "＋ Ajouter un proche"}
                 </button>
               </div>
             )}

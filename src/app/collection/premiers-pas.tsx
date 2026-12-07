@@ -8,8 +8,8 @@
  * s'ouvre : sa figurine se fait sans recharger. Pour lui seul (le serveur ne le connaissait pas), le jour noté sur ce
  * téléphone à « C'est moi ! » (`CLE_INSCRIT_LE`) fait foi : s'il est d'aujourd'hui, c'est son premier jour.
  */
-import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { debloque, type EtatPremiersPas, type FonctionPremiersPas } from "@/lib/direct/premiers-pas";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { annonceDuJour, debloque, type EtatPremiersPas, type FonctionPremiersPas } from "@/lib/direct/premiers-pas";
 import { CLE_INSCRIT_LE } from "@/lib/direct/rituel";
 
 type Valeur = { allume: boolean; etat: EtatPremiersPas | null };
@@ -51,3 +51,57 @@ export function useEtatPremiersPas(): EtatPremiersPas | null {
   const { allume, etat } = useContext(Contexte);
   return allume ? etat : null;
 }
+
+const CLE_ANNONCE = "clikme-premiers-pas-annonce";
+
+/**
+ * 🎉 (lot 5) Sa figurine annonce ce qui s'ouvre aujourd'hui (jour 2, 3, 7), en haut du fil. Un toucher la range pour de
+ * bon (le jour rangé est noté sur ce téléphone).
+ */
+export function AnnonceDuJour({ figurine }: { figurine?: string | null }) {
+  const etat = useEtatPremiersPas();
+  const [vue, setVue] = useState<number | null>(null);
+  useEffect(() => {
+    let n = 0;
+    try {
+      n = Number(window.localStorage.getItem(CLE_ANNONCE)) || 0;
+    } catch {
+      n = 99; // (sans mémoire : pas de bulle, plutôt que la même chaque jour)
+    }
+    const t = window.setTimeout(() => setVue(n), 600);
+    return () => window.clearTimeout(t);
+  }, []);
+  const a = vue == null ? null : annonceDuJour(etat, vue, true);
+  if (!a) return null;
+  const ranger = () => {
+    setVue(a.jour);
+    try {
+      window.localStorage.setItem(CLE_ANNONCE, String(a.jour));
+    } catch {
+      /* rien */
+    }
+  };
+  return (
+    <button type="button" className="pp-annonce" data-annonce-du-jour={a.jour} onClick={ranger}>
+      {figurine ? <img src={figurine} alt="" aria-hidden="true" /> : <i aria-hidden="true">🎉</i>}
+      <span>
+        <b>{a.titre}</b>
+        {a.texte}
+      </span>
+      <small>OK</small>
+      <style>{STYLES_ANNONCE}</style>
+    </button>
+  );
+}
+
+const STYLES_ANNONCE = `
+.pp-annonce{position:relative;display:flex;align-items:center;gap:10px;align-self:stretch;margin:6px 12px 8px;padding:10px 12px;border:0;border-radius:18px;background:#FFF4E6;color:#120c09;font:inherit;font-size:13.5px;line-height:1.3;text-align:left;box-shadow:0 10px 26px rgba(0,0,0,.4);cursor:pointer;animation:pp-annonce .4s cubic-bezier(.2,1.4,.4,1) both}
+.pp-annonce img{flex:none;width:52px;height:52px;object-fit:contain;animation:pp-saut 1.2s ease-in-out .4s 2}
+.pp-annonce i{flex:none;font-size:30px;font-style:normal}
+.pp-annonce span{flex:1;display:flex;flex-direction:column;gap:2px;font-weight:700}
+.pp-annonce b{color:#FF2E9A;font-weight:900;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.pp-annonce small{flex:none;padding:6px 10px;border-radius:999px;background:#FF2E9A;color:#fff;font-weight:900;font-size:12px}
+@keyframes pp-annonce{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes pp-saut{0%,100%{transform:none}30%{transform:translateY(-8px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){.pp-annonce,.pp-annonce img{animation:none}}
+`;

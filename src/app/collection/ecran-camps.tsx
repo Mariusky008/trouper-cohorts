@@ -88,7 +88,8 @@ export function EcranCamps({
   duels: DuelVu[];
   onChoisir: (camp: 1 | 2) => void;
   onRegarder: (id: string) => void;
-  onLancer: () => void;
+  /** (👣 les premiers pas : sans lui, pas de « ⚔️ Défier » le premier jour) */
+  onLancer?: () => void;
   onFermer: () => void;
 }) {
   // (il ne s'ouvre qu'après un geste ou la fin d'une vidéo : toujours dans le navigateur)
@@ -158,7 +159,7 @@ export function EcranCamps({
           </p>
           {!invite && (
             <>
-              {!mienEnCours && (
+              {!mienEnCours && onLancer && (
                 <div className="ec-duel">
                   <span className="ec-duel-tetes">
                     {autresTetes.map((x) => (

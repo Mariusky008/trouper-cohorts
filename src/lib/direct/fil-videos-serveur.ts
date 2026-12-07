@@ -43,6 +43,7 @@ import type { FigurineVivante } from "./expressions-figurine";
 import { figurineDesSalles } from "./ma-maison-serveur";
 import { jeuDuLieu, lancerJeuIci, pasMaintenantIci, temoignerIci, voterIci, type LieuDeJeu } from "./jeux-salon-serveur";
 import type { JeuVu } from "./jeux-salon";
+import { laPlusPleineDabord } from "./premiers-pas";
 import { FIL_PRESENCE, FIL_VIDEOS, GESTES_PAR_MINUTE, type GesteMesure, PHRASES_FIL_VIDEOS, gesteDuFil, glisserMesChaines, ordreDesVideos, videosDuJour, reactionDuFil, themesDuFiltre, type DetailsVideo, type EvenementFil, type FicheFil, type FilVideos, type PresentFil, type ReactionDuMoment, type SalleVue, type VideoDuFil, type CarteVideo, type ProcheQuiAAime, REACTIONS_DU_MOMENT, PHRASES_REACTIONS_DU_MOMENT, PROCHES_ONT_AIME, PHRASES_PROCHES_ONT_AIME } from "./fil-videos";
 import { enSilence } from "@/lib/signaler";
 import { ID_EVENEMENT, clesDedans, evenementsDepuis, maPresence, noterDedans, noterEvenementIci, noterRegarde, noterSorti, presences, saFicheDedans, type FicheDedans, type FicheEvenement, type Presences } from "./salle-direct-serveur";
@@ -401,7 +402,24 @@ async function maDerniereReaction(supabase: Supabase, moi: Habitant, m: MaisonSa
 }
 
 /** 🎞️ Le fil : les vidéos du jour de sa maison, dans l'ordre (`ordreDesVideos`), et les thèmes du filtre. */
-export async function filDesVideos(supabase: Supabase, moi: Habitant): Promise<Resultat<{ fil?: FilVideos }>> {
+/**
+ * 👣 (les premiers pas, lot 3) Combien de personnes ont réagi à chaque vidéo aujourd'hui, dans sa maison (les fiches du
+ * jour des 40 dernières : assez pour trouver la salle la plus pleine, sans tout relire).
+ */
+async function mondeParVideo(supabase: Supabase, m: MaisonSalons, jour: string): Promise<Map<string, number>> {
+  const noms = await listerLeSeau(supabase, dossierAimees(jour, m), { limite: 200 }).catch(() => [] as { nom: string; ms: number }[]);
+  const qs = noms
+    .filter((e) => /^[0-9a-f]{8}\.json$/.test(e.nom))
+    .sort((a, b) => b.ms - a.ms)
+    .slice(0, 40)
+    .map((e) => e.nom.replace(/\.json$/, ""));
+  const fiches = qs.length ? await fichesAimeesRecentes(supabase, m, qs, jour).catch(() => []) : [];
+  const n = new Map<string, number>();
+  for (const f of fiches) for (const v of new Set(f.videos.map((x) => x.id))) n.set(v, (n.get(v) ?? 0) + 1);
+  return n;
+}
+
+export async function filDesVideos(supabase: Supabase, moi: Habitant, { premierJour = false }: { premierJour?: boolean } = {}): Promise<Resultat<{ fil?: FilVideos }>> {
   const m = await maisonDeMoi(supabase, moi.id);
   if (!m) return SANS_AGE;
   const [{ jour, parTheme }, passions, aimees, figurine, deMesChaines] = await Promise.all([
@@ -428,7 +446,9 @@ export async function filDesVideos(supabase: Supabase, moi: Habitant): Promise<R
     theme: (v.suivie && themeDeLaChaine(v.suivie.id)) || themeParDefaut,
     raison: { sorte: "chaine" as const, nom: v.suivie?.nom ?? s(v.chaine) },
   }));
-  const cartes = glisserMesChaines(ordreDesVideos({ parTheme: duJour, passions: mesPassions, aimees }), miennes);
+  const ordre = glisserMesChaines(ordreDesVideos({ parTheme: duJour, passions: mesPassions, aimees }), miennes);
+  // (👣 les premiers pas : le premier jour, sa première vidéo est celle où il y a le plus de monde)
+  const cartes = premierJour ? laPlusPleineDabord(ordre, await mondeParVideo(supabase, m, jour).catch(() => new Map<string, number>())) : ordre;
   const glissees = cartes.filter((c) => c.raison.sorte === "chaine");
   if (glissees.length) {
     const maintenant = Date.now();

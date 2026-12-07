@@ -51,6 +51,7 @@
 // ⚔️ (6 décembre 2026, « Mes duels ») GET ?mes-duels=1 → { duels } : mes duels en cours (à jouer, en attente, au vote de
 //    21 h, en direct), pour Ma maison — à moi seul (`mes-duels.ts`).
 // Sans figurine : le fil seul (`visiteur: true`, les vidéos à regarder), tout le reste 401 ; sans âge dit : 403 avec `age` (l'écran le demande d'abord).
+import { lirePremiersPas } from "@/lib/direct/premiers-pas-serveur";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantOuPanne } from "@/lib/direct/habitant";
@@ -103,7 +104,10 @@ export async function GET(request: Request) {
       return rendre(r);
     }
     if (q.get("proche") !== null) return rendre(await filDUnProche(supabase, moi, q.get("proche")));
-    return rendre(video !== null ? await detailsDeLaVideo(supabase, moi, video) : await filDesVideos(supabase, moi));
+    if (video !== null) return rendre(await detailsDeLaVideo(supabase, moi, video));
+    // (👣 les premiers pas, lot 3 : le premier jour, la salle la plus pleine d'abord)
+    const premiers = await lirePremiersPas(supabase, moi.id).catch(() => null);
+    return rendre(await filDesVideos(supabase, moi, { premierJour: premiers?.jour === 1 }));
   } catch (e) {
     console.error("[fil-videos]", e instanceof Error ? e.message : String(e));
     return NextResponse.json(PANNE, { status: 503, headers: sansCache });

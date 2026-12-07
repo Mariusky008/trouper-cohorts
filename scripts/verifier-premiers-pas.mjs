@@ -78,5 +78,22 @@ ok(P.pieceDesPassions(["inconnue", "cuisine"], cat) === "cuisine", "une passion 
 ok(P.pieceDesPassions([], cat) === "salon" && P.pieceDesPassions([], []) === null, "sans passion : la première ; sans catalogue : rien");
 ok(Object.values(P.PIECE_DE_LA_PASSION).every((c) => cat.includes(c)), "chaque passion mène à une vraie pièce du catalogue");
 
+console.log("· la salle la plus pleine d'abord (lot 3)");
+const v = (id) => ({ id });
+const ordre = [v("a"), v("b"), v("c"), v("d")];
+ok(P.laPlusPleineDabord(ordre, new Map([["c", 5], ["b", 2]])).map((x) => x.id).join("") === "cabd", "la plus pleine passe devant, le reste garde son ordre");
+ok(P.laPlusPleineDabord(ordre, new Map()).map((x) => x.id).join("") === "abcd", "personne nulle part : rien ne bouge");
+ok(P.laPlusPleineDabord(ordre, new Map([["a", 3], ["d", 3]])).map((x) => x.id).join("") === "abcd", "à égalité, la première reste devant");
+ok(P.laPlusPleineDabord(ordre, new Map([["z", 9]])).length === 4, "une vidéo hors du fil ne compte pas");
+
+console.log("· ce qui s'ouvre, annoncé par sa figurine (lot 5)");
+const an = (e, vue) => P.annonceDuJour(e, vue, true)?.jour ?? null;
+ok(an({ jour: 1 }, 0) === null, "le premier jour : pas de bulle");
+ok(an({ jour: 2 }, 0) === 2 && an({ jour: 2 }, 2) === null, "le jour 2 : sa bulle, une seule fois");
+ok(an({ jour: 4 }, 0) === 3, "revenu au jour 4 sans avoir vu le 3 : la dernière, celles d'avant comptent comme vues");
+ok(an({ jour: 9 }, 3) === 7 && an({ jour: 9 }, 7) === null, "le jour 7 : « Mes camps »");
+ok(an({ jour: null }, 0) === null && P.annonceDuJour({ jour: 2 }, 0, false) === null, "ceux d'avant, ou l'interrupteur coupé : rien");
+ok(Object.values(P.ANNONCES_PREMIERS_PAS).every((x) => !/exemple/i.test(x.titre + x.texte)), "jamais le mot interdit à l'écran");
+
 console.log(echecs ? `\n${echecs} échec(s).` : "\nTout est bon.");
 process.exit(echecs ? 1 : 0);

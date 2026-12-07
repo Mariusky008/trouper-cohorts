@@ -105,6 +105,7 @@ import { FicheHabitue, useFigurinesHabitues } from "./habitues";
 import { HABITUES } from "@/lib/direct/habitues-salle";
 const HABITUES_K = HABITUES.map((h) => h.k);
 import type { ExpressionVisage } from "@/lib/direct/visage-essai";
+import { useDebloque, AnnonceDuJour } from "./premiers-pas";
 import { CAMP_EN_PARTANT, CAMPS_REGLES, PHRASES_CAMPS, finDeLaVideo, type CampsVus } from "@/lib/direct/camps";
 import { PropositionDuel } from "./duel-eclair";
 import { EcranCamps } from "./ecran-camps";
@@ -182,6 +183,11 @@ let premiereReactionDite = false;
 export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom: string; onFermer: () => void }; onCreer?: () => void } = {}) {
   const routeDuFil = proche ? `${ROUTE}?proche=${encodeURIComponent(proche.cle)}` : ROUTE;
   const visible = useContext(OngletVisible);
+  // 👣 (les premiers pas, lot 3) « Quoi de neuf ? » au jour 3
+  const voitQuoiDeNeuf = useDebloque("quoiDeNeuf");
+  // (« ＋ Créer » et 🎭 Figurines au jour 3)
+  const voitCreer = useDebloque("creer");
+  const voitFigurines = useDebloque("figurines");
   const [etat, setEtat] = useState<Etat>(null);
   const [version, setVersion] = useState(0);
   const etatRef = useRef<Etat>(null);
@@ -224,7 +230,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     boite.current?.scrollTo({ top: 0 });
     if (o === "figurines" && Date.now() - figurinesLues.current > FIGURINES_RELIRE_MS) void lireFigurines();
   };
-  const ongletFigurines = !proche && onglet === "figurines" && Boolean(figurines?.length);
+  const ongletFigurines = !proche && onglet === "figurines" && voitFigurines && Boolean(figurines?.length);
   // 🛋️ (lot FV6, le propriétaire : « quand on clique sur Entrer, la vidéo et le salon prennent tout l'écran […] quand on
   // veut sortir, on glisse vers le bas et on retombe sur le fil ») la carte en plein écran ; où il en était dans le fil
   const [plein, setPlein] = useState<string | null>(null);
@@ -706,7 +712,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
         <nav className="fv-filtres" aria-label="Les thèmes" data-filtres>
           {/* 🎭 (lot F2 du fil des figurines) « ＋ Créer » (sa figurine d'abord), et « Figurines » à côté de « Tout »
               (seulement s'il y a des vidéos : jamais d'onglet vide) */}
-          {!proche && aSaFigurine && (
+          {!proche && aSaFigurine && voitCreer && (
             <a className="fv-creer" href={ADRESSE_CREER_VIDEO} data-creer-video onClick={() => {
                 try {
                   window.localStorage.setItem(CLES_CREER.bulle, "1");
@@ -724,7 +730,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
                 {t ? `${t.e} ${t.court}` : P.tout}
               </button>
             );
-            return k === "tout" && !proche && figurines?.length
+            return k === "tout" && !proche && figurines?.length && voitFigurines
               ? [
                   bouton,
                   <button key="figurines" type="button" aria-pressed={ongletFigurines} data-onglet="figurines" onClick={() => choisirOnglet("figurines")}>
@@ -773,15 +779,17 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       {/* (30 novembre 2026, le propriétaire : « en haut de Découvrir, "Jean Philippe a frappé à ta porte", qui m'amène sur la
           messagerie : sûrement un bug » — la surprise d'une visite n'est plus en haut du fil ; elle attend dans Messages, sa
           pastille sur l'onglet) */}
-      {!ongletFigurines && autour && !sansAge && (
+      {!ongletFigurines && autour && !sansAge && voitQuoiDeNeuf && (
         // ☀️ (30 novembre 2026, le propriétaire : « en haut de Quoi de neuf, les réactions plutôt que les humeurs ») les
         // réactions du moment ; les humeurs du jour sont dans « Ma maison »
         <ReactionsDuMoment l={autour.reactions ?? []} onReagir={allerALaVideo} auFil={(id) => Boolean(fil?.cartes.some((c) => c.id === id))} />
       )}
       <div ref={debut} aria-hidden="true" />
+      {/* 🎉 (premiers pas, lot 5) sa figurine annonce ce qui s'ouvre aujourd'hui (jour 2, 3, 7) */}
+      {!ongletFigurines && fil && aSaFigurine && !proche && <AnnonceDuJour figurine={fil.moi.figurine} />}
       {filtresDuFil()}
       {/* ＋ (lot R7) la première fois, la bulle sous « ＋ Créer » */}
-      {fil && fil.themes.length > 0 && !proche && aSaFigurine && <BulleCreer />}
+      {fil && fil.themes.length > 0 && !proche && aSaFigurine && voitCreer && <BulleCreer />}
       {/* 🛋️ (lot F2b) l'onglet Figurines : chaque conversation est une carte du fil, avec toute sa salle */}
       {ongletFigurines && figurines && fil && (
         <>
@@ -1698,7 +1706,8 @@ function Carte({
       if (coupesVues.current.length && finDeLaVideo(avant, t, c.duree)) {
         const x = coupeDeLaFin(coupesVues.current);
         coupesVues.current = [];
-        if (x) setCarteFin(x);
+        // (👣 les premiers pas : le premier jour, une seule fin — l'écran des camps, où l'on voit déjà qui était en face)
+        if (x && (voitDuelRef.current || !detailsRef.current?.camps)) setCarteFin(x);
       }
       // (la première seconde vue, un saut, ou la vidéo qui recommence : on repart d'ici, sans rafale)
       if (avant === null || t < avant - 0.5 || t - avant > 3) {
@@ -1886,6 +1895,17 @@ function Carte({
 
   // 🪧 (phase 1, P3) toucher sa figurine : la seconde est prise là, on écrit 3 ou 4 mots, « 🪧 Planter à 1:14 »
   const maPancarte = d?.pancartes?.find((x) => x.moi) ?? null;
+  // 👣 (les premiers pas, lot 3 : `docs/univers/premiers-pas.md`) le premier jour, la carte ne garde que la vidéo, la
+  // salle, les réactions et le camp ; le reste s'ouvre jour après jour (`DEBLOCAGE`)
+  const voitPancarte = useDebloque("pancarte");
+  const voitCourbe = useDebloque("courbe");
+  const voitBandeau = useDebloque("bandeauEclair");
+  const voitMot = useDebloque("direUnMot");
+  const voitDiscussion = useDebloque("discussionVideo");
+  const voitJeux = useDebloque("jeuxSalle");
+  const voitDuel = useDebloque("lancerDuel");
+  const voitDuelRef = useRef(voitDuel);
+  voitDuelRef.current = voitDuel;
   const ouvrirPlanter = () => {
     if (invite) return invite();
     if (maPancarte) return setNote(PHRASES_PANCARTE.dejaPlantee);
@@ -2344,7 +2364,7 @@ function Carte({
         )}
         {/* (⚡ phase 1, P2 : la frise des moments sur la barre de lecture, et le bandeau des premières secondes) */}
         {(d?.frise || d?.pancartes?.length) && c.duree > 0 && (
-          <FriseDuFil id={c.id} duree={c.duree} frise={d.frise ?? null} pancartes={d.pancartes ?? []} avant={d.avant} onEclair={d.camps ? () => setEcranCamps(true) : undefined} sansBarre={ouverte} />
+          <FriseDuFil id={c.id} duree={c.duree} frise={d.frise ?? null} pancartes={d.pancartes ?? []} avant={d.avant} onEclair={d.camps ? () => setEcranCamps(true) : undefined} sansBarre={ouverte && voitCourbe} sansBandeau={!voitBandeau} />
         )}
         {/* ✨ (lot R2) « Ça t'a fait rire ? » : les deux avis en grand, les tribunes, le duel mis en avant (`ecran-camps.tsx`) */}
         {/* (pas par-dessus la scène d’un duel : elle passe devant ; ni par-dessus la carte de la fin, « Hugo n’était pas
@@ -2373,10 +2393,14 @@ function Carte({
               }
               setDuelVue({ sorte: "scene", id });
             }}
-            onLancer={() => {
-              setEcranCamps(false);
-              setDuelVue({ sorte: "proposition" });
-            }}
+            onLancer={
+              voitDuel
+                ? () => {
+                    setEcranCamps(false);
+                    setDuelVue({ sorte: "proposition" });
+                  }
+                : undefined
+            }
             onFermer={() => setEcranCamps(false)}
           />
         )}
@@ -2501,7 +2525,7 @@ function Carte({
       </div>
 
       {/* 🎚️ (la partie 1 du 1er décembre) la salle ouverte : la courbe des émotions, sous la vidéo, à la place de la barre */}
-      {ouverte && c.duree > 0 && <CourbeDuFil id={c.id} duree={c.duree} frise={friseSalle} pancartes={d?.pancartes ?? []} direct={bossesDirect} onRejouer={rejouerA} onEclair={d?.camps ? () => setEcranCamps(true) : undefined} />}
+      {ouverte && c.duree > 0 && voitCourbe && <CourbeDuFil id={c.id} duree={c.duree} frise={friseSalle} pancartes={d?.pancartes ?? []} direct={bossesDirect} onRejouer={rejouerA} onEclair={d?.camps ? () => setEcranCamps(true) : undefined} />}
       {/* (lot FV10, le propriétaire : « le titre est en dessous de la zone de message au lieu d'être en dessous de la vidéo »)
           le titre et la chaîne juste sous la vidéo ; à côté, « 🛋️ Entrer » — avec combien sont dedans */}
       <div className="fv-infos" data-infos>
@@ -2637,7 +2661,7 @@ function Carte({
           mots={cartouches}
           coupe={carteFin}
           onDuelCoupe={
-            d?.camps && !invite
+            d?.camps && !invite && voitDuel
               ? (x) => {
                   setCarteFin(null);
                   void duelDepuisFiche({ cle: x.q, prenom: x.prenom, figurine: x.figurine, la: true, quand: "", proche: false }).then((n) => n && setNote(n));
@@ -2664,12 +2688,13 @@ function Carte({
             {r.e}
           </button>
         ))}
-        {!maPancarte && (
+        {!maPancarte && voitPancarte && (
           <button type="button" className={`fv-planter${maReaction && !planter ? " clignote" : ""}`} data-planter aria-label={PHRASES_PANCARTE.ouvrir} aria-expanded={Boolean(planter)} onClick={ouvrirPlanter}>
             <Tete src={moi} prenom="Toi" />
             <i aria-hidden="true">🪧</i>
           </button>
         )}
+        {voitDiscussion && (
         <a
           className="fv-com"
           href={lienDiscussion(c.id)}
@@ -2684,7 +2709,8 @@ function Carte({
         >
           💬 {d?.coms ? d.coms : ""}
         </a>
-        {ouverte && dedans && (
+        )}
+        {ouverte && dedans && voitJeux && (
           <button type="button" className="fv-jouer" data-jouer aria-label={P.jouer} aria-expanded={menuJeux} disabled={Boolean(jeu)} onClick={() => setMenuJeux((x) => !x)}>
             🎮
           </button>
@@ -2722,6 +2748,7 @@ function Carte({
           </span>
         </form>
       )}
+      {voitMot && (
       <form
         className="fv-dire"
         onSubmit={(e) => {
@@ -2734,6 +2761,7 @@ function Carte({
           ➤
         </button>
       </form>
+      )}
       {accord && (
         <div className="fv-accord" data-accord>
           <span>{PD.luParTous}</span>
@@ -3243,6 +3271,9 @@ function Gradin({
   /** 🌅 (la partie 1 du 1er décembre) l'ambiance autour des fauteuils */
   ambiance?: Ambiance | null;
 }) {
+  // 👣 (les premiers pas, lot 3) la fiche d'une figurine et les mots de la salle : au jour 2
+  const voitFiche = useDebloque("ficheFigurine");
+  const voitMots = useDebloque("cartouche");
   const mS = moment?.salle ? momentDeReaction(moment.cle) : null;
   const mScene = scene ? momentDeReaction(scene.cle) : null;
   // (🛋️ lot L1 : ceux qui sont en scène quittent leur fauteuil, le temps du moment)
@@ -3349,7 +3380,7 @@ function Gradin({
         className={`fv-siege${x.la ? " la" : ""}${x.proche ? " proche" : ""}${(x.cle === "toi" && mS) || enScene.has(x.cle) ? " en-scene" : ""}${x.cle !== "toi" ? " touchable" : ""}${tourne(x.cle)}${arrivees.includes(x.cle) ? " arrive" : ""}${anime?.q === x.cle && anime.geste ? ` geste-${anime.geste}` : ""}`}
         style={souffle(x.cle)}
         data-siege={x.cle}
-        {...(x.cle !== "toi"
+        {...(x.cle !== "toi" && voitFiche
           ? {
               role: "button",
               tabIndex: 0,
@@ -3519,7 +3550,7 @@ function Gradin({
           </span>
         </div>
       ) : (
-        mots.length > 0 && (
+        mots.length > 0 && voitMots && (
           <div className="fv-mots-salle" data-mots-salle aria-live="polite">
             {mots.map((x) => (
               <p key={x.k} className={x.proche ? "proche" : undefined} data-mot-salle {...(x.pancarte ? { "data-pancarte-salle": "" } : {})}>
@@ -3698,6 +3729,7 @@ function FriseDuFil({
   avant,
   onEclair,
   sansBarre = false,
+  sansBandeau = false,
 }: {
   id: string;
   duree: number;
@@ -3707,6 +3739,8 @@ function FriseDuFil({
   onEclair?: () => void;
   /** 🎚️ (la partie 1 du 1er décembre) la salle ouverte : la courbe des émotions prend la place de la barre (le bandeau reste) */
   sansBarre?: boolean;
+  /** 👣 (les premiers pas) le bandeau ⚡ des premières secondes, pas le premier jour */
+  sansBandeau?: boolean;
 }) {
   // (⚖️ phase 1, P4 : le ⚡ se touche, une fois le passage vu — il ouvre les camps)
   const [vuJusqua, setVuJusqua] = useState(0);
@@ -3726,7 +3760,7 @@ function FriseDuFil({
     ...(frise?.reperes ?? []),
     ...[...new Set(pancartes.map((x) => x.t))].filter((t) => !(frise?.reperes ?? []).some((r) => r.t === t)).map((t) => ({ t, e: "🪧", pancarte: true as const })),
   ].sort((a, b) => a.t - b.t);
-  const bandeau = fort && t !== null && t < FRISE.bandeauJusqua && fort.t > t;
+  const bandeau = !sansBandeau && fort && t !== null && t < FRISE.bandeauJusqua && fort.t > t;
   const tetes = (qs: string[]) =>
     qs
       .map((q) => avant.find((a) => a.cle === q))
