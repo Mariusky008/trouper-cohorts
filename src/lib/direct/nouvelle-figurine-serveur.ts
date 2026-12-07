@@ -16,6 +16,7 @@
  *
  * FICHIER SERVEUR.
  */
+import { noterInscription } from "./premiers-pas-serveur";
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -300,6 +301,8 @@ export async function valider(supabase: Supabase, h: string, id: unknown): Promi
   if (!r.fiche) return { error: r.error ?? "Ta figurine n’a pas pu être enregistrée.", statut: 502 };
   const v = await validerFichePerso(supabase, h);
   if (!v.fiche) return { error: v.error ?? "Ta figurine n’a pas pu être enregistrée.", statut: 502 };
+  // (👣 les premiers pas : le jour de sa toute première figurine, noté une fois — `premiers-pas-serveur.ts`)
+  await noterInscription(supabase, h, r.fiche.version);
   const b2 = await lireBrouillon(supabase, h);
   await ecrireBrouillon(supabase, h, { ...b2, references: { version: r.fiche.version, le: new Date().toISOString() } });
   return { version: r.fiche.version };

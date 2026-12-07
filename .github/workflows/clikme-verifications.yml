@@ -81,6 +81,8 @@ jobs:
         run: node scripts/verifier-correction.mjs
       - name: ✨ Le portrait de la figurine (phase 4), sans téléphone (rien d'inventé, le brouillard, jamais « perdu », ce qu'on tait)
         run: node scripts/verifier-portrait.mjs
+      - name: 👣 Les premiers pas (le premier jour simplifié), sans téléphone (ce qui s'ouvre quel jour, rien de repris aux anciens)
+        run: node scripts/verifier-premiers-pas.mjs
       - name: Lint de l'épisode
         run: >-
           npx eslint

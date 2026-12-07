@@ -11,6 +11,8 @@ import { habitantCourant } from "@/lib/direct/habitant";
 import { jetonValide } from "@/lib/direct/appli-collection-serveur";
 import { universPourTous } from "@/lib/direct/univers-pour-tous";
 import { maisonPourTous, salonPourTous } from "@/lib/direct/interrupteurs-serveur";
+import { lirePremiersPas, premiersPasPourTous } from "@/lib/direct/premiers-pas-serveur";
+import type { EtatPremiersPas } from "@/lib/direct/premiers-pas";
 import { MaCollection } from "./ma-collection";
 import { OuvertureCollection } from "./ouverture";
 import { Suspense } from "react";
@@ -58,10 +60,12 @@ async function commercesClikMe(supabase: ReturnType<typeof createAdminClient>): 
  * novembre 2026) : ce que ce téléphone garde de ses écrans est rangé sous elle (`memoire-locale.ts`) — un autre compte sur
  * le même téléphone ne voit jamais ce que voyait le premier.
  */
-async function villesClikMe(): Promise<{ villes: { slug: string; nom: string }[]; qui: string }> {
+async function villesClikMe(): Promise<{ villes: { slug: string; nom: string }[]; qui: string; premiersPas: EtatPremiersPas | null }> {
   try {
     const supabase = createAdminClient();
     const [data, moi] = await Promise.all([commercesClikMe(supabase), habitantCourant(supabase).catch(() => null)]);
+    // (👣 les premiers pas : son jour dans l'appli, lu en même temps que ses villes — `premiers-pas-serveur.ts`)
+    const premiersPas = await lirePremiersPas(supabase, moi?.id).catch(() => null);
     const qui = moi?.id ? createHash("sha256").update(`clikme-memoire:${moi.id}`).digest("hex").slice(0, 16) : "";
     const lignes = data.filter((x) => /^[a-z0-9-]{2,120}$/i.test(s(x.slug)) && s(x.business_name).trim());
     const ville = (x: Ligne) => s(x.city).replace(/\b\d{5}\b/g, " ").replace(/\s+/g, " ").trim();
@@ -72,9 +76,9 @@ async function villesClikMe(): Promise<{ villes: { slug: string; nom: string }[]
       .filter(([slug, nom]) => slug && nom)
       .sort((a, b) => Number(b[0] === chezMoi) - Number(a[0] === chezMoi) || (parVille.get(b[0]) ?? 0) - (parVille.get(a[0]) ?? 0) || a[1].localeCompare(b[1], "fr"))
       .map(([slug, nom]) => ({ slug, nom }));
-    return { villes, qui };
+    return { villes, qui, premiersPas };
   } catch {
-    return { villes: [], qui: "" }; // base indisponible : la page s'ouvre quand même
+    return { villes: [], qui: "", premiersPas: null }; // base indisponible : la page s'ouvre quand même
   }
 }
 
@@ -92,6 +96,6 @@ export default function PageCollection() {
 
 async function Collection() {
   // (🔀 les interrupteurs, côté serveur : il peut les freiner sans déployer — `interrupteurs-serveur.ts`)
-  const { villes, qui } = await villesClikMe();
-  return <MaCollection villes={villes} qui={qui} univers={universPourTous()} maison={maisonPourTous()} salon={salonPourTous()} />;
+  const { villes, qui, premiersPas } = await villesClikMe();
+  return <MaCollection villes={villes} qui={qui} premiersPas={premiersPas} premiersPasAllume={premiersPasPourTous()} univers={universPourTous()} maison={maisonPourTous()} salon={salonPourTous()} />;
 }

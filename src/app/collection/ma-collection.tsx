@@ -68,6 +68,8 @@ import { STYLES_VIVANT } from "./conversation-vivante";
 import { STYLES_ETAGERE } from "./etagere";
 import { STYLES_TUTO, ecrireTuto, lireTuto } from "./tuto";
 import { BienvenueTuto, STYLES_BIENVENUE } from "./bienvenue";
+import { PremiersPas } from "./premiers-pas";
+import type { EtatPremiersPas } from "@/lib/direct/premiers-pas";
 import { BienvenueDemo, DemoPasChargee } from "./bienvenue-demo";
 import { BienvenueSelonPablito, STYLES_BIENVENUE_CHEZ } from "./bienvenue-chez";
 import { BIENVENUE_CHEZ_PABLITO } from "@/lib/direct/bienvenue";
@@ -162,7 +164,7 @@ const ALIAS: Record<string, Vue> = {
  * (`maison` : « Ma maison » du catalogue, et l'inscription « Choisis ta pièce » ; `salon` : les conversations dans le salon
  * du duo — les interrupteurs, tels que le serveur les donne, `interrupteurs-serveur.ts`)
  */
-export function MaCollection({ villes = [], qui = "", univers = false, maison = false, salon = false }: { villes?: { slug: string; nom: string }[]; qui?: string; univers?: boolean; maison?: boolean; salon?: boolean }) {
+export function MaCollection({ villes = [], qui = "", univers = false, maison = false, salon = false, premiersPas = null, premiersPasAllume = false }: { villes?: { slug: string; nom: string }[]; qui?: string; univers?: boolean; maison?: boolean; salon?: boolean; premiersPas?: EtatPremiersPas | null; premiersPasAllume?: boolean }) {
   // ⚡ (21 novembre 2026) ce que ce téléphone garde de ses écrans, rangé sous son compte — posé avant que les onglets
   // ne lisent leur mémoire (leurs effets passent avant ceux de cette page)
   if (typeof window !== "undefined") poserProprietaire(qui);
@@ -440,227 +442,230 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   // ✨ (S4) sans figurine, une bande sur chaque onglet (sauf « Créer », où l'on la fait déjà)
   const bandeCreer = compte === false && !bienvenue && decide && vue !== "figurine";
   return (
-    <main className="mc" data-charge={charge ? "" : undefined}>
-      {/* 📡 (l'audit du 28/11, lot 5b) pas de connexion : l'appli le dit */}
-      <BandeauHorsLigne />
-      <header className="mc-barre">
-        {/* LE LOGO RAMÈNE AU FIL DE DÉCOUVRIR, l'accueil (26 novembre 2026 : la visite de Pablito, désuète, est partie) */}
-        <button type="button" className="mc-logo" aria-label="ClikMe : l’accueil" onClick={() => aller("decouvrir", undefined, false, true)}>
-          Clik<b>Me</b>
-        </button>
-        <span className="mc-droite">
-          {/* 🛎️ ACTIVITÉ (lot A4) : la cloche, pas un cinquième onglet — elle ouvre une ligne par discussion */}
-          {/* 🪟 (30 novembre 2026, le propriétaire : « je préférerais, comme pour les messages, une fenêtre ») elle s'ouvre
-              par-dessus l'appli, sans changer de page ; l'ouvrir, c'est avoir vu (elle s'éteint) */}
-          {compte && univers && (
-            <button type="button" className="mc-cloche" data-cloche aria-label={PHRASES_ACTIVITE.cloche(cloche)} aria-haspopup="dialog" onClick={() => setActivite(true)}>
-              <span aria-hidden="true">🛎️</span>
-              {cloche > 0 && <i data-cloche-nombre>{cloche > 9 ? "9+" : cloche}</i>}
-            </button>
-          )}
-          {/* 🃏 « MOI », SOUS SON PRÉNOM (8 novembre 2026 : « Proches » a pris sa place dans le menu) */}
-          {compte ? (
-            <button type="button" className={`mc-moi${vue === "personnage" ? " pris" : ""}`} aria-label="Moi : ma figurine, mes réglages" aria-current={vue === "personnage" ? "page" : undefined} onClick={() => aller("personnage", undefined, false, true)}>
-              {prete && etat?.neutre ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={etat.neutre} alt="" draggable={false} />
-              ) : (
-                <span aria-hidden="true">🎭</span>
-              )}
-              {etat?.prenom || "Moi"}
-            </button>
-          ) : compte === false ? (
-            // (👀 S4 : « 🎭 Ta figurine qui parle », qu'un visiteur ne comprenait pas, est devenu le bouton pour la faire)
-            <button type="button" className="mc-moi mc-moi-creer" data-creer-haut onClick={creerFigurine}>
-              {PHRASES_FIL_VIDEOS.creerFigurine}
-            </button>
-          ) : null}
-        </span>
-      </header>
-
-      {activite && typeof document !== "undefined" && createPortal(<ActiviteEcran fenetre={{ onFermer: fermerActivite, onLu: activiteVue }} />, document.body)}
-      {/* (🧭 l'appli choisit où elle s'ouvre : trois points, rien d'autre) */}
-      {!decide && (
-        <div className="mc-ouverture" aria-hidden="true" data-ouverture>
-          <i />
-          <i />
-          <i />
-        </div>
-      )}
-      <div className="mc-onglets" data-indecis={decide ? undefined : ""}>
-        {/* 🎭 CRÉER */}
-        <section className="mc-onglet" id="o-figurine" hidden={vue !== "figurine"} aria-label="Créer">
-          <OngletVisible.Provider value={vue === "figurine"}>
-            <OngletFigurine etat={charge ? (etat ?? { total: 0, cadeaux: 0, etapes: [], etape: "photo", prenom: "", compte: false, commerces: [], messages: [] }) : null} villes={villes} onEtat={poserEtat} />
-          </OngletVisible.Provider>
-        </section>
-
-        {/* 🎞️ DÉCOUVRIR, LE FIL DES VIDÉOS DU JOUR (lots FV1 à FV4, `fil-videos.tsx` ; pour tous depuis le 29 novembre
-            2026) : on fait défiler les vidéos du jour, « Quoi de neuf ? » en haut, les séances de ses proches et un
-            rendez-vous de Mes groupes entre les vidéos. Roue de secours, sur un téléphone : `?fil=pieces`, le fil « de
-            pièce en pièce » (lot F1, `fil-decouvrir.tsx`). L'ancienne page des salons : seulement par les anciens liens,
-            `#salons`. */}
-        {ouverts.has("decouvrir") && (
-          <section className="mc-onglet mc-fil" id="o-decouvrir" hidden={vue !== "decouvrir"} aria-label="Découvrir">
-            <OngletVisible.Provider value={vue === "decouvrir"}>
-              {filVideos === null ? null : filVideos ? (
-                <FilVideos onCreer={creerFigurine} />
-              ) : (
-                <FilDecouvrir
-                  onAutour={() => aller("autour", undefined, false, true)}
-                  onConversation={(cle) => {
-                    aller("proches", undefined, false, true);
-                    ouvrirConversation(cle);
-                  }}
-                />
-              )}
-            </OngletVisible.Provider>
-          </section>
-        )}
-        {/* 🔥 TOUS LES SALONS : l'ancienne page de Découvrir (ma télé du jour, les salons par passion) */}
-        {ouverts.has("salons") && (
-          <section className="mc-onglet" id="o-salons" hidden={vue !== "salons"} aria-label="Tous les salons">
-            <button type="button" className="mc-retour-fil" data-retour-fil onClick={() => aller("decouvrir", undefined, false, true)}>
-              ‹ Le fil
-            </button>
-            <OngletVisible.Provider value={vue === "salons"}>
-              <TeleDuJourEcran onglet />
-            </OngletVisible.Provider>
-          </section>
-        )}
-
-        {/* 👥 MES GROUPES (lot G1, 26 novembre 2026) : retrouver ses proches, à une heure */}
-        {ouverts.has("groupes") && (
-          <section className="mc-onglet" id="o-groupes" hidden={vue !== "groupes"} aria-label="Mes groupes">
-            <OngletVisible.Provider value={vue === "groupes"}>
-              <MesGroupes onAttente={setAttenteGroupes} />
-            </OngletVisible.Provider>
-          </section>
-        )}
-
-        {/* 📍 AUTOUR DE MOI : la carte des mèmes de la ville (plein écran, sous la barre du haut et le menu) */}
-        {ouverts.has("autour") && (
-          <section className="mc-onglet mc-autour" id="o-autour" hidden={vue !== "autour"} aria-label="Autour de moi">
-            <OngletVisible.Provider value={vue === "autour"}>
-              <Autour allerA={allerA} />
-            </OngletVisible.Provider>
-          </section>
-        )}
-
-        {ouverts.has("personnage") && (
-          <section className="mc-onglet" id="o-personnage" hidden={vue !== "personnage"} aria-label="Mon personnage">
-            <OngletVisible.Provider value={vue === "personnage"}>
-              {/* 🙂 LA PAGE SOUS SON PRÉNOM (refaite le 26 novembre 2026, `page-moi.tsx`) : sa figurine, ses réglages par thème */}
-              <PageMoi etat={etat} univers={univers} maison={maison} onEtat={poserEtat} onProteger={() => setProteger(true)} allerA={allerA} />
-            </OngletVisible.Provider>
-          </section>
-        )}
-
-        {/* 🏠 MA MAISON (14 novembre 2026) : mon univers en entier, mon étagère */}
-        {univers && ouverts.has("maison") && (
-          <section className="mc-onglet" id="o-maison" hidden={vue !== "maison"} aria-label="Ma maison">
-            <OngletVisible.Provider value={vue === "maison"}>
-              <MaMaison actif={vue === "maison"} catalogue={maison} />
-            </OngletVisible.Provider>
-          </section>
-        )}
-
-        {/* 🎙️ PROCHES : le talkie-walkie des figurines */}
-        {ouverts.has("proches") && (
-          <section className="mc-onglet" id="o-proches" hidden={vue !== "proches"} aria-label="Proches">
-            <OngletVisible.Provider value={vue === "proches"}>
-              {/* 🔔 l'appli tout juste posée sur l'écran d'accueil : « Tes proches te parlent : je te préviens ? » (une fois) */}
-              {compte && prete && <ProposerLesNotifications />}
-              <Proches compte={compte} prete={prete} allerA={allerA} onNonLus={setNonLus} onNouveautes={setNouveautes} chezMoi={univers} salonPourTous={salon} />
-            </OngletVisible.Provider>
-          </section>
-        )}
-
-        {/* 📥 MES MÈMES */}
-        {ouverts.has("memes") && (
-          <section className="mc-onglet" id="o-memes" hidden={vue !== "memes"} aria-label="Mes mèmes">
-            <OngletVisible.Provider value={vue === "memes"}>
-              <MesMemes compte={compte} allerA={allerA} />
-            </OngletVisible.Provider>
-          </section>
-        )}
-      </div>
-
-      {/* 🔒 son adresse protège sa figurine : un code suffit pour la retrouver sur un autre téléphone */}
-      {prete && proteger !== null && (
-        <Feuille ouverte={proteger} onFermer={() => setProteger(false)} titre="Ne perds jamais ta figurine" className="mc-feuille-proteger">
-          <ProtegerFigurine mode="proteger" protegee={etat?.protegee} onFait={(a) => setEtat((e) => (e ? { ...e, protegee: a } : e))} />
-        </Feuille>
-      )}
-
-      {/* 📲 « Comment la mettre sur ton écran d'accueil » (ouverte par « Installer ») */}
-      <FeuilleInstaller />
-
-      {/* ☀️ LE RITUEL DU JOUR (lot R) : « Comment tu te sens aujourd'hui ? », à la première ouverture du jour — jamais
-          par-dessus la bienvenue ou une autre feuille */}
-      <HumeurDuMatin
-        actif={Boolean(charge && compte && prete && !bienvenue && !proteger && !maisonSInstalle)}
-        onRepondre={(cle) => {
-          aller("proches", undefined, false, true);
-          ouvrirConversation(cle);
-        }}
-      />
-      {/* 👋 LA BIENVENUE (`bienvenue.tsx`, refaite pour l'univers le 13 novembre 2026) ; « Je crée ma figurine » : l'atelier
-          du nouveau style, tout droit (l'interrupteur « Univers pour tous » allumé), sinon la page de sa figurine */}
-      {/* (🏡 l'interrupteur `BIENVENUE_CHEZ_PABLITO` allumé : chez Pablito, dans l'univers adopté — sinon l'ancienne) */}
-      {/* (👋 29 novembre 2026, l'audit UX lot 2 : la bienvenue est une démo muette de l'appli, `bienvenue-demo.tsx` — le fil,
-          la vidéo à huit, les figurines entre elles, la fiche, l'envoi sur WhatsApp ; l'ancienne la remplace si elle ne
-          peut pas se jouer. « J'ai déjà une figurine » : « Créer », « Retrouve ta figurine » ouvert) */}
-      {bandeCreer && (
-        <button type="button" className="mc-bande-creer" data-bande-creer onClick={creerFigurine}>
-          {PHRASES_FIL_VIDEOS.bandeCreer}
-        </button>
-      )}
-      {bienvenue &&
-        (() => {
-          const creer = creerFigurine;
-          const deja = () => {
-            try {
-              window.sessionStorage.setItem(RETROUVER_DEMANDE, "1");
-            } catch {}
-            finirBienvenue();
-            allerA("creer");
-            window.dispatchEvent(new Event(RETROUVER_DEMANDE));
-          };
-          const ancienne = () => <BienvenueTuto onFini={finirBienvenue} onCreer={creer} catalogue={maison} />;
-          return BIENVENUE_CHEZ_PABLITO ? <BienvenueSelonPablito onFini={finirBienvenue} onCreer={creer} /> : <BienvenueDemo longue={revoirDemo === "longue"} onFini={finirBienvenue} onCreer={creer} onDeja={deja} secours={ancienne} />;
-        })()}
-      {charge && !bienvenue && revoirDemo && <BienvenueDemo longue={revoirDemo === "longue"} onFini={fermerDemo} onCreer={fermerDemo} onDeja={fermerDemo} secours={(reessayer) => <DemoPasChargee reessayer={reessayer} fermer={fermerDemo} />} />}
-
-      {/* LE MENU, EN BAS (6 novembre 2026 : « il faut qu'on voie en un coup d'œil qu'on est différent ») : un dock qui flotte ;
-          au milieu, en gros bouton rond avec SA figurine dedans : « Créer » (7 novembre 2026), puis « Chez moi » (le menu à
-          trois, 13 novembre 2026). 22 novembre 2026, le propriétaire : « quand je clique sur un bouton, qu'il se mette aussi
-          gros que "Ma maison", et que "Ma maison" redevienne normal, pour qu'on sache où l'on est » — LE GROS BOUTON ROND EST
-          L'ONGLET OÙ L'ON EST ; « Ma maison » garde sa figurine, en petit, quand on n'y est pas */}
-      <nav className={`mc-nav${univers ? " quatre" : ""}`} aria-label="ClikMe">
-        {(univers ? MENU_UNIVERS : MENU).map((o) => (
-          <button
-            key={o.cle}
-            type="button"
-            className={`mc-nav-${o.cle}${o.cle === (univers ? "maison" : "figurine") ? " mc-nav-moi" : ""}${onglet === o.cle ? " mc-nav-centre pris" : ""}`}
-            aria-current={onglet === o.cle ? "page" : undefined}
-            onClick={() => aller(o.cle, undefined, false, true)}
-          >
-            <span className="mc-nav-ico" aria-hidden="true">
-              {o.cle === (univers ? "maison" : "figurine") && prete && etat?.neutre ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={etat.neutre} alt="" draggable={false} />
-              ) : (
-                <IconeOnglet cle={univers && o.cle === "proches" ? "messages" : o.cle === "maison" ? "univers" : o.cle} />
-              )}
-              {pastilles[o.cle as Onglet] && <i className={pastilles[o.cle as Onglet] === "!" || pastilles[o.cle as Onglet] === "1" || o.cle === "proches" ? "pulse" : ""}>{pastilles[o.cle as Onglet]}</i>}
-            </span>
-            <small>{o.nom}</small>
+    // (👣 les premiers pas : ce que chaque écran peut montrer aujourd'hui — `premiers-pas.tsx`)
+    <PremiersPas allume={premiersPasAllume} etat={premiersPas} compte={compte}>
+      <main className="mc" data-charge={charge ? "" : undefined}>
+        {/* 📡 (l'audit du 28/11, lot 5b) pas de connexion : l'appli le dit */}
+        <BandeauHorsLigne />
+        <header className="mc-barre">
+          {/* LE LOGO RAMÈNE AU FIL DE DÉCOUVRIR, l'accueil (26 novembre 2026 : la visite de Pablito, désuète, est partie) */}
+          <button type="button" className="mc-logo" aria-label="ClikMe : l’accueil" onClick={() => aller("decouvrir", undefined, false, true)}>
+            Clik<b>Me</b>
           </button>
-        ))}
-      </nav>
-      <style>{STYLES_MC + STYLES_FIL + STYLES_FIL_VIDEOS + STYLES_APERCU + STYLES_QUOI_DE_NEUF + STYLES_MA_FIGURINE + STYLES_TROIS_RENDUS + STYLES_PERSONNAGE + STYLES_CONNAITRE + STYLES_FIGURINE_DU_MOIS + STYLES_MES_MEMES + STYLES_MES_REACTIONS + STYLES_THEME_DU_JOUR + STYLES_MON_TELEPHONE + STYLES_AUTOUR + STYLES_PROCHES + STYLES_CHEZ_MOI + STYLES_MEME_POUR + STYLES_RITUEL + STYLES_HUMEUR_REPONSE + STYLES_VIVANT + STYLES_ETAGERE + STYLES_PAGE_MOI + STYLES_TUTO + STYLES_BIENVENUE + STYLES_BIENVENUE_CHEZ + STYLES_MA_MAISON}</style>
-    </main>
+          <span className="mc-droite">
+            {/* 🛎️ ACTIVITÉ (lot A4) : la cloche, pas un cinquième onglet — elle ouvre une ligne par discussion */}
+            {/* 🪟 (30 novembre 2026, le propriétaire : « je préférerais, comme pour les messages, une fenêtre ») elle s'ouvre
+                par-dessus l'appli, sans changer de page ; l'ouvrir, c'est avoir vu (elle s'éteint) */}
+            {compte && univers && (
+              <button type="button" className="mc-cloche" data-cloche aria-label={PHRASES_ACTIVITE.cloche(cloche)} aria-haspopup="dialog" onClick={() => setActivite(true)}>
+                <span aria-hidden="true">🛎️</span>
+                {cloche > 0 && <i data-cloche-nombre>{cloche > 9 ? "9+" : cloche}</i>}
+              </button>
+            )}
+            {/* 🃏 « MOI », SOUS SON PRÉNOM (8 novembre 2026 : « Proches » a pris sa place dans le menu) */}
+            {compte ? (
+              <button type="button" className={`mc-moi${vue === "personnage" ? " pris" : ""}`} aria-label="Moi : ma figurine, mes réglages" aria-current={vue === "personnage" ? "page" : undefined} onClick={() => aller("personnage", undefined, false, true)}>
+                {prete && etat?.neutre ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={etat.neutre} alt="" draggable={false} />
+                ) : (
+                  <span aria-hidden="true">🎭</span>
+                )}
+                {etat?.prenom || "Moi"}
+              </button>
+            ) : compte === false ? (
+              // (👀 S4 : « 🎭 Ta figurine qui parle », qu'un visiteur ne comprenait pas, est devenu le bouton pour la faire)
+              <button type="button" className="mc-moi mc-moi-creer" data-creer-haut onClick={creerFigurine}>
+                {PHRASES_FIL_VIDEOS.creerFigurine}
+              </button>
+            ) : null}
+          </span>
+        </header>
+
+        {activite && typeof document !== "undefined" && createPortal(<ActiviteEcran fenetre={{ onFermer: fermerActivite, onLu: activiteVue }} />, document.body)}
+        {/* (🧭 l'appli choisit où elle s'ouvre : trois points, rien d'autre) */}
+        {!decide && (
+          <div className="mc-ouverture" aria-hidden="true" data-ouverture>
+            <i />
+            <i />
+            <i />
+          </div>
+        )}
+        <div className="mc-onglets" data-indecis={decide ? undefined : ""}>
+          {/* 🎭 CRÉER */}
+          <section className="mc-onglet" id="o-figurine" hidden={vue !== "figurine"} aria-label="Créer">
+            <OngletVisible.Provider value={vue === "figurine"}>
+              <OngletFigurine etat={charge ? (etat ?? { total: 0, cadeaux: 0, etapes: [], etape: "photo", prenom: "", compte: false, commerces: [], messages: [] }) : null} villes={villes} onEtat={poserEtat} />
+            </OngletVisible.Provider>
+          </section>
+
+          {/* 🎞️ DÉCOUVRIR, LE FIL DES VIDÉOS DU JOUR (lots FV1 à FV4, `fil-videos.tsx` ; pour tous depuis le 29 novembre
+              2026) : on fait défiler les vidéos du jour, « Quoi de neuf ? » en haut, les séances de ses proches et un
+              rendez-vous de Mes groupes entre les vidéos. Roue de secours, sur un téléphone : `?fil=pieces`, le fil « de
+              pièce en pièce » (lot F1, `fil-decouvrir.tsx`). L'ancienne page des salons : seulement par les anciens liens,
+              `#salons`. */}
+          {ouverts.has("decouvrir") && (
+            <section className="mc-onglet mc-fil" id="o-decouvrir" hidden={vue !== "decouvrir"} aria-label="Découvrir">
+              <OngletVisible.Provider value={vue === "decouvrir"}>
+                {filVideos === null ? null : filVideos ? (
+                  <FilVideos onCreer={creerFigurine} />
+                ) : (
+                  <FilDecouvrir
+                    onAutour={() => aller("autour", undefined, false, true)}
+                    onConversation={(cle) => {
+                      aller("proches", undefined, false, true);
+                      ouvrirConversation(cle);
+                    }}
+                  />
+                )}
+              </OngletVisible.Provider>
+            </section>
+          )}
+          {/* 🔥 TOUS LES SALONS : l'ancienne page de Découvrir (ma télé du jour, les salons par passion) */}
+          {ouverts.has("salons") && (
+            <section className="mc-onglet" id="o-salons" hidden={vue !== "salons"} aria-label="Tous les salons">
+              <button type="button" className="mc-retour-fil" data-retour-fil onClick={() => aller("decouvrir", undefined, false, true)}>
+                ‹ Le fil
+              </button>
+              <OngletVisible.Provider value={vue === "salons"}>
+                <TeleDuJourEcran onglet />
+              </OngletVisible.Provider>
+            </section>
+          )}
+
+          {/* 👥 MES GROUPES (lot G1, 26 novembre 2026) : retrouver ses proches, à une heure */}
+          {ouverts.has("groupes") && (
+            <section className="mc-onglet" id="o-groupes" hidden={vue !== "groupes"} aria-label="Mes groupes">
+              <OngletVisible.Provider value={vue === "groupes"}>
+                <MesGroupes onAttente={setAttenteGroupes} />
+              </OngletVisible.Provider>
+            </section>
+          )}
+
+          {/* 📍 AUTOUR DE MOI : la carte des mèmes de la ville (plein écran, sous la barre du haut et le menu) */}
+          {ouverts.has("autour") && (
+            <section className="mc-onglet mc-autour" id="o-autour" hidden={vue !== "autour"} aria-label="Autour de moi">
+              <OngletVisible.Provider value={vue === "autour"}>
+                <Autour allerA={allerA} />
+              </OngletVisible.Provider>
+            </section>
+          )}
+
+          {ouverts.has("personnage") && (
+            <section className="mc-onglet" id="o-personnage" hidden={vue !== "personnage"} aria-label="Mon personnage">
+              <OngletVisible.Provider value={vue === "personnage"}>
+                {/* 🙂 LA PAGE SOUS SON PRÉNOM (refaite le 26 novembre 2026, `page-moi.tsx`) : sa figurine, ses réglages par thème */}
+                <PageMoi etat={etat} univers={univers} maison={maison} onEtat={poserEtat} onProteger={() => setProteger(true)} allerA={allerA} />
+              </OngletVisible.Provider>
+            </section>
+          )}
+
+          {/* 🏠 MA MAISON (14 novembre 2026) : mon univers en entier, mon étagère */}
+          {univers && ouverts.has("maison") && (
+            <section className="mc-onglet" id="o-maison" hidden={vue !== "maison"} aria-label="Ma maison">
+              <OngletVisible.Provider value={vue === "maison"}>
+                <MaMaison actif={vue === "maison"} catalogue={maison} />
+              </OngletVisible.Provider>
+            </section>
+          )}
+
+          {/* 🎙️ PROCHES : le talkie-walkie des figurines */}
+          {ouverts.has("proches") && (
+            <section className="mc-onglet" id="o-proches" hidden={vue !== "proches"} aria-label="Proches">
+              <OngletVisible.Provider value={vue === "proches"}>
+                {/* 🔔 l'appli tout juste posée sur l'écran d'accueil : « Tes proches te parlent : je te préviens ? » (une fois) */}
+                {compte && prete && <ProposerLesNotifications />}
+                <Proches compte={compte} prete={prete} allerA={allerA} onNonLus={setNonLus} onNouveautes={setNouveautes} chezMoi={univers} salonPourTous={salon} />
+              </OngletVisible.Provider>
+            </section>
+          )}
+
+          {/* 📥 MES MÈMES */}
+          {ouverts.has("memes") && (
+            <section className="mc-onglet" id="o-memes" hidden={vue !== "memes"} aria-label="Mes mèmes">
+              <OngletVisible.Provider value={vue === "memes"}>
+                <MesMemes compte={compte} allerA={allerA} />
+              </OngletVisible.Provider>
+            </section>
+          )}
+        </div>
+
+        {/* 🔒 son adresse protège sa figurine : un code suffit pour la retrouver sur un autre téléphone */}
+        {prete && proteger !== null && (
+          <Feuille ouverte={proteger} onFermer={() => setProteger(false)} titre="Ne perds jamais ta figurine" className="mc-feuille-proteger">
+            <ProtegerFigurine mode="proteger" protegee={etat?.protegee} onFait={(a) => setEtat((e) => (e ? { ...e, protegee: a } : e))} />
+          </Feuille>
+        )}
+
+        {/* 📲 « Comment la mettre sur ton écran d'accueil » (ouverte par « Installer ») */}
+        <FeuilleInstaller />
+
+        {/* ☀️ LE RITUEL DU JOUR (lot R) : « Comment tu te sens aujourd'hui ? », à la première ouverture du jour — jamais
+            par-dessus la bienvenue ou une autre feuille */}
+        <HumeurDuMatin
+          actif={Boolean(charge && compte && prete && !bienvenue && !proteger && !maisonSInstalle)}
+          onRepondre={(cle) => {
+            aller("proches", undefined, false, true);
+            ouvrirConversation(cle);
+          }}
+        />
+        {/* 👋 LA BIENVENUE (`bienvenue.tsx`, refaite pour l'univers le 13 novembre 2026) ; « Je crée ma figurine » : l'atelier
+            du nouveau style, tout droit (l'interrupteur « Univers pour tous » allumé), sinon la page de sa figurine */}
+        {/* (🏡 l'interrupteur `BIENVENUE_CHEZ_PABLITO` allumé : chez Pablito, dans l'univers adopté — sinon l'ancienne) */}
+        {/* (👋 29 novembre 2026, l'audit UX lot 2 : la bienvenue est une démo muette de l'appli, `bienvenue-demo.tsx` — le fil,
+            la vidéo à huit, les figurines entre elles, la fiche, l'envoi sur WhatsApp ; l'ancienne la remplace si elle ne
+            peut pas se jouer. « J'ai déjà une figurine » : « Créer », « Retrouve ta figurine » ouvert) */}
+        {bandeCreer && (
+          <button type="button" className="mc-bande-creer" data-bande-creer onClick={creerFigurine}>
+            {PHRASES_FIL_VIDEOS.bandeCreer}
+          </button>
+        )}
+        {bienvenue &&
+          (() => {
+            const creer = creerFigurine;
+            const deja = () => {
+              try {
+                window.sessionStorage.setItem(RETROUVER_DEMANDE, "1");
+              } catch {}
+              finirBienvenue();
+              allerA("creer");
+              window.dispatchEvent(new Event(RETROUVER_DEMANDE));
+            };
+            const ancienne = () => <BienvenueTuto onFini={finirBienvenue} onCreer={creer} catalogue={maison} />;
+            return BIENVENUE_CHEZ_PABLITO ? <BienvenueSelonPablito onFini={finirBienvenue} onCreer={creer} /> : <BienvenueDemo longue={revoirDemo === "longue"} onFini={finirBienvenue} onCreer={creer} onDeja={deja} secours={ancienne} />;
+          })()}
+        {charge && !bienvenue && revoirDemo && <BienvenueDemo longue={revoirDemo === "longue"} onFini={fermerDemo} onCreer={fermerDemo} onDeja={fermerDemo} secours={(reessayer) => <DemoPasChargee reessayer={reessayer} fermer={fermerDemo} />} />}
+
+        {/* LE MENU, EN BAS (6 novembre 2026 : « il faut qu'on voie en un coup d'œil qu'on est différent ») : un dock qui flotte ;
+            au milieu, en gros bouton rond avec SA figurine dedans : « Créer » (7 novembre 2026), puis « Chez moi » (le menu à
+            trois, 13 novembre 2026). 22 novembre 2026, le propriétaire : « quand je clique sur un bouton, qu'il se mette aussi
+            gros que "Ma maison", et que "Ma maison" redevienne normal, pour qu'on sache où l'on est » — LE GROS BOUTON ROND EST
+            L'ONGLET OÙ L'ON EST ; « Ma maison » garde sa figurine, en petit, quand on n'y est pas */}
+        <nav className={`mc-nav${univers ? " quatre" : ""}`} aria-label="ClikMe">
+          {(univers ? MENU_UNIVERS : MENU).map((o) => (
+            <button
+              key={o.cle}
+              type="button"
+              className={`mc-nav-${o.cle}${o.cle === (univers ? "maison" : "figurine") ? " mc-nav-moi" : ""}${onglet === o.cle ? " mc-nav-centre pris" : ""}`}
+              aria-current={onglet === o.cle ? "page" : undefined}
+              onClick={() => aller(o.cle, undefined, false, true)}
+            >
+              <span className="mc-nav-ico" aria-hidden="true">
+                {o.cle === (univers ? "maison" : "figurine") && prete && etat?.neutre ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={etat.neutre} alt="" draggable={false} />
+                ) : (
+                  <IconeOnglet cle={univers && o.cle === "proches" ? "messages" : o.cle === "maison" ? "univers" : o.cle} />
+                )}
+                {pastilles[o.cle as Onglet] && <i className={pastilles[o.cle as Onglet] === "!" || pastilles[o.cle as Onglet] === "1" || o.cle === "proches" ? "pulse" : ""}>{pastilles[o.cle as Onglet]}</i>}
+              </span>
+              <small>{o.nom}</small>
+            </button>
+          ))}
+        </nav>
+        <style>{STYLES_MC + STYLES_FIL + STYLES_FIL_VIDEOS + STYLES_APERCU + STYLES_QUOI_DE_NEUF + STYLES_MA_FIGURINE + STYLES_TROIS_RENDUS + STYLES_PERSONNAGE + STYLES_CONNAITRE + STYLES_FIGURINE_DU_MOIS + STYLES_MES_MEMES + STYLES_MES_REACTIONS + STYLES_THEME_DU_JOUR + STYLES_MON_TELEPHONE + STYLES_AUTOUR + STYLES_PROCHES + STYLES_CHEZ_MOI + STYLES_MEME_POUR + STYLES_RITUEL + STYLES_HUMEUR_REPONSE + STYLES_VIVANT + STYLES_ETAGERE + STYLES_PAGE_MOI + STYLES_TUTO + STYLES_BIENVENUE + STYLES_BIENVENUE_CHEZ + STYLES_MA_MAISON}</style>
+      </main>
+    </PremiersPas>
   );
 }
 
