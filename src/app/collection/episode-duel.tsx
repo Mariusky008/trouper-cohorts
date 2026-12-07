@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MENTIONS_DUEL, lienDebat, type CoteDuel, type DuelVu, type SalleDuel, type SpectateurDuel } from "@/lib/direct/duel-eclair";
-import { EPISODE, PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, dureeDuTour, etaientLa, ouEnEst, plansDeLEpisode, texteDeLaCarte, titreDeLEpisode, type DebatTermine, type GroupeEpisodes } from "@/lib/direct/episode-duel";
+import { EPISODE, PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, dureeDuTour, etaientLa, ouEnEst, plansDeLEpisode, texteDeLaCarte, titreDeLEpisode, type DebatTermine } from "@/lib/direct/episode-duel";
 import { PHRASES_MOMENTS as PM, iconeGeste, lignesDuMoment, type Montage, type PhraseVue } from "@/lib/direct/moments-duel";
 import { PHRASES_POTES as PP, jusquA } from "@/lib/direct/potes-duel";
 import { PotesDesJoueurs, VerdictDesPotes } from "./potes-duel";
@@ -130,121 +130,12 @@ const STYLES_CARTE = `
 .ep-v-vs{font-weight:700;font-size:15px}
 .ep-v-verdict{font-size:20px;line-height:1.1;font-weight:900;text-transform:uppercase;color:#f6b54b}
 .ep-v-duree{position:absolute;left:14px;bottom:16px;padding:6px 10px;border-radius:999px;background:rgba(18,12,9,.85);font-size:12px;font-weight:700}
-.mf-etagere{display:flex;flex-direction:column;gap:14px;width:100%;max-width:440px;margin:14px auto 0;padding:0 4px;box-sizing:border-box;text-align:left;color:#fff4e6}
-.mf-etagere header{display:flex;flex-direction:column;gap:2px}
-.mf-etagere header b{font-size:18px;font-weight:800}
-.mf-etagere header small{font-size:12.5px;color:#cdb8a4}
-.mf-paire{display:grid;grid-template-columns:116px minmax(0,1fr);gap:14px;align-items:center}
-.mf-pile{position:relative;width:96px;height:178px}
-.mf-dessous{position:absolute;inset:4px -6px 0 6px;border-radius:14px;background:#1c1411;border:1px solid rgba(255,196,140,.18);transform:rotate(3deg)}
-.mf-dessous.deux{inset:2px -12px 2px 12px;transform:rotate(6deg);opacity:.6}
-.mf-vignette{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:96px;height:170px;margin-top:8px;padding:8px;box-sizing:border-box;border:1px solid rgba(255,196,140,.18);border-radius:14px;background:#120c09;color:#fff4e6;font:inherit;text-align:center;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.4)}
-.mf-vignette .ep-coin{position:absolute;width:9px;height:9px;border:0 solid #ff2e9a;pointer-events:none}
-.mf-vignette .ep-coin.c1{top:6px;left:6px;border-top-width:2px;border-left-width:2px}
-.mf-vignette .ep-coin.c2{top:6px;right:6px;border-top-width:2px;border-right-width:2px}
-.mf-vignette .ep-coin.c3{bottom:6px;left:6px;border-bottom-width:2px;border-left-width:2px}
-.mf-vignette .ep-coin.c4{bottom:6px;right:6px;border-bottom-width:2px;border-right-width:2px}
-.mf-vignette b{font-size:16px;line-height:1;font-weight:900;text-transform:uppercase;overflow-wrap:anywhere}
-.mf-vignette small{font-size:10px;font-weight:700}
-.mf-vignette em{font-style:normal;font-size:10.5px;line-height:1.05;font-weight:900;text-transform:uppercase;color:#f6b54b}
-.mf-qui{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
-.mf-qui b{font-size:16px;font-weight:800;overflow-wrap:anywhere}
-.mf-qui small{font-size:12.5px;color:#cdb8a4}
-.mf-prive{padding:5px 10px;border-radius:999px;background:#261b16;font-size:12px;font-weight:700}
-.mf-potes{color:#f5a23a!important;font-weight:800}
-.mf-tous{min-height:44px;padding:0 14px;border:1px solid rgba(255,196,140,.14);border-radius:999px;background:transparent;color:#f5a23a;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
-.mf-tous-liste{grid-column:1/-1;display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
-.mf-tous-liste .mf-vignette{flex:none;margin-top:0}
 .ep-v-la{display:flex;align-items:center;gap:10px}
 .ep-v-tetes{display:inline-flex;padding-left:8px}
 .ep-v-tetes .ep-tete{display:inline-grid;place-items:center;flex:none;border-radius:50%;overflow:hidden;background:#3a2433;color:#fff4e6;margin-left:-8px;box-shadow:0 0 0 2px #140910}
 .ep-v-tetes .ep-tete img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
 .ep-v-tetes .ep-tete b{font-size:50%}
 `;
-
-/** Une petite vignette d'épisode, en 9:16 (l'étagère). */
-function Vignette({ d, onOuvrir }: { d: DebatTermine; onOuvrir: () => void }) {
-  const r = d.salle.resultat;
-  const b = d.duel.b;
-  if (!r || !b) return null;
-  const prenom = r.bascule === "a" ? d.duel.a.prenom : r.bascule === "b" ? b.prenom : "";
-  return (
-    <button type="button" className="mf-vignette" data-episode-etagere={d.duel.id} onClick={onOuvrir} aria-label={`${P.regarder} · ${titreDeLEpisode(d.duel)}`}>
-      <i className="ep-coin c1" aria-hidden="true" />
-      <i className="ep-coin c2" aria-hidden="true" />
-      <i className="ep-coin c3" aria-hidden="true" />
-      <i className="ep-coin c4" aria-hidden="true" />
-      <b>{titreDeLEpisode(d.duel)}</b>
-      <small>{P.vs(d.duel.a.prenom, b.prenom)}</small>
-      <em>{prenom ? P.basculeChez(prenom) : P.egal}</em>
-    </button>
-  );
-}
-
-/**
- * ⭐ (lot E3) « Mes moments forts », dans Ma maison : mes épisodes rangés par paire (« Léa et Hugo · 3 épisodes · 🔒 vous
- * deux »), à moi seul. Un toucher sur la pile joue le dernier ; « Tous » déplie les autres. Rien tant que je n'en ai pas.
- */
-export function MesMomentsForts() {
-  const [groupes, setGroupes] = useState<GroupeEpisodes[]>([]);
-  const [ouvert, setOuvert] = useState<{ d: DebatTermine; numero: number } | null>(null);
-  const [deplie, setDeplie] = useState<string | null>(null);
-  useEffect(() => {
-    let fini = false;
-    void fetch("/api/direct/fil-videos?episodes=1", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: { groupes?: GroupeEpisodes[] } | null) => !fini && setGroupes(Array.isArray(j?.groupes) ? j.groupes : []))
-      .catch(() => undefined);
-    return () => {
-      fini = true;
-    };
-  }, []);
-  if (!groupes.length) return null;
-  return (
-    <section className="mf-etagere" data-moments-forts aria-label={P.momentsForts}>
-      <style>{STYLES_CARTE}</style>
-      <header>
-        <b>{P.momentsForts}</b>
-        <small>{P.momentsFortsSous}</small>
-      </header>
-      {groupes.map((g) => (
-        <div key={g.avec.q} className="mf-paire" data-paire={g.avec.q}>
-          <div className="mf-pile">
-            {g.episodes.length > 2 && <span className="mf-dessous deux" aria-hidden="true" />}
-            {g.episodes.length > 1 && <span className="mf-dessous" aria-hidden="true" />}
-            <Vignette d={g.episodes[0]} onOuvrir={() => setOuvert({ d: g.episodes[0], numero: g.episodes.length })} />
-          </div>
-          <div className="mf-qui">
-            <b data-nom-paire>{P.paire(g.moi, g.avec.prenom)}</b>
-            <small>{P.nEpisodes(g.episodes.length)}</small>
-            <span className="mf-prive" data-prive>
-              {P.vousDeux}
-            </span>
-            {/* (🗳️ lot L3 : « Et tes potes ? » du dernier épisode — à moi seul, et à l'autre joueur) */}
-            {typeof g.episodes[0].salle.potes?.total === "number" && (
-              <small className="mf-potes" data-potes-etagere={g.episodes[0].salle.potes.ouvert ? "ouvert" : "ferme"}>
-                {PP.compteur(g.episodes[0].salle.potes.total)}
-              </small>
-            )}
-            {g.episodes.length > 1 && (
-              <button type="button" className="mf-tous" data-deplier-paire aria-expanded={deplie === g.avec.q} onClick={() => setDeplie((x) => (x === g.avec.q ? null : g.avec.q))}>
-                {deplie === g.avec.q ? "Replier" : "Tous"}
-              </button>
-            )}
-          </div>
-          {deplie === g.avec.q && (
-            <div className="mf-tous-liste">
-              {g.episodes.map((d, k) => (
-                <Vignette key={d.duel.id} d={d} onOuvrir={() => setOuvert({ d, numero: g.episodes.length - k })} />
-              ))}
-            </div>
-          )}
-        </div>
-      ))}
-      {ouvert && <EpisodeDuel duel={ouvert.d.duel} salle={ouvert.d.salle} numero={ouvert.numero} onFermer={() => setOuvert(null)} />}
-    </section>
-  );
-}
 
 /**
  * ↗ (lot E5) Partager l'épisode : la vidéo verticale (fabriquée sur ce téléphone) et sa carte. Seuls les deux joueurs
