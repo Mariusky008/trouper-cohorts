@@ -157,6 +157,13 @@ ok(me.messagesParJour === 3 && me.joursActifs === 2, "messages par jour d'activi
 ok(me.j1.sur === 2 && me.j1.revenus === 1 && me.j7.sur === 1 && me.j7.revenus === 1, "revenus le lendemain et à 7 jours, parmi ceux qui ont eu le temps");
 ok(me.duels.joueurs === 1 && me.duels.total === 2 && me.duels.vraiDuelApres === 1, "duels d'entraînement, puis vrais duels");
 
+// (7 décembre 2026, Sentry : « Claude refuse : `temperature` is deprecated for this model » — les potes ne répondaient
+// plus. Haiku 5.5 refuse `temperature`, `top_p` et `top_k` ; la demande à Claude n'en porte aucun.)
+const serveur = readFileSync("src/lib/direct/potes-ia-serveur.ts", "utf8");
+const corpsClaude = serveur.slice(serveur.indexOf("/v1/messages`"), serveur.indexOf("Claude ne répond pas"));
+ok(corpsClaude.includes("JSON.stringify(") && !/\b(temperature|top_p|top_k)\s*:/.test(corpsClaude), "la demande à Claude ne porte ni temperature, ni top_p, ni top_k");
+ok(/thinking:\s*\{\s*type:\s*"disabled"\s*\}/.test(corpsClaude), "la réflexion de Haiku est coupée : la réplique garde ses 220 jetons");
+
 if (echecs) {
   console.error(`\n${echecs} échec(s).`);
   process.exit(1);

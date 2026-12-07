@@ -419,6 +419,16 @@ avec L1 ; **la respiration de la salle, la cartouche du moment et la carte de la
 section 28, #466) ; **la courbe des émotions est faite** (sous la vidéo, à la place de la barre de lecture, quand la salle
 est ouverte ; section 29, #469) ; **l'ambiance autour des fauteuils est faite** (la lumière selon la réaction la plus
 fréquente des 15 dernières secondes ; section 30). La partie 1 est finie pour la salle du fil. « ⭐ Chaînes de la semaine » (dans le fil, pas dans la salle) : un lot à part, avec sa maquette.
+**⭐ Chaînes de la semaine — en attente (7 décembre 2026).** La maquette est faite
+(https://claude.ai/artifact/1Fei6WgHb3HMeocNfv47M5) mais pas encore validée ; le propriétaire : « on le fera plus tard, à garder
+en mémoire ». Ce qu'elle propose : une pastille dorée « ⭐ Chaînes de la semaine » juste après « Tout » dans la rangée des thèmes
+(pas d'onglet en bas) ; le podium des chaînes que la maison a le plus aimées, puis la suite, sans aucun chiffre (les têtes de
+ceux qui les ont aimées, « et d'autres ») ; une chaîne touchée montre sa meilleure vidéo de la semaine, qui l'a aimée,
+« ✓ Ta ❤️ l'a fait monter », « ⭐ Suivre la chaîne » (elle rejoint « Mes chaînes ») ; une carte dans le fil une fois par jour
+après la 8e vidéo ; proposée, une ligne de 3 s après un ❤️ (« ⭐ Ta ❤️ compte pour … cette semaine »). Ses choix à valider : seuls
+les ❤️ et les 👏 comptent, sur 7 jours glissants, une personne une fois par vidéo, les 15-17 ans entre eux ; une chaîne entre
+avec deux personnes au moins, dix au plus ; moins de trois chaînes : ni pastille ni carte. Rien n'est codé : reprendre par la
+validation de cette maquette.
 
 ### 4.6 Le 4 décembre au soir : la refonte animée, et ce qui reste
 
