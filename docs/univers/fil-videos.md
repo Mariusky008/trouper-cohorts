@@ -1174,3 +1174,25 @@ les téléphones restent fluides ; sans animation pour qui les a coupées (`pref
 de changement ; sans ambiance d'avant, la plus récente ; le calme après 15 s ; le tableau et sa seconde) ;
 `scripts/navigateur/fil-salle.mjs` (le 😂 de Hugo allume la salle, une seule lumière, rien sur la vidéo ; repliée puis
 rouverte, la salle est au calme).
+
+## 31. Voir la courbe et les cartouches en vrai (retour du propriétaire, 7 décembre 2026)
+
+Le propriétaire, après les trois PR de la partie 1 : « la courbe des émotions comme le dessin sur "la salle qui respire",
+je ne la vois pas sur les vidéos ; il n'y a que la pancarte qui apparaît ; et les messages, comme sur la maquette,
+n'apparaissent pas non plus ».
+
+- **La courbe attendait trois personnes** : elle venait de la frise de la maison (au moins trois personnes sur la vidéo,
+  la table `clik_reactions_secondes`) ; avec peu de monde, jamais — il ne restait que la barre et son 🪧. Maintenant, la
+  salle ouverte a **toujours** sa courbe, à la place de la barre (`friseDeLaSalle`, `frise.ts`) : celle de la maison quand
+  elle existe ; sinon dessinée sur le téléphone avec ce qu'il a déjà — les réactions de ceux qui l'ont vue avant (déjà
+  rejouées à leur seconde) et les miennes —, dès la première, six repères au plus ; personne n'a réagi : la bande seule,
+  où ma première réaction pousse. Jamais une réaction inventée. Chaque passage où quelqu'un a réagi y fait une bosse (même
+  d'une seule personne ; les repères de la frise de la carte gardent leur règle). La carte du fil, salle repliée, garde sa
+  frise et sa règle des trois personnes.
+- **Les cartouches s'effaçaient avec le mot sur la vidéo** (6,5 s) : les deux dernières restent maintenant sous les
+  fauteuils 25 s (`cartoucheMs`) ; et le mot de quelqu'un qui l'a vue avant, rejoué à sa seconde, passe aussi **en bulle
+  au-dessus de son fauteuil**, comme celui de quelqu'un qui est là (la maquette).
+
+**Les essais** : `scripts/verifier-frise.mjs` (la salle : la frise de la maison quand elle existe ; sinon celle de ceux
+d'avant et de moi, dès la première réaction ; personne : rien ; la carte garde sa règle) ; `scripts/navigateur/fil-salle.mjs`
+(une vidéo où personne n'a encore réagi : la salle ouverte a sa courbe, sans bosse, plus de barre ; ma ❤️ y pousse).

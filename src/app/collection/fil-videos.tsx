@@ -99,7 +99,7 @@ import {
 } from "@/lib/direct/fil-videos";
 import { MOTIFS_SIGNALEMENT, PHRASES_SALONS as PS } from "@/lib/direct/salons-ouverts";
 import { PHRASES_BONJOUR } from "@/lib/direct/bonjour";
-import { FRISE, PHRASES_FRISE, minuteFrise, type BosseCourbe, type Frise } from "@/lib/direct/frise";
+import { FRISE, PHRASES_FRISE, friseDeLaSalle, minuteFrise, type BosseCourbe, type Frise } from "@/lib/direct/frise";
 import { HABITUES_REGLES, PHRASES_HABITUES, habituesAssis, nomComplet, quiRepond, repliqueDHabitue, teteDHabitue, type Habitue } from "@/lib/direct/habitues-salle";
 import { FicheHabitue, useFigurinesHabitues } from "./habitues";
 import { HABITUES } from "@/lib/direct/habitues-salle";
@@ -1395,9 +1395,13 @@ function Carte({
     setPops((l) => [...l.slice(-3), { ...x, k }]);
     window.setTimeout(() => setPops((l) => l.filter((y) => y.k !== k)), 2700);
   }, []);
+  // 🗂️ (7 décembre 2026) les cartouches de la salle : les deux derniers mots et pancartes, qui restent sous les fauteuils
+  const [cartouches, setCartouches] = useState<Dit[]>([]);
   const dire = useCallback((x: Omit<Dit, "k">) => {
     const k = ++numero;
     setDits((l) => [...l, { ...x, k }].slice(-3));
+    setCartouches((l) => [...l, { ...x, k }].slice(-SALLE_VIVANTE.motsMontres));
+    window.setTimeout(() => setCartouches((l) => l.filter((y) => y.k !== k)), SALLE_VIVANTE.cartoucheMs);
     window.setTimeout(() => setDits((l) => l.map((y) => (y.k === k ? { ...y, part: true } : y))), 6500);
     window.setTimeout(() => setDits((l) => l.filter((y) => y.k !== k)), 7200);
   }, []);
@@ -1480,6 +1484,9 @@ function Carte({
   // la courbe des émotions, à leur seconde (celles d'avant y sont déjà)
   const [bossesDirect, setBossesDirect] = useState<(BosseCourbe & { k: number })[]>([]);
   const pousser = useCallback((t: number, cle: string) => setBossesDirect((l) => [...l.slice(-39), { t, cle, p: 0, k: ++numero }]), []);
+  // (🎚️ 7 décembre 2026, le propriétaire : « la courbe, je ne la vois pas sur les vidéos » — la frise de la maison attend
+  // trois personnes ; sinon la salle la dessine avec ceux d'avant et moi)
+  const friseSalle = useMemo(() => friseDeLaSalle(d?.frise, d?.avant ?? [], d?.miennes ?? []), [d?.frise, d?.avant, d?.miennes]);
   // 🌅 (la partie 1 du 1er décembre) l'ambiance autour des fauteuils : la réaction la plus fréquente des 15 dernières
   // secondes, vue dans la salle ouverte (la mienne comprise ; jamais les répliques des habitués) ; à égalité elle ne change
   // pas ; sans réaction pendant 15 s, le calme revient
@@ -1716,7 +1723,14 @@ function Carte({
             if (e) pop({ prenom: qui.prenom, figurine: qui.figurine, e });
             voirReaction({ q: qui.cle, prenom: qui.prenom, figurine: qui.figurine, cle: r.cle, t: r.t });
           }
-      for (const m of x.mots) if (m.t > avant && m.t <= t && !ditsALInstant.current.has(m.id)) dire({ prenom: m.moi ? "Toi" : m.prenom, figurine: m.figurine, texte: m.texte, proche: m.proche, moi: m.moi, t: m.t });
+      for (const m of x.mots)
+        if (m.t > avant && m.t <= t && !ditsALInstant.current.has(m.id)) {
+          dire({ prenom: m.moi ? "Toi" : m.prenom, figurine: m.figurine, texte: m.texte, proche: m.proche, moi: m.moi, t: m.t });
+          // (🗂️ 7 décembre 2026 : son mot passe aussi en bulle au-dessus de son fauteuil, comme celui de quelqu'un qui est là)
+          const qui = m.moi ? "toi" : m.q;
+          setParoles((y) => ({ ...y, [qui]: m.texte }));
+          window.setTimeout(() => setParoles((y) => (y[qui] === m.texte ? Object.fromEntries(Object.entries(y).filter(([k]) => k !== qui)) : y)), 3500);
+        }
       // (🪧 phase 1, P3 : une pancarte plantée à cette seconde se lève ; 🗂️ et sa cartouche passe dans la salle)
       for (const pc of x.pancartes ?? [])
         if (pc.t > avant && pc.t <= t && !ditsALInstant.current.has(`pancarte:${pc.q}`)) {
@@ -1820,8 +1834,9 @@ function Carte({
         pastilleMinuteur.current = window.setTimeout(() => setPastille((x) => (x?.n === n ? null : x)), MOMENT_PARTAGE.pastille);
       }, Math.min(GRAND_MOMENT.ms, 2600));
     } else pop({ prenom: "Toi", figurine: moi, e: r.e });
-    // (🎚️ elle pousse sur la courbe des émotions, à sa seconde)
-    pousser(t, cle);
+    // (🎚️ elle pousse sur la courbe des émotions, à sa seconde — sans la frise de la maison, la courbe dessinée sur le
+    // téléphone la compte déjà, avec les miennes)
+    if (d?.frise) pousser(t, cle);
     // (🛋️ lot L1 : ma réaction compte dans la salle — « ça divise », et « au même moment » pour celles qui suivent)
     const mienne: ReactionVue = { q: "toi", prenom: P.toi, figurine: moi, cle, t, recu: Date.now() };
     vues.current = [...vues.current.filter((y) => mienne.recu - y.recu <= SALLE_VIVANTE.fraicheMs), mienne];
@@ -2349,7 +2364,7 @@ function Carte({
         )}
         {/* (⚡ phase 1, P2 : la frise des moments sur la barre de lecture, et le bandeau des premières secondes) */}
         {(d?.frise || d?.pancartes?.length) && c.duree > 0 && (
-          <FriseDuFil id={c.id} duree={c.duree} frise={d.frise ?? null} pancartes={d.pancartes ?? []} avant={d.avant} onEclair={d.camps ? () => setEcranCamps(true) : undefined} sansBarre={ouverte && Boolean(d.frise) && voitCourbe} sansBandeau={!voitBandeau} />
+          <FriseDuFil id={c.id} duree={c.duree} frise={d.frise ?? null} pancartes={d.pancartes ?? []} avant={d.avant} onEclair={d.camps ? () => setEcranCamps(true) : undefined} sansBarre={ouverte && voitCourbe} sansBandeau={!voitBandeau} />
         )}
         {/* ✨ (lot R2) « Ça t'a fait rire ? » : les deux avis en grand, les tribunes, le duel mis en avant (`ecran-camps.tsx`) */}
         {/* (pas par-dessus la scène d’un duel : elle passe devant ; ni par-dessus la carte de la fin, « Hugo n’était pas
@@ -2510,7 +2525,7 @@ function Carte({
       </div>
 
       {/* 🎚️ (la partie 1 du 1er décembre) la salle ouverte : la courbe des émotions, sous la vidéo, à la place de la barre */}
-      {ouverte && d?.frise && c.duree > 0 && voitCourbe && <CourbeDuFil id={c.id} duree={c.duree} frise={d.frise} pancartes={d.pancartes ?? []} direct={bossesDirect} onRejouer={rejouerA} onEclair={d.camps ? () => setEcranCamps(true) : undefined} />}
+      {ouverte && c.duree > 0 && voitCourbe && <CourbeDuFil id={c.id} duree={c.duree} frise={friseSalle} pancartes={d?.pancartes ?? []} direct={bossesDirect} onRejouer={rejouerA} onEclair={d?.camps ? () => setEcranCamps(true) : undefined} />}
       {/* (lot FV10, le propriétaire : « le titre est en dessous de la zone de message au lieu d'être en dessous de la vidéo »)
           le titre et la chaîne juste sous la vidéo ; à côté, « 🛋️ Entrer » — avec combien sont dedans */}
       <div className="fv-infos" data-infos>
@@ -2643,7 +2658,7 @@ function Carte({
           lien={lien}
           annonce={annonce}
           arrivees={arrivees}
-          mots={dits.filter((x) => !x.part).slice(-SALLE_VIVANTE.motsMontres)}
+          mots={cartouches}
           coupe={carteFin}
           onDuelCoupe={
             d?.camps && !invite && voitDuel
@@ -3608,7 +3623,7 @@ function CourbeDuFil({
 }: {
   id: string;
   duree: number;
-  frise: Frise;
+  frise: Frise | null;
   pancartes: PancarteVue[];
   direct: (BosseCourbe & { k: number })[];
   onRejouer: (t: number) => void;
@@ -3646,8 +3661,8 @@ function CourbeDuFil({
     return `M${cx - demi} ${BAS} C${cx - demi * 0.4} ${BAS} ${cx - demi * 0.35} ${BAS - h} ${cx} ${BAS - h} C${cx + demi * 0.35} ${BAS - h} ${cx + demi * 0.4} ${BAS} ${cx + demi} ${BAS} Z`;
   };
   // (le centre d'un passage : une seconde après son début ; une réaction en direct : sa seconde)
-  const passages = (frise.courbe ?? []).map((b) => ({ ...b, cx: x(b.t + 1) }));
-  const unite = Math.max(0.15, frise.unite ?? 0.2);
+  const passages = (frise?.courbe ?? []).map((b) => ({ ...b, cx: x(b.t + 1) }));
+  const unite = Math.max(0.15, frise?.unite ?? 0.2);
   const vivantes = direct.map((b) => ({ ...b, cx: x(b.t), p: unite }));
   const couleur = (cle: string) => momentDeReaction(cle)?.couleur ?? "#FBF3EA";
   const dessin = (avecRepere: boolean) => (
@@ -3661,7 +3676,7 @@ function CourbeDuFil({
       ))}
     </svg>
   );
-  const reperes = [...frise.reperes, ...[...new Set(pancartes.map((y) => y.t))].filter((s) => !frise.reperes.some((r) => r.t === s)).map((s) => ({ t: s, e: "🪧", pancarte: true as const }))].sort((a, b) => a.t - b.t);
+  const reperes = [...(frise?.reperes ?? []), ...[...new Set(pancartes.map((y) => y.t))].filter((s) => !(frise?.reperes ?? []).some((r) => r.t === s)).map((s) => ({ t: s, e: "🪧", pancarte: true as const }))].sort((a, b) => a.t - b.t);
   const xt = t === null ? 4 : x(t);
   return (
     <div ref={boite} className="fv-courbe" data-courbe={passages.length}>
