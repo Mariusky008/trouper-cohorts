@@ -110,6 +110,22 @@ ok(!/exemple/i.test(tout), "jamais le mot « exemple » à l'écran");
 ok(P.PHRASES_BANDE_IA.feuille1("foot").includes("IA") && P.PHRASES_BANDE_IA.feuille1("foot").includes("foot"), "la proposition dit que ce sont des IA, et parle de ses passions");
 ok(P.versConversation([{ id: "a", de: "moi", texte: "salut", le: 1 }, { id: "b", de: "gus", texte: "mouais", le: 2 }]).map((m) => m.qui + ":" + m.texte).join() === "moi:salut,gus:mouais", "les messages de la bande deviennent la conversation");
 
+// P3 : les vrais potes qui grandissent derrière
+const L = (cle, chaleur, niveau) => ({ cle, chaleur, niveau, prenom: "Fabiano", figurine: "f.webp" });
+ok(P.grandeur(0) === 0.3 && P.grandeur(10) === 1 && P.grandeur(50) === 1 && P.grandeur(5) > P.grandeur(2), "la taille suit la chaleur, de 0,3 à 1 au seuil « brûlant »");
+const pl = P.placerDerriere([L("a", 2, 1), L("b", 6, 2), L("z", 1, 0)], {}, { jojo: 5, gus: 1, lou: 0, titi: 3 });
+ok(pl.length === 2 && pl[0].lien.cle === "b" && pl[0].pote === "lou" && pl[1].pote === "gus", "le plus chaud d'abord, derrière le pote avec qui j'ai le moins parlé ; le brouillard (niveau 0) n'apparaît pas");
+const pl2 = P.placerDerriere([L("a", 9, 2), L("b", 6, 2)], { a: "titi", b: "titi" }, {});
+ok(pl2.find((x) => x.lien.cle === "a").pote === "titi" && pl2.find((x) => x.lien.cle === "b").pote !== "titi", "la place est gardée d'un jour à l'autre, jamais deux derrière le même");
+ok(P.placerDerriere([1, 2, 3, 4, 5].map((i) => L(`k${i}`, i + 1, 1)), {}, {}).length === 4, "quatre places au plus");
+const v1 = P.vueDerriere(L("a", 2, 1), "lou", undefined);
+ok(v1.approche === true && !("prenom" in v1) && v1.niveau === 1, "elle s'approche : sans prénom, « se rapproche » la première fois");
+ok(!P.vueDerriere(L("a", 2, 1), "lou", P.grandeur(2)).approche && P.vueDerriere(L("a", 4, 1), "lou", P.grandeur(2)).approche, "« se rapproche » seulement si elle a grandi depuis avant aujourd'hui");
+const v3 = P.vueDerriere(L("a", 12, 3), "titi", 0.5);
+ok(v3.prenom === "Fabiano" && !v3.approche && v3.taille === 1, "brûlant : son prénom, il passe devant");
+ok(P.parlesAvec([{ de: "moi" }, { de: "gus" }, { de: "gus" }, { de: "lou" }]).gus === 2, "on compte les messages de chaque pote");
+ok(!/exemple/i.test(Object.values(P.PHRASES_DERRIERE).map((v) => (typeof v === "function" ? v("A", "B") : v)).join(" ")), "jamais le mot « exemple » (derrière)");
+
 if (echecs) {
   console.error(`\n${echecs} échec(s).`);
   process.exit(1);

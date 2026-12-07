@@ -13,6 +13,7 @@
  * Vérifié sans téléphone : `node scripts/verifier-potes-ia.mjs`.
  */
 import { motInterdit } from "./mots-interdits";
+import { BAROMETRE, type Niveau } from "./bande";
 
 export type ClePoteIA = "jojo" | "gus" | "lou" | "titi";
 
@@ -353,6 +354,10 @@ export type VueBandeIA = {
   passions: string[];
   /** ma figurine (l'image des salles), pour le salon */
   figurine: string | null;
+  /** 👀 (lot P3) les vrais potes qui grandissent derrière les potes IA ; au niveau 3, à leur place */
+  derriere: DerriereVue[];
+  /** les quatre places sont prises par de vrais potes : « 🎉 Ta bande est 100 % vraie » */
+  vraie100: boolean;
 };
 
 /** Qui répond, selon le réglage : personne en pause ; un seul si discrets (sauf ceux qu'on nomme) ; sinon `quiRepond`. */
@@ -387,4 +392,106 @@ export const PHRASES_BANDE_IA = {
   signale: "Merci. Cette réponse est retirée, on va la relire.",
   remettre: "Reprendre mes potes IA",
   sansVideo: "Pas encore de vidéo du jour pour tes passions : ils parlent de tes passions en général.",
+} as const;
+
+// ─── ils grandissent derrière (lot P3) ────────────────────────────────────────────────────────────
+// Décidé par le propriétaire le 6 décembre 2026 : les vrais potes ne surgissent pas d'un coup, ils grandissent derrière les
+// potes IA jour après jour (gris flou → plus grand → « Qui est-ce ? » → net) ; brûlant des deux côtés, il passe devant et
+// le pote IA lui laisse sa place. Les niveaux et la chaleur sont ceux du baromètre (`bande.ts`), rien d'autre.
+
+/** Un vrai lien qui chauffe, tel que le serveur le lit (sa clé ne sort jamais du serveur). */
+export type LienDerriere = { cle: string; chaleur: number; niveau: Niveau; prenom: string; figurine: string | null };
+
+/** Ce que l'écran voit derrière un pote IA : jamais qui c'est avant qu'il soit brûlant. */
+export type DerriereVue = {
+  /** derrière quel pote IA (au niveau 3 : à sa place) */
+  pote: ClePoteIA;
+  /** sa taille, de 0,3 (au loin) à 1 (prêt à passer devant) : elle suit la chaleur, elle rapetisse sans geste */
+  taille: number;
+  /** 1 elle s'approche (grise et floue), 2 « Qui est-ce ? » (on devine), 3 devant (net, son prénom) */
+  niveau: Niveau;
+  /** son visage, que l'écran floute jusqu'au niveau 3 */
+  figurine?: string | null;
+  /** son prénom : au niveau 3 seulement */
+  prenom?: string;
+  /** elle a grandi depuis mes visites d'avant aujourd'hui */
+  approche?: boolean;
+};
+
+export const DERRIERE_REGLES = {
+  /** la taille de départ, au loin */
+  tailleMin: 0.3,
+  /** de combien elle doit avoir grandi pour « 👀 Quelqu'un se rapproche » */
+  pousse: 0.04,
+} as const;
+
+/** La taille d'une silhouette : de 0,3 à 1, à 1 au seuil « brûlant » du baromètre. */
+export function grandeur(chaleur: number): number {
+  const t = DERRIERE_REGLES.tailleMin + (1 - DERRIERE_REGLES.tailleMin) * (Math.max(0, chaleur) / BAROMETRE.seuils.brulant);
+  return Math.round(Math.min(1, Math.max(DERRIERE_REGLES.tailleMin, t)) * 100) / 100;
+}
+
+/**
+ * Derrière quel pote IA chaque vrai lien grandit : les quatre plus chauds (à partir de « elle s'approche ») ; celui qui a
+ * déjà une place la garde (la silhouette ne saute pas d'un pote à l'autre) ; un nouveau se met derrière le pote libre avec
+ * qui j'ai le moins parlé (c'est lui qui laissera sa place).
+ */
+export function placerDerriere(
+  liens: readonly LienDerriere[],
+  memoire: Readonly<Record<string, ClePoteIA>>,
+  parles: Readonly<Partial<Record<ClePoteIA, number>>>,
+): { lien: LienDerriere; pote: ClePoteIA }[] {
+  const quatre = [...liens].filter((l) => l.niveau >= 1).sort((a, b) => b.chaleur - a.chaleur || a.cle.localeCompare(b.cle)).slice(0, POTES_IA.length);
+  const pris = new Set<ClePoteIA>();
+  const places = new Map<string, ClePoteIA>();
+  for (const l of quatre) {
+    const m = memoire[l.cle];
+    if (m && potePourCle(m) && !pris.has(m)) {
+      places.set(l.cle, m);
+      pris.add(m);
+    }
+  }
+  const rang = (k: ClePoteIA) => POTES_IA.findIndex((p) => p.k === k);
+  for (const l of quatre) {
+    if (places.has(l.cle)) continue;
+    const libre = POTES_IA.map((p) => p.k)
+      .filter((k) => !pris.has(k))
+      .sort((a, b) => (parles[a] ?? 0) - (parles[b] ?? 0) || rang(a) - rang(b))[0];
+    if (!libre) break;
+    places.set(l.cle, libre);
+    pris.add(libre);
+  }
+  return quatre.map((lien) => ({ lien, pote: places.get(lien.cle)! }));
+}
+
+/** Ce que l'écran voit d'un lien placé : rien qui dise qui c'est avant le niveau 3. */
+export function vueDerriere(lien: LienDerriere, pote: ClePoteIA, tailleAvant: number | undefined): DerriereVue {
+  const taille = grandeur(lien.chaleur);
+  return {
+    pote,
+    taille,
+    niveau: lien.niveau,
+    ...(lien.niveau >= 1 ? { figurine: lien.figurine } : {}),
+    ...(lien.niveau === 3 && lien.prenom ? { prenom: lien.prenom } : {}),
+    ...(lien.niveau < 3 && (tailleAvant === undefined || taille >= tailleAvant + DERRIERE_REGLES.pousse) ? { approche: true } : {}),
+  };
+}
+
+/** Combien de messages chaque pote IA m'a écrits (celui avec qui j'ai le moins parlé laisse sa place). */
+export function parlesAvec(messages: readonly MessagePoteIA[]): Partial<Record<ClePoteIA, number>> {
+  const n: Partial<Record<ClePoteIA, number>> = {};
+  for (const m of messages) if (m.de !== "moi") n[m.de] = (n[m.de] ?? 0) + 1;
+  return n;
+}
+
+export const PHRASES_DERRIERE = {
+  approche: (pote: string) => `👀 Quelqu’un se rapproche derrière ${pote}`,
+  quiEst: "Qui est-ce ?",
+  adieu: "C’est ton pote ? Je lui laisse ma place 👋",
+  devant: (prenom: string, pote: string) => `🔥 ${prenom} a pris la place de ${pote}.`,
+  devantSuite: "Votre vraie bande s’ouvre dans Mes groupes quand vous êtes cinq à chauffer ensemble.",
+  vraie100: "🎉 Ta bande est 100 % vraie",
+  vraie100Suite: "Tes potes IA restent là pour t’entraîner.",
+  entrainement: "🤖 Mes potes IA · pour t’entraîner",
+  vraiPote: "Vrai pote",
 } as const;
