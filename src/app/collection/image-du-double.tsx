@@ -11,7 +11,11 @@ import { IMAGE_DOUBLE, PHRASES_IMAGE_DOUBLE as P } from "@/lib/direct/mon-double
 
 type Etat = { etat: "fabrique" } | { etat: "pret"; url: string; fichier: File } | { etat: "rate"; message: string };
 
-export function ImageDuDouble({ onFermer }: { onFermer: () => void }) {
+/** (✨ le portrait de la figurine : la même feuille pour son image — `source` : l'adresse, le nom du fichier, les mots) */
+export type SourceImage = { url: string; nom: string; texte: string; pret: string };
+
+export function ImageDuDouble({ onFermer, source }: { onFermer: () => void; source?: SourceImage }) {
+  const src: SourceImage = source ?? { url: "/api/direct/mon-double/image", nom: IMAGE_DOUBLE.nom, texte: P.texte, pret: P.pret };
   const [e, setE] = useState<Etat>({ etat: "fabrique" });
   const [envoi, setEnvoi] = useState(false);
 
@@ -20,7 +24,7 @@ export function ImageDuDouble({ onFermer }: { onFermer: () => void }) {
     let url = "";
     void (async () => {
       try {
-        const r = await fetch(`/api/direct/mon-double/image?t=${Date.now()}`, { cache: "no-store" });
+        const r = await fetch(`${src.url}${src.url.includes("?") ? "&" : "?"}t=${Date.now()}`, { cache: "no-store" });
         if (!r.ok) {
           const j = (await r.json().catch(() => ({}))) as { error?: string };
           if (!fini) setE({ etat: "rate", message: j.error || P.rate });
@@ -28,7 +32,7 @@ export function ImageDuDouble({ onFermer }: { onFermer: () => void }) {
         }
         const b = await r.blob();
         url = URL.createObjectURL(b);
-        if (!fini) setE({ etat: "pret", url, fichier: new File([b], IMAGE_DOUBLE.nom, { type: "image/png" }) });
+        if (!fini) setE({ etat: "pret", url, fichier: new File([b], src.nom, { type: "image/png" }) });
       } catch {
         if (!fini) setE({ etat: "rate", message: P.rate });
       }
@@ -37,13 +41,13 @@ export function ImageDuDouble({ onFermer }: { onFermer: () => void }) {
       fini = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, []);
+  }, [src.url, src.nom]);
 
   async function partager() {
     if (e.etat !== "pret" || envoi) return;
     setEnvoi(true);
     try {
-      if (navigator.canShare?.({ files: [e.fichier] })) await navigator.share({ files: [e.fichier], text: P.texte });
+      if (navigator.canShare?.({ files: [e.fichier] })) await navigator.share({ files: [e.fichier], text: src.texte });
       else enregistrer();
     } catch {
       /* (il a fermé la feuille de partage : rien à dire) */
@@ -55,14 +59,14 @@ export function ImageDuDouble({ onFermer }: { onFermer: () => void }) {
     if (e.etat !== "pret") return;
     const a = document.createElement("a");
     a.href = e.url;
-    a.download = IMAGE_DOUBLE.nom;
+    a.download = src.nom;
     a.click();
   }
 
   return (
-    <div className="idd" role="dialog" aria-modal="true" aria-label={P.pret} data-image-du-jour={e.etat}>
+    <div className="idd" role="dialog" aria-modal="true" aria-label={src.pret} data-image-du-jour={e.etat}>
       <div className="idd-feuille">
-        <b>{e.etat === "fabrique" ? P.fabrique : e.etat === "pret" ? P.pret : ""}</b>
+        <b>{e.etat === "fabrique" ? P.fabrique : e.etat === "pret" ? src.pret : ""}</b>
         {e.etat === "fabrique" && <span className="idd-attente" aria-hidden="true" />}
         {e.etat === "pret" && (
           // eslint-disable-next-line @next/next/no-img-element

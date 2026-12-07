@@ -75,6 +75,8 @@ jobs:
         run: node scripts/verifier-groupes.mjs
       - name: 🌡️ Le baromètre ClikMe, la bande et son générique (lots L4, L5 et L6), sans téléphone
         run: node scripts/verifier-bande.mjs
+      - name: ✨ Le portrait de la figurine (phase 4), sans téléphone (rien d'inventé, le brouillard, jamais « perdu », ce qu'on tait)
+        run: node scripts/verifier-portrait.mjs
       - name: Lint de l'épisode
         run: >-
           npx eslint

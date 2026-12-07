@@ -292,6 +292,10 @@ Les conversations privées (famille, couple) ne deviennent pas des épisodes pou
 - **Jamais de voix de synthèse** : des bulles ; les seules voix sont les vraies voix des participants, s'ils l'ont permis.
 - Privé ; « Ça ne me ressemble pas » ; partage seulement avec l'accord de ceux qui y apparaissent, signé « raconté par ta
   figurine ».
+- **Fait le 6 décembre 2026** (maquette validée https://claude.ai/artifact/DGZKeu7dtqX1Yp67hY2x99 ; `ma-figurine.md`,
+  section 8) : chez moi, toucher ma figurine la fait parler (le bouton « ✨ Ma figurine » ouvre mon double) ; six sortes de
+  phrases (traversées, fous rires, épisode, duels, gestes, camps) ; « 🙅 Ça ne me ressemble pas » ; partager une phrase
+  sans personne d'autre. Plus tard : partager avec l'accord de qui y apparaît.
 
 ### 2.11 Le partage et l'amie qui arrive
 

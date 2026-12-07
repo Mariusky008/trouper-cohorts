@@ -173,7 +173,9 @@ await scene.locator(".mmc-fig").evaluate((x) => x.scrollIntoView({ inline: "cent
 const avant = await scene.locator(".mmc-fig").getAttribute("data-saute");
 await scene.locator(".mmc-fig").click();
 ok((await scene.locator(".mmc-fig").getAttribute("data-saute")) !== avant, "sa figurine : elle sautille");
-ok(await attendre(async () => (await p.locator("[data-mon-double]").count()) === 1), "… et ouvre « Mon double du jour »");
+ok(await attendre(async () => (await scene.locator("[data-portrait]").count()) === 1, 20000), "… et parle : son portrait (une phrase vraie, ou « Je te connais à peine »)");
+await p.locator(".mmc-double").click();
+ok(await attendre(async () => (await p.locator("[data-mon-double]").count()) === 1), "« ✨ Ma figurine » ouvre « Mon double du jour »");
 await p.locator("[data-mon-double] [data-retour-maison]").click();
 ok(await attendre(async () => (await p.locator("[data-mon-double]").count()) === 0), "« ‹ Ma maison » : on revient chez soi");
 

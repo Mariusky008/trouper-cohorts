@@ -71,6 +71,7 @@ import { MOMENTS, PHRASES_MOMENTS, REACTIONS_PAR_MINUTE, momentValide, montageDu
 import { PHRASES_POTES, fenetreDesPotes, potesOuverts, potesVus, type PotesVus } from "./potes-duel";
 import { PHRASES_DUEL_DISTANCE, QUESTION_DUEL, dureeReponseMs, texteDeQuestion } from "./duel-distance";
 import { figurineVivante } from "./expressions-figurine-serveur";
+import { noterTraversee } from "./portrait-traces-serveur";
 import type { FigurineVivante } from "./expressions-figurine";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -641,6 +642,9 @@ export async function bougerDansLaSalle(
       if (dOu) {
         place.de = dOu;
         place.passe = maintenant;
+        // (✨ le portrait de la figurine : vers qui j'ai changé de tribune — dans mon fichier à moi, sans attendre)
+        const vers = p.cote === "a" ? d.a : d.b;
+        if (vers) void noterTraversee(supabase, moi.h, { q: vers.q, prenom: vers.prenom, figurine: vers.figurine }, maintenant);
       } else {
         delete place.de;
         delete place.passe;

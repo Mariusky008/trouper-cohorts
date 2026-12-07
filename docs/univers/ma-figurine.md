@@ -19,6 +19,7 @@ https://claude.ai/artifact/AAQV8sh6SN382BxzbLF31r
 | 3 | L'image à partager : « Ma figurine du jour » | ✓ fusionné le 25 novembre (#286) ; section 5 |
 | 4 | Le bonjour avec SA voix (jamais de voix de synthèse) | ✓ fusionné le 25 novembre (#287) ; section 6 |
 | 5 | La collection | section 7 |
+| — | ✨ Le portrait de la figurine (phase 4 de `suite.md`, 2.10) : touchée, elle dit une chose vraie sur soi | 6 décembre 2026 ; section 8 |
 
 Les habits : plus tard. Chaque lot : une PR, ses essais route et navigateur, ce document, et le « oui » du propriétaire.
 
@@ -31,7 +32,8 @@ Les habits : plus tard. Chaque lot : une PR, ses essais route et navigateur, ce 
 - **« Aujourd'hui, si tu veux » part, chez soi** (« 📺 Ma télé », « ❓ Question », « 📼 Revoir ») : la question du jour
   et les vidéos à revoir vont dans « Pendant ton absence », en bas de la feuille (`PendantTonAbsence`, `toujours`). En
   visite, la rangée reste (les nouveautés du jour, sa question).
-- **Sa figurine brille au centre** (`.mmc-halo`) ; la toucher la fait sautiller, puis ouvre son double du jour.
+- **Sa figurine brille au centre** (`.mmc-halo`) ; la toucher la fait sautiller, puis ouvre son double du jour. (Depuis le
+  6 décembre 2026, la toucher fait parler son portrait, section 8 ; le bouton « ✨ Ma figurine » ouvre son double.)
 - **Dessous, LE bouton « ✨ Ma figurine »** (`.mmc-double`, le plus gros de la page), avec sa pastille « ● À préparer
   aujourd'hui » tant que son double n'est pas prêt aujourd'hui. Puis les trois autres, en tuiles plus petites :
   « Pendant ton absence », « Ajouter chez moi », « Mes proches ».
@@ -264,3 +266,50 @@ celles d'avant). Le mois en cours est celui du serveur (heure de Paris), jamais 
 **Les essais** : `scripts/navigateur/album-du-mois.mjs` (sur un iPhone : trois figurines du mois semées, le mois
 dernier, celui d'avant et un mois de l'an dernier ; les deux années, chaque case à sa place, les vrais comptes, les
 images, les vrais jours, « Vide », un thème à venir, rien ne déborde ; une carte en grand avec sa phrase, « Fermer »).
+
+## 8. ✨ Le portrait de la figurine (6 décembre 2026)
+
+Le cahier : `suite.md`, 2.10 (phase 4, réduite le 6 décembre 2026 au portrait et à la correction de l'écrit). La maquette,
+validée par le propriétaire le 6 décembre 2026 (« parfait », changement de la touche compris) :
+https://claude.ai/artifact/DGZKeu7dtqX1Yp67hY2x99.
+
+**Où** : chez moi, dans Ma maison. **Toucher ma figurine la fait parler** (avant, ça ouvrait mon double ; c'est maintenant
+le gros bouton « ✨ Ma figurine » qui l'ouvre, seul). Elle saute, change de tête (si ses expressions sont prêtes) et dit
+UNE chose vraie sur moi dans une bulle en haut de la pièce, « 🔒 Toi seul », avec dessous d'où elle le sait (« ↳ tes
+2 traversées ces deux semaines, les 2 vers Elodie »). À côté surgit l'objet qui va avec : la tête de l'autre, l'épisode
+du duel (les deux têtes, VS, et « ▶ la voix de Fabiano » : sa vraie voix, seulement s'il a donné son accord de partage),
+ou une puce (« 🏆 Il méritait ×6 »). Une phrase par touche, les plus récentes d'abord, cinq au plus ; après la dernière,
+« C'est tout ce que je sais pour aujourd'hui… », puis on recommence. Sans rien : « Je te connais à peine ! … ». Toucher
+un objet de la pièce ou « ✕ » la fait taire.
+
+**Les phrases** (écrites par nous, `src/lib/direct/portrait.ts`, `phrasesDuPortrait`), seulement de MES gestes :
+
+| Ce que j'ai fait (où c'est lu) | Ce qu'elle dit |
+| --- | --- |
+| Changé de tribune dans « Qui a raison ? », deux semaines (`<h>/portrait-traces.json`, nouveau, noté par `bougerDansLaSalle`) | « Tu as changé de tribune deux fois. Les deux fois pour Elodie. » |
+| Ri à la même seconde, une semaine (`bande/liens/<q>.json`, le baromètre) | « Toi et Teddy, vous riez aux mêmes secondes. » — seulement si Teddy est révélé au baromètre ou un proche ; sinon « Tu ris souvent au même moment que la salle. » (trois rires au moins), jamais son prénom |
+| Mon dernier épisode, un mois (`mesEpisodesDuFil`) | « Ton duel avec Fabiano : tu l'as tenu jusqu'au bout(, et la salle a basculé chez toi). » — jamais « perdu » |
+| Des duels avec plusieurs personnes, un mois (le baromètre) | « Tu as croisé le fer avec 3 personnes ce mois-ci. » |
+| Des gestes à la même personne, une semaine (le baromètre) | « C'est à Kilian que tu fais le plus de gestes dans les salles. » |
+| Mes camps dans un thème, les 60 derniers (`<h>/mes-camps.json`, qui garde maintenant `th`) | « Sur les vidéos de sport, tu dis presque toujours « 🏆 Il méritait ». » (quatre au moins, les trois quarts du même côté) |
+
+Jamais ce qu'un autre pense de moi, jamais qui est froid, jamais un jugement, jamais de voix de synthèse. Les 15-17 ans :
+les mêmes phrases (les salles, les camps et les duels sont déjà ceux de leur maison).
+
+**🙅 « Ça ne me ressemble pas »** : elle fait la moue, « D'accord. Je ne le dirai plus. », et le sujet se tait pour
+toujours (`<h>/portrait.json` = { tus: [clé] } ; la clé : « traverse », « rire:<q> », « camp:foot »…). **↗ Partager** :
+seulement une phrase où personne d'autre n'apparaît (les camps, les rires avec la salle) : une image 1080 × 1350, la phrase,
+sa figurine avec la tête de la phrase, « Raconté par la figurine d'Aurelia · ClikMe » (la feuille de « Mon image du
+jour », `ImageDuDouble` avec `source`). Une phrase avec quelqu'un dedans demandera son accord : plus tard.
+
+**Le code** : `portrait.ts` (pur), `portrait-serveur.ts` (`monPortrait`, `taireSujet`), `portrait-traces-serveur.ts`
+(`noterTraversee`), la route `/api/direct/portrait` (GET ; POST `{ action: "taire", cle }`) et `/api/direct/portrait/image?cle=`,
+l'écran `app/collection/portrait-figurine.tsx` (`usePortrait`, `BulleDuPortrait`), posé dans `maison-catalogue.tsx`.
+
+**Les essais** : `node scripts/verifier-portrait.mjs` (rien d'inventé, le brouillard, jamais « perdu », l'ordre, cinq au
+plus, ce qu'on tait, ce qui se partage, les mots). Les scripts navigateur qui ouvraient le double en touchant la figurine
+touchent maintenant « ✨ Ma figurine » ; `ma-maison-catalogue.mjs` vérifie que la toucher fait parler son portrait.
+
+**Pas encore** : partager une phrase où quelqu'un apparaît (avec son accord) ; « ▶ Revoir » l'épisode depuis la bulle ;
+d'autres sources (les ❤️ du duel, les réponses en vidéo, les moments gardés) quand elles seront notées.
+
