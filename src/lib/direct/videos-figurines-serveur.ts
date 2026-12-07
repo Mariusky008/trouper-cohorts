@@ -16,6 +16,7 @@
  *
  * FICHIER SERVEUR.
  */
+import { PANCARTES_PAR_VIDEO, pancarteVideo } from "./creer";
 import { randomUUID } from "node:crypto";
 import { after } from "next/server";
 import sharp from "sharp";
@@ -94,13 +95,21 @@ export async function depotVideoFigurine(supabase: Supabase, moi: Habitant, type
 export async function publierVideoFigurine(
   supabase: Supabase,
   moi: Habitant,
-  p: { id?: unknown; type?: unknown; duree?: unknown; images?: unknown; sujet?: unknown; reponse?: unknown },
+  p: { id?: unknown; type?: unknown; duree?: unknown; images?: unknown; sujet?: unknown; reponse?: unknown; pancartes?: unknown },
   /** 🔥 (lot L5) une vidéo pour SA BANDE seule : rangée dans ce dossier privé, sans ligne dans la table (elle n'alimente pas le fil) */
   prive?: string,
 ): Promise<Resultat<{ video?: VideoFigurine; prive?: { chemin: string; vignette: string; duree: number } }>> {
   const i = idValide(p.id);
   const ext = extVideo(p.type);
   if (!i || !ext) return { error: P.absente, statut: 400 };
+  // 🪧 (lot R8) les pancartes tenues dans la vidéo : relues comme celles de la salle (l'insulte part, le désaccord reste)
+  if (p.pancartes != null) {
+    if (!Array.isArray(p.pancartes) || p.pancartes.length > PANCARTES_PAR_VIDEO) return { error: "Trop de pancartes dans cette vidéo.", statut: 400 };
+    for (const x of p.pancartes) {
+      const r = pancarteVideo(x);
+      if ("refus" in r) return { error: `Ta pancarte ne peut pas partir : ${r.refus}.`, statut: 400 };
+    }
+  }
   const tirees = Array.isArray(p.images) && p.images.length === V.images ? await Promise.all(p.images.map(imageTiree)) : [];
   if (tirees.length !== V.images || tirees.some((x) => !x)) return { error: P.images, statut: 400 };
   const imgs = tirees as { octets: Buffer; l: number; h: number }[];

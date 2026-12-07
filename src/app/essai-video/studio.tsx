@@ -24,7 +24,9 @@ import { creerDecor, type Cadre, type Decor } from "./decor";
 import { poidsDuVisage, preparerVisage, type Couche, type Poids, type VisageAnime } from "./visage-anime";
 import { deposerAvecProgres, videoPourEnvoi } from "@/app/collection/videos";
 import { PHRASES_VIDEOS_FIGURINES, VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
-import { CLES_CREER, PHRASES_CREER as PCR, basculerDestination, type DestinationCreer } from "@/lib/direct/creer";
+import { CLES_CREER, MODES_CREER, PANCARTES_PAR_VIDEO, PANCARTE_VIDEO, PHRASES_CREER as PCR, PHRASES_R8, basculerDestination, pancarteVideo, type DestinationCreer, type ModeCreer } from "@/lib/direct/creer";
+import { RAYONS_GAGS, gagDe, gagsDuRayon, toucherGag, type GagJoue, type RayonGag } from "@/lib/direct/gags";
+import { avantTout, corpsDesGags, jouerSon, pancarteSurLaFigurine, surLaFigurine, surTout, type Repere } from "./gags-toile";
 
 /** 🎭 (lot F1 du fil des figurines) le studio qui publie : le jour (pour la question du jour de chaque sujet). */
 export type Publication = {
@@ -32,6 +34,9 @@ export type Publication = {
   reponse?: { id: string; prenom: string; vignette: string; question?: string };
   /** 🔥 (lot L5) filmée pour sa bande seule : envoyée dans le salon de la bande, pas dans le fil des figurines */
   bande?: string;
+  /** 🪧 (lot R8) la façon de départ : parler (par défaut) ou la pancarte ; et le tiroir des gags déjà ouvert */
+  mode?: ModeCreer;
+  gags?: boolean;
 };
 type EtatPublication = { quoi: "" } | { quoi: "prepare" } | { quoi: "envoi"; part: number } | { quoi: "controle" } | { quoi: "erreur"; texte: string } | { quoi: "fait" };
 
@@ -180,6 +185,33 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     }
   };
   const possibles: DestinationCreer[] = ["figurines", ...(maBande ? (["bande"] as const) : []), "ailleurs"];
+  // 🪧🎭 (lot R8) trois façons sur le même format : parler, la pancarte (sans micro), et les gags à toucher en filmant
+  const [mode, setMode] = useState<ModeCreer>(publication?.mode ?? "parler");
+  const modeRef = useRef(mode);
+  const [pancarte, setPancarte] = useState("");
+  const [saisie, setSaisie] = useState<string | null>(publication?.mode === "pancarte" ? "" : null);
+  const [refusPancarte, setRefusPancarte] = useState("");
+  const pancarteRef = useRef("");
+  const pancartesFilmees = useRef<string[]>([]);
+  const [gagsOuverts, setGagsOuverts] = useState(Boolean(publication?.gags));
+  const [rayon, setRayon] = useState<RayonGag>("gestes");
+  const gagsRef = useRef<GagJoue[]>([]);
+  const gagsFilmes = useRef<string[]>([]);
+  const [dernierGag, setDernierGag] = useState("");
+  /** sa figurine sur la toile (dans son repère) et ses yeux à l'écran : où se posent les gags et la pancarte */
+  const repereRef = useRef<Repere | null>(null);
+  const yeuxEcran = useRef<{ x: number; y: number } | null>(null);
+  /** 🔊 le son enregistré : sa voix (coupée en mode pancarte) et les bruitages des gags, mêlés */
+  const sortieSon = useRef<MediaStreamAudioDestinationNode | null>(null);
+  const voixGain = useRef<GainNode | null>(null);
+  const sonsGags = useRef<GainNode | null>(null);
+  useEffect(() => {
+    modeRef.current = mode;
+    if (voixGain.current) voixGain.current.gain.value = mode === "pancarte" ? 0 : 1;
+  }, [mode]);
+  useEffect(() => {
+    pancarteRef.current = mode === "pancarte" ? pancarte : "";
+  }, [mode, pancarte]);
   const [etat, setEtat] = useState<Etat>("pret");
   const [plan, setPlan] = useState<"pres" | "large">("pres");
   const [voirCamera, setVoirCamera] = useState(false);
@@ -467,6 +499,16 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
      * sa figurine posée : « visage » — ses yeux sur ceux de la personne (`place`), sa tête un peu plus grande que la sienne ;
      * « large » — en entier, posée en bas de l'image ; « milieu » — de plus près, coupée en bas, sa tête au tiers du haut.
      */
+    /** 🎭 (lot R8) où est sa figurine (dans le repère où on la dessine), et ses yeux à l'écran (pour le zoom ciné) */
+    const noterRepere = (rp: Repere) => {
+      repereRef.current = rp;
+      try {
+        const pt = ctx.getTransform().transformPoint(new DOMPoint(rp.cx, rp.ey));
+        yeuxEcran.current = { x: pt.x, y: pt.y };
+      } catch {
+        yeuxEcran.current = { x: rp.cx, y: rp.ey };
+      }
+    };
     const poser = (tete: CanvasImageSource | null | undefined, roulis: number, posture: "assise" | "debout", mode: "visage" | "large" | "milieu") => {
       if (fig.genre !== "vivante") return;
       const rep = teteRepere.current;
@@ -486,6 +528,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         // seuls les morceaux du visage animé — yeux, bouche, sourcils — viennent s'y poser, à la place de ses yeux)
         const e = mode === "milieu" ? (H * 1.3) / db.img.height : large ? (H * 0.78) / db.img.height : (place.d * GRANDE) / db.d;
         const [yx, yy] = mode === "milieu" ? [xLarge, H * 0.3] : large ? [xLarge, H * 0.97 - (db.img.height - db.my) * e] : [place.x, place.y];
+        noterRepere({ cx: yx, ey: yy, fw: db.d * e, haut: yy - db.my * e, bas: yy + (db.img.height - db.my) * e });
         // (elle se balance un peu, toute entière, autour de ses pieds)
         const pieds = yy + (db.img.height - db.my) * e;
         ctx.translate(yx, pieds);
@@ -512,6 +555,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         const yeux: [number, number] = rep ? [bx + (rep.mx / l) * bw, by + (rep.my / h) * bh] : [bx + bw / 2, by + bh * 0.5];
         const ox = large ? xLarge - Wf / 2 : place.x - yeux[0] * Wf;
         const oy = mode === "milieu" ? H * 1.02 - Hf : large ? H * 0.97 - Hf : place.y - yeux[1] * Hf;
+        noterRepere({ cx: ox + yeux[0] * Wf, ey: oy + yeux[1] * Hf, fw: Wf * 0.33, haut: oy, bas: oy + Hf });
         const corps = images.current.corps;
         if (corps) ctx.drawImage(corps, ox, oy, Wf, Hf);
         ctx.shadowColor = "transparent";
@@ -558,7 +602,8 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
 
     const niveauMicro = () => {
       const a = audio.current;
-      if (!a) return { rms: 0, clair: 0.5 };
+      // (🪧 en mode pancarte, pas de voix : sa bouche reste fermée)
+      if (!a || modeRef.current === "pancarte") return { rms: 0, clair: 0.5 };
       a.an.getFloatTimeDomainData(a.buf);
       let s = 0;
       for (const x of a.buf) s += x * x;
@@ -616,6 +661,8 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       ctx.save();
       ctx.fillStyle = "#14121a";
       ctx.fillRect(0, 0, W, H);
+      // (🎭 le zoom ciné, la secousse du BOUM : toute l'image)
+      if (creerRef.current && filme) avantTout(ctx, gagsRef.current, maintenant, yeuxEcran.current);
       const pres = planRef.current === "pres";
       // (miroir : la figurine fait comme dans une glace)
       const roulis = -borne(pose.roulis, 0.26);
@@ -665,12 +712,21 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             const saut = (Math.abs(Math.sin(t * 5.5)) * energie * 16 + (rit ? Math.abs(Math.sin(t * 11)) * 14 : 0)) * r.s;
             const glisse = Math.sin(t * 0.8) * (3 + 10 * energie) * r.s;
             const souffleCorps = 1 + Math.sin(t * 2.1) * 0.008 + (exNow === "surprise" ? 0.03 : 0);
+            // (🎭 ce que les gestes font à son corps : danser, sauter, fondre…, en largeurs de visage)
+            const g = corpsDesGags(gagsRef.current, maintenant);
+            const fw = (repereRef.current?.fw ?? 80) * r.s;
             ctx.save();
-            ctx.translate(ax + r.x + glisse, ay + r.y - saut);
-            ctx.rotate(balance);
-            ctx.scale(r.s * souffleCorps, r.s * souffleCorps);
+            ctx.translate(ax + r.x + glisse + g.dx * fw, ay + r.y - saut + g.dy * fw);
+            ctx.rotate(balance + g.rot);
+            ctx.scale(r.s * souffleCorps * g.sx, r.s * souffleCorps * g.sy);
             ctx.translate(-ax, -ay);
             poser(tete, roulis, posture, "large");
+            // (🪧 sa pancarte, puis les gags posés sur elle : dans son repère, ils bougent avec elle)
+            const rp = repereRef.current;
+            if (rp) {
+              if (pancarteRef.current) pancarteSurLaFigurine(ctx, pancarteRef.current, rp, maintenant, W);
+              surLaFigurine(ctx, gagsRef.current, maintenant, rp);
+            }
             ctx.restore();
           } else poser(tete, roulis, posture, pres ? "milieu" : "large");
         } else if (cadre) {
@@ -771,6 +827,8 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         }
       }
       ctx.restore();
+      // (🎭 confettis, éclair, vieux film : par-dessus tout l'écran)
+      if (creerRef.current && filme) surTout(ctx, gagsRef.current, maintenant, W, H);
     };
 
     const tour = () => {
@@ -844,6 +902,20 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         const an = ctxAudio.createAnalyser();
         an.fftSize = 1024;
         src.connect(an);
+        // (🔊 lot R8 : ce qu'on enregistre — sa voix, coupée en mode pancarte, et les bruitages des gags, qu'on entend aussi)
+        if (creerRef.current && typeof ctxAudio.createMediaStreamDestination === "function") {
+          const dest = ctxAudio.createMediaStreamDestination();
+          const voix = ctxAudio.createGain();
+          voix.gain.value = modeRef.current === "pancarte" ? 0 : 1;
+          src.connect(voix).connect(dest);
+          const sons = ctxAudio.createGain();
+          sons.gain.value = 1;
+          sons.connect(dest);
+          sons.connect(ctxAudio.destination);
+          sortieSon.current = dest;
+          voixGain.current = voix;
+          sonsGags.current = sons;
+        }
         audio.current = { ctx: ctxAudio, an, buf: new Float32Array(an.fftSize), freq: new Uint8Array(an.frequencyBinCount) };
       }
     } catch {
@@ -895,8 +967,12 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       return;
     }
     const piste = c.captureStream(30);
-    const sons = flux.current?.getAudioTracks() ?? [];
+    // (🔊 lot R8 : le son mêlé — sa voix et les bruitages des gags ; sinon, son micro tel quel)
+    const melange = sortieSon.current?.stream.getAudioTracks() ?? [];
+    const sons = melange.length ? melange : (flux.current?.getAudioTracks() ?? []);
     const tout = new MediaStream([...piste.getVideoTracks(), ...sons]);
+    pancartesFilmees.current = pancarteRef.current ? [pancarteRef.current] : [];
+    gagsFilmes.current = [];
     let m: MediaRecorder;
     try {
       m = new MediaRecorder(tout, { mimeType: type, videoBitsPerSecond: publication ? VIDEOS_FIGURINES.debit : 4_000_000 });
@@ -962,6 +1038,37 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     }, 1000);
   };
 
+  // ─── 🎭 (lot R8) toucher un gag : il joue tout de suite (dessiné, et son bruitage s'il en a un) ───
+  const toucherUnGag = (cle: string) => {
+    const gag = gagDe(cle);
+    if (!gag) return;
+    const maintenant = performance.now();
+    gagsRef.current = toucherGag(gagsRef.current, cle, maintenant);
+    if (enregistreur.current?.state === "recording") gagsFilmes.current = [...gagsFilmes.current, cle].slice(-60);
+    setDernierGag(cle);
+    const ac = audio.current?.ctx;
+    const sortie = sonsGags.current ?? (ac ? ac.destination : null);
+    if (ac && sortie) {
+      void ac.resume().catch(() => undefined);
+      jouerSon(ac, sortie, cle);
+    }
+  };
+  // ─── 🪧 (lot R8) la pancarte : écrite, relue (comme la salle), puis tenue ; on peut en changer en filmant ───
+  const validerPancarte = () => {
+    const x = pancarteVideo(saisie ?? "");
+    if ("refus" in x) return setRefusPancarte(`Pas possible : ${x.refus}.`);
+    setRefusPancarte("");
+    setPancarte(x.texte);
+    pancarteRef.current = x.texte;
+    if (enregistreur.current?.state === "recording" && !pancartesFilmees.current.includes(x.texte)) pancartesFilmees.current = [...pancartesFilmees.current, x.texte].slice(-PANCARTES_PAR_VIDEO);
+    setSaisie(null);
+  };
+  const choisirMode = (m: ModeCreer) => {
+    setMode(m);
+    if (m === "pancarte" && !pancarte) setSaisie("");
+    if (m === "parler") setSaisie(null);
+  };
+
   const garder = async () => {
     if (!film) return;
     const nom = `ma-figurine.${film.type.includes("mp4") ? "mp4" : "webm"}`;
@@ -998,7 +1105,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     const partie = await deposerAvecProgres(d.seau, d.chemin, d.jeton, lue.blob, (part) => setPub({ quoi: "envoi", part }));
     if (!partie) return (setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.partie }), false);
     setPub({ quoi: "controle" });
-    const r = await demanderFil<{ ok?: boolean }>({ action: "publier", id: d.id, type: lue.type, duree, images: lue.images, sujet: null, reponse: publication.reponse?.id ?? null, ...(versBande ? { bande: versBande } : {}) });
+    const r = await demanderFil<{ ok?: boolean }>({ action: "publier", id: d.id, type: lue.type, duree, images: lue.images, sujet: null, reponse: publication.reponse?.id ?? null, ...(versBande ? { bande: versBande } : {}), ...(pancartesFilmees.current.length ? { pancartes: pancartesFilmees.current } : {}), ...(gagsFilmes.current.length ? { gags: [...new Set(gagsFilmes.current)] } : {}) });
     if (!r.ok) return (setPub({ quoi: "erreur", texte: r.error || PHRASES_VIDEOS_FIGURINES.partie }), false);
     setPub({ quoi: "fait" });
     return true;
@@ -1110,7 +1217,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
           onPointerCancel={(e) => toucherFigurine.haut(e)}
         />
         {publication && lieu === "lieu" && etat === "on" && !film && fig.genre === "vivante" && (
-          <div className="ev-expressions" role="group" aria-label="Les expressions de ta figurine" data-expressions-creer>
+          <div className={`ev-expressions${gagsOuverts ? " haut" : ""}`} role="group" aria-label="Les expressions de ta figurine" data-expressions-creer>
             {EXPRESSIONS_TOUCHEES.map((x) => (
               <button
                 key={x.e}
@@ -1128,7 +1235,61 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
                 {x.emoji}
               </button>
             ))}
+            {/* 🎭 (lot R8) un seul bouton de plus : le tiroir des gags */}
+            <button type="button" className="ev-gags-bouton" aria-label={PHRASES_R8.gags} aria-expanded={gagsOuverts} data-gags-ouvrir onClick={() => setGagsOuverts((o) => !o)}>
+              🎭<small>{PHRASES_R8.gags}</small>
+            </button>
           </div>
+        )}
+        {publication && lieu === "lieu" && etat === "on" && !film && fig.genre === "vivante" && gagsOuverts && (
+          <div className="ev-gags" role="group" aria-label={PHRASES_R8.gags} data-gags>
+            <div className="ev-gags-haut">
+              {RAYONS_GAGS.map((r) => (
+                <button key={r.cle} type="button" className={rayon === r.cle ? "pris" : undefined} aria-pressed={rayon === r.cle} data-rayon={r.cle} onClick={() => setRayon(r.cle)}>
+                  {r.nom}
+                </button>
+              ))}
+              <button type="button" className="ev-gags-fermer" aria-label="Fermer les gags" onClick={() => setGagsOuverts(false)}>
+                ✕
+              </button>
+            </div>
+            <div className="ev-gags-grille">
+              {gagsDuRayon(rayon).map((x) => (
+                <button key={x.cle} type="button" className={dernierGag === x.cle ? "pris" : undefined} data-gag={x.cle} onClick={() => toucherUnGag(x.cle)}>
+                  <i aria-hidden="true">{x.e}</i>
+                  {x.nom}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {publication && lieu === "lieu" && etat === "on" && !film && mode === "pancarte" && saisie === null && (
+          <button type="button" className="ev-petit ev-pancarte-changer" data-pancarte-changer onClick={() => setSaisie(pancarte)}>
+            {PHRASES_R8.changer}
+          </button>
+        )}
+        {publication && lieu === "lieu" && etat === "on" && !film && mode === "pancarte" && !enreg && saisie === null && <p className="ev-sans-voix">{PHRASES_R8.sansVoix}</p>}
+        {publication && lieu === "lieu" && etat === "on" && !film && saisie !== null && (
+          <form
+            className="ev-pancarte"
+            data-pancarte-video
+            onSubmit={(e) => {
+              e.preventDefault();
+              validerPancarte();
+            }}
+          >
+            <b>{PHRASES_R8.ecris}</b>
+            <input type="text" value={saisie} maxLength={PANCARTE_VIDEO.signes} placeholder={PHRASES_R8.placePancarte} aria-label={PHRASES_R8.ecris} onChange={(e) => setSaisie(e.target.value)} autoFocus data-pancarte-saisie />
+            {refusPancarte && <small className="ev-fort">{refusPancarte}</small>}
+            <span className="ev-ligne">
+              <button type="button" className="ev-petit" onClick={() => (setSaisie(null), setRefusPancarte(""), !pancarte && setMode("parler"))}>
+                Annuler
+              </button>
+              <button type="submit" className="ev-gros" disabled={!saisie.trim()} data-pancarte-ok>
+                {PHRASES_R8.ok}
+              </button>
+            </span>
+          </form>
         )}
         {publication && lieu === "lieu" && etat === "on" && !film && !enreg && !reglee && (
           <p className="ev-conseil-reglage" data-conseil-reglage>
@@ -1220,8 +1381,17 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         )}
         {lieu === "lieu" && etat === "on" && !enreg && !camDerriere && <p className="ev-conseil">La caméra de derrière ne s’ouvre pas ici : c’est celle de devant qui filme.</p>}
         {lieu === "ici" && decorImpossible && <p className="ev-erreur">Le vrai décor ne marche pas sur ce téléphone (le détourage n’a pas pu démarrer).</p>}
+        {publication && lieu === "lieu" && etat === "on" && !film && !enreg && fig.genre === "vivante" && (
+          <div className={`ev-modes${gagsOuverts ? " au-dessus" : ""}`} role="tablist" aria-label="Ta façon" data-modes-creer>
+            {MODES_CREER.map((m) => (
+              <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? "pris" : undefined} data-mode={m} onClick={() => choisirMode(m)}>
+                {PHRASES_R8.modes[m]}
+              </button>
+            ))}
+          </div>
+        )}
         {etat === "on" && !film && (
-          <div className="ev-bas">
+          <div className={`ev-bas${publication && gagsOuverts ? " au-dessus" : ""}`}>
             {publication ? (
               <span />
             ) : (
@@ -1381,6 +1551,7 @@ const STYLES = `
 .ev-expressions{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:3}
 .ev-expressions button{width:48px;height:48px;border:0;border-radius:50%;background:rgba(0,0,0,.5);font-size:24px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .ev-expressions button:active{transform:scale(.88)}
+.ev-expressions.haut{top:32%}
 .ev-expressions button[aria-pressed="true"]{background:#FF2E9A;box-shadow:0 0 0 3px rgba(255,255,255,.85)}
 .ev-conseil-reglage{position:absolute;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:86%;margin:0;padding:8px 13px;border-radius:999px;background:rgba(0,0,0,.6);font-size:13px;font-weight:700;text-align:center;pointer-events:none}
 .ev-cam{position:absolute;right:10px;top:54px;width:1px;height:1px;opacity:.01;pointer-events:none;transform:scaleX(-1);object-fit:cover;border-radius:14px}
@@ -1401,6 +1572,28 @@ const STYLES = `
 .ev-choisi{background:#ffb547;color:#1a1208}
 .ev-fab{background:#3d2f55;align-self:flex-start}
 .ev-bas{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-around;padding:0 10px}
+.ev-bas.au-dessus{bottom:calc(min(40%,300px) + 10px)}
+.ev-modes{position:absolute;left:0;right:0;bottom:calc(104px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:18px;z-index:4}
+.ev-modes.au-dessus{display:none}
+.ev-modes button{border:0;background:none;color:rgba(255,244,230,.7);font:inherit;font-size:15px;font-weight:800;padding:6px 2px;border-bottom:3px solid transparent;text-shadow:0 1px 4px #000;cursor:pointer}
+.ev-modes button.pris{color:#fff;border-bottom-color:#FF2E9A}
+.ev-sans-voix{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;width:max-content;max-width:90%;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.55);font-size:13px;font-weight:800;pointer-events:none}
+.ev-pancarte-changer{position:absolute;left:10px;top:calc(52px + env(safe-area-inset-top));z-index:4}
+.ev-pancarte{position:absolute;left:12px;right:12px;top:22%;z-index:15;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:20px;background:rgba(18,12,9,.94);box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.ev-pancarte>b{font-size:18px;font-weight:900}
+.ev-pancarte input{min-height:48px;border:2px solid #6a4430;border-radius:10px;background:#fff8ec;color:#1b0a17;font-size:18px;font-weight:800;padding:0 12px}
+.ev-gags-bouton{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:56px!important;height:56px!important;background:#FF2E9A!important;box-shadow:0 0 0 3px rgba(255,255,255,.85);font-size:24px!important}
+.ev-gags-bouton small{font-size:10px;font-weight:900;color:#fff;margin-top:-2px}
+.ev-gags{position:absolute;left:0;right:0;bottom:0;height:min(40%,300px);z-index:5;display:flex;flex-direction:column;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:rgba(31,23,20,.96)}
+.ev-gags-haut{display:flex;gap:6px;align-items:center}
+.ev-gags-haut button{flex:1;min-height:36px;border:1.5px solid rgba(255,196,140,.16);border-radius:999px;background:#2a1f1b;color:#fff4e6;font-size:13px;font-weight:800;cursor:pointer}
+.ev-gags-haut button.pris{background:#fff4e6;color:#1b0a17;border-color:#fff4e6}
+.ev-gags-haut .ev-gags-fermer{flex:none;width:36px}
+.ev-gags-grille{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-content:start}
+.ev-gags-grille button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;border:1.5px solid rgba(255,196,140,.16);border-radius:14px;background:#2a1f1b;color:#fff4e6;font-size:10.5px;font-weight:800;line-height:1.1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.ev-gags-grille button:active{transform:scale(.9)}
+.ev-gags-grille button.pris{border-color:#FF2E9A;background:#2a1620}
+.ev-gags-grille i{font-style:normal;font-size:24px;line-height:1.1}
 .ev-rond{width:74px;height:74px;border-radius:50%;border:5px solid #fff4e6;background:#d1332e;color:transparent;font-size:0}
 .ev-rond-stop{background:#fff4e6;border-color:#d1332e;border-radius:22px}
 .ev-erreur{position:absolute;left:12px;right:12px;bottom:110px;background:rgba(160,40,30,.85);padding:10px 12px;border-radius:12px;margin:0}

@@ -48,6 +48,7 @@ retenues avec la validation.
 | F2b | La salle d'une vidéo de figurine (réactions à la seconde, présence, mots, pancartes, camps) | fait (section 7 bis) |
 | F3 | Répondre en vidéo, la conversation à la suite, la notification | fait (section 6) |
 | F4 | Les vidéos de figurines glissées dans le fil principal | fait (section 7) |
+| R8 | Parler, la pancarte, les gags ; la carte toutes les cinq vidéos ; la colonne de réponses | fait (section 7 ter) |
 
 ## 4. Le lot F1 : publier sa vidéo
 
@@ -130,6 +131,30 @@ Demandé le 3 décembre 2026 (« oui » du propriétaire, après son essai de «
 - **Sur la vidéo** (`SurLaFigurine`) : les petits traits des morceaux, « ↩ Léa, en réponse à Inès », « ↓ 2 réponses en
   vidéo » / « ↑ Depuis le début », « ↩ Répondre », « 🗑 Effacer » pour la sienne.
 - **Les camps d'une figurine** : « Tu es d'accord ? » 👍 D'accord / 🙅 Pas d'accord (`CAMPS_FIGURINE`, écrits par nous).
+
+## 7 ter. Parler, la pancarte, les gags (lot R8) et la colonne de réponses (R7 revu)
+
+Demandé le 7 décembre 2026 ; maquette validée (« ok on code cette section Créer ») :
+https://claude.ai/artifact/SNsVfsb5xFXwCPd457v7cT, onglets #r7 (la fin, « Ça réagit ») et #r8.
+
+- **Trois façons sur le même format** (vidéo verticale, une minute au plus, la caméra de derrière, sa figurine au milieu) :
+  « 🎤 Parler » (comme avant) et « 🪧 Pancarte », deux onglets au-dessus du bouton rouge (`MODES_CREER`, `lib/direct/creer.ts`).
+  En pancarte, il écrit (70 signes au plus, relue comme la pancarte de la salle : `pancarteVideo`), sa figurine la tient
+  au-dessus de sa tête, et **sa voix est coupée** (ni la sienne ni celle des gens autour ; sa bouche reste fermée). « ✎ Pancarte »
+  en change, même en filmant ; le serveur relit les pancartes filmées à la publication (`pancartes`, `publierVideoFigurine`).
+- **Les gags** (`lib/direct/gags.ts`) : un seul bouton de plus, « 🎭 Gags », sous les cinq têtes ; il ouvre un tiroir de 40 gags
+  en quatre rayons (Gestes, Effets, Sons, Accessoires) qu'on touche pendant qu'on filme, et qu'on cumule. Ils sont dessinés sur
+  la toile (`essai-video/gags-toile.ts`), donc enregistrés dans la vidéo. Les sons sont des bruitages fabriqués sur le téléphone
+  avec des notes et du bruit (Web Audio), jamais une voix ; ils sont mêlés au son enregistré (`MediaStreamAudioDestinationNode`)
+  et s'entendent en filmant. « Ralenti » de la maquette est devenu « 📽️ Vieux film » (on ne peut pas ralentir la caméra en direct).
+- **La carte toutes les cinq vidéos** du fil (`CarteCreerVideo`, `CARTE_CREER`) : « ＋ Crée ta vidéo avec ta figurine », et
+  🎤 Parler, 🪧 Pancarte, 🎭 Gags, qui ouvrent la caméra dans ce mode (`?mode=pancarte`, `?gags=1`). Seulement sur « Tout »,
+  avec sa figurine, quand « ＋ Créer » est ouvert (premiers pas : jour 3). Vue puis passée sans être touchée trois fois de
+  suite : toutes les dix vidéos ; touchée : le compte repart à zéro (sur le téléphone).
+- **Sur la vidéo d'une figurine, la colonne de la maquette** (`SurLaFigurine`, `ActionsSurLaFigurine`) : 😂 Réagir, 🪧 Pancarte,
+  💬 Un mot, ⚔️ Mon camp, ↩ Répondre. Les quatre premières ouvrent ce que la salle a déjà, chacune seulement quand elle est
+  ouverte ; « Répondre » propose le même format : parler, pancarte ou gags (`FACONS_REPONDRE`, `adresseRepondre`).
+- Les essais : `scripts/verifier-creer.mjs`, `scripts/verifier-gags.mjs`.
 
 ## 8. Ce qui coûte
 

@@ -30,8 +30,8 @@
  * - en haut, la surprise d'une visite et « Quoi de neuf ? » (`quoi-de-neuf.tsx`), au-dessus du filtre ;
  * - entre les vidéos (« Tout » seulement), les séances de ses proches et un rendez-vous de Mes groupes (`filAvecAutour`).
  */
-import { ADRESSE_CREER_VIDEO, BulleCreer, FigurineDansLeFil, FinDesFigurines, STYLES_FIL_FIGURINES, SurLaFigurine, carteDeFigurine, chargerVideosFigurines, morceauxDeLaCarte, salleDeLaVideoFigurine } from "./fil-figurines";
-import { CLES_CREER } from "@/lib/direct/creer";
+import { ADRESSE_CREER_VIDEO, BulleCreer, CarteCreerVideo, FigurineDansLeFil, FinDesFigurines, STYLES_FIL_FIGURINES, SurLaFigurine, carteDeFigurine, chargerVideosFigurines, morceauxDeLaCarte, salleDeLaVideoFigurine } from "./fil-figurines";
+import { CARTE_CREER, CLES_CREER, frequenceCarteCreer } from "@/lib/direct/creer";
 import { VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
 import type { VideoFigurine } from "@/lib/direct/videos-figurines";
 import { useRetourFerme } from "./retour";
@@ -636,18 +636,30 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   const elementsDuJour = useMemo<ElementDuFil[]>(() => (filtre === "tout" && fil ? filAvecAutour(cartes, autour?.seances ?? [], autour?.rdv ?? null, autour?.debats ?? []) : cartes.map((c) => ({ sorte: "video", c }))), [cartes, autour, filtre, fil]);
   // 🎭 (lot F4 du fil des figurines) au début, tant que l'onglet a peu de vidéos, une vidéo de figurine toutes les trois
   // vidéos du jour (sa vignette seulement : rien ne se télécharge avant d'ouvrir l'onglet)
-  const elements = useMemo<(ElementDuFil | { sorte: "figurine"; v: VideoFigurine })[]>(() => {
+  // ＋ (lot R8) et, toutes les cinq vidéos (dix si on la passe sans cesse), la carte « Crée ta vidéo avec ta figurine »
+  const [carteCreerToutesLes] = useState<number>(() => {
+    try {
+      return frequenceCarteCreer(Number(typeof window === "undefined" ? 0 : (window.localStorage.getItem(CARTE_CREER.cle) ?? 0)) || 0);
+    } catch {
+      return CARTE_CREER.toutesLes;
+    }
+  });
+  const avecCarteCreer = filtre === "tout" && !proche && Boolean(fil?.moi.figurine) && voitCreer;
+  const elements = useMemo<(ElementDuFil | { sorte: "figurine"; v: VideoFigurine } | { sorte: "creer"; n: number })[]>(() => {
     const l = filtre === "tout" && !proche && figurines && figurines.length < VIDEOS_FIGURINES.glisseesJusqua ? figurines : [];
-    if (!l.length) return elementsDuJour;
-    const out: (ElementDuFil | { sorte: "figurine"; v: VideoFigurine })[] = [];
+    if (!l.length && !avecCarteCreer) return elementsDuJour;
+    const out: (ElementDuFil | { sorte: "figurine"; v: VideoFigurine } | { sorte: "creer"; n: number })[] = [];
     let n = 0;
     let k = 0;
     for (const x of elementsDuJour) {
       out.push(x);
-      if (x.sorte === "video" && ++n % VIDEOS_FIGURINES.glisseeToutesLes === 0 && k < l.length) out.push({ sorte: "figurine", v: l[k++] });
+      if (x.sorte !== "video") continue;
+      n++;
+      if (l.length && n % VIDEOS_FIGURINES.glisseeToutesLes === 0 && k < l.length) out.push({ sorte: "figurine", v: l[k++] });
+      if (avecCarteCreer && n % carteCreerToutesLes === 0) out.push({ sorte: "creer", n });
     }
     return out;
-  }, [elementsDuJour, figurines, filtre, proche]);
+  }, [elementsDuJour, figurines, filtre, proche, avecCarteCreer, carteCreerToutesLes]);
   /** (le début des vidéos, juste au-dessus du filtre) */
   const debut = useRef<HTMLDivElement>(null);
   const choisir = (f: IdTheme | "tout") => {
@@ -861,7 +873,9 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
 
       {fil &&
         elements.map((x) =>
-          x.sorte === "figurine" ? (
+          x.sorte === "creer" ? (
+            <CarteCreerVideo key={`c:${x.n}`} moi={fil.moi.figurine} />
+          ) : x.sorte === "figurine" ? (
             <FigurineDansLeFil
               key={`f:${x.v.id}`}
               v={x.v}
@@ -1243,6 +1257,8 @@ function Carte({
   const [maReaction, setMaReaction] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [texte, setTexte] = useState("");
+  // (💬 « Un mot » de la colonne d'une vidéo de figurine : le champ de la salle, sous la vidéo)
+  const champMot = useRef<HTMLInputElement>(null);
   // (🪧 phase 1, P3 : l'accord se demande aussi avant de planter sa pancarte)
   const [accord, setAccord] = useState<false | "dire" | "planter">(false);
   // 🪧 (phase 1, P3) la pancarte plantée à la seconde : celle que j'écris (sa seconde, prise au toucher), celle qui est levée
@@ -2355,7 +2371,20 @@ function Carte({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="fv-vignette" src={fig ? fig.vignette : vignetteYouTube(c.id)} alt="" loading="lazy" draggable={false} />
         <ApercuVideo id={c.id} morceaux={morceaux} onMorceau={fig ? setMorceau : undefined} />
-        {fig && <SurLaFigurine c={c.id} v={fig} morceau={morceau} onEffacee={(id) => onEffacee?.(id)} />}
+        {fig && (
+          <SurLaFigurine
+            c={c.id}
+            v={fig}
+            morceau={morceau}
+            onEffacee={(id) => onEffacee?.(id)}
+            actions={{
+              reagir: () => void reagir(REACTIONS_FIL[0].cle),
+              ...(voitPancarte && !maPancarte ? { pancarte: ouvrirPlanter } : {}),
+              ...(voitMot ? { mot: () => champMot.current?.focus() } : {}),
+              ...(d?.camps ? { camp: () => setEcranCamps(true) } : {}),
+            }}
+          />
+        )}
         {/* (🏅 lot T4 de `choisir-ses-themes.md` : une vidéo d'une chaîne qu'il suit — son équipe, une idole) */}
         {c.raison.sorte === "chaine" && (
           <span className="fv-suivie" data-de-ma-chaine>
@@ -2756,7 +2785,7 @@ function Carte({
           void envoyer(false);
         }}
       >
-        <input type="text" value={texte} maxLength={90} placeholder={P.dis} aria-label={P.dis} onChange={(e) => setTexte(e.target.value)} data-dire />
+        <input ref={champMot} type="text" value={texte} maxLength={90} placeholder={P.dis} aria-label={P.dis} onChange={(e) => setTexte(e.target.value)} data-dire />
         <button type="submit" aria-label={P.envoyer} disabled={occupe || !texte.trim()}>
           ➤
         </button>

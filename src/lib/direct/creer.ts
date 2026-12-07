@@ -9,6 +9,7 @@
  *
  * Pur, partagé, essayé par `scripts/verifier-creer.mjs`.
  */
+import { refusDuMessage } from "./salons-ouverts";
 
 export type DestinationCreer = "figurines" | "bande" | "ailleurs";
 export const DESTINATIONS_CREER: readonly DestinationCreer[] = ["figurines", "bande", "ailleurs"];
@@ -46,3 +47,69 @@ export const PHRASES_CREER = {
   partie: (l: readonly DestinationCreer[]) => `✓ Elle est partie ${ouElleVa(l)}.`,
   partage: "Ma vidéo, avec ma figurine",
 } as const;
+
+/**
+ * 🪧 (lot R8, maquette validée le 7 décembre 2026, onglet #r8) Trois façons, sur le même format : on parle (la figurine
+ * parle pour soi), on écrit (elle tient une pancarte, sans micro), et des gags à toucher pendant qu'on filme. Le mode
+ * arrive par l'adresse (`?mode=pancarte`, `?gags=1`) : depuis la carte toutes les cinq vidéos, et depuis « Répondre ».
+ */
+export type ModeCreer = "parler" | "pancarte";
+export const MODES_CREER: readonly ModeCreer[] = ["parler", "pancarte"];
+export const modeCreer = (x: unknown): ModeCreer => (x === "pancarte" ? "pancarte" : "parler");
+
+/** La pancarte tenue dans la vidéo : courte, sur une ligne ou deux (le contrôle du texte, comme la pancarte de la salle). */
+export const PANCARTE_VIDEO = { signes: 70 } as const;
+
+/** Le texte d'une pancarte de vidéo, propre ; ou le refus (vide, trop long, une insulte) — relu comme la salle. */
+export function pancarteVideo(brut: unknown): { texte: string } | { refus: string } {
+  const texte = (typeof brut === "string" ? brut : "").replace(/\s+/g, " ").trim();
+  if (!texte) return { refus: "elle est vide" };
+  if ([...texte].length > PANCARTE_VIDEO.signes) return { refus: `${PANCARTE_VIDEO.signes} signes au plus` };
+  const r = refusDuMessage(texte);
+  return r ? { refus: r } : { texte };
+}
+/** Les pancartes d'une vidéo, au plus (on peut en changer pendant qu'on filme). */
+export const PANCARTES_PAR_VIDEO = 6;
+
+/** L'adresse de la caméra : une réponse, et la façon (parler, pancarte, avec les gags ouverts). */
+export function adresseCreer(o: { reponse?: string; mode?: ModeCreer; gags?: boolean } = {}): string {
+  const q = new URLSearchParams();
+  if (o.reponse) q.set("reponse", o.reponse);
+  if (o.mode === "pancarte") q.set("mode", "pancarte");
+  if (o.gags) q.set("gags", "1");
+  const s = q.toString();
+  return `/collection/creer-video${s ? `?${s}` : ""}`;
+}
+
+/** Répondre au même format : parler, la pancarte ou les gags (la colonne de la vidéo, lot R7 revu le 7 décembre 2026). */
+export const FACONS_REPONDRE = [
+  { cle: "parler", e: "🎤", nom: "Parler" },
+  { cle: "pancarte", e: "🪧", nom: "Pancarte" },
+  { cle: "gags", e: "🎭", nom: "Gags" },
+] as const;
+export const adresseRepondre = (id: string, f: (typeof FACONS_REPONDRE)[number]["cle"]) =>
+  adresseCreer({ reponse: id, mode: f === "pancarte" ? "pancarte" : "parler", gags: f === "gags" });
+
+export const PHRASES_R8 = {
+  modes: { parler: "🎤 Parler", pancarte: "🪧 Pancarte" } as Record<ModeCreer, string>,
+  sansVoix: "🔇 Sans ta voix : ta pancarte parle",
+  ecris: "Écris ta pancarte",
+  placePancarte: "Ce que tu as à dire…",
+  ok: "OK",
+  changer: "✎ Pancarte",
+  gags: "Gags",
+  tetes: "Ses têtes",
+  repondre: (prenom: string) => `Répondre à ${prenom}`,
+  repondreSous: "Sur le même format : ta réponse se met à la suite de sa vidéo",
+  colonne: { reagir: "Réagir", pancarte: "Pancarte", mot: "Un mot", camp: "Mon camp", repondre: "Répondre" },
+  carteTitre: "＋ Crée ta vidéo avec ta figurine",
+  carteSous: "Là où tu es : elle parle pour toi, tient ta pancarte, fait le clown",
+  passer: "Glisse pour passer",
+} as const;
+
+/**
+ * ＋ (lot R8) La carte « Crée ta vidéo avec ta figurine », dans le fil des vidéos du jour : toutes les cinq vidéos ; passée
+ * (vue sans être touchée) trois fois de suite, elle ne revient plus que toutes les dix. La touchée remet le compte à zéro.
+ */
+export const CARTE_CREER = { toutesLes: 5, toutesLesLentement: 10, passeesAvantLentement: 3, cle: "clikme-carte-creer" } as const;
+export const frequenceCarteCreer = (passees: number): number => (passees >= CARTE_CREER.passeesAvantLentement ? CARTE_CREER.toutesLesLentement : CARTE_CREER.toutesLes);
