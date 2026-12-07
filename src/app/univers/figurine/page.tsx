@@ -4,6 +4,7 @@
 import { redirect } from "next/navigation";
 import { universPermis } from "@/lib/direct/univers-pour-tous";
 import { versSaPiece } from "@/lib/direct/choisis-ta-piece-serveur";
+import { premiersPasPourTous } from "@/lib/direct/premiers-pas-serveur";
 import { NouvelleFigurine } from "./nouvelle-figurine";
 
 export const dynamic = "force-dynamic";
@@ -17,5 +18,6 @@ export default async function PageNouvelleFigurine({ searchParams }: { searchPar
   // (🏠 lot M3 : après « C'est moi ! », « Choisis ta pièce » — l'administrateur qui le demande, puis tout le monde ;
   // ➕ 21 novembre 2026 : arrivé par le lien WhatsApp d'une place libre, « 🎬 Rejoindre ta place » d'abord)
   const place = suite && /^\/univers\/salons\?chez=[A-Za-z0-9_-]{4,64}&place=[A-Za-z0-9_-]{12,32}$/.test(suite) ? suite : undefined;
-  return <NouvelleFigurine piece={await versSaPiece(piece)} place={place} />;
+  // (👣 les premiers pas, lot 2 : après « C'est moi ! », ses passions, plus le choix de sa pièce)
+  return <NouvelleFigurine piece={await versSaPiece(piece)} place={place} premiersPas={premiersPasPourTous()} />;
 }

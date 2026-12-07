@@ -165,6 +165,8 @@ jobs:
       # (`choisis-ta-piece.mjs`, `salon-bascule.mjs`)
       CLIKME_MA_MAISON: "0"
       CLIKME_SALON_DU_DUO: "0"
+      # (👣 les essais d'avant tournent freinés ; ceux des premiers pas l'allument eux-mêmes)
+      CLIKME_PREMIERS_PAS: "0"
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_ANON_KEY: faux
       SUPABASE_SERVICE_ROLE_KEY: faux
