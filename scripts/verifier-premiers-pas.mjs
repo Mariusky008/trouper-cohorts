@@ -86,5 +86,14 @@ ok(P.laPlusPleineDabord(ordre, new Map()).map((x) => x.id).join("") === "abcd", 
 ok(P.laPlusPleineDabord(ordre, new Map([["a", 3], ["d", 3]])).map((x) => x.id).join("") === "abcd", "à égalité, la première reste devant");
 ok(P.laPlusPleineDabord(ordre, new Map([["z", 9]])).length === 4, "une vidéo hors du fil ne compte pas");
 
+console.log("· ce qui s'ouvre, annoncé par sa figurine (lot 5)");
+const an = (e, vue) => P.annonceDuJour(e, vue, true)?.jour ?? null;
+ok(an({ jour: 1 }, 0) === null, "le premier jour : pas de bulle");
+ok(an({ jour: 2 }, 0) === 2 && an({ jour: 2 }, 2) === null, "le jour 2 : sa bulle, une seule fois");
+ok(an({ jour: 4 }, 0) === 3, "revenu au jour 4 sans avoir vu le 3 : la dernière, celles d'avant comptent comme vues");
+ok(an({ jour: 9 }, 3) === 7 && an({ jour: 9 }, 7) === null, "le jour 7 : « Mes camps »");
+ok(an({ jour: null }, 0) === null && P.annonceDuJour({ jour: 2 }, 0, false) === null, "ceux d'avant, ou l'interrupteur coupé : rien");
+ok(Object.values(P.ANNONCES_PREMIERS_PAS).every((x) => !/exemple/i.test(x.titre + x.texte)), "jamais le mot interdit à l'écran");
+
 console.log(echecs ? `\n${echecs} échec(s).` : "\nTout est bon.");
 process.exit(echecs ? 1 : 0);

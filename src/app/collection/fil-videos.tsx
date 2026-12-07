@@ -105,7 +105,7 @@ import { FicheHabitue, useFigurinesHabitues } from "./habitues";
 import { HABITUES } from "@/lib/direct/habitues-salle";
 const HABITUES_K = HABITUES.map((h) => h.k);
 import type { ExpressionVisage } from "@/lib/direct/visage-essai";
-import { useDebloque } from "./premiers-pas";
+import { useDebloque, AnnonceDuJour } from "./premiers-pas";
 import { CAMP_EN_PARTANT, CAMPS_REGLES, PHRASES_CAMPS, finDeLaVideo, type CampsVus } from "@/lib/direct/camps";
 import { PropositionDuel } from "./duel-eclair";
 import { EcranCamps } from "./ecran-camps";
@@ -785,6 +785,8 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
         <ReactionsDuMoment l={autour.reactions ?? []} onReagir={allerALaVideo} auFil={(id) => Boolean(fil?.cartes.some((c) => c.id === id))} />
       )}
       <div ref={debut} aria-hidden="true" />
+      {/* 🎉 (premiers pas, lot 5) sa figurine annonce ce qui s'ouvre aujourd'hui (jour 2, 3, 7) */}
+      {!ongletFigurines && fil && aSaFigurine && !proche && <AnnonceDuJour figurine={fil.moi.figurine} />}
       {filtresDuFil()}
       {/* ＋ (lot R7) la première fois, la bulle sous « ＋ Créer » */}
       {fil && fil.themes.length > 0 && !proche && aSaFigurine && voitCreer && <BulleCreer />}
