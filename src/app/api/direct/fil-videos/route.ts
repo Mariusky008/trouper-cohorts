@@ -8,6 +8,8 @@
 // POST { action: "dire", id, t, texte, accord }    → { ecrit } : un mot dans la discussion de la vidéo, à sa seconde.
 // 🪧 (phase 1, P3) POST { action: "planter", id, t, texte, accord } → { pancarte } ; { action: "pancarte-effacer", id } ;
 //    { action: "pancarte-signaler", id, q } → { cache } : la pancarte plantée à la seconde.
+// 📺 (lot R9) POST { action: "commenter", id, t, sorte: "pancarte" | "ecrit" | "voix", texte | son + duree, gags } →
+//    { commentaire } ; { action: "commentaire-effacer", id } ; { action: "commentaire-signaler", id, q } → { cache }.
 // ⚖️ (phase 1, P4) POST { action: "camp", id, camp: 1 | 2 } → { camps } : choisir son camp à la fin de la vidéo.
 // ⚔️ (phase 2, D1-D2) POST { action: "duel-adversaire", id, sauf? } → { adversaire? } ; { action: "duel-lancer", id, contre | ouvert,
 //    t? } → { duel } ; { action: "duel-jouer", id, duel, arme: "voix" | "pancarte" | "preuve", son + duree | texte | t } → { duel } ;
@@ -58,7 +60,7 @@ import { habitantOuPanne } from "@/lib/direct/habitant";
 import { autourDesVideos, humeursDuJourDeMesProches } from "@/lib/direct/fil-decouvrir-serveur";
 import { chrono } from "@/lib/direct/lenteur-serveur";
 import { mesDuelsEnCours } from "@/lib/direct/mes-duels-serveur";
-import { campAuFil, duelAuFil, mesEpisodesDuFil, detailsDeLaVideo, direAuFil, pancarteAuFil, filDUnProche, mesProchesQuiOntAime, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, filDuVisiteur, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle, vivanteDansLaSalle } from "@/lib/direct/fil-videos-serveur";
+import { campAuFil, commentaireAuFil, duelAuFil, mesEpisodesDuFil, detailsDeLaVideo, direAuFil, pancarteAuFil, filDUnProche, mesProchesQuiOntAime, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, filDuVisiteur, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle, vivanteDansLaSalle } from "@/lib/direct/fil-videos-serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -123,6 +125,9 @@ export async function POST(request: Request) {
   if (p.action === "reagir") return rendre(await reagirAuFil(supabase, moi, p));
   if (p.action === "dire") return rendre((await direAuFil(supabase, moi, p)) as Reponse);
   if (p.action === "planter") return rendre((await pancarteAuFil(supabase, moi, "planter", p)) as Reponse);
+  if (p.action === "commenter") return rendre((await commentaireAuFil(supabase, moi, "commenter", p)) as Reponse);
+  if (p.action === "commentaire-effacer") return rendre((await commentaireAuFil(supabase, moi, "effacer", p)) as Reponse);
+  if (p.action === "commentaire-signaler") return rendre((await commentaireAuFil(supabase, moi, "signaler", p)) as Reponse);
   if (p.action === "pancarte-effacer") return rendre((await pancarteAuFil(supabase, moi, "effacer", p)) as Reponse);
   if (p.action === "pancarte-signaler") return rendre((await pancarteAuFil(supabase, moi, "signaler", p)) as Reponse);
   if (p.action === "camp") return rendre((await campAuFil(supabase, moi, p)) as Reponse);

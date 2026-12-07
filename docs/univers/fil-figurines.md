@@ -48,6 +48,8 @@ retenues avec la validation.
 | F2b | La salle d'une vidéo de figurine (réactions à la seconde, présence, mots, pancartes, camps) | fait (section 7 bis) |
 | F3 | Répondre en vidéo, la conversation à la suite, la notification | fait (section 6) |
 | F4 | Les vidéos de figurines glissées dans le fil principal | fait (section 7) |
+| R8 | Parler, la pancarte, les gags ; la carte toutes les cinq vidéos ; la colonne de réponses | fait (section 7 ter) |
+| R9 | Commenter un moment d'une vidéo du jour ; « ＋ Créer » à deux choix | fait (section 7 quater) |
 
 ## 4. Le lot F1 : publier sa vidéo
 
@@ -130,6 +132,53 @@ Demandé le 3 décembre 2026 (« oui » du propriétaire, après son essai de «
 - **Sur la vidéo** (`SurLaFigurine`) : les petits traits des morceaux, « ↩ Léa, en réponse à Inès », « ↓ 2 réponses en
   vidéo » / « ↑ Depuis le début », « ↩ Répondre », « 🗑 Effacer » pour la sienne.
 - **Les camps d'une figurine** : « Tu es d'accord ? » 👍 D'accord / 🙅 Pas d'accord (`CAMPS_FIGURINE`, écrits par nous).
+
+## 7 ter. Parler, la pancarte, les gags (lot R8) et la colonne de réponses (R7 revu)
+
+Demandé le 7 décembre 2026 ; maquette validée (« ok on code cette section Créer ») :
+https://claude.ai/artifact/SNsVfsb5xFXwCPd457v7cT, onglets #r7 (la fin, « Ça réagit ») et #r8.
+
+- **Trois façons sur le même format** (vidéo verticale, une minute au plus, la caméra de derrière, sa figurine au milieu) :
+  « 🎤 Parler » (comme avant) et « 🪧 Pancarte », deux onglets au-dessus du bouton rouge (`MODES_CREER`, `lib/direct/creer.ts`).
+  En pancarte, il écrit (70 signes au plus, relue comme la pancarte de la salle : `pancarteVideo`), sa figurine la tient
+  au-dessus de sa tête, et **sa voix est coupée** (ni la sienne ni celle des gens autour ; sa bouche reste fermée). « ✎ Pancarte »
+  en change, même en filmant ; le serveur relit les pancartes filmées à la publication (`pancartes`, `publierVideoFigurine`).
+- **Les gags** (`lib/direct/gags.ts`) : un seul bouton de plus, « 🎭 Gags », sous les cinq têtes ; il ouvre un tiroir de 40 gags
+  en quatre rayons (Gestes, Effets, Sons, Accessoires) qu'on touche pendant qu'on filme, et qu'on cumule. Ils sont dessinés sur
+  la toile (`essai-video/gags-toile.ts`), donc enregistrés dans la vidéo. Les sons sont des bruitages fabriqués sur le téléphone
+  avec des notes et du bruit (Web Audio), jamais une voix ; ils sont mêlés au son enregistré (`MediaStreamAudioDestinationNode`)
+  et s'entendent en filmant. « Ralenti » de la maquette est devenu « 📽️ Vieux film » (on ne peut pas ralentir la caméra en direct).
+- **La carte toutes les cinq vidéos** du fil (`CarteCreerVideo`, `CARTE_CREER`) : « ＋ Crée ta vidéo avec ta figurine », et
+  🎤 Parler, 🪧 Pancarte, 🎭 Gags, qui ouvrent la caméra dans ce mode (`?mode=pancarte`, `?gags=1`). Seulement sur « Tout »,
+  avec sa figurine, quand « ＋ Créer » est ouvert (premiers pas : jour 3). Vue puis passée sans être touchée trois fois de
+  suite : toutes les dix vidéos ; touchée : le compte repart à zéro (sur le téléphone).
+- **Sur la vidéo d'une figurine, la colonne de la maquette** (`SurLaFigurine`, `ActionsSurLaFigurine`) : 😂 Réagir, 🪧 Pancarte,
+  💬 Un mot, ⚔️ Mon camp, ↩ Répondre. Les quatre premières ouvrent ce que la salle a déjà, chacune seulement quand elle est
+  ouverte ; « Répondre » propose le même format : parler, pancarte ou gags (`FACONS_REPONDRE`, `adresseRepondre`).
+- Les essais : `scripts/verifier-creer.mjs`, `scripts/verifier-gags.mjs`.
+
+## 7 quater. Commenter un moment d'une vidéo du jour (lot R9)
+
+Décidé le 7 décembre 2026 (maquette https://claude.ai/artifact/SNsVfsb5xFXwCPd457v7cT#r9). Le propriétaire : « choisir une
+vidéo parmi celles du jour et choisir le moment qu'on veut commenter ; au moment où l'on veut commenter on appuie sur
+commenter (pancarte, voix ou écrit), la vidéo se met en pause et on apparaît sur la vidéo avec ce qu'on a à dire ».
+
+- **« ＋ Créer » ouvre deux choix** : 🎥 Ma vidéo (le studio, section 7 ter) et 📺 Commenter une vidéo du jour
+  (`/collection/commenter`). Chaque carte d'une vidéo du jour a aussi son « ⏱ » (`?video=<id>` : la vidéo déjà choisie).
+- **La page** (`src/app/collection/commenter/`) : choisir la vidéo (celles de son fil, sans les vidéos de figurines) ; la
+  vidéo joue en petit, la frise dessous (les repères et la courbe de la salle), un curseur pour la seconde ; « 💬 Commenter
+  ce moment » arrête la vidéo ; 🪧 pancarte (70 signes), ✍️ écrit (140) ou 🎤 sa voix (30 s, `VoixDuel`), et jusqu'à
+  5 gags du tiroir de R8 ; « ▶ Voir l'aperçu » rejoue les deux secondes d'avant et montre ce que les autres verront.
+- **La vidéo YouTube n'est jamais copiée** : on garde sa figurine, ce qu'elle dit, ses gags et la seconde
+  (`decouvrir/commentaires/<maison>/<vidéo>/<qui>.json`, la voix à côté ; `lib/direct/commentaires-serveur.ts`). Un
+  commentaire par personne et par vidéo ; on l'efface pour en faire un autre. La voix est relue par sa transcription
+  (comme celle d'un duel) ; trois signalements et il ne passe plus.
+- **À la lecture** (la carte du fil, `fil-videos.tsx`) : à sa seconde, la vidéo s'arrête (`pauserPourCommentaire`), sa
+  figurine surgit au milieu avec sa pancarte, sa bulle ou sa voix, ses gags autour, leurs bruitages (jamais une voix), puis
+  la vidéo reprend (4,5 s, ou le temps de la voix ; `commentaire-moment.tsx`). Effacer le sien, signaler celui d'un autre.
+- Les premiers pas : comme « ＋ Créer », au jour 3 (`useDebloque("creer")`).
+- Pas encore : les commentaires d'un moment dans l'onglet Figurines.
+- Vérifié sans téléphone : `scripts/verifier-commentaires.mjs`.
 
 ## 8. Ce qui coûte
 

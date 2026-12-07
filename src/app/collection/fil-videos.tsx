@@ -30,15 +30,17 @@
  * - en haut, la surprise d'une visite et « Quoi de neuf ? » (`quoi-de-neuf.tsx`), au-dessus du filtre ;
  * - entre les vidéos (« Tout » seulement), les séances de ses proches et un rendez-vous de Mes groupes (`filAvecAutour`).
  */
-import { ADRESSE_CREER_VIDEO, BulleCreer, FigurineDansLeFil, FinDesFigurines, STYLES_FIL_FIGURINES, SurLaFigurine, carteDeFigurine, chargerVideosFigurines, morceauxDeLaCarte, salleDeLaVideoFigurine } from "./fil-figurines";
-import { CLES_CREER } from "@/lib/direct/creer";
+import { ADRESSE_CREER_VIDEO, BulleCreer, CarteCreerVideo, FigurineDansLeFil, FinDesFigurines, STYLES_FIL_FIGURINES, SurLaFigurine, carteDeFigurine, chargerVideosFigurines, morceauxDeLaCarte, salleDeLaVideoFigurine } from "./fil-figurines";
+import { CARTE_CREER, CLES_CREER, frequenceCarteCreer } from "@/lib/direct/creer";
 import { VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
 import type { VideoFigurine } from "@/lib/direct/videos-figurines";
 import { useRetourFerme } from "./retour";
 import { RELIRE_BRANCHE_MS, useCanalDirect } from "./canal-direct";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ApercuVideo, basculerPauseDeLApercu, secondeDeLApercu, allerALaSecondeDeLApercu, useApercuEnPause } from "./apercu-video";
+import { ApercuVideo, basculerPauseDeLApercu, secondeDeLApercu, allerALaSecondeDeLApercu, useApercuEnPause, pauserPourCommentaire, reprendreApresCommentaire } from "./apercu-video";
+import { CommentaireSurLaVideo, STYLES_COMMENTAIRE } from "./commentaire-moment";
+import { PHRASES_COMMENTAIRE, adresseCommenter, type CommentaireVu } from "@/lib/direct/commentaires";
 import { CarteDuJeu, FeuilleAccord, FeuilleDefi, PancarteDeJeu, voteAffiche } from "@/app/univers/salons/jeux";
 import { PHRASES_JEUX as PJ, etapeDuJeu, type JeuVu } from "@/lib/direct/jeux-salon";
 import type { PresentSalon } from "@/lib/direct/salons-ouverts";
@@ -187,6 +189,8 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   const voitQuoiDeNeuf = useDebloque("quoiDeNeuf");
   // (« ＋ Créer » et 🎭 Figurines au jour 3)
   const voitCreer = useDebloque("creer");
+  // ＋ (lot R9) « ＋ Créer » : deux choix — 🎥 ma vidéo, 📺 commenter une vidéo du jour
+  const [choixCreer, setChoixCreer] = useState(false);
   const voitFigurines = useDebloque("figurines");
   const [etat, setEtat] = useState<Etat>(null);
   const [version, setVersion] = useState(0);
@@ -636,18 +640,30 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   const elementsDuJour = useMemo<ElementDuFil[]>(() => (filtre === "tout" && fil ? filAvecAutour(cartes, autour?.seances ?? [], autour?.rdv ?? null, autour?.debats ?? []) : cartes.map((c) => ({ sorte: "video", c }))), [cartes, autour, filtre, fil]);
   // 🎭 (lot F4 du fil des figurines) au début, tant que l'onglet a peu de vidéos, une vidéo de figurine toutes les trois
   // vidéos du jour (sa vignette seulement : rien ne se télécharge avant d'ouvrir l'onglet)
-  const elements = useMemo<(ElementDuFil | { sorte: "figurine"; v: VideoFigurine })[]>(() => {
+  // ＋ (lot R8) et, toutes les cinq vidéos (dix si on la passe sans cesse), la carte « Crée ta vidéo avec ta figurine »
+  const [carteCreerToutesLes] = useState<number>(() => {
+    try {
+      return frequenceCarteCreer(Number(typeof window === "undefined" ? 0 : (window.localStorage.getItem(CARTE_CREER.cle) ?? 0)) || 0);
+    } catch {
+      return CARTE_CREER.toutesLes;
+    }
+  });
+  const avecCarteCreer = filtre === "tout" && !proche && Boolean(fil?.moi.figurine) && voitCreer;
+  const elements = useMemo<(ElementDuFil | { sorte: "figurine"; v: VideoFigurine } | { sorte: "creer"; n: number })[]>(() => {
     const l = filtre === "tout" && !proche && figurines && figurines.length < VIDEOS_FIGURINES.glisseesJusqua ? figurines : [];
-    if (!l.length) return elementsDuJour;
-    const out: (ElementDuFil | { sorte: "figurine"; v: VideoFigurine })[] = [];
+    if (!l.length && !avecCarteCreer) return elementsDuJour;
+    const out: (ElementDuFil | { sorte: "figurine"; v: VideoFigurine } | { sorte: "creer"; n: number })[] = [];
     let n = 0;
     let k = 0;
     for (const x of elementsDuJour) {
       out.push(x);
-      if (x.sorte === "video" && ++n % VIDEOS_FIGURINES.glisseeToutesLes === 0 && k < l.length) out.push({ sorte: "figurine", v: l[k++] });
+      if (x.sorte !== "video") continue;
+      n++;
+      if (l.length && n % VIDEOS_FIGURINES.glisseeToutesLes === 0 && k < l.length) out.push({ sorte: "figurine", v: l[k++] });
+      if (avecCarteCreer && n % carteCreerToutesLes === 0) out.push({ sorte: "creer", n });
     }
     return out;
-  }, [elementsDuJour, figurines, filtre, proche]);
+  }, [elementsDuJour, figurines, filtre, proche, avecCarteCreer, carteCreerToutesLes]);
   /** (le début des vidéos, juste au-dessus du filtre) */
   const debut = useRef<HTMLDivElement>(null);
   const choisir = (f: IdTheme | "tout") => {
@@ -713,15 +729,22 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
           {/* 🎭 (lot F2 du fil des figurines) « ＋ Créer » (sa figurine d'abord), et « Figurines » à côté de « Tout »
               (seulement s'il y a des vidéos : jamais d'onglet vide) */}
           {!proche && aSaFigurine && voitCreer && (
-            <a className="fv-creer" href={ADRESSE_CREER_VIDEO} data-creer-video onClick={() => {
+            <button
+              type="button"
+              className="fv-creer"
+              data-creer-video
+              aria-expanded={choixCreer}
+              onClick={() => {
+                setChoixCreer((x) => !x);
                 try {
                   window.localStorage.setItem(CLES_CREER.bulle, "1");
                 } catch {
                   /* rien */
                 }
-              }}>
+              }}
+            >
               ＋ Créer
-            </a>
+            </button>
           )}
           {(["tout", ...fil.themes] as const).flatMap((k) => {
             const t = k === "tout" ? null : themeDe(k);
@@ -788,6 +811,18 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       {/* 🎉 (premiers pas, lot 5) sa figurine annonce ce qui s'ouvre aujourd'hui (jour 2, 3, 7) */}
       {!ongletFigurines && fil && aSaFigurine && !proche && <AnnonceDuJour figurine={fil.moi.figurine} />}
       {filtresDuFil()}
+      {choixCreer && (
+        <div className="fv-choix-creer" role="menu" data-choix-creer>
+          <a role="menuitem" href={ADRESSE_CREER_VIDEO} data-choix-creer-video>
+            <b>{PHRASES_COMMENTAIRE.choixVideo}</b>
+            <small>{PHRASES_COMMENTAIRE.choixVideoSous}</small>
+          </a>
+          <a role="menuitem" href={adresseCommenter()} data-choix-creer-commenter>
+            <b>{PHRASES_COMMENTAIRE.choixCommenter}</b>
+            <small>{PHRASES_COMMENTAIRE.choixCommenterSous}</small>
+          </a>
+        </div>
+      )}
       {/* ＋ (lot R7) la première fois, la bulle sous « ＋ Créer » */}
       {fil && fil.themes.length > 0 && !proche && aSaFigurine && voitCreer && <BulleCreer />}
       {/* 🛋️ (lot F2b) l'onglet Figurines : chaque conversation est une carte du fil, avec toute sa salle */}
@@ -861,7 +896,9 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
 
       {fil &&
         elements.map((x) =>
-          x.sorte === "figurine" ? (
+          x.sorte === "creer" ? (
+            <CarteCreerVideo key={`c:${x.n}`} moi={fil.moi.figurine} />
+          ) : x.sorte === "figurine" ? (
             <FigurineDansLeFil
               key={`f:${x.v.id}`}
               v={x.v}
@@ -1243,12 +1280,18 @@ function Carte({
   const [maReaction, setMaReaction] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [texte, setTexte] = useState("");
+  // (💬 « Un mot » de la colonne d'une vidéo de figurine : le champ de la salle, sous la vidéo)
+  const champMot = useRef<HTMLInputElement>(null);
   // (🪧 phase 1, P3 : l'accord se demande aussi avant de planter sa pancarte)
   const [accord, setAccord] = useState<false | "dire" | "planter">(false);
   // 🪧 (phase 1, P3) la pancarte plantée à la seconde : celle que j'écris (sa seconde, prise au toucher), celle qui est levée
   const [planter, setPlanter] = useState<{ t: number } | null>(null);
   const [textePancarte, setTextePancarte] = useState("");
   const [levee, setLevee] = useState<(PancarteVue & { k: number }) | null>(null);
+  // 📺 (lot R9) un moment commenté : à sa seconde, la vidéo s'arrête et sa figurine surgit dessus
+  const [commente, setCommente] = useState<(CommentaireVu & { k: number }) | null>(null);
+  const commenteRef = useRef(false);
+  const voitCreerIci = useDebloque("creer");
   // ⚖️ (phase 1, P4) l'écran des camps : il arrive tout seul à la fin de la vidéo (une fois), ou d'un toucher sur le ⚡
   const [ecranCamps, setEcranCamps] = useState(false);
   const campsMontres = useRef(false);
@@ -1731,6 +1774,16 @@ function Carte({
           setParoles((y) => ({ ...y, [qui]: m.texte }));
           window.setTimeout(() => setParoles((y) => (y[qui] === m.texte ? Object.fromEntries(Object.entries(y).filter(([k]) => k !== qui)) : y)), 3500);
         }
+      // (📺 lot R9 : un moment commenté à cette seconde — la vidéo s'arrête, sa figurine surgit, puis la vidéo reprend)
+      if (!commenteRef.current)
+        for (const cm of x.commentaires ?? [])
+          if (cm.t > avant && cm.t <= t && !ditsALInstant.current.has(`commentaire:${cm.q}`)) {
+            ditsALInstant.current.add(`commentaire:${cm.q}`);
+            if (!pauserPourCommentaire(c.id)) break;
+            commenteRef.current = true;
+            setCommente({ ...cm, k: Date.now() });
+            break;
+          }
       // (🪧 phase 1, P3 : une pancarte plantée à cette seconde se lève ; 🗂️ et sa cartouche passe dans la salle)
       for (const pc of x.pancartes ?? [])
         if (pc.t > avant && pc.t <= t && !ditsALInstant.current.has(`pancarte:${pc.q}`)) {
@@ -1941,6 +1994,17 @@ function Carte({
     if (!r.ok || !cv) return setNote(r.j.error ?? P.panne);
     marquerDedans(c.id);
     majDetails(c.id, (x) => ({ ...x, camps: cv }));
+  };
+  const finCommentaire = useCallback(() => {
+    commenteRef.current = false;
+    setCommente(null);
+    reprendreApresCommentaire(c.id);
+  }, [c.id]);
+  const enleverCommentaire = async (x: CommentaireVu) => {
+    finCommentaire();
+    majDetails(c.id, (y) => ({ ...y, commentaires: (y.commentaires ?? []).filter((z) => z.q !== x.q) }));
+    const r = await appeler(ROUTE, x.moi ? { action: "commentaire-effacer", id: c.id } : { action: "commentaire-signaler", id: c.id, q: x.q });
+    setNote(r.ok ? (x.moi ? PHRASES_COMMENTAIRE.efface : PHRASES_COMMENTAIRE.signale) : (r.j.error ?? P.panne));
   };
   const enleverPancarte = async (x: PancarteVue) => {
     setLevee(null);
@@ -2355,7 +2419,20 @@ function Carte({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="fv-vignette" src={fig ? fig.vignette : vignetteYouTube(c.id)} alt="" loading="lazy" draggable={false} />
         <ApercuVideo id={c.id} morceaux={morceaux} onMorceau={fig ? setMorceau : undefined} />
-        {fig && <SurLaFigurine c={c.id} v={fig} morceau={morceau} onEffacee={(id) => onEffacee?.(id)} />}
+        {fig && (
+          <SurLaFigurine
+            c={c.id}
+            v={fig}
+            morceau={morceau}
+            onEffacee={(id) => onEffacee?.(id)}
+            actions={{
+              reagir: () => void reagir(REACTIONS_FIL[0].cle),
+              ...(voitPancarte && !maPancarte ? { pancarte: ouvrirPlanter } : {}),
+              ...(voitMot ? { mot: () => champMot.current?.focus() } : {}),
+              ...(d?.camps ? { camp: () => setEcranCamps(true) } : {}),
+            }}
+          />
+        )}
         {/* (🏅 lot T4 de `choisir-ses-themes.md` : une vidéo d'une chaîne qu'il suit — son équipe, une idole) */}
         {c.raison.sorte === "chaine" && (
           <span className="fv-suivie" data-de-ma-chaine>
@@ -2402,6 +2479,15 @@ function Carte({
                 : undefined
             }
             onFermer={() => setEcranCamps(false)}
+          />
+        )}
+        {commente && (
+          <CommentaireSurLaVideo
+            key={commente.k}
+            c={commente}
+            onFin={finCommentaire}
+            onEffacer={!invite && commente.moi ? () => void enleverCommentaire(commente) : undefined}
+            onSignaler={!invite && !commente.moi ? () => void enleverCommentaire(commente) : undefined}
           />
         )}
         {levee && (
@@ -2694,6 +2780,12 @@ function Carte({
             <i aria-hidden="true">🪧</i>
           </button>
         )}
+        {/* 📺 (lot R9) commenter un moment de cette vidéo avec sa figurine */}
+        {!fig && !invite && moi && voitCreerIci && (
+          <a className="fv-com fv-commenter" href={adresseCommenter(c.id)} data-commenter-carte={c.id} aria-label={PHRASES_COMMENTAIRE.surLaCarteAria}>
+            ⏱
+          </a>
+        )}
         {voitDiscussion && (
         <a
           className="fv-com"
@@ -2756,7 +2848,7 @@ function Carte({
           void envoyer(false);
         }}
       >
-        <input type="text" value={texte} maxLength={90} placeholder={P.dis} aria-label={P.dis} onChange={(e) => setTexte(e.target.value)} data-dire />
+        <input ref={champMot} type="text" value={texte} maxLength={90} placeholder={P.dis} aria-label={P.dis} onChange={(e) => setTexte(e.target.value)} data-dire />
         <button type="submit" aria-label={P.envoyer} disabled={occupe || !texte.trim()}>
           ➤
         </button>
@@ -3810,7 +3902,11 @@ function Tete({ src, prenom }: { src: string | null; prenom: string }) {
   );
 }
 
-export const STYLES_FIL_VIDEOS = STYLES_FIL_FIGURINES + `
+export const STYLES_FIL_VIDEOS = STYLES_FIL_FIGURINES + STYLES_COMMENTAIRE + `
+.fv-choix-creer{display:grid;gap:8px;margin:0 12px 10px;padding:10px;border-radius:18px;background:#24180f;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.fv-choix-creer a{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:#2f2117;color:#FFF4E6;text-decoration:none}
+.fv-choix-creer b{font-size:15px}
+.fv-choix-creer small{font-size:12px;opacity:.75}
 .fv-fiche-duel{display:block;width:100%;min-height:46px;margin:8px 0 2px;border:0;border-radius:14px;background:linear-gradient(135deg,#FF2E9A,#FF7A59);color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
 .fv-fiche-duel:disabled{opacity:.6}
 /* ⚖️ (4 décembre 2026) le camp demandé en partant : une petite carte au-dessus du menu */

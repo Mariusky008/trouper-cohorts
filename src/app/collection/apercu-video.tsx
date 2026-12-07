@@ -236,6 +236,34 @@ export function basculerPauseDeLApercu(id: string): "pause" | "lecture" | "son" 
   prevenir();
   return "pause";
 }
+/**
+ * 📺 (lot R9) Un moment commenté : la vidéo qui joue s'arrête (comme d'un toucher, sans toucher au son), puis reprend.
+ * Rend `false` si cette vidéo ne joue pas.
+ */
+export function pauserPourCommentaire(id: string): boolean {
+  const a = lecteurActif;
+  if (!a || a.id !== id) return false;
+  pauseVoulue = a.lecteur;
+  try {
+    a.lecteur.pauseVideo?.();
+  } catch {
+    /* (rien) */
+  }
+  prevenir();
+  return true;
+}
+export function reprendreApresCommentaire(id: string): boolean {
+  const a = lecteurActif;
+  if (!a || a.id !== id || pauseVoulue !== a.lecteur) return false;
+  pauseVoulue = null;
+  try {
+    a.lecteur.playVideo?.();
+  } catch {
+    /* (rien) */
+  }
+  prevenir();
+  return true;
+}
 /** ⏸ Cette vidéo est-elle en pause (d'un toucher) ? Se met à jour tout seul. */
 export function useApercuEnPause(id: string): boolean {
   return useSyncExternalStore(sAbonner, () => enPause(id), () => false);

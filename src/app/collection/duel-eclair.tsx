@@ -271,7 +271,7 @@ export function VoixDuel({ pret, onPret }: { pret: VoixPrete | null; onPret: (v:
   );
 }
 
-const STYLES_DUEL = `
+export const STYLES_DUEL = `
 .de-du-camp{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:420px}
 .de-en-cours{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.08);font-size:13px}
 .de-en-cours-qui{display:inline-flex;align-items:center;gap:4px}

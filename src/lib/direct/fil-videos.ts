@@ -20,6 +20,7 @@ import type { VideoFigurine } from "./videos-figurines";
 import type { DuelVu } from "./duel-eclair";
 import type { Frise } from "./frise";
 import type { PancarteVue } from "./pancarte";
+import type { CommentaireVu } from "./commentaires";
 import type { CampsVus } from "./camps";
 import { THEMES_DECOUVRIR, themeDe, type IdTheme } from "./decouvrir";
 import type { JeuVu } from "./jeux-salon";
@@ -92,6 +93,8 @@ export type DetailsVideo = {
   frise?: Frise;
   /** 🪧 (phase 1, P3) les pancartes plantées à leur seconde (la mienne comprise) */
   pancartes?: PancarteVue[];
+  /** 📺 (lot R9) les moments commentés : à leur seconde, la vidéo s'arrête et leur figurine surgit (le mien compris) */
+  commentaires?: CommentaireVu[];
   /** ⚖️ (phase 1, P4) les camps de son thème (s'il en a), en têtes ; le mien */
   camps?: CampsVus;
   /** ⚔️ (phase 2, D1-D2) les duels éclair sur cette vidéo */
