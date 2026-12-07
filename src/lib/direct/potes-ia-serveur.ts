@@ -225,3 +225,38 @@ export async function avisDEssai(supabase: Supabase, p: Record<string, unknown>)
   await Promise.all([ecrireJson(supabase, CHEMIN_AVIS, suite), ecrireJson(supabase, cheminTour(tour), { ...t, avis: choix })]);
   return { reveles, decompte: { haiku: suite.haiku, gpt: suite.gpt, egal: suite.egal } };
 }
+
+// ─── les fiches de la nuit (lot P2) ───────────────────────────────────────────────────────────────
+
+/**
+ * 🌙 Après la sélection de la nuit : la fiche de chaque vidéo du jour qui n'en a pas (les adultes et les 15-17 ans), huit à
+ * la fois, jusqu'à `fin`. Une vidéo que Gemini ne sait pas lire est notée et laissée (les potes n'en parleront pas).
+ */
+export async function fichesDeLaNuit(supabase: Supabase, o: { jour?: string; fin: number; parTour?: number }): Promise<{ faites: number; deja: number; echecs: number; restent: number }> {
+  const jour = o.jour ?? jourParis();
+  const themes = await selectionsDuJour(supabase, jour);
+  const vues = new Set<string>();
+  const videos: { id: string; titre: string; chaine?: string; duree: number }[] = [];
+  for (const t of themes) {
+    for (const v of [...(t.adultes?.videos ?? []), ...(t.jeunes?.videos ?? [])]) {
+      if (vues.has(v.id) || !ID_YOUTUBE.test(v.id)) continue;
+      vues.add(v.id);
+      videos.push({ id: v.id, titre: s(v.titre), chaine: s(v.chaine), duree: Number(v.duree) || 0 });
+    }
+  }
+  const aFaire: typeof videos = [];
+  let deja = 0;
+  for (const v of videos) (await lireFiche(supabase, v.id)) ? deja++ : aFaire.push(v);
+  let faites = 0;
+  let echecs = 0;
+  const parTour = o.parTour ?? 8;
+  let i = 0;
+  // (un tour de huit dure une minute environ : on n'en commence pas un sans deux minutes devant soi)
+  while (i < aFaire.length && Date.now() + 120_000 < o.fin) {
+    const lot = aFaire.slice(i, i + parTour);
+    i += lot.length;
+    const r = await Promise.all(lot.map((v) => ficheDeLaVideo(supabase, v).catch(() => ({ erreur: "plantée" }) as { fiche?: FicheVideo; erreur?: string })));
+    for (const x of r) x.fiche ? faites++ : echecs++;
+  }
+  return { faites, deja, echecs, restent: aFaire.length - i };
+}

@@ -319,3 +319,72 @@ export type ReponseEssai = { texte: string | null; ms: number; erreur?: string }
 export type TourEssai = { tour: string; pote: ClePoteIA; A: ReponseEssai; B: ReponseEssai };
 export type DecompteEssai = { haiku: number; gpt: number; egal: number };
 export type VideoEssai = { id: string; titre: string; chaine: string; duree: number; theme: string; fiche: FicheVideo | null };
+
+// ─── la bande des potes IA (lot P2) ───────────────────────────────────────────────────────────────
+
+/** 🗣️ Bavards (un ou deux répondent), 🤫 Discrets (un seul, par défaut), ⏸️ En pause (personne). */
+export type ReglagePotes = "bavards" | "discrets" | "pause";
+export const REGLAGES_POTES: readonly { k: ReglagePotes; nom: string }[] = [
+  { k: "bavards", nom: "🗣️ Bavards" },
+  { k: "discrets", nom: "🤫 Discrets" },
+  { k: "pause", nom: "⏸️ En pause" },
+];
+export const reglageValide = (x: unknown): ReglagePotes | null => (x === "bavards" || x === "discrets" || x === "pause" ? x : null);
+
+/** Un message de la bande des potes IA : de moi, ou d'un pote (`k`) ; `instants` : les ▶ vérifiés contre la fiche. */
+export type MessagePoteIA = { id: string; de: "moi" | ClePoteIA; texte: string; le: number; instants?: number[]; video?: string };
+
+/** La vidéo dont la bande parle (la télé du salon). */
+export type VideoBandeIA = { id: string; titre: string; theme?: string; fiche: boolean };
+
+export type VueBandeIA = {
+  /** pas encore répondu à « 4 potes IA pour démarrer » : null */
+  choix: "oui" | "non" | null;
+  reglage: ReglagePotes;
+  /** les potes encore là (ceux qu'on a retirés n'y sont plus) */
+  potes: ClePoteIA[];
+  messages: MessagePoteIA[];
+  video: VideoBandeIA | null;
+  /** le plafond du jour est atteint */
+  repos: boolean;
+  jeunes: boolean;
+  /** sa vraie bande est formée : les potes IA laissent la place */
+  vraieBande: boolean;
+  passions: string[];
+  /** ma figurine (l'image des salles), pour le salon */
+  figurine: string | null;
+};
+
+/** Qui répond, selon le réglage : personne en pause ; un seul si discrets (sauf ceux qu'on nomme) ; sinon `quiRepond`. */
+export function quiRepondSelon(reglage: ReglagePotes, texte: string, dernier: ClePoteIA | null, hasard: number, potes: readonly PoteIA[]): PoteIA[] {
+  if (reglage === "pause") return [];
+  const r = quiRepond(texte, dernier, hasard, potes);
+  if (reglage === "bavards") return r;
+  // (discrets : un seul, sauf si l'on en nomme deux)
+  const nommes = potes.filter((p) => new RegExp(`(^|[^\\p{L}])${p.prenom.toLowerCase()}([^\\p{L}]|$)`, "u").test(texte.toLowerCase()));
+  return r.slice(0, nommes.length >= 2 ? 2 : 1);
+}
+
+/** Ce que les messages de la bande deviennent pour le modèle. */
+export const versConversation = (messages: readonly MessagePoteIA[]): MessageConversation[] => messages.map((m) => ({ qui: m.de, texte: m.texte }));
+
+export const PHRASES_BANDE_IA = {
+  titreFeuille: "4 potes IA pour démarrer",
+  feuille1: (passions: string) => `Ce sont des IA de ClikMe. Elles ont vu les vidéos du jour et adorent ${passions || "tes passions"}, comme toi.`,
+  feuille2: "Chaque vrai pote qui chauffe avec toi prend une de leurs places.",
+  oui: "💬 Dire bonjour à ma bande",
+  non: "Sans potes IA, merci",
+  carte: "🔥 Ta bande",
+  vide: "Dis bonjour, ils t’attendent 👋",
+  ecrire: "Écris à ta bande…",
+  rapides: ["🔥 Énorme", "🥱 Surcoté", "😂", "T’en penses quoi ?"] as const,
+  sait: "Je connais les vidéos du jour et ce qui se dit dans ta bande. Pas ta vie.",
+  jamais: "Je ne vote jamais à 21 h, je ne compte dans aucune réaction, je ne parle jamais à la place de quelqu’un.",
+  place: "Je laisse ma place dès qu’un vrai pote arrive.",
+  reglages: "🤖 Mes potes IA",
+  retirer: (prenom: string) => `Retirer ${prenom}`,
+  signaler: "🚩 Signaler",
+  signale: "Merci. Cette réponse est retirée, on va la relire.",
+  remettre: "Reprendre mes potes IA",
+  sansVideo: "Pas encore de vidéo du jour pour tes passions : ils parlent de tes passions en général.",
+} as const;
