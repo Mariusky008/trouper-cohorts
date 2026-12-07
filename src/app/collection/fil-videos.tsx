@@ -95,7 +95,7 @@ import {
 } from "@/lib/direct/fil-videos";
 import { MOTIFS_SIGNALEMENT, PHRASES_SALONS as PS } from "@/lib/direct/salons-ouverts";
 import { PHRASES_BONJOUR } from "@/lib/direct/bonjour";
-import { FRISE, PHRASES_FRISE, type Frise } from "@/lib/direct/frise";
+import { FRISE, PHRASES_FRISE, minuteFrise, type BosseCourbe, type Frise } from "@/lib/direct/frise";
 import { HABITUES_REGLES, PHRASES_HABITUES, habituesAssis, nomComplet, quiRepond, repliqueDHabitue, teteDHabitue, type Habitue } from "@/lib/direct/habitues-salle";
 import { FicheHabitue, useFigurinesHabitues } from "./habitues";
 import { HABITUES } from "@/lib/direct/habitues-salle";
@@ -1455,6 +1455,10 @@ function Carte({
   const dernierDivise = useRef(0);
   // 🗂️ (la partie 1 du 1er décembre) « ⏪ » : la vidéo repart deux secondes avant ce moment ; « ⏪ 0:26 » passe sur la vidéo
   const [retour, setRetour] = useState<{ t: number; k: number } | null>(null);
+  // 🎚️ (la partie 1 du 1er décembre) les réactions qui arrivent en direct (la mienne, celles de la salle) : elles poussent sur
+  // la courbe des émotions, à leur seconde (celles d'avant y sont déjà)
+  const [bossesDirect, setBossesDirect] = useState<(BosseCourbe & { k: number })[]>([]);
+  const pousser = useCallback((t: number, cle: string) => setBossesDirect((l) => [...l.slice(-39), { t, cle, p: 0, k: ++numero }]), []);
   // 🌬️ (la partie 1 du 1er décembre) la salle respire : une réaction dans son fauteuil à la fois, 1,5 s (son geste, sa tête,
   // son badge) ; les suivantes attendent leur tour — après mon grand moment, celui d'un autre, un habitué qui parle —, 4 s au
   // plus, une par personne (sa dernière)
@@ -1694,6 +1698,7 @@ function Carte({
           setEmojis((x) => ({ ...x, [e.cle]: em }));
           // (🛋️ lot L1 : dans la rangée du fil, sa tête saute avec son émoji)
           setSauts((x) => ({ ...x, [e.cle]: ++numero }));
+          pousser(e.t ?? secondeDeLApercu(c.id) ?? dernier.current ?? 0, e.reaction);
           voirReaction({ q: e.cle, prenom: e.prenom, figurine: e.figurine, cle: e.reaction, t: e.t ?? secondeDeLApercu(c.id) ?? dernier.current ?? 0 });
         } else if (e.sorte === "geste") {
           // (🪪 lot FV7 : un geste vers quelqu'un de la salle — moi peut-être)
@@ -1720,7 +1725,7 @@ function Carte({
       }
     });
     return () => ecouterSalle(c.id, null);
-  }, [c.id, ecouterSalle, pop, dire, majDetails, montrerGeste, voirReaction, suivreDuel, enfiler]);
+  }, [c.id, ecouterSalle, pop, dire, majDetails, montrerGeste, voirReaction, suivreDuel, enfiler, pousser]);
 
   const reagir = async (cle: string) => {
     if (invite) return invite();
@@ -1770,6 +1775,8 @@ function Carte({
         pastilleMinuteur.current = window.setTimeout(() => setPastille((x) => (x?.n === n ? null : x)), MOMENT_PARTAGE.pastille);
       }, Math.min(GRAND_MOMENT.ms, 2600));
     } else pop({ prenom: "Toi", figurine: moi, e: r.e });
+    // (🎚️ elle pousse sur la courbe des émotions, à sa seconde)
+    pousser(t, cle);
     // (🛋️ lot L1 : ma réaction compte dans la salle — « ça divise », et « au même moment » pour celles qui suivent)
     const mienne: ReactionVue = { q: "toi", prenom: P.toi, figurine: moi, cle, t, recu: Date.now() };
     vues.current = [...vues.current.filter((y) => mienne.recu - y.recu <= SALLE_VIVANTE.fraicheMs), mienne];
@@ -2279,7 +2286,9 @@ function Carte({
           </span>
         )}
         {/* (⚡ phase 1, P2 : la frise des moments sur la barre de lecture, et le bandeau des premières secondes) */}
-        {(d?.frise || d?.pancartes?.length) && c.duree > 0 && <FriseDuFil id={c.id} duree={c.duree} frise={d.frise ?? null} pancartes={d.pancartes ?? []} avant={d.avant} onEclair={d.camps ? () => setEcranCamps(true) : undefined} />}
+        {(d?.frise || d?.pancartes?.length) && c.duree > 0 && (
+          <FriseDuFil id={c.id} duree={c.duree} frise={d.frise ?? null} pancartes={d.pancartes ?? []} avant={d.avant} onEclair={d.camps ? () => setEcranCamps(true) : undefined} sansBarre={ouverte && Boolean(d.frise)} />
+        )}
         {ecranCamps && d?.camps && (
           <div className="fv-camps" data-camps={d.camps.mien ?? 0}>
             <p className="fv-camps-tete">
@@ -2459,6 +2468,8 @@ function Carte({
         )}
       </div>
 
+      {/* 🎚️ (la partie 1 du 1er décembre) la salle ouverte : la courbe des émotions, sous la vidéo, à la place de la barre */}
+      {ouverte && d?.frise && c.duree > 0 && <CourbeDuFil id={c.id} duree={c.duree} frise={d.frise} pancartes={d.pancartes ?? []} direct={bossesDirect} onRejouer={rejouerA} onEclair={d.camps ? () => setEcranCamps(true) : undefined} />}
       {/* (lot FV10, le propriétaire : « le titre est en dessous de la zone de message au lieu d'être en dessous de la vidéo »)
           le titre et la chaîne juste sous la vidéo ; à côté, « 🛋️ Entrer » — avec combien sont dedans */}
       <div className="fv-infos" data-infos>
@@ -3500,11 +3511,139 @@ function Attente() {
 
 /** Une tête dans un rond : sa figurine, sinon son initiale. */
 /**
+ * 🎚️ (la partie 1 du 1er décembre — `frise.ts` ; maquette validée le 6 décembre 2026) La courbe des émotions, dans la salle
+ * ouverte, sous la vidéo, à la place de la barre de lecture : une bosse par réaction de chaque passage (la couleur de son
+ * émotion, sa part rapportée au passage le plus fourni), les repères de la frise et les 🪧 au-dessus ; ce qui est lu, plus
+ * clair ; ma réaction et celles de la salle, en direct, y poussent à leur seconde ; un toucher rejoue ce moment. Jamais un
+ * chiffre ni un axe.
+ */
+function CourbeDuFil({
+  id,
+  duree,
+  frise,
+  pancartes,
+  direct,
+  onRejouer,
+  onEclair,
+}: {
+  id: string;
+  duree: number;
+  frise: Frise;
+  pancartes: PancarteVue[];
+  direct: (BosseCourbe & { k: number })[];
+  onRejouer: (t: number) => void;
+  onEclair?: () => void;
+}) {
+  const boite = useRef<HTMLDivElement>(null);
+  const [L, setL] = useState(0);
+  const [t, setT] = useState<number | null>(null);
+  const [vuJusqua, setVuJusqua] = useState(0);
+  useEffect(() => {
+    const el = boite.current;
+    if (!el) return;
+    const lire = () => setL(Math.round(el.clientWidth));
+    lire();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(lire) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, []);
+  useEffect(() => {
+    const h = window.setInterval(() => {
+      const s = secondeDeLApercu(id);
+      if (s === null) return;
+      setT(Math.round(s * 4) / 4);
+      setVuJusqua((v) => Math.max(v, s));
+    }, 250);
+    return () => window.clearInterval(h);
+  }, [id]);
+  const BAS = 32;
+  const HAUT = 20;
+  const x = (s: number) => 4 + Math.max(0, Math.min(1, s / duree)) * Math.max(0, L - 8);
+  // (une bosse un peu plus large qu'un passage de trois secondes, jamais un simple trait)
+  const demi = Math.max(7, Math.min(20, ((L - 8) / duree) * FRISE.passage * 1.6));
+  const bosse = (cx: number, p: number) => {
+    const h = Math.max(2, HAUT * Math.min(1, p));
+    return `M${cx - demi} ${BAS} C${cx - demi * 0.4} ${BAS} ${cx - demi * 0.35} ${BAS - h} ${cx} ${BAS - h} C${cx + demi * 0.35} ${BAS - h} ${cx + demi * 0.4} ${BAS} ${cx + demi} ${BAS} Z`;
+  };
+  // (le centre d'un passage : une seconde après son début ; une réaction en direct : sa seconde)
+  const passages = (frise.courbe ?? []).map((b) => ({ ...b, cx: x(b.t + 1) }));
+  const unite = Math.max(0.15, frise.unite ?? 0.2);
+  const vivantes = direct.map((b) => ({ ...b, cx: x(b.t), p: unite }));
+  const couleur = (cle: string) => momentDeReaction(cle)?.couleur ?? "#FBF3EA";
+  const dessin = (avecRepere: boolean) => (
+    <svg width={L} height={34} viewBox={`0 0 ${L} 34`} aria-hidden="true">
+      <line className="fv-courbe-ligne" x1={4} y1={BAS} x2={Math.max(4, L - 4)} y2={BAS} />
+      {passages.map((b) => (
+        <path key={`${b.t}-${b.cle}`} d={bosse(b.cx, b.p)} fill={couleur(b.cle)} {...(avecRepere ? { "data-bosse": b.cle } : {})} />
+      ))}
+      {vivantes.map((b) => (
+        <path key={b.k} className="fv-bosse-neuve" d={bosse(b.cx, b.p)} fill={couleur(b.cle)} {...(avecRepere ? { "data-bosse-direct": b.cle } : {})} />
+      ))}
+    </svg>
+  );
+  const reperes = [...frise.reperes, ...[...new Set(pancartes.map((y) => y.t))].filter((s) => !frise.reperes.some((r) => r.t === s)).map((s) => ({ t: s, e: "🪧", pancarte: true as const }))].sort((a, b) => a.t - b.t);
+  const xt = t === null ? 4 : x(t);
+  return (
+    <div ref={boite} className="fv-courbe" data-courbe={passages.length}>
+      {L > 0 && (
+        <>
+          <span className="fv-courbe-reste">{dessin(true)}</span>
+          <span className="fv-courbe-lu" style={{ width: xt }}>
+            {dessin(false)}
+          </span>
+        </>
+      )}
+      <button
+        type="button"
+        className="fv-courbe-zone"
+        data-courbe-zone
+        aria-label={PHRASES_FRISE.courbe}
+        onClick={(e) => {
+          // (au clavier, le moment qui joue ; au doigt, celui qu'on touche)
+          const r = e.currentTarget.getBoundingClientRect();
+          const s = e.detail === 0 || !(L > 8) ? (t ?? 0) : ((e.clientX - r.left - 4) / (L - 8)) * duree;
+          onRejouer(Math.max(0, Math.min(duree, s)));
+        }}
+      />
+      {reperes.map((r) =>
+        onEclair && "divise" in r && r.divise && vuJusqua >= r.t ? (
+          <button key={r.t} type="button" className="fv-courbe-repere touchable" style={{ left: x(r.t + 1) }} data-repere={r.e} data-eclair-camps aria-label={PHRASES_CAMPS.ouvrir} onClick={onEclair}>
+            {r.e}
+          </button>
+        ) : (
+          <span key={r.t} className="fv-courbe-repere" style={{ left: x(r.t + 1) }} data-repere={r.e} title={PHRASES_FRISE.repere(r.e, r.t)}>
+            {r.e}
+          </span>
+        ),
+      )}
+      <span className="fv-courbe-tete" style={{ left: xt }} data-courbe-tete={t === null ? "" : minuteFrise(t)} aria-hidden="true" />
+    </div>
+  );
+}
+
+/**
  * ⚡ (phase 1, P2 — `docs/univers/suite.md`, 2.1) La frise des moments : la barre de lecture de la carte, avec de petits
  * repères aux secondes où les gens ont réagi (on voit où, jamais ce qui s'y passe). Pendant les premières secondes, le
  * moment qui divise le plus est annoncé, avec les têtes des deux côtés (seulement celles qu'on connaît), puis s'efface.
  */
-function FriseDuFil({ id, duree, frise, pancartes, avant, onEclair }: { id: string; duree: number; frise: Frise | null; pancartes: PancarteVue[]; avant: DetailsVideo["avant"]; onEclair?: () => void }) {
+function FriseDuFil({
+  id,
+  duree,
+  frise,
+  pancartes,
+  avant,
+  onEclair,
+  sansBarre = false,
+}: {
+  id: string;
+  duree: number;
+  frise: Frise | null;
+  pancartes: PancarteVue[];
+  avant: DetailsVideo["avant"];
+  onEclair?: () => void;
+  /** 🎚️ (la partie 1 du 1er décembre) la salle ouverte : la courbe des émotions prend la place de la barre (le bandeau reste) */
+  sansBarre?: boolean;
+}) {
   // (⚖️ phase 1, P4 : le ⚡ se touche, une fois le passage vu — il ouvre les camps)
   const [vuJusqua, setVuJusqua] = useState(0);
   const [t, setT] = useState<number | null>(null);
@@ -3544,20 +3683,22 @@ function FriseDuFil({ id, duree, frise, pancartes, avant, onEclair }: { id: stri
           <span>{PHRASES_FRISE.bandeau(fort.t)}</span>
         </p>
       )}
-      <div className="fv-frise" data-frise={reperes.length} aria-label={PHRASES_FRISE.barre}>
-        <span className="fv-frise-lu" style={{ width: t === null ? 0 : pct(t) }} />
-        {reperes.map((r) =>
-          onEclair && "divise" in r && r.divise && vuJusqua >= r.t ? (
-            <button key={r.t} type="button" className="fv-frise-repere divise touchable" style={{ left: pct(r.t) }} data-repere={r.e} data-eclair-camps aria-label={PHRASES_CAMPS.ouvrir} onClick={onEclair}>
-              {r.e}
-            </button>
-          ) : (
-          <span key={r.t} className={`fv-frise-repere${"divise" in r && r.divise ? " divise" : ""}`} style={{ left: pct(r.t) }} data-repere={r.e} title={PHRASES_FRISE.repere(r.e, r.t)}>
-            {r.e}
-          </span>
-          ),
-        )}
-      </div>
+      {!sansBarre && (
+        <div className="fv-frise" data-frise={reperes.length} aria-label={PHRASES_FRISE.barre}>
+          <span className="fv-frise-lu" style={{ width: t === null ? 0 : pct(t) }} />
+          {reperes.map((r) =>
+            onEclair && "divise" in r && r.divise && vuJusqua >= r.t ? (
+              <button key={r.t} type="button" className="fv-frise-repere divise touchable" style={{ left: pct(r.t) }} data-repere={r.e} data-eclair-camps aria-label={PHRASES_CAMPS.ouvrir} onClick={onEclair}>
+                {r.e}
+              </button>
+            ) : (
+              <span key={r.t} className={`fv-frise-repere${"divise" in r && r.divise ? " divise" : ""}`} style={{ left: pct(r.t) }} data-repere={r.e} title={PHRASES_FRISE.repere(r.e, r.t)}>
+                {r.e}
+              </span>
+            ),
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -3972,6 +4113,23 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-coupe-revoir{min-height:34px;padding:0 12px;border:1px solid rgba(255,196,140,.3);border-radius:999px;background:rgba(255,255,255,.08);color:#FBF3EA;font:inherit;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
 .fv-carte.pleine .fv-gradin:has(.fv-coupe-carte){padding-bottom:104px}
 @media (prefers-reduced-motion:reduce){.fv-badge,.fv-retour{animation:none}}
+/* 🎚️ (la partie 1 du 1er décembre) la courbe des émotions, sous la vidéo, la salle ouverte : ce qui est lu, plus clair */
+.fv-courbe{position:relative;flex:none;height:34px;margin:6px 12px 0}
+.fv-courbe-reste,.fv-courbe-lu{position:absolute;left:0;top:0;height:34px;pointer-events:none}
+.fv-courbe-reste{opacity:.38}
+.fv-courbe-lu{overflow:hidden;transition:width .25s linear}
+.fv-courbe svg{display:block;overflow:visible}
+.fv-courbe svg path{mix-blend-mode:screen}
+.fv-courbe-ligne{stroke:rgba(255,255,255,.35);stroke-width:2;stroke-linecap:round}
+.fv-courbe-lu .fv-courbe-ligne{stroke:#fff}
+.fv-bosse-neuve{transform-box:fill-box;transform-origin:50% 100%;animation:fv-bosse .7s cubic-bezier(.3,1.5,.5,1)}
+@keyframes fv-bosse{from{transform:scaleY(0)}}
+.fv-courbe-zone{position:absolute;inset:-6px 0;width:100%;border:0;border-radius:8px;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fv-courbe-zone:focus-visible{outline:2px solid #FFF4E6;outline-offset:2px}
+.fv-courbe-repere{position:absolute;top:-4px;transform:translateX(-50%);font-size:11px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6));pointer-events:none}
+.fv-courbe-repere.touchable{pointer-events:auto;border:0;background:transparent;padding:6px;margin-top:-6px;color:inherit;cursor:pointer}
+.fv-courbe-tete{position:absolute;bottom:-3px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.9);transition:left .25s linear;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.fv-bosse-neuve{animation:none}.fv-courbe-lu,.fv-courbe-tete{transition:none}}
 .fv-siege.en-scene .fv-assise{opacity:0}
 .fv-gradin .fv-moment{position:absolute;inset:0;z-index:6;pointer-events:none}
 .fv-gradin .fv-moment[data-moment-salle]{bottom:auto}

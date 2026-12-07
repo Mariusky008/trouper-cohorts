@@ -8,6 +8,11 @@
  *
  * Jamais un chiffre inventé : ce sont les vraies réactions ClikMe de la maison (une personne compte une fois par passage
  * et par réaction) ; sans assez de monde sur la vidéo, pas de frise. Pur, partagé, essayé par `scripts/verifier-frise.mjs`.
+ *
+ * 🎚️ La courbe des émotions (la partie 1 du 1er décembre, `suite.md` 4.4 ; maquette validée le 6 décembre 2026,
+ * https://claude.ai/artifact/HyJUNXPXDiGintX39fACXN) : dans la salle ouverte, sous la vidéo, à la place de la barre de
+ * lecture. Chaque passage où au moins deux personnes ont réagi y fait une bosse par réaction (ses deux plus partagées), à
+ * la couleur de l'émotion, haute de sa part rapportée au passage le plus fourni : une forme, jamais un chiffre.
  */
 import { REACTIONS_SALON, type CleReaction } from "./salons-ouverts";
 
@@ -24,6 +29,10 @@ export const FRISE = {
   bandeauJusqua: 6,
   /** les têtes montrées de chaque côté, dans le bandeau */
   tetesParCote: 3,
+  /** 🎚️ la courbe : les passages dessinés, au plus (les plus fournis) */
+  passagesCourbe: 80,
+  /** 🎚️ … et les réactions par passage (les plus partagées) */
+  bossesParPassage: 2,
 } as const;
 
 /** Les paires qui s'opposent (la règle 2.1 du cahier). */
@@ -36,7 +45,11 @@ export const OPPOSEES: readonly (readonly [CleReaction, CleReaction])[] = [
 export type LigneFrise = { q: string; t: number; cle: string };
 export type RepereFrise = { t: number; e: string; divise?: true };
 export type FortFrise = { t: number; cotes: [{ e: string; qs: string[] }, { e: string; qs: string[] }] };
-export type Frise = { reperes: RepereFrise[]; fort?: FortFrise; personnes: number };
+/** 🎚️ Une bosse de la courbe : un passage (`t`), une réaction, sa hauteur de 0 à 1 (rapportée au passage le plus fourni). */
+export type BosseCourbe = { t: number; cle: string; p: number };
+/** (`courbe`, `unite` : la courbe des émotions ; `unite`, la hauteur d'une seule personne — pour les réactions qui arrivent
+ * en direct ; jamais montrée) */
+export type Frise = { reperes: RepereFrise[]; fort?: FortFrise; personnes: number; courbe?: BosseCourbe[]; unite?: number };
 
 const emoji = (cle: string) => REACTIONS_SALON.find((r) => r.cle === cle)?.e ?? "";
 
@@ -79,13 +92,31 @@ export function calculerFrise(lignes: LigneFrise[]): Frise | null {
     const dominante = [...parCle.entries()].sort((x, y) => y[1].size - x[1].size || REACTIONS_SALON.findIndex((r) => r.cle === x[0]) - REACTIONS_SALON.findIndex((r) => r.cle === y[0]))[0];
     candidats.push(fort ? { t, e: "⚡", divise: true, n: tous.size, fort, poids } : { t, e: emoji(dominante[0]), n: tous.size, poids: 0 });
   }
-  if (!candidats.length) return { reperes: [], personnes };
+  // (🎚️ la courbe : les passages d'au moins deux personnes, leurs deux réactions les plus partagées, rapportées au passage le
+  //  plus fourni)
+  const ordre = (cle: string) => REACTIONS_SALON.findIndex((r) => r.cle === cle);
+  const fournis = [...passages.entries()].map(([t, parCle]) => ({ t, parCle, n: new Set([...parCle.values()].flatMap((x) => [...x])).size })).filter((x) => x.n >= FRISE.parRepere);
+  const max = Math.max(1, ...fournis.map((x) => x.n));
+  const courbe = fournis
+    .sort((a, b) => b.n - a.n || a.t - b.t)
+    .slice(0, FRISE.passagesCourbe)
+    .flatMap(({ t, parCle }) =>
+      [...parCle.entries()]
+        .sort((a, b) => b[1].size - a[1].size || ordre(a[0]) - ordre(b[0]))
+        .slice(0, FRISE.bossesParPassage)
+        .map(([cle, qs]) => ({ t, cle, p: Math.round((qs.size / max) * 100) / 100 })),
+    )
+    .sort((a, b) => a.t - b.t || ordre(a.cle) - ordre(b.cle));
+  const unite = Math.round((1 / max) * 100) / 100;
+  if (!candidats.length) return { reperes: [], personnes, courbe, unite };
   const gardes = [...candidats].sort((a, b) => Number(Boolean(b.divise)) - Number(Boolean(a.divise)) || b.n - a.n || a.t - b.t).slice(0, FRISE.reperesMax);
   const fortest = gardes.filter((x) => x.fort).sort((a, b) => b.poids - a.poids || b.n - a.n || a.t - b.t)[0]?.fort;
   return {
     reperes: gardes.sort((a, b) => a.t - b.t).map(({ t, e, divise }) => ({ t, e, ...(divise ? { divise } : {}) })),
     ...(fortest ? { fort: fortest } : {}),
     personnes,
+    courbe,
+    unite,
   };
 }
 
@@ -96,4 +127,6 @@ export const PHRASES_FRISE = {
   bandeau: (t: number) => `⚡ à ${minuteFrise(t)}, la salle se coupe en deux`,
   repere: (e: string, t: number) => `${e} à ${minuteFrise(t)}`,
   barre: "Les moments de la vidéo",
+  /** 🎚️ la courbe des émotions */
+  courbe: "Les émotions de la vidéo : touche un moment pour le revoir",
 } as const;

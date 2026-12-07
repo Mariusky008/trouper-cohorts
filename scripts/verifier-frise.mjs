@@ -5,7 +5,9 @@
 //     pas de repère ; une personne compte une fois par réaction ;
 //   · ⚡ : des réactions opposées au même passage (😂 contre 😠, ❤️ contre 🤔, 👏 contre 😠), le plus fort annoncé ;
 //   · sinon, la réaction la plus partagée du passage ;
-//   · douze repères au plus ; dans l'ordre de la vidéo.
+//   · douze repères au plus ; dans l'ordre de la vidéo ;
+//   · 🎚️ la courbe des émotions : les passages d'au moins deux personnes, deux réactions chacun, leur part rapportée au
+//     passage le plus fourni (jamais un chiffre), une personne seule sur un passage n'y est pas.
 //
 //   node scripts/verifier-frise.mjs
 import { readFileSync } from "node:fs";
@@ -65,6 +67,15 @@ for (let i = 0; i < 20; i++) for (const q of ["a", "b", "c"]) beaucoup.push(L(q,
 const h = F.calculerFrise(beaucoup);
 ok(h && h.reperes.length === F.FRISE.reperesMax && h.reperes.every((r, i, l) => !i || l[i - 1].t < r.t), "douze repères au plus, dans l'ordre de la vidéo");
 ok(F.calculerFrise([L("a", 5, "inconnue"), L("b", 5, "inconnue"), L("c", 5, "inconnue")]) === null, "une réaction inconnue ne compte pas");
+
+// ═══ 🎚️ LA COURBE DES ÉMOTIONS (la partie 1 du 1er décembre) ═══
+const c = f?.courbe ?? [];
+ok(c.map((b) => `${b.t}:${b.cle}:${b.p}`).join() === "10:rire:0.75,74:rire:0.5,74:fache:0.5,120:coeur:0.25,120:reflexion:0.25", `la courbe : une bosse par réaction de chaque passage, rapportée au plus fourni, 1:14 et ses quatre personnes (${c.map((b) => `${b.t}:${b.cle}:${b.p}`).join(" ")})`);
+ok(!c.some((b) => b.t === 30) && f?.unite === 0.25, "… le passage d'une seule personne n'y est pas ; la hauteur d'une personne (pour le direct)");
+const cinq = F.calculerFrise([L("a", 8, "rire"), L("b", 8, "rire"), L("c", 9, "coeur"), L("d", 9, "surprise"), L("e", 8, "bravo"), L("a", 8, "triste")]);
+ok(cinq?.courbe?.length === 2 && cinq.courbe.map((b) => b.cle).join() === "rire,coeur" && cinq.courbe[0].p === 0.4, `… les deux réactions les plus partagées du passage (${cinq?.courbe?.map((b) => `${b.cle}:${b.p}`).join(" ")})`);
+ok(h?.courbe?.length === 20 && h.courbe.every((b) => b.p === 1), "… tous les passages, pas seulement les douze repères");
+ok(F.calculerFrise([L("a", 5, "rire"), L("b", 50, "rire"), L("c", 90, "coeur")])?.courbe?.length === 0, "trois personnes, jamais deux au même passage : une courbe plate (rien d'inventé)");
 ok(!/exemple/i.test(JSON.stringify(F.PHRASES_FRISE)), "jamais le mot « exemple »");
 
 console.log(echecs ? `\n${echecs} échec(s).` : "\nLa frise des moments : tout est bon.");
