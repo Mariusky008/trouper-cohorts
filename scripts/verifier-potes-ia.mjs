@@ -126,6 +126,22 @@ ok(v3.prenom === "Fabiano" && !v3.approche && v3.taille === 1, "brûlant : son p
 ok(P.parlesAvec([{ de: "moi" }, { de: "gus" }, { de: "gus" }, { de: "lou" }]).gus === 2, "on compte les messages de chaque pote");
 ok(!/exemple/i.test(Object.values(P.PHRASES_DERRIERE).map((v) => (typeof v === "function" ? v("A", "B") : v)).join(" ")), "jamais le mot « exemple » (derrière)");
 
+// P4 : le duel d'entraînement
+const ficheD = P.ficheDepuisModele({ resume: "Un retourné.", moments: [{ t: "1:10", quoi: "le défenseur ne saute pas" }, { t: "1:14", quoi: "le retourné" }], citations: [] }, { id: "abc", titre: "But", duree: 300 });
+const tp = P.lireTourPote('voilà {"pancarte": "le défenseur dort 💤 et en plus il est vraiment très lent ce gars", "instant": "1:10", "phrase": "il ne saute même pas"}', gus, ficheD);
+ok(tp.pancarte.length <= 40 && tp.preuve === 70 && tp.phrase === "il ne saute même pas", "le tour du pote : pancarte coupée à 40, preuve de la fiche, sa phrase");
+const tp2 = P.lireTourPote('{"pancarte": "", "instant": "4:44"}', gus, ficheD);
+ok(tp2.pancarte.length > 0 && tp2.preuve === 70, "pancarte vide : celle de secours ; instant inventé : le premier moment de la fiche");
+ok(P.lireTourPote("pas du json", gus, ficheD).preuve === 70, "le modèle répond n'importe quoi : un tour de secours");
+ok("erreur" in P.monTourValide({ arme: "pancarte", texte: "x".repeat(41) }, 300) && "erreur" in P.monTourValide({ arme: "preuve", t: 400 }, 300) && "erreur" in P.monTourValide({ arme: "lance" }, 300), "mon tour : 40 signes, un moment dans la vidéo, une vraie arme");
+ok(P.monTourValide({ arme: "voix", duree: 95 }, 300).duree === 30 && "erreur" in P.monTourValide({ arme: "voix", duree: 0.2 }, 300), "la voix : sa durée seulement, 30 s au plus, une seconde au moins");
+ok([0.01, 0.3, 0.6, 0.99].every((h) => { const r = P.salleDuDuel("titi", 1, h); return r.salle.length === 3 && r.gagne && !r.salle.some((x) => x.k === "titi"); }), "les trois autres traversent ; c'est un entraînement : la salle bascule chez moi");
+ok(P.salleDuDuel("jojo", 2, 0.1).salle.find((x) => x.k === "gus").camp === 1, "Gus, le sceptique, reste parfois chez son copain");
+ok(P.POTES_IA.every((p) => !/nul|perdu|loser|honte/i.test(P.motDeFin(p.k, true) + P.motDeFin(p.k, false))), "le mot de la fin : jamais de moquerie");
+ok(P.conseilArmes(["voix", "pancarte", "preuve"]).toutes && P.conseilArmes(["pancarte"]).suivante.cle === "voix", "« Tu connais tes trois armes », sinon celle qu'il reste");
+ok(P.campsDuDuel("foot").camps.length === 2 && P.campsDuDuel("inconnu").question.length > 0, "les camps du thème de la vidéo, sinon « Tu es d'accord ? »");
+ok(P.PHRASES_DUEL_IA.bandeau.includes("Rien n’est publié") && !/exemple/i.test(Object.values(P.PHRASES_DUEL_IA).map((v) => (typeof v === "function" ? v("A") : v)).join(" ")), "le bandeau dit que rien n'est publié ; jamais le mot « exemple »");
+
 if (echecs) {
   console.error(`\n${echecs} échec(s).`);
   process.exit(1);

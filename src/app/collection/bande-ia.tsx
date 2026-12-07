@@ -18,9 +18,11 @@
  */
 import { useContext, useEffect, useRef, useState } from "react";
 import { OngletVisible } from "./guide";
+import { DuelIA } from "./duel-ia";
 import {
   PHRASES_BANDE_IA as PH,
   PHRASES_DERRIERE as PD,
+  PHRASES_DUEL_IA as PDU,
   PHRASES_POTES_IA,
   POTES_IA,
   REGLAGES_POTES,
@@ -90,6 +92,8 @@ export function BandeIA() {
   const [dit, setDit] = useState("");
   const [fiche, setFiche] = useState<ClePoteIA | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
+  // ⚔️ (lot P4) le duel d'entraînement ouvert, et contre qui il commence
+  const [duel, setDuel] = useState<{ pote: ClePoteIA | null } | null>(null);
   const fil = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -359,6 +363,9 @@ export function BandeIA() {
 
           <div className="bia-bas">
             <div className="bia-rapides">
+              <button type="button" className="bia-rapide-duel" disabled={occupe} onClick={() => setDuel({ pote: null })} data-duel-ia-ouvrir>
+                {PDU.bouton}
+              </button>
               {PH.rapides.map((r) => (
                 <button key={r} type="button" disabled={occupe} onClick={() => void ecrire(r)}>
                   {r}
@@ -409,6 +416,18 @@ export function BandeIA() {
                     </button>
                   ))}
                 </div>
+                {b.potes.includes(ficheDe.k) ? (
+                  <button
+                    type="button"
+                    className="bia-bouton"
+                    onClick={() => {
+                      setDuel({ pote: ficheDe.k });
+                      setFiche(null);
+                    }}
+                  >
+                    {PDU.defier(ficheDe.prenom)}
+                  </button>
+                ) : null}
                 <div className="bia-fiche-bas">
                   <button type="button" className="bia-lien" onClick={() => void regler({ retirer: ficheDe.k })}>
                     {PH.retirer(ficheDe.prenom)}
@@ -420,6 +439,8 @@ export function BandeIA() {
               </div>
             </div>
           ) : null}
+
+          {duel ? <DuelIA b={b} poteDepart={duel.pote} onBande={setB} onFermer={() => setDuel(null)} /> : null}
         </div>
       ) : null}
     </>
@@ -480,6 +501,7 @@ const STYLES_BANDE_IA = `
 .bia-bandeau{flex:none;padding:7px 12px;font-size:12.5px;font-weight:700;color:#ffd3b0;background:rgba(255,138,61,.14);border-bottom:1px solid rgba(255,138,61,.25);text-align:center}
 .bia-bandeau-vrai{color:#fff;background:linear-gradient(90deg,#ff2e5a,#ff8a3d)}
 .bia-ligne-txt .bia-ligne-pousse{font-weight:800;color:#ffb27a}
+.bia-rapides .bia-rapide-duel{background:#ff8a3d;color:#2a1a10;border-color:#ff8a3d;font-weight:900}
 .bia-corps{width:42px;height:30px;margin-top:-6px;border-radius:18px 18px 6px 6px;background:var(--c)}
 .bia-n{margin-top:3px;font-size:10.5px;font-weight:800;text-shadow:0 1px 3px #000;display:flex;gap:3px;align-items:center}
 .bia-parle{animation:bia-saute .7s ease-out}

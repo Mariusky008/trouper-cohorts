@@ -14,6 +14,7 @@
  */
 import { motInterdit } from "./mots-interdits";
 import { BAROMETRE, type Niveau } from "./bande";
+import { CAMPS_FIGURINE, campsDuTheme, type Camp } from "./camps";
 
 export type ClePoteIA = "jojo" | "gus" | "lou" | "titi";
 
@@ -358,6 +359,10 @@ export type VueBandeIA = {
   derriere: DerriereVue[];
   /** les quatre places sont prises par de vrais potes : « 🎉 Ta bande est 100 % vraie » */
   vraie100: boolean;
+  /** ⚔️ (lot P4) le dernier duel d'entraînement, les armes déjà essayées, les duels qu'il reste aujourd'hui */
+  duel: DuelEntrainement | null;
+  armes: ArmeEntrainement[];
+  duelsRestants: number;
 };
 
 /** Qui répond, selon le réglage : personne en pause ; un seul si discrets (sauf ceux qu'on nomme) ; sinon `quiRepond`. */
@@ -494,4 +499,186 @@ export const PHRASES_DERRIERE = {
   vraie100Suite: "Tes potes IA restent là pour t’entraîner.",
   entrainement: "🤖 Mes potes IA · pour t’entraîner",
   vraiPote: "Vrai pote",
+} as const;
+
+// ─── le duel d'entraînement (lot P4) ──────────────────────────────────────────────────────────────
+// Décidé par le propriétaire le 6 décembre 2026 (« Oui, les trois ») : contre un pote IA, le duel est permis SEULEMENT en
+// entraînement. Marqué partout (le bandeau 🎓), rien de publié : ni épisode, ni partage, ni vote à 21 h, ni mention, rien
+// dans le baromètre, la frise ou les camps. Il vit tout entier dans le fichier de la bande IA de la personne.
+// Un seul tour chacun, comme le vrai duel éclair : le pote IA d'abord (une pancarte, une preuve de 3 s prise dans la
+// fiche), puis moi, avec l'une des trois armes ; les trois autres potes IA traversent (le verdict en têtes, sans chiffre) ;
+// le pote perd avec le sourire, jamais de moquerie.
+
+export type ArmeEntrainement = "voix" | "pancarte" | "preuve";
+export const ARMES_ENTRAINEMENT: readonly { cle: ArmeEntrainement; e: string; nom: string; aide: string }[] = [
+  { cle: "voix", e: "🎙", nom: "Ta voix", aide: "30 s au plus. Ici, elle reste sur ton téléphone." },
+  { cle: "pancarte", e: "🪧", nom: "Pancarte", aide: "40 signes, en gros." },
+  { cle: "preuve", e: "⏪", nom: "Preuve", aide: "3 s de la vidéo, rejouées." },
+];
+export const armeEntrainement = (x: unknown): ArmeEntrainement | null => (x === "voix" || x === "pancarte" || x === "preuve" ? x : null);
+
+export const DUEL_ENTRAINEMENT = {
+  /** une pancarte : 40 signes (comme le vrai duel) */
+  pancarte: 40,
+  /** une preuve : 3 s */
+  preuveS: 3,
+  /** la voix : 30 s au plus, une seconde au moins */
+  voixMax: 30,
+  voixMin: 1,
+  /** la phrase du pote IA avec son tour */
+  phrase: 140,
+  /** duels d'entraînement par jour (deux appels au modèle au plus chacun) */
+  parJour: 5,
+} as const;
+
+/** Le tour du pote IA : sa pancarte, sa preuve (une seconde de la fiche, ou rien), une phrase. */
+export type TourPoteDuel = { pancarte: string; preuve: number | null; phrase: string };
+/** Mon tour (la voix n'est jamais envoyée : seulement sa durée). */
+export type MonTourDuel = { arme: ArmeEntrainement; texte?: string; t?: number; duree?: number };
+export type DuelEntrainement = {
+  id: string;
+  pote: ClePoteIA;
+  video: string;
+  titre: string;
+  question: string;
+  camps: readonly [Camp, Camp];
+  /** mon camp ; le pote IA prend l'autre */
+  moi: 1 | 2;
+  /** les moments de la fiche (pour choisir ma preuve), et la durée de la vidéo */
+  moments: MomentFiche[];
+  duree: number;
+  tourPote: TourPoteDuel;
+  monTour?: MonTourDuel;
+  /** les trois autres potes IA, et la tribune où chacun traverse */
+  salle?: { k: ClePoteIA; camp: 1 | 2 }[];
+  gagne?: boolean;
+  /** le mot de la fin du pote IA (toujours gentil) */
+  mot?: string;
+  le: number;
+};
+
+/** La question et les deux camps du duel : ceux du thème de la vidéo (sinon « Tu es d'accord ? »). */
+export function campsDuDuel(theme: string | undefined): { question: string; camps: readonly [Camp, Camp] } {
+  const c = campsDuTheme(theme) ?? CAMPS_FIGURINE;
+  return { question: c.question, camps: c.camps };
+}
+
+const autreCamp = (c: 1 | 2): 1 | 2 => (c === 1 ? 2 : 1);
+
+/** La consigne du tour du pote IA : une réponse JSON, prise dans la fiche seulement. */
+export function consigneDuelPote(pote: PoteIA, fiche: FicheVideo, question: string, sonCamp: Camp, campAdverse: Camp, o: { prenom?: string; jeunes?: boolean } = {}): string {
+  return [
+    consignePote(pote, fiche, { prenom: o.prenom, jeunes: o.jeunes }),
+    "",
+    `C'est un DUEL D'ENTRAÎNEMENT : ${o.prenom || "la personne"} apprend à débattre contre toi. Rien n'est publié.`,
+    `La question : « ${question} ». Tu défends « ${sonCamp.e} ${sonCamp.texte} », la personne défend « ${campAdverse.e} ${campAdverse.texte} ».`,
+    `Joue ton seul tour avec bonne humeur : une pancarte (${DUEL_ENTRAINEMENT.pancarte} signes au plus, en majuscules, un émoji au plus), et une preuve : l'instant d'un moment de la fiche qui soutient ton camp.`,
+    `Réponds SEULEMENT en JSON : {"pancarte": "...", "instant": "1:10", "phrase": "une phrase courte qui explique ta preuve, ${DUEL_ENTRAINEMENT.phrase} signes au plus"}`,
+  ].join("\n");
+}
+
+const PANCARTES_SECOURS: Record<ClePoteIA, string> = {
+  jojo: "C’EST ÉNORME, POINT 🔥",
+  gus: "MOUAIS… PAS CONVAINCU",
+  lou: "REGARDE LE DÉTAIL 🔍",
+  titi: "TU VAS PERDRE 😏",
+};
+
+/** Ce que le modèle a rendu, remis en ordre : pancarte courte et propre, preuve vérifiée dans la fiche ; sinon un tour de secours. */
+export function lireTourPote(texte: string | null | undefined, pote: PoteIA, fiche: FicheVideo): TourPoteDuel {
+  let o: Record<string, unknown> = {};
+  const brut = String(texte ?? "");
+  const j = brut.slice(brut.indexOf("{"), brut.lastIndexOf("}") + 1);
+  try {
+    if (j) o = JSON.parse(j) as Record<string, unknown>;
+  } catch {
+    o = {};
+  }
+  const net = (x: unknown, n: number) => String(x ?? "").replace(/\s+/g, " ").replace(/^["«»“”\s]+|["«»“”\s]+$/g, "").trim().slice(0, n).trim();
+  let pancarte = net(o.pancarte, DUEL_ENTRAINEMENT.pancarte);
+  if (!pancarte || motInterdit(pancarte)) pancarte = PANCARTES_SECOURS[pote.k];
+  const t = lireInstant(o.instant);
+  const preuve = t != null && t < fiche.duree && instantDansLaFiche(t, fiche) ? t : (fiche.moments[0]?.t ?? null);
+  let phrase = net(o.phrase, DUEL_ENTRAINEMENT.phrase);
+  if (!phrase || motInterdit(phrase)) phrase = preuve != null ? `Regarde à ${instant(preuve)}.` : "";
+  return { pancarte, preuve, phrase };
+}
+
+/** Mon tour, vérifié : une pancarte courte et propre, une preuve dans la vidéo, une voix d'une durée raisonnable. */
+export function monTourValide(x: Record<string, unknown>, duree: number): MonTourDuel | { erreur: string } {
+  const arme = armeEntrainement(x.arme);
+  if (!arme) return { erreur: "Choisis ton arme." };
+  if (arme === "pancarte") {
+    const texte = String(x.texte ?? "").replace(/\s+/g, " ").trim();
+    if (!texte) return { erreur: "Écris ta pancarte 🙂" };
+    if (texte.length > DUEL_ENTRAINEMENT.pancarte) return { erreur: `${DUEL_ENTRAINEMENT.pancarte} signes au plus.` };
+    if (motInterdit(texte)) return { erreur: "Cette pancarte ne passe pas. Écris autre chose 🙂" };
+    return { arme, texte };
+  }
+  if (arme === "preuve") {
+    const t = Number(x.t);
+    if (!Number.isFinite(t) || t < 0 || (duree > 0 && t >= duree)) return { erreur: "Choisis un moment de la vidéo." };
+    return { arme, t: Math.round(t) };
+  }
+  const d = Number(x.duree);
+  if (!Number.isFinite(d) || d < DUEL_ENTRAINEMENT.voixMin) return { erreur: "Parle au moins une seconde 🙂" };
+  return { arme, duree: Math.min(DUEL_ENTRAINEMENT.voixMax, Math.round(d)) };
+}
+
+/**
+ * Les trois autres potes IA traversent. C'est un entraînement : la salle bascule chez moi quand j'ai joué mon tour (deux
+ * sur trois au moins) ; le troisième suit son caractère (Gus, le sceptique, reste parfois chez son copain).
+ */
+export function salleDuDuel(pote: ClePoteIA, moi: 1 | 2, hasard: number): { salle: { k: ClePoteIA; camp: 1 | 2 }[]; gagne: boolean } {
+  const autres = POTES_IA.filter((p) => p.k !== pote).map((p) => p.k);
+  const h = Math.min(0.9999, Math.max(0, hasard));
+  // (celui qui peut rester chez le pote : Gus s'il est dans la salle, sinon l'un des trois au hasard)
+  const reste = autres.includes("gus") ? "gus" : autres[Math.floor(h * autres.length)];
+  const resteChezLui = h < 0.5;
+  const salle = autres.map((k) => ({ k, camp: k === reste && resteChezLui ? autreCamp(moi) : moi }));
+  return { salle, gagne: salle.filter((x) => x.camp === moi).length > salle.length / 2 };
+}
+
+const MOTS_FIN: Record<ClePoteIA, { perd: string; gagne: string }> = {
+  jojo: { perd: "Bien joué !! Tu m’as eu, j’adore 🔥", gagne: "Ça s’est joué à rien ! La prochaine, c’est toi 🔥" },
+  gus: { perd: "Bien défendu. Mais je reste un peu sceptique 😄", gagne: "Mouais, j’ai gagné celle-là. Revanche quand tu veux." },
+  lou: { perd: "Joli. Tu as vu ce que je n’avais pas vu.", gagne: "Serré. Essaie une preuve la prochaine fois : ça convainc." },
+  titi: { perd: "Ok ok, tu m’as eu 😏 Profite, ça n’arrivera pas deux fois.", gagne: "Hé hé 😏 Mais franchement, pas mal du tout." },
+};
+/** Le mot de la fin du pote IA : toujours gentil, jamais de moquerie. */
+export const motDeFin = (pote: ClePoteIA, gagne: boolean): string => (gagne ? MOTS_FIN[pote].perd : MOTS_FIN[pote].gagne);
+
+/** « 🎓 Tu connais tes trois armes » ; sinon celle qu'il reste à essayer. */
+export function conseilArmes(essayees: readonly ArmeEntrainement[]): { toutes: boolean; suivante: (typeof ARMES_ENTRAINEMENT)[number] | null } {
+  const reste = ARMES_ENTRAINEMENT.filter((a) => !essayees.includes(a.cle));
+  return { toutes: reste.length === 0, suivante: reste[0] ?? null };
+}
+
+export const PHRASES_DUEL_IA = {
+  bouton: "⚔️ Duel d’entraînement",
+  titre: "⚔️ Duel d’entraînement",
+  bandeau: "🎓 Contre un pote IA : pour apprendre. Rien n’est publié, rien ne compte à 21 h.",
+  contreQui: "Contre qui ?",
+  tonCamp: "Ton camp ?",
+  sansFiche: "Il faut une vidéo du jour que tes potes ont vue pour un duel.",
+  sonTour: (prenom: string) => `Le tour de ${prenom}`,
+  saPreuve: "⏪ Sa preuve :",
+  aToi: "À toi · choisis ton arme",
+  tonTour: "Ton tour",
+  pancarte: "Ta pancarte (40 signes)",
+  preuve: "Quel moment ?",
+  voix: "🎙 Appuie pour parler",
+  voixStop: "■ Fini",
+  voixReste: "Ta voix reste sur ton téléphone : rien n’est envoyé.",
+  jouer: "Jouer mon tour",
+  traversent: "Les potes traversent…",
+  gagne: "La salle a basculé chez toi.",
+  perd: (prenom: string) => `La salle est restée chez ${prenom}.`,
+  toutes: "🎓 Tu connais tes trois armes.",
+  essaie: (arme: string) => `🎓 La prochaine fois, essaie ${arme}.`,
+  vrai: "⚔️ Défier quelqu’un pour de vrai",
+  encore: "Rejouer",
+  fermer: "Retour à la bande",
+  limite: "Assez de duels d’entraînement pour aujourd’hui. Tes potes t’attendent demain ⚔️",
+  defier: (prenom: string) => `⚔️ Défier ${prenom}`,
 } as const;

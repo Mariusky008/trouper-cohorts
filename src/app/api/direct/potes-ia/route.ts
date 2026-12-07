@@ -5,10 +5,12 @@
 // POST { action: "regler", reglage? , retirer? } → { bande } : Bavards, Discrets, En pause ; retirer un pote
 // POST { action: "ecrire", texte, video? }       → { bande, nouveaux } : mon message, puis un ou deux potes répondent
 // POST { action: "signaler", id }                → { bande } : une réponse retirée, partie à la relecture
+// POST { action: "duel", pote, camp, video? }     → { bande } : ⚔️ (lot P4) un duel d'entraînement, le pote IA joue son tour
+// POST { action: "jouer", id, arme, texte?|t?|duree? } → { bande } : mon tour, les trois autres traversent (rien de publié)
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { choisirBandeIA, ecrireABandeIA, maBandeIA, reglerBandeIA, signalerReponseIA } from "@/lib/direct/potes-ia-bande-serveur";
+import { choisirBandeIA, ecrireABandeIA, jouerDuelIA, lancerDuelIA, maBandeIA, reglerBandeIA, signalerReponseIA } from "@/lib/direct/potes-ia-bande-serveur";
 
 export const dynamic = "force-dynamic";
 // (deux potes qui répondent l'un après l'autre : une dizaine de secondes au plus)
@@ -41,7 +43,11 @@ export async function POST(request: Request) {
           ? await ecrireABandeIA(supabase, moi, p)
           : p.action === "signaler"
             ? await signalerReponseIA(supabase, moi, p.id)
-            : { error: "Que faire ? (choisir, regler, ecrire, signaler)", statut: 400 };
+            : p.action === "duel"
+              ? await lancerDuelIA(supabase, moi, p)
+              : p.action === "jouer"
+                ? await jouerDuelIA(supabase, moi, p)
+                : { error: "Que faire ? (choisir, regler, ecrire, signaler, duel, jouer)", statut: 400 };
   if (r.error) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
   return NextResponse.json({ ok: true, ...r }, { headers: sansCache });
 }
