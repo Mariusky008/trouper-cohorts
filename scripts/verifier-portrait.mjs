@@ -78,13 +78,13 @@ ok(P.phrasesDuPortrait(ep("egal"), T0)[0]?.texte.includes("pas su vous départag
 ok(!P.phrasesDuPortrait(ep("lui"), T0)[0]?.objet?.voix && P.phrasesDuPortrait(ep("moi", "https://son"), T0)[0]?.objet?.voix === "https://son", "sa vraie voix seulement si le serveur l'a donnée");
 
 console.log("· les camps");
-const camps = (n, k) => Array.from({ length: n }, (_, i) => ({ th: "foot", camp: i < k ? 1 : 2, texte: i < k ? "Il méritait" : "Volé", le: T0 - (i + 1) * H }));
+const camps = (n, k) => Array.from({ length: n }, (_, i) => ({ th: "foot", camp: i < k ? 1 : 2, texte: i < k ? "Énorme" : "Surcoté", le: T0 - (i + 1) * H }));
 l = P.phrasesDuPortrait({ ...vide, camps: camps(7, 6) }, T0);
-ok(l[0]?.texte === "Sur les vidéos de sport, tu dis presque toujours « 🏆 Il méritait »." && l[0].source === "↳ tes 7 camps sur ces vidéos, 6 fois 🏆" && l[0].partageable, `six sur sept : « ${l[0]?.texte} »`);
+ok(l[0]?.texte === "Sur les vidéos de sport, tu dis presque toujours « 🔥 Énorme »." && l[0].source === "↳ tes 7 camps sur ces vidéos, 6 fois 🔥" && l[0].partageable, `six sur sept : « ${l[0]?.texte} »`);
 ok(P.phrasesDuPortrait({ ...vide, camps: camps(4, 4) }, T0)[0]?.texte.includes("tu dis toujours"), "quatre sur quatre : « toujours »");
 ok(P.phrasesDuPortrait({ ...vide, camps: camps(6, 3) }, T0).length === 0, "moitié-moitié : rien");
 ok(P.phrasesDuPortrait({ ...vide, camps: camps(3, 3) }, T0).length === 0, "trois camps : trop peu");
-ok(P.themeDuCamp({ texte: "Volé" }) === "foot" && P.themeDuCamp({ texte: "Bof" }) === null, "un vieux camp sans thème : retrouvé si son texte est unique");
+ok(P.themeDuCamp({ texte: "Surcoté" }) === "foot" && P.themeDuCamp({ texte: "Bof" }) === null, "un vieux camp sans thème : retrouvé si son texte est unique");
 ok(P.phrasesDuPortrait({ ...vide, camps: Array.from({ length: 5 }, (_, i) => ({ th: "humour", camp: 1, texte: "Ça m’a fait rire", le: T0 - i * H })) }, T0)[0]?.texte.startsWith("Sur les vidéos d’humour"), "« d’humour »");
 
 console.log("· les duels, les gestes");
@@ -107,7 +107,7 @@ ok(!P.CLE_PORTRAIT.test("rire:../x") && !P.CLE_PORTRAIT.test("autre"), "une clé
 
 console.log("· les mots");
 ok(P.PHRASES_PORTRAIT.signature("Aurelia") === "Raconté par la figurine d’Aurelia" && P.PHRASES_PORTRAIT.signature("Léa") === "Raconté par la figurine de Léa", "« d’Aurelia », « de Léa »");
-ok(P.sansEmoji("Sur les vidéos de sport, tu dis « 🏆 Il méritait ».") === "Sur les vidéos de sport, tu dis « Il méritait ».", "l'image : le texte sans ses emoji");
+ok(P.sansEmoji("Sur les vidéos de sport, tu dis « 🔥 Énorme ».") === "Sur les vidéos de sport, tu dis « Énorme ».", "l'image : le texte sans ses emoji");
 const textes = [...Object.values(P.PHRASES_PORTRAIT).filter((x) => typeof x === "string"), ...P.phrasesDuPortrait(tout, T0).flatMap((x) => [x.texte, x.source])];
 ok(!textes.some((t) => /exemple/i.test(t)), "jamais le mot interdit");
 
