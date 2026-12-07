@@ -67,7 +67,7 @@ Ceux qui avaient déjà une figurine avant les premiers pas voient tout, comme a
 | 0 | Le tri des PR ouvertes : les 15 PR validées réunies et fusionnées (#473), #380 et #333 fermées | fait le 7 décembre |
 | 1 | L'interrupteur et le jour d'inscription, sans rien changer à l'écran | fait le 7 décembre (#475) |
 | 2 | L'inscription raccourcie : après « C'est moi ! », « ✨ C'est parti » ; ses passions (sans « Tes camps »), sa pièce choisie d'après elles (`pieceDesPassions`), ni « Choisis ta pièce » ni « Tes proches », puis le fil (`#decouvrir`). Seulement le premier jour d'un nouveau venu ; il change de pièce quand il veut (⚙️) | fait le 7 décembre |
-| 3 | Le fil du premier jour : la salle la plus pleine, un seul geste, une seule fin | à faire |
+| 3 | Le fil du premier jour : la salle la plus pleine d'abord (`laPlusPleineDabord`, `mondeParVideo`) ; sur la carte, la vidéo, la salle, les réactions, la frise et le camp — la pancarte, la courbe, le bandeau ⚡, les mots de la salle, dire un mot, la fiche d'une figurine, « ⚔️ Défier » et « ⚔️ Lancer un duel », 💬, 🎮, « Quoi de neuf ? », « ＋ Créer » et 🎭 Figurines attendent leur jour (`useDebloque`) ; une seule fin : sans duel, pas de carte de la fin sur une vidéo à camps | fait le 7 décembre |
 | 4 | Messages, Ma maison et Mes groupes du premier jour | à faire |
 | 5 | Le déblocage jour après jour, annoncé par la figurine (« Nouveau : … », `nouveauAujourdhui`) | à faire |
 

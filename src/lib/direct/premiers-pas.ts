@@ -141,3 +141,19 @@ export const TEXTES_PREMIERS_PAS = {
   suite: "Maintenant, dis-moi ce qui te fait réagir : ta première vidéo t’attend.",
   bouton: "✨ C’est parti",
 } as const;
+
+/**
+ * 🛋️ (lot 3) LA SALLE LA PLUS PLEINE D'ABORD : le premier jour, le fil s'ouvre sur la vidéo où le plus de monde a déjà
+ * réagi aujourd'hui (une salle vide casse la promesse « toute prise de parole a un public »). Le reste de son ordre ne
+ * change pas ; sans personne nulle part, rien ne bouge. Les vidéos de ses chaînes ne passent pas devant pour autant.
+ */
+export function laPlusPleineDabord<T extends { id: string }>(cartes: readonly T[], monde: ReadonlyMap<string, number>): T[] {
+  let i = -1;
+  let n = 0;
+  cartes.forEach((c, k) => {
+    const x = monde.get(c.id) ?? 0;
+    if (x > n) (i = k), (n = x);
+  });
+  if (i <= 0) return [...cartes];
+  return [cartes[i], ...cartes.slice(0, i), ...cartes.slice(i + 1)];
+}

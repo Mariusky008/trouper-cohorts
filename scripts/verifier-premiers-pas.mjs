@@ -78,5 +78,13 @@ ok(P.pieceDesPassions(["inconnue", "cuisine"], cat) === "cuisine", "une passion 
 ok(P.pieceDesPassions([], cat) === "salon" && P.pieceDesPassions([], []) === null, "sans passion : la première ; sans catalogue : rien");
 ok(Object.values(P.PIECE_DE_LA_PASSION).every((c) => cat.includes(c)), "chaque passion mène à une vraie pièce du catalogue");
 
+console.log("· la salle la plus pleine d'abord (lot 3)");
+const v = (id) => ({ id });
+const ordre = [v("a"), v("b"), v("c"), v("d")];
+ok(P.laPlusPleineDabord(ordre, new Map([["c", 5], ["b", 2]])).map((x) => x.id).join("") === "cabd", "la plus pleine passe devant, le reste garde son ordre");
+ok(P.laPlusPleineDabord(ordre, new Map()).map((x) => x.id).join("") === "abcd", "personne nulle part : rien ne bouge");
+ok(P.laPlusPleineDabord(ordre, new Map([["a", 3], ["d", 3]])).map((x) => x.id).join("") === "abcd", "à égalité, la première reste devant");
+ok(P.laPlusPleineDabord(ordre, new Map([["z", 9]])).length === 4, "une vidéo hors du fil ne compte pas");
+
 console.log(echecs ? `\n${echecs} échec(s).` : "\nTout est bon.");
 process.exit(echecs ? 1 : 0);
