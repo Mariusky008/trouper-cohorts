@@ -11,12 +11,16 @@
  *     parlent), les figurines assises, les messages (le badge 🤖 IA sur chacun, ▶ l'instant), les réponses rapides ;
  *   · toucher un pote : sa fiche (ce qu'il sait, ce qu'il ne fait jamais, qu'il laisse sa place), les réglages (Bavards,
  *     Discrets, En pause), le retirer ; « ⋯ » sur une réponse : 🚩 Signaler.
+ * 👀 Lot P3 : derrière chaque pote IA, le vrai lien qui chauffe (les niveaux du baromètre) grandit et s'éclaircit jour
+ * après jour ; brûlant, il passe devant et le pote IA lui laisse sa place. La vraie bande formée, les potes IA restent
+ * dans « 🤖 Mes potes IA » pour s'entraîner.
  * Jamais un visage humain pour un pote IA, jamais de voix.
  */
 import { useContext, useEffect, useRef, useState } from "react";
 import { OngletVisible } from "./guide";
 import {
   PHRASES_BANDE_IA as PH,
+  PHRASES_DERRIERE as PD,
   PHRASES_POTES_IA,
   POTES_IA,
   REGLAGES_POTES,
@@ -24,6 +28,7 @@ import {
   nomPoteIA,
   potePourCle,
   type ClePoteIA,
+  type DerriereVue,
   type MessagePoteIA,
   type ReglagePotes,
   type VueBandeIA,
@@ -32,6 +37,21 @@ import {
 const ROUTE = "/api/direct/potes-ia";
 const maintenant = () => Date.now();
 const tete = (k: ClePoteIA) => `/collection/potes-ia/${k}.webp`;
+/** une silhouette qui grandit derrière : grise et floue au loin, on devine le visage à « Qui est-ce ? » */
+const FILTRE_OMBRE: Record<number, string> = { 1: "blur(3.5px) grayscale(1) brightness(.6)", 2: "blur(1.4px) grayscale(.35) brightness(.9)" };
+function Ombre({ d }: { d: DerriereVue }) {
+  return (
+    <span className={`bia-ombre bia-ombre-${d.niveau}${d.approche ? " bia-ombre-pousse" : ""}`} style={{ ["--t" as string]: String(d.taille) }} aria-hidden="true">
+      <span className="bia-ombre-tete">
+        {d.figurine ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={d.figurine} alt="" style={{ filter: FILTRE_OMBRE[d.niveau] ?? FILTRE_OMBRE[1], objectPosition: "50% 18%" }} />
+        ) : null}
+      </span>
+      {d.niveau === 2 ? <span className="bia-ombre-qui">{PD.quiEst}</span> : null}
+    </span>
+  );
+}
 type Reponse = { bande?: VueBandeIA; nouveaux?: MessagePoteIA[]; error?: string };
 
 async function envoyer(corps: Record<string, unknown>): Promise<Reponse> {
@@ -90,7 +110,7 @@ export function BandeIA() {
     if (ouvert && fil.current) fil.current.scrollTop = fil.current.scrollHeight;
   }, [ouvert, b?.messages.length, occupe]);
 
-  if (!b || b.vraieBande) return null;
+  if (!b || (b.vraieBande && b.choix !== "oui")) return null;
 
   async function choisir(choix: "oui" | "non") {
     const j = await envoyer({ action: "choisir", choix });
@@ -125,6 +145,12 @@ export function BandeIA() {
   const potes = b.potes.map((k) => potePourCle(k)!).filter(Boolean);
   const dernier = [...b.messages].reverse().find((m) => m.de !== "moi");
   const dernierPote = dernier && dernier.de !== "moi" ? potePourCle(dernier.de) : null;
+  // (👀 lot P3 : derrière qui chaque vrai lien grandit ; celui qui est devant a pris la place)
+  const derriere = new Map((b.derriere ?? []).map((d) => [d.pote, d]));
+  const approche = (b.derriere ?? []).find((d) => d.approche);
+  const approchePote = approche ? potePourCle(approche.pote) : null;
+  const ligne = b.vraie100 ? PD.vraie100 : approchePote ? PD.approche(approchePote.prenom) : null;
+  const sieges = POTES_IA.filter((p) => b.potes.includes(p.k) || derriere.has(p.k));
 
   // ─── la première fois : « 4 potes IA pour démarrer » ───
   if (b.choix === null) {
@@ -172,6 +198,14 @@ export function BandeIA() {
   const ficheDe = fiche ? potePourCle(fiche) : null;
   return (
     <>
+      {b.vraieBande ? (
+        <div className="bia-reprendre">
+          <button type="button" className="bia-lien" onClick={() => setOuvert(true)} data-bande-ia="entrainement">
+            {PD.entrainement}
+          </button>
+          <style>{STYLES_BANDE_IA}</style>
+        </div>
+      ) : (
       <button type="button" className="bia-carte bia-ligne" onClick={() => setOuvert(true)} data-bande-ia="carte">
         <span className="bia-tetes">
           {potes.map((p, i) => (
@@ -185,11 +219,13 @@ export function BandeIA() {
           <b>
             {PH.carte} <span className="bia-ia">{PHRASES_POTES_IA.badge}</span>
           </b>
+          {ligne ? <span className="bia-ligne-pousse">{ligne}</span> : null}
           <span>{dernier && dernierPote ? `${dernierPote.prenom} : ${dernier.texte}` : PHRASES_POTES_IA.enTete(potes.length)}</span>
         </span>
         <span className="bia-ouvrir">›</span>
         <style>{STYLES_BANDE_IA}</style>
       </button>
+      )}
 
       {ouvert ? (
         <div className="bia-salon" role="dialog" aria-label={PH.carte} data-bande-ia="salon">
@@ -221,31 +257,60 @@ export function BandeIA() {
               )}
             </div>
             <div className="bia-sieges">
-              {[...potes.slice(0, 2).map((p) => ({ k: p.k as string, p })), { k: "moi", p: null }, ...potes.slice(2).map((p) => ({ k: p.k as string, p }))].map(({ k, p }) =>
-                p ? (
-                  <button key={k} type="button" className={`bia-siege${dernierPote?.k === p.k && occupe === false ? " bia-parle" : ""}`} style={{ ["--c" as string]: p.couleur }} onClick={() => setFiche(p.k)} aria-label={nomPoteIA(p)}>
-                    <span className="bia-av">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={tete(p.k)} alt="" />
+              {[...sieges.slice(0, 2).map((p) => ({ k: p.k as string, p })), { k: "moi", p: null }, ...sieges.slice(2).map((p) => ({ k: p.k as string, p }))].map(({ k, p }) => {
+                if (!p)
+                  return (
+                    <span key="moi" className="bia-siege" style={{ ["--c" as string]: "#ff2e9a" }}>
+                      <span className="bia-av">
+                        {b.figurine ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={b.figurine} alt="Toi" style={{ objectPosition: "50% 18%" }} />
+                        ) : null}
+                      </span>
+                      <span className="bia-corps" />
+                      <span className="bia-n">Toi</span>
                     </span>
-                    <span className="bia-corps" />
-                    <span className="bia-n">
-                      {p.prenom} <span className="bia-ia bia-ia-mini">IA</span>
-                    </span>
-                  </button>
-                ) : (
-                  <span key="moi" className="bia-siege" style={{ ["--c" as string]: "#ff2e9a" }}>
-                    <span className="bia-av">{b.figurine ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={b.figurine} alt="Toi" style={{ objectPosition: "50% 18%" }} />
-                    ) : null}</span>
-                    <span className="bia-corps" />
-                    <span className="bia-n">Toi</span>
+                  );
+                const d = derriere.get(p.k);
+                // (brûlant : le vrai pote est passé devant, à la place du pote IA)
+                if (d && d.niveau === 3)
+                  return (
+                    <button key={k} type="button" className="bia-siege bia-vrai" style={{ ["--c" as string]: "#ff2e5a" }} onClick={() => setDit(`${PD.devant(d.prenom ?? PD.vraiPote, p.prenom)} ${PD.devantSuite}`)} aria-label={d.prenom ?? PD.vraiPote}>
+                      <span className="bia-av">
+                        {d.figurine ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={d.figurine} alt="" style={{ objectPosition: "50% 18%" }} />
+                        ) : null}
+                      </span>
+                      <span className="bia-corps" />
+                      <span className="bia-n">🔥 {d.prenom ?? PD.vraiPote}</span>
+                    </button>
+                  );
+                const la = b.potes.includes(p.k);
+                return (
+                  <span key={k} className="bia-place">
+                    {d ? <Ombre d={d} /> : null}
+                    {la ? (
+                      <button type="button" className={`bia-siege${dernierPote?.k === p.k && occupe === false ? " bia-parle" : ""}`} style={{ ["--c" as string]: p.couleur }} onClick={() => setFiche(p.k)} aria-label={nomPoteIA(p)}>
+                        <span className="bia-av">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={tete(p.k)} alt="" />
+                        </span>
+                        <span className="bia-corps" />
+                        <span className="bia-n">
+                          {p.prenom} <span className="bia-ia bia-ia-mini">IA</span>
+                        </span>
+                      </button>
+                    ) : (
+                      <span className="bia-siege bia-vide" />
+                    )}
                   </span>
-                ),
-              )}
+                );
+              })}
             </div>
           </div>
+
+          {ligne ? <div className={`bia-bandeau${b.vraie100 ? " bia-bandeau-vrai" : ""}`}>{b.vraie100 ? `${PD.vraie100} · ${PD.vraie100Suite}` : ligne}</div> : null}
 
           <div className="bia-fil" ref={fil}>
             {b.messages.length === 0 ? <div className="bia-sys">{PH.vide}</div> : null}
@@ -400,6 +465,21 @@ const STYLES_BANDE_IA = `
 .bia-sieges{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:space-around;align-items:flex-end}
 .bia-siege{display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0;color:#fff;font:inherit;animation:bia-respire 3.2s ease-in-out infinite}
 .bia-siege .bia-av{z-index:2;box-shadow:0 0 0 2.5px var(--c),0 6px 14px rgba(0,0,0,.5)}
+.bia-place{position:relative;display:flex;flex-direction:column;align-items:center}
+.bia-place>.bia-siege{position:relative;z-index:2}
+.bia-vide{width:50px;height:86px}
+.bia-ombre{position:absolute;z-index:1;left:50%;top:-34px;width:56px;height:56px;margin-left:-28px;transform-origin:50% 100%;transform:scale(calc(.72 + var(--t) * .48));opacity:calc(.72 + var(--t) * .28);transition:transform 1.3s cubic-bezier(.3,.8,.3,1),opacity 1.3s;pointer-events:none}
+.bia-ombre-tete{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 38%,#b9b2c0 0%,#6d6676 55%,#3f3a46 100%);box-shadow:0 0 18px rgba(255,255,255,.25)}
+.bia-ombre-tete img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bia-ombre-1 .bia-ombre-tete{filter:blur(1.2px)}
+.bia-ombre-2 .bia-ombre-tete{box-shadow:0 0 0 2px rgba(255,138,61,.85),0 0 16px rgba(255,120,40,.65)}
+.bia-ombre-qui{position:absolute;top:-20px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:2px 6px;border-radius:9px;background:#2a1a10;border:1px solid #ff8a3d;font-size:10px;font-weight:800;color:#ffd3b0}
+.bia-ombre-pousse{animation:bia-pousse 2.4s ease-in-out infinite}
+@keyframes bia-pousse{0%,100%{filter:none}50%{filter:drop-shadow(0 0 8px rgba(255,170,90,.75))}}
+.bia-vrai .bia-av{box-shadow:0 0 0 3px #ff2e5a,0 0 22px rgba(255,46,90,.9)}
+.bia-bandeau{flex:none;padding:7px 12px;font-size:12.5px;font-weight:700;color:#ffd3b0;background:rgba(255,138,61,.14);border-bottom:1px solid rgba(255,138,61,.25);text-align:center}
+.bia-bandeau-vrai{color:#fff;background:linear-gradient(90deg,#ff2e5a,#ff8a3d)}
+.bia-ligne-txt .bia-ligne-pousse{font-weight:800;color:#ffb27a}
 .bia-corps{width:42px;height:30px;margin-top:-6px;border-radius:18px 18px 6px 6px;background:var(--c)}
 .bia-n{margin-top:3px;font-size:10.5px;font-weight:800;text-shadow:0 1px 3px #000;display:flex;gap:3px;align-items:center}
 .bia-parle{animation:bia-saute .7s ease-out}

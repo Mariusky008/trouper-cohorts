@@ -19,9 +19,9 @@ import type { Habitant } from "./habitant";
 import { jourParis } from "@/lib/jour-paris";
 import { enSilence, signaler } from "@/lib/signaler";
 import { ecrireJson, lireJson } from "./ma-figurine-serveur";
-import { maBandeId } from "./bande-serveur";
+import { maBandeId, mesLiens } from "./bande-serveur";
 import { qui8 } from "./talkie-serveur";
-import { maisonDeMoi } from "./salons-ouverts-serveur";
+import { maisonDeMoi, mesCaches } from "./salons-ouverts-serveur";
 import { figurineDesSalles } from "./ma-maison-serveur";
 import { lirePassions } from "./passions-serveur";
 import { lireSelection } from "./selection-serveur";
@@ -31,13 +31,18 @@ import { lireFiche, reponseDUnPote } from "./potes-ia-serveur";
 import {
   POTES_IA,
   POTES_IA_REGLES,
+  PHRASES_DERRIERE,
   nettoyerReponse,
+  parlesAvec,
+  placerDerriere,
+  vueDerriere,
   potePourCle,
   quiRepondSelon,
   reglageValide,
   versConversation,
   type ClePoteIA,
   type CleModelePote,
+  type DerriereVue,
   type MessagePoteIA,
   type ReglagePotes,
   type VideoBandeIA,
@@ -61,11 +66,18 @@ type EtatBandeIA = {
   /** le compte des messages de potes IA du jour */
   jour?: string;
   n?: number;
+  /** 👀 (lot P3) derrière quel pote chaque vrai lien grandit (clé du baromètre → pote) : la place ne saute pas */
+  derriere?: Record<string, ClePoteIA>;
+  /** les tailles vues : `t` celles d'avant aujourd'hui (pour « Quelqu'un se rapproche »), `d` les dernières */
+  vus?: { jour: string; t: Record<string, number>; d: Record<string, number> };
+  /** ceux pour qui un pote IA a déjà dit « Je lui laisse ma place » */
+  adieux?: string[];
 };
 
+const nouvelId = () => randomBytes(6).toString("hex");
 const modeleDesPotes = (): CleModelePote => (s(process.env.POTES_IA_MODELE) === "gpt" ? "gpt" : "haiku");
 const lireEtat = (supabase: Supabase, h: string) => lireJson<EtatBandeIA>(supabase, cheminEtatBandeIA(h)).catch(() => ({}) as Partial<EtatBandeIA>);
-const potesLa = (e: Partial<EtatBandeIA>) => POTES_IA.filter((p) => !(e.retires ?? []).includes(p.k));
+const potesLa = (e: Partial<EtatBandeIA>, cedes: readonly ClePoteIA[] = []) => POTES_IA.filter((p) => !(e.retires ?? []).includes(p.k) && !cedes.includes(p.k));
 const reposDuJour = (e: Partial<EtatBandeIA>, jour: string) => e.jour === jour && (Number(e.n) || 0) >= POTES_IA_REGLES.plafondJour;
 
 /** La vidéo dont la bande parle : la première vidéo du jour de ses passions qui a sa fiche (sinon la première de ses passions). */
@@ -86,30 +98,87 @@ async function laVideoDuJour(supabase: Supabase, passions: readonly IdTheme[], j
   return { ...candidates[0], fiche: false };
 }
 
+
+/**
+ * 👀 Les vrais potes qui grandissent derrière (lot P3) : les liens du baromètre (`mesLiens`), placés derrière un pote IA.
+ * Rend ce que l'écran voit, et l'état à garder (la place de chacun, les tailles vues, l'adieu du pote IA qui laisse sa
+ * place, écrit une fois dans la bande). Ne lit rien de nouveau : la chaleur est celle du baromètre.
+ */
+async function suivreDerriere(supabase: Supabase, moi: Habitant, e: Partial<EtatBandeIA>, maintenant: number): Promise<{ derriere: DerriereVue[]; etat: Partial<EtatBandeIA> | null }> {
+  const q = qui8(moi.id);
+  const caches = await mesCaches(supabase, moi.id).catch(() => [] as string[]);
+  const { liens } = await mesLiens(supabase, q, new Set(caches), maintenant);
+  const places = placerDerriere(
+    liens.map((l) => ({ cle: l.q, chaleur: l.chaleur, niveau: l.niveau, prenom: l.prenom, figurine: l.figurine })),
+    e.derriere ?? {},
+    parlesAvec(e.messages ?? []),
+  );
+  const jour = jourParis(new Date(maintenant));
+  const vus = e.vus && e.vus.jour === jour ? e.vus : { jour, t: { ...(e.vus?.d ?? {}) }, d: { ...(e.vus?.d ?? {}) } };
+  const derriere = places.map(({ lien, pote }) => vueDerriere(lien, pote, vus.t[lien.cle]));
+  // (l'adieu : le pote IA encore là dit au revoir, une fois par vrai pote)
+  const adieux = new Set(e.adieux ?? []);
+  const nouveaux: MessagePoteIA[] = [];
+  for (const { lien, pote } of places) {
+    if (lien.niveau !== 3 || adieux.has(lien.cle)) continue;
+    adieux.add(lien.cle);
+    if (!(e.retires ?? []).includes(pote)) nouveaux.push({ id: nouvelId(), de: pote, texte: PHRASES_DERRIERE.adieu, le: maintenant });
+  }
+  const memoire = Object.fromEntries(places.map(({ lien, pote }) => [lien.cle, pote]));
+  const d = Object.fromEntries(places.map(({ lien }, i) => [lien.cle, derriere[i].taille]));
+  const change =
+    nouveaux.length > 0 ||
+    JSON.stringify(memoire) !== JSON.stringify(e.derriere ?? {}) ||
+    JSON.stringify({ jour: vus.jour, t: vus.t, d }) !== JSON.stringify(e.vus ?? null) ||
+    adieux.size !== (e.adieux ?? []).length;
+  if (!change) return { derriere, etat: null };
+  return {
+    derriere,
+    etat: { ...e, derriere: memoire, vus: { jour: vus.jour, t: vus.t, d }, adieux: [...adieux].slice(-40), messages: [...(e.messages ?? []), ...nouveaux].slice(-MESSAGES_GARDES) },
+  };
+}
+
 /** Ma bande des potes IA, telle que l'écran la montre. */
-export async function maBandeIA(supabase: Supabase, moi: Habitant, o: { video?: string } = {}): Promise<VueBandeIA> {
-  const [e, bandeId, maison, passions, figurine] = await Promise.all([
+export async function maBandeIA(supabase: Supabase, moi: Habitant, o: { video?: string; maintenant?: number } = {}): Promise<VueBandeIA> {
+  const maintenant = o.maintenant ?? Date.now();
+  const [lu, bandeId, maison, passions, figurine] = await Promise.all([
     lireEtat(supabase, moi.id),
     maBandeId(supabase, qui8(moi.id)).catch(enSilence("potes IA · ma bande", null)),
     maisonDeMoi(supabase, moi.id).catch(() => null),
     lirePassions(supabase, moi.id).catch(() => null),
     figurineDesSalles(supabase, moi.id).catch(() => null),
   ]);
+  let e = lu;
   const jeunes = maison === "jeunes";
   const mesPassions = (passions?.passions ?? []) as IdTheme[];
   const choix = e.choix === "oui" || e.choix === "non" ? e.choix : null;
-  const video = choix === "oui" && !bandeId ? await laVideoDuJour(supabase, mesPassions, jeunes, o.video).catch(enSilence("potes IA · la vidéo du jour", null)) : null;
+  // (👀 lot P3 : tant que la vraie bande n'est pas formée, les vrais potes grandissent derrière)
+  let derriere: DerriereVue[] = [];
+  if (choix === "oui" && !bandeId) {
+    const suivi = await suivreDerriere(supabase, moi, e, maintenant).catch(enSilence("potes IA · derrière", null));
+    if (suivi) {
+      derriere = suivi.derriere;
+      if (suivi.etat) {
+        e = suivi.etat;
+        await ecrireJson(supabase, cheminEtatBandeIA(moi.id), e).catch(enSilence("potes IA · garder derrière", null));
+      }
+    }
+  }
+  const cedes = derriere.filter((x) => x.niveau === 3).map((x) => x.pote);
+  const video = choix === "oui" ? await laVideoDuJour(supabase, mesPassions, jeunes, o.video).catch(enSilence("potes IA · la vidéo du jour", null)) : null;
   return {
     choix,
     reglage: reglageValide(e.reglage) ?? "discrets",
-    potes: potesLa(e).map((p) => p.k),
+    potes: potesLa(e, cedes).map((p) => p.k),
     messages: (e.messages ?? []).slice(-MESSAGES_GARDES),
     video,
-    repos: reposDuJour(e, jourParis()),
+    repos: reposDuJour(e, jourParis(new Date(maintenant))),
     jeunes,
     vraieBande: Boolean(bandeId),
     passions: mesPassions.map((t) => themeDe(t)?.nom ?? t),
     figurine: figurine?.src ?? null,
+    derriere,
+    vraie100: cedes.length >= POTES_IA.length,
   };
 }
 
@@ -132,8 +201,6 @@ export async function reglerBandeIA(supabase: Supabase, moi: Habitant, p: Record
   return { bande: await maBandeIA(supabase, moi) };
 }
 
-const nouvelId = () => randomBytes(6).toString("hex");
-
 /**
  * J'écris à ma bande : mon message est gardé, puis un pote (ou deux) répond, l'un après l'autre (le second lit le premier).
  * Le plafond du jour atteint, ou ⏸️ En pause : mon message reste, personne ne répond.
@@ -142,17 +209,18 @@ export async function ecrireABandeIA(supabase: Supabase, moi: Habitant, p: Recor
   const texte = s(p.texte).replace(/\s+/g, " ").slice(0, POTES_IA_REGLES.messageMax);
   if (!texte) return { error: "Écris quelque chose 🙂", statut: 400 };
   if (motInterdit(texte)) return { error: "Ce message ne passe pas. Écris autre chose 🙂", statut: 400 };
+  // (la vue d'abord : elle peut garder l'adieu d'un pote IA ; l'état se relit ensuite. Une fois la vraie bande formée,
+  // les potes IA restent là pour s'entraîner)
+  const vue = await maBandeIA(supabase, moi, { video: s(p.video) || undefined, maintenant });
+  if (vue.choix !== "oui") return { error: "Tes potes IA ne sont pas là.", statut: 409 };
   const e = await lireEtat(supabase, moi.id);
-  if (e.choix !== "oui") return { error: "Tes potes IA ne sont pas là.", statut: 409 };
-  const vue = await maBandeIA(supabase, moi, { video: s(p.video) || undefined });
-  if (vue.vraieBande) return { error: "Ta vraie bande est là 🔥", statut: 409 };
   const jour = jourParis(new Date(maintenant));
   const mien: MessagePoteIA = { id: nouvelId(), de: "moi", texte, le: maintenant, ...(vue.video ? { video: vue.video.id } : {}) };
   let messages = [...(e.messages ?? []), mien];
   let n = e.jour === jour ? Number(e.n) || 0 : 0;
   const nouveaux: MessagePoteIA[] = [mien];
   const reglage = reglageValide(e.reglage) ?? "discrets";
-  const potes = potesLa(e);
+  const potes = vue.potes.map((k) => potePourCle(k)).filter((x): x is NonNullable<typeof x> => Boolean(x));
   if (n < POTES_IA_REGLES.plafondJour && reglage !== "pause" && potes.length) {
     const dernier = [...messages].reverse().find((m) => m.de !== "moi")?.de as ClePoteIA | undefined;
     const qui = quiRepondSelon(reglage, texte, dernier ?? null, randomBytes(2).readUInt16BE(0) / 65536, potes).slice(0, POTES_IA_REGLES.plafondJour - n);
