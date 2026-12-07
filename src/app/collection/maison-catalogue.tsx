@@ -1143,7 +1143,6 @@ function Piece({
           {/* (⚔️ 6 décembre 2026 : « Mes duels » remplace « 🎯 Mes défis » — mes duels en cours, à moi seul ; les points des
               jeux du salon se comptent toujours, `mes-defis.tsx` reste) */}
           <MesDuels />
-          {/* (⭐ phase 3, lot E3 : mes épisodes de duel, rangés par paire — à moi seul) */}
           {/* (⭐ lot R5 : l'étagère, les couvertures debout ; « Tout voir › » ouvre la bibliothèque — à moi seul) */}
           <MesMomentsForts />
           </>
