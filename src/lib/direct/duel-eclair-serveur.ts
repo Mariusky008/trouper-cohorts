@@ -126,6 +126,7 @@ const vu = (d: DuelEclair, q: string, monC: 1 | 2 | null, maintenant: number): D
   return {
     id: d.id,
     video: d.video,
+    ...(d.titre ? { titre: d.titre } : {}),
     t: d.t,
     question: d.question,
     camps: d.camps,
