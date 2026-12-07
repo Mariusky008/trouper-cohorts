@@ -622,6 +622,9 @@ avant le code, sur le modèle de la démo et de la direction artistique ci-dessu
 - Phase 1 et phase 2 : faites (P1 à P4, D1 à D5).
 - Phase 3 : faite (E1 à E8, la démo v7 codée le 4 décembre au soir), sauf **la chaîne** (Ma maison devient la chaîne, 2.9) et **la refonte des vrais écrans (R1 à R7)** ci-dessus.
 - Les thèmes de Découvrir (T1 à T5, `choisir-ses-themes.md`) : faits (#432, #433).
+- La partie 1 du 1er décembre (4.4) : les compagnons, le fil de lumière et le penchement (L1), la respiration de la salle,
+  la cartouche du moment et « 🔥 Tu as réagi à un passage qui divise » à la fin (6 décembre), la courbe d'émotions et
+  l'ambiance autour des fauteuils (7 décembre) sont faits ; reste « ⭐ Chaînes de la semaine » (dans le fil).
 - La partie 1 du 1er décembre (4.4) : les compagnons sont faits ; restent le fil de lumière entre deux réactions, la
   respiration de la salle, « 🔥 Tu as réagi à un passage qui divise », la cartouche du moment, la courbe d'émotions, le
   penchement vers l'autre, « ⭐ Chaînes de la semaine ».
