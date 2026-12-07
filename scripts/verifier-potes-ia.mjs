@@ -142,6 +142,21 @@ ok(P.conseilArmes(["voix", "pancarte", "preuve"]).toutes && P.conseilArmes(["pan
 ok(P.campsDuDuel("foot").camps.length === 2 && P.campsDuDuel("inconnu").question.length > 0, "les camps du thème de la vidéo, sinon « Tu es d'accord ? »");
 ok(P.PHRASES_DUEL_IA.bandeau.includes("Rien n’est publié") && !/exemple/i.test(Object.values(P.PHRASES_DUEL_IA).map((v) => (typeof v === "function" ? v("A") : v)).join(" ")), "le bandeau dit que rien n'est publié ; jamais le mot « exemple »");
 
+// P5 : le message du jour, la mesure
+const md = P.messageDuJour({ titre: "Le but" }, { e: "🏅", nom: "Sport" }, { moments: [{ t: 74, quoi: "x" }] });
+ok(md.texte.startsWith("📺 Nouvelle vidéo pour ta passion 🏅 Sport") && md.instants[0] === 74, "le message du jour : la nouvelle vidéo de ma passion, et son moment");
+ok(P.quiAnnonce(["gus", "lou"], "2026-12-07") === P.quiAnnonce(["gus", "lou"], "2026-12-07") && P.quiAnnonce([], "2026-12-07") === null, "le même pote toute la journée ; sans pote, personne");
+ok(P.ajouterJours("2026-12-31", 1) === "2027-01-01" && P.ajouterJours("2026-03-01", -1) === "2026-02-28", "les jours se comptent juste");
+const me = P.mesurePotesIA([
+  { choix: "oui", debut: "2026-11-28", visites: ["2026-11-28", "2026-11-29", "2026-12-06"], ecrits: { "2026-12-06": 4, "2026-11-20": 9 }, duelsTotal: 2, vraiDuelApres: true },
+  { choix: "non", debut: "2026-12-06", visites: ["2026-12-06"], ecrits: {}, duelsTotal: 0, vraiDuelApres: false },
+  { choix: null, debut: "2026-12-07", visites: ["2026-12-07"], ecrits: { "2026-12-07": 2 }, duelsTotal: 0, vraiDuelApres: false },
+], "2026-12-07");
+ok(me.vus === 3 && me.oui === 1 && me.non === 1 && me.sansReponse === 1, "qui garde ses potes IA");
+ok(me.messagesParJour === 3 && me.joursActifs === 2, "messages par jour d'activité, sur 7 jours seulement");
+ok(me.j1.sur === 2 && me.j1.revenus === 1 && me.j7.sur === 1 && me.j7.revenus === 1, "revenus le lendemain et à 7 jours, parmi ceux qui ont eu le temps");
+ok(me.duels.joueurs === 1 && me.duels.total === 2 && me.duels.vraiDuelApres === 1, "duels d'entraînement, puis vrais duels");
+
 if (echecs) {
   console.error(`\n${echecs} échec(s).`);
   process.exit(1);
