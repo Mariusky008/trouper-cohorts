@@ -224,17 +224,35 @@ ok(await attendre(async () => (await etatDe(o)) === 2 && (await carteO.locator("
 await toucherLaVideo(carteO);
 ok(await attendre(async () => (await etatDe(o)) === 1, 3000), "… un autre clic : elle repart");
 // (elle réagit : sa figurine prend la scène, sans s'étirer)
-await carteO.locator('[data-reagir="rire"]').click();
-// (🎭 lot FV10 : sa figurine vivante — son corps, et la tête du fou rire)
-ok(await attendre(async () => (await carteO.locator('[data-moment-salle] [data-vedette] [data-vivante][data-expression="rire"]').count()) === 1, 3000), "😂 : sa figurine prend la scène de la salle, avec la tête du fou rire");
-await o.waitForTimeout(700);
-// (son corps, chargé : on compare sa taille à l'écran à celle de l'image)
-await o.waitForFunction(() => (document.querySelector("[data-moment-salle] [data-vedette] .fvv-corps")?.naturalWidth ?? 0) > 0, null, { timeout: 6000 }).catch(() => null);
-const prop = await carteO.locator("[data-moment-salle] [data-vedette] .fvv-corps").evaluate((i) => ({ r: i.getBoundingClientRect(), n: i.naturalWidth / Math.max(1, i.naturalHeight) }));
-const vu = prop.r.width / Math.max(1, prop.r.height);
-ok(Math.abs(vu - prop.n) < 0.03, `… sans s'étirer (largeur/hauteur ${vu.toFixed(2)}, l'image ${prop.n.toFixed(2)})`);
-const gO = await carteO.locator("[data-gradin]").boundingBox();
-ok(gO && prop.r.y >= gO.y - 60 && prop.r.y + prop.r.height <= gO.y + gO.height + 2, "… et elle reste dans la salle");
+// (🧪 8 décembre 2026 : la scène ne dure que 3 s ; sur une machine chargée, lire sa taille en plusieurs allers-retours la
+// manquait parfois — sur main aussi. Sa taille, son image et la salle sont lues d'un coup, dans la page, une fois l'image
+// prête ; si la scène est déjà finie, on réagit de nouveau, une fois la précédente passée — trois fois au plus)
+const mesurerLaScene = () =>
+  o.evaluate(async () => {
+    await new Promise((r) => setTimeout(r, 700));
+    const i = document.querySelector('[data-video="f8Haut00001"] [data-moment-salle] [data-vedette] .fvv-corps');
+    if (!(i instanceof HTMLImageElement)) return null;
+    if (!i.complete || !i.naturalWidth) await i.decode().catch(() => undefined);
+    if (!i.isConnected || !i.naturalWidth) return null;
+    const r = i.getBoundingClientRect();
+    const g = document.querySelector('[data-video="f8Haut00001"] [data-gradin]')?.getBoundingClientRect();
+    return { r: { y: r.y, width: r.width, height: r.height }, n: i.naturalWidth / Math.max(1, i.naturalHeight), g: g ? { y: g.y, height: g.height } : null };
+  });
+let prop = null;
+let vueRire = false;
+for (let essai = 0; essai < 3 && !prop; essai++) {
+  if (essai) await o.waitForTimeout(3600);
+  await carteO.locator('[data-reagir="rire"]').click();
+  // (🎭 lot FV10 : sa figurine vivante — son corps, et la tête du fou rire)
+  const la = await attendre(async () => (await carteO.locator('[data-moment-salle] [data-vedette] [data-vivante][data-expression="rire"]').count()) === 1, 3000);
+  vueRire ||= la;
+  if (la) prop = await mesurerLaScene();
+}
+ok(vueRire, "😂 : sa figurine prend la scène de la salle, avec la tête du fou rire");
+const vu = prop ? prop.r.width / Math.max(1, prop.r.height) : 0;
+ok(prop && Math.abs(vu - prop.n) < 0.03, `… sans s'étirer (largeur/hauteur ${vu.toFixed(2)}, l'image ${(prop?.n ?? 0).toFixed(2)})`);
+const gO = prop?.g;
+ok(prop && gO && prop.r.y >= gO.y - 60 && prop.r.y + prop.r.height <= gO.y + gO.height + 2, "… et elle reste dans la salle");
 await o.screenshot({ path: `${D}/fil-hauteur-5-ordinateur-moment.png` });
 // (🤔 la réflexion : sa bulle de pensée, elle penche la tête)
 await o.waitForTimeout(3600);
