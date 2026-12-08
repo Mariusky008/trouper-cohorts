@@ -76,8 +76,9 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
   const voitGroupes = useDebloque("groupesAUneHeure");
   const voitSeance = useDebloque("seanceTele");
 
-  const charger = useCallback(async () => {
-    const r = await fetch(ROUTE, { cache: "no-store" }).catch(() => null);
+  // (`frais` : après un geste passé par la route des salons, la réponse gardée par le serveur ne compte pas)
+  const charger = useCallback(async (frais?: boolean) => {
+    const r = await fetch(frais === true ? `${ROUTE}?frais=1` : ROUTE, { cache: "no-store" }).catch(() => null);
     // (👀 S4, l'audit du 2 décembre 2026 : « Pas de réseau » n'était pas vrai — le serveur répondait « pas de figurine » :
     // la vraie raison ; « Pas de réseau » seulement quand rien n'est arrivé)
     if (r && !r.ok) return setErreur(r.status === 401 ? P.sansFigurine : P.panne);
@@ -109,7 +110,7 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
   }, []);
   // (chaque fois qu'il revient sur l'onglet : ce qui est en direct a pu changer)
   useEffect(() => {
-    if (visible) void Promise.resolve().then(charger);
+    if (visible) void Promise.resolve().then(() => charger());
   }, [visible, charger]);
 
   const poster = (corps: Record<string, unknown>) =>
@@ -286,7 +287,7 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
               data-pas-maintenant
               onClick={() => {
                 setV((x) => (x ? { ...x, invitations: x.invitations.filter((y) => y.cle !== i.cle) } : x));
-                void poster({ action: "pas-maintenant", cle: i.cle }).then(() => void charger());
+                void poster({ action: "pas-maintenant", cle: i.cle }).then(() => void charger(true));
               }}
             >
               {PS.pasMaintenant}
@@ -308,13 +309,13 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
               onClick={() =>
                 void poster({ action: "repondre-proche", q: d.q, oui: true }).then((r) => {
                   setNote(r.ok ? PS.accepte(d.prenom) : r.j.error || "Ça n’a pas marché. Réessaie.");
-                  void charger();
+                  void charger(true);
                 })
               }
             >
               {PS.accepter}
             </button>
-            <button type="button" className="mg-lien" data-refuser onClick={() => void poster({ action: "repondre-proche", q: d.q, oui: false }).then(() => void charger())}>
+            <button type="button" className="mg-lien" data-refuser onClick={() => void poster({ action: "repondre-proche", q: d.q, oui: false }).then(() => void charger(true))}>
               {PS.refuser}
             </button>
           </div>

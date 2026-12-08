@@ -84,26 +84,31 @@ export function adresseCreer(o: { reponse?: string; mode?: ModeCreer; gags?: boo
 /** Répondre au même format : parler, la pancarte ou les gags (la colonne de la vidéo, lot R7 revu le 7 décembre 2026). */
 export const FACONS_REPONDRE = [
   { cle: "parler", e: "🎤", nom: "Parler" },
-  { cle: "pancarte", e: "🪧", nom: "Pancarte" },
+  { cle: "pancarte", e: "💭", nom: "Bulle" },
   { cle: "gags", e: "🎭", nom: "Gags" },
 ] as const;
 export const adresseRepondre = (id: string, f: (typeof FACONS_REPONDRE)[number]["cle"]) =>
   adresseCreer({ reponse: id, mode: f === "pancarte" ? "pancarte" : "parler", gags: f === "gags" });
 
+/**
+ * 💭 (8 décembre 2026, le propriétaire : « plutôt une bulle BD, avec des petits ronds qui partent de la tête et arrivent sur
+ * une grosse bulle où il y aura le texte : plus joli que cette pancarte tenue par rien ») la « pancarte » de « Créer » est
+ * dessinée en bulle de pensée (`penseeSurLaFigurine`) ; sa clé reste `pancarte` (adresses, vidéos déjà publiées).
+ */
 export const PHRASES_R8 = {
-  modes: { parler: "🎤 Parler", pancarte: "🪧 Pancarte" } as Record<ModeCreer, string>,
-  sansVoix: "🔇 Sans ta voix : ta pancarte parle",
-  ecris: "Écris ta pancarte",
+  modes: { parler: "🎤 Parler", pancarte: "💭 Bulle" } as Record<ModeCreer, string>,
+  sansVoix: "🔇 Sans ta voix : ta bulle parle",
+  ecris: "Écris ta bulle",
   placePancarte: "Ce que tu as à dire…",
   ok: "OK",
-  changer: "✎ Pancarte",
+  changer: "✎ Ma bulle",
   gags: "Gags",
   tetes: "Ses têtes",
   repondre: (prenom: string) => `Répondre à ${prenom}`,
   repondreSous: "Sur le même format : ta réponse se met à la suite de sa vidéo",
   colonne: { reagir: "Réagir", pancarte: "Pancarte", mot: "Un mot", camp: "Mon camp", repondre: "Répondre" },
   carteTitre: "＋ Crée ta vidéo avec ta figurine",
-  carteSous: "Là où tu es : elle parle pour toi, tient ta pancarte, fait le clown",
+  carteSous: "Là où tu es : elle parle pour toi, pense tout haut dans une bulle, fait le clown",
   passer: "Glisse pour passer",
 } as const;
 

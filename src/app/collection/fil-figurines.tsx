@@ -13,6 +13,7 @@
  *   la vidéo, ensuite, la met en pause.
  * - La sienne : « Effacer » (deux touchers).
  */
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CARTE_CREER, CLES_CREER, FACONS_REPONDRE, PHRASES_CREER, PHRASES_R8, adresseCreer, adresseRepondre } from "@/lib/direct/creer";
 import { dureeDeLaConversation, idDeSalleFigurine, morceauxDe, type VideoFigurine } from "@/lib/direct/videos-figurines";
@@ -261,7 +262,7 @@ export function CarteCreerVideo({ moi }: { moi: string | null }) {
   };
   const facons = [
     { cle: "parler", e: "🎤", nom: "Parler", href: adresseCreer() },
-    { cle: "pancarte", e: "🪧", nom: "Pancarte", href: adresseCreer({ mode: "pancarte" }) },
+    { cle: "pancarte", e: "💭", nom: "Bulle", href: adresseCreer({ mode: "pancarte" }) },
     { cle: "gags", e: "🎭", nom: "Gags", href: adresseCreer({ gags: true }) },
   ];
   return (
@@ -278,10 +279,10 @@ export function CarteCreerVideo({ moi }: { moi: string | null }) {
       <small>{PHRASES_R8.carteSous}</small>
       <div className="ff-facons-choix">
         {facons.map((f) => (
-          <a key={f.cle} href={f.href} onClick={toucher} data-carte-creer-facon={f.cle}>
+          <Link key={f.cle} href={f.href} onClick={toucher} data-carte-creer-facon={f.cle}>
             <i>{f.e}</i>
             {f.nom}
-          </a>
+          </Link>
         ))}
       </div>
       <span className="ff-carte-creer-passer">{PHRASES_R8.passer}</span>
@@ -294,9 +295,9 @@ export function FinDesFigurines() {
   return (
     <div className="ff-fin" data-fil-figurines>
       <p>C’est tout pour aujourd’hui.</p>
-      <a className="fv-bouton ff-creer-grand" href={ADRESSE_CREER_VIDEO}>
+      <Link className="fv-bouton ff-creer-grand" href={ADRESSE_CREER_VIDEO}>
         ＋ Créer ma vidéo
-      </a>
+      </Link>
     </div>
   );
 }

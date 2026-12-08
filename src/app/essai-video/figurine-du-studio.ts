@@ -25,3 +25,17 @@ export async function figurineDuStudio(): Promise<{ fig: FigurineStudio; moi: Ha
   }
   return { fig, moi };
 }
+
+/**
+ * ⚡ (8 décembre 2026, « il faut que ce soit immédiat ») seulement : a-t-il sa figurine vivante sur ce téléphone ? Pour les
+ * pages qui n'ont pas besoin de sa pièce ni de son visage animé (commenter une vidéo du jour) : deux lectures au lieu de six.
+ */
+export async function aSaFigurineVivante(): Promise<boolean> {
+  try {
+    const supabase = createAdminClient();
+    const moi = await habitantCourant(supabase);
+    return Boolean(moi && (await figurineVivante(supabase, moi.id).catch(() => null)));
+  } catch {
+    return false;
+  }
+}

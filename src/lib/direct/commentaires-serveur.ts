@@ -14,18 +14,22 @@ import { SEAU_FIGURINES, deposer, ecrireJson, lireJson, prochesDe, signer } from
 import { souvenu, oublier } from "./memoire-courte";
 import { motInterdit } from "./mots-interdits";
 import { sonDe, transcrireDuJour } from "./talkie-serveur";
-import { COMMENTAIRE, PHRASES_COMMENTAIRE, dureeDeLaVoix, gagsDuCommentaire, secondeDuCommentaire, sorteCommentaire, texteDeCommentaire, type CommentaireVu, type SorteCommentaire } from "./commentaires";
+import { COMMENTAIRE, PHRASES_COMMENTAIRE, dureeDeLaVoix, reactionDuCommentaire, gagsDuCommentaire, secondeDuCommentaire, sorteCommentaire, texteDeCommentaire, type CommentaireVu, type SorteCommentaire } from "./commentaires";
 import type { MaisonSalons } from "./salons-ouverts";
+import { figurineVivante } from "./expressions-figurine-serveur";
+import type { FigurineVivante } from "./expressions-figurine";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T = object> = T & { error?: string; statut?: number };
-export type FicheCommentaire = { q?: string; h?: string; prenom?: string; figurine?: string | null; sorte?: string; texte?: string; son?: string; duree?: number; gags?: string[]; t?: number; le?: number; signale?: string[] };
+export type FicheCommentaire = { q?: string; h?: string; prenom?: string; figurine?: string | null; sorte?: string; texte?: string; son?: string; duree?: number; gags?: string[]; reaction?: string; t?: number; le?: number; signale?: string[] };
 
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 const ID_Q = /^[A-Za-z0-9_-]{4,16}$/;
 const GARDES_MS = 30_000;
 const dossier = (m: MaisonSalons, video: string) => `decouvrir/commentaires/${m}/${video}`;
 const cleMemoire = (m: MaisonSalons, video: string) => `commentaires:${m}:${video}`;
+/** (😂 8 décembre 2026 : sa figurine vivante, pour sa vraie tête — gardée dix minutes par serveur) */
+const vivanteDe = (supabase: Supabase, h: string): Promise<FigurineVivante | null> => (h ? souvenu(`vivante:${h}`, 10 * 60_000, () => figurineVivante(supabase, h)).catch(() => null) : Promise.resolve(null));
 
 async function fichesDeLaVideo(supabase: Supabase, m: MaisonSalons, video: string): Promise<FicheCommentaire[]> {
   return souvenu(cleMemoire(m, video), GARDES_MS, async () => {
@@ -51,7 +55,8 @@ export async function commentairesDeLaVideo(supabase: Supabase, moi: Habitant, m
   const vus = await Promise.all(
     fiches.map(async (f): Promise<CommentaireVu> => {
       const sorte = sorteCommentaire(f.sorte) as SorteCommentaire;
-      const son = sorte === "voix" && s(f.son) ? await signer(supabase, s(f.son)).catch(() => "") : "";
+      const [son, vivante] = await Promise.all([sorte === "voix" && s(f.son) ? signer(supabase, s(f.son)).catch(() => "") : Promise.resolve(""), vivanteDe(supabase, s(f.h))]);
+      const reaction = reactionDuCommentaire(f.reaction);
       return {
         q: s(f.q),
         prenom: s(f.q) === o.q ? "Toi" : s(f.prenom) || "Quelqu’un",
@@ -64,6 +69,8 @@ export async function commentairesDeLaVideo(supabase: Supabase, moi: Habitant, m
         le: Number(f.le) || 0,
         moi: s(f.q) === o.q,
         proche: Boolean(f.h && proches.has(s(f.h))),
+        ...(vivante ? { vivante } : {}),
+        ...(reaction ? { reaction } : {}),
       };
     }),
   );
@@ -77,7 +84,7 @@ export async function commenterLaVideo(
   m: MaisonSalons,
   video: { id: string; duree: number },
   qui: { q: string; h: string; prenom: string; figurine: string | null },
-  p: { sorte?: unknown; texte?: unknown; son?: unknown; duree?: unknown; gags?: unknown; t?: unknown },
+  p: { sorte?: unknown; texte?: unknown; son?: unknown; duree?: unknown; gags?: unknown; reaction?: unknown; t?: unknown },
   maintenant = Date.now(),
 ): Promise<Resultat<{ commentaire?: CommentaireVu }>> {
   const sorte = sorteCommentaire(p.sorte);
@@ -88,6 +95,7 @@ export async function commenterLaVideo(
   const deja = await lireJson<FicheCommentaire>(supabase, chemin).catch(() => ({}) as FicheCommentaire);
   if (sorteCommentaire(deja.sorte)) return { error: PHRASES_COMMENTAIRE.dejaFait, statut: 409 };
   const gags = gagsDuCommentaire(p.gags);
+  const reaction = reactionDuCommentaire(p.reaction);
   let fiche: FicheCommentaire;
   if (sorte === "voix") {
     const son = sonDe(p.son);
@@ -99,17 +107,17 @@ export async function commenterLaVideo(
     if (sous && motInterdit(sous)) return { error: "Ta voix ne peut pas partir comme ça : refais-la, sans insulte.", statut: 400 };
     const fichierSon = `${dossier(m, video.id)}/son/${qui.q}-${maintenant}.${son.ext}`;
     if (!(await deposer(supabase, fichierSon, son.octets, son.type))) return { error: "Ta voix n’est pas partie. Réessaie dans un instant.", statut: 502 };
-    fiche = { ...qui, sorte, texte: sous, son: fichierSon, duree, gags, t, le: maintenant, signale: [] };
+    fiche = { ...qui, sorte, texte: sous, son: fichierSon, duree, gags, ...(reaction ? { reaction } : {}), t, le: maintenant, signale: [] };
   } else {
     const x = texteDeCommentaire(sorte, p.texte);
     if ("refus" in x) return { error: `Pas possible : ${x.refus}.`, statut: 400 };
-    fiche = { ...qui, sorte, texte: x.texte, gags, t, le: maintenant, signale: [] };
+    fiche = { ...qui, sorte, texte: x.texte, gags, ...(reaction ? { reaction } : {}), t, le: maintenant, signale: [] };
   }
   if (!(await ecrireJson(supabase, chemin, fiche))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   oublier(cleMemoire(m, video.id));
   const son = fiche.son ? await signer(supabase, fiche.son).catch(() => "") : "";
   return {
-    commentaire: { q: qui.q, prenom: "Toi", figurine: qui.figurine, sorte, texte: s(fiche.texte), ...(son ? { son, duree: fiche.duree } : {}), gags, t, le: maintenant, moi: true, proche: false },
+    commentaire: { q: qui.q, prenom: "Toi", figurine: qui.figurine, sorte, texte: s(fiche.texte), ...(son ? { son, duree: fiche.duree } : {}), gags, ...(reaction ? { reaction } : {}), t, le: maintenant, moi: true, proche: false },
   };
 }
 
