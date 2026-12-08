@@ -30,12 +30,14 @@
  * - en haut, la surprise d'une visite et « Quoi de neuf ? » (`quoi-de-neuf.tsx`), au-dessus du filtre ;
  * - entre les vidéos (« Tout » seulement), les séances de ses proches et un rendez-vous de Mes groupes (`filAvecAutour`).
  */
-import { ADRESSE_CREER_VIDEO, BulleCreer, CarteCreerVideo, FigurineDansLeFil, FinDesFigurines, STYLES_FIL_FIGURINES, SurLaFigurine, carteDeFigurine, chargerVideosFigurines, morceauxDeLaCarte, salleDeLaVideoFigurine } from "./fil-figurines";
-import { CARTE_CREER, CLES_CREER, frequenceCarteCreer } from "@/lib/direct/creer";
+import { BulleCreer, CarteCreerVideo, FigurineDansLeFil, FinDesFigurines, STYLES_FIL_FIGURINES, SurLaFigurine, carteDeFigurine, chargerVideosFigurines, morceauxDeLaCarte, salleDeLaVideoFigurine } from "./fil-figurines";
+import { CARTE_CREER, frequenceCarteCreer } from "@/lib/direct/creer";
+import { BoutonCreer } from "./choix-creer";
 import { VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
 import type { VideoFigurine } from "@/lib/direct/videos-figurines";
 import { useRetourFerme } from "./retour";
 import { RELIRE_BRANCHE_MS, useCanalDirect } from "./canal-direct";
+import Link from "next/link";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ApercuVideo, basculerPauseDeLApercu, secondeDeLApercu, allerALaSecondeDeLApercu, useApercuEnPause, pauserPourCommentaire, reprendreApresCommentaire } from "./apercu-video";
@@ -189,8 +191,8 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   const voitQuoiDeNeuf = useDebloque("quoiDeNeuf");
   // (« ＋ Créer » et 🎭 Figurines au jour 3)
   const voitCreer = useDebloque("creer");
-  // ＋ (lot R9) « ＋ Créer » : deux choix — 🎥 ma vidéo, 📺 commenter une vidéo du jour
-  const [choixCreer, setChoixCreer] = useState(false);
+  // ＋ (lot R9) « ＋ Créer » : deux choix — 🎥 ma vidéo, 📺 commenter une vidéo du jour (8 décembre 2026 : dans une
+  // feuille, et l'état dans le bouton lui-même, `choix-creer.tsx` — le fil ne se redessine plus au toucher)
   const voitFigurines = useDebloque("figurines");
   const [etat, setEtat] = useState<Etat>(null);
   const [version, setVersion] = useState(0);
@@ -729,22 +731,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
           {/* 🎭 (lot F2 du fil des figurines) « ＋ Créer » (sa figurine d'abord), et « Figurines » à côté de « Tout »
               (seulement s'il y a des vidéos : jamais d'onglet vide) */}
           {!proche && aSaFigurine && voitCreer && (
-            <button
-              type="button"
-              className="fv-creer"
-              data-creer-video
-              aria-expanded={choixCreer}
-              onClick={() => {
-                setChoixCreer((x) => !x);
-                try {
-                  window.localStorage.setItem(CLES_CREER.bulle, "1");
-                } catch {
-                  /* rien */
-                }
-              }}
-            >
-              ＋ Créer
-            </button>
+            <BoutonCreer libelle="＋ Créer" />
           )}
           {(["tout", ...fil.themes] as const).flatMap((k) => {
             const t = k === "tout" ? null : themeDe(k);
@@ -811,18 +798,6 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       {/* 🎉 (premiers pas, lot 5) sa figurine annonce ce qui s'ouvre aujourd'hui (jour 2, 3, 7) */}
       {!ongletFigurines && fil && aSaFigurine && !proche && <AnnonceDuJour figurine={fil.moi.figurine} />}
       {filtresDuFil()}
-      {choixCreer && (
-        <div className="fv-choix-creer" role="menu" data-choix-creer>
-          <a role="menuitem" href={ADRESSE_CREER_VIDEO} data-choix-creer-video>
-            <b>{PHRASES_COMMENTAIRE.choixVideo}</b>
-            <small>{PHRASES_COMMENTAIRE.choixVideoSous}</small>
-          </a>
-          <a role="menuitem" href={adresseCommenter()} data-choix-creer-commenter>
-            <b>{PHRASES_COMMENTAIRE.choixCommenter}</b>
-            <small>{PHRASES_COMMENTAIRE.choixCommenterSous}</small>
-          </a>
-        </div>
-      )}
       {/* ＋ (lot R7) la première fois, la bulle sous « ＋ Créer » */}
       {fil && fil.themes.length > 0 && !proche && aSaFigurine && voitCreer && <BulleCreer />}
       {/* 🛋️ (lot F2b) l'onglet Figurines : chaque conversation est une carte du fil, avec toute sa salle */}
@@ -2782,9 +2757,9 @@ function Carte({
         )}
         {/* 📺 (lot R9) commenter un moment de cette vidéo avec sa figurine */}
         {!fig && !invite && moi && voitCreerIci && (
-          <a className="fv-com fv-commenter" href={adresseCommenter(c.id)} data-commenter-carte={c.id} aria-label={PHRASES_COMMENTAIRE.surLaCarteAria}>
+          <Link className="fv-com fv-commenter" href={adresseCommenter(c.id)} prefetch={false} data-commenter-carte={c.id} aria-label={PHRASES_COMMENTAIRE.surLaCarteAria}>
             ⏱
-          </a>
+          </Link>
         )}
         {voitDiscussion && (
         <a
@@ -3903,10 +3878,6 @@ function Tete({ src, prenom }: { src: string | null; prenom: string }) {
 }
 
 export const STYLES_FIL_VIDEOS = STYLES_FIL_FIGURINES + STYLES_COMMENTAIRE + `
-.fv-choix-creer{display:grid;gap:8px;margin:0 12px 10px;padding:10px;border-radius:18px;background:#24180f;box-shadow:0 12px 30px rgba(0,0,0,.4)}
-.fv-choix-creer a{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:#2f2117;color:#FFF4E6;text-decoration:none}
-.fv-choix-creer b{font-size:15px}
-.fv-choix-creer small{font-size:12px;opacity:.75}
 .fv-fiche-duel{display:block;width:100%;min-height:46px;margin:8px 0 2px;border:0;border-radius:14px;background:linear-gradient(135deg,#FF2E9A,#FF7A59);color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
 .fv-fiche-duel:disabled{opacity:.6}
 /* ⚖️ (4 décembre 2026) le camp demandé en partant : une petite carte au-dessus du menu */

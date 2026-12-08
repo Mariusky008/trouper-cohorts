@@ -44,12 +44,16 @@ import { maisonDeMoi, mesDemandes, mesInvitations, seancesDesProches } from "@/l
 import { accueilsDuGroupe, ajouterTheme, partantAccueil, proposerAccueil, quitterGroupe, signalerDansLeGroupe } from "@/lib/direct/groupes-grandir-serveur";
 import { qui8 } from "@/lib/direct/talkie-serveur";
 import { chrono } from "@/lib/direct/lenteur-serveur";
+import { garde, oublier, souvenu } from "@/lib/direct/memoire-courte";
 import { journalDuGroupe } from "@/lib/direct/groupes-journal-serveur";
 import { aujourdhuiDuGroupe, envieDuJour, proposerVideoDuJour, retirerVideoDuJour } from "@/lib/direct/groupes-jour-serveur";
 import { ajouterRdv, ecrireAuGroupe, repondreRdv, retirerRdv, vieDuGroupe } from "@/lib/direct/groupes-vie-serveur";
 import { autreHeure, confirmer, creerGroupe, entrer, garder, mesGroupes, propositionsPourMoi, proposer, repondreGroupe, retirer, signaler } from "@/lib/direct/groupes-serveur";
 
 export const dynamic = "force-dynamic";
+
+const MES_GROUPES_MS = 8_000;
+const cleMesGroupes = (h: string) => `mes-groupes:${h}`;
 
 const sansCache = { "cache-control": "private, no-store" };
 const SANS_COMPTE = { error: "Crée d’abord ta figurine sur ce téléphone." };
@@ -82,17 +86,23 @@ export async function GET(request: Request) {
     return NextResponse.json(r.error ? { error: r.error } : { ok: true, vie: r.vie, accueils, ...(j.aujourdhui ? { aujourdhui: j.aujourdhui } : {}) }, { status: r.error ? (r.statut ?? 400) : 200, headers: sansCache });
   }
   // (🐢 30 novembre 2026, le soir : « 30 à 50 secondes » — chaque partie chronométrée, écrite dans le journal si c'est lent)
-  const c = chrono("mes-groupes");
-  const [invitations, demandes, seances, propositions, maison, groupes] = await Promise.all([
-    c.part("invitations", mesInvitations(supabase, moi).catch(() => [])),
-    c.part("demandes", mesDemandes(supabase, moi).catch(() => [])),
-    c.part("seances", seancesDesProches(supabase, moi).catch(() => [])),
-    c.part("propositions", propositionsPourMoi(supabase, moi).catch(() => [])),
-    c.part("maison", maisonDeMoi(supabase, moi.id).catch(() => null)),
-    c.part("groupes", mesGroupes(supabase, moi).catch(() => [])),
-  ]);
-  c.fin();
-  return NextResponse.json({ ok: true, invitations, demandes, seances, propositions, groupes, ...(maison === "adultes" ? { adulte: true } : {}) }, { headers: sansCache });
+  // (🐢 8 décembre 2026, encore 2,8 s : la réponse est gardée quelques secondes sur ce serveur — l'onglet y revient à chaque
+  // passage — et un geste de sa part (POST) l'oublie aussitôt)
+  if (sp.get("frais")) oublier(cleMesGroupes(moi.id));
+  const corps = await souvenu(cleMesGroupes(moi.id), garde(MES_GROUPES_MS), async () => {
+    const c = chrono("mes-groupes");
+    const [invitations, demandes, seances, propositions, maison, groupes] = await Promise.all([
+      c.part("invitations", mesInvitations(supabase, moi).catch(() => [])),
+      c.part("demandes", mesDemandes(supabase, moi).catch(() => [])),
+      c.part("seances", seancesDesProches(supabase, moi).catch(() => [])),
+      c.part("propositions", propositionsPourMoi(supabase, moi).catch(() => [])),
+      c.part("maison", maisonDeMoi(supabase, moi.id).catch(() => null)),
+      c.part("groupes", mesGroupes(supabase, moi).catch(() => [])),
+    ]);
+    c.fin();
+    return { ok: true, invitations, demandes, seances, propositions, groupes, ...(maison === "adultes" ? { adulte: true } : {}) };
+  });
+  return NextResponse.json(corps, { headers: sansCache });
 }
 
 export async function POST(request: Request) {
@@ -100,6 +110,7 @@ export async function POST(request: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
   if (!moi) return NextResponse.json(SANS_COMPTE, { status: 401, headers: sansCache });
+  oublier(cleMesGroupes(moi.id));
   const repondre = (r: { error?: string; statut?: number }, ok: Record<string, unknown> = {}) =>
     NextResponse.json(r.error ? { error: r.error } : { ok: true, ...ok }, { status: r.error ? (r.statut ?? 400) : 200, headers: sansCache });
   if (p.action === "bande-ecrire") {

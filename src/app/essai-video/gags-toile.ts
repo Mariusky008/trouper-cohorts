@@ -4,11 +4,12 @@
  * Tout est dessiné à chaque image sur la toile qu'on enregistre : la vidéo garde exactement ce qu'on a touché. Trois temps :
  * - `avantTout` : ce qui bouge toute l'image (le zoom ciné, la secousse du BOUM), avant le décor ;
  * - `corpsDesGags` : ce que les gestes font au corps de la figurine (danser, sauter, fondre…) ;
- * - `surLaFigurine` : ce qui est posé sur elle, dans son repère (lunettes, couronne, nuage, accessoires, la pancarte…) ;
+ * - `surLaFigurine` : ce qui est posé sur elle, dans son repère (lunettes, couronne, nuage, accessoires…) ;
+ * - `penseeSurLaFigurine` : sa bulle de pensée (8 décembre 2026, à la place de la pancarte), dans le repère de l'écran ;
  * - `surTout` : ce qui couvre l'écran (confettis, éclair, vieux film).
  * Les sons (`jouerSon`) sont des bruitages fabriqués avec des notes et du bruit, jamais une voix.
  */
-import { gagsEnCours, type GagJoue } from "@/lib/direct/gags";
+import { gagsEnCours, gesteEnTete, type GagJoue } from "@/lib/direct/gags";
 
 /** Sa figurine sur la toile, dans son repère : le milieu des yeux, la largeur du visage, et son cadre. */
 export type Repere = { cx: number; ey: number; fw: number; haut: number; bas: number };
@@ -32,6 +33,10 @@ function emoji(ctx: CanvasRenderingContext2D, e: string, x: number, y: number, t
   ctx.rotate(rot);
   if (miroir) ctx.scale(-1, 1);
   ctx.font = `${Math.round(taille)}px ${POLICE_EMOJI}`;
+  // (une ombre douce sous chaque objet : il est posé dans la scène, pas collé dessus)
+  ctx.shadowColor = "rgba(0,0,0,.4)";
+  ctx.shadowBlur = taille * 0.14;
+  ctx.shadowOffsetY = taille * 0.07;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(e, 0, 0);
@@ -72,6 +77,31 @@ export function avantTout(ctx: CanvasRenderingContext2D, l: readonly GagJoue[], 
   }
 }
 
+/**
+ * ✨ L'aura d'un geste, derrière elle (dessinée avant elle) : la couleur de l'émotion, comme les grands moments des salons
+ * (`grands-moments.ts`). Elle s'allume vite et s'éteint en douceur.
+ */
+export function auraDesGags(ctx: CanvasRenderingContext2D, l: readonly GagJoue[], maintenant: number, r: Repere) {
+  for (const { gag, k } of gagsEnCours(l, maintenant)) {
+    const g2 = gesteEnTete(gag.cle);
+    if (!g2) continue;
+    const p = presence(k);
+    const cy = (r.haut + r.bas) / 2;
+    const rayon = Math.max(r.fw * 2, (r.bas - r.haut) * 0.62) * (1 + 0.04 * Math.sin(maintenant / 160));
+    const grad = ctx.createRadialGradient(r.cx, cy, rayon * 0.15, r.cx, cy, rayon);
+    grad.addColorStop(0, `${g2.couleur}cc`);
+    grad.addColorStop(0.55, `${g2.couleur}55`);
+    grad.addColorStop(1, `${g2.couleur}00`);
+    ctx.save();
+    ctx.globalAlpha *= 0.85 * p;
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(r.cx, cy, rayon, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 /** Ce que les gestes font au corps : décalage (en largeurs de visage), rotation, étirement. */
 export function corpsDesGags(l: readonly GagJoue[], maintenant: number): { dx: number; dy: number; rot: number; sx: number; sy: number } {
   const m = { dx: 0, dy: 0, rot: 0, sx: 1, sy: 1 };
@@ -94,6 +124,10 @@ export function corpsDesGags(l: readonly GagJoue[], maintenant: number): { dx: n
     } else if (gag.cle === "dodo") m.rot += 0.13 * p;
     else if (gag.cle === "bof") m.rot += Math.sin(s * 3) * 0.05 * p;
     else if (gag.cle === "bravo") m.dy -= Math.abs(Math.sin(s * 9)) * 0.12 * p;
+    else if (gag.cle === "cachee") {
+      m.dy += 0.9 * p;
+      m.sy *= 1 - 0.12 * p;
+    }
     else if (gag.cle === "boum" && k < 0.3) m.dx += Math.sin(s * 60) * 0.08;
   }
   return m;
@@ -107,6 +141,22 @@ export function surLaFigurine(ctx: CanvasRenderingContext2D, l: readonly GagJoue
     const p = presence(k);
     const pop = Math.min(1, k / 0.06);
     const tombe = (y: number) => y - (1 - doux(borne01(k / 0.14))) * (y + 400);
+    // (✨ un geste : ce qui jaillit autour d'elle, comme dans les salons — autour, jamais sur son visage)
+    const g2 = gesteEnTete(gag.cle);
+    if (g2?.parts.length) {
+      const hautCorps = (r.bas - r.haut) * 0.5;
+      for (let i = 0; i < 8; i++) {
+        const v = (k * 1.6 + hasard(debut, i)) % 1;
+        const a = (i / 8) * Math.PI * 2 + hasard(debut, i + 9);
+        const [dx, dy] =
+          g2.sens === "monte"
+            ? [(hasard(debut, i + 30) - 0.5) * fw * 3.2, -fw * 0.4 - v * hautCorps]
+            : g2.sens === "tombe"
+              ? [(hasard(debut, i + 30) - 0.5) * fw * 2.6, -fw * 1.4 + v * hautCorps * 0.8]
+              : [Math.cos(a) * fw * (1.1 + v * 1.1), Math.sin(a) * fw * (0.9 + v * 0.9) - fw * 0.2];
+        emoji(ctx, g2.parts[i % g2.parts.length], cx + dx, ey + dy, fw * (0.3 + hasard(debut, i + 50) * 0.2), 0, p * (1 - v * 0.7));
+      }
+    }
     switch (gag.cle) {
       case "danse":
         emoji(ctx, "🎶", cx + fw * 1.1, ey - fw * (0.8 + (s % 1) * 0.6), fw * 0.6, 0, p);
@@ -114,8 +164,9 @@ export function surLaFigurine(ctx: CanvasRenderingContext2D, l: readonly GagJoue
       case "bravo":
         emoji(ctx, "👏", cx, ey + fw * 1.4, fw * (0.8 + 0.15 * Math.abs(Math.sin(s * 12))), 0, p);
         break;
+      // (😳 la honte : sa vraie tête — la grimace —, l'aura, et une goutte de sueur à la tempe ; plus d'emoji sur le visage)
       case "honte":
-        emoji(ctx, "🤦", cx, ey + fw * 0.1, fw * 1.5, 0, p);
+        emoji(ctx, "💧", cx + fw * 0.62, ey - fw * (0.35 - ((s * 0.5) % 1) * 0.25), fw * 0.32, 0.3, p);
         break;
       case "bof":
         bulle(ctx, "¯\\_(ツ)_/¯", cx, ey - fw * 1.35, fw * 0.32, p);
@@ -123,8 +174,8 @@ export function surLaFigurine(ctx: CanvasRenderingContext2D, l: readonly GagJoue
       case "dodo":
         for (let i = 0; i < 3; i++) emoji(ctx, "💤", cx + fw * (0.9 + i * 0.25), ey - fw * (0.6 + ((s + i * 0.4) % 1.2) * 0.8), fw * (0.35 + i * 0.1), 0, p);
         break;
+      // (🙈 cachée : elle se baisse — `corpsDesGags` —, sa tête surprise ; plus de singe sur le visage)
       case "cachee":
-        emoji(ctx, "🙈", cx, ey + fw * 0.15, fw * 1.45, 0, p);
         break;
       case "salut":
         emoji(ctx, "🫡", cx + fw * 1.25, ey - fw * 0.5, fw * 0.8, Math.sin(s * 4) * 0.1, p * pop);
@@ -230,44 +281,96 @@ export function surLaFigurine(ctx: CanvasRenderingContext2D, l: readonly GagJoue
   }
 }
 
-/** Sa pancarte, levée au-dessus de sa tête (un peu de vent la fait bouger), le manche tenu sur le côté. */
-export function pancarteSurLaFigurine(ctx: CanvasRenderingContext2D, texte: string, r: Repere, maintenant: number, W: number) {
-  if (!texte) return;
-  const { cx, ey, fw } = r;
-  const l = Math.min(W * 0.8, fw * 3.4);
-  const taille = Math.max(18, fw * 0.34);
-  ctx.save();
-  ctx.font = `900 ${Math.round(taille)}px "Arial Black", Impact, system-ui, sans-serif`;
-  // (les lignes : coupées aux espaces, 4 au plus)
-  const lignes: string[] = [];
+/** La police des bulles : celle des BD sur iPhone (Chalkboard), sinon une ronde. */
+export const POLICE_BULLE = `"Chalkboard SE","Comic Sans MS","Marker Felt","Comic Neue",system-ui,sans-serif`;
+
+/** Les lignes d'un texte, coupées aux espaces pour tenir dans `l` (au plus `max`, la dernière finie par « … »). */
+function lignesDe(ctx: CanvasRenderingContext2D, texte: string, l: number, max: number): string[] {
+  const out: string[] = [];
   let ici = "";
   for (const m of texte.split(" ")) {
     const essai = ici ? `${ici} ${m}` : m;
-    if (ctx.measureText(essai).width > l - taille && ici) {
-      lignes.push(ici);
+    if (ctx.measureText(essai).width > l && ici) {
+      out.push(ici);
       ici = m;
     } else ici = essai;
   }
-  if (ici) lignes.push(ici);
-  const lg = lignes.slice(0, 4);
-  const h = lg.length * taille * 1.15 + taille * 0.9;
-  const bas = ey - fw * 1.2;
-  ctx.translate(cx, bas);
-  ctx.rotate(-0.04 + Math.sin(maintenant / 450) * 0.035);
-  // (le manche, sur le côté : il descend jusqu'à sa main)
-  ctx.fillStyle = "#6a4430";
-  ctx.fillRect(l * 0.34 - fw * 0.045, -h * 0.5, fw * 0.09, fw * 2.6 + h * 0.5);
-  ctx.fillStyle = "#fff8ec";
-  ctx.strokeStyle = "#6a4430";
-  ctx.lineWidth = Math.max(3, fw * 0.05);
+  if (ici) out.push(ici);
+  if (out.length > max) {
+    const l2 = out.slice(0, max);
+    l2[max - 1] = `${l2[max - 1]}…`;
+    return l2;
+  }
+  return out;
+}
+
+/**
+ * 💭 (8 décembre 2026, le propriétaire : « plutôt une bulle BD, avec des petits ronds qui partent de la tête et arrivent sur
+ * une grosse bulle dans laquelle il y aura le texte ; plus joli que cette pancarte qui n'est tenue par rien », et « la
+ * pancarte cache toute la vidéo ») SA BULLE DE PENSÉE : un nuage à bords ronds au-dessus de sa tête, du côté où il y a de la
+ * place (vers le milieu de l'image), et trois petits ronds qui montent de sa tête jusqu'à lui. Dessinée dans le repère de
+ * l'écran (`r` : ses yeux et la largeur de son visage à l'écran) : elle ne sort jamais de l'image et ne tourne pas avec elle.
+ */
+export function penseeSurLaFigurine(ctx: CanvasRenderingContext2D, texte: string, r: Repere, maintenant: number, W: number, H: number) {
+  if (!texte) return;
+  const { cx, ey, fw } = r;
+  const marge = Math.max(10, W * 0.03);
+  const taille = Math.max(17, Math.min(W * 0.06, fw * 0.3));
+  ctx.save();
+  ctx.font = `800 ${Math.round(taille)}px ${POLICE_BULLE}`;
+  const lMax = Math.min(W * 0.62, Math.max(fw * 2.6, taille * 7));
+  const lignes = lignesDe(ctx, texte, lMax - taille * 1.2, 4);
+  const lTexte = Math.max(...lignes.map((x) => ctx.measureText(x).width));
+  const bw = Math.max(taille * 4, lTexte + taille * 1.6);
+  const bh = lignes.length * taille * 1.22 + taille * 1.3;
+  // (du côté où il y a de la place : vers le milieu de l'image)
+  const dir = cx < W / 2 ? 1 : -1;
+  let bx = cx + dir * fw * 0.75 + (dir > 0 ? 0 : -bw);
+  bx = Math.max(marge, Math.min(W - marge - bw, bx));
+  let by = ey - fw * 1.85 - bh;
+  by = Math.max(marge + taille * 0.4, Math.min(H * 0.6, by));
+  // (elle flotte doucement)
+  const flotte = Math.sin(maintenant / 650) * fw * 0.04;
+  by += flotte;
+  // (les petits ronds : de sa tempe, vers le bas de la bulle)
+  const [x0, y0] = [cx + dir * fw * 0.5, ey - fw * 0.95];
+  const [x1, y1] = [Math.max(bx + bw * 0.2, Math.min(bx + bw * 0.8, cx + dir * fw * 0.9)), by + bh];
+  const ronds = [0.12, 0.42, 0.72].map((k, i) => ({ x: x0 + (x1 - x0) * k, y: y0 + (y1 - y0) * k - Math.sin(Math.PI * k) * fw * 0.12, r: fw * (0.06 + i * 0.045) + taille * 0.08 * i }));
+  // (le nuage : des ronds tout autour d'un ovale — d'abord leur contour, épais, puis leur blanc par-dessus)
+  const [ox, oy, rx, ry] = [bx + bw / 2, by + bh / 2, bw / 2, bh / 2];
+  const bosses: { x: number; y: number; r: number }[] = [];
+  const n = Math.max(9, Math.round((bw + bh) / (taille * 1.15)));
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    bosses.push({ x: ox + Math.cos(a) * rx * 0.92, y: oy + Math.sin(a) * ry * 0.86, r: taille * (0.62 + 0.18 * Math.abs(Math.sin(i * 1.7))) });
+  }
+  const trait = Math.max(2.5, taille * 0.13);
+  ctx.shadowColor = "rgba(0,0,0,.35)";
+  ctx.shadowBlur = taille * 0.6;
+  ctx.shadowOffsetY = taille * 0.15;
+  ctx.fillStyle = "#1b0a17";
   ctx.beginPath();
-  ctx.roundRect(-l / 2, -h, l, h, fw * 0.08);
+  for (const b of [...bosses, ...ronds]) {
+    ctx.moveTo(b.x + b.r + trait, b.y);
+    ctx.arc(b.x, b.y, b.r + trait, 0, Math.PI * 2);
+  }
+  ctx.moveTo(ox + rx + trait, oy);
+  ctx.ellipse(ox, oy, rx + trait, ry + trait, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.stroke();
+  ctx.shadowColor = "transparent";
+  ctx.fillStyle = "#fffdf7";
+  ctx.beginPath();
+  for (const b of [...bosses, ...ronds]) {
+    ctx.moveTo(b.x + b.r, b.y);
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+  }
+  ctx.moveTo(ox + rx, oy);
+  ctx.ellipse(ox, oy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.fillStyle = "#1b0a17";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  lg.forEach((x, i) => ctx.fillText(x, 0, -h + taille * 0.45 + taille * 1.15 * (i + 0.5)));
+  lignes.forEach((x, i) => ctx.fillText(x, ox, oy - ((lignes.length - 1) * taille * 1.22) / 2 + i * taille * 1.22));
   ctx.restore();
 }
 

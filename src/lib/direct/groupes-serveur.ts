@@ -418,7 +418,13 @@ async function mesIds(supabase: Supabase, q: string): Promise<string[]> {
 /** Mes groupes nés (ou créés par moi) : ceux dont je suis toujours membre. */
 async function mesGroupesNes(supabase: Supabase, q: string): Promise<{ g: FicheGroupe; membres: FicheMembre[] }[]> {
   const ids = await mesIds(supabase, q);
-  const l = await Promise.all(ids.map(async (id) => ({ g: await lireGroupe(supabase, id), membres: await membresDe(supabase, id) })));
+  // (🐢 8 décembre 2026 : la fiche et les membres de chaque groupe, lus ensemble)
+  const l = await Promise.all(
+    ids.map(async (id) => {
+      const [g, membres] = await Promise.all([lireGroupe(supabase, id), membresDe(supabase, id)]);
+      return { g, membres };
+    }),
+  );
   return l.filter((x): x is { g: FicheGroupe; membres: FicheMembre[] } => Boolean(x.g && x.membres.some((m) => m.q === q) && (x.g.cree || x.membres.length >= MEMBRES_MIN)));
 }
 /** Je deviens membre : ma fiche, et mon index. */

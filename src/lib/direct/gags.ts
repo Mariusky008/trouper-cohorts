@@ -108,3 +108,27 @@ export function resumeDesGags(cles: readonly string[]): string {
     .slice(0, 6)
     .join(" ");
 }
+
+/**
+ * 😂 (8 décembre 2026, le propriétaire : « j'ai choisi un geste, et c'est très mal intégré, ça fait fake : on m'a plaqué un
+ * emoticon sur le visage au lieu d'avoir ma réaction que j'ai déjà dans mes salons, très visuelle et très belle »)
+ * CE QU'UN GESTE FAIT À SA TÊTE : une de ses vraies têtes (celles des salons), la couleur de l'aura qui s'allume derrière
+ * elle, et ce qui jaillit autour d'elle — jamais rien posé sur son visage. `tete` : une des cinq têtes que la caméra et les
+ * salons connaissent (rire, sourire, surprise, bof, grimace).
+ */
+export type TeteDuGeste = "rire" | "sourire" | "surprise" | "bof" | "grimace";
+export const GESTES_EN_TETE: Readonly<Record<string, { tete: TeteDuGeste; couleur: string; parts: readonly string[]; sens: "eventail" | "monte" | "tombe" }>> = {
+  danse: { tete: "rire", couleur: "#FF8A00", parts: ["🎶", "🎵", "✨"], sens: "monte" },
+  bravo: { tete: "sourire", couleur: "#FFD84A", parts: ["👏", "⭐", "✨"], sens: "eventail" },
+  honte: { tete: "grimace", couleur: "#A78BFF", parts: ["💧", "💦"], sens: "tombe" },
+  bof: { tete: "bof", couleur: "#9AA0B4", parts: [], sens: "eventail" },
+  dodo: { tete: "bof", couleur: "#7AA2FF", parts: [], sens: "monte" },
+  cachee: { tete: "surprise", couleur: "#A78BFF", parts: ["❗", "❓"], sens: "eventail" },
+  saute: { tete: "rire", couleur: "#5be3a0", parts: ["✨", "⭐"], sens: "eventail" },
+  fond: { tete: "grimace", couleur: "#4C8DFF", parts: ["💧"], sens: "tombe" },
+  salut: { tete: "sourire", couleur: "#FFC23D", parts: ["✨"], sens: "monte" },
+  muscles: { tete: "grimace", couleur: "#FF3B2F", parts: ["💥", "🔥"], sens: "eventail" },
+};
+export const gesteEnTete = (cle: unknown) => (typeof cle === "string" ? GESTES_EN_TETE[cle] : undefined);
+/** La tête d'un commentaire : celle de son premier geste (ses gags dans l'ordre), sinon aucune. */
+export const teteDesGags = (cles: readonly string[]): TeteDuGeste | null => cles.map((c) => gesteEnTete(c)?.tete).find(Boolean) ?? null;

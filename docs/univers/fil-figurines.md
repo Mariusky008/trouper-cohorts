@@ -180,6 +180,21 @@ commenter (pancarte, voix ou écrit), la vidéo se met en pause et on apparaît 
 - Pas encore : les commentaires d'un moment dans l'onglet Figurines.
 - Vérifié sans téléphone : `scripts/verifier-commentaires.mjs`.
 
+## 7 quinquies. Retours du 8 décembre 2026 (iPhone) : immédiat, bulle de pensée, vraies têtes
+
+- **« ＋ Créer » immédiat** : le bouton tient son état (`choix-creer.tsx`), ses deux choix s'ouvrent dans une feuille ;
+  les pages sont demandées d'avance au toucher, et ont un écran d'attente (`loading.tsx`). Tout lien de l'appli fait filer
+  une barre en haut de l'écran (`toucher.ts`).
+- **💭 La pancarte devient une bulle de pensée** (sa clé reste `pancarte`) : nuage à bords ronds au-dessus de la tête, du
+  côté où il y a de la place, trois petits ronds depuis la tête (`penseeSurLaFigurine`) ; en commentaire, plus petite, dans
+  le coin.
+- **Vraies têtes** : un geste prend une des vraies têtes de la figurine (`GESTES_EN_TETE`), avec l'aura de sa couleur et
+  ce qui jaillit autour ; rien n'est posé sur le visage. En commentant : « 😂 Ta réaction » (les grands moments des
+  salons), rejouée avec sa figurine vivante (`CommentaireVu.vivante`, `reaction`).
+- **📤 Où tu l'envoies ?** après un commentaire : le fil (fait), WhatsApp, le partage du téléphone, le lien — un moment
+  `/moment/<id>` préparé dès l'envoi.
+- **Détourage** de la figurine debout nettoyé sur le téléphone (`nettoyer-detourage.ts`, `scripts/verifier-detourage.mjs`).
+
 ## 8. Ce qui coûte
 
 Chaque vidéo regardée est téléchargée depuis Supabase (la sortie du stockage, qui a déjà coupé le service le 19 novembre
