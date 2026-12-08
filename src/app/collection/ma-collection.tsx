@@ -106,10 +106,11 @@ type Onglet = (typeof MENU)[number]["cle"] | "maison" | "groupes";
  * Découvrir · MES GROUPES · Messages · Ma maison. Découvrir, c'est rencontrer par hasard, tout de suite ; Mes groupes,
  * c'est retrouver, à une heure. « Autour » est une tuile 📍 de Ma maison : son écran et son adresse (`#autour`) restent,
  * et « Ma maison » reste allumé dans le menu quand on y est.
+ * 🪑 (8 décembre 2026, `docs/univers/mes-bandes.md`) l'onglet s'appelle « Mes bandes » ; son adresse reste `#groupes`.
  */
 const MENU_UNIVERS = [
   { cle: "decouvrir", nom: "Découvrir" },
-  { cle: "groupes", nom: "Mes groupes" },
+  { cle: "groupes", nom: "Mes bandes" },
   { cle: "proches", nom: "Messages" },
   { cle: "maison", nom: "Ma maison" },
 ] as const;
@@ -535,7 +536,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
 
           {/* 👥 MES GROUPES (lot G1, 26 novembre 2026) : retrouver ses proches, à une heure */}
           {ouverts.has("groupes") && (
-            <section className="mc-onglet" id="o-groupes" hidden={vue !== "groupes"} aria-label="Mes groupes">
+            <section className="mc-onglet" id="o-groupes" hidden={vue !== "groupes"} aria-label="Mes bandes">
               <OngletVisible.Provider value={vue === "groupes"}>
                 <MesGroupes onAttente={setAttenteGroupes} />
               </OngletVisible.Provider>

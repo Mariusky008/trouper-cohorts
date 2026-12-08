@@ -21,6 +21,7 @@ import { qui8 } from "./talkie-serveur";
 import { figurineDesSalles } from "./ma-maison-serveur";
 import { mesCaches } from "./salons-ouverts-serveur";
 import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
+import { quiDansBandeAmis } from "./mes-bandes";
 import { randomBytes } from "node:crypto";
 import { MESSAGE_GROUPE_MAX, refusDuGroupe } from "./groupes";
 import { MEME_MAX, memeValide } from "./meme-salon";
@@ -270,6 +271,13 @@ export async function vueDeBande(supabase: Supabase, q: string, id: string): Pro
   if (b.id !== id || !Array.isArray(b.membres) || !b.membres.includes(q)) return null;
   const membres = b.membres.filter((x) => Q.test(x)).slice(0, 5);
   const [accords, fiches] = await Promise.all([Promise.all(membres.map((x) => lireAccord(supabase, id, x))), Promise.all(membres.map((x) => lireLiens(supabase, x)))]);
+  // (🪑 une bande de potes, `bande-amis-serveur.ts` : sa fiche garde le prénom de chacun, sa figurine se lit fraîche)
+  const amis = await Promise.all(
+    membres.map(async (x) => {
+      const a = quiDansBandeAmis(b as { sorte?: unknown; qui?: unknown }, x);
+      return a ? { prenom: a.prenom, figurine: (await figurineDesSalles(supabase, a.h).catch(() => null))?.src ?? null } : null;
+    }),
+  );
   const mienne = fiches[membres.indexOf(q)] ?? {};
   const vus: MembreBande[] = membres.map((x, i) => {
     const a = accords[i];
@@ -277,8 +285,8 @@ export async function vueDeBande(supabase: Supabase, q: string, id: string): Pro
     const lien = mienne.liens?.[x];
     return {
       q: x,
-      prenom: x === q ? "Toi" : s(f.prenom) || s(lien?.prenom) || "Quelqu’un",
-      figurine: (f.figurine ?? lien?.figurine ?? null) || null,
+      prenom: x === q ? "Toi" : amis[i]?.prenom || s(f.prenom) || s(lien?.prenom) || "Quelqu’un",
+      figurine: (amis[i]?.figurine ?? f.figurine ?? lien?.figurine ?? null) || null,
       oui: Boolean(a.oui && !a.quitte),
       ...(a.oui && !a.quitte ? { ouiLe: Number(a.ouiLe) || Number(a.le) || 0 } : {}),
       ...(x === q ? { moi: true as const } : {}),

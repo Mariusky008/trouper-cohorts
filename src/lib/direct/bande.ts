@@ -234,12 +234,15 @@ export function quandCourt(le: number, maintenant: number): string {
 }
 
 export const PHRASES_BAROMETRE = {
-  titre: "🌡️ Ton baromètre ClikMe",
-  sous: "Ta bande se dessine, en secret",
+  // (🪑 8 décembre 2026, Mes bandes : « Ton baromètre ClikMe » devient « Tes futurs potes » — le propriétaire le trouvait
+  // incompréhensible ; plus aucun mot de chaleur à l'écran)
+  titre: "Tes futurs potes",
+  sous: "De vrais gens qui rient aux mêmes moments que toi. Les quatre plus proches forment ta bande avec toi.",
+  niveaux: ["Loin", "S’approche", "Qui est-ce ?"],
   temperature: { demarre: "❄️ Ça démarre", chauffe: "🔥 Ça chauffe", brulant: "🔥🔥 Brûlant !" } satisfies Record<Temperature, string>,
-  debut: "❄️ Ta bande est quelque part là-dedans",
-  vide: "❄️ Ris, réagis, lance un duel : ta bande sortira du brouillard.",
-  brulantEvt: "🔥🔥 Ta bande est là !",
+  debut: "Ils sont quelque part dans les salons",
+  vide: "Ris, réagis, lance un duel : ils sortiront du brouillard.",
+  brulantEvt: "🎉 Tes quatre futurs potes sont là !",
   quiEst: "Qui est-ce ?",
   floue: "Une figurine encore floue",
   toi: "Toi",
@@ -247,7 +250,7 @@ export const PHRASES_BAROMETRE = {
   ceQuiFaitListe: ["😂 Rire à la même seconde qu’une autre", "⚔️ Lancer ou accepter un duel"],
   semaine: "Ce qui a chauffé cette semaine",
   ctaFil: "/collection#decouvrir",
-  bande: "🔥 Ta bande",
+  bande: "🔥 Ta bande de futurs potes",
   voir: "Voir",
   decouvrir: "🔥 Découvrir ta bande",
   salon: "💬 Le salon de ta bande",

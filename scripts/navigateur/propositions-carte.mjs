@@ -77,7 +77,7 @@ const attendre = async (f, ms = 15000) => {
 };
 const texte = async (loc) => (await loc.first().innerText({ timeout: 8000 }).catch(() => "")).replace(/\s+/g, " ").trim();
 
-await zoe.goto(`${BASE}/collection?v=${Date.now()}#groupes`, { waitUntil: "domcontentloaded" });
+await zoe.goto(`${BASE}/collection?v=${Date.now()}&groupes=complet#groupes`, { waitUntil: "domcontentloaded" });
 await fermerPablito(zoe, "#o-groupes");
 const carte = zoe.locator(`#o-groupes [data-proposition="${prop.proposition.id}"]`);
 ok(await attendre(async () => (await carte.count()) === 1, 45000), "Zoé ouvre Mes groupes : la carte de Léa");

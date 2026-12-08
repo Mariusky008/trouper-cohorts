@@ -208,7 +208,7 @@ export function RattrapageEcran() {
       <div className="rt" style={{ justifyContent: "center", alignItems: "center", textAlign: "center" }}>
         <p data-rattrapage-erreur>{erreur}</p>
         <a href="/collection#groupes" className="rt-lien">
-          Mes groupes
+          Mes bandes
         </a>
         <style>{STYLES}</style>
       </div>

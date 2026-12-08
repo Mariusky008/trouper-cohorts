@@ -65,7 +65,7 @@ const marquerVu = (v: number | string) => {
 const MENU_DE_DEMAIN = [
   { ico: "🔥", nom: "Découvrir", href: "/collection#decouvrir" },
   // (👥 26 novembre 2026 : « Mes groupes » a pris la place d'« Autour », devenu une tuile de Ma maison)
-  { ico: "👥", nom: "Mes groupes", href: "/collection#groupes" },
+  { ico: "👥", nom: "Mes bandes", href: "/collection#groupes" },
   { ico: "💬", nom: "Messages", href: "/collection#proches" },
   { ico: "🏠", nom: "Ma maison", href: "/collection#maison" },
 ] as const;

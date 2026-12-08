@@ -117,7 +117,7 @@ const seul = async (id, muet) => {
 const crees = () => zoe.evaluate(() => (window.__yt ?? []).length);
 
 // ═══ MES GROUPES : LA PREMIÈRE CARTE SE LANCE TOUTE SEULE ═══
-await zoe.goto(`${BASE}/collection?v=${Date.now()}#groupes`, { waitUntil: "domcontentloaded" });
+await zoe.goto(`${BASE}/collection?v=${Date.now()}&groupes=complet#groupes`, { waitUntil: "domcontentloaded" });
 await fermerPablito(zoe, "#o-groupes");
 const rang = zoe.locator("#o-groupes [data-propositions]");
 ok(await attendre(async () => (await rang.locator("[data-proposition]").count()) === 2, 45000), "Zoé ouvre Mes groupes : les deux propositions, de côté");

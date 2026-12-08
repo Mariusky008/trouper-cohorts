@@ -1,5 +1,8 @@
 # 👥 Mes groupes
 
+> **8 décembre 2026 : l'onglet devient « Mes bandes »** (`mes-bandes.md`). Tout ce qui suit est mis de côté derrière
+> l'interrupteur `NEXT_PUBLIC_CLIKME_MES_GROUPES_COMPLET` (`?groupes=complet` pour un essai) : rien n'est supprimé.
+
 L'onglet « Mes groupes » a pris la place d'« Autour » dans le menu le 26 novembre 2026 (décision du propriétaire, après
 une discussion avec un ami : les salons sont vides quand on arrive le premier ; les rendez-vous concentrent les gens).
 

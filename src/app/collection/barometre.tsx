@@ -9,30 +9,21 @@
  * une place (« Qui est-ce ? », son visage se devine), puis le flou tombe (son prénom, une flamme). Jamais de chiffre ni de
  * jauge ; jamais personne de « froid ». Quatre brûlantes : « 🔥 Ta bande ».
  *
+ * 🪑 (8 décembre 2026, Mes bandes, `docs/univers/mes-bandes.md`) il devient « Tes futurs potes », une des trois grandes
+ * cartes : quatre places côte à côte, de la plus loin (floue, grise) à la plus proche (nette, son prénom) ; plus de foule,
+ * plus de jauge ni de mot de chaleur. Ce sont leurs propres places : ils ne prennent plus celle d'un pote IA.
+ *
  * Le serveur ne donne ni le prénom ni le visage de qui est encore flou (`bande-serveur.ts`). Pour voir les quatre temps
  * sans attendre que ça chauffe : `/collection?apercu-bande=0` (à 4) `#groupes` — les figurines de la démo de la bienvenue.
  */
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { OngletVisible } from "./guide";
 import { PHRASES_BAROMETRE as PB, appelDuBarometre, type BandeVue, type BarometreVue, type FigurineBarometre, type Niveau } from "@/lib/direct/bande";
 import { PropositionBande } from "./bande-proposition";
 import { SalonBande } from "./salon-bande";
+import { STYLES_CARTES } from "./table-bande";
 
 const ROUTE = "/api/direct/mes-groupes?barometre=1";
-/** l'arène de la maquette : 358 × 318, ma figurine au centre */
-const L = 358;
-const H = 318;
-const C: readonly [number, number] = [179, 166];
-/** les quatre places, et d'où chacune vient (le brouillard, puis elle s'approche, puis sa place) */
-const CHEMINS: readonly (readonly [number, number])[][] = [
-  [[30, 44], [92, 94], [68, 66]],
-  [[326, 58], [268, 92], [290, 66]],
-  [[36, 296], [92, 246], [68, 266]],
-  [[322, 300], [266, 248], [290, 266]],
-];
-const TAILLE = [24, 36, 52, 62] as const;
-const FILTRE = ["blur(3.5px) grayscale(1) brightness(.55)", "blur(2.6px) grayscale(.8) brightness(.7)", "blur(1.3px) grayscale(.3) brightness(.92)", "none"] as const;
-const ANNEAU = ["0 0 0 2px rgba(255,255,255,.1)", "0 0 0 2px rgba(255,170,90,.55), 0 0 14px rgba(255,140,60,.35)", "0 0 0 3px #ff8a3d, 0 0 22px rgba(255,120,40,.65)", "0 0 0 3px #ff2e5a, 0 0 30px rgba(255,46,90,.9)"] as const;
 /** l'étape de l'écran (de 0, rien encore, à 4, la bande) : elle règle le fond, la foule, la pastille */
 function etapeDe(places: readonly { niveau: Niveau }[]): number {
   const n3 = places.filter((p) => p.niveau === 3).length;
@@ -42,43 +33,6 @@ function etapeDe(places: readonly { niveau: Niveau }[]): number {
   if (places.length) return 1;
   return 0;
 }
-const FOND_ARENE = [
-  "radial-gradient(circle at 50% 50%, #2c2444 0%, #161020 72%)",
-  "radial-gradient(circle at 50% 50%, #3a2340 0%, #170e1a 72%)",
-  "radial-gradient(circle at 50% 50%, #5a2430 0%, #1b0d12 74%)",
-  "radial-gradient(circle at 50% 50%, #7a1f30 0%, #230b11 76%)",
-  "radial-gradient(circle at 50% 50%, #a3173a 0%, #3a0a16 80%)",
-];
-const BORD = ["rgba(255,255,255,.1)", "rgba(255,255,255,.12)", "rgba(255,138,61,.35)", "rgba(255,90,70,.5)", "rgba(255,46,90,.85)"];
-const PASTILLE = [
-  ["rgba(120,170,255,.12)", "rgba(140,180,255,.45)"],
-  ["rgba(120,170,255,.12)", "rgba(140,180,255,.45)"],
-  ["rgba(255,120,40,.18)", "#ff8a3d"],
-  ["rgba(255,120,40,.22)", "#ff8a3d"],
-  ["#ff2e5a", "#ff2e5a"],
-];
-
-/** La foule floue : des têtes sans visage, toujours aux mêmes endroits (un hasard réglé). */
-function laFoule(n: number) {
-  let g = 7;
-  const r = () => ((g = (g * 16807) % 2147483647), g / 2147483647);
-  const l: { x: number; y: number; d: number; b: string; h: number; du: string; dl: string }[] = [];
-  for (let k = 0; k < 80 && l.length < n; k++) {
-    const a = r() * Math.PI * 2;
-    const dist = 62 + r() * 120;
-    const x = C[0] + Math.cos(a) * dist * 1.1;
-    const y = C[1] + Math.sin(a) * dist;
-    const d = 16 + r() * 14;
-    const h = Math.round(r() * 360);
-    const b = (1 + r() * 1.5).toFixed(1);
-    const du = (2 + r() * 2).toFixed(2);
-    const dl = (-r() * 3).toFixed(2);
-    if (x < 10 || x > 348 || y < 46 || y > 304) continue;
-    l.push({ x: Math.round(x - d / 2), y: Math.round(y - d / 2), d: Math.round(d), b, h, du, dl });
-  }
-  return l;
-}
-
 /** 👀 L'aperçu des quatre temps (`?apercu-bande=0..4`), avec les figurines de la démo de la bienvenue. */
 function apercu(etape: number, tetes: string[], moi: string | null): BarometreVue {
   const NIV: Niveau[][] = [[], [1], [2, 1, 1], [3, 2, 2, 1], [3, 3, 3, 3]];
@@ -119,7 +73,6 @@ export function Barometre() {
   const [voirBande, setVoirBande] = useState(false);
   const [estApercu, setEstApercu] = useState(false);
   const [salon, setSalon] = useState(false);
-  const [deplie, setDeplie] = useState(false);
   const onSalon = () => {
     setVoirBande(false);
     setSalon(true);
@@ -161,151 +114,52 @@ export function Barometre() {
     };
   }, [visible]);
 
-  const foule = useMemo(() => laFoule(Math.min(38, 16 + (v?.foule ?? 0))), [v?.foule]);
   if (!v) return null;
-
-  // ❄️ rien encore (aucun geste avec personne, pas de bande) : le baromètre se fait petit, pour laisser voir les soirées
-  // proposées tout de suite (et leur vidéo qui se lance) ; « Voir » le déplie
-  if (!deplie && !v.bande && !v.foule && v.places.every((p) => p.niveau === 0)) {
-    return (
-      <section className="bmt bmt-petit" aria-label={PB.titre} data-barometre={v.temperature} data-barometre-petit>
-        <div className="bmt-tete">
-          <div>
-            <div className="bmt-titre">{PB.titre}</div>
-            <div className="bmt-sous">{PB.vide}</div>
-          </div>
-          <button type="button" className="bmt-deplier" onClick={() => setDeplie(true)}>
-            {PB.voir}
-          </button>
-        </div>
-        <style>{STYLES_BAROMETRE}</style>
-      </section>
-    );
-  }
 
   const onBande = v.bande ? () => setVoirBande(true) : undefined;
   const e = etapeDe(v.places);
   const brulant = e === 4;
   const appel = appelDuBarometre(v.places);
-  const figs = v.places.map((p, i) => {
-    const n = p.niveau;
-    const chemin = CHEMINS[i];
-    const [x, y] = chemin[Math.min(n, 2)];
-    const d = TAILLE[n];
-    const dx = x - C[0];
-    const dy = y - C[1];
-    return { p, n, x, y, d, len: Math.max(0, Math.hypot(dx, dy) - 44), ang: (Math.atan2(dy, dx) * 180) / Math.PI };
-  });
-  const pct = (x: number, sur: number) => `${((x / sur) * 100).toFixed(2)}%`;
+  // 🪑 (Mes bandes, 8 décembre 2026, la maquette « Tes futurs potes ») quatre places, de la plus loin à la plus proche :
+  // floue et grise au loin, le visage se devine à « Qui est-ce ? », nette avec son prénom tout près
+  const quatre = [...v.places].sort((a, b) => a.niveau - b.niveau);
+  while (quatre.length < 4) quatre.unshift({ k: `vide${quatre.length}`, niveau: 0 });
 
   return (
-    <section className="bmt" aria-label={PB.titre} style={{ borderColor: BORD[e] }} data-barometre={v.temperature}>
-      <div className="bmt-tete">
-        <div>
-          <div className="bmt-titre">{PB.titre}</div>
-          <div className="bmt-sous">{PB.sous}</div>
-        </div>
-        <span className="bmt-temp" style={{ background: PASTILLE[e][0], borderColor: PASTILLE[e][1] }}>
-          {PB.temperature[v.temperature]}
-        </span>
+    <section className="mb-carte bmt bmt-carte" aria-label={PB.titre} data-barometre={v.temperature}>
+      <div className="mb-carte-tete">
+        <h2>{PB.titre}</h2>
       </div>
-
-      <div className="bmt-arene" style={{ background: FOND_ARENE[e] }}>
-        <div className="bmt-foule" style={{ opacity: [1, 0.9, 0.7, 0.45, 0.2][e] }} aria-hidden="true">
-          {foule.map((p, i) => (
-            <span
-              key={i}
-              style={{
-                left: pct(p.x, L),
-                top: pct(p.y, H),
-                width: p.d,
-                height: p.d,
-                filter: `blur(${p.b}px)`,
-                background: `radial-gradient(circle at 50% 36%, hsl(${p.h} 25% 62%) 0 26%, transparent 28%), radial-gradient(circle at 50% 112%, hsl(${p.h} 25% 56%) 0 46%, transparent 48%), hsl(${p.h} 22% 24%)`,
-                animationDuration: `${p.du}s`,
-                animationDelay: `${p.dl}s`,
-              }}
-            />
-          ))}
-        </div>
-
-        {brulant && (
-          <>
-            <span className="bmt-anneau" aria-hidden="true" />
-            <span className="bmt-onde" aria-hidden="true" />
-          </>
-        )}
-
-        {CHEMINS.map((c, i) => (
-          <span key={i} className="bmt-place" style={{ left: pct(c[2][0], L), top: pct(c[2][1], H), opacity: (figs[i]?.n ?? 0) < 2 ? 1 : 0 }} aria-hidden="true">
-            ?
+      <p className="mb-carte-sous">{PB.sous}</p>
+      <div className="bmt-scene">
+        <span className={`bmt-halo${brulant ? " chaud" : ""}`} aria-hidden="true" />
+        {quatre.slice(0, 4).map((p, i) => (
+          <span key={p.k} className={`bmt-fp bmt-fp-${i} n${p.niveau}`} data-niveau={p.niveau}>
+            {p.figurine ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={p.figurine} alt={p.niveau === 3 && p.prenom ? p.prenom : PB.floue} draggable={false} />
+            ) : (
+              <i aria-label={PB.floue} />
+            )}
+            <span className="bmt-fp-n">{p.niveau === 3 ? `${p.prenom ?? ""} 🔥` : p.k.startsWith("vide") ? "?" : PB.niveaux[p.niveau]}</span>
           </span>
         ))}
-
-        {figs.map((f) => (
-          <span
-            key={`r${f.p.k}`}
-            className="bmt-rayon"
-            aria-hidden="true"
-            style={{
-              height: f.n === 3 ? 6 : 3,
-              width: `${((f.len / L) * 100).toFixed(2)}%`,
-              transform: `rotate(${f.ang}deg)`,
-              background: f.n === 3 ? "linear-gradient(90deg,#FF2E9A,#ff2e5a 60%,#ffb35a)" : "linear-gradient(90deg,rgba(255,140,60,.9),rgba(255,140,60,.2))",
-              opacity: [0, 0.3, 0.6, 1][f.n],
-            }}
-          />
-        ))}
-
-        <span className="bmt-moi">
+        <span className="bmt-moi-pt">
           {v.moi.figurine ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={v.moi.figurine} alt={PB.toi} />
-          ) : (
-            <b aria-label={PB.toi}>🙂</b>
-          )}
-        </span>
-
-        {figs.map((f) => (
-          <span key={f.p.k} className="bmt-qui" style={{ left: pct(f.x, L), top: pct(f.y, H) }} data-niveau={f.n}>
-            <span className="bmt-fig" style={{ width: f.d, height: f.d, filter: FILTRE[f.n], boxShadow: ANNEAU[f.n] }}>
-              {f.p.figurine ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={f.p.figurine} alt={f.n === 3 && f.p.prenom ? f.p.prenom : PB.floue} draggable={false} />
-              ) : (
-                <i aria-label={PB.floue} />
-              )}
-            </span>
-            {(f.n === 3 || f.n === 2) && (
-              <span className={`bmt-nom${f.n === 3 ? " net" : ""}`} style={{ top: f.d / 2 + 4 }}>
-                {f.n === 3 ? (f.p.prenom ?? "") : PB.quiEst}
-              </span>
-            )}
-            {f.n === 3 && (
-              <span className="bmt-flamme" style={{ left: f.d / 2 - 10, top: -f.d / 2 - 10 }} aria-hidden="true">
-                🔥
-              </span>
-            )}
-          </span>
-        ))}
-
-        <span className="bmt-evt">
-          <span key={v.dernier?.texte ?? "debut"} style={{ borderColor: e === 0 ? "rgba(120,170,255,.5)" : brulant ? "#ff2e5a" : "#ffb35a" }}>
-            {brulant ? PB.brulantEvt : (v.dernier?.texte ?? PB.debut)}
-          </span>
+            <img src={v.moi.figurine} alt="" />
+          ) : null}
+          {PB.toi}
         </span>
       </div>
 
-      {!brulant && (
-        <div className="bmt-liste">
-          <div className="bmt-rub">{v.semaine.length ? PB.semaine : PB.ceQuiFait}</div>
-          {(v.semaine.length ? v.semaine.map((x) => x.texte) : PB.ceQuiFaitListe).map((t) => (
-            <div key={t} className="bmt-ligne">
-              {t}
-            </div>
-          ))}
-        </div>
-      )}
+      <div className="bmt-puces">
+        <i>{brulant ? PB.brulantEvt : (v.dernier?.texte ?? PB.debut)}</i>
+        {!brulant && (v.semaine.length ? v.semaine.map((x) => x.texte) : PB.ceQuiFaitListe).slice(0, 2).map((t) => (
+          <i key={t}>{t}</i>
+        ))}
+      </div>
+
       {brulant && (
         <div className="bmt-bande" data-ta-bande>
           <span className="bmt-pile" aria-hidden="true">
@@ -357,10 +211,41 @@ export function Barometre() {
         />
       )}
       {salon && v.bande && <SalonBande bande={v.bande} apercu={estApercu} onFermer={() => setSalon(false)} onQuitter={() => void quitter(v.bande!)} />}
-      <style>{STYLES_BAROMETRE}</style>
+      <style>{STYLES_CARTES + STYLES_BAROMETRE + STYLES_FUTURS_POTES}</style>
     </section>
   );
 }
+
+/** 🪑 (Mes bandes) la scène des futurs potes, en grand : la maquette du 8 décembre 2026. */
+const STYLES_FUTURS_POTES = `
+.bmt-carte{margin:0 16px 16px;border-radius:26px;background:linear-gradient(160deg,#3a2540,#1b1734 65%);border-color:rgba(255,255,255,.08)}
+.bmt-scene{position:relative;height:230px;margin-top:6px;overflow:hidden;background:radial-gradient(300px 160px at 50% 110%,rgba(255,179,71,.2),transparent 70%),linear-gradient(#1b1734,#211a3c)}
+.bmt-halo{position:absolute;left:50%;bottom:-40px;width:150px;height:150px;margin-left:-75px;border-radius:50%;background:radial-gradient(rgba(255,179,71,.35),transparent 65%);animation:bmt-halo 3s ease-in-out infinite}
+.bmt-halo.chaud{width:260px;height:260px;margin-left:-130px;bottom:-90px;background:radial-gradient(rgba(255,46,90,.45),transparent 65%)}
+.bmt-fp{position:absolute;text-align:center;transition:all 1.2s cubic-bezier(.3,.8,.3,1)}
+.bmt-fp img,.bmt-fp i{display:block;margin:0 auto;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent);transition:filter 1.2s,height 1.2s}
+.bmt-fp img{height:var(--h);max-width:none}
+.bmt-fp i{width:calc(var(--h) * .72);height:var(--h);background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.4) 0 22%,transparent 23%),radial-gradient(ellipse at 50% 100%,rgba(255,255,255,.35) 0 45%,transparent 46%)}
+.bmt-fp-n{display:block;margin-top:3px;color:#b4acd6;font-size:12px;white-space:nowrap}
+.bmt-fp-0{left:6%;top:34px}.bmt-fp-1{left:27%;top:52px}.bmt-fp-2{right:27%;top:40px}.bmt-fp-3{right:4%;top:24px}
+.bmt-fp.n0{--h:70px}.bmt-fp.n0 img{filter:blur(7px) grayscale(1) brightness(.7)}
+.bmt-fp.n1{--h:92px}.bmt-fp.n1 img{filter:blur(4px) grayscale(.8) brightness(.8)}
+.bmt-fp i{filter:blur(2.5px);animation:bmt-halo 3.4s ease-in-out infinite}
+.bmt-fp-1 i{animation-delay:-.9s}.bmt-fp-2 i{animation-delay:-1.8s}.bmt-fp-3 i{animation-delay:-2.6s}
+.bmt-fp.n2{--h:112px}.bmt-fp.n2 img{filter:blur(1.6px) grayscale(.3)}
+.bmt-fp.n2 .bmt-fp-n{color:#ffb347;font-weight:700}
+.bmt-fp.n3{--h:136px}.bmt-fp.n3 img{animation:bmt-balance 3s ease-in-out infinite}
+.bmt-fp.n3 .bmt-fp-n{color:#fff;font-weight:700}
+.bmt-moi-pt{position:absolute;left:50%;bottom:8px;display:flex;align-items:center;gap:6px;transform:translateX(-50%);color:#ffb347;font-size:12px;font-weight:700}
+.bmt-moi-pt img{width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:50% 14%;box-shadow:0 0 0 2px #ffb347,0 0 14px rgba(255,179,71,.6)}
+.bmt-puces{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px 4px}
+.bmt-puces i{font-style:normal;font-size:12.5px;color:#b4acd6;background:rgba(255,255,255,.05);border-radius:99px;padding:4px 10px}
+.bmt-carte .bmt-cta{border-radius:16px;background:rgba(255,255,255,.07);box-shadow:none;font-weight:700}
+.bmt-carte .bmt-cta.chaud{background:linear-gradient(90deg,#ff2e5a,#ff8a3d)}
+@keyframes bmt-halo{50%{transform:scale(1.15);opacity:.7}}
+@keyframes bmt-balance{50%{transform:translateY(-5px) rotate(-2deg)}}
+@media (prefers-reduced-motion:reduce){.bmt-halo,.bmt-fp img{animation:none}}
+`;
 
 export const STYLES_BAROMETRE = `
 .bmt{position:relative;margin:0 16px;border:1px solid rgba(255,255,255,.1);border-radius:22px;background:rgba(28,16,20,.85);color:#fff;overflow:hidden;transition:border-color 1.2s}

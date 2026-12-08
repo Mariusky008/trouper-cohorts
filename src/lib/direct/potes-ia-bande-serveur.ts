@@ -21,6 +21,7 @@ import { enSilence, signaler } from "@/lib/signaler";
 import { SEAU_FIGURINES, ecrireJson, lireJson } from "./ma-figurine-serveur";
 import { maBandeId, mesLiens } from "./bande-serveur";
 import { qui8 } from "./talkie-serveur";
+import { TROIS_BANDES } from "./mes-bandes";
 import { maisonDeMoi, mesCaches } from "./salons-ouverts-serveur";
 import { figurineDesSalles } from "./ma-maison-serveur";
 import { lirePassions } from "./passions-serveur";
@@ -184,7 +185,9 @@ export async function maBandeIA(supabase: Supabase, moi: Habitant, o: { video?: 
   const choix = e.choix === "oui" || e.choix === "non" ? e.choix : null;
   // (👀 lot P3 : tant que la vraie bande n'est pas formée, les vrais potes grandissent derrière)
   let derriere: DerriereVue[] = [];
-  if (choix === "oui" && !bandeId) {
+  // (🪑 trois bandes distinctes, 8 décembre 2026 : plus personne ne grandit derrière les potes IA — tes futurs potes ont
+  // leur propre carte ; `TROIS_BANDES` éteint remet la règle du lot P3)
+  if (choix === "oui" && !bandeId && !TROIS_BANDES) {
     const suivi = await suivreDerriere(supabase, moi, e, maintenant).catch(enSilence("potes IA · derrière", null));
     if (suivi) {
       derriere = suivi.derriere;
@@ -199,7 +202,7 @@ export async function maBandeIA(supabase: Supabase, moi: Habitant, o: { video?: 
   // (📺 lot P5 : au plus un message par jour d'eux-mêmes, une nouvelle vidéo de mes passions ; jamais en pause, jamais de
   // notification, jamais après le plafond)
   const potesIci = potesLa(e, cedes).map((p) => p.k);
-  if (choix === "oui" && !bandeId && video?.fiche && e.spontane !== jour && (reglageValide(e.reglage) ?? "discrets") !== "pause" && !reposDuJour(e, jour)) {
+  if (choix === "oui" && (!bandeId || TROIS_BANDES) && video?.fiche && e.spontane !== jour && (reglageValide(e.reglage) ?? "discrets") !== "pause" && !reposDuJour(e, jour)) {
     const qui = quiAnnonce(potesIci, jour);
     const fiche = qui ? await lireFiche(supabase, video.id).catch(() => null) : null;
     if (qui && fiche) {
