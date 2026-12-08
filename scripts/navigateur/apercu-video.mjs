@@ -121,6 +121,8 @@ await zoe.goto(`${BASE}/collection?v=${Date.now()}&groupes=complet#groupes`, { w
 await fermerPablito(zoe, "#o-groupes");
 const rang = zoe.locator("#o-groupes [data-propositions]");
 ok(await attendre(async () => (await rang.locator("[data-proposition]").count()) === 2, 45000), "Zoé ouvre Mes groupes : les deux propositions, de côté");
+// (🪑 Mes bandes, 8 décembre 2026 : les trois grandes cartes passent devant — la rangée est plus bas, on y descend)
+await rang.scrollIntoViewIfNeeded();
 const ordre = await rang.locator("[data-apercu]").evaluateAll((l) => l.map((x) => x.getAttribute("data-apercu")));
 ok(ordre.length === 2, "chaque carte a son aperçu");
 ok(await attendre(() => seul(ordre[0])), "la vidéo de la première carte se lance toute seule — une seule dans la page");
