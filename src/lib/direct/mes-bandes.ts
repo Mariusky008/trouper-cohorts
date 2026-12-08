@@ -14,6 +14,11 @@
  */
 export const MES_GROUPES_COMPLET = process.env.NEXT_PUBLIC_CLIKME_MES_GROUPES_COMPLET === "1";
 
+/** (sur le téléphone, hors rendu : l'interrupteur, ou `?groupes=complet` dans l'adresse) */
+export function mesGroupesCompletIci(): boolean {
+  return MES_GROUPES_COMPLET || (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("groupes") === "complet");
+}
+
 /**
  * 🎚️ Trois bandes distinctes (décidé le 8 décembre 2026) : un futur pote tout près ne prend plus la place d'un pote IA
  * (la règle du lot P3, du 6 décembre). `NEXT_PUBLIC_CLIKME_TROIS_BANDES=0` remet l'ancienne règle.
