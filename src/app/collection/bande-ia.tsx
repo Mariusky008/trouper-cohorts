@@ -95,7 +95,8 @@ function GrandeCarte({ potes, dits, vide, onOuvrir }: { potes: { k: ClePoteIA; p
           {PMB.iaParler}
         </button>
       </div>
-      <style>{STYLES_CARTES + STYLES_GRANDE_CARTE}</style>
+      {/* (le salon des potes IA, qui s'ouvre par-dessus, prend ses styles ici : la grande carte reste dessous) */}
+      <style>{STYLES_CARTES + STYLES_GRANDE_CARTE + STYLES_BANDE_IA}</style>
     </article>
   );
 }
