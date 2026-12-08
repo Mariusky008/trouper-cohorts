@@ -68,6 +68,7 @@ import { FABRICATIONS_PAR_JOUR, NOM_NEUTRE, NOM_PARLE, fabricationsParJourPourTo
 import { universPourTous } from "./univers-pour-tous";
 import { lectureAbsente, panneDuStockage, signaler } from "@/lib/signaler";
 import { lieuDuChemin, pinger } from "./canal-serveur";
+import { garde, oublier, souvenu } from "./memoire-courte";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Ligne = Record<string, unknown>;
@@ -1007,6 +1008,7 @@ export async function ajouterProche(supabase: Supabase, h: string, autre: string
   const ids = Array.isArray(p.ids) ? p.ids : [];
   if (ids.includes(autre)) return true;
   const ok = await ecrireJson(supabase, cheminProches(h), { ids: [...ids, autre].slice(-100) });
+  oublier(cleProches(h));
   if (ok) await marquerAjoutePar(supabase, autre, h, true).catch(() => undefined);
   return ok;
 }
@@ -1019,11 +1021,21 @@ export async function retirerProche(supabase: Supabase, h: string, autre: string
   await marquerAjoutePar(supabase, autre, h, false).catch(() => undefined);
   const amis = Array.isArray(r.amis) ? (r.amis as unknown[]).map(s) : [];
   if (amis.includes(autre)) ok = (await ecrireJson(supabase, `${h}/rencontres.json`, { ...r, amis: amis.filter((x) => x !== autre) })) && ok;
+  oublier(cleProches(h));
   return ok;
 }
+/**
+ * (🐢 8 décembre 2026 : « mes-groupes 2846 ms ». Ses proches sont relus par presque chaque route, et pour chaque proche dans
+ * les séances : gardés 20 s sur ce serveur — `ajouterProche` et `retirerProche` les oublient aussitôt.)
+ */
+const PROCHES_MS = 20_000;
+const cleProches = (h: string) => `proches:${h}`;
 export async function prochesDe(supabase: Supabase, h: string): Promise<Set<string>> {
-  const [p, r] = await Promise.all([lireJson<{ ids?: string[] }>(supabase, cheminProches(h)), lireJson<{ amis?: string[] }>(supabase, `${h}/rencontres.json`)]);
-  return new Set([...(Array.isArray(p.ids) ? p.ids : []), ...(Array.isArray(r.amis) ? r.amis : [])].map(s).filter(Boolean));
+  const l = await souvenu(cleProches(h), garde(PROCHES_MS), async () => {
+    const [p, r] = await Promise.all([lireJson<{ ids?: string[] }>(supabase, cheminProches(h)), lireJson<{ amis?: string[] }>(supabase, `${h}/rencontres.json`)]);
+    return [...new Set([...(Array.isArray(p.ids) ? p.ids : []), ...(Array.isArray(r.amis) ? r.amis : [])].map(s).filter(Boolean))];
+  });
+  return new Set(l);
 }
 
 /** Les mèmes de ces fiches, prêts pour le fil : ses proches d'abord, puis les plus récents ; les réactions ; le sien. */
