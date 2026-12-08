@@ -262,7 +262,7 @@ export function CarteCreerVideo({ moi }: { moi: string | null }) {
   };
   const facons = [
     { cle: "parler", e: "🎤", nom: "Parler", href: adresseCreer() },
-    { cle: "pancarte", e: "🪧", nom: "Pancarte", href: adresseCreer({ mode: "pancarte" }) },
+    { cle: "pancarte", e: "💭", nom: "Bulle", href: adresseCreer({ mode: "pancarte" }) },
     { cle: "gags", e: "🎭", nom: "Gags", href: adresseCreer({ gags: true }) },
   ];
   return (

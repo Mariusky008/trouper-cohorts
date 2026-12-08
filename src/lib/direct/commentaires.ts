@@ -16,10 +16,12 @@
  */
 import { gagDe } from "./gags";
 import { refusDuMessage } from "./salons-ouverts";
+import type { FigurineVivante } from "./expressions-figurine";
+import type { CleMoment } from "./grands-moments";
 
 export type SorteCommentaire = "pancarte" | "ecrit" | "voix";
 export const SORTES_COMMENTAIRE: readonly { cle: SorteCommentaire; e: string; nom: string }[] = [
-  { cle: "pancarte", e: "🪧", nom: "Pancarte" },
+  { cle: "pancarte", e: "💭", nom: "Bulle" },
   { cle: "ecrit", e: "✍️", nom: "Écrit" },
   { cle: "voix", e: "🎤", nom: "Ma voix" },
 ];
@@ -56,7 +58,27 @@ export type CommentaireVu = {
   le: number;
   moi: boolean;
   proche: boolean;
+  /** 😂 (8 décembre 2026) sa figurine vivante : sa vraie tête (celle de sa réaction ou de son geste), comme dans les salons */
+  vivante?: FigurineVivante | null;
+  /** sa réaction : un grand moment des salons (la tête, l'aura, ce qui jaillit) */
+  reaction?: CleMoment;
 };
+
+/**
+ * 😂 (8 décembre 2026, le propriétaire : « au lieu d'avoir ma réaction que j'ai déjà dans mes salons, très visuelle et très
+ * belle, on m'a plaqué un emoticon sur le visage ») SA RÉACTION, en commentant : les grands moments des salons
+ * (`grands-moments.ts`, `MOMENTS`) — sa vraie tête, l'aura de sa couleur, ce qui jaillit autour. Facultative.
+ */
+export const REACTIONS_COMMENTAIRE: readonly { cle: CleMoment; e: string; nom: string }[] = [
+  { cle: "rire", e: "😂", nom: "Fou rire" },
+  { cle: "coeur", e: "❤️", nom: "J’adore" },
+  { cle: "choc", e: "😱", nom: "Le choc" },
+  { cle: "colere", e: "😠", nom: "Colère" },
+  { cle: "triste", e: "😢", nom: "Tristesse" },
+  { cle: "bravo", e: "👏", nom: "Bravo" },
+  { cle: "reflexion", e: "🤔", nom: "Ça fait réfléchir" },
+];
+export const reactionDuCommentaire = (x: unknown): CleMoment | null => REACTIONS_COMMENTAIRE.find((r) => r.cle === x)?.cle ?? null;
 
 /** Le texte d'une pancarte ou d'un écrit, propre ; ou le refus (vide, trop long, une insulte). */
 export function texteDeCommentaire(sorte: "pancarte" | "ecrit", brut: unknown): { texte: string } | { refus: string } {
@@ -109,15 +131,28 @@ export const PHRASES_COMMENTAIRE = {
   momentSous: "En jaune, là où la salle a réagi",
   commenter: "💬 Commenter ce moment",
   comment: "Comment tu commentes ?",
-  ecrisPancarte: "Écris ta pancarte",
+  ecrisPancarte: "Écris ta bulle de pensée",
   ecrisEcrit: "Écris ce que tu en penses",
   place: "Ce que tu as à dire…",
   gags: "🎭 Ajoute des gags (5 au plus)",
+  reaction: "😂 Ta réaction (ta vraie tête, comme dans les salons)",
   apercu: "▶ Voir l'aperçu",
   apercuSous: (t: number) => `La vidéo joue, s'arrête à ${minuteDe(t)}, ta figurine surgit avec ce que tu dis, puis la vidéo reprend.`,
   envoyer: "Envoyer · dans les vidéos du jour",
   envoyerSous: "À cette seconde, ta figurine surgit pour ceux qui regardent la vidéo",
   envoye: "✓ C'est envoyé : ta figurine surgira à ce moment-là pour ceux qui regardent la vidéo.",
+  /** 📤 (8 décembre 2026, le propriétaire : « qu'on me demande où je veux que ma vidéo commentée aille ») */
+  ouTitre: "📤 Où tu l’envoies ?",
+  ouFil: "Dans le fil des vidéos du jour",
+  ouFilSous: "Fait : ta figurine surgit à ce moment pour ceux qui la regardent",
+  ouWhatsapp: "WhatsApp",
+  ouWhatsappSous: "Le lien du moment, à tes potes",
+  ouReseaux: "Instagram, Snapchat, SMS…",
+  ouReseauxSous: "Le partage de ton téléphone",
+  ouCopier: "Copier le lien",
+  copie: "Lien copié ✓",
+  ouFini: "C’est bon",
+  partage: "Regarde ce que ma figurine dit de cette vidéo 👀",
   dejaFait: "Tu as déjà commenté cette vidéo : efface ton commentaire pour en faire un autre.",
   effacer: "🗑 Effacer mon commentaire",
   efface: "Ton commentaire est effacé.",

@@ -67,6 +67,8 @@ jobs:
         run: node scripts/verifier-creer.mjs
       - name: 🎭 Les gags de « ＋ Créer » (lot R8, sans téléphone)
         run: node scripts/verifier-gags.mjs
+      - name: ✂️ Le détourage de la figurine nettoyé (sans téléphone)
+        run: node scripts/verifier-detourage.mjs
       - name: 📺 Commenter un moment d'une vidéo du jour (lot R9, sans téléphone)
         run: node scripts/verifier-commentaires.mjs
       - name: ⭐ Mes moments forts, la bibliothèque (lot R5, sans téléphone)

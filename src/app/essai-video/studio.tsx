@@ -25,8 +25,9 @@ import { poidsDuVisage, preparerVisage, type Couche, type Poids, type VisageAnim
 import { deposerAvecProgres, videoPourEnvoi } from "@/app/collection/videos";
 import { PHRASES_VIDEOS_FIGURINES, VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
 import { CLES_CREER, MODES_CREER, PANCARTES_PAR_VIDEO, PANCARTE_VIDEO, PHRASES_CREER as PCR, PHRASES_R8, basculerDestination, pancarteVideo, type DestinationCreer, type ModeCreer } from "@/lib/direct/creer";
-import { RAYONS_GAGS, gagDe, gagsDuRayon, toucherGag, type GagJoue, type RayonGag } from "@/lib/direct/gags";
-import { avantTout, corpsDesGags, jouerSon, pancarteSurLaFigurine, surLaFigurine, surTout, type Repere } from "./gags-toile";
+import { RAYONS_GAGS, gagDe, gagsDuRayon, gesteEnTete, toucherGag, type GagJoue, type RayonGag } from "@/lib/direct/gags";
+import { nettoyerDetourage } from "./nettoyer-detourage";
+import { auraDesGags, avantTout, corpsDesGags, jouerSon, penseeSurLaFigurine, surLaFigurine, surTout, type Repere } from "./gags-toile";
 
 /** 🎭 (lot F1 du fil des figurines) le studio qui publie : le jour (pour la question du jour de chaque sujet). */
 export type Publication = {
@@ -73,6 +74,29 @@ function chargerImage(src: string): Promise<HTMLImageElement | null> {
     i.onerror = () => ok(null);
     i.src = src;
   });
+}
+
+/**
+ * ✂️ (8 décembre 2026, « ma figurine est mal détourée : du blanc entre les jambes, et autour ce n'est pas parfait ») sa
+ * figurine debout, son détourage nettoyé (`nettoyer-detourage.ts`) ; l'image d'origine si la toile refuse.
+ */
+async function imageNettoyee(img: HTMLImageElement): Promise<HTMLImageElement> {
+  try {
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    if (!x || !c.width || !c.height) return img;
+    x.drawImage(img, 0, 0);
+    const donnees = x.getImageData(0, 0, c.width, c.height);
+    if (!nettoyerDetourage(donnees.data, c.width, c.height)) return img;
+    x.putImageData(donnees, 0, 0);
+    const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/png"));
+    if (!blob) return img;
+    return (await chargerImage(URL.createObjectURL(blob))) ?? img;
+  } catch {
+    return img;
+  }
 }
 
 /** Le poids de ce que la lecture du visage a téléchargé (le moteur, le modèle), en octets — ce que le navigateur en dit. */
@@ -414,9 +438,12 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       x3.fillRect(0, 0, dl, menton[1] - (menton[1] - front[1]) * 0.25);
       deboutPret.current = { img: sansTete, entiere: db, mx: (g2[0] + d2[0]) / 2, my: (g2[1] + d2[1]) / 2, d: Math.hypot(j2b[0] - j1b[0], j2b[1] - j1b[1]) };
     };
-    void Promise.all(Object.entries(srcs).map(async ([k, s]) => [k, await chargerImage(s)] as const)).then((l) => {
+    void Promise.all(Object.entries(srcs).map(async ([k, s]) => [k, await chargerImage(s)] as const)).then(async (l) => {
       if (fini) return;
       for (const [k, i] of l) images.current[k] = i;
+      const db0 = images.current.debout;
+      if (db0) images.current.debout = await imageNettoyee(db0);
+      if (fini) return;
       // (la pièce, floue pour le plan rapproché : réduite puis agrandie — le flou des toiles n'existe pas partout)
       const f = images.current.fond;
       if (f) {
@@ -720,14 +747,29 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             ctx.rotate(balance + g.rot);
             ctx.scale(r.s * souffleCorps * g.sx, r.s * souffleCorps * g.sy);
             ctx.translate(-ax, -ay);
+            // (✨ l'aura d'un geste, derrière elle, comme dans les salons)
+            if (repereRef.current) auraDesGags(ctx, gagsRef.current, maintenant, repereRef.current);
             poser(tete, roulis, posture, "large");
-            // (🪧 sa pancarte, puis les gags posés sur elle : dans son repère, ils bougent avec elle)
+            // (🎭 les gags posés sur elle : dans son repère, ils bougent avec elle ; 💭 sa bulle de pensée, elle, se dessine
+            // dans le repère de l'écran — ses yeux et son visage y sont reportés — pour ne jamais sortir de l'image)
             const rp = repereRef.current;
+            let rpEcran: Repere | null = null;
             if (rp) {
-              if (pancarteRef.current) pancarteSurLaFigurine(ctx, pancarteRef.current, rp, maintenant, W);
               surLaFigurine(ctx, gagsRef.current, maintenant, rp);
+              if (pancarteRef.current) {
+                const m = ctx.getTransform();
+                const k = Math.hypot(m.a, m.b);
+                const yeux = m.transformPoint({ x: rp.cx, y: rp.ey });
+                rpEcran = { cx: yeux.x, ey: yeux.y, fw: rp.fw * k, haut: m.transformPoint({ x: rp.cx, y: rp.haut }).y, bas: m.transformPoint({ x: rp.cx, y: rp.bas }).y };
+              }
             }
             ctx.restore();
+            if (rpEcran) {
+              ctx.save();
+              ctx.setTransform(1, 0, 0, 1, 0, 0);
+              penseeSurLaFigurine(ctx, pancarteRef.current, rpEcran, maintenant, W, H);
+              ctx.restore();
+            }
           } else poser(tete, roulis, posture, pres ? "milieu" : "large");
         } else if (cadre) {
           const vis = visage.current;
@@ -1046,6 +1088,14 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     gagsRef.current = toucherGag(gagsRef.current, cle, maintenant);
     if (enregistreur.current?.state === "recording") gagsFilmes.current = [...gagsFilmes.current, cle].slice(-60);
     setDernierGag(cle);
+    // (😂 un geste : sa vraie tête, celle des salons, le temps du geste — jamais un emoji sur son visage)
+    const g2 = gesteEnTete(cle);
+    if (g2) {
+      const fin = maintenant + gag.ms;
+      exprTouchee.current = { e: g2.tete, jusqua: fin };
+      setExprVue(g2.tete);
+      window.setTimeout(() => setExprVue((v) => (v === g2.tete && exprTouchee.current?.jusqua === fin ? null : v)), gag.ms);
+    }
     const ac = audio.current?.ctx;
     const sortie = sonsGags.current ?? (ac ? ac.destination : null);
     if (ac && sortie) {
@@ -1578,7 +1628,7 @@ const STYLES = `
 .ev-modes button{border:0;background:none;color:rgba(255,244,230,.7);font:inherit;font-size:15px;font-weight:800;padding:6px 2px;border-bottom:3px solid transparent;text-shadow:0 1px 4px #000;cursor:pointer}
 .ev-modes button.pris{color:#fff;border-bottom-color:#FF2E9A}
 .ev-sans-voix{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;width:max-content;max-width:90%;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.55);font-size:13px;font-weight:800;pointer-events:none}
-.ev-pancarte-changer{position:absolute;left:10px;top:calc(52px + env(safe-area-inset-top));z-index:4}
+.ev-pancarte-changer{position:absolute;left:50%;bottom:calc(192px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4}
 .ev-pancarte{position:absolute;left:12px;right:12px;top:22%;z-index:15;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:20px;background:rgba(18,12,9,.94);box-shadow:0 20px 50px rgba(0,0,0,.6)}
 .ev-pancarte>b{font-size:18px;font-weight:900}
 .ev-pancarte input{min-height:48px;border:2px solid #6a4430;border-radius:10px;background:#fff8ec;color:#1b0a17;font-size:18px;font-weight:800;padding:0 12px}

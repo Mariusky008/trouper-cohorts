@@ -8,12 +8,19 @@
  * 🪧 pancarte, ✍️ écrit ou 🎤 sa voix (30 s), et jusqu'à 5 gags. « ▶ Voir l'aperçu » : la vidéo repart deux secondes avant,
  * s'arrête, sa figurine surgit (le même écran que les autres verront), puis reprend. « Envoyer » : dans les vidéos du jour,
  * à cette seconde. La vidéo YouTube n'est jamais copiée.
+ *
+ * (8 décembre 2026) « 😂 Ta réaction » : sa vraie tête, comme dans les salons ; la pancarte devient une bulle de pensée ;
+ * après l'envoi, une feuille « 📤 Où tu l'envoies ? » (le fil, c'est fait ; WhatsApp ; le partage du téléphone ; le lien) —
+ * le lien est celui d'un moment (`/moment/<id>`, les grands moments), préparé dès l'envoi pour partir au premier toucher.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApercuVideo, STYLES_APERCU, allerALaSecondeDeLApercu, basculerPauseDeLApercu, pauserPourCommentaire, reprendreApresCommentaire, secondeDeLApercu, useApercuEnPause } from "../apercu-video";
 import { CommentaireSurLaVideo, STYLES_COMMENTAIRE } from "../commentaire-moment";
 import { STYLES_DUEL, VoixDuel, enDataUrl, type VoixPrete } from "../duel-eclair";
-import { COMMENTAIRE, PHRASES_COMMENTAIRE as P, SORTES_COMMENTAIRE, minuteDe, type CommentaireVu, type SorteCommentaire } from "@/lib/direct/commentaires";
+import Link from "next/link";
+import { COMMENTAIRE, PHRASES_COMMENTAIRE as P, REACTIONS_COMMENTAIRE, SORTES_COMMENTAIRE, minuteDe, type CommentaireVu, type SorteCommentaire } from "@/lib/direct/commentaires";
+import type { CleMoment } from "@/lib/direct/grands-moments";
+import { useMaVivante } from "../figurine-qui-reagit";
 import { RAYONS_GAGS, gagsDuRayon, type RayonGag } from "@/lib/direct/gags";
 import { vignetteYouTube } from "@/lib/direct/tele";
 import type { CarteVideo, DetailsVideo, FilVideos } from "@/lib/direct/fil-videos";
@@ -38,6 +45,12 @@ export function CommenterUnMoment({ video: depart }: { video: string | null }) {
   const [apercu, setApercu] = useState<number>(0);
   const [note, setNote] = useState("");
   const [envoi, setEnvoi] = useState(false);
+  const [reaction, setReaction] = useState<CleMoment | null>(null);
+  const vivante = useMaVivante();
+  // (📤 après l'envoi : la feuille « Où tu l'envoies ? » et le lien du moment — `null` : en préparation, "" : raté)
+  const [ou, setOu] = useState(false);
+  const [lien, setLien] = useState<string | null>(null);
+  const [copie, setCopie] = useState(false);
 
   // (les vidéos du jour : celles de son fil, sans les vidéos de figurines)
   useEffect(() => {
@@ -128,9 +141,11 @@ export function CommenterUnMoment({ video: depart }: { video: string | null }) {
 
   const pret = sorte === "voix" ? Boolean(voix) : texte.trim().length > 0;
   const max = sorte === "pancarte" ? COMMENTAIRE.signesPancarte : COMMENTAIRE.signesEcrit;
-  const vu: Pick<CommentaireVu, "prenom" | "figurine" | "sorte" | "texte" | "son" | "duree" | "gags" | "t"> = {
+  const vu: Pick<CommentaireVu, "prenom" | "figurine" | "sorte" | "texte" | "son" | "duree" | "gags" | "t" | "vivante" | "reaction"> = {
     prenom: "Toi",
     figurine: fil?.moi.figurine ?? null,
+    vivante,
+    ...(reaction ? { reaction } : {}),
     sorte,
     texte: sorte === "voix" ? "" : texte.trim(),
     ...(sorte === "voix" && voix ? { son: voix.url, duree: voix.duree } : {}),
@@ -147,11 +162,21 @@ export function CommenterUnMoment({ video: depart }: { video: string | null }) {
       const r = await fetch(ROUTE, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "commenter", id, sorte, t, gags, ...(sorte === "voix" ? { son, duree: voix?.duree } : { texte }) }),
+        body: JSON.stringify({ action: "commenter", id, sorte, t, gags, ...(reaction ? { reaction } : {}), ...(sorte === "voix" ? { son, duree: voix?.duree } : { texte }) }),
       });
       const j = (await r.json().catch(() => ({}))) as { error?: string };
       if (!r.ok) return setNote(j.error ?? "Ça n'a pas marché. Réessaie.");
-      setEtape("envoye");
+      setLien(null);
+      setOu(true);
+      // (le lien du moment, préparé tout de suite : le partage du téléphone doit partir au toucher)
+      void fetch("/api/direct/moment", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ video: id, titre: choisie?.titre ?? "", t, e: reaction ?? "rire", ...(sorte !== "voix" && texte.trim() ? { mot: texte.trim() } : {}) }),
+      })
+        .then((x) => (x.ok ? x.json() : null))
+        .then((x: { lien?: string } | null) => setLien(x?.lien ? (x.lien.startsWith("http") ? x.lien : `${window.location.origin}${x.lien}`) : ""))
+        .catch(() => setLien(""));
     } catch {
       setNote("Ça n'a pas marché. Réessaie.");
     } finally {
@@ -286,6 +311,15 @@ export function CommenterUnMoment({ video: depart }: { video: string | null }) {
                   </small>
                 </label>
               )}
+              <h3>{P.reaction}</h3>
+              <div className="cmt-reactions" role="radiogroup" aria-label={P.reaction}>
+                {REACTIONS_COMMENTAIRE.map((x) => (
+                  <button key={x.cle} type="button" role="radio" aria-checked={reaction === x.cle} onClick={() => setReaction((v) => (v === x.cle ? null : x.cle))} data-commenter-reaction={x.cle}>
+                    <b>{x.e}</b>
+                    <small>{x.nom}</small>
+                  </button>
+                ))}
+              </div>
               <h3>{P.gags}</h3>
               <div className="cmt-rayons" role="tablist">
                 {RAYONS_GAGS.map((r) => (
@@ -326,6 +360,75 @@ export function CommenterUnMoment({ video: depart }: { video: string | null }) {
             </button>
           )}
         </section>
+      )}
+
+      {ou && (
+        <div className="cmt-ou-fond" role="presentation" data-ou-envoyer>
+          <div className="cmt-ou" role="dialog" aria-modal="true" aria-label={P.ouTitre}>
+            <span className="cmt-ou-poignee" aria-hidden="true" />
+            <p className="cmt-ou-titre">{P.ouTitre}</p>
+            <div className="cmt-ou-choix fait">
+              <i aria-hidden="true">✓</i>
+              <span>
+                <b>{P.ouFil}</b>
+                <small>{P.ouFilSous}</small>
+              </span>
+            </div>
+            <a
+              className={`cmt-ou-choix${lien ? "" : " attend"}`}
+              href={lien ? `https://wa.me/?text=${encodeURIComponent(`${P.partage} ${lien}`)}` : undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-disabled={!lien}
+              data-ou-whatsapp
+            >
+              <i aria-hidden="true">💬</i>
+              <span>
+                <b>{P.ouWhatsapp}</b>
+                <small>{P.ouWhatsappSous}</small>
+              </span>
+            </a>
+            <button
+              type="button"
+              className={`cmt-ou-choix${lien ? "" : " attend"}`}
+              disabled={!lien}
+              onClick={async () => {
+                if (!lien) return;
+                try {
+                  if (navigator.share) return void (await navigator.share({ title: "ClikMe", text: P.partage, url: lien }));
+                } catch (e) {
+                  if ((e as Error)?.name === "AbortError") return;
+                }
+                await navigator.clipboard?.writeText(`${P.partage} ${lien}`).catch(() => undefined);
+                setCopie(true);
+              }}
+              data-ou-reseaux
+            >
+              <i aria-hidden="true">📲</i>
+              <span>
+                <b>{P.ouReseaux}</b>
+                <small>{P.ouReseauxSous}</small>
+              </span>
+            </button>
+            <button
+              type="button"
+              className={`cmt-ou-choix${lien ? "" : " attend"}`}
+              disabled={!lien}
+              onClick={() => lien && void navigator.clipboard?.writeText(lien).then(() => setCopie(true), () => undefined)}
+              data-ou-copier
+            >
+              <i aria-hidden="true">🔗</i>
+              <span>
+                <b>{copie ? P.copie : P.ouCopier}</b>
+                {lien === null && <small>…</small>}
+              </span>
+            </button>
+            {lien === "" && <p className="cmt-note">Le lien n’a pas pu se préparer : ton commentaire est bien dans le fil.</p>}
+            <Link className="cmt-principal" href="/collection" data-ou-fini>
+              {P.ouFini}
+            </Link>
+          </div>
+        </div>
       )}
 
       {etape === "envoye" && (
@@ -382,4 +485,23 @@ const STYLES_COMMENTER = `
 .cmt-deja button{border:0;background:none;color:#FFC23D;font:inherit;font-weight:800;cursor:pointer;padding:0}
 .cmt-note{margin:10px 0 0;font-size:13px;color:#FFC23D}
 .cmt-fin{margin-top:30vh;text-align:center;font-size:16px;font-weight:800}
+.cmt-reactions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}
+.cmt-reactions button{display:grid;justify-items:center;gap:2px;padding:6px 2px;border:2px solid transparent;border-radius:12px;background:#24180f;color:inherit;font:inherit;cursor:pointer}
+.cmt-reactions button[aria-checked="true"]{border-color:#FF2E9A;background:#3a1b2c}
+.cmt-reactions b{font-size:24px;line-height:1}
+.cmt-reactions small{font-size:10px;line-height:1.1;text-align:center;opacity:.85}
+.cmt-ou-fond{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(6,3,2,.62);animation:cmt-fond .15s ease-out both}
+.cmt-ou{width:min(100%,560px);box-sizing:border-box;display:grid;gap:8px;padding:10px 14px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:#1d140e;box-shadow:0 -14px 40px rgba(0,0,0,.55);animation:cmt-monte .22s cubic-bezier(.2,.9,.3,1) both}
+.cmt-ou-poignee{justify-self:center;width:42px;height:5px;border-radius:3px;background:rgba(255,244,230,.25)}
+.cmt-ou-titre{margin:2px;font-size:18px;font-weight:900}
+.cmt-ou-choix{display:flex;gap:12px;align-items:center;width:100%;box-sizing:border-box;padding:12px 14px;border:2px solid transparent;border-radius:16px;background:#2f2117;color:#FFF4E6;font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+.cmt-ou-choix i{font-style:normal;font-size:24px;width:30px;text-align:center}
+.cmt-ou-choix span{display:grid;gap:2px}
+.cmt-ou-choix b{font-size:15px}
+.cmt-ou-choix small{font-size:12px;opacity:.75}
+.cmt-ou-choix.fait{background:#16301f;border-color:#2f7a4b}
+.cmt-ou-choix.fait i{color:#5be3a0;font-weight:900}
+.cmt-ou-choix.attend{opacity:.5;pointer-events:none}
+@keyframes cmt-fond{from{opacity:0}to{opacity:1}}
+@keyframes cmt-monte{from{transform:translateY(40%)}to{transform:none}}
 `;
