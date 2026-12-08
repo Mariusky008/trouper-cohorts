@@ -7,7 +7,7 @@
 // - Zoé (qui a sa figurine) ouvre le lien : « Ta place t'attend à la table de Léa », « Il reste 4 places », les raisons ;
 //   « Prendre ma place » → Mes bandes, assise à la table de Léa.
 // - Sam (sans figurine) ouvre le lien : l'invitation est gardée ; sa figurine faite, Mes bandes le fait asseoir.
-// - Léa revient : Zoé et Sam à sa table, « Zoé et Sam ont rejoint ta bande », « 💬 Le salon de la bande », « Inviter 2 amis » ; le
+// - Léa revient : Zoé et Sam à sa table, « Sam a rejoint ta bande », « 💬 Le salon de la bande », « Inviter 2 amis » ; le
 //   salon (le même que celui de la bande des inconnus) s'ouvre.
 // - Cinq places au plus : la sixième est refusée. L'aperçu du lien (l'image) se fabrique.
 import { createHash } from "node:crypto";
@@ -110,6 +110,20 @@ ok((await debordement(pL)) <= 1, "rien ne déborde sur le côté");
 await carte.scrollIntoViewIfNeeded();
 await pL.screenshot({ path: `${D}/bande-potes-1-mes-bandes.png` });
 
+console.log("· 🤖 Tes potes IA : leur salon s'ouvre en plein écran");
+await fetch(`${BASE}/api/direct/potes-ia`, { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${LEA.jeton}` }, body: JSON.stringify({ action: "choisir", choix: "oui" }) });
+await mesBandes(pL);
+const ia = pL.locator('#o-groupes [data-bande-ia="carte"]');
+await ia.waitFor({ state: "visible", timeout: 20000 });
+ok((await texte(ia.locator("h2"))) === "Tes potes IA", "« Tes potes IA », la grande carte");
+await ia.locator(".mb-bouton.ia").click();
+const salonIA = pL.locator('[data-bande-ia="salon"]');
+await salonIA.waitFor({ state: "visible", timeout: 10000 });
+const boite = await salonIA.evaluate((el) => ({ pos: getComputedStyle(el).position, l: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height }));
+ok(boite.pos === "fixed" && Math.abs(boite.l - 390) < 2 && Math.abs(boite.h - 844) < 2, `le salon des potes IA s'ouvre par-dessus, en plein écran (${JSON.stringify(boite)})`);
+await pL.screenshot({ path: `${D}/bande-potes-1b-salon-ia.png` });
+await salonIA.locator(".bia-retour").click();
+
 console.log("· « Inviter » : la feuille");
 await carte.locator("[data-inviter-amis]").click();
 const wa = pL.locator("[data-envoyer-whatsapp]");
@@ -163,8 +177,8 @@ await mesBandes(pL);
 const c2 = pL.locator("#o-groupes [data-bande-amis]");
 ok(await attendre(async () => (await c2.getAttribute("data-bande-amis")) === "3"), "Zoé et Sam sont à sa table");
 const vuToast = [];
-ok(await attendre(async () => { const t = await texte(c2.locator(".ba-toast")); vuToast.push(t); return t.includes("Zoé et Sam ont rejoint ta bande"); }, 5000), `« 🎉 Zoé et Sam ont rejoint ta bande », leurs figurines s'assoient (${[...new Set(vuToast)].join(" / ")})`);
-ok((await c2.locator(".tb-arrive").count()) === 2, "… leurs chaises flashent");
+ok(await attendre(async () => { const t = await texte(c2.locator(".ba-toast")); vuToast.push(t); return /Sam (a|ont) rejoint ta bande|et Sam ont rejoint ta bande/.test(t); }, 5000), `« 🎉 … Sam a rejoint ta bande » (avec Zoé si elle n'avait pas encore été vue), sa figurine s'assoit (${[...new Set(vuToast)].join(" / ")})`);
+ok((await c2.locator(".tb-arrive").count()) >= 1, "… sa chaise flashe");
 ok((await texte(c2.locator("[data-inviter-amis]"))) === "Inviter 2 amis" && (await texte(c2.locator(".ba-etat"))) === "2 places libres · 3 à table", "« Inviter 2 amis », « 2 places libres · 3 à table »");
 await c2.scrollIntoViewIfNeeded();
 await pL.waitForTimeout(400);
