@@ -19,6 +19,8 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { OngletVisible } from "./guide";
 import { DuelIA } from "./duel-ia";
+import { STYLES_CARTES } from "./table-bande";
+import { PHRASES_MES_BANDES as PMB, TROIS_BANDES } from "@/lib/direct/mes-bandes";
 import {
   PHRASES_BANDE_IA as PH,
   PHRASES_DERRIERE as PD,
@@ -54,6 +56,63 @@ function Ombre({ d }: { d: DerriereVue }) {
     </span>
   );
 }
+/**
+ * 🪑 (Mes bandes, 8 décembre 2026) la grande carte : les quatre potes IA en grand, qui se balancent ; une bulle avec ce
+ * qu'ils ont dit en dernier, à tour de rôle ; « 💬 Parler avec eux » ouvre leur salon.
+ */
+function GrandeCarte({ potes, dits, vide, onOuvrir }: { potes: { k: ClePoteIA; prenom: string; couleur: string }[]; dits: MessagePoteIA[]; vide: string; onOuvrir: () => void }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (dits.length < 2 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const t = window.setInterval(() => setN((x) => x + 1), 3800);
+    return () => window.clearInterval(t);
+  }, [dits.length]);
+  const m = dits.length ? dits[(dits.length - 1 + n) % dits.length] : null;
+  const qui = m && m.de !== "moi" ? potePourCle(m.de) : null;
+  return (
+    <article className="mb-carte bia-grande" aria-label={PMB.ia} data-bande-ia="carte">
+      <div className="mb-carte-tete">
+        <h2>{PMB.ia}</h2>
+        <span className="mb-puce">{PHRASES_POTES_IA.badge}</span>
+      </div>
+      <p className="mb-carte-sous">{PMB.iaSous}</p>
+      <button type="button" className="bia-g-scene" onClick={onOuvrir} aria-label={PMB.iaParler}>
+        <span key={m?.id ?? "vide"} className="bia-g-bulle">
+          {qui ? <b>{qui.prenom}</b> : null}
+          {qui ? " · " : ""}
+          {m ? m.texte : vide}
+        </span>
+        {potes.slice(0, 4).map((p, i) => (
+          <span key={p.k} className={`bia-g-pote bia-g-${i}`} style={{ animationDelay: `${-i * 0.8}s` }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={tete(p.k)} alt="" style={{ boxShadow: `0 10px 24px rgba(0,0,0,.45), 0 0 0 3px ${p.couleur}` }} />
+            <b>{p.prenom}</b>
+          </span>
+        ))}
+      </button>
+      <div className="mb-pied">
+        <button type="button" className="mb-bouton ia" onClick={onOuvrir}>
+          {PMB.iaParler}
+        </button>
+      </div>
+      <style>{STYLES_CARTES + STYLES_GRANDE_CARTE}</style>
+    </article>
+  );
+}
+const STYLES_GRANDE_CARTE = `
+.bia-grande{background:linear-gradient(160deg,#232a6b,#1b1734 60%)}
+.bia-g-scene{position:relative;display:block;width:100%;height:190px;padding:0;border:0;background:radial-gradient(260px 150px at 50% 100%,rgba(60,75,184,.33),transparent 70%);color:inherit;font:inherit;cursor:pointer}
+.bia-g-bulle{position:absolute;top:12px;left:16px;right:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding:8px 12px;border-radius:16px 16px 16px 4px;background:#fff;color:#16132b;text-align:left;font-size:14px;font-weight:500;line-height:1.35;box-shadow:0 8px 20px rgba(0,0,0,.4);animation:bia-g-in .45s ease-out}
+.bia-g-bulle b{color:#3c4bb8}
+.bia-g-pote{position:absolute;bottom:16px;width:22%;text-align:center;animation:bia-g-balance 3.2s ease-in-out infinite}
+.bia-g-pote img{display:block;width:72px;height:72px;margin:0 auto;border-radius:50%}
+.bia-g-pote b{display:block;margin-top:4px;font-size:13px;font-weight:700}
+.bia-g-0{left:3%}.bia-g-1{left:27%;bottom:32px}.bia-g-2{left:51%;bottom:32px}.bia-g-3{left:75%}
+@keyframes bia-g-balance{50%{transform:translateY(-6px) rotate(-2deg)}}
+@keyframes bia-g-in{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.bia-g-pote,.bia-g-bulle{animation:none}}
+`;
+
 type Reponse = { bande?: VueBandeIA; nouveaux?: MessagePoteIA[]; error?: string };
 
 async function envoyer(corps: Record<string, unknown>): Promise<Reponse> {
@@ -114,7 +173,8 @@ export function BandeIA() {
     if (ouvert && fil.current) fil.current.scrollTop = fil.current.scrollHeight;
   }, [ouvert, b?.messages.length, occupe]);
 
-  if (!b || (b.vraieBande && b.choix !== "oui")) return null;
+  // (🪑 trois bandes distinctes, 8 décembre 2026 : ma bande des potes IA reste là, même quand l'autre est formée)
+  if (!b || (b.vraieBande && b.choix !== "oui" && !TROIS_BANDES)) return null;
 
   async function choisir(choix: "oui" | "non") {
     const j = await envoyer({ action: "choisir", choix });
@@ -150,16 +210,18 @@ export function BandeIA() {
   const dernier = [...b.messages].reverse().find((m) => m.de !== "moi");
   const dernierPote = dernier && dernier.de !== "moi" ? potePourCle(dernier.de) : null;
   // (👀 lot P3 : derrière qui chaque vrai lien grandit ; celui qui est devant a pris la place)
-  const derriere = new Map((b.derriere ?? []).map((d) => [d.pote, d]));
-  const approche = (b.derriere ?? []).find((d) => d.approche);
+  const derriere = new Map((TROIS_BANDES ? [] : (b.derriere ?? [])).map((d) => [d.pote, d]));
+  const approche = TROIS_BANDES ? undefined : (b.derriere ?? []).find((d) => d.approche);
   const approchePote = approche ? potePourCle(approche.pote) : null;
-  const ligne = b.vraie100 ? PD.vraie100 : approchePote ? PD.approche(approchePote.prenom) : null;
+  const ligne = TROIS_BANDES ? null : b.vraie100 ? PD.vraie100 : approchePote ? PD.approche(approchePote.prenom) : null;
+  // (la bulle de la grande carte : ce qu'ils ont dit en dernier, à tour de rôle)
+  const dits = b.messages.filter((m) => m.de !== "moi").slice(-4);
   const sieges = POTES_IA.filter((p) => b.potes.includes(p.k) || derriere.has(p.k));
 
   // ─── la première fois : « 4 potes IA pour démarrer » ───
   if (b.choix === null) {
     return (
-      <section className="bia-carte bia-feuille" aria-label={PH.titreFeuille} data-bande-ia="feuille">
+      <section className={`bia-carte bia-feuille${TROIS_BANDES ? " bia-mb" : ""}`} aria-label={PH.titreFeuille} data-bande-ia="feuille">
         <div className="bia-tetes-grand">
           {POTES_IA.map((p, i) => (
             <span key={p.k} className="bia-pote-pop" style={{ animationDelay: `${i * 0.18}s` }}>
@@ -202,7 +264,9 @@ export function BandeIA() {
   const ficheDe = fiche ? potePourCle(fiche) : null;
   return (
     <>
-      {b.vraieBande ? (
+      {TROIS_BANDES ? (
+        <GrandeCarte potes={potes} dits={dits} vide={PH.vide} onOuvrir={() => setOuvert(true)} />
+      ) : b.vraieBande ? (
         <div className="bia-reprendre">
           <button type="button" className="bia-lien" onClick={() => setOuvert(true)} data-bande-ia="entrainement">
             {PD.entrainement}
@@ -450,6 +514,9 @@ export function BandeIA() {
 const STYLES_BANDE_IA = `
 .bia-carte{display:block;width:100%;box-sizing:border-box;margin:12px 0;padding:16px;border-radius:22px;background:#1d1116;border:1px solid rgba(255,255,255,.1);color:#fff;font-family:inherit;text-align:left}
 .bia-feuille{text-align:center}
+.bia-feuille.bia-mb{width:auto;margin:0 16px 16px;padding:20px 18px;border-radius:26px;background:linear-gradient(160deg,#232a6b,#1b1734 60%);border-color:rgba(255,255,255,.08)}
+.bia-mb .bia-titre{font-size:22px}
+.bia-mb .bia-av{width:68px;height:68px}
 .bia-tetes-grand{display:flex;justify-content:center;gap:12px;margin:4px 0 12px}
 .bia-pote-pop{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;animation:bia-pop .55s ease-out both}
 .bia-av{position:relative;display:inline-block;width:50px;height:50px;border-radius:50%;overflow:hidden;background:#2a1d22;flex:none;padding:0;border:0}

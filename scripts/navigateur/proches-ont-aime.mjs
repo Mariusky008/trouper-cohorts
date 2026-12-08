@@ -109,7 +109,7 @@ const attendre = async (f, ms = 15000) => {
 const texte = async (loc) => (await loc.first().innerText({ timeout: 8000 }).catch(() => "")).replace(/\s+/g, " ").trim();
 
 // ═══ « MES GROUPES » : TOUT EN HAUT, CE QUE MES PROCHES ONT AIMÉ ═══
-await p.goto(`${BASE}/collection?v=${Date.now()}#groupes`, { waitUntil: "domcontentloaded" });
+await p.goto(`${BASE}/collection?v=${Date.now()}&groupes=complet#groupes`, { waitUntil: "domcontentloaded" });
 await fermerPablito(p, "#o-groupes");
 const rang = p.locator("[data-proches-ont-aime]");
 ok(await attendre(async () => (await rang.locator("[data-proche-a-aime]").count()) === 1, 30000), "« Mes groupes » : « Ce que mes proches ont aimé »");

@@ -42,6 +42,10 @@ que sa figurine, « ＋ Créer », répondre en vidéo), lisez d'abord `docs/uni
 les cercles 👯 Mes proches / 👥 Mon groupe / 🌍 Tous, le suivi, Activité et la cloche 🛎️), lisez d'abord
 `docs/univers/discussions-video.md`.
 
+**Si vous travaillez sur « Mes bandes »** (l'onglet qui a remplacé Mes groupes le 8 décembre 2026 : trois bandes
+distinctes de cinq places, tes potes IA, tes futurs potes, ta bande de potes invités par un lien ; le reste mis de côté),
+lisez d'abord `docs/univers/mes-bandes.md` : il l'emporte sur `mes-groupes.md` pour ce qui est montré.
+
 **Si vous travaillez sur « Mes groupes »** (l'onglet qui a remplacé Autour : retrouver ses proches et ses groupes à une
 heure, « ＋ Proposer », « Avec mes proches »), lisez d'abord `docs/univers/mes-groupes.md`.
 

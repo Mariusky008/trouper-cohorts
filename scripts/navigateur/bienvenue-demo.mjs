@@ -145,7 +145,7 @@ await p.screenshot({ path: `${D}/bienvenue-demo-3b-votes.png` });
 // 4 · le baromètre ClikMe, dans « Mes groupes »
 await etape(p, "barometre");
 await p.waitForSelector('[data-barometre-demo="chauffe"]', { timeout: 3000 });
-ok((await p.locator(".fD .nav span.la").innerText()).includes("Mes groupes") && (await p.locator(".fD .baro").innerText()).includes("Ton baromètre ClikMe"), "le doigt ouvre « Mes groupes » : le baromètre ClikMe");
+ok((await p.locator(".fD .nav span.la").innerText()).includes("Mes bandes") && (await p.locator(".fD .baro").innerText()).includes("Tes futurs potes"), "le doigt ouvre « Mes groupes » : le baromètre ClikMe");
 await p.waitForSelector(".fD .ami.c1", { timeout: 3000 });
 ok((await p.locator(".fD .evt.vu").innerText()).includes("Ton duel avec Fabiano"), "chaque moment partagé envoie ses émojis et chauffe un rayon (« ⚔️ Ton duel avec Fabiano »)");
 await p.waitForSelector('[data-barometre-demo="brulant"]', { timeout: 8000 });

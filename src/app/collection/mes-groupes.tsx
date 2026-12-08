@@ -1,6 +1,11 @@
 "use client";
 
 /**
+ * 🪑 MES BANDES (8 décembre 2026, `docs/univers/mes-bandes.md`) : l'onglet n'a plus que trois grandes cartes, trois bandes
+ * de cinq places — 🤖 tes potes IA (`bande-ia.tsx`), tes futurs potes (`barometre.tsx`), 🪑 ta bande de potes
+ * (`bande-amis.tsx`). Tout le reste de Mes groupes (ci-dessous) est mis de côté derrière l'interrupteur
+ * `MES_GROUPES_COMPLET` (`lib/direct/mes-bandes.ts`) : rien n'est supprimé, `?groupes=complet` le montre sur un téléphone.
+ *
  * 👥 MES GROUPES (le lot G1, 26 novembre 2026 ; `docs/univers/mes-groupes.md`) : l'onglet qui a pris la place
  * d'« Autour » dans le menu (Autour est devenu une tuile 📍 de Ma maison, son écran ne change pas).
  *
@@ -29,6 +34,8 @@ import { OUVERT_AVANT_MS, PHRASES_GROUPES_GARDES as PG, PHRASES_PROPOSITIONS as 
 import { ProposerGroupe } from "./proposer-groupe";
 import { Barometre } from "./barometre";
 import { BandeIA } from "./bande-ia";
+import { BandeAmis } from "./bande-amis";
+import { MES_GROUPES_COMPLET, PHRASES_MES_BANDES as PMB } from "@/lib/direct/mes-bandes";
 import { useDebloque } from "./premiers-pas";
 import { ApercuVideo, useSuspendreApercus } from "./apercu-video";
 import { CreerGroupe, EspaceGroupe, Figurine, STYLES_FIGURINES_GROUPE, salonDuGroupe } from "./groupe-espace";
@@ -60,6 +67,15 @@ export const PHRASES_GROUPES = {
 } as const;
 const P = PHRASES_GROUPES;
 
+/** 🎚️ Le reste de Mes groupes (mis de côté le 8 décembre 2026) : l'interrupteur, ou `?groupes=complet` pour un essai. */
+function useMesGroupesComplet(): boolean {
+  const [essai, setEssai] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("groupes") === "complet") void Promise.resolve().then(() => setEssai(true));
+  }, []);
+  return MES_GROUPES_COMPLET || essai;
+}
+
 export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
   const visible = useContext(OngletVisible);
   const [v, setV] = useState<MesGroupesVue | null>(null);
@@ -73,11 +89,14 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
   const [creer, setCreer] = useState(false);
   // 🌱 (premiers pas, lot 4, `docs/univers/premiers-pas.md`) le 1er jour : ni « ＋ Proposer » ni groupes à une heure,
   // ni séance à quatre — le baromètre et les potes IA restent
-  const voitGroupes = useDebloque("groupesAUneHeure");
+  // 🎚️ (Mes bandes, 8 décembre 2026) le reste de Mes groupes, mis de côté
+  const complet = useMesGroupesComplet();
+  const voitGroupes = useDebloque("groupesAUneHeure") && complet;
   const voitSeance = useDebloque("seanceTele");
 
   // (`frais` : après un geste passé par la route des salons, la réponse gardée par le serveur ne compte pas)
   const charger = useCallback(async (frais?: boolean) => {
+    if (!complet) return onAttente?.(0);
     const r = await fetch(frais === true ? `${ROUTE}?frais=1` : ROUTE, { cache: "no-store" }).catch(() => null);
     // (👀 S4, l'audit du 2 décembre 2026 : « Pas de réseau » n'était pas vrai — le serveur répondait « pas de figurine » :
     // la vraie raison ; « Pas de réseau » seulement quand rien n'est arrivé)
@@ -89,9 +108,10 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
     setV(n);
     ecrireMemoire(MEMOIRE_GROUPES, n);
     onAttente?.(enAttenteDe(n));
-  }, [onAttente]);
+  }, [onAttente, complet]);
 
   useEffect(() => {
+    if (!complet) return;
     // (⚡ la dernière fois, tout de suite ; le serveur la remplace dès qu'il répond)
     const deja = lireMemoire<MesGroupesVue>(MEMOIRE_GROUPES, MEMOIRE_MS);
     const t = lireMemoire<TeleDuJour>(MEMOIRE_TELE);
@@ -107,7 +127,7 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
         ecrireMemoire(MEMOIRE_TELE, j.tele);
       })
       .catch(() => undefined);
-  }, []);
+  }, [complet]);
   // (chaque fois qu'il revient sur l'onglet : ce qui est en direct a pu changer)
   useEffect(() => {
     if (visible) void Promise.resolve().then(() => charger());
@@ -169,7 +189,10 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
   return (
     <section className="mg" data-mes-groupes>
       <div className="mg-tete">
-        <h1>{P.titre}</h1>
+        <div>
+          <h1>{PMB.titre}</h1>
+          <p className="mg-sous">{PMB.sous}</p>
+        </div>
         {voitGroupes && (
           <button type="button" className="mg-proposer" onClick={() => setProposer(true)} data-proposer>
             <b aria-hidden="true">＋</b>
@@ -178,15 +201,22 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
         )}
       </div>
 
-      {/* 🌡️ (lot L4, 5 décembre 2026) ton baromètre ClikMe : la bande qui sort du brouillard, en haut, que moi seul vois */}
-      <Barometre />
-
-      {/* 🤖 (lot P2, 6 décembre 2026, `docs/univers/potes-ia.md`) les 4 potes IA de ma bande tant qu'elle n'est pas formée */}
+      {/* 🪑 (Mes bandes, 8 décembre 2026) trois grandes cartes, trois bandes distinctes de cinq places, moi compris */}
+      {/* 🤖 (lot P2, 6 décembre 2026, `docs/univers/potes-ia.md`) toi et tes 4 potes IA */}
       <BandeIA />
 
+      {/* 🌡️ (lot L4, 5 décembre 2026) tes futurs potes (l'ancien baromètre ClikMe) : ils sortent du brouillard */}
+      <Barometre />
+
+      {/* 🪑 ta bande de potes : tes vrais amis, invités par un lien */}
+      <BandeAmis />
+
+      {complet && (
+      <>
       {/* 👯 (30 novembre 2026, le propriétaire : « c'est la clé de cette page ») ce que mes proches ont aimé : leurs vidéos,
           et un toucher, leur fil — cachée tant qu'aucun n'a réagi */}
       <ProchesQuiOntAime />
+
 
       {/* 🟢 MES GROUPES ACTIFS (lot G4) : seulement ceux où quelqu'un est dans le salon — cachée sinon */}
       {actifs.length > 0 && (
@@ -378,6 +408,8 @@ export function MesGroupes({ onAttente }: { onAttente?: (n: number) => void }) {
           </div>
           <p className="mg-seuls">{PG.seulsMembres}</p>
         </>
+      )}
+      </>
       )}
       {(note || erreur) && (
         <p className="mg-note" role="status" data-note-groupes>
@@ -743,7 +775,9 @@ function Places({ figurines }: { figurines: { src: string; prenom: string }[] })
 export const STYLES_MES_GROUPES = `
 .mg{display:flex;flex-direction:column;gap:10px;margin:0 -16px;padding:2px 0 8px}
 .mg-tete{display:flex;align-items:center;gap:10px;padding:0 16px}
-.mg-tete h1{flex:1;margin:0;font-size:26px;font-weight:900;letter-spacing:-.03em}
+.mg-tete h1{flex:1;margin:0;font-size:34px;font-weight:900;letter-spacing:-.03em;line-height:1.05}
+.mg-tete>div{flex:1}
+.mg-sous{margin:4px 0 16px;color:#b4acd6;font-size:15px}
 .mg-proposer{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 18px 0 12px;border-radius:999px;background:linear-gradient(135deg,#ff4fb0,#ff2e9a);color:#fff;font-weight:800;font-size:16px;text-decoration:none;box-shadow:0 8px 22px rgba(255,46,154,.45);-webkit-tap-highlight-color:transparent}
 .mg-proposer b{font-size:26px;line-height:1;font-weight:600}
 .mg-rubrique{margin:6px 0 0;padding:0 16px;font-size:19px;font-weight:800;letter-spacing:-.02em;color:#F2C46B}

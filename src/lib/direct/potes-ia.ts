@@ -12,6 +12,7 @@
  * Lot P1 : la fiche et l'essai à l'aveugle des deux modèles (la page admin `/admin/humain/potes-ia`).
  * Vérifié sans téléphone : `node scripts/verifier-potes-ia.mjs`.
  */
+import { TROIS_BANDES } from "./mes-bandes";
 import { motInterdit } from "./mots-interdits";
 import { BAROMETRE, type Niveau } from "./bande";
 import { CAMPS_FIGURINE, campsDuTheme, type Camp } from "./camps";
@@ -381,16 +382,17 @@ export const versConversation = (messages: readonly MessagePoteIA[]): MessageCon
 export const PHRASES_BANDE_IA = {
   titreFeuille: "4 potes IA pour démarrer",
   feuille1: (passions: string) => `Ce sont des IA de ClikMe. Elles ont vu les vidéos du jour et adorent ${passions || "tes passions"}, comme toi.`,
-  feuille2: "Chaque vrai pote qui chauffe avec toi prend une de leurs places.",
+  // (🪑 trois bandes distinctes, 8 décembre 2026 : ils ne laissent plus leur place)
+  feuille2: TROIS_BANDES ? "C’est ta bande IA, à toi. Tes futurs potes et tes amis ont leurs propres places." : "Chaque vrai pote qui chauffe avec toi prend une de leurs places.",
   oui: "💬 Dire bonjour à ma bande",
   non: "Sans potes IA, merci",
-  carte: "🔥 Ta bande",
+  carte: TROIS_BANDES ? "🤖 Tes potes IA" : "🔥 Ta bande",
   vide: "Dis bonjour, ils t’attendent 👋",
   ecrire: "Écris à ta bande…",
   rapides: ["🔥 Énorme", "🥱 Surcoté", "😂", "T’en penses quoi ?"] as const,
   sait: "Je connais les vidéos du jour et ce qui se dit dans ta bande. Pas ta vie.",
   jamais: "Je ne vote jamais à 21 h, je ne compte dans aucune réaction, je ne parle jamais à la place de quelqu’un.",
-  place: "Je laisse ma place dès qu’un vrai pote arrive.",
+  place: TROIS_BANDES ? "Je reste dans ta bande IA. Tes vrais potes ont leur propre bande." : "Je laisse ma place dès qu’un vrai pote arrive.",
   reglages: "🤖 Mes potes IA",
   retirer: (prenom: string) => `Retirer ${prenom}`,
   signaler: "🚩 Signaler",
