@@ -408,7 +408,7 @@ export function CommenterUnMoment({ video: depart }: { video: string | null }) {
               <i aria-hidden="true">✓</i>
               <span>
                 <b>{P.ouFil}</b>
-                <small>{P.ouFilSous}</small>
+                <small>{P.ouFilSous(t)}</small>
               </span>
             </div>
             <button type="button" className="cmt-ou-choix" onClick={() => void envoyerWhatsapp()} data-ou-whatsapp>

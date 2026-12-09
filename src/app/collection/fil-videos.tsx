@@ -42,7 +42,8 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { createPortal } from "react-dom";
 import { ApercuVideo, basculerPauseDeLApercu, secondeDeLApercu, allerALaSecondeDeLApercu, useApercuEnPause, pauserPourCommentaire, reprendreApresCommentaire } from "./apercu-video";
 import { CommentaireSurLaVideo, STYLES_COMMENTAIRE } from "./commentaire-moment";
-import { PHRASES_COMMENTAIRE, adresseCommenter, type CommentaireVu } from "@/lib/direct/commentaires";
+import { CarteMomentCommente, STYLES_MOMENT_COMMENTE, chargerMomentsCommentes, glisserLesMoments } from "./carte-moment-commente";
+import { MOMENTS_COMMENTES, PHRASES_COMMENTAIRE, adresseCommenter, type CommentaireVu, type MomentCommente } from "@/lib/direct/commentaires";
 import { CarteDuJeu, FeuilleAccord, FeuilleDefi, PancarteDeJeu, voteAffiche } from "@/app/univers/salons/jeux";
 import { PHRASES_JEUX as PJ, etapeDuJeu, type JeuVu } from "@/lib/direct/jeux-salon";
 import type { PresentSalon } from "@/lib/direct/salons-ouverts";
@@ -231,6 +232,17 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     }, ouvrir ? 0 : 1200);
     return () => window.clearTimeout(t);
   }, [proche, lireFigurines]);
+  // 🃏 (9 décembre 2026) les moments commentés de ma maison : une lecture à l'ouverture du fil, jamais en boucle
+  const [moments, setMoments] = useState<MomentCommente[]>([]);
+  useEffect(() => {
+    if (proche || visiteur) return;
+    let fini = false;
+    const t = window.setTimeout(() => void chargerMomentsCommentes().then((l) => !fini && setMoments(l)), 1500);
+    return () => {
+      fini = true;
+      window.clearTimeout(t);
+    };
+  }, [proche, visiteur]);
   const choisirOnglet = (o: "videos" | "figurines") => {
     setOnglet(o);
     boite.current?.scrollTo({ top: 0 });
@@ -651,7 +663,10 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     }
   });
   const avecCarteCreer = filtre === "tout" && !proche && Boolean(fil?.moi.figurine) && voitCreer;
-  const elements = useMemo<(ElementDuFil | { sorte: "figurine"; v: VideoFigurine } | { sorte: "creer"; n: number })[]>(() => {
+  // 🃏 (9 décembre 2026) les moments commentés dont la vidéo est au fil d'aujourd'hui (sinon, rien où les voir)
+  const titres = useMemo(() => new Map((fil?.cartes ?? []).map((c) => [c.id, c.titre])), [fil]);
+  const momentsVus = useMemo(() => moments.filter((m) => titres.has(m.video)), [moments, titres]);
+  const elementsSansMoments = useMemo<(ElementDuFil | { sorte: "figurine"; v: VideoFigurine } | { sorte: "creer"; n: number })[]>(() => {
     const l = filtre === "tout" && !proche && figurines && figurines.length < VIDEOS_FIGURINES.glisseesJusqua ? figurines : [];
     if (!l.length && !avecCarteCreer) return elementsDuJour;
     const out: (ElementDuFil | { sorte: "figurine"; v: VideoFigurine } | { sorte: "creer"; n: number })[] = [];
@@ -666,6 +681,16 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     }
     return out;
   }, [elementsDuJour, figurines, filtre, proche, avecCarteCreer, carteCreerToutesLes]);
+  // 🃏 dans « Tout » : une carte de moment commenté après la 2e vidéo, puis toutes les quatre
+  const elements = useMemo(
+    () => (filtre === "tout" && !proche ? glisserLesMoments(elementsSansMoments, momentsVus, (x) => x.sorte === "video", MOMENTS_COMMENTES) : elementsSansMoments),
+    [elementsSansMoments, momentsVus, filtre, proche],
+  );
+  // 🃏 dans « 🎭 Figurines » : une carte toutes les deux conversations
+  const elementsFigurines = useMemo(
+    () => glisserLesMoments(cartesFigurines, momentsVus, () => true, { apres: MOMENTS_COMMENTES.toutesLesFigurines, toutesLes: MOMENTS_COMMENTES.toutesLesFigurines }),
+    [cartesFigurines, momentsVus],
+  );
   /** (le début des vidéos, juste au-dessus du filtre) */
   const debut = useRef<HTMLDivElement>(null);
   const choisir = (f: IdTheme | "tout") => {
@@ -688,6 +713,27 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       b.scrollTo({ top: Math.max(0, el.offsetTop - (parseFloat(getComputedStyle(b).paddingTop) || 0)), behavior: "smooth" });
     }, 80);
   }, []);
+  // 🃏 « ▶ Voir le moment » : la vidéo dans « Tout », qui repart trois secondes avant (sa figurine surgit à sa seconde) ;
+  // « 😂 Réagir » : la vidéo, simplement. On attend que son aperçu joue (six secondes au plus) avant de sauter.
+  const sautMoment = useRef(0);
+  useEffect(() => () => window.clearInterval(sautMoment.current), []);
+  const voirMoment = useCallback(
+    (m: MomentCommente, sauter: boolean) => {
+      setOnglet("videos");
+      chargerDetails(m.video);
+      allerALaVideo(m.video);
+      window.clearInterval(sautMoment.current);
+      if (!sauter) return;
+      const depart = Date.now();
+      sautMoment.current = window.setInterval(() => {
+        if (Date.now() - depart > 6000) return window.clearInterval(sautMoment.current);
+        if (secondeDeLApercu(m.video) === null) return;
+        window.clearInterval(sautMoment.current);
+        allerALaSecondeDeLApercu(m.video, Math.max(0, m.t - MOMENTS_COMMENTES.avantS));
+      }, 200);
+    },
+    [allerALaVideo, chargerDetails],
+  );
   // ⚔️ (phase 2) `?duel=<vidéo>.<id>` (une notification « Léa te défie ») : la vidéo, puis le duel ouvert sur sa carte
   const [duelLien, setDuelLien] = useState<{ video: string; id: string } | null>(null);
   // 🔗 (5 décembre 2026) `?salle=<vidéo>` (le lien de « ＋ Inviter ») : la vidéo, sa salle ouverte
@@ -803,7 +849,10 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       {/* 🛋️ (lot F2b) l'onglet Figurines : chaque conversation est une carte du fil, avec toute sa salle */}
       {ongletFigurines && figurines && fil && (
         <>
-          {cartesFigurines.map((c) => (
+          {elementsFigurines.map((c) =>
+            "sorte" in c ? (
+              <CarteMomentCommente key={`m:${c.m.video}.${c.m.q}`} m={c.m} titre={titres.get(c.m.video) ?? ""} onVoir={() => voirMoment(c.m, true)} onReagir={() => voirMoment(c.m, false)} />
+            ) : (
             <Carte
               key={c.id}
               c={c}
@@ -821,7 +870,8 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
               invite={visiteur ? (onCreer ?? (() => undefined)) : undefined}
               onEffacee={(id) => (setFigurines((l) => (l ?? []).filter((v) => v.id !== id)), void lireFigurines())}
             />
-          ))}
+            ),
+          )}
           <FinDesFigurines />
         </>
       )}
@@ -871,7 +921,9 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
 
       {fil &&
         elements.map((x) =>
-          x.sorte === "creer" ? (
+          x.sorte === "moment" ? (
+            <CarteMomentCommente key={`m:${x.m.video}.${x.m.q}`} m={x.m} titre={titres.get(x.m.video) ?? ""} onVoir={() => voirMoment(x.m, true)} onReagir={() => voirMoment(x.m, false)} />
+          ) : x.sorte === "creer" ? (
             <CarteCreerVideo key={`c:${x.n}`} moi={fil.moi.figurine} />
           ) : x.sorte === "figurine" ? (
             <FigurineDansLeFil
@@ -3877,7 +3929,7 @@ function Tete({ src, prenom }: { src: string | null; prenom: string }) {
   );
 }
 
-export const STYLES_FIL_VIDEOS = STYLES_FIL_FIGURINES + STYLES_COMMENTAIRE + `
+export const STYLES_FIL_VIDEOS = STYLES_FIL_FIGURINES + STYLES_COMMENTAIRE + STYLES_MOMENT_COMMENTE + `
 .fv-fiche-duel{display:block;width:100%;min-height:46px;margin:8px 0 2px;border:0;border-radius:14px;background:linear-gradient(135deg,#FF2E9A,#FF7A59);color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
 .fv-fiche-duel:disabled{opacity:.6}
 /* ⚖️ (4 décembre 2026) le camp demandé en partant : une petite carte au-dessus du menu */

@@ -44,6 +44,38 @@ export const COMMENTAIRE = {
   seuilSignalements: 3,
 } as const;
 
+/**
+ * 🃏 LA CARTE DU MOMENT COMMENTÉ DANS LE FIL (maquette validée le 9 décembre 2026,
+ * https://claude.ai/artifact/UetjtRK7KBaZWxRHr21UWm). Un commentaire fait aussi une carte « Marius a commenté un moment ·
+ * 1:14 », dans « Tout » et dans « 🎭 Figurines » : la vidéo figée à sa seconde, sa figurine et sa bulle ; « ▶ Voir le
+ * moment » mène à la vidéo, qui repart trois secondes avant. Toute la maison la voit (comme le commentaire), le sien et
+ * ceux de ses proches d'abord ; une carte toutes les quatre vidéos au plus ; elle vit 24 h, puis le commentaire reste
+ * seulement dans la vidéo, à sa seconde.
+ */
+export const MOMENTS_COMMENTES = {
+  /** une carte après la 2e vidéo, puis toutes les quatre */
+  toutesLes: 4,
+  apres: 2,
+  /** dans « 🎭 Figurines » : une carte toutes les deux conversations */
+  toutesLesFigurines: 2,
+  /** les cartes lues, au plus */
+  auPlus: 12,
+  vitMs: 24 * 3600_000,
+  /** la vidéo repart ce temps avant le moment */
+  avantS: 3,
+} as const;
+
+/** Un moment commenté, pour la carte du fil : le commentaire, et sa vidéo. */
+export type MomentCommente = CommentaireVu & { video: string };
+
+export const PHRASES_MOMENTS_COMMENTES = {
+  qui: (prenom: string, moi: boolean, t: number) => (moi ? `Tu as commenté un moment · ${minuteDe(t)}` : `${prenom} a commenté un moment · ${minuteDe(t)}`),
+  fige: (t: number) => `⏸ arrêtée à ${minuteDe(t)}`,
+  voix: (duree: number) => `🎤 sa voix · ${Math.max(1, Math.round(duree))} s`,
+  voir: "▶ Voir le moment",
+  reagir: "😂 Réagir",
+} as const;
+
 /** Un commentaire vu (jamais un compte : la clé courte) ; `son` : l'adresse signée de sa voix. */
 export type CommentaireVu = {
   q: string;
@@ -143,8 +175,9 @@ export const PHRASES_COMMENTAIRE = {
   envoye: "✓ C'est envoyé : ta figurine surgira à ce moment-là pour ceux qui regardent la vidéo.",
   /** 📤 (8 décembre 2026, le propriétaire : « qu'on me demande où je veux que ma vidéo commentée aille ») */
   ouTitre: "📤 Où tu l’envoies ?",
-  ouFil: "Dans le fil des vidéos du jour",
-  ouFilSous: "Fait : dans cette vidéo, à cette seconde, ta figurine surgit pour ceux qui la regardent",
+  ouFil: "Dans le fil · Tout et 🎭 Figurines",
+  /** 🃏 (9 décembre 2026) la carte du moment commenté, et la vidéo à sa seconde */
+  ouFilSous: (t: number) => `Fait : une carte pour ta maison, et ta figurine surgit dans la vidéo à ${minuteDe(t)}`,
   ouWhatsapp: "WhatsApp",
   ouWhatsappSous: "Le lien du moment, à tes potes",
   ouReseaux: "Instagram, Snapchat, SMS…",

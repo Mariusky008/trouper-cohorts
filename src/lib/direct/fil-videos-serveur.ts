@@ -38,7 +38,7 @@ import { campsDeLaVideo, choisirCamp } from "./camps-serveur";
 import { accepterDuel, adversaireDuDuel, bougerDansLaSalle, changerAccordDuel, debatsTermines, duelEnDirect, mesEpisodes, declinerDuel, duelsDeLaVideo, jouerTourDuel, lancerDuel, questionAuDuel, reponseAuDuel, salleDuDuel } from "./duel-eclair-serveur";
 import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { effacerPancarte, pancartesDeLaVideo, planterPancarte, signalerPancarte } from "./pancarte-serveur";
-import { commentairesDeLaVideo, commenterLaVideo, effacerCommentaire, signalerCommentaire } from "./commentaires-serveur";
+import { commentairesDeLaVideo, commenterLaVideo, effacerCommentaire, momentsCommentes, signalerCommentaire } from "./commentaires-serveur";
 import { figurineVivante } from "./expressions-figurine-serveur";
 import type { FigurineVivante } from "./expressions-figurine";
 import { figurineDesSalles } from "./ma-maison-serveur";
@@ -586,6 +586,14 @@ export async function commentaireAuFil(supabase: Supabase, moi: Habitant, quoi: 
   if (await exclusion(supabase, q, maintenant)) return { error: PHRASES_SALONS.exclu, statut: 403 };
   const [prenom, figurine] = await Promise.all([prenomDe(supabase, moi).catch(() => ""), figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null))]);
   return commenterLaVideo(supabase, m, v, { q, h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null }, p, maintenant);
+}
+
+/** 🃏 (9 décembre 2026) Les moments commentés de ma maison, pour les cartes du fil (« Tout » et « 🎭 Figurines »). */
+export async function momentsCommentesDuFil(supabase: Supabase, moi: Habitant, maintenant = Date.now()) {
+  const m = await maisonDeMoi(supabase, moi.id);
+  if (!m) return { moments: [] };
+  const caches = await mesCaches(supabase, moi.id).catch(() => [] as string[]);
+  return { moments: await momentsCommentes(supabase, moi, m, { q: qui8(moi.id), caches: new Set(caches) }, maintenant).catch(enSilence("fil · moments commentés", [])) };
 }
 
 /** ⚖️ (phase 1, P4) Choisir son camp à la fin de la vidéo (ou le changer). */

@@ -45,6 +45,7 @@
 //                                                    séances de ses proches, un rendez-vous de Mes groupes ; ☀️ en haut,
 //                                                    les réactions du moment (`reactions`, 30 novembre 2026).
 // 👯 (« Mes groupes », 30 novembre 2026) ce que ses proches ont aimé :
+// GET ?commentaires=1                              → { moments } : 🃏 les moments commentés des dernières 24 h (cartes du fil).
 // GET ?proches=1                                   → { proches } : ses proches qui ont réagi ces sept derniers jours.
 // GET ?proche=<clé>                                → { fil } : le fil d'un proche (seulement ses vidéos) ; pas un proche : 404.
 // GET ?humeurs=1                                   → { humeurs: { moi, quoiDeNeuf } } : les humeurs du jour de ses proches
@@ -60,7 +61,7 @@ import { habitantOuPanne } from "@/lib/direct/habitant";
 import { autourDesVideos, humeursDuJourDeMesProches } from "@/lib/direct/fil-decouvrir-serveur";
 import { chrono } from "@/lib/direct/lenteur-serveur";
 import { mesDuelsEnCours } from "@/lib/direct/mes-duels-serveur";
-import { campAuFil, commentaireAuFil, duelAuFil, mesEpisodesDuFil, detailsDeLaVideo, direAuFil, pancarteAuFil, filDUnProche, mesProchesQuiOntAime, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, filDuVisiteur, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle, vivanteDansLaSalle } from "@/lib/direct/fil-videos-serveur";
+import { campAuFil, commentaireAuFil, momentsCommentesDuFil, duelAuFil, mesEpisodesDuFil, detailsDeLaVideo, direAuFil, pancarteAuFil, filDUnProche, mesProchesQuiOntAime, entrerDansLaSalle, ficheDansLaSalle, filDesVideos, filDuVisiteur, gesteDansLaSalle, jouerDansLaSalle, nePlusVoirDansLaSalle, procheDepuisLaSalle, reagirAuFil, regarderLaVideo, salleDeLaVideo, signalerDansLaSalle, sortirDeLaSalle, vivanteDansLaSalle } from "@/lib/direct/fil-videos-serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -97,6 +98,7 @@ export async function GET(request: Request) {
     if (q.get("autour") !== null) return rendre({ autour: await autourDesVideos(supabase, moi) });
     if (q.get("episodes") !== null) return rendre({ groupes: await mesEpisodesDuFil(supabase, moi) });
     if (q.get("mes-duels") !== null) return rendre({ duels: await mesDuelsEnCours(supabase, moi) });
+    if (q.get("commentaires") !== null) return rendre(await momentsCommentesDuFil(supabase, moi));
     if (q.get("humeurs") !== null) return rendre({ humeurs: await humeursDuJourDeMesProches(supabase, moi) });
     if (q.get("proches") !== null) {
       // (🐢 30 novembre 2026, le soir : « 30 à 50 secondes » — écrit dans le journal si c'est lent)
