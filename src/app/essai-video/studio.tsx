@@ -26,6 +26,7 @@ import { deposerAvecProgres, videoPourEnvoi } from "@/app/collection/videos";
 import { PHRASES_VIDEOS_FIGURINES, VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
 import { CLES_CREER, MODES_CREER, PANCARTES_PAR_VIDEO, PANCARTE_VIDEO, PHRASES_CREER as PCR, PHRASES_R8, PROCHES_CREER, basculerDestination, pancarteVideo, type DestinationCreer, type ModeCreer } from "@/lib/direct/creer";
 import { VIDEO } from "@/lib/direct/video";
+import { PHRASES_SCENE, SCENE } from "@/lib/direct/scene-du-jour";
 import { RAYONS_GAGS, gagDe, gagsDuRayon, gesteEnTete, toucherGag, type GagJoue, type RayonGag } from "@/lib/direct/gags";
 import { nettoyerDetourage } from "./nettoyer-detourage";
 import { auraDesGags, avantTout, corpsDesGags, jouerSon, penseeSurLaFigurine, surLaFigurine, surTout, type Repere } from "./gags-toile";
@@ -39,6 +40,8 @@ export type Publication = {
   /** 🪧 (lot R8) la façon de départ : parler (par défaut) ou la pancarte ; et le tiroir des gags déjà ouvert */
   mode?: ModeCreer;
   gags?: boolean;
+  /** 🎭 (lot SC5b de la scène du jour) filmée pour une scène — « moi » ou la clé d'un ami — 15 s au plus, elle y reste */
+  scene?: { scene: string; prenom: string };
 };
 type EtatPublication = { quoi: "" } | { quoi: "prepare" } | { quoi: "envoi"; part: number } | { quoi: "controle" } | { quoi: "erreur"; texte: string } | { quoi: "fait" };
 
@@ -185,11 +188,11 @@ async function zoomAuPlusBas(piste: MediaStreamTrack) {
 }
 
 export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publication?: Publication }) {
-  const dureeMax = publication ? VIDEOS_FIGURINES.dureeMax : DUREE_MAX;
+  const dureeMax = publication?.scene ? SCENE.videoMax : publication ? VIDEOS_FIGURINES.dureeMax : DUREE_MAX;
   const [pub, setPub] = useState<EtatPublication>({ quoi: "" });
   // ＋ (lot R7) « Où tu l'envoies ? » : 🎭 Figurines, 🔥 sa bande (si elle est formée), ↗ ailleurs — cumulables. Pas pour une
   // réponse (elle va à la suite de la conversation) ni quand le studio est ouvert pour la bande (elle n'y va que là).
-  const libre = Boolean(publication && !publication.reponse && !publication.bande);
+  const libre = Boolean(publication && !publication.reponse && !publication.bande && !publication.scene);
   const [dest, setDest] = useState<DestinationCreer[]>(["figurines"]);
   const [maBande, setMaBande] = useState<string | null>(null);
   const [partieVers, setPartieVers] = useState<DestinationCreer[]>([]);
@@ -1194,7 +1197,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     const partie = await deposerAvecProgres(d.seau, d.chemin, d.jeton, lue.blob, (part) => setPub({ quoi: "envoi", part }));
     if (!partie) return (setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.partie }), false);
     setPub({ quoi: "controle" });
-    const r = await demanderFil<{ ok?: boolean }>({ action: "publier", id: d.id, type: lue.type, duree, images: lue.images, sujet: null, reponse: publication.reponse?.id ?? null, ...(versBande ? { bande: versBande } : {}), ...(pancartesFilmees.current.length ? { pancartes: pancartesFilmees.current } : {}), ...(gagsFilmes.current.length ? { gags: [...new Set(gagsFilmes.current)] } : {}) });
+    const r = await demanderFil<{ ok?: boolean }>({ action: "publier", id: d.id, type: lue.type, duree, images: lue.images, sujet: null, reponse: publication.reponse?.id ?? null, ...(versBande ? { bande: versBande } : {}), ...(publication.scene ? { scene: publication.scene.scene } : {}), ...(pancartesFilmees.current.length ? { pancartes: pancartesFilmees.current } : {}), ...(gagsFilmes.current.length ? { gags: [...new Set(gagsFilmes.current)] } : {}) });
     if (!r.ok) return (setPub({ quoi: "erreur", texte: r.error || PHRASES_VIDEOS_FIGURINES.partie }), false);
     setPub({ quoi: "fait" });
     return true;
@@ -1466,7 +1469,16 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             </span>
           </div>
         )}
-        {etat === "on" && !film && fig.genre === "vivante" && !enreg && !publication && (
+        {publication?.scene && !film && (
+          <div className="ev-reponse" data-studio-scene>
+            <span>
+              🎭 {publication.scene.prenom === "toi" ? <b>Pour ta scène du jour</b> : <>Pour la scène de <b>{publication.scene.prenom}</b></>}
+              <small>{SCENE.videoMax} secondes au plus · seulement dans la scène</small>
+            </span>
+          </div>
+        )}
+        {/* (🎭 lot SC5b : « Là où je suis » se filme aussi pour une scène) */}
+        {etat === "on" && !film && fig.genre === "vivante" && !enreg && (!publication || publication.scene) && (
           <div className="ev-lieux">
             <button type="button" className={lieu === "piece" ? "ev-petit ev-choisi" : "ev-petit"} onClick={() => setLieu("piece")}>
               🏠 Ma pièce
@@ -1569,11 +1581,23 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
               </>
             ) : pub.quoi === "fait" ? (
               <>
-                <p className="ev-fort">✓ {publication.bande ? "Envoyée à ta bande." : PHRASES_VIDEOS_FIGURINES.publiee}</p>
-                <p className="ev-discret">{publication.bande ? "Elle ne va que dans le salon de ta bande : pas dans le fil." : PHRASES_VIDEOS_FIGURINES.publieeSuite}</p>
-                <a className="ev-gros ev-lien" href={publication.bande ? "/collection?salon-bande=1#groupes" : "/collection?figurines=1#decouvrir"}>
-                  {publication.bande ? "Retour au salon de ta bande" : "Retour à Découvrir"}
-                </a>
+                {publication.scene ? (
+                  <>
+                    <p className="ev-fort" data-scene-faite>✓ {PHRASES_SCENE.studioFait(publication.scene.prenom)}</p>
+                    <p className="ev-discret">{PHRASES_SCENE.studioReste}</p>
+                    <a className="ev-gros ev-lien" href="/collection#figurines">
+                      {PHRASES_SCENE.studioRetour}
+                    </a>
+                  </>
+                ) : (
+                  <>
+                    <p className="ev-fort">✓ {publication.bande ? "Envoyée à ta bande." : PHRASES_VIDEOS_FIGURINES.publiee}</p>
+                    <p className="ev-discret">{publication.bande ? "Elle ne va que dans le salon de ta bande : pas dans le fil." : PHRASES_VIDEOS_FIGURINES.publieeSuite}</p>
+                    <a className="ev-gros ev-lien" href={publication.bande ? "/collection?salon-bande=1#groupes" : "/collection?figurines=1#decouvrir"}>
+                      {publication.bande ? "Retour au salon de ta bande" : "Retour à Découvrir"}
+                    </a>
+                  </>
+                )}
               </>
             ) : (
               <>
@@ -1643,7 +1667,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
                     </button>
                   ) : (
                   <button type="button" className="ev-gros" onClick={() => void publier()} disabled={pub.quoi === "prepare" || pub.quoi === "envoi" || pub.quoi === "controle"}>
-                    {pub.quoi === "prepare" ? "⏳ Ça se prépare…" : pub.quoi === "envoi" ? `⏳ Envoi… ${Math.round(pub.part * 100)} %` : pub.quoi === "controle" ? "⏳ Vérification…" : publication.bande ? "🔥 Envoyer à ma bande" : "Publier"}
+                    {pub.quoi === "prepare" ? "⏳ Ça se prépare…" : pub.quoi === "envoi" ? `⏳ Envoi… ${Math.round(pub.part * 100)} %` : pub.quoi === "controle" ? "⏳ Vérification…" : publication.scene ? PHRASES_SCENE.studioEnvoyer(publication.scene.prenom) : publication.bande ? "🔥 Envoyer à ma bande" : "Publier"}
                   </button>
                   )}
                   <button type="button" className="ev-petit" onClick={recommencer} disabled={pub.quoi === "prepare" || pub.quoi === "envoi" || pub.quoi === "controle"}>

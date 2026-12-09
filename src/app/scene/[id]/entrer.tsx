@@ -6,7 +6,7 @@
  */
 import Link from "next/link";
 import { useState } from "react";
-import { GESTES_SCENE, PHRASES_SCENE, type CleGesteScene, type SceneDuLien } from "@/lib/direct/scene-du-jour";
+import { GESTES_SCENE, PHRASES_SCENE, envieDe, type CleGesteScene, type SceneDuLien } from "@/lib/direct/scene-du-jour";
 import { Scene, STYLES_SCENE_DU_JOUR } from "@/app/collection/scene-du-jour";
 
 export function EntrerParLeLien({ id, depart }: { id: string; depart: SceneDuLien | null }) {
@@ -55,6 +55,11 @@ export function EntrerParLeLien({ id, depart }: { id: string; depart: SceneDuLie
       ) : (
         <>
           <h1 className="scl-titre">{PHRASES_SCENE.lienTitre(scene.de.prenom)}</h1>
+          {envieDe(scene.envie) && (
+            <p className="scd-envie">
+              {envieDe(scene.envie)?.e} {envieDe(scene.envie)?.nom}
+            </p>
+          )}
           <Scene v={{ ...scene, de: { image: scene.de.image } }} tour={tour} />
           <button type="button" className="scd-puce" onClick={() => setTour((t) => t + 1)}>
             ▶ Rejouer

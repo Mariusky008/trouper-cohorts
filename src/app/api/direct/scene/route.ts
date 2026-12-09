@@ -5,6 +5,8 @@
 // POST { action: "entrer", cle, geste } → { scene } : il entre dans la scène de cet ami, d'un geste (avant 21 h) ; l'ami
 //                                          est prévenu tout de suite (après la réponse)
 // POST { action: "pour", cles | "amis" } → { scene } : « Qui la voit » (tous ses amis, ou seulement une à cinq personnes)
+// POST { action: "decor", decor }        → { scene } : 🎲 (lot SC5) le décor de sa scène (facultatif)
+// POST { action: "envie", envie | null } → { scene } : 💬 (lot SC5) ce dont il a envie (facultatif)
 // POST { action: "lien" }               → { id, url } : 🔗 (lot SC2) le lien WhatsApp de sa scène (pas chez les 15-17 ans)
 // SANS COMPTE (le lien) :
 // GET ?lien=<id>                        → { scene } : ce que voit celui qui ouvre le lien
@@ -16,7 +18,7 @@ import { NextResponse, after } from "next/server";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { amisPourSeulement, changerQuiLaVoit, entrerDansLaScene, entrerParLeLien, jetonInviteValide, lienDeMaScene, mesScenes, nouveauJetonInvite, sceneDuLien } from "@/lib/direct/scene-du-jour-serveur";
+import { amisPourSeulement, changerQuiLaVoit, changerSaScene, entrerDansLaScene, entrerParLeLien, jetonInviteValide, lienDeMaScene, mesScenes, nouveauJetonInvite, sceneDuLien } from "@/lib/direct/scene-du-jour-serveur";
 import { adresseDuLien } from "@/lib/direct/scene-du-jour";
 
 export const dynamic = "force-dynamic";
@@ -65,6 +67,11 @@ export async function POST(request: Request) {
     if (!r.scene) return NextResponse.json({ error: r.error ?? "Ce n’est pas parti." }, { status: r.statut ?? 400, headers: sansCache });
     const prevenir = r.prevenir;
     if (prevenir) after(() => prevenir().catch(() => null));
+    return NextResponse.json({ ok: true, scene: r.scene }, { headers: sansCache });
+  }
+  if (p?.action === "decor" || p?.action === "envie") {
+    const r = await changerSaScene(supabase, moi, p.action === "decor" ? { decor: p.decor } : { envie: p.envie ?? null });
+    if (!r.scene) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, scene: r.scene }, { headers: sansCache });
   }
   if (p?.action === "pour") {

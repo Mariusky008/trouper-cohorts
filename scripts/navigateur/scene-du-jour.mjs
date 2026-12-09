@@ -51,6 +51,17 @@ await semer(
 await json(`${ZOE.id}/proches.json`, { ids: [LEA.id, SAM.id, MAX.id, TOM.id] });
 for (const x of [LEA, SAM, TOM]) await json(`${x.id}/proches.json`, { ids: [ZOE.id] });
 await json(`${MAX.id}/proches.json`, { ids: [] });
+// 🎥 (lot SC4) deux vidéos ＋ Créer dans la maison des adultes : celle de Zoé (une amie de Sam) et celle de Max (pas un ami)
+const vignette = img("content");
+for (const [x, id] of [[ZOE, "vidzoe000001"], [MAX, "vidmax000001"]]) {
+  await deposer(`videos-figurines/adultes/${id}.webp`, vignette, "image/webp");
+  await deposer(`videos-figurines/adultes/${id}.mp4`, Buffer.from("faux"), "video/mp4");
+}
+const jourParis = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
+await semer("clik_videos_figurines", [
+  { id: "vidmax000001", h: MAX.id, maison: "adultes", jour: jourParis, le: Date.now() - 1000, chemin: "videos-figurines/adultes/vidmax000001.mp4", vignette: "videos-figurines/adultes/vidmax000001.webp", duree: 12, type: "video/mp4", sujet: null, question: null, reponse_a: null, fiche: { prenom: "Max", cle: MAX.cle }, efface: false },
+  { id: "vidzoe000001", h: ZOE.id, maison: "adultes", jour: jourParis, le: Date.now() - 60_000, chemin: "videos-figurines/adultes/vidzoe000001.mp4", vignette: "videos-figurines/adultes/vidzoe000001.webp", duree: 15, type: "video/mp4", sujet: null, question: null, reponse_a: null, fiche: { prenom: "Zoé", cle: ZOE.cle }, efface: false },
+]);
 // le téléphone de Tom et celui de Zoé sont abonnés
 const telTom = telephone("tom-scene");
 const telZoe = telephone("zoe-scene");
@@ -129,6 +140,35 @@ ok(s1.amis?.length === 1 && s1.amis[0].prive === true && !s1.amis[0].seulement, 
 if (!SOIR) ok((await appel(LEA, "scene", { action: "entrer", cle: ZOE.cle, geste: "cafe" })).statut === 404, "Léa ne peut plus y entrer");
 ok((await appel(ZOE, "scene", { action: "pour", cles: "amis" })).scene?.prive === undefined && (await scenes(LEA)).amis?.length === 1, "« Tous mes amis » : Léa la revoit");
 
+// ═══ 🎲 HABILLER SA SCÈNE, SI ON VEUT (lot SC5) ═══
+const dec = await appel(ZOE, "scene", { action: "decor", decor: "parc" });
+ok(dec.statut === 200 && dec.scene?.decor === "parc", "Zoé met sa scène « 🌳 Au parc »");
+ok((await appel(ZOE, "scene", { action: "decor", decor: "lune" })).statut === 400, "un décor inconnu : refusé");
+ok((await appel(LEA, "scene", { action: "decor", decor: "parc" })).statut === 400, "Léa n'a pas encore de scène : rien à habiller");
+const env = await appel(ZOE, "scene", { action: "envie", envie: "rire" });
+ok(env.statut === 200 && env.scene?.envie === "rire" && env.scene?.decor === "parc", "« 😂 Fais-moi rire » (le décor reste)");
+ok((await appel(ZOE, "scene", { action: "envie", envie: "seduire" })).statut === 400, "une envie hors de la liste : refusée");
+const vueSam = (await scenes(SAM)).amis?.find((x) => x.de.cle === ZOE.cle);
+ok(vueSam?.decor === "parc" && vueSam?.envie === "rire", "Sam voit le parc et l'envie de Zoé");
+ok((await appel(ZOE, "scene", { action: "decor", decor: "piece" })).scene?.decor === undefined, "retour à « Ma pièce » (le décor par défaut)");
+await appel(ZOE, "scene", { action: "decor", decor: "parc" });
+
+// ═══ 🎥 ENTRER EN VIDÉO (lot SC5b) : le studio ＋ Créer, pour la scène ═══
+ok((await appel(MAX, "videos-figurines", { action: "publier", scene: ZOE.cle, id: "x" })).statut === 403, "Max (pas un ami des deux côtés) ne filme pas pour la scène de Zoé");
+ok((await appel(SAM, "videos-figurines", { action: "publier", scene: "pas-une-cle", id: "x" })).statut === 404, "une scène inconnue : refusée");
+const FILMS = `${ZOE.id}/scene/${jourParis}/films`;
+if (!SOIR) {
+  ok((await appel(SAM, "videos-figurines", { action: "publier", scene: ZOE.cle, id: "x" })).statut === 400, "Sam peut filmer pour la scène de Zoé (la vidéo, absente ici, est refusée ensuite)");
+  // (la vidéo de Sam, relue et contrôlée, rangée avec la scène : l'essai la pose comme le serveur la range)
+  await deposer(`${FILMS}/vidsam.webp`, img("content"), "image/webp");
+  await deposer(`${FILMS}/vidsam.mp4`, Buffer.from("faux"), "video/mp4");
+  await json(`${ZOE.id}/scene/${jourParis}/entrees/${SAM.id}.json`, { geste: "coucou", le: new Date().toISOString(), video: { chemin: `${FILMS}/vidsam.mp4`, vignette: `${FILMS}/vidsam.webp`, duree: 9 } });
+  const avecFilm = (await scenes(ZOE)).mienne?.entrees?.find((e) => e.de.prenom === "Sam");
+  ok(avecFilm?.video?.duree === 9 && /vidsam\.mp4/.test(avecFilm.video.url) && /vidsam\.webp/.test(avecFilm.video.vignette), "Zoé voit Sam entré en vidéo (adresses signées)");
+  await json(`${ZOE.id}/scene/${jourParis}/entrees/${MAX.id}.json`, { geste: "coucou", le: new Date().toISOString(), video: { chemin: `${MAX.id}/ailleurs.mp4`, vignette: `${MAX.id}/ailleurs.webp`, duree: 9 } });
+  ok(!(await scenes(ZOE)).mienne?.entrees?.some((e) => e.de.prenom === "Max"), "une entrée d'un non-ami (et une vidéo rangée ailleurs) ne compte pas");
+}
+
 // ═══ 🔗 LE LIEN WHATSAPP, SANS COMPTE (lot SC2) ═══
 const lien = await appel(ZOE, "scene", { action: "lien" });
 ok(lien.statut === 200 && /^[a-z0-9]{12}$/.test(lien.id ?? "") && lien.url?.endsWith(`/scene/${lien.id}`), `Zoé a le lien de sa scène (${lien.url})`);
@@ -177,14 +217,26 @@ await carte.waitFor({ timeout: 20000 }).catch(() => null);
 ok((await carte.count()) === 1, "la carte de la scène de Zoé");
 const texteCarte = (await carte.innerText().catch(() => "")).replace(/\s+/g, " ");
 ok(texteCarte.includes("Zoé") && texteCarte.includes("Joie") && !/exemple/i.test(texteCarte), `son prénom, son humeur (${texteCarte.slice(0, 120)})`);
+ok(texteCarte.includes("Fais-moi rire") && (await carte.locator('.scd-scene[data-decor="parc"]').count()) === 1, "son envie et son décor (lot SC5)");
 if (!SOIR) {
   ok(texteCarte.includes("Entre dans sa scène avant 21 h pour être dans son clip"), "l'annonce du clip de 21 h");
   await carte.locator(".scd-entrer").click();
+  ok((await carte.locator("[data-entrer-video]").getAttribute("href")) === `/collection/creer-video?scene=${ZOE.cle}`, "« 🎥 Ou entre en vidéo (15 s) » ouvre ＋ Créer pour sa scène (lot SC5b)");
   await carte.locator('.scd-gestes button:has-text("Câlin")').click();
   await carte.locator(".scd-ok").waitFor({ timeout: 10000 }).catch(() => null);
   ok((await carte.locator(".scd-ok").innerText().catch(() => "")).includes("Tu es dans la scène de Zoé"), "un geste : « ✓ Tu es dans la scène de Zoé »");
   ok((await carte.locator(".scd-ami").count()) === 2, "la scène se rejoue avec Léa et Sam dedans");
+  ok((await carte.locator('[data-video-scene]').count()) === 1 && (await carte.locator('[data-video-scene]').innerText()).includes("Ta vidéo"), "🎥 sa vidéo reste dans la scène, après le geste (lot SC5b)");
 }
+// 🎥 (lot SC4) sous les scènes : les vidéos ＋ Créer, celle de Zoé (son amie) d'abord, puis celle de Max (la maison)
+const titres = await p.locator("#o-figurines .scd-titre").allInnerTexts();
+ok(titres.join("|").includes("Les vidéos de ceux que tu connais") && titres.join("|").includes("Les autres figurines de ta maison"), `les vidéos des amis, puis celles de la maison (${titres.join(" | ")})`);
+const ordre = await p.locator("#o-figurines [data-video-figurine]").evaluateAll((l) => l.map((x) => x.getAttribute("data-video-figurine")));
+ok(ordre.join() === "vidzoe000001,vidmax000001", `Zoé avant Max, même plus ancienne (${ordre.join()})`);
+await p.locator('#o-figurines [data-video-figurine="vidzoe000001"]').click();
+await p.waitForFunction(() => location.hash === "#decouvrir", null, { timeout: 10000 }).catch(() => null);
+ok(new URL(p.url()).hash === "#decouvrir", "une vignette touchée : la vidéo, dans l'onglet Figurines de Découvrir");
+await p.goto(`${ALLUME}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
 await pause(1500);
 await p.screenshot({ path: `${D}/scene-du-jour-sam.png` });
 const deborde = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

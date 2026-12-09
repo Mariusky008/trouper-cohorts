@@ -14,11 +14,11 @@
  *
  * FICHIER SERVEUR.
  */
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis } from "@/lib/jour-paris";
 import type { Habitant } from "./habitant";
-import { ecrireJson, lireJson, prochesDe, SEAU_FIGURINES } from "./ma-figurine-serveur";
+import { ecrireJson, lireJson, prochesDe, SEAU_FIGURINES, signer } from "./ma-figurine-serveur";
 import { figurineVue, hDeCle, imageDeSonHumeur, poserProfil } from "./talkie-serveur";
 import { prevenirUneFoisParJour, prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { sesDixHuitAns } from "./majorite-serveur";
@@ -30,7 +30,11 @@ import {
   PHRASES_SCENE,
   SCENE,
   apresLeClip as apresLHeure,
+  decorValide,
+  envieValide,
   idLienValide,
+  type CleDecorScene,
+  type CleEnvieScene,
   notifInvite,
   prenomInviteLu,
   type SceneDuLien,
@@ -48,12 +52,29 @@ import {
   type QuiScene,
   type SceneVue,
   type ScenesDuJour,
+  type VideoScene,
+  SCENE_STUDIO,
 } from "./scene-du-jour";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 
-type FicheScene = { jour: string; humeur: Sentiment; pour: PourScene; le: string; lien?: string };
+/** 🎥 (lot SC5b) une vidéo de la scène, par ses fichiers (dans `<h>/scene/<jour>/films`, jamais dans le fil). */
+type FilmScene = { chemin: string; vignette: string; duree: number };
+type FicheScene = { jour: string; humeur: Sentiment; pour: PourScene; le: string; lien?: string; decor?: CleDecorScene; envie?: CleEnvieScene; video?: FilmScene };
+const dossierFilms = (h: string, jour: string) => `${h}/scene/${jour}/films`;
+function filmLu(x: unknown, dossier: string): FilmScene | null {
+  const f = (x ?? {}) as Partial<FilmScene>;
+  const chemin = s(f.chemin);
+  const vignette = s(f.vignette);
+  const duree = Number(f.duree);
+  return chemin.startsWith(`${dossier}/`) && vignette.startsWith(`${dossier}/`) && Number.isFinite(duree) && duree > 0 ? { chemin, vignette, duree } : null;
+}
+async function videoVue(supabase: Supabase, f: FilmScene | null | undefined): Promise<VideoScene | null> {
+  if (!f) return null;
+  const [url, vignette] = await Promise.all([signer(supabase, f.chemin), signer(supabase, f.vignette)]);
+  return url ? { url, vignette, duree: f.duree } : null;
+}
 export const cheminScene = (h: string, jour: string) => `${h}/scene/${jour}.json`;
 const dossierEntrees = (h: string, jour: string) => `${h}/scene/${jour}/entrees`;
 const cheminEntree = (h: string, jour: string, ami: string) => `${dossierEntrees(h, jour)}/${ami}.json`;
@@ -66,6 +87,8 @@ function heureDuClip(): number {
   return Number.isInteger(h) && h >= 0 && h <= 23 && String(process.env.CLIKME_SCENE_HEURE).trim() !== "" ? h : SCENE.heureClip;
 }
 const apresLeClip = () => apresLHeure(new Date(), heureDuClip());
+/** Sa clé de profil (la même que `poserProfil`, sans écrire sa fiche : elle l'est déjà pour ses amis). */
+const cleProfil = (h: string) => createHash("sha256").update(`clikme-profil:${h}`).digest("hex").slice(0, 16);
 /** L'adresse de l'onglet, pour les notifications. */
 const ADRESSE_ONGLET = "/collection#figurines";
 
@@ -75,7 +98,10 @@ async function lireScene(supabase: Supabase, h: string, jour: string): Promise<F
   const humeur = humeurValide(f.humeur);
   if (f.jour !== jour || !humeur) return null;
   const lien = idLienValide(f.lien);
-  return { jour, humeur, pour: pourLu(f.pour), le: s(f.le) || new Date().toISOString(), ...(lien ? { lien } : {}) };
+  const decor = decorValide(f.decor);
+  const envie = envieValide(f.envie);
+  const video = filmLu(f.video, dossierFilms(h, jour));
+  return { jour, humeur, pour: pourLu(f.pour), le: s(f.le) || new Date().toISOString(), ...(lien ? { lien } : {}), ...(decor && decor !== "piece" ? { decor } : {}), ...(envie ? { envie } : {}), ...(video ? { video } : {}) };
 }
 
 /** Ses amis des deux côtés (ils se sont ajoutés tous les deux). */
@@ -98,17 +124,19 @@ function quiEst(supabase: Supabase, h: string, cache: Map<string, Promise<QuiSce
 }
 
 /** Les entrées d'une scène (identifiants des amis entrés, leur geste). */
-async function entreesDe(supabase: Supabase, h: string, jour: string): Promise<{ de: string; geste: CleGesteScene; le: string }[]> {
+type EntreeBrute = { de: string; geste: CleGesteScene; le: string; video?: FilmScene };
+async function entreesDe(supabase: Supabase, h: string, jour: string): Promise<EntreeBrute[]> {
   const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossierEntrees(h, jour), { limit: 100 });
   const ids = ((Array.isArray(data) ? data : []) as { name?: string }[]).map((f) => /^([0-9a-f-]{36})\.json$/.exec(s(f.name))?.[1] ?? "").filter(Boolean);
   const l = await Promise.all(
     ids.map(async (de) => {
-      const f = await lireJson<{ geste?: string; le?: string }>(supabase, cheminEntree(h, jour, de));
+      const f = await lireJson<{ geste?: string; le?: string; video?: unknown }>(supabase, cheminEntree(h, jour, de));
       const geste = gesteValide(f.geste);
-      return geste ? { de, geste, le: s(f.le) } : null;
+      const video = filmLu(f.video, dossierFilms(h, jour));
+      return geste ? { de, geste, le: s(f.le), ...(video ? { video } : {}) } : null;
     }),
   );
-  return l.filter((x): x is { de: string; geste: CleGesteScene; le: string } => Boolean(x));
+  return l.filter((x): x is EntreeBrute => Boolean(x));
 }
 
 const dossierInvites = (h: string, jour: string) => `${h}/scene/${jour}/invites`;
@@ -152,12 +180,13 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
   const entrees = (
     await Promise.all(
       gardees.map(async (e): Promise<EntreeVue | null> => {
-        const q = await quiEst(supabase, e.de, cache);
-        return q ? { de: q, geste: e.geste, le: e.le, ...(e.de === moi ? { moi: true as const } : {}) } : null;
+        const [q, video] = await Promise.all([quiEst(supabase, e.de, cache), videoVue(supabase, e.video).catch(() => null)]);
+        return q ? { de: q, geste: e.geste, le: e.le, ...(e.de === moi ? { moi: true as const } : {}), ...(video ? { video } : {}) } : null;
       }),
     )
   ).filter((e): e is EntreeVue => Boolean(e));
   const lui = h === moi;
+  const video = await videoVue(supabase, f.video).catch(() => null);
   const seulement = lui && f.pour !== "amis" ? (await Promise.all(f.pour.map((p) => quiEst(supabase, p, cache)))).filter((q): q is QuiScene => Boolean(q)) : [];
   return {
     de,
@@ -168,6 +197,9 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     ...(seulement.length ? { seulement } : {}),
     entrees: entreesRangees([...entrees, ...invites.map((i) => entreeInvite(i))]),
     ...(lui ? { moi: true as const } : {}),
+    ...(f.decor ? { decor: f.decor } : {}),
+    ...(f.envie ? { envie: f.envie } : {}),
+    ...(video ? { video } : {}),
   };
 }
 
@@ -188,6 +220,7 @@ export async function mesScenes(supabase: Supabase, moi: Habitant): Promise<Scen
     humeur: mienneF?.humeur ?? null,
     mienne,
     amis: scenesRangees(vues.filter((v): v is SceneVue => Boolean(v))),
+    connus: amis.map(cleProfil),
   };
 }
 
@@ -232,8 +265,11 @@ export async function entrerDansLaScene(supabase: Supabase, moi: Habitant, cle: 
   if (!amis.includes(moi.id)) return { error: "Vous pourrez entrer dans vos scènes quand vous vous serez ajoutés tous les deux.", statut: 403 };
   if (!f || !voitLaScene(f.pour, moi.id)) return { error: "Cette scène n’existe plus.", statut: 404 };
   // (il change de geste : son ami n'est pas prévenu une deuxième fois)
-  const deja = Boolean(gesteValide((await lireJson<{ geste?: string }>(supabase, cheminEntree(h, jour, moi.id))).geste));
-  if (!(await ecrireJson(supabase, cheminEntree(h, jour, moi.id), { geste: g, le: new Date().toISOString() }))) return { error: "Ton geste n’est pas parti. Réessaie.", statut: 502 };
+  const avant = await lireJson<{ geste?: string; video?: unknown }>(supabase, cheminEntree(h, jour, moi.id));
+  const deja = Boolean(gesteValide(avant.geste));
+  // (🎥 sa vidéo, s'il en a filmé une, reste)
+  const video = filmLu(avant.video, dossierFilms(h, jour));
+  if (!(await ecrireJson(supabase, cheminEntree(h, jour, moi.id), { geste: g, le: new Date().toISOString(), ...(video ? { video } : {}) }))) return { error: "Ton geste n’est pas parti. Réessaie.", statut: 502 };
   const scene = await vue(supabase, h, f, moi.id, new Set(amis), cacheQui());
   const n = notifEntree(moiFig.prenom || "Ton ami", gesteDe(g)?.e ?? "");
   return {
@@ -321,6 +357,8 @@ export async function sceneDuLien(supabase: Supabase, id: unknown, jeton: string
   ).filter((e): e is EntreeVue => Boolean(e));
   const mien = jeton ? invites.find((i) => i.jeton === jeton) : undefined;
   return {
+    ...(l.f.decor ? { decor: l.f.decor } : {}),
+    ...(l.f.envie ? { envie: l.f.envie } : {}),
     de,
     humeur: l.f.humeur,
     tete,
@@ -358,4 +396,91 @@ export async function entrerParLeLien(
     // (il change de geste : pas prévenu une deuxième fois)
     ...(deja ? {} : { prevenir: () => prevenirUnHabitantAppli(supabase, l.h, { ...n, url: ADRESSE_ONGLET, tag: `scene-invite-${l.jour}-${jeton.slice(0, 8)}` }, "proches") }),
   };
+}
+
+// ─── 🎲 LE DÉCOR ET L'ENVIE (lot SC5) ───────────────────────────────────────────────────────────────────────────────
+/** Il change le décor de sa scène, ou dit ce dont il a envie (`null` : plus rien). Facultatif, après coup. */
+export async function changerSaScene(supabase: Supabase, moi: Habitant, o: { decor?: unknown; envie?: unknown }): Promise<{ scene?: SceneVue; error?: string; statut?: number }> {
+  const jour = jourParis();
+  const [f, amis] = await Promise.all([lireScene(supabase, moi.id, jour), amisDe(supabase, moi.id)]);
+  if (!f) return { error: "Choisis d’abord ton humeur du jour.", statut: 400 };
+  const suite: FicheScene = { ...f };
+  if (o.decor !== undefined) {
+    const d = decorValide(o.decor);
+    if (!d) return { error: "Ce décor n’existe pas.", statut: 400 };
+    if (d === "piece") delete suite.decor;
+    else suite.decor = d;
+  }
+  if (o.envie !== undefined) {
+    const e = o.envie === null ? null : envieValide(o.envie);
+    if (o.envie !== null && !e) return { error: "Choisis une envie de la liste.", statut: 400 };
+    if (e) suite.envie = e;
+    else delete suite.envie;
+  }
+  if (!(await ecrireJson(supabase, cheminScene(moi.id, jour), suite))) return { error: "Ce n’est pas parti. Réessaie.", statut: 502 };
+  const scene = await vue(supabase, moi.id, suite, moi.id, new Set(amis), cacheQui());
+  return scene ? { scene } : { error: "Ta figurine est introuvable.", statut: 404 };
+}
+
+// ─── 🎥 FILMER POUR LA SCÈNE (lot SC5b) ────────────────────────────────────────────────────────────────────────────
+// Le studio ＋ Créer tel quel, ouvert avec `?scene=moi` (« Là où je suis », dans sa propre scène) ou `?scene=<clé d'un
+// ami>` (entrer dans sa scène en vidéo). La vidéo est relue et contrôlée comme les autres, puis rangée dans
+// `<h>/scene/<jour>/films` : elle reste dans la scène, jamais dans le fil. 15 s au plus.
+
+type CibleScene = { h: string; jour: string; f: FicheScene; amis: string[]; prenom: string; lui: boolean };
+async function cibleDuStudio(supabase: Supabase, moi: Habitant, scene: unknown): Promise<{ cible?: CibleScene; error?: string; statut?: number }> {
+  const sc = typeof scene === "string" && SCENE_STUDIO.test(scene) ? scene : null;
+  if (!sc) return { error: "Cette scène n’existe pas.", statut: 404 };
+  if (apresLeClip()) return { error: "La journée est finie : les scènes se sont fermées à 21 h.", statut: 409 };
+  const jour = jourParis();
+  const h = sc === "moi" ? moi.id : await hDeCle(supabase, sc);
+  if (!h) return { error: "Cette scène n’existe pas.", statut: 404 };
+  const lui = h === moi.id;
+  const [f, amis, qui] = await Promise.all([lireScene(supabase, h, jour), amisDe(supabase, h), lui ? Promise.resolve(null) : quiEst(supabase, h, cacheQui())]);
+  if (!f) return lui ? { error: "Choisis d’abord ton humeur du jour.", statut: 400 } : { error: "Cette scène n’existe plus.", statut: 404 };
+  if (!lui && !amis.includes(moi.id)) return { error: "Vous pourrez entrer dans vos scènes quand vous vous serez ajoutés tous les deux.", statut: 403 };
+  if (!lui && !voitLaScene(f.pour, moi.id)) return { error: "Cette scène n’existe plus.", statut: 404 };
+  return { cible: { h, jour, f, amis, prenom: lui ? "toi" : (qui?.prenom ?? "ton ami"), lui } };
+}
+
+/** Le studio s'ouvre pour cette scène ? (son prénom pour les mots du studio, ou rien : retour à l'onglet) */
+export async function sceneDuStudio(supabase: Supabase, moi: Habitant, scene: unknown): Promise<{ scene: string; prenom: string } | null> {
+  const r = await cibleDuStudio(supabase, moi, scene);
+  return r.cible ? { scene: String(scene), prenom: r.cible.prenom } : null;
+}
+
+/** Où ranger la vidéo filmée pour cette scène (le studio la publie là, sans ligne dans la table). */
+export async function dossierFilmPourScene(supabase: Supabase, moi: Habitant, scene: unknown): Promise<{ dossier?: string; error?: string; statut?: number }> {
+  const r = await cibleDuStudio(supabase, moi, scene);
+  return r.cible ? { dossier: dossierFilms(r.cible.h, r.cible.jour) } : { error: r.error, statut: r.statut };
+}
+
+/** La vidéo (relue, contrôlée, rangée) entre dans la scène : chez soi « Là où je suis », chez un ami son entrée. */
+export async function poserFilmDansLaScene(
+  supabase: Supabase,
+  moi: Habitant,
+  scene: unknown,
+  film: { chemin: string; vignette: string; duree: number },
+): Promise<{ scene?: SceneVue; error?: string; statut?: number; prevenir?: () => Promise<unknown> }> {
+  const effacer = () => supabase.storage.from(SEAU_FIGURINES).remove([film.chemin, film.vignette]).catch(() => undefined);
+  const r = await cibleDuStudio(supabase, moi, scene);
+  if (!r.cible) return (await effacer(), { error: r.error, statut: r.statut });
+  const { h, jour, f, amis, lui } = r.cible;
+  const bon = filmLu(film, dossierFilms(h, jour));
+  if (!bon) return (await effacer(), { error: "Cette vidéo n’est plus là.", statut: 404 });
+  if (bon.duree > SCENE.videoMax + 0.5) return (await effacer(), { error: `Pour la scène, ${SCENE.videoMax} secondes au plus.`, statut: 413 });
+  const le = new Date().toISOString();
+  // (la vidéo d'avant, remplacée, s'en va)
+  const ancienne = lui ? f.video : filmLu((await lireJson<{ video?: unknown }>(supabase, cheminEntree(h, jour, moi.id))).video, dossierFilms(h, jour));
+  const avant = lui ? null : await lireJson<{ geste?: string }>(supabase, cheminEntree(h, jour, moi.id));
+  const deja = Boolean(avant && gesteValide(avant.geste));
+  const suite: FicheScene = lui ? { ...f, video: bon } : f;
+  const ecrit = lui ? await ecrireJson(supabase, cheminScene(h, jour), suite) : await ecrireJson(supabase, cheminEntree(h, jour, moi.id), { geste: gesteValide(avant?.geste) ?? "coucou", le, video: bon });
+  if (!ecrit) return (await effacer(), { error: "Ta vidéo n’est pas partie. Réessaie.", statut: 502 });
+  if (ancienne && ancienne.chemin !== bon.chemin) await supabase.storage.from(SEAU_FIGURINES).remove([ancienne.chemin, ancienne.vignette]).catch(() => undefined);
+  const vueScene = await vue(supabase, h, suite, moi.id, new Set(amis), cacheQui());
+  if (lui || deja) return vueScene ? { scene: vueScene } : {};
+  const moiFig = await figurineVue(supabase, moi.id, false);
+  const n = notifEntree(moiFig?.prenom || "Ton ami", "🎬");
+  return { ...(vueScene ? { scene: vueScene } : {}), prevenir: () => prevenirUnHabitantAppli(supabase, h, { ...n, url: ADRESSE_ONGLET, tag: `scene-entree-${jour}-${moi.id.slice(0, 8)}` }, "proches") };
 }
