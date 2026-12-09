@@ -64,6 +64,11 @@ ok([0, 0.3, 0.99].every((h) => S.autreDecor("parc", h) !== "parc" && S.decorVali
 ok(S.envieValide("rire") === "rire" && S.envieValide("seduire") === null && S.envieDe(null) === null && S.envieDe("fete")?.e === "🎉", "une envie de la liste, sinon rien");
 ok(S.ENVIES_SCENE.length === 7, "sept envies, comme la maquette");
 
+// ═══ 🎥 LE STUDIO POUR LA SCÈNE (lot SC5b) ═══
+ok(S.SCENE.videoMax === 15, "15 s au plus pour la scène");
+ok(S.adresseStudioScene("moi") === "/collection/creer-video?scene=moi" && S.SCENE_STUDIO.test("moi") && S.SCENE_STUDIO.test("0123456789abcdef") && !S.SCENE_STUDIO.test("../x") && !S.SCENE_STUDIO.test(""), "le studio s'ouvre pour « moi » ou une clé de profil, rien d'autre");
+ok(S.PHRASES_SCENE.studioEnvoyer("toi") === "🎭 Mettre dans ma scène" && S.PHRASES_SCENE.studioEnvoyer("Léa") === "🎭 Entrer dans la scène de Léa", "le bouton du studio dit où elle va");
+
 // ═══ LES MOTS ═══
 const mots = [
   ...Object.values(S.PHRASES_SCENE).map((v) => (typeof v === "function" ? v(["Sam", "Inès"]) : v)),

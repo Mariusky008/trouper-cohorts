@@ -5,11 +5,14 @@
 // POST { action: "publier", id, type, duree, images, sujet } : la publier (relue, contrôlée, rangée).
 // POST { action: "publier", …, bande } (lot L5) : filmée POUR sa bande : rangée à part, envoyée dans le salon de la bande,
 //   sans alimenter le fil des figurines.
+// POST { action: "publier", …, scene } (lot SC5b de la scène du jour) : filmée POUR une scène (« moi » : la sienne, « Là où
+//   je suis » ; la clé d'un ami : y entrer en vidéo) : rangée avec la scène, 15 s au plus, jamais dans le fil.
 // POST { action: "effacer", id } : effacer la sienne.
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
 import { dossierFilmPourBande, envoyerFilmABande } from "@/lib/direct/bande-serveur";
+import { dossierFilmPourScene, poserFilmDansLaScene } from "@/lib/direct/scene-du-jour-serveur";
 import { depotVideoFigurine, effacerVideoFigurine, publierVideoFigurine, videosFigurinesDuJour } from "@/lib/direct/videos-figurines-serveur";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +48,16 @@ export async function POST(request: Request) {
     if (r.error || !r.prive) return repondre(r.error ? r : { error: "Ça n’a pas marché. Réessaie.", statut: 502 });
     const envoi = await envoyerFilmABande(supabase, moi, ou.bande, r.prive);
     return repondre(envoi, { message: envoi.message });
+  }
+  if (p.action === "publier" && p.scene != null && p.scene !== "") {
+    const ou = await dossierFilmPourScene(supabase, moi, p.scene);
+    if (!ou.dossier) return repondre({ error: ou.error ?? "Cette scène n’existe plus.", statut: ou.statut ?? 404 });
+    const r = await publierVideoFigurine(supabase, moi, p, ou.dossier);
+    if (r.error || !r.prive) return repondre(r.error ? r : { error: "Ça n’a pas marché. Réessaie.", statut: 502 });
+    const pose = await poserFilmDansLaScene(supabase, moi, p.scene, r.prive);
+    const prevenir = pose.prevenir;
+    if (prevenir) after(() => prevenir().catch(() => null));
+    return repondre(pose, { scene: pose.scene ?? null });
   }
   if (p.action === "publier") {
     const r = await publierVideoFigurine(supabase, moi, p);

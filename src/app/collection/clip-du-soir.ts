@@ -169,7 +169,7 @@ export async function fabriquerClip({ scene, police, ctx }: { scene: SceneVue; p
       const x = W * (0.66 + (i % 2) * 0.16 - Math.floor(i / 2) * 0.06);
       const arrive = rebond(t / 0.7);
       fig(images[i], x + (1 - Math.min(1, t / 0.5)) * W * 0.6, H * 0.88 - Math.max(0, Math.sin(Math.min(1, t / 0.5) * Math.PI)) * 90, H * 0.38, arrive);
-      const g = gesteDe(e.geste)?.e ?? "";
+      const g = e.video ? "🎬" : (gesteDe(e.geste)?.e ?? "");
       const vol = ease((t - 0.5) / 0.8);
       if (t > 0.5) texte(g, x - vol * (x - cx) * 0.8, H * 0.5 - Math.sin(vol * Math.PI) * 140, 84);
       if (i === Math.min(amis.length - 1, Math.floor((s - T_HOTE) / parAmi))) texte(`${heure(e.le)} · ${g} ${e.de.prenom}`, W / 2, H * 0.12, 44, "#FFB547");
@@ -184,7 +184,7 @@ export async function fabriquerClip({ scene, police, ctx }: { scene: SceneVue; p
       c.globalAlpha = ease(f / 0.4);
       texte("Ma journée", W / 2, H * 0.44, 76);
       texte("sur ClikMe", W / 2, H * 0.51, 76, "#FF2E9A");
-      texte(amis.map((e) => gesteDe(e.geste)?.e ?? "").join(" "), W / 2, H * 0.6, 56);
+      texte(amis.map((e) => (e.video ? "🎬" : (gesteDe(e.geste)?.e ?? ""))).join(" "), W / 2, H * 0.6, 56);
       c.globalAlpha = 1;
     }
   };

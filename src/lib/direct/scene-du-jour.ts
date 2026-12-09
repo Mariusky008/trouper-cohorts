@@ -48,6 +48,9 @@ export const ENVIES_SCENE = [
 ] as const;
 export type CleEnvieScene = (typeof ENVIES_SCENE)[number]["cle"];
 export const envieValide = (x: unknown): CleEnvieScene | null => (ENVIES_SCENE.some((d) => d.cle === x) ? (x as CleEnvieScene) : null);
+/** 🎥 (lot SC5b) Le studio ＋ Créer, ouvert pour une scène : la sienne (« Là où je suis ») ou celle d'un ami. */
+export const adresseStudioScene = (cle: string | "moi") => `/collection/creer-video?scene=${encodeURIComponent(cle)}`;
+export const SCENE_STUDIO = /^(moi|[a-f0-9]{16})$/;
 export const envieDe = (cle: string | null | undefined) => ENVIES_SCENE.find((e) => e.cle === cle) ?? null;
 
 export const SCENE = {
@@ -59,6 +62,8 @@ export const SCENE = {
   prevenirMax: 40,
   /** Au plus, tant d'amis lus pour l'onglet (les scènes d'aujourd'hui). */
   amisMax: 60,
+  /** 🎥 (lot SC5b) Une vidéo pour la scène : 15 s au plus (règle des 15 s pour entrer), une demi-seconde de tolérance. */
+  videoMax: 15,
   /** 🔗 (lot SC2) Au plus, tant d'invités sans compte entrés par le lien WhatsApp, dans une scène. */
   invitesMax: 12,
   /** Le prénom qu'un invité sans compte peut donner (facultatif). */
@@ -79,7 +84,9 @@ export const voitLaScene = (pour: PourScene, h: string) => pour === "amis" || po
 /** Une personne, telle que la page la montre : sa clé de profil, jamais son identifiant. */
 export type QuiScene = { cle: string; prenom: string; image: string };
 /** `invite` : entré par le lien WhatsApp, sans compte (avec la figurine de départ). */
-export type EntreeVue = { de: QuiScene; geste: CleGesteScene; le: string; moi?: true; invite?: true };
+/** 🎥 (lot SC5b) une vidéo filmée dans le studio ＋ Créer pour la scène (elle reste dans la scène, jamais dans le fil). */
+export type VideoScene = { url: string; vignette: string; duree: number };
+export type EntreeVue = { de: QuiScene; geste: CleGesteScene; le: string; moi?: true; invite?: true; video?: VideoScene };
 export type SceneVue = {
   de: QuiScene;
   humeur: string;
@@ -94,6 +101,8 @@ export type SceneVue = {
   /** (lot SC5) son décor (absent : sa pièce) et ce dont il a envie (absent : rien de dit) */
   decor?: CleDecorScene;
   envie?: CleEnvieScene;
+  /** 🎥 (lot SC5b) « Là où je suis » : sa vidéo du jour, filmée pour sa scène */
+  video?: VideoScene;
 };
 /** `connus` (lot SC4) : les clés de profil de ses amis des deux côtés (leurs vidéos ＋ Créer passent devant). */
 export type ScenesDuJour = { connus?: string[]; jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
@@ -151,6 +160,14 @@ export const PHRASES_SCENE = {
   pourToiSeul: "🔒 Rien que pour toi",
   entrer: "✨ Entrer dans sa scène",
   rentrer: "↻ Changer mon geste",
+  // 🎥 (lot SC5b) le studio ＋ Créer, ouvert pour une scène
+  enVideo: "🎥 Ou entre en vidéo (15 s)",
+  laOuJeSuis: "🎥 Là où je suis (15 s)",
+  studioEnvoyer: (prenom: string) => (prenom === "toi" ? "🎭 Mettre dans ma scène" : `🎭 Entrer dans la scène de ${prenom}`),
+  studioFait: (prenom: string) => (prenom === "toi" ? "Ta vidéo est dans ta scène." : `Tu es dans la scène de ${prenom}.`),
+  studioReste: "Seulement dans la scène : rien dans le fil.",
+  studioRetour: "Retour aux scènes",
+  voirVideo: (prenom: string) => `▶ La vidéo de ${prenom}`,
   touche: "Touche un geste : tu es dedans",
   entre: (prenom: string) => `Tu es dans la scène de ${prenom}. ${prenom} le voit tout de suite.`,
   quiLaVoit: "🔒 Qui la voit",

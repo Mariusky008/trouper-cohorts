@@ -10,7 +10,7 @@
  * plus tôt) : jamais en boucle.
  */
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { DECORS_SCENE, ENVIES_SCENE, GESTES_SCENE, PHRASES_SCENE, SCENE, autreDecor, envieDe, gesteDe, listePrenoms, type CleGesteScene, type QuiScene, type SceneVue, type ScenesDuJour } from "@/lib/direct/scene-du-jour";
+import { DECORS_SCENE, ENVIES_SCENE, GESTES_SCENE, PHRASES_SCENE, SCENE, adresseStudioScene, autreDecor, envieDe, gesteDe, listePrenoms, type CleGesteScene, type QuiScene, type SceneVue, type ScenesDuJour, type VideoScene } from "@/lib/direct/scene-du-jour";
 import { humeurDe } from "@/lib/direct/rituel";
 import type { Sentiment } from "@/lib/direct/ma-figurine";
 import { OngletVisible } from "./guide";
@@ -65,6 +65,7 @@ export function Fig({ src, secours, className, style }: { src: string; secours: 
  * geste vole jusqu'à elle — elle sautille de joie. `tour` change : la scène se rejoue.
  */
 export function Scene({ v, tour, petite }: { v: Pick<SceneVue, "humeur" | "tete" | "entrees" | "decor"> & { de: { image: string } }; tour: number; petite?: boolean }) {
+  // (🎥 une entrée en vidéo arrive avec 🎬 ; la vidéo se regarde sous la scène)
   const entrees = v.entrees.slice(-4);
   const fin = 0.9 + entrees.length * 1.1;
   return (
@@ -82,7 +83,7 @@ export function Scene({ v, tour, petite }: { v: Pick<SceneVue, "humeur" | "tete"
           <div className="scd-ami" key={e.de.cle} style={{ ["--d" as string]: `${d}s`, ["--x" as string]: `${58 + (i % 2) * 18 - Math.floor(i / 2) * 6}%`, ["--z" as string]: String(10 - i) }}>
             <Fig className="scd-ami-fig" src={e.de.image} secours={e.de.image} />
             <span className={`scd-geste g-${e.geste}`} aria-hidden="true">
-              {g?.e}
+              {e.video ? "🎬" : g?.e}
             </span>
           </div>
         );
@@ -130,11 +131,17 @@ function CarteScene({ v, soir, onChange }: { v: SceneVue; soir: boolean; onChang
         </p>
       )}
       <Scene v={v} tour={tour} />
+      <VideosDeLaScene v={v} />
       <div className="scd-rangee">
         <button type="button" className="scd-puce" onClick={() => setTour((t) => t + 1)}>
           ▶ Rejouer
         </button>
         {v.moi && !soir && <EnvoyerLeLien prenom={v.de.prenom} />}
+        {v.moi && !soir && (
+          <a className="scd-puce scd-studio" href={adresseStudioScene("moi")} data-la-ou-je-suis>
+            {PHRASES_SCENE.laOuJeSuis}
+          </a>
+        )}
         {v.moi && (
           <button type="button" className="scd-puce" onClick={() => setQuiVoit(true)}>
             {v.seulement?.length ? `🔒 Seulement ${listePrenoms(v.seulement.map((q) => q.prenom))}` : `${PHRASES_SCENE.quiLaVoit} : tous tes amis`}
@@ -169,6 +176,9 @@ function CarteScene({ v, soir, onChange }: { v: SceneVue; soir: boolean; onChang
                   </button>
                 ))}
               </div>
+              <a className="scd-lien scd-en-video" href={adresseStudioScene(v.de.cle)} data-entrer-video>
+                {PHRASES_SCENE.enVideo}
+              </a>
             </div>
           )}
           {erreur && <p className="scd-erreur">{erreur}</p>}
@@ -176,6 +186,29 @@ function CarteScene({ v, soir, onChange }: { v: SceneVue; soir: boolean; onChang
       )}
       {v.moi && <QuiLaVoit ouverte={quiVoit} v={v} onFermer={() => setQuiVoit(false)} onChange={onChange} />}
     </article>
+  );
+}
+
+/** 🎥 (lot SC5b) Les vidéos de la scène (« Là où je suis », et celles des amis entrés en vidéo) : on les regarde ici. */
+function VideosDeLaScene({ v }: { v: SceneVue }) {
+  const [vue, setVue] = useState<{ prenom: string; video: VideoScene } | null>(null);
+  const l = [...(v.video ? [{ cle: "moi", prenom: v.moi ? "toi" : v.de.prenom, video: v.video }] : []), ...v.entrees.filter((e) => e.video).map((e) => ({ cle: e.de.cle, prenom: e.moi ? "toi" : e.de.prenom, video: e.video as VideoScene }))];
+  if (!l.length) return null;
+  return (
+    <>
+      <div className="scd-films">
+        {l.map((x) => (
+          <button key={x.cle} type="button" onClick={() => setVue(x)} data-video-scene={x.cle}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={x.video.vignette} alt="" />
+            <span>{x.prenom === "toi" ? "▶ Ta vidéo" : PHRASES_SCENE.voirVideo(x.prenom)}</span>
+          </button>
+        ))}
+      </div>
+      <Feuille ouverte={Boolean(vue)} onFermer={() => setVue(null)} titre={vue ? (vue.prenom === "toi" ? "Ta vidéo" : `La vidéo de ${vue.prenom}`) : ""}>
+        {vue && <video className="scd-film" src={vue.video.url} poster={vue.video.vignette} controls autoPlay playsInline />}
+      </Feuille>
+    </>
   );
 }
 
@@ -606,6 +639,13 @@ export const STYLES_SCENE_DU_JOUR = `
 .scd-scene[data-decor=bureau] .scd-decor::after{content:"💻"}
 .scd-scene[data-decor=cuisine] .scd-decor::after{content:"🍳"}
 .scd-scene[data-decor=nuit] .scd-decor::after{content:"🌙"}
+.scd-films{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.scd-films button{position:relative;flex:none;width:96px;aspect-ratio:9/14;overflow:hidden;padding:0;border:0;border-radius:14px;background:#2a0f22;cursor:pointer}
+.scd-films img{display:block;width:100%;height:100%;object-fit:cover}
+.scd-films span{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#FFF4E6;font-size:11.5px;font-weight:800;text-align:left}
+.scd-film{display:block;width:100%;max-height:70vh;border-radius:16px;background:#000}
+.scd-studio{display:inline-flex;align-items:center;text-decoration:none}
+.scd-en-video{display:inline-block;margin-top:9px;font-size:14px;text-decoration:none}
 @keyframes scd-flotte{50%{transform:translateY(-6%) rotate(-6deg)}}
 @keyframes scd-respire{50%{transform:translateX(-50%) scale(1.02,.985)}}
 @keyframes scd-glisse{from{left:50%}}

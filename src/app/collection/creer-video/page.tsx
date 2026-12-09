@@ -5,7 +5,8 @@
 // en vidéo, qui se colle à la suite de la conversation. `?bande=<id>` (lot L5) : filmée pour sa bande seule, envoyée dans
 // le salon de la bande, sans aller dans le fil. `?mode=pancarte` et `?gags=1` (lot R8) : la façon de départ — la pancarte
 // (sans micro), le tiroir des gags ouvert — depuis la carte toutes les cinq vidéos et depuis « Répondre ». Il faut sa figurine : sans compte sur ce
-// navigateur, retour à l'appli.
+// navigateur, retour à l'appli. `?scene=moi|<clé>` (lot SC5b de la scène du jour) : filmée pour une scène — « 🎥 Là où je
+// suis » dans la sienne, ou entrer dans celle d'un ami en vidéo — 15 s au plus, elle reste dans la scène.
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { jourParis } from "@/lib/jour-paris";
@@ -15,16 +16,23 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { videoARepondre } from "@/lib/direct/videos-figurines-serveur";
 import { ID_BANDE } from "@/lib/direct/bande";
 import { modeCreer } from "@/lib/direct/creer";
+import { sceneDuStudio } from "@/lib/direct/scene-du-jour-serveur";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const metadata: Metadata = { title: "Ma vidéo — ClikMe", robots: { index: false, follow: false } };
 
-export default async function PageCreerVideo({ searchParams }: { searchParams: Promise<{ reponse?: string; bande?: string; mode?: string; gags?: string }> }) {
+export default async function PageCreerVideo({ searchParams }: { searchParams: Promise<{ reponse?: string; bande?: string; mode?: string; gags?: string; scene?: string }> }) {
   const { fig, moi } = await figurineDuStudio();
   if (!moi || fig.genre !== "vivante") redirect("/collection");
   // ↩ (lot F3) « Répondre en vidéo » : la vidéo à laquelle il répond (absente ou d'une autre maison : une vidéo à lui)
-  const { reponse, bande: b, mode, gags } = await searchParams;
+  const { reponse, bande: b, mode, gags, scene: sc } = await searchParams;
+  // 🎭 pour une scène du jour (la sienne ou celle d'un ami) : fermée, ou pas la sienne à voir → retour à l'onglet
+  if (sc) {
+    const scene = await sceneDuStudio(createAdminClient(), moi, sc).catch(() => null);
+    if (!scene) redirect("/collection#figurines");
+    return <StudioFigurine fig={fig} publication={{ jour: jourParis(), mode: modeCreer(mode), gags: gags === "1", scene }} />;
+  }
   // 🔥 pour sa bande (l'identifiant seul ; le serveur vérifie, à l'envoi, qu'il en est et qu'il a dit oui)
   const bande = typeof b === "string" && ID_BANDE.test(b) ? b : null;
   const cible = !bande && reponse ? await videoARepondre(createAdminClient(), moi, reponse).catch(() => null) : null;
