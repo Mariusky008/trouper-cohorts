@@ -32,11 +32,12 @@ const LEA = qui(2, "Léa");
 const SAM = qui(3, "Sam");
 const MAX = qui(4, "Max");
 const TOM = qui(5, "Tom");
-const GENS = [ZOE, LEA, SAM, MAX, TOM];
+const NOE = qui(6, "Noé");
+const GENS = [ZOE, LEA, SAM, MAX, TOM, NOE];
 for (const x of GENS) x.cle = cleProfil(x.id);
 
 await semer("human_habitants", GENS.map((x) => ({ id: x.id, device_token: x.jeton, prenom: x.prenom, ville_slug: "dax" })));
-const IMAGES = ["pied/salut-1", "pied/montre", "pied/viens", "content", "reflechit"];
+const IMAGES = ["pied/salut-1", "pied/montre", "pied/viens", "content", "reflechit", "pied/salut-1"];
 for (const [i, x] of GENS.entries()) {
   await deposer(`${x.id}/neutre-essai.webp`, img(IMAGES[i]), "image/webp");
   await deposer(`${x.id}/parle-essai.webp`, img(IMAGES[i]), "image/webp");
@@ -51,6 +52,7 @@ await semer(
 await json(`${ZOE.id}/proches.json`, { ids: [LEA.id, SAM.id, MAX.id, TOM.id] });
 for (const x of [LEA, SAM, TOM]) await json(`${x.id}/proches.json`, { ids: [ZOE.id] });
 await json(`${MAX.id}/proches.json`, { ids: [] });
+await json(`${NOE.id}/proches.json`, { ids: [] });
 // 🎥 (lot SC4) deux vidéos ＋ Créer dans la maison des adultes : celle de Zoé (une amie de Sam) et celle de Max (pas un ami)
 const vignette = img("content");
 for (const [x, id] of [[ZOE, "vidzoe000001"], [MAX, "vidmax000001"]]) {
@@ -241,6 +243,43 @@ await pause(1500);
 await p.screenshot({ path: `${D}/scene-du-jour-sam.png` });
 const deborde = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 ok(deborde <= 0, `rien ne déborde (${deborde} px)`);
+// ═══ ☀️ FAIRE SA SCÈNE, COMME UN UTILISATEUR (retour iPhone du 9/12 : l'ancienne feuille de l'humeur s'ouvrait) ═══
+// Noé ouvre l'appli : la feuille du matin (« Comment tu te sens ce matin ? ») ou, dans l'onglet, ses visages. Un toucher :
+// sa scène part et se joue dans l'onglet Figurines, « ✓ », le décor et l'envie déjà ouverts ; jamais les mots écrits au
+// nom des proches.
+if (!SOIR) {
+  const ctxF = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, userAgent: IPHONE, isMobile: true, hasTouch: true });
+  await ctxF.addCookies([{ name: "clikme_habitant", value: NOE.jeton, url: ALLUME }]);
+  const f = await ctxF.newPage();
+  f.on("pageerror", (e) => erreurs.push(String(e)));
+  await f.goto(`${ALLUME}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
+  const faire = f.locator("#o-figurines [data-faire-scene]");
+  await faire.waitFor({ timeout: 20000 }).catch(() => null);
+  ok((await faire.innerText().catch(() => "")).includes("Comment tu te sens ce matin ?"), "sans scène : « Comment tu te sens ce matin ? » et ses visages, dans l'onglet");
+  // (la feuille du matin peut s'ouvrir d'elle-même : elle mène au même endroit)
+  const feuille = f.locator(".rt-feuille");
+  await pause(4000);
+  const parLaFeuille = await feuille.isVisible().catch(() => false);
+  if (parLaFeuille) {
+    ok((await feuille.innerText()).includes("Comment tu te sens ce matin ?"), "la feuille du matin : la même question");
+    await feuille.locator('[data-humeur="joie"]').click();
+  } else await faire.locator('[data-humeur="joie"]').click();
+  const envoyee = f.locator("#o-figurines [data-envoyee]");
+  await envoyee.waitFor({ timeout: 15000 }).catch(() => null);
+  ok((await envoyee.innerText().catch(() => "")).includes("Ta scène est prête"), `un toucher : sa scène est faite (${parLaFeuille ? "par la feuille du matin" : "dans l'onglet"})`);
+  ok(new URL(f.url()).hash === "#figurines" && (await f.locator("#o-figurines .scd-carte.moi .scd-scene").count()) === 1, "elle se joue dans l'onglet Figurines");
+  ok((await f.locator("#o-figurines [data-habits]").count()) === 1, "le décor et l'envie, déjà ouverts (si on veut)");
+  ok(!(await feuille.isVisible().catch(() => false)), "la feuille du matin est fermée");
+  const tout = await f.locator("body").innerText();
+  ok(!/ont réagi à ton humeur|a un mot pour toi|TA FIGURINE/i.test(tout), "jamais l'ancienne feuille ni les mots écrits au nom des proches");
+  await f.screenshot({ path: `${D}/scene-du-jour-faire.png` });
+  // « Ton humeur » (Découvrir) mène aussi à sa scène, plus à l'ancienne feuille
+  await f.goto(`${ALLUME}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "networkidle" });
+  await f.evaluate(() => window.dispatchEvent(new Event("clikme-humeur-du-jour")));
+  await f.waitForFunction(() => location.hash === "#figurines", null, { timeout: 10000 }).catch(() => null);
+  ok(new URL(f.url()).hash === "#figurines" && !(await feuille.isVisible().catch(() => false)), "« Ton humeur » ouvre sa scène, pas l'ancienne feuille");
+  await ctxF.close();
+}
 // ═══ 🔗 LA PAGE DU LIEN, SANS COMPTE (un autre téléphone) ═══
 const ctxN = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, userAgent: IPHONE, isMobile: true, hasTouch: true });
 const n = await ctxN.newPage();
