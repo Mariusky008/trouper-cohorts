@@ -14,7 +14,8 @@ import { SEAU_FIGURINES, deposer, ecrireJson, lireJson, prochesDe, signer } from
 import { souvenu, oublier } from "./memoire-courte";
 import { motInterdit } from "./mots-interdits";
 import { sonDe, transcrireDuJour } from "./talkie-serveur";
-import { COMMENTAIRE, PHRASES_COMMENTAIRE, dureeDeLaVoix, reactionDuCommentaire, gagsDuCommentaire, secondeDuCommentaire, sorteCommentaire, texteDeCommentaire, type CommentaireVu, type SorteCommentaire } from "./commentaires";
+import { jourAvant, jourParis } from "@/lib/jour-paris";
+import { COMMENTAIRE, MOMENTS_COMMENTES, PHRASES_COMMENTAIRE, dureeDeLaVoix, reactionDuCommentaire, gagsDuCommentaire, secondeDuCommentaire, sorteCommentaire, texteDeCommentaire, type CommentaireVu, type MomentCommente, type SorteCommentaire } from "./commentaires";
 import type { MaisonSalons } from "./salons-ouverts";
 import { figurineVivante } from "./expressions-figurine-serveur";
 import type { FigurineVivante } from "./expressions-figurine";
@@ -28,6 +29,15 @@ const ID_Q = /^[A-Za-z0-9_-]{4,16}$/;
 const GARDES_MS = 30_000;
 const dossier = (m: MaisonSalons, video: string) => `decouvrir/commentaires/${m}/${video}`;
 const cleMemoire = (m: MaisonSalons, video: string) => `commentaires:${m}:${video}`;
+/**
+ * 🃏 (la carte du moment commenté, 9 décembre 2026) une copie de chaque commentaire (sans sa voix) rangée par jour :
+ * `decouvrir/commentaires/<maison>/_jour/<jour>/<vidéo>.<q>.json` — le fil lit un dossier par jour (aujourd'hui et hier),
+ * au lieu d'ouvrir celui de chaque vidéo. Effacer ou signaler le commentaire met sa copie à jour.
+ */
+const dossierDuJour = (m: MaisonSalons, jour: string) => `decouvrir/commentaires/${m}/_jour/${jour}`;
+const copieDuJour = (m: MaisonSalons, video: string, q: string, le: number) => `${dossierDuJour(m, jourParis(new Date(le)))}/${video}.${q}.json`;
+const cleMemoireJour = (m: MaisonSalons, jour: string) => `commentaires-jour:${m}:${jour}`;
+const NOM_COPIE = /^([A-Za-z0-9_-]{6,20})\.([A-Za-z0-9_-]{4,16})\.json$/;
 /** (😂 8 décembre 2026 : sa figurine vivante, pour sa vraie tête — gardée dix minutes par serveur) */
 const vivanteDe = (supabase: Supabase, h: string): Promise<FigurineVivante | null> => (h ? souvenu(`vivante:${h}`, 10 * 60_000, () => figurineVivante(supabase, h)).catch(() => null) : Promise.resolve(null));
 
@@ -115,6 +125,11 @@ export async function commenterLaVideo(
   }
   if (!(await ecrireJson(supabase, chemin, fiche))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   oublier(cleMemoire(m, video.id));
+  // (🃏 sa copie du jour, pour la carte du fil : sans elle, le commentaire reste dans la vidéo, rien ne casse)
+  const { son: _son, ...copie } = fiche;
+  void _son;
+  await ecrireJson(supabase, copieDuJour(m, video.id, qui.q, maintenant), { ...copie, video: video.id }).catch(() => false);
+  oublier(cleMemoireJour(m, jourParis(new Date(maintenant))));
   const son = fiche.son ? await signer(supabase, fiche.son).catch(() => "") : "";
   return {
     commentaire: { q: qui.q, prenom: "Toi", figurine: qui.figurine, sorte, texte: s(fiche.texte), ...(son ? { son, duree: fiche.duree } : {}), gags, ...(reaction ? { reaction } : {}), t, le: maintenant, moi: true, proche: false },
@@ -125,7 +140,8 @@ export async function commenterLaVideo(
 export async function effacerCommentaire(supabase: Supabase, m: MaisonSalons, video: string, q: string): Promise<Resultat<{ ok?: true }>> {
   const chemin = `${dossier(m, video)}/${q}.json`;
   const f = await lireJson<FicheCommentaire>(supabase, chemin).catch(() => ({}) as FicheCommentaire);
-  const fichiers = [chemin, ...(s(f.son) ? [s(f.son)] : [])];
+  const le = Number(f.le);
+  const fichiers = [chemin, ...(s(f.son) ? [s(f.son)] : []), ...(le > 0 ? [copieDuJour(m, video, q, le)] : [])];
   await supabase.storage
     .from(SEAU_FIGURINES)
     .remove(fichiers)
@@ -134,6 +150,7 @@ export async function effacerCommentaire(supabase: Supabase, m: MaisonSalons, vi
       () => undefined,
     );
   oublier(cleMemoire(m, video));
+  if (le > 0) oublier(cleMemoireJour(m, jourParis(new Date(le))));
   return { ok: true };
 }
 
@@ -146,6 +163,14 @@ export async function signalerCommentaire(supabase: Supabase, m: MaisonSalons, v
   if (!sorteCommentaire(f.sorte)) return { error: "Ce commentaire n’est plus là.", statut: 404 };
   const signale = [...new Set([...(Array.isArray(f.signale) ? f.signale : []), auteur.q])];
   await ecrireJson(supabase, chemin, { ...f, signale });
+  // (🃏 sa copie du jour aussi : la carte du fil ne passe plus chez moi, ni chez personne à trois)
+  const le = Number(f.le);
+  if (le > 0) {
+    const { son: _son, ...copie } = f;
+    void _son;
+    await ecrireJson(supabase, copieDuJour(m, video, q, le), { ...copie, video, signale }).catch(() => false);
+    oublier(cleMemoireJour(m, jourParis(new Date(le))));
+  }
   // (pour l'administrateur, avec ceux des salons : `/admin/humain/salons`)
   await ecrireJson(supabase, `decouvrir/signalements/${q}/${maintenant}-${auteur.q}.json`, {
     le: maintenant,
@@ -161,4 +186,65 @@ export async function signalerCommentaire(supabase: Supabase, m: MaisonSalons, v
   });
   oublier(cleMemoire(m, video));
   return { ok: true, cache: signale.length >= COMMENTAIRE.seuilSignalements };
+}
+
+/** (les copies d'un jour, relues au plus toutes les 30 s par serveur) */
+async function copiesDuJour(supabase: Supabase, m: MaisonSalons, jour: string): Promise<(FicheCommentaire & { video: string })[]> {
+  return souvenu(cleMemoireJour(m, jour), GARDES_MS, async () => {
+    const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossierDuJour(m, jour), { limit: 200, sortBy: { column: "name", order: "asc" } });
+    const noms = ((Array.isArray(data) ? data : []) as { name?: string }[]).map((f) => s(f.name)).filter((n) => NOM_COPIE.test(n));
+    const fiches = await Promise.all(
+      noms.map(async (n) => {
+        const video = n.match(NOM_COPIE)?.[1] ?? "";
+        const f = await lireJson<FicheCommentaire>(supabase, `${dossierDuJour(m, jour)}/${n}`).catch(() => ({}) as FicheCommentaire);
+        return { ...f, video };
+      }),
+    );
+    return fiches.filter((f) => f.video && s(f.q) && sorteCommentaire(f.sorte) && Number.isFinite(Number(f.t)));
+  });
+}
+
+/**
+ * 🃏 Les moments commentés des dernières 24 h de ma maison, pour les cartes du fil : le mien et ceux de mes proches
+ * d'abord, puis les plus récents ; sans ceux que je ne veux plus voir, ni ceux signalés (par moi, ou par trois). Les
+ * commentaires en voix y sont, sans leur voix (elle se joue dans la vidéo).
+ */
+export async function momentsCommentes(supabase: Supabase, moi: Habitant, m: MaisonSalons, o: { q: string; caches: Set<string> }, maintenant = Date.now()): Promise<MomentCommente[]> {
+  const jour = jourParis(new Date(maintenant));
+  const listes = await Promise.all([jour, jourAvant(jour, 1)].map((j) => copiesDuJour(supabase, m, j).catch(() => [] as (FicheCommentaire & { video: string })[])));
+  const fiches = listes
+    .flat()
+    .filter((f) => maintenant - Number(f.le) < MOMENTS_COMMENTES.vitMs)
+    .filter((f) => s(f.q) === o.q || !o.caches.has(s(f.q)))
+    .filter((f) => {
+      const sig = Array.isArray(f.signale) ? f.signale : [];
+      return !sig.includes(o.q) && sig.length < COMMENTAIRE.seuilSignalements;
+    });
+  if (!fiches.length) return [];
+  const proches = fiches.some((f) => s(f.q) !== o.q) ? await prochesDe(supabase, moi.id).catch(() => new Set<string>()) : new Set<string>();
+  const rang = (f: FicheCommentaire) => (s(f.q) === o.q ? 0 : f.h && proches.has(s(f.h)) ? 1 : 2);
+  const choisies = fiches.sort((a, b) => rang(a) - rang(b) || Number(b.le) - Number(a.le)).slice(0, MOMENTS_COMMENTES.auPlus);
+  return Promise.all(
+    choisies.map(async (f): Promise<MomentCommente> => {
+      const sorte = sorteCommentaire(f.sorte) as SorteCommentaire;
+      const reaction = reactionDuCommentaire(f.reaction);
+      const vivante = await vivanteDe(supabase, s(f.h));
+      return {
+        video: f.video,
+        q: s(f.q),
+        prenom: s(f.q) === o.q ? "Toi" : s(f.prenom) || "Quelqu’un",
+        figurine: f.figurine ? s(f.figurine) : null,
+        sorte,
+        texte: s(f.texte),
+        ...(sorte === "voix" ? { duree: Number(f.duree) || COMMENTAIRE.voixMin } : {}),
+        gags: gagsDuCommentaire(f.gags),
+        t: Math.max(0, Number(f.t)),
+        le: Number(f.le) || 0,
+        moi: s(f.q) === o.q,
+        proche: Boolean(f.h && proches.has(s(f.h))),
+        ...(vivante ? { vivante } : {}),
+        ...(reaction ? { reaction } : {}),
+      };
+    }),
+  );
 }

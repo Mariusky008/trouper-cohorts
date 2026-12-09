@@ -195,6 +195,22 @@ commenter (pancarte, voix ou écrit), la vidéo se met en pause et on apparaît 
   `/moment/<id>` préparé dès l'envoi.
 - **Détourage** de la figurine debout nettoyé sur le téléphone (`nettoyer-detourage.ts`, `scripts/verifier-detourage.mjs`).
 
+### La carte du moment commenté dans le fil (9 décembre 2026)
+
+Maquette validée par le propriétaire le 9 décembre : https://claude.ai/artifact/UetjtRK7KBaZWxRHr21UWm. Un commentaire
+fait aussi une carte « Marius a commenté un moment · 1:14 » : la vignette de la vidéo (« ⏸ arrêtée à 1:14 »), sa figurine,
+sa bulle (ou « 🎤 sa voix »), ses gags ; « ▶ Voir le moment » mène à la vidéo dans « Tout », qui repart trois secondes
+avant (sa figurine y surgit à sa seconde) ; « 😂 Réagir » mène à la vidéo. Ses réponses aux quatre questions :
+- toute la maison la voit (comme le commentaire), le sien et ceux de ses proches d'abord ;
+- dans « Tout », une carte après la 2e vidéo puis toutes les quatre ; dans « 🎭 Figurines », une toutes les deux conversations ;
+- elle vit 24 h ; ensuite le commentaire reste seulement dans la vidéo, à sa seconde ;
+- seulement si sa vidéo est au fil d'aujourd'hui.
+
+Côté serveur : une copie de chaque commentaire (sans sa voix) dans `decouvrir/commentaires/<maison>/_jour/<jour>/<vidéo>.<q>.json`,
+effacée ou marquée avec lui ; `GET /api/direct/fil-videos?commentaires=1` lit aujourd'hui et hier (deux dossiers, gardés
+30 s par serveur), une fois à l'ouverture du fil. `MOMENTS_COMMENTES` dans `lib/direct/commentaires.ts`,
+`app/collection/carte-moment-commente.tsx`.
+
 ## 8. Ce qui coûte
 
 Chaque vidéo regardée est téléchargée depuis Supabase (la sortie du stockage, qui a déjà coupé le service le 19 novembre
