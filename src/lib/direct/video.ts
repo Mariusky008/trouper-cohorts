@@ -2,7 +2,8 @@
  * 🎬 ÉCRIRE, PARTAGER — lot M3 « les vidéos » (cahier des charges : `docs/univers/messages-ecrits.md`, section 6, validé
  * par le propriétaire le 14 novembre 2026).
  *
- * Une vidéo part dans la conversation, une à la fois, 30 secondes au plus (25 Mo), avec une légende si on veut. Le
+ * Une vidéo part dans la conversation, une à la fois, une minute au plus (30 Mo), avec une légende si on veut (60 s,
+ * comme les vidéos de figurines : « ＋ Créer » filme jusqu'à une minute ; avant le 9 décembre 2026, 30 s et 25 Mo). Le
  * téléphone en tire trois images (au début, au milieu, à la fin) : elles passent au service de modération avant que la
  * vidéo soit livrée (le son n'est pas contrôlé : une limite connue) ; celle du milieu devient sa vignette. Le serveur
  * n'a pas de quoi décoder une vidéo : il lit sa DURÉE dans son en-tête (MP4 et MOV : la boîte `mvhd` ; WebM : l'élément
@@ -18,11 +19,11 @@ import { ECRIT, signes } from "./ecrit";
 
 export const VIDEO = {
   /** Ce qui arrive au serveur, au plus. */
-  max: 25 * 1024 * 1024,
+  max: 30 * 1024 * 1024,
   /** Les vidéos par personne et par jour. */
   parJour: 10,
   /** La durée, en secondes, au plus (une demi-seconde de tolérance : l'arrondi des téléphones). */
-  duree: 30,
+  duree: 60,
   /** Les images tirées de la vidéo pour la modération (au début, au milieu, à la fin). */
   images: 3,
   /** Une image tirée, au plus, avant d'être lue (une adresse `data:`). */
@@ -37,7 +38,7 @@ export const VIDEO = {
 export const FORMATS_VIDEO: Record<string, "mp4" | "mov" | "webm"> = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
 /** « video/mp4; codecs=… » → « mp4 » ; `null` : un format qu'on ne prend pas. */
 export const extVideo = (type: unknown): "mp4" | "mov" | "webm" | null => (typeof type === "string" ? (FORMATS_VIDEO[type.split(";")[0].trim().toLowerCase()] ?? null) : null);
-/** « 45 s : 30 secondes au plus » : ce qu'on dit d'une vidéo trop longue (avant l'envoi, et au serveur). */
+/** « 75 s : 60 secondes au plus » : ce qu'on dit d'une vidéo trop longue (avant l'envoi, et au serveur). */
 export const phraseTropLongue = (secondes: number) => `${Math.round(secondes)} s : ${VIDEO.duree} secondes au plus`;
 /** Trop longue ? (une demi-seconde de tolérance) */
 export const tropLongue = (secondes: number) => secondes > VIDEO.duree + 0.5;
@@ -226,7 +227,7 @@ export const PHRASES_VIDEO = {
   injoignable: "La vidéo n’a pas pu être vérifiée. Réessaie dans un instant.",
   assez: "Assez de vidéos pour aujourd’hui : reviens demain.",
   ferme: "Les vidéos ne sont pas encore ouvertes.",
-  lourde: "Cette vidéo est trop lourde : 25 Mo au plus.",
+  lourde: "Cette vidéo est trop lourde : 30 Mo au plus.",
   absente: "Ta vidéo n’est pas arrivée. Réessaie.",
   illisible: "Ce fichier n’est pas une vidéo.",
   format: "Ce format de vidéo n’est pas pris.",

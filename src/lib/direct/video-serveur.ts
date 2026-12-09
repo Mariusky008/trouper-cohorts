@@ -4,9 +4,9 @@
  *
  * LE CHEMIN D'UNE VIDÉO :
  *   1. `depotVideo` : une adresse signée pour SA vidéo, `fils/<paire>/v/<qui>-<id>-brut.<ext>` — elle part tout droit
- *      du téléphone au seau privé (25 Mo au plus) ;
+ *      du téléphone au seau privé (30 Mo au plus) ;
  *   2. `envoyerVideo`, avec les trois images que le téléphone en a tirées (au début, au milieu, à la fin) : le serveur
- *      relit la vidéo, LIT SA DURÉE DANS SON EN-TÊTE (30 secondes au plus ; il n'a pas de quoi la décoder), fait
+ *      relit la vidéo, LIT SA DURÉE DANS SON EN-TÊTE (une minute au plus ; il n'a pas de quoi la décoder), fait
  *      contrôler les trois images par le service de modération (la légende aussi ; le son n'est pas contrôlé, une
  *      limite connue). Refusée : effacée, elle ne part pas. Sans service : elle attend (il peut réessayer). Acceptée :
  *      rangée (`fils/<paire>/v/<id>.<ext>`), sa vignette (l'image du milieu, `fils/<paire>/v/<id>.webp`), le message
@@ -127,7 +127,7 @@ export async function envoyerVideo(
   const brut = cheminBrut(pair, moi.id, i, ext);
   const effacerBrut = () => supabase.storage.from(SEAU_FIGURINES).remove([brut]).catch(() => undefined);
 
-  // 1. relue : elle est arrivée, pas trop lourde, et c'est bien une vidéo de 30 secondes au plus
+  // 1. relue : elle est arrivée, pas trop lourde, et c'est bien une vidéo d'une minute au plus
   const { data: blob, error: absente } = await supabase.storage.from(SEAU_FIGURINES).download(brut);
   if (absente || !blob) return { error: PHRASES_VIDEO.absente, statut: 400 };
   if (blob.size > VIDEO.max) {

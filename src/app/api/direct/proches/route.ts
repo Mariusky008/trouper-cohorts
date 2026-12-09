@@ -54,9 +54,9 @@
 //      réponse. Trente par jour. Le frein : `CLIKME_PHOTOS=0` (404).
 // 🎬 LOT M3, LES VIDÉOS (`lib/direct/video.ts`, `video-serveur.ts`) :
 // POST { action: "video-depot", cle, type } → { seau, chemin, jeton, id } : où déposer sa vidéo (MP4, MOV ou WebM ;
-//      une adresse signée, un seul dépôt, 25 Mo au plus)
+//      une adresse signée, un seul dépôt, 30 Mo au plus)
 // POST { action: "video", cle, id, type, duree, images: [3 × data:image], legende?, tete? } → { message } : la vidéo
-//      déposée part — sa durée lue dans le fichier (30 s au plus), ses trois images contrôlées par la modération
+//      déposée part — sa durée lue dans le fichier (60 s au plus), ses trois images contrôlées par la modération
 //      (refusée : 422 ; sans service : 503, elle attend), sa vignette ; puis « 🎬 Léa t'a envoyé une vidéo ». Dix par
 //      jour. Le frein : `CLIKME_VIDEOS=0` (404).
 // 📎 LOT S6, LES PDF (`lib/direct/fichier.ts`, `fichier-serveur.ts` ; décidé par le propriétaire le 18 novembre 2026 :
