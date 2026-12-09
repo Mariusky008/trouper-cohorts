@@ -419,7 +419,7 @@ avec L1 ; **la respiration de la salle, la cartouche du moment et la carte de la
 section 28, #466) ; **la courbe des émotions est faite** (sous la vidéo, à la place de la barre de lecture, quand la salle
 est ouverte ; section 29, #469) ; **l'ambiance autour des fauteuils est faite** (la lumière selon la réaction la plus
 fréquente des 15 dernières secondes ; section 30). La partie 1 est finie pour la salle du fil. « ⭐ Chaînes de la semaine » (dans le fil, pas dans la salle) : un lot à part, avec sa maquette.
-**⭐ Chaînes de la semaine — en attente (7 décembre 2026).** La maquette est faite
+**⭐ Chaînes de la semaine — validée le 9 décembre 2026 (« ok pour coder »), codée le même jour.** La maquette est faite
 (https://claude.ai/artifact/1Fei6WgHb3HMeocNfv47M5) mais pas encore validée ; le propriétaire : « on le fera plus tard, à garder
 en mémoire ». Ce qu'elle propose : une pastille dorée « ⭐ Chaînes de la semaine » juste après « Tout » dans la rangée des thèmes
 (pas d'onglet en bas) ; le podium des chaînes que la maison a le plus aimées, puis la suite, sans aucun chiffre (les têtes de
@@ -427,8 +427,19 @@ ceux qui les ont aimées, « et d'autres ») ; une chaîne touchée montre sa me
 « ✓ Ta ❤️ l'a fait monter », « ⭐ Suivre la chaîne » (elle rejoint « Mes chaînes ») ; une carte dans le fil une fois par jour
 après la 8e vidéo ; proposée, une ligne de 3 s après un ❤️ (« ⭐ Ta ❤️ compte pour … cette semaine »). Ses choix à valider : seuls
 les ❤️ et les 👏 comptent, sur 7 jours glissants, une personne une fois par vidéo, les 15-17 ans entre eux ; une chaîne entre
-avec deux personnes au moins, dix au plus ; moins de trois chaînes : ni pastille ni carte. Rien n'est codé : reprendre par la
-validation de cette maquette.
+avec deux personnes au moins, dix au plus ; moins de trois chaînes : ni pastille ni carte.
+Ses choix sont pris tels quels.
+
+Ce qui est codé : `lib/direct/chaines-semaine.ts` (les règles, le classement, les phrases ; essais
+`scripts/verifier-chaines-semaine.mjs`), `chaines-semaine-serveur.ts`, `GET /api/direct/chaines-semaine`,
+`app/collection/chaines-semaine.tsx` (la pastille, l'écran, la carte, la ligne) branché dans `fil-videos.tsx`. Une chaîne,
+c'est une chaîne YouTube des vidéos du jour (son nom). Un ❤️ ou un 👏 gardé dans le fil (« réapparaître » allumé) écrit
+`decouvrir/chaines-semaine/<jour>/<maison>/<q>.json` ; le classement est calculé à la lecture, au plus une fois par heure et
+par maison (`decouvrir/chaines-semaine/classement/<maison>.json`), jamais par une tâche en boucle. Les jours d'avant ces
+fiches, il relit ce qui existait (`fil-aime`, `salons-vus`, la sélection du jour). Aucun chiffre : la suite n'a pas de
+numéro, seul le podium a ses médailles. « ⭐ Suivre la chaîne » passe par Mes chaînes (`/api/direct/chaines`, depuis sa
+meilleure vidéo ; dix au plus). « ▶ La voir dans le fil » seulement si la vidéo y est aujourd'hui. La carte du fil se
+montre une fois par jour (le téléphone retient le jour). La ligne de 3 s ne vient qu'après une réaction vraiment gardée.
 
 ### 4.6 Le 4 décembre au soir : la refonte animée, et ce qui reste
 
@@ -634,7 +645,7 @@ avant le code, sur le modèle de la démo et de la direction artistique ci-dessu
 - Les thèmes de Découvrir (T1 à T5, `choisir-ses-themes.md`) : faits (#432, #433).
 - La partie 1 du 1er décembre (4.4) : les compagnons, le fil de lumière et le penchement (L1), la respiration de la salle,
   la cartouche du moment et « 🔥 Tu as réagi à un passage qui divise » à la fin (6 décembre), la courbe d'émotions et
-  l'ambiance autour des fauteuils (7 décembre) sont faits ; reste « ⭐ Chaînes de la semaine » (dans le fil).
+  l'ambiance autour des fauteuils (7 décembre) sont faits ; « ⭐ Chaînes de la semaine » (dans le fil) est faite le 9 décembre.
 - La partie 1 du 1er décembre (4.4) : les compagnons sont faits ; restent le fil de lumière entre deux réactions, la
   respiration de la salle, « 🔥 Tu as réagi à un passage qui divise », la cartouche du moment, la courbe d'émotions, le
   penchement vers l'autre, « ⭐ Chaînes de la semaine ».
@@ -649,7 +660,7 @@ avant le code, sur le modèle de la démo et de la direction artistique ci-dessu
   raconte.
 - La partie 1 du 1er décembre (4.4) : les compagnons, le fil de lumière et le penchement (L1), la respiration de la salle,
   la cartouche du moment et « 🔥 Tu as réagi à un passage qui divise » à la fin (6 décembre), la courbe d'émotions et
-  l'ambiance autour des fauteuils (7 décembre) sont faits ; reste « ⭐ Chaînes de la semaine » (dans le fil).
+  l'ambiance autour des fauteuils (7 décembre) sont faits ; « ⭐ Chaînes de la semaine » (dans le fil) est faite le 9 décembre.
 
 ### 4.7 Phase 4 : la correction de l'écrit (maquette validée le 6 décembre 2026, https://claude.ai/artifact/56FWsN9Ag8bNdcygxkwvA7)
 
