@@ -34,7 +34,7 @@
  * lus (la pastille de « Proches »).
  */
 import { useRetourFerme } from "./retour";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PHRASES_ACTIVITE } from "@/lib/direct/activite";
 import { ActiviteEcran } from "./activite";
@@ -445,6 +445,8 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   }, [compte, prete]);
   // 🎭 (9 décembre 2026) le 5e onglet, « Figurines » : avec l'humeur (`DEBLOCAGE.sceneDuJour`)
   const voitScenes = univers && debloque("sceneDuJour", premiersPas, premiersPasAllume);
+  // 🎭 (la scène du jour) « Ton humeur » et la feuille du matin mènent à sa scène, dans l'onglet Figurines
+  const versLaScene = useMemo(() => (voitScenes ? () => aller("figurines", undefined, false, true) : undefined), [voitScenes, aller]);
   // ce qui attend dans chaque onglet (un point qui pulse)
   const pastilles: Partial<Record<Onglet, string>> = {
     ...(charge && !prete && etat?.etape !== "fabrication" ? { figurine: "!" } : {}),
@@ -642,6 +644,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             aller("proches", undefined, false, true);
             ouvrirConversation(cle);
           }}
+          versScene={versLaScene}
         />
         {/* 👋 LA BIENVENUE (`bienvenue.tsx`, refaite pour l'univers le 13 novembre 2026) ; « Je crée ma figurine » : l'atelier
             du nouveau style, tout droit (l'interrupteur « Univers pour tous » allumé), sinon la page de sa figurine */}

@@ -15,7 +15,7 @@ import { humeurDe } from "@/lib/direct/rituel";
 import type { Sentiment } from "@/lib/direct/ma-figurine";
 import { OngletVisible } from "./guide";
 import { Feuille } from "./ma-figurine";
-import { ouvrirHumeurDuJour } from "./rituel";
+import { ChoixHumeur, choisir, messageErreur } from "./rituel";
 import { CLIP, fabriquerClip } from "./clip-du-soir";
 import { chargerVideosFigurines } from "./fil-figurines";
 import type { VideoFigurine } from "@/lib/direct/videos-figurines";
@@ -24,6 +24,10 @@ const ROUTE = "/api/direct/scene";
 const RELIRE_MS = 30_000;
 /** Envoyé par le rituel quand l'humeur du jour est posée (la scène vient de naître). */
 export const EVENEMENT_SCENE_POSEE = "clikme-scene-posee";
+// (sa scène part souvent avant que l'onglet ne soit monté — la feuille du matin y mène ensuite : on retient l'instant)
+let posteeA = 0;
+if (typeof window !== "undefined") window.addEventListener(EVENEMENT_SCENE_POSEE, () => (posteeA = Date.now()));
+const vientDePartir = () => Date.now() - posteeA < 60_000;
 
 async function lireScenes(): Promise<ScenesDuJour | null> {
   try {
@@ -94,7 +98,7 @@ export function Scene({ v, tour, petite }: { v: Pick<SceneVue, "humeur" | "tete"
 }
 
 /** Une carte : qui, son humeur, la scène, et ce qu'on peut y faire. */
-function CarteScene({ v, soir, onChange }: { v: SceneVue; soir: boolean; onChange: (v: SceneVue) => void }) {
+function CarteScene({ v, soir, onChange, envoyee = false, sansAmis = false }: { v: SceneVue; soir: boolean; onChange: (v: SceneVue) => void; envoyee?: boolean; sansAmis?: boolean }) {
   const [tour, setTour] = useState(0);
   const [gestes, setGestes] = useState(false);
   const [envoi, setEnvoi] = useState(false);
@@ -117,6 +121,19 @@ function CarteScene({ v, soir, onChange }: { v: SceneVue; soir: boolean; onChang
   }
   return (
     <article className={`scd-carte${v.moi ? " moi" : ""}`} data-scene={v.de.cle}>
+      {v.moi && envoyee && (
+        <p className="scd-envoyee" data-envoyee>
+          {sansAmis ? (
+            <>
+              <b>✓ Ta scène est prête.</b> Envoie-la par WhatsApp : on y entre sans compte.
+            </>
+          ) : (
+            <>
+              <b>✓ Envoyée</b> {v.seulement?.length ? `🔒 Ta scène est chez ${listePrenoms(v.seulement.map((q) => q.prenom))}` : "Ta scène est chez tous tes amis"}
+            </>
+          )}
+        </p>
+      )}
       <header>
         <Fig className="scd-avatar" src={v.de.image} secours={v.de.image} />
         <b>{v.moi ? PHRASES_SCENE.maScene : v.de.prenom}</b>
@@ -148,7 +165,7 @@ function CarteScene({ v, soir, onChange }: { v: SceneVue; soir: boolean; onChang
           </button>
         )}
       </div>
-      {v.moi && !soir && <HabillerMaScene v={v} onChange={onChange} onRejouer={() => setTour((t) => t + 1)} />}
+      {v.moi && !soir && <HabillerMaScene v={v} onChange={onChange} onRejouer={() => setTour((t) => t + 1)} ouvertDAbord={envoyee} />}
       {!soir && <p className="scd-annonce">{v.moi ? (prenoms.length ? PHRASES_SCENE.annonceMoiAvec(prenoms) : PHRASES_SCENE.annonceMoi) : PHRASES_SCENE.annonceAmi}</p>}
       {v.moi && !prenoms.length && !soir && <p className="scd-aide">{PHRASES_SCENE.personne}</p>}
       {/* 🌙 (lot SC3) 21 h : le clip de sa journée, s'il y a quelqu'un dedans (sinon rien, et aucun message triste) */}
@@ -213,11 +230,44 @@ function VideosDeLaScene({ v }: { v: SceneVue }) {
 }
 
 /**
+ * ☀️ FAIRE SA SCÈNE (l'étape 1 de la maquette validée le 9 décembre 2026) : « Comment tu te sens ce matin ? », ses
+ * visages, et UN toucher : sa scène part chez tous ses amis et se joue ici même (déjà dite ce matin : elle est
+ * reprise d'un toucher aussi).
+ */
+function FaireMaScene({ humeur }: { humeur: string | null }) {
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState("");
+  async function surChoix(v: Sentiment) {
+    if (envoi) return;
+    setEnvoi(true);
+    setErreur("");
+    try {
+      await choisir(v);
+    } catch (e) {
+      setErreur(messageErreur(e));
+    } finally {
+      setEnvoi(false);
+    }
+  }
+  return (
+    <article className="scd-carte moi vide scd-faire" data-faire-scene>
+      <b className="scd-question">Comment tu te sens ce matin ?</b>
+      <p className="scd-annonce">⏱ Un toucher : ta scène part chez tous tes amis</p>
+      <div className={`scd-visages${envoi ? " envoi" : ""}`}>
+        <ChoixHumeur choisie={(humeur as Sentiment | null) ?? null} onChoisi={(v) => void surChoix(v)} />
+      </div>
+      {envoi && <p className="scd-aide">Ta scène part…</p>}
+      {erreur && <p className="scd-erreur">{erreur}</p>}
+    </article>
+  );
+}
+
+/**
  * 🎲 (lot SC5) Habiller sa scène, si on veut : un décor (ou 🎲 au hasard) et ce dont on a envie aujourd'hui. Rien
  * d'obligatoire : la scène est déjà partie au toucher de l'humeur (règle des 10 s).
  */
-function HabillerMaScene({ v, onChange, onRejouer }: { v: SceneVue; onChange: (v: SceneVue) => void; onRejouer: () => void }) {
-  const [ouvert, setOuvert] = useState(false);
+function HabillerMaScene({ v, onChange, onRejouer, ouvertDAbord = false }: { v: SceneVue; onChange: (v: SceneVue) => void; onRejouer: () => void; ouvertDAbord?: boolean }) {
+  const [ouvert, setOuvert] = useState(ouvertDAbord);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
   async function changer(corps: Record<string, unknown>) {
@@ -239,7 +289,7 @@ function HabillerMaScene({ v, onChange, onRejouer }: { v: SceneVue; onChange: (v
     );
   return (
     <div className="scd-habits" data-habits>
-      <p>Le décor</p>
+      <p>Si tu veux, change le décor (rien d’obligatoire) :</p>
       <div className="scd-chips">
         {DECORS_SCENE.map((d) => (
           <button key={d.cle} type="button" className={d.cle === decor ? "pris" : ""} disabled={envoi} onClick={() => d.cle !== decor && void changer({ action: "decor", decor: d.cle })} data-decor-choix={d.cle}>
@@ -250,7 +300,7 @@ function HabillerMaScene({ v, onChange, onRejouer }: { v: SceneVue; onChange: (v
           🎲 Au hasard
         </button>
       </div>
-      <p>Aujourd’hui, j’ai envie…</p>
+      <p>Ce dont tu as envie (si tu veux) :</p>
       <div className="scd-chips">
         {ENVIES_SCENE.map((e) => (
           <button key={e.cle} type="button" className={e.cle === v.envie ? "pris" : ""} disabled={envoi} onClick={() => void changer({ action: "envie", envie: e.cle === v.envie ? null : e.cle })} data-envie-choix={e.cle}>
@@ -508,6 +558,8 @@ export function OngletFigurines({ onVideos }: { onVideos: (id?: string) => void 
   const visible = useContext(OngletVisible);
   const [etat, setEtat] = useState<ScenesDuJour | null>(null);
   const [panne, setPanne] = useState(false);
+  // (🎭 sa scène vient de partir, ici même : « ✓ Envoyée », le décor et l'envie déjà ouverts — l'étape 2 de la maquette)
+  const [juste, setJuste] = useState(vientDePartir);
   const lu = useRef(0);
   const lire = useCallback(async () => {
     lu.current = Date.now();
@@ -523,7 +575,8 @@ export function OngletFigurines({ onVideos }: { onVideos: (id?: string) => void 
     return () => window.clearTimeout(t);
   }, [visible, lire]);
   useEffect(() => {
-    const relire = () => void lire();
+    // (sa scène vient de partir, d'ici ou de la feuille du matin : « ✓ Envoyée », l'étape 2 de la maquette)
+    const relire = () => (setJuste(true), void lire());
     window.addEventListener(EVENEMENT_SCENE_POSEE, relire);
     return () => window.removeEventListener(EVENEMENT_SCENE_POSEE, relire);
   }, [lire]);
@@ -535,16 +588,10 @@ export function OngletFigurines({ onVideos }: { onVideos: (id?: string) => void 
     <div className="scd">
       {etat.soir && <p className="scd-soir">{PHRASES_SCENE.apres21}</p>}
       {etat.mienne ? (
-        <CarteScene v={etat.mienne} soir={etat.soir} onChange={remplacer} />
+        <CarteScene v={etat.mienne} soir={etat.soir} onChange={remplacer} envoyee={juste} sansAmis={!(etat.connus ?? []).length} />
       ) : (
         !etat.soir && (
-          <article className="scd-carte moi vide">
-            <b>{PHRASES_SCENE.maScene}</b>
-            <p className="scd-aide">{PHRASES_SCENE.sansHumeur}</p>
-            <button type="button" className="scd-entrer" onClick={ouvrirHumeurDuJour}>
-              {PHRASES_SCENE.sansHumeurBouton}
-            </button>
-          </article>
+<FaireMaScene humeur={etat.humeur} />
         )
       )}
       {etat.amis.length > 0 && <h2 className="scd-titre">Les scènes de tes amis</h2>}
@@ -646,6 +693,12 @@ export const STYLES_SCENE_DU_JOUR = `
 .scd-film{display:block;width:100%;max-height:70vh;border-radius:16px;background:#000}
 .scd-studio{display:inline-flex;align-items:center;text-decoration:none}
 .scd-en-video{display:inline-block;margin-top:9px;font-size:14px;text-decoration:none}
+.scd-faire{gap:10px}
+.scd-question{font-size:19px;font-weight:900;line-height:1.15}
+.scd-visages{width:100%}
+.scd-visages.envoi{opacity:.6;pointer-events:none}
+.scd-envoyee{margin:0;padding:9px 12px;border-radius:14px;background:rgba(124,227,176,.14);color:#CFF7E2;font-size:13.5px}
+.scd-envoyee b{color:#7CE3B0;margin-right:4px}
 @keyframes scd-flotte{50%{transform:translateY(-6%) rotate(-6deg)}}
 @keyframes scd-respire{50%{transform:translateX(-50%) scale(1.02,.985)}}
 @keyframes scd-glisse{from{left:50%}}

@@ -39,7 +39,8 @@ async function demander<T>(corps: Record<string, unknown>): Promise<T> {
   if (!r.ok || j.error) throw new Error(j.error || "Ça n’a pas marché. Réessaie.");
   return j;
 }
-const message = (e: unknown) => (e instanceof Error && e.message ? e.message : "Ça n’a pas marché. Réessaie.");
+export const messageErreur = (e: unknown) => (e instanceof Error && e.message ? e.message : "Ça n’a pas marché. Réessaie.");
+const message = messageErreur;
 
 // ─── ce que ce téléphone retient ────────────────────────────────────────────────────────────────
 const CLE_PASSEE = "clikme-humeur-passee";
@@ -249,7 +250,7 @@ export function fabriquerMesTetes() {
  * ⚡ (4 décembre 2026, « quand on sélectionne l'une d'elles, c'est assez long pour que la sélection s'opère ») son humeur
  * est posée TOUT DE SUITE à l'écran ; le serveur suit. S'il refuse, elle revient comme avant, avec pourquoi.
  */
-async function choisir(visage: Sentiment): Promise<void> {
+export async function choisir(visage: Sentiment): Promise<void> {
   const avant = etat;
   if (etat) poser({ ...etat, humeur: visage, reponse: null });
   let j: { humeur: Sentiment; ecrire: boolean; reponse?: ReponseHumeur | null };
@@ -275,7 +276,7 @@ async function choisir(visage: Sentiment): Promise<void> {
 }
 
 /** 😄 LA RANGÉE DE SES VISAGES : les siens quand ils sont faits, sinon l'emoji (le visage se fait une fois choisi). */
-function ChoixHumeur({ choisie, onChoisi, petit = false }: { choisie: Sentiment | null; onChoisi: (v: Sentiment) => void; petit?: boolean }) {
+export function ChoixHumeur({ choisie, onChoisi, petit = false }: { choisie: Sentiment | null; onChoisi: (v: Sentiment) => void; petit?: boolean }) {
   const [fig, setFig] = useState<FigurineVue | null>(() => maFigurineLue);
   useEffect(() => {
     let fini = false;
@@ -335,7 +336,7 @@ function prechargerMesTetes(): Promise<void> {
 const EVENEMENT_HUMEUR = "clikme-humeur-du-jour";
 export const ouvrirHumeurDuJour = () => window.dispatchEvent(new Event(EVENEMENT_HUMEUR));
 
-export function HumeurDuMatin({ actif, onRepondre }: { actif: boolean; onRepondre: (cle: string) => void }) {
+export function HumeurDuMatin({ actif, onRepondre, versScene }: { actif: boolean; onRepondre: (cle: string) => void; versScene?: () => void }) {
   const r = useRituel();
   const [ouverte, setOuverte] = useState(false);
   const [erreur, setErreur] = useState("");
@@ -368,12 +369,15 @@ export function HumeurDuMatin({ actif, onRepondre }: { actif: boolean; onRepondr
 
   // (la carte « Ton humeur » de « Quoi de neuf ? » : la feuille s'ouvre, même passée ce matin)
   useEffect(() => {
+    // (🎭 la scène du jour ouverte : « Ton humeur » mène à sa scène, dans l'onglet Figurines — la maquette validée le
+    // 9 décembre 2026 ; plus l'ancienne feuille et ses mots écrits au nom des proches)
     const ouvrir = () => {
+      if (versScene) return versScene();
       void chargerRituel().then(() => setOuverte(true));
     };
     window.addEventListener(EVENEMENT_HUMEUR, ouvrir);
     return () => window.removeEventListener(EVENEMENT_HUMEUR, ouvrir);
-  }, []);
+  }, [versScene]);
 
   const passer = useCallback(() => {
     ecrire(CLE_PASSEE, r?.jour ?? jourParis());
@@ -385,6 +389,11 @@ export function HumeurDuMatin({ actif, onRepondre }: { actif: boolean; onRepondr
     setErreur("");
     try {
       await choisir(v);
+      // 🎭 un toucher, et sa scène est partie : il la voit tout de suite, dans l'onglet Figurines
+      if (versScene) {
+        setOuverte(false);
+        versScene();
+      }
     } catch (e) {
       setErreur(message(e));
     } finally {
@@ -397,12 +406,12 @@ export function HumeurDuMatin({ actif, onRepondre }: { actif: boolean; onRepondr
     <Feuille ouverte={ouverte && actif} onFermer={passer} titre="Ton humeur du jour" className="rt-feuille">
       <div className="rt-matin" data-humeur={r.humeur ?? ""}>
         {/* 🌙 ce que sa figurine et celles de ses proches se sont dit cette nuit */}
-        <LesMotsDeLaFin fins={r.fins} onRepondre={(cle) => (setOuverte(false), onRepondre(cle))} />
-        {!r.humeur ? (
+        {!versScene && <LesMotsDeLaFin fins={r.fins} onRepondre={(cle) => (setOuverte(false), onRepondre(cle))} />}
+        {!r.humeur || versScene ? (
           <>
-            <b className="rt-question">Comment tu te sens aujourd’hui ?</b>
-            <p className="rt-aide">Un toucher : ta scène du jour part chez tes amis (🎭 Figurines), et leurs figurines te laissent un mot.</p>
-            <ChoixHumeur choisie={null} onChoisi={(v) => !envoi && void surChoix(v)} />
+            <b className="rt-question">{versScene ? "Comment tu te sens ce matin ?" : "Comment tu te sens aujourd’hui ?"}</b>
+            <p className="rt-aide">{versScene ? "⏱ Un toucher : ta scène part chez tous tes amis." : "Un toucher : ta scène du jour part chez tes amis (🎭 Figurines), et leurs figurines te laissent un mot."}</p>
+            <ChoixHumeur choisie={versScene ? (r.humeur ?? null) : null} onChoisi={(v) => !envoi && void surChoix(v)} />
             <button type="button" className="rt-passer" onClick={passer}>
               Pas maintenant
             </button>

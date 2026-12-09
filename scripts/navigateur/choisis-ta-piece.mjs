@@ -304,15 +304,14 @@ ok((await humeurZ.count()) === 0, "le jour de l'inscription : l'humeur ne s'ouvr
 // (le lendemain — ici : un téléphone qui a fait sa figurine un autre jour —, elle s'ouvre, sa maison installée)
 await z.evaluate(() => window.localStorage.setItem("clikme-inscrit-le", "2026-01-01"));
 await z.reload({ waitUntil: "networkidle" });
-ok(await attendre(z, async () => (await humeurZ.count()) === 1 && /Comment tu te sens aujourd’hui/.test(await humeurZ.innerText()), 20000), "un autre jour : l'humeur du jour s'ouvre, sa maison installée");
+ok(await attendre(z, async () => (await humeurZ.count()) === 1 && /Comment tu te sens ce matin/.test(await humeurZ.innerText()), 20000), "un autre jour : l'humeur du jour s'ouvre, sa maison installée");
+// (🎭 la scène du jour, maquette validée le 9 décembre 2026 : un toucher, la scène part et se joue dans l'onglet
+// Figurines — plus l'ancienne feuille et ses mots écrits au nom des proches)
 await humeurZ.locator('button:has-text("Joie")').click();
-ok(await attendre(z, async () => /Ton humeur/.test(await humeurZ.innerText()), 10000), "… « Joie » : un toucher, qui arrive bien à l'humeur");
-// (⚡ 4 décembre 2026 : l'humeur s'affiche tout de suite, « C'est noté… » le temps que le serveur réponde)
-await attendre(z, async () => (await humeurZ.locator("[data-humeur-envoi]").count()) === 0, 10000);
-const apresJoie = await humeurZ.innerText();
-ok(!apresJoie.includes("t’écrivent un mot") && apresJoie.includes("Quand tu auras des proches sur ClikMe"), "sans un seul proche : jamais « les figurines de tes proches t'écrivent un mot… »");
-await humeurZ.locator('button:has-text("C’est parti")').click();
-await attendre(z, async () => (await humeurZ.count()) === 0, 5000);
+ok(await attendre(z, async () => (await humeurZ.count()) === 0 && new URL(z.url()).hash === "#figurines" && (await z.locator("#o-figurines .scd-carte.moi [data-envoyee]").count()) === 1, 15000), "… « Joie » : un toucher, et sa scène du jour se joue dans l'onglet Figurines");
+const apresJoie = await z.locator("#o-figurines").innerText().catch(() => "");
+ok(!apresJoie.includes("t’écrivent un mot") && apresJoie.includes("Ta scène est prête"), "sans un seul proche : « Ta scène est prête », jamais « les figurines de tes proches t'écrivent un mot… »");
+await z.locator(".mc-nav button", { hasText: "Ma maison" }).click();
 ok(await attendre(z, async () => (await z.locator("#o-maison .mmc-gros-bouton").count()) === 3 && /Ma maison/.test(await z.locator("#o-maison .mmc-entete").innerText())), "installée : dans l'onglet, « Ma maison », la pièce en carte, les trois grands boutons (📍 Autour en pause depuis le 6 décembre)");
 const cadreZ = await z.locator("#o-maison .mmc-cadre").boundingBox();
 ok(cadreZ && cadreZ.height > 300 && cadreZ.width > 300, `… une vraie carte (${Math.round(cadreZ?.width)} × ${Math.round(cadreZ?.height)} pt)`);
