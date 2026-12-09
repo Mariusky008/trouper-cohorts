@@ -26,6 +26,8 @@ import { vignetteYouTube } from "@/lib/direct/tele";
 import type { CarteVideo, DetailsVideo, FilVideos } from "@/lib/direct/fil-videos";
 
 const ROUTE = "/api/direct/fil-videos";
+/** (l'aperçu : au plus six secondes d'attente de la vidéo, puis la figurine surgit quand même) */
+const APERCU_MAX_MS = 6000;
 
 type Etape = "video" | "moment" | "comment" | "envoye";
 
@@ -119,19 +121,35 @@ export function CommenterUnMoment({ video: depart }: { video: string | null }) {
   const duree = Math.max(1, choisie?.duree ?? 0);
 
   // (l'aperçu : la vidéo repart deux secondes avant, s'arrête à la seconde, la figurine surgit)
+  // 🐛 (9 décembre 2026, le propriétaire : « quand j'appuie Voir l'aperçu, rien ne s'affiche ») — le bouton est tout en bas :
+  // la vidéo était sortie de l'écran, son lecteur éteint (un seul aperçu à l'écran dans toute l'appli), et on attendait
+  // une seconde qui ne venait jamais. La vidéo reste maintenant collée en haut pendant qu'on commente ; on attend que son
+  // lecteur soit là, et au bout de six secondes au plus, la figurine surgit quand même.
   const attente = useRef(0);
   useEffect(() => () => window.clearInterval(attente.current), []);
   const voirApercu = () => {
     if (!id) return;
     window.clearInterval(attente.current);
-    reprendreApresCommentaire(id);
-    allerALaSecondeDeLApercu(id, Math.max(0, t - 2));
-    attente.current = window.setInterval(() => {
-      const s = secondeDeLApercu(id);
-      if (s === null || s < t) return;
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    document.querySelector(".cmt-video")?.scrollIntoView({ block: "nearest" });
+    setApercu(0);
+    const depart = Date.now();
+    let parti = false;
+    const surgir = () => {
       window.clearInterval(attente.current);
       pauserPourCommentaire(id);
       setApercu(Date.now());
+    };
+    attente.current = window.setInterval(() => {
+      const s = secondeDeLApercu(id);
+      if (Date.now() - depart > APERCU_MAX_MS) return surgir();
+      if (s === null) return;
+      if (!parti) {
+        reprendreApresCommentaire(id);
+        parti = allerALaSecondeDeLApercu(id, Math.max(0, t - 2));
+        return;
+      }
+      if (s >= t) surgir();
     }, 120);
   };
   const finApercu = useCallback(() => {
@@ -153,6 +171,33 @@ export function CommenterUnMoment({ video: depart }: { video: string | null }) {
     t,
   };
 
+  // 📤 (9 décembre 2026, le propriétaire : « WhatsApp, Instagram… et Copier le lien restent grisés ») — le lien du moment
+  // (son image faite par le serveur) prend plusieurs secondes : les choix attendaient, grisés. Il se prépare toujours dès
+  // l'envoi, mais les choix marchent tout de suite : tant qu'il n'est pas prêt (ou s'il rate), c'est le lien
+  // de la vidéo dans le fil (`/collection?salle=<vidéo>`) qui part ; WhatsApp, lui, l'attend quatre secondes au plus.
+  const lienAttendu = useRef<Promise<string>>(Promise.resolve(""));
+  const lienDuFil = id && typeof window !== "undefined" ? `${window.location.origin}/collection?salle=${encodeURIComponent(id)}` : "";
+  const lienQuiPart = lien || lienDuFil;
+  const preparerLeLien = (video: string) => {
+    setLien(null);
+    setCopie(false);
+    lienAttendu.current = fetch("/api/direct/moment", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ video, titre: choisie?.titre ?? "", t, e: reaction ?? "rire", ...(sorte !== "voix" && texte.trim() ? { mot: texte.trim() } : {}) }),
+    })
+      .then((x) => (x.ok ? x.json() : null))
+      .then((x: { lien?: string } | null) => (x?.lien ? (x.lien.startsWith("http") ? x.lien : `${window.location.origin}${x.lien}`) : ""))
+      .catch(() => "")
+      .then((l) => (setLien(l), l));
+  };
+  const versWhatsapp = (l: string) => `https://wa.me/?text=${encodeURIComponent(`${P.partage} ${l}`)}`;
+  const envoyerWhatsapp = async () => {
+    if (lien) return void window.open(versWhatsapp(lien), "_blank", "noopener");
+    const l = await Promise.race([lienAttendu.current, new Promise<string>((ok) => window.setTimeout(() => ok(""), 4000))]);
+    window.location.href = versWhatsapp(l || lienDuFil);
+  };
+
   const envoyer = async () => {
     if (!id || !pret || envoi) return;
     setEnvoi(true);
@@ -166,17 +211,9 @@ export function CommenterUnMoment({ video: depart }: { video: string | null }) {
       });
       const j = (await r.json().catch(() => ({}))) as { error?: string };
       if (!r.ok) return setNote(j.error ?? "Ça n'a pas marché. Réessaie.");
-      setLien(null);
+      // (le lien du moment se prépare pendant qu'on choisit où l'envoyer)
+      preparerLeLien(id);
       setOu(true);
-      // (le lien du moment, préparé tout de suite : le partage du téléphone doit partir au toucher)
-      void fetch("/api/direct/moment", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ video: id, titre: choisie?.titre ?? "", t, e: reaction ?? "rire", ...(sorte !== "voix" && texte.trim() ? { mot: texte.trim() } : {}) }),
-      })
-        .then((x) => (x.ok ? x.json() : null))
-        .then((x: { lien?: string } | null) => setLien(x?.lien ? (x.lien.startsWith("http") ? x.lien : `${window.location.origin}${x.lien}`) : ""))
-        .catch(() => setLien(""));
     } catch {
       setNote("Ça n'a pas marché. Réessaie.");
     } finally {
@@ -374,32 +411,25 @@ export function CommenterUnMoment({ video: depart }: { video: string | null }) {
                 <small>{P.ouFilSous}</small>
               </span>
             </div>
-            <a
-              className={`cmt-ou-choix${lien ? "" : " attend"}`}
-              href={lien ? `https://wa.me/?text=${encodeURIComponent(`${P.partage} ${lien}`)}` : undefined}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-disabled={!lien}
-              data-ou-whatsapp
-            >
+            <button type="button" className="cmt-ou-choix" onClick={() => void envoyerWhatsapp()} data-ou-whatsapp>
               <i aria-hidden="true">💬</i>
               <span>
                 <b>{P.ouWhatsapp}</b>
                 <small>{P.ouWhatsappSous}</small>
               </span>
-            </a>
+            </button>
             <button
               type="button"
-              className={`cmt-ou-choix${lien ? "" : " attend"}`}
-              disabled={!lien}
+              className="cmt-ou-choix"
               onClick={async () => {
-                if (!lien) return;
+                const l = lienQuiPart;
+                if (!l) return;
                 try {
-                  if (navigator.share) return void (await navigator.share({ title: "ClikMe", text: P.partage, url: lien }));
+                  if (navigator.share) return void (await navigator.share({ title: "ClikMe", text: P.partage, url: l }));
                 } catch (e) {
                   if ((e as Error)?.name === "AbortError") return;
                 }
-                await navigator.clipboard?.writeText(`${P.partage} ${lien}`).catch(() => undefined);
+                await navigator.clipboard?.writeText(`${P.partage} ${l}`).catch(() => undefined);
                 setCopie(true);
               }}
               data-ou-reseaux
@@ -410,20 +440,15 @@ export function CommenterUnMoment({ video: depart }: { video: string | null }) {
                 <small>{P.ouReseauxSous}</small>
               </span>
             </button>
-            <button
-              type="button"
-              className={`cmt-ou-choix${lien ? "" : " attend"}`}
-              disabled={!lien}
-              onClick={() => lien && void navigator.clipboard?.writeText(lien).then(() => setCopie(true), () => undefined)}
-              data-ou-copier
-            >
+            <button type="button" className="cmt-ou-choix" onClick={() => lienQuiPart && void navigator.clipboard?.writeText(lienQuiPart).then(() => setCopie(true), () => undefined)} data-ou-copier>
               <i aria-hidden="true">🔗</i>
               <span>
                 <b>{copie ? P.copie : P.ouCopier}</b>
-                {lien === null && <small>…</small>}
               </span>
             </button>
-            {lien === "" && <p className="cmt-note">Le lien n’a pas pu se préparer : ton commentaire est bien dans le fil.</p>}
+            <Link className="cmt-second" href={`/collection?salle=${encodeURIComponent(id ?? "")}`} data-ou-voir>
+              {P.ouVoir}
+            </Link>
             <Link className="cmt-principal" href="/collection" data-ou-fini>
               {P.ouFini}
             </Link>
@@ -457,6 +482,8 @@ const STYLES_COMMENTER = `
 .cmt-liste b{display:block;font-size:14px;line-height:1.25}
 .cmt-liste small{opacity:.7;font-size:12px}
 .cmt-video{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}
+/* (pendant qu'on commente, la vidéo reste en haut de l'écran : son lecteur reste allumé, l'aperçu se voit) */
+.cmt[data-commenter="comment"] .cmt-video{position:sticky;top:0;z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.5)}
 .cmt-vignette{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cmt-titre{margin:6px 2px 0;font-size:13px;font-weight:700;opacity:.85}
 .cmt-frise{position:relative;height:34px;margin:4px 9px 0}
@@ -467,7 +494,7 @@ const STYLES_COMMENTER = `
 .cmt-pause{margin-left:auto;border:0;border-radius:999px;background:#2c1f15;color:#fff;padding:6px 12px;font:inherit;cursor:pointer}
 .cmt-principal{display:block;width:100%;margin-top:10px;padding:14px;border:0;border-radius:16px;background:#FF2E9A;color:#fff;font:inherit;font-weight:900;font-size:16px;text-align:center;text-decoration:none;cursor:pointer}
 .cmt-principal:disabled,.cmt-second:disabled{opacity:.45;cursor:default}
-.cmt-second{display:block;width:100%;margin-top:14px;padding:12px;border:2px solid #FFC23D;border-radius:16px;background:none;color:#FFC23D;font:inherit;font-weight:900;cursor:pointer}
+.cmt-second{display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;margin-top:14px;padding:12px;border:2px solid #FFC23D;border-radius:16px;background:none;color:#FFC23D;font:inherit;font-weight:900;cursor:pointer}
 .cmt-lien{display:block;margin:14px auto 0;border:0;background:none;color:#FFC23D;font:inherit;font-weight:800;cursor:pointer}
 .cmt-sortes,.cmt-rayons{display:flex;gap:6px;flex-wrap:wrap}
 .cmt-sortes button,.cmt-rayons button{border:0;border-radius:999px;padding:9px 14px;background:#2c1f15;color:#FFF4E6;font:inherit;font-weight:800;cursor:pointer}
@@ -501,7 +528,6 @@ const STYLES_COMMENTER = `
 .cmt-ou-choix small{font-size:12px;opacity:.75}
 .cmt-ou-choix.fait{background:#16301f;border-color:#2f7a4b}
 .cmt-ou-choix.fait i{color:#5be3a0;font-weight:900}
-.cmt-ou-choix.attend{opacity:.5;pointer-events:none}
 @keyframes cmt-fond{from{opacity:0}to{opacity:1}}
 @keyframes cmt-monte{from{transform:translateY(40%)}to{transform:none}}
 `;
