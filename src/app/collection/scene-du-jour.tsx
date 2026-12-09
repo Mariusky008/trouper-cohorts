@@ -24,6 +24,10 @@ const ROUTE = "/api/direct/scene";
 const RELIRE_MS = 30_000;
 /** Envoyé par le rituel quand l'humeur du jour est posée (la scène vient de naître). */
 export const EVENEMENT_SCENE_POSEE = "clikme-scene-posee";
+// (sa scène part souvent avant que l'onglet ne soit monté — la feuille du matin y mène ensuite : on retient l'instant)
+let posteeA = 0;
+if (typeof window !== "undefined") window.addEventListener(EVENEMENT_SCENE_POSEE, () => (posteeA = Date.now()));
+const vientDePartir = () => Date.now() - posteeA < 60_000;
 
 async function lireScenes(): Promise<ScenesDuJour | null> {
   try {
@@ -555,7 +559,7 @@ export function OngletFigurines({ onVideos }: { onVideos: (id?: string) => void 
   const [etat, setEtat] = useState<ScenesDuJour | null>(null);
   const [panne, setPanne] = useState(false);
   // (🎭 sa scène vient de partir, ici même : « ✓ Envoyée », le décor et l'envie déjà ouverts — l'étape 2 de la maquette)
-  const [juste, setJuste] = useState(false);
+  const [juste, setJuste] = useState(vientDePartir);
   const lu = useRef(0);
   const lire = useCallback(async () => {
     lu.current = Date.now();
