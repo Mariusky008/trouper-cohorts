@@ -9,8 +9,8 @@
 // têtes ; « Envoyer à Zoé » : « Envoi… 0 % », puis « Vérification… » ; la vignette dans le fil (▶, « 0:02 »), sa figurine la
 // montre dans un petit cadre (sans son), la légende dans la bulle, « 🗑️ Effacer » sous elle. Chez Zoé, elle arrive toute
 // seule ; un toucher la lit en grand, AVEC LE SON (rien pour l'enregistrer) ; elle la fait glisser vers le bas : fermée, et
-// la figurine de Léa la montre. CE QUI NE PART PAS : 31 secondes (« 31 s : 30 secondes au plus », AVANT l'envoi : rien
-// n'est déposé) ; plus de 25 Mo ; un format qu'on ne prend pas ; une vidéo que le téléphone ne sait pas lire ; une image
+// la figurine de Léa la montre. CE QUI NE PART PAS : 61 secondes (« 61 s : 60 secondes au plus », AVANT l'envoi : rien
+// n'est déposé) ; plus de 30 Mo ; un format qu'on ne prend pas ; une vidéo que le téléphone ne sait pas lire ; une image
 // que la modération refuse (« Cette vidéo ne peut pas partir. ») ; la modération en panne (« Réessayer », sans la
 // redéposer). Léa efface sa vidéo. La ligne de Léa chez Zoé : « T'a envoyé : 🎬 … ». Rien ne déborde, jamais le mot
 // interdit, aucune erreur dans la page.
@@ -119,7 +119,7 @@ const CONCERT = await enregistrer(640, 360, 2000, 300);
 // refuse 321, ne répond pas pour 322)
 const REFUSEE = await enregistrer(642, 1280, 900, 0);
 const PANNE = await enregistrer(644, 1280, 900, 120);
-const LONGUE = avecDuree(await enregistrer(160, 90, 600, 200), 31);
+const LONGUE = avecDuree(await enregistrer(160, 90, 600, 200), 61);
 const ENCORE = avecDuree(await enregistrer(480, 270, 1200, 30), 1.2);
 await atelier.context().close();
 ok(CONCERT.length > 1000 && REFUSEE.length > 1000 && LONGUE.length > 500, `les vidéos d'essai, enregistrées par le navigateur (${Math.round(CONCERT.length / 1024)} Ko, ${Math.round(REFUSEE.length / 1024)} Ko…)`);
@@ -218,13 +218,13 @@ ok((await compte(zoe, ".pr-plein .pr-fil li.vd-li .pr-effacer")) === 0, "rien à
 // ═══ CE QUI NE PART PAS, AVANT L'ENVOI (rien n'est déposé) ═══
 const avant = envois.length;
 await choisirVideo(lea, "longue.webm", LONGUE);
-ok(await impossible(lea, "31 s : 30 secondes au plus"), "31 secondes : « 31 s : 30 secondes au plus », avant l'envoi");
+ok(await impossible(lea, "61 s : 60 secondes au plus"), "61 secondes : « 61 s : 60 secondes au plus », avant l'envoi");
 ok((await texte(lea, ".pr-feuille-video .pr-bouton.grand")) === "Choisir une autre vidéo" && (await compte(lea, ".pr-feuille-video .ph-legende")) === 0, "« Choisir une autre vidéo »");
 await lea.screenshot({ path: `${D}/videos-4-trop-longue.png` });
 await lea.locator(".pr-feuille-video .pr-bouton.grand").click();
 await attendre(lea, () => !document.querySelector(".pr-feuille-video.ouverte"));
-await choisirVideo(lea, "lourde.mp4", Buffer.alloc(25 * 1024 * 1024 + 10), "video/mp4");
-ok(await impossible(lea, "Cette vidéo est trop lourde : 25 Mo au plus."), "plus de 25 Mo : « Cette vidéo est trop lourde : 25 Mo au plus. »");
+await choisirVideo(lea, "lourde.mp4", Buffer.alloc(30 * 1024 * 1024 + 10), "video/mp4");
+ok(await impossible(lea, "Cette vidéo est trop lourde : 30 Mo au plus."), "plus de 30 Mo : « Cette vidéo est trop lourde : 30 Mo au plus. »");
 await lea.locator(".pr-feuille-video .pr-bouton.grand").click();
 await attendre(lea, () => !document.querySelector(".pr-feuille-video.ouverte"));
 await choisirVideo(lea, "film.avi", Buffer.from("RIFF....AVI "), "video/x-msvideo");

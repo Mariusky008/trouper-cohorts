@@ -137,7 +137,7 @@ ok(proche(V.dureeDuMp4(mp4Essai(12.3)), 12.3) && proche(V.dureeDuMp4(mp4Essai(45
 ok(V.dureeDuMp4(Buffer.from("ceci n'est pas une vidéo, juste du texte")) === null && V.dureeDuMp4(webmEssai(10)) === null && V.dureeDuMp4(Buffer.alloc(3)) === null, "pas un MP4 : pas de durée");
 ok(proche(V.dureeDuWebm(webmEssai(18)), 18) && V.dureeDuWebm(webmEssai(null)) === null && V.dureeDuWebm(mp4Essai(10)) === null, "la durée d'un WebM : Segment/Info/Duration ; un WebM qui ne la dit pas (le navigateur) : rien");
 ok(V.extVideo("video/mp4") === "mp4" && V.extVideo("video/quicktime") === "mov" && V.extVideo("video/webm;codecs=vp9") === "webm" && V.extVideo("video/avi") === null && V.extVideo(undefined) === null, "les formats : MP4, MOV, WebM — pas les autres");
-ok(V.phraseTropLongue(45.2) === "45 s : 30 secondes au plus" && V.tropLongue(30.4) === false && V.tropLongue(30.6) === true, "trop longue : « 45 s : 30 secondes au plus » (une demi-seconde de tolérance)");
+ok(V.phraseTropLongue(75.2) === "75 s : 60 secondes au plus" && V.tropLongue(60.4) === false && V.tropLongue(60.6) === true, "trop longue : « 75 s : 60 secondes au plus » (une demi-seconde de tolérance)");
 // 📍 (lot M3, l'écran) la position effacée dans le téléphone, octet pour octet
 const avecPos = mp4Essai(8, { position: true });
 const sansPos = V.sansPosition(avecPos);
@@ -149,7 +149,7 @@ ok(
 ok(V.sansPosition(mp4Essai(8)) === null && V.sansPosition(webmEssai(8)) === null && V.sansPosition(Buffer.from("du texte, pas une vidéo")) === null, "rien à effacer (sans position, un WebM, pas une vidéo) : rien");
 const nv = V.notifVideo("Léa", "");
 ok(nv.titre === "🎬 Léa t’a envoyé une vidéo" && nv.corps === "Viens voir 👀" && V.ligneVideo("") === "🎬 Une vidéo" && V.ligneVideo(" Le concert ") === "🎬 Le concert", "la notification « 🎬 Léa t'a envoyé une vidéo », la ligne « 🎬 La légende »");
-ok(T.texteLuDuMessage({ genre: "video", legende: "Le concert" }) === "Le concert" && V.VIDEO.max === 25 * 1024 * 1024 && V.VIDEO.parJour === 10 && V.VIDEO.duree === 30, "les figurines lisent la légende d'une vidéo ; les limites : 25 Mo, 10 par jour, 30 secondes");
+ok(T.texteLuDuMessage({ genre: "video", legende: "Le concert" }) === "Le concert" && V.VIDEO.max === 30 * 1024 * 1024 && V.VIDEO.parJour === 10 && V.VIDEO.duree === 60, "les figurines lisent la légende d'une vidéo ; les limites : 30 Mo, 10 par jour, une minute");
 const phrases = [...Object.values(E.PHRASES_ECRIT), n1.titre, n2.titre, E.phraseDepart("site.fr"), ...Object.values(P.PHRASES_PHOTO), np.titre, ...Object.values(V.PHRASES_VIDEO), nv.titre, V.phraseTropLongue(45)];
 ok(phrases.every((x) => !GENRE.test(x) && !/exemple/i.test(x) && !motInterdit(x)), `les phrases : sans accord, sans le mot interdit (${phrases.filter((x) => GENRE.test(x) || /exemple/i.test(x)).join(" | ") || "toutes"})`);
 ok(E.ECRIT.max === 1000 && E.ECRIT.parJour === 300 && E.ECRIT.bulle === 140 && E.APERCU.delai === 5000 && E.APERCU.page === 1024 * 1024 && E.APERCU.largeur === 600, "les limites du cahier : 1 000 signes, 300 par jour, la bulle à 140, l'aperçu en 5 s et 1 Mo, l'image à 600 pixels");

@@ -142,8 +142,8 @@ photo qu'on n'a pas pu contrôler.
 
 ## 6. Lot M3 — les vidéos
 
-- **« ＋ » → 🎬 Vidéo** : **30 secondes au plus**, 25 Mo au plus. Une vidéo plus longue est refusée avant l'envoi,
-  avec sa durée (« 45 s : 30 secondes au plus »).
+- **« ＋ » → 🎬 Vidéo** : **une minute au plus**, 30 Mo au plus (30 s et 25 Mo jusqu'au 9 décembre 2026 : passé à une minute comme les vidéos de figurines). Une vidéo plus longue est refusée avant l'envoi,
+  avec sa durée (« 75 s : 60 secondes au plus »).
 - **La vignette est faite dans le téléphone** (une image de la vidéo). La vidéo part au seau par une adresse signée.
 - **La modération** : trois images tirées de la vidéo (au début, au milieu, à la fin) passent au service de
   modération, comme une photo ; puis « Signaler ». Le son n'est pas contrôlé, c'est une limite à connaître.
@@ -203,7 +203,7 @@ ClikMe ; si elles disparaissent, il faudra remettre la voix en avant.
 | Notification, vidéo | « 🎬 Léa t'a envoyé une vidéo » |
 | Lien inconnu | « Tu quittes ClikMe pour <site> » |
 | Photo refusée | « Cette photo ne peut pas partir. » |
-| Vidéo trop longue | « 45 s : 30 secondes au plus » |
+| Vidéo trop longue | « 75 s : 60 secondes au plus » |
 | Vidéo refusée | « Cette vidéo ne peut pas partir. » (lot M3) |
 | Vidéo que le téléphone ne lit pas | « Ce téléphone n'arrive pas à lire cette vidéo. » (ajoutée avec l'écran de M3) |
 | Ranger un lien | « 🎵 Le ranger dans mon univers ? » |

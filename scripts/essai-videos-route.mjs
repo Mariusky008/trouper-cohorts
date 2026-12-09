@@ -8,7 +8,7 @@
 // 480 pixels au plus). Chez Sam : la vidéo dans le fil (« nouveau », ses adresses signées, sa durée), sa ligne de « Chez
 // moi » (« 🎬 La légende »), la notification « 🎬 Léa t'a envoyé une vidéo ». UN MOV de 20 s (en-tête en version 1) ;
 // un WebM qui dit sa durée ; un WebM du navigateur, qui ne la dit pas (la durée lue par le téléphone). CE QUI EST REFUSÉ :
-// 45 s (« 45 s : 30 secondes au plus », l'en-tête après les données) ; plus de 25 Mo ; un fichier qui n'est pas une
+// 75 s (« 75 s : 60 secondes au plus », l'en-tête après les données) ; plus de 30 Mo ; un fichier qui n'est pas une
 // vidéo ; deux images au lieu de trois, ou une qui n'en est pas une ; une image que la modération refuse (la vidéo est
 // effacée) ; la modération en panne (gardée, pour réessayer) ; la vidéo de Léa envoyée par Sam ; une légende trop longue
 // ou avec un mot interdit ; au-delà de dix par jour. EFFACER : la sienne, avec sa vignette. SIGNALER, et l'équipe la voit
@@ -163,12 +163,12 @@ const webmMuet = await deposerVideo(LEA, SAM, webmEssai(null), "video/webm");
 ok((await envoyer(LEA, SAM, webmMuet.d.id, { type: "video/webm" })).statut === 400, "… mais sans aucune durée : refusé");
 
 // ═══ CE QUI EST REFUSÉ ═══
-const longue = await deposerVideo(LEA, SAM, mp4Essai(45, { aLaFin: true }));
+const longue = await deposerVideo(LEA, SAM, mp4Essai(75, { aLaFin: true }));
 const r1 = await envoyer(LEA, SAM, longue.d.id);
-ok(r1.statut === 413 && r1.error === "45 s : 30 secondes au plus" && !(await lireOctets(longue.d.chemin)), "45 s (l'en-tête après les données) : « 45 s : 30 secondes au plus », effacée");
-const lourde = await deposerVideo(LEA, SAM, mp4Essai(10, { poids: 25 * 1024 * 1024 + 100 }));
+ok(r1.statut === 413 && r1.error === "75 s : 60 secondes au plus" && !(await lireOctets(longue.d.chemin)), "75 s (l'en-tête après les données) : « 75 s : 60 secondes au plus », effacée");
+const lourde = await deposerVideo(LEA, SAM, mp4Essai(10, { poids: 30 * 1024 * 1024 + 100 }));
 const r2 = await envoyer(LEA, SAM, lourde.d.id);
-ok(r2.statut === 413 && r2.error === "Cette vidéo est trop lourde : 25 Mo au plus." && !(await lireOctets(lourde.d.chemin)), "plus de 25 Mo : refusée, effacée");
+ok(r2.statut === 413 && r2.error === "Cette vidéo est trop lourde : 30 Mo au plus." && !(await lireOctets(lourde.d.chemin)), "plus de 30 Mo : refusée, effacée");
 const texteSeul = await deposerVideo(LEA, SAM, Buffer.from("ceci n'est pas une vidéo, seulement des mots"));
 const r3 = await envoyer(LEA, SAM, texteSeul.d.id);
 ok(r3.statut === 400 && r3.error === "Ce fichier n’est pas une vidéo." && !(await lireOctets(texteSeul.d.chemin)), "un fichier qui n'est pas une vidéo : refusé, effacé");

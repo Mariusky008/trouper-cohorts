@@ -5,7 +5,7 @@
  * serveur : `lib/direct/video-serveur.ts`, les règles : `lib/direct/video.ts`).
  *
  *   · « ＋ » → 🎬 UNE VIDÉO : la pellicule du téléphone, ou la caméra. LA FEUILLE (`FeuilleVideo`) : le téléphone la LIT
- *     (`videoPourEnvoi`) — sa durée (30 secondes au plus : « 45 s : 30 secondes au plus », AVANT l'envoi), TROIS IMAGES
+ *     (`videoPourEnvoi`) — sa durée (une minute au plus : « 75 s : 60 secondes au plus », AVANT l'envoi), TROIS IMAGES
  *     tirées au début, au milieu et à la fin (la modération les contrôle ; celle du milieu devient sa vignette) — et
  *     EFFACE L'ENDROIT où elle a été tournée (`sansPosition`). Une légende si on veut (200 signes), trois petites têtes,
  *     « Envoyer » : elle part tout droit au seau (une adresse signée), ce qui est parti en pourcentage ; puis le serveur
@@ -80,7 +80,7 @@ function imageDe(v: HTMLVideoElement): string | null {
 export type VideoLue = { blob: Blob; type: string; duree: number; l: number; h: number; images: string[]; apercu: string };
 
 /**
- * 🎬 LA VIDÉO LUE PAR LE TÉLÉPHONE, AVANT L'ENVOI : son format, son poids, sa durée (30 secondes au plus), ses trois
+ * 🎬 LA VIDÉO LUE PAR LE TÉLÉPHONE, AVANT L'ENVOI : son format, son poids, sa durée (une minute au plus), ses trois
  * images (au début, au milieu, à la fin), et la vidéo à déposer — sans l'endroit où elle a été tournée. `apercu` : son
  * adresse locale, pour la revoir dans la feuille (à rendre avec `URL.revokeObjectURL`). `{ erreur }` : elle ne peut pas
  * partir (et pourquoi).
@@ -143,7 +143,7 @@ export async function videoPourEnvoi(fichier: File, limites: { duree: number; ma
 }
 
 /**
- * 📤 LE DÉPÔT, AVEC CE QUI EST PARTI (une vidéo peut peser 25 Mo) : comme `uploadToSignedUrl` de Supabase (le même
+ * 📤 LE DÉPÔT, AVEC CE QUI EST PARTI (une vidéo peut peser 30 Mo) : comme `uploadToSignedUrl` de Supabase (le même
  * formulaire, à la même adresse signée), mais en disant où il en est.
  */
 export function deposerAvecProgres(seau: string, chemin: string, jeton: string, blob: Blob, onPart: (part: number) => void): Promise<boolean> {
