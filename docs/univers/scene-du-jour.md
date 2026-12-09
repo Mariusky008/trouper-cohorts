@@ -44,7 +44,8 @@ dans la journée ; à 21 h, la scène se ferme en un clip de ta journée.**
 - **Le clip de 21 h** : 10 s à la verticale, fabriqué dans le téléphone (canvas et MediaRecorder, comme la vidéo des grands
   moments), avec une musique faite par le téléphone et la fin « Ma journée sur ClikMe ». Il part en story ou sur WhatsApp.
 - **Sans ClikMe.** Le lien WhatsApp joue la scène sans compte. On y entre d'un geste avec une figurine de départ ; le
-  selfie n'est jamais obligatoire.
+  selfie n'est jamais obligatoire. La figurine de départ est dessinée (`public/collection/figurine-de-depart.svg`) : ni le visage de
+  quelqu'un, ni un genre.
 - **Recommandations retenues, modifiables plus tard.** Le clip est à 21 h. La figurine de départ est une figurine ClikMe
   neutre.
 - **Retirés par le propriétaire.** « Ta figurine ose pour toi » et « Tu l'as fait ? » sont jugés trop complexes : ne pas les
@@ -70,7 +71,7 @@ dans la journée ; à 21 h, la scène se ferme en un clip de ta journée.**
 | Lot | Ce qu'il fait | État |
 | --- | --- | --- |
 | SC1 | La scène naît de l'humeur (un toucher) et part chez les amis ; 5e onglet « 🎭 Figurines » avec ta scène et celles des amis ; entrer d'un geste ; la notification tout de suite ; « Seulement… » après coup. Essai : `scripts/navigateur/scene-du-jour.mjs` | fait le 9 décembre |
-| SC2 | L'invitation WhatsApp sans compte : `/scene/<id>`, l'aperçu, entrer d'un geste avec une figurine de départ | à faire |
-| SC3 | 21 h : le clip de 10 s fait dans le téléphone (pas de clip si personne n'est entré) | à faire |
+| SC2 | L'invitation WhatsApp sans compte : « ↗ Envoyer à quelqu'un sans ClikMe » sous sa scène, `clikme.fr/scene/<id>` (le lien du jour, `scenes-liens/<id>.json`), l'aperçu WhatsApp, entrer d'un geste avec la figurine de départ et un prénom facultatif (cookie `clikme_scene_invite`) ; pas de lien chez les 15-17 ans ; prévenu une seule fois par personne | fait le 9 décembre |
+| SC3 | 21 h : sous sa scène, « 🌙 Ta journée est prête », « ▶ Voir mon clip » : 10 s à la verticale fabriqués dans le téléphone (`app/collection/clip-du-soir.ts` : canevas, musique Web Audio, fin « Ma journée sur ClikMe »), puis « 📤 Story ou WhatsApp » et « 📌 Garder ». Personne n'est entré : pas de clip, aucun message. L'heure se change sans déployer : `CLIKME_SCENE_HEURE` (les phrases disent « 21 h ») | fait le 9 décembre |
 | SC4 | Dans l'onglet : les vidéos ＋ Créer des gens connus, puis de la maison (l'onglet de Découvrir y part) | à faire |
 | SC5 | Le studio ＋ Créer dans la scène, les décors (🎲, là où je suis), les envies | à faire |

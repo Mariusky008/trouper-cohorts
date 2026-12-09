@@ -4,24 +4,36 @@
  * LE SEAU (privé, `figurines-clients`) :
  *   · `<habitant>/scene/<jour>.json` = { jour, humeur, pour, le } : sa scène du jour (elle naît avec son humeur) ;
  *   · `<habitant>/scene/<jour>/entrees/<ami>.json` = { geste, le } : un ami y est entré (un fichier par ami : deux amis
- *     qui entrent en même temps ne s'écrasent pas ; un ami qui rentre change son geste).
+ *     qui entrent en même temps ne s'écrasent pas ; un ami qui rentre change son geste) ;
+ *   · 🔗 (lot SC2) `scenes-liens/<id>.json` = { h, jour } : le lien WhatsApp de sa scène (un par jour, gardé dans sa
+ *     fiche, `lien`) ; `<habitant>/scene/<jour>/invites/<jeton>.json` = { geste, le, prenom } : un invité sans compte
+ *     entré par ce lien (son jeton : le cookie `clikme_scene_invite` de son téléphone).
  *
  * Rien ne tourne seul : pas de cron, 21 h se lit à l'heure de la demande. Une scène ne se voit qu'entre amis des deux
  * côtés (ceux qui se sont ajoutés tous les deux, comme une conversation).
  *
  * FICHIER SERVEUR.
  */
+import { randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis } from "@/lib/jour-paris";
 import type { Habitant } from "./habitant";
 import { ecrireJson, lireJson, prochesDe, SEAU_FIGURINES } from "./ma-figurine-serveur";
 import { figurineVue, hDeCle, imageDeSonHumeur, poserProfil } from "./talkie-serveur";
 import { prevenirUneFoisParJour, prevenirUnHabitantAppli } from "./appli-collection-serveur";
+import { sesDixHuitAns } from "./majorite-serveur";
+import { motInterdit } from "./mots-interdits";
 import { humeurDe, humeurValide } from "./rituel";
 import type { Sentiment } from "./ma-figurine";
 import {
+  FIGURINE_DE_DEPART,
+  PHRASES_SCENE,
   SCENE,
-  apresLeClip,
+  apresLeClip as apresLHeure,
+  idLienValide,
+  notifInvite,
+  prenomInviteLu,
+  type SceneDuLien,
   entreesRangees,
   gesteDe,
   gesteValide,
@@ -41,10 +53,19 @@ import {
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 
-type FicheScene = { jour: string; humeur: Sentiment; pour: PourScene; le: string };
+type FicheScene = { jour: string; humeur: Sentiment; pour: PourScene; le: string; lien?: string };
 export const cheminScene = (h: string, jour: string) => `${h}/scene/${jour}.json`;
 const dossierEntrees = (h: string, jour: string) => `${h}/scene/${jour}/entrees`;
 const cheminEntree = (h: string, jour: string, ami: string) => `${dossierEntrees(h, jour)}/${ami}.json`;
+/**
+ * L'heure du clip : 21 h, sauf `CLIKME_SCENE_HEURE` sur Vercel (de 0 à 23 : changer l'heure sans déployer, et les essais,
+ * qui la mettent à 0 pour voir le soir à toute heure). Les phrases disent « 21 h » : à changer avec elle.
+ */
+function heureDuClip(): number {
+  const h = Number(process.env.CLIKME_SCENE_HEURE);
+  return Number.isInteger(h) && h >= 0 && h <= 23 && String(process.env.CLIKME_SCENE_HEURE).trim() !== "" ? h : SCENE.heureClip;
+}
+const apresLeClip = () => apresLHeure(new Date(), heureDuClip());
 /** L'adresse de l'onglet, pour les notifications. */
 const ADRESSE_ONGLET = "/collection#figurines";
 
@@ -53,7 +74,8 @@ async function lireScene(supabase: Supabase, h: string, jour: string): Promise<F
   const f = await lireJson<FicheScene>(supabase, cheminScene(h, jour));
   const humeur = humeurValide(f.humeur);
   if (f.jour !== jour || !humeur) return null;
-  return { jour, humeur, pour: pourLu(f.pour), le: s(f.le) || new Date().toISOString() };
+  const lien = idLienValide(f.lien);
+  return { jour, humeur, pour: pourLu(f.pour), le: s(f.le) || new Date().toISOString(), ...(lien ? { lien } : {}) };
 }
 
 /** Ses amis des deux côtés (ils se sont ajoutés tous les deux). */
@@ -89,9 +111,41 @@ async function entreesDe(supabase: Supabase, h: string, jour: string): Promise<{
   return l.filter((x): x is { de: string; geste: CleGesteScene; le: string } => Boolean(x));
 }
 
+const dossierInvites = (h: string, jour: string) => `${h}/scene/${jour}/invites`;
+const JETON = /^[0-9a-f]{32}$/;
+export const jetonInviteValide = (x: unknown): string | null => (typeof x === "string" && JETON.test(x) ? x : null);
+export const nouveauJetonInvite = () => randomBytes(16).toString("hex");
+type Invite = { jeton: string; geste: CleGesteScene; le: string; prenom: string };
+/** 🔗 Les invités sans compte entrés par le lien. */
+async function invitesDe(supabase: Supabase, h: string, jour: string): Promise<Invite[]> {
+  const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossierInvites(h, jour), { limit: 100 });
+  const jetons = ((Array.isArray(data) ? data : []) as { name?: string }[]).map((f) => /^([0-9a-f]{32})\.json$/.exec(s(f.name))?.[1] ?? "").filter(Boolean);
+  const l = await Promise.all(
+    jetons.slice(0, SCENE.invitesMax).map(async (jeton) => {
+      const f = await lireJson<{ geste?: string; le?: string; prenom?: string }>(supabase, `${dossierInvites(h, jour)}/${jeton}.json`);
+      const geste = gesteValide(f.geste);
+      return geste ? { jeton, geste, le: s(f.le), prenom: prenomInviteLu(f.prenom) } : null;
+    }),
+  );
+  return l.filter((x): x is Invite => Boolean(x));
+}
+const entreeInvite = (i: Invite, moi = false): EntreeVue => ({
+  de: { cle: `invite-${i.jeton.slice(0, 10)}`, prenom: i.prenom || PHRASES_SCENE.invite, image: FIGURINE_DE_DEPART },
+  geste: i.geste,
+  le: i.le,
+  invite: true,
+  ...(moi ? { moi: true as const } : {}),
+});
+
 /** Une scène, telle que la page la montre. `moi` : celui qui regarde. */
 async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, amisDeLui: Set<string> | null, cache: Map<string, Promise<QuiScene | null>>): Promise<SceneVue | null> {
-  const [de, tete, brutes] = await Promise.all([quiEst(supabase, h, cache), imageDeSonHumeur(supabase, h, f.humeur).catch(() => ""), entreesDe(supabase, h, f.jour)]);
+  const [de, tete, brutes, invites] = await Promise.all([
+    quiEst(supabase, h, cache),
+    imageDeSonHumeur(supabase, h, f.humeur).catch(() => ""),
+    entreesDe(supabase, h, f.jour),
+    // (🔗 les invités du lien : seulement chez lui, qui a envoyé le lien)
+    h === moi ? invitesDe(supabase, h, f.jour).catch(() => []) : Promise.resolve([]),
+  ]);
   if (!de) return null;
   // (seuls ses amis d'aujourd'hui comptent : un ancien ami retiré n'est plus dans la scène)
   const gardees = amisDeLui ? brutes.filter((e) => amisDeLui.has(e.de)) : brutes;
@@ -112,7 +166,7 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     le: f.le,
     ...(f.pour !== "amis" ? { prive: true as const } : {}),
     ...(seulement.length ? { seulement } : {}),
-    entrees: entreesRangees(entrees),
+    entrees: entreesRangees([...entrees, ...invites.map((i) => entreeInvite(i))]),
     ...(lui ? { moi: true as const } : {}),
   };
 }
@@ -177,12 +231,14 @@ export async function entrerDansLaScene(supabase: Supabase, moi: Habitant, cle: 
   if (!moiFig) return { error: "Crée d’abord ta figurine.", statut: 403 };
   if (!amis.includes(moi.id)) return { error: "Vous pourrez entrer dans vos scènes quand vous vous serez ajoutés tous les deux.", statut: 403 };
   if (!f || !voitLaScene(f.pour, moi.id)) return { error: "Cette scène n’existe plus.", statut: 404 };
+  // (il change de geste : son ami n'est pas prévenu une deuxième fois)
+  const deja = Boolean(gesteValide((await lireJson<{ geste?: string }>(supabase, cheminEntree(h, jour, moi.id))).geste));
   if (!(await ecrireJson(supabase, cheminEntree(h, jour, moi.id), { geste: g, le: new Date().toISOString() }))) return { error: "Ton geste n’est pas parti. Réessaie.", statut: 502 };
   const scene = await vue(supabase, h, f, moi.id, new Set(amis), cacheQui());
   const n = notifEntree(moiFig.prenom || "Ton ami", gesteDe(g)?.e ?? "");
   return {
     ...(scene ? { scene } : {}),
-    prevenir: () => prevenirUnHabitantAppli(supabase, h, { ...n, url: ADRESSE_ONGLET, tag: `scene-entree-${jour}-${moi.id.slice(0, 8)}` }, "proches"),
+    ...(deja ? {} : { prevenir: () => prevenirUnHabitantAppli(supabase, h, { ...n, url: ADRESSE_ONGLET, tag: `scene-entree-${jour}-${moi.id.slice(0, 8)}` }, "proches") }),
   };
 }
 
@@ -207,4 +263,99 @@ export async function amisPourSeulement(supabase: Supabase, moi: Habitant): Prom
   const cache = cacheQui();
   const l = await Promise.all((await amisDe(supabase, moi.id)).map((a) => quiEst(supabase, a, cache)));
   return l.filter((q): q is QuiScene => Boolean(q)).sort((a, b) => a.prenom.localeCompare(b.prenom, "fr"));
+}
+
+// ─── 🔗 LE LIEN WHATSAPP, SANS COMPTE (lot SC2) ───────────────────────────────────────────────────────────────────
+const cheminLien = (id: string) => `scenes-liens/${id}.json`;
+const nouvelId = () => {
+  const a = "abcdefghijklmnopqrstuvwxyz0123456789";
+  return [...randomBytes(12)].map((x) => a[x % a.length]).join("");
+};
+
+/** 🔗 Le lien de sa scène d'aujourd'hui (le même toute la journée). Pas chez les 15-17 ans : entre proches seulement. */
+export async function lienDeMaScene(supabase: Supabase, moi: Habitant): Promise<{ id?: string; error?: string; statut?: number }> {
+  const jour = jourParis();
+  const [f, adulte] = await Promise.all([lireScene(supabase, moi.id, jour), sesDixHuitAns(supabase, moi.id).catch(() => null)]);
+  if (adulte === false) return { error: PHRASES_SCENE.lienMineur, statut: 403 };
+  if (!f) return { error: "Choisis d’abord ton humeur du jour.", statut: 400 };
+  if (f.lien) return { id: f.lien };
+  const id = nouvelId();
+  if (!(await ecrireJson(supabase, cheminLien(id), { h: moi.id, jour }))) return { error: "Le lien n’est pas prêt. Réessaie.", statut: 502 };
+  await ecrireJson(supabase, cheminScene(moi.id, jour), { ...f, lien: id });
+  return { id };
+}
+
+/** Le lien, lu : à qui il est, et sa scène (celle de ce jour-là seulement). */
+async function lireLien(supabase: Supabase, id: unknown): Promise<{ h: string; jour: string; f: FicheScene | null } | null> {
+  const i = idLienValide(id);
+  if (!i) return null;
+  const l = await lireJson<{ h?: string; jour?: string }>(supabase, cheminLien(i));
+  const h = s(l.h);
+  const jour = s(l.jour);
+  if (!/^[0-9a-f-]{36}$/.test(h) || !/^\d{4}-\d{2}-\d{2}$/.test(jour)) return null;
+  const f = jour === jourParis() ? await lireScene(supabase, h, jour) : null;
+  return { h, jour, f: f && f.lien === i ? f : null };
+}
+
+/** 🔗 Ce que voit celui qui ouvre le lien, sans compte. `jeton` : le sien, s'il est déjà entré. */
+export async function sceneDuLien(supabase: Supabase, id: unknown, jeton: string | null): Promise<SceneDuLien | null> {
+  const l = await lireLien(supabase, id);
+  if (!l) return null;
+  const fig = await figurineVue(supabase, l.h, false);
+  if (!fig) return null;
+  const de = { prenom: fig.prenom || "Ton ami", image: fig.neutre };
+  if (!l.f) return { de, humeur: "", tete: "", entrees: [], soir: false, fini: true, dedans: null };
+  const cache = cacheQui();
+  const [tete, brutes, invites, amis] = await Promise.all([imageDeSonHumeur(supabase, l.h, l.f.humeur).catch(() => ""), entreesDe(supabase, l.h, l.jour), invitesDe(supabase, l.h, l.jour), amisDe(supabase, l.h)]);
+  const amisSet = new Set(amis);
+  // (les amis entrés : seulement leur prénom et leur figurine ; jamais une clé de profil chez un inconnu)
+  const entreesAmis = (
+    await Promise.all(
+      brutes
+        .filter((e) => amisSet.has(e.de))
+        .map(async (e, i): Promise<EntreeVue | null> => {
+          const q = await quiEst(supabase, e.de, cache);
+          return q ? { de: { cle: `ami-${i}`, prenom: q.prenom, image: q.image }, geste: e.geste, le: e.le } : null;
+        }),
+    )
+  ).filter((e): e is EntreeVue => Boolean(e));
+  const mien = jeton ? invites.find((i) => i.jeton === jeton) : undefined;
+  return {
+    de,
+    humeur: l.f.humeur,
+    tete,
+    entrees: entreesRangees([...entreesAmis, ...invites.map((i) => entreeInvite(i, i.jeton === jeton))]),
+    soir: apresLeClip(),
+    fini: false,
+    dedans: mien?.geste ?? null,
+  };
+}
+
+/** 🔗 UN INVITÉ SANS COMPTE ENTRE PAR LE LIEN, d'un geste (avant 21 h). Celui qui a envoyé le lien est prévenu tout de suite. */
+export async function entrerParLeLien(
+  supabase: Supabase,
+  id: unknown,
+  jeton: string,
+  geste: unknown,
+  prenom: unknown,
+): Promise<{ scene?: SceneDuLien; error?: string; statut?: number; prevenir?: () => Promise<unknown> }> {
+  const g = gesteValide(geste);
+  if (!g) return { error: "Choisis un geste.", statut: 400 };
+  const p = prenomInviteLu(prenom);
+  if (p && motInterdit(p)) return { error: "Choisis un autre prénom.", statut: 400 };
+  const l = await lireLien(supabase, id);
+  if (!l) return { error: "Ce lien n’existe pas.", statut: 404 };
+  if (!l.f) return { error: "Cette scène s’est fermée.", statut: 410 };
+  if (apresLeClip()) return { error: "La journée est finie : la scène s’est fermée à 21 h.", statut: 409 };
+  const invites = await invitesDe(supabase, l.h, l.jour);
+  const deja = invites.some((i) => i.jeton === jeton);
+  if (!deja && invites.length >= SCENE.invitesMax) return { error: "Cette scène est pleine pour aujourd’hui.", statut: 409 };
+  if (!(await ecrireJson(supabase, `${dossierInvites(l.h, l.jour)}/${jeton}.json`, { geste: g, le: new Date().toISOString(), prenom: p }))) return { error: "Ton geste n’est pas parti. Réessaie.", statut: 502 };
+  const scene = await sceneDuLien(supabase, id, jeton);
+  const n = notifInvite(p, gesteDe(g)?.e ?? "");
+  return {
+    ...(scene ? { scene } : {}),
+    // (il change de geste : pas prévenu une deuxième fois)
+    ...(deja ? {} : { prevenir: () => prevenirUnHabitantAppli(supabase, l.h, { ...n, url: ADRESSE_ONGLET, tag: `scene-invite-${l.jour}-${jeton.slice(0, 8)}` }, "proches") }),
+  };
 }

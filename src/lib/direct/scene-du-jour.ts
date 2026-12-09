@@ -29,6 +29,10 @@ export const SCENE = {
   prevenirMax: 40,
   /** Au plus, tant d'amis lus pour l'onglet (les scènes d'aujourd'hui). */
   amisMax: 60,
+  /** 🔗 (lot SC2) Au plus, tant d'invités sans compte entrés par le lien WhatsApp, dans une scène. */
+  invitesMax: 12,
+  /** Le prénom qu'un invité sans compte peut donner (facultatif). */
+  prenomInviteMax: 20,
 } as const;
 
 /** Qui la voit : « amis » (par défaut), ou les identifiants choisis avec « Seulement… ». */
@@ -44,7 +48,8 @@ export const voitLaScene = (pour: PourScene, h: string) => pour === "amis" || po
 
 /** Une personne, telle que la page la montre : sa clé de profil, jamais son identifiant. */
 export type QuiScene = { cle: string; prenom: string; image: string };
-export type EntreeVue = { de: QuiScene; geste: CleGesteScene; le: string; moi?: true };
+/** `invite` : entré par le lien WhatsApp, sans compte (avec la figurine de départ). */
+export type EntreeVue = { de: QuiScene; geste: CleGesteScene; le: string; moi?: true; invite?: true };
 export type SceneVue = {
   de: QuiScene;
   humeur: string;
@@ -78,12 +83,26 @@ export function scenesRangees(l: readonly SceneVue[]): SceneVue[] {
   return [...l].sort((a, b) => Number(dedans(a)) - Number(dedans(b)) || Number(Boolean(b.prive)) - Number(Boolean(a.prive)) || b.le.localeCompare(a.le));
 }
 
+// ─── 🔗 LE LIEN WHATSAPP, SANS COMPTE (lot SC2) ───────────────────────────────────────────────────────────────────
+/** La figurine de départ : celle d'un invité qui n'a pas (encore) la sienne. Jamais un selfie obligatoire. */
+export const FIGURINE_DE_DEPART = "/collection/figurine-de-depart.svg";
+/** L'identifiant d'un lien : douze lettres et chiffres. */
+export const idLienValide = (x: unknown): string | null => (typeof x === "string" && /^[a-z0-9]{12}$/.test(x) ? x : null);
+export const adresseDuLien = (origine: string, id: string) => `${origine.replace(/\/+$/, "")}/scene/${id}`;
+/** Le prénom facultatif d'un invité : court, sans retour à la ligne ni balise. */
+export function prenomInviteLu(x: unknown): string {
+  const t = (typeof x === "string" ? x : "").replace(/[<>\n\r\t]/g, " ").replace(/\s+/g, " ").trim();
+  return t.slice(0, SCENE.prenomInviteMax).trim();
+}
+/** Ce que voit celui qui ouvre le lien (sans compte). */
+export type SceneDuLien = { de: { prenom: string; image: string }; humeur: string; tete: string; entrees: EntreeVue[]; soir: boolean; fini: boolean; dedans: CleGesteScene | null };
+
 /** L'heure de Paris (0-23) à cet instant. */
 export function heureDeParis(maintenant = new Date()): number {
   return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).format(maintenant));
 }
 /** Passé l'heure du clip : on n'entre plus dans les scènes du jour. */
-export const apresLeClip = (maintenant = new Date()) => heureDeParis(maintenant) >= SCENE.heureClip;
+export const apresLeClip = (maintenant = new Date(), heure: number = SCENE.heureClip) => heureDeParis(maintenant) >= heure;
 
 /** Les mots de la scène (jamais « exemple », jamais un chiffre inventé). */
 export const PHRASES_SCENE = {
@@ -106,6 +125,17 @@ export const PHRASES_SCENE = {
   aucunAmi: "Tes amis verront ta scène ici dès qu’ils t’auront ajouté. Invite-les depuis Messages.",
   amisVides: "Aucun ami n’a encore posé sa scène aujourd’hui.",
   apres21: "🌙 La journée est finie : les scènes de demain arrivent au réveil.",
+  envoyerWhatsApp: "↗ Envoyer à quelqu’un sans ClikMe",
+  messageLien: (prenom: string) => `${prenom} t’attend dans sa scène du jour 🎭 Entre dedans en un toucher, sans compte :`,
+  lienTitre: (prenom: string) => `${prenom} t’attend dans sa scène du jour`,
+  lienAide: "Touche un geste pour entrer. Ni compte, ni appli, ni selfie : une figurine de départ entre pour toi.",
+  lienPrenom: "Ton prénom (si tu veux)",
+  lienEntre: (prenom: string) => `Tu es dans la scène de ${prenom}, qui le voit tout de suite.`,
+  lienFigurine: "✨ Faire ma figurine (un selfie, si tu veux)",
+  lienDemain: "Demain matin, à toi de faire ta scène.",
+  lienFini: (prenom: string) => `La scène de ${prenom} s’est fermée. Il y en a une nouvelle chaque jour.`,
+  lienMineur: "Chez les 15-17 ans, la scène du jour reste entre proches.",
+  invite: "Un ami",
 } as const;
 
 /** « Sam », « Sam et Inès », « Sam, Inès et Hugo ». */
@@ -118,6 +148,11 @@ export function listePrenoms(l: readonly string[]): string {
 export const notifNouvelleScene = (prenom: string, emoji: string) => ({
   titre: `${emoji} ${prenom} a posé sa scène du jour`.trim(),
   corps: "Entre dans sa scène avant 21 h pour être dans son clip.",
+});
+/** La notification d'un invité sans compte, entré par le lien. */
+export const notifInvite = (prenom: string, gesteEmoji: string) => ({
+  titre: `${gesteEmoji} ${prenom || "Quelqu’un"} vient d’entrer dans ta scène`.trim(),
+  corps: "Par ton lien WhatsApp. Touche pour la rejouer.",
 });
 /** La notification d'un ami qui vient d'entrer, tout de suite. */
 export const notifEntree = (prenom: string, gesteEmoji: string) => ({

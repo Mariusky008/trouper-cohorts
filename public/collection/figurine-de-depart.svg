@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 170" width="360" height="510">
+  <!-- 🎭 La figurine de départ (la scène du jour, lot SC2) : celle d'un invité qui n'a pas encore la sienne. Ni visage de
+       quelqu'un, ni genre : une tête ronde, un sourire, son ressort. -->
+  <defs>
+    <linearGradient id="corps" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF5FAE"/><stop offset="1" stop-color="#E0207F"/></linearGradient>
+    <radialGradient id="tete" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#FFE3CC"/><stop offset="1" stop-color="#F3B98F"/></radialGradient>
+  </defs>
+  <ellipse cx="60" cy="163" rx="30" ry="5" fill="rgba(0,0,0,.3)"/>
+  <rect x="38" y="150" width="44" height="10" rx="5" fill="#5A2440"/>
+  <path d="M60 150v-4l-9-4 18-4-18-4 18-4-9-4v-4" fill="none" stroke="#C9B8C2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="30" y="84" width="60" height="42" rx="20" fill="url(#corps)"/>
+  <circle cx="60" cy="52" r="36" fill="url(#tete)"/>
+  <path d="M25 46c3-22 19-32 35-32s32 10 35 32c-10-9-22-12-35-12s-25 3-35 12z" fill="#3A2418"/>
+  <circle cx="47" cy="55" r="4.2" fill="#2A1208"/>
+  <circle cx="73" cy="55" r="4.2" fill="#2A1208"/>
+  <circle cx="48.4" cy="53.6" r="1.3" fill="#fff"/>
+  <circle cx="74.4" cy="53.6" r="1.3" fill="#fff"/>
+  <path d="M49 67q11 9 22 0" fill="none" stroke="#2A1208" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="40" cy="64" r="5" fill="#FF8FB1" opacity=".55"/>
+  <circle cx="80" cy="64" r="5" fill="#FF8FB1" opacity=".55"/>
+</svg>

@@ -5,20 +5,33 @@
 // POST { action: "entrer", cle, geste } → { scene } : il entre dans la scène de cet ami, d'un geste (avant 21 h) ; l'ami
 //                                          est prévenu tout de suite (après la réponse)
 // POST { action: "pour", cles | "amis" } → { scene } : « Qui la voit » (tous ses amis, ou seulement une à cinq personnes)
+// POST { action: "lien" }               → { id, url } : 🔗 (lot SC2) le lien WhatsApp de sa scène (pas chez les 15-17 ans)
+// SANS COMPTE (le lien) :
+// GET ?lien=<id>                        → { scene } : ce que voit celui qui ouvre le lien
+// POST { action: "entrer-lien", id, geste, prenom? } → { scene } : il entre d'un geste, avec la figurine de départ (son
+//                                          téléphone garde un jeton, le cookie `clikme_scene_invite`)
 // (sa scène naît avec son humeur : `POST /api/direct/rituel { action: "humeur" }`)
 // Un ami se désigne toujours par sa clé de profil, jamais par son identifiant.
 import { NextResponse, after } from "next/server";
+import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { amisPourSeulement, changerQuiLaVoit, entrerDansLaScene, mesScenes } from "@/lib/direct/scene-du-jour-serveur";
+import { amisPourSeulement, changerQuiLaVoit, entrerDansLaScene, entrerParLeLien, jetonInviteValide, lienDeMaScene, mesScenes, nouveauJetonInvite, sceneDuLien } from "@/lib/direct/scene-du-jour-serveur";
+import { adresseDuLien } from "@/lib/direct/scene-du-jour";
 
 export const dynamic = "force-dynamic";
 
 const sansCache = { "cache-control": "private, no-store" };
 const SANS_COMPTE = { error: "Crée d’abord ta figurine." };
+const COOKIE_INVITE = "clikme_scene_invite";
 
 export async function GET(request: Request) {
   const supabase = createAdminClient();
+  const lien = new URL(request.url).searchParams.get("lien");
+  if (lien) {
+    const scene = await sceneDuLien(supabase, lien, jetonInviteValide((await cookies()).get(COOKIE_INVITE)?.value));
+    return scene ? NextResponse.json({ ok: true, scene }, { headers: sansCache }) : NextResponse.json({ error: "Ce lien n’existe pas." }, { status: 404, headers: sansCache });
+  }
   const moi = await habitantCourant(supabase);
   if (!moi) return NextResponse.json(SANS_COMPTE, { status: 403, headers: sansCache });
   if (new URL(request.url).searchParams.get("amis")) return NextResponse.json({ ok: true, amis: await amisPourSeulement(supabase, moi) }, { headers: sansCache });
@@ -28,8 +41,25 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const p = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const supabase = createAdminClient();
+  // 🔗 (lot SC2) sans compte : entrer par le lien
+  if (p?.action === "entrer-lien") {
+    const jar = await cookies();
+    const jeton = jetonInviteValide(jar.get(COOKIE_INVITE)?.value) ?? nouveauJetonInvite();
+    const r = await entrerParLeLien(supabase, p.id, jeton, p.geste, p.prenom);
+    if (!r.scene) return NextResponse.json({ error: r.error ?? "Ce n’est pas parti." }, { status: r.statut ?? 400, headers: sansCache });
+    const prevenir = r.prevenir;
+    if (prevenir) after(() => prevenir().catch(() => null));
+    const rep = NextResponse.json({ ok: true, scene: r.scene }, { headers: sansCache });
+    rep.cookies.set(COOKIE_INVITE, jeton, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 30 * 86_400 });
+    return rep;
+  }
   const moi = await habitantCourant(supabase);
   if (!moi) return NextResponse.json(SANS_COMPTE, { status: 403, headers: sansCache });
+  if (p?.action === "lien") {
+    const r = await lienDeMaScene(supabase, moi);
+    if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
+    return NextResponse.json({ ok: true, id: r.id, url: adresseDuLien(new URL(request.url).origin, r.id) }, { headers: sansCache });
+  }
   if (p?.action === "entrer") {
     const r = await entrerDansLaScene(supabase, moi, p.cle, p.geste);
     if (!r.scene) return NextResponse.json({ error: r.error ?? "Ce n’est pas parti." }, { status: r.statut ?? 400, headers: sansCache });

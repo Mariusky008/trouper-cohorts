@@ -6,7 +6,8 @@
 // notifications). Zoé choisit son humeur, un toucher : sa scène part chez ses amis (Léa, Sam et Tom la voient, pas Max ;
 // Tom reçoit « 😂 Zoé a posé sa scène du jour », une fois). Léa entre d'un geste (☕) : Zoé le voit tout de suite, et son
 // téléphone sonne. Max ne peut pas entrer ; un geste inconnu est refusé. « Seulement Sam » : Léa ne la voit plus, Sam la
-// voit « 🔒 Rien que pour toi ». Puis, dans l'appli (l'interrupteur « Univers pour tous » allumé), le 5e onglet
+// voit « 🔒 Rien que pour toi ». 🔗 (lot SC2) Le lien WhatsApp : Nora, sans compte, entre d'un geste avec la figurine de
+// départ (Zoé est prévenue) ; Tom, 15-17 ans, n'a pas de lien. Puis, dans l'appli (l'interrupteur « Univers pour tous » allumé), le 5e onglet
 // « Figurines » chez Sam : la carte de Zoé, « ✨ Entrer dans sa scène », un geste, « ✓ Tu es dans la scène de Zoé ».
 // Après 21 h (heure de Paris), on n'entre plus : l'essai le vérifie à l'heure où il tourne.
 import crypto from "node:crypto";
@@ -39,7 +40,7 @@ const IMAGES = ["pied/salut-1", "pied/montre", "pied/viens", "content", "reflech
 for (const [i, x] of GENS.entries()) {
   await deposer(`${x.id}/neutre-essai.webp`, img(IMAGES[i]), "image/webp");
   await deposer(`${x.id}/parle-essai.webp`, img(IMAGES[i]), "image/webp");
-  await json(`${x.id}/majeur.json`, { le: new Date().toISOString(), age: 25 });
+  await json(`${x.id}/majeur.json`, { le: new Date().toISOString(), adulte: x !== TOM });
   await json(`profils/${x.cle}.json`, { h: x.id });
 }
 await semer(
@@ -110,6 +111,8 @@ if (!SOIR) {
   ok(notifsZoe.length === 1 && notifsZoe[0].title === "☕ Léa vient d’entrer dans ta scène" && notifsZoe[0].url === "/collection#figurines", `le téléphone de Zoé sonne (« ${notifsZoe[0]?.title} »)`);
   const e2 = await appel(LEA, "scene", { action: "entrer", cle: ZOE.cle, geste: "fleur" });
   ok(e2.scene?.entrees?.length === 1 && e2.scene.entrees[0].geste === "fleur", "elle change de geste : toujours une seule entrée");
+  await pause(1000);
+  ok((await recus(telZoe)).length === 1, "… et Zoé n'est pas prévenue une deuxième fois");
 } else {
   ok((await appel(LEA, "scene", { action: "entrer", cle: ZOE.cle, geste: "cafe" })).statut === 409, "après 21 h : la scène est fermée, on n'entre plus");
 }
@@ -125,6 +128,37 @@ const s1 = await scenes(SAM);
 ok(s1.amis?.length === 1 && s1.amis[0].prive === true && !s1.amis[0].seulement, "Sam la voit, « 🔒 Rien que pour toi » (sans la liste)");
 if (!SOIR) ok((await appel(LEA, "scene", { action: "entrer", cle: ZOE.cle, geste: "cafe" })).statut === 404, "Léa ne peut plus y entrer");
 ok((await appel(ZOE, "scene", { action: "pour", cles: "amis" })).scene?.prive === undefined && (await scenes(LEA)).amis?.length === 1, "« Tous mes amis » : Léa la revoit");
+
+// ═══ 🔗 LE LIEN WHATSAPP, SANS COMPTE (lot SC2) ═══
+const lien = await appel(ZOE, "scene", { action: "lien" });
+ok(lien.statut === 200 && /^[a-z0-9]{12}$/.test(lien.id ?? "") && lien.url?.endsWith(`/scene/${lien.id}`), `Zoé a le lien de sa scène (${lien.url})`);
+ok((await appel(ZOE, "scene", { action: "lien" })).id === lien.id, "le même toute la journée");
+ok((await appel(TOM, "rituel", { action: "humeur", visage: "joie" })).statut === 200 && (await appel(TOM, "scene", { action: "lien" })).statut === 403, "Tom (15-17 ans) : pas de lien, sa scène reste entre proches");
+const publique = await fetch(`${BASE}/api/direct/scene?lien=${lien.id}`).then((r) => r.json());
+ok(publique.scene?.de?.prenom === "Zoé" && publique.scene?.humeur === "joie" && publique.scene?.fini === false && publique.scene?.dedans === null, "sans compte : la scène de Zoé");
+ok(!JSON.stringify(publique).includes(LEA.cle) && !JSON.stringify(publique).includes(ZOE.cle), "… sans aucune clé de profil");
+ok((await fetch(`${BASE}/api/direct/scene?lien=zzzzzzzzzzzz`)).status === 404, "un lien inconnu : rien");
+const pageScene = await fetch(`${BASE}/scene/${lien.id}`).then((r) => r.text());
+ok(pageScene.includes("Zoé t’attend dans sa scène du jour") && pageScene.includes("og:image") && !/exemple/i.test(pageScene), "la page du lien, et son aperçu pour WhatsApp");
+const apercu = await fetch(`${BASE}/scene/${lien.id}/opengraph-image`);
+ok(apercu.status === 200 && (apercu.headers.get("content-type") ?? "").includes("image/png"), "l'aperçu se fabrique (une image)");
+await pause(1500);
+const telZoeAvant = (await recus(telZoe)).length;
+if (!SOIR) {
+  const inv = await fetch(`${BASE}/api/direct/scene`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "entrer-lien", id: lien.id, geste: "coucou", prenom: "Nora" }) });
+  const invJ = await inv.json();
+  const jetonNora = (inv.headers.get("set-cookie") ?? "").match(/clikme_scene_invite=([0-9a-f]{32})/)?.[1];
+  ok(inv.status === 200 && invJ.scene?.dedans === "coucou" && invJ.scene.entrees.some((e) => e.invite && e.moi && e.de.prenom === "Nora" && e.de.image === "/collection/figurine-de-depart.svg") && Boolean(jetonNora), "Nora entre d'un geste, sans compte, avec la figurine de départ");
+  const reNora = await fetch(`${BASE}/api/direct/scene`, { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_scene_invite=${jetonNora}` }, body: JSON.stringify({ action: "entrer-lien", id: lien.id, geste: "fleur", prenom: "Nora" }) }).then((r) => r.json());
+  ok(reNora.scene?.entrees.filter((e) => e.invite).length === 1 && reNora.scene?.dedans === "fleur", "elle change de geste : toujours une seule entrée");
+  const z3 = await scenes(ZOE);
+  ok(z3.mienne?.entrees?.some((e) => e.invite && e.de.prenom === "Nora"), "Zoé la voit dans sa scène");
+  const nZ = await attendreNotifs(telZoe, telZoeAvant + 1);
+  await pause(800);
+  const nZ2 = await recus(telZoe);
+  ok(nZ.length === telZoeAvant + 1 && nZ2.length === nZ.length && nZ.at(-1).title === "👋 Nora vient d’entrer dans ta scène", `le téléphone de Zoé sonne, une fois (« ${nZ.at(-1)?.title} »)`);
+  ok((await fetch(`${BASE}/api/direct/scene`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "entrer-lien", id: lien.id, geste: "nimporte" }) })).status === 400, "un geste inconnu : refusé");
+}
 
 // ═══ DANS L'APPLI : LE 5e ONGLET, CHEZ SAM ═══
 const { base: ALLUME, arreter } = process.env.BASE_ALLUMEE ? { base: process.env.BASE_ALLUMEE, arreter: () => {} } : await lancerSecondeApp({ env: { CLIKME_UNIVERS_POUR_TOUS: "1", CLIKME_MA_MAISON: "1" } });
@@ -155,6 +189,55 @@ await pause(1500);
 await p.screenshot({ path: `${D}/scene-du-jour-sam.png` });
 const deborde = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 ok(deborde <= 0, `rien ne déborde (${deborde} px)`);
+// ═══ 🔗 LA PAGE DU LIEN, SANS COMPTE (un autre téléphone) ═══
+const ctxN = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, userAgent: IPHONE, isMobile: true, hasTouch: true });
+const n = await ctxN.newPage();
+n.on("pageerror", (e) => erreurs.push(String(e)));
+await n.goto(`${ALLUME}/scene/${lien.id}`, { waitUntil: "networkidle" });
+ok((await n.locator(".scl-titre").innerText()).includes("Zoé t’attend dans sa scène du jour"), "le titre : « Zoé t’attend dans sa scène du jour »");
+if (!SOIR) {
+  await n.locator(".scl-prenom").fill("Inès");
+  await n.locator('.scd-gestes button:has-text("Bisou")').click();
+  await n.locator(".scd-ok").waitFor({ timeout: 10000 }).catch(() => null);
+  ok((await n.locator(".scd-ok").innerText().catch(() => "")).includes("Tu es dans la scène de Zoé"), "un geste : « ✓ Tu es dans la scène de Zoé »");
+  ok((await n.locator("[data-faire-figurine]").getAttribute("href")) === "/collection", "puis « ✨ Faire ma figurine », jamais obligatoire");
+  await n.reload({ waitUntil: "networkidle" });
+  ok((await n.locator(".scd-ok").count()) === 1, "revenue plus tard : elle est toujours dedans (son téléphone s'en souvient)");
+}
+await pause(1200);
+await n.screenshot({ path: `${D}/scene-du-jour-lien.png` });
+ok((await n.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, "la page du lien ne déborde pas");
+// ═══ 🌙 21 H : LE CLIP DU SOIR (lot SC3), sur une app où le soir est tombé (`CLIKME_SCENE_HEURE=0`) ═══
+const { base: NUIT, arreter: arreterNuit } = process.env.BASE_NUIT ? { base: process.env.BASE_NUIT, arreter: () => {} } : await lancerSecondeApp({ port: 3823, env: { CLIKME_UNIVERS_POUR_TOUS: "1", CLIKME_MA_MAISON: "1", CLIKME_SCENE_HEURE: "0" } });
+ok((await (await fetch(`${NUIT}/api/direct/scene`, { headers: { cookie: `clikme_habitant=${ZOE.jeton}` } })).json()).soir === true, "le soir : la journée est finie");
+ok((await fetch(`${NUIT}/api/direct/scene`, { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${SAM.jeton}` }, body: JSON.stringify({ action: "entrer", cle: ZOE.cle, geste: "cafe" }) })).status === 409, "on n'entre plus dans une scène fermée");
+const ctxZ = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, userAgent: IPHONE, isMobile: true, hasTouch: true });
+await ctxZ.addCookies([{ name: "clikme_habitant", value: ZOE.jeton, url: NUIT }]);
+const z = await ctxZ.newPage();
+z.on("pageerror", (e) => erreurs.push(String(e)));
+await z.goto(`${NUIT}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
+// (le clip n'a de sens qu'avec des amis entrés dans la journée : l'essai les a fait entrer avant 21 h)
+if (!SOIR) {
+const clip = z.locator("#o-figurines [data-clip]");
+await clip.waitFor({ timeout: 20000 }).catch(() => null);
+ok((await clip.innerText().catch(() => "")).includes("Ta journée est prête : ton clip de 10 s, avec Léa"), `sous sa scène : « 🌙 Ta journée est prête » (${(await clip.innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 90)})`);
+await clip.locator(".scd-entrer").click();
+await clip.locator("video").waitFor({ timeout: 40000 }).catch(() => null);
+const taille = await clip.locator("video").evaluate(async (v) => (await (await fetch(v.src)).blob()).size).catch(() => 0);
+ok(taille > 10_000, `« ▶ Voir mon clip » : le téléphone le fabrique (${Math.round(taille / 1024)} ko)`);
+ok((await clip.locator("button:has-text('Story ou WhatsApp')").count()) === 1, "puis « 📤 Story ou WhatsApp » et « 📌 Garder »");
+await z.screenshot({ path: `${D}/scene-du-jour-clip.png` });
+}
+// (Tom : personne n'est entré dans sa scène — pas de clip, et aucun message triste)
+const ctxT = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, userAgent: IPHONE, isMobile: true, hasTouch: true });
+await ctxT.addCookies([{ name: "clikme_habitant", value: TOM.jeton, url: NUIT }]);
+const t = await ctxT.newPage();
+t.on("pageerror", (e) => erreurs.push(String(e)));
+await t.goto(`${NUIT}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
+await t.locator("#o-figurines .scd-carte.moi").waitFor({ timeout: 20000 }).catch(() => null);
+const chezTom = await t.locator("#o-figurines").innerText().catch(() => "");
+ok((await t.locator("#o-figurines .scd-carte.moi").count()) === 1 && (await t.locator("[data-clip]").count()) === 0 && !/personne|dommage|seul/i.test(chezTom), "personne n'est entré chez Tom : sa scène est gardée, pas de clip, aucun message triste");
+arreterNuit();
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.join(" | ")})` : ""}`);
 await b.close();
 arreter();
