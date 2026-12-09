@@ -1764,7 +1764,7 @@ function Conversation({ cle, parler, onFermer, chezMoi }: { cle: string; parler:
                 key={x.id}
                 m={x}
                 vu={i === iVue}
-                bas={`🎬 ${emojis ? `${emojis} · ` : ""}${heure(x.le)}${x.nouveau ? " · nouveau" : ""}${reactionsDe(x.id) ? ` · ${reactionsDe(x.id)}` : ""}`}
+                bas={`🎬 ${x.video?.figurine ? "🎭 Faite avec sa figurine · " : ""}${emojis ? `${emojis} · ` : ""}${heure(x.le)}${x.nouveau ? " · nouveau" : ""}${reactionsDe(x.id) ? ` · ${reactionsDe(x.id)}` : ""}`}
                 gestes={appui.props(x.id)}
                 onOuvrir={() => {
                   if (appui.etaitLong()) return;

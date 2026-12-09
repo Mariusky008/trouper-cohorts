@@ -3,6 +3,9 @@
 // GET                                   → { proches, presence, cle, supprimes? } : ses proches, vivants (sa figurine, « Là
 //                                          maintenant », ses non-lus, la dernière chose dite) ; s'il se montre « là » ;
 //                                          sa clé (son lien : `/collection?proche=<clé>`)
+// GET ?pour-envoyer=1                   → { proches: [{ cle, prenom, image }] } : 💌 à qui envoyer sa vidéo de « ＋ Créer »
+// POST { action: "video-proches-depot", cles, type } → { seau, chemin, jeton, id } ; puis
+// POST { action: "video-proches", cles, id, type, duree, images } → { parties, ratees } : posée chez un à cinq proches
 // GET ?presence=1                       → { presence } (« Moi »)
 // GET ?moi=1                            → { moi } : sa figurine, de quoi la faire parler (« Envoyer par WhatsApp »)
 // GET ?fil=<clé>                        → { fil } : sa conversation avec ce proche (ils se sont ajoutés tous les deux) ;
@@ -102,7 +105,7 @@ import { envoyerMemeAuProche } from "@/lib/direct/memes-proches-serveur";
 import { apresEcrit, ecritOuvert, ecrireMessage, effacerMessage } from "@/lib/direct/ecrit-serveur";
 import { correctionOuverte, corrigerEcrit } from "@/lib/direct/correction-serveur";
 import { apresPhoto, depotPhoto, envoyerPhoto, photosOuvertes } from "@/lib/direct/photo-serveur";
-import { apresVideo, depotVideo, envoyerVideo, videosOuvertes } from "@/lib/direct/video-serveur";
+import { apresVideo, depotVideo, depotVideoProches, envoyerVideo, envoyerVideoProches, prochesPourEnvoyer, videosOuvertes } from "@/lib/direct/video-serveur";
 import { apresFichier, depotFichier, envoyerFichier, fichiersOuverts } from "@/lib/direct/fichier-serveur";
 import { effacerEtagere, etagereAllumee, lignesEtagere, noterMesConversations, oublierMessage, preparerNotes } from "@/lib/direct/etagere-serveur";
 import { direQuIlPrepare, effacerAparte, poserGeste, preparerAparte, prevenirDuPanneau, vivantAvec } from "@/lib/direct/vivant-serveur";
@@ -125,6 +128,8 @@ export async function GET(request: Request) {
   const moi = await habitantCourant(supabase);
   if (!moi) return NextResponse.json(SANS_COMPTE, { status: 403 });
   const q = new URL(request.url).searchParams;
+  // 💌 (« ＋ Créer » → À un proche) ceux à qui il peut l'envoyer : leur clé, leur prénom, leur figurine
+  if (q.get("pour-envoyer")) return NextResponse.json({ ok: true, proches: videosOuvertes() ? await prochesPourEnvoyer(supabase, moi) : [] }, { headers: sansCache });
   if (q.get("presence")) return NextResponse.json({ ok: true, presence: await maPresence(supabase, moi) }, { headers: sansCache });
   if (q.get("moi")) {
     const f = await maFigurineVue(supabase, moi);
@@ -251,6 +256,18 @@ export async function POST(request: Request) {
     after(() => battre(supabase, moi, p.cle).catch(() => undefined));
     if (a) after(() => apresVideo(supabase, moi, a).catch(() => undefined));
     return NextResponse.json({ ok: true, message: r.message }, { headers: sansCache });
+  }
+  // 💌 (« ＋ Créer » → À un proche, 9 décembre 2026) déposée une fois, contrôlée une fois, posée chez un à cinq proches
+  if (p?.action === "video-proches-depot") {
+    const r = await depotVideoProches(supabase, moi, p.cles, p.type);
+    if (!r.jeton) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
+    return NextResponse.json({ ok: true, seau: r.seau, chemin: r.chemin, jeton: r.jeton, id: r.id }, { headers: sansCache });
+  }
+  if (p?.action === "video-proches") {
+    const r = await envoyerVideoProches(supabase, moi, p.cles, p.id, p.type, p.duree, p.images);
+    if (!r.parties) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
+    for (const a of r.apres ?? []) after(() => apresVideo(supabase, moi, a).catch(() => undefined));
+    return NextResponse.json({ ok: true, parties: r.parties, ratees: r.ratees ?? [] }, { headers: sansCache });
   }
   // 📎 (lot S6) où déposer son PDF ; puis il part (relu : un vrai PDF, 10 Mo au plus) et l'autre est prévenu
   if (p?.action === "fichier-depot") {

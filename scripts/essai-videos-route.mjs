@@ -195,6 +195,19 @@ ok(
   "Léa efface la sienne : partie pour les deux, avec sa vidéo et sa vignette",
 );
 
+// ═══ 💌 « ＋ CRÉER » → À UN PROCHE (9 décembre 2026) ═══
+const pourEnvoyer = await voir(LEA, "proches?pour-envoyer=1");
+ok(Array.isArray(pourEnvoyer.proches) && pourEnvoyer.proches.some((p) => p.cle === SAM.cle && p.prenom === "Sam") && !pourEnvoyer.proches.some((p) => p.cle === MAX.cle), "« À qui ? » : Sam (ils se parlent), pas Max");
+ok((await poster(LEA, { action: "video-proches-depot", cles: [MAX.cle], type: "video/mp4" })).statut === 403, "à Max (pas proches tous les deux) : 403");
+ok((await poster(LEA, { action: "video-proches-depot", cles: [], type: "video/mp4" })).statut === 400, "à personne : 400");
+const dp = await poster(LEA, { action: "video-proches-depot", cles: [SAM.cle, SAM.cle], type: "video/mp4" });
+const depose = dp.jeton ? await fetch(`${STOCK}/upload/sign/${dp.seau}/${dp.chemin}?token=${dp.jeton}`, { method: "PUT", headers: { "content-type": "video/mp4" }, body: mp4Essai(52, { poids: 200_000 }) }) : null;
+ok(dp.statut === 200 && dp.chemin === `fils/_creer/${qui8(LEA.id)}-${dp.id}-brut.mp4` && depose?.status === 200, `déposée une fois pour tous (${dp.chemin})`);
+const ep = await poster(LEA, { action: "video-proches", cles: [SAM.cle], id: dp.id, type: "video/mp4", duree: 0, images: IMAGES });
+ok(ep.statut === 200 && ep.parties?.join() === SAM.cle && ep.ratees?.length === 0 && !(await lireOctets(dp.chemin)) && (await lireOctets(`${dossierV}/${dp.id}.mp4`))?.length === 200_000, "52 s, partie chez Sam (copiée dans leur conversation, le dépôt effacé)");
+const vp = (await fil(SAM, LEA))?.messages?.find((x) => x.id === dp.id);
+ok(vp?.genre === "video" && vp.video?.figurine === true && vp.video.duree === 52, "chez Sam : la vidéo, « 🎭 Faite avec sa figurine », ses 52 s");
+
 // ═══ 🚩 SIGNALER, ET L'ÉQUIPE ═══
 ok((await poster(SAM, { action: "signaler", cle: LEA.cle, id: m1.id })).statut === 200 && !(await fil(SAM, LEA))?.messages?.some((x) => x.id === m1.id), "Sam la signale : elle disparaît chez lui");
 const page = (await (await fetch(`${BASE}/admin/humain/figurines-clients`, { headers: { cookie: COOKIE_ADMIN } })).text()).replace(/<!-- -->/g, "");

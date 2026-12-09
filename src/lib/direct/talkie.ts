@@ -61,7 +61,8 @@ export type MemeDuMessage = { tete: Sentiment; danse: boolean; pret?: string; vo
 /** 📎 (lot S6) le PDF d'un message : son adresse signée (une heure, il se télécharge sous son nom), son nom, sa taille. */
 export type FichierDuMessage = { url: string; nom: string; taille: number };
 /** 🎬 (lot M3) la vidéo d'un message : son adresse signée et celle de sa vignette (une heure), ses dimensions, sa durée (s). */
-export type VideoDuMessage = { url: string; vignette: string; l: number; h: number; duree: number };
+/** `figurine` : 💌 faite avec sa figurine, envoyée depuis « ＋ Créer » (9 décembre 2026) */
+export type VideoDuMessage = { url: string; vignette: string; l: number; h: number; duree: number; figurine?: boolean };
 /** 📷 (lot M2) la photo d'un message : son adresse signée (une heure), ses dimensions. */
 export type PhotoDuMessage = { url: string; l: number; h: number };
 export type LienDuMessage = { url: string; site: string; titre?: string; image?: string; sorte?: "musique" | "video" };

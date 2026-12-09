@@ -216,3 +216,20 @@ effacée ou marquée avec lui ; `GET /api/direct/fil-videos?commentaires=1` lit 
 Chaque vidéo regardée est téléchargée depuis Supabase (la sortie du stockage, qui a déjà coupé le service le 19 novembre
 2026). D'où le débit bas, la vidéo qui ne se charge qu'à l'écran (lot F2), et les adresses signées gardées 24 h (le
 téléphone garde la vidéo en cache).
+
+## 7 sexies. 💌 À un proche (9 décembre 2026)
+
+Maquette validée par le propriétaire le 9 décembre 2026 (« parfait ») : https://claude.ai/artifact/7EnQtG5rce6FDhcZtUnWGU.
+
+- **Un quatrième choix** dans « Où tu l'envoies ? » (`creer.ts`, `studio.tsx`) : « 💌 À un proche », cumulable avec les
+  autres. Le toucher ouvre la feuille « À qui ? » : les têtes de ses proches (seulement ceux avec qui on se parle, ceux à
+  qui on a parlé le plus récemment d'abord ; `GET /api/direct/proches?pour-envoyer=1`, lu une fois), **de un à cinq**.
+  La ligne dit à qui (« À Léa et Sam »), le bouton aussi (« Envoyer · dans Figurines et à 2 proches »).
+- **Seulement des proches** : elle n'est pas publiée dans le fil ; « Ouvrir la conversation avec Léa » (un seul proche).
+- **Pas pour une réponse en vidéo** (elle va à la suite de la conversation), ni quand le studio est ouvert pour la bande.
+- **Le chemin** (`video-serveur.ts`) : `video-proches-depot` (déposée une fois, `fils/_creer/…-brut`), puis `video-proches` :
+  contrôlée une fois (`controlerVideoDeposee`, la même relecture que les vidéos entre proches), copiée par Supabase dans
+  chaque conversation (Vercel ne relit pas la vidéo pour chacun), la notification habituelle « 🎬 … t'a envoyé une vidéo ».
+  Elle compte pour une vidéo du jour, à quelques proches qu'elle aille. Dans la conversation : « 🎭 Faite avec sa figurine ».
+- **Les vidéos entre proches** vont jusqu'à une minute (30 Mo), comme ici (`video.ts`, PR #485).
+

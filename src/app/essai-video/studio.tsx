@@ -24,7 +24,8 @@ import { creerDecor, type Cadre, type Decor } from "./decor";
 import { poidsDuVisage, preparerVisage, type Couche, type Poids, type VisageAnime } from "./visage-anime";
 import { deposerAvecProgres, videoPourEnvoi } from "@/app/collection/videos";
 import { PHRASES_VIDEOS_FIGURINES, VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
-import { CLES_CREER, MODES_CREER, PANCARTES_PAR_VIDEO, PANCARTE_VIDEO, PHRASES_CREER as PCR, PHRASES_R8, basculerDestination, pancarteVideo, type DestinationCreer, type ModeCreer } from "@/lib/direct/creer";
+import { CLES_CREER, MODES_CREER, PANCARTES_PAR_VIDEO, PANCARTE_VIDEO, PHRASES_CREER as PCR, PHRASES_R8, PROCHES_CREER, basculerDestination, pancarteVideo, type DestinationCreer, type ModeCreer } from "@/lib/direct/creer";
+import { VIDEO } from "@/lib/direct/video";
 import { RAYONS_GAGS, gagDe, gagsDuRayon, gesteEnTete, toucherGag, type GagJoue, type RayonGag } from "@/lib/direct/gags";
 import { nettoyerDetourage } from "./nettoyer-detourage";
 import { auraDesGags, avantTout, corpsDesGags, jouerSon, penseeSurLaFigurine, surLaFigurine, surTout, type Repere } from "./gags-toile";
@@ -44,6 +45,16 @@ type EtatPublication = { quoi: "" } | { quoi: "prepare" } | { quoi: "envoi"; par
 async function demanderFil<T>(corps: Record<string, unknown>): Promise<T & { error?: string }> {
   try {
     const r = await fetch("/api/direct/videos-figurines", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
+    return ((await r.json().catch(() => ({}))) ?? {}) as T & { error?: string };
+  } catch {
+    return { error: "Pas de réseau : réessaie dans un instant." } as T & { error?: string };
+  }
+}
+
+/** 💌 (« ＋ Créer » → À un proche) l'adresse des conversations entre proches. */
+async function demanderProches<T>(corps: Record<string, unknown>): Promise<T & { error?: string }> {
+  try {
+    const r = await fetch("/api/direct/proches", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
     return ((await r.json().catch(() => ({}))) ?? {}) as T & { error?: string };
   } catch {
     return { error: "Pas de réseau : réessaie dans un instant." } as T & { error?: string };
@@ -208,7 +219,35 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       /* rien */
     }
   };
-  const possibles: DestinationCreer[] = ["figurines", ...(maBande ? (["bande"] as const) : []), "ailleurs"];
+  const possibles: DestinationCreer[] = ["figurines", ...(maBande ? (["bande"] as const) : []), "proche", "ailleurs"];
+  // 💌 (9 décembre 2026) « À un proche » : la feuille de ses proches (lue une fois, à la première ouverture), de un à cinq
+  const [proches, setProches] = useState<{ cle: string; prenom: string; image: string }[] | null>(null);
+  const [feuilleProches, setFeuilleProches] = useState(false);
+  const [choisis, setChoisis] = useState<string[]>([]);
+  const [prochesRates, setProchesRates] = useState<string[]>([]);
+  const prenomsDe = (cles: readonly string[]) => cles.map((c) => proches?.find((p) => p.cle === c)?.prenom ?? "").filter(Boolean);
+  const prenomsChoisis = prenomsDe(choisis);
+  const ouvrirProches = () => {
+    setFeuilleProches(true);
+    if (proches) return;
+    void fetch("/api/direct/proches?pour-envoyer=1", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { proches?: { cle: string; prenom: string; image: string }[] } | null) => setProches(Array.isArray(j?.proches) ? j.proches : []))
+      .catch(() => setProches([]));
+  };
+  const toucherDestination = (x: DestinationCreer) => {
+    if (x !== "proche") return setDest((l) => basculerDestination(l, x, possibles));
+    if (dest.includes("proche")) {
+      setDest((l) => l.filter((d) => d !== "proche"));
+      setChoisis([]);
+      return;
+    }
+    ouvrirProches();
+  };
+  const fermerProches = () => {
+    setFeuilleProches(false);
+    setDest((l) => (choisis.length ? basculerDestination(l.filter((d) => d !== "proche"), "proche", possibles) : l.filter((d) => d !== "proche")));
+  };
   // 🪧🎭 (lot R8) trois façons sur le même format : parler, la pancarte (sans micro), et les gags à toucher en filmant
   const [mode, setMode] = useState<ModeCreer>(publication?.mode ?? "parler");
   const modeRef = useRef(mode);
@@ -1161,6 +1200,28 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     return true;
   };
 
+  // ─── 💌 à ses proches : déposée une fois, contrôlée une fois, posée dans chaque conversation ───
+  const envoyerAuxProches = async (): Promise<boolean> => {
+    if (!film || !choisis.length) return false;
+    setPub({ quoi: "prepare" });
+    const fichier = new File([film.blob], `ma-figurine.${film.type.includes("mp4") ? "mp4" : "webm"}`, { type: film.type });
+    const lue = await videoPourEnvoi(fichier, { duree: VIDEO.duree, max: VIDEO.max });
+    if ("erreur" in lue) return (setPub({ quoi: "erreur", texte: lue.erreur }), false);
+    URL.revokeObjectURL(lue.apercu);
+    // (l'iPhone écrit souvent 0 s dans sa vidéo : alors la durée mesurée en filmant)
+    const duree = Number.isFinite(lue.duree) && lue.duree > 0 ? lue.duree : Math.min(film.duree, VIDEO.duree);
+    const d = await demanderProches<{ seau?: string; chemin?: string; jeton?: string; id?: string }>({ action: "video-proches-depot", cles: choisis, type: lue.type });
+    if (!d.jeton || !d.seau || !d.chemin || !d.id) return (setPub({ quoi: "erreur", texte: d.error || PHRASES_VIDEOS_FIGURINES.partie }), false);
+    if (!(await deposerAvecProgres(d.seau, d.chemin, d.jeton, lue.blob, (part) => setPub({ quoi: "envoi", part })))) return (setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.partie }), false);
+    setPub({ quoi: "controle" });
+    const r = await demanderProches<{ parties?: string[]; ratees?: string[] }>({ action: "video-proches", cles: choisis, id: d.id, type: lue.type, duree, images: lue.images });
+    if (!r.parties?.length) return (setPub({ quoi: "erreur", texte: r.error || PHRASES_VIDEOS_FIGURINES.partie }), false);
+    setChoisis(r.parties);
+    setProchesRates(r.ratees ?? []);
+    setPub({ quoi: "fait" });
+    return true;
+  };
+
   // ＋ (lot R7) envoyer là où il a choisi : ↗ ailleurs d'abord (le partage du téléphone veut le toucher lui-même), puis
   // 🎭 Figurines, puis 🔥 sa bande (déposée à part : elle ne va que dans le salon de la bande)
   const envoyer = async () => {
@@ -1186,6 +1247,10 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     if (dest.includes("bande") && maBande) {
       if (!(await publier(maBande))) return setPartieVers(parties);
       parties.push("bande");
+    }
+    if (dest.includes("proche") && choisis.length) {
+      if (!(await envoyerAuxProches())) return setPartieVers(parties);
+      parties.push("proche");
     }
     setPartieVers(parties);
     if (parties.length) setPub({ quoi: "fait" });
@@ -1488,11 +1553,19 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             {pub.quoi === "fait" && libre ? (
               <>
                 <p className="ev-fort" data-partie-vers={partieVers.join(" ")}>
-                  {PCR.partie(partieVers)}
+                  {PCR.partie(partieVers, partieVers.includes("proche") ? prenomsChoisis : [])}
                 </p>
-                <a className="ev-gros ev-lien" href={partieVers.includes("bande") && !partieVers.includes("figurines") ? "/collection?salon-bande=1#groupes" : "/collection?figurines=1#decouvrir"}>
-                  {partieVers.includes("bande") && !partieVers.includes("figurines") ? "Retour au salon de ta bande" : "Retour à Découvrir"}
-                </a>
+                {partieVers.length === 1 && partieVers[0] === "proche" && <p className="ev-discret">{PCR.seulementConversation}</p>}
+                {prochesRates.length > 0 && <p className="ev-discret">{PCR.pasA(prenomsDe(prochesRates))}</p>}
+                {partieVers.includes("proche") && !partieVers.includes("figurines") && !partieVers.includes("bande") ? (
+                  <a className="ev-gros ev-lien" href={choisis.length === 1 ? `/collection?parler=${encodeURIComponent(choisis[0])}#proches` : "/collection#proches"}>
+                    {choisis.length === 1 ? PCR.ouvrirConversation(prenomsChoisis[0] ?? "") : PCR.retour}
+                  </a>
+                ) : (
+                  <a className="ev-gros ev-lien" href={partieVers.includes("bande") && !partieVers.includes("figurines") ? "/collection?salon-bande=1#groupes" : "/collection?figurines=1#decouvrir"}>
+                    {partieVers.includes("bande") && !partieVers.includes("figurines") ? "Retour au salon de ta bande" : "Retour à Découvrir"}
+                  </a>
+                )}
               </>
             ) : pub.quoi === "fait" ? (
               <>
@@ -1511,21 +1584,62 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
                     <b>{PCR.ou}</b>
                     <small>{PCR.ouSous}</small>
                     {possibles.map((x) => (
-                      <button key={x} type="button" className={`ev-ou-choix${dest.includes(x) ? " pris" : ""}`} aria-pressed={dest.includes(x)} data-destination={x} onClick={() => setDest((l) => basculerDestination(l, x, possibles))}>
+                      <button key={x} type="button" className={`ev-ou-choix${dest.includes(x) ? " pris" : ""}`} aria-pressed={dest.includes(x)} data-destination={x} onClick={() => toucherDestination(x)}>
                         <i aria-hidden="true">{PCR.choix[x].e}</i>
                         <span>
                           <b>{PCR.choix[x].nom}</b>
-                          <small>{PCR.choix[x].sous}</small>
+                          <small>{x === "proche" ? PCR.sousProches(dest.includes("proche") ? prenomsChoisis : []) : PCR.choix[x].sous}</small>
                         </span>
                         <em aria-hidden="true">{dest.includes(x) ? "✓" : ""}</em>
                       </button>
                     ))}
                   </div>
                 )}
+                {libre && feuilleProches && (
+                  <>
+                    <div className="ev-proches-voile" onClick={fermerProches} aria-hidden="true" />
+                    <div className="ev-proches" role="dialog" aria-label={PCR.aQui} data-proches-creer>
+                      <div className="ev-proches-titre">
+                        <b>{PCR.aQui}</b>
+                        <small>{`${choisis.length} / ${PROCHES_CREER.max}`}</small>
+                      </div>
+                      {proches === null ? (
+                        <p className="ev-discret">{PCR.chargeProches}</p>
+                      ) : proches.length === 0 ? (
+                        <p className="ev-discret">{PCR.aucunProche}</p>
+                      ) : (
+                        <div className="ev-proches-liste">
+                          {proches.map((p) => {
+                            const pris = choisis.includes(p.cle);
+                            return (
+                              <button
+                                key={p.cle}
+                                type="button"
+                                className={`ev-proche${pris ? " pris" : ""}`}
+                                aria-pressed={pris}
+                                data-proche={p.cle}
+                                onClick={() => setChoisis((l) => (l.includes(p.cle) ? l.filter((c) => c !== p.cle) : l.length < PROCHES_CREER.max ? [...l, p.cle] : l))}
+                              >
+                                <span className="ev-proche-rond">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  {p.image ? <img src={p.image} alt="" /> : null}
+                                </span>
+                                {p.prenom}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                      <button type="button" className="ev-gros" onClick={fermerProches}>
+                        {PCR.cestBon}
+                      </button>
+                    </div>
+                  </>
+                )}
                 <div className="ev-ligne">
                   {libre ? (
                     <button type="button" className="ev-gros" data-envoyer-creer onClick={() => void envoyer()} disabled={!dest.length || pub.quoi === "prepare" || pub.quoi === "envoi" || pub.quoi === "controle"}>
-                      {pub.quoi === "prepare" ? "⏳ Ça se prépare…" : pub.quoi === "envoi" ? `⏳ Envoi… ${Math.round(pub.part * 100)} %` : pub.quoi === "controle" ? "⏳ Vérification…" : PCR.envoyer(dest)}
+                      {pub.quoi === "prepare" ? "⏳ Ça se prépare…" : pub.quoi === "envoi" ? `⏳ Envoi… ${Math.round(pub.part * 100)} %` : pub.quoi === "controle" ? "⏳ Vérification…" : PCR.envoyer(dest, prenomsChoisis)}
                     </button>
                   ) : (
                   <button type="button" className="ev-gros" onClick={() => void publier()} disabled={pub.quoi === "prepare" || pub.quoi === "envoi" || pub.quoi === "controle"}>
@@ -1592,6 +1706,17 @@ const STYLES = `
 .ev-ou-choix span{display:flex;flex-direction:column;flex:1}
 .ev-ou-choix b{font-size:15px}
 .ev-ou-choix small{font-size:12px;opacity:.75}
+.ev-proches-voile{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45)}
+.ev-proches{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:78dvh;display:flex;flex-direction:column;gap:12px;padding:14px 16px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:#1f1824;color:#fff4e6;box-shadow:0 -20px 40px rgba(0,0,0,.5);max-width:520px;margin:0 auto}
+.ev-proches-titre{display:flex;justify-content:space-between;align-items:baseline}
+.ev-proches-titre b{font-size:18px;font-weight:900}
+.ev-proches-titre small{font-size:12.5px;opacity:.7}
+.ev-proches-liste{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 6px;overflow:auto;padding:2px}
+.ev-proche{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;padding:4px 0;border:0;background:none;color:#fff4e6;font:600 12.5px system-ui,sans-serif;cursor:pointer;overflow-wrap:anywhere}
+.ev-proche-rond{position:relative;width:58px;height:58px;border-radius:50%;overflow:visible;border:3px solid transparent;background:rgba(255,244,230,.08)}
+.ev-proche-rond img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:top}
+.ev-proche.pris .ev-proche-rond{border-color:#FF2E9A}
+.ev-proche.pris .ev-proche-rond::after{content:"✓";position:absolute;right:-5px;bottom:-3px;width:22px;height:22px;border-radius:50%;background:#FF2E9A;color:#fff;font:900 13px/22px system-ui;text-align:center}
 .ev-ou-choix em{font-style:normal;font-weight:900;color:#FF2E9A;width:18px}
 @media (prefers-reduced-motion:reduce){.ev-explique li{animation:none}}
 .ev{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;color:#fff4e6;font-family:system-ui,-apple-system,sans-serif}
