@@ -140,6 +140,19 @@ ok(s1.amis?.length === 1 && s1.amis[0].prive === true && !s1.amis[0].seulement, 
 if (!SOIR) ok((await appel(LEA, "scene", { action: "entrer", cle: ZOE.cle, geste: "cafe" })).statut === 404, "Léa ne peut plus y entrer");
 ok((await appel(ZOE, "scene", { action: "pour", cles: "amis" })).scene?.prive === undefined && (await scenes(LEA)).amis?.length === 1, "« Tous mes amis » : Léa la revoit");
 
+// ═══ 🎲 HABILLER SA SCÈNE, SI ON VEUT (lot SC5) ═══
+const dec = await appel(ZOE, "scene", { action: "decor", decor: "parc" });
+ok(dec.statut === 200 && dec.scene?.decor === "parc", "Zoé met sa scène « 🌳 Au parc »");
+ok((await appel(ZOE, "scene", { action: "decor", decor: "lune" })).statut === 400, "un décor inconnu : refusé");
+ok((await appel(LEA, "scene", { action: "decor", decor: "parc" })).statut === 400, "Léa n'a pas encore de scène : rien à habiller");
+const env = await appel(ZOE, "scene", { action: "envie", envie: "rire" });
+ok(env.statut === 200 && env.scene?.envie === "rire" && env.scene?.decor === "parc", "« 😂 Fais-moi rire » (le décor reste)");
+ok((await appel(ZOE, "scene", { action: "envie", envie: "seduire" })).statut === 400, "une envie hors de la liste : refusée");
+const vueSam = (await scenes(SAM)).amis?.find((x) => x.de.cle === ZOE.cle);
+ok(vueSam?.decor === "parc" && vueSam?.envie === "rire", "Sam voit le parc et l'envie de Zoé");
+ok((await appel(ZOE, "scene", { action: "decor", decor: "piece" })).scene?.decor === undefined, "retour à « Ma pièce » (le décor par défaut)");
+await appel(ZOE, "scene", { action: "decor", decor: "parc" });
+
 // ═══ 🔗 LE LIEN WHATSAPP, SANS COMPTE (lot SC2) ═══
 const lien = await appel(ZOE, "scene", { action: "lien" });
 ok(lien.statut === 200 && /^[a-z0-9]{12}$/.test(lien.id ?? "") && lien.url?.endsWith(`/scene/${lien.id}`), `Zoé a le lien de sa scène (${lien.url})`);
@@ -188,6 +201,7 @@ await carte.waitFor({ timeout: 20000 }).catch(() => null);
 ok((await carte.count()) === 1, "la carte de la scène de Zoé");
 const texteCarte = (await carte.innerText().catch(() => "")).replace(/\s+/g, " ");
 ok(texteCarte.includes("Zoé") && texteCarte.includes("Joie") && !/exemple/i.test(texteCarte), `son prénom, son humeur (${texteCarte.slice(0, 120)})`);
+ok(texteCarte.includes("Fais-moi rire") && (await carte.locator('.scd-scene[data-decor="parc"]').count()) === 1, "son envie et son décor (lot SC5)");
 if (!SOIR) {
   ok(texteCarte.includes("Entre dans sa scène avant 21 h pour être dans son clip"), "l'annonce du clip de 21 h");
   await carte.locator(".scd-entrer").click();

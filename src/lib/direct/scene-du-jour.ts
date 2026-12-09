@@ -20,6 +20,36 @@ export type CleGesteScene = (typeof GESTES_SCENE)[number]["cle"];
 export const gesteValide = (x: unknown): CleGesteScene | null => (GESTES_SCENE.some((g) => g.cle === x) ? (x as CleGesteScene) : null);
 export const gesteDe = (cle: string) => GESTES_SCENE.find((g) => g.cle === cle) ?? null;
 
+/** 🎲 (lot SC5) Les décors de la scène : sa pièce d'office ; les autres, si on veut (un toucher, ou 🎲). Dessinés par la page. */
+export const DECORS_SCENE = [
+  { cle: "piece", e: "🛋️", nom: "Ma pièce" },
+  { cle: "couette", e: "🛏️", nom: "Sous la couette" },
+  { cle: "parc", e: "🌳", nom: "Au parc" },
+  { cle: "bureau", e: "💻", nom: "Au bureau" },
+  { cle: "cuisine", e: "🍳", nom: "En cuisine" },
+  { cle: "nuit", e: "🌙", nom: "Sous les étoiles" },
+] as const;
+export type CleDecorScene = (typeof DECORS_SCENE)[number]["cle"];
+export const decorValide = (x: unknown): CleDecorScene | null => (DECORS_SCENE.some((d) => d.cle === x) ? (x as CleDecorScene) : null);
+/** 🎲 Un autre décor que celui-ci (au hasard). */
+export function autreDecor(actuel: string, hasard = Math.random()): CleDecorScene {
+  const l = DECORS_SCENE.filter((d) => d.cle !== actuel);
+  return l[Math.min(l.length - 1, Math.floor(hasard * l.length))].cle;
+}
+/** 💬 (lot SC5) Ce dont on a envie aujourd'hui : une seule, facultative (celles de la maquette validée). */
+export const ENVIES_SCENE = [
+  { cle: "rire", e: "😂", nom: "Fais-moi rire" },
+  { cle: "motive", e: "💪", nom: "Motive-moi" },
+  { cle: "douceur", e: "🤗", nom: "De la douceur" },
+  { cle: "ecoute", e: "💬", nom: "Écoute-moi" },
+  { cle: "fete", e: "🎉", nom: "On fête ça" },
+  { cle: "sortir", e: "🚶", nom: "On sort ?" },
+  { cle: "tranquille", e: "🤫", nom: "Tranquille" },
+] as const;
+export type CleEnvieScene = (typeof ENVIES_SCENE)[number]["cle"];
+export const envieValide = (x: unknown): CleEnvieScene | null => (ENVIES_SCENE.some((d) => d.cle === x) ? (x as CleEnvieScene) : null);
+export const envieDe = (cle: string | null | undefined) => ENVIES_SCENE.find((e) => e.cle === cle) ?? null;
+
 export const SCENE = {
   /** L'heure du clip (heure de Paris) : recommandation retenue le 9 décembre 2026, modifiable. */
   heureClip: 21,
@@ -61,6 +91,9 @@ export type SceneVue = {
   seulement?: QuiScene[];
   entrees: EntreeVue[];
   moi?: true;
+  /** (lot SC5) son décor (absent : sa pièce) et ce dont il a envie (absent : rien de dit) */
+  decor?: CleDecorScene;
+  envie?: CleEnvieScene;
 };
 /** `connus` (lot SC4) : les clés de profil de ses amis des deux côtés (leurs vidéos ＋ Créer passent devant). */
 export type ScenesDuJour = { connus?: string[]; jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
@@ -96,7 +129,7 @@ export function prenomInviteLu(x: unknown): string {
   return t.slice(0, SCENE.prenomInviteMax).trim();
 }
 /** Ce que voit celui qui ouvre le lien (sans compte). */
-export type SceneDuLien = { de: { prenom: string; image: string }; humeur: string; tete: string; entrees: EntreeVue[]; soir: boolean; fini: boolean; dedans: CleGesteScene | null };
+export type SceneDuLien = { decor?: CleDecorScene; envie?: CleEnvieScene; de: { prenom: string; image: string }; humeur: string; tete: string; entrees: EntreeVue[]; soir: boolean; fini: boolean; dedans: CleGesteScene | null };
 
 /** L'heure de Paris (0-23) à cet instant. */
 export function heureDeParis(maintenant = new Date()): number {

@@ -30,7 +30,11 @@ import {
   PHRASES_SCENE,
   SCENE,
   apresLeClip as apresLHeure,
+  decorValide,
+  envieValide,
   idLienValide,
+  type CleDecorScene,
+  type CleEnvieScene,
   notifInvite,
   prenomInviteLu,
   type SceneDuLien,
@@ -53,7 +57,7 @@ import {
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 
-type FicheScene = { jour: string; humeur: Sentiment; pour: PourScene; le: string; lien?: string };
+type FicheScene = { jour: string; humeur: Sentiment; pour: PourScene; le: string; lien?: string; decor?: CleDecorScene; envie?: CleEnvieScene };
 export const cheminScene = (h: string, jour: string) => `${h}/scene/${jour}.json`;
 const dossierEntrees = (h: string, jour: string) => `${h}/scene/${jour}/entrees`;
 const cheminEntree = (h: string, jour: string, ami: string) => `${dossierEntrees(h, jour)}/${ami}.json`;
@@ -77,7 +81,9 @@ async function lireScene(supabase: Supabase, h: string, jour: string): Promise<F
   const humeur = humeurValide(f.humeur);
   if (f.jour !== jour || !humeur) return null;
   const lien = idLienValide(f.lien);
-  return { jour, humeur, pour: pourLu(f.pour), le: s(f.le) || new Date().toISOString(), ...(lien ? { lien } : {}) };
+  const decor = decorValide(f.decor);
+  const envie = envieValide(f.envie);
+  return { jour, humeur, pour: pourLu(f.pour), le: s(f.le) || new Date().toISOString(), ...(lien ? { lien } : {}), ...(decor && decor !== "piece" ? { decor } : {}), ...(envie ? { envie } : {}) };
 }
 
 /** Ses amis des deux côtés (ils se sont ajoutés tous les deux). */
@@ -170,6 +176,8 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     ...(seulement.length ? { seulement } : {}),
     entrees: entreesRangees([...entrees, ...invites.map((i) => entreeInvite(i))]),
     ...(lui ? { moi: true as const } : {}),
+    ...(f.decor ? { decor: f.decor } : {}),
+    ...(f.envie ? { envie: f.envie } : {}),
   };
 }
 
@@ -324,6 +332,8 @@ export async function sceneDuLien(supabase: Supabase, id: unknown, jeton: string
   ).filter((e): e is EntreeVue => Boolean(e));
   const mien = jeton ? invites.find((i) => i.jeton === jeton) : undefined;
   return {
+    ...(l.f.decor ? { decor: l.f.decor } : {}),
+    ...(l.f.envie ? { envie: l.f.envie } : {}),
     de,
     humeur: l.f.humeur,
     tete,
@@ -361,4 +371,28 @@ export async function entrerParLeLien(
     // (il change de geste : pas prévenu une deuxième fois)
     ...(deja ? {} : { prevenir: () => prevenirUnHabitantAppli(supabase, l.h, { ...n, url: ADRESSE_ONGLET, tag: `scene-invite-${l.jour}-${jeton.slice(0, 8)}` }, "proches") }),
   };
+}
+
+// ─── 🎲 LE DÉCOR ET L'ENVIE (lot SC5) ───────────────────────────────────────────────────────────────────────────────
+/** Il change le décor de sa scène, ou dit ce dont il a envie (`null` : plus rien). Facultatif, après coup. */
+export async function changerSaScene(supabase: Supabase, moi: Habitant, o: { decor?: unknown; envie?: unknown }): Promise<{ scene?: SceneVue; error?: string; statut?: number }> {
+  const jour = jourParis();
+  const [f, amis] = await Promise.all([lireScene(supabase, moi.id, jour), amisDe(supabase, moi.id)]);
+  if (!f) return { error: "Choisis d’abord ton humeur du jour.", statut: 400 };
+  const suite: FicheScene = { ...f };
+  if (o.decor !== undefined) {
+    const d = decorValide(o.decor);
+    if (!d) return { error: "Ce décor n’existe pas.", statut: 400 };
+    if (d === "piece") delete suite.decor;
+    else suite.decor = d;
+  }
+  if (o.envie !== undefined) {
+    const e = o.envie === null ? null : envieValide(o.envie);
+    if (o.envie !== null && !e) return { error: "Choisis une envie de la liste.", statut: 400 };
+    if (e) suite.envie = e;
+    else delete suite.envie;
+  }
+  if (!(await ecrireJson(supabase, cheminScene(moi.id, jour), suite))) return { error: "Ce n’est pas parti. Réessaie.", statut: 502 };
+  const scene = await vue(supabase, moi.id, suite, moi.id, new Set(amis), cacheQui());
+  return scene ? { scene } : { error: "Ta figurine est introuvable.", statut: 404 };
 }

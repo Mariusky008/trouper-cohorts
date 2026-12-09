@@ -10,7 +10,7 @@
  * plus tôt) : jamais en boucle.
  */
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { GESTES_SCENE, PHRASES_SCENE, SCENE, gesteDe, listePrenoms, type CleGesteScene, type QuiScene, type SceneVue, type ScenesDuJour } from "@/lib/direct/scene-du-jour";
+import { DECORS_SCENE, ENVIES_SCENE, GESTES_SCENE, PHRASES_SCENE, SCENE, autreDecor, envieDe, gesteDe, listePrenoms, type CleGesteScene, type QuiScene, type SceneVue, type ScenesDuJour } from "@/lib/direct/scene-du-jour";
 import { humeurDe } from "@/lib/direct/rituel";
 import type { Sentiment } from "@/lib/direct/ma-figurine";
 import { OngletVisible } from "./guide";
@@ -64,12 +64,13 @@ export function Fig({ src, secours, className, style }: { src: string; secours: 
  * 🎬 LA SCÈNE, JOUÉE : sa figurine au milieu, son humeur au-dessus ; puis chaque ami entre à son tour, saute, et son
  * geste vole jusqu'à elle — elle sautille de joie. `tour` change : la scène se rejoue.
  */
-export function Scene({ v, tour, petite }: { v: Pick<SceneVue, "humeur" | "tete" | "entrees"> & { de: { image: string } }; tour: number; petite?: boolean }) {
+export function Scene({ v, tour, petite }: { v: Pick<SceneVue, "humeur" | "tete" | "entrees" | "decor"> & { de: { image: string } }; tour: number; petite?: boolean }) {
   const entrees = v.entrees.slice(-4);
   const fin = 0.9 + entrees.length * 1.1;
   return (
-    <div className={`scd-scene${petite ? " petite" : ""}`} data-humeur={v.humeur} key={tour} style={{ ["--fin" as string]: `${fin}s` }}>
+    <div className={`scd-scene${petite ? " petite" : ""}`} data-humeur={v.humeur} data-decor={v.decor || undefined} key={tour} style={{ ["--fin" as string]: `${fin}s` }}>
       <div className="scd-sol" aria-hidden="true" />
+      {v.decor && <span className="scd-decor" aria-hidden="true" />}
       <span className="scd-humeur" aria-hidden="true">
         {emojiHumeur(v.humeur)}
       </span>
@@ -123,6 +124,11 @@ function CarteScene({ v, soir, onChange }: { v: SceneVue; soir: boolean; onChang
         </small>
         {!v.moi && v.prive && <span className="scd-prive">{PHRASES_SCENE.pourToiSeul}</span>}
       </header>
+      {envieDe(v.envie) && (
+        <p className="scd-envie" data-envie={v.envie}>
+          {envieDe(v.envie)?.e} {envieDe(v.envie)?.nom}
+        </p>
+      )}
       <Scene v={v} tour={tour} />
       <div className="scd-rangee">
         <button type="button" className="scd-puce" onClick={() => setTour((t) => t + 1)}>
@@ -135,6 +141,7 @@ function CarteScene({ v, soir, onChange }: { v: SceneVue; soir: boolean; onChang
           </button>
         )}
       </div>
+      {v.moi && !soir && <HabillerMaScene v={v} onChange={onChange} onRejouer={() => setTour((t) => t + 1)} />}
       {!soir && <p className="scd-annonce">{v.moi ? (prenoms.length ? PHRASES_SCENE.annonceMoiAvec(prenoms) : PHRASES_SCENE.annonceMoi) : PHRASES_SCENE.annonceAmi}</p>}
       {v.moi && !prenoms.length && !soir && <p className="scd-aide">{PHRASES_SCENE.personne}</p>}
       {/* 🌙 (lot SC3) 21 h : le clip de sa journée, s'il y a quelqu'un dedans (sinon rien, et aucun message triste) */}
@@ -169,6 +176,60 @@ function CarteScene({ v, soir, onChange }: { v: SceneVue; soir: boolean; onChang
       )}
       {v.moi && <QuiLaVoit ouverte={quiVoit} v={v} onFermer={() => setQuiVoit(false)} onChange={onChange} />}
     </article>
+  );
+}
+
+/**
+ * 🎲 (lot SC5) Habiller sa scène, si on veut : un décor (ou 🎲 au hasard) et ce dont on a envie aujourd'hui. Rien
+ * d'obligatoire : la scène est déjà partie au toucher de l'humeur (règle des 10 s).
+ */
+function HabillerMaScene({ v, onChange, onRejouer }: { v: SceneVue; onChange: (v: SceneVue) => void; onRejouer: () => void }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState("");
+  async function changer(corps: Record<string, unknown>) {
+    if (envoi) return;
+    setEnvoi(true);
+    setErreur("");
+    const j = await poster<{ scene?: SceneVue }>(corps);
+    setEnvoi(false);
+    if (!j.scene) return setErreur(j.error || "Ce n’est pas parti. Réessaie.");
+    onChange(j.scene);
+    onRejouer();
+  }
+  const decor = v.decor || "piece";
+  if (!ouvert)
+    return (
+      <button type="button" className="scd-puce scd-habiller" onClick={() => setOuvert(true)} data-habiller>
+        🎨 Décor et envie <small>(si tu veux)</small>
+      </button>
+    );
+  return (
+    <div className="scd-habits" data-habits>
+      <p>Le décor</p>
+      <div className="scd-chips">
+        {DECORS_SCENE.map((d) => (
+          <button key={d.cle} type="button" className={d.cle === decor ? "pris" : ""} disabled={envoi} onClick={() => d.cle !== decor && void changer({ action: "decor", decor: d.cle })} data-decor-choix={d.cle}>
+            {d.e} {d.nom}
+          </button>
+        ))}
+        <button type="button" disabled={envoi} onClick={() => void changer({ action: "decor", decor: autreDecor(decor) })} data-decor-hasard>
+          🎲 Au hasard
+        </button>
+      </div>
+      <p>Aujourd’hui, j’ai envie…</p>
+      <div className="scd-chips">
+        {ENVIES_SCENE.map((e) => (
+          <button key={e.cle} type="button" className={e.cle === v.envie ? "pris" : ""} disabled={envoi} onClick={() => void changer({ action: "envie", envie: e.cle === v.envie ? null : e.cle })} data-envie-choix={e.cle}>
+            {e.e} {e.nom}
+          </button>
+        ))}
+      </div>
+      {erreur && <p className="scd-erreur">{erreur}</p>}
+      <button type="button" className="scd-lien" onClick={() => setOuvert(false)}>
+        C’est bon
+      </button>
+    </div>
   );
 }
 
@@ -526,6 +587,25 @@ export const STYLES_SCENE_DU_JOUR = `
 .scd-tetes button{display:flex;flex-direction:column;align-items:center;gap:3px;width:68px;padding:6px 2px;border:0;border-radius:14px;background:none;color:#FFF4E6;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .scd-tetes button .scd-avatar{width:48px;height:48px;box-shadow:0 0 0 3px transparent}
 .scd-tetes button.pris .scd-avatar{box-shadow:0 0 0 3px #FF2E9A}
+.scd-envie{margin:0;align-self:flex-start;padding:4px 11px;border-radius:999px;background:rgba(242,196,107,.16);color:#F2C46B;font-size:13px;font-weight:800}
+.scd-habiller small{font-weight:600;color:#D9C3CB}
+.scd-habits{display:flex;flex-direction:column;gap:7px;padding:10px;border-radius:16px;background:rgba(255,255,255,.05)}
+.scd-habits>p{margin:0;color:#F2C46B;font-weight:800;font-size:13px}
+.scd-chips{display:flex;flex-wrap:wrap;gap:6px}
+.scd-chips button{min-height:34px;padding:5px 11px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:#FFF4E6;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+.scd-chips button.pris{background:rgba(255,46,154,.3);box-shadow:inset 0 0 0 2px #FF2E9A}
+.scd-chips button:disabled{opacity:.6}
+.scd-scene[data-decor=couette]{background:radial-gradient(60% 40% at 70% 20%,rgba(255,220,170,.35),transparent 70%),linear-gradient(180deg,#5a3a5e,#3a2440 58%,#e9d6f0 58.5%,#c9b3d6)}
+.scd-scene[data-decor=parc]{background:radial-gradient(18% 14% at 82% 16%,#FFE79A,transparent 70%),linear-gradient(180deg,#7cc4f0,#bfe6ff 55%,#5fb36a 55.5%,#3d8a4a)}
+.scd-scene[data-decor=bureau]{background:linear-gradient(180deg,#2d3a52,#3b4b68 60%,#8a6a4a 60.5%,#6a4f36)}
+.scd-scene[data-decor=cuisine]{background:repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 22px,transparent 22px 44px),linear-gradient(180deg,#f0c98a,#e0a96a 60%,#b9583f 60.5%,#8e3f2d)}
+.scd-scene[data-decor=nuit]{background:radial-gradient(1.5px 1.5px at 20% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 70% 12%,#fff,transparent),radial-gradient(2px 2px at 45% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 85% 40%,#fff,transparent),radial-gradient(14% 11% at 80% 18%,#FFF3C4,transparent 70%),linear-gradient(180deg,#0d1640,#1b1f4a 62%,#10122a)}
+.scd-decor{position:absolute;right:5%;top:6%;font-size:13cqw;opacity:.9;pointer-events:none}
+.scd-scene[data-decor=couette] .scd-decor::after{content:"🛏️"}
+.scd-scene[data-decor=parc] .scd-decor::after{content:"🌳"}
+.scd-scene[data-decor=bureau] .scd-decor::after{content:"💻"}
+.scd-scene[data-decor=cuisine] .scd-decor::after{content:"🍳"}
+.scd-scene[data-decor=nuit] .scd-decor::after{content:"🌙"}
 @keyframes scd-flotte{50%{transform:translateY(-6%) rotate(-6deg)}}
 @keyframes scd-respire{50%{transform:translateX(-50%) scale(1.02,.985)}}
 @keyframes scd-glisse{from{left:50%}}
