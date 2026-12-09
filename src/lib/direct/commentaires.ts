@@ -144,13 +144,15 @@ export const PHRASES_COMMENTAIRE = {
   /** 📤 (8 décembre 2026, le propriétaire : « qu'on me demande où je veux que ma vidéo commentée aille ») */
   ouTitre: "📤 Où tu l’envoies ?",
   ouFil: "Dans le fil des vidéos du jour",
-  ouFilSous: "Fait : ta figurine surgit à ce moment pour ceux qui la regardent",
+  ouFilSous: "Fait : dans cette vidéo, à cette seconde, ta figurine surgit pour ceux qui la regardent",
   ouWhatsapp: "WhatsApp",
   ouWhatsappSous: "Le lien du moment, à tes potes",
   ouReseaux: "Instagram, Snapchat, SMS…",
   ouReseauxSous: "Le partage de ton téléphone",
   ouCopier: "Copier le lien",
   copie: "Lien copié ✓",
+  /** (9 décembre 2026 : « ça n'apparaît pas dans le fil » — il surgit dans la vidéo, à sa seconde : on va l'y voir) */
+  ouVoir: "▶ Le voir dans la vidéo",
   ouFini: "C’est bon",
   partage: "Regarde ce que ma figurine dit de cette vidéo 👀",
   dejaFait: "Tu as déjà commenté cette vidéo : efface ton commentaire pour en faire un autre.",
