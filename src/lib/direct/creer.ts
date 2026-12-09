@@ -11,17 +11,30 @@
  */
 import { refusDuMessage } from "./salons-ouverts";
 
-export type DestinationCreer = "figurines" | "bande" | "ailleurs";
-export const DESTINATIONS_CREER: readonly DestinationCreer[] = ["figurines", "bande", "ailleurs"];
+export type DestinationCreer = "figurines" | "bande" | "proche" | "ailleurs";
+export const DESTINATIONS_CREER: readonly DestinationCreer[] = ["figurines", "bande", "proche", "ailleurs"];
+
+/**
+ * 💌 « À un proche » (maquette validée le 9 décembre 2026, https://claude.ai/artifact/7EnQtG5rce6FDhcZtUnWGU) : jusqu'à
+ * cinq proches d'un coup, seulement ceux avec qui on se parle ; la vidéo arrive dans chaque conversation, et seulement là.
+ */
+export const PROCHES_CREER = { max: 5 } as const;
+/** « Léa », « Léa et Sam », « Léa, Sam et Hugo ». */
+export const enListe = (l: readonly string[]) => (l.length <= 1 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} et ${l[l.length - 1]}`);
 
 /** Les clés du téléphone : la bulle vue, les trois lignes lues. */
 export const CLES_CREER = { bulle: "clikme-creer-bulle", explique: "clikme-creer-explique" } as const;
 
-const MOTS: Record<DestinationCreer, string> = { figurines: "dans Figurines", bande: "à ta bande", ailleurs: "ailleurs" };
-/** « dans Figurines, à ta bande et ailleurs », dans l'ordre des choix ; rien sans choix. */
-export function ouElleVa(l: readonly DestinationCreer[]): string {
-  const m = DESTINATIONS_CREER.filter((d) => l.includes(d)).map((d) => MOTS[d]);
-  return m.length <= 1 ? (m[0] ?? "") : `${m.slice(0, -1).join(", ")} et ${m[m.length - 1]}`;
+const MOTS: Record<DestinationCreer, string> = { figurines: "dans Figurines", bande: "à ta bande", proche: "à un proche", ailleurs: "ailleurs" };
+/**
+ * « dans Figurines, à ta bande et ailleurs », dans l'ordre des choix ; rien sans choix. `prenoms` : les proches choisis
+ * (« à Léa et Sam » ; avec d'autres choix, « dans Figurines et à 2 proches ») ; sans prénom, « à un proche ».
+ */
+export function ouElleVa(l: readonly DestinationCreer[], prenoms: readonly string[] = []): string {
+  const choisis = DESTINATIONS_CREER.filter((d) => l.includes(d));
+  // (avec d'autres choix, plusieurs proches se comptent : « dans Figurines et à 3 proches » plutôt que deux « et »)
+  const aux = prenoms.length === 1 || (prenoms.length > 1 && choisis.length === 1) ? `à ${enListe(prenoms)}` : prenoms.length > 1 ? `à ${prenoms.length} proches` : MOTS.proche;
+  return enListe(choisis.map((d) => (d === "proche" ? aux : MOTS[d])));
 }
 
 /** Un choix de plus ou de moins (jamais une destination qu'on n'a pas, comme une bande pas encore formée). */
@@ -41,10 +54,21 @@ export const PHRASES_CREER = {
   choix: {
     figurines: { e: "🎭", nom: "Dans Figurines", sous: "Le fil des figurines, pour tout le monde" },
     bande: { e: "🔥", nom: "À ta bande", sous: "Seulement dans le salon de ta bande" },
+    proche: { e: "💌", nom: "À un proche", sous: "Seulement dans votre conversation" },
     ailleurs: { e: "↗", nom: "Ailleurs", sous: "WhatsApp, Story, TikTok…" },
   } as Record<DestinationCreer, { e: string; nom: string; sous: string }>,
-  envoyer: (l: readonly DestinationCreer[]) => (l.length ? `Envoyer · ${ouElleVa(l)}` : "Choisis où l’envoyer"),
-  partie: (l: readonly DestinationCreer[]) => `✓ Elle est partie ${ouElleVa(l)}.`,
+  envoyer: (l: readonly DestinationCreer[], prenoms: readonly string[] = []) => (l.length ? `Envoyer · ${ouElleVa(l, prenoms)}` : "Choisis où l’envoyer"),
+  partie: (l: readonly DestinationCreer[], prenoms: readonly string[] = []) => `✓ Elle est partie ${ouElleVa(l, prenoms)}.`,
+  /** 💌 la feuille des proches */
+  aQui: "À qui ?",
+  sousProches: (prenoms: readonly string[]) => (prenoms.length ? `À ${enListe(prenoms)}` : "Seulement dans votre conversation"),
+  cestBon: "C’est bon",
+  aucunProche: "Tu n’as pas encore de proche avec qui tu te parles. Ajoute-en un depuis Proches.",
+  chargeProches: "…",
+  seulementConversation: "Elle n’est que dans votre conversation : ni dans le fil, ni ailleurs.",
+  pasA: (prenoms: readonly string[]) => `Pas à ${enListe(prenoms)} : réessaie.`,
+  ouvrirConversation: (prenom: string) => `Ouvrir la conversation avec ${prenom}`,
+  retour: "Retour",
   partage: "Ma vidéo, avec ma figurine",
 } as const;
 

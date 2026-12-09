@@ -587,6 +587,15 @@ async function stockage(req, res, url) {
     fichiers.delete(de);
     return repondre(res, 200, { message: "Successfully moved" });
   }
+  // COPIER UN FICHIER (`copy`, 9 décembre 2026 : la vidéo de « ＋ Créer » posée chez chaque proche)
+  if (p === "copy" && req.method === "POST") {
+    const b = JSON.parse((await corps(req)).toString() || "{}");
+    const de = `${b.bucketId}/${b.sourceKey}`;
+    const vers = `${b.bucketId}/${b.destinationKey}`;
+    if (!fichiers.has(de)) return repondre(res, 400, { statusCode: "404", error: "not_found", message: "Object not found" });
+    fichiers.set(vers, { ...fichiers.get(de), cree: maintenant() });
+    return repondre(res, 200, { Key: vers });
+  }
   if (p.startsWith("sign/")) {
     const cle = p.slice(5);
     if (req.method === "POST") {

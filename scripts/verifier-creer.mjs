@@ -37,6 +37,12 @@ const P = M.PHRASES_CREER;
 ok(P.envoyer(["figurines", "bande"]) === "Envoyer · dans Figurines et à ta bande", "le bouton dit où elle part");
 ok(P.envoyer([]) === "Choisis où l’envoyer", "… sans choix, il le demande");
 ok(P.partie(["figurines", "ailleurs"]) === "✓ Elle est partie dans Figurines et ailleurs.", "la confirmation dit où elle est partie");
+// 💌 (9 décembre 2026) à un proche : ses prénoms, jusqu'à cinq
+ok(M.ouElleVa(["proche"], ["Léa"]) === "à Léa" && M.ouElleVa(["proche"], ["Léa", "Sam", "Hugo"]) === "à Léa, Sam et Hugo", "à un proche : « à Léa », « à Léa, Sam et Hugo »");
+ok(M.ouElleVa(["proche", "figurines"], ["Léa"]) === "dans Figurines et à Léa" && M.ouElleVa(["proche", "figurines"], ["Léa", "Sam"]) === "dans Figurines et à 2 proches", "avec Figurines : « et à Léa », « et à 2 proches »");
+ok(M.ouElleVa(["proche"]) === "à un proche" && M.PROCHES_CREER.max === 5, "sans prénom : « à un proche » ; cinq au plus");
+ok(M.basculerDestination(["figurines"], "proche", ["figurines", "proche", "ailleurs"]).join() === "figurines,proche", "« À un proche » se cumule");
+ok(P.partie(["proche"], ["Léa", "Sam"]) === "✓ Elle est partie à Léa et Sam.", "la confirmation dit à qui");
 ok(P.explique.length === 3 && /jamais ton visage/.test(P.explique[2]), "les trois lignes : on ne voit jamais ton visage");
 ok(P.bulle === "Dis ce que tu penses. Ta figurine parle pour toi.", "la bulle de la première fois");
 ok(!/exemple/i.test(JSON.stringify(P)), "jamais le mot « exemple »");

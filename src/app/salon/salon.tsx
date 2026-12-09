@@ -359,6 +359,7 @@ function MessageDuFil({
         <>
           <video className="sd-piece" src={m.video.url} poster={m.video.vignette} width={m.video.l} height={m.video.h} controls playsInline preload="none" />
           {m.texte && <span className="sd-texte">{m.texte}</span>}
+          {m.video.figurine && <span className="sd-texte">🎭 Faite avec sa figurine</span>}
         </>
       ) : m.genre === "meme" ? (
         <ContenuMeme m={m} surRevoir={() => surRevoir?.(m)} {...(m.moi && surPartager ? { partager: () => surPartager(m) } : {})} />

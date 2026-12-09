@@ -143,7 +143,7 @@ export type FicheMessage = Partial<Fiche> & {
    * 📷 (lot M2) la photo, dans le seau (`fils/<paire>/p/<id>.webp`), et ses dimensions ; sa légende. 🎬 (lot M3) la
    * vidéo (`fils/<paire>/v/<id>.<ext>`), sa vignette (`…/v/<id>.webp`), sa durée (s), son format.
    */
-  media?: { chemin: string; l: number; h: number; vignette?: string; duree?: number; type?: string; nom?: string; taille?: number };
+  media?: { chemin: string; l: number; h: number; vignette?: string; duree?: number; type?: string; nom?: string; taille?: number; figurine?: boolean };
   legende?: string;
 };
 
@@ -167,7 +167,7 @@ export async function vueDeLaVideo(supabase: Supabase, f: FicheMessage, moi: str
     repliques: [{ de: 0, a: VIDEO.montre, texte: legende ? texteDeBulle(legende) : "", tete: sentimentValide(f.tete) ?? null }],
     genre: "video",
     ...(legende ? { texte: legende } : {}),
-    video: { url, vignette, l: Number(f.media?.l) || 0, h: Number(f.media?.h) || 0, duree: Number(f.media?.duree) || 0 },
+    video: { url, vignette, l: Number(f.media?.l) || 0, h: Number(f.media?.h) || 0, duree: Number(f.media?.duree) || 0, ...(f.media?.figurine ? { figurine: true } : {}) },
     ...(nouveau ? { nouveau: true } : {}),
   };
 }
