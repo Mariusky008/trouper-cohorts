@@ -70,7 +70,7 @@ dans la journée ; à 21 h, la scène se ferme en un clip de ta journée.**
 | Lot | Ce qu'il fait | État |
 | --- | --- | --- |
 | SC1 | La scène naît de l'humeur (un toucher) et part chez les amis ; 5e onglet « 🎭 Figurines » avec ta scène et celles des amis ; entrer d'un geste ; la notification tout de suite ; « Seulement… » après coup. Essai : `scripts/navigateur/scene-du-jour.mjs` | fait le 9 décembre |
-| SC2 | L'invitation WhatsApp sans compte : `/scene/<id>`, l'aperçu, entrer d'un geste avec une figurine de départ | à faire |
+| SC2 | L'invitation WhatsApp sans compte : « ↗ Envoyer à quelqu'un sans ClikMe » sous sa scène, `clikme.fr/scene/<id>` (le lien du jour, `scenes-liens/<id>.json`), l'aperçu WhatsApp, entrer d'un geste avec la figurine de départ et un prénom facultatif (cookie `clikme_scene_invite`) ; pas de lien chez les 15-17 ans ; prévenu une seule fois par personne | fait le 9 décembre |
 | SC3 | 21 h : le clip de 10 s fait dans le téléphone (pas de clip si personne n'est entré) | à faire |
 | SC4 | Dans l'onglet : les vidéos ＋ Créer des gens connus, puis de la maison (l'onglet de Découvrir y part) | à faire |
 | SC5 | Le studio ＋ Créer dans la scène, les décors (🎲, là où je suis), les envies | à faire |

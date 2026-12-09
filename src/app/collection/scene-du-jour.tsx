@@ -49,7 +49,7 @@ const heure = (iso: string) => {
 };
 
 /** Une figurine, avec son image de secours (sa tête de l'humeur n'est pas toujours faite). */
-function Fig({ src, secours, className, style }: { src: string; secours: string; className: string; style?: React.CSSProperties }) {
+export function Fig({ src, secours, className, style }: { src: string; secours: string; className: string; style?: React.CSSProperties }) {
   // (l'image qui n'a pas voulu se charger : on prend celle de secours)
   const [ratee, setRatee] = useState("");
   const s = src && ratee !== src ? src : secours;
@@ -61,7 +61,7 @@ function Fig({ src, secours, className, style }: { src: string; secours: string;
  * 🎬 LA SCÈNE, JOUÉE : sa figurine au milieu, son humeur au-dessus ; puis chaque ami entre à son tour, saute, et son
  * geste vole jusqu'à elle — elle sautille de joie. `tour` change : la scène se rejoue.
  */
-function Scene({ v, tour, petite }: { v: SceneVue; tour: number; petite?: boolean }) {
+export function Scene({ v, tour, petite }: { v: Pick<SceneVue, "humeur" | "tete" | "entrees"> & { de: { image: string } }; tour: number; petite?: boolean }) {
   const entrees = v.entrees.slice(-4);
   const fin = 0.9 + entrees.length * 1.1;
   return (
@@ -125,6 +125,7 @@ function CarteScene({ v, soir, onChange }: { v: SceneVue; soir: boolean; onChang
         <button type="button" className="scd-puce" onClick={() => setTour((t) => t + 1)}>
           ▶ Rejouer
         </button>
+        {v.moi && !soir && <EnvoyerLeLien prenom={v.de.prenom} />}
         {v.moi && (
           <button type="button" className="scd-puce" onClick={() => setQuiVoit(true)}>
             {v.seulement?.length ? `🔒 Seulement ${listePrenoms(v.seulement.map((q) => q.prenom))}` : `${PHRASES_SCENE.quiLaVoit} : tous tes amis`}
@@ -163,6 +164,38 @@ function CarteScene({ v, soir, onChange }: { v: SceneVue; soir: boolean; onChang
       )}
       {v.moi && <QuiLaVoit ouverte={quiVoit} v={v} onFermer={() => setQuiVoit(false)} onChange={onChange} />}
     </article>
+  );
+}
+
+/**
+ * 🔗 (lot SC2) « Envoyer à quelqu'un sans ClikMe » : le lien de sa scène, par la feuille de partage du téléphone (sinon
+ * WhatsApp). Celui qui l'ouvre entre d'un geste, sans compte (`app/scene/[id]`).
+ */
+function EnvoyerLeLien({ prenom }: { prenom: string }) {
+  const [erreur, setErreur] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  async function envoyer() {
+    if (envoi) return;
+    setEnvoi(true);
+    setErreur("");
+    const j = await poster<{ url?: string }>({ action: "lien" });
+    setEnvoi(false);
+    if (!j.url) return setErreur(j.error || "Le lien n’est pas prêt. Réessaie.");
+    const texte = PHRASES_SCENE.messageLien(prenom);
+    try {
+      if (navigator.share) return void (await navigator.share({ text: texte, url: j.url }));
+    } catch {
+      return;
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${texte} ${j.url}`)}`, "_blank", "noopener");
+  }
+  return (
+    <>
+      <button type="button" className="scd-puce scd-whatsapp" disabled={envoi} onClick={() => void envoyer()} data-envoyer-lien>
+        {PHRASES_SCENE.envoyerWhatsApp}
+      </button>
+      {erreur && <p className="scd-erreur">{erreur}</p>}
+    </>
   );
 }
 
@@ -323,6 +356,7 @@ export const STYLES_SCENE_DU_JOUR = `
 .scd-joie{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 34% 45%,rgba(255,220,120,.45),transparent 45%);opacity:0;animation:scd-flash 1.4s ease-out var(--fin) both}
 .scd-rangee{display:flex;flex-wrap:wrap;gap:7px}
 .scd-puce{min-height:36px;padding:6px 13px;border:0;border-radius:999px;background:rgba(255,255,255,.09);color:#FFF4E6;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.scd-whatsapp{background:rgba(37,211,102,.16);color:#9CF2BC}
 .scd-annonce{margin:0;color:#FFB547;font-weight:800;font-size:14px}
 .scd-aide{margin:0;color:#D9C3CB;font-size:13.5px}
 .scd-ok{margin:0;color:#7CE3B0;font-weight:800;font-size:14px}
