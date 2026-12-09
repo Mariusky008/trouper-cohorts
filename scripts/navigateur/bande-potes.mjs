@@ -11,6 +11,7 @@
 //   salon (le même que celui de la bande des inconnus) s'ouvre.
 // - Cinq places au plus : la sixième est refusée. L'aperçu du lien (l'image) se fabrique.
 import { createHash } from "node:crypto";
+import sharp from "sharp";
 import { BASE, D, F, fermerPablito, lancer } from "./commun.mjs";
 
 const STOCK = F.replace("/rest/v1", "/storage/v1/object");
@@ -196,7 +197,22 @@ const tom = await appel(TOM, { action: "rejoindre", bande: ID });
 ok(tom.statut === 409 && /complète/.test(tom.error ?? ""), "Tom : la sixième place est refusée");
 ok((await vue(LEA))?.assis.map((a) => a.prenom).join(", ") === "Toi, Zoé, Sam, Noé, Iris", "dans l'ordre d'arrivée, Léa (l'hôte) d'abord");
 const img = await fetch(`${BASE}/bande/${ID}/opengraph-image`);
+const avant = Buffer.from(await img.arrayBuffer());
 ok(img.ok && (img.headers.get("content-type") ?? "").includes("image/png"), "l'aperçu du lien : une image se fabrique");
+// (🐛 8 décembre 2026, en production : la figurine d'Iris est un fichier du salon — adresse relative, en webp, derrière
+// une session — et l'aperçu plantait : « Image source must be an absolute URL »)
+const assise = await sharp({ create: { width: 400, height: 600, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+  .composite([{ input: Buffer.from(figurine(IRIS)), left: 100, top: 150 }])
+  .png()
+  .toBuffer();
+await deposer(`${IRIS.id}/perso/v1/assise.png`, assise, "image/png");
+const fiche = { version: 1, style: "collection-1", creee_le: maintenant, validee_le: maintenant, references: { assise: { chemin: `${IRIS.id}/perso/v1/assise.png` } }, historique: [] };
+for (const c of [`${IRIS.id}/perso/v1/fiche.json`, `${IRIS.id}/perso/fiche.json`]) await deposer(c, JSON.stringify(fiche), "application/json");
+const figIris = (await vue(IRIS))?.assis.find((a) => a.prenom === "Iris" || a.moi)?.figurine ?? "";
+ok(figIris.startsWith("/api/direct/salon/fichier/"), `la figurine d'Iris est un fichier du salon (${figIris.slice(0, 40)})`);
+const img2 = await fetch(`${BASE}/bande/${ID}/opengraph-image?v=iris`);
+const apres = Buffer.from(await img2.arrayBuffer());
+ok(img2.ok && (img2.headers.get("content-type") ?? "").includes("image/png") && !apres.equals(avant), "l'aperçu se fabrique encore, avec la figurine d'Iris (relative, en webp)");
 
 // ═══ QUITTER ═══
 ok((await appel(ZOE, { action: "quitter" })).statut === 200 && (await vue(LEA))?.libres === 1 && (await vue(ZOE)) === null, "Zoé quitte la bande : sa place se libère");

@@ -75,6 +75,7 @@ import { BienvenueSelonPablito, STYLES_BIENVENUE_CHEZ } from "./bienvenue-chez";
 import { BIENVENUE_CHEZ_PABLITO } from "@/lib/direct/bienvenue";
 import { MaMaison, STYLES_MA_MAISON } from "./ma-maison";
 import { MesGroupes, enAttenteDe, type MesGroupesVue } from "./mes-groupes";
+import { mesGroupesCompletIci } from "@/lib/direct/mes-bandes";
 import { capterLaProposition, instantane, lierSiBesoin, lireInstantane, ouvrirInstallation } from "@/lib/direct/appli-collection";
 import type { EtatMaFigurine } from "@/lib/direct/ma-figurine";
 
@@ -377,7 +378,9 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
       if (!filVideosChoisi()) void prechauffer(MEMOIRE_FIL, "/api/direct/fil-decouvrir", (j) => j.fil);
       void prechauffer(MEMOIRE_TELE, "/api/direct/tele-du-jour", (j) => j.tele);
       void prechauffer(MEMOIRE_SALONS, "/api/direct/salons-ouverts?accueil=1", (j) => ({ cartes: j.cartes ?? [], vitrine: j.vitrine, age: j.age, maison: j.maison, invitations: j.invitations, demandes: j.demandes }));
-      if (univers) void prechauffer(MEMOIRE_GROUPES, "/api/direct/mes-groupes", (j) => {
+      // (🐢 8 décembre 2026 : « mes-groupes 5 s » — Mes bandes ne montre plus ses groupes, demandes ni séances : on ne les
+      // prépare que si le reste de Mes groupes est rallumé)
+      if (univers && mesGroupesCompletIci()) void prechauffer(MEMOIRE_GROUPES, "/api/direct/mes-groupes", (j) => {
         const v = { invitations: Array.isArray(j.invitations) ? j.invitations : [], demandes: Array.isArray(j.demandes) ? j.demandes : [], seances: Array.isArray(j.seances) ? j.seances : [] } as MesGroupesVue;
         setAttenteGroupes(enAttenteDe(v));
         return v;

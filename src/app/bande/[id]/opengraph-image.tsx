@@ -5,19 +5,50 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { invitationBandeAmis } from "@/lib/direct/bande-amis-serveur";
 import { PHRASES_MES_BANDES as P, PLACES_BANDE } from "@/lib/direct/mes-bandes";
 import { OG_CONTENT_TYPE, OG_SIZE, policesClikme } from "@/lib/og/clikme-og";
+import { telecharger } from "@/lib/direct/ma-figurine-serveur";
+import { NOM_FICHIER_SALON, cheminFichierSalon } from "@/lib/direct/salon-fichiers-serveur";
+import sharp from "sharp";
 
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
 export const alt = "Une place t’attend dans une bande de potes sur ClikMe";
+
+type Supabase = ReturnType<typeof createAdminClient>;
+
+/**
+ * 🐛 (8 décembre 2026, en production : « Image source must be an absolute URL: /api/direct/salon/fichier/…-720.webp »)
+ * La figurine d'un habitant est souvent un fichier du salon, à adresse relative, en webp, et derrière une session :
+ * l'image de partage ne peut ni la suivre ni la lire. On lit donc ses octets nous-mêmes (le Storage pour un fichier du
+ * salon, sinon l'adresse signée), on la passe en PNG, et on la pose en `data:` ; au moindre souci, une silhouette.
+ */
+async function figurinePourApercu(supabase: Supabase, src: string | null): Promise<string | null> {
+  if (!src) return null;
+  try {
+    let octets: Buffer | null = null;
+    const nom = src.match(/\/api\/direct\/salon\/fichier\/([^/?#]+)/)?.[1];
+    if (nom) octets = NOM_FICHIER_SALON.test(nom) ? await telecharger(supabase, cheminFichierSalon(nom)) : null;
+    else if (/^https?:\/\//.test(src)) {
+      const r = await fetch(src, { signal: AbortSignal.timeout(4000) });
+      octets = r.ok ? Buffer.from(await r.arrayBuffer()) : null;
+    } else if (src.startsWith("data:image/png") || src.startsWith("data:image/jpeg")) return src;
+    if (!octets) return null;
+    const png = await sharp(octets).resize({ height: 440, withoutEnlargement: true }).png().toBuffer();
+    return `data:image/png;base64,${png.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
 
 const X = [150, 345, 600, 855, 1050];
 const ORDRE = [2, 1, 3, 0, 4];
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [inv, fonts] = await Promise.all([invitationBandeAmis(createAdminClient(), id).catch(() => null), policesClikme()]);
+  const supabase = createAdminClient();
+  const [inv, fonts] = await Promise.all([invitationBandeAmis(supabase, id).catch(() => null), policesClikme()]);
   const hote = inv?.assis.find((a) => a.hote) ?? inv?.assis[0];
-  const suite = inv ? [hote!, ...inv.assis.filter((a) => a !== hote)] : [];
+  const ordre = inv ? [hote!, ...inv.assis.filter((a) => a !== hote)].slice(0, PLACES_BANDE) : [];
+  const suite = await Promise.all(ordre.map(async (p) => ({ prenom: p.prenom, figurine: await figurinePourApercu(supabase, p.figurine) })));
   const places: ({ prenom: string; figurine: string | null } | null)[] = Array.from({ length: PLACES_BANDE }, () => null);
   suite.slice(0, PLACES_BANDE).forEach((p, i) => (places[ORDRE[i]] = p));
   const titre = inv ? P.invTitre(inv.hote.prenom) : "Une place t’attend sur ClikMe";
