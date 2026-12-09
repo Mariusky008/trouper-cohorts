@@ -54,6 +54,7 @@ import { BAROMETRE } from "./bande";
 import { videosDeMesChaines } from "./chaines-serveur";
 import type { VideoTele } from "./tele-du-jour";
 import { themeDeLaChaine } from "./mes-equipes";
+import { noterPourLesChaines } from "./chaines-semaine-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const createClientPourMesure = () => createAdminClient();
@@ -539,6 +540,8 @@ export async function reagirAuFil(supabase: Supabase, moi: Habitant, p: Record<s
   if (recentes.length >= FIL_VIDEOS.reactionsParMinute || (recentes.length && maintenant - Math.max(...recentes) < FIL_VIDEOS.ecartReactionMs)) return { error: "Doucement 🙂 Une réaction à la fois.", statut: 429 };
   const prenom = s(await prenomDe(supabase, moi).catch(() => "")) || "Quelqu’un";
   const garde = await noterVuAuSalon(supabase, m, { video: v.id, t: Math.round(t * 10) / 10 }, { q, h: moi.id, prenom }, r.cle, undefined, maintenant);
+  // (⭐ les chaînes de la semaine : un ❤️ ou un 👏 compte pour la chaîne de la vidéo — seulement s'il est gardé)
+  if (garde && !v.salleFigurine) await noterPourLesChaines(supabase, m, { q, h: moi.id, prenom }, v, r.cle, maintenant).catch(enSilence("fil · chaînes de la semaine", undefined));
   // (🛋️ lot FV2 : réagir, c'est entrer dans la salle ; ceux qui y sont la voient tout de suite)
   const ici = await assurerDedans(supabase, m, v.id, moi, q, maintenant).catch(enSilence("fil · entrer dans la salle", null));
   if (ici) await noterEvenement(supabase, m, v.id, { q, h: moi.id, ...ici }, { sorte: "reaction", reaction: r.cle, t: Math.round(t * 10) / 10 }, maintenant).catch(enSilence("fil · noter la réaction", undefined));

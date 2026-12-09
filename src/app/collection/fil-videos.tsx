@@ -52,6 +52,8 @@ import { MEMOIRE_AUTOUR_VIDEOS, MEMOIRE_FIL_VIDEOS, ecrireMemoire, lireMemoire }
 import { EnvoyerMoment, memeMoment, preparerMoment, type DemandeEnvoi, type Envoi } from "@/app/univers/salons/envoyer-moment";
 import { MOMENT_PARTAGE, PHRASES_MOMENT, minuteDuMoment } from "@/lib/direct/moment-partage";
 import { OngletVisible } from "./guide";
+import { CarteChainesSemaine, EcranChainesSemaine, LigneChaineCompte, PastilleChainesSemaine, useChainesSemaine } from "./chaines-semaine";
+import { CHAINES_SEMAINE, EVENEMENT_AIME, PHRASES_CHAINES_SEMAINE, reactionQuiCompte, type AimeDansLeFil } from "@/lib/direct/chaines-semaine";
 import { DiscussionVideoEcran, accordDonne, donnerAccord } from "./discussion-video";
 import { ReactionsDuMoment } from "./reactions-du-moment";
 import { PHRASES_PROCHES_ONT_AIME as PPA } from "@/lib/direct/fil-videos";
@@ -205,6 +207,35 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   }, [etat]);
   // 👀 (S4, 2 décembre 2026) un visiteur sans figurine regarde : ni réactions des autres, ni salle ; un geste → « Crée ta figurine »
   const visiteur = Boolean(etat?.fil?.visiteur);
+  // ⭐ (les chaînes de la semaine) le classement de la maison ; la pastille, l'écran, la carte du jour, la ligne de 3 s
+  const [chainesSemaine, chaineSuivie] = useChainesSemaine(visible && !proche && !visiteur && Boolean(etat?.fil));
+  const [ecranChaines, setEcranChaines] = useState(false);
+  const [carteChainesVue] = useState<string | null>(() => {
+    try {
+      return typeof window === "undefined" ? null : window.localStorage.getItem(CHAINES_SEMAINE.cleCarte);
+    } catch {
+      return null;
+    }
+  });
+  const [ligneChaine, setLigneChaine] = useState<{ n: number; texte: string } | null>(null);
+  const avecChaines = chainesSemaine.chaines.length >= CHAINES_SEMAINE.min;
+  useEffect(() => {
+    if (!avecChaines || proche) return;
+    let minuteur = 0;
+    const ecouter = (e: Event) => {
+      const d = (e as CustomEvent<AimeDansLeFil>).detail;
+      if (!d?.chaine) return;
+      const n = Date.now();
+      setLigneChaine({ n, texte: PHRASES_CHAINES_SEMAINE.compte(d.e, d.chaine) });
+      window.clearTimeout(minuteur);
+      minuteur = window.setTimeout(() => setLigneChaine((x) => (x?.n === n ? null : x)), CHAINES_SEMAINE.ligneMs);
+    };
+    window.addEventListener(EVENEMENT_AIME, ecouter);
+    return () => {
+      window.removeEventListener(EVENEMENT_AIME, ecouter);
+      window.clearTimeout(minuteur);
+    };
+  }, [avecChaines, proche]);
   // 🧭 (lot FV4) « Quoi de neuf ? », la surprise d'une visite, les séances de ses proches, un rendez-vous
   const [autour, setAutour] = useState<AutourDesVideos | null>(null);
   const [filtre, setFiltre] = useState<IdTheme | "tout">("tout");
@@ -700,6 +731,18 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     () => (filtre === "tout" && !proche ? glisserLesMoments(elementsSansMoments, momentsVus, (x) => x.sorte === "video", MOMENTS_COMMENTES) : elementsSansMoments),
     [elementsSansMoments, momentsVus, filtre, proche],
   );
+  // ⭐ (les chaînes de la semaine) leur carte, une fois par jour, après la 8e vidéo de « Tout »
+  const avecCarteChaines = filtre === "tout" && !proche && !visiteur && chainesSemaine.chaines.length >= CHAINES_SEMAINE.min && Boolean(fil) && carteChainesVue !== fil?.jour;
+  const elementsDuFil = useMemo(() => {
+    if (!avecCarteChaines) return elements;
+    const out: ((typeof elements)[number] | { sorte: "chaines" })[] = [];
+    let n = 0;
+    for (const x of elements) {
+      out.push(x);
+      if (x.sorte === "video" && ++n === CHAINES_SEMAINE.carteApres) out.push({ sorte: "chaines" });
+    }
+    return out;
+  }, [elements, avecCarteChaines]);
   // 🃏 dans « 🎭 Figurines » : une carte toutes les deux conversations
   const elementsFigurines = useMemo(
     () => glisserLesMoments(cartesFigurines, momentsVus, () => true, { apres: MOMENTS_COMMENTES.toutesLesFigurines, toutesLes: MOMENTS_COMMENTES.toutesLesFigurines }),
@@ -800,14 +843,17 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
                 {t ? `${t.e} ${t.court}` : P.tout}
               </button>
             );
+            // ⭐ (les chaînes de la semaine) la pastille dorée, juste après « Tout » (trois chaînes au moins)
+            const pastille = k === "tout" && !proche && avecChaines ? [<PastilleChainesSemaine key="chaines-semaine" onOuvrir={() => setEcranChaines(true)} />] : [];
             return k === "tout" && !proche && figurines?.length && voitFigurines
               ? [
                   bouton,
+                  ...pastille,
                   <button key="figurines" type="button" aria-pressed={ongletFigurines} data-onglet="figurines" onClick={() => choisirOnglet("figurines")}>
                     🎭 Figurines
                   </button>,
                 ]
-              : [bouton];
+              : [bouton, ...pastille];
           })}
         </nav>
     ) : null;
@@ -816,6 +862,22 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     <div className={`fv${pleinVrai ? " fv-plein" : ""}${proche ? " fv-proche" : ""}${ongletFigurines ? " fv-figurines" : ""}`} data-fil-videos={proche ? undefined : ""} data-fil-proche={proche?.cle} data-plein={pleinVrai ?? undefined} ref={boite} data-apercu-scene>
       {/* (le haut de l'écran, sous la barre de l'appli : rien n'y passe en glissant) */}
       <div className="fv-masque" aria-hidden="true" />
+      {/* ⭐ les chaînes de la semaine : l'écran du podium, et la ligne de 3 s après un ❤️ ou un 👏 */}
+      {ecranChaines && avecChaines && (
+        <EcranChainesSemaine
+          vues={chainesSemaine}
+          dansLeFil={(id) => Boolean(fil?.cartes.some((x) => x.id === id))}
+          onVoir={(id) => {
+            setEcranChaines(false);
+            setOnglet("videos");
+            chargerDetails(id);
+            allerALaVideo(id);
+          }}
+          onSuivie={chaineSuivie}
+          onFermer={() => setEcranChaines(false)}
+        />
+      )}
+      {ligneChaine && !ecranChaines && <LigneChaineCompte key={ligneChaine.n} texte={ligneChaine.texte} />}
       {/* ⚖️ (4 décembre 2026) le camp de la vidéo qu'on vient de quitter, par-dessus la suivante */}
       {campEnPartant &&
         !visiteur &&
@@ -934,8 +996,10 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       )}
 
       {fil &&
-        elements.map((x) =>
-          x.sorte === "moment" ? (
+        elementsDuFil.map((x) =>
+          x.sorte === "chaines" ? (
+            <CarteChainesSemaine key="chaines-semaine" chaines={chainesSemaine.chaines} jour={fil.jour} onOuvrir={() => setEcranChaines(true)} />
+          ) : x.sorte === "moment" ? (
             <CarteMomentCommente key={`m:${x.m.video}.${x.m.q}`} m={x.m} titre={titres.get(x.m.video) ?? ""} onVoir={() => voirMoment(x.m, true)} onReagir={() => voirMoment(x.m, false)} />
           ) : x.sorte === "creer" ? (
             <CarteCreerVideo key={`c:${x.n}`} moi={fil.moi.figurine} />
@@ -1957,6 +2021,8 @@ function Carte({
     const j = (await rep?.json().catch(() => ({}))) as { garde?: boolean; error?: string } | undefined;
     if (!rep?.ok) return setNote(j?.error ?? P.panne);
     marquerDedans(c.id);
+    // (⭐ les chaînes de la semaine : un ❤️ ou un 👏 gardé compte pour sa chaîne — la ligne de 3 s le dit)
+    if (j?.garde && reactionQuiCompte(r.cle) && c.chaine && !c.figurine) window.dispatchEvent(new CustomEvent<AimeDansLeFil>(EVENEMENT_AIME, { detail: { chaine: c.chaine, e: r.e } }));
     majDetails(c.id, (x) => ({ ...x, reagi: x.miennes.length ? x.reagi : x.reagi + 1, miennes: [...x.miennes, { t, cle: r.cle }] }));
     if (!premiereReactionDite || j?.garde === false) {
       premiereReactionDite = true;
