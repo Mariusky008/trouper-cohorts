@@ -29,7 +29,7 @@ import {
   FIGURINE_DE_DEPART,
   PHRASES_SCENE,
   SCENE,
-  apresLeClip,
+  apresLeClip as apresLHeure,
   idLienValide,
   notifInvite,
   prenomInviteLu,
@@ -57,6 +57,15 @@ type FicheScene = { jour: string; humeur: Sentiment; pour: PourScene; le: string
 export const cheminScene = (h: string, jour: string) => `${h}/scene/${jour}.json`;
 const dossierEntrees = (h: string, jour: string) => `${h}/scene/${jour}/entrees`;
 const cheminEntree = (h: string, jour: string, ami: string) => `${dossierEntrees(h, jour)}/${ami}.json`;
+/**
+ * L'heure du clip : 21 h, sauf `CLIKME_SCENE_HEURE` sur Vercel (de 0 à 23 : changer l'heure sans déployer, et les essais,
+ * qui la mettent à 0 pour voir le soir à toute heure). Les phrases disent « 21 h » : à changer avec elle.
+ */
+function heureDuClip(): number {
+  const h = Number(process.env.CLIKME_SCENE_HEURE);
+  return Number.isInteger(h) && h >= 0 && h <= 23 && String(process.env.CLIKME_SCENE_HEURE).trim() !== "" ? h : SCENE.heureClip;
+}
+const apresLeClip = () => apresLHeure(new Date(), heureDuClip());
 /** L'adresse de l'onglet, pour les notifications. */
 const ADRESSE_ONGLET = "/collection#figurines";
 

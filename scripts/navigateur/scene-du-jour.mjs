@@ -148,7 +148,7 @@ if (!SOIR) {
   const inv = await fetch(`${BASE}/api/direct/scene`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "entrer-lien", id: lien.id, geste: "coucou", prenom: "Nora" }) });
   const invJ = await inv.json();
   const jetonNora = (inv.headers.get("set-cookie") ?? "").match(/clikme_scene_invite=([0-9a-f]{32})/)?.[1];
-  ok(inv.status === 200 && invJ.scene?.dedans === "coucou" && invJ.scene.entrees.some((e) => e.invite && e.moi && e.de.prenom === "Nora" && e.de.image === "/collection/demo-neutre.webp") && Boolean(jetonNora), "Nora entre d'un geste, sans compte, avec la figurine de départ");
+  ok(inv.status === 200 && invJ.scene?.dedans === "coucou" && invJ.scene.entrees.some((e) => e.invite && e.moi && e.de.prenom === "Nora" && e.de.image === "/collection/figurine-de-depart.svg") && Boolean(jetonNora), "Nora entre d'un geste, sans compte, avec la figurine de départ");
   const reNora = await fetch(`${BASE}/api/direct/scene`, { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_scene_invite=${jetonNora}` }, body: JSON.stringify({ action: "entrer-lien", id: lien.id, geste: "fleur", prenom: "Nora" }) }).then((r) => r.json());
   ok(reNora.scene?.entrees.filter((e) => e.invite).length === 1 && reNora.scene?.dedans === "fleur", "elle change de geste : toujours une seule entrée");
   const z3 = await scenes(ZOE);
@@ -207,6 +207,37 @@ if (!SOIR) {
 await pause(1200);
 await n.screenshot({ path: `${D}/scene-du-jour-lien.png` });
 ok((await n.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, "la page du lien ne déborde pas");
+// ═══ 🌙 21 H : LE CLIP DU SOIR (lot SC3), sur une app où le soir est tombé (`CLIKME_SCENE_HEURE=0`) ═══
+const { base: NUIT, arreter: arreterNuit } = process.env.BASE_NUIT ? { base: process.env.BASE_NUIT, arreter: () => {} } : await lancerSecondeApp({ port: 3823, env: { CLIKME_UNIVERS_POUR_TOUS: "1", CLIKME_MA_MAISON: "1", CLIKME_SCENE_HEURE: "0" } });
+ok((await (await fetch(`${NUIT}/api/direct/scene`, { headers: { cookie: `clikme_habitant=${ZOE.jeton}` } })).json()).soir === true, "le soir : la journée est finie");
+ok((await fetch(`${NUIT}/api/direct/scene`, { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${SAM.jeton}` }, body: JSON.stringify({ action: "entrer", cle: ZOE.cle, geste: "cafe" }) })).status === 409, "on n'entre plus dans une scène fermée");
+const ctxZ = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, userAgent: IPHONE, isMobile: true, hasTouch: true });
+await ctxZ.addCookies([{ name: "clikme_habitant", value: ZOE.jeton, url: NUIT }]);
+const z = await ctxZ.newPage();
+z.on("pageerror", (e) => erreurs.push(String(e)));
+await z.goto(`${NUIT}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
+// (le clip n'a de sens qu'avec des amis entrés dans la journée : l'essai les a fait entrer avant 21 h)
+if (!SOIR) {
+const clip = z.locator("#o-figurines [data-clip]");
+await clip.waitFor({ timeout: 20000 }).catch(() => null);
+ok((await clip.innerText().catch(() => "")).includes("Ta journée est prête : ton clip de 10 s, avec Léa"), `sous sa scène : « 🌙 Ta journée est prête » (${(await clip.innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 90)})`);
+await clip.locator(".scd-entrer").click();
+await clip.locator("video").waitFor({ timeout: 40000 }).catch(() => null);
+const taille = await clip.locator("video").evaluate(async (v) => (await (await fetch(v.src)).blob()).size).catch(() => 0);
+ok(taille > 10_000, `« ▶ Voir mon clip » : le téléphone le fabrique (${Math.round(taille / 1024)} ko)`);
+ok((await clip.locator("button:has-text('Story ou WhatsApp')").count()) === 1, "puis « 📤 Story ou WhatsApp » et « 📌 Garder »");
+await z.screenshot({ path: `${D}/scene-du-jour-clip.png` });
+}
+// (Tom : personne n'est entré dans sa scène — pas de clip, et aucun message triste)
+const ctxT = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, userAgent: IPHONE, isMobile: true, hasTouch: true });
+await ctxT.addCookies([{ name: "clikme_habitant", value: TOM.jeton, url: NUIT }]);
+const t = await ctxT.newPage();
+t.on("pageerror", (e) => erreurs.push(String(e)));
+await t.goto(`${NUIT}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
+await t.locator("#o-figurines .scd-carte.moi").waitFor({ timeout: 20000 }).catch(() => null);
+const chezTom = await t.locator("#o-figurines").innerText().catch(() => "");
+ok((await t.locator("#o-figurines .scd-carte.moi").count()) === 1 && (await t.locator("[data-clip]").count()) === 0 && !/personne|dommage|seul/i.test(chezTom), "personne n'est entré chez Tom : sa scène est gardée, pas de clip, aucun message triste");
+arreterNuit();
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.join(" | ")})` : ""}`);
 await b.close();
 arreter();

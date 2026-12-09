@@ -16,6 +16,7 @@ import type { Sentiment } from "@/lib/direct/ma-figurine";
 import { OngletVisible } from "./guide";
 import { Feuille } from "./ma-figurine";
 import { ouvrirHumeurDuJour } from "./rituel";
+import { CLIP, fabriquerClip } from "./clip-du-soir";
 
 const ROUTE = "/api/direct/scene";
 const RELIRE_MS = 30_000;
@@ -134,6 +135,8 @@ function CarteScene({ v, soir, onChange }: { v: SceneVue; soir: boolean; onChang
       </div>
       {!soir && <p className="scd-annonce">{v.moi ? (prenoms.length ? PHRASES_SCENE.annonceMoiAvec(prenoms) : PHRASES_SCENE.annonceMoi) : PHRASES_SCENE.annonceAmi}</p>}
       {v.moi && !prenoms.length && !soir && <p className="scd-aide">{PHRASES_SCENE.personne}</p>}
+      {/* 🌙 (lot SC3) 21 h : le clip de sa journée, s'il y a quelqu'un dedans (sinon rien, et aucun message triste) */}
+      {v.moi && soir && prenoms.length > 0 && <ClipDuSoir v={v} />}
       {!v.moi && prenoms.length > 0 && (
         <p className="scd-aide">
           Déjà dedans : {listePrenoms(v.entrees.map((e) => (e.moi ? "toi" : e.de.prenom)))}
@@ -196,6 +199,76 @@ function EnvoyerLeLien({ prenom }: { prenom: string }) {
       </button>
       {erreur && <p className="scd-erreur">{erreur}</p>}
     </>
+  );
+}
+
+/**
+ * 🌙 (lot SC3) LE CLIP DU SOIR : passé 21 h, sa scène se ferme en clip de 10 s, fabriqué dans le téléphone au toucher
+ * « ▶ Voir mon clip » (la musique ne peut partir que dans un toucher). Puis le partager (story, WhatsApp) ou le garder.
+ */
+function ClipDuSoir({ v }: { v: SceneVue }) {
+  const [etat, setEtat] = useState<"pret" | "fabrique" | "fait" | "rate">("pret");
+  const [fichier, setFichier] = useState<File | null>(null);
+  const [adresse, setAdresse] = useState("");
+  const boite = useRef<HTMLDivElement>(null);
+  useEffect(() => () => void (adresse && URL.revokeObjectURL(adresse)), [adresse]);
+  async function fabriquer() {
+    setEtat("fabrique");
+    let ctx: AudioContext | null = null;
+    try {
+      const C = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      ctx = C ? new C() : null;
+      await ctx?.resume();
+    } catch {
+      ctx = null;
+    }
+    const police = getComputedStyle(boite.current ?? document.body).fontFamily || "sans-serif";
+    const f = await fabriquerClip({ scene: v, police, ctx }).catch(() => null);
+    void ctx?.close().catch(() => undefined);
+    if (!f) return setEtat("rate");
+    setFichier(f);
+    setAdresse(URL.createObjectURL(f));
+    setEtat("fait");
+  }
+  async function partager() {
+    if (!fichier) return;
+    try {
+      if (navigator.canShare?.({ files: [fichier] })) return void (await navigator.share({ files: [fichier], text: "Ma journée sur ClikMe" }));
+    } catch {
+      return;
+    }
+    garder();
+  }
+  function garder() {
+    if (!adresse || !fichier) return;
+    const a = document.createElement("a");
+    a.href = adresse;
+    a.download = fichier.name;
+    a.click();
+  }
+  const prenoms = listePrenoms(v.entrees.map((e) => e.de.prenom));
+  return (
+    <div className="scd-clip" ref={boite} data-clip>
+      <p className="scd-clip-titre">🌙 Ta journée est prête : ton clip de {Math.round(CLIP.ms / 1000)} s, avec {prenoms}</p>
+      {etat === "fait" && adresse ? (
+        <>
+          <video className="scd-clip-video" src={adresse} controls playsInline autoPlay />
+          <div className="scd-rangee">
+            <button type="button" className="scd-puce scd-whatsapp" onClick={() => void partager()}>
+              📤 Story ou WhatsApp
+            </button>
+            <button type="button" className="scd-puce" onClick={garder}>
+              📌 Garder
+            </button>
+          </div>
+        </>
+      ) : (
+        <button type="button" className="scd-entrer" disabled={etat === "fabrique"} onClick={() => void fabriquer()}>
+          {etat === "fabrique" ? "🎬 Ton clip se fabrique…" : "▶ Voir mon clip"}
+        </button>
+      )}
+      {etat === "rate" && <p className="scd-erreur">Ce téléphone ne sait pas fabriquer le clip. Essaie depuis un autre navigateur.</p>}
+    </div>
   );
 }
 
@@ -357,6 +430,9 @@ export const STYLES_SCENE_DU_JOUR = `
 .scd-rangee{display:flex;flex-wrap:wrap;gap:7px}
 .scd-puce{min-height:36px;padding:6px 13px;border:0;border-radius:999px;background:rgba(255,255,255,.09);color:#FFF4E6;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
 .scd-whatsapp{background:rgba(37,211,102,.16);color:#9CF2BC}
+.scd-clip{display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:18px;background:linear-gradient(160deg,rgba(120,140,255,.18),rgba(255,46,154,.12))}
+.scd-clip-titre{margin:0;font-weight:900;color:#E3E8FF}
+.scd-clip-video{width:min(100%,280px);aspect-ratio:9/16;align-self:center;border-radius:16px;background:#000}
 .scd-annonce{margin:0;color:#FFB547;font-weight:800;font-size:14px}
 .scd-aide{margin:0;color:#D9C3CB;font-size:13.5px}
 .scd-ok{margin:0;color:#7CE3B0;font-weight:800;font-size:14px}

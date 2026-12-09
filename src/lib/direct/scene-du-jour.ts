@@ -85,7 +85,7 @@ export function scenesRangees(l: readonly SceneVue[]): SceneVue[] {
 
 // ─── 🔗 LE LIEN WHATSAPP, SANS COMPTE (lot SC2) ───────────────────────────────────────────────────────────────────
 /** La figurine de départ : celle d'un invité qui n'a pas (encore) la sienne. Jamais un selfie obligatoire. */
-export const FIGURINE_DE_DEPART = "/collection/demo-neutre.webp";
+export const FIGURINE_DE_DEPART = "/collection/figurine-de-depart.svg";
 /** L'identifiant d'un lien : douze lettres et chiffres. */
 export const idLienValide = (x: unknown): string | null => (typeof x === "string" && /^[a-z0-9]{12}$/.test(x) ? x : null);
 export const adresseDuLien = (origine: string, id: string) => `${origine.replace(/\/+$/, "")}/scene/${id}`;
@@ -102,7 +102,7 @@ export function heureDeParis(maintenant = new Date()): number {
   return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).format(maintenant));
 }
 /** Passé l'heure du clip : on n'entre plus dans les scènes du jour. */
-export const apresLeClip = (maintenant = new Date()) => heureDeParis(maintenant) >= SCENE.heureClip;
+export const apresLeClip = (maintenant = new Date(), heure: number = SCENE.heureClip) => heureDeParis(maintenant) >= heure;
 
 /** Les mots de la scène (jamais « exemple », jamais un chiffre inventé). */
 export const PHRASES_SCENE = {
