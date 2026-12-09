@@ -62,7 +62,8 @@ export type SceneVue = {
   entrees: EntreeVue[];
   moi?: true;
 };
-export type ScenesDuJour = { jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
+/** `connus` (lot SC4) : les clés de profil de ses amis des deux côtés (leurs vidéos ＋ Créer passent devant). */
+export type ScenesDuJour = { connus?: string[]; jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
 
 /** Entrées du plus ancien au plus récent, une par personne (la dernière gagne). */
 export function entreesRangees<T extends { de: { cle: string }; le: string }>(l: readonly T[]): T[] {

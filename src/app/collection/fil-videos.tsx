@@ -233,7 +233,10 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       void lireFigurines(ouvrir);
     }, ouvrir ? 0 : 1200);
     // (🎭 le 5e onglet « Figurines », `scene-du-jour.tsx` : « Les vidéos des figurines » ouvre cet onglet-ci)
-    const ouvrirFigurines = () => {
+    const ouvrirFigurines = (e: Event) => {
+      // (🎭 lot SC4 : une vidéo touchée dans l'onglet Figurines — l'onglet s'ouvre sur sa conversation)
+      const id = (e as CustomEvent<unknown>).detail;
+      if (typeof id === "string" && /^[a-z0-9]{12}$/.test(id)) setVersFigurine(id);
       void lireFigurines(true);
       boite.current?.scrollTo({ top: 0 });
     };

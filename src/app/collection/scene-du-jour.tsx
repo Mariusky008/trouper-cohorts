@@ -17,6 +17,8 @@ import { OngletVisible } from "./guide";
 import { Feuille } from "./ma-figurine";
 import { ouvrirHumeurDuJour } from "./rituel";
 import { CLIP, fabriquerClip } from "./clip-du-soir";
+import { chargerVideosFigurines } from "./fil-figurines";
+import type { VideoFigurine } from "@/lib/direct/videos-figurines";
 
 const ROUTE = "/api/direct/scene";
 const RELIRE_MS = 30_000;
@@ -343,8 +345,72 @@ function QuiLaVoit({ ouverte, v, onFermer, onChange }: { ouverte: boolean; v: Sc
   );
 }
 
-/** 🎭 L'onglet. `onVideos` : les vidéos ＋ Créer des figurines (dans Découvrir, pour l'instant). */
-export function OngletFigurines({ onVideos }: { onVideos: () => void }) {
+/**
+ * 🎥 (lot SC4) LES VIDÉOS ＋ CRÉER, SOUS LES SCÈNES : celles de ses amis d'abord, puis celles des autres figurines de sa
+ * maison (les mêmes que l'onglet Figurines de Découvrir, lues une fois). Une vignette touchée : la vidéo, dans sa salle.
+ */
+function VideosDesFigurines({ connus, onVoir }: { connus: string[]; onVoir: (id?: string) => void }) {
+  const visible = useContext(OngletVisible);
+  const [videos, setVideos] = useState<VideoFigurine[] | null>(null);
+  const lues = useRef(false);
+  useEffect(() => {
+    if (!visible || lues.current) return;
+    lues.current = true;
+    let fini = false;
+    void chargerVideosFigurines().then((l) => !fini && setVideos(l));
+    return () => {
+      fini = true;
+    };
+  }, [visible]);
+  if (videos === null) return null;
+  if (!videos.length)
+    return (
+      <button type="button" className="scd-videos" onClick={() => onVoir()}>
+        <i>🎥</i>
+        <span>
+          <b>Les vidéos des figurines</b>
+          <small>Ceux que tu connais d’abord, puis ta maison</small>
+        </span>
+        <em>›</em>
+      </button>
+    );
+  const set = new Set(connus);
+  const amis = videos.filter((v) => v.moi || set.has(v.cle));
+  const autres = videos.filter((v) => !v.moi && !set.has(v.cle));
+  const grille = (l: VideoFigurine[]) => (
+    <div className="scd-grille">
+      {l.map((v) => (
+        <button key={v.id} type="button" onClick={() => onVoir(v.id)} data-video-figurine={v.id}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={v.vignette} alt="" loading="lazy" />
+          <span>
+            {v.moi ? "Toi" : v.prenom}
+            {v.reponses?.length ? ` · ↩ ${v.reponses.length}` : ""}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <>
+      {amis.length > 0 && (
+        <>
+          <h2 className="scd-titre">🎥 Les vidéos de ceux que tu connais</h2>
+          {grille(amis)}
+        </>
+      )}
+      {autres.length > 0 && (
+        <>
+          <h2 className="scd-titre">🏠 Les autres figurines de ta maison</h2>
+          {grille(autres)}
+        </>
+      )}
+    </>
+  );
+}
+
+/** 🎭 L'onglet. `onVideos` : une vidéo ＋ Créer (ou toutes), dans l'onglet Figurines de Découvrir, qui la joue avec sa salle. */
+export function OngletFigurines({ onVideos }: { onVideos: (id?: string) => void }) {
   const visible = useContext(OngletVisible);
   const [etat, setEtat] = useState<ScenesDuJour | null>(null);
   const [panne, setPanne] = useState(false);
@@ -392,14 +458,7 @@ export function OngletFigurines({ onVideos }: { onVideos: () => void }) {
         <CarteScene key={v.de.cle} v={v} soir={etat.soir} onChange={remplacer} />
       ))}
       {!etat.amis.length && <p className="scd-aide">{PHRASES_SCENE.amisVides}</p>}
-      <button type="button" className="scd-videos" onClick={onVideos}>
-        <i>🎥</i>
-        <span>
-          <b>Les vidéos des figurines</b>
-          <small>Ceux que tu connais d’abord, puis ta maison</small>
-        </span>
-        <em>›</em>
-      </button>
+      <VideosDesFigurines connus={etat.connus ?? []} onVoir={onVideos} />
     </div>
   );
 }
@@ -451,6 +510,10 @@ export const STYLES_SCENE_DU_JOUR = `
 .scd-videos span{display:flex;flex-direction:column;flex:1}
 .scd-videos small{color:#D9C3CB}
 .scd-videos em{font-style:normal;font-size:24px;color:#F2C46B}
+.scd-grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.scd-grille button{position:relative;overflow:hidden;aspect-ratio:9/16;padding:0;border:0;border-radius:14px;background:#2a0f22;cursor:pointer}
+.scd-grille img{display:block;width:100%;height:100%;object-fit:cover}
+.scd-grille span{position:absolute;left:0;right:0;bottom:0;padding:16px 7px 6px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#FFF4E6;font-size:12px;font-weight:800;text-align:left}
 .scd-lien{padding:0;border:0;background:none;color:#F2C46B;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
 .scd-attente{height:260px;border-radius:22px;background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.1),rgba(255,255,255,.05));background-size:200% 100%;animation:scd-brille 1.4s linear infinite}
 .scd-qui{display:flex;flex-direction:column;gap:9px}

@@ -14,7 +14,7 @@
  *
  * FICHIER SERVEUR.
  */
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis } from "@/lib/jour-paris";
 import type { Habitant } from "./habitant";
@@ -66,6 +66,8 @@ function heureDuClip(): number {
   return Number.isInteger(h) && h >= 0 && h <= 23 && String(process.env.CLIKME_SCENE_HEURE).trim() !== "" ? h : SCENE.heureClip;
 }
 const apresLeClip = () => apresLHeure(new Date(), heureDuClip());
+/** Sa clé de profil (la même que `poserProfil`, sans écrire sa fiche : elle l'est déjà pour ses amis). */
+const cleProfil = (h: string) => createHash("sha256").update(`clikme-profil:${h}`).digest("hex").slice(0, 16);
 /** L'adresse de l'onglet, pour les notifications. */
 const ADRESSE_ONGLET = "/collection#figurines";
 
@@ -188,6 +190,7 @@ export async function mesScenes(supabase: Supabase, moi: Habitant): Promise<Scen
     humeur: mienneF?.humeur ?? null,
     mienne,
     amis: scenesRangees(vues.filter((v): v is SceneVue => Boolean(v))),
+    connus: amis.map(cleProfil),
   };
 }
 

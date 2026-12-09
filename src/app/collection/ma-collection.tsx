@@ -555,12 +555,12 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             <section className="mc-onglet" id="o-figurines" hidden={vue !== "figurines"} aria-label="Figurines">
               <OngletVisible.Provider value={vue === "figurines"}>
                 <OngletFigurines
-                  onVideos={() => {
+                  onVideos={(id) => {
                     // (le fil pas encore monté lit `?figurines=1` ; monté, il entend l'événement)
-                    window.history.replaceState(window.history.state, "", `${window.location.pathname}?figurines=1${window.location.hash}`);
+                    window.history.replaceState(window.history.state, "", `${window.location.pathname}?figurines=${id ?? 1}${window.location.hash}`);
                     aller("decouvrir", undefined, false, true);
                     // (le fil se monte peut-être à l'instant : l'onglet « Figurines » s'ouvre juste après)
-                    window.setTimeout(() => window.dispatchEvent(new Event(EVENEMENT_OUVRIR_FIGURINES)), 60);
+                    window.setTimeout(() => window.dispatchEvent(new CustomEvent(EVENEMENT_OUVRIR_FIGURINES, { detail: id })), 60);
                   }}
                 />
               </OngletVisible.Provider>

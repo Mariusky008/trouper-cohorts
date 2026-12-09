@@ -51,6 +51,17 @@ await semer(
 await json(`${ZOE.id}/proches.json`, { ids: [LEA.id, SAM.id, MAX.id, TOM.id] });
 for (const x of [LEA, SAM, TOM]) await json(`${x.id}/proches.json`, { ids: [ZOE.id] });
 await json(`${MAX.id}/proches.json`, { ids: [] });
+// 🎥 (lot SC4) deux vidéos ＋ Créer dans la maison des adultes : celle de Zoé (une amie de Sam) et celle de Max (pas un ami)
+const vignette = img("content");
+for (const [x, id] of [[ZOE, "vidzoe000001"], [MAX, "vidmax000001"]]) {
+  await deposer(`videos-figurines/adultes/${id}.webp`, vignette, "image/webp");
+  await deposer(`videos-figurines/adultes/${id}.mp4`, Buffer.from("faux"), "video/mp4");
+}
+const jourParis = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
+await semer("clik_videos_figurines", [
+  { id: "vidmax000001", h: MAX.id, maison: "adultes", jour: jourParis, le: Date.now() - 1000, chemin: "videos-figurines/adultes/vidmax000001.mp4", vignette: "videos-figurines/adultes/vidmax000001.webp", duree: 12, type: "video/mp4", sujet: null, question: null, reponse_a: null, fiche: { prenom: "Max", cle: MAX.cle }, efface: false },
+  { id: "vidzoe000001", h: ZOE.id, maison: "adultes", jour: jourParis, le: Date.now() - 60_000, chemin: "videos-figurines/adultes/vidzoe000001.mp4", vignette: "videos-figurines/adultes/vidzoe000001.webp", duree: 15, type: "video/mp4", sujet: null, question: null, reponse_a: null, fiche: { prenom: "Zoé", cle: ZOE.cle }, efface: false },
+]);
 // le téléphone de Tom et celui de Zoé sont abonnés
 const telTom = telephone("tom-scene");
 const telZoe = telephone("zoe-scene");
@@ -185,6 +196,15 @@ if (!SOIR) {
   ok((await carte.locator(".scd-ok").innerText().catch(() => "")).includes("Tu es dans la scène de Zoé"), "un geste : « ✓ Tu es dans la scène de Zoé »");
   ok((await carte.locator(".scd-ami").count()) === 2, "la scène se rejoue avec Léa et Sam dedans");
 }
+// 🎥 (lot SC4) sous les scènes : les vidéos ＋ Créer, celle de Zoé (son amie) d'abord, puis celle de Max (la maison)
+const titres = await p.locator("#o-figurines .scd-titre").allInnerTexts();
+ok(titres.join("|").includes("Les vidéos de ceux que tu connais") && titres.join("|").includes("Les autres figurines de ta maison"), `les vidéos des amis, puis celles de la maison (${titres.join(" | ")})`);
+const ordre = await p.locator("#o-figurines [data-video-figurine]").evaluateAll((l) => l.map((x) => x.getAttribute("data-video-figurine")));
+ok(ordre.join() === "vidzoe000001,vidmax000001", `Zoé avant Max, même plus ancienne (${ordre.join()})`);
+await p.locator('#o-figurines [data-video-figurine="vidzoe000001"]').click();
+await p.waitForFunction(() => location.hash === "#decouvrir", null, { timeout: 10000 }).catch(() => null);
+ok(new URL(p.url()).hash === "#decouvrir", "une vignette touchée : la vidéo, dans l'onglet Figurines de Découvrir");
+await p.goto(`${ALLUME}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
 await pause(1500);
 await p.screenshot({ path: `${D}/scene-du-jour-sam.png` });
 const deborde = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
