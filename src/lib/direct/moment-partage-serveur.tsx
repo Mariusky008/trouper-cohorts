@@ -24,7 +24,7 @@ import sharp from "sharp";
 import { ImageResponse } from "next/og";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis } from "@/lib/jour-paris";
-import { policesClikme } from "@/lib/og/clikme-og";
+import { policesClikme, texteDessinable } from "@/lib/og/clikme-og";
 import type { Habitant } from "./habitant";
 import { SEAU_FIGURINES, deposer, ecrireJson, lireJson, oublierAdresse, prenomDe, telecharger } from "./ma-figurine-serveur";
 import { figurineDuJourEnImage, imageEnPng, vueDuDouble } from "./image-du-double-serveur";
@@ -97,8 +97,10 @@ async function imageDuMoment(o: { m: Moment; mot: string; prenom: string; video:
   const [fl, fh] = [Math.round(o.fig.largeur * k), Math.round(o.fig.hauteur * k)];
   const [fx, fy] = [Math.round((L - fl) / 2), FIG.bas - fh];
   const c = o.m.couleur;
+  // (🐛 9 décembre 2026 : seulement ce que le dessin sait écrire — un titre arabe faisait rater toute l'image)
+  o = { ...o, mot: texteDessinable(o.mot) || "…", prenom: texteDessinable(o.prenom) || "Quelqu’un" };
   const longue = [...o.mot].length > 18;
-  const titre = [...o.video.titre].slice(0, MP.titre).join("");
+  const titre = [...texteDessinable(o.video.titre)].slice(0, MP.titre).join("");
   const carte = new ImageResponse(
     (
       <div style={{ width: L, height: H, display: "flex", flexDirection: "column", position: "relative", fontFamily: "Poppins", color: "#FFF4E6", backgroundColor: "#1B0A17", backgroundImage: "linear-gradient(180deg, #2A1024 0%, #1B0A17 60%, #12060F 100%)" }}>
@@ -425,7 +427,10 @@ async function carteApercu(o: { m: Moment; mot: string; prenom: string; video: {
   const FIG = { h: 360, lMax: 420, bas: 392, x: 930 };
   const k = Math.min(FIG.h / o.fig.hauteur, FIG.lMax / o.fig.largeur);
   const [fl, fh] = [Math.round(o.fig.largeur * k), Math.round(o.fig.hauteur * k)];
-  const titre = [...o.video.titre].length > 70 ? `${[...o.video.titre].slice(0, 69).join("")}…` : o.video.titre;
+  // (🐛 9 décembre 2026 : seulement ce que le dessin sait écrire — un titre arabe faisait rater toute l'image)
+  o = { ...o, mot: texteDessinable(o.mot) || "…", prenom: texteDessinable(o.prenom) || "Quelqu’un" };
+  const t0 = texteDessinable(o.video.titre);
+  const titre = [...t0].length > 70 ? `${[...t0].slice(0, 69).join("")}…` : t0;
   const longue = [...o.mot].length > 12;
   const carte = new ImageResponse(
     (

@@ -66,6 +66,22 @@ export async function policesClikme() {
   ];
 }
 
+/**
+ * 🐛 (9 décembre 2026, en production : « lookupType: 5 - substFormat: 3 is not yet supported », l'image d'un moment sur
+ * une vidéo au titre arabe) Le dessin des images (`next/og`) va chercher tout seul une police pour les lettres que Poppins
+ * n'a pas ; celle de l'arabe (et d'autres écritures liées) ne se lit pas, et l'image entière rate. On ne garde donc que
+ * l'alphabet latin, les chiffres, la ponctuation, les symboles et les émojis ; si l'essentiel des lettres part, le texte
+ * part entier (rien plutôt qu'un titre en miettes).
+ */
+const DESSINABLE = /[\p{Script=Latin}\p{Zs}\p{Extended_Pictographic}\u0020-\u007E\u00A0-\u00BF\u00D7\u00F7\u02B0-\u02FF\u0300-\u036F\u2000-\u206F\u20A0-\u20CF\u2100-\u214F\u2190-\u21FF\u2600-\u27BF\u200D\uFE0F\u20E3\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}]/u;
+export function texteDessinable(brut: string): string {
+  const lettres = [...brut].filter((c) => /\p{L}/u.test(c));
+  const garde = [...brut].filter((c) => DESSINABLE.test(c)).join("");
+  const restees = [...garde].filter((c) => /\p{L}/u.test(c)).length;
+  if (lettres.length > 0 && restees < lettres.length / 2) return "";
+  return garde.replace(/\s+/g, " ").trim();
+}
+
 /** Le fantôme de ClikMe, prêt à poser ; rien s'il manque. */
 export async function fantomeClikme() {
   const f = await lire("public/clikme-fantome.png");
