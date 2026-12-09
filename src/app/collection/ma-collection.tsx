@@ -49,7 +49,7 @@ import { STYLES_FIGURINE_DU_MOIS } from "./figurine-du-mois";
 import { MesMemes, STYLES_MES_MEMES } from "./mes-memes";
 import { TeleDuJourEcran } from "./tele-du-jour";
 import { FilDecouvrir, STYLES_FIL } from "./fil-decouvrir";
-import { FilVideos, STYLES_FIL_VIDEOS, filVideosChoisi, prechargerFilVideos } from "./fil-videos";
+import { EVENEMENT_OUVRIR_FIGURINES, FilVideos, STYLES_FIL_VIDEOS, filVideosChoisi, prechargerFilVideos } from "./fil-videos";
 import { STYLES_APERCU, useSuspendreApercus } from "./apercu-video";
 import { PHRASES_FIL_VIDEOS } from "@/lib/direct/fil-videos";
 import { STYLES_QUOI_DE_NEUF } from "./quoi-de-neuf";
@@ -69,7 +69,8 @@ import { STYLES_ETAGERE } from "./etagere";
 import { STYLES_TUTO, ecrireTuto, lireTuto } from "./tuto";
 import { BienvenueTuto, STYLES_BIENVENUE } from "./bienvenue";
 import { PremiersPas } from "./premiers-pas";
-import type { EtatPremiersPas } from "@/lib/direct/premiers-pas";
+import { debloque, type EtatPremiersPas } from "@/lib/direct/premiers-pas";
+import { OngletFigurines, STYLES_SCENE_DU_JOUR } from "./scene-du-jour";
 import { BienvenueDemo, DemoPasChargee } from "./bienvenue-demo";
 import { BienvenueSelonPablito, STYLES_BIENVENUE_CHEZ } from "./bienvenue-chez";
 import { BIENVENUE_CHEZ_PABLITO } from "@/lib/direct/bienvenue";
@@ -87,7 +88,7 @@ const MENU = [
   { cle: "memes", nom: "Mes mèmes" },
   { cle: "proches", nom: "Proches" },
 ] as const;
-type Onglet = (typeof MENU)[number]["cle"] | "maison" | "groupes";
+type Onglet = (typeof MENU)[number]["cle"] | "maison" | "groupes" | "figurines";
 /**
  * 🏡 LE MENU DE DEMAIN (l'interrupteur « Univers pour tous » allumé, `lib/direct/univers-pour-tous.ts`), À TROIS :
  * Découvrir · CHEZ MOI au milieu · Autour (le propriétaire, le 13 novembre 2026 : « l'application devrait tourner autour
@@ -109,8 +110,14 @@ type Onglet = (typeof MENU)[number]["cle"] | "maison" | "groupes";
  * et « Ma maison » reste allumé dans le menu quand on y est.
  * 🪑 (8 décembre 2026, `docs/univers/mes-bandes.md`) l'onglet s'appelle « Mes bandes » ; son adresse reste `#groupes`.
  */
+/*
+ * 🎭 PUIS À CINQ, le 9 décembre 2026 (`docs/univers/scene-du-jour.md`) : Découvrir · FIGURINES · Mes bandes · Messages ·
+ * Ma maison. « Figurines » (`#figurines`) : sa scène du jour et celles de ses amis, puis les vidéos des figurines. Il se
+ * montre avec l'humeur (`DEBLOCAGE.sceneDuJour`, jour 2) ; avant, le menu reste à quatre.
+ */
 const MENU_UNIVERS = [
   { cle: "decouvrir", nom: "Découvrir" },
+  { cle: "figurines", nom: "Figurines" },
   { cle: "groupes", nom: "Mes bandes" },
   { cle: "proches", nom: "Messages" },
   { cle: "maison", nom: "Ma maison" },
@@ -131,6 +138,10 @@ const ALIAS: Record<string, Vue> = {
   // (👥 lot G1, 26 novembre 2026)
   groupes: "groupes",
   "mes-groupes": "groupes",
+  // (🎭 la scène du jour, 9 décembre 2026)
+  figurines: "figurines",
+  scene: "figurines",
+  scenes: "figurines",
   moi: "personnage",
   figurine: "figurine",
   creer: "figurine",
@@ -432,6 +443,8 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
       document.removeEventListener("visibilitychange", battre);
     };
   }, [compte, prete]);
+  // 🎭 (9 décembre 2026) le 5e onglet, « Figurines » : avec l'humeur (`DEBLOCAGE.sceneDuJour`)
+  const voitScenes = univers && debloque("sceneDuJour", premiersPas, premiersPasAllume);
   // ce qui attend dans chaque onglet (un point qui pulse)
   const pastilles: Partial<Record<Onglet, string>> = {
     ...(charge && !prete && etat?.etape !== "fabrication" ? { figurine: "!" } : {}),
@@ -533,6 +546,23 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
               </button>
               <OngletVisible.Provider value={vue === "salons"}>
                 <TeleDuJourEcran onglet />
+              </OngletVisible.Provider>
+            </section>
+          )}
+
+          {/* 🎭 FIGURINES (9 décembre 2026, `scene-du-jour.tsx`) : sa scène du jour, celles de ses amis ; puis les vidéos */}
+          {ouverts.has("figurines") && (
+            <section className="mc-onglet" id="o-figurines" hidden={vue !== "figurines"} aria-label="Figurines">
+              <OngletVisible.Provider value={vue === "figurines"}>
+                <OngletFigurines
+                  onVideos={() => {
+                    // (le fil pas encore monté lit `?figurines=1` ; monté, il entend l'événement)
+                    window.history.replaceState(window.history.state, "", `${window.location.pathname}?figurines=1${window.location.hash}`);
+                    aller("decouvrir", undefined, false, true);
+                    // (le fil se monte peut-être à l'instant : l'onglet « Figurines » s'ouvre juste après)
+                    window.setTimeout(() => window.dispatchEvent(new Event(EVENEMENT_OUVRIR_FIGURINES)), 60);
+                  }}
+                />
               </OngletVisible.Provider>
             </section>
           )}
@@ -645,8 +675,8 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             trois, 13 novembre 2026). 22 novembre 2026, le propriétaire : « quand je clique sur un bouton, qu'il se mette aussi
             gros que "Ma maison", et que "Ma maison" redevienne normal, pour qu'on sache où l'on est » — LE GROS BOUTON ROND EST
             L'ONGLET OÙ L'ON EST ; « Ma maison » garde sa figurine, en petit, quand on n'y est pas */}
-        <nav className={`mc-nav${univers ? " quatre" : ""}`} aria-label="ClikMe">
-          {(univers ? MENU_UNIVERS : MENU).map((o) => (
+        <nav className={`mc-nav${univers ? (voitScenes ? " cinq" : " quatre") : ""}`} aria-label="ClikMe">
+          {(univers ? MENU_UNIVERS.filter((o) => o.cle !== "figurines" || voitScenes) : MENU).map((o) => (
             <button
               key={o.cle}
               type="button"
@@ -667,7 +697,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             </button>
           ))}
         </nav>
-        <style>{STYLES_MC + STYLES_FIL + STYLES_FIL_VIDEOS + STYLES_APERCU + STYLES_QUOI_DE_NEUF + STYLES_MA_FIGURINE + STYLES_TROIS_RENDUS + STYLES_PERSONNAGE + STYLES_CONNAITRE + STYLES_FIGURINE_DU_MOIS + STYLES_MES_MEMES + STYLES_MES_REACTIONS + STYLES_THEME_DU_JOUR + STYLES_MON_TELEPHONE + STYLES_AUTOUR + STYLES_PROCHES + STYLES_CHEZ_MOI + STYLES_MEME_POUR + STYLES_RITUEL + STYLES_HUMEUR_REPONSE + STYLES_VIVANT + STYLES_ETAGERE + STYLES_PAGE_MOI + STYLES_TUTO + STYLES_BIENVENUE + STYLES_BIENVENUE_CHEZ + STYLES_MA_MAISON}</style>
+        <style>{STYLES_MC + STYLES_SCENE_DU_JOUR + STYLES_FIL + STYLES_FIL_VIDEOS + STYLES_APERCU + STYLES_QUOI_DE_NEUF + STYLES_MA_FIGURINE + STYLES_TROIS_RENDUS + STYLES_PERSONNAGE + STYLES_CONNAITRE + STYLES_FIGURINE_DU_MOIS + STYLES_MES_MEMES + STYLES_MES_REACTIONS + STYLES_THEME_DU_JOUR + STYLES_MON_TELEPHONE + STYLES_AUTOUR + STYLES_PROCHES + STYLES_CHEZ_MOI + STYLES_MEME_POUR + STYLES_RITUEL + STYLES_HUMEUR_REPONSE + STYLES_VIVANT + STYLES_ETAGERE + STYLES_PAGE_MOI + STYLES_TUTO + STYLES_BIENVENUE + STYLES_BIENVENUE_CHEZ + STYLES_MA_MAISON}</style>
       </main>
     </PremiersPas>
   );
@@ -717,6 +747,16 @@ function IconeOnglet({ cle }: { cle: Vue | "univers" | "messages" }) {
           <path d="M2.8 20a6.2 6.2 0 0 1 12.4 0" {...trait} />
           <circle cx="17" cy="9" r="2.5" {...trait} />
           <path d="M16.2 14.4a5 5 0 0 1 5.3 5.1" {...trait} />
+        </>
+      ) : cle === "figurines" ? (
+        <>
+          {/* 🎭 deux figurines sur leur ressort, l'une qui salue */}
+          <circle cx="8" cy="7" r="2.8" {...trait} />
+          <path d="M4.2 15.5a3.8 3.8 0 0 1 7.6 0v1.2H4.2z" {...trait} />
+          <path d="M8 16.7v1.3l-1.4.9 2.8.9-1.4.9" {...trait} />
+          <circle cx="16.5" cy="8.5" r="2.5" {...trait} />
+          <path d="M13.2 16.4a3.3 3.3 0 0 1 6.6 0v.4h-6.6z" {...trait} />
+          <path d="M19.4 12.6l1.8-2.4" {...trait} />
         </>
       ) : cle === "groupes" ? (
         <>
@@ -793,6 +833,8 @@ button.mc-moi-creer{padding:3px 14px;background:linear-gradient(135deg,#FF2E9A,#
 .mc-nav::before{content:"";position:absolute;left:18%;right:18%;top:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,46,154,.85),rgba(242,196,107,.85),transparent)}
 .mc-nav.trois{grid-template-columns:1fr 1.15fr 1fr;max-width:420px}
 .mc-nav.quatre{grid-template-columns:repeat(4,minmax(0,1fr));max-width:460px}
+.mc-nav.cinq{grid-template-columns:repeat(5,minmax(0,1fr));max-width:520px}
+.mc-nav.cinq small{font-size:10.5px}
 .mc-nav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:4px 0 2px;border:0;background:none;color:#9C8290;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .2s}
 .mc-nav button.pris{color:#FFF4E6}
 .mc-nav-ico{position:relative;display:grid;place-items:center;width:44px;height:34px;border-radius:14px;transition:transform .3s cubic-bezier(.2,1.6,.4,1),background .25s,width .3s cubic-bezier(.2,1.4,.4,1),height .3s cubic-bezier(.2,1.4,.4,1),margin-top .3s cubic-bezier(.2,1.4,.4,1),border-radius .3s}
@@ -815,7 +857,7 @@ button.mc-moi-creer{padding:3px 14px;background:linear-gradient(135deg,#FF2E9A,#
 /* 📱 (lot FV5, 29 novembre 2026, le propriétaire : « le menu du bas n'est pas collé au bas de l'écran ») sur un
    téléphone, le menu tient tout le bas de l'écran, la barre de l'iPhone comprise : plus rien ne passe dessous */
 @media (max-width:859px){
-  .mc-nav,.mc-nav.trois,.mc-nav.quatre{left:0;right:0;bottom:0;max-width:none;padding:7px 8px calc(6px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;box-shadow:0 -12px 32px -14px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,200,230,.14)}
+  .mc-nav,.mc-nav.trois,.mc-nav.quatre,.mc-nav.cinq{left:0;right:0;bottom:0;max-width:none;padding:7px 8px calc(6px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;box-shadow:0 -12px 32px -14px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,200,230,.14)}
 }
 @media (min-width:860px){
   .mc-barre{padding:14px 32px}

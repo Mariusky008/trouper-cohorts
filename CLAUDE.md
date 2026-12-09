@@ -70,6 +70,10 @@ la stabilisation qui passe avant), lisez d'abord `docs/univers/suite.md` : il l'
 jour, l'essai à l'aveugle des modèles, le duel d'entraînement, les vrais potes qui grandissent derrière), lisez d'abord
 `docs/univers/potes-ia.md` : décidé le 6 décembre 2026, il l'emporte sur `suite.md` pour ce sujet.
 
+**Si vous travaillez sur la scène du jour** (l'humeur du matin devenue une scène de sa figurine envoyée à ses amis, le 5e
+onglet « 🎭 Figurines », entrer dans la scène d'un ami d'un geste, le clip de 21 h, l'invitation WhatsApp sans compte),
+lisez d'abord `docs/univers/scene-du-jour.md` : décidé le 9 décembre 2026.
+
 **Si vous touchez à ce qu'un nouveau venu voit le premier jour** (les premiers pas : le parcours en six écrans, ce qui
 s'ouvre au jour 2, 3, 7 ou avec un proche, l'interrupteur `PREMIERS_PAS`), lisez d'abord `docs/univers/premiers-pas.md` :
 décidé le 7 décembre 2026, chaque nouvelle fonction y prend sa règle (`DEBLOCAGE`).

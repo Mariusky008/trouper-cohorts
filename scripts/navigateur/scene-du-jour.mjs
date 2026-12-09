@@ -1,0 +1,162 @@
+// 🎭 LA SCÈNE DU JOUR — lot SC1 (`docs/univers/scene-du-jour.md` ; `lib/direct/scene-du-jour.ts`,
+// `scene-du-jour-serveur.ts`, `app/api/direct/scene`, `app/collection/scene-du-jour.tsx`), contre le faux Supabase, jamais
+// la vraie base.
+//
+// Zoé a quatre amis : Léa et Sam (ils se sont ajoutés tous les deux), Max (Zoé l'a ajouté, lui non) et Tom (abonné aux
+// notifications). Zoé choisit son humeur, un toucher : sa scène part chez ses amis (Léa, Sam et Tom la voient, pas Max ;
+// Tom reçoit « 😂 Zoé a posé sa scène du jour », une fois). Léa entre d'un geste (☕) : Zoé le voit tout de suite, et son
+// téléphone sonne. Max ne peut pas entrer ; un geste inconnu est refusé. « Seulement Sam » : Léa ne la voit plus, Sam la
+// voit « 🔒 Rien que pour toi ». Puis, dans l'appli (l'interrupteur « Univers pour tous » allumé), le 5e onglet
+// « Figurines » chez Sam : la carte de Zoé, « ✨ Entrer dans sa scène », un geste, « ✓ Tu es dans la scène de Zoé ».
+// Après 21 h (heure de Paris), on n'entre plus : l'essai le vérifie à l'heure où il tourne.
+import crypto from "node:crypto";
+import fs from "node:fs";
+import { BASE, D, F, lancer, recus, telephone } from "./commun.mjs";
+import { lancerSecondeApp } from "../seconde-app.mjs";
+
+const STOCK = F.replace("/rest/v1", "/storage/v1/object");
+const semer = (t, l) => fetch(`${F}/${t}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(l) });
+const deposer = (chemin, corps, type) => fetch(`${STOCK}/figurines-clients/${chemin}`, { method: "POST", headers: { "content-type": type }, body: corps });
+const json = (chemin, x) => deposer(chemin, JSON.stringify(x), "application/json");
+const img = (nom) => fs.readFileSync(`public/direct/double/${nom}.webp`);
+const cleProfil = (h) => crypto.createHash("sha256").update(`clikme-profil:${h}`).digest("hex").slice(0, 16);
+const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const heureParis = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+const SOIR = heureParis >= 21;
+
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+const qui = (n, prenom) => ({ id: `5ce0e000-0000-4000-8000-0000000009${String(n).padStart(2, "0")}`, jeton: `jeton-scene-du-jour-000000${String(n).padStart(2, "0")}`, prenom });
+const ZOE = qui(1, "Zoé");
+const LEA = qui(2, "Léa");
+const SAM = qui(3, "Sam");
+const MAX = qui(4, "Max");
+const TOM = qui(5, "Tom");
+const GENS = [ZOE, LEA, SAM, MAX, TOM];
+for (const x of GENS) x.cle = cleProfil(x.id);
+
+await semer("human_habitants", GENS.map((x) => ({ id: x.id, device_token: x.jeton, prenom: x.prenom, ville_slug: "dax" })));
+const IMAGES = ["pied/salut-1", "pied/montre", "pied/viens", "content", "reflechit"];
+for (const [i, x] of GENS.entries()) {
+  await deposer(`${x.id}/neutre-essai.webp`, img(IMAGES[i]), "image/webp");
+  await deposer(`${x.id}/parle-essai.webp`, img(IMAGES[i]), "image/webp");
+  await json(`${x.id}/majeur.json`, { le: new Date().toISOString(), age: 25 });
+  await json(`profils/${x.cle}.json`, { h: x.id });
+}
+await semer(
+  "clik_ma_figurine",
+  GENS.map((x) => ({ habitant_id: x.id, prenom: x.prenom, photo: `${x.id}/photo-essai.jpg`, accord_le: new Date().toISOString(), neutre: `${x.id}/neutre-essai.webp`, parle: `${x.id}/parle-essai.webp`, prete_le: new Date().toISOString() })),
+);
+// Zoé a ajouté tout le monde ; Léa, Sam et Tom l'ont ajoutée ; Max, non
+await json(`${ZOE.id}/proches.json`, { ids: [LEA.id, SAM.id, MAX.id, TOM.id] });
+for (const x of [LEA, SAM, TOM]) await json(`${x.id}/proches.json`, { ids: [ZOE.id] });
+await json(`${MAX.id}/proches.json`, { ids: [] });
+// le téléphone de Tom et celui de Zoé sont abonnés
+const telTom = telephone("tom-scene");
+const telZoe = telephone("zoe-scene");
+await json(`notif/abonnes/${TOM.id}.json`, { h: TOM.id, ville: "dax", abonnements: [telTom.abonnement], le: new Date().toISOString() });
+await json(`notif/abonnes/${ZOE.id}.json`, { h: ZOE.id, ville: "dax", abonnements: [telZoe.abonnement], le: new Date().toISOString() });
+
+const appel = async (q, chemin, corps) => {
+  const r = await fetch(`${BASE}/api/direct/${chemin}`, corps ? { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${q.jeton}` }, body: JSON.stringify(corps) } : { headers: { cookie: `clikme_habitant=${q.jeton}` } });
+  return { statut: r.status, ...(await r.json().catch(() => ({}))) };
+};
+const scenes = (q) => appel(q, "scene");
+async function attendreNotifs(t, n = 1) {
+  let l = [];
+  for (let k = 0; k < 25 && l.length < n; k++) {
+    l = await recus(t);
+    await pause(300);
+  }
+  return l;
+}
+
+let echecs = 0;
+const ok = (c, m) => {
+  if (!c) echecs++;
+  console.log(c ? "  ok  " : "ÉCHEC ", m);
+};
+
+// ═══ AU RÉVEIL : pas encore de scène ═══
+const vide = await scenes(ZOE);
+ok(vide.statut === 200 && vide.mienne === null && vide.humeur === null && vide.amis?.length === 0, `au réveil : ni sa scène, ni celle d'un ami (${JSON.stringify({ m: vide.mienne, a: vide.amis?.length })})`);
+ok((await fetch(`${BASE}/api/direct/scene`)).status === 403, "sans figurine : rien");
+
+// ═══ UN TOUCHER : SA SCÈNE PART ═══
+ok((await appel(ZOE, "rituel", { action: "humeur", visage: "rire" })).statut === 200, "Zoé choisit son humeur (le fou rire), un toucher");
+const z1 = await scenes(ZOE);
+ok(z1.mienne?.humeur === "rire" && z1.mienne?.moi === true && z1.mienne?.entrees?.length === 0 && !z1.mienne?.prive, "sa scène est née, pour tous ses amis, personne dedans");
+// (les images sont des adresses signées du seau, comme partout : on regarde le reste)
+const sansImages = (x) => JSON.stringify(x, (k, v) => (k === "image" || k === "tete" ? undefined : v));
+ok(!sansImages(z1).includes(ZOE.id), "jamais un identifiant, seulement des clés de profil");
+const l1 = await scenes(LEA);
+ok(l1.amis?.length === 1 && l1.amis[0].de.cle === ZOE.cle && l1.amis[0].de.prenom === "Zoé" && l1.amis[0].humeur === "rire", "Léa la voit, en haut de son onglet");
+ok((await scenes(MAX)).amis?.length === 0, "Max (qui ne l'a pas ajoutée) ne la voit pas");
+const notifsTom = await attendreNotifs(telTom);
+ok(notifsTom.length === 1 && notifsTom[0].title === "😂 Zoé a posé sa scène du jour" && notifsTom[0].body === "Entre dans sa scène avant 21 h pour être dans son clip." && notifsTom[0].url === "/collection#figurines", `Tom est prévenu (« ${notifsTom[0]?.title} »)`);
+ok((await appel(ZOE, "rituel", { action: "humeur", visage: "joie" })).statut === 200 && (await scenes(ZOE)).mienne?.humeur === "joie", "elle change d'humeur : la scène suit");
+await pause(800);
+ok((await recus(telTom)).length === 1, "… et Tom n'est pas prévenu deux fois");
+
+// ═══ ENTRER D'UN GESTE ═══
+if (!SOIR) {
+  ok((await appel(LEA, "scene", { action: "entrer", cle: ZOE.cle, geste: "nimporte" })).statut === 400, "un geste inconnu : refusé");
+  ok((await appel(MAX, "scene", { action: "entrer", cle: ZOE.cle, geste: "cafe" })).statut === 403, "Max ne peut pas entrer");
+  ok((await appel(LEA, "scene", { action: "entrer", cle: "0".repeat(16), geste: "cafe" })).statut === 404, "une scène inconnue : rien");
+  const e = await appel(LEA, "scene", { action: "entrer", cle: ZOE.cle, geste: "cafe" });
+  ok(e.statut === 200 && e.scene?.entrees?.length === 1 && e.scene.entrees[0].geste === "cafe" && e.scene.entrees[0].moi === true, "Léa entre avec un café");
+  const z2 = await scenes(ZOE);
+  ok(z2.mienne?.entrees?.length === 1 && z2.mienne.entrees[0].de.prenom === "Léa" && !z2.mienne.entrees[0].moi, "Zoé la voit dans sa scène, tout de suite");
+  const notifsZoe = await attendreNotifs(telZoe);
+  ok(notifsZoe.length === 1 && notifsZoe[0].title === "☕ Léa vient d’entrer dans ta scène" && notifsZoe[0].url === "/collection#figurines", `le téléphone de Zoé sonne (« ${notifsZoe[0]?.title} »)`);
+  const e2 = await appel(LEA, "scene", { action: "entrer", cle: ZOE.cle, geste: "fleur" });
+  ok(e2.scene?.entrees?.length === 1 && e2.scene.entrees[0].geste === "fleur", "elle change de geste : toujours une seule entrée");
+} else {
+  ok((await appel(LEA, "scene", { action: "entrer", cle: ZOE.cle, geste: "cafe" })).statut === 409, "après 21 h : la scène est fermée, on n'entre plus");
+}
+
+// ═══ QUI LA VOIT ═══
+const amis = await fetch(`${BASE}/api/direct/scene?amis=1`, { headers: { cookie: `clikme_habitant=${ZOE.jeton}` } }).then((r) => r.json());
+ok(amis.amis?.map((a) => a.prenom).join() === "Léa,Sam,Tom", `pour « Seulement… » : ses amis des deux côtés (${amis.amis?.map((a) => a.prenom).join()})`);
+ok((await appel(ZOE, "scene", { action: "pour", cles: [MAX.cle] })).statut === 400, "« Seulement Max » (pas un ami des deux côtés) : refusé");
+const seul = await appel(ZOE, "scene", { action: "pour", cles: [SAM.cle] });
+ok(seul.statut === 200 && seul.scene?.prive === true && seul.scene?.seulement?.map((q) => q.prenom).join() === "Sam", "« Seulement Sam »");
+ok((await scenes(LEA)).amis?.length === 0, "Léa ne la voit plus");
+const s1 = await scenes(SAM);
+ok(s1.amis?.length === 1 && s1.amis[0].prive === true && !s1.amis[0].seulement, "Sam la voit, « 🔒 Rien que pour toi » (sans la liste)");
+if (!SOIR) ok((await appel(LEA, "scene", { action: "entrer", cle: ZOE.cle, geste: "cafe" })).statut === 404, "Léa ne peut plus y entrer");
+ok((await appel(ZOE, "scene", { action: "pour", cles: "amis" })).scene?.prive === undefined && (await scenes(LEA)).amis?.length === 1, "« Tous mes amis » : Léa la revoit");
+
+// ═══ DANS L'APPLI : LE 5e ONGLET, CHEZ SAM ═══
+const { base: ALLUME, arreter } = process.env.BASE_ALLUMEE ? { base: process.env.BASE_ALLUMEE, arreter: () => {} } : await lancerSecondeApp({ env: { CLIKME_UNIVERS_POUR_TOUS: "1", CLIKME_MA_MAISON: "1" } });
+const b = await lancer();
+const erreurs = [];
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, userAgent: IPHONE, isMobile: true, hasTouch: true });
+await ctx.addCookies([{ name: "clikme_habitant", value: SAM.jeton, url: ALLUME }]);
+const p = await ctx.newPage();
+p.on("pageerror", (e) => erreurs.push(String(e)));
+await p.goto(`${ALLUME}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
+const bouton = p.locator(".mc-nav .mc-nav-figurines");
+ok(await bouton.count().then((n) => n === 1), "le menu a cinq onglets, « Figurines » en deuxième");
+ok((await p.locator(".mc-nav button small").allInnerTexts()).join("·") === "Découvrir·Figurines·Mes bandes·Messages·Ma maison", `dans l'ordre (${(await p.locator(".mc-nav button small").allInnerTexts()).join("·")})`);
+const carte = p.locator(`#o-figurines .scd-carte[data-scene="${ZOE.cle}"]`);
+await carte.waitFor({ timeout: 20000 }).catch(() => null);
+ok((await carte.count()) === 1, "la carte de la scène de Zoé");
+const texteCarte = (await carte.innerText().catch(() => "")).replace(/\s+/g, " ");
+ok(texteCarte.includes("Zoé") && texteCarte.includes("Joie") && !/exemple/i.test(texteCarte), `son prénom, son humeur (${texteCarte.slice(0, 120)})`);
+if (!SOIR) {
+  ok(texteCarte.includes("Entre dans sa scène avant 21 h pour être dans son clip"), "l'annonce du clip de 21 h");
+  await carte.locator(".scd-entrer").click();
+  await carte.locator('.scd-gestes button:has-text("Câlin")').click();
+  await carte.locator(".scd-ok").waitFor({ timeout: 10000 }).catch(() => null);
+  ok((await carte.locator(".scd-ok").innerText().catch(() => "")).includes("Tu es dans la scène de Zoé"), "un geste : « ✓ Tu es dans la scène de Zoé »");
+  ok((await carte.locator(".scd-ami").count()) === 2, "la scène se rejoue avec Léa et Sam dedans");
+}
+await pause(1500);
+await p.screenshot({ path: `${D}/scene-du-jour-sam.png` });
+const deborde = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+ok(deborde <= 0, `rien ne déborde (${deborde} px)`);
+ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.join(" | ")})` : ""}`);
+await b.close();
+arreter();
+console.log(echecs ? `\n${echecs} échec(s)` : "\nla scène du jour tient ✓");
+process.exit(echecs ? 1 : 0);

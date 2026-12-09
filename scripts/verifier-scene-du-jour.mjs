@@ -1,0 +1,73 @@
+// 🎭 LA SCÈNE DU JOUR, SANS TÉLÉPHONE — `src/lib/direct/scene-du-jour.ts` (`docs/univers/scene-du-jour.md`).
+//
+// Ce qui se vérifie ici :
+//   · les gestes pour entrer : ceux du salon du duo (mêmes clés), en un toucher ;
+//   · « Qui la voit » : tous ses amis par défaut, ou seulement une à cinq personnes ;
+//   · les entrées : une par ami (la dernière gagne), dans l'ordre ;
+//   · l'ordre de l'onglet : les scènes où l'on n'est pas encore entré d'abord ;
+//   · 21 h, heure de Paris (l'heure d'hiver et l'heure d'été) ;
+//   · les mots : ni « exemple », ni accord au masculin ou au féminin.
+//
+//   node scripts/verifier-scene-du-jour.mjs
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const exige = createRequire(import.meta.url);
+const ts = exige("typescript");
+const js = ts.transpileModule(readFileSync("src/lib/direct/scene-du-jour.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+const boite = { exports: {} };
+new Function("exports", "module", "require", js)(boite.exports, boite, (x) => {
+  throw new Error(`import inattendu : ${x}`);
+});
+const S = boite.exports;
+
+let echecs = 0;
+const ok = (c, m) => {
+  if (!c) echecs++;
+  console.log(c ? "  ok  " : "ÉCHEC ", m);
+};
+
+// ═══ LES GESTES ═══
+const salon = readFileSync("src/lib/direct/salon.ts", "utf8");
+ok(S.GESTES_SCENE.length >= 6 && S.GESTES_SCENE.length <= 8, `entre six et huit gestes (${S.GESTES_SCENE.length})`);
+ok(S.GESTES_SCENE.every((g) => salon.includes(`cle: "${g.cle}"`)), "chaque geste est un geste du salon du duo (même clé)");
+ok(S.gesteValide("cafe") === "cafe" && S.gesteValide("clip") === null && S.gesteValide(undefined) === null, "un geste inconnu est refusé");
+
+// ═══ QUI LA VOIT ═══
+const a = "11111111-1111-1111-1111-111111111111";
+const b = "22222222-2222-2222-2222-222222222222";
+ok(S.pourLu(undefined) === "amis" && S.pourLu("amis") === "amis" && S.pourLu([]) === "amis", "par défaut : tous ses amis");
+ok(JSON.stringify(S.pourLu([a, a, "pas-un-id", b])) === JSON.stringify([a, b]), "« Seulement… » : des identifiants, sans doublon");
+const six = Array.from({ length: 7 }, (_, i) => `${i}1111111-1111-1111-1111-111111111111`);
+ok(S.pourLu(six).length === 5, "« Seulement… » : cinq personnes au plus");
+ok(S.voitLaScene("amis", b) && S.voitLaScene([a], a) && !S.voitLaScene([a], b), "un ami hors de « Seulement… » ne la voit pas");
+
+// ═══ LES ENTRÉES ═══
+const e = (cle, le) => ({ de: { cle }, le });
+const r = S.entreesRangees([e("sam", "2026-12-09T09:00:00Z"), e("ines", "2026-12-09T08:00:00Z"), e("sam", "2026-12-09T10:00:00Z")]);
+ok(r.length === 2 && r[0].de.cle === "ines" && r[1].le === "2026-12-09T10:00:00Z", "une entrée par ami, la dernière gagne, dans l'ordre");
+
+// ═══ L'ORDRE DE L'ONGLET ═══
+const sc = (cle, le, o = {}) => ({ de: { cle }, le, entrees: o.dedans ? [{ moi: true, de: { cle: "moi" }, le }] : [], ...(o.prive ? { prive: true } : {}) });
+const ordre = S.scenesRangees([sc("a", "2026-12-09T07:00:00Z", { dedans: true }), sc("b", "2026-12-09T08:00:00Z"), sc("c", "2026-12-09T06:00:00Z", { prive: true }), sc("d", "2026-12-09T09:00:00Z")]).map((x) => x.de.cle);
+ok(ordre.join() === "c,d,b,a", `pas encore entré d'abord, « Rien que pour toi » devant, puis les plus récentes (${ordre.join()})`);
+
+// ═══ 21 H, HEURE DE PARIS ═══
+ok(S.SCENE.heureClip === 21, "le clip est à 21 h");
+ok(!S.apresLeClip(new Date("2026-12-09T19:59:00Z")) && S.apresLeClip(new Date("2026-12-09T20:00:00Z")), "en hiver, 21 h à Paris = 20 h UTC");
+ok(!S.apresLeClip(new Date("2026-07-09T18:59:00Z")) && S.apresLeClip(new Date("2026-07-09T19:00:00Z")), "en été, 21 h à Paris = 19 h UTC");
+ok(!S.apresLeClip(new Date("2026-12-09T23:30:00Z")), "après minuit à Paris, une nouvelle journée commence");
+
+// ═══ LES MOTS ═══
+const mots = [
+  ...Object.values(S.PHRASES_SCENE).map((v) => (typeof v === "function" ? v(["Sam", "Inès"]) : v)),
+  ...Object.values(S.notifNouvelleScene("Léa", "😄")),
+  ...Object.values(S.notifEntree("Sam", "☕")),
+];
+ok(mots.every((t) => !/exemple/i.test(t)), "jamais le mot « exemple »");
+const GENRE = /\b(entrée?s?|venue?s?|seule?|content[e]?|heureu(x|se)|lui|elle)\b/i;
+ok(mots.every((t) => !GENRE.test(t.replace(/Entre dans|Entrer dans|entrer dans|entre dans/gi, ""))), `aucun accord au masculin ou au féminin (${mots.filter((t) => GENRE.test(t.replace(/Entre dans|Entrer dans|entrer dans|entre dans/gi, ""))).join(" | ") || "aucun"})`);
+ok(S.listePrenoms(["Sam"]) === "Sam" && S.listePrenoms(["Sam", "Inès"]) === "Sam et Inès" && S.listePrenoms(["Sam", "Inès", "Hugo"]) === "Sam, Inès et Hugo", "les prénoms se lisent");
+
+console.log(echecs ? `\n${echecs} échec(s)` : "\nTout est bon.");
+process.exit(echecs ? 1 : 0);
