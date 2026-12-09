@@ -36,7 +36,7 @@ derrière l'interrupteur, pour revenir en arrière facilement.
 
 | Quand | Ce qui s'ouvre |
 | --- | --- |
-| Jour 2 | Le bandeau ⚡, la pancarte, la courbe et la cartouche de la salle, dire un mot, la fiche d'une figurine, lancer un duel, les tribunes, ✨ Ma figurine, l'humeur |
+| Jour 2 | Le bandeau ⚡, la pancarte, la courbe et la cartouche de la salle, dire un mot, la fiche d'une figurine, lancer un duel, les tribunes, ✨ Ma figurine, l'humeur, la scène du jour (le 5e onglet 🎭 Figurines, `scene-du-jour.md`) |
 | Jour 3 | Le duel en direct, « Quoi de neuf ? », 🎭 Figurines, ＋ Créer, la question du jour, le portrait |
 | Jour 7 | Mes camps |
 | Avec un proche | Messages, la discussion des vidéos, ce que mes proches ont aimé, le carnet et les visites |

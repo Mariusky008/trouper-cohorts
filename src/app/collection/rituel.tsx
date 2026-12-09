@@ -268,6 +268,8 @@ async function choisir(visage: Sentiment): Promise<void> {
       ...(j.ecrire ? { mots: [], attente: true } : {}),
     });
   void chargerRituel();
+  // 🎭 (la scène du jour) elle vient de partir chez ses amis : l'onglet « Figurines » la relit (`scene-du-jour.tsx`)
+  window.dispatchEvent(new Event("clikme-scene-posee"));
   const f = await chargerMaFigurine();
   if (f && !f.expressions[visage]) fabriquerMesTetes();
 }
@@ -399,7 +401,7 @@ export function HumeurDuMatin({ actif, onRepondre }: { actif: boolean; onRepondr
         {!r.humeur ? (
           <>
             <b className="rt-question">Comment tu te sens aujourd’hui ?</b>
-            <p className="rt-aide">Un toucher. Tes proches verront ta figurine avec cette tête, et leurs figurines te laisseront un mot.</p>
+            <p className="rt-aide">Un toucher : ta scène du jour part chez tes amis (🎭 Figurines), et leurs figurines te laissent un mot.</p>
             <ChoixHumeur choisie={null} onChoisi={(v) => !envoi && void surChoix(v)} />
             <button type="button" className="rt-passer" onClick={passer}>
               Pas maintenant

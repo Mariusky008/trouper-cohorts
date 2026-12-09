@@ -8,7 +8,8 @@
 //                                       ouverture du jour, ils se préparent après la réponse (`finsAttente`)
 // GET ?avec=<clé>                    → { avec } : le rituel avec ce proche (leurs humeurs, le mot de chaque figurine à
 //                                       l'autre), en haut de leur conversation
-// POST { action: "humeur", visage }  → { humeur, ecrire, reponse } : il choisit son humeur ; `ecrire` : les figurines
+// POST { action: "humeur", visage }  → { humeur, ecrire, reponse } : il choisit son humeur (🎭 et sa scène du jour part
+//                                       chez ses amis, `scene-du-jour-serveur.ts`) ; `ecrire` : les figurines
 //                                       de ses proches écrivent (après la réponse, quelques secondes) ; `reponse` : ☀️ ce
 //                                       que SA figurine lui répond, tout de suite (lot R3, `humeur-reponse.ts`)
 // (GET rend aussi `reponse` : celle d'aujourd'hui, pour la relire)
@@ -22,6 +23,7 @@ import { habitantCourant } from "@/lib/direct/habitant";
 import { choisirHumeur, choisirParle, ecrireLesMots, effacerFin, effacerMot, monRituel, preparerSesFins, rituelAvec } from "@/lib/direct/rituel-serveur";
 import { repondreAHumeur, reponseDuJour } from "@/lib/direct/humeur-reponse-serveur";
 import { noterMesConversations } from "@/lib/direct/etagere-serveur";
+import { poserScene, prevenirDeLaScene } from "@/lib/direct/scene-du-jour-serveur";
 
 export const dynamic = "force-dynamic";
 // (les figurines écrivent après la réponse : le petit modèle de texte, une demande pour toutes)
@@ -59,6 +61,9 @@ export async function POST(request: Request) {
     const humeur = r.humeur;
     // ✍️ les figurines de ses proches écrivent : après la réponse, jamais bloquant
     if (r.ecrire) after(() => ecrireLesMots(supabase, moi, humeur).catch(() => 0));
+    // 🎭 (la scène du jour, `docs/univers/scene-du-jour.md`) un toucher : sa scène part chez tous ses amis
+    const scene = await poserScene(supabase, moi, humeur).catch(() => ({ nouvelle: false }));
+    if (scene.nouvelle) after(() => prevenirDeLaScene(supabase, moi).catch(() => 0));
     // ☀️ et SA figurine lui répond, tout de suite (des phrases écrites d'avance : ni IA, ni attente)
     const reponse = await repondreAHumeur(supabase, moi.id, humeur).catch(() => null);
     return NextResponse.json({ ok: true, humeur, ecrire: Boolean(r.ecrire), reponse }, { headers: sansCache });

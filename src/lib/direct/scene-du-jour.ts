@@ -1,0 +1,126 @@
+/**
+ * 🎭 LA SCÈNE DU JOUR — la règle (`docs/univers/scene-du-jour.md`). Ton humeur du matin devient une scène de ta
+ * figurine, envoyée à tes amis ; ils y entrent dans la journée d'un geste ; à 21 h (heure de Paris), elle se ferme en clip.
+ *
+ * Ce fichier n'importe rien : la page, le serveur et `scripts/verifier-scene-du-jour.mjs` le lisent tel quel.
+ */
+
+/** Les gestes pour entrer dans une scène, en un toucher : ceux du salon du duo (`lib/direct/salon.ts`, mêmes clés). */
+export const GESTES_SCENE = [
+  { cle: "coucou", e: "👋", nom: "Coucou" },
+  { cle: "cafe", e: "☕", nom: "Un café" },
+  { cle: "calin", e: "🤗", nom: "Câlin" },
+  { cle: "fleur", e: "🌷", nom: "Une fleur" },
+  { cle: "check", e: "🤜", nom: "Check" },
+  { cle: "bisou", e: "😘", nom: "Bisou" },
+  { cle: "danser", e: "🎶", nom: "Danser" },
+  { cle: "surprise", e: "🎁", nom: "Surprise" },
+] as const;
+export type CleGesteScene = (typeof GESTES_SCENE)[number]["cle"];
+export const gesteValide = (x: unknown): CleGesteScene | null => (GESTES_SCENE.some((g) => g.cle === x) ? (x as CleGesteScene) : null);
+export const gesteDe = (cle: string) => GESTES_SCENE.find((g) => g.cle === cle) ?? null;
+
+export const SCENE = {
+  /** L'heure du clip (heure de Paris) : recommandation retenue le 9 décembre 2026, modifiable. */
+  heureClip: 21,
+  /** « Seulement… » : une à cinq personnes. */
+  seulementMax: 5,
+  /** Au plus, tant d'amis prévenus d'une nouvelle scène (une fois par jour chacun). */
+  prevenirMax: 40,
+  /** Au plus, tant d'amis lus pour l'onglet (les scènes d'aujourd'hui). */
+  amisMax: 60,
+} as const;
+
+/** Qui la voit : « amis » (par défaut), ou les identifiants choisis avec « Seulement… ». */
+export type PourScene = "amis" | string[];
+const UUID = /^[0-9a-f-]{36}$/;
+export function pourLu(x: unknown): PourScene {
+  if (!Array.isArray(x)) return "amis";
+  const l = [...new Set(x.map((v) => (typeof v === "string" ? v.trim() : "")).filter((v) => UUID.test(v)))].slice(0, SCENE.seulementMax);
+  return l.length ? l : "amis";
+}
+/** Ce spectateur (un ami des deux côtés, vérifié par l'appelant) voit-il la scène ? */
+export const voitLaScene = (pour: PourScene, h: string) => pour === "amis" || pour.includes(h);
+
+/** Une personne, telle que la page la montre : sa clé de profil, jamais son identifiant. */
+export type QuiScene = { cle: string; prenom: string; image: string };
+export type EntreeVue = { de: QuiScene; geste: CleGesteScene; le: string; moi?: true };
+export type SceneVue = {
+  de: QuiScene;
+  humeur: string;
+  /** Sa tête de cette humeur (si elle est faite ; sinon la page garde `de.image`). */
+  tete: string;
+  le: string;
+  /** « 🔒 Rien que pour toi » (chez un ami), ou « Seulement… » (chez soi) : les prénoms choisis. */
+  prive?: true;
+  seulement?: QuiScene[];
+  entrees: EntreeVue[];
+  moi?: true;
+};
+export type ScenesDuJour = { jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
+
+/** Entrées du plus ancien au plus récent, une par personne (la dernière gagne). */
+export function entreesRangees<T extends { de: { cle: string }; le: string }>(l: readonly T[]): T[] {
+  const par = new Map<string, T>();
+  for (const e of l) {
+    const d = par.get(e.de.cle);
+    if (!d || d.le < e.le) par.set(e.de.cle, e);
+  }
+  return [...par.values()].sort((a, b) => a.le.localeCompare(b.le));
+}
+
+/**
+ * L'ordre de l'onglet : les scènes où l'on n'est pas encore entré d'abord (les plus récentes en haut), puis celles où
+ * l'on est déjà ; « 🔒 Rien que pour toi » passe devant à égalité.
+ */
+export function scenesRangees(l: readonly SceneVue[]): SceneVue[] {
+  const dedans = (s: SceneVue) => s.entrees.some((e) => e.moi);
+  return [...l].sort((a, b) => Number(dedans(a)) - Number(dedans(b)) || Number(Boolean(b.prive)) - Number(Boolean(a.prive)) || b.le.localeCompare(a.le));
+}
+
+/** L'heure de Paris (0-23) à cet instant. */
+export function heureDeParis(maintenant = new Date()): number {
+  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).format(maintenant));
+}
+/** Passé l'heure du clip : on n'entre plus dans les scènes du jour. */
+export const apresLeClip = (maintenant = new Date()) => heureDeParis(maintenant) >= SCENE.heureClip;
+
+/** Les mots de la scène (jamais « exemple », jamais un chiffre inventé). */
+export const PHRASES_SCENE = {
+  onglet: "Figurines",
+  maScene: "Ta scène du jour",
+  annonceMoi: "🎬 Ce soir à 21 h, ta journée devient un clip",
+  annonceMoiAvec: (prenoms: string[]) => `🎬 Ce soir à 21 h, ta journée devient un clip, avec ${listePrenoms(prenoms)} dedans`,
+  annonceAmi: "🎬 Entre dans sa scène avant 21 h pour être dans son clip",
+  sansHumeur: "Comment tu te sens ? Un toucher, et ta scène part chez tes amis.",
+  sansHumeurBouton: "☀️ Faire ma scène",
+  personne: "Personne n’est encore entré. Tes amis la voient en haut de leur onglet Figurines.",
+  pourToiSeul: "🔒 Rien que pour toi",
+  entrer: "✨ Entrer dans sa scène",
+  rentrer: "↻ Changer mon geste",
+  touche: "Touche un geste : tu es dedans",
+  entre: (prenom: string) => `Tu es dans la scène de ${prenom}. ${prenom} le voit tout de suite.`,
+  quiLaVoit: "🔒 Qui la voit",
+  tousMesAmis: "Tous mes amis",
+  seulement: "Seulement…",
+  aucunAmi: "Tes amis verront ta scène ici dès qu’ils t’auront ajouté. Invite-les depuis Messages.",
+  amisVides: "Aucun ami n’a encore posé sa scène aujourd’hui.",
+  apres21: "🌙 La journée est finie : les scènes de demain arrivent au réveil.",
+} as const;
+
+/** « Sam », « Sam et Inès », « Sam, Inès et Hugo ». */
+export function listePrenoms(l: readonly string[]): string {
+  if (l.length <= 1) return l[0] ?? "";
+  return `${l.slice(0, -1).join(", ")} et ${l[l.length - 1]}`;
+}
+
+/** La notification d'une nouvelle scène, chez un ami. */
+export const notifNouvelleScene = (prenom: string, emoji: string) => ({
+  titre: `${emoji} ${prenom} a posé sa scène du jour`.trim(),
+  corps: "Entre dans sa scène avant 21 h pour être dans son clip.",
+});
+/** La notification d'un ami qui vient d'entrer, tout de suite. */
+export const notifEntree = (prenom: string, gesteEmoji: string) => ({
+  titre: `${gesteEmoji} ${prenom} vient d’entrer dans ta scène`.trim(),
+  corps: "Touche pour la rejouer.",
+});

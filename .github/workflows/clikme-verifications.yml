@@ -39,6 +39,8 @@ jobs:
         run: node scripts/verifier-fiches.mjs
       - name: Ma figurine me répond (lot R3), sans téléphone (les phrases, la veille, les jours difficiles, la semaine)
         run: node scripts/verifier-humeur.mjs
+      - name: La scène du jour, sans téléphone (les gestes, qui la voit, les entrées, 21 h à Paris, les mots)
+        run: node scripts/verifier-scene-du-jour.mjs
       - name: L'étagère (lots E1 à E3), sans téléphone (ce qui se note, les titres, les dates, le rangement, les rappels, la poussière, les phrases)
         run: node scripts/verifier-etagere.mjs
       - name: Écrire, partager (lot M1), sans téléphone (le texte, les liens, les adresses refusées, les aperçus, les phrases)

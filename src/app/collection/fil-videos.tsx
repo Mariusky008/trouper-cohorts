@@ -143,6 +143,8 @@ const ROUTE = "/api/direct/fil-videos";
 // 🎭 (lot F2 du fil des figurines, `docs/univers/fil-figurines.md`) le deuxième onglet : lu une fois, à l'ouverture du fil
 const FIGURINES_RELIRE_MS = 120_000;
 const SALONS = "/api/direct/salons-ouverts";
+/** 🎭 Ouvrir l'onglet « Figurines » du fil (depuis le 5e onglet du menu, `scene-du-jour.tsx`). */
+export const EVENEMENT_OUVRIR_FIGURINES = "clikme-ouvrir-figurines";
 
 /**
  * ⚡ (lot FV5, 29 novembre 2026, le propriétaire : « un écran vide pendant 7 ou 8 secondes ») le fil part dès le premier
@@ -230,7 +232,16 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       if (vers) setVersFigurine(vers);
       void lireFigurines(ouvrir);
     }, ouvrir ? 0 : 1200);
-    return () => window.clearTimeout(t);
+    // (🎭 le 5e onglet « Figurines », `scene-du-jour.tsx` : « Les vidéos des figurines » ouvre cet onglet-ci)
+    const ouvrirFigurines = () => {
+      void lireFigurines(true);
+      boite.current?.scrollTo({ top: 0 });
+    };
+    window.addEventListener(EVENEMENT_OUVRIR_FIGURINES, ouvrirFigurines);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener(EVENEMENT_OUVRIR_FIGURINES, ouvrirFigurines);
+    };
   }, [proche, lireFigurines]);
   // 🃏 (9 décembre 2026) les moments commentés de ma maison : une lecture à l'ouverture du fil, jamais en boucle
   const [moments, setMoments] = useState<MomentCommente[]>([]);

@@ -61,6 +61,8 @@ export const DEBLOCAGE = {
   // ─── Ma maison ───
   maFigurine: { jour: 2 },
   humeur: { jour: 2 },
+  // 🎭 (9 décembre 2026, `docs/univers/scene-du-jour.md`) la scène du jour naît de l'humeur : le 5e onglet « Figurines »
+  sceneDuJour: { jour: 2 },
   questionDuJour: { jour: 3 },
   portrait: { jour: 3 },
   ajouterChezMoi: { avec: "moment" },
