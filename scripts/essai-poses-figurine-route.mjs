@@ -89,8 +89,8 @@ ok(sam.statut === 502 && sam.error?.includes("nouveau style") && !sam.etat?.figu
 
 const e0 = await appeler(lea);
 ok(
-  e0.statut === 200 && e0.etat?.poses?.length === 9 && e0.etat.poses.every((p) => !p.image) && /^http/.test(e0.etat.figurine ?? "") && e0.etat.moteur === true,
-  "ses neuf poses à faire ; sa figurine assise, signée ; le moteur branché",
+  e0.statut === 200 && e0.etat?.poses?.length === 11 && e0.etat.poses.every((p) => !p.image) && /^http/.test(e0.etat.figurine ?? "") && e0.etat.moteur === true,
+  "ses onze poses à faire (les neuf de l’essai, les bras levés et affalée de la scène du jour) ; sa figurine assise, signée ; le moteur branché",
 );
 ok(e0.etat?.pieces?.length === 1 && e0.etat.pieces[0].cle === "salon" && /^http/.test(e0.etat.pieces[0].decor) && e0.etat.pieces[0].ajuste === true && e0.etat.pieces[0].emplacements?.tele?.length === 4, "les pièces du duo faites (le salon, vide) : son image et ses emplacements, pour la scène");
 const avantDebout = await appeler(lea, { action: "fabriquer", pose: "danse" });
