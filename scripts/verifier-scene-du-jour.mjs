@@ -64,6 +64,14 @@ ok([0, 0.3, 0.99].every((h) => S.autreDecor("parc", h) !== "parc" && S.decorVali
 ok(S.envieValide("rire") === "rire" && S.envieValide("seduire") === null && S.envieDe(null) === null && S.envieDe("fete")?.e === "🎉", "une envie de la liste, sinon rien");
 ok(S.ENVIES_SCENE.length === 7, "sept envies, comme la maquette");
 
+// ═══ 🎬 LA SCÈNE MISE EN SCÈNE (lot SM1, maquette v3 du 10 décembre 2026) ═══
+ok(S.DECORS_SCENE.length === 8 && S.DECORS_SCENE.every((d) => d.surprises.length >= 2 && d.surprises[0] === ""), "huit univers, chacun avec sa scène de base et au moins une surprise");
+ok(["joie", "rire", "euphorie", "amour", "grimace", "tete", "tristesse", "colere"].every((h) => S.decorValide(S.UNIVERS_DE_L_HUMEUR[h])), "chaque humeur a son univers de départ");
+ok(S.UNIVERS_DE_L_HUMEUR.amour === "nuit" && S.UNIVERS_DE_L_HUMEUR.tete === "bureau" && S.UNIVERS_DE_L_HUMEUR.tristesse === "couette", "« Amour » ouvre les étoiles, « Oh non » le bureau, la tristesse la couette");
+ok(S.surpriseLue(2, "nuit") === 2 && S.surpriseLue(2, "cuisine") === 0 && S.surpriseLue(-1, "nuit") === 0 && S.surpriseLue("x", "parc") === 0 && S.surpriseLue(1, null) === 1, "une surprise de l'univers, sinon la scène de base");
+ok(S.effetValide("neon") === "neon" && S.effetValide("feu") === null, "un effet de la liste, sinon rien");
+ok(S.phraseLue("  Café <b>d’abord</b>\n ") === "Café  b d’abord /b".replace(/\s+/g, " ") && S.phraseLue("x".repeat(80)).length === S.PHRASE_SCENE_MAX && S.phraseLue(null) === "", "la phrase : une ligne, sans balise, 40 signes au plus");
+
 // ═══ 🎥 LE STUDIO POUR LA SCÈNE (lot SC5b) ═══
 ok(S.SCENE.videoMax === 15, "15 s au plus pour la scène");
 ok(S.adresseStudioScene("moi") === "/collection/creer-video?scene=moi" && S.SCENE_STUDIO.test("moi") && S.SCENE_STUDIO.test("0123456789abcdef") && !S.SCENE_STUDIO.test("../x") && !S.SCENE_STUDIO.test(""), "le studio s'ouvre pour « moi » ou une clé de profil, rien d'autre");
@@ -76,6 +84,9 @@ const mots = [
   ...Object.values(S.notifEntree("Sam", "☕")),
   ...S.DECORS_SCENE.map((d) => d.nom),
   ...S.ENVIES_SCENE.map((e) => e.nom),
+  ...S.DECORS_SCENE.flatMap((d) => d.surprises),
+  ...S.PHRASES_PROPOSEES,
+  ...S.EFFETS_SCENE.map((e) => e.nom),
 ];
 ok(mots.every((t) => !/exemple/i.test(t)), "jamais le mot « exemple »");
 const GENRE = /\b(entrée?s?|venue?s?|seule?|content[e]?|heureu(x|se)|lui|elle)\b/i;

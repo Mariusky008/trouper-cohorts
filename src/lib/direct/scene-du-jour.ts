@@ -20,15 +20,45 @@ export type CleGesteScene = (typeof GESTES_SCENE)[number]["cle"];
 export const gesteValide = (x: unknown): CleGesteScene | null => (GESTES_SCENE.some((g) => g.cle === x) ? (x as CleGesteScene) : null);
 export const gesteDe = (cle: string) => GESTES_SCENE.find((g) => g.cle === cle) ?? null;
 
-/** 🎲 (lot SC5) Les décors de la scène : sa pièce d'office ; les autres, si on veut (un toucher, ou 🎲). Dessinés par la page. */
+/**
+ * 🎲 Les univers de la scène (lot SC5, refaits en vraie mise en scène le 10 décembre 2026, lot SM1 : la maquette v3 validée,
+ * https://claude.ai/artifact/UnzWfM4ahNrZtwm1YSgs5y). Chacun est dessiné par la page en trois plans (fond, figurine,
+ * premier plan), avec sa lumière ; `surprises` : ses petites aventures (la scène de base est la n° 0). Chaque humeur a
+ * son univers de départ (`UNIVERS_DE_L_HUMEUR`). « 📷 Là où je suis » n'est pas un décor : c'est le studio ＋ Créer.
+ */
 export const DECORS_SCENE = [
-  { cle: "piece", e: "🛋️", nom: "Ma pièce" },
-  { cle: "couette", e: "🛏️", nom: "Sous la couette" },
-  { cle: "parc", e: "🌳", nom: "Au parc" },
-  { cle: "bureau", e: "💻", nom: "Au bureau" },
-  { cle: "cuisine", e: "🍳", nom: "En cuisine" },
-  { cle: "nuit", e: "🌙", nom: "Sous les étoiles" },
+  { cle: "bureau", e: "💻", nom: "Au bureau", surprises: ["", "La chaise qui s’emballe", "Avalanche de dossiers"] },
+  { cle: "couette", e: "🛏️", nom: "Sous la couette", surprises: ["", "Le chat s’installe", "La couette volante"] },
+  { cle: "parc", e: "🌳", nom: "Au parc", surprises: ["", "Les pigeons l’adoptent", "Le cerf-volant l’emporte"] },
+  { cle: "nuit", e: "🌙", nom: "Sous les étoiles", surprises: ["", "La pêche aux étoiles", "À cheval sur une fusée"] },
+  { cle: "fete", e: "🎉", nom: "En fête", surprises: ["", "Sur la boule disco", "Le canon à confettis"] },
+  { cle: "plage", e: "🏖️", nom: "À la plage", surprises: ["", "Une vague à surfer", "Le crabe pince !"] },
+  { cle: "cuisine", e: "🍳", nom: "En cuisine", surprises: ["", "La crêpe volante"] },
+  { cle: "piece", e: "🛋️", nom: "Ma pièce", surprises: ["", "Le fauteuil décolle", "La plante géante"] },
 ] as const;
+/** L'univers de départ de chaque humeur : un toucher choisit l'humeur, l'univers, la lumière et l'animation. */
+export const UNIVERS_DE_L_HUMEUR: Record<string, string> = { joie: "parc", rire: "piece", euphorie: "fete", amour: "nuit", grimace: "fete", tete: "bureau", tristesse: "couette", colere: "bureau" };
+export const decorDe = (cle: string | null | undefined) => DECORS_SCENE.find((d) => d.cle === (cle || "piece")) ?? DECORS_SCENE[DECORS_SCENE.length - 1];
+/** Sa surprise (0 : la scène de base), bornée à celles de l'univers. */
+export function surpriseLue(x: unknown, decor: string | null | undefined): number {
+  const n = Number(x);
+  const max = decorDe(decor).surprises.length;
+  return Number.isInteger(n) && n > 0 && n < max ? n : 0;
+}
+/** ✨ Un effet sur la scène, si on veut. */
+export const EFFETS_SCENE = [
+  { cle: "paillettes", nom: "Paillettes" },
+  { cle: "neon", nom: "Néon" },
+] as const;
+export type CleEffetScene = (typeof EFFETS_SCENE)[number]["cle"];
+export const effetValide = (x: unknown): CleEffetScene | null => (EFFETS_SCENE.some((e) => e.cle === x) ? (x as CleEffetScene) : null);
+/** 💬 La phrase que sa figurine dit dans une bulle : courte, sur une ligne, sans balise. */
+export const PHRASE_SCENE_MAX = 40;
+export const PHRASES_PROPOSEES = ["Ça va ?", "Café d’abord", "Qui me motive ?", "Journée de fou", "Je vous aime"] as const;
+export function phraseLue(x: unknown): string {
+  const t = (typeof x === "string" ? x : "").replace(/[<>\n\r\t]/g, " ").replace(/\s+/g, " ").trim();
+  return t.slice(0, PHRASE_SCENE_MAX).trim();
+}
 export type CleDecorScene = (typeof DECORS_SCENE)[number]["cle"];
 export const decorValide = (x: unknown): CleDecorScene | null => (DECORS_SCENE.some((d) => d.cle === x) ? (x as CleDecorScene) : null);
 /** 🎲 Un autre décor que celui-ci (au hasard). */
@@ -103,6 +133,10 @@ export type SceneVue = {
   envie?: CleEnvieScene;
   /** 🎥 (lot SC5b) « Là où je suis » : sa vidéo du jour, filmée pour sa scène */
   video?: VideoScene;
+  /** 🎬 (lot SM1) sa surprise (la petite aventure de l'univers), la phrase de sa bulle, son effet */
+  surprise?: number;
+  phrase?: string;
+  effet?: CleEffetScene;
 };
 /** `connus` (lot SC4) : les clés de profil de ses amis des deux côtés (leurs vidéos ＋ Créer passent devant). */
 export type ScenesDuJour = { connus?: string[]; jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
@@ -138,7 +172,7 @@ export function prenomInviteLu(x: unknown): string {
   return t.slice(0, SCENE.prenomInviteMax).trim();
 }
 /** Ce que voit celui qui ouvre le lien (sans compte). */
-export type SceneDuLien = { decor?: CleDecorScene; envie?: CleEnvieScene; de: { prenom: string; image: string }; humeur: string; tete: string; entrees: EntreeVue[]; soir: boolean; fini: boolean; dedans: CleGesteScene | null };
+export type SceneDuLien = { decor?: CleDecorScene; envie?: CleEnvieScene; surprise?: number; phrase?: string; effet?: CleEffetScene; de: { prenom: string; image: string }; humeur: string; tete: string; entrees: EntreeVue[]; soir: boolean; fini: boolean; dedans: CleGesteScene | null };
 
 /** L'heure de Paris (0-23) à cet instant. */
 export function heureDeParis(maintenant = new Date()): number {

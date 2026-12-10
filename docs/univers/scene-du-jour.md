@@ -76,3 +76,54 @@ dans la journée ; à 21 h, la scène se ferme en un clip de ta journée.**
 | SC4 | Sous les scènes : les vidéos ＋ Créer de ses amis (et les siennes) d'abord, puis celles des autres figurines de sa maison, en vignettes (lues une fois). Une vignette touchée ouvre la vidéo dans sa salle, l'onglet Figurines de Découvrir (qui reste là pour l'instant) | fait le 9 décembre |
 | SC5a | « 🎨 Décor et envie (si tu veux) » sous sa scène : six décors dessinés en CSS (Ma pièce par défaut, Sous la couette, Au parc, Au bureau, En cuisine, Sous les étoiles) + 🎲 au hasard ; une envie parmi sept (Fais-moi rire, Motive-moi, De la douceur, Écoute-moi, On fête ça, On sort ?, Tranquille), montrée aux amis et sur la page du lien. `POST { action: "decor" | "envie" }`, rangés dans `<h>/scene/<jour>.json` | fait le 9 décembre |
 | SC5b | Le studio ＋ Créer tel quel, ouvert pour une scène (`/collection/creer-video?scene=moi\|<clé>`, 15 s au plus) : « 🎥 Ou entre en vidéo » sous les gestes chez un ami, « 🎥 Là où je suis » sous sa scène. La vidéo est relue et contrôlée comme les autres, rangée dans `<h>/scene/<jour>/films`, jamais dans le fil ni sur la page du lien ; elle arrive avec 🎬, se regarde sous la scène, et reste si l'ami change de geste | fait le 9 décembre |
+
+## 6. La mise en scène (10 décembre 2026)
+
+Le 10 décembre au matin, sur son iPhone, le propriétaire juge l'écran livré « un formulaire » : tous les boutons ont la
+même importance, le décor n'est qu'un pictogramme dans un coin, la figurine reste assise sans rien vivre, les étapes ne
+se distinguent pas, et rien ne donne envie de découvrir. Sa règle : **« On ne choisit pas des options pour décorer sa
+figurine. On choisit une situation dans laquelle sa figurine va vivre une scène. »**
+
+La maquette animée, trois versions dans la matinée : https://claude.ai/artifact/UnzWfM4ahNrZtwm1YSgs5y. La v3 est
+validée à 8 h 08 (« ok »).
+
+**Le parcours, en quatre temps, une seule action principale par écran :**
+
+1. **Ton humeur.** « Comment tu te sens aujourd'hui ? », huit grandes tuiles. Un toucher choisit l'humeur, l'univers de
+   départ (`UNIVERS_DE_L_HUMEUR` : la joie au parc, le fou rire dans sa pièce, l'euphorie et la grimace en fête, l'amour
+   sous les étoiles, « Oh non » et la colère au bureau, la tristesse sous la couette), la lumière et l'animation.
+2. **Ta scène prend vie.** Un clap, la caméra entre, la scène en grand. **L'humeur transforme toute la scène** : sa
+   couleur, ses particules (confettis, pétales, pluie, orage…), le mouvement de la figurine et celui de la caméra (la
+   colère fait trembler l'image, l'amour s'approche lentement). **La figurine est dans le décor** : un liseré de lumière
+   à la couleur de la scène, une ombre au sol, un halo quand elle flotte, une traînée qui suit ses mouvements, la
+   poussière quand elle retombe. **« Touche : autre surprise »** : chaque univers a ses petites aventures (la pêche aux
+   étoiles sur la lune, les pigeons qui l'adoptent, le fauteuil qui décolle…). **« Change d'univers »** : huit grandes
+   vignettes qui défilent, chacune montre la scène qu'on va obtenir, et « 📷 Là où je suis » (le studio ＋ Créer). 🔈 :
+   une musique par humeur, facultative. Un seul bouton plein : « C'est ma scène → ».
+3. **Ta touche (si tu veux)**, dans une feuille : une phrase dans une bulle, une envie, un effet (paillettes, néon).
+4. **Fais-la vivre.** « Qui veux-tu faire entrer dans ta scène ? » : tous mes amis (d'office), quelqu'un en particulier
+   (une à cinq personnes), quelqu'un sans ClikMe (WhatsApp). « PARTAGER MA SCÈNE ». La confidentialité tient en une ligne
+   dessous. **Rien ne part avant ce toucher** : la scène part toute habillée, d'un coup, avant que ses amis ne soient
+   prévenus. La règle des 10 s tient : l'humeur, « C'est ma scène », « Partager ».
+
+Après : sa scène tourne en grand dans l'onglet, avec « ✏️ Modifier ma scène » et « Changer d'humeur ». Le clip de 21 h
+ne change pas. « Rejouer » disparaît : toucher la scène la rejoue.
+
+**Le rendu, franchement.** Une image générée par scène est écartée (15 à 40 s, une facture chaque jour, et sa tête change
+d'une image à l'autre). Les décors sont dessinés et animés par le téléphone (`app/collection/scene-plateau.ts`, SVG et
+CSS) ; sa figurine est l'image qu'elle a déjà (assise dans son fauteuil, la tête de son humeur). Ensuite, six poses de
+corps fabriquées une fois par personne (lot SM2) : debout, assise sans fauteuil, qui danse, une tasse à la main (déjà dans
+l'essai des poses, `docs/univers/poses-figurine.md`), les bras levés et affalée sur les bras (nouvelles). Faites en fond
+juste après la création de la figurine (environ 2 minutes, environ 0,20 $ la pose), refaites à chaque tenue du mois
+(proposé : à la première scène du mois) ; d'ici là, ou si une pose rate, le fauteuil et la tête du jour. Le propriétaire :
+« oui ça ira pour le moment ».
+
+**Encore ouvert** : « 🌍 Tout le monde » dans le partage (la scène publiée dans le fil des figurines, jamais chez les 15-17
+ans) n'est pas codé tant qu'il n'a pas dit oui ; les vraies musiques (huit morceaux, un par humeur : ElevenLabs Music ou une
+bibliothèque libre de droits) ; sa voix (5 s) dans « Ta touche ».
+
+| Lot | Ce qu'il fait | État |
+| --- | --- | --- |
+| SM1 | Le parcours en quatre temps (`FaireMaScene`), le plateau (huit univers en trois plans, la direction artistique de chaque humeur, les surprises, la figurine éclairée par sa scène), les grandes vignettes, « Ta touche » (phrase, envie, effet), « Partager ma scène » (`POST /api/direct/rituel { action: "humeur", scene }` ou `POST /api/direct/scene { action: "habiller", habits }`), la musique du téléphone. La feuille du matin ouvre sa scène à l'étape 2 au lieu de l'envoyer. Les amis et la page du lien voient la même scène (même surprise, même phrase, même effet) | en cours (10 décembre) |
+| SM2 | Les six poses de scène, fabriquées en fond après la création de la figurine ; chaque univers et chaque surprise prend la pose qui va (affalée au bureau pour « Oh non », debout sur la vague…) | à faire |
+| SM3 | « 📷 Là où je suis » avec la caméra arrière (photo ou 15 s), sa voix (5 s) dans « Ta touche », les vraies musiques | à faire |
