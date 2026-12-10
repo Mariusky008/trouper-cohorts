@@ -179,6 +179,8 @@ export type SceneVue = {
   effet?: CleEffetScene;
   /** 🧍 (lot SM2) la pose de cette scène, si elle est faite (`poseDeScene`) */
   poses?: PosesVues;
+  /** 💬 (lot FA2) les mots écrits dessous, du plus ancien au plus récent */
+  mots?: MotVue[];
 };
 /** `connus` (lot SC4) : les clés de profil de ses amis des deux côtés (leurs vidéos ＋ Créer passent devant). */
 export type ScenesDuJour = { connus?: string[]; /** 🧍 (lot SM2) ses poses faites, pour faire sa scène ; `posesAFaire` : il en manque */ mesPoses?: PosesVues; posesAFaire?: true; jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
@@ -286,6 +288,15 @@ export const notifInvite = (prenom: string, gesteEmoji: string) => ({
   corps: "Par ton lien WhatsApp. Touche pour la rejouer.",
 });
 /** La notification d'un ami qui vient d'entrer, tout de suite. */
+/** 💬 (lot FA2, le fil des figurines) Un mot sous une scène : court, sur une ligne, sans balise. */
+export const MOT_SCENE_MAX = 80;
+export function motSceneLu(x: unknown): string {
+  const t = typeof x === "string" ? x.replace(/[<>]/g, "").replace(/\s+/g, " ").trim() : "";
+  return t.slice(0, MOT_SCENE_MAX);
+}
+export type MotVue = { de: QuiScene; texte: string; le: string; moi?: true };
+export const notifMot = (prenom: string) => ({ titre: `💬 ${prenom} a écrit un mot sur ta scène`, corps: "Touche pour le lire." });
+
 export const notifEntree = (prenom: string, gesteEmoji: string) => ({
   titre: `${gesteEmoji} ${prenom} vient d’entrer dans ta scène`.trim(),
   corps: "Touche pour la rejouer.",

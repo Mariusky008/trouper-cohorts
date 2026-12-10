@@ -234,6 +234,12 @@ if (!SOIR) {
   ok((await carte.locator(".scd-ok").innerText().catch(() => "")).includes("Tu es dans la scène de Zoé"), "un geste : « ✓ Tu es dans la scène de Zoé »");
   ok((await carte.locator(".scd-ami").count()) === 2, "la scène se rejoue avec Léa et Sam dedans");
   ok((await carte.locator("[data-entres]").innerText().catch(() => "")).includes("êtes dans sa scène") && (await carte.locator(".scd-gestes").count()) === 0, "« Léa et toi êtes dans sa scène », les gestes s'en vont");
+  // 💬 (lot FA2) un mot sous sa scène, aussitôt visible
+  await carte.locator("[data-ecrire-mot]").fill("Trop beau ce parc");
+  await carte.locator(".scd-ecrire button").click();
+  ok(await (async () => { for (let i = 0; i < 50; i++) { if ((await carte.locator(".scd-mot").innerText().catch(() => "")).includes("Trop beau ce parc")) return true; await pause(200); } return false; })(), "💬 un mot sous la scène de Zoé, aussitôt visible (« Toi Trop beau ce parc »)");
+  ok((await carte.locator("[data-repondre-scene]").getAttribute("href")) === `/collection/creer-video?scene=${ZOE.cle}`, "🎥 Répondre en vidéo : ＋ Créer pour sa scène");
+  ok((await appel(MAX, "scene", { action: "mot", cle: ZOE.cle, texte: "coucou" })).statut === 404, "Max (pas son ami) ne peut pas écrire sous sa scène");
   ok((await carte.locator('[data-video-scene]').count()) === 1 && (await carte.locator('[data-video-scene]').innerText()).includes("Ta vidéo"), "🎥 sa vidéo reste dans la scène, après le geste (lot SC5b)");
 }
 // 🎥 (lot SC4) sous les scènes : les vidéos ＋ Créer, celle de Zoé (son amie) d'abord, puis celle de Max (la maison)

@@ -93,6 +93,10 @@ const GENRE = /\b(entrée?s?|venue?s?|seule?|content[e]?|heureu(x|se)|lui|elle)\
 ok(mots.every((t) => !GENRE.test(t.replace(/Entre dans|Entrer dans|entrer dans|entre dans/gi, ""))), `aucun accord au masculin ou au féminin (${mots.filter((t) => GENRE.test(t.replace(/Entre dans|Entrer dans|entrer dans|entre dans/gi, ""))).join(" | ") || "aucun"})`);
 ok(S.listePrenoms(["Sam"]) === "Sam" && S.listePrenoms(["Sam", "Inès"]) === "Sam et Inès" && S.listePrenoms(["Sam", "Inès", "Hugo"]) === "Sam, Inès et Hugo", "les prénoms se lisent");
 
+// 💬 (lot FA2) les mots sous une scène
+ok(S.motSceneLu("  Trop <b>beau</b>   ce parc ") === "Trop bbeau/b ce parc" && S.motSceneLu("x".repeat(200)).length === S.MOT_SCENE_MAX && S.motSceneLu(42) === "", "un mot : une ligne, sans balise, 80 caractères au plus");
+ok(!/exemple/i.test(Object.values(S.notifMot("Sam")).join(" ")), "la notification d'un mot, sans « exemple »");
+
 // 🧍 (lot SM2) les poses de scène : six, et chaque scène en prend une de la liste (ou le fauteuil)
 ok(S.POSES_SCENE.length === 6 && S.poseSceneValide("danse") && !S.poseSceneValide("marche-1"), "six poses de scène");
 const humeurs = Object.keys(S.UNIVERS_DE_L_HUMEUR);
