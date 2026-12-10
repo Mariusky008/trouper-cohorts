@@ -152,6 +152,32 @@ const vuTom = await scenes(TOM);
 ok(!vuTom.autres && !vuTom.peutPublic, "Tom (15-17 ans) ne voit pas d'inconnus, et ne peut pas publier pour tout le monde");
 ok((await appel(ZOE, "scene", { action: "habiller", habits: { public: false } })).scene?.public === undefined && !(await scenes(NOE)).autres, "« Tous mes amis » : elle quitte « D'autres figurines »");
 
+// ═══ 📷 « LÀ OÙ JE SUIS » EN PHOTO, ET SA VOIX (lot SM3) ═══
+{
+  const sharp = (await import("sharp")).default;
+  const jpeg = await sharp(img("content")).flatten({ background: "#ffffff" }).withMetadata({ exif: { IFD0: { Copyright: "position-secrete" } } }).jpeg().toBuffer();
+  const ici = await appel(ZOE, "scene", { action: "ici", image: `data:image/jpeg;base64,${jpeg.toString("base64")}` });
+  ok(ici.statut === 200 && /^ici-[a-z0-9]{10}\.jpg$/.test(ici.nom ?? "") && Boolean(ici.url), "Zoé dépose la photo d'ici");
+  const propre = await fetch(ici.url).then((r) => r.arrayBuffer()).then((b) => sharp(Buffer.from(b)).metadata()).catch(() => null);
+  ok(propre?.format === "jpeg" && !propre.exif, "la photo est ré-encodée : rien de la photo d'origine (ni position, ni appareil)");
+  ok((await appel(ZOE, "scene", { action: "ici", image: "data:image/png;base64,AAAA" })).statut === 400, "pas un JPEG : refusé");
+  ok(!(await scenes(SAM)).amis?.find((x) => x.de.cle === ZOE.cle)?.ici, "rien ne change chez Sam avant « Partager »");
+  const voix = await appel(ZOE, "scene", { action: "voix", son: `data:audio/webm;codecs=opus;base64,${Buffer.from("sa voix").toString("base64")}`, duree: 3.2 });
+  ok(voix.statut === 200 && /^voix-[a-z0-9]{10}\.webm$/.test(voix.voix?.nom ?? "") && voix.voix?.duree === 3.2, "Zoé dépose sa voix (3,2 s)");
+  ok((await appel(ZOE, "scene", { action: "voix", son: `data:audio/webm;base64,${Buffer.from("x").toString("base64")}`, duree: 9 })).statut === 400, "plus de 5 s : refusée");
+  ok((await appel(ZOE, "scene", { action: "voix", son: `data:text/html;base64,${Buffer.from("x").toString("base64")}`, duree: 2 })).statut === 400, "pas un son : refusé");
+  const habille = await appel(ZOE, "scene", { action: "habiller", habits: { ici: ici.nom, voix: voix.voix, public: true } });
+  ok(Boolean(habille.scene?.ici) && habille.scene?.voix?.duree === 3.2, "avec « Partager », la photo et la voix entrent dans sa scène");
+  const chezSam = (await scenes(SAM)).amis?.find((x) => x.de.cle === ZOE.cle);
+  ok(Boolean(chezSam?.ici) && Boolean(chezSam?.voix?.url), "Sam (un ami) voit la photo et entend la voix");
+  const chezNoe = (await scenes(NOE)).autres?.find((x) => x.de.cle === ZOE.cle);
+  ok(Boolean(chezNoe) && !chezNoe.ici && !chezNoe.voix, "Noé (un inconnu) : ni la photo ni la voix");
+  ok((await appel(ZOE, "rituel", { action: "humeur", visage: "rire" })).statut === 200 && Boolean((await scenes(ZOE)).mienne?.ici), "une autre humeur : la photo reste");
+  await appel(ZOE, "rituel", { action: "humeur", visage: "joie" });
+  const retiree = await appel(ZOE, "scene", { action: "habiller", habits: { ici: null, voix: null, public: false } });
+  ok(retiree.scene && !retiree.scene.ici && !retiree.scene.voix, "retirées : la scène redevient dessinée, sans voix");
+}
+
 // ═══ 🎲 HABILLER SA SCÈNE, SI ON VEUT (lot SC5) ═══
 const dec = await appel(ZOE, "scene", { action: "decor", decor: "parc" });
 ok(dec.statut === 200 && dec.scene?.decor === "parc", "Zoé met sa scène « 🌳 Au parc »");

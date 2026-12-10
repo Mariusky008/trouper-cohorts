@@ -36,6 +36,8 @@ import {
   type SceneVue,
   type ScenesDuJour,
   type VideoScene,
+  SCENE_ICI,
+  type VoixScene,
 } from "@/lib/direct/scene-du-jour";
 import { humeurDe } from "@/lib/direct/rituel";
 import type { Sentiment } from "@/lib/direct/ma-figurine";
@@ -135,9 +137,39 @@ function BoutonMusique({ humeur }: { humeur: string }) {
   );
 }
 
-type Habits = { decor: string; surprise: number; phrase: string; effet: string; envie: string };
+/** (📷 lot SM3 : `ici` et `voix` absents = inchangés ; `null` = retirés ; sinon le nom du fichier déjà déposé) */
+type Habits = { decor: string; surprise: number; phrase: string; effet: string; envie: string; ici?: string | null; voix?: { nom: string; duree: number } | null };
 const nomDecor = (d: string) => decorDe(d).nom;
 const nomSurprise = (d: string, n: number) => decorDe(d).surprises[n] ?? "";
+
+/** 🎙 (lot SM3) Sa vraie voix (5 s), sous la scène : un toucher la joue (jamais toute seule). */
+function BoutonVoix({ voix }: { voix: VoixScene }) {
+  const [joue, setJoue] = useState(false);
+  const lecteur = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => () => lecteur.current?.pause(), []);
+  return (
+    <button
+      type="button"
+      className={`scp-voix${joue ? " joue" : ""}`}
+      aria-label="Écouter sa voix"
+      onClick={(e) => {
+        e.stopPropagation();
+        if (joue) {
+          lecteur.current?.pause();
+          setJoue(false);
+          return;
+        }
+        const a = (lecteur.current ??= new Audio());
+        a.src = voix.url;
+        a.onended = () => setJoue(false);
+        void a.play().then(() => setJoue(true)).catch(() => setJoue(false));
+      }}
+      data-voix
+    >
+      {joue ? "■" : "🔊"} {Math.round(voix.duree)} s
+    </button>
+  );
+}
 
 /**
  * 🎬 LE PLATEAU : la scène dessinée (`scene-plateau.ts`), sa bulle, et les amis entrés qui arrivent un à un, d'un geste.
@@ -160,6 +192,8 @@ export function ScenePlateau({
   son = false,
   petite = false,
   poses,
+  ici,
+  voix,
   onToucher,
 }: {
   humeur: string;
@@ -179,13 +213,17 @@ export function ScenePlateau({
   petite?: boolean;
   /** 🧍 (lot SM2) ses poses faites : la scène prend celle qui va (`poseDeScene`), sinon le fauteuil */
   poses?: PosesVues;
+  /** 📷 (lot SM3) sa photo « Là où je suis » (le décor), et sa voix */
+  ici?: string;
+  voix?: VoixScene | null;
   onToucher?: () => void;
 }) {
   const base = useImageSure(image, secours);
-  const pose = poseDeScene(decor, surprise, humeur);
+  // (sur sa photo, debout si la pose est faite ; sinon le fauteuil)
+  const pose = ici ? "debout" : poseDeScene(decor, surprise, humeur);
   const src = useImageSure((pose && poses?.[pose]) || base, base);
   const uid = useId();
-  const svg = useMemo(() => plateauSvg({ humeur, decor, surprise, effet, image: src, graine, uid }), [humeur, decor, surprise, effet, src, graine, uid]);
+  const svg = useMemo(() => plateauSvg({ humeur, decor, surprise, effet, image: src, graine, uid, ici }), [humeur, decor, surprise, effet, src, graine, uid, ici]);
   const vues = entrees.slice(-4);
   const fin = 0.9 + vues.length * 1.1;
   return (
@@ -194,13 +232,14 @@ export function ScenePlateau({
       data-humeur={humeur}
       data-decor={decor || undefined}
       data-surprise={surprise || undefined}
+      data-ici={ici ? "" : undefined}
       key={tour}
       style={{ ["--fin" as string]: `${fin}s` }}
       onClick={onToucher}
       role={onToucher ? "button" : undefined}
       tabIndex={onToucher ? 0 : undefined}
       onKeyDown={onToucher ? (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onToucher()) : undefined}
-      aria-label={`Scène : ${nomHumeur(humeur)}, ${nomDecor(decor || "piece")}`}
+      aria-label={`Scène : ${nomHumeur(humeur)}, ${ici ? "là où je suis" : nomDecor(decor || "piece")}`}
     >
       <div className={`scp-cam ${cameraDe(humeur)}`} dangerouslySetInnerHTML={{ __html: svg }} />
       {phrase && <p className="scp-bulle">{phrase}</p>}
@@ -219,6 +258,7 @@ export function ScenePlateau({
       {vues.length > 0 && <span className="scd-joie" aria-hidden="true" />}
       {titre && <div className="scp-titre">{titre}</div>}
       {son && <BoutonMusique humeur={humeur} />}
+      {voix && <BoutonVoix voix={voix} />}
       {bandeau && (
         <p className="scp-surprise" key={`${tour}-${bandeau}`}>
           ✨ {bandeau}
@@ -237,7 +277,7 @@ export function ScenePlateau({
 }
 
 /** 🎬 La scène d'une carte (chez soi, chez ses amis, et sur la page du lien sans compte). */
-export function Scene({ v, tour, petite, onToucher }: { v: Pick<SceneVue, "humeur" | "tete" | "entrees" | "decor" | "surprise" | "effet" | "phrase" | "poses"> & { de: { image: string; cle?: string; prenom?: string } }; tour: number; petite?: boolean; onToucher?: () => void }) {
+export function Scene({ v, tour, petite, onToucher }: { v: Pick<SceneVue, "humeur" | "tete" | "entrees" | "decor" | "surprise" | "effet" | "phrase" | "poses" | "ici" | "voix"> & { de: { image: string; cle?: string; prenom?: string } }; tour: number; petite?: boolean; onToucher?: () => void }) {
   return (
     <ScenePlateau
       humeur={v.humeur}
@@ -248,6 +288,8 @@ export function Scene({ v, tour, petite, onToucher }: { v: Pick<SceneVue, "humeu
       image={v.tete || v.de.image}
       secours={v.de.image}
       poses={v.poses}
+      ici={v.ici}
+      voix={v.voix}
       graine={`${v.de.cle ?? v.de.prenom ?? ""}|${v.humeur}|${v.decor ?? ""}|${v.surprise ?? 0}`}
       entrees={v.entrees}
       tour={tour}
@@ -585,6 +627,11 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, peutPublic = fals
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
   const [fig, setFig] = useState<FigurineVue | null>(null);
+  // 📷 (lot SM3) sa photo d'ici et sa voix, telles qu'on les voit (adresses signées)
+  const [iciUrl, setIciUrl] = useState(existante?.ici ?? "");
+  const [voixVue, setVoixVue] = useState<VoixScene | null>(existante?.voix ?? null);
+  const [feuilleIci, setFeuilleIci] = useState(false);
+  const [photoEnvoi, setPhotoEnvoi] = useState(false);
   useEffect(() => {
     let fini = false;
     void chargerMaFigurine().then((f) => !fini && setFig(f));
@@ -619,12 +666,35 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, peutPublic = fals
     humeurDeLaMusique(v);
   }
   function changerUnivers(d: string) {
-    setH((x) => ({ ...x, decor: d, surprise: 0 }));
+    setH((x) => ({ ...x, decor: d, surprise: 0, ...(iciUrl ? { ici: null } : {}) }));
+    setIciUrl("");
     setBandeau("");
     setClap(true);
     setTour((t) => t + 1);
   }
+  /** 📸 La photo d'ici : réduite par le téléphone, déposée tout de suite (elle ne part chez ses amis qu'avec « Partager »). */
+  async function photoIci(fichier: File | undefined) {
+    if (!fichier || photoEnvoi) return;
+    setPhotoEnvoi(true);
+    setErreur("");
+    try {
+      const image = await photoReduite(fichier);
+      const j = await poster<{ nom?: string; url?: string }>({ action: "ici", image });
+      if (!j.nom || !j.url) throw new Error(j.error || PHRASES_SCENE.iciRate);
+      setH((x) => ({ ...x, ici: j.nom }));
+      setIciUrl(j.url);
+      setFeuilleIci(false);
+      setBandeau("");
+      setClap(true);
+      setTour((t) => t + 1);
+    } catch (e) {
+      setErreur(e instanceof Error && e.message ? e.message : PHRASES_SCENE.iciRate);
+    } finally {
+      setPhotoEnvoi(false);
+    }
+  }
   function autreSurprise() {
+    if (iciUrl) return setTour((t) => t + 1);
     const l = decorDe(h.decor).surprises;
     const n = (h.surprise + 1) % l.length;
     setH((x) => ({ ...x, surprise: n }));
@@ -642,7 +712,7 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, peutPublic = fals
 
   /** Sa scène part (ou change), toute habillée, en une fois. */
   async function poserLaScene(pour: "amis" | string[]): Promise<SceneVue | null | false> {
-    const habits = { decor: h.decor, surprise: h.surprise, phrase: h.phrase, effet: h.effet || null, envie: h.envie || null, pour, public: qui === "tous" };
+    const habits = { decor: h.decor, surprise: h.surprise, phrase: h.phrase, effet: h.effet || null, envie: h.envie || null, pour, public: qui === "tous", ...(h.ici !== undefined ? { ici: h.ici } : {}), ...(h.voix !== undefined ? { voix: h.voix } : {}) };
     if (existante && existante.humeur === humeur) {
       const j = await poster<{ scene?: SceneVue }>({ action: "habiller", habits });
       if (!j.scene) {
@@ -720,6 +790,8 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, peutPublic = fals
         image={image}
         secours={neutre}
         poses={poses}
+        ici={iciUrl || undefined}
+        voix={voixVue}
         graine={graine}
         tour={tour}
         clap={clap && !petite}
@@ -830,8 +902,13 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, peutPublic = fals
         {DECORS_SCENE.map((d) => (
           <Vignette key={d.cle} decor={d.cle} nom={d.nom} humeur={humeur} image={poseDe(d.cle) || image || neutre} pris={d.cle === h.decor} onChoisi={() => changerUnivers(d.cle)} />
         ))}
-        <button type="button" className="scp-vig scp-ici" onClick={() => void laOuJeSuis()} disabled={envoi} data-la-ou-je-suis>
-          <i aria-hidden="true">📷</i>
+        <button type="button" className={`scp-vig scp-ici${iciUrl ? " pris" : ""}`} aria-pressed={Boolean(iciUrl)} onClick={() => setFeuilleIci(true)} disabled={envoi} data-la-ou-je-suis>
+          {iciUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={iciUrl} alt="" />
+          ) : (
+            <i aria-hidden="true">📷</i>
+          )}
           <span>Là où je suis</span>
         </button>
       </div>
@@ -846,7 +923,46 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, peutPublic = fals
         {existante && onAnnuler ? "Garder ma scène comme elle est" : "← Une autre humeur"}
       </button>
       <Feuille ouverte={touche} onFermer={() => setTouche(false)} titre="Ta touche" className="scd-feuille">
-        <TaTouche h={h} onChange={(x) => setH((y) => ({ ...y, ...x }))} onFini={() => setTouche(false)} />
+        <TaTouche
+          h={h}
+          voix={voixVue}
+          onChange={(x) => setH((y) => ({ ...y, ...x }))}
+          onVoix={(v, nom) => {
+            setVoixVue(v);
+            setH((y) => ({ ...y, voix: nom }));
+          }}
+          onFini={() => setTouche(false)}
+        />
+      </Feuille>
+      <Feuille ouverte={feuilleIci} onFermer={() => setFeuilleIci(false)} titre={PHRASES_SCENE.iciTitre} className="scd-feuille">
+        <div className="scp-ici-choix" data-ici-choix>
+          <label className={`scp-ici-btn${photoEnvoi ? " envoi" : ""}`} data-ici-photo>
+            <input type="file" accept="image/*" capture="environment" disabled={photoEnvoi} onChange={(e) => void photoIci(e.target.files?.[0]).finally(() => (e.target.value = ""))} />
+            <b>{photoEnvoi ? PHRASES_SCENE.iciEnvoi : PHRASES_SCENE.iciPhoto}</b>
+            <small>{PHRASES_SCENE.iciPhotoSous}</small>
+          </label>
+          <button type="button" className="scp-ici-btn" onClick={() => void laOuJeSuis()} disabled={envoi || photoEnvoi} data-ici-video>
+            <b>{PHRASES_SCENE.iciVideo}</b>
+            <small>{PHRASES_SCENE.iciVideoSous}</small>
+          </button>
+          {iciUrl && (
+            <button
+              type="button"
+              className="scd-lien"
+              onClick={() => {
+                setIciUrl("");
+                setH((x) => ({ ...x, ici: null }));
+                setFeuilleIci(false);
+                setTour((t) => t + 1);
+              }}
+              data-ici-retirer
+            >
+              {PHRASES_SCENE.iciRetirer}
+            </button>
+          )}
+          {qui === "tous" && <p className="scd-aide">{PHRASES_SCENE.iciInconnus}</p>}
+          {erreur && <p className="scd-erreur">{erreur}</p>}
+        </div>
       </Feuille>
     </article>
   );
@@ -865,8 +981,8 @@ function Vignette({ decor, nom, humeur, image, pris, onChoisi }: { decor: string
 }
 
 /** ✨ « Ta touche » (si on veut) : une phrase dans une bulle, une envie, un effet. Tout se voit tout de suite sur la scène. */
-function TaTouche({ h, onChange, onFini }: { h: Habits; onChange: (x: Partial<Habits>) => void; onFini: () => void }) {
-  const [quoi, setQuoi] = useState<"phrase" | "envie" | "effet">("phrase");
+function TaTouche({ h, voix, onChange, onVoix, onFini }: { h: Habits; voix: VoixScene | null; onChange: (x: Partial<Habits>) => void; onVoix: (v: VoixScene | null, nom: { nom: string; duree: number } | null) => void; onFini: () => void }) {
+  const [quoi, setQuoi] = useState<"phrase" | "envie" | "effet" | "voix">("phrase");
   return (
     <div className="scp-touches" data-touches>
       <p className="scd-aide">Rien d’obligatoire : ta scène est déjà prête.</p>
@@ -880,7 +996,11 @@ function TaTouche({ h, onChange, onFini }: { h: Habits; onChange: (x: Partial<Ha
         <button type="button" className={quoi === "effet" ? "pris" : ""} onClick={() => setQuoi("effet")}>
           ✨ Un effet<small>Paillettes, néon</small>
         </button>
+        <button type="button" className={quoi === "voix" ? "pris" : ""} onClick={() => setQuoi("voix")} data-touche-voix>
+          🎙 Ta voix<small>5 s, ta vraie voix</small>
+        </button>
       </div>
+      {quoi === "voix" && <TaVoix voix={voix} onVoix={onVoix} />}
       {quoi === "phrase" && (
         <>
           <div className="scd-chips">
@@ -914,6 +1034,157 @@ function TaTouche({ h, onChange, onFini }: { h: Habits; onChange: (x: Partial<Ha
       <button type="button" className="scp-principal" onClick={onFini}>
         C’est bon
       </button>
+    </div>
+  );
+}
+
+/** 📸 (lot SM3) La photo, réduite par le téléphone (1080 px de haut au plus, JPEG) : elle part vite, même en 4G. */
+async function photoReduite(f: File): Promise<string> {
+  const url = URL.createObjectURL(f);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, ko) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => ko(new Error(PHRASES_SCENE.iciRate));
+      i.src = url;
+    });
+    const k = Math.min(1, 1080 / Math.max(img.naturalHeight, img.naturalWidth));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * k));
+    c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.82);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+const enDataUrl = (b: Blob) =>
+  new Promise<string>((ok, ko) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.onerror = () => ko(r.error);
+    r.readAsDataURL(b);
+  });
+
+/**
+ * 🎙 (lot SM3) « Ta voix (5 s) » : on maintient pour parler, ça s'arrête seul à 5 s. Sa vraie voix, jamais une voix de
+ * synthèse. Déposée tout de suite, elle n'entre dans sa scène qu'avec « Partager ».
+ */
+function TaVoix({ voix, onVoix }: { voix: VoixScene | null; onVoix: (v: VoixScene | null, nom: { nom: string; duree: number } | null) => void }) {
+  const [etat, setEtat] = useState<"pret" | "ecoute" | "envoi">("pret");
+  const [erreur, setErreur] = useState("");
+  const [reste, setReste] = useState<number>(SCENE_ICI.voixMaxS);
+  const enreg = useRef<{ rec: MediaRecorder; flux: MediaStream; debut: number; fin: number } | null>(null);
+  const lecteur = useRef<HTMLAudioElement | null>(null);
+  useEffect(
+    () => () => {
+      const e = enreg.current;
+      if (e) {
+        window.clearInterval(e.fin);
+        e.flux.getTracks().forEach((t) => t.stop());
+      }
+      lecteur.current?.pause();
+    },
+    [],
+  );
+  async function commencer() {
+    if (etat !== "pret" || enreg.current) return;
+    setErreur("");
+    let flux: MediaStream;
+    try {
+      flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setErreur(PHRASES_SCENE.voixMicro);
+      return;
+    }
+    const type = ["audio/mp4", "audio/webm", "audio/ogg"].find((t) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(t));
+    let rec: MediaRecorder;
+    try {
+      rec = new MediaRecorder(flux, type ? { mimeType: type } : undefined);
+    } catch {
+      flux.getTracks().forEach((t) => t.stop());
+      setErreur(PHRASES_SCENE.voixMicro);
+      return;
+    }
+    const morceaux: Blob[] = [];
+    rec.ondataavailable = (x) => x.data.size && morceaux.push(x.data);
+    const debut = performance.now();
+    rec.onstop = () => {
+      flux.getTracks().forEach((t) => t.stop());
+      const duree = Math.min(SCENE_ICI.voixMaxS, (performance.now() - debut) / 1000);
+      void envoyer(new Blob(morceaux, { type: rec.mimeType || type || "audio/webm" }), duree);
+    };
+    rec.start(200);
+    setReste(SCENE_ICI.voixMaxS);
+    const fin = window.setInterval(() => {
+      const r = SCENE_ICI.voixMaxS - (performance.now() - debut) / 1000;
+      setReste(Math.max(0, Math.ceil(r)));
+      if (r <= 0) arreter();
+    }, 200);
+    enreg.current = { rec, flux, debut, fin };
+    setEtat("ecoute");
+  }
+  function arreter() {
+    const e = enreg.current;
+    if (!e) return;
+    enreg.current = null;
+    window.clearInterval(e.fin);
+    if (e.rec.state !== "inactive") e.rec.stop();
+    setEtat("envoi");
+  }
+  async function envoyer(b: Blob, duree: number) {
+    if (duree < 0.5 || !b.size) {
+      setEtat("pret");
+      return;
+    }
+    try {
+      const son = (await enDataUrl(b)).replace(/^data:audio\/x-m4a/, "data:audio/mp4");
+      const j = await poster<{ voix?: { nom: string; duree: number }; url?: string }>({ action: "voix", son, duree });
+      if (!j.voix || !j.url) throw new Error(j.error || PHRASES_SCENE.voixRate);
+      onVoix({ url: j.url, duree: j.voix.duree }, j.voix);
+    } catch (e) {
+      setErreur(e instanceof Error && e.message ? e.message : PHRASES_SCENE.voixRate);
+    } finally {
+      setEtat("pret");
+    }
+  }
+  return (
+    <div className="scp-voix-feuille" data-ta-voix>
+      {voix && etat === "pret" ? (
+        <div className="scd-chips">
+          <button
+            type="button"
+            onClick={() => {
+              const a = (lecteur.current ??= new Audio());
+              a.src = voix.url;
+              void a.play().catch(() => null);
+            }}
+            data-voix-ecouter
+          >
+            {PHRASES_SCENE.ecouterMoi} ({Math.round(voix.duree)} s)
+          </button>
+          <button type="button" onClick={() => onVoix(null, null)} data-voix-retirer>
+            {PHRASES_SCENE.voixRetirer}
+          </button>
+        </div>
+      ) : null}
+      <button
+        type="button"
+        className={`scp-micro${etat === "ecoute" ? " ecoute" : ""}`}
+        disabled={etat === "envoi"}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          void commencer();
+        }}
+        onPointerUp={arreter}
+        onPointerLeave={() => etat === "ecoute" && arreter()}
+        onContextMenu={(e) => e.preventDefault()}
+        data-voix-micro
+      >
+        {etat === "ecoute" ? `${PHRASES_SCENE.voixEnCours} ${reste} s` : etat === "envoi" ? "…" : voix ? PHRASES_SCENE.voixRefaire : `🎙 ${PHRASES_SCENE.voixMaintiens}`}
+      </button>
+      {erreur && <p className="scd-erreur">{erreur}</p>}
     </div>
   );
 }
@@ -1206,6 +1477,19 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 .scp-vig span{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 7px;background:linear-gradient(transparent,rgba(0,0,0,.78));text-align:left;font-size:11.5px;font-weight:800;line-height:1.15}
 .scp-ici{background:linear-gradient(160deg,#c98a5a,#5a3a2a)}
 .scp-ici i{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-style:normal;font-size:34px}
+.scp-ici img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scp-ici-choix{display:flex;flex-direction:column;gap:9px}
+.scp-ici-btn{position:relative;display:flex;flex-direction:column;gap:3px;padding:14px 16px;border:0;border-radius:18px;background:rgba(255,255,255,.08);color:#FFF4E6;font:inherit;text-align:left;cursor:pointer}
+.scp-ici-btn b{font-size:16px}
+.scp-ici-btn small{font-size:12.5px;opacity:.75}
+.scp-ici-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.scp-ici-btn.envoi{opacity:.6}
+.scp-voix{position:absolute;left:10px;bottom:10px;z-index:6;padding:6px 11px;border:0;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;backdrop-filter:blur(6px)}
+.scp-voix.joue{background:#FF2E9A}
+.scp-voix-feuille{display:flex;flex-direction:column;gap:9px;align-items:stretch}
+.scp-micro{min-height:64px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-size:16px;font-weight:900;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.scp-micro.ecoute{background:#ff4d4d;animation:scp-pulse-micro 1s ease-in-out infinite}
+@keyframes scp-pulse-micro{50%{transform:scale(1.04)}}
 .scp-principal{min-height:52px;border:0;border-radius:18px;background:#FFB547;color:#1a1208;font:inherit;font-size:16px;font-weight:900;cursor:pointer;width:100%}
 .scp-principal:disabled,.scp-partager:disabled{opacity:.55}
 .scp-partager{min-height:54px;border:0;border-radius:18px;background:#FF2E9A;color:#fff;font:inherit;font-size:16px;font-weight:900;letter-spacing:.02em;cursor:pointer;width:100%;box-shadow:0 10px 22px -12px rgba(255,46,154,.9)}
@@ -1217,7 +1501,7 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 .scp-tuile:active i{transform:scale(1.18) rotate(-6deg)}
 .scp-tuile small{display:block;font-size:11.5px;font-weight:600;opacity:.88}
 .scp-touches{display:flex;flex-direction:column;gap:10px}
-.scp-touches-choix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.scp-touches-choix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .scp-touches-choix button{min-height:60px;padding:8px 10px;border:0;border-radius:16px;background:rgba(255,255,255,.08);color:#FFF4E6;font:inherit;font-size:13px;font-weight:800;text-align:left;cursor:pointer;box-shadow:inset 0 0 0 2px transparent}
 .scp-touches-choix button.pris{box-shadow:inset 0 0 0 2px #FF2E9A;background:rgba(255,46,154,.16)}
 .scp-touches-choix small{display:block;font-size:11px;font-weight:600;opacity:.75}

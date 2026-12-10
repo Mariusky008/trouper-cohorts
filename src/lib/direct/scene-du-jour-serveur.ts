@@ -15,10 +15,11 @@
  * FICHIER SERVEUR.
  */
 import { createHash, randomBytes } from "node:crypto";
+import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis } from "@/lib/jour-paris";
 import type { Habitant } from "./habitant";
-import { ecrireJson, lireJson, prochesDe, SEAU_FIGURINES, signer } from "./ma-figurine-serveur";
+import { deposer, ecrireJson, lireJson, prochesDe, SEAU_FIGURINES, signer } from "./ma-figurine-serveur";
 import { figurineVue, hDeCle, imageDeSonHumeur, poserProfil } from "./talkie-serveur";
 import { prevenirUneFoisParJour, prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { sesDixHuitAns } from "./majorite-serveur";
@@ -64,6 +65,11 @@ import {
   type ScenesDuJour,
   type VideoScene,
   SCENE_STUDIO,
+  SCENE_ICI,
+  FORMATS_VOIX,
+  nomPhotoIci,
+  voixLue,
+  type VoixScene,
 } from "./scene-du-jour";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -71,7 +77,7 @@ const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 
 /** 🎥 (lot SC5b) une vidéo de la scène, par ses fichiers (dans `<h>/scene/<jour>/films`, jamais dans le fil). */
 type FilmScene = { chemin: string; vignette: string; duree: number };
-type FicheScene = { jour: string; humeur: Sentiment; pour: PourScene; le: string; public?: true; lien?: string; decor?: CleDecorScene; envie?: CleEnvieScene; video?: FilmScene; surprise?: number; phrase?: string; effet?: CleEffetScene };
+type FicheScene = { jour: string; humeur: Sentiment; pour: PourScene; le: string; public?: true; lien?: string; decor?: CleDecorScene; envie?: CleEnvieScene; video?: FilmScene; surprise?: number; phrase?: string; effet?: CleEffetScene; /** 📷 (lot SM3) */ ici?: string; voix?: { nom: string; duree: number } };
 const dossierFilms = (h: string, jour: string) => `${h}/scene/${jour}/films`;
 function filmLu(x: unknown, dossier: string): FilmScene | null {
   const f = (x ?? {}) as Partial<FilmScene>;
@@ -86,6 +92,12 @@ async function videoVue(supabase: Supabase, f: FilmScene | null | undefined): Pr
   return url ? { url, vignette, duree: f.duree } : null;
 }
 export const cheminScene = (h: string, jour: string) => `${h}/scene/${jour}.json`;
+/** 📷 (lot SM3) la photo « Là où je suis » et sa voix, à côté de sa scène */
+const cheminIci = (h: string, jour: string, nom: string) => `${h}/scene/${jour}/${nom}`;
+async function iciVue(supabase: Supabase, h: string, f: FicheScene): Promise<{ ici?: string; voix?: VoixScene }> {
+  const [ici, voix] = await Promise.all([f.ici ? signer(supabase, cheminIci(h, f.jour, f.ici)).catch(() => "") : "", f.voix ? signer(supabase, cheminIci(h, f.jour, f.voix.nom)).catch(() => "") : ""]);
+  return { ...(ici ? { ici } : {}), ...(voix && f.voix ? { voix: { url: voix, duree: f.voix.duree } } : {}) };
+}
 const dossierEntrees = (h: string, jour: string) => `${h}/scene/${jour}/entrees`;
 const cheminEntree = (h: string, jour: string, ami: string) => `${dossierEntrees(h, jour)}/${ami}.json`;
 /**
@@ -115,6 +127,8 @@ async function lireScene(supabase: Supabase, h: string, jour: string): Promise<F
   const surprise = surpriseLue(f.surprise, decor);
   const phrase = phraseLue(f.phrase);
   const effet = effetValide(f.effet);
+  const ici = nomPhotoIci(f.ici);
+  const voix = voixLue(f.voix);
   return {
     jour,
     humeur,
@@ -129,6 +143,8 @@ async function lireScene(supabase: Supabase, h: string, jour: string): Promise<F
     ...(surprise ? { surprise } : {}),
     ...(phrase ? { phrase } : {}),
     ...(effet ? { effet } : {}),
+    ...(ici ? { ici } : {}),
+    ...(voix ? { voix } : {}),
   };
 }
 
@@ -212,7 +228,7 @@ const entreeInvite = (i: Invite, moi = false): EntreeVue => ({
 
 /** Une scène, telle que la page la montre. `moi` : celui qui regarde. */
 async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, amisDeLui: Set<string> | null, cache: Map<string, Promise<QuiScene | null>>): Promise<SceneVue | null> {
-  const [de, tete, brutes, invites, poses, motsBruts] = await Promise.all([
+  const [de, tete, brutes, invites, poses, motsBruts, iciEtVoix] = await Promise.all([
     quiEst(supabase, h, cache),
     imageDeSonHumeur(supabase, h, f.humeur).catch(() => ""),
     entreesDe(supabase, h, f.jour),
@@ -221,6 +237,7 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     // (🧍 lot SM2 : seulement la pose de cette scène, si elle est faite)
     posesDeSceneDe(supabase, h, [poseDeScene(f.decor, f.surprise, f.humeur)]).catch(() => ({})),
     motsDe(supabase, h, f.jour).catch(() => [] as MotBrut[]),
+    iciVue(supabase, h, f),
   ]);
   if (!de) return null;
   const mots = (
@@ -260,6 +277,7 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     ...(Object.keys(poses).length ? { poses } : {}),
     ...(mots.length ? { mots } : {}),
     ...(f.public ? { public: true as const } : {}),
+    ...iciEtVoix,
   };
 }
 
@@ -341,7 +359,7 @@ export async function poserScene(supabase: Supabase, moi: Habitant, humeur: stri
     const pour = await pourDesCles(supabase, await amisDe(supabase, moi.id), h.cles);
     if (pour) h.pour = pour;
   }
-  const base: FicheScene = avant?.humeur === v ? avant : { jour, humeur: v, pour: avant?.pour ?? "amis", le: avant?.le ?? new Date().toISOString(), ...(avant?.public ? { public: true as const } : {}), ...(avant?.lien ? { lien: avant.lien } : {}), ...(avant?.video ? { video: avant.video } : {}) };
+  const base: FicheScene = avant?.humeur === v ? avant : { jour, humeur: v, pour: avant?.pour ?? "amis", le: avant?.le ?? new Date().toISOString(), ...(avant?.public ? { public: true as const } : {}), ...(avant?.lien ? { lien: avant.lien } : {}), ...(avant?.video ? { video: avant.video } : {}), ...(avant?.ici ? { ici: avant.ici } : {}), ...(avant?.voix ? { voix: avant.voix } : {}) };
   const fiche = await publicPermis(supabase, moi.id, h ? habiller(base, h) : base);
   if (avant?.humeur !== v) fiche.humeur = v;
   await ecrireJson(supabase, cheminScene(moi.id, jour), fiche);
@@ -350,7 +368,7 @@ export async function poserScene(supabase: Supabase, moi: Habitant, humeur: stri
 }
 
 /** 🎬 (lot SM1) L'habillage de sa scène, tel qu'il arrive de la page : seulement ce qui est valable. */
-type Habits = { decor?: CleDecorScene; surprise?: number; phrase?: string; effet?: CleEffetScene | null; envie?: CleEnvieScene | null; pour?: PourScene; cles?: unknown[]; public?: boolean };
+type Habits = { ici?: string | null; voix?: { nom: string; duree: number } | null; decor?: CleDecorScene; surprise?: number; phrase?: string; effet?: CleEffetScene | null; envie?: CleEnvieScene | null; pour?: PourScene; cles?: unknown[]; public?: boolean };
 function habitsLus(x: unknown): Habits | null {
   if (!x || typeof x !== "object") return null;
   const o = x as Record<string, unknown>;
@@ -368,6 +386,9 @@ function habitsLus(x: unknown): Habits | null {
   if (o.pour === "amis") h.pour = "amis";
   else if (Array.isArray(o.pour)) h.cles = o.pour.slice(0, SCENE.seulementMax);
   if (o.public !== undefined) h.public = o.public === true && !h.cles;
+  // (📷 lot SM3 : la photo d'ici et sa voix, déjà déposées ; `null` : retirées)
+  if (o.ici !== undefined) h.ici = nomPhotoIci(o.ici);
+  if (o.voix !== undefined) h.voix = voixLue(o.voix);
   return Object.keys(h).length ? h : null;
 }
 /** Les clés choisies avec « Seulement… », en identifiants de ses amis (`null` : aucune n'est un ami). */
@@ -397,6 +418,14 @@ function habiller(f: FicheScene, h: Habits): FicheScene {
   if (h.envie !== undefined) {
     if (h.envie) suite.envie = h.envie;
     else delete suite.envie;
+  }
+  if (h.ici !== undefined) {
+    if (h.ici) suite.ici = h.ici;
+    else delete suite.ici;
+  }
+  if (h.voix !== undefined) {
+    if (h.voix) suite.voix = h.voix;
+    else delete suite.voix;
   }
   if (h.pour !== undefined) suite.pour = h.pour;
   if (h.public !== undefined || h.pour !== undefined) {
@@ -433,7 +462,12 @@ async function scenesPubliques(supabase: Supabase, moi: string, amis: Set<string
       const f = await lireScene(supabase, h, jour).catch(() => null);
       if (!f?.public) return null;
       const v = await vue(supabase, h, f, moi, null, cache).catch(() => null);
-      return v ? { ...v, inconnu: true as const } : null;
+      if (!v) return null;
+      // (📷 la photo dit où l'on est, la voix est la sienne : seulement entre amis)
+      const { ici: _ici, voix: _voix, ...sansIci } = v;
+      void _ici;
+      void _voix;
+      return { ...sansIci, inconnu: true as const };
     }),
   );
   return l.filter((v): v is NonNullable<typeof v> => Boolean(v));
@@ -542,12 +576,13 @@ export async function sceneDuLien(supabase: Supabase, id: unknown, jeton: string
   const de = { prenom: fig.prenom || "Ton ami", image: fig.neutre };
   if (!l.f) return { de, humeur: "", tete: "", entrees: [], soir: false, fini: true, dedans: null };
   const cache = cacheQui();
-  const [tete, brutes, invites, amis, poses] = await Promise.all([
+  const [tete, brutes, invites, amis, poses, iciEtVoix] = await Promise.all([
     imageDeSonHumeur(supabase, l.h, l.f.humeur).catch(() => ""),
     entreesDe(supabase, l.h, l.jour),
     invitesDe(supabase, l.h, l.jour),
     amisDe(supabase, l.h),
     posesDeSceneDe(supabase, l.h, [poseDeScene(l.f.decor, l.f.surprise, l.f.humeur)]).catch(() => ({})),
+    iciVue(supabase, l.h, l.f),
   ]);
   const amisSet = new Set(amis);
   // (les amis entrés : seulement leur prénom et leur figurine ; jamais une clé de profil chez un inconnu)
@@ -563,6 +598,7 @@ export async function sceneDuLien(supabase: Supabase, id: unknown, jeton: string
   ).filter((e): e is EntreeVue => Boolean(e));
   const mien = jeton ? invites.find((i) => i.jeton === jeton) : undefined;
   return {
+    ...iciEtVoix,
     ...(l.f.decor ? { decor: l.f.decor } : {}),
     ...(l.f.envie ? { envie: l.f.envie } : {}),
     ...(l.f.surprise ? { surprise: l.f.surprise } : {}),
@@ -710,4 +746,36 @@ export async function poserFilmDansLaScene(
   const moiFig = await figurineVue(supabase, moi.id, false);
   const n = notifEntree(moiFig?.prenom || "Ton ami", "🎬");
   return { ...(vueScene ? { scene: vueScene } : {}), prevenir: () => prevenirUnHabitantAppli(supabase, h, { ...n, url: ADRESSE_ONGLET, tag: `scene-entree-${jour}-${moi.id.slice(0, 8)}` }, "proches") };
+}
+
+// ─── 📷 (lot SM3) DÉPOSER LA PHOTO D'ICI ET SA VOIX, AVANT « PARTAGER » ───────────────────────────────────────────
+// Le fichier part sous un nom tiré au sort ; il n'entre dans sa scène qu'avec « Partager » (`habits.ici`, `habits.voix`).
+const nomAuHasard = () => Array.from(randomBytes(10), (b) => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
+function octetsDe(dataUrl: unknown, types: readonly string[], max: number): { octets: Buffer; type: string } | null {
+  const m = /^data:([a-z0-9.+/-]+)(?:;[a-z0-9=.-]+)*;base64,([A-Za-z0-9+/=]+)$/i.exec(typeof dataUrl === "string" ? dataUrl : "");
+  const type = (m?.[1] ?? "").toLowerCase();
+  if (!m || !types.includes(type)) return null;
+  const octets = Buffer.from(m[2], "base64");
+  return octets.length > 0 && octets.length <= max ? { octets, type } : null;
+}
+export async function deposerPhotoIci(supabase: Supabase, moi: Habitant, image: unknown): Promise<{ nom?: string; url?: string; error?: string; statut?: number }> {
+  const f = octetsDe(image, ["image/jpeg"], SCENE_ICI.photoMaxOctets);
+  // (un vrai JPEG : il commence par FF D8 FF)
+  if (!f || f.octets[0] !== 0xff || f.octets[1] !== 0xd8 || f.octets[2] !== 0xff) return { error: PHRASES_SCENE.iciRate, statut: 400 };
+  // (ré-encodée ici : aucune donnée de la photo d'origine ne part, ni position GPS ni appareil)
+  const propre = await sharp(f.octets).rotate().resize({ height: 1280, width: 1280, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer().catch(() => null);
+  if (!propre) return { error: PHRASES_SCENE.iciRate, statut: 400 };
+  const nom = `ici-${nomAuHasard()}.jpg`;
+  const chemin = cheminIci(moi.id, jourParis(), nom);
+  if (!(await deposer(supabase, chemin, propre, "image/jpeg"))) return { error: PHRASES_SCENE.iciRate, statut: 502 };
+  return { nom, url: await signer(supabase, chemin) };
+}
+export async function deposerSaVoix(supabase: Supabase, moi: Habitant, son: unknown, duree: unknown): Promise<{ voix?: { nom: string; duree: number }; url?: string; error?: string; statut?: number }> {
+  const f = octetsDe(son, Object.keys(FORMATS_VOIX), SCENE_ICI.voixMaxOctets);
+  const d = Math.round(Number(duree) * 10) / 10;
+  if (!f || !Number.isFinite(d) || d < 0.5 || d > SCENE_ICI.voixMaxS + 0.5) return { error: PHRASES_SCENE.voixRate, statut: 400 };
+  const nom = `voix-${nomAuHasard()}.${FORMATS_VOIX[f.type as keyof typeof FORMATS_VOIX]}`;
+  const chemin = cheminIci(moi.id, jourParis(), nom);
+  if (!(await deposer(supabase, chemin, f.octets, f.type))) return { error: PHRASES_SCENE.voixRate, statut: 502 };
+  return { voix: { nom, duree: d }, url: await signer(supabase, chemin) };
 }
