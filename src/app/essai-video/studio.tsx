@@ -949,7 +949,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
   }, [fig]);
 
   // ─── allumer : la caméra de devant et le micro (une seule demande), puis la lecture du visage ───
-  const allumer = useCallback(async () => {
+  const allumer = useCallback(async (seul = false) => {
     setEtat("charge");
     // (le son : créé pendant le toucher, sinon l'iPhone le laisse muet)
     let ctxAudio: AudioContext | null = null;
@@ -1003,8 +1003,19 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         audio.current = { ctx: ctxAudio, an, buf: new Float32Array(an.fftSize), freq: new Uint8Array(an.frequencyBinCount) };
       }
     } catch {
-      setEtat("refus");
+      // (allumée toute seule et refusée : le bouton revient, son toucher redemandera)
+      setEtat(seul ? "pret" : "refus");
+      void ctxAudio?.close().catch(() => undefined);
       return;
+    }
+    // (allumée sans toucher, le son peut rester muet sur iPhone : le premier toucher, n'importe où, le réveille)
+    if (ctxAudio && ctxAudio.state !== "running") {
+      const c = ctxAudio;
+      const reveiller = () => {
+        void c.resume().catch(() => undefined);
+        if (c.state === "running") ["pointerdown", "touchend", "click"].forEach((t) => window.removeEventListener(t, reveiller, true));
+      };
+      ["pointerdown", "touchend", "click"].forEach((t) => window.addEventListener(t, reveiller, true));
     }
     // (en « Filmer un lieu » d'emblée — « ＋ Créer » —, on ne lit pas le visage, c'est la voix qui fait parler la figurine :
     // la caméra est prête tout de suite ; le suivi se charge derrière, seulement pour trouver la bouche de sa figurine)
@@ -1027,6 +1038,19 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       setEtat("rate");
     }
   }, []);
+
+  // 🎬 (10 décembre 2026, le propriétaire : « je veux directement être dans le feu de l'action et pouvoir faire ma vidéo au
+  // lieu d'avoir des écrans d'information ») « ＋ Créer » et tout ce qui y mène : la caméra et le micro s'allument tout
+  // seuls en arrivant, sans l'écran « 🎬 Ma vidéo ». Le bouton ne revient que si le téléphone refuse.
+  const allumeeSeule = useRef(false);
+  useEffect(() => {
+    if (!publication || allumeeSeule.current) return;
+    const t = window.setTimeout(() => {
+      allumeeSeule.current = true;
+      void allumer(true);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [publication, allumer]);
 
   useEffect(
     () => () => {
@@ -1433,7 +1457,20 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
           </div>
         )}
 
-        {etat !== "on" && (
+        {etat !== "on" && publication && (
+          // (🎬 10 décembre 2026 : plus d'écran d'information — la caméra s'allume ; le bouton seulement si elle n'a pas pu)
+          <div className="ev-accueil ev-accueil-court" data-accueil-court>
+            {etat === "charge" && <p className="ev-fort">📷 La caméra s’allume…</p>}
+            {etat === "pret" && (
+              <button type="button" className="ev-gros" onClick={() => void allumer()} data-allumer>
+                📷 Filmer
+              </button>
+            )}
+            {etat === "refus" && <p className="ev-fort">La caméra ou le micro est refusé. Autorise-les dans Réglages › Safari, puis recharge la page.</p>}
+            {etat === "rate" && <p className="ev-fort">La caméra n’a pas pu démarrer sur ce téléphone.</p>}
+          </div>
+        )}
+        {etat !== "on" && !publication && (
           <div className="ev-accueil">
             <h1>{publication ? "🎬 Ma vidéo" : "🎥 Ma figurine à l’écran"}</h1>
             <p>Tu parles à la caméra comme pour une story. Ta figurine fait tes mouvements de tête, ta bouche et tes expressions, avec ta vraie voix.</p>
@@ -1449,7 +1486,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
               </>
             )}
             {etat === "pret" && (
-              <button type="button" className="ev-gros" onClick={() => void allumer()}>
+              <button type="button" className="ev-gros" onClick={() => void allumer()} data-allumer>
                 📷 Allumer la caméra et le micro
               </button>
             )}
@@ -1560,7 +1597,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         {erreurFilm && <p className="ev-erreur">{erreurFilm}</p>}
 
         {film && publication && (
-          <div className="ev-film">
+          <div className={`ev-film${pub.quoi !== "fait" ? " ev-film-choix" : ""}`}>
             <video src={film.url} controls playsInline autoPlay loop className="ev-film-video" />
             {pub.quoi === "fait" && libre ? (
               <>
@@ -1660,7 +1697,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
                     </div>
                   </>
                 )}
-                <div className="ev-ligne">
+                <div className="ev-ligne ev-ligne-envoi">
                   {libre ? (
                     <button type="button" className="ev-gros" data-envoyer-creer onClick={() => void envoyer()} disabled={!dest.length || pub.quoi === "prepare" || pub.quoi === "envoi" || pub.quoi === "controle"}>
                       {pub.quoi === "prepare" ? "⏳ Ça se prépare…" : pub.quoi === "envoi" ? `⏳ Envoi… ${Math.round(pub.part * 100)} %` : pub.quoi === "controle" ? "⏳ Vérification…" : PCR.envoyer(dest, prenomsChoisis)}
@@ -1798,6 +1835,14 @@ const STYLES = `
 .ev-erreur{position:absolute;left:12px;right:12px;bottom:110px;background:rgba(160,40,30,.85);padding:10px 12px;border-radius:12px;margin:0}
 .ev-conseil{position:absolute;left:70px;right:70px;top:16px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;line-height:1.35;padding:8px 10px;border-radius:12px;margin:0;text-align:center}
 .ev-film{position:absolute;inset:0;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+/* (📤 10 décembre 2026, le propriétaire, sur son iPhone : « je ne peux pas accéder au bouton pour valider » — la vidéo, « Où
+   tu l'envoies ? » et ses trois choix dépassaient l'écran, sans défiler) : la vidéo plus petite, tout défile, et l'envoi reste
+   collé en bas, toujours visible */
+.ev-film-choix{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) 16px 0}
+.ev-film-choix .ev-film-video{flex:none;max-height:38dvh}
+.ev-film-choix>*{flex:none}
+.ev-ligne-envoi{position:sticky;bottom:0;z-index:2;width:calc(100% + 32px);margin:auto -16px 0;box-sizing:border-box;justify-content:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.96) 22%)}
+.ev-ligne-envoi .ev-gros{flex:1;max-width:360px}
 .ev-film-video{max-height:70%;max-width:100%;border-radius:16px;background:#000}
 .ev-ligne{display:flex;gap:10px;align-items:center}
 .ev-lien{display:inline-flex;align-items:center;text-decoration:none}

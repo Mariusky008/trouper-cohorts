@@ -28,12 +28,14 @@ export const CAMPS: Partial<Record<IdTheme, CampsDuTheme>> = {
   humour: { question: "Ça t’a fait rire ?", camps: [{ e: "😂", texte: "J’ai ri" }, { e: "😐", texte: "Pas drôle" }] },
   cuisine: { question: "Tu goûtes ?", camps: [{ e: "😋", texte: "Direct" }, { e: "🤢", texte: "Jamais" }] },
   sciences: { question: "Tu y crois ?", camps: [{ e: "🤯", texte: "J’y crois" }, { e: "🤨", texte: "J’y crois pas" }] },
-  livres: { question: "Tu le lirais ?", camps: [{ e: "📖", texte: "Je le lis" }, { e: "💤", texte: "Pas pour moi" }] },
+  livres: { question: "Tu le lirais ?", camps: [{ e: "📖", texte: "Je le lis" }, { e: "👎", texte: "Non merci" }] },
   animaux: { question: "Ça t’a fait craquer ?", camps: [{ e: "🥰", texte: "J’ai craqué" }, { e: "😐", texte: "Bof" }] },
   // (4 décembre 2026, le propriétaire : « j'ai été jusqu'à la fin de la vidéo et rien n'est apparu pour me demander mon
   // camp » — sa vidéo était une bande-annonce, et « Séries et films » n'avait pas de camps. Chaque thème du fil a
   // désormais les siens, écrits par nous comme les autres)
-  series: { question: "Tu vas regarder ?", camps: [{ e: "🍿", texte: "Je regarde" }, { e: "🥱", texte: "Pas pour moi" }] },
+  // (10 décembre 2026, le propriétaire : « "tu vas regarder" alors qu'on a déjà regardé ne veut rien dire, et "pas pour
+  // moi" on ne comprend pas » — la question porte sur ce qu'on vient de voir)
+  series: { question: "Ça te donne envie ?", camps: [{ e: "🤩", texte: "Grave" }, { e: "👎", texte: "Pas du tout" }] },
   jeux: { question: "Ce jeu ?", camps: [{ e: "🎮", texte: "J’y joue" }, { e: "😴", texte: "Bof" }] },
   mode: { question: "Ce look, tu le portes ?", camps: [{ e: "😍", texte: "Je le porte" }, { e: "🙅", texte: "Jamais" }] },
   manga: { question: "Tu accroches ?", camps: [{ e: "🔥", texte: "J’ai hâte" }, { e: "🥱", texte: "Bof" }] },
@@ -77,13 +79,19 @@ export function finDeLaVideo(avant: number | null, t: number, duree: number): bo
 }
 
 /**
- * ⚖️ (4 décembre 2026) Le camp demandé EN PARTANT : on glisse à la vidéo suivante après en avoir vu au moins la moitié
- * (`part`), sans avoir choisi — une petite carte, par-dessus la suivante, qui se ferme toute seule après `ms`.
+ * ⚖️ (4 décembre 2026) Le camp demandé EN PARTANT : on glisse à la vidéo suivante, ou on replie sa salle, sans avoir
+ * choisi — une petite carte, par-dessus la suivante, qui se ferme toute seule après `ms`.
+ * (10 décembre 2026, le propriétaire : « je ne le vois jamais ; mieux vaut que dès qu'on sort, on ait l'écran, même au bout
+ * de 3 secondes ») : plus de moitié à voir, `minS` secondes suffisent.
  */
-export const CAMP_EN_PARTANT = { part: 0.5, ms: 9000 } as const;
+export const CAMP_EN_PARTANT = { minS: 3, ms: 12000 } as const;
 
 export const PHRASES_CAMPS = {
   avantDePartir: "Avant de passer à la suite",
+  // (10 décembre 2026 : la carte de fin, plus petite et plus directe — une question, deux réactions, « Qui a raison ? »)
+  tonAvis: "Ton avis ?",
+  tonCamp: (e: string, texte: string) => `✓ Tu es dans le camp ${e} ${texte}`,
+  quiARaison: "⚔️ Qui a raison ? Défie l’autre camp",
   terminee: "Vidéo terminée",
   divise: (t: number) => `⚡ à ${minuteFrise(t)}, ça divise`,
   rejoint: "✓ Ta figurine a rejoint sa tribune",
