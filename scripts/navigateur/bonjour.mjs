@@ -205,7 +205,11 @@ const panneau = md.locator('[data-panneau="bonjour"]');
 ok(/Mon bonjour/.test(await texte(panneau.locator("h2"))) && /Pas encore de bonjour/.test(await texte(panneau)), "« 🎙️ Mon bonjour » : pas encore de bonjour");
 ok((await texte(panneau.locator("[data-bonjour-enregistrer]"))) === "🎙️ Enregistrer mon bonjour", "« 🎙️ Enregistrer mon bonjour »");
 // 🎬 (MS2) le prompteur : ce qu'il va dire, une des trois phrases (ou la sienne)
+<<<<<<< HEAD
 ok(/À dire avec ta voix/.test(await texte(panneau.locator("[data-prompteur]"))) && (await panneau.locator("[data-phrase-a-dire]").count()) === 3, "🎬 le prompteur « À dire avec ta voix », trois phrases au choix");
+=======
+ok(/à dire avec ta voix/i.test(await texte(panneau.locator("[data-prompteur]"))) && (await panneau.locator("[data-phrase-a-dire]").count()) === 3, "🎬 le prompteur « À dire avec ta voix », trois phrases au choix");
+>>>>>>> origin/main
 await panneau.locator("[data-phrase-a-dire]").nth(1).click();
 ok(/Entre, fais comme chez toi/.test(await texte(panneau.locator("[data-prompteur] p"))), "🎬 … une autre phrase : le prompteur la montre");
 await panneau.locator("[data-bonjour-enregistrer]").click();
