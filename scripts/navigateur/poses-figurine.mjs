@@ -45,7 +45,7 @@ const perso = { version: 1, style: "collection-1", creee_le: maintenant, validee
 await json(`${P1}/fiche.json`, perso);
 await json(`${LEA.id}/perso/fiche.json`, perso);
 const DP = `poses-figurine/${createHash("sha1").update(`${P1}/assise.png`).digest("hex").slice(0, 12)}`;
-const COULEURS = { debout: [230, 80, 80], "marche-1": [80, 200, 90], "marche-2": [60, 150, 230], assise: [240, 190, 60], dos: [120, 70, 200], danse: [240, 120, 200], coucou: [40, 200, 200], tasse: [140, 100, 60] };
+const COULEURS = { debout: [230, 80, 80], "marche-1": [80, 200, 90], "marche-2": [60, 150, 230], assise: [240, 190, 60], dos: [120, 70, 200], danse: [240, 120, 200], coucou: [40, 200, 200], tasse: [140, 100, 60], "bras-leves": [250, 160, 40], affalee: [90, 90, 120] };
 for (const [pose, [r, g, b]] of Object.entries(COULEURS)) await deposer(`${DP}/${pose}.png`, await uni(r, g, b, 120, pose === "assise" ? 150 : 200), "image/png");
 await deposer("pieces-duo/salon/decor.png", await uni(70, 60, 80), "image/png");
 await json("pieces-duo/salon/releve.json", {
@@ -87,8 +87,8 @@ async function suivre(ms, fin) {
 
 await p.goto(`${BASE}/admin/humain/univers-essais`, { waitUntil: "domcontentloaded" });
 await section.waitFor({ timeout: 20000 });
-ok(await attendre(async () => (await section.locator(".pf-pose img").count()) === 8, 15000), "ses poses : huit faites sur neuf, chacune montrée");
-ok(/1\. Ses poses \(8\/9\)/.test(await section.innerText()) && (await p.locator(".pf-tout").innerText()).includes("Faire sa dernière pose"), "« Faire sa dernière pose »");
+ok(await attendre(async () => (await section.locator(".pf-pose img").count()) === 10, 15000), "ses poses : dix faites sur onze (avec les deux de la scène du jour), chacune montrée");
+ok(/1\. Ses poses \(10\/11\)/.test(await section.innerText()) && (await p.locator(".pf-tout").innerText()).includes("Faire sa dernière pose"), "« Faire sa dernière pose »");
 
 // ─── la dernière se fait ───
 await p.locator('.pf-pose[data-pose="calin"] button').click();
