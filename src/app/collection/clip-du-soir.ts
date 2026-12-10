@@ -1,14 +1,15 @@
 /**
  * 🌙 LE CLIP DU SOIR (lot SC3, `docs/univers/scene-du-jour.md`) : à 21 h, sa scène du jour se ferme en un clip vertical de
  * 10 s, fabriqué DANS LE TÉLÉPHONE (rien sur le serveur), comme la vidéo des grands moments (`video-du-moment.ts`) : un
- * canevas 720 × 1280 filmé (`captureStream` + `MediaRecorder`), et une petite musique jouée par le téléphone (Web Audio :
- * des notes, jamais une voix).
+ * canevas 720 × 1280 filmé (`captureStream` + `MediaRecorder`), et le morceau libre de droits de son humeur (lot SM4 ;
+ * à défaut, une petite musique jouée par le téléphone en Web Audio : des notes, jamais une voix).
  *
  * Le récit : le titre (« La journée de Léa »), sa figurine avec son humeur du matin, puis chaque ami qui est entré, à son
  * heure, avec son geste, et la fin « Ma journée sur ClikMe ». Personne n'est entré : pas de clip (la page ne le propose pas).
  */
 import { gesteDe, type SceneVue } from "@/lib/direct/scene-du-jour";
 import { humeurDe } from "@/lib/direct/rituel";
+import { adresseMusique } from "./musique-scene";
 import type { Sentiment } from "@/lib/direct/ma-figurine";
 import { formatVideo } from "@/app/univers/salons/video-du-moment";
 
@@ -80,6 +81,33 @@ function musique(ctx: AudioContext, duree: number): MediaStreamTrack | null {
     }
     general.gain.setValueAtTime(0.16, t0 + duree - 0.8);
     general.gain.linearRampToValueAtTime(0, t0 + duree);
+    return dest.stream.getAudioTracks()[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 🎵 Le vrai morceau de l'humeur (lot SM4, le même que sous la scène), lu dans le clip ; `null` s'il ne se charge pas
+ * (la petite boucle du téléphone le remplace alors).
+ */
+async function morceau(ctx: AudioContext, humeur: string, duree: number): Promise<MediaStreamTrack | null> {
+  try {
+    const r = await fetch(adresseMusique(humeur));
+    if (!r.ok) return null;
+    const son = await ctx.decodeAudioData(await r.arrayBuffer());
+    const dest = ctx.createMediaStreamDestination();
+    const general = ctx.createGain();
+    const lecteur = ctx.createBufferSource();
+    lecteur.buffer = son;
+    lecteur.loop = true;
+    lecteur.connect(general).connect(dest);
+    const t0 = ctx.currentTime + 0.05;
+    general.gain.setValueAtTime(0.55, t0);
+    general.gain.setValueAtTime(0.55, t0 + duree - 0.8);
+    general.gain.linearRampToValueAtTime(0, t0 + duree);
+    lecteur.start(t0);
+    lecteur.stop(t0 + duree + 0.1);
     return dest.stream.getAudioTracks()[0] ?? null;
   } catch {
     return null;
@@ -191,7 +219,7 @@ export async function fabriquerClip({ scene, police, ctx }: { scene: SceneVue; p
 
   dessiner(0);
   const filmee = (toile as HTMLCanvasElement & { captureStream: (ips?: number) => MediaStream }).captureStream(ips);
-  const piste = ctx ? musique(ctx, ms / 1000) : null;
+  const piste = ctx ? ((await morceau(ctx, scene.humeur, ms / 1000)) ?? musique(ctx, ms / 1000)) : null;
   const flux = piste ? new MediaStream([...filmee.getVideoTracks(), piste]) : filmee;
   let enreg: MediaRecorder;
   try {

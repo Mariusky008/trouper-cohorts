@@ -1,9 +1,15 @@
 /**
- * 🎵 LA MUSIQUE DE LA SCÈNE (lot SM1, facultative : 🔈 sur la scène). Une petite boucle par humeur (batterie, basse,
- * accords, mélodie), jouée par le téléphone (Web Audio, comme la musique du clip de 21 h). De la musique, jamais une
- * voix. Le propriétaire veut « des musiques sympa » : de vrais morceaux, un par humeur, viendront la remplacer (lot SM3).
+ * 🎵 LA MUSIQUE DE LA SCÈNE (facultative : 🔈 sur la scène). Depuis le lot SM4, un vrai morceau par humeur, pris dans une
+ * bibliothèque libre de droits (OpenGameArt, licence CC0 : domaine public, sans mention obligatoire ; la liste et les
+ * sources sont dans `public/collection/musiques/SOURCES.md`). De la musique, jamais une voix. Si le téléphone refuse de
+ * lire le fichier, la petite boucle d'avant (batterie, basse, accords, mélodie en Web Audio) prend le relais.
  * Elle ne part que dans un toucher (le téléphone l'exige) et s'arrête quand la scène s'en va.
  */
+/** Les huit humeurs qui ont leur morceau. */
+export const HUMEURS_EN_MUSIQUE = ["joie", "rire", "euphorie", "amour", "grimace", "tete", "tristesse", "colere"] as const;
+/** L'adresse du morceau d'une humeur (celui de la joie si l'humeur n'en a pas). */
+export const adresseMusique = (h: string) => `/collection/musiques/${(HUMEURS_EN_MUSIQUE as readonly string[]).includes(h) ? h : "joie"}.mp3`;
+
 type Style = { bpm: number; t: number; prog: number[][]; k: number[]; s: number[]; h: number; b: number[]; m: number[]; ech: number[]; doux?: boolean };
 const STYLES: Record<string, Style> = {
   joie: { bpm: 112, t: 60, prog: [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]], k: [0, 8], s: [4, 12], h: 2, b: [0, 6, 8, 14], m: [0, 3, 6, 8, 10, 14], ech: [0, 2, 4, 7, 9] },
@@ -24,8 +30,14 @@ let minuterie = 0;
 let pas = 0;
 let quand = 0;
 let humeur = "joie";
+/** Le lecteur du vrai morceau, et s'il joue. */
+let piste: HTMLAudioElement | null = null;
+let pisteJoue = false;
 const ecouteurs = new Set<(on: boolean) => void>();
-export const musiqueJoue = () => minuterie !== 0;
+export const musiqueJoue = () => pisteJoue || minuterie !== 0;
+const prevenir = (on: boolean) => {
+  for (const f of ecouteurs) f(on);
+};
 export function surMusique(f: (on: boolean) => void) {
   ecouteurs.add(f);
   return () => void ecouteurs.delete(f);
@@ -102,12 +114,51 @@ function boucle() {
   minuterie = window.setTimeout(boucle, 60);
 }
 
-/** Change l'humeur de la musique (si elle joue, la suivante mesure suit). */
-export const humeurDeLaMusique = (h: string) => void (humeur = h);
+/** Change l'humeur de la musique (si elle joue, le morceau de la nouvelle humeur part ; la boucle suit à la mesure). */
+export function humeurDeLaMusique(h: string) {
+  if (h === humeur) return;
+  humeur = h;
+  if (pisteJoue && piste) {
+    piste.src = adresseMusique(h);
+    lirePiste();
+  }
+}
+
+/** Lance le morceau ; s'il ne passe pas (réseau, format), la boucle du téléphone le remplace. Une lecture coupée exprès
+ * (« ■ », une autre humeur) ne compte pas : `tour` dit si cette lecture est toujours celle qu'on veut. */
+let tour = 0;
+function lirePiste() {
+  if (!piste) return;
+  const moi = ++tour;
+  piste.play().catch(() => {
+    if (moi !== tour || !pisteJoue) return;
+    pisteJoue = false;
+    if (!boucleWebAudio()) prevenir(false);
+  });
+}
 
 /** ▶ La musique de cette humeur (dans un toucher). `false` si le téléphone ne sait pas. */
 export function jouerMusique(h: string): boolean {
   humeur = h;
+  try {
+    piste ??= new Audio();
+    piste.loop = true;
+    piste.volume = 0.6;
+    piste.src = adresseMusique(h);
+    pisteJoue = true;
+    lirePiste();
+    window.clearTimeout(minuterie);
+    minuterie = 0;
+    prevenir(true);
+    return true;
+  } catch {
+    pisteJoue = false;
+    return boucleWebAudio();
+  }
+}
+
+/** La petite boucle jouée par le téléphone (Web Audio), quand le morceau ne peut pas être lu. */
+function boucleWebAudio(): boolean {
   try {
     const C = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!C) return false;
@@ -127,7 +178,7 @@ export function jouerMusique(h: string): boolean {
     pas = 0;
     quand = ctx.currentTime + 0.05;
     boucle();
-    for (const f of ecouteurs) f(true);
+    prevenir(true);
     return true;
   } catch {
     return false;
@@ -136,8 +187,11 @@ export function jouerMusique(h: string): boolean {
 
 /** ■ Plus de musique. */
 export function arreterMusique() {
-  if (!minuterie) return;
+  if (!pisteJoue && !minuterie) return;
+  pisteJoue = false;
+  tour++;
+  if (piste) piste.pause();
   window.clearTimeout(minuterie);
   minuterie = 0;
-  for (const f of ecouteurs) f(false);
+  prevenir(false);
 }

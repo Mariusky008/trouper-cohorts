@@ -190,7 +190,7 @@ bibliothèque libre de droits) ; sa voix (5 s) dans « Ta touche ».
 | SM1 | Le parcours en quatre temps (`FaireMaScene`), le plateau (huit univers en trois plans, la direction artistique de chaque humeur, les surprises, la figurine éclairée par sa scène), les grandes vignettes, « Ta touche » (phrase, envie, effet), « Partager ma scène » (`POST /api/direct/rituel { action: "humeur", scene }` ou `POST /api/direct/scene { action: "habiller", habits }`), la musique du téléphone. La feuille du matin ouvre sa scène à l'étape 2 au lieu de l'envoyer. Les amis et la page du lien voient la même scène (même surprise, même phrase, même effet) | fusionné (#495, 10 décembre) |
 | SM2 | Les six poses de scène, fabriquées en fond après la création de la figurine ; chaque univers et chaque surprise prend la pose qui va (affalée au bureau pour « Oh non », debout sur la vague…) | fusionné (#496, 10 décembre) |
 | SM3 | « 📷 Là où je suis » avec la caméra arrière (photo ou 15 s), sa voix (5 s) dans « Ta touche » | à faire |
-| SM4 | « 🌍 Tout le monde » dans le partage (la scène dans le fil des figurines, jamais chez les 15-17 ans) ; les vraies musiques, une par humeur, d'une bibliothèque libre de droits | à faire |
+| SM4 | « 🌍 Tout le monde » dans le partage : fait avec le fil des figurines (FA3, #499). Les vraies musiques : huit morceaux CC0 d'OpenGameArt, un par humeur (`public/collection/musiques/<humeur>.mp3`, sources dans `SOURCES.md` à côté), sous la scène (`musique-scene.ts`, la boucle du téléphone si le fichier ne passe pas) et dans le clip de 21 h | en cours (10 décembre) |
 
 ## 7. Le fil des figurines (10 décembre 2026)
 
@@ -212,4 +212,4 @@ validée à 9 h 31 (« Parfait »), avec dix publications d'inconnus par jour.
 | --- | --- | --- |
 | FA1 | Les ronds, l’ordre, les publications (scènes et vidéos), les gestes sous les scènes, « 🌍 D’autres figurines » (dix) | fusionné (#497, 10 décembre) |
 | FA2 | Les mots sous les scènes (`POST /api/direct/scene { action: "mot", cle?, texte }`, un fichier par auteur `<h>/scene/<jour>/mots/<id>.json`, ses cinq derniers mots ; jamais sur la page du lien ; l’ami prévenu) : les deux derniers visibles, « Voir les N mots », une ligne pour écrire ; « 🎥 Répondre en vidéo » = ＋ Créer pour sa scène | fusionné (#498, 10 décembre) |
-| FA3 | « 🌍 Tout le monde » dans le partage (seulement avec tous ses amis, seulement entre majeurs ; `public` dans la fiche, index `scenes-publiques/<jour>/<h>.json`) : les scènes d'inconnus majeurs dans « D'autres figurines » (dix au plus, avant les vidéos), on y écrit un mot, on n'y entre pas d'un geste | en cours (10 décembre) |
+| FA3 | « 🌍 Tout le monde » dans le partage (seulement avec tous ses amis, seulement entre majeurs ; `public` dans la fiche, index `scenes-publiques/<jour>/<h>.json`) : les scènes d'inconnus majeurs dans « D'autres figurines » (dix au plus, avant les vidéos), on y écrit un mot, on n'y entre pas d'un geste | fusionné (#499, 10 décembre) |

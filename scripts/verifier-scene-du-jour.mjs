@@ -9,7 +9,7 @@
 //   · les mots : ni « exemple », ni accord au masculin ou au féminin.
 //
 //   node scripts/verifier-scene-du-jour.mjs
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const exige = createRequire(import.meta.url);
@@ -106,6 +106,20 @@ ok(S.POSES_SCENE.every((p) => toutes.includes(p)), "chaque pose sert au moins un
 ok(S.poseDeScene("bureau", 0, "tete") === "affalee" && S.poseDeScene("fete", 0, "euphorie") === "danse" && S.poseDeScene("piece", 1, "joie") === null, "affalée au bureau pour « Oh non », la danse à la fête, le fauteuil qui décolle avec lui");
 const posesEssai = readFileSync(new URL("../src/lib/direct/poses-figurine.ts", import.meta.url), "utf8");
 ok(S.POSES_SCENE.every((p) => posesEssai.includes(`cle: "${p}"`)), "chaque pose de scène se fabrique (une pose de l'essai)");
+
+// 🎵 (lot SM4) une vraie musique libre de droits par humeur, chacune légère et citée dans SOURCES.md
+const dossierMusiques = new URL("../public/collection/musiques/", import.meta.url);
+const sources = readFileSync(new URL("SOURCES.md", dossierMusiques), "utf8");
+for (const h of humeurs) {
+  let taille = 0;
+  try {
+    taille = statSync(new URL(`${h}.mp3`, dossierMusiques)).size;
+  } catch {}
+  ok(taille > 50_000 && taille < 600_000, `la musique de « ${h} » est là et légère (${Math.round(taille / 1000)} ko)`);
+  ok(sources.includes(`| ${h}.mp3 |`) && /CC0/.test(sources), `la musique de « ${h} » est citée, CC0`);
+}
+const musique = readFileSync(new URL("../src/app/collection/musique-scene.ts", import.meta.url), "utf8");
+ok(humeurs.every((h) => musique.includes(`"${h}"`)), "chaque humeur de la scène a son morceau dans musique-scene.ts");
 
 console.log(echecs ? `\n${echecs} échec(s)` : "\nTout est bon.");
 process.exit(echecs ? 1 : 0);
