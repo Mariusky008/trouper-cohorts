@@ -86,3 +86,46 @@ boucle ; la vidéo est suivie quand le téléphone revient la demander.
 
 Règle des premiers pas (`premiers-pas.md`) : le bonjour vivant dès l'inscription ; la mini-série s'ouvre avec une bande
 d'au moins 3 personnes.
+
+## 6. Les rushes ailleurs que dans l'épisode (décidé le 10 décembre 2026)
+
+Le propriétaire trouve l'épisode seul « un peu banal ». Les rushes servent donc tous les jours, en petits morceaux.
+
+Retenus (13 h 28) :
+
+- **Les réactions vivantes** : dans un salon, la réaction 😂 ou 😱 montre 2 s du rush (rire, choqué) au lieu de la tête
+  figée. Les têtes restent pour les petites tailles.
+- **« Qui a raison ? » en face-à-face** : un clip de 10 s en écran partagé, chacun dit son argument avec sa voix, puis
+  le verdict de la bande avec leurs rushes.
+- **Sa figurine en GIF** : un rush avec sa voix ou un mot, à envoyer dans Messages ou sur WhatsApp, marqué ClikMe.
+- Pas retenu : doubler la figurine d'un autre avec sa voix.
+
+L'onglet 🎭 Figurines, maquette validée le 10 décembre 2026 à 13 h 51 (« Parfait ») :
+https://claude.ai/artifact/VBt9qZkmZWLiJ6wEqSkNwj
+
+1. **La réplique en chaîne** (le moteur de l'onglet). Quelqu'un lance une phrase avec un plan ; chacun répond avec un
+   plan tourné vers celui qui vient de parler et 3 s de sa vraie voix (cadre « À dire avec ta voix », 3 phrases
+   proposées ou la sienne). La chaîne se joue comme un seul petit film en champ / contre-champ.
+2. **« Qui a fait ça ? », l'interrogatoire du jour.** Une affaire par jour pour la bande (catalogue écrit et relu par
+   nous, rien de méchant). Chacun choisit son rôle en un toucher (j'accuse, je me cache, je fais le malin, je suis
+   choqué), rien à enregistrer. À 21 h, l'interrogatoire sort, commenté par la voix off de Pablito ; la bande vote, le
+   verdict en têtes, sans chiffres.
+3. **Entrer dans la scène d'un ami avec son rush** (la scène du jour, `scene-du-jour.md`) : on arrive en marchant, on se
+   moque, on le chambre ; face à face en écran partagé, il le voit tout de suite ; le clip de 21 h devient un vrai petit
+   film avec tous ceux qui sont passés.
+4. **Réagir avec sa figurine** sous une publication : 2 s de rush au lieu d'un emoji.
+
+Réponses par défaut aux questions de la maquette : on répond aux chaînes de ses amis, et chez les adultes la chaîne
+peut partir dans « 🌍 Tout le monde » comme les scènes ; 8 répliques au plus, puis la chaîne se ferme en petit film à
+partager ; chez les 15-17 ans, chaînes entre proches et phrases proposées seulement.
+
+| Lot | Contenu |
+| --- | --- |
+| FJ1 | Réagir avec sa figurine (sous les publications) et les réactions vivantes des salons. |
+| FJ2 | La réplique en chaîne. |
+| FJ3 | Entrer dans la scène d'un ami avec son rush, écran partagé, clip de 21 h en rushes. |
+| FJ4 | « Qui a fait ça ? » (catalogue d'affaires, rôles, interrogatoire, vote). |
+| FJ5 | « Qui a raison ? » en face-à-face, et sa figurine en GIF. |
+
+Ordre proposé : MS1 (la fabrique des rushes) d'abord, puisque tout en dépend, puis MS2 (bonjour vivant), FJ1, FJ2, FJ3,
+FJ4 ; l'épisode du dimanche (MS3 à MS6) peut devenir le best-of de la semaine.
