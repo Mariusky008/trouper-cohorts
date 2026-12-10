@@ -114,7 +114,7 @@ const cheminEntree = (h: string, jour: string, ami: string) => `${dossierEntrees
  * L'heure du clip : 21 h, sauf `CLIKME_SCENE_HEURE` sur Vercel (de 0 à 23 : changer l'heure sans déployer, et les essais,
  * qui la mettent à 0 pour voir le soir à toute heure). Les phrases disent « 21 h » : à changer avec elle.
  */
-function heureDuClip(): number {
+export function heureDuClip(): number {
   const h = Number(process.env.CLIKME_SCENE_HEURE);
   return Number.isInteger(h) && h >= 0 && h <= 23 && String(process.env.CLIKME_SCENE_HEURE).trim() !== "" ? h : SCENE.heureClip;
 }

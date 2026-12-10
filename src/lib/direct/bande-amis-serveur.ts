@@ -62,6 +62,14 @@ async function vue(supabase: Supabase, f: FicheBandeAmis, q: string): Promise<Ba
   return { id: f.id, assis, libres: Math.max(0, PLACES_BANDE - assis.length), ouvert: assis.length >= 2, oui: Boolean(a.oui && !a.quitte) };
 }
 
+/** 🕵️ (lot FJ4) La fiche de ma bande de potes (ses membres, leur habitant), si j'y suis assis. */
+export async function ficheDeMaBandeAmis(supabase: Supabase, q: string): Promise<FicheBandeAmis | null> {
+  const id = await monId(supabase, q);
+  if (!id) return null;
+  const f = await lireFiche(supabase, id);
+  return estAmis(f, id) ? f : null;
+}
+
 /** 🪑 Ma bande de potes (rien tant que je ne l'ai pas créée ou rejointe). */
 export async function maBandeAmis(supabase: Supabase, habitant: Habitant): Promise<BandeAmisVue | null> {
   const q = qui8(habitant.id);
