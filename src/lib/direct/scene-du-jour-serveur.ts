@@ -159,7 +159,7 @@ async function lireScene(supabase: Supabase, h: string, jour: string): Promise<F
 }
 
 /** Ses amis des deux côtés (ils se sont ajoutés tous les deux). */
-async function amisDe(supabase: Supabase, h: string): Promise<string[]> {
+export async function amisDe(supabase: Supabase, h: string): Promise<string[]> {
   const miens = [...(await prochesDe(supabase, h))].filter((p) => p !== h).slice(0, SCENE.amisMax);
   const leurs = await Promise.all(miens.map((p) => prochesDe(supabase, p).catch(() => new Set<string>())));
   return miens.filter((_, i) => leurs[i].has(h));
