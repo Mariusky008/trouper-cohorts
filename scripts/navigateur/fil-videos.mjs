@@ -233,6 +233,8 @@ ok(bh && bh.height > bh.width * 1.5 && (await haute.locator("[data-grand]").coun
 await p.screenshot({ path: `${D}/fil-videos-4-hauteur.png` });
 // (lot FV5, le propriétaire : « la réaction est déformée et s'allonge » — sur une vidéo en hauteur, sa figurine reste à la
 // mesure de la largeur)
+// (⚖️ 10 décembre 2026 : quitter une vidéo vue 3 s fait monter la carte « Ton avis ? » — ✕ la range)
+if (await p.locator("[data-camp-en-partant-fermer]").count()) await p.locator("[data-camp-en-partant-fermer]").click();
 await haute.locator('[data-reagir="rire"]').click();
 ok(await attendre(async () => (await haute.locator('[data-moment-toi="rire"] [data-vedette]').count()) === 1, 3000), "😂 sur la vidéo en hauteur : son grand moment");
 await p.waitForTimeout(700);
