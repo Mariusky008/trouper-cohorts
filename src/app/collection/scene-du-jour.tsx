@@ -1346,8 +1346,8 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 .scd-mot b{margin-right:4px;font-weight:900}
 .scd-tous-mots{align-self:flex-start;font-size:12.5px;opacity:.8}
 .scd-ecrire{display:flex;gap:6px}
-.scd-ecrire input{flex:1;min-height:40px;padding:0 14px;border:1.5px solid rgba(255,244,230,.18);border-radius:20px;background:rgba(0,0,0,.25);color:#FFF4E6;font:inherit;font-size:16px}
-.scd-ecrire button{min-height:40px;padding:0 14px;border:0;border-radius:20px;background:#FF2E9A;color:#fff;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer}
+.scd-ecrire input{flex:1;min-width:0;width:0;min-height:40px;padding:0 14px;border:1.5px solid rgba(255,244,230,.18);border-radius:20px;background:rgba(0,0,0,.25);color:#FFF4E6;font:inherit;font-size:16px}
+.scd-ecrire button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:20px;background:#FF2E9A;color:#fff;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer}
 .scd-ecrire button:disabled{opacity:.45}
 @media (prefers-reduced-motion:reduce){.scd-scene *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
 `;
