@@ -36,6 +36,9 @@ import {
   envieValide,
   phraseLue,
   poseDeScene,
+  motSceneLu,
+  notifMot,
+  type MotVue,
   surpriseLue,
   type CleEffetScene,
   idLienValide,
@@ -161,6 +164,23 @@ async function entreesDe(supabase: Supabase, h: string, jour: string): Promise<E
   return l.filter((x): x is EntreeBrute => Boolean(x));
 }
 
+// ─── 💬 (lot FA2) LES MOTS SOUS UNE SCÈNE : un fichier par auteur (`mots/<id>.json`, ses cinq derniers mots) ───
+const dossierMots = (h: string, jour: string) => `${h}/scene/${jour}/mots`;
+const cheminMots = (h: string, jour: string, de: string) => `${dossierMots(h, jour)}/${de}.json`;
+const MOTS_PAR_AUTEUR = 5;
+type MotBrut = { de: string; texte: string; le: string };
+async function motsDe(supabase: Supabase, h: string, jour: string): Promise<MotBrut[]> {
+  const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossierMots(h, jour), { limit: 100 });
+  const ids = ((Array.isArray(data) ? data : []) as { name?: string }[]).map((f) => /^([0-9a-f-]{36})\.json$/.exec(s(f.name))?.[1] ?? "").filter(Boolean);
+  const l = await Promise.all(
+    ids.map(async (de) => {
+      const f = await lireJson<{ mots?: { t?: unknown; le?: unknown }[] }>(supabase, cheminMots(h, jour, de));
+      return (Array.isArray(f.mots) ? f.mots : []).map((m) => ({ de, texte: motSceneLu(m.t), le: s(m.le) })).filter((m) => m.texte && m.le);
+    }),
+  );
+  return l.flat().sort((a, b) => a.le.localeCompare(b.le)).slice(-40);
+}
+
 const dossierInvites = (h: string, jour: string) => `${h}/scene/${jour}/invites`;
 const JETON = /^[0-9a-f]{32}$/;
 export const jetonInviteValide = (x: unknown): string | null => (typeof x === "string" && JETON.test(x) ? x : null);
@@ -189,7 +209,7 @@ const entreeInvite = (i: Invite, moi = false): EntreeVue => ({
 
 /** Une scène, telle que la page la montre. `moi` : celui qui regarde. */
 async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, amisDeLui: Set<string> | null, cache: Map<string, Promise<QuiScene | null>>): Promise<SceneVue | null> {
-  const [de, tete, brutes, invites, poses] = await Promise.all([
+  const [de, tete, brutes, invites, poses, motsBruts] = await Promise.all([
     quiEst(supabase, h, cache),
     imageDeSonHumeur(supabase, h, f.humeur).catch(() => ""),
     entreesDe(supabase, h, f.jour),
@@ -197,8 +217,15 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     h === moi ? invitesDe(supabase, h, f.jour).catch(() => []) : Promise.resolve([]),
     // (🧍 lot SM2 : seulement la pose de cette scène, si elle est faite)
     posesDeSceneDe(supabase, h, [poseDeScene(f.decor, f.surprise, f.humeur)]).catch(() => ({})),
+    motsDe(supabase, h, f.jour).catch(() => [] as MotBrut[]),
   ]);
   if (!de) return null;
+  const mots = (
+    await Promise.all(motsBruts.map(async (m): Promise<MotVue | null> => {
+      const q = await quiEst(supabase, m.de, cache);
+      return q ? { de: q, texte: m.texte, le: m.le, ...(m.de === moi ? { moi: true as const } : {}) } : null;
+    }))
+  ).filter((m): m is MotVue => Boolean(m));
   // (seuls ses amis d'aujourd'hui comptent : un ancien ami retiré n'est plus dans la scène)
   const gardees = amisDeLui ? brutes.filter((e) => amisDeLui.has(e.de)) : brutes;
   const entrees = (
@@ -228,7 +255,32 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     ...(f.phrase ? { phrase: f.phrase } : {}),
     ...(f.effet ? { effet: f.effet } : {}),
     ...(Object.keys(poses).length ? { poses } : {}),
+    ...(mots.length ? { mots } : {}),
   };
+}
+
+/**
+ * 💬 (lot FA2) UN MOT SOUS UNE SCÈNE : la sienne (`cle` absente ou « moi »), ou celle d'un ami qui la lui montre. Son
+ * ami est prévenu (une notification par personne et par jour, remplacée ensuite).
+ */
+export async function ecrireUnMot(supabase: Supabase, moi: Habitant, cle: unknown, texte: unknown): Promise<{ scene?: SceneVue; error?: string; statut?: number; prevenir?: () => Promise<unknown> }> {
+  const t = motSceneLu(texte);
+  if (!t) return { error: "Écris un mot.", statut: 400 };
+  if (motInterdit(t)) return { error: "Ce mot ne peut pas partir.", statut: 400 };
+  const h = cle === undefined || cle === null || cle === "moi" ? moi.id : await hDeCle(supabase, cle);
+  if (!h) return { error: "Cette scène n’existe pas.", statut: 404 };
+  const jour = jourParis();
+  const [f, amis, moiFig] = await Promise.all([lireScene(supabase, h, jour), amisDe(supabase, h), figurineVue(supabase, moi.id, false)]);
+  if (!moiFig) return { error: "Crée d’abord ta figurine.", statut: 403 };
+  if (!f) return { error: "Cette scène n’existe plus.", statut: 404 };
+  if (h !== moi.id && (!amis.includes(moi.id) || !voitLaScene(f.pour, moi.id))) return { error: "Cette scène n’existe plus.", statut: 404 };
+  const avant = await lireJson<{ mots?: { t?: unknown; le?: unknown }[] }>(supabase, cheminMots(h, jour, moi.id));
+  const mots = [...(Array.isArray(avant.mots) ? avant.mots : []), { t, le: new Date().toISOString() }].slice(-MOTS_PAR_AUTEUR);
+  if (!(await ecrireJson(supabase, cheminMots(h, jour, moi.id), { mots }))) return { error: "Ton mot n’est pas parti. Réessaie.", statut: 502 };
+  const scene = await vue(supabase, h, f, moi.id, new Set(amis), cacheQui());
+  if (h === moi.id) return scene ? { scene } : { error: "Ta figurine est introuvable.", statut: 404 };
+  const n = notifMot(moiFig.prenom || "Ton ami");
+  return { ...(scene ? { scene } : {}), prevenir: () => prevenirUnHabitantAppli(supabase, h, { ...n, url: ADRESSE_ONGLET, tag: `scene-mot-${jour}-${moi.id.slice(0, 8)}` }, "proches") };
 }
 
 /** 🎭 L'onglet : sa scène, et celles de ses amis qu'il peut voir aujourd'hui. */

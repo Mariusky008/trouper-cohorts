@@ -27,6 +27,7 @@ import {
   envieDe,
   gesteDe,
   listePrenoms,
+  MOT_SCENE_MAX,
   poseDeScene,
   type CleGesteScene,
   type PosesVues,
@@ -258,6 +259,63 @@ export function Scene({ v, tour, petite, onToucher }: { v: Pick<SceneVue, "humeu
 }
 
 /** Une carte : qui, son humeur, la scène, et ce qu'on peut y faire. */
+/**
+ * 💬 (lot FA2, le fil des figurines validé le 10 décembre 2026) Sous une scène : les deux derniers mots, « Voir les N
+ * mots », une ligne pour écrire, et « 🎥 Répondre en vidéo » (le studio ＋ Créer, pour sa scène).
+ */
+function MotsDeLaScene({ v, onChange }: { v: SceneVue; onChange: (v: SceneVue) => void }) {
+  const [tous, setTous] = useState(false);
+  const [texte, setTexte] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const champ = useRef<HTMLInputElement>(null);
+  const mots = v.mots ?? [];
+  const vus = tous ? mots : mots.slice(-2);
+  async function envoyer(e: React.FormEvent) {
+    e.preventDefault();
+    const t = texte.trim();
+    if (!t || envoi) return;
+    setEnvoi(true);
+    setErreur("");
+    const j = await poster<{ scene?: SceneVue }>({ action: "mot", ...(v.moi ? {} : { cle: v.de.cle }), texte: t });
+    setEnvoi(false);
+    if (!j.scene) return setErreur(j.error || "Ce n’est pas parti. Réessaie.");
+    setTexte("");
+    onChange(j.scene);
+  }
+  return (
+    <div className="scd-mots" data-mots>
+      <div className="scd-actions">
+        <button type="button" onClick={() => champ.current?.focus()} data-un-mot>
+          💬 {mots.length ? `${mots.length} mot${mots.length > 1 ? "s" : ""}` : "Un mot"}
+        </button>
+        {!v.moi && (
+          <a href={adresseStudioScene(v.de.cle)} data-repondre-scene>
+            🎥 Répondre en vidéo
+          </a>
+        )}
+      </div>
+      {vus.map((m, i) => (
+        <p key={`${m.le}-${i}`} className="scd-mot">
+          <b>{m.moi ? "Toi" : m.de.prenom}</b> {m.texte}
+        </p>
+      ))}
+      {mots.length > 2 && !tous && (
+        <button type="button" className="scd-lien scd-tous-mots" onClick={() => setTous(true)}>
+          Voir les {mots.length} mots
+        </button>
+      )}
+      <form className="scd-ecrire" onSubmit={(e) => void envoyer(e)}>
+        <input ref={champ} value={texte} maxLength={MOT_SCENE_MAX} placeholder="Écris un mot…" aria-label="Écris un mot" onChange={(e) => setTexte(e.target.value)} data-ecrire-mot />
+        <button type="submit" disabled={envoi || !texte.trim()}>
+          Envoyer
+        </button>
+      </form>
+      {erreur && <p className="scd-erreur">{erreur}</p>}
+    </div>
+  );
+}
+
 /** 👥 Qui est déjà dans la scène : leurs têtes, leurs prénoms, leurs gestes. */
 function Entres({ v }: { v: SceneVue }) {
   if (!v.entrees.length) return null;
@@ -464,6 +522,7 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
           {erreur && <p className="scd-erreur">{erreur}</p>}
         </>
       )}
+      <MotsDeLaScene v={v} onChange={onChange} />
     </article>
   );
 }
@@ -1282,5 +1341,13 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 .scd-sep b{font-size:16px;font-weight:900;color:#F2C46B}
 .scd-sep small{font-size:12.5px;opacity:.7}
 .scd-changer{display:block;margin-top:4px;font-size:13px}
+.scd-mots{display:flex;flex-direction:column;gap:6px}
+.scd-mot{margin:0;font-size:13.5px;line-height:1.35;color:#F3E6EC;overflow-wrap:anywhere}
+.scd-mot b{margin-right:4px;font-weight:900}
+.scd-tous-mots{align-self:flex-start;font-size:12.5px;opacity:.8}
+.scd-ecrire{display:flex;gap:6px}
+.scd-ecrire input{flex:1;min-height:40px;padding:0 14px;border:1.5px solid rgba(255,244,230,.18);border-radius:20px;background:rgba(0,0,0,.25);color:#FFF4E6;font:inherit;font-size:16px}
+.scd-ecrire button{min-height:40px;padding:0 14px;border:0;border-radius:20px;background:#FF2E9A;color:#fff;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer}
+.scd-ecrire button:disabled{opacity:.45}
 @media (prefers-reduced-motion:reduce){.scd-scene *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
 `;

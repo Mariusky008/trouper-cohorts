@@ -9,6 +9,7 @@
 // POST { action: "envie", envie | null } → { scene } : 💬 (lot SC5) ce dont il a envie (facultatif)
 // POST { action: "habiller", habits } → { scene } : 🎬 (lot SM1) tout l'habillage d'un coup (univers, surprise, phrase,
 //   effet, envie, qui la voit : « amis » ou une à cinq clés de profil), depuis « Partager ma scène »
+// POST { action: "mot", cle?, texte } → { scene } : 💬 (lot FA2) un mot sous sa scène (sans clé) ou sous celle d'un ami
 // POST { action: "lien" }               → { id, url } : 🔗 (lot SC2) le lien WhatsApp de sa scène (pas chez les 15-17 ans)
 // SANS COMPTE (le lien) :
 // GET ?lien=<id>                        → { scene } : ce que voit celui qui ouvre le lien
@@ -20,7 +21,7 @@ import { NextResponse, after } from "next/server";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { amisPourSeulement, changerQuiLaVoit, changerSaScene, entrerDansLaScene, entrerParLeLien, jetonInviteValide, lienDeMaScene, mesScenes, nouveauJetonInvite, sceneDuLien } from "@/lib/direct/scene-du-jour-serveur";
+import { ecrireUnMot, amisPourSeulement, changerQuiLaVoit, changerSaScene, entrerDansLaScene, entrerParLeLien, jetonInviteValide, lienDeMaScene, mesScenes, nouveauJetonInvite, sceneDuLien } from "@/lib/direct/scene-du-jour-serveur";
 import { adresseDuLien } from "@/lib/direct/scene-du-jour";
 
 export const dynamic = "force-dynamic";
@@ -66,6 +67,13 @@ export async function POST(request: Request) {
   }
   if (p?.action === "entrer") {
     const r = await entrerDansLaScene(supabase, moi, p.cle, p.geste);
+    if (!r.scene) return NextResponse.json({ error: r.error ?? "Ce n’est pas parti." }, { status: r.statut ?? 400, headers: sansCache });
+    const prevenir = r.prevenir;
+    if (prevenir) after(() => prevenir().catch(() => null));
+    return NextResponse.json({ ok: true, scene: r.scene }, { headers: sansCache });
+  }
+  if (p?.action === "mot") {
+    const r = await ecrireUnMot(supabase, moi, p.cle, p.texte);
     if (!r.scene) return NextResponse.json({ error: r.error ?? "Ce n’est pas parti." }, { status: r.statut ?? 400, headers: sansCache });
     const prevenir = r.prevenir;
     if (prevenir) after(() => prevenir().catch(() => null));
