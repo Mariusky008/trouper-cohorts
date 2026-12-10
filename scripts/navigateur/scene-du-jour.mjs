@@ -171,6 +171,33 @@ ok((await appel(ZOE, "scene", { action: "habiller", habits: { public: false } })
   ok((await appel(LEA, "scene", { action: "reagir", cle: ZOE.cle, rush: "" })).scene?.reactions === undefined, "🎬 « Retirer » : plus de réaction");
 }
 
+// ═══ 🔗 LA RÉPLIQUE EN CHAÎNE (FJ2) : un plan tourné, une phrase, 3 s de sa voix ; ses amis répondent ═══
+{
+  const MP4 = Buffer.from("00000018667479706d703432", "hex");
+  const chaine = (x, corps) => appel(x, "chaine", corps);
+  const lesChaines = async (x) => fetch(`${BASE}/api/direct/chaine`, { headers: { cookie: `clikme_habitant=${x.jeton}` } }).then((r) => r.json());
+  const voix = `data:audio/webm;base64,${Buffer.concat([Buffer.from("1a45dfa3", "hex"), crypto.randomBytes(3000)]).toString("base64")}`;
+  ok((await chaine(MAX, { action: "lancer", plan: "rit", phrase: "Qui a mangé la dernière part de pizza ?" })).statut === 409, "🔗 sans plan tourné : on ne lance pas de chaîne");
+  const l0 = await lesChaines(LEA);
+  ok(l0.mesPlans?.includes("rit") && l0.chaines?.length === 0, "🔗 Léa a ses plans, pas encore de chaîne");
+  ok((await chaine(LEA, { action: "lancer", plan: "danse", phrase: "Coucou" })).statut === 400, "🔗 un plan inconnu : refusé");
+  const c1 = await chaine(LEA, { action: "lancer", plan: "rit", phrase: "  Qui a mangé   la dernière part de pizza ? ", son: voix, duree: 2.6 });
+  const id = c1.chaine?.id;
+  ok(c1.statut === 200 && c1.chaine?.repliques?.length === 1 && c1.chaine.repliques[0].phrase === "Qui a mangé la dernière part de pizza ?" && c1.chaine.repliques[0].voix?.duree === 2.6 && c1.chaine.moi === true, "🔗 Léa lance une chaîne : son plan, sa phrase, sa voix");
+  ok((await chaine(ZOE, { action: "repondre", cle: LEA.cle, id, plan: "g34", phrase: "Quoi ?! C’est pas moi !" })).statut === 409, "🔗 Zoé n'a pas encore ce plan : refusé");
+  await deposer(`${ZOE.id}/serie/g34/video.mp4`, MP4, "video/mp4");
+  ok((await chaine(MAX, { action: "repondre", cle: LEA.cle, id, plan: "rit", phrase: "Quoi ?! C’est pas moi !" })).statut === 404, "🔗 Max (pas son ami) ne voit pas la chaîne");
+  const vuZ = await lesChaines(ZOE);
+  ok(vuZ.chaines?.length === 1 && vuZ.chaines[0].de.prenom === "Léa" && vuZ.chaines[0].repliques[0].voix?.src && !JSON.stringify(vuZ).includes(LEA.id), "🔗 Zoé (son amie) la voit, avec sa voix (jamais son compte)");
+  const c2 = await chaine(ZOE, { action: "repondre", cle: LEA.cle, id, plan: "g34", phrase: "Quoi ?! C’est pas moi !" });
+  ok(c2.statut === 200 && c2.chaine?.repliques?.length === 2 && c2.chaine.repliques[1].plan === "g34" && !c2.chaine.repliques[1].voix && c2.chaine.dedans === true, "🔗 Zoé répond, tournée vers Léa, sans sa voix (le sous-titre seul)");
+  // (🧒 15-17 ans : seulement les phrases proposées)
+  await deposer(`${TOM.id}/serie/rit/video.mp4`, MP4, "video/mp4");
+  ok((await chaine(TOM, { action: "lancer", plan: "rit", phrase: "Une phrase à moi" })).statut === 400, "🔗 Tom (15-17 ans) : pas de phrase libre");
+  ok((await chaine(TOM, { action: "lancer", plan: "rit", phrase: "Quelqu’un a vu mes clés ?" })).statut === 200, "🔗 … une phrase proposée, oui");
+  ok((await lesChaines(ZOE)).chaines?.length === 2 && (await lesChaines(TOM)).proposeesSeulement === true, "🔗 Zoé voit les deux chaînes ; Tom n'a que les phrases proposées");
+}
+
 // ═══ 📷 « LÀ OÙ JE SUIS » EN PHOTO, ET SA VOIX (lot SM3) ═══
 {
   const sharp = (await import("sharp")).default;
