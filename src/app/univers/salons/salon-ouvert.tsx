@@ -1431,14 +1431,14 @@ function Salon({ o, onDehors, onExclu }: { o: OuvertureSalonOuvert; onDehors: ()
   const figureDuMoment = (q: string, h: number, m: Moment) => {
     if (q.startsWith("f:")) {
       const f = fantomes.find((x) => `f:${x.cle}` === q);
-      if (f?.vivante) return <FigurineVivanteVue v={f.vivante} hauteur={h} e={m.tete} teinte={m.teinte} />;
+      if (f?.vivante) return <FigurineVivanteVue v={f.vivante} hauteur={h} e={m.tete} teinte={m.teinte} moment={m.cle} />;
       // eslint-disable-next-line @next/next/no-img-element
       if (f?.figurine) return <img src={f.figurine.src} srcSet={f.figurine.srcset} sizes={`${Math.round(h)}px`} alt="" draggable={false} style={{ height: h }} />;
       return <span style={{ fontSize: Math.round(h * 0.45) }}>{m.e}</span>;
     }
     const p = presents.find((x) => x.q === q);
     const v = (q === o.moi ? vivante : null) ?? vivantesDe[q] ?? null;
-    if (v) return <FigurineVivanteVue v={v} hauteur={h} e={m.tete} teinte={m.teinte} />;
+    if (v) return <FigurineVivanteVue v={v} hauteur={h} e={m.tete} teinte={m.teinte} moment={m.cle} />;
     if (p?.tete) return <SaTeteDuJour p={p} tete={p.tete} hauteur={h} teinte={m.teinte} />;
     // eslint-disable-next-line @next/next/no-img-element
     if (p?.figurine) return <img src={p.figurine.src} srcSet={p.figurine.srcset} sizes={`${Math.round(h)}px`} alt="" draggable={false} style={{ height: h }} />;

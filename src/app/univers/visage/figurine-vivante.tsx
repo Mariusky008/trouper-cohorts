@@ -9,12 +9,68 @@
  * est forte — sa tête « bouche ouverte » (`v.parle`, `lib/direct/bouche.ts`), si elle est prête. 🎆 (27 novembre 2026, les
  * grands moments) `teinte` : son visage prend la couleur de l'émotion (posée sur sa tête seulement, découpée par elle).
  */
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import { EXPRESSIONS_FIGURINE, type ExpressionFigurine, type FigurineVivante } from "@/lib/direct/expressions-figurine";
 
 const borne = (v: number, a: number) => Math.max(-a, Math.min(a, v));
 
-export function FigurineVivanteVue({ v, hauteur, e, roulis = 0, lacet = 0, bouche = false, teinte }: { v: FigurineVivante; hauteur: number; e: ExpressionFigurine | null; roulis?: number; lacet?: number; bouche?: boolean; teinte?: string }) {
+/**
+ * 🎬 (FJ1) Un rush en boucle (muet) ; chez Hailuo, seulement les secondes gardées (`debut` → `fin`). Rempli par son
+ * cadre (`object-fit: cover`).
+ */
+export function RushEnBoucle({ r, className, style }: { r: { video: string; debut?: number; fin?: number }; className?: string; style?: CSSProperties }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const debut = r.debut ?? 0;
+  const reprendre = () => {
+    const x = ref.current;
+    if (!x) return;
+    x.currentTime = debut;
+    void x.play().catch(() => undefined);
+  };
+  return (
+    <video
+      ref={ref}
+      className={className}
+      style={style}
+      src={r.video}
+      autoPlay
+      muted
+      playsInline
+      preload="auto"
+      onLoadedMetadata={() => debut > 0 && ref.current && (ref.current.currentTime = debut)}
+      onTimeUpdate={() => r.fin !== undefined && ref.current && ref.current.currentTime >= r.fin && reprendre()}
+      onEnded={reprendre}
+    />
+  );
+}
+
+export function FigurineVivanteVue({
+  v,
+  hauteur,
+  e,
+  roulis = 0,
+  lacet = 0,
+  bouche = false,
+  teinte,
+  moment,
+}: {
+  v: FigurineVivante;
+  hauteur: number;
+  e: ExpressionFigurine | null;
+  roulis?: number;
+  lacet?: number;
+  bouche?: boolean;
+  teinte?: string;
+  /** 🎬 (FJ1) son grand moment : s'il a tourné le rush de cette émotion, c'est lui qui joue, à la place de sa tête figée */
+  moment?: string;
+}) {
+  const rush = moment === "rire" || moment === "choc" ? v.rushes?.[moment] : undefined;
+  if (rush)
+    return (
+      <span className="fvv fvv-rush" style={{ width: Math.round((hauteur * 9) / 16), height: hauteur }} data-vivante data-rush-moment={moment}>
+        <RushEnBoucle r={rush} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: Math.round(hauteur * 0.06), boxShadow: "0 10px 30px -10px rgba(0,0,0,.7)", display: "block" }} />
+      </span>
+    );
   const w = hauteur * v.ratio;
   const ouverte = bouche && Boolean(v.parle);
   const choisie = e && v.expressions[e] ? e : v.humeur && v.expressions[v.humeur] ? v.humeur : null;

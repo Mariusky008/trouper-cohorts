@@ -189,6 +189,11 @@ export async function rushVu(supabase: Supabase, h: string, cle: string): Promis
   const [debut, fin] = [Number(coupe.debut), Number(coupe.fin)];
   return { video, ...(fin > debut && debut >= 0 ? { debut, fin } : {}) };
 }
+/** 🎬 (FJ1) Les rushes de ses grands moments (😂 → « rit », 😱 → « choqué »), ceux qui sont tournés. */
+export async function rushesDesMoments(supabase: Supabase, h: string): Promise<Partial<Record<"rire" | "choc", RushVu>>> {
+  const [rire, choc] = await Promise.all([rushVu(supabase, h, "rit").catch(() => null), rushVu(supabase, h, "choc").catch(() => null)]);
+  return { ...(rire ? { rire } : {}), ...(choc ? { choc } : {}) };
+}
 /** 🎬 (FJ1) Parmi ces rushes, ceux qu'il a déjà (tournés). */
 export async function rushesFaits(supabase: Supabase, h: string, cles: readonly string[]): Promise<string[]> {
   const l = await Promise.all(cles.map(async (c) => ((await depotDans(supabase, `${dossier(h)}/${c}`).lister().catch(() => [] as string[])).includes("video.mp4") ? c : "")));

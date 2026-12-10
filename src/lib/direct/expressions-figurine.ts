@@ -92,6 +92,11 @@ export type FigurineVivante = {
   humeur?: ExpressionFigurine;
   /** 🗣️ sa tête la bouche ouverte, si elle est prête : la bouche suit sa voix (`bouche.ts`). */
   parle?: string;
+  /**
+   * 🎬 (FJ1, `docs/univers/mini-serie.md` § 6) ses rushes pour les grands moments, s'ils sont tournés : 😂 le fou rire
+   * joue son rush « rit », 😱 le choc son rush « choqué » (adresses signées un jour ; `debut`/`fin` : les secondes gardées).
+   */
+  rushes?: Partial<Record<"rire" | "choc", { video: string; debut?: number; fin?: number }>>;
 };
 
 /**

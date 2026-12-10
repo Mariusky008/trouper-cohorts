@@ -11,6 +11,7 @@
  * rien à calculer sur le serveur. La liste est lue à l'ouverture de l'onglet, puis en y revenant (trente secondes après au
  * plus tôt) : jamais en boucle.
  */
+import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   DECORS_SCENE,
@@ -29,7 +30,6 @@ import {
   REACTIONS_RUSH,
   reactionRushDe,
   type CleReactionRush,
-  type ReactionRushVue,
   listePrenoms,
   MOT_SCENE_MAX,
   poseDeScene,
@@ -362,37 +362,6 @@ function MotsDeLaScene({ v, onChange }: { v: SceneVue; onChange: (v: SceneVue) =
   );
 }
 
-/** 🎬 (FJ1) Un rush en boucle dans un rond (chez Hailuo : seulement les secondes gardées). */
-function RushRond({ r }: { r: Pick<ReactionRushVue, "video" | "debut" | "fin"> }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  const debut = r.debut ?? 0;
-  return (
-    <video
-      ref={ref}
-      src={r.video}
-      autoPlay
-      muted
-      loop={r.fin === undefined}
-      playsInline
-      preload="metadata"
-      onLoadedMetadata={() => {
-        if (debut && ref.current) ref.current.currentTime = debut;
-      }}
-      onTimeUpdate={() => {
-        const v = ref.current;
-        if (v && r.fin !== undefined && v.currentTime >= r.fin) v.currentTime = debut;
-      }}
-      onEnded={() => {
-        const v = ref.current;
-        if (v) {
-          v.currentTime = debut;
-          void v.play().catch(() => undefined);
-        }
-      }}
-    />
-  );
-}
-
 /**
  * 🎬 (FJ1, la maquette validée le 10 décembre 2026) Sous une scène : « Ils ont réagi avec leur figurine », leurs rushes
  * en boucle dans des ronds ; « 😂 Réagir avec ma figurine » ouvre ses rushes tournés (un toucher : elle part).
@@ -421,7 +390,7 @@ function ReactionsVivantes({ v, rushes, onChange }: { v: SceneVue; rushes: CleRe
           <small>{toutes.length === 1 && mienne ? "Ta figurine a réagi :" : "Ils ont réagi avec leur figurine :"}</small>
           {toutes.map((r) => (
             <span key={r.de.cle} className="scd-rv-rond" title={`${r.moi ? "Toi" : r.de.prenom} · ${reactionRushDe(r.rush)?.nom ?? ""}`} data-reaction-rush={r.rush}>
-              <RushRond r={r} />
+              <RushEnBoucle r={r} />
               <i aria-hidden="true">{reactionRushDe(r.rush)?.e}</i>
             </span>
           ))}
