@@ -55,10 +55,14 @@ const CONSIGNES_BASES: Record<BaseRush, string> = {
 };
 const FICHIER_BASE: Record<BaseRush, string> = { assise: "base-assise.png", debout: "base-debout.png" };
 const dossier = (h: string) => `${h}/serie`;
-/** (au plus quatre vidéos commandées en même temps chez Google) */
-const EN_MEME_TEMPS = 4;
-/** (deux échecs de suite : on s'arrête, jusqu'à « Refaire ») */
-const ECHECS_MAX = 2;
+/**
+ * (au plus deux vidéos commandées en même temps chez Google : le 10 décembre 2026, à quatre, les suivantes échouaient
+ * toutes aussitôt — « There was a problem processing your request », non facturé)
+ */
+const EN_MEME_TEMPS = 2;
+/** (un échec : on attend une minute avant de recommander ; cinq de suite : on s'arrête, jusqu'à « Refaire ») */
+const ECHECS_MAX = 5;
+const ATTENTE_APRES_ECHEC = 60_000;
 
 const json = (b: Buffer | null): Record<string, unknown> => {
   try {
@@ -122,7 +126,7 @@ export async function etatDesRushes(supabase: Supabase, h: string): Promise<Etat
 /**
  * 🛠️ UN PASSAGE : ce qui manque avance d'un cran. D'abord l'image de base assise, puis la debout (une par passage : une
  * minute chacune) ; ensuite les vidéos : celles commandées sont suivies, et de nouvelles sont commandées tant qu'il y en a
- * moins de quatre en cours.
+ * moins de deux en cours.
  */
 export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{ fait?: string; erreur?: string }> {
   if (!/^[0-9a-f-]{36}$/i.test(h)) return { erreur: "Qui ?" };
@@ -154,7 +158,7 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
       const l = await d.lister().catch(() => [] as string[]);
       const commande = l.includes("video.json") ? json(await d.lire("video.json").catch(() => null)) : {};
       const rate = l.includes("rate.json") ? json(await d.lire("rate.json").catch(() => null)) : {};
-      return { t, d, fait: l.includes("video.mp4"), commande, echecs: Number(rate.n) || 0 };
+      return { t, d, fait: l.includes("video.mp4"), commande, echecs: Number(rate.n) || 0, rateLe: Date.parse(s(rate.le)) || 0 };
     }),
   );
   const erreurs: string[] = [];
@@ -180,8 +184,8 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
         await v.d.effacer("rate.json").catch(() => undefined);
       }),
   );
-  // (de nouvelles : commandées, quatre en cours au plus)
-  const aCommander = vus.filter((v) => !v.fait && !s(v.commande.id) && v.echecs < ECHECS_MAX).slice(0, Math.max(0, EN_MEME_TEMPS - enCours));
+  // (de nouvelles : commandées, deux en cours au plus, une minute après un raté)
+  const aCommander = vus.filter((v) => !v.fait && !s(v.commande.id) && v.echecs < ECHECS_MAX && Date.now() - v.rateLe >= ATTENTE_APRES_ECHEC).slice(0, Math.max(0, EN_MEME_TEMPS - enCours));
   let commandees = 0;
   await Promise.all(
     aCommander.map(async (v) => {
