@@ -74,6 +74,10 @@ jour, l'essai à l'aveugle des modèles, le duel d'entraînement, les vrais pote
 onglet « 🎭 Figurines », entrer dans la scène d'un ami d'un geste, le clip de 21 h, l'invitation WhatsApp sans compte),
 lisez d'abord `docs/univers/scene-du-jour.md` : décidé le 9 décembre 2026.
 
+**Si vous travaillez sur la mini-série de la bande** (la figurine vivante de l'inscription, les 12 rushes muets tournés
+une fois, la réplique du jour dite avec sa vraie voix, l'épisode du dimanche monté sur le téléphone), lisez d'abord
+`docs/univers/mini-serie.md` : décidé le 10 décembre 2026.
+
 **Si vous touchez à ce qu'un nouveau venu voit le premier jour** (les premiers pas : le parcours en six écrans, ce qui
 s'ouvre au jour 2, 3, 7 ou avec un proche, l'interrupteur `PREMIERS_PAS`), lisez d'abord `docs/univers/premiers-pas.md` :
 décidé le 7 décembre 2026, chaque nouvelle fonction y prend sa règle (`DEBLOCAGE`).
