@@ -12,6 +12,7 @@
  * plus tôt) : jamais en boucle.
  */
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
+import { Chaines } from "./chaine";
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   DECORS_SCENE,
@@ -1536,6 +1537,8 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
           window.scrollTo({ top: 0, behavior: "smooth" });
         }} />
       {etat.soir && <p className="scd-soir">{PHRASES_SCENE.apres21}</p>}
+      {/* 🔗 (FJ2) la réplique en chaîne : lancer, rejouer, ajouter sa réplique */}
+      <Chaines visible={visible} />
       {!etat.soir && (faire || !mienne) ? (
         <FaireMaScene
           key={`${faire?.depart ?? ""}-${faire?.etape ?? ""}`}
