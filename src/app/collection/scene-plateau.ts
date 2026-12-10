@@ -150,8 +150,10 @@ function aventure(u: string, n: number, h: Humeur, k: string, R: (a: number, b: 
   switch (u) {
     case "bureau":
       if (n === 1) return { x: 180, bas: 360, h: 250, m: "glisse", sansDevant: true, back: `<rect x="0" y="330" width="360" height="110" fill="#4a3424"/>`, front: `<g><rect x="135" y="350" width="90" height="10" rx="5" fill="#333"/>${rep(3, (i) => `<circle cx="${144 + i * 36}" cy="368" r="7" fill="#222"/>`)}</g>${tombe(R, 8, 22, 28, ["#fff"])}` };
-      if (n === 2) return { x: 180, bas: 330, h: 250, m: "tremble", ombre: false, front: `<g class="scp-arrive" style="--a:0px;--b:-420px">${rep(7, (i) => `<rect x="${130 + (i % 2) * 12}" y="${250 - i * 14}" width="80" height="14" rx="2" fill="${C4[i % 4]}" transform="rotate(${((i % 3) - 1) * 6} 170 ${256 - i * 14})"/>`)}</g>` };
-      return { x: 170, bas: 330, h: 250, m: h.m, ombre: false };
+      // (assis DERRIÈRE le bureau : le bureau cache le bas du siège, comme une chaise de bureau — retour iPhone du 10/12,
+      // le fauteuil semblait posé dessus)
+      if (n === 2) return { x: 180, bas: 396, h: 260, m: "tremble", ombre: false, front: `<g class="scp-arrive" style="--a:0px;--b:-420px">${rep(7, (i) => `<rect x="${22 + (i % 2) * 12}" y="${278 - i * 14}" width="80" height="14" rx="2" fill="${C4[i % 4]}" transform="rotate(${((i % 3) - 1) * 6} 62 ${284 - i * 14})"/>`)}</g>` };
+      return { x: 170, bas: 396, h: 260, m: h.m, ombre: false };
     case "couette":
       if (n === 1) return { x: 180, bas: 460, h: 290, m: "affale", ombre: false, front: `<g class="scp-arrive" style="--a:220px;--b:-60px">${CHAT(140, 162, 1.3)}</g>` };
       if (n === 2) return { x: 180, bas: 460, h: 290, m: "bob", ombre: false, porteDevant: true, back: rep(14, () => `<circle class="scp-scint" cx="${R(0, 360).toFixed(0)}" cy="${R(0, 200).toFixed(0)}" r="1.6" fill="#fff"/>`) };
