@@ -25,6 +25,7 @@ import { prevenirUneFoisParJour, prevenirUnHabitantAppli } from "./appli-collect
 import { sesDixHuitAns } from "./majorite-serveur";
 import { motInterdit } from "./mots-interdits";
 import { posesDeSceneAFaire, posesDeSceneDe } from "./poses-figurine-serveur";
+import { rushesFaits, rushVu } from "./rushes-serveur";
 import { humeurDe, humeurValide } from "./rituel";
 import type { Sentiment } from "./ma-figurine";
 import {
@@ -41,6 +42,10 @@ import {
   notifMot,
   SCENES_PUBLIQUES_MAX,
   type MotVue,
+  REACTIONS_RUSH,
+  reactionRushValide,
+  type CleReactionRush,
+  type ReactionRushVue,
   surpriseLue,
   type CleEffetScene,
   idLienValide,
@@ -200,6 +205,23 @@ async function motsDe(supabase: Supabase, h: string, jour: string): Promise<MotB
   return l.flat().sort((a, b) => a.le.localeCompare(b.le)).slice(-40);
 }
 
+// ─── 🎬 (FJ1) LES RÉACTIONS AVEC SA FIGURINE : un fichier par personne (`reactions/<id>.json` = { rush, le }) ───
+const dossierReactions = (h: string, jour: string) => `${h}/scene/${jour}/reactions`;
+const cheminReaction = (h: string, jour: string, de: string) => `${dossierReactions(h, jour)}/${de}.json`;
+type ReactionBrute = { de: string; rush: CleReactionRush; le: string };
+async function reactionsDe(supabase: Supabase, h: string, jour: string): Promise<ReactionBrute[]> {
+  const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossierReactions(h, jour), { limit: 100 });
+  const ids = ((Array.isArray(data) ? data : []) as { name?: string }[]).map((f) => /^([0-9a-f-]{36})\.json$/.exec(s(f.name))?.[1] ?? "").filter(Boolean);
+  const l = await Promise.all(
+    ids.slice(0, 40).map(async (de) => {
+      const f = await lireJson<{ rush?: string; le?: string }>(supabase, cheminReaction(h, jour, de));
+      const rush = reactionRushValide(f.rush);
+      return rush ? { de, rush, le: s(f.le) } : null;
+    }),
+  );
+  return l.filter((x): x is ReactionBrute => Boolean(x)).sort((a, b) => a.le.localeCompare(b.le));
+}
+
 const dossierInvites = (h: string, jour: string) => `${h}/scene/${jour}/invites`;
 const JETON = /^[0-9a-f]{32}$/;
 export const jetonInviteValide = (x: unknown): string | null => (typeof x === "string" && JETON.test(x) ? x : null);
@@ -228,7 +250,7 @@ const entreeInvite = (i: Invite, moi = false): EntreeVue => ({
 
 /** Une scène, telle que la page la montre. `moi` : celui qui regarde. */
 async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, amisDeLui: Set<string> | null, cache: Map<string, Promise<QuiScene | null>>): Promise<SceneVue | null> {
-  const [de, tete, brutes, invites, poses, motsBruts, iciEtVoix] = await Promise.all([
+  const [de, tete, brutes, invites, poses, motsBruts, iciEtVoix, reactionsBrutes] = await Promise.all([
     quiEst(supabase, h, cache),
     imageDeSonHumeur(supabase, h, f.humeur).catch(() => ""),
     entreesDe(supabase, h, f.jour),
@@ -238,8 +260,20 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     posesDeSceneDe(supabase, h, [poseDeScene(f.decor, f.surprise, f.humeur)]).catch(() => ({})),
     motsDe(supabase, h, f.jour).catch(() => [] as MotBrut[]),
     iciVue(supabase, h, f),
+    reactionsDe(supabase, h, f.jour).catch(() => [] as ReactionBrute[]),
   ]);
   if (!de) return null;
+  // (🎬 FJ1 : leur rush en boucle ; un rush effacé depuis, ou un ancien ami : la réaction s'en va)
+  const reactions = (
+    await Promise.all(
+      reactionsBrutes
+        .filter((r) => !amisDeLui || r.de === h || amisDeLui.has(r.de) || f.public)
+        .map(async (r): Promise<ReactionRushVue | null> => {
+          const [q, v] = await Promise.all([quiEst(supabase, r.de, cache), rushVu(supabase, r.de, r.rush).catch(() => null)]);
+          return q && v ? { de: q, rush: r.rush, le: r.le, ...v, ...(r.de === moi ? { moi: true as const } : {}) } : null;
+        }),
+    )
+  ).filter((r): r is ReactionRushVue => Boolean(r));
   const mots = (
     await Promise.all(motsBruts.map(async (m): Promise<MotVue | null> => {
       const q = await quiEst(supabase, m.de, cache);
@@ -276,6 +310,7 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     ...(f.effet ? { effet: f.effet } : {}),
     ...(Object.keys(poses).length ? { poses } : {}),
     ...(mots.length ? { mots } : {}),
+    ...(reactions.length ? { reactions } : {}),
     ...(f.public ? { public: true as const } : {}),
     ...iciEtVoix,
   };
@@ -308,16 +343,41 @@ export async function ecrireUnMot(supabase: Supabase, moi: Habitant, cle: unknow
   return { ...(scene ? { scene } : {}), prevenir: () => prevenirUnHabitantAppli(supabase, h, { ...n, url: ADRESSE_ONGLET, tag: `scene-mot-${jour}-${moi.id.slice(0, 8)}` }, "proches") };
 }
 
+/**
+ * 🎬 (FJ1) RÉAGIR AVEC SA FIGURINE sous une scène (la sienne, celle d'un ami, ou une scène « Tout le monde » entre
+ * majeurs : les mêmes que pour un mot) : un de ses rushes tournés. `rush` vide : il retire sa réaction. Personne n'est
+ * prévenu (un geste léger, comme un emoji).
+ */
+export async function reagirAvecSaFigurine(supabase: Supabase, moi: Habitant, cle: unknown, rush: unknown): Promise<{ scene?: SceneVue; error?: string; statut?: number }> {
+  const r = rush === "" || rush === null ? null : reactionRushValide(rush);
+  if (r === null && rush !== "" && rush !== null) return { error: "Choisis une réaction.", statut: 400 };
+  const h = cle === undefined || cle === null || cle === "moi" ? moi.id : await hDeCle(supabase, cle);
+  if (!h) return { error: "Cette scène n’existe pas.", statut: 404 };
+  const jour = jourParis();
+  const [f, amis, moiFig] = await Promise.all([lireScene(supabase, h, jour), amisDe(supabase, h), figurineVue(supabase, moi.id, false)]);
+  if (!moiFig) return { error: "Crée d’abord ta figurine.", statut: 403 };
+  if (!f) return { error: "Cette scène n’existe plus.", statut: 404 };
+  const ami = amis.includes(moi.id) && voitLaScene(f.pour, moi.id);
+  const inconnuPermis = !ami && f.public && (await sesDixHuitAns(supabase, moi.id).catch(() => null)) === true;
+  if (h !== moi.id && !ami && !inconnuPermis) return { error: "Cette scène n’existe plus.", statut: 404 };
+  if (r && !(await rushVu(supabase, moi.id, r).catch(() => null))) return { error: "Ce plan de ta figurine n’est pas encore tourné.", statut: 409 };
+  const ok = r ? await ecrireJson(supabase, cheminReaction(h, jour, moi.id), { rush: r, le: new Date().toISOString() }) : await supabase.storage.from(SEAU_FIGURINES).remove([cheminReaction(h, jour, moi.id)]).then(() => true, () => false);
+  if (!ok) return { error: "Ta réaction n’est pas partie. Réessaie.", statut: 502 };
+  const scene = await vue(supabase, h, f, moi.id, new Set(amis), cacheQui());
+  return scene ? { scene } : { error: "Cette scène n’existe plus.", statut: 404 };
+}
+
 /** 🎭 L'onglet : sa scène, et celles de ses amis qu'il peut voir aujourd'hui. */
 export async function mesScenes(supabase: Supabase, moi: Habitant): Promise<ScenesDuJour> {
   const jour = jourParis();
   const cache = cacheQui();
-  const [mienneF, amis, mesPoses, posesAFaire, adulte] = await Promise.all([
+  const [mienneF, amis, mesPoses, posesAFaire, adulte, mesRushes] = await Promise.all([
     lireScene(supabase, moi.id, jour),
     amisDe(supabase, moi.id),
     posesDeSceneDe(supabase, moi.id).catch(() => ({})),
     posesDeSceneAFaire(supabase, moi.id).catch(() => false),
     sesDixHuitAns(supabase, moi.id).catch(() => null),
+    rushesFaits(supabase, moi.id, REACTIONS_RUSH.map((r) => r.cle)).catch(() => [] as string[]),
   ]);
   const leurs = await Promise.all(amis.map(async (a) => ({ a, f: await lireScene(supabase, a, jour).catch(() => null) })));
   const visibles = leurs.filter((x): x is { a: string; f: FicheScene } => Boolean(x.f && voitLaScene(x.f.pour, moi.id)));
@@ -338,6 +398,7 @@ export async function mesScenes(supabase: Supabase, moi: Habitant): Promise<Scen
     ...(posesAFaire ? { posesAFaire: true as const } : {}),
     ...(autres.length ? { autres } : {}),
     ...(adulte === true ? { peutPublic: true as const } : {}),
+    ...(mesRushes.length ? { mesRushes: mesRushes.map(reactionRushValide).filter((x): x is CleReactionRush => Boolean(x)) } : {}),
   };
 }
 

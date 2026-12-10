@@ -21,6 +21,22 @@ export const gesteValide = (x: unknown): CleGesteScene | null => (GESTES_SCENE.s
 export const gesteDe = (cle: string) => GESTES_SCENE.find((g) => g.cle === cle) ?? null;
 
 /**
+ * 🎬 (FJ1, `docs/univers/mini-serie.md` § 6) RÉAGIR AVEC SA FIGURINE sous une scène : un de ses rushes de face (tournés
+ * une fois par la fabrique), en boucle dans un rond, au lieu d'un emoji. Une réaction par personne et par scène.
+ */
+export const REACTIONS_RUSH = [
+  { cle: "rit", e: "😂", nom: "Rire", dit: "Ta figurine rit" },
+  { cle: "larmes", e: "🤣", nom: "Mort de rire", dit: "Ta figurine est morte de rire" },
+  { cle: "choc", e: "😮", nom: "Choqué", dit: "Ta figurine est choquée" },
+  { cle: "hurle", e: "😱", nom: "Hurler", dit: "Ta figurine hurle" },
+  { cle: "cache", e: "🙈", nom: "Se cacher", dit: "Ta figurine se cache" },
+  { cle: "malin", e: "😏", nom: "Le malin", dit: "Ta figurine fait le malin" },
+] as const;
+export type CleReactionRush = (typeof REACTIONS_RUSH)[number]["cle"];
+export const reactionRushValide = (x: unknown): CleReactionRush | null => (REACTIONS_RUSH.some((r) => r.cle === x) ? (x as CleReactionRush) : null);
+export const reactionRushDe = (cle: string) => REACTIONS_RUSH.find((r) => r.cle === cle) ?? null;
+
+/**
  * 🎲 Les univers de la scène (lot SC5, refaits en vraie mise en scène le 10 décembre 2026, lot SM1 : la maquette v3 validée,
  * https://claude.ai/artifact/UnzWfM4ahNrZtwm1YSgs5y). Chacun est dessiné par la page en trois plans (fond, figurine,
  * premier plan), avec sa lumière ; `surprises` : ses petites aventures (la scène de base est la n° 0). Chaque humeur a
@@ -207,6 +223,8 @@ export type SceneVue = {
   poses?: PosesVues;
   /** 💬 (lot FA2) les mots écrits dessous, du plus ancien au plus récent */
   mots?: MotVue[];
+  /** 🎬 (FJ1) ceux qui ont réagi avec leur figurine (leur rush, en boucle ; `debut`/`fin` : les secondes à garder) */
+  reactions?: ReactionRushVue[];
   /** 🌍 (lot FA3) partagée avec tout le monde ; `inconnu` : celle d'un inconnu (on n'y entre pas, on y écrit) */
   public?: true;
   inconnu?: true;
@@ -217,7 +235,7 @@ export type SceneVue = {
 /** 🌍 Les scènes d'inconnus, par jour (le propriétaire, le 10 décembre 2026 : dix). */
 export const SCENES_PUBLIQUES_MAX = 10;
 /** `connus` (lot SC4) : les clés de profil de ses amis des deux côtés (leurs vidéos ＋ Créer passent devant). */
-export type ScenesDuJour = { /** 🌍 (lot FA3) */ autres?: SceneVue[]; peutPublic?: true; connus?: string[]; /** 🧍 (lot SM2) ses poses faites, pour faire sa scène ; `posesAFaire` : il en manque */ mesPoses?: PosesVues; posesAFaire?: true; jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
+export type ScenesDuJour = { /** 🎬 (FJ1) ses rushes de réaction déjà tournés */ mesRushes?: CleReactionRush[]; /** 🌍 (lot FA3) */ autres?: SceneVue[]; peutPublic?: true; connus?: string[]; /** 🧍 (lot SM2) ses poses faites, pour faire sa scène ; `posesAFaire` : il en manque */ mesPoses?: PosesVues; posesAFaire?: true; jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
 
 /** Entrées du plus ancien au plus récent, une par personne (la dernière gagne). */
 export function entreesRangees<T extends { de: { cle: string }; le: string }>(l: readonly T[]): T[] {
@@ -348,6 +366,7 @@ export function motSceneLu(x: unknown): string {
   return t.slice(0, MOT_SCENE_MAX);
 }
 export type MotVue = { de: QuiScene; texte: string; le: string; moi?: true };
+export type ReactionRushVue = { de: QuiScene; rush: CleReactionRush; video: string; debut?: number; fin?: number; le: string; moi?: true };
 export const notifMot = (prenom: string) => ({ titre: `💬 ${prenom} a écrit un mot sur ta scène`, corps: "Touche pour le lire." });
 
 export const notifEntree = (prenom: string, gesteEmoji: string) => ({
