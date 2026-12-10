@@ -48,6 +48,8 @@ export type MonDoubleVue = {
   ornements?: Ornements;
   /** 🎙️ son bonjour, avec sa voix (lot 4) */
   bonjour?: BonjourVu;
+  /** 🎬 (MS2) sa figurine vivante : sa vidéo de bonjour en boucle (muette ; rien : pas encore tournée) */
+  vivant?: string;
   /** 🗣️ sa tête « bouche ouverte » (découpée comme les autres) : la vidéo de sa réaction la fait parler (« 🎙 Dis-le ») */
   parle?: string;
 };

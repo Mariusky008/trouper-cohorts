@@ -9,11 +9,11 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { cleProfil } from "./autour-serveur";
 import { SEAU_FIGURINES, deposer, ecrireJson, lireJson, telecharger } from "./ma-figurine-serveur";
 import { hDeCle, sonDe } from "./talkie-serveur";
-import { BONJOUR, adresseBonjour, type BonjourVu } from "./bonjour";
+import { BONJOUR, adresseBonjour, phraseDuBonjour, type BonjourVu } from "./bonjour";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
-type Fiche = { chemin?: string; type?: string; duree?: number; le?: number };
+type Fiche = { chemin?: string; type?: string; duree?: number; le?: number; phrase?: string };
 
 export const cheminBonjour = (h: string) => `${h}/bonjour.json`;
 
@@ -25,11 +25,13 @@ async function fiche(supabase: Supabase, h: string): Promise<Fiche | null> {
 /** Son bonjour, pour ceux qui touchent sa figurine (rien : il n'en a pas). */
 export async function bonjourDe(supabase: Supabase, h: string): Promise<BonjourVu | null> {
   const f = await fiche(supabase, h);
-  return f ? { src: adresseBonjour(cleProfil(h), Number(f.le) || 0), duree: Number(f.duree) } : null;
+  if (!f) return null;
+  const phrase = phraseDuBonjour(f.phrase);
+  return { src: adresseBonjour(cleProfil(h), Number(f.le) || 0), duree: Number(f.duree), ...(phrase ? { phrase } : {}) };
 }
 
-/** Garder son bonjour (sa voix, au micro). Un son illisible, trop court ou trop long : refusé. */
-export async function garderBonjour(supabase: Supabase, h: string, son: unknown, duree: unknown): Promise<{ ok?: true; error?: string }> {
+/** Garder son bonjour (sa voix, au micro ; `phrase` : celle lue au prompteur, MS2). Un son illisible, trop court ou trop long : refusé. */
+export async function garderBonjour(supabase: Supabase, h: string, son: unknown, duree: unknown, phrase?: unknown): Promise<{ ok?: true; error?: string }> {
   const v = sonDe(son);
   const d = Number(duree);
   if (!v || !Number.isFinite(d) || d < BONJOUR.min || d > BONJOUR.max + 1.5) return { error: "Ton bonjour n’a pas pu se garder : refais-le (quelques secondes)." };
@@ -37,7 +39,7 @@ export async function garderBonjour(supabase: Supabase, h: string, son: unknown,
   const le = Date.now();
   const chemin = `${h}/bonjour/${le}.${v.ext}`;
   if (!(await deposer(supabase, chemin, v.octets, v.type))) return { error: "Ça n’a pas marché. Réessaie." };
-  if (!(await ecrireJson(supabase, cheminBonjour(h), { chemin, type: v.type, duree: Math.round(Math.min(BONJOUR.max, d) * 100) / 100, le }))) return { error: "Ça n’a pas marché. Réessaie." };
+  if (!(await ecrireJson(supabase, cheminBonjour(h), { chemin, type: v.type, duree: Math.round(Math.min(BONJOUR.max, d) * 100) / 100, le, ...(phraseDuBonjour(phrase) ? { phrase: phraseDuBonjour(phrase) } : {}) }))) return { error: "Ça n’a pas marché. Réessaie." };
   if (avant?.chemin && avant.chemin !== chemin) await supabase.storage.from(SEAU_FIGURINES).remove([s(avant.chemin)]).catch(() => undefined);
   return { ok: true };
 }

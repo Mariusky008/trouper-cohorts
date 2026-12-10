@@ -17,8 +17,20 @@ export const BONJOUR = {
   min: 0.7,
 } as const;
 
-/** Son bonjour, tel que les autres l'entendent : l'adresse du son (sans jamais son compte) et sa durée. */
-export type BonjourVu = { src: string; duree: number };
+/**
+ * Son bonjour, tel que les autres l'entendent : l'adresse du son (sans jamais son compte), sa durée, et la phrase qu'il a
+ * lue au prompteur (MS2, `docs/univers/mini-serie.md` : elle s'écrit en sous-titre sous sa figurine vivante).
+ */
+export type BonjourVu = { src: string; duree: number; phrase?: string };
+
+/** 🎬 (MS2) La phrase du bonjour : au plus 60 signes, ses idées toutes prêtes (celles de la maquette v3.1 validée). */
+export const PHRASE_BONJOUR_MAX = 60;
+export const PHRASES_A_DIRE = ["Salut ! Bienvenue chez moi.", "Hey ! Entre, fais comme chez toi.", "Coucou, c’est moi ! Installe-toi."] as const;
+/** La durée qu'on se donne pour la dire (le karaoké du prompteur avance à ce rythme). */
+export const DUREE_A_DIRE = 3.5;
+/** La phrase, nettoyée (rien : pas de phrase). */
+export const phraseDuBonjour = (v: unknown) =>
+  (v == null ? "" : String(v)).replace(/\s+/g, " ").trim().slice(0, PHRASE_BONJOUR_MAX);
 
 /** L'adresse du son de son bonjour (sa clé de profil ; `v` : quand il l'a enregistré, pour ne pas réentendre l'ancien). */
 export const adresseBonjour = (cle: string, le: number) => `/api/direct/bonjour/${cle}?v=${Math.round(le)}`;
@@ -42,4 +54,12 @@ export const PHRASES_BONJOUR = {
   rate: "Ton bonjour n’est pas parti : réessaie.",
   entendre: (prenom: string) => `🔊 Le bonjour de ${prenom}`,
   dit: "👋",
+  // 🎬 (MS2) sa figurine vivante : sa vidéo de bonjour en boucle, à qui il donne sa voix
+  vivanteTitre: "🎬 Ta figurine est vivante",
+  vivanteChapo: "Donne-lui ta voix : lis ta phrase au micro. Elle s’écrit sous ta figurine quand on l’entend.",
+  muette: "🔇 Il lui manque ta voix",
+  aDire: "À dire avec ta voix",
+  ton: "Souriant, comme si tu ouvrais ta porte. 3 à 4 secondes.",
+  laMienne: "✏️ La mienne",
+  maPhrase: "Ta phrase",
 } as const;

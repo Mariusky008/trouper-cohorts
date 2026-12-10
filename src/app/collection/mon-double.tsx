@@ -27,6 +27,7 @@ import { PHRASES_ORNEMENTS, SERIE_AUREOLE, SERIE_MIN, aDesOrnements } from "@/li
 import { themeDe } from "@/lib/direct/decouvrir";
 import { ImageDuDouble } from "./image-du-double";
 import { MonBonjour } from "./bonjour";
+import { PHRASES_BONJOUR } from "@/lib/direct/bonjour";
 
 const ROUTE = "/api/direct/mon-double";
 type Reponse = { double?: MonDoubleVue; vivante?: FigurineVivante | null; error?: string };
@@ -86,6 +87,8 @@ export function MonDouble({ onFermer, onChange, retour = PHRASES_DOUBLE.retour }
   const [miroir, setMiroir] = useState(false);
   const [change, setChange] = useState(false);
   const [image, setImage] = useState(false);
+  // 🎬 (MS2) le sous-titre de son bonjour, sous sa figurine vivante, le temps qu'on l'entend (`n` : rejoue la vidéo du début)
+  const [sousTitre, setSousTitre] = useState<{ texte: string; duree: number; n: number } | null>(null);
   const { etat: camEtat, tete: camTete, video: camVideo } = useMaTete(miroir && onglet === "miroir");
 
   useEffect(() => {
@@ -107,6 +110,11 @@ export function MonDouble({ onFermer, onChange, retour = PHRASES_DOUBLE.retour }
     const t = window.setTimeout(() => setDit(""), 2600);
     return () => window.clearTimeout(t);
   }, [dit]);
+  useEffect(() => {
+    if (!sousTitre) return;
+    const t = window.setTimeout(() => setSousTitre(null), (sousTitre.duree + 0.8) * 1000);
+    return () => window.clearTimeout(t);
+  }, [sousTitre]);
   useEffect(() => {
     if (!reaction) return;
     const t = window.setTimeout(() => setReaction(null), 2000);
@@ -136,6 +144,8 @@ export function MonDouble({ onFermer, onChange, retour = PHRASES_DOUBLE.retour }
   const teteScene = reaction ? (TETE_DE_REACTION[reaction.r] ?? teteDuJour) : teteDuJour;
   const infos = expressionDe(enDirect ? camTete.e : teteScene);
   const pancarte = d?.pancarte ?? "";
+  // 🎬 (MS2) dans l'onglet « Bonjour », sa figurine vivante (sa vidéo de bonjour en boucle) prend toute la scène
+  const vivant = !enDirect && onglet === "bonjour" ? d?.vivant : undefined;
 
   return (
     <div className="md" role="dialog" aria-modal="true" aria-label={PHRASES_DOUBLE.titre} data-mon-double>
@@ -149,28 +159,41 @@ export function MonDouble({ onFermer, onChange, retour = PHRASES_DOUBLE.retour }
         </span>
       </header>
 
-      <div className="md-scene">
+      <div className={`md-scene${vivant ? " md-vivante" : ""}`}>
+        {vivant && (
+          <>
+            <video key={sousTitre?.n ?? 0} className="md-video" src={vivant} autoPlay muted loop playsInline aria-hidden="true" data-figurine-vivante />
+            {!d?.bonjour && !sousTitre && <span className="md-muette">{PHRASES_BONJOUR.muette}</span>}
+            {sousTitre?.texte && (
+              <p className="md-soustitre" data-sous-titre>
+                {sousTitre.texte}
+              </p>
+            )}
+          </>
+        )}
         {dit && (
           <p className="md-dit" role="status" data-dit>
             {dit}
           </p>
         )}
-        {d && (
+        {d && !vivant && (
           <span className="md-etiquette" data-etiquette>
             {enDirect ? `${infos?.e ?? "🙂"} en direct` : infos ? `${infos.e} ${infos.nom.toLowerCase()}` : "🙂 sa tête habituelle"}
           </span>
         )}
-        <span className="md-halo" aria-hidden="true" />
+        {!vivant && <span className="md-halo" aria-hidden="true" />}
         {reaction && (
           <i key={reaction.n} className="md-pop" aria-hidden="true" data-pop={reaction.r}>
             {REACTIONS_A_ESSAYER.find((x) => x.cle === reaction.r)?.e}
           </i>
         )}
-        <span className={`md-pose${reaction ? ` r-${reaction.r}` : ""}`} key={reaction?.n ?? 0}>
-          {pancarte && <Pancarte texte={pancarte} taille={17} bas={d?.corps ? `${Math.round((1 - d.corps.boite[1]) * 230) + 4}px` : "222px"} />}
-          {enDirect && vivante ? <FigurineVivanteVue v={vivante} hauteur={230} e={camTete.e} roulis={camTete.roulis} lacet={camTete.lacet} /> : d ? <FigurineDuDouble d={d} e={teteScene} hauteur={230} /> : null}
-        </span>
-        {d && (d.corps || d.image) && (
+        {!vivant && (
+          <span className={`md-pose${reaction ? ` r-${reaction.r}` : ""}`} key={reaction?.n ?? 0}>
+            {pancarte && <Pancarte texte={pancarte} taille={17} bas={d?.corps ? `${Math.round((1 - d.corps.boite[1]) * 230) + 4}px` : "222px"} />}
+            {enDirect && vivante ? <FigurineVivanteVue v={vivante} hauteur={230} e={camTete.e} roulis={camTete.roulis} lacet={camTete.lacet} /> : d ? <FigurineDuDouble d={d} e={teteScene} hauteur={230} /> : null}
+          </span>
+        )}
+        {d && !vivant && (d.corps || d.image) && (
           <button type="button" className="md-image" onClick={() => setImage(true)} data-image-du-double>
             {PHRASES_IMAGE_DOUBLE.bouton}
           </button>
@@ -340,7 +363,7 @@ export function MonDouble({ onFermer, onChange, retour = PHRASES_DOUBLE.retour }
             </div>
           </section>
         ) : onglet === "bonjour" ? (
-          <MonBonjour bonjour={d.bonjour} envoyer={envoyer} />
+          <MonBonjour bonjour={d.bonjour} vivant={Boolean(d.vivant)} envoyer={envoyer} onEcoute={(texte, duree) => setSousTitre((x) => ({ texte, duree, n: (x?.n ?? 0) + 1 }))} />
         ) : (
           <section data-panneau="mois">
             <h2>{PHRASES_DOUBLE.moisTitre}</h2>
@@ -388,6 +411,11 @@ const STYLES_MON_DOUBLE = `
 @keyframes md-brille{0%,100%{opacity:.55;transform:translateX(-50%) scale(.94)}50%{opacity:1;transform:translateX(-50%) scale(1.04)}}
 .md-pose{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);transform-origin:50% 100%}
 .md-fig{position:relative;display:block}
+.md-scene.md-vivante{height:min(380px,46svh);background:#120d0b}
+.md-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%}
+.md-muette{position:absolute;left:12px;top:12px;z-index:3;padding:5px 10px;border-radius:999px;background:rgba(0,0,0,.55);font:700 12.5px system-ui,sans-serif}
+.md-soustitre{position:absolute;left:50%;bottom:14px;z-index:3;transform:translateX(-50%);width:max-content;max-width:88%;margin:0;padding:6px 12px;border-radius:10px;background:rgba(0,0,0,.62);text-align:center;font:800 17px/1.25 var(--font-clikme),Poppins,system-ui,sans-serif;color:#fff;animation:md-st .25s ease-out both}
+@keyframes md-st{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
 .md-fig img{position:absolute;left:0;top:0;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
 .md-fig>img:first-child{filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
 .md-fig img.md-tete{opacity:0}
