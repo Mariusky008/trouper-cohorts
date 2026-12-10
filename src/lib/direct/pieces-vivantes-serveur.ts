@@ -400,8 +400,8 @@ async function commanderLaVideo(p: Piece, vue: Buffer): Promise<{ id: string; br
  * Le moteur : `GEMINI_VIDEO_MODEL`, sinon ceux du compte (`/v1beta/models`, « omni »), le plus récent d'abord, le
  * définitif avant l'aperçu. `VIDEO_MOTEUR=openai` revient à OpenAI (si un jour il rouvre).
  */
-const cleGoogle = () => s(process.env.GEMINI_VIDEO_API_KEY) || s(process.env.FIGURINE_GEMINI_API_KEY) || s(process.env.GEMINI_API_KEY) || s(process.env.GOOGLE_API_KEY);
-const baseGoogle = () => s(process.env.GEMINI_VIDEO_BASE_URL) || s(process.env.GEMINI_BASE_URL) || "https://generativelanguage.googleapis.com";
+export const cleGoogle = () => s(process.env.GEMINI_VIDEO_API_KEY) || s(process.env.FIGURINE_GEMINI_API_KEY) || s(process.env.GEMINI_API_KEY) || s(process.env.GOOGLE_API_KEY);
+export const baseGoogle = () => s(process.env.GEMINI_VIDEO_BASE_URL) || s(process.env.GEMINI_BASE_URL) || "https://generativelanguage.googleapis.com";
 export const moteurVideo = (): "google" | "openai" => {
   const m = s(process.env.VIDEO_MOTEUR).toLowerCase();
   if (m === "openai") return "openai";
@@ -430,15 +430,20 @@ export async function modelesOmni(): Promise<string[]> {
 }
 const commanderChezGoogle = async (p: Piece, vue: Buffer) => commanderUneVideoGoogle(consigneVivante(p), await pourLaVideo(vue));
 /** 🎥 Une vidéo commandée chez Google (Omni Flash) : sa consigne, et l'image de départ (déjà à 720 × 1280). Aussi pour son univers. */
-export async function commanderUneVideoGoogle(consigne: string, image: Buffer): Promise<{ id: string; modele: string } | { erreur: string }> {
+export async function commanderUneVideoGoogle(
+  consigne: string,
+  image: Buffer,
+  /** (🎬 les rushes de la mini-série : 360p, 3 s, sans revenir à l'image de départ ; par défaut une boucle en 720p) */
+  o: { resolution?: "360p" | "720p"; secondes?: number; boucle?: boolean } = {},
+): Promise<{ id: string; modele: string } | { erreur: string }> {
   if (!cleGoogle()) return { erreur: "Le moteur vidéo de Google n’est pas branché ici (GEMINI_VIDEO_API_KEY)." };
-  const texte = `<FIRST_FRAME>@Image1 <LAST_FRAME>@Image1\n${consigne}`;
+  const texte = `${o.boucle === false ? "<FIRST_FRAME>@Image1" : "<FIRST_FRAME>@Image1 <LAST_FRAME>@Image1"}\n${consigne}`;
   const input = [
     { type: "text", text: texte },
     { type: "image", data: image.toString("base64"), mime_type: "image/png" },
   ];
-  const format = { type: "video", aspect_ratio: "9:16", resolution: "720p" };
-  const duree = `${secondesVideo()}s`;
+  const format = { type: "video", aspect_ratio: "9:16", resolution: o.resolution ?? "720p" };
+  const duree = `${o.secondes ?? secondesVideo()}s`;
   // (refusée pour sa forme : la suivante — sans durée imposée, puis sans arrière-plan : la réponse attend la vidéo)
   const formes = [
     { input, response_format: { ...format, duration: duree }, background: true },
