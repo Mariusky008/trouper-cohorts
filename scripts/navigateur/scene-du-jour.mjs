@@ -223,8 +223,11 @@ ok(texteCarte.includes("Fais-moi rire") && (await carte.locator('.scd-scene[data
 if (!SOIR) {
   ok(texteCarte.includes("Entre dans sa scène avant 21 h pour être dans son clip"), "l'annonce du clip de 21 h");
   // (🗞️ le fil, 10/12 : les huit gestes sont tout de suite sous sa scène, et son rond est rose en haut)
-  ok((await p.locator(`#o-figurines [data-rond="${ZOE.cle}"].neuf`).count()) === 1, "en haut du fil : le rond de Zoé, rose (sa figurine n'y est pas encore)");
-  ok((await carte.locator(".scd-gestes button").count()) === 8, "les huit gestes, tout de suite sous sa scène");
+  // (Sam est déjà dans sa scène, en vidéo : son rond n'est plus rose, et « ↻ Changer mon geste » rouvre les huit gestes)
+  ok((await p.locator(`#o-figurines [data-rond="${ZOE.cle}"]`).count()) === 1 && (await p.locator(`#o-figurines [data-rond="${ZOE.cle}"].neuf`).count()) === 0, "en haut du fil : le rond de Zoé, sans rose (sa figurine y est déjà, en vidéo)");
+  ok((await carte.locator(".scd-gestes").count()) === 0 && (await carte.locator(".scd-ok").count()) === 1, "déjà dedans : « ✓ Tu es dans la scène de Zoé », sans les gestes");
+  await carte.locator(".scd-changer").click();
+  ok((await carte.locator(".scd-gestes button").count()) === 8, "« ↻ Changer mon geste » : les huit gestes");
   ok((await carte.locator("[data-entrer-video]").getAttribute("href")) === `/collection/creer-video?scene=${ZOE.cle}`, "« 🎥 Ou entre en vidéo (15 s) » ouvre ＋ Créer pour sa scène (lot SC5b)");
   await carte.locator('.scd-gestes button:has-text("Câlin")').click();
   await carte.locator(".scd-ok").waitFor({ timeout: 10000 }).catch(() => null);

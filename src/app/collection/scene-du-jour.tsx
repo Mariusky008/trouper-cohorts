@@ -359,6 +359,7 @@ function PostVideo({ v, onVoir }: { v: VideoFigurine; onVoir: (id?: string) => v
 
 function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis = false }: { v: SceneVue; soir: boolean; onChange: (v: SceneVue) => void; onModifier?: (etape: "humeur" | "scene") => void; envoyee?: boolean; sansAmis?: boolean }) {
   const [tour, setTour] = useState(0);
+  const [changer, setChanger] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
   const [juste, setJuste] = useState(false);
@@ -371,6 +372,7 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
     const j = await poster<{ scene?: SceneVue }>({ action: "entrer", cle: v.de.cle, geste: g });
     setEnvoi(false);
     if (!j.scene) return setErreur(j.error || "Ce n’est pas parti. Réessaie.");
+    setChanger(false);
     setJuste(true);
     onChange(j.scene);
     setTour((t) => t + 1);
@@ -430,11 +432,20 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
           </button>
         </div>
       )}
-      {!v.moi && (juste || dedans) && <p className="scd-ok">✓ {PHRASES_SCENE.entre(v.de.prenom)}</p>}
+      {!v.moi && (juste || dedans) && !changer && (
+        <p className="scd-ok">
+          ✓ {PHRASES_SCENE.entre(v.de.prenom)}
+          {!soir && (
+            <button type="button" className="scd-lien scd-changer" onClick={() => setChanger(true)}>
+              {PHRASES_SCENE.rentrer}
+            </button>
+          )}
+        </p>
+      )}
       {/* (les huit gestes, tout de suite sous la scène : un toucher, et sa figurine entre) */}
       {!v.moi && !soir && (
         <>
-          {!(juste || dedans) && (
+          {(!(juste || dedans) || changer) && (
             <div className="scd-gestes scd-gestes-fil">
               <p>{PHRASES_SCENE.toucheFil}</p>
               <div>
@@ -1270,5 +1281,6 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 .scd-sep{display:flex;flex-direction:column;padding:8px 2px 0}
 .scd-sep b{font-size:16px;font-weight:900;color:#F2C46B}
 .scd-sep small{font-size:12.5px;opacity:.7}
+.scd-changer{display:block;margin-top:4px;font-size:13px}
 @media (prefers-reduced-motion:reduce){.scd-scene *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
 `;
