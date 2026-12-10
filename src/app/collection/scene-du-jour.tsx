@@ -289,7 +289,7 @@ function MotsDeLaScene({ v, onChange }: { v: SceneVue; onChange: (v: SceneVue) =
         <button type="button" onClick={() => champ.current?.focus()} data-un-mot>
           💬 {mots.length ? `${mots.length} mot${mots.length > 1 ? "s" : ""}` : "Un mot"}
         </button>
-        {!v.moi && (
+        {!v.moi && !v.inconnu && (
           <a href={adresseStudioScene(v.de.cle)} data-repondre-scene>
             🎥 Répondre en vidéo
           </a>
@@ -462,6 +462,7 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
         <span className="scd-qui">
           <b>{v.moi ? PHRASES_SCENE.maScene : v.de.prenom}</b>
           <small>
+            {v.public ? "🌍 " : ""}
             {v.moi ? "" : "sa scène du jour · "}
             {emojiHumeur(v.humeur)} {nomHumeur(v.humeur)} · {nomDecor(v.decor || "piece")}
             {surprise ? ` · ${surprise}` : ""} · {heure(v.le)}
@@ -500,8 +501,8 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
           )}
         </p>
       )}
-      {/* (les huit gestes, tout de suite sous la scène : un toucher, et sa figurine entre) */}
-      {!v.moi && !soir && (
+      {/* (les huit gestes, tout de suite sous la scène : un toucher, et sa figurine entre ; pas chez un inconnu) */}
+      {!v.moi && !v.inconnu && !soir && (
         <>
           {(!(juste || dedans) || changer) && (
             <div className="scd-gestes scd-gestes-fil">
@@ -538,7 +539,7 @@ const TUILES: { k: Sentiment; d: string; c: string }[] = [
   { k: "tristesse", d: "Besoin de douceur", c: "linear-gradient(135deg,#3a6ea8,#6fa3d8)" },
   { k: "colere", d: "Faut que ça sorte", c: "linear-gradient(135deg,#b3264f,#ff5a3d)" },
 ];
-type Qui = "amis" | "un" | "wa";
+type Qui = "amis" | "un" | "wa" | "tous";
 
 /** 🔗 Le lien de sa scène, pour quelqu'un sans ClikMe : la feuille de partage du téléphone, sinon WhatsApp. */
 async function envoyerLeLien(prenom: string): Promise<string> {
@@ -564,7 +565,7 @@ async function envoyerLeLien(prenom: string): Promise<string> {
  * 3. « Ta touche » (si on veut), dans une feuille ; 4. « Qui veux-tu faire entrer dans ta scène ? » et « PARTAGER MA
  * SCÈNE ». Rien ne part avant ce dernier toucher. `existante` : sa scène du jour, qu'il modifie.
  */
-function FaireMaScene({ depart, existante, etapeDepart, poses, onFini, onAnnuler }: { depart: Sentiment | null; existante: SceneVue | null; etapeDepart: "humeur" | "scene"; poses?: PosesVues; onFini: (v: SceneVue | null) => void; onAnnuler?: () => void }) {
+function FaireMaScene({ depart, existante, etapeDepart, poses, peutPublic = false, onFini, onAnnuler }: { depart: Sentiment | null; existante: SceneVue | null; etapeDepart: "humeur" | "scene"; poses?: PosesVues; peutPublic?: boolean; onFini: (v: SceneVue | null) => void; onAnnuler?: () => void }) {
   const [etape, setEtape] = useState<"humeur" | "scene" | "partage">(depart || etapeDepart === "scene" ? "scene" : "humeur");
   const [humeur, setHumeur] = useState<Sentiment>(depart ?? ((existante?.humeur as Sentiment) || "joie"));
   const [h, setH] = useState<Habits>(() => ({
@@ -574,7 +575,7 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, onFini, onAnnuler
     effet: existante?.effet ?? "",
     envie: existante?.envie ?? "",
   }));
-  const [qui, setQui] = useState<Qui>(existante?.seulement?.length ? "un" : "amis");
+  const [qui, setQui] = useState<Qui>(existante?.seulement?.length ? "un" : existante?.public && peutPublic ? "tous" : "amis");
   const [choisis, setChoisis] = useState<Set<string>>(() => new Set((existante?.seulement ?? []).map((q) => q.cle)));
   const [amis, setAmis] = useState<QuiScene[] | null>(null);
   const [tour, setTour] = useState(0);
@@ -641,7 +642,7 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, onFini, onAnnuler
 
   /** Sa scène part (ou change), toute habillée, en une fois. */
   async function poserLaScene(pour: "amis" | string[]): Promise<SceneVue | null | false> {
-    const habits = { decor: h.decor, surprise: h.surprise, phrase: h.phrase, effet: h.effet || null, envie: h.envie || null, pour };
+    const habits = { decor: h.decor, surprise: h.surprise, phrase: h.phrase, effet: h.effet || null, envie: h.envie || null, pour, public: qui === "tous" };
     if (existante && existante.humeur === humeur) {
       const j = await poster<{ scene?: SceneVue }>({ action: "habiller", habits });
       if (!j.scene) {
@@ -782,6 +783,15 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, onFini, onAnnuler
             ) : (
               <p className="scd-aide">{PHRASES_SCENE.aucunAmi}</p>
             ))}
+          {peutPublic && (
+            <button type="button" className={`scd-choix${qui === "tous" ? " pris" : ""}`} onClick={() => setQui("tous")} data-qui="tous">
+              <i>🌍</i>
+              <span>
+                <b>Tout le monde</b>
+                <small>Tes amis, et « D’autres figurines »</small>
+              </span>
+            </button>
+          )}
           <button type="button" className={`scd-choix${qui === "wa" ? " pris" : ""}`} onClick={() => setQui("wa")} data-qui="wa">
             <i>🔗</i>
             <span>
@@ -797,7 +807,9 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, onFini, onAnnuler
         <p className="scp-prive">
           {qui === "un"
             ? "🔒 Seules les personnes choisies la voient : « Rien que pour toi »."
-            : qui === "wa"
+            : qui === "tous"
+              ? "🌍 Les figurines de plus de 18 ans la voient aussi, et peuvent y écrire un mot. Seuls tes amis y entrent d’un geste."
+              : qui === "wa"
               ? "🔒 Le lien ne marche qu’aujourd’hui. Ton visage n’apparaît pas. Tes amis la voient aussi."
               : "🔒 Seuls tes amis la voient. Ils y entrent d’un geste jusqu’à 21 h."}
         </p>
@@ -1008,7 +1020,7 @@ function ClipDuSoir({ v }: { v: SceneVue }) {
 /** Les publications d'inconnus, par jour (le propriétaire, le 10 décembre 2026 : dix). */
 const AUTRES_PAR_JOUR = 10;
 
-function VideosDesFigurines({ connus, onVoir }: { connus: string[]; onVoir: (id?: string) => void }) {
+function VideosDesFigurines({ connus, onVoir, scenes = [], carte }: { connus: string[]; onVoir: (id?: string) => void; scenes?: SceneVue[]; carte: (v: SceneVue) => React.ReactNode }) {
   const visible = useContext(OngletVisible);
   const [videos, setVideos] = useState<VideoFigurine[] | null>(null);
   const lues = useRef(false);
@@ -1042,13 +1054,14 @@ function VideosDesFigurines({ connus, onVoir }: { connus: string[]; onVoir: (id?
       {amis.map((v) => (
         <PostVideo key={v.id} v={v} onVoir={onVoir} />
       ))}
-      {autres.length > 0 && (
+      {(autres.length > 0 || scenes.length > 0) && (
         <div className="scd-sep" data-autres-figurines>
           <b>{PHRASES_SCENE.autresFigurines}</b>
           <small>{PHRASES_SCENE.autresFigurinesSous}</small>
         </div>
       )}
-      {autres.slice(0, AUTRES_PAR_JOUR).map((v) => (
+      {scenes.slice(0, AUTRES_PAR_JOUR).map(carte)}
+      {autres.slice(0, Math.max(0, AUTRES_PAR_JOUR - scenes.length)).map((v) => (
         <PostVideo key={v.id} v={v} onVoir={onVoir} />
       ))}
     </>
@@ -1144,6 +1157,7 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
           existante={mienne}
           etapeDepart={faire?.etape ?? "humeur"}
           poses={etat.mesPoses}
+          peutPublic={Boolean(etat.peutPublic)}
           onFini={(v) => {
             setFaire(null);
             setJuste(true);
@@ -1156,7 +1170,7 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
       {!(!etat.soir && (faire || !mienne)) && mienne && <CarteScene v={mienne} soir={etat.soir} onChange={remplacer} onModifier={(e) => setFaire({ depart: null, etape: e })} envoyee={juste} sansAmis={!(etat.connus ?? []).length} />}
       {deja.map(carteAmi)}
       {!etat.amis.length && <p className="scd-aide">{PHRASES_SCENE.amisVides}</p>}
-      <VideosDesFigurines connus={etat.connus ?? []} onVoir={onVideos} />
+      <VideosDesFigurines connus={etat.connus ?? []} onVoir={onVideos} scenes={etat.autres} carte={(v) => <CarteScene key={`inconnu-${v.de.cle}`} v={v} soir={etat.soir} onChange={(x) => setEtat((e) => (e ? { ...e, autres: (e.autres ?? []).map((y) => (y.de.cle === x.de.cle ? { ...x, inconnu: true } : y)) } : e))} />} />
     </div>
   );
 }

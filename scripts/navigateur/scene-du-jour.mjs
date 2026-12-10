@@ -142,6 +142,16 @@ ok(s1.amis?.length === 1 && s1.amis[0].prive === true && !s1.amis[0].seulement, 
 if (!SOIR) ok((await appel(LEA, "scene", { action: "entrer", cle: ZOE.cle, geste: "cafe" })).statut === 404, "Léa ne peut plus y entrer");
 ok((await appel(ZOE, "scene", { action: "pour", cles: "amis" })).scene?.prive === undefined && (await scenes(LEA)).amis?.length === 1, "« Tous mes amis » : Léa la revoit");
 
+// ═══ 🌍 « TOUT LE MONDE » (lot FA3) : entre majeurs seulement, dans « D'autres figurines » ═══
+ok((await appel(ZOE, "scene", { action: "habiller", habits: { public: true } })).scene?.public === true, "majeure : « 🌍 Tout le monde »");
+const vuNoe = await scenes(NOE);
+ok(vuNoe.peutPublic === true && vuNoe.autres?.length === 1 && vuNoe.autres[0].de.cle === ZOE.cle && vuNoe.autres[0].inconnu === true, "Noé (un inconnu majeur) la voit dans « D'autres figurines »");
+ok((await appel(NOE, "scene", { action: "mot", cle: ZOE.cle, texte: "Joli parc" })).statut === 200, "Noé peut y écrire un mot");
+if (!SOIR) ok([403, 404].includes((await appel(NOE, "scene", { action: "entrer", cle: ZOE.cle, geste: "cafe" })).statut), "… mais pas y entrer (seuls ses amis)");
+const vuTom = await scenes(TOM);
+ok(!vuTom.autres && !vuTom.peutPublic, "Tom (15-17 ans) ne voit pas d'inconnus, et ne peut pas publier pour tout le monde");
+ok((await appel(ZOE, "scene", { action: "habiller", habits: { public: false } })).scene?.public === undefined && !(await scenes(NOE)).autres, "« Tous mes amis » : elle quitte « D'autres figurines »");
+
 // ═══ 🎲 HABILLER SA SCÈNE, SI ON VEUT (lot SC5) ═══
 const dec = await appel(ZOE, "scene", { action: "decor", decor: "parc" });
 ok(dec.statut === 200 && dec.scene?.decor === "parc", "Zoé met sa scène « 🌳 Au parc »");
@@ -237,7 +247,7 @@ if (!SOIR) {
   // 💬 (lot FA2) un mot sous sa scène, aussitôt visible
   await carte.locator("[data-ecrire-mot]").fill("Trop beau ce parc");
   await carte.locator(".scd-ecrire button").click();
-  ok(await (async () => { for (let i = 0; i < 50; i++) { if ((await carte.locator(".scd-mot").innerText().catch(() => "")).includes("Trop beau ce parc")) return true; await pause(200); } return false; })(), "💬 un mot sous la scène de Zoé, aussitôt visible (« Toi Trop beau ce parc »)");
+  ok(await (async () => { for (let i = 0; i < 50; i++) { if ((await carte.locator(".scd-mot").last().innerText().catch(() => "")).includes("Trop beau ce parc")) return true; await pause(200); } return false; })(), "💬 un mot sous la scène de Zoé, aussitôt visible (« Toi Trop beau ce parc »)");
   ok((await carte.locator("[data-repondre-scene]").getAttribute("href")) === `/collection/creer-video?scene=${ZOE.cle}`, "🎥 Répondre en vidéo : ＋ Créer pour sa scène");
   ok((await appel(MAX, "scene", { action: "mot", cle: ZOE.cle, texte: "coucou" })).statut === 404, "Max (pas son ami) ne peut pas écrire sous sa scène");
   ok((await carte.locator('[data-video-scene]').count()) === 1 && (await carte.locator('[data-video-scene]').innerText()).includes("Ta vidéo"), "🎥 sa vidéo reste dans la scène, après le geste (lot SC5b)");
