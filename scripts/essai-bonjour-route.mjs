@@ -129,9 +129,16 @@ ok(posees.find((f) => f.prenom === "Léa")?.bonjour === src1, "Autour : sa figur
 // ═══ ELLE LE REFAIT ═══
 await pause(20);
 const VOIX2 = Buffer.concat([Buffer.from("1a45dfa3", "hex"), crypto.randomBytes(3000)]);
-const d2 = garder(await appel(LEA, "/api/direct/mon-double", { action: "bonjour", son: enData(VOIX2), duree: 1.8 }));
+ok(!d1.double?.vivant && !d1.double?.bonjour?.phrase, "🎬 (MS2) pas encore de figurine vivante, pas de phrase");
+// (🎬 MS2 : sa vidéo de bonjour est tournée — la fabrique des rushes l'a rangée — et elle lit une phrase au prompteur)
+await deposer(`${LEA.id}/serie/bonjour/video.mp4`, Buffer.from("00000018667479706d703432", "hex"), "video/mp4");
+const d2 = garder(await appel(LEA, "/api/direct/mon-double", { action: "bonjour", son: enData(VOIX2), duree: 1.8, phrase: "  Coucou, c’est moi !   Installe-toi.  " }));
 const src2 = d2.double?.bonjour?.src ?? "";
 ok(src2 && src2 !== src1 && d2.double.bonjour.duree === 1.8, "elle le refait : une nouvelle adresse");
+ok(d2.double.bonjour.phrase === "Coucou, c’est moi ! Installe-toi.", `🎬 … avec sa phrase, nettoyée (« ${d2.double.bonjour.phrase} »)`);
+ok(typeof d2.double.vivant === "string" && d2.double.vivant.length > 0, "🎬 … et sa figurine vivante (sa vidéo de bonjour)");
+ok(Boolean(garder(await appel(LEA, "/api/direct/mon-double")).double?.vivant), "🎬 … aussi à l'ouverture de « Mon double »");
+ok((await lire(`${LEA.id}/bonjour.json`))?.phrase === "Coucou, c’est moi ! Installe-toi.", "🎬 … rangée avec le son");
 ok((await son(SAM, src2)).octets.equals(VOIX2), "… on entend le nouveau");
 const ancien = await fetch(`${STOCK}/figurines-clients/${rangé?.chemin}`);
 ok(!ancien.ok, "… l'ancien son est effacé");

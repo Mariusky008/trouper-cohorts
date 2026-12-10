@@ -7,13 +7,15 @@
  *   · `jouerBonjour(src)` : le bonjour de quelqu'un, quand on touche sa figurine (le fil, un salon, Autour) — un seul à la
  *     fois (le suivant coupe le précédent). Il prévient la page (`clikme:bonjour`) : sa figurine dit « 👋 ».
  *   · `MonBonjour` : l'enregistrer dans « Mon double du jour » — « 🎙️ Enregistrer » (cinq secondes au plus, « ■ C'est
- *     dit » pour finir avant), l'écouter, le garder ou le refaire ; l'enlever.
+ *     dit » pour finir avant), l'écouter, le garder ou le refaire ; l'enlever. 🎬 (MS2, `docs/univers/mini-serie.md`) un
+ *     prompteur « À dire avec ta voix » : une des trois phrases ou la sienne, les mots s'allument pendant qu'il parle
+ *     (karaoké) ; la phrase est gardée avec le son, et s'écrit en sous-titre sous sa figurine vivante.
  *   · 🗣️ (25 novembre 2026, le propriétaire : « oui ») `useBoucheDuBonjour(src)` : pendant son bonjour, la bouche de sa
  *     figurine suit sa voix (sa tête « bouche ouverte », `lib/direct/bouche.ts`) — là où sa tête est posée à part.
  * Jamais de voix de synthèse : seulement la sienne, au micro.
  */
 import { useEffect, useRef, useState } from "react";
-import { BONJOUR, PHRASES_BONJOUR as P, type BonjourVu } from "@/lib/direct/bonjour";
+import { BONJOUR, DUREE_A_DIRE, PHRASE_BONJOUR_MAX, PHRASES_A_DIRE, PHRASES_BONJOUR as P, phraseDuBonjour, type BonjourVu } from "@/lib/direct/bonjour";
 import { boucheOuverte, enveloppeDuSon } from "@/lib/direct/bouche";
 
 let lecteur: HTMLAudioElement | null = null;
@@ -111,9 +113,43 @@ const enDataUrl = (b: Blob) =>
   });
 const secondes = (d: number) => `${d.toFixed(1).replace(".", ",")} s`;
 
-export function MonBonjour({ bonjour, envoyer }: { bonjour?: BonjourVu; envoyer: (corps: object, phrase: string) => Promise<boolean> }) {
+/** 🎬 Le prompteur : la phrase à dire, ses mots allumés jusqu'à `ecoule` secondes (rien : aucun allumé). */
+function Prompteur({ phrase, ecoule }: { phrase: string; ecoule: number | null }) {
+  const mots = phrase.split(" ");
+  const allumes = ecoule == null ? 0 : Math.min(mots.length, Math.floor((ecoule / DUREE_A_DIRE) * mots.length) + 1);
+  return (
+    <div className="mb-prompteur" data-prompteur>
+      <small>{P.aDire}</small>
+      <p>
+        {mots.map((m, i) => (
+          <span key={i} className={i < allumes ? "dit" : ""}>
+            {m}{" "}
+          </span>
+        ))}
+      </p>
+      <em>{P.ton}</em>
+    </div>
+  );
+}
+
+export function MonBonjour({
+  bonjour,
+  vivant,
+  envoyer,
+  onEcoute,
+}: {
+  bonjour?: BonjourVu;
+  /** 🎬 sa figurine est vivante (sa vidéo de bonjour est tournée) */
+  vivant?: boolean;
+  envoyer: (corps: object, phrase: string) => Promise<boolean>;
+  /** 🎬 il écoute un bonjour (le sien, ou celui qu'il vient de dire) : sa phrase et sa durée, pour le sous-titre */
+  onEcoute?: (phrase: string, duree: number) => void;
+}) {
   const [etat, setEtat] = useState<"rien" | "micro" | "envoi">("rien");
   const [reste, setReste] = useState<number>(BONJOUR.max);
+  const [ecoule, setEcoule] = useState<number | null>(null);
+  const [phrase, setPhrase] = useState<string>(bonjour?.phrase || PHRASES_A_DIRE[0]);
+  const [mienne, setMienne] = useState(Boolean(bonjour?.phrase && !(PHRASES_A_DIRE as readonly string[]).includes(bonjour.phrase)));
   const [pret, setPret] = useState<Pret | null>(null);
   const [message, setMessage] = useState("");
   const prise = useRef<Prise | null>(null);
@@ -150,6 +186,7 @@ export function MonBonjour({ bonjour, envoyer }: { bonjour?: BonjourVu; envoyer:
         const duree = Math.min(BONJOUR.max, (horloge() - p.t0) / 1000);
         prise.current = null;
         setEtat("rien");
+        setEcoule(null);
         if (duree < BONJOUR.min || !p.morceaux.length) return setMessage(P.court);
         const blob = new Blob(p.morceaux, { type: r.mimeType || "audio/webm" });
         setPret({ blob, url: URL.createObjectURL(blob), duree: Math.round(duree * 100) / 100 });
@@ -157,9 +194,14 @@ export function MonBonjour({ bonjour, envoyer }: { bonjour?: BonjourVu; envoyer:
       prise.current = p;
       r.start(250);
       setReste(BONJOUR.max);
+      setEcoule(0);
       setEtat("micro");
       p.fin = window.setTimeout(() => finir(), BONJOUR.max * 1000);
-      p.tic = window.setInterval(() => setReste(Math.max(0, Math.ceil(BONJOUR.max - (horloge() - p.t0) / 1000))), 200);
+      p.tic = window.setInterval(() => {
+        const t = (horloge() - p.t0) / 1000;
+        setReste(Math.max(0, Math.ceil(BONJOUR.max - t)));
+        setEcoule(t);
+      }, 150);
     } catch {
       setEtat("rien");
       setMessage(P.refus);
@@ -174,13 +216,15 @@ export function MonBonjour({ bonjour, envoyer }: { bonjour?: BonjourVu; envoyer:
     setEtat("envoi");
     try {
       const son = await enDataUrl(pret.blob);
-      if (await envoyer({ action: "bonjour", son, duree: pret.duree }, P.garde)) setPret(null);
+      if (await envoyer({ action: "bonjour", son, duree: pret.duree, phrase: phraseDuBonjour(phrase) }, P.garde)) setPret(null);
     } catch {
       setMessage(P.rate);
     }
     setEtat("rien");
   }
   const ecouter = (src: string) => {
+    if (src === pret?.url) onEcoute?.(phraseDuBonjour(phrase), pret.duree);
+    else if (bonjour && src === bonjour.src) onEcoute?.(bonjour.phrase ?? "", bonjour.duree);
     if (src === pret?.url) {
       if (!ecoute.current) ecoute.current = new Audio();
       ecoute.current.src = src;
@@ -190,8 +234,42 @@ export function MonBonjour({ bonjour, envoyer }: { bonjour?: BonjourVu; envoyer:
 
   return (
     <section data-panneau="bonjour">
-      <h2>{P.titre}</h2>
-      <p>{P.chapo}</p>
+      <h2>{vivant ? P.vivanteTitre : P.titre}</h2>
+      <p>{vivant ? P.vivanteChapo : P.chapo}</p>
+      {/* 🎬 le prompteur : ce qu'il va dire (avant), ses mots qui s'allument (pendant) */}
+      {(etat === "micro" || !pret) && <Prompteur phrase={phraseDuBonjour(phrase) || PHRASES_A_DIRE[0]} ecoule={etat === "micro" ? ecoule : null} />}
+      {etat === "rien" && !pret && (
+        <div className="mb-choix" role="group" aria-label={P.maPhrase}>
+          {PHRASES_A_DIRE.map((x) => (
+            <button
+              key={x}
+              type="button"
+              className={!mienne && phrase === x ? "on" : ""}
+              onClick={() => {
+                setMienne(false);
+                setPhrase(x);
+              }}
+              data-phrase-a-dire
+            >
+              {x}
+            </button>
+          ))}
+          <button type="button" className={mienne ? "on" : ""} onClick={() => setMienne(true)} data-phrase-mienne>
+            {P.laMienne}
+          </button>
+          {mienne && (
+            <input
+              type="text"
+              value={phrase}
+              maxLength={PHRASE_BONJOUR_MAX}
+              aria-label={P.maPhrase}
+              onChange={(e) => setPhrase(e.target.value)}
+              onFocus={(e) => (PHRASES_A_DIRE as readonly string[]).includes(phrase) && e.target.select()}
+              data-phrase-saisie
+            />
+          )}
+        </div>
+      )}
       {etat === "micro" ? (
         <div className="mb-micro" data-bonjour-micro>
           <i aria-hidden="true" />
@@ -254,5 +332,15 @@ const STYLES_BONJOUR = `
 .mb-micro b{flex:1;font-family:var(--font-clikme),Poppins,system-ui,sans-serif;font-weight:800;font-size:20px}
 @keyframes mb-bat{0%,100%{opacity:1}50%{opacity:.35}}
 .mb-enregistrer{display:block;width:100%;margin-top:12px}
+.mb-prompteur{margin:10px 0;padding:12px 14px;border-radius:18px;background:#1d1713;box-shadow:inset 0 0 0 1px rgba(255,181,71,.35)}
+.mb-prompteur small{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ffb547}
+.mb-prompteur p{margin:6px 0 4px;font-family:var(--font-clikme),Poppins,system-ui,sans-serif;font-weight:800;font-size:21px;line-height:1.25;color:rgba(255,255,255,.55)}
+.mb-prompteur p span{transition:color .15s}
+.mb-prompteur p span.dit{color:#fff}
+.mb-prompteur em{font-size:12.5px;opacity:.7}
+.mb-choix{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.mb-choix button{min-height:34px;padding:6px 11px;border-radius:999px;border:0;background:rgba(255,255,255,.1);color:inherit;font:600 13px/1.2 system-ui,sans-serif;cursor:pointer}
+.mb-choix button.on{background:#ffb547;color:#1a1208}
+.mb-choix input{flex:1 1 100%;min-height:40px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:inherit;font:600 15px system-ui,sans-serif}
 @media (prefers-reduced-motion: reduce){.mb-micro i{animation:none}}
 `;

@@ -78,7 +78,7 @@ boucle ; la vidéo est suivie quand le téléphone revient la demander.
 | Lot | Contenu |
 | --- | --- |
 | MS1 | La fabrique des rushes : image de base debout, 12 consignes, commande Omni en 360p (et 720p pour le bonjour), suivi à la lecture, rangement `<h>/serie/rushes/<n>.mp4`, page d'admin pour les voir. |
-| MS2 | Le bonjour vivant : la boucle sur le profil, le cadre « À dire avec ta voix », karaoké, réécouter / refaire, sous-titre. |
+| MS2 | Le bonjour vivant : la boucle sur le profil, le cadre « À dire avec ta voix », karaoké, réécouter / refaire, sous-titre. Livré (10/12) dans « Mon double du jour », onglet Bonjour : la vidéo `<h>/serie/bonjour/video.mp4` (muette, en boucle, `double.vivant`) prend la scène, l'image reste en secours ; trois phrases ou la sienne (60 signes), gardée dans `bonjour.json` (`phrase`) et écrite en sous-titre quand on l'écoute. Ce que les autres voient (fiche, salons) vient avec FJ1. |
 | MS3 | Lundi, la saison : l'intrigue tirée de la semaine de la bande, le casting, les répliques de la semaine (texte IA). |
 | MS4 | La réplique du jour : enregistrement 3 s avec le cadre, qui l'a déjà fait dans la bande. |
 | MS5 | Dimanche, l'épisode : le lecteur qui enchaîne rushes, voix, sous-titres, champ / contre-champ, écran partagé ; partager. |

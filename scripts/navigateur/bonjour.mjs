@@ -204,9 +204,14 @@ await md.locator('[data-onglet="bonjour"]').click();
 const panneau = md.locator('[data-panneau="bonjour"]');
 ok(/Mon bonjour/.test(await texte(panneau.locator("h2"))) && /Pas encore de bonjour/.test(await texte(panneau)), "« 🎙️ Mon bonjour » : pas encore de bonjour");
 ok((await texte(panneau.locator("[data-bonjour-enregistrer]"))) === "🎙️ Enregistrer mon bonjour", "« 🎙️ Enregistrer mon bonjour »");
+// 🎬 (MS2) le prompteur : ce qu'il va dire, une des trois phrases (ou la sienne)
+ok(/À dire avec ta voix/.test(await texte(panneau.locator("[data-prompteur]"))) && (await panneau.locator("[data-phrase-a-dire]").count()) === 3, "🎬 le prompteur « À dire avec ta voix », trois phrases au choix");
+await panneau.locator("[data-phrase-a-dire]").nth(1).click();
+ok(/Entre, fais comme chez toi/.test(await texte(panneau.locator("[data-prompteur] p"))), "🎬 … une autre phrase : le prompteur la montre");
 await panneau.locator("[data-bonjour-enregistrer]").click();
 ok(await attendre(async () => (await panneau.locator("[data-bonjour-micro]").count()) === 1), "le micro s'allume");
 ok(/^[1-5] s$/.test(await texte(panneau.locator("[data-bonjour-micro] b"))), `… les secondes qui restent (${await texte(panneau.locator("[data-bonjour-micro] b"))})`);
+ok(await attendre(async () => (await panneau.locator("[data-prompteur] span.dit").count()) >= 1), "🎬 … ses mots s'allument pendant qu'il parle (karaoké)");
 await lea.waitForTimeout(1600);
 await lea.screenshot({ path: `${D}/bonjour-1-micro.png` });
 await panneau.locator("[data-bonjour-fini]").click();

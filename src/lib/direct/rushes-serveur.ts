@@ -95,6 +95,18 @@ async function imageDeBase(ref: Buffer, consigne: string): Promise<Buffer | { er
   return sharp(Buffer.from(d, "base64")).resize(720, 1280, { fit: "cover" }).png().toBuffer();
 }
 
+/**
+ * 🎬 (MS2) Sa figurine vivante : l'adresse (signée, un jour) de sa vidéo de bonjour en boucle, si elle est tournée (rien :
+ * pas encore — sa figurine reste en image). Seulement pour lui (« Mon double du jour ») : les autres la verront avec FJ1.
+ */
+export async function videoDuBonjour(supabase: Supabase, h: string): Promise<string | null> {
+  const noms = await depotDans(supabase, `${dossier(h)}/${BONJOUR.cle}`)
+    .lister()
+    .catch(() => [] as string[]);
+  if (!noms.includes("video.mp4")) return null;
+  return (await signer(supabase, `${dossier(h)}/${BONJOUR.cle}/video.mp4`, 86_400).catch(() => "")) || null;
+}
+
 export type EtatRush = { cle: string; nom: string; video?: string; enCours?: { depuis: string; progres?: number }; erreur?: string; arrete?: boolean };
 export type EtatRushes = { bases: Partial<Record<BaseRush, string>>; rushes: EtatRush[]; faits: number; total: number; sansFigurine?: boolean };
 
