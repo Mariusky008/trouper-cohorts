@@ -55,6 +55,7 @@ import {
   type CoteDuel,
   type PassageDuel,
   type SalleDuel,
+  type RushesDuel,
   type SpectateurDuel,
   MENTIONS_DUEL,
   bascule,
@@ -73,6 +74,7 @@ import { PHRASES_DUEL_DISTANCE, QUESTION_DUEL, dureeReponseMs, texteDeQuestion }
 import { figurineVivante } from "./expressions-figurine-serveur";
 import { noterTraversee } from "./portrait-traces-serveur";
 import type { FigurineVivante } from "./expressions-figurine";
+import { rushVu } from "./rushes-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Qui = { q: string; h: string; prenom: string; figurine: string | null };
@@ -412,8 +414,27 @@ export async function salleDuDuel(supabase: Supabase, m: MaisonSalons, video: st
   const d = await lireDuel(supabase, m, video, id);
   if (!d) return { error: "Ce « Qui a raison ? » n’existe plus.", statut: 404 };
   // (🎭 R3 : la figurine vivante des deux joueurs, demandée une fois, à l'ouverture de la scène à distance)
-  const [salle, vivantes] = await Promise.all([salleDe(supabase, m, video, d, moi, caches, maintenant), o.vivantes && d.b && !d.direct ? vivantesDesJoueurs(supabase, d) : Promise.resolve(undefined)]);
-  return { salle: { ...salle, ...(vivantes ? { vivantes } : {}) } };
+  const [salle, vivantes, rushes] = await Promise.all([
+    salleDe(supabase, m, video, d, moi, caches, maintenant),
+    o.vivantes && d.b && !d.direct ? vivantesDesJoueurs(supabase, d) : Promise.resolve(undefined),
+    o.vivantes && d.b && !d.direct ? rushesDesJoueurs(supabase, d).catch(() => undefined) : Promise.resolve(undefined),
+  ]);
+  return { salle: { ...salle, ...(vivantes ? { vivantes } : {}), ...(rushes ? { rushes } : {}) } };
+}
+
+/**
+ * 🎬 (lot FJ5) Les rushes des deux joueurs, s'ils sont tournés : « a » (à gauche) parle vers la droite (« accuse vers la
+ * droite »), « b » (à droite) vers la gauche ; au verdict, « fait le malin » et « se cache ».
+ */
+async function rushesDesJoueurs(supabase: Supabase, d: DuelGarde): Promise<Partial<Record<CoteDuel, RushesDuel>> | undefined> {
+  const pour = async (h: string | null | undefined, parle: string): Promise<RushesDuel | null> => {
+    if (!h) return null;
+    const [p, g, x] = await Promise.all([rushVu(supabase, h, parle).catch(() => null), rushVu(supabase, h, "malin").catch(() => null), rushVu(supabase, h, "cache").catch(() => null)]);
+    const r: RushesDuel = { ...(p ? { parle: p } : {}), ...(g ? { gagne: g } : {}), ...(x ? { perd: x } : {}) };
+    return Object.keys(r).length ? r : null;
+  };
+  const [a, b] = await Promise.all([pour(d.ha, "d34"), pour(d.hb, "g34")]);
+  return a || b ? { ...(a ? { a } : {}), ...(b ? { b } : {}) } : undefined;
 }
 
 /** 🎭 (R3) La figurine vivante des deux joueurs (sa tête prend l'émotion de ses réactions) ; rien pour qui n'en a pas. */

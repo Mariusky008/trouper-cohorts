@@ -155,6 +155,25 @@ await vote.locator('[data-voter="Léa"]').click();
 await bloc.locator('[data-voter="Léa"].choisi').waitFor({ timeout: 8000 }).catch(() => null);
 ok((await bloc.locator('[data-voter="Léa"].choisi').count()) === 1 && (await bloc.locator('[data-voter="moi"]').isDisabled()), "Zoé vote pour Léa (pas pour elle-même)");
 await p.screenshot({ path: `${D}/qui-a-fait-ca-vote.png` });
+
+// ═══ 📤 (lot FJ5) SA FIGURINE EN « GIF » : un de ses rushes, un mot, marqué ClikMe, fabriqué par le téléphone ═══
+ok(((await appel(NUIT, MAX, "mes-rushes")).rushes ?? []).length === 0, "📤 Max n'a pas de rush : rien à envoyer");
+await deposer(`${ZOE.id}/serie/malin/video.mp4`, fs.readFileSync("public/direct/ouverture/1.webm"), "video/webm");
+const mesR = (await appel(NUIT, ZOE, "mes-rushes")).rushes ?? [];
+ok(mesR.map((x) => x.cle).sort().join() === "cache,malin" && mesR.every((x) => /^https?:\/\//.test(x.video)), "📤 Zoé : ses deux rushes tournés, en adresses signées");
+await p.goto(`${NUIT}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
+const gif = p.locator("#o-figurines [data-envoyer-figurine]");
+await gif.waitFor({ timeout: 20000 }).catch(() => null);
+ok((await texte(gif)).includes("Envoie ta figurine"), "📤 « Envoie ta figurine » dans l'onglet Figurines");
+await gif.locator("[data-ouvrir-gif]").click();
+await gif.locator('[data-plan-gif="malin"]').click();
+await gif.locator("[data-mot-gif]").fill("Même pas peur");
+await gif.locator("[data-fabriquer-gif]").click();
+const pret = gif.locator("[data-gif-pret] video");
+await pret.waitFor({ timeout: 40000 }).catch(() => null);
+const poids = await pret.evaluate(async (v) => (await (await fetch(v.src)).blob()).size).catch(() => 0);
+ok(poids > 5_000, `📤 le téléphone la fabrique (${Math.round(poids / 1024)} ko), « 📤 Envoyer » et « ⬇️ Garder »`);
+await p.screenshot({ path: `${D}/qui-a-fait-ca-gif.png` });
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.join(" | ")})` : ""}`);
 arreterNuit();
 await b.close();
