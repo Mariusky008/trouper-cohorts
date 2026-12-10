@@ -222,17 +222,24 @@ ok(texteCarte.includes("Zoé") && texteCarte.includes("Joie") && !/exemple/i.tes
 ok(texteCarte.includes("Fais-moi rire") && (await carte.locator('.scd-scene[data-decor="parc"]').count()) === 1, "son envie et son décor (lot SC5)");
 if (!SOIR) {
   ok(texteCarte.includes("Entre dans sa scène avant 21 h pour être dans son clip"), "l'annonce du clip de 21 h");
-  await carte.locator(".scd-entrer").click();
+  // (🗞️ le fil, 10/12 : les huit gestes sont tout de suite sous sa scène, et son rond est rose en haut)
+  // (Sam est déjà dans sa scène, en vidéo : son rond n'est plus rose, et « ↻ Changer mon geste » rouvre les huit gestes)
+  ok((await p.locator(`#o-figurines [data-rond="${ZOE.cle}"]`).count()) === 1 && (await p.locator(`#o-figurines [data-rond="${ZOE.cle}"].neuf`).count()) === 0, "en haut du fil : le rond de Zoé, sans rose (sa figurine y est déjà, en vidéo)");
+  ok((await carte.locator(".scd-gestes").count()) === 0 && (await carte.locator(".scd-ok").count()) === 1, "déjà dedans : « ✓ Tu es dans la scène de Zoé », sans les gestes");
+  await carte.locator(".scd-changer").click();
+  ok((await carte.locator(".scd-gestes button").count()) === 8, "« ↻ Changer mon geste » : les huit gestes");
   ok((await carte.locator("[data-entrer-video]").getAttribute("href")) === `/collection/creer-video?scene=${ZOE.cle}`, "« 🎥 Ou entre en vidéo (15 s) » ouvre ＋ Créer pour sa scène (lot SC5b)");
   await carte.locator('.scd-gestes button:has-text("Câlin")').click();
   await carte.locator(".scd-ok").waitFor({ timeout: 10000 }).catch(() => null);
   ok((await carte.locator(".scd-ok").innerText().catch(() => "")).includes("Tu es dans la scène de Zoé"), "un geste : « ✓ Tu es dans la scène de Zoé »");
   ok((await carte.locator(".scd-ami").count()) === 2, "la scène se rejoue avec Léa et Sam dedans");
+  ok((await carte.locator("[data-entres]").innerText().catch(() => "")).includes("êtes dans sa scène") && (await carte.locator(".scd-gestes").count()) === 0, "« Léa et toi êtes dans sa scène », les gestes s'en vont");
   ok((await carte.locator('[data-video-scene]').count()) === 1 && (await carte.locator('[data-video-scene]').innerText()).includes("Ta vidéo"), "🎥 sa vidéo reste dans la scène, après le geste (lot SC5b)");
 }
 // 🎥 (lot SC4) sous les scènes : les vidéos ＋ Créer, celle de Zoé (son amie) d'abord, puis celle de Max (la maison)
-const titres = await p.locator("#o-figurines .scd-titre").allInnerTexts();
-ok(titres.join("|").includes("Les vidéos de ceux que tu connais") && titres.join("|").includes("Les autres figurines de ta maison"), `les vidéos des amis, puis celles de la maison (${titres.join(" | ")})`);
+// (🗞️ le fil, 10/12 : des publications, celles de ceux qu'il connaît, puis « 🌍 D'autres figurines »)
+ok((await p.locator("#o-figurines [data-post-video]").count()) === 2 && (await p.locator("#o-figurines [data-autres-figurines]").innerText().catch(() => "")).includes("D’autres figurines"), "les vidéos sont des publications du fil, puis « 🌍 D'autres figurines »");
+ok((await p.locator("#o-figurines [data-ronds] [data-creer-figurines] .fv-creer").count()) === 1, "« ＋ Créer » : un rond en haut du fil");
 const ordre = await p.locator("#o-figurines [data-video-figurine]").evaluateAll((l) => l.map((x) => x.getAttribute("data-video-figurine")));
 ok(ordre.join() === "vidzoe000001,vidmax000001", `Zoé avant Max, même plus ancienne (${ordre.join()})`);
 await p.locator('#o-figurines [data-video-figurine="vidzoe000001"]').click();

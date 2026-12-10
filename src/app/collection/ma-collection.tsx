@@ -71,7 +71,6 @@ import { BienvenueTuto, STYLES_BIENVENUE } from "./bienvenue";
 import { PremiersPas } from "./premiers-pas";
 import { debloque, type EtatPremiersPas } from "@/lib/direct/premiers-pas";
 import { OngletFigurines, STYLES_SCENE_DU_JOUR } from "./scene-du-jour";
-import { BoutonCreer } from "./choix-creer";
 import { BienvenueDemo, DemoPasChargee } from "./bienvenue-demo";
 import { BienvenueSelonPablito, STYLES_BIENVENUE_CHEZ } from "./bienvenue-chez";
 import { BIENVENUE_CHEZ_PABLITO } from "@/lib/direct/bienvenue";
@@ -559,13 +558,9 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
           {ouverts.has("figurines") && (
             <section className="mc-onglet" id="o-figurines" hidden={vue !== "figurines"} aria-label="Figurines">
               <OngletVisible.Provider value={vue === "figurines"}>
-                {voitCreer && (
-                  <div className="mc-creer-figurines" data-creer-figurines>
-                    <BoutonCreer libelle="＋ Créer ma vidéo" />
-                    <style>{`.mc-creer-figurines{max-width:540px;margin:0 auto 12px}.mc-creer-figurines .fv-creer{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 8px 22px rgba(255,46,154,.35);touch-action:manipulation}`}</style>
-                  </div>
-                )}
+                {/* (＋ Créer : un rond en haut du fil des figurines, maquette validée le 10 décembre 2026) */}
                 <OngletFigurines
+                  creer={voitCreer}
                   onVideos={(id) => {
                     // (le fil pas encore monté lit `?figurines=1` ; monté, il entend l'événement)
                     window.history.replaceState(window.history.state, "", `${window.location.pathname}?figurines=${id ?? 1}${window.location.hash}`);

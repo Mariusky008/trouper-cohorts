@@ -188,6 +188,28 @@ bibliothèque libre de droits) ; sa voix (5 s) dans « Ta touche ».
 | Lot | Ce qu'il fait | État |
 | --- | --- | --- |
 | SM1 | Le parcours en quatre temps (`FaireMaScene`), le plateau (huit univers en trois plans, la direction artistique de chaque humeur, les surprises, la figurine éclairée par sa scène), les grandes vignettes, « Ta touche » (phrase, envie, effet), « Partager ma scène » (`POST /api/direct/rituel { action: "humeur", scene }` ou `POST /api/direct/scene { action: "habiller", habits }`), la musique du téléphone. La feuille du matin ouvre sa scène à l'étape 2 au lieu de l'envoyer. Les amis et la page du lien voient la même scène (même surprise, même phrase, même effet) | fusionné (#495, 10 décembre) |
-| SM2 | Les six poses de scène, fabriquées en fond après la création de la figurine ; chaque univers et chaque surprise prend la pose qui va (affalée au bureau pour « Oh non », debout sur la vague…) | en cours (10 décembre) |
+| SM2 | Les six poses de scène, fabriquées en fond après la création de la figurine ; chaque univers et chaque surprise prend la pose qui va (affalée au bureau pour « Oh non », debout sur la vague…) | fusionné (#496, 10 décembre) |
 | SM3 | « 📷 Là où je suis » avec la caméra arrière (photo ou 15 s), sa voix (5 s) dans « Ta touche » | à faire |
 | SM4 | « 🌍 Tout le monde » dans le partage (la scène dans le fil des figurines, jamais chez les 15-17 ans) ; les vraies musiques, une par humeur, d'une bibliothèque libre de droits | à faire |
+
+## 7. Le fil des figurines (10 décembre 2026)
+
+Le 10 décembre à 9 h 18, le propriétaire : l'onglet « ne fait pas du tout fil d'actualité » ; il veut y voir ses
+publications et celles des autres, avec les interactions dessus. Maquette : https://claude.ai/artifact/87ZAbmMLNGGZiYhWNF29Rf,
+validée à 9 h 31 (« Parfait »), avec dix publications d'inconnus par jour.
+
+- **Une seule colonne de publications** : les scènes du jour et les vidéos ＋ Créer, les siennes et celles des autres.
+- **En haut, des ronds** : sa scène, celles de ses amis avec l'emoji de leur humeur (rose : sa figurine n'y est pas
+  encore ; un toucher y descend), et « ＋ Créer » (plus de grande barre rose).
+- **L'ordre** : les scènes de ses amis où sa figurine n'est pas encore, puis la sienne, puis celles où elle est déjà,
+  puis les vidéos de ceux qu'il connaît, puis « 🌍 D'autres figurines » (dix au plus).
+- **Sous chaque scène** : qui est dedans (leurs têtes, leurs gestes), et les huit gestes tout de suite (plus de bouton
+  « Entrer » à toucher d'abord). Sur la sienne, « 🔔 Inès et Sam sont dans ta scène » en tête. Rien de triste quand
+  personne n'est venu.
+- **Sous chaque vidéo** : 😂 Réagir, 💬 Un mot (sa salle), 🎥 Répondre en vidéo, et ses réponses à la suite.
+
+| Lot | Ce qu'il fait | État |
+| --- | --- | --- |
+| FA1 | Les ronds, l'ordre, les publications (scènes et vidéos), les gestes sous les scènes, « 🌍 D'autres figurines » (dix) | en cours (10 décembre) |
+| FA2 | Les mots et les réponses en vidéo sous les scènes (les deux derniers visibles, 💬 pour toute la discussion) | à faire |
+| FA3 | « 🌍 Tout le monde » : les scènes partagées avec tous, dans « D'autres figurines » (jamais chez les 15-17 ans) — avec SM4 | à faire |

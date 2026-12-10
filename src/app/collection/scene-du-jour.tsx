@@ -41,6 +41,8 @@ import type { Sentiment } from "@/lib/direct/ma-figurine";
 import type { FigurineVue } from "@/lib/direct/talkie";
 import { OngletVisible } from "./guide";
 import { Feuille } from "./ma-figurine";
+import { BoutonCreer } from "./choix-creer";
+import { adresseRepondre } from "@/lib/direct/creer";
 import { EVENEMENT_SCENE_HUMEUR, chargerMaFigurine, choisir, messageErreur, prendreHumeurPourLaScene } from "./rituel";
 import { STYLES_PLATEAU, cameraDe, plateauSvg } from "./scene-plateau";
 import { arreterMusique, humeurDeLaMusique, jouerMusique, musiqueJoue, surMusique } from "./musique-scene";
@@ -256,9 +258,108 @@ export function Scene({ v, tour, petite, onToucher }: { v: Pick<SceneVue, "humeu
 }
 
 /** Une carte : qui, son humeur, la scène, et ce qu'on peut y faire. */
+/** 👥 Qui est déjà dans la scène : leurs têtes, leurs prénoms, leurs gestes. */
+function Entres({ v }: { v: SceneVue }) {
+  if (!v.entrees.length) return null;
+  const autres = v.entrees.filter((e) => !e.moi).map((e) => e.de.prenom);
+  const dedans = v.entrees.some((e) => e.moi);
+  const qui = dedans ? (autres.length ? `${listePrenoms([...autres, "toi"])} êtes` : "Ta figurine est") : `${listePrenoms(autres)} ${autres.length > 1 ? "sont" : "est"}`;
+  return (
+    <p className="scd-entres" data-entres>
+      <span className="scd-pile" aria-hidden="true">
+        {v.entrees.slice(-3).map((e) => (
+          <Fig key={e.de.cle} className="scd-pile-tete" src={e.de.image} secours={e.de.image} />
+        ))}
+      </span>
+      <span>
+        <b>{qui}</b> dans {v.moi ? "ta" : "sa"} scène · {v.entrees.map((e) => (e.video ? "🎬" : gesteDe(e.geste)?.e)).join(" ")}
+      </span>
+    </p>
+  );
+}
+
+/** ⭕ En haut du fil : sa scène, celles de ses amis (un rond rose : il n'y est pas encore), et « ＋ Créer ». */
+function Ronds({ etat, creer, onMaScene }: { etat: ScenesDuJour; creer: boolean; onMaScene: () => void }) {
+  const aller = (cle: string) => document.querySelector(`#o-figurines [data-scene="${CSS.escape(cle)}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const m = etat.mienne;
+  return (
+    <div className="scd-ronds" data-ronds>
+      <button type="button" className="scd-rond" onClick={() => (m && !etat.soir ? aller(m.de.cle) : onMaScene())} data-rond="moi">
+        <span>{m ? <Fig className="scd-rond-tete" src={m.tete || m.de.image} secours={m.de.image} /> : "＋"}</span>
+        {m && <i>{emojiHumeur(m.humeur)}</i>}
+        <small>Ta scène</small>
+      </button>
+      {etat.amis.map((v) => (
+        <button key={v.de.cle} type="button" className={`scd-rond${v.entrees.some((e) => e.moi) ? "" : " neuf"}`} onClick={() => aller(v.de.cle)} data-rond={v.de.cle}>
+          <span>
+            <Fig className="scd-rond-tete" src={v.de.image} secours={v.de.image} />
+          </span>
+          <i>{emojiHumeur(v.humeur)}</i>
+          <small>{v.de.prenom}</small>
+        </button>
+      ))}
+      {creer && (
+        <div className="scd-rond creer" data-creer-figurines>
+          <BoutonCreer libelle="＋" />
+          <small>Créer</small>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const ilYA = (le: number) => {
+  const m = Math.max(0, Math.round((Date.now() - le) / 60_000));
+  if (m < 1) return "à l’instant";
+  if (m < 60) return `il y a ${m} min`;
+  const h = Math.round(m / 60);
+  return h < 24 ? `il y a ${h} h` : "hier";
+};
+const enMinutes = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+
+/** 🎥 Une vidéo ＋ Créer, publication du fil : un toucher l'ouvre avec sa salle (réactions, mots, réponses). */
+function PostVideo({ v, onVoir }: { v: VideoFigurine; onVoir: (id?: string) => void }) {
+  const n = v.reponses?.length ?? 0;
+  return (
+    <article className="scd-carte scd-post scd-post-video" data-post-video={v.id}>
+      <header>
+        <Fig className="scd-avatar" src={v.tete || v.vignette} secours={v.vignette} />
+        <span className="scd-qui">
+          <b>{v.moi ? "Toi" : v.prenom}</b>
+          <small>une vidéo · {ilYA(v.le)}</small>
+        </span>
+      </header>
+      <button type="button" className="scd-vid" onClick={() => onVoir(v.id)} data-video-figurine={v.id}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={v.vignette} alt="" loading="lazy" />
+        {v.question && <span className="scd-vid-q">« {v.question} »</span>}
+        <span className="scd-vid-d">▶ {enMinutes(v.duree)}</span>
+      </button>
+      <div className="scd-actions">
+        <button type="button" onClick={() => onVoir(v.id)}>
+          😂 Réagir
+        </button>
+        <button type="button" onClick={() => onVoir(v.id)}>
+          💬 Un mot
+        </button>
+        {!v.moi && (
+          <a href={adresseRepondre(v.id, "parler")} data-repondre-video>
+            🎥 Répondre en vidéo
+          </a>
+        )}
+      </div>
+      {n > 0 && (
+        <p className="scd-aide">
+          ↓ {n} réponse{n > 1 ? "s" : ""} en vidéo, à la suite
+        </p>
+      )}
+    </article>
+  );
+}
+
 function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis = false }: { v: SceneVue; soir: boolean; onChange: (v: SceneVue) => void; onModifier?: (etape: "humeur" | "scene") => void; envoyee?: boolean; sansAmis?: boolean }) {
   const [tour, setTour] = useState(0);
-  const [gestes, setGestes] = useState(false);
+  const [changer, setChanger] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
   const [juste, setJuste] = useState(false);
@@ -271,14 +372,20 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
     const j = await poster<{ scene?: SceneVue }>({ action: "entrer", cle: v.de.cle, geste: g });
     setEnvoi(false);
     if (!j.scene) return setErreur(j.error || "Ce n’est pas parti. Réessaie.");
-    setGestes(false);
+    setChanger(false);
     setJuste(true);
     onChange(j.scene);
     setTour((t) => t + 1);
   }
   const surprise = nomSurprise(v.decor || "piece", v.surprise ?? 0);
   return (
-    <article className={`scd-carte${v.moi ? " moi" : ""}`} data-scene={v.de.cle}>
+    <article className={`scd-carte scd-post${v.moi ? " moi" : ""}`} data-scene={v.de.cle}>
+      {/* (🔔 le fil des figurines, maquette validée le 10 décembre 2026 : ce qu'on a fait de sa scène, en tête) */}
+      {v.moi && !envoyee && v.entrees.length > 0 && (
+        <p className="scd-nouveau" data-nouveau>
+          🔔 {listePrenoms(v.entrees.map((e) => e.de.prenom))} {v.entrees.length > 1 ? "sont" : "est"} dans ta scène
+        </p>
+      )}
       {v.moi && envoyee && (
         <p className="scd-envoyee" data-envoyee>
           {sansAmis ? (
@@ -294,11 +401,14 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
       )}
       <header>
         <Fig className="scd-avatar" src={v.de.image} secours={v.de.image} />
-        <b>{v.moi ? PHRASES_SCENE.maScene : v.de.prenom}</b>
-        <small>
-          · {emojiHumeur(v.humeur)} {nomHumeur(v.humeur)} · {nomDecor(v.decor || "piece")}
-          {surprise ? ` · ${surprise}` : ""} · {heure(v.le)}
-        </small>
+        <span className="scd-qui">
+          <b>{v.moi ? PHRASES_SCENE.maScene : v.de.prenom}</b>
+          <small>
+            {v.moi ? "" : "sa scène du jour · "}
+            {emojiHumeur(v.humeur)} {nomHumeur(v.humeur)} · {nomDecor(v.decor || "piece")}
+            {surprise ? ` · ${surprise}` : ""} · {heure(v.le)}
+          </small>
+        </span>
         {!v.moi && v.prive && <span className="scd-prive">{PHRASES_SCENE.pourToiSeul}</span>}
       </header>
       {envieDe(v.envie) && (
@@ -309,7 +419,7 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
       <Scene v={v} tour={tour} onToucher={() => setTour((t) => t + 1)} />
       <VideosDeLaScene v={v} />
       {!soir && <p className="scd-annonce">{v.moi ? (prenoms.length ? PHRASES_SCENE.annonceMoiAvec(prenoms) : PHRASES_SCENE.annonceMoi) : PHRASES_SCENE.annonceAmi}</p>}
-      {v.moi && !prenoms.length && !soir && <p className="scd-aide">{PHRASES_SCENE.personne}</p>}
+      <Entres v={v} />
       {/* 🌙 (lot SC3) 21 h : le clip de sa journée, s'il y a quelqu'un dedans (sinon rien, et aucun message triste) */}
       {v.moi && soir && prenoms.length > 0 && <ClipDuSoir v={v} />}
       {v.moi && !soir && onModifier && (
@@ -322,21 +432,22 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
           </button>
         </div>
       )}
-      {!v.moi && prenoms.length > 0 && (
-        <p className="scd-aide">
-          Déjà dedans : {listePrenoms(v.entrees.map((e) => (e.moi ? "toi" : e.de.prenom)))}
+      {!v.moi && (juste || dedans) && !changer && (
+        <p className="scd-ok">
+          ✓ {PHRASES_SCENE.entre(v.de.prenom)}
+          {!soir && (
+            <button type="button" className="scd-lien scd-changer" onClick={() => setChanger(true)}>
+              {PHRASES_SCENE.rentrer}
+            </button>
+          )}
         </p>
       )}
-      {!v.moi && juste && <p className="scd-ok">✓ {PHRASES_SCENE.entre(v.de.prenom)}</p>}
+      {/* (les huit gestes, tout de suite sous la scène : un toucher, et sa figurine entre) */}
       {!v.moi && !soir && (
         <>
-          {!gestes ? (
-            <button type="button" className={`scd-entrer${dedans ? " discret" : ""}`} onClick={() => setGestes(true)}>
-              {dedans ? PHRASES_SCENE.rentrer : PHRASES_SCENE.entrer}
-            </button>
-          ) : (
-            <div className="scd-gestes">
-              <p>⏱ {PHRASES_SCENE.touche}</p>
+          {(!(juste || dedans) || changer) && (
+            <div className="scd-gestes scd-gestes-fil">
+              <p>{PHRASES_SCENE.toucheFil}</p>
               <div>
                 {GESTES_SCENE.map((g) => (
                   <button key={g.cle} type="button" disabled={envoi} onClick={() => void entrer(g.cle)}>
@@ -835,6 +946,9 @@ function ClipDuSoir({ v }: { v: SceneVue }) {
  * 🎥 (lot SC4) LES VIDÉOS ＋ CRÉER, SOUS LES SCÈNES : celles de ses amis d'abord, puis celles des autres figurines de sa
  * maison (les mêmes que l'onglet Figurines de Découvrir, lues une fois). Une vignette touchée : la vidéo, dans sa salle.
  */
+/** Les publications d'inconnus, par jour (le propriétaire, le 10 décembre 2026 : dix). */
+const AUTRES_PAR_JOUR = 10;
+
 function VideosDesFigurines({ connus, onVoir }: { connus: string[]; onVoir: (id?: string) => void }) {
   const visible = useContext(OngletVisible);
   const [videos, setVideos] = useState<VideoFigurine[] | null>(null);
@@ -863,34 +977,21 @@ function VideosDesFigurines({ connus, onVoir }: { connus: string[]; onVoir: (id?
   const set = new Set(connus);
   const amis = videos.filter((v) => v.moi || set.has(v.cle));
   const autres = videos.filter((v) => !v.moi && !set.has(v.cle));
-  const grille = (l: VideoFigurine[]) => (
-    <div className="scd-grille">
-      {l.map((v) => (
-        <button key={v.id} type="button" onClick={() => onVoir(v.id)} data-video-figurine={v.id}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={v.vignette} alt="" loading="lazy" />
-          <span>
-            {v.moi ? "Toi" : v.prenom}
-            {v.reponses?.length ? ` · ↩ ${v.reponses.length}` : ""}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
+  // (le fil : les vidéos de ceux qu'il connaît, les siennes comprises ; puis « 🌍 D'autres figurines », dix au plus)
   return (
     <>
-      {amis.length > 0 && (
-        <>
-          <h2 className="scd-titre">🎥 Les vidéos de ceux que tu connais</h2>
-          {grille(amis)}
-        </>
-      )}
+      {amis.map((v) => (
+        <PostVideo key={v.id} v={v} onVoir={onVoir} />
+      ))}
       {autres.length > 0 && (
-        <>
-          <h2 className="scd-titre">🏠 Les autres figurines de ta maison</h2>
-          {grille(autres)}
-        </>
+        <div className="scd-sep" data-autres-figurines>
+          <b>{PHRASES_SCENE.autresFigurines}</b>
+          <small>{PHRASES_SCENE.autresFigurinesSous}</small>
+        </div>
       )}
+      {autres.slice(0, AUTRES_PAR_JOUR).map((v) => (
+        <PostVideo key={v.id} v={v} onVoir={onVoir} />
+      ))}
     </>
   );
 }
@@ -900,7 +1001,7 @@ function VideosDesFigurines({ connus, onVoir }: { connus: string[]; onVoir: (id?
 /** Une seule fabrication de poses à la fois, pour toute la page. */
 let posesEnCours = false;
 
-export function OngletFigurines({ onVideos }: { onVideos: (id?: string) => void }) {
+export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: string) => void; creer?: boolean }) {
   const visible = useContext(OngletVisible);
   const [etat, setEtat] = useState<ScenesDuJour | null>(null);
   const [panne, setPanne] = useState(false);
@@ -964,8 +1065,18 @@ export function OngletFigurines({ onVideos }: { onVideos: (id?: string) => void 
 
   if (!etat) return <div className="scd">{panne ? <p className="scd-aide">Les scènes ne sont pas arrivées. <button type="button" className="scd-lien" onClick={() => void lire()}>Réessayer</button></p> : <div className="scd-attente" aria-label="Chargement" />}</div>;
   const mienne = etat.mienne;
+  // (🗞️ le fil, maquette validée le 10 décembre 2026 : d'abord les scènes de ses amis où sa figurine n'est pas encore,
+  // puis la sienne, puis celles où il est déjà, puis les vidéos)
+  const pasEncore = etat.amis.filter((v) => !v.entrees.some((e) => e.moi));
+  const deja = etat.amis.filter((v) => v.entrees.some((e) => e.moi));
+  const carteAmi = (v: SceneVue) => <CarteScene key={v.de.cle} v={v} soir={etat.soir} onChange={remplacer} />;
   return (
-    <div className="scd">
+    <div className="scd scd-fil">
+      <Ronds etat={etat} creer={creer} onMaScene={() => {
+          if (etat.soir) return;
+          setFaire({ depart: null, etape: "humeur" });
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }} />
       {etat.soir && <p className="scd-soir">{PHRASES_SCENE.apres21}</p>}
       {!etat.soir && (faire || !mienne) ? (
         <FaireMaScene
@@ -981,13 +1092,10 @@ export function OngletFigurines({ onVideos }: { onVideos: (id?: string) => void 
           }}
           onAnnuler={mienne ? () => setFaire(null) : undefined}
         />
-      ) : (
-        mienne && <CarteScene v={mienne} soir={etat.soir} onChange={remplacer} onModifier={(e) => setFaire({ depart: null, etape: e })} envoyee={juste} sansAmis={!(etat.connus ?? []).length} />
-      )}
-      {etat.amis.length > 0 && <h2 className="scd-titre">Les scènes de tes amis</h2>}
-      {etat.amis.map((v) => (
-        <CarteScene key={v.de.cle} v={v} soir={etat.soir} onChange={remplacer} />
-      ))}
+      ) : null}
+      {pasEncore.map(carteAmi)}
+      {!(!etat.soir && (faire || !mienne)) && mienne && <CarteScene v={mienne} soir={etat.soir} onChange={remplacer} onModifier={(e) => setFaire({ depart: null, etape: e })} envoyee={juste} sansAmis={!(etat.connus ?? []).length} />}
+      {deja.map(carteAmi)}
       {!etat.amis.length && <p className="scd-aide">{PHRASES_SCENE.amisVides}</p>}
       <VideosDesFigurines connus={etat.connus ?? []} onVoir={onVideos} />
     </div>
@@ -1145,5 +1253,34 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 @keyframes scd-lance{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:1;transform:translate(-30%,-40%) scale(1.2)}100%{opacity:1;transform:translate(-160%,-10%) scale(1)}}
 @keyframes scd-flash{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
 @keyframes scd-brille{to{background-position:-200% 0}}
+/* 🗞️ le fil des figurines (maquette validée le 10 décembre 2026) */
+.scd-ronds{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
+.scd-ronds::-webkit-scrollbar{display:none}
+.scd-rond{flex:none;position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:66px;padding:0;border:0;background:none;color:#FFF4E6;font:inherit;cursor:pointer}
+.scd-rond>span{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;overflow:hidden;background:#2a0f22;box-shadow:0 0 0 3px rgba(255,255,255,.14);font-size:26px;font-weight:900}
+.scd-rond.neuf>span{box-shadow:0 0 0 3px #FF2E9A,0 0 14px rgba(255,46,154,.5)}
+.scd-rond i{position:absolute;right:-2px;top:40px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#1a0a16;font-style:normal;font-size:17px}
+.scd-rond small{max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;font-weight:700;opacity:.85}
+.scd-rond-tete{width:100%;height:100%;object-fit:cover;object-position:50% 14%}
+.scd-rond.creer .fv-creer{display:grid;place-items:center;width:62px;height:62px;padding:0;border:0;border-radius:50%;background:#FF2E9A;color:#fff;font:inherit;font-size:30px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(255,46,154,.4)}
+.scd-post header{gap:10px}
+.scd-qui{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.scd-post header .scd-avatar{width:40px;height:40px}
+.scd-nouveau{margin:-12px -12px 0;padding:8px 12px;border-radius:22px 22px 0 0;background:rgba(255,46,154,.18);color:#FFD1EA;font-size:13px;font-weight:800}
+.scd-entres{display:flex;align-items:center;gap:8px;margin:0;font-size:13.5px;color:#F3E6EC}
+.scd-pile{display:flex;flex:none}
+.scd-pile-tete{width:26px;height:26px;margin-left:-8px;border-radius:50%;object-fit:cover;object-position:50% 14%;background:#3a1530;box-shadow:0 0 0 2px #1a0a16}
+.scd-pile-tete:first-child{margin-left:0}
+.scd-gestes-fil div{grid-template-columns:repeat(4,minmax(0,1fr))}
+.scd-actions{display:flex;flex-wrap:wrap;gap:6px}
+.scd-actions button,.scd-actions a{display:inline-flex;align-items:center;min-height:38px;padding:0 13px;border:0;border-radius:19px;background:rgba(255,255,255,.08);color:#FFF4E6;font:inherit;font-size:13px;font-weight:800;text-decoration:none;cursor:pointer}
+.scd-vid{position:relative;display:block;width:100%;aspect-ratio:4/5;padding:0;border:0;border-radius:16px;overflow:hidden;background:#2a0f22;cursor:pointer}
+.scd-vid img{display:block;width:100%;height:100%;object-fit:cover}
+.scd-vid-q{position:absolute;left:10px;right:10px;top:10px;padding:5px 10px;border-radius:12px;background:rgba(0,0,0,.5);color:#FFF4E6;font-size:13.5px;font-weight:800;text-align:left}
+.scd-vid-d{position:absolute;left:10px;bottom:10px;padding:3px 9px;border-radius:10px;background:rgba(0,0,0,.5);color:#FFF4E6;font-size:12px;font-weight:800}
+.scd-sep{display:flex;flex-direction:column;padding:8px 2px 0}
+.scd-sep b{font-size:16px;font-weight:900;color:#F2C46B}
+.scd-sep small{font-size:12.5px;opacity:.7}
+.scd-changer{display:block;margin-top:4px;font-size:13px}
 @media (prefers-reduced-motion:reduce){.scd-scene *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
 `;
