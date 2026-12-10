@@ -9,6 +9,7 @@
  * où aller : son siège, devant la télé, près de l'étagère, à côté de l'autre. D'abord sur la figurine du propriétaire,
  * pour juger si elle se ressemble d'une pose à l'autre ; rien d'autre ne commence avant son avis.
  */
+import { POSES_SCENE } from "./scene-du-jour";
 import { ANCRE_ASSISE, PLACES_PAR_DEFAUT, assisesDe, hauteurDuo, type EmplacementsDuo, type PieceDuo } from "./pieces-duo";
 
 /**
@@ -92,8 +93,28 @@ export const POSES_FIGURINE = [
     taille: 1,
     regard: "face",
   },
+  // (🎬 lot SM2 de la scène du jour, 10 décembre 2026 : deux poses de plus pour les scènes)
+  {
+    cle: "bras-leves",
+    nom: "Les bras levés",
+    emoji: "🙌",
+    en: "standing, facing us, BOTH ARMS RAISED HIGH above its head in triumph, hands open, a huge excited open-mouthed smile, as if cheering",
+    taille: 1.16,
+    regard: "face",
+  },
+  {
+    cle: "affalee",
+    nom: "Affalée",
+    emoji: "😮‍💨",
+    en: "SLUMPED, worn out: seated on an invisible seat, its upper body leaning far forward, its forearms folded in front of it at chest height as if resting on an invisible table, its chin on its forearms, eyelids heavy, a tired little pout",
+    taille: 0.78,
+    regard: "face",
+  },
 ] as const;
 export type PoseFigurine = (typeof POSES_FIGURINE)[number]["cle"];
+// (les six poses de scène sont des poses de l'essai : `scene-du-jour.ts`)
+const _posesDeScene: readonly PoseFigurine[] = POSES_SCENE;
+void _posesDeScene;
 export const poseFigurineValide = (x: unknown): x is PoseFigurine => POSES_FIGURINE.some((p) => p.cle === x);
 export const poseFigurineDe = (p: PoseFigurine) => POSES_FIGURINE.find((x) => x.cle === p)!;
 

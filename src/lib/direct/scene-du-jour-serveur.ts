@@ -23,6 +23,7 @@ import { figurineVue, hDeCle, imageDeSonHumeur, poserProfil } from "./talkie-ser
 import { prevenirUneFoisParJour, prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { sesDixHuitAns } from "./majorite-serveur";
 import { motInterdit } from "./mots-interdits";
+import { posesDeSceneAFaire, posesDeSceneDe } from "./poses-figurine-serveur";
 import { humeurDe, humeurValide } from "./rituel";
 import type { Sentiment } from "./ma-figurine";
 import {
@@ -34,6 +35,7 @@ import {
   effetValide,
   envieValide,
   phraseLue,
+  poseDeScene,
   surpriseLue,
   type CleEffetScene,
   idLienValide,
@@ -187,12 +189,14 @@ const entreeInvite = (i: Invite, moi = false): EntreeVue => ({
 
 /** Une scène, telle que la page la montre. `moi` : celui qui regarde. */
 async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, amisDeLui: Set<string> | null, cache: Map<string, Promise<QuiScene | null>>): Promise<SceneVue | null> {
-  const [de, tete, brutes, invites] = await Promise.all([
+  const [de, tete, brutes, invites, poses] = await Promise.all([
     quiEst(supabase, h, cache),
     imageDeSonHumeur(supabase, h, f.humeur).catch(() => ""),
     entreesDe(supabase, h, f.jour),
     // (🔗 les invités du lien : seulement chez lui, qui a envoyé le lien)
     h === moi ? invitesDe(supabase, h, f.jour).catch(() => []) : Promise.resolve([]),
+    // (🧍 lot SM2 : seulement la pose de cette scène, si elle est faite)
+    posesDeSceneDe(supabase, h, [poseDeScene(f.decor, f.surprise, f.humeur)]).catch(() => ({})),
   ]);
   if (!de) return null;
   // (seuls ses amis d'aujourd'hui comptent : un ancien ami retiré n'est plus dans la scène)
@@ -223,6 +227,7 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     ...(f.surprise ? { surprise: f.surprise } : {}),
     ...(f.phrase ? { phrase: f.phrase } : {}),
     ...(f.effet ? { effet: f.effet } : {}),
+    ...(Object.keys(poses).length ? { poses } : {}),
   };
 }
 
@@ -230,7 +235,12 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
 export async function mesScenes(supabase: Supabase, moi: Habitant): Promise<ScenesDuJour> {
   const jour = jourParis();
   const cache = cacheQui();
-  const [mienneF, amis] = await Promise.all([lireScene(supabase, moi.id, jour), amisDe(supabase, moi.id)]);
+  const [mienneF, amis, mesPoses, posesAFaire] = await Promise.all([
+    lireScene(supabase, moi.id, jour),
+    amisDe(supabase, moi.id),
+    posesDeSceneDe(supabase, moi.id).catch(() => ({})),
+    posesDeSceneAFaire(supabase, moi.id).catch(() => false),
+  ]);
   const leurs = await Promise.all(amis.map(async (a) => ({ a, f: await lireScene(supabase, a, jour).catch(() => null) })));
   const visibles = leurs.filter((x): x is { a: string; f: FicheScene } => Boolean(x.f && voitLaScene(x.f.pour, moi.id)));
   const [mienne, vues] = await Promise.all([
@@ -244,6 +254,8 @@ export async function mesScenes(supabase: Supabase, moi: Habitant): Promise<Scen
     mienne,
     amis: scenesRangees(vues.filter((v): v is SceneVue => Boolean(v))),
     connus: amis.map(cleProfil),
+    ...(Object.keys(mesPoses).length ? { mesPoses } : {}),
+    ...(posesAFaire ? { posesAFaire: true as const } : {}),
   };
 }
 
@@ -427,7 +439,13 @@ export async function sceneDuLien(supabase: Supabase, id: unknown, jeton: string
   const de = { prenom: fig.prenom || "Ton ami", image: fig.neutre };
   if (!l.f) return { de, humeur: "", tete: "", entrees: [], soir: false, fini: true, dedans: null };
   const cache = cacheQui();
-  const [tete, brutes, invites, amis] = await Promise.all([imageDeSonHumeur(supabase, l.h, l.f.humeur).catch(() => ""), entreesDe(supabase, l.h, l.jour), invitesDe(supabase, l.h, l.jour), amisDe(supabase, l.h)]);
+  const [tete, brutes, invites, amis, poses] = await Promise.all([
+    imageDeSonHumeur(supabase, l.h, l.f.humeur).catch(() => ""),
+    entreesDe(supabase, l.h, l.jour),
+    invitesDe(supabase, l.h, l.jour),
+    amisDe(supabase, l.h),
+    posesDeSceneDe(supabase, l.h, [poseDeScene(l.f.decor, l.f.surprise, l.f.humeur)]).catch(() => ({})),
+  ]);
   const amisSet = new Set(amis);
   // (les amis entrés : seulement leur prénom et leur figurine ; jamais une clé de profil chez un inconnu)
   const entreesAmis = (
@@ -447,6 +465,7 @@ export async function sceneDuLien(supabase: Supabase, id: unknown, jeton: string
     ...(l.f.surprise ? { surprise: l.f.surprise } : {}),
     ...(l.f.phrase ? { phrase: l.f.phrase } : {}),
     ...(l.f.effet ? { effet: l.f.effet } : {}),
+    ...(Object.keys(poses).length ? { poses } : {}),
     de,
     humeur: l.f.humeur,
     tete,
