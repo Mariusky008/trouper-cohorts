@@ -123,6 +123,32 @@ export const adresseStudioScene = (cle: string | "moi") => `/collection/creer-vi
 export const SCENE_STUDIO = /^(moi|[a-f0-9]{16})$/;
 export const envieDe = (cle: string | null | undefined) => ENVIES_SCENE.find((e) => e.cle === cle) ?? null;
 
+// ─── 📷 (lot SM3) « LÀ OÙ JE SUIS » EN PHOTO, ET SA VOIX (5 s) ─────────────────────────────────────────────────────
+// Une photo prise avec la caméra de derrière devient le décor de sa scène (sa figurine devant), et sa vraie voix (5 s)
+// se joue sous la scène. Les deux sont déposées AVANT « Partager » sous un nom tiré au sort (rien ne change chez ses amis
+// avant ce toucher) : `<h>/scene/<jour>/ici-<nom>.jpg` et `<h>/scene/<jour>/voix-<nom>.<ext>`. Jamais une voix de
+// synthèse : seulement la sienne. Les inconnus (« 🌍 Tout le monde ») ne voient ni la photo (elle dit où l'on est) ni
+// n'entendent la voix : chez eux, la scène garde l'univers de son humeur.
+export const SCENE_ICI = {
+  /** La photo, déjà réduite par le téléphone (1080 px de haut au plus, JPEG). */
+  photoMaxOctets: 1_500_000,
+  /** Sa voix : 5 s, une demi-seconde de tolérance. */
+  voixMaxS: 5,
+  voixMaxOctets: 400_000,
+} as const;
+export const FORMATS_VOIX = { "audio/mp4": "m4a", "audio/aac": "m4a", "audio/x-m4a": "m4a", "audio/webm": "webm", "audio/ogg": "ogg", "audio/mpeg": "mp3" } as const;
+/** Le nom d'une photo « Là où je suis » (`null` : pas un des siens). */
+export const nomPhotoIci = (x: unknown): string | null => (typeof x === "string" && /^ici-[a-z0-9]{10}\.jpg$/.test(x) ? x : null);
+/** Le nom de sa voix et sa durée (`null` : pas valable). */
+export function voixLue(x: unknown): { nom: string; duree: number } | null {
+  const o = (x ?? {}) as { nom?: unknown; duree?: unknown };
+  const nom = typeof o.nom === "string" && /^voix-[a-z0-9]{10}\.(m4a|webm|ogg|mp3)$/.test(o.nom) ? o.nom : null;
+  const duree = Math.round(Number(o.duree) * 10) / 10;
+  return nom && Number.isFinite(duree) && duree >= 0.5 && duree <= SCENE_ICI.voixMaxS + 0.5 ? { nom, duree } : null;
+}
+/** La voix d'une scène, prête à jouer. */
+export type VoixScene = { url: string; duree: number };
+
 export const SCENE = {
   /** L'heure du clip (heure de Paris) : recommandation retenue le 9 décembre 2026, modifiable. */
   heureClip: 21,
@@ -184,6 +210,9 @@ export type SceneVue = {
   /** 🌍 (lot FA3) partagée avec tout le monde ; `inconnu` : celle d'un inconnu (on n'y entre pas, on y écrit) */
   public?: true;
   inconnu?: true;
+  /** 📷 (lot SM3) « Là où je suis » : la photo qui sert de décor (adresse signée), et sa voix (5 s) */
+  ici?: string;
+  voix?: VoixScene;
 };
 /** 🌍 Les scènes d'inconnus, par jour (le propriétaire, le 10 décembre 2026 : dix). */
 export const SCENES_PUBLIQUES_MAX = 10;
@@ -221,7 +250,7 @@ export function prenomInviteLu(x: unknown): string {
   return t.slice(0, SCENE.prenomInviteMax).trim();
 }
 /** Ce que voit celui qui ouvre le lien (sans compte). */
-export type SceneDuLien = { decor?: CleDecorScene; envie?: CleEnvieScene; surprise?: number; phrase?: string; effet?: CleEffetScene; poses?: PosesVues; de: { prenom: string; image: string }; humeur: string; tete: string; entrees: EntreeVue[]; soir: boolean; fini: boolean; dedans: CleGesteScene | null };
+export type SceneDuLien = { ici?: string; voix?: VoixScene; decor?: CleDecorScene; envie?: CleEnvieScene; surprise?: number; phrase?: string; effet?: CleEffetScene; poses?: PosesVues; de: { prenom: string; image: string }; humeur: string; tete: string; entrees: EntreeVue[]; soir: boolean; fini: boolean; dedans: CleGesteScene | null };
 
 /** L'heure de Paris (0-23) à cet instant. */
 export function heureDeParis(maintenant = new Date()): number {
@@ -246,6 +275,25 @@ export const PHRASES_SCENE = {
   // 🎥 (lot SC5b) le studio ＋ Créer, ouvert pour une scène
   enVideo: "🎥 Ou entre en vidéo (15 s)",
   laOuJeSuis: "🎥 Là où je suis (15 s)",
+  // 📷 (lot SM3) la photo d'ici, et sa voix
+  iciTitre: "📷 Là où je suis",
+  iciPhoto: "📸 Une photo",
+  iciPhotoSous: "La caméra de derrière : ta figurine se pose dedans.",
+  iciVideo: "🎥 15 s en vidéo",
+  iciVideoSous: "Ta vidéo du jour, dans ta scène.",
+  iciEnvoi: "Ta photo arrive…",
+  iciRate: "La photo n’est pas passée. Réessaie.",
+  iciRetirer: "Retirer la photo",
+  iciInconnus: "Ta photo et ta voix restent entre amis.",
+  voixTitre: "🎙 Ta voix (5 s)",
+  voixMaintiens: "Maintiens pour parler",
+  voixEnCours: "Je t’écoute…",
+  voixRefaire: "↻ Refaire",
+  voixRetirer: "Retirer",
+  voixRate: "Ta voix n’est pas passée. Réessaie.",
+  voixMicro: "Le micro n’est pas autorisé sur ce téléphone.",
+  ecouter: "🔊 Sa voix",
+  ecouterMoi: "🔊 Ta voix",
   studioEnvoyer: (prenom: string) => (prenom === "toi" ? "🎭 Mettre dans ma scène" : `🎭 Entrer dans la scène de ${prenom}`),
   studioFait: (prenom: string) => (prenom === "toi" ? "Ta vidéo est dans ta scène." : `Tu es dans la scène de ${prenom}.`),
   studioReste: "Seulement dans la scène : rien dans le fil.",

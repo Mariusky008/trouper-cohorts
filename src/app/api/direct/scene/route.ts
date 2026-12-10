@@ -10,6 +10,10 @@
 // POST { action: "habiller", habits } → { scene } : 🎬 (lot SM1) tout l'habillage d'un coup (univers, surprise, phrase,
 //   effet, envie, qui la voit : « amis » ou une à cinq clés de profil), depuis « Partager ma scène »
 // POST { action: "mot", cle?, texte } → { scene } : 💬 (lot FA2) un mot sous sa scène (sans clé) ou sous celle d'un ami
+// POST { action: "ici", image }        → { nom, url } : 📷 (lot SM3) la photo « Là où je suis » (data URL JPEG), déposée
+//   avant « Partager » ; elle entre dans sa scène avec `habits.ici = nom`
+// POST { action: "voix", son, duree }   → { voix: { nom, duree }, url } : 🎙 (lot SM3) sa voix (5 s), même chose
+//   (`habits.voix`)
 // POST { action: "lien" }               → { id, url } : 🔗 (lot SC2) le lien WhatsApp de sa scène (pas chez les 15-17 ans)
 // SANS COMPTE (le lien) :
 // GET ?lien=<id>                        → { scene } : ce que voit celui qui ouvre le lien
@@ -21,7 +25,7 @@ import { NextResponse, after } from "next/server";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { ecrireUnMot, amisPourSeulement, changerQuiLaVoit, changerSaScene, entrerDansLaScene, entrerParLeLien, jetonInviteValide, lienDeMaScene, mesScenes, nouveauJetonInvite, sceneDuLien } from "@/lib/direct/scene-du-jour-serveur";
+import { deposerPhotoIci, deposerSaVoix, ecrireUnMot, amisPourSeulement, changerQuiLaVoit, changerSaScene, entrerDansLaScene, entrerParLeLien, jetonInviteValide, lienDeMaScene, mesScenes, nouveauJetonInvite, sceneDuLien } from "@/lib/direct/scene-du-jour-serveur";
 import { adresseDuLien } from "@/lib/direct/scene-du-jour";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +64,16 @@ export async function POST(request: Request) {
   }
   const moi = await habitantCourant(supabase);
   if (!moi) return NextResponse.json(SANS_COMPTE, { status: 403, headers: sansCache });
+  if (p?.action === "ici") {
+    const r = await deposerPhotoIci(supabase, moi, p.image);
+    if (!r.nom) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
+    return NextResponse.json({ ok: true, nom: r.nom, url: r.url }, { headers: sansCache });
+  }
+  if (p?.action === "voix") {
+    const r = await deposerSaVoix(supabase, moi, p.son, p.duree);
+    if (!r.voix) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
+    return NextResponse.json({ ok: true, voix: r.voix, url: r.url }, { headers: sansCache });
+  }
   if (p?.action === "lien") {
     const r = await lienDeMaScene(supabase, moi);
     if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });

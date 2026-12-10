@@ -107,6 +107,10 @@ ok(S.poseDeScene("bureau", 0, "tete") === "affalee" && S.poseDeScene("fete", 0, 
 const posesEssai = readFileSync(new URL("../src/lib/direct/poses-figurine.ts", import.meta.url), "utf8");
 ok(S.POSES_SCENE.every((p) => posesEssai.includes(`cle: "${p}"`)), "chaque pose de scène se fabrique (une pose de l'essai)");
 
+// 📷 (lot SM3) la photo d'ici et sa voix : des noms tirés au sort, rien d'autre ; 5 s au plus
+ok(S.nomPhotoIci("ici-abcde12345.jpg") === "ici-abcde12345.jpg" && !S.nomPhotoIci("../x/ici-abcde12345.jpg") && !S.nomPhotoIci("ici-abc.jpg"), "le nom d'une photo d'ici");
+ok(S.voixLue({ nom: "voix-abcde12345.m4a", duree: 3.24 })?.duree === 3.2 && !S.voixLue({ nom: "voix-abcde12345.m4a", duree: 8 }) && !S.voixLue({ nom: "voix-abcde12345.exe", duree: 2 }) && !S.voixLue({ nom: "voix-abcde12345.webm", duree: 0.2 }), "sa voix : un son de 0,5 à 5 s");
+
 // 🎵 (lot SM4) une vraie musique libre de droits par humeur, chacune légère et citée dans SOURCES.md
 const dossierMusiques = new URL("../public/collection/musiques/", import.meta.url);
 const sources = readFileSync(new URL("SOURCES.md", dossierMusiques), "utf8");

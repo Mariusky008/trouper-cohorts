@@ -252,6 +252,8 @@ export type PlateauOptions = {
   calme?: boolean;
   /** unique dans la page (les dégradés et les filtres de deux scènes ne se mélangent pas) */
   uid?: string;
+  /** 📷 (lot SM3) « Là où je suis » : sa photo devient le décor, sa figurine se pose devant */
+  ici?: string;
 };
 
 /** 🎬 La scène, en SVG (cadre 360 × 440, à couper au besoin : `preserveAspectRatio="xMidYMid slice"`). */
@@ -261,8 +263,16 @@ export function plateauSvg(o: PlateauOptions): string {
   const h = humeurDe(k);
   const u = o.decor || "piece";
   const id = `${o.calme ? "v" : "s"}${(o.uid ?? "").replace(/[^a-zA-Z0-9]/g, "")}${Math.floor(R(0, 1e9)).toString(36)}`;
-  const d = decor(u, id);
-  const a = aventure(u, o.surprise ?? 0, h, k, R);
+  const d: Decor = o.ici
+    ? {
+        fond: `<defs><linearGradient id="ic${id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient></defs><image href="${attr(o.ici)}" x="0" y="0" width="360" height="440" preserveAspectRatio="xMidYMid slice"/><rect width="360" height="440" fill="url(#ic${id})"/>`,
+        devant: "",
+        sol: 420,
+        lum: "#ffffff",
+      }
+    : decor(u, id);
+  // (sur sa photo : la figurine au premier plan, avec le mouvement de son humeur, sans les gags d'un univers dessiné)
+  const a: Aventure = o.ici ? { ...aventure("piece", 0, h, k, R), x: 180, bas: 428, h: 280, back: "", front: "", sansDevant: true, porteDevant: false, vol: false } : aventure(u, o.surprise ?? 0, h, k, R);
   const amb = o.calme ? { back: ambiance(k, id, R).back, front: "" } : ambiance(k, id, R);
   const m = a.m;
   const w = Math.round(a.h * 0.86);
