@@ -93,5 +93,15 @@ const GENRE = /\b(entrée?s?|venue?s?|seule?|content[e]?|heureu(x|se)|lui|elle)\
 ok(mots.every((t) => !GENRE.test(t.replace(/Entre dans|Entrer dans|entrer dans|entre dans/gi, ""))), `aucun accord au masculin ou au féminin (${mots.filter((t) => GENRE.test(t.replace(/Entre dans|Entrer dans|entrer dans|entre dans/gi, ""))).join(" | ") || "aucun"})`);
 ok(S.listePrenoms(["Sam"]) === "Sam" && S.listePrenoms(["Sam", "Inès"]) === "Sam et Inès" && S.listePrenoms(["Sam", "Inès", "Hugo"]) === "Sam, Inès et Hugo", "les prénoms se lisent");
 
+// 🧍 (lot SM2) les poses de scène : six, et chaque scène en prend une de la liste (ou le fauteuil)
+ok(S.POSES_SCENE.length === 6 && S.poseSceneValide("danse") && !S.poseSceneValide("marche-1"), "six poses de scène");
+const humeurs = Object.keys(S.UNIVERS_DE_L_HUMEUR);
+const toutes = S.DECORS_SCENE.flatMap((d) => d.surprises.map((_, n) => humeurs.map((h) => S.poseDeScene(d.cle, n, h)))).flat();
+ok(toutes.every((p) => p === null || S.poseSceneValide(p)), "chaque scène : une pose de scène, ou le fauteuil");
+ok(S.POSES_SCENE.every((p) => toutes.includes(p)), "chaque pose sert au moins une scène");
+ok(S.poseDeScene("bureau", 0, "tete") === "affalee" && S.poseDeScene("fete", 0, "euphorie") === "danse" && S.poseDeScene("piece", 1, "joie") === null, "affalée au bureau pour « Oh non », la danse à la fête, le fauteuil qui décolle avec lui");
+const posesEssai = readFileSync(new URL("../src/lib/direct/poses-figurine.ts", import.meta.url), "utf8");
+ok(S.POSES_SCENE.every((p) => posesEssai.includes(`cle: "${p}"`)), "chaque pose de scène se fabrique (une pose de l'essai)");
+
 console.log(echecs ? `\n${echecs} échec(s)` : "\nTout est bon.");
 process.exit(echecs ? 1 : 0);

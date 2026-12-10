@@ -21,6 +21,7 @@ import { lireFichePerso } from "./fiches-serveur";
 import { depotDans, signer, telecharger } from "./ma-figurine-serveur";
 import { demanderUneImage } from "./moteur-images-serveur";
 import { etatPiecesDuo, prendre, rendre } from "./pieces-duo-serveur";
+import { POSES_SCENE, type PoseScene, type PosesVues } from "./scene-du-jour";
 import { AVIS_POSES, POSES_FIGURINE, avisPosesValide, poseFigurineDe, type AvisPoses, type EtatPosesFigurine, type PieceAVisiter, type PoseFigurine } from "./poses-figurine";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -169,4 +170,68 @@ export async function avisPosesFigurine(supabase: Supabase, h: string, avis: unk
   const corps: { avis: AvisPoses; note?: string; le: string } = { avis, ...(mot ? { note: mot } : {}), le: new Date().toISOString() };
   await depotDans(supabase, dossierDe(chemin)).ecrire("avis.json", Buffer.from(JSON.stringify(corps)), "application/json");
   return {};
+}
+
+// ─── 🎬 LES POSES DE SCÈNE (lot SM2 de la scène du jour, 10 décembre 2026) ──────────────────────────────────────────
+// Le propriétaire, sur les six poses faites après la figurine : « oui ça ira pour le moment ». Pour chacun (pas seulement
+// l'administrateur), en fond, une pose par passage, quand il ouvre l'onglet Figurines. Une pose qui rate deux fois n'est
+// plus redemandée (jamais une facture sans fin) : la scène garde le fauteuil. Une nouvelle tenue (le mois suivant) : une
+// nouvelle empreinte, de nouvelles poses.
+
+/** Les noms d'un dossier de poses, gardés une minute (chaque scène vue en a besoin). */
+const nomsGardes = new Map<string, { noms: string[]; chemin: string; t: number }>();
+async function nomsDesPoses(supabase: Supabase, h: string, frais = false): Promise<{ noms: string[]; chemin: string }> {
+  const g = nomsGardes.get(h);
+  if (!frais && g && Date.now() - g.t < 60_000) return g;
+  const chemin = await figurineDe(supabase, h);
+  const noms = chemin ? await depotDans(supabase, dossierDe(chemin)).lister().catch(() => [] as string[]) : [];
+  const r = { noms, chemin, t: Date.now() };
+  nomsGardes.set(h, r);
+  if (nomsGardes.size > 500) nomsGardes.delete(nomsGardes.keys().next().value!);
+  return r;
+}
+
+/** Ses poses de scène faites (adresses signées) : toutes, ou seulement celles demandées. */
+export async function posesDeSceneDe(supabase: Supabase, h: string, seulement?: (PoseScene | null)[]): Promise<PosesVues> {
+  const voulues = (seulement ?? POSES_SCENE).filter((p): p is PoseScene => Boolean(p));
+  if (!voulues.length) return {};
+  const { noms, chemin } = await nomsDesPoses(supabase, h).catch(() => ({ noms: [] as string[], chemin: "" }));
+  if (!chemin) return {};
+  const faites = voulues.filter((p) => noms.includes(`${p}.png`));
+  const urls = await Promise.all(faites.map((p) => signer(supabase, `${dossierDe(chemin)}/${p}.png`, 3600).catch(() => "")));
+  const r: PosesVues = {};
+  faites.forEach((p, i) => urls[i] && (r[p] = urls[i]));
+  return r;
+}
+
+const ESSAIS_MAX = 2;
+/** Reste-t-il des poses de scène à faire (une figurine du nouveau style, le moteur branché, pas deux ratés) ? */
+export async function posesDeSceneAFaire(supabase: Supabase, h: string): Promise<boolean> {
+  if (!cle() || process.env.CLIKME_POSES_SCENE === "0") return false;
+  const { noms, chemin } = await nomsDesPoses(supabase, h).catch(() => ({ noms: [] as string[], chemin: "" }));
+  if (!chemin) return false;
+  const manquent = POSES_SCENE.filter((p) => !noms.includes(`${p}.png`));
+  if (!manquent.length) return false;
+  if (!noms.includes("rates.json")) return true;
+  const rates = json(await depotDans(supabase, dossierDe(chemin)).lire("rates.json").catch(() => null));
+  return manquent.some((p) => Number(rates[p] ?? 0) < ESSAIS_MAX && (p === "debout" || Number(rates.debout ?? 0) < ESSAIS_MAX || noms.includes("debout.png")));
+}
+
+/** 🛠️ Un passage : la prochaine pose de scène qui manque (« debout » d'abord : les autres en viennent). */
+export async function fabriquerPoseDeScene(supabase: Supabase, h: string, avant: number): Promise<{ fait?: PoseScene; reste: boolean; erreur?: string }> {
+  if (!(await posesDeSceneAFaire(supabase, h))) return { reste: false };
+  const { noms, chemin } = await nomsDesPoses(supabase, h, true);
+  const d = depotDans(supabase, dossierDe(chemin));
+  const rates = noms.includes("rates.json") ? json(await d.lire("rates.json").catch(() => null)) : {};
+  const debout = noms.includes("debout.png");
+  const pose = POSES_SCENE.find((p) => !noms.includes(`${p}.png`) && Number(rates[p] ?? 0) < ESSAIS_MAX && (p === "debout" || debout));
+  if (!pose) return { reste: false };
+  const r = await fabriquerPoseFigurine(supabase, h, pose, avant);
+  // (un passage déjà en train : ce n'est pas un raté)
+  if (r.erreur && !/déjà en train/.test(r.erreur)) {
+    rates[pose] = Number(rates[pose] ?? 0) + 1;
+    await d.ecrire("rates.json", Buffer.from(JSON.stringify(rates)), "application/json").catch(() => undefined);
+  }
+  nomsGardes.delete(h);
+  return { ...(r.fait ? { fait: r.fait as PoseScene } : {}), reste: await posesDeSceneAFaire(supabase, h), ...(r.erreur ? { erreur: r.erreur } : {}) };
 }

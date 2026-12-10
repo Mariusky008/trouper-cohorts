@@ -40,6 +40,46 @@ export const DECORS_SCENE = [
 export const UNIVERS_DE_L_HUMEUR: Record<string, string> = { joie: "parc", rire: "piece", euphorie: "fete", amour: "nuit", grimace: "fete", tete: "bureau", tristesse: "couette", colere: "bureau" };
 export const decorDe = (cle: string | null | undefined) => DECORS_SCENE.find((d) => d.cle === (cle || "piece")) ?? DECORS_SCENE[DECORS_SCENE.length - 1];
 /** Sa surprise (0 : la scène de base), bornée à celles de l'univers. */
+/**
+ * 🧍 (lot SM2) LES SIX POSES DE SCÈNE : faites une fois par personne, en fond, d'après sa figurine (`poses-figurine.ts`,
+ * l'essai P0) ; refaites avec sa tenue du mois. Tant qu'une pose manque, ou si elle rate, la scène garde le fauteuil et
+ * la tête de son humeur.
+ */
+export const POSES_SCENE = ["debout", "assise", "danse", "tasse", "bras-leves", "affalee"] as const;
+export type PoseScene = (typeof POSES_SCENE)[number];
+export const poseSceneValide = (x: unknown): x is PoseScene => POSES_SCENE.includes(x as PoseScene);
+const JOYEUSES = new Set(["joie", "euphorie", "rire", "grimace"]);
+const SOMBRES = new Set(["tristesse", "tete"]);
+/**
+ * La pose que prend sa figurine dans cette scène (`null` : dans son fauteuil, avec la tête de son humeur). Les poses ont
+ * un visage calme : la colère et les humeurs sombres gardent le fauteuil (sa vraie tête) quand rien ne bouge.
+ */
+export function poseDeScene(decor: string | null | undefined, surprise: number | null | undefined, humeur: string): PoseScene | null {
+  const n = surprise ?? 0;
+  const joie = JOYEUSES.has(humeur);
+  const sombre = SOMBRES.has(humeur);
+  switch (decor || "piece") {
+    case "bureau":
+      return n === 2 ? "bras-leves" : n === 1 ? "assise" : sombre ? "affalee" : humeur === "colere" ? null : "assise";
+    case "couette":
+      return n === 1 ? "affalee" : n === 2 ? "assise" : sombre ? "affalee" : humeur === "colere" ? null : "assise";
+    case "parc":
+      return n === 1 ? "debout" : n === 2 ? "bras-leves" : joie ? "danse" : sombre || humeur === "colere" ? null : "debout";
+    case "nuit":
+      return n === 0 && (sombre || humeur === "colere") ? null : "assise";
+    case "fete":
+      return n === 2 ? "bras-leves" : n === 1 || joie ? "danse" : null;
+    case "plage":
+      return n === 1 ? "debout" : n === 2 ? "bras-leves" : joie ? "danse" : sombre || humeur === "colere" ? null : "debout";
+    case "cuisine":
+      return n === 1 ? "bras-leves" : humeur === "colere" ? null : "tasse";
+    default:
+      // (sa pièce : le fauteuil est chez lui ; il décolle avec lui)
+      return n === 2 ? "debout" : n === 0 && humeur === "euphorie" ? "danse" : null;
+  }
+}
+export type PosesVues = Partial<Record<PoseScene, string>>;
+
 export function surpriseLue(x: unknown, decor: string | null | undefined): number {
   const n = Number(x);
   const max = decorDe(decor).surprises.length;
@@ -137,9 +177,11 @@ export type SceneVue = {
   surprise?: number;
   phrase?: string;
   effet?: CleEffetScene;
+  /** 🧍 (lot SM2) la pose de cette scène, si elle est faite (`poseDeScene`) */
+  poses?: PosesVues;
 };
 /** `connus` (lot SC4) : les clés de profil de ses amis des deux côtés (leurs vidéos ＋ Créer passent devant). */
-export type ScenesDuJour = { connus?: string[]; jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
+export type ScenesDuJour = { connus?: string[]; /** 🧍 (lot SM2) ses poses faites, pour faire sa scène ; `posesAFaire` : il en manque */ mesPoses?: PosesVues; posesAFaire?: true; jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
 
 /** Entrées du plus ancien au plus récent, une par personne (la dernière gagne). */
 export function entreesRangees<T extends { de: { cle: string }; le: string }>(l: readonly T[]): T[] {
@@ -172,7 +214,7 @@ export function prenomInviteLu(x: unknown): string {
   return t.slice(0, SCENE.prenomInviteMax).trim();
 }
 /** Ce que voit celui qui ouvre le lien (sans compte). */
-export type SceneDuLien = { decor?: CleDecorScene; envie?: CleEnvieScene; surprise?: number; phrase?: string; effet?: CleEffetScene; de: { prenom: string; image: string }; humeur: string; tete: string; entrees: EntreeVue[]; soir: boolean; fini: boolean; dedans: CleGesteScene | null };
+export type SceneDuLien = { decor?: CleDecorScene; envie?: CleEnvieScene; surprise?: number; phrase?: string; effet?: CleEffetScene; poses?: PosesVues; de: { prenom: string; image: string }; humeur: string; tete: string; entrees: EntreeVue[]; soir: boolean; fini: boolean; dedans: CleGesteScene | null };
 
 /** L'heure de Paris (0-23) à cet instant. */
 export function heureDeParis(maintenant = new Date()): number {

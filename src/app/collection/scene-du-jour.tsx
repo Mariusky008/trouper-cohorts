@@ -27,7 +27,9 @@ import {
   envieDe,
   gesteDe,
   listePrenoms,
+  poseDeScene,
   type CleGesteScene,
+  type PosesVues,
   type EntreeVue,
   type QuiScene,
   type SceneVue,
@@ -154,6 +156,7 @@ export function ScenePlateau({
   bandeau,
   son = false,
   petite = false,
+  poses,
   onToucher,
 }: {
   humeur: string;
@@ -171,9 +174,13 @@ export function ScenePlateau({
   bandeau?: string;
   son?: boolean;
   petite?: boolean;
+  /** 🧍 (lot SM2) ses poses faites : la scène prend celle qui va (`poseDeScene`), sinon le fauteuil */
+  poses?: PosesVues;
   onToucher?: () => void;
 }) {
-  const src = useImageSure(image, secours);
+  const base = useImageSure(image, secours);
+  const pose = poseDeScene(decor, surprise, humeur);
+  const src = useImageSure((pose && poses?.[pose]) || base, base);
   const uid = useId();
   const svg = useMemo(() => plateauSvg({ humeur, decor, surprise, effet, image: src, graine, uid }), [humeur, decor, surprise, effet, src, graine, uid]);
   const vues = entrees.slice(-4);
@@ -227,7 +234,7 @@ export function ScenePlateau({
 }
 
 /** 🎬 La scène d'une carte (chez soi, chez ses amis, et sur la page du lien sans compte). */
-export function Scene({ v, tour, petite, onToucher }: { v: Pick<SceneVue, "humeur" | "tete" | "entrees" | "decor" | "surprise" | "effet" | "phrase"> & { de: { image: string; cle?: string; prenom?: string } }; tour: number; petite?: boolean; onToucher?: () => void }) {
+export function Scene({ v, tour, petite, onToucher }: { v: Pick<SceneVue, "humeur" | "tete" | "entrees" | "decor" | "surprise" | "effet" | "phrase" | "poses"> & { de: { image: string; cle?: string; prenom?: string } }; tour: number; petite?: boolean; onToucher?: () => void }) {
   return (
     <ScenePlateau
       humeur={v.humeur}
@@ -237,6 +244,7 @@ export function Scene({ v, tour, petite, onToucher }: { v: Pick<SceneVue, "humeu
       phrase={v.phrase}
       image={v.tete || v.de.image}
       secours={v.de.image}
+      poses={v.poses}
       graine={`${v.de.cle ?? v.de.prenom ?? ""}|${v.humeur}|${v.decor ?? ""}|${v.surprise ?? 0}`}
       entrees={v.entrees}
       tour={tour}
@@ -386,7 +394,7 @@ async function envoyerLeLien(prenom: string): Promise<string> {
  * 3. « Ta touche » (si on veut), dans une feuille ; 4. « Qui veux-tu faire entrer dans ta scène ? » et « PARTAGER MA
  * SCÈNE ». Rien ne part avant ce dernier toucher. `existante` : sa scène du jour, qu'il modifie.
  */
-function FaireMaScene({ depart, existante, etapeDepart, onFini, onAnnuler }: { depart: Sentiment | null; existante: SceneVue | null; etapeDepart: "humeur" | "scene"; onFini: (v: SceneVue | null) => void; onAnnuler?: () => void }) {
+function FaireMaScene({ depart, existante, etapeDepart, poses, onFini, onAnnuler }: { depart: Sentiment | null; existante: SceneVue | null; etapeDepart: "humeur" | "scene"; poses?: PosesVues; onFini: (v: SceneVue | null) => void; onAnnuler?: () => void }) {
   const [etape, setEtape] = useState<"humeur" | "scene" | "partage">(depart || etapeDepart === "scene" ? "scene" : "humeur");
   const [humeur, setHumeur] = useState<Sentiment>(depart ?? ((existante?.humeur as Sentiment) || "joie"));
   const [h, setH] = useState<Habits>(() => ({
@@ -424,6 +432,11 @@ function FaireMaScene({ depart, existante, etapeDepart, onFini, onAnnuler }: { d
   const neutre = fig?.neutre || existante?.de.image || "";
   const image = fig?.expressions[humeur]?.n || (existante?.humeur === humeur ? existante.tete : "") || neutre;
   const graine = `moi|${humeur}|${h.decor}|${h.surprise}`;
+  // (🧍 lot SM2 : la vignette d'un univers montre la pose qu'il y prendra, si elle est faite)
+  const poseDe = (decor: string) => {
+    const p = poseDeScene(decor, 0, humeur);
+    return (p && poses?.[p]) || "";
+  };
   const pret = Boolean(neutre);
 
   function choisirHumeur(v: Sentiment) {
@@ -535,6 +548,7 @@ function FaireMaScene({ depart, existante, etapeDepart, onFini, onAnnuler }: { d
         phrase={h.phrase}
         image={image}
         secours={neutre}
+        poses={poses}
         graine={graine}
         tour={tour}
         clap={clap && !petite}
@@ -632,7 +646,7 @@ function FaireMaScene({ depart, existante, etapeDepart, onFini, onAnnuler }: { d
       </div>
       <div className="scp-univers">
         {DECORS_SCENE.map((d) => (
-          <Vignette key={d.cle} decor={d.cle} nom={d.nom} humeur={humeur} image={image || neutre} pris={d.cle === h.decor} onChoisi={() => changerUnivers(d.cle)} />
+          <Vignette key={d.cle} decor={d.cle} nom={d.nom} humeur={humeur} image={poseDe(d.cle) || image || neutre} pris={d.cle === h.decor} onChoisi={() => changerUnivers(d.cle)} />
         ))}
         <button type="button" className="scp-vig scp-ici" onClick={() => void laOuJeSuis()} disabled={envoi} data-la-ou-je-suis>
           <i aria-hidden="true">📷</i>
@@ -883,6 +897,9 @@ function VideosDesFigurines({ connus, onVoir }: { connus: string[]; onVoir: (id?
 
 
 /** 🎭 L'onglet. `onVideos` : une vidéo ＋ Créer (ou toutes), dans l'onglet Figurines de Découvrir, qui la joue avec sa salle. */
+/** Une seule fabrication de poses à la fois, pour toute la page. */
+let posesEnCours = false;
+
 export function OngletFigurines({ onVideos }: { onVideos: (id?: string) => void }) {
   const visible = useContext(OngletVisible);
   const [etat, setEtat] = useState<ScenesDuJour | null>(null);
@@ -923,6 +940,25 @@ export function OngletFigurines({ onVideos }: { onVideos: (id?: string) => void 
       window.removeEventListener(EVENEMENT_SCENE_HUMEUR, humeur);
     };
   }, [lire]);
+  // (🧍 lot SM2 : ses poses de scène se font en fond, une par passage, pendant que l'onglet est ouvert)
+  const aFaire = Boolean(etat?.posesAFaire);
+  useEffect(() => {
+    if (!aFaire || posesEnCours) return;
+    posesEnCours = true;
+    let fini = false;
+    void (async () => {
+      for (let i = 0; i < 8 && !fini; i++) {
+        const r = (await fetch("/api/direct/poses-scene", { method: "POST" })
+          .then((x) => x.json())
+          .catch(() => null)) as { fait?: string; reste?: boolean } | null;
+        if (r?.fait) void lire();
+        if (!r?.reste) break;
+      }
+    })();
+    return () => {
+      fini = true;
+    };
+  }, [aFaire, lire]);
   const remplacer = (v: SceneVue) =>
     setEtat((e) => (!e ? e : v.moi ? { ...e, mienne: v } : { ...e, amis: e.amis.map((x) => (x.de.cle === v.de.cle ? v : x)) }));
 
@@ -937,6 +973,7 @@ export function OngletFigurines({ onVideos }: { onVideos: (id?: string) => void 
           depart={faire?.depart ?? null}
           existante={mienne}
           etapeDepart={faire?.etape ?? "humeur"}
+          poses={etat.mesPoses}
           onFini={(v) => {
             setFaire(null);
             setJuste(true);
