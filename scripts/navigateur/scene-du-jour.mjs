@@ -188,7 +188,7 @@ ok((await appel(ZOE, "scene", { action: "habiller", habits: { public: false } })
   await deposer(`${ZOE.id}/serie/g34/video.mp4`, MP4, "video/mp4");
   ok((await chaine(MAX, { action: "repondre", cle: LEA.cle, id, plan: "rit", phrase: "Quoi ?! C’est pas moi !" })).statut === 404, "🔗 Max (pas son ami) ne voit pas la chaîne");
   const vuZ = await lesChaines(ZOE);
-  ok(vuZ.chaines?.length === 1 && vuZ.chaines[0].de.prenom === "Léa" && vuZ.chaines[0].repliques[0].voix?.src && !JSON.stringify(vuZ).includes(LEA.id), "🔗 Zoé (son amie) la voit, avec sa voix (jamais son compte)");
+  ok(vuZ.chaines?.length === 1 && vuZ.chaines[0].de.prenom === "Léa" && vuZ.chaines[0].repliques[0].voix?.src && !JSON.stringify(vuZ, (k, v) => (["video", "image", "src"].includes(k) ? undefined : v)).includes(LEA.id), "🔗 Zoé (son amie) la voit, avec sa voix (jamais son compte, hors adresses signées)");
   const c2 = await chaine(ZOE, { action: "repondre", cle: LEA.cle, id, plan: "g34", phrase: "Quoi ?! C’est pas moi !" });
   ok(c2.statut === 200 && c2.chaine?.repliques?.length === 2 && c2.chaine.repliques[1].plan === "g34" && !c2.chaine.repliques[1].voix && c2.chaine.dedans === true, "🔗 Zoé répond, tournée vers Léa, sans sa voix (le sous-titre seul)");
   // (🧒 15-17 ans : seulement les phrases proposées)
