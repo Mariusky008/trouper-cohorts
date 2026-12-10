@@ -173,7 +173,7 @@ export function useConversationDemandee(ouvrir: (cle: string, parler: boolean) =
 let maFigurine: Promise<FigurineVue | null> | null = null;
 /** (⚡ 4 décembre 2026) sa figurine déjà lue : la rangée de ses visages s'affiche d'emblée avec ses têtes, sans passer par les emojis */
 let maFigurineLue: FigurineVue | null = null;
-function chargerMaFigurine(): Promise<FigurineVue | null> {
+export function chargerMaFigurine(): Promise<FigurineVue | null> {
   maFigurine ??= fetch("/api/direct/proches?moi=1", { cache: "no-store" })
     .then((r) => r.json())
     .then((j: { moi?: FigurineVue }) => (maFigurineLue = j.moi ?? null))
@@ -250,12 +250,13 @@ export function fabriquerMesTetes() {
  * ⚡ (4 décembre 2026, « quand on sélectionne l'une d'elles, c'est assez long pour que la sélection s'opère ») son humeur
  * est posée TOUT DE SUITE à l'écran ; le serveur suit. S'il refuse, elle revient comme avant, avec pourquoi.
  */
-export async function choisir(visage: Sentiment): Promise<void> {
+export async function choisir(visage: Sentiment, scene?: Record<string, unknown>): Promise<void> {
   const avant = etat;
   if (etat) poser({ ...etat, humeur: visage, reponse: null });
   let j: { humeur: Sentiment; ecrire: boolean; reponse?: ReponseHumeur | null };
   try {
-    j = await demander<{ humeur: Sentiment; ecrire: boolean; reponse?: ReponseHumeur | null }>({ action: "humeur", visage });
+    // (🎬 lot SM1 : `scene`, l'habillage de sa scène du jour, envoyé avec son humeur depuis « Partager ma scène »)
+    j = await demander<{ humeur: Sentiment; ecrire: boolean; reponse?: ReponseHumeur | null }>({ action: "humeur", visage, ...(scene ? { scene } : {}) });
   } catch (e) {
     if (avant && etat?.humeur === visage) poser(avant);
     throw e;
@@ -334,6 +335,18 @@ function prechargerMesTetes(): Promise<void> {
  */
 /** ☀️ (« Quoi de neuf ? », 26 novembre 2026) La carte « Ton humeur » ouvre la feuille « Ton humeur du jour ». */
 const EVENEMENT_HUMEUR = "clikme-humeur-du-jour";
+/**
+ * 🎬 (lot SM1, la scène du jour mise en scène, 10 décembre 2026) l'humeur touchée dans la feuille du matin ne part plus
+ * tout de suite : elle ouvre sa scène dans l'onglet Figurines (« Ta scène prend vie »), qui part au toucher de
+ * « Partager ma scène ». L'onglet la prend ici (il n'est pas toujours monté quand la feuille s'ouvre).
+ */
+export const EVENEMENT_SCENE_HUMEUR = "clikme-scene-humeur";
+export let humeurPourLaScene: { v: Sentiment; a: number } | null = null;
+export const prendreHumeurPourLaScene = (): Sentiment | null => {
+  const h = humeurPourLaScene && Date.now() - humeurPourLaScene.a < 120_000 ? humeurPourLaScene.v : null;
+  humeurPourLaScene = null;
+  return h;
+};
 export const ouvrirHumeurDuJour = () => window.dispatchEvent(new Event(EVENEMENT_HUMEUR));
 
 export function HumeurDuMatin({ actif, onRepondre, versScene }: { actif: boolean; onRepondre: (cle: string) => void; versScene?: () => void }) {
@@ -385,15 +398,16 @@ export function HumeurDuMatin({ actif, onRepondre, versScene }: { actif: boolean
   }, [r?.jour]);
 
   async function surChoix(v: Sentiment) {
+    if (versScene) {
+      humeurPourLaScene = { v, a: Date.now() };
+      window.dispatchEvent(new CustomEvent(EVENEMENT_SCENE_HUMEUR, { detail: v }));
+      setOuverte(false);
+      return versScene();
+    }
     setEnvoi(true);
     setErreur("");
     try {
       await choisir(v);
-      // 🎭 un toucher, et sa scène est partie : il la voit tout de suite, dans l'onglet Figurines
-      if (versScene) {
-        setOuverte(false);
-        versScene();
-      }
     } catch (e) {
       setErreur(message(e));
     } finally {
@@ -410,7 +424,7 @@ export function HumeurDuMatin({ actif, onRepondre, versScene }: { actif: boolean
         {!r.humeur || versScene ? (
           <>
             <b className="rt-question">{versScene ? "Comment tu te sens ce matin ?" : "Comment tu te sens aujourd’hui ?"}</b>
-            <p className="rt-aide">{versScene ? "⏱ Un toucher : ta scène part chez tous tes amis." : "Un toucher : ta scène du jour part chez tes amis (🎭 Figurines), et leurs figurines te laissent un mot."}</p>
+            <p className="rt-aide">{versScene ? "Un toucher, et ta figurine joue ta journée." : "Un toucher : ta scène du jour part chez tes amis (🎭 Figurines), et leurs figurines te laissent un mot."}</p>
             <ChoixHumeur choisie={versScene ? (r.humeur ?? null) : null} onChoisi={(v) => !envoi && void surChoix(v)} />
             <button type="button" className="rt-passer" onClick={passer}>
               Pas maintenant

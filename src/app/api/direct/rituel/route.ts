@@ -62,7 +62,8 @@ export async function POST(request: Request) {
     // ✍️ les figurines de ses proches écrivent : après la réponse, jamais bloquant
     if (r.ecrire) after(() => ecrireLesMots(supabase, moi, humeur).catch(() => 0));
     // 🎭 (la scène du jour, `docs/univers/scene-du-jour.md`) un toucher : sa scène part chez tous ses amis
-    const scene = await poserScene(supabase, moi, humeur).catch(() => ({ nouvelle: false }));
+    // (🎬 lot SM1 : « Partager ma scène » l'envoie toute habillée, `scene` ; la feuille du matin, sans)
+    const scene = await poserScene(supabase, moi, humeur, p.scene).catch(() => ({ nouvelle: false }));
     if (scene.nouvelle) after(() => prevenirDeLaScene(supabase, moi).catch(() => 0));
     // ☀️ et SA figurine lui répond, tout de suite (des phrases écrites d'avance : ni IA, ni attente)
     const reponse = await repondreAHumeur(supabase, moi.id, humeur).catch(() => null);

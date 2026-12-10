@@ -4,18 +4,44 @@
  * 🎭 L'ONGLET « FIGURINES » : LA SCÈNE DU JOUR (lot SC1, `docs/univers/scene-du-jour.md` ; le serveur :
  * `lib/direct/scene-du-jour-serveur.ts`, la route `/api/direct/scene`).
  *
- * En haut, sa scène (née de son humeur, en un toucher), puis celles de ses amis : « ✨ Entrer dans sa scène », un geste,
- * et l'on est dedans. La scène est une recette (son humeur, les amis entrés et leur geste) que la page joue en 2D, en CSS :
+ * En haut, sa scène, puis celles de ses amis : « ✨ Entrer dans sa scène », un geste, et l'on est dedans. Depuis le lot
+ * SM1 (10 décembre 2026), faire sa scène est une vraie mise en scène en quatre temps (`FaireMaScene`) : l'humeur, la scène
+ * qui prend vie (son univers, ses surprises), sa touche, le partage. La scène est une recette (son humeur, son univers, sa
+ * surprise, sa phrase, son effet, les amis entrés et leur geste) que la page joue en SVG et en CSS (`scene-plateau.ts`) :
  * rien à calculer sur le serveur. La liste est lue à l'ouverture de l'onglet, puis en y revenant (trente secondes après au
  * plus tôt) : jamais en boucle.
  */
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { DECORS_SCENE, ENVIES_SCENE, GESTES_SCENE, PHRASES_SCENE, SCENE, adresseStudioScene, autreDecor, envieDe, gesteDe, listePrenoms, type CleGesteScene, type QuiScene, type SceneVue, type ScenesDuJour, type VideoScene } from "@/lib/direct/scene-du-jour";
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  DECORS_SCENE,
+  EFFETS_SCENE,
+  ENVIES_SCENE,
+  GESTES_SCENE,
+  PHRASES_PROPOSEES,
+  PHRASES_SCENE,
+  PHRASE_SCENE_MAX,
+  SCENE,
+  UNIVERS_DE_L_HUMEUR,
+  adresseStudioScene,
+  decorDe,
+  envieDe,
+  gesteDe,
+  listePrenoms,
+  type CleGesteScene,
+  type EntreeVue,
+  type QuiScene,
+  type SceneVue,
+  type ScenesDuJour,
+  type VideoScene,
+} from "@/lib/direct/scene-du-jour";
 import { humeurDe } from "@/lib/direct/rituel";
 import type { Sentiment } from "@/lib/direct/ma-figurine";
+import type { FigurineVue } from "@/lib/direct/talkie";
 import { OngletVisible } from "./guide";
 import { Feuille } from "./ma-figurine";
-import { ChoixHumeur, choisir, messageErreur } from "./rituel";
+import { EVENEMENT_SCENE_HUMEUR, chargerMaFigurine, choisir, messageErreur, prendreHumeurPourLaScene } from "./rituel";
+import { STYLES_PLATEAU, cameraDe, plateauSvg } from "./scene-plateau";
+import { arreterMusique, humeurDeLaMusique, jouerMusique, musiqueJoue, surMusique } from "./musique-scene";
 import { CLIP, fabriquerClip } from "./clip-du-soir";
 import { chargerVideosFigurines } from "./fil-figurines";
 import type { VideoFigurine } from "@/lib/direct/videos-figurines";
@@ -64,27 +90,115 @@ export function Fig({ src, secours, className, style }: { src: string; secours: 
   return <img className={className} style={style} src={s} alt="" draggable={false} onError={() => s !== secours && setRatee(src)} />;
 }
 
-/**
- * 🎬 LA SCÈNE, JOUÉE : sa figurine au milieu, son humeur au-dessus ; puis chaque ami entre à son tour, saute, et son
- * geste vole jusqu'à elle — elle sautille de joie. `tour` change : la scène se rejoue.
- */
-export function Scene({ v, tour, petite }: { v: Pick<SceneVue, "humeur" | "tete" | "entrees" | "decor"> & { de: { image: string } }; tour: number; petite?: boolean }) {
-  // (🎥 une entrée en vidéo arrive avec 🎬 ; la vidéo se regarde sous la scène)
-  const entrees = v.entrees.slice(-4);
-  const fin = 0.9 + entrees.length * 1.1;
+
+/** L'image qui se charge vraiment : `src`, sinon `secours` (sa tête de l'humeur n'est pas toujours faite). */
+function useImageSure(src: string, secours: string): string {
+  const [ratee, setRatee] = useState("");
+  useEffect(() => {
+    if (!src || src === secours) return;
+    let fini = false;
+    const i = new Image();
+    i.onerror = () => !fini && setRatee(src);
+    i.src = src;
+    return () => {
+      fini = true;
+    };
+  }, [src, secours]);
+  return src && ratee !== src ? src : secours;
+}
+
+/** 🎵 Le bouton de la musique (facultative) : 🔈 / 🔊. */
+function BoutonMusique({ humeur }: { humeur: string }) {
+  const [on, setOn] = useState(musiqueJoue);
+  useEffect(() => surMusique(setOn), []);
+  useEffect(() => humeurDeLaMusique(humeur), [humeur]);
   return (
-    <div className={`scd-scene${petite ? " petite" : ""}`} data-humeur={v.humeur} data-decor={v.decor || undefined} key={tour} style={{ ["--fin" as string]: `${fin}s` }}>
-      <div className="scd-sol" aria-hidden="true" />
-      {v.decor && <span className="scd-decor" aria-hidden="true" />}
-      <span className="scd-humeur" aria-hidden="true">
-        {emojiHumeur(v.humeur)}
-      </span>
-      <Fig className={`scd-hote${entrees.length ? " rejoint" : ""}`} src={v.tete} secours={v.de.image} />
-      {entrees.map((e, i) => {
+    <button
+      type="button"
+      className="scp-son"
+      aria-label={on ? "Couper la musique" : "Mettre la musique"}
+      aria-pressed={on}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (on) arreterMusique();
+        else jouerMusique(humeur);
+      }}
+      data-musique
+    >
+      {on ? "🔊" : "🔈"}
+    </button>
+  );
+}
+
+type Habits = { decor: string; surprise: number; phrase: string; effet: string; envie: string };
+const nomDecor = (d: string) => decorDe(d).nom;
+const nomSurprise = (d: string, n: number) => decorDe(d).surprises[n] ?? "";
+
+/**
+ * 🎬 LE PLATEAU : la scène dessinée (`scene-plateau.ts`), sa bulle, et les amis entrés qui arrivent un à un, d'un geste.
+ * `onToucher` : un toucher sur la scène (autre surprise, ou la rejouer).
+ */
+export function ScenePlateau({
+  humeur,
+  decor,
+  surprise = 0,
+  effet,
+  phrase,
+  image,
+  secours,
+  graine,
+  entrees = [],
+  tour,
+  clap = false,
+  titre,
+  bandeau,
+  son = false,
+  petite = false,
+  onToucher,
+}: {
+  humeur: string;
+  decor?: string | null;
+  surprise?: number;
+  effet?: string | null;
+  phrase?: string | null;
+  image: string;
+  secours: string;
+  graine: string;
+  entrees?: EntreeVue[];
+  tour: number;
+  clap?: boolean;
+  titre?: React.ReactNode;
+  bandeau?: string;
+  son?: boolean;
+  petite?: boolean;
+  onToucher?: () => void;
+}) {
+  const src = useImageSure(image, secours);
+  const uid = useId();
+  const svg = useMemo(() => plateauSvg({ humeur, decor, surprise, effet, image: src, graine, uid }), [humeur, decor, surprise, effet, src, graine, uid]);
+  const vues = entrees.slice(-4);
+  const fin = 0.9 + vues.length * 1.1;
+  return (
+    <div
+      className={`scd-scene scp${petite ? " petite" : ""}${clap ? " scp-entree" : ""}`}
+      data-humeur={humeur}
+      data-decor={decor || undefined}
+      data-surprise={surprise || undefined}
+      key={tour}
+      style={{ ["--fin" as string]: `${fin}s` }}
+      onClick={onToucher}
+      role={onToucher ? "button" : undefined}
+      tabIndex={onToucher ? 0 : undefined}
+      onKeyDown={onToucher ? (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onToucher()) : undefined}
+      aria-label={`Scène : ${nomHumeur(humeur)}, ${nomDecor(decor || "piece")}`}
+    >
+      <div className={`scp-cam ${cameraDe(humeur)}`} dangerouslySetInnerHTML={{ __html: svg }} />
+      {phrase && <p className="scp-bulle">{phrase}</p>}
+      {vues.map((e, i) => {
         const g = gesteDe(e.geste);
         const d = 0.9 + i * 1.1;
         return (
-          <div className="scd-ami" key={e.de.cle} style={{ ["--d" as string]: `${d}s`, ["--x" as string]: `${58 + (i % 2) * 18 - Math.floor(i / 2) * 6}%`, ["--z" as string]: String(10 - i) }}>
+          <div className="scd-ami" key={e.de.cle} style={{ ["--d" as string]: `${d}s`, ["--x" as string]: `${66 + (i % 2) * 16 - Math.floor(i / 2) * 6}%`, ["--z" as string]: String(10 - i) }}>
             <Fig className="scd-ami-fig" src={e.de.image} secours={e.de.image} />
             <span className={`scd-geste g-${e.geste}`} aria-hidden="true">
               {e.video ? "🎬" : g?.e}
@@ -92,19 +206,54 @@ export function Scene({ v, tour, petite }: { v: Pick<SceneVue, "humeur" | "tete"
           </div>
         );
       })}
-      {entrees.length > 0 && <span className="scd-joie" aria-hidden="true" />}
+      {vues.length > 0 && <span className="scd-joie" aria-hidden="true" />}
+      {titre && <div className="scp-titre">{titre}</div>}
+      {son && <BoutonMusique humeur={humeur} />}
+      {bandeau && (
+        <p className="scp-surprise" key={`${tour}-${bandeau}`}>
+          ✨ {bandeau}
+        </p>
+      )}
+      {clap && (
+        <div className="scp-clap" aria-hidden="true">
+          <span>
+            <b />
+            Ta scène se prépare…
+          </span>
+        </div>
+      )}
     </div>
   );
 }
 
+/** 🎬 La scène d'une carte (chez soi, chez ses amis, et sur la page du lien sans compte). */
+export function Scene({ v, tour, petite, onToucher }: { v: Pick<SceneVue, "humeur" | "tete" | "entrees" | "decor" | "surprise" | "effet" | "phrase"> & { de: { image: string; cle?: string; prenom?: string } }; tour: number; petite?: boolean; onToucher?: () => void }) {
+  return (
+    <ScenePlateau
+      humeur={v.humeur}
+      decor={v.decor}
+      surprise={v.surprise}
+      effet={v.effet}
+      phrase={v.phrase}
+      image={v.tete || v.de.image}
+      secours={v.de.image}
+      graine={`${v.de.cle ?? v.de.prenom ?? ""}|${v.humeur}|${v.decor ?? ""}|${v.surprise ?? 0}`}
+      entrees={v.entrees}
+      tour={tour}
+      petite={petite}
+      son
+      onToucher={onToucher}
+    />
+  );
+}
+
 /** Une carte : qui, son humeur, la scène, et ce qu'on peut y faire. */
-function CarteScene({ v, soir, onChange, envoyee = false, sansAmis = false }: { v: SceneVue; soir: boolean; onChange: (v: SceneVue) => void; envoyee?: boolean; sansAmis?: boolean }) {
+function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis = false }: { v: SceneVue; soir: boolean; onChange: (v: SceneVue) => void; onModifier?: (etape: "humeur" | "scene") => void; envoyee?: boolean; sansAmis?: boolean }) {
   const [tour, setTour] = useState(0);
   const [gestes, setGestes] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
   const [juste, setJuste] = useState(false);
-  const [quiVoit, setQuiVoit] = useState(false);
   const dedans = v.entrees.some((e) => e.moi);
   const prenoms = v.entrees.map((e) => e.de.prenom);
   async function entrer(g: CleGesteScene) {
@@ -119,6 +268,7 @@ function CarteScene({ v, soir, onChange, envoyee = false, sansAmis = false }: { 
     onChange(j.scene);
     setTour((t) => t + 1);
   }
+  const surprise = nomSurprise(v.decor || "piece", v.surprise ?? 0);
   return (
     <article className={`scd-carte${v.moi ? " moi" : ""}`} data-scene={v.de.cle}>
       {v.moi && envoyee && (
@@ -129,7 +279,7 @@ function CarteScene({ v, soir, onChange, envoyee = false, sansAmis = false }: { 
             </>
           ) : (
             <>
-              <b>✓ Envoyée</b> {v.seulement?.length ? `🔒 Ta scène est chez ${listePrenoms(v.seulement.map((q) => q.prenom))}` : "Ta scène est chez tous tes amis"}
+              <b>✓ Partagée</b> {v.seulement?.length ? `🔒 Ta scène est chez ${listePrenoms(v.seulement.map((q) => q.prenom))}` : "Ta scène est chez tous tes amis"}
             </>
           )}
         </p>
@@ -138,7 +288,8 @@ function CarteScene({ v, soir, onChange, envoyee = false, sansAmis = false }: { 
         <Fig className="scd-avatar" src={v.de.image} secours={v.de.image} />
         <b>{v.moi ? PHRASES_SCENE.maScene : v.de.prenom}</b>
         <small>
-          · {emojiHumeur(v.humeur)} {nomHumeur(v.humeur)} · {heure(v.le)}
+          · {emojiHumeur(v.humeur)} {nomHumeur(v.humeur)} · {nomDecor(v.decor || "piece")}
+          {surprise ? ` · ${surprise}` : ""} · {heure(v.le)}
         </small>
         {!v.moi && v.prive && <span className="scd-prive">{PHRASES_SCENE.pourToiSeul}</span>}
       </header>
@@ -147,29 +298,22 @@ function CarteScene({ v, soir, onChange, envoyee = false, sansAmis = false }: { 
           {envieDe(v.envie)?.e} {envieDe(v.envie)?.nom}
         </p>
       )}
-      <Scene v={v} tour={tour} />
+      <Scene v={v} tour={tour} onToucher={() => setTour((t) => t + 1)} />
       <VideosDeLaScene v={v} />
-      <div className="scd-rangee">
-        <button type="button" className="scd-puce" onClick={() => setTour((t) => t + 1)}>
-          ▶ Rejouer
-        </button>
-        {v.moi && !soir && <EnvoyerLeLien prenom={v.de.prenom} />}
-        {v.moi && !soir && (
-          <a className="scd-puce scd-studio" href={adresseStudioScene("moi")} data-la-ou-je-suis>
-            {PHRASES_SCENE.laOuJeSuis}
-          </a>
-        )}
-        {v.moi && (
-          <button type="button" className="scd-puce" onClick={() => setQuiVoit(true)}>
-            {v.seulement?.length ? `🔒 Seulement ${listePrenoms(v.seulement.map((q) => q.prenom))}` : `${PHRASES_SCENE.quiLaVoit} : tous tes amis`}
-          </button>
-        )}
-      </div>
-      {v.moi && !soir && <HabillerMaScene v={v} onChange={onChange} onRejouer={() => setTour((t) => t + 1)} ouvertDAbord={envoyee} />}
       {!soir && <p className="scd-annonce">{v.moi ? (prenoms.length ? PHRASES_SCENE.annonceMoiAvec(prenoms) : PHRASES_SCENE.annonceMoi) : PHRASES_SCENE.annonceAmi}</p>}
       {v.moi && !prenoms.length && !soir && <p className="scd-aide">{PHRASES_SCENE.personne}</p>}
       {/* 🌙 (lot SC3) 21 h : le clip de sa journée, s'il y a quelqu'un dedans (sinon rien, et aucun message triste) */}
       {v.moi && soir && prenoms.length > 0 && <ClipDuSoir v={v} />}
+      {v.moi && !soir && onModifier && (
+        <div className="scd-rangee scd-apres">
+          <button type="button" className="scd-lien" onClick={() => onModifier("scene")} data-modifier-scene>
+            ✏️ Modifier ma scène
+          </button>
+          <button type="button" className="scd-lien" onClick={() => onModifier("humeur")} data-changer-humeur>
+            Changer d’humeur
+          </button>
+        </div>
+      )}
       {!v.moi && prenoms.length > 0 && (
         <p className="scd-aide">
           Déjà dedans : {listePrenoms(v.entrees.map((e) => (e.moi ? "toi" : e.de.prenom)))}
@@ -201,8 +345,380 @@ function CarteScene({ v, soir, onChange, envoyee = false, sansAmis = false }: { 
           {erreur && <p className="scd-erreur">{erreur}</p>}
         </>
       )}
-      {v.moi && <QuiLaVoit ouverte={quiVoit} v={v} onFermer={() => setQuiVoit(false)} onChange={onChange} />}
     </article>
+  );
+}
+
+/** Les humeurs du premier écran : de grandes tuiles (une question, huit réponses). */
+const TUILES: { k: Sentiment; d: string; c: string }[] = [
+  { k: "joie", d: "De bonne humeur", c: "linear-gradient(135deg,#ffb547,#ff7a3d)" },
+  { k: "rire", d: "Je ris aux larmes", c: "linear-gradient(135deg,#ff2e9a,#ff7a3d)" },
+  { k: "euphorie", d: "Rien ne m’arrête", c: "linear-gradient(135deg,#8a3ffc,#ff2e9a)" },
+  { k: "amour", d: "Le cœur qui bat", c: "linear-gradient(135deg,#ff4f7a,#ff9ad0)" },
+  { k: "grimace", d: "D’humeur farceuse", c: "linear-gradient(135deg,#2bb673,#b6e03c)" },
+  { k: "tete", d: "Journée « oh non »", c: "linear-gradient(135deg,#5a6b8c,#8a7a9c)" },
+  { k: "tristesse", d: "Besoin de douceur", c: "linear-gradient(135deg,#3a6ea8,#6fa3d8)" },
+  { k: "colere", d: "Faut que ça sorte", c: "linear-gradient(135deg,#b3264f,#ff5a3d)" },
+];
+type Qui = "amis" | "un" | "wa";
+
+/** 🔗 Le lien de sa scène, pour quelqu'un sans ClikMe : la feuille de partage du téléphone, sinon WhatsApp. */
+async function envoyerLeLien(prenom: string): Promise<string> {
+  const j = await poster<{ url?: string }>({ action: "lien" });
+  if (!j.url) return j.error || "Le lien n’est pas prêt. Réessaie.";
+  const texte = PHRASES_SCENE.messageLien(prenom);
+  try {
+    if (navigator.share) {
+      await navigator.share({ text: texte, url: j.url });
+      return "";
+    }
+  } catch {
+    return "";
+  }
+  window.open(`https://wa.me/?text=${encodeURIComponent(`${texte} ${j.url}`)}`, "_blank", "noopener");
+  return "";
+}
+
+/**
+ * ☀️ FAIRE SA SCÈNE (lot SM1 : la maquette v3 validée le 10 décembre 2026). Quatre temps, une seule action principale
+ * par écran : 1. « Comment tu te sens aujourd'hui ? », huit grandes tuiles ; 2. « Ta scène prend vie » : un clap, la
+ * scène en grand (toucher : une autre surprise), « Change d'univers » en grandes vignettes, « C'est ma scène → » ;
+ * 3. « Ta touche » (si on veut), dans une feuille ; 4. « Qui veux-tu faire entrer dans ta scène ? » et « PARTAGER MA
+ * SCÈNE ». Rien ne part avant ce dernier toucher. `existante` : sa scène du jour, qu'il modifie.
+ */
+function FaireMaScene({ depart, existante, etapeDepart, onFini, onAnnuler }: { depart: Sentiment | null; existante: SceneVue | null; etapeDepart: "humeur" | "scene"; onFini: (v: SceneVue | null) => void; onAnnuler?: () => void }) {
+  const [etape, setEtape] = useState<"humeur" | "scene" | "partage">(depart || etapeDepart === "scene" ? "scene" : "humeur");
+  const [humeur, setHumeur] = useState<Sentiment>(depart ?? ((existante?.humeur as Sentiment) || "joie"));
+  const [h, setH] = useState<Habits>(() => ({
+    decor: depart && depart !== existante?.humeur ? UNIVERS_DE_L_HUMEUR[depart] || "piece" : existante?.decor || (depart ? UNIVERS_DE_L_HUMEUR[depart] : "") || "piece",
+    surprise: depart && depart !== existante?.humeur ? 0 : (existante?.surprise ?? 0),
+    phrase: existante?.phrase ?? "",
+    effet: existante?.effet ?? "",
+    envie: existante?.envie ?? "",
+  }));
+  const [qui, setQui] = useState<Qui>(existante?.seulement?.length ? "un" : "amis");
+  const [choisis, setChoisis] = useState<Set<string>>(() => new Set((existante?.seulement ?? []).map((q) => q.cle)));
+  const [amis, setAmis] = useState<QuiScene[] | null>(null);
+  const [tour, setTour] = useState(0);
+  const [clap, setClap] = useState(Boolean(depart));
+  const [bandeau, setBandeau] = useState("");
+  const [touche, setTouche] = useState(false);
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const [fig, setFig] = useState<FigurineVue | null>(null);
+  useEffect(() => {
+    let fini = false;
+    void chargerMaFigurine().then((f) => !fini && setFig(f));
+    return () => {
+      fini = true;
+      arreterMusique();
+    };
+  }, []);
+  useEffect(() => {
+    if (qui !== "un" || amis) return;
+    void fetch(`${ROUTE}?amis=1`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j: { amis?: QuiScene[] }) => setAmis(Array.isArray(j.amis) ? j.amis : []))
+      .catch(() => setAmis([]));
+  }, [qui, amis]);
+  const neutre = fig?.neutre || existante?.de.image || "";
+  const image = fig?.expressions[humeur]?.n || (existante?.humeur === humeur ? existante.tete : "") || neutre;
+  const graine = `moi|${humeur}|${h.decor}|${h.surprise}`;
+  const pret = Boolean(neutre);
+
+  function choisirHumeur(v: Sentiment) {
+    setHumeur(v);
+    setH((x) => ({ ...x, decor: UNIVERS_DE_L_HUMEUR[v] || "piece", surprise: 0 }));
+    setClap(true);
+    setTour((t) => t + 1);
+    setEtape("scene");
+    humeurDeLaMusique(v);
+  }
+  function changerUnivers(d: string) {
+    setH((x) => ({ ...x, decor: d, surprise: 0 }));
+    setBandeau("");
+    setClap(true);
+    setTour((t) => t + 1);
+  }
+  function autreSurprise() {
+    const l = decorDe(h.decor).surprises;
+    const n = (h.surprise + 1) % l.length;
+    setH((x) => ({ ...x, surprise: n }));
+    setBandeau(l[n] || "");
+    setClap(false);
+    setTour((t) => t + 1);
+  }
+  const basculer = (cle: string) =>
+    setChoisis((c) => {
+      const n = new Set(c);
+      if (n.has(cle)) n.delete(cle);
+      else if (n.size < SCENE.seulementMax) n.add(cle);
+      return n;
+    });
+
+  /** Sa scène part (ou change), toute habillée, en une fois. */
+  async function poserLaScene(pour: "amis" | string[]): Promise<SceneVue | null | false> {
+    const habits = { decor: h.decor, surprise: h.surprise, phrase: h.phrase, effet: h.effet || null, envie: h.envie || null, pour };
+    if (existante && existante.humeur === humeur) {
+      const j = await poster<{ scene?: SceneVue }>({ action: "habiller", habits });
+      if (!j.scene) {
+        setErreur(j.error || "Ce n’est pas parti. Réessaie.");
+        return false;
+      }
+      return j.scene;
+    }
+    try {
+      await choisir(humeur, habits);
+      return null;
+    } catch (e) {
+      setErreur(messageErreur(e));
+      return false;
+    }
+  }
+  async function partager() {
+    if (envoi) return;
+    setEnvoi(true);
+    setErreur("");
+    const r = await poserLaScene(qui === "un" ? [...choisis] : "amis");
+    if (r !== false && qui === "wa") {
+      const e = await envoyerLeLien(fig?.prenom || existante?.de.prenom || "");
+      if (e) setErreur(e);
+    }
+    setEnvoi(false);
+    if (r !== false) {
+      arreterMusique();
+      onFini(r);
+    }
+  }
+  async function laOuJeSuis() {
+    if (envoi) return;
+    if (existante) return void (window.location.href = adresseStudioScene("moi"));
+    setEnvoi(true);
+    setErreur("");
+    const r = await poserLaScene("amis");
+    setEnvoi(false);
+    if (r !== false) window.location.href = adresseStudioScene("moi");
+  }
+
+  if (etape === "humeur")
+    return (
+      <article className="scd-carte moi vide scd-faire" data-faire-scene>
+        <b className="scd-question">Comment tu te sens aujourd’hui ?</b>
+        <p className="scd-aide">Un toucher, et ta figurine joue ta journée.</p>
+        <div className="scp-humeurs" role="radiogroup" aria-label="Ton humeur du jour">
+          {TUILES.map((t) => (
+            <button key={t.k} type="button" role="radio" aria-checked={t.k === humeur && Boolean(existante)} className="scp-tuile" style={{ background: t.c }} data-humeur={t.k} onClick={() => choisirHumeur(t.k)}>
+              <i aria-hidden="true">{emojiHumeur(t.k)}</i>
+              <span>
+                {nomHumeur(t.k)}
+                <small>{t.d}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+        {onAnnuler && (
+          <button type="button" className="scd-lien" onClick={onAnnuler}>
+            Garder ma scène
+          </button>
+        )}
+      </article>
+    );
+
+  const surprise = nomSurprise(h.decor, h.surprise);
+  const plateau = (petite: boolean) =>
+    pret ? (
+      <ScenePlateau
+        humeur={humeur}
+        decor={h.decor}
+        surprise={h.surprise}
+        effet={h.effet}
+        phrase={h.phrase}
+        image={image}
+        secours={neutre}
+        graine={graine}
+        tour={tour}
+        clap={clap && !petite}
+        bandeau={petite ? undefined : bandeau}
+        son={!petite}
+        petite={petite}
+        onToucher={autreSurprise}
+        titre={
+          petite ? undefined : (
+            <>
+              <span>
+                <b>
+                  {emojiHumeur(humeur)} {nomHumeur(humeur)}
+                </b>
+                <small>
+                  {nomDecor(h.decor)}
+                  {surprise ? ` · ${surprise}` : ""}
+                </small>
+              </span>
+              <em>✨ Touche : autre surprise</em>
+            </>
+          )
+        }
+      />
+    ) : (
+      <div className="scd-attente" aria-label="Chargement" />
+    );
+
+  if (etape === "partage")
+    return (
+      <article className="scd-carte moi scd-faire" data-partage-scene>
+        {plateau(true)}
+        <b className="scd-question">Qui veux-tu faire entrer dans ta scène ?</b>
+        <div className="scd-qui">
+          <button type="button" className={`scd-choix${qui === "amis" ? " pris" : ""}`} onClick={() => setQui("amis")} data-qui="amis">
+            <i>👯</i>
+            <span>
+              <b>{PHRASES_SCENE.tousMesAmis}</b>
+              <small>Tout en haut de leur onglet Figurines</small>
+            </span>
+          </button>
+          <button type="button" className={`scd-choix${qui === "un" ? " pris" : ""}`} onClick={() => setQui("un")} data-qui="un">
+            <i>💌</i>
+            <span>
+              <b>Quelqu’un en particulier</b>
+              <small>D’une à cinq personnes</small>
+            </span>
+          </button>
+          {qui === "un" &&
+            (amis === null ? (
+              <p className="scd-aide">…</p>
+            ) : amis.length ? (
+              <div className="scd-tetes">
+                {amis.map((a) => (
+                  <button key={a.cle} type="button" className={choisis.has(a.cle) ? "pris" : ""} onClick={() => basculer(a.cle)}>
+                    <Fig className="scd-avatar" src={a.image} secours={a.image} />
+                    {a.prenom}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="scd-aide">{PHRASES_SCENE.aucunAmi}</p>
+            ))}
+          <button type="button" className={`scd-choix${qui === "wa" ? " pris" : ""}`} onClick={() => setQui("wa")} data-qui="wa">
+            <i>🔗</i>
+            <span>
+              <b>Quelqu’un sans ClikMe</b>
+              <small>Par WhatsApp, sans compte</small>
+            </span>
+          </button>
+        </div>
+        {erreur && <p className="scd-erreur">{erreur}</p>}
+        <button type="button" className="scp-partager" disabled={envoi || (qui === "un" && !choisis.size)} onClick={() => void partager()} data-partager-scene>
+          {envoi ? "Ta scène part…" : "PARTAGER MA SCÈNE"}
+        </button>
+        <p className="scp-prive">
+          {qui === "un"
+            ? "🔒 Seules les personnes choisies la voient : « Rien que pour toi »."
+            : qui === "wa"
+              ? "🔒 Le lien ne marche qu’aujourd’hui. Ton visage n’apparaît pas. Tes amis la voient aussi."
+              : "🔒 Seuls tes amis la voient. Ils y entrent d’un geste jusqu’à 21 h."}
+        </p>
+        <button type="button" className="scd-lien" onClick={() => setEtape("scene")}>
+          ← Revenir à ma scène
+        </button>
+      </article>
+    );
+
+  return (
+    <article className="scd-carte moi scd-faire scp-studio" data-scene-prend-vie>
+      {plateau(false)}
+      <div className="scp-defile">
+        <b>Change d’univers</b>
+        <small>{DECORS_SCENE.length + 1} univers, fais défiler →</small>
+      </div>
+      <div className="scp-univers">
+        {DECORS_SCENE.map((d) => (
+          <Vignette key={d.cle} decor={d.cle} nom={d.nom} humeur={humeur} image={image || neutre} pris={d.cle === h.decor} onChoisi={() => changerUnivers(d.cle)} />
+        ))}
+        <button type="button" className="scp-vig scp-ici" onClick={() => void laOuJeSuis()} disabled={envoi} data-la-ou-je-suis>
+          <i aria-hidden="true">📷</i>
+          <span>Là où je suis</span>
+        </button>
+      </div>
+      <button type="button" className="scd-lien scp-touche" onClick={() => setTouche(true)} data-ta-touche>
+        ✨ Donne-lui ta touche (si tu veux)
+      </button>
+      {erreur && <p className="scd-erreur">{erreur}</p>}
+      <button type="button" className="scp-principal" disabled={!pret} onClick={() => setEtape("partage")} data-c-est-ma-scene>
+        C’est ma scène →
+      </button>
+      <button type="button" className="scd-lien" onClick={() => (existante && onAnnuler ? onAnnuler() : setEtape("humeur"))}>
+        {existante && onAnnuler ? "Garder ma scène comme elle est" : "← Une autre humeur"}
+      </button>
+      <Feuille ouverte={touche} onFermer={() => setTouche(false)} titre="Ta touche" className="scd-feuille">
+        <TaTouche h={h} onChange={(x) => setH((y) => ({ ...y, ...x }))} onFini={() => setTouche(false)} />
+      </Feuille>
+    </article>
+  );
+}
+
+/** Une vignette d'univers : la scène qu'on va obtenir, avec l'humeur du moment (sans particules). */
+function Vignette({ decor, nom, humeur, image, pris, onChoisi }: { decor: string; nom: string; humeur: string; image: string; pris: boolean; onChoisi: () => void }) {
+  const uid = useId();
+  const svg = useMemo(() => (image ? plateauSvg({ humeur, decor, image, graine: `vig|${decor}`, calme: true, uid }).replace('viewBox="0 0 360 440"', 'viewBox="70 120 220 280"') : ""), [humeur, decor, image, uid]);
+  return (
+    <button type="button" className={`scp-vig${pris ? " pris" : ""}`} aria-pressed={pris} onClick={onChoisi} data-decor-choix={decor}>
+      <div className="scp-vig-svg" dangerouslySetInnerHTML={{ __html: svg }} />
+      <span>{nom}</span>
+    </button>
+  );
+}
+
+/** ✨ « Ta touche » (si on veut) : une phrase dans une bulle, une envie, un effet. Tout se voit tout de suite sur la scène. */
+function TaTouche({ h, onChange, onFini }: { h: Habits; onChange: (x: Partial<Habits>) => void; onFini: () => void }) {
+  const [quoi, setQuoi] = useState<"phrase" | "envie" | "effet">("phrase");
+  return (
+    <div className="scp-touches" data-touches>
+      <p className="scd-aide">Rien d’obligatoire : ta scène est déjà prête.</p>
+      <div className="scp-touches-choix">
+        <button type="button" className={quoi === "phrase" ? "pris" : ""} onClick={() => setQuoi("phrase")}>
+          💬 Une phrase<small>Elle la dit dans une bulle</small>
+        </button>
+        <button type="button" className={quoi === "envie" ? "pris" : ""} onClick={() => setQuoi("envie")}>
+          💛 Une envie<small>Ce qui te ferait du bien</small>
+        </button>
+        <button type="button" className={quoi === "effet" ? "pris" : ""} onClick={() => setQuoi("effet")}>
+          ✨ Un effet<small>Paillettes, néon</small>
+        </button>
+      </div>
+      {quoi === "phrase" && (
+        <>
+          <div className="scd-chips">
+            {PHRASES_PROPOSEES.map((p) => (
+              <button key={p} type="button" className={h.phrase === p ? "pris" : ""} onClick={() => onChange({ phrase: h.phrase === p ? "" : p })} data-phrase-choix>
+                {p}
+              </button>
+            ))}
+          </div>
+          <input className="scp-phrase" value={h.phrase} maxLength={PHRASE_SCENE_MAX} placeholder="Ou écris la tienne" onChange={(e) => onChange({ phrase: e.target.value })} aria-label="Ta phrase" />
+        </>
+      )}
+      {quoi === "envie" && (
+        <div className="scd-chips">
+          {ENVIES_SCENE.map((e) => (
+            <button key={e.cle} type="button" className={h.envie === e.cle ? "pris" : ""} onClick={() => onChange({ envie: h.envie === e.cle ? "" : e.cle })} data-envie-choix={e.cle}>
+              {e.e} {e.nom}
+            </button>
+          ))}
+        </div>
+      )}
+      {quoi === "effet" && (
+        <div className="scd-chips">
+          {EFFETS_SCENE.map((e) => (
+            <button key={e.cle} type="button" className={h.effet === e.cle ? "pris" : ""} onClick={() => onChange({ effet: h.effet === e.cle ? "" : e.cle })} data-effet-choix={e.cle}>
+              {e.nom}
+            </button>
+          ))}
+        </div>
+      )}
+      <button type="button" className="scp-principal" onClick={onFini}>
+        C’est bon
+      </button>
+    </div>
   );
 }
 
@@ -229,124 +745,6 @@ function VideosDeLaScene({ v }: { v: SceneVue }) {
   );
 }
 
-/**
- * ☀️ FAIRE SA SCÈNE (l'étape 1 de la maquette validée le 9 décembre 2026) : « Comment tu te sens ce matin ? », ses
- * visages, et UN toucher : sa scène part chez tous ses amis et se joue ici même (déjà dite ce matin : elle est
- * reprise d'un toucher aussi).
- */
-function FaireMaScene({ humeur }: { humeur: string | null }) {
-  const [envoi, setEnvoi] = useState(false);
-  const [erreur, setErreur] = useState("");
-  async function surChoix(v: Sentiment) {
-    if (envoi) return;
-    setEnvoi(true);
-    setErreur("");
-    try {
-      await choisir(v);
-    } catch (e) {
-      setErreur(messageErreur(e));
-    } finally {
-      setEnvoi(false);
-    }
-  }
-  return (
-    <article className="scd-carte moi vide scd-faire" data-faire-scene>
-      <b className="scd-question">Comment tu te sens ce matin ?</b>
-      <p className="scd-annonce">⏱ Un toucher : ta scène part chez tous tes amis</p>
-      <div className={`scd-visages${envoi ? " envoi" : ""}`}>
-        <ChoixHumeur choisie={(humeur as Sentiment | null) ?? null} onChoisi={(v) => void surChoix(v)} />
-      </div>
-      {envoi && <p className="scd-aide">Ta scène part…</p>}
-      {erreur && <p className="scd-erreur">{erreur}</p>}
-    </article>
-  );
-}
-
-/**
- * 🎲 (lot SC5) Habiller sa scène, si on veut : un décor (ou 🎲 au hasard) et ce dont on a envie aujourd'hui. Rien
- * d'obligatoire : la scène est déjà partie au toucher de l'humeur (règle des 10 s).
- */
-function HabillerMaScene({ v, onChange, onRejouer, ouvertDAbord = false }: { v: SceneVue; onChange: (v: SceneVue) => void; onRejouer: () => void; ouvertDAbord?: boolean }) {
-  const [ouvert, setOuvert] = useState(ouvertDAbord);
-  const [envoi, setEnvoi] = useState(false);
-  const [erreur, setErreur] = useState("");
-  async function changer(corps: Record<string, unknown>) {
-    if (envoi) return;
-    setEnvoi(true);
-    setErreur("");
-    const j = await poster<{ scene?: SceneVue }>(corps);
-    setEnvoi(false);
-    if (!j.scene) return setErreur(j.error || "Ce n’est pas parti. Réessaie.");
-    onChange(j.scene);
-    onRejouer();
-  }
-  const decor = v.decor || "piece";
-  if (!ouvert)
-    return (
-      <button type="button" className="scd-puce scd-habiller" onClick={() => setOuvert(true)} data-habiller>
-        🎨 Décor et envie <small>(si tu veux)</small>
-      </button>
-    );
-  return (
-    <div className="scd-habits" data-habits>
-      <p>Si tu veux, change le décor (rien d’obligatoire) :</p>
-      <div className="scd-chips">
-        {DECORS_SCENE.map((d) => (
-          <button key={d.cle} type="button" className={d.cle === decor ? "pris" : ""} disabled={envoi} onClick={() => d.cle !== decor && void changer({ action: "decor", decor: d.cle })} data-decor-choix={d.cle}>
-            {d.e} {d.nom}
-          </button>
-        ))}
-        <button type="button" disabled={envoi} onClick={() => void changer({ action: "decor", decor: autreDecor(decor) })} data-decor-hasard>
-          🎲 Au hasard
-        </button>
-      </div>
-      <p>Ce dont tu as envie (si tu veux) :</p>
-      <div className="scd-chips">
-        {ENVIES_SCENE.map((e) => (
-          <button key={e.cle} type="button" className={e.cle === v.envie ? "pris" : ""} disabled={envoi} onClick={() => void changer({ action: "envie", envie: e.cle === v.envie ? null : e.cle })} data-envie-choix={e.cle}>
-            {e.e} {e.nom}
-          </button>
-        ))}
-      </div>
-      {erreur && <p className="scd-erreur">{erreur}</p>}
-      <button type="button" className="scd-lien" onClick={() => setOuvert(false)}>
-        C’est bon
-      </button>
-    </div>
-  );
-}
-
-/**
- * 🔗 (lot SC2) « Envoyer à quelqu'un sans ClikMe » : le lien de sa scène, par la feuille de partage du téléphone (sinon
- * WhatsApp). Celui qui l'ouvre entre d'un geste, sans compte (`app/scene/[id]`).
- */
-function EnvoyerLeLien({ prenom }: { prenom: string }) {
-  const [erreur, setErreur] = useState("");
-  const [envoi, setEnvoi] = useState(false);
-  async function envoyer() {
-    if (envoi) return;
-    setEnvoi(true);
-    setErreur("");
-    const j = await poster<{ url?: string }>({ action: "lien" });
-    setEnvoi(false);
-    if (!j.url) return setErreur(j.error || "Le lien n’est pas prêt. Réessaie.");
-    const texte = PHRASES_SCENE.messageLien(prenom);
-    try {
-      if (navigator.share) return void (await navigator.share({ text: texte, url: j.url }));
-    } catch {
-      return;
-    }
-    window.open(`https://wa.me/?text=${encodeURIComponent(`${texte} ${j.url}`)}`, "_blank", "noopener");
-  }
-  return (
-    <>
-      <button type="button" className="scd-puce scd-whatsapp" disabled={envoi} onClick={() => void envoyer()} data-envoyer-lien>
-        {PHRASES_SCENE.envoyerWhatsApp}
-      </button>
-      {erreur && <p className="scd-erreur">{erreur}</p>}
-    </>
-  );
-}
 
 /**
  * 🌙 (lot SC3) LE CLIP DU SOIR : passé 21 h, sa scène se ferme en clip de 10 s, fabriqué dans le téléphone au toucher
@@ -418,76 +816,6 @@ function ClipDuSoir({ v }: { v: SceneVue }) {
   );
 }
 
-/** 🔒 « Qui la voit » : tous ses amis (d'office), ou seulement une à cinq personnes. */
-function QuiLaVoit({ ouverte, v, onFermer, onChange }: { ouverte: boolean; v: SceneVue; onFermer: () => void; onChange: (v: SceneVue) => void }) {
-  const [amis, setAmis] = useState<QuiScene[] | null>(null);
-  const [seulement, setSeulement] = useState(Boolean(v.seulement?.length));
-  const [choisis, setChoisis] = useState<Set<string>>(() => new Set((v.seulement ?? []).map((q) => q.cle)));
-  const [envoi, setEnvoi] = useState(false);
-  const [erreur, setErreur] = useState("");
-  useEffect(() => {
-    if (!ouverte || amis) return;
-    void fetch(`${ROUTE}?amis=1`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((j: { amis?: QuiScene[] }) => setAmis(Array.isArray(j.amis) ? j.amis : []))
-      .catch(() => setAmis([]));
-  }, [ouverte, amis]);
-  const basculer = (cle: string) =>
-    setChoisis((c) => {
-      const n = new Set(c);
-      if (n.has(cle)) n.delete(cle);
-      else if (n.size < SCENE.seulementMax) n.add(cle);
-      return n;
-    });
-  async function garder() {
-    setEnvoi(true);
-    setErreur("");
-    const j = await poster<{ scene?: SceneVue }>({ action: "pour", cles: seulement ? [...choisis] : "amis" });
-    setEnvoi(false);
-    if (!j.scene) return setErreur(j.error || "Ce n’est pas parti. Réessaie.");
-    onChange(j.scene);
-    onFermer();
-  }
-  return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre="Qui voit ta scène" className="scd-feuille">
-      <div className="scd-qui">
-        <button type="button" className={`scd-choix${!seulement ? " pris" : ""}`} onClick={() => setSeulement(false)}>
-          <i>👯</i>
-          <span>
-            <b>{PHRASES_SCENE.tousMesAmis}</b>
-            <small>Tout en haut de leur onglet Figurines</small>
-          </span>
-        </button>
-        <button type="button" className={`scd-choix${seulement ? " pris" : ""}`} onClick={() => setSeulement(true)}>
-          <i>🔒</i>
-          <span>
-            <b>{PHRASES_SCENE.seulement}</b>
-            <small>Une à cinq personnes. Les autres ne la voient pas</small>
-          </span>
-        </button>
-        {seulement &&
-          (amis === null ? (
-            <p className="scd-aide">…</p>
-          ) : amis.length ? (
-            <div className="scd-tetes">
-              {amis.map((a) => (
-                <button key={a.cle} type="button" className={choisis.has(a.cle) ? "pris" : ""} onClick={() => basculer(a.cle)}>
-                  <Fig className="scd-avatar" src={a.image} secours={a.image} />
-                  {a.prenom}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="scd-aide">{PHRASES_SCENE.aucunAmi}</p>
-          ))}
-        {erreur && <p className="scd-erreur">{erreur}</p>}
-        <button type="button" className="scd-entrer" disabled={envoi || (seulement && !choisis.size)} onClick={() => void garder()}>
-          {seulement ? `Seulement ${listePrenoms((amis ?? []).filter((a) => choisis.has(a.cle)).map((a) => a.prenom)) || "…"}` : "Tous mes amis"}
-        </button>
-      </div>
-    </Feuille>
-  );
-}
 
 /**
  * 🎥 (lot SC4) LES VIDÉOS ＋ CRÉER, SOUS LES SCÈNES : celles de ses amis d'abord, puis celles des autres figurines de sa
@@ -553,13 +881,19 @@ function VideosDesFigurines({ connus, onVoir }: { connus: string[]; onVoir: (id?
   );
 }
 
+
 /** 🎭 L'onglet. `onVideos` : une vidéo ＋ Créer (ou toutes), dans l'onglet Figurines de Découvrir, qui la joue avec sa salle. */
 export function OngletFigurines({ onVideos }: { onVideos: (id?: string) => void }) {
   const visible = useContext(OngletVisible);
   const [etat, setEtat] = useState<ScenesDuJour | null>(null);
   const [panne, setPanne] = useState(false);
-  // (🎭 sa scène vient de partir, ici même : « ✓ Envoyée », le décor et l'envie déjà ouverts — l'étape 2 de la maquette)
+  // (🎭 sa scène vient de partir, ici même : « ✓ Partagée »)
   const [juste, setJuste] = useState(vientDePartir);
+  // (🎬 lot SM1 : faire ou modifier sa scène — l'humeur touchée dans la feuille du matin arrive ici, à l'étape 2)
+  const [faire, setFaire] = useState<{ depart: Sentiment | null; etape: "humeur" | "scene" } | null>(() => {
+    const d = prendreHumeurPourLaScene();
+    return d ? { depart: d, etape: "scene" } : null;
+  });
   const lu = useRef(0);
   const lire = useCallback(async () => {
     lu.current = Date.now();
@@ -575,24 +909,43 @@ export function OngletFigurines({ onVideos }: { onVideos: (id?: string) => void 
     return () => window.clearTimeout(t);
   }, [visible, lire]);
   useEffect(() => {
-    // (sa scène vient de partir, d'ici ou de la feuille du matin : « ✓ Envoyée », l'étape 2 de la maquette)
-    const relire = () => (setJuste(true), void lire());
+    // (sa scène vient de partir : « ✓ Partagée »)
+    const relire = () => (setJuste(true), setFaire(null), void lire());
+    // (une humeur touchée dans la feuille du matin : sa scène prend vie ici)
+    const humeur = () => {
+      const d = prendreHumeurPourLaScene();
+      if (d) setFaire({ depart: d, etape: "scene" });
+    };
     window.addEventListener(EVENEMENT_SCENE_POSEE, relire);
-    return () => window.removeEventListener(EVENEMENT_SCENE_POSEE, relire);
+    window.addEventListener(EVENEMENT_SCENE_HUMEUR, humeur);
+    return () => {
+      window.removeEventListener(EVENEMENT_SCENE_POSEE, relire);
+      window.removeEventListener(EVENEMENT_SCENE_HUMEUR, humeur);
+    };
   }, [lire]);
   const remplacer = (v: SceneVue) =>
     setEtat((e) => (!e ? e : v.moi ? { ...e, mienne: v } : { ...e, amis: e.amis.map((x) => (x.de.cle === v.de.cle ? v : x)) }));
 
   if (!etat) return <div className="scd">{panne ? <p className="scd-aide">Les scènes ne sont pas arrivées. <button type="button" className="scd-lien" onClick={() => void lire()}>Réessayer</button></p> : <div className="scd-attente" aria-label="Chargement" />}</div>;
+  const mienne = etat.mienne;
   return (
     <div className="scd">
       {etat.soir && <p className="scd-soir">{PHRASES_SCENE.apres21}</p>}
-      {etat.mienne ? (
-        <CarteScene v={etat.mienne} soir={etat.soir} onChange={remplacer} envoyee={juste} sansAmis={!(etat.connus ?? []).length} />
+      {!etat.soir && (faire || !mienne) ? (
+        <FaireMaScene
+          key={`${faire?.depart ?? ""}-${faire?.etape ?? ""}`}
+          depart={faire?.depart ?? null}
+          existante={mienne}
+          etapeDepart={faire?.etape ?? "humeur"}
+          onFini={(v) => {
+            setFaire(null);
+            setJuste(true);
+            if (v) remplacer(v);
+          }}
+          onAnnuler={mienne ? () => setFaire(null) : undefined}
+        />
       ) : (
-        !etat.soir && (
-<FaireMaScene humeur={etat.humeur} />
-        )
+        mienne && <CarteScene v={mienne} soir={etat.soir} onChange={remplacer} onModifier={(e) => setFaire({ depart: null, etape: e })} envoyee={juste} sansAmis={!(etat.connus ?? []).length} />
       )}
       {etat.amis.length > 0 && <h2 className="scd-titre">Les scènes de tes amis</h2>}
       {etat.amis.map((v) => (
@@ -604,7 +957,55 @@ export function OngletFigurines({ onVideos }: { onVideos: (id?: string) => void 
   );
 }
 
-export const STYLES_SCENE_DU_JOUR = `
+export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
+.scp{cursor:pointer;-webkit-tap-highlight-color:transparent;aspect-ratio:360/405;background:#140f17}
+.scd-scene.scp.petite{aspect-ratio:360/300}
+.scp-bulle{position:absolute;left:50%;top:5%;transform:translateX(-50%);max-width:78%;margin:0;background:#fff;color:#1a1208;font-weight:900;font-size:15px;line-height:1.2;padding:9px 14px;border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,.35);text-align:center;animation:scp-pop .5s 1.2s both;z-index:3}
+@keyframes scp-pop{from{transform:translateX(-50%) scale(.4);opacity:0}}
+.scp-titre{position:absolute;left:12px;right:12px;bottom:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none;z-index:3}
+.scp-titre b{display:block;font-size:19px;line-height:1.05;font-weight:900;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+.scp-titre small{display:block;font-size:12px;font-weight:700;opacity:.9;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.scp-titre em{font-style:normal;font-size:11px;font-weight:800;background:rgba(0,0,0,.45);border-radius:12px;padding:4px 9px;white-space:nowrap}
+.scp-son{position:absolute;right:10px;top:10px;width:40px;height:40px;border:0;border-radius:20px;background:rgba(0,0,0,.45);color:#fff;font-size:17px;cursor:pointer;z-index:4}
+.scp-surprise{position:absolute;left:50%;top:42%;margin:0;transform:translate(-50%,-50%);background:#FFB547;color:#1a1208;font-weight:900;font-size:15px;padding:10px 16px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.45);white-space:nowrap;opacity:0;pointer-events:none;z-index:4;animation:scp-surprise 2s ease both}
+@keyframes scp-surprise{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}25%,80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%)}}
+.scp-clap{position:absolute;inset:0;display:grid;place-items:center;background:#0b080d;color:#FFB547;font-weight:900;font-size:20px;pointer-events:none;z-index:5;animation:scp-clap 1.1s ease both}
+.scp-clap span{display:flex;flex-direction:column;align-items:center;gap:8px}
+.scp-clap b{display:block;width:70px;height:12px;background:repeating-linear-gradient(-45deg,#fff 0 10px,#111 10px 20px);transform-origin:0 100%;animation:scp-claque .5s .15s ease both}
+@keyframes scp-clap{0%,55%{opacity:1}100%{opacity:0}}
+@keyframes scp-claque{from{transform:rotate(-28deg)}to{transform:none}}
+.scp-studio{padding:0;overflow:hidden}
+.scp-studio>*:not(.scd-scene){margin-left:12px;margin-right:12px}
+.scp-studio>.scd-scene{border-radius:22px 22px 0 0}
+.scp-studio>:last-child{margin-bottom:12px}
+.scp-defile{display:flex;justify-content:space-between;align-items:center}
+.scp-defile b{font-size:13px;color:#D9C3CB}
+.scp-defile small{font-size:11px;color:#D9C3CB;opacity:.7}
+.scp-univers{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:2px}
+.scp-vig{position:relative;flex:none;width:104px;height:132px;padding:0;border:0;border-radius:18px;overflow:hidden;background:#2a0f22;color:#FFF4E6;font:inherit;cursor:pointer;scroll-snap-align:start;box-shadow:inset 0 0 0 3px transparent}
+.scp-vig.pris{box-shadow:0 0 0 3px #FF2E9A}
+.scp-vig-svg,.scp-vig-svg>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scp-vig span{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 7px;background:linear-gradient(transparent,rgba(0,0,0,.78));text-align:left;font-size:11.5px;font-weight:800;line-height:1.15}
+.scp-ici{background:linear-gradient(160deg,#c98a5a,#5a3a2a)}
+.scp-ici i{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-style:normal;font-size:34px}
+.scp-principal{min-height:52px;border:0;border-radius:18px;background:#FFB547;color:#1a1208;font:inherit;font-size:16px;font-weight:900;cursor:pointer;width:100%}
+.scp-principal:disabled,.scp-partager:disabled{opacity:.55}
+.scp-partager{min-height:54px;border:0;border-radius:18px;background:#FF2E9A;color:#fff;font:inherit;font-size:16px;font-weight:900;letter-spacing:.02em;cursor:pointer;width:100%;box-shadow:0 10px 22px -12px rgba(255,46,154,.9)}
+.scp-prive{margin:0;text-align:center;font-size:12px;color:#D9C3CB}
+.scp-touche{align-self:center}
+.scp-humeurs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
+.scp-tuile{display:flex;align-items:center;gap:10px;min-height:80px;padding:10px 14px;border:0;border-radius:22px;color:#fff;font:inherit;font-size:15px;font-weight:900;text-align:left;cursor:pointer;overflow:hidden}
+.scp-tuile i{font-style:normal;font-size:40px;line-height:1;transition:transform .2s}
+.scp-tuile:active i{transform:scale(1.18) rotate(-6deg)}
+.scp-tuile small{display:block;font-size:11.5px;font-weight:600;opacity:.88}
+.scp-touches{display:flex;flex-direction:column;gap:10px}
+.scp-touches-choix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.scp-touches-choix button{min-height:60px;padding:8px 10px;border:0;border-radius:16px;background:rgba(255,255,255,.08);color:#FFF4E6;font:inherit;font-size:13px;font-weight:800;text-align:left;cursor:pointer;box-shadow:inset 0 0 0 2px transparent}
+.scp-touches-choix button.pris{box-shadow:inset 0 0 0 2px #FF2E9A;background:rgba(255,46,154,.16)}
+.scp-touches-choix small{display:block;font-size:11px;font-weight:600;opacity:.75}
+.scp-phrase{width:100%;min-height:44px;padding:0 12px;border:0;border-radius:14px;background:rgba(255,255,255,.1);color:#FFF4E6;font:inherit;font-size:16px}
+.scd-apres{justify-content:space-between}
+
 .scd{display:flex;flex-direction:column;gap:14px;max-width:540px;margin:0 auto;padding-bottom:10px}
 .scd-titre{margin:8px 2px 0;font-size:15px;font-weight:900;color:#F2C46B}
 .scd-carte{display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:22px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,200,230,.1)}

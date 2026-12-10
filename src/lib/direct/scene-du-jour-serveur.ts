@@ -31,7 +31,11 @@ import {
   SCENE,
   apresLeClip as apresLHeure,
   decorValide,
+  effetValide,
   envieValide,
+  phraseLue,
+  surpriseLue,
+  type CleEffetScene,
   idLienValide,
   type CleDecorScene,
   type CleEnvieScene,
@@ -61,7 +65,7 @@ const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 
 /** 🎥 (lot SC5b) une vidéo de la scène, par ses fichiers (dans `<h>/scene/<jour>/films`, jamais dans le fil). */
 type FilmScene = { chemin: string; vignette: string; duree: number };
-type FicheScene = { jour: string; humeur: Sentiment; pour: PourScene; le: string; lien?: string; decor?: CleDecorScene; envie?: CleEnvieScene; video?: FilmScene };
+type FicheScene = { jour: string; humeur: Sentiment; pour: PourScene; le: string; lien?: string; decor?: CleDecorScene; envie?: CleEnvieScene; video?: FilmScene; surprise?: number; phrase?: string; effet?: CleEffetScene };
 const dossierFilms = (h: string, jour: string) => `${h}/scene/${jour}/films`;
 function filmLu(x: unknown, dossier: string): FilmScene | null {
   const f = (x ?? {}) as Partial<FilmScene>;
@@ -101,7 +105,23 @@ async function lireScene(supabase: Supabase, h: string, jour: string): Promise<F
   const decor = decorValide(f.decor);
   const envie = envieValide(f.envie);
   const video = filmLu(f.video, dossierFilms(h, jour));
-  return { jour, humeur, pour: pourLu(f.pour), le: s(f.le) || new Date().toISOString(), ...(lien ? { lien } : {}), ...(decor && decor !== "piece" ? { decor } : {}), ...(envie ? { envie } : {}), ...(video ? { video } : {}) };
+  // (🎬 lot SM1 : sa surprise, sa phrase, son effet — tout facultatif)
+  const surprise = surpriseLue(f.surprise, decor);
+  const phrase = phraseLue(f.phrase);
+  const effet = effetValide(f.effet);
+  return {
+    jour,
+    humeur,
+    pour: pourLu(f.pour),
+    le: s(f.le) || new Date().toISOString(),
+    ...(lien ? { lien } : {}),
+    ...(decor && decor !== "piece" ? { decor } : {}),
+    ...(envie ? { envie } : {}),
+    ...(video ? { video } : {}),
+    ...(surprise ? { surprise } : {}),
+    ...(phrase ? { phrase } : {}),
+    ...(effet ? { effet } : {}),
+  };
 }
 
 /** Ses amis des deux côtés (ils se sont ajoutés tous les deux). */
@@ -200,6 +220,9 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     ...(f.decor ? { decor: f.decor } : {}),
     ...(f.envie ? { envie: f.envie } : {}),
     ...(video ? { video } : {}),
+    ...(f.surprise ? { surprise: f.surprise } : {}),
+    ...(f.phrase ? { phrase: f.phrase } : {}),
+    ...(f.effet ? { effet: f.effet } : {}),
   };
 }
 
@@ -229,14 +252,76 @@ export async function mesScenes(supabase: Supabase, moi: Habitant): Promise<Scen
  * ses amis. Une autre humeur le même jour change la scène (ni ses entrées ni « Seulement… » ne bougent). `nouvelle` : la
  * première de la journée (ses amis sont prévenus, après la réponse).
  */
-export async function poserScene(supabase: Supabase, moi: Habitant, humeur: string): Promise<{ nouvelle: boolean }> {
+export async function poserScene(supabase: Supabase, moi: Habitant, humeur: string, habits?: unknown): Promise<{ nouvelle: boolean }> {
   const v = humeurValide(humeur);
   if (!v) return { nouvelle: false };
   const jour = jourParis();
   const avant = await lireScene(supabase, moi.id, jour);
-  if (avant?.humeur === v) return { nouvelle: false };
-  await ecrireJson(supabase, cheminScene(moi.id, jour), { jour, humeur: v, pour: avant?.pour ?? "amis", le: avant?.le ?? new Date().toISOString() });
+  // (🎬 lot SM1 : la scène part toute habillée — l'univers, la surprise, la phrase, l'effet, l'envie, qui la voit — en
+  // une fois, avant que ses amis ne soient prévenus ; sans habits, comme avant)
+  const h = habitsLus(habits);
+  if (avant?.humeur === v && !h) return { nouvelle: false };
+  if (h?.cles) {
+    const pour = await pourDesCles(supabase, await amisDe(supabase, moi.id), h.cles);
+    if (pour) h.pour = pour;
+  }
+  const base: FicheScene = avant?.humeur === v ? avant : { jour, humeur: v, pour: avant?.pour ?? "amis", le: avant?.le ?? new Date().toISOString(), ...(avant?.lien ? { lien: avant.lien } : {}), ...(avant?.video ? { video: avant.video } : {}) };
+  const fiche = h ? habiller(base, h) : base;
+  if (avant?.humeur !== v) fiche.humeur = v;
+  await ecrireJson(supabase, cheminScene(moi.id, jour), fiche);
   return { nouvelle: !avant };
+}
+
+/** 🎬 (lot SM1) L'habillage de sa scène, tel qu'il arrive de la page : seulement ce qui est valable. */
+type Habits = { decor?: CleDecorScene; surprise?: number; phrase?: string; effet?: CleEffetScene | null; envie?: CleEnvieScene | null; pour?: PourScene; cles?: unknown[] };
+function habitsLus(x: unknown): Habits | null {
+  if (!x || typeof x !== "object") return null;
+  const o = x as Record<string, unknown>;
+  const h: Habits = {};
+  const decor = decorValide(o.decor);
+  if (decor) h.decor = decor;
+  if (o.surprise !== undefined) h.surprise = surpriseLue(o.surprise, decor ?? undefined);
+  if (o.phrase !== undefined) {
+    const p = phraseLue(o.phrase);
+    h.phrase = p && !motInterdit(p) ? p : "";
+  }
+  if (o.effet !== undefined) h.effet = effetValide(o.effet);
+  if (o.envie !== undefined) h.envie = envieValide(o.envie);
+  // (qui la voit : « amis », ou une à cinq clés de profil, changées en identifiants par `pourDesCles`)
+  if (o.pour === "amis") h.pour = "amis";
+  else if (Array.isArray(o.pour)) h.cles = o.pour.slice(0, SCENE.seulementMax);
+  return Object.keys(h).length ? h : null;
+}
+/** Les clés choisies avec « Seulement… », en identifiants de ses amis (`null` : aucune n'est un ami). */
+async function pourDesCles(supabase: Supabase, amis: string[], cles: unknown[]): Promise<PourScene | null> {
+  const ids = (await Promise.all(cles.map((c) => hDeCle(supabase, c)))).filter((x): x is string => Boolean(x && amis.includes(x)));
+  return ids.length ? pourLu(ids) : null;
+}
+function habiller(f: FicheScene, h: Habits): FicheScene {
+  const suite: FicheScene = { ...f };
+  if (h.decor) {
+    if (h.decor === "piece") delete suite.decor;
+    else suite.decor = h.decor;
+  }
+  if (h.surprise !== undefined) {
+    const n = surpriseLue(h.surprise, suite.decor);
+    if (n) suite.surprise = n;
+    else delete suite.surprise;
+  } else if (h.decor) delete suite.surprise;
+  if (h.phrase !== undefined) {
+    if (h.phrase) suite.phrase = h.phrase;
+    else delete suite.phrase;
+  }
+  if (h.effet !== undefined) {
+    if (h.effet) suite.effet = h.effet;
+    else delete suite.effet;
+  }
+  if (h.envie !== undefined) {
+    if (h.envie) suite.envie = h.envie;
+    else delete suite.envie;
+  }
+  if (h.pour !== undefined) suite.pour = h.pour;
+  return suite;
 }
 
 /** 🔔 Ses amis qui la voient sont prévenus (une fois par jour chacun ; après la réponse, jamais bloquant). */
@@ -359,6 +444,9 @@ export async function sceneDuLien(supabase: Supabase, id: unknown, jeton: string
   return {
     ...(l.f.decor ? { decor: l.f.decor } : {}),
     ...(l.f.envie ? { envie: l.f.envie } : {}),
+    ...(l.f.surprise ? { surprise: l.f.surprise } : {}),
+    ...(l.f.phrase ? { phrase: l.f.phrase } : {}),
+    ...(l.f.effet ? { effet: l.f.effet } : {}),
     de,
     humeur: l.f.humeur,
     tete,
@@ -400,16 +488,32 @@ export async function entrerParLeLien(
 
 // ─── 🎲 LE DÉCOR ET L'ENVIE (lot SC5) ───────────────────────────────────────────────────────────────────────────────
 /** Il change le décor de sa scène, ou dit ce dont il a envie (`null` : plus rien). Facultatif, après coup. */
-export async function changerSaScene(supabase: Supabase, moi: Habitant, o: { decor?: unknown; envie?: unknown }): Promise<{ scene?: SceneVue; error?: string; statut?: number }> {
+export async function changerSaScene(supabase: Supabase, moi: Habitant, o: { decor?: unknown; envie?: unknown; habits?: unknown }): Promise<{ scene?: SceneVue; error?: string; statut?: number }> {
   const jour = jourParis();
   const [f, amis] = await Promise.all([lireScene(supabase, moi.id, jour), amisDe(supabase, moi.id)]);
   if (!f) return { error: "Choisis d’abord ton humeur du jour.", statut: 400 };
+  // (🎬 lot SM1 : tout l'habillage d'un coup, depuis « Partager ma scène »)
+  if (o.habits !== undefined) {
+    const h = habitsLus(o.habits);
+    if (!h) return { error: "Rien à changer.", statut: 400 };
+    if (h.cles) {
+      const pour = await pourDesCles(supabase, amis, h.cles);
+      if (!pour) return { error: "Choisis au moins un ami.", statut: 400 };
+      h.pour = pour;
+    }
+    const suite = habiller(f, h);
+    if (!(await ecrireJson(supabase, cheminScene(moi.id, jour), suite))) return { error: "Ce n’est pas parti. Réessaie.", statut: 502 };
+    const scene = await vue(supabase, moi.id, suite, moi.id, new Set(amis), cacheQui());
+    return scene ? { scene } : { error: "Ta figurine est introuvable.", statut: 404 };
+  }
   const suite: FicheScene = { ...f };
   if (o.decor !== undefined) {
     const d = decorValide(o.decor);
     if (!d) return { error: "Ce décor n’existe pas.", statut: 400 };
     if (d === "piece") delete suite.decor;
     else suite.decor = d;
+    // (un autre univers : ses surprises ne sont plus les mêmes)
+    if (d !== f.decor) delete suite.surprise;
   }
   if (o.envie !== undefined) {
     const e = o.envie === null ? null : envieValide(o.envie);

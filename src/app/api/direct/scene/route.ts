@@ -7,6 +7,8 @@
 // POST { action: "pour", cles | "amis" } → { scene } : « Qui la voit » (tous ses amis, ou seulement une à cinq personnes)
 // POST { action: "decor", decor }        → { scene } : 🎲 (lot SC5) le décor de sa scène (facultatif)
 // POST { action: "envie", envie | null } → { scene } : 💬 (lot SC5) ce dont il a envie (facultatif)
+// POST { action: "habiller", habits } → { scene } : 🎬 (lot SM1) tout l'habillage d'un coup (univers, surprise, phrase,
+//   effet, envie, qui la voit : « amis » ou une à cinq clés de profil), depuis « Partager ma scène »
 // POST { action: "lien" }               → { id, url } : 🔗 (lot SC2) le lien WhatsApp de sa scène (pas chez les 15-17 ans)
 // SANS COMPTE (le lien) :
 // GET ?lien=<id>                        → { scene } : ce que voit celui qui ouvre le lien
@@ -69,8 +71,8 @@ export async function POST(request: Request) {
     if (prevenir) after(() => prevenir().catch(() => null));
     return NextResponse.json({ ok: true, scene: r.scene }, { headers: sansCache });
   }
-  if (p?.action === "decor" || p?.action === "envie") {
-    const r = await changerSaScene(supabase, moi, p.action === "decor" ? { decor: p.decor } : { envie: p.envie ?? null });
+  if (p?.action === "decor" || p?.action === "envie" || p?.action === "habiller") {
+    const r = await changerSaScene(supabase, moi, p.action === "habiller" ? { habits: p.habits } : p.action === "decor" ? { decor: p.decor } : { envie: p.envie ?? null });
     if (!r.scene) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, scene: r.scene }, { headers: sansCache });
   }

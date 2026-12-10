@@ -244,9 +244,9 @@ await p.screenshot({ path: `${D}/scene-du-jour-sam.png` });
 const deborde = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 ok(deborde <= 0, `rien ne déborde (${deborde} px)`);
 // ═══ ☀️ FAIRE SA SCÈNE, COMME UN UTILISATEUR (retour iPhone du 9/12 : l'ancienne feuille de l'humeur s'ouvrait) ═══
-// Noé ouvre l'appli : la feuille du matin (« Comment tu te sens ce matin ? ») ou, dans l'onglet, ses visages. Un toucher :
-// sa scène part et se joue dans l'onglet Figurines, « ✓ », le décor et l'envie déjà ouverts ; jamais les mots écrits au
-// nom des proches.
+// Noé ouvre l'appli : la feuille du matin (« Comment tu te sens ce matin ? ») ou, dans l'onglet, les grandes tuiles des
+// humeurs. Un toucher : sa scène prend vie dans l'onglet Figurines (🎬 lot SM1 : l'univers de l'humeur, les surprises, les
+// grandes vignettes), « C'est ma scène → », « PARTAGER MA SCÈNE », « ✓ » ; jamais les mots écrits au nom des proches.
 if (!SOIR) {
   const ctxF = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, userAgent: IPHONE, isMobile: true, hasTouch: true });
   await ctxF.addCookies([{ name: "clikme_habitant", value: NOE.jeton, url: ALLUME }]);
@@ -255,7 +255,7 @@ if (!SOIR) {
   await f.goto(`${ALLUME}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
   const faire = f.locator("#o-figurines [data-faire-scene]");
   await faire.waitFor({ timeout: 20000 }).catch(() => null);
-  ok((await faire.innerText().catch(() => "")).includes("Comment tu te sens ce matin ?"), "sans scène : « Comment tu te sens ce matin ? » et ses visages, dans l'onglet");
+  ok((await faire.innerText().catch(() => "")).includes("Comment tu te sens aujourd’hui ?") && (await faire.locator(".scp-tuile").count()) === 8, "sans scène : « Comment tu te sens aujourd’hui ? » et huit grandes tuiles, dans l'onglet");
   // (la feuille du matin peut s'ouvrir d'elle-même : elle mène au même endroit)
   const feuille = f.locator(".rt-feuille");
   await pause(4000);
@@ -264,11 +264,35 @@ if (!SOIR) {
     ok((await feuille.innerText()).includes("Comment tu te sens ce matin ?"), "la feuille du matin : la même question");
     await feuille.locator('[data-humeur="joie"]').click();
   } else await faire.locator('[data-humeur="joie"]').click();
+  // 🎬 (lot SM1) sa scène prend vie : rien n'est encore parti
+  const vie = f.locator("#o-figurines [data-scene-prend-vie]");
+  await vie.waitFor({ timeout: 15000 }).catch(() => null);
+  ok((await vie.locator('.scd-scene[data-decor="parc"]').count()) === 1, "« Joie » : sa scène prend vie au parc, son univers de départ");
+  ok((await vie.locator("[data-decor-choix]").count()) === 8 && (await vie.locator("[data-la-ou-je-suis]").count()) === 1, "« Change d'univers » : huit vignettes et « Là où je suis »");
+  ok((await f.locator("#o-figurines [data-envoyee]").count()) === 0, "rien n'est parti avant « Partager ma scène »");
+  await vie.locator(".scd-scene").click();
+  await pause(300);
+  ok((await vie.locator(".scd-scene").getAttribute("data-surprise")) === "1" && (await vie.locator(".scp-surprise").innerText().catch(() => "")).includes("Les pigeons"), "un toucher sur la scène : une surprise (les pigeons l'adoptent)");
+  await vie.locator('[data-decor-choix="nuit"]').click();
+  await pause(300);
+  ok((await vie.locator('.scd-scene[data-decor="nuit"]').count()) === 1 && !(await vie.locator(".scd-scene").getAttribute("data-surprise")), "une vignette : un autre univers, la scène de base");
+  await vie.locator("[data-ta-touche]").click();
+  await f.locator("[data-touches] [data-phrase-choix]").first().click();
+  await f.locator("[data-touches] .scp-principal").click();
+  await pause(400);
+  ok((await vie.locator(".scp-bulle").innerText().catch(() => "")) === "Ça va ?", "« Ta touche » : sa phrase dans une bulle");
+  await vie.locator("[data-c-est-ma-scene]").click();
+  const partage = f.locator("#o-figurines [data-partage-scene]");
+  await partage.waitFor({ timeout: 10000 }).catch(() => null);
+  ok((await partage.innerText().catch(() => "")).includes("Qui veux-tu faire entrer dans ta scène ?"), "« C'est ma scène → » : qui veux-tu faire entrer dans ta scène ?");
+  await partage.locator("[data-partager-scene]").click();
   const envoyee = f.locator("#o-figurines [data-envoyee]");
   await envoyee.waitFor({ timeout: 15000 }).catch(() => null);
   ok((await envoyee.innerText().catch(() => "")).includes("Ta scène est prête"), `un toucher : sa scène est faite (${parLaFeuille ? "par la feuille du matin" : "dans l'onglet"})`);
   ok(new URL(f.url()).hash === "#figurines" && (await f.locator("#o-figurines .scd-carte.moi .scd-scene").count()) === 1, "elle se joue dans l'onglet Figurines");
-  ok((await f.locator("#o-figurines [data-habits]").count()) === 1, "le décor et l'envie, déjà ouverts (si on veut)");
+  const maScene = f.locator("#o-figurines .scd-carte.moi");
+  ok((await maScene.locator('.scd-scene[data-decor="nuit"]').count()) === 1 && (await maScene.locator(".scp-bulle").innerText().catch(() => "")) === "Ça va ?", "elle est partie toute habillée : sous les étoiles, avec sa phrase");
+  ok((await maScene.locator("[data-modifier-scene]").count()) === 1, "« ✏️ Modifier ma scène », si on veut");
   ok(!(await feuille.isVisible().catch(() => false)), "la feuille du matin est fermée");
   const tout = await f.locator("body").innerText();
   ok(!/ont réagi à ton humeur|a un mot pour toi|TA FIGURINE/i.test(tout), "jamais l'ancienne feuille ni les mots écrits au nom des proches");
