@@ -245,6 +245,10 @@ export const PHRASES_SCENE = {
   studioRetour: "Retour aux scènes",
   voirVideo: (prenom: string) => `▶ La vidéo de ${prenom}`,
   touche: "Touche un geste : tu es dedans",
+  /** (🗞️ le fil, 10 décembre 2026) */
+  toucheFil: "Entre dans sa scène d’un geste",
+  autresFigurines: "🌍 D’autres figurines",
+  autresFigurinesSous: "Ce que d’autres figurines de ta maison partagent aujourd’hui.",
   entre: (prenom: string) => `Tu es dans la scène de ${prenom}. ${prenom} le voit tout de suite.`,
   quiLaVoit: "🔒 Qui la voit",
   tousMesAmis: "Tous mes amis",
