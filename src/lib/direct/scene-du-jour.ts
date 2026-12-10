@@ -37,6 +37,25 @@ export const reactionRushValide = (x: unknown): CleReactionRush | null => (REACT
 export const reactionRushDe = (cle: string) => REACTIONS_RUSH.find((r) => r.cle === cle) ?? null;
 
 /**
+ * 🎬 (lot FJ3, l'onglet Figurines validé le 10 décembre 2026) ENTRER DANS LA SCÈNE D'UN AMI AVEC SON RUSH : sa vraie
+ * figurine qui bouge, en face à face (écran partagé) avec lui, et dans son clip de 21 h. Seulement les rushes déjà
+ * tournés ; `geste` : le geste rangé avec (l'entrée garde toujours un geste, pour les écrans qui ne lisent pas la vidéo).
+ */
+export const ENTREES_RUSH = [
+  { cle: "marche", e: "🚶", nom: "J’arrive !", geste: "coucou" },
+  { cle: "g34", e: "💬", nom: "Je lui parle", geste: "coucou" },
+  { cle: "rit", e: "😂", nom: "Mort de rire", geste: "danser" },
+  { cle: "malin", e: "😏", nom: "Le malin", geste: "check" },
+  { cle: "choc", e: "😮", nom: "Choqué", geste: "surprise" },
+  { cle: "hurle", e: "😱", nom: "Je hurle", geste: "surprise" },
+] as const;
+export type CleEntreeRush = (typeof ENTREES_RUSH)[number]["cle"];
+export const entreeRushValide = (x: unknown): CleEntreeRush | null => (ENTREES_RUSH.some((r) => r.cle === x) ? (x as CleEntreeRush) : null);
+export const entreeRushDe = (cle: string) => ENTREES_RUSH.find((r) => r.cle === cle) ?? null;
+/** Un rush à l'écran : la vidéo signée, et le morceau à garder (les rushes de secours Hailuo sont coupés). */
+export type RushScene = { cle: string; video: string; debut?: number; fin?: number };
+
+/**
  * 🎲 Les univers de la scène (lot SC5, refaits en vraie mise en scène le 10 décembre 2026, lot SM1 : la maquette v3 validée,
  * https://claude.ai/artifact/UnzWfM4ahNrZtwm1YSgs5y). Chacun est dessiné par la page en trois plans (fond, figurine,
  * premier plan), avec sa lumière ; `surprises` : ses petites aventures (la scène de base est la n° 0). Chaque humeur a
@@ -198,7 +217,7 @@ export type QuiScene = { cle: string; prenom: string; image: string };
 /** `invite` : entré par le lien WhatsApp, sans compte (avec la figurine de départ). */
 /** 🎥 (lot SC5b) une vidéo filmée dans le studio ＋ Créer pour la scène (elle reste dans la scène, jamais dans le fil). */
 export type VideoScene = { url: string; vignette: string; duree: number };
-export type EntreeVue = { de: QuiScene; geste: CleGesteScene; le: string; moi?: true; invite?: true; video?: VideoScene };
+export type EntreeVue = { de: QuiScene; geste: CleGesteScene; le: string; moi?: true; invite?: true; video?: VideoScene; /** 🎬 (FJ3) entré avec son rush */ rush?: RushScene };
 export type SceneVue = {
   de: QuiScene;
   humeur: string;
@@ -225,6 +244,8 @@ export type SceneVue = {
   mots?: MotVue[];
   /** 🎬 (FJ1) ceux qui ont réagi avec leur figurine (leur rush, en boucle ; `debut`/`fin` : les secondes à garder) */
   reactions?: ReactionRushVue[];
+  /** 🎬 (FJ3) le face à face : son rush à lui (« parle debout », ou « parle vers la droite »), quand un ami est entré avec le sien */
+  face?: RushScene;
   /** 🌍 (lot FA3) partagée avec tout le monde ; `inconnu` : celle d'un inconnu (on n'y entre pas, on y écrit) */
   public?: true;
   inconnu?: true;
@@ -235,7 +256,7 @@ export type SceneVue = {
 /** 🌍 Les scènes d'inconnus, par jour (le propriétaire, le 10 décembre 2026 : dix). */
 export const SCENES_PUBLIQUES_MAX = 10;
 /** `connus` (lot SC4) : les clés de profil de ses amis des deux côtés (leurs vidéos ＋ Créer passent devant). */
-export type ScenesDuJour = { /** 🎬 (FJ1) ses rushes de réaction déjà tournés */ mesRushes?: CleReactionRush[]; /** 🌍 (lot FA3) */ autres?: SceneVue[]; peutPublic?: true; connus?: string[]; /** 🧍 (lot SM2) ses poses faites, pour faire sa scène ; `posesAFaire` : il en manque */ mesPoses?: PosesVues; posesAFaire?: true; jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
+export type ScenesDuJour = { /** 🎬 (FJ1) ses rushes de réaction déjà tournés */ mesRushes?: CleReactionRush[]; /** 🎬 (FJ3) ses rushes pour entrer, déjà tournés */ mesEntrees?: CleEntreeRush[]; /** 🌍 (lot FA3) */ autres?: SceneVue[]; peutPublic?: true; connus?: string[]; /** 🧍 (lot SM2) ses poses faites, pour faire sa scène ; `posesAFaire` : il en manque */ mesPoses?: PosesVues; posesAFaire?: true; jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
 
 /** Entrées du plus ancien au plus récent, une par personne (la dernière gagne). */
 export function entreesRangees<T extends { de: { cle: string }; le: string }>(l: readonly T[]): T[] {
@@ -292,6 +313,8 @@ export const PHRASES_SCENE = {
   rentrer: "↻ Changer mon geste",
   // 🎥 (lot SC5b) le studio ＋ Créer, ouvert pour une scène
   enVideo: "🎥 Ou entre en vidéo (15 s)",
+  // 🎬 (FJ3) entrer avec son rush
+  avecMonRush: "🎬 Ou entre en vrai : ta figurine qui bouge, face à face",
   laOuJeSuis: "🎥 Là où je suis (15 s)",
   // 📷 (lot SM3) la photo d'ici, et sa voix
   iciTitre: "📷 Là où je suis",

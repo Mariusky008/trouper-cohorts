@@ -30,6 +30,9 @@ import {
   REACTIONS_RUSH,
   reactionRushDe,
   type CleReactionRush,
+  ENTREES_RUSH,
+  entreeRushDe,
+  type CleEntreeRush,
   listePrenoms,
   MOT_SCENE_MAX,
   poseDeScene,
@@ -254,7 +257,7 @@ export function ScenePlateau({
           <div className="scd-ami" key={e.de.cle} style={{ ["--d" as string]: `${d}s`, ["--x" as string]: `${66 + (i % 2) * 16 - Math.floor(i / 2) * 6}%`, ["--z" as string]: String(10 - i) }}>
             <Fig className="scd-ami-fig" src={e.de.image} secours={e.de.image} />
             <span className={`scd-geste g-${e.geste}`} aria-hidden="true">
-              {e.video ? "🎬" : g?.e}
+              {e.video ? "🎬" : e.rush ? entreeRushDe(e.rush.cle)?.e : g?.e}
             </span>
           </div>
         );
@@ -435,7 +438,7 @@ function Entres({ v }: { v: SceneVue }) {
         ))}
       </span>
       <span>
-        <b>{qui}</b> dans {v.moi ? "ta" : "sa"} scène · {v.entrees.map((e) => (e.video ? "🎬" : gesteDe(e.geste)?.e)).join(" ")}
+        <b>{qui}</b> dans {v.moi ? "ta" : "sa"} scène · {v.entrees.map((e) => (e.video ? "🎬" : e.rush ? entreeRushDe(e.rush.cle)?.e : gesteDe(e.geste)?.e)).join(" ")}
       </span>
     </p>
   );
@@ -520,7 +523,41 @@ function PostVideo({ v, onVoir }: { v: VideoFigurine; onVoir: (id?: string) => v
   );
 }
 
-function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis = false, rushes }: { v: SceneVue; soir: boolean; onChange: (v: SceneVue) => void; onModifier?: (etape: "humeur" | "scene") => void; envoyee?: boolean; sansAmis?: boolean; /** 🎬 (FJ1) ses rushes de réaction tournés */ rushes?: CleReactionRush[] }) {
+/**
+ * 🎬 (lot FJ3) LE FACE À FACE : lui à gauche (son rush « parle debout », sinon sa tête du jour), à droite l'ami entré avec
+ * son rush, en écran partagé ; plusieurs amis : chacun son tour (4 s).
+ */
+function FaceAFace({ v }: { v: SceneVue }) {
+  const avec = v.entrees.filter((e): e is EntreeVue & { rush: NonNullable<EntreeVue["rush"]> } => Boolean(e.rush));
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (avec.length < 2) return;
+    const t = window.setInterval(() => setI((x) => x + 1), 4000);
+    return () => window.clearInterval(t);
+  }, [avec.length]);
+  if (!avec.length) return null;
+  const e = avec[i % avec.length];
+  const r = entreeRushDe(e.rush.cle);
+  return (
+    <div className="scd-face" data-face-a-face>
+      <figure>
+        {v.face ? <RushEnBoucle r={v.face} /> : <Fig className="scd-face-tete" src={v.tete || v.de.image} secours={v.de.image} />}
+        <figcaption>{v.moi ? "Toi" : v.de.prenom}</figcaption>
+      </figure>
+      <span className="scd-face-vs" aria-hidden="true">
+        {r?.e}
+      </span>
+      <figure key={e.de.cle} data-face-ami={e.moi ? "moi" : e.de.prenom}>
+        <RushEnBoucle r={e.rush} />
+        <figcaption>
+          {e.moi ? "Toi" : e.de.prenom} · {r?.nom}
+        </figcaption>
+      </figure>
+    </div>
+  );
+}
+
+function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis = false, rushes, entreesRush }: { v: SceneVue; soir: boolean; onChange: (v: SceneVue) => void; onModifier?: (etape: "humeur" | "scene") => void; envoyee?: boolean; sansAmis?: boolean; /** 🎬 (FJ1) ses rushes de réaction tournés */ rushes?: CleReactionRush[]; /** 🎬 (FJ3) ses rushes pour entrer, tournés */ entreesRush?: CleEntreeRush[] }) {
   const [tour, setTour] = useState(0);
   const [changer, setChanger] = useState(false);
   const [envoi, setEnvoi] = useState(false);
@@ -528,11 +565,11 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
   const [juste, setJuste] = useState(false);
   const dedans = v.entrees.some((e) => e.moi);
   const prenoms = v.entrees.map((e) => e.de.prenom);
-  async function entrer(g: CleGesteScene) {
+  async function entrer(g: CleGesteScene | null, rush?: CleEntreeRush) {
     if (envoi) return;
     setEnvoi(true);
     setErreur("");
-    const j = await poster<{ scene?: SceneVue }>({ action: "entrer", cle: v.de.cle, geste: g });
+    const j = await poster<{ scene?: SceneVue }>({ action: "entrer", cle: v.de.cle, ...(g ? { geste: g } : {}), ...(rush ? { rush } : {}) });
     setEnvoi(false);
     if (!j.scene) return setErreur(j.error || "Ce n’est pas parti. Réessaie.");
     setChanger(false);
@@ -581,6 +618,7 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
         </p>
       )}
       <Scene v={v} tour={tour} onToucher={() => setTour((t) => t + 1)} />
+      <FaceAFace v={v} />
       <VideosDeLaScene v={v} />
       {!soir && <p className="scd-annonce">{v.moi ? (prenoms.length ? PHRASES_SCENE.annonceMoiAvec(prenoms) : PHRASES_SCENE.annonceMoi) : PHRASES_SCENE.annonceAmi}</p>}
       <Entres v={v} />
@@ -620,6 +658,19 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
                   </button>
                 ))}
               </div>
+              {(entreesRush ?? []).length > 0 && (
+                <div className="scd-entrer-rush" data-entrer-rush>
+                  <p>{PHRASES_SCENE.avecMonRush}</p>
+                  <div>
+                    {ENTREES_RUSH.filter((x) => (entreesRush ?? []).includes(x.cle)).map((x) => (
+                      <button key={x.cle} type="button" disabled={envoi} onClick={() => void entrer(null, x.cle)} data-entree-rush={x.cle}>
+                        <i>{x.e}</i>
+                        {x.nom}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <a className="scd-lien scd-en-video" href={adresseStudioScene(v.de.cle)} data-entrer-video>
                 {PHRASES_SCENE.enVideo}
               </a>
@@ -1476,7 +1527,7 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
   // puis la sienne, puis celles où il est déjà, puis les vidéos)
   const pasEncore = etat.amis.filter((v) => !v.entrees.some((e) => e.moi));
   const deja = etat.amis.filter((v) => v.entrees.some((e) => e.moi));
-  const carteAmi = (v: SceneVue) => <CarteScene key={v.de.cle} v={v} soir={etat.soir} onChange={remplacer} rushes={etat.mesRushes} />;
+  const carteAmi = (v: SceneVue) => <CarteScene key={v.de.cle} v={v} soir={etat.soir} onChange={remplacer} rushes={etat.mesRushes} entreesRush={etat.mesEntrees} />;
   return (
     <div className="scd scd-fil">
       <Ronds etat={etat} creer={creer} onMaScene={() => {
@@ -1502,10 +1553,10 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
         />
       ) : null}
       {pasEncore.map(carteAmi)}
-      {!(!etat.soir && (faire || !mienne)) && mienne && <CarteScene v={mienne} soir={etat.soir} onChange={remplacer} onModifier={(e) => setFaire({ depart: null, etape: e })} envoyee={juste} sansAmis={!(etat.connus ?? []).length} rushes={etat.mesRushes} />}
+      {!(!etat.soir && (faire || !mienne)) && mienne && <CarteScene v={mienne} soir={etat.soir} onChange={remplacer} onModifier={(e) => setFaire({ depart: null, etape: e })} envoyee={juste} sansAmis={!(etat.connus ?? []).length} rushes={etat.mesRushes} entreesRush={etat.mesEntrees} />}
       {deja.map(carteAmi)}
       {!etat.amis.length && <p className="scd-aide">{PHRASES_SCENE.amisVides}</p>}
-      <VideosDesFigurines connus={etat.connus ?? []} onVoir={onVideos} scenes={etat.autres} carte={(v) => <CarteScene key={`inconnu-${v.de.cle}`} v={v} soir={etat.soir} rushes={etat.mesRushes} onChange={(x) => setEtat((e) => (e ? { ...e, autres: (e.autres ?? []).map((y) => (y.de.cle === x.de.cle ? { ...x, inconnu: true } : y)) } : e))} />} />
+      <VideosDesFigurines connus={etat.connus ?? []} onVoir={onVideos} scenes={etat.autres} carte={(v) => <CarteScene key={`inconnu-${v.de.cle}`} v={v} soir={etat.soir} rushes={etat.mesRushes} entreesRush={etat.mesEntrees} onChange={(x) => setEtat((e) => (e ? { ...e, autres: (e.autres ?? []).map((y) => (y.de.cle === x.de.cle ? { ...x, inconnu: true } : y)) } : e))} />} />
     </div>
   );
 }
@@ -1704,6 +1755,14 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 .scd-sep small{font-size:12.5px;opacity:.7}
 .scd-changer{display:block;margin-top:4px;font-size:13px}
 .scd-mots{display:flex;flex-direction:column;gap:6px}
+.scd-entrer-rush{margin-top:10px}
+.scd-entrer-rush div{grid-template-columns:repeat(3,minmax(0,1fr))}
+.scd-face{position:relative;display:flex;gap:6px;margin:8px 0;padding:6px;border-radius:16px;background:#12060f}
+.scd-face figure{position:relative;flex:1 1 0;margin:0;height:260px;border-radius:12px;overflow:hidden;background:#000}
+.scd-face video,.scd-face-tete{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.scd-face-tete{object-fit:contain;object-position:50% 100%}
+.scd-face figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 7px;color:#fff;font-size:12px;font-weight:800;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.72))}
+.scd-face-vs{position:absolute;left:50%;top:44%;z-index:2;transform:translate(-50%,-50%);font-size:30px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
 .scd-rv{display:flex;flex-direction:column;gap:7px;margin-bottom:8px}
 .scd-rv-ronds{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .scd-rv-ronds small{flex:1 1 100%;font-size:12px;font-weight:600;opacity:.72}

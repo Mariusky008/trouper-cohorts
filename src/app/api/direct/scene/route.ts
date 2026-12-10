@@ -2,7 +2,7 @@
 //
 // GET                                   → { jour, soir, humeur, mienne, amis } : sa scène, et celles de ses amis
 // GET ?amis=1                           → { amis: [{ cle, prenom, image }] } : pour « Seulement… »
-// POST { action: "entrer", cle, geste } → { scene } : il entre dans la scène de cet ami, d'un geste (avant 21 h) ; l'ami
+// POST { action: "entrer", cle, geste, rush? } → { scene } : il entre dans la scène de cet ami, d'un geste (avant 21 h) ; l'ami
 //                                          est prévenu tout de suite (après la réponse)
 // POST { action: "pour", cles | "amis" } → { scene } : « Qui la voit » (tous ses amis, ou seulement une à cinq personnes)
 // POST { action: "decor", decor }        → { scene } : 🎲 (lot SC5) le décor de sa scène (facultatif)
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, id: r.id, url: adresseDuLien(new URL(request.url).origin, r.id) }, { headers: sansCache });
   }
   if (p?.action === "entrer") {
-    const r = await entrerDansLaScene(supabase, moi, p.cle, p.geste);
+    const r = await entrerDansLaScene(supabase, moi, p.cle, p.geste, p.rush);
     if (!r.scene) return NextResponse.json({ error: r.error ?? "Ce n’est pas parti." }, { status: r.statut ?? 400, headers: sansCache });
     const prevenir = r.prevenir;
     if (prevenir) after(() => prevenir().catch(() => null));

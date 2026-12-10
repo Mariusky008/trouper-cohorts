@@ -46,6 +46,11 @@ import {
   reactionRushValide,
   type CleReactionRush,
   type ReactionRushVue,
+  ENTREES_RUSH,
+  entreeRushDe,
+  entreeRushValide,
+  type CleEntreeRush,
+  type RushScene,
   surpriseLue,
   type CleEffetScene,
   idLienValide,
@@ -173,19 +178,29 @@ function quiEst(supabase: Supabase, h: string, cache: Map<string, Promise<QuiSce
 }
 
 /** Les entrées d'une scène (identifiants des amis entrés, leur geste). */
-type EntreeBrute = { de: string; geste: CleGesteScene; le: string; video?: FilmScene };
+type EntreeBrute = { de: string; geste: CleGesteScene; le: string; video?: FilmScene; rush?: CleEntreeRush };
 async function entreesDe(supabase: Supabase, h: string, jour: string): Promise<EntreeBrute[]> {
   const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossierEntrees(h, jour), { limit: 100 });
   const ids = ((Array.isArray(data) ? data : []) as { name?: string }[]).map((f) => /^([0-9a-f-]{36})\.json$/.exec(s(f.name))?.[1] ?? "").filter(Boolean);
   const l = await Promise.all(
     ids.map(async (de) => {
-      const f = await lireJson<{ geste?: string; le?: string; video?: unknown }>(supabase, cheminEntree(h, jour, de));
+      const f = await lireJson<{ geste?: string; le?: string; video?: unknown; rush?: unknown }>(supabase, cheminEntree(h, jour, de));
       const geste = gesteValide(f.geste);
       const video = filmLu(f.video, dossierFilms(h, jour));
-      return geste ? { de, geste, le: s(f.le), ...(video ? { video } : {}) } : null;
+      const rush = entreeRushValide(f.rush);
+      return geste ? { de, geste, le: s(f.le), ...(video ? { video } : {}), ...(rush ? { rush } : {}) } : null;
     }),
   );
   return l.filter((x): x is EntreeBrute => Boolean(x));
+}
+
+/** 🎬 (FJ3) Son rush à lui, pour le face à face : « parle debout » (tourné vers la droite, vers ses amis), sinon « parle vers la droite ». */
+async function faceAFace(supabase: Supabase, h: string): Promise<RushScene | null> {
+  for (const cle of ["debout", "d34"]) {
+    const r = await rushVu(supabase, h, cle).catch(() => null);
+    if (r) return { cle, ...r };
+  }
+  return null;
 }
 
 // ─── 💬 (lot FA2) LES MOTS SOUS UNE SCÈNE : un fichier par auteur (`mots/<id>.json`, ses cinq derniers mots) ───
@@ -285,13 +300,19 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
   const entrees = (
     await Promise.all(
       gardees.map(async (e): Promise<EntreeVue | null> => {
-        const [q, video] = await Promise.all([quiEst(supabase, e.de, cache), videoVue(supabase, e.video).catch(() => null)]);
-        return q ? { de: q, geste: e.geste, le: e.le, ...(e.de === moi ? { moi: true as const } : {}), ...(video ? { video } : {}) } : null;
+        const [q, video, r] = await Promise.all([quiEst(supabase, e.de, cache), videoVue(supabase, e.video).catch(() => null), e.rush ? rushVu(supabase, e.de, e.rush).catch(() => null) : Promise.resolve(null)]);
+        // (🎬 FJ3 : son rush, s'il est toujours là ; sinon il reste entré avec son geste)
+        const rush: RushScene | null = r && e.rush ? { cle: e.rush, ...r } : null;
+        return q ? { de: q, geste: e.geste, le: e.le, ...(e.de === moi ? { moi: true as const } : {}), ...(video ? { video } : {}), ...(rush ? { rush } : {}) } : null;
       }),
     )
   ).filter((e): e is EntreeVue => Boolean(e));
   const lui = h === moi;
-  const video = await videoVue(supabase, f.video).catch(() => null);
+  const [video, face] = await Promise.all([
+    videoVue(supabase, f.video).catch(() => null),
+    // (🎬 FJ3 : un ami est entré avec son rush → le face à face, avec le sien s'il est tourné)
+    entrees.some((e) => e.rush) ? faceAFace(supabase, h) : Promise.resolve(null),
+  ]);
   const seulement = lui && f.pour !== "amis" ? (await Promise.all(f.pour.map((p) => quiEst(supabase, p, cache)))).filter((q): q is QuiScene => Boolean(q)) : [];
   return {
     de,
@@ -311,6 +332,7 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     ...(Object.keys(poses).length ? { poses } : {}),
     ...(mots.length ? { mots } : {}),
     ...(reactions.length ? { reactions } : {}),
+    ...(face ? { face } : {}),
     ...(f.public ? { public: true as const } : {}),
     ...iciEtVoix,
   };
@@ -377,7 +399,7 @@ export async function mesScenes(supabase: Supabase, moi: Habitant): Promise<Scen
     posesDeSceneDe(supabase, moi.id).catch(() => ({})),
     posesDeSceneAFaire(supabase, moi.id).catch(() => false),
     sesDixHuitAns(supabase, moi.id).catch(() => null),
-    rushesFaits(supabase, moi.id, REACTIONS_RUSH.map((r) => r.cle)).catch(() => [] as string[]),
+    rushesFaits(supabase, moi.id, [...new Set([...REACTIONS_RUSH.map((r) => r.cle), ...ENTREES_RUSH.map((r) => r.cle)])]).catch(() => [] as string[]),
   ]);
   const leurs = await Promise.all(amis.map(async (a) => ({ a, f: await lireScene(supabase, a, jour).catch(() => null) })));
   const visibles = leurs.filter((x): x is { a: string; f: FicheScene } => Boolean(x.f && voitLaScene(x.f.pour, moi.id)));
@@ -398,7 +420,8 @@ export async function mesScenes(supabase: Supabase, moi: Habitant): Promise<Scen
     ...(posesAFaire ? { posesAFaire: true as const } : {}),
     ...(autres.length ? { autres } : {}),
     ...(adulte === true ? { peutPublic: true as const } : {}),
-    ...(mesRushes.length ? { mesRushes: mesRushes.map(reactionRushValide).filter((x): x is CleReactionRush => Boolean(x)) } : {}),
+    ...(mesRushes.some((x) => reactionRushValide(x)) ? { mesRushes: mesRushes.map(reactionRushValide).filter((x): x is CleReactionRush => Boolean(x)) } : {}),
+    ...(mesRushes.some((x) => entreeRushValide(x)) ? { mesEntrees: ENTREES_RUSH.map((x) => x.cle).filter((x) => mesRushes.includes(x)) } : {}),
   };
 }
 
@@ -548,8 +571,11 @@ export async function prevenirDeLaScene(supabase: Supabase, moi: Habitant): Prom
 }
 
 /** ✨ IL ENTRE DANS LA SCÈNE D'UN AMI, d'un geste (avant 21 h). Son ami est prévenu tout de suite. */
-export async function entrerDansLaScene(supabase: Supabase, moi: Habitant, cle: unknown, geste: unknown): Promise<{ scene?: SceneVue; error?: string; statut?: number; prevenir?: () => Promise<unknown> }> {
-  const g = gesteValide(geste);
+export async function entrerDansLaScene(supabase: Supabase, moi: Habitant, cle: unknown, geste: unknown, rush?: unknown): Promise<{ scene?: SceneVue; error?: string; statut?: number; prevenir?: () => Promise<unknown> }> {
+  // (🎬 FJ3 : il entre avec son rush, déjà tourné ; l'entrée garde un geste, celui qui va avec)
+  const r = rush === undefined || rush === null || rush === "" ? null : entreeRushValide(rush);
+  if (rush !== undefined && rush !== null && rush !== "" && !r) return { error: "Choisis un plan de ta figurine.", statut: 400 };
+  const g = gesteValide(geste) ?? (r ? (entreeRushDe(r)?.geste ?? null) : null);
   if (!g) return { error: "Choisis un geste.", statut: 400 };
   const h = await hDeCle(supabase, cle);
   if (!h || h === moi.id) return { error: "Cette scène n’existe pas.", statut: 404 };
@@ -559,14 +585,15 @@ export async function entrerDansLaScene(supabase: Supabase, moi: Habitant, cle: 
   if (!moiFig) return { error: "Crée d’abord ta figurine.", statut: 403 };
   if (!amis.includes(moi.id)) return { error: "Vous pourrez entrer dans vos scènes quand vous vous serez ajoutés tous les deux.", statut: 403 };
   if (!f || !voitLaScene(f.pour, moi.id)) return { error: "Cette scène n’existe plus.", statut: 404 };
+  if (r && !(await rushVu(supabase, moi.id, r).catch(() => null))) return { error: "Ce plan de ta figurine n’est pas encore tourné.", statut: 409 };
   // (il change de geste : son ami n'est pas prévenu une deuxième fois)
   const avant = await lireJson<{ geste?: string; video?: unknown }>(supabase, cheminEntree(h, jour, moi.id));
   const deja = Boolean(gesteValide(avant.geste));
   // (🎥 sa vidéo, s'il en a filmé une, reste)
   const video = filmLu(avant.video, dossierFilms(h, jour));
-  if (!(await ecrireJson(supabase, cheminEntree(h, jour, moi.id), { geste: g, le: new Date().toISOString(), ...(video ? { video } : {}) }))) return { error: "Ton geste n’est pas parti. Réessaie.", statut: 502 };
+  if (!(await ecrireJson(supabase, cheminEntree(h, jour, moi.id), { geste: g, le: new Date().toISOString(), ...(video ? { video } : {}), ...(r ? { rush: r } : {}) }))) return { error: "Ton geste n’est pas parti. Réessaie.", statut: 502 };
   const scene = await vue(supabase, h, f, moi.id, new Set(amis), cacheQui());
-  const n = notifEntree(moiFig.prenom || "Ton ami", gesteDe(g)?.e ?? "");
+  const n = notifEntree(moiFig.prenom || "Ton ami", (r ? entreeRushDe(r)?.e : gesteDe(g)?.e) ?? "");
   return {
     ...(scene ? { scene } : {}),
     ...(deja ? {} : { prevenir: () => prevenirUnHabitantAppli(supabase, h, { ...n, url: ADRESSE_ONGLET, tag: `scene-entree-${jour}-${moi.id.slice(0, 8)}` }, "proches") }),
