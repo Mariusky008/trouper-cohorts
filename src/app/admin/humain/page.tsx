@@ -88,6 +88,7 @@ export default async function AdminHumainPage() {
         { href: "/admin/humain/univers-essais", label: "Univers : les essais du lot 0" },
         { href: "/admin/humain/decouvrir", label: "📺 Découvrir : la sélection YouTube du jour" },
         { href: "/admin/humain/potes-ia", label: "🤖 Les potes IA : la fiche des vidéos et l’essai à l’aveugle" },
+        { href: "/admin/humain/rushes", label: "🎬 La fabrique des rushes (mini-série)" },
         { href: "/admin/humain/salons", label: "🛋️ Découvrir : les salons ouverts (modération)" },
         { href: "/admin/humain/visage", label: "📷 L’essai du visage : ta figurine fait ta tête" },
         { href: "/admin/humain/remise-a-zero", label: "🧹 Remettre l’appli à zéro (effacer tous les comptes de l’appli)" },
