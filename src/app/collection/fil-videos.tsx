@@ -30,9 +30,7 @@
  * - en haut, la surprise d'une visite et « Quoi de neuf ? » (`quoi-de-neuf.tsx`), au-dessus du filtre ;
  * - entre les vidéos (« Tout » seulement), les séances de ses proches et un rendez-vous de Mes groupes (`filAvecAutour`).
  */
-import { BulleCreer, CarteCreerVideo, FigurineDansLeFil, FinDesFigurines, STYLES_FIL_FIGURINES, SurLaFigurine, carteDeFigurine, chargerVideosFigurines, morceauxDeLaCarte, salleDeLaVideoFigurine } from "./fil-figurines";
-import { CARTE_CREER, frequenceCarteCreer } from "@/lib/direct/creer";
-import { BoutonCreer } from "./choix-creer";
+import { FigurineDansLeFil, FinDesFigurines, STYLES_FIL_FIGURINES, SurLaFigurine, carteDeFigurine, chargerVideosFigurines, morceauxDeLaCarte, salleDeLaVideoFigurine } from "./fil-figurines";
 import { VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
 import type { VideoFigurine } from "@/lib/direct/videos-figurines";
 import { useRetourFerme } from "./retour";
@@ -195,7 +193,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   // 👣 (les premiers pas, lot 3) « Quoi de neuf ? » au jour 3
   const voitQuoiDeNeuf = useDebloque("quoiDeNeuf");
   // (« ＋ Créer » et 🎭 Figurines au jour 3)
-  const voitCreer = useDebloque("creer");
+  const voitDuelFil = useDebloque("lancerDuel");
   // ＋ (lot R9) « ＋ Créer » : deux choix — 🎥 ma vidéo, 📺 commenter une vidéo du jour (8 décembre 2026 : dans une
   // feuille, et l'état dans le bouton lui-même, `choix-creer.tsx` — le fil ne se redessine plus au toucher)
   const voitFigurines = useDebloque("figurines");
@@ -302,7 +300,17 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     scrollAvant.current = boite.current?.scrollTop ?? 0;
     setPlein(id);
   }, []);
-  const fermerPlein = useCallback(() => setPlein(null), []);
+  // (⚖️ 10 décembre 2026 : replier sa salle, c'est aussi sortir de la vidéo — la carte du camp arrive tout de suite)
+  const pleinOuvert = useRef<string | null>(null);
+  useEffect(() => {
+    pleinOuvert.current = plein;
+  }, [plein]);
+  const sortiDuPlein = useRef<((id: string) => void) | null>(null);
+  const fermerPlein = useCallback(() => {
+    const id = pleinOuvert.current;
+    setPlein(null);
+    if (id) sortiDuPlein.current?.(id);
+  }, []);
   // (⬅️ S4, l'audit du 2 décembre 2026 : « dans un salon, Retour fait sortir de l'appli » — il replie la salle)
   useRetourFerme(Boolean(plein), fermerPlein);
   // (le fil se replie sur la carte, ou revient où il en était ; le lecteur partagé se replace sur la vidéo)
@@ -457,10 +465,14 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     const camps = detailsDuFil.current[id]?.camps;
     const vu = vuJusqua.current.get(id) ?? 0;
     if (!c || !(c.duree > 0) || !camps || camps.mien || campDemande.current.has(id)) return;
-    if (vu < c.duree * CAMP_EN_PARTANT.part || vu >= c.duree - CAMPS_REGLES.finS) return;
+    // (10 décembre 2026 : trois secondes vues suffisent ; vue jusqu'au bout, sa fin l'a déjà demandé)
+    if (vu < CAMP_EN_PARTANT.minS || vu >= c.duree - CAMPS_REGLES.finS) return;
     campDemande.current.add(id);
     setCampEnPartant(id);
   }, []);
+  useEffect(() => {
+    sortiDuPlein.current = demanderCampEnPartant;
+  }, [demanderCampEnPartant]);
 
   // ⏱️ un seul métronome : la vidéo qui joue dit sa seconde à sa carte (les autres ne jouent pas)
   useEffect(() => {
@@ -699,22 +711,16 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   const elementsDuJour = useMemo<ElementDuFil[]>(() => (filtre === "tout" && fil ? filAvecAutour(cartes, autour?.seances ?? [], autour?.rdv ?? null, autour?.debats ?? []) : cartes.map((c) => ({ sorte: "video", c }))), [cartes, autour, filtre, fil]);
   // 🎭 (lot F4 du fil des figurines) au début, tant que l'onglet a peu de vidéos, une vidéo de figurine toutes les trois
   // vidéos du jour (sa vignette seulement : rien ne se télécharge avant d'ouvrir l'onglet)
-  // ＋ (lot R8) et, toutes les cinq vidéos (dix si on la passe sans cesse), la carte « Crée ta vidéo avec ta figurine »
-  const [carteCreerToutesLes] = useState<number>(() => {
-    try {
-      return frequenceCarteCreer(Number(typeof window === "undefined" ? 0 : (window.localStorage.getItem(CARTE_CREER.cle) ?? 0)) || 0);
-    } catch {
-      return CARTE_CREER.toutesLes;
-    }
-  });
-  const avecCarteCreer = filtre === "tout" && !proche && Boolean(fil?.moi.figurine) && voitCreer;
+  // ＋ (10 décembre 2026, le propriétaire : « j'ai toujours le bouton Créer sur cette page alors qu'il devrait être sur la
+  // page Figurines ») ni « ＋ Créer », ni sa bulle, ni la carte « Crée ta vidéo » dans le fil : ils sont dans l'onglet
+  // Figurines (`ma-collection.tsx`)
   // 🃏 (9 décembre 2026) les moments commentés dont la vidéo est au fil d'aujourd'hui (sinon, rien où les voir)
   const titres = useMemo(() => new Map((fil?.cartes ?? []).map((c) => [c.id, c.titre])), [fil]);
   const momentsVus = useMemo(() => moments.filter((m) => titres.has(m.video)), [moments, titres]);
-  const elementsSansMoments = useMemo<(ElementDuFil | { sorte: "figurine"; v: VideoFigurine } | { sorte: "creer"; n: number })[]>(() => {
+  const elementsSansMoments = useMemo<(ElementDuFil | { sorte: "figurine"; v: VideoFigurine })[]>(() => {
     const l = filtre === "tout" && !proche && figurines && figurines.length < VIDEOS_FIGURINES.glisseesJusqua ? figurines : [];
-    if (!l.length && !avecCarteCreer) return elementsDuJour;
-    const out: (ElementDuFil | { sorte: "figurine"; v: VideoFigurine } | { sorte: "creer"; n: number })[] = [];
+    if (!l.length) return elementsDuJour;
+    const out: (ElementDuFil | { sorte: "figurine"; v: VideoFigurine })[] = [];
     let n = 0;
     let k = 0;
     for (const x of elementsDuJour) {
@@ -722,10 +728,9 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       if (x.sorte !== "video") continue;
       n++;
       if (l.length && n % VIDEOS_FIGURINES.glisseeToutesLes === 0 && k < l.length) out.push({ sorte: "figurine", v: l[k++] });
-      if (avecCarteCreer && n % carteCreerToutesLes === 0) out.push({ sorte: "creer", n });
     }
     return out;
-  }, [elementsDuJour, figurines, filtre, proche, avecCarteCreer, carteCreerToutesLes]);
+  }, [elementsDuJour, figurines, filtre, proche]);
   // 🃏 dans « Tout » : une carte de moment commenté après la 2e vidéo, puis toutes les quatre
   const elements = useMemo(
     () => (filtre === "tout" && !proche ? glisserLesMoments(elementsSansMoments, momentsVus, (x) => x.sorte === "video", MOMENTS_COMMENTES) : elementsSansMoments),
@@ -831,11 +836,8 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   const filtresDuFil = () =>
     fil && fil.themes.length > 0 ? (
         <nav className="fv-filtres" aria-label="Les thèmes" data-filtres>
-          {/* 🎭 (lot F2 du fil des figurines) « ＋ Créer » (sa figurine d'abord), et « Figurines » à côté de « Tout »
-              (seulement s'il y a des vidéos : jamais d'onglet vide) */}
-          {!proche && aSaFigurine && voitCreer && (
-            <BoutonCreer libelle="＋ Créer" />
-          )}
+          {/* 🎭 (lot F2 du fil des figurines) « Figurines » à côté de « Tout » (seulement s'il y a des vidéos : jamais
+              d'onglet vide) */}
           {(["tout", ...fil.themes] as const).flatMap((k) => {
             const t = k === "tout" ? null : themeDe(k);
             const bouton = (
@@ -894,6 +896,17 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
               majDetails(campEnPartant, (x) => ({ ...x, camps: cv }));
             }}
             onFermer={fermerCampEnPartant}
+            onQuiARaison={
+              voitDuelFil
+                ? () => {
+                    const id = campEnPartant;
+                    fermerCampEnPartant();
+                    allerALaVideo(id);
+                    // (la carte de la vidéo ouvre sa proposition « Qui a raison ? » : elle a déjà mon camp)
+                    window.setTimeout(() => window.dispatchEvent(new CustomEvent(EVENEMENT_QUI_A_RAISON, { detail: id })), 400);
+                  }
+                : undefined
+            }
           />,
           document.body,
         )}
@@ -920,8 +933,6 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       {/* 🎉 (premiers pas, lot 5) sa figurine annonce ce qui s'ouvre aujourd'hui (jour 2, 3, 7) */}
       {!ongletFigurines && fil && aSaFigurine && !proche && <AnnonceDuJour figurine={fil.moi.figurine} />}
       {filtresDuFil()}
-      {/* ＋ (lot R7) la première fois, la bulle sous « ＋ Créer » */}
-      {fil && fil.themes.length > 0 && !proche && aSaFigurine && voitCreer && <BulleCreer />}
       {/* 🛋️ (lot F2b) l'onglet Figurines : chaque conversation est une carte du fil, avec toute sa salle */}
       {ongletFigurines && figurines && fil && (
         <>
@@ -1001,8 +1012,6 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
             <CarteChainesSemaine key="chaines-semaine" chaines={chainesSemaine.chaines} jour={fil.jour} onOuvrir={() => setEcranChaines(true)} />
           ) : x.sorte === "moment" ? (
             <CarteMomentCommente key={`m:${x.m.video}.${x.m.q}`} m={x.m} titre={titres.get(x.m.video) ?? ""} onVoir={() => voirMoment(x.m, true)} onReagir={() => voirMoment(x.m, false)} />
-          ) : x.sorte === "creer" ? (
-            <CarteCreerVideo key={`c:${x.n}`} moi={fil.moi.figurine} />
           ) : x.sorte === "figurine" ? (
             <FigurineDansLeFil
               key={`f:${x.v.id}`}
@@ -1053,29 +1062,35 @@ const PF_DUEL = {
   memeCamp: (prenom: string) => `${prenom} est dans ton camp : un duel se joue contre l’autre camp.`,
 } as const;
 
+/** ⚔️ (10 décembre 2026) « Qui a raison ? » depuis la carte du camp en partant : la carte de la vidéo ouvre sa proposition. */
+const EVENEMENT_QUI_A_RAISON = "clikme:qui-a-raison";
+
 /**
  * ⚖️ (4 décembre 2026) « Avant de passer à la suite » : le camp de la vidéo qu'on vient de quitter, en petite carte au-dessus
- * du menu. Un toucher choisit (« ✓ Ta figurine a rejoint sa tribune », puis elle s'en va) ; ✕ ou rien : elle s'en va seule.
+ * du menu. ✕ ou rien : elle s'en va seule.
+ * (10 décembre 2026, le propriétaire : « plus simple et plus direct ; le CTA pour nous pousser à réagir avec nos
+ * émoticônes pour créer le duel ») : la question, deux grosses réactions ; une fois choisi, « ⚔️ Qui a raison ? » en avant.
  */
-function CampEnPartant({ id, titre, camps, onChoisi, onFermer }: { id: string; titre: string; camps: CampsVus; onChoisi: (cv: CampsVus) => void; onFermer: () => void }) {
+function CampEnPartant({ id, titre, camps, onChoisi, onFermer, onQuiARaison }: { id: string; titre: string; camps: CampsVus; onChoisi: (cv: CampsVus) => void; onFermer: () => void; onQuiARaison?: () => void }) {
   const [occupe, setOccupe] = useState<1 | 2 | null>(null);
-  const [fait, setFait] = useState(false);
+  const [fait, setFait] = useState<1 | 2 | null>(null);
   const [note, setNote] = useState("");
   useEffect(() => {
-    const t = window.setTimeout(onFermer, fait ? 1600 : CAMP_EN_PARTANT.ms);
+    const t = window.setTimeout(onFermer, fait && !onQuiARaison ? 1600 : CAMP_EN_PARTANT.ms);
     return () => window.clearTimeout(t);
-  }, [fait, onFermer, note]);
+  }, [fait, onFermer, note, onQuiARaison]);
   const choisir = async (camp: 1 | 2) => {
-    if (occupe) return;
+    if (occupe || fait) return;
     setOccupe(camp);
     const r = await appeler<{ camps?: CampsVus }>(ROUTE, { action: "camp", id, camp });
     setOccupe(null);
     if (!r.ok || !r.j.camps) return setNote(r.j.error ?? P.panne);
     onChoisi(r.j.camps);
-    setFait(true);
+    setFait(camp);
   };
+  const choisi = fait ? camps.cotes[fait - 1] : null;
   return (
-    <div className="fv-camp-partant" role="dialog" aria-label={PHRASES_CAMPS.avantDePartir} data-camp-en-partant={id}>
+    <div className="fv-camp-partant" role="dialog" aria-label={PHRASES_CAMPS.tonAvis} data-camp-en-partant={id}>
       <button type="button" className="fv-camp-partant-fermer" aria-label={P.fermer} onClick={onFermer} data-camp-en-partant-fermer>
         ✕
       </button>
@@ -1083,28 +1098,32 @@ function CampEnPartant({ id, titre, camps, onChoisi, onFermer }: { id: string; t
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={vignetteYouTube(id)} alt="" draggable={false} />
         <span>
-          <small>{PHRASES_CAMPS.avantDePartir}</small>
-          <b>{titre}</b>
+          <small>{titre}</small>
+          <b>{camps.question}</b>
         </span>
       </div>
-      {fait ? (
-        <p className="fv-camp-partant-fait">{PHRASES_CAMPS.rejoint}</p>
-      ) : (
+      <div className="fv-camp-partant-cotes">
+        {camps.cotes.map((cote, i) => {
+          const n = (i + 1) as 1 | 2;
+          return (
+            <button key={n} type="button" data-camp-partant={n} className={fait === n ? "mien" : fait ? "autre" : undefined} aria-pressed={fait === n} aria-label={PHRASES_CAMPS.choisir(cote.texte)} disabled={occupe !== null || fait !== null} onClick={() => void choisir(n)}>
+              <em aria-hidden="true">{cote.e}</em>
+              {cote.texte}
+            </button>
+          );
+        })}
+      </div>
+      {choisi && (
         <>
-          <p className="fv-camp-partant-question">{camps.question}</p>
-          <div className="fv-camp-partant-cotes">
-            {camps.cotes.map((cote, i) => {
-              const n = (i + 1) as 1 | 2;
-              return (
-                <button key={n} type="button" data-camp-partant={n} aria-label={PHRASES_CAMPS.choisir(cote.texte)} disabled={occupe !== null} onClick={() => void choisir(n)}>
-                  <span aria-hidden="true">{cote.e}</span> {cote.texte}
-                </button>
-              );
-            })}
-          </div>
-          {note && <p className="fv-camp-partant-note">{note}</p>}
+          <p className="fv-camp-partant-fait">{PHRASES_CAMPS.tonCamp(choisi.e, choisi.texte)}</p>
+          {onQuiARaison && (
+            <button type="button" className="fv-camp-partant-duel" data-camp-partant-duel onClick={onQuiARaison}>
+              {PHRASES_CAMPS.quiARaison}
+            </button>
+          )}
         </>
       )}
+      {note && <p className="fv-camp-partant-note">{note}</p>}
     </div>
   );
 }
@@ -1403,6 +1422,16 @@ function Carte({
   // ⚔️ (phase 2, D1-D2) le duel éclair : la proposition (un visage contre un visage), ou la scène d'un duel
   const [duelVue, setDuelVue] = useState<{ sorte: "proposition" } | { sorte: "scene"; id: string } | null>(null);
   const duelOuvert = useRef<string | null>(null);
+  // (⚔️ 10 décembre 2026 : « Qui a raison ? » touché sur la carte du camp en partant — la proposition s'ouvre ici)
+  useEffect(() => {
+    const ouvrir = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== c.id || invite) return;
+      setEcranCamps(false);
+      setDuelVue({ sorte: "proposition" });
+    };
+    window.addEventListener(EVENEMENT_QUI_A_RAISON, ouvrir);
+    return () => window.removeEventListener(EVENEMENT_QUI_A_RAISON, ouvrir);
+  }, [c.id, invite]);
   useEffect(() => {
     if (!duelAOuvrir || duelOuvert.current === duelAOuvrir || !d) return;
     duelOuvert.current = duelAOuvrir;
@@ -4013,19 +4042,23 @@ export const STYLES_FIL_VIDEOS = STYLES_FIL_FIGURINES + STYLES_COMMENTAIRE + STY
 .fv-fiche-duel{display:block;width:100%;min-height:46px;margin:8px 0 2px;border:0;border-radius:14px;background:linear-gradient(135deg,#FF2E9A,#FF7A59);color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
 .fv-fiche-duel:disabled{opacity:.6}
 /* ⚖️ (4 décembre 2026) le camp demandé en partant : une petite carte au-dessus du menu */
-.fv-camp-partant{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:40;max-width:440px;margin:0 auto;box-sizing:border-box;padding:12px 14px 14px;border-radius:20px;background:rgba(30,12,24,.96);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 40px -16px rgba(0,0,0,.8);color:#FFF4E6;font-family:var(--font-clikme),Poppins,system-ui,sans-serif;animation:fv-camp-partant .32s ease-out}
-@keyframes fv-camp-partant{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.fv-camp-partant{position:fixed;left:10px;right:10px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:40;max-width:460px;margin:0 auto;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:12px 12px 14px;border-radius:22px;background:rgba(24,10,20,.97);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 44px -14px rgba(0,0,0,.85);color:#FFF4E6;font-family:var(--font-clikme),Poppins,system-ui,sans-serif;animation:fv-camp-partant .18s ease-out both}
+@keyframes fv-camp-partant{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .fv-camp-partant-fermer{position:absolute;right:8px;top:8px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:14px;cursor:pointer}
-.fv-camp-partant-tete{display:flex;align-items:center;gap:10px;padding-right:36px}
+.fv-camp-partant-tete{display:flex;align-items:center;gap:10px;padding-right:38px}
 .fv-camp-partant-tete img{flex:none;width:54px;height:34px;border-radius:8px;object-fit:cover}
 .fv-camp-partant-tete span{display:flex;flex-direction:column;min-width:0}
-.fv-camp-partant-tete small{font-size:11.5px;color:#D9C3CB}
-.fv-camp-partant-tete b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
-.fv-camp-partant-question{margin:10px 0 8px;font-size:17px;font-weight:900}
+.fv-camp-partant-tete small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:#D9C3CB}
+.fv-camp-partant-tete b{font-size:18px;line-height:1.15;font-weight:900}
 .fv-camp-partant-cotes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.fv-camp-partant-cotes button{min-height:46px;padding:8px 6px;border:2px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
-.fv-camp-partant-fait{margin:12px 0 2px;font-size:15px;font-weight:800;color:#8FE3B0}
-.fv-camp-partant-note{margin:8px 0 0;font-size:13px;color:#FFB4A0}
+.fv-camp-partant-cotes button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:84px;padding:8px 6px;border:2px solid rgba(255,255,255,.14);border-radius:18px;background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:15px;font-weight:900;cursor:pointer;transition:transform .12s,opacity .2s;touch-action:manipulation}
+.fv-camp-partant-cotes button:active{transform:scale(.95)}
+.fv-camp-partant-cotes button em{font-style:normal;font-size:34px;line-height:1.1}
+.fv-camp-partant-cotes button.mien{border-color:#FF2E9A;background:rgba(255,46,154,.2)}
+.fv-camp-partant-cotes button.autre{opacity:.5}
+.fv-camp-partant-fait{margin:0;font-size:13.5px;font-weight:800;color:#8FE3B0}
+.fv-camp-partant-duel{min-height:50px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 8px 22px rgba(255,46,154,.45);animation:fv-camp-partant .2s ease-out both}
+.fv-camp-partant-note{margin:0;font-size:13px;color:#FFB4A0}
 .fv{position:fixed;inset:0;z-index:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:#0B0409;color:#FBF3EA;
   padding:calc(60px + env(safe-area-inset-top)) 0 calc(112px + env(safe-area-inset-bottom));box-sizing:border-box}
 .fv::-webkit-scrollbar{display:none}

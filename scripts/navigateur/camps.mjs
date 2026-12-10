@@ -105,14 +105,14 @@ for (let essai = 0; essai < 2 && !vu; essai++) {
 }
 ok(vu, "la vidéo se termine : la carte se retourne");
 const ecran = p.locator("[data-ecran-camps]");
-ok(/Vidéo terminée/.test(await texte(ecran.locator(".ec-haut"))), "… « Vidéo terminée »");
+ok(/Ton avis \?/.test(await texte(ecran.locator(".ec-haut"))), "… « Ton avis ? » (10 décembre 2026 : une carte en bas, plus un écran entier)");
 ok((await texte(ecran.locator("[data-camps-question]"))) === "Ça t’a fait rire ?", "… « Ça t’a fait rire ? »");
 ok((await ecran.locator('[data-camp="2"] [data-camp-tetes] .ec-rond').count()) === 1 && (await ecran.locator('[data-camp="1"] [data-camp-tetes] .ec-rond').count()) === 0, "… la tête de Léa côté 😐, rien côté 😂");
 ok(!/\d/.test(await texte(ecran.locator(".ec-tribunes"))), "… jamais un chiffre");
 await p.screenshot({ path: `${D}/camps-1-question.png` });
 
 await ecran.locator('[data-camp="1"]').click();
-ok(await attendre(async () => (await ecran.locator("[data-camps-rejoint]").count()) === 1), "Sam choisit 😂 : « ✓ Ta figurine a rejoint sa tribune »");
+ok(await attendre(async () => (await ecran.locator("[data-camps-rejoint]").count()) === 1), "Sam choisit 😂 : « ✓ Tu es dans le camp 😂 J’ai ri »");
 ok((await ecran.locator('[data-camp="1"].mien [data-camp-tetes] .ec-rond').count()) === 1, "… sa tête rejoint le camp 😂");
 await p.waitForTimeout(1200);
 await p.screenshot({ path: `${D}/camps-2-choisi.png` });

@@ -61,7 +61,7 @@ const camps = async (x, id) => (await appel(x, `${ROUTE}?video=${id}`)).details?
 const c0 = await camps(ZOE, VID);
 ok(c0?.question === "Ça t’a fait rire ?" && c0.cotes[0].texte === "J’ai ri" && c0.cotes.every((x) => x.qui.length === 0) && !c0.mien, "personne n'a choisi : la question du thème, deux camps vides");
 // (4 décembre 2026 : « Séries et films » a ses camps, comme chaque thème du fil)
-ok((await camps(ZOE, SERIE))?.question === "Tu vas regarder ?", "une vidéo de séries : « Tu vas regarder ? » (4 décembre 2026)");
+ok((await camps(ZOE, SERIE))?.question === "Ça te donne envie ?", "une vidéo de séries : « Ça te donne envie ? » (10 décembre 2026)");
 ok((await camp(LEA, SERIE, 1)).statut === 200, "… on peut y choisir son camp : 🍿 Je regarde");
 ok((await camp(LEA, VID, 3)).statut === 400, "un camp qui n'existe pas : refusé");
 
