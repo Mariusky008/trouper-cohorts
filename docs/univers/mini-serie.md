@@ -121,7 +121,7 @@ partager ; chez les 15-17 ans, chaînes entre proches et phrases proposées seul
 
 | Lot | Contenu |
 | --- | --- |
-| FJ1 | Réagir avec sa figurine (sous les publications) et les réactions vivantes des salons. |
+| FJ1 | Réagir avec sa figurine (sous les publications) et les réactions vivantes des salons. Fait (10/12) sous les scènes du fil : « 😂 Réagir avec ma figurine » propose ses rushes de face tournés (rit, larmes, choc, hurle, cache, malin), un par personne et par scène (`<h>/scene/<jour>/reactions/<id>.json`), mêmes droits que les mots, personne n'est prévenu ; leurs rushes bouclent dans des ronds (« Ils ont réagi avec leur figurine »). Dans les salles et les salons (grands moments) : 😂 joue son rush « rit » et 😱 son rush « choqué » à la place de sa figurine figée, pour tous (`FigurineVivante.rushes`, `FigurineVivanteVue moment=`) ; les autres émotions gardent les têtes. |
 | FJ2 | La réplique en chaîne. |
 | FJ3 | Entrer dans la scène d'un ami avec son rush, écran partagé, clip de 21 h en rushes. |
 | FJ4 | « Qui a fait ça ? » (catalogue d'affaires, rôles, interrogatoire, vote). |

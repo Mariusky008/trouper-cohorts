@@ -152,6 +152,25 @@ const vuTom = await scenes(TOM);
 ok(!vuTom.autres && !vuTom.peutPublic, "Tom (15-17 ans) ne voit pas d'inconnus, et ne peut pas publier pour tout le monde");
 ok((await appel(ZOE, "scene", { action: "habiller", habits: { public: false } })).scene?.public === undefined && !(await scenes(NOE)).autres, "« Tous mes amis » : elle quitte « D'autres figurines »");
 
+// ═══ 🎬 RÉAGIR AVEC SA FIGURINE (FJ1) : un de ses rushes tournés, en boucle dans un rond sous la scène ═══
+{
+  ok(!(await scenes(LEA)).mesRushes, "🎬 Léa n'a pas encore de rushes : pas de « Réagir avec ma figurine »");
+  ok((await appel(LEA, "scene", { action: "reagir", cle: ZOE.cle, rush: "rit" })).statut === 409, "🎬 … et un rush pas tourné : refusé");
+  await deposer(`${LEA.id}/serie/rit/video.mp4`, Buffer.from("00000018667479706d703432", "hex"), "video/mp4");
+  await deposer(`${LEA.id}/serie/larmes/video.mp4`, Buffer.from("00000018667479706d703432", "hex"), "video/mp4");
+  await json(`${LEA.id}/serie/larmes/coupe.json`, { debut: 1.5, fin: 4.5 });
+  ok((await scenes(LEA)).mesRushes?.join() === "rit,larmes", "🎬 ses rushes de réaction tournés (rire, mort de rire)");
+  ok((await appel(LEA, "scene", { action: "reagir", cle: ZOE.cle, rush: "danse" })).statut === 400, "🎬 une réaction inconnue : refusée");
+  ok((await appel(MAX, "scene", { action: "reagir", cle: ZOE.cle, rush: "rit" })).statut === 404, "🎬 Max (pas son ami) ne peut pas réagir");
+  const r1 = await appel(LEA, "scene", { action: "reagir", cle: ZOE.cle, rush: "rit" });
+  ok(r1.statut === 200 && r1.scene?.reactions?.length === 1 && r1.scene.reactions[0].rush === "rit" && r1.scene.reactions[0].moi === true && Boolean(r1.scene.reactions[0].video), "🎬 Léa réagit avec sa figurine qui rit");
+  const r2 = await appel(LEA, "scene", { action: "reagir", cle: ZOE.cle, rush: "larmes" });
+  ok(r2.scene?.reactions?.length === 1 && r2.scene.reactions[0].rush === "larmes" && r2.scene.reactions[0].debut === 1.5 && r2.scene.reactions[0].fin === 4.5, "🎬 elle change : toujours une seule réaction (les secondes gardées du secours)");
+  const vuZ = (await scenes(ZOE)).mienne?.reactions ?? [];
+  ok(vuZ.length === 1 && vuZ[0].de.prenom === "Léa" && !vuZ[0].moi && !JSON.stringify(vuZ, (k, v) => (k === "video" || k === "image" ? undefined : v)).includes(LEA.id), "🎬 Zoé la voit sous sa scène (sa clé, jamais son compte ; les adresses signées mises à part)");
+  ok((await appel(LEA, "scene", { action: "reagir", cle: ZOE.cle, rush: "" })).scene?.reactions === undefined, "🎬 « Retirer » : plus de réaction");
+}
+
 // ═══ 📷 « LÀ OÙ JE SUIS » EN PHOTO, ET SA VOIX (lot SM3) ═══
 {
   const sharp = (await import("sharp")).default;

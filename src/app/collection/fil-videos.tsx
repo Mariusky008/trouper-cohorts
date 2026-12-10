@@ -1345,7 +1345,7 @@ function MaFigurineDuMoment({ src, h, m }: { src: string; h: number; m: Moment }
       fini = true;
     };
   }, []);
-  if (v) return <FigurineVivanteVue v={v} hauteur={h} e={m.tete} teinte={m.teinte} />;
+  if (v) return <FigurineVivanteVue v={v} hauteur={h} e={m.tete} teinte={m.teinte} moment={m.cle} />;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt="" draggable={false} style={{ height: h, width: "auto" }} />;
 }
@@ -3510,7 +3510,7 @@ function Gradin({
   // (✨ la figurine d'un autre qui prend la scène : sa figurine vivante, avec la tête et la couleur de l'émotion)
   const figureDe = (x: { q: string; figurine: string | null }, h: number, m: Moment) => {
     const v = vivantes[x.q];
-    if (v) return <FigurineVivanteVue v={v} hauteur={h} e={m.tete} teinte={m.teinte} />;
+    if (v) return <FigurineVivanteVue v={v} hauteur={h} e={m.tete} teinte={m.teinte} moment={m.cle} />;
     // eslint-disable-next-line @next/next/no-img-element
     return x.figurine ? <img src={x.figurine} alt="" draggable={false} style={{ height: h, width: "auto" }} /> : <span />;
   };

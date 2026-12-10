@@ -10,6 +10,8 @@
 // POST { action: "habiller", habits } → { scene } : 🎬 (lot SM1) tout l'habillage d'un coup (univers, surprise, phrase,
 //   effet, envie, qui la voit : « amis » ou une à cinq clés de profil), depuis « Partager ma scène »
 // POST { action: "mot", cle?, texte } → { scene } : 💬 (lot FA2) un mot sous sa scène (sans clé) ou sous celle d'un ami
+// POST { action: "reagir", cle?, rush } → { scene } : 🎬 (FJ1) réagir avec sa figurine (un de ses rushes ; `rush` vide :
+//      retirer sa réaction) sous sa scène (sans clé) ou celle d'un ami
 // POST { action: "ici", image }        → { nom, url } : 📷 (lot SM3) la photo « Là où je suis » (data URL JPEG), déposée
 //   avant « Partager » ; elle entre dans sa scène avec `habits.ici = nom`
 // POST { action: "voix", son, duree }   → { voix: { nom, duree }, url } : 🎙 (lot SM3) sa voix (5 s), même chose
@@ -25,7 +27,7 @@ import { NextResponse, after } from "next/server";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { deposerPhotoIci, deposerSaVoix, ecrireUnMot, amisPourSeulement, changerQuiLaVoit, changerSaScene, entrerDansLaScene, entrerParLeLien, jetonInviteValide, lienDeMaScene, mesScenes, nouveauJetonInvite, sceneDuLien } from "@/lib/direct/scene-du-jour-serveur";
+import { deposerPhotoIci, deposerSaVoix, ecrireUnMot, reagirAvecSaFigurine, amisPourSeulement, changerQuiLaVoit, changerSaScene, entrerDansLaScene, entrerParLeLien, jetonInviteValide, lienDeMaScene, mesScenes, nouveauJetonInvite, sceneDuLien } from "@/lib/direct/scene-du-jour-serveur";
 import { adresseDuLien } from "@/lib/direct/scene-du-jour";
 
 export const dynamic = "force-dynamic";
@@ -84,6 +86,11 @@ export async function POST(request: Request) {
     if (!r.scene) return NextResponse.json({ error: r.error ?? "Ce n’est pas parti." }, { status: r.statut ?? 400, headers: sansCache });
     const prevenir = r.prevenir;
     if (prevenir) after(() => prevenir().catch(() => null));
+    return NextResponse.json({ ok: true, scene: r.scene }, { headers: sansCache });
+  }
+  if (p?.action === "reagir") {
+    const r = await reagirAvecSaFigurine(supabase, moi, p.cle, p.rush);
+    if (!r.scene) return NextResponse.json({ error: r.error ?? "Ce n’est pas parti." }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, scene: r.scene }, { headers: sansCache });
   }
   if (p?.action === "mot") {

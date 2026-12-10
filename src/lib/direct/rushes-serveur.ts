@@ -176,6 +176,30 @@ export async function videoDuBonjour(supabase: Supabase, h: string): Promise<str
   return (await signer(supabase, `${dossier(h)}/${BONJOUR.cle}/video.mp4`, 86_400).catch(() => "")) || null;
 }
 
+/** 🎬 (FJ1) Un rush tel que les autres le voient : son adresse (signée, un jour) et, chez Hailuo, les secondes à garder. */
+export type RushVu = { video: string; debut?: number; fin?: number };
+export async function rushVu(supabase: Supabase, h: string, cle: string): Promise<RushVu | null> {
+  if (!RUSHES.some((r) => r.cle === cle)) return null;
+  const d = depotDans(supabase, `${dossier(h)}/${cle}`);
+  const l = await d.lister().catch(() => [] as string[]);
+  if (!l.includes("video.mp4")) return null;
+  const video = await signer(supabase, `${dossier(h)}/${cle}/video.mp4`, 86_400).catch(() => "");
+  if (!video) return null;
+  const coupe = l.includes("coupe.json") ? json(await d.lire("coupe.json").catch(() => null)) : {};
+  const [debut, fin] = [Number(coupe.debut), Number(coupe.fin)];
+  return { video, ...(fin > debut && debut >= 0 ? { debut, fin } : {}) };
+}
+/** 🎬 (FJ1) Les rushes de ses grands moments (😂 → « rit », 😱 → « choqué »), ceux qui sont tournés. */
+export async function rushesDesMoments(supabase: Supabase, h: string): Promise<Partial<Record<"rire" | "choc", RushVu>>> {
+  const [rire, choc] = await Promise.all([rushVu(supabase, h, "rit").catch(() => null), rushVu(supabase, h, "choc").catch(() => null)]);
+  return { ...(rire ? { rire } : {}), ...(choc ? { choc } : {}) };
+}
+/** 🎬 (FJ1) Parmi ces rushes, ceux qu'il a déjà (tournés). */
+export async function rushesFaits(supabase: Supabase, h: string, cles: readonly string[]): Promise<string[]> {
+  const l = await Promise.all(cles.map(async (c) => ((await depotDans(supabase, `${dossier(h)}/${c}`).lister().catch(() => [] as string[])).includes("video.mp4") ? c : "")));
+  return l.filter(Boolean);
+}
+
 export type EtatRush = {
   cle: string;
   nom: string;

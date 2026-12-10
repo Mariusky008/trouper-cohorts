@@ -11,6 +11,7 @@
  * rien à calculer sur le serveur. La liste est lue à l'ouverture de l'onglet, puis en y revenant (trente secondes après au
  * plus tôt) : jamais en boucle.
  */
+import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   DECORS_SCENE,
@@ -26,6 +27,9 @@ import {
   decorDe,
   envieDe,
   gesteDe,
+  REACTIONS_RUSH,
+  reactionRushDe,
+  type CleReactionRush,
   listePrenoms,
   MOT_SCENE_MAX,
   poseDeScene,
@@ -358,6 +362,65 @@ function MotsDeLaScene({ v, onChange }: { v: SceneVue; onChange: (v: SceneVue) =
   );
 }
 
+/**
+ * 🎬 (FJ1, la maquette validée le 10 décembre 2026) Sous une scène : « Ils ont réagi avec leur figurine », leurs rushes
+ * en boucle dans des ronds ; « 😂 Réagir avec ma figurine » ouvre ses rushes tournés (un toucher : elle part).
+ */
+function ReactionsVivantes({ v, rushes, onChange }: { v: SceneVue; rushes: CleReactionRush[]; onChange: (v: SceneVue) => void }) {
+  const [choisir, setChoisir] = useState(false);
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const toutes = v.reactions ?? [];
+  const mienne = toutes.find((r) => r.moi);
+  if (!toutes.length && !rushes.length) return null;
+  async function reagir(rush: CleReactionRush | "") {
+    if (envoi) return;
+    setEnvoi(true);
+    setErreur("");
+    const j = await poster<{ scene?: SceneVue }>({ action: "reagir", ...(v.moi ? {} : { cle: v.de.cle }), rush });
+    setEnvoi(false);
+    if (!j.scene) return setErreur(j.error || "Ce n’est pas parti. Réessaie.");
+    setChoisir(false);
+    onChange(j.scene);
+  }
+  return (
+    <div className="scd-rv" data-reactions-vivantes>
+      {toutes.length > 0 && (
+        <div className="scd-rv-ronds">
+          <small>{toutes.length === 1 && mienne ? "Ta figurine a réagi :" : "Ils ont réagi avec leur figurine :"}</small>
+          {toutes.map((r) => (
+            <span key={r.de.cle} className="scd-rv-rond" title={`${r.moi ? "Toi" : r.de.prenom} · ${reactionRushDe(r.rush)?.nom ?? ""}`} data-reaction-rush={r.rush}>
+              <RushEnBoucle r={r} />
+              <i aria-hidden="true">{reactionRushDe(r.rush)?.e}</i>
+            </span>
+          ))}
+        </div>
+      )}
+      {rushes.length > 0 &&
+        (choisir ? (
+          <div className="scd-rv-choix" role="group" aria-label="Réagir avec ma figurine">
+            {REACTIONS_RUSH.filter((x) => rushes.includes(x.cle)).map((x) => (
+              <button key={x.cle} type="button" className={mienne?.rush === x.cle ? "on" : ""} disabled={envoi} onClick={() => void reagir(x.cle)} data-reagir-rush={x.cle}>
+                <b aria-hidden="true">{x.e}</b>
+                {x.nom}
+              </button>
+            ))}
+            {mienne && (
+              <button type="button" disabled={envoi} onClick={() => void reagir("")} data-reagir-retirer>
+                Retirer
+              </button>
+            )}
+          </div>
+        ) : (
+          <button type="button" className="scd-rv-bouton" onClick={() => setChoisir(true)} data-reagir-figurine>
+            {mienne ? `✓ ${reactionRushDe(mienne.rush)?.dit ?? ""} · Changer` : "😂 Réagir avec ma figurine"}
+          </button>
+        ))}
+      {erreur && <p className="scd-erreur">{erreur}</p>}
+    </div>
+  );
+}
+
 /** 👥 Qui est déjà dans la scène : leurs têtes, leurs prénoms, leurs gestes. */
 function Entres({ v }: { v: SceneVue }) {
   if (!v.entrees.length) return null;
@@ -457,7 +520,7 @@ function PostVideo({ v, onVoir }: { v: VideoFigurine; onVoir: (id?: string) => v
   );
 }
 
-function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis = false }: { v: SceneVue; soir: boolean; onChange: (v: SceneVue) => void; onModifier?: (etape: "humeur" | "scene") => void; envoyee?: boolean; sansAmis?: boolean }) {
+function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis = false, rushes }: { v: SceneVue; soir: boolean; onChange: (v: SceneVue) => void; onModifier?: (etape: "humeur" | "scene") => void; envoyee?: boolean; sansAmis?: boolean; /** 🎬 (FJ1) ses rushes de réaction tournés */ rushes?: CleReactionRush[] }) {
   const [tour, setTour] = useState(0);
   const [changer, setChanger] = useState(false);
   const [envoi, setEnvoi] = useState(false);
@@ -565,6 +628,7 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
           {erreur && <p className="scd-erreur">{erreur}</p>}
         </>
       )}
+      <ReactionsVivantes v={v} rushes={rushes ?? []} onChange={onChange} />
       <MotsDeLaScene v={v} onChange={onChange} />
     </article>
   );
@@ -1412,7 +1476,7 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
   // puis la sienne, puis celles où il est déjà, puis les vidéos)
   const pasEncore = etat.amis.filter((v) => !v.entrees.some((e) => e.moi));
   const deja = etat.amis.filter((v) => v.entrees.some((e) => e.moi));
-  const carteAmi = (v: SceneVue) => <CarteScene key={v.de.cle} v={v} soir={etat.soir} onChange={remplacer} />;
+  const carteAmi = (v: SceneVue) => <CarteScene key={v.de.cle} v={v} soir={etat.soir} onChange={remplacer} rushes={etat.mesRushes} />;
   return (
     <div className="scd scd-fil">
       <Ronds etat={etat} creer={creer} onMaScene={() => {
@@ -1438,10 +1502,10 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
         />
       ) : null}
       {pasEncore.map(carteAmi)}
-      {!(!etat.soir && (faire || !mienne)) && mienne && <CarteScene v={mienne} soir={etat.soir} onChange={remplacer} onModifier={(e) => setFaire({ depart: null, etape: e })} envoyee={juste} sansAmis={!(etat.connus ?? []).length} />}
+      {!(!etat.soir && (faire || !mienne)) && mienne && <CarteScene v={mienne} soir={etat.soir} onChange={remplacer} onModifier={(e) => setFaire({ depart: null, etape: e })} envoyee={juste} sansAmis={!(etat.connus ?? []).length} rushes={etat.mesRushes} />}
       {deja.map(carteAmi)}
       {!etat.amis.length && <p className="scd-aide">{PHRASES_SCENE.amisVides}</p>}
-      <VideosDesFigurines connus={etat.connus ?? []} onVoir={onVideos} scenes={etat.autres} carte={(v) => <CarteScene key={`inconnu-${v.de.cle}`} v={v} soir={etat.soir} onChange={(x) => setEtat((e) => (e ? { ...e, autres: (e.autres ?? []).map((y) => (y.de.cle === x.de.cle ? { ...x, inconnu: true } : y)) } : e))} />} />
+      <VideosDesFigurines connus={etat.connus ?? []} onVoir={onVideos} scenes={etat.autres} carte={(v) => <CarteScene key={`inconnu-${v.de.cle}`} v={v} soir={etat.soir} rushes={etat.mesRushes} onChange={(x) => setEtat((e) => (e ? { ...e, autres: (e.autres ?? []).map((y) => (y.de.cle === x.de.cle ? { ...x, inconnu: true } : y)) } : e))} />} />
     </div>
   );
 }
@@ -1640,6 +1704,17 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 .scd-sep small{font-size:12.5px;opacity:.7}
 .scd-changer{display:block;margin-top:4px;font-size:13px}
 .scd-mots{display:flex;flex-direction:column;gap:6px}
+.scd-rv{display:flex;flex-direction:column;gap:7px;margin-bottom:8px}
+.scd-rv-ronds{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.scd-rv-ronds small{flex:1 1 100%;font-size:12px;font-weight:600;opacity:.72}
+.scd-rv-rond{position:relative;width:44px;height:44px;flex:none}
+.scd-rv-rond video{width:100%;height:100%;border-radius:50%;border:2px solid #FF2E9A;object-fit:cover;object-position:50% 30%;background:#000;display:block;transform:scale(1);}
+.scd-rv-rond i{position:absolute;right:-4px;bottom:-3px;font-style:normal;font-size:15px;line-height:1}
+.scd-rv-bouton{align-self:flex-start;min-height:36px;padding:7px 14px;border-radius:999px;border:0;background:rgba(255,255,255,.12);color:inherit;font:700 13.5px system-ui,sans-serif;cursor:pointer}
+.scd-rv-choix{display:flex;flex-wrap:wrap;gap:6px}
+.scd-rv-choix button{min-height:36px;padding:6px 11px;border-radius:999px;border:0;background:rgba(255,255,255,.12);color:inherit;font:600 13px system-ui,sans-serif;cursor:pointer}
+.scd-rv-choix button b{margin-right:4px}
+.scd-rv-choix button.on{background:#FF2E9A;color:#fff}
 .scd-mot{margin:0;font-size:13.5px;line-height:1.35;color:#F3E6EC;overflow-wrap:anywhere}
 .scd-mot b{margin-right:4px;font-weight:900}
 .scd-tous-mots{align-self:flex-start;font-size:12.5px;opacity:.8}

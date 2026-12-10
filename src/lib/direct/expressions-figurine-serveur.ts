@@ -21,6 +21,7 @@
  *
  * FICHIER SERVEUR.
  */
+import { rushesDesMoments } from "./rushes-serveur";
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { DECOUPE_TETE, PART_SANS_TETE, boiteDuCorps, calquesDeFigurine, cheminFigurineAssise, corpsSansTete, empreinteDe } from "./calques-figurine-serveur";
@@ -220,10 +221,16 @@ export async function figurineVivante(supabase: Supabase, h: string): Promise<Fi
   const humeurP = teteChoisieDuJour(supabase, h).catch(() => null);
   const chemin = await cheminFigurineAssise(supabase, h);
   if (!chemin) return null;
-  const [calques, etat, du] = await Promise.all([calquesDeFigurine(supabase, h, { fabriquer: false }).catch(() => null), lireEtat(supabase, h, empreinteDe(chemin)), humeurP]);
+  const [calques, etat, du, rushes] = await Promise.all([
+    calquesDeFigurine(supabase, h, { fabriquer: false }).catch(() => null),
+    lireEtat(supabase, h, empreinteDe(chemin)),
+    humeurP,
+    // (🎬 FJ1 : ses rushes de grands moments, s'ils sont tournés)
+    rushesDesMoments(supabase, h).catch(() => ({})),
+  ]);
   if (!calques || !etat.corpsSansTete || !lesCinq.every((x) => etat.tetes[x]) || !memeDecoupe(etat, calques)) return null;
   const expressions = Object.fromEntries(lesExpressions.filter((x) => etat.tetes[x]).map((x) => [x, etat.tetes[x]])) as FigurineVivante["expressions"];
-  return { ratio: calques.ratio, corps: etat.corpsSansTete, tete: { src: calques.tete.fichier, boite: calques.tete.boite, pivot: calques.tete.pivot }, expressions, ...(du && expressions[du] ? { humeur: du } : {}), ...(etat.tetes.parle ? { parle: etat.tetes.parle } : {}) };
+  return { ratio: calques.ratio, corps: etat.corpsSansTete, tete: { src: calques.tete.fichier, boite: calques.tete.boite, pivot: calques.tete.pivot }, expressions, ...(du && expressions[du] ? { humeur: du } : {}), ...(etat.tetes.parle ? { parle: etat.tetes.parle } : {}), ...(Object.keys(rushes).length ? { rushes } : {}) };
 }
 
 /**

@@ -24,7 +24,7 @@ import { PHRASES_REACTIONS_DU_MOMENT as P, type ReactionDuMoment } from "@/lib/d
 
 /** Sa figurine : vivante, avec la tête de l'émotion (`assise` : sa tête de tous les jours, en attendant sa seconde) ; sinon son image. */
 function SaFigurine({ r, m, h, assise = false }: { r: ReactionDuMoment; m: Moment; h: number; assise?: boolean }) {
-  if (r.vivante) return assise ? <FigurineVivanteVue v={r.vivante} hauteur={h} e={null} /> : <FigurineVivanteVue v={r.vivante} hauteur={h} e={m.tete} teinte={m.teinte} />;
+  if (r.vivante) return assise ? <FigurineVivanteVue v={r.vivante} hauteur={h} e={null} /> : <FigurineVivanteVue v={r.vivante} hauteur={h} e={m.tete} teinte={m.teinte} moment={m.cle} />;
   // eslint-disable-next-line @next/next/no-img-element
   if (r.figurine) return <img src={r.figurine} alt="" draggable={false} style={{ height: h, width: "auto" }} />;
   return <span style={{ fontSize: Math.round(h * 0.45) }}>{m.e}</span>;
