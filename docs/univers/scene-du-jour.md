@@ -211,5 +211,5 @@ validée à 9 h 31 (« Parfait »), avec dix publications d'inconnus par jour.
 | Lot | Ce qu'il fait | État |
 | --- | --- | --- |
 | FA1 | Les ronds, l’ordre, les publications (scènes et vidéos), les gestes sous les scènes, « 🌍 D’autres figurines » (dix) | fusionné (#497, 10 décembre) |
-| FA2 | Les mots sous les scènes (`POST /api/direct/scene { action: "mot", cle?, texte }`, un fichier par auteur `<h>/scene/<jour>/mots/<id>.json`, ses cinq derniers mots ; jamais sur la page du lien ; l’ami prévenu) : les deux derniers visibles, « Voir les N mots », une ligne pour écrire ; « 🎥 Répondre en vidéo » = ＋ Créer pour sa scène | en cours (10 décembre) |
-| FA3 | « 🌍 Tout le monde » : les scènes partagées avec tous, dans « D'autres figurines » (jamais chez les 15-17 ans) — avec SM4 | à faire |
+| FA2 | Les mots sous les scènes (`POST /api/direct/scene { action: "mot", cle?, texte }`, un fichier par auteur `<h>/scene/<jour>/mots/<id>.json`, ses cinq derniers mots ; jamais sur la page du lien ; l’ami prévenu) : les deux derniers visibles, « Voir les N mots », une ligne pour écrire ; « 🎥 Répondre en vidéo » = ＋ Créer pour sa scène | fusionné (#498, 10 décembre) |
+| FA3 | « 🌍 Tout le monde » dans le partage (seulement avec tous ses amis, seulement entre majeurs ; `public` dans la fiche, index `scenes-publiques/<jour>/<h>.json`) : les scènes d'inconnus majeurs dans « D'autres figurines » (dix au plus, avant les vidéos), on y écrit un mot, on n'y entre pas d'un geste | en cours (10 décembre) |

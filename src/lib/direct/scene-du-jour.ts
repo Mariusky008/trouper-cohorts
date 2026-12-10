@@ -181,9 +181,14 @@ export type SceneVue = {
   poses?: PosesVues;
   /** 💬 (lot FA2) les mots écrits dessous, du plus ancien au plus récent */
   mots?: MotVue[];
+  /** 🌍 (lot FA3) partagée avec tout le monde ; `inconnu` : celle d'un inconnu (on n'y entre pas, on y écrit) */
+  public?: true;
+  inconnu?: true;
 };
+/** 🌍 Les scènes d'inconnus, par jour (le propriétaire, le 10 décembre 2026 : dix). */
+export const SCENES_PUBLIQUES_MAX = 10;
 /** `connus` (lot SC4) : les clés de profil de ses amis des deux côtés (leurs vidéos ＋ Créer passent devant). */
-export type ScenesDuJour = { connus?: string[]; /** 🧍 (lot SM2) ses poses faites, pour faire sa scène ; `posesAFaire` : il en manque */ mesPoses?: PosesVues; posesAFaire?: true; jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
+export type ScenesDuJour = { /** 🌍 (lot FA3) */ autres?: SceneVue[]; peutPublic?: true; connus?: string[]; /** 🧍 (lot SM2) ses poses faites, pour faire sa scène ; `posesAFaire` : il en manque */ mesPoses?: PosesVues; posesAFaire?: true; jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
 
 /** Entrées du plus ancien au plus récent, une par personne (la dernière gagne). */
 export function entreesRangees<T extends { de: { cle: string }; le: string }>(l: readonly T[]): T[] {

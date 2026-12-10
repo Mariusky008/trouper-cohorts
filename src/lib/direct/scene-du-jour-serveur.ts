@@ -38,6 +38,7 @@ import {
   poseDeScene,
   motSceneLu,
   notifMot,
+  SCENES_PUBLIQUES_MAX,
   type MotVue,
   surpriseLue,
   type CleEffetScene,
@@ -70,7 +71,7 @@ const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 
 /** 🎥 (lot SC5b) une vidéo de la scène, par ses fichiers (dans `<h>/scene/<jour>/films`, jamais dans le fil). */
 type FilmScene = { chemin: string; vignette: string; duree: number };
-type FicheScene = { jour: string; humeur: Sentiment; pour: PourScene; le: string; lien?: string; decor?: CleDecorScene; envie?: CleEnvieScene; video?: FilmScene; surprise?: number; phrase?: string; effet?: CleEffetScene };
+type FicheScene = { jour: string; humeur: Sentiment; pour: PourScene; le: string; public?: true; lien?: string; decor?: CleDecorScene; envie?: CleEnvieScene; video?: FilmScene; surprise?: number; phrase?: string; effet?: CleEffetScene };
 const dossierFilms = (h: string, jour: string) => `${h}/scene/${jour}/films`;
 function filmLu(x: unknown, dossier: string): FilmScene | null {
   const f = (x ?? {}) as Partial<FilmScene>;
@@ -119,6 +120,8 @@ async function lireScene(supabase: Supabase, h: string, jour: string): Promise<F
     humeur,
     pour: pourLu(f.pour),
     le: s(f.le) || new Date().toISOString(),
+    // (🌍 lot FA3 : « Tout le monde », seulement avec tous ses amis)
+    ...(f.public === true && pourLu(f.pour) === "amis" ? { public: true as const } : {}),
     ...(lien ? { lien } : {}),
     ...(decor && decor !== "piece" ? { decor } : {}),
     ...(envie ? { envie } : {}),
@@ -256,6 +259,7 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     ...(f.effet ? { effet: f.effet } : {}),
     ...(Object.keys(poses).length ? { poses } : {}),
     ...(mots.length ? { mots } : {}),
+    ...(f.public ? { public: true as const } : {}),
   };
 }
 
@@ -273,7 +277,10 @@ export async function ecrireUnMot(supabase: Supabase, moi: Habitant, cle: unknow
   const [f, amis, moiFig] = await Promise.all([lireScene(supabase, h, jour), amisDe(supabase, h), figurineVue(supabase, moi.id, false)]);
   if (!moiFig) return { error: "Crée d’abord ta figurine.", statut: 403 };
   if (!f) return { error: "Cette scène n’existe plus.", statut: 404 };
-  if (h !== moi.id && (!amis.includes(moi.id) || !voitLaScene(f.pour, moi.id))) return { error: "Cette scène n’existe plus.", statut: 404 };
+  const ami = amis.includes(moi.id) && voitLaScene(f.pour, moi.id);
+  // (🌍 lot FA3 : sous une scène « Tout le monde », un inconnu majeur peut écrire)
+  const inconnuPermis = !ami && f.public && (await sesDixHuitAns(supabase, moi.id).catch(() => null)) === true;
+  if (h !== moi.id && !ami && !inconnuPermis) return { error: "Cette scène n’existe plus.", statut: 404 };
   const avant = await lireJson<{ mots?: { t?: unknown; le?: unknown }[] }>(supabase, cheminMots(h, jour, moi.id));
   const mots = [...(Array.isArray(avant.mots) ? avant.mots : []), { t, le: new Date().toISOString() }].slice(-MOTS_PAR_AUTEUR);
   if (!(await ecrireJson(supabase, cheminMots(h, jour, moi.id), { mots }))) return { error: "Ton mot n’est pas parti. Réessaie.", statut: 502 };
@@ -287,17 +294,20 @@ export async function ecrireUnMot(supabase: Supabase, moi: Habitant, cle: unknow
 export async function mesScenes(supabase: Supabase, moi: Habitant): Promise<ScenesDuJour> {
   const jour = jourParis();
   const cache = cacheQui();
-  const [mienneF, amis, mesPoses, posesAFaire] = await Promise.all([
+  const [mienneF, amis, mesPoses, posesAFaire, adulte] = await Promise.all([
     lireScene(supabase, moi.id, jour),
     amisDe(supabase, moi.id),
     posesDeSceneDe(supabase, moi.id).catch(() => ({})),
     posesDeSceneAFaire(supabase, moi.id).catch(() => false),
+    sesDixHuitAns(supabase, moi.id).catch(() => null),
   ]);
   const leurs = await Promise.all(amis.map(async (a) => ({ a, f: await lireScene(supabase, a, jour).catch(() => null) })));
   const visibles = leurs.filter((x): x is { a: string; f: FicheScene } => Boolean(x.f && voitLaScene(x.f.pour, moi.id)));
-  const [mienne, vues] = await Promise.all([
+  const [mienne, vues, autres] = await Promise.all([
     mienneF ? vue(supabase, moi.id, mienneF, moi.id, new Set(amis), cache) : Promise.resolve(null),
     Promise.all(visibles.map(({ a, f }) => vue(supabase, a, f, moi.id, null, cache))),
+    // (🌍 lot FA3 : les inconnus, seulement entre majeurs)
+    adulte === true ? scenesPubliques(supabase, moi.id, new Set(amis), jour, cache).catch(() => [] as SceneVue[]) : Promise.resolve([] as SceneVue[]),
   ]);
   return {
     jour,
@@ -308,6 +318,8 @@ export async function mesScenes(supabase: Supabase, moi: Habitant): Promise<Scen
     connus: amis.map(cleProfil),
     ...(Object.keys(mesPoses).length ? { mesPoses } : {}),
     ...(posesAFaire ? { posesAFaire: true as const } : {}),
+    ...(autres.length ? { autres } : {}),
+    ...(adulte === true ? { peutPublic: true as const } : {}),
   };
 }
 
@@ -329,15 +341,16 @@ export async function poserScene(supabase: Supabase, moi: Habitant, humeur: stri
     const pour = await pourDesCles(supabase, await amisDe(supabase, moi.id), h.cles);
     if (pour) h.pour = pour;
   }
-  const base: FicheScene = avant?.humeur === v ? avant : { jour, humeur: v, pour: avant?.pour ?? "amis", le: avant?.le ?? new Date().toISOString(), ...(avant?.lien ? { lien: avant.lien } : {}), ...(avant?.video ? { video: avant.video } : {}) };
-  const fiche = h ? habiller(base, h) : base;
+  const base: FicheScene = avant?.humeur === v ? avant : { jour, humeur: v, pour: avant?.pour ?? "amis", le: avant?.le ?? new Date().toISOString(), ...(avant?.public ? { public: true as const } : {}), ...(avant?.lien ? { lien: avant.lien } : {}), ...(avant?.video ? { video: avant.video } : {}) };
+  const fiche = await publicPermis(supabase, moi.id, h ? habiller(base, h) : base);
   if (avant?.humeur !== v) fiche.humeur = v;
   await ecrireJson(supabase, cheminScene(moi.id, jour), fiche);
+  if (Boolean(fiche.public) !== Boolean(avant?.public)) await rangerLaPublique(supabase, moi.id, fiche);
   return { nouvelle: !avant };
 }
 
 /** 🎬 (lot SM1) L'habillage de sa scène, tel qu'il arrive de la page : seulement ce qui est valable. */
-type Habits = { decor?: CleDecorScene; surprise?: number; phrase?: string; effet?: CleEffetScene | null; envie?: CleEnvieScene | null; pour?: PourScene; cles?: unknown[] };
+type Habits = { decor?: CleDecorScene; surprise?: number; phrase?: string; effet?: CleEffetScene | null; envie?: CleEnvieScene | null; pour?: PourScene; cles?: unknown[]; public?: boolean };
 function habitsLus(x: unknown): Habits | null {
   if (!x || typeof x !== "object") return null;
   const o = x as Record<string, unknown>;
@@ -354,6 +367,7 @@ function habitsLus(x: unknown): Habits | null {
   // (qui la voit : « amis », ou une à cinq clés de profil, changées en identifiants par `pourDesCles`)
   if (o.pour === "amis") h.pour = "amis";
   else if (Array.isArray(o.pour)) h.cles = o.pour.slice(0, SCENE.seulementMax);
+  if (o.public !== undefined) h.public = o.public === true && !h.cles;
   return Object.keys(h).length ? h : null;
 }
 /** Les clés choisies avec « Seulement… », en identifiants de ses amis (`null` : aucune n'est un ami). */
@@ -385,7 +399,44 @@ function habiller(f: FicheScene, h: Habits): FicheScene {
     else delete suite.envie;
   }
   if (h.pour !== undefined) suite.pour = h.pour;
+  if (h.public !== undefined || h.pour !== undefined) {
+    if (h.public && suite.pour === "amis") suite.public = true;
+    else delete suite.public;
+  }
   return suite;
+}
+
+// ─── 🌍 (lot FA3) « TOUT LE MONDE » : la scène dans « D'autres figurines » (jamais chez les 15-17 ans) ───
+// Un fichier par personne et par jour, `scenes-publiques/<jour>/<h>.json` : la liste se lit d'un coup.
+const dossierPubliques = (jour: string) => `scenes-publiques/${jour}`;
+/** Les 15-17 ans n'y publient pas : sans majorité connue, la scène reste chez ses amis. */
+async function publicPermis(supabase: Supabase, h: string, f: FicheScene): Promise<FicheScene> {
+  if (!f.public || (await sesDixHuitAns(supabase, h).catch(() => null)) === true) return f;
+  const g = { ...f };
+  delete g.public;
+  return g;
+}
+async function rangerLaPublique(supabase: Supabase, h: string, f: FicheScene): Promise<void> {
+  const chemin = `${dossierPubliques(f.jour)}/${h}.json`;
+  if (f.public) await ecrireJson(supabase, chemin, { le: new Date().toISOString() }).catch(() => false);
+  else await supabase.storage.from(SEAU_FIGURINES).remove([chemin]).catch(() => null);
+}
+/** Les scènes « Tout le monde » d'aujourd'hui, d'inconnus majeurs (dix au plus, les plus récentes d'abord). */
+async function scenesPubliques(supabase: Supabase, moi: string, amis: Set<string>, jour: string, cache: Map<string, Promise<QuiScene | null>>): Promise<SceneVue[]> {
+  const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossierPubliques(jour), { limit: 100, sortBy: { column: "updated_at", order: "desc" } });
+  const ids = ((Array.isArray(data) ? data : []) as { name?: string }[])
+    .map((x) => /^([0-9a-f-]{36})\.json$/.exec(s(x.name))?.[1] ?? "")
+    .filter((x) => x && x !== moi && !amis.has(x))
+    .slice(0, SCENES_PUBLIQUES_MAX);
+  const l = await Promise.all(
+    ids.map(async (h) => {
+      const f = await lireScene(supabase, h, jour).catch(() => null);
+      if (!f?.public) return null;
+      const v = await vue(supabase, h, f, moi, null, cache).catch(() => null);
+      return v ? { ...v, inconnu: true as const } : null;
+    }),
+  );
+  return l.filter((v): v is NonNullable<typeof v> => Boolean(v));
 }
 
 /** 🔔 Ses amis qui la voient sont prévenus (une fois par jour chacun ; après la réponse, jamais bloquant). */
@@ -572,8 +623,9 @@ export async function changerSaScene(supabase: Supabase, moi: Habitant, o: { dec
       if (!pour) return { error: "Choisis au moins un ami.", statut: 400 };
       h.pour = pour;
     }
-    const suite = habiller(f, h);
+    const suite = await publicPermis(supabase, moi.id, habiller(f, h));
     if (!(await ecrireJson(supabase, cheminScene(moi.id, jour), suite))) return { error: "Ce n’est pas parti. Réessaie.", statut: 502 };
+    if (Boolean(suite.public) !== Boolean(f.public)) await rangerLaPublique(supabase, moi.id, suite);
     const scene = await vue(supabase, moi.id, suite, moi.id, new Set(amis), cacheQui());
     return scene ? { scene } : { error: "Ta figurine est introuvable.", statut: 404 };
   }
