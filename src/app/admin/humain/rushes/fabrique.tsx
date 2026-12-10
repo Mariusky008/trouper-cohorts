@@ -4,6 +4,27 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { EtatRushes } from "@/lib/direct/rushes-serveur";
 
 type Gens = { h: string; prenom: string }[];
+
+/** Un rush en boucle ; de Hailuo, seulement ses secondes gardées (`coupe`). */
+function Rush({ src, coupe }: { src: string; coupe?: { debut: number; fin: number } }) {
+  return (
+    <video
+      src={src}
+      autoPlay
+      muted
+      loop={!coupe}
+      playsInline
+      onLoadedMetadata={(e) => {
+        if (coupe) e.currentTarget.currentTime = coupe.debut;
+      }}
+      onTimeUpdate={(e) => {
+        const v = e.currentTarget;
+        if (coupe && (v.currentTime >= coupe.fin || v.currentTime < coupe.debut - 0.3)) v.currentTime = coupe.debut;
+      }}
+      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+    />
+  );
+}
 const bouton = { minHeight: 44, padding: "0 16px", borderRadius: 12, border: 0, fontWeight: 700, fontSize: 15, cursor: "pointer" } as const;
 
 export function FabriqueRushes() {
@@ -121,7 +142,7 @@ export function FabriqueRushes() {
             <figure key={r.cle} style={{ margin: 0 }}>
               <div style={{ aspectRatio: "9 / 16", background: "#111", borderRadius: 10, overflow: "hidden", display: "grid", placeItems: "center", color: "#fff", fontSize: 12, textAlign: "center", padding: r.video ? 0 : 6 }}>
                 {r.video ? (
-                  <video src={r.video} autoPlay muted loop playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  <Rush src={r.video} coupe={r.coupe} />
                 ) : r.enCours ? (
                   `⏳ ${r.enCours.progres ?? 0} %`
                 ) : r.erreur ? (
@@ -131,7 +152,10 @@ export function FabriqueRushes() {
                 )}
               </div>
               <figcaption style={{ fontSize: 12.5, display: "flex", justifyContent: "space-between", marginTop: 3 }}>
-                {r.nom}
+                <span>
+                  {r.nom}
+                  {r.secours ? " · Hailuo" : ""}
+                </span>
                 {(r.video || r.erreur) && (
                   <button style={{ border: 0, background: "none", color: "#06c", cursor: "pointer", fontSize: 12.5 }} onClick={() => void envoyer({ action: "refaire", quoi: r.cle })}>
                     ↺
