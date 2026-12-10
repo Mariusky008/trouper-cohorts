@@ -129,3 +129,13 @@ partager ; chez les 15-17 ans, chaînes entre proches et phrases proposées seul
 
 Ordre proposé : MS1 (la fabrique des rushes) d'abord, puisque tout en dépend, puis MS2 (bonjour vivant), FJ1, FJ2, FJ3,
 FJ4 ; l'épisode du dimanche (MS3 à MS6) peut devenir le best-of de la semaine.
+
+## 7. Le moteur vidéo de secours (10 décembre 2026)
+
+Le Niveau 1 de Google limite Gemini Omni à 8 vidéos par minute et ≈ 50 par jour (les échecs comptent) : ≈ 3 figurines
+par jour. À lever en passant au Niveau 2. Essai à l'aveugle (https://claude.ai/artifact/FzCffpJdhQPZ37C4Lm5FUu) : le
+propriétaire préfère Google (B) ; en secours, **Hailuo 2.3 Fast** (MiniMax, par fal.ai, ≈ 0,19 $ le rush), avec les
+émotions dites plus fort (il garde sinon le sourire de l'image de départ) et les secondes 1,5 à 4,5 gardées
+(`coupe.json`, à respecter par tout lecteur de rushes). Seedance refuse les visages réels. Wan 3.0 : correct mais lent
+(≈ 3 min) et des larmes de dessin animé. `FAL_KEY` (Vercel) l'allume, `RUSHES_SECOURS=0` l'éteint ; le bonjour reste chez
+Google.

@@ -17,7 +17,7 @@ export default async function PageRushes() {
       <h1 style={{ margin: "8px 0 4px", fontSize: 26 }}>🎬 La fabrique des rushes</h1>
       <p style={{ margin: 0, color: "#555", lineHeight: 1.45 }}>
         Choisissez une figurine, puis « Lancer » : son image de base assise, puis debout (≈ 0,09 $ chacune, estimé), le bonjour en boucle (4 s en 720p,
-        ≈ 0,29 $) et ses 12 rushes muets (3 s en 360p, ≈ 0,92 $ les douze), deux à la fois, un raté est recommandé une minute plus tard (cinq fois au plus). Tant que la page reste ouverte, elle avance seule toutes
+        ≈ 0,29 $) et ses 12 rushes muets (3 s en 360p, ≈ 0,92 $ les douze), deux à la fois, un raté est recommandé une minute plus tard (cinq fois au plus) ; un rush raté chez Google est refait chez Hailuo (fal.ai, ≈ 0,19 $, si FAL_KEY est posée). Tant que la page reste ouverte, elle avance seule toutes
         les 20 secondes. Rien n’est montré aux habitants.
       </p>
       <FabriqueRushes />

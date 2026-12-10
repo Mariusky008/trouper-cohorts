@@ -17,7 +17,7 @@ import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { cheminFigurineAssise } from "./calques-figurine-serveur";
 import { depotDans, signer, telecharger } from "./ma-figurine-serveur";
-import { baseGoogle, cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
+import { baseGoogle, cleGoogle, commanderUneVideoGoogle, estUneVideo, suivreChezGoogle } from "./pieces-vivantes-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -27,22 +27,29 @@ const STYLE =
   "A collectible caricature figurine with a big head and a small body (vinyl toy look, glossy 3D render). Keep the figurine EXACTLY as in the image: same face, hair, skin, clothes, proportions. Warm evening light. No voice, no dialogue, no music, no text, no letters. Camera static.";
 
 export type BaseRush = "assise" | "debout";
-export type Rush = { cle: string; nom: string; base: BaseRush; consigne: string };
+export type Rush = {
+  cle: string;
+  nom: string;
+  base: BaseRush;
+  consigne: string;
+  /** (pour Hailuo, qui garde le sourire de l'image de départ : l'émotion dite plus fort) */
+  fort?: string;
+};
 
 /** 🎬 Les douze rushes validés le 10 décembre 2026 (six de face, six orientés ou debout), et le bonjour à part. */
 export const RUSHES: readonly Rush[] = [
-  { cle: "hurle", nom: "hurle", base: "assise", consigne: "The figurine suddenly screams in panic, hands on its head, then freezes, mouth wide open." },
+  { cle: "hurle", nom: "hurle", base: "assise", fort: "Panicked, terrified face, no smiling.", consigne: "The figurine suddenly screams in panic, hands on its head, then freezes, mouth wide open." },
   { cle: "rit", nom: "rit", base: "assise", consigne: "The figurine bursts out laughing, head thrown back, shoulders shaking, then keeps laughing." },
-  { cle: "choc", nom: "choqué", base: "assise", consigne: "The figurine is shocked by a surprising revelation: eyes wide, mouth drops open, both hands to its cheeks, then freezes in that astonished pose." },
-  { cle: "larmes", nom: "pleure de rire", base: "assise", consigne: "The figurine laughs so hard the figurine cries, wiping tears from its eyes, bent forward in the armchair." },
-  { cle: "cache", nom: "se cache", base: "assise", consigne: "Embarrassed, the figurine hides its face behind both hands, then peeks between its fingers." },
+  { cle: "choc", nom: "choqué", base: "assise", fort: "Shocked face, eyes wide, no smiling.", consigne: "The figurine is shocked by a surprising revelation: eyes wide, mouth drops open, both hands to its cheeks, then freezes in that astonished pose." },
+  { cle: "larmes", nom: "pleure de rire", base: "assise", consigne: "The figurine laughs so hard it cries, wiping tears from its eyes, bent forward in the armchair." },
+  { cle: "cache", nom: "se cache", base: "assise", fort: "Embarrassed, no smiling until it peeks.", consigne: "Embarrassed, the figurine hides its face behind both hands, then peeks between its fingers." },
   { cle: "malin", nom: "fait le malin", base: "assise", consigne: "The figurine leans back with a smug, mischievous smile, crosses its arms and raises one eyebrow." },
   { cle: "g34", nom: "parle vers la gauche", base: "assise", consigne: "The figurine turns its head and upper body three quarters toward the LEFT side of the frame and talks animatedly to someone off-screen on the left, gesturing with one hand. The figurine stays seated." },
-  { cle: "d34", nom: "accuse vers la droite", base: "assise", consigne: "The figurine turns its head and upper body three quarters toward the RIGHT side of the frame and talks accusingly to someone off-screen on the right, pointing its finger. The figurine stays seated." },
+  { cle: "d34", nom: "accuse vers la droite", base: "assise", fort: "The figurine is ANGRY: its smile disappears, it frowns hard, eyebrows down, jaw clenched, furious face. No smiling at any moment.", consigne: "The figurine turns its head and upper body three quarters toward the RIGHT side of the frame and talks accusingly to someone off-screen on the right, pointing its finger. The figurine stays seated." },
   { cle: "part", nom: "se lève et part", base: "assise", consigne: "The figurine gets up from the armchair, turns around and walks away from the camera toward the back of the room; we end up seeing its back." },
   { cle: "marche", nom: "arrive en marchant", base: "debout", consigne: "The figurine walks a few small steps toward the camera, then stops and puts its hands on its hips, looking at the camera with a mischievous smile." },
   { cle: "debout", nom: "parle debout", base: "debout", consigne: "Standing, the figurine turns three quarters toward the RIGHT side of the frame and talks with lively hand gestures to someone off-screen on the right." },
-  { cle: "dos", nom: "part de dos", base: "debout", consigne: "The figurine turns around and walks away toward the window with its back to the camera, shaking its head in disbelief." },
+  { cle: "dos", nom: "part de dos", base: "debout", fort: "Disappointed, no smiling.", consigne: "The figurine turns around and walks away toward the window with its back to the camera, shaking its head in disbelief." },
 ];
 const BONJOUR = { cle: "bonjour", nom: "bonjour (en boucle)", consigne: "The figurine smiles warmly at the camera and waves hello with one hand, as if welcoming a friend at its door, then settles back." };
 export const CLES_RUSHES = [BONJOUR.cle, ...RUSHES.map((r) => r.cle)];
@@ -63,6 +70,68 @@ const EN_MEME_TEMPS = 2;
 /** (un échec : on attend une minute avant de recommander ; cinq de suite : on s'arrête, jusqu'à « Refaire ») */
 const ECHECS_MAX = 5;
 const ATTENTE_APRES_ECHEC = 60_000;
+// ─── 🛟 LE SECOURS : HAILUO 2.3 FAST (MiniMax, par fal.ai) ─────────────────────────────────────────
+/**
+ * Choisi par le propriétaire le 10 décembre 2026 après l'essai à l'aveugle (Google d'abord, Hailuo en secours ; Seedance
+ * refuse les visages réels). Un rush raté chez Google (ses limites du Niveau 1 : 8 par minute, ≈ 50 par jour) est refait
+ * chez Hailuo : ≈ 0,19 $ le rush (prix public), 6 s en 768p dont on garde les secondes 1,5 à 4,5 (`coupe.json`, lue
+ * par le lecteur : Hailuo démarre lentement depuis l'image). Le bonjour (une boucle) reste chez Google.
+ * `FAL_KEY` (Vercel) l'allume ; `RUSHES_SECOURS=0` l'éteint.
+ */
+const MODELE_SECOURS = "fal-ai/minimax/hailuo-2.3-fast/standard/image-to-video";
+const COUPE_SECOURS = { debut: 1.5, fin: 4.5 };
+const FORT_SECOURS = "Make the emotion strong and clear, exaggerated like a comedy actor; the facial expression must match the action, not the starting image.";
+const cleFal = () => s(process.env.FAL_KEY);
+const secoursAllume = () => Boolean(cleFal()) && s(process.env.RUSHES_SECOURS) !== "0";
+/** (au plus quatre chez Hailuo en même temps) */
+const EN_MEME_TEMPS_SECOURS = 4;
+const urlFal = (u: string) => /^https:\/\/(queue\.fal\.run|([\w-]+\.)?fal\.media)\//.test(u);
+
+async function appelFal(url: string, corps?: unknown): Promise<Record<string, unknown> | { erreur: string }> {
+  const r = await fetch(url, {
+    method: corps === undefined ? "GET" : "POST",
+    headers: { authorization: `Key ${cleFal()}`, "content-type": "application/json" },
+    ...(corps === undefined ? {} : { body: JSON.stringify(corps) }),
+    signal: AbortSignal.timeout(60_000),
+  }).catch(() => null);
+  if (!r) return { erreur: "fal.ai ne répond pas." };
+  const j = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!r.ok) return { erreur: `fal.ai refuse : ${r.status} ${JSON.stringify(j.detail ?? j).slice(0, 200)}` };
+  return j;
+}
+
+async function commanderChezFal(consigne: string, image: Buffer): Promise<{ id: string; statut: string; reponse: string } | { erreur: string }> {
+  const j = await appelFal(`https://queue.fal.run/${MODELE_SECOURS}`, { prompt: consigne, image_url: `data:image/png;base64,${image.toString("base64")}`, duration: "6", prompt_optimizer: false });
+  if ("erreur" in j) return { erreur: s(j.erreur) };
+  const [id, statut, reponse] = [s(j.request_id), s(j.status_url), s(j.response_url)];
+  if (!id || !urlFal(statut) || !urlFal(reponse)) return { erreur: "fal.ai n’a pas rendu de commande." };
+  return { id, statut, reponse };
+}
+
+async function suivreChezFal(d: ReturnType<typeof depotDans>, c: Record<string, unknown>): Promise<{ fait: true } | { erreur: string } | { progres: number }> {
+  const [statut, reponse] = [s(c.statut), s(c.reponse)];
+  const rater = async (pourquoi: string) => {
+    await d.effacer("video.json").catch(() => undefined);
+    return { erreur: pourquoi };
+  };
+  if (!urlFal(statut) || !urlFal(reponse)) return rater("La commande chez fal.ai est illisible.");
+  const st = await appelFal(statut);
+  if ("erreur" in st) return { erreur: s(st.erreur) };
+  if (st.status === "IN_QUEUE" || st.status === "IN_PROGRESS") return { progres: Math.min(95, Math.round(((Date.now() - (Date.parse(s(c.le)) || Date.now())) / 90_000) * 100)) };
+  if (st.status !== "COMPLETED") return rater(`Hailuo : ${s(st.status) || "statut inconnu"}`);
+  const r = await appelFal(reponse);
+  if ("erreur" in r) return rater(`Hailuo : ${s(r.erreur)}`);
+  const url = s((r.video as { url?: string } | undefined)?.url);
+  if (!urlFal(url)) return rater("Hailuo n’a pas rendu de vidéo.");
+  const octets = await fetch(url, { signal: AbortSignal.timeout(60_000) })
+    .then(async (x) => (x.ok ? Buffer.from(await x.arrayBuffer()) : null))
+    .catch(() => null);
+  if (!estUneVideo(octets)) return rater("La vidéo de Hailuo est illisible.");
+  await d.ecrire("video.mp4", octets, "video/mp4");
+  await d.ecrire("coupe.json", enJson(COUPE_SECOURS), "application/json");
+  return { fait: true };
+}
+
 
 const json = (b: Buffer | null): Record<string, unknown> => {
   try {
@@ -95,7 +164,17 @@ async function imageDeBase(ref: Buffer, consigne: string): Promise<Buffer | { er
   return sharp(Buffer.from(d, "base64")).resize(720, 1280, { fit: "cover" }).png().toBuffer();
 }
 
-export type EtatRush = { cle: string; nom: string; video?: string; enCours?: { depuis: string; progres?: number }; erreur?: string; arrete?: boolean };
+export type EtatRush = {
+  cle: string;
+  nom: string;
+  video?: string;
+  /** (Hailuo : les secondes à garder) */
+  coupe?: { debut: number; fin: number };
+  secours?: boolean;
+  enCours?: { depuis: string; progres?: number };
+  erreur?: string;
+  arrete?: boolean;
+};
 export type EtatRushes = { bases: Partial<Record<BaseRush, string>>; rushes: EtatRush[]; faits: number; total: number; sansFigurine?: boolean };
 
 /** 📋 Où en est la fabrique pour cette figurine (adresses signées une heure). */
@@ -109,13 +188,17 @@ export async function etatDesRushes(supabase: Supabase, h: string): Promise<Etat
     tous.map(async ({ cle, nom }): Promise<EtatRush> => {
       const d = depotDans(supabase, `${dossier(h)}/${cle}`);
       const l = await d.lister().catch(() => [] as string[]);
-      if (l.includes("video.mp4")) return { cle, nom, video: await signer(supabase, `${dossier(h)}/${cle}/video.mp4`) };
+      if (l.includes("video.mp4")) {
+        const coupe = l.includes("coupe.json") ? json(await d.lire("coupe.json").catch(() => null)) : {};
+        const [debut, fin] = [Number(coupe.debut), Number(coupe.fin)];
+        return { cle, nom, video: await signer(supabase, `${dossier(h)}/${cle}/video.mp4`), ...(fin > debut && debut >= 0 ? { coupe: { debut, fin }, secours: true } : {}) };
+      }
       const c = l.includes("video.json") ? json(await d.lire("video.json").catch(() => null)) : {};
       const rate = l.includes("rate.json") ? json(await d.lire("rate.json").catch(() => null)) : {};
       return {
         cle,
         nom,
-        ...(s(c.id) ? { enCours: { depuis: s(c.le), ...(typeof c.progres === "number" ? { progres: c.progres } : {}) } } : {}),
+        ...(s(c.id) ? { enCours: { depuis: s(c.le), ...(typeof c.progres === "number" ? { progres: c.progres } : {}) }, ...(c.moteur === "fal" ? { secours: true } : {}) } : {}),
         ...(s(rate.pourquoi) ? { erreur: s(rate.pourquoi), arrete: Number(rate.n) >= ECHECS_MAX } : {}),
       };
     }),
@@ -168,15 +251,18 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
   };
   // (celles en cours : suivies)
   let enCours = 0;
+  let enCoursSecours = 0;
   let faits = 0;
   await Promise.all(
     vus
       .filter((v) => !v.fait && s(v.commande.id))
       .map(async (v) => {
-        const suite = await suivreChezGoogle(v.d, s(v.commande.id), s(v.commande.le));
+        const fal = v.commande.moteur === "fal";
+        const suite = fal ? await suivreChezFal(v.d, v.commande) : await suivreChezGoogle(v.d, s(v.commande.id), s(v.commande.le));
         if ("erreur" in suite) return rater(v, suite.erreur);
         if ("progres" in suite) {
-          enCours += 1;
+          if (fal) enCoursSecours += 1;
+          else enCours += 1;
           return v.d.ecrire("video.json", enJson({ ...v.commande, progres: suite.progres }), "application/json");
         }
         faits += 1;
@@ -184,12 +270,24 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
         await v.d.effacer("rate.json").catch(() => undefined);
       }),
   );
-  // (de nouvelles : commandées, deux en cours au plus, une minute après un raté)
-  const aCommander = vus.filter((v) => !v.fait && !s(v.commande.id) && v.echecs < ECHECS_MAX && Date.now() - v.rateLe >= ATTENTE_APRES_ECHEC).slice(0, Math.max(0, EN_MEME_TEMPS - enCours));
+  // (de nouvelles : deux en cours au plus chez Google, une minute après un raté ; un rush déjà raté part chez Hailuo)
+  const prets = vus.filter((v) => !v.fait && !s(v.commande.id) && v.echecs < ECHECS_MAX && Date.now() - v.rateLe >= ATTENTE_APRES_ECHEC);
+  const versSecours = (v: (typeof vus)[number]) => secoursAllume() && !v.t.bonjour && v.echecs >= 1;
+  const aCommander = [
+    ...prets.filter((v) => !versSecours(v)).slice(0, Math.max(0, EN_MEME_TEMPS - enCours)),
+    ...prets.filter(versSecours).slice(0, Math.max(0, EN_MEME_TEMPS_SECOURS - enCoursSecours)),
+  ];
   let commandees = 0;
   await Promise.all(
     aCommander.map(async (v) => {
       const image = await sharp(bases[v.t.base]!).resize(720, 1280, { fit: "cover" }).png().toBuffer();
+      if (versSecours(v)) {
+        const fort = "fort" in v.t && v.t.fort ? ` ${v.t.fort}` : "";
+        const f = await commanderChezFal(`${STYLE}\nAction: ${v.t.consigne} ${FORT_SECOURS}${fort}`, image);
+        if ("erreur" in f) return rater(v, f.erreur);
+        commandees += 1;
+        return v.d.ecrire("video.json", enJson({ id: f.id, statut: f.statut, reponse: f.reponse, le: new Date().toISOString(), modele: MODELE_SECOURS, moteur: "fal" }), "application/json");
+      }
       const c = await commanderUneVideoGoogle(`${STYLE}\nAction: ${v.t.consigne}`, image, v.t.bonjour ? { resolution: "720p", secondes: 4, boucle: true } : { resolution: "360p", secondes: 3, boucle: false });
       if ("erreur" in c) return rater(v, c.erreur);
       commandees += 1;
@@ -207,7 +305,7 @@ export async function refaireUnRush(supabase: Supabase, h: string, quoi: unknown
   const racine = depotDans(supabase, dossier(h));
   const effacerRush = async (cle: string) => {
     const d = depotDans(supabase, `${dossier(h)}/${cle}`);
-    await Promise.all(["video.mp4", "video.json", "rate.json"].map((n) => d.effacer(n).catch(() => undefined)));
+    await Promise.all(["video.mp4", "video.json", "rate.json", "coupe.json"].map((n) => d.effacer(n).catch(() => undefined)));
   };
   if (q === "base-assise" || q === "base-debout") {
     const b = q === "base-assise" ? "assise" : "debout";
