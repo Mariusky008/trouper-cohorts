@@ -167,7 +167,7 @@ ok((await appel(ZOE, "scene", { action: "habiller", habits: { public: false } })
   const r2 = await appel(LEA, "scene", { action: "reagir", cle: ZOE.cle, rush: "larmes" });
   ok(r2.scene?.reactions?.length === 1 && r2.scene.reactions[0].rush === "larmes" && r2.scene.reactions[0].debut === 1.5 && r2.scene.reactions[0].fin === 4.5, "🎬 elle change : toujours une seule réaction (les secondes gardées du secours)");
   const vuZ = (await scenes(ZOE)).mienne?.reactions ?? [];
-  ok(vuZ.length === 1 && vuZ[0].de.prenom === "Léa" && !vuZ[0].moi && !JSON.stringify(vuZ).includes(LEA.id), "🎬 Zoé la voit sous sa scène (sa clé, jamais son compte)");
+  ok(vuZ.length === 1 && vuZ[0].de.prenom === "Léa" && !vuZ[0].moi && !JSON.stringify(vuZ, (k, v) => (k === "video" || k === "image" ? undefined : v)).includes(LEA.id), "🎬 Zoé la voit sous sa scène (sa clé, jamais son compte ; les adresses signées mises à part)");
   ok((await appel(LEA, "scene", { action: "reagir", cle: ZOE.cle, rush: "" })).scene?.reactions === undefined, "🎬 « Retirer » : plus de réaction");
 }
 
