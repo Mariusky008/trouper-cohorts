@@ -396,7 +396,7 @@ if (!SOIR) {
   await partage.locator("[data-partager-scene]").click();
   const envoyee = f.locator("#o-figurines [data-envoyee]");
   await envoyee.waitFor({ timeout: 15000 }).catch(() => null);
-  ok((await envoyee.innerText().catch(() => "")).includes("Ta scène est prête"), `un toucher : sa scène est faite (${parLaFeuille ? "par la feuille du matin" : "dans l'onglet"})`);
+  ok((await envoyee.innerText().catch(() => "")).includes("Ta scène est prête"), `un toucher : sa scène est faite (dans l'onglet)`);
   ok(new URL(f.url()).hash === "#figurines" && (await f.locator("#o-figurines .scd-carte.moi .scd-scene").count()) === 1, "elle se joue dans l'onglet Figurines");
   const maScene = f.locator("#o-figurines .scd-carte.moi");
   ok((await maScene.locator('.scd-scene[data-decor="nuit"]').count()) === 1 && (await maScene.locator(".scp-bulle").innerText().catch(() => "")) === "Ça va ?", "elle est partie toute habillée : sous les étoiles, avec sa phrase");
