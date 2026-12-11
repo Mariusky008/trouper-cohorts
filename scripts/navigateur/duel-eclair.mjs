@@ -305,6 +305,14 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   const vueL2 = await appel(LEA, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: duel?.id });
   const vueT = (await appel(TOM, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: duel?.id })).salle ?? {};
   ok(vueL2.salle?.recus === 0 && !("recus" in vueT), "le nombre des ❤️ : jamais aux autres");
+  // 🎬 (lot FJ5) leurs rushes dans la scène, s'ils sont tournés : Sam (« a », à gauche) parle vers la droite
+  ok(!(await appel(TOM, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: duel?.id, vivantes: true })).salle?.rushes, "🎬 sans rushes tournés : la scène garde les figurines");
+  const MP4 = Buffer.from("00000018667479706d703432", "hex");
+  await deposer(`${SAM.id}/serie/d34/video.mp4`, MP4, "video/mp4");
+  await deposer(`${SAM.id}/serie/malin/video.mp4`, MP4, "video/mp4");
+  await deposer(`${LEA.id}/serie/g34/video.mp4`, MP4, "video/mp4");
+  const rushesVus = (await appel(TOM, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: duel?.id, vivantes: true })).salle?.rushes;
+  ok(Boolean(rushesVus?.a?.parle?.video && rushesVus.a.gagne?.video && !rushesVus.a.perd && rushesVus.b?.parle?.video && !rushesVus.b.gagne), "🎬 Sam parle avec son rush « accuse vers la droite », Léa avec « parle vers la gauche » ; le malin du verdict pour Sam");
   ok((await appel(SAM, "/api/direct/fil-videos", { action: "duel-bouger", id: VID, duel: duel?.id, cote: "b" })).statut === 409, "un joueur ne traverse pas");
   ok((await appel(SAM, "/api/direct/fil-videos", { action: "duel-bouger", id: VID, duel: duel?.id, coeur: "a" })).statut === 409, "… ni ne se donne de ❤️");
   // 🏅 (lot D5) les mentions, jusqu'à 21 h
