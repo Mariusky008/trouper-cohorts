@@ -64,7 +64,7 @@ import { EVENEMENT_SCENE_HUMEUR, chargerMaFigurine, choisir, messageErreur, pren
 import { STYLES_PLATEAU, cameraDe, plateauCalques, plateauSvg } from "./scene-plateau";
 import { QuiAFaitCa, STYLES_QUI_A_FAIT_CA } from "./qui-a-fait-ca";
 import { arreterMusique, humeurDeLaMusique, jouerMusique, musiqueJoue, surMusique } from "./musique-scene";
-import { CLIP, fabriquerClip } from "./clip-du-soir";
+import { dureeDuClip, fabriquerClip } from "./clip-du-soir";
 import { chargerVideosFigurines } from "./fil-figurines";
 import type { VideoFigurine } from "@/lib/direct/videos-figurines";
 
@@ -1628,7 +1628,7 @@ function ClipDuSoir({ v }: { v: SceneVue }) {
   const prenoms = listePrenoms(v.entrees.map((e) => e.de.prenom));
   return (
     <div className="scd-clip" ref={boite} data-clip>
-      <p className="scd-clip-titre">🌙 Ta journée est prête : ton clip de {Math.round(CLIP.ms / 1000)} s, avec {prenoms}</p>
+      <p className="scd-clip-titre">🌙 Ta journée est prête : ton clip de {Math.round(dureeDuClip(v) / 1000)} s, avec {prenoms}</p>
       {etat === "fait" && adresse ? (
         <>
           <video className="scd-clip-video" src={adresse} controls playsInline autoPlay />

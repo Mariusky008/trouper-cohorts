@@ -7,15 +7,34 @@
  * Le récit : le titre (« La journée de Léa »), sa figurine avec son humeur du matin, puis chaque ami qui est entré, à son
  * heure, avec son geste, et la fin « Ma journée sur ClikMe ». Personne n'est entré : pas de clip (la page ne le propose pas).
  * 🎬 (lot FJ3) Un ami entré avec son rush arrive EN VRAI : sa figurine qui bouge, en face à face (écran partagé).
+ * 🎬 (lot P4, 11 décembre 2026) Des PASSAGES dans la journée : le clip les joue TOUS à la suite (les huit derniers ; les
+ * autres saluent à la fin), chacun en écran partagé : l'ami fait son action et dit son mot (en bulle, et sa vraie voix
+ * quand il l'a enregistrée, la musique baisse pendant ce temps), la figurine de la scène répond avec son rush. Le clip
+ * dure alors plus de 10 s (`dureeDuClip`, 20 s au plus).
  */
-import { entreeRushDe, gesteDe, type EntreeVue, type RushScene, type SceneVue } from "@/lib/direct/scene-du-jour";
+import { entreeRushDe, gesteDe, passageDe, type EntreeVue, type RushScene, type SceneVue } from "@/lib/direct/scene-du-jour";
 import { humeurDe } from "@/lib/direct/rituel";
 import { adresseMusique } from "./musique-scene";
 import type { Sentiment } from "@/lib/direct/ma-figurine";
 import { formatVideo } from "@/app/univers/salons/video-du-moment";
 import { detourer } from "@/lib/direct/detourage-vert";
 
-export const CLIP = { largeur: 720, hauteur: 1280, ms: 10_000, ips: 30, debit: 3_000_000, amisMax: 4 } as const;
+export const CLIP = { largeur: 720, hauteur: 1280, ms: 10_000, ips: 30, debit: 3_000_000, amisMax: 4, passagesMax: 8, msMax: 20_000 } as const;
+
+/** 🎬 (P4) Les passages que le clip joue (avec leur rush vert), les plus récents, dans l'ordre de la journée. */
+export const passagesDuClip = (scene: SceneVue) => scene.entrees.filter((e) => e.passage && e.passageRush).slice(-CLIP.passagesMax);
+/** (P4) Le temps d'un passage : sa voix (3 s au plus), sinon 1,6 s. */
+const tempsDuPassage = (e: EntreeVue) => (e.voix ? Math.min(3, Math.max(1.6, e.voix.duree + 0.3)) : 1.6);
+const P_TITRE = 1;
+const P_HOTE = 1.4;
+const P_FIN = 1.6;
+/** La durée du clip, en millisecondes : 10 s, plus avec des passages (20 s au plus). */
+export function dureeDuClip(scene: SceneVue): number {
+  const p = passagesDuClip(scene);
+  if (!p.length) return CLIP.ms;
+  const s = P_TITRE + P_HOTE + p.reduce((n, e) => n + tempsDuPassage(e), 0) + P_FIN;
+  return Math.round(Math.min(CLIP.msMax / 1000, Math.max(CLIP.ms / 1000, s)) * 1000);
+}
 
 const charger = (src: string) =>
   new Promise<HTMLImageElement | null>((ok) => {
@@ -67,13 +86,23 @@ const rebond = (t: number) => {
  * 🎵 La musique du clip : une boucle de quatre accords et une basse, jouée par le téléphone. `ctx` : réveillé dans le
  * toucher « Voir mon clip » (sinon l'iPhone le garde endormi).
  */
-function musique(ctx: AudioContext, duree: number): MediaStreamTrack | null {
+type Creux = [number, number][];
+/** (P4) La musique baisse pendant les voix des passages (`creux`, en secondes depuis le début). */
+function creuser(g: GainNode, t0: number, niveau: number, creux: Creux) {
+  for (const [a, b] of creux) {
+    g.gain.setValueAtTime(niveau, t0 + a);
+    g.gain.linearRampToValueAtTime(niveau * 0.18, t0 + a + 0.15);
+    g.gain.setValueAtTime(niveau * 0.18, t0 + b);
+    g.gain.linearRampToValueAtTime(niveau, t0 + b + 0.25);
+  }
+}
+function musique(ctx: AudioContext, duree: number, dest: MediaStreamAudioDestinationNode = ctx.createMediaStreamDestination(), creux: Creux = []): MediaStreamTrack | null {
   try {
-    const dest = ctx.createMediaStreamDestination();
     const general = ctx.createGain();
     general.gain.value = 0.16;
     general.connect(dest);
     const t0 = ctx.currentTime + 0.05;
+    creuser(general, t0, 0.16, creux);
     const ACCORDS = [
       [261.63, 329.63, 392.0],
       [220.0, 261.63, 329.63],
@@ -120,12 +149,11 @@ function musique(ctx: AudioContext, duree: number): MediaStreamTrack | null {
  * 🎵 Le vrai morceau de l'humeur (lot SM4, le même que sous la scène), lu dans le clip ; `null` s'il ne se charge pas
  * (la petite boucle du téléphone le remplace alors).
  */
-async function morceau(ctx: AudioContext, humeur: string, duree: number): Promise<MediaStreamTrack | null> {
+async function morceau(ctx: AudioContext, humeur: string, duree: number, dest: MediaStreamAudioDestinationNode = ctx.createMediaStreamDestination(), creux: Creux = []): Promise<MediaStreamTrack | null> {
   try {
     const r = await fetch(adresseMusique(humeur));
     if (!r.ok) return null;
     const son = await ctx.decodeAudioData(await r.arrayBuffer());
-    const dest = ctx.createMediaStreamDestination();
     const general = ctx.createGain();
     const lecteur = ctx.createBufferSource();
     lecteur.buffer = son;
@@ -133,6 +161,7 @@ async function morceau(ctx: AudioContext, humeur: string, duree: number): Promis
     lecteur.connect(general).connect(dest);
     const t0 = ctx.currentTime + 0.05;
     general.gain.setValueAtTime(0.55, t0);
+    creuser(general, t0, 0.55, creux);
     general.gain.setValueAtTime(0.55, t0 + duree - 0.8);
     general.gain.linearRampToValueAtTime(0, t0 + duree);
     lecteur.start(t0);
@@ -143,12 +172,24 @@ async function morceau(ctx: AudioContext, humeur: string, duree: number): Promis
   }
 }
 
+/** 🎙 (P4) Une voix de passage, décodée ; `null` si elle ne se charge pas (la bulle reste). */
+async function sonDe(ctx: AudioContext, url: string): Promise<AudioBuffer | null> {
+  try {
+    const r = await fetch(url);
+    return r.ok ? await ctx.decodeAudioData(await r.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Le clip, prêt à partager ; `null` : ce téléphone ne sait pas filmer un canevas. */
 export async function fabriquerClip({ scene, police, ctx }: { scene: SceneVue; police: string; ctx: AudioContext | null }): Promise<File | null> {
   const format = formatVideo(Boolean(ctx));
   if (!format) return null;
-  const { largeur: W, hauteur: H, ms, ips, debit } = CLIP;
-  const amis = scene.entrees.slice(0, CLIP.amisMax);
+  const { largeur: W, hauteur: H, ips, debit } = CLIP;
+  const ms = dureeDuClip(scene);
+  const passages = passagesDuClip(scene);
+  const amis = passages.length ? [] : scene.entrees.slice(0, CLIP.amisMax);
   const [hote, ...images] = await Promise.all([charger(scene.tete).then((i) => i ?? charger(scene.de.image)), ...amis.map((e) => charger(e.de.image))]);
   const rushes = await Promise.all(amis.map((e) => chargerRush(e.rush)));
   rushes.forEach((v) => void v?.play().catch(() => undefined));
@@ -180,7 +221,7 @@ export async function fabriquerClip({ scene, police, ctx }: { scene: SceneVue; p
   };
   // (🎬 FJ3 : le rush dans une carte arrondie, recadré pour la remplir)
   const toileVert = document.createElement("canvas");
-  const carte = (v: HTMLVideoElement, r: RushScene | undefined, x: number, y: number, w: number, h: number, k: number) => {
+  const carte = (v: HTMLVideoElement, r: RushScene | undefined, x: number, y: number, w: number, h: number, k: number, miroir = false) => {
     if (r?.fin !== undefined && v.currentTime >= r.fin) v.currentTime = r.debut ?? 0;
     if (!v.videoWidth || !v.videoHeight) return;
     c.save();
@@ -193,6 +234,10 @@ export async function fabriquerClip({ scene, police, ctx }: { scene: SceneVue; p
     c.fillStyle = "#000";
     c.fill();
     c.clip();
+    if (miroir) {
+      c.translate(x * 2 + w, 0);
+      c.scale(-1, 1);
+    }
     const rv = v.videoWidth / v.videoHeight;
     const rc = w / h;
     const [sw, sh] = rv > rc ? [v.videoHeight * rc, v.videoHeight] : [v.videoWidth, v.videoWidth / rc];
@@ -296,9 +341,152 @@ export async function fabriquerClip({ scene, police, ctx }: { scene: SceneVue; p
     }
   };
 
-  dessiner(0);
+  // ─── 🎬 (P4) LES PASSAGES : l'un après l'autre, en écran partagé ───────────────────────────────────────────────
+  const plans: { e: EntreeVue; debut: number; fin: number }[] = [];
+  {
+    let d = P_TITRE + P_HOTE;
+    // (peu de passages : chacun dure un peu plus, pour que la fin ne traîne pas)
+    const somme = passages.reduce((n, e) => n + tempsDuPassage(e), 0);
+    const etire = somme ? Math.min(1.8, Math.max(1, (ms / 1000 - P_FIN - d) / somme)) : 1;
+    for (const e of passages) {
+      const fin = Math.min(ms / 1000 - P_FIN, d + tempsDuPassage(e) * etire);
+      if (fin - d < 0.8) break;
+      plans.push({ e, debut: d, fin });
+      d = fin;
+    }
+  }
+  const P_FIN_DEBUT = plans.length ? plans[plans.length - 1].fin : 0;
+  // (ses rushes à lui : son humeur, puis ses réponses ; et le rush de chaque ami, un lecteur chacun)
+  const reponsesUtiles = [...new Set(plans.map((p) => passageDe(p.e.passage)?.repond).filter((x): x is NonNullable<typeof x> => Boolean(x && scene.reponses?.[x])))];
+  const [vivant, ...lecteursReponse] = plans.length ? await Promise.all([chargerRush(scene.vivant), ...reponsesUtiles.map((k) => chargerRush(scene.reponses?.[k]))]) : [null];
+  const reponseDe = new Map(reponsesUtiles.map((k, i) => [k, lecteursReponse[i]] as const));
+  const lecteursAmis = plans.length ? await Promise.all(plans.map((p) => chargerRush(p.e.passageRush))) : [];
+  const tousLesLecteurs = [vivant, ...lecteursReponse, ...lecteursAmis];
+  tousLesLecteurs.forEach((v) => void v?.play().catch(() => undefined));
+  const autres = scene.entrees.filter((e) => !plans.some((p) => p.e === e));
+  const lignes = (txt: string, max: number, taille: number) => {
+    c.font = `800 ${taille}px ${police}`;
+    const mots = txt.split(/\s+/);
+    const out: string[] = [""];
+    for (const m of mots) {
+      const essai = out[out.length - 1] ? `${out[out.length - 1]} ${m}` : m;
+      if (c.measureText(essai).width > max && out[out.length - 1]) {
+        if (out.length === 2) {
+          out[1] = `${out[1]}…`;
+          break;
+        }
+        out.push(m);
+      } else out[out.length - 1] = essai;
+    }
+    return out;
+  };
+  const bulle = (txt: string, cx: number, y: number, k: number) => {
+    const taille = 36;
+    const ls = lignes(`« ${txt} »`, W * 0.78, taille);
+    c.font = `800 ${taille}px ${police}`;
+    const w = Math.max(...ls.map((l) => c.measureText(l).width)) + 56;
+    const h = ls.length * 46 + 34;
+    c.save();
+    c.globalAlpha = k;
+    c.translate(cx, y);
+    c.scale(0.8 + 0.2 * k, 0.8 + 0.2 * k);
+    c.fillStyle = "#FFF4E6";
+    c.shadowColor = "rgba(0,0,0,.45)";
+    c.shadowBlur = 24;
+    c.beginPath();
+    if (typeof c.roundRect === "function") c.roundRect(-w / 2, 0, w, h, 30);
+    else c.rect(-w / 2, 0, w, h);
+    c.fill();
+    c.shadowBlur = 0;
+    ls.forEach((l, i) => texte(l, 0, 17 + 23 + i * 46, taille, "#2a0f22"));
+    c.restore();
+  };
+  const imagesPlans = plans.length ? await Promise.all(plans.map((p) => charger(p.e.de.image))) : [];
+  let planEnCours = -1;
+  const dessinerPassages = (ms0: number) => {
+    const s = ms0 / 1000;
+    fond(s);
+    if (s < P_TITRE) {
+      const k = ease(s / 0.5);
+      c.globalAlpha = k;
+      texte(date, W / 2, H * 0.4, 34, "#FFB547", 700);
+      texte(`La journée de ${scene.de.prenom}`, W / 2, H * 0.47, 58);
+      c.globalAlpha = 1;
+      return;
+    }
+    if (s < P_TITRE + P_HOTE) {
+      // (sa figurine, vivante si elle l'est, avec son humeur du matin)
+      const k = ease((s - P_TITRE) / 0.4);
+      if (vivant) carte(vivant, scene.vivant, W * 0.16, H * 0.2, W * 0.68, H * 0.62, k);
+      else fig(hote, W / 2, H * 0.84, H * 0.52, rebond((s - P_TITRE) / 0.6));
+      texte(emoji, W * 0.2, H * 0.24 + Math.sin(s * 3) * 10, 96);
+      texte(`${heure(scene.le)} · ${nom}`, W / 2, H * 0.12, 44, "#FFB547");
+      return;
+    }
+    const i = plans.findIndex((p) => s >= p.debut && s < p.fin);
+    if (i >= 0) {
+      const { e, debut } = plans[i];
+      const t = s - debut;
+      const a = passageDe(e.passage);
+      const vAmi = lecteursAmis[i];
+      const vRep = a ? reponseDe.get(a.repond) : undefined;
+      // (chaque plan repart du début de ses rushes)
+      if (planEnCours !== i) {
+        planEnCours = i;
+        if (vAmi) vAmi.currentTime = e.passageRush?.debut ?? 0;
+        if (vRep && a) vRep.currentTime = scene.reponses?.[a.repond]?.debut ?? 0;
+      }
+      // (elle, à gauche : son humeur, puis elle réagit)
+      const kHote = ease(t / 0.3);
+      const reagit = t > 0.45 && vRep;
+      const vHote = reagit ? vRep : vivant;
+      const rHote = reagit && a ? scene.reponses?.[a.repond] : scene.vivant;
+      if (vHote) carte(vHote, rHote, W * 0.03, H * 0.24, W * 0.46, H * 0.56, kHote);
+      else fig(hote, W * 0.26, H * 0.78, H * 0.42, 1);
+      texte(scene.de.prenom, W * 0.26, H * 0.84, 38);
+      // (l'ami, à droite : il arrive en glissant, fait son action)
+      const glisse = ease(t / 0.4);
+      if (vAmi) carte(vAmi, e.passageRush, W * 0.51 + (1 - glisse) * W * 0.5, H * 0.24, W * 0.46, H * 0.56, Math.min(1, t / 0.25), Boolean(a?.miroir));
+      else fig(imagesPlans[i] ?? null, W * 0.74, H * 0.78, H * 0.42, glisse);
+      texte(e.de.prenom, W * 0.74 + (1 - glisse) * W * 0.5, H * 0.84, 38);
+      // (en haut : l'heure, l'action ; sa bulle par-dessus)
+      texte(`${heure(e.le)} · ${a?.e ?? ""} ${e.de.prenom}`, W / 2, H * 0.08, 42, "#FFB547");
+      if (e.dit) bulle(e.dit, W / 2, H * 0.12, ease((t - 0.2) / 0.3));
+      if (a && t > 0.5) texte(a.e, W * 0.5, H * 0.52 - Math.sin(Math.min(1, (t - 0.5) / 0.6) * Math.PI) * 60, 76);
+      return;
+    }
+    // (la fin : un flash, « Ma journée sur ClikMe », et tous ceux qui sont passés)
+    const f = s - P_FIN_DEBUT;
+    c.fillStyle = `rgba(255,240,220,${Math.max(0, 0.9 - f * 2.2)})`;
+    c.fillRect(0, 0, W, H);
+    c.fillStyle = `rgba(18,6,15,${Math.min(0.72, f * 1.4)})`;
+    c.fillRect(0, 0, W, H);
+    c.globalAlpha = ease(f / 0.4);
+    texte("Ma journée", W / 2, H * 0.44, 76);
+    texte("sur ClikMe", W / 2, H * 0.51, 76, "#FF2E9A");
+    texte([...plans.map((p) => passageDe(p.e.passage)?.e ?? ""), ...autres.slice(0, 6).map(signeDe)].join(" "), W / 2, H * 0.6, 56);
+    c.globalAlpha = 1;
+  };
+
+  const peindre = plans.length ? dessinerPassages : dessiner;
+  peindre(0);
   const filmee = (toile as HTMLCanvasElement & { captureStream: (ips?: number) => MediaStream }).captureStream(ips);
-  const piste = ctx ? ((await morceau(ctx, scene.humeur, ms / 1000)) ?? musique(ctx, ms / 1000)) : null;
+  // (🎙 P4 : les vraies voix des passages, posées à leur seconde ; la musique baisse pendant ce temps)
+  const voix = ctx && plans.length ? await Promise.all(plans.map((p) => (p.e.voix ? sonDe(ctx, p.e.voix.url) : Promise.resolve(null)))) : [];
+  const creux: Creux = plans.flatMap((p, i) => (voix[i] ? [[p.debut + 0.2, Math.min(p.fin, p.debut + 0.2 + voix[i]!.duration)] as [number, number]] : []));
+  const dest = ctx?.createMediaStreamDestination();
+  const piste = ctx && dest ? ((await morceau(ctx, scene.humeur, ms / 1000, dest, creux)) ?? musique(ctx, ms / 1000, dest, creux)) : null;
+  if (ctx && dest) {
+    const t0 = ctx.currentTime + 0.05;
+    plans.forEach((p, i) => {
+      const b = voix[i];
+      if (!b) return;
+      const l = ctx.createBufferSource();
+      l.buffer = b;
+      l.connect(dest);
+      l.start(t0 + p.debut + 0.2, 0, Math.max(0.1, p.fin - p.debut - 0.2));
+    });
+  }
   const flux = piste ? new MediaStream([...filmee.getVideoTracks(), piste]) : filmee;
   let enreg: MediaRecorder;
   try {
@@ -317,7 +505,7 @@ export async function fabriquerClip({ scene, police, ctx }: { scene: SceneVue; p
   await new Promise<void>((ok) => {
     const tour = () => {
       const t = performance.now() - debut;
-      dessiner(Math.min(t, ms));
+      peindre(Math.min(t, ms));
       if (t >= ms) return ok();
       if (document.hidden) window.setTimeout(tour, 1000 / ips);
       else requestAnimationFrame(tour);
@@ -330,7 +518,7 @@ export async function fabriquerClip({ scene, police, ctx }: { scene: SceneVue; p
   }
   await Promise.race([fin, new Promise((ok) => window.setTimeout(ok, 3000))]);
   flux.getTracks().forEach((x) => x.stop());
-  rushes.forEach((v) => {
+  [...rushes, ...tousLesLecteurs].forEach((v) => {
     if (!v) return;
     v.pause();
     v.removeAttribute("src");

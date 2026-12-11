@@ -242,5 +242,5 @@ quand tu auras tout codé ») :
 | P1 | La fabrique tourne les douze rushes sur fond vert, debout sauf « se lève et part » (bases `base-vert-assise.png`, `base-vert-debout.png`, le salon `base-assise.png` pour le bonjour) ; `RushEnBoucle` détoure un rush vert (sur un salon chaud par défaut) ; le clip de 21 h aussi | en cours |
 | P2 | Sa figurine vivante dans sa scène : le rush vert de son humeur (`RUSHES_DE_L_HUMEUR`, `SceneVue.vivant`, `mesVivants` pour la faire) entre le décor et le premier plan (`plateauCalques`) ; la pose reste sans rush vert et sur « Là où je suis » | en cours |
 | P3 | Les passages : 4 actions (`ACTIONS_PASSAGE` : accuser, faire le malin, hurler, parler), le mot dit en bulle et sa vraie voix (5 s, `TaVoix`), la réaction du propriétaire (son rush), les 3 derniers joués à l'ouverture (muets), le public de têtes (toucher = rejouer avec la voix), « ↩ Répondre » (`<h>/scene/<jour>/reponses/<ami>.json`) | en cours |
-| P4 | Le clip de 21 h avec tous les passages | à faire |
+| P4 | Le clip de 21 h avec tous les passages (les 8 derniers, `passagesDuClip`) : chacun en écran partagé, l'ami fait son action et dit son mot (bulle + sa vraie voix, la musique baisse), elle répond avec son rush ; le clip dure 10 à 20 s (`dureeDuClip`) | en cours |
 | P5 | Les passages dans les vidéos ＋ Créer | à faire |
