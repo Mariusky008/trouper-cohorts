@@ -213,3 +213,34 @@ validée à 9 h 31 (« Parfait »), avec dix publications d'inconnus par jour.
 | FA1 | Les ronds, l’ordre, les publications (scènes et vidéos), les gestes sous les scènes, « 🌍 D’autres figurines » (dix) | fusionné (#497, 10 décembre) |
 | FA2 | Les mots sous les scènes (`POST /api/direct/scene { action: "mot", cle?, texte }`, un fichier par auteur `<h>/scene/<jour>/mots/<id>.json`, ses cinq derniers mots ; jamais sur la page du lien ; l’ami prévenu) : les deux derniers visibles, « Voir les N mots », une ligne pour écrire ; « 🎥 Répondre en vidéo » = ＋ Créer pour sa scène | fusionné (#498, 10 décembre) |
 | FA3 | « 🌍 Tout le monde » dans le partage (seulement avec tous ses amis, seulement entre majeurs ; `public` dans la fiche, index `scenes-publiques/<jour>/<h>.json`) : les scènes d'inconnus majeurs dans « D'autres figurines » (dix au plus, avant les vidéos), on y écrit un mot, on n'y entre pas d'un geste | fusionné (#499, 10 décembre) |
+
+## 8. Les figurines vivantes dans la scène et les passages (11 décembre 2026)
+
+Retour iPhone du propriétaire, le 11 décembre 2026 : « c'est ça la scène ? je croyais que c'étaient les rushes qu'on a
+créés » ; « quand je rentre dans la scène c'est super moche, il n'y a pas un rush qui vient épouser la scène ? » ; « si
+c'est juste la figurine qui rentre pour rien dire, c'est un peu mort ». Décidé avec lui le 11 décembre (« je ferai l'essai
+quand tu auras tout codé ») :
+
+- **Les rushes sont tournés sur fond vert** et le téléphone les détoure, image par image (`lib/direct/detourage-vert.ts`,
+  rien sur le serveur). Essai validé : https://claude.ai/artifact/GyhYNFqmfBwSQ9B8Y8YxVh. Les rushes verts *remplacent*
+  ceux du salon (on les pose sur un salon pour l'épisode et les réactions) : le coût à l'inscription ne change pas
+  (≈ 2 $ par personne, une fois). Le bonjour reste tourné dans le salon. Un rush vert porte `fond.json`.
+- **Sa figurine vivante joue dans sa scène**, dans l'univers choisi, à la place de l'image 2D (la pose reste quand ses
+  rushes ne sont pas tournés).
+- **Les passages** (maquette https://claude.ai/artifact/3iVBYpcZAJj7ubr9WPaecY) : un ami qui entre choisit une action
+  (👉 l'accuser, 😏 faire le malin, 😱 hurler, 💬 lui parler) et ce que dit sa figurine (une bulle, et sa vraie voix 3 s
+  s'il veut) ; sa figurine joue son rush dans le décor, la figurine de la scène répond avec le rush qui va avec (choqué, rit,
+  se cache, parle debout). À l'ouverture, les trois derniers passages se jouent à la suite ; les autres attendent en
+  public (une tête par passage, au bord) : un toucher rejoue le passage. Le propriétaire de la scène peut répondre à un
+  passage (sa phrase, sa figurine). Le clip de 21 h monte tous les passages, 1 à 2 s chacun.
+- **La même chose dans les vidéos ＋ Créer** : à la seconde choisie, la figurine de l'ami arrive par le bord, fait son
+  action 3 s et dit sa phrase (le son de la vidéo baisse) ; le public sous la vidéo ; l'auteur répond à la fin avec son
+  rush.
+
+| Lot | Ce qu'il fait | État |
+| --- | --- | --- |
+| P1 | La fabrique tourne les douze rushes sur fond vert, debout sauf « se lève et part » (bases `base-vert-assise.png`, `base-vert-debout.png`, le salon `base-assise.png` pour le bonjour) ; `RushEnBoucle` détoure un rush vert (sur un salon chaud par défaut) ; le clip de 21 h aussi | en cours |
+| P2 | Sa figurine vivante dans sa scène, dans l'univers | à faire |
+| P3 | Les passages : action, bulle et voix 3 s, réaction, public, répondre | à faire |
+| P4 | Le clip de 21 h avec tous les passages | à faire |
+| P5 | Les passages dans les vidéos ＋ Créer | à faire |

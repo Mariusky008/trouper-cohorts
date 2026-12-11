@@ -1768,7 +1768,7 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}${STYLES_QUI_A_FAIT_CA}${S
 .scd-entrer-rush div{grid-template-columns:repeat(3,minmax(0,1fr))}
 .scd-face{position:relative;display:flex;gap:6px;margin:8px 0;padding:6px;border-radius:16px;background:#12060f}
 .scd-face figure{position:relative;flex:1 1 0;margin:0;height:260px;border-radius:12px;overflow:hidden;background:#000}
-.scd-face video,.scd-face-tete{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.scd-face video,.scd-face [data-rush-vert],.scd-face-tete{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
 .scd-face-tete{object-fit:contain;object-position:50% 100%}
 .scd-face figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 7px;color:#fff;font-size:12px;font-weight:800;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.72))}
 .scd-face-vs{position:absolute;left:50%;top:44%;z-index:2;transform:translate(-50%,-50%);font-size:30px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
@@ -1776,7 +1776,7 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}${STYLES_QUI_A_FAIT_CA}${S
 .scd-rv-ronds{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .scd-rv-ronds small{flex:1 1 100%;font-size:12px;font-weight:600;opacity:.72}
 .scd-rv-rond{position:relative;width:44px;height:44px;flex:none}
-.scd-rv-rond video{width:100%;height:100%;border-radius:50%;border:2px solid #FF2E9A;object-fit:cover;object-position:50% 30%;background:#000;display:block;transform:scale(1);}
+.scd-rv-rond video,.scd-rv-rond [data-rush-vert]{width:100%;height:100%;border-radius:50%;border:2px solid #FF2E9A;object-fit:cover;object-position:50% 30%;background:#000;display:block;transform:scale(1);}
 .scd-rv-rond i{position:absolute;right:-4px;bottom:-3px;font-style:normal;font-size:15px;line-height:1}
 .scd-rv-bouton{align-self:flex-start;min-height:36px;padding:7px 14px;border-radius:999px;border:0;background:rgba(255,255,255,.12);color:inherit;font:700 13.5px system-ui,sans-serif;cursor:pointer}
 .scd-rv-choix{display:flex;flex-wrap:wrap;gap:6px}

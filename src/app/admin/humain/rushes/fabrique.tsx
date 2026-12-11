@@ -118,15 +118,15 @@ export function FabriqueRushes() {
           <span style={{ color: "#555" }}>{message}</span>
         </div>
       )}
-      {etat && (etat.bases.assise || etat.bases.debout) && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
-          {(["assise", "debout"] as const).map((b) =>
+      {etat && (etat.bases.salon || etat.bases.assise || etat.bases.debout) && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+          {(["salon", "assise", "debout"] as const).map((b) =>
             etat.bases[b] ? (
               <figure key={b} style={{ margin: 0 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={etat.bases[b]} alt={`Base ${b}`} style={{ width: "100%", borderRadius: 12, display: "block" }} />
                 <figcaption style={{ fontSize: 13, display: "flex", justifyContent: "space-between", marginTop: 4 }}>
-                  Base {b}
+                  {b === "salon" ? "Salon (bonjour)" : `${b === "assise" ? "Assise" : "Debout"} · fond vert`}
                   <button style={{ border: 0, background: "none", color: "#06c", cursor: "pointer" }} onClick={() => void envoyer({ action: "refaire", quoi: `base-${b}` })}>
                     ↺ Refaire
                   </button>
