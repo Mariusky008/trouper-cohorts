@@ -19,7 +19,7 @@ import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis } from "@/lib/jour-paris";
 import type { Habitant } from "./habitant";
-import { deposer, ecrireJson, lireJson, prochesDe, SEAU_FIGURINES, signer } from "./ma-figurine-serveur";
+import { deposer, depotDans, ecrireJson, lireJson, prochesDe, SEAU_FIGURINES, signer } from "./ma-figurine-serveur";
 import { figurineVue, hDeCle, imageDeSonHumeur, poserProfil } from "./talkie-serveur";
 import { prevenirUneFoisParJour, prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { sesDixHuitAns } from "./majorite-serveur";
@@ -53,6 +53,10 @@ import {
   type RushScene,
   RUSHES_DE_L_HUMEUR,
   rushesDeLHumeur,
+  RUSHES_DE_REPONSE,
+  passageDe,
+  passageValide,
+  type ClePassage,
   surpriseLue,
   type CleEffetScene,
   idLienValide,
@@ -112,6 +116,8 @@ async function iciVue(supabase: Supabase, h: string, f: FicheScene): Promise<{ i
 }
 const dossierEntrees = (h: string, jour: string) => `${h}/scene/${jour}/entrees`;
 const cheminEntree = (h: string, jour: string, ami: string) => `${dossierEntrees(h, jour)}/${ami}.json`;
+/** ↩ (P3) la réponse de celui dont c'est la scène à un passage (un fichier par ami). */
+const cheminReponse = (h: string, jour: string, ami: string) => `${h}/scene/${jour}/reponses/${ami}.json`;
 /**
  * L'heure du clip : 21 h, sauf `CLIKME_SCENE_HEURE` sur Vercel (de 0 à 23 : changer l'heure sans déployer, et les essais,
  * qui la mettent à 0 pour voir le soir à toute heure). Les phrases disent « 21 h » : à changer avec elle.
@@ -180,17 +186,21 @@ function quiEst(supabase: Supabase, h: string, cache: Map<string, Promise<QuiSce
 }
 
 /** Les entrées d'une scène (identifiants des amis entrés, leur geste). */
-type EntreeBrute = { de: string; geste: CleGesteScene; le: string; video?: FilmScene; rush?: CleEntreeRush };
+type EntreeBrute = { de: string; geste: CleGesteScene; le: string; video?: FilmScene; rush?: CleEntreeRush; passage?: ClePassage; dit?: string; voix?: { nom: string; duree: number } };
 async function entreesDe(supabase: Supabase, h: string, jour: string): Promise<EntreeBrute[]> {
   const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossierEntrees(h, jour), { limit: 100 });
   const ids = ((Array.isArray(data) ? data : []) as { name?: string }[]).map((f) => /^([0-9a-f-]{36})\.json$/.exec(s(f.name))?.[1] ?? "").filter(Boolean);
   const l = await Promise.all(
     ids.map(async (de) => {
-      const f = await lireJson<{ geste?: string; le?: string; video?: unknown; rush?: unknown }>(supabase, cheminEntree(h, jour, de));
+      const f = await lireJson<{ geste?: string; le?: string; video?: unknown; rush?: unknown; passage?: unknown; dit?: unknown; voix?: unknown }>(supabase, cheminEntree(h, jour, de));
       const geste = gesteValide(f.geste);
       const video = filmLu(f.video, dossierFilms(h, jour));
       const rush = entreeRushValide(f.rush);
-      return geste ? { de, geste, le: s(f.le), ...(video ? { video } : {}), ...(rush ? { rush } : {}) } : null;
+      // (🎬 P3 : son passage — l'action, sa phrase, sa voix déposée chez lui)
+      const passage = passageValide(f.passage);
+      const dit = passage ? motSceneLu(f.dit) : "";
+      const voix = passage ? voixLue(f.voix) : null;
+      return geste ? { de, geste, le: s(f.le), ...(video ? { video } : {}), ...(rush ? { rush } : {}), ...(passage ? { passage } : {}), ...(dit ? { dit } : {}), ...(voix ? { voix } : {}) } : null;
     }),
   );
   return l.filter((x): x is EntreeBrute => Boolean(x));
@@ -203,6 +213,11 @@ async function vivantDe(supabase: Supabase, h: string, humeur: string): Promise<
     if (r?.vert) return { cle, ...r };
   }
   return null;
+}
+/** 🎬 (P3) Ses rushes verts de réponse aux passages, par clé. */
+async function reponsesDe(supabase: Supabase, h: string): Promise<Record<string, RushScene>> {
+  const vus = await Promise.all(RUSHES_DE_REPONSE.map(async (cle) => ({ cle, r: await rushVu(supabase, h, cle).catch(() => null) })));
+  return Object.fromEntries(vus.filter((x) => x.r?.vert).map((x) => [x.cle, { cle: x.cle, ...x.r! }]));
 }
 /** 🟩 (P2) Tous ses rushes verts d'humeur, par clé (pour faire sa scène et changer d'humeur sans attendre). */
 async function mesVivantsDe(supabase: Supabase, h: string): Promise<Record<string, RushScene>> {
@@ -317,20 +332,46 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
   const entrees = (
     await Promise.all(
       gardees.map(async (e): Promise<EntreeVue | null> => {
-        const [q, video, r] = await Promise.all([quiEst(supabase, e.de, cache), videoVue(supabase, e.video).catch(() => null), e.rush ? rushVu(supabase, e.de, e.rush).catch(() => null) : Promise.resolve(null)]);
+        const action = passageDe(e.passage);
+        const [q, video, r, pr, voixUrl, reponse] = await Promise.all([
+          quiEst(supabase, e.de, cache),
+          videoVue(supabase, e.video).catch(() => null),
+          e.rush ? rushVu(supabase, e.de, e.rush).catch(() => null) : Promise.resolve(null),
+          // (🎬 P3 : le rush vert de son action, s'il est tourné ; sinon sa figurine en image)
+          action ? rushVu(supabase, e.de, action.ami).catch(() => null) : Promise.resolve(null),
+          e.voix ? signer(supabase, cheminIci(e.de, f.jour, e.voix.nom), 86_400).catch(() => "") : Promise.resolve(""),
+          action ? lireJson<{ texte?: unknown }>(supabase, cheminReponse(h, f.jour, e.de)).then((x) => motSceneLu(x.texte)).catch(() => "") : Promise.resolve(""),
+        ]);
         // (🎬 FJ3 : son rush, s'il est toujours là ; sinon il reste entré avec son geste)
         const rush: RushScene | null = r && e.rush ? { cle: e.rush, ...r } : null;
-        return q ? { de: q, geste: e.geste, le: e.le, ...(e.de === moi ? { moi: true as const } : {}), ...(video ? { video } : {}), ...(rush ? { rush } : {}) } : null;
+        const passageRush: RushScene | null = action && pr?.vert ? { cle: action.ami, ...pr } : null;
+        return q
+          ? {
+              de: q,
+              geste: e.geste,
+              le: e.le,
+              ...(e.de === moi ? { moi: true as const } : {}),
+              ...(video ? { video } : {}),
+              ...(rush ? { rush } : {}),
+              ...(action ? { passage: action.cle } : {}),
+              ...(e.dit ? { dit: e.dit } : {}),
+              ...(voixUrl && e.voix ? { voix: { url: voixUrl, duree: e.voix.duree } } : {}),
+              ...(passageRush ? { passageRush } : {}),
+              ...(reponse ? { reponse } : {}),
+            }
+          : null;
       }),
     )
   ).filter((e): e is EntreeVue => Boolean(e));
   const lui = h === moi;
-  const [video, face, vivant] = await Promise.all([
+  const [video, face, vivant, reponses] = await Promise.all([
     videoVue(supabase, f.video).catch(() => null),
     // (🎬 FJ3 : un ami est entré avec son rush → le face à face, avec le sien s'il est tourné)
     entrees.some((e) => e.rush) ? faceAFace(supabase, h) : Promise.resolve(null),
     // (🟩 P2 : sa figurine vivante, sauf sur sa photo « Là où je suis »)
     f.ici ? Promise.resolve(null) : vivantDe(supabase, h, f.humeur).catch(() => null),
+    // (🎬 P3 : un passage → ses rushes verts de réponse)
+    entrees.some((e) => e.passage) && !f.ici ? reponsesDe(supabase, h).catch(() => ({}) as Record<string, RushScene>) : Promise.resolve({} as Record<string, RushScene>),
   ]);
   const seulement = lui && f.pour !== "amis" ? (await Promise.all(f.pour.map((p) => quiEst(supabase, p, cache)))).filter((q): q is QuiScene => Boolean(q)) : [];
   return {
@@ -353,6 +394,7 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     ...(reactions.length ? { reactions } : {}),
     ...(face ? { face } : {}),
     ...(vivant ? { vivant } : {}),
+    ...(Object.keys(reponses).length ? { reponses } : {}),
     ...(f.public ? { public: true as const } : {}),
     ...iciEtVoix,
   };
@@ -593,11 +635,24 @@ export async function prevenirDeLaScene(supabase: Supabase, moi: Habitant): Prom
 }
 
 /** ✨ IL ENTRE DANS LA SCÈNE D'UN AMI, d'un geste (avant 21 h). Son ami est prévenu tout de suite. */
-export async function entrerDansLaScene(supabase: Supabase, moi: Habitant, cle: unknown, geste: unknown, rush?: unknown): Promise<{ scene?: SceneVue; error?: string; statut?: number; prevenir?: () => Promise<unknown> }> {
+export async function entrerDansLaScene(
+  supabase: Supabase,
+  moi: Habitant,
+  cle: unknown,
+  geste: unknown,
+  rush?: unknown,
+  /** 🎬 (P3) son passage : l'action, ce que dit sa figurine, sa voix déjà déposée (`action: "voix"`) */
+  p: { passage?: unknown; dit?: unknown; voix?: unknown } = {},
+): Promise<{ scene?: SceneVue; error?: string; statut?: number; prevenir?: () => Promise<unknown> }> {
   // (🎬 FJ3 : il entre avec son rush, déjà tourné ; l'entrée garde un geste, celui qui va avec)
   const r = rush === undefined || rush === null || rush === "" ? null : entreeRushValide(rush);
   if (rush !== undefined && rush !== null && rush !== "" && !r) return { error: "Choisis un plan de ta figurine.", statut: 400 };
-  const g = gesteValide(geste) ?? (r ? (entreeRushDe(r)?.geste ?? null) : null);
+  const action = p.passage === undefined || p.passage === null || p.passage === "" ? null : passageDe(passageValide(p.passage));
+  if (p.passage && !action) return { error: PHRASES_SCENE.passageChoisis, statut: 400 };
+  const dit = action ? motSceneLu(p.dit) : "";
+  if (dit && motInterdit(dit)) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
+  const voixP = action ? voixLue(p.voix) : null;
+  const g = gesteValide(geste) ?? (r ? (entreeRushDe(r)?.geste ?? null) : null) ?? (action?.geste ?? null);
   if (!g) return { error: "Choisis un geste.", statut: 400 };
   const h = await hDeCle(supabase, cle);
   if (!h || h === moi.id) return { error: "Cette scène n’existe pas.", statut: 404 };
@@ -608,18 +663,37 @@ export async function entrerDansLaScene(supabase: Supabase, moi: Habitant, cle: 
   if (!amis.includes(moi.id)) return { error: "Vous pourrez entrer dans vos scènes quand vous vous serez ajoutés tous les deux.", statut: 403 };
   if (!f || !voitLaScene(f.pour, moi.id)) return { error: "Cette scène n’existe plus.", statut: 404 };
   if (r && !(await rushVu(supabase, moi.id, r).catch(() => null))) return { error: "Ce plan de ta figurine n’est pas encore tourné.", statut: 409 };
+  // (🎬 P3 : sa voix, seulement un fichier déposé chez lui aujourd'hui)
+  const voix = voixP && (await depotDans(supabase, `${moi.id}/scene/${jour}`).lister().catch(() => [] as string[])).includes(voixP.nom) ? voixP : null;
   // (il change de geste : son ami n'est pas prévenu une deuxième fois)
   const avant = await lireJson<{ geste?: string; video?: unknown }>(supabase, cheminEntree(h, jour, moi.id));
   const deja = Boolean(gesteValide(avant.geste));
   // (🎥 sa vidéo, s'il en a filmé une, reste)
   const video = filmLu(avant.video, dossierFilms(h, jour));
-  if (!(await ecrireJson(supabase, cheminEntree(h, jour, moi.id), { geste: g, le: new Date().toISOString(), ...(video ? { video } : {}), ...(r ? { rush: r } : {}) }))) return { error: "Ton geste n’est pas parti. Réessaie.", statut: 502 };
+  if (!(await ecrireJson(supabase, cheminEntree(h, jour, moi.id), { geste: g, le: new Date().toISOString(), ...(video ? { video } : {}), ...(r ? { rush: r } : {}), ...(action ? { passage: action.cle } : {}), ...(dit ? { dit } : {}), ...(voix ? { voix } : {}) }))) return { error: "Ton geste n’est pas parti. Réessaie.", statut: 502 };
   const scene = await vue(supabase, h, f, moi.id, new Set(amis), cacheQui());
-  const n = notifEntree(moiFig.prenom || "Ton ami", (r ? entreeRushDe(r)?.e : gesteDe(g)?.e) ?? "");
+  const n = notifEntree(moiFig.prenom || "Ton ami", (action ? action.e : r ? entreeRushDe(r)?.e : gesteDe(g)?.e) ?? "");
   return {
     ...(scene ? { scene } : {}),
     ...(deja ? {} : { prevenir: () => prevenirUnHabitantAppli(supabase, h, { ...n, url: ADRESSE_ONGLET, tag: `scene-entree-${jour}-${moi.id.slice(0, 8)}` }, "proches") }),
   };
+}
+
+/** ↩ (P3) IL RÉPOND À UN PASSAGE DANS SA SCÈNE : sa figurine le dit, à la fin du passage (un texte vide l'efface). */
+export async function repondreAUnPassage(supabase: Supabase, moi: Habitant, cleAmi: unknown, texte: unknown): Promise<{ scene?: SceneVue; error?: string; statut?: number }> {
+  const t = motSceneLu(texte);
+  if (t && motInterdit(t)) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
+  const ami = await hDeCle(supabase, cleAmi);
+  if (!ami || ami === moi.id) return { error: "Ce passage n’existe pas.", statut: 404 };
+  const jour = jourParis();
+  const [f, amis] = await Promise.all([lireScene(supabase, moi.id, jour), amisDe(supabase, moi.id)]);
+  if (!f) return { error: "Ta scène n’existe plus.", statut: 404 };
+  const e = await lireJson<{ passage?: unknown }>(supabase, cheminEntree(moi.id, jour, ami));
+  if (!passageValide(e.passage)) return { error: "Ce passage n’existe pas.", statut: 404 };
+  const ok = t ? await ecrireJson(supabase, cheminReponse(moi.id, jour, ami), { texte: t, le: new Date().toISOString() }) : await depotDans(supabase, `${moi.id}/scene/${jour}/reponses`).effacer(`${ami}.json`).then(() => true).catch(() => false);
+  if (!ok) return { error: "Ce n’est pas parti. Réessaie.", statut: 502 };
+  const scene = await vue(supabase, moi.id, f, moi.id, new Set(amis), cacheQui());
+  return scene ? { scene } : { error: "Ta figurine est introuvable.", statut: 404 };
 }
 
 /** 🔒 « Qui la voit » : tous ses amis, ou seulement une à cinq personnes (parmi ses amis). */

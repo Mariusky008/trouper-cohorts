@@ -27,7 +27,7 @@ import { NextResponse, after } from "next/server";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { deposerPhotoIci, deposerSaVoix, ecrireUnMot, reagirAvecSaFigurine, amisPourSeulement, changerQuiLaVoit, changerSaScene, entrerDansLaScene, entrerParLeLien, jetonInviteValide, lienDeMaScene, mesScenes, nouveauJetonInvite, sceneDuLien } from "@/lib/direct/scene-du-jour-serveur";
+import { deposerPhotoIci, deposerSaVoix, ecrireUnMot, reagirAvecSaFigurine, amisPourSeulement, changerQuiLaVoit, changerSaScene, entrerDansLaScene, repondreAUnPassage, entrerParLeLien, jetonInviteValide, lienDeMaScene, mesScenes, nouveauJetonInvite, sceneDuLien } from "@/lib/direct/scene-du-jour-serveur";
 import { adresseDuLien } from "@/lib/direct/scene-du-jour";
 
 export const dynamic = "force-dynamic";
@@ -82,10 +82,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, id: r.id, url: adresseDuLien(new URL(request.url).origin, r.id) }, { headers: sansCache });
   }
   if (p?.action === "entrer") {
-    const r = await entrerDansLaScene(supabase, moi, p.cle, p.geste, p.rush);
+    const r = await entrerDansLaScene(supabase, moi, p.cle, p.geste, p.rush, { passage: p.passage, dit: p.dit, voix: p.voix });
     if (!r.scene) return NextResponse.json({ error: r.error ?? "Ce n’est pas parti." }, { status: r.statut ?? 400, headers: sansCache });
     const prevenir = r.prevenir;
     if (prevenir) after(() => prevenir().catch(() => null));
+    return NextResponse.json({ ok: true, scene: r.scene }, { headers: sansCache });
+  }
+  // ↩ (P3) il répond à un passage dans sa scène
+  if (p?.action === "repondre") {
+    const r = await repondreAUnPassage(supabase, moi, p.cle, p.texte);
+    if (!r.scene) return NextResponse.json({ error: r.error ?? "Ce n’est pas parti." }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, scene: r.scene }, { headers: sansCache });
   }
   if (p?.action === "reagir") {
