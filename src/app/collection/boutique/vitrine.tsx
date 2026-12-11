@@ -79,8 +79,8 @@ export function Vitrine({ pack: packDuRetour = "", session = "" }: { pack?: stri
           <h1>{P.ficheTitre(fiche)}</h1>
           <span className="bq-pill">{deja ? P.aToi : `${prixEnEuros(PRIX_PACK)} · à vie`}</span>
         </header>
-        <div className="bq-fiche-video">
-          <RushEnBoucle r={{ video: fiche.apercu, vert: true }} fond={fondDe(fiche)} className="bq-plein" />
+        <div className="bq-fiche-video" style={{ background: fondDe(fiche) }}>
+          <RushEnBoucle r={{ video: fiche.apercu, vert: true }} fond="transparent" className="bq-fig" />
         </div>
         <p className="bq-note">{P.apercu}</p>
         <h2 className="bq-lab">{P.ficheListe}</h2>
@@ -124,8 +124,8 @@ export function Vitrine({ pack: packDuRetour = "", session = "" }: { pack?: stri
           {message.texte}
         </p>
       )}
-      <button type="button" className="bq-hero" onClick={() => ouvrir(drop)} data-drop={drop.cle}>
-        <RushEnBoucle r={{ video: drop.apercu, vert: true }} fond={fondDe(drop)} className="bq-plein" />
+      <button type="button" className="bq-hero" style={{ background: fondDe(drop) }} onClick={() => ouvrir(drop)} data-drop={drop.cle}>
+        <RushEnBoucle r={{ video: drop.apercu, vert: true }} fond="transparent" className="bq-fig" />
         <span className="bq-hero-titre">
           {drop.nom}
           <small>12 rushes · {drop.accroche}</small>
@@ -142,8 +142,8 @@ export function Vitrine({ pack: packDuRetour = "", session = "" }: { pack?: stri
       </h2>
       <div className="bq-rail">
         {PACKS_EN_VITRINE.filter((p) => p.cle !== drop.cle).map((p) => (
-          <button key={p.cle} type="button" className="bq-pack" onClick={() => ouvrir(p)} data-pack={p.cle}>
-            <RushEnBoucle r={{ video: p.apercu, vert: true }} fond={fondDe(p)} className="bq-plein" />
+          <button key={p.cle} type="button" className="bq-pack" style={{ background: fondDe(p) }} onClick={() => ouvrir(p)} data-pack={p.cle}>
+            <RushEnBoucle r={{ video: p.apercu, vert: true }} fond="transparent" className="bq-fig" />
             <b>{p.nom}</b>
             <span className="bq-prix">{aToi(p) ? P.aToi : prixEnEuros(PRIX_PACK)}</span>
             <small>{p.accroche}</small>
@@ -281,6 +281,7 @@ const STYLES = `
 .bq-pill{display:inline-block;font-size:11px;font-weight:800;padding:4px 9px;border-radius:20px;background:#e4ff3a;color:#111;white-space:nowrap}
 .bq-pill.rose{background:#ff2d75;color:#fff}.bq-pill.or{background:#ffc93c;color:#111}
 .bq-plein{position:absolute!important;inset:0}
+.bq-fig{position:absolute!important;left:50%;bottom:0;height:92%;aspect-ratio:9/16;transform:translateX(-50%)}
 .bq-hero{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:block;width:100%;aspect-ratio:4/5;border-radius:24px;overflow:hidden}
 .bq-hero-titre{position:absolute;left:14px;top:12px;font-size:46px;line-height:.9;font-weight:900;text-transform:uppercase;text-shadow:0 3px 0 #0005}
 .bq-hero-titre small{display:block;font-size:12px;font-weight:800;margin-top:8px;text-transform:none}

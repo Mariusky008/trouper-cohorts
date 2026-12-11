@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { detourer } from "@/lib/direct/detourage-vert";
 import { DECORS_SCENE, type CleDecorScene } from "@/lib/direct/scene-du-jour";
+import { useVenteOuverte } from "../boutique/vente-ouverte";
 import { FIG_DANS_LE_RUSH, MONTAGE_RUSHES as M, PLANS_VIVANTS, nomDuPlan, type RushVivant } from "@/lib/direct/plans-vivants";
 import { PHRASES_VIDEOS_FIGURINES, VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
 import { plateauCalques } from "../scene-plateau";
@@ -44,6 +45,7 @@ const svgEnImage = (svg: string) =>
   });
 
 export function MontageRushes() {
+  const vente = useVenteOuverte();
   const [etat, setEtat] = useState<Etat>("charge");
   const [rushes, setRushes] = useState<RushVivant[]>([]);
   const [decor, setDecor] = useState<CleDecorScene>("piece");
@@ -398,6 +400,12 @@ export function MontageRushes() {
                     </button>
                   );
                 })}
+                {vente && (
+                  <a href="/collection/boutique" className="mr-plus" data-montage-boutique>
+                    <i aria-hidden="true">＋</i>
+                    Plus de rushes
+                  </a>
+                )}
               </div>
               {plans.length > 0 && (
                 <div className="mr-ligne">
@@ -457,6 +465,8 @@ const STYLES = `
 .mr-grille button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:#FFF4E6;font:800 11.5px system-ui,sans-serif;cursor:pointer}
 .mr-grille button i{font-style:normal;font-size:24px}
 .mr-grille button.pris{background:#3a1b2c;outline:2px solid #FF2E9A;outline-offset:-2px}
+.mr-plus{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 2px;border-radius:14px;background:#ff2d75;color:#fff;font:800 11.5px system-ui,sans-serif;text-decoration:none}
+.mr-plus i{font-style:normal;font-size:24px}
 .mr-grille em{position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:50%;background:#FF2E9A;color:#fff;font-style:normal;font-size:11px;line-height:18px}
 .mr-ligne{display:flex;flex-direction:column;gap:6px}
 .mr-ligne label{display:flex;align-items:center;gap:8px;padding:6px;border-radius:12px;background:rgba(255,255,255,.06)}

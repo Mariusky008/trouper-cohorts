@@ -29,6 +29,7 @@ import { ImageDuDouble } from "./image-du-double";
 import { MonBonjour } from "./bonjour";
 import { PHRASES_BONJOUR } from "@/lib/direct/bonjour";
 import { PHRASES_BOUTIQUE } from "@/lib/direct/boutique";
+import { useVenteOuverte } from "./boutique/vente-ouverte";
 
 const ROUTE = "/api/direct/mon-double";
 type Reponse = { double?: MonDoubleVue; vivante?: FigurineVivante | null; error?: string };
@@ -399,18 +400,7 @@ export function MonDouble({ onFermer, onChange, retour = PHRASES_DOUBLE.retour }
 
 /** 🛍️ (lot B1 de la boutique, `docs/univers/boutique.md`) le bouton de la boutique, seulement quand la vente est ouverte. */
 function BoutonBoutique() {
-  const [ouverte, setOuverte] = useState(false);
-  useEffect(() => {
-    let vivant = true;
-    void fetch("/api/direct/boutique", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((j: { vente?: boolean }) => vivant && setOuverte(Boolean(j?.vente)))
-      .catch(() => undefined);
-    return () => {
-      vivant = false;
-    };
-  }, []);
-  if (!ouverte) return null;
+  if (!useVenteOuverte()) return null;
   return (
     <a href="/collection/boutique" className="md-boutique" data-boutique>
       {PHRASES_BOUTIQUE.bouton} <i>NOUVEAU</i>
