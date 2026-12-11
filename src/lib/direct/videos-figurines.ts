@@ -9,6 +9,7 @@
  * FICHIER PARTAGÉ (navigateur et serveur) : aucun accès à la base ici, aucun import qui ne soit pas un type.
  */
 import type { MaisonSalons } from "./salons-ouverts";
+import type { ClePassage, QuiScene, RushScene, VoixScene } from "./scene-du-jour";
 
 export const VIDEOS_FIGURINES = {
   /** La durée, en secondes, au plus (une demi-seconde de tolérance : l'arrondi des téléphones). */
@@ -110,6 +111,18 @@ export function questionDuJour(sujet: IdSujet, jour: string): string {
 }
 
 // ─── ce que le fil reçoit d'une vidéo ───
+/**
+ * 🎬 (lot P5, 11 décembre 2026) LES PASSAGES DANS UNE VIDÉO ＋ Créer : un ami (des deux côtés) choisit une seconde de la
+ * vidéo, une action, ce que dit sa figurine (et sa vraie voix, 5 s) ; à cette seconde, sa figurine vivante (son rush vert,
+ * détouré) apparaît 3 s par-dessus, la vidéo baisse le son. Sous la vidéo, le public de têtes (toucher = la vidéo saute à
+ * sa seconde) ; l'auteur répond, sa figurine le dit à la fin de la vidéo. Rangés chez l'auteur :
+ * `<h>/videos-passages/<id>/<ami>.json`.
+ */
+export type PassageVideoVue = { de: QuiScene; passage: ClePassage; seconde: number; le: string; dit?: string; voix?: VoixScene; rush?: RushScene; reponse?: string; moi?: true };
+export type PassagesVideo = { passages: PassageVideoVue[]; /** les rushes verts de réponse de l'auteur */ reponses?: Record<string, RushScene>; /** il peut passer (ami des deux côtés, pas la sienne) */ peutPasser?: true };
+/** (P5) Combien de temps la figurine d'un ami reste sur la vidéo. */
+export const PASSAGE_VIDEO_S = 3;
+
 export type VideoFigurine = {
   id: string;
   /** l'auteur : son prénom, sa clé de profil (pour sa fiche), sa tête */
