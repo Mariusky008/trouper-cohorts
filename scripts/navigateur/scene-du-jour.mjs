@@ -171,6 +171,23 @@ ok((await appel(ZOE, "scene", { action: "habiller", habits: { public: false } })
   ok((await appel(LEA, "scene", { action: "reagir", cle: ZOE.cle, rush: "" })).scene?.reactions === undefined, "🎬 « Retirer » : plus de réaction");
 }
 
+// ═══ 🎬 ENTRER AVEC SON RUSH (FJ3) : sa figurine qui bouge, face à face avec son ami ═══
+if (!SOIR) {
+  ok((await scenes(LEA)).mesEntrees?.join() === "rit", "🎬 ses rushes pour entrer : seulement ceux qui sont tournés (rire)");
+  ok((await appel(LEA, "scene", { action: "entrer", cle: ZOE.cle, rush: "danse" })).statut === 400, "🎬 un plan inconnu : refusé");
+  ok((await appel(LEA, "scene", { action: "entrer", cle: ZOE.cle, rush: "marche" })).statut === 409, "🎬 un plan pas tourné : refusé");
+  ok((await appel(MAX, "scene", { action: "entrer", cle: ZOE.cle, rush: "rit" })).statut === 403, "🎬 Max (pas son ami) ne peut pas entrer");
+  const e3 = await appel(LEA, "scene", { action: "entrer", cle: ZOE.cle, rush: "rit" });
+  const mienneE = e3.scene?.entrees?.find((x) => x.moi);
+  ok(e3.statut === 200 && e3.scene?.entrees?.length === 1 && mienneE?.rush?.cle === "rit" && Boolean(mienneE?.rush?.video) && mienneE?.geste === "danser" && !e3.scene?.face, "🎬 Léa entre avec sa figurine qui rit (Zoé n'a pas de rush : sa tête en face)");
+  await deposer(`${ZOE.id}/serie/debout/video.mp4`, Buffer.from("00000018667479706d703432", "hex"), "video/mp4");
+  const z3 = (await scenes(ZOE)).mienne;
+  ok(z3?.entrees?.[0]?.rush?.cle === "rit" && z3?.face?.cle === "debout" && Boolean(z3?.face?.video), "🎬 Zoé la voit en face à face, avec son rush « parle debout »");
+  ok(!JSON.stringify(z3?.entrees, (k, v) => (k === "video" || k === "image" ? undefined : v)).includes(LEA.id), "🎬 jamais le compte de Léa (les adresses signées mises à part)");
+  const e4 = await appel(LEA, "scene", { action: "entrer", cle: ZOE.cle, geste: "fleur" });
+  ok(e4.scene?.entrees?.length === 1 && !e4.scene.entrees[0].rush && e4.scene.entrees[0].geste === "fleur" && !e4.scene.face, "🎬 elle revient à un geste : plus de rush, plus de face à face");
+}
+
 // ═══ 🔗 LA RÉPLIQUE EN CHAÎNE (FJ2) : un plan tourné, une phrase, 3 s de sa voix ; ses amis répondent ═══
 {
   const MP4 = Buffer.from("00000018667479706d703432", "hex");

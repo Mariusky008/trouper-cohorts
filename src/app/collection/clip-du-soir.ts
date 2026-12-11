@@ -6,8 +6,9 @@
  *
  * Le récit : le titre (« La journée de Léa »), sa figurine avec son humeur du matin, puis chaque ami qui est entré, à son
  * heure, avec son geste, et la fin « Ma journée sur ClikMe ». Personne n'est entré : pas de clip (la page ne le propose pas).
+ * 🎬 (lot FJ3) Un ami entré avec son rush arrive EN VRAI : sa figurine qui bouge, en face à face (écran partagé).
  */
-import { gesteDe, type SceneVue } from "@/lib/direct/scene-du-jour";
+import { entreeRushDe, gesteDe, type EntreeVue, type RushScene, type SceneVue } from "@/lib/direct/scene-du-jour";
 import { humeurDe } from "@/lib/direct/rituel";
 import { adresseMusique } from "./musique-scene";
 import type { Sentiment } from "@/lib/direct/ma-figurine";
@@ -24,6 +25,33 @@ const charger = (src: string) =>
     i.onerror = () => ok(null);
     i.src = src;
   });
+/** 🎬 (FJ3) Un rush, prêt à être filmé dans le canevas ; `null` s'il ne se charge pas (l'ami arrive alors avec sa figurine fixe). */
+const chargerRush = (r?: RushScene) =>
+  new Promise<HTMLVideoElement | null>((ok) => {
+    if (!r) return ok(null);
+    const v = document.createElement("video");
+    let fait = false;
+    const fini = (x: HTMLVideoElement | null) => {
+      if (fait) return;
+      fait = true;
+      window.clearTimeout(attente);
+      ok(x);
+    };
+    const attente = window.setTimeout(() => fini(null), 6000);
+    v.crossOrigin = "anonymous";
+    v.muted = true;
+    v.playsInline = true;
+    v.loop = true;
+    v.preload = "auto";
+    v.onloadeddata = () => {
+      if (r.debut) v.currentTime = r.debut;
+      fini(v);
+    };
+    v.onerror = () => fini(null);
+    v.src = r.video;
+    v.load();
+  });
+const signeDe = (e: EntreeVue) => (e.video ? "🎬" : e.rush ? (entreeRushDe(e.rush.cle)?.e ?? "") : (gesteDe(e.geste)?.e ?? ""));
 const heure = (iso: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
@@ -121,6 +149,8 @@ export async function fabriquerClip({ scene, police, ctx }: { scene: SceneVue; p
   const { largeur: W, hauteur: H, ms, ips, debit } = CLIP;
   const amis = scene.entrees.slice(0, CLIP.amisMax);
   const [hote, ...images] = await Promise.all([charger(scene.tete).then((i) => i ?? charger(scene.de.image)), ...amis.map((e) => charger(e.de.image))]);
+  const rushes = await Promise.all(amis.map((e) => chargerRush(e.rush)));
+  rushes.forEach((v) => void v?.play().catch(() => undefined));
   const toile = document.createElement("canvas");
   toile.width = W;
   toile.height = H;
@@ -145,6 +175,26 @@ export async function fabriquerClip({ scene, police, ctx }: { scene: SceneVue; p
     c.shadowBlur = 30;
     c.shadowOffsetY = 18;
     c.drawImage(img, -w / 2, -haut, w, haut);
+    c.restore();
+  };
+  // (🎬 FJ3 : le rush dans une carte arrondie, recadré pour la remplir)
+  const carte = (v: HTMLVideoElement, r: RushScene | undefined, x: number, y: number, w: number, h: number, k: number) => {
+    if (r?.fin !== undefined && v.currentTime >= r.fin) v.currentTime = r.debut ?? 0;
+    if (!v.videoWidth || !v.videoHeight) return;
+    c.save();
+    c.globalAlpha = k;
+    c.beginPath();
+    if (typeof c.roundRect === "function") c.roundRect(x, y, w, h, 28);
+    else c.rect(x, y, w, h);
+    c.shadowColor = "rgba(0,0,0,.55)";
+    c.shadowBlur = 30;
+    c.fillStyle = "#000";
+    c.fill();
+    c.clip();
+    const rv = v.videoWidth / v.videoHeight;
+    const rc = w / h;
+    const [sw, sh] = rv > rc ? [v.videoHeight * rc, v.videoHeight] : [v.videoWidth, v.videoWidth / rc];
+    c.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) * 0.3, sw, sh, x, y, w, h);
     c.restore();
   };
   const texte = (t: string, x: number, y: number, taille: number, couleur = "#FFF4E6", poids = 800) => {
@@ -190,17 +240,24 @@ export async function fabriquerClip({ scene, police, ctx }: { scene: SceneVue; p
       return;
     }
     // (chaque ami arrive à son tour, son geste vole jusqu'à elle)
+    const actuel = Math.min(amis.length - 1, Math.floor((s - T_HOTE) / parAmi));
     amis.forEach((e, i) => {
       const d = T_HOTE + i * parAmi;
       if (s < d) return;
       const t = s - d;
       const x = W * (0.66 + (i % 2) * 0.16 - Math.floor(i / 2) * 0.06);
       const arrive = rebond(t / 0.7);
-      fig(images[i], x + (1 - Math.min(1, t / 0.5)) * W * 0.6, H * 0.88 - Math.max(0, Math.sin(Math.min(1, t / 0.5) * Math.PI)) * 90, H * 0.38, arrive);
-      const g = e.video ? "🎬" : (gesteDe(e.geste)?.e ?? "");
+      const g = signeDe(e);
+      const v = rushes[i];
+      // (🎬 FJ3 : à son tour, l'ami entré avec son rush arrive en vrai, face à elle ; ensuite il reste en petit)
+      if (v && i === actuel && s < T_FIN) {
+        const glisse = ease(t / 0.5);
+        carte(v, e.rush, W * 0.5 + (1 - glisse) * W * 0.55, H * 0.24, W * 0.46, H * 0.56, Math.min(1, t / 0.3));
+        texte(`${e.de.prenom}`, W * 0.73 + (1 - glisse) * W * 0.55, H * 0.83, 40);
+      } else fig(images[i], x + (1 - Math.min(1, t / 0.5)) * W * 0.6, H * 0.88 - Math.max(0, Math.sin(Math.min(1, t / 0.5) * Math.PI)) * 90, H * 0.38, arrive);
       const vol = ease((t - 0.5) / 0.8);
-      if (t > 0.5) texte(g, x - vol * (x - cx) * 0.8, H * 0.5 - Math.sin(vol * Math.PI) * 140, 84);
-      if (i === Math.min(amis.length - 1, Math.floor((s - T_HOTE) / parAmi))) texte(`${heure(e.le)} · ${g} ${e.de.prenom}`, W / 2, H * 0.12, 44, "#FFB547");
+      if (t > 0.5 && !(v && i === actuel)) texte(g, x - vol * (x - cx) * 0.8, H * 0.5 - Math.sin(vol * Math.PI) * 140, 84);
+      if (i === actuel) texte(`${heure(e.le)} · ${g} ${e.de.prenom}`, W / 2, H * 0.12, 44, "#FFB547");
     });
     // (la fin : un flash, « Ma journée sur ClikMe »)
     if (s >= T_FIN) {
@@ -212,7 +269,7 @@ export async function fabriquerClip({ scene, police, ctx }: { scene: SceneVue; p
       c.globalAlpha = ease(f / 0.4);
       texte("Ma journée", W / 2, H * 0.44, 76);
       texte("sur ClikMe", W / 2, H * 0.51, 76, "#FF2E9A");
-      texte(amis.map((e) => (e.video ? "🎬" : (gesteDe(e.geste)?.e ?? ""))).join(" "), W / 2, H * 0.6, 56);
+      texte(amis.map(signeDe).join(" "), W / 2, H * 0.6, 56);
       c.globalAlpha = 1;
     }
   };
@@ -251,6 +308,12 @@ export async function fabriquerClip({ scene, police, ctx }: { scene: SceneVue; p
   }
   await Promise.race([fin, new Promise((ok) => window.setTimeout(ok, 3000))]);
   flux.getTracks().forEach((x) => x.stop());
+  rushes.forEach((v) => {
+    if (!v) return;
+    v.pause();
+    v.removeAttribute("src");
+    v.load();
+  });
   if (!morceaux.length) return null;
   const type = format.split(";")[0];
   const blob = new Blob(morceaux, { type });
