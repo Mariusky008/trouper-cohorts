@@ -1,0 +1,472 @@
+"use client";
+
+/**
+ * 🎬 « AVEC MES RUSHES » : le montage, sur le téléphone (voir `page.tsx`). Un canevas 720 × 1280 : le décor de l'univers
+ * choisi (le fond et le premier plan de la scène du jour, `plateauCalques`), et entre les deux sa figurine vivante (le rush
+ * du plan, détouré à chaque image, `detourage-vert.ts`), sa bulle par-dessus. « 🎙 Enregistrer avec ma voix » : le
+ * montage défile (trois secondes par plan) pendant qu'il parle ; le canevas filmé (`captureStream`), sa voix et la musique
+ * (qui baisse quand il parle) forment la vidéo. Puis il la revoit et la publie dans le fil des figurines.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { detourer } from "@/lib/direct/detourage-vert";
+import { DECORS_SCENE, type CleDecorScene } from "@/lib/direct/scene-du-jour";
+import { FIG_DANS_LE_RUSH, MONTAGE_RUSHES as M, PLANS_VIVANTS, nomDuPlan, type RushVivant } from "@/lib/direct/plans-vivants";
+import { PHRASES_VIDEOS_FIGURINES, VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
+import { plateauCalques } from "../scene-plateau";
+import { adresseMusique } from "../musique-scene";
+import { deposerAvecProgres, videoPourEnvoi } from "../videos";
+import { formatVideo } from "@/app/univers/salons/video-du-moment";
+
+const W = 720;
+const H = 1280;
+type Plan = { cle: string; dit: string };
+type Etat = "charge" | "vide" | "choisir" | "tourne" | "fait";
+type Pub = { quoi: "" | "prepare" | "envoi" | "controle" | "erreur"; part?: number; texte?: string };
+
+async function demanderFil<T>(corps: Record<string, unknown>): Promise<T & { error?: string }> {
+  try {
+    const r = await fetch("/api/direct/videos-figurines", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
+    return ((await r.json().catch(() => ({}))) ?? {}) as T & { error?: string };
+  } catch {
+    return { error: "Pas de réseau : réessaie dans un instant." } as T & { error?: string };
+  }
+}
+const svgEnImage = (svg: string) =>
+  new Promise<HTMLImageElement | null>((ok) => {
+    if (!svg) return ok(null);
+    const brut = svg.trim().startsWith("<svg") ? svg : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440" width="360" height="440">${svg}</svg>`;
+    const doc = brut.includes("xmlns=") ? brut : brut.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
+    const url = URL.createObjectURL(new Blob([doc], { type: "image/svg+xml" }));
+    const i = new Image();
+    i.onload = () => ok(i);
+    i.onerror = () => ok(null);
+    i.src = url;
+  });
+
+export function MontageRushes() {
+  const [etat, setEtat] = useState<Etat>("charge");
+  const [rushes, setRushes] = useState<RushVivant[]>([]);
+  const [decor, setDecor] = useState<CleDecorScene>("piece");
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [film, setFilm] = useState<{ url: string; blob: Blob; duree: number; type: string } | null>(null);
+  const [erreur, setErreur] = useState("");
+  const [pub, setPub] = useState<Pub>({ quoi: "" });
+  const toile = useRef<HTMLCanvasElement>(null);
+  const calques = useRef<{ fond: HTMLImageElement | null; devant: HTMLImageElement | null }>({ fond: null, devant: null });
+  const lecteurs = useRef(new Map<string, HTMLVideoElement>());
+  const plansRef = useRef<Plan[]>([]);
+  const rushesRef = useRef<RushVivant[]>([]);
+  /** (le tournage en cours : son début, et le plan montré) */
+  const tournage = useRef<{ debut: number } | null>(null);
+  const montre = useRef("");
+  const vert = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    plansRef.current = plans;
+  }, [plans]);
+  useEffect(() => {
+    rushesRef.current = rushes;
+  }, [rushes]);
+
+  // (ses rushes verts)
+  useEffect(() => {
+    let fini = false;
+    void fetch("/api/direct/mes-rushes")
+      .then((r) => r.json())
+      .then((j: { rushes?: (RushVivant & { vert?: boolean })[] }) => {
+        if (fini) return;
+        const l = (j.rushes ?? []).filter((r) => r.vert && PLANS_VIVANTS.some((p) => p.cle === r.cle));
+        setRushes(l);
+        if (!l.length) return setEtat("vide");
+        // (au départ : il arrive, il est choqué, il rit — ceux qui sont tournés)
+        const depart = ["marche", "choc", "rit"].filter((k) => l.some((r) => r.cle === k));
+        setPlans((depart.length ? depart : [l[0].cle]).map((cle) => ({ cle, dit: "" })));
+        setEtat("choisir");
+      })
+      .catch(() => !fini && setEtat("vide"));
+    const tous = lecteurs.current;
+    return () => {
+      fini = true;
+      for (const v of tous.values()) {
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+      }
+      tous.clear();
+    };
+  }, []);
+
+  // (le décor : le fond et le premier plan de l'univers, en images)
+  useEffect(() => {
+    let fini = false;
+    const c = plateauCalques({ humeur: "joie", decor, image: "", graine: `montage-${decor}`, calme: true, uid: "montage" });
+    void Promise.all([svgEnImage(c.fond), svgEnImage(c.devant)]).then(([fond, devant]) => {
+      if (!fini) calques.current = { fond, devant };
+    });
+    return () => {
+      fini = true;
+    };
+  }, [decor]);
+
+  const lecteur = useCallback((cle: string): HTMLVideoElement | null => {
+    const r = rushesRef.current.find((x) => x.cle === cle);
+    if (!r) return null;
+    let v = lecteurs.current.get(cle);
+    if (!v) {
+      v = document.createElement("video");
+      v.crossOrigin = "anonymous";
+      v.muted = true;
+      v.loop = true;
+      v.playsInline = true;
+      v.preload = "auto";
+      v.src = r.video;
+      lecteurs.current.set(cle, v);
+    }
+    return v;
+  }, []);
+
+  // (la boucle : le plan du moment, dessiné)
+  useEffect(() => {
+    const c = toile.current?.getContext("2d");
+    if (!c) return;
+    let r = 0;
+    const debut = performance.now();
+    const tour = (maintenant: number) => {
+      const l = plansRef.current;
+      const t = tournage.current ? maintenant - tournage.current.debut : maintenant - debut;
+      const i = l.length ? Math.floor(t / (M.parPlan * 1000)) % l.length : -1;
+      const p = i >= 0 ? l[i] : null;
+      // (le décor)
+      c.fillStyle = "#14121a";
+      c.fillRect(0, 0, W, H);
+      const { fond, devant } = calques.current;
+      const e = Math.max(W / 360, H / 440);
+      const [dw, dh] = [360 * e, 440 * e];
+      const [dx, dy] = [(W - dw) / 2, (H - dh) / 2];
+      if (fond) c.drawImage(fond, dx, dy, dw, dh);
+      // (sa figurine vivante)
+      if (p) {
+        const rv = rushesRef.current.find((x) => x.cle === p.cle);
+        const v = lecteur(p.cle);
+        if (rv && v) {
+          if (montre.current !== `${i}:${p.cle}`) {
+            for (const [k, autre] of lecteurs.current) if (k !== p.cle) autre.pause();
+            v.currentTime = rv.debut ?? 0;
+            montre.current = `${i}:${p.cle}`;
+          }
+          if (v.paused) void v.play().catch(() => undefined);
+          if (rv.fin !== undefined && v.currentTime >= rv.fin) v.currentTime = rv.debut ?? 0;
+          if (v.videoWidth && v.videoHeight) {
+            const toileVert = (vert.current ??= document.createElement("canvas"));
+            const tw = Math.min(v.videoWidth, 360);
+            const th = Math.round((tw * v.videoHeight) / v.videoWidth);
+            if (toileVert.width !== tw || toileVert.height !== th) Object.assign(toileVert, { width: tw, height: th });
+            const tc = toileVert.getContext("2d", { willReadFrequently: true });
+            if (tc) {
+              tc.clearRect(0, 0, tw, th);
+              tc.drawImage(v, 0, 0, tw, th);
+              const im = tc.getImageData(0, 0, tw, th);
+              detourer(im.data);
+              tc.putImageData(im, 0, 0);
+              const hf = H * 0.6;
+              const Hr = hf / FIG_DANS_LE_RUSH.haut;
+              const Wr = (Hr * tw) / th;
+              const bas = H * 0.9;
+              c.fillStyle = "rgba(0,0,0,.28)";
+              c.beginPath();
+              c.ellipse(W / 2, bas, hf * 0.17, hf * 0.025, 0, 0, Math.PI * 2);
+              c.fill();
+              c.drawImage(toileVert, (W - Wr) / 2, bas - Hr * FIG_DANS_LE_RUSH.pieds, Wr, Hr);
+            }
+          }
+        }
+      }
+      if (devant) c.drawImage(devant, dx, dy, dw, dh);
+      // (sa bulle)
+      if (p?.dit) {
+        c.save();
+        c.font = "800 40px system-ui, -apple-system, sans-serif";
+        const lw = Math.min(W * 0.86, c.measureText(p.dit).width + 60);
+        const bh = 78;
+        const bx = (W - lw) / 2;
+        const by = H * 0.12;
+        c.fillStyle = "#fff";
+        c.shadowColor = "rgba(0,0,0,.35)";
+        c.shadowBlur = 20;
+        c.beginPath();
+        c.roundRect?.(bx, by, lw, bh, bh / 2);
+        c.fill();
+        c.shadowBlur = 0;
+        c.fillStyle = "#1a1208";
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillText(p.dit, W / 2, by + bh / 2, lw - 40);
+        c.restore();
+      }
+      // (le numéro du plan, hors tournage)
+      if (!tournage.current && p) {
+        c.fillStyle = "rgba(0,0,0,.55)";
+        c.beginPath();
+        c.roundRect?.(24, H - 84, 300, 56, 18);
+        c.fill();
+        c.fillStyle = "#FFF4E6";
+        c.font = "800 28px system-ui, -apple-system, sans-serif";
+        c.textAlign = "left";
+        c.textBaseline = "middle";
+        c.fillText(`Plan ${i + 1} · ${nomDuPlan(p.cle)?.nom ?? ""}`, 44, H - 56, 270);
+      }
+      r = requestAnimationFrame(tour);
+    };
+    r = requestAnimationFrame(tour);
+    return () => cancelAnimationFrame(r);
+  }, [lecteur, etat]);
+
+  function toucherPlan(cle: string) {
+    setPlans((l) => {
+      const k = l.findIndex((x) => x.cle === cle);
+      if (k >= 0) return l.filter((_, i) => i !== k);
+      return l.length >= M.plansMax ? l : [...l, { cle, dit: "" }];
+    });
+  }
+
+  /** 🎙 Le tournage : le montage défile, sa voix (ou pas) et la musique dessous. */
+  async function tourner(avecVoix: boolean) {
+    const c = toile.current as (HTMLCanvasElement & { captureStream?: (ips?: number) => MediaStream }) | null;
+    if (!c?.captureStream || !plans.length) return;
+    setErreur("");
+    const format = formatVideo(true);
+    if (!format) return setErreur("Ce téléphone ne sait pas encore fabriquer la vidéo.");
+    let micro: MediaStream | null = null;
+    if (avecVoix) {
+      try {
+        micro = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      } catch {
+        return setErreur("Le micro est refusé : autorise-le, ou fais-la sans ta voix.");
+      }
+    }
+    const C = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const ctx = C ? new C() : null;
+    await ctx?.resume().catch(() => undefined);
+    const duree = Math.min(M.secondesMax, plans.length * M.parPlan);
+    const dest = ctx?.createMediaStreamDestination() ?? null;
+    let analyse: AnalyserNode | null = null;
+    let musique: GainNode | null = null;
+    if (ctx && dest) {
+      if (micro) {
+        const src = ctx.createMediaStreamSource(micro);
+        src.connect(dest);
+        analyse = ctx.createAnalyser();
+        analyse.fftSize = 512;
+        src.connect(analyse);
+      }
+      try {
+        const r = await fetch(adresseMusique("joie"));
+        const son = r.ok ? await ctx.decodeAudioData(await r.arrayBuffer()) : null;
+        if (son) {
+          const l = ctx.createBufferSource();
+          l.buffer = son;
+          l.loop = true;
+          musique = ctx.createGain();
+          musique.gain.value = micro ? 0.22 : 0.5;
+          l.connect(musique).connect(dest);
+          const t0 = ctx.currentTime;
+          musique.gain.setValueAtTime(musique.gain.value, t0 + duree - 0.8);
+          musique.gain.linearRampToValueAtTime(0, t0 + duree);
+          l.start(t0);
+          l.stop(t0 + duree + 0.1);
+        }
+      } catch {
+        /* (sans musique) */
+      }
+    }
+    const flux = new MediaStream([...c.captureStream(30).getVideoTracks(), ...(dest ? dest.stream.getAudioTracks() : [])]);
+    let enreg: MediaRecorder;
+    try {
+      enreg = new MediaRecorder(flux, { mimeType: format, videoBitsPerSecond: 3_000_000, audioBitsPerSecond: 96_000 });
+    } catch {
+      micro?.getTracks().forEach((t) => t.stop());
+      void ctx?.close();
+      return setErreur("Ce téléphone ne sait pas encore fabriquer la vidéo.");
+    }
+    const morceaux: Blob[] = [];
+    enreg.ondataavailable = (x) => x.data.size && morceaux.push(x.data);
+    const fin = new Promise<void>((ok) => {
+      enreg.onstop = () => ok();
+      enreg.onerror = () => ok();
+    });
+    setEtat("tourne");
+    montre.current = "";
+    tournage.current = { debut: performance.now() };
+    enreg.start(250);
+    // (la musique baisse quand il parle)
+    const buf = new Uint8Array(analyse?.fftSize ?? 0);
+    const veille = window.setInterval(() => {
+      if (!analyse || !musique || !ctx) return;
+      analyse.getByteTimeDomainData(buf);
+      let s = 0;
+      for (const x of buf) s += ((x - 128) / 128) ** 2;
+      const rms = Math.sqrt(s / Math.max(1, buf.length));
+      musique.gain.setTargetAtTime(rms > 0.04 ? 0.08 : 0.22, ctx.currentTime, 0.12);
+    }, 100);
+    await new Promise((ok) => window.setTimeout(ok, duree * 1000));
+    window.clearInterval(veille);
+    enreg.requestData?.();
+    if (enreg.state !== "inactive") enreg.stop();
+    await Promise.race([fin, new Promise((ok) => window.setTimeout(ok, 3000))]);
+    tournage.current = null;
+    flux.getTracks().forEach((t) => t.stop());
+    micro?.getTracks().forEach((t) => t.stop());
+    void ctx?.close().catch(() => undefined);
+    const type = format.split(";")[0];
+    const blob = new Blob(morceaux, { type });
+    if (blob.size < 10_000) {
+      setEtat("choisir");
+      return setErreur("La vidéo n’a pas pu se faire. Réessaie.");
+    }
+    setFilm({ url: URL.createObjectURL(blob), blob, duree, type });
+    setEtat("fait");
+  }
+
+  async function publier() {
+    if (!film) return;
+    setPub({ quoi: "prepare" });
+    const fichier = new File([film.blob], `ma-figurine.${film.type.includes("mp4") ? "mp4" : "webm"}`, { type: film.type });
+    const lue = await videoPourEnvoi(fichier, { duree: VIDEOS_FIGURINES.dureeMax, max: VIDEOS_FIGURINES.max });
+    if ("erreur" in lue) return setPub({ quoi: "erreur", texte: lue.erreur });
+    URL.revokeObjectURL(lue.apercu);
+    const duree = Number.isFinite(lue.duree) && lue.duree >= VIDEOS_FIGURINES.dureeMin ? lue.duree : film.duree;
+    if (duree < VIDEOS_FIGURINES.dureeMin) return setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.courte });
+    const d = await demanderFil<{ seau?: string; chemin?: string; jeton?: string; id?: string }>({ action: "depot", type: lue.type });
+    if (!d.jeton || !d.seau || !d.chemin || !d.id) return setPub({ quoi: "erreur", texte: d.error || PHRASES_VIDEOS_FIGURINES.partie });
+    const partie = await deposerAvecProgres(d.seau, d.chemin, d.jeton, lue.blob, (part) => setPub({ quoi: "envoi", part }));
+    if (!partie) return setPub({ quoi: "erreur", texte: PHRASES_VIDEOS_FIGURINES.partie });
+    setPub({ quoi: "controle" });
+    const r = await demanderFil<{ ok?: boolean }>({ action: "publier", id: d.id, type: lue.type, duree, images: lue.images, sujet: null, reponse: null });
+    if (!r.ok) return setPub({ quoi: "erreur", texte: r.error || PHRASES_VIDEOS_FIGURINES.partie });
+    window.location.href = "/collection#figurines";
+  }
+
+  function recommencer() {
+    if (film) URL.revokeObjectURL(film.url);
+    setFilm(null);
+    setPub({ quoi: "" });
+    setEtat("choisir");
+  }
+
+  const tournes = PLANS_VIVANTS.filter((p) => rushes.some((r) => r.cle === p.cle));
+  return (
+    <main className="mr">
+      <header className="mr-haut">
+        <a href="/collection#figurines" aria-label="Retour aux Figurines">
+          ‹
+        </a>
+        <b>🎬 Avec mes rushes</b>
+        <span />
+      </header>
+      {etat === "vide" ? (
+        <div className="mr-vide" data-montage-vide>
+          <p>Tes plans vivants ne sont pas encore tournés : ils arrivent après la création de ta figurine.</p>
+          <a href="/collection/creer-video">🎥 Filmer avec ma caméra</a>
+        </div>
+      ) : (
+        <>
+          <div className="mr-scene">
+            <canvas ref={toile} width={W} height={H} className={etat === "fait" ? "cache" : ""} />
+            {etat === "fait" && film && <video src={film.url} controls playsInline autoPlay data-montage-film />}
+            {etat === "charge" && <p className="mr-attente">Tes plans arrivent…</p>}
+            {etat === "tourne" && <p className="mr-rec">● Tu parles, ton montage défile</p>}
+          </div>
+          {etat === "choisir" && (
+            <div className="mr-reglages">
+              <div className="mr-decors" role="group" aria-label="Le décor">
+                {DECORS_SCENE.map((d) => (
+                  <button key={d.cle} type="button" aria-pressed={decor === d.cle} onClick={() => setDecor(d.cle)} data-montage-decor={d.cle}>
+                    {d.e} {d.nom}
+                  </button>
+                ))}
+              </div>
+              <p className="mr-titre">
+                Tes plans · touche-les dans l’ordre ({M.plansMax} au plus, {M.parPlan} s chacun)
+              </p>
+              <div className="mr-grille">
+                {tournes.map((p) => {
+                  const k = plans.findIndex((x) => x.cle === p.cle);
+                  return (
+                    <button key={p.cle} type="button" className={k >= 0 ? "pris" : ""} aria-pressed={k >= 0} onClick={() => toucherPlan(p.cle)} data-montage-plan={p.cle}>
+                      <i aria-hidden="true">{p.e}</i>
+                      {p.nom}
+                      {k >= 0 && <em>{k + 1}</em>}
+                    </button>
+                  );
+                })}
+              </div>
+              {plans.length > 0 && (
+                <div className="mr-ligne">
+                  {plans.map((x, i) => (
+                    <label key={x.cle}>
+                      <b>{i + 1}</b>
+                      <small>{nomDuPlan(x.cle)?.nom}</small>
+                      <input value={x.dit} maxLength={M.bulle} placeholder="💬 Ce que dit ta figurine" onChange={(e) => setPlans((l) => l.map((y, j) => (j === i ? { ...y, dit: e.target.value } : y)))} data-montage-bulle={i} />
+                    </label>
+                  ))}
+                </div>
+              )}
+              {erreur && <p className="mr-erreur">{erreur}</p>}
+              <button type="button" className="mr-principal" disabled={!plans.length} onClick={() => void tourner(true)} data-montage-voix>
+                🎙 Enregistrer avec ma voix ({Math.min(M.secondesMax, plans.length * M.parPlan)} s)
+              </button>
+              <button type="button" className="mr-second" disabled={!plans.length} onClick={() => void tourner(false)} data-montage-sans-voix>
+                Sans ma voix : les bulles et la musique
+              </button>
+            </div>
+          )}
+          {etat === "fait" && (
+            <div className="mr-reglages">
+              {pub.quoi === "erreur" && <p className="mr-erreur">{pub.texte}</p>}
+              <button type="button" className="mr-principal" disabled={pub.quoi !== "" && pub.quoi !== "erreur"} onClick={() => void publier()} data-montage-publier>
+                {pub.quoi === "envoi" ? `Envoi… ${Math.round((pub.part ?? 0) * 100)} %` : pub.quoi === "controle" || pub.quoi === "prepare" ? "Un instant…" : "Publier dans Figurines"}
+              </button>
+              <button type="button" className="mr-second" onClick={recommencer}>
+                ↺ Refaire
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      <style>{STYLES}</style>
+    </main>
+  );
+}
+
+const STYLES = `
+.mr{min-height:100dvh;background:#14121a;color:#FFF4E6;font-family:system-ui,-apple-system,sans-serif;padding:calc(10px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;max-width:520px;margin:0 auto}
+.mr-haut{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.mr-haut a{color:#FFF4E6;text-decoration:none;font-size:30px;width:30px}
+.mr-haut b{font-size:17px}
+.mr-haut span{width:30px}
+.mr-scene{position:relative;width:100%;max-height:56dvh;aspect-ratio:9/16;margin:0 auto;border-radius:18px;overflow:hidden;background:#000}
+.mr-scene canvas,.mr-scene video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.mr-scene canvas.cache{visibility:hidden}
+.mr-attente,.mr-rec{position:absolute;left:50%;top:12px;transform:translateX(-50%);margin:0;padding:5px 12px;border-radius:12px;background:rgba(0,0,0,.6);font-weight:800;font-size:13px;white-space:nowrap}
+.mr-rec{background:#d1332e}
+.mr-reglages{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.mr-decors{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.mr-decors button{flex:none;min-height:36px;padding:0 12px;border:0;border-radius:18px;background:rgba(255,255,255,.08);color:#FFF4E6;font:800 13px system-ui,sans-serif;cursor:pointer}
+.mr-decors button[aria-pressed="true"]{background:#FFB547;color:#2a0f22}
+.mr-titre{margin:4px 0 0;font-size:13px;font-weight:800;opacity:.7}
+.mr-grille{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mr-grille button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:#FFF4E6;font:800 11.5px system-ui,sans-serif;cursor:pointer}
+.mr-grille button i{font-style:normal;font-size:24px}
+.mr-grille button.pris{background:#3a1b2c;outline:2px solid #FF2E9A;outline-offset:-2px}
+.mr-grille em{position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:50%;background:#FF2E9A;color:#fff;font-style:normal;font-size:11px;line-height:18px}
+.mr-ligne{display:flex;flex-direction:column;gap:6px}
+.mr-ligne label{display:flex;align-items:center;gap:8px;padding:6px;border-radius:12px;background:rgba(255,255,255,.06)}
+.mr-ligne b{flex:none;width:22px;height:22px;border-radius:50%;background:#FF2E9A;display:grid;place-items:center;font-size:12px}
+.mr-ligne small{flex:none;width:84px;font-weight:800;font-size:12px}
+.mr-ligne input{flex:1;min-width:0;min-height:34px;border:0;border-radius:9px;background:rgba(0,0,0,.35);color:#FFF4E6;padding:0 8px;font:inherit;font-size:14px}
+.mr-principal{min-height:50px;border:0;border-radius:25px;background:#FF2E9A;color:#fff;font:900 16px system-ui,sans-serif;cursor:pointer}
+.mr-principal:disabled{opacity:.5}
+.mr-second{min-height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.08);color:#FFF4E6;font:800 14px system-ui,sans-serif;cursor:pointer}
+.mr-erreur{margin:0;color:#ff8a8a;font-weight:700;font-size:13.5px}
+.mr-vide{display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;margin-top:30vh}
+.mr-vide a{padding:12px 18px;border-radius:22px;background:#FF2E9A;color:#fff;font-weight:900;text-decoration:none}
+`;

@@ -30,6 +30,7 @@ import { PHRASES_SCENE, SCENE } from "@/lib/direct/scene-du-jour";
 import { RAYONS_GAGS, gagDe, gagsDuRayon, gesteEnTete, toucherGag, type GagJoue, type RayonGag } from "@/lib/direct/gags";
 import { nettoyerDetourage } from "./nettoyer-detourage";
 import { detourer } from "@/lib/direct/detourage-vert";
+import { FIG_DANS_LE_RUSH, PLANS_QUI_PARLENT, PLANS_VIVANTS, type RushVivant } from "@/lib/direct/plans-vivants";
 import { auraDesGags, avantTout, corpsDesGags, jouerSon, penseeSurLaFigurine, surLaFigurine, surTout, type Repere } from "./gags-toile";
 
 /** 🎭 (lot F1 du fil des figurines) le studio qui publie : le jour (pour la question du jour de chaque sujet). */
@@ -152,31 +153,13 @@ const FORMES_EXPRESSION: Record<ExpressionVisage, Record<string, number>> = {
   grimace: { eyeBlinkLeft: 1, eyeBlinkRight: 0, mouthStretchLeft: 0.8, mouthStretchRight: 0.8 },
 };
 
-/** 🤏 sa taille dans le lieu filmé : au départ, puis entre ces deux bornes (1 : la hauteur d'avant, en plan large) */
 /**
  * 🟩 (11 décembre 2026, maquette validée https://claude.ai/artifact/EMaNmnbLTJwE88HtguJvWF) SA FIGURINE VIVANTE DANS CE QU'IL
  * FILME : ses rushes tournés sur fond vert, détourés à chaque image, posés dans le lieu filmé à la place de la figurine
  * classique. Un toucher change de plan en plein tournage ; quand sa voix parle, elle passe sur un plan « qui parle »
- * (`PLANS_QUI_PARLENT`, décidé par le propriétaire), puis revient au plan choisi.
+ * (`PLANS_QUI_PARLENT`, décidé par le propriétaire), puis revient au plan choisi (`plans-vivants.ts`).
  */
-const PLANS_VIVANTS: { cle: string; e: string; nom: string }[] = [
-  { cle: "marche", e: "🚶", nom: "Arrive" },
-  { cle: "debout", e: "🗣️", nom: "Parle" },
-  { cle: "g34", e: "👈", nom: "De ¾" },
-  { cle: "d34", e: "👉", nom: "Accuse" },
-  { cle: "rit", e: "😂", nom: "Rit" },
-  { cle: "larmes", e: "🤣", nom: "Pleure de rire" },
-  { cle: "choc", e: "😱", nom: "Choqué" },
-  { cle: "hurle", e: "😫", nom: "Hurle" },
-  { cle: "malin", e: "😏", nom: "Fait le malin" },
-  { cle: "cache", e: "🙈", nom: "Se cache" },
-  { cle: "dos", e: "🔙", nom: "Part de dos" },
-  { cle: "part", e: "🚪", nom: "Se lève et part" },
-];
-const PLANS_QUI_PARLENT = ["debout", "g34", "d34"];
-/** (dans l'image d'un rush : la figurine fait 85 % de la hauteur, ses pieds à 93 %, comme dans la scène du jour) */
-const FIG_DANS_LE_RUSH = { haut: 0.85, pieds: 0.93 };
-type RushVivant = { cle: string; video: string; debut?: number; fin?: number };
+/** 🤏 sa taille dans le lieu filmé : au départ, puis entre ces deux bornes (1 : la hauteur d'avant, en plan large) */
 const REGLAGE_TAILLE_DEPART = 0.72;
 const REGLAGE_TAILLE_MIN = 0.25;
 const REGLAGE_TAILLE_MAX = 1.9;
@@ -910,7 +893,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             // (🟩 sa figurine vivante : le plan touché ; pendant qu'il parle, un plan « qui parle », puis le plan choisi)
             if (voix > 0.045) derniereVoix = maintenant;
             const parle = maintenant - derniereVoix < 600 && modeRef.current !== "pancarte";
-            const parleur = PLANS_QUI_PARLENT.includes(choisi) ? choisi : PLANS_QUI_PARLENT.find((k) => vivantsRef.current.some((x) => x.cle === k));
+            const parleur = (PLANS_QUI_PARLENT as readonly string[]).includes(choisi) ? choisi : PLANS_QUI_PARLENT.find((k) => vivantsRef.current.some((x) => x.cle === k));
             const cle = parle && parleur ? parleur : choisi;
             const r = reglage.current;
             const hf = H * 0.78 * r.s;
