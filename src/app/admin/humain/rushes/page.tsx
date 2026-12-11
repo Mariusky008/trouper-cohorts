@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isCurrentUserAdmin } from "@/lib/admin-guard";
 import { FabriqueRushes } from "./fabrique";
+import { SurMesureARelire } from "./sur-mesure";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -20,6 +21,7 @@ export default async function PageRushes() {
         ≈ 0,29 $) et ses 12 rushes muets (3 s en 360p, ≈ 0,92 $ les douze), deux à la fois, un raté est recommandé une minute plus tard (cinq fois au plus) ; un rush raté chez Google est refait chez Hailuo (fal.ai, ≈ 0,19 $, si FAL_KEY est posée). Tant que la page reste ouverte, elle avance seule toutes
         les 20 secondes. Rien n’est montré aux habitants.
       </p>
+      <SurMesureARelire />
       <FabriqueRushes />
     </main>
   );

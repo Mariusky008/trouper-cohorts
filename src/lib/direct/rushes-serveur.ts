@@ -74,7 +74,30 @@ export const CLES_RUSHES = [BONJOUR.cle, ...RUSHES.map((r) => r.cle)];
  * eux (`<h>/serie/<pack>-<rush>/`).
  */
 export const RUSHES_DES_PACKS: readonly Rush[] = PACKS.flatMap((p) => p.rushes.map((r) => ({ cle: r.cle, nom: r.nom, base: "debout" as BaseRush, consigne: r.consigne })));
-const estUnRush = (cle: string) => CLES_RUSHES.includes(cle) || RUSHES_DES_PACKS.some((r) => r.cle === cle);
+/**
+ * ✨ (lot B4 de la boutique) LE SUR MESURE : une demande payée, relue et acceptée par l'administrateur
+ * (`<h>/boutique/sm/<sm-xxxxxxxx>.json`, `statut: "accepte"`) devient une image de base (sa figurine debout habillée comme
+ * il l'a demandé, `<h>/serie/<sm-…>.png`), puis ses rushes debout avec elle (`<h>/serie/<sm-…>-<rush>/`).
+ */
+export const ID_SUR_MESURE = /^sm-[a-z0-9]{8}$/;
+export type DemandeSurMesure = { id: string; voeu: string; statut: "a-relire" | "accepte" | "refuse"; le: string; session?: string; paiement?: string; rembourse?: boolean };
+export const RUSHES_SUR_MESURE = RUSHES.filter((r) => r.base === "debout");
+const estUnRushSurMesure = (cle: string) => {
+  const m = /^(sm-[a-z0-9]{8})-(.+)$/.exec(cle);
+  return Boolean(m && RUSHES_SUR_MESURE.some((r) => r.cle === m[2]));
+};
+/** ✨ Ses demandes sur mesure (les plus récentes d'abord). */
+export async function sesDemandesSurMesure(supabase: Supabase, h: string): Promise<DemandeSurMesure[]> {
+  const d = depotDans(supabase, `${h}/boutique/sm`);
+  const noms = (await d.lister().catch(() => [] as string[])).filter((n) => ID_SUR_MESURE.test(n.replace(/\.json$/, "")));
+  const l = await Promise.all(noms.map(async (n) => json(await d.lire(n).catch(() => null)) as Partial<DemandeSurMesure>));
+  return l
+    .filter((x): x is DemandeSurMesure => ID_SUR_MESURE.test(s(x.id)) && ["a-relire", "accepte", "refuse"].includes(s(x.statut)))
+    .sort((a, b) => s(b.le).localeCompare(s(a.le)));
+}
+const CONSIGNE_SUR_MESURE = (voeu: string) =>
+  `Transform this exact figurine according to the customer's wish (written in French): « ${voeu} ». Change its outfit, accessories or look to match the wish. Keep the same face, hair, skin and proportions, standing on its small legs, full body visible from head to shoes, facing the camera, arms by its sides. NO furniture, no floor, no room. ${VERT_UNI} The figurine fills two thirds of the frame height, centered. Vertical 9:16 picture.`;
+const estUnRush = (cle: string) => CLES_RUSHES.includes(cle) || RUSHES_DES_PACKS.some((r) => r.cle === cle) || estUnRushSurMesure(cle);
 /** 🛍️ Ses packs achetés (les clés), lus dans son dossier de la boutique. */
 export async function packsPayes(supabase: Supabase, h: string): Promise<string[]> {
   const noms = await depotDans(supabase, `${h}/boutique`).lister().catch(() => [] as string[]);
@@ -277,7 +300,13 @@ export async function etatDesRushes(supabase: Supabase, h: string): Promise<Etat
   const [noms, assise] = await Promise.all([racine.lister().catch(() => [] as string[]), cheminFigurineAssise(supabase, h).catch(() => null)]);
   const bases: EtatRushes["bases"] = {};
   for (const b of ["salon", "assise", "debout"] as const) if (noms.includes(FICHIER_BASE[b])) bases[b] = await signer(supabase, `${dossier(h)}/${FICHIER_BASE[b]}`);
-  const tous = [{ cle: BONJOUR.cle, nom: BONJOUR.nom }, ...RUSHES, ...(await rushesDesPacksPayes(supabase, h))];
+  const sms = (await sesDemandesSurMesure(supabase, h).catch(() => [] as DemandeSurMesure[])).filter((x) => x.statut === "accepte");
+  const tous = [
+    { cle: BONJOUR.cle, nom: BONJOUR.nom },
+    ...RUSHES,
+    ...(await rushesDesPacksPayes(supabase, h)),
+    ...sms.flatMap((x) => RUSHES_SUR_MESURE.map((r) => ({ cle: `${x.id}-${r.cle}`, nom: `✨ ${r.nom}` }))),
+  ];
   const rushes = await Promise.all(
     tous.map(async ({ cle, nom }): Promise<EtatRush> => {
       const d = depotDans(supabase, `${dossier(h)}/${cle}`);
@@ -328,8 +357,22 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
   }
   const bases: Record<ImageDeBase, Buffer | null> = { salon: await racine.lire(FICHIER_BASE.salon), assise: await racine.lire(FICHIER_BASE.assise), debout: await racine.lire(FICHIER_BASE.debout) };
   if (!bases.salon || !bases.assise || !bases.debout) return { erreur: "Une image de base est illisible : refais-la." };
+  // 1 bis. ✨ (B4) l'image de base de chaque sur mesure accepté (une par passage)
+  const sms = (await sesDemandesSurMesure(supabase, h).catch(() => [] as DemandeSurMesure[])).filter((x) => x.statut === "accepte");
+  for (const x of sms) {
+    if (noms.includes(`${x.id}.png`)) continue;
+    const im = await imageDeBase(bases.debout, CONSIGNE_SUR_MESURE(x.voeu));
+    if ("erreur" in im) return { erreur: `Sur mesure : ${im.erreur}` };
+    await racine.ecrire(`${x.id}.png`, im, "image/png");
+    return { fait: `base-${x.id}` };
+  }
+  const imagesSurMesure = Object.fromEntries(await Promise.all(sms.map(async (x) => [x.id, await racine.lire(`${x.id}.png`).catch(() => null)] as const)));
   // 2. les vidéos : où en est chacune (le bonjour sur le salon, les douze rushes sur le vert)
-  const travaux = [{ ...BONJOUR, base: "salon" as ImageDeBase, bonjour: true }, ...[...RUSHES, ...(await rushesDesPacksPayes(supabase, h))].map((r) => ({ ...r, base: r.base as ImageDeBase, bonjour: false }))];
+  const travaux: { cle: string; nom: string; consigne: string; fort?: string; base: ImageDeBase; bonjour: boolean; sm?: string }[] = [
+    { ...BONJOUR, base: "salon", bonjour: true },
+    ...[...RUSHES, ...(await rushesDesPacksPayes(supabase, h))].map((r) => ({ ...r, base: r.base as ImageDeBase, bonjour: false })),
+    ...sms.filter((x) => imagesSurMesure[x.id]).flatMap((x) => RUSHES_SUR_MESURE.map((r) => ({ ...r, cle: `${x.id}-${r.cle}`, base: "debout" as ImageDeBase, bonjour: false, sm: x.id }))),
+  ];
   const remise = derniereRemiseGoogle();
   const vus = await Promise.all(
     travaux.map(async (t) => {
@@ -390,12 +433,12 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
   let commandees = 0;
   await Promise.all(
     aCommander.map(async (v) => {
-      const image = await sharp(bases[v.t.base]!).resize(720, 1280, { fit: "cover" }).png().toBuffer();
+      const image = await sharp((v.t.sm ? imagesSurMesure[v.t.sm] : null) ?? bases[v.t.base]!).resize(720, 1280, { fit: "cover" }).png().toBuffer();
       const vert = v.t.base !== "salon";
       const style = vert ? STYLE_VERT : STYLE;
       const fond = vert ? { fond: "vert" } : {};
       if (versSecours(v)) {
-        const fort = "fort" in v.t && v.t.fort ? ` ${v.t.fort}` : "";
+        const fort = v.t.fort ? ` ${v.t.fort}` : "";
         const f = await commanderChezFal(`${style}\nAction: ${v.t.consigne} ${FORT_SECOURS}${fort}`, image);
         if ("erreur" in f) return rater(v, f.erreur);
         commandees += 1;

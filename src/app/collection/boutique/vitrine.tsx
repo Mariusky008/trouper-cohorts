@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { PACKS_EN_VITRINE, PHRASES_BOUTIQUE as P, PRIX_PACK, PRIX_SUR_MESURE, SUR_MESURE, dropDeLaSemaine, packDe, prixEnEuros, type Pack } from "@/lib/direct/boutique";
+import { PACKS_EN_VITRINE, PHRASES_BOUTIQUE as P, PRIX_PACK, PRIX_SUR_MESURE, SUR_MESURE, VOEU_MAX, dropDeLaSemaine, packDe, prixEnEuros, type Pack } from "@/lib/direct/boutique";
 
 type Etat = { vente: boolean; achetes: string[]; sansFigurine?: boolean };
 const fondDe = (p: Pack) => `radial-gradient(circle at 50% 72%, ${p.couleurs[0]}, ${p.couleurs[1]} 75%)`;
@@ -27,10 +27,10 @@ async function appel(corps?: object): Promise<Record<string, unknown>> {
   }
 }
 
-export function Vitrine({ pack: packDuRetour = "", session = "" }: { pack?: string; session?: string }) {
+export function Vitrine({ pack: packDuRetour = "", session = "", surMesure: surMesureDuRetour = false }: { pack?: string; session?: string; surMesure?: boolean }) {
   const [etat, setEtat] = useState<Etat>({ vente: false, achetes: [] });
   const [fiche, setFiche] = useState<Pack | null>(() => packDe(packDuRetour));
-  const [surMesure, setSurMesure] = useState(false);
+  const [surMesure, setSurMesure] = useState(surMesureDuRetour);
   const [message, setMessage] = useState<{ texte: string; bon?: boolean } | null>(() => (packDe(packDuRetour) && session ? { texte: P.verifie } : null));
   const [envoi, setEnvoi] = useState(false);
   const drop = dropDeLaSemaine();
@@ -38,7 +38,7 @@ export function Vitrine({ pack: packDuRetour = "", session = "" }: { pack?: stri
   useEffect(() => {
     const pack = packDe(packDuRetour);
     void appel().then((e) => setEtat({ vente: Boolean(e.vente), achetes: Array.isArray(e.achetes) ? (e.achetes as string[]) : [], sansFigurine: Boolean(e.sansFigurine) }));
-    if (pack && session) {
+    if (pack && session && !surMesureDuRetour) {
       void appel({ action: "verifier", pack: pack.cle, session }).then((r) => {
         if (r.ok) {
           setEtat((e) => ({ ...e, achetes: Array.isArray(r.achetes) ? (r.achetes as string[]) : [...e.achetes, pack.cle] }));
@@ -47,7 +47,7 @@ export function Vitrine({ pack: packDuRetour = "", session = "" }: { pack?: stri
         window.history.replaceState(null, "", `/collection/boutique?pack=${pack.cle}`);
       });
     }
-  }, [packDuRetour, session]);
+  }, [packDuRetour, session, surMesureDuRetour]);
 
   const payer = useCallback(async (p: Pack) => {
     setEnvoi(true);
@@ -68,7 +68,7 @@ export function Vitrine({ pack: packDuRetour = "", session = "" }: { pack?: stri
   };
   const aToi = (p: Pack) => etat.achetes.includes(p.cle);
 
-  if (surMesure) return <SurMesure onRetour={() => setSurMesure(false)} />;
+  if (surMesure) return <SurMesure vente={etat.vente} session={surMesureDuRetour ? session : ""} onRetour={() => { setSurMesure(false); window.history.replaceState(null, "", "/collection/boutique"); }} />;
 
   if (fiche) {
     const deja = aToi(fiche);
@@ -223,8 +223,54 @@ function SesRushes({ pack }: { pack: Pack }) {
 }
 
 /** ✨ Le sur mesure : son vœu qui s'écrit, puis la transformation (la commande viendra avec le lot B4). */
-function SurMesure({ onRetour }: { onRetour: () => void }) {
+type SurMesureVu = { id: string; voeu: string; statut: "a-relire" | "accepte" | "refuse"; rembourse?: boolean; rushes?: RushVu[] };
+function SurMesure({ onRetour, vente, session }: { onRetour: () => void; vente: boolean; session: string }) {
   const voeu = "Ma figurine en Père Noël qui danse 🎅";
+  const [texte, setTexte] = useState("");
+  const [miens, setMiens] = useState<SurMesureVu[] | null>(null);
+  const [message, setMessage] = useState<{ texte: string; bon?: boolean } | null>(() => (session ? { texte: P.verifie } : null));
+  const [envoi, setEnvoi] = useState(false);
+  // (ses demandes ; au retour du paiement, d'abord la vérifier ; puis toutes les 15 s tant que quelque chose avance)
+  useEffect(() => {
+    let fini = false;
+    let t = 0;
+    const lire = async () => {
+      try {
+        const j = (await (await fetch("/api/direct/boutique?sm=1", { cache: "no-store" })).json()) as { surMesures?: SurMesureVu[] };
+        if (fini) return;
+        const l = Array.isArray(j.surMesures) ? j.surMesures : [];
+        setMiens(l);
+        if (l.some((x) => x.statut === "a-relire" || (x.statut === "accepte" && (x.rushes ?? []).some((r) => !r.video)))) t = window.setTimeout(lire, 15_000);
+      } catch {
+        if (!fini) t = window.setTimeout(lire, 15_000);
+      }
+    };
+    const debut = async () => {
+      if (session) {
+        const r = await appel({ action: "verifier-sur-mesure", session });
+        if (fini) return;
+        setMessage(r.ok ? { texte: P.surMesureMerci, bon: true } : { texte: r.pasPaye ? P.pasPaye : String(r.error ?? P.pasPaye) });
+        window.history.replaceState(null, "", "/collection/boutique?sur-mesure=1");
+      }
+      await lire();
+    };
+    void debut();
+    return () => {
+      fini = true;
+      window.clearTimeout(t);
+    };
+  }, [session]);
+  const commander = async () => {
+    setEnvoi(true);
+    setMessage({ texte: P.enRoute });
+    const r = await appel({ action: "sur-mesure", voeu: texte });
+    if (typeof r.url === "string" && /^https:\/\//.test(r.url)) {
+      window.location.href = r.url;
+      return;
+    }
+    setEnvoi(false);
+    setMessage({ texte: String(r.error ?? P.venteFermee) });
+  };
   const [n, setN] = useState(0);
   const [apres, setApres] = useState(false);
   const [flash, setFlash] = useState(0);
@@ -250,11 +296,6 @@ function SurMesure({ onRetour }: { onRetour: () => void }) {
         {voeu.slice(0, n)}
         <i />
       </p>
-      <ul className="bq-idees">
-        {SUR_MESURE.idees.map((i) => (
-          <li key={i}>{i}</li>
-        ))}
-      </ul>
       <div className="bq-morph">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={SUR_MESURE.apercuAvant} alt="" style={{ opacity: apres ? 0 : 1 }} />
@@ -263,10 +304,55 @@ function SurMesure({ onRetour }: { onRetour: () => void }) {
         </span>
         <i key={flash} className={flash ? "bq-flash go" : "bq-flash"} />
       </div>
-      <button type="button" className="bq-acheter or" onClick={() => { setApres(false); setFlash((f) => f + 1); window.setTimeout(() => setApres(true), 300); }}>
-        ✨ Transformer ma figurine
-      </button>
-      <p className="bq-deja">{P.surMesureBientot}</p>
+      <h2 className="bq-lab">
+        <b>{P.tonVoeu}</b>
+        <span>{prixEnEuros(PRIX_SUR_MESURE)}</span>
+      </h2>
+      <textarea className="bq-champ" value={texte} maxLength={VOEU_MAX} rows={3} placeholder={P.voeuIndice} onChange={(e) => setTexte(e.target.value)} data-voeu />
+      <div className="bq-idees">
+        {SUR_MESURE.idees.map((i) => (
+          <button key={i} type="button" onClick={() => setTexte(`Ma figurine en ${i.replace(/^\S+\s/, "")}`)}>
+            {i}
+          </button>
+        ))}
+      </div>
+      {message && (
+        <p className={`bq-message${message.bon ? " bon" : ""}`} role="status" data-message>
+          {message.texte}
+        </p>
+      )}
+      {vente ? (
+        <button type="button" className="bq-acheter or" disabled={envoi || texte.trim().length < 3} onClick={() => void commander()} data-commander>
+          {P.commander(prixEnEuros(PRIX_SUR_MESURE))}
+        </button>
+      ) : (
+        <p className="bq-deja">{P.venteFermee}</p>
+      )}
+      {miens && miens.length > 0 && (
+        <section data-mes-sur-mesure>
+          <h2 className="bq-lab">
+            <b>{P.tesDemandes}</b>
+          </h2>
+          {miens.map((x) => {
+            const faits = (x.rushes ?? []).filter((r) => r.video).length;
+            return (
+              <div key={x.id} className="bq-demande" data-demande={x.statut}>
+                <p>« {x.voeu} »</p>
+                <small>{x.statut === "a-relire" ? P.aRelire : x.statut === "refuse" ? P.refusee : faits === (x.rushes ?? []).length ? P.prets : `${P.caTourne} ${P.compte(faits, (x.rushes ?? []).length)}`}</small>
+                {x.statut === "accepte" && (
+                  <div className="bq-douze">
+                    {(x.rushes ?? []).map((r) => (
+                      <span key={r.cle} className={r.video ? "fait" : "attend"}>
+                        {r.video && <RushEnBoucle r={{ video: r.video, debut: r.debut, fin: r.fin, vert: r.vert }} fond={FOND_OR} className="bq-plein" />}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      )}
       <p className="bq-note">✓ Faite rien que pour toi, avec 12 rushes · ✓ Relue avant le tournage · ✓ Remboursée si on ne peut pas la faire</p>
       <style>{STYLES}</style>
     </main>
@@ -317,8 +403,12 @@ const STYLES = `
 .bq-douze small{position:absolute;left:3px;right:3px;bottom:3px;z-index:1;padding:2px 3px;border-radius:6px;background:#000b;font-size:9px;font-weight:700;line-height:1.2;text-align:center}
 .bq-voeu{margin:0;min-height:56px;padding:12px;border-radius:16px;border:2px solid #ffc93c;background:#ffffff10;font-size:15px}
 .bq-voeu i{display:inline-block;width:2px;height:1em;margin-left:1px;vertical-align:-2px;background:#ffc93c;animation:bq-clign .8s step-end infinite}
-.bq-idees{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.bq-idees li{font-size:12px;font-weight:700;border:1px solid #ffc93c88;color:#ffc93c;border-radius:20px;padding:4px 10px}
+.bq-idees{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.bq-champ{box-sizing:border-box;width:100%;padding:12px;border-radius:16px;border:2px solid #ffc93c;background:#ffffff10;color:#fff;font:16px/1.4 inherit;resize:none}
+.bq-idees button{all:unset;cursor:pointer;font-size:12px;font-weight:700;border:1px solid #ffc93c88;color:#ffc93c;border-radius:20px;padding:6px 10px}
+.bq-demande{margin-top:10px;padding:12px;border-radius:16px;background:#ffffff0d}
+.bq-demande p{margin:0 0 4px;font-weight:700}
+.bq-demande small{display:block;margin-bottom:8px;color:#ffc93c;font-weight:800}
 .bq-morph{position:relative;aspect-ratio:4/5;margin-top:12px;border-radius:24px;overflow:hidden;background:${FOND_OR}}
 .bq-morph img,.bq-morph>span{position:absolute;inset:6% 0 0 0;width:100%;height:94%;object-fit:contain;transition:opacity .6s}
 .bq-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}

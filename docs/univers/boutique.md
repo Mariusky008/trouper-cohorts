@@ -37,7 +37,8 @@ Le compte : sur 10 €, il reste ≈ 7 € (TVA 20 % 1,67 € ; Stripe ≈ 1,5 %
 | B2b | La cloche 🛎️ quand le pack est prêt, et la fabrique qui avance sans page ouverte (un réveil léger, à peser avec la limite de calcul de Vercel) | à faire |
 | B3 | Les rushes des packs tournés dans ＋ Créer (le montage « Avec mes rushes » et la caméra : `PLANS_DES_PACKS` après les douze, rendus par `/api/direct/mes-rushes`) ; la tuile « ＋ Plus de rushes » du montage vers la boutique (vente ouverte) | en cours |
 | B3b | Les rushes des packs dans la scène du jour et les passages ; « Ce rush vient du pack… » sous un passage | à faire |
-| B4 | Le sur mesure : la demande, la relecture dans l'admin, l'image de base habillée et ses 12 rushes, le remboursement | à faire |
+| B4 | Le sur mesure : son vœu (140 signes) payé 29 € par Stripe, noté `<h>/boutique/sm/<sm-…>.json` et indexé `_boutique/demandes/` ; relu dans Admin → 🎬 (« ✨ Sur mesure à relire » : Accepter, ou Refuser = remboursement Stripe) ; accepté, la fabrique fait son image de base habillée (`<h>/serie/<sm-…>.png`) puis ses 11 rushes debout avec elle ; « Tes demandes » dans la boutique | en cours |
+| B4b | Les rushes du sur mesure dans ＋ Créer | à faire |
 | B5 | « Sans filtre » (déclarer ses 18 ans, rushes cachés aux inconnus), le rush offert du mois, le drop de la semaine, les demandes d'expressions | à faire |
 
 ## 3. Pour ouvrir la vente
