@@ -33,6 +33,10 @@ import {
   type CleReactionRush,
   ENTREES_RUSH,
   rushesDeLHumeur,
+  ACTIONS_PASSAGE,
+  PASSAGES_A_L_OUVERTURE,
+  passageDe,
+  type ClePassage,
   type RushScene,
   entreeRushDe,
   type CleEntreeRush,
@@ -191,14 +195,111 @@ function BoutonVoix({ voix }: { voix: VoixScene }) {
  * à ≈ 93 %) placé pour que ses pieds tombent sur `bas` et qu'elle fasse `h` de haut, en unités du cadre 360 × 440.
  */
 const FIG_DANS_LE_RUSH = { haut: 0.85, pieds: 0.93 };
-function FigurineDansLeDecor({ r, boite }: { r: RushScene; boite: { x: number; bas: number; h: number; vol: boolean } }) {
+type BoiteFig = { x: number; bas: number; h: number; vol: boolean };
+const placeDe = (boite: BoiteFig): React.CSSProperties => {
   const H = boite.h / FIG_DANS_LE_RUSH.haut;
   const W = (H * 9) / 16;
   const top = boite.bas - H * FIG_DANS_LE_RUSH.pieds;
+  return { left: `${((boite.x - W / 2) / 360) * 100}%`, top: `${(top / 440) * 100}%`, width: `${(W / 360) * 100}%`, height: `${(H / 440) * 100}%` };
+};
+function FigurineDansLeDecor({ r, boite, miroir = false, className = "" }: { r: RushScene; boite: BoiteFig; miroir?: boolean; className?: string }) {
   return (
-    <div className={`scp-vivante${boite.vol ? " scp-m-flotte" : ""}`} style={{ left: `${((boite.x - W / 2) / 360) * 100}%`, top: `${(top / 440) * 100}%`, width: `${(W / 360) * 100}%`, height: `${(H / 440) * 100}%` }} data-figurine-vivante={r.cle}>
-      <RushEnBoucle r={r} fond="transparent" style={{ width: "100%", height: "100%" }} />
+    <div className={`scp-vivante${boite.vol ? " scp-m-flotte" : ""}${className ? ` ${className}` : ""}`} style={placeDe(boite)} data-figurine-vivante={r.cle}>
+      {/* (la clé : un autre rush se relance du début) */}
+      <RushEnBoucle key={r.video} r={r} fond="transparent" style={{ width: "100%", height: "100%", ...(miroir ? { transform: "scaleX(-1)" } : {}) }} />
     </div>
+  );
+}
+
+/**
+ * 🎬 (lot P3, la maquette https://claude.ai/artifact/3iVBYpcZAJj7ubr9WPaecY) LES PASSAGES, joués dans la scène : à
+ * l'ouverture, les derniers (`PASSAGES_A_L_OUVERTURE`) à la suite ; une tête touchée dans le public, le sien (avec sa voix).
+ * L'ami arrive de l'autre côté, joue son action et dit sa phrase ; la figurine de la scène répond (son rush de réponse),
+ * puis dit sa réponse, s'il en a écrit une. Sans rush vert : sa figurine en image.
+ */
+const TEMPS_PASSAGE = { dit: 450, repond: 3200, reponse: 3800, sort: 6400, suivant: 7000 };
+function usePassages(passages: EntreeVue[], demande?: { cle: string; n: number } | null) {
+  const [en, setEn] = useState<{ e: EntreeVue; phase: "entre" | "dit" | "repond" | "reponse" | "sort"; son: boolean } | null>(null);
+  const cles = passages.map((e) => `${e.de.cle}:${e.le}:${e.reponse ?? ""}`).join("|");
+  const liste = useRef(passages);
+  useEffect(() => {
+    liste.current = passages;
+  }, [passages]);
+  const jouer = useCallback((file: EntreeVue[], son: boolean) => {
+    const minuteurs: number[] = [];
+    let t = 0;
+    file.forEach((e) => {
+      const a = (ms: number, phase: "entre" | "dit" | "repond" | "reponse" | "sort") => minuteurs.push(window.setTimeout(() => setEn({ e, phase, son }), t + ms));
+      a(0, "entre");
+      a(TEMPS_PASSAGE.dit, "dit");
+      a(TEMPS_PASSAGE.repond, "repond");
+      if (e.reponse) a(TEMPS_PASSAGE.reponse, "reponse");
+      a(TEMPS_PASSAGE.sort, "sort");
+      t += TEMPS_PASSAGE.suivant;
+    });
+    minuteurs.push(window.setTimeout(() => setEn(null), t));
+    return () => minuteurs.forEach((m) => window.clearTimeout(m));
+  }, []);
+  // (à l'ouverture : les derniers, à la suite, muets)
+  useEffect(() => {
+    if (!liste.current.length) return;
+    return jouer(liste.current.slice(-PASSAGES_A_L_OUVERTURE), false);
+  }, [cles, jouer]);
+  // (une tête touchée : son passage, avec sa voix — un geste de sa part)
+  useEffect(() => {
+    if (!demande) return;
+    const e = liste.current.find((x) => x.de.cle === demande.cle);
+    if (!e) return;
+    return jouer([e], true);
+  }, [demande, jouer]);
+  // (sa vraie voix, au moment où il parle)
+  const voix = en?.phase === "dit" && en.son ? en.e.voix?.url : undefined;
+  useEffect(() => {
+    if (!voix) return;
+    const a = new Audio(voix);
+    void a.play().catch(() => undefined);
+    return () => a.pause();
+  }, [voix]);
+  return en;
+}
+
+function PassagesDansLaScene({ en, boite, avecLui }: { en: NonNullable<ReturnType<typeof usePassages>>; boite: BoiteFig; avecLui: boolean }) {
+  const a = passageDe(en.e.passage);
+  if (!a) return null;
+  // (l'ami arrive du côté libre ; il se tourne vers la figurine de la scène)
+  const cote = avecLui || boite.x <= 200 ? "droite" : "gauche";
+  const ami: BoiteFig = { x: cote === "droite" ? 280 : 80, bas: Math.min(438, boite.bas + (boite.vol ? 24 : 10)), h: boite.h * 0.92, vol: false };
+  const regard = a.cle === "accuse" ? "droite" : a.cle === "parle" ? "gauche" : null;
+  const miroir = regard !== null && regard === cote;
+  const dehors = en.phase === "sort";
+  return (
+    <>
+      <div className={`scp-passage${dehors ? " sort" : ""} ${cote}`} data-passage={en.e.de.cle} data-action={a.cle}>
+        {en.e.passageRush ? (
+          <FigurineDansLeDecor r={en.e.passageRush} boite={ami} miroir={miroir} />
+        ) : (
+          <div className="scp-vivante" style={placeDe(ami)}>
+            <Fig className="scp-passage-fig" src={en.e.de.image} secours={en.e.de.image} />
+          </div>
+        )}
+      </div>
+      {en.e.dit && en.phase !== "reponse" && !dehors && (
+        <p className={`scp-bulle-passage ${cote}${en.phase === "entre" ? "" : " vue"}`} data-passage-dit>
+          {en.e.dit}
+          {en.e.voix && <small>{en.son ? "🔊 sa voix" : "🎙️ touche sa tête pour l’entendre"}</small>}
+        </p>
+      )}
+      {(en.phase === "repond" || en.phase === "reponse") && (
+        <span className={`scp-pop ${cote === "droite" ? "gauche" : "droite"}`} aria-hidden="true">
+          {a.cle === "accuse" ? "😱" : a.cle === "malin" ? "😂" : a.cle === "hurle" ? "🙈" : "💬"}
+        </span>
+      )}
+      {en.phase === "reponse" && en.e.reponse && (
+        <p className={`scp-bulle-passage moi ${cote === "droite" ? "gauche" : "droite"} vue`} data-passage-reponse>
+          {en.e.reponse}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -222,6 +323,8 @@ export function ScenePlateau({
   ici,
   voix,
   vivant,
+  reponses,
+  demande,
   onToucher,
 }: {
   humeur: string;
@@ -246,6 +349,9 @@ export function ScenePlateau({
   voix?: VoixScene | null;
   /** 🟩 (P2) sa figurine vivante : son rush vert, détouré entre le décor et le premier plan (à la place de l'image) */
   vivant?: RushScene | null;
+  /** 🎬 (P3) ses rushes de réponse aux passages ; `demande` : rejouer le passage de cet ami (une tête touchée) */
+  reponses?: Record<string, RushScene>;
+  demande?: { cle: string; n: number } | null;
   onToucher?: () => void;
 }) {
   const base = useImageSure(image, secours);
@@ -255,7 +361,14 @@ export function ScenePlateau({
   const uid = useId();
   const calques = useMemo(() => plateauCalques({ humeur, decor, surprise, effet, image: src, graine, uid, ici }), [humeur, decor, surprise, effet, src, graine, uid, ici]);
   const vivante = vivant && !ici ? vivant : null;
-  const vues = entrees.slice(-4);
+  // (🎬 P3 : les passages ; les entrées d'un simple geste arrivent comme avant)
+  const passages = useMemo(() => (ici ? [] : entrees.filter((e) => e.passage)), [entrees, ici]);
+  const en = usePassages(passages, demande);
+  const reponseDeLui = en && (en.phase === "repond" || en.phase === "reponse") ? reponses?.[passageDe(en.e.passage)?.repond ?? ""] : undefined;
+  // (pendant un passage, sa figurine laisse la place : elle se décale vers la gauche)
+  const saBoite = en && vivante ? { ...calques.boite, x: Math.min(calques.boite.x, 118) } : calques.boite;
+  const sonRush = reponseDeLui ?? vivante;
+  const vues = entrees.filter((e) => !e.passage || ici).slice(-4);
   const fin = 0.9 + vues.length * 1.1;
   return (
     <div
@@ -276,7 +389,7 @@ export function ScenePlateau({
         // (🟩 P2 : le décor, sa figurine vivante détourée à sa place, puis le premier plan qui passe devant elle)
         <div className={`scp-cam ${cameraDe(humeur)}`} data-vivante>
           <div className="scp-calque" dangerouslySetInnerHTML={{ __html: calques.fond }} />
-          <FigurineDansLeDecor r={vivante} boite={calques.boite} />
+          {sonRush && <FigurineDansLeDecor r={sonRush} boite={saBoite} miroir={Boolean(reponseDeLui && reponseDeLui.cle === "debout" && saBoite.x > 200)} className="scp-lui" />}
           <div className="scp-calque" dangerouslySetInnerHTML={{ __html: calques.devant }} />
         </div>
       ) : (
@@ -295,6 +408,7 @@ export function ScenePlateau({
           </div>
         );
       })}
+      {en && <PassagesDansLaScene en={en} boite={calques.boite} avecLui={Boolean(vivante)} />}
       {vues.length > 0 && <span className="scd-joie" aria-hidden="true" />}
       {titre && <div className="scp-titre">{titre}</div>}
       {son && <BoutonMusique humeur={humeur} />}
@@ -317,7 +431,7 @@ export function ScenePlateau({
 }
 
 /** 🎬 La scène d'une carte (chez soi, chez ses amis, et sur la page du lien sans compte). */
-export function Scene({ v, tour, petite, onToucher }: { v: Pick<SceneVue, "humeur" | "tete" | "entrees" | "decor" | "surprise" | "effet" | "phrase" | "poses" | "ici" | "voix" | "vivant"> & { de: { image: string; cle?: string; prenom?: string } }; tour: number; petite?: boolean; onToucher?: () => void }) {
+export function Scene({ v, tour, petite, onToucher, demande }: { v: Pick<SceneVue, "humeur" | "tete" | "entrees" | "decor" | "surprise" | "effet" | "phrase" | "poses" | "ici" | "voix" | "vivant" | "reponses"> & { de: { image: string; cle?: string; prenom?: string } }; tour: number; petite?: boolean; onToucher?: () => void; /** 🎬 (P3) rejouer le passage de cet ami */ demande?: { cle: string; n: number } | null }) {
   return (
     <ScenePlateau
       humeur={v.humeur}
@@ -331,6 +445,8 @@ export function Scene({ v, tour, petite, onToucher }: { v: Pick<SceneVue, "humeu
       ici={v.ici}
       voix={v.voix}
       vivant={v.vivant}
+      reponses={v.reponses}
+      demande={demande}
       graine={`${v.de.cle ?? v.de.prenom ?? ""}|${v.humeur}|${v.decor ?? ""}|${v.surprise ?? 0}`}
       entrees={v.entrees}
       tour={tour}
@@ -591,19 +707,118 @@ function FaceAFace({ v }: { v: SceneVue }) {
   );
 }
 
+/** 🎬 (P3) Entrer en vrai : ce que fait sa figurine (quatre actions), ce qu'elle dit, et sa vraie voix s'il veut. */
+function EntrerEnVrai({ prenom, envoi, onEntrer }: { prenom: string; envoi: boolean; onEntrer: (x: { passage: ClePassage; dit: string; voix: { nom: string; duree: number } | null }) => void }) {
+  const [action, setAction] = useState<ClePassage | null>(null);
+  const [dit, setDit] = useState("");
+  const [voix, setVoix] = useState<{ vue: VoixScene; nom: { nom: string; duree: number } } | null>(null);
+  return (
+    <div className="scd-en-vrai" data-entrer-en-vrai>
+      <b>{PHRASES_SCENE.passageTitre(prenom)}</b>
+      <div className="scd-actions" role="radiogroup">
+        {ACTIONS_PASSAGE.map((a) => (
+          <button key={a.cle} type="button" role="radio" aria-checked={action === a.cle} className={action === a.cle ? "pris" : ""} onClick={() => setAction(a.cle)} data-passage-action={a.cle}>
+            <i aria-hidden="true">{a.e}</i>
+            <span>
+              {a.nom}
+              <small>
+                {prenom} : {a.reaction}
+              </small>
+            </span>
+          </button>
+        ))}
+      </div>
+      <label className="scd-dit">
+        <small>{PHRASES_SCENE.passageDit}</small>
+        <input value={dit} maxLength={MOT_SCENE_MAX} onChange={(e) => setDit(e.target.value)} placeholder={PHRASES_SCENE.passageDitAide} data-passage-dit-champ />
+      </label>
+      <p className="scd-voix-titre">{PHRASES_SCENE.passageVoix}</p>
+      <TaVoix voix={voix?.vue ?? null} onVoix={(vue, nom) => setVoix(vue && nom ? { vue, nom } : null)} />
+      <button type="button" className="scd-principal" disabled={!action || envoi} onClick={() => action && onEntrer({ passage: action, dit: dit.trim(), voix: voix?.nom ?? null })} data-passage-entrer>
+        {action ? PHRASES_SCENE.passageEntrer : PHRASES_SCENE.passageChoisis}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * 🎬 (P3) LE PUBLIC : une tête par passage, sous la scène ; un toucher rejoue son passage (avec sa voix). Dans sa scène à
+ * lui : « ↩ Répondre à … » (sa figurine le dit à la fin du passage).
+ */
+function PublicDesPassages({ v, onRevoir, onChange }: { v: SceneVue; onRevoir: (cle: string) => void; onChange: (v: SceneVue) => void }) {
+  const passages = v.entrees.filter((e) => e.passage);
+  const [choisi, setChoisi] = useState<string | null>(null);
+  const [texte, setTexte] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState("");
+  if (!passages.length || v.ici) return null;
+  const e = passages.find((x) => x.de.cle === choisi);
+  async function repondre() {
+    if (!e || envoi) return;
+    setEnvoi(true);
+    setErreur("");
+    const j = await poster<{ scene?: SceneVue }>({ action: "repondre", cle: e.de.cle, texte: texte.trim() });
+    setEnvoi(false);
+    if (!j.scene) return setErreur(j.error || "Ce n’est pas parti. Réessaie.");
+    onChange(j.scene);
+    setChoisi(null);
+    onRevoir(e.de.cle);
+  }
+  return (
+    <div className="scd-public" data-public>
+      <small>{v.moi ? PHRASES_SCENE.passagePublic : PHRASES_SCENE.passagePublicAmi}</small>
+      <div className="scd-tetes">
+        {passages.map((x) => (
+          <button
+            key={x.de.cle}
+            type="button"
+            className={choisi === x.de.cle ? "pris" : ""}
+            aria-label={`${x.moi ? "Ton passage" : `Le passage de ${x.de.prenom}`} : ${passageDe(x.passage)?.nom ?? ""}`}
+            onClick={() => {
+              onRevoir(x.de.cle);
+              if (v.moi) {
+                setChoisi(x.de.cle);
+                setTexte(x.reponse ?? "");
+              }
+            }}
+            data-tete-passage={x.de.cle}
+          >
+            <Fig className="scd-tete-img" src={x.de.image} secours={x.de.image} />
+            <i aria-hidden="true">{passageDe(x.passage)?.e}</i>
+          </button>
+        ))}
+      </div>
+      {v.moi && e && (
+        <div className="scd-repondre" data-repondre-passage>
+          <b>{PHRASES_SCENE.passageRepondre(e.de.prenom)}</b>
+          <small>{PHRASES_SCENE.passageReponseAide}</small>
+          <div>
+            <input value={texte} maxLength={MOT_SCENE_MAX} onChange={(x) => setTexte(x.target.value)} aria-label={PHRASES_SCENE.passageRepondre(e.de.prenom)} />
+            <button type="button" disabled={envoi || (!texte.trim() && !e.reponse)} onClick={() => void repondre()}>
+              {PHRASES_SCENE.passageReponseEnvoyer}
+            </button>
+          </div>
+          {erreur && <p className="scd-erreur">{erreur}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis = false, rushes, entreesRush }: { v: SceneVue; soir: boolean; onChange: (v: SceneVue) => void; onModifier?: (etape: "humeur" | "scene") => void; envoyee?: boolean; sansAmis?: boolean; /** 🎬 (FJ1) ses rushes de réaction tournés */ rushes?: CleReactionRush[]; /** 🎬 (FJ3) ses rushes pour entrer, tournés */ entreesRush?: CleEntreeRush[] }) {
   const [tour, setTour] = useState(0);
   const [changer, setChanger] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
   const [juste, setJuste] = useState(false);
+  const [demande, setDemande] = useState<{ cle: string; n: number } | null>(null);
   const dedans = v.entrees.some((e) => e.moi);
   const prenoms = v.entrees.map((e) => e.de.prenom);
-  async function entrer(g: CleGesteScene | null, rush?: CleEntreeRush) {
+  async function entrer(g: CleGesteScene | null, rush?: CleEntreeRush, passage?: { passage: ClePassage; dit: string; voix: { nom: string; duree: number } | null }) {
     if (envoi) return;
     setEnvoi(true);
     setErreur("");
-    const j = await poster<{ scene?: SceneVue }>({ action: "entrer", cle: v.de.cle, ...(g ? { geste: g } : {}), ...(rush ? { rush } : {}) });
+    const j = await poster<{ scene?: SceneVue }>({ action: "entrer", cle: v.de.cle, ...(g ? { geste: g } : {}), ...(rush ? { rush } : {}), ...(passage ? { passage: passage.passage, dit: passage.dit, ...(passage.voix ? { voix: passage.voix } : {}) } : {}) });
     setEnvoi(false);
     if (!j.scene) return setErreur(j.error || "Ce n’est pas parti. Réessaie.");
     setChanger(false);
@@ -651,7 +866,8 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
           {envieDe(v.envie)?.e} {envieDe(v.envie)?.nom}
         </p>
       )}
-      <Scene v={v} tour={tour} onToucher={() => setTour((t) => t + 1)} />
+      <Scene v={v} tour={tour} demande={demande} onToucher={() => setTour((t) => t + 1)} />
+      <PublicDesPassages v={v} onRevoir={(cle) => setDemande((d) => ({ cle, n: (d?.n ?? 0) + 1 }))} onChange={onChange} />
       <FaceAFace v={v} />
       <VideosDeLaScene v={v} />
       {!soir && <p className="scd-annonce">{v.moi ? (prenoms.length ? PHRASES_SCENE.annonceMoiAvec(prenoms) : PHRASES_SCENE.annonceMoi) : PHRASES_SCENE.annonceAmi}</p>}
@@ -683,7 +899,9 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
         <>
           {(!(juste || dedans) || changer) && (
             <div className="scd-gestes scd-gestes-fil">
-              <p>{PHRASES_SCENE.toucheFil}</p>
+              {/* 🎬 (P3) entrer en vrai : une action, sa phrase, sa voix */}
+              <EntrerEnVrai prenom={v.de.prenom} envoi={envoi} onEntrer={(x) => void entrer(null, undefined, x)} />
+              <p>{PHRASES_SCENE.passageSimpleGeste}</p>
               <div>
                 {GESTES_SCENE.map((g) => (
                   <button key={g.cle} type="button" disabled={envoi} onClick={() => void entrer(g.cle)}>
@@ -1602,6 +1820,45 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
 }
 
 export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
+.scp-passage{position:absolute;inset:0;pointer-events:none;animation:scp-arrive-d .5s cubic-bezier(.2,.9,.2,1) both}
+.scp-passage.gauche{animation-name:scp-arrive-g}
+.scp-passage.sort{opacity:0;transition:opacity .5s}
+@keyframes scp-arrive-d{from{transform:translateX(60%);opacity:0}to{transform:none;opacity:1}}
+@keyframes scp-arrive-g{from{transform:translateX(-60%);opacity:0}to{transform:none;opacity:1}}
+.scp-passage-fig{width:100%;height:100%;object-fit:contain;object-position:50% 90%}
+.scp-lui{transition:left .5s ease}
+.scp-bulle-passage{position:absolute;z-index:6;top:20%;max-width:58%;margin:0;padding:8px 11px;border-radius:16px;background:#fff;color:#1a0b14;font-weight:800;font-size:14px;line-height:1.25;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;transform:scale(.6);transition:.25s;pointer-events:none}
+.scp-bulle-passage.droite{right:3%;transform-origin:80% 100%}
+.scp-bulle-passage.gauche{left:4%;transform-origin:20% 100%}
+.scp-bulle-passage.moi{top:12%;background:#FFF4E6}
+.scp-bulle-passage.vue{opacity:1;transform:none}
+.scp-bulle-passage small{display:block;margin-top:3px;font-size:11.5px;font-weight:600;color:#a0447a}
+.scp-pop{position:absolute;z-index:6;top:24%;font-size:32px;animation:scp-pop .3s cubic-bezier(.2,1.4,.4,1) both;pointer-events:none}
+.scp-pop.gauche{left:5%}.scp-pop.droite{right:6%}
+@keyframes scp-pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+.scd-public{margin:10px 2px 4px}
+.scd-public>small{display:block;font-size:12.5px;opacity:.75;margin-bottom:6px}
+.scd-tetes{display:flex;flex-wrap:wrap;gap:6px}
+.scd-tetes button{position:relative;width:44px;height:44px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.18);background:#2a1626;cursor:pointer}
+.scd-tetes button.pris{border-color:#FF2E9A}
+.scd-tete-img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 12%}
+.scd-tetes button i{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:15px}
+.scd-repondre{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding:10px;border-radius:14px;background:rgba(255,255,255,.06)}
+.scd-repondre small{opacity:.75;font-size:12.5px}
+.scd-repondre div{display:flex;gap:6px}
+.scd-repondre input,.scd-dit input{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#1a0c17;color:#fff;font:inherit;font-size:16px}
+.scd-repondre button{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#FF2E9A;color:#fff;font:inherit;font-weight:800}
+.scd-repondre button:disabled{opacity:.5}
+.scd-en-vrai{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;padding:12px;border-radius:18px;background:rgba(255,46,154,.08);border:1px solid rgba(255,46,154,.35)}
+.scd-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.scd-actions button{display:flex;gap:8px;align-items:center;min-height:48px;padding:6px 10px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-weight:800;font-size:14px;text-align:left;cursor:pointer}
+.scd-actions button.pris{background:#FF2E9A;color:#fff}
+.scd-actions i{font-style:normal;font-size:20px}
+.scd-actions small{display:block;font-weight:500;font-size:12px;opacity:.8}
+.scd-dit{display:flex;flex-direction:column;gap:4px}
+.scd-dit small,.scd-voix-titre{font-size:12.5px;opacity:.8;margin:0}
+.scd-principal{min-height:48px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-weight:900;font-size:15px;cursor:pointer}
+.scd-principal:disabled{opacity:.55}
 .scp-calque{position:absolute;inset:0}
 .scp-calque>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .scp-vivante{position:absolute;transform-origin:50% 100%}

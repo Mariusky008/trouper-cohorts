@@ -67,6 +67,25 @@ export const RUSHES_DE_L_HUMEUR: Record<string, readonly string[]> = {
   colere: ["d34", "hurle"],
 };
 export const rushesDeLHumeur = (humeur: string): readonly string[] => RUSHES_DE_L_HUMEUR[humeur] ?? RUSHES_DE_L_HUMEUR.joie;
+/**
+ * 🎬 (lot P3, 11 décembre 2026, la maquette https://claude.ai/artifact/3iVBYpcZAJj7ubr9WPaecY) LES PASSAGES : un ami qui
+ * entre fait une ACTION (sa figurine joue le rush `ami`, retourné en miroir s'il le faut pour qu'elle se tourne vers la
+ * gauche, là où se tient celle de la scène) et dit sa phrase ; la figurine de la scène RÉPOND avec le rush `repond`.
+ * `geste` : le geste rangé avec (pour les écrans qui ne jouent pas les passages).
+ */
+export const ACTIONS_PASSAGE = [
+  { cle: "accuse", e: "👉", nom: "L’accuser", ami: "d34", miroir: true, repond: "choc", toi: "choqué", reaction: "le choc", geste: "surprise" },
+  { cle: "malin", e: "😏", nom: "Faire le malin", ami: "malin", miroir: false, repond: "rit", toi: "tu ris", reaction: "fou rire", geste: "check" },
+  { cle: "hurle", e: "😱", nom: "Hurler", ami: "hurle", miroir: false, repond: "cache", toi: "tu te caches", reaction: "se cache", geste: "surprise" },
+  { cle: "parle", e: "💬", nom: "Lui parler", ami: "g34", miroir: false, repond: "debout", toi: "tu réponds", reaction: "répond", geste: "coucou" },
+] as const;
+export type ClePassage = (typeof ACTIONS_PASSAGE)[number]["cle"];
+export const passageValide = (x: unknown): ClePassage | null => (ACTIONS_PASSAGE.some((a) => a.cle === x) ? (x as ClePassage) : null);
+export const passageDe = (cle: string | undefined | null) => ACTIONS_PASSAGE.find((a) => a.cle === cle) ?? null;
+/** Les rushes de réponse de la figurine de la scène (ceux que lisent les passages). */
+export const RUSHES_DE_REPONSE = [...new Set(ACTIONS_PASSAGE.map((a) => a.repond))];
+/** À l'ouverture de la scène, les derniers passages qui se jouent à la suite (les autres attendent en public). */
+export const PASSAGES_A_L_OUVERTURE = 3;
 /** Un rush à l'écran : la vidéo signée, et le morceau à garder (les rushes de secours Hailuo sont coupés). */
 export type RushScene = { cle: string; video: string; debut?: number; fin?: number; /** 🟩 tourné sur fond vert (détouré à l'écran) */ vert?: true };
 
@@ -232,7 +251,23 @@ export type QuiScene = { cle: string; prenom: string; image: string };
 /** `invite` : entré par le lien WhatsApp, sans compte (avec la figurine de départ). */
 /** 🎥 (lot SC5b) une vidéo filmée dans le studio ＋ Créer pour la scène (elle reste dans la scène, jamais dans le fil). */
 export type VideoScene = { url: string; vignette: string; duree: number };
-export type EntreeVue = { de: QuiScene; geste: CleGesteScene; le: string; moi?: true; invite?: true; video?: VideoScene; /** 🎬 (FJ3) entré avec son rush */ rush?: RushScene };
+export type EntreeVue = {
+  de: QuiScene;
+  geste: CleGesteScene;
+  le: string;
+  moi?: true;
+  invite?: true;
+  video?: VideoScene;
+  /** 🎬 (FJ3) entré avec son rush */
+  rush?: RushScene;
+  /** 🎬 (P3) son passage : l'action, ce que dit sa figurine, sa vraie voix, et son rush vert pour l'action (détouré) */
+  passage?: ClePassage;
+  dit?: string;
+  voix?: VoixScene;
+  passageRush?: RushScene;
+  /** ↩ (P3) la réponse de celui dont c'est la scène */
+  reponse?: string;
+};
 export type SceneVue = {
   de: QuiScene;
   humeur: string;
@@ -261,6 +296,8 @@ export type SceneVue = {
   reactions?: ReactionRushVue[];
   /** 🟩 (P2) sa figurine vivante : son rush d'humeur, sur fond vert (détouré dans le décor) */
   vivant?: RushScene;
+  /** 🎬 (P3) ses rushes verts de réponse aux passages (choqué, rit, se cache, parle debout), par clé */
+  reponses?: Record<string, RushScene>;
   /** 🎬 (FJ3) le face à face : son rush à lui (« parle debout », ou « parle vers la droite »), quand un ami est entré avec le sien */
   face?: RushScene;
   /** 🌍 (lot FA3) partagée avec tout le monde ; `inconnu` : celle d'un inconnu (on n'y entre pas, on y écrit) */
@@ -317,6 +354,19 @@ export const apresLeClip = (maintenant = new Date(), heure: number = SCENE.heure
 
 /** Les mots de la scène (jamais « exemple », jamais un chiffre inventé). */
 export const PHRASES_SCENE = {
+  // 🎬 (P3) les passages
+  passageTitre: (prenom: string) => `🎬 Entre en vrai dans la scène de ${prenom}`,
+  passageDit: "Ce que dit ta figurine",
+  passageDitAide: "Une phrase (80 signes) : elle la dit dans une bulle.",
+  passageVoix: "🎙️ Et avec ta vraie voix (5 s), si tu veux",
+  passageEntrer: "Entrer dans sa scène",
+  passageChoisis: "Choisis ce que fait ta figurine.",
+  passagePublic: "Ils sont passés dans ta scène · touche une tête pour revoir son passage",
+  passagePublicAmi: "Ils sont passés dans sa scène · touche une tête pour revoir son passage",
+  passageRepondre: (prenom: string) => `↩ Répondre à ${prenom}`,
+  passageReponseAide: "Ta figurine le lui dit, à la fin de son passage.",
+  passageReponseEnvoyer: "Envoyer",
+  passageSimpleGeste: "Ou d’un simple geste :",
   onglet: "Figurines",
   maScene: "Ta scène du jour",
   annonceMoi: "🎬 Ce soir à 21 h, ta journée devient un clip",
