@@ -3,8 +3,12 @@
  * tournés sur fond vert, tels que ＋ Créer les propose (la caméra du studio, le montage « Avec mes rushes »). Quand sa voix
  * parle, la figurine passe sur un plan « qui parle » (`PLANS_QUI_PARLENT`, décidé par le propriétaire), puis revient.
  * FICHIER PARTAGÉ (navigateur et serveur).
+ * 🛍️ (lot B3 de la boutique, `docs/univers/boutique.md`) Après les douze, les rushes des packs achetés et tournés
+ * (`PLANS_DES_PACKS`) : ＋ Créer ne montre que ceux que `/api/direct/mes-rushes` rend.
  */
-export const PLANS_VIVANTS: readonly { cle: string; e: string; nom: string }[] = [
+import { PACKS } from "./boutique";
+
+const PLANS_DE_BASE: readonly { cle: string; e: string; nom: string }[] = [
   { cle: "marche", e: "🚶", nom: "Arrive" },
   { cle: "debout", e: "🗣️", nom: "Parle" },
   { cle: "g34", e: "👈", nom: "De ¾" },
@@ -18,6 +22,9 @@ export const PLANS_VIVANTS: readonly { cle: string; e: string; nom: string }[] =
   { cle: "dos", e: "🔙", nom: "Part de dos" },
   { cle: "part", e: "🚪", nom: "Se lève et part" },
 ];
+const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+export const PLANS_DES_PACKS: readonly { cle: string; e: string; nom: string; pack: string }[] = PACKS.flatMap((p) => p.rushes.map((r) => ({ cle: r.cle, e: r.e, nom: majuscule(r.nom), pack: p.cle })));
+export const PLANS_VIVANTS: readonly { cle: string; e: string; nom: string }[] = [...PLANS_DE_BASE, ...PLANS_DES_PACKS];
 export const PLANS_QUI_PARLENT = ["debout", "g34", "d34"] as const;
 /** (dans l'image d'un rush : la figurine fait 85 % de la hauteur, ses pieds à 93 %, comme dans la scène du jour) */
 export const FIG_DANS_LE_RUSH = { haut: 0.85, pieds: 0.93 } as const;
