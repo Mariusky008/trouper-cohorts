@@ -19,6 +19,8 @@ import { BASE, D, F, lancer } from "./commun.mjs";
 import { lancerSecondeApp } from "../seconde-app.mjs";
 
 const STOCK = F.replace("/rest/v1", "/storage/v1/object");
+// (🌙 après 21 h, heure de Paris, la scène du jour est fermée : on ne la fait plus ; ESSAI_SOIR=1 pour l'essayer à toute heure)
+const SOIR = process.env.ESSAI_SOIR === "1" || Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).format(new Date())) >= 21;
 const semer = (t, l) => fetch(`${F}/${t}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(l) });
 const deposer = (chemin, corps, type) => fetch(`${STOCK}/figurines-clients/${chemin}`, { method: "POST", headers: { "content-type": type }, body: corps });
 const json = (chemin, x) => deposer(chemin, JSON.stringify(x), "application/json");
@@ -309,12 +311,16 @@ ok(await attendre(z, async () => (await humeurZ.count()) === 1 && /Comment tu te
 // Figurines — plus l'ancienne feuille et ses mots écrits au nom des proches)
 await humeurZ.locator('button:has-text("Joie")').click();
 // (🎬 la mise en scène, maquette validée le 10 décembre 2026 : la scène prend vie, rien ne part avant « Partager »)
-ok(await attendre(z, async () => (await humeurZ.count()) === 0 && new URL(z.url()).hash === "#figurines" && (await z.locator("#o-figurines [data-scene-prend-vie]").count()) === 1, 15000), "… « Joie » : un toucher, et sa scène du jour prend vie dans l'onglet Figurines");
-await z.locator("#o-figurines [data-c-est-ma-scene]").click();
-await z.locator("#o-figurines [data-partage-scene] [data-partager-scene]").click({ timeout: 10000 });
-ok(await attendre(z, async () => (await z.locator("#o-figurines .scd-carte.moi [data-envoyee]").count()) === 1, 15000), "… « C'est ma scène », « Partager » : elle part et se joue dans l'onglet Figurines");
-const apresJoie = await z.locator("#o-figurines").innerText().catch(() => "");
-ok(!apresJoie.includes("t’écrivent un mot") && apresJoie.includes("Ta scène est prête"), "sans un seul proche : « Ta scène est prête », jamais « les figurines de tes proches t'écrivent un mot… »");
+if (SOIR) {
+  ok(await attendre(z, async () => (await humeurZ.count()) === 0 && new URL(z.url()).hash === "#figurines" && (await z.locator("#o-figurines .scd-soir").count()) === 1, 15000), "… « Joie », le soir : l'onglet Figurines dit que la journée est finie (la scène se fera demain)");
+} else {
+  ok(await attendre(z, async () => (await humeurZ.count()) === 0 && new URL(z.url()).hash === "#figurines" && (await z.locator("#o-figurines [data-scene-prend-vie]").count()) === 1, 15000), "… « Joie » : un toucher, et sa scène du jour prend vie dans l'onglet Figurines");
+  await z.locator("#o-figurines [data-c-est-ma-scene]").click();
+  await z.locator("#o-figurines [data-partage-scene] [data-partager-scene]").click({ timeout: 10000 });
+  ok(await attendre(z, async () => (await z.locator("#o-figurines .scd-carte.moi [data-envoyee]").count()) === 1, 15000), "… « C'est ma scène », « Partager » : elle part et se joue dans l'onglet Figurines");
+  const apresJoie = await z.locator("#o-figurines").innerText().catch(() => "");
+  ok(!apresJoie.includes("t’écrivent un mot") && apresJoie.includes("Ta scène est prête"), "sans un seul proche : « Ta scène est prête », jamais « les figurines de tes proches t'écrivent un mot… »");
+}
 await z.locator(".mc-nav button", { hasText: "Ma maison" }).click();
 ok(await attendre(z, async () => (await z.locator("#o-maison .mmc-gros-bouton").count()) === 3 && /Ma maison/.test(await z.locator("#o-maison .mmc-entete").innerText())), "installée : dans l'onglet, « Ma maison », la pièce en carte, les trois grands boutons (📍 Autour en pause depuis le 6 décembre)");
 const cadreZ = await z.locator("#o-maison .mmc-cadre").boundingBox();
