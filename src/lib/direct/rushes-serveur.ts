@@ -90,6 +90,22 @@ const EN_MEME_TEMPS = 2;
 /** (un échec : on attend une minute avant de recommander ; cinq de suite : on s'arrête, jusqu'à « Refaire ») */
 const ECHECS_MAX = 5;
 const ATTENTE_APRES_ECHEC = 60_000;
+/**
+ * ⏳ (11 décembre 2026) La limite du jour de Google (Niveau 1 : ≈ 50 vidéos) se remet à zéro à minuit, heure du
+ * Pacifique (9 h à Paris). Quand Google l'annonce (429, RESOURCE_EXHAUSTED, quota), on le note dans
+ * `_fabrique/google-epuise.json` : jusqu'à la remise à zéro, les rushes partent tout de suite chez Hailuo et Google
+ * n'est plus sollicité (le bonjour attend). Et un rush arrêté après cinq ratés repart tout seul après la remise à zéro.
+ */
+const QUOTA_GOOGLE = /\b429\b|RESOURCE_EXHAUSTED|quota/i;
+const FABRIQUE = "_fabrique";
+export function derniereRemiseGoogle(maintenant = Date.now()): number {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      .formatToParts(new Date(maintenant))
+      .map((x) => [x.type, x.value]),
+  );
+  return maintenant - ((Number(p.hour) * 60 + Number(p.minute)) * 60 + Number(p.second)) * 1000 - (maintenant % 1000);
+}
 // ─── 🛟 LE SECOURS : HAILUO 2.3 FAST (MiniMax, par fal.ai) ─────────────────────────────────────────
 /**
  * Choisi par le propriétaire le 10 décembre 2026 après l'essai à l'aveugle (Google d'abord, Hailuo en secours ; Seedance
@@ -260,7 +276,7 @@ export async function etatDesRushes(supabase: Supabase, h: string): Promise<Etat
         cle,
         nom,
         ...(s(c.id) ? { enCours: { depuis: s(c.le), ...(typeof c.progres === "number" ? { progres: c.progres } : {}) }, ...(c.moteur === "fal" ? { secours: true } : {}) } : {}),
-        ...(s(rate.pourquoi) ? { erreur: s(rate.pourquoi), arrete: Number(rate.n) >= ECHECS_MAX } : {}),
+        ...(s(rate.pourquoi) ? { erreur: s(rate.pourquoi), arrete: Number(rate.n) >= ECHECS_MAX && (Date.parse(s(rate.le)) || 0) >= derniereRemiseGoogle() } : {}),
       };
     }),
   );
@@ -297,19 +313,31 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
   if (!bases.salon || !bases.assise || !bases.debout) return { erreur: "Une image de base est illisible : refais-la." };
   // 2. les vidéos : où en est chacune (le bonjour sur le salon, les douze rushes sur le vert)
   const travaux = [{ ...BONJOUR, base: "salon" as ImageDeBase, bonjour: true }, ...RUSHES.map((r) => ({ ...r, base: r.base as ImageDeBase, bonjour: false }))];
+  const remise = derniereRemiseGoogle();
   const vus = await Promise.all(
     travaux.map(async (t) => {
       const d = depotDans(supabase, `${dossier(h)}/${t.cle}`);
       const l = await d.lister().catch(() => [] as string[]);
       const commande = l.includes("video.json") ? json(await d.lire("video.json").catch(() => null)) : {};
       const rate = l.includes("rate.json") ? json(await d.lire("rate.json").catch(() => null)) : {};
-      return { t, d, fait: l.includes("video.mp4"), commande, echecs: Number(rate.n) || 0, rateLe: Date.parse(s(rate.le)) || 0 };
+      const rateLe = Date.parse(s(rate.le)) || 0;
+      // (⏳ ratés d'avant la remise à zéro de Google : oubliés, le rush repart)
+      return { t, d, fait: l.includes("video.mp4"), commande, echecs: rateLe < remise ? 0 : Number(rate.n) || 0, rateLe };
     }),
   );
   const erreurs: string[] = [];
-  const rater = async (v: (typeof vus)[number], pourquoi: string) => {
+  const fabrique = depotDans(supabase, FABRIQUE);
+  const epuiseLe = Date.parse(s(json(await fabrique.lire("google-epuise.json").catch(() => null)).le)) || 0;
+  let googleEpuise = epuiseLe >= remise;
+  const rater = async (v: (typeof vus)[number], pourquoi: string, chezGoogle = false) => {
     erreurs.push(`${v.t.nom} : ${pourquoi}`);
-    await v.d.ecrire("rate.json", enJson({ n: v.echecs + 1, pourquoi, le: new Date().toISOString() }), "application/json");
+    // (⏳ la limite du jour de Google : notée, et ce raté-là ne compte pas)
+    const quota = chezGoogle && QUOTA_GOOGLE.test(pourquoi);
+    if (quota && !googleEpuise) {
+      googleEpuise = true;
+      await fabrique.ecrire("google-epuise.json", enJson({ le: new Date().toISOString(), pourquoi }), "application/json").catch(() => undefined);
+    }
+    await v.d.ecrire("rate.json", enJson({ n: quota ? v.echecs : v.echecs + 1, pourquoi, le: new Date().toISOString() }), "application/json");
   };
   // (celles en cours : suivies)
   let enCours = 0;
@@ -321,7 +349,7 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
       .map(async (v) => {
         const fal = v.commande.moteur === "fal";
         const suite = fal ? await suivreChezFal(v.d, v.commande) : await suivreChezGoogle(v.d, s(v.commande.id), s(v.commande.le));
-        if ("erreur" in suite) return rater(v, suite.erreur);
+        if ("erreur" in suite) return rater(v, suite.erreur, !fal);
         if ("progres" in suite) {
           if (fal) enCoursSecours += 1;
           else enCours += 1;
@@ -334,11 +362,12 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
         await v.d.effacer("rate.json").catch(() => undefined);
       }),
   );
-  // (de nouvelles : deux en cours au plus chez Google, une minute après un raté ; un rush déjà raté part chez Hailuo)
-  const prets = vus.filter((v) => !v.fait && !s(v.commande.id) && v.echecs < ECHECS_MAX && Date.now() - v.rateLe >= ATTENTE_APRES_ECHEC);
-  const versSecours = (v: (typeof vus)[number]) => secoursAllume() && !v.t.bonjour && v.echecs >= 1;
+  // (de nouvelles : deux en cours au plus chez Google, une minute après un raté ; un rush déjà raté part chez Hailuo ;
+  // ⏳ Google à sa limite du jour : tout de suite chez Hailuo, et le bonjour attend la remise à zéro)
+  const versSecours = (v: (typeof vus)[number]) => secoursAllume() && !v.t.bonjour && (v.echecs >= 1 || googleEpuise);
+  const prets = vus.filter((v) => !v.fait && !s(v.commande.id) && v.echecs < ECHECS_MAX && (Date.now() - v.rateLe >= ATTENTE_APRES_ECHEC || (googleEpuise && versSecours(v))));
   const aCommander = [
-    ...prets.filter((v) => !versSecours(v)).slice(0, Math.max(0, EN_MEME_TEMPS - enCours)),
+    ...prets.filter((v) => !versSecours(v) && !googleEpuise).slice(0, Math.max(0, EN_MEME_TEMPS - enCours)),
     ...prets.filter(versSecours).slice(0, Math.max(0, EN_MEME_TEMPS_SECOURS - enCoursSecours)),
   ];
   let commandees = 0;
@@ -356,7 +385,7 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
         return v.d.ecrire("video.json", enJson({ id: f.id, statut: f.statut, reponse: f.reponse, le: new Date().toISOString(), modele: MODELE_SECOURS, moteur: "fal", ...fond }), "application/json");
       }
       const c = await commanderUneVideoGoogle(`${style}\nAction: ${v.t.consigne}`, image, v.t.bonjour ? { resolution: "720p", secondes: 4, boucle: true } : { resolution: "360p", secondes: 3, boucle: false });
-      if ("erreur" in c) return rater(v, c.erreur);
+      if ("erreur" in c) return rater(v, c.erreur, true);
       commandees += 1;
       await v.d.ecrire("video.json", enJson({ id: c.id, le: new Date().toISOString(), modele: c.modele, moteur: "google", ...fond }), "application/json");
     }),
