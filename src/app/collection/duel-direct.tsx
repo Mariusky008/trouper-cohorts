@@ -20,7 +20,7 @@ import { PHRASES_DUEL as P } from "@/lib/direct/duel-eclair";
 import { REACTIONS_FIL } from "@/lib/direct/fil-videos";
 import { PHRASES_MOMENTS as PM, REACTIONS_DUEL, emojiReaction, type CleReactionDuel } from "@/lib/direct/moments-duel";
 import { VoixDuel, enDataUrl, type VoixPrete } from "./duel-eclair";
-import { FigurineVivanteVue } from "@/app/univers/visage/figurine-vivante";
+import { FigurineVivanteVue, RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import type { ExpressionFigurine, FigurineVivante } from "@/lib/direct/expressions-figurine";
 import { BoutonEpisode, EpisodeDuel } from "./episode-duel";
 import { PotesDesJoueurs } from "./potes-duel";
@@ -172,6 +172,7 @@ export function JoueurDeScene({
   vivante,
   tete = null,
   envol,
+  rush = null,
 }: {
   c: CoteDuel;
   j: { prenom: string; figurine: string | null; moi: boolean };
@@ -185,12 +186,16 @@ export function JoueurDeScene({
   vivante?: FigurineVivante | null;
   tete?: ExpressionFigurine | null;
   envol?: { k: string; e: string } | null;
+  /** 🎬 (lot FJ5) son rush à jouer à la place de sa figurine (il parle, ou le verdict) */
+  rush?: { video: string; debut?: number; fin?: number } | null;
 }) {
   return (
     <div className={`dd-joueur ${c}${etat ? ` ${etat}` : ""}${tete ? " reagit" : ""}`} data-joueur-direct={c} data-parle={etat === "parle" || etat === "prepare" ? "1" : undefined} data-reagit-ecoute={tete ?? undefined}>
       <span className="dd-spot" aria-hidden="true" />
       <span className="dd-fauteuil" aria-hidden="true" />
-      {vivante ? (
+      {rush ? (
+        <RushEnBoucle key={rush.video} r={rush} className="dd-figurine dd-rush" />
+      ) : vivante ? (
         <VivanteDeScene v={vivante} tete={tete} />
       ) : j.figurine ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -889,6 +894,7 @@ export const STYLES_DUEL_DIRECT = `
 .dd-fauteuil{position:absolute;left:50%;bottom:30px;width:118px;height:64px;transform:translateX(-50%);border-radius:22px 22px 12px 12px;background:linear-gradient(#6b2f55,#4a1d3c);box-shadow:inset 0 -8px 0 rgba(0,0,0,.25)}
 .dd-joueur.a .dd-fauteuil{background:linear-gradient(#3b5a2e,#25391c)}
 .dd-figurine{position:relative;height:clamp(110px,24dvh,190px);max-height:calc(100% - 24px);width:auto;max-width:96%;object-fit:contain;margin-bottom:22px;transition:transform .45s cubic-bezier(.3,1.5,.5,1),filter .3s;-webkit-user-drag:none}
+video.dd-rush{aspect-ratio:9/16;object-fit:cover;object-position:50% 30%;border-radius:18px;background:#000;box-shadow:0 10px 24px rgba(0,0,0,.45)}
 span.dd-figurine{display:grid;place-items:center;width:90px;height:90px;border-radius:50%;background:#3a1530;font-size:30px;font-weight:900}
 .dd-joueur.parle .dd-figurine{transform:scale(1.08) translateY(-6px);filter:drop-shadow(0 0 18px rgba(255,194,61,.7))}
 .dd-joueur.prepare .dd-figurine{filter:drop-shadow(0 0 10px rgba(255,194,61,.45))}

@@ -137,6 +137,8 @@ export function SceneDistance({
   const [joueJuste, setJoueJuste] = useState(false);
   // 🎭 (R3) les figurines vivantes des joueurs (lues à l'ouverture) ; 👂 mes réactions pendant le tour de l'autre, tout de suite
   const [vivantes, setVivantes] = useState<SalleDuel["vivantes"]>(undefined);
+  // 🎬 (FJ5) leurs rushes (lus à l'ouverture, avec les vivantes)
+  const [rushes, setRushes] = useState<SalleDuel["rushes"]>(undefined);
   const [mesEcoutes, setMesEcoutes] = useState<{ de: CoteDuel; s: number; cle: CleReactionDuel; r?: boolean }[]>([]);
   const dejaDit = useRef(false);
   const [parole, setParole] = useState(false);
@@ -151,6 +153,7 @@ export function SceneDistance({
       if (!vivant || !r.j.salle) return;
       setSalle(r.j.salle);
       if (r.j.salle.vivantes) setVivantes(r.j.salle.vivantes);
+      if (r.j.salle.rushes) setRushes(r.j.salle.rushes);
     });
     return () => {
       vivant = false;
@@ -371,6 +374,10 @@ export function SceneDistance({
         j={j}
         nom={nom(c)}
         vivante={vivantes?.[c] ?? null}
+        rush={
+          // (🎬 FJ5 : il parle → son rush tourné vers l'autre ; au verdict, le malin du côté où la salle a basculé, l'autre se cache)
+          parle ? (rushes?.[c]?.parle ?? null) : resultat && resultat.bascule !== "egal" && !tourMontre && em.etape !== "reponse" ? ((resultat.bascule === c ? rushes?.[c]?.gagne : rushes?.[c]?.perd) ?? null) : null
+        }
         tete={r ? (momentDeReaction(r.cle)?.tete ?? null) : null}
         envol={r ? { k: `${tourMontre?.de ?? "r"}-${r.s}-${r.cle}-${emis.debut}`, e: emojiReaction(r.cle) } : null}
         etat={parle ? "parle" : tourMontre || em.etape === "reponse" ? "ecoute" : monTour && duel.aMoi === c ? "prepare" : null}

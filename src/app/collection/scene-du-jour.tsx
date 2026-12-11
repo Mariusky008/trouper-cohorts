@@ -63,6 +63,7 @@ import { adresseRepondre } from "@/lib/direct/creer";
 import { EVENEMENT_SCENE_HUMEUR, chargerMaFigurine, choisir, messageErreur, prendreHumeurPourLaScene } from "./rituel";
 import { STYLES_PLATEAU, cameraDe, plateauCalques, plateauSvg } from "./scene-plateau";
 import { QuiAFaitCa, STYLES_QUI_A_FAIT_CA } from "./qui-a-fait-ca";
+import { EnvoyerMaFigurine, STYLES_ENVOYER_FIGURINE } from "./envoyer-ma-figurine";
 import { arreterMusique, humeurDeLaMusique, jouerMusique, musiqueJoue, surMusique } from "./musique-scene";
 import { CLIP, fabriquerClip } from "./clip-du-soir";
 import { chargerVideosFigurines } from "./fil-figurines";
@@ -1812,6 +1813,8 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
       {!(!etat.soir && (faire || !mienne)) && mienne && <CarteScene v={mienne} soir={etat.soir} onChange={remplacer} onModifier={(e) => setFaire({ depart: null, etape: e })} envoyee={juste} sansAmis={!(etat.connus ?? []).length} rushes={etat.mesRushes} entreesRush={etat.mesEntrees} />}
       {/* 🕵️ (lot FJ4) l'affaire du jour de sa bande de potes */}
       <QuiAFaitCa visible={visible} />
+      {/* 📤 (lot FJ5) sa figurine en « GIF », à envoyer */}
+      <EnvoyerMaFigurine visible={visible} />
       {deja.map(carteAmi)}
       {!etat.amis.length && <p className="scd-aide">{PHRASES_SCENE.amisVides}</p>}
       <VideosDesFigurines connus={etat.connus ?? []} onVoir={onVideos} scenes={etat.autres} carte={(v) => <CarteScene key={`inconnu-${v.de.cle}`} v={v} soir={etat.soir} rushes={etat.mesRushes} entreesRush={etat.mesEntrees} onChange={(x) => setEtat((e) => (e ? { ...e, autres: (e.autres ?? []).map((y) => (y.de.cle === x.de.cle ? { ...x, inconnu: true } : y)) } : e))} />} />
@@ -1862,7 +1865,7 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 .scp-calque{position:absolute;inset:0}
 .scp-calque>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .scp-vivante{position:absolute;transform-origin:50% 100%}
-.scp-vivante canvas{filter:drop-shadow(0 0 2.5px rgba(255,236,200,.9)) drop-shadow(0 8px 7px rgba(0,0,0,.3))}${STYLES_QUI_A_FAIT_CA}
+.scp-vivante canvas{filter:drop-shadow(0 0 2.5px rgba(255,236,200,.9)) drop-shadow(0 8px 7px rgba(0,0,0,.3))}${STYLES_QUI_A_FAIT_CA}${STYLES_ENVOYER_FIGURINE}
 .scp{cursor:pointer;-webkit-tap-highlight-color:transparent;aspect-ratio:360/405;background:#140f17}
 .scd-scene.scp.petite{aspect-ratio:360/300}
 .scp-bulle{position:absolute;left:50%;top:5%;transform:translateX(-50%);max-width:78%;margin:0;background:#fff;color:#1a1208;font-weight:900;font-size:15px;line-height:1.2;padding:9px 14px;border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,.35);text-align:center;animation:scp-pop .5s 1.2s both;z-index:3}
