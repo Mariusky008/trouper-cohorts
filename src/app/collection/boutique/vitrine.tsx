@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { PACKS_EN_VITRINE, PHRASES_BOUTIQUE as P, PRIX_PACK, PRIX_SUR_MESURE, SUR_MESURE, VOEU_MAX, dropDeLaSemaine, packDe, prixEnEuros, type Pack } from "@/lib/direct/boutique";
+import { PACKS_EN_VITRINE, PHRASES_BOUTIQUE as P, PRIX_PACK, PRIX_SUR_MESURE, SUR_MESURE, VOEU_MAX, IDEE_MAX, dropDeLaSemaine, packDe, prixEnEuros, type Pack } from "@/lib/direct/boutique";
 
 type Etat = { vente: boolean; achetes: string[]; sansFigurine?: boolean };
 const fondDe = (p: Pack) => `radial-gradient(circle at 50% 72%, ${p.couleurs[0]}, ${p.couleurs[1]} 75%)`;
@@ -159,6 +159,7 @@ export function Vitrine({ pack: packDuRetour = "", session = "", surMesure: surM
         </span>
         <RushEnBoucle r={{ video: SUR_MESURE.apercuCarte, vert: true }} fond="transparent" className="bq-vip-fig" />
       </button>
+      <Proposer />
       <p className="bq-note">{P.offerts}</p>
       <style>{STYLES}</style>
     </main>
@@ -218,6 +219,41 @@ function SesRushes({ pack }: { pack: Pack }) {
         })}
       </div>
       <p className="bq-note">{prets ? P.pretsNote : P.caTourneNote}</p>
+    </section>
+  );
+}
+
+/** 💬 (lot B5) Proposer une expression qui manque : les plus demandées deviennent le pack suivant. */
+function Proposer() {
+  const [texte, setTexte] = useState("");
+  const [message, setMessage] = useState<{ texte: string; bon?: boolean } | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const envoyer = async () => {
+    setEnvoi(true);
+    const r = await appel({ action: "proposer", texte });
+    setEnvoi(false);
+    if (r.ok) {
+      setTexte("");
+      setMessage({ texte: P.proposee, bon: true });
+    } else setMessage({ texte: String(r.error ?? P.pasPasse) });
+  };
+  return (
+    <section className="bq-proposer" data-proposer>
+      <h2 className="bq-lab">
+        <b>{P.proposerTitre}</b>
+      </h2>
+      <p className="bq-note" style={{ marginTop: 0 }}>{P.proposerTexte}</p>
+      <div className="bq-proposer-ligne">
+        <input className="bq-champ" value={texte} maxLength={IDEE_MAX} placeholder={P.proposerIndice} onChange={(e) => setTexte(e.target.value)} data-proposer-texte />
+        <button type="button" className="bq-acheter" style={{ marginTop: 0, width: "auto", padding: "0 16px" }} disabled={envoi || texte.trim().length < 2} onClick={() => void envoyer()}>
+          {P.proposerBouton}
+        </button>
+      </div>
+      {message && (
+        <p className={`bq-message${message.bon ? " bon" : ""}`} role="status">
+          {message.texte}
+        </p>
+      )}
     </section>
   );
 }
@@ -407,6 +443,8 @@ const STYLES = `
 .bq-idees{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px}
 .bq-champ{box-sizing:border-box;width:100%;padding:12px;border-radius:16px;border:2px solid #ffc93c;background:#ffffff10;color:#fff;font:16px/1.4 inherit;resize:none}
 .bq-idees button{all:unset;cursor:pointer;font-size:12px;font-weight:700;border:1px solid #ffc93c88;color:#ffc93c;border-radius:20px;padding:6px 10px}
+.bq-proposer-ligne{display:flex;gap:8px;align-items:stretch}
+.bq-proposer-ligne .bq-champ{flex:1;min-width:0}
 .bq-demande{margin-top:10px;padding:12px;border-radius:16px;background:#ffffff0d}
 .bq-demande p{margin:0 0 4px;font-weight:700}
 .bq-demande small{display:block;margin-bottom:8px;color:#ffc93c;font-weight:800}
