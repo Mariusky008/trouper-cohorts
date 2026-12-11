@@ -239,7 +239,7 @@ quand tu auras tout codé ») :
 
 | Lot | Ce qu'il fait | État |
 | --- | --- | --- |
-| P1 | La fabrique tourne les douze rushes sur fond vert (bases `base-vert-assise.png`, `base-vert-debout.png`, le salon `base-assise.png` pour le bonjour) ; `RushEnBoucle` détoure un rush vert (sur un salon chaud par défaut) ; le clip de 21 h aussi | en cours |
+| P1 | La fabrique tourne les douze rushes sur fond vert, debout sauf « se lève et part » (bases `base-vert-assise.png`, `base-vert-debout.png`, le salon `base-assise.png` pour le bonjour) ; `RushEnBoucle` détoure un rush vert (sur un salon chaud par défaut) ; le clip de 21 h aussi | en cours |
 | P2 | Sa figurine vivante dans sa scène, dans l'univers | à faire |
 | P3 | Les passages : action, bulle et voix 3 s, réaction, public, répondre | à faire |
 | P4 | Le clip de 21 h avec tous les passages | à faire |

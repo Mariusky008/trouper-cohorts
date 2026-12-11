@@ -46,16 +46,20 @@ export type Rush = {
   fort?: string;
 };
 
-/** 🎬 Les douze rushes validés le 10 décembre 2026 (six de face, six orientés ou debout), et le bonjour à part. */
+/**
+ * 🎬 Les douze rushes validés le 10 décembre 2026 (six de face, six orientés ou debout), et le bonjour à part.
+ * 🟩 (11 décembre 2026) Debout, sauf « se lève et part » : détourés, ils jouent dans les univers de la scène du jour et y
+ * entrent (le propriétaire, ce jour-là : la figurine collée dans son fauteuil au milieu de la scène, « c'est moche »).
+ */
 export const RUSHES: readonly Rush[] = [
-  { cle: "hurle", nom: "hurle", base: "assise", fort: "Panicked, terrified face, no smiling.", consigne: "The figurine suddenly screams in panic, hands on its head, then freezes, mouth wide open." },
-  { cle: "rit", nom: "rit", base: "assise", consigne: "The figurine bursts out laughing, head thrown back, shoulders shaking, then keeps laughing." },
-  { cle: "choc", nom: "choqué", base: "assise", fort: "Shocked face, eyes wide, no smiling.", consigne: "The figurine is shocked by a surprising revelation: eyes wide, mouth drops open, both hands to its cheeks, then freezes in that astonished pose." },
-  { cle: "larmes", nom: "pleure de rire", base: "assise", consigne: "The figurine laughs so hard it cries, wiping tears from its eyes, bent forward in the armchair." },
-  { cle: "cache", nom: "se cache", base: "assise", fort: "Embarrassed, no smiling until it peeks.", consigne: "Embarrassed, the figurine hides its face behind both hands, then peeks between its fingers." },
-  { cle: "malin", nom: "fait le malin", base: "assise", consigne: "The figurine leans back with a smug, mischievous smile, crosses its arms and raises one eyebrow." },
-  { cle: "g34", nom: "parle vers la gauche", base: "assise", consigne: "The figurine turns its head and upper body three quarters toward the LEFT side of the frame and talks animatedly to someone off-screen on the left, gesturing with one hand. The figurine stays seated." },
-  { cle: "d34", nom: "accuse vers la droite", base: "assise", fort: "The figurine is ANGRY: its smile disappears, it frowns hard, eyebrows down, jaw clenched, furious face. No smiling at any moment.", consigne: "The figurine turns its head and upper body three quarters toward the RIGHT side of the frame and talks accusingly to someone off-screen on the right, pointing its finger. The figurine stays seated." },
+  { cle: "hurle", nom: "hurle", base: "debout", fort: "Panicked, terrified face, no smiling.", consigne: "The figurine suddenly screams in panic, hands on its head, then freezes, mouth wide open." },
+  { cle: "rit", nom: "rit", base: "debout", consigne: "The figurine bursts out laughing, head thrown back, shoulders shaking, then keeps laughing." },
+  { cle: "choc", nom: "choqué", base: "debout", fort: "Shocked face, eyes wide, no smiling.", consigne: "The figurine is shocked by a surprising revelation: eyes wide, mouth drops open, both hands to its cheeks, then freezes in that astonished pose." },
+  { cle: "larmes", nom: "pleure de rire", base: "debout", consigne: "The figurine laughs so hard it cries, wiping tears from its eyes, bent forward." },
+  { cle: "cache", nom: "se cache", base: "debout", fort: "Embarrassed, no smiling until it peeks.", consigne: "Embarrassed, the figurine hides its face behind both hands, then peeks between its fingers." },
+  { cle: "malin", nom: "fait le malin", base: "debout", consigne: "The figurine leans back with a smug, mischievous smile, crosses its arms and raises one eyebrow." },
+  { cle: "g34", nom: "parle vers la gauche", base: "debout", consigne: "The figurine turns its head and upper body three quarters toward the LEFT side of the frame and talks animatedly to someone off-screen on the left, gesturing with one hand." },
+  { cle: "d34", nom: "accuse vers la droite", base: "debout", fort: "The figurine is ANGRY: its smile disappears, it frowns hard, eyebrows down, jaw clenched, furious face. No smiling at any moment.", consigne: "The figurine turns its head and upper body three quarters toward the RIGHT side of the frame and talks accusingly to someone off-screen on the right, pointing its finger." },
   { cle: "part", nom: "se lève et part", base: "assise", consigne: "The figurine gets up from the armchair, turns around and walks away from the camera into the background; we end up seeing its back." },
   { cle: "marche", nom: "arrive en marchant", base: "debout", consigne: "The figurine walks a few small steps toward the camera, then stops and puts its hands on its hips, looking at the camera with a mischievous smile." },
   { cle: "debout", nom: "parle debout", base: "debout", consigne: "Standing, the figurine turns three quarters toward the RIGHT side of the frame and talks with lively hand gestures to someone off-screen on the right." },
