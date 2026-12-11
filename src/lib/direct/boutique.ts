@@ -29,6 +29,8 @@ export type Pack = {
 export const PRIX_PACK = 1000;
 /** ✨ Le sur mesure (lot B4), en centimes : le prix est au propriétaire. */
 export const PRIX_SUR_MESURE = 2900;
+/** ✨ Son vœu, en signes */
+export const VOEU_MAX = 140;
 export const prixEnEuros = (centimes: number) => `${Math.round(centimes / 100)} €`;
 
 const APERCUS = "/collection/boutique";
@@ -197,7 +199,13 @@ export const PHRASES_BOUTIQUE = {
   offerts: "Tes 12 rushes de base restent offerts.",
   surMesureTitre: "Ta figurine comme tu la rêves",
   surMesureTexte: "Père Noël, marié, astronaute… dis-le, on la fabrique rien que pour toi.",
-  surMesureBientot: "Le sur mesure ouvre bientôt.",
+  tonVoeu: "Ton vœu",
+  voeuIndice: "Ma figurine en Père Noël, en mariée, en astronaute…",
+  commander: (prix: string) => `✨ TRANSFORMER MA FIGURINE · ${prix}`,
+  surMesureMerci: "Merci ! On relit ta demande, puis ta figurine la tourne. Tu la verras ici.",
+  tesDemandes: "Tes demandes",
+  aRelire: "⏳ On relit ta demande",
+  refusee: "✕ Pas possible, désolé : tu es remboursé",
   ficheTitre: (p: Pack) => `Pack ${p.nom}`,
   ficheListe: "Les 12 rushes du pack",
   ficheNote: "Tournés pour TA figurine juste après le paiement. Si un rush rate, on le retourne sans rien payer de plus.",

@@ -10,5 +10,5 @@ export const metadata: Metadata = { title: "La boutique — ClikMe", robots: { i
 export default async function PageBoutique({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = await searchParams;
   const un = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
-  return <Vitrine pack={un(q.pack)} session={un(q.session)} />;
+  return <Vitrine pack={un(q.pack)} session={un(q.session)} surMesure={un(q["sur-mesure"]) === "1"} />;
 }
