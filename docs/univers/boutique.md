@@ -23,7 +23,7 @@ Décidée le 11 décembre 2026 avec le propriétaire. Maquette validée (« Oui,
 - **Ce que voient les autres** : « Ce rush vient du pack Soirée » sous le passage d'un ami, avec un lien vers la
   boutique.
 - **Les demandes d'expressions** : chacun peut proposer ; les plus demandées deviennent le pack suivant.
-- Les aperçus de la vitrine sont de vrais rushes tournés chez Hailuo sur la figurine de test du propriétaire
+- Les aperçus de la vitrine sont de vrais rushes tournés chez Hailuo pour Kilian et Elodie (d'accord pour apparaître publiquement ; choisis par le propriétaire le 11 décembre)
   (`public/collection/boutique/`).
 
 Le compte : sur 10 €, il reste ≈ 7 € (TVA 20 % 1,67 € ; Stripe ≈ 1,5 % + 0,25 € ; Google ≈ 0,92 $ les 12 rushes).

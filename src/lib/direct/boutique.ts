@@ -4,7 +4,7 @@
  *
  * Ses 12 rushes de base restent offerts (`rushes-serveur.ts`). La boutique vend des packs à thème de 12 rushes, 10 € à
  * vie, tournés pour SA figurine juste après le paiement (Stripe Checkout, sur le web). Chaque pack a son aperçu : un vrai
- * rush tourné sur fond vert pour la figurine de test du propriétaire (`public/collection/boutique/`), détouré dans le
+ * rush tourné sur fond vert pour Kilian ou Elodie (d'accord pour apparaître publiquement) (`public/collection/boutique/`), détouré dans le
  * téléphone sur la couleur du pack.
  *
  * FICHIER COMMUN (serveur et navigateur) : rien de secret ici.
