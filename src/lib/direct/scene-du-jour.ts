@@ -52,6 +52,21 @@ export const ENTREES_RUSH = [
 export type CleEntreeRush = (typeof ENTREES_RUSH)[number]["cle"];
 export const entreeRushValide = (x: unknown): CleEntreeRush | null => (ENTREES_RUSH.some((r) => r.cle === x) ? (x as CleEntreeRush) : null);
 export const entreeRushDe = (cle: string) => ENTREES_RUSH.find((r) => r.cle === cle) ?? null;
+/**
+ * 🟩 (lot P2, 11 décembre 2026) SA FIGURINE VIVANTE DANS SA SCÈNE : le rush (tourné sur fond vert, détouré à l'écran)
+ * qui joue son humeur, dans l'univers choisi, à la place de l'image ; le premier tourné de la liste. Sans rush vert : la pose.
+ */
+export const RUSHES_DE_L_HUMEUR: Record<string, readonly string[]> = {
+  joie: ["marche", "malin"],
+  rire: ["rit", "larmes"],
+  euphorie: ["larmes", "rit"],
+  amour: ["malin", "marche"],
+  grimace: ["malin", "hurle"],
+  tete: ["cache", "dos"],
+  tristesse: ["cache", "dos"],
+  colere: ["d34", "hurle"],
+};
+export const rushesDeLHumeur = (humeur: string): readonly string[] => RUSHES_DE_L_HUMEUR[humeur] ?? RUSHES_DE_L_HUMEUR.joie;
 /** Un rush à l'écran : la vidéo signée, et le morceau à garder (les rushes de secours Hailuo sont coupés). */
 export type RushScene = { cle: string; video: string; debut?: number; fin?: number; /** 🟩 tourné sur fond vert (détouré à l'écran) */ vert?: true };
 
@@ -244,6 +259,8 @@ export type SceneVue = {
   mots?: MotVue[];
   /** 🎬 (FJ1) ceux qui ont réagi avec leur figurine (leur rush, en boucle ; `debut`/`fin` : les secondes à garder) */
   reactions?: ReactionRushVue[];
+  /** 🟩 (P2) sa figurine vivante : son rush d'humeur, sur fond vert (détouré dans le décor) */
+  vivant?: RushScene;
   /** 🎬 (FJ3) le face à face : son rush à lui (« parle debout », ou « parle vers la droite »), quand un ami est entré avec le sien */
   face?: RushScene;
   /** 🌍 (lot FA3) partagée avec tout le monde ; `inconnu` : celle d'un inconnu (on n'y entre pas, on y écrit) */
@@ -256,7 +273,7 @@ export type SceneVue = {
 /** 🌍 Les scènes d'inconnus, par jour (le propriétaire, le 10 décembre 2026 : dix). */
 export const SCENES_PUBLIQUES_MAX = 10;
 /** `connus` (lot SC4) : les clés de profil de ses amis des deux côtés (leurs vidéos ＋ Créer passent devant). */
-export type ScenesDuJour = { /** 🎬 (FJ1) ses rushes de réaction déjà tournés */ mesRushes?: CleReactionRush[]; /** 🎬 (FJ3) ses rushes pour entrer, déjà tournés */ mesEntrees?: CleEntreeRush[]; /** 🌍 (lot FA3) */ autres?: SceneVue[]; peutPublic?: true; connus?: string[]; /** 🧍 (lot SM2) ses poses faites, pour faire sa scène ; `posesAFaire` : il en manque */ mesPoses?: PosesVues; posesAFaire?: true; jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
+export type ScenesDuJour = { /** 🟩 (P2) ses rushes verts d'humeur, par clé (pour faire sa scène) */ mesVivants?: Record<string, RushScene>; /** 🎬 (FJ1) ses rushes de réaction déjà tournés */ mesRushes?: CleReactionRush[]; /** 🎬 (FJ3) ses rushes pour entrer, déjà tournés */ mesEntrees?: CleEntreeRush[]; /** 🌍 (lot FA3) */ autres?: SceneVue[]; peutPublic?: true; connus?: string[]; /** 🧍 (lot SM2) ses poses faites, pour faire sa scène ; `posesAFaire` : il en manque */ mesPoses?: PosesVues; posesAFaire?: true; jour: string; /** Passé 21 h (heure de Paris) : la journée est finie. */ soir: boolean; mienne: SceneVue | null; amis: SceneVue[]; humeur: string | null };
 
 /** Entrées du plus ancien au plus récent, une par personne (la dernière gagne). */
 export function entreesRangees<T extends { de: { cle: string }; le: string }>(l: readonly T[]): T[] {

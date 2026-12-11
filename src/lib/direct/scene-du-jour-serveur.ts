@@ -51,6 +51,8 @@ import {
   entreeRushValide,
   type CleEntreeRush,
   type RushScene,
+  RUSHES_DE_L_HUMEUR,
+  rushesDeLHumeur,
   surpriseLue,
   type CleEffetScene,
   idLienValide,
@@ -194,6 +196,21 @@ async function entreesDe(supabase: Supabase, h: string, jour: string): Promise<E
   return l.filter((x): x is EntreeBrute => Boolean(x));
 }
 
+/** 🟩 (P2) Son rush vert d'humeur (le premier tourné de la liste), pour le jouer dans sa scène. */
+async function vivantDe(supabase: Supabase, h: string, humeur: string): Promise<RushScene | null> {
+  for (const cle of rushesDeLHumeur(humeur)) {
+    const r = await rushVu(supabase, h, cle).catch(() => null);
+    if (r?.vert) return { cle, ...r };
+  }
+  return null;
+}
+/** 🟩 (P2) Tous ses rushes verts d'humeur, par clé (pour faire sa scène et changer d'humeur sans attendre). */
+async function mesVivantsDe(supabase: Supabase, h: string): Promise<Record<string, RushScene>> {
+  const cles = [...new Set(Object.values(RUSHES_DE_L_HUMEUR).flat())];
+  const vus = await Promise.all(cles.map(async (cle) => ({ cle, r: await rushVu(supabase, h, cle).catch(() => null) })));
+  return Object.fromEntries(vus.filter((x) => x.r?.vert).map((x) => [x.cle, { cle: x.cle, ...x.r! }]));
+}
+
 /** 🎬 (FJ3) Son rush à lui, pour le face à face : « parle debout » (tourné vers la droite, vers ses amis), sinon « parle vers la droite ». */
 async function faceAFace(supabase: Supabase, h: string): Promise<RushScene | null> {
   for (const cle of ["debout", "d34"]) {
@@ -308,10 +325,12 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     )
   ).filter((e): e is EntreeVue => Boolean(e));
   const lui = h === moi;
-  const [video, face] = await Promise.all([
+  const [video, face, vivant] = await Promise.all([
     videoVue(supabase, f.video).catch(() => null),
     // (🎬 FJ3 : un ami est entré avec son rush → le face à face, avec le sien s'il est tourné)
     entrees.some((e) => e.rush) ? faceAFace(supabase, h) : Promise.resolve(null),
+    // (🟩 P2 : sa figurine vivante, sauf sur sa photo « Là où je suis »)
+    f.ici ? Promise.resolve(null) : vivantDe(supabase, h, f.humeur).catch(() => null),
   ]);
   const seulement = lui && f.pour !== "amis" ? (await Promise.all(f.pour.map((p) => quiEst(supabase, p, cache)))).filter((q): q is QuiScene => Boolean(q)) : [];
   return {
@@ -333,6 +352,7 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     ...(mots.length ? { mots } : {}),
     ...(reactions.length ? { reactions } : {}),
     ...(face ? { face } : {}),
+    ...(vivant ? { vivant } : {}),
     ...(f.public ? { public: true as const } : {}),
     ...iciEtVoix,
   };
@@ -393,13 +413,14 @@ export async function reagirAvecSaFigurine(supabase: Supabase, moi: Habitant, cl
 export async function mesScenes(supabase: Supabase, moi: Habitant): Promise<ScenesDuJour> {
   const jour = jourParis();
   const cache = cacheQui();
-  const [mienneF, amis, mesPoses, posesAFaire, adulte, mesRushes] = await Promise.all([
+  const [mienneF, amis, mesPoses, posesAFaire, adulte, mesRushes, mesVivants] = await Promise.all([
     lireScene(supabase, moi.id, jour),
     amisDe(supabase, moi.id),
     posesDeSceneDe(supabase, moi.id).catch(() => ({})),
     posesDeSceneAFaire(supabase, moi.id).catch(() => false),
     sesDixHuitAns(supabase, moi.id).catch(() => null),
     rushesFaits(supabase, moi.id, [...new Set([...REACTIONS_RUSH.map((r) => r.cle), ...ENTREES_RUSH.map((r) => r.cle)])]).catch(() => [] as string[]),
+    mesVivantsDe(supabase, moi.id).catch(() => ({}) as Record<string, RushScene>),
   ]);
   const leurs = await Promise.all(amis.map(async (a) => ({ a, f: await lireScene(supabase, a, jour).catch(() => null) })));
   const visibles = leurs.filter((x): x is { a: string; f: FicheScene } => Boolean(x.f && voitLaScene(x.f.pour, moi.id)));
@@ -417,6 +438,7 @@ export async function mesScenes(supabase: Supabase, moi: Habitant): Promise<Scen
     amis: scenesRangees(vues.filter((v): v is SceneVue => Boolean(v))),
     connus: amis.map(cleProfil),
     ...(Object.keys(mesPoses).length ? { mesPoses } : {}),
+    ...(Object.keys(mesVivants).length ? { mesVivants } : {}),
     ...(posesAFaire ? { posesAFaire: true as const } : {}),
     ...(autres.length ? { autres } : {}),
     ...(adulte === true ? { peutPublic: true as const } : {}),

@@ -32,6 +32,8 @@ import {
   reactionRushDe,
   type CleReactionRush,
   ENTREES_RUSH,
+  rushesDeLHumeur,
+  type RushScene,
   entreeRushDe,
   type CleEntreeRush,
   listePrenoms,
@@ -55,7 +57,7 @@ import { Feuille } from "./ma-figurine";
 import { BoutonCreer } from "./choix-creer";
 import { adresseRepondre } from "@/lib/direct/creer";
 import { EVENEMENT_SCENE_HUMEUR, chargerMaFigurine, choisir, messageErreur, prendreHumeurPourLaScene } from "./rituel";
-import { STYLES_PLATEAU, cameraDe, plateauSvg } from "./scene-plateau";
+import { STYLES_PLATEAU, cameraDe, plateauCalques, plateauSvg } from "./scene-plateau";
 import { QuiAFaitCa, STYLES_QUI_A_FAIT_CA } from "./qui-a-fait-ca";
 import { EnvoyerMaFigurine, STYLES_ENVOYER_FIGURINE } from "./envoyer-ma-figurine";
 import { arreterMusique, humeurDeLaMusique, jouerMusique, musiqueJoue, surMusique } from "./musique-scene";
@@ -185,6 +187,22 @@ function BoutonVoix({ voix }: { voix: VoixScene }) {
  * 🎬 LE PLATEAU : la scène dessinée (`scene-plateau.ts`), sa bulle, et les amis entrés qui arrivent un à un, d'un geste.
  * `onToucher` : un toucher sur la scène (autre surprise, ou la rejouer).
  */
+/**
+ * 🟩 (lot P2) Sa figurine vivante posée dans le décor : son rush (9:16, la figurine y fait ≈ 85 % de la hauteur, les pieds
+ * à ≈ 93 %) placé pour que ses pieds tombent sur `bas` et qu'elle fasse `h` de haut, en unités du cadre 360 × 440.
+ */
+const FIG_DANS_LE_RUSH = { haut: 0.85, pieds: 0.93 };
+function FigurineDansLeDecor({ r, boite }: { r: RushScene; boite: { x: number; bas: number; h: number; vol: boolean } }) {
+  const H = boite.h / FIG_DANS_LE_RUSH.haut;
+  const W = (H * 9) / 16;
+  const top = boite.bas - H * FIG_DANS_LE_RUSH.pieds;
+  return (
+    <div className={`scp-vivante${boite.vol ? " scp-m-flotte" : ""}`} style={{ left: `${((boite.x - W / 2) / 360) * 100}%`, top: `${(top / 440) * 100}%`, width: `${(W / 360) * 100}%`, height: `${(H / 440) * 100}%` }} data-figurine-vivante={r.cle}>
+      <RushEnBoucle r={r} fond="transparent" style={{ width: "100%", height: "100%" }} />
+    </div>
+  );
+}
+
 export function ScenePlateau({
   humeur,
   decor,
@@ -204,6 +222,7 @@ export function ScenePlateau({
   poses,
   ici,
   voix,
+  vivant,
   onToucher,
 }: {
   humeur: string;
@@ -226,6 +245,8 @@ export function ScenePlateau({
   /** 📷 (lot SM3) sa photo « Là où je suis » (le décor), et sa voix */
   ici?: string;
   voix?: VoixScene | null;
+  /** 🟩 (P2) sa figurine vivante : son rush vert, détouré entre le décor et le premier plan (à la place de l'image) */
+  vivant?: RushScene | null;
   onToucher?: () => void;
 }) {
   const base = useImageSure(image, secours);
@@ -233,7 +254,8 @@ export function ScenePlateau({
   const pose = ici ? "debout" : poseDeScene(decor, surprise, humeur);
   const src = useImageSure((pose && poses?.[pose]) || base, base);
   const uid = useId();
-  const svg = useMemo(() => plateauSvg({ humeur, decor, surprise, effet, image: src, graine, uid, ici }), [humeur, decor, surprise, effet, src, graine, uid, ici]);
+  const calques = useMemo(() => plateauCalques({ humeur, decor, surprise, effet, image: src, graine, uid, ici }), [humeur, decor, surprise, effet, src, graine, uid, ici]);
+  const vivante = vivant && !ici ? vivant : null;
   const vues = entrees.slice(-4);
   const fin = 0.9 + vues.length * 1.1;
   return (
@@ -251,7 +273,16 @@ export function ScenePlateau({
       onKeyDown={onToucher ? (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onToucher()) : undefined}
       aria-label={`Scène : ${nomHumeur(humeur)}, ${ici ? "là où je suis" : nomDecor(decor || "piece")}`}
     >
-      <div className={`scp-cam ${cameraDe(humeur)}`} dangerouslySetInnerHTML={{ __html: svg }} />
+      {vivante ? (
+        // (🟩 P2 : le décor, sa figurine vivante détourée à sa place, puis le premier plan qui passe devant elle)
+        <div className={`scp-cam ${cameraDe(humeur)}`} data-vivante>
+          <div className="scp-calque" dangerouslySetInnerHTML={{ __html: calques.fond }} />
+          <FigurineDansLeDecor r={vivante} boite={calques.boite} />
+          <div className="scp-calque" dangerouslySetInnerHTML={{ __html: calques.devant }} />
+        </div>
+      ) : (
+        <div className={`scp-cam ${cameraDe(humeur)}`} dangerouslySetInnerHTML={{ __html: calques.svg }} />
+      )}
       {phrase && <p className="scp-bulle">{phrase}</p>}
       {vues.map((e, i) => {
         const g = gesteDe(e.geste);
@@ -287,7 +318,7 @@ export function ScenePlateau({
 }
 
 /** 🎬 La scène d'une carte (chez soi, chez ses amis, et sur la page du lien sans compte). */
-export function Scene({ v, tour, petite, onToucher }: { v: Pick<SceneVue, "humeur" | "tete" | "entrees" | "decor" | "surprise" | "effet" | "phrase" | "poses" | "ici" | "voix"> & { de: { image: string; cle?: string; prenom?: string } }; tour: number; petite?: boolean; onToucher?: () => void }) {
+export function Scene({ v, tour, petite, onToucher }: { v: Pick<SceneVue, "humeur" | "tete" | "entrees" | "decor" | "surprise" | "effet" | "phrase" | "poses" | "ici" | "voix" | "vivant"> & { de: { image: string; cle?: string; prenom?: string } }; tour: number; petite?: boolean; onToucher?: () => void }) {
   return (
     <ScenePlateau
       humeur={v.humeur}
@@ -300,6 +331,7 @@ export function Scene({ v, tour, petite, onToucher }: { v: Pick<SceneVue, "humeu
       poses={v.poses}
       ici={v.ici}
       voix={v.voix}
+      vivant={v.vivant}
       graine={`${v.de.cle ?? v.de.prenom ?? ""}|${v.humeur}|${v.decor ?? ""}|${v.surprise ?? 0}`}
       entrees={v.entrees}
       tour={tour}
@@ -725,7 +757,7 @@ async function envoyerLeLien(prenom: string): Promise<string> {
  * 3. « Ta touche » (si on veut), dans une feuille ; 4. « Qui veux-tu faire entrer dans ta scène ? » et « PARTAGER MA
  * SCÈNE ». Rien ne part avant ce dernier toucher. `existante` : sa scène du jour, qu'il modifie.
  */
-function FaireMaScene({ depart, existante, etapeDepart, poses, peutPublic = false, onFini, onAnnuler }: { depart: Sentiment | null; existante: SceneVue | null; etapeDepart: "humeur" | "scene"; poses?: PosesVues; peutPublic?: boolean; onFini: (v: SceneVue | null) => void; onAnnuler?: () => void }) {
+function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPublic = false, onFini, onAnnuler }: { depart: Sentiment | null; existante: SceneVue | null; etapeDepart: "humeur" | "scene"; poses?: PosesVues; /** 🟩 (P2) ses rushes verts d'humeur */ vivants?: Record<string, RushScene>; peutPublic?: boolean; onFini: (v: SceneVue | null) => void; onAnnuler?: () => void }) {
   const [etape, setEtape] = useState<"humeur" | "scene" | "partage">(depart || etapeDepart === "scene" ? "scene" : "humeur");
   const [humeur, setHumeur] = useState<Sentiment>(depart ?? ((existante?.humeur as Sentiment) || "joie"));
   const [h, setH] = useState<Habits>(() => ({
@@ -910,6 +942,7 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, peutPublic = fals
         poses={poses}
         ici={iciUrl || undefined}
         voix={voixVue}
+        vivant={rushesDeLHumeur(humeur).map((k) => vivants?.[k]).find(Boolean) ?? null}
         graine={graine}
         tour={tour}
         clap={clap && !petite}
@@ -1548,6 +1581,7 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
           existante={mienne}
           etapeDepart={faire?.etape ?? "humeur"}
           poses={etat.mesPoses}
+          vivants={etat.mesVivants}
           peutPublic={Boolean(etat.peutPublic)}
           onFini={(v) => {
             setFaire(null);
@@ -1570,7 +1604,11 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
   );
 }
 
-export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}${STYLES_QUI_A_FAIT_CA}${STYLES_ENVOYER_FIGURINE}
+export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
+.scp-calque{position:absolute;inset:0}
+.scp-calque>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scp-vivante{position:absolute;transform-origin:50% 100%}
+.scp-vivante canvas{filter:drop-shadow(0 0 2.5px rgba(255,236,200,.9)) drop-shadow(0 8px 7px rgba(0,0,0,.3))}${STYLES_QUI_A_FAIT_CA}${STYLES_ENVOYER_FIGURINE}
 .scp{cursor:pointer;-webkit-tap-highlight-color:transparent;aspect-ratio:360/405;background:#140f17}
 .scd-scene.scp.petite{aspect-ratio:360/300}
 .scp-bulle{position:absolute;left:50%;top:5%;transform:translateX(-50%);max-width:78%;margin:0;background:#fff;color:#1a1208;font-weight:900;font-size:15px;line-height:1.2;padding:9px 14px;border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,.35);text-align:center;animation:scp-pop .5s 1.2s both;z-index:3}
