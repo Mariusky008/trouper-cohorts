@@ -82,6 +82,9 @@ une fois, la réplique du jour dite avec sa vraie voix, l'épisode du dimanche m
 s'ouvre au jour 2, 3, 7 ou avec un proche, l'interrupteur `PREMIERS_PAS`), lisez d'abord `docs/univers/premiers-pas.md` :
 décidé le 7 décembre 2026, chaque nouvelle fonction y prend sa règle (`DEBLOCAGE`).
 
+**Si vous travaillez sur la boutique de la figurine** (les packs de 12 rushes à 10 € à vie, le sur mesure, Stripe
+Checkout, « Sans filtre » pour les 18 ans et plus), lisez d'abord `docs/univers/boutique.md` : décidée le 11 décembre 2026.
+
 Règles communes :
 
 - On travaille en français.

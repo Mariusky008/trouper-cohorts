@@ -28,6 +28,7 @@ import { themeDe } from "@/lib/direct/decouvrir";
 import { ImageDuDouble } from "./image-du-double";
 import { MonBonjour } from "./bonjour";
 import { PHRASES_BONJOUR } from "@/lib/direct/bonjour";
+import { PHRASES_BOUTIQUE } from "@/lib/direct/boutique";
 
 const ROUTE = "/api/direct/mon-double";
 type Reponse = { double?: MonDoubleVue; vivante?: FigurineVivante | null; error?: string };
@@ -373,6 +374,7 @@ export function MonDouble({ onFermer, onChange, retour = PHRASES_DOUBLE.retour }
       </div>
 
       <div className="md-bas">
+        <BoutonBoutique />
         <button
           type="button"
           className="md-valider"
@@ -395,7 +397,30 @@ export function MonDouble({ onFermer, onChange, retour = PHRASES_DOUBLE.retour }
   );
 }
 
+/** 🛍️ (lot B1 de la boutique, `docs/univers/boutique.md`) le bouton de la boutique, seulement quand la vente est ouverte. */
+function BoutonBoutique() {
+  const [ouverte, setOuverte] = useState(false);
+  useEffect(() => {
+    let vivant = true;
+    void fetch("/api/direct/boutique", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j: { vente?: boolean }) => vivant && setOuverte(Boolean(j?.vente)))
+      .catch(() => undefined);
+    return () => {
+      vivant = false;
+    };
+  }, []);
+  if (!ouverte) return null;
+  return (
+    <a href="/collection/boutique" className="md-boutique" data-boutique>
+      {PHRASES_BOUTIQUE.bouton} <i>NOUVEAU</i>
+    </a>
+  );
+}
+
 const STYLES_MON_DOUBLE = `
+.md-boutique{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-bottom:8px;border-radius:16px;background:#ff2d75;color:#fff;font-weight:800;font-size:15px;text-decoration:none}
+.md-boutique i{font-style:normal;font-size:10px;font-weight:800;padding:3px 7px;border-radius:20px;background:#e4ff3a;color:#111}
 .md{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;max-width:520px;margin:0 auto;background:radial-gradient(120% 40% at 0% 0%,rgba(245,162,58,.2),rgba(245,162,58,0) 60%),radial-gradient(120% 40% at 100% 0%,rgba(255,46,154,.16),rgba(255,46,154,0) 60%),#120c09;color:#fff4e6;font-family:var(--font-clikme),Poppins,system-ui,sans-serif;animation:md-entre .25s ease-out}
 @keyframes md-entre{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 .md button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}

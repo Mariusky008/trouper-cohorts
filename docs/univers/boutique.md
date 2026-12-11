@@ -1,0 +1,45 @@
+# La boutique de ta figurine
+
+Décidée le 11 décembre 2026 avec le propriétaire. Maquette validée (« Oui, avec tes recommandations », 11 décembre,
+14 h 38) : https://claude.ai/artifact/4JwfE6EgXWwVhxpxRG2Bts
+
+## 1. Ce qui est décidé
+
+- **Les 12 rushes de base restent offerts** (la fabrique, `rushes-serveur.ts`). Sans eux, la scène du jour et les
+  passages perdent leur intérêt. On paie ce qui vient en plus.
+- **Des packs à thème de 12 rushes, 10 € à vie**, un seul prix pour tous, sans pièces ni jetons : Soirée, Sport, Amour,
+  Malade, Fan, et « Sans filtre » (doigt d'honneur, bourré…) réservé aux 18 ans et plus.
+- **« Sans filtre » n'existe pas pour les 15-17 ans**, et ses rushes ne sont jamais montrés aux inconnus de « 🌍 Tout le
+  monde ». Chaque rush osé est d'abord tourné sur la figurine de test (Google peut refuser, Hailuo en secours).
+- **Le sur mesure, offre premium** (le propriétaire : « ces demandes spéciales peuvent être facturées beaucoup plus ») :
+  une tenue (Père Noël, marié…) ou une expression écrite par le client. 29 € pour commencer (le prix est à lui), payé
+  d'avance, relu par le propriétaire avant le tournage (pas de marque, pas de personne connue, pas d'uniforme officiel,
+  rien de déplacé), remboursé si refusé. C'est une nouvelle image de base habillée, puis 12 rushes avec elle.
+- **Le paiement passe par Stripe sur le web** (Stripe Checkout), jamais par l'achat intégré d'Apple.
+- **Juste après le paiement**, les 12 rushes se tournent tout seuls (la fabrique lancée côté serveur, pas seulement page
+  admin ouverte), un par un sous ses yeux ; la cloche 🛎️ prévient ; un rush raté est retourné sans rien payer de plus.
+- **La vitrine** : le « 🔥 drop de la semaine » en grand, les packs qui bougent (un rush de chaque pack, détouré sur la
+  couleur du pack), la carte or « ✨ Sur mesure », le rush offert du mois.
+- **Ce que voient les autres** : « Ce rush vient du pack Soirée » sous le passage d'un ami, avec un lien vers la
+  boutique.
+- **Les demandes d'expressions** : chacun peut proposer ; les plus demandées deviennent le pack suivant.
+- Les aperçus de la vitrine sont de vrais rushes tournés chez Hailuo sur la figurine de test du propriétaire
+  (`public/collection/boutique/`).
+
+Le compte : sur 10 €, il reste ≈ 7 € (TVA 20 % 1,67 € ; Stripe ≈ 1,5 % + 0,25 € ; Google ≈ 0,92 $ les 12 rushes).
+
+## 2. Les lots
+
+| Lot | Ce qu'il fait | État |
+| --- | --- | --- |
+| B1 | La vitrine `/collection/boutique` (catalogue `lib/direct/boutique.ts`, aperçus détourés, fiche d'un pack), le paiement Stripe Checkout (`/api/direct/boutique`), l'achat noté à son retour (`<h>/boutique/<pack>.json`, vérifié auprès de Stripe) ; le bouton « 🛍️ La boutique » de Ma figurine, montré seulement quand la vente est ouverte (`BOUTIQUE_VENTE=1`) | en cours |
+| B2 | La fabrique tourne les rushes des packs achetés, lancée côté serveur au paiement ; l'écran « Ça tourne ! » et la cloche | à faire |
+| B3 | Les rushes des packs partout où sont ses rushes (＋ Créer, scène du jour, passages) ; « Ce rush vient du pack… » | à faire |
+| B4 | Le sur mesure : la demande, la relecture dans l'admin, l'image de base habillée et ses 12 rushes, le remboursement | à faire |
+| B5 | « Sans filtre » (déclarer ses 18 ans, rushes cachés aux inconnus), le rush offert du mois, le drop de la semaine, les demandes d'expressions | à faire |
+
+## 3. Pour ouvrir la vente
+
+- `STRIPE_SECRET_KEY` (déjà là pour le programme commando) ; Apple Pay s'active dans le tableau de bord Stripe.
+- `BOUTIQUE_VENTE=1` dans Vercel, une fois B2 fusionné (avant, un achat ne donnerait rien).
+- Passer Google au Niveau 2 (Niveau 1 ≈ 50 vidéos par jour, soit 4 packs).
