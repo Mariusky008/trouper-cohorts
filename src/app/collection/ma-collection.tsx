@@ -649,6 +649,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             ouvrirConversation(cle);
           }}
           versScene={versLaScene}
+          surLaScene={vue === "figurines"}
         />
         {/* 👋 LA BIENVENUE (`bienvenue.tsx`, refaite pour l'univers le 13 novembre 2026) ; « Je crée ma figurine » : l'atelier
             du nouveau style, tout droit (l'interrupteur « Univers pour tous » allumé), sinon la page de sa figurine */}
