@@ -375,7 +375,7 @@ export const PHRASES_SCENE = {
   passageVideoVoir: "▶ Voir avec les passages",
   passageVideoPublic: "Ils sont passés dans ta vidéo · touche une tête pour revoir son passage",
   passageVideoPublicAmi: "Ils sont passés dans la vidéo · touche une tête pour revoir son passage",
-  passageVideoReponseAide: "Ta figurine le lui dit, à la fin de ta vidéo.",
+  passageVideoReponseAide: "Ta figurine la dit à la fin de ta vidéo.",
   onglet: "Figurines",
   maScene: "Ta scène du jour",
   annonceMoi: "🎬 Ce soir à 21 h, ta journée devient un clip",
