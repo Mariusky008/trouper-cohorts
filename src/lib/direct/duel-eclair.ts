@@ -247,6 +247,12 @@ export type SalleDuel = {
   ecoutes?: Partial<Record<CoteDuel, { s: number; cle: CleReactionDuel }[]>>;
   /** 🎭 (R3) la figurine vivante des deux joueurs (sa tête prend l'émotion), seulement quand on la demande */
   vivantes?: Partial<Record<CoteDuel, FigurineVivante>>;
+  /**
+   * 🎬 (lot FJ5, `mini-serie.md` § 6) leurs rushes, s'ils sont tournés, avec les vivantes : celui qui parle joue son rush
+   * tourné vers l'autre (à gauche « accuse vers la droite », à droite « parle vers la gauche ») ; au verdict, le côté où la
+   * salle a basculé fait le malin, l'autre se cache
+   */
+  rushes?: Partial<Record<CoteDuel, RushesDuel>>;
   /** ✋ (R3) mon camp sur la vidéo, s'il est choisi (« Répondre à … » vise le joueur de l'autre camp) */
   monCamp?: 1 | 2;
   /** ❓ (R3b) les questions de la salle, par joueur (les plus récentes d'abord, quelques-unes) */
@@ -270,6 +276,10 @@ export const MENTIONS_DUEL: readonly { cle: CleMention; e: string; nom: string }
   { cle: "fairplay", e: "🤝", nom: "Le plus fair-play" },
 ];
 export const mentionValide = (x: unknown): x is CleMention => MENTIONS_DUEL.some((m) => m.cle === x);
+/** 🎬 (FJ5) Un rush dans la scène du duel (adresse signée ; `debut`/`fin` : les secondes gardées du secours). */
+export type RushDuel = { video: string; debut?: number; fin?: number };
+export type RushesDuel = { parle?: RushDuel; gagne?: RushDuel; perd?: RushDuel };
+
 export type ResultatDuel = { bascule: CoteDuel | "egal"; mentions: { cle: CleMention; pour: CoteDuel[] }[] };
 
 /** De quel côté la salle a basculé : la tribune la plus pleine ; « egal » si autant (ou personne). */

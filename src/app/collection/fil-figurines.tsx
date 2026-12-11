@@ -290,14 +290,17 @@ export function CarteCreerVideo({ moi }: { moi: string | null }) {
   );
 }
 
-/** En bas de l'onglet : c'est tout, et « ＋ Créer ma vidéo ». */
+/**
+ * En bas de l'onglet : c'est tout, et le chemin de l'onglet 🎭 Figurines (retour iPhone du 11 décembre 2026 : l'ancien
+ * « ＋ Créer ma vidéo » d'ici est parti, ＋ Créer vit dans l'onglet Figurines depuis le 10 décembre).
+ */
 export function FinDesFigurines() {
   return (
     <div className="ff-fin" data-fil-figurines>
       <p>C’est tout pour aujourd’hui.</p>
-      <Link className="fv-bouton ff-creer-grand" href={ADRESSE_CREER_VIDEO}>
-        ＋ Créer ma vidéo
-      </Link>
+      <a className="fv-bouton ff-creer-grand" href="#figurines" data-vers-figurines>
+        🎭 Retour aux Figurines
+      </a>
     </div>
   );
 }

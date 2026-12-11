@@ -370,14 +370,11 @@ if (!SOIR) {
   const faire = f.locator("#o-figurines [data-faire-scene]");
   await faire.waitFor({ timeout: 20000 }).catch(() => null);
   ok((await faire.innerText().catch(() => "")).includes("Comment tu te sens aujourd’hui ?") && (await faire.locator(".scp-tuile").count()) === 8, "sans scène : « Comment tu te sens aujourd’hui ? » et huit grandes tuiles, dans l'onglet");
-  // (la feuille du matin peut s'ouvrir d'elle-même : elle mène au même endroit)
-  const feuille = f.locator(".rt-feuille");
+  // (retour iPhone du 11/12 : la feuille du matin s'ouvrait PAR-DESSUS l'onglet, qui pose déjà la question — plus jamais)
   await pause(4000);
-  const parLaFeuille = await feuille.isVisible().catch(() => false);
-  if (parLaFeuille) {
-    ok((await feuille.innerText()).includes("Comment tu te sens ce matin ?"), "la feuille du matin : la même question");
-    await feuille.locator('[data-humeur="joie"]').click();
-  } else await faire.locator('[data-humeur="joie"]').click();
+  const feuille = f.locator(".rt-feuille.ouverte");
+  ok((await feuille.count()) === 0, "sur l'onglet Figurines, la feuille du matin ne s'ouvre pas par-dessus (une seule fois la question)");
+  await faire.locator('[data-humeur="joie"]').click();
   // 🎬 (lot SM1) sa scène prend vie : rien n'est encore parti
   const vie = f.locator("#o-figurines [data-scene-prend-vie]");
   await vie.waitFor({ timeout: 15000 }).catch(() => null);
@@ -402,7 +399,7 @@ if (!SOIR) {
   await partage.locator("[data-partager-scene]").click();
   const envoyee = f.locator("#o-figurines [data-envoyee]");
   await envoyee.waitFor({ timeout: 15000 }).catch(() => null);
-  ok((await envoyee.innerText().catch(() => "")).includes("Ta scène est prête"), `un toucher : sa scène est faite (${parLaFeuille ? "par la feuille du matin" : "dans l'onglet"})`);
+  ok((await envoyee.innerText().catch(() => "")).includes("Ta scène est prête"), `un toucher : sa scène est faite (dans l'onglet)`);
   ok(new URL(f.url()).hash === "#figurines" && (await f.locator("#o-figurines .scd-carte.moi .scd-scene").count()) === 1, "elle se joue dans l'onglet Figurines");
   const maScene = f.locator("#o-figurines .scd-carte.moi");
   ok((await maScene.locator('.scd-scene[data-decor="nuit"]').count()) === 1 && (await maScene.locator(".scp-bulle").innerText().catch(() => "")) === "Ça va ?", "elle est partie toute habillée : sous les étoiles, avec sa phrase");
