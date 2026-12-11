@@ -109,7 +109,7 @@ async function videoVue(supabase: Supabase, f: FilmScene | null | undefined): Pr
 }
 export const cheminScene = (h: string, jour: string) => `${h}/scene/${jour}.json`;
 /** 📷 (lot SM3) la photo « Là où je suis » et sa voix, à côté de sa scène */
-const cheminIci = (h: string, jour: string, nom: string) => `${h}/scene/${jour}/${nom}`;
+export const cheminIci = (h: string, jour: string, nom: string) => `${h}/scene/${jour}/${nom}`;
 async function iciVue(supabase: Supabase, h: string, f: FicheScene): Promise<{ ici?: string; voix?: VoixScene }> {
   const [ici, voix] = await Promise.all([f.ici ? signer(supabase, cheminIci(h, f.jour, f.ici)).catch(() => "") : "", f.voix ? signer(supabase, cheminIci(h, f.jour, f.voix.nom)).catch(() => "") : ""]);
   return { ...(ici ? { ici } : {}), ...(voix && f.voix ? { voix: { url: voix, duree: f.voix.duree } } : {}) };
@@ -173,8 +173,8 @@ export async function amisDe(supabase: Supabase, h: string): Promise<string[]> {
   return miens.filter((_, i) => leurs[i].has(h));
 }
 
-const cacheQui = () => new Map<string, Promise<QuiScene | null>>();
-function quiEst(supabase: Supabase, h: string, cache: Map<string, Promise<QuiScene | null>>): Promise<QuiScene | null> {
+export const cacheQui = () => new Map<string, Promise<QuiScene | null>>();
+export function quiEst(supabase: Supabase, h: string, cache: Map<string, Promise<QuiScene | null>>): Promise<QuiScene | null> {
   let p = cache.get(h);
   if (!p) {
     p = Promise.all([figurineVue(supabase, h, false), poserProfil(supabase, h)])
@@ -215,7 +215,7 @@ async function vivantDe(supabase: Supabase, h: string, humeur: string): Promise<
   return null;
 }
 /** 🎬 (P3) Ses rushes verts de réponse aux passages, par clé. */
-async function reponsesDe(supabase: Supabase, h: string): Promise<Record<string, RushScene>> {
+export async function reponsesDe(supabase: Supabase, h: string): Promise<Record<string, RushScene>> {
   const vus = await Promise.all(RUSHES_DE_REPONSE.map(async (cle) => ({ cle, r: await rushVu(supabase, h, cle).catch(() => null) })));
   return Object.fromEntries(vus.filter((x) => x.r?.vert).map((x) => [x.cle, { cle: x.cle, ...x.r! }]));
 }

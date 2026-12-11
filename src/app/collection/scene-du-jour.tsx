@@ -66,7 +66,7 @@ import { QuiAFaitCa, STYLES_QUI_A_FAIT_CA } from "./qui-a-fait-ca";
 import { arreterMusique, humeurDeLaMusique, jouerMusique, musiqueJoue, surMusique } from "./musique-scene";
 import { dureeDuClip, fabriquerClip } from "./clip-du-soir";
 import { chargerVideosFigurines } from "./fil-figurines";
-import type { VideoFigurine } from "@/lib/direct/videos-figurines";
+import { PASSAGE_VIDEO_S, type PassagesVideo, type VideoFigurine } from "@/lib/direct/videos-figurines";
 
 const ROUTE = "/api/direct/scene";
 const RELIRE_MS = 30_000;
@@ -633,6 +633,253 @@ const ilYA = (le: number) => {
 };
 const enMinutes = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
+/**
+ * 🎬 (lot P5) LA VIDÉO ＋ Créer AVEC SES PASSAGES : jouée sur place ; à la seconde choisie par un ami, sa figurine vivante
+ * apparaît 3 s par-dessus (son rush vert détouré, sa bulle, sa vraie voix : la vidéo se tait pendant ce temps) ; à la fin,
+ * la figurine de l'auteur répond à chacun. Dessous : le public de têtes (toucher = la vidéo saute à son passage),
+ * « 🎬 Passer dans sa vidéo » (amis des deux côtés), et pour l'auteur « ↩ Répondre ».
+ */
+const ROUTE_PASSAGES = "/api/direct/passages-video";
+function VideoAvecPassages({ v, onVoir }: { v: VideoFigurine; onVoir: (id?: string) => void }) {
+  const boite = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const son = useRef<HTMLAudioElement | null>(null);
+  const dernier = useRef<string>("");
+  const [p, setP] = useState<PassagesVideo | null>(null);
+  const [lecture, setLecture] = useState(false);
+  const [t, setT] = useState(0);
+  const [fin, setFin] = useState<number | null>(null);
+  const [passer, setPasser] = useState(false);
+  const [seconde, setSeconde] = useState(0);
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const [choisi, setChoisi] = useState<string | null>(null);
+  const [texte, setTexte] = useState("");
+  // (les passages : lus quand la carte approche de l'écran, une fois)
+  useEffect(() => {
+    const el = boite.current;
+    if (!el || p) return;
+    let fini = false;
+    const o = new IntersectionObserver(
+      (x) => {
+        if (!x.some((e) => e.isIntersecting)) return;
+        o.disconnect();
+        void fetch(`${ROUTE_PASSAGES}?id=${encodeURIComponent(v.id)}`)
+          .then((r) => r.json())
+          .then((j: { passages?: PassagesVideo }) => !fini && j.passages && setP(j.passages))
+          .catch(() => undefined);
+      },
+      { rootMargin: "300px" },
+    );
+    o.observe(el);
+    return () => {
+      fini = true;
+      o.disconnect();
+    };
+  }, [v.id, p]);
+  const passages = useMemo(() => p?.passages ?? [], [p]);
+  const actif = lecture && fin === null ? passages.find((x) => t >= x.seconde && t < x.seconde + PASSAGE_VIDEO_S) : undefined;
+  // (sa vraie voix : la vidéo se tait pendant qu'elle parle)
+  useEffect(() => {
+    const cle = actif ? `${actif.de.cle}:${actif.seconde}` : "";
+    if (cle === dernier.current) return;
+    dernier.current = cle;
+    son.current?.pause();
+    son.current = null;
+    const el = video.current;
+    if (!actif?.voix || !el) {
+      if (el) el.muted = false;
+      return;
+    }
+    el.muted = true;
+    const a = new Audio(actif.voix.url);
+    son.current = a;
+    a.onended = () => {
+      if (video.current) video.current.muted = false;
+    };
+    void a.play().catch(() => {
+      if (video.current) video.current.muted = false;
+    });
+  }, [actif]);
+  // (à la fin : l'auteur répond, un par un, 3 s chacun)
+  const reponses = passages.filter((x) => x.reponse);
+  useEffect(() => {
+    if (fin === null) return;
+    if (fin >= reponses.length) {
+      setFin(null);
+      setLecture(false);
+      return;
+    }
+    const k = window.setTimeout(() => setFin((n) => (n === null ? null : n + 1)), 3200);
+    return () => window.clearTimeout(k);
+  }, [fin, reponses.length]);
+  useEffect(() => () => son.current?.pause(), []);
+  function jouer(depuis = 0) {
+    setFin(null);
+    setPasser(false);
+    setLecture(true);
+    window.requestAnimationFrame(() => {
+      const el = video.current;
+      if (!el) return;
+      el.currentTime = Math.max(0, depuis);
+      el.muted = false;
+      void el.play().catch(() => undefined);
+    });
+  }
+  function ouvrirPasser() {
+    setLecture(false);
+    setFin(null);
+    setPasser(true);
+    setErreur("");
+  }
+  async function envoyer(x: { passage: ClePassage; dit: string; voix: { nom: string; duree: number } | null }) {
+    if (envoi) return;
+    setEnvoi(true);
+    setErreur("");
+    try {
+      const r = await fetch(ROUTE_PASSAGES, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "passer", id: v.id, seconde, passage: x.passage, dit: x.dit, voix: x.voix }) });
+      const j = (await r.json().catch(() => ({}))) as { passages?: PassagesVideo; error?: string };
+      if (!r.ok || !j.passages) return setErreur(j.error || "Ce n’est pas parti. Réessaie.");
+      setP(j.passages);
+      jouer(seconde - 0.4);
+    } catch {
+      setErreur("Pas de réseau. Réessaie.");
+    } finally {
+      setEnvoi(false);
+    }
+  }
+  async function repondre() {
+    const e = passages.find((x) => x.de.cle === choisi);
+    if (!e || envoi) return;
+    setEnvoi(true);
+    setErreur("");
+    try {
+      const r = await fetch(ROUTE_PASSAGES, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "repondre", id: v.id, ami: e.de.cle, texte: texte.trim() }) });
+      const j = (await r.json().catch(() => ({}))) as { passages?: PassagesVideo; error?: string };
+      if (!r.ok || !j.passages) return setErreur(j.error || "Ce n’est pas parti. Réessaie.");
+      setP(j.passages);
+      setChoisi(null);
+    } catch {
+      setErreur("Pas de réseau. Réessaie.");
+    } finally {
+      setEnvoi(false);
+    }
+  }
+  const surPlace = lecture || passer;
+  const rep = fin !== null ? reponses[fin] : undefined;
+  const rushRep = rep ? p?.reponses?.[passageDe(rep.passage)?.repond ?? ""] : undefined;
+  const choisiE = passages.find((x) => x.de.cle === choisi);
+  return (
+    <div ref={boite} data-video-passages={v.id}>
+      {surPlace ? (
+        <div className="scd-vid scd-vid-sur-place">
+          <video
+            ref={video}
+            src={v.url}
+            poster={v.vignette}
+            playsInline
+            preload="metadata"
+            controls={lecture && !actif && fin === null}
+            onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
+            onEnded={() => (reponses.length ? setFin(0) : setLecture(false))}
+            data-video-sur-place
+          />
+          {actif && (
+            <div className={`scd-vid-passage${passageDe(actif.passage)?.miroir ? " miroir" : ""}`} key={`${actif.de.cle}:${actif.seconde}`} data-passage-en-cours={actif.de.cle}>
+              {actif.dit && <span className="scd-vid-bulle">{actif.dit}</span>}
+              {actif.rush ? <RushEnBoucle key={actif.rush.video} r={actif.rush} className="scd-vid-rush" fond="transparent" /> : <Fig className="scd-vid-rush" src={actif.de.image} secours={actif.de.image} />}
+              <small>
+                {passageDe(actif.passage)?.e} {actif.moi ? "Toi" : actif.de.prenom}
+              </small>
+            </div>
+          )}
+          {rep && (
+            <div className="scd-vid-passage auteur" key={`r:${rep.de.cle}`} data-reponse-en-cours={rep.de.cle}>
+              <span className="scd-vid-bulle">
+                @{rep.de.prenom} {rep.reponse}
+              </span>
+              {rushRep ? <RushEnBoucle key={rushRep.video} r={rushRep} className="scd-vid-rush" fond="transparent" /> : <Fig className="scd-vid-rush" src={v.tete || v.vignette} secours={v.vignette} />}
+              <small>{v.moi ? "Toi" : v.prenom}</small>
+            </div>
+          )}
+        </div>
+      ) : (
+        <button type="button" className="scd-vid" onClick={() => (passages.length ? jouer(0) : onVoir(v.id))} data-video-figurine={v.id}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={v.vignette} alt="" loading="lazy" />
+          {v.question && <span className="scd-vid-q">« {v.question} »</span>}
+          <span className="scd-vid-d">{passages.length ? PHRASES_SCENE.passageVideoVoir : `▶ ${enMinutes(v.duree)}`}</span>
+        </button>
+      )}
+      {passer && (
+        <EntrerEnVrai prenom={v.prenom} envoi={envoi} onEntrer={(x) => void envoyer(x)} titre={PHRASES_SCENE.passageVideoTitre(v.prenom)} bouton={PHRASES_SCENE.passageVideoEntrer}>
+          <label className="scd-dit" data-passage-seconde>
+            <small>
+              {PHRASES_SCENE.passageVideoSeconde} · {enMinutes(seconde)}
+            </small>
+            <input
+              type="range"
+              min={0}
+              max={Math.max(0, Math.floor((v.duree - 0.5) * 10) / 10)}
+              step={0.1}
+              value={seconde}
+              onChange={(e) => {
+                const x = Number(e.target.value);
+                setSeconde(x);
+                if (video.current) video.current.currentTime = x;
+              }}
+            />
+          </label>
+        </EntrerEnVrai>
+      )}
+      {passages.length > 0 && (
+        <div className="scd-public" data-public-video>
+          <small>{v.moi ? PHRASES_SCENE.passageVideoPublic : PHRASES_SCENE.passageVideoPublicAmi}</small>
+          <div className="scd-tetes">
+            {passages.map((x) => (
+              <button
+                key={x.de.cle}
+                type="button"
+                className={choisi === x.de.cle ? "pris" : ""}
+                aria-label={`${x.moi ? "Ton passage" : `Le passage de ${x.de.prenom}`} : ${passageDe(x.passage)?.nom ?? ""}`}
+                onClick={() => {
+                  jouer(x.seconde - 0.4);
+                  if (v.moi) {
+                    setChoisi(x.de.cle);
+                    setTexte(x.reponse ?? "");
+                  }
+                }}
+                data-tete-passage-video={x.de.cle}
+              >
+                <Fig className="scd-tete-img" src={x.de.image} secours={x.de.image} />
+                <i aria-hidden="true">{passageDe(x.passage)?.e}</i>
+              </button>
+            ))}
+          </div>
+          {v.moi && choisiE && (
+            <div className="scd-repondre" data-repondre-passage-video>
+              <b>{PHRASES_SCENE.passageRepondre(choisiE.de.prenom)}</b>
+              <small>{PHRASES_SCENE.passageVideoReponseAide}</small>
+              <div>
+                <input value={texte} maxLength={MOT_SCENE_MAX} onChange={(x) => setTexte(x.target.value)} aria-label={PHRASES_SCENE.passageRepondre(choisiE.de.prenom)} />
+                <button type="button" disabled={envoi || (!texte.trim() && !choisiE.reponse)} onClick={() => void repondre()}>
+                  {PHRASES_SCENE.passageReponseEnvoyer}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {erreur && <p className="scd-erreur">{erreur}</p>}
+      {p?.peutPasser && !passer && (
+        <button type="button" className="scd-puce scd-passer-video" onClick={ouvrirPasser} data-passer-video>
+          {PHRASES_SCENE.passageVideoBouton}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** 🎥 Une vidéo ＋ Créer, publication du fil : un toucher l'ouvre avec sa salle (réactions, mots, réponses). */
 function PostVideo({ v, onVoir }: { v: VideoFigurine; onVoir: (id?: string) => void }) {
   const n = v.reponses?.length ?? 0;
@@ -645,12 +892,7 @@ function PostVideo({ v, onVoir }: { v: VideoFigurine; onVoir: (id?: string) => v
           <small>une vidéo · {ilYA(v.le)}</small>
         </span>
       </header>
-      <button type="button" className="scd-vid" onClick={() => onVoir(v.id)} data-video-figurine={v.id}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={v.vignette} alt="" loading="lazy" />
-        {v.question && <span className="scd-vid-q">« {v.question} »</span>}
-        <span className="scd-vid-d">▶ {enMinutes(v.duree)}</span>
-      </button>
+      <VideoAvecPassages v={v} onVoir={onVoir} />
       <div className="scd-actions">
         <button type="button" onClick={() => onVoir(v.id)}>
           😂 Réagir
@@ -708,13 +950,14 @@ function FaceAFace({ v }: { v: SceneVue }) {
 }
 
 /** 🎬 (P3) Entrer en vrai : ce que fait sa figurine (quatre actions), ce qu'elle dit, et sa vraie voix s'il veut. */
-function EntrerEnVrai({ prenom, envoi, onEntrer }: { prenom: string; envoi: boolean; onEntrer: (x: { passage: ClePassage; dit: string; voix: { nom: string; duree: number } | null }) => void }) {
+function EntrerEnVrai({ prenom, envoi, onEntrer, titre, bouton, children }: { prenom: string; envoi: boolean; onEntrer: (x: { passage: ClePassage; dit: string; voix: { nom: string; duree: number } | null }) => void; /** (P5) dans une vidéo */ titre?: string; bouton?: string; children?: React.ReactNode }) {
   const [action, setAction] = useState<ClePassage | null>(null);
   const [dit, setDit] = useState("");
   const [voix, setVoix] = useState<{ vue: VoixScene; nom: { nom: string; duree: number } } | null>(null);
   return (
     <div className="scd-en-vrai" data-entrer-en-vrai>
-      <b>{PHRASES_SCENE.passageTitre(prenom)}</b>
+      <b>{titre ?? PHRASES_SCENE.passageTitre(prenom)}</b>
+      {children}
       <div className="scd-actions" role="radiogroup">
         {ACTIONS_PASSAGE.map((a) => (
           <button key={a.cle} type="button" role="radio" aria-checked={action === a.cle} className={action === a.cle ? "pris" : ""} onClick={() => setAction(a.cle)} data-passage-action={a.cle}>
@@ -735,7 +978,7 @@ function EntrerEnVrai({ prenom, envoi, onEntrer }: { prenom: string; envoi: bool
       <p className="scd-voix-titre">{PHRASES_SCENE.passageVoix}</p>
       <TaVoix voix={voix?.vue ?? null} onVoix={(vue, nom) => setVoix(vue && nom ? { vue, nom } : null)} />
       <button type="button" className="scd-principal" disabled={!action || envoi} onClick={() => action && onEntrer({ passage: action, dit: dit.trim(), voix: voix?.nom ?? null })} data-passage-entrer>
-        {action ? PHRASES_SCENE.passageEntrer : PHRASES_SCENE.passageChoisis}
+        {action ? (bouton ?? PHRASES_SCENE.passageEntrer) : PHRASES_SCENE.passageChoisis}
       </button>
     </div>
   );
@@ -2051,6 +2294,19 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 .scd-vid img{display:block;width:100%;height:100%;object-fit:cover}
 .scd-vid-q{position:absolute;left:10px;right:10px;top:10px;padding:5px 10px;border-radius:12px;background:rgba(0,0,0,.5);color:#FFF4E6;font-size:13.5px;font-weight:800;text-align:left}
 .scd-vid-d{position:absolute;left:10px;bottom:10px;padding:3px 9px;border-radius:10px;background:rgba(0,0,0,.5);color:#FFF4E6;font-size:12px;font-weight:800}
+.scd-vid-sur-place{cursor:default}
+.scd-vid-sur-place video{display:block;width:100%;height:100%;object-fit:cover;background:#000}
+.scd-vid-passage{position:absolute;right:2%;bottom:8%;width:46%;display:flex;flex-direction:column;align-items:center;pointer-events:none;animation:scd-vid-entre .45s cubic-bezier(.2,1.4,.4,1) both}
+.scd-vid-passage.auteur{right:auto;left:2%;animation-name:scd-vid-entre-g}
+.scd-vid-passage.miroir .scd-vid-rush{transform:scaleX(-1)}
+.scd-vid-rush{display:block;width:100%;aspect-ratio:9/14;object-fit:cover;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
+.scd-vid-passage small{margin-top:-4px;padding:2px 9px;border-radius:9px;background:rgba(0,0,0,.55);color:#FFF4E6;font-size:12px;font-weight:800}
+.scd-vid-bulle{position:relative;max-width:210%;margin-bottom:4px;padding:7px 11px;border-radius:14px;background:#FFF4E6;color:#2a0f22;font-size:13.5px;font-weight:800;line-height:1.25;text-align:center;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.scd-vid-passage:not(.auteur) .scd-vid-bulle{align-self:flex-end}
+@keyframes scd-vid-entre{from{opacity:0;transform:translateX(60%)}to{opacity:1;transform:none}}
+@keyframes scd-vid-entre-g{from{opacity:0;transform:translateX(-60%)}to{opacity:1;transform:none}}
+.scd-passer-video{margin-top:8px}
+@media (prefers-reduced-motion:reduce){.scd-vid-passage{animation:none}}
 .scd-sep{display:flex;flex-direction:column;padding:8px 2px 0}
 .scd-sep b{font-size:16px;font-weight:900;color:#F2C46B}
 .scd-sep small{font-size:12.5px;opacity:.7}

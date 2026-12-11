@@ -50,7 +50,7 @@ const cheminVideo = (maison: string, id: string, ext: string) => `videos-figurin
 const cheminVignette = (maison: string, id: string) => `videos-figurines/${maison}/${id}.webp`;
 
 const CHAMPS = "id, h, maison, jour, le, chemin, vignette, duree, type, sujet, question, reponse_a, fiche";
-type Ligne = { id: string; h: string; maison: string; jour: string; le: number; chemin: string; vignette: string; duree: number; type: string; sujet: string | null; question: string | null; reponse_a: string | null; fiche: { prenom?: string; cle?: string } | null };
+export type Ligne = { id: string; h: string; maison: string; jour: string; le: number; chemin: string; vignette: string; duree: number; type: string; sujet: string | null; question: string | null; reponse_a: string | null; fiche: { prenom?: string; cle?: string } | null };
 
 /** Combien il en a publié aujourd'hui ; `null` : la table n'existe pas encore (la migration n'est pas appliquée). */
 async function publieesAujourdhui(supabase: Supabase, h: string, jour: string): Promise<number | null> {
@@ -227,7 +227,7 @@ function prevenirDeLaReponse(supabase: Supabase, moi: string, prenom: string, ci
 }
 
 /** Une vidéo (pas effacée), par son identifiant. */
-async function uneLigne(supabase: Supabase, id: unknown): Promise<Ligne | null> {
+export async function uneLigne(supabase: Supabase, id: unknown): Promise<Ligne | null> {
   const i = idValide(id);
   if (!i) return null;
   const { data, error } = await supabase.from(TABLE).select(CHAMPS).eq("id", i).eq("efface", false).maybeSingle();
