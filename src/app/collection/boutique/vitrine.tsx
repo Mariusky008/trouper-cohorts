@@ -97,7 +97,7 @@ export function Vitrine({ pack: packDuRetour = "", session = "" }: { pack?: stri
           </p>
         )}
         {deja ? (
-          <p className="bq-deja" data-deja>{P.dejaAToi}</p>
+          <SesRushes pack={fiche} />
         ) : etat.vente ? (
           <button type="button" className="bq-acheter" disabled={envoi || etat.sansFigurine} onClick={() => void payer(fiche)} data-acheter>
             {P.jeLeVeux(prixEnEuros(PRIX_PACK))}
@@ -162,6 +162,63 @@ export function Vitrine({ pack: packDuRetour = "", session = "" }: { pack?: stri
       <p className="bq-note">{P.offerts}</p>
       <style>{STYLES}</style>
     </main>
+  );
+}
+
+/**
+ * 🎬 (lot B2) « Ça tourne ! » : ses 12 rushes du pack, un par un. Tant qu'il en manque, on redemande toutes les
+ * 15 secondes (et la fabrique avance d'un cran à chaque fois, côté serveur).
+ */
+type RushVu = { cle: string; video?: string; debut?: number; fin?: number; vert?: true };
+function SesRushes({ pack }: { pack: Pack }) {
+  const [rushes, setRushes] = useState<RushVu[] | null>(null);
+  useEffect(() => {
+    let fini = false;
+    let t = 0;
+    const lire = async () => {
+      try {
+        const r = await fetch(`/api/direct/boutique?pack=${encodeURIComponent(pack.cle)}`, { cache: "no-store" });
+        const j = (await r.json()) as { etat?: { rushes?: RushVu[]; faits?: number; total?: number } };
+        if (fini) return;
+        const l = Array.isArray(j.etat?.rushes) ? j.etat.rushes : null;
+        if (l) setRushes(l);
+        if (!l || l.some((x) => !x.video)) t = window.setTimeout(lire, 15_000);
+      } catch {
+        if (!fini) t = window.setTimeout(lire, 15_000);
+      }
+    };
+    void lire();
+    return () => {
+      fini = true;
+      window.clearTimeout(t);
+    };
+  }, [pack.cle]);
+  const faits = rushes?.filter((r) => r.video).length ?? 0;
+  const prets = rushes !== null && faits === pack.rushes.length;
+  return (
+    <section className="bq-tourne" data-ses-rushes={faits}>
+      <h2 className="bq-lab">
+        <b>{prets ? P.prets : P.caTourne}</b>
+        <span>{P.compte(faits, pack.rushes.length)}</span>
+      </h2>
+      <div className="bq-barre">
+        <i style={{ width: `${(faits / pack.rushes.length) * 100}%` }} />
+      </div>
+      <div className="bq-douze">
+        {pack.rushes.map((r) => {
+          const v = rushes?.find((x) => x.cle === r.cle);
+          return (
+            <span key={r.cle} className={v?.video ? "fait" : "attend"}>
+              {v?.video && <RushEnBoucle r={{ video: v.video, debut: v.debut, fin: v.fin, vert: v.vert }} fond={fondDe(pack)} className="bq-plein" />}
+              <small>
+                {r.e} {r.nom}
+              </small>
+            </span>
+          );
+        })}
+      </div>
+      <p className="bq-note">{prets ? P.pretsNote : P.caTourneNote}</p>
+    </section>
   );
 }
 
@@ -252,6 +309,12 @@ const STYLES = `
 .bq-message{margin:10px 0;padding:10px 12px;border-radius:14px;background:#ffffff14;font-size:14px;font-weight:700}
 .bq-message.bon{background:#e4ff3a;color:#111}
 .bq-note{margin:10px 0 0;font-size:12px;color:#bfa2b0;line-height:1.4}
+.bq-barre{height:10px;border-radius:8px;background:#ffffff1a;overflow:hidden;margin:0 0 10px}
+.bq-barre i{display:block;height:100%;background:linear-gradient(90deg,#ff2d75,#e4ff3a);transition:width .4s}
+.bq-douze{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.bq-douze>span{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#ffffff10}
+.bq-douze>span.attend::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff30 50%,transparent 70%);background-size:200% 100%;animation:bq-sh 1.1s linear infinite}
+.bq-douze small{position:absolute;left:3px;right:3px;bottom:3px;z-index:1;padding:2px 3px;border-radius:6px;background:#000b;font-size:9px;font-weight:700;line-height:1.2;text-align:center}
 .bq-voeu{margin:0;min-height:56px;padding:12px;border-radius:16px;border:2px solid #ffc93c;background:#ffffff10;font-size:15px}
 .bq-voeu i{display:inline-block;width:2px;height:1em;margin-left:1px;vertical-align:-2px;background:#ffc93c;animation:bq-clign .8s step-end infinite}
 .bq-idees{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}

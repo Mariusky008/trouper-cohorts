@@ -211,4 +211,9 @@ export const PHRASES_BOUTIQUE = {
   verifie: "On vérifie ton paiement…",
   pasPaye: "Le paiement n'est pas passé : rien n'a été débité.",
   sansFigurine: "Crée d'abord ta figurine.",
+  caTourne: "Ça tourne !",
+  prets: "Tes rushes du pack",
+  compte: (n: number, total: number) => `${n} sur ${total}`,
+  caTourneNote: "Ta figurine tourne ses rushes, un par un : quelques minutes. Garde cette page ouverte ; si tu pars, elle reprend quand tu reviens ici.",
+  pretsNote: "Ils sont à toi pour toujours.",
 } as const;

@@ -8,7 +8,8 @@
  */
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { depotDans } from "./ma-figurine-serveur";
-import { PRIX_PACK, packDe, type Pack } from "./boutique";
+import { PRIX_PACK, type Pack } from "./boutique";
+import { avancerLesRushes, packsPayes, rushVu } from "./rushes-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -18,9 +19,36 @@ const dossier = (h: string) => `${h}/boutique`;
 export const venteOuverte = () => s(process.env.BOUTIQUE_VENTE) === "1" && Boolean(s(process.env.STRIPE_SECRET_KEY));
 
 /** Ses packs achetés (leurs clés). */
-export async function packsAchetes(supabase: Supabase, h: string): Promise<string[]> {
-  const noms = await depotDans(supabase, dossier(h)).lister().catch(() => [] as string[]);
-  return noms.filter((n) => n.endsWith(".json")).map((n) => n.slice(0, -5)).filter((c) => Boolean(packDe(c)));
+export const packsAchetes = packsPayes;
+
+/** 🎬 (lot B2) Un rush de son pack : tourné (son adresse, signée un jour) ou pas encore. */
+export type RushDuPackVu = { cle: string; video?: string; debut?: number; fin?: number; vert?: true };
+export type EtatDuPack = { pack: string; faits: number; total: number; rushes: RushDuPackVu[] };
+
+/** 🎬 Où en sont les rushes de ce pack pour lui. */
+export async function etatDuPack(supabase: Supabase, h: string, pack: Pack): Promise<EtatDuPack> {
+  const rushes = await Promise.all(pack.rushes.map(async (r): Promise<RushDuPackVu> => ({ cle: r.cle, ...((await rushVu(supabase, h, r.cle).catch(() => null)) ?? {}) })));
+  return { pack: pack.cle, faits: rushes.filter((r) => r.video).length, total: rushes.length, rushes };
+}
+
+/**
+ * 🛠️ (lot B2) La fabrique avance d'un cran pour lui, depuis l'appli (plus seulement page admin ouverte) : quand il a un
+ * pack acheté pas encore tourné, au plus une fois toutes les 20 secondes (la marque `<h>/boutique/_passage.json`), pour
+ * garder le calcul bas. Ses rushes de base passent d'abord, s'il en manque.
+ */
+const ECART_PASSAGES = 20_000;
+export async function avancerSesPacks(supabase: Supabase, h: string, packs: readonly Pack[]): Promise<void> {
+  if (!packs.length) return;
+  const d = depotDans(supabase, dossier(h));
+  let dernier = 0;
+  try {
+    dernier = Date.parse(s(JSON.parse((await d.lire("_passage.json").catch(() => null))?.toString("utf8") || "{}").le)) || 0;
+  } catch {
+    dernier = 0;
+  }
+  if (Date.now() - dernier < ECART_PASSAGES) return;
+  await d.ecrire("_passage.json", Buffer.from(JSON.stringify({ le: new Date().toISOString() })), "application/json");
+  await avancerLesRushes(supabase, h).catch(() => undefined);
 }
 
 async function leStripe() {

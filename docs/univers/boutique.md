@@ -32,8 +32,9 @@ Le compte : sur 10 €, il reste ≈ 7 € (TVA 20 % 1,67 € ; Stripe ≈ 1,5 %
 
 | Lot | Ce qu'il fait | État |
 | --- | --- | --- |
-| B1 | La vitrine `/collection/boutique` (catalogue `lib/direct/boutique.ts`, aperçus détourés, fiche d'un pack), le paiement Stripe Checkout (`/api/direct/boutique`), l'achat noté à son retour (`<h>/boutique/<pack>.json`, vérifié auprès de Stripe) ; le bouton « 🛍️ La boutique » de Ma figurine, montré seulement quand la vente est ouverte (`BOUTIQUE_VENTE=1`) | en cours |
-| B2 | La fabrique tourne les rushes des packs achetés, lancée côté serveur au paiement ; l'écran « Ça tourne ! » et la cloche | à faire |
+| B1 | La vitrine `/collection/boutique` (catalogue `lib/direct/boutique.ts`, aperçus détourés, fiche d'un pack), le paiement Stripe Checkout (`/api/direct/boutique`), l'achat noté à son retour (`<h>/boutique/<pack>.json`, vérifié auprès de Stripe) ; le bouton « 🛍️ La boutique » de Ma figurine, montré seulement quand la vente est ouverte (`BOUTIQUE_VENTE=1`) | PR #521 |
+| B2 | La fabrique tourne les rushes des packs achetés (`RUSHES_DES_PACKS`, rangés `<h>/serie/<pack>-<rush>/`, après ses douze), poussée depuis l'appli : la fiche d'un pack acheté redemande toutes les 15 s, et chaque lecture fait avancer la fabrique d'un cran (20 s au moins entre deux, `<h>/boutique/_passage.json`) ; l'écran « Ça tourne ! » | en cours |
+| B2b | La cloche 🛎️ quand le pack est prêt, et la fabrique qui avance sans page ouverte (un réveil léger, à peser avec la limite de calcul de Vercel) | à faire |
 | B3 | Les rushes des packs partout où sont ses rushes (＋ Créer, scène du jour, passages) ; « Ce rush vient du pack… » | à faire |
 | B4 | Le sur mesure : la demande, la relecture dans l'admin, l'image de base habillée et ses 12 rushes, le remboursement | à faire |
 | B5 | « Sans filtre » (déclarer ses 18 ans, rushes cachés aux inconnus), le rush offert du mois, le drop de la semaine, les demandes d'expressions | à faire |
