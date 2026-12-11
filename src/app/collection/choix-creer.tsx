@@ -18,14 +18,17 @@ import { PHRASES_COMMENTAIRE as P, adresseCommenter } from "@/lib/direct/comment
 import { CLES_CREER } from "@/lib/direct/creer";
 
 export const ADRESSE_CREER = "/collection/creer-video";
+/** 🎬 (11 décembre 2026) le montage « Avec mes rushes » : ses plans vivants sur un décor, sa vraie voix dessus */
+export const ADRESSE_CREER_RUSHES = "/collection/creer-rushes";
 
 export function BoutonCreer({ libelle }: { libelle: string }) {
   const router = useRouter();
   const [ouvert, setOuvert] = useState(false);
-  const [parti, setParti] = useState<"video" | "commenter" | null>(null);
+  const [parti, setParti] = useState<"video" | "rushes" | "commenter" | null>(null);
   const davance = () => {
     try {
       router.prefetch(ADRESSE_CREER);
+      router.prefetch(ADRESSE_CREER_RUSHES);
       router.prefetch(adresseCommenter());
     } catch {
       /* rien */
@@ -69,6 +72,11 @@ export function BoutonCreer({ libelle }: { libelle: string }) {
                 <b>{P.choixVideo}</b>
                 <small>{P.choixVideoSous}</small>
                 {parti === "video" && <i className="cc-roue" aria-hidden="true" />}
+              </Link>
+              <Link href={ADRESSE_CREER_RUSHES} prefetch className={`cc-choix${parti === "rushes" ? " parti" : ""}`} onClick={() => setParti("rushes")} data-choix-creer-rushes>
+                <b>🎬 Avec mes rushes</b>
+                <small>Tes plans vivants sur un décor, ta vraie voix dessus</small>
+                {parti === "rushes" && <i className="cc-roue" aria-hidden="true" />}
               </Link>
               <Link href={adresseCommenter()} prefetch className={`cc-choix${parti === "commenter" ? " parti" : ""}`} onClick={() => setParti("commenter")} data-choix-creer-commenter>
                 <b>{P.choixCommenter}</b>

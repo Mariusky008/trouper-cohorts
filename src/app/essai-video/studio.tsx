@@ -29,6 +29,8 @@ import { VIDEO } from "@/lib/direct/video";
 import { PHRASES_SCENE, SCENE } from "@/lib/direct/scene-du-jour";
 import { RAYONS_GAGS, gagDe, gagsDuRayon, gesteEnTete, toucherGag, type GagJoue, type RayonGag } from "@/lib/direct/gags";
 import { nettoyerDetourage } from "./nettoyer-detourage";
+import { detourer } from "@/lib/direct/detourage-vert";
+import { FIG_DANS_LE_RUSH, PLANS_QUI_PARLENT, PLANS_VIVANTS, type RushVivant } from "@/lib/direct/plans-vivants";
 import { auraDesGags, avantTout, corpsDesGags, jouerSon, penseeSurLaFigurine, surLaFigurine, surTout, type Repere } from "./gags-toile";
 
 /** 🎭 (lot F1 du fil des figurines) le studio qui publie : le jour (pour la question du jour de chaque sujet). */
@@ -151,6 +153,12 @@ const FORMES_EXPRESSION: Record<ExpressionVisage, Record<string, number>> = {
   grimace: { eyeBlinkLeft: 1, eyeBlinkRight: 0, mouthStretchLeft: 0.8, mouthStretchRight: 0.8 },
 };
 
+/**
+ * 🟩 (11 décembre 2026, maquette validée https://claude.ai/artifact/EMaNmnbLTJwE88HtguJvWF) SA FIGURINE VIVANTE DANS CE QU'IL
+ * FILME : ses rushes tournés sur fond vert, détourés à chaque image, posés dans le lieu filmé à la place de la figurine
+ * classique. Un toucher change de plan en plein tournage ; quand sa voix parle, elle passe sur un plan « qui parle »
+ * (`PLANS_QUI_PARLENT`, décidé par le propriétaire), puis revient au plan choisi (`plans-vivants.ts`).
+ */
 /** 🤏 sa taille dans le lieu filmé : au départ, puis entre ces deux bornes (1 : la hauteur d'avant, en plan large) */
 const REGLAGE_TAILLE_DEPART = 0.72;
 const REGLAGE_TAILLE_MIN = 0.25;
@@ -311,6 +319,48 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
    * part plus petite qu'avant (le décor se voit) ; un doigt la déplace, deux la pincent.
    */
   const reglage = useRef({ x: 0, y: 0, s: REGLAGE_TAILLE_DEPART });
+  // 🟩 sa figurine vivante (ses rushes verts) : le plan choisi (`null` : la figurine classique), retournée ou non, sa bulle
+  const [vivants, setVivants] = useState<RushVivant[]>([]);
+  const [planVivant, setPlanVivant] = useState<string | null>(null);
+  const planVivantRef = useRef<string | null>(null);
+  const miroirVivant = useRef(false);
+  const [bulleVivante, setBulleVivante] = useState("");
+  const bulleVivanteRef = useRef("");
+  const lecteursVivants = useRef(new Map<string, HTMLVideoElement>());
+  useEffect(() => {
+    planVivantRef.current = planVivant;
+  }, [planVivant]);
+  useEffect(() => {
+    bulleVivanteRef.current = bulleVivante.trim();
+  }, [bulleVivante]);
+  useEffect(() => {
+    if (!publication || fig.genre !== "vivante") return;
+    let fini = false;
+    void fetch("/api/direct/mes-rushes")
+      .then((r) => r.json())
+      .then((j: { rushes?: (RushVivant & { vert?: boolean })[] }) => {
+        if (fini) return;
+        const l = (j.rushes ?? []).filter((r) => r.vert && PLANS_VIVANTS.some((p) => p.cle === r.cle));
+        setVivants(l);
+        // (elle arrive vivante d'emblée : en marchant, sinon le premier plan tourné)
+        if (l.length) setPlanVivant((l.find((r) => r.cle === "marche") ?? l[0]).cle);
+      })
+      .catch(() => undefined);
+    const lecteurs = lecteursVivants.current;
+    return () => {
+      fini = true;
+      for (const v of lecteurs.values()) {
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+      }
+      lecteurs.clear();
+    };
+  }, [publication, fig.genre]);
+  const vivantsRef = useRef<RushVivant[]>([]);
+  useEffect(() => {
+    vivantsRef.current = vivants;
+  }, [vivants]);
   const [reglee, setReglee] = useState(false);
   /**
    * 😂 (4 décembre 2026, le propriétaire : « mes yeux bougent et ma bouche, mais rien d'autre ; aucune expression, pas de
@@ -542,6 +592,66 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     rien.height = 1;
     let clin = 2;
     let energie = 0;
+    // 🟩 sa figurine vivante : quand il a parlé pour la dernière fois, le plan montré, la toile où le vert est ôté
+    let derniereVoix = -1e9;
+    let planMontre = "";
+    const toileVerte = document.createElement("canvas");
+    const lecteurVivant = (cle: string): HTMLVideoElement | null => {
+      const r = vivantsRef.current.find((x) => x.cle === cle);
+      if (!r) return null;
+      let v = lecteursVivants.current.get(cle);
+      if (!v) {
+        v = document.createElement("video");
+        v.crossOrigin = "anonymous";
+        v.muted = true;
+        v.loop = true;
+        v.playsInline = true;
+        v.preload = "auto";
+        v.src = r.video;
+        lecteursVivants.current.set(cle, v);
+      }
+      return v;
+    };
+    /** (le plan, détouré, ses pieds en (ax, ay), haut de `hf` pixels ; rend le haut de sa tête, pour la bulle) */
+    const dessinerVivant = (cle: string, ax: number, ay: number, hf: number, miroir: boolean): number | null => {
+      const r = vivantsRef.current.find((x) => x.cle === cle);
+      const v = lecteurVivant(cle);
+      if (!r || !v) return null;
+      if (cle !== planMontre) {
+        // (un nouveau plan : il repart du début)
+        for (const [k, autre] of lecteursVivants.current) if (k !== cle) autre.pause();
+        v.currentTime = r.debut ?? 0;
+        void v.play().catch(() => undefined);
+        planMontre = cle;
+      }
+      if (v.paused) void v.play().catch(() => undefined);
+      if (r.fin !== undefined && v.currentTime >= r.fin) v.currentTime = r.debut ?? 0;
+      if (!v.videoWidth || !v.videoHeight) return null;
+      const Hr = hf / FIG_DANS_LE_RUSH.haut;
+      const Wr = (Hr * v.videoWidth) / v.videoHeight;
+      const tw = Math.min(v.videoWidth, 300);
+      const th = Math.round((tw * v.videoHeight) / v.videoWidth);
+      if (toileVerte.width !== tw || toileVerte.height !== th) Object.assign(toileVerte, { width: tw, height: th });
+      const tc = toileVerte.getContext("2d", { willReadFrequently: true });
+      if (!tc) return null;
+      tc.clearRect(0, 0, tw, th);
+      tc.drawImage(v, 0, 0, tw, th);
+      const im = tc.getImageData(0, 0, tw, th);
+      detourer(im.data);
+      tc.putImageData(im, 0, 0);
+      const haut = ay - Hr * FIG_DANS_LE_RUSH.pieds;
+      ctx.save();
+      ctx.translate(ax, 0);
+      if (miroir) ctx.scale(-1, 1);
+      // (son ombre sur le sol filmé)
+      ctx.fillStyle = "rgba(0,0,0,.28)";
+      ctx.beginPath();
+      ctx.ellipse(0, ay - hf * 0.01, hf * 0.16, hf * 0.025, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(toileVerte, -Wr / 2, haut, Wr, Hr);
+      ctx.restore();
+      return haut + Hr * (FIG_DANS_LE_RUSH.pieds - FIG_DANS_LE_RUSH.haut);
+    };
     let pointsVus: [number, number][] | null = null;
     const place = { x: W / 2, y: H * 0.35, d: 0, fh: 0 };
 
@@ -778,7 +888,41 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             postureVue.current = posture;
             setPostureAffichee(posture);
           }
-          if (creerRef.current) {
+          const choisi = creerRef.current ? planVivantRef.current : null;
+          if (choisi) {
+            // (🟩 sa figurine vivante : le plan touché ; pendant qu'il parle, un plan « qui parle », puis le plan choisi)
+            if (voix > 0.045) derniereVoix = maintenant;
+            const parle = maintenant - derniereVoix < 600 && modeRef.current !== "pancarte";
+            const parleur = (PLANS_QUI_PARLENT as readonly string[]).includes(choisi) ? choisi : PLANS_QUI_PARLENT.find((k) => vivantsRef.current.some((x) => x.cle === k));
+            const cle = parle && parleur ? parleur : choisi;
+            const r = reglage.current;
+            const hf = H * 0.78 * r.s;
+            const tete = dessinerVivant(cle, W / 2 + r.x, H * 0.97 + r.y, hf, miroirVivant.current);
+            yeuxEcran.current = tete === null ? null : { x: W / 2 + r.x, y: tete + hf * 0.12 };
+            repereRef.current = null;
+            const dit = bulleVivanteRef.current;
+            if (dit && tete !== null) {
+              // (💬 sa bulle, au-dessus de sa tête, toujours dans l'image)
+              ctx.save();
+              ctx.font = `800 ${Math.round(W * 0.045)}px system-ui, sans-serif`;
+              const lw = Math.min(W * 0.8, ctx.measureText(dit).width + W * 0.06);
+              const bx = Math.max(W * 0.04, Math.min(W * 0.96 - lw, W / 2 + r.x - lw / 2));
+              const bh = W * 0.1;
+              const by = Math.max(H * 0.08, tete - bh - H * 0.02);
+              ctx.fillStyle = "#fff";
+              ctx.shadowColor = "rgba(0,0,0,.35)";
+              ctx.shadowBlur = 14;
+              ctx.beginPath();
+              ctx.roundRect?.(bx, by, lw, bh, bh / 2);
+              ctx.fill();
+              ctx.shadowBlur = 0;
+              ctx.fillStyle = "#1a1208";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(dit, bx + lw / 2, by + bh / 2, lw - W * 0.04);
+              ctx.restore();
+            }
+          } else if (creerRef.current) {
             // (🤏 « ＋ Créer » : en entier, à la taille et à la place qu'il a choisies)
             const r = reglage.current;
             const [ax, ay] = [W / 2, H * 0.97];
@@ -1365,7 +1509,34 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
           onPointerUp={(e) => toucherFigurine.haut(e)}
           onPointerCancel={(e) => toucherFigurine.haut(e)}
         />
-        {publication && lieu === "lieu" && etat === "on" && !film && fig.genre === "vivante" && (
+        {/* 🟩 sa figurine vivante : ses plans, un toucher en plein tournage ; ⇆ la retourne ; sa bulle */}
+        {publication && lieu === "lieu" && etat === "on" && !film && vivants.length > 0 && (
+          <div className="ev-vivants" data-plans-vivants>
+            <div className="ev-vivants-haut">
+              {planVivant && (
+                <>
+                  <input value={bulleVivante} maxLength={60} onChange={(e) => setBulleVivante(e.target.value)} placeholder="💬 Ce que dit ta figurine" aria-label="Ce que dit ta figurine" data-bulle-vivante />
+                  <button type="button" aria-label="Retourner ta figurine" onClick={() => (miroirVivant.current = !miroirVivant.current)} data-miroir-vivant>
+                    ⇆
+                  </button>
+                </>
+              )}
+            </div>
+            <div className="ev-vivants-plans" role="group" aria-label="Les plans de ta figurine vivante">
+              {PLANS_VIVANTS.filter((p) => vivants.some((r) => r.cle === p.cle)).map((p) => (
+                <button key={p.cle} type="button" aria-pressed={planVivant === p.cle} onClick={() => setPlanVivant(p.cle)} data-plan-vivant={p.cle}>
+                  <i aria-hidden="true">{p.e}</i>
+                  {p.nom}
+                </button>
+              ))}
+              <button type="button" aria-pressed={planVivant === null} onClick={() => setPlanVivant(null)} data-plan-vivant="classique">
+                <i aria-hidden="true">🧍</i>
+                Figurine
+              </button>
+            </div>
+          </div>
+        )}
+        {publication && lieu === "lieu" && etat === "on" && !film && fig.genre === "vivante" && !planVivant && (
           <div className={`ev-expressions${gagsOuverts ? " haut" : ""}`} role="group" aria-label="Les expressions de ta figurine" data-expressions-creer>
             {EXPRESSIONS_TOUCHEES.map((x) => (
               <button
@@ -1390,7 +1561,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             </button>
           </div>
         )}
-        {publication && lieu === "lieu" && etat === "on" && !film && fig.genre === "vivante" && gagsOuverts && (
+        {publication && lieu === "lieu" && etat === "on" && !film && fig.genre === "vivante" && !planVivant && gagsOuverts && (
           <div className="ev-gags" role="group" aria-label={PHRASES_R8.gags} data-gags>
             <div className="ev-gags-haut">
               {RAYONS_GAGS.map((r) => (
@@ -1791,6 +1962,14 @@ const STYLES = `
 .ev-scene{position:relative;height:100%;max-height:100dvh;aspect-ratio:9/16;max-width:100vw;overflow:hidden;background:#14121a}
 .ev-toile{position:absolute;inset:0;width:100%;height:100%}
 .ev-toile-reglable{touch-action:none;cursor:grab}
+.ev-vivants{position:absolute;left:0;right:0;bottom:calc(104px + env(safe-area-inset-bottom));z-index:3;display:flex;flex-direction:column;gap:6px;padding:0 8px}
+.ev-vivants-haut{display:flex;gap:6px}
+.ev-vivants-haut input{flex:1;min-width:0;min-height:38px;border:0;border-radius:19px;background:rgba(0,0,0,.55);color:#fff4e6;padding:0 14px;font:600 14px system-ui,sans-serif}
+.ev-vivants-haut button{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:18px;cursor:pointer}
+.ev-vivants-plans{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.ev-vivants-plans button{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:58px;padding:6px 6px;border:0;border-radius:14px;background:rgba(0,0,0,.55);color:#fff4e6;font:800 11px system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ev-vivants-plans button i{font-style:normal;font-size:22px;line-height:1.1}
+.ev-vivants-plans button[aria-pressed="true"]{background:#FF2E9A;color:#fff}
 .ev-expressions{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:3}
 .ev-expressions button{width:48px;height:48px;border:0;border-radius:50%;background:rgba(0,0,0,.5);font-size:24px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .ev-expressions button:active{transform:scale(.88)}
