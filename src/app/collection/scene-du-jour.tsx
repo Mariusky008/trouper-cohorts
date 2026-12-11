@@ -959,7 +959,7 @@ function EntrerEnVrai({ prenom, envoi, onEntrer, titre, bouton, children }: { pr
     <div className="scd-en-vrai" data-entrer-en-vrai>
       <b>{titre ?? PHRASES_SCENE.passageTitre(prenom)}</b>
       {children}
-      <div className="scd-actions" role="radiogroup">
+      <div className="scd-passage-actions" role="radiogroup">
         {ACTIONS_PASSAGE.map((a) => (
           <button key={a.cle} type="button" role="radio" aria-checked={action === a.cle} className={action === a.cle ? "pris" : ""} onClick={() => setAction(a.cle)} data-passage-action={a.cle}>
             <i aria-hidden="true">{a.e}</i>
@@ -1141,10 +1141,10 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
       {/* (les huit gestes, tout de suite sous la scène : un toucher, et sa figurine entre ; pas chez un inconnu) */}
       {!v.moi && !v.inconnu && !soir && (
         <>
+          {/* 🎬 (P3) entrer en vrai : une action, sa phrase, sa voix */}
+          {(!(juste || dedans) || changer) && <EntrerEnVrai prenom={v.de.prenom} envoi={envoi} onEntrer={(x) => void entrer(null, undefined, x)} />}
           {(!(juste || dedans) || changer) && (
             <div className="scd-gestes scd-gestes-fil">
-              {/* 🎬 (P3) entrer en vrai : une action, sa phrase, sa voix */}
-              <EntrerEnVrai prenom={v.de.prenom} envoi={envoi} onEntrer={(x) => void entrer(null, undefined, x)} />
               <p>{PHRASES_SCENE.passageSimpleGeste}</p>
               <div>
                 {GESTES_SCENE.map((g) => (
@@ -2096,11 +2096,11 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 .scd-repondre button{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#FF2E9A;color:#fff;font:inherit;font-weight:800}
 .scd-repondre button:disabled{opacity:.5}
 .scd-en-vrai{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;padding:12px;border-radius:18px;background:rgba(255,46,154,.08);border:1px solid rgba(255,46,154,.35)}
-.scd-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.scd-actions button{display:flex;gap:8px;align-items:center;min-height:48px;padding:6px 10px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-weight:800;font-size:14px;text-align:left;cursor:pointer}
-.scd-actions button.pris{background:#FF2E9A;color:#fff}
-.scd-actions i{font-style:normal;font-size:20px}
-.scd-actions small{display:block;font-weight:500;font-size:12px;opacity:.8}
+.scd-passage-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.scd-passage-actions button{display:flex;gap:8px;align-items:center;min-height:48px;padding:6px 10px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-weight:800;font-size:14px;text-align:left;cursor:pointer}
+.scd-passage-actions button.pris{background:#FF2E9A;color:#fff}
+.scd-passage-actions i{font-style:normal;font-size:20px}
+.scd-passage-actions small{display:block;font-weight:500;font-size:12px;opacity:.8}
 .scd-dit{display:flex;flex-direction:column;gap:4px}
 .scd-dit small,.scd-voix-titre{font-size:12.5px;opacity:.8;margin:0}
 .scd-principal{min-height:48px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-weight:900;font-size:15px;cursor:pointer}
