@@ -258,6 +258,16 @@ export type PlateauOptions = {
 
 /** 🎬 La scène, en SVG (cadre 360 × 440, à couper au besoin : `preserveAspectRatio="xMidYMid slice"`). */
 export function plateauSvg(o: PlateauOptions): string {
+  return plateauCalques(o).svg;
+}
+
+/**
+ * 🟩 (lot P2, 11 décembre 2026) La scène en deux calques, pour y glisser SA FIGURINE VIVANTE (son rush détouré) entre
+ * le décor et le premier plan : `fond` (le décor, l'ambiance, l'ombre), `devant` (le premier plan, les gags, la lumière),
+ * et `boite` : où se tient la figurine (en unités du cadre 360 × 440 : le centre `x`, les pieds `bas`, la hauteur `h`).
+ */
+export type CalquesPlateau = { svg: string; fond: string; devant: string; boite: { x: number; bas: number; h: number; vol: boolean } };
+export function plateauCalques(o: PlateauOptions): CalquesPlateau {
   const R = hasard(o.graine);
   const k = HUMEURS[o.humeur] ? o.humeur : "joie";
   const h = humeurDe(k);
@@ -287,17 +297,31 @@ export function plateauSvg(o: PlateauOptions): string {
   const effet = o.effet === "paillettes" && !o.calme ? rep(18, () => `<text class="scp-scint" style="--d:${R(0.8, 1.6).toFixed(2)}s" x="${R(10, 350).toFixed(0)}" y="${R(20, 420).toFixed(0)}" font-size="12" fill="#fff6a8">✦</text>`) : "";
   const neon = o.effet === "neon" ? `<rect x="6" y="6" width="348" height="428" rx="18" fill="none" stroke="#ff2e9a" stroke-width="5" class="scp-flash"/>` : "";
   const ecran = u === "bureau" && k === "tete" ? " scp-veille" : "";
-  return `<svg viewBox="0 0 360 440" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" class="scp-svg${ecran}" aria-hidden="true">
-<defs><g id="f${id}">${img}</g>
+  const ouvre = `<svg viewBox="0 0 360 440" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" class="scp-svg${ecran}" aria-hidden="true">`;
+  const defs = `<defs><g id="f${id}">${img}</g>
 <filter id="rim${id}" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="${h.rim}" flood-opacity=".95"/><feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#000" flood-opacity=".3"/></filter>
 <filter id="flou${id}"><feGaussianBlur stdDeviation="5"/></filter>
 <radialGradient id="halo${id}"><stop offset="0" stop-color="${h.rim}" stop-opacity=".45"/><stop offset="1" stop-color="${h.rim}" stop-opacity="0"/></radialGradient>
 <radialGradient id="vig${id}" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient></defs>
-<g>${d.fond}</g><g>${amb.back}</g><g>${a.back ?? ""}</g>${halo}${ombre}${poussiere}${fantomes}${corps}<g>${a.porteDevant ? "" : devant}</g><g>${o.calme ? "" : (a.front ?? "")}</g><g>${amb.front}</g>${effet}
-<rect width="360" height="440" fill="${h.grade}" opacity="${h.go}" style="mix-blend-mode:color"/>
-<rect width="360" height="440" fill="${d.lum}" opacity=".12" style="mix-blend-mode:soft-light"/>
-<rect width="360" height="440" fill="url(#vig${id})"/>${neon}
-</svg>`;
+`;
+  const derriere = `<g>${d.fond}</g><g>${amb.back}</g><g>${a.back ?? ""}</g>${halo}${ombre}${poussiere}`;
+  const lumiere = `<rect width="360" height="440" fill="${h.grade}" opacity="${h.go}" style="mix-blend-mode:color"/>
+<rect width="360" height="440" fill="${d.lum}" opacity=".12" style="mix-blend-mode:soft-light"/>`;
+  const premier = `<g>${a.porteDevant ? "" : devant}</g><g>${o.calme ? "" : (a.front ?? "")}</g><g>${amb.front}</g>${effet}`;
+  const vignette = `<rect width="360" height="440" fill="url(#vig${id})"/>${neon}`;
+  return {
+    svg: `${ouvre}
+${defs}
+${derriere}${fantomes}${corps}${premier}
+${lumiere}
+${vignette}
+</svg>`,
+    // (le décor prend la lumière de l'humeur ; le premier plan passe devant la figurine vivante)
+    fond: `${ouvre}${defs}${derriere}${lumiere}</svg>`,
+    // (la couette qui suivait la figurine reste posée devant elle)
+    devant: `${ouvre}${defs}<g>${devant}</g><g>${o.calme ? "" : (a.front ?? "")}</g><g>${amb.front}</g>${effet}${vignette}</svg>`,
+    boite: { x: a.x, bas: a.bas, h: a.h, vol: Boolean(a.vol) },
+  };
 }
 
 /** Le mouvement de caméra de l'humeur (la colère fait trembler l'image, l'amour s'approche lentement…). */
