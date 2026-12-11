@@ -24,6 +24,7 @@ import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { cheminFigurineAssise } from "./calques-figurine-serveur";
 import { depotDans, signer, telecharger } from "./ma-figurine-serveur";
+import { PACKS } from "./boutique";
 import { baseGoogle, cleGoogle, commanderUneVideoGoogle, estUneVideo, suivreChezGoogle } from "./pieces-vivantes-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -67,6 +68,22 @@ export const RUSHES: readonly Rush[] = [
 ];
 const BONJOUR = { cle: "bonjour", nom: "bonjour (en boucle)", consigne: "The figurine smiles warmly at the camera and waves hello with one hand, as if welcoming a friend at its door, then settles back." };
 export const CLES_RUSHES = [BONJOUR.cle, ...RUSHES.map((r) => r.cle)];
+/**
+ * 🛍️ (lot B2 de la boutique, `docs/univers/boutique.md`) Les rushes des packs, debout sur le vert comme les douze : la
+ * fabrique les tourne pour qui a acheté le pack (`<h>/boutique/<pack>.json`), après ses douze rushes de base, rangés comme
+ * eux (`<h>/serie/<pack>-<rush>/`).
+ */
+export const RUSHES_DES_PACKS: readonly Rush[] = PACKS.flatMap((p) => p.rushes.map((r) => ({ cle: r.cle, nom: r.nom, base: "debout" as BaseRush, consigne: r.consigne })));
+const estUnRush = (cle: string) => CLES_RUSHES.includes(cle) || RUSHES_DES_PACKS.some((r) => r.cle === cle);
+/** 🛍️ Ses packs achetés (les clés), lus dans son dossier de la boutique. */
+export async function packsPayes(supabase: Supabase, h: string): Promise<string[]> {
+  const noms = await depotDans(supabase, `${h}/boutique`).lister().catch(() => [] as string[]);
+  return noms.filter((n) => n.endsWith(".json")).map((n) => n.slice(0, -5)).filter((c) => PACKS.some((p) => p.cle === c));
+}
+const rushesDesPacksPayes = async (supabase: Supabase, h: string) => {
+  const payes = await packsPayes(supabase, h).catch(() => [] as string[]);
+  return PACKS.filter((p) => payes.includes(p.cle)).flatMap((p) => RUSHES_DES_PACKS.filter((r) => r.cle.startsWith(`${p.cle}-`)));
+};
 
 /** Les trois images de base : `salon` (le bonjour), `assise` et `debout` sur fond vert (les douze rushes). */
 export type ImageDeBase = "salon" | BaseRush;
@@ -218,7 +235,7 @@ export async function videoDuBonjour(supabase: Supabase, h: string): Promise<str
  */
 export type RushVu = { video: string; debut?: number; fin?: number; vert?: true };
 export async function rushVu(supabase: Supabase, h: string, cle: string): Promise<RushVu | null> {
-  if (!RUSHES.some((r) => r.cle === cle)) return null;
+  if (!estUnRush(cle) || cle === BONJOUR.cle) return null;
   const d = depotDans(supabase, `${dossier(h)}/${cle}`);
   const l = await d.lister().catch(() => [] as string[]);
   if (!l.includes("video.mp4")) return null;
@@ -260,7 +277,7 @@ export async function etatDesRushes(supabase: Supabase, h: string): Promise<Etat
   const [noms, assise] = await Promise.all([racine.lister().catch(() => [] as string[]), cheminFigurineAssise(supabase, h).catch(() => null)]);
   const bases: EtatRushes["bases"] = {};
   for (const b of ["salon", "assise", "debout"] as const) if (noms.includes(FICHIER_BASE[b])) bases[b] = await signer(supabase, `${dossier(h)}/${FICHIER_BASE[b]}`);
-  const tous = [{ cle: BONJOUR.cle, nom: BONJOUR.nom }, ...RUSHES];
+  const tous = [{ cle: BONJOUR.cle, nom: BONJOUR.nom }, ...RUSHES, ...(await rushesDesPacksPayes(supabase, h))];
   const rushes = await Promise.all(
     tous.map(async ({ cle, nom }): Promise<EtatRush> => {
       const d = depotDans(supabase, `${dossier(h)}/${cle}`);
@@ -312,7 +329,7 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
   const bases: Record<ImageDeBase, Buffer | null> = { salon: await racine.lire(FICHIER_BASE.salon), assise: await racine.lire(FICHIER_BASE.assise), debout: await racine.lire(FICHIER_BASE.debout) };
   if (!bases.salon || !bases.assise || !bases.debout) return { erreur: "Une image de base est illisible : refais-la." };
   // 2. les vidéos : où en est chacune (le bonjour sur le salon, les douze rushes sur le vert)
-  const travaux = [{ ...BONJOUR, base: "salon" as ImageDeBase, bonjour: true }, ...RUSHES.map((r) => ({ ...r, base: r.base as ImageDeBase, bonjour: false }))];
+  const travaux = [{ ...BONJOUR, base: "salon" as ImageDeBase, bonjour: true }, ...[...RUSHES, ...(await rushesDesPacksPayes(supabase, h))].map((r) => ({ ...r, base: r.base as ImageDeBase, bonjour: false }))];
   const remise = derniereRemiseGoogle();
   const vus = await Promise.all(
     travaux.map(async (t) => {
@@ -408,11 +425,11 @@ export async function refaireUnRush(supabase: Supabase, h: string, quoi: unknown
     await racine.effacer(FICHIER_BASE[b]).catch(() => undefined);
     // (l'assise sur vert refaite : la debout, qui part d'elle, aussi ; et tous les rushes qui en dépendent)
     if (b === "assise") await racine.effacer(FICHIER_BASE.debout).catch(() => undefined);
-    const touches = b === "salon" ? [BONJOUR.cle] : RUSHES.filter((r) => b === "assise" || r.base === "debout").map((r) => r.cle);
+    const touches = b === "salon" ? [BONJOUR.cle] : [...RUSHES, ...(await rushesDesPacksPayes(supabase, h))].filter((r) => b === "assise" || r.base === "debout").map((r) => r.cle);
     await Promise.all(touches.map(effacerRush));
     return {};
   }
-  if (!CLES_RUSHES.includes(q)) return { erreur: "Quel rush ?" };
+  if (!estUnRush(q)) return { erreur: "Quel rush ?" };
   await effacerRush(q);
   return {};
 }

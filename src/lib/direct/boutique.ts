@@ -4,7 +4,7 @@
  *
  * Ses 12 rushes de base restent offerts (`rushes-serveur.ts`). La boutique vend des packs à thème de 12 rushes, 10 € à
  * vie, tournés pour SA figurine juste après le paiement (Stripe Checkout, sur le web). Chaque pack a son aperçu : un vrai
- * rush tourné sur fond vert pour la figurine de test du propriétaire (`public/collection/boutique/`), détouré dans le
+ * rush tourné sur fond vert pour la figurine du propriétaire (`public/collection/boutique/`), détouré dans le
  * téléphone sur la couleur du pack.
  *
  * FICHIER COMMUN (serveur et navigateur) : rien de secret ici.
@@ -211,4 +211,9 @@ export const PHRASES_BOUTIQUE = {
   verifie: "On vérifie ton paiement…",
   pasPaye: "Le paiement n'est pas passé : rien n'a été débité.",
   sansFigurine: "Crée d'abord ta figurine.",
+  caTourne: "Ça tourne !",
+  prets: "Tes rushes du pack",
+  compte: (n: number, total: number) => `${n} sur ${total}`,
+  caTourneNote: "Ta figurine tourne ses rushes, un par un : quelques minutes. Garde cette page ouverte ; si tu pars, elle reprend quand tu reviens ici.",
+  pretsNote: "Ils sont à toi pour toujours.",
 } as const;

@@ -2,25 +2,36 @@
 // (le cookie d'habitant).
 //
 // GET  → { vente, achetes } : la vente est-elle ouverte (`BOUTIQUE_VENTE=1` et Stripe), ses packs achetés ;
+//      ?pack=… → aussi { etat } : ses rushes de ce pack (lot B2), et la fabrique avance d'un cran s'il en manque ;
 // POST { action: "payer", pack }             → { url } : la page de paiement Stripe Checkout ;
 //      { action: "verifier", pack, session } → { ok, achetes } : au retour, le paiement vérifié auprès de Stripe, l'achat noté.
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { PACKS_EN_VITRINE, PHRASES_BOUTIQUE } from "@/lib/direct/boutique";
-import { packsAchetes, sessionDePaiement, venteOuverte, verifierEtNoter } from "@/lib/direct/boutique-serveur";
+import { PACKS, PACKS_EN_VITRINE, PHRASES_BOUTIQUE } from "@/lib/direct/boutique";
+import { avancerSesPacks, etatDuPack, packsAchetes, sessionDePaiement, venteOuverte, verifierEtNoter } from "@/lib/direct/boutique-serveur";
 import { SITE_URL } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
+/** (une image de base de la fabrique peut prendre trois minutes) */
+export const maxDuration = 300;
 const sansCache = { "cache-control": "private, no-store" };
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 
-export async function GET() {
+export async function GET(req: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
   if (!moi) return NextResponse.json({ vente: venteOuverte(), achetes: [], sansFigurine: true }, { headers: sansCache });
   const achetes = await packsAchetes(supabase, moi.id).catch(() => [] as string[]);
-  return NextResponse.json({ vente: venteOuverte(), achetes }, { headers: sansCache });
+  const pack = PACKS.find((p) => p.cle === s(new URL(req.url).searchParams.get("pack")) && achetes.includes(p.cle));
+  if (!pack) return NextResponse.json({ vente: venteOuverte(), achetes }, { headers: sansCache });
+  let etat = await etatDuPack(supabase, moi.id, pack);
+  // (🎬 lot B2 : il manque des rushes → la fabrique avance d'un cran, puis on relit)
+  if (etat.faits < etat.total) {
+    await avancerSesPacks(supabase, moi.id, [pack]);
+    etat = await etatDuPack(supabase, moi.id, pack);
+  }
+  return NextResponse.json({ vente: venteOuverte(), achetes, etat }, { headers: sansCache });
 }
 
 export async function POST(req: Request) {
