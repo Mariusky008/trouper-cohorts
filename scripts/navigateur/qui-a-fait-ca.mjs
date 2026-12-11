@@ -155,7 +155,6 @@ await vote.locator('[data-voter="Léa"]').click();
 await bloc.locator('[data-voter="Léa"].choisi').waitFor({ timeout: 8000 }).catch(() => null);
 ok((await bloc.locator('[data-voter="Léa"].choisi').count()) === 1 && (await bloc.locator('[data-voter="moi"]').isDisabled()), "Zoé vote pour Léa (pas pour elle-même)");
 await p.screenshot({ path: `${D}/qui-a-fait-ca-vote.png` });
-<<<<<<< HEAD
 
 // ═══ 📤 (lot FJ5) SA FIGURINE EN « GIF » : un de ses rushes, un mot, marqué ClikMe, fabriqué par le téléphone ═══
 ok(((await appel(NUIT, MAX, "mes-rushes")).rushes ?? []).length === 0, "📤 Max n'a pas de rush : rien à envoyer");
@@ -175,8 +174,6 @@ await pret.waitFor({ timeout: 40000 }).catch(() => null);
 const poids = await pret.evaluate(async (v) => (await (await fetch(v.src)).blob()).size).catch(() => 0);
 ok(poids > 5_000, `📤 le téléphone la fabrique (${Math.round(poids / 1024)} ko), « 📤 Envoyer » et « ⬇️ Garder »`);
 await p.screenshot({ path: `${D}/qui-a-fait-ca-gif.png` });
-=======
->>>>>>> origin/main
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.join(" | ")})` : ""}`);
 arreterNuit();
 await b.close();
