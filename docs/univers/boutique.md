@@ -32,8 +32,8 @@ Le compte : sur 10 €, il reste ≈ 7 € (TVA 20 % 1,67 € ; Stripe ≈ 1,5 %
 
 | Lot | Ce qu'il fait | État |
 | --- | --- | --- |
-| B1 | La vitrine `/collection/boutique` (catalogue `lib/direct/boutique.ts`, aperçus détourés, fiche d'un pack), le paiement Stripe Checkout (`/api/direct/boutique`), l'achat noté à son retour (`<h>/boutique/<pack>.json`, vérifié auprès de Stripe) ; le bouton « 🛍️ La boutique » de Ma figurine, montré seulement quand la vente est ouverte (`BOUTIQUE_VENTE=1`) | PR #521 |
-| B2 | La fabrique tourne les rushes des packs achetés (`RUSHES_DES_PACKS`, rangés `<h>/serie/<pack>-<rush>/`, après ses douze), poussée depuis l'appli : la fiche d'un pack acheté redemande toutes les 15 s, et chaque lecture fait avancer la fabrique d'un cran (20 s au moins entre deux, `<h>/boutique/_passage.json`) ; l'écran « Ça tourne ! » | en cours |
+| B1 | La vitrine `/collection/boutique` (catalogue `lib/direct/boutique.ts`, aperçus détourés, fiche d'un pack), le paiement Stripe Checkout (`/api/direct/boutique`), l'achat noté à son retour (`<h>/boutique/<pack>.json`, vérifié auprès de Stripe) ; le bouton « 🛍️ La boutique » de Ma figurine, montré seulement quand la vente est ouverte (`BOUTIQUE_VENTE=1`) | livré (#521) |
+| B2 | La fabrique tourne les rushes des packs achetés (`RUSHES_DES_PACKS`, rangés `<h>/serie/<pack>-<rush>/`, après ses douze), poussée depuis l'appli : la fiche d'un pack acheté redemande toutes les 15 s, et chaque lecture fait avancer la fabrique d'un cran (20 s au moins entre deux, `<h>/boutique/_passage.json`) ; l'écran « Ça tourne ! » | livré (#522) |
 | B2b | La cloche 🛎️ quand le pack est prêt, et la fabrique qui avance sans page ouverte (un réveil léger, à peser avec la limite de calcul de Vercel) | à faire |
 | B3 | Les rushes des packs tournés dans ＋ Créer (le montage « Avec mes rushes » et la caméra : `PLANS_DES_PACKS` après les douze, rendus par `/api/direct/mes-rushes`) ; la tuile « ＋ Plus de rushes » du montage vers la boutique (vente ouverte) | en cours |
 | B3b | Les rushes des packs dans la scène du jour et les passages ; « Ce rush vient du pack… » sous un passage | à faire |
