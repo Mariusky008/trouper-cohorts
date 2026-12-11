@@ -368,14 +368,10 @@ if (!SOIR) {
   const faire = f.locator("#o-figurines [data-faire-scene]");
   await faire.waitFor({ timeout: 20000 }).catch(() => null);
   ok((await faire.innerText().catch(() => "")).includes("Comment tu te sens aujourd’hui ?") && (await faire.locator(".scp-tuile").count()) === 8, "sans scène : « Comment tu te sens aujourd’hui ? » et huit grandes tuiles, dans l'onglet");
-  // (la feuille du matin peut s'ouvrir d'elle-même : elle mène au même endroit)
-  const feuille = f.locator(".rt-feuille");
+  // (retour iPhone du 11/12 : la feuille du matin s'ouvrait PAR-DESSUS l'onglet, qui pose déjà la question — plus jamais)
   await pause(4000);
-  const parLaFeuille = await feuille.isVisible().catch(() => false);
-  if (parLaFeuille) {
-    ok((await feuille.innerText()).includes("Comment tu te sens ce matin ?"), "la feuille du matin : la même question");
-    await feuille.locator('[data-humeur="joie"]').click();
-  } else await faire.locator('[data-humeur="joie"]').click();
+  ok((await f.locator(".rt-feuille.ouverte").count()) === 0, "sur l'onglet Figurines, la feuille du matin ne s'ouvre pas par-dessus (une seule fois la question)");
+  await faire.locator('[data-humeur="joie"]').click();
   // 🎬 (lot SM1) sa scène prend vie : rien n'est encore parti
   const vie = f.locator("#o-figurines [data-scene-prend-vie]");
   await vie.waitFor({ timeout: 15000 }).catch(() => null);

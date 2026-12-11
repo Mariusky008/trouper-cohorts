@@ -349,9 +349,19 @@ export const prendreHumeurPourLaScene = (): Sentiment | null => {
 };
 export const ouvrirHumeurDuJour = () => window.dispatchEvent(new Event(EVENEMENT_HUMEUR));
 
-export function HumeurDuMatin({ actif, onRepondre, versScene }: { actif: boolean; onRepondre: (cle: string) => void; versScene?: () => void }) {
+export function HumeurDuMatin({ actif: actifDemande, onRepondre, versScene, surLaScene = false }: { actif: boolean; onRepondre: (cle: string) => void; versScene?: () => void; /** 🎭 l'onglet Figurines est à l'écran : il pose déjà la question (sa carte « Comment tu te sens aujourd'hui ? ») */ surLaScene?: boolean }) {
   const r = useRituel();
   const [ouverte, setOuverte] = useState(false);
+  // (🎭 retour iPhone du 11 décembre 2026 : la feuille du matin s'ouvrait PAR-DESSUS l'onglet Figurines, qui pose déjà la
+  // même question — deux fois la question. Sur l'onglet Figurines, la feuille ne s'ouvre pas, et elle ne revient pas
+  // ensuite ce jour-là : il a vu la question à sa place)
+  const doublon = Boolean(versScene && surLaScene);
+  const actif = actifDemande && !doublon;
+  useEffect(() => {
+    if (!doublon) return;
+    ecrire(CLE_PASSEE, jourParis());
+    setOuverte(false);
+  }, [doublon]);
   const [erreur, setErreur] = useState("");
   const [envoi, setEnvoi] = useState(false);
   useAttente(ouverte && Boolean(r?.attente || r?.finsAttente));

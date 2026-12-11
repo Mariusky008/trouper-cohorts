@@ -68,6 +68,13 @@ export type FigurineStudio =
   | { genre: "vivante"; v: FigurineVivante; fond: { src: string; x: number } | null; anime: Partial<Record<PartieVisage, string>>; debout?: string }
   | { genre: "demo"; neutre: string; parle: string };
 
+/**
+ * ↩ Après une publication (ou une réponse en vidéo) : retour à l'onglet 🎭 Figurines, là où ＋ Créer vit depuis le
+ * 10 décembre 2026 (retour iPhone du 11 décembre 2026 : « Retour à Découvrir » le renvoyait dans l'ancien fil des
+ * figurines de Découvrir, avec ses anciens boutons ＋ Créer).
+ */
+const RETOUR_FIGURINES = "/collection#figurines";
+const RETOUR_FIGURINES_TEXTE = "Retour aux Figurines";
 const W = 720;
 const H = 1280;
 const DUREE_MAX = 30;
@@ -1611,8 +1618,8 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
                     {choisis.length === 1 ? PCR.ouvrirConversation(prenomsChoisis[0] ?? "") : PCR.retour}
                   </a>
                 ) : (
-                  <a className="ev-gros ev-lien" href={partieVers.includes("bande") && !partieVers.includes("figurines") ? "/collection?salon-bande=1#groupes" : "/collection?figurines=1#decouvrir"}>
-                    {partieVers.includes("bande") && !partieVers.includes("figurines") ? "Retour au salon de ta bande" : "Retour à Découvrir"}
+                  <a className="ev-gros ev-lien" href={partieVers.includes("bande") && !partieVers.includes("figurines") ? "/collection?salon-bande=1#groupes" : RETOUR_FIGURINES}>
+                    {partieVers.includes("bande") && !partieVers.includes("figurines") ? "Retour au salon de ta bande" : RETOUR_FIGURINES_TEXTE}
                   </a>
                 )}
               </>
@@ -1630,8 +1637,8 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
                   <>
                     <p className="ev-fort">✓ {publication.bande ? "Envoyée à ta bande." : PHRASES_VIDEOS_FIGURINES.publiee}</p>
                     <p className="ev-discret">{publication.bande ? "Elle ne va que dans le salon de ta bande : pas dans le fil." : PHRASES_VIDEOS_FIGURINES.publieeSuite}</p>
-                    <a className="ev-gros ev-lien" href={publication.bande ? "/collection?salon-bande=1#groupes" : "/collection?figurines=1#decouvrir"}>
-                      {publication.bande ? "Retour au salon de ta bande" : "Retour à Découvrir"}
+                    <a className="ev-gros ev-lien" href={publication.bande ? "/collection?salon-bande=1#groupes" : RETOUR_FIGURINES}>
+                      {publication.bande ? "Retour au salon de ta bande" : RETOUR_FIGURINES_TEXTE}
                     </a>
                   </>
                 )}
