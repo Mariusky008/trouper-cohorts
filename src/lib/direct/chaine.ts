@@ -80,6 +80,8 @@ export type RepliqueVue = {
   video: string;
   debut?: number;
   fin?: number;
+  /** 🟩 tourné sur fond vert (détouré à l'écran) */
+  vert?: true;
   phrase: string;
   voix?: { src: string; duree: number };
   le: string;

@@ -13,6 +13,7 @@ import { humeurDe } from "@/lib/direct/rituel";
 import { adresseMusique } from "./musique-scene";
 import type { Sentiment } from "@/lib/direct/ma-figurine";
 import { formatVideo } from "@/app/univers/salons/video-du-moment";
+import { detourer } from "@/lib/direct/detourage-vert";
 
 export const CLIP = { largeur: 720, hauteur: 1280, ms: 10_000, ips: 30, debit: 3_000_000, amisMax: 4 } as const;
 
@@ -178,6 +179,7 @@ export async function fabriquerClip({ scene, police, ctx }: { scene: SceneVue; p
     c.restore();
   };
   // (🎬 FJ3 : le rush dans une carte arrondie, recadré pour la remplir)
+  const toileVert = document.createElement("canvas");
   const carte = (v: HTMLVideoElement, r: RushScene | undefined, x: number, y: number, w: number, h: number, k: number) => {
     if (r?.fin !== undefined && v.currentTime >= r.fin) v.currentTime = r.debut ?? 0;
     if (!v.videoWidth || !v.videoHeight) return;
@@ -194,7 +196,27 @@ export async function fabriquerClip({ scene, police, ctx }: { scene: SceneVue; p
     const rv = v.videoWidth / v.videoHeight;
     const rc = w / h;
     const [sw, sh] = rv > rc ? [v.videoHeight * rc, v.videoHeight] : [v.videoWidth, v.videoWidth / rc];
-    c.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) * 0.3, sw, sh, x, y, w, h);
+    if (r?.vert) {
+      // (🟩 tourné sur fond vert : détouré dans une toile à part, posé sur la lumière chaude d'un salon)
+      const g = c.createRadialGradient(x + w / 2, y + h * 0.38, 0, x + w / 2, y + h * 0.38, h * 0.7);
+      g.addColorStop(0, "#8a5a3e");
+      g.addColorStop(0.55, "#4a2e22");
+      g.addColorStop(1, "#241510");
+      c.fillStyle = g;
+      c.fillRect(x, y, w, h);
+      const tw = Math.round(Math.min(sw, 360));
+      const th = Math.round((tw * sh) / sw);
+      if (toileVert.width !== tw || toileVert.height !== th) Object.assign(toileVert, { width: tw, height: th });
+      const t = toileVert.getContext("2d", { willReadFrequently: true });
+      if (t) {
+        t.clearRect(0, 0, tw, th);
+        t.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) * 0.3, sw, sh, 0, 0, tw, th);
+        const im = t.getImageData(0, 0, tw, th);
+        detourer(im.data);
+        t.putImageData(im, 0, 0);
+        c.drawImage(toileVert, x, y, w, h);
+      }
+    } else c.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) * 0.3, sw, sh, x, y, w, h);
     c.restore();
   };
   const texte = (t: string, x: number, y: number, taille: number, couleur = "#FFF4E6", poids = 800) => {

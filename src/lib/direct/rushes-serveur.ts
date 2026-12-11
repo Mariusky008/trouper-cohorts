@@ -9,9 +9,16 @@
  * RIEN NE SE DÉPENSE SANS ACCORD : dans ce lot, seule la page de l'administrateur (`/admin/humain/rushes`) lance la
  * fabrique, pour une figurine à la fois. Le départ automatique à l'inscription viendra quand le propriétaire l'aura vu.
  *
- * Rangé dans `<h>/serie/` : `base-assise.png`, `base-debout.png` (720 × 1280), puis un dossier par rush
- * (`<h>/serie/<rush>/video.json` — la commande en cours —, `video.mp4`, `rate.json`). Aucun calcul planifié (Vercel,
- * offre gratuite) : chaque passage, demandé par la page, avance ce qui manque.
+ * Rangé dans `<h>/serie/` : `base-assise.png` (sa figurine assise dans son salon : le bonjour), `base-vert-assise.png`,
+ * `base-vert-debout.png` (720 × 1280), puis un dossier par rush (`<h>/serie/<rush>/video.json` — la commande en cours —,
+ * `video.mp4`, `rate.json`, `fond.json`). Aucun calcul planifié (Vercel, offre gratuite) : chaque passage, demandé par la
+ * page, avance ce qui manque.
+ *
+ * 🟩 FOND VERT (11 décembre 2026, décidé par le propriétaire après l'essai https://claude.ai/artifact/GyhYNFqmfBwSQ9B8Y8YxVh) :
+ * les douze rushes sont tournés sur un fond vert uni, et le téléphone les détoure (`lib/direct/detourage-vert.ts`) pour
+ * poser la figurine vivante dans n'importe quel décor (les univers de la scène du jour, un salon pour l'épisode). Un rush
+ * tourné ainsi porte `fond.json` (`{ "fond": "vert" }`) ; les rushes tournés avant, dans le salon, restent lisibles tels
+ * quels. Le bonjour reste dans son salon (il se regarde en entier, dans « Mon double du jour »).
  */
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -25,6 +32,9 @@ const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 /** Le style commun : la figurine telle quelle, rien d'autre ne parle, aucune écriture. */
 const STYLE =
   "A collectible caricature figurine with a big head and a small body (vinyl toy look, glossy 3D render). Keep the figurine EXACTLY as in the image: same face, hair, skin, clothes, proportions. Warm evening light. No voice, no dialogue, no music, no text, no letters. Camera static.";
+/** 🟩 Pour les rushes sur fond vert : le fond reste vert uni d'un bout à l'autre, rien n'y entre, la figurine reste dans le cadre. */
+const STYLE_VERT =
+  "A collectible caricature figurine with a big head and a small body (vinyl toy look, glossy 3D render). Keep the figurine EXACTLY as in the image: same face, hair, skin, clothes, proportions. The background stays a perfectly flat, uniform pure chroma-key green backdrop for the whole shot: no floor, no shadow, no objects, no camera move. The whole figurine stays inside the frame. No voice, no dialogue, no music, no text, no letters. Camera static.";
 
 export type BaseRush = "assise" | "debout";
 export type Rush = {
@@ -46,21 +56,27 @@ export const RUSHES: readonly Rush[] = [
   { cle: "malin", nom: "fait le malin", base: "assise", consigne: "The figurine leans back with a smug, mischievous smile, crosses its arms and raises one eyebrow." },
   { cle: "g34", nom: "parle vers la gauche", base: "assise", consigne: "The figurine turns its head and upper body three quarters toward the LEFT side of the frame and talks animatedly to someone off-screen on the left, gesturing with one hand. The figurine stays seated." },
   { cle: "d34", nom: "accuse vers la droite", base: "assise", fort: "The figurine is ANGRY: its smile disappears, it frowns hard, eyebrows down, jaw clenched, furious face. No smiling at any moment.", consigne: "The figurine turns its head and upper body three quarters toward the RIGHT side of the frame and talks accusingly to someone off-screen on the right, pointing its finger. The figurine stays seated." },
-  { cle: "part", nom: "se lève et part", base: "assise", consigne: "The figurine gets up from the armchair, turns around and walks away from the camera toward the back of the room; we end up seeing its back." },
+  { cle: "part", nom: "se lève et part", base: "assise", consigne: "The figurine gets up from the armchair, turns around and walks away from the camera into the background; we end up seeing its back." },
   { cle: "marche", nom: "arrive en marchant", base: "debout", consigne: "The figurine walks a few small steps toward the camera, then stops and puts its hands on its hips, looking at the camera with a mischievous smile." },
   { cle: "debout", nom: "parle debout", base: "debout", consigne: "Standing, the figurine turns three quarters toward the RIGHT side of the frame and talks with lively hand gestures to someone off-screen on the right." },
-  { cle: "dos", nom: "part de dos", base: "debout", fort: "Disappointed, no smiling.", consigne: "The figurine turns around and walks away toward the window with its back to the camera, shaking its head in disbelief." },
+  { cle: "dos", nom: "part de dos", base: "debout", fort: "Disappointed, no smiling.", consigne: "The figurine turns around and walks away into the background with its back to the camera, shaking its head in disbelief." },
 ];
 const BONJOUR = { cle: "bonjour", nom: "bonjour (en boucle)", consigne: "The figurine smiles warmly at the camera and waves hello with one hand, as if welcoming a friend at its door, then settles back." };
 export const CLES_RUSHES = [BONJOUR.cle, ...RUSHES.map((r) => r.cle)];
 
-const CONSIGNES_BASES: Record<BaseRush, string> = {
-  assise:
+/** Les trois images de base : `salon` (le bonjour), `assise` et `debout` sur fond vert (les douze rushes). */
+export type ImageDeBase = "salon" | BaseRush;
+const VERT_UNI =
+  "The background is a perfectly flat, uniform, pure chroma-key green (#00FF00) studio backdrop, evenly lit, with no shadow on the background and no green reflections on the figurine.";
+const CONSIGNES_BASES: Record<ImageDeBase, string> = {
+  salon:
     "Place this exact figurine, seated in its armchair, in the middle of a cosy, warm living room in the evening (lamps, plants, bookshelves, a rug). Full body visible from head to shoes, facing the camera, relaxed. Camera at chest height; the figurine fills two thirds of the frame height. Vertical 9:16 picture.",
-  debout:
-    "The same figurine from the reference image, now STANDING on its small legs in the middle of the same cosy living room, full body visible from head to shoes, armchair behind it, facing the camera, relaxed, arms by its sides. Camera at chest height, the figurine fills two thirds of the frame height. Vertical 9:16 picture.",
+  assise: `This exact figurine, seated in its armchair, full body visible from head to shoes, facing the camera, relaxed. No room, no floor, no other furniture. ${VERT_UNI} The figurine fills two thirds of the frame height, centered. Keep the figurine EXACTLY as in the image: same face, hair, skin, clothes, proportions. Vertical 9:16 picture.`,
+  debout: `The same collectible caricature figurine from the reference image (big head, small body, glossy 3D vinyl toy render), now STANDING on its small legs, full body visible from head to shoes, facing the camera, relaxed, arms by its sides. NO armchair, no furniture, no floor, no room. ${VERT_UNI} The figurine fills two thirds of the frame height, centered. Keep the figurine EXACTLY as in the image: same face, hair, skin, clothes, proportions. Vertical 9:16 picture.`,
 };
-const FICHIER_BASE: Record<BaseRush, string> = { assise: "base-assise.png", debout: "base-debout.png" };
+const FICHIER_BASE: Record<ImageDeBase, string> = { salon: "base-assise.png", assise: "base-vert-assise.png", debout: "base-vert-debout.png" };
+/** (l'image de départ de chaque base : sa figurine assise pour le salon et l'assise sur vert ; l'assise sur vert pour la debout) */
+const DEPART_BASE: Record<ImageDeBase, "figurine" | ImageDeBase> = { salon: "figurine", assise: "figurine", debout: "assise" };
 const dossier = (h: string) => `${h}/serie`;
 /**
  * (au plus deux vidéos commandées en même temps chez Google : le 10 décembre 2026, à quatre, les suivantes échouaient
@@ -176,8 +192,11 @@ export async function videoDuBonjour(supabase: Supabase, h: string): Promise<str
   return (await signer(supabase, `${dossier(h)}/${BONJOUR.cle}/video.mp4`, 86_400).catch(() => "")) || null;
 }
 
-/** 🎬 (FJ1) Un rush tel que les autres le voient : son adresse (signée, un jour) et, chez Hailuo, les secondes à garder. */
-export type RushVu = { video: string; debut?: number; fin?: number };
+/**
+ * 🎬 (FJ1) Un rush tel que les autres le voient : son adresse (signée, un jour) et, chez Hailuo, les secondes à garder.
+ * 🟩 `vert` : tourné sur fond vert, à détourer (`RushEnBoucle` le fait).
+ */
+export type RushVu = { video: string; debut?: number; fin?: number; vert?: true };
 export async function rushVu(supabase: Supabase, h: string, cle: string): Promise<RushVu | null> {
   if (!RUSHES.some((r) => r.cle === cle)) return null;
   const d = depotDans(supabase, `${dossier(h)}/${cle}`);
@@ -187,7 +206,7 @@ export async function rushVu(supabase: Supabase, h: string, cle: string): Promis
   if (!video) return null;
   const coupe = l.includes("coupe.json") ? json(await d.lire("coupe.json").catch(() => null)) : {};
   const [debut, fin] = [Number(coupe.debut), Number(coupe.fin)];
-  return { video, ...(fin > debut && debut >= 0 ? { debut, fin } : {}) };
+  return { video, ...(fin > debut && debut >= 0 ? { debut, fin } : {}), ...(l.includes("fond.json") ? { vert: true as const } : {}) };
 }
 /** 🎬 (FJ1) Les rushes de ses grands moments (😂 → « rit », 😱 → « choqué »), ceux qui sont tournés. */
 export async function rushesDesMoments(supabase: Supabase, h: string): Promise<Partial<Record<"rire" | "choc", RushVu>>> {
@@ -207,18 +226,20 @@ export type EtatRush = {
   /** (Hailuo : les secondes à garder) */
   coupe?: { debut: number; fin: number };
   secours?: boolean;
+  /** 🟩 tourné sur fond vert */
+  vert?: boolean;
   enCours?: { depuis: string; progres?: number };
   erreur?: string;
   arrete?: boolean;
 };
-export type EtatRushes = { bases: Partial<Record<BaseRush, string>>; rushes: EtatRush[]; faits: number; total: number; sansFigurine?: boolean };
+export type EtatRushes = { bases: Partial<Record<ImageDeBase, string>>; rushes: EtatRush[]; faits: number; total: number; sansFigurine?: boolean };
 
 /** 📋 Où en est la fabrique pour cette figurine (adresses signées une heure). */
 export async function etatDesRushes(supabase: Supabase, h: string): Promise<EtatRushes> {
   const racine = depotDans(supabase, dossier(h));
   const [noms, assise] = await Promise.all([racine.lister().catch(() => [] as string[]), cheminFigurineAssise(supabase, h).catch(() => null)]);
   const bases: EtatRushes["bases"] = {};
-  for (const b of ["assise", "debout"] as const) if (noms.includes(FICHIER_BASE[b])) bases[b] = await signer(supabase, `${dossier(h)}/${FICHIER_BASE[b]}`);
+  for (const b of ["salon", "assise", "debout"] as const) if (noms.includes(FICHIER_BASE[b])) bases[b] = await signer(supabase, `${dossier(h)}/${FICHIER_BASE[b]}`);
   const tous = [{ cle: BONJOUR.cle, nom: BONJOUR.nom }, ...RUSHES];
   const rushes = await Promise.all(
     tous.map(async ({ cle, nom }): Promise<EtatRush> => {
@@ -227,7 +248,7 @@ export async function etatDesRushes(supabase: Supabase, h: string): Promise<Etat
       if (l.includes("video.mp4")) {
         const coupe = l.includes("coupe.json") ? json(await d.lire("coupe.json").catch(() => null)) : {};
         const [debut, fin] = [Number(coupe.debut), Number(coupe.fin)];
-        return { cle, nom, video: await signer(supabase, `${dossier(h)}/${cle}/video.mp4`), ...(fin > debut && debut >= 0 ? { coupe: { debut, fin }, secours: true } : {}) };
+        return { cle, nom, video: await signer(supabase, `${dossier(h)}/${cle}/video.mp4`), ...(fin > debut && debut >= 0 ? { coupe: { debut, fin }, secours: true } : {}), ...(l.includes("fond.json") ? { vert: true } : {}) };
       }
       const c = l.includes("video.json") ? json(await d.lire("video.json").catch(() => null)) : {};
       const rate = l.includes("rate.json") ? json(await d.lire("rate.json").catch(() => null)) : {};
@@ -243,8 +264,8 @@ export async function etatDesRushes(supabase: Supabase, h: string): Promise<Etat
 }
 
 /**
- * 🛠️ UN PASSAGE : ce qui manque avance d'un cran. D'abord l'image de base assise, puis la debout (une par passage : une
- * minute chacune) ; ensuite les vidéos : celles commandées sont suivies, et de nouvelles sont commandées tant qu'il y en a
+ * 🛠️ UN PASSAGE : ce qui manque avance d'un cran. D'abord les images de base — le salon, l'assise sur vert, la debout sur
+ * vert — (une par passage : une minute chacune) ; ensuite les vidéos : celles commandées sont suivies, et de nouvelles sont commandées tant qu'il y en a
  * moins de deux en cours.
  */
 export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{ fait?: string; erreur?: string }> {
@@ -253,24 +274,25 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
   const racine = depotDans(supabase, dossier(h));
   const noms = await racine.lister().catch(() => [] as string[]);
   // 1. les images de base
-  for (const b of ["assise", "debout"] as const) {
+  for (const b of ["salon", "assise", "debout"] as const) {
     if (noms.includes(FICHIER_BASE[b])) continue;
     let ref: Buffer | null = null;
-    if (b === "assise") {
+    const depart = DEPART_BASE[b];
+    if (depart === "figurine") {
       const chemin = await cheminFigurineAssise(supabase, h).catch(() => null);
       ref = chemin ? await telecharger(supabase, chemin) : null;
       if (!ref) return { erreur: "Cette personne n’a pas encore de figurine assise." };
-    } else ref = await racine.lire(FICHIER_BASE.assise);
-    if (!ref) return { erreur: "L’image de base assise est introuvable : refais-la." };
+    } else ref = await racine.lire(FICHIER_BASE[depart]);
+    if (!ref) return { erreur: `L’image de base ${depart} est introuvable : refais-la.` };
     const im = await imageDeBase(ref, CONSIGNES_BASES[b]);
     if ("erreur" in im) return { erreur: im.erreur };
     await racine.ecrire(FICHIER_BASE[b], im, "image/png");
     return { fait: `base-${b}` };
   }
-  const bases: Record<BaseRush, Buffer | null> = { assise: await racine.lire(FICHIER_BASE.assise), debout: await racine.lire(FICHIER_BASE.debout) };
-  if (!bases.assise || !bases.debout) return { erreur: "Une image de base est illisible : refais-la." };
-  // 2. les vidéos : où en est chacune
-  const travaux = [{ ...BONJOUR, base: "assise" as BaseRush, bonjour: true }, ...RUSHES.map((r) => ({ ...r, bonjour: false }))];
+  const bases: Record<ImageDeBase, Buffer | null> = { salon: await racine.lire(FICHIER_BASE.salon), assise: await racine.lire(FICHIER_BASE.assise), debout: await racine.lire(FICHIER_BASE.debout) };
+  if (!bases.salon || !bases.assise || !bases.debout) return { erreur: "Une image de base est illisible : refais-la." };
+  // 2. les vidéos : où en est chacune (le bonjour sur le salon, les douze rushes sur le vert)
+  const travaux = [{ ...BONJOUR, base: "salon" as ImageDeBase, bonjour: true }, ...RUSHES.map((r) => ({ ...r, base: r.base as ImageDeBase, bonjour: false }))];
   const vus = await Promise.all(
     travaux.map(async (t) => {
       const d = depotDans(supabase, `${dossier(h)}/${t.cle}`);
@@ -302,6 +324,8 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
           return v.d.ecrire("video.json", enJson({ ...v.commande, progres: suite.progres }), "application/json");
         }
         faits += 1;
+        // (🟩 tourné sur le vert : à détourer)
+        if (v.commande.fond === "vert") await v.d.ecrire("fond.json", enJson({ fond: "vert" }), "application/json");
         await v.d.effacer("video.json").catch(() => undefined);
         await v.d.effacer("rate.json").catch(() => undefined);
       }),
@@ -317,17 +341,20 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
   await Promise.all(
     aCommander.map(async (v) => {
       const image = await sharp(bases[v.t.base]!).resize(720, 1280, { fit: "cover" }).png().toBuffer();
+      const vert = v.t.base !== "salon";
+      const style = vert ? STYLE_VERT : STYLE;
+      const fond = vert ? { fond: "vert" } : {};
       if (versSecours(v)) {
         const fort = "fort" in v.t && v.t.fort ? ` ${v.t.fort}` : "";
-        const f = await commanderChezFal(`${STYLE}\nAction: ${v.t.consigne} ${FORT_SECOURS}${fort}`, image);
+        const f = await commanderChezFal(`${style}\nAction: ${v.t.consigne} ${FORT_SECOURS}${fort}`, image);
         if ("erreur" in f) return rater(v, f.erreur);
         commandees += 1;
-        return v.d.ecrire("video.json", enJson({ id: f.id, statut: f.statut, reponse: f.reponse, le: new Date().toISOString(), modele: MODELE_SECOURS, moteur: "fal" }), "application/json");
+        return v.d.ecrire("video.json", enJson({ id: f.id, statut: f.statut, reponse: f.reponse, le: new Date().toISOString(), modele: MODELE_SECOURS, moteur: "fal", ...fond }), "application/json");
       }
-      const c = await commanderUneVideoGoogle(`${STYLE}\nAction: ${v.t.consigne}`, image, v.t.bonjour ? { resolution: "720p", secondes: 4, boucle: true } : { resolution: "360p", secondes: 3, boucle: false });
+      const c = await commanderUneVideoGoogle(`${style}\nAction: ${v.t.consigne}`, image, v.t.bonjour ? { resolution: "720p", secondes: 4, boucle: true } : { resolution: "360p", secondes: 3, boucle: false });
       if ("erreur" in c) return rater(v, c.erreur);
       commandees += 1;
-      await v.d.ecrire("video.json", enJson({ id: c.id, le: new Date().toISOString(), modele: c.modele, moteur: "google" }), "application/json");
+      await v.d.ecrire("video.json", enJson({ id: c.id, le: new Date().toISOString(), modele: c.modele, moteur: "google", ...fond }), "application/json");
     }),
   );
   if (erreurs.length && !faits && !commandees && !enCours) return { erreur: erreurs.join(" · ") };
@@ -341,13 +368,14 @@ export async function refaireUnRush(supabase: Supabase, h: string, quoi: unknown
   const racine = depotDans(supabase, dossier(h));
   const effacerRush = async (cle: string) => {
     const d = depotDans(supabase, `${dossier(h)}/${cle}`);
-    await Promise.all(["video.mp4", "video.json", "rate.json", "coupe.json"].map((n) => d.effacer(n).catch(() => undefined)));
+    await Promise.all(["video.mp4", "video.json", "rate.json", "coupe.json", "fond.json"].map((n) => d.effacer(n).catch(() => undefined)));
   };
-  if (q === "base-assise" || q === "base-debout") {
-    const b = q === "base-assise" ? "assise" : "debout";
+  if (q === "base-salon" || q === "base-assise" || q === "base-debout") {
+    const b: ImageDeBase = q === "base-salon" ? "salon" : q === "base-assise" ? "assise" : "debout";
     await racine.effacer(FICHIER_BASE[b]).catch(() => undefined);
+    // (l'assise sur vert refaite : la debout, qui part d'elle, aussi ; et tous les rushes qui en dépendent)
     if (b === "assise") await racine.effacer(FICHIER_BASE.debout).catch(() => undefined);
-    const touches = [...(b === "assise" ? [BONJOUR.cle] : []), ...RUSHES.filter((r) => b === "assise" || r.base === "debout").map((r) => r.cle)];
+    const touches = b === "salon" ? [BONJOUR.cle] : RUSHES.filter((r) => b === "assise" || r.base === "debout").map((r) => r.cle);
     await Promise.all(touches.map(effacerRush));
     return {};
   }

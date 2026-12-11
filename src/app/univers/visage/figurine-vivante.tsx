@@ -9,8 +9,9 @@
  * est forte — sa tête « bouche ouverte » (`v.parle`, `lib/direct/bouche.ts`), si elle est prête. 🎆 (27 novembre 2026, les
  * grands moments) `teinte` : son visage prend la couleur de l'émotion (posée sur sa tête seulement, découpée par elle).
  */
-import { useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { EXPRESSIONS_FIGURINE, type ExpressionFigurine, type FigurineVivante } from "@/lib/direct/expressions-figurine";
+import { detourer } from "@/lib/direct/detourage-vert";
 
 const borne = (v: number, a: number) => Math.max(-a, Math.min(a, v));
 
@@ -18,7 +19,80 @@ const borne = (v: number, a: number) => Math.max(-a, Math.min(a, v));
  * 🎬 (FJ1) Un rush en boucle (muet) ; chez Hailuo, seulement les secondes gardées (`debut` → `fin`). Rempli par son
  * cadre (`object-fit: cover`).
  */
-export function RushEnBoucle({ r, className, style }: { r: { video: string; debut?: number; fin?: number }; className?: string; style?: CSSProperties }) {
+export function RushEnBoucle({ r, className, style, fond }: { r: { video: string; debut?: number; fin?: number; vert?: true }; className?: string; style?: CSSProperties; /** 🟩 (rush sur fond vert) ce qu'il y a derrière la figurine détourée ; par défaut, un salon chaud */ fond?: string }) {
+  if (r.vert) return <RushDetoure r={r} className={className} style={style} fond={fond} />;
+  return <RushVideo r={r} className={className} style={style} />;
+}
+
+/** Le fond par défaut d'un rush détouré : la lumière chaude d'un salon le soir (là où les rushes étaient tournés avant). */
+export const FOND_RUSH = "radial-gradient(70% 55% at 50% 38%, #8a5a3e 0%, #4a2e22 55%, #241510 100%)";
+
+/**
+ * 🟩 Un rush tourné sur fond vert, détouré à chaque image dans un canevas (`detourage-vert.ts`) ; la vidéo, muette et
+ * cachée, n'est qu'une source. Le canevas suit la taille où il est montré (jamais plus que la vidéo : 360 × 640), et
+ * s'arrête hors de l'écran.
+ */
+function RushDetoure({ r, className, style, fond = FOND_RUSH }: { r: { video: string; debut?: number; fin?: number }; className?: string; style?: CSSProperties; fond?: string }) {
+  const toile = useRef<HTMLCanvasElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const c = toile.current;
+    const v = video.current;
+    if (!c || !v) return;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    if (!x) return;
+    let fini = false;
+    let visible = true;
+    let attente = 0;
+    const debut = r.debut ?? 0;
+    const peindre = () => {
+      if (fini) return;
+      if (visible && v.readyState >= 2 && v.videoWidth) {
+        // (la taille montrée, en points de l'écran, sans dépasser la vidéo)
+        const k = Math.min(1, Math.max(0.25, ((c.clientHeight || 320) * Math.min(2, window.devicePixelRatio || 1)) / v.videoHeight));
+        const w = Math.round(v.videoWidth * k);
+        const h = Math.round(v.videoHeight * k);
+        if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h });
+        x.drawImage(v, 0, 0, w, h);
+        const im = x.getImageData(0, 0, w, h);
+        detourer(im.data);
+        x.putImageData(im, 0, 0);
+      }
+      if (r.fin !== undefined && v.currentTime >= r.fin) v.currentTime = debut;
+      const rv = (v as HTMLVideoElement & { requestVideoFrameCallback?: (f: () => void) => number }).requestVideoFrameCallback;
+      if (rv && visible) rv.call(v, peindre);
+      else attente = window.setTimeout(() => requestAnimationFrame(peindre), visible ? 0 : 400);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      visible = Boolean(e?.isIntersecting);
+      if (visible) void v.play().catch(() => undefined);
+      else v.pause();
+    });
+    io.observe(c);
+    const pret = () => {
+      if (debut > 0) v.currentTime = debut;
+      void v.play().catch(() => undefined);
+      peindre();
+    };
+    if (v.readyState >= 1) pret();
+    else v.addEventListener("loadedmetadata", pret, { once: true });
+    return () => {
+      fini = true;
+      io.disconnect();
+      window.clearTimeout(attente);
+      v.removeEventListener("loadedmetadata", pret);
+    };
+  }, [r.video, r.debut, r.fin]);
+  return (
+    <span className={className} style={{ position: "relative", display: "block", overflow: "hidden", background: fond, ...style }} data-rush-vert>
+      <canvas ref={toile} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 30%" }} />
+      {/* (la source : dans la page, mais invisible — sinon Safari ne la lit pas) */}
+      <video ref={video} src={r.video} muted loop playsInline preload="auto" crossOrigin="anonymous" aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
+    </span>
+  );
+}
+
+function RushVideo({ r, className, style }: { r: { video: string; debut?: number; fin?: number }; className?: string; style?: CSSProperties }) {
   const ref = useRef<HTMLVideoElement>(null);
   const debut = r.debut ?? 0;
   const reprendre = () => {

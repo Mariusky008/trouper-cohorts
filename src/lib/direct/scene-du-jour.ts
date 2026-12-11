@@ -53,7 +53,7 @@ export type CleEntreeRush = (typeof ENTREES_RUSH)[number]["cle"];
 export const entreeRushValide = (x: unknown): CleEntreeRush | null => (ENTREES_RUSH.some((r) => r.cle === x) ? (x as CleEntreeRush) : null);
 export const entreeRushDe = (cle: string) => ENTREES_RUSH.find((r) => r.cle === cle) ?? null;
 /** Un rush à l'écran : la vidéo signée, et le morceau à garder (les rushes de secours Hailuo sont coupés). */
-export type RushScene = { cle: string; video: string; debut?: number; fin?: number };
+export type RushScene = { cle: string; video: string; debut?: number; fin?: number; /** 🟩 tourné sur fond vert (détouré à l'écran) */ vert?: true };
 
 /**
  * 🎲 Les univers de la scène (lot SC5, refaits en vraie mise en scène le 10 décembre 2026, lot SM1 : la maquette v3 validée,
@@ -389,7 +389,7 @@ export function motSceneLu(x: unknown): string {
   return t.slice(0, MOT_SCENE_MAX);
 }
 export type MotVue = { de: QuiScene; texte: string; le: string; moi?: true };
-export type ReactionRushVue = { de: QuiScene; rush: CleReactionRush; video: string; debut?: number; fin?: number; le: string; moi?: true };
+export type ReactionRushVue = { de: QuiScene; rush: CleReactionRush; video: string; debut?: number; fin?: number; vert?: true; le: string; moi?: true };
 export const notifMot = (prenom: string) => ({ titre: `💬 ${prenom} a écrit un mot sur ta scène`, corps: "Touche pour le lire." });
 
 export const notifEntree = (prenom: string, gesteEmoji: string) => ({
