@@ -23,7 +23,8 @@ const img = (nom) => fs.readFileSync(`public/direct/double/${nom}.webp`);
 const cleProfil = (h) => crypto.createHash("sha256").update(`clikme-profil:${h}`).digest("hex").slice(0, 16);
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const heureParis = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
-const SOIR = heureParis >= 21;
+// (ESSAI_SOIR=1, avec `CLIKME_SCENE_HEURE=0` pour l'app : essayer le soir à toute heure)
+const SOIR = process.env.ESSAI_SOIR === "1" || heureParis >= 21;
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const qui = (n, prenom) => ({ id: `5ce0e000-0000-4000-8000-0000000009${String(n).padStart(2, "0")}`, jeton: `jeton-scene-du-jour-000000${String(n).padStart(2, "0")}`, prenom });
@@ -106,10 +107,11 @@ const l1 = await scenes(LEA);
 ok(l1.amis?.length === 1 && l1.amis[0].de.cle === ZOE.cle && l1.amis[0].de.prenom === "Zoé" && l1.amis[0].humeur === "rire", "Léa la voit, en haut de son onglet");
 ok((await scenes(MAX)).amis?.length === 0, "Max (qui ne l'a pas ajoutée) ne la voit pas");
 const notifsTom = await attendreNotifs(telTom);
-ok(notifsTom.length === 1 && notifsTom[0].title === "😂 Zoé a posé sa scène du jour" && notifsTom[0].body === "Entre dans sa scène avant 21 h pour être dans son clip." && notifsTom[0].url === "/collection#figurines", `Tom est prévenu (« ${notifsTom[0]?.title} »)`);
+if (SOIR) ok(notifsTom.length === 0, "après 21 h : personne n'est invité dans une scène fermée (pas de notification)");
+else ok(notifsTom.length === 1 && notifsTom[0].title === "😂 Zoé a posé sa scène du jour" && notifsTom[0].body === "Entre dans sa scène avant 21 h pour être dans son clip." && notifsTom[0].url === "/collection#figurines", `Tom est prévenu (« ${notifsTom[0]?.title} »)`);
 ok((await appel(ZOE, "rituel", { action: "humeur", visage: "joie" })).statut === 200 && (await scenes(ZOE)).mienne?.humeur === "joie", "elle change d'humeur : la scène suit");
 await pause(800);
-ok((await recus(telTom)).length === 1, "… et Tom n'est pas prévenu deux fois");
+ok((await recus(telTom)).length === (SOIR ? 0 : 1), "… et Tom n'est pas prévenu deux fois");
 
 // ═══ ENTRER D'UN GESTE ═══
 if (!SOIR) {
@@ -255,7 +257,7 @@ ok((await appel(ZOE, "scene", { action: "decor", decor: "piece" })).scene?.decor
 await appel(ZOE, "scene", { action: "decor", decor: "parc" });
 
 // ═══ 🎥 ENTRER EN VIDÉO (lot SC5b) : le studio ＋ Créer, pour la scène ═══
-ok((await appel(MAX, "videos-figurines", { action: "publier", scene: ZOE.cle, id: "x" })).statut === 403, "Max (pas un ami des deux côtés) ne filme pas pour la scène de Zoé");
+ok((await appel(MAX, "videos-figurines", { action: "publier", scene: ZOE.cle, id: "x" })).statut === (SOIR ? 409 : 403), "Max (pas un ami des deux côtés) ne filme pas pour la scène de Zoé");
 ok((await appel(SAM, "videos-figurines", { action: "publier", scene: "pas-une-cle", id: "x" })).statut === 404, "une scène inconnue : refusée");
 const FILMS = `${ZOE.id}/scene/${jourParis}/films`;
 if (!SOIR) {
