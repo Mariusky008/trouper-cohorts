@@ -4,6 +4,35 @@ import { AdminNoServiceWorkerGuard } from "@/components/admin/admin-no-sw-guard"
 import { etatAdmin } from "@/lib/admin-guard";
 
 export const dynamic = "force-dynamic";
+
+/** L'appli ClikMe des figurines : ce qui se regarde tous les jours. */
+const APPLI: { href: string; label: string; fort?: boolean }[] = [
+  { href: "/admin/appli", label: "👋 Nouveaux inscrits", fort: true },
+  { href: "/admin/humain/memes", label: "📈 Stats" },
+  { href: "/admin/humain/figurines-clients", label: "🗣️ Figurines & signalements" },
+  { href: "/admin/humain/visage", label: "📷 Visages" },
+  { href: "/admin/humain/rushes", label: "🎬 Rushes" },
+  { href: "/admin/humain/potes-ia", label: "🤖 Potes IA" },
+  { href: "/admin/humain/decouvrir", label: "📺 Découvrir" },
+  { href: "/admin/humain/salons", label: "🛋️ Salons" },
+  { href: "/admin/humain", label: "🧰 Humain (tout)" },
+];
+
+/** Les anciens outils, sous un seul bouton (aucune route retirée). */
+const ANCIENS: { href: string; label: string }[] = [
+  { href: "/admin/humain", label: "100% Humain" },
+  { href: "/admin/humain/vitrines", label: "Vitrines" },
+  { href: "/admin/humain/site-internet", label: "🌐 Site internet" },
+  { href: "/admin/humain/marketplace", label: "Marketplace" },
+  { href: "/admin/humain/privilege-sante", label: "🩺 Santé Privilège" },
+  { href: "/admin/humain/affiliation", label: "Affiliation" },
+  { href: "/admin/humain/commissions", label: "Commissions" },
+  { href: "/admin/rejoindre", label: "🔔 Leads" },
+  { href: "/admin/rejoindre/lettre", label: "📬 Lettres QR" },
+  { href: "/admin/humain/review-booster", label: "Avis Google" },
+  { href: "/admin/humain/review-booster/prospection", label: "Prospection" },
+  { href: "/admin/humain/chat", label: "Chat WhatsApp" },
+];
 export const revalidate = 0;
 
 export default async function AdminLayout({
@@ -59,52 +88,34 @@ export default async function AdminLayout({
       <AdminNoServiceWorkerGuard />
       <header className="sticky top-0 z-30 border-b bg-white/90 px-4 py-3 backdrop-blur sm:px-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-6">
-          <Link href="/admin/humain" className="font-bold text-lg" prefetch={false}>
-            Trouper Admin
-          </Link>
-          <nav className="hidden gap-4 text-sm font-medium md:flex items-center">
-            <a href="/admin/humain" className="hover:underline text-emerald-700">
-              100% Humain
-            </a>
-            <a href="/admin/humain/vitrines" className="hover:underline">
-              Vitrines
-            </a>
-            <a href="/admin/humain/site-internet" className="hover:underline font-semibold text-sky-700">
-              🌐 Site internet
-            </a>
-            <a href="/admin/humain/marketplace" className="hover:underline">
-              Marketplace
-            </a>
-            <a href="/admin/humain/privilege-sante" className="hover:underline font-semibold text-emerald-700">
-              🩺 Santé Privilège
-            </a>
-            <a href="/admin/humain/affiliation" className="hover:underline">
-              Affiliation
-            </a>
-            <a href="/admin/humain/commissions" className="hover:underline">
-              Commissions
-            </a>
-            <a href="/admin/rejoindre" className="hover:underline font-semibold text-emerald-600 hover:text-emerald-700">
-              🔔 Leads
-            </a>
-            <a href="/admin/rejoindre/lettre" className="hover:underline font-semibold text-emerald-600 hover:text-emerald-700">
-              📬 Lettres QR
-            </a>
-            <span className="mx-4 h-4 w-px bg-slate-300" />
-            <a href="/admin/humain/review-booster" className="hover:underline font-semibold text-amber-600 hover:text-amber-700">
-              Avis Google
-            </a>
-            <a href="/admin/humain/review-booster/prospection" className="hover:underline font-semibold text-amber-600 hover:text-amber-700">
-              Prospection
-            </a>
-          </nav>
-        </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link href="/admin/appli" className="font-bold text-lg" prefetch={false}>
+              ClikMe Admin
+            </Link>
+            {/* L'appli des figurines, en entrées directes (le propriétaire, le 11 décembre 2026 : « il faut que je puisse y
+                voir clair pour les inscriptions »). */}
+            <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium">
+              {APPLI.map((l) => (
+                <a key={l.href} href={l.href} className={l.fort ? "font-semibold text-emerald-700 hover:underline" : "hover:underline"}>
+                  {l.label}
+                </a>
+              ))}
+              {/* Les anciens outils (commerçants, affiliation, prospection…) : rangés sous un seul bouton, rien n'est retiré. */}
+              <details className="relative">
+                <summary className="cursor-pointer list-none rounded-md border px-2.5 py-1 text-slate-600 hover:bg-slate-100 [&::-webkit-details-marker]:hidden">
+                  🗄️ Anciens outils ▾
+                </summary>
+                <div className="absolute left-0 z-40 mt-2 w-60 rounded-xl border bg-white p-1.5 shadow-lg">
+                  {ANCIENS.map((l) => (
+                    <a key={l.href} href={l.href} className="block rounded-md px-3 py-1.5 hover:bg-slate-100">
+                      {l.label}
+                    </a>
+                  ))}
+                </div>
+              </details>
+            </nav>
+          </div>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <span className="hidden text-xs text-muted-foreground sm:inline-block">Admin</span>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/admin/humain/chat" prefetch={false}>Chat WhatsApp</Link>
-            </Button>
             <form method="post" action="/auth/signout?next=%2Fpopey-human%2Flogin">
               <Button type="submit" variant="outline" size="sm">
                 Déconnexion
