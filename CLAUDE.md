@@ -20,7 +20,7 @@ les gestes, le talkie-walkie, les mèmes dans la pièce, la télé, les cadres, 
 `docs/univers/salon-du-duo.md` : le cahier des charges commun aux deux sessions.
 
 **Si vous touchez au menu de l’appli** (Messages fondu dans Figurines, une seule liste d’amis, Ma maison = moi), lisez
-d’abord `docs/univers/menu-a-4.md` : maquette du 12 décembre 2026, à valider.
+d’abord `docs/univers/menu-a-4.md` : maquette validée le 12 décembre 2026, codée en quatre lots (L1 à L4).
 
 **Si vous travaillez sur « Ma maison »** (la pièce de chacun, le catalogue des neuf pièces, l'inscription « Choisis ta
 pièce », la maison qui se remplit avec ce qu'on garde), lisez d'abord `docs/univers/ma-maison.md`.
