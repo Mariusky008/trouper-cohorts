@@ -322,7 +322,8 @@ if (SOIR) {
   ok(!apresJoie.includes("t’écrivent un mot") && apresJoie.includes("Ta scène est prête"), "sans un seul proche : « Ta scène est prête », jamais « les figurines de tes proches t'écrivent un mot… »");
 }
 await z.locator(".mc-nav button", { hasText: "Ma maison" }).click();
-ok(await attendre(z, async () => (await z.locator("#o-maison .mmc-gros-bouton").count()) === 3 && /Ma maison/.test(await z.locator("#o-maison .mmc-entete").innerText())), "installée : dans l'onglet, « Ma maison », la pièce en carte, les trois grands boutons (📍 Autour en pause depuis le 6 décembre)");
+// (🧭 menu à 4, lot L4 : Ma maison = moi — « ＋ Ajouter chez moi » reste ; « Pendant ton absence » et « Mes proches » mis de côté)
+ok(await attendre(z, async () => (await z.locator('#o-maison .mmc-gros-bouton[data-geste="ajouter"]').count()) === 1 && (await z.locator('#o-maison .mmc-gros-bouton[data-geste="absence"], #o-maison .mmc-gros-bouton[data-geste="proches"]').count()) === 0 && /Ma maison/.test(await z.locator("#o-maison .mmc-entete").innerText())), "installée : dans l'onglet, « Ma maison », la pièce en carte, « ＋ Ajouter chez moi » (Ma maison = moi)");
 const cadreZ = await z.locator("#o-maison .mmc-cadre").boundingBox();
 ok(cadreZ && cadreZ.height > 300 && cadreZ.width > 300, `… une vraie carte (${Math.round(cadreZ?.width)} × ${Math.round(cadreZ?.height)} pt)`);
 const navZ = await z.locator(".mc-nav").boundingBox();

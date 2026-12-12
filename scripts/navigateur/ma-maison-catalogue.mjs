@@ -82,7 +82,8 @@ const attendre = async (f, ms = 15000) => {
 const deborde = () => p.evaluate(() => document.scrollingElement.scrollWidth > window.innerWidth + 1);
 
 // ─── « Choisis ta pièce » ───
-await p.goto(`${BASE}/univers/maison`, { waitUntil: "domcontentloaded" });
+// (🧭 menu à 4, lot L4 : « Ma maison = moi » est vérifiée dans ma-maison-visite.mjs ; ici, l'ancienne, complète)
+await p.goto(`${BASE}/univers/maison?maison=complete`, { waitUntil: "domcontentloaded" });
 // (✨ lot T2 de `choisir-ses-themes.md` : d'abord, sa figurine choisit ses thèmes avec lui ; « Plus tard » laisse passer)
 const tfc = p.locator("[data-figurine-choisit]");
 ok(await attendre(async () => (await tfc.locator("button[data-theme]").count()) >= 3, 30000), "sans pièce ni passions : d'abord, sa figurine choisit ses thèmes");
@@ -124,7 +125,8 @@ const pano = await scene.locator(".mmc-pano").boundingBox();
 ok(pano && Math.abs(pano.width / pano.height - 1024 / 1536) < 0.01 && Math.abs(pano.height - vue.height) < 2 && pano.width >= vue.width - 1, `une seule image, en hauteur, toute la hauteur de sa carte (${Math.round(pano?.width)} pt de large pour ${Math.round(pano?.height)} de haut)`);
 ok(vue && vue.height > 844 * 0.55, `… une grande carte (${Math.round(vue?.height)} pt de haut)`);
 ok(/^Ma maison$/.test((await scene.locator(".mmc-entete .mmc-nom").innerText()).trim()) && /Hangar|hangar/.test(await scene.locator(".mmc-entete .mmc-ou").innerText()) && (await scene.locator(".mmc-entete .mmc-medaillon img").count()) === 1, `l'en-tête : sa figurine en médaillon, « Ma maison », sa pièce et son moment (${await scene.locator(".mmc-entete .mmc-ou").innerText()})`);
-const gros = scene.locator(".mmc-gros-bouton");
+// (🧭 lot L4 : « 🎬 Mes rushes » et « 🛍️ La boutique » viennent devant, dans les deux Ma maison)
+const gros = scene.locator('.mmc-gros-bouton:not([data-geste="rushes"]):not([data-geste="boutique"])');
 // (📍 26 novembre 2026, « Mes groupes » a pris la place d'Autour dans le menu : Autour était la quatrième tuile ;
 //  ⏸️ 6 décembre 2026, `suite.md` 2.9 : la tuile Autour est en pause, l'écran `#autour` reste)
 ok((await gros.count()) === 3 && /Pendant ton absence/.test(await gros.nth(0).innerText()) && /Ajouter chez moi/.test(await gros.nth(1).innerText()) && /Mes proches/.test(await gros.nth(2).innerText()) && (await scene.locator('[data-geste="autour"]').count()) === 0, "le bas : « Pendant ton absence », « Ajouter chez moi », « 👯 Mes proches » (📍 Autour en pause)");
