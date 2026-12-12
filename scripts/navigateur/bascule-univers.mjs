@@ -129,16 +129,16 @@ await fermerPablito(p, "#o-decouvrir");
 await p.waitForFunction(() => location.hash === "#decouvrir", null, { timeout: 20000 }).catch(() => null);
 ok(new URL(p.url()).hash === "#decouvrir" && (await p.locator("#o-decouvrir [data-fil-videos]").isVisible()) && (await p.locator(".mc-nav-decouvrir.pris.mc-nav-centre").count()) === 1, `🎞️ l'appli s'ouvre sur le fil de Découvrir, son gros bouton au milieu (${new URL(p.url()).pathname}${new URL(p.url()).hash})`);
 ok((await p.evaluate(() => window.__creerVu)) === false && (await p.locator("[data-ouverture]").count()) === 0, "🧭 … sans que « Créer » passe avant, le temps d'un éclair (rien ne se superpose à l'ouverture)");
-// 💬 « Messages », d'un toucher
-await p.locator(".mc-nav-proches").click();
+// 💬 (menu à 4, 12 décembre 2026) « Vos conversations », d'un toucher sur 💬 en haut
+await p.locator(".mc-barre [data-conversations]").click();
 await p.waitForSelector(".cm-tete", { timeout: 20000 }).catch(() => null);
-ok(new URL(p.url()).hash === "#proches" && (await texte(p, "#o-proches .cm-titre h2")) === "Messages" && (await p.locator("#o-proches .cm-fenetre, #o-proches .cm-attend").count()) === 0, `« Messages », sans la fenêtre sur son univers (${new URL(p.url()).pathname}${new URL(p.url()).hash})`);
-ok((await menu(p)) === "Découvrir · Figurines · Mes bandes · Messages · Ma maison" && (await p.locator(".mc-nav-proches.pris.mc-nav-centre").count()) === 1 && (await p.locator(".mc-nav-decouvrir.mc-nav-centre").count()) === 0 && (await p.locator(".mc-nav-maison.mc-nav-centre").count()) === 0 && (await p.locator(".mc-nav-maison.mc-nav-moi img").count()) === 1, `🏠 le menu du bas, à cinq depuis la scène du jour (9 décembre 2026) : le gros bouton est l'onglet où l'on est (« Messages »), « Ma maison » garde sa figurine en petit (22 novembre 2026) : ${await menu(p)}`);
+ok(new URL(p.url()).hash === "#proches" && (await texte(p, "#o-proches .cm-titre h2")) === "Vos conversations" && (await p.locator("#o-proches .cm-fenetre, #o-proches .cm-attend").count()) === 0, `💬 « Vos conversations », sans la fenêtre sur son univers (${new URL(p.url()).pathname}${new URL(p.url()).hash})`);
+ok((await menu(p)) === "Découvrir · Figurines · Mes bandes · Ma maison" && (await p.locator(".mc-nav-figurines.pris.mc-nav-centre").count()) === 1 && (await p.locator(".mc-barre [data-conversations].pris").count()) === 1 && (await p.locator(".mc-nav-decouvrir.mc-nav-centre").count()) === 0 && (await p.locator(".mc-nav-maison.mc-nav-centre").count()) === 0 && (await p.locator(".mc-nav-maison.mc-nav-moi img").count()) === 1, `🧭 le menu du bas, à quatre (12 décembre 2026) : les conversations sont rangées avec « Figurines », son gros bouton, « Ma maison » garde sa figurine en petit (22 novembre 2026) : ${await menu(p)}`);
 await p.locator(".mc-nav-maison").click();
 await p.waitForSelector("#o-maison .cm-attend", { timeout: 20000 }).catch(() => null);
-ok((await p.locator(".mc-nav-maison.mc-nav-centre").count()) === 1 && (await p.locator(".mc-nav-proches.mc-nav-centre").count()) === 0, "… « Ma maison » touchée : c'est elle qui devient le gros bouton, « Messages » redevient normal");
+ok((await p.locator(".mc-nav-maison.mc-nav-centre").count()) === 1 && (await p.locator(".mc-nav-figurines.mc-nav-centre").count()) === 0 && (await p.locator(".mc-barre [data-conversations].pris").count()) === 0, "… « Ma maison » touchée : c'est elle qui devient le gros bouton, « Figurines » et 💬 redeviennent normaux");
 ok(new URL(p.url()).hash === "#maison" && (await texte(p, "#o-maison .cm-titre h2")) === "Ma maison" && (await texte(p, "#o-maison .cm-attend b")) === "Ta maison t’attend 🏡" && (await p.locator('#o-maison .cm-attend[href="/univers"]').count()) === 1, `🏠 « Ma maison », sans univers encore : ce qui l'attend (${await texte(p, "#o-maison .cm-attend b")})`);
-await p.locator(".mc-nav-proches").click();
+await p.locator(".mc-barre [data-conversations]").click();
 await p.waitForSelector(".cm-liste li[data-cle]", { timeout: 20000 }).catch(() => null);
 const ligneMarc = await texte(p, ".cm-liste li[data-cle] .cm-ligne");
 ok(ligneMarc.includes("Marc") && ligneMarc.includes("Dis-lui bonjour") && (await p.locator(".pr-grille, .pr-wa, .pr-lien").count()) === 0, `ses conversations, comme WhatsApp : Marc (${ligneMarc}) ; plus de cartes ni de blocs`);
@@ -167,7 +167,7 @@ await p.waitForSelector("[data-mon-double]", { timeout: 10000 }).catch(() => nul
 ok((await texte(p, "[data-mon-double] [data-retour-maison]")) === "‹ Moi", "« ✨ Ma figurine » ouvre son double du jour, « ‹ Moi » pour revenir");
 await p.locator("[data-mon-double] [data-retour-maison]").click();
 await p.waitForSelector("[data-mon-double]", { state: "detached", timeout: 10000 }).catch(() => null);
-await p.locator(".mc-nav-proches").click();
+await p.locator(".mc-barre [data-conversations]").click();
 
 // ═══ 🏡 MARC, QUI A SON UNIVERS : « Ma maison » (son univers en entier, ⚙️) ; sa pastille d'humeur, dans « Messages » ═══
 const m = await tel(ALLUME, MARC);
@@ -204,9 +204,9 @@ await m.waitForSelector(".pv-plein", { state: "detached", timeout: 3000 }).catch
 ok((await m.locator(".pv-plein").count()) === 0, "Échap, Échap : il ressort");
 await m.locator("#o-maison .mm-points button").first().click();
 await m.screenshot({ path: `${D}/bascule-2-ma-maison.png` });
-await m.locator(".mc-nav-proches").click();
+await m.locator(".mc-barre [data-conversations]").click();
 await m.waitForSelector("#o-proches .cm-humeur", { timeout: 10000 }).catch(() => null);
-ok((await texte(m, "#o-proches .cm-humeur")) === "☀️ Ton humeur ?" && (await m.locator("#o-proches .cm-fenetre").count()) === 0, "« Messages » : la pastille « Ton humeur ? », sans la fenêtre");
+ok((await texte(m, "#o-proches .cm-humeur")) === "☀️ Ton humeur ?" && (await m.locator("#o-proches .cm-fenetre").count()) === 0, "💬 « Vos conversations » : la pastille « Ton humeur ? », sans la fenêtre");
 await m.locator("#o-proches .cm-humeur").click();
 await m.waitForSelector(".cm-feuille .rt-bloc", { timeout: 10000 }).catch(() => null);
 ok((await m.locator(".cm-feuille .rt-bloc").count()) >= 1, "la pastille ouvre son humeur du jour (la feuille de toujours)");

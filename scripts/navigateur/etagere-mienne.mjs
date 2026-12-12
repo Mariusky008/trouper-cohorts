@@ -209,7 +209,7 @@ try {
   ok(await attendre(() => document.querySelector(".et-chez")?.getAttribute("data-n") === "4" && !document.querySelector(".et-chez .et-chez-ranger")), "sa planche passe à 4");
   await p.goto(`${ALLUME}/collection?v=${Date.now()}#maison`, { waitUntil: "networkidle" });
   ok(await attendre(() => document.querySelector(".et-chez")?.getAttribute("data-n") === "4"), "la planche de Sam passe à 4");
-  await p.locator(".mc-nav-proches").click();
+  await p.locator(".mc-barre [data-conversations]").click();
   await p.waitForSelector(`.cm-liste li[data-cle="${LEA.cle}"] .cm-ligne`, { timeout: 30000 });
   await p.locator(`.cm-liste li[data-cle="${LEA.cle}"] .cm-ligne`).click();
   await p.waitForSelector(".pr-plein .pr-scene", { timeout: 30000 });

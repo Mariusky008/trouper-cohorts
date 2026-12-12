@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Avant après menu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700;800&amp;display=swap">
+<style>body{margin:0}h1,h2,p{margin:0}</style>
+</helmet>
+<div style="width: 880px; min-height: 940px; box-sizing: border-box; padding: 40px 44px; background: radial-gradient(60% 40% at 10% 0%, rgba(242,196,107,.18), transparent), radial-gradient(50% 40% at 95% 0%, rgba(255,46,154,.14), transparent), #12060F; color: #FFF4E6; font-family: Poppins, system-ui, sans-serif; display: flex; flex-direction: column; gap: 26px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="font-size: 38px; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em">Deux portes, pas cinq</h1>
+<p style="font-size: 16px; color: #D9C3CB; max-width: 680px">Figurines pour tes proches, Découvrir pour te faire de nouveaux amis. Mes bandes fait le pont, Ma maison, c'est toi.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+<div style="background: #1d0a17; border: 1px solid #3a1530; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="font-size: 18px; font-weight: 800">Aujourd'hui : 5 onglets</h2>
+<p style="font-size: 14px; color: #D9C3CB">Découvrir · Figurines · Mes bandes · Messages · Ma maison</p>
+<sc-for list="{{avant}}" as="d" hint-placeholder-count="5">
+<div style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.4">
+<span style="flex: none; width: 22px; height: 22px; border-radius: 999px; background: #3a1530; color: #FF7A59; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center">×</span>
+<span>{{d}}</span>
+</div>
+</sc-for>
+</div>
+<div style="background: #2A0F1F; border: 1px solid #FF2E9A; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="font-size: 18px; font-weight: 800">Demain : 4 onglets</h2>
+<p style="font-size: 14px; color: #D9C3CB">Découvrir · Figurines · Mes bandes · Ma maison</p>
+<sc-for list="{{apres}}" as="d" hint-placeholder-count="4">
+<div style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.4">
+<span style="flex: none; width: 22px; height: 22px; border-radius: 999px; background: #F2C46B; color: #12060F; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center">✓</span>
+<span><b style="color: #F2C46B">{{d.t}}</b> {{d.x}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+<sc-for list="{{recos}}" as="r" hint-placeholder-count="3">
+<div style="background: #1d0a17; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 700; color: #FF2E9A">{{r.n}}</span>
+<b style="font-size: 16px; line-height: 1.25">{{r.t}}</b>
+<span style="font-size: 13px; color: #D9C3CB; line-height: 1.45">{{r.x}}</span>
+</div>
+</sc-for>
+</div>
+<p style="font-size: 13px; color: #9C8290">Les prénoms et les phrases des écrans servent à la maquette. Rien n'est codé : chaque écran à droite se touche, le menu du bas aussi.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      avant: [
+        'Tes amis existent trois fois : « Mes proches » (Messages et Ma maison), « Ta bande de potes » (Mes bandes, autre lien), « tes amis » (scène du jour).',
+        'Messages est coupé de Figurines : de la scène d’un ami, aucun chemin vers votre conversation.',
+        'Ton humeur apparaît trois fois : Messages, Ma maison, scène du jour.',
+        'Passer chez quelqu’un se fait deux fois : frapper à sa maison, ou entrer dans sa scène.',
+        '« Pendant ton absence » refait la cloche 🛎️ Activité.',
+      ],
+      apres: [
+        { t: 'Découvrir', x: 'ne change pas : réagir, « Qui a raison ? », rencontrer.' },
+        { t: 'Figurines', x: 'les scènes de tes proches en haut, le fil des figurines en grand, vos conversations derrière 💬.' },
+        { t: 'Mes bandes', x: 'tes potes IA, tes futurs potes, et tes proches à ta table (la même liste).' },
+        { t: '💬 et 🛎️', x: 'en haut de chaque onglet : tes conversations et ton activité, toujours à un toucher.' },
+        { t: 'Ma maison', x: 'toi : ta figurine, tes rushes, tes moments forts, tes « Qui a raison ? ».' },
+      ],
+      recos: [
+        { n: '1', t: 'Messages entre dans Figurines', x: 'Toucher la figurine d’un proche ouvre votre conversation, depuis sa scène ou depuis la liste.' },
+        { n: '2', t: 'Une seule liste d’amis, un seul lien', x: 'Qui rejoint par ton lien devient ton proche et s’assoit à ta table. Un seul mot : « proches ».' },
+        { n: '3', t: 'Ma maison devient « moi »', x: 'L’humeur part dans la scène, la visite devient « entrer dans sa scène », l’absence va dans la cloche.' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 /**
  * 📤 SA FIGURINE EN « GIF » (lot FJ5, `docs/univers/mini-serie.md` § 6) : un de ses rushes, en boucle, avec sa vraie voix
- * ou un mot, marqué ClikMe, à envoyer dans Messages ou sur WhatsApp. Fabriqué DANS LE TÉLÉPHONE (rien sur le serveur),
+ * ou un mot, marqué ClikMe, à envoyer dans tes conversations ou sur WhatsApp. Fabriqué DANS LE TÉLÉPHONE (rien sur le serveur),
  * comme le clip de 21 h : un canevas 9:16 filmé (`captureStream` + `MediaRecorder`). Messages et WhatsApp lisent ces
  * petites vidéos muettes ou parlantes comme des GIF (lecture en boucle) ; on garde donc une vidéo, plus légère qu'un GIF.
  */
@@ -26,7 +26,7 @@ export const NOMS_RUSHES: Record<string, { e: string; nom: string }> = {
 };
 export const PHRASES_GIF = {
   ouvrir: "📤 Envoie ta figurine",
-  sous: "Un de tes plans, avec ta voix ou un mot, à envoyer dans Messages ou sur WhatsApp",
+  sous: "Un de tes plans, avec ta voix ou un mot, à envoyer dans tes conversations ou sur WhatsApp",
   plan: "Choisis un plan",
   mot: "Un mot (facultatif)",
   voix: "🎙 Ma voix (4 s)",

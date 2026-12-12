@@ -76,7 +76,7 @@ export function EnteteChezMoi({
     return (
       <header className="cm-tete">
         <div className="cm-titre">
-          <h2>Messages</h2>
+          <h2>Vos conversations</h2>
         </div>
         <div className="cm-rang">
           <button type="button" className={`cm-humeur${h ? "" : " vide"}`} onClick={onHumeur} aria-label={h ? `Ton humeur : ${h.court}. La changer` : "Ton humeur du jour ?"}>
