@@ -11,7 +11,8 @@
  *   requête, leurs images décodées : `src/app/salon/ouvrir.ts`).
  */
 import dynamic from "next/dynamic";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { allerASaScene, aUneScene } from "@/app/collection/scene-conversation";
 import { MEMOIRE_SALON, salonOuvert } from "@/lib/direct/salon-interrupteur";
 import { prechargerQuandLibre } from "@/app/salon/ouvrir";
 
@@ -85,10 +86,30 @@ export function useSalonPrecharge(actif: boolean, cles: string[]): void {
 
 /** 🛋️ Une conversation dans le salon du duo, sur la page entière (« ‹ » la referme : `onFermer`). */
 export function SalonDansLAppli({ cle, onFermer }: { cle: string; onFermer: () => void }) {
+  // 🎭 (menu à 4, lot L2) sa scène du jour, si je peux la voir : « 🎭 Sa scène » en haut du salon
+  const [saScene, setSaScene] = useState(false);
+  useEffect(() => {
+    let fini = false;
+    void aUneScene(cle).then((oui) => !fini && setSaScene(oui));
+    return () => {
+      fini = true;
+    };
+  }, [cle]);
   return (
     <div className="vs-salon" data-salon-du-duo={cle} role="dialog" aria-modal="true" aria-label="Votre salon">
       <style>{STYLES_VERS_LE_SALON}</style>
-      <SalonDuDuo cle={cle} onRetour={onFermer} />
+      <SalonDuDuo
+        cle={cle}
+        onRetour={onFermer}
+        onSaScene={
+          saScene
+            ? () => {
+                onFermer();
+                allerASaScene(cle);
+              }
+            : undefined
+        }
+      />
     </div>
   );
 }

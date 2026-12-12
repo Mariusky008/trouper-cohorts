@@ -455,6 +455,17 @@ export async function reagirAvecSaFigurine(supabase: Supabase, moi: Habitant, cl
   return scene ? { scene } : { error: "Cette scène n’existe plus.", statut: 404 };
 }
 
+/**
+ * 🧭 (menu à 4, lot L2) « 🎭 Sa scène » dans une conversation : ce proche a-t-il une scène aujourd'hui, que je peux voir ?
+ * Trois lectures (sa scène, ses proches, les miens) : pas la liste entière de l'onglet.
+ */
+export async function aUneSceneVisible(supabase: Supabase, moi: Habitant, cle: unknown): Promise<boolean> {
+  const h = await hDeCle(supabase, cle);
+  if (!h || h === moi.id || apresLeClip()) return false;
+  const [f, siens, miens] = await Promise.all([lireScene(supabase, h, jourParis()).catch(() => null), prochesDe(supabase, h).catch(() => new Set<string>()), prochesDe(supabase, moi.id).catch(() => new Set<string>())]);
+  return Boolean(f && siens.has(moi.id) && miens.has(h) && voitLaScene(f.pour, moi.id));
+}
+
 /** 🎭 L'onglet : sa scène, et celles de ses amis qu'il peut voir aujourd'hui. */
 export async function mesScenes(supabase: Supabase, moi: Habitant): Promise<ScenesDuJour> {
   const jour = jourParis();

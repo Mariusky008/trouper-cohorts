@@ -368,6 +368,21 @@ await pause(1500);
 await p.screenshot({ path: `${D}/scene-du-jour-sam.png` });
 const deborde = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 ok(deborde <= 0, `rien ne déborde (${deborde} px)`);
+// 🧭 (menu à 4, lot L2) la scène de Zoé ⇄ leur conversation
+const parler = p.locator(`#o-figurines [data-lui-parler="${ZOE.cle}"]`);
+await parler.waitFor({ timeout: 20000 }).catch(() => null);
+ok((await parler.count()) === 1 && (await p.locator("#o-figurines .scd-carte.moi [data-lui-parler]").count()) === 0, "« 💬 Lui parler » sous la scène de Zoé (pas sous la sienne)");
+await parler.click();
+await p.waitForSelector(`[data-salon-du-duo="${ZOE.cle}"], .pr-plein`, { timeout: 20000 }).catch(() => null);
+ok(new URL(p.url()).hash === "#proches" && (await p.locator(`[data-salon-du-duo="${ZOE.cle}"], .pr-plein`).count()) >= 1, `… leur conversation s'ouvre (${new URL(p.url()).hash})`);
+if (!SOIR) {
+  const saScene = p.locator("[data-sa-scene]");
+  await saScene.waitFor({ timeout: 20000 }).catch(() => null);
+  ok((await saScene.count()) === 1, "dans la conversation : « 🎭 Sa scène »");
+  await saScene.click();
+  await p.waitForFunction(() => location.hash === "#figurines", null, { timeout: 10000 }).catch(() => null);
+  ok(new URL(p.url()).hash === "#figurines" && (await p.locator("[data-salon-du-duo], .pr-plein").count()) === 0 && !(await p.locator("#o-figurines").isHidden()), "… elle ramène à sa scène, dans Figurines, la conversation refermée");
+}
 // ═══ ☀️ FAIRE SA SCÈNE, COMME UN UTILISATEUR (retour iPhone du 9/12 : l'ancienne feuille de l'humeur s'ouvrait) ═══
 // Noé ouvre l'appli : la feuille du matin (« Comment tu te sens ce matin ? ») ou, dans l'onglet, les grandes tuiles des
 // humeurs. Un toucher : sa scène prend vie dans l'onglet Figurines (🎬 lot SM1 : l'univers de l'humeur, les surprises, les

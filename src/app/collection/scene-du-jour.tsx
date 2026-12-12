@@ -11,6 +11,7 @@
  * rien à calculer sur le serveur. La liste est lue à l'ouverture de l'onglet, puis en y revenant (trente secondes après au
  * plus tôt) : jamais en boucle.
  */
+import { EVENEMENT_ALLER_SCENE, luiParler, prendreSceneAttendue } from "./scene-conversation";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { Chaines } from "./chaine";
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -1228,6 +1229,12 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
       )}
       <ReactionsVivantes v={v} rushes={rushes ?? []} onChange={onChange} />
       <MotsDeLaScene v={v} onChange={onChange} />
+      {/* 💬 (menu à 4, lot L2) de sa scène à votre conversation */}
+      {!v.moi && !v.inconnu && (
+        <button type="button" className="scd-lui-parler" onClick={() => luiParler(v.de.cle)} data-lui-parler={v.de.cle}>
+          💬 Lui parler
+        </button>
+      )}
     </article>
   );
 }
@@ -2073,6 +2080,25 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
       fini = true;
     };
   }, [aFaire, lire]);
+  // 🎭 (menu à 4, lot L2) « Sa scène », depuis une conversation : on descend jusqu'à elle, une fois les scènes lues
+  const [versScene, setVersScene] = useState("");
+  useEffect(() => {
+    const prendre = () => {
+      const c = prendreSceneAttendue();
+      if (c) setVersScene(c);
+    };
+    prendre();
+    window.addEventListener(EVENEMENT_ALLER_SCENE, prendre);
+    return () => window.removeEventListener(EVENEMENT_ALLER_SCENE, prendre);
+  }, []);
+  useEffect(() => {
+    if (!versScene || !etat || !visible) return;
+    const t = window.setTimeout(() => {
+      document.querySelector(`#o-figurines [data-scene="${CSS.escape(versScene)}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      setVersScene("");
+    }, 120);
+    return () => window.clearTimeout(t);
+  }, [versScene, etat, visible]);
   const remplacer = (v: SceneVue) =>
     setEtat((e) => (!e ? e : v.moi ? { ...e, mienne: v } : { ...e, amis: e.amis.map((x) => (x.de.cle === v.de.cle ? v : x)) }));
 
@@ -2124,6 +2150,8 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
 }
 
 export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
+.scd-lui-parler{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:999px;background:rgba(255,255,255,.1);color:#FFF4E6;font:inherit;font-size:15px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.scd-lui-parler:focus-visible{outline:2px solid #FFF4E6;outline-offset:2px}
 .scp-passage{position:absolute;inset:0;pointer-events:none;animation:scp-arrive-d .5s cubic-bezier(.2,.9,.2,1) both}
 .scp-passage.gauche{animation-name:scp-arrive-g}
 .scp-passage.sort{opacity:0;transition:opacity .5s}

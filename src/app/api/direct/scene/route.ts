@@ -2,6 +2,8 @@
 //
 // GET                                   → { jour, soir, humeur, mienne, amis } : sa scène, et celles de ses amis
 // GET ?amis=1                           → { amis: [{ cle, prenom, image }] } : pour « Seulement… »
+// GET ?de=<clé>                         → { scene: boolean } : 🧭 (menu à 4) ce proche a une scène que je peux voir
+//                                          aujourd'hui (« 🎭 Sa scène » dans la conversation)
 // POST { action: "entrer", cle, geste, rush? } → { scene } : il entre dans la scène de cet ami, d'un geste (avant 21 h) ; l'ami
 //                                          est prévenu tout de suite (après la réponse)
 // POST { action: "pour", cles | "amis" } → { scene } : « Qui la voit » (tous ses amis, ou seulement une à cinq personnes)
@@ -28,7 +30,7 @@ import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
 import { fairePhotoDuDecor } from "@/lib/direct/scenes-photo-serveur";
-import { deposerPhotoIci, deposerSaVoix, ecrireUnMot, reagirAvecSaFigurine, amisPourSeulement, changerQuiLaVoit, changerSaScene, entrerDansLaScene, repondreAUnPassage, entrerParLeLien, jetonInviteValide, lienDeMaScene, mesScenes, nouveauJetonInvite, sceneDuLien } from "@/lib/direct/scene-du-jour-serveur";
+import { aUneSceneVisible, deposerPhotoIci, deposerSaVoix, ecrireUnMot, reagirAvecSaFigurine, amisPourSeulement, changerQuiLaVoit, changerSaScene, entrerDansLaScene, repondreAUnPassage, entrerParLeLien, jetonInviteValide, lienDeMaScene, mesScenes, nouveauJetonInvite, sceneDuLien } from "@/lib/direct/scene-du-jour-serveur";
 import { adresseDuLien } from "@/lib/direct/scene-du-jour";
 
 export const dynamic = "force-dynamic";
@@ -49,6 +51,8 @@ export async function GET(request: Request) {
   }
   const moi = await habitantCourant(supabase);
   if (!moi) return NextResponse.json(SANS_COMPTE, { status: 403, headers: sansCache });
+  const de = new URL(request.url).searchParams.get("de");
+  if (de) return NextResponse.json({ ok: true, scene: await aUneSceneVisible(supabase, moi, de) }, { headers: sansCache });
   if (new URL(request.url).searchParams.get("amis")) return NextResponse.json({ ok: true, amis: await amisPourSeulement(supabase, moi) }, { headers: sansCache });
   return NextResponse.json({ ok: true, ...(await mesScenes(supabase, moi)) }, { headers: sansCache });
 }
