@@ -30,6 +30,7 @@ import { MonBonjour } from "./bonjour";
 import { PHRASES_BONJOUR } from "@/lib/direct/bonjour";
 import { PHRASES_BOUTIQUE } from "@/lib/direct/boutique";
 import { useVenteOuverte } from "./boutique/vente-ouverte";
+import { ouvrirLaBoutique } from "./boutique/popup";
 
 const ROUTE = "/api/direct/mon-double";
 type Reponse = { double?: MonDoubleVue; vivante?: FigurineVivante | null; error?: string };
@@ -402,14 +403,14 @@ export function MonDouble({ onFermer, onChange, retour = PHRASES_DOUBLE.retour }
 function BoutonBoutique() {
   if (!useVenteOuverte()) return null;
   return (
-    <a href="/collection/boutique" className="md-boutique" data-boutique>
+    <button type="button" className="md-boutique" onClick={() => ouvrirLaBoutique()} data-boutique>
       {PHRASES_BOUTIQUE.bouton} <i>NOUVEAU</i>
-    </a>
+    </button>
   );
 }
 
 const STYLES_MON_DOUBLE = `
-.md-boutique{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-bottom:8px;border-radius:16px;background:#ff2d75;color:#fff;font-weight:800;font-size:15px;text-decoration:none}
+.md-boutique{width:100%;border:0;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-bottom:8px;border-radius:16px;background:#ff2d75;color:#fff;font-weight:800;font-size:15px;text-decoration:none}
 .md-boutique i{font-style:normal;font-size:10px;font-weight:800;padding:3px 7px;border-radius:20px;background:#e4ff3a;color:#111}
 .md{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;max-width:520px;margin:0 auto;background:radial-gradient(120% 40% at 0% 0%,rgba(245,162,58,.2),rgba(245,162,58,0) 60%),radial-gradient(120% 40% at 100% 0%,rgba(255,46,154,.16),rgba(255,46,154,0) 60%),#120c09;color:#fff4e6;font-family:var(--font-clikme),Poppins,system-ui,sans-serif;animation:md-entre .25s ease-out}
 @keyframes md-entre{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
