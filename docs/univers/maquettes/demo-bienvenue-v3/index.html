@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Démo de bienvenue, le lien</title>
+<meta name="claude:search" content="Maquette animée d'une démo de bienvenue pour une appli de figurines, en sept temps : la figurine naît d'un selfie, réagit à une vidéo du fil, accepte un duel, gagne un pote dans sa bande, puis entre dans la scène d'une amie. Les figurines sont de vraies vidéos courtes détourées sur fond vert. À côté, le texte de chaque temps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion : la bande-annonce d'une appli sociale, gaie, simple, un temps = une idée
+   IDEA un téléphone qui joue la démo étape par étape, le script numéroté à côté
+   PICTURE le téléphone : selfie, fil, duel, bande, scène d'une amie, conclusion ; vrais rushes détourés
+   COLOUR fond prune, bleu ciel pour Découvrir, rose pour Figurines, jaune pour Mes bandes et les moments forts
+   TYPE Baloo 2 pour les titres, Nunito pour le texte
+   LAYOUT laptop : téléphone à gauche, étapes à droite ; téléphone seul en haut sur mobile */
+:root{color-scheme:dark;--bg:#1d0f24;--ink:#fbf2f7;--mute:#c9b3c7;--rose:#ff4f9a;--ciel:#3fb6ff;--jaune:#ffd23f;--pan:#2b1734;--line:#4a2d55}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;letter-spacing:-.02em;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(20px,3vw,40px) max(16px,4vw);display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.left{position:sticky;top:16px}
+@media(max-width:820px){.left{position:static}}
+h1{font-size:clamp(30px,4vw,44px);text-wrap:balance;margin-bottom:10px}
+.lead{color:var(--mute);margin:0 0 18px;max-width:62ch}
+.phone{width:min(100%,380px);margin:0 auto;aspect-ratio:9/18.6;border-radius:42px;background:#000;padding:10px;box-shadow:0 0 0 2px #3c2546,0 24px 60px -20px #000}
+.scr{position:relative;width:100%;height:100%;border-radius:33px;overflow:hidden;background:#140a19;container-type:size}
+.haut{position:absolute;left:0;right:0;top:0;z-index:20;padding:4.5cqh 5cqw 2.5cqh;text-align:center;background:linear-gradient(#000d 60%,#0000);text-wrap:balance}
+.haut b{display:inline-block;font:800 3.2cqw/1 Nunito,sans-serif;background:var(--jaune);color:#2a1a00;border-radius:9cqw;padding:1cqw 2.6cqw;margin-bottom:1.4cqw}
+.haut span{display:block;font:800 5.4cqw/1.12 "Baloo 2",sans-serif}
+.sous{width:min(100%,380px);margin:12px auto 0;min-height:5.2em;font:700 15px/1.4 Nunito,sans-serif;background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.sous b{color:var(--jaune);font-weight:800}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:9cqh;z-index:22;display:grid;grid-template-columns:repeat(5,1fr);background:#0e0712;border-top:1px solid #2a1a31;font:800 2.5cqw/1.1 Nunito,sans-serif;color:#8d7a8f;transition:opacity .3s}
+.tabs.off{opacity:0}
+.tabs span{display:grid;place-items:center;text-align:center;padding:0 1cqw;position:relative;transition:color .3s}
+.tabs span i{display:block;font-style:normal;font-size:5cqw;margin-bottom:.4cqh}
+.tabs .on::after{content:"";position:absolute;top:0;left:20%;right:20%;height:3px;border-radius:3px;background:currentColor}
+.tabs .d.on{color:var(--ciel)}.tabs .f.on{color:var(--rose)}.tabs .b.on{color:var(--jaune)}
+.sc{position:absolute;inset:0;opacity:0;transition:opacity .45s;pointer-events:none}
+.sc.on{opacity:1}
+.sc.tb{bottom:9cqh}
+.bg{position:absolute;inset:0;width:100%;height:100%}
+.fg{position:absolute;overflow:hidden}
+.fg canvas,.fg video{position:absolute;width:100%;height:100%;object-fit:cover}
+.v{opacity:1!important;transform:none!important}
+.hid{opacity:0;transition:opacity .35s,transform .35s}
+.bul{position:absolute;z-index:6;background:#fff;color:#1d0f24;font:800 3.4cqw/1.2 Nunito,sans-serif;padding:2cqw 3cqw;border-radius:4cqw;max-width:48cqw;opacity:0;transform:scale(.6);transition:opacity .25s,transform .25s}
+.bul small{display:block;font-weight:700;color:#8a5a7e;font-size:2.7cqw;margin-bottom:.6cqw}
+.chip{position:absolute;z-index:7;font:800 3.4cqw/1.25 Nunito,sans-serif;padding:2cqw 3.4cqw;border-radius:4cqw;text-align:center;opacity:0;transform:translateY(2cqh);transition:.35s}
+.btn{display:block;width:100%;border:0;border-radius:9cqw;padding:3cqw;font:800 3.8cqw/1 Nunito,sans-serif;background:var(--rose);color:#fff;transition:transform .15s}
+.tap{transform:scale(.9)!important}
+.doigt{position:absolute;z-index:25;font-size:9cqw;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+/* 1 création */
+.flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:5}
+.flash.go{animation:fl .5s}
+@keyframes fl{20%{opacity:1}}
+.viseur{position:absolute;inset:0;transition:opacity .5s}
+.viseur.off{opacity:0}
+.declic{position:absolute;left:50%;bottom:6cqh;width:17cqw;height:17cqw;margin-left:-8.5cqw;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5cqw #ffffff55}
+.magie{position:absolute;inset:0;opacity:0;transition:opacity .6s}
+/* 2 fil */
+.fil{position:absolute;left:0;right:0;top:0;transition:transform 2.4s cubic-bezier(.4,0,.2,1)}
+.card{position:relative;margin:0 3cqw 3cqw;height:58cqh;border-radius:4cqw;overflow:hidden}
+.card .t{position:absolute;left:3cqw;bottom:3cqw;right:3cqw;font:800 3.6cqw/1.2 Nunito,sans-serif;text-shadow:0 1px 4px #000}
+.reacts{position:absolute;left:3cqw;right:3cqw;top:79cqh;display:flex;justify-content:space-around;background:#000a;border-radius:9cqw;padding:1.6cqw;font-size:7cqw;opacity:0;transition:.3s}
+.reacts span{transition:transform .2s}
+.pk{position:absolute;font:800 3cqw/1 Nunito,sans-serif;background:var(--jaune);color:#2a1a00;padding:1cqw 2cqw;border-radius:9cqw;opacity:0;transition:.3s}
+/* 3-4 duel */
+.notif{position:absolute;left:4cqw;right:4cqw;top:30cqh;background:#fff;color:#1d0f24;border-radius:5cqw;padding:4cqw;transform:translateY(-50cqh);transition:transform .5s cubic-bezier(.2,1.3,.4,1)}
+.notif .row{display:flex;gap:3cqw;align-items:center;margin-bottom:3cqw}
+.notif .tete img{width:100%;height:100%;object-fit:cover}
+.notif .tete{width:18cqw;height:18cqw;flex:none;border-radius:50%;overflow:hidden;position:relative;background:#3a2045}
+.notif h3{font-size:5cqw}
+.notif p{margin:.5cqw 0 0;font:700 3.3cqw/1.3 Nunito,sans-serif;color:#6b4a66}
+.vs{position:absolute;left:50%;top:42cqh;transform:translate(-50%,-50%);font:800 9cqw/1 "Baloo 2",sans-serif;color:var(--jaune);text-shadow:0 2px 0 #000}
+.jauge{position:absolute;left:8cqw;right:8cqw;top:73cqh;height:2.6cqh;border-radius:3cqh;overflow:hidden;background:var(--ciel);box-shadow:0 0 0 2px #fff3}
+.jauge u{position:absolute;left:0;top:0;bottom:0;width:50%;background:var(--rose);transition:width 1.4s ease-in-out}
+.lbl2{position:absolute;top:69cqh;font:800 3cqw/1 Nunito,sans-serif}
+/* 5 bandes */
+.table{position:absolute;left:50%;top:28cqh;width:64cqw;height:64cqw;margin-left:-32cqw;border-radius:50%;background:radial-gradient(#7a4a2c,#5a3420);box-shadow:inset 0 0 0 2cqw #8a5a38}
+.ch{position:absolute;width:16cqw;height:16cqw;margin:-8cqw;border-radius:50%;overflow:hidden;background:#3a2045;box-shadow:0 0 0 .8cqw #ffffff30}
+.ch.libre{background:#ffffff14;box-shadow:0 0 0 .8cqw #ffffff30,inset 0 0 0 .6cqw #ffffff20}
+.ch img{width:100%;height:100%;object-fit:cover}
+.ch.lit{box-shadow:0 0 0 .8cqw var(--jaune),0 0 5cqw var(--jaune)}
+.mid img,.ch img{width:100%;height:100%;object-fit:cover}
+.mid{position:absolute;left:50%;top:50%;width:22cqw;height:22cqw;margin:-11cqw;border-radius:50%;overflow:hidden;background:#3a2045;box-shadow:0 0 0 1cqw var(--jaune)}
+.chat{position:absolute;left:3cqw;right:3cqw;top:23cqh;display:grid;gap:2.4cqw}
+.msg{display:flex;gap:2cqw;align-items:flex-end;opacity:0;transform:translateY(2cqh);transition:.35s}
+.msg.moi{flex-direction:row-reverse}
+.msg .av{width:11cqw;height:11cqw;flex:none;border-radius:50%;overflow:hidden;position:relative;background:#3a2045}
+.msg .av img{width:100%;height:100%;object-fit:cover}
+.msg p{margin:0;background:#3a2045;border-radius:4cqw;padding:2.2cqw 3cqw;font:700 3.4cqw/1.3 Nunito,sans-serif;max-width:62cqw}
+.msg.moi p{background:var(--jaune);color:#2a1a00}
+.meme{width:46cqw;height:30cqw;border-radius:3cqw;background:#ff4f9a;display:grid;place-items:center;font:800 4cqw/1.1 "Baloo 2",sans-serif;text-align:center;padding:2cqw}
+.rx{font-size:4.4cqw;margin-left:1cqw}
+.salonhead{position:absolute;left:0;right:0;top:15cqh;text-align:center;font:800 4cqw/1 "Baloo 2",sans-serif;color:var(--jaune);opacity:0;transition:.3s}
+/* 6 figurines */
+.ronds{position:absolute;left:0;right:0;top:23cqh;display:flex;gap:2.4cqw;padding:0 3cqw}
+.rd{width:13cqw;flex:none;text-align:center;font:800 2.4cqw/1.2 Nunito,sans-serif}
+.rd div{width:13cqw;height:13cqw;border-radius:50%;overflow:hidden;position:relative;background:#3a2045;box-shadow:0 0 0 .7cqw var(--rose);margin-bottom:1cqw}
+.rd img{width:100%;height:100%;object-fit:cover}
+.post{position:absolute;left:3cqw;right:3cqw;top:34cqh;height:46cqh;border-radius:4cqw;overflow:hidden}
+.post .who{position:absolute;left:3cqw;top:3cqw;z-index:3;display:flex;gap:2cqw;align-items:center;font:800 3.4cqw/1.2 Nunito,sans-serif;background:#fffd;color:#1d0f24;border-radius:9cqw;padding:1cqw 3cqw 1cqw 1cqw}
+.post .who i img{width:100%;height:100%;object-fit:cover}
+.post .who i{width:8cqw;height:8cqw;border-radius:50%;overflow:hidden;position:relative;display:block;background:#3a2045}
+.gestes{position:absolute;left:3cqw;right:3cqw;top:81cqh;display:flex;justify-content:space-around;align-items:center;font:800 3cqw/1 Nunito,sans-serif}
+.gestes span{background:#3a2045;border-radius:9cqw;padding:1.6cqw 2.6cqw;font-size:4.2cqw;transition:transform .2s}
+.gestes em{font-style:normal;color:var(--mute)}
+/* 7 conclusion */
+.conc{position:absolute;left:4cqw;right:4cqw;display:flex;gap:3cqw;align-items:center;border-radius:5cqw;padding:3cqw;opacity:0;transform:translateY(3cqh);transition:.5s}
+.conc .fg{position:relative;width:26cqw;height:40cqw;flex:none}
+.conc h3{font-size:5cqw;margin-bottom:1cqw}
+.conc p{margin:0;font:700 3.3cqw/1.3 Nunito,sans-serif}
+/* commandes */
+.ctl{display:flex;gap:8px;justify-content:center;margin:14px 0 4px;flex-wrap:wrap}
+.ctl button{min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:800 15px Nunito,sans-serif;padding:0 16px;cursor:pointer}
+.ctl button:focus-visible,.tl button:focus-visible{outline:3px solid var(--jaune);outline-offset:2px}
+.tl{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.tl button{height:12px;border:0;border-radius:6px;background:var(--line);cursor:pointer;padding:0}
+.tl button.done{background:var(--jaune)}
+.note{font-size:13px;color:var(--mute);text-align:center;margin:10px 0 0}
+.temps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.temps li{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:12px 14px;cursor:pointer;transition:border-color .2s,background .2s}
+.temps li.on{border-color:var(--jaune);background:#3a1f44}
+.temps .h{display:flex;gap:10px;align-items:baseline;font-weight:800}
+.temps .h em{font-style:normal;flex:none;border-radius:9px;padding:1px 8px;font-size:13px}
+.temps .D{background:var(--ciel);color:#05223a}.temps .F{background:var(--rose)}.temps .B{background:var(--jaune);color:#2a1a00}.temps .I{background:#fff;color:#1d0f24}
+.temps q{display:block;color:var(--mute);margin-top:4px;quotes:"« " " »"}
+.fin{background:var(--rose);color:#fff;border-radius:22px;padding:20px 22px;margin:22px 0 0}
+.fin h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:6px}
+.fin p{margin:0;font-weight:700}
+.reste{margin-top:18px;background:var(--pan);border-radius:16px;padding:16px 18px;border:1px solid var(--line)}
+.reste h3{font-size:20px;margin-bottom:6px}
+.reste ul{margin:0;padding-left:20px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="left">
+  <div class="phone"><div class="scr" id="scr">
+    <div class="haut" id="haut"><b id="hn"></b><span id="ht"></span></div>
+
+    <!-- 0 création -->
+    <section class="sc" data-i="0">
+      <svg class="bg" viewBox="0 0 360 700" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="mur" x2="0" y2="1"><stop offset="0" stop-color="#f6c8a8"/><stop offset="1" stop-color="#e08e80"/></linearGradient></defs><rect width="360" height="700" fill="url(#mur)"/><rect y="520" width="360" height="180" fill="#b86a5a"/></svg>
+      <div class="viseur" id="vis">
+        <img src="r/selfie.webp" alt="Selfie de Kilian" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+        <div class="chip v keep" style="left:50%;top:70cqh;transform:translateX(-50%);background:#000a;color:#fff;white-space:nowrap">📸 Un selfie, rien d'autre</div>
+        <div class="declic" id="dec"></div>
+      </div>
+      <div class="magie" id="mag">
+        <div class="fg" style="left:10cqw;width:80cqw;top:20cqh;height:142cqw"><canvas data-k="k-rit"></canvas></div>
+        <div class="chip" id="c0" style="left:50%;top:78cqh;transform:translateX(-50%);background:#fff;color:#1d0f24;white-space:nowrap">✨ Ta figurine : Kilian</div>
+      </div>
+      <div class="flash" id="fl"></div>
+    </section>
+
+    <!-- 1 fil Découvrir -->
+    <section class="sc tb" data-i="1">
+      <div class="fil" id="fil" style="top:15cqh">
+        <div class="card" style="background:linear-gradient(#5b2a86,#2a1240)"><svg class="bg" viewBox="0 0 340 400" preserveAspectRatio="xMidYMid slice"><circle cx="170" cy="170" r="70" fill="#ffd23f"/><rect x="120" y="250" width="100" height="16" rx="8" fill="#fff6"/></svg><span class="t">🎤 Musique · Le refrain que tout le monde chante faux</span></div>
+        <div class="card" style="background:linear-gradient(#0f5b3d,#08301f)"><svg class="bg" viewBox="0 0 340 400" preserveAspectRatio="xMidYMid slice"><circle cx="170" cy="190" r="60" fill="#fff"/><path d="M170 130l25 35-25 30-25-30z" fill="#222"/></svg><span class="t">⚽ Sport · Le but de la soirée</span></div>
+        <div class="card" id="cardP" style="background:#173a5c"><svg class="bg" viewBox="0 0 340 400" preserveAspectRatio="xMidYMid slice"><circle cx="170" cy="190" r="100" fill="#e8a33c"/><circle cx="170" cy="190" r="86" fill="#f3d36b"/><g fill="#d6402b"><circle cx="135" cy="160" r="12"/><circle cx="205" cy="165" r="12"/><circle cx="155" cy="230" r="12"/><circle cx="210" cy="220" r="11"/></g><g fill="#ffe14d" stroke="#d9a400" stroke-width="2"><path d="M150 180l16-7 5 16-16 6z"/><path d="M190 190l15 7-8 14-14-7z"/><path d="M118 200l14 2-2 15-14-3z"/></g></svg><span class="t">🍕 Cuisine · Il met de l'ananas sur sa pizza</span>
+          <div class="fg hid" id="fMr" style="right:-6cqw;width:40cqw;bottom:-4cqh;height:71cqw"><canvas data-k="k-rit"></canvas></div>
+          <span class="pk" id="pk" style="left:3cqw;top:3cqw">😂 Kilian a ri ici · 0:12</span>
+        </div>
+      </div>
+      <div class="reacts" id="rx"><span>😂</span><span>😮</span><span>🙄</span><span>👏</span><span>❤️</span></div>
+      <div class="doigt" id="dg1" style="left:6cqw;top:83cqh">👆</div>
+    </section>
+
+    <!-- 2 duel lancé -->
+    <section class="sc tb" data-i="2">
+      <svg class="bg" viewBox="0 0 360 620" preserveAspectRatio="xMidYMid slice"><rect width="360" height="620" fill="#173a5c"/><circle cx="180" cy="400" r="150" fill="#e8a33c" opacity=".35"/></svg>
+      <div class="notif" id="nt">
+        <div class="row"><div class="tete"><img src="r/t-elodie.webp" alt=""></div><div><h3>Elodie n'est pas d'accord</h3><p>« De l'ananas sur une pizza ? Il n'y a pas de quoi rire ! »</p></div></div>
+        <div class="chip v keep" style="position:static;background:#fde6f0;color:#9a1c55;margin-bottom:3cqw">⚔️ Elodie te lance un duel : qui a raison ?</div>
+        <button class="btn" id="acc" tabindex="-1">Accepter le duel</button>
+      </div>
+      <div class="doigt" id="dg2" style="left:44cqw;top:62cqh">👆</div>
+    </section>
+
+    <!-- 3 duel -->
+    <section class="sc tb" data-i="3">
+      <svg class="bg" viewBox="0 0 360 620" preserveAspectRatio="xMidYMax slice"><defs><radialGradient id="spot" cy=".35" r=".7"><stop offset="0" stop-color="#5a2a6e"/><stop offset="1" stop-color="#14081a"/></radialGradient></defs><rect width="360" height="620" fill="url(#spot)"/><ellipse cx="90" cy="430" rx="80" ry="14" fill="#ff4f9a55"/><ellipse cx="270" cy="430" rx="80" ry="14" fill="#3fb6ff55"/></svg>
+      <div class="fg" style="left:-8cqw;width:62cqw;top:20cqh;height:110cqw"><canvas data-k="e-d34" id="dS"></canvas></div>
+      <div class="fg" style="left:46cqw;width:62cqw;top:20cqh;height:110cqw"><canvas data-k="k-choc" id="dM"></canvas></div>
+      <div class="vs">VS</div>
+      <div class="bul" id="b3a" style="left:3cqw;top:25cqh"><small>🎙 Elodie</small>L'ananas, c'est un crime !</div>
+      <div class="bul" id="b3b" style="right:3cqw;top:33cqh"><small>🎙 Kilian</small>Un crime ?! C'est la meilleure !</div>
+      <span class="lbl2" style="left:8cqw">Elodie</span><span class="lbl2" style="right:8cqw">Kilian</span>
+      <div class="jauge"><u id="jg"></u></div>
+      <div class="chip" id="c3" style="left:6cqw;right:6cqw;top:78cqh;background:var(--jaune);color:#2a1a00">😂 Fou rire des deux côtés</div>
+    </section>
+
+    <!-- 4 Mes bandes -->
+    <section class="sc tb" data-i="4">
+      <svg class="bg" viewBox="0 0 360 620" preserveAspectRatio="xMidYMid slice"><rect width="360" height="620" fill="#2a1830"/></svg>
+      <div id="tableau">
+        <div class="table">
+          <div class="mid"><img src="r/t-kilian.webp" alt=""></div>
+          <div class="ch" style="left:50%;top:0"><img src="r/t-fabiano.webp" alt=""></div>
+          <div class="ch" style="left:100%;top:50%"><img src="r/t-aurelia.webp" alt=""></div>
+          <div class="ch libre" id="chS" style="left:50%;top:100%"><img class="hid" id="sS" src="r/t-elodie.webp" alt=""></div>
+          <div class="ch" style="left:0;top:50%"><img src="r/titi.webp" alt=""></div>
+        </div>
+        <div class="chip" id="c4" style="left:6cqw;right:6cqw;top:72cqh;background:var(--jaune);color:#2a1a00">🪑 Vous avez bien ri : Elodie entre dans ta bande</div>
+      </div>
+      <div id="salon" class="hid">
+        <div class="chat">
+          <div class="msg" id="m1"><div class="av"><img src="r/t-elodie.webp" alt=""></div><p>Revanche ce soir ? 🍕</p></div>
+          <div class="msg" id="m2"><div class="av"><img src="r/t-fabiano.webp" alt=""></div><div class="meme">Quand quelqu'un dit « juste un peu d'ananas »</div><span class="rx">😂😂</span></div>
+          <div class="msg moi" id="m3"><div class="av"><img src="r/t-kilian.webp" alt=""></div><p>🎙 0:04 · J'arrive, et j'apporte l'ananas</p></div>
+          <div class="msg" id="m4"><div class="av"><img src="r/t-aurelia.webp" alt=""></div><p>Je regarde la vidéo avec vous 👀</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 Figurines -->
+    <section class="sc tb" data-i="5">
+      <svg class="bg" viewBox="0 0 360 620" preserveAspectRatio="xMidYMid slice"><rect width="360" height="620" fill="#1b0e21"/></svg>
+      <div class="ronds">
+        <div class="rd"><div><img src="r/t-aurelia.webp" alt=""></div>Aurelia ☕</div>
+        <div class="rd"><div><img src="r/t-fabiano.webp" alt=""></div>Fabiano 😴</div>
+        <div class="rd"><div><img src="r/t-elodie.webp" alt=""></div>Elodie 🤩</div>
+        <div class="rd"><div><img src="r/titi.webp" alt=""></div>Titi 😤</div>
+        <div class="rd"><div><img src="r/jojo.webp" alt=""></div>Jojo 🥳</div>
+      </div>
+      <div class="post">
+        <svg class="bg" viewBox="0 0 340 330" preserveAspectRatio="xMidYMax slice"><rect width="340" height="330" fill="#8fd3ff"/><circle cx="285" cy="70" r="26" fill="#fff3b0"/><rect y="20" width="340" height="40" fill="#ff4f9a"/><g fill="#fff"><rect x="20" y="20" width="30" height="40"/><rect x="80" y="20" width="30" height="40"/><rect x="140" y="20" width="30" height="40"/><rect x="200" y="20" width="30" height="40"/><rect x="260" y="20" width="30" height="40"/><rect x="320" y="20" width="30" height="40"/></g><path d="M0 60h340l-10 18H10z" fill="#d93a80"/><rect y="230" width="340" height="100" fill="#c98b5e"/><rect y="230" width="340" height="6" fill="#a96c43"/></svg>
+        <div class="who"><i><img src="r/t-aurelia.webp" alt=""></i>Aurelia · ☕ « Enfin en terrasse »</div>
+        <div class="fg" id="pS" style="left:2cqw;width:44cqw;top:7cqh;height:78cqw"><canvas data-k="a-debout"></canvas></div>
+        <div class="fg" id="pM" style="left:44cqw;width:44cqw;top:7cqh;height:78cqw;transform:translateX(60cqw)"><canvas data-k="k-marche" id="pMc"></canvas></div>
+        <div class="bul" id="b6" style="left:3cqw;top:14cqh"><small>🎙 Aurelia</small>Tu m'apportes un café ?</div>
+      </div>
+      <div class="gestes" id="ges"><span>😂</span><span>👋</span><span>🤫</span><span>☕</span><em>💬 Un mot</em></div>
+      <div class="doigt" id="dg3" style="left:22cqw;top:84cqh">👆</div>
+    </section>
+
+    <!-- 6 conclusion -->
+    <section class="sc" data-i="6">
+      <svg class="bg" viewBox="0 0 360 700" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="fd" x2="0" y2="1"><stop offset="0" stop-color="#3a1446"/><stop offset="1" stop-color="#1d0f24"/></linearGradient></defs><rect width="360" height="700" fill="url(#fd)"/></svg>
+      <div class="conc" id="k1" style="top:22cqh;background:var(--rose)"><div class="fg"><canvas data-k="a-debout"></canvas></div><div><h3>🎭 Figurines</h3><p>Tu gardes le contact avec tes proches, en images, chaque jour.</p></div></div>
+      <div class="conc" id="k2" style="top:49cqh;background:var(--ciel);color:#05223a"><div class="fg"><canvas data-k="k-rit"></canvas></div><div><h3>🎞️ Découvrir</h3><p>Tu te fais de nouveaux amis en réagissant à ce qui te passionne.</p></div></div>
+      <button class="btn hid" id="cta" tabindex="-1" style="position:absolute;left:8cqw;right:8cqw;width:auto;bottom:6cqh;background:#fff;color:#c2186b">Créer ma figurine</button>
+    </section>
+
+    <nav class="tabs" id="tabs" aria-hidden="true">
+      <span class="d" id="tD"><i>🎞️</i>Découvrir</span>
+      <span class="f" id="tF"><i>🎭</i>Figurines</span>
+      <span class="b" id="tB"><i>🪑</i>Mes bandes</span>
+      <span><i>💬</i>Messages</span>
+      <span><i>🏠</i>Ma maison</span>
+    </nav>
+  </div></div>
+  <div class="sous" id="sous"></div>
+  <div class="ctl"><button id="pp">⏸ Pause</button><button id="rv">↻ Revoir</button></div>
+  <div class="tl" id="tl"></div>
+  <p class="note">Maquette sans le son : ce que dit Pablito est écrit sous le téléphone, à enregistrer.</p>
+</div>
+
+<div>
+  <h1>La démo de bienvenue, en sept temps</h1>
+  <p class="lead">Ton scénario, dans l'ordre : la figurine naît d'un selfie, elle réagit à une vidéo du fil, un duel, un nouveau pote dans la bande, puis on entre dans la scène d'une amie. Les figurines bougent avec leurs vrais rushes sur fond vert.</p>
+  <ul class="temps" id="temps"></ul>
+  <div class="fin"><h2>Ce qu'on doit retenir</h2><p>On garde le contact avec ses proches grâce à une nouvelle façon de se parler, en images, avec sa figurine. Et on se fait de nouveaux amis en réagissant aux vidéos qui nous intéressent.</p></div>
+  <div class="reste"><h3>Avant d'en faire la vraie démo</h3><ul>
+    <li>Les sept phrases de Pablito sont à enregistrer par toi, avec sa voix ElevenLabs.</li>
+    <li>Kilian, Elodie, Aurelia et Fabiano sont les figurines de la page Visages, avec leurs rushes tournés chez Google le 12 décembre.</li>
+    <li>Les répliques du duel et du salon doivent être dites avec de vraies voix enregistrées.</li>
+  </ul></div>
+</div>
+</div>
+
+<script>
+{
+const T=[
+ {k:"I",n:"Création",tab:"",d:8000,h:"Un selfie… et voici ta figurine.",p:"Tout commence par un selfie. ClikMe en fait ta figurine : elle te ressemble, elle bouge, elle rit… c'est elle qui parle et réagit pour toi."},
+ {k:"D",n:"Découvrir",tab:"D",d:9000,h:"Dans Découvrir, tu fais défiler les vidéos. Une te fait rire : tu réagis.",p:"Dans Découvrir, Kilian fait défiler les vidéos qui l'intéressent. Celle-là le fait rire : un toucher, et sa figurine éclate de rire, à la seconde près."},
+ {k:"D",n:"Découvrir",tab:"D",d:6500,h:"Quelqu'un n'est pas d'accord… et te lance un duel.",p:"Mais Elodie, elle, ne trouve pas ça drôle du tout. Elle lui lance un duel : qui a raison ? Kilian accepte."},
+ {k:"D",n:"Le duel",tab:"D",d:9000,h:"Chacun défend son avis… et ça finit en fou rire.",p:"Chacun défend son avis, avec sa vraie voix. Les autres choisissent leur camp… et à la fin, tout le monde rit."},
+ {k:"B",n:"Mes bandes",tab:"B",d:11000,h:"Vous avez bien ri : elle entre dans ta bande de 5 potes.",p:"Ils ont bien ri ensemble : Elodie entre dans la bande de Kilian. Cinq potes, pour discuter, s'envoyer des mèmes, se parler de vive voix et regarder des vidéos ensemble."},
+ {k:"F",n:"Figurines",tab:"F",d:10000,h:"Dans Figurines, tes amis racontent leur journée. Tu entres dans leur scène.",p:"Dans Figurines, ses amis racontent leur journée en une scène. Aurelia est en terrasse : Kilian entre dans sa scène d'un geste, et leurs figurines se répondent."},
+ {k:"I",n:"En résumé",tab:"",d:9000,h:"Une nouvelle façon de se parler, en figurines.",p:"Avec Figurines, tu gardes le contact avec tes proches. Avec Découvrir, tu te fais de nouveaux amis. À toi : crée ta figurine !"}
+];
+const $=id=>document.getElementById(id);
+const scs=[...document.querySelectorAll(".sc")];
+const vids={};
+const vid=n=>{if(!vids[n]){const v=document.createElement("video");v.src="r/"+n+".mp4";v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute("playsinline","");v.preload="auto";vids[n]=v}return vids[n]};
+["e-rit","e-d34","k-choc","k-rit","k-marche","a-debout"].forEach(vid);
+const cvs=[...document.querySelectorAll("canvas[data-k]")];
+cvs.forEach(c=>{c.width=180;c.height=320});
+const playAll=()=>Object.values(vids).forEach(v=>v.play().catch(()=>{}));
+let last=0;
+const key=now=>{
+  requestAnimationFrame(key);
+  if(now-last<40)return;last=now;
+  for(const c of cvs){
+    if(!c.closest(".sc.on"))continue;
+    const v=vids[c.dataset.k];if(!v||v.readyState<2)continue;
+    const x=c.getContext("2d",{willReadFrequently:true});
+    x.drawImage(v,0,0,180,320);
+    let im;try{im=x.getImageData(0,0,180,320)}catch(e){continue}
+    const d=im.data;
+    for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],m=r>b?r:b,s=g-m;
+      if(s>25){d[i+3]=s>=70?0:(1-(s-25)/45)*255;d[i+1]=m}}
+    x.putImageData(im,0,0);
+  }
+};
+requestAnimationFrame(key);
+const NOMC={I:"I",D:"D",B:"B",F:"F"};
+$("tl").innerHTML=T.map((t,i)=>`<button aria-label="Temps ${i+1}" data-i="${i}"></button>`).join("");
+$("temps").innerHTML=T.map((t,i)=>`<li data-i="${i}"><span class="h"><em class="${NOMC[t.k]}">${i+1}. ${t.n}</em>${t.h}</span><q>${t.p}</q></li>`).join("");
+let cur=-1,timers=[],paused=false,start=0,left=0,nextT;
+const at=(ms,f)=>timers.push(setTimeout(f,ms));
+const on=(id,c="v")=>$(id).classList.add(c);
+const off=(id,c="v")=>$(id).classList.remove(c);
+const doigt=(id,ms)=>{at(ms,()=>{$(id).style.opacity=1});at(ms+500,()=>{$(id).style.transform="scale(.8)"});at(ms+800,()=>{$(id).style.opacity=0;$(id).style.transform=""})};
+const restart=n=>{vids[n].currentTime=0};
+const reset=()=>{
+  timers.forEach(clearTimeout);timers=[];
+  document.querySelectorAll(".v:not(.keep)").forEach(e=>e.classList.remove("v"));
+  document.querySelectorAll(".tap").forEach(e=>e.classList.remove("tap"));
+  document.querySelectorAll(".doigt").forEach(e=>{e.style.opacity=0;e.style.transform=""});
+  off("vis","off");off("fl","go");$("mag").style.opacity=0;
+  $("fil").style.transition="none";$("fil").style.transform="none";
+  $("rx").style.opacity=0;$("nt").style.transform="";$("jg").style.width="50%";
+  $("dS").dataset.k="e-d34";$("dM").dataset.k="k-choc";
+  $("tableau").style.opacity=1;$("salon").classList.remove("v");$("chS").classList.remove("lit");
+  $("pM").style.transition="none";$("pM").style.transform="translateX(60cqw)";$("pMc").dataset.k="k-marche";
+};
+const go=i=>{
+  reset();cur=i;const t=T[i];
+  scs.forEach(s=>s.classList.toggle("on",+s.dataset.i===i));
+  $("hn").textContent=(i+1)+" · "+t.n;$("ht").textContent=t.h;
+  $("sous").innerHTML="<b>Pablito</b> · "+t.p;
+  $("tabs").classList.toggle("off",!t.tab);
+  [["tD","D"],["tF","F"],["tB","B"]].forEach(([id,k])=>$(id).classList.toggle("on",t.tab===k));
+  document.querySelectorAll("#tl button").forEach((b,j)=>b.classList.toggle("done",j<=i));
+  document.querySelectorAll("#temps li").forEach((l,j)=>l.classList.toggle("on",j===i));
+  playAll();
+  if(i===0){at(1800,()=>on("dec","tap"));at(2100,()=>{on("fl","go");on("vis","off");$("mag").style.opacity=1;restart("k-rit")});at(3200,()=>on("c0"))}
+  if(i===1){requestAnimationFrame(()=>{$("fil").style.transition="";$("fil").style.transform="translateY(-114cqh)"});
+    at(2700,()=>$("rx").style.opacity=1);doigt("dg1",3600);
+    at(4200,()=>{$("rx").firstElementChild.classList.add("tap");on("fMr");restart("k-rit")});at(5000,()=>on("pk"))}
+  if(i===2){at(300,()=>$("nt").style.transform="none");doigt("dg2",3600);at(4100,()=>on("acc","tap"))}
+  if(i===3){at(500,()=>on("b3a"));at(2600,()=>{off("b3a");on("b3b")});at(3000,()=>$("jg").style.width="38%");at(4600,()=>$("jg").style.width="60%");
+    at(5600,()=>{off("b3b");$("dM").dataset.k="k-rit";$("dS").dataset.k="e-rit";restart("k-rit");restart("e-rit");$("jg").style.width="50%"});at(6100,()=>on("c3"))}
+  if(i===4){at(900,()=>{on("sS");on("chS","lit")});at(1500,()=>on("c4"));
+    at(4600,()=>{$("tableau").style.opacity=0;on("salon")});at(5200,()=>on("m1"));at(6400,()=>on("m2"));at(7700,()=>on("m3"));at(9000,()=>on("m4"))}
+  if(i===5){at(800,()=>on("b6"));doigt("dg3",3000);at(3500,()=>{$("ges").children[3].classList.add("tap");$("pM").style.transition="transform 1.8s linear";$("pM").style.transform="none"});
+    at(5600,()=>{$("pMc").dataset.k="k-rit";restart("k-rit");off("b6")});at(6200,()=>{$("ges").children[3].classList.remove("tap")})}
+  if(i===6){at(400,()=>on("k1"));at(2600,()=>on("k2"));at(5200,()=>on("cta"))}
+  start=performance.now();left=t.d;
+  if(!paused)tick();
+};
+const tick=()=>{clearTimeout(nextT);if(cur<T.length-1)nextT=setTimeout(()=>go(cur+1),left)};
+$("pp").onclick=()=>{paused=!paused;$("pp").textContent=paused?"▶ Lecture":"⏸ Pause";
+  if(paused){clearTimeout(nextT);left-=performance.now()-start;Object.values(vids).forEach(v=>v.pause())}else{start=performance.now();playAll();tick()}};
+$("rv").onclick=()=>{paused=false;$("pp").textContent="⏸ Pause";go(0)};
+$("tl").onclick=e=>{const b=e.target.closest("button");if(b)go(+b.dataset.i)};
+$("temps").onclick=e=>{const l=e.target.closest("li");if(l){go(+l.dataset.i);if(window.innerWidth<820)$("scr").scrollIntoView({behavior:"smooth",block:"center"})}};
+document.addEventListener("pointerdown",playAll,{once:true});
+go(0);
+}
+</script>
+</body>
+</html>
