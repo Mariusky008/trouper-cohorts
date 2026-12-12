@@ -381,7 +381,9 @@ if (!SOIR) {
   ok((await saScene.count()) === 1, "dans la conversation : « 🎭 Sa scène »");
   await saScene.click();
   await p.waitForFunction(() => location.hash === "#figurines", null, { timeout: 10000 }).catch(() => null);
-  ok(new URL(p.url()).hash === "#figurines" && (await p.locator("[data-salon-du-duo], .pr-plein").count()) === 0 && !(await p.locator("#o-figurines").isHidden()), "… elle ramène à sa scène, dans Figurines, la conversation refermée");
+  await p.locator("[data-salon-du-duo], .pr-plein").first().waitFor({ state: "detached", timeout: 10000 }).catch(() => null);
+  const ou = { hash: new URL(p.url()).hash, ouverte: await p.locator("[data-salon-du-duo], .pr-plein").count(), cache: await p.locator("#o-figurines").isHidden() };
+  ok(ou.hash === "#figurines" && ou.ouverte === 0 && !ou.cache, `… elle ramène à sa scène, dans Figurines, la conversation refermée (${JSON.stringify(ou)})`);
 }
 // ═══ ☀️ FAIRE SA SCÈNE, COMME UN UTILISATEUR (retour iPhone du 9/12 : l'ancienne feuille de l'humeur s'ouvrait) ═══
 // Noé ouvre l'appli : la feuille du matin (« Comment tu te sens ce matin ? ») ou, dans l'onglet, les grandes tuiles des
