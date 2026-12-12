@@ -90,7 +90,7 @@ export async function choisirSonRole(supabase: Supabase, habitant: Habitant, rol
   if (!r) return { error: "Choisis un rôle.", statut: 400 };
   const q = qui8(habitant.id);
   const f = await ficheDeMaBandeAmis(supabase, q);
-  if (!f || f.membres.length < 2) return { error: "Invite d’abord ta bande de potes.", statut: 404 };
+  if (!f || f.membres.length < 2) return { error: "Ajoute d’abord tes proches à ta table.", statut: 404 };
   if (soirMaintenant()) return { error: "L’interrogatoire est sorti : les rôles sont fermés jusqu’à demain.", statut: 409 };
   const jour = jourParis();
   const avant = roleValide((await lireJson<{ role?: unknown }>(supabase, cheminRole(f.id, jour, q)).catch(() => ({}) as { role?: unknown })).role);
@@ -107,7 +107,7 @@ export async function choisirSonRole(supabase: Supabase, habitant: Habitant, rol
 export async function voterAffaire(supabase: Supabase, habitant: Habitant, pour: unknown): Promise<{ affaire?: AffaireVue; error?: string; statut?: number }> {
   const q = qui8(habitant.id);
   const f = await ficheDeMaBandeAmis(supabase, q);
-  if (!f || f.membres.length < 2) return { error: "Invite d’abord ta bande de potes.", statut: 404 };
+  if (!f || f.membres.length < 2) return { error: "Ajoute d’abord tes proches à ta table.", statut: 404 };
   if (!soirMaintenant()) return { error: "On vote à 21 h, après l’interrogatoire.", statut: 409 };
   const jour = jourParis();
   const p = s(pour);

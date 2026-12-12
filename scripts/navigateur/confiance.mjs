@@ -93,7 +93,8 @@ if ((await p.locator(".cm-nouveau").count()) > 0) {
   await p.locator(".tf-feuille.ouverte button:has-text('Ajouter un proche')").click();
 } else await p.locator(".pr-lien button").click();
 ok(await attendre(async () => /Lien copié/.test(await p.locator("[data-lien-copie]").innerText()), 5000), "« Ajouter un proche » : « ✓ Lien copié : colle-le dans WhatsApp ou un SMS », par-dessus la page");
-ok(/proche=/.test(await p.evaluate(() => navigator.clipboard.readText()).catch(() => "")), "… le lien est dans le presse-papiers");
+// (🧭 menu à 4, lot L3 : le lien d’ajout est celui de ma table, `/bande/<id>` ; `?proche=` si la table ne se crée pas)
+ok(/\/bande\/|proche=/.test(await p.evaluate(() => navigator.clipboard.readText()).catch(() => "")), "… le lien est dans le presse-papiers");
 await p.screenshot({ path: `${D}/confiance-3-lien-copie.png` });
 
 // ═══ « NE PERDS JAMAIS TA FIGURINE » : L'ADRESSE SUR TOUTE LA LARGEUR ═══

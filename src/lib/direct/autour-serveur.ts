@@ -447,12 +447,16 @@ export async function profilDe(supabase: Supabase, cle: unknown, moi: Habitant |
  * 👯 « AJOUTER EN PROCHE », depuis son profil (ou l'en retirer) : il entre dans SA liste — il verra ce que celui-ci dépose
  * pour « Mes proches », et ses mèmes passeront devant pour lui. Par la clé du profil, jamais par l'identifiant.
  */
+/** 🧭 (menu à 4, lot L3) deux proches réciproques s'assoient à la même table de Mes bandes, s'il reste une place */
+const asseoirLesProches = (supabase: Supabase, nouveau: string, ami: string) => import("./bande-amis-serveur").then((m) => m.asseoirLesProches(supabase, nouveau, ami)).catch(() => "rien" as const);
+
 export async function devenirProche(supabase: Supabase, moi: Habitant, cle: unknown, oui: unknown): Promise<{ proche?: boolean; error?: string; statut?: number }> {
   if (!/^[a-f0-9]{16}$/.test(s(cle))) return { error: "Ce profil n’existe pas.", statut: 404 };
   const h = s((await lireJson<{ h: string }>(supabase, `profils/${s(cle)}.json`)).h);
   if (!h) return { error: "Ce profil n’existe pas.", statut: 404 };
   if (h === moi.id) return { error: "C’est toi 🙂", statut: 400 };
   const ok = oui === true ? await ajouterProche(supabase, moi.id, h) : await retirerProche(supabase, moi.id, h);
+  if (ok && oui === true) await asseoirLesProches(supabase, moi.id, h);
   return ok ? { proche: oui === true } : { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
 }
 

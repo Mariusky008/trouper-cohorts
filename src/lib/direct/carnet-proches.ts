@@ -23,11 +23,11 @@ export const PHRASES_CARNET = {
   doitAjouter: (prenom: string) => `${prenom} doit t’ajouter aussi`,
   aucun: "Pas encore de proches : envoie ton lien à ceux que tu aimes.",
   ajouter: "＋ Ajouter un proche",
-  ajouterDit: "Envoie-lui ton lien : il t’ajoute, tu l’ajoutes, et vous êtes proches.",
+  ajouterDit: "Un seul lien : il devient ton proche et prend sa place à ta table de Mes bandes.",
   whatsapp: "📲 Par WhatsApp",
   copier: "🔗 Copier mon lien",
   copie: "✓ Lien copié",
-  texteLien: "Ajoute-moi sur ClikMe : nos figurines pourront se parler, et on regardera des vidéos ensemble 🎬",
+  texteLien: "Deviens mon proche sur ClikMe : nos figurines pourront se parler, et je te garde une place à ma table 🪑",
   qui: "👀 Comme la voient tes proches",
   quiDit: "Qui peut entrer chez moi ?",
   // 👥 inviter sur cette vidéo (ma télé du jour)

@@ -20,7 +20,7 @@ const ROUTE = "/api/direct/bande-amis";
 /** (sur ce téléphone : qui j'ai déjà vu à table, pour faire asseoir en grand celui qui vient d'arriver) */
 const VUS = "clikme-bande-amis-vus";
 
-type Reponse = { bande?: BandeAmisVue | null; figurine?: string | null; hote?: string; error?: string };
+type Reponse = { bande?: BandeAmisVue | null; figurine?: string | null; hote?: string; procheSeulement?: true; error?: string };
 async function appeler(corps?: Record<string, unknown>): Promise<Reponse> {
   const r = await fetch(ROUTE, corps ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) } : { cache: "no-store" }).catch(() => null);
   if (!r) return { error: "Pas de réseau." };
@@ -105,7 +105,8 @@ export function BandeAmis() {
           }
         }
         rejoindre.current = appeler({ action: "rejoindre", bande: enAttente }).then((j) => {
-          if (j.bande) {
+          if (j.procheSeulement) dire(P.procheSeulement(j.hote ?? ""));
+          else if (j.bande) {
             ecrire(VUS, j.bande.assis.map((a) => a.q).join(","));
             setArrive(j.bande.assis.filter((a) => a.moi).map((a) => a.q));
             dire(P.rejointe(j.hote ?? ""));
@@ -149,11 +150,10 @@ export function BandeAmis() {
             {P.salon}
           </button>
         ) : null}
-        {libres > 0 ? (
-          <button type="button" className={`mb-bouton ${b?.ouvert ? "fant" : "rose"}`} onClick={() => setFeuille(true)} data-inviter-amis>
-            {P.inviter(libres)}
-          </button>
-        ) : null}
+        {/* (🧭 lot L3 : le seul lien, même table pleine — il devient proche) */}
+        <button type="button" className={`mb-bouton ${b?.ouvert ? "fant" : "rose"}`} onClick={() => setFeuille(true)} data-inviter-amis>
+          {P.inviter}
+        </button>
       </div>
       {toast ? (
         <div className="ba-toast" role="status">

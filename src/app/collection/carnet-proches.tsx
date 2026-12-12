@@ -14,6 +14,7 @@
 import { useEffect, useState } from "react";
 import { PHRASES_CARNET as P, lienDeProche, lienDeSeance, lienWhatsApp } from "@/lib/direct/carnet-proches";
 import { INVITES_MAX } from "@/lib/direct/salons-ouverts";
+import { lienAjouterUnProche } from "./lien-ajouter-proche";
 import type { ProcheVivant } from "@/lib/direct/talkie";
 
 type Carnet = { cle: string; proches: ProcheVivant[] };
@@ -47,8 +48,17 @@ function Visage({ p }: { p: ProcheVivant }) {
 /** (mon lien, à envoyer : WhatsApp, ou copié) */
 function MonLien({ cle }: { cle: string }) {
   const [copie, setCopie] = useState(false);
+  // (🧭 lot L3 : le lien de ma table — proche réciproque et une place à table ; l'ancien en secours)
+  const [table, setTable] = useState<string | null>(null);
+  useEffect(() => {
+    let vivant = true;
+    if (cle) void lienAjouterUnProche().then((x) => vivant && setTable(x));
+    return () => {
+      vivant = false;
+    };
+  }, [cle]);
   if (!cle) return null;
-  const url = lienDeProche(typeof window === "undefined" ? "" : window.location.origin, cle);
+  const url = table ?? lienDeProche(typeof window === "undefined" ? "" : window.location.origin, cle);
   return (
     <span className="cp-boutons">
       <a className="cp-bouton fort" href={lienWhatsApp(P.texteLien, url)} target="_blank" rel="noopener noreferrer" data-lien-whatsapp>
@@ -307,9 +317,7 @@ export function InviterSurLaVideo({ video, position, onFermer }: { video: { id: 
           {carnet?.cle && (
             <div className="cp-ajouter">
               <small>{P.pasEncore}</small>
-              <a className="cp-bouton" href={lienWhatsApp(P.texteLien, lienDeProche(origine, carnet.cle))} target="_blank" rel="noopener noreferrer" data-lien-whatsapp>
-                {P.pasEncoreLien}
-              </a>
+              <MonLien cle={carnet.cle} />
             </div>
           )}
         </>

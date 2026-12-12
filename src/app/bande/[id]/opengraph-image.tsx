@@ -11,7 +11,7 @@ import sharp from "sharp";
 
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
-export const alt = "Une place t’attend dans une bande de potes sur ClikMe";
+export const alt = "Une place t’attend à la table de tes proches sur ClikMe";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 

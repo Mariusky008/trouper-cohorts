@@ -110,6 +110,9 @@ type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T = object> = T & { error?: string; statut?: number };
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 
+/** 🧭 (menu à 4, lot L3) deux proches réciproques s'assoient à la même table de Mes bandes, s'il reste une place */
+const asseoirLesProches = (supabase: Supabase, nouveau: string, ami: string) => import("./bande-amis-serveur").then((m) => m.asseoirLesProches(supabase, nouveau, ami)).catch(() => "rien" as const);
+
 // ─── les chemins ───
 /** Une maison de salons ouverts, ou « prives » : les séances chez quelqu'un (lot D2). */
 export type Lieu = MaisonSalons | "prives";
@@ -1784,8 +1787,9 @@ export async function demanderProcheA(supabase: Supabase, moi: Habitant, c: { h:
   const sienne = await lireJson<{ le?: number }>(supabase, `${dossierDemandes(moi.id)}/${cible}.json`).catch(() => ({}) as { le?: number });
   if (Number(sienne.le)) {
     await Promise.all([ajouterProche(supabase, moi.id, h), ajouterProche(supabase, h, moi.id)]);
+    await asseoirLesProches(supabase, moi.id, h);
     await effacer(supabase, [`${dossierDemandes(moi.id)}/${cible}.json`, `${dossierDemandes(h)}/${qMoi}.json`]);
-    await prevenirUnHabitantAppli(supabase, h, { titre: PHRASES_SALONS.procheFait(prenom || "Ton nouveau proche"), corps: "Votre conversation est ouverte dans « Proches ».", url: "/collection#proches", tag: `proche-${qMoi}` }).catch(() => "rien");
+    await prevenirUnHabitantAppli(supabase, h, { titre: PHRASES_SALONS.procheFait(prenom || "Ton nouveau proche"), corps: "Votre conversation est ouverte dans 💬, en haut.", url: "/collection#proches", tag: `proche-${qMoi}` }).catch(() => "rien");
     return { proches: true };
   }
   const jour = jourParis();
@@ -1815,8 +1819,9 @@ export async function repondreDemande(supabase: Supabase, moi: Habitant, p: Reco
   await effacer(supabase, [`${dossierDemandes(moi.id)}/${q}.json`]);
   if (p.oui !== true) return { proches: false };
   await Promise.all([ajouterProche(supabase, moi.id, h), ajouterProche(supabase, h, moi.id)]);
+  await asseoirLesProches(supabase, moi.id, h);
   const prenom = await prenomDe(supabase, moi).catch(() => "");
-  await prevenirUnHabitantAppli(supabase, h, { titre: PHRASES_SALONS.procheFait(prenom || "Ton nouveau proche"), corps: "Votre conversation est ouverte dans « Proches ».", url: "/collection#proches", tag: `proche-${qui8(moi.id)}` }).catch(() => "rien");
+  await prevenirUnHabitantAppli(supabase, h, { titre: PHRASES_SALONS.procheFait(prenom || "Ton nouveau proche"), corps: "Votre conversation est ouverte dans 💬, en haut.", url: "/collection#proches", tag: `proche-${qui8(moi.id)}` }).catch(() => "rien");
   return { proches: true };
 }
 
