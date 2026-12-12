@@ -20,7 +20,20 @@ import { moteurRefuse, moteursDImage, noterRefus } from "./moteur-image";
  */
 export type DemandeImage = { images: Buffer[]; consigne: string; transparent: boolean; fidelite: "high" | "low"; avant: number; cle: string; base: string; qualite: string; taille?: "1024x1536" | "1536x1024" | "1024x1024"; masque?: Buffer };
 /** L'image rendue (PNG), le modèle qui l'a faite, ses réglages (pour sa signature), ses jetons. */
-export type ImageRendue = { png: Buffer; modele: string; reglages: Record<string, string>; jetons?: number };
+/** `coupee` (une image détourée) : avant d'être rognée, elle touchait le haut ou le bas de l'image (une tête ou des pieds hors cadre). */
+export type ImageRendue = { png: Buffer; modele: string; reglages: Record<string, string>; jetons?: number; coupee?: true };
+/** ✂️ Une image détourée qui touche le haut ou le bas de son cadre : le sujet en sort (retour iPhone du 12/12). */
+async function toucheHautOuBas(png: Buffer): Promise<boolean> {
+  const r = await sharp(png).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true }).catch(() => null);
+  if (!r) return false;
+  const { width: W, height: H } = r.info;
+  const pleins = (y: number) => {
+    let n = 0;
+    for (let x = 0; x < W; x++) if (r.data[y * W + x] > 60) n++;
+    return n;
+  };
+  return [0, 1, H - 2, H - 1].some((y) => pleins(y) > W * 0.02);
+}
 
 export async function demanderUneImage(o: DemandeImage): Promise<ImageRendue | { erreur: string }> {
   const k = o.cle;
@@ -71,11 +84,13 @@ export async function demanderUneImage(o: DemandeImage): Promise<ImageRendue | {
         if (!b64) return { erreur: "Le moteur n’a pas rendu d’image." };
         try {
           let png: Buffer = Buffer.from(b64, "base64");
+          let coupee = false;
           if (o.transparent) {
             if (!(await dejaTransparente(png))) png = await detourerSurFondUni(png);
+            coupee = await toucheHautOuBas(png);
             png = await rogner(png);
           }
-          return { png, modele, reglages: { ...reglages }, ...(j?.usage?.total_tokens ? { jetons: j.usage.total_tokens } : {}) };
+          return { png, modele, reglages: { ...reglages }, ...(j?.usage?.total_tokens ? { jetons: j.usage.total_tokens } : {}), ...(coupee ? { coupee: true as const } : {}) };
         } catch {
           return { erreur: "L’image rendue n’a pas pu être préparée." };
         }

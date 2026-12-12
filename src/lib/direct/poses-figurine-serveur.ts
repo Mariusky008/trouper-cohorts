@@ -95,21 +95,21 @@ export async function etatPosesFigurine(supabase: Supabase, h: string): Promise<
 
 /** Détourée au plus près (le bas de l'image, ce sont ses pieds : l'écran la pose sur le sol). */
 /**
- * ✂️ Une pose coupée (retour iPhone du 12/12 : la tête et les jambes hors de l'image). `brute` : l'image telle que le
- * moteur la rend (1024 × 1536, fond transparent) : la figurine ne doit toucher ni le haut ni le bas. Sinon (une pose déjà
- * rangée, donc rognée au plus près) : une coupure se voit à sa première ou à sa dernière ligne, aussi large qu'un front
- * ou qu'un pantalon tranché net, alors qu'un haut de crâne ou deux semelles sont bien plus étroits.
+ * ✂️ Une pose déjà rangée (rognée au plus près) qui est coupée (retour iPhone du 12/12 : la tête et les jambes hors de
+ * l'image) : sa première ou sa dernière ligne est aussi large qu'un front ou qu'un pantalon tranché net, alors qu'un haut
+ * de crâne ou deux semelles sont bien plus étroits. Une image sans aucune transparence n'est pas une figurine détourée :
+ * on n'en juge pas. (À la fabrication, le moteur le dit avant de rogner : `coupee`.)
  */
-export async function poseCoupee(png: Buffer, brute: boolean): Promise<boolean> {
+export async function poseCoupee(png: Buffer): Promise<boolean> {
   const r = await sharp(png).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true }).catch(() => null);
   if (!r) return false;
   const { width: W, height: H } = r.info;
+  if (!r.data.some((a) => a < 60)) return false;
   const pleins = (y: number) => {
     let n = 0;
     for (let x = 0; x < W; x++) if (r.data[y * W + x] > 60) n++;
     return n;
   };
-  if (brute) return [0, 1, H - 2, H - 1].some((y) => pleins(y) > W * 0.02);
   let large = 1;
   for (let y = 0; y < H; y += 4) large = Math.max(large, pleins(y));
   return pleins(0) > large * 0.45 || pleins(H - 1) > large * 0.6;
@@ -170,7 +170,7 @@ export async function fabriquerPoseFigurine(supabase: Supabase, h: string, voulu
     });
     if ("erreur" in r) return { erreur: r.erreur };
     // (✂️ une pose coupée n'est pas gardée : elle compte comme un raté)
-    if (await poseCoupee(r.png, true)) return { erreur: "La pose est sortie coupée (la tête ou les pieds hors de l’image)." };
+    if (r.coupee) return { erreur: "La pose est sortie coupée (la tête ou les pieds hors de l’image)." };
     await d.ecrire(`${pose}.png`, await auPlusPres(r.png), "image/png");
     return { fait: pose };
   } finally {
@@ -252,7 +252,7 @@ async function verifierLesPoses(d: ReturnType<typeof depotDans>, noms: string[],
   for (const p of POSES_SCENE) {
     if (!noms.includes(`${p}.png`)) continue;
     const png = await d.lire(`${p}.png`).catch(() => null);
-    if (!png || !(await poseCoupee(png, false))) continue;
+    if (!png || !(await poseCoupee(png))) continue;
     await d.ecrire(`${p}-coupee.png`, png, "image/png").catch(() => undefined);
     await d.effacer(`${p}.png`).catch(() => undefined);
     rates[p] = ESSAIS_MAX;
