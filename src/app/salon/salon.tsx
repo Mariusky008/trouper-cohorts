@@ -406,7 +406,7 @@ function MessageDuFil({
   );
 }
 
-export function SalonDuDuo({ cle, onRetour, essai = false }: { cle: string; onRetour?: () => void; essai?: boolean }) {
+export function SalonDuDuo({ cle, onRetour, essai = false, onSaScene }: { cle: string; onRetour?: () => void; essai?: boolean; /** 🎭 (menu à 4, lot L2) sa scène du jour, s'il en a une que je peux voir */ onSaScene?: () => void }) {
   const [chargement, setChargement] = useState<ChargementSalon>({ etat: "charge" });
   const [messages, setMessages] = useState<MessageFil[]>([]);
   const [nonLus, setNonLus] = useState(0);
@@ -1898,6 +1898,12 @@ export function SalonDuDuo({ cle, onRetour, essai = false }: { cle: string; onRe
             {nbSouvenirs}
           </button>
         )}
+        {/* 🎭 (menu à 4, lot L2) de votre conversation à sa scène du jour */}
+        {onSaScene && (
+          <button type="button" className="sd-sa-scene" data-sa-scene onClick={onSaScene}>
+            🎭 Sa scène
+          </button>
+        )}
         {flamme && flamme.jours > 0 && (
           <span key={flammeMonte} className={`sd-pastille${flammeMonte ? " monte" : ""}`} data-flamme={flamme.jours} aria-label={`${flamme.jours} jours de suite`}>
             <span className="e">🔥</span>
@@ -2425,6 +2431,8 @@ export const STYLES_SALON = `
   position:relative;height:100dvh;display:flex;flex-direction:column;overflow:hidden;overflow:clip;background:var(--nuit);color:var(--texte);font-family:var(--app);-webkit-tap-highlight-color:transparent}
 .sd button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 .sd button:focus-visible,.sd input:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+.sd .sd-sa-scene{flex:none;height:36px;margin:0 0 0 auto;padding:0 12px;border:0;border-radius:18px;background:linear-gradient(135deg,rgba(255,46,154,.32),rgba(242,196,107,.22));box-shadow:0 0 0 1.5px var(--trait);font:800 13px/1 system-ui,-apple-system,sans-serif;color:var(--texte);white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sd .sd-sa-scene + .sd-pastille{margin-left:0}
 .sd-entete{flex:none;height:54px;display:flex;align-items:center;gap:9px;padding:env(safe-area-inset-top,0px) 12px 0 8px}
 .sd .sd-retour{flex:none;height:40px;min-width:44px;display:inline-flex;align-items:center;gap:3px;padding:0 13px 0 9px;margin:0;border:0;border-radius:20px;background:var(--carte);box-shadow:0 0 0 1.5px var(--trait);font:700 14px/1 system-ui,-apple-system,sans-serif;color:var(--texte);text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sd .sd-retour span{font-size:26px;line-height:.8;margin-top:-3px}
