@@ -523,10 +523,14 @@ export async function mesProchesVivants(supabase: Supabase, moi: Habitant): Prom
 }
 
 /** « L'ajouter aussi » (il l'a ajouté) — ou le retirer de ses proches (ils ne se parlent plus). */
+/** 🧭 (menu à 4, lot L3) deux proches réciproques s'assoient à la même table de Mes bandes, s'il reste une place */
+const asseoirLesProches = (supabase: Supabase, nouveau: string, ami: string) => import("./bande-amis-serveur").then((m) => m.asseoirLesProches(supabase, nouveau, ami)).catch(() => "rien" as const);
+
 export async function changerProche(supabase: Supabase, moi: Habitant, cle: unknown, oui: unknown): Promise<{ ok?: true; error?: string; statut?: number }> {
   const h = await hDeCle(supabase, cle);
   if (!h || h === moi.id) return { error: "Ce proche n’existe pas.", statut: 404 };
   const ok = oui === false ? await retirerProche(supabase, moi.id, h) : await ajouterProche(supabase, moi.id, h);
+  if (ok && oui !== false) await asseoirLesProches(supabase, moi.id, h);
   return ok ? { ok: true } : { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
 }
 
@@ -998,6 +1002,7 @@ export async function repondreAuLien(
   if (!deja && (f.reponses ?? []).length >= REPONSES_PAR_LIEN) return { error: "Ce message a déjà reçu assez de réponses.", statut: 403 };
   const [a, b] = await Promise.all([ajouterProche(supabase, moi.id, f.de), ajouterProche(supabase, f.de, moi.id)]);
   if (!a || !b) return { error: "Ta réponse n’est pas partie. Réessaie dans un instant.", statut: 502 };
+  if (!deja) await asseoirLesProches(supabase, moi.id, f.de);
   if (!deja) {
     const pair = pairDe(moi.id, f.de);
     const origine: Fiche = { id: f.id, de: f.de, le: f.le, duree: Number(f.duree) || 0, son: f.son, type: f.type, repliques: f.repliques };

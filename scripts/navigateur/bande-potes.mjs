@@ -102,9 +102,9 @@ const { p: pL } = await telephone(LEA);
 await mesBandes(pL);
 const carte = pL.locator("#o-groupes [data-bande-amis]");
 ok((await texte(pL.locator("#o-groupes .mg-tete h1"))) === "Mes bandes", "le titre : « Mes bandes »");
-ok((await carte.getAttribute("data-bande-amis")) === "0" && (await texte(carte.locator("h2"))) === "Ta bande de potes", "« Ta bande de potes » : personne encore");
+ok((await carte.getAttribute("data-bande-amis")) === "0" && (await texte(carte.locator("h2"))) === "Ta bande de proches", "🧭 (lot L3) « Ta bande de proches » : personne encore");
 ok((await carte.locator(".tb-place.tb-libre").count()) === 4 && (await carte.locator(".tb-place:not(.tb-libre)").count()) === 1, "sa figurine au centre, quatre chaises libres");
-ok((await texte(carte.locator("[data-inviter-amis]"))) === "Inviter mes 4 amis", "« Inviter mes 4 amis »");
+ok((await texte(carte.locator("[data-inviter-amis]"))) === "＋ Ajouter un proche", "« ＋ Ajouter un proche », le seul lien");
 ok((await pL.locator("#o-groupes [data-proposer], #o-groupes [data-avec-mes-proches], #o-groupes [data-tous-mes-groupes]").count()) === 0, "mis de côté : ni « Proposer », ni « Avec mes proches », ni « Tous mes groupes »");
 ok((await texte(pL.locator("#o-groupes [data-barometre] h2"))) === "Tes futurs potes", "le baromètre s'appelle « Tes futurs potes »");
 ok((await debordement(pL)) <= 1, "rien ne déborde sur le côté");
@@ -131,7 +131,7 @@ const wa = pL.locator("[data-envoyer-whatsapp]");
 ok(await attendre(async () => /\/bande\/b[0-9a-z]+/.test(decodeURIComponent((await wa.getAttribute("href")) ?? ""))), "la table naît : le lien de l'invitation part par WhatsApp");
 const href = decodeURIComponent((await wa.getAttribute("href")) ?? "");
 const ID = href.match(/\/bande\/(b[0-9a-z]+)/)?.[1] ?? "";
-ok(href.includes("Je te garde une place dans ma bande ClikMe (il reste 4 places)") && href.includes("« Il manque que toi pour les duels du soir 😏 »"), "le message : la place gardée, les places qui restent, son mot");
+ok(href.includes("je te garde une place à ma table (il reste 4 places)") && href.includes("« Il manque que toi pour les duels du soir 😏 »"), "le message : la place gardée, les places qui restent, son mot");
 ok(decodeURIComponent((await pL.locator("[data-envoyer-sms]").getAttribute("href")) ?? "").includes(`/bande/${ID}`), "… et par SMS");
 await pL.locator("#ba-mot").fill("Ce soir on regarde la vidéo du jour ensemble ?");
 await pL.screenshot({ path: `${D}/bande-potes-2-feuille.png` });
@@ -180,7 +180,7 @@ ok(await attendre(async () => (await c2.getAttribute("data-bande-amis")) === "3"
 const vuToast = [];
 ok(await attendre(async () => { const t = await texte(c2.locator(".ba-toast")); vuToast.push(t); return /Sam (a|ont) rejoint ta bande|et Sam ont rejoint ta bande/.test(t); }, 5000), `« 🎉 … Sam a rejoint ta bande » (avec Zoé si elle n'avait pas encore été vue), sa figurine s'assoit (${[...new Set(vuToast)].join(" / ")})`);
 ok((await c2.locator(".tb-arrive").count()) >= 1, "… sa chaise flashe");
-ok((await texte(c2.locator("[data-inviter-amis]"))) === "Inviter 2 amis" && (await texte(c2.locator(".ba-etat"))) === "2 places libres · 3 à table", "« Inviter 2 amis », « 2 places libres · 3 à table »");
+ok((await texte(c2.locator("[data-inviter-amis]"))) === "＋ Ajouter un proche" && (await texte(c2.locator(".ba-etat"))) === "2 places libres · 3 à table", "« ＋ Ajouter un proche », « 2 places libres · 3 à table »");
 await c2.scrollIntoViewIfNeeded();
 await pL.waitForTimeout(400);
 await pL.screenshot({ path: `${D}/bande-potes-4-trois-a-table.png` });
@@ -194,7 +194,11 @@ console.log("· Cinq places au plus");
 ok((await appel(NOE, { action: "rejoindre", bande: ID })).bande?.assis.length === 4, "Noé : quatre à table");
 ok((await appel(IRIS, { action: "rejoindre", bande: ID })).bande?.libres === 0, "Iris : la table est complète");
 const tom = await appel(TOM, { action: "rejoindre", bande: ID });
-ok(tom.statut === 409 && /complète/.test(tom.error ?? ""), "Tom : la sixième place est refusée");
+// 🧭 (lot L3) un seul lien : la table pleine, Tom devient le proche de Léa, sans s'asseoir
+const prochesDe = async (x) => (await (await fetch(`${BASE}/api/direct/proches`, { headers: { cookie: `clikme_habitant=${x.jeton}` } })).json().catch(() => ({}))).proches ?? [];
+ok(tom.statut === 200 && tom.procheSeulement === true && (await vue(TOM)) === null, "Tom : pas de sixième place, mais…");
+ok((await prochesDe(TOM)).some((x) => x.prenom === "Léa" && x.lien === "proches"), "… Tom et Léa sont proches, des deux côtés");
+ok((await prochesDe(ZOE)).some((x) => x.prenom === "Léa" && x.lien === "proches"), "Zoé, assise par le lien, est aussi la proche de Léa");
 ok((await vue(LEA))?.assis.map((a) => a.prenom).join(", ") === "Toi, Zoé, Sam, Noé, Iris", "dans l'ordre d'arrivée, Léa (l'hôte) d'abord");
 const img = await fetch(`${BASE}/bande/${ID}/opengraph-image`);
 const avant = Buffer.from(await img.arrayBuffer());
@@ -216,6 +220,10 @@ ok(img2.ok && (img2.headers.get("content-type") ?? "").includes("image/png") && 
 
 // ═══ QUITTER ═══
 ok((await appel(ZOE, { action: "quitter" })).statut === 200 && (await vue(LEA))?.libres === 1 && (await vue(ZOE)) === null, "Zoé quitte la bande : sa place se libère");
+// 🧭 (lot L3) deux proches réciproques s'assoient à la même table : Zoé « ajoute » Léa de nouveau, la place libre est pour elle
+const cleLea = (await prochesDe(ZOE)).find((x) => x.prenom === "Léa")?.cle;
+const re = await fetch(`${BASE}/api/direct/proches`, { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${ZOE.jeton}` }, body: JSON.stringify({ action: "proche", cle: cleLea, oui: true }) });
+ok(re.ok && (await vue(LEA))?.libres === 0 && (await vue(ZOE))?.assis.length === 5, "un proche réciproque prend la place libre de sa table");
 
 ok(erreurs.length === 0, `aucune erreur dans les pages${erreurs.length ? ` : ${erreurs.join(" | ")}` : ""}`);
 await b.close();

@@ -104,7 +104,7 @@ const porte = p.locator("[data-question-porte]");
 ok(await attendre(async () => (await etape.count()) === 1 && !/Étape 4 sur 4/.test(await etape.innerText()) && /Dernière étape : tes proches/.test(await etape.innerText())), "juste après son premier choix (un instant après) : « 💬 Dernière étape : tes proches »");
 ok((await porte.count()) === 0, "… et pas « Qui peut venir voir ta pièce ? » (ses proches seulement, d'office)");
 const wa = decodeURIComponent((await etape.locator("[data-inviter-whatsapp]").getAttribute("href")) ?? "");
-ok(/^https:\/\/api\.whatsapp\.com\/send\?text=/.test(wa) && /\/collection\?proche=[^#\s]+#proches/.test(wa), `« 📲 Inviter sur WhatsApp » : son lien de proche (${wa.slice(0, 80)}…)`);
+ok(/^https:\/\/api\.whatsapp\.com\/send\?text=/.test(wa) && /(\/collection\?proche=[^#\s]+#proches|\/bande\/b[0-9a-z]+)/.test(wa), `« 📲 Inviter sur WhatsApp » : son lien de proche (${wa.slice(0, 80)}…)`);
 await p.screenshot({ path: `${D}/ma-maison-2b-tes-proches.png` });
 await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
 await etape.locator("[data-copier-lien]").click();
