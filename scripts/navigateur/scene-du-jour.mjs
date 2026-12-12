@@ -382,6 +382,8 @@ if (!SOIR) {
   await saScene.click();
   await p.waitForFunction(() => location.hash === "#figurines", null, { timeout: 10000 }).catch(() => null);
   await p.locator("[data-salon-du-duo], .pr-plein").first().waitFor({ state: "detached", timeout: 10000 }).catch(() => null);
+  // (l'ancre change d'un coup ; l'onglet suit au « hashchange », un instant après)
+  await p.locator("#o-figurines").waitFor({ state: "visible", timeout: 10000 }).catch(() => null);
   const ou = { hash: new URL(p.url()).hash, ouverte: await p.locator("[data-salon-du-duo], .pr-plein").count(), cache: await p.locator("#o-figurines").isHidden() };
   ok(ou.hash === "#figurines" && ou.ouverte === 0 && !ou.cache, `… elle ramène à sa scène, dans Figurines, la conversation refermée (${JSON.stringify(ou)})`);
 }
