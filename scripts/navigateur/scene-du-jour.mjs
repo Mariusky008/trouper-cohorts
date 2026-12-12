@@ -330,7 +330,9 @@ const carte = p.locator(`#o-figurines .scd-carte[data-scene="${ZOE.cle}"]`);
 await carte.waitFor({ timeout: 20000 }).catch(() => null);
 ok((await carte.count()) === 1, "la carte de la scène de Zoé");
 const texteCarte = (await carte.innerText().catch(() => "")).replace(/\s+/g, " ");
-ok(texteCarte.includes("Zoé") && texteCarte.includes("Joie") && !/exemple/i.test(texteCarte), `son prénom, son humeur (${texteCarte.slice(0, 120)})`);
+// (🧹 FR2 : l'en-tête tient en une ligne, « 😄 · 18:53 » ; le nom de l'humeur et du décor en infobulle)
+const infobulle = (await carte.locator("header small").getAttribute("title").catch(() => "")) || "";
+ok(texteCarte.includes("Zoé") && texteCarte.includes("😄") && infobulle.includes("Joie") && !/exemple/i.test(texteCarte), `son prénom, son humeur (${texteCarte.slice(0, 120)} | ${infobulle})`);
 ok(texteCarte.includes("Fais-moi rire") && (await carte.locator('.scd-scene[data-decor="parc"]').count()) === 1, "son envie et son décor (lot SC5)");
 if (!SOIR) {
   // (🧹 FR2, 12/12 : plus de phrases d'aide sous la scène ; le clip de 21 h, un badge sur la scène)
