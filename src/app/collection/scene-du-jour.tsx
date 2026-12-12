@@ -21,6 +21,7 @@ import {
   GESTES_SCENE,
   PHRASES_PROPOSEES,
   PHRASES_SCENE,
+  FIL_EPURE,
   PHRASE_SCENE_MAX,
   SCENE,
   UNIVERS_DE_L_HUMEUR,
@@ -514,14 +515,19 @@ export function Scene({ v, tour, petite, onToucher, demande }: { v: Pick<SceneVu
  * 💬 (lot FA2, le fil des figurines validé le 10 décembre 2026) Sous une scène : les deux derniers mots, « Voir les N
  * mots », une ligne pour écrire, et « 🎥 Répondre en vidéo » (le studio ＋ Créer, pour sa scène).
  */
-function MotsDeLaScene({ v, onChange }: { v: SceneVue; onChange: (v: SceneVue) => void }) {
+function MotsDeLaScene({ v, onChange, epure = false, ecrire = false }: { v: SceneVue; onChange: (v: SceneVue) => void; /** 🧹 (FR2) le dernier mot seulement, la barre de la carte au-dessus */ epure?: boolean; /** 🧹 (FR2) la ligne pour écrire, ouverte par 💬 */ ecrire?: boolean }) {
   const [tous, setTous] = useState(false);
   const [texte, setTexte] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
   const champ = useRef<HTMLInputElement>(null);
   const mots = v.mots ?? [];
-  const vus = tous ? mots : mots.slice(-2);
+  const vus = tous ? mots : mots.slice(epure ? -1 : -2);
+  // (🧹 FR2 : 💬 dans la barre ouvre la ligne et y met le curseur)
+  useEffect(() => {
+    if (epure && ecrire) champ.current?.focus();
+  }, [epure, ecrire]);
+  if (epure && !mots.length && !ecrire) return null;
   async function envoyer(e: React.FormEvent) {
     e.preventDefault();
     const t = texte.trim();
@@ -536,6 +542,7 @@ function MotsDeLaScene({ v, onChange }: { v: SceneVue; onChange: (v: SceneVue) =
   }
   return (
     <div className="scd-mots" data-mots>
+      {!epure && (
       <div className="scd-actions">
         <button type="button" onClick={() => champ.current?.focus()} data-un-mot>
           💬 {mots.length ? `${mots.length} mot${mots.length > 1 ? "s" : ""}` : "Un mot"}
@@ -546,22 +553,25 @@ function MotsDeLaScene({ v, onChange }: { v: SceneVue; onChange: (v: SceneVue) =
           </a>
         )}
       </div>
+      )}
       {vus.map((m, i) => (
         <p key={`${m.le}-${i}`} className="scd-mot">
           <b>{m.moi ? "Toi" : m.de.prenom}</b> {m.texte}
         </p>
       ))}
-      {mots.length > 2 && !tous && (
+      {mots.length > (epure ? 1 : 2) && !tous && (
         <button type="button" className="scd-lien scd-tous-mots" onClick={() => setTous(true)}>
-          Voir les {mots.length} mots
+          {PHRASES_SCENE.voirMots(mots.length)}
         </button>
       )}
+      {(!epure || ecrire) && (
       <form className="scd-ecrire" onSubmit={(e) => void envoyer(e)}>
         <input ref={champ} value={texte} maxLength={MOT_SCENE_MAX} placeholder="Écris un mot…" aria-label="Écris un mot" onChange={(e) => setTexte(e.target.value)} data-ecrire-mot />
         <button type="submit" disabled={envoi || !texte.trim()}>
           Envoyer
         </button>
       </form>
+      )}
       {erreur && <p className="scd-erreur">{erreur}</p>}
     </div>
   );
@@ -571,7 +581,7 @@ function MotsDeLaScene({ v, onChange }: { v: SceneVue; onChange: (v: SceneVue) =
  * 🎬 (FJ1, la maquette validée le 10 décembre 2026) Sous une scène : « Ils ont réagi avec leur figurine », leurs rushes
  * en boucle dans des ronds ; « 😂 Réagir avec ma figurine » ouvre ses rushes tournés (un toucher : elle part).
  */
-function ReactionsVivantes({ v, rushes, onChange }: { v: SceneVue; rushes: CleReactionRush[]; onChange: (v: SceneVue) => void }) {
+function ReactionsVivantes({ v, rushes, onChange, seul }: { v: SceneVue; rushes: CleReactionRush[]; onChange: (v: SceneVue) => void; /** 🧹 (FR2) les ronds seuls, sans phrase (sous la scène) ; ou le bouton seul (dans la feuille 🎭) */ seul?: "ronds" | "bouton" }) {
   const [choisir, setChoisir] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
@@ -590,9 +600,9 @@ function ReactionsVivantes({ v, rushes, onChange }: { v: SceneVue; rushes: CleRe
   }
   return (
     <div className="scd-rv" data-reactions-vivantes>
-      {toutes.length > 0 && (
+      {toutes.length > 0 && seul !== "bouton" && (
         <div className="scd-rv-ronds">
-          <small>{toutes.length === 1 && mienne ? "Ta figurine a réagi :" : "Ils ont réagi avec leur figurine :"}</small>
+          {!seul && <small>{toutes.length === 1 && mienne ? "Ta figurine a réagi :" : "Ils ont réagi avec leur figurine :"}</small>}
           {toutes.map((r) => (
             <span key={r.de.cle} className="scd-rv-rond" title={`${r.moi ? "Toi" : r.de.prenom} · ${reactionRushDe(r.rush)?.nom ?? ""}`} data-reaction-rush={r.rush}>
               <RushEnBoucle r={r} />
@@ -602,6 +612,7 @@ function ReactionsVivantes({ v, rushes, onChange }: { v: SceneVue; rushes: CleRe
         </div>
       )}
       {rushes.length > 0 &&
+        seul !== "ronds" &&
         (choisir ? (
           <div className="scd-rv-choix" role="group" aria-label="Réagir avec ma figurine">
             {REACTIONS_RUSH.filter((x) => rushes.includes(x.cle)).map((x) => (
@@ -1048,7 +1059,7 @@ function EntrerEnVrai({ prenom, envoi, onEntrer, titre, bouton, children }: { pr
  * 🎬 (P3) LE PUBLIC : une tête par passage, sous la scène ; un toucher rejoue son passage (avec sa voix). Dans sa scène à
  * lui : « ↩ Répondre à … » (sa figurine le dit à la fin du passage).
  */
-function PublicDesPassages({ v, onRevoir, onChange }: { v: SceneVue; onRevoir: (cle: string) => void; onChange: (v: SceneVue) => void }) {
+function PublicDesPassages({ v, onRevoir, onChange, epure = false }: { v: SceneVue; onRevoir: (cle: string) => void; onChange: (v: SceneVue) => void; /** 🧹 (FR2) les têtes, sans la phrase */ epure?: boolean }) {
   const passages = v.entrees.filter((e) => e.passage);
   const [choisi, setChoisi] = useState<string | null>(null);
   const [texte, setTexte] = useState("");
@@ -1069,7 +1080,7 @@ function PublicDesPassages({ v, onRevoir, onChange }: { v: SceneVue; onRevoir: (
   }
   return (
     <div className="scd-public" data-public>
-      <small>{v.moi ? PHRASES_SCENE.passagePublic : PHRASES_SCENE.passagePublicAmi}</small>
+      {!epure && <small>{v.moi ? PHRASES_SCENE.passagePublic : PHRASES_SCENE.passagePublicAmi}</small>}
       <div className="scd-tetes">
         {passages.map((x) => (
           <button
@@ -1115,6 +1126,11 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
   const [erreur, setErreur] = useState("");
   const [juste, setJuste] = useState(false);
   const [demande, setDemande] = useState<{ cle: string; n: number } | null>(null);
+  // 🧹 (FR2) la feuille 🎭, la ligne 💬, le menu ⋯ de sa scène
+  const [feuille, setFeuille] = useState(false);
+  const [ecrire, setEcrire] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const fermerFeuille = useCallback(() => setFeuille(false), []);
   const dedans = v.entrees.some((e) => e.moi);
   const prenoms = v.entrees.map((e) => e.de.prenom);
   async function entrer(g: CleGesteScene | null, rush?: CleEntreeRush, passage?: { passage: ClePassage; dit: string; voix: { nom: string; duree: number } | null }) {
@@ -1126,10 +1142,135 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
     if (!j.scene) return setErreur(j.error || "Ce n’est pas parti. Réessaie.");
     setChanger(false);
     setJuste(true);
+    setFeuille(false);
     onChange(j.scene);
     setTour((t) => t + 1);
   }
   const surprise = nomSurprise(v.decor || "piece", v.surprise ?? 0);
+  const peutEntrer = !v.moi && !v.inconnu && !soir;
+  // (les huit gestes et les rushes pour entrer : sous la scène avant, dans la feuille 🎭 maintenant)
+  const gestes = (
+    <div className="scd-gestes scd-gestes-fil">
+      <p>{PHRASES_SCENE.passageSimpleGeste}</p>
+      <div>
+        {GESTES_SCENE.map((g) => (
+          <button key={g.cle} type="button" disabled={envoi} onClick={() => void entrer(g.cle)}>
+            <i>{g.e}</i>
+            {g.nom}
+          </button>
+        ))}
+      </div>
+      {(entreesRush ?? []).length > 0 && (
+        <div className="scd-entrer-rush" data-entrer-rush>
+          <p>{PHRASES_SCENE.avecMonRush}</p>
+          <div>
+            {ENTREES_RUSH.filter((x) => (entreesRush ?? []).includes(x.cle)).map((x) => (
+              <button key={x.cle} type="button" disabled={envoi} onClick={() => void entrer(null, x.cle)} data-entree-rush={x.cle}>
+                <i>{x.e}</i>
+                {x.nom}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <a className="scd-lien scd-en-video" href={adresseStudioScene(v.de.cle)} data-entrer-video>
+        {PHRASES_SCENE.enVideo}
+      </a>
+    </div>
+  );
+  if (FIL_EPURE) {
+    return (
+      <article className={`scd-carte scd-post scd-epure${v.moi ? " moi" : ""}`} data-scene={v.de.cle}>
+        {v.moi && envoyee && (
+          <p className="scd-envoyee" data-envoyee>
+            {sansAmis ? (
+              <>
+                <b>✓ Ta scène est prête.</b> Envoie-la par WhatsApp : on y entre sans compte.
+              </>
+            ) : (
+              <>
+                <b>✓ Partagée</b> {v.seulement?.length ? `🔒 Ta scène est chez ${listePrenoms(v.seulement.map((q) => q.prenom))}` : "Ta scène est chez tous tes amis"}
+              </>
+            )}
+          </p>
+        )}
+        <header>
+          <Fig className="scd-avatar" src={v.de.image} secours={v.de.image} />
+          <b>{v.moi ? PHRASES_SCENE.maScene : v.de.prenom}</b>
+          <small title={`${nomHumeur(v.humeur)} · ${nomDecor(v.decor || "piece")}${surprise ? ` · ${surprise}` : ""}`}>
+            {v.public ? "🌍 " : ""}
+            {emojiHumeur(v.humeur)} · {heure(v.le)}
+          </small>
+          {!v.moi && v.prive && <span className="scd-prive">{PHRASES_SCENE.pourToiSeul}</span>}
+          {v.moi && !soir && onModifier && (
+            <span className="scd-menu">
+              <button type="button" className="scd-menu-bouton" aria-label={PHRASES_SCENE.menuScene} aria-expanded={menu} onClick={() => setMenu((m) => !m)} data-menu-scene>
+                ⋯
+              </button>
+              {menu && (
+                <span className="scd-menu-liste" role="menu">
+                  <button type="button" role="menuitem" onClick={() => (setMenu(false), onModifier("scene"))} data-modifier-scene>
+                    ✏️ Modifier ma scène
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => (setMenu(false), onModifier("humeur"))} data-changer-humeur>
+                    Changer d’humeur
+                  </button>
+                </span>
+              )}
+            </span>
+          )}
+        </header>
+        {envieDe(v.envie) && (
+          <p className="scd-envie" data-envie={v.envie}>
+            {envieDe(v.envie)?.e} {envieDe(v.envie)?.nom}
+          </p>
+        )}
+        <div className="scd-scene-boite">
+          <Scene v={v} tour={tour} demande={demande} onToucher={() => setTour((t) => t + 1)} />
+          {!soir && (
+            <span className="scd-badge-clip" title={PHRASES_SCENE.barreClipAide} aria-label={PHRASES_SCENE.barreClipAide}>
+              {PHRASES_SCENE.barreClip}
+            </span>
+          )}
+        </div>
+        <PublicDesPassages v={v} epure onRevoir={(cle) => setDemande((d) => ({ cle, n: (d?.n ?? 0) + 1 }))} onChange={onChange} />
+        <ReactionsVivantes v={v} rushes={rushes ?? []} onChange={onChange} seul="ronds" />
+        <FaceAFace v={v} />
+        <VideosDeLaScene v={v} />
+        {v.moi && soir && prenoms.length > 0 && <ClipDuSoir v={v} />}
+        <div className="scd-barre" data-barre>
+          {peutEntrer && (
+            <button type="button" className="scd-barre-entrer" onClick={() => setFeuille(true)} data-entrer-feuille>
+              {juste || dedans ? PHRASES_SCENE.barreRejouer : PHRASES_SCENE.barreEntrer}
+            </button>
+          )}
+          <button type="button" className={`scd-barre-rond${ecrire ? " on" : ""}`} aria-label={PHRASES_SCENE.barreMot} aria-pressed={ecrire} onClick={() => setEcrire((x) => !x)} data-un-mot>
+            💬{(v.mots ?? []).length > 0 && <small>{(v.mots ?? []).length}</small>}
+          </button>
+          {!v.moi && !v.inconnu && (
+            <a className="scd-barre-rond" href={adresseStudioScene(v.de.cle)} aria-label={PHRASES_SCENE.barreVideo} data-repondre-scene>
+              🎥
+            </a>
+          )}
+          {!v.moi && !v.inconnu && (
+            <button type="button" className="scd-barre-rond scd-barre-parler" onClick={() => luiParler(v.de.cle)} aria-label={PHRASES_SCENE.barreParler} data-lui-parler={v.de.cle}>
+              ✉️
+            </button>
+          )}
+        </div>
+        {erreur && !feuille && <p className="scd-erreur">{erreur}</p>}
+        <MotsDeLaScene v={v} onChange={onChange} epure ecrire={ecrire} />
+        {peutEntrer && (
+          <Feuille ouverte={feuille} onFermer={fermerFeuille} titre={PHRASES_SCENE.feuilleEntrer(v.de.prenom)} className="scd-feuille scd-feuille-entrer">
+            <EntrerEnVrai prenom={v.de.prenom} envoi={envoi} onEntrer={(x) => void entrer(null, undefined, x)} />
+            {gestes}
+            <ReactionsVivantes v={v} rushes={rushes ?? []} onChange={onChange} seul="bouton" />
+            {erreur && <p className="scd-erreur">{erreur}</p>}
+          </Feuille>
+        )}
+      </article>
+    );
+  }
   return (
     <article className={`scd-carte scd-post${v.moi ? " moi" : ""}`} data-scene={v.de.cle}>
       {/* (🔔 le fil des figurines, maquette validée le 10 décembre 2026 : ce qu'on a fait de sa scène, en tête) */}
@@ -1202,35 +1343,7 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
         <>
           {/* 🎬 (P3) entrer en vrai : une action, sa phrase, sa voix */}
           {(!(juste || dedans) || changer) && <EntrerEnVrai prenom={v.de.prenom} envoi={envoi} onEntrer={(x) => void entrer(null, undefined, x)} />}
-          {(!(juste || dedans) || changer) && (
-            <div className="scd-gestes scd-gestes-fil">
-              <p>{PHRASES_SCENE.passageSimpleGeste}</p>
-              <div>
-                {GESTES_SCENE.map((g) => (
-                  <button key={g.cle} type="button" disabled={envoi} onClick={() => void entrer(g.cle)}>
-                    <i>{g.e}</i>
-                    {g.nom}
-                  </button>
-                ))}
-              </div>
-              {(entreesRush ?? []).length > 0 && (
-                <div className="scd-entrer-rush" data-entrer-rush>
-                  <p>{PHRASES_SCENE.avecMonRush}</p>
-                  <div>
-                    {ENTREES_RUSH.filter((x) => (entreesRush ?? []).includes(x.cle)).map((x) => (
-                      <button key={x.cle} type="button" disabled={envoi} onClick={() => void entrer(null, x.cle)} data-entree-rush={x.cle}>
-                        <i>{x.e}</i>
-                        {x.nom}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              <a className="scd-lien scd-en-video" href={adresseStudioScene(v.de.cle)} data-entrer-video>
-                {PHRASES_SCENE.enVideo}
-              </a>
-            </div>
-          )}
+          {(!(juste || dedans) || changer) && gestes}
           {erreur && <p className="scd-erreur">{erreur}</p>}
         </>
       )}
@@ -2157,6 +2270,24 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
 }
 
 export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
+.scd-epure header small{flex:none}
+.scd-menu{position:relative;margin-left:auto}
+.scd-menu-bouton{width:44px;height:44px;border:0;border-radius:50%;background:none;color:#D9C3CB;font:inherit;font-size:22px;line-height:1;cursor:pointer}
+.scd-menu-liste{position:absolute;right:0;top:44px;z-index:8;display:flex;flex-direction:column;min-width:210px;padding:6px;border-radius:16px;background:#2a1626;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.scd-menu-liste button{min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:#FFF4E6;font:inherit;font-size:14.5px;font-weight:700;text-align:left;cursor:pointer}
+.scd-menu-liste button:active{background:rgba(255,255,255,.08)}
+.scd-scene-boite{position:relative}
+.scd-badge-clip{position:absolute;right:10px;bottom:10px;z-index:7;padding:5px 10px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font-size:12px;font-weight:800;pointer-events:none;backdrop-filter:blur(6px)}
+.scd-epure .scd-public{margin:2px 2px 0}
+.scd-barre{display:flex;align-items:center;gap:8px}
+.scd-barre-entrer{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.scd-barre-rond{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.09);color:#FFF4E6;font:inherit;font-size:20px;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.scd-barre-rond.on{background:rgba(255,46,154,.3)}
+.scd-barre-rond small{position:absolute;right:-2px;top:-2px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#FF2E9A;color:#fff;font-size:11px;font-weight:900;line-height:18px}
+.scd-barre-parler{margin-left:auto}
+.scd-barre-entrer:focus-visible,.scd-barre-rond:focus-visible,.scd-menu-bouton:focus-visible{outline:2px solid #FFF4E6;outline-offset:2px}
+.scd-feuille-entrer .tf-feuille-corps{display:flex;flex-direction:column;gap:12px}
+.scd-feuille-entrer .scd-en-vrai{margin:0}
 .scd-lui-parler{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:999px;background:rgba(255,255,255,.1);color:#FFF4E6;font:inherit;font-size:15px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .scd-lui-parler:focus-visible{outline:2px solid #FFF4E6;outline-offset:2px}
 .scp-passage{position:absolute;inset:0;pointer-events:none;animation:scp-arrive-d .5s cubic-bezier(.2,.9,.2,1) both}
