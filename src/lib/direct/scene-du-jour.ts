@@ -436,7 +436,25 @@ export function heureDeParis(maintenant = new Date()): number {
 export const apresLeClip = (maintenant = new Date(), heure: number = SCENE.heureClip) => heureDeParis(maintenant) >= heure;
 
 /** Les mots de la scène (jamais « exemple », jamais un chiffre inventé). */
+/**
+ * 🧹 (12 décembre 2026, cahier § 11, lot FR2, maquette validée https://claude.ai/artifact/UU9K7wVSqMsvEMuQWpnDSx) Les
+ * cartes du fil Figurines épurées : une ligne d'en-tête, la scène, les têtes de ceux qui sont passés, une barre
+ * (🎭 Entrer · 💬 · 🎥 · ✉️), le dernier mot. Les phrases d'aide d'avant ne sont pas effacées : `false` les remet.
+ */
+export const FIL_EPURE = true;
+
 export const PHRASES_SCENE = {
+  // 🧹 (FR2) la carte épurée
+  barreEntrer: "🎭 Entrer",
+  barreRejouer: "🎭 Rejouer",
+  barreMot: "Un mot",
+  barreVideo: "Répondre en vidéo",
+  barreParler: "Votre conversation",
+  barreClip: "🎬 21 h",
+  barreClipAide: "Ce soir à 21 h, le clip de la journée",
+  feuilleEntrer: (prenom: string) => `Entrer chez ${prenom}`,
+  menuScene: "Ma scène : la modifier, changer d’humeur",
+  voirMots: (n: number) => `Voir les ${n} mots`,
   // 🎬 (P3) les passages
   passageTitre: (prenom: string) => `🎬 Entre en vrai dans la scène de ${prenom}`,
   passageDit: "Ce que dit ta figurine",

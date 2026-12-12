@@ -330,23 +330,31 @@ const carte = p.locator(`#o-figurines .scd-carte[data-scene="${ZOE.cle}"]`);
 await carte.waitFor({ timeout: 20000 }).catch(() => null);
 ok((await carte.count()) === 1, "la carte de la scène de Zoé");
 const texteCarte = (await carte.innerText().catch(() => "")).replace(/\s+/g, " ");
-ok(texteCarte.includes("Zoé") && texteCarte.includes("Joie") && !/exemple/i.test(texteCarte), `son prénom, son humeur (${texteCarte.slice(0, 120)})`);
+// (🧹 FR2 : l'en-tête tient en une ligne, « 😄 · 18:53 » ; le nom de l'humeur et du décor en infobulle)
+const infobulle = (await carte.locator("header small").getAttribute("title").catch(() => "")) || "";
+ok(texteCarte.includes("Zoé") && texteCarte.includes("😄") && infobulle.includes("Joie") && !/exemple/i.test(texteCarte), `son prénom, son humeur (${texteCarte.slice(0, 120)} | ${infobulle})`);
 ok(texteCarte.includes("Fais-moi rire") && (await carte.locator('.scd-scene[data-decor="parc"]').count()) === 1, "son envie et son décor (lot SC5)");
 if (!SOIR) {
-  ok(texteCarte.includes("Entre dans sa scène avant 21 h pour être dans son clip"), "l'annonce du clip de 21 h");
+  // (🧹 FR2, 12/12 : plus de phrases d'aide sous la scène ; le clip de 21 h, un badge sur la scène)
+  ok(!texteCarte.includes("Entre dans sa scène avant 21 h") && (await carte.locator(".scd-badge-clip").count()) === 1, "le clip de 21 h : un badge « 🎬 21 h », sans phrase");
+  ok((await carte.locator("[data-barre] [data-entrer-feuille]").count()) === 1 && (await carte.locator("[data-barre] [data-un-mot]").count()) === 1, "une barre : 🎭 et 💬");
   // (🗞️ le fil, 10/12 : les huit gestes sont tout de suite sous sa scène, et son rond est rose en haut)
   // (Sam est déjà dans sa scène, en vidéo : son rond n'est plus rose, et « ↻ Changer mon geste » rouvre les huit gestes)
   ok((await p.locator(`#o-figurines [data-rond="${ZOE.cle}"]`).count()) === 1 && (await p.locator(`#o-figurines [data-rond="${ZOE.cle}"].neuf`).count()) === 0, "en haut du fil : le rond de Zoé, sans rose (sa figurine y est déjà, en vidéo)");
-  ok((await carte.locator(".scd-gestes").count()) === 0 && (await carte.locator(".scd-ok").count()) === 1, "déjà dedans : « ✓ Tu es dans la scène de Zoé », sans les gestes");
-  await carte.locator(".scd-changer").click();
-  ok((await carte.locator(".scd-gestes button").count()) === 8, "« ↻ Changer mon geste » : les huit gestes");
-  ok((await carte.locator("[data-entrer-video]").getAttribute("href")) === `/collection/creer-video?scene=${ZOE.cle}`, "« 🎥 Ou entre en vidéo (15 s) » ouvre ＋ Créer pour sa scène (lot SC5b)");
-  await carte.locator('.scd-gestes button:has-text("Câlin")').click();
-  await carte.locator(".scd-ok").waitFor({ timeout: 10000 }).catch(() => null);
-  ok((await carte.locator(".scd-ok").innerText().catch(() => "")).includes("Tu es dans la scène de Zoé"), "un geste : « ✓ Tu es dans la scène de Zoé »");
-  ok((await carte.locator(".scd-ami").count()) === 2, "la scène se rejoue avec Léa et Sam dedans");
-  ok((await carte.locator("[data-entres]").innerText().catch(() => "")).includes("êtes dans sa scène") && (await carte.locator(".scd-gestes").count()) === 0, "« Léa et toi êtes dans sa scène », les gestes s'en vont");
-  // 💬 (lot FA2) un mot sous sa scène, aussitôt visible
+  ok((await carte.locator(".scd-ok").count()) === 0 && (await carte.locator("[data-entres]").count()) === 0 && (await carte.locator("[data-entrer-feuille]").innerText()).includes("Rejouer"), "déjà dedans : « 🎭 Rejouer », sans « ✓ Tu es dans la scène… »");
+  const feuilleEntrer = p.locator(".scd-feuille-entrer.ouverte");
+  ok((await feuilleEntrer.count()) === 0, "les gestes ne sont pas sous la scène : dans la feuille 🎭");
+  await carte.locator("[data-entrer-feuille]").click();
+  await feuilleEntrer.waitFor({ timeout: 5000 }).catch(() => null);
+  ok((await feuilleEntrer.locator(".scd-gestes button").count()) === 8 && (await feuilleEntrer.locator("[data-passage-action]").count()) === 4, "🎭 ouvre la feuille : les quatre actions et les huit gestes");
+  ok((await feuilleEntrer.locator("[data-entrer-video]").getAttribute("href")) === `/collection/creer-video?scene=${ZOE.cle}`, "« 🎥 Ou entre en vidéo (15 s) » ouvre ＋ Créer pour sa scène (lot SC5b)");
+  await feuilleEntrer.locator('.scd-gestes button:has-text("Câlin")').click();
+  await p.locator(".scd-feuille-entrer.ouverte").waitFor({ state: "detached", timeout: 10000 }).catch(() => null);
+  ok((await p.locator(".scd-feuille-entrer.ouverte").count()) === 0, "un geste : la feuille se referme");
+  ok(await (async () => { for (let i = 0; i < 50; i++) { if ((await carte.locator(".scd-ami").count()) === 2) return true; await pause(200); } return false; })(), "la scène se rejoue avec Léa et Sam dedans");
+  // 💬 (lot FA2) un mot sous sa scène, aussitôt visible (FR2 : 💬 ouvre la ligne)
+  ok((await carte.locator("[data-ecrire-mot]").count()) === 0, "pas de ligne pour écrire tant qu'on ne touche pas 💬");
+  await carte.locator("[data-un-mot]").click();
   await carte.locator("[data-ecrire-mot]").fill("Trop beau ce parc");
   await carte.locator(".scd-ecrire button").click();
   ok(await (async () => { for (let i = 0; i < 50; i++) { if ((await carte.locator(".scd-mot").last().innerText().catch(() => "")).includes("Trop beau ce parc")) return true; await pause(200); } return false; })(), "💬 un mot sous la scène de Zoé, aussitôt visible (« Toi Trop beau ce parc »)");
@@ -371,7 +379,7 @@ ok(deborde <= 0, `rien ne déborde (${deborde} px)`);
 // 🧭 (menu à 4, lot L2) la scène de Zoé ⇄ leur conversation
 const parler = p.locator(`#o-figurines [data-lui-parler="${ZOE.cle}"]`);
 await parler.waitFor({ timeout: 20000 }).catch(() => null);
-ok((await parler.count()) === 1 && (await p.locator("#o-figurines .scd-carte.moi [data-lui-parler]").count()) === 0, "« 💬 Lui parler » sous la scène de Zoé (pas sous la sienne)");
+ok((await parler.count()) === 1 && (await p.locator("#o-figurines .scd-carte.moi [data-lui-parler]").count()) === 0, "« ✉️ Lui parler » dans la barre de la scène de Zoé (pas sous la sienne)");
 await parler.click();
 await p.waitForSelector(`[data-salon-du-duo="${ZOE.cle}"], .pr-plein`, { timeout: 20000 }).catch(() => null);
 ok(new URL(p.url()).hash === "#proches" && (await p.locator(`[data-salon-du-duo="${ZOE.cle}"], .pr-plein`).count()) >= 1, `… leur conversation s'ouvre (${new URL(p.url()).hash})`);
@@ -429,7 +437,8 @@ if (!SOIR) {
   ok(new URL(f.url()).hash === "#figurines" && (await f.locator("#o-figurines .scd-carte.moi .scd-scene").count()) === 1, "elle se joue dans l'onglet Figurines");
   const maScene = f.locator("#o-figurines .scd-carte.moi");
   ok((await maScene.locator('.scd-scene[data-decor="tokyo"]').count()) === 1 && (await maScene.locator(".scp-bulle").innerText().catch(() => "")) === "Ça va ?", "elle est partie toute habillée : à Tokyo la nuit, avec sa phrase");
-  ok((await maScene.locator("[data-modifier-scene]").count()) === 1, "« ✏️ Modifier ma scène », si on veut");
+  await maScene.locator("[data-menu-scene]").click();
+  ok((await maScene.locator("[data-modifier-scene]").count()) === 1, "« ⋯ » : « ✏️ Modifier ma scène », si on veut");
   ok(!(await feuille.isVisible().catch(() => false)), "la feuille du matin est fermée");
   const tout = await f.locator("body").innerText();
   ok(!/ont réagi à ton humeur|a un mot pour toi|TA FIGURINE/i.test(tout), "jamais l'ancienne feuille ni les mots écrits au nom des proches");
