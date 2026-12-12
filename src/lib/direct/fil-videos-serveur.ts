@@ -75,7 +75,7 @@ function compterApres(h: string, video: string, gestes: GesteMesure[]) {
 // ─── la sélection du jour d'une maison (la même pour tous ; une lecture par thème, en même temps) ───
 type Selection = { jour: string; parTheme: Partial<Record<IdTheme, VideoDuFil[]>> };
 
-async function selectionDeLaMaison(supabase: Supabase, m: MaisonSalons, maintenant = Date.now()): Promise<Selection> {
+export async function selectionDeLaMaison(supabase: Supabase, m: MaisonSalons, maintenant = Date.now()): Promise<Selection> {
   const jour = jourParis(new Date(maintenant));
   const themes = THEMES_DECOUVRIR.filter((t) => !(m === "jeunes" && t.adultes));
   const parTheme: Selection["parTheme"] = {};

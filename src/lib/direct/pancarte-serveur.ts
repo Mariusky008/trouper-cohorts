@@ -26,7 +26,7 @@ const dossier = (m: MaisonSalons, video: string) => `decouvrir/pancartes/${m}/${
 const cleMemoire = (m: MaisonSalons, video: string) => `pancartes:${m}:${video}`;
 
 /** Toutes les fiches d'une vidéo (gardées 30 s sur ce serveur). */
-async function fichesDeLaVideo(supabase: Supabase, m: MaisonSalons, video: string): Promise<FichePancarte[]> {
+export async function fichesDeLaVideo(supabase: Supabase, m: MaisonSalons, video: string): Promise<FichePancarte[]> {
   return souvenu(cleMemoire(m, video), GARDEES_MS, async () => {
     const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossier(m, video), { limit: 200, sortBy: { column: "name", order: "asc" } });
     const noms = ((Array.isArray(data) ? data : []) as { name?: string }[]).map((f) => s(f.name)).filter((n) => /^[A-Za-z0-9_-]{4,16}\.json$/.test(n));
