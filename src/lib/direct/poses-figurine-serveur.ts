@@ -94,6 +94,27 @@ export async function etatPosesFigurine(supabase: Supabase, h: string): Promise<
 }
 
 /** Détourée au plus près (le bas de l'image, ce sont ses pieds : l'écran la pose sur le sol). */
+/**
+ * ✂️ Une pose déjà rangée (rognée au plus près) qui est coupée (retour iPhone du 12/12 : la tête et les jambes hors de
+ * l'image) : sa première ou sa dernière ligne est aussi large qu'un front ou qu'un pantalon tranché net, alors qu'un haut
+ * de crâne ou deux semelles sont bien plus étroits. Une image sans aucune transparence n'est pas une figurine détourée :
+ * on n'en juge pas. (À la fabrication, le moteur le dit avant de rogner : `coupee`.)
+ */
+export async function poseCoupee(png: Buffer): Promise<boolean> {
+  const r = await sharp(png).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true }).catch(() => null);
+  if (!r) return false;
+  const { width: W, height: H } = r.info;
+  if (!r.data.some((a) => a < 60)) return false;
+  const pleins = (y: number) => {
+    let n = 0;
+    for (let x = 0; x < W; x++) if (r.data[y * W + x] > 60) n++;
+    return n;
+  };
+  let large = 1;
+  for (let y = 0; y < H; y += 4) large = Math.max(large, pleins(y));
+  return pleins(0) > large * 0.45 || pleins(H - 1) > large * 0.6;
+}
+
 async function auPlusPres(png: Buffer): Promise<Buffer> {
   return sharp(png)
     .trim()
@@ -148,6 +169,8 @@ export async function fabriquerPoseFigurine(supabase: Supabase, h: string, voulu
       taille: "1024x1536",
     });
     if ("erreur" in r) return { erreur: r.erreur };
+    // (✂️ une pose coupée n'est pas gardée : elle compte comme un raté)
+    if (r.coupee) return { erreur: "La pose est sortie coupée (la tête ou les pieds hors de l’image)." };
     await d.ecrire(`${pose}.png`, await auPlusPres(r.png), "image/png");
     return { fait: pose };
   } finally {
@@ -210,11 +233,33 @@ export async function posesDeSceneAFaire(supabase: Supabase, h: string): Promise
   if (!cle() || process.env.CLIKME_POSES_SCENE === "0") return false;
   const { noms, chemin } = await nomsDesPoses(supabase, h).catch(() => ({ noms: [] as string[], chemin: "" }));
   if (!chemin) return false;
+  // (✂️ des poses faites avant le 12/12 : un passage de vérification, une fois, sans rien fabriquer)
+  if (!noms.includes(VERIFIEES) && POSES_SCENE.some((p) => noms.includes(`${p}.png`))) return true;
   const manquent = POSES_SCENE.filter((p) => !noms.includes(`${p}.png`));
   if (!manquent.length) return false;
   if (!noms.includes("rates.json")) return true;
   const rates = json(await depotDans(supabase, dossierDe(chemin)).lire("rates.json").catch(() => null));
   return manquent.some((p) => Number(rates[p] ?? 0) < ESSAIS_MAX && (p === "debout" || Number(rates.debout ?? 0) < ESSAIS_MAX || noms.includes("debout.png")));
+}
+
+/**
+ * ✂️ Les poses de scène déjà rangées, relues une fois : une pose coupée est mise de côté (`<pose>-coupee.png`) et n'est
+ * pas refaite d'elle-même (jamais une facture sans son accord) ; la scène reprend le fauteuil à sa place.
+ */
+const VERIFIEES = "verifiees.json";
+async function verifierLesPoses(d: ReturnType<typeof depotDans>, noms: string[], rates: Record<string, unknown>): Promise<void> {
+  const coupees: string[] = [];
+  for (const p of POSES_SCENE) {
+    if (!noms.includes(`${p}.png`)) continue;
+    const png = await d.lire(`${p}.png`).catch(() => null);
+    if (!png || !(await poseCoupee(png))) continue;
+    await d.ecrire(`${p}-coupee.png`, png, "image/png").catch(() => undefined);
+    await d.effacer(`${p}.png`).catch(() => undefined);
+    rates[p] = ESSAIS_MAX;
+    coupees.push(p);
+  }
+  if (coupees.length) await d.ecrire("rates.json", Buffer.from(JSON.stringify(rates)), "application/json").catch(() => undefined);
+  await d.ecrire(VERIFIEES, Buffer.from(JSON.stringify({ le: new Date().toISOString(), coupees })), "application/json").catch(() => undefined);
 }
 
 /** 🛠️ Un passage : la prochaine pose de scène qui manque (« debout » d'abord : les autres en viennent). */
@@ -223,6 +268,11 @@ export async function fabriquerPoseDeScene(supabase: Supabase, h: string, avant:
   const { noms, chemin } = await nomsDesPoses(supabase, h, true);
   const d = depotDans(supabase, dossierDe(chemin));
   const rates = noms.includes("rates.json") ? json(await d.lire("rates.json").catch(() => null)) : {};
+  if (!noms.includes(VERIFIEES) && POSES_SCENE.some((p) => noms.includes(`${p}.png`))) {
+    await verifierLesPoses(d, noms, rates);
+    nomsGardes.delete(h);
+    return { reste: await posesDeSceneAFaire(supabase, h) };
+  }
   const debout = noms.includes("debout.png");
   const pose = POSES_SCENE.find((p) => !noms.includes(`${p}.png`) && Number(rates[p] ?? 0) < ESSAIS_MAX && (p === "debout" || debout));
   if (!pose) return { reste: false };
