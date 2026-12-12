@@ -68,7 +68,12 @@ export const RUSHES_DE_L_HUMEUR: Record<string, readonly string[]> = {
   tristesse: ["cache", "dos"],
   colere: ["d34", "hurle"],
 };
-export const rushesDeLHumeur = (humeur: string): readonly string[] => RUSHES_DE_L_HUMEUR[humeur] ?? RUSHES_DE_L_HUMEUR.joie;
+/**
+ * 🧍 (12 décembre 2026, « parfois en 2D, parfois en 3D ») Sans les rushes verts de son humeur, la scène prend n'importe
+ * lequel de ses rushes verts debout plutôt que sa pose en image fixe : la figurine reste vivante partout.
+ */
+const RUSHES_DE_SECOURS = ["debout", "marche", "malin", "d34"] as const;
+export const rushesDeLHumeur = (humeur: string): readonly string[] => [...new Set([...(RUSHES_DE_L_HUMEUR[humeur] ?? RUSHES_DE_L_HUMEUR.joie), ...RUSHES_DE_SECOURS])];
 /**
  * 🎬 (lot P3, 11 décembre 2026, la maquette https://claude.ai/artifact/3iVBYpcZAJj7ubr9WPaecY) LES PASSAGES : un ami qui
  * entre fait une ACTION (sa figurine joue le rush `ami`, retourné en miroir s'il le faut pour qu'elle se tourne vers la

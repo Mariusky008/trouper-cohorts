@@ -216,7 +216,13 @@ const placeDe = (boite: BoiteFig): React.CSSProperties => {
  * qui a exactement le cadre de la scène). Un rush vert garde sa marge autour de la figurine (`FIG_DANS_LE_RUSH`) ; une
  * image (pose, tête d'un ami) se pose en 3:4, les pieds sur la place.
  */
-const placePhoto = (p: PlaceDecor, rush: boolean): React.CSSProperties => {
+/**
+ * 📏 (12 décembre 2026, retour iPhone : « les figurines sont toutes petites ») Les places des décors sont calées à la taille
+ * d'une personne ; une figurine à grosse tête s'y perd. Elle est agrandie d'autant, les pieds restent sur la place.
+ */
+const ECHELLE_PHOTO = 1.45;
+const placePhoto = (place: PlaceDecor, rush: boolean): React.CSSProperties => {
+  const p = { ...place, h: Math.min(0.62, place.h * ECHELLE_PHOTO) };
   if (!rush) return { left: `${p.x * 100}%`, top: `${(p.bas - p.h) * 100}%`, height: `${p.h * 100}%`, bottom: "auto" };
   const H = p.h / FIG_DANS_LE_RUSH.haut;
   // (une vidéo 9:16 dans un cadre 9:16 : même fraction en largeur qu'en hauteur)
@@ -418,6 +424,8 @@ export function ScenePlateau({
         <div className={`scp-cam ${cameraDe(humeur)}`} data-decor-photo={photo.cle}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="scp-decor-photo" src={saPhoto || imageDecorVide(photo.cle)} alt="" draggable={false} />
+          {/* (🎨 12 décembre 2026, « c'est tout rose » : la couleur de l'humeur, légère, sur le décor seulement, jamais sur la figurine) */}
+          <span className="scp-photo-lumiere" style={{ background: lumiereDe(humeur).grade, opacity: Math.min(0.12, lumiereDe(humeur).go * 0.35) }} aria-hidden="true" />
           {saPhoto ? null : sonRush ? (
             <FigurineDansLeDecor r={sonRush} boite={saBoite} className="scp-lui" style={placePhoto(placeDuDecor(photo.cle, 0), true)} />
           ) : (
@@ -425,7 +433,6 @@ export function ScenePlateau({
               <Fig className="scp-passage-fig" src={src} secours={base} />
             </div>
           )}
-          <span className="scp-photo-lumiere" style={{ background: lumiereDe(humeur).grade, opacity: lumiereDe(humeur).go }} aria-hidden="true" />
         </div>
       ) : vivante ? (
         // (🟩 P2 : le décor, sa figurine vivante détourée à sa place, puis le premier plan qui passe devant elle)
@@ -2199,8 +2206,10 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 .scd-scene.scp[data-photo]{aspect-ratio:9/16}
 .scp-studio>.scd-scene.scp[data-photo]{width:min(100%,38vh);margin:0 auto}
 .scp-decor-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;user-select:none}
-.scp-photo-lumiere{position:absolute;inset:0;mix-blend-mode:color;pointer-events:none}
+.scp-photo-lumiere{position:absolute;inset:0;mix-blend-mode:soft-light;pointer-events:none}
 .scp-photo-fig{aspect-ratio:3/4;transform:translateX(-50%)}
+.scd-scene[data-photo] .scp-vivante:not(.scp-photo-fig)::before{content:"";position:absolute;left:32%;right:32%;top:91%;height:4%;border-radius:50%;background:rgba(0,0,0,.42);filter:blur(5px)}
+.scd-scene[data-photo] .scp-vivante canvas{filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
 .scp-photo-fig::before,.scd-ami.photo::before{content:"";position:absolute;left:18%;right:18%;bottom:-2%;height:7%;border-radius:50%;background:rgba(0,0,0,.38);filter:blur(4px)}
 .scd-ami.photo{bottom:auto}
 .scp-calque>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
