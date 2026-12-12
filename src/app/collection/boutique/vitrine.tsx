@@ -10,13 +10,27 @@
  * (`?pack=…&session=…`), le paiement est vérifié auprès de Stripe et l'achat noté.
  */
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { PACKS_EN_VITRINE, PHRASES_BOUTIQUE as P, PRIX_PACK, PRIX_SUR_MESURE, SUR_MESURE, VOEU_MAX, IDEE_MAX, dropDeLaSemaine, packDe, prixEnEuros, type Pack } from "@/lib/direct/boutique";
 
 type Etat = { vente: boolean; achetes: string[]; sansFigurine?: boolean };
 const fondDe = (p: Pack) => `radial-gradient(circle at 50% 72%, ${p.couleurs[0]}, ${p.couleurs[1]} 75%)`;
 const FOND_OR = "radial-gradient(circle at 50% 70%, #ffdf7a, #ffb02e 45%, #a35a00)";
+
+/**
+ * 🪟 (12/12, marius : « un système de pop-up plutôt que des pages extérieures ») la boutique s'ouvre PAR-DESSUS l'appli
+ * (`popup.tsx`) ; l'adresse garde `?boutique=<pack | sur-mesure | vide>` pour qu'un rafraîchissement (ou le retour de
+ * Stripe) la rouvre au même endroit.
+ */
+export function poserAdresse(boutique: string) {
+  try {
+    const u = new URL(window.location.href);
+    for (const k of ["session", "pack", "sur-mesure"]) u.searchParams.delete(k);
+    u.searchParams.set("boutique", boutique);
+    window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
+  } catch {}
+}
+const enHaut = () => document.querySelector("[data-boutique-popup]")?.scrollTo({ top: 0 });
 
 async function appel(corps?: object): Promise<Record<string, unknown>> {
   try {
@@ -27,7 +41,7 @@ async function appel(corps?: object): Promise<Record<string, unknown>> {
   }
 }
 
-export function Vitrine({ pack: packDuRetour = "", session = "", surMesure: surMesureDuRetour = false }: { pack?: string; session?: string; surMesure?: boolean }) {
+export function Vitrine({ pack: packDuRetour = "", session = "", surMesure: surMesureDuRetour = false, onFermer }: { pack?: string; session?: string; surMesure?: boolean; onFermer: () => void }) {
   const [etat, setEtat] = useState<Etat>({ vente: false, achetes: [] });
   const [fiche, setFiche] = useState<Pack | null>(() => packDe(packDuRetour));
   const [surMesure, setSurMesure] = useState(surMesureDuRetour);
@@ -44,7 +58,7 @@ export function Vitrine({ pack: packDuRetour = "", session = "", surMesure: surM
           setEtat((e) => ({ ...e, achetes: Array.isArray(r.achetes) ? (r.achetes as string[]) : [...e.achetes, pack.cle] }));
           setMessage({ texte: P.merci(pack), bon: true });
         } else setMessage({ texte: r.pasPaye ? P.pasPaye : String(r.error ?? P.pasPaye) });
-        window.history.replaceState(null, "", `/collection/boutique?pack=${pack.cle}`);
+        poserAdresse(pack.cle);
       });
     }
   }, [packDuRetour, session, surMesureDuRetour]);
@@ -64,18 +78,18 @@ export function Vitrine({ pack: packDuRetour = "", session = "", surMesure: surM
   const ouvrir = (p: Pack) => {
     setMessage(null);
     setFiche(p);
-    window.scrollTo({ top: 0 });
+    enHaut();
   };
   const aToi = (p: Pack) => etat.achetes.includes(p.cle);
 
-  if (surMesure) return <SurMesure vente={etat.vente} session={surMesureDuRetour ? session : ""} onRetour={() => { setSurMesure(false); window.history.replaceState(null, "", "/collection/boutique"); }} />;
+  if (surMesure) return <SurMesure vente={etat.vente} session={surMesureDuRetour ? session : ""} onRetour={() => { setSurMesure(false); poserAdresse(""); }} />;
 
   if (fiche) {
     const deja = aToi(fiche);
     return (
       <main className="bq" data-fiche={fiche.cle}>
         <header className="bq-haut">
-          <button type="button" className="bq-retour" onClick={() => { setFiche(null); setMessage(null); window.history.replaceState(null, "", "/collection/boutique"); }}>‹</button>
+          <button type="button" className="bq-retour" onClick={() => { setFiche(null); setMessage(null); poserAdresse(""); }}>‹</button>
           <h1>{P.ficheTitre(fiche)}</h1>
           <span className="bq-pill">{deja ? P.aToi : `${prixEnEuros(PRIX_PACK)} · à vie`}</span>
         </header>
@@ -115,7 +129,7 @@ export function Vitrine({ pack: packDuRetour = "", session = "", surMesure: surM
   return (
     <main className="bq" data-vitrine>
       <header className="bq-haut">
-        <Link href="/collection#maison" className="bq-retour" aria-label="Retour">‹</Link>
+        <button type="button" className="bq-retour" aria-label="Fermer la boutique" onClick={onFermer} data-boutique-fermer>✕</button>
         <h1>{P.titre}</h1>
         <span className="bq-pill rose">{P.drop}</span>
       </header>
@@ -286,7 +300,7 @@ function SurMesure({ onRetour, vente, session }: { onRetour: () => void; vente: 
         const r = await appel({ action: "verifier-sur-mesure", session });
         if (fini) return;
         setMessage(r.ok ? { texte: P.surMesureMerci, bon: true } : { texte: r.pasPaye ? P.pasPaye : String(r.error ?? P.pasPaye) });
-        window.history.replaceState(null, "", "/collection/boutique?sur-mesure=1");
+        poserAdresse("sur-mesure");
       }
       await lire();
     };

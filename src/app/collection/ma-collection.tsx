@@ -33,6 +33,7 @@
  * serveur « il est là » toutes les minutes (« Là maintenant » chez ses proches, s'il le veut) et apprend ses messages non
  * lus (la pastille de « Proches »).
  */
+import { BoutiqueEnPopup, BoutonBoutiqueRond } from "./boutique/popup";
 import { useRetourFerme } from "./retour";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -477,6 +478,8 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             {/* 🛎️ ACTIVITÉ (lot A4) : la cloche, pas un cinquième onglet — elle ouvre une ligne par discussion */}
             {/* 🪟 (30 novembre 2026, le propriétaire : « je préférerais, comme pour les messages, une fenêtre ») elle s'ouvre
                 par-dessus l'appli, sans changer de page ; l'ouvrir, c'est avoir vu (elle s'éteint) */}
+            {/* 🛍️ (12/12) la boutique en un toucher, en pop-up — seulement quand la vente est ouverte */}
+            {compte && univers && prete && <BoutonBoutiqueRond className="mc-cloche" />}
             {compte && univers && (
               <button type="button" className="mc-cloche" data-cloche aria-label={PHRASES_ACTIVITE.cloche(cloche)} aria-haspopup="dialog" onClick={() => setActivite(true)}>
                 <span aria-hidden="true">🛎️</span>
@@ -639,6 +642,9 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
 
         {/* 📲 « Comment la mettre sur ton écran d'accueil » (ouverte par « Installer ») */}
         <FeuilleInstaller />
+
+        {/* 🛍️🪟 (12/12) la boutique, par-dessus l'appli (raccourcis : ouvrirLaBoutique ; retour de Stripe : ?boutique=…) */}
+        <BoutiqueEnPopup />
 
         {/* ☀️ LE RITUEL DU JOUR (lot R) : « Comment tu te sens aujourd'hui ? », à la première ouverture du jour — jamais
             par-dessus la bienvenue ou une autre feuille */}

@@ -75,8 +75,8 @@ export async function sessionDePaiement(h: string, pack: Pack, site: string): Pr
           },
         },
       ],
-      success_url: `${site}/collection/boutique?pack=${encodeURIComponent(pack.cle)}&session={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${site}/collection/boutique?pack=${encodeURIComponent(pack.cle)}`,
+      success_url: `${site}/collection?boutique=${encodeURIComponent(pack.cle)}&session={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${site}/collection?boutique=${encodeURIComponent(pack.cle)}`,
       metadata: { habitant: h, pack: pack.cle, quoi: "boutique-pack" },
     });
     return session.url ? { url: session.url } : { erreur: "Stripe n’a pas rendu de page de paiement." };
@@ -138,8 +138,8 @@ export async function sessionSurMesure(h: string, voeu: string, site: string): P
           },
         },
       ],
-      success_url: `${site}/collection/boutique?sur-mesure=1&session={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${site}/collection/boutique?sur-mesure=1`,
+      success_url: `${site}/collection?boutique=sur-mesure&session={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${site}/collection?boutique=sur-mesure`,
       metadata: { habitant: h, quoi: "sur-mesure", sm: id, voeu: v },
     });
     return session.url ? { url: session.url } : { erreur: "Stripe n’a pas rendu de page de paiement." };

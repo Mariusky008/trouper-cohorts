@@ -35,6 +35,8 @@ import { RangeSansDemander } from "./etagere";
 import { MonTelephone } from "./mon-telephone";
 import { CeQueTaFigurineSait } from "./connaitre";
 import { MaFigurineDuMois } from "./figurine-du-mois";
+import { ouvrirLaBoutique } from "./boutique/popup";
+import { useVenteOuverte } from "./boutique/vente-ouverte";
 import { FeuilleDeconnexion, FeuilleSuppression, PHRASES_COMPTE, STYLES_MON_COMPTE } from "./mon-compte";
 
 /** Les mots de la page. */
@@ -46,7 +48,10 @@ export const PHRASES_MOI = {
   refaireDit: "Un nouveau selfie, dans l’atelier",
   sauver: "Sauvegarder ma figurine",
   sauverDit: "Ton adresse, pour la retrouver sur un autre téléphone",
+  sauveeDit: (a: string) => `Avec ${a} · touche pour voir comment la retrouver`,
   sauvee: "✓ Sauvegardée",
+  boutique: "La boutique de ta figurine",
+  boutiqueDit: "De nouvelles expressions, à toi pour toujours",
   aFaire: "À faire",
   passions: "Mes passions",
   passionsDit: "Elles choisissent ce que tu vois dans Découvrir",
@@ -112,6 +117,7 @@ export function PageMoi({
   allerA: (o: string) => void;
 }) {
   const prete = etat?.etape === "prete";
+  const vente = useVenteOuverte();
   const [double, setDouble] = useState(false);
   const [vue, setVue] = useState<"page" | "passions">("page");
   // ❤️ ses passions (leurs noms, tels que le serveur les donne)
@@ -191,11 +197,12 @@ export function PageMoi({
             <Ligne
               ico="🔒"
               titre={PHRASES_MOI.sauver}
-              dit={PHRASES_MOI.sauverDit}
-              onClick={etat.protegee ? undefined : onProteger}
+              dit={etat.protegee ? PHRASES_MOI.sauveeDit(etat.protegee) : PHRASES_MOI.sauverDit}
+              onClick={onProteger}
               droite={<span className={`pm-etat ${etat.protegee ? "ok" : "a-faire"}`}>{etat.protegee ? PHRASES_MOI.sauvee : PHRASES_MOI.aFaire}</span>}
               data="sauver"
             />
+            {vente && <Ligne ico="🛍️" titre={PHRASES_MOI.boutique} dit={PHRASES_MOI.boutiqueDit} onClick={() => ouvrirLaBoutique()} data="boutique" />}
           </div>
           {/* (hors de l'univers, sans l'écran « Ma figurine » : sa figurine du mois, et la refaire, comme avant) */}
           {!univers && <MaFigurineDuMois />}

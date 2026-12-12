@@ -189,8 +189,19 @@ export function ProtegerFigurine({ mode, protegee, onFait }: { mode: "proteger" 
   if (fait)
     return (
       <section className="cn-proteger fait" aria-label="Ta figurine est protégée">
-        <b>🔐 Ta figurine est protégée</b>
-        <small>Sur un autre téléphone, « Retrouver ma figurine » avec {fait} : elle sera là, avec tout ce qu’elle sait de toi.</small>
+        <b>🔐 Ta figurine est sauvegardée</b>
+        <small>
+          Ton adresse : <strong data-adresse-protegee>{fait}</strong>
+        </small>
+        {/* (12/12, marius : « je n'ai pas l'adresse à laquelle me rendre si je perds mon portable ») le chemin, pas à pas */}
+        <ol className="cn-etapes" data-retrouver-etapes>
+          <li>
+            Sur ton nouveau téléphone, va sur <strong>clikme.fr/collection</strong>
+          </li>
+          <li>Touche « J’ai déjà une figurine »</li>
+          <li>Tape ton adresse e-mail ({fait}), puis le code à six chiffres qu’on t’y envoie</li>
+        </ol>
+        <small>Elle sera là, avec tout ce qu’elle sait de toi.</small>
       </section>
     );
   if (!ouvert)
@@ -238,6 +249,8 @@ export function ProtegerFigurine({ mode, protegee, onFait }: { mode: "proteger" 
 }
 
 export const STYLES_CONNAITRE = `
+.cn-etapes{margin:8px 0 6px;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.35}
+.cn-etapes strong,.cn-proteger.fait strong{color:#FFC04D}
 .cn-ligne{display:flex;gap:8px;min-width:0}
 .cn-ligne input{flex:1;min-width:0;padding:12px 14px;border-radius:14px;border:1.5px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:#FFF4E6;font:inherit;font-size:16px}
 .cn-ligne .mp-bouton{flex:none}
