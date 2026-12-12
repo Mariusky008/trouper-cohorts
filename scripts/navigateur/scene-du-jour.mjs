@@ -346,7 +346,7 @@ if (!SOIR) {
   ok((await feuilleEntrer.count()) === 0, "les gestes ne sont pas sous la scène : dans la feuille 🎭");
   await carte.locator("[data-entrer-feuille]").click();
   await feuilleEntrer.waitFor({ timeout: 5000 }).catch(() => null);
-  ok((await feuilleEntrer.locator(".scd-gestes button").count()) === 8 && (await feuilleEntrer.locator("[data-passage-action]").count()) === 4, "🎭 ouvre la feuille : les quatre actions et les huit gestes");
+  ok((await feuilleEntrer.locator(".scd-gestes button").count()) === 8 && (await feuilleEntrer.locator("[data-entrer-rushes]").count()) === 1, "🎭 ouvre la feuille : la grille de ses rushes (FR3) et les huit gestes");
   ok((await feuilleEntrer.locator("[data-entrer-video]").getAttribute("href")) === `/collection/creer-video?scene=${ZOE.cle}`, "« 🎥 Ou entre en vidéo (15 s) » ouvre ＋ Créer pour sa scène (lot SC5b)");
   await feuilleEntrer.locator('.scd-gestes button:has-text("Câlin")').click();
   await p.locator(".scd-feuille-entrer.ouverte").waitFor({ state: "detached", timeout: 10000 }).catch(() => null);

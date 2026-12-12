@@ -96,7 +96,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, id: r.id, url: adresseDuLien(new URL(request.url).origin, r.id) }, { headers: sansCache });
   }
   if (p?.action === "entrer") {
-    const r = await entrerDansLaScene(supabase, moi, p.cle, p.geste, p.rush, { passage: p.passage, dit: p.dit, voix: p.voix });
+    const r = await entrerDansLaScene(supabase, moi, p.cle, p.geste, p.rush, { passage: p.passage, dit: p.dit, voix: p.voix, pancarte: p.pancarte });
     if (!r.scene) return NextResponse.json({ error: r.error ?? "Ce n’est pas parti." }, { status: r.statut ?? 400, headers: sansCache });
     const prevenir = r.prevenir;
     if (prevenir) after(() => prevenir().catch(() => null));

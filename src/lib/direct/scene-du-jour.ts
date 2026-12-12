@@ -85,7 +85,21 @@ export const ACTIONS_PASSAGE = [
   { cle: "malin", e: "😏", nom: "Faire le malin", ami: "malin", miroir: false, repond: "rit", toi: "tu ris", reaction: "fou rire", geste: "check" },
   { cle: "hurle", e: "😱", nom: "Hurler", ami: "hurle", miroir: false, repond: "cache", toi: "tu te caches", reaction: "se cache", geste: "surprise" },
   { cle: "parle", e: "💬", nom: "Lui parler", ami: "g34", miroir: false, repond: "debout", toi: "tu réponds", reaction: "répond", geste: "coucou" },
+  // 🎭 (FR3, 12 décembre 2026, l'idée du propriétaire : « avoir les poses dont on dispose et pouvoir rajouter un texte, une
+  // voix, une pancarte ») chacun de ses autres rushes verts devient une façon d'entrer ; la figurine de la scène répond
+  // avec le rush qui va. Les quatre du dessus restent seuls dans les vidéos ＋ Créer (`ACTIONS_PASSAGE_VIDEO`).
+  { cle: "rit", e: "😂", nom: "Rire", ami: "rit", miroir: false, repond: "rit", toi: "tu ris", reaction: "fou rire", geste: "check" },
+  { cle: "larmes", e: "🤣", nom: "Pleurer de rire", ami: "larmes", miroir: false, repond: "rit", toi: "tu ris", reaction: "fou rire", geste: "check" },
+  { cle: "choc", e: "😲", nom: "Le choc", ami: "choc", miroir: false, repond: "rit", toi: "tu ris", reaction: "fou rire", geste: "surprise" },
+  { cle: "cache", e: "🙈", nom: "Se cacher", ami: "cache", miroir: false, repond: "rit", toi: "tu ris", reaction: "fou rire", geste: "surprise" },
+  { cle: "arrive", e: "🚶", nom: "Arriver", ami: "marche", miroir: false, repond: "debout", toi: "tu réponds", reaction: "répond", geste: "coucou" },
+  { cle: "discute", e: "🗣️", nom: "Discuter", ami: "debout", miroir: false, repond: "debout", toi: "tu réponds", reaction: "répond", geste: "coucou" },
+  { cle: "dos", e: "🙄", nom: "Partir de dos", ami: "dos", miroir: false, repond: "choc", toi: "choqué", reaction: "le choc", geste: "surprise" },
 ] as const;
+/** 🎬 (P5) Dans les vidéos ＋ Créer : les quatre actions d'origine. */
+export const ACTIONS_PASSAGE_VIDEO = ACTIONS_PASSAGE.slice(0, 4);
+/** 🎭 (FR3) Les rushes verts dont on entre dans une scène (pour les lire tous à l'ouverture de l'onglet). */
+export const RUSHES_POUR_ENTRER = [...new Set(ACTIONS_PASSAGE.map((a) => a.ami))];
 export type ClePassage = (typeof ACTIONS_PASSAGE)[number]["cle"];
 export const passageValide = (x: unknown): ClePassage | null => (ACTIONS_PASSAGE.some((a) => a.cle === x) ? (x as ClePassage) : null);
 export const passageDe = (cle: string | undefined | null) => ACTIONS_PASSAGE.find((a) => a.cle === cle) ?? null;
@@ -346,6 +360,8 @@ export type EntreeVue = {
   dit?: string;
   voix?: VoixScene;
   passageRush?: RushScene;
+  /** 🪧 (FR3) ce que dit sa figurine est écrit sur une pancarte, pas dans une bulle */
+  pancarte?: true;
   /** ↩ (P3) la réponse de celui dont c'est la scène */
   reponse?: string;
 };
@@ -453,6 +469,17 @@ export const PHRASES_SCENE = {
   barreClip: "🎬 21 h",
   barreClipAide: "Ce soir à 21 h, le clip de la journée",
   feuilleEntrer: (prenom: string) => `Entrer chez ${prenom}`,
+  // 🎭 (FR3) entrer avec un de ses rushes
+  rushesChoisis: "Choisis un de tes rushes",
+  rushesAjoute: "Ajoute si tu veux",
+  rushesBulle: "💬 Une bulle",
+  rushesVoix: "🎙 Ta voix",
+  rushesPancarte: "🪧 Pancarte",
+  rushesBulleAide: "Ce que dit ta figurine…",
+  rushesPancarteAide: "Ce qui est écrit sur ta pancarte…",
+  rushesEntrer: "Entrer",
+  rushesCadenas: "Les rushes sous cadenas se débloquent dans la boutique",
+  rushesAucun: "Tes rushes se préparent : en attendant, entre d’un geste.",
   menuScene: "Ma scène : la modifier, changer d’humeur",
   voirMots: (n: number) => `Voir les ${n} mots`,
   // 🎬 (P3) les passages

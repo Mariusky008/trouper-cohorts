@@ -41,6 +41,7 @@ import {
   ENTREES_RUSH,
   rushesDeLHumeur,
   ACTIONS_PASSAGE,
+  ACTIONS_PASSAGE_VIDEO,
   PASSAGES_A_L_OUVERTURE,
   passageDe,
   type ClePassage,
@@ -311,7 +312,7 @@ function PassagesDansLaScene({ en, boite, avecLui, photo }: { en: NonNullable<Re
         )}
       </div>
       {en.e.dit && en.phase !== "reponse" && !dehors && (
-        <p className={`scp-bulle-passage ${cote}${en.phase === "entre" ? "" : " vue"}`} data-passage-dit>
+        <p className={`scp-bulle-passage ${cote}${en.e.pancarte ? " pancarte" : ""}${en.phase === "entre" ? "" : " vue"}`} data-passage-dit>
           {en.e.dit}
           {en.e.voix && <small>{en.son ? "🔊 sa voix" : "🎙️ touche sa tête pour l’entendre"}</small>}
         </p>
@@ -1020,6 +1021,67 @@ function FaceAFace({ v }: { v: SceneVue }) {
   );
 }
 
+/**
+ * 🎭 (FR3, maquette validée le 12 décembre 2026) ENTRER AVEC SES RUSHES : la grille de ses vrais rushes verts, en boucle
+ * (ceux qu'il n'a pas encore sous cadenas : un toucher ouvre la boutique) ; puis, s'il veut, 💬 une bulle, 🎙 sa voix ou
+ * 🪧 une pancarte. La figurine de la scène répond toute seule avec le rush qui va (`ACTIONS_PASSAGE[].repond`).
+ */
+function EntrerAvecMesRushes({ prenom, envoi, ouverte, rushes, onEntrer }: { prenom: string; envoi: boolean; /** la grille ne joue que feuille ouverte */ ouverte: boolean; rushes: Record<string, RushScene>; onEntrer: (x: { passage: ClePassage; dit: string; voix: { nom: string; duree: number } | null; pancarte: boolean }) => void }) {
+  const [action, setAction] = useState<ClePassage | null>(null);
+  const [ajout, setAjout] = useState<"bulle" | "voix" | "pancarte" | null>(null);
+  const [dit, setDit] = useState("");
+  const [voix, setVoix] = useState<{ vue: VoixScene; nom: { nom: string; duree: number } } | null>(null);
+  const miens = ACTIONS_PASSAGE.filter((a) => rushes[a.ami]);
+  const fermes = ACTIONS_PASSAGE.filter((a) => !rushes[a.ami]);
+  return (
+    <div className="scd-mes-rushes" data-entrer-rushes>
+      <b className="scd-mes-rushes-titre">{PHRASES_SCENE.feuilleEntrer(prenom)}</b>
+      {miens.length ? <small>{PHRASES_SCENE.rushesChoisis}</small> : <small>{PHRASES_SCENE.rushesAucun}</small>}
+      <div className="scd-mes-rushes-grille" role="radiogroup" aria-label={PHRASES_SCENE.rushesChoisis}>
+        {miens.map((a) => (
+          <button key={a.cle} type="button" role="radio" aria-checked={action === a.cle} className={action === a.cle ? "pris" : ""} onClick={() => setAction(a.cle)} data-passage-action={a.cle}>
+            {ouverte ? <RushEnBoucle r={rushes[a.ami]} fond="#2a1626" className="scd-mes-rushes-video" /> : <span className="scd-mes-rushes-video" aria-hidden="true" />}
+            <span>{a.nom}</span>
+          </button>
+        ))}
+        {miens.length > 0 &&
+          fermes.map((a) => (
+            <button key={a.cle} type="button" className="ferme" onClick={() => ouvrirLaBoutique()} aria-label={`${a.nom} : ${PHRASES_SCENE.rushesCadenas}`} data-passage-ferme={a.cle}>
+              <i aria-hidden="true">🔒</i>
+              <span>{a.nom}</span>
+            </button>
+          ))}
+      </div>
+      {action && (
+        <>
+          <small>{PHRASES_SCENE.rushesAjoute}</small>
+          <div className="scd-mes-rushes-ajouts">
+            {(["bulle", "voix", "pancarte"] as const).map((k) => (
+              <button key={k} type="button" className={ajout === k ? "pris" : ""} aria-pressed={ajout === k} onClick={() => setAjout((x) => (x === k ? null : k))} data-ajout={k}>
+                {k === "bulle" ? PHRASES_SCENE.rushesBulle : k === "voix" ? PHRASES_SCENE.rushesVoix : PHRASES_SCENE.rushesPancarte}
+              </button>
+            ))}
+          </div>
+          {(ajout === "bulle" || ajout === "pancarte") && (
+            <input className="scd-mes-rushes-champ" value={dit} maxLength={MOT_SCENE_MAX} onChange={(e) => setDit(e.target.value)} placeholder={ajout === "pancarte" ? PHRASES_SCENE.rushesPancarteAide : PHRASES_SCENE.rushesBulleAide} aria-label={ajout === "pancarte" ? PHRASES_SCENE.rushesPancarteAide : PHRASES_SCENE.rushesBulleAide} data-passage-dit-champ />
+          )}
+          {ajout === "voix" && <TaVoix voix={voix?.vue ?? null} onVoix={(vue, nom) => setVoix(vue && nom ? { vue, nom } : null)} />}
+          <button
+            type="button"
+            className="scd-principal"
+            disabled={envoi}
+            onClick={() => onEntrer({ passage: action, dit: ajout === "bulle" || ajout === "pancarte" ? dit.trim() : "", voix: ajout === "voix" ? (voix?.nom ?? null) : null, pancarte: ajout === "pancarte" && Boolean(dit.trim()) })}
+            data-passage-entrer
+          >
+            {PHRASES_SCENE.rushesEntrer}
+          </button>
+        </>
+      )}
+      {miens.length > 0 && fermes.length > 0 && <small className="scd-mes-rushes-cadenas">{PHRASES_SCENE.rushesCadenas}</small>}
+    </div>
+  );
+}
+
 /** 🎬 (P3) Entrer en vrai : ce que fait sa figurine (quatre actions), ce qu'elle dit, et sa vraie voix s'il veut. */
 function EntrerEnVrai({ prenom, envoi, onEntrer, titre, bouton, children }: { prenom: string; envoi: boolean; onEntrer: (x: { passage: ClePassage; dit: string; voix: { nom: string; duree: number } | null }) => void; /** (P5) dans une vidéo */ titre?: string; bouton?: string; children?: React.ReactNode }) {
   const [action, setAction] = useState<ClePassage | null>(null);
@@ -1030,7 +1092,7 @@ function EntrerEnVrai({ prenom, envoi, onEntrer, titre, bouton, children }: { pr
       <b>{titre ?? PHRASES_SCENE.passageTitre(prenom)}</b>
       {children}
       <div className="scd-passage-actions" role="radiogroup">
-        {ACTIONS_PASSAGE.map((a) => (
+        {ACTIONS_PASSAGE_VIDEO.map((a) => (
           <button key={a.cle} type="button" role="radio" aria-checked={action === a.cle} className={action === a.cle ? "pris" : ""} onClick={() => setAction(a.cle)} data-passage-action={a.cle}>
             <i aria-hidden="true">{a.e}</i>
             <span>
@@ -1119,7 +1181,7 @@ function PublicDesPassages({ v, onRevoir, onChange, epure = false }: { v: SceneV
   );
 }
 
-function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis = false, rushes, entreesRush }: { v: SceneVue; soir: boolean; onChange: (v: SceneVue) => void; onModifier?: (etape: "humeur" | "scene") => void; envoyee?: boolean; sansAmis?: boolean; /** 🎬 (FJ1) ses rushes de réaction tournés */ rushes?: CleReactionRush[]; /** 🎬 (FJ3) ses rushes pour entrer, tournés */ entreesRush?: CleEntreeRush[] }) {
+function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis = false, rushes, entreesRush, mesRushes }: { v: SceneVue; soir: boolean; onChange: (v: SceneVue) => void; onModifier?: (etape: "humeur" | "scene") => void; envoyee?: boolean; sansAmis?: boolean; /** 🎬 (FJ1) ses rushes de réaction tournés */ rushes?: CleReactionRush[]; /** 🎬 (FJ3) ses rushes pour entrer, tournés */ entreesRush?: CleEntreeRush[]; /** 🎭 (FR3) ses rushes verts, par clé, pour la grille de « 🎭 Entrer » */ mesRushes?: Record<string, RushScene> }) {
   const [tour, setTour] = useState(0);
   const [changer, setChanger] = useState(false);
   const [envoi, setEnvoi] = useState(false);
@@ -1133,11 +1195,11 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
   const fermerFeuille = useCallback(() => setFeuille(false), []);
   const dedans = v.entrees.some((e) => e.moi);
   const prenoms = v.entrees.map((e) => e.de.prenom);
-  async function entrer(g: CleGesteScene | null, rush?: CleEntreeRush, passage?: { passage: ClePassage; dit: string; voix: { nom: string; duree: number } | null }) {
+  async function entrer(g: CleGesteScene | null, rush?: CleEntreeRush, passage?: { passage: ClePassage; dit: string; voix: { nom: string; duree: number } | null; pancarte?: boolean }) {
     if (envoi) return;
     setEnvoi(true);
     setErreur("");
-    const j = await poster<{ scene?: SceneVue }>({ action: "entrer", cle: v.de.cle, ...(g ? { geste: g } : {}), ...(rush ? { rush } : {}), ...(passage ? { passage: passage.passage, dit: passage.dit, ...(passage.voix ? { voix: passage.voix } : {}) } : {}) });
+    const j = await poster<{ scene?: SceneVue }>({ action: "entrer", cle: v.de.cle, ...(g ? { geste: g } : {}), ...(rush ? { rush } : {}), ...(passage ? { passage: passage.passage, dit: passage.dit, ...(passage.voix ? { voix: passage.voix } : {}), ...(passage.pancarte ? { pancarte: true } : {}) } : {}) });
     setEnvoi(false);
     if (!j.scene) return setErreur(j.error || "Ce n’est pas parti. Réessaie.");
     setChanger(false);
@@ -1262,7 +1324,7 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
         <MotsDeLaScene v={v} onChange={onChange} epure ecrire={ecrire} />
         {peutEntrer && (
           <Feuille ouverte={feuille} onFermer={fermerFeuille} titre={PHRASES_SCENE.feuilleEntrer(v.de.prenom)} className="scd-feuille scd-feuille-entrer">
-            <EntrerEnVrai prenom={v.de.prenom} envoi={envoi} onEntrer={(x) => void entrer(null, undefined, x)} />
+            <EntrerAvecMesRushes prenom={v.de.prenom} envoi={envoi} ouverte={feuille} rushes={mesRushes ?? {}} onEntrer={(x) => void entrer(null, undefined, x)} />
             {gestes}
             <ReactionsVivantes v={v} rushes={rushes ?? []} onChange={onChange} seul="bouton" />
             {erreur && <p className="scd-erreur">{erreur}</p>}
@@ -2228,7 +2290,7 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
   // puis la sienne, puis celles où il est déjà, puis les vidéos)
   const pasEncore = etat.amis.filter((v) => !v.entrees.some((e) => e.moi));
   const deja = etat.amis.filter((v) => v.entrees.some((e) => e.moi));
-  const carteAmi = (v: SceneVue) => <CarteScene key={v.de.cle} v={v} soir={etat.soir} onChange={remplacer} rushes={etat.mesRushes} entreesRush={etat.mesEntrees} />;
+  const carteAmi = (v: SceneVue) => <CarteScene key={v.de.cle} v={v} soir={etat.soir} onChange={remplacer} rushes={etat.mesRushes} entreesRush={etat.mesEntrees} mesRushes={etat.mesVivants} />;
   return (
     <div className="scd scd-fil">
       <Ronds etat={etat} creer={creer} onMaScene={() => {
@@ -2257,7 +2319,7 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
         />
       ) : null}
       {pasEncore.map(carteAmi)}
-      {!(!etat.soir && (faire || !mienne)) && mienne && <CarteScene v={mienne} soir={etat.soir} onChange={remplacer} onModifier={(e) => setFaire({ depart: null, etape: e })} envoyee={juste} sansAmis={!(etat.connus ?? []).length} rushes={etat.mesRushes} entreesRush={etat.mesEntrees} />}
+      {!(!etat.soir && (faire || !mienne)) && mienne && <CarteScene v={mienne} soir={etat.soir} onChange={remplacer} onModifier={(e) => setFaire({ depart: null, etape: e })} envoyee={juste} sansAmis={!(etat.connus ?? []).length} rushes={etat.mesRushes} entreesRush={etat.mesEntrees} mesRushes={etat.mesVivants} />}
       {/* 🕵️ (lot FJ4) l'affaire du jour de sa bande de potes */}
       <QuiAFaitCa visible={visible} />
       {/* 📤 (lot FJ5) sa figurine en « GIF », à envoyer */}
@@ -2288,6 +2350,22 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 .scd-barre-entrer:focus-visible,.scd-barre-rond:focus-visible,.scd-menu-bouton:focus-visible{outline:2px solid #FFF4E6;outline-offset:2px}
 .scd-feuille-entrer .tf-feuille-corps{display:flex;flex-direction:column;gap:12px}
 .scd-feuille-entrer .scd-en-vrai{margin:0}
+.scd-mes-rushes{display:flex;flex-direction:column;gap:9px}
+.scd-mes-rushes-titre{font-size:17px;padding-right:40px}
+.scd-mes-rushes small{color:#D9C3CB;font-size:13px}
+.scd-mes-rushes-grille{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.scd-mes-rushes-grille button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:118px;padding:0;overflow:hidden;border:3px solid transparent;border-radius:14px;background:#2a1626;color:#FFF4E6;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.scd-mes-rushes-grille button.pris{border-color:#FF2E9A}
+.scd-mes-rushes-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.scd-mes-rushes-grille button>span:last-child{position:relative;width:100%;padding:12px 2px 5px;background:linear-gradient(transparent,rgba(0,0,0,.78))}
+.scd-mes-rushes-grille button.ferme{justify-content:center;gap:4px;background:rgba(255,255,255,.05);color:#D9C3CB}
+.scd-mes-rushes-grille button.ferme>span:last-child{padding:0;background:none}
+.scd-mes-rushes-grille button.ferme i{font-style:normal;font-size:20px}
+.scd-mes-rushes-ajouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.scd-mes-rushes-ajouts button{min-height:46px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:#FFF4E6;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+.scd-mes-rushes-ajouts button.pris{background:rgba(255,46,154,.35)}
+.scd-mes-rushes-champ{min-height:46px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#1a0c17;color:#fff;font:inherit;font-size:16px}
+.scd-mes-rushes-cadenas{text-align:center}
 .scd-lui-parler{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:999px;background:rgba(255,255,255,.1);color:#FFF4E6;font:inherit;font-size:15px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .scd-lui-parler:focus-visible{outline:2px solid #FFF4E6;outline-offset:2px}
 .scp-passage{position:absolute;inset:0;pointer-events:none;animation:scp-arrive-d .5s cubic-bezier(.2,.9,.2,1) both}
@@ -2302,6 +2380,8 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 .scp-bulle-passage.gauche{left:4%;transform-origin:20% 100%}
 .scp-bulle-passage.moi{top:12%;background:#FFF4E6}
 .scp-bulle-passage.vue{opacity:1;transform:none}
+.scp-bulle-passage.pancarte{top:auto;bottom:46%;padding:10px 12px;border-radius:4px;background:#FFF8E7;border:3px solid #6b4a2b;font-family:"Comic Sans MS","Chalkboard SE",cursive;font-size:15px;text-align:center}
+.scp-bulle-passage.pancarte::after{content:"";position:absolute;left:50%;top:100%;width:5px;height:38px;margin-left:-2.5px;background:#6b4a2b;border-radius:0 0 2px 2px}
 .scp-bulle-passage small{display:block;margin-top:3px;font-size:11.5px;font-weight:600;color:#a0447a}
 .scp-pop{position:absolute;z-index:6;top:24%;font-size:32px;animation:scp-pop .3s cubic-bezier(.2,1.4,.4,1) both;pointer-events:none}
 .scp-pop.gauche{left:5%}.scp-pop.droite{right:6%}
