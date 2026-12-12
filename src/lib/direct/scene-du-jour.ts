@@ -503,7 +503,7 @@ export const PHRASES_SCENE = {
   quiLaVoit: "🔒 Qui la voit",
   tousMesAmis: "Tous mes amis",
   seulement: "Seulement…",
-  aucunAmi: "Tes amis verront ta scène ici dès qu’ils t’auront ajouté. Invite-les depuis Messages.",
+  aucunAmi: "Tes amis verront ta scène ici dès qu’ils t’auront ajouté. Invite-les depuis 💬, en haut.",
   amisVides: "Aucun ami n’a encore posé sa scène aujourd’hui.",
   apres21: "🌙 La journée est finie : les scènes de demain arrivent au réveil.",
   envoyerWhatsApp: "↗ Envoyer à quelqu’un sans ClikMe",

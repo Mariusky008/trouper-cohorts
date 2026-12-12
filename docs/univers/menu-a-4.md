@@ -34,12 +34,15 @@ Doublons relevés dans le code (`src/app/collection/ma-collection.tsx`, `MENU_UN
 
 - Maquette cliquable (canvas Design) : https://claude.ai/artifact/7JYqv6m4KLy3ndWHvagu2u — sources dans
   `docs/univers/menu-a-4/` (`canvas.json` + un `.dc.html` par écran ; `Nav.dc.html` = le menu commun).
-- **À valider par le propriétaire. Rien n'est codé.**
+- **Validée par le propriétaire le 12 décembre 2026.** Il fixe les lots, une PR par lot vers `main`, dans cet ordre :
 
-## Reste à faire (après sa validation seulement)
+| Lot | Quoi | État |
+| --- | --- | --- |
+| L1 | Menu à 4 (« Messages » quitte le menu du bas) ; 💬 à côté de 🛎️ en haut de chaque onglet, avec la pastille des non-lus (messages + cadeaux et visites à découvrir) ; 💬 ouvre « Vos conversations » (l'écran de `proches.tsx`, tel quel, titre renommé) ; `#proches` et `?parler=<clé>` mènent toujours aux conversations ; les conversations allument « Figurines » dans le menu ; avant le jour 2 (`DEBLOCAGE.sceneDuJour`), le menu est à trois | en cours |
+| L2 | Figurines relié aux conversations : ronds façon stories en haut (ma scène, celles de mes proches), le fil des figurines dessous ; « 💬 Lui parler » sur la scène d'un proche, « 🎭 Sa scène » dans la conversation ; « Lui répondre » (humeur du matin) ouvre toujours la conversation | à faire |
+| L3 | Une seule liste d'amis, un seul lien : « ＋ Ajouter un proche » = proche réciproque ET place à ma table (« Ta bande de proches ») ; `bande-amis-serveur.ts` et le carnet repris ; `/bande/<id>` déjà envoyé marche toujours ; le mot « proches » partout | à faire |
+| L4 | Ma maison = moi : garder ma figurine (✨ La préparer), mes rushes, la boutique, mes moments forts, mes « Qui a raison ? », ce que j'ai gardé avec mes proches ; retirer derrière un interrupteur, sans rien effacer, l'humeur en en-tête, « Frapper à la porte » / visites, « Pendant ton absence » (son contenu va dans la cloche), « Mes proches » | à faire |
 
-- Ses retours sur la maquette (noms, ce qui part de Ma maison, page sous le prénom).
-- Plan de lots : L1 conversations dans Figurines (+ liens scène ⇄ conversation, `#proches` redirigé) ; L2 lien unique
-  d'ajout (proche réciproque + place à la table, reprise de `bande-amis-serveur.ts`) ; L3 Ma maison épurée (humeur,
-  visite, absence, carnet retirés derrière un interrupteur, rien effacé) ; L4 menu à 4 + premiers pas (`DEBLOCAGE`).
 - Garder les adresses existantes (`#proches`, `?parler=`, `/bande/<id>`) : elles doivent mener au bon endroit.
+- La démo de la bienvenue (en pause) montre encore l'ancien menu (`bienvenue-intro.ts`, `onglets`) : à refaire quand
+  elle reprendra.

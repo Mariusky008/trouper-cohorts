@@ -116,11 +116,15 @@ type Onglet = (typeof MENU)[number]["cle"] | "maison" | "groupes" | "figurines";
  * Ma maison. « Figurines » (`#figurines`) : sa scène du jour et celles de ses amis, puis les vidéos des figurines. Il se
  * montre avec l'humeur (`DEBLOCAGE.sceneDuJour`, jour 2) ; avant, le menu reste à quatre.
  */
+/*
+ * 🧭 PUIS À QUATRE, le 12 décembre 2026 (`docs/univers/menu-a-4.md`, maquette validée) : Découvrir · Figurines ·
+ * Mes bandes · Ma maison. « Messages » quitte le menu : ses conversations (le même écran, `proches.tsx`, `#proches`,
+ * `?parler=<clé>`) s'ouvrent par 💬 en haut de chaque onglet, à côté de 🛎️, avec la pastille des non-lus.
+ */
 const MENU_UNIVERS = [
   { cle: "decouvrir", nom: "Découvrir" },
   { cle: "figurines", nom: "Figurines" },
   { cle: "groupes", nom: "Mes bandes" },
-  { cle: "proches", nom: "Messages" },
   { cle: "maison", nom: "Ma maison" },
 ] as const;
 /**
@@ -375,9 +379,12 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
     return () => window.removeEventListener("hashchange", lire);
   }, [aller]);
 
+  // 🎭 (9 décembre 2026) l'onglet « Figurines » : avec l'humeur (`DEBLOCAGE.sceneDuJour`, jour 2) ; avant, le menu est à trois
+  const voitScenes = univers && debloque("sceneDuJour", premiersPas, premiersPasAllume);
   // (« Tous les salons » est dans Découvrir : son onglet reste allumé ; 📍 Autour, une tuile de Ma maison dans le menu
   // de l'univers : « Ma maison » reste allumé)
-  const onglet = !decide ? null : vue === "salons" ? "decouvrir" : univers && vue === "autour" ? "maison" : vue;
+  // (🧭 menu à 4 : les conversations sont rangées avec Figurines, qui reste allumé quand on y est)
+  const onglet = !decide ? null : vue === "salons" ? "decouvrir" : univers && vue === "autour" ? "maison" : univers && vue === "proches" ? (voitScenes ? "figurines" : null) : vue;
   const compte = charge ? Boolean(etat?.compte) : null;
   const prete = etat?.etape === "prete";
 
@@ -444,8 +451,6 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
       document.removeEventListener("visibilitychange", battre);
     };
   }, [compte, prete]);
-  // 🎭 (9 décembre 2026) le 5e onglet, « Figurines » : avec l'humeur (`DEBLOCAGE.sceneDuJour`)
-  const voitScenes = univers && debloque("sceneDuJour", premiersPas, premiersPasAllume);
   // ＋ (10 décembre 2026, le propriétaire : « le bouton Créer devrait être sur la page Figurines ») il a quitté Découvrir
   const voitCreer = debloque("creer", premiersPas, premiersPasAllume);
   // 🎭 (la scène du jour) « Ton humeur » et la feuille du matin mènent à sa scène, dans l'onglet Figurines
@@ -456,6 +461,8 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
     ...(attenteGroupes > 0 ? { groupes: attenteGroupes > 9 ? "9+" : String(attenteGroupes) } : {}),
     ...(nonLus + nouveautes > 0 ? { proches: nonLus + nouveautes > 9 ? "9+" : String(nonLus + nouveautes) } : {}),
   };
+  // 💬 (menu à 4) la pastille des conversations, en haut : ses messages non lus, ses cadeaux et ses visites à découvrir
+  const aLire = nonLus + nouveautes;
 
   // 👋 la bienvenue : à la toute première arrivée (pas encore de figurine, ni en fabrication), une fois sur ce téléphone
   const bienvenue = charge && Boolean(etat) && etat?.etape !== "prete" && etat?.etape !== "fabrication" && !souvenir.bienvenue;
@@ -484,6 +491,20 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
               <button type="button" className="mc-cloche" data-cloche aria-label={PHRASES_ACTIVITE.cloche(cloche)} aria-haspopup="dialog" onClick={() => setActivite(true)}>
                 <span aria-hidden="true">🛎️</span>
                 {cloche > 0 && <i data-cloche-nombre>{cloche > 9 ? "9+" : cloche}</i>}
+              </button>
+            )}
+            {/* 💬 (menu à 4, 12 décembre 2026) VOS CONVERSATIONS : l'ancien onglet « Messages », à un toucher de chaque onglet */}
+            {compte && univers && (
+              <button
+                type="button"
+                className={`mc-cloche mc-bulles${vue === "proches" ? " pris" : ""}`}
+                data-conversations
+                aria-label={aLire > 0 ? `Vos conversations : ${aLire} nouveau${aLire > 1 ? "x" : ""}` : "Vos conversations"}
+                aria-current={vue === "proches" ? "page" : undefined}
+                onClick={() => aller("proches", undefined, false, true)}
+              >
+                <span aria-hidden="true">💬</span>
+                {aLire > 0 && <i className="pulse" data-conversations-nombre>{aLire > 9 ? "9+" : aLire}</i>}
               </button>
             )}
             {/* 🃏 « MOI », SOUS SON PRÉNOM (8 novembre 2026 : « Proches » a pris sa place dans le menu) */}
@@ -689,7 +710,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             trois, 13 novembre 2026). 22 novembre 2026, le propriétaire : « quand je clique sur un bouton, qu'il se mette aussi
             gros que "Ma maison", et que "Ma maison" redevienne normal, pour qu'on sache où l'on est » — LE GROS BOUTON ROND EST
             L'ONGLET OÙ L'ON EST ; « Ma maison » garde sa figurine, en petit, quand on n'y est pas */}
-        <nav className={`mc-nav${univers ? (voitScenes ? " cinq" : " quatre") : ""}`} aria-label="ClikMe">
+        <nav className={`mc-nav${univers ? (voitScenes ? " quatre" : " trois") : ""}`} aria-label="ClikMe">
           {(univers ? MENU_UNIVERS.filter((o) => o.cle !== "figurines" || voitScenes) : MENU).map((o) => (
             <button
               key={o.cle}
@@ -814,6 +835,8 @@ button.mc-moi.pris{background:linear-gradient(135deg,rgba(255,46,154,.32),rgba(2
 button.mc-moi img,button.mc-moi > span{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;object-fit:cover;object-position:50% 16%;background:#FF2E9A;font-size:16px}
 .mc-droite{display:flex;align-items:center;gap:8px;min-width:0}
 .mc-cloche{position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:inherit;font:inherit;text-decoration:none;font-size:18px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mc-bulles.pris{background:linear-gradient(135deg,rgba(255,46,154,.32),rgba(242,196,107,.22))}
+.mc-bulles i.pulse{animation:mc-pastille 1.6s ease-in-out infinite}
 .mc-cloche i{position:absolute;right:-3px;top:-3px;display:grid;place-items:center;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#FF2E9A;color:#fff;font-style:normal;font-size:10.5px;font-weight:900}
 .mc-feuille-proteger .cn-proteger{padding:2px 0 4px;border:0;background:none}
 .mc-feuille-proteger .cn-proteger > b{padding-right:40px;font-size:19px}

@@ -152,7 +152,7 @@ ok(
   (await texte(".um-entete")) === "Mon univers" && (await p.locator(".um-place .um-figurine").count()) === 1 && menu.map((m) => m.replace(/\s+/g, " ").trim()).join("|") === "🔥 Découvrir|👥 Mes bandes|💬 Messages|🏠 Ma maison",
   `l'accueil : « Mon univers », sa figurine chez elle, le menu de demain (${menu.length})`,
 );
-ok((await p.locator(".um-menu a", { hasText: "Ma maison" }).getAttribute("href")) === "/collection#maison" && (await p.locator(".um-menu a", { hasText: "Messages" }).getAttribute("href")) === "/collection#proches", "le menu mène à l'appli : « Messages », « Ma maison »…");
+ok((await p.locator(".um-menu a", { hasText: "Ma maison" }).getAttribute("href")) === "/collection#maison" && (await p.locator(".um-menu a", { hasText: "Figurines" }).getAttribute("href")) === "/collection#figurines", "le menu mène à l'appli : « Figurines », « Ma maison »…");
 ok((await debordement()) <= 0 && (await sansMotInterdit()), "l'accueil : rien ne déborde, sans le mot interdit");
 await p.screenshot({ path: `${D}/univers-monde-5-accueil.png` });
 
