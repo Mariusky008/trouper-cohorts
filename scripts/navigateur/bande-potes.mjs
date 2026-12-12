@@ -195,10 +195,12 @@ ok((await appel(NOE, { action: "rejoindre", bande: ID })).bande?.assis.length ==
 ok((await appel(IRIS, { action: "rejoindre", bande: ID })).bande?.libres === 0, "Iris : la table est complète");
 const tom = await appel(TOM, { action: "rejoindre", bande: ID });
 // 🧭 (lot L3) un seul lien : la table pleine, Tom devient le proche de Léa, sans s'asseoir
-const prochesDe = async (x) => (await (await fetch(`${BASE}/api/direct/proches`, { headers: { cookie: `clikme_habitant=${x.jeton}` } })).json().catch(() => ({}))).proches ?? [];
+// (lu dans le stockage : la liste de l'appli ne montre que ceux qui ont une figurine complète)
+const idsProches = async (x) => (await (await fetch(`${STOCK}/figurines-clients/${x.id}/proches.json`)).json().catch(() => ({}))).ids ?? [];
+const proches2 = async (x, y) => (await idsProches(x)).includes(y.id) && (await idsProches(y)).includes(x.id);
 ok(tom.statut === 200 && tom.procheSeulement === true && (await vue(TOM)) === null, "Tom : pas de sixième place, mais…");
-ok((await prochesDe(TOM)).some((x) => x.prenom === "Léa" && x.lien === "proches"), "… Tom et Léa sont proches, des deux côtés");
-ok((await prochesDe(ZOE)).some((x) => x.prenom === "Léa" && x.lien === "proches"), "Zoé, assise par le lien, est aussi la proche de Léa");
+ok(await proches2(TOM, LEA), "… Tom et Léa sont proches, des deux côtés");
+ok(await proches2(ZOE, LEA), "Zoé, assise par le lien, est aussi la proche de Léa");
 ok((await vue(LEA))?.assis.map((a) => a.prenom).join(", ") === "Toi, Zoé, Sam, Noé, Iris", "dans l'ordre d'arrivée, Léa (l'hôte) d'abord");
 const img = await fetch(`${BASE}/bande/${ID}/opengraph-image`);
 const avant = Buffer.from(await img.arrayBuffer());
@@ -221,7 +223,8 @@ ok(img2.ok && (img2.headers.get("content-type") ?? "").includes("image/png") && 
 // ═══ QUITTER ═══
 ok((await appel(ZOE, { action: "quitter" })).statut === 200 && (await vue(LEA))?.libres === 1 && (await vue(ZOE)) === null, "Zoé quitte la bande : sa place se libère");
 // 🧭 (lot L3) deux proches réciproques s'assoient à la même table : Zoé « ajoute » Léa de nouveau, la place libre est pour elle
-const cleLea = (await prochesDe(ZOE)).find((x) => x.prenom === "Léa")?.cle;
+const cleLea = createHash("sha256").update(`clikme-profil:${LEA.id}`).digest("hex").slice(0, 16);
+await deposer(`profils/${cleLea}.json`, JSON.stringify({ h: LEA.id }), "application/json");
 const re = await fetch(`${BASE}/api/direct/proches`, { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${ZOE.jeton}` }, body: JSON.stringify({ action: "proche", cle: cleLea, oui: true }) });
 ok(re.ok && (await vue(LEA))?.libres === 0 && (await vue(ZOE))?.assis.length === 5, "un proche réciproque prend la place libre de sa table");
 

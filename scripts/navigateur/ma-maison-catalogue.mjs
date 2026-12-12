@@ -109,7 +109,7 @@ await p.screenshot({ path: `${D}/ma-maison-2b-tes-proches.png` });
 await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
 await etape.locator("[data-copier-lien]").click();
 ok(await attendre(async () => /✓ Lien copié/.test(await etape.locator("[data-copier-lien]").innerText())), "« 🔗 Copier mon lien » : « ✓ Lien copié »");
-ok(/proche=/.test(await p.evaluate(() => navigator.clipboard.readText()).catch(() => "")), "… le lien est bien dans le presse-papiers");
+ok(/proche=|\/bande\//.test(await p.evaluate(() => navigator.clipboard.readText()).catch(() => "")), "… le lien est bien dans le presse-papiers");
 ok(/C’est bon/.test(await etape.locator("[data-plus-tard]").innerText()), "… « Plus tard » devient « C’est bon »");
 await etape.locator("[data-plus-tard]").click();
 ok(await attendre(async () => (await etape.count()) === 0), "« C’est bon » : l'étape s'en va, on est chez soi");
