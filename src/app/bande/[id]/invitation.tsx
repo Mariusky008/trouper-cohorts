@@ -49,10 +49,11 @@ export function InvitationBande({ invitation: inv, id, aUneFigurine }: { invitat
     }
     setOccupe(true);
     const r = await fetch("/api/direct/bande-amis", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "rejoindre", bande: id }) }).catch(() => null);
-    const j = ((await r?.json().catch(() => null)) ?? {}) as { error?: string };
+    const j = ((await r?.json().catch(() => null)) ?? {}) as { error?: string; procheSeulement?: true };
     setOccupe(false);
     if (!r?.ok) return setErreur(j.error || "Pas de réseau.");
-    window.location.assign(VERS_MES_BANDES);
+    // (🧭 lot L3 : table pleine, ou déjà à une autre table — il est devenu proche : vos conversations)
+    window.location.assign(j.procheSeulement ? "/collection#proches" : VERS_MES_BANDES);
   }
 
   return (
@@ -84,13 +85,11 @@ export function InvitationBande({ invitation: inv, id, aUneFigurine }: { invitat
           </li>
         ))}
       </ul>
-      {inv.libres > 0 ? (
-        <button type="button" className="ib-bouton" onClick={() => void prendre()} disabled={occupe} data-prendre-place {...(pret ? { "data-pret": "" } : {})}>
-          {P.prendre}
-        </button>
-      ) : (
-        <p className="ib-sous">{P.pleine}</p>
-      )}
+      {/* (🧭 lot L3 : le lien de la table est aussi celui de « ＋ Ajouter un proche » — pleine, on devient proches) */}
+      {inv.libres > 0 ? null : <p className="ib-sous">{P.pleine}</p>}
+      <button type="button" className="ib-bouton" onClick={() => void prendre()} disabled={occupe} data-prendre-place {...(pret ? { "data-pret": "" } : {})}>
+        {inv.libres > 0 ? P.prendre : P.devenirProches}
+      </button>
       {erreur ? (
         <p className="ib-erreur" role="alert">
           {erreur}

@@ -40,6 +40,7 @@ import { MOT_SOUVENIR_MAX, OBJETS_SOUVENIR } from "@/lib/direct/visites";
 import { LIEN_REGARDER_MAX, PHRASES_REGARDER } from "@/lib/direct/regarder-a-deux";
 import { vignetteYouTube } from "@/lib/direct/tele";
 import { PHRASES_CARNET, lienDeProche, lienWhatsApp } from "@/lib/direct/carnet-proches";
+import { lienAjouterUnProche } from "./lien-ajouter-proche";
 
 const ROUTE = "/api/direct/ma-piece";
 type Reponse = { ok?: boolean; id?: string; maison?: MaMaisonVue; error?: string; age?: boolean };
@@ -297,7 +298,16 @@ export function QuestionPorte({ onFini, apresAjout = false }: { onFini: (m?: MaM
 export function DerniereEtapeProches({ cle, onFini }: { cle?: string; onFini: () => void }) {
   const [copie, setCopie] = useState(false);
   const [fait, setFait] = useState(false);
-  const lien = cle && typeof window !== "undefined" ? lienDeProche(window.location.origin, cle) : "";
+  // (🧭 menu à 4, lot L3 : un seul lien, celui de sa table — l'ancien en secours, le temps qu'il arrive)
+  const [table, setTable] = useState<string | null>(null);
+  useEffect(() => {
+    let vivant = true;
+    if (cle) void lienAjouterUnProche().then((x) => vivant && setTable(x));
+    return () => {
+      vivant = false;
+    };
+  }, [cle]);
+  const lien = table ?? (cle && typeof window !== "undefined" ? lienDeProche(window.location.origin, cle) : "");
   async function copier() {
     if (!lien) return;
     try {

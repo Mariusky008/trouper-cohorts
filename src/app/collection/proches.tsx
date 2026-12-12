@@ -32,6 +32,8 @@ import { BandeauRituel, MonHumeur, chargerRituel, fabriquerMesTetes, useConversa
 import { EnteteChezMoi } from "./chez-moi";
 import { LigneBandeMessages } from "./salon-bande";
 import { allerASaScene, aUneScene } from "./scene-conversation";
+import { lienAjouterUnProche } from "./lien-ajouter-proche";
+import { PHRASES_CARNET } from "@/lib/direct/carnet-proches";
 import { VisitesRecues, aDecouvrir, marquerVu, signatureDe, useMesVisites, type ADecouvrir } from "./visites-recues";
 import { MOT_SOUVENIR_MAX, OBJETS_SOUVENIR, objetDe, type MesVisites, type ObjetSouvenir, type SouvenirVu } from "@/lib/direct/visites";
 import { jouerDoux } from "@/lib/direct/sons";
@@ -336,8 +338,9 @@ export function Proches({
 
   async function partager() {
     if (!donnees?.cle) return;
-    const url = `${window.location.origin}/collection?proche=${donnees.cle}#proches`;
-    const texte = "Ajoute-moi sur ClikMe : nos figurines pourront se parler 🎙️";
+    // (🧭 lot L3 : un seul lien, celui de ma table — il devient mon proche et s'y assoit ; l'ancien en secours)
+    const url = (await lienAjouterUnProche()) ?? `${window.location.origin}/collection?proche=${donnees.cle}#proches`;
+    const texte = PHRASES_CARNET.texteLien;
     try {
       if (navigator.share) return void (await navigator.share({ title: "ClikMe", text: texte, url }));
     } catch (e) {
@@ -688,7 +691,7 @@ export function Proches({
                     <span aria-hidden="true">👯</span>
                     <span>
                       <b>{copie ? "Lien copié ✓" : "Ajouter un proche"}</b>
-                      <small>Envoie ton lien : vous vous ajoutez, et vos figurines se parlent</small>
+                      <small>{PHRASES_CARNET.ajouterDit}</small>
                     </span>
                   </button>
                 </div>
