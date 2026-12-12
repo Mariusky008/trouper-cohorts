@@ -41,7 +41,7 @@ commune : oui, c'est la règle. Sur carte, le même jour, il a choisi d'où vien
 - **Le seau** (`lib/direct/rencontre-serveur.ts`) : `<h>/rencontre-du-jour/<jour>.json` (avec qui, quelle vidéo ; ou
   `aucun`, recherché deux heures après), `deja.json`, `reglage.json`, `recues/<jour>.<q>.json` ; les répliques
   `rencontres-du-jour/<jour>/<paire>.json` et leurs voix à côté.
-- **La route** `/api/direct/rencontre` : GET (sa rencontre, celles où on lui a répondu) ; POST `repondre`, `camp`,
+- **La route** `/api/direct/rencontre-du-jour` : GET (sa rencontre, celles où on lui a répondu) ; POST `repondre`, `camp`,
   `masquer`, `couper`, `remettre`.
 - **L'écran** : `app/collection/rencontre.tsx`, posé en haut de l'onglet (`OngletFigurines`).
 - **Les essais** : `scripts/verifier-rencontre.mjs` (la règle, en CI) ; `scripts/navigateur/rencontre.mjs` (contre le faux

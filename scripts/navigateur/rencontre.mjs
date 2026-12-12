@@ -1,5 +1,5 @@
 // 🤝 LA RENCONTRE DU JOUR (`docs/univers/rencontre-du-jour.md` ; `lib/direct/rencontre.ts`, `rencontre-serveur.ts`,
-// `app/api/direct/rencontre`, `app/collection/rencontre.tsx`), contre le faux Supabase.
+// `app/api/direct/rencontre-du-jour`, `app/collection/rencontre.tsx`), contre le faux Supabase.
 //
 // Zoé aime le sport et l'humour. Aujourd'hui, dans la salle d'une vidéo de sport : Léa (majeure, sport aussi) a planté une
 // pancarte et choisi « Surcoté » ; Sam (proche de Zoé) a dit « Énorme » ; Max a 16 ans. Zoé rencontre Léa — jamais Sam
@@ -71,12 +71,12 @@ const ok = (c, m) => {
 
 const { base: B, arreter } = process.env.BASE_ALLUMEE ? { base: process.env.BASE_ALLUMEE, arreter: () => {} } : await lancerSecondeApp({ env: { CLIKME_UNIVERS_POUR_TOUS: "1", CLIKME_MA_MAISON: "1" } });
 const appel = async (x, corps) => {
-  const r = await fetch(`${B}/api/direct/rencontre`, corps ? { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${x.jeton}` }, body: JSON.stringify(corps) } : { headers: { cookie: `clikme_habitant=${x.jeton}` } });
+  const r = await fetch(`${B}/api/direct/rencontre-du-jour`, corps ? { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${x.jeton}` }, body: JSON.stringify(corps) } : { headers: { cookie: `clikme_habitant=${x.jeton}` } });
   return { statut: r.status, ...((await r.json().catch(() => ({}))) ?? {}) };
 };
 
 // ═══ QUI ZOÉ RENCONTRE ═══
-ok((await fetch(`${B}/api/direct/rencontre`)).status === 401, "sans figurine : rien");
+ok((await fetch(`${B}/api/direct/rencontre-du-jour`)).status === 401, "sans figurine : rien");
 const r0 = (await appel(ZOE)).rencontre;
 ok(r0?.lui?.prenom === "Léa" && r0.video?.id === VID && r0.video.theme === "foot", `Zoé rencontre Léa, sur la vidéo de sport (pas Sam, un proche ; pas Max, 16 ans) (${r0?.lui?.prenom})`);
 ok(r0?.lui?.replique?.source === "pancarte" && r0.lui.replique.texte === "Ce but, je l’ai revu dix fois" && r0.lui.replique.t === 74 && r0.lui.replique.camp === 2, "la figurine de Léa dit SA pancarte (à 1:14), avec son camp");

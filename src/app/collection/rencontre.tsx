@@ -21,7 +21,7 @@ import {
   type RepliqueRencontre,
 } from "@/lib/direct/rencontre";
 
-const ROUTE = "/api/direct/rencontre";
+const ROUTE = "/api/direct/rencontre-du-jour";
 const RELIRE_MS = 30_000;
 async function poster(corps: Record<string, unknown>): Promise<{ rencontre?: RencontreVue; ok?: boolean; error?: string }> {
   try {
