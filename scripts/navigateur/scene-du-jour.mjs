@@ -256,6 +256,17 @@ ok(vueSam?.decor === "parc" && vueSam?.envie === "rire", "Sam voit le parc et l'
 ok((await appel(ZOE, "scene", { action: "decor", decor: "piece" })).scene?.decor === undefined, "retour à « Ma pièce » (le décor par défaut)");
 await appel(ZOE, "scene", { action: "decor", decor: "parc" });
 
+// ═══ 📸 SA SCÈNE EN PHOTO (DP2, cahier § 10) : faite une fois par décor, montrée quand elle est là ═══
+const photoDemandee = await appel(ZOE, "scene", { action: "photo-decor", decor: "parc" });
+ok(photoDemandee.statut === 200, "« photo-decor » : sa photo se prépare en fond (ici sans moteur d'image : rien n'est fait, rien n'est payé)");
+ok(!(await appel(ZOE, "scene", { action: "decor", decor: "parc" })).scene?.photo, "pas encore de photo : la scène reste sur la version vide du décor");
+await json(`${ZOE.id}/decors/etat.json`, { faits: ["parc"], rates: {}, enCours: {}, jour: jourParis, nJour: 1 });
+await deposer(`${ZOE.id}/decors/parc.webp`, Buffer.from("RIFF0000WEBPVP8 "), "image/webp");
+const avecPhoto = await appel(ZOE, "scene", { action: "decor", decor: "parc" });
+ok(/decors\/parc\.webp/.test(avecPhoto.scene?.photo ?? ""), "sa photo du parc est faite : la scène la montre (adresse signée)");
+ok(!(await appel(ZOE, "scene", { action: "decor", decor: "tokyo" })).scene?.photo, "un autre décor sans photo : rien");
+ok(/decors\/parc\.webp/.test((await appel(ZOE, "scene", { action: "decor", decor: "parc" })).scene?.photo ?? ""), "retour au parc : sa photo revient, sans rien refaire");
+
 // ═══ 🎥 ENTRER EN VIDÉO (lot SC5b) : le studio ＋ Créer, pour la scène ═══
 ok((await appel(MAX, "videos-figurines", { action: "publier", scene: ZOE.cle, id: "x" })).statut === (SOIR ? 409 : 403), "Max (pas un ami des deux côtés) ne filme pas pour la scène de Zoé");
 ok((await appel(SAM, "videos-figurines", { action: "publier", scene: "pas-une-cle", id: "x" })).statut === 404, "une scène inconnue : refusée");

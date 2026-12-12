@@ -27,6 +27,7 @@ import { NextResponse, after } from "next/server";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
+import { fairePhotoDuDecor } from "@/lib/direct/scenes-photo-serveur";
 import { deposerPhotoIci, deposerSaVoix, ecrireUnMot, reagirAvecSaFigurine, amisPourSeulement, changerQuiLaVoit, changerSaScene, entrerDansLaScene, repondreAUnPassage, entrerParLeLien, jetonInviteValide, lienDeMaScene, mesScenes, nouveauJetonInvite, sceneDuLien } from "@/lib/direct/scene-du-jour-serveur";
 import { adresseDuLien } from "@/lib/direct/scene-du-jour";
 
@@ -35,6 +36,9 @@ export const dynamic = "force-dynamic";
 const sansCache = { "cache-control": "private, no-store" };
 const SANS_COMPTE = { error: "Crée d’abord ta figurine." };
 const COOKIE_INVITE = "clikme_scene_invite";
+
+// (📸 DP2 : la photo d'un décor se fait en fond, après la réponse : 20 à 60 s chez Google)
+export const maxDuration = 120;
 
 export async function GET(request: Request) {
   const supabase = createAdminClient();
@@ -66,6 +70,12 @@ export async function POST(request: Request) {
   }
   const moi = await habitantCourant(supabase);
   if (!moi) return NextResponse.json(SANS_COMPTE, { status: 403, headers: sansCache });
+  // 📸 (DP2) sa scène en photo dans ce décor : faite en fond la première fois (≈ 20 s), gardée ensuite
+  if (p?.action === "photo-decor") {
+    const origine = new URL(request.url).origin;
+    after(() => fairePhotoDuDecor(supabase, moi.id, p.decor, origine).catch(() => null));
+    return NextResponse.json({ ok: true }, { headers: sansCache });
+  }
   if (p?.action === "ici") {
     const r = await deposerPhotoIci(supabase, moi, p.image);
     if (!r.nom) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
