@@ -60,6 +60,8 @@ export const RUSHES_DE_L_HUMEUR: Record<string, readonly string[]> = {
   joie: ["marche", "malin"],
   rire: ["rit", "larmes"],
   euphorie: ["larmes", "rit"],
+  // (😐 12/12) une journée tranquille : il arrive, l'air de rien
+  normal: ["marche", "debout"],
   amour: ["malin", "marche"],
   grimace: ["malin", "hurle"],
   tete: ["cache", "dos"],
@@ -106,7 +108,7 @@ export const DECORS_SCENE = [
   { cle: "piece", e: "🛋️", nom: "Ma pièce", surprises: ["", "Le fauteuil décolle", "La plante géante"] },
 ] as const;
 /** L'univers de départ de chaque humeur : un toucher choisit l'humeur, l'univers, la lumière et l'animation. */
-export const UNIVERS_DE_L_HUMEUR: Record<string, string> = { joie: "parc", rire: "piece", euphorie: "fete", amour: "nuit", grimace: "fete", tete: "bureau", tristesse: "couette", colere: "bureau" };
+export const UNIVERS_DE_L_HUMEUR: Record<string, string> = { joie: "parc", rire: "piece", normal: "cuisine", euphorie: "fete", amour: "nuit", grimace: "fete", tete: "bureau", tristesse: "couette", colere: "bureau" };
 export const decorDe = (cle: string | null | undefined) => DECORS_SCENE.find((d) => d.cle === (cle || "piece")) ?? DECORS_SCENE[DECORS_SCENE.length - 1];
 /** Sa surprise (0 : la scène de base), bornée à celles de l'univers. */
 /**

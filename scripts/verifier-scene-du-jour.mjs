@@ -66,7 +66,7 @@ ok(S.ENVIES_SCENE.length === 7, "sept envies, comme la maquette");
 
 // ═══ 🎬 LA SCÈNE MISE EN SCÈNE (lot SM1, maquette v3 du 10 décembre 2026) ═══
 ok(S.DECORS_SCENE.length === 8 && S.DECORS_SCENE.every((d) => d.surprises.length >= 2 && d.surprises[0] === ""), "huit univers, chacun avec sa scène de base et au moins une surprise");
-ok(["joie", "rire", "euphorie", "amour", "grimace", "tete", "tristesse", "colere"].every((h) => S.decorValide(S.UNIVERS_DE_L_HUMEUR[h])), "chaque humeur a son univers de départ");
+ok(["joie", "rire", "normal", "euphorie", "amour", "grimace", "tete", "tristesse", "colere"].every((h) => S.decorValide(S.UNIVERS_DE_L_HUMEUR[h])), "chaque humeur a son univers de départ");
 ok(S.UNIVERS_DE_L_HUMEUR.amour === "nuit" && S.UNIVERS_DE_L_HUMEUR.tete === "bureau" && S.UNIVERS_DE_L_HUMEUR.tristesse === "couette", "« Amour » ouvre les étoiles, « Oh non » le bureau, la tristesse la couette");
 ok(S.surpriseLue(2, "nuit") === 2 && S.surpriseLue(2, "cuisine") === 0 && S.surpriseLue(-1, "nuit") === 0 && S.surpriseLue("x", "parc") === 0 && S.surpriseLue(1, null) === 1, "une surprise de l'univers, sinon la scène de base");
 ok(S.effetValide("neon") === "neon" && S.effetValide("feu") === null, "un effet de la liste, sinon rien");

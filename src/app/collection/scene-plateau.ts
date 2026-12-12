@@ -19,6 +19,8 @@ const HUMEURS: Record<string, Humeur> = {
   joie: { rim: "#ffd27a", grade: "#ffb547", go: 0.16, cam: "", m: "rebond" },
   rire: { rim: "#ffd1ea", grade: "#ff7ac0", go: 0.14, cam: "cam-bounce", m: "fou" },
   euphorie: { rim: "#ffffff", grade: "#b06bff", go: 0.12, cam: "cam-pulse", m: "saut" },
+  // (😐 12/12 « Normal » : la lumière du jour, rien ne s'agite)
+  normal: { rim: "#e8eef7", grade: "#8fa3bf", go: 0.1, cam: "cam-drift", m: "balance" },
   amour: { rim: "#ff7ab0", grade: "#ff3d8a", go: 0.42, cam: "cam-drift", m: "balance" },
   grimace: { rim: "#e6ff6a", grade: "#b6ff3c", go: 0.16, cam: "", m: "penche" },
   tete: { rim: "#9fb3d9", grade: "#4a5a7a", go: 0.45, cam: "", m: "affale" },

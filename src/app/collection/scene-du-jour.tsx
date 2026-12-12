@@ -53,8 +53,8 @@ import {
   SCENE_ICI,
   type VoixScene,
 } from "@/lib/direct/scene-du-jour";
-import { humeurDe } from "@/lib/direct/rituel";
-import type { Sentiment } from "@/lib/direct/ma-figurine";
+import { humeurDe, visageDeLHumeur } from "@/lib/direct/rituel";
+import type { Humeur } from "@/lib/direct/ma-figurine";
 import type { FigurineVue } from "@/lib/direct/talkie";
 import { OngletVisible } from "./guide";
 import { Feuille } from "./ma-figurine";
@@ -97,8 +97,8 @@ async function poster<T>(corps: Record<string, unknown>): Promise<T & { error?: 
   }
 }
 
-const emojiHumeur = (h: string) => humeurDe(h as Sentiment)?.emoji ?? "";
-const nomHumeur = (h: string) => humeurDe(h as Sentiment)?.court ?? "";
+const emojiHumeur = (h: string) => humeurDe(h as Humeur)?.emoji ?? "";
+const nomHumeur = (h: string) => humeurDe(h as Humeur)?.court ?? "";
 const heure = (iso: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
@@ -1182,10 +1182,11 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
 }
 
 /** Les humeurs du premier écran : de grandes tuiles (une question, huit réponses). */
-const TUILES: { k: Sentiment; d: string; c: string }[] = [
+const TUILES: { k: Humeur; d: string; c: string }[] = [
   { k: "joie", d: "De bonne humeur", c: "linear-gradient(135deg,#ffb547,#ff7a3d)" },
   { k: "rire", d: "Je ris aux larmes", c: "linear-gradient(135deg,#ff2e9a,#ff7a3d)" },
-  { k: "euphorie", d: "Rien ne m’arrête", c: "linear-gradient(135deg,#8a3ffc,#ff2e9a)" },
+  // (😐 12/12, marius : « Normal » à la place d'« Euphorie »)
+  { k: "normal", d: "Une journée tranquille", c: "linear-gradient(135deg,#6b7a8f,#a3b1c6)" },
   { k: "amour", d: "Le cœur qui bat", c: "linear-gradient(135deg,#ff4f7a,#ff9ad0)" },
   { k: "grimace", d: "D’humeur farceuse", c: "linear-gradient(135deg,#2bb673,#b6e03c)" },
   { k: "tete", d: "Journée « oh non »", c: "linear-gradient(135deg,#5a6b8c,#8a7a9c)" },
@@ -1218,9 +1219,9 @@ async function envoyerLeLien(prenom: string): Promise<string> {
  * 3. « Ta touche » (si on veut), dans une feuille ; 4. « Qui veux-tu faire entrer dans ta scène ? » et « PARTAGER MA
  * SCÈNE ». Rien ne part avant ce dernier toucher. `existante` : sa scène du jour, qu'il modifie.
  */
-function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPublic = false, onFini, onAnnuler }: { depart: Sentiment | null; existante: SceneVue | null; etapeDepart: "humeur" | "scene"; poses?: PosesVues; /** 🟩 (P2) ses rushes verts d'humeur */ vivants?: Record<string, RushScene>; peutPublic?: boolean; onFini: (v: SceneVue | null) => void; onAnnuler?: () => void }) {
+function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPublic = false, onFini, onAnnuler }: { depart: Humeur | null; existante: SceneVue | null; etapeDepart: "humeur" | "scene"; poses?: PosesVues; /** 🟩 (P2) ses rushes verts d'humeur */ vivants?: Record<string, RushScene>; peutPublic?: boolean; onFini: (v: SceneVue | null) => void; onAnnuler?: () => void }) {
   const [etape, setEtape] = useState<"humeur" | "scene" | "partage">(depart || etapeDepart === "scene" ? "scene" : "humeur");
-  const [humeur, setHumeur] = useState<Sentiment>(depart ?? ((existante?.humeur as Sentiment) || "joie"));
+  const [humeur, setHumeur] = useState<Humeur>(depart ?? ((existante?.humeur as Humeur) || "joie"));
   const [h, setH] = useState<Habits>(() => ({
     decor: depart && depart !== existante?.humeur ? UNIVERS_DE_L_HUMEUR[depart] || "piece" : existante?.decor || (depart ? UNIVERS_DE_L_HUMEUR[depart] : "") || "piece",
     surprise: depart && depart !== existante?.humeur ? 0 : (existante?.surprise ?? 0),
@@ -1259,7 +1260,8 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPubl
       .catch(() => setAmis([]));
   }, [qui, amis]);
   const neutre = fig?.neutre || existante?.de.image || "";
-  const image = fig?.expressions[humeur]?.n || (existante?.humeur === humeur ? existante.tete : "") || neutre;
+  const visage = visageDeLHumeur(humeur);
+  const image = (visage && fig?.expressions[visage]?.n) || (existante?.humeur === humeur ? existante.tete : "") || neutre;
   const graine = `moi|${humeur}|${h.decor}|${h.surprise}`;
   // (🧍 lot SM2 : la vignette d'un univers montre la pose qu'il y prendra, si elle est faite)
   const poseDe = (decor: string) => {
@@ -1268,7 +1270,7 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPubl
   };
   const pret = Boolean(neutre);
 
-  function choisirHumeur(v: Sentiment) {
+  function choisirHumeur(v: Humeur) {
     setHumeur(v);
     setH((x) => ({ ...x, decor: UNIVERS_DE_L_HUMEUR[v] || "piece", surprise: 0 }));
     setClap(true);
@@ -1963,7 +1965,7 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
   // (🎭 sa scène vient de partir, ici même : « ✓ Partagée »)
   const [juste, setJuste] = useState(vientDePartir);
   // (🎬 lot SM1 : faire ou modifier sa scène — l'humeur touchée dans la feuille du matin arrive ici, à l'étape 2)
-  const [faire, setFaire] = useState<{ depart: Sentiment | null; etape: "humeur" | "scene" } | null>(() => {
+  const [faire, setFaire] = useState<{ depart: Humeur | null; etape: "humeur" | "scene" } | null>(() => {
     const d = prendreHumeurPourLaScene();
     return d ? { depart: d, etape: "scene" } : null;
   });

@@ -8,7 +8,7 @@
  */
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis } from "@/lib/jour-paris";
-import type { Sentiment } from "./ma-figurine";
+import type { Humeur } from "./ma-figurine";
 import { ecrireJson, lireJson } from "./ma-figurine-serveur";
 import { reponseHumeur, reponseValide, type HistoriqueHumeurs, type ReponseHumeur } from "./humeur-reponse";
 
@@ -16,7 +16,7 @@ type Supabase = ReturnType<typeof createAdminClient>;
 export const cheminHumeurs = (h: string) => `${h}/humeurs.json`;
 
 /** 🗣️ Il vient de choisir son humeur : la réponse de sa figurine (gardée, avec son historique). */
-export async function repondreAHumeur(supabase: Supabase, h: string, humeur: Sentiment): Promise<ReponseHumeur> {
+export async function repondreAHumeur(supabase: Supabase, h: string, humeur: Humeur): Promise<ReponseHumeur> {
   const jour = jourParis();
   const hist = await lireJson<HistoriqueHumeurs>(supabase, cheminHumeurs(h));
   const r = reponseHumeur(humeur, jour, hist);

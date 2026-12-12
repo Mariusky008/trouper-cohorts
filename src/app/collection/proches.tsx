@@ -51,7 +51,7 @@ import { versLeStudio } from "./vers-le-studio";
 import { SalonDansLAppli, useSalonDuDuo, useSalonPrecharge } from "./vers-le-salon";
 import { marquer, precharger } from "@/app/salon/ouvrir";
 import { postureDe, reactionDe, panneauDe, type AparteVue, type GesteFil, type Posture } from "@/lib/direct/vivant";
-import { humeurDe } from "@/lib/direct/rituel";
+import { humeurDe, visageDeLHumeur } from "@/lib/direct/rituel";
 import { sentimentDe, type Sentiment } from "@/lib/direct/ma-figurine";
 import { fabriquerMeme, memePossible } from "@/lib/direct/meme";
 import { PHRASES_MEME } from "@/lib/direct/meme-salon";
@@ -1310,8 +1310,12 @@ function Conversation({ cle, parler, onFermer, chezMoi }: { cle: string; parler:
   const s = sentimentDe(tete);
   // (celle qui écoute porte son humeur du jour, si ce visage est fait)
   const humeurEcoute = m?.moi ? avec?.sienne : avec?.mienne;
-  const imageEcoute = (humeurEcoute && ecoute.expressions[humeurEcoute]?.n) || ecoute.neutre;
-  const avatar = (avec?.sienne && fil.lui.expressions[avec.sienne]?.n) || fil.lui.neutre;
+  // (😐 « Normal » : visageDeLHumeur rend null, son visage neutre)
+  const visEcoute = visageDeLHumeur(humeurEcoute);
+  const visLui = visageDeLHumeur(avec?.sienne);
+  const visMoi = visageDeLHumeur(avec?.mienne);
+  const imageEcoute = (visEcoute && ecoute.expressions[visEcoute]?.n) || ecoute.neutre;
+  const avatar = (visLui && fil.lui.expressions[visLui]?.n) || fil.lui.neutre;
   // 🏡 chez moi (« Univers », lot 5) : les figurines du nouveau style, assises (sans visages : ils ne sont pas encore faits)
   const chez = fil.chezMoi;
   const assiseDe = (f: FigurineVue) => (chez && f.assise ? f.assise : null);
@@ -1324,8 +1328,8 @@ function Conversation({ cle, parler, onFermer, chezMoi }: { cle: string; parler:
   const luiPrepare = Boolean(vivant?.enregistre);
   // 🕸️ (l'étagère, lot E3) la poussière : leurs deux figurines dorment
   const endormies = et.etat === "poussiere";
-  const postureLui: Posture | "prepare" = luiPrepare ? "prepare" : endormies ? "dort" : postureDe(avec?.sienne ?? null, silence);
-  const postureMoi: Posture = endormies ? "dort" : postureDe(avec?.mienne ?? null, silence);
+  const postureLui: Posture | "prepare" = luiPrepare ? "prepare" : endormies ? "dort" : postureDe(visLui, silence);
+  const postureMoi: Posture = endormies ? "dort" : postureDe(visMoi, silence);
   const luiParle = !m?.moi;
   const postureParleur = joue ? "calme" : luiParle ? postureLui : postureMoi;
   const postureEcoute = luiParle ? postureMoi : postureLui;
@@ -1428,7 +1432,7 @@ function Conversation({ cle, parler, onFermer, chezMoi }: { cle: string; parler:
   ];
   // 🎬 le moment du duo (point 7) : ce qui vient de se passer entre eux deux, à l'arrivée
   const moment = momentDuDuo({ questions: et.questions, objets: et.objets, apartes: vivant?.apartes ?? [], fermes, maintenant, pret: Boolean(vivant) });
-  const imageMoi = (avec?.mienne && fil.moi.expressions[avec.mienne]?.n) || fil.moi.neutre;
+  const imageMoi = (visMoi && fil.moi.expressions[visMoi]?.n) || fil.moi.neutre;
   const aparteDe = (qui: "moi" | "lui") => {
     if (!aparteJoue) return null;
     const k = aparteJoue.mots.findIndex((x) => x.moi === (qui === "moi"));

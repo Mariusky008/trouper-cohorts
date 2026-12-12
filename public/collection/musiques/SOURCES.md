@@ -9,7 +9,8 @@ MP3 96 kb/s ; il tourne en boucle sous la scène, et le clip de 21 h en prend le
 | --- | --- | --- | --- | --- |
 | 😄 Joie | joie.mp3 | Happy Clappy Loop | gerardogc2378 (OwlishMedia) | https://opengameart.org/content/happy-clappy-loop |
 | 😂 Fou rire | rire.mp3 | Banana Track | skrjablin | https://opengameart.org/content/banana-track |
-| 🤩 Euphorie | euphorie.mp3 | Happy beat | (OpenGameArt) | https://opengameart.org/content/happy-beat |
+| 😐 Normal (12/12) | normal.mp3 | Apple Cider | Zane Little Music | https://opengameart.org/content/apple-cider |
+| 🤩 Euphorie (scènes d'avant le 12/12) | euphorie.mp3 | Happy beat | (OpenGameArt) | https://opengameart.org/content/happy-beat |
 | 😍 Amour | amour.mp3 | Ice Cream Date (partie qui se répète) | Djaro | https://opengameart.org/content/ice-cream-date |
 | 😜 Grimace | grimace.mp3 | Recorder Jam | Of Far Different Nature | https://opengameart.org/content/recorder-jam |
 | 🤦 Oh non | tete.mp3 | Chill Lofi Inspired | isaiah658 | https://opengameart.org/content/chill-lofi-inspired |

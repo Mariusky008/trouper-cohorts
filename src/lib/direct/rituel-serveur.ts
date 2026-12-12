@@ -28,7 +28,6 @@ import { randomUUID } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourAvant, jourParis } from "@/lib/jour-paris";
 import type { Habitant } from "./habitant";
-import { sentimentDe, type Sentiment } from "./ma-figurine";
 import { cheminVisages, ecrireJson, lireJson, lireLigne, prochesDe, SEAU_FIGURINES, visagesVoulus } from "./ma-figurine-serveur";
 import { habitantsAbonnes, prevenirUneFoisParJour } from "./appli-collection-serveur";
 import { motInterdit } from "./mots-interdits";
@@ -40,6 +39,10 @@ import {
   HUMEURS_ECRITES_PAR_JOUR,
   MOTS_PAR_HUMEUR,
   humeurValide,
+  humeurChoisie,
+  humeurDe,
+  visageDeLHumeur,
+  type Humeur,
   motDeSecours,
   motPropre,
   type EtatRituel,
@@ -61,7 +64,7 @@ const ATTENTE_MS = 90_000;
 /** « Ceux à qui il parle le plus » : leurs messages du dernier mois. */
 const MOIS_MS = 30 * 86_400_000;
 
-type MotGarde = { id: string; de: string; texte: string; le: string; humeur: Sentiment; par: "ia" | "regles" };
+type MotGarde = { id: string; de: string; texte: string; le: string; humeur: Humeur; par: "ia" | "regles" };
 type FicheMots = { humeur: string; mots: MotGarde[]; sans: string[]; attente: number };
 type FicheHumeur = { jour: string; visage: string; le: string; ecrites: number };
 
@@ -168,8 +171,8 @@ export async function rituelAvec(supabase: Supabase, moi: Habitant, cle: unknown
  * figurines de ses proches écrivent (trois fois par jour au plus : `ecrire`, la route les fait écrire après la
  * réponse). Un visage qui n'est pas encore fait est demandé (la page le fabrique, une fois).
  */
-export async function choisirHumeur(supabase: Supabase, moi: Habitant, visage: unknown): Promise<{ humeur?: Sentiment; ecrire?: boolean; error?: string; statut?: number }> {
-  const v = humeurValide(visage);
+export async function choisirHumeur(supabase: Supabase, moi: Habitant, visage: unknown): Promise<{ humeur?: Humeur; ecrire?: boolean; error?: string; statut?: number }> {
+  const v = humeurChoisie(visage);
   if (!v) return { error: "Choisis un de tes visages.", statut: 400 };
   const { ligne } = await lireLigne(supabase, moi.id);
   if (!ligne?.prete_le || !s(ligne.neutre)) return { error: "Ta figurine n’est pas encore prête.", statut: 400 };
@@ -189,8 +192,10 @@ export async function choisirHumeur(supabase: Supabase, moi: Habitant, visage: u
     await ecrireJson(supabase, cheminMots(moi.id, jour), { humeur: v, mots: [], sans: sansLus(f), attente: Date.now() });
   }
   // (son visage, s'il n'est pas encore fait : la page le fabrique ensuite, comme ses autres visages)
-  const voulus = await visagesVoulus(supabase, moi.id);
-  if (!voulus.includes(v)) await ecrireJson(supabase, cheminVisages(moi.id), { voulus: [...voulus, v] });
+  // (😐 « Normal » : son visage neutre, rien à fabriquer — jamais une génération pour lui)
+  const vis = visageDeLHumeur(v);
+  const voulus = vis ? await visagesVoulus(supabase, moi.id) : [];
+  if (vis && !voulus.includes(vis)) await ecrireJson(supabase, cheminVisages(moi.id), { voulus: [...voulus, vis] });
   return { humeur: v, ecrire };
 }
 
@@ -256,11 +261,11 @@ export const iaBranchee = () => Boolean(s(process.env.OPENAI_MEME_API_KEY) || s(
 export const motPasse = (t: string) => Boolean(t) && !motInterdit(t) && !parleDAlcool(t);
 
 /** Un mot par figurine, écrit par le petit modèle de texte. `null` : pas de modèle (les mots de secours). */
-async function ecrireParLeModele(prenom: string, humeur: Sentiment, auteurs: Auteur[]): Promise<(string | null)[] | null> {
+async function ecrireParLeModele(prenom: string, humeur: Humeur, auteurs: Auteur[]): Promise<(string | null)[] | null> {
   if (!auteurs.length || !iaBranchee()) return null;
   const cle = s(process.env.OPENAI_MEME_API_KEY) || s(process.env.OPENAI_API_KEY);
   const base = s(process.env.OPENAI_MEME_BASE_URL) || s(process.env.OPENAI_BASE_URL) || "https://api.openai.com";
-  const h = sentimentDe(humeur);
+  const h = humeurDe(humeur);
   const douce = HUMEURS_DOUCES.includes(humeur);
   const consigne = [
     "Tu écris pour ClikMe. Chaque personne y a une figurine : son petit double, avec son caractère.",
@@ -312,7 +317,7 @@ async function ecrireParLeModele(prenom: string, humeur: Sentiment, auteurs: Aut
  * ✍️ LES FIGURINES ÉCRIVENT (après la réponse : la route s'en charge avec `after`). Si son humeur a encore changé
  * entre-temps, rien n'est gardé (la suivante fait écrire à son tour). Rend le nombre de mots.
  */
-export async function ecrireLesMots(supabase: Supabase, moi: Habitant, humeur: Sentiment): Promise<number> {
+export async function ecrireLesMots(supabase: Supabase, moi: Habitant, humeur: Humeur): Promise<number> {
   const jour = jourParis();
   const avant = await lireJson<FicheMots>(supabase, cheminMots(moi.id, jour));
   const sans = sansLus(avant);

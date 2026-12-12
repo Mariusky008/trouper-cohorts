@@ -35,7 +35,7 @@ import type { Habitant } from "./habitant";
 import { cleProfil } from "./autour-serveur";
 import { prevenirDUneParole } from "./appli-collection-serveur";
 import { expressionsDe } from "./figurine-expressions-serveur";
-import { SENTIMENTS, prenomValide, sentimentValide, type Expressions, type Sentiment } from "./ma-figurine";
+import { SENTIMENTS, prenomValide, sentimentValide, type Expressions, type Humeur, type Sentiment } from "./ma-figurine";
 import {
   SEAU_FIGURINES,
   ajouterProche,
@@ -58,7 +58,7 @@ import { lireFicheMonde, lireFichePerso } from "./fiches-serveur";
 import { memesDuFil, memesRanges } from "./memes-proches-serveur";
 import { decorDuMoment } from "./saison-serveur";
 import { etagerePeinteDe } from "./etagere-peinte-serveur";
-import { humeurValide } from "./rituel";
+import { humeurValide, visageDeLHumeur } from "./rituel";
 import { STATS_MESSAGES_VIDES, dureeDeLecture, ligneDeLEcrit, texteDeBulle, type StatsJourMessages } from "./ecrit";
 import { PHOTO, lignePhoto } from "./photo";
 import { VIDEO, ligneVideo } from "./video";
@@ -353,10 +353,13 @@ export async function chezLui(supabase: Supabase, h: string, o: { etagere?: bool
 /** ☀️ Son humeur du jour (lot R : elle s'efface à minuit, l'heure de Paris). */
 export async function humeurDuJour(supabase: Supabase, h: string): Promise<Sentiment | null> {
   const x = await lireJson<{ jour?: string; visage?: string }>(supabase, cheminHumeur(h));
-  return x.jour === jourParis() ? humeurValide(x.visage) : null;
+  // (😐 « Normal » : pas de visage d'humeur, son visage neutre)
+  return x.jour === jourParis() ? visageDeLHumeur(humeurValide(x.visage)) : null;
 }
 /** Sa figurine qui porte son humeur (ce visage, bouche fermée) ; rien s'il n'est pas encore fait. */
-export async function imageDeSonHumeur(supabase: Supabase, h: string, humeur: Sentiment): Promise<string> {
+export async function imageDeSonHumeur(supabase: Supabase, h: string, humeur: Humeur): Promise<string> {
+  // (😐 « Normal » : pas de visage d'humeur ; on montre son visage neutre, comme quand il n'est pas encore fait)
+  if (humeur === "normal") return "";
   const { ligne } = await lireLigne(supabase, h);
   if (!ligne?.prete_le || !s(ligne.neutre)) return "";
   return signer(supabase, `${dossierExpressions(h, s(ligne.neutre))}/${humeur}-n.webp`, 3600);

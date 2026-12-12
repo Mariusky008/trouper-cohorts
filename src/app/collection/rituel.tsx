@@ -20,8 +20,8 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Feuille } from "./ma-figurine";
 import { jourParis } from "@/lib/jour-paris";
-import type { Sentiment } from "@/lib/direct/ma-figurine";
-import { CLE_INSCRIT_LE, HUMEURS, humeurDe, type EtatRituel, type FinVue, type MotEcrit, type MotRecu, type RituelAvec } from "@/lib/direct/rituel";
+import type { Humeur } from "@/lib/direct/ma-figurine";
+import { CLE_INSCRIT_LE, HUMEURS, humeurDe, visageDeLHumeur, type EtatRituel, type FinVue, type MotEcrit, type MotRecu, type RituelAvec } from "@/lib/direct/rituel";
 import type { FigurineVue } from "@/lib/direct/talkie";
 import type { ReponseHumeur } from "@/lib/direct/humeur-reponse";
 import { ReponseDeMaFigurine } from "./humeur-reponse";
@@ -188,9 +188,19 @@ export function chargerMaFigurine(): Promise<FigurineVue | null> {
  * Sa figurine, pour la réponse du matin (lot R3) : relue tant que le visage de son humeur se fabrique (toutes les 8 s,
  * trois minutes au plus) — il s'affiche dès qu'il est fait.
  */
-function useMaFigurine(voulu: Sentiment | null): FigurineVue | null {
+function useMaFigurine(humeur: Humeur | null): FigurineVue | null {
   const [fig, setFig] = useState<FigurineVue | null>(null);
+  // (😐 « Normal » : son visage neutre, rien à attendre — lu une fois)
+  const voulu = humeur === "normal" ? null : humeur;
+  const neutre = humeur === "normal";
   useEffect(() => {
+    if (neutre) {
+      let fini = false;
+      void chargerMaFigurine().then((f) => !fini && setFig(f));
+      return () => {
+        fini = true;
+      };
+    }
     if (!voulu) return;
     let fini = false;
     let n = 0;
@@ -210,7 +220,7 @@ function useMaFigurine(voulu: Sentiment | null): FigurineVue | null {
       fini = true;
       window.clearTimeout(t);
     };
-  }, [voulu]);
+  }, [voulu, neutre]);
   return fig;
 }
 
@@ -250,13 +260,13 @@ export function fabriquerMesTetes() {
  * ⚡ (4 décembre 2026, « quand on sélectionne l'une d'elles, c'est assez long pour que la sélection s'opère ») son humeur
  * est posée TOUT DE SUITE à l'écran ; le serveur suit. S'il refuse, elle revient comme avant, avec pourquoi.
  */
-export async function choisir(visage: Sentiment, scene?: Record<string, unknown>): Promise<void> {
+export async function choisir(visage: Humeur, scene?: Record<string, unknown>): Promise<void> {
   const avant = etat;
   if (etat) poser({ ...etat, humeur: visage, reponse: null });
-  let j: { humeur: Sentiment; ecrire: boolean; reponse?: ReponseHumeur | null };
+  let j: { humeur: Humeur; ecrire: boolean; reponse?: ReponseHumeur | null };
   try {
     // (🎬 lot SM1 : `scene`, l'habillage de sa scène du jour, envoyé avec son humeur depuis « Partager ma scène »)
-    j = await demander<{ humeur: Sentiment; ecrire: boolean; reponse?: ReponseHumeur | null }>({ action: "humeur", visage, ...(scene ? { scene } : {}) });
+    j = await demander<{ humeur: Humeur; ecrire: boolean; reponse?: ReponseHumeur | null }>({ action: "humeur", visage, ...(scene ? { scene } : {}) });
   } catch (e) {
     if (avant && etat?.humeur === visage) poser(avant);
     throw e;
@@ -273,11 +283,12 @@ export async function choisir(visage: Sentiment, scene?: Record<string, unknown>
   // 🎭 (la scène du jour) elle vient de partir chez ses amis : l'onglet « Figurines » la relit (`scene-du-jour.tsx`)
   window.dispatchEvent(new Event("clikme-scene-posee"));
   const f = await chargerMaFigurine();
-  if (f && !f.expressions[visage]) fabriquerMesTetes();
+  const vis = visageDeLHumeur(visage);
+  if (f && vis && !f.expressions[vis]) fabriquerMesTetes();
 }
 
 /** 😄 LA RANGÉE DE SES VISAGES : les siens quand ils sont faits, sinon l'emoji (le visage se fait une fois choisi). */
-export function ChoixHumeur({ choisie, onChoisi, petit = false }: { choisie: Sentiment | null; onChoisi: (v: Sentiment) => void; petit?: boolean }) {
+export function ChoixHumeur({ choisie, onChoisi, petit = false }: { choisie: Humeur | null; onChoisi: (v: Humeur) => void; petit?: boolean }) {
   const [fig, setFig] = useState<FigurineVue | null>(() => maFigurineLue);
   useEffect(() => {
     let fini = false;
@@ -290,7 +301,9 @@ export function ChoixHumeur({ choisie, onChoisi, petit = false }: { choisie: Sen
     <div className={`rt-visages${petit ? " petit" : ""}`} role="radiogroup" aria-label="Ton humeur du jour">
       {HUMEURS.map((v) => {
         const h = humeurDe(v);
-        const img = fig?.expressions[v]?.n;
+        // (😐 « Normal » : son visage neutre, déjà là)
+        const vis = visageDeLHumeur(v);
+        const img = vis ? fig?.expressions[vis]?.n : fig?.neutre;
         return (
           <button key={v} type="button" role="radio" aria-checked={choisie === v} className={choisie === v ? "pris" : ""} data-humeur={v} onClick={() => onChoisi(v)}>
             {img ? (
@@ -313,7 +326,10 @@ export function ChoixHumeur({ choisie, onChoisi, petit = false }: { choisie: Sen
 const ATTENTE_TETES_MS = 2000;
 function prechargerMesTetes(): Promise<void> {
   return chargerMaFigurine().then(async (f) => {
-    const srcs = HUMEURS.map((v) => f?.expressions[v]?.n).filter((x): x is string => Boolean(x));
+    const srcs = HUMEURS.map((v) => {
+      const vis = visageDeLHumeur(v);
+      return vis ? f?.expressions[vis]?.n : f?.neutre;
+    }).filter((x): x is string => Boolean(x));
     await Promise.all(
       srcs.map(
         (src) =>
@@ -341,8 +357,8 @@ const EVENEMENT_HUMEUR = "clikme-humeur-du-jour";
  * « Partager ma scène ». L'onglet la prend ici (il n'est pas toujours monté quand la feuille s'ouvre).
  */
 export const EVENEMENT_SCENE_HUMEUR = "clikme-scene-humeur";
-export let humeurPourLaScene: { v: Sentiment; a: number } | null = null;
-export const prendreHumeurPourLaScene = (): Sentiment | null => {
+export let humeurPourLaScene: { v: Humeur; a: number } | null = null;
+export const prendreHumeurPourLaScene = (): Humeur | null => {
   const h = humeurPourLaScene && Date.now() - humeurPourLaScene.a < 120_000 ? humeurPourLaScene.v : null;
   humeurPourLaScene = null;
   return h;
@@ -407,7 +423,7 @@ export function HumeurDuMatin({ actif: actifDemande, onRepondre, versScene, surL
     setOuverte(false);
   }, [r?.jour]);
 
-  async function surChoix(v: Sentiment) {
+  async function surChoix(v: Humeur) {
     if (versScene) {
       humeurPourLaScene = { v, a: Date.now() };
       window.dispatchEvent(new CustomEvent(EVENEMENT_SCENE_HUMEUR, { detail: v }));
@@ -607,7 +623,7 @@ export function MonHumeur({ visible, onRepondre }: { visible: boolean; onRepondr
     if (visible) void chargerRituel();
   }, [visible]);
   if (!r) return null;
-  async function surChoix(v: Sentiment) {
+  async function surChoix(v: Humeur) {
     if (envoi) return;
     setEnvoi(true);
     setErreur("");
@@ -759,7 +775,7 @@ export function BandeauRituel({ avec, prenom, onAvec }: { avec: RituelAvec | nul
   const [envoi, setEnvoi] = useState(false);
   if (!avec) return null;
   const sienne = humeurDe(avec.sienne);
-  async function surChoix(v: Sentiment) {
+  async function surChoix(v: Humeur) {
     if (envoi || !avec) return;
     setEnvoi(true);
     try {

@@ -6,7 +6,7 @@
  * Elle ne part que dans un toucher (le téléphone l'exige) et s'arrête quand la scène s'en va.
  */
 /** Les huit humeurs qui ont leur morceau. */
-export const HUMEURS_EN_MUSIQUE = ["joie", "rire", "euphorie", "amour", "grimace", "tete", "tristesse", "colere"] as const;
+export const HUMEURS_EN_MUSIQUE = ["joie", "rire", "normal", "euphorie", "amour", "grimace", "tete", "tristesse", "colere"] as const;
 /** L'adresse du morceau d'une humeur (celui de la joie si l'humeur n'en a pas). */
 export const adresseMusique = (h: string) => `/collection/musiques/${(HUMEURS_EN_MUSIQUE as readonly string[]).includes(h) ? h : "joie"}.mp3`;
 
@@ -15,6 +15,7 @@ const STYLES: Record<string, Style> = {
   joie: { bpm: 112, t: 60, prog: [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]], k: [0, 8], s: [4, 12], h: 2, b: [0, 6, 8, 14], m: [0, 3, 6, 8, 10, 14], ech: [0, 2, 4, 7, 9] },
   rire: { bpm: 132, t: 62, prog: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [5, 9, 12]], k: [0, 4, 8, 12], s: [4, 12], h: 1, b: [0, 3, 8, 11], m: [0, 2, 4, 6, 8, 10, 12, 14], ech: [0, 2, 4, 7, 9] },
   euphorie: { bpm: 124, t: 57, prog: [[0, 4, 7, 11], [-3, 0, 4, 7], [5, 9, 12, 16], [7, 11, 14, 17]], k: [0, 4, 8, 12], s: [4, 12], h: 2, b: [2, 6, 10, 14], m: [0, 3, 6, 9, 12, 14], ech: [0, 2, 4, 7, 9, 12] },
+  normal: { bpm: 84, t: 60, prog: [[0, 4, 7, 11], [5, 9, 12, 16], [-3, 0, 4, 7], [7, 11, 14, 17]], k: [0, 8], s: [8], h: 4, b: [0, 8], m: [0, 4, 8, 12], ech: [0, 2, 4, 7, 9], doux: true },
   amour: { bpm: 78, t: 58, prog: [[0, 4, 7, 11], [-3, 0, 4, 7], [2, 5, 9, 12], [7, 11, 14, 17]], k: [0, 10], s: [8], h: 4, b: [0, 10], m: [0, 6, 10, 12], ech: [0, 4, 7, 11, 14], doux: true },
   grimace: { bpm: 118, t: 60, prog: [[0, 4, 7], [3, 7, 10], [5, 9, 12], [6, 10, 13]], k: [0, 6, 8], s: [4, 12], h: 2, b: [0, 2, 8, 10], m: [0, 2, 5, 8, 11, 13], ech: [0, 3, 5, 6, 7, 10] },
   tete: { bpm: 72, t: 57, prog: [[0, 3, 7, 10], [5, 8, 12, 15], [-2, 2, 5, 9], [3, 7, 10, 14]], k: [0, 10], s: [8], h: 4, b: [0, 7], m: [2, 8, 12], ech: [0, 3, 5, 7, 10], doux: true },

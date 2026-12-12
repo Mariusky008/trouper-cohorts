@@ -33,8 +33,9 @@ const ok = (c, m) => {
 const net = (t) => t.replace(/ /g, " ");
 
 // ═══ LES PHRASES ═══
-const HUMEURS = ["joie", "rire", "euphorie", "amour", "grimace", "tete", "tristesse", "colere"];
-ok(HUMEURS.every((h) => H.PHRASES_HUMEUR[h]?.length === 10), "dix phrases pour chacune des huit humeurs");
+// (😐 12/12 : « normal » a pris la place d'« euphorie » au matin ; les phrases d'« euphorie » restent pour les jours d'avant)
+const HUMEURS = ["joie", "rire", "normal", "euphorie", "amour", "grimace", "tete", "tristesse", "colere"];
+ok(HUMEURS.every((h) => H.PHRASES_HUMEUR[h]?.length === 10), "dix phrases pour chacune des humeurs (Normal comprise)");
 const toutes = [...Object.values(H.PHRASES_HUMEUR).flat(), ...Object.values(H.SOUVENIRS).flat(), ...Object.values(H.SEMAINE), ...Object.values(H.GESTES_HUMEUR), H.AIDE_3114.texte];
 const GENRE = /\b(content|contente|heureux|heureuse|seul|seule|fatigu[ée]e?|prête?|fière?|motivée?|énervée?|fâchée?|tout seul|toute seule)\b/i;
 ok(toutes.every((t) => !GENRE.test(t)), `aucun accord au masculin ou au féminin (${toutes.filter((t) => GENRE.test(t)).join(" | ") || "aucun"})`);

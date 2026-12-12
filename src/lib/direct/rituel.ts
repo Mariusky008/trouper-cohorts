@@ -13,7 +13,8 @@
  *
  * Voir `docs/univers/feuille-de-route.md` (lot R) et `docs/figurines.md` (9.0). Ce fichier est partagé (page et serveur).
  */
-import { SENTIMENTS, type Sentiment } from "./ma-figurine";
+import { SENTIMENTS, type Humeur, type Sentiment } from "./ma-figurine";
+export type { Humeur };
 import type { ReponseHumeur } from "./humeur-reponse";
 
 /**
@@ -23,13 +24,24 @@ import type { ReponseHumeur } from "./humeur-reponse";
 export const CLE_INSCRIT_LE = "clikme-inscrit-le";
 
 /** Les humeurs qu'on peut choisir : ses visages, et « la tête dans les mains ». Les plus gaies d'abord. */
-export const HUMEURS: readonly Sentiment[] = ["joie", "rire", "euphorie", "amour", "grimace", "tete", "tristesse", "colere"];
-export const humeurValide = (x: unknown): Sentiment | null => (typeof x === "string" && (HUMEURS as readonly string[]).includes(x) ? (x as Sentiment) : null);
+/**
+ * 😐 (12 décembre 2026, marius : « il manque peut-être Normal ») « Normal » a pris la place d'« Euphorie » au matin :
+ * pas un visage à fabriquer (son visage NEUTRE, qu'il a déjà), juste une humeur. Les scènes d'avant gardent « euphorie »
+ * (elle se lit toujours : `HUMEURS_LUES`), mais on ne la choisit plus.
+ */
+export const NORMAL = { cle: "normal", emoji: "😐", nom: "Normal", court: "Normal", dit: "tranquille" } as const;
+export const HUMEURS: readonly Humeur[] = ["joie", "rire", "normal", "amour", "grimace", "tete", "tristesse", "colere"];
+const HUMEURS_LUES: readonly string[] = [...HUMEURS, "euphorie"];
+export const humeurValide = (x: unknown): Humeur | null => (typeof x === "string" && HUMEURS_LUES.includes(x) ? (x as Humeur) : null);
+/** (à l'envoi : seulement celles du matin d'aujourd'hui) */
+export const humeurChoisie = (x: unknown): Humeur | null => (typeof x === "string" && (HUMEURS as readonly string[]).includes(x) ? (x as Humeur) : null);
+/** Son visage pour cette humeur (`null` : son visage neutre). */
+export const visageDeLHumeur = (h: Humeur | null | undefined): Sentiment | null => (!h || h === "normal" ? null : h);
 /** Les humeurs qui appellent un mot doux, jamais une blague. */
-export const HUMEURS_DOUCES: readonly Sentiment[] = ["tristesse", "colere", "tete"];
+export const HUMEURS_DOUCES: readonly Humeur[] = ["tristesse", "colere", "tete"];
 
 /** Ce qu'on dit de son humeur, à l'écran (« Ton humeur : Fou rire »). */
-export const humeurDe = (h: Sentiment | null | undefined) => SENTIMENTS.find((x) => x.cle === h) ?? null;
+export const humeurDe = (h: Humeur | null | undefined): { cle: string; emoji: string; nom: string; court: string; dit: string } | null => (h === "normal" ? NORMAL : (SENTIMENTS.find((x) => x.cle === h) ?? null));
 
 /** Les figurines qui lui laissent un mot (ses proches à qui il parle le plus). */
 export const MOTS_PAR_HUMEUR = 3;
@@ -41,9 +53,9 @@ export const MOT_MAX = 140;
 /** Qui : une figurine (sa clé de profil, jamais son identifiant). */
 export type QuiRituel = { cle: string; prenom: string; image: string };
 /** Un mot reçu : la figurine d'un proche, sur son humeur du jour. */
-export type MotRecu = { id: string; de: QuiRituel; texte: string; le: string; humeur: Sentiment };
+export type MotRecu = { id: string; de: QuiRituel; texte: string; le: string; humeur: Humeur };
 /** Un mot que SA figurine a écrit en son nom, à un proche. */
-export type MotEcrit = { id: string; pour: QuiRituel; texte: string; le: string; humeur: Sentiment };
+export type MotEcrit = { id: string; pour: QuiRituel; texte: string; le: string; humeur: Humeur };
 /**
  * 🌙 LE MOT DE LA FIN (lot R2) : hier, deux proches se sont parlé (chacun au moins un message) ; ce matin, leurs deux
  * figurines se laissent une réplique chacune, tirée de ce qu'ils se sont dit ce jour-là, qui finit sur une relance.
@@ -59,7 +71,7 @@ export const FIN_MAX = 120;
  */
 export type EtatRituel = {
   jour: string;
-  humeur: Sentiment | null;
+  humeur: Humeur | null;
   mots: MotRecu[];
   ecrits: MotEcrit[];
   attente: boolean;
@@ -71,7 +83,7 @@ export type EtatRituel = {
   reponse?: ReponseHumeur | null;
 };
 /** Le rituel avec un proche, en haut de leur conversation (et leur mot de la fin de cette nuit). */
-export type RituelAvec = { jour: string; sienne: Sentiment | null; mienne: Sentiment | null; pourLui: MotEcrit | null; pourMoi: MotRecu | null; fin: FinVue | null };
+export type RituelAvec = { jour: string; sienne: Humeur | null; mienne: Humeur | null; pourLui: MotEcrit | null; pourMoi: MotRecu | null; fin: FinVue | null };
 
 /** Un mot relu : une ou deux phrases, sans retour à la ligne, coupé proprement. */
 export function motPropre(x: unknown, max = MOT_MAX): string {
@@ -93,7 +105,8 @@ export function motPropre(x: unknown, max = MOT_MAX): string {
  * LES MOTS DE SECOURS (sans IA, ou quand elle se trompe) : quelques-uns par humeur, qui finissent sur une relance.
  * Aucun accord au féminin ou au masculin (on ne devine jamais le genre), aucune taquinerie amoureuse, aucun conseil.
  */
-export const MOTS_DE_SECOURS: Record<Sentiment, readonly string[]> = {
+export const MOTS_DE_SECOURS: Partial<Record<Humeur, readonly string[]>> & { joie: readonly string[] } = {
+  normal: ["Journée tranquille ? Les meilleures, parfois. Raconte-moi un petit truc 🙂", "Rien de spécial aujourd’hui ? Moi je passe quand même te dire bonjour.", "Une journée normale, ça se fête aussi. Tu fais quoi de beau ?"],
   joie: ["Cette bonne humeur se voit d’ici ☀️ Qu’est-ce qui se passe de beau ?", "Ça rayonne aujourd’hui ! Raconte, je prends ma part 😄", "Belle journée en vue, on dirait. C’est quoi le secret ?"],
   rire: ["Ce fou rire, je veux savoir d’où il vient 😂 Raconte !", "Tu ris déjà ? Partage, je m’ennuie ici 😂", "Quelque chose t’a fait rire, ça se voit. Envoie la blague !"],
   euphorie: ["Oh là, ça pétille aujourd’hui 🤩 C’est quoi la grande nouvelle ?", "Cette énergie ! Tu as gagné quoi ce matin ?", "Je sens une très bonne nouvelle dans l’air. Dis-moi tout 🤩"],
@@ -111,7 +124,7 @@ export const MOTS_DE_SECOURS: Record<Sentiment, readonly string[]> = {
 };
 
 /** Un mot de secours, différent pour chaque figurine du jour (`rang` : la place de la figurine). */
-export function motDeSecours(humeur: Sentiment, graine: string, rang: number): string {
+export function motDeSecours(humeur: Humeur, graine: string, rang: number): string {
   const l = MOTS_DE_SECOURS[humeur] ?? MOTS_DE_SECOURS.joie;
   let n = 0;
   for (const c of graine) n = (n * 31 + c.charCodeAt(0)) >>> 0;
