@@ -67,6 +67,10 @@ import { Ornements } from "./ornements";
 import { MesDuels } from "./mes-duels";
 import { MOMENTS_DUO, type EmplacementsDuo, type Zone } from "@/lib/direct/pieces-duo";
 import { lecteurYouTube, videoYouTube } from "@/lib/direct/tele";
+import { useMaisonComplete } from "./maison-complete";
+import { ADRESSE_CREER_RUSHES } from "./choix-creer";
+import { ouvrirLaBoutique } from "./boutique/popup";
+import { useVenteOuverte } from "./boutique/vente-ouverte";
 
 const ROUTE = "/api/direct/ma-piece";
 /** 📍 La tuile « Autour » de Ma maison : en pause depuis le 6 décembre 2026 (`docs/univers/suite.md`, 2.9), rien n'est effacé. */
@@ -294,6 +298,8 @@ function Piece({
   const [frappe, setFrappe] = useState(Boolean(visite?.frappe));
   // 🎨 (la maquette) « Pendant ton absence » ouvert ; en visite, la porte qui s'ouvre et « Oh, te voilà ! Entre 😊 »
   const [absenceOuverte, setAbsenceOuverte] = useState(false);
+  // (🧭 lot L4 : l'humeur, « Pendant ton absence », « Mes proches » mis de côté — `?maison=complete` les remet ici)
+  const complete = useMaisonComplete();
   // (🛎️ lot A4 : Activité y renvoie — `?absence=1` ouvre la feuille d'office, une fois)
   useEffect(() => {
     if (visite) return;
@@ -405,7 +411,7 @@ function Piece({
     // ✨ ce qu'il a mis chez lui aujourd'hui)
     // (💬 lot M5 : qui a répondu à ma question du jour depuis ma dernière visite)
     const repondus = visite ? [] : [...new Set((maison.question?.reponses ?? []).filter((r) => (Date.parse(r.le) || 0) > (maison.vuLe ?? 0)).map((r) => r.de))];
-    const annonces = visite ? [] : [phraseAbsence(maison.absence ?? []), repondus.length ? PHRASES_QUESTION.arrivee(repondus) : null].filter((x): x is string => Boolean(x));
+    const annonces = visite ? [] : [complete ? phraseAbsence(maison.absence ?? []) : null, repondus.length ? PHRASES_QUESTION.arrivee(repondus) : null].filter((x): x is string => Boolean(x));
     const absence = annonces[0] ?? null;
     const neufs = visite?.nouveaux?.length ? objetsPlaces(maison.contenu ?? { cadres: [], platine: null, tele: null, etagere: [], total: 0 }).filter((o) => visite.nouveaux!.includes(o.id)) : [];
     const a = visite
@@ -509,6 +515,9 @@ function Piece({
   const maisonPremierJour = !visite && jourPremiersPas === 1;
   const voitPortrait = useDebloque("portrait");
   const voitQuestion = useDebloque("questionDuJour");
+  // 🧭 (menu à 4, lot L4) mes rushes (avec « ＋ Créer », jour 3) et la boutique (quand la vente est ouverte)
+  const voitRushes = useDebloque("creer");
+  const vente = useVenteOuverte();
   const fermerPortrait = portrait.fermer;
   useEffect(() => {
     if (bulle || objet) fermerPortrait();
@@ -629,7 +638,8 @@ function Piece({
             {moment && ` · ${moment.emoji} ${moment.nom.toLowerCase()}`}
           </small>
         </span>
-        {maison.humeur && (
+        {/* (🧭 menu à 4, lot L4 : l'humeur vit dans la scène du jour — `?maison=complete` la remet) */}
+        {(visite || complete) && maison.humeur && (
           <span className="mmc-humeur" data-humeur>
             {maison.humeur.emoji} {maison.humeur.nom}
           </span>
@@ -1095,6 +1105,20 @@ function Piece({
             ✨ {PHRASES_DOUBLE.bouton}
           </button>
           <div className="mmc-gros mmc-tuiles">
+            {/* 🧭 (menu à 4, lot L4) mes rushes et la boutique ; « Pendant ton absence » et « Mes proches » mis de côté */}
+            {voitRushes && (
+              <a className="mmc-gros-bouton" href={ADRESSE_CREER_RUSHES} data-geste="rushes">
+                <span aria-hidden="true">🎬</span>
+                {PHRASES_BAS.rushes}
+              </a>
+            )}
+            {vente && (
+              <button type="button" className="mmc-gros-bouton" data-geste="boutique" onClick={() => ouvrirLaBoutique()}>
+                <span aria-hidden="true">🛍️</span>
+                {PHRASES_BAS.boutique}
+              </button>
+            )}
+            {complete && (
             <button
               type="button"
               className="mmc-gros-bouton"
@@ -1112,6 +1136,7 @@ function Piece({
                 </i>
               )}
             </button>
+            )}
             <button
               type="button"
               className="mmc-gros-bouton"
@@ -1125,6 +1150,7 @@ function Piece({
               {PHRASES_BAS.ajouter}
             </button>
             {/* (👯 21 novembre 2026 : le carnet de mes proches — « Comme la voient tes proches » est dedans) */}
+            {complete && (
             <button
               type="button"
               className="mmc-gros-bouton"
@@ -1138,6 +1164,7 @@ function Piece({
               <span aria-hidden="true">👯</span>
               {PHRASES_CARNET.bouton}
             </button>
+            )}
             {/* (📍 26 novembre 2026, « Mes groupes » a pris sa place dans le menu : Autour est ici, l'écran ne change pas.
                 ⏸️ 6 décembre 2026, `docs/univers/suite.md` 2.9 : la tuile est en pause, rien n'est effacé — l'écran et son
                 adresse `#autour` restent ; `TUILE_AUTOUR = true` la remet) */}

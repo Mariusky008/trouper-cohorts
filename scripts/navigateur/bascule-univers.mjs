@@ -349,8 +349,9 @@ await p.waitForSelector(".pr-regarde video", { timeout: 10000 }).catch(() => nul
 ok((await p.locator(".pr-regarde video").count()) === 1 && (await p.locator(".pr-regarde .pr-bouton", { hasText: "Répondre avec un mème" }).count()) === 1, "Sam regarde le mème de Marc, en grand ; « 🎭 Répondre avec un mème »");
 await p.screenshot({ path: `${D}/bascule-3j-meme-recu.png` });
 await p.locator(".pr-regarde-fermer").click();
-await p.waitForSelector(".pr-plein .pr-son-univers", { timeout: 15000 }).catch(() => null);
-ok((await p.locator(".pr-plein .pr-son-univers").getAttribute("href").catch(() => "")) === `/univers/chez/${cleProfil(MARC.id)}` && (await texte(p, ".pr-plein .pr-son-univers")) === "🏠 Chez Marc" && (await p.locator(`.pr-plein a.pr-avatar[href="/univers/chez/${cleProfil(MARC.id)}"]`).count()) === 1, "chez Sam, la conversation avec Marc : « 🏠 Chez Marc », et sa figurine y mène aussi");
+// (🧭 menu à 4, lot L4 : les visites sont mises de côté — plus de « 🏠 Chez Marc » ; `?maison=complete` les remet)
+await p.waitForSelector(".pr-plein .pr-qui", { timeout: 15000 }).catch(() => null);
+ok((await p.locator(`.pr-plein a[href="/univers/chez/${cleProfil(MARC.id)}"]`).count()) === 0, "chez Sam, la conversation avec Marc : plus de « 🏠 Chez Marc » (Ma maison = moi)");
 await plusDe(p);
 await p.locator('.pr-feuille-plus .pr-plus-choix[data-plus="cadeau"]').click();
 await p.waitForSelector(".pr-feuille-cadeau .pr-objets button", { timeout: 10000 }).catch(() => null);

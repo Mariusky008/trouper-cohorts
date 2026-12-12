@@ -152,7 +152,8 @@ ok(refus.statut === 403, `Zoé ne peut pas y répondre (${refus.statut})`);
 
 // ═══ LÉA RENTRE ═══
 const lea = await tel(LEA, true);
-await lea.goto(`${BASE}/univers/maison`, { waitUntil: "domcontentloaded" });
+// (🧭 menu à 4, lot L4 : l'humeur, « Pendant ton absence » et « Mes proches » sont mis de côté ; `?maison=complete` les remet sur ce téléphone)
+await lea.goto(`${BASE}/univers/maison?maison=complete`, { waitUntil: "domcontentloaded" });
 const chez = lea.locator('.mmc-scene[data-piece="salon"]');
 ok(await attendre(lea, async () => /Sam a répondu à ta question du jour/.test(await texte(chez.locator("[data-arrivee]"))), 10000), "💬 « Sam a répondu à ta question du jour »");
 await lea.screenshot({ path: `${D}/ma-maison-question-4-arrivee.png` });

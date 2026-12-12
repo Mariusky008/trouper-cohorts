@@ -370,6 +370,9 @@ export const PHRASES_BAS = {
   question: "❓ Question",
   maTele: "📺 Ma télé",
   absence: "Pendant ton absence",
+  // 🧭 (menu à 4, lot L4) Ma maison = moi
+  rushes: "Mes rushes",
+  boutique: "La boutique",
   absenceChapo: "Ce qu’on a laissé chez toi",
   absenceVide: "Rien de neuf pour l’instant : tes proches passeront bientôt.",
   absencePied: "Des prénoms et de vrais chiffres, rien d’inventé : seulement ce qui s’est passé.",

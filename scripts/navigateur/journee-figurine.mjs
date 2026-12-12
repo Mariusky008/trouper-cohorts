@@ -154,7 +154,8 @@ const attendre = async (p, f, ms = 15000) => {
 
 const texte = async (loc) => (await loc.innerText().catch(() => "")).replace(/\s+/g, " ").trim();
 const lea = await tel(LEA, true);
-await lea.goto(`${BASE}/univers/maison`, { waitUntil: "domcontentloaded" });
+// (🧭 menu à 4, lot L4 : l'humeur, « Pendant ton absence » et « Mes proches » sont mis de côté ; `?maison=complete` les remet sur ce téléphone)
+await lea.goto(`${BASE}/univers/maison?maison=complete`, { waitUntil: "domcontentloaded" });
 const chez = lea.locator('.mmc-scene[data-piece="salon"]');
 ok(await attendre(lea, async () => (await chez.locator('[data-geste="absence"]').count()) === 1, 30000), "chez elle : « Pendant ton absence »");
 await lea.waitForTimeout(800);
