@@ -9,13 +9,15 @@ const bouton = { minHeight: 44, padding: "0 16px", borderRadius: 12, border: 0, 
 
 export function SurMesureARelire() {
   const [demandes, setDemandes] = useState<Demande[] | null>(null);
+  const [expressions, setExpressions] = useState<{ texte: string; fois: number }[]>([]);
   const [message, setMessage] = useState("");
   const [occupe, setOccupe] = useState("");
   useEffect(() => {
     fetch("/api/admin/direct/sur-mesure", { cache: "no-store" })
       .then((r) => r.json())
-      .then((j: { demandes?: Demande[]; error?: string }) => {
+      .then((j: { demandes?: Demande[]; expressions?: { texte: string; fois: number }[]; error?: string }) => {
         setDemandes(j.demandes ?? []);
+        setExpressions(j.expressions ?? []);
         if (j.error) setMessage(j.error);
       })
       .catch(() => setMessage("Pas de réseau."));
@@ -53,6 +55,18 @@ export function SurMesureARelire() {
         ))
       )}
       {message && <p style={{ margin: "8px 0 0", fontWeight: 700 }}>{message}</p>}
+      <h2 style={{ margin: "16px 0 6px", fontSize: 20 }}>💬 Expressions demandées</h2>
+      {expressions.length === 0 ? (
+        <p style={{ margin: 0 }}>Personne n’en a encore proposé.</p>
+      ) : (
+        <ol style={{ margin: 0, paddingLeft: 22 }} data-expressions>
+          {expressions.slice(0, 50).map((x) => (
+            <li key={x.texte} style={{ padding: "3px 0" }}>
+              « {x.texte} »{x.fois > 1 ? ` · demandée ${x.fois} fois` : ""}
+            </li>
+          ))}
+        </ol>
+      )}
     </section>
   );
 }

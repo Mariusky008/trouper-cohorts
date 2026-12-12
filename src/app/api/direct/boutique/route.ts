@@ -7,12 +7,13 @@
 // POST { action: "payer", pack }             → { url } : la page de paiement Stripe Checkout ;
 //      { action: "verifier", pack, session } → { ok, achetes } : au retour, le paiement vérifié auprès de Stripe, l'achat noté ;
 //      { action: "sur-mesure", voeu }        → { url } : le paiement d'une demande sur mesure (lot B4) ;
-//      { action: "verifier-sur-mesure", session } → { ok, surMesures } : au retour, la demande notée (à relire).
+//      { action: "verifier-sur-mesure", session } → { ok, surMesures } : au retour, la demande notée (à relire) ;
+//      { action: "proposer", texte }         → { ok } : 💬 une expression qui manque (lot B5, trois par jour).
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
 import { PACKS, PACKS_EN_VITRINE, PHRASES_BOUTIQUE } from "@/lib/direct/boutique";
-import { avancerSesPacks, avancerSesSurMesures, etatDuPack, packsAchetes, sesSurMesures, sessionDePaiement, sessionSurMesure, venteOuverte, verifierEtNoter, verifierSurMesure } from "@/lib/direct/boutique-serveur";
+import { proposerUneExpression, avancerSesPacks, avancerSesSurMesures, etatDuPack, packsAchetes, sesSurMesures, sessionDePaiement, sessionSurMesure, venteOuverte, verifierEtNoter, verifierSurMesure } from "@/lib/direct/boutique-serveur";
 import { SITE_URL } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
@@ -49,6 +50,10 @@ export async function POST(req: Request) {
   if (!moi) return NextResponse.json({ error: PHRASES_BOUTIQUE.sansFigurine }, { status: 403, headers: sansCache });
   const corps = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const site = SITE_URL.replace(/\/+$/, "");
+  if (s(corps.action) === "proposer") {
+    const r = await proposerUneExpression(supabase, moi.id, s(corps.texte));
+    return "ok" in r ? NextResponse.json({ ok: true }, { headers: sansCache }) : NextResponse.json({ error: r.erreur }, { status: 400, headers: sansCache });
+  }
   if (s(corps.action) === "sur-mesure") {
     if (!venteOuverte()) return NextResponse.json({ error: PHRASES_BOUTIQUE.venteFermee }, { status: 409, headers: sansCache });
     const r = await sessionSurMesure(moi.id, s(corps.voeu), site);

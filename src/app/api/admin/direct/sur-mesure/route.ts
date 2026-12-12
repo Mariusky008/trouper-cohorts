@@ -1,12 +1,13 @@
 // ✨ LE SUR MESURE À RELIRE (lot B4 de la boutique, `docs/univers/boutique.md`). L'administrateur seulement.
 //
-// GET                                   → { demandes } : les demandes payées, à relire (les plus anciennes d'abord) ;
+// GET                                   → { demandes, expressions } : les demandes payées, à relire (les plus anciennes
+//                                         d'abord) ; 💬 les expressions demandées (lot B5), regroupées ;
 // POST { action: "accepter", h, id }    → la fabrique la tournera (son image de base habillée, puis ses rushes) ;
 // POST { action: "refuser", h, id }     → Stripe la rembourse, le client le voit dans la boutique.
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isCurrentUserAdmin } from "@/lib/admin-guard";
-import { deciderSurMesure, demandesARelire } from "@/lib/direct/boutique-serveur";
+import { deciderSurMesure, demandesARelire, expressionsDemandees } from "@/lib/direct/boutique-serveur";
 
 export const dynamic = "force-dynamic";
 const sansCache = { "cache-control": "private, no-store" };
@@ -15,7 +16,9 @@ const str = (v: unknown) => (v == null ? "" : String(v)).trim();
 
 export async function GET() {
   if (!(await isCurrentUserAdmin())) return NextResponse.json(REFUS, { status: 403, headers: sansCache });
-  return NextResponse.json({ ok: true, demandes: await demandesARelire(createAdminClient()) }, { headers: sansCache });
+  const supabase = createAdminClient();
+  const [demandes, expressions] = await Promise.all([demandesARelire(supabase), expressionsDemandees(supabase).catch(() => [])]);
+  return NextResponse.json({ ok: true, demandes, expressions }, { headers: sansCache });
 }
 
 export async function POST(request: Request) {

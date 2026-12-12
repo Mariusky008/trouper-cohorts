@@ -7,9 +7,9 @@
  * rien.
  */
 import type { createAdminClient } from "@/lib/supabase/admin";
-import { depotDans } from "./ma-figurine-serveur";
+import { SEAU_FIGURINES, depotDans } from "./ma-figurine-serveur";
 import { randomBytes } from "node:crypto";
-import { PRIX_PACK, PRIX_SUR_MESURE, VOEU_MAX, type Pack } from "./boutique";
+import { IDEE_MAX, PRIX_PACK, PRIX_SUR_MESURE, VOEU_MAX, type Pack } from "./boutique";
 import { ID_SUR_MESURE, RUSHES_SUR_MESURE, avancerLesRushes, packsPayes, rushVu, sesDemandesSurMesure, type DemandeSurMesure } from "./rushes-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -226,4 +226,46 @@ export async function deciderSurMesure(supabase: Supabase, h: string, id: string
   await d.ecrire(`${id}.json`, enJson({ ...x, statut: accepter ? "accepte" : "refuse", ...(rembourse ? { rembourse: true } : {}), decide: new Date().toISOString() }), "application/json");
   await depotDans(supabase, INDEX).effacer(nomIndex(h, id)).catch(() => undefined);
   return { ok: true };
+}
+
+// ─── 💬 LES DEMANDES D'EXPRESSIONS (lot B5) ──────────────────────────────────────────────────────────────────────
+
+/** (une marque par proposition, dans un dossier commun ; trois par personne et par jour au plus) */
+const IDEES = "_boutique/idees";
+const IDEES_PAR_JOUR = 3;
+
+/** 💬 Il propose une expression qui manque. */
+export async function proposerUneExpression(supabase: Supabase, h: string, texte: string): Promise<{ ok: true } | { erreur: string }> {
+  const t = texte.replace(/\s+/g, " ").trim().slice(0, IDEE_MAX);
+  if (t.length < 2) return { erreur: "Écris l’expression que tu voudrais." };
+  const d = depotDans(supabase, `${dossier(h)}/idees`);
+  const jour = new Date().toISOString().slice(0, 10);
+  const { data } = await supabase.storage.from(SEAU_FIGURINES).list(`${dossier(h)}/idees`, { limit: 10, search: jour });
+  const deja = ((Array.isArray(data) ? data : []) as { name?: string }[]).filter((f) => s(f.name).startsWith(jour));
+  if (deja.length >= IDEES_PAR_JOUR) return { erreur: "Merci ! Tu en as déjà proposé trois aujourd’hui : reviens demain." };
+  const nom = `${jour}-${Date.now()}-${randomBytes(3).toString("hex")}.json`;
+  const corps = enJson({ h, texte: t, le: new Date().toISOString() });
+  await d.ecrire(nom, corps, "application/json");
+  await depotDans(supabase, IDEES).ecrire(`${Date.now()}-${h.slice(0, 8)}-${randomBytes(3).toString("hex")}.json`, corps, "application/json");
+  return { ok: true };
+}
+
+/** 🗂️ (administrateur) Les expressions demandées, regroupées (même texte, sans majuscules ni accents) : les plus demandées d'abord. */
+export async function expressionsDemandees(supabase: Supabase): Promise<{ texte: string; fois: number; dernier: string }[]> {
+  const d = depotDans(supabase, IDEES);
+  // (les 1 000 plus récentes)
+  const { data } = await supabase.storage.from(SEAU_FIGURINES).list(IDEES, { limit: 1000, sortBy: { column: "name", order: "desc" } });
+  const noms = ((Array.isArray(data) ? data : []) as { name?: string }[]).map((f) => s(f.name)).filter((n) => n.endsWith(".json"));
+  const l = await Promise.all(noms.map(async (n) => lireJson(await d.lire(n).catch(() => null))));
+  const groupes = new Map<string, { texte: string; fois: number; dernier: string }>();
+  for (const x of l) {
+    const texte = s(x.texte);
+    if (!texte) continue;
+    const cle = texte.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, "").trim();
+    const g = groupes.get(cle) ?? { texte, fois: 0, dernier: "" };
+    g.fois += 1;
+    if (s(x.le) > g.dernier) g.dernier = s(x.le);
+    groupes.set(cle, g);
+  }
+  return [...groupes.values()].sort((a, b) => b.fois - a.fois || b.dernier.localeCompare(a.dernier));
 }
