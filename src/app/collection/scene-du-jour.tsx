@@ -340,6 +340,7 @@ export function ScenePlateau({
   petite = false,
   poses,
   ici,
+  photoFaite,
   voix,
   vivant,
   reponses,
@@ -365,6 +366,8 @@ export function ScenePlateau({
   poses?: PosesVues;
   /** 📷 (lot SM3) sa photo « Là où je suis » (le décor), et sa voix */
   ici?: string;
+  /** 📸 (DP2) sa scène en photo dans ce décor (sa figurine y est déjà, en action) */
+  photoFaite?: string;
   voix?: VoixScene | null;
   /** 🟩 (P2) sa figurine vivante : son rush vert, détouré entre le décor et le premier plan (à la place de l'image) */
   vivant?: RushScene | null;
@@ -385,6 +388,8 @@ export function ScenePlateau({
   // (🎬 P3 : les passages ; les entrées d'un simple geste arrivent comme avant)
   const passages = useMemo(() => (ici ? [] : entrees.filter((e) => e.passage)), [entrees, ici]);
   const en = usePassages(passages, demande);
+  // (📸 DP2 : sa photo, au repos ; pendant un passage, la version vide et les figurines vivantes)
+  const saPhoto = photo && photoFaite && !en ? photoFaite : "";
   const reponseDeLui = en && (en.phase === "repond" || en.phase === "reponse") ? reponses?.[passageDe(en.e.passage)?.repond ?? ""] : undefined;
   // (pendant un passage, sa figurine laisse la place : elle se décale vers la gauche)
   const saBoite = en && vivante ? { ...calques.boite, x: Math.min(calques.boite.x, 118) } : calques.boite;
@@ -411,8 +416,8 @@ export function ScenePlateau({
         // (📸 le décor photo, vide ; sa figurine à sa place (son rush vivant, sinon sa pose) ; les amis aux places libres)
         <div className={`scp-cam ${cameraDe(humeur)}`} data-decor-photo={photo.cle}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="scp-decor-photo" src={imageDecorVide(photo.cle)} alt="" draggable={false} />
-          {sonRush ? (
+          <img className="scp-decor-photo" src={saPhoto || imageDecorVide(photo.cle)} alt="" draggable={false} />
+          {saPhoto ? null : sonRush ? (
             <FigurineDansLeDecor r={sonRush} boite={saBoite} className="scp-lui" style={placePhoto(placeDuDecor(photo.cle, 0), true)} />
           ) : (
             <div className="scp-vivante scp-photo-fig" style={placePhoto(placeDuDecor(photo.cle, 0), false)}>
@@ -469,7 +474,7 @@ export function ScenePlateau({
 }
 
 /** 🎬 La scène d'une carte (chez soi, chez ses amis, et sur la page du lien sans compte). */
-export function Scene({ v, tour, petite, onToucher, demande }: { v: Pick<SceneVue, "humeur" | "tete" | "entrees" | "decor" | "surprise" | "effet" | "phrase" | "poses" | "ici" | "voix" | "vivant" | "reponses"> & { de: { image: string; cle?: string; prenom?: string } }; tour: number; petite?: boolean; onToucher?: () => void; /** 🎬 (P3) rejouer le passage de cet ami */ demande?: { cle: string; n: number } | null }) {
+export function Scene({ v, tour, petite, onToucher, demande }: { v: Pick<SceneVue, "humeur" | "tete" | "entrees" | "decor" | "surprise" | "effet" | "phrase" | "poses" | "ici" | "voix" | "vivant" | "reponses" | "photo"> & { de: { image: string; cle?: string; prenom?: string } }; tour: number; petite?: boolean; onToucher?: () => void; /** 🎬 (P3) rejouer le passage de cet ami */ demande?: { cle: string; n: number } | null }) {
   return (
     <ScenePlateau
       humeur={v.humeur}
@@ -481,6 +486,7 @@ export function Scene({ v, tour, petite, onToucher, demande }: { v: Pick<SceneVu
       secours={v.de.image}
       poses={v.poses}
       ici={v.ici}
+      photoFaite={v.photo}
       voix={v.voix}
       vivant={v.vivant}
       reponses={v.reponses}
@@ -1325,6 +1331,13 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPubl
     setClap(true);
     setTour((t) => t + 1);
   }
+  // (📸 DP2 : un décor gardé 1,5 s → sa photo dans ce décor se prépare en fond, une seule fois ; elle sera là pour ses amis)
+  const decorDeLaPhoto = iciUrl ? "" : decorPhotoDe(h.decor).cle;
+  useEffect(() => {
+    if (!decorDeLaPhoto) return;
+    const t = setTimeout(() => void fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "photo-decor", decor: decorDeLaPhoto }) }).catch(() => null), 1500);
+    return () => clearTimeout(t);
+  }, [decorDeLaPhoto]);
   /** 📸 La photo d'ici : réduite par le téléphone, déposée tout de suite (elle ne part chez ses amis qu'avec « Partager »). */
   async function photoIci(fichier: File | undefined) {
     if (!fichier || photoEnvoi) return;
@@ -1444,6 +1457,7 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPubl
         secours={neutre}
         poses={poses}
         ici={iciUrl || undefined}
+        photoFaite={existante?.photo && decorPhotoDe(existante.decor).cle === decorPhotoDe(h.decor).cle ? existante.photo : undefined}
         voix={voixVue}
         vivant={rushesDeLHumeur(humeur).map((k) => vivants?.[k]).find(Boolean) ?? null}
         graine={graine}

@@ -20,6 +20,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis } from "@/lib/jour-paris";
 import type { Habitant } from "./habitant";
 import { deposer, depotDans, ecrireJson, lireJson, prochesDe, SEAU_FIGURINES, signer } from "./ma-figurine-serveur";
+import { adressePhotoDecor, photoFaite } from "./scenes-photo-serveur";
 import { figurineVue, hDeCle, imageDeSonHumeur, poserProfil } from "./talkie-serveur";
 import { prevenirUneFoisParJour, prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { sesDixHuitAns } from "./majorite-serveur";
@@ -93,7 +94,7 @@ const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 
 /** 🎥 (lot SC5b) une vidéo de la scène, par ses fichiers (dans `<h>/scene/<jour>/films`, jamais dans le fil). */
 type FilmScene = { chemin: string; vignette: string; duree: number };
-type FicheScene = { jour: string; humeur: Humeur; pour: PourScene; le: string; public?: true; lien?: string; decor?: CleDecorScene; envie?: CleEnvieScene; video?: FilmScene; surprise?: number; phrase?: string; effet?: CleEffetScene; /** 📷 (lot SM3) */ ici?: string; voix?: { nom: string; duree: number } };
+type FicheScene = { jour: string; humeur: Humeur; pour: PourScene; le: string; public?: true; lien?: string; decor?: CleDecorScene; envie?: CleEnvieScene; video?: FilmScene; surprise?: number; phrase?: string; effet?: CleEffetScene; /** 📷 (lot SM3) */ ici?: string; voix?: { nom: string; duree: number }; /** 📸 (DP2) sa photo de ce décor est faite (la clé du décor) */ photo?: string };
 const dossierFilms = (h: string, jour: string) => `${h}/scene/${jour}/films`;
 function filmLu(x: unknown, dossier: string): FilmScene | null {
   const f = (x ?? {}) as Partial<FilmScene>;
@@ -364,12 +365,14 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     )
   ).filter((e): e is EntreeVue => Boolean(e));
   const lui = h === moi;
-  const [video, face, vivant, reponses] = await Promise.all([
+  const [video, face, vivant, photo, reponses] = await Promise.all([
     videoVue(supabase, f.video).catch(() => null),
     // (🎬 FJ3 : un ami est entré avec son rush → le face à face, avec le sien s'il est tourné)
     entrees.some((e) => e.rush) ? faceAFace(supabase, h) : Promise.resolve(null),
     // (🟩 P2 : sa figurine vivante, sauf sur sa photo « Là où je suis »)
     f.ici ? Promise.resolve(null) : vivantDe(supabase, h, f.humeur).catch(() => null),
+    // (📸 DP2 : sa scène en photo dans ce décor, si elle est faite)
+    f.ici ? Promise.resolve("") : adressePhotoDecor(supabase, h, f.photo, f.decor),
     // (🎬 P3 : un passage → ses rushes verts de réponse)
     entrees.some((e) => e.passage) && !f.ici ? reponsesDe(supabase, h).catch(() => ({}) as Record<string, RushScene>) : Promise.resolve({} as Record<string, RushScene>),
   ]);
@@ -384,6 +387,7 @@ async function vue(supabase: Supabase, h: string, f: FicheScene, moi: string, am
     entrees: entreesRangees([...entrees, ...invites.map((i) => entreeInvite(i))]),
     ...(lui ? { moi: true as const } : {}),
     ...(f.decor ? { decor: f.decor } : {}),
+    ...(photo ? { photo } : {}),
     ...(f.envie ? { envie: f.envie } : {}),
     ...(video ? { video } : {}),
     ...(f.surprise ? { surprise: f.surprise } : {}),
@@ -510,9 +514,17 @@ export async function poserScene(supabase: Supabase, moi: Habitant, humeur: stri
   const base: FicheScene = avant?.humeur === v ? avant : { jour, humeur: v, pour: avant?.pour ?? "amis", le: avant?.le ?? new Date().toISOString(), ...(avant?.public ? { public: true as const } : {}), ...(avant?.lien ? { lien: avant.lien } : {}), ...(avant?.video ? { video: avant.video } : {}), ...(avant?.ici ? { ici: avant.ici } : {}), ...(avant?.voix ? { voix: avant.voix } : {}) };
   const fiche = await publicPermis(supabase, moi.id, h ? habiller(base, h) : base);
   if (avant?.humeur !== v) fiche.humeur = v;
+  await marquerSaPhoto(supabase, moi.id, fiche);
   await ecrireJson(supabase, cheminScene(moi.id, jour), fiche);
   if (Boolean(fiche.public) !== Boolean(avant?.public)) await rangerLaPublique(supabase, moi.id, fiche);
   return { nouvelle: !avant };
+}
+
+/** 📸 (DP2) La fiche dit si sa photo de ce décor est faite (une lecture de son état des photos). */
+async function marquerSaPhoto(supabase: Supabase, h: string, f: FicheScene) {
+  const cle = await photoFaite(supabase, h, f.decor).catch(() => null);
+  if (cle) f.photo = cle;
+  else delete f.photo;
 }
 
 /** 🎬 (lot SM1) L'habillage de sa scène, tel qu'il arrive de la page : seulement ce qui est valable. */
@@ -844,6 +856,7 @@ export async function changerSaScene(supabase: Supabase, moi: Habitant, o: { dec
       h.pour = pour;
     }
     const suite = await publicPermis(supabase, moi.id, habiller(f, h));
+    await marquerSaPhoto(supabase, moi.id, suite);
     if (!(await ecrireJson(supabase, cheminScene(moi.id, jour), suite))) return { error: "Ce n’est pas parti. Réessaie.", statut: 502 };
     if (Boolean(suite.public) !== Boolean(f.public)) await rangerLaPublique(supabase, moi.id, suite);
     const scene = await vue(supabase, moi.id, suite, moi.id, new Set(amis), cacheQui());
@@ -857,6 +870,7 @@ export async function changerSaScene(supabase: Supabase, moi: Habitant, o: { dec
     else suite.decor = d;
     // (un autre univers : ses surprises ne sont plus les mêmes)
     if (d !== f.decor) delete suite.surprise;
+    await marquerSaPhoto(supabase, moi.id, suite);
   }
   if (o.envie !== undefined) {
     const e = o.envie === null ? null : envieValide(o.envie);

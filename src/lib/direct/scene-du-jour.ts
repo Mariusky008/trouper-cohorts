@@ -347,6 +347,8 @@ export type EntreeVue = {
 export type SceneVue = {
   de: QuiScene;
   humeur: string;
+  /** 📸 (DP2) sa scène en photo dans ce décor (adresse signée), quand elle est faite */
+  photo?: string;
   /** Sa tête de cette humeur (si elle est faite ; sinon la page garde `de.image`). */
   tete: string;
   le: string;
