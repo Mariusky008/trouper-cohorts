@@ -1,20 +1,19 @@
 "use client";
 
 /**
- * 🎬 « AVEC MES RUSHES » : le montage, sur le téléphone (voir `page.tsx`). Un canevas 720 × 1280 : le décor de l'univers
- * choisi (le fond et le premier plan de la scène du jour, `plateauCalques`), et entre les deux sa figurine vivante (le rush
- * du plan, détouré à chaque image, `detourage-vert.ts`), sa bulle par-dessus. « 🎙 Enregistrer avec ma voix » : le
+ * 🎬 « AVEC MES RUSHES » : le montage, sur le téléphone (voir `page.tsx`). Un canevas 720 × 1280 : un décor photo de la
+ * scène du jour, en version vide (📸 lot DP3, cahier § 10 : cadré sur sa première place, un peu flou), et dessus sa
+ * figurine vivante (le rush du plan, détouré à chaque image, `detourage-vert.ts`), sa bulle de BD par-dessus. « 🎙 Enregistrer avec ma voix » : le
  * montage défile (trois secondes par plan) pendant qu'il parle ; le canevas filmé (`captureStream`), sa voix et la musique
  * (qui baisse quand il parle) forment la vidéo. Puis il la revoit et la publie dans le fil des figurines.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { detourer } from "@/lib/direct/detourage-vert";
-import { DECORS_SCENE, type CleDecorScene } from "@/lib/direct/scene-du-jour";
+import { DECORS_PHOTO, imageDecorVide, placeDuDecor, type CleDecorPhoto } from "@/lib/direct/scene-du-jour";
 import { useVenteOuverte } from "../boutique/vente-ouverte";
 import { ouvrirLaBoutique } from "../boutique/popup";
 import { FIG_DANS_LE_RUSH, MONTAGE_RUSHES as M, PLANS_VIVANTS, nomDuPlan, type RushVivant } from "@/lib/direct/plans-vivants";
 import { PHRASES_VIDEOS_FIGURINES, VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
-import { plateauCalques } from "../scene-plateau";
 import { adresseMusique } from "../musique-scene";
 import { deposerAvecProgres, videoPourEnvoi } from "../videos";
 import { formatVideo } from "@/app/univers/salons/video-du-moment";
@@ -111,29 +110,17 @@ async function demanderFil<T>(corps: Record<string, unknown>): Promise<T & { err
     return { error: "Pas de réseau : réessaie dans un instant." } as T & { error?: string };
   }
 }
-const svgEnImage = (svg: string) =>
-  new Promise<HTMLImageElement | null>((ok) => {
-    if (!svg) return ok(null);
-    const brut = svg.trim().startsWith("<svg") ? svg : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440" width="360" height="440">${svg}</svg>`;
-    const doc = brut.includes("xmlns=") ? brut : brut.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
-    const url = URL.createObjectURL(new Blob([doc], { type: "image/svg+xml" }));
-    const i = new Image();
-    i.onload = () => ok(i);
-    i.onerror = () => ok(null);
-    i.src = url;
-  });
-
 export function MontageRushes() {
   const vente = useVenteOuverte();
   const [etat, setEtat] = useState<Etat>("charge");
   const [rushes, setRushes] = useState<RushVivant[]>([]);
-  const [decor, setDecor] = useState<CleDecorScene>("piece");
+  const [decor, setDecor] = useState<CleDecorPhoto>("coloc");
   const [plans, setPlans] = useState<Plan[]>([]);
   const [film, setFilm] = useState<{ url: string; blob: Blob; duree: number; type: string } | null>(null);
   const [erreur, setErreur] = useState("");
   const [pub, setPub] = useState<Pub>({ quoi: "" });
   const toile = useRef<HTMLCanvasElement>(null);
-  const calques = useRef<{ fond: HTMLImageElement | null; devant: HTMLImageElement | null }>({ fond: null, devant: null });
+  const calques = useRef<{ fond: HTMLImageElement | null; devant: HTMLImageElement | null; decor: CleDecorPhoto }>({ fond: null, devant: null, decor: "coloc" });
   const lecteurs = useRef(new Map<string, HTMLVideoElement>());
   const plansRef = useRef<Plan[]>([]);
   const rushesRef = useRef<RushVivant[]>([]);
@@ -176,13 +163,14 @@ export function MontageRushes() {
     };
   }, []);
 
-  // (le décor : le fond et le premier plan de l'univers, en images)
+  // (📸 le décor : sa version vide, en photo, cadrée sur la place de la figurine — cahier de la scène § 10, lot DP3)
   useEffect(() => {
     let fini = false;
-    const c = plateauCalques({ humeur: "joie", decor, image: "", graine: `montage-${decor}`, calme: true, uid: "montage" });
-    void Promise.all([svgEnImage(c.fond), svgEnImage(c.devant)]).then(([fond, devant]) => {
-      if (!fini) calques.current = { fond, devant };
-    });
+    const im = new Image();
+    im.onload = () => {
+      if (!fini) calques.current = { fond: im, devant: null, decor };
+    };
+    im.src = imageDecorVide(decor);
     return () => {
       fini = true;
     };
@@ -220,10 +208,19 @@ export function MontageRushes() {
       c.fillStyle = "#14121a";
       c.fillRect(0, 0, W, H);
       const { fond, devant } = calques.current;
-      const e = Math.max(W / 360, H / 440);
-      const [dw, dh] = [360 * e, 440 * e];
-      const [dx, dy] = [(W - dw) / 2, (H - dh) / 2];
-      if (fond) c.drawImage(fond, dx, dy, dw, dh);
+      // (le plan rapproché : le décor grandit pour que sa place soit à la taille de la figurine, ses pieds au même endroit ;
+      // un léger flou, comme une faible profondeur de champ)
+      const place = placeDuDecor(calques.current.decor, 0);
+      const z = Math.min(2.6, Math.max(1, 0.6 / place.h));
+      const [dw, dh] = [W * z, H * z];
+      const dx = Math.min(0, Math.max(W - dw, W / 2 - place.x * dw));
+      const dy = Math.min(0, Math.max(H - dh, H * 0.9 - place.bas * dh));
+      if (fond) {
+        c.save();
+        c.filter = "blur(2px)";
+        c.drawImage(fond, dx, dy, dw, dh);
+        c.restore();
+      }
       // (sa figurine vivante)
       if (p) {
         const rv = rushesRef.current.find((x) => x.cle === p.cle);
@@ -440,9 +437,11 @@ export function MontageRushes() {
           {etat === "choisir" && (
             <div className="mr-reglages">
               <div className="mr-decors" role="group" aria-label="Le décor">
-                {DECORS_SCENE.map((d) => (
-                  <button key={d.cle} type="button" aria-pressed={decor === d.cle} onClick={() => setDecor(d.cle)} data-montage-decor={d.cle}>
-                    {d.e} {d.nom}
+                {DECORS_PHOTO.map((d) => (
+                  <button key={d.cle} type="button" aria-pressed={decor === d.cle} aria-label={d.nom} title={d.nom} onClick={() => setDecor(d.cle)} data-montage-decor={d.cle}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={imageDecorVide(d.cle)} alt="" loading="lazy" />
+                    <span>{d.nom}</span>
                   </button>
                 ))}
               </div>
@@ -518,8 +517,10 @@ const STYLES = `
 .mr-rec{background:#d1332e}
 .mr-reglages{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .mr-decors{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-.mr-decors button{flex:none;min-height:36px;padding:0 12px;border:0;border-radius:18px;background:rgba(255,255,255,.08);color:#FFF4E6;font:800 13px system-ui,sans-serif;cursor:pointer}
-.mr-decors button[aria-pressed="true"]{background:#FFB547;color:#2a0f22}
+.mr-decors button{position:relative;flex:none;width:58px;height:84px;padding:0;border:2px solid transparent;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.08);color:#fff;font:800 9.5px/1.1 system-ui,sans-serif;cursor:pointer}
+.mr-decors button img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mr-decors button span{position:absolute;left:0;right:0;bottom:0;padding:10px 3px 4px;background:linear-gradient(transparent,rgba(0,0,0,.8));text-align:left}
+.mr-decors button[aria-pressed="true"]{border-color:#FFB547}
 .mr-titre{margin:4px 0 0;font-size:13px;font-weight:800;opacity:.7}
 .mr-grille{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .mr-grille button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:#FFF4E6;font:800 11.5px system-ui,sans-serif;cursor:pointer}
