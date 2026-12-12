@@ -1,0 +1,6 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-12T08:30:00Z"},"title":"Page d'accueil pub Instagram — maquette","launch":{"view":"canvas"},"pages":[],
+"boards":{"Main.dc.html":{"x":0,"y":0,"w":390,"h":844,"title":"1 · Ce qu'on voit en arrivant de la pub"},
+"Suite.dc.html":{"x":470,"y":0,"w":390,"h":1920,"title":"2 · En faisant défiler"}},
+"order":["Main.dc.html","Suite.dc.html"],
+"notes":{"plan":{"x":940,"y":0,"w":340,"size":"m","fill":"orange","text":"Le tap sur « Créer ma figurine » ouvre directement l'appareil photo du selfie (on saute la bienvenue de 40 s : la page a déjà fait le travail).\n\nAdresse courte pour la pub : clikme.fr/go\n\nRien à télécharger, rien à remplir avant le selfie. Pas de son : le navigateur d'Instagram le coupe.\n\nPoids visé : moins de 1 Mo pour le premier écran."}},
+"designSystems":[{"title":"Charte graphique Clikme","namespace":"clikme","artifact":"https://claude.ai/artifact/X6JnJpyvkqKFdpS3pjXZ5C","version":null,"copiedAt":"2026-12-12T08:30:00Z"}]}
