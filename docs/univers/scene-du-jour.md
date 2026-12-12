@@ -284,3 +284,14 @@ Décidé avec lui (cartes du 12 décembre) :
 | DP1 | Les seize décors photo dans la scène : catalogue `DECORS_PHOTO` (places, style), le décor de départ de chaque humeur, la scène en 9:16 sur la version vide, sa figurine (rush vert, sinon sa pose) à sa place, les amis et les passages aux places libres, la lumière de l'humeur ; « Change d'univers » en seize vignettes photo | livré (#530) |
 | DP2 | Sa scène en photo : faite au premier choix d'un décor (retouche de la version vide avec sa figurine et une action), rangée `<h>/decors/<clé>.webp`, montrée au repos ; pendant un passage, la version vide avec les figurines vivantes. Déclenchée quand un décor reste choisi 1,5 s dans le studio (`photo-decor`, faite après la réponse) ; deux ratés au plus par décor, six nouvelles photos par jour au plus (`scenes-photo-serveur.ts`) | livré (#531) |
 | DP3 | « Avec mes rushes » sur les décors photo vides : seize vignettes, le décor cadré sur sa première place (la figurine du plan à sa taille), un léger flou ; la bulle BD (#529) | livré (ce lot) |
+
+## 11. Le fil Figurines réparé (12 décembre 2026)
+
+Retour iPhone du propriétaire, le 12 décembre à 17 h 38 : « c'est tout rose parfois », « les figurines sont toutes petites
+et pas du tout intégrées à la scène », « parfois en 2D et parfois en 3D », « on est noyé dans un charabia de textes ».
+
+| Lot | Ce qu'il fait | État |
+| --- | --- | --- |
+| FR1 | La couleur de l'humeur sur le décor photo seulement (jamais sur la figurine), en lumière douce et à 12 % au plus (elle était à 42 % pour Amour, 50 % pour Tristesse) ; les figurines agrandies de 1,45 dans les décors photo (`ECHELLE_PHOTO`, les pieds restent sur la place) ; une ombre au sol sous la figurine vivante et plus de liseré clair ; sans les rushes verts de son humeur, la scène prend un autre de ses rushes verts debout (`RUSHES_DE_SECOURS`) avant la pose en image | ce lot |
+| FR2 | Les cartes épurées (une ligne d'en-tête, la scène, les têtes posées dedans, une barre d'icônes, le dernier mot), le reste derrière un interrupteur | maquette à valider |
+
