@@ -134,7 +134,11 @@ const attendre = async (p, f, ms = 15000) => {
   return false;
 };
 const lea = await tel(LEA, true);
+// 🧭 (menu à 4, lot L4 : Ma maison = moi) d'office : ni « Pendant ton absence », ni « Mes proches », ni l'humeur en en-tête
 await lea.goto(`${BASE}/univers/maison`, { waitUntil: "domcontentloaded" });
+ok(await attendre(lea, async () => (await lea.locator('[data-geste="ajouter"]').count()) === 1, 30000) && (await lea.locator('[data-geste="proches"], [data-geste="absence"], .mmc-entete [data-humeur]').count()) === 0, "🧭 Ma maison = moi : ni 🛎️ « Pendant ton absence », ni 👯 « Mes proches », ni l'humeur en en-tête");
+// (la roue de secours, `?maison=complete` : l'ancienne Ma maison sur ce téléphone)
+await lea.goto(`${BASE}/univers/maison?maison=complete`, { waitUntil: "domcontentloaded" });
 // (👯 section 25 : le carnet de ses proches — Sam, sa maison, leur conversation ; son lien par WhatsApp ; et « 👀 Comme
 // la voient tes proches », dedans)
 const bouton = lea.locator('[data-geste="proches"]');

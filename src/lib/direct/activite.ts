@@ -73,7 +73,7 @@ export const PHRASES_ACTIVITE = {
   videBouton: "Aller voir Découvrir",
   videFiltre: "Rien ici pour l’instant.",
   chezToi: "Chez toi pendant ton absence",
-  chezToiSous: "Qui a frappé, ce qu’on t’a laissé",
+  chezToiSous: "Ta journée, ce qu’on t’a laissé",
   toutLuCourt: "✓ Tout lu",
   ouvrir: "Ouvrir ›",
   /** (27/11/2026, la page revue : une phrase entière par ligne — le prénom, ce qui s'est passé, la vidéo) */

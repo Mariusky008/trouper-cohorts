@@ -33,6 +33,7 @@ import { EnteteChezMoi } from "./chez-moi";
 import { LigneBandeMessages } from "./salon-bande";
 import { allerASaScene, aUneScene } from "./scene-conversation";
 import { lienAjouterUnProche } from "./lien-ajouter-proche";
+import { useMaisonComplete } from "./maison-complete";
 import { PHRASES_CARNET } from "@/lib/direct/carnet-proches";
 import { VisitesRecues, aDecouvrir, marquerVu, signatureDe, useMesVisites, type ADecouvrir } from "./visites-recues";
 import { MOT_SOUVENIR_MAX, OBJETS_SOUVENIR, objetDe, type MesVisites, type ObjetSouvenir, type SouvenirVu } from "@/lib/direct/visites";
@@ -975,6 +976,8 @@ function Conversation({ cle, parler, onFermer, chezMoi }: { cle: string; parler:
   const [avec, setAvec] = useRituelAvec(cle);
   // 🎭 (menu à 4, lot L2) sa scène du jour, si je peux la voir : « 🎭 Sa scène » en haut
   const [saScene, setSaScene] = useState(false);
+  // (🧭 lot L4 : les visites mises de côté — « 🏠 Chez lui » seulement avec Ma maison complète)
+  const complete = useMaisonComplete();
   useEffect(() => {
     let fini = false;
     void aUneScene(cle).then((oui) => !fini && setSaScene(oui));
@@ -1459,7 +1462,8 @@ function Conversation({ cle, parler, onFermer, chezMoi }: { cle: string; parler:
           <IconeRetour />
         </button>
         {/* 🏠 (14 novembre 2026, « les gens doivent accéder facilement à notre univers ») sa figurine mène chez lui */}
-        {chezMoi?.univers ? (
+        {/* (🧭 menu à 4, lot L4 : les visites sont mises de côté — `?maison=complete` les remet) */}
+        {complete && chezMoi?.univers ? (
           <a className={`pr-avatar${fil.la ? " la" : ""}`} href={`/univers/chez/${cle}`} aria-label={`Aller chez ${fil.lui.prenom}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={avatar} alt="" draggable={false} />
@@ -1486,7 +1490,7 @@ function Conversation({ cle, parler, onFermer, chezMoi }: { cle: string; parler:
           >
             🎭 Sa scène
           </button>
-        ) : chezMoi?.univers && (
+        ) : complete && chezMoi?.univers && (
           <a className="pr-son-univers" href={`/univers/chez/${cle}`}>
             🏠 Chez {fil.lui.prenom}
           </a>

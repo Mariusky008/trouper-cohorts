@@ -86,7 +86,7 @@ export function trierMesDuels(l: MonDuel[]): MonDuel[] {
 }
 
 export const PHRASES_MES_DUELS = {
-  titre: "⚔️ Mes duels",
+  titre: "⚔️ Mes « Qui a raison ? »",
   sous: "Ceux que tu joues aujourd’hui. Une fois le verdict tombé, ils vont sur ton étagère.",
   contre: (prenom: string) => `Contre ${prenom}`,
   ouvert: "📣 Ton défi ouvert",

@@ -155,7 +155,8 @@ const attendre = async (p, f, ms = 15000) => {
 const charge = (p, img) => p.evaluate((x) => (x ? x.complete && x.naturalWidth > 0 : false), img);
 
 const lea = await tel(LEA, true);
-await lea.goto(`${BASE}/univers/maison`, { waitUntil: "domcontentloaded" });
+// (🧭 menu à 4, lot L4 : l'humeur, « Pendant ton absence » et « Mes proches » sont mis de côté ; `?maison=complete` les remet sur ce téléphone)
+await lea.goto(`${BASE}/univers/maison?maison=complete`, { waitUntil: "domcontentloaded" });
 const chez = lea.locator('.mmc-scene[data-piece="salon"]');
 const figJour = chez.locator('.mmc-fig [data-tete-du-jour="triste"]');
 ok(await attendre(lea, async () => (await figJour.count()) === 1), "chez elle : sa figurine fait la tête de son humeur, la tristesse");
