@@ -21,6 +21,84 @@ import { formatVideo } from "@/app/univers/salons/video-du-moment";
 
 const W = 720;
 const H = 1280;
+
+/** Police des bulles : celle des bandes dessinées du téléphone (Chalkboard SE sur iPhone). */
+const POLICE_BD = `"Chalkboard SE","Comic Sans MS","Marker Felt","Comic Neue",system-ui,sans-serif`;
+
+/** Coupe une réplique en lignes d'au plus `large` pixels (3 lignes au plus). */
+function lignesDeBulle(c: CanvasRenderingContext2D, texte: string, large: number): string[] {
+  const lignes: string[] = [];
+  let ligne = "";
+  // « ?! », « : » restent collés au mot d'avant (espace insécable, comme en typographie française)
+  const mots = texte.trim().replace(/\s+([?!:;»])/g, "\u00a0$1").replace(/([«])\s+/g, "$1\u00a0").split(/[ \t\n]+/);
+  for (const mot of mots) {
+    const essai = ligne ? `${ligne} ${mot}` : mot;
+    if (ligne && c.measureText(essai).width > large) {
+      lignes.push(ligne);
+      ligne = mot;
+    } else ligne = essai;
+  }
+  if (ligne) lignes.push(ligne);
+  return lignes.slice(0, 3);
+}
+
+/** La bulle de BD : blanche, cerclée d'encre, avec sa pointe vers la tête de la figurine. */
+function bulleBD(c: CanvasRenderingContext2D, texte: string) {
+  c.save();
+  const taille = 42;
+  c.font = `800 ${taille}px ${POLICE_BD}`;
+  const lignes = lignesDeBulle(c, texte, W * 0.64);
+  const larg = Math.max(...lignes.map((l) => c.measureText(l).width));
+  const bw = Math.min(W * 0.94, Math.max(280, larg * 1.25 + 60));
+  const bh = lignes.length * taille * 1.18 * 1.3 + 56;
+  const cx = W / 2 - 10;
+  // le bas de la bulle reste juste au-dessus de la tête : la pointe garde la même longueur
+  const cy = Math.max(H * 0.03 + bh / 2, H * 0.225 - bh / 2);
+  const encre = "#14100c";
+  // la pointe part du bas de l'ovale et file vers la tête de la figurine
+  const surOvale = (x: number) => cy + (bh / 2) * Math.sqrt(Math.max(0, 1 - ((x - cx) / (bw / 2)) ** 2)) - 10;
+  const g = cx + 14;
+  const d = cx + 74;
+  const pointe = { x: W / 2 + 46, y: H * 0.275 };
+  const queue = (retrait: number) => {
+    c.moveTo(g + retrait, surOvale(g));
+    c.quadraticCurveTo(g + 10, (surOvale(g) + pointe.y) / 2 + 6, pointe.x - retrait * 0.6, pointe.y - retrait * 2);
+    c.quadraticCurveTo(d - 6, (surOvale(d) + pointe.y) / 2, d - retrait, surOvale(d));
+    c.closePath();
+  };
+  const forme = () => {
+    c.beginPath();
+    c.ellipse(cx, cy, bw / 2, bh / 2, 0, 0, Math.PI * 2);
+    queue(0);
+  };
+  c.lineJoin = "round";
+  c.shadowColor = "rgba(0,0,0,.35)";
+  c.shadowBlur = 18;
+  c.shadowOffsetY = 6;
+  c.fillStyle = "#fffdf7";
+  forme();
+  c.fill();
+  c.shadowColor = "transparent";
+  c.lineWidth = 6;
+  c.strokeStyle = encre;
+  forme();
+  c.stroke();
+  // on repeint l'intérieur pour effacer le trait entre l'ovale et la pointe
+  c.fillStyle = "#fffdf7";
+  c.beginPath();
+  c.ellipse(cx, cy, bw / 2 - 3, bh / 2 - 3, 0, 0, Math.PI * 2);
+  c.fill();
+  c.beginPath();
+  queue(3.5);
+  c.fill();
+  c.fillStyle = encre;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  const h0 = cy - ((lignes.length - 1) * taille * 1.18) / 2;
+  lignes.forEach((l, i) => c.fillText(l, cx, h0 + i * taille * 1.18, bw - 70));
+  c.restore();
+}
+
 type Plan = { cle: string; dit: string };
 type Etat = "charge" | "vide" | "choisir" | "tourne" | "fait";
 type Pub = { quoi: "" | "prepare" | "envoi" | "controle" | "erreur"; part?: number; texte?: string };
@@ -185,26 +263,7 @@ export function MontageRushes() {
       }
       if (devant) c.drawImage(devant, dx, dy, dw, dh);
       // (sa bulle)
-      if (p?.dit) {
-        c.save();
-        c.font = "800 40px system-ui, -apple-system, sans-serif";
-        const lw = Math.min(W * 0.86, c.measureText(p.dit).width + 60);
-        const bh = 78;
-        const bx = (W - lw) / 2;
-        const by = H * 0.12;
-        c.fillStyle = "#fff";
-        c.shadowColor = "rgba(0,0,0,.35)";
-        c.shadowBlur = 20;
-        c.beginPath();
-        c.roundRect?.(bx, by, lw, bh, bh / 2);
-        c.fill();
-        c.shadowBlur = 0;
-        c.fillStyle = "#1a1208";
-        c.textAlign = "center";
-        c.textBaseline = "middle";
-        c.fillText(p.dit, W / 2, by + bh / 2, lw - 40);
-        c.restore();
-      }
+      if (p?.dit) bulleBD(c, p.dit);
       // (le numéro du plan, hors tournage)
       if (!tournage.current && p) {
         c.fillStyle = "rgba(0,0,0,.55)";
