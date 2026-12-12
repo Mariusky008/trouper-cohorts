@@ -449,7 +449,7 @@ export const PHRASES_SCENE = {
   barreRejouer: "🎭 Rejouer",
   barreMot: "Un mot",
   barreVideo: "Répondre en vidéo",
-  barreParler: "Lui parler",
+  barreParler: "Votre conversation",
   barreClip: "🎬 21 h",
   barreClipAide: "Ce soir à 21 h, le clip de la journée",
   feuilleEntrer: (prenom: string) => `Entrer chez ${prenom}`,
