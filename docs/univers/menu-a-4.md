@@ -27,6 +27,9 @@ Doublons relevés dans le code (`src/app/collection/ma-collection.tsx`, `MENU_UN
    ce que j'ai gardé avec mes proches. Partent : l'humeur (scène du jour), la visite (entrer dans la scène), « Pendant ton
    absence » (cloche), « Mes proches » (Figurines). La page sous le prénom pourrait s'y fondre (à confirmer).
 
+4. **💬 et 🛎️ en haut de chaque onglet** (le propriétaire, 12/12 11 h 39 : « le logo messages on pourrait l'avoir en haut
+   sur toutes les pages ») : les conversations et la cloche Activité, toujours à un toucher, avec leurs pastilles.
+
 ## Où on en est
 
 - Maquette cliquable (canvas Design) : https://claude.ai/artifact/7JYqv6m4KLy3ndWHvagu2u — sources dans
