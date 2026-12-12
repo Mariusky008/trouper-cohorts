@@ -92,6 +92,68 @@ export const PASSAGES_A_L_OUVERTURE = 3;
 export type RushScene = { cle: string; video: string; debut?: number; fin?: number; /** 🟩 tourné sur fond vert (détouré à l'écran) */ vert?: true };
 
 /**
+ * 📸 LES DÉCORS PHOTO DE LA SCÈNE DU JOUR (12 décembre 2026, § 10 du cahier ; maquette validée
+ * https://claude.ai/artifact/8AyPhDS53bhwsvnmrWCuBH). Seize décors photoréalistes, en « Lifestyle cinématique » (le
+ * style choisi par le propriétaire), rangés en trois niveaux. Chacun existe en VERSION VIDE, commune à tout le monde
+ * (`public/collection/decors/<cle>.webp`, 9:16) : elle fixe ses PLACES, où se tiennent les figurines (la première pour
+ * celle de la scène, les suivantes pour les amis qui entrent), et sert de fond à « Avec mes rushes ».
+ *
+ * Une place : le centre `x` et les pieds `bas` en fraction de l'image (0 à 1), et la hauteur `h` d'une figurine debout
+ * à cet endroit, en fraction de la hauteur de l'image (la perspective : plus près, plus grande). Une figurine occupe
+ * environ 1,3 × h en largeur : deux places sont écartées d'au moins 0,3.
+ */
+export type PlaceDecor = { x: number; bas: number; h: number };
+export type StyleDecor = "principal" | "flash" | "imaginaire";
+
+export const STYLES_DECOR: Record<StyleDecor, string> = {
+  principal: "Lifestyle cinématique",
+  flash: "Flash & spontanéité",
+  imaginaire: "Univers imaginaires",
+};
+
+export const DECORS_PHOTO = [
+  { cle: "coloc", e: "🛋️", nom: "En coloc", style: "principal", places: [{ x: 0.45, bas: 0.8, h: 0.24 }, { x: 0.14, bas: 0.88, h: 0.27 }, { x: 0.78, bas: 0.92, h: 0.28 }] },
+  { cle: "chambre", e: "🛏️", nom: "Dans ma chambre", style: "principal", places: [{ x: 0.5, bas: 0.8, h: 0.24 }, { x: 0.2, bas: 0.9, h: 0.27 }, { x: 0.82, bas: 0.88, h: 0.27 }] },
+  { cle: "bureau", e: "💻", nom: "Au bureau", style: "principal", places: [{ x: 0.45, bas: 0.82, h: 0.24 }, { x: 0.15, bas: 0.92, h: 0.27 }, { x: 0.75, bas: 0.9, h: 0.27 }] },
+  { cle: "cafe", e: "☕", nom: "Au café", style: "principal", places: [{ x: 0.5, bas: 0.93, h: 0.27 }, { x: 0.13, bas: 0.96, h: 0.28 }, { x: 0.87, bas: 0.97, h: 0.28 }] },
+  { cle: "cuisine", e: "🍳", nom: "En cuisine", style: "principal", places: [{ x: 0.55, bas: 0.9, h: 0.27 }, { x: 0.2, bas: 0.97, h: 0.28 }, { x: 0.86, bas: 0.95, h: 0.28 }] },
+  { cle: "fac", e: "🎓", nom: "À la fac", style: "principal", places: [{ x: 0.5, bas: 0.74, h: 0.22 }, { x: 0.18, bas: 0.8, h: 0.24 }, { x: 0.82, bas: 0.86, h: 0.26 }] },
+  { cle: "train", e: "🚆", nom: "Dans le train", style: "principal", places: [{ x: 0.5, bas: 0.88, h: 0.27 }, { x: 0.18, bas: 0.97, h: 0.29 }, { x: 0.82, bas: 0.97, h: 0.29 }] },
+  { cle: "salle", e: "🏋️", nom: "À la salle", style: "principal", places: [{ x: 0.5, bas: 0.8, h: 0.24 }, { x: 0.18, bas: 0.88, h: 0.26 }, { x: 0.82, bas: 0.9, h: 0.27 }] },
+  { cle: "soiree", e: "🎉", nom: "En soirée", style: "flash", places: [{ x: 0.5, bas: 0.9, h: 0.27 }, { x: 0.83, bas: 0.95, h: 0.28 }, { x: 0.17, bas: 0.99, h: 0.3 }] },
+  { cle: "plage", e: "🏖️", nom: "À la plage", style: "flash", places: [{ x: 0.5, bas: 0.78, h: 0.24 }, { x: 0.18, bas: 0.86, h: 0.26 }, { x: 0.82, bas: 0.9, h: 0.27 }] },
+  { cle: "rooftop", e: "🌆", nom: "Sur un rooftop", style: "flash", places: [{ x: 0.5, bas: 0.88, h: 0.27 }, { x: 0.2, bas: 0.95, h: 0.29 }, { x: 0.82, bas: 0.95, h: 0.29 }] },
+  { cle: "parc", e: "🧺", nom: "Pique-nique au parc", style: "flash", places: [{ x: 0.25, bas: 0.86, h: 0.26 }, { x: 0.58, bas: 0.94, h: 0.28 }, { x: 0.88, bas: 0.96, h: 0.28 }] },
+  { cle: "lune", e: "🌕", nom: "Sur la lune", style: "imaginaire", places: [{ x: 0.5, bas: 0.78, h: 0.23 }, { x: 0.2, bas: 0.86, h: 0.26 }, { x: 0.8, bas: 0.88, h: 0.27 }] },
+  { cle: "espace", e: "🚀", nom: "Dans l’espace", style: "imaginaire", places: [{ x: 0.5, bas: 0.88, h: 0.27 }, { x: 0.18, bas: 0.94, h: 0.29 }, { x: 0.82, bas: 0.96, h: 0.29 }] },
+  { cle: "tokyo", e: "🏮", nom: "Tokyo la nuit", style: "imaginaire", places: [{ x: 0.5, bas: 0.82, h: 0.24 }, { x: 0.18, bas: 0.9, h: 0.27 }, { x: 0.82, bas: 0.94, h: 0.28 }] },
+  { cle: "insolite", e: "🐋", nom: "Le salon dans le désert", style: "imaginaire", places: [{ x: 0.5, bas: 0.8, h: 0.24 }, { x: 0.2, bas: 0.88, h: 0.27 }, { x: 0.8, bas: 0.9, h: 0.27 }] },
+] as const satisfies readonly { cle: string; e: string; nom: string; style: StyleDecor; places: readonly PlaceDecor[] }[];
+
+export type CleDecorPhoto = (typeof DECORS_PHOTO)[number]["cle"];
+export type DecorPhoto = (typeof DECORS_PHOTO)[number];
+
+/** Les anciens univers dessinés (scènes d'avant le 12 décembre) : le décor photo qui les remplace. */
+const ANCIENS: Record<string, CleDecorPhoto> = { piece: "coloc", couette: "chambre", nuit: "tokyo", fete: "soiree" };
+
+/** Le décor photo d'une scène (une ancienne clé dessinée a le sien ; rien : la coloc). */
+export function decorPhotoDe(cle: string | null | undefined): DecorPhoto {
+  const k = cle ? (ANCIENS[cle] ?? cle) : "coloc";
+  return DECORS_PHOTO.find((d) => d.cle === k) ?? DECORS_PHOTO[0];
+}
+export const estDecorPhoto = (x: unknown): x is CleDecorPhoto => DECORS_PHOTO.some((d) => d.cle === x);
+/** La version vide du décor, commune à tous. */
+export const imageDecorVide = (cle: string | null | undefined) => `/collection/decors/${decorPhotoDe(cle).cle}.webp`;
+/** La place n de ce décor (au-delà de ses places : les amis se serrent, de part et d'autre de la dernière). */
+export function placeDuDecor(cle: string | null | undefined, n: number): PlaceDecor {
+  const l = decorPhotoDe(cle).places;
+  if (n < l.length) return l[n];
+  const p = l[l.length - 1];
+  const decale = (n - l.length + 1) * 0.12 * (n % 2 ? -1 : 1);
+  return { x: Math.min(0.9, Math.max(0.1, p.x + decale)), bas: p.bas, h: p.h };
+}
+
+/**
  * 🎲 Les univers de la scène (lot SC5, refaits en vraie mise en scène le 10 décembre 2026, lot SM1 : la maquette v3 validée,
  * https://claude.ai/artifact/UnzWfM4ahNrZtwm1YSgs5y). Chacun est dessiné par la page en trois plans (fond, figurine,
  * premier plan), avec sa lumière ; `surprises` : ses petites aventures (la scène de base est la n° 0). Chaque humeur a
@@ -108,8 +170,17 @@ export const DECORS_SCENE = [
   { cle: "piece", e: "🛋️", nom: "Ma pièce", surprises: ["", "Le fauteuil décolle", "La plante géante"] },
 ] as const;
 /** L'univers de départ de chaque humeur : un toucher choisit l'humeur, l'univers, la lumière et l'animation. */
-export const UNIVERS_DE_L_HUMEUR: Record<string, string> = { joie: "parc", rire: "piece", normal: "cuisine", euphorie: "fete", amour: "nuit", grimace: "fete", tete: "bureau", tristesse: "couette", colere: "bureau" };
-export const decorDe = (cle: string | null | undefined) => DECORS_SCENE.find((d) => d.cle === (cle || "piece")) ?? DECORS_SCENE[DECORS_SCENE.length - 1];
+// (📸 12 décembre 2026 : les décors photo, `decors-photo.ts`, remplacent les univers dessinés)
+export const UNIVERS_DE_L_HUMEUR: Record<string, CleDecorPhoto> = { joie: "parc", rire: "coloc", normal: "cuisine", euphorie: "soiree", amour: "rooftop", grimace: "soiree", tete: "bureau", tristesse: "chambre", colere: "salle" };
+type DecorVu = { cle: string; e: string; nom: string; surprises: readonly string[] };
+/** Le décor d'une scène : un décor photo (sans surprises), sinon un ancien univers dessiné (lu sur les scènes d'avant). */
+export const decorDe = (cle: string | null | undefined): DecorVu => {
+  if (estDecorPhoto(cle)) {
+    const d = decorPhotoDe(cle);
+    return { cle: d.cle, e: d.e, nom: d.nom, surprises: [""] };
+  }
+  return DECORS_SCENE.find((d) => d.cle === (cle || "piece")) ?? DECORS_SCENE[DECORS_SCENE.length - 1];
+};
 /** Sa surprise (0 : la scène de base), bornée à celles de l'univers. */
 /**
  * 🧍 (lot SM2) LES SIX POSES DE SCÈNE : faites une fois par personne, en fond, d'après sa figurine (`poses-figurine.ts`,
@@ -129,6 +200,8 @@ export function poseDeScene(decor: string | null | undefined, surprise: number |
   const n = surprise ?? 0;
   const joie = JOYEUSES.has(humeur);
   const sombre = SOMBRES.has(humeur);
+  // (📸 dans un décor photo, toutes les scènes y sont : debout à sa place, elle danse quand l'humeur est joyeuse)
+  if (DECORS_PHOTO.length) return humeur === "rire" || humeur === "grimace" ? "bras-leves" : joie ? "danse" : "debout";
   switch (decor || "piece") {
     case "bureau":
       return n === 2 ? "bras-leves" : n === 1 ? "assise" : sombre ? "affalee" : humeur === "colere" ? null : "assise";
@@ -170,11 +243,12 @@ export function phraseLue(x: unknown): string {
   const t = (typeof x === "string" ? x : "").replace(/[<>\n\r\t]/g, " ").replace(/\s+/g, " ").trim();
   return t.slice(0, PHRASE_SCENE_MAX).trim();
 }
-export type CleDecorScene = (typeof DECORS_SCENE)[number]["cle"];
-export const decorValide = (x: unknown): CleDecorScene | null => (DECORS_SCENE.some((d) => d.cle === x) ? (x as CleDecorScene) : null);
-/** 🎲 Un autre décor que celui-ci (au hasard). */
+/** Une clé de décor : un décor photo, ou un ancien univers dessiné (toujours lu sur les scènes d'avant le 12 décembre). */
+export type CleDecorScene = (typeof DECORS_SCENE)[number]["cle"] | CleDecorPhoto;
+export const decorValide = (x: unknown): CleDecorScene | null => (estDecorPhoto(x) || DECORS_SCENE.some((d) => d.cle === x) ? (x as CleDecorScene) : null);
+/** 🎲 Un autre décor photo que celui-ci (au hasard). */
 export function autreDecor(actuel: string, hasard = Math.random()): CleDecorScene {
-  const l = DECORS_SCENE.filter((d) => d.cle !== actuel);
+  const l = DECORS_PHOTO.filter((d) => d.cle !== actuel);
   return l[Math.min(l.length - 1, Math.floor(hasard * l.length))].cle;
 }
 /** 💬 (lot SC5) Ce dont on a envie aujourd'hui : une seule, facultative (celles de la maquette validée). */

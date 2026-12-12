@@ -15,7 +15,6 @@ import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { Chaines } from "./chaine";
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
-  DECORS_SCENE,
   EFFETS_SCENE,
   ENVIES_SCENE,
   GESTES_SCENE,
@@ -26,6 +25,12 @@ import {
   UNIVERS_DE_L_HUMEUR,
   adresseStudioScene,
   decorDe,
+  decorPhotoDe,
+  DECORS_PHOTO,
+  STYLES_DECOR,
+  imageDecorVide,
+  placeDuDecor,
+  type PlaceDecor,
   envieDe,
   gesteDe,
   REACTIONS_RUSH,
@@ -61,7 +66,7 @@ import { Feuille } from "./ma-figurine";
 import { BoutonCreer } from "./choix-creer";
 import { adresseRepondre } from "@/lib/direct/creer";
 import { EVENEMENT_SCENE_HUMEUR, chargerMaFigurine, choisir, messageErreur, prendreHumeurPourLaScene } from "./rituel";
-import { STYLES_PLATEAU, cameraDe, plateauCalques, plateauSvg } from "./scene-plateau";
+import { STYLES_PLATEAU, cameraDe, lumiereDe, plateauCalques } from "./scene-plateau";
 import { QuiAFaitCa, STYLES_QUI_A_FAIT_CA } from "./qui-a-fait-ca";
 import { EnvoyerMaFigurine, STYLES_ENVOYER_FIGURINE } from "./envoyer-ma-figurine";
 import { arreterMusique, humeurDeLaMusique, jouerMusique, musiqueJoue, surMusique } from "./musique-scene";
@@ -205,9 +210,20 @@ const placeDe = (boite: BoiteFig): React.CSSProperties => {
   const top = boite.bas - H * FIG_DANS_LE_RUSH.pieds;
   return { left: `${((boite.x - W / 2) / 360) * 100}%`, top: `${(top / 440) * 100}%`, width: `${(W / 360) * 100}%`, height: `${(H / 440) * 100}%` };
 };
-function FigurineDansLeDecor({ r, boite, miroir = false, className = "" }: { r: RushScene; boite: BoiteFig; miroir?: boolean; className?: string }) {
+/**
+ * 📸 (12 décembre 2026, cahier § 10) Où se tient une figurine dans un DÉCOR PHOTO : sa place (fraction de l'image 9:16,
+ * qui a exactement le cadre de la scène). Un rush vert garde sa marge autour de la figurine (`FIG_DANS_LE_RUSH`) ; une
+ * image (pose, tête d'un ami) se pose en 3:4, les pieds sur la place.
+ */
+const placePhoto = (p: PlaceDecor, rush: boolean): React.CSSProperties => {
+  if (!rush) return { left: `${p.x * 100}%`, top: `${(p.bas - p.h) * 100}%`, height: `${p.h * 100}%`, bottom: "auto" };
+  const H = p.h / FIG_DANS_LE_RUSH.haut;
+  // (une vidéo 9:16 dans un cadre 9:16 : même fraction en largeur qu'en hauteur)
+  return { left: `${(p.x - H / 2) * 100}%`, top: `${(p.bas - H * FIG_DANS_LE_RUSH.pieds) * 100}%`, width: `${H * 100}%`, height: `${H * 100}%` };
+};
+function FigurineDansLeDecor({ r, boite, miroir = false, className = "", style }: { r: RushScene; boite: BoiteFig; miroir?: boolean; className?: string; /** 📸 sa place dans un décor photo */ style?: React.CSSProperties }) {
   return (
-    <div className={`scp-vivante${boite.vol ? " scp-m-flotte" : ""}${className ? ` ${className}` : ""}`} style={placeDe(boite)} data-figurine-vivante={r.cle}>
+    <div className={`scp-vivante${boite.vol ? " scp-m-flotte" : ""}${className ? ` ${className}` : ""}`} style={style ?? placeDe(boite)} data-figurine-vivante={r.cle}>
       {/* (la clé : un autre rush se relance du début) */}
       <RushEnBoucle key={r.video} r={r} fond="transparent" style={{ width: "100%", height: "100%", ...(miroir ? { transform: "scaleX(-1)" } : {}) }} />
     </div>
@@ -266,11 +282,11 @@ function usePassages(passages: EntreeVue[], demande?: { cle: string; n: number }
   return en;
 }
 
-function PassagesDansLaScene({ en, boite, avecLui }: { en: NonNullable<ReturnType<typeof usePassages>>; boite: BoiteFig; avecLui: boolean }) {
+function PassagesDansLaScene({ en, boite, avecLui, photo }: { en: NonNullable<ReturnType<typeof usePassages>>; boite: BoiteFig; avecLui: boolean; /** 📸 décor photo : la place de la figurine de la scène et celle de l'ami */ photo?: { lui: PlaceDecor; ami: PlaceDecor } }) {
   const a = passageDe(en.e.passage);
   if (!a) return null;
   // (l'ami arrive du côté libre ; il se tourne vers la figurine de la scène)
-  const cote = avecLui || boite.x <= 200 ? "droite" : "gauche";
+  const cote = photo ? (photo.ami.x >= photo.lui.x ? "droite" : "gauche") : avecLui || boite.x <= 200 ? "droite" : "gauche";
   const ami: BoiteFig = { x: cote === "droite" ? 280 : 80, bas: Math.min(438, boite.bas + (boite.vol ? 24 : 10)), h: boite.h * 0.92, vol: false };
   const regard = a.cle === "accuse" ? "droite" : a.cle === "parle" ? "gauche" : null;
   const miroir = regard !== null && regard === cote;
@@ -279,9 +295,9 @@ function PassagesDansLaScene({ en, boite, avecLui }: { en: NonNullable<ReturnTyp
     <>
       <div className={`scp-passage${dehors ? " sort" : ""} ${cote}`} data-passage={en.e.de.cle} data-action={a.cle}>
         {en.e.passageRush ? (
-          <FigurineDansLeDecor r={en.e.passageRush} boite={ami} miroir={miroir} />
+          <FigurineDansLeDecor r={en.e.passageRush} boite={ami} miroir={miroir} style={photo ? placePhoto(photo.ami, true) : undefined} />
         ) : (
-          <div className="scp-vivante" style={placeDe(ami)}>
+          <div className={`scp-vivante${photo ? " scp-photo-fig" : ""}`} style={photo ? placePhoto(photo.ami, false) : placeDe(ami)}>
             <Fig className="scp-passage-fig" src={en.e.de.image} secours={en.e.de.image} />
           </div>
         )}
@@ -364,6 +380,8 @@ export function ScenePlateau({
   const uid = useId();
   const calques = useMemo(() => plateauCalques({ humeur, decor, surprise, effet, image: src, graine, uid, ici }), [humeur, decor, surprise, effet, src, graine, uid, ici]);
   const vivante = vivant && !ici ? vivant : null;
+  // (📸 12 décembre 2026 : toute scène se joue dans un décor photo, sauf « Là où je suis » ; les anciens univers dessinés ont le leur)
+  const photo = ici ? null : decorPhotoDe(decor);
   // (🎬 P3 : les passages ; les entrées d'un simple geste arrivent comme avant)
   const passages = useMemo(() => (ici ? [] : entrees.filter((e) => e.passage)), [entrees, ici]);
   const en = usePassages(passages, demande);
@@ -380,6 +398,7 @@ export function ScenePlateau({
       data-decor={decor || undefined}
       data-surprise={surprise || undefined}
       data-ici={ici ? "" : undefined}
+      data-photo={photo ? "" : undefined}
       key={tour}
       style={{ ["--fin" as string]: `${fin}s` }}
       onClick={onToucher}
@@ -388,7 +407,21 @@ export function ScenePlateau({
       onKeyDown={onToucher ? (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onToucher()) : undefined}
       aria-label={`Scène : ${nomHumeur(humeur)}, ${ici ? "là où je suis" : nomDecor(decor || "piece")}`}
     >
-      {vivante ? (
+      {photo ? (
+        // (📸 le décor photo, vide ; sa figurine à sa place (son rush vivant, sinon sa pose) ; les amis aux places libres)
+        <div className={`scp-cam ${cameraDe(humeur)}`} data-decor-photo={photo.cle}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="scp-decor-photo" src={imageDecorVide(photo.cle)} alt="" draggable={false} />
+          {sonRush ? (
+            <FigurineDansLeDecor r={sonRush} boite={saBoite} className="scp-lui" style={placePhoto(placeDuDecor(photo.cle, 0), true)} />
+          ) : (
+            <div className="scp-vivante scp-photo-fig" style={placePhoto(placeDuDecor(photo.cle, 0), false)}>
+              <Fig className="scp-passage-fig" src={src} secours={base} />
+            </div>
+          )}
+          <span className="scp-photo-lumiere" style={{ background: lumiereDe(humeur).grade, opacity: lumiereDe(humeur).go }} aria-hidden="true" />
+        </div>
+      ) : vivante ? (
         // (🟩 P2 : le décor, sa figurine vivante détourée à sa place, puis le premier plan qui passe devant elle)
         <div className={`scp-cam ${cameraDe(humeur)}`} data-vivante>
           <div className="scp-calque" dangerouslySetInnerHTML={{ __html: calques.fond }} />
@@ -402,8 +435,10 @@ export function ScenePlateau({
       {vues.map((e, i) => {
         const g = gesteDe(e.geste);
         const d = 0.9 + i * 1.1;
+        // (📸 dans un décor photo, chaque ami prend une place libre du décor)
+        const place = photo ? placePhoto(placeDuDecor(photo.cle, i + 1), false) : {};
         return (
-          <div className="scd-ami" key={e.de.cle} style={{ ["--d" as string]: `${d}s`, ["--x" as string]: `${66 + (i % 2) * 16 - Math.floor(i / 2) * 6}%`, ["--z" as string]: String(10 - i) }}>
+          <div className={`scd-ami${photo ? " photo" : ""}`} key={e.de.cle} style={{ ["--d" as string]: `${d}s`, ["--x" as string]: `${66 + (i % 2) * 16 - Math.floor(i / 2) * 6}%`, ["--z" as string]: String(10 - i), ...place }}>
             <Fig className="scd-ami-fig" src={e.de.image} secours={e.de.image} />
             <span className={`scd-geste g-${e.geste}`} aria-hidden="true">
               {e.video ? "🎬" : e.rush ? entreeRushDe(e.rush.cle)?.e : g?.e}
@@ -411,7 +446,7 @@ export function ScenePlateau({
           </div>
         );
       })}
-      {en && <PassagesDansLaScene en={en} boite={calques.boite} avecLui={Boolean(vivante)} />}
+      {en && <PassagesDansLaScene en={en} boite={calques.boite} avecLui={Boolean(vivante)} photo={photo ? { lui: placeDuDecor(photo.cle, 0), ami: placeDuDecor(photo.cle, 1) } : undefined} />}
       {vues.length > 0 && <span className="scd-joie" aria-hidden="true" />}
       {titre && <div className="scp-titre">{titre}</div>}
       {son && <BoutonMusique humeur={humeur} />}
@@ -1273,11 +1308,6 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPubl
   const visage = visageDeLHumeur(humeur);
   const image = (visage && fig?.expressions[visage]?.n) || (existante?.humeur === humeur ? existante.tete : "") || neutre;
   const graine = `moi|${humeur}|${h.decor}|${h.surprise}`;
-  // (🧍 lot SM2 : la vignette d'un univers montre la pose qu'il y prendra, si elle est faite)
-  const poseDe = (decor: string) => {
-    const p = poseDeScene(decor, 0, humeur);
-    return (p && poses?.[p]) || "";
-  };
   const pret = Boolean(neutre);
 
   function choisirHumeur(v: Humeur) {
@@ -1520,11 +1550,11 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPubl
       {plateau(false)}
       <div className="scp-defile">
         <b>Change d’univers</b>
-        <small>{DECORS_SCENE.length + 1} univers, fais défiler →</small>
+        <small>{DECORS_PHOTO.length + 1} décors, fais défiler →</small>
       </div>
       <div className="scp-univers">
-        {DECORS_SCENE.map((d) => (
-          <Vignette key={d.cle} decor={d.cle} nom={d.nom} humeur={humeur} image={poseDe(d.cle) || image || neutre} pris={d.cle === h.decor} onChoisi={() => changerUnivers(d.cle)} />
+        {DECORS_PHOTO.map((d) => (
+          <VignettePhoto key={d.cle} cle={d.cle} nom={d.nom} style={STYLES_DECOR[d.style]} pris={d.cle === decorPhotoDe(h.decor).cle && !iciUrl} onChoisi={() => changerUnivers(d.cle)} />
         ))}
         <button type="button" className={`scp-vig scp-ici${iciUrl ? " pris" : ""}`} aria-pressed={Boolean(iciUrl)} onClick={() => setFeuilleIci(true)} disabled={envoi} data-la-ou-je-suis>
           {iciUrl ? (
@@ -1592,14 +1622,16 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPubl
   );
 }
 
-/** Une vignette d'univers : la scène qu'on va obtenir, avec l'humeur du moment (sans particules). */
-function Vignette({ decor, nom, humeur, image, pris, onChoisi }: { decor: string; nom: string; humeur: string; image: string; pris: boolean; onChoisi: () => void }) {
-  const uid = useId();
-  const svg = useMemo(() => (image ? plateauSvg({ humeur, decor, image, graine: `vig|${decor}`, calme: true, uid }).replace('viewBox="0 0 360 440"', 'viewBox="70 120 220 280"') : ""), [humeur, decor, image, uid]);
+/** 📸 Une vignette de décor photo : sa version vide, son nom et son style. */
+function VignettePhoto({ cle, nom, style, pris, onChoisi }: { cle: string; nom: string; style: string; pris: boolean; onChoisi: () => void }) {
   return (
-    <button type="button" className={`scp-vig${pris ? " pris" : ""}`} aria-pressed={pris} onClick={onChoisi} data-decor-choix={decor}>
-      <div className="scp-vig-svg" dangerouslySetInnerHTML={{ __html: svg }} />
-      <span>{nom}</span>
+    <button type="button" className={`scp-vig scp-vig-photo${pris ? " pris" : ""}`} aria-pressed={pris} onClick={onChoisi} data-decor-choix={cle}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={imageDecorVide(cle)} alt="" loading="lazy" />
+      <span>
+        <i>{style}</i>
+        {nom}
+      </span>
     </button>
   );
 }
@@ -2118,6 +2150,17 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 .scd-principal{min-height:48px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-weight:900;font-size:15px;cursor:pointer}
 .scd-principal:disabled{opacity:.55}
 .scp-calque{position:absolute;inset:0}
+.scp-vig-photo{position:relative;overflow:hidden}
+.scp-vig-photo>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scp-vig-photo>span{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 6px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;text-align:left}
+.scp-vig-photo>span i{display:block;font-style:normal;font-size:9.5px;font-weight:600;color:#f3c98e}
+.scd-scene.scp[data-photo]{aspect-ratio:9/16}
+.scp-studio>.scd-scene.scp[data-photo]{width:min(100%,38vh);margin:0 auto}
+.scp-decor-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;user-select:none}
+.scp-photo-lumiere{position:absolute;inset:0;mix-blend-mode:color;pointer-events:none}
+.scp-photo-fig{aspect-ratio:3/4;transform:translateX(-50%)}
+.scp-photo-fig::before,.scd-ami.photo::before{content:"";position:absolute;left:18%;right:18%;bottom:-2%;height:7%;border-radius:50%;background:rgba(0,0,0,.38);filter:blur(4px)}
+.scd-ami.photo{bottom:auto}
 .scp-calque>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .scp-vivante{position:absolute;transform-origin:50% 100%}
 .scp-vivante canvas{filter:drop-shadow(0 0 2.5px rgba(255,236,200,.9)) drop-shadow(0 8px 7px rgba(0,0,0,.3))}${STYLES_QUI_A_FAIT_CA}${STYLES_ENVOYER_FIGURINE}

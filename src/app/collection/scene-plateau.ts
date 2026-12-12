@@ -326,6 +326,8 @@ ${vignette}
   };
 }
 
+/** 📸 La lumière de l'humeur, posée sur un décor photo (sa couleur et sa force). */
+export const lumiereDe = (humeur: string) => ({ grade: humeurDe(humeur).grade, go: humeurDe(humeur).go });
 /** Le mouvement de caméra de l'humeur (la colère fait trembler l'image, l'amour s'approche lentement…). */
 export const cameraDe = (humeur: string) => humeurDe(humeur).cam;
 
