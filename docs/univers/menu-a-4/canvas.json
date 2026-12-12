@@ -1,0 +1,14 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-12T10:35:00Z"},"title":"ClikMe menu à 4","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":880,"h":940,"title":"Avant / après : 5 onglets → 4"},
+"Figurines.dc.html":{"x":960,"y":0,"w":390,"h":844,"title":"Figurines = mes proches","is_interactive":true},
+"Scene.dc.html":{"x":1430,"y":0,"w":390,"h":844,"title":"La scène d'un proche","is_interactive":true},
+"Conversation.dc.html":{"x":1900,"y":0,"w":390,"h":844,"title":"Votre conversation (le talkie)","is_interactive":true},
+"Decouvrir.dc.html":{"x":960,"y":964,"w":390,"h":844,"title":"Découvrir (ne change pas)","is_interactive":true},
+"Bandes.dc.html":{"x":1430,"y":964,"w":390,"h":844,"title":"Mes bandes : une seule liste d'amis","is_interactive":true},
+"Maison.dc.html":{"x":1900,"y":964,"w":390,"h":844,"title":"Ma maison = moi","is_interactive":true},
+"Nav.dc.html":{"x":0,"y":1060,"w":390,"h":84,"title":"Le menu à 4 (composant)"}
+},
+"order":["Main.dc.html","Figurines.dc.html","Scene.dc.html","Conversation.dc.html","Decouvrir.dc.html","Bandes.dc.html","Maison.dc.html","Nav.dc.html"],
+"notes":{"t1":{"x":960,"y":-260,"text":"Le parcours, onglet par onglet","kind":"title1","maxW":1330}},
+"designSystems":[]}

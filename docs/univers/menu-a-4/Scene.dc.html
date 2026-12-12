@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Scène d'un proche</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700;800&amp;display=swap">
+<style>body{margin:0}h1,p{margin:0}a,button{text-decoration:none;color:inherit;font:inherit}</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #12060F; color: #FFF4E6; font-family: Poppins, system-ui, sans-serif">
+<div style="flex: 1; position: relative; overflow: hidden; background: linear-gradient(180deg, #3a1530 0%, #2A0F1F 55%, #1d0a17 100%)">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 38%; background: #1E0C18"></div>
+<div style="position: absolute; left: 34px; bottom: 32%; width: 120px; height: 70px; border-radius: 16px 16px 6px 6px; background: #FFC8E6; opacity: .35"></div>
+<a href="Figurines.dc.html" aria-label="Retour" style="position: absolute; top: 18px; left: 16px; width: 44px; height: 44px; border-radius: 999px; background: rgba(18,6,15,.7); display: flex; align-items: center; justify-content: center; font-size: 22px">‹</a>
+<div style="position: absolute; top: 22px; left: 72px; right: 16px; display: flex; flex-direction: column; gap: 2px">
+<b style="font-size: 17px">La scène de Léa</b>
+<span style="font-size: 13px; color: #D9C3CB">😴 Fatiguée · au lit · ce matin 7 h 40</span>
+</div>
+<div style="position: absolute; left: 50%; bottom: 30%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px">
+<span style="background: #FFF4E6; color: #2A0F1F; font-size: 14px; font-weight: 700; border-radius: 18px 18px 18px 4px; padding: 8px 12px">« Réveil difficile… »</span>
+<span style="width: 130px; height: 130px; border-radius: 999px; background: linear-gradient(160deg,#FFC8E6,#FF2E9A); display: flex; align-items: center; justify-content: center; font-size: 62px">😴</span>
+</div>
+<div style="position: absolute; right: 26px; bottom: 33%; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<span style="width: 64px; height: 64px; border-radius: 999px; background: linear-gradient(160deg,#F2C46B,#FF7A59); display: flex; align-items: center; justify-content: center; font-size: 30px">🤩</span>
+<span style="font-size: 12px; color: #D9C3CB">Sam est passé</span>
+</div>
+<p style="position: absolute; left: 16px; right: 16px; bottom: 21%; text-align: center; font-size: 13px; color: #F2C46B">🎬 Entre dans sa scène avant 21 h pour être dans son clip</p>
+</div>
+<div style="padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 10px; background: #1d0a17">
+<span style="font-size: 13px; color: #D9C3CB">Entrer d'un geste</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{gestes}}" as="g" hint-placeholder-count="4">
+<button type="button" style="background: #2A0F1F; border: 1px solid #3a1530; border-radius: 16px; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer">
+<span style="font-size: 20px">{{g.e}}</span><span style="font-size: 12px; font-weight: 700">{{g.n}}</span>
+</button>
+</sc-for>
+</div>
+<a href="Conversation.dc.html" style="background: #FF2E9A; color: #12060F; border-radius: 999px; min-height: 52px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px">💬 Lui parler</a>
+<span style="font-size: 12px; color: #9C8290; text-align: center">Nouveau : la scène mène à votre conversation, et la conversation à sa scène.</span>
+</div>
+<dc-import name="Nav" actif="figurines" hint-size="390px,84px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { gestes: [{ e: '🫂', n: 'Câlin' }, { e: '☕', n: 'Un café' }, { e: '😂', n: 'Rire' }, { e: '🎙️', n: 'Ma voix' }] };
+  }
+}
+</script>
+</body>
+</html>
