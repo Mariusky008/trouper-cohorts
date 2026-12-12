@@ -41,7 +41,7 @@ const NOM_COPIE = /^([A-Za-z0-9_-]{6,20})\.([A-Za-z0-9_-]{4,16})\.json$/;
 /** (😂 8 décembre 2026 : sa figurine vivante, pour sa vraie tête — gardée dix minutes par serveur) */
 const vivanteDe = (supabase: Supabase, h: string): Promise<FigurineVivante | null> => (h ? souvenu(`vivante:${h}`, 10 * 60_000, () => figurineVivante(supabase, h)).catch(() => null) : Promise.resolve(null));
 
-async function fichesDeLaVideo(supabase: Supabase, m: MaisonSalons, video: string): Promise<FicheCommentaire[]> {
+export async function fichesDeLaVideo(supabase: Supabase, m: MaisonSalons, video: string): Promise<FicheCommentaire[]> {
   return souvenu(cleMemoire(m, video), GARDES_MS, async () => {
     const { data } = await supabase.storage.from(SEAU_FIGURINES).list(dossier(m, video), { limit: 200, sortBy: { column: "name", order: "asc" } });
     const noms = ((Array.isArray(data) ? data : []) as { name?: string }[]).map((f) => s(f.name)).filter((n) => /^[A-Za-z0-9_-]{4,16}\.json$/.test(n));

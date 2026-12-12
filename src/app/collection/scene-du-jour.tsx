@@ -14,6 +14,7 @@
 import { EVENEMENT_ALLER_SCENE, luiParler, prendreSceneAttendue } from "./scene-conversation";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { Chaines } from "./chaine";
+import { Rencontres } from "./rencontre";
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   EFFETS_SCENE,
@@ -2299,6 +2300,8 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
           window.scrollTo({ top: 0, behavior: "smooth" });
         }} />
       {etat.soir && <p className="scd-soir">{PHRASES_SCENE.apres21}</p>}
+      {/* 🤝 la rencontre du jour : une nouvelle personne, vos figurines parlent d'une vidéo du jour (`rencontre.tsx`) */}
+      <Rencontres visible={visible} />
       {/* 🔗 (FJ2) la réplique en chaîne : lancer, rejouer, ajouter sa réplique */}
       <Chaines visible={visible} />
       {!etat.soir && (faire || !mienne) ? (

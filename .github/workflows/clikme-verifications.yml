@@ -59,6 +59,8 @@ jobs:
         run: node scripts/verifier-pancarte.mjs
       - name: ⚖️ Choisir son camp (phase 1, P4), sans téléphone (les camps du cahier seulement, la fin de la vidéo)
         run: node scripts/verifier-camps.mjs
+      - name: 🤝 La rencontre du jour (sans téléphone)
+        run: node scripts/verifier-rencontre.mjs
       - name: « Tes camps » (le sport, les idoles, le son)
         run: node scripts/verifier-mes-equipes.mjs
       - name: 🛋️ Les quatre habitués du salon, sans téléphone (combien, chacun son tour, les répliques, le Chambreur plus doux chez les 15-17 ans)
