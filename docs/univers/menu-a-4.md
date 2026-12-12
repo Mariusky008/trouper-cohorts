@@ -17,8 +17,9 @@ Doublons relevés dans le code (`src/app/collection/ma-collection.tsx`, `MENU_UN
 
 ## Les trois recommandations (maquette demandée le 12/12, 10 h 27 : « Oui, les 3 recommandations »)
 
-1. **Messages entre dans Figurines.** Figurines = mes proches : ma scène, les scènes de mes proches, « Vos conversations »
-   (le talkie tel quel), leurs vidéos. La scène d'un proche a « 💬 Lui parler », la conversation a « 🎭 Sa scène ».
+1. **Messages entre dans Figurines.** Ajusté le 12/12 à 11 h 37 (« oui ») pour garder le fil au centre : en haut, une bande
+   de ronds façon stories (ma scène, puis celles de mes proches) ; dessous, le fil des figurines en plein écran, comme
+   aujourd'hui ; les conversations (le talkie tel quel) derrière un bouton 💬 en haut, avec la pastille des non-lus. La scène d'un proche a « 💬 Lui parler », la conversation a « 🎭 Sa scène ».
    Menu : Découvrir · Figurines · Mes bandes · Ma maison.
 2. **Une seule liste d'amis, un seul lien.** « ＋ Ajouter un proche » : il devient proche ET s'assoit à ma table de Mes
    bandes (« Ta bande de proches »). Le lien à part de la bande de potes disparaît.
