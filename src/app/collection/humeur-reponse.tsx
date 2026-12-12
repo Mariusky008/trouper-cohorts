@@ -10,7 +10,7 @@
  * dimanche, « Ta semaine en visages » : sept têtes, une phrase, à partager.
  */
 import { useState } from "react";
-import type { Sentiment } from "@/lib/direct/ma-figurine";
+import type { Humeur } from "@/lib/direct/ma-figurine";
 import type { FigurineVue } from "@/lib/direct/talkie";
 import { humeurDe } from "@/lib/direct/rituel";
 import { memesDuMoment } from "@/lib/direct/memes-prets";
@@ -18,7 +18,7 @@ import { AIDE_3114, GESTES_HUMEUR, SEMAINE, TETE_DU_JOUR, type ReponseHumeur, ty
 import { versLeStudio } from "./vers-le-studio";
 
 const JE_T_AIME = "Je t’aime. Voilà, c’est dit. Et ma figurine est tout à fait d’accord.";
-const visageDe = (fig: FigurineVue | null, h: Sentiment) => fig?.expressions[h]?.n ?? "";
+const visageDe = (fig: FigurineVue | null, h: Humeur) => (h === "normal" ? (fig?.neutre ?? "") : (fig?.expressions[h]?.n ?? ""));
 
 /** 👉 Le geste au bout de la phrase : un onglet de l'appli, ou le studio avec ce visage déjà choisi. */
 function agir(r: ReponseHumeur) {

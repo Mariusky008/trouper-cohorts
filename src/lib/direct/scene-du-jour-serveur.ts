@@ -27,7 +27,7 @@ import { motInterdit } from "./mots-interdits";
 import { posesDeSceneAFaire, posesDeSceneDe } from "./poses-figurine-serveur";
 import { rushesFaits, rushVu } from "./rushes-serveur";
 import { humeurDe, humeurValide } from "./rituel";
-import type { Sentiment } from "./ma-figurine";
+import type { Humeur } from "./ma-figurine";
 import {
   FIGURINE_DE_DEPART,
   PHRASES_SCENE,
@@ -93,7 +93,7 @@ const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 
 /** 🎥 (lot SC5b) une vidéo de la scène, par ses fichiers (dans `<h>/scene/<jour>/films`, jamais dans le fil). */
 type FilmScene = { chemin: string; vignette: string; duree: number };
-type FicheScene = { jour: string; humeur: Sentiment; pour: PourScene; le: string; public?: true; lien?: string; decor?: CleDecorScene; envie?: CleEnvieScene; video?: FilmScene; surprise?: number; phrase?: string; effet?: CleEffetScene; /** 📷 (lot SM3) */ ici?: string; voix?: { nom: string; duree: number } };
+type FicheScene = { jour: string; humeur: Humeur; pour: PourScene; le: string; public?: true; lien?: string; decor?: CleDecorScene; envie?: CleEnvieScene; video?: FilmScene; surprise?: number; phrase?: string; effet?: CleEffetScene; /** 📷 (lot SM3) */ ici?: string; voix?: { nom: string; duree: number } };
 const dossierFilms = (h: string, jour: string) => `${h}/scene/${jour}/films`;
 function filmLu(x: unknown, dossier: string): FilmScene | null {
   const f = (x ?? {}) as Partial<FilmScene>;

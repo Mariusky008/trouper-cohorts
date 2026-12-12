@@ -245,3 +245,11 @@ quand tu auras tout codé ») :
 | P4 | Le clip de 21 h avec tous les passages (les 8 derniers, `passagesDuClip`) : chacun en écran partagé, l'ami fait son action et dit son mot (bulle + sa vraie voix, la musique baisse), elle répond avec son rush ; le clip dure 10 à 20 s (`dureeDuClip`) | livré (#518) |
 | P5 | Les passages dans les vidéos ＋ Créer (`VideoAvecPassages`, `/api/direct/passages-video`, rangés `<h>/videos-passages/<id>/<ami>.json`) : un ami des deux côtés choisit la seconde, l'action, sa phrase, sa vraie voix ; sa figurine vivante apparaît 3 s sur la vidéo (la vidéo se tait pendant sa voix) ; public de têtes (toucher = saute à son passage) ; l'auteur répond, sa figurine le dit à la fin | livré (#519) |
 | P6 | ＋ Créer avec sa figurine vivante (maquette validée https://claude.ai/artifact/EMaNmnbLTJwE88HtguJvWF) : 🎥 la caméra pose ses rushes verts détourés dans ce qu'il filme (plans au toucher, glisser/pincer, ⇆, bulle ; quand il parle, plan « qui parle » puis retour, décidé) ; 🎬 « Avec mes rushes » (`/collection/creer-rushes`) : décor de l'univers, 6 plans au plus de 3 s, une bulle par plan, sa voix en une prise (la musique baisse), sans voix = bulles + musique ; `plans-vivants.ts` | en cours |
+
+## 9. « 😐 Normal » à la place d'« Euphorie » (12 décembre 2026)
+
+marius : « il manque peut-être Normal » ; choisi sur carte : Euphorie devient Normal (Fou rire reste). « normal » n'est
+pas un visage à fabriquer : c'est son visage NEUTRE (`Humeur = Sentiment | "normal"`, `visageDeLHumeur` dans
+`rituel.ts`), donc jamais une génération payante. Tuile « Une journée tranquille », univers de départ « En cuisine »
+(pose avec sa tasse), rushes `marche` puis `debout`, musique CC0 « Apple Cider » (`musiques/normal.mp3`), dix phrases de
+sa figurine. Les scènes et humeurs d'avant gardent « euphorie » (toujours lue, plus proposée).

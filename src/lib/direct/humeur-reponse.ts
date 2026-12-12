@@ -15,14 +15,14 @@
  * FICHIER PARTAGÉ (le serveur choisit, l'écran affiche) ; sans import hors de `lib/direct` (vérifié sans téléphone :
  * `scripts/verifier-humeur.mjs`).
  */
-import type { Sentiment } from "./ma-figurine";
+import type { Humeur } from "./ma-figurine";
 
 /** Les humeurs douces (les mêmes que `HUMEURS_DOUCES`, `rituel.ts`) : un mot doux, jamais une blague. */
-export const HUMEURS_DOUCES_R3: readonly Sentiment[] = ["tete", "tristesse", "colere"];
+export const HUMEURS_DOUCES_R3: readonly Humeur[] = ["tete", "tristesse", "colere"];
 export const estDouce = (h: string | null | undefined) => Boolean(h && (HUMEURS_DOUCES_R3 as readonly string[]).includes(h));
 
 /** 🗣️ LES PHRASES, une dizaine par humeur (validées par le propriétaire le 12 novembre 2026). */
-export const PHRASES_HUMEUR: Partial<Record<Sentiment, readonly string[]>> = {
+export const PHRASES_HUMEUR: Partial<Record<Humeur, readonly string[]>> = {
   joie: [
     "Grosse énergie aujourd’hui ! Fais-en profiter un proche.",
     "Ce sourire, ça se partage. Tu l’envoies à qui ?",
@@ -34,6 +34,19 @@ export const PHRASES_HUMEUR: Partial<Record<Sentiment, readonly string[]>> = {
     "Cette joie-là, garde-la… et donnes-en un peu.",
     "Le genre de matin qu’on aimerait copier-coller. Partage-le !",
     "De bonne humeur, c’est ta tête que je préfère.",
+  ],
+  // (😐 12/12 : « Normal », la journée ordinaire)
+  normal: [
+    "Une journée normale ? Parfait. C’est souvent là que les bonnes surprises arrivent.",
+    "Tranquille aujourd’hui. Un petit mot à un proche, et la journée devient la sienne aussi.",
+    "Rien de spécial ? Raconte quand même un petit truc à quelqu’un.",
+    "Calme plat. J’en profite pour m’étirer sur mon fauteuil.",
+    "Journée ordinaire, figurine sereine. On dit bonjour à qui ?",
+    "Ni haut ni bas : le bon niveau pour prendre des nouvelles d’un proche.",
+    "Normal, c’est bien. Normal, c’est toi en vrai.",
+    "Pas de drame, pas de feu d’artifice. Juste toi. J’aime bien.",
+    "Journée calme : parfait pour envoyer un petit coucou.",
+    "Rien à signaler ? Les proches aiment aussi les nouvelles ordinaires.",
   ],
   euphorie: [
     "Mais qu’est-ce qui se passe ?! J’ai envie de danser.",
@@ -122,9 +135,10 @@ export const PHRASES_HUMEUR: Partial<Record<Sentiment, readonly string[]>> = {
 };
 
 /** Ce qu'on dit d'une humeur dans une phrase (« Hier la colère, aujourd'hui le fou rire »). */
-export const NOM_HUMEUR: Partial<Record<Sentiment, string>> = {
+export const NOM_HUMEUR: Partial<Record<Humeur, string>> = {
   joie: "la joie",
   rire: "le fou rire",
+  normal: "le calme",
   euphorie: "l’euphorie",
   amour: "l’amour",
   grimace: "la grimace",
@@ -169,12 +183,12 @@ export const GESTES_HUMEUR: Record<GesteHumeur, string> = {
   proches: "💬 Écrire à un proche",
 };
 /** Ce que sa figurine dit dans le mème « ma tête du jour » (le studio s'ouvre avec ce texte et ce visage). */
-export const TETE_DU_JOUR: Partial<Record<Sentiment, string>> = {
+export const TETE_DU_JOUR: Partial<Record<Humeur, string>> = {
   joie: "Ma tête du jour ☀️ Et toi, ça va ?",
   euphorie: "Ma tête du jour 🤩 Je déborde d’énergie ! Et toi ?",
 };
 /** Le geste d'une humeur (douce : écrire à un proche, en discret ; « Faire un vœu » est parti le 19 novembre 2026). */
-export function gesteDe(h: Sentiment): GesteHumeur {
+export function gesteDe(h: Humeur): GesteHumeur {
   if (h === "joie" || h === "euphorie") return "envoyer";
   if (h === "rire") return "raconter";
   if (h === "amour") return "jetaime";
@@ -182,12 +196,12 @@ export function gesteDe(h: Sentiment): GesteHumeur {
   return "proches";
 }
 
-export type SemaineVisages = { jours: { jour: string; lettre: string; humeur: Sentiment | null }[]; texte: string; ton: "soleil" | "montagnes" | "difficile" };
+export type SemaineVisages = { jours: { jour: string; lettre: string; humeur: Humeur | null }[]; texte: string; ton: "soleil" | "montagnes" | "difficile" };
 /**
  * La réponse de sa figurine, pour l'écran. `souvenir` : une phrase sur la veille ; `aide` : le 3114 en petit dessous ;
  * `semaine` : le dimanche, sa semaine en visages.
  */
-export type ReponseHumeur = { humeur: Sentiment; texte: string; geste: GesteHumeur; doux: boolean; souvenir?: true; aide?: true; semaine?: SemaineVisages };
+export type ReponseHumeur = { humeur: Humeur; texte: string; geste: GesteHumeur; doux: boolean; souvenir?: true; aide?: true; semaine?: SemaineVisages };
 /** Ce qui est gardé (`<habitant>/humeurs.json`) : ses humeurs des 21 derniers jours, les phrases déjà dites, la dernière réponse. */
 export type HistoriqueHumeurs = { jours?: Record<string, string>; vus?: Record<string, number[]>; souvenirLe?: string; dernier?: ReponseHumeur & { jour: string } };
 
@@ -208,7 +222,7 @@ function graine(x: string): number {
   for (const c of x) n = (n * 31 + c.charCodeAt(0)) >>> 0;
   return n;
 }
-const humeurConnue = (x: unknown): x is Sentiment => typeof x === "string" && x in NOM_HUMEUR;
+const humeurConnue = (x: unknown): x is Humeur => typeof x === "string" && x in NOM_HUMEUR;
 
 /** Les jours d'affilée (aujourd'hui compris) dont l'humeur passe le test. */
 function serie(jours: Record<string, string>, jour: string, test: (h: string) => boolean): number {
@@ -242,7 +256,7 @@ export function semaineDe(jour: string, jours: Record<string, string>): SemaineV
  * avant d'avoir tout dit), le geste, le 3114 au-delà de deux jours difficiles, la semaine le dimanche. Rend aussi
  * l'historique à garder. La même humeur redemandée le même jour : la même réponse.
  */
-export function reponseHumeur(h: Sentiment, jour: string, hist: HistoriqueHumeurs): { reponse: ReponseHumeur; hist: HistoriqueHumeurs } {
+export function reponseHumeur(h: Humeur, jour: string, hist: HistoriqueHumeurs): { reponse: ReponseHumeur; hist: HistoriqueHumeurs } {
   if (hist.dernier?.jour === jour && hist.dernier.humeur === h) {
     const { jour: _j, ...reponse } = hist.dernier;
     void _j;
@@ -251,9 +265,9 @@ export function reponseHumeur(h: Sentiment, jour: string, hist: HistoriqueHumeur
   // (ses 21 derniers jours ; aujourd'hui, la dernière humeur choisie)
   const garder = new Set(Array.from({ length: 21 }, (_, k) => jourDecale(jour, -k)));
   const jours = Object.fromEntries(Object.entries({ ...(hist.jours ?? {}), [jour]: h }).filter(([j, x]) => garder.has(j) && humeurConnue(x)));
-  const hier = jours[jourDecale(jour, -1)] as Sentiment | undefined;
+  const hier = jours[jourDecale(jour, -1)] as Humeur | undefined;
   const doux = estDouce(h);
-  const nomme = (t: string) => t.replace("X", NOM_HUMEUR[hier as Sentiment] ?? "").replace("Y", NOM_HUMEUR[h] ?? "");
+  const nomme = (t: string) => t.replace("X", NOM_HUMEUR[hier as Humeur] ?? "").replace("Y", NOM_HUMEUR[h] ?? "");
   let texte = "";
   let aide = false;
   let souvenir = false;

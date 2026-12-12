@@ -102,6 +102,8 @@ export const SENTIMENTS_EN_BASE: readonly string[] = ["joie", "colere", "tristes
  */
 export const danseValide = (x: unknown) => x === true;
 export type Sentiment = (typeof SENTIMENTS)[number]["cle"];
+/** 😐 (12/12) une humeur du matin : un sentiment, ou « normal » (son visage neutre, rien à fabriquer — `rituel.ts`). */
+export type Humeur = Sentiment | "normal";
 export const sentimentValide = (x: unknown): Sentiment | null => (SENTIMENTS.some((v) => v.cle === x) ? (x as Sentiment) : null);
 export const sentimentDe = (x: unknown) => SENTIMENTS.find((v) => v.cle === x) ?? null;
 
