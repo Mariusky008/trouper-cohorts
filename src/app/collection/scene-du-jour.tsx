@@ -67,6 +67,8 @@ import { EnvoyerMaFigurine, STYLES_ENVOYER_FIGURINE } from "./envoyer-ma-figurin
 import { arreterMusique, humeurDeLaMusique, jouerMusique, musiqueJoue, surMusique } from "./musique-scene";
 import { dureeDuClip, fabriquerClip } from "./clip-du-soir";
 import { chargerVideosFigurines } from "./fil-figurines";
+import { ouvrirLaBoutique } from "./boutique/popup";
+import { useVenteOuverte } from "./boutique/vente-ouverte";
 import { PASSAGE_VIDEO_S, type PassagesVideo, type VideoFigurine } from "@/lib/direct/videos-figurines";
 
 const ROUTE = "/api/direct/scene";
@@ -599,6 +601,7 @@ function Entres({ v }: { v: SceneVue }) {
 function Ronds({ etat, creer, onMaScene }: { etat: ScenesDuJour; creer: boolean; onMaScene: () => void }) {
   const aller = (cle: string) => document.querySelector(`#o-figurines [data-scene="${CSS.escape(cle)}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const m = etat.mienne;
+  const vente = useVenteOuverte();
   return (
     <div className="scd-ronds" data-ronds>
       <button type="button" className="scd-rond" onClick={() => (m && !etat.soir ? aller(m.de.cle) : onMaScene())} data-rond="moi">
@@ -620,6 +623,13 @@ function Ronds({ etat, creer, onMaScene }: { etat: ScenesDuJour; creer: boolean;
           <BoutonCreer libelle="＋" />
           <small>Créer</small>
         </div>
+      )}
+      {/* 🛍️ (12/12) la boutique en un toucher, en pop-up — seulement quand la vente est ouverte */}
+      {vente && (
+        <button type="button" className="scd-rond boutique" onClick={() => ouvrirLaBoutique()} data-boutique-raccourci="figurines">
+          <span aria-hidden="true">🛍️</span>
+          <small>Boutique</small>
+        </button>
       )}
     </div>
   );
@@ -2275,6 +2285,7 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 /* 🗞️ le fil des figurines (maquette validée le 10 décembre 2026) */
 .scd-ronds{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
 .scd-ronds::-webkit-scrollbar{display:none}
+.scd-rond.boutique>span{background:linear-gradient(135deg,#ff2d75,#8a3ffc)!important;font-size:28px}
 .scd-rond{flex:none;position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:66px;padding:0;border:0;background:none;color:#FFF4E6;font:inherit;cursor:pointer}
 .scd-rond>span{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;overflow:hidden;background:#2a0f22;box-shadow:0 0 0 3px rgba(255,255,255,.14);font-size:26px;font-weight:900}
 .scd-rond.neuf>span{box-shadow:0 0 0 3px #FF2E9A,0 0 14px rgba(255,46,154,.5)}

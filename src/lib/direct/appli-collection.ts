@@ -208,17 +208,47 @@ async function travailleur(): Promise<ServiceWorkerRegistration> {
 }
 
 /** « Préviens-moi » : la permission (son geste), l'abonnement, et le serveur le garde ; « C'est réglé ! » arrive. */
+/** La permission, sous ses deux formes (promesse, ou rappel des vieux Safari). */
+function demanderPermission(): Promise<NotificationPermission> {
+  return new Promise((ok) => {
+    let fini = false;
+    const fin = (p: NotificationPermission) => {
+      if (fini) return;
+      fini = true;
+      ok(p);
+    };
+    try {
+      const r = Notification.requestPermission(fin) as Promise<NotificationPermission> | undefined;
+      if (r && typeof r.then === "function") r.then(fin, () => fin("default"));
+    } catch {
+      fin("default");
+    }
+  });
+}
+function enMoinsDe<T>(p: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, non) => window.setTimeout(() => non(new Error("trop long")), ms))]);
+}
+const PAS_DE_DEMANDE = () =>
+  plateforme() === "ordinateur"
+    ? "Ton navigateur n’a pas affiché la demande. Touche le cadenas à gauche de l’adresse, puis Notifications : Autoriser. Et réessaie."
+    : plateforme() === "android"
+      ? "Ton téléphone n’a pas affiché la demande. Dans Chrome : ⋮, Paramètres, Paramètres des sites, Notifications : autorise clikme.fr. Et réessaie."
+      : "Ton téléphone n’a pas affiché la demande. Ouvre Réglages, puis Notifications, puis ClikMe : Autoriser. Et réessaie.";
+
 export async function allumerNotif(): Promise<{ etat: EtatNotif; erreur?: string }> {
   const avant = etatNotif();
   if (avant === "indisponible" || avant === "a-installer") return { etat: avant };
   try {
-    const p = await Notification.requestPermission();
+    // (12/12, marius : « je ne peux pas cliquer dessus ») un navigateur qui n'affiche pas la demande (bloquée sans bruit,
+    // fermée, ou l'ancienne forme à rappel de Safari) répondait « default » : rien ne se passait à l'écran. Maintenant
+    // on le dit, avec où l'autoriser ; et rien ne reste suspendu plus de 20 s.
+    const p = await demanderPermission();
     if (p !== "granted") {
       prevenir();
-      return { etat: p === "denied" ? "refusee" : "a-demander" };
+      return p === "denied" ? { etat: "refusee" } : { etat: "a-demander", erreur: PAS_DE_DEMANDE() };
     }
-    const reg = await travailleur();
-    const abo = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: enOctets(clePublique()) }));
+    const reg = await enMoinsDe(travailleur(), 20_000);
+    const abo = (await reg.pushManager.getSubscription()) ?? (await enMoinsDe(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: enOctets(clePublique()) }), 20_000));
     const r = await fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "notif", abonnement: abo.toJSON() }) });
     const j = (await r.json().catch(() => ({}))) as { error?: string };
     if (!r.ok) return { etat: etatNotif(), erreur: j.error || "Ça n’a pas marché. Réessaie." };
