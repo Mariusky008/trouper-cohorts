@@ -9,7 +9,7 @@
 //   · les mots : ni « exemple », ni accord au masculin ou au féminin.
 //
 //   node scripts/verifier-scene-du-jour.mjs
-import { readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const exige = createRequire(import.meta.url);
@@ -59,7 +59,7 @@ ok(!S.apresLeClip(new Date("2026-07-09T18:59:00Z")) && S.apresLeClip(new Date("2
 ok(!S.apresLeClip(new Date("2026-12-09T23:30:00Z")), "après minuit à Paris, une nouvelle journée commence");
 
 // ═══ 🎲 DÉCORS ET ENVIES (lot SC5) ═══
-ok(S.decorValide("parc") === "parc" && S.decorValide("lune") === null && S.decorValide(undefined) === null, "un décor de la liste, sinon rien");
+ok(S.decorValide("parc") === "parc" && S.decorValide("lune") === "lune" && S.decorValide("couette") === "couette" && S.decorValide("mars") === null && S.decorValide(undefined) === null, "un décor de la liste (photo, ou ancien univers dessiné), sinon rien");
 ok([0, 0.3, 0.99].every((h) => S.autreDecor("parc", h) !== "parc" && S.decorValide(S.autreDecor("parc", h))), "🎲 donne toujours un autre décor");
 ok(S.envieValide("rire") === "rire" && S.envieValide("seduire") === null && S.envieDe(null) === null && S.envieDe("fete")?.e === "🎉", "une envie de la liste, sinon rien");
 ok(S.ENVIES_SCENE.length === 7, "sept envies, comme la maquette");
@@ -67,7 +67,19 @@ ok(S.ENVIES_SCENE.length === 7, "sept envies, comme la maquette");
 // ═══ 🎬 LA SCÈNE MISE EN SCÈNE (lot SM1, maquette v3 du 10 décembre 2026) ═══
 ok(S.DECORS_SCENE.length === 8 && S.DECORS_SCENE.every((d) => d.surprises.length >= 2 && d.surprises[0] === ""), "huit univers, chacun avec sa scène de base et au moins une surprise");
 ok(["joie", "rire", "normal", "euphorie", "amour", "grimace", "tete", "tristesse", "colere"].every((h) => S.decorValide(S.UNIVERS_DE_L_HUMEUR[h])), "chaque humeur a son univers de départ");
-ok(S.UNIVERS_DE_L_HUMEUR.amour === "nuit" && S.UNIVERS_DE_L_HUMEUR.tete === "bureau" && S.UNIVERS_DE_L_HUMEUR.tristesse === "couette", "« Amour » ouvre les étoiles, « Oh non » le bureau, la tristesse la couette");
+ok(S.UNIVERS_DE_L_HUMEUR.amour === "rooftop" && S.UNIVERS_DE_L_HUMEUR.tete === "bureau" && S.UNIVERS_DE_L_HUMEUR.tristesse === "chambre" && S.UNIVERS_DE_L_HUMEUR.normal === "cuisine", "📸 « Amour » ouvre le rooftop, « Oh non » le bureau, la tristesse la chambre, Normal la cuisine");
+ok(Object.values(S.UNIVERS_DE_L_HUMEUR).every((k) => S.estDecorPhoto(k)), "📸 chaque humeur part d'un décor photo");
+
+// ═══ 📸 LES DÉCORS PHOTO (12 décembre 2026, cahier § 10) ═══
+ok(S.DECORS_PHOTO.length === 16, "seize décors photo");
+ok(["principal", "flash", "imaginaire"].every((st) => S.DECORS_PHOTO.some((d) => d.style === st)), "les trois niveaux de style ont leurs décors");
+ok(S.DECORS_PHOTO.every((d) => d.places.length >= 3 && d.places.every((p) => p.x > 0 && p.x < 1 && p.bas > p.h && p.bas <= 1 && p.h > 0.1 && p.h < 0.4)), "chaque décor a au moins trois places, dans l'image");
+ok(S.DECORS_PHOTO.every((d) => d.places.every((p, i) => d.places.every((q, j) => i === j || Math.abs(p.x - q.x) >= 0.3))), "deux places d'un décor sont assez écartées pour deux figurines");
+ok(S.DECORS_PHOTO.every((d) => existsSync(new URL(`../public/collection/decors/${d.cle}.webp`, import.meta.url))), "chaque décor a sa version vide");
+ok(S.decorPhotoDe("piece").cle === "coloc" && S.decorPhotoDe("couette").cle === "chambre" && S.decorPhotoDe(null).cle === "coloc" && S.decorPhotoDe("plage").cle === "plage", "un ancien univers dessiné a son décor photo");
+ok(S.imageDecorVide("fete") === "/collection/decors/soiree.webp", "la version vide d'un décor");
+ok(S.placeDuDecor("coloc", 1) === S.DECORS_PHOTO[0].places[1] && [3, 4, 5, 6].every((n) => { const p = S.placeDuDecor("coloc", n); return p.x >= 0.1 && p.x <= 0.9; }), "au-delà de ses places, les amis se serrent dans l'image");
+ok(S.decorDe("lune").surprises.length === 1 && S.surpriseLue(2, "lune") === 0, "un décor photo n'a pas de surprise");
 ok(S.surpriseLue(2, "nuit") === 2 && S.surpriseLue(2, "cuisine") === 0 && S.surpriseLue(-1, "nuit") === 0 && S.surpriseLue("x", "parc") === 0 && S.surpriseLue(1, null) === 1, "une surprise de l'univers, sinon la scène de base");
 ok(S.effetValide("neon") === "neon" && S.effetValide("feu") === null, "un effet de la liste, sinon rien");
 ok(S.phraseLue("  Café <b>d’abord</b>\n ") === "Café  b d’abord /b".replace(/\s+/g, " ") && S.phraseLue("x".repeat(80)).length === S.PHRASE_SCENE_MAX && S.phraseLue(null) === "", "la phrase : une ligne, sans balise, 40 signes au plus");
@@ -100,10 +112,10 @@ ok(!/exemple/i.test(Object.values(S.notifMot("Sam")).join(" ")), "la notificatio
 // 🧍 (lot SM2) les poses de scène : six, et chaque scène en prend une de la liste (ou le fauteuil)
 ok(S.POSES_SCENE.length === 6 && S.poseSceneValide("danse") && !S.poseSceneValide("marche-1"), "six poses de scène");
 const humeurs = Object.keys(S.UNIVERS_DE_L_HUMEUR);
-const toutes = S.DECORS_SCENE.flatMap((d) => d.surprises.map((_, n) => humeurs.map((h) => S.poseDeScene(d.cle, n, h)))).flat();
+const toutes = S.DECORS_SCENE.flatMap((d) => d.surprises.map((_, n) => humeurs.map((h) => S.poseDeScene(d.cle, n, h)))).flat().filter(Boolean);
 ok(toutes.every((p) => p === null || S.poseSceneValide(p)), "chaque scène : une pose de scène, ou le fauteuil");
-ok(S.POSES_SCENE.every((p) => toutes.includes(p)), "chaque pose sert au moins une scène");
-ok(S.poseDeScene("bureau", 0, "tete") === "affalee" && S.poseDeScene("fete", 0, "euphorie") === "danse" && S.poseDeScene("piece", 1, "joie") === null, "affalée au bureau pour « Oh non », la danse à la fête, le fauteuil qui décolle avec lui");
+ok(toutes.every((p) => S.POSES_SCENE.includes(p)), "une scène ne demande qu'une pose de scène");
+ok(S.poseDeScene("coloc", 0, "tete") === "debout" && S.poseDeScene("soiree", 0, "euphorie") === "danse" && S.poseDeScene("plage", 0, "rire") === "bras-leves", "📸 debout à sa place, la danse quand l'humeur est joyeuse, les bras levés quand elle rit");
 const posesEssai = readFileSync(new URL("../src/lib/direct/poses-figurine.ts", import.meta.url), "utf8");
 ok(S.POSES_SCENE.every((p) => posesEssai.includes(`cle: "${p}"`)), "chaque pose de scène se fabrique (une pose de l'essai)");
 

@@ -253,3 +253,34 @@ pas un visage à fabriquer : c'est son visage NEUTRE (`Humeur = Sentiment | "nor
 `rituel.ts`), donc jamais une génération payante. Tuile « Une journée tranquille », univers de départ « En cuisine »
 (pose avec sa tasse), rushes `marche` puis `debout`, musique CC0 « Apple Cider » (`musiques/normal.mp3`), dix phrases de
 sa figurine. Les scènes et humeurs d'avant gardent « euphorie » (toujours lue, plus proposée).
+
+## 10. Les décors photo (12 décembre 2026)
+
+marius, le 12 décembre au matin : les univers dessinés « font vraiment enfantins », puis, sur un premier essai en photo,
+« ça fait trop pour plus de 40 ans ». Après quatre pistes, il choisit la direction **« Lifestyle cinématique »** : des
+lieux vécus et réels, une lumière de cinéma, jamais de couleurs bonbon, d'objets géants ou de néon systématique ; la
+figurine reste un peu stylisée, le décor est réaliste. Trois niveaux : le style principal (le quotidien), « Flash &
+spontanéité » (soirées, vacances) et « Univers imaginaires » (l'insolite). Pages de travail : les six scènes
+https://claude.ai/artifact/4di9qTBGqg5N5rJ4a6gT7P, les seize décors https://claude.ai/artifact/Q76XP6CaNRZ7RCQNo2BESX.
+
+Décidé avec lui (cartes du 12 décembre) :
+
+- **Seize décors**, chacun en **version vide** commune à tous (`public/collection/decors/<clé>.webp`, 9:16, faits une
+  fois, ≈ 1,10 $) : coloc, chambre, bureau, café, cuisine, fac, train, salle de sport ; soirée, plage, rooftop,
+  pique-nique au parc ; lune, espace, Tokyo la nuit, le salon dans le désert. « 📷 Là où je suis » reste. Les univers
+  dessinés ne sont plus proposés ; une ancienne scène prend le décor photo du sien (`decorPhotoDe`). Les petites
+  « surprises » dessinées ne suivent pas.
+- **Les places** : chaque décor a ses places libres, repérées une fois sur sa version vide (`DECORS_PHOTO[].places`) :
+  la première pour la figurine de la scène, les suivantes pour les amis qui entrent.
+- **Ta scène en photo** (choisi : « Ta scène photo, amis posés dessus ») : la première fois qu'on choisit un décor, sa
+  figurine y est ajoutée en photo, avec une action, en retouchant la version vide (le décor ne bouge pas, les places
+  restent justes) ; l'image est gardée. 0,07 $ par décor et par personne, une seule fois (1,10 $ au plus).
+- **Les amis** entrent avec leur rush (ou leur image) à une place libre, avec une ombre au sol : rien n'est généré.
+- **« Avec mes rushes »** choisit parmi les mêmes décors, en version vide ; la bulle est une vraie bulle de BD (#529).
+- Maquette validée (« parfait ») : https://claude.ai/artifact/8AyPhDS53bhwsvnmrWCuBH.
+
+| Lot | Ce qu'il fait | État |
+| --- | --- | --- |
+| DP1 | Les seize décors photo dans la scène : catalogue `DECORS_PHOTO` (places, style), le décor de départ de chaque humeur, la scène en 9:16 sur la version vide, sa figurine (rush vert, sinon sa pose) à sa place, les amis et les passages aux places libres, la lumière de l'humeur ; « Change d'univers » en seize vignettes photo | en cours |
+| DP2 | Sa scène en photo : faite au premier choix d'un décor (retouche de la version vide avec sa figurine et une action), rangée `<h>/decors/<clé>.webp`, montrée au repos ; pendant un passage, la version vide avec les figurines vivantes | à faire |
+| DP3 | « Avec mes rushes » sur les décors photo vides (sa figurine à sa place, la bulle BD qui pointe vers sa tête) | à faire |

@@ -246,7 +246,7 @@ if (!SOIR) {
 // ═══ 🎲 HABILLER SA SCÈNE, SI ON VEUT (lot SC5) ═══
 const dec = await appel(ZOE, "scene", { action: "decor", decor: "parc" });
 ok(dec.statut === 200 && dec.scene?.decor === "parc", "Zoé met sa scène « 🌳 Au parc »");
-ok((await appel(ZOE, "scene", { action: "decor", decor: "lune" })).statut === 400, "un décor inconnu : refusé");
+ok((await appel(ZOE, "scene", { action: "decor", decor: "mars" })).statut === 400, "un décor inconnu : refusé");
 ok((await appel(LEA, "scene", { action: "decor", decor: "parc" })).statut === 400, "Léa n'a pas encore de scène : rien à habiller");
 const env = await appel(ZOE, "scene", { action: "envie", envie: "rire" });
 ok(env.statut === 200 && env.scene?.envie === "rire" && env.scene?.decor === "parc", "« 😂 Fais-moi rire » (le décor reste)");
@@ -378,15 +378,13 @@ if (!SOIR) {
   // 🎬 (lot SM1) sa scène prend vie : rien n'est encore parti
   const vie = f.locator("#o-figurines [data-scene-prend-vie]");
   await vie.waitFor({ timeout: 15000 }).catch(() => null);
-  ok((await vie.locator('.scd-scene[data-decor="parc"]').count()) === 1, "« Joie » : sa scène prend vie au parc, son univers de départ");
-  ok((await vie.locator("[data-decor-choix]").count()) === 8 && (await vie.locator("[data-la-ou-je-suis]").count()) === 1, "« Change d'univers » : huit vignettes et « Là où je suis »");
+  ok((await vie.locator('.scd-scene[data-decor="parc"]').count()) === 1, "« Joie » : sa scène prend vie au pique-nique du parc, son décor de départ");
+  ok((await vie.locator('.scd-scene[data-photo] [data-decor-photo="parc"] img.scp-decor-photo').getAttribute("src").catch(() => "")) === "/collection/decors/parc.webp", "📸 le décor est une photo (sa version vide), sa figurine posée à sa place");
+  ok((await vie.locator("[data-decor-choix]").count()) === 16 && (await vie.locator("[data-la-ou-je-suis]").count()) === 1, "📸 « Change d'univers » : seize décors photo et « Là où je suis »");
   ok((await f.locator("#o-figurines [data-envoyee]").count()) === 0, "rien n'est parti avant « Partager ma scène »");
-  await vie.locator(".scd-scene").click();
+  await vie.locator('[data-decor-choix="tokyo"]').click();
   await pause(300);
-  ok((await vie.locator(".scd-scene").getAttribute("data-surprise")) === "1" && (await vie.locator(".scp-surprise").innerText().catch(() => "")).includes("Les pigeons"), "un toucher sur la scène : une surprise (les pigeons l'adoptent)");
-  await vie.locator('[data-decor-choix="nuit"]').click();
-  await pause(300);
-  ok((await vie.locator('.scd-scene[data-decor="nuit"]').count()) === 1 && !(await vie.locator(".scd-scene").getAttribute("data-surprise")), "une vignette : un autre univers, la scène de base");
+  ok((await vie.locator('.scd-scene[data-decor="tokyo"]').count()) === 1 && !(await vie.locator(".scd-scene").getAttribute("data-surprise")), "une vignette : un autre décor (Tokyo la nuit)");
   await vie.locator("[data-ta-touche]").click();
   await f.locator("[data-touches] [data-phrase-choix]").first().click();
   await f.locator("[data-touches] .scp-principal").click();
@@ -402,7 +400,7 @@ if (!SOIR) {
   ok((await envoyee.innerText().catch(() => "")).includes("Ta scène est prête"), `un toucher : sa scène est faite (dans l'onglet)`);
   ok(new URL(f.url()).hash === "#figurines" && (await f.locator("#o-figurines .scd-carte.moi .scd-scene").count()) === 1, "elle se joue dans l'onglet Figurines");
   const maScene = f.locator("#o-figurines .scd-carte.moi");
-  ok((await maScene.locator('.scd-scene[data-decor="nuit"]').count()) === 1 && (await maScene.locator(".scp-bulle").innerText().catch(() => "")) === "Ça va ?", "elle est partie toute habillée : sous les étoiles, avec sa phrase");
+  ok((await maScene.locator('.scd-scene[data-decor="tokyo"]').count()) === 1 && (await maScene.locator(".scp-bulle").innerText().catch(() => "")) === "Ça va ?", "elle est partie toute habillée : à Tokyo la nuit, avec sa phrase");
   ok((await maScene.locator("[data-modifier-scene]").count()) === 1, "« ✏️ Modifier ma scène », si on veut");
   ok(!(await feuille.isVisible().catch(() => false)), "la feuille du matin est fermée");
   const tout = await f.locator("body").innerText();
