@@ -32,8 +32,8 @@ La 3D (étude du 13 décembre) reste pour plus tard.
 
 | Lot | Contenu | État |
 | --- | --- | --- |
-| L1 | La fabrique tourne les six rushes du lieu avec les douze (bases cube, vue d'en haut, au loin) | en cours |
-| L2 | L'analyse de la scène (le lieu, la surface, où poser la figurine, trois répliques) | à faire |
+| L1 | La fabrique tourne les six rushes du lieu avec les douze (bases cube, vue d'en haut, au loin) | PR #542 |
+| L2 | L'analyse de la scène (le lieu, la surface, où poser la figurine, trois répliques) | codé |
 | L3 | « Ma vidéo » : filmer, la figurine posée, la rangée d'actions, la bulle, sa voix, 60 s | à faire |
 | L4 | La profondeur : ce qui passe devant ses pieds | à faire |
 
@@ -44,3 +44,15 @@ La 3D (étude du 13 décembre) reste pour plus tard.
 - Les six rushes (`lieu-*`) se tournent après les douze, dans le même passage ; « ↺ Refaire » marche pour eux et pour
   les nouvelles bases (refaire une base refait ce qui en dépend).
 - Rien ne se dépense sans l'administrateur : c'est lui qui lance la fabrique, figurine par figurine.
+
+## L2 : l'analyse de la scène (`scene-filmee.ts`, `scene-filmee-serveur.ts`, `POST /api/direct/scene-filmee`)
+
+- Le téléphone envoie **trois images JPEG** de la vidéo (jamais la vidéo). Rien n'est gardé, ni les images ni la réponse.
+- Le modèle (`SCENE_FILMEE_MODEL`, sinon `gemini-3.8-flash` en réflexion basse, clé `GEMINI_API_KEY`) répond en JSON :
+  ce qu'elle voit, la caméra (fixe ou qui avance), la surface, la zone libre, la lumière, trois répliques, des alertes.
+- **Le rush ne vient jamais du modèle** (l'essai : une table vue d'en haut lui donnait « assis qui parle ») : il se déduit
+  de la caméra et de la surface (`rushesPossibles`) ; les autres rushes du lieu sont grisés.
+- Les répliques passent le filtre des mots, 12 mots au plus, sans « exemple » ni accord en genre (sinon retirées).
+- **20 analyses par personne et par jour** (`ANALYSES_PAR_JOUR`) : au-delà, on pose sa figurine soi-même. C'est la seule
+  dépense de ce lot, et seulement quand quelqu'un s'en sert (lot L3).
+- Alertes : visages reconnaissables, enfant filmé, alcool, lieu sensible : une phrase de conseil, rien n'est bloqué.
