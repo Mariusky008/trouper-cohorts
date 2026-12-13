@@ -10,7 +10,8 @@
  * FICHIER COMMUN (serveur et navigateur) : rien de secret ici.
  */
 
-export type RushDePack = { cle: string; nom: string; e: string; consigne: string };
+/** `mot` (pack « Ça se dit ») : l'expression que la figurine articule, écrite en lettres de BD par le téléphone. */
+export type RushDePack = { cle: string; nom: string; e: string; consigne: string; mot?: string };
 export type Pack = {
   cle: string;
   nom: string;
@@ -20,6 +21,8 @@ export type Pack = {
   accroche: string;
   /** l'aperçu (rush sur fond vert), dans `public/` */
   apercu: string;
+  /** 💬 l'expression écrite sur son aperçu (pack « Ça se dit ») */
+  motApercu?: string;
   /** 🔞 réservé aux 18 ans et plus (lot B5 : en attendant, il n'est pas montré) */
   adultes?: true;
   rushes: readonly RushDePack[];
@@ -37,6 +40,18 @@ export const prixEnEuros = (centimes: number) => `${Math.round(centimes / 100)} 
 
 const APERCUS = "/collection/boutique";
 const r = (pack: string, cle: string, e: string, nom: string, consigne: string): RushDePack => ({ cle: `${pack}-${cle}`, e, nom, consigne });
+/**
+ * 💬 (13 décembre 2026, maquette validée https://claude.ai/artifact/Hae4vnkvyTSfYZ4QwuDcqn : « parfait ») Un rush qui DIT une
+ * expression : le geste, et ses lèvres qui articulent les mots, sans aucun son (le rush reste muet, le mot est écrit par le
+ * téléphone, et sa vraie voix viendra en option ; jamais de voix de synthèse).
+ */
+const dit = (cle: string, e: string, mot: string, geste: string): RushDePack => ({
+  cle: `ca-se-dit-${cle}`,
+  e,
+  nom: `« ${mot} »`,
+  mot,
+  consigne: `${geste} At the same time its lips clearly mouth the French words "${mot}" once, silently, as if saying it to a friend. No sound, no text, no letters on screen.`,
+});
 
 export const PACKS: readonly Pack[] = [
   {
@@ -147,6 +162,30 @@ export const PACKS: readonly Pack[] = [
       r("fan", "coeur", "💜", "fait un cœur à la scène", "The figurine makes a big heart with its arms above its head toward the stage."),
       r("fan", "bondit", "🦘", "bondit partout", "The figurine jumps up and down repeatedly, arms waving, totally hyped."),
       r("fan", "choc", "😳", "n'en revient pas", "The figurine freezes, mouth wide open, eyes huge, unable to believe it."),
+    ],
+  },
+  {
+    cle: "ca-se-dit",
+    nom: "Ça se dit",
+    e: "💬",
+    couleurs: ["#ffe14d", "#6b2bd9"],
+    accroche: "« Okkkkk », « Chiche ! »…",
+    // (en attendant le sien : un rush du pack Fan, l'expression écrite dessus)
+    apercu: `${APERCUS}/p-fan.mp4`,
+    motApercu: "C'est une dinguerie",
+    rushes: [
+      dit("souci", "👌", "Y a pas de souci", "The figurine gives a relaxed thumbs-up and a friendly wink, totally chill."),
+      dit("ok", "😐", "Okkkkk", "The figurine nods very slowly, eyebrows raised, lips pursed, clearly not convinced at all."),
+      dit("chiche", "😏", "Chiche !", "The figurine points its finger at the camera with a mischievous, challenging smile, chin up."),
+      dit("dinguerie", "🤯", "C'est une dinguerie", "The figurine is blown away: both hands on its cheeks, eyes huge, then it grabs its head in disbelief."),
+      dit("askip", "🤫", "Askip", "The figurine leans in with one hand beside its mouth like sharing a secret, eyes glancing sideways."),
+      dit("grave", "🙌", "Grave !", "The figurine throws both arms in the air, nodding hard, totally agreeing."),
+      dit("troppas", "🙅", "Trop pas", "The figurine shakes its head firmly, arms crossed, a disgusted little pout. No smiling."),
+      dit("wesh", "👋", "Wesh !", "The figurine gives a casual, cool wave of the hand with a relaxed half-smile, one hand in its pocket."),
+      dit("meurs", "💀", "Je meurs", "The figurine bursts out laughing so hard it bends over and drops to its knees, holding its belly."),
+      dit("chaud", "🔥", "C'est chaud", "The figurine fans its face quickly with one hand, eyes wide, impressed and a bit worried."),
+      dit("flemme", "🥱", "La flemme", "The figurine yawns, shoulders dropping, arms hanging, totally lazy and unmotivated."),
+      dit("valide", "🫶", "Je valide", "The figurine makes a heart shape with both hands toward the camera, nodding with a big approving smile."),
     ],
   },
   {

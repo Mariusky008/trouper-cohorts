@@ -23,8 +23,11 @@ const PLANS_DE_BASE: readonly { cle: string; e: string; nom: string }[] = [
   { cle: "part", e: "🚪", nom: "Se lève et part" },
 ];
 const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-export const PLANS_DES_PACKS: readonly { cle: string; e: string; nom: string; pack: string }[] = PACKS.flatMap((p) => p.rushes.map((r) => ({ cle: r.cle, e: r.e, nom: majuscule(r.nom), pack: p.cle })));
-export const PLANS_VIVANTS: readonly { cle: string; e: string; nom: string }[] = [...PLANS_DE_BASE, ...PLANS_DES_PACKS];
+/** 💬 `mot` : l'expression d'un rush du pack « Ça se dit », mise d'office dans sa bulle quand on le choisit. */
+export const PLANS_DES_PACKS: readonly { cle: string; e: string; nom: string; pack: string; mot?: string }[] = PACKS.flatMap((p) =>
+  p.rushes.map((r) => ({ cle: r.cle, e: r.e, nom: r.mot ?? majuscule(r.nom), pack: p.cle, ...(r.mot ? { mot: r.mot } : {}) })),
+);
+export const PLANS_VIVANTS: readonly { cle: string; e: string; nom: string; mot?: string }[] = [...PLANS_DE_BASE, ...PLANS_DES_PACKS];
 export const PLANS_QUI_PARLENT = ["debout", "g34", "d34"] as const;
 /** (dans l'image d'un rush : la figurine fait 85 % de la hauteur, ses pieds à 93 %, comme dans la scène du jour) */
 export const FIG_DANS_LE_RUSH = { haut: 0.85, pieds: 0.93 } as const;

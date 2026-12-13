@@ -95,6 +95,7 @@ export function Vitrine({ pack: packDuRetour = "", session = "", surMesure: surM
         </header>
         <div className="bq-fiche-video" style={{ background: fondDe(fiche) }}>
           <RushEnBoucle r={{ video: fiche.apercu, vert: true }} fond="transparent" className="bq-fig" />
+          {fiche.motApercu && <MotBD mot={fiche.motApercu} />}
         </div>
         <p className="bq-note">{P.apercu}</p>
         <h2 className="bq-lab">{P.ficheListe}</h2>
@@ -140,6 +141,7 @@ export function Vitrine({ pack: packDuRetour = "", session = "", surMesure: surM
       )}
       <button type="button" className="bq-hero" style={{ background: fondDe(drop) }} onClick={() => ouvrir(drop)} data-drop={drop.cle}>
         <RushEnBoucle r={{ video: drop.apercu, vert: true }} fond="transparent" className="bq-fig" />
+        {drop.motApercu && <MotBD mot={drop.motApercu} />}
         <span className="bq-hero-titre">
           {drop.nom}
           <small>12 rushes · {drop.accroche}</small>
@@ -158,6 +160,7 @@ export function Vitrine({ pack: packDuRetour = "", session = "", surMesure: surM
         {PACKS_EN_VITRINE.filter((p) => p.cle !== drop.cle).map((p) => (
           <button key={p.cle} type="button" className="bq-pack" style={{ background: fondDe(p) }} onClick={() => ouvrir(p)} data-pack={p.cle}>
             <RushEnBoucle r={{ video: p.apercu, vert: true }} fond="transparent" className="bq-fig" />
+            {p.motApercu && <MotBD mot={p.motApercu} petit />}
             <b>{p.nom}</b>
             <span className="bq-prix">{aToi(p) ? P.aToi : prixEnEuros(PRIX_PACK)}</span>
             <small>{p.accroche}</small>
@@ -409,6 +412,15 @@ function SurMesure({ onRetour, vente, session }: { onRetour: () => void; vente: 
   );
 }
 
+/** 💬 L'expression en grosses lettres de BD, qui surgit au-dessus de la figurine (pack « Ça se dit »). */
+function MotBD({ mot, petit }: { mot: string; petit?: boolean }) {
+  return (
+    <span className={`bq-mot${petit ? " petit" : ""}`} aria-hidden="true" data-mot-bd>
+      {mot}
+    </span>
+  );
+}
+
 const STYLES = `
 .bq{min-height:100dvh;max-width:520px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px 40px;background:#0c0710;color:#fff;font-family:var(--font-clikme),Poppins,system-ui,sans-serif}
 .bq-haut{display:flex;align-items:center;gap:10px;margin-bottom:12px}
@@ -436,6 +448,11 @@ const STYLES = `
 .bq-vip small{font-size:12px;color:#f3e2c4}
 .bq-vip-fig{height:150px}
 .bq-fiche-video{position:relative;aspect-ratio:1/1;border-radius:24px;overflow:hidden}
+.bq-mot{position:absolute;left:50%;bottom:22%;z-index:2;width:86%;transform:translateX(-50%) rotate(-5deg);text-align:center;font-family:"Chalkboard SE","Comic Sans MS","Marker Felt",system-ui,sans-serif;font-size:34px;line-height:.95;font-weight:900;text-transform:uppercase;color:#ffe14d;-webkit-text-stroke:2px #111;paint-order:stroke fill;text-shadow:3px 3px 0 #111;pointer-events:none;animation:bq-mot 3s cubic-bezier(.2,1.6,.4,1) infinite}
+.bq-fiche-video .bq-mot{bottom:auto;top:5%}
+.bq-mot.petit{bottom:26%;font-size:19px;-webkit-text-stroke:1.5px #111;text-shadow:2px 2px 0 #111}
+@keyframes bq-mot{0%{transform:translateX(-50%) rotate(-14deg) scale(0)}12%,88%{transform:translateX(-50%) rotate(-5deg) scale(1)}100%{transform:translateX(-50%) rotate(-5deg) scale(0)}}
+@media (prefers-reduced-motion:reduce){.bq-mot{animation:none}}
 .bq-chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .bq-chips li{background:#ffffff14;border-radius:20px;padding:6px 11px;font-size:13px;font-weight:600}
 .bq-acheter{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin-top:14px;border-radius:16px;background:#e4ff3a;color:#111;font-size:16px;font-weight:900}

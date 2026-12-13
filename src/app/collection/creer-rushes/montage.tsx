@@ -283,7 +283,8 @@ export function MontageRushes() {
     setPlans((l) => {
       const k = l.findIndex((x) => x.cle === cle);
       if (k >= 0) return l.filter((_, i) => i !== k);
-      return l.length >= M.plansMax ? l : [...l, { cle, dit: "" }];
+      // 💬 un rush du pack « Ça se dit » arrive avec son expression dans la bulle (elle se change)
+      return l.length >= M.plansMax ? l : [...l, { cle, dit: (nomDuPlan(cle)?.mot ?? "").slice(0, M.bulle) }];
     });
   }
 
