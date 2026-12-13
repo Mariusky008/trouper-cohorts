@@ -32,7 +32,7 @@ La 3D (étude du 13 décembre) reste pour plus tard.
 
 | Lot | Contenu | État |
 | --- | --- | --- |
-| L1 | La fabrique tourne les six rushes du lieu avec les douze (bases cube, vue d'en haut, au loin) | PR #542 |
+| L1 | La fabrique tourne les six rushes du lieu avec les douze (bases cube, vue d'en haut, au loin) | fusionné (#542) |
 | L2 | L'analyse de la scène (le lieu, la surface, où poser la figurine, trois répliques) | codé |
 | L3 | « Ma vidéo » : filmer, la figurine posée, la rangée d'actions, la bulle, sa voix, 60 s | à faire |
 | L4 | La profondeur : ce qui passe devant ses pieds | à faire |
