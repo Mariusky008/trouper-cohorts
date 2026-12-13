@@ -7,6 +7,7 @@
  * (`PLANS_DES_PACKS`) : ＋ Créer ne montre que ceux que `/api/direct/mes-rushes` rend.
  */
 import { PACKS } from "./boutique";
+import { RUSHES_DU_LIEU } from "./rushes-du-lieu";
 
 const PLANS_DE_BASE: readonly { cle: string; e: string; nom: string }[] = [
   { cle: "marche", e: "🚶", nom: "Arrive" },
@@ -27,7 +28,17 @@ const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 export const PLANS_DES_PACKS: readonly { cle: string; e: string; nom: string; pack: string; mot?: string }[] = PACKS.flatMap((p) =>
   p.rushes.map((r) => ({ cle: r.cle, e: r.e, nom: r.mot ?? majuscule(r.nom), pack: p.cle, ...(r.mot ? { mot: r.mot } : {}) })),
 );
-export const PLANS_VIVANTS: readonly { cle: string; e: string; nom: string; mot?: string }[] = [...PLANS_DE_BASE, ...PLANS_DES_PACKS];
+/** 📍 (« Ma vidéo » qui comprend la scène, lot L3) les six rushes du lieu, offerts avec les douze. */
+export const PLANS_DU_LIEU: readonly { cle: string; e: string; nom: string }[] = RUSHES_DU_LIEU.map((r) => ({ cle: r.cle, e: r.e, nom: majuscule(r.nom) }));
+export const PLANS_VIVANTS: readonly { cle: string; e: string; nom: string; mot?: string }[] = [...PLANS_DU_LIEU, ...PLANS_DE_BASE, ...PLANS_DES_PACKS];
+/** 📍 Les trois groupes de la rangée de ＋ Créer : le lieu, ses réactions (les douze), ses packs. */
+export type GroupePlan = "lieu" | "reactions" | "packs";
+export const GROUPES_PLANS: readonly { cle: GroupePlan; nom: string }[] = [
+  { cle: "lieu", nom: "Le lieu" },
+  { cle: "reactions", nom: "Tes réactions" },
+  { cle: "packs", nom: "Tes packs" },
+];
+export const groupeDuPlan = (cle: string): GroupePlan => (PLANS_DU_LIEU.some((p) => p.cle === cle) ? "lieu" : PLANS_DES_PACKS.some((p) => p.cle === cle) ? "packs" : "reactions");
 export const PLANS_QUI_PARLENT = ["debout", "g34", "d34"] as const;
 /** (dans l'image d'un rush : la figurine fait 85 % de la hauteur, ses pieds à 93 %, comme dans la scène du jour) */
 export const FIG_DANS_LE_RUSH = { haut: 0.85, pieds: 0.93 } as const;

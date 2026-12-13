@@ -12,7 +12,7 @@ import { detourer } from "@/lib/direct/detourage-vert";
 import { DECORS_PHOTO, imageDecorVide, placeDuDecor, type CleDecorPhoto } from "@/lib/direct/scene-du-jour";
 import { useVenteOuverte } from "../boutique/vente-ouverte";
 import { ouvrirLaBoutique } from "../boutique/popup";
-import { FIG_DANS_LE_RUSH, MONTAGE_RUSHES as M, PLANS_VIVANTS, nomDuPlan, type RushVivant } from "@/lib/direct/plans-vivants";
+import { FIG_DANS_LE_RUSH, MONTAGE_RUSHES as M, PLANS_VIVANTS, groupeDuPlan, nomDuPlan, type RushVivant } from "@/lib/direct/plans-vivants";
 import { PHRASES_VIDEOS_FIGURINES, VIDEOS_FIGURINES } from "@/lib/direct/videos-figurines";
 import { adresseMusique } from "../musique-scene";
 import { deposerAvecProgres, videoPourEnvoi } from "../videos";
@@ -142,7 +142,8 @@ export function MontageRushes() {
       .then((r) => r.json())
       .then((j: { rushes?: (RushVivant & { vert?: boolean })[] }) => {
         if (fini) return;
-        const l = (j.rushes ?? []).filter((r) => r.vert && PLANS_VIVANTS.some((p) => p.cle === r.cle));
+        // (📍 les rushes du lieu restent dans la caméra de ＋ Créer : ils se jouent à l'envers ou à taille constante)
+        const l = (j.rushes ?? []).filter((r) => r.vert && groupeDuPlan(r.cle) !== "lieu" && PLANS_VIVANTS.some((p) => p.cle === r.cle));
         setRushes(l);
         if (!l.length) return setEtat("vide");
         // (au départ : il arrive, il est choqué, il rit — ceux qui sont tournés)
