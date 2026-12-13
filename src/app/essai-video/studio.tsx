@@ -353,6 +353,19 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
   // 📍 (« Ma vidéo » qui comprend la scène, lot L3) le lieu touché (ou vu par « 👀 Regarde pour moi »), ses packs achetés,
   // ce que l'analyse a vu
   const [lieuTouche, setLieuTouche] = useState<LieuChoisi | null>(null);
+  /**
+   * ✋ (lot L4, « ce qui passe devant ses pieds ») il peint au doigt ce qui doit rester DEVANT sa figurine (le bord d'une
+   * table, un accoudoir) : à chaque image, ces pixels-là de la caméra repassent par-dessus elle. Caméra immobile seulement.
+   */
+  const [peindreDevant, setPeindreDevant] = useState(false);
+  const peindreDevantRef = useRef(false);
+  const [devantPeint, setDevantPeint] = useState(false);
+  const masqueDevant = useRef<HTMLCanvasElement | null>(null);
+  const aDuDevant = useRef(false);
+  const dernierCoup = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    peindreDevantRef.current = peindreDevant;
+  }, [peindreDevant]);
   const [packsAchetes, setPacksAchetes] = useState<string[]>([]);
   const [regard, setRegard] = useState<{ quoi: "" } | { quoi: "en-cours" } | { quoi: "erreur"; texte: string } | { quoi: "vu"; scene: SceneFilmee }>({ quoi: "" });
   useEffect(() => {
@@ -666,6 +679,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     let derniereVoix = -1e9;
     let planMontre = "";
     const toileVerte = document.createElement("canvas");
+    const devantToile = document.createElement("canvas");
     const lecteurVivant = (cle: string): HTMLVideoElement | null => {
       const r = vivantsRef.current.find((x) => x.cle === cle);
       if (!r) return null;
@@ -1040,6 +1054,30 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             const r = reglage.current;
             const hf = H * 0.78 * r.s;
             const tete = dessinerVivant(cle, W / 2 + r.x, H * 0.97 + r.y, hf, miroirVivant.current);
+            // (✋ lot L4 : ce qu'il a peint repasse devant elle — la caméra, là seulement)
+            const m = masqueDevant.current;
+            if (m && (aDuDevant.current || peindreDevantRef.current)) {
+              if (aDuDevant.current) {
+                if (devantToile.width !== W) Object.assign(devantToile, { width: W, height: H });
+                const dc = devantToile.getContext("2d");
+                if (dc) {
+                  dc.globalCompositeOperation = "source-over";
+                  dc.clearRect(0, 0, W, H);
+                  const el = cam.videoWidth > cam.videoHeight * 1.05 ? W / cam.videoWidth : ec;
+                  dc.drawImage(cam, (W - cam.videoWidth * el) / 2, (H - cam.videoHeight * el) / 2, cam.videoWidth * el, cam.videoHeight * el);
+                  dc.globalCompositeOperation = "destination-in";
+                  dc.drawImage(m, 0, 0);
+                  dc.globalCompositeOperation = "source-over";
+                  ctx.drawImage(devantToile, 0, 0);
+                }
+              }
+              if (peindreDevantRef.current) {
+                ctx.save();
+                ctx.globalAlpha = 0.4;
+                ctx.drawImage(m, 0, 0);
+                ctx.restore();
+              }
+            }
             yeuxEcran.current = tete === null ? null : { x: W / 2 + r.x, y: tete + hf * 0.12 };
             repereRef.current = null;
             const dit = bulleVivanteRef.current;
@@ -1598,6 +1636,34 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
   };
 
   /** 🤏 un doigt : la figurine suit ; deux doigts : elle grandit ou rapetisse (et suit le milieu des deux) */
+  /** ✋ (lot L4) un coup de pinceau sur le masque de ce qui passe devant elle */
+  const peindre = (p: { x: number; y: number }) => {
+    let m = masqueDevant.current;
+    if (!m) {
+      m = document.createElement("canvas");
+      Object.assign(m, { width: W, height: H });
+      masqueDevant.current = m;
+    }
+    const c = m.getContext("2d");
+    if (!c) return;
+    c.strokeStyle = c.fillStyle = "#FF2E9A";
+    c.lineCap = "round";
+    c.lineWidth = W * 0.08;
+    const de = dernierCoup.current ?? p;
+    c.beginPath();
+    c.moveTo(de.x, de.y);
+    c.lineTo(p.x, p.y);
+    c.stroke();
+    dernierCoup.current = p;
+    aDuDevant.current = true;
+    setDevantPeint(true);
+  };
+  const effacerDevant = () => {
+    const m = masqueDevant.current;
+    m?.getContext("2d")?.clearRect(0, 0, m.width, m.height);
+    aDuDevant.current = false;
+    setDevantPeint(false);
+  };
   const toucherFigurine = (() => {
     const doigts = touches.current;
     const versImage = (e: React.PointerEvent) => {
@@ -1613,11 +1679,20 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     return {
       bas(e: React.PointerEvent<HTMLCanvasElement>) {
         e.currentTarget.setPointerCapture?.(e.pointerId);
+        if (peindreDevantRef.current) {
+          dernierCoup.current = null;
+          peindre(versImage(e));
+          return;
+        }
         doigts.set(e.pointerId, versImage(e));
         depart();
         setReglee(true);
       },
       bouge(e: React.PointerEvent<HTMLCanvasElement>) {
+        if (peindreDevantRef.current) {
+          if (e.buttons || e.pointerType === "touch") peindre(versImage(e));
+          return;
+        }
         if (!doigts.has(e.pointerId) || !geste.current) return;
         doigts.set(e.pointerId, versImage(e));
         const l = [...doigts.values()];
@@ -1661,6 +1736,20 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
                   <button type="button" aria-label="Retourner ta figurine" onClick={() => (miroirVivant.current = !miroirVivant.current)} data-miroir-vivant>
                     ⇆
                   </button>
+                  <button
+                    type="button"
+                    className={peindreDevant ? "ev-devant on" : "ev-devant"}
+                    aria-label={PHRASES_LIEU.devant}
+                    aria-pressed={peindreDevant}
+                    disabled={lieuTouche === "marche"}
+                    onClick={() => {
+                      dernierCoup.current = null;
+                      setPeindreDevant((x) => !x);
+                    }}
+                    data-devant
+                  >
+                    ✋
+                  </button>
                 </>
               )}
             </div>
@@ -1691,6 +1780,21 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
               </div>
             )}
             {regard.quoi === "erreur" && <p className="ev-vu">{regard.texte}</p>}
+            {peindreDevant && (
+              <div className="ev-vu" data-devant-aide>
+                <b>{PHRASES_LIEU.devantAide}</b>
+                <div className="ev-devant-actions">
+                  {devantPeint && (
+                    <button type="button" onClick={effacerDevant} data-devant-effacer>
+                      {PHRASES_LIEU.devantEffacer}
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setPeindreDevant(false)} data-devant-fini>
+                    {PHRASES_LIEU.devantFini}
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="ev-vivants-plans" role="group" aria-label="Les plans de ta figurine vivante">
               {GROUPES_PLANS.map((g) => {
                 const plans = PLANS_VIVANTS.filter((p) => groupeDuPlan(p.cle) === g.cle && vivants.some((r) => r.cle === p.cle));
@@ -2171,6 +2275,10 @@ const STYLES = `
 .ev-vu{display:flex;flex-direction:column;gap:4px;margin:0;padding:8px 10px;border-radius:14px;background:rgba(0,0,0,.6);color:#fff4e6;font:600 13px system-ui,sans-serif}
 .ev-vu button{text-align:left;border:0;border-radius:10px;padding:6px 8px;background:rgba(255,255,255,.1);color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer}
 .ev-vu small{color:#ffd0e6}
+.ev-vivants-haut .ev-devant.on{background:#FF2E9A}
+.ev-vivants-haut .ev-devant:disabled{opacity:.35}
+.ev-devant-actions{display:flex;gap:6px}
+.ev-devant-actions button{flex:1;text-align:center}
 .ev-expressions{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:3}
 .ev-expressions button{width:48px;height:48px;border:0;border-radius:50%;background:rgba(0,0,0,.5);font-size:24px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .ev-expressions button:active{transform:scale(.88)}

@@ -84,5 +84,8 @@ ok(S.lieuDeLaScene({ camera: "avance", surface: "sol" }) === "marche" && S.lieuD
 ok(S.lieuDeLaScene({ camera: "fixe", surface: "aucune" }) === null, "rien de spécial : aucun lieu");
 ok(!/exemple/i.test(JSON.stringify(S.LIEUX_CHOISIS)), "les noms des lieux sans « exemple »");
 
+// ✋ (lot L4)
+ok(/doigt/.test(S.PHRASES_SCENE.devantAide) && !/exemple/i.test(S.PHRASES_SCENE.devantAide), "l'aide du pinceau : au doigt, sans « exemple »");
+
 console.log(echecs ? `\n${echecs} échec(s).` : "\nLa scène filmée : tout est bon.");
 process.exit(echecs ? 1 : 0);

@@ -38,8 +38,8 @@ La 3D (étude du 13 décembre) reste pour plus tard.
 | --- | --- | --- |
 | L1 | La fabrique tourne les six rushes du lieu avec les douze (bases cube, vue d'en haut, au loin) | fusionné (#542) |
 | L2 | L'analyse de la scène (le lieu, la surface, où poser la figurine, trois répliques) | fusionné (#543) |
-| L3 | « Ma vidéo » : le lieu choisi à la main, la rangée en trois groupes, les rushes du lieu joués, « 👀 Regarde pour moi » | codé |
-| L4 | La profondeur : ce qui passe devant ses pieds | à faire |
+| L3 | « Ma vidéo » : le lieu choisi à la main, la rangée en trois groupes, les rushes du lieu joués, « 👀 Regarde pour moi » | fusionné (#544) |
+| L4 | Ce qui passe devant ses pieds, peint au doigt (caméra immobile) | codé |
 
 ## L1 : la fabrique (`rushes-serveur.ts`, `/admin/humain/rushes`)
 
@@ -76,3 +76,12 @@ La 3D (étude du 13 décembre) reste pour plus tard.
   table, elle parle vue d'en haut ; en marchant, elle continue de marcher.
 - Le montage « Avec mes rushes » ne montre pas les rushes du lieu.
 - Pas fait : le pas réglé sur la vitesse du sol (l'essai l'avait fait à la main), à mesurer sur iPhone d'abord.
+
+## L4 : ce qui passe devant ses pieds (`studio.tsx`, bouton ✋)
+
+- Sans modèle de profondeur (fal.ai, MoGe-2 : une dépense par vidéo, et rien ne tourne assez vite sur un téléphone) : on
+  peint au doigt ce qui doit rester devant elle (le bord d'une table, un accoudoir). À chaque image, ces pixels-là de la
+  caméra repassent par-dessus sa figurine. C'est ce que l'essai avait fait à la main pour la table basse.
+- Seulement caméra immobile : grisé avec « 🚶 Je marche ». « Effacer » remet tout ; « C'est bon » revient au réglage de
+  la figurine au doigt. Le masque se voit en rose transparent pendant qu'on peint, jamais dans la vidéo.
+- Plus tard, si le propriétaire le veut : la profondeur calculée (une dépense par vidéo, à chiffrer).
