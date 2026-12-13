@@ -118,15 +118,15 @@ export function FabriqueRushes() {
           <span style={{ color: "#555" }}>{message}</span>
         </div>
       )}
-      {etat && (etat.bases.salon || etat.bases.assise || etat.bases.debout) && (
+      {etat && Object.keys(etat.bases).length > 0 && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
-          {(["salon", "assise", "debout"] as const).map((b) =>
+          {(["salon", "assise", "debout", "cube", "haut", "loin"] as const).map((b) =>
             etat.bases[b] ? (
               <figure key={b} style={{ margin: 0 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={etat.bases[b]} alt={`Base ${b}`} style={{ width: "100%", borderRadius: 12, display: "block" }} />
                 <figcaption style={{ fontSize: 13, display: "flex", justifyContent: "space-between", marginTop: 4 }}>
-                  {b === "salon" ? "Salon (bonjour)" : `${b === "assise" ? "Assise" : "Debout"} · fond vert`}
+                  {NOM_BASE[b]}
                   <button style={{ border: 0, background: "none", color: "#06c", cursor: "pointer" }} onClick={() => void envoyer({ action: "refaire", quoi: `base-${b}` })}>
                     ↺ Refaire
                   </button>
@@ -169,3 +169,12 @@ export function FabriqueRushes() {
     </section>
   );
 }
+
+const NOM_BASE = {
+  salon: "Salon (bonjour)",
+  assise: "Assise · fond vert",
+  debout: "Debout · fond vert",
+  cube: "📍 Sur le cube vert",
+  haut: "📍 Vue d’en haut",
+  loin: "📍 Debout au loin",
+} as const;

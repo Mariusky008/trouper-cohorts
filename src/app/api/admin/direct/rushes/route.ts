@@ -3,7 +3,7 @@
 //
 // GET ?h=<habitant>                      → { etat } (sans h : { gens } — les figurines prêtes)
 // POST { action: "avancer", h }          → { fait?, etat } : un passage (une image de base, ou les vidéos)
-// POST { action: "refaire", h, quoi }    → { etat } : `base-assise`, `base-debout` ou un rush
+// POST { action: "refaire", h, quoi }    → { etat } : `base-<salon|assise|debout|cube|haut|loin>` ou un rush (dont les 6 « du lieu »)
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isCurrentUserAdmin } from "@/lib/admin-guard";

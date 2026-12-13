@@ -89,6 +89,10 @@ décidé le 7 décembre 2026, chaque nouvelle fonction y prend sa règle (`DEBLO
 figurines qui parlent d'une vidéo du jour avec leurs vrais mots), lisez d'abord `docs/univers/rencontre-du-jour.md` :
 décidée le 12 décembre 2026.
 
+**Si vous travaillez sur « Ma vidéo » qui comprend la scène** (la figurine posée dans ce qu'on filme : la rue, le canapé,
+la table ; les six rushes du lieu offerts avec les douze ; la rangée d'actions), lisez d'abord
+`docs/univers/ma-video-scene.md` : décidé le 13 décembre 2026.
+
 **Si vous travaillez sur la boutique de la figurine** (les packs de 12 rushes à 10 € à vie, le sur mesure, Stripe
 Checkout, « Sans filtre » pour les 18 ans et plus), lisez d'abord `docs/univers/boutique.md` : décidée le 11 décembre 2026.
 

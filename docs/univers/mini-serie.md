@@ -29,6 +29,8 @@ contre-champ) sont dans les fichiers du projet, dossier `mini-serie/`.
    - orientés : parler tourné de ¾ vers la gauche, de ¾ vers la droite (accuser du doigt), se lever et partir de dos ;
    - debout (à partir d'une image de base debout, faite une fois) : marcher vers la caméra et s'arrêter, parler debout de
      ¾, partir de dos.
+   - **depuis le 13 décembre 2026, six rushes « du lieu » en plus**, offerts à tous (trottiner devant, reculer, s'asseoir
+     sur un cube vert, parler assis, parler et rire vus d'en haut) : voir `docs/univers/ma-video-scene.md`.
 4. **Les têtes de réaction et les 6 poses restent faites en image**, comme aujourd'hui. Essai du 10 décembre : une tête
    tirée d'un rush 360p (≈ 150 px) est floue à la taille des salons ; en 720p elle irait, mais coûterait plus cher que
    les têtes actuelles.

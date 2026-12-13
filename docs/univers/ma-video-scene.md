@@ -1,0 +1,46 @@
+# 📍 « Ma vidéo » qui comprend la scène
+
+Décidé le 13 décembre 2026 par le propriétaire, après une étude (figurine vraiment 3D) puis un essai sur Élodie et Kilian
+(https://claude.ai/artifact/68eu72h3pXQZzSizcy2rR1). Maquette : https://claude.ai/artifact/6An6ZQ2YoqwA9T6nShpHiN.
+
+## L'idée
+
+Dans « ＋ Créer › 🎥 Ma vidéo », on filme d'abord sans figurine. Le téléphone comprend ce qu'il voit (une rue où l'on
+marche, un canapé, une table vue d'en haut) et pose la figurine **avec le rush qui va avec** : elle trottine devant,
+recule en parlant, s'assoit, parle depuis la table. Pas de 3D pour l'instant : la scène choisit le rush (voie 2D).
+La 3D (étude du 13 décembre) reste pour plus tard.
+
+## Les décisions
+
+- **Le visage doit être parfait** : on ne génère jamais la figurine elle-même, on n'utilise que ses rushes.
+- **Six rushes du lieu offerts à tous**, avec les douze de la mini-série (≈ 0,46 $ de plus par figurine, plus trois
+  images de base). Ils sont dans `src/lib/direct/rushes-du-lieu.ts`.
+- **Ce que l'essai a appris** : caméra fixe dans le rush (sinon effet de tapis roulant), figurine gardée à la même taille
+  et pas réglé sur la vitesse du sol (plafond 1,3×) ; « recule » = marcher vers la caméra joué à l'envers ; s'asseoir sur
+  un cube peint du vert du fond (« s'assoit » = « se lève » joué à l'envers) ; une table se filme d'en haut ; un objet
+  du premier plan (table basse) repasse devant les pieds.
+- **Durée : 60 s au plus.** Les actions s'enchaînent : un bouton touché à la seconde N démarre l'action là.
+- **La rangée d'actions** a trois groupes : *Le lieu* (les six, grisés s'ils ne vont pas avec la caméra), *Tes
+  réactions* (les douze), *Tes packs* (cadenas vers la boutique si le pack n'est pas acheté).
+- **La voix** : la bulle se modifie, et l'on parle avec sa vraie voix ; le rush « parle » tourne tant que le micro
+  entend la voix. **Pas de synchronisation des lèvres** (trop chère pour l'instant). Jamais de voix de synthèse.
+- **L'analyse de la scène** : `gemini-2.5-flash` est fermé aux nouveaux comptes ; l'essai a utilisé
+  `gemini-3.8-flash` (réflexion basse, 7 à 8 s, juste). `gemini-3.5-flash-lite` est rapide mais se trompe.
+- Toute dépense de génération attend l'accord du propriétaire (nombre et coût annoncés avant).
+
+## Les lots
+
+| Lot | Contenu | État |
+| --- | --- | --- |
+| L1 | La fabrique tourne les six rushes du lieu avec les douze (bases cube, vue d'en haut, au loin) | en cours |
+| L2 | L'analyse de la scène (le lieu, la surface, où poser la figurine, trois répliques) | à faire |
+| L3 | « Ma vidéo » : filmer, la figurine posée, la rangée d'actions, la bulle, sa voix, 60 s | à faire |
+| L4 | La profondeur : ce qui passe devant ses pieds | à faire |
+
+## L1 : la fabrique (`rushes-serveur.ts`, `/admin/humain/rushes`)
+
+- Trois nouvelles images de base : `cube` (assise sur un cube vert, depuis `debout`), `haut` (vue en plongée, depuis
+  `debout`), `loin` (la figurine `debout` réduite à 34 % de la hauteur, pieds à 55 %, sans génération).
+- Les six rushes (`lieu-*`) se tournent après les douze, dans le même passage ; « ↺ Refaire » marche pour eux et pour
+  les nouvelles bases (refaire une base refait ce qui en dépend).
+- Rien ne se dépense sans l'administrateur : c'est lui qui lance la fabrique, figurine par figurine.
