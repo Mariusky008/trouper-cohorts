@@ -28,6 +28,26 @@ Décidée le 11 décembre 2026 avec le propriétaire. Maquette validée (« Oui,
 
 Le compte : sur 10 €, il reste ≈ 7 € (TVA 20 % 1,67 € ; Stripe ≈ 1,5 % + 0,25 € ; Google ≈ 0,92 $ les 12 rushes).
 
+## 1 bis. Le pack « 💬 Ça se dit » (13 décembre 2026)
+
+Idée du propriétaire : des expressions qui plaisent aux jeunes, dites par la figurine, dans un pack à 10 €. Maquette validée
+le 13 décembre (« parfait ») : https://claude.ai/artifact/Hae4vnkvyTSfYZ4QwuDcqn
+
+- **Les 12** : Y a pas de souci, Okkkkk, Chiche !, C'est une dinguerie, Askip, Grave !, Trop pas, Wesh !, Je meurs,
+  C'est chaud, La flemme, Je valide (`PACKS`, `cle: "ca-se-dit"`). Aucune n'est accordée en genre (« Je meurs », jamais
+  « Je suis mort »). Rien d'osé : ouvert dès 15 ans.
+- **De réserve pour le pack suivant** : Sérieux ?, Pas ouf, En vrai…, Bah ouais, Trop stylé, On se capte ?, Laisse
+  tomber, C'est cramé, Tranquille, Big up, Ça passe crème, Malaise ; à trier avec les « 💬 Expressions demandées » (B5a).
+- **Comment elle le dit** : le rush reste muet ; la figurine fait le geste et ses lèvres articulent les mots (`dit()` dans
+  `boutique.ts`). Le mot est écrit en grosses lettres de BD par le téléphone (rien de plus à générer). En option, sa vraie
+  voix, enregistrée une fois par expression. Jamais de voix de synthèse.
+- **Dans Découvrir** : quand on réagit à une vidéo, sa figurine lâche l'expression qui va avec (😂 « Je meurs », 😱
+  « C'est une dinguerie », 🙄 « Okkkkk ») ; une fois par jour, celle d'un ami qui a le pack, avec « 💬 Ça se dit · voir ».
+  Sans le pack, on ne voit que celles des autres : rien n'est tourné pour soi avant l'achat.
+- La page d'accueil de la pub Instagram montre déjà les expressions (son propre chantier).
+- **Son aperçu** : en attendant un rush tourné pour lui (une dépense, à décider par le propriétaire), celui du pack Fan,
+  « C'est une dinguerie » écrit dessus (`motApercu`).
+
 ## 2. Les lots
 
 | Lot | Ce qu'il fait | État |
@@ -41,6 +61,9 @@ Le compte : sur 10 €, il reste ≈ 7 € (TVA 20 % 1,67 € ; Stripe ≈ 1,5 %
 | B4b | Les rushes du sur mesure dans ＋ Créer | à faire |
 | B5a | 💬 Les demandes d'expressions : un champ en bas de la vitrine (60 signes, trois par jour, `<h>/boutique/idees/` et `_boutique/idees/`) ; dans Admin → 🎬, « 💬 Expressions demandées », regroupées et les plus demandées d'abord (choisi le 11 décembre : aucun coût) | livré (#525) |
 | B6 | 🪟 En pop-up et en un toucher (12 décembre, marius : « pour trouver la boutique il faut être très fort », « un système de pop-up plutôt que des pages extérieures ») : la vitrine s'ouvre par-dessus l'écran (`boutique/popup.tsx`, `ouvrirLaBoutique()`, `?boutique=<pack | sur-mesure | vide>`, Stripe revient sur `/collection?boutique=…`, l'ancienne adresse y renvoie) ; raccourcis 🛍️ en haut de l'appli, ligne dans « Moi », rond « Boutique » de l'onglet Figurines, « ✨ Ma figurine », « ＋ Plus de rushes » du montage — tous seulement quand la vente est ouverte | en cours |
+| E1 | 💬 Le pack « Ça se dit » : ses 12 rushes (geste + lèvres qui articulent, `dit()`), l'expression en lettres de BD sur son aperçu (vitrine, fiche, `MotBD`), et mise d'office dans la bulle quand on choisit le plan dans « Avec mes rushes » (`PLANS_DES_PACKS.mot`) | en cours |
+| E2 | 🎙️ Sa vraie voix pour chaque expression (cadre « À dire avec ta voix », une fois), jouée avec le rush partout | à faire |
+| E3 | Les expressions dans Découvrir (sa réaction, et celle d'un ami une fois par jour) et dans les réactions sous les publications | à faire |
 | B5 | « Sans filtre » (déclarer ses 18 ans, rushes cachés aux inconnus), le rush offert du mois, le drop de la semaine | à faire |
 
 ## 3. Pour ouvrir la vente
