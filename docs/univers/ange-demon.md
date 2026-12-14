@@ -1,0 +1,90 @@
+# L'ange et le démon : les deux côtés de toi
+
+Idée du propriétaire, 14 décembre 2026. Maquette validée le 14 décembre 2026, 11 h 31 (« ok parfait ») :
+https://claude.ai/artifact/NNQK1J7d5mUwP61yw6hctt
+
+> « Tu as deux petites voix sur l'épaule. Maintenant, elles ont un visage. »
+
+Les images de référence (de vraies générations, Kilian et Élodie) sont dans `docs/univers/references/ange-demon/`.
+
+## 1. Ce qui est décidé
+
+- **Ta figurine se transforme vraiment** en petit ange et en petit démon. Ce n'est pas un accessoire posé sur les rushes :
+  le propriétaire a refusé cette version (« je veux vraiment que la figurine se transforme réellement… je vais marketer
+  avec ces personnages »). Ce sont aussi les personnages de la pub.
+  - **L'ange** : tenue blanche et or (sweat ou tunique à liserés dorés, pantalon clair, baskets dorées), grandes ailes de
+    plumes blanches, auréole dorée, lumière douce.
+  - **Le démon** : tenue noire et rouge, la peau garde sa couleur, cornes courbes rouge sombre, petites ailes de
+    chauve-souris, longue queue fine à pointe de flèche, sourire en coin.
+  - **Même visage, même coiffure, mêmes proportions** : on reconnaît la personne au premier coup d'œil.
+- **De base pour tout le monde**, pas un pack ni une option.
+- **Deux poses de base par côté** : debout, et assis au bord, jambes dans le vide (sur une épaule, une table, une soucoupe,
+  un dossier de canapé). Assis = sur un cube vert invisible, détouré comme le reste.
+- **Des personnalités opposées, pas caricaturales.** L'ange : raisonnable, bienveillant, prudent, moralisateur avec
+  humour, parfois trop sage. Le démon : provocateur, taquin, culotté, spontané, parfois dans le vrai. Le démon a parfois
+  raison ; les répliques proposées suivent cette règle.
+- **Ils parlent en bulles BD, jamais avec une voix de synthèse.** La bouche s'ouvre en grand et **reste ouverte, figée**
+  (une bouche qui bouge ne serait jamais en rythme avec les vrais mots, a dit le propriétaire). Les lettres sortent de la
+  bouche une à une, **partent dans tous les sens**, puis se rangent dans une bulle qui reste le temps de la réaction. La
+  vraie voix de la personne reste en option, enregistrée par elle.
+- **Les mots sont ceux de la personne** : elle écrit, ou garde une des 3 répliques proposées par côté (comme « Elle
+  voit » de Ma vidéo), qu'elle peut réécrire. Ils ne parlent jamais tout seuls.
+- **Les ailes bougent** : les rushes demandent des ailes qui battent doucement et suivent le mouvement (à vérifier au
+  premier essai).
+- **Plus tard** : la figurine sur l'épaule en direct, qui commente les passants (réalité augmentée en direct : pas dans
+  Safari sur iPhone).
+
+## 2. Où ils servent (les écrans de la maquette)
+
+1. **Ma figurine › Mes deux côtés** : l'ange et le démon côte à côte, leurs traits, les deux poses.
+2. **Découvrir › le canapé** : au-dessus des réactions, une bascule 😇 Mon ange · 😈 Mon démon · 🙂 Moi. La figurine
+   jaillit de sa place (comme la v4 de `decouvrir-simplifie`), bouche ouverte, ses mots en lettres BD. **Toujours
+   5 réactions par vidéo et 10 s d'écart, quel que soit le côté.**
+3. **Les duels** : chacun des deux envoie un côté ; « l'ange de Kilian contre le démon d'Élodie » se lit en une seconde.
+   La question vient des camps du thème (`camps.ts`), jamais de l'IA. Un tour chacun, 30 s au plus.
+4. **＋ Créer › 🎥 Ma vidéo, en selfie** : après la prise, l'ange assis sur une épaule, le démon sur l'autre, ou un seul.
+5. **＋ Créer › 🎥 Ma vidéo, caméra de derrière** : posés dans la scène (assis au bord d'une soucoupe, debout sur la
+   table), avec les poses qui vont avec le lieu (`ma-video-scene.md`).
+
+Et partout où part une réaction : WhatsApp et le fil Figurines, la bulle dans la vidéo.
+
+## 3. Ce que ça coûte
+
+| Quoi | Combien |
+| --- | --- |
+| 4 images de base par inscrit (ange debout, ange assis, démon debout, démon assis) | ≈ 0,36 $ (≈ 0,09 $ l'image, estimé) |
+| 24 rushes de 3 s, 12 par côté, dont « bouche grande ouverte » | ≈ 1,82 $ (≈ 0,076 $ le rush, mesuré) |
+| Lettres BD et bulles | 0 $ (dessinées par le téléphone) |
+| **Total par inscrit, en plus de sa figurine** | **≈ 2,20 $** |
+
+La maquette a coûté ≈ 0,90 $ (10 images `gemini-3-pro-image`, avec l'accord du propriétaire).
+
+## 4. Les 12 gestes de chaque côté (proposés, à trancher)
+
+- **Ange** : sourit, applaudit, désapprouve du doigt, soupire, prie pour toi, rit, bouche grande ouverte, s'assoit, et
+  4 à choisir.
+- **Démon** : ricane, se frotte les mains, accuse, bâille, hausse les épaules, éclate de rire, bouche grande ouverte,
+  s'assoit, et 4 à choisir.
+
+## 5. Les lots
+
+Rien ne se dépense sans accord : chaque génération est annoncée (nombre, coût) et attend son ok.
+
+- **AD1 · La fabrique** (`rushes-serveur.ts`) : quatre nouvelles images de base, faites depuis la debout sur vert de la
+  figurine (`ange-debout`, `ange-cube`, `demon-debout`, `demon-cube`), avec les consignes des images de référence ; puis
+  les 12 rushes de chaque côté, rangés `<h>/serie/ange-<rush>/` et `<h>/serie/demon-<rush>/`. Lancée seulement depuis la
+  page de l'administrateur, une figurine à la fois, comme la fabrique d'aujourd'hui. **D'abord un essai** sur Kilian et
+  Élodie (quelques rushes, chiffrés avant).
+- **AD2 · La bouche BD** : un composant de lettres qui jaillissent d'un point (la bouche, donnée par rush), se dispersent
+  puis se rangent dans la bulle. Il reprend le style de `MotBD` (pack « Ça se dit »).
+- **AD3 · Mes deux côtés** dans Ma figurine (écran 1).
+- **AD4 · Découvrir** : la bascule 😇 / 😈 / 🙂 sur le canapé, le quota de 5 réactions partagé.
+- **AD5 · Les duels** : choisir son côté en entrant dans le duel, la carte du fil qui les nomme.
+- **AD6 · Ma vidéo** : poser l'ange ou le démon, debout ou assis, sur l'épaule en selfie ou dans la scène.
+- **AD7 · Le départ à l'inscription** : la fabrique de l'ange et du démon part toute seule pour chaque nouvel inscrit,
+  une fois l'essai vu et le coût accepté par le propriétaire.
+
+## 6. À trancher avec le propriétaire
+
+- Les 4 derniers gestes de chaque côté.
+- Tourner les 24 rushes à l'inscription, ou à la première fois qu'on envoie son ange ou son démon.
