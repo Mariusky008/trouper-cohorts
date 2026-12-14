@@ -303,17 +303,23 @@ await z.locator("[data-etape-proches] [data-plus-tard]").click({ timeout: 15000 
 ok(await attendre(z, async () => (await z.locator("[data-etape-proches]").count()) === 0), "« Plus tard » : l'étape s'en va");
 await z.waitForTimeout(3500);
 ok((await humeurZ.count()) === 0, "le jour de l'inscription : l'humeur ne s'ouvre pas d'elle-même");
-// (le lendemain — ici : un téléphone qui a fait sa figurine un autre jour —, elle s'ouvre, sa maison installée)
+// (le lendemain — ici : un téléphone qui a fait sa figurine un autre jour. 🎭 retour iPhone du 14 décembre 2026 : l'ancienne
+// feuille « Comment tu te sens ce matin ? » s'ouvrait encore par-dessus Ma maison, en doublon du nouveau design. La scène du
+// jour ouverte, elle ne s'ouvre plus : la question se pose dans l'onglet Figurines)
 await z.evaluate(() => window.localStorage.setItem("clikme-inscrit-le", "2026-01-01"));
 await z.reload({ waitUntil: "networkidle" });
-ok(await attendre(z, async () => (await humeurZ.count()) === 1 && /Comment tu te sens ce matin/.test(await humeurZ.innerText()), 20000), "un autre jour : l'humeur du jour s'ouvre, sa maison installée");
+await z.waitForTimeout(4500);
+ok((await humeurZ.count()) === 0, "un autre jour : l'ancienne feuille de l'humeur ne s'ouvre plus par-dessus Ma maison");
+await z.locator(".mc-nav button", { hasText: "Figurines" }).click();
+const faireZ = z.locator("#o-figurines [data-faire-scene]");
 // (🎭 la scène du jour, maquette validée le 9 décembre 2026 : un toucher, la scène part et se joue dans l'onglet
 // Figurines — plus l'ancienne feuille et ses mots écrits au nom des proches)
-await humeurZ.locator('button:has-text("Joie")').click();
 // (🎬 la mise en scène, maquette validée le 10 décembre 2026 : la scène prend vie, rien ne part avant « Partager »)
 if (SOIR) {
-  ok(await attendre(z, async () => (await humeurZ.count()) === 0 && new URL(z.url()).hash === "#figurines" && (await z.locator("#o-figurines .scd-soir").count()) === 1, 15000), "… « Joie », le soir : l'onglet Figurines dit que la journée est finie (la scène se fera demain)");
+  ok(await attendre(z, async () => (await humeurZ.count()) === 0 && new URL(z.url()).hash === "#figurines" && (await z.locator("#o-figurines .scd-soir").count()) === 1, 15000), "… le soir : l'onglet Figurines dit que la journée est finie (la scène se fera demain)");
 } else {
+  ok(await attendre(z, async () => (await faireZ.count()) === 1 && /Comment tu te sens aujourd’hui/.test(await faireZ.innerText()), 20000), "… la question est dans l'onglet Figurines, à sa place");
+  await faireZ.locator('[data-humeur="joie"]').click();
   ok(await attendre(z, async () => (await humeurZ.count()) === 0 && new URL(z.url()).hash === "#figurines" && (await z.locator("#o-figurines [data-scene-prend-vie]").count()) === 1, 15000), "… « Joie » : un toucher, et sa scène du jour prend vie dans l'onglet Figurines");
   await z.locator("#o-figurines [data-c-est-ma-scene]").click();
   await z.locator("#o-figurines [data-partage-scene] [data-partager-scene]").click({ timeout: 10000 });

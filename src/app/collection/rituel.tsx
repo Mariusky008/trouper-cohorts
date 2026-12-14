@@ -365,13 +365,14 @@ export const prendreHumeurPourLaScene = (): Humeur | null => {
 };
 export const ouvrirHumeurDuJour = () => window.dispatchEvent(new Event(EVENEMENT_HUMEUR));
 
-export function HumeurDuMatin({ actif: actifDemande, onRepondre, versScene, surLaScene = false }: { actif: boolean; onRepondre: (cle: string) => void; versScene?: () => void; /** 🎭 l'onglet Figurines est à l'écran : il pose déjà la question (sa carte « Comment tu te sens aujourd'hui ? ») */ surLaScene?: boolean }) {
+export function HumeurDuMatin({ actif: actifDemande, onRepondre, versScene }: { actif: boolean; onRepondre: (cle: string) => void; versScene?: () => void }) {
   const r = useRituel();
   const [ouverte, setOuverte] = useState(false);
   // (🎭 retour iPhone du 11 décembre 2026 : la feuille du matin s'ouvrait PAR-DESSUS l'onglet Figurines, qui pose déjà la
-  // même question — deux fois la question. Sur l'onglet Figurines, la feuille ne s'ouvre pas, et elle ne revient pas
-  // ensuite ce jour-là : il a vu la question à sa place)
-  const doublon = Boolean(versScene && surLaScene);
+  // même question — deux fois la question. 14 décembre 2026, nouveau retour iPhone : elle s'ouvrait encore par-dessus
+  // Ma maison, alors que le nouveau design pose la question juste après (la rangée « Son visage », la carte de l'onglet
+  // Figurines). La scène du jour ouverte, l'ancienne feuille ne s'ouvre plus du tout : la question a sa place ailleurs)
+  const doublon = Boolean(versScene);
   const actif = actifDemande && !doublon;
   useEffect(() => {
     if (!doublon) return;
