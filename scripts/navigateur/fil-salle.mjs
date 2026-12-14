@@ -342,7 +342,8 @@ const vedette = await carte.locator('[data-moment-salle] [data-vedette="toi"]').
 ok(vedette && vedette.height > 150, `… en grand dans la salle (${Math.round(vedette?.height ?? 0)} pt)`);
 await p.screenshot({ path: `${D}/fil-salle-3-moment-salle.png` });
 // (⚡ lot L1 : elle applaudit à 0:40, Hugo s'énerve à la même seconde — la salle se coupe en deux)
-await p.waitForTimeout(2600);
+// (🛋️ Découvrir simplifié, lot D2a : dix secondes au moins entre deux réactions)
+await p.waitForTimeout(10_500);
 await aLaSeconde(40);
 await carte.locator('[data-reagir="bravo"]').click();
 ok((await appel(HUGO, ROUTE, { action: "reagir", id: V, t: 41, cle: "fache" })).statut === 200, "(Hugo s'énerve, à 0:41)");

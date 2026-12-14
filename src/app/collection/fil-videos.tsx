@@ -94,6 +94,8 @@ import {
   phraseDeLaRangee,
   phraseDeLaSalle,
   reactionDuFil,
+  etatDesReactions,
+  pointsDesReactions,
   vuesLisibles,
   type AutourDesVideos,
   type CarteVideo,
@@ -1413,6 +1415,25 @@ function Carte({
   const [moment, setMoment] = useState<MomentToi | null>(null);
   const [taille, setTaille] = useState<{ L: number; H: number } | null>(null);
   const [maReaction, setMaReaction] = useState<string | null>(null);
+  // 🛋️ (lot D2a de « Découvrir simplifié ») mes réactions d'aujourd'hui à cette vidéo : cinq au plus, dix secondes entre deux
+  const cleLimite = `clikme:reactions:${new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" })}:${c.id}`;
+  const [mesInstants, setMesInstants] = useState<number[]>([]);
+  useEffect(() => {
+    try {
+      const l = JSON.parse(localStorage.getItem(cleLimite) ?? "[]");
+      if (Array.isArray(l)) setMesInstants(l.filter((x): x is number => typeof x === "number"));
+    } catch {
+      /* (rien de gardé : on repart de zéro) */
+    }
+  }, [cleLimite]);
+  const [, setTic] = useState(0);
+  const limite = etatDesReactions(mesInstants, Date.now());
+  // (le temps d'attendre passé, les boutons se rallument)
+  useEffect(() => {
+    if (!limite.attendreMs) return;
+    const t = window.setTimeout(() => setTic((x) => x + 1), limite.attendreMs + 50);
+    return () => window.clearTimeout(t);
+  }, [limite.attendreMs, mesInstants]);
   const [note, setNote] = useState("");
   const [texte, setTexte] = useState("");
   // (💬 « Un mot » de la colonne d'une vidéo de figurine : le champ de la salle, sous la vidéo)
@@ -1988,6 +2009,17 @@ function Carte({
     if (invite) return invite();
     const r = reactionDuFil(cle);
     if (!r) return;
+    // (🛋️ lot D2a : cinq par vidéo, dix secondes entre deux)
+    const lim = etatDesReactions(mesInstants, Date.now());
+    if (!lim.reste) return setNote(P.toutDit);
+    if (lim.attendreMs) return setNote(P.attendsUnPeu(Math.ceil(lim.attendreMs / 1000)));
+    const instants = [...mesInstants, Date.now()];
+    setMesInstants(instants);
+    try {
+      localStorage.setItem(cleLimite, JSON.stringify(instants));
+    } catch {
+      /* (navigation privée : la limite tient le temps de la visite) */
+    }
     // (🔁 30 novembre 2026, le soir, le propriétaire : son moment disait « à 0:00 » — le lecteur ne répondait pas à cet
     // instant : la dernière seconde vue de cette vidéo, plutôt que zéro)
     const t = secondeDeLApercu(c.id) ?? dernier.current ?? 0;
@@ -2917,10 +2949,23 @@ function Carte({
 
       <div className="fv-actions">
         {REACTIONS_FIL.map((r) => (
-          <button key={r.cle} type="button" data-reagir={r.cle} aria-label={P.reagir(r.nom)} onClick={() => void reagir(r.cle)}>
+          <button
+            key={r.cle}
+            type="button"
+            data-reagir={r.cle}
+            className={!limite.reste || limite.attendreMs ? "fv-reagir-attend" : undefined}
+            aria-disabled={!limite.reste || limite.attendreMs > 0 || undefined}
+            aria-label={P.reagir(r.nom)}
+            onClick={() => void reagir(r.cle)}
+          >
             {r.e}
           </button>
         ))}
+        {limite.faites > 0 && (
+          <span className="fv-reste" data-reactions-reste={limite.reste} title={P.resteReactions(limite.reste)} aria-label={P.resteReactions(limite.reste)}>
+            {pointsDesReactions(limite.faites)}
+          </span>
+        )}
         {!maPancarte && voitPancarte && (
           <button type="button" className={`fv-planter${maReaction && !planter ? " clignote" : ""}`} data-planter aria-label={PHRASES_PANCARTE.ouvrir} aria-expanded={Boolean(planter)} onClick={ouvrirPlanter}>
             <Tete src={moi} prenom="Toi" />
@@ -4139,6 +4184,9 @@ export const STYLES_FIL_VIDEOS = STYLES_FIL_FIGURINES + STYLES_COMMENTAIRE + STY
 .fv-dit span{min-width:0;overflow-wrap:anywhere}
 @keyframes fv-entre{from{opacity:0;transform:translateY(8px)}}
 .fv-moment{position:absolute;inset:0;z-index:4;pointer-events:none}
+.fv-reagir-attend{opacity:.4}
+.fv-actions{position:relative}
+.fv-reste{position:absolute;right:12px;top:-10px;color:#ff2e8f;font-size:11px;letter-spacing:1px;white-space:nowrap;pointer-events:none}
 .fv-grand{position:absolute;left:8px;top:8px;z-index:3;min-height:32px;padding:0 10px;border:0;border-radius:999px;background:rgba(11,4,9,.66);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .fv-rond{width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 15%;background:#3a1530;flex:none}
 .fv-initiale{display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#FBF3EA}

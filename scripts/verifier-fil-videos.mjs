@@ -123,6 +123,14 @@ ok(sorte(F.filAvecAutour([], [seance("Léa")], null)).join() === "S:Léa", "aucu
 const avecDebat = F.filAvecAutour(fil, [seance("Léa")], null, [{ titre: "x", duel: { id: "d1" }, salle: {} }]).map((x) => (x.sorte === "debat" ? `D:${x.d.duel.id}` : x.sorte === "video" ? x.c.id : `S:${x.s.cle}`));
 ok(avecDebat[0] === ids[0] && avecDebat[1] === "D:d1" && avecDebat[5] === "S:Léa", "⚔️ un débat d'hier : juste après la première vidéo, la séance trois vidéos plus loin");
 ok(F.filAvecAutour(fil, ["a", "b", "c", "d", "e"].map((x) => seance(x)), null).filter((x) => x.sorte === "seance").length === F.SEANCES_DANS_LE_FIL, `${F.SEANCES_DANS_LE_FIL} séances au plus`);
+// (🛋️ 14 décembre 2026, Découvrir simplifié, lot D2a : cinq réactions par vidéo, dix secondes entre deux)
+const L = F.LIMITE_REACTIONS;
+ok(L.parVideo === 5 && L.ecartMs === 10_000, "🛋️ cinq réactions par vidéo, dix secondes entre deux");
+ok(JSON.stringify(F.etatDesReactions([], 1000)) === JSON.stringify({ faites: 0, reste: 5, attendreMs: 0 }), "🛋️ rien encore : cinq, tout de suite");
+ok(F.etatDesReactions([1000], 4000).attendreMs === 7000 && F.etatDesReactions([1000], 11_000).attendreMs === 0, "🛋️ une réaction : attendre le reste des dix secondes, puis plus rien");
+ok(F.etatDesReactions([0, 20_000, 40_000, 60_000, 80_000], 80_500).reste === 0 && F.etatDesReactions([0, 20_000, 40_000, 60_000, 80_000], 80_500).attendreMs === 0, "🛋️ cinq faites : plus rien, sans compte à rebours");
+ok(F.pointsDesReactions(2) === "●●○○○" && F.pointsDesReactions(9) === "●●●●●", "🛋️ les points : « ●●○○○ »");
+ok(F.PHRASES_FIL_VIDEOS.resteReactions(0) === "Tu as tout dit sur cette vidéo" && F.PHRASES_FIL_VIDEOS.attendsUnPeu(7) === "Encore 7 s avant ta prochaine réaction.", "🛋️ les mots de la limite");
 // (🛋️ 14 décembre 2026, Découvrir simplifié, lot D1 : les vidéos et les débats terminés, rien d'autre)
 const simple = F.filSimple(fil, [{ titre: "x", duel: { id: "d1" }, salle: {} }]);
 ok(F.DECOUVRIR_SIMPLE === true && simple.every((x) => x.sorte === "video" || x.sorte === "debat"), "🛋️ le fil simplifié : des vidéos et des débats, ni séance, ni rendez-vous");

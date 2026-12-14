@@ -241,7 +241,8 @@ const mesurerLaScene = () =>
 let prop = null;
 let vueRire = false;
 for (let essai = 0; essai < 3 && !prop; essai++) {
-  if (essai) await o.waitForTimeout(3600);
+  // (🛋️ lot D2a : dix secondes au moins entre deux réactions)
+  if (essai) await o.waitForTimeout(10_500);
   await carteO.locator('[data-reagir="rire"]').click();
   // (🎭 lot FV10 : sa figurine vivante — son corps, et la tête du fou rire)
   const la = await attendre(async () => (await carteO.locator('[data-moment-salle] [data-vedette] [data-vivante][data-expression="rire"]').count()) === 1, 3000);
@@ -255,7 +256,7 @@ const gO = prop?.g;
 ok(prop && gO && prop.r.y >= gO.y - 60 && prop.r.y + prop.r.height <= gO.y + gO.height + 2, "… et elle reste dans la salle");
 await o.screenshot({ path: `${D}/fil-hauteur-5-ordinateur-moment.png` });
 // (🤔 la réflexion : sa bulle de pensée, elle penche la tête)
-await o.waitForTimeout(3600);
+await o.waitForTimeout(10_500);
 await carteO.locator('[data-reagir="reflexion"]').click();
 ok(await attendre(async () => (await carteO.locator("[data-moment-salle] .gm-nuage").innerText().catch(() => "")) === "💭" && (await carteO.locator("[data-moment-salle] .gm-fig.penche").count()) === 1, 4000), "🤔 « Ça me fait réfléchir » : la bulle de pensée, elle penche la tête");
 await o.waitForTimeout(900);

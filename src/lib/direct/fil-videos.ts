@@ -240,6 +240,25 @@ export function partsDeLaMesure(m: MesureFil): { deplie: number | null; reagi: n
 export const REACTIONS_FIL = REACTIONS_SALON;
 export const reactionDuFil = (x: unknown) => REACTIONS_FIL.find((r) => r.cle === x);
 
+/**
+ * 🛋️ (Découvrir simplifié, lot D2a, 14 décembre 2026 ; le propriétaire : « il faut une limite […] certains vont l'appuyer
+ * sur leur figurine 20 fois par vidéo ») cinq réactions par vidéo et par jour, dix secondes au moins entre deux. Gardé sur
+ * le téléphone : la route garde son frein contre les rafales (`FIL_VIDEOS.reactionsParMinute`).
+ */
+export const LIMITE_REACTIONS = { parVideo: 5, ecartMs: 10_000 } as const;
+
+/** Où j'en suis sur cette vidéo (`miennes` : les instants de mes réactions d'aujourd'hui) : combien il en reste, combien attendre. Pur. */
+export function etatDesReactions(miennes: readonly number[], maintenant: number): { faites: number; reste: number; attendreMs: number } {
+  const faites = miennes.length;
+  const reste = Math.max(0, LIMITE_REACTIONS.parVideo - faites);
+  const derniere = faites ? Math.max(...miennes) : -Infinity;
+  const attendreMs = reste > 0 ? Math.max(0, Math.ceil(derniere + LIMITE_REACTIONS.ecartMs - maintenant)) : 0;
+  return { faites, reste, attendreMs };
+}
+
+/** Les points de ce qu'il me reste : « ●●○○○ ». */
+export const pointsDesReactions = (faites: number): string => "●".repeat(Math.min(faites, LIMITE_REACTIONS.parVideo)) + "○".repeat(Math.max(0, LIMITE_REACTIONS.parVideo - faites));
+
 export const FIL_VIDEOS = {
   /** le motif du mélange : un de ce que ses proches ont aimé, deux de ses passions, un du plus regardé */
   motif: ["proches", "passion", "passion", "tendance"] as const,
@@ -477,6 +496,10 @@ export const PHRASES_FIL_VIDEOS = {
   tuAsReagi: "Ta figurine a réagi : ceux qui la regarderont après toi le verront.",
   tuAsReagiCache: "Ta figurine a réagi. « Ma figurine peut réapparaître dans les salons » est coupé : personne d’autre ne le verra.",
   reagir: (nom: string) => `Réagir : ${nom}`,
+  /** (🛋️ lot D2a) cinq réactions par vidéo, dix secondes entre deux */
+  resteReactions: (reste: number) => (reste > 1 ? `encore ${reste} réactions` : reste === 1 ? "encore 1 réaction" : "Tu as tout dit sur cette vidéo"),
+  toutDit: "Tu as tout dit sur cette vidéo. Tu peux encore choisir ton camp ou l’envoyer.",
+  attendsUnPeu: (s: number) => `Encore ${s} s avant ta prochaine réaction.`,
   /** 🛋️ (lot FV10, le propriétaire : « le bouton Entrer pourrait être mis un peu plus différemment au niveau UX ») à côté
    *  du titre, sous la vidéo ; combien sont dedans, quand il y a du monde */
   entrer: "🛋️ Entrer",
