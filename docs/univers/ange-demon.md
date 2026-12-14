@@ -31,6 +31,13 @@ Les images de référence (de vraies générations, Kilian et Élodie) sont dans
   voit » de Ma vidéo), qu'elle peut réécrire. Ils ne parlent jamais tout seuls.
 - **Les ailes bougent** : les rushes demandent des ailes qui battent doucement et suivent le mouvement (à vérifier au
   premier essai).
+- **Le chasser d'un revers de main** (le propriétaire, 14 décembre 2026, 15 h 46) : dans le selfie, si la main balaie
+  l'épaule où il est assis, ou y fait un mouvement brusque, il s'en va. L'ange s'envole (son rush « s'envole »), le démon
+  disparaît dans un petit nuage de fumée rouge dessiné par le téléphone. Comme la pose se fait après la prise, le téléphone
+  relit la vidéo et suit la main et les épaules (MediaPipe, gratuit, dans Safari) ; le même suivi le garde posé sur
+  l'épaule quand on bouge.
+- **Le cadrage du selfie** (même jour) : après la prise, quatre choix. Jusqu'à la bouche, la tête, la tête et les épaules,
+  ou en entier (si la prise est assez large). Sans épaule dans l'image, ils volent à côté du visage.
 - **Plus tard** : la figurine sur l'épaule en direct, qui commente les passants (réalité augmentée en direct : pas dans
   Safari sur iPhone).
 
@@ -92,7 +99,8 @@ Rien ne se dépense sans accord : chaque génération est annoncée (nombre, co�
 - **AD3 · Mes deux côtés** dans Ma figurine (écran 1).
 - **AD4 · Découvrir** : la bascule 😇 / 😈 / 🙂 sur le canapé, le quota de 5 réactions partagé.
 - **AD5 · Les duels** : choisir son côté en entrant dans le duel, la carte du fil qui les nomme.
-- **AD6 · Ma vidéo** : poser l'ange ou le démon, debout ou assis, sur l'épaule en selfie ou dans la scène.
+- **AD6 · Ma vidéo** : poser l'ange ou le démon, debout ou assis, sur l'épaule en selfie ou dans la scène ; le suivi
+  de la main et des épaules (le revers de main qui les chasse) ; les quatre cadrages du selfie.
 - **AD7 · Le départ à l'inscription** : la fabrique de l'ange et du démon part toute seule pour chaque nouvel inscrit,
   une fois l'essai vu et le coût accepté par le propriétaire.
 
