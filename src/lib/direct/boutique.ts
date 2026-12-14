@@ -25,6 +25,8 @@ export type Pack = {
   motApercu?: string;
   /** 🔞 réservé aux 18 ans et plus (lot B5 : en attendant, il n'est pas montré) */
   adultes?: true;
+  /** 🎬 son aperçu n'est pas encore tourné : pas montré en vitrine tant qu'il manque */
+  sansApercu?: true;
   rushes: readonly RushDePack[];
 };
 
@@ -188,6 +190,31 @@ export const PACKS: readonly Pack[] = [
       dit("valide", "🫶", "Je valide", "The figurine makes a heart shape with both hands toward the camera, nodding with a big approving smile."),
     ],
   },
+  // 🎭 (14 décembre 2026, choisi par le propriétaire) LE PACK DRAMA : les quatre rushes sortis des douze de base (hurle,
+  // pleure de rire, part de dos, se lève et part : ils ne servaient que comme boutons de ＋ Créer), et huit nouveaux.
+  {
+    cle: "drama",
+    nom: "Drama",
+    e: "🎭",
+    couleurs: ["#ffb03b", "#6b1d0a"],
+    accroche: "hurle, s'évanouit, claque la porte…",
+    apercu: `${APERCUS}/p-drama.mp4`,
+    sansApercu: true,
+    rushes: [
+      r("drama", "hurle", "😫", "hurle", "The figurine suddenly screams in panic, hands on its head, then freezes, mouth wide open."),
+      r("drama", "larmes", "🤣", "pleure de rire", "The figurine laughs so hard it cries, wiping tears from its eyes, bent forward."),
+      r("drama", "dos", "🔙", "part de dos", "The figurine turns around and walks away into the background with its back to the camera, shaking its head in disbelief."),
+      r("drama", "part", "🚪", "s'en va, outré", "The figurine throws its arms up, outraged, turns around and storms off toward the background."),
+      r("drama", "evanouit", "😵", "s'évanouit", "The figurine puts the back of its hand on its forehead and dramatically faints, falling backwards."),
+      r("drama", "yeux", "🙄", "lève les yeux au ciel", "The figurine rolls its eyes slowly and theatrically toward the sky, sighing deeply."),
+      r("drama", "front", "🤦", "se tape le front", "The figurine slaps its own forehead with its palm, eyes closed, as if it just realised something stupid."),
+      r("drama", "boude", "😤", "boude", "The figurine crosses its arms, turns its head away with a pout and refuses to look at the camera."),
+      r("drama", "genoux", "🧎", "tombe à genoux", "The figurine falls to its knees, arms raised to the sky, as if begging or despairing dramatically."),
+      r("drama", "cent-pas", "🚶", "fait les cent pas", "The figurine paces back and forth nervously, hands behind its back, shaking its head."),
+      r("drama", "doigts", "🫰", "claque des doigts", "The figurine snaps its fingers in the air with sass, head tilted, a confident 'that's it' face."),
+      r("drama", "salue", "🎩", "salue comme au théâtre", "The figurine takes a big theatrical bow, one arm across its belly, as at the end of a play."),
+    ],
+  },
   {
     cle: "sans-filtre",
     nom: "Sans filtre",
@@ -215,7 +242,7 @@ export const PACKS: readonly Pack[] = [
 
 export const packDe = (cle: string): Pack | null => PACKS.find((p) => p.cle === cle) ?? null;
 /** Les packs montrés (lot B5 : « Sans filtre » viendra avec la déclaration de ses 18 ans). */
-export const PACKS_EN_VITRINE: readonly Pack[] = PACKS.filter((p) => !p.adultes);
+export const PACKS_EN_VITRINE: readonly Pack[] = PACKS.filter((p) => !p.adultes && !p.sansApercu);
 /** 🔥 Le drop de la semaine : le pack mis en grand en haut de la vitrine (il tourne chaque semaine). */
 export function dropDeLaSemaine(maintenant = Date.now()): Pack {
   const semaine = Math.floor(maintenant / (7 * 86_400_000));

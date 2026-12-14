@@ -377,7 +377,8 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
   useEffect(() => {
     if (!publication || fig.genre !== "vivante") return;
     let fini = false;
-    void fetch("/api/direct/mes-rushes")
+    // (📍 « Ma vidéo » : ses rushes du lieu sont demandés à la première ouverture)
+    void fetch("/api/direct/mes-rushes?lieu=1")
       .then((r) => r.json())
       .then((j: { rushes?: (RushVivant & { vert?: boolean })[]; packs?: string[] }) => {
         if (fini) return;
@@ -1798,7 +1799,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             <div className="ev-vivants-plans" role="group" aria-label="Les plans de ta figurine vivante">
               {GROUPES_PLANS.map((g) => {
                 const plans = PLANS_VIVANTS.filter((p) => groupeDuPlan(p.cle) === g.cle && vivants.some((r) => r.cle === p.cle));
-                const fermes = g.cle === "packs" ? PACKS.filter((p) => !p.adultes && !packsAchetes.includes(p.cle)) : [];
+                const fermes = g.cle === "packs" ? PACKS.filter((p) => !p.adultes && !p.sansApercu && !packsAchetes.includes(p.cle)) : [];
                 if (!plans.length && !fermes.length) return null;
                 const possibles = lieuTouche ? rushesPossibles(lieuChoisi(lieuTouche).camera, lieuChoisi(lieuTouche).surface).map((r) => r.cle) : [];
                 return [

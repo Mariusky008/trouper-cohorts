@@ -48,6 +48,18 @@ le 13 décembre (« parfait ») : https://claude.ai/artifact/Hae4vnkvyTSfYZ4QwuD
 - **Son aperçu** : en attendant un rush tourné pour lui (une dépense, à décider par le propriétaire), celui du pack Fan,
   « C'est une dinguerie » écrit dessus (`motApercu`).
 
+## 1 ter. Le pack « 🎭 Drama » et les douze devenus huit (14 décembre 2026)
+
+Décidé par le propriétaire le 14 décembre 2026 (« Oui », puis le pack « 🎭 Drama » choisi sur la carte) : quatre des douze
+rushes de base ne servaient que comme boutons de ＋ Créer et comme second choix de la scène du jour (hurle, pleure de rire,
+part de dos, se lève et part). Ils ne sont plus tournés pour une nouvelle figurine (`RUSHES_SORTIS_DE_LA_BASE`,
+`rushes-serveur.ts`) ; une figurine qui les a déjà les garde. Ils forment le pack « 🎭 Drama » (12 rushes, 10 €) avec huit
+nouveaux : s'évanouit, lève les yeux au ciel, se tape le front, boude, tombe à genoux, fait les cent pas, claque des doigts,
+salue comme au théâtre. Économie : ≈ 0,30 $ par nouvel inscrit.
+
+Le pack n'est pas encore en vitrine (`sansApercu`) : son aperçu (`public/collection/boutique/p-drama.mp4`, un rush de la
+figurine du propriétaire) reste à tourner, avec son accord (≈ 0,08 $).
+
 ## 2. Les lots
 
 | Lot | Ce qu'il fait | État |

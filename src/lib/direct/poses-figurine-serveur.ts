@@ -215,7 +215,14 @@ async function nomsDesPoses(supabase: Supabase, h: string, frais = false): Promi
 }
 
 /** Ses poses de scène faites (adresses signées) : toutes, ou seulement celles demandées. */
+/**
+ * 🧍 (14 décembre 2026, décidé par le propriétaire) LES POSES 2D EN PIED SONT RETIRÉES : elles ne servaient plus que de
+ * secours dans la scène du jour quand un rush manquait, et mêlaient la 2D aux figurines vivantes. Ni fabriquées ni montrées :
+ * la scène retombe sur les rushes de secours, puis sur la figurine dans son fauteuil. `CLIKME_POSES_SCENE=1` les remet.
+ */
+const posesEnService = () => process.env.CLIKME_POSES_SCENE === "1";
 export async function posesDeSceneDe(supabase: Supabase, h: string, seulement?: (PoseScene | null)[]): Promise<PosesVues> {
+  if (!posesEnService()) return {};
   const voulues = (seulement ?? POSES_SCENE).filter((p): p is PoseScene => Boolean(p));
   if (!voulues.length) return {};
   const { noms, chemin } = await nomsDesPoses(supabase, h).catch(() => ({ noms: [] as string[], chemin: "" }));
@@ -230,7 +237,7 @@ export async function posesDeSceneDe(supabase: Supabase, h: string, seulement?: 
 const ESSAIS_MAX = 2;
 /** Reste-t-il des poses de scène à faire (une figurine du nouveau style, le moteur branché, pas deux ratés) ? */
 export async function posesDeSceneAFaire(supabase: Supabase, h: string): Promise<boolean> {
-  if (!cle() || process.env.CLIKME_POSES_SCENE === "0") return false;
+  if (!cle() || !posesEnService()) return false;
   const { noms, chemin } = await nomsDesPoses(supabase, h).catch(() => ({ noms: [] as string[], chemin: "" }));
   if (!chemin) return false;
   // (✂️ des poses faites avant le 12/12 : un passage de vérification, une fois, sans rien fabriquer)
