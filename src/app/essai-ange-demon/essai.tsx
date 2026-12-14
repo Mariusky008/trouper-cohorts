@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { detourer } from "@/lib/direct/detourage-vert";
-import { ouvrirCorps, type Boite, type Lecture, type Masque } from "./corps";
+import { ouvrirCorps, type Boite, type Expression, type Lecture, type Masque } from "./corps";
 
 const W = 720;
 const H = 1280;
@@ -32,7 +32,11 @@ type Qui = "kilian" | "elodie";
 type Cote = "ange" | "demon";
 type Epaule = "gauche" | "droite";
 type Cadrage = "bouche" | "tete" | "epaules" | "entier";
-type Geste = "chuchote" | "bouche" | "ailes";
+type Geste = "chuchote" | "bouche" | "ailes" | Reaction;
+/** Les réactions en direct (pour l'instant tournées pour Kilian seulement) : ce qu'il fait quand tu souris, grimaces,
+ * bouges vite ou parles. */
+type Reaction = "rit" | "reagit" | "accroche" | "regarde";
+const REACTIONS: Reaction[] = ["rit", "reagit", "accroche", "regarde"];
 type Etat = { quoi: "pose" } | { quoi: "parle"; depuis: number; fin: number } | { quoi: "chasse"; depuis: number } | { quoi: "parti" };
 
 const CADRAGES: { cle: Cadrage; nom: string; zoom: number }[] = [
@@ -74,6 +78,7 @@ export function EssaiAngeDemon() {
   const bulle = useRef<Bulle | null>(null);
   const changeLe = useRef(0);
   const micro = useRef<MediaStream | null>(null);
+  const oreille = useRef<AnalyserNode | null>(null);
   const enregistreur = useRef<MediaRecorder | null>(null);
   const morceaux = useRef<Blob[]>([]);
 
@@ -85,11 +90,12 @@ export function EssaiAngeDemon() {
   // 🎬 les trois rushes du personnage choisi (vert, détourés au dessin)
   useEffect(() => {
     const l: Partial<Record<Geste, HTMLVideoElement>> = {};
-    for (const g of ["chuchote", "bouche", "ailes"] as Geste[]) {
+    const gestes: Geste[] = ["chuchote", "bouche", "ailes", ...(qui === "kilian" ? REACTIONS : [])];
+    for (const g of gestes) {
       const v = document.createElement("video");
       v.src = `${RUSHES}/${qui}-${cote}-${g}.mp4`;
       v.muted = true;
-      v.loop = true;
+      v.loop = !REACTIONS.includes(g as Reaction);
       v.playsInline = true;
       v.crossOrigin = "anonymous";
       v.preload = "auto";
@@ -116,6 +122,19 @@ export function EssaiAngeDemon() {
     try {
       await brancherCamera(true);
       micro.current = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).catch(() => null);
+      // (l'oreille : le niveau du micro, pour qu'il se tourne vers toi quand tu parles ; ouverte ici, au toucher, pour Safari)
+      if (micro.current) {
+        try {
+          const ac = new AudioContext();
+          const an = ac.createAnalyser();
+          an.fftSize = 512;
+          ac.createMediaStreamSource(micro.current).connect(an);
+          void ac.resume();
+          oreille.current = an;
+        } catch {
+          oreille.current = null;
+        }
+      }
       Object.values(rushes.current).forEach((r) => void r?.play().catch(() => undefined));
       setOuvert(true);
     } catch {
@@ -213,6 +232,12 @@ export function EssaiAngeDemon() {
     const pctx = petit.getContext("2d", { willReadFrequently: true })!;
     let centre = { x: 0.5, y: 0.5 };
     let tete: Boite | null = null;
+    let expression: Expression | null = null;
+    // (la réaction en cours, et ce qui la déclenche : combien de lectures de suite on sourit, on grimace, on parle)
+    let reaction: { geste: Reaction; depuis: number } | null = null;
+    let finReaction = 0;
+    const suite = { rit: 0, reagit: 0, regarde: 0 };
+    const son = new Uint8Array(512);
     let masque: Masque | null = null;
     let lu = 0;
     // (ce qui est lissé d'une image à l'autre : la taille du visage, l'assise, la lumière autour)
@@ -227,6 +252,9 @@ export function EssaiAngeDemon() {
     const zctx = zone.getContext("2d", { willReadFrequently: true })!;
     let zoneAvant: Uint8ClampedArray | null = null;
     let nouvelleLecture = false;
+    let lectureFaite = false;
+    let vitesse = 0;
+    let teteAvant: { x: number; y: number; t: number } | null = null;
     let secousses = 0;
     let assisDepuis = 0;
     let anim = 0;
@@ -241,8 +269,19 @@ export function EssaiAngeDemon() {
         lu = t;
         const l = corps.current.lire(v);
         tete = l?.visage ?? null;
+        expression = l?.expression ?? null;
+        // (la vitesse de la tête, en largeurs de visage par seconde, d'une lecture à l'autre)
+        if (tete) {
+          const c0 = { x: tete.x + tete.l / 2, y: tete.y + tete.h / 2, t };
+          vitesse = teteAvant ? Math.hypot(c0.x - teteAvant.x, c0.y - teteAvant.y) / tete.l / Math.max(0.03, (t - teteAvant.t) / 1000) : 0;
+          teteAvant = c0;
+        } else {
+          teteAvant = null;
+          vitesse = 0;
+        }
         masque = l?.masque ?? null;
         nouvelleLecture = true;
+        lectureFaite = true;
       }
       if (!r.selfie) {
         tete = null;
@@ -391,6 +430,41 @@ export function EssaiAngeDemon() {
         zoneAvant = gris;
       }
 
+      // 3 bis. les réactions en direct, seulement assis sur l'épaule et quand il ne parle pas
+      const libreDeReagir = !place.vole && etat.current.quoi === "pose" && rushes.current.rit;
+      if (reaction && t - reaction.depuis > 3000) {
+        reaction = null;
+        finReaction = t;
+      }
+      if (!libreDeReagir) reaction = null;
+      if (libreDeReagir && lectureFaite) {
+        let parle = false;
+        if (oreille.current) {
+          oreille.current.getByteTimeDomainData(son);
+          let e2 = 0;
+          for (let i = 0; i < son.length; i += 1) e2 += (son[i] - 128) ** 2;
+          parle = Math.sqrt(e2 / son.length) > 9;
+        }
+        suite.rit = expression && expression.sourire > 0.55 ? suite.rit + 1 : 0;
+        suite.reagit = expression && expression.grimace > 0.5 && expression.sourire < 0.3 ? suite.reagit + 1 : 0;
+        suite.regarde = parle ? suite.regarde + 1 : 0;
+        // (la tête qui file : plus d'une largeur et demie de visage par seconde)
+        const vite = vitesse > 1.5;
+        if (!reaction && t - finReaction > 1200) {
+          const voulu: Reaction | null = vite ? "accroche" : suite.rit >= 3 ? "rit" : suite.reagit >= 3 ? "reagit" : suite.regarde >= 6 ? "regarde" : null;
+          const v = voulu ? rushes.current[voulu] : null;
+          if (voulu && v) {
+            v.currentTime = 0;
+            void v.play().catch(() => undefined);
+            reaction = { geste: voulu, depuis: t };
+            suite.rit = 0;
+            suite.reagit = 0;
+            suite.regarde = 0;
+          }
+        }
+      }
+      lectureFaite = false;
+
       // 4. le personnage
       const e = etat.current;
       if (e.quoi === "parle" && t > e.fin) {
@@ -398,7 +472,7 @@ export function EssaiAngeDemon() {
         setEtatVu("pose");
         bulle.current = null;
       }
-      const geste: Geste = e.quoi === "parle" ? "bouche" : e.quoi === "chasse" ? "ailes" : place.geste;
+      const geste: Geste = e.quoi === "parle" ? "bouche" : e.quoi === "chasse" ? "ailes" : (reaction?.geste ?? place.geste);
       const rush = rushes.current[geste];
       let alpha = 1;
       let monte = 0;
@@ -434,7 +508,7 @@ export function EssaiAngeDemon() {
         // (il se tourne vers la tête : l'ange chuchote vers la droite, le démon vers la gauche)
         const versDroite = r.cote === "ange";
         const doitRegarderDroite = place.x < W / 2;
-        const retourne = place.geste === "chuchote" && versDroite !== doitRegarderDroite;
+        const retourne = (geste === "chuchote" || geste === "regarde") && versDroite !== doitRegarderDroite;
         // (son ombre sur l'épaule, là où il est assis)
         if (!place.vole && e.quoi !== "chasse") {
           const ox = place.x;
@@ -508,6 +582,9 @@ export function EssaiAngeDemon() {
             <span>{corpsPret ? "🧍 Corps suivi" : erreur ? "⚠️ Sans suivi du corps" : "⏳ Lecture du corps…"}</span>
             <span>{enreg ? `🔴 ${secondes} s / ${DUREE_MAX} s` : etatVu === "parti" ? "Parti !" : ""}</span>
           </div>
+          <p style={{ margin: "2px 0 8px", fontSize: 13, color: "#d8c2cd", textAlign: "center" }}>
+            {qui === "kilian" ? "Assis sur ton épaule, il réagit : 😄 souris · 😬 grimace · 🏃 bouge vite · 🗣️ parle" : "Les réactions en direct sont tournées pour Kilian pour l'instant."}
+          </p>
           <div style={ligne}>
             {enreg ? (
               <button type="button" style={bouton(true)} onClick={arreter}>⏹ Arrêter</button>
