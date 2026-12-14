@@ -462,6 +462,10 @@ export const FIL_EPURE = true;
 export const PHRASES_SCENE = {
   // 🧹 (FR2) la carte épurée
   barreEntrer: "🎭 Entrer",
+  // 📸 (14/12) la photo du décor, faite dès qu'on le choisit
+  photoEnCours: "✨ Ta figurine s’installe dans le décor… (20 à 60 secondes)",
+  photoRatee: "La photo de ce décor n’a pas pu se faire : ta figurine y reste posée.",
+  photoPlein: "Assez de nouvelles photos pour aujourd’hui : les autres décors se font demain.",
   barreRejouer: "🎭 Rejouer",
   barreMot: "Un mot",
   barreVideo: "Répondre en vidéo",

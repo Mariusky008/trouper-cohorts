@@ -1558,11 +1558,36 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPubl
   }
   // (📸 DP2 : un décor gardé 1,5 s → sa photo dans ce décor se prépare en fond, une seule fois ; elle sera là pour ses amis)
   const decorDeLaPhoto = iciUrl ? "" : decorPhotoDe(h.decor).cle;
+  // (📸 14/12, le propriétaire : « photo faite dès le choix du décor ») l'aperçu la suit : il demande où elle en est toutes les
+  // 4 s, deux minutes au plus, et la montre dès qu'elle est faite (gardée : un décor déjà fait s'affiche tout de suite)
+  const [photos, setPhotos] = useState<Record<string, { url?: string; enCours?: boolean; rate?: boolean; plein?: boolean }>>({});
   useEffect(() => {
     if (!decorDeLaPhoto) return;
-    const t = setTimeout(() => void fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "photo-decor", decor: decorDeLaPhoto }) }).catch(() => null), 1500);
-    return () => clearTimeout(t);
+    let fini = false;
+    let n = 0;
+    let k = 0;
+    const demander = async () => {
+      if (fini) return;
+      const j = (await fetch(`${ROUTE}?photo=${encodeURIComponent(decorDeLaPhoto)}`)
+        .then((r) => r.json())
+        .catch(() => ({}))) as { url?: string; enCours?: true; rate?: true; plein?: true };
+      if (fini) return;
+      setPhotos((x) => ({ ...x, [decorDeLaPhoto]: { url: j.url, enCours: Boolean(j.enCours) || (!j.url && !j.rate && !j.plein && n < 3), rate: Boolean(j.rate), plein: Boolean(j.plein) } }));
+      n += 1;
+      if (!j.url && !j.rate && !j.plein && n < 30) k = window.setTimeout(() => void demander(), 4000);
+    };
+    const t = window.setTimeout(() => {
+      void fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "photo-decor", decor: decorDeLaPhoto }) })
+        .catch(() => null)
+        .then(() => window.setTimeout(() => void demander(), 1500));
+    }, 1500);
+    return () => {
+      fini = true;
+      window.clearTimeout(t);
+      window.clearTimeout(k);
+    };
   }, [decorDeLaPhoto]);
+  const photoVue = decorDeLaPhoto ? photos[decorDeLaPhoto] : undefined;
   /** 📸 La photo d'ici : réduite par le téléphone, déposée tout de suite (elle ne part chez ses amis qu'avec « Partager »). */
   async function photoIci(fichier: File | undefined) {
     if (!fichier || photoEnvoi) return;
@@ -1682,7 +1707,7 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPubl
         secours={neutre}
         poses={poses}
         ici={iciUrl || undefined}
-        photoFaite={existante?.photo && decorPhotoDe(existante.decor).cle === decorPhotoDe(h.decor).cle ? existante.photo : undefined}
+        photoFaite={photoVue?.url || (existante?.photo && decorPhotoDe(existante.decor).cle === decorPhotoDe(h.decor).cle ? existante.photo : undefined)}
         voix={voixVue}
         vivant={rushesDeLHumeur(humeur).map((k) => vivants?.[k]).find(Boolean) ?? null}
         graine={graine}
@@ -1787,6 +1812,11 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPubl
   return (
     <article className="scd-carte moi scd-faire scp-studio" data-scene-prend-vie>
       {plateau(false)}
+      {photoVue && !photoVue.url && (photoVue.enCours || photoVue.rate || photoVue.plein) && (
+        <p className={`scp-photo-etat${photoVue.enCours ? " en-cours" : ""}`} role="status" data-photo-etat>
+          {photoVue.enCours ? PHRASES_SCENE.photoEnCours : photoVue.rate ? PHRASES_SCENE.photoRatee : PHRASES_SCENE.photoPlein}
+        </p>
+      )}
       <div className="scp-defile">
         <b>Change d’univers</b>
         <small>{DECORS_PHOTO.length + 1} décors, fais défiler →</small>
@@ -2377,6 +2407,10 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 .scd-menu-liste button{min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:#FFF4E6;font:inherit;font-size:14.5px;font-weight:700;text-align:left;cursor:pointer}
 .scd-menu-liste button:active{background:rgba(255,255,255,.08)}
 .scd-scene-boite{position:relative}
+.scp-photo-etat{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.07);color:#FFF4E6;font-size:13.5px;font-weight:700;text-align:center}
+.scp-photo-etat.en-cours{background:linear-gradient(90deg,rgba(255,46,154,.12),rgba(255,46,154,.32),rgba(255,46,154,.12));background-size:200% 100%;animation:scp-luit 1.6s linear infinite}
+@keyframes scp-luit{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.scp-photo-etat.en-cours{animation:none}}
 .scd-badge-clip{position:absolute;right:10px;bottom:10px;z-index:7;padding:5px 10px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font-size:12px;font-weight:800;pointer-events:none;backdrop-filter:blur(6px)}
 .scd-epure .scd-public{margin:2px 2px 0}
 .scd-barre{display:flex;align-items:center;gap:8px}
