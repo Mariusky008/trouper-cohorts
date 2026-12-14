@@ -38,8 +38,8 @@ Maquette validée le 14 décembre 2026 (« ok ») : https://claude.ai/artifact/9
 | --- | --- | --- |
 | D1 | Le fil épuré (`DECOUVRIR_SIMPLE`, `filSimple`) ; un habitué au plus (`combienDHabitues`), partout | fait (#550) |
 | D2a | 5 réactions par vidéo et par jour, 10 s entre deux, les points ●●○○○ (`LIMITE_REACTIONS`) | fait (#553) |
-| D2b | Le canapé : 5 places sur une rangée, « 🛋️ M'asseoir », rien sur la vidéo une fois assis | en cours |
-| D2c | Réagir depuis la carte du fil fait s'asseoir ; la réaction jaillit de sa place | à faire |
+| D2b | Le canapé : 5 places sur une rangée, « 🛋️ M'asseoir », rien sur la vidéo une fois assis | fait (#554) |
+| D2c | Réagir depuis la carte du fil fait s'asseoir ; la réaction jaillit de sa place | en cours |
 | D3 | Les duels visibles : bandeau, « pense le contraire · Défier », carte du duel du moment, regarder dès le jour 1 | à faire |
 | D4 | La scène partagée (figurine posée dans l'image) et « 🎭 Dans mon fil » | à faire |
 
@@ -70,3 +70,14 @@ Maquette validée le 14 décembre 2026 (« ok ») : https://claude.ai/artifact/9
 - Assis (la salle ouverte), rien ne passe plus sur la vidéo : ni les émojis des autres (`fv-pops`), ni leurs mots
   (`fv-dits`). Ils vont au-dessus de leur place, comme avant ; la vidéo reste propre. Carte repliée, rien ne change.
 - Essais : `fil-salle.mjs` et `fil-fiche.mjs` vérifient la bulle au-dessus de la place et rien sur la vidéo.
+
+## 8. Le lot D2c
+
+- Une réaction touchée sur la carte repliée (la rangée des réactions, ou « Réagir » sur une vidéo de figurine) fait s'asseoir : le canapé s'ouvre, puis, le
+  temps qu'il se déplie (`ASSEOIR_PUIS_REAGIR_MS`, 450 ms), ma figurine jaillit de sa place, en grand, par-dessus le
+  canapé (le grand moment de la salle, lot FV6). Plus rien sur la vidéo. Seulement avec une figurine : sans elle, l'émoji
+  passe comme avant.
+- Pendant mon moment, les autres places s'assombrissent (`fv-gradin.projecteur`).
+- Si la salle refuse de me faire entrer, le canapé se replie et la réaction se joue comme avant, sur la vidéo.
+- La pastille « Envoyer ta réaction » reste où elle est ; « 🎭 Dans mon fil » vient avec D4.
+- Essai : `fil-videos.mjs` (le canapé s'ouvre, le moment est dans la salle, rien sur la vidéo, « Replier » ramène au fil).

@@ -183,6 +183,11 @@ await propre("le fil");
 // ═══ LÉA RÉAGIT ═══
 await premiere.locator('[data-reagir="coeur"]').click();
 ok(await attendre(async () => (await premiere.locator('[data-moment-toi="coeur"]').count()) === 1, 3000), "❤️ : sa figurine prend la scène (le grand moment)");
+// (🛋️ lot D2c de « Découvrir simplifié » : réagir depuis la carte, c'est s'asseoir — le canapé s'ouvre, elle jaillit de sa
+// place, rien sur la vidéo, les autres places s'assombrissent)
+ok((await premiere.locator("[data-gradin]").count()) === 1 && (await premiere.locator('[data-moment-toi="coeur"][data-moment-salle]').count()) === 1, "… le canapé s'est ouvert : elle jaillit de sa place");
+ok((await premiere.locator(".fv-moment:not([data-moment-salle])").count()) === 0, "… rien sur la vidéo");
+ok(await premiere.locator(".fv-gradin.projecteur").count() === 1, "… les autres places s'assombrissent");
 await p.screenshot({ path: `${D}/fil-videos-2-grand-moment.png` });
 ok(await attendre(async () => /Ta figurine a réagi : ceux qui la regarderont après toi le verront/.test(await premiere.locator("[data-note]").innerText()), 5000), "« Ta figurine a réagi : ceux qui la regarderont après toi le verront. »");
 ok(/^Toi/.test(await premiere.locator("[data-rangee-texte]").innerText()), `la rangée commence par elle : « ${await premiere.locator("[data-rangee-texte]").innerText()} »`);
@@ -204,6 +209,8 @@ await feuille.locator("[data-fermer-envoi]").click();
 ok(await attendre(async () => (await feuille.count()) === 0), "… ✕ la referme");
 const vuParHugo = await appel(HUGO, `${ROUTE}?video=${VID}`);
 ok((vuParHugo.details?.avant ?? []).some((a) => a.prenom === "Léa" && a.reactions.some((r) => r.cle === "coeur")), "… et Hugo la verra réagir, à sa seconde");
+await premiere.locator("[data-entrer]").click();
+ok(await attendre(async () => (await premiere.locator("[data-gradin]").count()) === 0), "« Replier » : retour au fil");
 
 // ═══ « DIS UN MOT » ═══
 await premiere.locator("[data-dire]").fill("Je l’avais dit");
