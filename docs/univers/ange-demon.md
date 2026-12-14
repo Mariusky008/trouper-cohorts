@@ -59,12 +59,24 @@ Et partout où part une réaction : WhatsApp et le fil Figurines, la bulle dans 
 
 La maquette a coûté ≈ 0,90 $ (10 images `gemini-3-pro-image`, avec l'accord du propriétaire).
 
-## 4. Les 12 gestes de chaque côté (proposés, à trancher)
+## 4. Les 12 gestes de chaque côté (validés le 14 décembre 2026, 11 h 47)
 
-- **Ange** : sourit, applaudit, désapprouve du doigt, soupire, prie pour toi, rit, bouche grande ouverte, s'assoit, et
-  4 à choisir.
-- **Démon** : ricane, se frotte les mains, accuse, bâille, hausse les épaules, éclate de rire, bouche grande ouverte,
-  s'assoit, et 4 à choisir.
+| Ange | Démon |
+| --- | --- |
+| sourit | ricane |
+| applaudit | se frotte les mains |
+| désapprouve du doigt | accuse |
+| soupire | bâille |
+| prie pour toi | hausse les épaules |
+| rit | éclate de rire |
+| bouche grande ouverte (figée, pour les bulles BD) | bouche grande ouverte (figée, pour les bulles BD) |
+| s'assoit | s'assoit |
+| parle à l'autre : tourné vers le démon (assis) | parle à l'autre : tourné vers l'ange (assis) |
+| te chuchote à l'oreille, une main devant la bouche (assis) | te chuchote à l'oreille, sourire en coin (assis) |
+| se cache les yeux : « je ne veux pas voir ça » | applaudit lentement, avec ironie |
+| s'envole : les ailes battent, les pieds décollent un peu | danse de victoire, quand il a eu raison |
+
+Les quatre derniers pensent d'abord à l'épaule : les deux se font face et parlent à l'oreille de la personne.
 
 ## 5. Les lots
 
@@ -86,5 +98,4 @@ Rien ne se dépense sans accord : chaque génération est annoncée (nombre, co�
 
 ## 6. À trancher avec le propriétaire
 
-- Les 4 derniers gestes de chaque côté.
 - Tourner les 24 rushes à l'inscription, ou à la première fois qu'on envoie son ange ou son démon.
