@@ -12,6 +12,10 @@ La 3D (étude du 13 décembre) reste pour plus tard.
 
 ## Les décisions
 
+- **(13 décembre 2026 au soir) À la main par défaut, l'IA en option** : on touche 🚶 Je marche, 🛋️ Siège ou ☕ Table
+  (immédiat, gratuit), et on pose sa figurine au doigt. « 👀 Regarde pour moi » appelle l'analyse seulement si on le
+  touche. Maquette : https://claude.ai/artifact/6An6ZQ2YoqwA9T6nShpHiN.
+
 - **Le visage doit être parfait** : on ne génère jamais la figurine elle-même, on n'utilise que ses rushes.
 - **Six rushes du lieu offerts à tous**, avec les douze de la mini-série (≈ 0,46 $ de plus par figurine, plus trois
   images de base). Ils sont dans `src/lib/direct/rushes-du-lieu.ts`.
@@ -33,8 +37,8 @@ La 3D (étude du 13 décembre) reste pour plus tard.
 | Lot | Contenu | État |
 | --- | --- | --- |
 | L1 | La fabrique tourne les six rushes du lieu avec les douze (bases cube, vue d'en haut, au loin) | fusionné (#542) |
-| L2 | L'analyse de la scène (le lieu, la surface, où poser la figurine, trois répliques) | codé |
-| L3 | « Ma vidéo » : filmer, la figurine posée, la rangée d'actions, la bulle, sa voix, 60 s | à faire |
+| L2 | L'analyse de la scène (le lieu, la surface, où poser la figurine, trois répliques) | fusionné (#543) |
+| L3 | « Ma vidéo » : le lieu choisi à la main, la rangée en trois groupes, les rushes du lieu joués, « 👀 Regarde pour moi » | codé |
 | L4 | La profondeur : ce qui passe devant ses pieds | à faire |
 
 ## L1 : la fabrique (`rushes-serveur.ts`, `/admin/humain/rushes`)
@@ -56,3 +60,19 @@ La 3D (étude du 13 décembre) reste pour plus tard.
 - **20 analyses par personne et par jour** (`ANALYSES_PAR_JOUR`) : au-delà, on pose sa figurine soi-même. C'est la seule
   dépense de ce lot, et seulement quand quelqu'un s'en sert (lot L3).
 - Alertes : visages reconnaissables, enfant filmé, alcool, lieu sensible : une phrase de conseil, rien n'est bloqué.
+
+## L3 : dans la caméra de « ＋ Créer » (`essai-video/studio.tsx`)
+
+- La caméra reste celle d'aujourd'hui : on filme en direct, sa figurine posée au doigt (un doigt la déplace, deux la
+  pincent), sa vraie voix, 60 s au plus. Un plan touché pendant qu'on filme démarre à cette seconde-là.
+- Au-dessus de la rangée : 🚶 Je marche · 🛋️ Siège · ☕ Table · 👀 Regarde pour moi. Le lieu touché met le premier rush
+  du lieu qui va avec ; les autres rushes du lieu sont grisés (`rushesPossibles`).
+- La rangée a trois groupes (`GROUPES_PLANS`) : *Le lieu*, *Tes réactions* (les douze), *Tes packs* (les packs pas
+  achetés portent un 🔒 et mènent à la boutique ; « Sans filtre » n'y est pas). `/api/direct/mes-rushes` rend aussi les
+  six rushes du lieu et `packs` (ses packs achetés).
+- Les rushes du lieu se jouent comme dans l'essai : à l'envers en calant la vidéo image après image (le téléphone ne lit
+  pas à rebours) ; à taille constante en mesurant, à chaque image, la boîte de ce qui reste après le détourage ; « s'assoit »
+  joué une fois, puis « parle sur le siège » en boucle. Quand sa voix parle : assise, elle parle sur le siège ; sur une
+  table, elle parle vue d'en haut ; en marchant, elle continue de marcher.
+- Le montage « Avec mes rushes » ne montre pas les rushes du lieu.
+- Pas fait : le pas réglé sur la vitesse du sol (l'essai l'avait fait à la main), à mesurer sur iPhone d'abord.

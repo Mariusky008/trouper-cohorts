@@ -24,6 +24,7 @@ function charger(fichier) {
   return boite.exports;
 }
 const L = charger("src/lib/direct/rushes-du-lieu.ts");
+const P = charger("src/lib/direct/plans-vivants.ts");
 
 let echecs = 0;
 const ok = (c, m) => {
@@ -50,6 +51,14 @@ ok(L.BASE_LOIN.hauteur > 0 && L.BASE_LOIN.hauteur < 0.5 && L.BASE_LOIN.pieds < 1
 const mots = R.map((r) => r.nom).join(" | ");
 ok(!/exemple/i.test(mots), "jamais le mot « exemple »");
 ok(!/\b(assise|assis|debout|seule|seul|elle|lui|prête|prêt)\b/i.test(mots), "les mots du bouton sans accord en genre");
+
+ok(L.rushDuLieu("lieu-assoit")?.lecture.puis === "lieu-assis", "« s’assoit » puis reste assise");
+ok(L.PARLE_DU_LIEU.sol === null && L.PARLE_DU_LIEU.assise === "lieu-assis" && L.PARLE_DU_LIEU.table === "lieu-haut-parle", "quand sa voix parle : assise ou vue d’en haut ; en marchant, elle marche");
+// (lot L3) la rangée de ＋ Créer
+ok(L.CLES_RUSHES_DU_LIEU.every((c) => P.groupeDuPlan(c) === "lieu"), "les six dans le groupe « Le lieu »");
+ok(P.groupeDuPlan("rit") === "reactions" && P.groupeDuPlan(P.PLANS_DES_PACKS[0].cle) === "packs", "les douze : Tes réactions ; les packs : Tes packs");
+ok(P.GROUPES_PLANS.map((g) => g.nom).join(" / ") === "Le lieu / Tes réactions / Tes packs", "trois groupes, dans l’ordre");
+ok(new Set(P.PLANS_VIVANTS.map((p) => p.cle)).size === P.PLANS_VIVANTS.length, "aucune clé de plan en double");
 
 console.log(echecs ? `\n${echecs} échec(s).` : "\nLes rushes du lieu : tout est bon.");
 process.exit(echecs ? 1 : 0);

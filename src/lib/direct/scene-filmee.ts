@@ -130,8 +130,25 @@ export function lireScene(brut: unknown): SceneFilmee | null {
   return { elleVoit, camera, surface, zone, lumiere, repliques, rush: rushDeDepart(camera, surface), alertes };
 }
 
+/**
+ * 📍 (lot L3, décidé le 13 décembre 2026 au soir : « à la main par défaut, l'IA en option ») Le lieu se choisit d'un
+ * toucher, sans rien dépenser ; « 👀 Regarde pour moi » le choisit par l'analyse.
+ */
+export const LIEUX_CHOISIS = [
+  { cle: "marche", e: "🚶", nom: "Je marche", camera: "avance", surface: "sol" },
+  { cle: "siege", e: "🛋️", nom: "Siège", camera: "fixe", surface: "assise" },
+  { cle: "table", e: "☕", nom: "Table", camera: "fixe", surface: "table" },
+] as const satisfies readonly { cle: string; e: string; nom: string; camera: CameraFilmee; surface: SurfaceFilmee }[];
+export type LieuChoisi = (typeof LIEUX_CHOISIS)[number]["cle"];
+export const lieuChoisi = (cle: LieuChoisi) => LIEUX_CHOISIS.find((l) => l.cle === cle)!;
+/** Le lieu qu'a vu l'analyse (`null` : rien de spécial, elle reste debout). */
+export const lieuDeLaScene = (x: Pick<SceneFilmee, "camera" | "surface">): LieuChoisi | null => LIEUX_CHOISIS.find((l) => l.camera === x.camera && l.surface === x.surface)?.cle ?? null;
+
 /** Ce qui s'affiche à l'écran. Pas de chiffre inventé, pas d'accord en genre. */
 export const PHRASES_SCENE = {
+  regarde: "👀 Regarde pour moi",
+  lieu: "Où elle se pose",
+  grise: "Choisis d’abord le lieu, ou il ne va pas avec",
   elleVoit: (x: string) => `👀 Elle voit : ${x}`,
   enCours: "👀 Ta figurine regarde où tu es…",
   rate: "Ta figurine n’a pas bien vu : pose-la toi-même.",

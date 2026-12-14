@@ -35,6 +35,8 @@ export type RushDuLieu = {
     envers?: true;
     /** gardé à la même taille, image après image (elle avance ou recule dans le rush) */
     normaliser?: true;
+    /** joué une fois, puis ce rush-là en boucle (elle s'assoit, puis reste assise) */
+    puis?: string;
   };
 };
 
@@ -70,7 +72,7 @@ export const RUSHES_DU_LIEU: readonly RushDuLieu[] = [
     surface: "assise",
     camera: "fixe",
     consigne: `${FIXE} The figurine stands up from the green cube in one smooth natural motion and then stands still, relaxed, looking at the camera.`,
-    lecture: { envers: true },
+    lecture: { envers: true, puis: "lieu-assis" },
   },
   {
     cle: "lieu-assis",
@@ -106,6 +108,8 @@ export const RUSHES_DU_LIEU: readonly RushDuLieu[] = [
 
 export const CLES_RUSHES_DU_LIEU = RUSHES_DU_LIEU.map((r) => r.cle);
 export const rushDuLieu = (cle: string) => RUSHES_DU_LIEU.find((r) => r.cle === cle);
+/** Quand sa voix parle : le rush du lieu qui parle, selon la surface (en marchant, elle continue de marcher : `null`). */
+export const PARLE_DU_LIEU: Record<SurfaceDuLieu, string | null> = { sol: null, assise: "lieu-assis", table: "lieu-haut-parle" };
 
 /**
  * 🖼️ Les consignes des deux nouvelles images de départ, faites une fois à partir de sa figurine debout sur le vert (la

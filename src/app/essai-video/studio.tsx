@@ -30,8 +30,31 @@ import { PHRASES_SCENE, SCENE } from "@/lib/direct/scene-du-jour";
 import { RAYONS_GAGS, gagDe, gagsDuRayon, gesteEnTete, toucherGag, type GagJoue, type RayonGag } from "@/lib/direct/gags";
 import { nettoyerDetourage } from "./nettoyer-detourage";
 import { detourer } from "@/lib/direct/detourage-vert";
-import { FIG_DANS_LE_RUSH, PLANS_QUI_PARLENT, PLANS_VIVANTS, type RushVivant } from "@/lib/direct/plans-vivants";
+import { FIG_DANS_LE_RUSH, GROUPES_PLANS, PLANS_QUI_PARLENT, PLANS_VIVANTS, groupeDuPlan, type RushVivant } from "@/lib/direct/plans-vivants";
+import { PARLE_DU_LIEU, rushDuLieu } from "@/lib/direct/rushes-du-lieu";
+import { LIEUX_CHOISIS, PHRASES_SCENE as PHRASES_LIEU, lieuChoisi, lieuDeLaScene, rushesPossibles, type LieuChoisi, type SceneFilmee } from "@/lib/direct/scene-filmee";
+import { PACKS } from "@/lib/direct/boutique";
 import { auraDesGags, avantTout, corpsDesGags, jouerSon, penseeSurLaFigurine, surLaFigurine, surTout, type Repere } from "./gags-toile";
+
+/** 📍 La boîte de ce qui reste après le détourage (alpha > 40), en pixels ; `null` : rien de visible. */
+function boiteVisible(d: Uint8ClampedArray, w: number, h: number): { haut: number; bas: number; g: number; d: number } | null {
+  let haut = -1;
+  let bas = -1;
+  let g = w;
+  let dr = -1;
+  for (let y = 0; y < h; y += 2) {
+    const o = y * w * 4;
+    for (let x = 0; x < w; x += 2) {
+      if (d[o + x * 4 + 3] > 40) {
+        if (haut < 0) haut = y;
+        bas = y;
+        if (x < g) g = x;
+        if (x > dr) dr = x;
+      }
+    }
+  }
+  return haut < 0 || bas - haut < 4 ? null : { haut, bas, g, d: dr };
+}
 
 /** 🎭 (lot F1 du fil des figurines) le studio qui publie : le jour (pour la question du jour de chaque sujet). */
 export type Publication = {
@@ -327,6 +350,11 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
   const [bulleVivante, setBulleVivante] = useState("");
   const bulleVivanteRef = useRef("");
   const lecteursVivants = useRef(new Map<string, HTMLVideoElement>());
+  // 📍 (« Ma vidéo » qui comprend la scène, lot L3) le lieu touché (ou vu par « 👀 Regarde pour moi »), ses packs achetés,
+  // ce que l'analyse a vu
+  const [lieuTouche, setLieuTouche] = useState<LieuChoisi | null>(null);
+  const [packsAchetes, setPacksAchetes] = useState<string[]>([]);
+  const [regard, setRegard] = useState<{ quoi: "" } | { quoi: "en-cours" } | { quoi: "erreur"; texte: string } | { quoi: "vu"; scene: SceneFilmee }>({ quoi: "" });
   useEffect(() => {
     planVivantRef.current = planVivant;
   }, [planVivant]);
@@ -338,10 +366,11 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     let fini = false;
     void fetch("/api/direct/mes-rushes")
       .then((r) => r.json())
-      .then((j: { rushes?: (RushVivant & { vert?: boolean })[] }) => {
+      .then((j: { rushes?: (RushVivant & { vert?: boolean })[]; packs?: string[] }) => {
         if (fini) return;
         const l = (j.rushes ?? []).filter((r) => r.vert && PLANS_VIVANTS.some((p) => p.cle === r.cle));
         setVivants(l);
+        setPacksAchetes(Array.isArray(j.packs) ? j.packs : []);
         // (elle arrive vivante d'emblée : en marchant, sinon le premier plan tourné)
         if (l.length) setPlanVivant((l.find((r) => r.cle === "marche") ?? l[0]).cle);
       })
@@ -358,6 +387,47 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     };
   }, [publication, fig.genre]);
   const vivantsRef = useRef<RushVivant[]>([]);
+  /** 📍 (lot L3) le lieu touché : le premier rush du lieu qui va avec, s'il est tourné (`null` : on reprend « Arrive »). */
+  const choisirLieu = (l: LieuChoisi | null) => {
+    setLieuTouche(l);
+    if (!l) {
+      if (planVivant && groupeDuPlan(planVivant) === "lieu") setPlanVivant(vivants.find((r) => r.cle === "marche")?.cle ?? vivants[0]?.cle ?? null);
+      return;
+    }
+    const { camera: c, surface } = lieuChoisi(l);
+    const depart = rushesPossibles(c, surface).find((r) => vivants.some((x) => x.cle === r.cle));
+    if (depart) setPlanVivant(depart.cle);
+  };
+  /**
+   * 👀 (lot L3) « Regarde pour moi » : trois images de la caméra, à une demi-seconde d'écart, partent à l'analyse
+   * (`/api/direct/scene-filmee`, une dépense : seulement quand on le touche). Elle choisit le lieu, propose trois répliques.
+   */
+  const regarderPourMoi = async () => {
+    const v = camera.current;
+    if (!v || !v.videoWidth) return setRegard({ quoi: "erreur", texte: PHRASES_LIEU.rate });
+    setRegard({ quoi: "en-cours" });
+    const c = document.createElement("canvas");
+    const h = Math.min(720, v.videoHeight);
+    Object.assign(c, { width: Math.round((h * v.videoWidth) / v.videoHeight), height: h });
+    const images: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      if (i) await new Promise((r) => window.setTimeout(r, 500));
+      c.getContext("2d")?.drawImage(v, 0, 0, c.width, c.height);
+      images.push(c.toDataURL("image/jpeg", 0.7));
+    }
+    try {
+      const r = await fetch("/api/direct/scene-filmee", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ images }) });
+      const j = (await r.json().catch(() => ({}))) as { scene?: SceneFilmee; error?: string };
+      if (!j.scene) return setRegard({ quoi: "erreur", texte: j.error || PHRASES_LIEU.rate });
+      setRegard({ quoi: "vu", scene: j.scene });
+      const l = lieuDeLaScene(j.scene);
+      if (l) choisirLieu(l);
+      if (j.scene.rush && vivants.some((x) => x.cle === j.scene!.rush)) setPlanVivant(j.scene.rush);
+      if (j.scene.repliques[0]) setBulleVivante(j.scene.repliques[0]);
+    } catch {
+      setRegard({ quoi: "erreur", texte: PHRASES_LIEU.rate });
+    }
+  };
   useEffect(() => {
     vivantsRef.current = vivants;
   }, [vivants]);
@@ -612,23 +682,55 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       }
       return v;
     };
+    // 📍 (lot L3) un rush du lieu : quand il a commencé, et sa taille lissée (pour le garder à la même taille)
+    let debutPlan = 0;
+    let lisse: { k: number; cx: number; bas: number } | null = null;
     /** (le plan, détouré, ses pieds en (ax, ay), haut de `hf` pixels ; rend le haut de sa tête, pour la bulle) */
     const dessinerVivant = (cle: string, ax: number, ay: number, hf: number, miroir: boolean): number | null => {
       const r = vivantsRef.current.find((x) => x.cle === cle);
       const v = lecteurVivant(cle);
       if (!r || !v) return null;
+      const lecture = rushDuLieu(cle)?.lecture ?? {};
+      const debut = r.debut ?? 0;
+      const fin = r.fin ?? (Number.isFinite(v.duration) ? v.duration : 0);
       if (cle !== planMontre) {
-        // (un nouveau plan : il repart du début)
+        // (un nouveau plan : il repart du début — de la fin, s'il se joue à l'envers)
         for (const [k, autre] of lecteursVivants.current) if (k !== cle) autre.pause();
-        v.currentTime = r.debut ?? 0;
-        void v.play().catch(() => undefined);
+        v.loop = !lecture.puis;
+        if (lecture.envers) {
+          v.pause();
+          if (fin) v.currentTime = fin;
+        } else {
+          v.currentTime = debut;
+          void v.play().catch(() => undefined);
+        }
         planMontre = cle;
+        debutPlan = performance.now();
+        lisse = null;
       }
-      if (v.paused) void v.play().catch(() => undefined);
-      if (r.fin !== undefined && v.currentTime >= r.fin) v.currentTime = r.debut ?? 0;
+      if (lecture.envers) {
+        // (📍 à l'envers : le téléphone ne sait pas lire une vidéo à rebours ; on la cale, image après image)
+        if (fin > debut) {
+          const ecoule = (performance.now() - debutPlan) / 1000;
+          let t = fin - ecoule;
+          if (t <= debut) {
+            if (lecture.puis && vivantsRef.current.some((x) => x.cle === lecture.puis)) return passerA(lecture.puis, ax, ay, hf, miroir);
+            debutPlan = performance.now();
+            t = fin;
+          }
+          if (Math.abs(v.currentTime - t) > 1 / 40 && !v.seeking) v.currentTime = t;
+        }
+      } else {
+        if (v.paused && !v.ended) void v.play().catch(() => undefined);
+        const auBout = (r.fin !== undefined && v.currentTime >= r.fin) || v.ended;
+        if (auBout && lecture.puis && vivantsRef.current.some((x) => x.cle === lecture.puis)) return passerA(lecture.puis, ax, ay, hf, miroir);
+        if (auBout) {
+          v.currentTime = debut;
+          void v.play().catch(() => undefined);
+        }
+      }
       if (!v.videoWidth || !v.videoHeight) return null;
-      const Hr = hf / FIG_DANS_LE_RUSH.haut;
-      const Wr = (Hr * v.videoWidth) / v.videoHeight;
+      let Hr = hf / FIG_DANS_LE_RUSH.haut;
       const tw = Math.min(v.videoWidth, 300);
       const th = Math.round((tw * v.videoHeight) / v.videoWidth);
       if (toileVerte.width !== tw || toileVerte.height !== th) Object.assign(toileVerte, { width: tw, height: th });
@@ -639,7 +741,27 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       const im = tc.getImageData(0, 0, tw, th);
       detourer(im.data);
       tc.putImageData(im, 0, 0);
-      const haut = ay - Hr * FIG_DANS_LE_RUSH.pieds;
+      // (où sont ses pieds et son milieu, dans l'image du rush : par défaut, comme les douze)
+      let piedsRel: number = FIG_DANS_LE_RUSH.pieds;
+      let teteRel: number = FIG_DANS_LE_RUSH.pieds - FIG_DANS_LE_RUSH.haut;
+      let cxRel = 0.5;
+      if (lecture.normaliser) {
+        // (📍 elle avance ou recule dans le rush : on la garde à la même taille, pieds au même endroit)
+        const b = boiteVisible(im.data, tw, th);
+        if (b) {
+          const k = (FIG_DANS_LE_RUSH.haut * th) / Math.max(8, b.bas - b.haut);
+          const cx = (b.g + b.d) / 2 / tw;
+          lisse = lisse ? { k: lisse.k * 0.7 + k * 0.3, cx: lisse.cx * 0.7 + cx * 0.3, bas: lisse.bas * 0.7 + (b.bas / th) * 0.3 } : { k, cx, bas: b.bas / th };
+        }
+        if (lisse) {
+          Hr *= lisse.k;
+          piedsRel = lisse.bas;
+          teteRel = lisse.bas - FIG_DANS_LE_RUSH.haut / lisse.k;
+          cxRel = lisse.cx;
+        }
+      }
+      const Wr = (Hr * v.videoWidth) / v.videoHeight;
+      const haut = ay - Hr * piedsRel;
       ctx.save();
       ctx.translate(ax, 0);
       if (miroir) ctx.scale(-1, 1);
@@ -648,9 +770,15 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       ctx.beginPath();
       ctx.ellipse(0, ay - hf * 0.01, hf * 0.16, hf * 0.025, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.drawImage(toileVerte, -Wr / 2, haut, Wr, Hr);
+      ctx.drawImage(toileVerte, -Wr * cxRel, haut, Wr, Hr);
       ctx.restore();
-      return haut + Hr * (FIG_DANS_LE_RUSH.pieds - FIG_DANS_LE_RUSH.haut);
+      return haut + Hr * teteRel;
+    };
+    /** (📍 un rush joué une fois laisse la place au suivant : elle s'assoit, puis reste assise) */
+    const passerA = (cle: string, ax: number, ay: number, hf: number, miroir: boolean): number | null => {
+      planVivantRef.current = cle;
+      setPlanVivant(cle);
+      return dessinerVivant(cle, ax, ay, hf, miroir);
     };
     let pointsVus: [number, number][] | null = null;
     const place = { x: W / 2, y: H * 0.35, d: 0, fh: 0 };
@@ -893,8 +1021,22 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             // (🟩 sa figurine vivante : le plan touché ; pendant qu'il parle, un plan « qui parle », puis le plan choisi)
             if (voix > 0.045) derniereVoix = maintenant;
             const parle = maintenant - derniereVoix < 600 && modeRef.current !== "pancarte";
-            const parleur = (PLANS_QUI_PARLENT as readonly string[]).includes(choisi) ? choisi : PLANS_QUI_PARLENT.find((k) => vivantsRef.current.some((x) => x.cle === k));
+            // (📍 un rush du lieu : elle parle sur place — assise, vue d'en haut — ou continue de marcher)
+            const duLieu = rushDuLieu(choisi);
+            const parleLieu = duLieu ? PARLE_DU_LIEU[duLieu.surface] : null;
+            const parleur = duLieu
+              ? parleLieu && vivantsRef.current.some((x) => x.cle === parleLieu)
+                ? parleLieu
+                : null
+              : (PLANS_QUI_PARLENT as readonly string[]).includes(choisi)
+                ? choisi
+                : PLANS_QUI_PARLENT.find((k) => vivantsRef.current.some((x) => x.cle === k));
             const cle = parle && parleur ? parleur : choisi;
+            // (assise, elle le reste : après avoir parlé, elle ne se rassoit pas)
+            if (cle !== choisi && duLieu?.lecture.puis === cle) {
+              planVivantRef.current = cle;
+              setPlanVivant(cle);
+            }
             const r = reglage.current;
             const hf = H * 0.78 * r.s;
             const tete = dessinerVivant(cle, W / 2 + r.x, H * 0.97 + r.y, hf, miroirVivant.current);
@@ -1522,13 +1664,60 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
                 </>
               )}
             </div>
-            <div className="ev-vivants-plans" role="group" aria-label="Les plans de ta figurine vivante">
-              {PLANS_VIVANTS.filter((p) => vivants.some((r) => r.cle === p.cle)).map((p) => (
-                <button key={p.cle} type="button" aria-pressed={planVivant === p.cle} onClick={() => setPlanVivant(p.cle)} data-plan-vivant={p.cle}>
-                  <i aria-hidden="true">{p.e}</i>
-                  {p.nom}
+            {/* 📍 (lot L3) où elle se pose : d'un toucher (gratuit), ou « 👀 Regarde pour moi » (l'analyse, sur demande) */}
+            {vivants.some((r) => groupeDuPlan(r.cle) === "lieu") && (
+              <div className="ev-lieux" role="group" aria-label={PHRASES_LIEU.lieu} data-lieux>
+                {LIEUX_CHOISIS.map((l) => (
+                  <button key={l.cle} type="button" aria-pressed={lieuTouche === l.cle} onClick={() => choisirLieu(lieuTouche === l.cle ? null : l.cle)} data-lieu={l.cle}>
+                    {l.e} {l.nom}
+                  </button>
+                ))}
+                <button type="button" className="ev-regarde" disabled={regard.quoi === "en-cours" || Boolean(enreg)} onClick={() => void regarderPourMoi()} data-regarde>
+                  {regard.quoi === "en-cours" ? PHRASES_LIEU.enCours : PHRASES_LIEU.regarde}
                 </button>
-              ))}
+              </div>
+            )}
+            {regard.quoi === "vu" && (
+              <div className="ev-vu" data-elle-voit>
+                <b>{PHRASES_LIEU.elleVoit(regard.scene.elleVoit)}</b>
+                {regard.scene.repliques.map((x) => (
+                  <button key={x} type="button" onClick={() => setBulleVivante(x)}>
+                    « {x} »
+                  </button>
+                ))}
+                {regard.scene.alertes.map((a) => (
+                  <small key={a}>{PHRASES_LIEU.alerte[a]}</small>
+                ))}
+              </div>
+            )}
+            {regard.quoi === "erreur" && <p className="ev-vu">{regard.texte}</p>}
+            <div className="ev-vivants-plans" role="group" aria-label="Les plans de ta figurine vivante">
+              {GROUPES_PLANS.map((g) => {
+                const plans = PLANS_VIVANTS.filter((p) => groupeDuPlan(p.cle) === g.cle && vivants.some((r) => r.cle === p.cle));
+                const fermes = g.cle === "packs" ? PACKS.filter((p) => !p.adultes && !packsAchetes.includes(p.cle)) : [];
+                if (!plans.length && !fermes.length) return null;
+                const possibles = lieuTouche ? rushesPossibles(lieuChoisi(lieuTouche).camera, lieuChoisi(lieuTouche).surface).map((r) => r.cle) : [];
+                return [
+                  <span key={`g-${g.cle}`} className="ev-groupe" data-groupe={g.cle}>
+                    {g.nom}
+                  </span>,
+                  ...plans.map((p) => {
+                    const grise = g.cle === "lieu" && !possibles.includes(p.cle);
+                    return (
+                      <button key={p.cle} type="button" aria-pressed={planVivant === p.cle} disabled={grise} title={grise ? PHRASES_LIEU.grise : undefined} onClick={() => setPlanVivant(p.cle)} data-plan-vivant={p.cle}>
+                        <i aria-hidden="true">{p.e}</i>
+                        {p.nom}
+                      </button>
+                    );
+                  }),
+                  ...fermes.map((p) => (
+                    <a key={`f-${p.cle}`} className="ev-ferme" href="/collection/boutique" data-pack-ferme={p.cle}>
+                      <i aria-hidden="true">🔒</i>
+                      {p.nom}
+                    </a>
+                  )),
+                ];
+              })}
               <button type="button" aria-pressed={planVivant === null} onClick={() => setPlanVivant(null)} data-plan-vivant="classique">
                 <i aria-hidden="true">🧍</i>
                 Figurine
@@ -1970,6 +2159,18 @@ const STYLES = `
 .ev-vivants-plans button{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:58px;padding:6px 6px;border:0;border-radius:14px;background:rgba(0,0,0,.55);color:#fff4e6;font:800 11px system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ev-vivants-plans button i{font-style:normal;font-size:22px;line-height:1.1}
 .ev-vivants-plans button[aria-pressed="true"]{background:#FF2E9A;color:#fff}
+.ev-vivants-plans button:disabled{opacity:.35;cursor:default}
+.ev-vivants-plans .ev-groupe{flex:none;align-self:center;padding:0 2px 0 6px;color:#FF2E9A;font:800 11px system-ui,sans-serif;white-space:nowrap}
+.ev-vivants-plans .ev-ferme{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:58px;padding:6px;border:1.5px dashed rgba(255,255,255,.35);border-radius:14px;background:rgba(0,0,0,.4);color:#fff4e6;font:800 11px system-ui,sans-serif;text-decoration:none}
+.ev-vivants-plans .ev-ferme i{font-style:normal;font-size:22px;line-height:1.1}
+.ev-lieux{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.ev-lieux button{flex:none;min-height:38px;padding:0 12px;border:0;border-radius:19px;background:rgba(0,0,0,.55);color:#fff4e6;font:800 13px system-ui,sans-serif;cursor:pointer}
+.ev-lieux button[aria-pressed="true"]{background:#FF2E9A;color:#fff}
+.ev-lieux .ev-regarde{border:2px solid #FF2E9A}
+.ev-lieux .ev-regarde:disabled{opacity:.6}
+.ev-vu{display:flex;flex-direction:column;gap:4px;margin:0;padding:8px 10px;border-radius:14px;background:rgba(0,0,0,.6);color:#fff4e6;font:600 13px system-ui,sans-serif}
+.ev-vu button{text-align:left;border:0;border-radius:10px;padding:6px 8px;background:rgba(255,255,255,.1);color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer}
+.ev-vu small{color:#ffd0e6}
 .ev-expressions{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:3}
 .ev-expressions button{width:48px;height:48px;border:0;border-radius:50%;background:rgba(0,0,0,.5);font-size:24px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .ev-expressions button:active{transform:scale(.88)}

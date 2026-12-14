@@ -77,5 +77,12 @@ const phrases = JSON.stringify(S.PHRASES_SCENE);
 ok(!/exemple/i.test(phrases) && !/\d/.test(phrases.replace(/18/g, "")), "phrases : jamais « exemple », aucun chiffre inventé");
 ok(S.ANALYSES_PAR_JOUR > 0 && S.IMAGES_PAR_ANALYSE === 3, "une limite par jour, trois images");
 
+// 📍 (lot L3) le lieu choisi à la main
+ok(S.LIEUX_CHOISIS.map((l) => l.cle).join() === "marche,siege,table", "trois lieux : Je marche, Siège, Table");
+ok(S.LIEUX_CHOISIS.every((l) => S.rushesPossibles(l.camera, l.surface).length > 0), "chaque lieu ouvre au moins un rush du lieu");
+ok(S.lieuDeLaScene({ camera: "avance", surface: "sol" }) === "marche" && S.lieuDeLaScene({ camera: "fixe", surface: "table" }) === "table", "l'analyse retrouve le lieu");
+ok(S.lieuDeLaScene({ camera: "fixe", surface: "aucune" }) === null, "rien de spécial : aucun lieu");
+ok(!/exemple/i.test(JSON.stringify(S.LIEUX_CHOISIS)), "les noms des lieux sans « exemple »");
+
 console.log(echecs ? `\n${echecs} échec(s).` : "\nLa scène filmée : tout est bon.");
 process.exit(echecs ? 1 : 0);
