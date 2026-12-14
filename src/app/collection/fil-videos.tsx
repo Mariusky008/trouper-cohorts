@@ -1326,6 +1326,8 @@ let maVivanteEnCours: Promise<FigurineVivante | null> | null = null;
 let maVivanteRateeLe = 0;
 /** mon grand moment, dans la salle : ma figurine au centre, puis elle revient à sa place */
 const MON_MOMENT_MS = 2600;
+/** 🛋️ (lot D2c) le canapé se déplie, puis ma réaction jaillit de ma place */
+const ASSEOIR_PUIS_REAGIR_MS = 450;
 const RETOUR_A_SA_PLACE_MS = 350;
 export const VIVANTE_REDEMANDER = 15000;
 export function chargerMaVivante(): Promise<FigurineVivante | null> {
@@ -2005,7 +2007,7 @@ function Carte({
     return () => ecouterSalle(c.id, null);
   }, [c.id, ecouterSalle, pop, dire, majDetails, montrerGeste, voirReaction, suivreDuel, enfiler, pousser]);
 
-  const reagir = async (cle: string) => {
+  const reagir = async (cle: string, sansAsseoir = false) => {
     if (invite) return invite();
     const r = reactionDuFil(cle);
     if (!r) return;
@@ -2013,6 +2015,9 @@ function Carte({
     const lim = etatDesReactions(mesInstants, Date.now());
     if (!lim.reste) return setNote(P.toutDit);
     if (lim.attendreMs) return setNote(P.attendsUnPeu(Math.ceil(lim.attendreMs / 1000)));
+    // (🛋️ lot D2c de « Découvrir simplifié » : réagir depuis la carte du fil, c'est s'asseoir — le canapé s'ouvre, et ma
+    // réaction jaillit de ma place, jamais sur la vidéo ; si la salle refuse, elle se joue comme avant)
+    if (DECOUVRIR_SIMPLE && !ouverte && !sansAsseoir && moi && momentDeReaction(cle)) return asseoirPuisReagir(cle);
     const instants = [...mesInstants, Date.now()];
     setMesInstants(instants);
     try {
@@ -2463,6 +2468,30 @@ function Carte({
       setNote(refus);
     }
   };
+  // 🛋️ (lot D2c) la réaction touchée sur la carte repliée attend que le canapé soit ouvert, et ma place dessinée
+  const aJouer = useRef<string | null>(null);
+  const reagirRef = useRef(reagir);
+  reagirRef.current = reagir;
+  const asseoirPuisReagir = async (cle: string) => {
+    aJouer.current = cle;
+    setDeplie(true);
+    onPlein(true);
+    const refus = await entrer(c.id);
+    if (!refus) return;
+    aJouer.current = null;
+    replier();
+    void reagirRef.current(cle, true);
+  };
+  useEffect(() => {
+    if (!ouverte || !aJouer.current) return;
+    // (le temps que le canapé se déplie : la scène se mesure sur les places)
+    const k = window.setTimeout(() => {
+      const cle = aJouer.current;
+      aJouer.current = null;
+      if (cle) void reagirRef.current(cle);
+    }, ASSEOIR_PUIS_REAGIR_MS);
+    return () => window.clearTimeout(k);
+  }, [ouverte]);
   // (le fil l'a sortie du plein écran — Échap, une autre carte : elle se replie aussi)
   useEffect(() => {
     if (!plein) setDeplie(false);
@@ -3715,7 +3744,7 @@ function Gradin({
       </div>
     );
   return (
-    <div ref={boite} className={`fv-gradin${ambiance ? ` amb-${ambiance.cle}` : ""}`} data-gradin {...(ambiance ? { "data-ambiance": ambiance.cle } : {})}>
+    <div ref={boite} className={`fv-gradin${ambiance ? ` amb-${ambiance.cle}` : ""}${moment?.salle && mS && moi ? " projecteur" : ""}`} data-gradin {...(ambiance ? { "data-ambiance": ambiance.cle } : {})}>
       {/* 🌅 (la partie 1 du 1er décembre) l'ambiance autour des fauteuils, derrière eux, jamais sur la vidéo : une lumière par
           réaction ; seule celle de la salle se voit (et s'anime) */}
       <span className="fv-ambiances" aria-hidden="true">
@@ -4544,6 +4573,9 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-amb-tableau{position:absolute;left:50%;top:12px;min-width:118px;height:54px;padding:0 12px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;border-radius:6px;border:5px solid #6b4a2e;background:#1f3a2c;color:rgba(255,255,255,.88);font-size:21px;font-weight:900;letter-spacing:.04em;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.fv-amb{transition:none}.fv-amb i,.fv-amb-fenetre::before,.fv-amb-surprise::after{animation:none!important}}
 .fv-siege.en-scene .fv-assise{opacity:0}
+/* 🛋️ (lot D2c de « Découvrir simplifié ») ma réaction jaillit de ma place : les autres places s'assombrissent le temps du moment */
+.fv-gradin .fv-siege{transition:opacity .3s,filter .3s}
+.fv-gradin.projecteur .fv-siege:not(.en-scene){opacity:.38;filter:saturate(.35)}
 .fv-gradin .fv-moment{position:absolute;inset:0;z-index:6;pointer-events:none}
 .fv-gradin .fv-moment[data-moment-salle]{bottom:auto}
 /* (lot FV8 : en plein écran, « Replier ▴ » est déjà en haut de la salle, et on glisse vers le bas : le bouton du bas, coupé, part) */
