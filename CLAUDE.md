@@ -34,6 +34,10 @@ lisez d'abord `docs/univers/decouvrir.md`. **Le fil « de pièce en pièce »** 
 28 novembre 2026 pour le remplacer : les vidéos en grand, les autres qui réagissent à leur seconde, la salle qui se
 déplie ; pour tous depuis le 29 novembre 2026, `?fil=pieces` remet l'ancien sur un téléphone) : `docs/univers/fil-videos.md`.
 
+**Si vous simplifiez Découvrir** (le canapé de 5 places, une seule figurine IA, la réaction qui jaillit de sa place, les
+duels qu'on voit, la scène partagée), lisez d'abord `docs/univers/decouvrir-simplifie.md` : décidé le 14 décembre 2026, il
+l'emporte sur `fil-videos.md` pour ce qui est montré.
+
 **Si vous travaillez sur les thèmes de Découvrir** (le catalogue des passions, « Plus de thèmes », les camps de chaque
 thème, l'écran « wow » qui suit la figurine, « Tes camps » : sport, équipe ou joueur, personnalités), lisez d'abord
 `docs/univers/choisir-ses-themes.md`.

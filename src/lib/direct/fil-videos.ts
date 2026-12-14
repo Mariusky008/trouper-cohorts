@@ -398,6 +398,17 @@ export type AutourDesVideos = {
 };
 /** Une carte du fil : une vidéo, la séance d'un proche, un rendez-vous de Mes groupes, ou un débat terminé. */
 export type ElementDuFil = { sorte: "video"; c: CarteVideo } | { sorte: "seance"; s: SeanceFil } | { sorte: "rdv"; p: PropositionGroupe } | { sorte: "debat"; d: DebatTermine };
+/**
+ * 🛋️ (14 décembre 2026, « Découvrir simplifié », `docs/univers/decouvrir-simplifie.md`, lot D1) le fil ne garde que les
+ * vidéos du jour, et les débats terminés (les duels doivent se voir). Les séances des proches et le rendez-vous vivent dans
+ * Mes bandes, les vidéos de figurines et les moments commentés dans 🎭 Figurines, les chaînes de la semaine dans leur pastille.
+ * `false` remet le fil d'avant.
+ */
+export const DECOUVRIR_SIMPLE = true;
+
+/** Le fil simplifié : les vidéos, et les débats d'hier glissés comme avant (après la 1re vidéo, puis toutes les trois). */
+export const filSimple = (cartes: CarteVideo[], debats: DebatTermine[] = []): ElementDuFil[] => filAvecAutour(cartes, [], null, debats);
+
 /** Combien de séances de ses proches au plus dans le fil. */
 export const SEANCES_DANS_LE_FIL = 3;
 
