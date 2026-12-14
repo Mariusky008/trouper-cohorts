@@ -20,8 +20,7 @@
 // visite suivante relance le moteur (trois essais à dix minutes d'écart, puis
 // un par jour — voir `sceneAFaire`).
 import { createHash } from "crypto";
-import { readFileSync } from "fs";
-import { join } from "path";
+import { lireFichierPublic } from "@/lib/fichier-public";
 import sharp from "sharp";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { boiteDansLImage } from "@/lib/site-internet/couverture";
@@ -206,7 +205,7 @@ async function reference(chemin: string, cote = 768): Promise<Img | null> {
   if (refs.has(chemin)) return refs.get(chemin) ?? null;
   let img: Img | null = null;
   try {
-    const octets = readFileSync(join(process.cwd(), "public", chemin.replace(/^\//, "")));
+    const octets = lireFichierPublic(chemin);
     const petit = await sharp(octets).resize(cote, cote, { fit: "inside" }).png().toBuffer();
     img = { type: "image/png", donnees: petit.toString("base64") };
   } catch {
@@ -363,7 +362,7 @@ export async function rendreScene(
 /** UNE PHOTO DU DOSSIER `public`, à la taille que le moteur accepte. */
 export async function photoDuDisque(chemin: string): Promise<Img | null> {
   try {
-    const octets = readFileSync(join(process.cwd(), "public", chemin.replace(/^\//, "")));
+    const octets = lireFichierPublic(chemin);
     const petit = await sharp(octets).rotate().resize(1280, 1280, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer();
     return { type: "image/jpeg", donnees: petit.toString("base64") };
   } catch {

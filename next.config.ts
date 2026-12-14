@@ -17,6 +17,11 @@ const config: NextConfig = {
   // file-tracing de Next ne détecte pas automatiquement.
   // LES FONCTIONS N'EMPORTENT PAS CE QU'AUCUN CODE SERVEUR NE LIT.
   //
+  // DEPUIS LE 14 DÉCEMBRE 2026, le code serveur lit `public/` par `lireFichierPublic` (`src/lib/fichier-public.ts`),
+  // que le traçage ne suit pas : 32 fonctions emportaient encore tout `public/` (100 Mo chacune) et remplissaient
+  // les 10 Go de « Functions Storage » de Vercel. CE QU'UNE ROUTE LIT SUR LE DISQUE DOIT DONC ÊTRE LISTÉ dans
+  // `outputFileTracingIncludes`, plus bas. `scripts/verifier-traces.mjs` le vérifie dans la CI.
+  //
   // Quelques bibliothèques lisent `public/` par un chemin calculé à l'exécution
   // (`readFileSync(join(process.cwd(), "public", chemin))` : la photo ClikMe,
   // les scènes du restaurant, l'essai de la vitrine). Le traçage de Next ne
@@ -33,7 +38,13 @@ const config: NextConfig = {
     // `commercants/` : la page d'accueil des commerçants démarchés et ses fichiers (images, voix,
     // films), servis tels quels au navigateur, jamais lus par une route. `tours/` : les tours du
     // fantôme (115 Mo), recopiés à la compilation par `scripts/poser-tours.mjs`, pareil.
-    "*": ["./public/**/*.{mp4,mov,webm}", "./public/mediapipe/**", "./public/flyers/**", "./public/**/*.{html,pdf}", "./public/commercants/**", "./public/tours/**"],
+    "*": [
+      "./public/**/*.{mp4,mov,webm}", "./public/mediapipe/**", "./public/flyers/**", "./public/**/*.{html,pdf}", "./public/commercants/**", "./public/tours/**",
+      // SHARP EN UN SEUL EXEMPLAIRE. Il s'installe pour deux familles de Linux (glibc et musl) et le traçage
+      // emportait les deux : 17 Mo de trop dans 178 fonctions. Les fonctions de Vercel tournent sur Amazon Linux
+      // (glibc) : la version musl (Alpine) n'y sert jamais.
+      "./node_modules/@img/sharp-libvips-linuxmusl-*/**", "./node_modules/@img/sharp-linuxmusl-*/**",
+    ],
   },
   outputFileTracingIncludes: {
     // L'IMAGE DE PARTAGE LIT SA POLICE ET LE FANTÔME SUR LE DISQUE (voir

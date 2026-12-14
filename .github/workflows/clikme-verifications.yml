@@ -254,6 +254,9 @@ jobs:
           echo $! > /tmp/faux-construction.pid
           bash scripts/construire-mesure.sh
           kill "$(cat /tmp/faux-construction.pid)"
+      - name: Ce que les fonctions emportent
+        # (Vercel stocke les fonctions de chaque déploiement, 10 Go au plus en offre gratuite — `docs/construction-vercel.md`)
+        run: node scripts/verifier-traces.mjs
       - name: Lancer l'app
         run: |
           npx next start -p 3821 > /tmp/next.log 2>&1 &

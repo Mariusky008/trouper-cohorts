@@ -44,9 +44,8 @@
  *
  * FICHIER SERVEUR.
  */
-import { readFileSync } from "fs";
+import { lireFichierPublic } from "@/lib/fichier-public";
 import sharp from "sharp";
-import { join } from "path";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { brancheDuMetier } from "@/lib/site-internet/carte-depuis-fiche";
 import { moteursDImage, moteurRefuse, noterRefus } from "@/lib/direct/moteur-image";
@@ -725,7 +724,7 @@ function decoder(src: string): { type: string; donnees: string } | null {
 let fantome: { type: string; donnees: string } | null = null;
 function leFantome(): { type: string; donnees: string } {
   if (!fantome) {
-    const octets = readFileSync(join(process.cwd(), "public", "clikme-fantome.png"));
+    const octets = lireFichierPublic("clikme-fantome.png");
     fantome = { type: "image/png", donnees: octets.toString("base64") };
   }
   return fantome;
@@ -751,7 +750,7 @@ function laTenue(branche: CleMetier, metier: string): { type: string; donnees: s
     // SA POSE EN PIED, QUAND IL L'A : c'est ce personnage-là qui s'animera
     // devant la porte, c'est donc lui que la photo doit peindre.
     const fichier = t.enPied ? `${t.enPied}repos.webp` : `${t.dossier}accueil.webp`;
-    const octets = readFileSync(join(process.cwd(), "public", fichier.replace(/^\//, "")));
+    const octets = lireFichierPublic(fichier);
     return { type: "image/webp", donnees: octets.toString("base64") };
   } catch {
     return null;
@@ -795,7 +794,7 @@ async function unePose(nom: string): Promise<Img | null> {
   if (posesLues.has(nom)) return posesLues.get(nom) ?? null;
   let img: Img | null = null;
   try {
-    const octets = readFileSync(join(process.cwd(), "public", "direct", "fantomes", `${nom}.png`));
+    const octets = lireFichierPublic(`direct/fantomes/${nom}.png`);
     const petit = await sharp(octets).resize(512, 512, { fit: "inside" }).png().toBuffer();
     img = { type: "image/png", donnees: petit.toString("base64") };
   } catch {
@@ -823,7 +822,7 @@ async function unePoseEnPied(chemin: string): Promise<Img | null> {
   if (posesLues.has(chemin)) return posesLues.get(chemin) ?? null;
   let img: Img | null = null;
   try {
-    const octets = readFileSync(join(process.cwd(), "public", chemin.replace(/^\//, "")));
+    const octets = lireFichierPublic(chemin);
     const petit = await sharp(octets).resize(512, 512, { fit: "inside" }).png().toBuffer();
     img = { type: "image/png", donnees: petit.toString("base64") };
   } catch {

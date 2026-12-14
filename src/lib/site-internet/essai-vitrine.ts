@@ -30,8 +30,7 @@
 //
 // FICHIER SERVEUR.
 import { createHash } from "crypto";
-import { readFileSync } from "fs";
-import { join } from "path";
+import { lireFichierPublic } from "@/lib/fichier-public";
 import sharp from "sharp";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { brancheDuMetier } from "@/lib/site-internet/carte-depuis-fiche";
@@ -554,7 +553,7 @@ async function ecrireLook(id: string, maj: (l: LookVitrine | undefined) => LookV
 async function pieceDuSite(chemin: string, origine?: string): Promise<Img | null> {
   let brut: Buffer | null = null;
   try {
-    brut = readFileSync(join(process.cwd(), "public", chemin.replace(/^\//, "")));
+    brut = lireFichierPublic(chemin);
   } catch {
     brut = null;
   }
