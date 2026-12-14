@@ -6,14 +6,27 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { detourer } from "@/lib/direct/detourage-vert";
-import { ouvrirCorps, type Point } from "./corps";
+import { ouvrirCorps, type Boite, type Lecture, type Masque } from "./corps";
 
 const W = 720;
 const H = 1280;
 const DUREE_MAX = 60;
 const RUSHES = "/collection/ange-demon/essai";
-/** (dans les rushes assis : l'assise à 70 % de la hauteur de l'image) */
-const ASSISE = 0.7;
+/**
+ * Où sont l'assise (le haut du cube vert) et le haut du personnage (auréole ou cornes) dans chaque rush assis, en part de
+ * la hauteur de l'image : mesuré sur les rushes. Sert à poser l'assise pile sur le haut de l'épaule et à donner la même
+ * taille aux quatre personnages.
+ */
+const MESURES: Record<string, { assise: number; haut: number }> = {
+  "kilian-ange": { assise: 0.72, haut: 0.24 },
+  "kilian-demon": { assise: 0.68, haut: 0.21 },
+  "elodie-ange": { assise: 0.7, haut: 0.24 },
+  "elodie-demon": { assise: 0.68, haut: 0.22 },
+};
+/** (du haut du personnage à son assise = cette part de la largeur du visage) */
+const TAILLE_ASSIS = 0.72;
+/** (et jamais plus grand que cette part de l'image, même tout près) */
+const TAILLE_MAX = 0.5;
 
 type Qui = "kilian" | "elodie";
 type Cote = "ange" | "demon";
@@ -23,9 +36,11 @@ type Geste = "chuchote" | "bouche" | "ailes";
 type Etat = { quoi: "pose" } | { quoi: "parle"; depuis: number; fin: number } | { quoi: "chasse"; depuis: number } | { quoi: "parti" };
 
 const CADRAGES: { cle: Cadrage; nom: string; zoom: number }[] = [
-  { cle: "bouche", nom: "Jusqu'à la bouche", zoom: 2.6 },
-  { cle: "tete", nom: "La tête", zoom: 1.9 },
-  { cle: "epaules", nom: "Tête et épaules", zoom: 1.3 },
+  // (on ne peut que rapprocher l'image : « Tête et épaules » et « En entier » montrent tout ce que voit la caméra, il faut
+  // éloigner le téléphone pour se voir en entier)
+  { cle: "bouche", nom: "Jusqu'à la bouche", zoom: 2.2 },
+  { cle: "tete", nom: "La tête", zoom: 1.5 },
+  { cle: "epaules", nom: "Tête et épaules", zoom: 1 },
   { cle: "entier", nom: "En entier", zoom: 1 },
 ];
 
@@ -165,7 +180,7 @@ export function EssaiAngeDemon() {
   }, [enreg]);
 
   // 🧍 la lecture du corps
-  const corps = useRef<{ lire: (v: HTMLVideoElement) => Point[] | null; fermer: () => void } | null>(null);
+  const corps = useRef<{ lire: (v: HTMLVideoElement) => Lecture | null; fermer: () => void } | null>(null);
   useEffect(() => {
     if (!ouvert) return;
     let fini = false;
@@ -197,10 +212,23 @@ export function EssaiAngeDemon() {
     petit.height = 320;
     const pctx = petit.getContext("2d", { willReadFrequently: true })!;
     let centre = { x: 0.5, y: 0.5 };
-    let points: Point[] | null = null;
+    let tete: Boite | null = null;
+    let masque: Masque | null = null;
     let lu = 0;
-    const lisse = new Map<number, { x: number; y: number }>();
-    const avant = new Map<number, { x: number; y: number; t: number }>();
+    // (ce qui est lissé d'une image à l'autre : la taille du visage, l'assise, la lumière autour)
+    let visage = 0;
+    let assise: { x: number; y: number; vu: number } | null = null;
+    let lumiere = { r: 128, g: 128, b: 128, lu: -1e9 };
+    let nezLisse: { x: number; y: number } | null = null;
+    // (le revers de main : l'image d'avant de la zone du personnage, en petit et en gris)
+    const zone = document.createElement("canvas");
+    zone.width = 24;
+    zone.height = 24;
+    const zctx = zone.getContext("2d", { willReadFrequently: true })!;
+    let zoneAvant: Uint8ClampedArray | null = null;
+    let nouvelleLecture = false;
+    let secousses = 0;
+    let assisDepuis = 0;
     let anim = 0;
 
     const dessiner = (t: number) => {
@@ -211,12 +239,18 @@ export function EssaiAngeDemon() {
       // (la lecture du corps : en selfie, toutes les 50 ms au plus)
       if (pret && r.selfie && corps.current && t - lu > 50) {
         lu = t;
-        points = corps.current.lire(v);
+        const l = corps.current.lire(v);
+        tete = l?.visage ?? null;
+        masque = l?.masque ?? null;
+        nouvelleLecture = true;
       }
-      if (!r.selfie) points = null;
+      if (!r.selfie) {
+        tete = null;
+        masque = null;
+      }
       const zoom = r.selfie ? CADRAGES.find((x) => x.cle === r.cadrage)!.zoom : 1;
-      const nez = points?.[0];
-      const epY = points ? (points[11].y + points[12].y) / 2 : 0.5;
+      const nez = tete ? { x: tete.x + tete.l / 2, y: tete.y + tete.h / 2 } : null;
+      const epY = tete ? tete.y + tete.h * 1.6 : 0.5;
       const vise = !nez || zoom === 1 ? { x: 0.5, y: 0.5 } : r.cadrage === "epaules" ? { x: nez.x, y: (nez.y + epY) / 2 } : r.cadrage === "bouche" ? { x: nez.x, y: nez.y - 0.03 } : { x: nez.x, y: nez.y + 0.02 };
       centre = { x: centre.x + (vise.x - centre.x) * 0.12, y: centre.y + (vise.y - centre.y) * 0.12 };
       const vw = v.videoWidth || W;
@@ -246,55 +280,115 @@ export function EssaiAngeDemon() {
       }
 
       // 2. où est le personnage
-      const pts = (i: number) => {
-        const p = points?.[i];
-        if (!p || p.v < 0.5) return null;
-        const q = versToile(p);
-        const l = lisse.get(i);
-        const m = l ? { x: l.x + (q.x - l.x) * 0.45, y: l.y + (q.y - l.y) * 0.45 } : q;
-        lisse.set(i, m);
-        return m;
+      // (la silhouette au point (x, y) de la toile : 0 = le fond, 1 = la personne)
+      const corpsEn = (x: number, y: number) => {
+        if (!masque) return 0;
+        const px = ((r.selfie ? W - x : x) - dx) / (vw * s);
+        const py = (y - dy) / (vh * s);
+        if (px < 0 || px >= 1 || py < 0 || py >= 1) return 0;
+        return masque.d[Math.floor(py * masque.h) * masque.l + Math.floor(px * masque.l)];
       };
-      const g = pts(11);
-      const d = pts(12);
-      const sur = r.epaule === "gauche" ? g : d;
-      const dedans = (p: { x: number; y: number } | null) => Boolean(p && p.x > 20 && p.x < W - 20 && p.y > 60 && p.y < H - 20);
-      const largeur = g && d ? Math.abs(g.x - d.x) : 0;
-      const nezT = pts(0);
-      let place: { x: number; y: number; h: number; geste: Geste; vole: boolean };
-      if (r.selfie && sur && dedans(sur) && largeur > 60) {
-        const h = largeur * 1.15;
-        const dehors = sur.x < W / 2 ? -1 : 1;
-        place = { x: sur.x + dehors * largeur * 0.04, y: sur.y - ASSISE * h, h, geste: "chuchote", vole: false };
-      } else if (r.selfie && nezT) {
-        // (pas d'épaule dans l'image : il vole à côté du visage)
-        const h = H * 0.34;
-        const cotePlace = r.epaule === "gauche" ? -1 : 1;
-        const x = Math.min(W - h * 0.3, Math.max(h * 0.3, nezT.x + cotePlace * W * 0.3));
-        place = { x, y: Math.min(H - h, Math.max(0, nezT.y - h * 0.45)) + Math.sin(t / 400) * 10, h, geste: "ailes", vole: true };
+      // (le centre et la largeur du visage, lissés : c'est lui qui donne la taille, pas les épaules)
+      let bouge = 0;
+      if (nez && tete) {
+        const q = versToile(nez);
+        bouge = nezLisse ? Math.hypot(q.x - nezLisse.x, q.y - nezLisse.y) : 0;
+        nezLisse = nezLisse ? { x: nezLisse.x + (q.x - nezLisse.x) * 0.4, y: nezLisse.y + (q.y - nezLisse.y) * 0.4 } : q;
+        const fw = Math.min(W * 0.9, Math.max(W * 0.1, tete.l * vw * s));
+        visage = visage ? visage + (fw - visage) * 0.08 : fw;
+      } else if (!tete) {
+        nezLisse = null;
+      }
+      const nezT = nezLisse;
+      const m = MESURES[`${r.qui}-${r.cote}`];
+      let place: { x: number; y: number; h: number; assise: number; geste: Geste; vole: boolean };
+      // (le haut de l'épaule : à côté du cou, on descend jusqu'à toucher la silhouette)
+      let trouve: { x: number; y: number } | null = null;
+      if (r.selfie && nezT && visage && masque) {
+        // (l'épaule choisie, ou l'autre si le visage la cache : celle où il y a de la place)
+        const voulu = r.epaule === "gauche" ? -1 : 1;
+        const place0 = (c: number) => (c < 0 ? nezT.x : W - nezT.x);
+        const cotePlace = place0(voulu) < visage * 0.75 && place0(-voulu) > place0(voulu) ? -voulu : voulu;
+        // (à côté du cou, mais jamais coupé par le bord de l'image ; et jamais sur le visage : sous le menton)
+        const hp = Math.min(H * TAILLE_MAX, (visage * TAILLE_ASSIS) / (m.assise - m.haut));
+        const x = Math.min(W - hp * 0.2, Math.max(hp * 0.2, nezT.x + cotePlace * visage * 1.0));
+        const menton = nezT.y + visage * (Math.abs(x - nezT.x) > visage * 0.6 ? 0.2 : 0.75);
+        {
+          for (let y = Math.max(0, menton); y < H - hp * 0.1; y += 6) {
+            if (corpsEn(x, y) > 0.5 && corpsEn(x, y + 12) > 0.5) {
+              trouve = { x, y };
+              break;
+            }
+          }
+        }
+      }
+      if (trouve && !(assise && t - assise.vu < 600)) assisDepuis = t;
+      if (trouve) {
+        assise = assise && t - assise.vu < 600 ? { x: assise.x + (trouve.x - assise.x) * 0.35, y: assise.y + (trouve.y - assise.y) * 0.35, vu: t } : { ...trouve, vu: t };
+      }
+      if (r.selfie && assise && t - assise.vu < 600) {
+        // (épaule perdue un instant : il reste assis où il était, au lieu de sauter)
+        const h = Math.min(H * TAILLE_MAX, (visage * TAILLE_ASSIS) / (m.assise - m.haut));
+        place = { x: assise.x, y: assise.y - m.assise * h, h, assise: assise.y, geste: "chuchote", vole: false };
+      } else if (r.selfie && nezT && visage) {
+        // (pas d'épaule dans l'image : il vole à côté du visage, à sa taille)
+        const h = Math.min(H * TAILLE_MAX, (visage * TAILLE_ASSIS) / (m.assise - m.haut));
+        // (du côté où il y a le plus de place : jamais devant le visage)
+        const voulu = r.epaule === "gauche" ? -1 : 1;
+        const libre = (c: number) => (c < 0 ? nezT.x : W - nezT.x);
+        const cotePlace = libre(voulu) < visage * 0.8 && libre(-voulu) > libre(voulu) ? -voulu : voulu;
+        const x = Math.min(W - h * 0.22, Math.max(h * 0.22, nezT.x + cotePlace * visage * 0.95));
+        place = { x, y: Math.min(H - h, Math.max(0, nezT.y - h * 0.5)) + Math.sin(t / 400) * visage * 0.03, h, assise: 0, geste: "ailes", vole: true };
       } else {
         // (caméra arrière, ou personne en vue : il vole dans un coin)
         const h = H * 0.36;
-        place = { x: r.epaule === "gauche" ? h * 0.32 : W - h * 0.32, y: H - h - 150 + Math.sin(t / 420) * 12, h, geste: "ailes", vole: true };
+        place = { x: r.epaule === "gauche" ? h * 0.32 : W - h * 0.32, y: H - h - 150 + Math.sin(t / 420) * 12, h, assise: 0, geste: "ailes", vole: true };
+      }
+      // (la lumière autour de lui, deux fois par seconde : il prend la couleur de la pièce)
+      if (t - lumiere.lu > 500) {
+        const cx = Math.round(Math.min(W - 64, Math.max(0, place.x - 32)));
+        const cy = Math.round(Math.min(H - 64, Math.max(0, place.y + place.h * 0.4)));
+        const d = fctx.getImageData(cx, cy, 64, 64).data;
+        let rr = 0;
+        let gg = 0;
+        let bb = 0;
+        for (let i = 0; i < d.length; i += 16) {
+          rr += d[i];
+          gg += d[i + 1];
+          bb += d[i + 2];
+        }
+        const n = d.length / 16;
+        lumiere = { r: rr / n, g: gg / n, b: bb / n, lu: t };
       }
 
-      // 3. le revers de main
-      if (etat.current.quoi === "pose" || etat.current.quoi === "parle") {
-        for (const i of [15, 16, 19, 20]) {
-          const p = pts(i);
-          if (!p) continue;
-          const a = avant.get(i);
-          avant.set(i, { ...p, t });
-          if (!a || place.vole) continue;
-          const vitesse = Math.hypot(p.x - a.x, p.y - a.y) / Math.max(1, t - a.t);
-          const cx = place.x;
-          const cy = place.y + place.h * 0.5;
-          if (vitesse > 0.9 && Math.hypot(p.x - cx, p.y - cy) < Math.max(110, place.h * 0.45)) {
+      // 3. le revers de main : la zone du personnage change d'un coup, la tête ne bouge presque pas, et c'est la
+      // personne (sa main) qui passe
+      if (nouvelleLecture) {
+        nouvelleLecture = false;
+        const zx = place.x - place.h * 0.16;
+        const zy = place.y + place.h * 0.25;
+        const zl = place.h * 0.32;
+        const zh = Math.max(20, (place.vole ? place.y + place.h * 0.85 : place.assise) - zy);
+        zctx.drawImage(fond, zx, zy, zl, zh, 0, 0, 24, 24);
+        const d = zctx.getImageData(0, 0, 24, 24).data;
+        const gris = new Uint8ClampedArray(576);
+        for (let i = 0; i < 576; i += 1) gris[i] = (d[i * 4] * 3 + d[i * 4 + 1] * 6 + d[i * 4 + 2]) / 10;
+        if (zoneAvant && !place.vole && (etat.current.quoi === "pose" || etat.current.quoi === "parle")) {
+          let ecart = 0;
+          for (let i = 0; i < 576; i += 1) ecart += Math.abs(gris[i] - zoneAvant[i]);
+          ecart /= 576;
+          let main = 0;
+          for (let i = 0; i < 5; i += 1) for (let j = 0; j < 5; j += 1) main += corpsEn(zx + (zl * (i + 0.5)) / 5, zy + (zh * (j + 0.5)) / 5) > 0.5 ? 1 : 0;
+          // (deux lectures de suite, soit 100 ms au moins : une main qui passe, pas une image qui saute)
+          secousses = ecart > 28 && main >= 5 && bouge < visage * 0.12 ? secousses + 1 : 0;
+          if (secousses >= 2 && t - assisDepuis > 1500) {
+            secousses = 0;
             bulle.current = null;
             etat.current = { quoi: "chasse", depuis: t };
             setEtatVu("chasse");
           }
         }
+        zoneAvant = gris;
       }
 
       // 4. le personnage
@@ -323,12 +417,43 @@ export function EssaiAngeDemon() {
         const img = pctx.getImageData(0, 0, 180, 320);
         detourer(img.data);
         pctx.putImageData(img, 0, 0);
+        // (la couleur de la pièce posée sur lui, et plus sombre si la pièce l'est : il n'a plus l'air collé)
+        pctx.save();
+        pctx.globalCompositeOperation = "source-atop";
+        pctx.fillStyle = `rgba(${lumiere.r | 0},${lumiere.g | 0},${lumiere.b | 0},0.16)`;
+        pctx.fillRect(0, 0, 180, 320);
+        const lum = (0.3 * lumiere.r + 0.59 * lumiere.g + 0.11 * lumiere.b) / 255;
+        const ombre = Math.min(0.32, Math.max(0, (0.6 - lum) * 0.5));
+        if (ombre > 0) {
+          pctx.fillStyle = `rgba(0,0,0,${ombre})`;
+          pctx.fillRect(0, 0, 180, 320);
+        }
+        pctx.restore();
         const h = place.h;
         const w = (h * 9) / 16;
         // (il se tourne vers la tête : l'ange chuchote vers la droite, le démon vers la gauche)
         const versDroite = r.cote === "ange";
         const doitRegarderDroite = place.x < W / 2;
         const retourne = place.geste === "chuchote" && versDroite !== doitRegarderDroite;
+        // (son ombre sur l'épaule, là où il est assis)
+        if (!place.vole && e.quoi !== "chasse") {
+          const ox = place.x;
+          const oy = place.assise + h * 0.012;
+          const rx = w * 0.3;
+          const ry = h * 0.045;
+          ctx.save();
+          ctx.translate(ox, oy);
+          ctx.scale(1, ry / rx);
+          const dg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+          dg.addColorStop(0, "rgba(0,0,0,0.5)");
+          dg.addColorStop(0.55, "rgba(0,0,0,0.22)");
+          dg.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = dg;
+          ctx.beginPath();
+          ctx.arc(0, 0, rx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
         ctx.save();
         ctx.globalAlpha = alpha;
         ctx.translate(place.x, place.y - monte);
