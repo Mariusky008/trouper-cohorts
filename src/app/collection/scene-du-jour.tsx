@@ -713,7 +713,7 @@ const enMinutes = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 
  * « 🎬 Passer dans sa vidéo » (amis des deux côtés), et pour l'auteur « ↩ Répondre ».
  */
 const ROUTE_PASSAGES = "/api/direct/passages-video";
-function VideoAvecPassages({ v, onVoir }: { v: VideoFigurine; onVoir: (id?: string) => void }) {
+function VideoAvecPassages({ v, onVoir, epure = false }: { v: VideoFigurine; onVoir: (id?: string) => void; /** 🧹 (14 déc.) comme une scène : la vidéo se joue sur place, la barre 🎭 Entrer · 🎥 · ✉️ dessous */ epure?: boolean }) {
   const boite = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const son = useRef<HTMLAudioElement | null>(null);
@@ -877,7 +877,7 @@ function VideoAvecPassages({ v, onVoir }: { v: VideoFigurine; onVoir: (id?: stri
           )}
         </div>
       ) : (
-        <button type="button" className="scd-vid" onClick={() => (passages.length ? jouer(0) : onVoir(v.id))} data-video-figurine={v.id}>
+        <button type="button" className="scd-vid" onClick={() => (passages.length || epure ? jouer(0) : onVoir(v.id))} data-video-figurine={v.id}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={v.vignette} alt="" loading="lazy" />
           {v.question && <span className="scd-vid-q">« {v.question} »</span>}
@@ -944,40 +944,75 @@ function VideoAvecPassages({ v, onVoir }: { v: VideoFigurine; onVoir: (id?: stri
         </div>
       )}
       {erreur && <p className="scd-erreur">{erreur}</p>}
-      {p?.peutPasser && !passer && (
-        <button type="button" className="scd-puce scd-passer-video" onClick={ouvrirPasser} data-passer-video>
-          {PHRASES_SCENE.passageVideoBouton}
-        </button>
+      {epure ? (
+        // (🧹 la barre des scènes : 🎭 Entrer dans sa vidéo, sur place — jamais vers l'ancien fil de Découvrir)
+        <div className="scd-barre" data-barre-video>
+          {p?.peutPasser && (
+            <button type="button" className="scd-barre-entrer" aria-pressed={passer} onClick={() => (passer ? setPasser(false) : ouvrirPasser())} data-passer-video>
+              {passages.some((x) => x.moi) ? PHRASES_SCENE.barreRejouer : PHRASES_SCENE.barreEntrer}
+            </button>
+          )}
+          {!v.moi && (
+            <a className="scd-barre-rond" href={adresseRepondre(v.id, "parler")} aria-label={PHRASES_SCENE.barreVideo} data-repondre-video>
+              🎥
+            </a>
+          )}
+          {!v.moi && v.cle && (
+            <button type="button" className="scd-barre-rond scd-barre-parler" onClick={() => luiParler(v.cle)} aria-label={PHRASES_SCENE.barreParler} data-lui-parler-video={v.cle}>
+              ✉️
+            </button>
+          )}
+        </div>
+      ) : (
+        p?.peutPasser &&
+        !passer && (
+          <button type="button" className="scd-puce scd-passer-video" onClick={ouvrirPasser} data-passer-video>
+            {PHRASES_SCENE.passageVideoBouton}
+          </button>
+        )
       )}
     </div>
   );
 }
 
-/** 🎥 Une vidéo ＋ Créer, publication du fil : un toucher l'ouvre avec sa salle (réactions, mots, réponses). */
+/**
+ * 🎥 Une vidéo ＋ Créer, publication du fil. 🧹 (14 décembre 2026, retour iPhone du propriétaire : « elle n'est pas comme
+ * les autres, et Réagir renvoie vers l'ancien fil de Découvrir ») : la même carte qu'une scène — l'en-tête, la vidéo qui se
+ * joue sur place, les têtes de ceux qui y sont passés, la barre 🎭 Entrer · 🎥 · ✉️ — et rien ne part vers Découvrir.
+ */
 function PostVideo({ v, onVoir }: { v: VideoFigurine; onVoir: (id?: string) => void }) {
   const n = v.reponses?.length ?? 0;
+  const [menu, setMenu] = useState(false);
+  const [efface, setEfface] = useState(false);
+  async function effacer() {
+    setMenu(false);
+    const r = await fetch("/api/direct/videos-figurines", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "effacer", id: v.id }) }).catch(() => null);
+    if (r?.ok) setEfface(true);
+  }
+  if (efface) return null;
   return (
-    <article className="scd-carte scd-post scd-post-video" data-post-video={v.id}>
+    <article className={`scd-carte scd-post scd-epure scd-post-video${v.moi ? " moi" : ""}`} data-post-video={v.id}>
       <header>
         <Fig className="scd-avatar" src={v.tete || v.vignette} secours={v.vignette} />
-        <span className="scd-qui">
-          <b>{v.moi ? "Toi" : v.prenom}</b>
-          <small>une vidéo · {ilYA(v.le)}</small>
-        </span>
-      </header>
-      <VideoAvecPassages v={v} onVoir={onVoir} />
-      <div className="scd-actions">
-        <button type="button" onClick={() => onVoir(v.id)}>
-          😂 Réagir
-        </button>
-        <button type="button" onClick={() => onVoir(v.id)}>
-          💬 Un mot
-        </button>
-        {!v.moi && (
-          <a href={adresseRepondre(v.id, "parler")} data-repondre-video>
-            🎥 Répondre en vidéo
-          </a>
+        <b>{v.moi ? "Toi" : v.prenom}</b>
+        <small>🎥 · {ilYA(v.le)}</small>
+        {v.moi && (
+          <span className="scd-menu">
+            <button type="button" className="scd-menu-bouton" aria-label="Ta vidéo" aria-expanded={menu} onClick={() => setMenu((m) => !m)} data-menu-video>
+              ⋯
+            </button>
+            {menu && (
+              <span className="scd-menu-liste" role="menu">
+                <button type="button" role="menuitem" onClick={() => void effacer()} data-effacer-video>
+                  🗑️ Effacer ma vidéo
+                </button>
+              </span>
+            )}
+          </span>
         )}
+      </header>
+      <div className="scd-scene-boite">
+        <VideoAvecPassages v={v} onVoir={onVoir} epure />
       </div>
       {n > 0 && (
         <p className="scd-aide">

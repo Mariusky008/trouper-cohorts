@@ -368,9 +368,12 @@ ok((await p.locator("#o-figurines [data-post-video]").count()) === 2 && (await p
 ok((await p.locator("#o-figurines [data-ronds] [data-creer-figurines] .fv-creer").count()) === 1, "« ＋ Créer » : un rond en haut du fil");
 const ordre = await p.locator("#o-figurines [data-video-figurine]").evaluateAll((l) => l.map((x) => x.getAttribute("data-video-figurine")));
 ok(ordre.join() === "vidzoe000001,vidmax000001", `Zoé avant Max, même plus ancienne (${ordre.join()})`);
+// (🧹 14/12, retour iPhone : la vidéo se joue sur place, comme une scène — plus de détour par l'ancien fil de Découvrir)
+const zoeVideo = p.locator('#o-figurines [data-post-video="vidzoe000001"]');
+ok((await zoeVideo.locator("[data-barre-video]").count()) === 1 && (await zoeVideo.locator("[data-repondre-video]").count()) === 1, "la vidéo de Zoé : la barre des scènes (🎥 répondre)");
 await p.locator('#o-figurines [data-video-figurine="vidzoe000001"]').click();
-await p.waitForFunction(() => location.hash === "#decouvrir", null, { timeout: 10000 }).catch(() => null);
-ok(new URL(p.url()).hash === "#decouvrir", "une vignette touchée : la vidéo, dans l'onglet Figurines de Découvrir");
+await p.waitForSelector('#o-figurines [data-post-video="vidzoe000001"] [data-video-sur-place]', { timeout: 10000 }).catch(() => null);
+ok((await zoeVideo.locator("[data-video-sur-place]").count()) === 1 && new URL(p.url()).hash === "#figurines", "une vignette touchée : la vidéo se joue sur place, dans Figurines");
 await p.goto(`${ALLUME}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
 await pause(1500);
 await p.screenshot({ path: `${D}/scene-du-jour-sam.png` });
