@@ -36,8 +36,9 @@ Maquette validée le 14 décembre 2026 (« ok ») : https://claude.ai/artifact/9
 
 | Lot | Contenu | État |
 | --- | --- | --- |
-| D1 | Le fil épuré (`DECOUVRIR_SIMPLE`, `filSimple`) ; un habitué au plus (`combienDHabitues`), partout | en cours |
-| D2 | Le canapé : 5 places, la réaction qui jaillit de sa place, 5 réactions par vidéo, la pastille « M'asseoir » | à faire |
+| D1 | Le fil épuré (`DECOUVRIR_SIMPLE`, `filSimple`) ; un habitué au plus (`combienDHabitues`), partout | fait (#550) |
+| D2a | 5 réactions par vidéo et par jour, 10 s entre deux, les points ●●○○○ (`LIMITE_REACTIONS`) | en cours |
+| D2b | Le canapé : 5 places, la réaction qui jaillit de sa place, la pastille « M'asseoir » | à faire |
 | D3 | Les duels visibles : bandeau, « pense le contraire · Défier », carte du duel du moment, regarder dès le jour 1 | à faire |
 | D4 | La scène partagée (figurine posée dans l'image) et « 🎭 Dans mon fil » | à faire |
 
@@ -48,3 +49,14 @@ Maquette validée le 14 décembre 2026 (« ok ») : https://claude.ai/artifact/9
   commentés dans 🎭 Figurines, les chaînes de la semaine dans leur pastille. `false` remet le fil d'avant.
 - `combienDHabitues` vaut 1, toujours : dans la salle du fil et dans les salons ouverts. Il ne s'assoit que s'il reste un
   fauteuil après les vraies personnes. Essayé par `scripts/verifier-habitues.mjs` et `scripts/verifier-fil-videos.mjs`.
+
+## 6. Le lot D2a
+
+- `LIMITE_REACTIONS` (`lib/direct/fil-videos.ts`) : 5 réactions par vidéo et par jour, 10 s au moins entre deux ;
+  `etatDesReactions` (pur) dit ce qui reste et combien attendre, `pointsDesReactions` dessine « ●●○○○ ».
+- Gardé sur le téléphone (`localStorage`, une clé par jour et par vidéo) : la limite est là pour qu'on ne tape pas vingt fois,
+  pas contre un tricheur. La route garde son frein contre les rafales (12 par minute).
+- Sur la carte : les boutons pâlissent pendant l'attente ; un toucher dit « Encore 7 s avant ta prochaine réaction. » ; les
+  cinq faites, « Tu as tout dit sur cette vidéo. Tu peux encore choisir ton camp ou l'envoyer. » Les points s'affichent
+  au-dessus des réactions dès la première, sans rien pousser (posés en absolu : la scène de la salle ne bouge pas).
+- Essais : `scripts/verifier-fil-videos.mjs` ; `fil-salle.mjs` et `fil-hauteur.mjs` attendent dix secondes entre deux réactions.
