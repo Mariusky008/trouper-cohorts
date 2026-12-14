@@ -80,8 +80,13 @@ export const HABITUES_REGLES = {
   ecartMs: 8_000,
 } as const;
 
-/** Combien d'habitués, selon les vraies personnes dans la salle (moi non compris) : 4, puis un de moins par personne, 1 au plus au-delà de 3. */
-export const combienDHabitues = (autresVrais: number): number => (autresVrais <= 0 ? 4 : autresVrais >= 3 ? 1 : 4 - autresVrais);
+/**
+ * Combien d'habitués, selon les vraies personnes dans la salle (moi non compris) : UN au plus, toujours (14 décembre 2026,
+ * le propriétaire : « pour les figurines IA il en faut maximum qu'une seule sur les 5 places » ; avant : 4 seul, puis un de
+ * moins par personne). Il s'assoit seulement s'il reste un fauteuil après les vraies personnes (`habituesAssis`).
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- (la signature reste : la règle a dépendu du nombre, elle peut y revenir)
+export const combienDHabitues = (_autresVrais: number): number => 1;
 
 /** Les habitués assis : autant que la règle le dit, dans les fauteuils restés libres, et seulement ceux qui ont une figurine (`figurines` : combien d'amis prêts). */
 export const habituesAssis = (autresVrais: number, fauteuilsLibres: number, figurines = HABITUES.length): Habitue[] => HABITUES.slice(0, Math.max(0, Math.min(combienDHabitues(autresVrais), fauteuilsLibres, figurines)));

@@ -123,6 +123,10 @@ ok(sorte(F.filAvecAutour([], [seance("Léa")], null)).join() === "S:Léa", "aucu
 const avecDebat = F.filAvecAutour(fil, [seance("Léa")], null, [{ titre: "x", duel: { id: "d1" }, salle: {} }]).map((x) => (x.sorte === "debat" ? `D:${x.d.duel.id}` : x.sorte === "video" ? x.c.id : `S:${x.s.cle}`));
 ok(avecDebat[0] === ids[0] && avecDebat[1] === "D:d1" && avecDebat[5] === "S:Léa", "⚔️ un débat d'hier : juste après la première vidéo, la séance trois vidéos plus loin");
 ok(F.filAvecAutour(fil, ["a", "b", "c", "d", "e"].map((x) => seance(x)), null).filter((x) => x.sorte === "seance").length === F.SEANCES_DANS_LE_FIL, `${F.SEANCES_DANS_LE_FIL} séances au plus`);
+// (🛋️ 14 décembre 2026, Découvrir simplifié, lot D1 : les vidéos et les débats terminés, rien d'autre)
+const simple = F.filSimple(fil, [{ titre: "x", duel: { id: "d1" }, salle: {} }]);
+ok(F.DECOUVRIR_SIMPLE === true && simple.every((x) => x.sorte === "video" || x.sorte === "debat"), "🛋️ le fil simplifié : des vidéos et des débats, ni séance, ni rendez-vous");
+ok(simple[0].sorte === "video" && simple[1].sorte === "debat" && simple.filter((x) => x.sorte === "video").length === ids.length, "🛋️ il s'ouvre sur une vidéo, le débat juste après, aucune vidéo perdue");
 ok(sorte(F.filAvecAutour(fil, [], null)).join() === ids.join(), "rien autour : les vidéos seules");
 
 // ═══ 🎯 LES 40 VIDÉOS DU JOUR (phase 1, 3 décembre 2026) ═══

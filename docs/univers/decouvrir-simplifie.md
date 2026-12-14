@@ -1,0 +1,50 @@
+# 🛋️ Découvrir simplifié : le canapé, et des duels qu'on voit
+
+## 1. D'où ça vient
+
+Le 14 décembre 2026, le propriétaire envoie deux captures (« le fil », « le canapé ») et demande de simplifier Découvrir
+pour coller aux figurines d'aujourd'hui (figurines vivantes, rushes, scène du jour, ＋ Créer › Ma vidéo), avec deux
+contraintes : **au plus une figurine IA sur les 5 places**, et **les duels, qui passent totalement inaperçus**.
+
+Maquette validée le 14 décembre 2026 (« ok ») : https://claude.ai/artifact/92hG9majy2XBhBJrBbbSDb.
+
+## 2. Ce qui a été trouvé dans le code
+
+- Les têtes de sa capture (Jojo, Gus, Titi) sont les habitués de la salle (`habitues-salle.ts`) : seul, on en avait 4,
+  puis un de moins par vraie personne.
+- Le fil mêlait sept sortes de cartes : vidéos, séances des proches, rendez-vous, débats, vidéos de figurines, moments
+  commentés, chaînes de la semaine.
+- Un duel se lançait depuis la fiche d'une figurine, le camp choisi en partant ou la salle dépliée ; un duel en cours ne se
+  voyait que salle dépliée ; tout ce qui touche aux duels attend le jour 2 ou 3 (`premiers-pas.ts`).
+
+## 3. Les décisions (maquette validée)
+
+- **Le fil** : les vidéos du jour seulement (et les débats terminés). Chaque carte : la vidéo, le canapé en une ligne, une
+  petite pastille « 🛋️ M'asseoir ». Les réactions se font une fois assis.
+- **Le canapé** : 5 places. Moi, ceux qui sont là en direct, puis ceux qui ont réagi aujourd'hui. **Un habitué au plus**,
+  s'il reste une place ; il la laisse au premier qui arrive, ne se défie pas, ne compte jamais.
+- **La vidéo reste propre** : rien ne passe dessus. Ma réaction jaillit de ma place, en grand, par-dessus le canapé (mon
+  vrai rush, une onde, une gerbe d'émojis), 3 s, puis je me rassois. Celles des autres s'allument sur leur place.
+- **5 réactions par vidéo**, 10 s au moins entre deux, des points ●●○○○ (aujourd'hui : 12 gestes par minute seulement).
+- **Les duels se voient** : un bandeau ⚔️ sur la vidéo dans le fil, « ⚔️ en duel » sur les places, ⚔️ sur la frise, une
+  carte « Le duel du moment ». Le duel naît des camps du thème, **écrits par nous** (`camps.ts`) : « X pense le contraire.
+  ⚔️ Défier ». Jamais l'IA. Regarder un duel et choisir un camp : dès le jour 1 ; en lancer un : jour 2.
+- **Après ma réaction** : « 📤 WhatsApp » (l'envoi qui existe, lot FV5) et « 🎭 Dans mon fil » (la scène devient une carte
+  du fil Figurines). La technique de « Ma vidéo » pose ma figurine dans l'image de la seconde, seulement à l'envoi.
+
+## 4. Les lots
+
+| Lot | Contenu | État |
+| --- | --- | --- |
+| D1 | Le fil épuré (`DECOUVRIR_SIMPLE`, `filSimple`) ; un habitué au plus (`combienDHabitues`), partout | en cours |
+| D2 | Le canapé : 5 places, la réaction qui jaillit de sa place, 5 réactions par vidéo, la pastille « M'asseoir » | à faire |
+| D3 | Les duels visibles : bandeau, « pense le contraire · Défier », carte du duel du moment, regarder dès le jour 1 | à faire |
+| D4 | La scène partagée (figurine posée dans l'image) et « 🎭 Dans mon fil » | à faire |
+
+## 5. Le lot D1
+
+- `DECOUVRIR_SIMPLE = true` (`lib/direct/fil-videos.ts`) : « Tout » ne glisse plus que les débats terminés entre les vidéos
+  (`filSimple`). Les séances des proches et le rendez-vous restent dans Mes bandes, les vidéos de figurines et les moments
+  commentés dans 🎭 Figurines, les chaînes de la semaine dans leur pastille. `false` remet le fil d'avant.
+- `combienDHabitues` vaut 1, toujours : dans la salle du fil et dans les salons ouverts. Il ne s'assoit que s'il reste un
+  fauteuil après les vraies personnes. Essayé par `scripts/verifier-habitues.mjs` et `scripts/verifier-fil-videos.mjs`.

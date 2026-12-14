@@ -88,7 +88,9 @@ import {
   REACTIONS_FIL,
   gesteDuFil,
   enDirect,
+  DECOUVRIR_SIMPLE,
   filAvecAutour,
+  filSimple,
   phraseDeLaRangee,
   phraseDeLaSalle,
   reactionDuFil,
@@ -708,7 +710,16 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   }, [ongletFigurines, versFigurine, figurines]);
   const cartes = useMemo(() => (fil?.cartes ?? []).filter((c) => filtre === "tout" || c.theme === filtre), [fil, filtre]);
   // (🧭 lot FV4 : les séances de ses proches et un rendez-vous, entre les vidéos — dans « Tout » seulement)
-  const elementsDuJour = useMemo<ElementDuFil[]>(() => (filtre === "tout" && fil ? filAvecAutour(cartes, autour?.seances ?? [], autour?.rdv ?? null, autour?.debats ?? []) : cartes.map((c) => ({ sorte: "video", c }))), [cartes, autour, filtre, fil]);
+  // (🛋️ lot D1 de « Découvrir simplifié » : les vidéos, et les débats terminés seulement)
+  const elementsDuJour = useMemo<ElementDuFil[]>(
+    () =>
+      filtre === "tout" && fil
+        ? DECOUVRIR_SIMPLE
+          ? filSimple(cartes, autour?.debats ?? [])
+          : filAvecAutour(cartes, autour?.seances ?? [], autour?.rdv ?? null, autour?.debats ?? [])
+        : cartes.map((c) => ({ sorte: "video", c })),
+    [cartes, autour, filtre, fil],
+  );
   // 🎭 (lot F4 du fil des figurines) au début, tant que l'onglet a peu de vidéos, une vidéo de figurine toutes les trois
   // vidéos du jour (sa vignette seulement : rien ne se télécharge avant d'ouvrir l'onglet)
   // ＋ (10 décembre 2026, le propriétaire : « j'ai toujours le bouton Créer sur cette page alors qu'il devrait être sur la
@@ -718,7 +729,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   const titres = useMemo(() => new Map((fil?.cartes ?? []).map((c) => [c.id, c.titre])), [fil]);
   const momentsVus = useMemo(() => moments.filter((m) => titres.has(m.video)), [moments, titres]);
   const elementsSansMoments = useMemo<(ElementDuFil | { sorte: "figurine"; v: VideoFigurine })[]>(() => {
-    const l = filtre === "tout" && !proche && figurines && figurines.length < VIDEOS_FIGURINES.glisseesJusqua ? figurines : [];
+    const l = !DECOUVRIR_SIMPLE && filtre === "tout" && !proche && figurines && figurines.length < VIDEOS_FIGURINES.glisseesJusqua ? figurines : [];
     if (!l.length) return elementsDuJour;
     const out: (ElementDuFil | { sorte: "figurine"; v: VideoFigurine })[] = [];
     let n = 0;
@@ -733,11 +744,11 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   }, [elementsDuJour, figurines, filtre, proche]);
   // 🃏 dans « Tout » : une carte de moment commenté après la 2e vidéo, puis toutes les quatre
   const elements = useMemo(
-    () => (filtre === "tout" && !proche ? glisserLesMoments(elementsSansMoments, momentsVus, (x) => x.sorte === "video", MOMENTS_COMMENTES) : elementsSansMoments),
+    () => (!DECOUVRIR_SIMPLE && filtre === "tout" && !proche ? glisserLesMoments(elementsSansMoments, momentsVus, (x) => x.sorte === "video", MOMENTS_COMMENTES) : elementsSansMoments),
     [elementsSansMoments, momentsVus, filtre, proche],
   );
   // ⭐ (les chaînes de la semaine) leur carte, une fois par jour, après la 8e vidéo de « Tout »
-  const avecCarteChaines = filtre === "tout" && !proche && !visiteur && chainesSemaine.chaines.length >= CHAINES_SEMAINE.min && Boolean(fil) && carteChainesVue !== fil?.jour;
+  const avecCarteChaines = !DECOUVRIR_SIMPLE && filtre === "tout" && !proche && !visiteur && chainesSemaine.chaines.length >= CHAINES_SEMAINE.min && Boolean(fil) && carteChainesVue !== fil?.jour;
   const elementsDuFil = useMemo(() => {
     if (!avecCarteChaines) return elements;
     const out: ((typeof elements)[number] | { sorte: "chaines" })[] = [];
