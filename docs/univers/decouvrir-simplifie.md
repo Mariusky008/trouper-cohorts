@@ -73,7 +73,7 @@ Maquette validée le 14 décembre 2026 (« ok ») : https://claude.ai/artifact/9
 
 ## 8. Le lot D2c
 
-- Une réaction touchée sur la carte repliée (la rangée, le double toucher) fait s'asseoir : le canapé s'ouvre, puis, le
+- Une réaction touchée sur la carte repliée (la rangée des réactions, ou « Réagir » sur une vidéo de figurine) fait s'asseoir : le canapé s'ouvre, puis, le
   temps qu'il se déplie (`ASSEOIR_PUIS_REAGIR_MS`, 450 ms), ma figurine jaillit de sa place, en grand, par-dessus le
   canapé (le grand moment de la salle, lot FV6). Plus rien sur la vidéo. Seulement avec une figurine : sans elle, l'émoji
   passe comme avant.
