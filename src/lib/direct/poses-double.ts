@@ -22,8 +22,7 @@
  *
  * FICHIER SERVEUR.
  */
-import { readFileSync } from "fs";
-import { join } from "path";
+import { lireFichierPublic } from "@/lib/fichier-public";
 import sharp from "sharp";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { TENUES } from "@/lib/direct/double-metiers";
@@ -127,7 +126,7 @@ export async function posesValidees(): Promise<Record<string, Partial<Record<Pos
 
 /** La pose de référence, sur le disque (déclarée à `outputFileTracingIncludes`). */
 function laReference(dossier: string): Buffer {
-  return readFileSync(join(process.cwd(), "public", `${dossier}accueil.webp`.replace(/^\//, "")));
+  return lireFichierPublic(`${dossier}accueil.webp`);
 }
 
 /** Détoure un fond vert uni (le repli Gemini, qui ne sait pas rendre la transparence). */

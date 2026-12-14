@@ -71,3 +71,27 @@ Si la limite saute :
 - une bibliothèque lourde utilisée seulement côté serveur peut sortir de la compilation (`serverExternalPackages` dans
   `next.config.ts`) ;
 - ne pas monter la limite au-delà de 7 Go : au-dessus, Vercel casse.
+
+## 6. Le stockage des fonctions : rester sous 10 Go
+
+Le 14 décembre 2026, Vercel a prévenu : « You've used all of your included Function Storage » (10 Go en offre
+gratuite). Au-dessus, il efface les vieux déploiements tout de suite et peut refuser les nouveaux.
+
+- **Ce qu'il compte** : les fonctions de chaque déploiement qu'il garde. `main` reçoit 10 à 15 fusions par jour, et la
+  rétention était de 30 jours : des centaines de déploiements gardés.
+- **La rétention** : Marius l'a passée à 1 jour (équipe et projet, Settings › Build and Deployment › Deployment
+  Retention Policy). Vercel garde quand même toujours les 3 derniers déploiements de production : on peut revenir en
+  arrière.
+- **Deux gaspillages, mesurés sur les traces de Next** (`.next/server/**/*.nft.json`) :
+  - 32 fonctions emportaient tout `public/` (environ 100 Mo chacune), parce que du code serveur lisait
+    `readFileSync(join(process.cwd(), "public", chemin))` avec un chemin calculé. Ce code passe maintenant par
+    `lireFichierPublic` (`src/lib/fichier-public.ts`), que le traçage ne suit pas. **Ce qu'une route lit sur le disque
+    doit être listé dans `outputFileTracingIncludes`** (`next.config.ts`), sinon le fichier manque en production
+    seulement.
+  - 178 fonctions emportaient sharp en double (glibc et musl, 17 Mo de trop). La version musl est exclue : Vercel
+    tourne sur Amazon Linux (glibc).
+- **Résultat** : additionnées route par route, les fonctions passent de 12,3 Go à 6,1 Go par déploiement ; la plus
+  grosse de 142 Mo à 40 Mo.
+- **La garde dans la CI** : `node scripts/verifier-traces.mjs`, après la construction. Il écrit le bilan dans le
+  résumé (« 📦 Ce que les fonctions emportent ») et échoue si une fonction emporte plus de 30 Mo de `public/` ou sharp
+  pour musl.
