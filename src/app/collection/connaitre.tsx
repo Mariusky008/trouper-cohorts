@@ -206,8 +206,10 @@ export function ProtegerFigurine({ mode, protegee, onFait }: { mode: "proteger" 
     );
   if (!ouvert)
     return (
-      <button type="button" className="cn-retrouver-lien" onClick={() => setOuvert(true)}>
-        Tu as déjà une figurine sur un autre téléphone ? Retrouve-la
+      // (14/12, marius : l'écran de sauvegarde dit « Touche "J'ai déjà une figurine" » — le bouton porte ces mots-là)
+      <button type="button" className="cn-retrouver-lien" data-deja-figurine onClick={() => setOuvert(true)}>
+        <b>🔑 J’ai déjà une figurine</b>
+        <small>Retrouve-la avec ton adresse e-mail et un code</small>
       </button>
     );
   return (
@@ -259,8 +261,10 @@ export const STYLES_CONNAITRE = `
 .cn-ligne input[type="email"]{flex-basis:100%}
 .cn-ligne input[type="email"] + .mp-bouton{flex:1 1 100%;min-height:48px}
 .cn-merci{font-size:12.5px;color:#BFF7E2}
-.cn-lien,.cn-retrouver-lien{align-self:flex-start;border:0;background:none;padding:0;color:#A8C8F0;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
-.cn-retrouver-lien{align-self:center;margin:6px auto 0}
+.cn-lien{align-self:flex-start;border:0;background:none;padding:0;color:#A8C8F0;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.cn-retrouver-lien{display:flex;flex-direction:column;align-items:center;gap:2px;align-self:stretch;width:100%;margin:6px 0 0;padding:12px 16px;border:1px solid rgba(168,200,240,.45);border-radius:16px;background:rgba(168,200,240,.08);color:#FFF4E6;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cn-retrouver-lien b{font-size:15px;font-weight:800}
+.cn-retrouver-lien small{font-size:12px;color:#A8C8F0}
 .cn-savoir{display:flex;flex-direction:column;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);overflow:hidden}
 .cn-savoir-tete{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:0;background:none;color:#FFF4E6;font:inherit;text-align:left;cursor:pointer}
 .cn-savoir-tete b{font-size:16px;font-weight:900}

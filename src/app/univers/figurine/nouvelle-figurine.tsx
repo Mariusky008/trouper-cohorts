@@ -208,6 +208,9 @@ function Selfie({
   const montree = dAvant ? photoDAvant : photo;
   return (
     <section className="nf-selfie" aria-label="Ton selfie">
+      {/* 🔑 (14/12, marius : « sur mon nouveau téléphone, je n'ai pas l'option pour me connecter à mon compte ») personne
+          encore sur ce téléphone : sa figurine existe peut-être ailleurs — l'adresse et le code la ramènent ici */}
+      {villeADonner && <ProtegerFigurine mode="retrouver" />}
       <h1>Créons ta figurine !</h1>
       <p className="nf-doux">Un selfie de face, bien éclairé, sans personne d’autre sur la photo. Pablito en sculpte ta figurine de collection.</p>
       <label className={`nf-photo${montree ? " prise" : ""}`}>

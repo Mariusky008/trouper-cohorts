@@ -339,6 +339,17 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
     if (univers) window.location.assign("/univers/figurine");
     else allerA("creer");
   }, [finirBienvenue, univers, allerA]);
+  /** 🔑 « J'ai déjà une figurine » (14/12, marius, sur un nouveau téléphone) : « Retrouve ta figurine » s'ouvre tout de
+   *  suite — sur la page du selfie (l'univers), sinon sur « Créer » — l'adresse e-mail, puis le code à six chiffres */
+  const dejaUneFigurine = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(RETROUVER_DEMANDE, "1");
+    } catch {}
+    finirBienvenue();
+    if (univers) return window.location.assign("/univers/figurine");
+    allerA("creer");
+    window.dispatchEvent(new Event(RETROUVER_DEMANDE));
+  }, [finirBienvenue, univers, allerA]);
   // 👋 REVOIR LA DÉMO DE LA BIENVENUE (`?demo=bienvenue`, depuis la page de l'essai du visage) : qui a déjà sa figurine la
   // revoit aussi — rien n'est retenu, rien ne change. (5 décembre 2026) `?demo=longue` : la version longue, mise de côté
   // « pour autre chose » quand l'intro de 40 s l'a remplacée.
@@ -685,21 +696,19 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             la vidéo à huit, les figurines entre elles, la fiche, l'envoi sur WhatsApp ; l'ancienne la remplace si elle ne
             peut pas se jouer. « J'ai déjà une figurine » : « Créer », « Retrouve ta figurine » ouvert) */}
         {bandeCreer && (
-          <button type="button" className="mc-bande-creer" data-bande-creer onClick={creerFigurine}>
-            {PHRASES_FIL_VIDEOS.bandeCreer}
-          </button>
+          <div className="mc-bande-creer">
+            <button type="button" className="mc-bande-faire" data-bande-creer onClick={creerFigurine}>
+              {PHRASES_FIL_VIDEOS.bandeCreer}
+            </button>
+            <button type="button" className="mc-bande-deja" data-bande-deja onClick={dejaUneFigurine}>
+              {PHRASES_FIL_VIDEOS.dejaUneFigurine}
+            </button>
+          </div>
         )}
         {bienvenue &&
           (() => {
             const creer = creerFigurine;
-            const deja = () => {
-              try {
-                window.sessionStorage.setItem(RETROUVER_DEMANDE, "1");
-              } catch {}
-              finirBienvenue();
-              allerA("creer");
-              window.dispatchEvent(new Event(RETROUVER_DEMANDE));
-            };
+            const deja = dejaUneFigurine;
             const ancienne = () => <BienvenueTuto onFini={finirBienvenue} onCreer={creer} catalogue={maison} />;
             return BIENVENUE_CHEZ_PABLITO ? <BienvenueSelonPablito onFini={finirBienvenue} onCreer={creer} /> : <BienvenueDemo longue={revoirDemo === "longue"} onFini={finirBienvenue} onCreer={creer} onDeja={deja} secours={ancienne} />;
           })()}
@@ -844,9 +853,12 @@ button.mc-moi img,button.mc-moi > span{flex:none;display:grid;place-items:center
 .mc:has(.mc-bande-creer){padding-bottom:calc(176px + env(safe-area-inset-bottom))}
 /* ✨ (S4) sans figurine : le bouton du haut, et la bande au-dessus du menu, sur chaque onglet */
 button.mc-moi-creer{padding:3px 14px;background:linear-gradient(135deg,#FF2E9A,#FF7A59)}
-.mc-bande-creer{position:fixed;left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:19;display:block;max-width:516px;min-height:46px;margin:0 auto;padding:10px 16px;border:0;border-radius:16px;
+.mc-bande-creer{position:fixed;left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:19;display:flex;gap:8px;max-width:516px;margin:0 auto}
+.mc-bande-faire{flex:1;min-height:46px;padding:10px 16px;border:0;border-radius:16px;
   background:linear-gradient(135deg,#FF2E9A,#FF7A59);color:#fff;font:inherit;font-size:15px;font-weight:800;text-align:center;cursor:pointer;box-shadow:0 12px 26px -12px rgba(255,46,154,.95);-webkit-tap-highlight-color:transparent}
-.mc-bande-creer:focus-visible,button.mc-moi-creer:focus-visible{outline:2px solid #FFF4E6;outline-offset:3px}
+/* 🔑 (14/12) « J'ai déjà une figurine » : à côté, plus discret — l'adresse e-mail et le code la ramènent */
+.mc-bande-deja{flex:0 0 auto;max-width:34%;min-height:46px;padding:6px 12px;border:1px solid rgba(255,244,230,.35);border-radius:16px;background:rgba(20,14,12,.92);color:#FFF4E6;font:inherit;font-size:12.5px;font-weight:700;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mc-bande-faire:focus-visible,.mc-bande-deja:focus-visible,button.mc-moi-creer:focus-visible{outline:2px solid #FFF4E6;outline-offset:3px}
 .mc-onglet{animation:mc-entre .35s cubic-bezier(.2,.9,.3,1)}
 .mc-onglet[hidden]{display:none}
 .mc-onglets[data-indecis]>.mc-onglet{visibility:hidden}

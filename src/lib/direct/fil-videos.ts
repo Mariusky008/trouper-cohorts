@@ -461,6 +461,8 @@ export const PHRASES_FIL_VIDEOS = {
   sansFigurine: "Crée ta figurine pour voir le fil : elle réagit aux vidéos avec toi.",
   creerFigurine: "✨ Créer ma figurine",
   bandeCreer: "✨ Crée ta figurine pour réagir aux vidéos",
+  // (🔑 14/12 : sur un nouveau téléphone, sa figurine d'ailleurs — l'adresse e-mail et le code)
+  dejaUneFigurine: "J’ai déjà une figurine",
   tuAsReagi: "Ta figurine a réagi : ceux qui la regarderont après toi le verront.",
   tuAsReagiCache: "Ta figurine a réagi. « Ma figurine peut réapparaître dans les salons » est coupé : personne d’autre ne le verra.",
   reagir: (nom: string) => `Réagir : ${nom}`,
