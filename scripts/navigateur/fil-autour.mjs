@@ -4,10 +4,8 @@
 //
 // Léa ouvre Découvrir, sans rien allumer : le fil des vidéos, avec ce que le fil « de pièce en pièce » portait déjà.
 // - en haut, « 🚪 Sam a frappé à ta porte », puis « Quoi de neuf ? » (les réactions du moment : Sam, 😂 à 0:12), au-dessus du filtre ;
-// - la première carte est une vidéo ; juste après, la séance chez Hugo (« Chez Hugo, en direct », « Hugo regarde sa
-//   télé ») : « 🙋 Demander à rejoindre Hugo », puis « 🙋 Demande envoyée » ;
-// - trois vidéos plus loin, « 📣 On se retrouve ? » : la soirée foot de Zoé ; « Je confirme ma place », puis « ✓ Ma place
-//   est prise » ;
+// - 🛋️ (Découvrir simplifié, 14 décembre 2026) rien entre les vidéos : ni la séance chez Hugo, ni la soirée de Zoé (elles
+//   sont dans Mes bandes) ;
 // - le filtre « ⚽ » : les vidéos seules ; « Tout » : tout revient ;
 // - en glissant, « Quoi de neuf ? » s'en va, le filtre reste collé sous la barre de l'appli, rien ne passe derrière elle ;
 // - toucher la réaction de Sam : le moment rejoué, puis « Réagis toi aussi » emmène à la vidéo ;
@@ -158,30 +156,13 @@ ok(yQdn >= 56 && yQdn < yFiltres && yFiltres < yVideo, `… dans l'ordre, sous l
 await p.screenshot({ path: `${D}/fil-autour-1-haut.png` });
 await propre("le haut du fil");
 
-// ═══ ENTRE LES VIDÉOS : LA SÉANCE CHEZ HUGO, LA SOIRÉE DE ZOÉ ═══
-// (＋ lot R8 : la carte « Crée ta vidéo avec ta figurine », toutes les cinq vidéos — à part de l'ordre des cartes d'autour)
+// ═══ 🛋️ ENTRE LES VIDÉOS : RIEN (Découvrir simplifié, lot D1, 14 décembre 2026) ═══
+// (la séance chez Hugo et la soirée de Zoé ne sont plus glissées dans le fil : elles vivent dans Mes bandes —
+// `docs/univers/decouvrir-simplifie.md`. Le fil ne garde que les vidéos, et les débats terminés.)
 const ordre = await fil.locator(":scope > article:not([data-carte-creer])").evaluateAll((l) => l.map((x) => x.getAttribute("data-autour") ?? "video"));
 ok((await fil.locator(":scope > article[data-carte-creer]").count()) === 0, "＋ plus de carte « Crée ta vidéo » dans le fil (10 décembre 2026 : « ＋ Créer » est dans l'onglet Figurines)");
-ok(ordre.slice(0, 6).join() === "video,seance,video,video,video,rdv" && ordre.length === 9, `après la première vidéo, la séance ; trois vidéos plus loin, le rendez-vous (${ordre.join()})`);
-const carteS = fil.locator('article[data-autour="seance"]');
-ok((await texte(carteS.locator("[data-seance-etiquette]"))) === "Chez Hugo, en direct" && (await texte(carteS.locator("[data-titre-seance]"))) === "Hugo regarde sa télé", `« Chez Hugo, en direct », « ${await texte(carteS.locator("[data-titre-seance]"))} »`);
-ok((await carteS.locator(".fv-devant-fig").count()) === 1 && (await texte(carteS.locator(".fv-devant-fig small"))) === "Hugo", "… sa figurine devant sa télé");
-await carteS.scrollIntoViewIfNeeded();
-await p.screenshot({ path: `${D}/fil-autour-2-seance.png` });
-const rejoindre = carteS.locator("[data-rejoindre]");
-ok((await texte(rejoindre)) === "🙋 Demander à rejoindre Hugo", `« ${await texte(rejoindre)} »`);
-await rejoindre.click();
-ok(await attendre(async () => (await carteS.getAttribute("data-demande")) === "1" && (await texte(carteS.locator("[data-demande-envoyee]"))) === "🙋 Demande envoyée" && /Demande envoyée à Hugo/.test(await texte(carteS.locator(".fv-autour-bas p")))), "« 🙋 Demande envoyée à Hugo »");
-
-const carteR = fil.locator('article[data-autour="rdv"]');
-ok((await texte(carteR.locator(".fv-tete"))) === "📣 On se retrouve ?" && /^🏅 Soirée foot · /.test(await texte(carteR.locator("[data-titre-rdv]"))), `« 📣 On se retrouve ? », « ${await texte(carteR.locator("[data-titre-rdv]"))} »`);
-ok(/On regarde le match ensemble/.test(await texte(carteR.locator(".fv-rdv-mot"))) && (await carteR.locator(".fv-place").count()) === 4 && (await carteR.locator(".fv-place.libre").count()) === 3, "… le mot de Zoé, quatre places dont trois libres");
-ok(/Zoé propose de se retrouver/.test(await texte(carteR.locator(".fv-autour-bas > p"))) && /1\/4 confirmé/.test(await texte(carteR.locator(".fv-autour-bas > p"))), `… « ${await texte(carteR.locator(".fv-autour-bas > p"))} »`);
-await carteR.scrollIntoViewIfNeeded();
-await p.screenshot({ path: `${D}/fil-autour-3-rendez-vous.png` });
-await carteR.locator("[data-confirmer]").click();
-ok(await attendre(async () => (await texte(carteR.locator("[data-ma-place]"))) === "✓ Ma place est prise" && /2\/4 confirmés/.test(await texte(carteR.locator(".fv-autour-bas > p")))), "« Je confirme ma place » : « ✓ Ma place est prise », 2/4 confirmés");
-ok((await carteR.locator("[data-voir-groupes]").getAttribute("href")) === "#groupes", "« Voir dans Mes groupes »");
+ok(ordre.length === 7 && ordre.every((x) => x === "video"), `🛋️ le fil simplifié : les sept vidéos, ni séance ni rendez-vous entre elles (${ordre.join()})`);
+ok((await fil.locator('article[data-autour="seance"], article[data-autour="rdv"]').count()) === 0, "… la séance chez Hugo et la soirée de Zoé sont dans Mes bandes");
 await propre("les cartes entre les vidéos");
 
 // ═══ EN GLISSANT : LE FILTRE RESTE COLLÉ SOUS LA BARRE DE L'APPLI ═══
@@ -201,7 +182,7 @@ await fil.locator('[data-filtre="foot"]').click();
 ok(await attendre(async () => (await fil.locator("article[data-autour]").count()) === 0 && (await fil.locator("article[data-video]").count()) === 3), "« ⚽ » : les vidéos du foot seules, sans les cartes d'autour");
 ok((await fil.evaluate((x) => x.scrollTop)) > 0 && (await yDe(fil.locator("[data-filtres]"))) < 70, "… on revient au début des vidéos, sans remonter jusqu'à « Quoi de neuf ? »");
 await fil.locator('[data-filtre="tout"]').click();
-ok(await attendre(async () => (await fil.locator("article[data-autour]").count()) === 2), "« Tout » : la séance et le rendez-vous reviennent");
+ok(await attendre(async () => (await fil.locator("article[data-autour]").count()) === 0 && (await fil.locator("article[data-video]").count()) === 7), "« Tout » : les sept vidéos reviennent, et rien entre elles");
 
 // ═══ TOUCHER LA RÉACTION DE SAM : LE MOMENT REJOUÉ, PUIS « RÉAGIS TOI AUSSI » ═══
 await fil.evaluate((x) => x.scrollTo({ top: 0 }));

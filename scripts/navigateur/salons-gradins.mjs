@@ -155,7 +155,7 @@ const gy = image.y - piece.y;
 ok(Math.abs(image.width - image.height) < 2 && image.width >= piece.width - 1 && Math.abs(gy + image.height - piece.height) < 2 && gy + 0.34 * image.height >= -1, `l'image carrée couvre la bande, posée sur son sol, toutes les têtes visibles (${Math.round(image.width)} pt, de ${Math.round(gy)} à ${Math.round(gy + image.height)} ; la pièce : ${Math.round(piece.height)} pt)`);
 const moi = await placeDe(lea, ".so-fig[data-moi]");
 ok(moi && Math.abs(moi.x - (gx + 0.375 * image.width)) < 3 && Math.abs(moi.bas - (gy + 0.9 * image.height)) < 3 && Math.abs(moi.h - 0.27 * image.height) < 3 && /Toi/.test(await texte(lea.locator(".so-fig[data-moi]"))), `sa figurine devant, au milieu, sur son tapis : « Toi » (${Math.round(moi?.x)} pt, ${Math.round(moi?.h)} pt de haut)`);
-ok((await lea.locator(".so-libre").count()) + (await lea.locator("[data-habitue]").count()) === 7 && (await lea.locator("[data-habitue]").count()) === 4, `les sept autres places : les quatre habitués du salon, et des places qui brillent (${await lea.locator(".so-libre").count()})`);
+ok((await lea.locator(".so-libre").count()) + (await lea.locator("[data-habitue]").count()) === 7 && (await lea.locator("[data-habitue]").count()) === 1, `les sept autres places : un seul habitué du salon (14 décembre 2026), et des places qui brillent (${await lea.locator(".so-libre").count()})`);
 const libre = await lea.locator('.so-libre[data-libre="5"]').boundingBox();
 ok(libre && Math.abs(libre.x + libre.width / 2 - piece.x - (gx + 0.6 * image.width)) < 3 && Math.abs(libre.y + libre.height / 2 - piece.y - (gy + 0.6 * image.height)) < 3, "… chacune sur son tapis (la première du fond, à sa place)");
 ok((await lea.locator("[data-seul-salon]").count()) === 0 && !/Tu ouvres le salon/.test(await texte(lea.locator(".so"))), "plus de « Tu ouvres le salon… » (retirée le 27/11)");
@@ -165,18 +165,18 @@ await lea.screenshot({ path: `${D}/salons-gradins-1-seule.png` });
 
 // ═══ 🛋️ LES HABITUÉS DU SALON (`docs/univers/suite.md`, 4.3) ═══
 const habs = lea.locator("[data-habitue]");
-ok((await habs.filter({ hasText: "Habitué du salon" }).count()) === 4 && /Jojo · l’Enthousiaste/.test(await texte(lea.locator(".so-piece"))), "seule : les quatre habitués, prénom et rôle, « Habitué du salon »");
+ok((await habs.filter({ hasText: "Habitué du salon" }).count()) === 1 && /Jojo · l’Enthousiaste/.test(await texte(lea.locator(".so-piece"))), "seule : un habitué, prénom et rôle, « Habitué du salon »");
 ok(/1 ici/.test(await texte(lea.locator("[data-places]"))), "… jamais comptés (« 1 ici »)");
 await lea.locator('[data-reagir] [data-r="rire"]').click();
 ok(await attendre(lea, async () => (await texte(lea.locator("[data-habitue-parle]"))) === "Haha, toi aussi ! 😂", 7000), "😂 : Jojo lui répond, à son geste");
 ok((await lea.locator(".so-piece.so-en-moment").count()) === 0, "… une fois sa figurine revenue à sa place (elle ne le cache plus)");
 ok((await lea.locator("[data-habitue-parle]").count()) === 1, "… un seul à la fois");
-ok((await lea.locator('[data-habitue="enthousiaste"] [data-vivante]').getAttribute("data-expression")) === "rire" && (await lea.locator("[data-habitue] [data-vivante]").count()) === 4, "… les vraies figurines des amis, la sienne avec la tête du rire");
+ok((await lea.locator('[data-habitue="enthousiaste"] [data-vivante]').getAttribute("data-expression")) === "rire" && (await lea.locator("[data-habitue] [data-vivante]").count()) === 1, "… la vraie figurine d'un ami, avec la tête du rire");
 await lea.screenshot({ path: `${D}/salons-gradins-habitue.png` });
 ok(await attendre(lea, async () => (await lea.locator("[data-habitue-parle]").count()) === 0, 3000), "… puis le calme");
 await lea.waitForTimeout(3500);
-await lea.locator('[data-habitue="analyste"]').click();
-ok(await attendre(lea, async () => /Lou · l’Analyste/.test(await texte(lea.locator("[data-fiche-habitue]"))) && /pas une vraie personne/.test(await texte(lea.locator("[data-fiche-habitue]")))), "toucher Lou : sa fiche, « pas une vraie personne »");
+await lea.locator('[data-habitue="enthousiaste"]').click();
+ok(await attendre(lea, async () => /Jojo · l’Enthousiaste/.test(await texte(lea.locator("[data-fiche-habitue]"))) && /pas une vraie personne/.test(await texte(lea.locator("[data-fiche-habitue]")))), "toucher Jojo : sa fiche, « pas une vraie personne »");
 await lea.locator("[data-fermer-habitue]").click();
 ok(await attendre(lea, async () => (await lea.locator("[data-fiche-habitue]").count()) === 0), "… Fermer");
 
@@ -188,7 +188,7 @@ ok(await attendre(lea, async () => (await lea.locator(".so-fig").count()) === 2)
 ok(await posees(lea), "🚪 … après son entrée");
 const sam = await placeDe(lea, ".so-fig:not([data-moi])");
 ok(sam && Math.abs(sam.x - (gx + 0.625 * image.width)) < 3 && Math.abs(sam.bas - (gy + 0.9 * image.height)) < 3, `… devant, à côté d'elle (${Math.round(sam?.x)} pt)`);
-ok(await attendre(lea, async () => (await lea.locator(".so-libre").count()) + (await lea.locator("[data-habitue]").count()) === 6 && (await lea.locator("[data-habitue]").count()) === 3), "six places : un habitué lui a laissé la sienne, trois restent");
+ok(await attendre(lea, async () => (await lea.locator(".so-libre").count()) + (await lea.locator("[data-habitue]").count()) === 6 && (await lea.locator("[data-habitue]").count()) === 1), "six places : l'habitué reste, il y a encore de la place");
 await lea.waitForTimeout(300);
 await lea.screenshot({ path: `${D}/salons-gradins-2-avec-sam.png` });
 // (toucher Sam, dans le gradin : sa fiche, un geste qui vole jusqu'à lui)

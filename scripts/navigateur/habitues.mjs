@@ -1,9 +1,9 @@
 // 🛋️ LES QUATRE HABITUÉS DU SALON, DANS UN VRAI NAVIGATEUR (un iPhone) : la salle du fil (`fil-videos.tsx`,
 // `habitues-salle.ts` ; `docs/univers/suite.md`, 4.3), contre le faux Supabase et un faux YouTube.
 //
-// Sam entre seul dans la salle : Jojo, Gus, Titi et Lou sont assis — les figurines des amis de l'essai du visage, pas
+// Sam entre seul dans la salle : Jojo est assis (un seul habitué depuis le 14 décembre 2026) — les figurines des amis de l'essai du visage, pas
 // des bonshommes dessinés — chacun marqué « Habitué du salon ». Il rit : un seul
-// lui répond (« Haha, toi aussi ! 😂 »), puis la salle revient au calme. Il touche Lou : la fiche le dit en clair.
+// lui répond (« Haha, toi aussi ! 😂 »), puis la salle revient au calme. Il touche Jojo : la fiche le dit en clair.
 import sharp from "sharp";
 import { BASE, D, F, fermerPablito, lancer } from "./commun.mjs";
 
@@ -119,11 +119,11 @@ ok(vu, "la carte du fil est là");
 await carte.locator("[data-entrer]").click();
 ok(await attendre(async () => (await carte.locator("[data-gradin]").count()) === 1), "Sam entre : la salle se déplie");
 const hab = carte.locator("[data-habitue]");
-ok(await attendre(async () => (await hab.count()) === 4), `seul : les quatre habitués sont assis (${await hab.count()})`);
-ok((await hab.filter({ hasText: "Habitué du salon" }).count()) === 4, "… chacun marqué « Habitué du salon »");
+ok(await attendre(async () => (await hab.count()) === 1), `seul : un seul habitué est assis, 14 décembre 2026 (${await hab.count()})`);
+ok((await hab.filter({ hasText: "Habitué du salon" }).count()) === 1, "… marqué « Habitué du salon »");
 const tous = await texte(carte.locator("[data-gradin]"));
-ok(["Jojo", "Gus", "Titi", "Lou"].every((x) => tous.includes(x)), "… Jojo, Gus, Titi et Lou");
-ok(await attendre(async () => (await hab.locator("[data-vivante] img.fvv-corps").evaluateAll((l) => l.filter((i) => i.complete && i.naturalWidth > 0).length)) === 4), "… chacun avec la vraie figurine d'un ami (son corps, sa tête)");
+ok(tous.includes("Jojo") && !["Gus", "Titi", "Lou"].some((x) => tous.includes(x)), "… Jojo, et lui seul");
+ok(await attendre(async () => (await hab.locator("[data-vivante] img.fvv-corps").evaluateAll((l) => l.filter((i) => i.complete && i.naturalWidth > 0).length)) === 1), "… avec la vraie figurine d'un ami (son corps, sa tête)");
 ok(!/Ami \d/.test(tous), "… jamais le prénom de l'ami : le nom du rôle");
 ok(!/dedans/.test(await texte(carte.locator("[data-entrer]"))), "… jamais comptés dans « dedans »");
 const salle = await appel(SAM, `/api/direct/fil-videos?video=${VID}`);
@@ -142,11 +142,11 @@ await carte.locator('[data-reagir="coeur"]').click();
 await p.waitForTimeout(1200);
 ok((await carte.locator("[data-habitue-parle]").count()) === 0, "un autre geste tout de suite : personne ne répond (une réplique toutes les 8 s)");
 
-await carte.locator('[data-habitue="analyste"]').click();
+await carte.locator('[data-habitue="enthousiaste"]').click();
 const fiche = carte.locator("[data-fiche-habitue]");
-ok(await attendre(async () => (await fiche.count()) === 1), "Sam touche Lou : sa fiche s'ouvre");
+ok(await attendre(async () => (await fiche.count()) === 1), "Sam touche Jojo : sa fiche s'ouvre");
 const tf = await texte(fiche);
-ok(tf.includes("Lou · l’Analyste") && tf.includes("Je ne suis pas une vraie personne") && tf.includes("je ne connais pas la vidéo"), "… « Lou · l’Analyste », pas une vraie personne, ne connaît pas la vidéo");
+ok(tf.includes("Jojo · l’Enthousiaste") && tf.includes("Je ne suis pas une vraie personne") && tf.includes("je ne connais pas la vidéo"), "… « Jojo · l’Enthousiaste », pas une vraie personne, ne connaît pas la vidéo");
 await p.screenshot({ path: `${D}/habitues-3-fiche.png` });
 await fiche.locator("[data-fermer-habitue]").click();
 ok(await attendre(async () => (await fiche.count()) === 0), "« Fermer »");
