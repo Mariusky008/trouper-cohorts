@@ -259,6 +259,29 @@ export function etatDesReactions(miennes: readonly number[], maintenant: number)
 /** Les points de ce qu'il me reste : « ●●○○○ ». */
 export const pointsDesReactions = (faites: number): string => "●".repeat(Math.min(faites, LIMITE_REACTIONS.parVideo)) + "○".repeat(Math.max(0, LIMITE_REACTIONS.parVideo - faites));
 
+/**
+ * ⚔️ (Découvrir simplifié, lot D3a : « les duels passent totalement inaperçus ») le duel de cette vidéo qu'on montre dans
+ * le bandeau, sur la carte du fil : d'abord celui qui se joue en direct, puis celui qui m'attend, puis un duel à deux qui
+ * se joue, puis un duel fini, enfin un défi lancé que personne n'a encore relevé. Jamais un duel éteint. Pur.
+ */
+export function duelALaUne(duels: readonly DuelVu[] | undefined): DuelVu | null {
+  const l = (duels ?? []).filter((x) => x.etat !== "eteint");
+  const rang = (x: DuelVu) => (x.direct && x.direct.etape !== "verdict" ? 0 : x.aMoi ? 1 : x.b && x.etat !== "fini" ? 2 : x.etat === "fini" ? 3 : 4);
+  return [...l].sort((x, y) => rang(x) - rang(y))[0] ?? null;
+}
+
+/** ⚔️ (lot D3a) ceux du canapé qui sont dans un duel qui se joue (pas fini, pas éteint) : leur place le dit. Pur. */
+export function enDuel(duels: readonly DuelVu[] | undefined): Set<string> {
+  const qs = new Set<string>();
+  for (const x of duels ?? []) {
+    if (x.etat === "eteint" || (x.etat === "fini" && !(x.direct && x.direct.etape !== "verdict"))) continue;
+    if (x.a.moi) qs.add("toi");
+    else qs.add(x.a.q);
+    if (x.b) qs.add(x.b.moi ? "toi" : x.b.q);
+  }
+  return qs;
+}
+
 export const FIL_VIDEOS = {
   /** le motif du mélange : un de ce que ses proches ont aimé, deux de ses passions, un du plus regardé */
   motif: ["proches", "passion", "passion", "tendance"] as const,
@@ -504,6 +527,16 @@ export const PHRASES_FIL_VIDEOS = {
    *  du titre, sous la vidéo ; combien sont dedans, quand il y a du monde */
   entrer: "🛋️ M’asseoir",
   laSalle: "🛋️ Le canapé",
+  /** ⚔️ (lot D3a) le bandeau du duel, sur la vidéo du fil ; la place de ceux qui se défient */
+  duelEnDirect: "En direct",
+  duelContre: (a: string, b: string) => `${a} contre ${b}`,
+  duelLance: (a: string) => `${a} lance un duel`,
+  duelTonDefi: "Ton défi attend quelqu’un",
+  duelATonTour: "À toi de jouer",
+  duelTeDefie: (a: string) => `${a} te défie`,
+  duelRegarder: "Regarder",
+  duelJouer: "Jouer",
+  enDuelPlace: "⚔️ en duel",
   replier: "Replier ▴",
   dedans: (n: number) => `${n} dedans`,
   replierLaSalle: "▲ Replier la salle",

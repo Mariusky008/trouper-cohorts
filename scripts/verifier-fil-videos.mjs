@@ -129,6 +129,14 @@ ok(L.parVideo === 5 && L.ecartMs === 10_000, "🛋️ cinq réactions par vidéo
 ok(JSON.stringify(F.etatDesReactions([], 1000)) === JSON.stringify({ faites: 0, reste: 5, attendreMs: 0 }), "🛋️ rien encore : cinq, tout de suite");
 ok(F.etatDesReactions([1000], 4000).attendreMs === 7000 && F.etatDesReactions([1000], 11_000).attendreMs === 0, "🛋️ une réaction : attendre le reste des dix secondes, puis plus rien");
 ok(F.etatDesReactions([0, 20_000, 40_000, 60_000, 80_000], 80_500).reste === 0 && F.etatDesReactions([0, 20_000, 40_000, 60_000, 80_000], 80_500).attendreMs === 0, "🛋️ cinq faites : plus rien, sans compte à rebours");
+// ⚔️ (lot D3a) le duel à la une, et ceux qui se défient
+const du = (id, etat, extra = {}) => ({ id, video: "v", t: null, question: "", camps: [{ e: "🔥", texte: "" }, { e: "🧊", texte: "" }], a: { q: "qa", prenom: "Sam", figurine: null, camp: 1, moi: false }, b: { q: "qb", prenom: "Léa", figurine: null, camp: 2, moi: false }, etat, tours: [], accord: { a: false, b: false }, ...extra });
+ok(F.duelALaUne([]) === null && F.duelALaUne(undefined) === null && F.duelALaUne([du("x", "eteint")]) === null, "⚔️ pas de duel (ou éteint) : pas de bandeau");
+ok(F.duelALaUne([du("f", "fini"), du("j", "attend-b"), du("d", "attend-a", { direct: { etape: "tours", maintenant: 0 } })])?.id === "d", "⚔️ celui qui se joue en direct passe d'abord");
+ok(F.duelALaUne([du("f", "fini"), du("m", "attend-b", { aMoi: "b" }), du("j", "attend-a")])?.id === "m", "⚔️ puis celui qui m'attend");
+ok(F.duelALaUne([du("s", "attend-b", { b: null }), du("f", "fini"), du("j", "attend-a")])?.id === "j", "⚔️ puis un duel à deux qui se joue, avant un fini et un défi sans adversaire");
+const ed = F.enDuel([du("j", "attend-a"), du("f", "fini", { a: { q: "qx", prenom: "X", figurine: null, camp: 1, moi: false } }), du("m", "attend-b", { a: { q: "qm", prenom: "Moi", figurine: null, camp: 1, moi: true }, b: null })]);
+ok(ed.has("qa") && ed.has("qb") && ed.has("toi") && !ed.has("qx") && !ed.has("qm"), "⚔️ en duel : ceux d'un duel qui se joue (moi = « toi »), pas ceux d'un duel fini");
 ok(F.pointsDesReactions(2) === "●●○○○" && F.pointsDesReactions(9) === "●●●●●", "🛋️ les points : « ●●○○○ »");
 ok(F.PHRASES_FIL_VIDEOS.resteReactions(0) === "Tu as tout dit sur cette vidéo" && F.PHRASES_FIL_VIDEOS.attendsUnPeu(7) === "Encore 7 s avant ta prochaine réaction.", "🛋️ les mots de la limite");
 // (🛋️ 14 décembre 2026, Découvrir simplifié, lot D1 : les vidéos et les débats terminés, rien d'autre)

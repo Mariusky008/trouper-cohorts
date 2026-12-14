@@ -273,6 +273,20 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   });
   const pT = await ctxT.newPage();
   pT.on("pageerror", (e) => erreurs.push(String(e)));
+  // ⚔️ (lot D3a de « Découvrir simplifié » : « les duels passent totalement inaperçus ») dans le fil, sans lien : le
+  // bandeau du duel bat sur la vidéo ; un toucher, il s'assoit et le regarde
+  await pT.goto(`${BASE}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
+  await fermerPablito(pT, "#o-decouvrir");
+  const carteT = pT.locator(`article[data-video="${VID}"]`);
+  ok(await attendre(async () => (await carteT.count()) === 1, 15000), "(Tom ouvre le fil)");
+  await carteT.scrollIntoViewIfNeeded();
+  const bandeauT = carteT.locator("[data-duel-bandeau]");
+  ok(await attendre(async () => (await bandeauT.count()) === 1, 10000), "⚔️ dans le fil : le bandeau du duel, sur la vidéo");
+  ok(/Sam contre Léa/.test(await texte(bandeauT)) && /Regarder/.test(await texte(bandeauT)), `… « ${(await texte(bandeauT)).replace(/\s+/g, " ")} »`);
+  await pT.screenshot({ path: `${D}/duel-6a-bandeau.png` });
+  await bandeauT.click();
+  ok(await attendre(async () => (await pT.locator("[data-scene-duel]").count()) === 1, 10000), "… un toucher : il s'assoit, le duel se joue sous ses yeux");
+  ok((await carteT.locator("[data-duel-bandeau]").count()) === 0, "… assis, plus de bandeau sur la vidéo");
   await pT.goto(`${BASE}/collection?duel=${VID}.${duel?.id}&v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
   await fermerPablito(pT, "#o-decouvrir");
   const sceneT = pT.locator("[data-scene-duel]");

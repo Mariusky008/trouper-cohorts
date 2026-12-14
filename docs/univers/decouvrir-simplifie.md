@@ -39,8 +39,9 @@ Maquette validée le 14 décembre 2026 (« ok ») : https://claude.ai/artifact/9
 | D1 | Le fil épuré (`DECOUVRIR_SIMPLE`, `filSimple`) ; un habitué au plus (`combienDHabitues`), partout | fait (#550) |
 | D2a | 5 réactions par vidéo et par jour, 10 s entre deux, les points ●●○○○ (`LIMITE_REACTIONS`) | fait (#553) |
 | D2b | Le canapé : 5 places sur une rangée, « 🛋️ M'asseoir », rien sur la vidéo une fois assis | fait (#554) |
-| D2c | Réagir depuis la carte du fil fait s'asseoir ; la réaction jaillit de sa place | en cours |
-| D3 | Les duels visibles : bandeau, « pense le contraire · Défier », carte du duel du moment, regarder dès le jour 1 | à faire |
+| D2c | Réagir depuis la carte du fil fait s'asseoir ; la réaction jaillit de sa place | fait (#556) |
+| D3a | Les duels visibles : le bandeau ⚔️ qui bat sur la vidéo du fil, « ⚔️ en duel » sur les places, regarder dès le jour 1 | en cours |
+| D3b | « X pense le contraire · ⚔️ Défier » (camps du thème), ⚔️ sur la frise, carte « Le duel du moment » dans le fil | à faire |
 | D4 | La scène partagée (figurine posée dans l'image) et « 🎭 Dans mon fil » | à faire |
 
 ## 5. Le lot D1
@@ -81,3 +82,14 @@ Maquette validée le 14 décembre 2026 (« ok ») : https://claude.ai/artifact/9
 - Si la salle refuse de me faire entrer, le canapé se replie et la réaction se joue comme avant, sur la vidéo.
 - La pastille « Envoyer ta réaction » reste où elle est ; « 🎭 Dans mon fil » vient avec D4.
 - Essai : `fil-videos.mjs` (le canapé s'ouvre, le moment est dans la salle, rien sur la vidéo, « Replier » ramène au fil).
+
+## 9. Le lot D3a
+
+- `duelALaUne` (`lib/direct/fil-videos.ts`, pur) choisit le duel de la vidéo à montrer : celui qui se joue en direct, puis
+  celui qui m'attend, puis un duel à deux qui se joue, puis un fini, enfin un défi que personne n'a relevé. Jamais un éteint.
+- Sur la carte du fil (pas assis : assis, la vidéo reste propre), un bandeau ⚔️ qui bat en haut de la vidéo :
+  « Sam contre Léa · Regarder », « Léa te défie · Jouer », « À toi de jouer · Jouer », « Ton défi attend quelqu'un ». Un
+  toucher : on s'assoit et le duel se joue dans le canapé. Aucun verrou de jour : regarder est ouvert dès le premier jour
+  (lancer un duel attend toujours le jour 2, `lancerDuel`).
+- `enDuel` : sur le canapé, la place de ceux qui sont dans un duel qui se joue dit « ⚔️ en duel ».
+- Essais : `scripts/verifier-fil-videos.mjs` ; `duel-eclair.mjs` (Tom voit le bandeau dans le fil, le touche, le duel s'ouvre).
