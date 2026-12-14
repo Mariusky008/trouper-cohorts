@@ -110,4 +110,7 @@ Règles communes :
   10 novembre 2026, « Créer » ne s'en sert plus : un mème est écrit (sans voix), ou dit avec la propre voix du client.
   Deuxième exception, décidée par lui le 4 décembre 2026 : la voix de Pablito dans la démo de la bienvenue peut être une
   voix ElevenLabs qu'il fournit lui-même en fichiers (`public/collection/pablito/demo-*.mp3`).
+  Troisième exception, décidée par lui le 14 décembre 2026 : dans la conversation en direct avec l'ange et le démon
+  (`docs/univers/ange-demon.md` § 7), les réponses sont d'abord des bulles BD (texte) pour tous ; une voix IA peut être
+  proposée EN OPTION, limitée, jamais par défaut.
 - Jamais le mot « exemple » à l'écran.

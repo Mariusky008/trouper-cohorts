@@ -107,3 +107,22 @@ Rien ne se dépense sans accord : chaque génération est annoncée (nombre, co�
 ## 6. À trancher avec le propriétaire
 
 - Tourner les 24 rushes à l'inscription, ou à la première fois qu'on envoie son ange ou son démon.
+
+## 7. La conversation en direct (cahier du propriétaire du 14 décembre 2026, analysé le même jour)
+
+- **Faisable dans le navigateur, sans réalité augmentée** : le personnage est un calque sur l'image, suivi aux épaules par
+  MediaPipe (déjà dans l'appli : 13 lectures/s mesurées sur l'iPhone du propriétaire le 2 décembre) ; l'enregistrement du
+  dessin avec le son existe déjà dans ＋ Créer. Changer de caméra ne coupe pas l'enregistrement (on enregistre le dessin) :
+  un court « pouf » couvre le gel de l'image. En caméra arrière, le personnage vole dans un coin.
+- **Décidé (14 décembre 2026, 15 h 51)** : l'IA répond en **bulles BD de base pour tous** (texte, lettres qui sortent de la
+  bouche ouverte, presque sans coût) ; **la voix IA en option**, limitée (exception à la règle des voix, voir `CLAUDE.md`).
+  Fournisseur à essayer d'abord : OpenAI Realtime mini (≈ 0,02 à 0,05 $ la minute, WebRTC depuis le navigateur avec une clé
+  éphémère) ; ElevenLabs Agents (0,08 $ la minute + le modèle) en comparaison seulement si besoin.
+- **Pas de WebM transparent** (Safari iPhone ne le lit pas) : le téléphone détoure le vert, comme aujourd'hui. Pas de synchro
+  des lèvres : le rush « bouche ouverte » joue tant que la réponse sort.
+- **Garde-fous** : consignes strictes et modération (des 15-17 ans), sessions courtes (60 s de vidéo au plus), connexion
+  ouverte seulement quand on parle, coût suivi par personne.
+- **Plus tard** : 3D animée, les deux qui dialoguent entre eux, mémoire des conversations, vision en continu (la vision
+  ponctuelle existe déjà avec « Ma vidéo »).
+- **Étapes** : 1. page d'essai sans IA (selfie, épaule, suivi, revers de main, cadrage, caméra arrière, enregistrement) à
+  essayer sur l'iPhone du propriétaire ; 2. la conversation en bulles BD, puis la voix en option (essai ≈ 1 $ les 10 min).
