@@ -123,8 +123,8 @@ export const FIL_PRESENCE = {
   sortieMs: 4_000,
   /** ce qui s'est passé dans la salle (réactions, mots) : gardé 2 min pour ceux qui sont là */
   evenementsMs: 120_000,
-  /** les fauteuils de la salle dépliée */
-  fauteuils: 7,
+  /** les places de la salle dépliée : le canapé de cinq (🛋️ Découvrir simplifié, lot D2b, 14 décembre 2026 ; sept avant) */
+  fauteuils: 5,
 } as const;
 
 /** Quelqu'un dans la salle, là maintenant (jamais un compte). */
@@ -502,8 +502,8 @@ export const PHRASES_FIL_VIDEOS = {
   attendsUnPeu: (s: number) => `Encore ${s} s avant ta prochaine réaction.`,
   /** 🛋️ (lot FV10, le propriétaire : « le bouton Entrer pourrait être mis un peu plus différemment au niveau UX ») à côté
    *  du titre, sous la vidéo ; combien sont dedans, quand il y a du monde */
-  entrer: "🛋️ Entrer",
-  laSalle: "🛋️ La salle",
+  entrer: "🛋️ M’asseoir",
+  laSalle: "🛋️ Le canapé",
   replier: "Replier ▴",
   dedans: (n: number) => `${n} dedans`,
   replierLaSalle: "▲ Replier la salle",

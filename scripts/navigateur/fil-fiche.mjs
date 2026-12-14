@@ -162,8 +162,8 @@ await p.screenshot({ path: `${D}/fil-fiche-2-coucou.png` });
 // ═══ HUGO LUI ENVOIE 👏 ═══
 await p.waitForTimeout(900);
 ok((await appel(HUGO, ROUTE, { action: "geste", id: V, a: qui8(LEA.id), cle: "bravo" })).statut === 200, "(Hugo lui envoie 👏, depuis son téléphone)");
-ok(await attendre(async () => (await carte.locator("[data-pop].direct", { hasText: "Hugo" }).count()) >= 1, 12000), "son 👏 passe sur la vidéo, en direct");
-ok(await attendre(async () => /👏/.test(await carte.locator('[data-siege="toi"] .fv-bulle').innerText()), 3000), "… et au-dessus de son fauteuil à elle");
+ok(await attendre(async () => /👏/.test(await carte.locator('[data-siege="toi"] .fv-bulle').innerText().catch(() => "")), 12000), "son 👏 arrive en direct, au-dessus de sa place à elle");
+ok((await carte.locator(".fv-pops [data-pop]").count()) === 0, "🛋️ … et rien sur la vidéo (lot D2b)");
 
 // ═══ ZOÉ : AJOUTER EN PROCHE ; SA MAISON FERMÉE ═══
 await carte.locator(`[data-voir-fiche="${qui8(ZOE.id)}"]`).click();
