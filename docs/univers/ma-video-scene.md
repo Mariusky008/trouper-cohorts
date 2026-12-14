@@ -37,7 +37,7 @@ La 3D (étude du 13 décembre) reste pour plus tard.
 | Lot | Contenu | État |
 | --- | --- | --- |
 | L1 | La fabrique tourne les six rushes du lieu avec les douze (bases cube, vue d'en haut, au loin) | fusionné (#542) |
-| L2 | L'analyse de la scène (le lieu, la surface, où poser la figurine, trois répliques) | codé |
+| L2 | L'analyse de la scène (le lieu, la surface, où poser la figurine, trois répliques) | fusionné (#543) |
 | L3 | « Ma vidéo » : le lieu choisi à la main, la rangée en trois groupes, les rushes du lieu joués, « 👀 Regarde pour moi » | codé |
 | L4 | La profondeur : ce qui passe devant ses pieds | à faire |
 
