@@ -37,8 +37,9 @@ Maquette validée le 14 décembre 2026 (« ok ») : https://claude.ai/artifact/9
 | Lot | Contenu | État |
 | --- | --- | --- |
 | D1 | Le fil épuré (`DECOUVRIR_SIMPLE`, `filSimple`) ; un habitué au plus (`combienDHabitues`), partout | fait (#550) |
-| D2a | 5 réactions par vidéo et par jour, 10 s entre deux, les points ●●○○○ (`LIMITE_REACTIONS`) | en cours |
-| D2b | Le canapé : 5 places, la réaction qui jaillit de sa place, la pastille « M'asseoir » | à faire |
+| D2a | 5 réactions par vidéo et par jour, 10 s entre deux, les points ●●○○○ (`LIMITE_REACTIONS`) | fait (#553) |
+| D2b | Le canapé : 5 places sur une rangée, « 🛋️ M'asseoir », rien sur la vidéo une fois assis | en cours |
+| D2c | Réagir depuis la carte du fil fait s'asseoir ; la réaction jaillit de sa place | à faire |
 | D3 | Les duels visibles : bandeau, « pense le contraire · Défier », carte du duel du moment, regarder dès le jour 1 | à faire |
 | D4 | La scène partagée (figurine posée dans l'image) et « 🎭 Dans mon fil » | à faire |
 
@@ -60,3 +61,12 @@ Maquette validée le 14 décembre 2026 (« ok ») : https://claude.ai/artifact/9
   cinq faites, « Tu as tout dit sur cette vidéo. Tu peux encore choisir ton camp ou l'envoyer. » Les points s'affichent
   au-dessus des réactions dès la première, sans rien pousser (posés en absolu : la scène de la salle ne bouge pas).
 - Essais : `scripts/verifier-fil-videos.mjs` ; `fil-salle.mjs` et `fil-hauteur.mjs` attendent dix secondes entre deux réactions.
+
+## 7. Le lot D2b
+
+- `FIL_PRESENCE.fauteuils` passe à 5 : le canapé de cinq, sur une seule rangée, moi au milieu (`fv-rang cinq`, deux à
+  gauche, deux à droite) ; sur un téléphone, les places se partagent la largeur.
+- Le bouton à côté du titre dit « 🛋️ M'asseoir », puis « 🛋️ Le canapé » une fois assis.
+- Assis (la salle ouverte), rien ne passe plus sur la vidéo : ni les émojis des autres (`fv-pops`), ni leurs mots
+  (`fv-dits`). Ils vont au-dessus de leur place, comme avant ; la vidéo reste propre. Carte repliée, rien ne change.
+- Essais : `fil-salle.mjs` et `fil-fiche.mjs` vérifient la bulle au-dessus de la place et rien sur la vidéo.

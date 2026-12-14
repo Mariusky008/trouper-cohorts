@@ -2703,8 +2703,11 @@ function Carte({
             </span>
           </div>
         )}
+        {/* (🛋️ lot D2b de « Découvrir simplifié », le propriétaire : « si la figurine apparaît sur la vidéo ça risque de
+            distraire le visionnage » — assis sur le canapé, rien ne passe sur la vidéo : les réactions et les mots des autres
+            vont au-dessus de leur place) */}
         <div className="fv-pops" aria-hidden="true">
-          {pops.map((x, i) => (
+          {!ouverte && pops.map((x, i) => (
             <span key={x.k} className={`fv-pop${x.direct ? " direct" : ""}`} style={{ bottom: `${20 + (i % 3) * 16}%` }} data-pop>
               <Tete src={x.figurine} prenom={x.prenom} />
               <small>{x.prenom}</small>
@@ -2713,7 +2716,7 @@ function Carte({
           ))}
         </div>
         <div className="fv-dits" aria-live="polite">
-          {dits
+          {!ouverte && dits
             .filter((x) => !x.pancarte)
             .map((x) => (
               <p key={x.k} className={`fv-dit${x.part ? " part" : ""}${x.proche ? " proche" : ""}${x.direct ? " direct" : ""}`} data-dit>
@@ -3619,7 +3622,8 @@ function Gradin({
     return { "--rd": `${r.duree}s`, "--rdl": `${r.decalage}s` } as React.CSSProperties;
   };
   // (il se penche vers moi : ceux à ma gauche penchent à droite, et l'inverse — 0, 1, 3 à gauche ; 2, 5 à droite)
-  const vers = (k: number) => (k === 2 || k === 5 ? "g" : "d");
+  // (🛋️ lot D2b : le canapé de cinq, une seule rangée — 0, 1 à ma gauche ; 2, 3 à ma droite)
+  const vers = (k: number) => (k >= 2 ? "g" : "d");
   const habitue = (h: Habitue, k: number) => {
     const parle = habitueParle?.k === h.k ? habitueParle : null;
     return (
@@ -3653,7 +3657,7 @@ function Gradin({
   };
   const place = (k: number) => (assis[k] ? habitue(assis[k] as Habitue, k) : fauteuil(autres[k], k));
   // (＋ lot L1 : la première place libre invite — dans l'ordre où on les voit, devant d'abord)
-  const libresK = [0, 1, 2, 3, 4, 5].filter((k) => !autres[k] && !assis[k]);
+  const libresK = autres.map((_, k) => k).filter((k) => !autres[k] && !assis[k]);
   const inviterK = onInviter ? libresK[0] : undefined;
   const nIci = 1 + salle.dedans.filter((x) => !cachesQ.has(x.cle)).length;
   const toi: Siege = { cle: "toi", prenom: P.toi, figurine: moi, la: true, quand: P.laMaintenant, proche: false, emoji: emojis.toi ?? monEmoji };
@@ -3748,12 +3752,13 @@ function Gradin({
           {annonce.texte}
         </span>
       )}
-      <div className="fv-rang arriere">{[3, 4, 5].map((k) => place(k))}</div>
-      <div className="fv-rang">
+      {/* (🛋️ lot D2b de « Découvrir simplifié » : le canapé de cinq, sur une seule rangée, moi au milieu) */}
+      <div className="fv-rang cinq">
         {place(0)}
         {place(1)}
         {fauteuil(toi, -1)}
         {place(2)}
+        {place(3)}
       </div>
       {salle.regardent > 0 && (
         <p className="fv-silence" data-sans-entrer>
@@ -4394,6 +4399,7 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-carte.pleine .fv-gradin{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;margin:4px 0;padding:18px 8px 8px;overflow:hidden;animation:none}
 .fv-carte.pleine .fv-rang{gap:6px}
 .fv-carte.pleine .fv-siege{width:84px;min-height:132px}
+.fv-carte.pleine .fv-rang.cinq .fv-siege{width:min(84px,calc((100vw - 48px) / 5))}
 .fv-carte.pleine .fv-fauteuil{left:6px;right:6px;top:56px;height:42px;border-radius:16px 16px 9px 9px}
 .fv-carte.pleine .fv-assise{height:96px;max-width:84px}
 .fv-carte.pleine span.fv-assise{width:56px;height:56px;margin:22px 0 14px;font-size:18px}
@@ -4570,6 +4576,7 @@ div.fv-assise.fv-vivante .fvv{display:block}
 /* (🛋️ lot FV8, le propriétaire : « les figurines sont toutes petites par rapport à l'espace qu'il y a ») */
 .fv-carte.pleine .fv-rang{gap:10px}
 .fv-carte.pleine .fv-siege{width:100px;min-height:176px}
+.fv-carte.pleine .fv-rang.cinq .fv-siege{width:100px}
 .fv-carte.pleine .fv-fauteuil{left:8px;right:8px;top:80px;height:56px}
 .fv-carte.pleine .fv-assise{height:128px;max-width:100px}
 .fv-carte.pleine span.fv-assise{width:68px;height:68px;margin:30px 0 18px;font-size:22px}

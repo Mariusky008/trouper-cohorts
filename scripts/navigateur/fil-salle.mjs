@@ -155,7 +155,7 @@ ok((await appel(HUGO, ROUTE, { action: "entrer", id: V })).statut === 200, "(Hug
 ok(await attendre(async () => /1 dedans/.test(await carte.locator("[data-entrer] [data-en-direct]").innerText().catch(() => "")), 12000), "« 🔴 1 dedans » sur le bouton « 🛋️ Entrer », sous la vidéo (plus d'en-tête au-dessus)");
 ok((await carte.locator("header").count()) === 0 && (await carte.locator("[data-raison-texte]").count()) === 0, "… plus de « Pour toi : … » en haut de la carte");
 ok(await attendre(async () => /Hugo est dans la salle/.test(await carte.locator("[data-rangee-texte]").innerText()), 5000), `la rangée : « ${await carte.locator("[data-rangee-texte]").innerText()} »`);
-ok((await carte.locator("[data-entrer]").innerText()).includes("Entrer"), "… et « 🛋️ Entrer » (elle n'y est pas encore)");
+ok((await carte.locator("[data-entrer]").innerText()).includes("M’asseoir"), "… et « 🛋️ M’asseoir » (elle n'y est pas encore)");
 await p.screenshot({ path: `${D}/fil-salle-1-direct.png` });
 
 // ═══ ELLE DÉPLIE : ELLE ENTRE ═══
@@ -195,7 +195,7 @@ const souffles = await carte.locator("[data-siege] .fv-assise").evaluateAll((l) 
 ok(souffles.length >= 2 && souffles.every((x) => x.startsWith("fv-respire ")) && new Set(souffles).size >= 2, `🌬️ au calme, chacun respire, à son rythme (${souffles.join(" · ")})`);
 // (🛋️ 3 décembre 2026 : les habitués du salon prennent des fauteuils libres — toujours marqués, jamais comptés)
 const habitues = carte.locator("[data-habitue]");
-ok((await carte.locator("[data-siege-vide]").count()) + (await habitues.count()) >= 4 && (await habitues.count()) === (await habitues.filter({ hasText: "Habitué du salon" }).count()), `les autres fauteuils : vides, ou un habitué marqué « Habitué du salon » (${await habitues.count()}) ; aucune vraie personne inventée`);
+ok((await carte.locator("[data-siege-vide]").count()) + (await habitues.count()) >= 2 && (await habitues.count()) === (await habitues.filter({ hasText: "Habitué du salon" }).count()), `les autres fauteuils : vides, ou un habitué marqué « Habitué du salon » (${await habitues.count()}) ; aucune vraie personne inventée`);
 ok((await carte.locator("[data-entrer]").innerText()).includes("Replier"), "« Replier ▴ »");
 // (🛋️ lot L1 : combien sont là — de vraies personnes, elle comprise ; une place libre en vrai fauteuil, « ＋ Inviter »)
 ok(/^🛋️ 2 ici/.test(await carte.locator("[data-places]").innerText()), `« ${await carte.locator("[data-places]").innerText()} » : de vraies personnes, elle comprise`);
@@ -225,8 +225,8 @@ ok((await carte.locator("[data-gradin]").count()) === 1 && (await carte.locator(
 
 // ═══ HUGO DIT UN MOT, RÉAGIT : EN DIRECT ═══
 ok((await appel(HUGO, ROUTE, { action: "dire", id: V, t: 3, texte: "Salut Léa !", accord: true })).statut === 200, "(Hugo dit un mot)");
-ok(await attendre(async () => (await carte.locator("[data-dit].direct", { hasText: "Salut Léa" }).count()) === 1, 12000), "son mot arrive en direct sur la vidéo (le liseré rose)");
-ok(await attendre(async () => /Salut Léa/.test(await carte.locator(".fv-siege", { hasText: "Hugo" }).locator("[data-parole]").innerText()), 3000), "… et en bulle au-dessus de son fauteuil");
+ok(await attendre(async () => /Salut Léa/.test(await carte.locator(".fv-siege", { hasText: "Hugo" }).locator("[data-parole]").innerText().catch(() => "")), 12000), "son mot arrive en direct, en bulle au-dessus de sa place");
+ok((await carte.locator("[data-dit]").count()) === 0, "🛋️ … et rien sur la vidéo : assise sur le canapé, la vidéo reste propre (lot D2b)");
 ok(/💬\s*1/.test(await carte.locator("[data-discussion-video]").innerText()), "… et la discussion de la vidéo le compte (💬 1)");
 // (🗂️ la partie 1 du 1er décembre, la cartouche du moment : sous les fauteuils, son mot avec sa seconde et « ⏪ »)
 const motHugo = carte.locator("[data-mot-salle]", { hasText: "Salut Léa" });
@@ -244,9 +244,9 @@ ok(await attendre(async () => /🪧 0:05/.test(await carte.locator(`[data-badge-
 await p.screenshot({ path: `${D}/fil-salle-2a-cartouche.png` });
 await p.screenshot({ path: `${D}/fil-salle-2-salle.png` });
 ok((await appel(HUGO, ROUTE, { action: "reagir", id: V, t: 4, cle: "rire" })).statut === 200, "(Hugo réagit 😂)");
-ok(await attendre(async () => (await carte.locator("[data-pop].direct", { hasText: "Hugo" }).count()) >= 1, 12000), "sa réaction passe en direct sur la vidéo");
 // (🌅 la partie 1 du 1er décembre : son 😂 allume la salle, autour des fauteuils — jamais sur la vidéo)
-ok(await attendre(async () => (await carte.locator('[data-gradin][data-ambiance="rire"]').count()) === 1, 3000), "🌅 son 😂 allume la salle : la lumière monte autour des fauteuils");
+ok(await attendre(async () => (await carte.locator('[data-gradin][data-ambiance="rire"]').count()) === 1, 12000), "🌅 son 😂 allume la salle : la lumière monte autour des fauteuils");
+ok((await carte.locator(".fv-pops [data-pop]").count()) === 0, "🛋️ … et rien sur la vidéo (lot D2b)");
 ok(
   (await attendre(async () => Number(await carte.locator(".fv-amb-rire").evaluate((el) => getComputedStyle(el).opacity)) > 0.9, 3000)) && (await carte.locator("[data-fv-video] .fv-amb").count()) === 0 && Number(await carte.locator(".fv-amb-coeur").evaluate((el) => getComputedStyle(el).opacity)) < 0.1,
   "… derrière les fauteuils, une seule lumière, rien sur la vidéo",
@@ -311,7 +311,7 @@ await p.screenshot({ path: `${D}/fil-salle-2c-un-a-la-fois.png` });
 ok((await carte.locator("[data-replier]").isVisible()) === false, "en plein écran, un seul « Replier » : celui du haut");
 await carte.locator("[data-entrer]").click();
 ok(await attendre(async () => (await carte.locator("[data-gradin]").count()) === 0), "« Replier ▴ » : elle se range");
-ok((await carte.locator("[data-entrer]").innerText()).includes("La salle"), "… « La salle ▾ » : elle y est toujours");
+ok((await carte.locator("[data-entrer]").innerText()).includes("Le canapé"), "… « Le canapé » : elle y est toujours");
 ok((await salleDe(HUGO))?.dedans.some((x) => x.prenom === "Léa"), "… Hugo la voit toujours dans la salle");
 ok((await p.locator("[data-fil-videos]").getAttribute("data-plein")) === null && (await p.locator("[data-fil-videos] > article").evaluateAll((l) => l.filter((x) => x.getBoundingClientRect().height > 0).length)) > 1, "… et on retombe sur le fil");
 ok((await carte.locator("[data-courbe]").count()) === 0 && (await carte.locator(".fv-frise").count()) === 1, "🎚️ … la salle repliée : la barre de lecture revient, la courbe s'en va");
