@@ -29,7 +29,7 @@ import { NextResponse, after } from "next/server";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { fairePhotoDuDecor } from "@/lib/direct/scenes-photo-serveur";
+import { etatPhotoDecor, fairePhotoDuDecor } from "@/lib/direct/scenes-photo-serveur";
 import { aUneSceneVisible, deposerPhotoIci, deposerSaVoix, ecrireUnMot, reagirAvecSaFigurine, amisPourSeulement, changerQuiLaVoit, changerSaScene, entrerDansLaScene, repondreAUnPassage, entrerParLeLien, jetonInviteValide, lienDeMaScene, mesScenes, nouveauJetonInvite, sceneDuLien } from "@/lib/direct/scene-du-jour-serveur";
 import { adresseDuLien } from "@/lib/direct/scene-du-jour";
 
@@ -53,6 +53,9 @@ export async function GET(request: Request) {
   if (!moi) return NextResponse.json(SANS_COMPTE, { status: 403, headers: sansCache });
   const de = new URL(request.url).searchParams.get("de");
   if (de) return NextResponse.json({ ok: true, scene: await aUneSceneVisible(supabase, moi, de) }, { headers: sansCache });
+  // 📸 (14/12) où en est sa photo de ce décor (l'aperçu de « Ta scène prend vie » la montre dès qu'elle est faite)
+  const photo = new URL(request.url).searchParams.get("photo");
+  if (photo) return NextResponse.json({ ok: true, ...(await etatPhotoDecor(supabase, moi.id, photo)) }, { headers: sansCache });
   if (new URL(request.url).searchParams.get("amis")) return NextResponse.json({ ok: true, amis: await amisPourSeulement(supabase, moi) }, { headers: sansCache });
   return NextResponse.json({ ok: true, ...(await mesScenes(supabase, moi)) }, { headers: sansCache });
 }

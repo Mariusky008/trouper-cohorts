@@ -60,6 +60,24 @@ export async function photoFaite(supabase: Supabase, h: string, decor: string | 
   return (await lireEtat(supabase, h)).faits.includes(cle) ? cle : null;
 }
 
+/**
+ * 📸 (14 décembre 2026, le propriétaire : « la photo faite dès le choix du décor ») Où en est sa photo de ce décor, pour
+ * l'aperçu de « Ta scène prend vie » : faite (l'adresse), en train de se faire, ratée deux fois, ou six nouvelles aujourd'hui.
+ */
+export async function etatPhotoDecor(supabase: Supabase, h: string, decor: unknown): Promise<{ url?: string; enCours?: true; rate?: true; plein?: true }> {
+  if (!estDecorPhoto(decor)) return {};
+  const e = await lireEtat(supabase, h);
+  if (e.faits.includes(decor)) {
+    const url = await signer(supabase, cheminPhotoDecor(h, decor)).catch(() => "");
+    return url ? { url } : {};
+  }
+  const depuis = Date.parse(e.enCours[decor] ?? "");
+  if (depuis && Date.now() - depuis < PHOTOS_SCENE.enCoursMs) return { enCours: true };
+  if ((e.rates[decor] ?? 0) >= PHOTOS_SCENE.ratesMax) return { rate: true };
+  if (e.jour === jourParis() && e.nJour >= PHOTOS_SCENE.parJour) return { plein: true };
+  return {};
+}
+
 /** L'adresse signée de sa photo de ce décor (seulement si la fiche dit qu'elle est faite). */
 export async function adressePhotoDecor(supabase: Supabase, h: string, photo: string | undefined, decor: string | null | undefined): Promise<string> {
   if (!photo || photo !== decorPhotoDe(decor).cle) return "";
