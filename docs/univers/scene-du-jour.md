@@ -128,7 +128,9 @@ pour le cerf-volant, l'avalanche de dossiers ou le canon à confettis, assise su
 Les poses ont un visage calme : la colère et les humeurs sombres gardent le fauteuil et la vraie tête de son humeur
 quand rien ne bouge ; dans sa pièce aussi, le fauteuil reste (il décolle avec lui). Fabrication : `POST
 /api/direct/poses-scene`, une pose par passage, pendant que l'onglet Figurines est ouvert (« debout » d'abord) ; une pose
-qui rate deux fois n'est plus redemandée (`rates.json`) ; `CLIKME_POSES_SCENE=0` arrête tout. Les amis et la page du lien
+qui rate deux fois n'est plus redemandée (`rates.json`). **Retirées le 14 décembre 2026** (décidé par le propriétaire :
+elles mêlaient la 2D aux figurines vivantes) : ni fabriquées ni montrées, la scène retombe sur les rushes de secours puis sur
+le fauteuil ; `CLIKME_POSES_SCENE=1` les remet. Les amis et la page du lien
 reçoivent seulement l'adresse de la pose de la scène.
 
 | Lot | Ce qu'il fait | État |

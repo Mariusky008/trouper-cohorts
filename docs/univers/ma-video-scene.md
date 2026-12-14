@@ -19,6 +19,9 @@ La 3D (étude du 13 décembre) reste pour plus tard.
 - **Le visage doit être parfait** : on ne génère jamais la figurine elle-même, on n'utilise que ses rushes.
 - **Six rushes du lieu offerts à tous**, avec les douze de la mini-série (≈ 0,46 $ de plus par figurine, plus trois
   images de base). Ils sont dans `src/lib/direct/rushes-du-lieu.ts`.
+- **(14 décembre 2026, décidé par le propriétaire) À la demande** : les six rushes du lieu et leurs trois images de base ne
+  se tournent plus d'office. Ils partent à la première ouverture de « Ma vidéo » (`/api/direct/mes-rushes?lieu=1` pose
+  `<h>/serie/lieu-demande.json`, puis la fabrique avance). Ceux qui ne s'en servent jamais ne coûtent rien.
 - **Ce que l'essai a appris** : caméra fixe dans le rush (sinon effet de tapis roulant), figurine gardée à la même taille
   et pas réglé sur la vitesse du sol (plafond 1,3×) ; « recule » = marcher vers la caméra joué à l'envers ; s'asseoir sur
   un cube peint du vert du fond (« s'assoit » = « se lève » joué à l'envers) ; une table se filme d'en haut ; un objet

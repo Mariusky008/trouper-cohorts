@@ -67,6 +67,20 @@ export const RUSHES: readonly Rush[] = [
   { cle: "debout", nom: "parle debout", base: "debout", consigne: "Standing, the figurine turns three quarters toward the RIGHT side of the frame and talks with lively hand gestures to someone off-screen on the right." },
   { cle: "dos", nom: "part de dos", base: "debout", fort: "Disappointed, no smiling.", consigne: "The figurine turns around and walks away into the background with its back to the camera, shaking its head in disbelief." },
 ];
+/**
+ * 🎭 (14 décembre 2026, décidé par le propriétaire) LES QUATRE RUSHES SORTIS DES DOUZE : hurle, pleure de rire, part de dos,
+ * se lève et part. Ils ne servaient que comme boutons de ＋ Créer et comme second choix de la scène du jour (qui retombe sur
+ * `RUSHES_DE_SECOURS`). Ils ne sont plus tournés pour une nouvelle figurine : ils vivent dans le pack « 🎭 Drama » de la
+ * boutique. Une figurine qui les a déjà (tournés ou commandés) les garde.
+ */
+export const RUSHES_SORTIS_DE_LA_BASE: readonly string[] = ["hurle", "larmes", "dos", "part"];
+/**
+ * 📍 (14 décembre 2026, décidé par le propriétaire) LES RUSHES DU LIEU À LA DEMANDE : les six rushes du lieu et leurs trois
+ * images de base (cube, haut, loin) ne se tournent plus d'office. Ils partent à la première ouverture de « Ma vidéo »
+ * (la marque `<h>/serie/lieu-demande.json`, posée par `/api/direct/mes-rushes?lieu=1`). Une figurine qui les a déjà les garde.
+ */
+const MARQUE_LIEU = "lieu-demande.json";
+const BASES_DU_LIEU: readonly ImageDeBase[] = ["cube", "haut", "loin"];
 const BONJOUR = { cle: "bonjour", nom: "bonjour (en boucle)", consigne: "The figurine smiles warmly at the camera and waves hello with one hand, as if welcoming a friend at its door, then settles back." };
 export const CLES_RUSHES = [BONJOUR.cle, ...RUSHES.map((r) => r.cle)];
 /**
@@ -392,8 +406,11 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
   if (!cleGoogle()) return { erreur: "Le moteur vidéo de Google n’est pas branché ici (GEMINI_VIDEO_API_KEY)." };
   const racine = depotDans(supabase, dossier(h));
   const noms = await racine.lister().catch(() => [] as string[]);
+  // (📍 le lieu : demandé par « Ma vidéo », ou déjà commencé)
+  const lieu = noms.includes(MARQUE_LIEU) || BASES_DU_LIEU.some((x) => noms.includes(FICHIER_BASE[x])) || noms.some((n) => CLES_RUSHES_DU_LIEU.includes(n));
+  const basesVoulues = BASES.filter((x) => lieu || !BASES_DU_LIEU.includes(x));
   // 1. les images de base
-  for (const b of BASES) {
+  for (const b of basesVoulues) {
     if (noms.includes(FICHIER_BASE[b])) continue;
     let ref: Buffer | null = null;
     const depart = DEPART_BASE[b];
@@ -408,8 +425,8 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
     await racine.ecrire(FICHIER_BASE[b], im, "image/png");
     return { fait: `base-${b}` };
   }
-  const bases = Object.fromEntries(await Promise.all(BASES.map(async (b) => [b, await racine.lire(FICHIER_BASE[b]).catch(() => null)] as const))) as Record<ImageDeBase, Buffer | null>;
-  if (BASES.some((b) => !bases[b])) return { erreur: "Une image de base est illisible : refais-la." };
+  const bases = Object.fromEntries(await Promise.all(BASES.map(async (b) => [b, basesVoulues.includes(b) ? await racine.lire(FICHIER_BASE[b]).catch(() => null) : null] as const))) as Record<ImageDeBase, Buffer | null>;
+  if (basesVoulues.some((b) => !bases[b])) return { erreur: "Une image de base est illisible : refais-la." };
   // 1 bis. ✨ (B4) l'image de base de chaque sur mesure accepté (une par passage)
   const sms = (await sesDemandesSurMesure(supabase, h).catch(() => [] as DemandeSurMesure[])).filter((x) => x.statut === "accepte");
   for (const x of sms) {
@@ -424,12 +441,12 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
   const travaux: { cle: string; nom: string; consigne: string; fort?: string; base: ImageDeBase; bonjour: boolean; sm?: string }[] = [
     { ...BONJOUR, base: "salon", bonjour: true },
     ...[...RUSHES, ...(await rushesDesPacksPayes(supabase, h))].map((r) => ({ ...r, base: r.base as ImageDeBase, bonjour: false })),
-    // (📍 les six rushes du lieu, offerts à tous, après les douze)
-    ...RUSHES_DU_LIEU.map((r) => ({ cle: r.cle, nom: r.nom, consigne: r.consigne, base: r.base as ImageDeBase, bonjour: false })),
+    // (📍 les six rushes du lieu, offerts à tous, après les douze : à la demande de « Ma vidéo »)
+    ...(lieu ? RUSHES_DU_LIEU : []).map((r) => ({ cle: r.cle, nom: r.nom, consigne: r.consigne, base: r.base as ImageDeBase, bonjour: false })),
     ...sms.filter((x) => imagesSurMesure[x.id]).flatMap((x) => RUSHES_SUR_MESURE.map((r) => ({ ...r, cle: `${x.id}-${r.cle}`, base: "debout" as ImageDeBase, bonjour: false, sm: x.id }))),
   ];
   const remise = derniereRemiseGoogle();
-  const vus = await Promise.all(
+  const vusTous = await Promise.all(
     travaux.map(async (t) => {
       const d = depotDans(supabase, `${dossier(h)}/${t.cle}`);
       const l = await d.lister().catch(() => [] as string[]);
@@ -437,9 +454,11 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
       const rate = l.includes("rate.json") ? json(await d.lire("rate.json").catch(() => null)) : {};
       const rateLe = Date.parse(s(rate.le)) || 0;
       // (⏳ ratés d'avant la remise à zéro de Google : oubliés, le rush repart)
-      return { t, d, fait: l.includes("video.mp4"), commande, echecs: rateLe < remise ? 0 : Number(rate.n) || 0, rateLe };
+      return { t, d, fait: l.includes("video.mp4"), commande, echecs: rateLe < remise ? 0 : Number(rate.n) || 0, rateLe, commence: l.length > 0 };
     }),
   );
+  // (🎭 les quatre sortis des douze : seulement s'ils sont déjà commencés pour cette figurine)
+  const vus = vusTous.filter((v) => !RUSHES_SORTIS_DE_LA_BASE.includes(v.t.cle) || v.commence);
   const erreurs: string[] = [];
   const fabrique = depotDans(supabase, FABRIQUE);
   const epuiseLe = Date.parse(s(json(await fabrique.lire("google-epuise.json").catch(() => null)).le)) || 0;
@@ -536,4 +555,14 @@ export async function refaireUnRush(supabase: Supabase, h: string, quoi: unknown
 export async function figurinesPourRushes(supabase: Supabase): Promise<{ h: string; prenom: string }[]> {
   const { data } = await supabase.from("clik_ma_figurine").select("habitant_id, prenom, updated_at").not("prete_le", "is", null).order("updated_at", { ascending: false }).limit(60);
   return ((Array.isArray(data) ? data : []) as Record<string, unknown>[]).map((x) => ({ h: s(x.habitant_id), prenom: s(x.prenom) || "Quelqu’un" })).filter((x) => /^[0-9a-f-]{36}$/i.test(x.h));
+}
+
+/** 📍 « Ma vidéo » s'ouvre : ses rushes du lieu sont demandés (une fois ; la fabrique les tourne ensuite). */
+export async function demanderLesRushesDuLieu(supabase: Supabase, h: string): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(h)) return false;
+  const racine = depotDans(supabase, dossier(h));
+  const noms = await racine.lister().catch(() => [] as string[]);
+  if (noms.includes(MARQUE_LIEU)) return false;
+  await racine.ecrire(MARQUE_LIEU, enJson({ le: new Date().toISOString() }), "application/json");
+  return true;
 }

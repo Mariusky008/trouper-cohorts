@@ -100,6 +100,10 @@ la table ; les six rushes du lieu offerts avec les douze ; la rangée d'actions)
 **Si vous travaillez sur la boutique de la figurine** (les packs de 12 rushes à 10 € à vie, le sur mesure, Stripe
 Checkout, « Sans filtre » pour les 18 ans et plus), lisez d'abord `docs/univers/boutique.md` : décidée le 11 décembre 2026.
 
+**Si vous travaillez sur l'ange et le démon** (ta figurine transformée en petit ange et en petit démon, debout ou assis,
+pour réagir, les duels, l'épaule en selfie ; les bulles BD qui sortent de la bouche ouverte), lisez d'abord
+`docs/univers/ange-demon.md` : décidé le 14 décembre 2026.
+
 Règles communes :
 
 - On travaille en français.
@@ -110,4 +114,7 @@ Règles communes :
   10 novembre 2026, « Créer » ne s'en sert plus : un mème est écrit (sans voix), ou dit avec la propre voix du client.
   Deuxième exception, décidée par lui le 4 décembre 2026 : la voix de Pablito dans la démo de la bienvenue peut être une
   voix ElevenLabs qu'il fournit lui-même en fichiers (`public/collection/pablito/demo-*.mp3`).
+  Troisième exception, décidée par lui le 14 décembre 2026 : dans la conversation en direct avec l'ange et le démon
+  (`docs/univers/ange-demon.md` § 7), les réponses sont d'abord des bulles BD (texte) pour tous ; une voix IA peut être
+  proposée EN OPTION, limitée, jamais par défaut.
 - Jamais le mot « exemple » à l'écran.

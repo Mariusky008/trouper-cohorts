@@ -41,7 +41,8 @@ const ECART_PASSAGES = 20_000;
 export async function avancerSesPacks(supabase: Supabase, h: string, packs: readonly Pack[]): Promise<void> {
   if (packs.length) await avancerLaFabrique(supabase, h);
 }
-async function avancerLaFabrique(supabase: Supabase, h: string): Promise<void> {
+/** (📍 aussi pour les rushes du lieu, demandés par « Ma vidéo ») */
+export async function avancerLaFabrique(supabase: Supabase, h: string): Promise<void> {
   const d = depotDans(supabase, dossier(h));
   let dernier = 0;
   try {

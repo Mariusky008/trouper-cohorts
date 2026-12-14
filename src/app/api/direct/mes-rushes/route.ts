@@ -3,19 +3,29 @@
 // 🛍️ (lot B3 de la boutique) avec, après les douze, ceux de ses packs achetés qui sont tournés.
 // 📍 (« Ma vidéo » qui comprend la scène, lot L3) et ses six rushes du lieu ; `packs` : les clés de ses packs achetés (les
 // autres portent un cadenas dans la rangée de ＋ Créer).
+// 📍 (14 décembre 2026) `?lieu=1`, envoyé par « Ma vidéo » : ses rushes du lieu sont demandés la première fois, et la
+// fabrique avance (au plus une fois toutes les 20 s).
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { RUSHES, RUSHES_DES_PACKS, packsPayes, rushVu, rushesFaits } from "@/lib/direct/rushes-serveur";
+import { RUSHES, RUSHES_DES_PACKS, demanderLesRushesDuLieu, packsPayes, rushVu, rushesFaits } from "@/lib/direct/rushes-serveur";
+import { avancerLaFabrique } from "@/lib/direct/boutique-serveur";
 import { CLES_RUSHES_DU_LIEU } from "@/lib/direct/rushes-du-lieu";
 
 export const dynamic = "force-dynamic";
 const sansCache = { "cache-control": "private, no-store" };
 
-export async function GET() {
+export async function GET(req: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
   if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403, headers: sansCache });
+  if (new URL(req.url).searchParams.get("lieu") === "1") {
+    const lieuFait = (await rushesFaits(supabase, moi.id, CLES_RUSHES_DU_LIEU).catch(() => [] as string[])).length === CLES_RUSHES_DU_LIEU.length;
+    if (!lieuFait) {
+      await demanderLesRushesDuLieu(supabase, moi.id).catch(() => false);
+      await avancerLaFabrique(supabase, moi.id).catch(() => undefined);
+    }
+  }
   const payes = await packsPayes(supabase, moi.id).catch(() => [] as string[]);
   const desPacks = RUSHES_DES_PACKS.filter((r) => payes.some((p) => r.cle.startsWith(`${p}-`)));
   const faits = await rushesFaits(supabase, moi.id, [...RUSHES.map((r) => r.cle), ...CLES_RUSHES_DU_LIEU, ...desPacks.map((r) => r.cle)]).catch(() => [] as string[]);
