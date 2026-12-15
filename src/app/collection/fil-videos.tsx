@@ -2774,6 +2774,9 @@ function Carte({
   const hMoment = taille ? Math.min(taille.H, Math.round(taille.L * 1.1)) : 0;
   const sous = [c.chaine, vuesLisibles(c.vues)].filter(Boolean).join(" · ");
   // (🛋️ lot D2d : la carte repliée n'a plus que la ligne du canapé ; réagir, dire un mot : une fois assis)
+  // 😇😈 (lot QS2) sur chaque vidéo du fil, mon ange et mon démon assis sur le rebord, petits, immobiles : on les voit avant
+  // qu'ils se lèvent pour la question de sortie (en attendant leurs images, lot QS4 : ma figurine des deux côtés)
+  const rebord = DECOUVRIR_SIMPLE && !fig && !invite && Boolean(moi) && Boolean(onQuestionFinie) && !ouverte && !questionVue;
   const ligneCanape = DECOUVRIR_SIMPLE && !ouverte && !fig;
   // (🛋️ lot D2e : assis, on réagit avec sa figurine — ses têtes, pas des émojis)
   const reagirAvecMaFigurine = DECOUVRIR_SIMPLE && ouverte && !fig && Boolean(moi);
@@ -3060,6 +3063,17 @@ function Carte({
           </button>
         )}
       </div>
+      {rebord && moi && (
+        <div className="fv-rebord" aria-hidden="true" data-rebord>
+          {(["g", "d"] as const).map((cote) => (
+            <span key={cote} className={`fv-rebord-fig ${cote}`} data-rebord-fig={cote === "g" ? "ange" : "demon"}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={moi} alt="" draggable={false} />
+              <i>{cote === "g" ? "😇" : "😈"}</i>
+            </span>
+          ))}
+        </div>
+      )}
       {/* ⚖️ (lot QS1) ses deux camps, en gros boutons sous ma figurine : le camp 1 sous l'ange (à gauche), le 2 sous le démon */}
       {questionVue && d?.camps && (
         <div className="fv-qs-reponses" role="group" aria-label={d.camps.question}>
@@ -4957,6 +4971,14 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-qs-fig{position:absolute;bottom:0;height:46%;max-width:24%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 0 10px rgba(255,255,255,.35)) drop-shadow(0 6px 6px rgba(0,0,0,.8));animation:fv-qs-leve .6s .15s cubic-bezier(.3,1.6,.5,1) both}
 .fv-qs-fig.g{left:4%}.fv-qs-fig.d{right:4%;animation-delay:.3s}
 @keyframes fv-qs-leve{from{opacity:0;transform:translateY(30%) scale(.8)}to{opacity:1;transform:none}}
+/* 😇😈 (lot QS2) assis sur le rebord : la ligne des cuisses sur le bord bas de la vidéo, les jambes qui pendent dessous */
+.fv-rebord{position:relative;height:0;z-index:4;pointer-events:none}
+.fv-rebord-fig{position:absolute;top:-40px;height:54px;display:block;animation:fv-qs-voile .4s ease-out both}
+.fv-rebord-fig.g{left:10px}.fv-rebord-fig.d{right:10px}
+.fv-rebord-fig img{display:block;height:100%;width:auto;max-width:56px;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(0,0,0,.75))}
+.fv-rebord-fig i{position:absolute;top:-6px;font-style:normal;font-size:13px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.fv-rebord-fig.g i{left:-4px}.fv-rebord-fig.d i{right:-4px}
+.fv-rebord + .fv-infos{padding-top:18px}
 .fv-qs-reponses{display:flex;gap:12px;padding:12px 10px 4px}
 .fv-qs-reponses button{position:relative;flex:1;min-height:50px;border:0;border-radius:16px;font-family:var(--font-clikme),Poppins,system-ui,sans-serif;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.4),0 8px 18px rgba(0,0,0,.45);animation:fv-qs-bouton .45s cubic-bezier(.3,1.6,.5,1) both}
 .fv-qs-reponses button em{font-style:normal}
