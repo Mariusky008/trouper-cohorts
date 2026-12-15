@@ -70,18 +70,24 @@ export type ProprietesScene = {
   debut: number | null;
   attente?: boolean;
   onFini?: () => void;
+  /** (lot V2) hors de l'écran, dans le fil : on ne dessine plus, les rushes s'arrêtent */
+  actif?: boolean;
   style?: CSSProperties;
 };
 
 /** La photo, l'ange et le démon assis sur son bord, leurs bulles : un canevas de 720 × 1280. */
-export function ScenePhoto({ toile, image, qui, question, repliques, debut, attente = false, onFini, style }: ProprietesScene) {
+export function ScenePhoto({ toile, image, qui, question, repliques, debut, attente = false, onFini, actif = true, style }: ProprietesScene) {
   const rushes = useRef<Partial<Record<string, HTMLVideoElement>>>({});
   // (ce que lit la boucle de dessin, sans la relancer)
-  const vu = useRef({ image, qui, question, repliques: null as Repliques | null, debut: 0, attente, fini: false, onFini, bulles: {} as Partial<Record<Cote, Bulle>> });
+  const vu = useRef({ image, qui, question, repliques: null as Repliques | null, debut: 0, attente, fini: false, onFini, actif, bulles: {} as Partial<Record<Cote, Bulle>> });
 
   useEffect(() => {
-    Object.assign(vu.current, { image, qui, question, attente, onFini });
-  }, [image, qui, question, attente, onFini]);
+    Object.assign(vu.current, { image, qui, question, attente, onFini, actif });
+    for (const v of Object.values(rushes.current)) {
+      if (actif) v?.play().catch(() => undefined);
+      else v?.pause();
+    }
+  }, [image, qui, question, attente, onFini, actif]);
   useEffect(() => {
     Object.assign(vu.current, { repliques: debut == null ? null : repliques, debut: debut ?? 0, fini: false, bulles: {} });
   }, [repliques, debut]);
@@ -97,7 +103,7 @@ export function ScenePhoto({ toile, image, qui, question, repliques, debut, atte
         v.loop = true;
         v.playsInline = true;
         v.setAttribute("playsinline", "");
-        v.play().catch(() => undefined);
+        if (vu.current.actif) v.play().catch(() => undefined);
         rushes.current[`${cote}-${geste}`] = v;
         crees.push(v);
       }
@@ -124,6 +130,7 @@ export function ScenePhoto({ toile, image, qui, question, repliques, debut, atte
     const dessiner = () => {
       anim = requestAnimationFrame(dessiner);
       const etat = vu.current;
+      if (!etat.actif) return;
       ctx.fillStyle = "#140a11";
       ctx.fillRect(0, 0, W, H);
       // 1. la photo, recadrée pour remplir le haut

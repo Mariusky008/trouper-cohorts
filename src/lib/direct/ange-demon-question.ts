@@ -27,6 +27,19 @@ export type QuestionVue = {
   ferme: boolean;
 };
 
+/** 👥 (lot V2) un équipier : la figurine de qui a voté depuis l'appli, avec sa réaction ; ou le prénom d'un vote sans compte. */
+export type Equipier = {
+  prenom: string;
+  /** sa figurine (image), s'il a voté depuis l'appli */
+  image?: string;
+  /** sa réaction : son rush, en boucle */
+  rush?: { cle: string; video: string; debut?: number; fin?: number; vert?: true };
+  moi?: true;
+};
+
+/** 🎭 (lot V2) une question dans le fil Figurines : la vue, plus les deux équipes, et si c'est la sienne. */
+export type QuestionDuFil = QuestionVue & { equipes: Record<Camp, Equipier[]>; mienne: boolean; cree: string };
+
 export const campValide = (x: unknown): Camp | null => (x === "ange" || x === "demon" ? x : null);
 export const idQuestionValide = (x: unknown): string | null => (typeof x === "string" && /^[a-z0-9]{12}$/.test(x) ? x : null);
 
@@ -41,4 +54,10 @@ export const PHRASES_VOTE = {
   introuvable: "Ce lien n'existe pas, ou plus.",
   creer: "✨ Crée ton ange et ton démon",
   envie: "Et toi, ils te diraient quoi ?",
+  titreFil: "😇 ou 😈 ?",
+  reactionQuestion: (camp: Camp) => `${camp === "ange" ? "😇 Team ange" : "😈 Team démon"}. Ta figurine réagit comment ?`,
+  jeVote: "Je vote",
+  avecAnge: "Avec l'ange",
+  avecDemon: "Avec le démon",
+  taQuestion: "Ta question · tes amis votent",
 } as const;

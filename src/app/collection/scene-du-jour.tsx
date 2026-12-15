@@ -13,6 +13,7 @@
  */
 import { EVENEMENT_ALLER_SCENE, luiParler, prendreSceneAttendue } from "./scene-conversation";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
+import { QuestionsDuFil } from "@/app/ange-ou-demon/carte-fil";
 import { Chaines } from "./chaine";
 import { Rencontres } from "./rencontre";
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -2388,6 +2389,8 @@ export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: s
       ) : null}
       {pasEncore.map(carteAmi)}
       {!(!etat.soir && (faire || !mienne)) && mienne && <CarteScene v={mienne} soir={etat.soir} onChange={remplacer} onModifier={(e) => setFaire({ depart: null, etape: e })} envoyee={juste} sansAmis={!(etat.connus ?? []).length} rushes={etat.mesRushes} entreesRush={etat.mesEntrees} mesRushes={etat.mesVivants} />}
+      {/* 😇😈 (lot V2) team ange ou team démon : les questions de ses amis */}
+      <QuestionsDuFil visible={visible} mesRushes={etat.mesRushes ?? []} />
       {/* 🕵️ (lot FJ4) l'affaire du jour de sa bande de potes */}
       <QuiAFaitCa visible={visible} />
       {/* 📤 (lot FJ5) sa figurine en « GIF », à envoyer */}
