@@ -153,11 +153,13 @@ const boiteVideo = await premiere.locator("[data-fv-video]").boundingBox();
 // (🃏 lot FV10, le propriétaire : « le titre est en dessous de la zone de message au lieu d'être sous la vidéo » ; « Pour
 // toi : 🎵 Musique, en haut de chaque vidéo, à supprimer » ; « Sois le premier à réagir, à supprimer »)
 const boiteTitre = await premiere.locator("[data-titre-video]").boundingBox();
-const boiteActions = await premiere.locator(".fv-actions").boundingBox();
-const boiteDire = await premiere.locator("[data-dire]").boundingBox();
-ok(boiteVideo && boiteTitre && boiteActions && boiteDire && boiteTitre.y >= boiteVideo.y + boiteVideo.height && boiteTitre.y - (boiteVideo.y + boiteVideo.height) < 24 && boiteTitre.y < boiteActions.y && boiteActions.y < boiteDire.y, `le titre juste sous la vidéo, avant les réactions et « Dis un mot » (${Math.round((boiteTitre?.y ?? 0) - ((boiteVideo?.y ?? 0) + (boiteVideo?.height ?? 0)))} points sous elle)`);
-const entrerB = await premiere.locator("[data-entrer]").boundingBox();
-ok(entrerB && boiteTitre && entrerB.height >= 44 && Math.abs(entrerB.y + entrerB.height / 2 - (boiteTitre.y + boiteTitre.height / 2)) < 30 && entrerB.x > boiteTitre.x, `« 🛋️ Entrer » : un vrai bouton à côté du titre (${Math.round(entrerB?.width ?? 0)} × ${Math.round(entrerB?.height ?? 0)})`);
+// (🛋️ lot D2d de « Découvrir simplifié », la maquette : sous le titre, une seule ligne pour le canapé — ses têtes, ses
+// places, « 🛋️ M'asseoir » ; ni réactions ni « Dis un mot » sur la carte : on réagit assis)
+const boiteLigne = await premiere.locator("[data-ligne-canape]").boundingBox();
+ok(boiteVideo && boiteTitre && boiteLigne && boiteTitre.y >= boiteVideo.y + boiteVideo.height && boiteTitre.y - (boiteVideo.y + boiteVideo.height) < 24 && boiteTitre.y < boiteLigne.y, `le titre juste sous la vidéo, puis la ligne du canapé (${Math.round((boiteTitre?.y ?? 0) - ((boiteVideo?.y ?? 0) + (boiteVideo?.height ?? 0)))} points sous elle)`);
+ok((await premiere.locator(".fv-actions").count()) === 0 && (await premiere.locator("[data-dire]").count()) === 0, "… ni réactions ni « Dis un mot » sur la carte repliée");
+const entrerB = await premiere.locator("[data-ligne-canape] [data-entrer]").boundingBox();
+ok(entrerB && entrerB.height >= 40 && /M’asseoir/.test(await premiere.locator("[data-entrer]").innerText()), `« 🛋️ M'asseoir » dans la ligne du canapé (${Math.round(entrerB?.width ?? 0)} × ${Math.round(entrerB?.height ?? 0)})`);
 ok((await premiere.locator("header").count()) === 0 && !/Pour toi|Tendance aujourd/.test(await premiere.innerText()), "plus d'en-tête « Pour toi : … » au-dessus de la vidéo");
 ok(!/Sois le premier/.test(await p.locator("[data-fil-videos]").innerText()), "plus de « Sois le premier à réagir »");
 // (chaque carte, un bloc à elle : un fond plus clair que le fil, un espace avant la suivante)
@@ -169,6 +171,7 @@ const separation = await p.evaluate(() => {
 ok(separation && separation.ecart >= 10 && separation.fond !== separation.fil, `chaque vidéo, un bloc à elle : ${separation?.ecart} points avant la suivante, un fond à elle (${separation?.fond} sur ${separation?.fil})`);
 ok(boiteVideo && boiteVideo.width >= 389 && Math.abs(boiteVideo.height - (boiteVideo.width * 9) / 16) < 3, `la vidéo en pleine largeur (${Math.round(boiteVideo?.width ?? 0)} × ${Math.round(boiteVideo?.height ?? 0)})`);
 ok(await attendre(async () => /Hugo/.test(await premiere.locator("[data-rangee-texte]").innerText()), 15000), `la rangée : « ${await premiere.locator("[data-rangee-texte]").innerText()} »`);
+ok(/Il reste \d places?\./.test(await premiere.locator("[data-rangee-texte]").innerText()), "… et les places qui restent");
 ok(await attendre(() => p.evaluate((id) => (window.__yt ?? []).some((x) => x.id === id && x.etat === 1 && !x.parti), VID)), "elle joue (une seule dans la page)");
 
 // ═══ LES AUTRES, À LEUR SECONDE ═══
@@ -180,12 +183,14 @@ ok(await attendre(async () => /Zoé.*Le passage est fou/.test(await premiere.loc
 await p.screenshot({ path: `${D}/fil-videos-1-replay.png` });
 await propre("le fil");
 
-// ═══ LÉA RÉAGIT ═══
+// ═══ LÉA S'ASSOIT ET RÉAGIT ═══
+await premiere.locator("[data-entrer]").click();
+ok(await attendre(async () => (await premiere.locator("[data-gradin]").count()) === 1 && (await premiere.locator('[data-reagir="coeur"]').count()) === 1), "🛋️ M'asseoir : le canapé, et les réactions");
 await premiere.locator('[data-reagir="coeur"]').click();
 ok(await attendre(async () => (await premiere.locator('[data-moment-toi="coeur"]').count()) === 1, 3000), "❤️ : sa figurine prend la scène (le grand moment)");
 // (🛋️ lot D2c de « Découvrir simplifié » : réagir depuis la carte, c'est s'asseoir — le canapé s'ouvre, elle jaillit de sa
 // place, rien sur la vidéo, les autres places s'assombrissent)
-ok((await premiere.locator("[data-gradin]").count()) === 1 && (await premiere.locator('[data-moment-toi="coeur"][data-moment-salle]').count()) === 1, "… le canapé s'est ouvert : elle jaillit de sa place");
+ok((await premiere.locator('[data-moment-toi="coeur"][data-moment-salle]').count()) === 1, "… elle jaillit de sa place");
 ok((await premiere.locator(".fv-moment:not([data-moment-salle])").count()) === 0, "… rien sur la vidéo");
 ok(await premiere.locator(".fv-gradin.projecteur").count() === 1, "… les autres places s'assombrissent");
 await p.screenshot({ path: `${D}/fil-videos-2-grand-moment.png` });
@@ -212,17 +217,21 @@ ok((vuParHugo.details?.avant ?? []).some((a) => a.prenom === "Léa" && a.reactio
 await premiere.locator("[data-entrer]").click();
 ok(await attendre(async () => (await premiere.locator("[data-gradin]").count()) === 0), "« Replier » : retour au fil");
 
-// ═══ « DIS UN MOT » ═══
+// ═══ « DIS UN MOT » (assise) ═══
+await premiere.locator("[data-entrer]").click();
+ok(await attendre(async () => (await premiere.locator("[data-dire]").count()) === 1), "assise de nouveau : « Dis un mot »");
 await premiere.locator("[data-dire]").fill("Je l’avais dit");
 await premiere.locator(".fv-dire button[type=submit]").click();
 ok(await attendre(async () => (await premiere.locator("[data-accord]").count()) === 1), "la première fois : l'accord (« 🌍 Lu par tous ceux qui la regardent »)");
 await premiere.locator("[data-accord-publier]").click();
-ok(await attendre(async () => (await premiere.locator("[data-dit]", { hasText: "Je l’avais dit" }).count()) === 1, 5000), "« Publier » : son mot passe sur la vidéo, signé « Toi »");
+ok(await attendre(async () => /Je l’avais dit/.test(await premiere.locator('[data-siege="toi"] [data-parole]').innerText().catch(() => "")), 5000), "« Publier » : assise, son mot passe au-dessus de sa place (rien sur la vidéo)");
 ok(await attendre(async () => /💬\s*2/.test(await premiere.locator("[data-discussion-video]").innerText()), 5000), "… et la discussion compte deux mots (💬 2)");
 const disc = await appel(HUGO, `/api/direct/discussion-video?video=${VID}`);
 ok((disc.discussion?.ecrits ?? []).some((e) => e.texte === "Je l’avais dit"), "… le même mot dans la discussion de la vidéo");
 ok((await premiere.locator("[data-discussion-video]").getAttribute("href")) === `/univers/discussion?video=${VID}`, "💬 ouvre la discussion de la vidéo");
 await p.screenshot({ path: `${D}/fil-videos-3-mot.png` });
+await premiere.locator("[data-entrer]").click();
+ok(await attendre(async () => (await premiere.locator("[data-gradin]").count()) === 0), "… « Replier »");
 
 // ═══ LE FILTRE, « PLUS GRAND », LA VIDÉO EN HAUTEUR ═══
 await filEl.locator('[data-filtre="cuisine"]').click();
@@ -242,6 +251,8 @@ await p.screenshot({ path: `${D}/fil-videos-4-hauteur.png` });
 // mesure de la largeur)
 // (⚖️ 10 décembre 2026 : quitter une vidéo vue 3 s fait monter la carte « Ton avis ? » — ✕ la range)
 if (await p.locator("[data-camp-en-partant-fermer]").count()) await p.locator("[data-camp-en-partant-fermer]").click();
+await haute.locator("[data-entrer]").click();
+ok(await attendre(async () => (await haute.locator('[data-reagir="rire"]').count()) === 1), "assise sur la vidéo en hauteur");
 await haute.locator('[data-reagir="rire"]').click();
 ok(await attendre(async () => (await haute.locator('[data-moment-toi="rire"] [data-vedette]').count()) === 1, 3000), "😂 sur la vidéo en hauteur : son grand moment");
 await p.waitForTimeout(700);

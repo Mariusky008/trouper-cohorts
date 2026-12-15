@@ -2653,12 +2653,45 @@ function Carte({
     return null;
   };
 
+  const boutonEntrer = (
+    <button
+      type="button"
+      className={`fv-entrer${ouverte ? " ouverte" : dedans ? " dedans" : ""}`}
+      data-entrer
+      aria-expanded={ouverte}
+      onClick={() => void basculer()}
+    >
+      <span>{ouverte ? P.replier : dedans ? P.laSalle : P.entrer}</span>
+      {/* (⚔️ lot L2 : un duel se joue en direct dans la salle) */}
+      {!ouverte && seJoue(phLive) ? (
+        <small className="fv-direct" data-duel-en-direct aria-label={PDD.enDirectAria}>
+          {PDD.enDirect}
+        </small>
+      ) : (
+        !ouverte &&
+        direct > 0 && (
+          <small className="fv-direct" data-en-direct>
+            {P.dedans(direct)}
+          </small>
+        )
+      )}
+    </button>
+  );
   // (la rangée : ceux qui ont réagi, toi d'abord si tu as réagi)
   const avecToi = Boolean(maReaction || d?.miennes.length);
   const monEmoji = maReaction ?? (d?.miennes.length ? reactionDuFil(d.miennes[d.miennes.length - 1].cle)?.e : undefined);
   const m = moment ? momentDeReaction(moment.cle) : null;
   const hMoment = taille ? Math.min(taille.H, Math.round(taille.L * 1.1)) : 0;
   const sous = [c.chaine, vuesLisibles(c.vues)].filter(Boolean).join(" · ");
+  // (🛋️ lot D2d : la carte repliée n'a plus que la ligne du canapé ; réagir, dire un mot : une fois assis)
+  const ligneCanape = DECOUVRIR_SIMPLE && !ouverte && !fig;
+  const phraseRangee = phraseLive ?? (d ? phraseDeLaRangee((d.avant ?? []).map((a) => a.prenom), d.reagi, avecToi) : "");
+  const placesLibres = (() => {
+    const ici = new Set((salle?.dedans ?? []).map((x) => x.cle));
+    const avantN = (d?.avant ?? []).filter((a) => !ici.has(a.cle)).length;
+    // (ma place compte : prise si j'y suis ; un habitué la laisse toujours au premier qui arrive, il ne compte pas)
+    return Math.max(0, FIL_PRESENCE.fauteuils - (dedans ? 1 : 0) - Math.min(FIL_PRESENCE.fauteuils - 1, ici.size + avantN));
+  })();
 
   return (
     <article
@@ -2958,31 +2991,13 @@ function Carte({
           <b data-titre-video>{c.titre}</b>
           {sous && <small>{sous}</small>}
         </span>
-        <button
-          type="button"
-          className={`fv-entrer${ouverte ? " ouverte" : dedans ? " dedans" : ""}`}
-          data-entrer
-          aria-expanded={ouverte}
-          onClick={() => void basculer()}
-        >
-          <span>{ouverte ? P.replier : dedans ? P.laSalle : P.entrer}</span>
-          {/* (⚔️ lot L2 : un duel se joue en direct dans la salle) */}
-          {!ouverte && seJoue(phLive) ? (
-            <small className="fv-direct" data-duel-en-direct aria-label={PDD.enDirectAria}>
-              {PDD.enDirect}
-            </small>
-          ) : (
-            !ouverte &&
-            direct > 0 && (
-              <small className="fv-direct" data-en-direct>
-                {P.dedans(direct)}
-              </small>
-            )
-          )}
-        </button>
+        {(ouverte || !DECOUVRIR_SIMPLE) && boutonEntrer}
       </div>
 
-      {(phraseLive !== null || avecToi || (d?.avant ?? []).length > 0 || (d?.reagi ?? 0) > 0) && (
+      {/* 🛋️ (lot D2d de « Découvrir simplifié », la maquette : « Elodie, Fabiano, Aurélia et Gus 🤖. Il reste 1 place. ·
+          🛋️ M'asseoir ») la carte repliée : une seule ligne pour le canapé, ses têtes, ses places, et s'y asseoir */}
+      {(ligneCanape || phraseLive !== null || avecToi || (d?.avant ?? []).length > 0 || (d?.reagi ?? 0) > 0) && (
+      <div className={ligneCanape ? "fv-ligne-canape" : "fv-rangee-seule"} data-ligne-canape={ligneCanape ? "1" : undefined}>
       <button type="button" className="fv-rangee" data-rangee aria-expanded={ouverte} onClick={() => void basculer()}>
         <span className="fv-tetes">
           {phraseLive !== null ? (
@@ -3019,9 +3034,11 @@ function Carte({
           )}
         </span>
         <span className="fv-rangee-texte" data-rangee-texte>
-          {phraseLive ?? (d ? phraseDeLaRangee((d.avant ?? []).map((a) => a.prenom), d.reagi, avecToi) : "")}
+          {ligneCanape ? P.ligneDuCanape(phraseRangee, placesLibres) : phraseRangee}
         </span>
       </button>
+      {ligneCanape && boutonEntrer}
+      </div>
       )}
 
       {/* ⚔️ (lot L2) le duel en direct : le face-à-face prend la place des fauteuils */}
@@ -3114,6 +3131,7 @@ function Carte({
         </div>
       )}
 
+      {!ligneCanape && (
       <div className="fv-actions">
         {REACTIONS_FIL.map((r) => (
           <button
@@ -3167,6 +3185,7 @@ function Carte({
           </button>
         )}
       </div>
+      )}
       {menuJeux && !jeu && (
         <div className="fv-menu-jeux" data-menu-jeux>
           <button type="button" data-lancer-accord onClick={() => (setMenuJeux(false), setLancer({ sorte: "accord" }))}>
@@ -3199,7 +3218,7 @@ function Carte({
           </span>
         </form>
       )}
-      {voitMot && (
+      {voitMot && !ligneCanape && (
       <form
         className="fv-dire"
         onSubmit={(e) => {
@@ -4416,6 +4435,11 @@ export const STYLES_FIL_VIDEOS = STYLES_FIL_FIGURINES + STYLES_COMMENTAIRE + STY
 .fv-grand{position:absolute;left:8px;top:8px;z-index:3;min-height:32px;padding:0 10px;border:0;border-radius:999px;background:rgba(11,4,9,.66);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .fv-rond{width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 15%;background:#3a1530;flex:none}
 .fv-initiale{display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#FBF3EA}
+.fv-ligne-canape{display:flex;align-items:center;gap:8px;margin:10px 12px 2px;padding:8px 8px 8px 10px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.fv-ligne-canape .fv-rangee{flex:1;min-width:0;padding:0;min-height:0}
+.fv-ligne-canape .fv-rangee-texte{font-size:13px}
+.fv-ligne-canape .fv-entrer{min-width:0;min-height:40px;padding:5px 13px;font-size:13.5px;border-radius:99px}
+.fv-rangee-seule{display:contents}
 .fv-rangee{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:8px 16px 0;min-height:40px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fv-direct{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;background:rgba(255,46,154,.16);color:#FFB3D9;font-weight:800}
 .fv-direct::before{content:"";width:7px;height:7px;border-radius:50%;background:#FF2E9A;animation:fv-bat 1.2s infinite}

@@ -127,7 +127,7 @@ ok(/Ce que Sam a aimé/.test(await texte(fil.locator("[data-tete-proche]"))), `�
 const ordre = await fil.locator("article[data-video]").evaluateAll((l) => l.map((x) => x.getAttribute("data-video")));
 ok(ordre.join() === `${AUJ},${VIEILLE}`, `… la plus récente d'abord (${ordre.join()})`);
 const premiere = fil.locator("article[data-video]").first();
-ok((await premiere.locator("[data-entrer]").count()) === 1 && (await premiere.locator("[data-reagir]").count()) === 7 && (await premiere.locator("[data-dire]").count()) === 1, "… les cartes de Découvrir : « Entrer », les réactions, « Dis un mot »");
+ok((await premiere.locator("[data-ligne-canape] [data-entrer]").count()) === 1 && (await premiere.locator("[data-reagir]").count()) === 0, "… les cartes de Découvrir : la ligne du canapé et « 🛋️ M'asseoir » (on réagit assis)");
 ok((await fil.locator("[data-filtres], [data-reactions-du-moment]").count()) === 0, "… sans filtre ni « Quoi de neuf ? »");
 const r = await fil.boundingBox();
 ok(r && r.y === 0 && r.height >= 843 && (await p.evaluate(() => getComputedStyle(document.querySelector("[data-fil-proche]")).zIndex)) === "45", "… par-dessus tout, menu compris");

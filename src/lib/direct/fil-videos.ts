@@ -548,6 +548,11 @@ export const PHRASES_FIL_VIDEOS = {
    *  du titre, sous la vidéo ; combien sont dedans, quand il y a du monde */
   entrer: "🛋️ M’asseoir",
   laSalle: "🛋️ Le canapé",
+  // (🛋️ lot D2d, la maquette : « Elodie, Fabiano, Aurélia et Gus 🤖. Il reste 1 place. »)
+  ligneDuCanape: (phrase: string, libres: number) => {
+    const places = libres === 0 ? "Le canapé est complet." : `Il reste ${libres} place${libres > 1 ? "s" : ""}.`;
+    return phrase ? `${phrase}. ${places}` : libres === 0 ? places : `${libres} place${libres > 1 ? "s" : ""} libre${libres > 1 ? "s" : ""} sur le canapé.`;
+  },
   /** ⚔️ (lot D3a) le bandeau du duel, sur la vidéo du fil ; la place de ceux qui se défient */
   duelEnDirect: "En direct",
   duelContre: (a: string, b: string) => `${a} contre ${b}`,

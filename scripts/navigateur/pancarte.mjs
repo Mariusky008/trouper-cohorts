@@ -115,6 +115,9 @@ ok((await carte.locator('[data-pancarte-enlever="signaler"]').count()) === 1, "�
 await p.screenshot({ path: `${D}/pancarte-1-levee.png` });
 
 // ═══ SAM PLANTE LA SIENNE ═══
+// (🛋️ lot D2d : on réagit assis)
+await carte.locator("[data-entrer]").click();
+await attendre(async () => (await carte.locator('[data-reagir="rire"]').count()) === 1);
 await carte.locator('[data-reagir="rire"]').click();
 const bouton = carte.locator("[data-planter]");
 ok(await attendre(async () => /clignote/.test((await bouton.getAttribute("class")) ?? "")), "Sam réagit : sa figurine clignote doucement");
