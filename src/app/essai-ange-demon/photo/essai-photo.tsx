@@ -110,6 +110,11 @@ export function EssaiPhoto() {
     petit.height = 320;
     const pctx = petit.getContext("2d", { willReadFrequently: true });
     if (!ctx || !pctx) return;
+    const fondu = pctx.createLinearGradient(0, 0, 180, 0);
+    fondu.addColorStop(0, "rgba(0,0,0,0)");
+    fondu.addColorStop(0.16, "rgba(0,0,0,1)");
+    fondu.addColorStop(0.84, "rgba(0,0,0,1)");
+    fondu.addColorStop(1, "rgba(0,0,0,0)");
     let anim = 0;
     void document.fonts?.load(police());
     const dessiner = () => {
@@ -165,6 +170,12 @@ export function EssaiPhoto() {
           const d = pctx.getImageData(0, 0, 180, 320);
           detourer(d.data);
           pctx.putImageData(d, 0, 0);
+          // (les ailes dépassent du cadre des rushes : elles s'effacent en douceur au lieu d'être coupées net)
+          pctx.save();
+          pctx.globalCompositeOperation = "destination-in";
+          pctx.fillStyle = fondu;
+          pctx.fillRect(0, 0, 180, 320);
+          pctx.restore();
           ctx.drawImage(petit, p.x - p.w / 2, p.y, p.w, p.h);
         }
         // (ils réfléchissent)
@@ -242,9 +253,9 @@ export function EssaiPhoto() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ photo: envoi, question: question.trim() }),
       });
-      const j = (await r.json().catch(() => ({}))) as { ange?: string; demon?: string; error?: string };
+      const j = (await r.json().catch(() => ({}))) as { ange?: string; demon?: string; error?: string; detail?: string };
       if (!r.ok || !j.ange || !j.demon) {
-        setErreur(j.error || "Ils n'ont rien trouvé à dire. Réessaie.");
+        setErreur(`${j.error || "Ils n'ont rien trouvé à dire. Réessaie."}${j.detail ? ` (${j.detail})` : r.ok ? "" : ` (${r.status})`}`);
         return;
       }
       const rep = { ange: j.ange, demon: j.demon };

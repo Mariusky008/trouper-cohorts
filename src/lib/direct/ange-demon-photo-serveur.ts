@@ -17,7 +17,9 @@ import { ecrireJson, lireJson } from "./ma-figurine-serveur";
 type Supabase = ReturnType<typeof createAdminClient>;
 
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
-const cle = () => s(process.env.GEMINI_API_KEY) || s(process.env.GOOGLE_API_KEY);
+/** Les clés Google, dans l'ordre : si l'une est refusée ou à court de crédits, on essaie la suivante (essai iPhone du
+ * 15 décembre : « rien trouvé à dire », la première clé ne répondait pas). */
+const cles = () => [...new Set([process.env.GEMINI_API_KEY, process.env.GEMINI_VIDEO_API_KEY, process.env.GOOGLE_API_KEY].map(s).filter(Boolean))];
 const modele = () => s(process.env.ANGE_DEMON_MODEL) || "gemini-3.8-flash";
 const cheminCompteur = (h: string) => `${h}/ange-demon-photo-jour.json`;
 
@@ -62,12 +64,25 @@ export function consignePhoto(prenom: string, question: string): string {
 }
 
 export type Repliques = { ange: string; demon: string };
-export type ResultatPhoto = { repliques: Repliques } | { erreur: "plus-aujourdhui" | "pas-branchee" | "rate" };
+export type ResultatPhoto = { repliques: Repliques } | { erreur: "plus-aujourdhui" | "pas-branchee" | "rate"; detail?: string };
 
 const replique = (v: unknown) => {
   const t = s(v).replace(/^["«»\s]+|["«»\s]+$/g, "");
   return t.length > REPLIQUE_MAX ? `${t.slice(0, REPLIQUE_MAX - 1).replace(/\s+\S*$/, "")}…` : t;
 };
+
+/** Le JSON du modèle, même entouré de texte ou de balises de code, ou rangé dans un tableau. */
+function lireJsonSouple(texte: string): unknown {
+  const t = texte.replace(/```(?:json)?/g, "").trim();
+  const debut = t.search(/[[{]/);
+  if (debut < 0) return null;
+  try {
+    const v = JSON.parse(t.slice(debut, Math.max(t.lastIndexOf("}"), t.lastIndexOf("]")) + 1)) as unknown;
+    return Array.isArray(v) ? v[0] : v;
+  } catch {
+    return null;
+  }
+}
 
 export function lireRepliques(v: unknown): Repliques | null {
   if (!v || typeof v !== "object") return null;
@@ -79,7 +94,7 @@ export function lireRepliques(v: unknown): Repliques | null {
 
 /** Faire parler l'ange et le démon : le compteur du jour, puis le modèle, puis le tri de sa réponse. */
 export async function faireParlerSurLaPhoto(supabase: Supabase, moi: Habitant, photo: { mimeType: string; data: string }, question: string): Promise<ResultatPhoto> {
-  if (!cle()) return { erreur: "pas-branchee" };
+  if (!cles().length) return { erreur: "pas-branchee" };
   const jour = jourParis();
   const c = await lireJson<{ jour?: string; n?: number }>(supabase, cheminCompteur(moi.id));
   const n = c.jour === jour ? Number(c.n) || 0 : 0;
@@ -87,26 +102,37 @@ export async function faireParlerSurLaPhoto(supabase: Supabase, moi: Habitant, p
   await ecrireJson(supabase, cheminCompteur(moi.id), { jour, n: n + 1 });
 
   const base = s(process.env.GEMINI_BASE_URL) || "https://generativelanguage.googleapis.com";
-  try {
-    const r = await fetch(`${base}/v1beta/models/${modele()}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": cle() },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ inlineData: photo }, { text: consignePhoto(moi.prenom, question) }] }],
-        generationConfig: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "low" } },
-      }),
-      signal: AbortSignal.timeout(25_000),
-    });
-    if (!r.ok) {
-      console.warn(`[ange-demon-photo] ${modele()} ${r.status}`);
-      return { erreur: "rate" };
+  const corps = JSON.stringify({
+    contents: [{ role: "user", parts: [{ inlineData: photo }, { text: consignePhoto(moi.prenom, question) }] }],
+    generationConfig: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "low" } },
+  });
+  let detail = "";
+  for (const cle of cles()) {
+    try {
+      const r = await fetch(`${base}/v1beta/models/${modele()}:generateContent`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": cle },
+        body: corps,
+        signal: AbortSignal.timeout(40_000),
+      });
+      if (!r.ok) {
+        detail = `Google ${r.status}`;
+        console.warn(`[ange-demon-photo] ${modele()} ${r.status} ${(await r.text().catch(() => "")).slice(0, 300)}`);
+        // (clé refusée, à court de crédits ou modèle fermé à ce compte : la clé suivante)
+        if ([400, 401, 403, 404, 429].includes(r.status)) continue;
+        return { erreur: "rate", detail };
+      }
+      const j = (await r.json()) as { candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+      const texte = (j.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join("");
+      const repliques = lireRepliques(lireJsonSouple(texte));
+      if (repliques) return { repliques };
+      detail = `réponse illisible (${j.candidates?.[0]?.finishReason ?? "vide"})`;
+      console.warn(`[ange-demon-photo] illisible : ${texte.slice(0, 300)}`);
+      return { erreur: "rate", detail };
+    } catch (e) {
+      detail = e instanceof Error && e.name === "TimeoutError" ? "trop long" : "réseau";
+      console.warn("[ange-demon-photo]", e instanceof Error ? e.message : e);
     }
-    const j = (await r.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
-    const texte = (j.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join("");
-    const repliques = lireRepliques(JSON.parse(texte.replace(/^```json|```$/g, "").trim()));
-    return repliques ? { repliques } : { erreur: "rate" };
-  } catch (e) {
-    console.warn("[ange-demon-photo]", e instanceof Error ? e.message : e);
-    return { erreur: "rate" };
   }
+  return { erreur: "rate", detail };
 }
