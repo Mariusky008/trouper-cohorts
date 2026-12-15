@@ -40,8 +40,9 @@ Maquette validée le 14 décembre 2026 (« ok ») : https://claude.ai/artifact/9
 | D2a | 5 réactions par vidéo et par jour, 10 s entre deux, les points ●●○○○ (`LIMITE_REACTIONS`) | fait (#553) |
 | D2b | Le canapé : 5 places sur une rangée, « 🛋️ M'asseoir », rien sur la vidéo une fois assis | fait (#554) |
 | D2c | Réagir depuis la carte du fil fait s'asseoir ; la réaction jaillit de sa place | fait (#556) |
-| D3a | Les duels visibles : le bandeau ⚔️ qui bat sur la vidéo du fil, « ⚔️ en duel » sur les places, regarder dès le jour 1 | en cours |
-| D3b | « X pense le contraire · ⚔️ Défier » (camps du thème), ⚔️ sur la frise, carte « Le duel du moment » dans le fil | à faire |
+| D3a | Les duels visibles : le bandeau ⚔️ qui bat sur la vidéo du fil, « ⚔️ en duel » sur les places, regarder dès le jour 1 | fait (#557) |
+| D3b | « pense le contraire · ⚔️ Défier » sous les places (camps du thème), ⚔️ sur la frise | en cours |
+| D3c | La carte « Le duel du moment » dans le fil | à faire |
 | D4 | La scène partagée (figurine posée dans l'image) et « 🎭 Dans mon fil » | à faire |
 
 ## 5. Le lot D1
@@ -93,3 +94,15 @@ Maquette validée le 14 décembre 2026 (« ok ») : https://claude.ai/artifact/9
   (lancer un duel attend toujours le jour 2, `lancerDuel`).
 - `enDuel` : sur le canapé, la place de ceux qui sont dans un duel qui se joue dit « ⚔️ en duel ».
 - Essais : `scripts/verifier-fil-videos.mjs` ; `duel-eclair.mjs` (Tom voit le bandeau dans le fil, le touche, le duel s'ouvre).
+
+## 10. Le lot D3b
+
+- `pensentLeContraire` (pur) : ceux qui ont choisi l'autre camp du thème que le mien (`camps.ts`, écrits par nous, jamais
+  l'IA). Rien tant que je n'ai pas choisi. Sous leur place du canapé : « pense le contraire », et, à partir du jour 2
+  (`lancerDuel`), un petit bouton « ⚔️ Défier » qui lance le duel comme depuis la fiche (`duelDepuisFiche`). L'habitué
+  n'a jamais de camp : il ne se défie pas.
+- `duelsSurLaFrise` (pur) : les duels de la vidéo, à leur seconde disputée (un par seconde, trois au plus, jamais un éteint
+  ni un duel sans seconde). Un ⚔️ au-dessus des repères, sur la barre de la carte et sur la courbe du canapé ; un toucher
+  et on le regarde.
+- Essais : `scripts/verifier-fil-videos.mjs` ; `fil-fiche.mjs` (Hugo, de l'autre camp, « pense le contraire » ; Zoé, du
+  même camp, rien).

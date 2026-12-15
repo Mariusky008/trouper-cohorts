@@ -137,6 +137,11 @@ ok(F.duelALaUne([du("f", "fini"), du("m", "attend-b", { aMoi: "b" }), du("j", "a
 ok(F.duelALaUne([du("s", "attend-b", { b: null }), du("f", "fini"), du("j", "attend-a")])?.id === "j", "⚔️ puis un duel à deux qui se joue, avant un fini et un défi sans adversaire");
 const ed = F.enDuel([du("j", "attend-a"), du("f", "fini", { a: { q: "qx", prenom: "X", figurine: null, camp: 1, moi: false } }), du("m", "attend-b", { a: { q: "qm", prenom: "Moi", figurine: null, camp: 1, moi: true }, b: null })]);
 ok(ed.has("qa") && ed.has("qb") && ed.has("toi") && !ed.has("qx") && !ed.has("qm"), "⚔️ en duel : ceux d'un duel qui se joue (moi = « toi »), pas ceux d'un duel fini");
+const fr = F.duelsSurLaFrise([du("a", "attend-a", { t: 12.2 }), du("b", "fini", { t: 12.4 }), du("c", "eteint", { t: 30 }), du("d", "attend-b", { t: null }), du("e", "fini", { t: 40 }), du("f", "fini", { t: 50 }), du("g", "fini", { t: 60 })]);
+ok(fr.map((x) => x.id).join() === "a,e,f", "⚔️ sur la frise : un par seconde, jamais éteint ni sans seconde, trois au plus");
+const cv = (mien) => ({ question: "", cotes: [{ e: "😂", texte: "", qui: [{ q: "q1", moi: false }, { q: "moi", moi: true }] }, { e: "😐", texte: "", qui: [{ q: "q2", moi: false }] }], ...(mien ? { mien } : {}) });
+ok(F.pensentLeContraire(cv()).size === 0 && F.pensentLeContraire(undefined).size === 0, "⚔️ sans camp choisi : personne ne « pense le contraire »");
+ok([...F.pensentLeContraire(cv(1))].join() === "q2" && [...F.pensentLeContraire(cv(2))].join() === "q1", "⚔️ l'autre camp que le mien, jamais moi");
 ok(F.pointsDesReactions(2) === "●●○○○" && F.pointsDesReactions(9) === "●●●●●", "🛋️ les points : « ●●○○○ »");
 ok(F.PHRASES_FIL_VIDEOS.resteReactions(0) === "Tu as tout dit sur cette vidéo" && F.PHRASES_FIL_VIDEOS.attendsUnPeu(7) === "Encore 7 s avant ta prochaine réaction.", "🛋️ les mots de la limite");
 // (🛋️ 14 décembre 2026, Découvrir simplifié, lot D1 : les vidéos et les débats terminés, rien d'autre)
