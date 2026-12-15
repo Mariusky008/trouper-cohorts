@@ -168,5 +168,8 @@ Les lots :
   la page de vote sans compte `/ange-ou-demon/<id>` (photo, ange et démon qui répondent, deux boutons, score,
   « ✨ Crée ton ange et ton démon »), l'aperçu WhatsApp. `lib/direct/ange-demon-question*.ts`,
   `POST /api/direct/ange-demon-question`, la scène partagée `app/ange-ou-demon/scene-photo.tsx`.
-- **V2** : la publication dans le fil Figurines ; voter avec la réaction de sa figurine, les deux équipes de figurines.
+- **V2** : la publication dans le fil Figurines (`app/ange-ou-demon/carte-fil.tsx`, dans `OngletFigurines`) : les questions
+  de ses amis des deux côtés et les siennes, des deux derniers jours (`<h>/ange-demon/questions.json`) ; voter avec la
+  réaction de sa figurine (un de ses rushes de réaction tournés, ou aucune), sa figurine rejoint l'équipe ; les votes sans
+  compte y paraissent par leur initiale. On ne vote pas pour sa propre question. La scène ne joue qu'à l'écran.
 - **V3** : la notification groupée à l'auteur (« Ton démon mène 10 à 4 ») et le verdict partageable au bout de 24 h.

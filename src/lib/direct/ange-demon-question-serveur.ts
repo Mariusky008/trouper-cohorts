@@ -15,7 +15,10 @@ import type { Habitant } from "./habitant";
 import { deposer, ecrireJson, lireJson, signer, telecharger } from "./ma-figurine-serveur";
 import { sesDixHuitAns } from "./majorite-serveur";
 import { motInterdit } from "./mots-interdits";
-import { PRENOM_MAX, VOTE_OUVERT_H, campValide, idQuestionValide, type Camp, type QuestionVue, type QuiFigurines } from "./ange-demon-question";
+import { PRENOM_MAX, VOTE_OUVERT_H, campValide, idQuestionValide, type Camp, type Equipier, type QuestionDuFil, type QuestionVue, type QuiFigurines } from "./ange-demon-question";
+import { amisDe, cacheQui, quiEst } from "./scene-du-jour-serveur";
+import { rushVu } from "./rushes-serveur";
+import { reactionRushValide } from "./scene-du-jour";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -30,7 +33,14 @@ const PUBLICATIONS_PAR_JOUR = 10;
 
 type Brouillon = { question: string; ange: string; demon: string; le: string };
 type Fiche = { h: string; prenom: string; question: string; ange: string; demon: string; qui: QuiFigurines; cree: string; fin: string };
-type Vote = { c: Camp; j: string; p: string; le: string };
+/** `h`, `r` : (lot V2) voté depuis l'appli, sa figurine et sa réaction (un rush de réaction). */
+type Vote = { c: Camp; j: string; p: string; le: string; h?: string; r?: string };
+/** (lot V2) les questions de chacun, pour le fil de ses amis */
+const sesQuestions = (h: string) => `${h}/ange-demon/questions.json`;
+/** (un vote depuis l'appli : le jeton, c'est lui) */
+const jetonDe = (h: string) => `h:${h}`;
+/** (le fil montre les questions des deux derniers jours : ouvertes, puis fermées) */
+const FIL_JOURS = 2;
 
 /** Garde la dernière réponse de l'ange et du démon, prête à être publiée. */
 export async function garderBrouillon(supabase: Supabase, h: string, photo: Buffer, question: string, r: { ange: string; demon: string }): Promise<void> {
@@ -71,6 +81,9 @@ export async function publierQuestion(supabase: Supabase, moi: Habitant, qui: un
   if (!(await deposer(supabase, questionPhoto(id), photo, "image/jpeg"))) return { error: "Le lien n'est pas prêt. Réessaie.", statut: 502 };
   if (!(await ecrireJson(supabase, questionJson(id), fiche))) return { error: "Le lien n'est pas prêt. Réessaie.", statut: 502 };
   await ecrireJson(supabase, `${moi.id}/ange-demon/publications.json`, { jour, n: n + 1 });
+  // (🎭 lot V2 : rangée chez lui, pour le fil de ses amis ; les plus récentes, vingt au plus)
+  const l = await lireJson<{ q?: { id: string; cree: string }[] }>(supabase, sesQuestions(moi.id));
+  await ecrireJson(supabase, sesQuestions(moi.id), { q: [{ id, cree: fiche.cree }, ...(Array.isArray(l.q) ? l.q : [])].slice(0, 20) });
   return { id };
 }
 
@@ -111,7 +124,7 @@ export async function questionVue(supabase: Supabase, id: unknown, jeton: string
 }
 
 /** Voter : un seul vote par téléphone et par question, jamais de changement de camp, rien après la fermeture. */
-export async function voter(supabase: Supabase, id: unknown, jeton: string, camp: unknown, prenom: unknown): Promise<{ vue?: QuestionVue; error?: string; statut?: number }> {
+export async function voter(supabase: Supabase, id: unknown, jeton: string, camp: unknown, prenom: unknown, depuisAppli?: { h: string; r?: string }): Promise<{ vue?: QuestionVue; error?: string; statut?: number }> {
   const i = idQuestionValide(id);
   const c = campValide(camp);
   if (!i || !c) return { error: "Vote illisible.", statut: 400 };
@@ -123,7 +136,65 @@ export async function voter(supabase: Supabase, id: unknown, jeton: string, camp
   const photo = await signer(supabase, questionPhoto(i), 6 * 3600);
   if (votes.some((x) => x.j === jeton)) return { vue: vue(i, f, votes, photo, jeton) };
   if (Date.now() >= Date.parse(f.fin)) return { error: "Le vote est fermé.", statut: 409 };
-  votes.push({ c, j: jeton, p, le: new Date().toISOString() });
+  if (depuisAppli?.h === f.h) return { error: "C'est ta question : ce sont tes amis qui votent.", statut: 400 };
+  votes.push({ c, j: jeton, p, le: new Date().toISOString(), ...(depuisAppli ? { h: depuisAppli.h, ...(depuisAppli.r ? { r: depuisAppli.r } : {}) } : {}) });
   if (!(await ecrireJson(supabase, votesJson(i), { v: votes }))) return { error: "Le vote n'est pas passé. Réessaie.", statut: 502 };
   return { vue: vue(i, f, votes, photo, jeton) };
+}
+
+// ─── 🎭 LOT V2 : DANS LE FIL FIGURINES ────────────────────────────────────────────────────────────────────────────
+/**
+ * Les questions de ses amis (et les siennes) des deux derniers jours, avec les deux équipes. Seuls ses amis des deux
+ * côtés les voient (comme la scène du jour) ; le lien WhatsApp, lui, s'ouvre pour tous.
+ */
+export async function questionsDuFil(supabase: Supabase, moi: Habitant): Promise<QuestionDuFil[]> {
+  const amis = await amisDe(supabase, moi.id).catch(() => [] as string[]);
+  const depuis = Date.now() - FIL_JOURS * 86_400_000;
+  const listes = await Promise.all(
+    [moi.id, ...amis].map(async (h) => {
+      const l = await lireJson<{ q?: { id: string; cree: string }[] }>(supabase, sesQuestions(h));
+      return (Array.isArray(l.q) ? l.q : []).filter((x) => idQuestionValide(x?.id) && Date.parse(x.cree) >= depuis);
+    }),
+  );
+  const ids = listes.flat().sort((a, b) => b.cree.localeCompare(a.cree)).slice(0, 12);
+  const cache = cacheQui();
+  const vues = await Promise.all(
+    ids.map(async ({ id }): Promise<QuestionDuFil | null> => {
+      const f = await lireFiche(supabase, id);
+      if (!f) return null;
+      const [votes, photo] = await Promise.all([lireVotes(supabase, id), signer(supabase, questionPhoto(id), 6 * 3600)]);
+      const equipiers = await Promise.all(
+        votes.slice(-40).map(async (v): Promise<{ c: Camp; e: Equipier }> => {
+          const r = v.h ? reactionRushValide(v.r) : null;
+          const [q, rush] = await Promise.all([v.h ? quiEst(supabase, v.h, cache) : Promise.resolve(null), v.h && r ? rushVu(supabase, v.h, r).catch(() => null) : Promise.resolve(null)]);
+          return {
+            c: v.c,
+            e: { prenom: q?.prenom || v.p || "?", ...(q ? { image: q.image } : {}), ...(rush && r ? { rush: { cle: r, ...rush } } : {}), ...(v.h === moi.id ? { moi: true as const } : {}) },
+          };
+        }),
+      );
+      return {
+        ...vue(id, f, votes, photo, jetonDe(moi.id)),
+        equipes: { ange: equipiers.filter((x) => x.c === "ange").map((x) => x.e), demon: equipiers.filter((x) => x.c === "demon").map((x) => x.e) },
+        mienne: f.h === moi.id,
+        cree: f.cree,
+      };
+    }),
+  );
+  return vues.filter((x): x is QuestionDuFil => Boolean(x));
+}
+
+/** Voter depuis l'appli, avec la réaction de sa figurine (un de ses rushes de réaction déjà tournés, ou aucune). */
+export async function voterAvecSaFigurine(supabase: Supabase, moi: Habitant, id: unknown, camp: unknown, rush: unknown): Promise<{ question?: QuestionDuFil; error?: string; statut?: number }> {
+  const i = idQuestionValide(id);
+  if (!i) return { error: "Vote illisible.", statut: 400 };
+  const f = await lireFiche(supabase, i);
+  if (!f) return { error: "Cette question n'existe plus.", statut: 404 };
+  if (f.h !== moi.id && !(await amisDe(supabase, f.h).catch(() => [] as string[])).includes(moi.id)) return { error: "Seuls ses amis votent ici.", statut: 403 };
+  const r = reactionRushValide(rush);
+  if (r && !(await rushVu(supabase, moi.id, r).catch(() => null))) return { error: "Ce plan de ta figurine n'est pas encore tourné.", statut: 409 };
+  const v = await voter(supabase, i, jetonDe(moi.id), camp, moi.prenom, { h: moi.id, ...(r ? { r } : {}) });
+  if (!v.vue) return { error: v.error, statut: v.statut };
+  const q = (await questionsDuFil(supabase, moi)).find((x) => x.id === i);
+  return q ? { question: q } : { error: "Le vote est passé. Recharge.", statut: 202 };
 }
