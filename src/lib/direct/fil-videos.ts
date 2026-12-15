@@ -282,6 +282,27 @@ export function enDuel(duels: readonly DuelVu[] | undefined): Set<string> {
   return qs;
 }
 
+/** ⚔️ (lot D3b) les duels posés sur la frise, à la seconde disputée : un par seconde, trois au plus, jamais un éteint. Pur. */
+export function duelsSurLaFrise(duels: readonly DuelVu[] | undefined): { id: string; t: number }[] {
+  const vus = new Set<number>();
+  const l: { id: string; t: number }[] = [];
+  for (const x of duels ?? []) {
+    if (x.etat === "eteint" || typeof x.t !== "number" || !Number.isFinite(x.t)) continue;
+    const s = Math.round(x.t);
+    if (vus.has(s)) continue;
+    vus.add(s);
+    l.push({ id: x.id, t: x.t });
+    if (l.length >= 3) break;
+  }
+  return l;
+}
+
+/** ⚔️ (lot D3b) ceux du canapé qui ont choisi l'autre camp que le mien (rien tant que je n'ai pas choisi). Pur. */
+export function pensentLeContraire(camps: CampsVus | undefined): Set<string> {
+  if (!camps?.mien) return new Set();
+  return new Set(camps.cotes[camps.mien === 1 ? 1 : 0].qui.filter((z) => !z.moi).map((z) => z.q));
+}
+
 export const FIL_VIDEOS = {
   /** le motif du mélange : un de ce que ses proches ont aimé, deux de ses passions, un du plus regardé */
   motif: ["proches", "passion", "passion", "tendance"] as const,
@@ -537,6 +558,11 @@ export const PHRASES_FIL_VIDEOS = {
   duelRegarder: "Regarder",
   duelJouer: "Jouer",
   enDuelPlace: "⚔️ en duel",
+  /** ⚔️ (lot D3b) sous la place de qui a choisi l'autre camp ; le bouton pour le défier ; le ⚔️ de la frise */
+  penseLeContraire: "pense le contraire",
+  defier: "⚔️ Défier",
+  defierAria: (prenom: string) => `Défier ${prenom} : ${prenom} pense le contraire`,
+  duelSurLaFrise: "Regarder le duel sur ce passage",
   replier: "Replier ▴",
   dedans: (n: number) => `${n} dedans`,
   replierLaSalle: "▲ Replier la salle",

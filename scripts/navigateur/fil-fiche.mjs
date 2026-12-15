@@ -122,6 +122,8 @@ const propre = async (nom) => {
 for (const x of [HUGO, ZOE]) await appel(x, ROUTE, { action: "entrer", id: V });
 // (Hugo a dit un mot sous la vidéo, à sa seconde)
 await appel(HUGO, ROUTE, { action: "dire", id: V, t: 4, texte: "Ce chat est trop fort", accord: true });
+// (⚔️ lot D3b de « Découvrir simplifié » : Hugo a ri, Zoé et Léa non — Hugo pense le contraire de Léa)
+for (const [x, camp] of [[HUGO, 1], [ZOE, 2], [LEA, 2]]) await appel(x, ROUTE, { action: "camp", id: V, camp });
 await p.goto(`${BASE}/collection?fil=videos#decouvrir`, { waitUntil: "domcontentloaded" });
 await fermerPablito(p, "#o-decouvrir");
 const carte = p.locator(`[data-fil-videos] article[data-video="${V}"]`);
@@ -129,6 +131,10 @@ ok(await attendre(async () => (await carte.count()) === 1, 45000), "le fil des v
 ok(await attendre(async () => /dans la salle/.test(await carte.locator("[data-rangee-texte]").innerText()), 15000), "Hugo et Zoé sont dans la salle");
 await carte.locator("[data-entrer]").click();
 ok(await attendre(async () => (await carte.getAttribute("data-pleine")) === "1" && (await carte.locator(`[data-voir-fiche="${qui8(HUGO.id)}"]`).count()) === 1), "elle entre : la salle en plein écran, Hugo dans son fauteuil");
+
+ok(await attendre(async () => /pense le contraire/.test(await carte.locator(`[data-contraire="${qui8(HUGO.id)}"]`).innerText().catch(() => "")), 8000), "⚔️ sous la place de Hugo : « pense le contraire » (il a choisi l'autre camp)");
+ok((await carte.locator(`[data-contraire="${qui8(ZOE.id)}"]`).count()) === 0, "… pas sous celle de Zoé (le même camp)");
+await p.screenshot({ path: `${D}/fil-fiche-0-contraire.png` });
 
 // ═══ ELLE TOUCHE HUGO : SA FICHE ═══
 await carte.locator(`[data-voir-fiche="${qui8(HUGO.id)}"]`).click();

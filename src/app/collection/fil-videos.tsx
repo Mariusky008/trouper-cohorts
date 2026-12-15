@@ -90,7 +90,9 @@ import {
   enDirect,
   DECOUVRIR_SIMPLE,
   duelALaUne,
+  duelsSurLaFrise,
   enDuel,
+  pensentLeContraire,
   filAvecAutour,
   filSimple,
   phraseDeLaRangee,
@@ -2237,6 +2239,10 @@ function Carte({
   // ⚔️ (lot D3a de « Découvrir simplifié ») le duel qu'on voit dans le fil, sur la vidéo ; ceux du canapé qui se défient
   const aLaUne = DECOUVRIR_SIMPLE ? duelALaUne(d?.duels) : null;
   const sePlacentEnDuel = DECOUVRIR_SIMPLE ? enDuel(d?.duels) : undefined;
+  // ⚔️ (lot D3b) qui pense le contraire, sur le canapé ; les duels sur la frise (un toucher : on le regarde)
+  const contraires = DECOUVRIR_SIMPLE ? pensentLeContraire(d?.camps) : undefined;
+  const duelsFrise = DECOUVRIR_SIMPLE ? duelsSurLaFrise(d?.duels) : [];
+  const regarderLeDuel = (id: string) => (invite ? invite() : setDuelVue({ sorte: "scene", id }));
   const [carteDuelsFermee, setCarteDuelsFermee] = useState(false);
   const duelSuivant = (id: string) => {
     const l = duelsDeLaSalle(d?.duels);
@@ -2654,7 +2660,7 @@ function Carte({
         )}
         {/* (⚡ phase 1, P2 : la frise des moments sur la barre de lecture, et le bandeau des premières secondes) */}
         {(d?.frise || d?.pancartes?.length) && c.duree > 0 && (
-          <FriseDuFil id={c.id} duree={c.duree} frise={d.frise ?? null} pancartes={d.pancartes ?? []} avant={d.avant} onEclair={d.camps ? () => setEcranCamps(true) : undefined} sansBarre={ouverte && voitCourbe} sansBandeau={!voitBandeau} />
+          <FriseDuFil id={c.id} duree={c.duree} frise={d.frise ?? null} pancartes={d.pancartes ?? []} avant={d.avant} onEclair={d.camps ? () => setEcranCamps(true) : undefined} sansBarre={ouverte && voitCourbe} sansBandeau={!voitBandeau} duels={duelsFrise} onDuel={regarderLeDuel} />
         )}
         {/* ✨ (lot R2) « Ça t'a fait rire ? » : les deux avis en grand, les tribunes, le duel mis en avant (`ecran-camps.tsx`) */}
         {/* (pas par-dessus la scène d’un duel : elle passe devant ; ni par-dessus la carte de la fin, « Hugo n’était pas
@@ -2854,7 +2860,7 @@ function Carte({
       </div>
 
       {/* 🎚️ (la partie 1 du 1er décembre) la salle ouverte : la courbe des émotions, sous la vidéo, à la place de la barre */}
-      {ouverte && c.duree > 0 && voitCourbe && <CourbeDuFil id={c.id} duree={c.duree} frise={friseSalle} pancartes={d?.pancartes ?? []} direct={bossesDirect} onRejouer={rejouerA} onEclair={d?.camps ? () => setEcranCamps(true) : undefined} />}
+      {ouverte && c.duree > 0 && voitCourbe && <CourbeDuFil id={c.id} duree={c.duree} frise={friseSalle} pancartes={d?.pancartes ?? []} direct={bossesDirect} onRejouer={rejouerA} onEclair={d?.camps ? () => setEcranCamps(true) : undefined} duels={duelsFrise} onDuel={regarderLeDuel} />}
       {/* (lot FV10, le propriétaire : « le titre est en dessous de la zone de message au lieu d'être en dessous de la vidéo »)
           le titre et la chaîne juste sous la vidéo ; à côté, « 🛋️ Entrer » — avec combien sont dedans */}
       <div className="fv-infos" data-infos>
@@ -3003,6 +3009,12 @@ function Carte({
           ambiance={ambiance}
           onInviter={invite ? undefined : () => void inviter()}
           placesEnDuel={sePlacentEnDuel}
+          contraires={contraires}
+          onDefier={
+            d?.camps && !invite && voitDuel
+              ? (x) => void duelDepuisFiche(x).then((n) => n && setNote(n))
+              : undefined
+          }
         />
       )}
       {/* 🎮 (lot FV9) le jeu en cours dans la salle : on vote, le moment de vérité, le résultat */}
@@ -3578,6 +3590,8 @@ function Gradin({
   onRejouer,
   ambiance = null,
   placesEnDuel,
+  contraires,
+  onDefier,
 }: {
   salle: SalleVue;
   d: DetailsVideo | undefined;
@@ -3622,6 +3636,9 @@ function Gradin({
   ambiance?: Ambiance | null;
   /** ⚔️ (lot D3a) ceux du canapé qui se défient : leur place le dit */
   placesEnDuel?: Set<string>;
+  /** ⚔️ (lot D3b) ceux qui ont choisi l'autre camp que le mien ; les défier (jour 2) */
+  contraires?: Set<string>;
+  onDefier?: (x: Siege) => void;
 }) {
   // 👣 (les premiers pas, lot 3) la fiche d'une figurine et les mots de la salle : au jour 2
   const voitFiche = useDebloque("ficheFigurine");
@@ -3771,6 +3788,27 @@ function Gradin({
           <span className="fv-quand fv-en-duel" data-en-duel={x.cle}>
             {P.enDuelPlace}
           </span>
+        ) : x.cle !== "toi" && contraires?.has(x.cle) ? (
+          <>
+            <span className="fv-quand fv-contraire" data-contraire={x.cle}>
+              {P.penseLeContraire}
+            </span>
+            {onDefier && (
+              <button
+                type="button"
+                className="fv-defier"
+                data-defier={x.cle}
+                aria-label={P.defierAria(x.prenom)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDefier(x);
+                }}
+                onKeyDown={(e) => e.stopPropagation()}
+              >
+                {P.defier}
+              </button>
+            )}
+          </>
         ) : (
           <span className="fv-quand">{x.quand}</span>
         )}
@@ -3980,6 +4018,8 @@ function CourbeDuFil({
   direct,
   onRejouer,
   onEclair,
+  duels = [],
+  onDuel,
 }: {
   id: string;
   duree: number;
@@ -3988,6 +4028,9 @@ function CourbeDuFil({
   direct: (BosseCourbe & { k: number })[];
   onRejouer: (t: number) => void;
   onEclair?: () => void;
+  /** ⚔️ (lot D3b) les duels, à leur seconde : un toucher, on le regarde */
+  duels?: { id: string; t: number }[];
+  onDuel?: (id: string) => void;
 }) {
   const boite = useRef<HTMLDivElement>(null);
   const [L, setL] = useState(0);
@@ -4071,6 +4114,12 @@ function CourbeDuFil({
           </span>
         ),
       )}
+      {onDuel &&
+        duels.map((y) => (
+          <button key={`duel-${y.id}`} type="button" className="fv-courbe-repere duel touchable" style={{ left: x(y.t + 1) }} data-repere-duel={y.id} aria-label={P.duelSurLaFrise} onClick={() => onDuel(y.id)}>
+            ⚔️
+          </button>
+        ))}
       <span className="fv-courbe-tete" style={{ left: xt }} data-courbe-tete={t === null ? "" : minuteFrise(t)} aria-hidden="true" />
     </div>
   );
@@ -4090,6 +4139,8 @@ function FriseDuFil({
   onEclair,
   sansBarre = false,
   sansBandeau = false,
+  duels = [],
+  onDuel,
 }: {
   id: string;
   duree: number;
@@ -4101,6 +4152,9 @@ function FriseDuFil({
   sansBarre?: boolean;
   /** 👣 (les premiers pas) le bandeau ⚡ des premières secondes, pas le premier jour */
   sansBandeau?: boolean;
+  /** ⚔️ (lot D3b) les duels, à leur seconde : un toucher, on le regarde */
+  duels?: { id: string; t: number }[];
+  onDuel?: (id: string) => void;
 }) {
   // (⚖️ phase 1, P4 : le ⚡ se touche, une fois le passage vu — il ouvre les camps)
   const [vuJusqua, setVuJusqua] = useState(0);
@@ -4155,6 +4209,12 @@ function FriseDuFil({
               </span>
             ),
           )}
+          {onDuel &&
+            duels.map((y) => (
+              <button key={`duel-${y.id}`} type="button" className="fv-frise-repere duel touchable" style={{ left: pct(y.t) }} data-repere-duel={y.id} aria-label={P.duelSurLaFrise} onClick={() => onDuel(y.id)}>
+                ⚔️
+              </button>
+            ))}
         </div>
       )}
     </>
@@ -4629,6 +4689,13 @@ div.fv-assise.fv-vivante .fvv{display:block}
 @keyframes fv-duel-lueur{0%,100%{box-shadow:0 6px 18px rgba(0,0,0,.35),0 0 0 0 rgba(255,46,154,.55)}50%{box-shadow:0 6px 18px rgba(0,0,0,.35),0 0 0 6px rgba(255,46,154,0)}}
 @media (prefers-reduced-motion:reduce){.fv-duel-bandeau,.fv-duel-bandeau i{animation:none}}
 .fv-quand.fv-en-duel{color:#FFB3D9;font-weight:800}
+/* ⚔️ (lot D3b) qui pense le contraire, sur le canapé ; le bouton pour le défier ; le ⚔️ de la frise, au-dessus des repères */
+.fv-quand.fv-contraire{color:#FFD27A;font-weight:700}
+/* (sur le canapé de cinq, les places sont étroites : la ligne sous le prénom passe à la ligne au lieu de chevaucher la voisine) */
+.fv-rang.cinq .fv-quand{white-space:normal;text-align:center;max-width:100%;overflow-wrap:anywhere}
+.fv-defier{margin-top:3px;min-height:26px;padding:0 9px;border:0;border-radius:999px;background:linear-gradient(90deg,#FF2E9A,#7C3AED);color:#fff;font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 2px 8px rgba(255,46,154,.35)}
+.fv-frise-repere.duel{bottom:16px;font-size:15px}
+.fv-courbe-repere.duel{top:-20px;font-size:14px}
 .fv-gradin.projecteur .fv-siege:not(.en-scene){opacity:.38;filter:saturate(.35)}
 .fv-gradin .fv-moment{position:absolute;inset:0;z-index:6;pointer-events:none}
 .fv-gradin .fv-moment[data-moment-salle]{bottom:auto}
