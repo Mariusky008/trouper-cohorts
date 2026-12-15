@@ -90,6 +90,8 @@ export const PHRASES_CAMPS = {
   avantDePartir: "Avant de passer à la suite",
   // (10 décembre 2026 : la carte de fin, plus petite et plus directe — une question, deux réactions, « Qui a raison ? »)
   tonAvis: "Ton avis ?",
+  // (⚖️ lot QS1 de `question-de-sortie.md`, 15 décembre 2026 : sous la question, en sortant du salon)
+  sortieAdversaire: "Réponds, on te trouve un adversaire ⚔️",
   tonCamp: (e: string, texte: string) => `✓ Tu es dans le camp ${e} ${texte}`,
   quiARaison: "⚔️ Qui a raison ? Défie l’autre camp",
   terminee: "Vidéo terminée",

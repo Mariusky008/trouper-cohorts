@@ -1,0 +1,170 @@
+// ⚖️ LA QUESTION À LA SORTIE DU SALON, SUR UN IPHONE (lot QS1 ; `docs/univers/question-de-sortie.md`). Il tourne contre le
+// faux Supabase, avec un faux lecteur YouTube. Hugo (camp 1) est dans les salles ; Léa :
+// - entre dans la salle de la première vidéo, ne réagit pas, la replie : sur la vidéo qu'elle vient de voir, le voile, la
+//   question du thème en grand, sa figurine des deux côtés, les deux camps en gros boutons dessous ;
+// - touche « Pas drôle » (camp 2) : la question s'en va, son camp est pris, le duel lui est proposé (Hugo en face) ;
+// - entre dans la salle de la seconde, y réagit 😂, la replie : rien ne se passe.
+// Plus jamais l'ancienne carte « Ton avis ? ». Ni débordement, ni erreur, ni le mot interdit.
+import sharp from "sharp";
+import { BASE, D, F, fermerPablito, lancer } from "./commun.mjs";
+
+const STOCK = F.replace("/rest/v1", "/storage/v1/object");
+const semer = (t, l) => fetch(`${F}/${t}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(l) });
+const deposer = (chemin, corps, type) => fetch(`${STOCK}/figurines-clients/${chemin}`, { method: "POST", headers: { "content-type": type }, body: corps });
+const json = (chemin, x) => deposer(chemin, JSON.stringify(x), "application/json");
+const jour = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
+
+let echecs = 0;
+const ok = (c, m) => {
+  if (!c) echecs++;
+  console.log(c ? "  ok  " : "ÉCHEC ", m);
+};
+
+const qui = (n, prenom) => ({ id: `f7f7f7f7-0000-4000-8000-0000000fe71${n}`, jeton: `jeton-question-sortie-nav-0${n}`, prenom });
+const LEA = qui(1, "Léa");
+const HUGO = qui(2, "Hugo");
+const ZOE = qui(3, "Zoé");
+const maintenant = new Date().toISOString();
+await semer("human_habitants", [LEA, HUGO, ZOE].map((x) => ({ id: x.id, device_token: x.jeton, prenom: x.prenom, ville_slug: "dax" })));
+const assise = await sharp({ create: { width: 400, height: 600, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+  .composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="500"><rect y="200" width="300" height="300" rx="50" fill="#7a3e2a"/><circle cx="150" cy="130" r="110" fill="#f0c8a0"/></svg>`), left: 50, top: 80 }])
+  .png()
+  .toBuffer();
+for (const x of [LEA, HUGO, ZOE]) {
+  await deposer(`${x.id}/perso/v1/assise.png`, assise, "image/png");
+  const fiche = { version: 1, style: "collection-1", creee_le: maintenant, validee_le: maintenant, references: { assise: { chemin: `${x.id}/perso/v1/assise.png` } }, historique: [] };
+  await json(`${x.id}/perso/v1/fiche.json`, fiche);
+  await json(`${x.id}/perso/fiche.json`, fiche);
+  await json(`${x.id}/majeur.json`, { age: 30, adulte: true, le: maintenant });
+  await semer("clik_ma_figurine", [{ habitant_id: x.id, prenom: x.prenom, photo: `${x.id}/photo.jpg`, accord_le: maintenant, neutre: `${x.id}/perso/v1/assise.png`, parle: `${x.id}/perso/v1/assise.png`, prete_le: maintenant }]);
+}
+await json(`${LEA.id}/proches.json`, { ids: [HUGO.id] });
+await json(`${HUGO.id}/proches.json`, { ids: [LEA.id] });
+await json(`${HUGO.id}/ma-piece/visibilite.json`, { v: "tous" });
+await deposer(`${HUGO.id}/bonjour/1700000000000.webm`, Buffer.from("faux son"), "audio/webm");
+await json(`${HUGO.id}/bonjour.json`, { chemin: `${HUGO.id}/bonjour/1700000000000.webm`, type: "audio/webm", duree: 2.4, le: 1700000000000 });
+const V = "qsHumo00001";
+const V2 = "qsHumo00002";
+const v = (id, vues) => ({ id, titre: `La vidéo ${id}`, chaine: "La chaîne d’essai", duree: 150, publiee: maintenant, vues });
+for (const t of ["influ", "foot", "musique", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "cuisine", "sciences", "livres", "animaux", "revisions", "parents"])
+  await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: t === "humour" ? [v(V, 5000), v(V2, 4000)] : [], le: maintenant });
+
+const ROUTE = "/api/direct/fil-videos";
+const appel = async (x, chemin, corps) => {
+  const r = await fetch(`${BASE}${chemin}`, corps ? { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${x.jeton}` }, body: JSON.stringify(corps) } : { headers: { cookie: `clikme_habitant=${x.jeton}` } });
+  return { statut: r.status, ...((await r.json().catch(() => ({}))) ?? {}) };
+};
+
+const FAUX_YT = `
+window.__yt = [];
+window.YT = { Player: function (el, o) {
+  const moi = { id: o.videoId, muet: true, etat: -1, parti: false, t0: 0 };
+  window.__yt.push(moi);
+  const f = document.createElement("iframe");
+  f.setAttribute("data-faux", o.videoId);
+  el.replaceWith(f);
+  const ev = o.events || {};
+  const jouer = () => { moi.etat = 1; moi.t0 = Date.now(); ev.onStateChange && ev.onStateChange({ data: 1 }); };
+  this.mute = () => { moi.muet = true; };
+  this.unMute = () => { moi.muet = false; };
+  this.isMuted = () => moi.muet;
+  this.setVolume = () => {};
+  this.playVideo = jouer;
+  this.pauseVideo = () => { moi.etat = 2; ev.onStateChange && ev.onStateChange({ data: 2 }); };
+  this.seekTo = () => { moi.t0 = Date.now(); };
+  this.loadVideoById = (id) => { moi.id = id; setTimeout(jouer, 30); };
+  this.getPlayerState = () => moi.etat;
+  this.getCurrentTime = () => (moi.etat === 1 ? (Date.now() - moi.t0) / 1000 : 0);
+  this.destroy = () => { moi.parti = true; f.remove(); };
+  setTimeout(() => ev.onReady && ev.onReady({ target: this }), 60);
+} };
+window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady();
+`;
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+const b = await lancer();
+const erreurs = [];
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, userAgent: IPHONE, isMobile: true, hasTouch: true });
+await ctx.addCookies([{ name: "clikme_habitant", value: LEA.jeton, url: BASE }]);
+await ctx.route(/^https:\/\/i\.ytimg\.com\//, (r) => r.fulfill({ status: 200, contentType: "image/png", body: PNG }));
+await ctx.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: FAUX_YT }));
+await ctx.addInitScript(() => {
+  try {
+    window.localStorage.setItem("clikme-tuto-bienvenue", "1");
+  } catch {
+    /* rien */
+  }
+});
+const p = await ctx.newPage();
+p.on("pageerror", (e) => erreurs.push(String(e)));
+const attendre = async (f, ms = 15000) => {
+  const fin = Date.now() + ms;
+  while (Date.now() < fin) {
+    if (await f().catch(() => false)) return true;
+    await p.waitForTimeout(150);
+  }
+  return false;
+};
+const propre = async (nom) => {
+  ok((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, `${nom} : rien ne déborde`);
+  ok(!/exemple/i.test(await p.evaluate(() => document.body.innerText)), `${nom} : jamais le mot interdit`);
+};
+
+// ═══ HUGO EST DANS LES DEUX SALLES, DANS LE CAMP 1 ═══
+for (const id of [V, V2]) {
+  await appel(HUGO, ROUTE, { action: "entrer", id });
+  await appel(HUGO, ROUTE, { action: "camp", id, camp: 1 });
+}
+await p.goto(`${BASE}/collection?fil=videos#decouvrir`, { waitUntil: "domcontentloaded" });
+await fermerPablito(p, "#o-decouvrir");
+const carte = p.locator(`[data-fil-videos] article[data-video="${V}"]`);
+ok(await attendre(async () => (await carte.count()) === 1, 45000), "le fil des vidéos s'ouvre");
+ok((await p.locator("[data-question-sortie]").count()) === 0, "dans le fil, pas de question");
+
+// ═══ ELLE ENTRE, NE RÉAGIT PAS, REPLIE ═══
+await carte.locator("[data-entrer]").click();
+ok(await attendre(async () => (await carte.getAttribute("data-pleine")) === "1"), "elle entre dans la salle");
+await p.waitForTimeout(4200);
+await carte.locator("[data-entrer]").click();
+ok(await attendre(async () => (await carte.getAttribute("data-pleine")) === null), "« Replier » : retour au fil");
+const q = carte.locator(`[data-question-sortie="${V}"]`);
+ok(await attendre(async () => (await q.count()) === 1, 5000), "⚖️ sur la vidéo qu'elle vient de voir : la question de sortie");
+await p.waitForTimeout(1600);
+ok(/Ça t’a fait rire/.test(await q.innerText()), "… la question du thème, en grand (« Ça t'a fait rire ? »)");
+const voile = await q.evaluate((x) => getComputedStyle(x).backgroundImage);
+ok(/gradient/.test(voile), "… sur un voile sombre");
+ok((await q.locator(".fv-qs-fig").count()) === 2, "… sa figurine debout des deux côtés");
+const boutons = carte.locator("[data-question-sortie-camp]");
+ok((await boutons.count()) === 2 && /J’ai ri/.test(await boutons.nth(0).innerText()) && /Pas drôle/.test(await boutons.nth(1).innerText()), "… les deux camps en gros boutons dessous");
+const hb = await boutons.nth(0).boundingBox();
+ok(hb && hb.height >= 44, `… assez gros pour le pouce (${Math.round(hb?.height ?? 0)} pt)`);
+ok((await p.locator("[data-camp-en-partant]").count()) === 0, "… et plus jamais l'ancienne carte « Ton avis ? »");
+await propre("la question");
+await p.screenshot({ path: `${D}/question-sortie-1.png` });
+
+// ═══ ELLE TOUCHE « PAS DRÔLE » ═══
+await boutons.nth(1).click();
+ok(await attendre(async () => (await q.count()) === 0, 5000), "« Pas drôle » : la question s'en va");
+ok(await attendre(async () => (await p.locator("[data-proposition-duel]").count()) === 1, 5000), "⚔️ le duel lui est proposé");
+ok(/Hugo/.test(await p.locator("[data-proposition-duel]").innerText()), "… contre Hugo (l'autre camp)");
+await p.screenshot({ path: `${D}/question-sortie-2-duel.png` });
+await p.keyboard.press("Escape");
+
+// ═══ LA SECONDE : ELLE RÉAGIT DANS LA SALLE, PUIS REPLIE ═══
+const carte2 = p.locator(`[data-fil-videos] article[data-video="${V2}"]`);
+if (await p.locator("[data-proposition-duel]").count()) await p.locator("[data-proposition-duel] button").last().click().catch(() => {});
+await carte2.scrollIntoViewIfNeeded();
+await carte2.locator("[data-entrer]").click();
+ok(await attendre(async () => (await carte2.getAttribute("data-pleine")) === "1"), "elle entre dans la salle de la seconde");
+await p.waitForTimeout(3500);
+await carte2.locator('[data-reagir="rire"]').click();
+await p.waitForTimeout(1200);
+await carte2.locator("[data-entrer]").click();
+ok(await attendre(async () => (await carte2.getAttribute("data-pleine")) === null), "… réagit 😂, puis replie");
+await p.waitForTimeout(1500);
+ok((await p.locator("[data-question-sortie]").count()) === 0 && (await p.locator("[data-camp-en-partant]").count()) === 0, "réagi dans la salle : en sortant, rien ne se passe");
+
+ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.slice(0, 3).join(" | ")})` : ""}`);
+await b.close();
+console.log(echecs ? `\n${echecs} échec(s)` : "\nLa question à la sortie du salon : tout est bon");
+process.exit(echecs ? 1 : 0);
