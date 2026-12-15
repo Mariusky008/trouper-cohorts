@@ -107,7 +107,11 @@ export async function commenterLaVideo(
   const gags = gagsDuCommentaire(p.gags);
   const reaction = reactionDuCommentaire(p.reaction);
   let fiche: FicheCommentaire;
-  if (sorte === "voix") {
+  if (sorte === "reaction") {
+    // (🎭 lot D4 : sa réaction seule, sans un mot)
+    if (!reaction) return { error: "Quelle réaction ?", statut: 400 };
+    fiche = { ...qui, sorte, texte: "", gags, reaction, t, le: maintenant, signale: [] };
+  } else if (sorte === "voix") {
     const son = sonDe(p.son);
     const duree = dureeDeLaVoix(p.duree);
     if (!son || duree === null) return { error: `Ta voix n’a pas pu partir : refais-la (une à ${COMMENTAIRE.voixMax} secondes).`, statut: 400 };

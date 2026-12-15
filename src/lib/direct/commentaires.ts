@@ -19,13 +19,15 @@ import { refusDuMessage } from "./salons-ouverts";
 import type { FigurineVivante } from "./expressions-figurine";
 import type { CleMoment } from "./grands-moments";
 
-export type SorteCommentaire = "pancarte" | "ecrit" | "voix";
-export const SORTES_COMMENTAIRE: readonly { cle: SorteCommentaire; e: string; nom: string }[] = [
+// (🎭 lot D4 de « Découvrir simplifié », 15 décembre 2026 : « reaction », sa réaction du canapé envoyée « Aussi dans mon
+// fil » — sa figurine et sa réaction à la seconde, sans un mot ; jamais proposée dans « Commenter »)
+export type SorteCommentaire = "pancarte" | "ecrit" | "voix" | "reaction";
+export const SORTES_COMMENTAIRE: readonly { cle: Exclude<SorteCommentaire, "reaction">; e: string; nom: string }[] = [
   { cle: "pancarte", e: "💭", nom: "Bulle" },
   { cle: "ecrit", e: "✍️", nom: "Écrit" },
   { cle: "voix", e: "🎤", nom: "Ma voix" },
 ];
-export const sorteCommentaire = (x: unknown): SorteCommentaire | null => (x === "pancarte" || x === "ecrit" || x === "voix" ? x : null);
+export const sorteCommentaire = (x: unknown): SorteCommentaire | null => (x === "pancarte" || x === "ecrit" || x === "voix" || x === "reaction" ? x : null);
 
 export const COMMENTAIRE = {
   /** la pancarte : courte ; l'écrit : une phrase */
@@ -70,6 +72,8 @@ export type MomentCommente = CommentaireVu & { video: string };
 
 export const PHRASES_MOMENTS_COMMENTES = {
   qui: (prenom: string, moi: boolean, t: number) => (moi ? `Tu as commenté un moment · ${minuteDe(t)}` : `${prenom} a commenté un moment · ${minuteDe(t)}`),
+  // (🎭 lot D4 : une réaction du canapé, envoyée aussi dans le fil)
+  quiReaction: (prenom: string, moi: boolean, t: number) => (moi ? `Tu as réagi · ${minuteDe(t)}` : `${prenom} a réagi · ${minuteDe(t)}`),
   fige: (t: number) => `⏸ arrêtée à ${minuteDe(t)}`,
   voix: (duree: number) => `🎤 sa voix · ${Math.max(1, Math.round(duree))} s`,
   voir: "▶ Voir le moment",

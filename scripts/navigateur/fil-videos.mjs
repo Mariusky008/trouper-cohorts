@@ -210,6 +210,14 @@ ok(await attendre(async () => (await feuille.locator("[data-image-moment]").coun
 ok((await feuille.locator("[data-whatsapp]").count()) === 1 && (await feuille.locator("[data-story]").count()) === 1 && (await feuille.locator("[data-tiktok]").count()) === 1 && (await feuille.locator("[data-copier]").count()) === 1, "… WhatsApp, Story, TikTok, Copier le lien");
 ok(((await feuille.locator("[data-lien-moment]").getAttribute("data-lien-moment")) ?? "").endsWith(`/moment/${brouillon?.id}`), "… le lien de son moment (le brouillon, gardé)");
 await p.screenshot({ path: `${D}/fil-videos-2c-feuille.png` });
+// (🎭 lot D4 de « Découvrir simplifié » : un seul toucher — WhatsApp s'ouvre ET sa réaction part dans son fil Figurines)
+ok((await feuille.locator("[data-aussi-dans-mon-fil] input").isChecked().catch(() => false)) === true, "🎭 « Aussi dans mon fil », cochée d'office");
+await p.evaluate(() => { window.__ouvert = []; window.open = (u) => { window.__ouvert.push(String(u)); return null; }; });
+await feuille.locator("[data-whatsapp]").click();
+ok(await attendre(async () => /wa\.me|whatsapp/i.test((await p.evaluate(() => window.__ouvert.join(" "))) ?? ""), 3000), "… 📤 WhatsApp : WhatsApp s'ouvre");
+ok(await attendre(async () => /Dans ton fil/.test(await feuille.locator("[data-aussi-dans-mon-fil]").innerText().catch(() => "")), 5000), "… et du même toucher : « ✓ Dans ton fil 🎭 »");
+const reactionVue = async () => ((await appel(HUGO, `${ROUTE}?video=${VID}`)).details?.commentaires ?? []).some((x) => x.sorte === "reaction" && x.reaction === "coeur" && x.prenom === "Léa");
+ok(await attendre(reactionVue, 5000), "… Hugo voit sa réaction ❤️ dans la vidéo (un moment commenté, dans le fil Figurines)");
 await feuille.locator("[data-fermer-envoi]").click();
 ok(await attendre(async () => (await feuille.count()) === 0), "… ✕ la referme");
 const vuParHugo = await appel(HUGO, `${ROUTE}?video=${VID}`);

@@ -68,7 +68,11 @@ function enregistrer(f: Fichier) {
   a.click();
 }
 
-export function EnvoyerMoment({ demande, brouillon }: Envoi) {
+/**
+ * (🎭 lot D4 de « Découvrir simplifié » : `onEnvoye` — un toucher sur un envoi le signale aussi, pour que la réaction
+ * parte « Aussi dans mon fil » du même toucher)
+ */
+export function EnvoyerMoment({ demande, brouillon, onEnvoye, avant }: Envoi & { onEnvoye?: () => void; avant?: React.ReactNode }) {
   const [etat, setEtat] = useState<"prepare" | Pret | { erreur: string }>("prepare");
   const [note, setNote] = useState("");
   const [video, setVideo] = useState<Video>(null);
@@ -224,6 +228,7 @@ export function EnvoyerMoment({ demande, brouillon }: Envoi) {
   const choisi = (p: Pret): Fichier | null => (enVideo && video && video !== "prepare" ? (videoVoix ?? video) : p.fichier);
 
   async function envoyer(p: Pret, vers: "whatsapp" | "story" | "tiktok" | "autre") {
+    onEnvoye?.();
     // (📸 M3 : WhatsApp, le lien — son aperçu annonce « Et toi ? », un toucher rejoue le moment)
     if (vers === "whatsapp") return void window.open(lienWhatsApp(texte, p.lien), "_blank", "noopener");
     const f = choisi(p);
@@ -344,6 +349,7 @@ export function EnvoyerMoment({ demande, brouillon }: Envoi) {
               )}
             </div>
           )}
+          {avant}
           <div className="em-apps">
             <button type="button" className="em-app" data-whatsapp onClick={() => void envoyer(etat, "whatsapp")}>
               <i style={{ background: "#25D366" }}>
