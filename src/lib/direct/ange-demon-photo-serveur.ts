@@ -48,7 +48,7 @@ export function questionRecue(v: unknown): string {
 export function consignePhoto(prenom: string, question: string): string {
   const qui = prenom || "la personne";
   return [
-    `Tu écris les répliques d'un petit ange et d'un petit démon posés sur le bord de la photo que ${qui} vient de leur montrer.`,
+    `Tu écris les répliques d'un petit ange et d'un petit démon assis sur le bord de la photo que ${qui} vient de leur montrer.`,
     question ? `${qui} leur demande : « ${question} »` : `${qui} leur demande ce qu'ils en pensent.`,
     "",
     "L'ange : bienveillant, encourageant, tendre, un peu sage, jamais niais.",
