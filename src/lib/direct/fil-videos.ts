@@ -17,7 +17,7 @@
  */
 import type { DebatTermine } from "./episode-duel";
 import type { VideoFigurine } from "./videos-figurines";
-import type { DuelVu } from "./duel-eclair";
+import type { DuelDuMoment, DuelVu } from "./duel-eclair";
 import type { Frise } from "./frise";
 import type { PancarteVue } from "./pancarte";
 import type { CommentaireVu } from "./commentaires";
@@ -458,9 +458,11 @@ export type AutourDesVideos = {
   rdv: PropositionGroupe | null;
   /** ⚔️ (phase 3, lot E2) les débats terminés hier, sur une vidéo que j'ai vue : leur épisode */
   debats?: DebatTermine[];
+  /** ⚔️ (lot D3c de « Découvrir simplifié ») le duel d'aujourd'hui qui vit le plus : la carte « Le duel du moment » */
+  duelDuMoment?: DuelDuMoment;
 };
 /** Une carte du fil : une vidéo, la séance d'un proche, un rendez-vous de Mes groupes, ou un débat terminé. */
-export type ElementDuFil = { sorte: "video"; c: CarteVideo } | { sorte: "seance"; s: SeanceFil } | { sorte: "rdv"; p: PropositionGroupe } | { sorte: "debat"; d: DebatTermine };
+export type ElementDuFil = { sorte: "video"; c: CarteVideo } | { sorte: "seance"; s: SeanceFil } | { sorte: "rdv"; p: PropositionGroupe } | { sorte: "debat"; d: DebatTermine } | { sorte: "duel"; d: DuelDuMoment };
 /**
  * 🛋️ (14 décembre 2026, « Découvrir simplifié », `docs/univers/decouvrir-simplifie.md`, lot D1) le fil ne garde que les
  * vidéos du jour, et les débats terminés (les duels doivent se voir). Les séances des proches et le rendez-vous vivent dans
@@ -470,7 +472,13 @@ export type ElementDuFil = { sorte: "video"; c: CarteVideo } | { sorte: "seance"
 export const DECOUVRIR_SIMPLE = true;
 
 /** Le fil simplifié : les vidéos, et les débats d'hier glissés comme avant (après la 1re vidéo, puis toutes les trois). */
-export const filSimple = (cartes: CarteVideo[], debats: DebatTermine[] = []): ElementDuFil[] => filAvecAutour(cartes, [], null, debats);
+export const filSimple = (cartes: CarteVideo[], debats: DebatTermine[] = [], duel?: DuelDuMoment | null): ElementDuFil[] => {
+  const l = filAvecAutour(cartes, [], null, debats);
+  // (⚔️ lot D3c : « Le duel du moment », juste après la première vidéo — seulement si sa vidéo est dans mon fil du jour)
+  if (!duel || !cartes.some((c) => c.id === duel.video)) return l;
+  const i = l.findIndex((x) => x.sorte === "video");
+  return [...l.slice(0, i + 1), { sorte: "duel", d: duel }, ...l.slice(i + 1)];
+};
 
 /** Combien de séances de ses proches au plus dans le fil. */
 export const SEANCES_DANS_LE_FIL = 3;
@@ -566,6 +574,10 @@ export const PHRASES_FIL_VIDEOS = {
   duelATonTour: "À toi de jouer",
   duelTeDefie: (a: string) => `${a} te défie`,
   duelRegarder: "Regarder",
+  // (⚔️ lot D3c, la maquette : la carte « Le duel du moment » du fil)
+  duelDuMoment: "⚔️ Le duel du moment",
+  duelDuMomentVoir: "⚔️ Regarder le duel",
+  duelAttendSonTour: "attend son tour",
   duelJouer: "Jouer",
   enDuelPlace: "⚔️ en duel",
   /** ⚔️ (lot D3b) sous la place de qui a choisi l'autre camp ; le bouton pour le défier ; le ⚔️ de la frise */

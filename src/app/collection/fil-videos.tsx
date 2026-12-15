@@ -124,7 +124,7 @@ import { PropositionDuel } from "./duel-eclair";
 import { EcranCamps } from "./ecran-camps";
 import { CarteDuelsSalle, SceneDistance, duelsDeLaSalle } from "./duel-distance";
 import { CarteDebat } from "./episode-duel";
-import { PHRASES_DUEL, duelDuLien, type DuelVu, type SalleDuel } from "@/lib/direct/duel-eclair";
+import { PHRASES_DUEL, duelDuLien, type DuelDuMoment, type DuelVu, type SalleDuel } from "@/lib/direct/duel-eclair";
 import { DefiDirect, SceneDirect, etapeIci, type GesteSalle } from "./duel-direct";
 import { DUEL_DIRECT, PHRASES_DUEL_DIRECT as PDD, seJoue } from "@/lib/direct/duel-direct";
 import { PANCARTE, PHRASES_PANCARTE, quandPlantee, type PancarteVue } from "@/lib/direct/pancarte";
@@ -424,7 +424,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       if (fini || !a) return;
       setAutour(a);
       // (les séances sont en direct : jamais gardées)
-      ecrireMemoire(MEMOIRE_AUTOUR_VIDEOS, { ...a, seances: [], debats: [] });
+      ecrireMemoire(MEMOIRE_AUTOUR_VIDEOS, { ...a, seances: [], debats: [], duelDuMoment: undefined });
     });
     return () => {
       fini = true;
@@ -734,7 +734,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     () =>
       filtre === "tout" && fil
         ? DECOUVRIR_SIMPLE
-          ? filSimple(cartes, autour?.debats ?? [])
+          ? filSimple(cartes, autour?.debats ?? [], autour?.duelDuMoment)
           : filAvecAutour(cartes, autour?.seances ?? [], autour?.rdv ?? null, autour?.debats ?? [])
         : cartes.map((c) => ({ sorte: "video", c })),
     [cartes, autour, filtre, fil],
@@ -1058,6 +1058,15 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
             <CarteRdv key={`r:${x.p.id}`} p={x.p} confirmer={confirmerRdv} />
           ) : x.sorte === "debat" ? (
             <CarteDebat key={`d:${x.d.duel.id}`} d={x.d} />
+          ) : x.sorte === "duel" ? (
+            <CarteDuelDuMoment
+              key={`dm:${x.d.duel.id}`}
+              d={x.d}
+              onRegarder={() => {
+                duelVu.current = false;
+                setDuelLien({ video: x.d.video, id: x.d.duel.id });
+              }}
+            />
           ) : (
             <Carte
               key={x.c.id}
@@ -1084,6 +1093,57 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       </>
       )}
     </div>
+  );
+}
+
+/**
+ * ⚔️ (lot D3c de « Découvrir simplifié », la maquette) « Le duel du moment » dans le fil : la question, les deux figurines
+ * face à face, leur vraie phrase s'ils ont joué leur tour (jamais une phrase inventée), le camp de chacun. Un toucher : la
+ * vidéo, et le duel ouvert sur sa carte.
+ */
+function CarteDuelDuMoment({ d, onRegarder }: { d: DuelDuMoment; onRegarder: () => void }) {
+  const x = d.duel;
+  const phrase = (de: "a" | "b") => [...x.tours].reverse().find((t) => t.de === de && t.texte)?.texte;
+  const joueur = (j: NonNullable<DuelVu["b"]>, de: "a" | "b") => {
+    const p = phrase(de);
+    const k = x.camps[j.camp - 1];
+    return (
+      <div className={`fv-dm-joueur ${de}`} data-dm-joueur={de}>
+        {p ? <span className="fv-dm-bulle">« {p} »</span> : <span className="fv-dm-bulle vide">{P.duelAttendSonTour}</span>}
+        {j.figurine ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={j.figurine} alt="" draggable={false} />
+        ) : (
+          <span className="fv-rond fv-initiale">{(j.prenom.trim().charAt(0) || "?").toUpperCase()}</span>
+        )}
+        <b>{j.moi ? P.toi : j.prenom}</b>
+        {k && (
+          <small>
+            {k.e} {k.texte}
+          </small>
+        )}
+      </div>
+    );
+  };
+  return (
+    <article className="fv-carte fv-duel-du-moment" data-duel-du-moment={x.id}>
+      <p className="fv-dm-eti">
+        {P.duelDuMoment}
+        {x.direct && seJoue(x.direct) && <small className="fv-direct">{P.duelEnDirect}</small>}
+      </p>
+      <h3 className="fv-dm-question">{x.question}</h3>
+      {d.titre && <p className="fv-dm-titre">{d.titre}</p>}
+      <div className="fv-dm-ring">
+        {joueur(x.a, "a")}
+        <span className="fv-dm-vs" aria-hidden="true">
+          VS
+        </span>
+        {x.b && joueur(x.b, "b")}
+      </div>
+      <button type="button" className="fv-dm-voir" data-duel-du-moment-voir onClick={onRegarder}>
+        {P.duelDuMomentVoir}
+      </button>
+    </article>
   );
 }
 
@@ -4877,6 +4937,20 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-qs-reponses button:disabled{opacity:.6}
 @keyframes fv-qs-bouton{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.fv-qs,.fv-qs-mot,.fv-qs-fig,.fv-qs-reponses button,.fv-qs-tete small{animation:none}}
+.fv-duel-du-moment{margin:12px 10px;padding:12px 12px 14px;border-radius:20px;border:1.5px solid #FF7A45;background:linear-gradient(180deg,rgba(255,122,69,.14),rgba(24,10,20,.9) 60%)}
+.fv-dm-eti{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:#FF8A57}
+.fv-dm-question{margin:6px 0 0;font-size:19px;font-weight:900;line-height:1.15;color:#fff}
+.fv-dm-titre{margin:3px 0 0;font-size:12px;color:#C9AFC0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fv-dm-ring{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:6px;margin-top:10px}
+.fv-dm-joueur{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;text-align:center}
+.fv-dm-joueur img,.fv-dm-joueur .fv-rond{height:110px;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+.fv-dm-joueur .fv-rond{width:72px;height:72px;font-size:28px}
+.fv-dm-joueur b{font-size:14px;font-weight:900;color:#fff}
+.fv-dm-joueur small{font-size:11.5px;font-weight:800;color:#EBD7E2}
+.fv-dm-bulle{align-self:stretch;padding:6px 9px;border-radius:12px;background:#fff;color:#1c1118;font-size:12px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.fv-dm-bulle.vide{background:rgba(255,255,255,.1);color:#C9AFC0;font-weight:700}
+.fv-dm-vs{align-self:center;font-size:30px;font-weight:900;color:#FF7A45;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.fv-dm-voir{display:block;width:100%;min-height:46px;margin-top:12px;border:0;border-radius:14px;background:linear-gradient(135deg,#FF2E9A,#FF7A59);color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
 .fv-duel-bandeau{position:absolute;left:8px;right:64px;top:48px;z-index:7;display:flex;align-items:center;gap:8px;padding:7px 8px 7px 10px;border:0;border-radius:14px;background:linear-gradient(90deg,rgba(255,46,154,.92),rgba(124,58,237,.92));color:#fff;font:inherit;text-align:left;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;animation:fv-duel-lueur 1.6s ease-in-out infinite}
 .fv-duel-bandeau i{font-style:normal;font-size:20px;line-height:1;animation:fv-duel-bat 1.6s ease-in-out infinite}
 .fv-duel-texte{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}

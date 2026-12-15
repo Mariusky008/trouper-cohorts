@@ -35,7 +35,7 @@ import { salleDeFigurine } from "./videos-figurines-serveur";
 import { THEME_CAMPS_FIGURINE } from "./camps";
 import { friseDeLaVideo } from "./frise-serveur";
 import { campsDeLaVideo, choisirCamp } from "./camps-serveur";
-import { accepterDuel, adversaireDuDuel, bougerDansLaSalle, changerAccordDuel, debatsTermines, duelEnDirect, mesEpisodes, declinerDuel, duelsDeLaVideo, jouerTourDuel, lancerDuel, questionAuDuel, reponseAuDuel, salleDuDuel } from "./duel-eclair-serveur";
+import { accepterDuel, adversaireDuDuel, bougerDansLaSalle, changerAccordDuel, debatsTermines, duelDuMoment, duelEnDirect, mesEpisodes, declinerDuel, duelsDeLaVideo, jouerTourDuel, lancerDuel, questionAuDuel, reponseAuDuel, salleDuDuel } from "./duel-eclair-serveur";
 import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { effacerPancarte, pancartesDeLaVideo, planterPancarte, signalerPancarte } from "./pancarte-serveur";
 import { commentairesDeLaVideo, commenterLaVideo, effacerCommentaire, momentsCommentes, signalerCommentaire } from "./commentaires-serveur";
@@ -692,6 +692,14 @@ export async function debatsDuFil(supabase: Supabase, moi: Habitant, maintenant 
     mesCaches(supabase, moi.id).catch(() => [] as string[]),
   ]);
   return debatsTermines(supabase, m, { q: qui8(moi.id), h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null }, new Set(caches), maintenant);
+}
+
+/** ⚔️ (lot D3c de « Découvrir simplifié ») le duel du moment : la carte « ⚔️ Le duel du moment » du fil. */
+export async function duelDuMomentDuFil(supabase: Supabase, moi: Habitant, maintenant = Date.now()) {
+  const m = await maisonDeMoi(supabase, moi.id);
+  if (!m) return null;
+  const caches = await mesCaches(supabase, moi.id).catch(() => [] as string[]);
+  return duelDuMoment(supabase, m, { q: qui8(moi.id), h: moi.id, prenom: "", figurine: null }, new Set(caches), maintenant);
 }
 
 /** ⭐ (phase 3, lot E3) « Mes moments forts » dans Ma maison : mes épisodes, rangés par paire. À moi seul. */

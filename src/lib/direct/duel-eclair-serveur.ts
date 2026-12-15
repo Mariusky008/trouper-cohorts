@@ -66,6 +66,7 @@ import {
   dansLePartage,
   debatDuLien,
   mentionsOuvertes,
+  type DuelDuMoment,
 } from "./duel-eclair";
 import { PHRASES_DUEL_DIRECT, montreMs, phaseDirect, seJoue } from "./duel-direct";
 import { MOMENTS, PHRASES_MOMENTS, REACTIONS_PAR_MINUTE, momentValide, montageDuDuel, phrasesDeLaTranscription, quoiValide, reactionDuelValide, type CleReactionDuel, type Montage, type QuoiGeste } from "./moments-duel";
@@ -859,6 +860,28 @@ export async function debatsTermines(supabase: Supabase, m: MaisonSalons, moi: Q
     }),
   );
   return l.filter((x): x is DebatTermine => x !== null);
+}
+
+// ═══ ⚔️ « LE DUEL DU MOMENT » DANS LE FIL (lot D3c de « Découvrir simplifié », 14 décembre 2026) ═══
+// La maquette validée : une carte dans le fil, le duel d'aujourd'hui qui vit le plus (en direct d'abord, puis celui qui a
+// le plus de tours), deux figurines face à face et leurs vraies phrases. Rien d'inventé : sans duel aujourd'hui, pas de
+// carte. La liste du jour est relue une minute au plus tard.
+const DUEL_DU_MOMENT = { lus: 8, gardeMs: 60_000 } as const;
+
+/** ⚔️ Le duel du moment, vu par moi ; `null` sans duel aujourd'hui. */
+export async function duelDuMoment(supabase: Supabase, m: MaisonSalons, moi: Qui, caches: Set<string>, maintenant = Date.now()): Promise<DuelDuMoment | null> {
+  const aujourdhui = jourParis(new Date(maintenant));
+  const jour = await souvenu(`duel-du-moment:${m}:${aujourdhui}`, garde(DUEL_DU_MOMENT.gardeMs), () => lireJson<JourDesDuels>(supabase, cheminJour(m, aujourdhui)).catch(() => ({}) as JourDesDuels));
+  const candidats = (Array.isArray(jour.l) ? jour.l : []).sort((a, b) => b.le - a.le).slice(0, DUEL_DU_MOMENT.lus);
+  const lus = await Promise.all(candidats.map((x) => lireDuel(supabase, m, x.video, x.id).catch(() => null)));
+  const vus = lus
+    .filter((d): d is DuelGarde => Boolean(d?.b) && !d?.refuse && d?.jour === aujourdhui && !caches.has(d.a.q) && !caches.has(d.b!.q))
+    .map((g) => vu(sansH(g), moi.q, null, maintenant))
+    .filter((d) => d.etat !== "eteint");
+  if (!vus.length) return null;
+  const poids = (d: DuelVu) => (d.direct && seJoue(d.direct) ? 100 : 0) + d.tours.length * 10 + (d.etat === "fini" ? 0 : 5);
+  const d = [...vus].sort((x, y) => poids(y) - poids(x))[0];
+  return { video: d.video, titre: d.titre ?? "", duel: d };
 }
 
 // ═══ ⭐ « MES MOMENTS FORTS » DANS MA MAISON (phase 3, lot E3) ═══
