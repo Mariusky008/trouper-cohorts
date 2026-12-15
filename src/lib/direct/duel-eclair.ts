@@ -156,6 +156,8 @@ export const dureeLue = (d: number) => minuteFrise(Math.round(d));
 export const idDuelValide = (x: unknown): x is string => typeof x === "string" && /^[a-z0-9]{12}$/.test(x);
 
 /** Un duel vu par moi (ce que l'écran reçoit). */
+/** ⚔️ (lot D3c de « Découvrir simplifié ») le duel du moment, pour la carte du fil */
+export type DuelDuMoment = { video: string; titre: string; duel: DuelVu };
 export type DuelVu = {
   id: string;
   video: string;

@@ -40,11 +40,11 @@ Maquette validée le 14 décembre 2026 (« ok ») : https://claude.ai/artifact/9
 | D2a | 5 réactions par vidéo et par jour, 10 s entre deux, les points ●●○○○ (`LIMITE_REACTIONS`) | fait (#553) |
 | D2b | Le canapé : 5 places sur une rangée, « 🛋️ M'asseoir », rien sur la vidéo une fois assis | fait (#554) |
 | D2c | Réagir depuis la carte du fil fait s'asseoir ; la réaction jaillit de sa place | fait (#556) |
-| D2d | La carte du fil comme la maquette : une ligne pour le canapé (têtes, places, « 🛋️ M'asseoir »), plus de réactions ni de « Dis un mot » sur la carte repliée | fait |
-| D2e | Dans le canapé, « Réagis avec ta figurine » : les têtes de sa figurine au lieu des émojis (les packs sous cadenas : plus tard) | en cours |
+| D2d | La carte du fil comme la maquette : une ligne pour le canapé (têtes, places, « 🛋️ M'asseoir »), plus de réactions ni de « Dis un mot » sur la carte repliée | fait (#563) |
+| D2e | Dans le canapé, « Réagis avec ta figurine » : les têtes de sa figurine au lieu des émojis (les packs sous cadenas : plus tard) | fait (#565) |
 | D3a | Les duels visibles : le bandeau ⚔️ qui bat sur la vidéo du fil, « ⚔️ en duel » sur les places, regarder dès le jour 1 | fait (#557) |
 | D3b | « pense le contraire · ⚔️ Défier » sous les places (camps du thème), ⚔️ sur la frise | fait (#558) |
-| D3c | La carte « Le duel du moment » dans le fil | à faire |
+| D3c | La carte « Le duel du moment » dans le fil | en cours |
 | D4 | La scène partagée (figurine posée dans l'image) et « 🎭 Dans mon fil » | à faire |
 
 ## 5. Le lot D1
@@ -130,3 +130,14 @@ de figurines) :
   émoji en petit et un nom court (MDR, J'adore, Choc, Grr, Snif, Bravo, Hmm). Le champ devient « Écris, ta figurine le
   dit… ».
 - Les packs de la boutique sous cadenas, dans la même rangée, viendront quand leurs rushes pourront servir de réaction.
+
+## 13. Le lot D3c
+
+- Serveur : `duelDuMoment` (`duel-eclair-serveur.ts`) relit la liste des duels du jour (`cheminJour`, une minute au plus
+  tard), garde les huit plus récents qui ont deux joueurs, ni refusés, ni éteints, ni d'une personne cachée, et prend
+  celui qui vit le plus (en direct d'abord, puis le plus de tours). Il arrive avec « autour des vidéos »
+  (`AutourDesVideos.duelDuMoment`), jamais gardé en mémoire sur le téléphone.
+- Le fil (`filSimple`) : la carte « ⚔️ Le duel du moment » juste après la première vidéo, seulement si sa vidéo est
+  dans mon fil du jour. La question du thème, le titre de la vidéo, les deux figurines face à face, la vraie phrase de
+  chacun s'il a joué (sinon « attend son tour »), son camp ; « ⚔️ Regarder le duel » ouvre la vidéo et le duel.
+- Sans duel aujourd'hui : pas de carte, rien d'inventé.
