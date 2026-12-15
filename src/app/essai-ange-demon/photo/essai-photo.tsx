@@ -1,8 +1,8 @@
 "use client";
 /**
  * 😇😈 L'essai « l'ange et le démon sur ta photo » (`page.tsx`). Tout est dessiné dans un seul canevas : la photo, puis
- * l'ange et le démon détourés (`detourer`), debout sur son bord bas, puis leurs bulles BD dont les lettres sortent de la
- * bouche grande ouverte. (Les rushes de l'essai sont debout : le rush « calme » assis, jambes dans le vide, reste à tourner.) Le clip, c'est ce canevas enregistré pendant qu'ils reparlent.
+ * l'ange et le démon détourés (`detourer`), assis sur son bord bas, les jambes dans le vide, puis leurs bulles BD dont les
+ * lettres sortent de la bouche grande ouverte. Le clip, c'est ce canevas enregistré pendant qu'ils reparlent.
  */
 import { Bangers } from "next/font/google";
 import { useEffect, useRef, useState } from "react";
@@ -12,20 +12,20 @@ const bangers = Bangers({ weight: "400", subsets: ["latin"], display: "swap" });
 
 const W = 720;
 const H = 1280;
-/** (le bord bas de la photo : ils sont debout dessus) */
-const BORD = 1190;
+/** (le bord bas de la photo : ils sont assis dessus, les jambes dans le vide en dessous) */
+const BORD = 1150;
 /** (la hauteur d'un rush dessiné : l'image entière, pas seulement le personnage) */
-const HAUT_RUSH = 460;
+const HAUT_RUSH = 620;
 /** (la photo envoyée : ce côté au plus, en JPEG) */
 const COTE_ENVOI = 900;
 const RUSHES = "/collection/ange-demon/essai";
-/** Où sont les pieds et le haut du personnage (auréole ou cornes) dans les rushes « ailes » et « bouche », en part de la
- * hauteur de l'image : mesurés sur les rushes. */
-const MESURES: Record<string, { pieds: number; haut: number }> = {
-  "kilian-ange": { pieds: 0.9, haut: 0.23 },
-  "kilian-demon": { pieds: 0.905, haut: 0.24 },
-  "elodie-ange": { pieds: 0.905, haut: 0.22 },
-  "elodie-demon": { pieds: 0.908, haut: 0.23 },
+/** Où sont l'assise (le haut du cube vert, invisible une fois détouré) et le haut du personnage (auréole ou cornes) dans
+ * les rushes assis « calme » et « bouche » du 15 décembre, en part de la hauteur de l'image : mesurés sur les rushes. */
+const MESURES: Record<string, { assise: number; haut: number }> = {
+  "kilian-ange": { assise: 0.735, haut: 0.375 },
+  "kilian-demon": { assise: 0.71, haut: 0.353 },
+  "elodie-ange": { assise: 0.725, haut: 0.372 },
+  "elodie-demon": { assise: 0.71, haut: 0.362 },
 };
 
 type Qui = "kilian" | "elodie";
@@ -56,9 +56,9 @@ function place(qui: Qui, cote: Cote) {
   const m = MESURES[`${qui}-${cote}`];
   const h = HAUT_RUSH;
   const x = cote === "ange" ? 175 : W - 175;
-  const y = BORD - m.pieds * h;
+  const y = BORD - m.assise * h;
   const tete = y + m.haut * h;
-  return { x, y, h, w: (h * 9) / 16, bouche: { x, y: tete + h * 0.13 } };
+  return { x, y, h, w: (h * 9) / 16, bouche: { x, y: tete + h * 0.1 } };
 }
 
 export function EssaiPhoto() {
@@ -82,13 +82,13 @@ export function EssaiPhoto() {
     vu.current.attente = attente;
   }, [qui, attente]);
 
-  // les quatre rushes du personnage choisi : ailes (calme) et bouche grande ouverte (il parle)
+  // les quatre rushes du personnage choisi, assis : calme (seules les ailes bougent) et bouche grande ouverte (il parle)
   useEffect(() => {
     const crees: HTMLVideoElement[] = [];
     for (const cote of COTES)
-      for (const geste of ["ailes", "bouche"]) {
+      for (const geste of ["calme", "bouche"]) {
         const v = document.createElement("video");
-        v.src = `${RUSHES}/${qui}-${cote}-${geste}.mp4`;
+        v.src = `${RUSHES}/${qui}-${cote}-assis-${geste}.mp4`;
         v.muted = true;
         v.loop = true;
         v.playsInline = true;
@@ -147,11 +147,11 @@ export function EssaiPhoto() {
       }
       const t = etat.repliques ? (performance.now() - etat.debut) / 1000 : -1;
       const temps = etat.repliques ? deroule(etat.repliques) : null;
-      // 3. l'ange et le démon, debout sur le bord
+      // 3. l'ange et le démon, assis sur le bord
       for (const cote of COTES) {
         const p = place(etat.qui, cote);
         const parle = temps ? t >= temps[cote].debut && t < temps[cote].fin : false;
-        const rush = rushes.current[`${cote}-${parle ? "bouche" : "ailes"}`];
+        const rush = rushes.current[`${cote}-${parle ? "bouche" : "calme"}`];
         // (son ombre sur le bord)
         ctx.save();
         ctx.translate(p.x, BORD + 2);
@@ -299,7 +299,7 @@ export function EssaiPhoto() {
         <canvas ref={toile} width={W} height={H} style={{ width: "100%", borderRadius: 22, display: "block" }} />
       ) : (
         <p style={{ color: "#d8c2cd", textAlign: "center", margin: "30px 10px" }}>
-          Ta tenue, ton assiette, la capture d&apos;un message… Choisis une photo : ils se posent sur son bord et te donnent leur avis.
+          Ta tenue, ton assiette, la capture d&apos;un message… Choisis une photo : ils s&apos;assoient sur son bord et te donnent leur avis.
         </p>
       )}
       {erreur ? <p style={{ color: "#ffb0c8", textAlign: "center", margin: "10px 0 0" }}>{erreur}</p> : null}
