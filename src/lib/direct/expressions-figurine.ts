@@ -94,9 +94,10 @@ export type FigurineVivante = {
   parle?: string;
   /**
    * 🎬 (FJ1, `docs/univers/mini-serie.md` § 6) ses rushes pour les grands moments, s'ils sont tournés : 😂 le fou rire
-   * joue son rush « rit », 😱 le choc son rush « choqué » (adresses signées un jour ; `debut`/`fin` : les secondes gardées).
+   * joue son rush « rit », 😱 le choc son rush « choqué » (adresses signées un jour ; `debut`/`fin` : les secondes gardées ;
+   * seulement s'il est `vert` : un rush tourné dans son salon montrerait le décor, 15 décembre 2026).
    */
-  rushes?: Partial<Record<"rire" | "choc", { video: string; debut?: number; fin?: number }>>;
+  rushes?: Partial<Record<"rire" | "choc", { video: string; debut?: number; fin?: number; /** 🟩 tourné sur fond vert (détouré) */ vert?: true }>>;
 };
 
 /**
