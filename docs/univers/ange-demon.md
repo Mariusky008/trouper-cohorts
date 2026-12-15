@@ -150,3 +150,23 @@ L'essai de la photo : `/essai-ange-demon/photo` (liée de nulle part ; `lib/dire
 `POST /api/direct/ange-demon-photo`). Il faut une figurine sur le téléphone ; 30 questions par jour pendant l'essai ; rien
 n'est gardé. Les rushes de l'essai (Kilian, Élodie) sont debout : ils se posent debout sur le bord en attendant le rush
 assis.
+
+## 9. Team ange ou team démon : la question devient un vote (décidé le 15 décembre 2026)
+
+Maquette validée par le propriétaire (« oui tout bon ») : https://claude.ai/artifact/1W8AeNEcy4QWFdbxHJrU2y. Sa photo et la
+réponse de son ange et de son démon partent dans le fil Figurines et sur WhatsApp ; chacun choisit son camp (😇 ou 😈) avec
+une réaction de sa propre figurine ; le score monte en direct ; au bout de 24 h, le verdict. Sur WhatsApp, on vote sans
+compte : c'est la boucle qui fait venir de nouvelles personnes.
+
+Décidé : la publication se **ferme au verdict** (24 h), et l'on **ne change pas de camp**. Un vote ne coûte rien (l'IA
+n'écrit qu'une fois, pour celui qui pose la question). Sans compte : un prénom facultatif, un vote par téléphone et par
+question (cookie `clikme_vote`). Pas de lien public chez les 15-17 ans.
+
+Les lots :
+
+- **V1** : publier sa question (« 📤 Demander à mes amis » publie la dernière réponse, gardée en brouillon par le serveur),
+  la page de vote sans compte `/ange-ou-demon/<id>` (photo, ange et démon qui répondent, deux boutons, score,
+  « ✨ Crée ton ange et ton démon »), l'aperçu WhatsApp. `lib/direct/ange-demon-question*.ts`,
+  `POST /api/direct/ange-demon-question`, la scène partagée `app/ange-ou-demon/scene-photo.tsx`.
+- **V2** : la publication dans le fil Figurines ; voter avec la réaction de sa figurine, les deux équipes de figurines.
+- **V3** : la notification groupée à l'auteur (« Ton démon mène 10 à 4 ») et le verdict partageable au bout de 24 h.

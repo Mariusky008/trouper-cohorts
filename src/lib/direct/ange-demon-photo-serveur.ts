@@ -13,6 +13,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis } from "@/lib/jour-paris";
 import type { Habitant } from "./habitant";
 import { ecrireJson, lireJson } from "./ma-figurine-serveur";
+import { garderBrouillon } from "./ange-demon-question-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 
@@ -125,7 +126,11 @@ export async function faireParlerSurLaPhoto(supabase: Supabase, moi: Habitant, p
       const j = (await r.json()) as { candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
       const texte = (j.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join("");
       const repliques = lireRepliques(lireJsonSouple(texte));
-      if (repliques) return { repliques };
+      if (repliques) {
+        // (gardée en brouillon : « Demander à mes amis » publie celle-ci, lot V1)
+        await garderBrouillon(supabase, moi.id, Buffer.from(photo.data, "base64"), question, repliques).catch(() => undefined);
+        return { repliques };
+      }
       detail = `réponse illisible (${j.candidates?.[0]?.finishReason ?? "vide"})`;
       console.warn(`[ange-demon-photo] illisible : ${texte.slice(0, 300)}`);
       return { erreur: "rate", detail };
