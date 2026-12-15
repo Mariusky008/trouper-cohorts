@@ -126,3 +126,27 @@ Rien ne se dépense sans accord : chaque génération est annoncée (nombre, co�
   ponctuelle existe déjà avec « Ma vidéo »).
 - **Étapes** : 1. page d'essai sans IA (selfie, épaule, suivi, revers de main, cadrage, caméra arrière, enregistrement) à
   essayer sur l'iPhone du propriétaire ; 2. la conversation en bulles BD, puis la voix en option (essai ≈ 1 $ les 10 min).
+
+## 8. Le bord de l'image, et la photo d'abord (décidé le 15 décembre 2026)
+
+L'essai iPhone de l'épaule n'a pas convaincu le propriétaire (l'ange sur la poitrine ou devant la bouche quand on zoome, des
+gestes sans arrêt). Ce qu'il a décidé ensuite, sur la maquette « balcon » (https://claude.ai/artifact/2GLVdVboJnJwGbQbfa2QSa) :
+
+- **Le style** : l'ange et le démon ressemblent à la personne et ont son âge, comme sa figurine.
+- **Le bord de l'image** : ils se posent ensemble sur le bas de l'image, calmes par défaut (seules les ailes bougent), et
+  ne s'animent que quand on leur pose une question ou qu'on sourit, qu'on grimace. Sur la table, caméra arrière, on les pose
+  au doigt.
+- **La photo d'abord** : on choisit ou prend une photo (sa tenue, son assiette, la capture d'un message), on pose une
+  question écrite ou dite, l'IA regarde la photo et écrit une réplique pour l'ange puis pour le démon (bulles BD), et le
+  téléphone en fait un petit clip gratuit à partager. Le direct vient après.
+- **Gratuit au quotidien** : les réponses écrites par l'IA (environ un dixième de centime par question), avec un nombre de
+  questions par jour que le propriétaire fixera. Leur voix reste une option limitée (§ 7).
+- **« Rendre réel » est retiré** de l'appli (redessiner la vidéo par l'IA : 0,40 à 1 $ et une à deux minutes d'attente, pour
+  un gain jugé faible). Le réalisme sert à nos pubs ; une image redessinée de la photo pourra revenir plus tard si les clips
+  se partagent.
+- **À tourner** : un rush « calme » assis, jambes dans le vide, pour l'ange et pour le démon de chacun.
+
+L'essai de la photo : `/essai-ange-demon/photo` (liée de nulle part ; `lib/direct/ange-demon-photo-serveur.ts`,
+`POST /api/direct/ange-demon-photo`). Il faut une figurine sur le téléphone ; 30 questions par jour pendant l'essai ; rien
+n'est gardé. Les rushes de l'essai (Kilian, Élodie) sont debout : ils se posent debout sur le bord en attendant le rush
+assis.
