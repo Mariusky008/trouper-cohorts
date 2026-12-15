@@ -8,7 +8,7 @@ import { habitantCourant } from "@/lib/direct/habitant";
 import { PHRASES_PHOTO, faireParlerSurLaPhoto, photoRecue, questionRecue } from "@/lib/direct/ange-demon-photo-serveur";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+export const maxDuration = 60;
 const sansCache = { "cache-control": "private, no-store" };
 
 export async function POST(req: Request) {
@@ -21,5 +21,7 @@ export async function POST(req: Request) {
   const r = await faireParlerSurLaPhoto(supabase, moi, photo, questionRecue(corps?.question));
   if ("repliques" in r) return NextResponse.json({ ok: true, ...r.repliques }, { headers: sansCache });
   const statut = r.erreur === "plus-aujourdhui" ? 429 : r.erreur === "pas-branchee" ? 503 : 502;
-  return NextResponse.json({ error: r.erreur === "plus-aujourdhui" ? PHRASES_PHOTO.plusAujourdhui : PHRASES_PHOTO.rate }, { status: statut, headers: sansCache });
+  // (pendant l'essai, la raison est montrée sous le message, pour savoir quoi réparer)
+  const error = r.erreur === "plus-aujourdhui" ? PHRASES_PHOTO.plusAujourdhui : PHRASES_PHOTO.rate;
+  return NextResponse.json({ error, detail: r.erreur === "pas-branchee" ? "aucune clé Google" : r.detail }, { status: statut, headers: sansCache });
 }
