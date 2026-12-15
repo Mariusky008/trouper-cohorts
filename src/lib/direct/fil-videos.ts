@@ -548,6 +548,11 @@ export const PHRASES_FIL_VIDEOS = {
    *  du titre, sous la vidéo ; combien sont dedans, quand il y a du monde */
   entrer: "🛋️ M’asseoir",
   laSalle: "🛋️ Le canapé",
+  // (🛋️ lot D2e, la maquette : « Réagis avec ta figurine · ●●○○○ encore 3 sur 5 »)
+  reagisAvecTaFigurine: "Réagis avec ta figurine",
+  disAssis: "Écris, ta figurine le dit…",
+  encoreSurCinq: (reste: number) => (reste > 0 ? `encore ${reste} sur ${LIMITE_REACTIONS.parVideo}` : "c’est tout pour cette vidéo"),
+  nomCourt: (cle: string, nom: string) => ({ rire: "MDR", coeur: "J’adore", surprise: "Choc", fache: "Grr", triste: "Snif", bravo: "Bravo", reflexion: "Hmm" })[cle] ?? nom,
   // (🛋️ lot D2d, la maquette : « Elodie, Fabiano, Aurélia et Gus 🤖. Il reste 1 place. »)
   ligneDuCanape: (phrase: string, libres: number) => {
     const places = libres === 0 ? "Le canapé est complet." : `Il reste ${libres} place${libres > 1 ? "s" : ""}.`;

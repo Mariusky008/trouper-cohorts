@@ -1385,6 +1385,26 @@ function MaFigurineDuMoment({ src, h, m }: { src: string; h: number; m: Moment }
   return <img src={src} alt="" draggable={false} style={{ height: h, width: "auto" }} />;
 }
 
+/**
+ * 🛋️ (lot D2e de « Découvrir simplifié », la maquette : « Réagis avec ta figurine ») la tête de ma figurine qui fait la
+ * réaction (ses têtes d'expression, celles de son grand moment) ; pas encore prête : sa tête de tous les jours.
+ */
+function TeteDeReaction({ moi, cle }: { moi: string | null; cle: string }) {
+  const [v, setV] = useState<FigurineVivante | null>(maVivante ?? null);
+  useEffect(() => {
+    if (v) return;
+    let fini = false;
+    void chargerMaVivante().then((x) => !fini && x && setV(x));
+    return () => {
+      fini = true;
+    };
+  }, [v]);
+  const m = momentDeReaction(cle);
+  const src = (m && v?.expressions[m.tete as keyof FigurineVivante["expressions"]]) || moi;
+  // eslint-disable-next-line @next/next/no-img-element
+  return src ? <img src={src} alt="" draggable={false} /> : null;
+}
+
 function Carte({
   c,
   d,
@@ -2685,6 +2705,8 @@ function Carte({
   const sous = [c.chaine, vuesLisibles(c.vues)].filter(Boolean).join(" · ");
   // (🛋️ lot D2d : la carte repliée n'a plus que la ligne du canapé ; réagir, dire un mot : une fois assis)
   const ligneCanape = DECOUVRIR_SIMPLE && !ouverte && !fig;
+  // (🛋️ lot D2e : assis, on réagit avec sa figurine — ses têtes, pas des émojis)
+  const reagirAvecMaFigurine = DECOUVRIR_SIMPLE && ouverte && !fig && Boolean(moi);
   const phraseRangee = phraseLive ?? (d ? phraseDeLaRangee((d.avant ?? []).map((a) => a.prenom), d.reagi, avecToi) : "");
   const placesLibres = (() => {
     const ici = new Set((salle?.dedans ?? []).map((x) => x.cle));
@@ -3132,21 +3154,52 @@ function Carte({
       )}
 
       {!ligneCanape && (
-      <div className="fv-actions">
-        {REACTIONS_FIL.map((r) => (
-          <button
-            key={r.cle}
-            type="button"
-            data-reagir={r.cle}
-            className={!limite.reste || limite.attendreMs ? "fv-reagir-attend" : undefined}
-            aria-disabled={!limite.reste || limite.attendreMs > 0 || undefined}
-            aria-label={P.reagir(r.nom)}
-            onClick={() => void reagir(r.cle)}
-          >
-            {r.e}
-          </button>
-        ))}
-        {limite.faites > 0 && (
+      <div className={`fv-actions${reagirAvecMaFigurine ? " avec-ma-figurine" : ""}`}>
+        {/* 🛋️ (lot D2e) assis : « Réagis avec ta figurine », ses têtes en rangée qui glisse, ●●○○○ « encore 3 sur 5 » */}
+        {reagirAvecMaFigurine && (
+          <p className="fv-reac-titre" data-reagis-avec-ta-figurine>
+            {P.reagisAvecTaFigurine}
+            <small>
+              {limite.faites > 0 && <b aria-hidden="true">{pointsDesReactions(limite.faites)}</b>} {P.encoreSurCinq(limite.reste)}
+            </small>
+          </p>
+        )}
+        {reagirAvecMaFigurine ? (
+          <div className="fv-reac-rang">
+            {REACTIONS_FIL.map((r) => (
+              <button
+                key={r.cle}
+                type="button"
+                data-reagir={r.cle}
+                className={`fv-reac-fig${!limite.reste || limite.attendreMs ? " fv-reagir-attend" : ""}`}
+                aria-disabled={!limite.reste || limite.attendreMs > 0 || undefined}
+                aria-label={P.reagir(r.nom)}
+                onClick={() => void reagir(r.cle)}
+              >
+                <span className="fv-reac-tete">
+                  <TeteDeReaction moi={moi} cle={r.cle} />
+                  <i aria-hidden="true">{r.e}</i>
+                </span>
+                <small>{P.nomCourt(r.cle, r.nom)}</small>
+              </button>
+            ))}
+          </div>
+        ) : (
+          REACTIONS_FIL.map((r) => (
+            <button
+              key={r.cle}
+              type="button"
+              data-reagir={r.cle}
+              className={!limite.reste || limite.attendreMs ? "fv-reagir-attend" : undefined}
+              aria-disabled={!limite.reste || limite.attendreMs > 0 || undefined}
+              aria-label={P.reagir(r.nom)}
+              onClick={() => void reagir(r.cle)}
+            >
+              {r.e}
+            </button>
+          ))
+        )}
+        {limite.faites > 0 && !reagirAvecMaFigurine && (
           <span className="fv-reste" data-reactions-reste={limite.reste} title={P.resteReactions(limite.reste)} aria-label={P.resteReactions(limite.reste)}>
             {pointsDesReactions(limite.faites)}
           </span>
@@ -3226,7 +3279,7 @@ function Carte({
           void envoyer(false);
         }}
       >
-        <input ref={champMot} type="text" value={texte} maxLength={90} placeholder={P.dis} aria-label={P.dis} onChange={(e) => setTexte(e.target.value)} data-dire />
+        <input ref={champMot} type="text" value={texte} maxLength={90} placeholder={reagirAvecMaFigurine ? P.disAssis : P.dis} aria-label={reagirAvecMaFigurine ? P.disAssis : P.dis} onChange={(e) => setTexte(e.target.value)} data-dire />
         <button type="submit" aria-label={P.envoyer} disabled={occupe || !texte.trim()}>
           ➤
         </button>
@@ -4430,6 +4483,17 @@ export const STYLES_FIL_VIDEOS = STYLES_FIL_FIGURINES + STYLES_COMMENTAIRE + STY
 @keyframes fv-entre{from{opacity:0;transform:translateY(8px)}}
 .fv-moment{position:absolute;inset:0;z-index:4;pointer-events:none}
 .fv-reagir-attend{opacity:.4}
+.fv-actions.avec-ma-figurine{flex-wrap:wrap;align-items:center;row-gap:2px}
+.fv-reac-titre{flex:1 0 100%;display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0;padding:2px 8px 0;font-size:14px;font-weight:900;color:#FBF3EA}
+.fv-reac-titre small{font-size:11px;font-weight:700;color:#C9AFC0;white-space:nowrap}
+.fv-reac-titre small b{color:#ff2e8f;letter-spacing:1px;font-weight:900}
+.fv-reac-rang{flex:1 1 0;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 4px;scroll-snap-type:x proximity}
+.fv-reac-rang::-webkit-scrollbar{display:none}
+.fv-actions .fv-reac-fig{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;width:50px;min-width:50px;min-height:0;padding:3px 0;border-radius:14px;background:rgba(255,255,255,.06);font-size:10.5px;font-weight:800;scroll-snap-align:start}
+.fv-reac-tete{position:relative;width:40px;height:40px;border-radius:50%;overflow:hidden;background:#3a1a2c}
+.fv-reac-tete img{width:100%;height:100%;object-fit:cover;object-position:center 12%}
+.fv-reac-tete i{position:absolute;right:-1px;bottom:-1px;font-style:normal;font-size:14px;line-height:1}
+.fv-reac-fig small{font-size:10.5px;color:#EBD7E2;white-space:nowrap}
 .fv-actions{position:relative}
 .fv-reste{position:absolute;right:12px;top:-10px;color:#ff2e8f;font-size:11px;letter-spacing:1px;white-space:nowrap;pointer-events:none}
 .fv-grand{position:absolute;left:8px;top:8px;z-index:3;min-height:32px;padding:0 10px;border:0;border-radius:999px;background:rgba(11,4,9,.66);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
