@@ -201,7 +201,11 @@ const empiles = boutons.length === 2 && Math.abs(boutons[0].x - boutons[1].x) < 
 ok(filtres && col && filtres.x + filtres.width <= col.x && empiles, `🖥️ les thèmes en colonne, à gauche du fil (${Math.round(filtres?.width ?? 0)} points de large, les uns sous les autres)`);
 ok(col && col.y < 140, `… et la vidéo commence en haut, plus sous trois lignes de thèmes (${Math.round(col?.y ?? 0)})`);
 await o.screenshot({ path: `${D}/fil-hauteur-3-ordinateur-fil.png` });
-// (💬 sur un ordinateur : une fenêtre au milieu)
+// (la salle, en grand)
+await carteO.locator("[data-entrer]").click();
+await o.waitForFunction((id) => document.querySelector("[data-fil-videos]")?.getAttribute("data-plein") === id, V, { timeout: 15000 }).catch(() => null);
+await o.waitForTimeout(600);
+// (💬 sur un ordinateur : une fenêtre au milieu — 🛋️ lot D2d : assis, la carte repliée n'a plus la barre)
 await carteO.locator("[data-discussion-video]").click();
 const fen = o.locator(`[data-feuille-discussion="${V}"] .fv-discussion`);
 ok(await attendre(async () => (await fen.count()) === 1), "💬 sur un ordinateur : une fenêtre");
@@ -210,10 +214,6 @@ ok(fw && fw.width <= 641 && Math.abs(fw.x + fw.width / 2 - 640) < 4 && Math.abs(
 await o.screenshot({ path: `${D}/fil-hauteur-4-ordinateur-discussion.png` });
 await o.keyboard.press("Escape");
 ok(await attendre(async () => (await fen.count()) === 0, 2000), "… Échap la ferme");
-// (la salle, en grand)
-await carteO.locator("[data-entrer]").click();
-await o.waitForFunction((id) => document.querySelector("[data-fil-videos]")?.getAttribute("data-plein") === id, V, { timeout: 15000 }).catch(() => null);
-await o.waitForTimeout(600);
 const vO = await carteO.locator("[data-fv-video]").boundingBox();
 ok(vO && vO.height >= 600, `la salle : la vidéo en hauteur, en grand (${Math.round(vO?.height ?? 0)} points de haut)`);
 const fig = await carteO.locator('[data-siege="toi"] .fv-assise').boundingBox();

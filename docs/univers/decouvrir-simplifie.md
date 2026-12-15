@@ -40,8 +40,10 @@ Maquette validée le 14 décembre 2026 (« ok ») : https://claude.ai/artifact/9
 | D2a | 5 réactions par vidéo et par jour, 10 s entre deux, les points ●●○○○ (`LIMITE_REACTIONS`) | fait (#553) |
 | D2b | Le canapé : 5 places sur une rangée, « 🛋️ M'asseoir », rien sur la vidéo une fois assis | fait (#554) |
 | D2c | Réagir depuis la carte du fil fait s'asseoir ; la réaction jaillit de sa place | fait (#556) |
+| D2d | La carte du fil comme la maquette : une ligne pour le canapé (têtes, places, « 🛋️ M'asseoir »), plus de réactions ni de « Dis un mot » sur la carte repliée | en cours |
+| D2e | Dans le canapé, « Réagis avec ta figurine » : ses rushes au lieu des émojis, les packs sous cadenas | à faire |
 | D3a | Les duels visibles : le bandeau ⚔️ qui bat sur la vidéo du fil, « ⚔️ en duel » sur les places, regarder dès le jour 1 | fait (#557) |
-| D3b | « pense le contraire · ⚔️ Défier » sous les places (camps du thème), ⚔️ sur la frise | en cours |
+| D3b | « pense le contraire · ⚔️ Défier » sous les places (camps du thème), ⚔️ sur la frise | fait (#558) |
 | D3c | La carte « Le duel du moment » dans le fil | à faire |
 | D4 | La scène partagée (figurine posée dans l'image) et « 🎭 Dans mon fil » | à faire |
 
@@ -106,3 +108,16 @@ Maquette validée le 14 décembre 2026 (« ok ») : https://claude.ai/artifact/9
   et on le regarde.
 - Essais : `scripts/verifier-fil-videos.mjs` ; `fil-fiche.mjs` (Hugo, de l'autre camp, « pense le contraire » ; Zoé, du
   même camp, rien).
+
+## 11. Le lot D2d
+
+Le 15 décembre 2026, le propriétaire : « ça ressemble pas à la maquette ». La carte repliée gardait la rangée d'avant, le
+bouton « Le canapé » à côté du titre, la barre d'émojis et « Dis un mot ». Corrigé (`DECOUVRIR_SIMPLE`, sauf les vidéos
+de figurines) :
+
+- sous le titre, une seule ligne (`data-ligne-canape`) : les têtes, la phrase de la rangée et « Il reste N places. »
+  (`P.ligneDuCanape`), puis « 🛋️ M'asseoir » (« 🛋️ Le canapé » si on y est, « N dedans » ou le duel en direct dessous) ;
+- les places : 5, moins la mienne si j'y suis, moins ceux qui sont là ou ont réagi aujourd'hui ; un habitué laisse
+  toujours sa place, il ne compte pas ;
+- plus de réactions, de 🪧, de ⏱, de 💬 ni de « Dis un mot » sur la carte repliée : tout est dans le canapé. Assis, mon
+  mot passe au-dessus de ma place.
