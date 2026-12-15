@@ -38,6 +38,10 @@ déplie ; pour tous depuis le 29 novembre 2026, `?fil=pieces` remet l'ancien sur
 duels qu'on voit, la scène partagée), lisez d'abord `docs/univers/decouvrir-simplifie.md` : décidé le 14 décembre 2026, il
 l'emporte sur `fil-videos.md` pour ce qui est montré.
 
+**Si vous touchez à la question posée en sortant du salon** (« Tu valides ou ça abuse ? » sur la vidéo qu'on quitte : le
+voile, l'ange et le démon qui se lèvent sur le rebord, le duel proposé ; l'ancienne carte `CampEnPartant`), lisez d'abord
+`docs/univers/question-de-sortie.md` : décidé le 15 décembre 2026.
+
 **Si vous travaillez sur les thèmes de Découvrir** (le catalogue des passions, « Plus de thèmes », les camps de chaque
 thème, l'écran « wow » qui suit la figurine, « Tes camps » : sport, équipe ou joueur, personnalités), lisez d'abord
 `docs/univers/choisir-ses-themes.md`.

@@ -1,0 +1,52 @@
+# ⚖️ La question à la sortie du salon (ton ange, ton démon, puis un duel)
+
+## 1. D'où ça vient
+
+Le 15 décembre 2026, le propriétaire envoie une capture de la carte « Ton avis ? » (`CampEnPartant`, 4 décembre 2026) :
+elle monte par-dessus la vidéo suivante, souvent pendant qu'on fait défiler, et « on ne comprend pas bien ce que c'est ».
+Il la juge très importante. Son but, redit le même matin : **recueillir un avis pour proposer un duel**.
+
+Maquette validée le 15 décembre 2026 à 7 h 33 (« ok », v8) : https://claude.ai/artifact/DVh62f2caSCLx3poFDEPvz.
+Elle est passée par huit versions ; ce qui a été écarté est au § 5.
+
+## 2. Les règles
+
+- **Quand** : seulement **en sortant du salon** (replier la salle), jamais en faisant défiler le fil.
+- **Sur quoi** : la vidéo qu'on vient de voir, sur sa propre carte. Plus de carte par-dessus la suivante.
+- **Tu as réagi dans le salon** : en sortant, **rien ne se passe**. Le défi t'a été proposé dedans, ou viendra plus tard.
+- **Tu as déjà ton camp sur cette vidéo** : rien non plus.
+- **Tu sors sans avoir réagi** (vue au moins `CAMP_EN_PARTANT.minS` secondes, une fois par vidéo) :
+  1. un **voile noir transparent** couvre la vidéo qu'on vient de voir ;
+  2. ton ange et ton démon **se lèvent sur le rebord** (pieds sur le bord bas de la vidéo, l'ange à gauche, le démon à
+     droite) ;
+  3. **la question du thème s'écrit en grand** en blanc sur la vidéo (`camps.ts` : écrite par nous, jamais l'IA), avec
+     « Réponds, on te trouve un adversaire ⚔️ » dessous ;
+  4. **deux gros boutons sous leurs pieds** : le camp 1 (or) sous l'ange, le camp 2 (rouge) sous le démon.
+- **Tu touches** : ton camp est pris, ce côté jaillit en grand (onde, gerbe d'émojis du camp, cri BD), l'autre se rassoit ;
+  puis **le duel t'est proposé** contre une vraie personne de l'autre camp (la proposition « Qui a raison ? », visage
+  contre visage). Lancer un duel reste au jour 2 (`DEBLOCAGE.lancerDuel`) : avant, on garde juste son camp.
+- **Tu fais défiler sans toucher** : le voile s'en va, ils se rassoient. Rien d'autre.
+- **Sur chaque vidéo du fil**, ton ange et ton démon sont assis sur le rebord, petits, immobiles : on les voit avant
+  qu'ils se lèvent (« on va vite, l'animation ne serait jamais vue »).
+
+## 3. L'ange et le démon en attendant leurs images
+
+Les images de l'ange et du démon de chacun ne sont pas encore tournées (`ange-demon.md`, lots AD). En attendant, c'est
+**sa figurine** qui se tient des deux côtés, au-dessus de chaque réponse. Quand les images existent, elles prennent sa
+place sans rien changer d'autre.
+
+## 4. Les lots
+
+| Lot | Contenu | État |
+| --- | --- | --- |
+| QS1 | À la sortie du salon seulement, sans réaction ni camp : sur la carte quittée, le voile, la question en grand, les deux réponses sous la figurine ; toucher → camp + proposition de duel ; défiler → tout s'en va. `CampEnPartant` retiré | en cours |
+| QS2 | Assis sur le rebord de chaque vidéo du fil, ils se lèvent pour la question | à faire |
+| QS3 | Le choix qui jaillit (onde, gerbe, cri BD, l'autre se rassoit) | à faire |
+| QS4 | Les images de l'ange et du démon à la place de la figurine (après les lots AD) | à faire |
+
+## 5. Ce qui a été écarté (pour ne pas y revenir)
+
+- Une carte en bas de l'écran (tiroir) avec une vignette : toujours détachée de la vidéo.
+- Ouvrir la question en faisant défiler, même rarement : intrusif.
+- Une dispute entre l'ange et le démon, des cas « déjà applaudi » ou « camp déjà choisi » : « trop confus ».
+- Une petite bulle BD pour la question : « la question en UX est pas bonne ».

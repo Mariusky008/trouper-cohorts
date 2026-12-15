@@ -36,7 +36,7 @@ import type { VideoFigurine } from "@/lib/direct/videos-figurines";
 import { useRetourFerme } from "./retour";
 import { RELIRE_BRANCHE_MS, useCanalDirect } from "./canal-direct";
 import Link from "next/link";
-import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ApercuVideo, basculerPauseDeLApercu, secondeDeLApercu, allerALaSecondeDeLApercu, useApercuEnPause, pauserPourCommentaire, reprendreApresCommentaire } from "./apercu-video";
 import { CommentaireSurLaVideo, STYLES_COMMENTAIRE } from "./commentaire-moment";
@@ -463,12 +463,22 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   const dernierJoue = useRef<string | null>(null);
   const campDemande = useRef(new Set<string>());
   const [campEnPartant, setCampEnPartant] = useState<string | null>(null);
+  // ⚖️ (lot QS1 de `question-de-sortie.md`, 15 décembre 2026) la question posée sur la carte qu'on vient de quitter, en
+  // sortant du salon seulement ; faire défiler jusqu'à une autre vidéo la range
+  const [questionSortie, setQuestionSortie] = useState<string | null>(null);
+  const questionSortieRef = useRef<string | null>(null);
+  useEffect(() => {
+    questionSortieRef.current = questionSortie;
+  }, [questionSortie]);
+  const finirQuestionSortie = useCallback(() => setQuestionSortie(null), []);
   const fermerCampEnPartant = useCallback(() => setCampEnPartant(null), []);
   const detailsDuFil = useRef(details);
   useEffect(() => {
     detailsDuFil.current = details;
   }, [details]);
-  const demanderCampEnPartant = useCallback((id: string) => {
+  const demanderCampEnPartant = useCallback((id: string, depuisLeSalon = false) => {
+    // (⚖️ lot QS1 : plus jamais en faisant défiler — seulement en sortant du salon)
+    if (DECOUVRIR_SIMPLE && !depuisLeSalon) return;
     const c = etatRef.current?.fil?.cartes.find((x) => x.id === id);
     const camps = detailsDuFil.current[id]?.camps;
     const vu = vuJusqua.current.get(id) ?? 0;
@@ -476,10 +486,11 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     // (10 décembre 2026 : trois secondes vues suffisent ; vue jusqu'au bout, sa fin l'a déjà demandé)
     if (vu < CAMP_EN_PARTANT.minS || vu >= c.duree - CAMPS_REGLES.finS) return;
     campDemande.current.add(id);
-    setCampEnPartant(id);
+    if (DECOUVRIR_SIMPLE) setQuestionSortie(id);
+    else setCampEnPartant(id);
   }, []);
   useEffect(() => {
-    sortiDuPlein.current = demanderCampEnPartant;
+    sortiDuPlein.current = (id) => demanderCampEnPartant(id, true);
   }, [demanderCampEnPartant]);
 
   // ⏱️ un seul métronome : la vidéo qui joue dit sa seconde à sa carte (les autres ne jouent pas)
@@ -496,6 +507,8 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
         }
       }
       // (la vidéo qui joue est celle dont on est dans la salle ; aucune ne joue : on n'est nulle part)
+      // (⚖️ lot QS1 : une autre vidéo joue — la question de celle qu'on a quittée s'en va, sans rien demander)
+      if (joue && questionSortieRef.current && joue !== questionSortieRef.current) setQuestionSortie(null);
       if (joue !== actifRef.current) {
         // (⚖️ on passe à une autre vidéo : celle qu'on quitte, vue à moitié, demande son camp — une fois)
         if (joue && dernierJoue.current && dernierJoue.current !== joue) demanderCampEnPartant(dernierJoue.current);
@@ -899,6 +912,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       {ligneChaine && !ecranChaines && <LigneChaineCompte key={ligneChaine.n} texte={ligneChaine.texte} />}
       {/* ⚖️ (4 décembre 2026) le camp de la vidéo qu'on vient de quitter, par-dessus la suivante */}
       {campEnPartant &&
+        !DECOUVRIR_SIMPLE &&
         !visiteur &&
         details[campEnPartant]?.camps &&
         fil?.cartes.some((x) => x.id === campEnPartant) &&
@@ -1060,6 +1074,8 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
               plein={plein === x.c.id}
               onPlein={(oui) => (oui ? ouvrirPlein(x.c.id) : fermerPlein())}
               invite={visiteur ? (onCreer ?? (() => undefined)) : undefined}
+              question={!visiteur && questionSortie === x.c.id}
+              onQuestionFinie={finirQuestionSortie}
               duelAOuvrir={duelLien?.video === x.c.id ? duelLien.id : undefined}
               salleAOuvrir={salleLien === x.c.id}
             />
@@ -1386,6 +1402,8 @@ function Carte({
   onEffacee,
   duelAOuvrir,
   salleAOuvrir,
+  question = false,
+  onQuestionFinie,
 }: {
   c: CarteVideo;
   d: DetailsVideo | undefined;
@@ -1408,6 +1426,9 @@ function Carte({
   duelAOuvrir?: string;
   /** 🔗 (5 décembre 2026) sa salle à ouvrir (le lien de « ＋ Inviter ») */
   salleAOuvrir?: boolean;
+  /** ⚖️ (lot QS1) on vient de sortir de sa salle : la question de son thème, sur elle */
+  question?: boolean;
+  onQuestionFinie?: () => void;
 }) {
   const art = useRef<HTMLElement>(null);
   // 🎭 (lot F2b) une conversation de figurines : ses morceaux à la suite, celui qui joue
@@ -2183,6 +2204,36 @@ function Carte({
     marquerDedans(c.id);
     majDetails(c.id, (x) => ({ ...x, camps: cv }));
   };
+  /**
+   * ⚖️ (lot QS1 de `question-de-sortie.md`) en sortant du salon sans y avoir réagi : la vidéo s'assombrit, la question de
+   * son thème s'écrit en grand dessus, ses deux camps en gros boutons sous ma figurine (l'ange et le démon, quand leurs
+   * images existeront). Réagi dans le salon, ou déjà mon camp : rien. Un camp touché : le duel est proposé (jour 2).
+   */
+  const entreDansLeSalon = useRef(0);
+  useEffect(() => {
+    if (plein) entreDansLeSalon.current = Date.now();
+  }, [plein]);
+  const reagiDansLeSalon = entreDansLeSalon.current > 0 && mesInstants.some((t) => t >= entreDansLeSalon.current);
+  const [questionPrise, setQuestionPrise] = useState(false);
+  const questionVue = question && !invite && Boolean(d?.camps) && !d?.camps?.mien && !reagiDansLeSalon;
+  useEffect(() => {
+    // (rien à demander : elle se range tout de suite)
+    if (question && d && !questionVue && !questionPrise) onQuestionFinie?.();
+  }, [question, d, questionVue, questionPrise, onQuestionFinie]);
+  const repondreQuestion = async (camp: 1 | 2) => {
+    if (questionPrise) return;
+    setQuestionPrise(true);
+    const r = await appeler<{ camps?: CampsVus }>(ROUTE, { action: "camp", id: c.id, camp });
+    setQuestionPrise(false);
+    const cv = r.j.camps;
+    if (!r.ok || !cv) return setNote(r.j.error ?? P.panne);
+    marquerDedans(c.id);
+    majDetails(c.id, (x) => ({ ...x, camps: cv }));
+    onQuestionFinie?.();
+    const k = cv.cotes[camp - 1];
+    if (voitDuel) setDuelVue({ sorte: "proposition" });
+    else setNote(PHRASES_CAMPS.tonCamp(k.e, k.texte));
+  };
   const finCommentaire = useCallback(() => {
     commenteRef.current = false;
     setCommente(null);
@@ -2802,9 +2853,35 @@ function Carte({
             {PSV.rejouer(retour.t)}
           </span>
         )}
+        {/* ⚖️ (lot QS1) la question de sortie : le voile, la question en grand, ma figurine debout de chaque côté */}
+        {questionVue && d?.camps && (
+          <div className="fv-qs" data-question-sortie={c.id}>
+            <div className="fv-qs-tete">
+              <b className="fv-qs-question">
+                {d.camps.question.split(" ").map((mot, i, l) => (
+                  <Fragment key={i}>
+                    {i > 0 && " "}
+                    <span className="fv-qs-mot" style={{ ["--i" as string]: l.slice(0, i).join(" ").length } as React.CSSProperties}>
+                      {mot}
+                    </span>
+                  </Fragment>
+                ))}
+              </b>
+              <small>{PHRASES_CAMPS.sortieAdversaire}</small>
+            </div>
+            {moi && (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="fv-qs-fig g" src={moi} alt="" draggable={false} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="fv-qs-fig d" src={moi} alt="" draggable={false} />
+              </>
+            )}
+          </div>
+        )}
         {/* ⚔️ (lot D3a) le bandeau du duel, sur la vidéo du fil seulement (assis, la vidéo reste propre) : il bat ; un
             toucher et on s'assoit pour le regarder — dès le premier jour */}
-        {aLaUne && !ouverte && !moment && !pastille && (
+        {aLaUne && !ouverte && !moment && !pastille && !questionVue && (
           <button
             type="button"
             className={`fv-duel-bandeau${aLaUne.aMoi ? " a-moi" : ""}`}
@@ -2852,12 +2929,25 @@ function Carte({
             <span className="fv-envoi-temps" aria-hidden="true" />
           </button>
         )}
-        {!c.hauteur && (
+        {!c.hauteur && !questionVue && (
           <button type="button" className="fv-grand" data-grand aria-pressed={grand} onClick={() => setGrand((g) => !g)}>
             {grand ? P.touteLaLargeur : P.plusGrand}
           </button>
         )}
       </div>
+      {/* ⚖️ (lot QS1) ses deux camps, en gros boutons sous ma figurine : le camp 1 sous l'ange (à gauche), le 2 sous le démon */}
+      {questionVue && d?.camps && (
+        <div className="fv-qs-reponses" role="group" aria-label={d.camps.question}>
+          {d.camps.cotes.map((k, i) => {
+            const n = (i + 1) as 1 | 2;
+            return (
+              <button key={n} type="button" className={n === 1 ? "ange" : "demon"} data-question-sortie-camp={n} disabled={questionPrise} aria-label={PHRASES_CAMPS.choisir(k.texte)} onClick={() => void repondreQuestion(n)}>
+                <em aria-hidden="true">{k.e}</em> {k.texte}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* 🎚️ (la partie 1 du 1er décembre) la salle ouverte : la courbe des émotions, sous la vidéo, à la place de la barre */}
       {ouverte && c.duree > 0 && voitCourbe && <CourbeDuFil id={c.id} duree={c.duree} frise={friseSalle} pancartes={d?.pancartes ?? []} direct={bossesDirect} onRejouer={rejouerA} onEclair={d?.camps ? () => setEcranCamps(true) : undefined} duels={duelsFrise} onDuel={regarderLeDuel} />}
@@ -4678,6 +4768,27 @@ div.fv-assise.fv-vivante .fvv{display:block}
 /* 🛋️ (lot D2c de « Découvrir simplifié ») ma réaction jaillit de ma place : les autres places s'assombrissent le temps du moment */
 .fv-gradin .fv-siege{transition:opacity .3s,filter .3s}
 /* ⚔️ (lot D3a) le bandeau du duel, sur la vidéo du fil : il bat ; la place de ceux qui se défient */
+.fv-qs{position:absolute;inset:0;z-index:8;pointer-events:none;background:radial-gradient(120% 90% at 50% 35%,rgba(0,0,0,.68),rgba(0,0,0,.88));animation:fv-qs-voile .5s ease-out both}
+@keyframes fv-qs-voile{from{opacity:0}to{opacity:1}}
+.fv-qs-tete{position:absolute;left:0;right:0;top:9%;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 22%;text-align:center}
+.fv-qs-question{font-family:var(--font-clikme),Poppins,system-ui,sans-serif;font-size:clamp(21px,6.4vw,30px);font-weight:900;line-height:1.08;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.5),0 0 18px rgba(255,46,154,.4)}
+.fv-qs-mot{display:inline-block;animation:fv-qs-mot .5s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(.25s + var(--i) * 30ms)}
+@keyframes fv-qs-mot{from{opacity:0;transform:translateY(-14px) scale(1.4)}to{opacity:1;transform:none}}
+.fv-qs-tete small{font-size:12px;font-weight:700;color:rgba(255,255,255,.75);animation:fv-qs-voile .4s 1.1s both}
+.fv-qs-fig{position:absolute;bottom:0;height:46%;max-width:24%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 0 10px rgba(255,255,255,.35)) drop-shadow(0 6px 6px rgba(0,0,0,.8));animation:fv-qs-leve .6s .15s cubic-bezier(.3,1.6,.5,1) both}
+.fv-qs-fig.g{left:4%}.fv-qs-fig.d{right:4%;animation-delay:.3s}
+@keyframes fv-qs-leve{from{opacity:0;transform:translateY(30%) scale(.8)}to{opacity:1;transform:none}}
+.fv-qs-reponses{display:flex;gap:12px;padding:12px 10px 4px}
+.fv-qs-reponses button{position:relative;flex:1;min-height:50px;border:0;border-radius:16px;font-family:var(--font-clikme),Poppins,system-ui,sans-serif;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.4),0 8px 18px rgba(0,0,0,.45);animation:fv-qs-bouton .45s cubic-bezier(.3,1.6,.5,1) both}
+.fv-qs-reponses button em{font-style:normal}
+.fv-qs-reponses button::before{content:"";position:absolute;top:-7px;width:14px;height:14px;transform:rotate(45deg);border-radius:3px}
+.fv-qs-reponses .ange{background:linear-gradient(#ffe9a3,#f5c542);color:#1c1118;animation-delay:.8s}
+.fv-qs-reponses .ange::before{left:28px;background:#ffe9a3}
+.fv-qs-reponses .demon{background:linear-gradient(#ff7a6e,#d9302a);color:#fff;animation-delay:.95s}
+.fv-qs-reponses .demon::before{right:28px;background:#ff7a6e}
+.fv-qs-reponses button:disabled{opacity:.6}
+@keyframes fv-qs-bouton{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fv-qs,.fv-qs-mot,.fv-qs-fig,.fv-qs-reponses button,.fv-qs-tete small{animation:none}}
 .fv-duel-bandeau{position:absolute;left:8px;right:64px;top:48px;z-index:7;display:flex;align-items:center;gap:8px;padding:7px 8px 7px 10px;border:0;border-radius:14px;background:linear-gradient(90deg,rgba(255,46,154,.92),rgba(124,58,237,.92));color:#fff;font:inherit;text-align:left;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;animation:fv-duel-lueur 1.6s ease-in-out infinite}
 .fv-duel-bandeau i{font-style:normal;font-size:20px;line-height:1;animation:fv-duel-bat 1.6s ease-in-out infinite}
 .fv-duel-texte{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
