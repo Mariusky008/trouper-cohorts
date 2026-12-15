@@ -241,11 +241,16 @@ await p6.close();
 await p.getByRole("button", { name: "Retour" }).click();
 await p.getByRole("button", { name: "Voir les calques de ta figurine" }).click();
 ok(await attendre(async () => (await p.locator('[data-calques-figurine="estime"] img').count()) === 1, 8000), "« 🎭 Les calques de ta figurine » : le corps, estimé par la silhouette");
-const apercu = await p.evaluate(() => {
-  const f = document.querySelector("[data-calques-figurine]");
-  const imgs = [...document.querySelectorAll(".ac img")];
-  return { points: f?.querySelectorAll(".ac-point").length ?? 0, boite: f?.querySelectorAll(".ac-boite").length ?? 0, chargees: imgs.length === 2 && imgs.every((i) => i.complete && i.naturalWidth > 0) };
-});
+const lireApercu = () =>
+  p.evaluate(() => {
+    const f = document.querySelector("[data-calques-figurine]");
+    const imgs = [...document.querySelectorAll(".ac img")];
+    return { points: f?.querySelectorAll(".ac-point").length ?? 0, boite: f?.querySelectorAll(".ac-boite").length ?? 0, chargees: imgs.length === 2 && imgs.every((i) => i.complete && i.naturalWidth > 0) };
+  });
+// (15 décembre 2026 : lu une seule fois, juste après la première image, l'essai sautait sur un serveur lent — la tête
+// découpée n'avait pas fini de charger ; on attend que les deux images soient là)
+let apercu = await lireApercu();
+await attendre(async () => (apercu = await lireApercu()).chargees && apercu.boite === 1 && apercu.points === 4, 8000);
 ok(apercu.boite === 1 && apercu.points === 4 && apercu.chargees, `la boîte de la tête, le pivot, la bouche, les deux joues ; la tête découpée à côté (${JSON.stringify(apercu)})`);
 ok(/estimés par la silhouette/.test(await texte(".ac")), "d'où viennent les repères : dit");
 await p.locator(".ac").scrollIntoViewIfNeeded();
