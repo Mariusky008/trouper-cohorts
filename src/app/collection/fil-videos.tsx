@@ -89,6 +89,8 @@ import {
   gesteDuFil,
   enDirect,
   DECOUVRIR_SIMPLE,
+  duelALaUne,
+  enDuel,
   filAvecAutour,
   filSimple,
   phraseDeLaRangee,
@@ -2232,6 +2234,9 @@ function Carte({
   const duelEnScene = duelVue?.sorte === "scene" ? d?.duels?.find((x) => x.id === duelVue.id) : undefined;
   const sceneDistance = Boolean(ouverte && salle && duelEnScene && !sceneDirecte);
   const duelsSalle = duelsDeLaSalle(d?.duels);
+  // ⚔️ (lot D3a de « Découvrir simplifié ») le duel qu'on voit dans le fil, sur la vidéo ; ceux du canapé qui se défient
+  const aLaUne = DECOUVRIR_SIMPLE ? duelALaUne(d?.duels) : null;
+  const sePlacentEnDuel = DECOUVRIR_SIMPLE ? enDuel(d?.duels) : undefined;
   const [carteDuelsFermee, setCarteDuelsFermee] = useState(false);
   const duelSuivant = (id: string) => {
     const l = duelsDeLaSalle(d?.duels);
@@ -2791,6 +2796,33 @@ function Carte({
             {PSV.rejouer(retour.t)}
           </span>
         )}
+        {/* ⚔️ (lot D3a) le bandeau du duel, sur la vidéo du fil seulement (assis, la vidéo reste propre) : il bat ; un
+            toucher et on s'assoit pour le regarder — dès le premier jour */}
+        {aLaUne && !ouverte && !moment && !pastille && (
+          <button
+            type="button"
+            className={`fv-duel-bandeau${aLaUne.aMoi ? " a-moi" : ""}`}
+            data-duel-bandeau={aLaUne.id}
+            onClick={() => (invite ? invite() : setDuelVue({ sorte: "scene", id: aLaUne.id }))}
+          >
+            <i aria-hidden="true">⚔️</i>
+            <span className="fv-duel-texte">
+              {aLaUne.direct && aLaUne.direct.etape !== "verdict" && <small className="fv-duel-direct">{P.duelEnDirect}</small>}
+              <b>
+                {aLaUne.aMoi === "b" && !aLaUne.b?.moi
+                  ? P.duelTeDefie(aLaUne.a.prenom)
+                  : aLaUne.aMoi
+                    ? P.duelATonTour
+                    : aLaUne.b
+                      ? P.duelContre(aLaUne.a.moi ? P.toi : aLaUne.a.prenom, aLaUne.b.moi ? P.toi : aLaUne.b.prenom)
+                      : aLaUne.a.moi
+                        ? P.duelTonDefi
+                        : P.duelLance(aLaUne.a.prenom)}
+              </b>
+            </span>
+            <span className="fv-duel-voir">{aLaUne.aMoi ? P.duelJouer : P.duelRegarder}</span>
+          </button>
+        )}
         {pastille && (
           <button
             key={pastille.n}
@@ -2970,6 +3002,7 @@ function Carte({
           onRejouer={rejouerA}
           ambiance={ambiance}
           onInviter={invite ? undefined : () => void inviter()}
+          placesEnDuel={sePlacentEnDuel}
         />
       )}
       {/* 🎮 (lot FV9) le jeu en cours dans la salle : on vote, le moment de vérité, le résultat */}
@@ -3544,6 +3577,7 @@ function Gradin({
   anime = null,
   onRejouer,
   ambiance = null,
+  placesEnDuel,
 }: {
   salle: SalleVue;
   d: DetailsVideo | undefined;
@@ -3586,6 +3620,8 @@ function Gradin({
   onRejouer?: (t: number) => void;
   /** 🌅 (la partie 1 du 1er décembre) l'ambiance autour des fauteuils */
   ambiance?: Ambiance | null;
+  /** ⚔️ (lot D3a) ceux du canapé qui se défient : leur place le dit */
+  placesEnDuel?: Set<string>;
 }) {
   // 👣 (les premiers pas, lot 3) la fiche d'une figurine et les mots de la salle : au jour 2
   const voitFiche = useDebloque("ficheFigurine");
@@ -3731,7 +3767,13 @@ function Gradin({
         )}
         {x.la && pancarte?.(x.cle) && <PancarteDeJeu e={pancarte(x.cle) ?? ""} q={x.cle} style={{ left: "50%", top: -4, zIndex: 6 }} />}
         <small>{x.prenom}</small>
-        <span className="fv-quand">{x.quand}</span>
+        {placesEnDuel?.has(x.cle) ? (
+          <span className="fv-quand fv-en-duel" data-en-duel={x.cle}>
+            {P.enDuelPlace}
+          </span>
+        ) : (
+          <span className="fv-quand">{x.quand}</span>
+        )}
       </div>
     ) : (
       <div key={`vide-${k}`} className="fv-siege vide" data-siege-vide>
@@ -4575,6 +4617,18 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-siege.en-scene .fv-assise{opacity:0}
 /* 🛋️ (lot D2c de « Découvrir simplifié ») ma réaction jaillit de ma place : les autres places s'assombrissent le temps du moment */
 .fv-gradin .fv-siege{transition:opacity .3s,filter .3s}
+/* ⚔️ (lot D3a) le bandeau du duel, sur la vidéo du fil : il bat ; la place de ceux qui se défient */
+.fv-duel-bandeau{position:absolute;left:8px;right:64px;top:48px;z-index:7;display:flex;align-items:center;gap:8px;padding:7px 8px 7px 10px;border:0;border-radius:14px;background:linear-gradient(90deg,rgba(255,46,154,.92),rgba(124,58,237,.92));color:#fff;font:inherit;text-align:left;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;animation:fv-duel-lueur 1.6s ease-in-out infinite}
+.fv-duel-bandeau i{font-style:normal;font-size:20px;line-height:1;animation:fv-duel-bat 1.6s ease-in-out infinite}
+.fv-duel-texte{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.fv-duel-texte b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fv-duel-direct{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#FFE1F0}
+.fv-duel-voir{flex:none;padding:6px 11px;border-radius:999px;background:#fff;color:#7C1D5A;font-weight:800;font-size:13px}
+.fv-duel-bandeau.a-moi{background:linear-gradient(90deg,#F59E0B,#FF2E9A)}
+@keyframes fv-duel-bat{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.25) rotate(-8deg)}}
+@keyframes fv-duel-lueur{0%,100%{box-shadow:0 6px 18px rgba(0,0,0,.35),0 0 0 0 rgba(255,46,154,.55)}50%{box-shadow:0 6px 18px rgba(0,0,0,.35),0 0 0 6px rgba(255,46,154,0)}}
+@media (prefers-reduced-motion:reduce){.fv-duel-bandeau,.fv-duel-bandeau i{animation:none}}
+.fv-quand.fv-en-duel{color:#FFB3D9;font-weight:800}
 .fv-gradin.projecteur .fv-siege:not(.en-scene){opacity:.38;filter:saturate(.35)}
 .fv-gradin .fv-moment{position:absolute;inset:0;z-index:6;pointer-events:none}
 .fv-gradin .fv-moment[data-moment-salle]{bottom:auto}
