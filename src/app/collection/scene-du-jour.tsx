@@ -1218,7 +1218,41 @@ function PublicDesPassages({ v, onRevoir, onChange, epure = false }: { v: SceneV
   );
 }
 
-function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis = false, rushes, entreesRush, mesRushes }: { v: SceneVue; soir: boolean; onChange: (v: SceneVue) => void; onModifier?: (etape: "humeur" | "scene") => void; envoyee?: boolean; sansAmis?: boolean; /** 🎬 (FJ1) ses rushes de réaction tournés */ rushes?: CleReactionRush[]; /** 🎬 (FJ3) ses rushes pour entrer, tournés */ entreesRush?: CleEntreeRush[]; /** 🎭 (FR3) ses rushes verts, par clé, pour la grille de « 🎭 Entrer » */ mesRushes?: Record<string, RushScene> }) {
+/**
+ * 📸 (15 décembre 2026, le propriétaire : « ma figurine se met devant la scène au lieu d'être intégrée ») Sa scène publiée
+ * sans sa photo intégrée (humeur du matin, ou photo pas encore faite) : le serveur la fait en fond dès qu'il rend ses
+ * scènes ; sa carte demande où elle en est toutes les 5 s, deux minutes au plus, et la montre dès qu'elle est faite.
+ */
+function usePhotoDeMaScene(v: SceneVue): { url?: string; enCours?: boolean } {
+  const cle = v.moi && !v.ici && !v.photo ? decorPhotoDe(v.decor).cle : "";
+  const [etat, setEtat] = useState<{ cle: string; url?: string; enCours?: boolean }>({ cle: "" });
+  useEffect(() => {
+    if (!cle) return;
+    let fini = false;
+    let n = 0;
+    let k = 0;
+    const demander = async () => {
+      const j = (await fetch(`${ROUTE}?photo=${encodeURIComponent(cle)}`, { cache: "no-store" })
+        .then((r) => r.json())
+        .catch(() => ({}))) as { url?: string; enCours?: true };
+      if (fini) return;
+      n += 1;
+      setEtat({ cle, url: j.url, enCours: Boolean(j.enCours) });
+      if (!j.url && (j.enCours || n < 3) && n < 24) k = window.setTimeout(() => void demander(), 5000);
+    };
+    k = window.setTimeout(() => void demander(), 1500);
+    return () => {
+      fini = true;
+      window.clearTimeout(k);
+    };
+  }, [cle]);
+  return cle && etat.cle === cle ? etat : {};
+}
+
+function CarteScene({ v: vRecue, soir, onChange, onModifier, envoyee = false, sansAmis = false, rushes, entreesRush, mesRushes }: { v: SceneVue; soir: boolean; onChange: (v: SceneVue) => void; onModifier?: (etape: "humeur" | "scene") => void; envoyee?: boolean; sansAmis?: boolean; /** 🎬 (FJ1) ses rushes de réaction tournés */ rushes?: CleReactionRush[]; /** 🎬 (FJ3) ses rushes pour entrer, tournés */ entreesRush?: CleEntreeRush[]; /** 🎭 (FR3) ses rushes verts, par clé, pour la grille de « 🎭 Entrer » */ mesRushes?: Record<string, RushScene> }) {
+  // (📸 15/12 : sa photo intégrée, dès qu'elle est faite, remplace sa figurine posée)
+  const maPhoto = usePhotoDeMaScene(vRecue);
+  const v = useMemo(() => (maPhoto.url ? { ...vRecue, photo: maPhoto.url } : vRecue), [vRecue, maPhoto.url]);
   const [tour, setTour] = useState(0);
   const [changer, setChanger] = useState(false);
   const [envoi, setEnvoi] = useState(false);
@@ -1326,6 +1360,11 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
         )}
         <div className="scd-scene-boite">
           <Scene v={v} tour={tour} demande={demande} onToucher={() => setTour((t) => t + 1)} />
+          {maPhoto.enCours && !maPhoto.url && (
+            <p className="scp-photo-etat en-cours scd-photo-carte" role="status" data-photo-etat>
+              {PHRASES_SCENE.photoEnCours}
+            </p>
+          )}
           {!soir && (
             <span className="scd-badge-clip" title={PHRASES_SCENE.barreClipAide} aria-label={PHRASES_SCENE.barreClipAide}>
               {PHRASES_SCENE.barreClip}
@@ -1410,6 +1449,11 @@ function CarteScene({ v, soir, onChange, onModifier, envoyee = false, sansAmis =
         </p>
       )}
       <Scene v={v} tour={tour} demande={demande} onToucher={() => setTour((t) => t + 1)} />
+      {maPhoto.enCours && !maPhoto.url && (
+        <p className="scp-photo-etat en-cours" role="status" data-photo-etat>
+          {PHRASES_SCENE.photoEnCours}
+        </p>
+      )}
       <PublicDesPassages v={v} onRevoir={(cle) => setDemande((d) => ({ cle, n: (d?.n ?? 0) + 1 }))} onChange={onChange} />
       <FaceAFace v={v} />
       <VideosDeLaScene v={v} />
@@ -2411,6 +2455,7 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 .scd-menu-liste button:active{background:rgba(255,255,255,.08)}
 .scd-scene-boite{position:relative}
 .scp-photo-etat{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.07);color:#FFF4E6;font-size:13.5px;font-weight:700;text-align:center}
+.scp-photo-etat.en-cours.scd-photo-carte{position:absolute;left:8px;right:8px;bottom:8px;margin:0;z-index:5;background-color:rgba(20,10,30,.72)}
 .scp-photo-etat.en-cours{background:linear-gradient(90deg,rgba(255,46,154,.12),rgba(255,46,154,.32),rgba(255,46,154,.12));background-size:200% 100%;animation:scp-luit 1.6s linear infinite}
 @keyframes scp-luit{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.scp-photo-etat.en-cours{animation:none}}

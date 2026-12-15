@@ -10,7 +10,7 @@
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { cheminFigurineAssise } from "./calques-figurine-serveur";
-import { deposer, ecrireJson, lireJson, signer, telecharger } from "./ma-figurine-serveur";
+import { deposer, ecrireJson, lireJson, lireLigne, signer, telecharger } from "./ma-figurine-serveur";
 import { baseGoogle, cleGoogle } from "./pieces-vivantes-serveur";
 import { jourParis } from "@/lib/jour-paris";
 import { decorPhotoDe, estDecorPhoto, type CleDecorPhoto } from "./scene-du-jour";
@@ -42,7 +42,8 @@ const ACTIONS: Record<CleDecorPhoto, string> = {
 
 export const cheminPhotoDecor = (h: string, cle: string) => `${h}/decors/${cle}.webp`;
 const cheminEtat = (h: string) => `${h}/decors/etat.json`;
-type EtatPhotos = { faits: string[]; rates: Record<string, number>; enCours: Record<string, string>; jour: string; nJour: number };
+/** `rates` : les essais ratés du jour, par décor (remis à zéro chaque jour) ; `erreur` : la dernière raison d'un raté (pour l'admin). */
+type EtatPhotos = { faits: string[]; rates: Record<string, number>; enCours: Record<string, string>; jour: string; nJour: number; erreur?: string };
 async function lireEtat(supabase: Supabase, h: string): Promise<EtatPhotos> {
   const e = (await lireJson<Partial<EtatPhotos>>(supabase, cheminEtat(h)).catch(() => null)) ?? {};
   return {
@@ -51,7 +52,13 @@ async function lireEtat(supabase: Supabase, h: string): Promise<EtatPhotos> {
     enCours: e.enCours && typeof e.enCours === "object" ? e.enCours : {},
     jour: s(e.jour),
     nJour: Number(e.nJour) || 0,
+    ...(s(e.erreur) ? { erreur: s(e.erreur) } : {}),
   };
+}
+/** (📸 15 décembre 2026) Un nouveau jour : le compte des photos ET les ratés repartent de zéro (deux ratés n'enferment plus un décor pour toujours). */
+function auJour(e: EtatPhotos): EtatPhotos {
+  const jour = jourParis();
+  return e.jour === jour ? e : { ...e, jour, nJour: 0, rates: {} };
 }
 
 /** Sa photo de ce décor est-elle faite ? (une lecture ; rien : non) */
@@ -66,7 +73,7 @@ export async function photoFaite(supabase: Supabase, h: string, decor: string | 
  */
 export async function etatPhotoDecor(supabase: Supabase, h: string, decor: unknown): Promise<{ url?: string; enCours?: true; rate?: true; plein?: true }> {
   if (!estDecorPhoto(decor)) return {};
-  const e = await lireEtat(supabase, h);
+  const e = auJour(await lireEtat(supabase, h));
   if (e.faits.includes(decor)) {
     const url = await signer(supabase, cheminPhotoDecor(h, decor)).catch(() => "");
     return url ? { url } : {};
@@ -74,7 +81,7 @@ export async function etatPhotoDecor(supabase: Supabase, h: string, decor: unkno
   const depuis = Date.parse(e.enCours[decor] ?? "");
   if (depuis && Date.now() - depuis < PHOTOS_SCENE.enCoursMs) return { enCours: true };
   if ((e.rates[decor] ?? 0) >= PHOTOS_SCENE.ratesMax) return { rate: true };
-  if (e.jour === jourParis() && e.nJour >= PHOTOS_SCENE.parJour) return { plein: true };
+  if (e.nJour >= PHOTOS_SCENE.parJour) return { plein: true };
   return {};
 }
 
@@ -84,30 +91,51 @@ export async function adressePhotoDecor(supabase: Supabase, h: string, photo: st
   return signer(supabase, cheminPhotoDecor(h, photo)).catch(() => "");
 }
 
-/** Le moteur d'image : la version vide du décor, sa figurine, la consigne ; l'image rendue en 720 × 1280. */
+/**
+ * Le moteur d'image : la version vide du décor, sa figurine, la consigne ; l'image rendue en 720 × 1280. Un moteur qui
+ * refuse (quota, modèle retiré) passe la main au suivant. 90 s au plus chacun : la route vit 120 s, un raté doit être noté.
+ */
 async function retoucher(decor: Buffer, figurine: Buffer, consigne: string): Promise<Buffer | { erreur: string }> {
-  const modele = s(process.env.SCENES_PHOTO_MODELE) || "gemini-3.1-flash-image";
+  const modeles = [...new Set([s(process.env.SCENES_PHOTO_MODELE), "gemini-3.1-flash-image", "gemini-2.5-flash-image"].filter(Boolean))];
   const png = async (b: Buffer) => (await sharp(b).png().toBuffer()).toString("base64");
-  const r = await fetch(`${baseGoogle()}/v1beta/models/${modele}:generateContent`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": cleGoogle() },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: consigne }, { inlineData: { mimeType: "image/png", data: await png(decor) } }, { inlineData: { mimeType: "image/png", data: await png(figurine) } }] }],
-      generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "9:16" } },
-    }),
-    signal: AbortSignal.timeout(200_000),
-  }).catch(() => null);
-  if (!r) return { erreur: "Le moteur d’image de Google ne répond pas." };
-  if (!r.ok) return { erreur: `Le moteur d’image refuse : ${r.status}` };
-  const j = (await r.json().catch(() => ({}))) as { candidates?: { content?: { parts?: { inlineData?: { data?: string } }[] } }[] };
-  const d = (j.candidates?.[0]?.content?.parts ?? []).find((p) => p.inlineData?.data)?.inlineData?.data;
-  if (!d) return { erreur: "Le moteur d’image n’a pas rendu d’image." };
-  return sharp(Buffer.from(d, "base64")).resize(720, 1280, { fit: "cover" }).webp({ quality: 80 }).toBuffer();
+  const corps = JSON.stringify({
+    contents: [{ role: "user", parts: [{ text: consigne }, { inlineData: { mimeType: "image/png", data: await png(decor) } }, { inlineData: { mimeType: "image/png", data: await png(figurine) } }] }],
+    generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "9:16" } },
+  });
+  const debut = Date.now();
+  let erreur = "Le moteur d’image de Google ne répond pas.";
+  for (const modele of modeles) {
+    const reste = 105_000 - (Date.now() - debut);
+    if (reste < 20_000) break;
+    const r = await fetch(`${baseGoogle()}/v1beta/models/${modele}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": cleGoogle() },
+      body: corps,
+      signal: AbortSignal.timeout(Math.min(90_000, reste)),
+    }).catch(() => null);
+    if (!r) {
+      erreur = `${modele} : pas de réponse à temps.`;
+      continue;
+    }
+    if (!r.ok) {
+      erreur = `${modele} refuse : ${r.status} ${(await r.text().catch(() => "")).slice(0, 160)}`.trim();
+      continue;
+    }
+    const j = (await r.json().catch(() => ({}))) as { candidates?: { content?: { parts?: { inlineData?: { data?: string } }[] } }[] };
+    const d = (j.candidates?.[0]?.content?.parts ?? []).find((p) => p.inlineData?.data)?.inlineData?.data;
+    if (!d) {
+      erreur = `${modele} n’a pas rendu d’image.`;
+      continue;
+    }
+    return sharp(Buffer.from(d, "base64")).resize(720, 1280, { fit: "cover" }).webp({ quality: 80 }).toBuffer();
+  }
+  return { erreur };
 }
 
 const consigneDe = (cle: CleDecorPhoto) =>
   `The FIRST image is a photo of a place: keep it EXACTLY identical (same framing, camera, objects, light and colours). ` +
-  `Add into it the collectible caricature figurine shown in the SECOND image (big head, small body): same face, hair, clothes and identity, but not its armchair and not its pose. ` +
+  `Add into it the collectible caricature figurine shown in the SECOND image (big head, small body): same face, hair, clothes and identity, ` +
+  `but not its seat, cube, base, spring, stand or background, and not its pose (if the second image shows only the upper body, give it a full small body with matching trousers and shoes). ` +
   `The figurine is ${ACTIONS[cle]}. Integrate it naturally: same light direction and colour on it, contact shadows, correct perspective and realistic scale, ` +
   `the whole figurine visible from head to shoes. Photorealistic, cinematic. No text, no letters, no logos, no watermark.`;
 
@@ -119,18 +147,16 @@ export async function fairePhotoDuDecor(supabase: Supabase, h: string, decor: un
   if (!estDecorPhoto(decor)) return { erreur: "Ce décor n’existe pas." };
   if (!cleGoogle()) return { erreur: "Le moteur d’image n’est pas branché." };
   const cle = decor;
-  const etat = await lireEtat(supabase, h);
+  const etat = auJour(await lireEtat(supabase, h));
   if (etat.faits.includes(cle)) {
     await marquerLaFicheDuJour(supabase, h, cle);
     return { deja: true };
   }
-  const jour = jourParis();
-  if (etat.jour !== jour) Object.assign(etat, { jour, nJour: 0 });
   if ((etat.rates[cle] ?? 0) >= PHOTOS_SCENE.ratesMax) return { erreur: "Cette photo n’a pas pu se faire." };
   if (etat.nJour >= PHOTOS_SCENE.parJour) return { erreur: "Assez de nouvelles photos pour aujourd’hui." };
   const depuis = Date.parse(etat.enCours[cle] ?? "");
   if (depuis && Date.now() - depuis < PHOTOS_SCENE.enCoursMs) return { erreur: "Elle est en train de se faire." };
-  const chemin = await cheminFigurineAssise(supabase, h);
+  const chemin = await cheminFigurine(supabase, h);
   if (!chemin) return { erreur: "Ta figurine n’est pas encore prête." };
   const [figurine, vide] = await Promise.all([
     telecharger(supabase, chemin),
@@ -138,23 +164,52 @@ export async function fairePhotoDuDecor(supabase: Supabase, h: string, decor: un
       .then(async (x) => (x.ok ? Buffer.from(await x.arrayBuffer()) : null))
       .catch(() => null),
   ]);
-  if (!figurine || !vide) return { erreur: "Ta figurine ou le décor est introuvable." };
+  if (!figurine || !vide) {
+    await ecrireJson(supabase, cheminEtat(h), { ...etat, erreur: `${figurine ? "décor" : "figurine"} introuvable (${cle})` });
+    return { erreur: "Ta figurine ou le décor est introuvable." };
+  }
   etat.enCours[cle] = new Date().toISOString();
   etat.nJour += 1;
   await ecrireJson(supabase, cheminEtat(h), etat);
   const r = await retoucher(vide, figurine, consigneDe(cle));
   const apres = await lireEtat(supabase, h);
   delete apres.enCours[cle];
-  Object.assign(apres, { jour: etat.jour, nJour: Math.max(apres.nJour, etat.nJour) });
+  Object.assign(apres, { jour: etat.jour, nJour: Math.max(apres.jour === etat.jour ? apres.nJour : 0, etat.nJour) });
+  if (apres.jour !== etat.jour) apres.rates = {};
   if (!Buffer.isBuffer(r) || !(await deposer(supabase, cheminPhotoDecor(h, cle), r, "image/webp").catch(() => false))) {
     apres.rates[cle] = (apres.rates[cle] ?? 0) + 1;
-    await ecrireJson(supabase, cheminEtat(h), apres);
-    return { erreur: Buffer.isBuffer(r) ? "La photo n’a pas pu être rangée." : r.erreur };
+    const erreur = Buffer.isBuffer(r) ? "La photo n’a pas pu être rangée." : r.erreur;
+    await ecrireJson(supabase, cheminEtat(h), { ...apres, erreur: `${cle} : ${erreur}` });
+    console.error(`📸 photo du décor ${cle} ratée : ${erreur}`);
+    return { erreur };
   }
   if (!apres.faits.includes(cle)) apres.faits.push(cle);
   await ecrireJson(supabase, cheminEtat(h), apres);
   await marquerLaFicheDuJour(supabase, h, cle);
   return { fait: true };
+}
+
+/**
+ * Sa figurine pour la photo : l'assise du nouveau style, sinon sa figurine de « Ma collection » (`neutre`) — sans elle,
+ * la photo ne se faisait jamais et sa figurine restait posée devant le décor (15 décembre 2026).
+ */
+async function cheminFigurine(supabase: Supabase, h: string): Promise<string | null> {
+  const assise = await cheminFigurineAssise(supabase, h).catch(() => null);
+  if (assise) return assise;
+  const { ligne } = await lireLigne(supabase, h).catch(() => ({ ligne: null }));
+  return ligne?.prete_le && s(ligne.neutre) ? s(ligne.neutre) : null;
+}
+
+/**
+ * 📸 (15 décembre 2026, le propriétaire : « ma figurine se met devant la scène au lieu d'être intégrée ») Sa scène du jour
+ * dans un décor photo dont la photo n'est pas faite : elle se fait, d'où qu'elle soit publiée (humeur du matin, studio),
+ * dès qu'elle est vue. Rend la clé du décor à suivre (`GET ?photo=`), rien sinon. Les garde-fous restent ceux de
+ * `fairePhotoDuDecor` (une à la fois, deux ratés par jour, six par jour).
+ */
+export function photoAFaire(f: { decor?: string | null; ici?: string; photo?: string } | null | undefined): CleDecorPhoto | null {
+  if (!f || f.ici) return null;
+  const cle = decorPhotoDe(f.decor).cle;
+  return f.photo === cle ? null : cle;
 }
 
 /** La fiche de sa scène du jour, dans ce décor, apprend que sa photo est faite. */

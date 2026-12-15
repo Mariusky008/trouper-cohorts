@@ -57,7 +57,14 @@ export async function GET(request: Request) {
   const photo = new URL(request.url).searchParams.get("photo");
   if (photo) return NextResponse.json({ ok: true, ...(await etatPhotoDecor(supabase, moi.id, photo)) }, { headers: sansCache });
   if (new URL(request.url).searchParams.get("amis")) return NextResponse.json({ ok: true, amis: await amisPourSeulement(supabase, moi) }, { headers: sansCache });
-  return NextResponse.json({ ok: true, ...(await mesScenes(supabase, moi)) }, { headers: sansCache });
+  const scenes = await mesScenes(supabase, moi);
+  // 📸 (15/12, « ma figurine se met devant la scène ») sa scène publiée sans passer par le studio : sa photo se fait en fond
+  const aFaire = scenes.photoAFaire;
+  if (aFaire) {
+    const origine = new URL(request.url).origin;
+    after(() => fairePhotoDuDecor(supabase, moi.id, aFaire, origine).catch(() => null));
+  }
+  return NextResponse.json({ ok: true, ...scenes }, { headers: sansCache });
 }
 
 export async function POST(request: Request) {
