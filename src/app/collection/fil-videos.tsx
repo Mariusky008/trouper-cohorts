@@ -2314,6 +2314,16 @@ function Carte({
     if (voitDuel) setDuelVue({ sorte: "proposition" });
     else setNote(PHRASES_CAMPS.tonCamp(k.e, k.texte));
   };
+  /** 🎭 (lot D4) ma réaction, aussi dans mon fil Figurines : un moment commenté, ma figurine et ma réaction à sa seconde */
+  const mettreDansMonFil = async (x: Envoi): Promise<string | null> => {
+    const reaction = { surprise: "choc", fache: "colere" }[x.demande.e as string] ?? x.demande.e;
+    const r = await appeler<{ commentaire?: CommentaireVu }>(ROUTE, { action: "commenter", id: c.id, t: Math.floor(x.demande.t), sorte: "reaction", reaction });
+    if (r.ok && r.j.commentaire) {
+      majDetails(c.id, (y) => ({ ...y, commentaires: [...(y.commentaires ?? []).filter((z) => !z.moi), r.j.commentaire as CommentaireVu].sort((a, b) => a.t - b.t) }));
+      return null;
+    }
+    return r.j.error ?? P.panne;
+  };
   const finCommentaire = useCallback(() => {
     commenteRef.current = false;
     setCommente(null);
@@ -3365,7 +3375,7 @@ function Carte({
         </p>
       )}
 
-      {envoi && <FeuilleEnvoi envoi={envoi} onFermer={() => setEnvoi(null)} />}
+      {envoi && <FeuilleEnvoi envoi={envoi} onFermer={() => setEnvoi(null)} dansMonFil={DECOUVRIR_SIMPLE && !fig && !invite ? () => mettreDansMonFil(envoi) : undefined} />}
       {discussion && <FeuilleDiscussion video={c.id} onFermer={() => setDiscussion(false)} />}
       {/* (⚔️ par-dessus l'appli, comme les autres feuilles : sinon la barre du bas en cache le bas) */}
       {duelVue?.sorte === "proposition" &&
@@ -3449,7 +3459,16 @@ function FeuilleJeu({ onFermer, children }: { onFermer: () => void; children: Re
 }
 
 /** 📤 (lot FV5) « Envoie ta réaction » : la feuille des salons (`EnvoyerMoment`), par-dessus tout, menu compris. */
-function FeuilleEnvoi({ envoi, onFermer }: { envoi: Envoi; onFermer: () => void }) {
+function FeuilleEnvoi({ envoi, onFermer, dansMonFil }: { envoi: Envoi; onFermer: () => void; dansMonFil?: () => Promise<string | null> }) {
+  // 🎭 (lot D4 de « Découvrir simplifié », le propriétaire : « est-ce qu'on peut cliquer sur les deux en même temps ? ça part
+  // dans le fil et ça ouvre WhatsApp ») « ✓ Aussi dans mon fil », coché : l'envoi la met aussi dans mon fil Figurines
+  const [aussi, setAussi] = useState(true);
+  const [fait, setFait] = useState<"" | "ok" | string>("");
+  const publier = () => {
+    if (!dansMonFil || !aussi || fait) return;
+    setFait("ok");
+    void dansMonFil().then((refus) => refus && setFait(refus));
+  };
   useEffect(() => {
     // (Échap ferme la feuille seulement, pas la salle en plein écran dessous : écouté avant elle, et arrêté là)
     const touche = (e: KeyboardEvent) => {
@@ -3466,7 +3485,19 @@ function FeuilleEnvoi({ envoi, onFermer }: { envoi: Envoi; onFermer: () => void 
         <button type="button" className="fv-feuille-fermer" aria-label={P.fermer} onClick={onFermer} data-fermer-envoi>
           ✕
         </button>
-        <EnvoyerMoment demande={envoi.demande} brouillon={envoi.brouillon} />
+        <EnvoyerMoment
+          demande={envoi.demande}
+          brouillon={envoi.brouillon}
+          onEnvoye={publier}
+          avant={
+            dansMonFil && (
+              <label className="fv-aussi-fil" data-aussi-dans-mon-fil>
+                <input type="checkbox" checked={aussi} disabled={Boolean(fait)} onChange={(e) => setAussi(e.target.checked)} />
+                <span>{fait === "ok" ? P.dansTonFil : fait || P.aussiDansMonFil}</span>
+              </label>
+            )
+          }
+        />
       </div>
     </div>,
     document.body,
@@ -4951,6 +4982,8 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-dm-bulle.vide{background:rgba(255,255,255,.1);color:#C9AFC0;font-weight:700}
 .fv-dm-vs{align-self:center;font-size:30px;font-weight:900;color:#FF7A45;text-shadow:0 2px 0 rgba(0,0,0,.5)}
 .fv-dm-voir{display:block;width:100%;min-height:46px;margin-top:12px;border:0;border-radius:14px;background:linear-gradient(135deg,#FF2E9A,#FF7A59);color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
+.fv-aussi-fil{display:flex;align-items:center;gap:10px;margin:4px 0 10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.07);font-size:14px;font-weight:800;cursor:pointer}
+.fv-aussi-fil input{width:20px;height:20px;accent-color:#FF2E9A}
 .fv-duel-bandeau{position:absolute;left:8px;right:64px;top:48px;z-index:7;display:flex;align-items:center;gap:8px;padding:7px 8px 7px 10px;border:0;border-radius:14px;background:linear-gradient(90deg,rgba(255,46,154,.92),rgba(124,58,237,.92));color:#fff;font:inherit;text-align:left;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;animation:fv-duel-lueur 1.6s ease-in-out infinite}
 .fv-duel-bandeau i{font-style:normal;font-size:20px;line-height:1;animation:fv-duel-bat 1.6s ease-in-out infinite}
 .fv-duel-texte{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}

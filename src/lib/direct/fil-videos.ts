@@ -559,6 +559,9 @@ export const PHRASES_FIL_VIDEOS = {
   // (🛋️ lot D2e, la maquette : « Réagis avec ta figurine · ●●○○○ encore 3 sur 5 »)
   reagisAvecTaFigurine: "Réagis avec ta figurine",
   disAssis: "Écris, ta figurine le dit…",
+  // (🎭 lot D4 : un seul envoi, WhatsApp et le fil)
+  aussiDansMonFil: "Aussi dans mon fil 🎭",
+  dansTonFil: "✓ Dans ton fil 🎭",
   encoreSurCinq: (reste: number) => (reste > 0 ? `encore ${reste} sur ${LIMITE_REACTIONS.parVideo}` : "c’est tout pour cette vidéo"),
   nomCourt: (cle: string, nom: string) => ({ rire: "MDR", coeur: "J’adore", surprise: "Choc", fache: "Grr", triste: "Snif", bravo: "Bravo", reflexion: "Hmm" })[cle] ?? nom,
   // (🛋️ lot D2d, la maquette : « Elodie, Fabiano, Aurélia et Gus 🤖. Il reste 1 place. »)

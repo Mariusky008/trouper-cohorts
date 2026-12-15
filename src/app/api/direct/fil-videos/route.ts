@@ -8,7 +8,7 @@
 // POST { action: "dire", id, t, texte, accord }    → { ecrit } : un mot dans la discussion de la vidéo, à sa seconde.
 // 🪧 (phase 1, P3) POST { action: "planter", id, t, texte, accord } → { pancarte } ; { action: "pancarte-effacer", id } ;
 //    { action: "pancarte-signaler", id, q } → { cache } : la pancarte plantée à la seconde.
-// 📺 (lot R9) POST { action: "commenter", id, t, sorte: "pancarte" | "ecrit" | "voix", texte | son + duree, gags } →
+// 📺 (lot R9) POST { action: "commenter", id, t, sorte: "pancarte" | "ecrit" | "voix" | "reaction" (D4), texte | son + duree | reaction, gags } →
 //    { commentaire } ; { action: "commentaire-effacer", id } ; { action: "commentaire-signaler", id, q } → { cache }.
 // ⚖️ (phase 1, P4) POST { action: "camp", id, camp: 1 | 2 } → { camps } : choisir son camp à la fin de la vidéo.
 // ⚔️ (phase 2, D1-D2) POST { action: "duel-adversaire", id, sauf? } → { adversaire? } ; { action: "duel-lancer", id, contre | ouvert,

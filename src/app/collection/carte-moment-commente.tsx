@@ -51,7 +51,7 @@ export function CarteMomentCommente({ m, titre, onVoir, onReagir }: { m: MomentC
         <span className="mcm-initiale" aria-hidden="true">
           {[...(m.moi ? "Toi" : m.prenom)][0] ?? "?"}
         </span>
-        {P.qui(m.prenom, m.moi, m.t)}
+        {m.sorte === "reaction" ? P.quiReaction(m.prenom, m.moi, m.t) : P.qui(m.prenom, m.moi, m.t)}
       </p>
       <button type="button" className="mcm-scene" onClick={onVoir} aria-label={P.voir}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
