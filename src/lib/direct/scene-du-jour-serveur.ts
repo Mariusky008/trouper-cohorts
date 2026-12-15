@@ -20,7 +20,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis } from "@/lib/jour-paris";
 import type { Habitant } from "./habitant";
 import { deposer, depotDans, ecrireJson, lireJson, prochesDe, SEAU_FIGURINES, signer } from "./ma-figurine-serveur";
-import { adressePhotoDecor, photoFaite } from "./scenes-photo-serveur";
+import { adressePhotoDecor, photoAFaire, photoFaite } from "./scenes-photo-serveur";
 import { figurineVue, hDeCle, imageDeSonHumeur, poserProfil } from "./talkie-serveur";
 import { prevenirUneFoisParJour, prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { sesDixHuitAns } from "./majorite-serveur";
@@ -490,11 +490,14 @@ export async function mesScenes(supabase: Supabase, moi: Habitant): Promise<Scen
     // (🌍 lot FA3 : les inconnus, seulement entre majeurs)
     adulte === true ? scenesPubliques(supabase, moi.id, new Set(amis), jour, cache).catch(() => [] as SceneVue[]) : Promise.resolve([] as SceneVue[]),
   ]);
+  // (📸 15/12 : sa scène dans un décor dont la photo n'est pas faite → elle se fait, et la carte la suit)
+  const aFaire = mienne ? photoAFaire(mienneF) : null;
   return {
     jour,
     soir: apresLeClip(),
     humeur: mienneF?.humeur ?? null,
     mienne,
+    ...(aFaire ? { photoAFaire: aFaire } : {}),
     amis: scenesRangees(vues.filter((v): v is SceneVue => Boolean(v))),
     connus: amis.map(cleProfil),
     ...(Object.keys(mesPoses).length ? { mesPoses } : {}),
