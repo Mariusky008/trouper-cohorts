@@ -8,7 +8,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { questionVue } from "@/lib/direct/ange-demon-question-serveur";
-import { PHRASES_VOTE } from "@/lib/direct/ange-demon-question";
+import { PHRASES_VERDICT, PHRASES_VOTE } from "@/lib/direct/ange-demon-question";
 import { Voter } from "./voter";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +20,10 @@ const lire = cache(async (id: string) => questionVue(createAdminClient(), id, je
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const q = await lire((await params).id);
   if (!q) return { title: "ClikMe", robots: { index: false, follow: false } };
-  const titre = PHRASES_VOTE.titre(q.prenom);
-  const description = q.question ? `« ${q.question} » · ${PHRASES_VOTE.description}` : PHRASES_VOTE.description;
+  // (⚖️ lot V3 : fermé, le lien annonce le verdict)
+  const titre = q.gagnant ? PHRASES_VERDICT.titre(q.gagnant) : PHRASES_VOTE.titre(q.prenom);
+  const suite = q.gagnant ? PHRASES_VERDICT.score(q.score) : PHRASES_VOTE.description;
+  const description = q.question ? `« ${q.question} » · ${suite}` : suite;
   return { title: `${titre} · ClikMe`, description, robots: { index: false, follow: false }, openGraph: { title: titre, description }, twitter: { card: "summary_large_image", title: titre, description } };
 }
 

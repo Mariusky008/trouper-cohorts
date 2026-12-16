@@ -173,3 +173,10 @@ Les lots :
   réaction de sa figurine (un de ses rushes de réaction tournés, ou aucune), sa figurine rejoint l'équipe ; les votes sans
   compte y paraissent par leur initiale. On ne vote pas pour sa propre question. La scène ne joue qu'à l'écran.
 - **V3** : la notification groupée à l'auteur (« Ton démon mène 10 à 4 ») et le verdict partageable au bout de 24 h.
+  Fait (16 décembre 2026) : après chaque vote, une notification à l'auteur, au plus une toutes les dix minutes par
+  question (les votes entre deux sont dans la suivante ; même `tag` `ange-demon-<id>`, elle remplace la précédente),
+  jamais après la fermeture (`<id>-notif.json` garde l'heure). Le verdict (`gagnant` : ange, démon, égalité ou personne)
+  part une seule fois, à la première lecture de la question après les 24 h (pas de tâche planifiée : pas de calcul pour
+  rien) ; personne n'a voté : rien ne sonne. Fermée, la page du lien, la carte du fil et l'aperçu WhatsApp montrent
+  « 😈 Le démon l'emporte », les vrais chiffres, la réplique gagnante et « 📤 Partager le verdict »
+  (`app/ange-ou-demon/verdict.tsx`).

@@ -10,12 +10,14 @@
  * - Pas chez les 15-17 ans : le lien part hors de leurs proches (comme la scène du jour).
  */
 import { randomBytes } from "node:crypto";
+import { after } from "next/server";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { Habitant } from "./habitant";
 import { deposer, ecrireJson, lireJson, signer, telecharger } from "./ma-figurine-serveur";
 import { sesDixHuitAns } from "./majorite-serveur";
 import { motInterdit } from "./mots-interdits";
-import { PRENOM_MAX, VOTE_OUVERT_H, campValide, idQuestionValide, type Camp, type Equipier, type QuestionDuFil, type QuestionVue, type QuiFigurines } from "./ange-demon-question";
+import { PRENOM_MAX, VOTE_OUVERT_H, campValide, idQuestionValide, type Camp, type Equipier, type QuestionDuFil, type QuestionVue, type QuiFigurines, PHRASES_VERDICT, gagnantDu } from "./ange-demon-question";
+import { prevenirUnHabitant } from "./push-salons";
 import { amisDe, cacheQui, quiEst } from "./scene-du-jour-serveur";
 import { rushVu } from "./rushes-serveur";
 import { reactionRushValide } from "./scene-du-jour";
@@ -28,6 +30,10 @@ const brouillonPhoto = (h: string) => `${h}/ange-demon/brouillon.jpg`;
 const questionJson = (id: string) => `ange-demon-questions/${id}.json`;
 const questionPhoto = (id: string) => `ange-demon-questions/${id}.jpg`;
 const votesJson = (id: string) => `ange-demon-questions/${id}-votes.json`;
+/** (lot V3) quand l'auteur a été prévenu : le dernier score, et le verdict */
+const notifJson = (id: string) => `ange-demon-questions/${id}-notif.json`;
+/** (lot V3) au plus une notification de score toutes les dix minutes, par question */
+const NOTIF_ECART_MS = 10 * 60_000;
 /** (les questions publiées par personne et par jour) */
 const PUBLICATIONS_PAR_JOUR = 10;
 
@@ -99,6 +105,8 @@ async function lireVotes(supabase: Supabase, id: string): Promise<Vote[]> {
 
 function vue(id: string, f: Fiche, votes: Vote[], photo: string, jeton: string | null): QuestionVue {
   const mien = jeton ? votes.find((x) => x.j === jeton) : undefined;
+  const score = { ange: votes.filter((x) => x.c === "ange").length, demon: votes.filter((x) => x.c === "demon").length };
+  const ferme = Date.now() >= Date.parse(f.fin);
   return {
     id,
     prenom: f.prenom,
@@ -106,10 +114,11 @@ function vue(id: string, f: Fiche, votes: Vote[], photo: string, jeton: string |
     repliques: { ange: f.ange, demon: f.demon },
     qui: f.qui,
     photo,
-    score: { ange: votes.filter((x) => x.c === "ange").length, demon: votes.filter((x) => x.c === "demon").length },
+    score,
     monVote: mien?.c ?? null,
     fin: f.fin,
-    ferme: Date.now() >= Date.parse(f.fin),
+    ferme,
+    gagnant: ferme ? gagnantDu(score) : null,
   };
 }
 
@@ -120,7 +129,9 @@ export async function questionVue(supabase: Supabase, id: unknown, jeton: string
   const f = await lireFiche(supabase, i);
   if (!f) return null;
   const [votes, photo] = await Promise.all([lireVotes(supabase, i), signer(supabase, questionPhoto(i), 6 * 3600)]);
-  return vue(i, f, votes, photo, jeton);
+  const v = vue(i, f, votes, photo, jeton);
+  if (v.ferme) plusTard(() => prevenirDuVerdict(supabase, i, f, v));
+  return v;
 }
 
 /** Voter : un seul vote par téléphone et par question, jamais de changement de camp, rien après la fermeture. */
@@ -139,7 +150,9 @@ export async function voter(supabase: Supabase, id: unknown, jeton: string, camp
   if (depuisAppli?.h === f.h) return { error: "C'est ta question : ce sont tes amis qui votent.", statut: 400 };
   votes.push({ c, j: jeton, p, le: new Date().toISOString(), ...(depuisAppli ? { h: depuisAppli.h, ...(depuisAppli.r ? { r: depuisAppli.r } : {}) } : {}) });
   if (!(await ecrireJson(supabase, votesJson(i), { v: votes }))) return { error: "Le vote n'est pas passé. Réessaie.", statut: 502 };
-  return { vue: vue(i, f, votes, photo, jeton) };
+  const v = vue(i, f, votes, photo, jeton);
+  plusTard(() => prevenirDuScore(supabase, i, f, v));
+  return { vue: v };
 }
 
 // ─── 🎭 LOT V2 : DANS LE FIL FIGURINES ────────────────────────────────────────────────────────────────────────────
@@ -173,8 +186,10 @@ export async function questionsDuFil(supabase: Supabase, moi: Habitant): Promise
           };
         }),
       );
+      const v = vue(id, f, votes, photo, jetonDe(moi.id));
+      if (v.ferme) plusTard(() => prevenirDuVerdict(supabase, id, f, v));
       return {
-        ...vue(id, f, votes, photo, jetonDe(moi.id)),
+        ...v,
         equipes: { ange: equipiers.filter((x) => x.c === "ange").map((x) => x.e), demon: equipiers.filter((x) => x.c === "demon").map((x) => x.e) },
         mienne: f.h === moi.id,
         cree: f.cree,
@@ -197,4 +212,53 @@ export async function voterAvecSaFigurine(supabase: Supabase, moi: Habitant, id:
   if (!v.vue) return { error: v.error, statut: v.statut };
   const q = (await questionsDuFil(supabase, moi)).find((x) => x.id === i);
   return q ? { question: q } : { error: "Le vote est passé. Recharge.", statut: 202 };
+}
+
+// ─── 🔔⚖️ LOT V3 : LA NOTIFICATION À L'AUTEUR, ET LE VERDICT ──────────────────────────────────────────────────────────
+/**
+ * Après la réponse, sans la retarder (`after`) ; hors d'une requête (essais), tout de suite. Une erreur n'empêche rien.
+ */
+function plusTard(f: () => Promise<unknown>) {
+  const sur = () => f().catch(() => undefined);
+  try {
+    after(sur);
+  } catch {
+    void sur();
+  }
+}
+
+type Notif = { score?: string; verdict?: string };
+
+/**
+ * « Ton démon mène 10 à 4 » : groupée, une toutes les dix minutes au plus par question (les votes entre deux sont dans la
+ * suivante), et elle remplace la précédente sur le téléphone (même `tag`). Jamais après la fermeture : le verdict suit.
+ */
+async function prevenirDuScore(supabase: Supabase, id: string, f: Fiche, v: QuestionVue): Promise<void> {
+  if (v.ferme) return;
+  const n = await lireJson<Notif>(supabase, notifJson(id));
+  if (n.score && Date.now() - Date.parse(n.score) < NOTIF_ECART_MS) return;
+  await ecrireJson(supabase, notifJson(id), { ...n, score: new Date().toISOString() } satisfies Notif);
+  await prevenirUnHabitant(supabase, f.h, {
+    titre: PHRASES_VERDICT.titreNotif,
+    corps: `${PHRASES_VERDICT.mene(v.score)}${f.question ? ` · « ${f.question.slice(0, 70)} »` : ""}`,
+    url: `/ange-ou-demon/${id}`,
+    tag: `ange-demon-${id}`,
+  });
+}
+
+/**
+ * Le verdict, une seule fois : à la première lecture de la question après la fermeture (sa page, son aperçu, ou le fil
+ * d'un ami). Pas de tâche planifiée : elle coûterait du calcul pour rien. Personne n'a voté : rien ne sonne.
+ */
+async function prevenirDuVerdict(supabase: Supabase, id: string, f: Fiche, v: QuestionVue): Promise<void> {
+  if (!v.gagnant || v.gagnant === "personne") return;
+  const n = await lireJson<Notif>(supabase, notifJson(id));
+  if (n.verdict) return;
+  await ecrireJson(supabase, notifJson(id), { ...n, verdict: new Date().toISOString() } satisfies Notif);
+  await prevenirUnHabitant(supabase, f.h, {
+    titre: PHRASES_VERDICT.notifVerdict,
+    corps: `${PHRASES_VERDICT.titre(v.gagnant)} : ${PHRASES_VERDICT.score(v.score)}`,
+    url: `/ange-ou-demon/${id}`,
+    tag: `ange-demon-${id}`,
+  });
 }
