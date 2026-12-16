@@ -63,7 +63,7 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 | PC9 | Face à face (demande des rushes de profil pour chacun : dépense à décider avec lui) | à faire |
 | PC10 | Messages (écrans 13-15) | à faire |
 | PC11 | Ma maison (écran 16) ; retrait de l'ancien onglet | à faire |
-| PC12 | Garder une place (écran 17, validé le 16/12 à 16 h 32) : inviter l'ami qui aura la meilleure réplique, place gardée 24 h, notif ou lien WhatsApp qui l'assoit directement | à faire |
+| PC12 | Garder une place (écran 17, validé le 16/12 à 16 h 32) : inviter l'ami qui aura la meilleure réplique, place gardée 24 h, notif ou lien WhatsApp qui l'assoit directement | codé, après PC1b |
 | PC13 | Ta vraie voix (écran 18) : 3 à 5 s, sous-titres automatiques corrigeables, jamais de synthèse, rush « parle » pendant la voix | à faire |
 | PC14 | Pousser du rebord (écran 19) : glisser l'invité, sortie gentille, « Suivant 2/4 » reste, file « N attendent » | à faire |
 
@@ -108,3 +108,13 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 - Sans rush assis tourné, sa figurine se tient DEBOUT sur le bord avec son rush « parle debout » (plus l'image du
   fauteuil). Choisir une photo pose la demande de ses rushes du lieu (comme « Ma vidéo ») : la fabrique de l'administrateur
   les tourne, rien ne se dépense tout seul.
+
+## 8. Le lot PC12 : garder une place (écran 17)
+
+- Sous sa propre photo, « 🪑 Garder une place » : on choisit un proche (réciproque), puis « 🔔 Lui garder la place » (une
+  notification part) ou « WhatsApp » (un message avec le lien). La place est gardée 24 h (`photos-commentees/<id>-place.json`),
+  une par photo ; les autres peuvent quand même venir.
+- L'auteur voit la place en pointillés « 🪑 Gardée pour X » tant que personne n'est assis ; l'ami voit « 🪑 X te garde une
+  place » au-dessus de la photo et un « M'asseoir » en avant. Personne d'autre ne la voit. Elle disparaît dès qu'il s'assoit.
+- Le lien et la notification ouvrent `/collection?photos=1&place=<id>` : le fil s'ouvre sur la photo, la feuille pour
+  s'asseoir déjà ouverte. Pas encore pour quelqu'un sans compte ni hors des proches (il voit « Cette place n'est plus là… »).

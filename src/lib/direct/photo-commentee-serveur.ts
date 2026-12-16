@@ -22,7 +22,8 @@ import { amisDe, cacheQui, quiEst } from "./scene-du-jour-serveur";
 import { demanderLesRushesDuLieu, rushVu } from "./rushes-serveur";
 import { faireParlerSurLaPhoto } from "./ange-demon-photo-serveur";
 import { monAngeEtMonDemon } from "./ange-demon-fabrique-serveur";
-import { ATTITUDES, COMMENTAIRES_MAX, FIL_JOURS, RUSH_DEBOUT, attitudeValide, quiValide, type Acteur, type Qui, type Rush, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
+import { ATTITUDES, COMMENTAIRES_MAX, FIL_JOURS, PLACE_HEURES, type ProcheVu, RUSH_DEBOUT, attitudeValide, quiValide, type Acteur, type Qui, type Rush, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
+import { prevenirUnHabitant } from "./push-salons";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -34,6 +35,8 @@ const sesPhotos = (h: string) => `${h}/photo-commentee/photos.json`;
 const ficheJson = (id: string) => `photos-commentees/${id}.json`;
 const fichePhoto = (id: string) => `photos-commentees/${id}.jpg`;
 const ficheCommentaires = (id: string) => `photos-commentees/${id}-commentaires.json`;
+const fichePlace = (id: string) => `photos-commentees/${id}-place.json`;
+type Place = { pour: string; jusqua: string };
 
 type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string };
 type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string };
@@ -218,7 +221,7 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
   };
   const vues = await Promise.all(
     recents.map(async (r): Promise<PhotoVue | null> => {
-      const [f, c] = await Promise.all([lireJson<Fiche>(supabase, ficheJson(r.id)), lireJson<{ c?: Commentaire[] }>(supabase, ficheCommentaires(r.id))]);
+      const [f, c, pl] = await Promise.all([lireJson<Fiche>(supabase, ficheJson(r.id)), lireJson<{ c?: Commentaire[] }>(supabase, ficheCommentaires(r.id)), lireJson<Place>(supabase, fichePlace(r.id))]);
       if (s(f.h) !== r.h || !s(f.texte)) return null;
       const [q, photo, rush] = await Promise.all([quiEst(supabase, r.h, cache), signer(supabase, fichePhoto(r.id), 86_400).catch(() => ""), assisDe(r.h)]);
       if (!photo) return null;
@@ -235,6 +238,10 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
           return { id: x.id, moi: x.h === moi.id, prenom, figurine: qc?.image ?? "", texte: s(x.texte), ton: tonValide(x.ton), ia: x.ia === true, prive: x.prive === true, avec, assis: ac ?? null, cree: s(x.cree), ...(x.reponseA ? { reponseA: x.reponseA } : {}) };
         }),
       );
+      // (🪑 la place gardée : vue de l'auteur et de l'ami, tant qu'il ne s'est pas assis et pendant 24 h)
+      const pour = s(pl.pour);
+      const placeVive = pour && Date.parse(s(pl.jusqua)) > Date.now() && !(Array.isArray(c.c) ? c.c : []).some((x) => x?.h === pour && !x.reponseA);
+      const place = placeVive && (r.h === moi.id || pour === moi.id) ? { prenom: (await quiEst(supabase, pour, cache))?.prenom || "ton ami", pourMoi: pour === moi.id, jusqua: s(pl.jusqua) } : null;
       const qui = quiValide(f.qui);
       const att = qui === "reaction" ? attitudeValide(f.attitude) : null;
       const [debout, attitude, angeDemon] = await Promise.all([rush ? null : rushDe(r.h, RUSH_DEBOUT), att ? rushDe(r.h, att) : null, qui === "ange-demon" ? angeDemonDe(r.h) : null]);
@@ -256,6 +263,7 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
         cree: r.cree,
         commentaires,
         peutCommenter: r.h !== moi.id,
+        place,
       };
     }),
   );
@@ -336,6 +344,37 @@ export async function repondre(supabase: Supabase, moi: Habitant, idBrut: unknow
   liste.push({ id: nouveau, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: cible.prive === true, cree: new Date().toISOString(), reponseA: cible.id, pour: cible.h });
   if (!(await ecrireJson(supabase, ficheCommentaires(id), { c: liste }))) return { error: "Ta figurine n'a pas répondu. Réessaie.", statut: 502 };
   return { id: nouveau };
+}
+
+/** (lot PC12) Ses proches réciproques, pour lui garder une place (leur clé de profil, jamais leur identifiant). */
+export async function mesProches(supabase: Supabase, moi: Habitant): Promise<ProcheVu[]> {
+  const cache = cacheQui();
+  const l = await Promise.all((await amisDe(supabase, moi.id).catch(() => [] as string[])).map((h) => quiEst(supabase, h, cache)));
+  return l.filter((q): q is NonNullable<typeof q> => Boolean(q?.cle)).map((q) => ({ cle: q.cle, prenom: q.prenom, figurine: q.image ?? "" }));
+}
+
+/** (lot PC12) L'auteur garde la place à côté de lui à un proche précis (24 h) ; `prevenir` : une notification lui part. */
+export async function garderPlace(supabase: Supabase, moi: Habitant, idBrut: unknown, cleBrute: unknown, prevenir: boolean): Promise<{ prenom?: string; error?: string; statut?: number }> {
+  const id = idPhotoValide(idBrut);
+  const cle = s(cleBrute);
+  if (!id || !cle) return { error: "Choisis un proche.", statut: 400 };
+  const f = await lireJson<Fiche>(supabase, ficheJson(id));
+  if (s(f.h) !== moi.id) return { error: "Seule la personne qui a publié la photo peut garder une place.", statut: 403 };
+  const cache = cacheQui();
+  const amis = await amisDe(supabase, moi.id).catch(() => [] as string[]);
+  const qui = await Promise.all(amis.map(async (h) => ({ h, q: await quiEst(supabase, h, cache) })));
+  const ami = qui.find((x) => x.q?.cle === cle);
+  if (!ami) return { error: "Ce proche n'est plus dans ta liste.", statut: 404 };
+  const jusqua = new Date(Date.now() + PLACE_HEURES * 3_600_000).toISOString();
+  if (!(await ecrireJson(supabase, fichePlace(id), { pour: ami.h, jusqua } satisfies Place))) return { error: "La place n'a pas été gardée. Réessaie.", statut: 502 };
+  if (prevenir)
+    await prevenirUnHabitant(supabase, ami.h, {
+      titre: `🪑 ${s(moi.prenom) || "Un proche"} te garde une place`,
+      corps: `Sur sa photo, sa figurine dit : « ${s(f.texte)} » À toi de répondre.`,
+      url: `/collection?photos=1&place=${id}`,
+      tag: `place-${id}`,
+    });
+  return { prenom: ami.q?.prenom || "ton ami" };
 }
 
 /** Sa propre figurine : ses rushes (assis, sinon debout), son image, ses attitudes tournées, son ange et son démon. */

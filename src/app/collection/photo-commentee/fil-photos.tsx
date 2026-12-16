@@ -13,7 +13,7 @@
  */
 import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { ASSISE_DANS_LE_RUSH, ATTITUDES, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type PhotoVue, type Qui, type Rush, type Ton } from "@/lib/direct/photo-commentee";
+import { ASSISE_DANS_LE_RUSH, ATTITUDES, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton } from "@/lib/direct/photo-commentee";
 import Link from "next/link";
 import { adresseCommenter } from "@/lib/direct/commentaires";
 import { ADRESSE_CREER } from "../choix-creer";
@@ -26,7 +26,7 @@ const COTE_MAX = 1080;
 const RELIRE_MS = 60_000;
 
 type Figurine = Acteur & { attitudes?: { cle: string; rush: Rush }[]; angeDemon?: PhotoVue["angeDemon"] };
-type Fil = { photos: PhotoVue[]; moi: Figurine };
+type Fil = { photos: PhotoVue[]; moi: Figurine; proches: ProcheVu[] };
 
 /** L'interrupteur du prototype : `?photos=1` l'allume (et le garde), `?photos=0` l'éteint. */
 export function usePhotosCommentees(): boolean {
@@ -136,7 +136,7 @@ function BulleInvite({ c }: { c: Pick<CommentaireVue, "texte" | "prive" | "avec"
   );
 }
 
-function Carte({ p, onAsseoir, onRepondre, onToutLire }: { p: PhotoVue; onAsseoir: (p: PhotoVue) => void; onRepondre: (p: PhotoVue, c: CommentaireVue) => void; onToutLire: (p: PhotoVue) => void }) {
+function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder }: { p: PhotoVue; onAsseoir: (p: PhotoVue) => void; onRepondre: (p: PhotoVue, c: CommentaireVue) => void; onToutLire: (p: PhotoVue) => void; onGarder: (p: PhotoVue) => void }) {
   // (un seul invité visible à la fois, « Suivant » le remplace ; les réponses de l'auteur ne sont pas des invités)
   const invites = p.commentaires.filter((c) => !c.reponseA);
   const [i, setI] = useState(0);
@@ -144,7 +144,8 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire }: { p: PhotoVue; onAsseoi
   // (ping-pong : la dernière réponse de l'auteur à cet invité prend la place de sa phrase)
   const reponse = invite ? p.commentaires.filter((c) => c.reponseA === invite.id).at(-1) : undefined;
   return (
-    <article className="pcm-carte" data-photo={p.id}>
+    <article className={`pcm-carte${p.place?.pourMoi ? " pour-moi" : ""}`} data-photo={p.id}>
+      {p.place?.pourMoi && <p className="pcm-te-garde">{P.teGarde(p.prenom)}</p>}
       <div className={`pcm-photo${invite ? " avec-invite" : ""}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="pcm-img" src={p.photo} alt={`La photo de ${p.prenom}`} loading="lazy" />
@@ -162,6 +163,11 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire }: { p: PhotoVue; onAsseoi
             </p>
           }
         />
+        {!invite && p.place && (
+          <span className="pcm-place" aria-label={p.place.pourMoi ? "Ta place" : P.gardee(p.place.prenom)}>
+            <small>🪑 {p.place.pourMoi ? "Ta place" : P.gardee(p.place.prenom)}</small>
+          </span>
+        )}
         {invite && (
           <>
             <BulleInvite c={invite} />
@@ -186,8 +192,13 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire }: { p: PhotoVue; onAsseoi
           </button>
         )}
         {p.peutCommenter && (
-          <button type="button" className="pcm-asseoir" onClick={() => onAsseoir(p)}>
+          <button type="button" className={`pcm-asseoir${p.place?.pourMoi ? " fort" : ""}`} onClick={() => onAsseoir(p)}>
             {P.asseoir}
+          </button>
+        )}
+        {p.moi && (
+          <button type="button" className="pcm-asseoir" onClick={() => onGarder(p)}>
+            {P.garder}
           </button>
         )}
         {p.commentaires.length > 0 && (
@@ -595,6 +606,64 @@ function Publier({ ouverte, moi, quiDepart, onFermer, onPubliee }: { ouverte: bo
   );
 }
 
+/** (lot PC12, écran 17) Garder la place à côté de soi à l'ami qui aura la meilleure réplique : notification ou WhatsApp. */
+function Garder({ p, proches, onFermer, onGardee }: { p: PhotoVue | null; proches: ProcheVu[]; onFermer: () => void; onGardee: () => void }) {
+  const [cle, setCle] = useState("");
+  const [occupe, setOccupe] = useState(false);
+  const [fait, setFait] = useState("");
+  const [erreur, setErreur] = useState("");
+  const [vue, setVue] = useState<PhotoVue | null>(p);
+  if (p && p !== vue) {
+    setVue(p);
+    setCle(proches[0]?.cle ?? "");
+    setFait("");
+    setErreur("");
+  }
+  const ami = proches.find((x) => x.cle === cle);
+  const garder = async (prevenir: boolean) => {
+    if (!vue || !cle || occupe) return;
+    setOccupe(true);
+    setErreur("");
+    const r = await appeler<{ prenom?: string }>({ action: "garder-place", id: vue.id, cle, prevenir });
+    setOccupe(false);
+    if (r.error || !r.prenom) return setErreur(r.error || "La place n’a pas été gardée. Réessaie.");
+    setFait(P.placeEnvoyee(r.prenom));
+    onGardee();
+  };
+  const lien = vue && typeof window !== "undefined" ? `${window.location.origin}/collection?photos=1&place=${vue.id}` : "";
+  const whatsapp = vue ? `https://wa.me/?text=${encodeURIComponent(`${P.messageWhatsApp(ami?.prenom ?? "", vue.texte)} ${lien}`)}` : "";
+  return (
+    <Feuille ouverte={Boolean(p)} onFermer={() => !occupe && onFermer()} titre={P.garder} className="pcm-feuille">
+      <h3 className="tf-feuille-titre">{P.garderTitre}</h3>
+      {!proches.length ? (
+        <p className="pcm-aide">{P.pasDeProches}</p>
+      ) : (
+        <>
+          <div className="pcm-ronds" role="radiogroup" aria-label="Le proche">
+            {proches.map((a) => (
+              <button key={a.cle} type="button" role="radio" aria-checked={cle === a.cle} className={`pcm-rond${cle === a.cle ? " on" : ""}`} onClick={() => (setCle(a.cle), setFait(""))}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <span>{a.figurine ? <img src={a.figurine} alt="" /> : a.prenom.slice(0, 1)}</span>
+                <small>{a.prenom}</small>
+              </button>
+            ))}
+          </div>
+          <p className="pcm-aide">{fait || P.garderAide}</p>
+          <div className="pcm-modes">
+            <button type="button" className="on" onClick={() => void garder(true)} disabled={occupe || !cle}>
+              {occupe ? "…" : P.garderEnvoyer}
+            </button>
+            <a className="pcm-whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer" aria-disabled={!cle} onClick={() => void garder(false)}>
+              {P.garderWhatsApp}
+            </a>
+          </div>
+        </>
+      )}
+      {erreur && <p className="pcm-erreur" role="alert">{erreur}</p>}
+    </Feuille>
+  );
+}
+
 /** « ＋ Créer » (maquette, écran 11) : ce qu'on peut lancer d'ici. */
 function Creer({ ouverte, onFermer, onChoix }: { ouverte: boolean; onFermer: () => void; onChoix: (q: Qui) => void }) {
   return (
@@ -649,6 +718,31 @@ export function FilPhotos() {
   const [aCote, setACote] = useState<PhotoVue | null>(null);
   const [cible, setCible] = useState<{ p: PhotoVue; c: CommentaireVue } | null>(null);
   const [aLire, setALire] = useState<PhotoVue | null>(null);
+  const [aGarder, setAGarder] = useState<PhotoVue | null>(null);
+  // (🪑 lot PC12 : arrivé par la notification ou le lien WhatsApp d'une place gardée, `?place=<id>`)
+  const [placeAttendue, setPlaceAttendue] = useState("");
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("place") ?? "";
+    if (!/^[a-z0-9]{12}$/.test(id)) return;
+    const t = window.setTimeout(() => setPlaceAttendue(id), 0);
+    return () => window.clearTimeout(t);
+  }, []);
+  const [placeAbsente, setPlaceAbsente] = useState(false);
+  useEffect(() => {
+    if (!placeAttendue || !fil) return;
+    const x = fil.photos.find((ph) => ph.id === placeAttendue);
+    const t = window.setTimeout(() => {
+      setPlaceAttendue("");
+      const u = new URL(window.location.href);
+      u.searchParams.delete("place");
+      window.history.replaceState(window.history.state, "", u.toString());
+      if (x?.peutCommenter) {
+        document.querySelector(`[data-photo="${x.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+        setACote(x);
+      } else setPlaceAbsente(true);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [placeAttendue, fil]);
   const lu = useRef(0);
   const lire = useCallback(async () => {
     lu.current = Date.now();
@@ -656,7 +750,7 @@ export function FilPhotos() {
       const r = await fetch("/api/direct/photo-commentee", { cache: "no-store" });
       const j = (await r.json()) as Partial<Fil> & { ok?: boolean };
       if (!r.ok || !j.ok) throw new Error();
-      setFil({ photos: j.photos ?? [], moi: j.moi ?? { assis: null, debout: null, figurine: "" } });
+      setFil({ photos: j.photos ?? [], moi: j.moi ?? { assis: null, debout: null, figurine: "" }, proches: j.proches ?? [] });
       setPanne(false);
     } catch {
       setPanne(true);
@@ -710,8 +804,9 @@ export function FilPhotos() {
           </button>
         ))}
       </nav>
+      {placeAbsente && <p className="pcm-aide">{P.placePerdue}</p>}
       {juste && <p className="pcm-juste">{juste === "publie" ? P.publie : juste === "repondu" ? P.repondu : P.commente}</p>}
-      {montrees.length ? montrees.map((p) => <Carte key={p.id} p={p} onAsseoir={(x) => (setJuste(""), setACote(x))} onRepondre={(x, c) => (setJuste(""), setCible({ p: x, c }))} onToutLire={setALire} />) : <p className="pcm-aide pcm-vide">{P.rien}</p>}
+      {montrees.length ? montrees.map((p) => <Carte key={p.id} p={p} onAsseoir={(x) => (setJuste(""), setACote(x))} onRepondre={(x, c) => (setJuste(""), setCible({ p: x, c }))} onToutLire={setALire} onGarder={setAGarder} />) : <p className="pcm-aide pcm-vide">{P.rien}</p>}
       <Repondre
         cible={cible}
         moi={fil.moi}
@@ -723,6 +818,7 @@ export function FilPhotos() {
         }}
       />
       <ToutLire p={aLire} onFermer={() => setALire(null)} />
+      <Garder p={aGarder} proches={fil.proches} onFermer={() => setAGarder(null)} onGardee={() => void lire()} />
       <Asseoir
         p={aCote}
         moi={fil.moi}
@@ -810,6 +906,13 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-creer-choix small{font-size:11.5px;opacity:.7;line-height:1.3}
 .pcm-creer-e{font-size:24px}
 .pcm-creer-choix.bientot{opacity:.45;cursor:default}
+.pcm-carte.pour-moi .pcm-photo{box-shadow:0 0 0 2px #ff5fa8}
+.pcm-te-garde{margin:0;padding:8px 12px;border-radius:12px;background:rgba(255,95,168,.16);font-weight:700;font-size:14px}
+.pcm-place{position:absolute;right:4%;bottom:-6%;width:28%;aspect-ratio:3 / 4;border:3px dashed #ff5fa8;border-radius:40% 40% 14px 14px;background:rgba(18,12,9,.35);display:flex;align-items:flex-start;justify-content:center;z-index:2}
+.pcm-place small{margin-top:-26px;padding:3px 9px;border-radius:999px;background:#261b16;border:1px solid #ff5fa8;font-size:11.5px;font-weight:800;white-space:nowrap}
+.pcm-asseoir.fort{background:linear-gradient(135deg,#ff5fa8,#ff8a5c);border-color:transparent}
+.pcm-whatsapp{flex:1;display:flex;align-items:center;justify-content:center;padding:10px 8px;border-radius:12px;border:1px solid rgba(37,211,102,.6);background:rgba(37,211,102,.14);color:#fff;font-size:14px;font-weight:700;text-decoration:none}
+.pcm-whatsapp[aria-disabled="true"]{opacity:.45;pointer-events:none}
 .pcm-pied{display:flex;align-items:center;gap:8px;color:#fff;font-size:14px;padding:0 4px}
 .pcm-pied small{margin-left:auto;opacity:.6;font-size:12px}
 .pcm-ton-pastille{font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1)}
