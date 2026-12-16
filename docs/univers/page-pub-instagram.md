@@ -50,3 +50,11 @@ qui viennent s'asseoir à côté un par un (Kilian, Aurélia, le démon de Kilia
 GMLRHEjmWVJ8PsLpf31XYy). Titre proposé « Poste une photo. Ta figurine la commente. » (choix par carte). Dessous : selfie →
 figurine ; les 5 tons, écrire ou l'IA ; les potes qui s'assoient (public ou privé, ange et démon). La démo de Pablito ne
 montre pas encore la photo commentée : à refaire, ou à retirer de la page. À VALIDER.
+
+## Version 4 (16 décembre 2026, 16 h 20) : sa promesse
+
+marius choisit la promesse « Ta photo prend vie. Tes amis entrent dans la scène. », avec « Ici, les commentaires prennent
+vie » en signature secondaire, et veut une démonstration visuelle de 6 à 8 s plutôt qu'une image avec du texte : la photo
+apparaît avec la figurine de son propriétaire assise au bord, elle parle, une deuxième figurine arrive et s'assoit à côté,
+les deux se répondent. Fait en boucle de 8 s (CSS) sur le premier écran ; bouton « Entrer dans la scène » ; trois repères
+(poste une photo ou une vidéo · ta figurine prend la parole · tes amis répondent). À VALIDER.
