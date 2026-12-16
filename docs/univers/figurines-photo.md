@@ -1,0 +1,76 @@
+# 📷 L'onglet Figurines refait : la photo commentée
+
+Décidé par le propriétaire le 16 décembre 2026. Il l'emporte sur `scene-du-jour.tsx` pour ce qui est montré dans l'onglet
+Figurines (l'humeur du matin, « Ta scène », les chaînes, les décors « C'est ma scène » s'en vont).
+
+- Analyse : https://claude.ai/artifact/BnesRyBV1snXfarM6BcmpJ
+- Maquette VALIDÉE (16 écrans, deux rangées) : https://claude.ai/artifact/GMLRHEjmWVJ8PsLpf31XYy
+
+## 1. Pourquoi
+
+Personne ne se servait de la scène du jour. L'idée qui la remplace : **on poste une photo (ou un moment d'une vidéo), sa
+figurine s'assoit sur le bord bas et la commente.** Les autres viennent s'asseoir à côté, un à la fois.
+
+## 2. Les décisions (16 décembre 2026)
+
+1. **Tout le monde est assis** sur le bord bas de la photo, les jambes dans le vide, sur tous les écrans. Le rush assis est
+   `lieu-assis` (« parle sur le siège »), un des six rushes du lieu offerts avec les douze. Les attitudes (rit, choqué,
+   se cache…) viennent des rushes déjà tournés et des packs de la boutique.
+2. **Qui parle, 4 familles** : ma figurine ; l'ange et le démon (qui se parlent entre eux) ; les figurines à réactions ;
+   un ami mis en scène. **Pas de figurines en plus.**
+3. **5 tons** appliqués à la même figurine : 😏 piquant, 😂 complice, 🤔 curieux, 💪 convaincant, 🤗 soutien.
+4. **Écrire soi-même, ou l'IA qui lit la photo** (une phrase par ton, la personne choisit et peut retoucher).
+5. **Commenter = venir s'asseoir à côté** : choisir sa figurine, écrire ou IA, **🌍 Public ou 🔒 Privé**. Un commentaire
+   privé n'est vu que des personnes autorisées ; son statut se voit (pastille « 🔒 Privé · X et toi », bulle lavande).
+6. **Un seul invité visible à la fois** à côté de l'auteur, « Suivant » le remplace ; « ≡ Tout lire » montre tout.
+   Ping-pong : l'auteur répond.
+7. **Sans photo** : une pensée, une question ou deux choix. La phrase devient l'image sur un fond qui change (familles :
+   ✨ IA, dégradés, néon, sombre, textures, animé léger ; 🎲 variante ; 📸 Là où je suis, flouté). Attitudes selon le
+   contenu. Une place « Entre ici » qui invite un ami. « ✨ L'IA met en scène » (duel, décalé). Pas un générateur de
+   citations.
+8. **Ami mis en scène** en trois temps : la demande, puis en pointillés « X le fait parler », puis « ✓ pour de vrai » quand
+   l'ami répond lui-même. Réglage « Qui peut me mettre en scène ? ». Entre 15 et 17 ans : entre eux seulement, accord
+   toujours, jamais public.
+9. **Mes scènes** : retrouver et poursuivre ses scènes.
+10. **La rencontre du jour reste** (deux inconnus, une par jour, entre adultes, oui des deux côtés), assise sur la photo
+    ou le fond.
+11. **Face à face** pour la suite d'une conversation entre proches : chacun au bout de la photo, de profil, une jambe dans
+    le vide, l'autre repliée. Rush « parle de profil » ; l'autre sens est le même rush en miroir.
+12. **« ＋ Créer » est le premier rond** du haut du fil (« ＋ Ma photo » disparaît). Sa feuille : photo, commenter une
+    vidéo du jour, vidéo, pensée, question, deux choix, ange et démon, ami.
+13. **« Commenter une vidéo du jour »** au même format : on choisit l'extrait de 6 s, sa figurine s'assoit sous la vidéo.
+14. **Messages** (écrans 13-15) : deux figurines assises sur une photo de leur choix, côte à côte puis face à face au
+    deuxième échange ; outils allégés (Réagir, Un geste, Ma voix, Notre photo) ; les messages écrits restent en dessous ;
+    « ≡ Toute la conversation · 📌 Nos souvenirs » ; la pièce 3D derrière un interrupteur ; 🔥 « N jours sur 7 ».
+15. **Ma maison** (écran 16) : moi assis sur ma photo du moment, six tuiles, « Qui peut me mettre en scène ? ».
+
+## 3. Les lots (une PR à la fois, fusion seulement sur son accord)
+
+Le prototype (écrans 1 à 4) d'abord, derrière l'interrupteur `?photos=1` (gardé sur le téléphone, `?photos=0` l'enlève).
+L'ancien onglet reste pour les autres, puis il est retiré après son essai sur iPhone.
+
+| Lot | Contenu | État |
+|-----|---------|------|
+| PC1 | Publier une photo : « ＋ Créer », choisir ou prendre la photo, sa figurine assise au bord, IA (5 tons) ou « J'écris », le fil des proches (2 jours), les ronds | PR ouverte |
+| PC2 | S'asseoir et commenter (sa figurine, IA ou écrire, public ou privé) | à faire |
+| PC3 | Suivant, réponse de l'auteur (ping-pong), « ≡ Tout lire » — fin du prototype | à faire |
+| PC4 | Sans photo (pensée, question, deux choix, fonds, place « Entre ici ») | à faire |
+| PC5 | Commenter une vidéo du jour (extrait de 6 s) | à faire |
+| PC6 | Ange et démon, figurines à réactions (attitudes) | à faire |
+| PC7 | Ami mis en scène (3 temps, réglage, règles des 15-17 ans) | à faire |
+| PC8 | Mes scènes ; rencontre du jour assise | à faire |
+| PC9 | Face à face (demande des rushes de profil pour chacun : dépense à décider avec lui) | à faire |
+| PC10 | Messages (écrans 13-15) | à faire |
+| PC11 | Ma maison (écran 16) ; retrait de l'ancien onglet | à faire |
+
+## 4. Le lot PC1 dans le code
+
+- `src/lib/direct/photo-commentee.ts` : les tons, les limites (140 signes, 10 photos et 30 propositions par jour, 2 jours
+  de fil), `RUSH_ASSIS`, `ASSISE_DANS_LE_RUSH` (0,72 : le haut du cube dans le rush 9:16), les phrases.
+- `src/lib/direct/photo-commentee-serveur.ts` : `proposer` (photo en brouillon `<h>/photo-commentee/brouillon.jpg` ; le
+  modèle de Google écrit une phrase par ton), `publier` (`photos-commentees/<id>.json` + `.jpg`), `filDesPhotos` (soi et
+  ses proches réciproques), `moiAssis`.
+- `src/app/api/direct/photo-commentee/route.ts` : `GET` (le fil), `POST proposer`, `POST publier`.
+- `src/app/collection/photo-commentee/fil-photos.tsx` : le fil, les ronds, la feuille « Publier une photo ». Sans rush
+  assis tourné, la figurine debout est posée sur le bord.
+- `scripts/verifier-photo-commentee.mjs` (dans la CI).

@@ -1,0 +1,42 @@
+// 📷 LA PHOTO COMMENTÉE (lot PC1 ; `lib/direct/photo-commentee-serveur.ts`, `docs/univers/figurines-photo.md`).
+//
+// GET ?fil=1 → { photos, moi } : ses photos et celles de ses proches (deux derniers jours), et sa figurine (rush assis, image).
+// POST { action: "proposer", photo, ia } → { propositions } : garde la photo en brouillon ; si `ia`, une phrase par ton.
+// POST { action: "publier", texte, ton, ia } → { id } : publie la photo du brouillon avec la phrase de sa figurine.
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { habitantCourant } from "@/lib/direct/habitant";
+import { filDesPhotos, moiAssis, proposer, publier } from "@/lib/direct/photo-commentee-serveur";
+import { PHRASES_PHOTO_COMMENTEE as P } from "@/lib/direct/photo-commentee";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+const sansCache = { "cache-control": "private, no-store" };
+const sansFigurine = () => NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403, headers: sansCache });
+
+export async function GET() {
+  const supabase = createAdminClient();
+  const moi = await habitantCourant(supabase);
+  if (!moi) return sansFigurine();
+  const [photos, mienne] = await Promise.all([filDesPhotos(supabase, moi), moiAssis(supabase, moi)]);
+  return NextResponse.json({ ok: true, photos, moi: mienne }, { headers: sansCache });
+}
+
+export async function POST(req: Request) {
+  const p = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+  const supabase = createAdminClient();
+  const moi = await habitantCourant(supabase);
+  if (!moi) return sansFigurine();
+  if (p?.action === "proposer") {
+    const r = await proposer(supabase, moi, p.photo, p.ia === true);
+    if ("propositions" in r) return NextResponse.json({ ok: true, propositions: r.propositions }, { headers: sansCache });
+    const texte = r.erreur === "plus-aujourdhui" ? "Assez de propositions pour aujourd’hui. Écris ta phrase." : r.erreur === "photo" ? "Cette photo ne passe pas. Choisis-en une autre." : P.rate;
+    return NextResponse.json({ error: texte, erreur: r.erreur, detail: r.detail }, { status: r.erreur === "photo" ? 400 : r.erreur === "plus-aujourdhui" ? 429 : 502, headers: sansCache });
+  }
+  if (p?.action === "publier") {
+    const r = await publier(supabase, moi, p.texte, p.ton, p.ia);
+    if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
+    return NextResponse.json({ ok: true, id: r.id }, { headers: sansCache });
+  }
+  return NextResponse.json({ error: "Action inconnue." }, { status: 400, headers: sansCache });
+}

@@ -16,6 +16,7 @@ import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { QuestionsDuFil } from "@/app/ange-ou-demon/carte-fil";
 import { Chaines } from "./chaine";
 import { Rencontres } from "./rencontre";
+import { FilPhotos, usePhotosCommentees } from "./photo-commentee/fil-photos";
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   EFFETS_SCENE,
@@ -2314,7 +2315,14 @@ function VideosDesFigurines({ connus, onVoir, scenes = [], carte }: { connus: st
 /** Une seule fabrication de poses à la fois, pour toute la page. */
 let posesEnCours = false;
 
-export function OngletFigurines({ onVideos, creer = false }: { onVideos: (id?: string) => void; creer?: boolean }) {
+export function OngletFigurines(p: { onVideos: (id?: string) => void; creer?: boolean }) {
+  // (📷 lot PC1, `docs/univers/figurines-photo.md` : la photo commentée, derrière l'interrupteur `?photos=1` jusqu'à la fin
+  // du prototype ; l'ancien onglet reste tel quel pour les autres)
+  const photos = usePhotosCommentees();
+  return photos ? <FilPhotos /> : <OngletFigurinesScenes {...p} />;
+}
+
+function OngletFigurinesScenes({ onVideos, creer = false }: { onVideos: (id?: string) => void; creer?: boolean }) {
   const visible = useContext(OngletVisible);
   const [etat, setEtat] = useState<ScenesDuJour | null>(null);
   const [panne, setPanne] = useState(false);
