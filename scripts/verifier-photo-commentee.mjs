@@ -47,6 +47,12 @@ ok(C.idCommentaireValide("abc123def4") === "abc123def4" && C.idCommentaireValide
 ok(C.COMMENTAIRES_MAX > 0 && C.COMMENTAIRES_MAX <= 100, "une limite de commentaires par photo");
 ok(C.PHRASES_PHOTO_COMMENTEE.pastillePrive("Élodie") === "🔒 Privé · Élodie et toi", "la pastille du privé dit avec qui");
 ok(C.PHRASES_PHOTO_COMMENTEE.priveAide("Élodie").includes("Élodie"), "l'aide du privé nomme l'auteur");
+// (lot PC3) Suivant, répondre, tout lire
+ok(C.PHRASES_PHOTO_COMMENTEE.repondreA("Kilian") === "Répondre à Kilian", "répondre nomme l'invité");
+ok(Boolean(C.PHRASES_PHOTO_COMMENTEE.suivant && C.PHRASES_PHOTO_COMMENTEE.toutLire), "Suivant et Tout lire");
+const serveur = readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8");
+ok(/x\.pour === moi\.id/.test(serveur), "une réponse à un privé reste visible seulement des deux");
+ok(/prive: cible\.prive === true/.test(serveur), "la réponse à un privé est privée");
 const montres = [
   ...Object.values(C.PHRASES_PHOTO_COMMENTEE).map((v) => (typeof v === "function" ? v("Élodie") : v)),
   ...C.TONS.flatMap((t) => [C.NOMS_TONS[t].nom, C.NOMS_TONS[t].aide]),

@@ -72,6 +72,8 @@ export type CommentaireVue = {
   avec: string;
   assis: { video: string; debut?: number; fin?: number; vert?: true } | null;
   cree: string;
+  /** (lot PC3) la réponse de l'auteur de la photo à ce commentaire (ping-pong) */
+  reponseA?: string;
 };
 
 /** Commentaires au plus sous une photo. */
@@ -102,4 +104,12 @@ export const PHRASES_PHOTO_COMMENTEE = {
   commente: "✓ Ta figurine s'est assise",
   pastillePrive: (prenom: string) => `🔒 Privé · ${prenom} et toi`,
   plein: "Il n'y a plus de place sous cette photo.",
+  // (lot PC3)
+  suivant: "Suivant ›",
+  precedent: "‹",
+  toutLire: "≡ Tout lire",
+  repondre: "↩︎ Répondre",
+  repondreA: (prenom: string) => `Répondre à ${prenom}`,
+  repondu: "✓ Ta figurine a répondu",
+  personne: "Personne ne s'est encore assis à côté.",
 } as const;
