@@ -2,6 +2,7 @@
 // 🎬 La fabrique des rushes : choisir une figurine, lancer, voir les rushes arriver (`/api/admin/direct/rushes`).
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { EtatRushes } from "@/lib/direct/rushes-serveur";
+import { FabriqueAngeDemon } from "./ange-demon";
 
 type Gens = { h: string; prenom: string }[];
 
@@ -166,6 +167,7 @@ export function FabriqueRushes() {
           ))}
         </div>
       )}
+      {h && <FabriqueAngeDemon h={h} />}
     </section>
   );
 }
