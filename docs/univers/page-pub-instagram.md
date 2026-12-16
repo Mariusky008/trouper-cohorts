@@ -71,3 +71,4 @@ refaire entièrement (personne ne lira) ; l'ange et le démon sur un selfie avec
 Fait : premier écran = un post du fil (Élodie), boucle de 10 s où Aurélia se glisse entre Élodie et Kilian puis repart,
 boutons Réagir / Venir m'asseoir / Lire, deux messages écrits ; « Trois gestes, c'est tout. » en trois images ; le post de
 Kilian (son selfie, « Je vais la voir ou pas ? », ange et démon qui répondent, Team ange / Team démon). À VALIDER.
+- 16 h 37 : ange et démon animés (rushes « assis-bouche » de Kilian détourés, ailes qui bougent) ; échange en 4 bulles où le démon bouscule (« Doucement ?! T'attends quoi, qu'elle se marie ? », « Il respirera dans le métro. COURS ! »).
