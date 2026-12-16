@@ -35,7 +35,7 @@ const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 const STYLE =
   "A collectible caricature figurine with a big head and a small body (vinyl toy look, glossy 3D render). Keep the figurine EXACTLY as in the image: same face, hair, skin, clothes, proportions. Warm evening light. No voice, no dialogue, no music, no text, no letters. Camera static.";
 /** 🟩 Pour les rushes sur fond vert : le fond reste vert uni d'un bout à l'autre, rien n'y entre, la figurine reste dans le cadre. */
-const STYLE_VERT =
+export const STYLE_VERT =
   "A collectible caricature figurine with a big head and a small body (vinyl toy look, glossy 3D render). Keep the figurine EXACTLY as in the image: same face, hair, skin, clothes, proportions. The background stays a perfectly flat, uniform pure chroma-key green backdrop for the whole shot: no floor, no shadow, no objects, no camera move. The whole figurine stays inside the frame. No voice, no dialogue, no music, no text, no letters. Camera static.";
 
 export type BaseRush = "assise" | "debout";
@@ -130,7 +130,7 @@ const rushesDesPacksPayes = async (supabase: Supabase, h: string) => {
  */
 export type ImageDeBase = "salon" | BaseRush | "cube" | "haut" | "loin";
 const BASES: readonly ImageDeBase[] = ["salon", "assise", "debout", "cube", "haut", "loin"];
-const VERT_UNI =
+export const VERT_UNI =
   "The background is a perfectly flat, uniform, pure chroma-key green (#00FF00) studio backdrop, evenly lit, with no shadow on the background and no green reflections on the figurine.";
 const CONSIGNES_BASES: Record<ImageDeBase, string> = {
   salon:
@@ -252,7 +252,7 @@ const json = (b: Buffer | null): Record<string, unknown> => {
 const enJson = (o: unknown) => Buffer.from(JSON.stringify(o));
 
 /** 🖼️ Une image de base, par le moteur d'image de Google (la même clé que la vidéo), mise à 720 × 1280. */
-async function imageDeBase(ref: Buffer, consigne: string): Promise<Buffer | { erreur: string }> {
+export async function imageDeBase(ref: Buffer, consigne: string): Promise<Buffer | { erreur: string }> {
   const modele = s(process.env.RUSHES_IMAGE_MODEL) || "gemini-3.1-flash-image";
   const png = await sharp(ref).png().toBuffer();
   const r = await fetch(`${baseGoogle()}/v1beta/models/${modele}:generateContent`, {

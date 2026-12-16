@@ -94,6 +94,12 @@ Rien ne se dépense sans accord : chaque génération est annoncée (nombre, co�
   les 12 rushes de chaque côté, rangés `<h>/serie/ange-<rush>/` et `<h>/serie/demon-<rush>/`. Lancée seulement depuis la
   page de l'administrateur, une figurine à la fois, comme la fabrique d'aujourd'hui. **D'abord un essai** sur Kilian et
   Élodie (quelques rushes, chiffrés avant).
+  Fait (16 décembre 2026), jeu « essentiel » seulement (devis https://claude.ai/artifact/V6keUDmrpmtmdUPBzrnNAc) :
+  Admin › 🎬, sous la fabrique des rushes, « 😇😈 Son ange et son démon » (`lib/direct/ange-demon-fabrique-serveur.ts`) :
+  4 images (`base-vert-ange-debout.png`, `-ange-cube`, `-demon-debout`, `-demon-cube`, depuis `base-vert-debout.png`,
+  même âge que la figurine) puis 4 rushes assis sur le cube vert (`ange-assis-calme`, `ange-assis-bouche`,
+  `demon-assis-calme`, `demon-assis-bouche`), ≈ 0,57 $. Google seulement, 3 ratés arrêtent un rush. Les 12 gestes : plus
+  tard, sur un autre accord.
 - **AD2 · La bouche BD** : un composant de lettres qui jaillissent d'un point (la bouche, donnée par rush), se dispersent
   puis se rangent dans la bulle. Il reprend le style de `MotBD` (pack « Ça se dit »).
 - **AD3 · Mes deux côtés** dans Ma figurine (écran 1).
