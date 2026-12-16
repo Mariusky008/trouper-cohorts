@@ -118,3 +118,13 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
   place » au-dessus de la photo et un « M'asseoir » en avant. Personne d'autre ne la voit. Elle disparaît dès qu'il s'assoit.
 - Le lien et la notification ouvrent `/collection?photos=1&place=<id>` : le fil s'ouvre sur la photo, la feuille pour
   s'asseoir déjà ouverte. Pas encore pour quelqu'un sans compte ni hors des proches (il voit « Cette place n'est plus là… »).
+
+## 9. Le lot PC13 : ta vraie voix (écran 18)
+
+- Dans « Publier », « S'asseoir » et « Répondre », « 🎙 Ma voix » : on s'enregistre 1 à 5 s (MediaRecorder, arrêt tout seul
+  à 5 s), on peut réécouter, refaire ou l'enlever. Jamais de voix de synthèse, jamais de bouche générée : la figurine garde
+  son rush « parle ».
+- Le son part en action `voix` (250 Ko max, m4a/webm/ogg/mp3) et se range dans `<h>/photo-commentee/voix/<id>` ; le serveur
+  le sous-titre (Gemini, en français, compté dans les propositions du jour) et le sous-titre remplit la bulle, qu'on peut
+  corriger. Si le sous-titre rate, on écrit soi-même.
+- Dans le fil, la bulle porte un ▶ avec une petite onde : on touche pour entendre, le texte reste lisible sans le son.

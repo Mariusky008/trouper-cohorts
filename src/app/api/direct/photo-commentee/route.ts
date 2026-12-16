@@ -5,12 +5,14 @@
 // POST { action: "publier", texte, ton, ia, qui, attitude, texte2 } → { id } : publie la photo du brouillon avec la phrase de sa figurine.
 // POST { action: "proposer-commentaire", id } → { propositions } : (lot PC2) une phrase par ton pour venir s'asseoir à côté.
 // POST { action: "commenter", id, texte, ton, ia, prive } → { id } : (lot PC2) s'asseoir à côté, en public ou en privé.
+// POST { action: "voix", son, duree } → { id, duree, sousTitre } : (lot PC13) sa vraie voix (1 à 5 s), sous-titrée par le modèle.
+//   « publier », « commenter » et « repondre » la prennent avec { voix: id, duree }.
 // POST { action: "garder-place", id, cle, prevenir } → { prenom } : (lot PC12) garder la place à côté de soi à un proche (24 h).
 // POST { action: "repondre", id, a, texte, ton, ia } → { id } : (lot PC3) l'auteur répond à un commentaire (ping-pong).
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { commenter, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre } from "@/lib/direct/photo-commentee-serveur";
+import { commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre } from "@/lib/direct/photo-commentee-serveur";
 import { PHRASES_PHOTO_COMMENTEE as P } from "@/lib/direct/photo-commentee";
 
 export const dynamic = "force-dynamic";
@@ -45,9 +47,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: texte, erreur: r.erreur, detail: r.detail }, { status: r.erreur === "interdit" || r.erreur === "photo" ? 404 : r.erreur === "plus-aujourdhui" ? 429 : 502, headers: sansCache });
   }
   if (p?.action === "commenter") {
-    const r = await commenter(supabase, moi, p.id, p.texte, p.ton, p.ia, p.prive);
+    const r = await commenter(supabase, moi, p.id, p.texte, p.ton, p.ia, p.prive, p.voix, p.duree);
     if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, id: r.id }, { headers: sansCache });
+  }
+  if (p?.action === "voix") {
+    const r = await deposerVoix(supabase, moi, p.son, p.duree);
+    if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
+    return NextResponse.json({ ok: true, id: r.id, duree: r.duree, sousTitre: r.sousTitre ?? "" }, { headers: sansCache });
   }
   if (p?.action === "garder-place") {
     const r = await garderPlace(supabase, moi, p.id, p.cle, p.prevenir === true);
@@ -55,7 +62,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, prenom: r.prenom }, { headers: sansCache });
   }
   if (p?.action === "repondre") {
-    const r = await repondre(supabase, moi, p.id, p.a, p.texte, p.ton, p.ia);
+    const r = await repondre(supabase, moi, p.id, p.a, p.texte, p.ton, p.ia, p.voix, p.duree);
     if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, id: r.id }, { headers: sansCache });
   }

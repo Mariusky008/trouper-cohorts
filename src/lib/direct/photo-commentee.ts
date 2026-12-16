@@ -68,6 +68,15 @@ export type Acteur = {
   figurine: string;
 };
 
+/** (lot PC13) Ta vraie voix : 1 à 5 secondes, sous-titrée (jamais de voix de synthèse). */
+export const VOIX_MIN_S = 1;
+export const VOIX_MAX_S = 5;
+export const VOIX_MAX_OCTETS = 250_000;
+export const FORMATS_VOIX_PHOTO = { "audio/mp4": "m4a", "audio/aac": "m4a", "audio/x-m4a": "m4a", "audio/webm": "webm", "audio/ogg": "ogg", "audio/mpeg": "mp3" } as const;
+export const idVoixValide = (v: unknown): string | null => (typeof v === "string" && /^[a-z0-9]{10}\.(m4a|webm|ogg|mp3)$/.test(v) ? v : null);
+/** Une voix telle que le téléphone la reçoit : son adresse (signée) et sa durée. */
+export type VoixVue = { url: string; duree: number };
+
 export const idPhotoValide = (v: unknown): string | null => (typeof v === "string" && /^[a-z0-9]{12}$/.test(v) ? v : null);
 
 /** Une photo du fil, telle que le téléphone la reçoit. */
@@ -92,6 +101,8 @@ export type PhotoVue = {
   texte2: string;
   /** (lot PC1b) l'attitude choisie (son rush de réaction) */
   attitude: Rush | null;
+  /** (lot PC13) sa vraie voix, si elle a parlé */
+  voix: VoixVue | null;
   /** (lot PC1b) son ange et son démon assis (rushes « calme »), quand c'est eux qui parlent */
   angeDemon: { ange: Rush; demon: Rush } | null;
   cree: string;
@@ -126,6 +137,8 @@ export type CommentaireVue = {
   cree: string;
   /** (lot PC3) la réponse de l'auteur de la photo à ce commentaire (ping-pong) */
   reponseA?: string;
+  /** (lot PC13) sa vraie voix */
+  voix: VoixVue | null;
 };
 
 /** Commentaires au plus sous une photo. */
@@ -168,6 +181,17 @@ export const PHRASES_PHOTO_COMMENTEE = {
   ange: "😇 L'ange",
   demon: "😈 Le démon",
   iaAngeDemon: "✨ Ils lisent ma photo",
+  // (lot PC13)
+  maVoix: "🎙 Ma voix",
+  maVoixAide: "3 à 5 secondes. Seulement ta vraie voix : jamais de voix de synthèse.",
+  enregistre: "● Ça enregistre",
+  arreter: "■ Arrêter",
+  refaire: "↻ Refaire",
+  sansVoix: "✕ Sans ma voix",
+  sousTitres: "Les sous-titres s'écrivent tout seuls, tu peux les corriger.",
+  sousTitresRates: "Écris ce que tu as dit : la bulle sert de sous-titre.",
+  microRefuse: "Le micro n'a pas pu s'allumer : autorise-le dans les réglages de ton téléphone.",
+  tropCourt: "Garde le micro un peu plus longtemps.",
   // (lot PC3)
   suivant: "Suivant ›",
   precedent: "‹",
