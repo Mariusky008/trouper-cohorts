@@ -40,7 +40,7 @@ place sans rien changer d'autre.
 | Lot | Contenu | État |
 | --- | --- | --- |
 | QS1 | À la sortie du salon seulement, sans réaction ni camp : sur la carte quittée, le voile, la question en grand, les deux réponses sous la figurine ; toucher → camp + proposition de duel ; défiler → tout s'en va. `CampEnPartant` retiré | en cours |
-| QS2 | Assis sur le rebord de chaque vidéo du fil, ils se lèvent pour la question | codé, PAS ESSAYÉ (branche claude/project-thread-6qs37c) |
+| QS2 | Assis sur le rebord de chaque vidéo du fil, ils se lèvent pour la question | fait le 16 décembre 2026 (essai `question-sortie.mjs`) |
 | QS3 | Le choix qui jaillit (onde, gerbe, cri BD, l'autre se rassoit) | à faire |
 | QS4 | Les images de l'ange et du démon à la place de la figurine (après les lots AD) | à faire |
 
