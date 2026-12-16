@@ -6,9 +6,10 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { PHRASES_VOTE, type Camp, type Equipier, type QuestionDuFil } from "@/lib/direct/ange-demon-question";
+import { PHRASES_VERDICT, PHRASES_VOTE, type Camp, type Equipier, type QuestionDuFil } from "@/lib/direct/ange-demon-question";
 import { REACTIONS_RUSH, type CleReactionRush } from "@/lib/direct/scene-du-jour";
 import { ScenePhoto } from "./scene-photo";
+import { Verdict } from "./verdict";
 
 const EQUIPIERS_MONTRES = 6;
 
@@ -91,7 +92,7 @@ function CarteQuestion({ depart, mesRushes, onChange }: { depart: QuestionDuFil;
   return (
     <div ref={carte} className="add-carte" data-question-ange-demon={q.id}>
       <div className="add-auteur">
-        <b>{q.mienne ? "Toi" : q.prenom}</b> <span>· {PHRASES_VOTE.titreFil}</span>
+        <b>{q.mienne ? "Toi" : q.prenom}</b> <span>· {q.gagnant ? PHRASES_VERDICT.titre(q.gagnant) : PHRASES_VOTE.titreFil}</span>
       </div>
       <ScenePhoto toile={toile} image={image} qui={q.qui} question={q.question} repliques={q.repliques} debut={debut} actif={actif} style={{ borderRadius: 16 }} />
       <div className="add-score">
@@ -107,6 +108,8 @@ function CarteQuestion({ depart, mesRushes, onChange }: { depart: QuestionDuFil;
             😈 Team démon
           </button>
         </div>
+      ) : q.gagnant ? (
+        <Verdict q={q} petit />
       ) : (
         <p className="add-etat">{q.ferme ? PHRASES_VOTE.ferme : q.mienne ? PHRASES_VOTE.taQuestion : q.monVote === "ange" ? "✓ Tu es avec l'ange" : "✓ Tu es avec le démon"}</p>
       )}

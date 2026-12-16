@@ -5,8 +5,9 @@
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { PHRASES_VOTE, PRENOM_MAX, type Camp, type QuestionVue } from "@/lib/direct/ange-demon-question";
+import { PHRASES_VERDICT, PHRASES_VOTE, PRENOM_MAX, type Camp, type QuestionVue } from "@/lib/direct/ange-demon-question";
 import { ScenePhoto } from "../scene-photo";
+import { Verdict } from "../verdict";
 
 export function Voter({ depart }: { depart: QuestionVue | null }) {
   const toile = useRef<HTMLCanvasElement | null>(null);
@@ -58,7 +59,9 @@ export function Voter({ depart }: { depart: QuestionVue | null }) {
         <p style={{ textAlign: "center", marginTop: 60, color: "#d8c2cd" }}>{PHRASES_VOTE.introuvable}</p>
       ) : (
         <>
-          <h1 style={{ font: "800 21px system-ui", margin: "8px 0 10px", textAlign: "center" }}>{PHRASES_VOTE.titre(q.prenom)}</h1>
+          <h1 style={{ font: "800 21px system-ui", margin: "8px 0 10px", textAlign: "center" }} data-verdict={q.gagnant ?? undefined}>
+            {q.gagnant ? PHRASES_VERDICT.titre(q.gagnant) : PHRASES_VOTE.titre(q.prenom)}
+          </h1>
           <ScenePhoto toile={toile} image={image} qui={q.qui} question={q.question} repliques={q.repliques} debut={debut} />
           <div style={{ display: "flex", justifyContent: "center", marginTop: 6 }}>
             <button type="button" onClick={() => setDebut(performance.now())} style={{ background: "none", border: 0, color: "#d8c2cd", fontSize: 13.5, cursor: "pointer" }}>
@@ -67,9 +70,11 @@ export function Voter({ depart }: { depart: QuestionVue | null }) {
           </div>
           {aVote || q.ferme ? (
             <>
-              <p style={{ textAlign: "center", fontWeight: 800, fontSize: 17, margin: "8px 0" }}>
-                {q.ferme ? PHRASES_VOTE.ferme : `${PHRASES_VOTE.merci} ${q.monVote === "ange" ? "😇 Team ange" : "😈 Team démon"}`}
-              </p>
+              {q.gagnant ? (
+                <Verdict q={q} />
+              ) : (
+                <p style={{ textAlign: "center", fontWeight: 800, fontSize: 17, margin: "8px 0" }}>{`${PHRASES_VOTE.merci} ${q.monVote === "ange" ? "😇 Team ange" : "😈 Team démon"}`}</p>
+              )}
               <div style={{ display: "flex", height: 38, borderRadius: 99, overflow: "hidden", fontWeight: 800 }}>
                 <div style={{ width: `${Math.max(18, Math.min(82, partAnge))}%`, background: "linear-gradient(90deg,#f6d77d,#e8b84a)", color: "#3a2a00", display: "flex", alignItems: "center", paddingLeft: 12 }}>😇 {q.score.ange}</div>
                 <div style={{ flex: 1, background: "linear-gradient(90deg,#a3182a,#e0384c)", display: "flex", alignItems: "center", justifyContent: "flex-end", paddingRight: 12 }}>{q.score.demon} 😈</div>
@@ -110,3 +115,4 @@ export function Voter({ depart }: { depart: QuestionVue | null }) {
     </main>
   );
 }
+
