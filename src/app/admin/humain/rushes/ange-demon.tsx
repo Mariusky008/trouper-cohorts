@@ -63,7 +63,7 @@ export function FabriqueAngeDemon({ h }: { h: string }) {
         Jeu essentiel : 4 images de base (≈ 0,067 $ chacune) et 4 rushes assis de 3 s, calme et bouche ouverte (≈ 0,076 $ chacun). Environ 0,57 $ en tout, une fois. Même visage, même âge que sa figurine.
       </p>
       {etat.sansDebout ? (
-        <p style={{ margin: 0, color: "#b00" }}>Il faut d’abord sa figurine debout sur vert (la fabrique des rushes, plus haut).</p>
+        <p style={{ margin: 0, color: "#b00" }}>Il n’a pas encore sa figurine.</p>
       ) : (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <button
