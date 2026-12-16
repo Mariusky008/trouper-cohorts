@@ -54,7 +54,7 @@ import { CarteChainesSemaine, EcranChainesSemaine, LigneChaineCompte, PastilleCh
 import { CHAINES_SEMAINE, EVENEMENT_AIME, PHRASES_CHAINES_SEMAINE, reactionQuiCompte, type AimeDansLeFil } from "@/lib/direct/chaines-semaine";
 import { DiscussionVideoEcran, accordDonne, donnerAccord } from "./discussion-video";
 import { ReactionsDuMoment } from "./reactions-du-moment";
-import { PHRASES_PROCHES_ONT_AIME as PPA } from "@/lib/direct/fil-videos";
+import { PHRASES_PROCHES_ONT_AIME as PPA, type MonAngeDemon } from "@/lib/direct/fil-videos";
 import { GrandMoment } from "@/app/univers/salons/grand-moment";
 import {
   PHRASES_SALLE_VIVANTE as PSV,
@@ -74,7 +74,7 @@ import {
   type ReactionVue,
 } from "@/lib/direct/salle-vivante";
 import { GRAND_MOMENT, momentDeReaction, motDuMoment, type Moment } from "@/lib/direct/grands-moments";
-import { FigurineVivanteVue } from "@/app/univers/visage/figurine-vivante";
+import { FigurineVivanteVue, RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import type { FigurineVivante } from "@/lib/direct/expressions-figurine";
 import { vignetteYouTube } from "@/lib/direct/tele";
 import { PHRASES_DISCUSSION as PD, lienDiscussion } from "@/lib/direct/discussion-video";
@@ -977,6 +977,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
               d={details[c.id]}
               salle={salles[c.id]}
               moi={fil.moi.figurine}
+              angeDemon={fil.moi.angeDemon}
               chargerDetails={chargerDetails}
               majDetails={majDetails}
               ecouter={ecouter}
@@ -1074,6 +1075,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
               d={details[x.c.id]}
               salle={salles[x.c.id]}
               moi={fil.moi.figurine}
+              angeDemon={fil.moi.angeDemon}
               chargerDetails={chargerDetails}
               majDetails={majDetails}
               ecouter={ecouter}
@@ -1470,6 +1472,7 @@ function Carte({
   d,
   salle,
   moi,
+  angeDemon,
   chargerDetails,
   majDetails,
   ecouter,
@@ -1489,6 +1492,8 @@ function Carte({
   d: DetailsVideo | undefined;
   salle: SalleVue | undefined;
   moi: string | null;
+  /** 😇😈 (lot QS4) mon vrai ange et mon vrai démon (leurs rushes assis), s'ils sont faits : ils prennent la place de ma figurine */
+  angeDemon?: MonAngeDemon;
   chargerDetails: (id: string) => void;
   majDetails: (id: string, f: (d: DetailsVideo) => DetailsVideo) => void;
   ecouter: (id: string, f: Ecouteur | null) => void;
@@ -2997,13 +3002,25 @@ function Carte({
               </b>
               <small>{PHRASES_CAMPS.sortieAdversaire}</small>
             </div>
-            {moi && (
+            {angeDemon ? (
+              // 😇😈 (lot QS4) mon vrai ange et mon vrai démon, bouche grande ouverte (calmes s'ils n'ont pas encore la bouche)
               <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="fv-qs-fig g" src={moi} alt="" draggable={false} />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="fv-qs-fig d" src={moi} alt="" draggable={false} />
+                <span className="fv-qs-fig vrai g" data-qs-vrai="ange">
+                  <RushEnBoucle r={angeDemon.ange.bouche ?? angeDemon.ange.calme} fond="transparent" style={{ width: "100%", height: "100%" }} />
+                </span>
+                <span className="fv-qs-fig vrai d" data-qs-vrai="demon">
+                  <RushEnBoucle r={angeDemon.demon.bouche ?? angeDemon.demon.calme} fond="transparent" style={{ width: "100%", height: "100%" }} />
+                </span>
               </>
+            ) : (
+              moi && (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className="fv-qs-fig g" src={moi} alt="" draggable={false} />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className="fv-qs-fig d" src={moi} alt="" draggable={false} />
+                </>
+              )
             )}
           </div>
         )}
@@ -3065,13 +3082,20 @@ function Carte({
       </div>
       {rebord && moi && (
         <div className="fv-rebord" aria-hidden="true" data-rebord>
-          {(["g", "d"] as const).map((cote) => (
-            <span key={cote} className={`fv-rebord-fig ${cote}`} data-rebord-fig={cote === "g" ? "ange" : "demon"}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={moi} alt="" draggable={false} />
-              <i>{cote === "g" ? "😇" : "😈"}</i>
-            </span>
-          ))}
+          {(["g", "d"] as const).map((cote) =>
+            angeDemon ? (
+              // 😇😈 (lot QS4) mon vrai ange, mon vrai démon : assis, calmes, seules les ailes bougent
+              <span key={cote} className={`fv-rebord-fig vrai ${cote}`} data-rebord-fig={cote === "g" ? "ange" : "demon"} data-rebord-vrai>
+                <RushEnBoucle r={angeDemon[cote === "g" ? "ange" : "demon"].calme} fond="transparent" style={{ width: "100%", height: "100%" }} />
+              </span>
+            ) : (
+              <span key={cote} className={`fv-rebord-fig ${cote}`} data-rebord-fig={cote === "g" ? "ange" : "demon"}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={moi} alt="" draggable={false} />
+                <i>{cote === "g" ? "😇" : "😈"}</i>
+              </span>
+            ),
+          )}
         </div>
       )}
       {/* ⚖️ (lot QS1) ses deux camps, en gros boutons sous ma figurine : le camp 1 sous l'ange (à gauche), le 2 sous le démon */}
@@ -4979,6 +5003,10 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-rebord-fig i{position:absolute;top:-6px;font-style:normal;font-size:13px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 .fv-rebord-fig.g i{left:-4px}.fv-rebord-fig.d i{right:-4px}
 .fv-rebord + .fv-infos{padding-top:18px}
+/* 😇😈 (lot QS4) les vrais : le rush entier (9:16), l'assise (le haut du cube vert, à ~72 % de sa hauteur) posée sur le bord */
+.fv-rebord-fig.vrai{top:-72px;height:100px;width:56px}
+.fv-rebord-fig.vrai.g{left:2px}.fv-rebord-fig.vrai.d{right:2px}
+.fv-qs-fig.vrai{display:block;height:64%;width:auto;aspect-ratio:9/16;max-width:none;bottom:-14%}
 .fv-qs-reponses{display:flex;gap:12px;padding:12px 10px 4px}
 .fv-qs-reponses button{position:relative;flex:1;min-height:50px;border:0;border-radius:16px;font-family:var(--font-clikme),Poppins,system-ui,sans-serif;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.4),0 8px 18px rgba(0,0,0,.45);animation:fv-qs-bouton .45s cubic-bezier(.3,1.6,.5,1) both}
 .fv-qs-reponses button em{font-style:normal}
