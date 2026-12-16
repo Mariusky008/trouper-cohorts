@@ -81,6 +81,11 @@ la stabilisation qui passe avant), lisez d'abord `docs/univers/suite.md` : il l'
 jour, l'essai à l'aveugle des modèles, le duel d'entraînement, les vrais potes qui grandissent derrière), lisez d'abord
 `docs/univers/potes-ia.md` : décidé le 6 décembre 2026, il l'emporte sur `suite.md` pour ce sujet.
 
+**Si vous travaillez sur l'onglet Figurines refait** (la photo commentée : sa figurine assise sur le bord bas d'une photo
+qui la commente, les cinq tons, les autres qui viennent s'asseoir un à la fois, public ou privé, sans photo, face à face,
+Messages et Ma maison au même format), lisez d'abord `docs/univers/figurines-photo.md` : décidé le 16 décembre 2026, il
+l'emporte sur `scene-du-jour.md` pour ce qui est montré.
+
 **Si vous travaillez sur la scène du jour** (l'humeur du matin devenue une scène de sa figurine envoyée à ses amis, le 5e
 onglet « 🎭 Figurines », entrer dans la scène d'un ami d'un geste, le clip de 21 h, l'invitation WhatsApp sans compte),
 lisez d'abord `docs/univers/scene-du-jour.md` : décidé le 9 décembre 2026.

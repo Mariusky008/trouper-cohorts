@@ -1,0 +1,55 @@
+// 📷 LA PHOTO COMMENTÉE (l'onglet Figurines refait, lot PC1, 16 décembre 2026), SANS TÉLÉPHONE — `src/lib/direct/photo-commentee.ts`.
+//
+// Ce qui se vérifie ici : cinq tons (une même figurine, pas de figurines en plus), le rush assis est bien un des six rushes
+// du lieu (offerts à tous), les limites, les identifiants, et jamais « exemple » ni de voix de synthèse dans les mots montrés.
+//
+//   node scripts/verifier-photo-commentee.mjs
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const exige = createRequire(import.meta.url);
+const ts = exige("typescript");
+// (le fichier et ce qu'il importe de `src/lib/direct/`, transpilés à la volée — rien d'autre)
+const charges = new Map();
+function charger(fichier) {
+  if (charges.has(fichier)) return charges.get(fichier).exports;
+  const js = ts.transpileModule(readFileSync(fichier, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const boite = { exports: {} };
+  charges.set(fichier, boite);
+  new Function("exports", "module", "require", js)(boite.exports, boite, (x) => {
+    if (!x.startsWith("./")) throw new Error(`import inattendu : ${x}`);
+    return charger(path.join(path.dirname(fichier), `${x}.ts`));
+  });
+  return boite.exports;
+}
+
+const C = charger("src/lib/direct/photo-commentee.ts");
+const L = charger("src/lib/direct/rushes-du-lieu.ts");
+
+let echecs = 0;
+const ok = (c, m) => {
+  if (!c) echecs++;
+  console.log(c ? "  ok  " : "ÉCHEC ", m);
+};
+
+ok(C.TONS.join(",") === "piquant,complice,curieux,convaincant,soutien", "les cinq tons décidés le 16 décembre, dans l'ordre");
+ok(C.TONS.every((t) => C.NOMS_TONS[t]?.nom && C.NOMS_TONS[t]?.e && C.NOMS_TONS[t]?.aide), "chaque ton a son nom, son émoji et son aide");
+ok(C.tonValide("piquant") === "piquant" && C.tonValide("méchant") === null && C.tonValide(null) === null, "un ton inconnu est refusé");
+ok(L.CLES_RUSHES_DU_LIEU.includes(C.RUSH_ASSIS), "le rush assis est un des six rushes du lieu (offerts avec les douze)");
+ok(C.ASSISE_DANS_LE_RUSH > 0.5 && C.ASSISE_DANS_LE_RUSH < 0.9, "l'assise tombe dans le bas du rush");
+ok(C.PHRASE_MAX <= 160 && C.PHRASE_MAX >= 80, "une phrase tient dans une bulle BD");
+ok(C.PUBLICATIONS_PAR_JOUR > 0 && C.PROPOSITIONS_PAR_JOUR >= C.PUBLICATIONS_PAR_JOUR, "les limites du jour");
+ok(C.idPhotoValide("abc123def456") === "abc123def456", "un identifiant de photo valide passe");
+ok([null, "", "../etc/passwd", "ABC123DEF456", "abc123def45", 12].every((x) => C.idPhotoValide(x) === null), "un identifiant mal formé est refusé");
+const montres = [
+  ...Object.values(C.PHRASES_PHOTO_COMMENTEE),
+  ...C.TONS.flatMap((t) => [C.NOMS_TONS[t].nom, C.NOMS_TONS[t].aide]),
+  readFileSync("src/app/collection/photo-commentee/fil-photos.tsx", "utf8"),
+  readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8"),
+];
+ok(montres.every((m) => !/exemple/i.test(m)), "jamais le mot « exemple »");
+ok(!/speechSynthesis|SpeechSynthesis/.test(montres.join("\n")), "jamais de voix de synthèse");
+
+console.log(echecs ? `\n${echecs} échec(s).` : "\nLa photo commentée : tout est bon.");
+process.exit(echecs ? 1 : 0);

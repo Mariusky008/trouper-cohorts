@@ -1,0 +1,390 @@
+"use client";
+
+/**
+ * 📷 LE FIL DES PHOTOS COMMENTÉES (l'onglet Figurines refait, lot PC1 ; `docs/univers/figurines-photo.md`, maquette validée
+ * le 16 décembre 2026, écrans 1 et 2).
+ *
+ * En haut, « ＋ Créer » puis les ronds des figurines de ceux qui ont publié. Dessous, les photos : la figurine de l'auteur
+ * assise sur le bord bas de la photo (son rush « parle sur le siège », détouré), les jambes qui pendent devant, et sa
+ * phrase dans une bulle BD. « ＋ Créer » ouvre la feuille : choisir ou prendre une photo, puis « ✨ L'IA lit ma photo »
+ * (une phrase par ton) ou « ✏️ J'écris », puis « Publier ».
+ *
+ * Derrière l'interrupteur `?photos=1` (gardé sur le téléphone, `?photos=0` l'enlève) jusqu'à la fin du prototype (PC3).
+ */
+import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
+import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
+import { ASSISE_DANS_LE_RUSH, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, TONS, type PhotoVue, type Ton } from "@/lib/direct/photo-commentee";
+import { OngletVisible } from "../guide";
+import { Feuille } from "../ma-figurine";
+
+const CLE_INTERRUPTEUR = "clikme-photos-commentees";
+const OCTETS_MAX = 590_000;
+const COTE_MAX = 1080;
+const RELIRE_MS = 60_000;
+
+type Figurine = { assis: PhotoVue["assis"]; figurine: string };
+type Fil = { photos: PhotoVue[]; moi: Figurine };
+
+/** L'interrupteur du prototype : `?photos=1` l'allume (et le garde), `?photos=0` l'éteint. */
+export function usePhotosCommentees(): boolean {
+  const [oui, setOui] = useState(false);
+  useEffect(() => {
+    let v = false;
+    try {
+      const q = new URLSearchParams(window.location.search).get("photos");
+      if (q === "1") window.localStorage.setItem(CLE_INTERRUPTEUR, "1");
+      if (q === "0") window.localStorage.removeItem(CLE_INTERRUPTEUR);
+      v = window.localStorage.getItem(CLE_INTERRUPTEUR) === "1";
+    } catch {
+      /* rien */
+    }
+    const t = window.setTimeout(() => setOui(v), 0);
+    return () => window.clearTimeout(t);
+  }, []);
+  return oui;
+}
+
+/** La photo du téléphone, réduite (1 080 pixels au plus) et ré-encodée en JPEG (donc sans EXIF). */
+async function photoReduite(f: File): Promise<string | null> {
+  try {
+    const bmp = await createImageBitmap(f);
+    const k = Math.min(1, COTE_MAX / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(bmp.width * k));
+    c.height = Math.max(1, Math.round(bmp.height * k));
+    c.getContext("2d")?.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
+    let url = c.toDataURL("image/jpeg", 0.82);
+    if (url.length * 0.75 > OCTETS_MAX) url = c.toDataURL("image/jpeg", 0.6);
+    return url.length * 0.75 > OCTETS_MAX ? null : url;
+  } catch {
+    return null;
+  }
+}
+
+async function appeler<T>(corps: Record<string, unknown>): Promise<T & { error?: string }> {
+  try {
+    const r = await fetch("/api/direct/photo-commentee", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
+    const j = (await r.json().catch(() => ({}))) as T & { error?: string };
+    return r.ok ? j : ({ ...j, error: j.error || "Ça n’a pas marché : réessaie." } as T & { error?: string });
+  } catch {
+    return { error: "Pas de réseau : réessaie dans un instant." } as T & { error?: string };
+  }
+}
+
+const ilYa = (iso: string) => {
+  const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
+  if (m < 1) return "à l’instant";
+  if (m < 60) return `il y a ${m} min`;
+  const h = Math.round(m / 60);
+  return h < 24 ? `il y a ${h} h` : "hier";
+};
+
+/**
+ * La figurine assise sur le bord bas de la photo : le haut du cube du rush (à `ASSISE_DANS_LE_RUSH` de sa hauteur) tombe
+ * sur le bord, les jambes pendent devant. Sans rush assis tourné, sa figurine debout, posée sur le bord.
+ */
+export function FigurineAuBord({ f, largeur = "34%" }: { f: Figurine; largeur?: string }) {
+  if (f.assis) {
+    const style: CSSProperties = { width: largeur, bottom: `calc(-${largeur} * 16 / 9 * ${(1 - ASSISE_DANS_LE_RUSH).toFixed(2)})` };
+    return (
+      <span className="pcm-assis" style={style} aria-hidden>
+        <RushEnBoucle r={f.assis} fond="transparent" style={{ width: "100%", aspectRatio: "9 / 16", display: "block", filter: "drop-shadow(0 8px 10px rgba(0,0,0,.45))" }} />
+      </span>
+    );
+  }
+  if (!f.figurine) return null;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="pcm-debout" src={f.figurine} alt="" aria-hidden />;
+}
+
+function Carte({ p }: { p: PhotoVue }) {
+  return (
+    <article className="pcm-carte" data-photo={p.id}>
+      <div className="pcm-photo">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="pcm-img" src={p.photo} alt={`La photo de ${p.prenom}`} loading="lazy" />
+        <p className="pcm-bulle">{p.texte}</p>
+        <FigurineAuBord f={{ assis: p.assis, figurine: p.figurine }} />
+      </div>
+      <footer className="pcm-pied">
+        <b>{p.moi ? "Toi" : p.prenom}</b>
+        {p.ton && <span className="pcm-ton-pastille">{NOMS_TONS[p.ton].e} {NOMS_TONS[p.ton].nom}</span>}
+        <small>{ilYa(p.cree)}</small>
+      </footer>
+    </article>
+  );
+}
+
+/** « ＋ Créer » : la feuille pour publier une photo. */
+function Publier({ ouverte, moi, onFermer, onPubliee }: { ouverte: boolean; moi: Figurine; onFermer: () => void; onPubliee: () => void }) {
+  const [photo, setPhoto] = useState("");
+  const [mode, setMode] = useState<"ia" | "ecrire" | null>(null);
+  const [propositions, setPropositions] = useState<Record<Ton, string> | null>(null);
+  const [ton, setTon] = useState<Ton | null>(null);
+  const [texte, setTexte] = useState("");
+  const [ia, setIa] = useState(false);
+  const [occupe, setOccupe] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const choisirRef = useRef<HTMLInputElement>(null);
+  const prendreRef = useRef<HTMLInputElement>(null);
+
+  const remettre = () => {
+    setPhoto("");
+    setMode(null);
+    setPropositions(null);
+    setTon(null);
+    setTexte("");
+    setIa(false);
+    setErreur("");
+  };
+  const fermer = () => {
+    if (occupe) return;
+    remettre();
+    onFermer();
+  };
+
+  const recue = async (f: File | undefined) => {
+    if (!f) return;
+    setErreur("");
+    const url = await photoReduite(f);
+    if (!url) return setErreur("Cette photo ne passe pas. Choisis-en une autre.");
+    setPhoto(url);
+    setMode(null);
+    setPropositions(null);
+    setTon(null);
+    setTexte("");
+    setIa(false);
+  };
+
+  const lancer = async (m: "ia" | "ecrire") => {
+    if (!photo || occupe) return;
+    setMode(m);
+    setErreur("");
+    setOccupe(true);
+    const r = await appeler<{ propositions?: Record<Ton, string> }>({ action: "proposer", photo, ia: m === "ia" });
+    setOccupe(false);
+    if (r.error || !r.propositions) {
+      setErreur(r.error || P.rate);
+      if (m === "ia") setMode(null);
+      return;
+    }
+    if (m === "ia") {
+      setPropositions(r.propositions);
+      const premier = TONS[0];
+      setTon(premier);
+      setTexte(r.propositions[premier]);
+      setIa(true);
+    } else {
+      setIa(false);
+    }
+  };
+
+  const choisirTon = (t: Ton) => {
+    setTon(t);
+    if (propositions) {
+      setTexte(propositions[t]);
+      setIa(true);
+    }
+  };
+
+  const publier = async () => {
+    if (occupe) return;
+    if (!texte.trim()) return setErreur(P.ecrisDabord);
+    setOccupe(true);
+    setErreur("");
+    const r = await appeler<{ id?: string }>({ action: "publier", texte, ton, ia });
+    setOccupe(false);
+    if (r.error || !r.id) return setErreur(r.error || "La photo n’est pas partie. Réessaie.");
+    remettre();
+    onPubliee();
+  };
+
+  return (
+    <Feuille ouverte={ouverte} onFermer={fermer} titre="Publier une photo" className="pcm-feuille">
+      <h3 className="tf-feuille-titre">Publier une photo</h3>
+      <input ref={choisirRef} type="file" accept="image/*" hidden onChange={(e) => (void recue(e.target.files?.[0]), (e.target.value = ""))} />
+      <input ref={prendreRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => (void recue(e.target.files?.[0]), (e.target.value = ""))} />
+      {!photo ? (
+        <div className="pcm-choix">
+          <button type="button" className="pcm-gros" onClick={() => choisirRef.current?.click()}>{P.choisir}</button>
+          <button type="button" className="pcm-gros" onClick={() => prendreRef.current?.click()}>{P.prendre}</button>
+          <p className="pcm-aide">Ta figurine s’assoit sur le bord de ta photo et la commente. Tes proches la voient dans leur fil.</p>
+        </div>
+      ) : (
+        <>
+          <div className="pcm-photo pcm-apercu">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="pcm-img" src={photo} alt="Ta photo" />
+            {texte.trim() && <p className="pcm-bulle">{texte}</p>}
+            <FigurineAuBord f={moi} />
+          </div>
+          <button type="button" className="pcm-lien pcm-autre-photo" onClick={() => choisirRef.current?.click()} disabled={occupe}>
+            ↻ une autre photo
+          </button>
+          <div className="pcm-modes" role="group" aria-label="Qui écrit">
+            <button type="button" className={mode === "ia" ? "on" : ""} onClick={() => void lancer("ia")} disabled={occupe}>
+              {P.ia}
+            </button>
+            <button type="button" className={mode === "ecrire" ? "on" : ""} onClick={() => void lancer("ecrire")} disabled={occupe}>
+              {P.ecrire}
+            </button>
+          </div>
+          {occupe && mode === "ia" && <p className="pcm-aide">Ta figurine regarde ta photo…</p>}
+          {mode && !(occupe && mode === "ia") && (
+            <>
+              <div className="pcm-tons" role="radiogroup" aria-label="Le ton">
+                {TONS.map((t) => (
+                  <button key={t} type="button" role="radio" aria-checked={ton === t} className={ton === t ? "on" : ""} onClick={() => choisirTon(t)} title={NOMS_TONS[t].aide}>
+                    {NOMS_TONS[t].e} {NOMS_TONS[t].nom}
+                  </button>
+                ))}
+              </div>
+              <textarea
+                className="pcm-texte"
+                value={texte}
+                maxLength={PHRASE_MAX}
+                rows={2}
+                placeholder={mode === "ia" ? "" : "Ce que dit ta figurine…"}
+                onChange={(e) => {
+                  setTexte(e.target.value);
+                  if (propositions && ton && e.target.value !== propositions[ton]) setIa(false);
+                }}
+              />
+              <button type="button" className="pcm-publier" onClick={() => void publier()} disabled={occupe || !texte.trim()}>
+                {occupe ? "…" : P.publier}
+              </button>
+            </>
+          )}
+        </>
+      )}
+      {erreur && <p className="pcm-erreur" role="alert">{erreur}</p>}
+    </Feuille>
+  );
+}
+
+export function FilPhotos() {
+  const visible = useContext(OngletVisible);
+  const [fil, setFil] = useState<Fil | null>(null);
+  const [panne, setPanne] = useState(false);
+  const [creer, setCreer] = useState(false);
+  const [qui, setQui] = useState<string>("");
+  const [juste, setJuste] = useState(false);
+  const lu = useRef(0);
+  const lire = useCallback(async () => {
+    lu.current = Date.now();
+    try {
+      const r = await fetch("/api/direct/photo-commentee", { cache: "no-store" });
+      const j = (await r.json()) as Partial<Fil> & { ok?: boolean };
+      if (!r.ok || !j.ok) throw new Error();
+      setFil({ photos: j.photos ?? [], moi: j.moi ?? { assis: null, figurine: "" } });
+      setPanne(false);
+    } catch {
+      setPanne(true);
+    }
+  }, []);
+  useEffect(() => {
+    if (!visible || Date.now() - lu.current <= RELIRE_MS) return;
+    const t = window.setTimeout(() => void lire(), 0);
+    return () => window.clearTimeout(t);
+  }, [visible, lire]);
+
+  if (!fil)
+    return (
+      <div className="pcm">
+        {panne ? (
+          <p className="pcm-aide">
+            Les photos ne sont pas arrivées. <button type="button" className="pcm-lien" onClick={() => void lire()}>Réessayer</button>
+          </p>
+        ) : (
+          <div className="pcm-attente" aria-label="Chargement" />
+        )}
+      </div>
+    );
+
+  // (les ronds : une figurine par auteur, dans l'ordre du fil)
+  const auteurs: { cle: string; prenom: string; figurine: string }[] = [];
+  for (const p of fil.photos) {
+    const cle = p.moi ? "moi" : p.prenom;
+    if (!auteurs.some((a) => a.cle === cle)) auteurs.push({ cle, prenom: p.moi ? "Toi" : p.prenom, figurine: p.figurine });
+  }
+  const montrees = qui ? fil.photos.filter((p) => (p.moi ? "moi" : p.prenom) === qui) : fil.photos;
+
+  return (
+    <div className="pcm">
+      <nav className="pcm-ronds" aria-label="Les figurines">
+        <button type="button" className="pcm-rond pcm-creer" onClick={() => (setJuste(false), setCreer(true))}>
+          <span>＋</span>
+          <small>Créer</small>
+        </button>
+        {auteurs.length > 1 && (
+          <button type="button" className={`pcm-rond${qui ? "" : " on"}`} onClick={() => setQui("")}>
+            <span>✦</span>
+            <small>Toutes</small>
+          </button>
+        )}
+        {auteurs.map((a) => (
+          <button key={a.cle} type="button" className={`pcm-rond${qui === a.cle ? " on" : ""}`} onClick={() => setQui(qui === a.cle ? "" : a.cle)}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <span>{a.figurine ? <img src={a.figurine} alt="" /> : a.prenom.slice(0, 1)}</span>
+            <small>{a.prenom}</small>
+          </button>
+        ))}
+      </nav>
+      {juste && <p className="pcm-juste">{P.publie}</p>}
+      {montrees.length ? montrees.map((p) => <Carte key={p.id} p={p} />) : <p className="pcm-aide pcm-vide">{P.rien}</p>}
+      <Publier
+        ouverte={creer}
+        moi={fil.moi}
+        onFermer={() => setCreer(false)}
+        onPubliee={() => {
+          setCreer(false);
+          setJuste(true);
+          setQui("");
+          void lire();
+        }}
+      />
+    </div>
+  );
+}
+
+export const STYLES_PHOTO_COMMENTEE = `
+.pcm{display:flex;flex-direction:column;gap:18px;padding:8px 12px 96px;max-width:560px;margin:0 auto}
+.pcm-attente{height:320px;border-radius:18px;background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.12),rgba(255,255,255,.05));background-size:200% 100%;animation:pcm-luit 1.4s linear infinite}
+@keyframes pcm-luit{to{background-position:-200% 0}}
+.pcm-aide{color:rgba(255,255,255,.72);font-size:14px;line-height:1.4;margin:0}
+.pcm-vide{text-align:center;padding:24px 8px}
+.pcm-lien{background:none;border:0;color:#ff8fc7;font:inherit;text-decoration:underline;padding:0;cursor:pointer}
+.pcm-ronds{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 2px;scrollbar-width:none}
+.pcm-ronds::-webkit-scrollbar{display:none}
+.pcm-rond{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:#fff;cursor:pointer;padding:0;width:64px}
+.pcm-rond span{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.18);font-size:22px}
+.pcm-rond span img{width:100%;height:100%;object-fit:cover;object-position:top}
+.pcm-rond small{font-size:11.5px;opacity:.85;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcm-rond.on span{border-color:#ff5fa8;box-shadow:0 0 0 2px rgba(255,95,168,.35)}
+.pcm-creer span{background:linear-gradient(135deg,#ff5fa8,#ff8a5c);border-color:transparent;font-size:30px;font-weight:300}
+.pcm-juste{margin:0;padding:10px 14px;border-radius:12px;background:rgba(80,220,140,.14);color:#9ff0c2;font-weight:600;font-size:14px}
+.pcm-carte{display:flex;flex-direction:column;gap:8px}
+.pcm-photo{position:relative;border-radius:18px;margin-bottom:calc(34% * 16 / 9 * .28);background:#111}
+.pcm-img{display:block;width:100%;aspect-ratio:4 / 5;object-fit:cover;border-radius:18px}
+.pcm-assis{position:absolute;left:3%;pointer-events:none;z-index:2}
+.pcm-debout{position:absolute;left:4%;bottom:-6px;height:42%;pointer-events:none;z-index:2;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
+.pcm-bulle{position:absolute;left:34%;right:4%;bottom:16%;margin:0;padding:10px 13px;background:#fff;color:#151515;border-radius:16px;font-size:15px;line-height:1.3;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:3;overflow-wrap:anywhere}
+.pcm-bulle::after{content:"";position:absolute;left:-9px;bottom:14px;border:9px solid transparent;border-right-color:#fff;border-left:0}
+.pcm-pied{display:flex;align-items:center;gap:8px;color:#fff;font-size:14px;padding:0 4px}
+.pcm-pied small{margin-left:auto;opacity:.6;font-size:12px}
+.pcm-ton-pastille{font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1)}
+.pcm-choix{display:flex;flex-direction:column;gap:10px}
+.pcm-gros{padding:16px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.pcm-apercu{margin-bottom:calc(34% * 16 / 9 * .28 + 6px)}
+.pcm-autre-photo{display:block;margin:0 0 10px auto;font-size:13px}
+.pcm-modes{display:flex;gap:8px;margin-bottom:10px}
+.pcm-modes button,.pcm-tons button{flex:1;padding:10px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:14px;cursor:pointer}
+.pcm-modes button.on,.pcm-tons button.on{background:rgba(255,95,168,.22);border-color:#ff5fa8}
+.pcm-tons{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pcm-tons button{flex:1 1 30%;font-size:13px;padding:8px 6px}
+.pcm-texte{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:#fff;font:inherit;font-size:15px;padding:10px 12px;resize:none;margin-bottom:10px}
+.pcm-publier{width:100%;padding:14px;border-radius:14px;border:0;background:linear-gradient(135deg,#ff5fa8,#ff8a5c);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.pcm-publier:disabled,.pcm-modes button:disabled{opacity:.5;cursor:default}
+.pcm-erreur{color:#ff9a9a;font-size:14px;margin:10px 0 0}
+`;
