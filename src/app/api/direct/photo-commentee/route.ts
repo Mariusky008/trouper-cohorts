@@ -1,8 +1,8 @@
 // 📷 LA PHOTO COMMENTÉE (lot PC1 ; `lib/direct/photo-commentee-serveur.ts`, `docs/univers/figurines-photo.md`).
 //
 // GET ?fil=1 → { photos, moi } : ses photos et celles de ses proches (deux derniers jours), et sa figurine (rush assis, image).
-// POST { action: "proposer", photo, ia } → { propositions } : garde la photo en brouillon ; si `ia`, une phrase par ton.
-// POST { action: "publier", texte, ton, ia } → { id } : publie la photo du brouillon avec la phrase de sa figurine.
+// POST { action: "proposer", photo, ia, qui } → { propositions } (ou { repliques } avec l'ange et le démon) : garde la photo en brouillon ; si `ia`, une phrase par ton.
+// POST { action: "publier", texte, ton, ia, qui, attitude, texte2 } → { id } : publie la photo du brouillon avec la phrase de sa figurine.
 // POST { action: "proposer-commentaire", id } → { propositions } : (lot PC2) une phrase par ton pour venir s'asseoir à côté.
 // POST { action: "commenter", id, texte, ton, ia, prive } → { id } : (lot PC2) s'asseoir à côté, en public ou en privé.
 // POST { action: "repondre", id, a, texte, ton, ia } → { id } : (lot PC3) l'auteur répond à un commentaire (ping-pong).
@@ -31,8 +31,9 @@ export async function POST(req: Request) {
   const moi = await habitantCourant(supabase);
   if (!moi) return sansFigurine();
   if (p?.action === "proposer") {
-    const r = await proposer(supabase, moi, p.photo, p.ia === true);
+    const r = await proposer(supabase, moi, p.photo, p.ia === true, p.qui);
     if ("propositions" in r) return NextResponse.json({ ok: true, propositions: r.propositions }, { headers: sansCache });
+    if ("repliques" in r) return NextResponse.json({ ok: true, repliques: r.repliques }, { headers: sansCache });
     const texte = r.erreur === "plus-aujourdhui" ? "Assez de propositions pour aujourd’hui. Écris ta phrase." : r.erreur === "photo" ? "Cette photo ne passe pas. Choisis-en une autre." : P.rate;
     return NextResponse.json({ error: texte, erreur: r.erreur, detail: r.detail }, { status: r.erreur === "photo" ? 400 : r.erreur === "plus-aujourdhui" ? 429 : 502, headers: sansCache });
   }
@@ -53,7 +54,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, id: r.id }, { headers: sansCache });
   }
   if (p?.action === "publier") {
-    const r = await publier(supabase, moi, p.texte, p.ton, p.ia);
+    const r = await publier(supabase, moi, p);
     if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, id: r.id }, { headers: sansCache });
   }

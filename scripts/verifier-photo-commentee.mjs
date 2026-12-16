@@ -53,9 +53,16 @@ ok(Boolean(C.PHRASES_PHOTO_COMMENTEE.suivant && C.PHRASES_PHOTO_COMMENTEE.toutLi
 const serveur = readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8");
 ok(/x\.pour === moi\.id/.test(serveur), "une réponse à un privé reste visible seulement des deux");
 ok(/prive: cible\.prive === true/.test(serveur), "la réponse à un privé est privée");
+// (lot PC1b) qui parle, les attitudes, la feuille Créer
+ok(C.QUI.join(",") === "moi,ange-demon,reaction" && C.quiValide("x") === "moi", "qui parle : moi, ange et démon, une réaction (pas de figurines en plus)");
+ok(C.ATTITUDES.every((a) => a.cle && a.e && a.nom) && C.attitudeValide("rit") === "rit" && C.attitudeValide("danse") === null, "les attitudes sont des rushes connus");
+ok(C.CHOIX_CREER.length === 8, "la feuille Créer a ses huit choix (maquette, écran 11)");
+ok(C.PIEDS_DANS_LE_RUSH > C.ASSISE_DANS_LE_RUSH && C.PIEDS_DANS_LE_RUSH < 1, "debout : les pieds plus bas que l'assise");
 const montres = [
   ...Object.values(C.PHRASES_PHOTO_COMMENTEE).map((v) => (typeof v === "function" ? v("Élodie") : v)),
   ...C.TONS.flatMap((t) => [C.NOMS_TONS[t].nom, C.NOMS_TONS[t].aide]),
+  ...C.CHOIX_CREER.flatMap((c) => [c.nom, c.aide]),
+  ...C.ATTITUDES.map((a) => a.nom),
   readFileSync("src/app/collection/photo-commentee/fil-photos.tsx", "utf8"),
   readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8"),
 ];
