@@ -861,6 +861,50 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     const t = window.setTimeout(() => void chargerMaVivante(), 2500);
     return () => window.clearTimeout(t);
   }, [aSaFigurine]);
+  // 😇😈 (lot AD7) mon ange et mon démon se fabriquent tout seuls : tant qu'ils manquent, le téléphone fait avancer la
+  // fabrique pendant que je suis là (une demande toutes les 25 s, onglet visible, 40 au plus par ouverture) ; « sans » ou
+  // « attente » : plus rien jusqu'au lendemain. Faits : ils s'assoient tout de suite sur le rebord.
+  const [angeDemonNeuf, setAngeDemonNeuf] = useState<MonAngeDemon | null>(null);
+  const manqueAngeDemon = aSaFigurine && !visiteur && !fil?.moi.angeDemon && !angeDemonNeuf;
+  useEffect(() => {
+    if (!manqueAngeDemon || !visible) return;
+    const CLE = "clikme-ange-demon-pause";
+    const jour = new Date().toDateString();
+    try {
+      if (window.localStorage.getItem(CLE) === jour) return;
+    } catch {}
+    let fini = false;
+    let n = 0;
+    let enVol = false;
+    const demander = async () => {
+      if (fini || enVol || document.hidden) return;
+      n += 1;
+      if (n > 40) return void (fini = true);
+      enVol = true;
+      const j = (await fetch("/api/direct/mon-ange-demon", { method: "POST" })
+        .then((r) => r.json())
+        .catch(() => null)) as { etat?: string; angeDemon?: MonAngeDemon } | null;
+      enVol = false;
+      if (fini || !j) return;
+      if (j.etat === "fait") {
+        fini = true;
+        if (j.angeDemon) setAngeDemonNeuf(j.angeDemon);
+      } else if (j.etat === "sans" || j.etat === "attente") {
+        fini = true;
+        try {
+          window.localStorage.setItem(CLE, jour);
+        } catch {}
+      }
+    };
+    const premier = window.setTimeout(() => void demander(), 6000);
+    const i = window.setInterval(() => void demander(), 25_000);
+    return () => {
+      fini = true;
+      window.clearTimeout(premier);
+      window.clearInterval(i);
+    };
+  }, [manqueAngeDemon, visible]);
+  const monAngeDemon = fil?.moi.angeDemon ?? angeDemonNeuf ?? undefined;
   // (🌗 lot FV10 : le plein écran, seulement si sa carte est vraiment ouverte — jamais un écran tout noir)
   const pleinVrai = plein && salles[plein]?.moi ? plein : null;
   const filtresDuFil = () =>
@@ -977,7 +1021,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
               d={details[c.id]}
               salle={salles[c.id]}
               moi={fil.moi.figurine}
-              angeDemon={fil.moi.angeDemon}
+              angeDemon={monAngeDemon}
               chargerDetails={chargerDetails}
               majDetails={majDetails}
               ecouter={ecouter}
@@ -1075,7 +1119,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
               d={details[x.c.id]}
               salle={salles[x.c.id]}
               moi={fil.moi.figurine}
-              angeDemon={fil.moi.angeDemon}
+              angeDemon={monAngeDemon}
               chargerDetails={chargerDetails}
               majDetails={majDetails}
               ecouter={ecouter}

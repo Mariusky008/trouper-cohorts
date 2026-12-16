@@ -280,13 +280,20 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   const carteT = pT.locator(`article[data-video="${VID}"]`);
   ok(await attendre(async () => (await carteT.count()) === 1, 15000), "(Tom ouvre le fil)");
   // (⚔️ lot D3c : « Le duel du moment », une carte du fil — leurs figurines face à face, leurs camps ; un toucher, le duel)
+  // (après 20 h, l'essai pose le duel au lendemain, plus haut ; « Le duel du moment » ne montre que les duels du jour,
+  // éteints après 20 h : le soir, la carte n'est pas là, et c'est juste)
   const dmT = pT.locator(`[data-duel-du-moment="${duel?.id}"]`);
-  ok(await attendre(async () => (await dmT.count()) === 1, 15000), "⚔️ dans le fil : la carte « Le duel du moment »");
-  ok(/Le duel du moment/i.test(await texte(dmT)) && /Sam/.test(await texte(dmT)) && /Léa/.test(await texte(dmT)) && (await dmT.locator("[data-dm-joueur]").count()) === 2, "… Sam et Léa face à face");
-  await dmT.scrollIntoViewIfNeeded();
-  await pT.screenshot({ path: `${D}/duel-6-duel-du-moment.png` });
-  await dmT.locator("[data-duel-du-moment-voir]").click();
-  ok(await attendre(async () => (await pT.locator("[data-scene-duel]").count()) === 1, 10000), "… « Regarder le duel » : la vidéo, et le duel ouvert");
+  if (SOIR) {
+    await new Promise((r) => setTimeout(r, 4000));
+    ok((await dmT.count()) === 0, "⚔️ après 20 h : pas de « Le duel du moment » (les duels du jour sont finis)");
+  } else {
+    ok(await attendre(async () => (await dmT.count()) === 1, 15000), "⚔️ dans le fil : la carte « Le duel du moment »");
+    ok(/Le duel du moment/i.test(await texte(dmT)) && /Sam/.test(await texte(dmT)) && /Léa/.test(await texte(dmT)) && (await dmT.locator("[data-dm-joueur]").count()) === 2, "… Sam et Léa face à face");
+    await dmT.scrollIntoViewIfNeeded();
+    await pT.screenshot({ path: `${D}/duel-6-duel-du-moment.png` });
+    await dmT.locator("[data-duel-du-moment-voir]").click();
+    ok(await attendre(async () => (await pT.locator("[data-scene-duel]").count()) === 1, 10000), "… « Regarder le duel » : la vidéo, et le duel ouvert");
+  }
   await pT.goto(`${BASE}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
   await fermerPablito(pT, "#o-decouvrir");
   ok(await attendre(async () => (await carteT.count()) === 1, 15000), "(Tom rouvre le fil)");
