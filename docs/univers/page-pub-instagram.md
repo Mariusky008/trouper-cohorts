@@ -24,6 +24,18 @@ cliqueront sur la pub ». La conversion = créer sa figurine (le selfie).
 3. Le bouton ouvre directement le selfie (on saute la bienvenue de 40 s) ; adresse courte proposée `clikme.fr/go` ;
    sans son (le navigateur d'Instagram le coupe) ; premier écran sous 1 Mo.
 
+## Version 2 (16 décembre 2026), après les retours de marius du 12/12
+
+Ses retours : « elle réagit aux vidéos du jour » montrait une terrasse, pas une vidéo ; « ta bande entre dans ta journée »
+incompréhensible ; il faut montrer et expliquer la page Découvrir et la page Figurines ; mettre la vidéo de présentation
+(qu'il trouve meilleure que la page) pour qui préfère regarder ; il doute de « Ta vie sociale devient une série ».
+
+Faites : titre proposé « Réagis aux vidéos du jour avec ta figurine. » (choix du titre demandé par carte), bouton
+secondaire « Voir la présentation » (la démo de Pablito, `/collection?demo=bienvenue`), deux téléphones : le canapé de
+Découvrir (vraie vidéo du fil, 5 places, la réaction qui jaillit, « pense le contraire · Défier ») et le fil Figurines
+(scènes des proches en haut, la scène d'Aurelia où Fabiano entre), trois phrases sous chacun, la carte « Tu préfères
+regarder ? ». À VALIDER.
+
 ## Reste à faire
 
 - Attendre le retour de marius sur la maquette (rien n'est validé).
