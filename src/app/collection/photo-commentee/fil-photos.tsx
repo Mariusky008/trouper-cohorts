@@ -13,7 +13,7 @@
  */
 import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { ASSISE_DANS_LE_RUSH, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, TONS, type PhotoVue, type Ton } from "@/lib/direct/photo-commentee";
+import { ASSISE_DANS_LE_RUSH, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, TONS, type CommentaireVue, type PhotoVue, type Ton } from "@/lib/direct/photo-commentee";
 import { OngletVisible } from "../guide";
 import { Feuille } from "../ma-figurine";
 
@@ -84,9 +84,11 @@ const ilYa = (iso: string) => {
  * La figurine assise sur le bord bas de la photo : le haut du cube du rush (à `ASSISE_DANS_LE_RUSH` de sa hauteur) tombe
  * sur le bord, les jambes pendent devant. Sans rush assis tourné, sa figurine debout, posée sur le bord.
  */
-export function FigurineAuBord({ f, largeur = "34%" }: { f: Figurine; largeur?: string }) {
+export function FigurineAuBord({ f, largeur = "34%", cote = "gauche" }: { f: Figurine; largeur?: string; cote?: "gauche" | "droite" }) {
+  const ou: CSSProperties = cote === "droite" ? { right: "3%" } : { left: "3%" };
   if (f.assis) {
-    const style: CSSProperties = { width: largeur, bottom: `calc(-${largeur} * 16 / 9 * ${(1 - ASSISE_DANS_LE_RUSH).toFixed(2)})` };
+    // (le décalage vers le bas est en part de SA hauteur : `translateY` compte en part de l'élément lui-même)
+    const style: CSSProperties = { ...ou, width: largeur, bottom: 0, transform: `translateY(${Math.round((1 - ASSISE_DANS_LE_RUSH) * 100)}%)` };
     return (
       <span className="pcm-assis" style={style} aria-hidden>
         <RushEnBoucle r={f.assis} fond="transparent" style={{ width: "100%", aspectRatio: "9 / 16", display: "block", filter: "drop-shadow(0 8px 10px rgba(0,0,0,.45))" }} />
@@ -95,24 +97,180 @@ export function FigurineAuBord({ f, largeur = "34%" }: { f: Figurine; largeur?: 
   }
   if (!f.figurine) return null;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className="pcm-debout" src={f.figurine} alt="" aria-hidden />;
+  return <img className="pcm-debout" style={cote === "droite" ? { left: "auto", right: "4%" } : undefined} src={f.figurine} alt="" aria-hidden />;
 }
 
-function Carte({ p }: { p: PhotoVue }) {
+/** La bulle d'un invité assis à droite (lavande et pastille quand elle est privée). */
+function BulleInvite({ c }: { c: Pick<CommentaireVue, "texte" | "prive" | "avec"> }) {
+  return (
+    <p className={`pcm-bulle pcm-bulle-invite${c.prive ? " prive" : ""}`}>
+      {c.prive && <span className="pcm-pastille-prive">{P.pastillePrive(c.avec)}</span>}
+      {c.texte}
+    </p>
+  );
+}
+
+function Carte({ p, onAsseoir }: { p: PhotoVue; onAsseoir: (p: PhotoVue) => void }) {
+  // (un seul invité visible à la fois : pour l'instant le dernier venu ; « Suivant » et « Tout lire » arrivent au lot PC3)
+  const invite = p.commentaires.at(-1);
   return (
     <article className="pcm-carte" data-photo={p.id}>
-      <div className="pcm-photo">
+      <div className={`pcm-photo${invite ? " avec-invite" : ""}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="pcm-img" src={p.photo} alt={`La photo de ${p.prenom}`} loading="lazy" />
-        <p className="pcm-bulle">{p.texte}</p>
+        <p className="pcm-bulle pcm-bulle-auteur">{p.texte}</p>
         <FigurineAuBord f={{ assis: p.assis, figurine: p.figurine }} />
+        {invite && (
+          <>
+            <BulleInvite c={invite} />
+            <FigurineAuBord f={{ assis: invite.assis, figurine: invite.figurine }} cote="droite" largeur="30%" />
+          </>
+        )}
       </div>
       <footer className="pcm-pied">
         <b>{p.moi ? "Toi" : p.prenom}</b>
-        {p.ton && <span className="pcm-ton-pastille">{NOMS_TONS[p.ton].e} {NOMS_TONS[p.ton].nom}</span>}
+        {invite && <span className="pcm-ton-pastille">+ {invite.moi ? "toi" : invite.prenom}{p.commentaires.length > 1 ? ` et ${p.commentaires.length - 1} autre${p.commentaires.length > 2 ? "s" : ""}` : ""}</span>}
         <small>{ilYa(p.cree)}</small>
       </footer>
+      {p.peutCommenter && (
+        <button type="button" className="pcm-asseoir" onClick={() => onAsseoir(p)}>
+          {P.asseoir}
+        </button>
+      )}
     </article>
+  );
+}
+
+/** Les cinq tons, puis la phrase (proposée par l'IA ou écrite). */
+function ChoixPhrase({ mode, propositions, ton, texte, setTon, setTexte, setIa }: { mode: "ia" | "ecrire"; propositions: Record<Ton, string> | null; ton: Ton | null; texte: string; setTon: (t: Ton) => void; setTexte: (t: string) => void; setIa: (v: boolean) => void }) {
+  return (
+    <>
+      <div className="pcm-tons" role="radiogroup" aria-label="Le ton">
+        {TONS.map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="radio"
+            aria-checked={ton === t}
+            className={ton === t ? "on" : ""}
+            onClick={() => {
+              setTon(t);
+              if (!propositions) return;
+              setTexte(propositions[t]);
+              setIa(true);
+            }}
+            title={NOMS_TONS[t].aide}
+          >
+            {NOMS_TONS[t].e} {NOMS_TONS[t].nom}
+          </button>
+        ))}
+      </div>
+      <textarea
+        className="pcm-texte"
+        value={texte}
+        maxLength={PHRASE_MAX}
+        rows={2}
+        placeholder={mode === "ia" ? "" : "Ce que dit ta figurine…"}
+        onChange={(e) => {
+          setTexte(e.target.value);
+          if (propositions && ton && e.target.value !== propositions[ton]) setIa(false);
+        }}
+      />
+    </>
+  );
+}
+
+/** (lot PC2) Venir s'asseoir à côté de la photo d'un proche : sa figurine, IA ou écrire, public ou privé. */
+function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figurine; onFermer: () => void; onAssis: () => void }) {
+  const [mode, setMode] = useState<"ia" | "ecrire" | null>(null);
+  const [propositions, setPropositions] = useState<Record<Ton, string> | null>(null);
+  const [ton, setTon] = useState<Ton | null>(null);
+  const [texte, setTexte] = useState("");
+  const [ia, setIa] = useState(false);
+  const [prive, setPrive] = useState(false);
+  const [occupe, setOccupe] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const [vue, setVue] = useState<PhotoVue | null>(p);
+  // (la photo reste affichée pendant que la feuille se referme)
+  if (p && p !== vue) {
+    setVue(p);
+    setMode(null);
+    setPropositions(null);
+    setTon(null);
+    setTexte("");
+    setIa(false);
+    setPrive(false);
+    setErreur("");
+  }
+  const fermer = () => !occupe && onFermer();
+  const lancer = async (m: "ia" | "ecrire") => {
+    if (!vue || occupe) return;
+    setMode(m);
+    setErreur("");
+    if (m === "ecrire") return setIa(false);
+    setOccupe(true);
+    const r = await appeler<{ propositions?: Record<Ton, string> }>({ action: "proposer-commentaire", id: vue.id });
+    setOccupe(false);
+    if (r.error || !r.propositions) return (setErreur(r.error || P.rate), setMode(null));
+    setPropositions(r.propositions);
+    setTon(TONS[0]);
+    setTexte(r.propositions[TONS[0]]);
+    setIa(true);
+  };
+  const envoyer = async () => {
+    if (!vue || occupe) return;
+    if (!texte.trim()) return setErreur(P.ecrisDabord);
+    setOccupe(true);
+    setErreur("");
+    const r = await appeler<{ id?: string }>({ action: "commenter", id: vue.id, texte, ton, ia, prive });
+    setOccupe(false);
+    if (r.error || !r.id) return setErreur(r.error || "Ta figurine ne s’est pas assise. Réessaie.");
+    onAssis();
+  };
+  return (
+    <Feuille ouverte={Boolean(p)} onFermer={fermer} titre={`M’asseoir à côté de ${vue?.prenom ?? ""}`} className="pcm-feuille">
+      <h3 className="tf-feuille-titre">À côté de {vue?.prenom}</h3>
+      {vue && (
+        <>
+          <div className="pcm-photo pcm-apercu avec-invite">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="pcm-img" src={vue.photo} alt={`La photo de ${vue.prenom}`} />
+            <p className="pcm-bulle pcm-bulle-auteur">{vue.texte}</p>
+            <FigurineAuBord f={{ assis: vue.assis, figurine: vue.figurine }} />
+            {texte.trim() && <BulleInvite c={{ texte, prive, avec: vue.prenom }} />}
+            <FigurineAuBord f={moi} cote="droite" largeur="30%" />
+          </div>
+          <div className="pcm-modes" role="group" aria-label="Qui écrit">
+            <button type="button" className={mode === "ia" ? "on" : ""} onClick={() => void lancer("ia")} disabled={occupe}>
+              ✨ L’IA me propose
+            </button>
+            <button type="button" className={mode === "ecrire" ? "on" : ""} onClick={() => void lancer("ecrire")} disabled={occupe}>
+              {P.ecrire}
+            </button>
+          </div>
+          {occupe && mode === "ia" && <p className="pcm-aide">Ta figurine regarde la photo…</p>}
+          {mode && !(occupe && mode === "ia") && (
+            <>
+              <ChoixPhrase mode={mode} propositions={propositions} ton={ton} texte={texte} setTon={setTon} setTexte={setTexte} setIa={setIa} />
+              <div className="pcm-modes pcm-qui-voit" role="radiogroup" aria-label="Qui le voit">
+                <button type="button" role="radio" aria-checked={!prive} className={prive ? "" : "on"} onClick={() => setPrive(false)}>
+                  {P.public}
+                  <small>{P.publicAide}</small>
+                </button>
+                <button type="button" role="radio" aria-checked={prive} className={prive ? "on prive" : ""} onClick={() => setPrive(true)}>
+                  {P.prive}
+                  <small>{P.priveAide(vue.prenom)}</small>
+                </button>
+              </div>
+              <button type="button" className="pcm-publier" onClick={() => void envoyer()} disabled={occupe || !texte.trim()}>
+                {occupe ? "…" : P.commenter}
+              </button>
+            </>
+          )}
+        </>
+      )}
+      {erreur && <p className="pcm-erreur" role="alert">{erreur}</p>}
+    </Feuille>
   );
 }
 
@@ -180,14 +338,6 @@ function Publier({ ouverte, moi, onFermer, onPubliee }: { ouverte: boolean; moi:
     }
   };
 
-  const choisirTon = (t: Ton) => {
-    setTon(t);
-    if (propositions) {
-      setTexte(propositions[t]);
-      setIa(true);
-    }
-  };
-
   const publier = async () => {
     if (occupe) return;
     if (!texte.trim()) return setErreur(P.ecrisDabord);
@@ -233,24 +383,7 @@ function Publier({ ouverte, moi, onFermer, onPubliee }: { ouverte: boolean; moi:
           {occupe && mode === "ia" && <p className="pcm-aide">Ta figurine regarde ta photo…</p>}
           {mode && !(occupe && mode === "ia") && (
             <>
-              <div className="pcm-tons" role="radiogroup" aria-label="Le ton">
-                {TONS.map((t) => (
-                  <button key={t} type="button" role="radio" aria-checked={ton === t} className={ton === t ? "on" : ""} onClick={() => choisirTon(t)} title={NOMS_TONS[t].aide}>
-                    {NOMS_TONS[t].e} {NOMS_TONS[t].nom}
-                  </button>
-                ))}
-              </div>
-              <textarea
-                className="pcm-texte"
-                value={texte}
-                maxLength={PHRASE_MAX}
-                rows={2}
-                placeholder={mode === "ia" ? "" : "Ce que dit ta figurine…"}
-                onChange={(e) => {
-                  setTexte(e.target.value);
-                  if (propositions && ton && e.target.value !== propositions[ton]) setIa(false);
-                }}
-              />
+              <ChoixPhrase mode={mode} propositions={propositions} ton={ton} texte={texte} setTon={setTon} setTexte={setTexte} setIa={setIa} />
               <button type="button" className="pcm-publier" onClick={() => void publier()} disabled={occupe || !texte.trim()}>
                 {occupe ? "…" : P.publier}
               </button>
@@ -269,7 +402,8 @@ export function FilPhotos() {
   const [panne, setPanne] = useState(false);
   const [creer, setCreer] = useState(false);
   const [qui, setQui] = useState<string>("");
-  const [juste, setJuste] = useState(false);
+  const [juste, setJuste] = useState<"" | "publie" | "commente">("");
+  const [aCote, setACote] = useState<PhotoVue | null>(null);
   const lu = useRef(0);
   const lire = useCallback(async () => {
     lu.current = Date.now();
@@ -313,7 +447,7 @@ export function FilPhotos() {
   return (
     <div className="pcm">
       <nav className="pcm-ronds" aria-label="Les figurines">
-        <button type="button" className="pcm-rond pcm-creer" onClick={() => (setJuste(false), setCreer(true))}>
+        <button type="button" className="pcm-rond pcm-creer" onClick={() => (setJuste(""), setCreer(true))}>
           <span>＋</span>
           <small>Créer</small>
         </button>
@@ -331,15 +465,25 @@ export function FilPhotos() {
           </button>
         ))}
       </nav>
-      {juste && <p className="pcm-juste">{P.publie}</p>}
-      {montrees.length ? montrees.map((p) => <Carte key={p.id} p={p} />) : <p className="pcm-aide pcm-vide">{P.rien}</p>}
+      {juste && <p className="pcm-juste">{juste === "publie" ? P.publie : P.commente}</p>}
+      {montrees.length ? montrees.map((p) => <Carte key={p.id} p={p} onAsseoir={(x) => (setJuste(""), setACote(x))} />) : <p className="pcm-aide pcm-vide">{P.rien}</p>}
+      <Asseoir
+        p={aCote}
+        moi={fil.moi}
+        onFermer={() => setACote(null)}
+        onAssis={() => {
+          setACote(null);
+          setJuste("commente");
+          void lire();
+        }}
+      />
       <Publier
         ouverte={creer}
         moi={fil.moi}
         onFermer={() => setCreer(false)}
         onPubliee={() => {
           setCreer(false);
-          setJuste(true);
+          setJuste("publie");
           setQui("");
           void lire();
         }}
@@ -371,6 +515,17 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-debout{position:absolute;left:4%;bottom:-6px;height:42%;pointer-events:none;z-index:2;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
 .pcm-bulle{position:absolute;left:34%;right:4%;bottom:16%;margin:0;padding:10px 13px;background:#fff;color:#151515;border-radius:16px;font-size:15px;line-height:1.3;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:3;overflow-wrap:anywhere}
 .pcm-bulle::after{content:"";position:absolute;left:-9px;bottom:14px;border:9px solid transparent;border-right-color:#fff;border-left:0}
+.pcm-photo.avec-invite .pcm-bulle-auteur{left:4%;right:38%;bottom:38%}
+.pcm-photo.avec-invite .pcm-bulle-auteur::after{left:22px;bottom:-9px;border:9px solid transparent;border-top-color:#fff;border-bottom:0}
+.pcm-bulle-invite{left:38%;right:4%;bottom:60%}
+.pcm-bulle-invite::after{left:auto;right:26px;bottom:-9px;border:9px solid transparent;border-top-color:#fff;border-bottom:0}
+.pcm-bulle-invite.prive{background:#e9e0ff}
+.pcm-bulle-invite.prive::after{border-top-color:#e9e0ff}
+.pcm-pastille-prive{display:block;font-size:11px;font-weight:700;color:#5b3fb0;margin-bottom:3px}
+.pcm-asseoir{align-self:flex-start;padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.pcm-qui-voit button{display:flex;flex-direction:column;gap:2px;align-items:center}
+.pcm-qui-voit small{font-size:11px;opacity:.7;font-weight:400}
+.pcm-qui-voit button.on.prive{background:rgba(160,130,255,.25);border-color:#a98bff}
 .pcm-pied{display:flex;align-items:center;gap:8px;color:#fff;font-size:14px;padding:0 4px}
 .pcm-pied small{margin-left:auto;opacity:.6;font-size:12px}
 .pcm-ton-pastille{font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1)}

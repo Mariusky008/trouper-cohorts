@@ -20,7 +20,7 @@ import { motInterdit } from "./mots-interdits";
 import { photoRecue } from "./ange-demon-photo-serveur";
 import { amisDe, cacheQui, quiEst } from "./scene-du-jour-serveur";
 import { rushVu } from "./rushes-serveur";
-import { FIL_JOURS, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idPhotoValide, tonValide, type PhotoVue, type Ton } from "./photo-commentee";
+import { COMMENTAIRES_MAX, FIL_JOURS, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -31,8 +31,10 @@ const compteurPublications = (h: string) => `${h}/photo-commentee/publications-j
 const sesPhotos = (h: string) => `${h}/photo-commentee/photos.json`;
 const ficheJson = (id: string) => `photos-commentees/${id}.json`;
 const fichePhoto = (id: string) => `photos-commentees/${id}.jpg`;
+const ficheCommentaires = (id: string) => `photos-commentees/${id}-commentaires.json`;
 
 type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string };
+type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string };
 
 const cles = () => [...new Set([process.env.GEMINI_API_KEY, process.env.GEMINI_VIDEO_API_KEY, process.env.GOOGLE_API_KEY].map(s).filter(Boolean))];
 const modele = () => s(process.env.PHOTO_COMMENTEE_MODEL) || s(process.env.ANGE_DEMON_MODEL) || "gemini-3.8-flash";
@@ -94,19 +96,15 @@ async function compter(supabase: Supabase, chemin: string, max: number): Promise
   return true;
 }
 
-export type ResultatProposer = { propositions: Record<Ton, string> } | { erreur: "plus-aujourdhui" | "pas-branchee" | "rate" | "photo"; detail?: string };
+export type ResultatProposer = { propositions: Record<Ton, string> } | { erreur: "plus-aujourdhui" | "pas-branchee" | "rate" | "photo" | "interdit"; detail?: string };
 
-/** La photo choisie : gardée en brouillon, puis (si `ia`) les cinq phrases du modèle. */
-export async function proposer(supabase: Supabase, moi: Habitant, photoBrute: unknown, ia: boolean): Promise<ResultatProposer> {
-  const photo = photoRecue(photoBrute);
-  if (!photo) return { erreur: "photo" };
-  if (!(await deposer(supabase, brouillonPhoto(moi.id), Buffer.from(photo.data, "base64"), "image/jpeg"))) return { erreur: "rate", detail: "brouillon" };
-  if (!ia) return { propositions: Object.fromEntries(TONS.map((t) => [t, ""])) as Record<Ton, string> };
+/** Le modèle de Google lit la photo et écrit une phrase par ton (compté dans les propositions du jour de `moi`). */
+async function demanderAuModele(supabase: Supabase, moi: Habitant, photo: { mimeType: string; data: string }, consigne: string): Promise<ResultatProposer> {
   if (!cles().length) return { erreur: "pas-branchee" };
   if (!(await compter(supabase, compteurIa(moi.id), PROPOSITIONS_PAR_JOUR))) return { erreur: "plus-aujourdhui" };
   const base = s(process.env.GEMINI_BASE_URL) || "https://generativelanguage.googleapis.com";
   const corps = JSON.stringify({
-    contents: [{ role: "user", parts: [{ inlineData: photo }, { text: consignePhotoCommentee(moi.prenom) }] }],
+    contents: [{ role: "user", parts: [{ inlineData: photo }, { text: consigne }] }],
     generationConfig: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "low" } },
   });
   let detail = "";
@@ -139,6 +137,15 @@ export async function proposer(supabase: Supabase, moi: Habitant, photoBrute: un
   return { erreur: "rate", detail };
 }
 
+/** La photo choisie : gardée en brouillon, puis (si `ia`) les cinq phrases du modèle. */
+export async function proposer(supabase: Supabase, moi: Habitant, photoBrute: unknown, ia: boolean): Promise<ResultatProposer> {
+  const photo = photoRecue(photoBrute);
+  if (!photo) return { erreur: "photo" };
+  if (!(await deposer(supabase, brouillonPhoto(moi.id), Buffer.from(photo.data, "base64"), "image/jpeg"))) return { erreur: "rate", detail: "brouillon" };
+  if (!ia) return { propositions: Object.fromEntries(TONS.map((t) => [t, ""])) as Record<Ton, string> };
+  return demanderAuModele(supabase, moi, photo, consignePhotoCommentee(moi.prenom));
+}
+
 const nouvelId = () => {
   const a = "abcdefghijklmnopqrstuvwxyz0123456789";
   return [...randomBytes(12)].map((x) => a[x % a.length]).join("");
@@ -161,10 +168,11 @@ export async function publier(supabase: Supabase, moi: Habitant, texteBrut: unkn
   return { id };
 }
 
-/** Ses photos et celles de ses proches, des deux derniers jours, les plus récentes d'abord. */
+/** Ses photos et celles de ses proches, des deux derniers jours, les plus récentes d'abord, avec les commentaires qu'il peut voir. */
 export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<PhotoVue[]> {
   const depuis = Date.now() - FIL_JOURS * 86_400_000;
-  const qui = [moi.id, ...(await amisDe(supabase, moi.id).catch(() => [] as string[]))];
+  const proches = await amisDe(supabase, moi.id).catch(() => [] as string[]);
+  const qui = [moi.id, ...proches];
   const cache = cacheQui();
   const listes = await Promise.all(
     qui.map(async (h) => {
@@ -173,18 +181,86 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
     }),
   );
   const recents = listes.flat().sort((a, b) => b.cree.localeCompare(a.cree)).slice(0, 30);
-  const assis = new Map<string, Promise<PhotoVue["assis"]>>();
+  const rushes = new Map<string, Promise<PhotoVue["assis"]>>();
+  const assisDe = (h: string) => {
+    if (!rushes.has(h)) rushes.set(h, rushVu(supabase, h, RUSH_ASSIS).catch(() => null));
+    return rushes.get(h)!;
+  };
   const vues = await Promise.all(
     recents.map(async (r): Promise<PhotoVue | null> => {
-      const f = await lireJson<Fiche>(supabase, ficheJson(r.id));
+      const [f, c] = await Promise.all([lireJson<Fiche>(supabase, ficheJson(r.id)), lireJson<{ c?: Commentaire[] }>(supabase, ficheCommentaires(r.id))]);
       if (s(f.h) !== r.h || !s(f.texte)) return null;
-      if (!assis.has(r.h)) assis.set(r.h, rushVu(supabase, r.h, RUSH_ASSIS).catch(() => null));
-      const [q, photo, rush] = await Promise.all([quiEst(supabase, r.h, cache), signer(supabase, fichePhoto(r.id), 86_400).catch(() => ""), assis.get(r.h)!]);
+      const [q, photo, rush] = await Promise.all([quiEst(supabase, r.h, cache), signer(supabase, fichePhoto(r.id), 86_400).catch(() => ""), assisDe(r.h)]);
       if (!photo) return null;
-      return { id: r.id, moi: r.h === moi.id, prenom: q?.prenom || s(f.prenom) || "Ton ami", figurine: q?.image ?? "", photo, texte: s(f.texte), ton: tonValide(f.ton), ia: f.ia === true, assis: rush ?? null, cree: r.cree };
+      const auteur = q?.prenom || s(f.prenom) || "Ton ami";
+      // (🔒 un commentaire privé : vu seulement de l'auteur de la photo et de celui qui l'a écrit)
+      const visibles = (Array.isArray(c.c) ? c.c : []).filter((x) => x && s(x.h) && s(x.texte) && (!x.prive || x.h === moi.id || r.h === moi.id));
+      const commentaires = await Promise.all(
+        visibles.map(async (x): Promise<CommentaireVue> => {
+          const [qc, ac] = await Promise.all([quiEst(supabase, x.h, cache), assisDe(x.h)]);
+          const prenom = qc?.prenom || s(x.prenom) || "Ton ami";
+          return { id: x.id, moi: x.h === moi.id, prenom, figurine: qc?.image ?? "", texte: s(x.texte), ton: tonValide(x.ton), ia: x.ia === true, prive: x.prive === true, avec: x.prive ? (x.h === moi.id ? auteur : prenom) : "", assis: ac ?? null, cree: s(x.cree) };
+        }),
+      );
+      return { id: r.id, moi: r.h === moi.id, prenom: auteur, figurine: q?.image ?? "", photo, texte: s(f.texte), ton: tonValide(f.ton), ia: f.ia === true, assis: rush ?? null, cree: r.cree, commentaires, peutCommenter: r.h !== moi.id };
     }),
   );
   return vues.filter((v): v is PhotoVue => Boolean(v));
+}
+
+/** (lot PC2) La photo d'un proche que `moi` peut commenter (sa fiche), ou `null`. */
+async function photoDUnProche(supabase: Supabase, moi: Habitant, idBrut: unknown): Promise<{ id: string; fiche: Fiche } | null> {
+  const id = idPhotoValide(idBrut);
+  if (!id) return null;
+  const f = await lireJson<Fiche>(supabase, ficheJson(id));
+  const h = s(f.h);
+  if (!h || h === moi.id || !s(f.texte)) return null;
+  // (seulement chez un proche réciproque, et seulement une photo encore dans le fil)
+  if (!(await amisDe(supabase, moi.id).catch(() => [] as string[])).includes(h)) return null;
+  if (Date.parse(s(f.cree)) < Date.now() - FIL_JOURS * 86_400_000) return null;
+  return { id, fiche: f as Fiche };
+}
+
+export function consigneCommentaire(prenom: string, auteur: string, sonTexte: string): string {
+  const qui = prenom || "la personne";
+  const lui = auteur || "son ami";
+  return [
+    `${lui} a publié cette photo pour ses proches. Sa petite figurine, assise sur le bord bas, dit : « ${sonTexte} »`,
+    `La figurine de ${qui} vient s'asseoir à côté et lui répond. Tu écris ce qu'elle dit, à la première personne, en tutoyant ${lui}.`,
+    "Elle rebondit sur ce que dit la figurine de " + lui + " ET sur un détail qu'on voit vraiment sur la photo : elle ne décrit pas la photo.",
+    "Écris UNE phrase pour chacun de ces cinq tons :",
+    ...TONS.map((t) => `- ${t} : ${NOMS_TONS[t].aide}`),
+    `Chaque phrase : courte, ${PHRASE_MAX - 40} caractères au plus, en français parlé. Pas d'émoji, pas de hashtag, pas de guillemets.`,
+    `N'accorde jamais un adjectif ou un participe au genre de ${qui} ni de ${lui} : tourne la phrase autrement.`,
+    "Jamais méchant, jamais vulgaire, jamais blessant sur le corps, le poids, la peau, l'origine, l'âge ou un handicap.",
+    "Si la photo touche à quelque chose de grave (santé, danger, détresse), les cinq phrases restent douces.",
+    `Réponds seulement en JSON : {${TONS.map((t) => `"${t}": "…"`).join(", ")}}`,
+  ].join("\n");
+}
+
+/** (lot PC2) Les cinq phrases du modèle pour venir s'asseoir à côté de la photo d'un proche. */
+export async function proposerCommentaire(supabase: Supabase, moi: Habitant, idBrut: unknown): Promise<ResultatProposer> {
+  const p = await photoDUnProche(supabase, moi, idBrut);
+  if (!p) return { erreur: "interdit" };
+  const octets = await telecharger(supabase, fichePhoto(p.id));
+  if (!octets) return { erreur: "photo" };
+  return demanderAuModele(supabase, moi, { mimeType: "image/jpeg", data: octets.toString("base64") }, consigneCommentaire(moi.prenom, s(p.fiche.prenom), s(p.fiche.texte)));
+}
+
+/** (lot PC2) Venir s'asseoir à côté de la photo d'un proche, avec sa phrase, en public ou en privé. */
+export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unknown, texteBrut: unknown, tonBrut: unknown, iaBrut: unknown, priveBrut: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
+  const texte = phraseRecue(texteBrut);
+  if (!texte) return { error: "Écris ce que dit ta figurine.", statut: 400 };
+  if (motInterdit(texte)) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
+  const p = await photoDUnProche(supabase, moi, idBrut);
+  if (!p) return { error: "Cette photo n'est plus là.", statut: 404 };
+  const l = await lireJson<{ c?: Commentaire[] }>(supabase, ficheCommentaires(p.id));
+  const liste = Array.isArray(l.c) ? l.c : [];
+  if (liste.length >= COMMENTAIRES_MAX) return { error: "Il n'y a plus de place sous cette photo.", statut: 409 };
+  const id = nouvelId().slice(0, 10);
+  liste.push({ id, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: priveBrut === true, cree: new Date().toISOString() });
+  if (!(await ecrireJson(supabase, ficheCommentaires(p.id), { c: liste }))) return { error: "Ta figurine ne s'est pas assise. Réessaie.", statut: 502 };
+  return { id };
 }
 
 /** Sa propre figurine : son rush assis (pour se voir au bord de sa photo avant de publier) et son image (s'il n'est pas tourné). */

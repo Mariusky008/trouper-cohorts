@@ -51,7 +51,32 @@ export type PhotoVue = {
   /** son rush assis, s'il est tourné */
   assis: { video: string; debut?: number; fin?: number; vert?: true } | null;
   cree: string;
+  /** (lot PC2) ceux qui sont venus s'asseoir à côté, les plus anciens d'abord : seulement ceux que je peux voir */
+  commentaires: CommentaireVue[];
+  /** (lot PC2) je peux venir m'asseoir à côté (la photo d'un proche) */
+  peutCommenter: boolean;
 };
+
+/** (lot PC2) Un commentaire : une figurine venue s'asseoir à côté de l'auteur. */
+export type CommentaireVue = {
+  id: string;
+  moi: boolean;
+  prenom: string;
+  figurine: string;
+  texte: string;
+  ton: Ton | null;
+  ia: boolean;
+  /** 🔒 privé : vu seulement de l'auteur de la photo et de celui qui l'a écrit */
+  prive: boolean;
+  /** (privé) le prénom de l'autre, pour la pastille « 🔒 Privé · X et toi » */
+  avec: string;
+  assis: { video: string; debut?: number; fin?: number; vert?: true } | null;
+  cree: string;
+};
+
+/** Commentaires au plus sous une photo. */
+export const COMMENTAIRES_MAX = 60;
+export const idCommentaireValide = (v: unknown): string | null => (typeof v === "string" && /^[a-z0-9]{10}$/.test(v) ? v : null);
 
 export const PHRASES_PHOTO_COMMENTEE = {
   choisir: "📷 Choisir une photo",
@@ -67,4 +92,14 @@ export const PHRASES_PHOTO_COMMENTEE = {
   photoPerdue: "La photo n'est plus là. Choisis-la à nouveau.",
   ecrisDabord: "Écris ce que dit ta figurine.",
   refusee: "Cette phrase ne peut pas partir.",
+  // (lot PC2)
+  asseoir: "🪑 M'asseoir à côté",
+  public: "🌍 Public",
+  publicAide: "Tous ceux qui voient la photo.",
+  prive: "🔒 Privé",
+  priveAide: (prenom: string) => `Seulement ${prenom || "l'auteur"} et toi.`,
+  commenter: "M'asseoir",
+  commente: "✓ Ta figurine s'est assise",
+  pastillePrive: (prenom: string) => `🔒 Privé · ${prenom} et toi`,
+  plein: "Il n'y a plus de place sous cette photo.",
 } as const;
