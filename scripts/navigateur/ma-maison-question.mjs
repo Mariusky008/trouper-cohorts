@@ -173,7 +173,9 @@ ok(!/a répondu à ta question du jour/.test(await lea.evaluate(() => document.b
 // ═══ ❓ ELLE N'A PAS ENCORE RÉPONDU ═══
 // (22 novembre 2026, « je n'ai pas comme sur la maquette : … questions » — sa question est là même si elle n'y a pas
 // encore répondu : on répond, et l'on découvrira la sienne en revenant)
-await json(`${LEA.id}/journal/${mois}.json`, { entrees: [] });
+// (« vacances » reste au journal, répondue il y a deux jours : sinon, les jours où le hasard lui redonne « vacances »
+// comme question du jour — le 16 décembre 2026 —, la réponse de Sam de tout à l'heure y serait déjà)
+await json(`${LEA.id}/journal/${mois}.json`, { entrees: [{ type: "question", le: new Date(Date.now() - 2 * 86_400_000).toISOString(), cle: "vacances", question: "En vacances, tu es plutôt…", texte: "🏔️ Montagne" }] });
 const sansElle = await sam.evaluate(async (cle) => (await (await fetch(`/api/direct/ma-piece?chez=${cle}`)).json()).visite?.question, LEA.cle);
 ok(Boolean(sansElle?.q) && sansElle.attente === true && !("maReponse" in sansElle) && !("saReponse" in sansElle), `elle n'a pas encore répondu : sa question du jour est là quand même (« ${sansElle?.q} »), la sienne absente`);
 const choix = sansElle?.choix?.[0] ?? "Des pâtes";
