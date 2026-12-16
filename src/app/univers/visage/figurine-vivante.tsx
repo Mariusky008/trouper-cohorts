@@ -138,11 +138,14 @@ export function FigurineVivanteVue({
   /** 🎬 (FJ1) son grand moment : s'il a tourné le rush de cette émotion, c'est lui qui joue, à la place de sa tête figée */
   moment?: string;
 }) {
+  // (🛋️ 15 décembre 2026, le propriétaire : « quand je réagis j'ai pas la figurine détourée mais celle avec le décor ») seul
+  // un rush tourné sur fond vert joue le grand moment, détouré, sans cadre ni fond ; un rush tourné dans son salon (le
+  // décor dans l'image) laisse la place à sa figurine détourée et à sa tête de l'émotion
   const rush = moment === "rire" || moment === "choc" ? v.rushes?.[moment] : undefined;
-  if (rush)
+  if (rush?.vert)
     return (
       <span className="fvv fvv-rush" style={{ width: Math.round((hauteur * 9) / 16), height: hauteur }} data-vivante data-rush-moment={moment}>
-        <RushEnBoucle r={rush} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: Math.round(hauteur * 0.06), boxShadow: "0 10px 30px -10px rgba(0,0,0,.7)", display: "block" }} />
+        <RushEnBoucle r={rush} fond="transparent" style={{ width: "100%", height: "100%", display: "block", filter: "drop-shadow(0 10px 14px rgba(0,0,0,.45))" }} />
       </span>
     );
   const w = hauteur * v.ratio;
