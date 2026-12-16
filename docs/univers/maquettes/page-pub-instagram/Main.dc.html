@@ -9,25 +9,46 @@
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;800;900&amp;family=Geist:wght@400;500&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;800;900&amp;family=Geist:wght@400;500&amp;family=Bangers&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#120c09}
 a{color:#cdb8a4}a:hover{color:#fff4e6}
+@keyframes tour{0%{opacity:0;transform:translateX(60px)}4%{opacity:1;transform:none}22%{opacity:1;transform:none}26%{opacity:0}100%{opacity:0}}
+.g{opacity:0;animation:tour 12s infinite}.g1{animation-delay:0s}.g2{animation-delay:3s}.g3{animation-delay:6s}.g4{animation-delay:9s}
+@media (prefers-reduced-motion:reduce){.g{animation:none}.g1{opacity:1}}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #120c09; color: #fff4e6; font-family: Geist, system-ui, sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden">
-  <div style="position: absolute; top: 14px; left: 18px; z-index: 2; font-family: Poppins, sans-serif; font-weight: 900; font-size: 22px; letter-spacing: -0.03em; text-shadow: 0 1px 8px rgba(0,0,0,.6)">Clikme</div>
-  <div style="position: relative; height: 420px; flex-shrink: 0">
-    <img src="/_blob/57d698d80b4699fc4b2a0a4f06f7ea99" alt="Deux figurines dans un salon : l’une pointe du doigt, l’autre éclate de rire" style="width: 390px; height: 420px; object-fit: cover; object-position: center 35%; display: block">
-    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 110px; background: linear-gradient(to bottom, rgba(18,12,9,0), #120c09)"></div>
-    <div style="position: absolute; left: 14px; top: 96px; background: #fff4e6; color: #2a1a10; font-family: Poppins, sans-serif; font-weight: 800; font-size: 14px; padding: 8px 12px; box-shadow: 0 6px 18px rgba(0,0,0,.35); border-radius: 16px 16px 16px 4px">Mais n’importe quoi !</div>
-    <div style="position: absolute; right: 14px; top: 140px; background: #fff4e6; color: #2a1a10; font-family: Poppins, sans-serif; font-weight: 800; font-size: 14px; padding: 8px 12px; box-shadow: 0 6px 18px rgba(0,0,0,.35); border-radius: 16px 16px 4px 16px">Mdr j’avoue</div>
-  </div>
-  <div style="padding: 0 22px; display: flex; flex-direction: column; gap: 12px; margin-top: -30px; position: relative">
-    <h1 style="margin: 0; font-family: Poppins, sans-serif; font-weight: 900; font-size: 31px; line-height: 1.08; letter-spacing: -0.03em">Réagis aux vidéos du jour avec <span style="color: #ff2e9a">ta figurine.</span></h1>
-    <p style="margin: 0; font-size: 15.5px; line-height: 1.45; color: #cdb8a4">Faite à partir de ton selfie, elle rit, râle et clashe pour toi, avec tes proches et avec ceux qui aiment les mêmes vidéos que toi.</p>
-    <div style="margin-top: 4px; display: flex; flex-direction: column; gap: 10px"><a href="#" style="height: 60px; border-radius: 999px; background: #ff2e9a; color: #ffffff; font-family: Poppins, sans-serif; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; box-shadow: 0 10px 28px rgba(255,46,154,.38)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg> Créer ma figurine</a><a href="#" style="height: 50px; border-radius: 999px; border: 1.5px solid rgba(255,196,140,.35); color: #fff4e6; font-family: Poppins, sans-serif; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"></path></svg> Voir la présentation</a></div>
-    <p style="margin: 0; text-align: center; font-size: 13px; color: #cdb8a4">Gratuit · rien à télécharger</p>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: radial-gradient(120% 40% at 0% 0%, rgba(245,162,58,.2), transparent 60%), radial-gradient(120% 40% at 100% 0%, rgba(255,46,154,.16), transparent 60%), #120c09; color: #fff4e6; font-family: Geist, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 14px 18px 12px; font-family: Poppins, sans-serif; font-weight: 900; font-size: 22px; letter-spacing: -0.03em">Clikme</div>
+  <div style="position: relative; height: 330px; margin: 0 14px 56px">
+      <img src="/_blob/99c40308640f6f4d7d5c1d51849561f1" alt="La photo d’Élodie : une plage au coucher du soleil" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 20px; display: block">
+      <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 120px; border-radius: 0 0 20px 20px; background: linear-gradient(transparent, rgba(0,0,0,.45))"></div>
+      <img src="/_blob/7f55d740d86c9f3d131ae6725290d4bd" alt="La figurine d’Élodie, assise sur le bord de sa photo" style="position: absolute; left: 18px; bottom: -52px; height: 200px; filter: drop-shadow(0 6px 6px rgba(0,0,0,.5))">
+      <div style="position: absolute; left: 8px; top: 40px; max-width: 150px; background: #fff4e6; color: #1a0f0a; border: 3px solid #1a0f0a; font-family: Bangers, Poppins, sans-serif; font-size: 19px; line-height: 1.05; letter-spacing: .4px; padding: 8px 11px; border-radius: 18px 18px 18px 6px">Je pourrais rester ici toute ma vie.</div>
+      <span style="position: absolute; left: 22px; bottom: -30px; font-family: Poppins, sans-serif; font-size: 12.5px; font-weight: 800; color: #fff4e6">Élodie</span>
+      <div class="g g1" style="position: absolute; inset: 0">
+        <img src="/_blob/a655a83c48243e108dc0eadd2e2946b7" alt="Kilian vient s’asseoir à côté" style="position: absolute; right: 16px; bottom: -52px; height: 200px; filter: drop-shadow(0 6px 6px rgba(0,0,0,.5))">
+        <div style="position: absolute; right: 8px; top: 112px; max-width: 158px; background: #fff4e6; color: #1a0f0a; border: 3px solid #1a0f0a; font-family: Bangers, Poppins, sans-serif; font-size: 19px; line-height: 1.05; letter-spacing: .4px; padding: 8px 11px; border-radius: 18px 18px 6px 18px">Et tu tiendrais combien sans Wi-Fi ?</div>
+        <span style="position: absolute; right: 14px; bottom: -30px; font-family: Poppins, sans-serif; font-size: 12.5px; font-weight: 800; color: #f5a23a">Kilian</span>
+      </div><div class="g g2" style="position: absolute; inset: 0">
+        <img src="/_blob/47ce55659f1e98a36054188b5a274629" alt="Aurélia vient s’asseoir à côté" style="position: absolute; right: 16px; bottom: -52px; height: 200px; filter: drop-shadow(0 6px 6px rgba(0,0,0,.5))">
+        <div style="position: absolute; right: 8px; top: 112px; max-width: 158px; background: #fff4e6; color: #1a0f0a; border: 3px solid #1a0f0a; font-family: Bangers, Poppins, sans-serif; font-size: 19px; line-height: 1.05; letter-spacing: .4px; padding: 8px 11px; border-radius: 18px 18px 6px 18px">Et le sable dans ton sac pendant trois semaines ?</div>
+        <span style="position: absolute; right: 14px; bottom: -30px; font-family: Poppins, sans-serif; font-size: 12.5px; font-weight: 800; color: #f5a23a">Aurélia</span>
+      </div><div class="g g3" style="position: absolute; inset: 0">
+        <img src="/_blob/c9a54a5911b1d0ea436559c67738ebcf" alt="Le démon de Kilian vient s’asseoir à côté" style="position: absolute; right: 16px; bottom: -62px; height: 190px; filter: drop-shadow(0 6px 6px rgba(0,0,0,.5))">
+        <div style="position: absolute; right: 8px; top: 112px; max-width: 158px; background: #fff4e6; color: #1a0f0a; border: 3px solid #1a0f0a; font-family: Bangers, Poppins, sans-serif; font-size: 19px; line-height: 1.05; letter-spacing: .4px; padding: 8px 11px; border-radius: 18px 18px 6px 18px">Reste. Démissionne. Je fais le mail.</div>
+        <span style="position: absolute; right: 14px; bottom: -30px; font-family: Poppins, sans-serif; font-size: 12.5px; font-weight: 800; color: #f5a23a">Le démon de Kilian</span>
+      </div><div class="g g4" style="position: absolute; inset: 0">
+        <img src="/_blob/a55d82f6ef3e0a04bec9a2a8157bdde5" alt="Fabiano vient s’asseoir à côté" style="position: absolute; right: 16px; bottom: -52px; height: 200px; filter: drop-shadow(0 6px 6px rgba(0,0,0,.5))">
+        <div style="position: absolute; right: 8px; top: 112px; max-width: 158px; background: #fff4e6; color: #1a0f0a; border: 3px solid #1a0f0a; font-family: Bangers, Poppins, sans-serif; font-size: 19px; line-height: 1.05; letter-spacing: .4px; padding: 8px 11px; border-radius: 18px 18px 6px 18px">Garde-moi une place, j’arrive avec les chips.</div>
+        <span style="position: absolute; right: 14px; bottom: -30px; font-family: Poppins, sans-serif; font-size: 12.5px; font-weight: 800; color: #f5a23a">Fabiano</span>
+      </div>
+    </div>
+  <div style="padding: 0 22px; display: flex; flex-direction: column; gap: 12px">
+    <h1 style="margin: 0; font-family: Poppins, sans-serif; font-weight: 900; font-size: 31px; line-height: 1.08; letter-spacing: -0.03em">Poste une photo. <span style="color: #ff2e9a">Ta figurine la commente.</span></h1>
+    <p style="margin: 0; font-size: 15.5px; line-height: 1.45; color: #cdb8a4">Tes potes viennent s’asseoir à côté, un par un, pour lui répondre.</p>
+    <div style="margin-top: 2px; display: flex; flex-direction: column; gap: 10px"><a href="#" style="height: 60px; border-radius: 999px; background: #ff2e9a; color: #ffffff; font-family: Poppins, sans-serif; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; box-shadow: 0 10px 28px rgba(255,46,154,.38)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg> Créer ma figurine</a><a href="#" style="height: 50px; border-radius: 999px; border: 1.5px solid rgba(255,196,140,.35); color: #fff4e6; font-family: Poppins, sans-serif; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"></path></svg> Voir la présentation</a></div>
+    <p style="margin: 0; text-align: center; font-size: 13px; color: #cdb8a4">Ta figurine faite à partir d’un selfie · gratuit · rien à télécharger</p>
   </div>
 </div>
 </x-dc>

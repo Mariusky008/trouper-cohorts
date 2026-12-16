@@ -41,3 +41,12 @@ regarder ? ». À VALIDER.
 - Attendre le retour de marius sur la maquette (rien n'est validé).
 - Après son « ok on code » : la page (route publique légère, hors `/collection`), les images dans `public/`, le bouton
   vers l'inscription qui ouvre directement le selfie, `clikme.fr/go` dans `src/proxy.ts`. Une PR vers `main`.
+
+## Version 3 (16 décembre 2026, 16 h) : sur la nouvelle promesse
+
+marius : « il va falloir refaire la page d'accueil je pense basé sur notre nouvelle promesse » (la photo commentée,
+`docs/univers/figurines-photo.md`). Premier écran : la photo d'Élodie, sa figurine assise au bord qui parle, et les invités
+qui viennent s'asseoir à côté un par un (Kilian, Aurélia, le démon de Kilian, Fabiano ; images de la maquette validée
+GMLRHEjmWVJ8PsLpf31XYy). Titre proposé « Poste une photo. Ta figurine la commente. » (choix par carte). Dessous : selfie →
+figurine ; les 5 tons, écrire ou l'IA ; les potes qui s'assoient (public ou privé, ange et démon). La démo de Pablito ne
+montre pas encore la photo commentée : à refaire, ou à retirer de la page. À VALIDER.
