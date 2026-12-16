@@ -40,7 +40,7 @@ place sans rien changer d'autre.
 | Lot | Contenu | État |
 | --- | --- | --- |
 | QS1 | À la sortie du salon seulement, sans réaction ni camp : sur la carte quittée, le voile, la question en grand, les deux réponses sous la figurine ; toucher → camp + proposition de duel ; défiler → tout s'en va. `CampEnPartant` retiré | en cours |
-| QS2 | Assis sur le rebord de chaque vidéo du fil, ils se lèvent pour la question | à faire |
+| QS2 | Assis sur le rebord de chaque vidéo du fil, ils se lèvent pour la question | fait le 16 décembre 2026 (essai `question-sortie.mjs`) |
 | QS3 | Le choix qui jaillit (onde, gerbe, cri BD, l'autre se rassoit) | à faire |
 | QS4 | Les images de l'ange et du démon à la place de la figurine (après les lots AD) | à faire |
 
@@ -50,3 +50,14 @@ place sans rien changer d'autre.
 - Ouvrir la question en faisant défiler, même rarement : intrusif.
 - Une dispute entre l'ange et le démon, des cas « déjà applaudi » ou « camp déjà choisi » : « trop confus ».
 - Une petite bulle BD pour la question : « la question en UX est pas bonne ».
+
+## 6. Reprise (15 décembre 2026, 13 h 10, crédits épuisés)
+
+- Fait et en ligne : QS1 (#561). Découvrir simplifié D1 à D4 tous fusionnés (#550 à #568).
+- QS2 codé sur la branche `claude/project-thread-6qs37c` (`fil-videos.tsx` : `rebord`, `div.fv-rebord[data-rebord]` juste
+  sous `.fv-video`, ma figurine 2 fois, 😇 à gauche, 😈 à droite, CSS `.fv-rebord*`). Vérifié : `tsc` et `eslint`. Pas fait :
+  construire, regarder une capture (cuisses à ~74 % sur le bord, jambes qui pendent, pas sur le titre), ajouter un essai
+  dans `scripts/navigateur/question-sortie.mjs` (`[data-rebord]` présent carte repliée, absent salon ouvert ou question
+  affichée), puis PR, CI verte et tap du propriétaire.
+- Reste ensuite : QS3 (le choix qui jaillit), QS4 (vraies images ange/démon, après les lots AD de `ange-demon.md`) ; dans
+  `decouvrir-simplifie.md` : packs sous cadenas (D2e), « scène partagée » (D4, image composée) pas faits.

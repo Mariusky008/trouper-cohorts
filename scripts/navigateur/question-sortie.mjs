@@ -120,10 +120,19 @@ await fermerPablito(p, "#o-decouvrir");
 const carte = p.locator(`[data-fil-videos] article[data-video="${V}"]`);
 ok(await attendre(async () => (await carte.count()) === 1, 45000), "le fil des vidéos s'ouvre");
 ok((await p.locator("[data-question-sortie]").count()) === 0, "dans le fil, pas de question");
+// 😇😈 (lot QS2) sur chaque vidéo du fil, son ange et son démon assis sur le rebord (sa figurine, en attendant leurs images)
+const rebord = carte.locator("[data-rebord]");
+ok((await rebord.count()) === 1 && (await rebord.locator('[data-rebord-fig="ange"]').count()) === 1 && (await rebord.locator('[data-rebord-fig="demon"]').count()) === 1, "😇😈 assis sur le rebord de la vidéo : l'ange à gauche, le démon à droite");
+const bv = await carte.locator(".fv-video").first().boundingBox();
+const ba = await rebord.locator('[data-rebord-fig="ange"] img').boundingBox();
+ok(bv && ba && ba.y < bv.y + bv.height && ba.y + ba.height > bv.y + bv.height && ba.x < bv.x + bv.width / 2, `… à cheval sur le bord bas, les jambes dessous (${Math.round(ba?.y ?? 0)} → ${Math.round((ba?.y ?? 0) + (ba?.height ?? 0))}, bord à ${Math.round((bv?.y ?? 0) + (bv?.height ?? 0))})`);
+await carte.scrollIntoViewIfNeeded();
+await p.screenshot({ path: `${D}/question-sortie-0-rebord.png` });
 
 // ═══ ELLE ENTRE, NE RÉAGIT PAS, REPLIE ═══
 await carte.locator("[data-entrer]").click();
 ok(await attendre(async () => (await carte.getAttribute("data-pleine")) === "1"), "elle entre dans la salle");
+ok((await carte.locator("[data-rebord]").count()) === 0, "… salle ouverte : ils ne sont plus sur le rebord");
 await p.waitForTimeout(4200);
 await carte.locator("[data-entrer]").click();
 ok(await attendre(async () => (await carte.getAttribute("data-pleine")) === null), "« Replier » : retour au fil");
@@ -134,6 +143,7 @@ ok(/Ça t’a fait rire/.test(await q.innerText()), "… la question du thème, 
 const voile = await q.evaluate((x) => getComputedStyle(x).backgroundImage);
 ok(/gradient/.test(voile), "… sur un voile sombre");
 ok((await q.locator(".fv-qs-fig").count()) === 2, "… sa figurine debout des deux côtés");
+ok((await carte.locator("[data-rebord]").count()) === 0, "… ils se sont levés : plus personne d'assis sur le rebord");
 const boutons = carte.locator("[data-question-sortie-camp]");
 ok((await boutons.count()) === 2 && /J’ai ri/.test(await boutons.nth(0).innerText()) && /Pas drôle/.test(await boutons.nth(1).innerText()), "… les deux camps en gros boutons dessous");
 const hb = await boutons.nth(0).boundingBox();
