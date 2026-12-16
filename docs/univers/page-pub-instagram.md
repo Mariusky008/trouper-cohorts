@@ -62,3 +62,12 @@ les deux se répondent. Fait en boucle de 8 s (CSS) sur le premier écran ; bout
   commenté de manière originale et visuelle, et voir l'ange et le démon. Partie à faire défiler refaite : le fil dans un
   téléphone (photo d'Élodie + vidéo du jour commentée par Kilian), les 3 repères détaillés (5 tons, écrire ou IA, public ou
   privé), « Et ton ange et ton démon s'en mêlent ». Premier écran inchangé (sobre, d'après son accord).
+
+## Version 5 (16 décembre 2026, 16 h 35)
+
+marius : il faut un VRAI fil (messages écrits, réagir à un commentaire ; quelqu'un qui voit les deux figurines se glisse
+brièvement entre elles avec sa réaction ; plus bas Réagir, lire les messages…) ; « Comment ça marche » trop ennuyeux, à
+refaire entièrement (personne ne lira) ; l'ange et le démon sur un selfie avec la question « Je vais la voir ou pas ? ».
+Fait : premier écran = un post du fil (Élodie), boucle de 10 s où Aurélia se glisse entre Élodie et Kilian puis repart,
+boutons Réagir / Venir m'asseoir / Lire, deux messages écrits ; « Trois gestes, c'est tout. » en trois images ; le post de
+Kilian (son selfie, « Je vais la voir ou pas ? », ange et démon qui répondent, Team ange / Team démon). À VALIDER.
