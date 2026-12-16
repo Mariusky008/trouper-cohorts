@@ -19,6 +19,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { depotDans, signer } from "./ma-figurine-serveur";
 import { STYLE_VERT, VERT_UNI, imageDeBase } from "./rushes-serveur";
 import { cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
+import type { MonAngeDemon } from "./fil-videos";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -213,4 +214,23 @@ export async function refaireAngeDemon(supabase: Supabase, h: string, quoi: unkn
   if (!RUSHES_ANGE_DEMON.some((r) => r.cle === q)) return { erreur: "Quel rush ?" };
   await effacerRush(q);
   return {};
+}
+
+/**
+ * 😇😈 (lot QS4) Mon ange et mon démon, pour le rebord des vidéos et la question de sortie : leurs rushes assis (adresses
+ * signées un jour), seulement si les deux « calme » sont faits ; sinon `null` (ma figurine tient les deux côtés).
+ */
+export async function monAngeEtMonDemon(supabase: Supabase, h: string): Promise<MonAngeDemon | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(h)) return null;
+  const lire = async (cle: string) => {
+    const l = await depotDans(supabase, `${dossier(h)}/${cle}`)
+      .lister()
+      .catch(() => [] as string[]);
+    if (!l.includes("video.mp4")) return null;
+    const video = await signer(supabase, `${dossier(h)}/${cle}/video.mp4`, 86_400).catch(() => "");
+    return video ? { video, vert: true as const } : null;
+  };
+  const [ac, ab, dc, db] = await Promise.all(["ange-assis-calme", "ange-assis-bouche", "demon-assis-calme", "demon-assis-bouche"].map(lire));
+  if (!ac || !dc) return null;
+  return { ange: { calme: ac, ...(ab ? { bouche: ab } : {}) }, demon: { calme: dc, ...(db ? { bouche: db } : {}) } };
 }

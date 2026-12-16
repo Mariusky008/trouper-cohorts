@@ -52,6 +52,11 @@ export type RaisonCarte = { sorte: "proches"; prenoms: string[] } | { sorte: "pa
 
 export type CarteVideo = VideoDuFil & { theme: IdTheme; raison: RaisonCarte };
 
+/** 😇😈 (lot QS4) un rush de mon ange ou de mon démon, sur fond vert (à détourer) */
+export type RushAngeDemon = { video: string; vert: true };
+/** 😇😈 (lot QS4) mon ange et mon démon, assis : calme (sur le rebord), bouche ouverte (pour la question) — s'ils sont faits */
+export type MonAngeDemon = Record<"ange" | "demon", { calme: RushAngeDemon; bouche?: RushAngeDemon }>;
+
 export type FilVideos = {
   /** le jour de la sélection (Paris) */
   jour: string;
@@ -59,7 +64,7 @@ export type FilVideos = {
   themes: IdTheme[];
   cartes: CarteVideo[];
   /** sa figurine (assise, détourée) : elle prend la scène quand il réagit */
-  moi: { figurine: string | null };
+  moi: { figurine: string | null; angeDemon?: MonAngeDemon };
   /** 👀 (S4, 2 décembre 2026) un visiteur sans figurine : il regarde, il ne réagit pas encore (« ✨ Crée ta figurine ») */
   visiteur?: true;
 };

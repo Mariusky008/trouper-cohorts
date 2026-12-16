@@ -42,6 +42,7 @@ import { commentairesDeLaVideo, commenterLaVideo, effacerCommentaire, momentsCom
 import { figurineVivante } from "./expressions-figurine-serveur";
 import type { FigurineVivante } from "./expressions-figurine";
 import { figurineDesSalles } from "./ma-maison-serveur";
+import { monAngeEtMonDemon } from "./ange-demon-fabrique-serveur";
 import { jeuDuLieu, lancerJeuIci, pasMaintenantIci, temoignerIci, voterIci, type LieuDeJeu } from "./jeux-salon-serveur";
 import type { JeuVu } from "./jeux-salon";
 import { laPlusPleineDabord } from "./premiers-pas";
@@ -424,12 +425,14 @@ async function mondeParVideo(supabase: Supabase, m: MaisonSalons, jour: string):
 export async function filDesVideos(supabase: Supabase, moi: Habitant, { premierJour = false }: { premierJour?: boolean } = {}): Promise<Resultat<{ fil?: FilVideos }>> {
   const m = await maisonDeMoi(supabase, moi.id);
   if (!m) return SANS_AGE;
-  const [{ jour, parTheme }, passions, aimees, figurine, deMesChaines] = await Promise.all([
+  const [{ jour, parTheme }, passions, aimees, figurine, deMesChaines, angeDemon] = await Promise.all([
     selectionDeLaMaison(supabase, m),
     lirePassions(supabase, moi.id).catch(() => null),
     aimeesParMesProches(supabase, moi, m).catch(enSilence("fil · aimées par mes proches", {} as Record<string, string[]>)),
     figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null)),
     videosDeMesChaines(supabase, moi.id).catch(enSilence("fil · mes chaînes", [] as VideoTele[])),
+    // 😇😈 (lot QS4) mon ange et mon démon assis, s'ils sont faits
+    souvenu(`ange-demon:${moi.id}`, garde(10 * 60_000), () => monAngeEtMonDemon(supabase, moi.id)).catch(() => null),
   ]);
   // (🎯 phase 1 : les mêmes 40 vidéos pour toute la maison, dans un ordre à soi)
   const duJour = videosDuJour(parTheme);
@@ -464,7 +467,7 @@ export async function filDesVideos(supabase: Supabase, moi: Habitant, { premierJ
       }),
     );
   }
-  return { fil: { jour, themes: themesDuFiltre(cartes, mesPassions), cartes, moi: { figurine: figurine?.src ?? null } } };
+  return { fil: { jour, themes: themesDuFiltre(cartes, mesPassions), cartes, moi: { figurine: figurine?.src ?? null, ...(angeDemon ? { angeDemon } : {}) } } };
 }
 
 /**

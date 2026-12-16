@@ -174,6 +174,17 @@ ok(await attendre(async () => (await carte2.getAttribute("data-pleine")) === nul
 await p.waitForTimeout(1500);
 ok((await p.locator("[data-question-sortie]").count()) === 0 && (await p.locator("[data-camp-en-partant]").count()) === 0, "réagi dans la salle : en sortant, rien ne se passe");
 
+// ═══ 😇😈 (lot QS4) SON VRAI ANGE ET SON VRAI DÉMON SONT FAITS : ILS PRENNENT LA PLACE DE SA FIGURINE ═══
+for (const cle of ["ange-assis-calme", "ange-assis-bouche", "demon-assis-calme", "demon-assis-bouche"]) {
+  await deposer(`${LEA.id}/serie/${cle}/video.mp4`, Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypmp42"), Buffer.alloc(2000)]), "video/mp4");
+  await json(`${LEA.id}/serie/${cle}/fond.json`, { fond: "vert" });
+}
+await p.reload({ waitUntil: "domcontentloaded" });
+await fermerPablito(p, "#o-decouvrir");
+const carteV = p.locator(`[data-fil-videos] article[data-video="${V}"]`);
+ok(await attendre(async () => (await carteV.locator("[data-rebord-vrai]").count()) === 2, 45000), "😇😈 son vrai ange et son vrai démon sur le rebord, à la place de sa figurine");
+ok((await carteV.locator('[data-rebord-fig="ange"] canvas').count()) === 1 && (await carteV.locator('[data-rebord-fig="demon"] canvas').count()) === 1, "… leurs rushes assis, détourés");
+
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.slice(0, 3).join(" | ")})` : ""}`);
 await b.close();
 console.log(echecs ? `\n${echecs} échec(s)` : "\nLa question à la sortie du salon : tout est bon");
