@@ -20,7 +20,7 @@ import { motInterdit } from "./mots-interdits";
 import { photoRecue } from "./ange-demon-photo-serveur";
 import { amisDe, cacheQui, quiEst } from "./scene-du-jour-serveur";
 import { rushVu } from "./rushes-serveur";
-import { COMMENTAIRES_MAX, FIL_JOURS, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
+import { COMMENTAIRES_MAX, FIL_JOURS, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -34,7 +34,7 @@ const fichePhoto = (id: string) => `photos-commentees/${id}.jpg`;
 const ficheCommentaires = (id: string) => `photos-commentees/${id}-commentaires.json`;
 
 type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string };
-type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string };
+type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string };
 
 const cles = () => [...new Set([process.env.GEMINI_API_KEY, process.env.GEMINI_VIDEO_API_KEY, process.env.GOOGLE_API_KEY].map(s).filter(Boolean))];
 const modele = () => s(process.env.PHOTO_COMMENTEE_MODEL) || s(process.env.ANGE_DEMON_MODEL) || "gemini-3.8-flash";
@@ -194,12 +194,15 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
       if (!photo) return null;
       const auteur = q?.prenom || s(f.prenom) || "Ton ami";
       // (🔒 un commentaire privé : vu seulement de l'auteur de la photo et de celui qui l'a écrit)
-      const visibles = (Array.isArray(c.c) ? c.c : []).filter((x) => x && s(x.h) && s(x.texte) && (!x.prive || x.h === moi.id || r.h === moi.id));
+      // (une réponse de l'auteur à un commentaire privé reste privée entre eux deux : `pour`)
+      const visibles = (Array.isArray(c.c) ? c.c : []).filter((x) => x && s(x.h) && s(x.texte) && (!x.prive || x.h === moi.id || r.h === moi.id || x.pour === moi.id));
       const commentaires = await Promise.all(
         visibles.map(async (x): Promise<CommentaireVue> => {
           const [qc, ac] = await Promise.all([quiEst(supabase, x.h, cache), assisDe(x.h)]);
           const prenom = qc?.prenom || s(x.prenom) || "Ton ami";
-          return { id: x.id, moi: x.h === moi.id, prenom, figurine: qc?.image ?? "", texte: s(x.texte), ton: tonValide(x.ton), ia: x.ia === true, prive: x.prive === true, avec: x.prive ? (x.h === moi.id ? auteur : prenom) : "", assis: ac ?? null, cree: s(x.cree) };
+          // (privé : « X et toi » nomme l'autre des deux)
+          const avec = !x.prive ? "" : x.h === moi.id ? (x.pour ? (await quiEst(supabase, x.pour, cache))?.prenom || "ton ami" : auteur) : prenom;
+          return { id: x.id, moi: x.h === moi.id, prenom, figurine: qc?.image ?? "", texte: s(x.texte), ton: tonValide(x.ton), ia: x.ia === true, prive: x.prive === true, avec, assis: ac ?? null, cree: s(x.cree), ...(x.reponseA ? { reponseA: x.reponseA } : {}) };
         }),
       );
       return { id: r.id, moi: r.h === moi.id, prenom: auteur, figurine: q?.image ?? "", photo, texte: s(f.texte), ton: tonValide(f.ton), ia: f.ia === true, assis: rush ?? null, cree: r.cree, commentaires, peutCommenter: r.h !== moi.id };
@@ -261,6 +264,27 @@ export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unkno
   liste.push({ id, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: priveBrut === true, cree: new Date().toISOString() });
   if (!(await ecrireJson(supabase, ficheCommentaires(p.id), { c: liste }))) return { error: "Ta figurine ne s'est pas assise. Réessaie.", statut: 502 };
   return { id };
+}
+
+/** (lot PC3) L'auteur de la photo répond à un commentaire (ping-pong) ; privé si le commentaire l'était. */
+export async function repondre(supabase: Supabase, moi: Habitant, idBrut: unknown, aBrut: unknown, texteBrut: unknown, tonBrut: unknown, iaBrut: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
+  const texte = phraseRecue(texteBrut);
+  if (!texte) return { error: "Écris ce que dit ta figurine.", statut: 400 };
+  if (motInterdit(texte)) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
+  const id = idPhotoValide(idBrut);
+  const a = idCommentaireValide(aBrut);
+  if (!id || !a) return { error: "Ce commentaire n'est plus là.", statut: 404 };
+  const f = await lireJson<Fiche>(supabase, ficheJson(id));
+  if (s(f.h) !== moi.id) return { error: "Seule la personne qui a publié la photo peut répondre ici.", statut: 403 };
+  const l = await lireJson<{ c?: Commentaire[] }>(supabase, ficheCommentaires(id));
+  const liste = Array.isArray(l.c) ? l.c : [];
+  const cible = liste.find((x) => x.id === a && !x.reponseA);
+  if (!cible || cible.h === moi.id) return { error: "Ce commentaire n'est plus là.", statut: 404 };
+  if (liste.length >= COMMENTAIRES_MAX) return { error: "Il n'y a plus de place sous cette photo.", statut: 409 };
+  const nouveau = nouvelId().slice(0, 10);
+  liste.push({ id: nouveau, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: cible.prive === true, cree: new Date().toISOString(), reponseA: cible.id, pour: cible.h });
+  if (!(await ecrireJson(supabase, ficheCommentaires(id), { c: liste }))) return { error: "Ta figurine n'a pas répondu. Réessaie.", statut: 502 };
+  return { id: nouveau };
 }
 
 /** Sa propre figurine : son rush assis (pour se voir au bord de sa photo avant de publier) et son image (s'il n'est pas tourné). */

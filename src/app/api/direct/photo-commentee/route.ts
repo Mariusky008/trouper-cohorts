@@ -5,10 +5,11 @@
 // POST { action: "publier", texte, ton, ia } → { id } : publie la photo du brouillon avec la phrase de sa figurine.
 // POST { action: "proposer-commentaire", id } → { propositions } : (lot PC2) une phrase par ton pour venir s'asseoir à côté.
 // POST { action: "commenter", id, texte, ton, ia, prive } → { id } : (lot PC2) s'asseoir à côté, en public ou en privé.
+// POST { action: "repondre", id, a, texte, ton, ia } → { id } : (lot PC3) l'auteur répond à un commentaire (ping-pong).
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { commenter, filDesPhotos, moiAssis, proposer, proposerCommentaire, publier } from "@/lib/direct/photo-commentee-serveur";
+import { commenter, filDesPhotos, moiAssis, proposer, proposerCommentaire, publier, repondre } from "@/lib/direct/photo-commentee-serveur";
 import { PHRASES_PHOTO_COMMENTEE as P } from "@/lib/direct/photo-commentee";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,11 @@ export async function POST(req: Request) {
   }
   if (p?.action === "commenter") {
     const r = await commenter(supabase, moi, p.id, p.texte, p.ton, p.ia, p.prive);
+    if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
+    return NextResponse.json({ ok: true, id: r.id }, { headers: sansCache });
+  }
+  if (p?.action === "repondre") {
+    const r = await repondre(supabase, moi, p.id, p.a, p.texte, p.ton, p.ia);
     if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, id: r.id }, { headers: sansCache });
   }

@@ -110,34 +110,135 @@ function BulleInvite({ c }: { c: Pick<CommentaireVue, "texte" | "prive" | "avec"
   );
 }
 
-function Carte({ p, onAsseoir }: { p: PhotoVue; onAsseoir: (p: PhotoVue) => void }) {
-  // (un seul invité visible à la fois : pour l'instant le dernier venu ; « Suivant » et « Tout lire » arrivent au lot PC3)
-  const invite = p.commentaires.at(-1);
+function Carte({ p, onAsseoir, onRepondre, onToutLire }: { p: PhotoVue; onAsseoir: (p: PhotoVue) => void; onRepondre: (p: PhotoVue, c: CommentaireVue) => void; onToutLire: (p: PhotoVue) => void }) {
+  // (un seul invité visible à la fois, « Suivant » le remplace ; les réponses de l'auteur ne sont pas des invités)
+  const invites = p.commentaires.filter((c) => !c.reponseA);
+  const [i, setI] = useState(0);
+  const invite = invites.length ? invites[Math.min(i, invites.length - 1)] : undefined;
+  // (ping-pong : la dernière réponse de l'auteur à cet invité prend la place de sa phrase)
+  const reponse = invite ? p.commentaires.filter((c) => c.reponseA === invite.id).at(-1) : undefined;
   return (
     <article className="pcm-carte" data-photo={p.id}>
       <div className={`pcm-photo${invite ? " avec-invite" : ""}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="pcm-img" src={p.photo} alt={`La photo de ${p.prenom}`} loading="lazy" />
-        <p className="pcm-bulle pcm-bulle-auteur">{p.texte}</p>
+        <p className={`pcm-bulle pcm-bulle-auteur${reponse?.prive ? " prive" : ""}`}>
+          {reponse && <span className="pcm-repond">↩︎ à {invite?.moi ? "toi" : invite?.prenom}</span>}
+          {reponse ? reponse.texte : p.texte}
+        </p>
         <FigurineAuBord f={{ assis: p.assis, figurine: p.figurine }} />
         {invite && (
           <>
             <BulleInvite c={invite} />
-            <FigurineAuBord f={{ assis: invite.assis, figurine: invite.figurine }} cote="droite" largeur="30%" />
+            <FigurineAuBord key={invite.id} f={{ assis: invite.assis, figurine: invite.figurine }} cote="droite" largeur="30%" />
           </>
         )}
       </div>
       <footer className="pcm-pied">
         <b>{p.moi ? "Toi" : p.prenom}</b>
-        {invite && <span className="pcm-ton-pastille">+ {invite.moi ? "toi" : invite.prenom}{p.commentaires.length > 1 ? ` et ${p.commentaires.length - 1} autre${p.commentaires.length > 2 ? "s" : ""}` : ""}</span>}
+        {invite && <span className="pcm-ton-pastille">+ {invite.moi ? "toi" : invite.prenom}</span>}
         <small>{ilYa(p.cree)}</small>
       </footer>
-      {p.peutCommenter && (
-        <button type="button" className="pcm-asseoir" onClick={() => onAsseoir(p)}>
-          {P.asseoir}
-        </button>
-      )}
+      <div className="pcm-actions">
+        {invites.length > 1 && (
+          <button type="button" className="pcm-asseoir" onClick={() => setI((i + 1) % invites.length)} aria-label={`Suivant (${Math.min(i, invites.length - 1) + 1} sur ${invites.length})`}>
+            {P.suivant} <small>{Math.min(i, invites.length - 1) + 1}/{invites.length}</small>
+          </button>
+        )}
+        {p.moi && invite && !invite.moi && (
+          <button type="button" className="pcm-asseoir" onClick={() => onRepondre(p, invite)}>
+            {P.repondre}
+          </button>
+        )}
+        {p.peutCommenter && (
+          <button type="button" className="pcm-asseoir" onClick={() => onAsseoir(p)}>
+            {P.asseoir}
+          </button>
+        )}
+        {p.commentaires.length > 0 && (
+          <button type="button" className="pcm-asseoir pcm-discret" onClick={() => onToutLire(p)}>
+            {P.toutLire}
+          </button>
+        )}
+      </div>
     </article>
+  );
+}
+
+/** (lot PC3) « ≡ Tout lire » : la phrase de l'auteur, puis chaque invité suivi des réponses de l'auteur. */
+function ToutLire({ p, onFermer }: { p: PhotoVue | null; onFermer: () => void }) {
+  const [vue, setVue] = useState<PhotoVue | null>(p);
+  if (p && p !== vue) setVue(p);
+  const ligne = (qui: string, texte: string, c?: CommentaireVue, reponse = false) => (
+    <li key={c?.id ?? "auteur"} className={`pcm-ligne${reponse ? " reponse" : ""}${c?.prive ? " prive" : ""}`}>
+      <b>{qui}</b>
+      {c?.prive && <span className="pcm-pastille-prive">{P.pastillePrive(c.avec)}</span>}
+      <span>{texte}</span>
+    </li>
+  );
+  const invites = vue?.commentaires.filter((c) => !c.reponseA) ?? [];
+  return (
+    <Feuille ouverte={Boolean(p)} onFermer={onFermer} titre="Tout lire" className="pcm-feuille">
+      <h3 className="tf-feuille-titre">Tout lire</h3>
+      {vue && (
+        <ul className="pcm-tout">
+          {ligne(vue.moi ? "Toi" : vue.prenom, vue.texte)}
+          {invites.map((c) => [
+            ligne(c.moi ? "Toi" : c.prenom, c.texte, c),
+            ...vue.commentaires.filter((r) => r.reponseA === c.id).map((r) => ligne(r.moi ? "Toi" : r.prenom, r.texte, r, true)),
+          ])}
+          {!invites.length && <li className="pcm-aide">{P.personne}</li>}
+        </ul>
+      )}
+    </Feuille>
+  );
+}
+
+/** (lot PC3) L'auteur répond à l'invité (ping-pong) ; privé si le commentaire l'était. */
+function Repondre({ cible, moi, onFermer, onRepondu }: { cible: { p: PhotoVue; c: CommentaireVue } | null; moi: Figurine; onFermer: () => void; onRepondu: () => void }) {
+  const [ton, setTon] = useState<Ton | null>(null);
+  const [texte, setTexte] = useState("");
+  const [occupe, setOccupe] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const [vue, setVue] = useState(cible);
+  if (cible && cible !== vue) {
+    setVue(cible);
+    setTon(null);
+    setTexte("");
+    setErreur("");
+  }
+  const envoyer = async () => {
+    if (!vue || occupe) return;
+    if (!texte.trim()) return setErreur(P.ecrisDabord);
+    setOccupe(true);
+    setErreur("");
+    const r = await appeler<{ id?: string }>({ action: "repondre", id: vue.p.id, a: vue.c.id, texte, ton, ia: false });
+    setOccupe(false);
+    if (r.error || !r.id) return setErreur(r.error || "Ta figurine n’a pas répondu. Réessaie.");
+    onRepondu();
+  };
+  return (
+    <Feuille ouverte={Boolean(cible)} onFermer={() => !occupe && onFermer()} titre={P.repondreA(vue?.c.prenom ?? "")} className="pcm-feuille">
+      <h3 className="tf-feuille-titre">{P.repondreA(vue?.c.prenom ?? "")}</h3>
+      {vue && (
+        <>
+          <div className="pcm-photo pcm-apercu avec-invite">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="pcm-img" src={vue.p.photo} alt="Ta photo" />
+            <p className={`pcm-bulle pcm-bulle-auteur${vue.c.prive ? " prive" : ""}`}>{texte.trim() || "…"}</p>
+            <FigurineAuBord f={moi.assis || moi.figurine ? moi : { assis: vue.p.assis, figurine: vue.p.figurine }} />
+            <BulleInvite c={vue.c} />
+            <FigurineAuBord f={{ assis: vue.c.assis, figurine: vue.c.figurine }} cote="droite" largeur="30%" />
+          </div>
+          <ChoixPhrase mode="ecrire" propositions={null} ton={ton} texte={texte} setTon={setTon} setTexte={setTexte} setIa={() => undefined} />
+          {vue.c.prive && <p className="pcm-aide">{P.pastillePrive(vue.c.prenom)}</p>}
+          <button type="button" className="pcm-publier" onClick={() => void envoyer()} disabled={occupe || !texte.trim()}>
+            {occupe ? "…" : "Répondre"}
+          </button>
+        </>
+      )}
+      {erreur && <p className="pcm-erreur" role="alert">{erreur}</p>}
+    </Feuille>
   );
 }
 
@@ -402,8 +503,10 @@ export function FilPhotos() {
   const [panne, setPanne] = useState(false);
   const [creer, setCreer] = useState(false);
   const [qui, setQui] = useState<string>("");
-  const [juste, setJuste] = useState<"" | "publie" | "commente">("");
+  const [juste, setJuste] = useState<"" | "publie" | "commente" | "repondu">("");
   const [aCote, setACote] = useState<PhotoVue | null>(null);
+  const [cible, setCible] = useState<{ p: PhotoVue; c: CommentaireVue } | null>(null);
+  const [aLire, setALire] = useState<PhotoVue | null>(null);
   const lu = useRef(0);
   const lire = useCallback(async () => {
     lu.current = Date.now();
@@ -465,8 +568,19 @@ export function FilPhotos() {
           </button>
         ))}
       </nav>
-      {juste && <p className="pcm-juste">{juste === "publie" ? P.publie : P.commente}</p>}
-      {montrees.length ? montrees.map((p) => <Carte key={p.id} p={p} onAsseoir={(x) => (setJuste(""), setACote(x))} />) : <p className="pcm-aide pcm-vide">{P.rien}</p>}
+      {juste && <p className="pcm-juste">{juste === "publie" ? P.publie : juste === "repondu" ? P.repondu : P.commente}</p>}
+      {montrees.length ? montrees.map((p) => <Carte key={p.id} p={p} onAsseoir={(x) => (setJuste(""), setACote(x))} onRepondre={(x, c) => (setJuste(""), setCible({ p: x, c }))} onToutLire={setALire} />) : <p className="pcm-aide pcm-vide">{P.rien}</p>}
+      <Repondre
+        cible={cible}
+        moi={fil.moi}
+        onFermer={() => setCible(null)}
+        onRepondu={() => {
+          setCible(null);
+          setJuste("repondu");
+          void lire();
+        }}
+      />
+      <ToutLire p={aLire} onFermer={() => setALire(null)} />
       <Asseoir
         p={aCote}
         moi={fil.moi}
@@ -526,6 +640,18 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-qui-voit button{display:flex;flex-direction:column;gap:2px;align-items:center}
 .pcm-qui-voit small{font-size:11px;opacity:.7;font-weight:400}
 .pcm-qui-voit button.on.prive{background:rgba(160,130,255,.25);border-color:#a98bff}
+.pcm-bulle-auteur.prive{background:#e9e0ff}
+.pcm-photo.avec-invite .pcm-bulle-auteur.prive::after{border-top-color:#e9e0ff}
+.pcm-repond{display:block;font-size:11px;font-weight:700;color:#8a3a66;margin-bottom:3px}
+.pcm-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pcm-actions .pcm-asseoir small{opacity:.6;font-weight:400;margin-left:4px}
+.pcm-asseoir.pcm-discret{background:none;border-color:rgba(255,255,255,.12)}
+.pcm-tout{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.pcm-ligne{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.07);font-size:14px;line-height:1.35}
+.pcm-ligne b{font-size:12.5px;opacity:.8}
+.pcm-ligne.reponse{margin-left:22px;background:rgba(255,95,168,.1)}
+.pcm-ligne.prive{background:rgba(160,130,255,.16)}
+.pcm-ligne .pcm-pastille-prive{color:#c9b8ff}
 .pcm-pied{display:flex;align-items:center;gap:8px;color:#fff;font-size:14px;padding:0 4px}
 .pcm-pied small{margin-left:auto;opacity:.6;font-size:12px}
 .pcm-ton-pastille{font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1)}

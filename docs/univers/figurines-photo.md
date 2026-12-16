@@ -52,8 +52,8 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 | Lot | Contenu | État |
 |-----|---------|------|
 | PC1 | Publier une photo : « ＋ Créer », choisir ou prendre la photo, sa figurine assise au bord, IA (5 tons) ou « J'écris », le fil des proches (2 jours), les ronds | fusionné (#574) |
-| PC2 | S'asseoir et commenter (sa figurine, IA ou écrire, public ou privé) | PR ouverte |
-| PC3 | Suivant, réponse de l'auteur (ping-pong), « ≡ Tout lire » — fin du prototype | à faire |
+| PC2 | S'asseoir et commenter (sa figurine, IA ou écrire, public ou privé) | fusionné (#575) |
+| PC3 | Suivant, réponse de l'auteur (ping-pong), « ≡ Tout lire » — fin du prototype | PR ouverte |
 | PC4 | Sans photo (pensée, question, deux choix, fonds, place « Entre ici ») | à faire |
 | PC5 | Commenter une vidéo du jour (extrait de 6 s) | à faire |
 | PC6 | Ange et démon, figurines à réactions (attitudes) | à faire |
@@ -62,6 +62,9 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 | PC9 | Face à face (demande des rushes de profil pour chacun : dépense à décider avec lui) | à faire |
 | PC10 | Messages (écrans 13-15) | à faire |
 | PC11 | Ma maison (écran 16) ; retrait de l'ancien onglet | à faire |
+| PC12 | Garder une place (écran 17, validé le 16/12 à 16 h 32) : inviter l'ami qui aura la meilleure réplique, place gardée 24 h, notif ou lien WhatsApp qui l'assoit directement | à faire |
+| PC13 | Ta vraie voix (écran 18) : 3 à 5 s, sous-titres automatiques corrigeables, jamais de synthèse, rush « parle » pendant la voix | à faire |
+| PC14 | Pousser du rebord (écran 19) : glisser l'invité, sortie gentille, « Suivant 2/4 » reste, file « N attendent » | à faire |
 
 ## 4. Le lot PC1 dans le code
 
@@ -84,3 +87,12 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
   photo encore dans le fil. Un privé n'est jamais envoyé au téléphone des autres (filtré côté serveur).
 - Dans le fil, le dernier venu est assis à droite avec sa bulle (lavande et « 🔒 Privé · X et toi » s'il est privé).
   « Suivant », la réponse de l'auteur et « ≡ Tout lire » arrivent avec PC3.
+
+## 6. Le lot PC3 dans le code
+
+- « Suivant › 2/3 » : un seul invité assis à droite à la fois (les plus anciens d'abord), le suivant le remplace.
+- « ↩︎ Répondre » (sous sa propre photo) : l'auteur répond à l'invité affiché ; sa bulle prend la place de sa phrase, avec
+  « ↩︎ à X ». Une réponse à un commentaire privé est privée entre eux deux (`pour`). Écrite seulement pour l'instant (pas
+  de propositions de l'IA pour une réponse).
+- « ≡ Tout lire » : la phrase de l'auteur, puis chaque invité suivi des réponses de l'auteur, privés en lavande.
+- Fin du prototype : son essai sur iPhone avec `?photos=1`, puis l'interrupteur s'enlève et l'ancien onglet s'en va.
