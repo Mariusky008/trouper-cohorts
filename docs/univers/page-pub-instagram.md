@@ -58,3 +58,7 @@ vie » en signature secondaire, et veut une démonstration visuelle de 6 à 8 s 
 apparaît avec la figurine de son propriétaire assise au bord, elle parle, une deuxième figurine arrive et s'assoit à côté,
 les deux se répondent. Fait en boucle de 8 s (CSS) sur le premier écran ; bouton « Entrer dans la scène » ; trois repères
 (poste une photo ou une vidéo · ta figurine prend la parole · tes amis répondent). À VALIDER.
+- Même jour, 16 h 25 : marius veut qu'on comprenne que c'est un fil d'actualité (photos, vidéos, vidéos YouTube du jour)
+  commenté de manière originale et visuelle, et voir l'ange et le démon. Partie à faire défiler refaite : le fil dans un
+  téléphone (photo d'Élodie + vidéo du jour commentée par Kilian), les 3 repères détaillés (5 tons, écrire ou IA, public ou
+  privé), « Et ton ange et ton démon s'en mêlent ». Premier écran inchangé (sobre, d'après son accord).
