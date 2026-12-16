@@ -10,13 +10,18 @@
  *    ouverte, figée (les bulles BD en sortent), pour l'ange et pour le démon.
  * Total ≈ 0,57 $ par personne. Les 12 gestes de chaque côté viendront plus tard, sur un autre accord.
  *
- * RIEN NE SE DÉPENSE SANS ACCORD : seule la page de l'administrateur lance la fabrique (la marque
- * `<h>/serie/ange-demon-demande.json`), une figurine à la fois ; chaque passage, demandé par la page, avance ce qui manque.
- * Google seulement (pas de secours chez Hailuo) ; trois ratés de suite arrêtent un rush jusqu'à « ↺ ».
+ * La page de l'administrateur lance la fabrique (la marque `<h>/serie/ange-demon-demande.json`) ; chaque passage avance
+ * ce qui manque. Google seulement (pas de secours chez Hailuo) ; trois ratés de suite arrêtent un rush jusqu'à « ↺ ».
+ *
+ * 🤖 (lot AD7, accord du propriétaire le 16 décembre 2026 : « Tout seuls, 10 par jour max ») pour les NOUVEAUX inscrits
+ * (figurine prête après `DEPART_AUTO`), la fabrique part toute seule, au plus `PAR_JOUR` personnes par jour (heure de
+ * Paris), et c'est son téléphone qui la fait avancer pendant qu'il est dans Découvrir (au plus un passage toutes les 20 s,
+ * aucune tâche planifiée). Sans sa figurine debout sur vert, les images debout partent de sa figurine assise.
  */
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
-import { depotDans, signer } from "./ma-figurine-serveur";
+import { depotDans, signer, telecharger } from "./ma-figurine-serveur";
+import { cheminFigurineAssise } from "./calques-figurine-serveur";
 import { STYLE_VERT, VERT_UNI, imageDeBase } from "./rushes-serveur";
 import { cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
 import type { MonAngeDemon } from "./fil-videos";
@@ -28,6 +33,13 @@ const MARQUE = "ange-demon-demande.json";
 const DEBOUT = "base-vert-debout.png";
 const ECHECS_MAX = 3;
 const EN_MEME_TEMPS = 2;
+/** 🤖 (AD7) seulement ceux dont la figurine est prête après ce moment (le jour de l'accord) */
+export const DEPART_AUTO = "2026-12-16T18:00:00Z";
+/** 🤖 (AD7) au plus tant de nouveaux départs automatiques par jour (heure de Paris) */
+export const PAR_JOUR = 10;
+const COMPTE_DU_JOUR = { dossier: "_fabrique", nom: "ange-demon-jour.json" };
+const PASSAGE = "_passage-ange-demon.json";
+const ECART_PASSAGES = 20_000;
 
 export type Cote = "ange" | "demon";
 export const PRIX_ESSENTIEL = { image: 0.067, rush: 0.076, total: 0.57 } as const;
@@ -82,7 +94,7 @@ const enJson = (o: unknown) => Buffer.from(JSON.stringify(o));
 
 export type EtatAngeDemon = {
   lance: boolean;
-  /** (sa figurine debout sur vert : sans elle, rien à lancer) */
+  /** (ni sa figurine debout sur vert, ni sa figurine assise : rien à lancer) */
   sansDebout?: boolean;
   bases: { cle: string; image?: string }[];
   rushes: { cle: string; nom: string; video?: string; enCours?: { progres?: number }; erreur?: string; arrete?: boolean }[];
@@ -112,7 +124,8 @@ export async function etatAngeDemon(supabase: Supabase, h: string): Promise<Etat
     }),
   );
   const faits = bases.filter((b) => b.image).length + rushes.filter((r) => r.video).length;
-  return { lance: noms.includes(MARQUE), ...(noms.includes(DEBOUT) ? {} : { sansDebout: true }), bases, rushes, faits, total: bases.length + rushes.length };
+  const depart = noms.includes(DEBOUT) || Boolean(await cheminFigurineAssise(supabase, h).catch(() => null));
+  return { lance: noms.includes(MARQUE), ...(depart ? {} : { sansDebout: true }), bases, rushes, faits, total: bases.length + rushes.length };
 }
 
 /** ▶ L'administrateur lance la fabrique (la marque) ; puis chaque passage avance d'un cran. */
@@ -120,9 +133,16 @@ export async function lancerAngeDemon(supabase: Supabase, h: string): Promise<{ 
   if (!/^[0-9a-f-]{36}$/i.test(h)) return { erreur: "Qui ?" };
   const racine = depotDans(supabase, dossier(h));
   const noms = await racine.lister().catch(() => [] as string[]);
-  if (!noms.includes(DEBOUT)) return { erreur: "Fais d’abord sa figurine debout sur vert (la fabrique des rushes, plus haut)." };
+  if (!noms.includes(DEBOUT) && !(await cheminFigurineAssise(supabase, h).catch(() => null))) return { erreur: "Il n’a pas encore sa figurine." };
   if (!noms.includes(MARQUE)) await racine.ecrire(MARQUE, enJson({ le: new Date().toISOString(), jeu: "essentiel" }), "application/json");
   return {};
+}
+
+/** L'image d'où partent les images debout : sa figurine debout sur vert, sinon sa figurine assise. */
+async function imageDeDepart(supabase: Supabase, h: string, noms: string[]): Promise<Buffer | null> {
+  if (noms.includes(DEBOUT)) return depotDans(supabase, dossier(h)).lire(DEBOUT);
+  const assise = await cheminFigurineAssise(supabase, h).catch(() => null);
+  return assise ? telecharger(supabase, assise) : null;
 }
 
 /**
@@ -138,7 +158,7 @@ export async function avancerAngeDemon(supabase: Supabase, h: string): Promise<{
   // 1. les images de base
   for (const b of BASES_ANGE_DEMON) {
     if (noms.includes(fichierBase(b.cle))) continue;
-    const ref = await racine.lire(b.depart);
+    const ref = b.depart === DEBOUT ? await imageDeDepart(supabase, h, noms) : await racine.lire(b.depart);
     if (!ref) return { erreur: `L’image de départ de « ${b.cle} » est introuvable : refais-la.` };
     const im = await imageDeBase(ref, b.consigne);
     if ("erreur" in im) return { erreur: im.erreur };
@@ -233,4 +253,54 @@ export async function monAngeEtMonDemon(supabase: Supabase, h: string): Promise<
   const [ac, ab, dc, db] = await Promise.all(["ange-assis-calme", "ange-assis-bouche", "demon-assis-calme", "demon-assis-bouche"].map(lire));
   if (!ac || !dc) return null;
   return { ange: { calme: ac, ...(ab ? { bouche: ab } : {}) }, demon: { calme: dc, ...(db ? { bouche: db } : {}) } };
+}
+
+/** Le jour à Paris (AAAA-MM-JJ). */
+const jourDeParis = (d = new Date()) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+
+export type OuEnEstMonAngeDemon = "fait" | "en-cours" | "attente" | "sans";
+
+/**
+ * 🤖 (lot AD7) Demandé par son téléphone pendant qu'il est dans Découvrir :
+ * - `fait` : ses quatre rushes sont tournés (plus rien à demander) ;
+ * - `en-cours` : sa fabrique est lancée et vient d'avancer (ou a avancé il y a moins de 20 s) — redemander plus tard ;
+ * - `attente` : le plafond du jour est atteint, ou un rush est arrêté après trois ratés — redemander un autre jour ;
+ * - `sans` : rien pour lui (inscrit avant `DEPART_AUTO`, pas de figurine, moteur absent).
+ */
+export async function avancerMonAngeDemon(supabase: Supabase, h: string): Promise<OuEnEstMonAngeDemon> {
+  if (!/^[0-9a-f-]{36}$/i.test(h) || !cleGoogle()) return "sans";
+  const racine = depotDans(supabase, dossier(h));
+  const noms = await racine.lister().catch(() => [] as string[]);
+  const vus = await Promise.all(
+    RUSHES_ANGE_DEMON.map(async (r) => {
+      const d = depotDans(supabase, `${dossier(h)}/${r.cle}`);
+      const l = await d.lister().catch(() => [] as string[]);
+      if (l.includes("video.mp4")) return { fait: true, arrete: false };
+      const rate = l.includes("rate.json") ? json(await d.lire("rate.json").catch(() => null)) : {};
+      return { fait: false, arrete: Number(rate.n) >= ECHECS_MAX };
+    }),
+  );
+  if (vus.every((v) => v.fait)) return "fait";
+  if (vus.some((v) => v.arrete)) return "attente";
+  if (!noms.includes(MARQUE)) {
+    // seulement les nouveaux inscrits, avec leur figurine
+    const { data } = await supabase.from("clik_ma_figurine").select("prete_le").eq("habitant_id", h).maybeSingle();
+    const prete = s((data as { prete_le?: string } | null)?.prete_le);
+    if (!prete || Date.parse(prete) < Date.parse(DEPART_AUTO)) return "sans";
+    if (!noms.includes(DEBOUT) && !(await cheminFigurineAssise(supabase, h).catch(() => null))) return "sans";
+    // le plafond du jour
+    const compte = depotDans(supabase, COMPTE_DU_JOUR.dossier);
+    const jour = jourDeParis();
+    const lu = json(await compte.lire(COMPTE_DU_JOUR.nom).catch(() => null));
+    const n = s(lu.jour) === jour ? Number(lu.n) || 0 : 0;
+    if (n >= PAR_JOUR) return "attente";
+    await compte.ecrire(COMPTE_DU_JOUR.nom, enJson({ jour, n: n + 1 }), "application/json");
+    await racine.ecrire(MARQUE, enJson({ le: new Date().toISOString(), jeu: "essentiel", auto: true }), "application/json");
+  }
+  // au plus un passage toutes les 20 s
+  const dernier = Date.parse(s(json(await racine.lire(PASSAGE).catch(() => null)).le)) || 0;
+  if (Date.now() - dernier < ECART_PASSAGES) return "en-cours";
+  await racine.ecrire(PASSAGE, enJson({ le: new Date().toISOString() }), "application/json");
+  await avancerAngeDemon(supabase, h).catch(() => undefined);
+  return "en-cours";
 }

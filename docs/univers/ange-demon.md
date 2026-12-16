@@ -108,7 +108,12 @@ Rien ne se dépense sans accord : chaque génération est annoncée (nombre, co�
 - **AD6 · Ma vidéo** : poser l'ange ou le démon, debout ou assis, sur l'épaule en selfie ou dans la scène ; le suivi
   de la main et des épaules (le revers de main qui les chasse) ; les quatre cadrages du selfie.
 - **AD7 · Le départ à l'inscription** : la fabrique de l'ange et du démon part toute seule pour chaque nouvel inscrit,
-  une fois l'essai vu et le coût accepté par le propriétaire.
+  une fois l'essai vu et le coût accepté par le propriétaire. **Décidé le 16 décembre 2026 : « Tout seuls, 10 par jour
+  max ».** Le jeu essentiel (≈ 0,57 $) part pour chaque inscrit dont la figurine est prête après le 16/12 18 h UTC, au
+  plus 10 départs par jour (heure de Paris, `_fabrique/ange-demon-jour.json`) ; c'est son téléphone qui fait avancer
+  la fabrique pendant qu'il est dans Découvrir (`/api/direct/mon-ange-demon`, un passage toutes les 20 s au plus, aucune
+  tâche planifiée) ; sans debout sur vert, les images debout partent de sa figurine assise. Au-delà du plafond, il
+  attend le lendemain. Une fois faits, ils s'assoient sur le rebord (QS4).
 
 ## 6. À trancher avec le propriétaire
 
