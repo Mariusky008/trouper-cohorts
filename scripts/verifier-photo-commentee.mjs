@@ -42,8 +42,13 @@ ok(C.PHRASE_MAX <= 160 && C.PHRASE_MAX >= 80, "une phrase tient dans une bulle B
 ok(C.PUBLICATIONS_PAR_JOUR > 0 && C.PROPOSITIONS_PAR_JOUR >= C.PUBLICATIONS_PAR_JOUR, "les limites du jour");
 ok(C.idPhotoValide("abc123def456") === "abc123def456", "un identifiant de photo valide passe");
 ok([null, "", "../etc/passwd", "ABC123DEF456", "abc123def45", 12].every((x) => C.idPhotoValide(x) === null), "un identifiant mal formé est refusé");
+// (lot PC2) s'asseoir à côté
+ok(C.idCommentaireValide("abc123def4") === "abc123def4" && C.idCommentaireValide("abc123def456") === null && C.idCommentaireValide("../x") === null, "les identifiants de commentaire");
+ok(C.COMMENTAIRES_MAX > 0 && C.COMMENTAIRES_MAX <= 100, "une limite de commentaires par photo");
+ok(C.PHRASES_PHOTO_COMMENTEE.pastillePrive("Élodie") === "🔒 Privé · Élodie et toi", "la pastille du privé dit avec qui");
+ok(C.PHRASES_PHOTO_COMMENTEE.priveAide("Élodie").includes("Élodie"), "l'aide du privé nomme l'auteur");
 const montres = [
-  ...Object.values(C.PHRASES_PHOTO_COMMENTEE),
+  ...Object.values(C.PHRASES_PHOTO_COMMENTEE).map((v) => (typeof v === "function" ? v("Élodie") : v)),
   ...C.TONS.flatMap((t) => [C.NOMS_TONS[t].nom, C.NOMS_TONS[t].aide]),
   readFileSync("src/app/collection/photo-commentee/fil-photos.tsx", "utf8"),
   readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8"),

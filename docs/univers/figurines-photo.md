@@ -51,8 +51,8 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 
 | Lot | Contenu | État |
 |-----|---------|------|
-| PC1 | Publier une photo : « ＋ Créer », choisir ou prendre la photo, sa figurine assise au bord, IA (5 tons) ou « J'écris », le fil des proches (2 jours), les ronds | PR ouverte |
-| PC2 | S'asseoir et commenter (sa figurine, IA ou écrire, public ou privé) | à faire |
+| PC1 | Publier une photo : « ＋ Créer », choisir ou prendre la photo, sa figurine assise au bord, IA (5 tons) ou « J'écris », le fil des proches (2 jours), les ronds | fusionné (#574) |
+| PC2 | S'asseoir et commenter (sa figurine, IA ou écrire, public ou privé) | PR ouverte |
 | PC3 | Suivant, réponse de l'auteur (ping-pong), « ≡ Tout lire » — fin du prototype | à faire |
 | PC4 | Sans photo (pensée, question, deux choix, fonds, place « Entre ici ») | à faire |
 | PC5 | Commenter une vidéo du jour (extrait de 6 s) | à faire |
@@ -74,3 +74,13 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 - `src/app/collection/photo-commentee/fil-photos.tsx` : le fil, les ronds, la feuille « Publier une photo ». Sans rush
   assis tourné, la figurine debout est posée sur le bord.
 - `scripts/verifier-photo-commentee.mjs` (dans la CI).
+
+## 5. Le lot PC2 dans le code
+
+- Sous chaque photo d'un proche, « 🪑 M'asseoir à côté » ouvre une feuille : la photo, l'auteur assis à gauche, sa
+  figurine assise à droite ; « ✨ L'IA me propose » (le modèle lit la photo ET la phrase de l'auteur, une phrase par ton)
+  ou « ✏️ J'écris » ; 🌍 Public (tous ceux qui voient la photo) ou 🔒 Privé (seulement l'auteur et lui).
+- Les commentaires : `photos-commentees/<id>-commentaires.json` (60 au plus). Seulement chez un proche réciproque, sur une
+  photo encore dans le fil. Un privé n'est jamais envoyé au téléphone des autres (filtré côté serveur).
+- Dans le fil, le dernier venu est assis à droite avec sa bulle (lavande et « 🔒 Privé · X et toi » s'il est privé).
+  « Suivant », la réponse de l'auteur et « ≡ Tout lire » arrivent avec PC3.
