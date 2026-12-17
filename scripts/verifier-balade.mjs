@@ -31,6 +31,12 @@ const siens = ["marche", "dos"];
 ok(M.duoPossible("m", siens) && !M.duoPossible("ad", siens) && !M.duoPossible("md", siens), "sans l'ange et le démon : lui seul");
 ok(!M.duoPossible("ad", [...siens, "ange-marche", "ange-dos", "demon-marche"]), "un rush qui manque : pas ce duo");
 ok(["ad", "md", "ma", "m"].every((d) => M.duoPossible(d, [...siens, ...M.CLES_BALADE])), "tout tourné : les quatre duos");
+// (lot AB3) les bulles après la prise
+ok(["moi", "ange", "demon"].every((p) => M.repliquesProposees(p, 0).length === 3 && new Set(M.repliquesProposees(p, 0)).size === 3), "trois répliques différentes par moment");
+ok(M.repliquesProposees("demon", 0).join() !== M.repliquesProposees("demon", 1).join(), "le moment d'après : d'autres répliques");
+ok(Object.values(M.REPLIQUES_BALADE).flat().every((r) => r.length <= M.BULLES.signes), "chaque réplique tient dans une bulle");
+ok(M.BOUCHE_MS >= 1000 && M.BOUCHE_MS <= 2000, "il débarque bouche ouverte un court instant");
+ok(!/exemple/i.test(JSON.stringify(M.REPLIQUES_BALADE)), "répliques : jamais le mot « exemple »");
 ok(!/exemple/i.test(JSON.stringify(M.PHRASES_BALADE)) && !/exemple/i.test(JSON.stringify(M.DUOS)), "jamais le mot « exemple »");
 
 if (rate) {
