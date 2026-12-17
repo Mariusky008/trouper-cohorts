@@ -13,11 +13,11 @@
  */
 import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, PHRASES_SANS, genreSansValide, type GenreSans, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
+import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, PHRASES_SANS, genreSansValide, type GenreSans, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type Extrait, PHRASES_EXTRAIT, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
 import Link from "next/link";
-import { adresseCommenter } from "@/lib/direct/commentaires";
 import { ADRESSE_CREER } from "../choix-creer";
 import { FondSansPhoto, PublierSansPhoto } from "./sans-photo";
+import { ChoisirLaVideo, ChoisirLeMoment, ExtraitVideo, extraitDe, useVideosDuJour } from "./video-du-jour";
 import { OngletVisible } from "../guide";
 import { Feuille } from "../ma-figurine";
 
@@ -107,6 +107,14 @@ export function FigurineAuBord({ f, largeur = "34%", cote = "gauche", rush, pose
   if (!f.figurine) return null;
   // eslint-disable-next-line @next/next/no-img-element
   return <img className="pcm-debout" style={cote === "droite" ? { left: "auto", right: "4%" } : undefined} src={f.figurine} alt="" aria-hidden />;
+}
+
+/** Ce qu'on commente : la photo, ou (lot PC4) la phrase sur son fond, ou (lot PC5) le moment d'une vidéo du jour. */
+function Visuel({ v, alt, paresseux }: { v: Pick<PhotoVue, "photo" | "sans" | "extrait">; alt: string; paresseux?: boolean }) {
+  if (v.sans) return <FondSansPhoto sans={v.sans} />;
+  if (v.extrait) return <ExtraitVideo e={v.extrait} alt={alt} />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="pcm-img" src={v.photo} alt={alt} loading={paresseux ? "lazy" : undefined} />;
 }
 
 /** Ce que dit l'auteur sur sa photo : sa figurine (assise, ou dans une attitude), ou son ange et son démon qui se répondent. */
@@ -297,8 +305,7 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder }: { p: PhotoVue
     <article className={`pcm-carte${p.place?.pourMoi ? " pour-moi" : ""}`} data-photo={p.id}>
       {p.place?.pourMoi && <p className="pcm-te-garde">{P.teGarde(p.prenom)}</p>}
       <div className={`pcm-photo${invite ? " avec-invite" : ""}${poussable ? " poussable" : ""}`} {...glisse}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {p.sans ? <FondSansPhoto sans={p.sans} /> : <img className="pcm-img" src={p.photo} alt={`La photo de ${p.prenom}`} loading="lazy" />}
+        <Visuel v={p} alt={`La photo de ${p.prenom}`} paresseux />
         <Auteur
           qui={invite && p.qui === "ange-demon" ? "moi" : p.qui}
           texte={p.texte}
@@ -437,8 +444,7 @@ function Repondre({ cible, moi, onFermer, onRepondu }: { cible: { p: PhotoVue; c
       {vue && (
         <>
           <div className="pcm-photo pcm-apercu avec-invite">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {vue.p.sans ? <FondSansPhoto sans={vue.p.sans} /> : <img className="pcm-img" src={vue.p.photo} alt="Ta photo" />}
+            <Visuel v={vue.p} alt="Ta photo" />
             <p className={`pcm-bulle pcm-bulle-auteur${vue.c.prive ? " prive" : ""}`}>{texte.trim() || "…"}</p>
             <FigurineAuBord f={moi} />
             <BulleInvite c={vue.c} />
@@ -560,8 +566,7 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
       {vue && (
         <>
           <div className="pcm-photo pcm-apercu avec-invite">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {vue.sans ? <FondSansPhoto sans={vue.sans} /> : <img className="pcm-img" src={vue.photo} alt={`La photo de ${vue.prenom}`} />}
+            <Visuel v={vue} alt={`La photo de ${vue.prenom}`} />
             <p className="pcm-bulle pcm-bulle-auteur">{vue.texte}</p>
             <FigurineAuBord f={{ assis: vue.assis, debout: vue.debout, figurine: vue.figurine }} />
             {texte.trim() && <BulleInvite c={{ texte, prive, avec: vue.prenom, voix: voix ? { url: voix.url, duree: voix.duree } : null }} camp={vue.sans && camp ? (camp === 1 ? vue.sans.a : vue.sans.b) : undefined} />}
@@ -623,8 +628,12 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
 }
 
 /** La feuille pour publier une photo (maquette, écran 2) : qui parle, sur quel ton, l'IA ou « J'écris ». */
-function Publier({ ouverte, moi, quiDepart, onFermer, onPubliee }: { ouverte: boolean; moi: Figurine; quiDepart: Qui; onFermer: () => void; onPubliee: () => void }) {
+function Publier({ ouverte, moi, quiDepart, video, onFermer, onPubliee }: { ouverte: boolean; moi: Figurine; quiDepart: Qui; video?: boolean; onFermer: () => void; onPubliee: () => void }) {
   const [photo, setPhoto] = useState("");
+  // (🎬 lot PC5 : un moment de 6 s d'une vidéo du jour à la place de la photo)
+  const [extrait, setExtrait] = useState<Extrait | null>(null);
+  const { cartes, panne: pasDeVideo } = useVideosDuJour(ouverte && Boolean(video));
+  const X = PHRASES_EXTRAIT;
   const [qui, setQui] = useState<Qui>(quiDepart);
   const [attitude, setAttitude] = useState<string>("");
   const [mode, setMode] = useState<"ia" | "ecrire" | null>(null);
@@ -656,6 +665,7 @@ function Publier({ ouverte, moi, quiDepart, onFermer, onPubliee }: { ouverte: bo
   };
   const remettre = () => {
     setPhoto("");
+    setExtrait(null);
     setQui(quiDepart);
     setAttitude("");
     oublierLaPhrase();
@@ -685,11 +695,11 @@ function Publier({ ouverte, moi, quiDepart, onFermer, onPubliee }: { ouverte: bo
   };
 
   const lancer = async (m: "ia" | "ecrire") => {
-    if (!photo || occupe) return;
+    if (!(video ? extrait : photo) || occupe) return;
     setMode(m);
     setErreur("");
     setOccupe(true);
-    const r = await appeler<{ propositions?: Record<Ton, string>; repliques?: { ange: string; demon: string } }>({ action: "proposer", photo, ia: m === "ia", qui });
+    const r = await appeler<{ propositions?: Record<Ton, string>; repliques?: { ange: string; demon: string } }>({ action: "proposer", ...(video && extrait ? { extrait } : { photo }), ia: m === "ia", qui });
     setOccupe(false);
     if (r.error || (!r.propositions && !r.repliques)) {
       setErreur(r.error || P.rate);
@@ -714,7 +724,7 @@ function Publier({ ouverte, moi, quiDepart, onFermer, onPubliee }: { ouverte: bo
     if (!pret) return setErreur(P.ecrisDabord);
     setOccupe(true);
     setErreur("");
-    const r = await appeler<{ id?: string }>({ action: "publier", texte, texte2, ton, ia, qui, attitude: qui === "reaction" ? attitude : undefined, ...(voix && qui !== "ange-demon" ? { voix: voix.id, duree: voix.duree } : {}) });
+    const r = await appeler<{ id?: string }>({ action: "publier", ...(video && extrait ? { extrait } : {}), texte, texte2, ton, ia, qui, attitude: qui === "reaction" ? attitude : undefined, ...(voix && qui !== "ange-demon" ? { voix: voix.id, duree: voix.duree } : {}) });
     setOccupe(false);
     if (r.error || !r.id) return setErreur(r.error || "La photo n’est pas partie. Réessaie.");
     remettre();
@@ -729,11 +739,26 @@ function Publier({ ouverte, moi, quiDepart, onFermer, onPubliee }: { ouverte: bo
   ];
 
   return (
-    <Feuille ouverte={ouverte} onFermer={fermer} titre="Publier une photo" className="pcm-feuille">
-      <h3 className="tf-feuille-titre">{qui === "ange-demon" ? "Ange et démon sur ta photo" : "Publier une photo"}</h3>
+    <Feuille ouverte={ouverte} onFermer={fermer} titre={video ? X.titre : "Publier une photo"} className="pcm-feuille">
+      <h3 className="tf-feuille-titre">{video ? X.titre : qui === "ange-demon" ? "Ange et démon sur ta photo" : "Publier une photo"}</h3>
       <input ref={choisirRef} type="file" accept="image/*" hidden onChange={(e) => (void recue(e.target.files?.[0]), (e.target.value = ""))} />
       <input ref={prendreRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => (void recue(e.target.files?.[0]), (e.target.value = ""))} />
-      {!photo ? (
+      {video && (cartes?.length ? (
+        <ChoisirLaVideo
+          cartes={cartes}
+          choisie={extrait?.youtube ?? ""}
+          onChoix={(c) => {
+            if (c.id === extrait?.youtube) return;
+            setExtrait(extraitDe(c));
+            oublierLaPhrase();
+          }}
+        />
+      ) : (
+        <p className="pcm-aide">{pasDeVideo || X.charge}</p>
+      ))}
+      {video && !extrait ? (
+        cartes?.length ? <p className="pcm-aide">Choisis la vidéo du jour que tu veux commenter : ta figurine s’assoit sous le moment que tu choisis.</p> : null
+      ) : !video && !photo ? (
         <div className="pcm-choix">
           <button type="button" className="pcm-gros" onClick={() => choisirRef.current?.click()}>{P.choisir}</button>
           <button type="button" className="pcm-gros" onClick={() => prendreRef.current?.click()}>{P.prendre}</button>
@@ -742,13 +767,29 @@ function Publier({ ouverte, moi, quiDepart, onFermer, onPubliee }: { ouverte: bo
       ) : (
         <>
           <div className="pcm-photo pcm-apercu">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="pcm-img" src={photo} alt="Ta photo" />
+            {video && extrait ? (
+              <ExtraitVideo e={extrait} />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="pcm-img" src={photo} alt="Ta photo" />
+            )}
             <Auteur qui={qui} texte={texte.trim()} texte2={texte2.trim()} acteur={moi} attitude={rushAttitude} angeDemon={moi.angeDemon ?? null} />
           </div>
-          <button type="button" className="pcm-lien pcm-autre-photo" onClick={() => choisirRef.current?.click()} disabled={occupe}>
-            ↻ une autre photo
-          </button>
+          {video && extrait ? (
+            <ChoisirLeMoment
+              e={extrait}
+              onDebut={(d) => {
+                if (d === extrait.debut) return;
+                setExtrait({ ...extrait, debut: d });
+                // (des phrases de l'IA écrites sur un autre moment ne valent plus)
+                if (ia) oublierLaPhrase();
+              }}
+            />
+          ) : (
+            <button type="button" className="pcm-lien pcm-autre-photo" onClick={() => choisirRef.current?.click()} disabled={occupe}>
+              ↻ une autre photo
+            </button>
+          )}
           <p className="pcm-etiquette">{P.quiParle}</p>
           <div className="pcm-tons pcm-qui" role="radiogroup" aria-label={P.quiParle}>
             {choixQui.map((c) => (
@@ -778,13 +819,13 @@ function Publier({ ouverte, moi, quiDepart, onFermer, onPubliee }: { ouverte: bo
           )}
           <div className="pcm-modes" role="group" aria-label="Qui écrit">
             <button type="button" className={mode === "ia" ? "on" : ""} onClick={() => void lancer("ia")} disabled={occupe}>
-              {qui === "ange-demon" ? P.iaAngeDemon : P.ia}
+              {video ? (qui === "ange-demon" ? X.iaAngeDemon : X.ia) : qui === "ange-demon" ? P.iaAngeDemon : P.ia}
             </button>
             <button type="button" className={mode === "ecrire" ? "on" : ""} onClick={() => void lancer("ecrire")} disabled={occupe}>
               {P.ecrire}
             </button>
           </div>
-          {occupe && mode === "ia" && <p className="pcm-aide">{qui === "ange-demon" ? "Ils regardent ta photo…" : "Ta figurine regarde ta photo…"}</p>}
+          {occupe && mode === "ia" && <p className="pcm-aide">{video ? (qui === "ange-demon" ? X.regardent : X.regarde) : qui === "ange-demon" ? "Ils regardent ta photo…" : "Ta figurine regarde ta photo…"}</p>}
           {mode && !(occupe && mode === "ia") && (
             <>
               {qui === "ange-demon" ? (
@@ -876,7 +917,7 @@ function Garder({ p, proches, onFermer, onGardee }: { p: PhotoVue | null; proche
 }
 
 /** « ＋ Créer » (maquette, écran 11) : ce qu'on peut lancer d'ici. */
-function Creer({ ouverte, onFermer, onChoix, onSans }: { ouverte: boolean; onFermer: () => void; onChoix: (q: Qui) => void; onSans: (g: GenreSans) => void }) {
+function Creer({ ouverte, onFermer, onChoix, onSans, onVideo }: { ouverte: boolean; onFermer: () => void; onChoix: (q: Qui) => void; onSans: (g: GenreSans) => void; onVideo: () => void }) {
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre="Créer" className="pcm-feuille">
       <h3 className="tf-feuille-titre">Créer</h3>
@@ -895,12 +936,6 @@ function Creer({ ouverte, onFermer, onChoix, onSans }: { ouverte: boolean; onFer
                 {corps}
               </div>
             );
-          if (c.cle === "video-du-jour")
-            return (
-              <Link key={c.cle} href={adresseCommenter()} prefetch className="pcm-creer-choix" onClick={onFermer}>
-                {corps}
-              </Link>
-            );
           if (c.cle === "video")
             return (
               <Link key={c.cle} href={ADRESSE_CREER} prefetch className="pcm-creer-choix" onClick={onFermer}>
@@ -914,7 +949,9 @@ function Creer({ ouverte, onFermer, onChoix, onSans }: { ouverte: boolean; onFer
               className="pcm-creer-choix"
               onClick={() => {
                 const g = genreSansValide(c.cle);
-                if (g) onSans(g);
+                // (🎬 lot PC5 : la vidéo du jour se commente ici, au format photo)
+                if (c.cle === "video-du-jour") onVideo();
+                else if (g) onSans(g);
                 else onChoix(c.cle === "ange-demon" ? "ange-demon" : "moi");
               }}
             >
@@ -933,6 +970,8 @@ export function FilPhotos() {
   const [panne, setPanne] = useState(false);
   const [creer, setCreer] = useState(false);
   const [publier, setPublier] = useState<Qui | null>(null);
+  // (🎬 lot PC5 : « Commenter une vidéo du jour »)
+  const [video, setVideo] = useState(false);
   // (💭 lot PC4 : sans photo, le genre choisi dans « ＋ Créer »)
   const [sans, setSans] = useState<GenreSans | null>(null);
   const [qui, setQui] = useState<string>("");
@@ -953,10 +992,13 @@ export function FilPhotos() {
   useEffect(() => {
     const u = new URL(window.location.href);
     const c = u.searchParams.get("creer");
-    if (c !== "photo" && c !== "ange-demon") return;
+    if (c !== "photo" && c !== "ange-demon" && c !== "video-du-jour") return;
     u.searchParams.delete("creer");
     window.history.replaceState(window.history.state, "", u.toString());
-    const t = window.setTimeout(() => setPublier(c === "photo" ? "moi" : "ange-demon"), 0);
+    const t = window.setTimeout(() => {
+      setVideo(c === "video-du-jour");
+      setPublier(c === "ange-demon" ? "ange-demon" : "moi");
+    }, 0);
     return () => window.clearTimeout(t);
   }, []);
   const [placeAbsente, setPlaceAbsente] = useState(false);
@@ -1061,7 +1103,7 @@ export function FilPhotos() {
           void lire();
         }}
       />
-      <Creer ouverte={creer} onFermer={() => setCreer(false)} onChoix={(q) => (setCreer(false), setPublier(q))} onSans={(g) => (setCreer(false), setSans(g))} />
+      <Creer ouverte={creer} onFermer={() => setCreer(false)} onChoix={(q) => (setCreer(false), setPublier(q))} onSans={(g) => (setCreer(false), setSans(g))} onVideo={() => (setCreer(false), setVideo(true), setPublier("moi"))} />
       <PublierSansPhoto
         genreDepart={sans}
         moi={fil.moi}
@@ -1076,10 +1118,12 @@ export function FilPhotos() {
       <Publier
         ouverte={publier !== null}
         quiDepart={publier ?? "moi"}
+        video={video}
         moi={fil.moi}
-        onFermer={() => setPublier(null)}
+        onFermer={() => (setPublier(null), setVideo(false))}
         onPubliee={() => {
           setPublier(null);
+          setVideo(false);
           setJuste("publie");
           setQui("");
           void lire();

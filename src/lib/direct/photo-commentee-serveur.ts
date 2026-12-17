@@ -15,14 +15,14 @@ import { randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis } from "@/lib/jour-paris";
 import type { Habitant } from "./habitant";
-import { photoRecue } from "./ange-demon-photo-serveur";
+import { consignePhoto, lireRepliques, photoRecue } from "./ange-demon-photo-serveur";
 import { deposer, ecrireJson, lireJson, signer, telecharger } from "./ma-figurine-serveur";
 import { motInterdit } from "./mots-interdits";
 import { amisDe, cacheQui, quiEst } from "./scene-du-jour-serveur";
 import { demanderLesRushesDuLieu, rushVu } from "./rushes-serveur";
 import { faireParlerSurLaPhoto } from "./ange-demon-photo-serveur";
 import { monAngeEtMonDemon } from "./ange-demon-fabrique-serveur";
-import { CHOIX_MAX, fondSansValide, genreSansValide, type SansPhoto, FORMATS_VOIX_PHOTO, VOIX_MAX_OCTETS, VOIX_MAX_S, VOIX_MIN_S, idVoixValide, type VoixVue, ATTITUDES, COMMENTAIRES_MAX, FIL_JOURS, PLACE_HEURES, type ProcheVu, RUSH_DEBOUT, attitudeValide, quiValide, type Acteur, type Qui, type Rush, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
+import { EXTRAIT_S, extraitValide, type Extrait, CHOIX_MAX, fondSansValide, genreSansValide, type SansPhoto, FORMATS_VOIX_PHOTO, VOIX_MAX_OCTETS, VOIX_MAX_S, VOIX_MIN_S, idVoixValide, type VoixVue, ATTITUDES, COMMENTAIRES_MAX, FIL_JOURS, PLACE_HEURES, type ProcheVu, RUSH_DEBOUT, attitudeValide, quiValide, type Acteur, type Qui, type Rush, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
 import { prevenirUnHabitant } from "./push-salons";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -40,7 +40,7 @@ const fichePlace = (id: string) => `photos-commentees/${id}-place.json`;
 type Place = { pour: string; jusqua: string };
 
 type VoixFiche = { chemin: string; duree: number };
-type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche; sans?: SansPhoto };
+type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche; sans?: SansPhoto; extrait?: Extrait };
 type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string; voix?: VoixFiche ; camp?: 1 | 2 };
 
 const cles = () => [...new Set([process.env.GEMINI_API_KEY, process.env.GEMINI_VIDEO_API_KEY, process.env.GOOGLE_API_KEY].map(s).filter(Boolean))];
@@ -105,13 +105,19 @@ async function compter(supabase: Supabase, chemin: string, max: number): Promise
 
 export type ResultatProposer = { propositions: Record<Ton, string> } | { erreur: "plus-aujourdhui" | "pas-branchee" | "rate" | "photo" | "interdit"; detail?: string };
 
-/** Le modèle de Google lit la photo et écrit une phrase par ton (compté dans les propositions du jour de `moi`). */
-async function demanderAuModele(supabase: Supabase, moi: Habitant, photo: { mimeType: string; data: string }, consigne: string): Promise<ResultatProposer> {
+/** (lot PC5) Le moment d'une vidéo du jour, pour le modèle de Google : il regarde ces 6 secondes sur YouTube (rien n'est copié). */
+const partieExtrait = (e: Extrait) => ({ fileData: { fileUri: `https://www.youtube.com/watch?v=${e.youtube}` }, videoMetadata: { startOffset: `${e.debut}s`, endOffset: `${e.debut + EXTRAIT_S}s` } });
+/** (lot PC5) Les consignes écrites pour une photo, relues pour un moment de vidéo. */
+const pourUnExtrait = (consigne: string, e: Extrait) =>
+  [`Ce n'est pas une photo : c'est un moment de ${EXTRAIT_S} secondes d'une vidéo YouTube${e.titre ? ` (« ${e.titre} »)` : ""}. Partout où la consigne dit « la photo », lis « ce moment de la vidéo » ; réagis à ce qu'on voit ou entend vraiment pendant ces secondes-là.`, consigne].join("\n");
+
+/** Le modèle de Google lit la photo (ou regarde le moment d'une vidéo) et écrit une phrase par ton (compté dans les propositions du jour de `moi`). */
+async function demanderAuModele(supabase: Supabase, moi: Habitant, photo: { mimeType: string; data: string } | Extrait, consigne: string): Promise<ResultatProposer> {
   if (!cles().length) return { erreur: "pas-branchee" };
   if (!(await compter(supabase, compteurIa(moi.id), PROPOSITIONS_PAR_JOUR))) return { erreur: "plus-aujourdhui" };
   const base = s(process.env.GEMINI_BASE_URL) || "https://generativelanguage.googleapis.com";
   const corps = JSON.stringify({
-    contents: [{ role: "user", parts: [{ inlineData: photo }, { text: consigne }] }],
+    contents: [{ role: "user", parts: ["youtube" in photo ? partieExtrait(photo) : { inlineData: photo }, { text: "youtube" in photo ? pourUnExtrait(consigne, photo) : consigne }] }],
     generationConfig: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "low" } },
   });
   let detail = "";
@@ -144,9 +150,49 @@ async function demanderAuModele(supabase: Supabase, moi: Habitant, photo: { mime
   return { erreur: "rate", detail };
 }
 
+/** (lot PC5) L'ange et le démon regardent le moment de la vidéo et se répondent (compté dans les propositions du jour). */
+async function angeDemonSurLExtrait(supabase: Supabase, moi: Habitant, e: Extrait): Promise<ResultatProposer | { repliques: { ange: string; demon: string } }> {
+  if (!cles().length) return { erreur: "pas-branchee" };
+  if (!(await compter(supabase, compteurIa(moi.id), PROPOSITIONS_PAR_JOUR))) return { erreur: "plus-aujourdhui" };
+  const base = s(process.env.GEMINI_BASE_URL) || "https://generativelanguage.googleapis.com";
+  const corps = JSON.stringify({
+    contents: [{ role: "user", parts: [partieExtrait(e), { text: pourUnExtrait(consignePhoto(moi.prenom, ""), e) }] }],
+    generationConfig: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "low" } },
+  });
+  let detail = "";
+  for (const cle of cles()) {
+    try {
+      const r = await fetch(`${base}/v1beta/models/${modele()}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": cle }, body: corps, signal: AbortSignal.timeout(40_000) });
+      if (!r.ok) {
+        detail = `Google ${r.status}`;
+        console.warn(`[photo-commentee] extrait ${r.status} ${(await r.text().catch(() => "")).slice(0, 300)}`);
+        if ([400, 401, 403, 404, 429].includes(r.status)) continue;
+        return { erreur: "rate", detail };
+      }
+      const j = (await r.json()) as { candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+      const repliques = lireRepliques(lireJsonSouple((j.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join("")));
+      if (repliques) return { repliques };
+      return { erreur: "rate", detail: `réponse illisible (${j.candidates?.[0]?.finishReason ?? "vide"})` };
+    } catch (x) {
+      detail = x instanceof Error && x.name === "TimeoutError" ? "trop long" : "réseau";
+      console.warn("[photo-commentee] extrait", x instanceof Error ? x.message : x);
+    }
+  }
+  return { erreur: "rate", detail };
+}
+
 /** La photo choisie : gardée en brouillon, puis (si `ia`) les cinq phrases du modèle ; avec l'ange et le démon, leurs deux
  * répliques (ils se répondent). Son rush assis est demandé s'il ne l'a pas (les six rushes du lieu, offerts avec les douze). */
-export async function proposer(supabase: Supabase, moi: Habitant, photoBrute: unknown, ia: boolean, quiBrut?: unknown): Promise<ResultatProposer | { repliques: { ange: string; demon: string } }> {
+export async function proposer(supabase: Supabase, moi: Habitant, photoBrute: unknown, ia: boolean, quiBrut?: unknown, extraitBrut?: unknown): Promise<ResultatProposer | { repliques: { ange: string; demon: string } }> {
+  // (🎬 lot PC5 : un moment d'une vidéo du jour, pas de photo à garder)
+  const extrait = extraitBrut ? extraitValide(extraitBrut) : null;
+  if (extraitBrut) {
+    if (!extrait) return { erreur: "photo" };
+    if (!(await rushVu(supabase, moi.id, RUSH_ASSIS).catch(() => null))) await demanderLesRushesDuLieu(supabase, moi.id).catch(() => false);
+    if (!ia) return { propositions: Object.fromEntries(TONS.map((t) => [t, ""])) as Record<Ton, string> };
+    if (quiValide(quiBrut) === "ange-demon") return angeDemonSurLExtrait(supabase, moi, extrait);
+    return demanderAuModele(supabase, moi, extrait, consignePhotoCommentee(moi.prenom));
+  }
   const photo = photoRecue(photoBrute);
   if (!photo) return { erreur: "photo" };
   if (!(await deposer(supabase, brouillonPhoto(moi.id), Buffer.from(photo.data, "base64"), "image/jpeg"))) return { erreur: "rate", detail: "brouillon" };
@@ -244,8 +290,11 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
   const sans = sansRecue(p.sans);
   if (p.sans && !sans) return { error: "Écris ta phrase.", statut: 400 };
   if (sans && [sans.phrase, sans.a, sans.b].some((x) => x && motInterdit(x))) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
-  const photo = sans ? null : await telecharger(supabase, brouillonPhoto(moi.id));
-  if (!sans && !photo) return { error: "La photo n'est plus là. Choisis-la à nouveau.", statut: 400 };
+  // (🎬 lot PC5 : un moment d'une vidéo du jour à la place de la photo)
+  const extrait = sans ? null : p.extrait ? extraitValide(p.extrait) : null;
+  if (p.extrait && !sans && !extrait) return { error: "Choisis le moment de la vidéo.", statut: 400 };
+  const photo = sans || extrait ? null : await telecharger(supabase, brouillonPhoto(moi.id));
+  if (!sans && !extrait && !photo) return { error: "La photo n'est plus là. Choisis-la à nouveau.", statut: 400 };
   if (!(await compter(supabase, compteurPublications(moi.id), PUBLICATIONS_PAR_JOUR))) return { error: "Assez de photos pour aujourd'hui. Reviens demain.", statut: 429 };
   const id = nouvelId();
   const fiche: Fiche = {
@@ -259,6 +308,7 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
     ...(texte2 ? { texte2 } : {}),
     ...(attitude ? { attitude } : {}),
     ...(sans ? { sans } : {}),
+    ...(extrait ? { extrait } : {}),
   };
   if (qui !== "ange-demon" && p.voix) {
     const v = await voixDeposee(supabase, moi, p.voix, p.duree);
@@ -267,8 +317,8 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
   if (photo && !(await deposer(supabase, fichePhoto(id), photo, "image/jpeg"))) return { error: "La photo n'est pas partie. Réessaie.", statut: 502 };
   if (!(await ecrireJson(supabase, ficheJson(id), fiche))) return { error: "La photo n'est pas partie. Réessaie.", statut: 502 };
   const l = await lireJson<{ p?: { id: string; cree: string }[] }>(supabase, sesPhotos(moi.id));
-  // (« sans » : pas d'image à reprendre — ni pour « Notre photo », ni pour « Ma photo du moment »)
-  await ecrireJson(supabase, sesPhotos(moi.id), { p: [{ id, cree: fiche.cree, ...(sans ? { sans: true } : {}) }, ...(Array.isArray(l.p) ? l.p : [])].slice(0, 30) });
+  // (« sans » : pas d'image à reprendre — ni pour « Notre photo », ni pour « Ma photo du moment » ; un moment de vidéo non plus)
+  await ecrireJson(supabase, sesPhotos(moi.id), { p: [{ id, cree: fiche.cree, ...(sans || extrait ? { sans: true } : {}) }, ...(Array.isArray(l.p) ? l.p : [])].slice(0, 30) });
   return { id };
 }
 
@@ -302,8 +352,9 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
       const [f, c, pl] = await Promise.all([lireJson<Fiche>(supabase, ficheJson(r.id)), lireJson<{ c?: Commentaire[] }>(supabase, ficheCommentaires(r.id)), lireJson<Place>(supabase, fichePlace(r.id))]);
       if (s(f.h) !== r.h || !s(f.texte)) return null;
       const sans = f.sans ? sansRecue(f.sans) : null;
-      const [q, photo, rush] = await Promise.all([quiEst(supabase, r.h, cache), sans ? "" : signer(supabase, fichePhoto(r.id), 86_400).catch(() => ""), assisDe(r.h)]);
-      if (!photo && !sans) return null;
+      const extrait = !sans && f.extrait ? extraitValide(f.extrait) : null;
+      const [q, photo, rush] = await Promise.all([quiEst(supabase, r.h, cache), sans || extrait ? "" : signer(supabase, fichePhoto(r.id), 86_400).catch(() => ""), assisDe(r.h)]);
+      if (!photo && !sans && !extrait) return null;
       const auteur = q?.prenom || s(f.prenom) || "Ton ami";
       // (🔒 un commentaire privé : vu seulement de l'auteur de la photo et de celui qui l'a écrit)
       // (une réponse de l'auteur à un commentaire privé reste privée entre eux deux : `pour`)
@@ -345,6 +396,7 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
         peutCommenter: r.h !== moi.id,
         place,
         sans,
+        extrait,
       };
     }),
   );
@@ -385,6 +437,8 @@ export function consigneCommentaire(prenom: string, auteur: string, sonTexte: st
 export async function proposerCommentaire(supabase: Supabase, moi: Habitant, idBrut: unknown): Promise<ResultatProposer> {
   const p = await photoDUnProche(supabase, moi, idBrut);
   if (!p) return { erreur: "interdit" };
+  const extrait = p.fiche.extrait ? extraitValide(p.fiche.extrait) : null;
+  if (extrait) return demanderAuModele(supabase, moi, extrait, consigneCommentaire(moi.prenom, s(p.fiche.prenom), s(p.fiche.texte)));
   const octets = await telecharger(supabase, fichePhoto(p.id));
   if (!octets) return { erreur: "photo" };
   return demanderAuModele(supabase, moi, { mimeType: "image/jpeg", data: octets.toString("base64") }, consigneCommentaire(moi.prenom, s(p.fiche.prenom), s(p.fiche.texte)));
