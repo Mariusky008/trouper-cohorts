@@ -309,6 +309,22 @@ export async function monAngeEtMonDemon(supabase: Supabase, h: string): Promise<
   return { ange: { calme: ac, ...(ab ? { bouche: ab } : {}) }, demon: { calme: dc, ...(db ? { bouche: db } : {}) } };
 }
 
+/** 🚶 (lot AB2) Ses rushes de balade tournés (adresses signées un jour), pour « Une balade » de ＋ Créer. */
+export async function mesRushesBalade(supabase: Supabase, h: string): Promise<{ cle: string; video: string; vert: true }[]> {
+  if (!/^[0-9a-f-]{36}$/i.test(h)) return [];
+  const l = await Promise.all(
+    RUSHES_BALADE.map(async (r) => {
+      const noms = await depotDans(supabase, `${dossier(h)}/${r.cle}`)
+        .lister()
+        .catch(() => [] as string[]);
+      if (!noms.includes("video.mp4")) return null;
+      const video = await signer(supabase, `${dossier(h)}/${r.cle}/video.mp4`, 86_400).catch(() => "");
+      return video ? { cle: r.cle, video, vert: true as const } : null;
+    }),
+  );
+  return l.filter((x): x is NonNullable<typeof x> => Boolean(x));
+}
+
 /** Le jour à Paris (AAAA-MM-JJ). */
 const jourDeParis = (d = new Date()) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 

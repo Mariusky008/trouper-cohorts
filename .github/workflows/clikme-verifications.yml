@@ -75,6 +75,8 @@ jobs:
         run: node scripts/verifier-episode-duel.mjs
       - name: ＋ Créer, dit clairement (lot R7, sans téléphone)
         run: node scripts/verifier-creer.mjs
+      - name: 🚶 Une balade (lot AB2, sans téléphone)
+        run: node scripts/verifier-balade.mjs
       - name: 🎭 Les gags de « ＋ Créer » (lot R8, sans téléphone)
         run: node scripts/verifier-gags.mjs
       - name: ✂️ Le détourage de la figurine nettoyé (sans téléphone)

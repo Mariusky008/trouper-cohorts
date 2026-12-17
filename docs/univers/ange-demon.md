@@ -135,7 +135,14 @@ Rien ne se dépense sans accord : chaque génération est annoncée (nombre, co�
     (`base-vert-ange-bouche-debout.png`, `-demon-bouche-debout`) et 4 rushes qui marchent SUR PLACE (`ange-marche`,
     `demon-marche` : de face, en boucle sans couture ; `ange-dos`, `demon-dos` : un demi-tour au début, puis de dos, à
     boucler sur la fin). C'est le téléphone qui les fait avancer dans l'image.
-  - **AB2 · « Une balade » dans ＋ Créer** : la prise en direct, le tap, les effets, puis les bulles.
+  - **AB2 · « Une balade » dans ＋ Créer** (fait) : le choix « 🚶 Une balade » de la feuille ＋ Créer
+    (`CHOIX_CREER`) ouvre le studio avec `?balade=1` (`lib/direct/balade.ts`). En haut des boutons : qui marche en ce
+    moment, les quatre duos (grisés tant que l'ange et le démon n'ont pas leurs rushes de balade : « Moi seul » d'abord),
+    « Vers moi » ou « Devant, de dos ». Un toucher sur l'image (pas un glisser, qui la déplace toujours) : un « pouf » de
+    fumée et l'autre débarque. Lumière chaude autour de l'ange, bords sombres et étincelles pour le démon, dessinés dans
+    l'image (donc dans la vidéo). En balade, il continue de marcher quand on parle (pas de plan « qui parle »).
+  - **AB3 · Les bulles après la prise** : une bulle par moment (3 répliques proposées, réécrire, ou sa vraie voix), avec
+    les images bouche ouverte ; puis, en option, le personnage qui avance dans l'image et le parapluie quand il pleut.
 
 ## 6. À trancher avec le propriétaire
 
