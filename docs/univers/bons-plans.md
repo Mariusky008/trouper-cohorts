@@ -5,7 +5,7 @@ peut être accrochée à un lieu réel (un café, un resto, un bar, un marché),
 proches en ont vraiment dit. L'ange met en avant, le démon prévient, et ils ne disent rien que personne n'ait dit.
 
 - Maquette VALIDÉE (17 décembre, carte « Valider, OpenStreetMap chez nous ») : https://claude.ai/artifact/C3JZEMrfu8eurpimGu5B7E
-- Ajouté le 17 décembre (son « oui », à maquetter d'abord) : « 📤 Partager ce bon plan », une petite vidéo verticale (photo du
+- Ajouté le 17 décembre, maquette (écrans 7 et 8) VALIDÉE le même jour (« c'est parfait ») : « 📤 Partager ce bon plan », une petite vidéo verticale (photo du
   lieu, sa figurine ou son ange et son démon, leurs bulles, le nom du lieu, clikme.fr) pour WhatsApp ou une story ; celui qui
   la reçoit arrive sur la fiche du lieu avec « Crée ta figurine pour donner ton avis ». C'est TON avis, mis en scène par l'IA.
 
@@ -43,7 +43,7 @@ OpenStreetMap, rangé chez nous (0 €, aucune limite, aucun calcul sur Vercel) 
 | BP2 | La fiche du lieu (les scènes des proches, puis 🌍), la pastille qui l'ouvre | à faire |
 | BP3 | L'ange et le démon qui résument (Gemini, refait à chaque nouvelle scène), le lieu vide, ⚑ Signaler | à faire |
 | BP4 | L'onglet « 📍 Bons plans » de Figurines, « Me prévenir quand un proche vient ici » | à faire |
-| BP5 | « 📤 Partager ce bon plan » (vidéo verticale) et l'arrivée sur la fiche du lieu sans compte | maquette d'abord |
+| BP5 | « 📤 Partager ce bon plan » (vidéo verticale) et l'arrivée sur la fiche du lieu sans compte | maquette validée (écrans 7 et 8) |
 
 ## 4. Le lot BP1 dans le code
 
