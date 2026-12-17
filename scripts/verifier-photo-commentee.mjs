@@ -68,11 +68,16 @@ ok(/cle: q\.cle/.test(serveur12) && !/h: q\./.test(serveur12), "le téléphone r
 ok(C.VOIX_MAX_S === 5 && C.VOIX_MIN_S >= 1, "ta vraie voix dure 5 s au plus");
 ok(C.idVoixValide("abc123def4.webm") === "abc123def4.webm" && [null, "../x.webm", "abc123def4.wav", "abc123def4"].every((x) => C.idVoixValide(x) === null), "un identifiant de voix mal formé est refusé");
 ok(/voix:/.test(serveur12) && /sousTitrer/.test(serveur12), "la voix est la sienne, enregistrée, et sous-titrée");
+// (lot PC14) pousser l'invité du rebord
+ok(C.AU_REVOIR.length > 0 && C.AU_REVOIR.every((m) => m.startsWith("👋")), "l'invité salue en sautant du rebord (sortie gentille)");
+ok(C.SORTIE_MS > 0 && C.SORTIE_MS <= 1000 && C.GLISSER_PX > 20, "la sortie est courte, le geste assez franc");
+ok(C.PHRASES_PHOTO_COMMENTEE.attendent(3) === "3 attendent" && C.PHRASES_PHOTO_COMMENTEE.attendent(1) === "1 attend", "la file dit combien attendent");
 const montres = [
   ...Object.values(C.PHRASES_PHOTO_COMMENTEE).map((v) => (typeof v === "function" ? v("Élodie") : v)),
   ...C.TONS.flatMap((t) => [C.NOMS_TONS[t].nom, C.NOMS_TONS[t].aide]),
   ...C.CHOIX_CREER.flatMap((c) => [c.nom, c.aide]),
   ...C.ATTITUDES.map((a) => a.nom),
+  ...C.AU_REVOIR,
   readFileSync("src/app/collection/photo-commentee/fil-photos.tsx", "utf8"),
   readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8"),
 ];

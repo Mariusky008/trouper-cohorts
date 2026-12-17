@@ -194,6 +194,10 @@ export const PHRASES_PHOTO_COMMENTEE = {
   tropCourt: "Garde le micro un peu plus longtemps.",
   // (lot PC3)
   suivant: "Suivant ›",
+  // (lot PC14) pousser l'invité du rebord
+  pousserAide: "Glisse sa figurine vers la droite : elle salue et saute du rebord, la suivante s'assoit.",
+  pousser: (qui: string) => `Pousser ${qui} du rebord`,
+  attendent: (n: number) => (n > 1 ? `${n} attendent` : "1 attend"),
   precedent: "‹",
   toutLire: "≡ Tout lire",
   repondre: "↩︎ Répondre",
@@ -225,3 +229,9 @@ export const CHOIX_CREER = [
   { cle: "deux-choix", e: "⚖️", nom: "Deux choix", aide: "Chacun s'assoit de son côté", pret: false },
   { cle: "ami", e: "👯", nom: "Avec un ami", aide: "Mettre en scène sa figurine", pret: false },
 ] as const;
+
+/** (lot PC14) Ce que dit l'invité en sautant gentiment du rebord (une sortie gentille, jamais une éjection). */
+export const AU_REVOIR = ["👋 À plus !", "👋 Je file !", "👋 Ciao !", "👋 Bisous !"] as const;
+/** (lot PC14) La sortie dure ce temps-là (ms), puis le suivant s'assoit ; glisser de ce nombre de pixels suffit. */
+export const SORTIE_MS = 700;
+export const GLISSER_PX = 60;

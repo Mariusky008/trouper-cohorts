@@ -13,7 +13,7 @@
  */
 import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { ASSISE_DANS_LE_RUSH, ATTITUDES, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
+import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
 import Link from "next/link";
 import { adresseCommenter } from "@/lib/direct/commentaires";
 import { ADRESSE_CREER } from "../choix-creer";
@@ -254,13 +254,46 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder }: { p: PhotoVue
   // (un seul invité visible à la fois, « Suivant » le remplace ; les réponses de l'auteur ne sont pas des invités)
   const invites = p.commentaires.filter((c) => !c.reponseA);
   const [i, setI] = useState(0);
-  const invite = invites.length ? invites[Math.min(i, invites.length - 1)] : undefined;
+  const rang = invites.length ? Math.min(i, invites.length - 1) : 0;
+  const invite = invites.length ? invites[rang] : undefined;
+  // (lot PC14) pousser l'invité du rebord : on le glisse vers la droite (ou « Suivant »), il salue et saute, le suivant s'assoit
+  const [part, setPart] = useState(false);
+  const [dx, setDx] = useState(0);
+  const depart = useRef<{ x: number; y: number } | null>(null);
+  const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (minuterie.current) clearTimeout(minuterie.current); }, []);
+  const poussable = invites.length > 1;
+  const pousser = () => {
+    if (!poussable || part) return;
+    setPart(true);
+    setDx(0);
+    minuterie.current = setTimeout(() => {
+      setI((rang + 1) % invites.length);
+      setPart(false);
+    }, SORTIE_MS);
+  };
+  const glisse = poussable
+    ? {
+        onPointerDown: (e: React.PointerEvent) => { if (!part) depart.current = { x: e.clientX, y: e.clientY }; },
+        onPointerMove: (e: React.PointerEvent) => {
+          const d = depart.current;
+          if (!d) return;
+          const x = e.clientX - d.x;
+          // (un geste plutôt vertical, c'est le fil qui défile : on laisse)
+          if (Math.abs(e.clientY - d.y) > Math.abs(x) + 10) { depart.current = null; setDx(0); return; }
+          setDx(Math.max(0, x));
+        },
+        onPointerUp: () => { if (depart.current && dx > GLISSER_PX) pousser(); else setDx(0); depart.current = null; },
+        onPointerCancel: () => { depart.current = null; setDx(0); },
+      }
+    : {};
+  const file = poussable ? [1, 2].filter((d) => d < invites.length).map((d) => invites[(rang + d) % invites.length]) : [];
   // (ping-pong : la dernière réponse de l'auteur à cet invité prend la place de sa phrase)
   const reponse = invite ? p.commentaires.filter((c) => c.reponseA === invite.id).at(-1) : undefined;
   return (
     <article className={`pcm-carte${p.place?.pourMoi ? " pour-moi" : ""}`} data-photo={p.id}>
       {p.place?.pourMoi && <p className="pcm-te-garde">{P.teGarde(p.prenom)}</p>}
-      <div className={`pcm-photo${invite ? " avec-invite" : ""}`}>
+      <div className={`pcm-photo${invite ? " avec-invite" : ""}${poussable ? " poussable" : ""}`} {...glisse}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="pcm-img" src={p.photo} alt={`La photo de ${p.prenom}`} loading="lazy" />
         <Auteur
@@ -284,10 +317,24 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder }: { p: PhotoVue
           </span>
         )}
         {invite && (
-          <>
-            <BulleInvite c={invite} />
-            <FigurineAuBord key={invite.id} f={{ assis: invite.assis, figurine: invite.figurine }} cote="droite" largeur="30%" />
-          </>
+          <span
+            key={invite.id}
+            className={`pcm-invite${part ? " sort" : " entre"}`}
+            style={dx ? { transform: `translateX(${dx}px) rotate(${Math.min(dx / 8, 14)}deg)`, transition: "none" } : undefined}
+          >
+            {!part && <BulleInvite c={invite} />}
+            <FigurineAuBord f={{ assis: invite.assis, figurine: invite.figurine }} cote="droite" largeur="30%" />
+          </span>
+        )}
+        {invite && part && <span className="pcm-pouf" aria-hidden>{AU_REVOIR[rang % AU_REVOIR.length]}</span>}
+        {file.length > 0 && (
+          <span className="pcm-file" aria-label={P.attendent(invites.length - 1)}>
+            {file.map((c) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <span key={c.id} className="pcm-file-tete"><img src={c.figurine} alt="" /></span>
+            ))}
+            <small>{P.attendent(invites.length - 1)}</small>
+          </span>
         )}
       </div>
       <footer className="pcm-pied">
@@ -295,10 +342,11 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder }: { p: PhotoVue
         {invite && <span className="pcm-ton-pastille">+ {invite.moi ? "toi" : invite.prenom}</span>}
         <small>{ilYa(p.cree)}</small>
       </footer>
+      {p.moi && poussable && <p className="pcm-aide pcm-pousser-aide">{P.pousserAide}</p>}
       <div className="pcm-actions">
         {invites.length > 1 && (
-          <button type="button" className="pcm-asseoir" onClick={() => setI((i + 1) % invites.length)} aria-label={`Suivant (${Math.min(i, invites.length - 1) + 1} sur ${invites.length})`}>
-            {P.suivant} <small>{Math.min(i, invites.length - 1) + 1}/{invites.length}</small>
+          <button type="button" className="pcm-asseoir" onClick={pousser} aria-label={`${P.pousser(invite?.moi ? "ta figurine" : invite?.prenom ?? "")}, ${P.suivant} (${rang + 1} sur ${invites.length})`}>
+            {P.suivant} <small>{rang + 1}/{invites.length}</small>
           </button>
         )}
         {p.moi && invite && !invite.moi && (
@@ -1049,6 +1097,20 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-creer-choix.bientot{opacity:.45;cursor:default}
 .pcm-carte.pour-moi .pcm-photo{box-shadow:0 0 0 2px #ff5fa8}
 .pcm-te-garde{margin:0;padding:8px 12px;border-radius:12px;background:rgba(255,95,168,.16);font-weight:700;font-size:14px}
+.pcm-photo.poussable{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.pcm-invite{position:absolute;inset:0;pointer-events:none;transform-origin:85% 100%;transition:transform .2s ease-out}
+.pcm-invite.entre{animation:pcm-entre .55s cubic-bezier(.2,.9,.3,1.2) both}
+.pcm-invite.sort{animation:pcm-sort .7s cubic-bezier(.4,0,.6,1) both}
+@keyframes pcm-entre{from{transform:translateX(40%);opacity:0}to{transform:none;opacity:1}}
+@keyframes pcm-sort{0%{transform:none}35%{transform:translate(8%,-6%) rotate(8deg)}100%{transform:translate(60%,10%) rotate(24deg);opacity:0}}
+.pcm-pouf{position:absolute;right:8%;top:28%;z-index:4;padding:6px 12px;border-radius:16px;background:#ff2e9a;color:#fff;font-weight:900;font-size:18px;pointer-events:none;animation:pcm-pouf .8s ease-out both}
+@keyframes pcm-pouf{0%{transform:scale(.4);opacity:0}30%{transform:scale(1.1);opacity:1}100%{transform:scale(1.3);opacity:0}}
+.pcm-file{position:absolute;right:0;top:34%;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:2px;pointer-events:none;animation:pcm-attend 1.6s ease-in-out infinite}
+.pcm-file-tete{width:32px;height:32px;border-radius:50% 0 0 50%;overflow:hidden;background:#261b16;border:2px solid rgba(255,244,230,.5);border-right:0}
+.pcm-file-tete img{width:100%;height:240%;object-fit:cover;object-position:50% 0}
+.pcm-file small{padding:2px 8px;border-radius:999px 0 0 999px;background:rgba(18,12,9,.75);font-size:11px;font-weight:800}
+@keyframes pcm-attend{0%,100%{transform:translateX(0)}50%{transform:translateX(-4px)}}
+@media (prefers-reduced-motion:reduce){.pcm-invite.entre,.pcm-invite.sort,.pcm-pouf,.pcm-file{animation:none}.pcm-invite.sort{opacity:0}}
 .pcm-place{position:absolute;right:4%;bottom:-6%;width:28%;aspect-ratio:3 / 4;border:3px dashed #ff5fa8;border-radius:40% 40% 14px 14px;background:rgba(18,12,9,.35);display:flex;align-items:flex-start;justify-content:center;z-index:2}
 .pcm-place small{margin-top:-26px;padding:3px 9px;border-radius:999px;background:#261b16;border:1px solid #ff5fa8;font-size:11.5px;font-weight:800;white-space:nowrap}
 .pcm-asseoir.fort{background:linear-gradient(135deg,#ff5fa8,#ff8a5c);border-color:transparent}

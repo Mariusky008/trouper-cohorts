@@ -128,3 +128,11 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
   le sous-titre (Gemini, en français, compté dans les propositions du jour) et le sous-titre remplit la bulle, qu'on peut
   corriger. Si le sous-titre rate, on écrit soi-même.
 - Dans le fil, la bulle porte un ▶ avec une petite onde : on touche pour entendre, le texte reste lisible sans le son.
+
+## 10. Le lot PC14 : pousser l'invité du rebord (écran 19)
+
+- Quand plusieurs se sont assis, on glisse la figurine de l'invité vers la droite (ou on touche « Suivant › 2/4 ») : elle
+  salue (« 👋 À plus ! », « 👋 Je file ! »…) et saute gentiment du rebord, la suivante entre et s'assoit. Jamais une
+  éjection : rien n'est retiré, l'invité reste dans « ≡ Tout lire » et revient dans la boucle.
+- Sur le bord droit de la photo, la file : les têtes des deux suivants et « N attendent ». Un geste plutôt vertical laisse
+  défiler le fil. Sans animation si le téléphone demande moins de mouvement.
