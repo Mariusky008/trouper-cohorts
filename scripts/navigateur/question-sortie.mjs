@@ -196,6 +196,35 @@ const carteV = p.locator(`[data-fil-videos] article[data-video="${V}"]`);
 ok(await attendre(async () => (await carteV.locator("[data-rebord-vrai]").count()) === 2, 45000), "😇😈 son vrai ange et son vrai démon sur le rebord, à la place de sa figurine");
 ok((await carteV.locator('[data-rebord-fig="ange"] canvas').count()) === 1 && (await carteV.locator('[data-rebord-fig="demon"] canvas').count()) === 1, "… leurs rushes assis, détourés");
 
+// ═══ 😇😈 (lot AD4) ASSISE SUR LE CANAPÉ : LA BASCULE MON ANGE · MON DÉMON · MOI ═══
+await carteV.scrollIntoViewIfNeeded();
+await carteV.locator("[data-entrer]").click();
+ok(await attendre(async () => (await carteV.getAttribute("data-pleine")) === "1"), "elle s'assoit sur le canapé de la première");
+const bascule = carteV.locator("[data-bascule-cote]");
+ok(await attendre(async () => (await bascule.count()) === 1, 8000), "😇😈 la bascule : « Qui réagit ? »");
+ok((await bascule.locator("[data-cote-canape]").allInnerTexts()).join("|") === "😇 Mon ange|😈 Mon démon|🙂 Moi" && (await bascule.getAttribute("data-bascule-cote")) === "ange", "… 😇 Mon ange · 😈 Mon démon · 🙂 Moi, l'ange d'abord");
+ok(/Réagis avec ton ange/.test(await carteV.locator("[data-reagis-avec-ta-figurine]").innerText()), "… « Réagis avec ton ange »");
+await p.waitForTimeout(3500);
+await carteV.locator('[data-reagir="rire"]').click();
+ok(await attendre(async () => (await carteV.locator('[data-moment-toi] [data-cote-moment="ange"]').count()) === 1, 5000), "😂 son ange jaillit de sa place, à la place de sa figurine");
+ok(await attendre(async () => (await carteV.locator('[data-moment-toi] [data-lettres-bd="ange"]').count()) === 1, 3000), "… son cri en lettres BD, sorti de sa bouche");
+await p.screenshot({ path: `${D}/question-sortie-4-ange-canape.png` });
+const vueZoe = await appel(ZOE, `${ROUTE}?video=${V}`);
+const leaVue = vueZoe.details?.avant?.find((x) => x.prenom === "Léa");
+ok(leaVue?.reactions?.some((r) => r.cle === "rire" && r.cote === "ange") && /^https?:/.test(leaVue?.angeDemon?.ange?.calme?.video ?? ""), "… gardée avec son côté : Zoé la reverra faite par son ange");
+// (Hugo, assis à côté, réagit avec son démon : Léa le voit jaillir)
+for (const cle of ["demon-assis-calme", "demon-assis-bouche", "ange-assis-calme"]) {
+  await deposer(`${HUGO.id}/serie/${cle}/video.mp4`, Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypmp42"), Buffer.alloc(2000)]), "video/mp4");
+  await json(`${HUGO.id}/serie/${cle}/fond.json`, { fond: "vert" });
+}
+await p.waitForTimeout(9000);
+const rh = await appel(HUGO, ROUTE, { action: "reagir", id: V, t: 4, cle: "coeur", cote: "demon" });
+ok(rh.statut === 200, `Hugo réagit ❤️ avec son démon (${rh.statut} ${rh.error ?? ""})`);
+ok(await attendre(async () => (await carteV.locator('[data-scene-autre] [data-cote-moment="demon"]').count()) === 1, 15000), "… Léa voit le démon de Hugo jaillir de sa place");
+// (🙂 Moi : comme avant)
+await carteV.locator('[data-cote-canape="moi"]').click();
+ok(/Réagis avec ta figurine/.test(await carteV.locator("[data-reagis-avec-ta-figurine]").innerText()) && (await p.evaluate(() => localStorage.getItem("clikme-cote-canape"))) === "moi", "🙂 « Moi » : sa figurine, et le choix reste pour la vidéo suivante");
+
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.slice(0, 3).join(" | ")})` : ""}`);
 await b.close();
 console.log(echecs ? `\n${echecs} échec(s)` : "\nLa question à la sortie du salon : tout est bon");

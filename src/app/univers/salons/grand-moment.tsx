@@ -69,9 +69,12 @@ export function GrandMoment({ id, m, vedettes, niveau = 1, ensemble, L, H }: { i
               <span className="gm-aura" />
               <span className={`gm-fig ${m.geste}`}>{v.figure(hs)}</span>
               {m.nuage && <span className="gm-nuage">{m.nuage}</span>}
-              <span className="gm-bulle" data-bulle-moment={v.cle} style={{ maxWidth: Math.round(L * (deux ? 0.46 : 0.86)), fontFamily: bangers.style.fontFamily, fontSize: deux ? 20 : 26 }}>
-                {v.mot}
-              </span>
+              {/* (😇😈 lot AD4 : sans mot, la figure porte sa bulle elle-même — les lettres BD de l'ange ou du démon) */}
+              {v.mot && (
+                <span className="gm-bulle" data-bulle-moment={v.cle} style={{ maxWidth: Math.round(L * (deux ? 0.46 : 0.86)), fontFamily: bangers.style.fontFamily, fontSize: deux ? 20 : 26 }}>
+                  {v.mot}
+                </span>
+              )}
               {niveau > 1 && k === vedettes.length - 1 && (
                 <b key={niveau} className="gm-fois" data-fois={niveau} style={{ fontFamily: bangers.style.fontFamily }}>
                   ×{niveau}

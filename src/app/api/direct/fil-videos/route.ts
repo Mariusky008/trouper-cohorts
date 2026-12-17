@@ -4,7 +4,7 @@
 // GET              → { fil } : les vidéos du jour de sa maison, dans l'ordre, et les thèmes du filtre.
 // GET ?video=<id>  → { details } : ceux qui l'ont vue avant lui (leurs réactions à leur seconde), les mots dits à leur
 //                    seconde, combien ont réagi, combien de mots, ses réactions à lui.
-// POST { action: "reagir", id, t, cle }            → { ok, garde } : sa réaction à cette seconde.
+// POST { action: "reagir", id, t, cle, cote? }     → { ok, garde } : sa réaction à cette seconde (😇😈 lot AD4 : `cote`, faite par son ange ou son démon).
 // POST { action: "dire", id, t, texte, accord }    → { ecrit } : un mot dans la discussion de la vidéo, à sa seconde.
 // 🪧 (phase 1, P3) POST { action: "planter", id, t, texte, accord } → { pancarte } ; { action: "pancarte-effacer", id } ;
 //    { action: "pancarte-signaler", id, q } → { cache } : la pancarte plantée à la seconde.

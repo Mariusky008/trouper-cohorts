@@ -42,7 +42,8 @@ import { commentairesDeLaVideo, commenterLaVideo, effacerCommentaire, momentsCom
 import { figurineVivante } from "./expressions-figurine-serveur";
 import type { FigurineVivante } from "./expressions-figurine";
 import { figurineDesSalles } from "./ma-maison-serveur";
-import { monAngeEtMonDemon } from "./ange-demon-fabrique-serveur";
+import { angeDemonDeQuelquun, monAngeEtMonDemon } from "./ange-demon-fabrique-serveur";
+import type { RushDUnCote } from "./reactions-video";
 import { jeuDuLieu, lancerJeuIci, pasMaintenantIci, temoignerIci, voterIci, type LieuDeJeu } from "./jeux-salon-serveur";
 import type { JeuVu } from "./jeux-salon";
 import { laPlusPleineDabord } from "./premiers-pas";
@@ -504,10 +505,10 @@ export async function detailsDeLaVideo(supabase: Supabase, moi: Habitant, id: un
     // (📺 lot R9 : les moments commentés — la vidéo s'arrête à leur seconde, leur figurine surgit)
     commentairesDeLaVideo(supabase, moi, m, v.id, { q, caches: new Set(caches) }).catch(enSilence("fil · commentaires", [])),
   ]);
-  const cles = (l: { t: number; sorte: string }[]) => l.flatMap((r) => (reactionDuFil(r.sorte) ? [{ t: r.t, cle: reactionDuFil(r.sorte)!.cle }] : []));
+  const cles = (l: { t: number; sorte: string; cote?: "ange" | "demon" }[]) => l.flatMap((r) => (reactionDuFil(r.sorte) ? [{ t: r.t, cle: reactionDuFil(r.sorte)!.cle, ...(r.cote ? { cote: r.cote } : {}) }] : []));
   const details: DetailsVideo = {
     id: v.id,
-    avant: avant.map((a) => ({ cle: a.cle, prenom: a.prenom, figurine: a.figurine?.src ?? null, proche: a.proche, vu: a.vu, reactions: cles(a.reactions) })),
+    avant: avant.map((a) => ({ cle: a.cle, prenom: a.prenom, figurine: a.figurine?.src ?? null, proche: a.proche, vu: a.vu, reactions: cles(a.reactions), ...(a.angeDemon ? { angeDemon: a.angeDemon } : {}) })),
     mots: ecrits
       .filter((e) => typeof e.t === "number")
       .slice(-FIL_VIDEOS.motsMontres)
@@ -542,12 +543,16 @@ export async function reagirAuFil(supabase: Supabase, moi: Habitant, p: Record<s
   const recentes = miennes.map((x) => x.le).filter((le) => maintenant - le < 60_000);
   if (recentes.length >= FIL_VIDEOS.reactionsParMinute || (recentes.length && maintenant - Math.max(...recentes) < FIL_VIDEOS.ecartReactionMs)) return { error: "Doucement 🙂 Une réaction à la fois.", statut: 429 };
   const prenom = s(await prenomDe(supabase, moi).catch(() => "")) || "Quelqu’un";
-  const garde = await noterVuAuSalon(supabase, m, { video: v.id, t: Math.round(t * 10) / 10 }, { q, h: moi.id, prenom }, r.cle, undefined, maintenant);
+  // 😇😈 (lot AD4) faite par son ange ou son démon : seulement s'ils sont faits ; le même quota que les autres
+  const voulu = p.cote === "ange" || p.cote === "demon" ? p.cote : null;
+  const sesCotes = voulu ? await angeDemonDeQuelquun(supabase, moi.id).catch(() => null) : null;
+  const cote = voulu && sesCotes ? voulu : undefined;
+  const garde = await noterVuAuSalon(supabase, m, { video: v.id, t: Math.round(t * 10) / 10 }, { q, h: moi.id, prenom }, r.cle, undefined, maintenant, cote);
   // (⭐ les chaînes de la semaine : un ❤️ ou un 👏 compte pour la chaîne de la vidéo — seulement s'il est gardé)
   if (garde && !v.salleFigurine) await noterPourLesChaines(supabase, m, { q, h: moi.id, prenom }, v, r.cle, maintenant).catch(enSilence("fil · chaînes de la semaine", undefined));
   // (🛋️ lot FV2 : réagir, c'est entrer dans la salle ; ceux qui y sont la voient tout de suite)
   const ici = await assurerDedans(supabase, m, v.id, moi, q, maintenant).catch(enSilence("fil · entrer dans la salle", null));
-  if (ici) await noterEvenement(supabase, m, v.id, { q, h: moi.id, ...ici }, { sorte: "reaction", reaction: r.cle, t: Math.round(t * 10) / 10 }, maintenant).catch(enSilence("fil · noter la réaction", undefined));
+  if (ici) await noterEvenement(supabase, m, v.id, { q, h: moi.id, ...ici }, { sorte: "reaction", reaction: r.cle, t: Math.round(t * 10) / 10, ...(cote && sesCotes ? { cote, rush: sesCotes[cote] } : {}) }, maintenant).catch(enSilence("fil · noter la réaction", undefined));
   // (🌡️ lot L4 : réagir à la même seconde qu'un autre de la salle, ça chauffe entre eux — le baromètre de Mes groupes)
   if (ici) await chaufferALaMemeSeconde(supabase, m, { id: v.id, theme: themeDesCamps(v) }, { q, h: moi.id, ...ici }, t, maintenant).catch(enSilence("fil · baromètre", undefined));
   compterApres(moi.id, v.id, ["reaction"]);
@@ -772,13 +777,23 @@ async function chaufferALaMemeSeconde(supabase: Supabase, m: MaisonSalons, v: { 
   await Promise.all([...avec.values()].slice(0, 3).map((a) => noterGesteBande(supabase, moi, a, "rire", { th: v.theme, maintenant })));
 }
 
+/** 😇😈 (lot AD4) le rush d'un côté, relu d'un évènement de la salle : seulement des adresses https */
+function rushDUnCote(x: unknown): RushDUnCote | null {
+  const o = x && typeof x === "object" ? (x as Record<string, { video?: unknown } | undefined>) : null;
+  const lien = (y: { video?: unknown } | undefined) => (y && typeof y.video === "string" && /^https?:\/\//.test(y.video) ? { video: y.video, vert: true as const } : null);
+  const calme = lien(o?.calme);
+  if (!calme) return null;
+  const bouche = lien(o?.bouche);
+  return { calme, ...(bouche ? { bouche } : {}) };
+}
+
 async function noterEvenement(
   supabase: Supabase,
   m: MaisonSalons,
   video: string,
   qui: { q: string; h: string; prenom: string; figurine: string | null },
   corps:
-    | { sorte: "reaction"; reaction: string; t?: number }
+    | { sorte: "reaction"; reaction: string; t?: number; cote?: "ange" | "demon"; rush?: RushDUnCote }
     | { sorte: "mot"; texte: string; t?: number }
     | { sorte: "pancarte"; texte: string; t: number }
     | { sorte: "geste"; geste: string; a: string; aPrenom: string }
@@ -880,7 +895,12 @@ async function laSalle(supabase: Supabase, moi: Habitant, m: MaisonSalons, video
     const r = reactionDuFil(f.reaction);
     // (🛋️ lot L1 : la seconde de la vidéo où il a réagi — « au même moment », « ça divise »)
     const t = typeof f.t === "number" && Number.isFinite(f.t) && f.t >= 0 ? f.t : null;
-    if (f.sorte === "reaction" && r) return [{ ...base, sorte: "reaction", reaction: r.cle, ...(t !== null ? { t } : {}) }];
+    if (f.sorte === "reaction" && r) {
+      // 😇😈 (lot AD4) son ange ou son démon, avec son rush (adresses signées un jour)
+      const cote = f.cote === "ange" || f.cote === "demon" ? f.cote : null;
+      const rush = cote ? rushDUnCote(f.rush) : null;
+      return [{ ...base, sorte: "reaction", reaction: r.cle, ...(t !== null ? { t } : {}), ...(cote && rush ? { cote, rush } : {}) }];
+    }
     if (f.sorte === "mot" && s(f.texte)) return [{ ...base, sorte: "mot", texte: s(f.texte), ...(t !== null ? { t } : {}) }];
     // (🗂️ la partie 1 du 1er décembre : une pancarte plantée par quelqu'un de la salle, à sa seconde)
     if (f.sorte === "pancarte" && s(f.texte) && t !== null) return [{ ...base, sorte: "pancarte", texte: s(f.texte), t }];

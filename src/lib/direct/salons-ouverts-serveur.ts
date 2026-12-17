@@ -747,7 +747,7 @@ export async function ecrireAuSalon(supabase: Supabase, moi: Habitant, p: Record
 // ouvert, à leur seconde ; jamais montré ailleurs que dans les salons de la même maison (les 15-17 ans entre eux).
 const cheminVus = (m: Lieu, video: string, q: string) => `decouvrir/salons-vus/${m}/${video}/${q}.json`;
 const cheminReapparaitre = (h: string) => `${h}/salons-reapparaitre.json`;
-type FicheVue = { h?: string; prenom?: string; vu?: number; reactions?: { t?: number; sorte?: string; le?: number; n?: number }[] };
+type FicheVue = { h?: string; prenom?: string; vu?: number; reactions?: { t?: number; sorte?: string; le?: number; n?: number; cote?: string }[] };
 
 /**
  * ☀️ (« Quoi de neuf ? », 30 novembre 2026) Sa fiche de « ceux qui l'ont vue » : qui, quand, ses réactions à leur seconde
@@ -778,14 +778,14 @@ export async function reglerReapparaitre(supabase: Supabase, moi: Habitant, oui:
  * vidéos, lot FV1 : la même mémoire). Rien n'est gardé si « Ma figurine peut réapparaître » est coupé. Rend `true` si
  * elle est gardée.
  */
-export async function noterVuAuSalon(supabase: Supabase, m: Lieu, ou: { video: string; t: number }, moi: { q: string; h: string; prenom: string }, cle: string, n: number | undefined, maintenant: number): Promise<boolean> {
+export async function noterVuAuSalon(supabase: Supabase, m: Lieu, ou: { video: string; t: number }, moi: { q: string; h: string; prenom: string }, cle: string, n: number | undefined, maintenant: number, cote?: "ange" | "demon"): Promise<boolean> {
   if (!(await reapparaitDansLesSalons(supabase, moi.h))) return false;
   const chemin = cheminVus(m, ou.video, moi.q);
   const f = await lireJson<FicheVue>(supabase, chemin).catch(() => ({}) as FicheVue);
   const avant = Array.isArray(f.reactions) ? f.reactions : [];
   // (une autre fois, plus tard : la nouvelle séance remplace l'ancienne — on rejoue une seule façon de l'avoir vue)
   const garder = Number(f.vu) > maintenant - 6 * 3600_000 ? avant : [];
-  const reactions = [...garder, { t: ou.t, sorte: cle, le: maintenant, ...(n ? { n } : {}) }].slice(-SPECTATEURS_AVANT.reactions);
+  const reactions = [...garder, { t: ou.t, sorte: cle, le: maintenant, ...(n ? { n } : {}), ...(cote ? { cote } : {}) }].slice(-SPECTATEURS_AVANT.reactions);
   await ecrireJson(supabase, chemin, { h: moi.h, prenom: moi.prenom, vu: maintenant, reactions });
   // (💗 le fil des vidéos : ses proches verront « Léa a réagi » en tête de leur fil, aujourd'hui)
   if (m !== "prives") await noterAimee(supabase, m, moi, ou.video, maintenant).catch(() => undefined);
@@ -825,10 +825,12 @@ export async function spectateursDeLaVideo(supabase: Supabase, moi: Habitant, m:
     const figurine = await figurineDesSalles(supabase, h).catch(() => null);
     if (!figurine) continue;
     const reactions = (f.reactions ?? [])
-      .map((y) => ({ t: Number(y.t), sorte: s(y.sorte) as ReactionVideo["sorte"], source: "rangee" as const, le: Number(y.le) || 0 }))
+      .map((y) => ({ t: Number(y.t), sorte: s(y.sorte) as ReactionVideo["sorte"], source: "rangee" as const, le: Number(y.le) || 0, ...(y.cote === "ange" || y.cote === "demon" ? { cote: y.cote as "ange" | "demon" } : {}) }))
       .filter((y) => Number.isFinite(y.t) && y.t >= 0 && y.sorte)
       .sort((a, b) => a.t - b.t);
-    avant.push({ cle: x, prenom: s(f.prenom) || "Quelqu’un", figurine, vu: Number(f.vu) || 0, reactions, proche: proches.has(h) });
+    // 😇😈 (lot AD4) une de ses réactions vient de son ange ou de son démon : leurs rushes, pour la rejouer pareil
+    const angeDemon = reactions.some((y) => y.cote) ? await import("./ange-demon-fabrique-serveur").then((x) => x.angeDemonDeQuelquun(supabase, h)).catch(() => null) : null;
+    avant.push({ cle: x, prenom: s(f.prenom) || "Quelqu’un", figurine, vu: Number(f.vu) || 0, reactions, proche: proches.has(h), ...(angeDemon ? { angeDemon } : {}) });
   }
   return { avant, total: candidats.length };
 }
