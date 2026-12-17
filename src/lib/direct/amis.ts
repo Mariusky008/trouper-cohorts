@@ -14,20 +14,20 @@ export const PHRASES_AMIS = {
   titre: "👯 Amis",
   bulle: "On ramène qui ? J’y vais pour toi.",
   inviter: "🪑 Inviter un ami",
-  inviterDit: "il n’a pas encore ClikMe : ta figurine lui garde une chaise",
+  inviterDit: "pas encore sur ClikMe : ta figurine lui garde une chaise",
   ajouter: "✊ Ajouter un ami",
-  ajouterDit: "il est déjà sur ClikMe : ton lien vous rend proches",
-  aCote: "📲 Il est à côté de toi",
-  aCoteDit: "ta figurine tient ton code, il le scanne",
+  ajouterDit: "déjà sur ClikMe : ton lien vous rend proches",
+  aCote: "📲 À côté de toi, en vrai",
+  aCoteDit: "ta figurine tient ton code : il suffit de le scanner",
   // 🪑 inviter
   prenom: "Son prénom",
   prenomAide: "Ta figurine lui garde une chaise à son nom.",
   texteInvitation: (prenom: string) => (prenom ? `Hé ${prenom} ! J’ai un truc à te montrer… 👀` : "Hé ! J’ai un truc à te montrer… 👀"),
   // ✊ ajouter
-  ajouterChapo: "Envoie-lui ton lien : en l’ouvrant, il devient ton proche, et toi le sien.",
+  ajouterChapo: "Envoie ton lien : en l’ouvrant, vous devenez proches tous les deux.",
   texteAjouter: "On devient proches sur ClikMe ? Ma figurine t’attend 👋",
   // 📲 à côté
-  aCoteChapo: "Tends ton téléphone : il scanne la pancarte avec son appareil photo, et vous devenez proches.",
+  aCoteChapo: "Tends ton téléphone : la pancarte se scanne avec l’appareil photo, et vous devenez proches.",
   scanneMoi: "SCANNE-MOI !",
   // envoyer
   whatsapp: "WhatsApp",
