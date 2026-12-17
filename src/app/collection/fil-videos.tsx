@@ -38,6 +38,8 @@ import { RELIRE_BRANCHE_MS, useCanalDirect } from "./canal-direct";
 import Link from "next/link";
 import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CriBD, dureeDuCri } from "./lettres-bd";
+import { CoteDuMoment } from "./cote-du-moment";
+import type { RushDUnCote } from "@/lib/direct/reactions-video";
 import { createPortal } from "react-dom";
 import { ApercuVideo, basculerPauseDeLApercu, secondeDeLApercu, allerALaSecondeDeLApercu, useApercuEnPause, pauserPourCommentaire, reprendreApresCommentaire } from "./apercu-video";
 import { CommentaireSurLaVideo, STYLES_COMMENTAIRE } from "./commentaire-moment";
@@ -1419,6 +1421,8 @@ type Pop = { k: number; prenom: string; figurine: string | null; e: string; dire
 type MomentToi = {
   id: string;
   cle: string;
+  /** 😇😈 (lot AD4) faite par mon ange ou mon démon */
+  cote?: CoteReaction;
   salle?: { L: number; H: number; /** (lot FV8) sa scène, posée à cette hauteur dans la salle */ haut: number; de: { x: number; y: number; h: number }; /** 🫶 (lot L1) l'autre, monté avec moi */ deAvec?: { x: number; y: number; h: number } };
   /** 🫶 (lot L1) au même moment que moi, la même réaction : nous montons ensemble */
   avec?: { q: string; prenom: string; figurine: string | null };
@@ -1427,7 +1431,17 @@ type MomentToi = {
 /** 🛋️ (lot L1) la scène de la salle ouverte (sa taille, sa hauteur), et d'où part chacun */
 type Geometrie = { L: number; H: number; haut: number; de: Record<string, { x: number; y: number; h: number }> };
 /** 🛋️ (lot L1) le grand moment d'un autre (ou de deux, « au même moment »), dans la salle ouverte */
-type SceneAutre = { id: string; cle: string; qui: { q: string; prenom: string; figurine: string | null }[]; geo: Geometrie; ensemble?: string };
+type SceneAutre = { id: string; cle: string; qui: { q: string; prenom: string; figurine: string | null; /** 😇😈 (lot AD4) son ange ou son démon */ cote?: CoteReaction; rush?: RushDUnCote }[]; geo: Geometrie; ensemble?: string };
+/** 😇😈 (lot AD4) qui réagit, assis sur le canapé : mon ange, mon démon, ou moi */
+type CoteReaction = "ange" | "demon";
+const CLE_COTE = "clikme-cote-canape";
+const PAD = {
+  bascule: "Qui réagit ?",
+  ange: "😇 Mon ange",
+  demon: "😈 Mon démon",
+  moi: "🙂 Moi",
+  reagisAvec: (x: CoteReaction) => (x === "ange" ? "Réagis avec ton ange" : "Réagis avec ton démon"),
+} as const;
 /** ⚡ (lot L1) un passage qui divise, là, maintenant : les deux côtés ; « contre » : ceux d'en face, si j'en suis */
 type Coupe = { k: number; t: number; cote: ReactionVue[]; face: ReactionVue[]; contre: ReactionVue[] };
 /** (🗂️ la partie 1 du 1er décembre : `t`, sa seconde dans la vidéo — « ⏪ » dans la salle ; `pancarte` : une pancarte plantée) */
@@ -1570,6 +1584,23 @@ function Carte({
   const [pops, setPops] = useState<Pop[]>([]);
   const [dits, setDits] = useState<Dit[]>([]);
   const [moment, setMoment] = useState<MomentToi | null>(null);
+  // 😇😈 (lot AD4) qui réagit sur le canapé ; gardé pour la vidéo suivante (sur ce téléphone)
+  const [coteCanape, setCoteCanape] = useState<CoteReaction | "moi">(() => {
+    try {
+      const x = typeof window === "undefined" ? null : window.localStorage.getItem(CLE_COTE);
+      return x === "demon" || x === "moi" ? x : "ange";
+    } catch {
+      return "ange";
+    }
+  });
+  const choisirCote = (x: CoteReaction | "moi") => {
+    setCoteCanape(x);
+    try {
+      window.localStorage.setItem(CLE_COTE, x);
+    } catch {
+      /* (navigation privée : le choix tient le temps de la visite) */
+    }
+  };
   const [taille, setTaille] = useState<{ L: number; H: number } | null>(null);
   const [maReaction, setMaReaction] = useState<string | null>(null);
   // 🛋️ (lot D2a de « Découvrir simplifié ») mes réactions d'aujourd'hui à cette vidéo : cinq au plus, dix secondes entre deux
@@ -2000,8 +2031,9 @@ function Carte({
    * se tourne vers lui.
    */
   const voirReaction = useCallback(
-    (x: Omit<ReactionVue, "recu">) => {
-      const r: ReactionVue = { ...x, recu: Date.now() };
+    (x: Omit<ReactionVue, "recu"> & { cote?: CoteReaction; rush?: RushDUnCote }) => {
+      const { cote: coteX, rush: rushX, ...reste } = x;
+      const r: ReactionVue = { ...reste, recu: Date.now() };
       const avant = vues.current.filter((y) => r.recu - y.recu <= SALLE_VIVANTE.fraicheMs);
       vues.current = [...avant, r];
       if (!ouverteRef.current) return;
@@ -2028,7 +2060,7 @@ function Carte({
       const duo = pareil ? geometrie([pareil.q, r.q]) : null;
       const geo = duo ?? geometrie([r.q]);
       if (!geo) return enfiler(siege);
-      const qui = (duo && pareil ? [pareil, r] : [r]).map((y) => ({ q: y.q, prenom: y.prenom, figurine: y.figurine }));
+      const qui = (duo && pareil ? [pareil, r] : [r]).map((y) => ({ q: y.q, prenom: y.prenom, figurine: y.figurine, ...(y === r && coteX && rushX ? { cote: coteX, rush: rushX } : {}) }));
       const id = `${c.id}-a${++numero}`;
       setSceneAutre({ id, cle: r.cle, qui, geo, ...(duo ? { ensemble: PSV.auMemeMoment(r.t) } : {}) });
       finScene.current = maintenant + SALLE_VIVANTE.momentAutreMs;
@@ -2087,7 +2119,7 @@ function Carte({
           if (r.t > avant && r.t <= t) {
             const e = reactionDuFil(r.cle)?.e;
             if (e) pop({ prenom: qui.prenom, figurine: qui.figurine, e });
-            voirReaction({ q: qui.cle, prenom: qui.prenom, figurine: qui.figurine, cle: r.cle, t: r.t });
+            voirReaction({ q: qui.cle, prenom: qui.prenom, figurine: qui.figurine, cle: r.cle, t: r.t, ...(r.cote && qui.angeDemon?.[r.cote] ? { cote: r.cote, rush: qui.angeDemon[r.cote] } : {}) });
           }
       for (const m of x.mots)
         if (m.t > avant && m.t <= t && !ditsALInstant.current.has(m.id)) {
@@ -2134,7 +2166,7 @@ function Carte({
           // (🛋️ lot L1 : dans la rangée du fil, sa tête saute avec son émoji)
           setSauts((x) => ({ ...x, [e.cle]: ++numero }));
           pousser(e.t ?? secondeDeLApercu(c.id) ?? dernier.current ?? 0, e.reaction);
-          voirReaction({ q: e.cle, prenom: e.prenom, figurine: e.figurine, cle: e.reaction, t: e.t ?? secondeDeLApercu(c.id) ?? dernier.current ?? 0 });
+          voirReaction({ q: e.cle, prenom: e.prenom, figurine: e.figurine, cle: e.reaction, t: e.t ?? secondeDeLApercu(c.id) ?? dernier.current ?? 0, ...(e.cote && e.rush ? { cote: e.cote, rush: e.rush } : {}) });
         } else if (e.sorte === "geste") {
           // (🪪 lot FV7 : un geste vers quelqu'un de la salle — moi peut-être)
           const g = gesteDuFil(e.geste);
@@ -2185,6 +2217,8 @@ function Carte({
     const t = secondeDeLApercu(c.id) ?? dernier.current ?? 0;
     setMaReaction(r.e);
     const gm = momentDeReaction(cle);
+    // 😇😈 (lot AD4) assis, mon ange ou mon démon réagit à ma place, si je l'ai choisi
+    const coteChoisi = ouverte && angeDemon && coteCanape !== "moi" ? coteCanape : undefined;
     if (moi && gm) {
       const id = `${c.id}-${++numero}`;
       // (🛋️ lot FV6, le propriétaire : « au lieu que ma figurine prenne la forme de l'animation, j'ai juste un émoticône et
@@ -2203,7 +2237,7 @@ function Carte({
       finScene.current = 0;
       // (🌬️ ma réaction passe avant : celle qui jouait dans un fauteuil s'arrête)
       setAnime(null);
-      setMoment({ id, cle, ...(salleM ? { salle: salleM } : {}), ...(duo && pareil ? { avec: { q: pareil.q, prenom: pareil.prenom, figurine: pareil.figurine }, ensemble: PSV.auMemeMoment(t) } : {}) });
+      setMoment({ id, cle, ...(coteChoisi ? { cote: coteChoisi } : {}), ...(salleM ? { salle: salleM } : {}), ...(duo && pareil ? { avec: { q: pareil.q, prenom: pareil.prenom, figurine: pareil.figurine }, ensemble: PSV.auMemeMoment(t) } : {}) });
       if (duo && pareil)
         window.setTimeout(() => {
           relier("toi", pareil.q);
@@ -2249,7 +2283,7 @@ function Carte({
         window.setTimeout(() => setHabitueParle((x) => (x?.n === n ? null : x)), attente + HABITUES_REGLES.animeMs);
       }
     }
-    const rep = await poster({ action: "reagir", id: c.id, t: Math.round(t * 10) / 10, cle }).catch(() => null);
+    const rep = await poster({ action: "reagir", id: c.id, t: Math.round(t * 10) / 10, cle, ...(coteChoisi ? { cote: coteChoisi } : {}) }).catch(() => null);
     const j = (await rep?.json().catch(() => ({}))) as { garde?: boolean; error?: string } | undefined;
     if (!rep?.ok) return setNote(j?.error ?? P.panne);
     marquerDedans(c.id);
@@ -3294,6 +3328,7 @@ function Carte({
           emojis={emojis}
           onReplier={replier}
           moment={moment}
+          angeDemon={angeDemon}
           caches={caches}
           onFiche={setFiche}
           vivantes={vivantesDe}
@@ -3342,9 +3377,19 @@ function Carte({
       {!ligneCanape && (
       <div className={`fv-actions${reagirAvecMaFigurine ? " avec-ma-figurine" : ""}`}>
         {/* 🛋️ (lot D2e) assis : « Réagis avec ta figurine », ses têtes en rangée qui glisse, ●●○○○ « encore 3 sur 5 » */}
+        {/* 😇😈 (lot AD4) la bascule : mon ange, mon démon, ou moi — seulement si mon ange et mon démon sont faits */}
+        {reagirAvecMaFigurine && angeDemon && (
+          <div className="fv-bascule" role="radiogroup" aria-label={PAD.bascule} data-bascule-cote={coteCanape}>
+            {(["ange", "demon", "moi"] as const).map((x) => (
+              <button key={x} type="button" role="radio" aria-checked={coteCanape === x} className={`${x}${coteCanape === x ? " on" : ""}`} data-cote-canape={x} onClick={() => choisirCote(x)}>
+                {PAD[x]}
+              </button>
+            ))}
+          </div>
+        )}
         {reagirAvecMaFigurine && (
           <p className="fv-reac-titre" data-reagis-avec-ta-figurine>
-            {P.reagisAvecTaFigurine}
+            {angeDemon && coteCanape !== "moi" ? PAD.reagisAvec(coteCanape) : P.reagisAvecTaFigurine}
             <small>
               {limite.faites > 0 && <b aria-hidden="true">{pointsDesReactions(limite.faites)}</b>} {P.encoreSurCinq(limite.reste)}
             </small>
@@ -3363,7 +3408,7 @@ function Carte({
                 onClick={() => void reagir(r.cle)}
               >
                 <span className="fv-reac-tete">
-                  <TeteDeReaction moi={moi} cle={r.cle} />
+                  {angeDemon && coteCanape !== "moi" ? <b className="fv-reac-cote" aria-hidden="true">{coteCanape === "ange" ? "😇" : "😈"}</b> : <TeteDeReaction moi={moi} cle={r.cle} />}
                   <i aria-hidden="true">{r.e}</i>
                 </span>
                 <small>{P.nomCourt(r.cle, r.nom)}</small>
@@ -3936,6 +3981,7 @@ function Gradin({
   emojis,
   onReplier,
   moment,
+  angeDemon,
   caches,
   onFiche,
   pancarte,
@@ -3971,6 +4017,8 @@ function Gradin({
   onReplier: () => void;
   /** 🛋️ (lot FV6) mon grand moment, depuis mon fauteuil */
   moment: MomentToi | null;
+  /** 😇😈 (lot AD4) mon ange et mon démon : ma réaction de côté prend leur rush */
+  angeDemon?: MonAngeDemon;
   /** 🪪 (lot FV7) ceux qu'il vient de ne plus vouloir voir */
   caches: string[];
   /** 🪪 (lot FV7) toucher une figurine ouvre sa fiche */
@@ -4255,12 +4303,20 @@ function Gradin({
             H={moment.salle.H}
             ensemble={moment.avec && moment.salle.deAvec ? moment.ensemble : undefined}
             vedettes={[
-              {
-                cle: "toi",
-                mot: motDuMoment(mS, moment.id),
-                de: moment.salle.de,
-                figure: (h: number) => <MaFigurineDuMoment src={moi} h={h} m={mS} />,
-              },
+              moment.cote && angeDemon
+                ? {
+                    // 😇😈 (lot AD4) mon ange ou mon démon jaillit, bouche ouverte, son cri en lettres BD
+                    cle: "toi",
+                    mot: "",
+                    de: moment.salle.de,
+                    figure: (h: number) => <CoteDuMoment rush={angeDemon[moment.cote!]} h={h} texte={`${motDuMoment(mS, moment.id)} !`} cote={moment.cote!} />,
+                  }
+                : {
+                    cle: "toi",
+                    mot: motDuMoment(mS, moment.id),
+                    de: moment.salle.de,
+                    figure: (h: number) => <MaFigurineDuMoment src={moi} h={h} m={mS} />,
+                  },
               ...(moment.avec && moment.salle.deAvec
                 ? [{ cle: moment.avec.q, mot: motDuMoment(mS, `${moment.id}-avec`), de: moment.salle.deAvec, figure: (h: number) => figureDe(moment.avec as { q: string; figurine: string | null }, h, mS) }]
                 : []),
@@ -4277,7 +4333,11 @@ function Gradin({
             L={scene.geo.L}
             H={scene.geo.H}
             ensemble={scene.ensemble}
-            vedettes={scene.qui.map((x) => ({ cle: x.q, mot: motDuMoment(mScene, `${scene.id}-${x.q}`), de: scene.geo.de[x.q], figure: (h: number) => figureDe(x, h, mScene) }))}
+            vedettes={scene.qui.map((x) =>
+              x.cote && x.rush
+                ? { cle: x.q, mot: "", de: scene.geo.de[x.q], figure: (h: number) => <CoteDuMoment rush={x.rush!} h={h} texte={`${motDuMoment(mScene, `${scene.id}-${x.q}`)} !`} cote={x.cote!} /> }
+                : { cle: x.q, mot: motDuMoment(mScene, `${scene.id}-${x.q}`), de: scene.geo.de[x.q], figure: (h: number) => figureDe(x, h, mScene) },
+            )}
           />
         </div>
       )}
@@ -5096,6 +5156,12 @@ span.fv-qs-fig:not(.vrai){display:block;width:24%;max-width:none}span.fv-qs-fig:
 .fv-qs-gerbe i{position:absolute;left:-12px;top:-12px;font-size:24px;font-style:normal;animation:fv-qs-gerbe .9s ease-out both}
 @keyframes fv-qs-gerbe{from{opacity:1;transform:rotate(var(--a)) translateX(0) rotate(calc(-1 * var(--a)))}to{opacity:0;transform:rotate(var(--a)) translateX(120px) rotate(calc(-1 * var(--a)))}}
 .fv-qs-reponses button.pris{outline:4px solid #fff;outline-offset:2px}
+.fv-bascule{flex:1 0 100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;margin:0 0 6px;padding:0 6px}
+.fv-bascule button{min-width:0;min-height:40px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.fv-bascule button.on.ange{background:linear-gradient(#ffe9a3,#f5c542);color:#1c1118;border-color:#f5c542}
+.fv-bascule button.on.demon{background:linear-gradient(#ff7a6e,#d9302a);border-color:#d9302a}
+.fv-bascule button.on.moi{background:#ff2e9a;border-color:#ff2e9a}
+.fv-reac-cote{display:grid;place-items:center;width:100%;height:100%;font-size:30px;font-style:normal}
 .fv-qs[data-cri] .fv-qs-tete{opacity:0;transform:translateY(-12px);transition:opacity .25s,transform .25s}
 .fv-qs-reponses{display:flex;gap:12px;padding:12px 10px 4px}
 .fv-qs-reponses button{position:relative;flex:1;min-height:50px;border:0;border-radius:16px;font-family:var(--font-clikme),Poppins,system-ui,sans-serif;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.4),0 8px 18px rgba(0,0,0,.45);animation:fv-qs-bouton .45s cubic-bezier(.3,1.6,.5,1) both}

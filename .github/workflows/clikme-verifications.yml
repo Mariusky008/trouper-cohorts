@@ -105,6 +105,8 @@ jobs:
         run: node scripts/verifier-photo-commentee.mjs
       - name: 👯 Inviter, ajouter, partager, sans téléphone (le prénom nettoyé, le lien de la table, les textes)
         run: node scripts/verifier-amis.mjs
+      - name: 📍 Les bons plans (lot BP1), sans téléphone (les tuiles des lieux, 300 m, la position qui ne part jamais)
+        run: node scripts/verifier-bons-plans.mjs
       - name: Lint de l'épisode
         run: >-
           npx eslint

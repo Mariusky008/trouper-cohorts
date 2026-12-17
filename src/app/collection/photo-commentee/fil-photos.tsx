@@ -22,6 +22,8 @@ import { RencontreAssise, RencontresAssises, useRencontresContinuees } from "./r
 import { ChoisirLaVideo, ChoisirLeMoment, ExtraitVideo, extraitDe, useVideosDuJour } from "./video-du-jour";
 import { OngletVisible } from "../guide";
 import { Feuille } from "../ma-figurine";
+import { CSS_BONS_PLANS, OuEsTu, PastilleLieu } from "./ou-es-tu";
+import type { Avis, Lieu } from "@/lib/direct/bons-plans";
 
 const CLE_INTERRUPTEUR = "clikme-photos-commentees";
 const OCTETS_MAX = 590_000;
@@ -329,6 +331,7 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onMaj }: { p: P
       {p.place?.pourMoi && <p className="pcm-te-garde">{P.teGarde(p.prenom)}</p>}
       <div className={`pcm-photo${invite ? " avec-invite" : ""}${poussable ? " poussable" : ""}`} {...glisse}>
         <Visuel v={p} alt={`La photo de ${p.prenom}`} paresseux />
+        {p.lieu && <PastilleLieu lieu={p.lieu} avis={p.avis} />}
         <Auteur
           qui={p.qui}
           serre={Boolean(invite || p.place)}
@@ -679,6 +682,9 @@ function Publier({ ouverte, moi, quiDepart, video, proches = [], onFermer, onPub
   const [erreur, setErreur] = useState("");
   const [depart, setDepart] = useState(quiDepart);
   const [voix, setVoix] = useState<{ id: string; duree: number } | null>(null);
+  // (📍 lot BP1 : le lieu accroché à la photo, et « Tu y retournerais ? »)
+  const [lieu, setLieu] = useState<Lieu | null>(null);
+  const [avis, setAvis] = useState<Avis | null>(null);
   const choisirRef = useRef<HTMLInputElement>(null);
   const prendreRef = useRef<HTMLInputElement>(null);
   if (quiDepart !== depart) {
@@ -706,6 +712,8 @@ function Publier({ ouverte, moi, quiDepart, video, proches = [], onFermer, onPub
     setAttitude("");
     oublierLaPhrase();
     setVoix(null);
+    setLieu(null);
+    setAvis(null);
     setErreur("");
   };
   const fermer = () => {
@@ -761,7 +769,7 @@ function Publier({ ouverte, moi, quiDepart, video, proches = [], onFermer, onPub
     if (!pret) return setErreur(P.ecrisDabord);
     setOccupe(true);
     setErreur("");
-    const r = await appeler<{ id?: string }>({ action: "publier", ...(video && extrait ? { extrait } : {}), ...(avecAmi && ami ? { ami: ami.cle, texteAmi } : {}), texte, texte2, ton, ia, qui, attitude: qui === "reaction" ? attitude : undefined, ...(voix && qui !== "ange-demon" ? { voix: voix.id, duree: voix.duree } : {}) });
+    const r = await appeler<{ id?: string }>({ action: "publier", ...(video && extrait ? { extrait } : {}), ...(avecAmi && ami ? { ami: ami.cle, texteAmi } : {}), texte, texte2, ton, ia, qui, attitude: qui === "reaction" ? attitude : undefined, ...(voix && qui !== "ange-demon" ? { voix: voix.id, duree: voix.duree } : {}), ...(lieu && !video ? { lieu, avis } : {}) });
     setOccupe(false);
     if (r.error || !r.id) return setErreur(r.error || "La photo n’est pas partie. Réessaie.");
     remettre();
@@ -833,6 +841,7 @@ function Publier({ ouverte, moi, quiDepart, video, proches = [], onFermer, onPub
               ↻ une autre photo
             </button>
           )}
+          {!video && <OuEsTu lieu={lieu} avis={avis} onLieu={setLieu} onAvis={setAvis} occupe={occupe} />}
           <p className="pcm-etiquette">{P.quiParle}</p>
           <div className="pcm-tons pcm-qui" role="radiogroup" aria-label={P.quiParle}>
             {choixQui.map((c) => (
@@ -1440,4 +1449,4 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-publier{width:100%;padding:14px;border-radius:14px;border:0;background:linear-gradient(135deg,#ff5fa8,#ff8a5c);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .pcm-publier:disabled,.pcm-modes button:disabled{opacity:.5;cursor:default}
 .pcm-erreur{color:#ff9a9a;font-size:14px;margin:10px 0 0}
-`;
+` + CSS_BONS_PLANS;

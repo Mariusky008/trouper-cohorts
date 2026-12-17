@@ -117,6 +117,10 @@ pour réagir, les duels, l'épaule en selfie ; les bulles BD qui sortent de la b
 figurine propose d'inviter ou d'ajouter, l'invitation en bande-annonce, le toc toc, le partage du post en vidéo de 8 s),
 lisez d'abord `docs/univers/inviter-ajouter-partager.md` : décidé le 17 décembre 2026.
 
+**Si vous travaillez sur les bons plans des figurines** (« 📍 Où es-tu ? » en publiant une photo, la fiche d'un lieu, l'ange et
+le démon qui résument ce que les proches en ont dit, les lieux d'OpenStreetMap dans `public/lieux/`, « 📤 Partager ce bon
+plan »), lisez d'abord `docs/univers/bons-plans.md` : décidé le 17 décembre 2026.
+
 Règles communes :
 
 - On travaille en français.

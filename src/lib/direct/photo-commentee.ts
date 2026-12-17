@@ -78,6 +78,7 @@ export const FORMATS_VOIX_PHOTO = { "audio/mp4": "m4a", "audio/aac": "m4a", "aud
 export const idVoixValide = (v: unknown): string | null => (typeof v === "string" && /^[a-z0-9]{10}\.(m4a|webm|ogg|mp3)$/.test(v) ? v : null);
 /** Une voix telle que le téléphone la reçoit : son adresse (signée) et sa durée. */
 export type VoixVue = { url: string; duree: number };
+import type { Avis, Lieu } from "./bons-plans";
 
 export const idPhotoValide = (v: unknown): string | null => (typeof v === "string" && /^[a-z0-9]{12}$/.test(v) ? v : null);
 
@@ -121,6 +122,9 @@ export type PhotoVue = {
   /** (lot PC12) la place gardée par l'auteur à un ami précis : vue seulement de l'auteur et de cet ami, tant qu'il ne
    * s'est pas assis et pendant 24 h */
   place: { prenom: string; pourMoi: boolean; jusqua: string } | null;
+  /** 📍 (lot BP1, les bons plans) le lieu où la photo a été prise, s'il l'a dit, et « Tu y retournerais ? » */
+  lieu?: Lieu | null;
+  avis?: Avis | null;
 };
 
 /** (lot PC12) Une place gardée dure 24 h. */

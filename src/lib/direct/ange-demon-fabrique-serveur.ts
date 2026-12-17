@@ -390,3 +390,9 @@ export async function mesDeuxCotes(supabase: Supabase, h: string): Promise<MesDe
   if (!e.lance) return { etat: "pas" };
   return { etat: "fabrication", faits: e.faits, total: e.total, deja: e.bases.map((b) => b.image).filter((x): x is string => Boolean(x)) };
 }
+
+/** 😇😈 (lot AD4) L'ange et le démon de quelqu'un (gardés dix minutes par serveur) : pour rejouer ses réactions de côté. */
+export async function angeDemonDeQuelquun(supabase: Supabase, h: string): Promise<MonAngeDemon | null> {
+  const { garde, souvenu } = await import("./memoire-courte");
+  return souvenu(`ange-demon:${h}`, garde(10 * 60_000), () => monAngeEtMonDemon(supabase, h));
+}

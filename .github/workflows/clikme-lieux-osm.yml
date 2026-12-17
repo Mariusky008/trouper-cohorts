@@ -1,0 +1,49 @@
+# 📍 Les lieux d'OpenStreetMap pour « 📍 Où es-tu ? » (les bons plans des figurines, lot BP1 ; `docs/univers/bons-plans.md`).
+#
+# Décidé le 17 décembre 2026 : la liste des lieux est rangée chez nous, en fichiers statiques `public/lieux/` (0 €, aucun
+# calcul sur Vercel). Ce travail les prépare (`scripts/lieux-osm.mjs`, environ une demi-heure : un morceau de France à la
+# fois, avec des pauses, pour respecter les serveurs d'OpenStreetMap), puis pousse une branche et ouvre une PR :
+# rien n'arrive sur main sans la fusion du propriétaire.
+#
+# À la main (Actions → « ClikMe — les lieux d'OpenStreetMap » → Run workflow), puis le 1er de chaque mois.
+name: ClikMe — les lieux d'OpenStreetMap
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 1 * *"
+
+concurrency:
+  group: clikme-lieux-osm
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  lieux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Télécharger les lieux et les ranger en tuiles
+        run: node scripts/lieux-osm.mjs
+      - name: Pousser une branche et ouvrir la PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain public/lieux)" ]; then echo "Rien n'a changé."; exit 0; fi
+          b="lieux-osm-$(date -u +%Y-%m-%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$b"
+          git add public/lieux
+          git commit -q -m "📍 Les lieux d'OpenStreetMap du $(date -u +%d/%m/%Y) ($(node -p "require('./public/lieux/a-propos.json').lieux") lieux)"
+          git push -q origin "$b"
+          gh api repos/${{ github.repository }}/pulls -f title="📍 Les lieux d'OpenStreetMap ($(date -u +%d/%m/%Y))" -f head="$b" -f base=main \
+            -f body="Les lieux de « 📍 Où es-tu ? » (cafés, restos, bars, glaciers, boulangeries, marchés), préparés par \`scripts/lieux-osm.mjs\`. Données © les contributeurs d'OpenStreetMap (ODbL)." \
+            || echo "La PR ne s'ouvre pas d'ici : ouvre-la à la main depuis la branche $b."

@@ -109,7 +109,12 @@ Rien ne se dépense sans accord : chaque génération est annoncée (nombre, co�
   validée) : le 7e onglet « 😇😈 Mes côtés » de « Mon double du jour » (`mes-deux-cotes.tsx`, `GET /api/direct/mon-ange-demon`) :
   prêts (debout = images détourées, assis = rushes calmes, touchés = bouche ouverte, traits du § 1), en fabrication
   (N sur 8 et les images déjà faites), pas encore faits.
-- **AD4 · Découvrir** : la bascule 😇 / 😈 / 🙂 sur le canapé, le quota de 5 réactions partagé.
+- **AD4 · Découvrir** : la bascule 😇 / 😈 / 🙂 sur le canapé, le quota de 5 réactions partagé. **Fait le 17 décembre 2026** (maquette
+  https://claude.ai/artifact/7JjUvsixQnbGKM7iuczBGg, validée) : assis, la bascule (`fil-videos.tsx`, gardée sur le
+  téléphone `clikme-cote-canape`) ; la réaction part avec `cote` (refusé en silence s'ils ne sont pas faits) ; dans le grand
+  moment, `CoteDuMoment` (rush bouche ouverte + cri en lettres BD) à la place de la figurine ; les autres le voient en
+  direct (l'évènement porte `cote` et le rush) et en revoyant la vidéo (la fiche « vus » garde `cote`, `angeDemon` dans
+  `avant`). Quota inchangé. Pas encore : les mots écrits dits par l'ange ou le démon (ils restent ceux de la figurine).
 - **AD5 · Les duels** : choisir son côté en entrant dans le duel, la carte du fil qui les nomme.
 - **AD6 · Ma vidéo** : poser l'ange ou le démon, debout ou assis, sur l'épaule en selfie ou dans la scène ; le suivi
   de la main et des épaules (le revers de main qui les chasse) ; les quatre cadrages du selfie.

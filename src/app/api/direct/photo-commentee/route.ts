@@ -4,6 +4,7 @@
 // POST { action: "proposer", photo | extrait, ia, qui } → { propositions } (ou { repliques } avec l'ange et le démon) : garde la photo en brouillon ; si `ia`, une phrase par ton.
 // POST { action: "publier", texte, ton, ia, qui, attitude, texte2, sans? } → { id } : publie la photo du brouillon avec la phrase de sa figurine
 //   (lot PC4 : avec `sans` { genre, phrase | a, b, fond, variante }, sans photo : la phrase fait l'image).
+//   (📍 lot BP1 : avec une photo, `lieu` { id, nom, type } et `avis` oui | bof | non, facultatifs ; jamais la position).
 // POST { action: "proposer-commentaire", id } → { propositions } : (lot PC2) une phrase par ton pour venir s'asseoir à côté.
 // POST { action: "commenter", id, texte, ton, ia, prive } → { id } : (lot PC2) s'asseoir à côté, en public ou en privé.
 // POST { action: "voix", son, duree } → { id, duree, sousTitre } : (lot PC13) sa vraie voix (1 à 5 s), sous-titrée par le modèle.
