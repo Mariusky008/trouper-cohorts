@@ -270,7 +270,14 @@ export type NotreDuo = {
   attitudes: { cle: string; rush: Rush }[];
   /** nos photos commentées, à prendre pour la conversation */
   choix: { id: string; url: string }[];
+  /**
+   * 👥 (lot PC9) nos rushes « parle de profil », s'ils sont tournés : au deuxième échange, chacun s'assoit au bout de la
+   * photo, de profil, tourné vers l'autre (celui de droite joué en miroir). Sinon on reste côte à côte.
+   */
+  profil: { lui: Rush | null; moi: Rush | null };
 };
+/** 👥 (lot PC9) Le face à face commence au deuxième échange : au moins deux messages de chacun. */
+export const FACE_A_FACE_MESSAGES = 2;
 /** (lot PC10) « 😂 Réagir » : mon attitude, et la réaction qui part sur son dernier message. */
 export const REAGIR: Record<string, string> = { rit: "mdr", larmes: "coeur", choc: "waouh", cache: "front", malin: "check", hurle: "waouh", d34: "applaudir", debout: "applaudir" };
 /** (lot PC10) « 💌 Un geste » : cinq gestes du salon. */

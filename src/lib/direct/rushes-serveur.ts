@@ -81,6 +81,19 @@ export const RUSHES_SORTIS_DE_LA_BASE: readonly string[] = ["hurle", "larmes", "
  */
 const MARQUE_LIEU = "lieu-demande.json";
 const BASES_DU_LIEU: readonly ImageDeBase[] = ["cube", "haut", "loin"];
+/**
+ * 👥 LE FACE À FACE (lot PC9, `docs/univers/figurines-photo.md` § 17 ; décidé le 17 décembre 2026 : « à la demande ») :
+ * une image de base de profil (assise de côté au bout du cube vert, une jambe dans le vide, l'autre repliée) et un rush
+ * « parle de profil », faits seulement quand la personne arrive au deuxième échange d'une conversation (≈ 0,14 $), marqués
+ * par `profil-demande.json`. L'autre sens est le même rush joué en miroir.
+ */
+const MARQUE_PROFIL = "profil-demande.json";
+export const RUSH_PROFIL = {
+  cle: "profil-parle",
+  nom: "👥 parle de profil (face à face)",
+  consigne:
+    "Camera static, never moves. The figurine stays seated sideways in the same pose (one leg hanging, the other bent with the foot on the green cube), keeps looking to the RIGHT side of the frame and talks warmly to a friend off-screen on the right, with small natural hand gestures, mouth moving as if speaking, nodding and smiling. It never turns toward the camera and never gets up.",
+} as const;
 const BONJOUR = { cle: "bonjour", nom: "bonjour (en boucle)", consigne: "The figurine smiles warmly at the camera and waves hello with one hand, as if welcoming a friend at its door, then settles back." };
 export const CLES_RUSHES = [BONJOUR.cle, ...RUSHES.map((r) => r.cle)];
 /**
@@ -112,7 +125,7 @@ export async function sesDemandesSurMesure(supabase: Supabase, h: string): Promi
 }
 const CONSIGNE_SUR_MESURE = (voeu: string) =>
   `Transform this exact figurine according to the customer's wish (written in French): « ${voeu} ». Change its outfit, accessories or look to match the wish. Keep the same face, hair, skin and proportions, standing on its small legs, full body visible from head to shoes, facing the camera, arms by its sides. NO furniture, no floor, no room. ${VERT_UNI} The figurine fills two thirds of the frame height, centered. Vertical 9:16 picture.`;
-const estUnRush = (cle: string) => CLES_RUSHES.includes(cle) || CLES_RUSHES_DU_LIEU.includes(cle) || RUSHES_DES_PACKS.some((r) => r.cle === cle) || estUnRushSurMesure(cle);
+const estUnRush = (cle: string) => cle === RUSH_PROFIL.cle || CLES_RUSHES.includes(cle) || CLES_RUSHES_DU_LIEU.includes(cle) || RUSHES_DES_PACKS.some((r) => r.cle === cle) || estUnRushSurMesure(cle);
 /** 🛍️ Ses packs achetés (les clés), lus dans son dossier de la boutique. */
 export async function packsPayes(supabase: Supabase, h: string): Promise<string[]> {
   const noms = await depotDans(supabase, `${h}/boutique`).lister().catch(() => [] as string[]);
@@ -128,8 +141,8 @@ const rushesDesPacksPayes = async (supabase: Supabase, h: string) => {
  * lieu (📍 `rushes-du-lieu.ts`), `cube` (assise sur un cube vert), `haut` (vue d'en haut) et `loin` (la debout rapetissée,
  * sans rien générer).
  */
-export type ImageDeBase = "salon" | BaseRush | "cube" | "haut" | "loin";
-const BASES: readonly ImageDeBase[] = ["salon", "assise", "debout", "cube", "haut", "loin"];
+export type ImageDeBase = "salon" | BaseRush | "cube" | "haut" | "loin" | "profil";
+const BASES: readonly ImageDeBase[] = ["salon", "assise", "debout", "cube", "haut", "loin", "profil"];
 export const VERT_UNI =
   "The background is a perfectly flat, uniform, pure chroma-key green (#00FF00) studio backdrop, evenly lit, with no shadow on the background and no green reflections on the figurine.";
 const CONSIGNES_BASES: Record<ImageDeBase, string> = {
@@ -141,10 +154,11 @@ const CONSIGNES_BASES: Record<ImageDeBase, string> = {
   haut: `Same exact figurine (same face, hair, skin, clothes, proportions, same glossy 3D vinyl toy render, full body visible from head to shoes), ${CONSIGNES_BASES_DU_LIEU.haut} No floor, no shadow, nothing else in the frame. ${VERT_UNI} Vertical 9:16 picture.`,
   // (pas générée : `baseAuLoin`)
   loin: "",
+  profil: `Same exact figurine (same face, hair, skin, clothes, proportions, same glossy 3D vinyl toy render, full body visible from head to shoes), now SITTING SIDEWAYS on the top right corner edge of a large cube (the cube is painted exactly the same pure chroma-key green as the background so it is invisible). Seen in profile three quarters, body turned toward the RIGHT side of the frame, head turned to the right as if looking at a friend sitting there and chatting. One leg hangs down freely in front of the cube; the other leg is bent, knee up, with the foot resting flat on the top of the cube. One hand rests on the bent knee. Relaxed, friendly, complicit smile. The top of the cube is a horizontal line at the height of its hips. No floor, no shadow, nothing else in the frame. ${VERT_UNI} Vertical 9:16 picture.`,
 };
-const FICHIER_BASE: Record<ImageDeBase, string> = { salon: "base-assise.png", assise: "base-vert-assise.png", debout: "base-vert-debout.png", cube: "base-vert-cube.png", haut: "base-vert-haut.png", loin: "base-vert-loin.png" };
+const FICHIER_BASE: Record<ImageDeBase, string> = { salon: "base-assise.png", assise: "base-vert-assise.png", debout: "base-vert-debout.png", cube: "base-vert-cube.png", haut: "base-vert-haut.png", loin: "base-vert-loin.png", profil: "base-vert-profil.png" };
 /** (l'image de départ de chaque base : sa figurine assise pour le salon et l'assise sur vert ; l'assise sur vert pour la debout ; la debout pour les trois du lieu) */
-const DEPART_BASE: Record<ImageDeBase, "figurine" | ImageDeBase> = { salon: "figurine", assise: "figurine", debout: "assise", cube: "debout", haut: "debout", loin: "debout" };
+const DEPART_BASE: Record<ImageDeBase, "figurine" | ImageDeBase> = { salon: "figurine", assise: "figurine", debout: "assise", cube: "debout", haut: "debout", loin: "debout", profil: "debout" };
 /** (les bases qui partent d'une autre : refaire celle-ci les refait aussi) */
 const basesQuiDependentDe = (b: ImageDeBase): ImageDeBase[] => BASES.filter((x) => DEPART_BASE[x] === b).flatMap((x) => [x, ...basesQuiDependentDe(x)]);
 /** (les rushes tournés sur une base) */
@@ -152,6 +166,7 @@ const rushesSurLaBase = (b: ImageDeBase, desPacks: readonly Rush[]): string[] =>
   ...(b === "salon" ? [BONJOUR.cle] : []),
   ...[...RUSHES, ...desPacks].filter((r) => r.base === b).map((r) => r.cle),
   ...RUSHES_DU_LIEU.filter((r) => r.base === b).map((r) => r.cle),
+  ...(b === "profil" ? [RUSH_PROFIL.cle] : []),
 ];
 const dossier = (h: string) => `${h}/serie`;
 /**
@@ -371,6 +386,7 @@ export async function etatDesRushes(supabase: Supabase, h: string): Promise<Etat
     { cle: BONJOUR.cle, nom: BONJOUR.nom },
     ...RUSHES,
     ...RUSHES_DU_LIEU.map((r) => ({ cle: r.cle, nom: `📍 ${r.nom}` })),
+    ...(profilVoulu(noms) ? [{ cle: RUSH_PROFIL.cle, nom: RUSH_PROFIL.nom }] : []),
     ...(await rushesDesPacksPayes(supabase, h)),
     ...sms.flatMap((x) => RUSHES_SUR_MESURE.map((r) => ({ cle: `${x.id}-${r.cle}`, nom: `✨ ${r.nom}` }))),
   ];
@@ -408,7 +424,8 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
   const noms = await racine.lister().catch(() => [] as string[]);
   // (📍 le lieu : demandé par « Ma vidéo », ou déjà commencé)
   const lieu = noms.includes(MARQUE_LIEU) || BASES_DU_LIEU.some((x) => noms.includes(FICHIER_BASE[x])) || noms.some((n) => CLES_RUSHES_DU_LIEU.includes(n));
-  const basesVoulues = BASES.filter((x) => lieu || !BASES_DU_LIEU.includes(x));
+  const profil = profilVoulu(noms);
+  const basesVoulues = BASES.filter((x) => (x === "profil" ? profil : lieu || !BASES_DU_LIEU.includes(x)));
   // 1. les images de base
   for (const b of basesVoulues) {
     if (noms.includes(FICHIER_BASE[b])) continue;
@@ -443,6 +460,8 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
     ...[...RUSHES, ...(await rushesDesPacksPayes(supabase, h))].map((r) => ({ ...r, base: r.base as ImageDeBase, bonjour: false })),
     // (📍 les six rushes du lieu, offerts à tous, après les douze : à la demande de « Ma vidéo »)
     ...(lieu ? RUSHES_DU_LIEU : []).map((r) => ({ cle: r.cle, nom: r.nom, consigne: r.consigne, base: r.base as ImageDeBase, bonjour: false })),
+    // (👥 le rush de profil, seulement s'il a été demandé : le face à face d'une conversation)
+    ...(profil ? [{ ...RUSH_PROFIL, base: "profil" as ImageDeBase, bonjour: false }] : []),
     ...sms.filter((x) => imagesSurMesure[x.id]).flatMap((x) => RUSHES_SUR_MESURE.map((r) => ({ ...r, cle: `${x.id}-${r.cle}`, base: "debout" as ImageDeBase, bonjour: false, sm: x.id }))),
   ];
   const remise = derniereRemiseGoogle();
@@ -564,5 +583,21 @@ export async function demanderLesRushesDuLieu(supabase: Supabase, h: string): Pr
   const noms = await racine.lister().catch(() => [] as string[]);
   if (noms.includes(MARQUE_LIEU)) return false;
   await racine.ecrire(MARQUE_LIEU, enJson({ le: new Date().toISOString() }), "application/json");
+  return true;
+}
+
+/** (👥 le profil : demandé, ou déjà commencé) */
+const profilVoulu = (noms: readonly string[]) => noms.includes(MARQUE_PROFIL) || noms.includes(FICHIER_BASE.profil) || noms.includes(RUSH_PROFIL.cle);
+
+/**
+ * 👥 Le deuxième échange d'une conversation : le rush de profil est demandé (une fois ; la fabrique le tourne ensuite,
+ * lancée depuis Admin › 🎬 : rien ne part tout seul).
+ */
+export async function demanderLeProfil(supabase: Supabase, h: string): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(h)) return false;
+  const racine = depotDans(supabase, dossier(h));
+  const noms = await racine.lister().catch(() => [] as string[]);
+  if (profilVoulu(noms)) return false;
+  await racine.ecrire(MARQUE_PROFIL, enJson({ le: new Date().toISOString() }), "application/json");
   return true;
 }

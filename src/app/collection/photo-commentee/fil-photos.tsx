@@ -91,15 +91,17 @@ const ilYa = (iso: string) => {
  * La figurine assise sur le bord bas de la photo : le haut du cube du rush (à `ASSISE_DANS_LE_RUSH` de sa hauteur) tombe
  * sur le bord, les jambes pendent devant. Sans rush assis tourné, sa figurine debout, posée sur le bord.
  */
-export function FigurineAuBord({ f, largeur = "34%", cote = "gauche", rush, pose }: { f: Partial<Acteur> & { figurine: string }; largeur?: string; cote?: "gauche" | "droite"; rush?: Rush | null; pose?: "assis" | "debout" }) {
+export function FigurineAuBord({ f, largeur = "34%", cote = "gauche", rush, pose }: { f: Partial<Acteur> & { figurine: string }; largeur?: string; cote?: "gauche" | "droite"; rush?: Rush | null; pose?: "assis" | "debout" | "profil" }) {
   const ou: CSSProperties = cote === "droite" ? { left: "auto", right: "3%" } : { left: "3%" };
   // (assis sur le bord si son rush assis est tourné ; sinon debout sur le bord, avec son rush « parle debout » ; sinon son image)
   const r = rush ?? f.assis ?? f.debout ?? null;
   const assis = rush ? pose !== "debout" : Boolean(f.assis);
+  // (👥 lot PC9 : le rush de profil regarde vers la droite ; à droite, joué en miroir, il regarde vers la gauche)
+  const miroir = cote === "droite" && (!assis || pose === "profil");
   if (r) {
     // (le décalage vers le bas est en part de SA hauteur : `translateY` compte en part de l'élément lui-même)
     const bas = assis ? 1 - ASSISE_DANS_LE_RUSH : 1 - PIEDS_DANS_LE_RUSH;
-    const style: CSSProperties = { ...ou, width: largeur, bottom: 0, transform: `translateY(${Math.round(bas * 100)}%)${cote === "droite" && !assis ? " scaleX(-1)" : ""}` };
+    const style: CSSProperties = { ...ou, width: largeur, bottom: 0, transform: `translateY(${Math.round(bas * 100)}%)${miroir ? " scaleX(-1)" : ""}` };
     return (
       <span className="pcm-assis" style={style} aria-hidden>
         <RushEnBoucle r={r} fond="transparent" style={{ width: "100%", aspectRatio: "9 / 16", display: "block", filter: "drop-shadow(0 8px 10px rgba(0,0,0,.45))" }} />

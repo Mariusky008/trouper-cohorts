@@ -60,7 +60,7 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 | PC6 | Ange et démon, figurines à réactions (attitudes) | fait avec PC1b (#579) |
 | PC7 | Ami mis en scène (3 temps, réglage, règles des 15-17 ans) | codé (§ 15) |
 | PC8 | Mes scènes ; rencontre du jour assise | codé (§ 16) |
-| PC9 | Face à face (demande des rushes de profil pour chacun : dépense à décider avec lui) | à faire |
+| PC9 | Face à face : le rush de profil demandé au deuxième échange (≈ 0,14 $ par personne, décidé le 17 décembre) | codé (§ 17) |
 | PC10 | Messages (écrans 14-15) au format photo, § 11 ; la liste en vignettes (écran 13) = PC10b | fusionné (#585) |
 | PC11 | Ma maison (écran 16), § 12 ; le retrait de l'ancien onglet vient avec l'ouverture à tous | fusionné (#585) |
 | PC12 | Garder une place (écran 17, validé le 16/12 à 16 h 32) : inviter l'ami qui aura la meilleure réplique, place gardée 24 h, notif ou lien WhatsApp qui l'assoit directement | fusionné (#581) |
@@ -227,3 +227,20 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 - Sa vraie voix aussi : « 🎤 Répondre » ouvre la même feuille que l'ancienne carte (une phrase, le micro 3-4 s,
   réécouter, refaire) ; une réplique dite se réécoute dans sa bulle (▶).
 
+## 17. Le lot PC9 : face à face (écran 10)
+
+Décidé le 17 décembre 2026 (carte « À la demande + essai jean philippe ») : le rush de profil n'est PAS fait pour tout le
+monde. Il est demandé au deuxième échange d'une conversation, et la fabrique le tourne ensuite (≈ 0,14 $ par personne :
+une image à 0,067 $, un rush à 0,076 $). Le premier essai, sur jean philippe, est lancé par le propriétaire.
+
+- **La fabrique** (`rushes-serveur.ts`) : une base `profil` (`base-vert-profil.png`, faite depuis la debout : assise de
+  côté au bout d'un cube vert, une jambe dans le vide, l'autre repliée, le pied sur le cube, tournée vers la droite) et un
+  rush `profil-parle` (« parle de profil », tourné vers la droite, ne se tourne jamais vers la caméra). Les deux ne sont
+  voulus que si `profil-demande.json` est là (`demanderLeProfil`), ou s'ils sont déjà commencés.
+- **Admin › 🎬** : le bouton « 👥 Face à face (≈ 0,14 $) » le demande pour la figurine choisie et fait un premier passage ;
+  « ▶ Continuer » finit le travail, comme pour les autres rushes.
+- **La conversation** (`conversation-photo.tsx`) : dès que chacun a écrit au moins deux messages
+  (`FACE_A_FACE_MESSAGES`), le téléphone demande les deux profils (`POST { action: "face-a-face", cle }`, une fois par
+  ouverture). Si les deux rushes sont tournés, chacun s'assoit au bout de la photo, de profil, tourné vers l'autre : celui
+  de droite est le même rush joué en miroir. Sinon on reste côte à côte. Une attitude (😂 Réagir) reprend la place le temps
+  qu'elle dure.

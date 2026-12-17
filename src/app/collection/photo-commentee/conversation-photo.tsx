@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Fil, MessageFil, ProcheVivant } from "@/lib/direct/talkie";
-import { ATTITUDES, GESTES_DUO, PHRASES_DUO as D, REAGIR, joursSurSept, type NotreDuo, type Rush } from "@/lib/direct/photo-commentee";
+import { ATTITUDES, FACE_A_FACE_MESSAGES, GESTES_DUO, PHRASES_DUO as D, REAGIR, joursSurSept, type NotreDuo, type Rush } from "@/lib/direct/photo-commentee";
 import { GESTES } from "@/lib/direct/salon";
 import { Feuille } from "../ma-figurine";
 import { FigurineAuBord, appeler, photoReduite } from "./fil-photos";
@@ -86,6 +86,16 @@ export function ConversationPhoto({ cle, onFermer, onPiece }: { cle: string; onF
   const monMot = dernier(true);
   const prenom = duo?.prenom || fil?.lui.prenom || "";
   const flamme = joursSurSept(messages);
+  // 👥 (lot PC9) au deuxième échange, face à face : chacun au bout de la photo, de profil, tourné vers l'autre (si nos deux
+  // rushes de profil sont tournés ; ils sont demandés à ce moment-là, et on reste côte à côte en attendant)
+  const echange = messages.filter((m) => m.moi).length >= FACE_A_FACE_MESSAGES && messages.filter((m) => !m.moi).length >= FACE_A_FACE_MESSAGES;
+  const faceAFace = echange && Boolean(duo?.profil?.lui && duo?.profil?.moi);
+  const profilDemande = useRef(false);
+  useEffect(() => {
+    if (!echange || !duo || !fil || profilDemande.current || (duo.profil?.lui && duo.profil?.moi)) return;
+    profilDemande.current = true;
+    void appeler({ action: "face-a-face", cle: fil.cle }).catch(() => undefined);
+  }, [echange, duo, fil]);
 
   const envoyer = async () => {
     const t = texte.trim();
@@ -150,8 +160,17 @@ export function ConversationPhoto({ cle, onFermer, onPiece }: { cle: string; onF
             )}
             {sonMot && <p className="dpc-bulle lui">{texteDuMessage(sonMot)}</p>}
             {monMot && !attitude && <p className="dpc-bulle moi">{texteDuMessage(monMot)}</p>}
-            {duo && <FigurineAuBord f={duo.lui} cote="gauche" largeur="32%" />}
-            {duo && <FigurineAuBord key={attitude?.cle ?? "assis"} f={duo.moi} cote="droite" largeur="32%" rush={attitude?.rush ?? null} pose="debout" />}
+            {duo && (faceAFace ? <FigurineAuBord f={duo.lui} cote="gauche" largeur="32%" rush={duo.profil.lui} pose="profil" /> : <FigurineAuBord f={duo.lui} cote="gauche" largeur="32%" />)}
+            {duo && (
+              <FigurineAuBord
+                key={attitude?.cle ?? (faceAFace ? "profil" : "assis")}
+                f={duo.moi}
+                cote="droite"
+                largeur="32%"
+                rush={attitude?.rush ?? (faceAFace ? duo.profil.moi : null)}
+                pose={attitude ? "debout" : faceAFace ? "profil" : "debout"}
+              />
+            )}
           </div>
           <ol className="dpc-liste" ref={bas} aria-label="Vos messages">
             {!lignes.length && <li className="dpc-geste">{D.vide(prenom)}</li>}

@@ -12,7 +12,7 @@ import type { Habitant } from "./habitant";
 import { photoRecue } from "./ange-demon-photo-serveur";
 import { deposer, ecrireJson, lireJson, signer, telecharger } from "./ma-figurine-serveur";
 import { cacheQui, quiEst } from "./scene-du-jour-serveur";
-import { rushVu } from "./rushes-serveur";
+import { RUSH_PROFIL, demanderLeProfil, rushVu } from "./rushes-serveur";
 import { hDeCle, pairDe, seParlent } from "./talkie-serveur";
 import { moiAssis } from "./photo-commentee-serveur";
 import { RUSH_ASSIS, RUSH_DEBOUT, idPhotoValide, type Acteur, type NotreDuo } from "./photo-commentee";
@@ -59,11 +59,13 @@ async function photosAuChoix(supabase: Supabase, a: string, b: string): Promise<
 export async function notreDuo(supabase: Supabase, moi: Habitant, cle: unknown): Promise<NotreDuo | null> {
   const d = await lesDeux(supabase, moi, cle);
   if (!d) return null;
-  const [f, lui, mienne, choix] = await Promise.all([
+  const [f, lui, mienne, choix, profilLui, profilMoi] = await Promise.all([
     lireJson<Partial<FicheDuo>>(supabase, duoJson(d.pair)),
     acteurDe(supabase, d.h),
     moiAssis(supabase, moi),
     photosAuChoix(supabase, moi.id, d.h),
+    rushVu(supabase, d.h, RUSH_PROFIL.cle).catch(() => null),
+    rushVu(supabase, moi.id, RUSH_PROFIL.cle).catch(() => null),
   ]);
   const photo = f.id ? await signer(supabase, duoImage(d.pair, f.id)) : "";
   return {
@@ -74,7 +76,19 @@ export async function notreDuo(supabase: Supabase, moi: Habitant, cle: unknown):
     moi: { assis: mienne.assis, debout: mienne.debout, figurine: mienne.figurine },
     attitudes: mienne.attitudes,
     choix,
+    profil: { lui: profilLui, moi: profilMoi },
   };
+}
+
+/**
+ * 👥 (lot PC9) Le deuxième échange d'une conversation : le rush de profil de chacun des deux est demandé (une fois ; il
+ * est tourné par la fabrique, ≈ 0,14 $ par personne, décidé le 17 décembre 2026). En attendant, on reste côte à côte.
+ */
+export async function demanderLeFaceAFace(supabase: Supabase, moi: Habitant, cle: unknown): Promise<{ ok: boolean; error?: string; statut?: number }> {
+  const d = await lesDeux(supabase, moi, cle);
+  if (!d) return { ok: false, error: "Cette conversation n’est pas la tienne.", statut: 403 };
+  await Promise.all([demanderLeProfil(supabase, moi.id), demanderLeProfil(supabase, d.h)].map((x) => x.catch(() => false)));
+  return { ok: true };
 }
 
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();

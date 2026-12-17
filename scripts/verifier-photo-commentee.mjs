@@ -107,6 +107,12 @@ ok(C.SCENES_JOURS === 14 && C.FILTRES_SCENES.map((f) => f.cle).join(",") === "to
 ok(/SCENES_JOURS \* 86_400_000/.test(serveurPC7) && /export async function mesScenes/.test(serveurPC7), "on revient sur ses scènes depuis Mes scènes (et on y répond)");
 const rencontreServeur = readFileSync("src/lib/direct/rencontre-serveur.ts", "utf8");
 ok(/oui && sv\[r\.autre\] === true/.test(rencontreServeur) && /ensemble: oui === true && sv\[autre\] === true/.test(rencontreServeur) && !/sv\[autre\] === false/.test(rencontreServeur), "« On continue ? » : oui des deux côtés, et le non de l'autre ne se voit jamais");
+// 👥 (lot PC9) le face à face : à la demande, jamais pour tout le monde
+const rushesServeur = readFileSync("src/lib/direct/rushes-serveur.ts", "utf8");
+const conversation = readFileSync("src/app/collection/photo-commentee/conversation-photo.tsx", "utf8");
+ok(/x === "profil" \? profil :/.test(rushesServeur) && /profil-demande\.json/.test(rushesServeur), "face à face : la base de profil n'est faite que si elle est demandée");
+ok(/\.\.\.\(profil \? \[\{ \.\.\.RUSH_PROFIL/.test(rushesServeur), "face à face : le rush de profil n'est tourné que s'il est demandé");
+ok(C.FACE_A_FACE_MESSAGES === 2 && /action: "face-a-face"/.test(conversation) && /duo\?\.profil\?\.lui && duo\?\.profil\?\.moi/.test(conversation), "face à face : au deuxième échange, avec les deux profils, sinon côte à côte");
 const montres = [
   ...Object.values(C.PHRASES_PHOTO_COMMENTEE).map((v) => (typeof v === "function" ? v("Élodie") : v)),
   ...C.TONS.flatMap((t) => [C.NOMS_TONS[t].nom, C.NOMS_TONS[t].aide]),

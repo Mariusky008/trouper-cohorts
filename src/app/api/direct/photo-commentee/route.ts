@@ -18,12 +18,13 @@
 // GET ?duos=<clé>,<clé>… → { moi, photos } : (lot PC10b) la photo de chaque conversation, pour la liste en vignettes.
 // GET ?duo=<clé> → { duo } : (lot PC10) la conversation au format photo (notre photo, nos deux figurines, les photos au choix).
 // POST { action: "notre-photo", cle, id | photo } → {} : (lot PC10) changer notre photo.
+// POST { action: "face-a-face", cle } → {} : (lot PC9) le deuxième échange : nos rushes de profil sont demandés.
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
 import { mesScenes, changerRegleScene, maRegleScene, repondreMiseEnScene, commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre } from "@/lib/direct/photo-commentee-serveur";
 import { PHRASES_PHOTO_COMMENTEE as P } from "@/lib/direct/photo-commentee";
-import { changerNotrePhoto, maPhotoDuMoment, notreDuo, photosDesDuos } from "@/lib/direct/notre-photo-serveur";
+import { changerNotrePhoto, demanderLeFaceAFace, maPhotoDuMoment, notreDuo, photosDesDuos } from "@/lib/direct/notre-photo-serveur";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -94,6 +95,11 @@ export async function POST(req: Request) {
     const r = await repondre(supabase, moi, p.id, p.a, p.texte, p.ton, p.ia, p.voix, p.duree);
     if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, id: r.id }, { headers: sansCache });
+  }
+  if (p?.action === "face-a-face") {
+    const r = await demanderLeFaceAFace(supabase, moi, p.cle);
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
+    return NextResponse.json({ ok: true }, { headers: sansCache });
   }
   if (p?.action === "notre-photo") {
     const r = await changerNotrePhoto(supabase, moi, p.cle, p.id, p.photo);
