@@ -25,6 +25,7 @@ import { monAngeEtMonDemon } from "./ange-demon-fabrique-serveur";
 import { PHRASES_AMI, regleEntre, regleSceneValide, type RegleScene, type StatutMise, EXTRAIT_S, extraitValide, type Extrait, CHOIX_MAX, fondSansValide, genreSansValide, type SansPhoto, FORMATS_VOIX_PHOTO, VOIX_MAX_OCTETS, VOIX_MAX_S, VOIX_MIN_S, idVoixValide, type VoixVue, ATTITUDES, COMMENTAIRES_MAX, FIL_JOURS, SCENES_JOURS, type SceneVue, PLACE_HEURES, type ProcheVu, RUSH_DEBOUT, attitudeValide, quiValide, type Acteur, type Qui, type Rush, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
 import { prevenirUnHabitant } from "./push-salons";
 import { sesDixHuitAns } from "./majorite-serveur";
+import { avisValide, lieuRecu, type Avis, type Lieu } from "./bons-plans";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -44,7 +45,7 @@ type AmiFiche = { h: string; statut: StatutMise | "refuse"; texte: string; propr
 const reglages = (h: string) => `${h}/photo-commentee/reglages.json`;
 
 type VoixFiche = { chemin: string; duree: number };
-type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche; sans?: SansPhoto; extrait?: Extrait; ami?: AmiFiche };
+type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche; sans?: SansPhoto; extrait?: Extrait; ami?: AmiFiche; lieu?: Lieu; avis?: Avis };
 type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string; voix?: VoixFiche ; camp?: 1 | 2 };
 
 const cles = () => [...new Set([process.env.GEMINI_API_KEY, process.env.GEMINI_VIDEO_API_KEY, process.env.GOOGLE_API_KEY].map(s).filter(Boolean))];
@@ -314,6 +315,10 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
     if (r.regle === "personne") return { error: `${trouve.q?.prenom || "Ce proche"} ne laisse personne faire parler sa figurine.`, statut: 403 };
     ami = { h: trouve.h, statut: r.regle === "libre" ? "jeu" : "demande", texte: dit, ...(r.jeunes ? { jeunes: true as const } : {}) };
   }
+  // (📍 lot BP1 : le lieu où la photo a été prise, seulement avec une vraie photo ; un nom écrit à la main passe le filtre des mots)
+  const lieu = photo ? lieuRecu(p.lieu) : null;
+  if (lieu && motInterdit(lieu.nom)) return { error: "Ce nom de lieu ne peut pas partir.", statut: 400 };
+  const avis = lieu ? avisValide(p.avis) : null;
   if (!(await compter(supabase, compteurPublications(moi.id), PUBLICATIONS_PAR_JOUR))) return { error: "Assez de photos pour aujourd'hui. Reviens demain.", statut: 429 };
   const id = nouvelId();
   const fiche: Fiche = {
@@ -329,6 +334,8 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
     ...(sans ? { sans } : {}),
     ...(extrait ? { extrait } : {}),
     ...(ami ? { ami } : {}),
+    ...(lieu ? { lieu } : {}),
+    ...(avis ? { avis } : {}),
   };
   if (qui !== "ange-demon" && p.voix) {
     const v = await voixDeposee(supabase, moi, p.voix, p.duree);
@@ -438,6 +445,8 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours
         place,
         sans,
         extrait,
+        lieu: !sans && !extrait ? lieuRecu(f.lieu) : null,
+        avis: !sans && !extrait && f.lieu ? avisValide(f.avis) : null,
       };
     }),
   );

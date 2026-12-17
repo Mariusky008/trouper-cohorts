@@ -1,0 +1,59 @@
+# 📍 Les bons plans des figurines
+
+Décidé par le propriétaire le 17 décembre 2026. Les figurines ne parlent plus seulement dans le vide : une photo commentée
+peut être accrochée à un lieu réel (un café, un resto, un bar, un marché), et la fiche de ce lieu rassemble ce que les
+proches en ont vraiment dit. L'ange met en avant, le démon prévient, et ils ne disent rien que personne n'ait dit.
+
+- Maquette VALIDÉE (17 décembre, carte « Valider, OpenStreetMap chez nous ») : https://claude.ai/artifact/C3JZEMrfu8eurpimGu5B7E
+- Ajouté le 17 décembre (son « oui », à maquetter d'abord) : « 📤 Partager ce bon plan », une petite vidéo verticale (photo du
+  lieu, sa figurine ou son ange et son démon, leurs bulles, le nom du lieu, clikme.fr) pour WhatsApp ou une story ; celui qui
+  la reçoit arrive sur la fiche du lieu avec « Crée ta figurine pour donner ton avis ». C'est TON avis, mis en scène par l'IA.
+
+## 1. Les règles
+
+1. **Jamais un avis inventé.** Sans scène posée sur un lieu, l'ange et le démon disent « Personne n'est encore venu ici ».
+2. **Le démon cite, il n'accuse pas.** Chaque bulle dit d'après qui (« Kilian : vingt minutes d'attente »). Jamais « c'est
+   un piège » au nom de ClikMe. Les phrases d'origine sont à un toucher.
+3. **Pas d'étoiles ni de note** : seulement « Tu y retournerais ? » 👍 🤷 👎, facultatif.
+4. **La position n'est jamais montrée ni envoyée** : elle sert, sur le téléphone, à lire la liste des lieux, puis elle est
+   oubliée. Seuls le nom du lieu, son type et son identifiant partent avec la photo.
+5. **🌍 Tout le monde = sans prénoms** (« d'après 3 personnes »), seulement les scènes publiques des adultes ; les 15-17 ans :
+   leurs lieux restent entre proches.
+6. **⚑ Signaler** : une scène ou un résumé peut être retiré ; un commerçant qui se plaint, on retire.
+
+## 2. D'où vient la liste des lieux
+
+OpenStreetMap, rangé chez nous (0 €, aucune limite, aucun calcul sur Vercel) :
+
+- `scripts/lieux-osm.mjs` interroge l'API Overpass morceau de France par morceau de France (carrés de 2°, un à la fois,
+  avec des pauses) et garde les lieux qui ont un nom : cafés, restaurants, restauration rapide, bars et pubs, glaciers,
+  boulangeries et pâtisseries, marchés.
+- Il écrit `public/lieux/<i>_<j>.json` (une tuile de 0,05° : `{ v: 1, l: [[id, nom, type, lat, lon], …] }`) et
+  `public/lieux/a-propos.json` (date, nombre de lieux).
+- Il tourne dans GitHub : `.github/workflows/clikme-lieux-osm.yml` (à la main, puis le 1er de chaque mois). Il pousse une
+  branche `lieux-osm-<date>` et ouvre une PR : rien n'arrive sur main sans la fusion du propriétaire.
+- Les fonctions n'emportent pas ces fichiers (`next.config.ts`, `outputFileTracingExcludes`).
+- Données © les contributeurs d'OpenStreetMap (ODbL) : l'écran le dit sous la liste.
+
+## 3. Les lots (une PR à la fois, fusion seulement sur son accord)
+
+| Lot | Contenu | État |
+|-----|---------|------|
+| BP1 | « 📍 Où es-tu ? » et « Tu y retournerais ? » en publiant une photo, la pastille du lieu sur la photo dans le fil, les lieux d'OpenStreetMap en tuiles | codé |
+| BP2 | La fiche du lieu (les scènes des proches, puis 🌍), la pastille qui l'ouvre | à faire |
+| BP3 | L'ange et le démon qui résument (Gemini, refait à chaque nouvelle scène), le lieu vide, ⚑ Signaler | à faire |
+| BP4 | L'onglet « 📍 Bons plans » de Figurines, « Me prévenir quand un proche vient ici » | à faire |
+| BP5 | « 📤 Partager ce bon plan » (vidéo verticale) et l'arrivée sur la fiche du lieu sans compte | maquette d'abord |
+
+## 4. Le lot BP1 dans le code
+
+- `src/lib/direct/bons-plans.ts` : les types de lieux, l'avis, `lieuRecu` (un lieu écrit à la main a pour identifiant
+  `x-<nom simplifié>`), les tuiles (`tuilesAutour` lit aussi la voisine quand le bord est à moins de 300 m),
+  `lieuxProches` (300 m, six au plus, les plus près d'abord), les phrases.
+- `src/app/collection/photo-commentee/ou-es-tu.tsx` : `OuEsTu` dans la feuille « Publier une photo » (pas pour une vidéo
+  du jour ni sans photo) ; la position est demandée au toucher, une fois ; sans position, sans lieu connu tout près ou sans
+  tuile, on écrit le nom. `PastilleLieu` : « 📍 nom » et l'avis, en haut à gauche de la photo dans le fil.
+- `photo-commentee-serveur.ts` : `publier` garde `lieu` et `avis` dans la fiche (seulement avec une vraie photo ; un nom
+  passe le filtre des mots) ; `filDesPhotos` les renvoie.
+- `scripts/verifier-bons-plans.mjs` (dans la CI).
+- Tant que la PR des lieux n'est pas fusionnée, la liste est vide : on écrit le nom à la main.
