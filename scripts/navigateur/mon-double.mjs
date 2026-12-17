@@ -173,7 +173,7 @@ const md = lea.locator("[data-mon-double]");
 ok(await attendre(lea, async () => /Mon double du jour/.test(await texte(md.locator(".md-haut"))) && /C’est elle que tout le monde voit/.test(await texte(md.locator(".md-haut")))), "« ✨ Ma figurine » : « Mon double du jour — C'est elle que tout le monde voit »");
 ok(await attendre(lea, async () => /triste/i.test(await texte(md.locator("[data-etiquette]"))) && (await md.locator('.md-scene [data-tete-du-jour="triste"]').count()) === 1), `… sa tête : celle de son humeur (${await texte(md.locator("[data-etiquette]"))})`);
 const onglets = await md.locator("[data-onglet]").evaluateAll((l) => l.map((x) => x.getAttribute("data-onglet")).join());
-ok(onglets === "tete,pancarte,miroir,reactions,bonjour,mois", `ses six onglets (${onglets})`);
+ok(onglets === "tete,pancarte,miroir,reactions,bonjour,mois,cotes", `ses sept onglets (${onglets})`);
 ok(/Mon humeur \(triste/i.test(await texte(md.locator('[data-tete="humeur"]'))) && (await md.locator('[data-panneau="tete"] [data-tete]').count()) === 9, "😊 « Sa tête du jour » : « Mon humeur (…) », puis ses huit têtes");
 await md.locator('[data-tete="rire"]').click();
 ok(await attendre(lea, async () => (await md.locator('[data-tete="rire"]').getAttribute("aria-pressed")) === "true" && /Partout aujourd’hui : .*rire/i.test(await texte(md.locator("[data-dit]")))), `😂 le rire : « ✓ Partout aujourd’hui : … » (${await texte(md.locator("[data-dit]"))})`);
@@ -205,6 +205,23 @@ ok(await attendre(lea, async () => (await md.locator('[data-pop="danse"]').count
 // 🗓️ sa figurine du mois
 await md.locator('[data-onglet="mois"]').click();
 ok(await attendre(lea, async () => /Sa figurine du mois/.test(await texte(md))), "🗓️ « Sa figurine du mois »");
+// 😇😈 (lot AD3) « Mes côtés » : pas encore faits, on le dit ; faits, l'ange et le démon côte à côte, debout ou assis
+await md.locator('[data-onglet="cotes"]').click();
+ok(await attendre(lea, async () => (await md.locator('[data-deux-cotes="pas"]').count()) === 1 && /pas encore faits/.test(await texte(md.locator('[data-panneau="cotes"]')))), "😇😈 « Mes côtés » : « Ton ange et ton démon ne sont pas encore faits »");
+for (const cle of ["ange-debout", "ange-cube", "demon-debout", "demon-cube"]) await deposer(`${LEA.id}/serie/base-vert-${cle}.png`, PNG, "image/png");
+await json(`${LEA.id}/serie/ange-demon-demande.json`, { le: new Date().toISOString(), jeu: "essentiel" });
+for (const cle of ["ange-assis-calme", "ange-assis-bouche", "demon-assis-calme", "demon-assis-bouche"]) {
+  await deposer(`${LEA.id}/serie/${cle}/video.mp4`, Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypmp42"), Buffer.alloc(2000)]), "video/mp4");
+  await json(`${LEA.id}/serie/${cle}/fond.json`, { fond: "vert" });
+}
+await md.locator('[data-onglet="mois"]').click();
+await md.locator('[data-onglet="cotes"]').click();
+ok(await attendre(lea, async () => (await md.locator('[data-deux-cotes="prets"]').count()) === 1), "… faits : « Mes deux côtés »");
+ok((await md.locator("[data-cote]").count()) === 2 && /Mon ange/.test(await texte(md.locator('[data-cote="ange"]'))) && /il a raison/.test(await texte(md.locator('[data-cote="demon"]'))), "… l'ange et le démon côte à côte, avec leurs traits");
+ok((await md.locator("[data-cote] canvas.mdc-image").count()) === 2, "… debout : leurs images, détourées");
+await md.locator('[data-pose-cotes="assis"]').click();
+ok(await attendre(lea, async () => (await md.locator("[data-cote] [data-rush-vert]").count()) === 2), "🪑 « Assis » : leurs vrais rushes assis");
+await lea.screenshot({ path: `${D}/mon-double-4-cotes.png` });
 ok(!(await lea.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1 || [...document.querySelectorAll("[data-mon-double] *")].some((x) => x.getBoundingClientRect().right > innerWidth + 1 && getComputedStyle(x).position !== "fixed" && !x.closest(".md-onglets,.md-puces")))), "rien ne déborde");
 
 // ✓ c'est moi aujourd'hui

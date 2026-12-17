@@ -197,7 +197,7 @@ await lea.locator(".mmc-double").click();
 const md = lea.locator("[data-mon-double]");
 ok(await attendre(async () => (await md.locator('[data-onglet="bonjour"]').count()) === 1), "« Mon double du jour » : l'onglet « 🎙️ Bonjour »");
 const onglets = await md.locator("[data-onglet]").evaluateAll((l) => l.map((x) => x.getAttribute("data-onglet")).join());
-ok(onglets === "tete,pancarte,miroir,reactions,bonjour,mois", `ses six onglets (${onglets})`);
+ok(onglets === "tete,pancarte,miroir,reactions,bonjour,mois,cotes", `ses sept onglets (${onglets})`);
 const bo = await md.locator(".md-onglets").boundingBox();
 ok(bo && bo.x >= 0 && bo.x + bo.width <= 390 && !(await deborde()), "… qui tiennent dans la largeur");
 await md.locator('[data-onglet="bonjour"]').click();

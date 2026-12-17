@@ -70,7 +70,7 @@ export const REACTIONS_A_ESSAYER = [
 ] as const;
 export type ReactionAEssayer = (typeof REACTIONS_A_ESSAYER)[number]["cle"];
 
-/** Les cinq onglets sous la figurine. */
+/** Les onglets sous la figurine. */
 export const ONGLETS_DOUBLE = [
   { cle: "tete", e: "😊", nom: "Sa tête" },
   { cle: "pancarte", e: "🪧", nom: "Pancarte" },
@@ -78,6 +78,8 @@ export const ONGLETS_DOUBLE = [
   { cle: "reactions", e: "💃", nom: "Réactions" },
   { cle: "bonjour", e: "🎙️", nom: "Bonjour" },
   { cle: "mois", e: "🗓️", nom: "Du mois" },
+  // 😇😈 (lot AD3 de `ange-demon.md`) mon ange et mon démon
+  { cle: "cotes", e: "😇😈", nom: "Mes côtés" },
 ] as const;
 export type OngletDouble = (typeof ONGLETS_DOUBLE)[number]["cle"];
 
