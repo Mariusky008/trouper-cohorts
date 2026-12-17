@@ -13,10 +13,11 @@
  */
 import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
+import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, PHRASES_SANS, genreSansValide, type GenreSans, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
 import Link from "next/link";
 import { adresseCommenter } from "@/lib/direct/commentaires";
 import { ADRESSE_CREER } from "../choix-creer";
+import { FondSansPhoto, PublierSansPhoto } from "./sans-photo";
 import { OngletVisible } from "../guide";
 import { Feuille } from "../ma-figurine";
 
@@ -26,6 +27,7 @@ const COTE_MAX = 1080;
 const RELIRE_MS = 60_000;
 
 type Figurine = Acteur & { attitudes?: { cle: string; rush: Rush }[]; angeDemon?: PhotoVue["angeDemon"] };
+export type FigurinePhoto = Figurine;
 type Fil = { photos: PhotoVue[]; moi: Figurine; proches: ProcheVu[] };
 
 /** L'interrupteur du prototype : `?photos=1` l'allume (et le garde), `?photos=0` l'éteint. */
@@ -240,10 +242,11 @@ function MaVoix({ onVoix }: { onVoix: (v: { id: string; duree: number; sousTitre
 }
 
 /** La bulle d'un invité assis à droite (lavande et pastille quand elle est privée). */
-function BulleInvite({ c }: { c: Pick<CommentaireVue, "texte" | "prive" | "avec"> & { voix?: VoixVue | null } }) {
+function BulleInvite({ c, camp }: { c: Pick<CommentaireVue, "texte" | "prive" | "avec"> & { voix?: VoixVue | null }; camp?: string }) {
   return (
     <p className={`pcm-bulle pcm-bulle-invite${c.prive ? " prive" : ""}`}>
       {c.prive && <span className="pcm-pastille-prive">{P.pastillePrive(c.avec)}</span>}
+      {camp && <span className="pcm-camp">⚖️ {camp}</span>}
       {c.voix && <Ecouter voix={c.voix} />}
       {c.texte}
     </p>
@@ -295,7 +298,7 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder }: { p: PhotoVue
       {p.place?.pourMoi && <p className="pcm-te-garde">{P.teGarde(p.prenom)}</p>}
       <div className={`pcm-photo${invite ? " avec-invite" : ""}${poussable ? " poussable" : ""}`} {...glisse}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="pcm-img" src={p.photo} alt={`La photo de ${p.prenom}`} loading="lazy" />
+        {p.sans ? <FondSansPhoto sans={p.sans} /> : <img className="pcm-img" src={p.photo} alt={`La photo de ${p.prenom}`} loading="lazy" />}
         <Auteur
           qui={invite && p.qui === "ange-demon" ? "moi" : p.qui}
           texte={p.texte}
@@ -322,7 +325,7 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder }: { p: PhotoVue
             className={`pcm-invite${part ? " sort" : " entre"}`}
             style={dx ? { transform: `translateX(${dx}px) rotate(${Math.min(dx / 8, 14)}deg)`, transition: "none" } : undefined}
           >
-            {!part && <BulleInvite c={invite} />}
+            {!part && <BulleInvite c={invite} camp={p.sans?.genre === "deux-choix" && invite.camp ? (invite.camp === 1 ? p.sans.a : p.sans.b) : undefined} />}
             <FigurineAuBord f={{ assis: invite.assis, figurine: invite.figurine }} cote="droite" largeur="30%" />
           </span>
         )}
@@ -435,7 +438,7 @@ function Repondre({ cible, moi, onFermer, onRepondu }: { cible: { p: PhotoVue; c
         <>
           <div className="pcm-photo pcm-apercu avec-invite">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="pcm-img" src={vue.p.photo} alt="Ta photo" />
+            {vue.p.sans ? <FondSansPhoto sans={vue.p.sans} /> : <img className="pcm-img" src={vue.p.photo} alt="Ta photo" />}
             <p className={`pcm-bulle pcm-bulle-auteur${vue.c.prive ? " prive" : ""}`}>{texte.trim() || "…"}</p>
             <FigurineAuBord f={moi} />
             <BulleInvite c={vue.c} />
@@ -510,9 +513,12 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState("");
   const [vue, setVue] = useState<PhotoVue | null>(p);
+  // (⚖️ lot PC4 : deux choix, il s'assoit d'un côté)
+  const [camp, setCamp] = useState<1 | 2 | null>(null);
   // (la photo reste affichée pendant que la feuille se referme)
   if (p && p !== vue) {
     setVue(p);
+    setCamp(null);
     setMode(null);
     setPropositions(null);
     setTon(null);
@@ -542,7 +548,8 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
     if (!texte.trim()) return setErreur(P.ecrisDabord);
     setOccupe(true);
     setErreur("");
-    const r = await appeler<{ id?: string }>({ action: "commenter", id: vue.id, texte, ton, ia, prive, ...(voix ? { voix: voix.id, duree: voix.duree } : {}) });
+    if (vue.sans?.genre === "deux-choix" && !camp) return setErreur("Choisis ton camp.");
+    const r = await appeler<{ id?: string }>({ action: "commenter", id: vue.id, texte, ton, ia, prive, ...(camp ? { camp } : {}), ...(voix ? { voix: voix.id, duree: voix.duree } : {}) });
     setOccupe(false);
     if (r.error || !r.id) return setErreur(r.error || "Ta figurine ne s’est pas assise. Réessaie.");
     onAssis();
@@ -554,16 +561,31 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
         <>
           <div className="pcm-photo pcm-apercu avec-invite">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="pcm-img" src={vue.photo} alt={`La photo de ${vue.prenom}`} />
+            {vue.sans ? <FondSansPhoto sans={vue.sans} /> : <img className="pcm-img" src={vue.photo} alt={`La photo de ${vue.prenom}`} />}
             <p className="pcm-bulle pcm-bulle-auteur">{vue.texte}</p>
             <FigurineAuBord f={{ assis: vue.assis, debout: vue.debout, figurine: vue.figurine }} />
-            {texte.trim() && <BulleInvite c={{ texte, prive, avec: vue.prenom, voix: voix ? { url: voix.url, duree: voix.duree } : null }} />}
+            {texte.trim() && <BulleInvite c={{ texte, prive, avec: vue.prenom, voix: voix ? { url: voix.url, duree: voix.duree } : null }} camp={vue.sans && camp ? (camp === 1 ? vue.sans.a : vue.sans.b) : undefined} />}
             <FigurineAuBord f={moi} cote="droite" largeur="30%" />
           </div>
+          {vue.sans?.genre === "deux-choix" && (
+            <>
+              <p className="pcm-etiquette">{PHRASES_SANS.sonCamp}</p>
+              <div className="pcm-modes" role="radiogroup" aria-label={PHRASES_SANS.sonCamp}>
+                {([1, 2] as const).map((k) => (
+                  <button key={k} type="button" role="radio" aria-checked={camp === k} className={camp === k ? "on" : ""} onClick={() => setCamp(k)}>
+                    {k === 1 ? vue.sans!.a : vue.sans!.b}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
           <div className="pcm-modes" role="group" aria-label="Qui écrit">
-            <button type="button" className={mode === "ia" ? "on" : ""} onClick={() => void lancer("ia")} disabled={occupe}>
-              ✨ L’IA me propose
-            </button>
+            {/* (sans photo, il n'y a rien à regarder pour l'IA : on écrit) */}
+            {!vue.sans && (
+              <button type="button" className={mode === "ia" ? "on" : ""} onClick={() => void lancer("ia")} disabled={occupe}>
+                ✨ L’IA me propose
+              </button>
+            )}
             <button type="button" className={mode === "ecrire" ? "on" : ""} onClick={() => void lancer("ecrire")} disabled={occupe}>
               {P.ecrire}
             </button>
@@ -854,7 +876,7 @@ function Garder({ p, proches, onFermer, onGardee }: { p: PhotoVue | null; proche
 }
 
 /** « ＋ Créer » (maquette, écran 11) : ce qu'on peut lancer d'ici. */
-function Creer({ ouverte, onFermer, onChoix }: { ouverte: boolean; onFermer: () => void; onChoix: (q: Qui) => void }) {
+function Creer({ ouverte, onFermer, onChoix, onSans }: { ouverte: boolean; onFermer: () => void; onChoix: (q: Qui) => void; onSans: (g: GenreSans) => void }) {
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre="Créer" className="pcm-feuille">
       <h3 className="tf-feuille-titre">Créer</h3>
@@ -886,7 +908,16 @@ function Creer({ ouverte, onFermer, onChoix }: { ouverte: boolean; onFermer: () 
               </Link>
             );
           return (
-            <button key={c.cle} type="button" className="pcm-creer-choix" onClick={() => onChoix(c.cle === "ange-demon" ? "ange-demon" : "moi")}>
+            <button
+              key={c.cle}
+              type="button"
+              className="pcm-creer-choix"
+              onClick={() => {
+                const g = genreSansValide(c.cle);
+                if (g) onSans(g);
+                else onChoix(c.cle === "ange-demon" ? "ange-demon" : "moi");
+              }}
+            >
               {corps}
             </button>
           );
@@ -902,6 +933,8 @@ export function FilPhotos() {
   const [panne, setPanne] = useState(false);
   const [creer, setCreer] = useState(false);
   const [publier, setPublier] = useState<Qui | null>(null);
+  // (💭 lot PC4 : sans photo, le genre choisi dans « ＋ Créer »)
+  const [sans, setSans] = useState<GenreSans | null>(null);
   const [qui, setQui] = useState<string>("");
   const [juste, setJuste] = useState<"" | "publie" | "commente" | "repondu">("");
   const [aCote, setACote] = useState<PhotoVue | null>(null);
@@ -1028,7 +1061,18 @@ export function FilPhotos() {
           void lire();
         }}
       />
-      <Creer ouverte={creer} onFermer={() => setCreer(false)} onChoix={(q) => (setCreer(false), setPublier(q))} />
+      <Creer ouverte={creer} onFermer={() => setCreer(false)} onChoix={(q) => (setCreer(false), setPublier(q))} onSans={(g) => (setCreer(false), setSans(g))} />
+      <PublierSansPhoto
+        genreDepart={sans}
+        moi={fil.moi}
+        onFermer={() => setSans(null)}
+        onPubliee={() => {
+          setSans(null);
+          setJuste("publie");
+          setQui("");
+          void lire();
+        }}
+      />
       <Publier
         ouverte={publier !== null}
         quiDepart={publier ?? "moi"}

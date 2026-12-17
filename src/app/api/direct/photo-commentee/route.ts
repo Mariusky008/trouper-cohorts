@@ -2,7 +2,8 @@
 //
 // GET ?fil=1 → { photos, moi, proches } : ses photos et celles de ses proches (deux derniers jours), et sa figurine (rush assis, image).
 // POST { action: "proposer", photo, ia, qui } → { propositions } (ou { repliques } avec l'ange et le démon) : garde la photo en brouillon ; si `ia`, une phrase par ton.
-// POST { action: "publier", texte, ton, ia, qui, attitude, texte2 } → { id } : publie la photo du brouillon avec la phrase de sa figurine.
+// POST { action: "publier", texte, ton, ia, qui, attitude, texte2, sans? } → { id } : publie la photo du brouillon avec la phrase de sa figurine
+//   (lot PC4 : avec `sans` { genre, phrase | a, b, fond, variante }, sans photo : la phrase fait l'image).
 // POST { action: "proposer-commentaire", id } → { propositions } : (lot PC2) une phrase par ton pour venir s'asseoir à côté.
 // POST { action: "commenter", id, texte, ton, ia, prive } → { id } : (lot PC2) s'asseoir à côté, en public ou en privé.
 // POST { action: "voix", son, duree } → { id, duree, sousTitre } : (lot PC13) sa vraie voix (1 à 5 s), sous-titrée par le modèle.
@@ -61,7 +62,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: texte, erreur: r.erreur, detail: r.detail }, { status: r.erreur === "interdit" || r.erreur === "photo" ? 404 : r.erreur === "plus-aujourdhui" ? 429 : 502, headers: sansCache });
   }
   if (p?.action === "commenter") {
-    const r = await commenter(supabase, moi, p.id, p.texte, p.ton, p.ia, p.prive, p.voix, p.duree);
+    const r = await commenter(supabase, moi, p.id, p.texte, p.ton, p.ia, p.prive, p.voix, p.duree, p.camp);
     if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, id: r.id }, { headers: sansCache });
   }

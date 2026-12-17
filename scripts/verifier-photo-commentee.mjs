@@ -84,6 +84,12 @@ ok(/seParlent/.test(duoServeur) && /fiche\.h !== moi\.id && fiche\.h !== d\.h/.t
 const maison = readFileSync("src/app/collection/photo-commentee/ma-photo-du-moment.tsx", "utf8");
 ok(/aide: M\.bientot/.test(maison) && /disabled=\{!t\.vers\}/.test(maison), "une tuile sans destination dit « Bientôt » et ne s'ouvre pas (jamais une fausse page)");
 ok(/id="mes-duels"/.test(readFileSync("src/app/collection/maison-catalogue.tsx", "utf8")), "les tuiles mènent aux parties qui existent dans Ma maison");
+// (lot PC4) sans photo
+ok(C.GENRES_SANS.map((g) => g.cle).join(",") === "pensee,question,deux-choix" && C.CHOIX_CREER.filter((c) => ["pensee", "question", "deux-choix"].includes(c.cle)).every((c) => c.pret), "sans photo : pensée, question, deux choix, ouverts dans « ＋ Créer »");
+ok(C.FONDS_SANS.length === 6 && C.fondSansValide("inconnu") === "auto" && C.genreSansValide("x") === null, "les familles de fonds, et la mise en scène auto par défaut");
+ok(/hue-rotate\(47deg\)/.test(C.fondSansCss("pensee", "degrade", 1).filter ?? "") && !C.fondSansCss("pensee", "auto", 0).filter, "🎲 une variante change la teinte ; sans variante, le fond tel quel");
+const serveurPC4 = readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8");
+ok(/Choisis ton camp/.test(serveurPC4) && /sans: true/.test(serveurPC4), "deux choix : on s'assoit d'un côté ; une publication sans photo n'est jamais reprise comme image");
 const montres = [
   ...Object.values(C.PHRASES_PHOTO_COMMENTEE).map((v) => (typeof v === "function" ? v("Élodie") : v)),
   ...C.TONS.flatMap((t) => [C.NOMS_TONS[t].nom, C.NOMS_TONS[t].aide]),
@@ -94,6 +100,10 @@ const montres = [
   readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8"),
   readFileSync("src/app/collection/photo-commentee/conversation-photo.tsx", "utf8"),
   ...Object.values(C.PHRASES_MAISON),
+  ...Object.values(C.PHRASES_SANS).map((v) => (typeof v === "function" ? v("question") : v)),
+  ...C.GENRES_SANS.flatMap((g) => [g.nom, g.place, g.etiquette]),
+  ...C.FONDS_SANS.map((f) => f.nom),
+  readFileSync("src/app/collection/photo-commentee/sans-photo.tsx", "utf8"),
   readFileSync("src/app/collection/photo-commentee/ma-photo-du-moment.tsx", "utf8"),
   ...Object.values(C.PHRASES_DUO).map((v) => (typeof v === "function" ? v("Élodie") : v)),
 ];

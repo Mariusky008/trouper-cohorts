@@ -49,8 +49,9 @@ async function acteurDe(supabase: Supabase, h: string): Promise<Acteur & { preno
 
 /** Les photos commentées qu'on peut prendre pour la conversation : les six dernières de chacun. */
 async function photosAuChoix(supabase: Supabase, a: string, b: string): Promise<{ id: string; url: string }[]> {
-  const listes = await Promise.all([a, b].map((h) => lireJson<{ p?: { id: string }[] }>(supabase, sesPhotos(h))));
-  const ids = listes.flatMap((l) => (Array.isArray(l.p) ? l.p.slice(0, 6).map((x) => x.id) : [])).filter((id) => idPhotoValide(id));
+  const listes = await Promise.all([a, b].map((h) => lireJson<{ p?: { id: string; sans?: true }[] }>(supabase, sesPhotos(h))));
+  // (une publication sans photo n'a pas d'image à prendre)
+  const ids = listes.flatMap((l) => (Array.isArray(l.p) ? l.p.filter((x) => !x.sans).slice(0, 6).map((x) => x.id) : [])).filter((id) => idPhotoValide(id));
   return Promise.all(ids.map(async (id) => ({ id, url: await signer(supabase, fichePhoto(id)) }))).then((l) => l.filter((x) => x.url));
 }
 
@@ -102,8 +103,8 @@ export async function changerNotrePhoto(supabase: Supabase, moi: Habitant, cle: 
 
 /** (lot PC11, écran 16) Ma photo du moment : ma dernière photo commentée, avec ma phrase, et ma figurine sur son bord. */
 export async function maPhotoDuMoment(supabase: Supabase, moi: Habitant): Promise<{ photo: string | null; texte: string; moi: Acteur }> {
-  const [l, mienne] = await Promise.all([lireJson<{ p?: { id: string }[] }>(supabase, sesPhotos(moi.id)), moiAssis(supabase, moi)]);
-  const id = Array.isArray(l.p) ? l.p.map((x) => x.id).find((x) => idPhotoValide(x)) : undefined;
+  const [l, mienne] = await Promise.all([lireJson<{ p?: { id: string; sans?: true }[] }>(supabase, sesPhotos(moi.id)), moiAssis(supabase, moi)]);
+  const id = Array.isArray(l.p) ? l.p.filter((x) => !x.sans).map((x) => x.id).find((x) => idPhotoValide(x)) : undefined;
   const acteur = { assis: mienne.assis, debout: mienne.debout, figurine: mienne.figurine };
   if (!id) return { photo: null, texte: "", moi: acteur };
   const [f, photo] = await Promise.all([lireJson<{ texte?: string }>(supabase, ficheJson(id)), signer(supabase, fichePhoto(id))]);

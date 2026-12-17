@@ -54,18 +54,18 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 | PC1 | Publier une photo : « ＋ Créer », choisir ou prendre la photo, sa figurine assise au bord, IA (5 tons) ou « J'écris », le fil des proches (2 jours), les ronds | fusionné (#574) |
 | PC2 | S'asseoir et commenter (sa figurine, IA ou écrire, public ou privé) | fusionné (#575) |
 | PC3 | Suivant, réponse de l'auteur (ping-pong), « ≡ Tout lire » — fin du prototype | fusionné (#577) |
-| PC1b | Retour de son essai (16/12 21 h) : la feuille « ＋ Créer » à huit choix, « Qui parle ? » (moi, ange et démon, une réaction avec ses attitudes), debout sur le bord tant que le rush assis n'est pas tourné | PR ouverte |
-| PC4 | Sans photo (pensée, question, deux choix, fonds, place « Entre ici ») | à faire |
+| PC1b | Retour de son essai (16/12 21 h) : la feuille « ＋ Créer » à huit choix, « Qui parle ? » (moi, ange et démon, une réaction avec ses attitudes), debout sur le bord tant que le rush assis n'est pas tourné | fusionné (#579) |
+| PC4 | Sans photo (pensée, question, deux choix, fonds, place « Entre ici »), § 13 | codé |
 | PC5 | Commenter une vidéo du jour (extrait de 6 s) | à faire |
-| PC6 | Ange et démon, figurines à réactions (attitudes) | à faire |
+| PC6 | Ange et démon, figurines à réactions (attitudes) | fait avec PC1b (#579) |
 | PC7 | Ami mis en scène (3 temps, réglage, règles des 15-17 ans) | à faire |
 | PC8 | Mes scènes ; rencontre du jour assise | à faire |
 | PC9 | Face à face (demande des rushes de profil pour chacun : dépense à décider avec lui) | à faire |
-| PC10 | Messages (écrans 14-15) au format photo, § 11 ; la liste en vignettes (écran 13) = PC10b | codé |
-| PC11 | Ma maison (écran 16), § 12 ; le retrait de l'ancien onglet vient avec l'ouverture à tous | codé |
-| PC12 | Garder une place (écran 17, validé le 16/12 à 16 h 32) : inviter l'ami qui aura la meilleure réplique, place gardée 24 h, notif ou lien WhatsApp qui l'assoit directement | codé, après PC1b |
-| PC13 | Ta vraie voix (écran 18) : 3 à 5 s, sous-titres automatiques corrigeables, jamais de synthèse, rush « parle » pendant la voix | codé (§ 9) |
-| PC14 | Pousser du rebord (écran 19) : glisser l'invité, sortie gentille, « Suivant 2/4 » reste, file « N attendent » | codé (§ 10) |
+| PC10 | Messages (écrans 14-15) au format photo, § 11 ; la liste en vignettes (écran 13) = PC10b | fusionné (#585) |
+| PC11 | Ma maison (écran 16), § 12 ; le retrait de l'ancien onglet vient avec l'ouverture à tous | fusionné (#585) |
+| PC12 | Garder une place (écran 17, validé le 16/12 à 16 h 32) : inviter l'ami qui aura la meilleure réplique, place gardée 24 h, notif ou lien WhatsApp qui l'assoit directement | fusionné (#581) |
+| PC13 | Ta vraie voix (écran 18) : 3 à 5 s, sous-titres automatiques corrigeables, jamais de synthèse, rush « parle » pendant la voix | fusionné (#583) |
+| PC14 | Pousser du rebord (écran 19) : glisser l'invité, sortie gentille, « Suivant 2/4 » reste, file « N attendent » | fusionné (#584) |
 
 ## 4. Le lot PC1 dans le code
 
@@ -167,3 +167,15 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
   📌 Nos souvenirs (« Bientôt », désactivée).
 - Le reste de Ma maison reste dessous, rien n'est effacé. Pas encore : « Qui peut me mettre en scène ? » (avec PC7, la
   scène d'un ami), et le retrait de l'ancien onglet Figurines (lot suivant, avec l'ouverture à tous).
+
+## 13. Le lot PC4 : sans photo (écran 6)
+
+- « ＋ Créer » ouvre « 💭 Une pensée », « ❓ Une question », « ⚖️ Deux choix » (`photo-commentee/sans-photo.tsx`). La phrase
+  (ou les deux choix, 40 signes chacun) fait l'image, sur un fond : « ✨ Mise en scène auto » (selon le genre : rêverie au
+  calme, ambiance décalée, duel — des règles, pas de modèle), ou une famille (dégradés, néon, sombre, textures, animé) ;
+  « 🎲 Une autre variante » tourne la teinte. Son attitude : assise, ou une de ses attitudes tournées (le genre en
+  propose une). Ce que dit sa figurine est en bulle, la place « 🪑 Entre ici » attend un ami.
+- La fiche garde `sans: { genre, phrase, a, b, fond, variante }` et pas d'image ; la liste de ses publications la marque
+  `sans: true` (« Notre photo » et « Ma photo du moment » la sautent).
+- Deux choix : celui qui s'assoit choisit son camp (`camp` 1 ou 2), affiché « ⚖️ <choix> » dans sa bulle. Sans photo,
+  l'IA ne propose pas de phrase pour s'asseoir (rien à regarder) : on écrit.
