@@ -7,13 +7,14 @@
  *   · ✊ Ajouter un ami (déjà sur ClikMe) : le même lien, qui rend proches tous les deux ;
  *   · 📲 Il est à côté de toi : ma figurine tient une pancarte avec le code de ce lien, il le scanne.
  * Le lien est celui de ma table (`lien-ajouter-proche.ts`, lot L3 du menu à 4) : l'ouvrir rend proches réciproques et
- * fait asseoir à ma table. La bande-annonce de l'invitation (AM2) et la page d'arrivée (AM3) viendront s'y brancher.
+ * fait asseoir à ma table. 🎬 AM2 : inviter, c'est préparer sa bande-annonce (la chaise à son prénom, les 5 répliques de
+ * ma figurine, `bande-annonce-serveur.ts`) ; le lien envoyé est `/bande/<table>/a/<id>`. La page d'arrivée : AM3.
  */
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { lienAjouterUnProche } from "./lien-ajouter-proche";
 import { lienWhatsApp } from "@/lib/direct/carnet-proches";
-import { PHRASES_AMIS as P, lienPour, lienSms, prenomInvite } from "@/lib/direct/amis";
+import { PHRASES_AMIS as P, PHRASES_BA as B, REPLIQUE_MAX, lienBandeAnnonce, lienPour, lienSms, prenomInvite, repliquesParDefaut } from "@/lib/direct/amis";
 
 type Chemin = "choix" | "inviter" | "ajouter" | "a-cote";
 
@@ -80,10 +81,108 @@ function Pancarte({ url }: { url: string }) {
   );
 }
 
+/** 🎬 Inviter en bande-annonce (AM2) : son prénom en néon sur la chaise, les 5 répliques, puis l'envoi. */
+function InviterBandeAnnonce({ figurine, lien }: { figurine?: string | null; lien: string | null | undefined }) {
+  const [prenom, setPrenom] = useState("");
+  // (une réplique non touchée suit le prénom ; touchée, elle reste telle quelle)
+  const [ecrites, setEcrites] = useState<(string | null)[]>([null, null, null, null, null]);
+  const [prete, setPrete] = useState<string | null>(null);
+  const [occupe, setOccupe] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const defaut = repliquesParDefaut(prenom);
+  const repliques = defaut.map((d, i) => ecrites[i] ?? d);
+  const changer = () => {
+    setPrete(null);
+    setErreur("");
+  };
+  async function preparer() {
+    if (!lien) return;
+    setOccupe(true);
+    setErreur("");
+    const r = await fetch("/api/direct/bande-annonce", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pour: prenom, repliques }) }).catch(() => null);
+    const j = ((await r?.json().catch(() => null)) ?? {}) as { id?: string; error?: string };
+    setOccupe(false);
+    if (!r?.ok || !j.id) return setErreur(j.error || P.sansLien);
+    setPrete(lienBandeAnnonce(lien, j.id));
+  }
+  return (
+    <div className="fa-ba" data-bande-annonce>
+      <div className="fa-ba-haut">
+        <div className="fa-ba-vignette" aria-hidden="true">
+          <span className="fa-neon fa-ba-garde">{B.garde}</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {figurine ? <img className="fa-ba-moi" src={figurine} alt="" draggable={false} /> : null}
+          <span className="fa-ba-chaise">
+            <span className="fa-neon fa-ba-nom">{prenom.toUpperCase()}</span>
+            <svg viewBox="0 0 120 170" width="56" height="80">
+              <path d="M28 10 Q60 0 92 10 L92 84 L28 84 Z" fill="rgba(255,46,154,.12)" stroke="#ffb3d6" strokeWidth="4" strokeLinejoin="round" />
+              <path d="M14 84 H106 Q110 84 110 90 V100 H10 V90 Q10 84 14 84Z" fill="rgba(242,196,107,.2)" stroke="#ffb3d6" strokeWidth="4" />
+              <path d="M22 100 L16 166 M98 100 L104 166 M38 100 L36 146 M82 100 L84 146" stroke="#ffb3d6" strokeWidth="5" strokeLinecap="round" />
+            </svg>
+          </span>
+        </div>
+        <div className="fa-ba-prenom">
+          <label className="fa-label" htmlFor="fa-prenom">
+            {B.prenom}
+          </label>
+          <input
+            id="fa-prenom"
+            className="fa-champ"
+            value={prenom}
+            maxLength={14}
+            autoComplete="off"
+            data-prenom
+            onChange={(e) => {
+              setPrenom(prenomInvite(e.target.value));
+              changer();
+            }}
+          />
+          <small>{B.chapo}</small>
+        </div>
+      </div>
+      <b className="fa-label">{B.dira}</b>
+      {repliques.map((r, i) => (
+        <div className="fa-ba-rep" key={i}>
+          <span>{i + 1}.</span>
+          <input
+            className="fa-champ"
+            aria-label={B.replique(i + 1)}
+            value={r}
+            maxLength={REPLIQUE_MAX}
+            data-replique={i + 1}
+            onChange={(e) => {
+              const v = e.target.value;
+              setEcrites((x) => x.map((y, k) => (k === i ? v : y)));
+              changer();
+            }}
+          />
+        </div>
+      ))}
+      <small className="fa-note">{B.bulles}</small>
+      {erreur ? (
+        <p className="fa-note fa-erreur" role="alert">
+          {erreur}
+        </p>
+      ) : null}
+      {prete ? (
+        <>
+          <p className="fa-ba-ok">{B.prete}</p>
+          <Envoyer texte={P.texteInvitation(prenom)} url={prete} data="inviter" />
+        </>
+      ) : (
+        <button type="button" className="fa-ba-preparer" disabled={!lien || occupe} onClick={() => void preparer()} data-preparer>
+          {occupe ? P.attendre : B.preparer}
+        </button>
+      )}
+      {/* (secours : sans réseau pour la bande-annonce, le lien de la table marche toujours) */}
+      {erreur && lien ? <Envoyer texte={P.texteInvitation(prenom)} url={lienPour(lien, prenom)} data="inviter-secours" /> : null}
+    </div>
+  );
+}
+
 /** 👯 La feuille. `figurine` : l'image de ma figurine (sinon, un rond). */
 export function FeuilleAmis({ figurine, onFermer }: { figurine?: string | null; onFermer: () => void }) {
   const [chemin, setChemin] = useState<Chemin>("choix");
-  const [prenom, setPrenom] = useState("");
   const lien = useMonLien();
   useEffect(() => {
     const echap = (e: KeyboardEvent) => e.key === "Escape" && onFermer();
@@ -136,16 +235,7 @@ export function FeuilleAmis({ figurine, onFermer }: { figurine?: string | null; 
           </p>
         )}
 
-        {chemin === "inviter" && (
-          <>
-            <label className="fa-label" htmlFor="fa-prenom">
-              {P.prenom}
-            </label>
-            <input id="fa-prenom" className="fa-champ" value={prenom} maxLength={14} autoComplete="off" data-prenom onChange={(e) => setPrenom(prenomInvite(e.target.value))} />
-            {prenom && <p className="fa-chaise" aria-hidden="true">🪑 {prenom.toUpperCase()}</p>}
-            {lien && <Envoyer texte={P.texteInvitation(prenom)} url={lienPour(lien, prenom)} data="inviter" />}
-          </>
-        )}
+        {chemin === "inviter" && <InviterBandeAnnonce figurine={figurine} lien={lien} />}
         {chemin === "ajouter" && lien && <Envoyer texte={P.texteAjouter} url={lien} data="ajouter" />}
         {chemin === "a-cote" && lien && <Pancarte url={lien} />}
       </div>
@@ -188,5 +278,23 @@ export const STYLES_FEUILLE_AMIS = `
 .fa-qr{display:block;width:180px;height:180px}
 .fa-qr svg{display:block;width:100%;height:100%}
 .fa-pancarte b{font-family:Bangers,Poppins,system-ui,sans-serif;font-size:22px;letter-spacing:.6px}
+.fa-ba{display:flex;flex-direction:column;gap:8px}
+.fa-ba-haut{display:flex;gap:10px;align-items:stretch}
+.fa-ba-vignette{position:relative;flex:none;width:122px;height:180px;border-radius:14px;overflow:hidden;background:radial-gradient(80% 55% at 50% 42%,#6a2234,#2a120e 50%,#0b0806)}
+.fa-neon{color:#ffe3f1;text-shadow:0 0 4px #FF2E9A,0 0 10px #FF2E9A,0 0 18px #F2C46B;font-weight:900}
+.fa-ba-garde{position:absolute;left:4px;right:4px;top:8px;text-align:center;font-size:10.5px;line-height:1.1}
+.fa-ba-moi{position:absolute;left:-10px;bottom:6px;width:84px;height:auto}
+.fa-ba-chaise{position:absolute;right:6px;bottom:14px;display:block;filter:drop-shadow(0 0 5px #FF2E9A) drop-shadow(0 0 12px #F2C46B)}
+.fa-ba-chaise svg{display:block}
+.fa-ba-nom{position:absolute;top:9px;left:0;right:0;text-align:center;font-size:7px;letter-spacing:.4px;z-index:1}
+.fa-ba-prenom{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.fa-ba-prenom small{font-size:12px;line-height:1.4;color:#e8d6c4}
+.fa-ba-rep{display:flex;align-items:center;gap:8px}
+.fa-ba-rep span{flex:none;width:20px;font-size:12px;font-weight:800;color:#ffb3d6}
+.fa-ba-rep .fa-champ{flex:1;min-width:0;height:42px;font-size:14px}
+.fa-ba-preparer{min-height:54px;border:0;border-radius:14px;background:linear-gradient(90deg,#FF2E9A,#F2C46B);color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.fa-ba-preparer:disabled{opacity:.6}
+.fa-ba-ok{margin:0;font-weight:800;color:#F2C46B;text-align:center}
+.fa-erreur{color:#ff9fb8}
 @media (prefers-reduced-motion:reduce){.fa,.fa-feuille{animation:none}}
 `;
