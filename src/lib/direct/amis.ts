@@ -107,3 +107,72 @@ export const PHRASES_TOC = {
   ages: "Entre 15-17 ans et adultes, on ne s’ajoute pas.",
   tropDeTocs: "Ta figurine a beaucoup frappé aujourd’hui. Elle reprend demain.",
 } as const;
+
+// ─── 🎬 INVITER EN BANDE-ANNONCE (lot AM2) ─────────────────────────────────────────────────────────────────────────
+/**
+ * L'invitation n'est plus une carte : ma figurine joue une petite bande-annonce à l'invité (la chaise à son nom en néon,
+ * ma figurine qui l'accueille, son vrai dernier post, sa place). Ce qu'elle lui dit : 5 répliques que je peux réécrire
+ * (bulles BD : jamais une voix inventée). Maquette validée le 17 décembre 2026 (écrans 1 à 4, couleurs ClikMe, 0 €).
+ */
+export const REPLIQUES_BA = 5;
+export const REPLIQUE_MAX = 110;
+/** Une bande-annonce par jour et par personne, au plus (contre l'envoi en masse). */
+export const BANDES_ANNONCES_PAR_JOUR = 20;
+/** Une bande-annonce se garde 60 jours. */
+export const BA_JOURS = 60;
+export const ID_BA = /^a[0-9a-z]{10}$/;
+
+export const repliquesParDefaut = (prenom: string): string[] => {
+  const p = prenomInvite(prenom);
+  return [
+    p ? `Ah ! Te voilà enfin, ${p} ! Je commençais à croire que tu ne viendrais pas !` : "Ah ! Te voilà enfin ! Je commençais à croire que tu ne viendrais pas !",
+    "Regarde ! Je t’ai gardé cette place. Mais il manque quelqu’un dessus…",
+    "Allez, viens ! Je vais te montrer un truc que tu ne connais pas encore.",
+    "Tu vois ? Ça va être bien plus drôle avec TA figurine !",
+    "Ah ! Enfin ! Maintenant, on va pouvoir s’amuser !",
+  ];
+};
+
+/** Une réplique propre (une ligne, 110 signes) ; vide = celle par défaut. */
+export function repliqueNette(brut: unknown): string {
+  return String(brut ?? "")
+    .replace(/[\u0000-\u001f\u007f<>]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, REPLIQUE_MAX);
+}
+
+/** Les 5 répliques à garder : chaque vide reprend celle par défaut. */
+export function repliquesNettes(brut: unknown, prenom: string): string[] {
+  const d = repliquesParDefaut(prenom);
+  const l = Array.isArray(brut) ? brut : [];
+  return d.map((x, i) => repliqueNette(l[i]) || x);
+}
+
+/** Le lien de la bande-annonce : sur la page de ma table, avec l'invité et ses répliques (`/bande/<table>/a/<ba>`). */
+export const lienBandeAnnonce = (lienTable: string, ba: string) => `${lienTable.replace(/[?#].*$/, "").replace(/\/$/, "")}/a/${ba}`;
+
+/** Ce que l'invité reçoit (sans compte). */
+export type BandeAnnonceVue = {
+  id: string;
+  table: string;
+  pour: string;
+  repliques: string[];
+  hote: { prenom: string; figurine: string | null };
+};
+
+export const PHRASES_BA = {
+  prenom: "Son prénom, en néon sur la chaise",
+  chapo: "Il reçoit une bande-annonce : ta figurine l’accueille, lui montre sa chaise et ton dernier post.",
+  dira: "Ce que ta figurine lui dira",
+  replique: (n: number) => `Réplique ${n}`,
+  bulles: "En bulles BD. Jamais une voix inventée.",
+  garde: "J’AI GARDÉ UNE PLACE POUR TOI !",
+  preparer: "🎬 Préparer sa bande-annonce",
+  prete: "✓ Sa bande-annonce est prête : envoie-la",
+  modifier: "Modifier",
+  refus: "Une réplique ne passe pas. Change-la.",
+  tropDeBa: "Tu as déjà envoyé beaucoup d’invitations aujourd’hui. Reprends demain.",
+  titreApercu: (hote: string, pour: string) => (pour ? `${hote} t’a gardé une place, ${pour}` : `${hote} t’a gardé une place`),
+  descriptionApercu: "Touche pour voir ta bande-annonce sur ClikMe.",
+} as const;
