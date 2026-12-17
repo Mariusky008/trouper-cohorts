@@ -15,12 +15,14 @@ import { randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis } from "@/lib/jour-paris";
 import type { Habitant } from "./habitant";
+import { photoRecue } from "./ange-demon-photo-serveur";
 import { deposer, ecrireJson, lireJson, signer, telecharger } from "./ma-figurine-serveur";
 import { motInterdit } from "./mots-interdits";
-import { photoRecue } from "./ange-demon-photo-serveur";
 import { amisDe, cacheQui, quiEst } from "./scene-du-jour-serveur";
-import { rushVu } from "./rushes-serveur";
-import { COMMENTAIRES_MAX, FIL_JOURS, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
+import { demanderLesRushesDuLieu, rushVu } from "./rushes-serveur";
+import { faireParlerSurLaPhoto } from "./ange-demon-photo-serveur";
+import { monAngeEtMonDemon } from "./ange-demon-fabrique-serveur";
+import { ATTITUDES, COMMENTAIRES_MAX, FIL_JOURS, RUSH_DEBOUT, attitudeValide, quiValide, type Acteur, type Qui, type Rush, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -33,7 +35,7 @@ const ficheJson = (id: string) => `photos-commentees/${id}.json`;
 const fichePhoto = (id: string) => `photos-commentees/${id}.jpg`;
 const ficheCommentaires = (id: string) => `photos-commentees/${id}-commentaires.json`;
 
-type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string };
+type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string };
 type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string };
 
 const cles = () => [...new Set([process.env.GEMINI_API_KEY, process.env.GEMINI_VIDEO_API_KEY, process.env.GOOGLE_API_KEY].map(s).filter(Boolean))];
@@ -137,12 +139,18 @@ async function demanderAuModele(supabase: Supabase, moi: Habitant, photo: { mime
   return { erreur: "rate", detail };
 }
 
-/** La photo choisie : gardée en brouillon, puis (si `ia`) les cinq phrases du modèle. */
-export async function proposer(supabase: Supabase, moi: Habitant, photoBrute: unknown, ia: boolean): Promise<ResultatProposer> {
+/** La photo choisie : gardée en brouillon, puis (si `ia`) les cinq phrases du modèle ; avec l'ange et le démon, leurs deux
+ * répliques (ils se répondent). Son rush assis est demandé s'il ne l'a pas (les six rushes du lieu, offerts avec les douze). */
+export async function proposer(supabase: Supabase, moi: Habitant, photoBrute: unknown, ia: boolean, quiBrut?: unknown): Promise<ResultatProposer | { repliques: { ange: string; demon: string } }> {
   const photo = photoRecue(photoBrute);
   if (!photo) return { erreur: "photo" };
   if (!(await deposer(supabase, brouillonPhoto(moi.id), Buffer.from(photo.data, "base64"), "image/jpeg"))) return { erreur: "rate", detail: "brouillon" };
+  if (!(await rushVu(supabase, moi.id, RUSH_ASSIS).catch(() => null))) await demanderLesRushesDuLieu(supabase, moi.id).catch(() => false);
   if (!ia) return { propositions: Object.fromEntries(TONS.map((t) => [t, ""])) as Record<Ton, string> };
+  if (quiValide(quiBrut) === "ange-demon") {
+    const r = await faireParlerSurLaPhoto(supabase, moi, photo, "");
+    return "repliques" in r ? { repliques: r.repliques } : { erreur: r.erreur, ...(r.detail ? { detail: r.detail } : {}) };
+  }
   return demanderAuModele(supabase, moi, photo, consignePhotoCommentee(moi.prenom));
 }
 
@@ -151,16 +159,31 @@ const nouvelId = () => {
   return [...randomBytes(12)].map((x) => a[x % a.length]).join("");
 };
 
-/** Publie la photo du brouillon avec la phrase de sa figurine. */
-export async function publier(supabase: Supabase, moi: Habitant, texteBrut: unknown, tonBrut: unknown, iaBrut: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
-  const texte = phraseRecue(texteBrut);
-  if (!texte) return { error: "Écris ce que dit ta figurine.", statut: 400 };
-  if (motInterdit(texte)) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
+/** Publie la photo du brouillon avec ce que dit sa figurine (ou son ange et son démon, ou sa figurine dans une attitude). */
+export async function publier(supabase: Supabase, moi: Habitant, p: Record<string, unknown>): Promise<{ id?: string; error?: string; statut?: number }> {
+  const qui = quiValide(p.qui);
+  const texte = phraseRecue(p.texte);
+  const texte2 = qui === "ange-demon" ? phraseRecue(p.texte2) : "";
+  if (!texte || (qui === "ange-demon" && !texte2)) return { error: qui === "ange-demon" ? "Écris ce que disent l'ange et le démon." : "Écris ce que dit ta figurine.", statut: 400 };
+  if (motInterdit(texte) || (texte2 && motInterdit(texte2))) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
+  const attitude = qui === "reaction" ? attitudeValide(p.attitude) : null;
+  if (qui === "reaction" && (!attitude || !(await rushVu(supabase, moi.id, attitude).catch(() => null)))) return { error: "Choisis une attitude.", statut: 400 };
+  if (qui === "ange-demon" && !(await monAngeEtMonDemon(supabase, moi.id).catch(() => null))) return { error: "Ton ange et ton démon ne sont pas encore faits.", statut: 400 };
   const photo = await telecharger(supabase, brouillonPhoto(moi.id));
   if (!photo) return { error: "La photo n'est plus là. Choisis-la à nouveau.", statut: 400 };
   if (!(await compter(supabase, compteurPublications(moi.id), PUBLICATIONS_PAR_JOUR))) return { error: "Assez de photos pour aujourd'hui. Reviens demain.", statut: 429 };
   const id = nouvelId();
-  const fiche: Fiche = { h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, cree: new Date().toISOString() };
+  const fiche: Fiche = {
+    h: moi.id,
+    prenom: s(moi.prenom).slice(0, 40),
+    texte,
+    ton: tonValide(p.ton),
+    ia: p.ia === true,
+    cree: new Date().toISOString(),
+    qui,
+    ...(texte2 ? { texte2 } : {}),
+    ...(attitude ? { attitude } : {}),
+  };
   if (!(await deposer(supabase, fichePhoto(id), photo, "image/jpeg"))) return { error: "La photo n'est pas partie. Réessaie.", statut: 502 };
   if (!(await ecrireJson(supabase, ficheJson(id), fiche))) return { error: "La photo n'est pas partie. Réessaie.", statut: 502 };
   const l = await lireJson<{ p?: { id: string; cree: string }[] }>(supabase, sesPhotos(moi.id));
@@ -181,10 +204,17 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
     }),
   );
   const recents = listes.flat().sort((a, b) => b.cree.localeCompare(a.cree)).slice(0, 30);
-  const rushes = new Map<string, Promise<PhotoVue["assis"]>>();
-  const assisDe = (h: string) => {
-    if (!rushes.has(h)) rushes.set(h, rushVu(supabase, h, RUSH_ASSIS).catch(() => null));
-    return rushes.get(h)!;
+  const rushes = new Map<string, Promise<Rush | null>>();
+  const rushDe = (h: string, cle: string) => {
+    const k = `${h}/${cle}`;
+    if (!rushes.has(k)) rushes.set(k, rushVu(supabase, h, cle).catch(() => null));
+    return rushes.get(k)!;
+  };
+  const assisDe = (h: string) => rushDe(h, RUSH_ASSIS);
+  const ad = new Map<string, Promise<PhotoVue["angeDemon"]>>();
+  const angeDemonDe = (h: string) => {
+    if (!ad.has(h)) ad.set(h, monAngeEtMonDemon(supabase, h).then((x) => (x ? { ange: x.ange.calme, demon: x.demon.calme } : null)).catch(() => null));
+    return ad.get(h)!;
   };
   const vues = await Promise.all(
     recents.map(async (r): Promise<PhotoVue | null> => {
@@ -205,7 +235,28 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
           return { id: x.id, moi: x.h === moi.id, prenom, figurine: qc?.image ?? "", texte: s(x.texte), ton: tonValide(x.ton), ia: x.ia === true, prive: x.prive === true, avec, assis: ac ?? null, cree: s(x.cree), ...(x.reponseA ? { reponseA: x.reponseA } : {}) };
         }),
       );
-      return { id: r.id, moi: r.h === moi.id, prenom: auteur, figurine: q?.image ?? "", photo, texte: s(f.texte), ton: tonValide(f.ton), ia: f.ia === true, assis: rush ?? null, cree: r.cree, commentaires, peutCommenter: r.h !== moi.id };
+      const qui = quiValide(f.qui);
+      const att = qui === "reaction" ? attitudeValide(f.attitude) : null;
+      const [debout, attitude, angeDemon] = await Promise.all([rush ? null : rushDe(r.h, RUSH_DEBOUT), att ? rushDe(r.h, att) : null, qui === "ange-demon" ? angeDemonDe(r.h) : null]);
+      return {
+        id: r.id,
+        moi: r.h === moi.id,
+        prenom: auteur,
+        figurine: q?.image ?? "",
+        photo,
+        texte: s(f.texte),
+        ton: tonValide(f.ton),
+        ia: f.ia === true,
+        assis: rush ?? null,
+        debout: debout ?? null,
+        qui: qui === "ange-demon" && !angeDemon ? "moi" : qui,
+        texte2: s(f.texte2),
+        attitude: attitude ?? null,
+        angeDemon: angeDemon ?? null,
+        cree: r.cree,
+        commentaires,
+        peutCommenter: r.h !== moi.id,
+      };
     }),
   );
   return vues.filter((v): v is PhotoVue => Boolean(v));
@@ -287,8 +338,20 @@ export async function repondre(supabase: Supabase, moi: Habitant, idBrut: unknow
   return { id: nouveau };
 }
 
-/** Sa propre figurine : son rush assis (pour se voir au bord de sa photo avant de publier) et son image (s'il n'est pas tourné). */
-export async function moiAssis(supabase: Supabase, moi: Habitant): Promise<{ assis: PhotoVue["assis"]; figurine: string }> {
-  const [assis, q] = await Promise.all([rushVu(supabase, moi.id, RUSH_ASSIS).catch(() => null), quiEst(supabase, moi.id, cacheQui())]);
-  return { assis: assis ?? null, figurine: q?.image ?? "" };
+/** Sa propre figurine : ses rushes (assis, sinon debout), son image, ses attitudes tournées, son ange et son démon. */
+export async function moiAssis(supabase: Supabase, moi: Habitant): Promise<Acteur & { attitudes: { cle: string; rush: Rush }[]; angeDemon: PhotoVue["angeDemon"] }> {
+  const [assis, q, attitudes, ad] = await Promise.all([
+    rushVu(supabase, moi.id, RUSH_ASSIS).catch(() => null),
+    quiEst(supabase, moi.id, cacheQui()),
+    Promise.all(ATTITUDES.map(async (a) => ({ cle: a.cle as string, rush: await rushVu(supabase, moi.id, a.cle).catch(() => null) }))),
+    monAngeEtMonDemon(supabase, moi.id).catch(() => null),
+  ]);
+  const faites = attitudes.filter((a): a is { cle: string; rush: Rush } => Boolean(a.rush));
+  return {
+    assis: assis ?? null,
+    debout: assis ? null : (faites.find((a) => a.cle === RUSH_DEBOUT)?.rush ?? null),
+    figurine: q?.image ?? "",
+    attitudes: faites,
+    angeDemon: ad ? { ange: ad.ange.calme, demon: ad.demon.calme } : null,
+  };
 }

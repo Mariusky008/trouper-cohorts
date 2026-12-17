@@ -53,7 +53,8 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 |-----|---------|------|
 | PC1 | Publier une photo : « ＋ Créer », choisir ou prendre la photo, sa figurine assise au bord, IA (5 tons) ou « J'écris », le fil des proches (2 jours), les ronds | fusionné (#574) |
 | PC2 | S'asseoir et commenter (sa figurine, IA ou écrire, public ou privé) | fusionné (#575) |
-| PC3 | Suivant, réponse de l'auteur (ping-pong), « ≡ Tout lire » — fin du prototype | PR ouverte |
+| PC3 | Suivant, réponse de l'auteur (ping-pong), « ≡ Tout lire » — fin du prototype | fusionné (#577) |
+| PC1b | Retour de son essai (16/12 21 h) : la feuille « ＋ Créer » à huit choix, « Qui parle ? » (moi, ange et démon, une réaction avec ses attitudes), debout sur le bord tant que le rush assis n'est pas tourné | PR ouverte |
 | PC4 | Sans photo (pensée, question, deux choix, fonds, place « Entre ici ») | à faire |
 | PC5 | Commenter une vidéo du jour (extrait de 6 s) | à faire |
 | PC6 | Ange et démon, figurines à réactions (attitudes) | à faire |
@@ -96,3 +97,14 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
   de propositions de l'IA pour une réponse).
 - « ≡ Tout lire » : la phrase de l'auteur, puis chaque invité suivi des réponses de l'auteur, privés en lavande.
 - Fin du prototype : son essai sur iPhone avec `?photos=1`, puis l'interrupteur s'enlève et l'ancien onglet s'en va.
+
+## 7. Le lot PC1b (retour de son essai du 16 décembre au soir)
+
+- « ＋ Créer » ouvre la feuille à huit choix (écran 11). Prêts : une photo, commenter une vidéo du jour (la page qui existe),
+  une vidéo (la page qui existe), ange et démon. Marqués « bientôt » : pensée, question, deux choix, avec un ami (PC4, PC7).
+- « Qui parle ? » dans la feuille de publication : 🙂 Moi ; 😇😈 Ange et démon (leurs rushes assis du lot AD1 ; l'IA écrit
+  leurs deux répliques avec `faireParlerSurLaPhoto`, ou on les écrit) ; 🎭 Une réaction (ses rushes déjà tournés, debout
+  sur le bord) ; 👯 Un ami (bientôt).
+- Sans rush assis tourné, sa figurine se tient DEBOUT sur le bord avec son rush « parle debout » (plus l'image du
+  fauteuil). Choisir une photo pose la demande de ses rushes du lieu (comme « Ma vidéo ») : la fabrique de l'administrateur
+  les tourne, rien ne se dépense tout seul.

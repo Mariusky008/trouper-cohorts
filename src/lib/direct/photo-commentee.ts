@@ -33,6 +33,41 @@ export const RUSH_ASSIS = "lieu-assis";
  * rushes de Kilian et Élodie du 16 décembre). Le bord bas de la photo passe à cette hauteur : les jambes pendent devant. */
 export const ASSISE_DANS_LE_RUSH = 0.72;
 
+/** (lot PC1b) Qui parle sur la photo : ma figurine, mon ange et mon démon (qui se parlent), ou ma figurine dans une attitude
+ * (un de ses rushes de réaction). « Un ami » viendra avec PC7. Décidé le 16 décembre : pas de figurines en plus. */
+export const QUI = ["moi", "ange-demon", "reaction"] as const;
+export type Qui = (typeof QUI)[number];
+export const quiValide = (v: unknown): Qui => (QUI.includes(v as Qui) ? (v as Qui) : "moi");
+
+/** (lot PC1b) Les attitudes : ses rushes de réaction déjà tournés (debout, posés sur le bord). */
+export const ATTITUDES = [
+  { cle: "rit", e: "😂", nom: "Rit" },
+  { cle: "larmes", e: "🤣", nom: "Pleure de rire" },
+  { cle: "choc", e: "😱", nom: "Choqué" },
+  { cle: "cache", e: "🙈", nom: "Se cache" },
+  { cle: "malin", e: "😏", nom: "Fait le malin" },
+  { cle: "hurle", e: "😫", nom: "Hurle" },
+  { cle: "d34", e: "😤", nom: "S'énerve" },
+  { cle: "debout", e: "🗣️", nom: "Parle debout" },
+] as const;
+export type CleAttitude = (typeof ATTITUDES)[number]["cle"];
+export const attitudeValide = (v: unknown): CleAttitude | null => (ATTITUDES.some((a) => a.cle === v) ? (v as CleAttitude) : null);
+/** Le rush « parle debout » sert aussi quand son rush assis n'est pas encore tourné. */
+export const RUSH_DEBOUT = "debout";
+/** Dans un rush debout (sa figurine sur deux tiers de la hauteur, centrée), là où sont ses pieds, en part de la hauteur. */
+export const PIEDS_DANS_LE_RUSH = 0.84;
+
+export type Rush = { video: string; debut?: number; fin?: number; vert?: true };
+/** Ce qu'il faut pour montrer quelqu'un au bord d'une photo. */
+export type Acteur = {
+  /** son rush assis (« parle sur le siège »), s'il est tourné */
+  assis: Rush | null;
+  /** son rush « parle debout », s'il n'a pas encore de rush assis */
+  debout: Rush | null;
+  /** l'image de sa figurine, en dernier recours */
+  figurine: string;
+};
+
 export const idPhotoValide = (v: unknown): string | null => (typeof v === "string" && /^[a-z0-9]{12}$/.test(v) ? v : null);
 
 /** Une photo du fil, telle que le téléphone la reçoit. */
@@ -50,6 +85,15 @@ export type PhotoVue = {
   ia: boolean;
   /** son rush assis, s'il est tourné */
   assis: { video: string; debut?: number; fin?: number; vert?: true } | null;
+  /** (lot PC1b) son rush debout, si le rush assis n'est pas tourné */
+  debout: Rush | null;
+  /** (lot PC1b) qui parle ; avec l'ange et le démon, `texte` est l'ange et `texte2` le démon */
+  qui: Qui;
+  texte2: string;
+  /** (lot PC1b) l'attitude choisie (son rush de réaction) */
+  attitude: Rush | null;
+  /** (lot PC1b) son ange et son démon assis (rushes « calme »), quand c'est eux qui parlent */
+  angeDemon: { ange: Rush; demon: Rush } | null;
   cree: string;
   /** (lot PC2) ceux qui sont venus s'asseoir à côté, les plus anciens d'abord : seulement ceux que je peux voir */
   commentaires: CommentaireVue[];
@@ -104,6 +148,18 @@ export const PHRASES_PHOTO_COMMENTEE = {
   commente: "✓ Ta figurine s'est assise",
   pastillePrive: (prenom: string) => `🔒 Privé · ${prenom} et toi`,
   plein: "Il n'y a plus de place sous cette photo.",
+  // (lot PC1b)
+  quiParle: "Qui parle ?",
+  quiMoi: "🙂 Moi",
+  quiAngeDemon: "😇😈 Ange et démon",
+  quiReaction: "🎭 Une réaction",
+  quiAmi: "👯 Un ami",
+  bientot: "bientôt",
+  angeDemonPasFait: "Ton ange et ton démon ne sont pas encore faits.",
+  pasDAttitude: "Tes rushes de réaction ne sont pas encore tournés.",
+  ange: "😇 L'ange",
+  demon: "😈 Le démon",
+  iaAngeDemon: "✨ Ils lisent ma photo",
   // (lot PC3)
   suivant: "Suivant ›",
   precedent: "‹",
@@ -113,3 +169,15 @@ export const PHRASES_PHOTO_COMMENTEE = {
   repondu: "✓ Ta figurine a répondu",
   personne: "Personne ne s'est encore assis à côté.",
 } as const;
+
+/** (lot PC1b) La feuille « ＋ Créer » (maquette, écran 11) : ce qu'on peut lancer. `pret: false` = arrive avec un lot suivant. */
+export const CHOIX_CREER = [
+  { cle: "photo", e: "📷", nom: "Une photo", aide: "Ta figurine s'assoit dessus et la commente", pret: true },
+  { cle: "video-du-jour", e: "🎬", nom: "Commenter une vidéo du jour", aide: "Un moment d'une vidéo du jour", pret: true },
+  { cle: "video", e: "🎥", nom: "Une vidéo", aide: "Filme, ta figurine joue dedans", pret: true },
+  { cle: "ange-demon", e: "😇😈", nom: "Ange et démon", aide: "Ils se disputent ta photo", pret: true },
+  { cle: "pensee", e: "💭", nom: "Une pensée", aide: "Sans photo : ta phrase devient l'image", pret: false },
+  { cle: "question", e: "❓", nom: "Une question", aide: "Tes proches viennent répondre", pret: false },
+  { cle: "deux-choix", e: "⚖️", nom: "Deux choix", aide: "Chacun s'assoit de son côté", pret: false },
+  { cle: "ami", e: "👯", nom: "Avec un ami", aide: "Mettre en scène sa figurine", pret: false },
+] as const;
