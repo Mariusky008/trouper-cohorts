@@ -13,11 +13,12 @@
  */
 import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, PHRASES_SANS, genreSansValide, type GenreSans, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type Extrait, PHRASES_EXTRAIT, PHRASES_AMI, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
+import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, PHRASES_SANS, genreSansValide, type GenreSans, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type Extrait, PHRASES_EXTRAIT, PHRASES_AMI, FILTRES_SCENES, PHRASES_SCENES, type FiltreScenes, type SceneVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
 import Link from "next/link";
 import { ADRESSE_CREER } from "../choix-creer";
 import { FondSansPhoto, PublierSansPhoto } from "./sans-photo";
 import { MiseDemandee } from "./ami-en-scene";
+import { RencontreAssise, RencontresAssises, useRencontresContinuees } from "./rencontre-assise";
 import { ChoisirLaVideo, ChoisirLeMoment, ExtraitVideo, extraitDe, useVideosDuJour } from "./video-du-jour";
 import { OngletVisible } from "../guide";
 import { Feuille } from "../ma-figurine";
@@ -138,7 +139,7 @@ function Auteur({ qui, texte, texte2, acteur, attitude, angeDemon, bulle }: { qu
 }
 
 /** (lot PC13) « ▶ 0:04 » dans une bulle : sa vraie voix. La bulle reste lisible sans le son (c'est le sous-titre). */
-function Ecouter({ voix }: { voix: VoixVue }) {
+export function Ecouter({ voix }: { voix: VoixVue }) {
   const son = useRef<HTMLAudioElement>(null);
   const [joue, setJoue] = useState(false);
   return (
@@ -1016,12 +1017,92 @@ function Creer({ ouverte, onFermer, onChoix, onSans, onVideo }: { ouverte: boole
   );
 }
 
+/** 🗂 (lot PC8, écran 8) « Mes scènes » : chaque scène où ma figurine a parlé (deux semaines), la dernière phrase, « À toi
+ * de répondre » ; un toucher la rouvre en entier, à sa place (on répond, et ça repart chez l'autre). */
+function MesScenes({ version, carte }: { version: number; carte: (p: PhotoVue) => React.ReactNode }) {
+  const [scenes, setScenes] = useState<SceneVue[] | null>(null);
+  const [filtre, setFiltre] = useState<FiltreScenes>("toutes");
+  const [ouverte, setOuverte] = useState("");
+  const [rencontres, changer] = useRencontresContinuees(true);
+  useEffect(() => {
+    let fini = false;
+    fetch("/api/direct/photo-commentee?scenes=1", { cache: "no-store" })
+      .then((r) => r.json().catch(() => ({})))
+      .then((j: { scenes?: SceneVue[] }) => !fini && setScenes(j.scenes ?? []))
+      .catch(() => !fini && setScenes([]));
+    return () => {
+      fini = true;
+    };
+  }, [version]);
+  if (!scenes) return <div className="pcm-attente" aria-label="Chargement" />;
+  const S = PHRASES_SCENES;
+  const liste = scenes.filter((x) => filtre === "toutes" || (filtre === "a-moi" && x.aMoi) || (filtre === "miennes" && x.p.moi));
+  const titre = (p: PhotoVue) => (p.miseDemandee || p.commentaires.some((c) => c.moi && c.mise) ? `${p.prenom} te met en scène` : p.moi ? (p.sans ? "Ta publication sans photo" : p.extrait ? "Ta vidéo du jour" : "Ta photo") : `La publication de ${p.prenom}`);
+  const vignette = (p: PhotoVue) =>
+    p.sans ? <FondSansPhoto sans={p.sans} petit /> : (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={p.extrait ? `https://i.ytimg.com/vi/${p.extrait.youtube}/hqdefault.jpg` : p.photo} alt="" loading="lazy" />
+    );
+  return (
+    <div className="pcs">
+      <div className="pcm-tons" role="radiogroup" aria-label="Filtrer">
+        {FILTRES_SCENES.map((f) => (
+          <button key={f.cle} type="button" role="radio" aria-checked={filtre === f.cle} className={filtre === f.cle ? "on" : ""} onClick={() => setFiltre(f.cle)}>
+            {f.nom}
+          </button>
+        ))}
+      </div>
+      {filtre !== "miennes" &&
+        rencontres.map((r) =>
+          ouverte === `r-${r.jour}-${r.id}` ? (
+            <div key={`${r.jour}-${r.id}`} className="pcs-ouverte">
+              <RencontreAssise r={r} continuee onChange={changer} />
+              <button type="button" className="pcm-lien" onClick={() => setOuverte("")}>{S.fermer}</button>
+            </div>
+          ) : filtre === "a-moi" && r.reponses.at(-1)?.de !== "lui" ? null : (
+            <button key={`${r.jour}-${r.id}`} type="button" className="pcs-ligne" onClick={() => setOuverte(`r-${r.jour}-${r.id}`)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <span className="pcs-vignette"><img src={r.lui.image} alt="" /></span>
+              <span className="pcs-texte">
+                <b>🤝 {r.lui.prenom}</b>
+                <small>{r.reponses.length ? `${r.reponses.at(-1)!.de === "moi" ? "Toi" : r.lui.prenom} : « ${r.reponses.at(-1)!.phrase} »` : r.video.titre}</small>
+                <i className={r.reponses.at(-1)?.de === "lui" ? "a-moi" : ""}>{r.reponses.at(-1)?.de === "lui" ? S.aMoi : S.rencontre}</i>
+              </span>
+            </button>
+          ),
+        )}
+      {liste.map((x) =>
+        ouverte === x.p.id ? (
+          <div key={x.p.id} className="pcs-ouverte">
+            {carte(x.p)}
+            <button type="button" className="pcm-lien" onClick={() => setOuverte("")}>{S.fermer}</button>
+          </div>
+        ) : (
+          <button key={x.p.id} type="button" className="pcs-ligne" onClick={() => setOuverte(x.p.id)}>
+            <span className="pcs-vignette">{vignette(x.p)}</span>
+            <span className="pcs-texte">
+              <b>{titre(x.p)}</b>
+              <small>{x.dernier}</small>
+              <i className={x.aMoi ? "a-moi" : ""}>{x.aMoi ? S.aMoi : S.lu}</i>
+            </span>
+          </button>
+        ),
+      )}
+      {!liste.length && !(filtre !== "miennes" && rencontres.length) && <p className="pcm-aide pcm-vide">{scenes.length ? S.aucuneFiltre : S.aucune}</p>}
+      <p className="pcm-aide pcs-pied">{S.pied}</p>
+    </div>
+  );
+}
+
 export function FilPhotos() {
   const visible = useContext(OngletVisible);
   const [fil, setFil] = useState<Fil | null>(null);
   const [panne, setPanne] = useState(false);
   const [creer, setCreer] = useState(false);
   const [publier, setPublier] = useState<Qui | null>(null);
+  // (🗂 lot PC8 : « Le fil » ou « Mes scènes » ; `version` relit Mes scènes après un commentaire ou une réponse)
+  const [onglet, setOnglet] = useState<"fil" | "scenes">("fil");
+  const [version, setVersion] = useState(0);
   // (🎬 lot PC5 : « Commenter une vidéo du jour »)
   const [video, setVideo] = useState(false);
   // (💭 lot PC4 : sans photo, le genre choisi dans « ＋ Créer »)
@@ -1077,6 +1158,7 @@ export function FilPhotos() {
       const j = (await r.json()) as Partial<Fil> & { ok?: boolean };
       if (!r.ok || !j.ok) throw new Error();
       setFil({ photos: j.photos ?? [], moi: j.moi ?? { assis: null, debout: null, figurine: "" }, proches: j.proches ?? [] });
+      setVersion((v) => v + 1);
       setPanne(false);
     } catch {
       setPanne(true);
@@ -1108,9 +1190,18 @@ export function FilPhotos() {
     if (!auteurs.some((a) => a.cle === cle)) auteurs.push({ cle, prenom: p.moi ? "Toi" : p.prenom, figurine: p.figurine });
   }
   const montrees = qui ? fil.photos.filter((p) => (p.moi ? "moi" : p.prenom) === qui) : fil.photos;
+  const carte = (p: PhotoVue) => <Carte key={p.id} p={p} onAsseoir={(x) => (setJuste(""), setACote(x))} onRepondre={(x, c) => (setJuste(""), setCible({ p: x, c }))} onToutLire={setALire} onGarder={setAGarder} onMaj={() => void lire()} />;
 
   return (
     <div className="pcm">
+      <div className="pcs-onglets" role="tablist">
+        <button type="button" role="tab" aria-selected={onglet === "fil"} className={onglet === "fil" ? "on" : ""} onClick={() => setOnglet("fil")}>
+          {PHRASES_SCENES.fil}
+        </button>
+        <button type="button" role="tab" aria-selected={onglet === "scenes"} className={onglet === "scenes" ? "on" : ""} onClick={() => setOnglet("scenes")}>
+          {PHRASES_SCENES.onglet}
+        </button>
+      </div>
       <nav className="pcm-ronds" aria-label="Les figurines">
         <button type="button" className="pcm-rond pcm-creer" onClick={() => (setJuste(""), setCreer(true))}>
           <span>＋</span>
@@ -1132,7 +1223,15 @@ export function FilPhotos() {
       </nav>
       {placeAbsente && <p className="pcm-aide">{P.placePerdue}</p>}
       {juste && <p className="pcm-juste">{juste === "publie" ? P.publie : juste === "repondu" ? P.repondu : P.commente}</p>}
-      {montrees.length ? montrees.map((p) => <Carte key={p.id} p={p} onAsseoir={(x) => (setJuste(""), setACote(x))} onRepondre={(x, c) => (setJuste(""), setCible({ p: x, c }))} onToutLire={setALire} onGarder={setAGarder} onMaj={() => void lire()} />) : <p className="pcm-aide pcm-vide">{P.rien}</p>}
+      {onglet === "scenes" ? (
+        <MesScenes version={version} carte={carte} />
+      ) : (
+        <>
+          {/* 🤝 (lot PC8, écran 9) la rencontre du jour, assise sur le fond de votre passion commune */}
+          {!qui && <RencontresAssises visible={visible} />}
+          {montrees.length ? montrees.map(carte) : <p className="pcm-aide pcm-vide">{P.rien}</p>}
+        </>
+      )}
       <Repondre
         cible={cible}
         moi={fil.moi}
@@ -1187,6 +1286,21 @@ export function FilPhotos() {
 }
 
 export const STYLES_PHOTO_COMMENTEE = `
+.pcs-onglets{display:flex;gap:20px;border-bottom:1px solid rgba(255,196,140,.14)}
+.pcs-onglets button{padding:8px 0 10px;border:0;border-bottom:3px solid transparent;background:none;color:#cdb8a4;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.pcs-onglets button.on{color:#fff4e6;border-bottom-color:#ff2e9a}
+.pcs{display:flex;flex-direction:column;gap:10px}
+.pcs-ligne{display:flex;gap:12px;align-items:center;padding:8px;border-radius:18px;background:#1c1411;border:1px solid rgba(255,196,140,.14);color:#fff4e6;text-align:left;font:inherit;cursor:pointer}
+.pcs-vignette{flex:none;position:relative;width:70px;height:88px;border-radius:12px;overflow:hidden;background:#261b16}
+.pcs-vignette img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.pcs-vignette > *{width:100%;height:100%}
+.pcs-texte{flex:1;display:flex;flex-direction:column;gap:3px;line-height:1.3;min-width:0}
+.pcs-texte b{font-size:14px}
+.pcs-texte small{font-size:13px;color:#cdb8a4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pcs-texte i{align-self:flex-start;margin-top:2px;padding:2px 9px;border-radius:999px;background:#261b16;color:#cdb8a4;font-style:normal;font-size:11.5px;font-weight:800}
+.pcs-texte i.a-moi{background:#f5a23a;color:#120c09}
+.pcs-ouverte{display:flex;flex-direction:column;gap:6px}
+.pcs-pied{text-align:center;font-size:12.5px}
 .pcm{display:flex;flex-direction:column;gap:18px;padding:8px 12px 96px;max-width:560px;margin:0 auto}
 .pcm-attente{height:320px;border-radius:18px;background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.12),rgba(255,255,255,.05));background-size:200% 100%;animation:pcm-luit 1.4s linear infinite}
 @keyframes pcm-luit{to{background-position:-200% 0}}

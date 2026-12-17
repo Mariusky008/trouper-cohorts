@@ -170,7 +170,8 @@ function LaScene({ r, tour, onFin, onCamp, envoi }: { r: RencontreVue; tour: num
 }
 
 /** 🎤 Sa réplique : une phrase (proposée ou la sienne), et sa vraie voix s'il veut. */
-function Repondre({ r, onFini, onFermer }: { r: RencontreVue; onFini: (r: RencontreVue) => void; onFermer: () => void }) {
+/** (exportée pour la rencontre assise, lot PC8 ; `ou` : où la retrouver, pour une rencontre continuée) */
+export function Repondre({ r, onFini, onFermer, ou }: { r: RencontreVue; onFini: (r: RencontreVue) => void; onFermer: () => void; ou?: Record<string, unknown> }) {
   const [phrase, setPhrase] = useState<string>(PHRASES_REPONDRE_RENCONTRE[0]);
   const [mienne, setMienne] = useState(false);
   const [micro, setMicro] = useState<{ ecoule: number } | null>(null);
@@ -238,7 +239,7 @@ function Repondre({ r, onFini, onFermer }: { r: RencontreVue; onFini: (r: Rencon
             l.readAsDataURL(voix.blob);
           })
         : "";
-    const j = await poster({ action: "repondre", ...adresse(r), phrase: t, ...(son && voix ? { son, duree: voix.duree } : {}) });
+    const j = await poster({ action: "repondre", ...(ou ?? adresse(r)), phrase: t, ...(son && voix ? { son, duree: voix.duree } : {}) });
     setEnvoi(false);
     if (!j.rencontre) return setErreur(j.error || "Ce n’est pas parti. Réessaie.");
     onFini(j.rencontre);
@@ -436,12 +437,12 @@ export function Rencontres({ visible }: { visible: boolean }) {
       {toutes.map((r) => (
         <CarteRencontre key={`${r.jour}-${r.id}`} r={r} onChange={remplacer} onRetirer={() => (r.recue ? retirer(r) : void lire())} />
       ))}
-      <style>{STYLES}</style>
+      <style>{STYLES_RENCONTRE}</style>
     </section>
   );
 }
 
-const STYLES = `
+export const STYLES_RENCONTRE = `
 .rc{display:flex;flex-direction:column;gap:14px;margin:10px 0 4px}
 .rc-boite{position:relative;border-radius:18px;overflow:hidden;cursor:pointer}
 .rc-scene{position:relative;aspect-ratio:9/13;max-height:560px;background:#2a1f1a center 70%/cover no-repeat;overflow:hidden}

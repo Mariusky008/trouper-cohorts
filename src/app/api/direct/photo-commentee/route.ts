@@ -10,6 +10,7 @@
 //   « publier », « commenter » et « repondre » la prennent avec { voix: id, duree }.
 // POST { action: "garder-place", id, cle, prevenir } → { prenom } : (lot PC12) garder la place à côté de soi à un proche (24 h).
 // POST { action: "repondre", id, a, texte, ton, ia } → { id } : (lot PC3) l'auteur répond à un commentaire (ping-pong).
+// GET ?scenes=1 → { scenes } : (lot PC8) « Mes scènes », deux semaines.
 // GET ?reglage=1 → { scene } ; POST { action: "regle-scene", scene } : (lot PC7) « Qui peut me mettre en scène ? ».
 // POST { action: "mise-en-scene", id, reponse: accepter | refuser | vrai, texte? } : (lot PC7) l'ami répond à sa mise en scène.
 //   « publier » prend { ami: clé du proche, texteAmi } pour le mettre en scène.
@@ -20,7 +21,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { changerRegleScene, maRegleScene, repondreMiseEnScene, commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre } from "@/lib/direct/photo-commentee-serveur";
+import { mesScenes, changerRegleScene, maRegleScene, repondreMiseEnScene, commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre } from "@/lib/direct/photo-commentee-serveur";
 import { PHRASES_PHOTO_COMMENTEE as P } from "@/lib/direct/photo-commentee";
 import { changerNotrePhoto, maPhotoDuMoment, notreDuo, photosDesDuos } from "@/lib/direct/notre-photo-serveur";
 
@@ -34,6 +35,7 @@ export async function GET(req: Request) {
   const moi = await habitantCourant(supabase);
   if (!moi) return sansFigurine();
   const q = new URL(req.url).searchParams;
+  if (q.get("scenes") === "1") return NextResponse.json({ ok: true, scenes: await mesScenes(supabase, moi) }, { headers: sansCache });
   if (q.get("reglage") === "1") return NextResponse.json({ ok: true, scene: await maRegleScene(supabase, moi.id) }, { headers: sansCache });
   if (q.get("moment") === "1") return NextResponse.json({ ok: true, moment: await maPhotoDuMoment(supabase, moi) }, { headers: sansCache });
   if (q.has("duos")) return NextResponse.json({ ok: true, ...(await photosDesDuos(supabase, moi, q.get("duos"))) }, { headers: sansCache });

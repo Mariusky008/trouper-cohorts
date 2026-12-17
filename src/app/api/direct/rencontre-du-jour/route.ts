@@ -5,21 +5,24 @@
 //       a répondu (aujourd'hui et hier).
 // POST { action: "repondre", de?, jour?, phrase, son?, duree? } → { rencontre } : sa réplique (l'autre prévenu) ;
 //      { action: "camp", de?, jour?, camp }                     → { rencontre } : « Et toi ? », son vrai camp sur la vidéo ;
+//      { action: "continuer", de?, jour?, oui }               → { rencontre } : (lot PC8) « On continue ? » ;
+// GET ?suites=1 → { suites } : (lot PC8) ses rencontres continuées (oui des deux côtés), pour « Mes scènes ».
 //      { action: "masquer", de?, jour? }                        → { ok }        : ne plus voir cette personne ;
 //      { action: "couper" | "remettre" }                        → { ok }        : « Ne plus me faire rencontrer », ou l'inverse.
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { campDansLaRencontre, masquerLaRencontre, mesRencontres, reglerLesRencontres, repondreALaRencontre } from "@/lib/direct/rencontre-serveur";
+import { continuerLaRencontre, mesRencontresContinuees, campDansLaRencontre, masquerLaRencontre, mesRencontres, reglerLesRencontres, repondreALaRencontre } from "@/lib/direct/rencontre-serveur";
 
 export const dynamic = "force-dynamic";
 const sansCache = { "cache-control": "private, no-store" };
 const SANS_COMPTE = { error: "Crée d’abord ta figurine sur ce téléphone." };
 
-export async function GET() {
+export async function GET(request: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
   if (!moi) return NextResponse.json(SANS_COMPTE, { status: 401, headers: sansCache });
+  if (new URL(request.url).searchParams.get("suites") === "1") return NextResponse.json({ ok: true, suites: await mesRencontresContinuees(supabase, moi) }, { headers: sansCache });
   return NextResponse.json({ ok: true, ...(await mesRencontres(supabase, moi)) }, { headers: sansCache });
 }
 
@@ -33,6 +36,8 @@ export async function POST(request: Request) {
       ? await repondreALaRencontre(supabase, moi, p)
       : p.action === "camp"
         ? await campDansLaRencontre(supabase, moi, p)
+        : p.action === "continuer"
+          ? await continuerLaRencontre(supabase, moi, p)
         : p.action === "masquer"
           ? await masquerLaRencontre(supabase, moi, p)
           : p.action === "couper" || p.action === "remettre"

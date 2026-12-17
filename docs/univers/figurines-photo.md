@@ -59,7 +59,7 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 | PC5 | Commenter une vidéo du jour (extrait de 6 s), § 14 | codé |
 | PC6 | Ange et démon, figurines à réactions (attitudes) | fait avec PC1b (#579) |
 | PC7 | Ami mis en scène (3 temps, réglage, règles des 15-17 ans) | codé (§ 15) |
-| PC8 | Mes scènes ; rencontre du jour assise | à faire |
+| PC8 | Mes scènes ; rencontre du jour assise | codé (§ 16) |
 | PC9 | Face à face (demande des rushes de profil pour chacun : dépense à décider avec lui) | à faire |
 | PC10 | Messages (écrans 14-15) au format photo, § 11 ; la liste en vignettes (écran 13) = PC10b | fusionné (#585) |
 | PC11 | Ma maison (écran 16), § 12 ; le retrait de l'ancien onglet vient avec l'ouverture à tous | fusionné (#585) |
@@ -210,4 +210,20 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
   qu'il a écrite lui-même.
 - 15-17 ans : seulement entre 15-17 ans, toujours avec l'accord (même réglé « sans me demander »), jamais en public (le
   fil des photos est celui des proches ; la fiche garde `jeunes`). Un âge inconnu compte comme 15-17 ans.
+
+## 16. Le lot PC8 : Mes scènes (écran 8) et la rencontre du jour assise (écran 9)
+
+- En haut de l'onglet, « Le fil · Mes scènes ». Mes scènes : chaque publication (deux semaines, `SCENES_JOURS`) où ma
+  figurine a parlé — les miennes, celles où je me suis assis, celles où l'on me met en scène — avec la dernière phrase
+  et « À toi de répondre » quand c'est mon tour ; filtres Toutes, À toi de répondre, Mes publications. Un toucher la rouvre
+  en entier, à sa place : on s'assoit, on répond, et ça repart chez l'autre (on peut commenter pendant ces deux semaines).
+- La rencontre du jour (même choix, mêmes vrais mots, `rencontre-serveur.ts`) est posée en haut du fil, au format photo :
+  le décor de la passion fait la photo, le carton du sujet en haut, l'autre assis à gauche avec sa réplique, ma figurine à
+  droite (ou sa place en pointillés et « Et toi, t'en penses quoi ? » : un toucher sur un camp). « 🎤 Répondre » (phrase),
+  « ≡ Tout lire ».
+- « On continue, X et toi ? » (🤝 Continuer / Pas cette fois) : `rencontres-du-jour/<jour>/<paire>-suite.json`. Oui des
+  deux côtés : la rencontre va dans « Mes scènes » de chacun (`<h>/rencontre-du-jour/suites.json`, trente jours, 60
+  répliques). Le non de l'autre ne se voit jamais. Toujours une par jour, entre adultes.
+- Sa vraie voix aussi : « 🎤 Répondre » ouvre la même feuille que l'ancienne carte (une phrase, le micro 3-4 s,
+  réécouter, refaire) ; une réplique dite se réécoute dans sa bulle (▶).
 

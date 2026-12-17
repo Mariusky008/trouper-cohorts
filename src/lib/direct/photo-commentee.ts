@@ -27,6 +27,8 @@ export const PUBLICATIONS_PAR_JOUR = 10;
 export const PROPOSITIONS_PAR_JOUR = 30;
 /** Le fil montre les photos des deux derniers jours. */
 export const FIL_JOURS = 2;
+/** 🗂 (lot PC8) « Mes scènes » : on retrouve et on poursuit ses scènes pendant deux semaines. */
+export const SCENES_JOURS = 14;
 /** Le rush de la figurine assise (un des six rushes du lieu, offerts avec les douze : assise sur un cube vert invisible). */
 export const RUSH_ASSIS = "lieu-assis";
 /** Dans ce rush (une image 9:16), le haut du cube, là où elle est assise, en part de la hauteur de l'image (mesuré sur les
@@ -475,4 +477,25 @@ export const PHRASES_AMI = {
   regleJeunes: "15-17 ans : seulement entre 15-17 ans, toujours avec l'accord, jamais en public.",
   regleGardee: "C'est noté.",
   miseDe: (prenom: string) => `🎭 mise en scène de ${prenom}`,
+};
+
+// ─── 🗂 (lot PC8, maquette écran 8) MES SCÈNES ───
+/** Une scène où ma figurine a parlé : la photo (toute sa carte), si c'est à moi de répondre, et la dernière phrase. */
+export type SceneVue = { p: PhotoVue; aMoi: boolean; dernier: string };
+export const FILTRES_SCENES = [
+  { cle: "toutes", nom: "Toutes" },
+  { cle: "a-moi", nom: "À toi de répondre" },
+  { cle: "miennes", nom: "Mes publications" },
+] as const;
+export type FiltreScenes = (typeof FILTRES_SCENES)[number]["cle"];
+export const PHRASES_SCENES = {
+  onglet: "Mes scènes",
+  fil: "Le fil",
+  aMoi: "À toi de répondre",
+  lu: "Lu",
+  rencontre: "🤝 Rencontre",
+  aucune: "Pas encore de scène. Publie une photo, ou va t'asseoir sur celle d'un proche : elle reste ici deux semaines.",
+  aucuneFiltre: "Rien ici pour l'instant.",
+  pied: "Chaque scène où ta figurine a parlé reste ici. Tu la rouvres, tu réponds, et ça repart chez l'autre.",
+  fermer: "Refermer",
 };
