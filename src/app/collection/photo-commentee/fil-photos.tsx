@@ -11,10 +11,11 @@
  *
  * Derrière l'interrupteur `?photos=1` (gardé sur le téléphone, `?photos=0` l'enlève) jusqu'à la fin du prototype (PC3).
  */
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent as SourisEvent } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, PHRASES_SANS, genreSansValide, type GenreSans, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type Extrait, PHRASES_EXTRAIT, PHRASES_AMI, FILTRES_SCENES, PHRASES_SCENES, type FiltreScenes, type SceneVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ADRESSE_CREER } from "../choix-creer";
 import { FondSansPhoto, PublierSansPhoto } from "./sans-photo";
 import { MiseDemandee } from "./ami-en-scene";
@@ -996,6 +997,14 @@ function Garder({ p, proches, onFermer, onGardee }: { p: PhotoVue | null; proche
 
 /** « ＋ Créer » (maquette, écran 11) : ce qu'on peut lancer d'ici. */
 function Creer({ ouverte, onFermer, onChoix, onSans, onVideo }: { ouverte: boolean; onFermer: () => void; onChoix: (q: Qui) => void; onSans: (g: GenreSans) => void; onVideo: () => void }) {
+  // (🚶 la feuille a pris une page d'historique : la fermer d'abord la « retire » par history.back(), qui annulait le
+  // départ vers le studio — rien ne se passait. On remplace donc cette page par le studio, sans fermer la feuille.)
+  const router = useRouter();
+  const aller = (adresse: string) => (e: SourisEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    router.replace(adresse);
+  };
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre="Créer" className="pcm-feuille">
       <h3 className="tf-feuille-titre">Créer</h3>
@@ -1016,13 +1025,13 @@ function Creer({ ouverte, onFermer, onChoix, onSans, onVideo }: { ouverte: boole
             );
           if (c.cle === "balade")
             return (
-              <Link key={c.cle} href={`${ADRESSE_CREER}?balade=1`} prefetch className="pcm-creer-choix" onClick={onFermer} data-creer-balade>
+              <Link key={c.cle} href={`${ADRESSE_CREER}?balade=1`} prefetch className="pcm-creer-choix" onClick={aller(`${ADRESSE_CREER}?balade=1`)} data-creer-balade>
                 {corps}
               </Link>
             );
           if (c.cle === "video")
             return (
-              <Link key={c.cle} href={ADRESSE_CREER} prefetch className="pcm-creer-choix" onClick={onFermer}>
+              <Link key={c.cle} href={ADRESSE_CREER} prefetch className="pcm-creer-choix" onClick={aller(ADRESSE_CREER)}>
                 {corps}
               </Link>
             );
