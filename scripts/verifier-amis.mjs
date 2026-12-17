@@ -51,6 +51,17 @@ ok(A.lienPour(`${t}?x=1`, "Lou") === `${t}?x=1&pour=Lou`, "un lien qui a déjà 
 ok(A.lienSms("Hé", t).startsWith("sms:?&body=") && A.lienSms("Hé", t).includes(encodeURIComponent(t)), "le SMS porte le texte et le lien");
 ok(A.PHRASES_AMIS.texteInvitation("Aurélia") === "Hé Aurélia ! J’ai un truc à te montrer… 👀", "le message d'invitation, à son prénom");
 
+console.log("· ✊ toc toc (AM4)");
+ok(A.memeTrancheAge(true, true) && A.memeTrancheAge(true, null) && A.memeTrancheAge(null, null), "adultes, ou âge pas dit : on peut s'ajouter");
+ok(A.memeTrancheAge(false, false), "deux 15-17 ans : oui");
+ok(!A.memeTrancheAge(false, true) && !A.memeTrancheAge(true, false), "un 15-17 ans et un adulte : non");
+ok(!A.memeTrancheAge(false, null) && !A.memeTrancheAge(null, false), "un 15-17 ans et quelqu'un qui n'a pas dit son âge : non");
+ok(A.MOTS_TOC.includes(A.motTocValide(A.MOTS_TOC[2])), "un mot proposé passe");
+ok(A.motTocValide("<script>") === A.MOTS_TOC[0] && A.motTocValide(undefined) === A.MOTS_TOC[0], "un texte libre devient « On devient proches ? »");
+ok(A.TOCS_PAR_JOUR > 0 && A.TOCS_PAR_JOUR <= 30, "un nombre de portes par jour, limité");
+const textesToc = Object.values(A.PHRASES_TOC).map((v) => (typeof v === "function" ? v("Élodie") : v));
+ok(textesToc.every((x) => typeof x === "string" && x.length > 0 && !/exemple/i.test(x)), "les textes du toc toc : jamais vides, jamais « exemple »");
+
 console.log("· les textes");
 const textes = Object.values(A.PHRASES_AMIS).map((v) => (typeof v === "function" ? v("Aurélia") : v));
 ok(textes.every((x) => typeof x === "string" && x.length > 0), "aucun texte vide");

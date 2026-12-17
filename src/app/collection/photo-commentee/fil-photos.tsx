@@ -24,6 +24,7 @@ import { OngletVisible } from "../guide";
 import { Feuille } from "../ma-figurine";
 import { CSS_BONS_PLANS, OuEsTu, PastilleLieu } from "./ou-es-tu";
 import type { Avis, Lieu } from "@/lib/direct/bons-plans";
+import { BoutonToc } from "../toc-toc";
 
 const CLE_INTERRUPTEUR = "clikme-photos-commentees";
 const OCTETS_MAX = 590_000;
@@ -378,6 +379,8 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onMaj }: { p: P
       <footer className="pcm-pied">
         <b>{p.moi ? "Toi" : p.prenom}</b>
         {invite && <span className="pcm-ton-pastille">+ {invite.moi ? "toi" : invite.prenom}</span>}
+        {/* ✊ (lot AM4) pas encore mon proche : ma figurine peut aller frapper à sa porte */}
+        {invite?.ajout && <BoutonToc cle={invite.ajout} prenom={invite.prenom} figurine={invite.figurine} />}
         <small>{ilYa(p.cree)}</small>
       </footer>
       {p.moi && poussable && <p className="pcm-aide pcm-pousser-aide">{P.pousserAide}</p>}

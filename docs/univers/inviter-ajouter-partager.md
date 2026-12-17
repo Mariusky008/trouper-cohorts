@@ -33,7 +33,7 @@ ce soit super original. » Le partage des bons plans (`bons-plans.md`, vidéo de
 | AM1 | « 👯 Amis » en haut de chaque onglet (à côté de 🛎️ et 💬) ; la feuille : ma figurine « On ramène qui ? », 🪑 Inviter (son prénom, WhatsApp, SMS, copier ; le prénom part dans le lien `?pour=`), ✊ Ajouter (le même lien), 📲 Il est à côté de toi (ma figurine et une pancarte avec le code du lien). `feuille-amis.tsx`, `lib/direct/amis.ts`, `scripts/verifier-amis.mjs` | PR ouverte |
 | AM2 | Inviter en bande-annonce : prénom, 5 répliques (bulles ou sa voix), vidéo de 8 s en néon, aperçu WhatsApp | attend la v2 |
 | AM3 | Le portail sans compte (≈ 15 s, Passer), la chaise gardée, l'invitation dans l'adresse, la première rencontre | attend la v2 |
-| AM4 | Ajouter : toc toc à sa porte, « ✋ Tope là », règles 15-17 | à faire |
+| AM4 | Ajouter : ＋ sur la figurine de qui s'est assis sur ma photo (pas encore proche, même tranche d'âge) → feuille « toc toc » (ma figurine à sa porte, mots proposés, 20 par jour) ; côté reçu, la porte qui frappe à l'ouverture de l'appli, « ✋ Tope là » (proches des deux côtés) ou « Pas maintenant » (silencieux). `toc-toc-serveur.ts`, `api/direct/toc-toc`, `toc-toc.tsx` | codé, PR après AM1 |
 | AM5 | Face à face : la pancarte stylée, scanner le sien | à faire |
 | AM6 | 📤 Partager le post : vidéo de 8 s, trois conteurs, sa voix | à faire |
 | AM7 | La place libre sur le rebord, sans compte | à faire |
