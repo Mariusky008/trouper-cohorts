@@ -22,7 +22,7 @@ import { amisDe, cacheQui, quiEst } from "./scene-du-jour-serveur";
 import { demanderLesRushesDuLieu, rushVu } from "./rushes-serveur";
 import { faireParlerSurLaPhoto } from "./ange-demon-photo-serveur";
 import { monAngeEtMonDemon } from "./ange-demon-fabrique-serveur";
-import { PHRASES_AMI, regleEntre, regleSceneValide, type RegleScene, type StatutMise, EXTRAIT_S, extraitValide, type Extrait, CHOIX_MAX, fondSansValide, genreSansValide, type SansPhoto, FORMATS_VOIX_PHOTO, VOIX_MAX_OCTETS, VOIX_MAX_S, VOIX_MIN_S, idVoixValide, type VoixVue, ATTITUDES, COMMENTAIRES_MAX, FIL_JOURS, PLACE_HEURES, type ProcheVu, RUSH_DEBOUT, attitudeValide, quiValide, type Acteur, type Qui, type Rush, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
+import { PHRASES_AMI, regleEntre, regleSceneValide, type RegleScene, type StatutMise, EXTRAIT_S, extraitValide, type Extrait, CHOIX_MAX, fondSansValide, genreSansValide, type SansPhoto, FORMATS_VOIX_PHOTO, VOIX_MAX_OCTETS, VOIX_MAX_S, VOIX_MIN_S, idVoixValide, type VoixVue, ATTITUDES, COMMENTAIRES_MAX, FIL_JOURS, SCENES_JOURS, type SceneVue, PLACE_HEURES, type ProcheVu, RUSH_DEBOUT, attitudeValide, quiValide, type Acteur, type Qui, type Rush, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
 import { prevenirUnHabitant } from "./push-salons";
 import { sesDixHuitAns } from "./majorite-serveur";
 
@@ -352,8 +352,8 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
 }
 
 /** Ses photos et celles de ses proches, des deux derniers jours, les plus récentes d'abord, avec les commentaires qu'il peut voir. */
-export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<PhotoVue[]> {
-  const depuis = Date.now() - FIL_JOURS * 86_400_000;
+export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours?: number; max?: number } = {}): Promise<PhotoVue[]> {
+  const depuis = Date.now() - (o.jours ?? FIL_JOURS) * 86_400_000;
   const proches = await amisDe(supabase, moi.id).catch(() => [] as string[]);
   const qui = [moi.id, ...proches];
   const cache = cacheQui();
@@ -363,7 +363,7 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
       return (Array.isArray(l.p) ? l.p : []).filter((x) => idPhotoValide(x?.id) && Date.parse(x.cree) >= depuis).map((x) => ({ h, id: x.id, cree: x.cree }));
     }),
   );
-  const recents = listes.flat().sort((a, b) => b.cree.localeCompare(a.cree)).slice(0, 30);
+  const recents = listes.flat().sort((a, b) => b.cree.localeCompare(a.cree)).slice(0, o.max ?? 30);
   const rushes = new Map<string, Promise<Rush | null>>();
   const rushDe = (h: string, cle: string) => {
     const k = `${h}/${cle}`;
@@ -444,6 +444,25 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
   return vues.filter((v): v is PhotoVue => Boolean(v));
 }
 
+/** 🗂 (lot PC8) « Mes scènes » : les photos (deux semaines) où ma figurine a parlé — les miennes, celles où je me suis assis,
+ * celles où l'on me met en scène — avec la dernière phrase et « À toi de répondre » quand c'est mon tour. */
+export async function mesScenes(supabase: Supabase, moi: Habitant): Promise<SceneVue[]> {
+  const toutes = await filDesPhotos(supabase, moi, { jours: SCENES_JOURS, max: 60 });
+  return toutes
+    .filter((p) => p.moi || p.miseDemandee || p.commentaires.some((c) => c.moi))
+    .map((p): SceneVue => {
+      const invites = p.commentaires.filter((c) => !c.reponseA && !c.mise);
+      const dernierDe = (c: CommentaireVue) => p.commentaires.filter((r) => r.reponseA === c.id).at(-1);
+      // (à moi : sur ma photo, un invité attend ma réponse ; chez un proche, il m'a répondu en dernier ; ou on me met en scène)
+      const mesFils = p.commentaires.filter((c) => (c.moi && !c.reponseA && !c.mise) || (c.reponseA && invites.some((i) => i.moi && i.id === c.reponseA)));
+      const finDuMien = [...mesFils].sort((a, b) => a.cree.localeCompare(b.cree)).at(-1);
+      const aMoi = p.moi ? invites.some((c) => !c.moi && !dernierDe(c)) : Boolean(p.miseDemandee) || Boolean(finDuMien && !finDuMien.moi);
+      const derniere = [...p.commentaires].filter((c) => !c.mise).sort((a, b) => a.cree.localeCompare(b.cree)).at(-1);
+      const dernier = derniere ? `${derniere.moi ? "Toi" : derniere.prenom} : « ${derniere.texte} »` : `${p.moi ? "Toi" : p.prenom} : « ${p.texte} »`;
+      return { p, aMoi, dernier };
+    });
+}
+
 /** (lot PC2) La photo d'un proche que `moi` peut commenter (sa fiche), ou `null`. */
 async function photoDUnProche(supabase: Supabase, moi: Habitant, idBrut: unknown): Promise<{ id: string; fiche: Fiche } | null> {
   const id = idPhotoValide(idBrut);
@@ -453,7 +472,8 @@ async function photoDUnProche(supabase: Supabase, moi: Habitant, idBrut: unknown
   if (!h || h === moi.id || !s(f.texte)) return null;
   // (seulement chez un proche réciproque, et seulement une photo encore dans le fil)
   if (!(await amisDe(supabase, moi.id).catch(() => [] as string[])).includes(h)) return null;
-  if (Date.parse(s(f.cree)) < Date.now() - FIL_JOURS * 86_400_000) return null;
+  // (🗂 lot PC8 : on revient sur ses scènes depuis « Mes scènes », jusqu'à deux semaines)
+  if (Date.parse(s(f.cree)) < Date.now() - SCENES_JOURS * 86_400_000) return null;
   return { id, fiche: f as Fiche };
 }
 

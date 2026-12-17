@@ -27,6 +27,8 @@ export const PUBLICATIONS_PAR_JOUR = 10;
 export const PROPOSITIONS_PAR_JOUR = 30;
 /** Le fil montre les photos des deux derniers jours. */
 export const FIL_JOURS = 2;
+/** 🗂 (lot PC8) « Mes scènes » : on retrouve et on poursuit ses scènes pendant deux semaines. */
+export const SCENES_JOURS = 14;
 /** Le rush de la figurine assise (un des six rushes du lieu, offerts avec les douze : assise sur un cube vert invisible). */
 export const RUSH_ASSIS = "lieu-assis";
 /** Dans ce rush (une image 9:16), le haut du cube, là où elle est assise, en part de la hauteur de l'image (mesuré sur les
@@ -270,7 +272,44 @@ export type NotreDuo = {
   attitudes: { cle: string; rush: Rush }[];
   /** nos photos commentées, à prendre pour la conversation */
   choix: { id: string; url: string }[];
+  /**
+   * 👥 (lot PC9) nos rushes « parle de profil », s'ils sont tournés : au deuxième échange, chacun s'assoit au bout de la
+   * photo, de profil, tourné vers l'autre (celui de droite joué en miroir). Sinon on reste côte à côte.
+   */
+  profil: { lui: Rush | null; moi: Rush | null };
+  /** 🎨 (lot PC10c) notre fond, à la place de la photo (une famille et une variante), ou rien */
+  fond: FondDuoChoisi | null;
+  /** 📸 (lot PC10c) la photo vient de « Là où je suis » : prise par qui, il y a moins d'un jour */
+  ici: { prenom: string; moi: boolean } | null;
+  /** 🔓 (lot PC10c) 7 jours sur 7 : les fonds animés sont ouverts */
+  bonus: boolean;
+  /** 📌 (lot PC10c) nos souvenirs : les messages épinglés, et nos photos d'avant */
+  souvenirs: Souvenirs;
 };
+// ─── 💬 (lot PC10c) LES PETITS BOUTS DE MESSAGES (écrans 14 et 15) ───
+/** Les fonds d'une conversation : quatre familles, et l'animée au bonus de 7 jours sur 7. */
+export const FONDS_DUO = ["degrade", "neon", "sombre", "textures"] as const;
+export const FOND_BONUS = "anime" as const;
+export type FondDuo = (typeof FONDS_DUO)[number] | typeof FOND_BONUS;
+export type FondDuoChoisi = { fond: FondDuo; variante: number };
+export function fondDuoValide(v: unknown, variante: unknown): FondDuoChoisi | null {
+  const fond = [...FONDS_DUO, FOND_BONUS].find((f) => f === v);
+  if (!fond) return null;
+  return { fond, variante: Math.max(0, Math.min(19, Math.floor(Number(variante) || 0))) };
+}
+/** Le fond en CSS (les mêmes que « sans photo »). */
+export const fondDuoCss = (f: FondDuoChoisi) => fondSansCss("pensee", f.fond, f.variante);
+/** (nos souvenirs : trente épinglés, douze photos d'avant) */
+export const SOUVENIRS_MAX = 30;
+export const PHOTOS_D_AVANT_MAX = 12;
+export type Souvenirs = {
+  epingles: { id: string; texte: string; prenom: string; moi: boolean; le: string }[];
+  photos: { id: string; url: string; prenom: string; moi: boolean; le: string }[];
+};
+/** Le bonus s'ouvre à 7 jours sur 7. */
+export const BONUS_JOURS = 7;
+/** 👥 (lot PC9) Le face à face commence au deuxième échange : au moins deux messages de chacun. */
+export const FACE_A_FACE_MESSAGES = 2;
 /** (lot PC10) « 😂 Réagir » : mon attitude, et la réaction qui part sur son dernier message. */
 export const REAGIR: Record<string, string> = { rit: "mdr", larmes: "coeur", choc: "waouh", cache: "front", malin: "check", hurle: "waouh", d34: "applaudir", debout: "applaudir" };
 /** (lot PC10) « 💌 Un geste » : cinq gestes du salon. */
@@ -319,6 +358,24 @@ export const PHRASES_DUO = {
   videoMsg: "🎬 une vidéo",
   fichierMsg: "📎 un fichier",
   memeMsg: "🎭 un mème",
+  ici: "📸 Là où je suis, maintenant",
+  iciPris: (prenom: string) => `📸 Là où est ${prenom}, maintenant`,
+  iciMoi: "📸 Là où tu es, maintenant",
+  unFond: "🎨 Un fond",
+  fondAuHasard: "Un fond au hasard",
+  bonusTitre: "🔓 À 7 jours sur 7",
+  bonusFerme: (n: number) => `Les fonds animés s'ouvrent quand vous vous écrivez 7 jours sur 7. Vous en êtes à ${n}.`,
+  bonusOuvert: "Ouvert : les fonds animés sont à vous tant que ça dure.",
+  souvenirs: "📌 Nos souvenirs",
+  souvenirsTitre: (prenom: string) => `Vos souvenirs, à ${prenom} et toi`,
+  epingles: "📌 Vos messages épinglés",
+  epinglesVide: "Touche un message pour l'épingler : il restera ici.",
+  photosDAvant: "🖼️ Vos photos d'avant",
+  photosDAvantVide: "Quand vous changerez de photo, l'ancienne restera ici.",
+  reprendre: "Reprendre cette photo",
+  epingler: "📌 Épingler",
+  desepingler: "Retirer de nos souvenirs",
+  epingle: "📌 Épinglé dans vos souvenirs",
 };
 
 /** (lot PC11, écran 16) Ma maison au format photo : moi assis sur ma photo du moment, puis mes tuiles. */
@@ -477,4 +534,25 @@ export const PHRASES_AMI = {
   regleJeunes: "15-17 ans : seulement entre 15-17 ans, toujours avec l'accord, jamais en public.",
   regleGardee: "C'est noté.",
   miseDe: (prenom: string) => `🎭 mise en scène de ${prenom}`,
+};
+
+// ─── 🗂 (lot PC8, maquette écran 8) MES SCÈNES ───
+/** Une scène où ma figurine a parlé : la photo (toute sa carte), si c'est à moi de répondre, et la dernière phrase. */
+export type SceneVue = { p: PhotoVue; aMoi: boolean; dernier: string };
+export const FILTRES_SCENES = [
+  { cle: "toutes", nom: "Toutes" },
+  { cle: "a-moi", nom: "À toi de répondre" },
+  { cle: "miennes", nom: "Mes publications" },
+] as const;
+export type FiltreScenes = (typeof FILTRES_SCENES)[number]["cle"];
+export const PHRASES_SCENES = {
+  onglet: "Mes scènes",
+  fil: "Le fil",
+  aMoi: "À toi de répondre",
+  lu: "Lu",
+  rencontre: "🤝 Rencontre",
+  aucune: "Pas encore de scène. Publie une photo, ou va t'asseoir sur celle d'un proche : elle reste ici deux semaines.",
+  aucuneFiltre: "Rien ici pour l'instant.",
+  pied: "Chaque scène où ta figurine a parlé reste ici. Tu la rouvres, tu réponds, et ça repart chez l'autre.",
+  fermer: "Refermer",
 };

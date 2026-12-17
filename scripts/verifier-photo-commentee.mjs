@@ -102,6 +102,23 @@ ok(C.regleEntre("libre", true, false) === "personne" && C.regleEntre("libre", fa
 const serveurPC7 = readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8");
 ok(/statut === "demande" && moi\.id !== r\.h && moi\.id !== s\(ami\.h\)/.test(serveurPC7), "une mise en scène en attente ne se voit que de l'auteur et de l'ami");
 ok(/pcm-bulle-invite\.mise\{[^}]*dashed/.test(readFileSync("src/app/collection/photo-commentee/ami-en-scene.tsx", "utf8")) && /!invite\.mise/.test(filPC5), "une mise en scène se voit (pointillés) et ne se confond pas avec une vraie parole");
+// (lot PC8) Mes scènes, et la rencontre du jour assise
+ok(C.SCENES_JOURS === 14 && C.FILTRES_SCENES.map((f) => f.cle).join(",") === "toutes,a-moi,miennes", "🗂 Mes scènes : deux semaines, trois filtres");
+ok(/SCENES_JOURS \* 86_400_000/.test(serveurPC7) && /export async function mesScenes/.test(serveurPC7), "on revient sur ses scènes depuis Mes scènes (et on y répond)");
+const rencontreServeur = readFileSync("src/lib/direct/rencontre-serveur.ts", "utf8");
+ok(/oui && sv\[r\.autre\] === true/.test(rencontreServeur) && /ensemble: oui === true && sv\[autre\] === true/.test(rencontreServeur) && !/sv\[autre\] === false/.test(rencontreServeur), "« On continue ? » : oui des deux côtés, et le non de l'autre ne se voit jamais");
+// 👥 (lot PC9) le face à face : à la demande, jamais pour tout le monde
+const rushesServeur = readFileSync("src/lib/direct/rushes-serveur.ts", "utf8");
+const conversation = readFileSync("src/app/collection/photo-commentee/conversation-photo.tsx", "utf8");
+ok(/x === "profil" \? profil :/.test(rushesServeur) && /profil-demande\.json/.test(rushesServeur), "face à face : la base de profil n'est faite que si elle est demandée");
+ok(/\.\.\.\(profil \? \[\{ \.\.\.RUSH_PROFIL/.test(rushesServeur), "face à face : le rush de profil n'est tourné que s'il est demandé");
+ok(C.FACE_A_FACE_MESSAGES === 2 && /action: "face-a-face"/.test(conversation) && /duo\?\.profil\?\.lui && duo\?\.profil\?\.moi/.test(conversation), "face à face : au deuxième échange, avec les deux profils, sinon côte à côte");
+// 💬 (lot PC10c) les petits bouts de Messages
+const notrePhoto = readFileSync("src/lib/direct/notre-photo-serveur.ts", "utf8");
+ok(C.BONUS_JOURS === 7 && /fond\.fond === FOND_BONUS && !\(await aLeBonus/.test(notrePhoto), "bonus : le fond animé n'est accepté qu'à 7 jours sur 7, compté par le serveur");
+ok(C.fondDuoValide("anime", 3)?.fond === "anime" && C.fondDuoValide("auto", 0) === null && C.fondDuoValide("degrade", 99)?.variante === 19, "fonds de la conversation : familles connues, variante bornée");
+ok(/texteLuDuMessage\(m\)/.test(notrePhoto) && /nomsDuFil\(supabase, d\.pair\)/.test(notrePhoto), "souvenirs : on épingle le vrai texte d'un message de la conversation");
+ok(/capture="environment"/.test(conversation) && /ici: true/.test(conversation), "Là où je suis : l'appareil photo, et la photo marquée « ici »");
 const montres = [
   ...Object.values(C.PHRASES_PHOTO_COMMENTEE).map((v) => (typeof v === "function" ? v("Élodie") : v)),
   ...C.TONS.flatMap((t) => [C.NOMS_TONS[t].nom, C.NOMS_TONS[t].aide]),
@@ -121,6 +138,8 @@ const montres = [
   ...Object.values(C.PHRASES_AMI).map((v) => (typeof v === "function" ? v("Élodie") : v)),
   ...C.REGLES_SCENE.map((r) => r.nom),
   readFileSync("src/app/collection/photo-commentee/ami-en-scene.tsx", "utf8"),
+  readFileSync("src/app/collection/photo-commentee/rencontre-assise.tsx", "utf8"),
+  ...Object.values(C.PHRASES_SCENES),
   readFileSync("src/app/collection/photo-commentee/ma-photo-du-moment.tsx", "utf8"),
   ...Object.values(C.PHRASES_DUO).map((v) => (typeof v === "function" ? v("Élodie") : v)),
 ];

@@ -33,6 +33,7 @@ import { fichesDeLaVideo as fichesCommentaires, type FicheCommentaire } from "./
 import { campValide, campsDuTheme } from "./camps";
 import { THEMES_DECOUVRIR, type IdTheme } from "./decouvrir";
 import { rushVu } from "./rushes-serveur";
+import { RUSH_ASSIS } from "./photo-commentee";
 import { mesLiens, noterGesteBande } from "./bande-serveur";
 import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { motInterdit } from "./mots-interdits";
@@ -76,6 +77,10 @@ const cheminReglage = (h: string) => `${dossier(h)}/reglage.json`;
 const dossierRecues = (h: string) => `${dossier(h)}/recues`;
 const cheminReponses = (jour: string, id: string) => `rencontres-du-jour/${jour}/${id}.json`;
 const dossierVoix = (jour: string, id: string) => `rencontres-du-jour/${jour}/${id}-voix`;
+/** 🪑 (lot PC8) « On continue ? » : la réponse de chacun (par son identifiant) ; et ses rencontres continuées */
+const cheminSuite = (jour: string, id: string) => `rencontres-du-jour/${jour}/${id}-suite.json`;
+const cheminSuites = (h: string) => `${dossier(h)}/suites.json`;
+type Suite = { jour: string; de: string; avec: string; le: number };
 
 const coupees = async (supabase: Supabase, h: string) => Boolean((await lireJson<{ non?: boolean }>(supabase, cheminReglage(h)).catch(() => ({}) as { non?: boolean })).non);
 
@@ -123,19 +128,22 @@ async function repliqueDe(supabase: Supabase, g: Gestes | undefined, video: Vide
 /** Une figurine de la rencontre : son prénom, son image, ses trois plans (tournés vers l'autre). */
 async function quiDe(supabase: Supabase, h: string, cote: "gauche" | "droite"): Promise<QuiRencontre | null> {
   const p = PLANS_RENCONTRE[cote];
-  const [f, cle, parle, repos, rire] = await Promise.all([
+  const [f, cle, parle, repos, rire, assis] = await Promise.all([
     figurineVue(supabase, h, false).catch(() => null),
     poserProfil(supabase, h).catch(() => ""),
     rushVu(supabase, h, p.parle).catch(() => null),
     rushVu(supabase, h, p.repos).catch(() => null),
     rushVu(supabase, h, p.rire).catch(() => null),
+    rushVu(supabase, h, RUSH_ASSIS).catch(() => null),
   ]);
   if (!f || !cle) return null;
   // (seulement les rushes tournés sur fond vert : détourés, ils se posent dans le décor ; ceux d'avant, tournés dans le
   // salon, feraient un rectangle — alors son image)
   const vert = (x: typeof parle) => (x?.vert ? x : null);
   const [p1, p2, p3] = [vert(parle), vert(repos), vert(rire)];
-  return { cle, prenom: f.prenom || "Quelqu’un", image: f.neutre, rushes: { ...(p1 ? { parle: p1 } : {}), ...(p2 ? { repos: p2 } : {}), ...(p3 ? { rire: p3 } : {}) } };
+  // (🪑 lot PC8 : son rush assis sur le bord, pour la rencontre assise sur le fond)
+  const p4 = vert(assis);
+  return { cle, prenom: f.prenom || "Quelqu’un", image: f.neutre, rushes: { ...(p1 ? { parle: p1 } : {}), ...(p2 ? { repos: p2 } : {}), ...(p3 ? { rire: p3 } : {}), ...(p4 ? { assis: p4 } : {}) } };
 }
 
 const videoDe = (v: VideoRencontre): RencontreVue["video"] => {
@@ -164,6 +172,8 @@ async function vueDe(supabase: Supabase, m: MaisonSalons, jour: string, moi: str
   const [sienne, mienne] = await Promise.all([repliqueDe(supabase, gestes.get(qLui), video, qLui), repliqueDe(supabase, gestes.get(qMoi), video, qMoi)]);
   if (!sienne) return null;
   const id = idRencontre(qMoi, qLui);
+  const sv = await lireJson<Record<string, boolean>>(supabase, cheminSuite(jour, id)).catch(() => ({}) as Record<string, boolean>);
+  const oui = typeof sv[moi] === "boolean" ? sv[moi] : null;
   return {
     jour,
     id,
@@ -174,6 +184,7 @@ async function vueDe(supabase: Supabase, m: MaisonSalons, jour: string, moi: str
     ensemble: ensembleDe(mienne?.camp, sienne.camp),
     reponses: await reponsesDe(supabase, jour, id, moi),
     ...(recue ? { recue: true as const } : {}),
+    suite: { oui, ensemble: oui === true && sv[autre] === true },
   };
 }
 
@@ -289,9 +300,17 @@ async function retrouver(supabase: Supabase, moi: Habitant, p: Record<string, un
     return f ? { m, jour: aujourdhui, autre: f.avec, video: f.video, recue: false } : null;
   }
   const jour = s(p.jour);
-  if (!JOUR.test(jour) || (jour !== aujourdhui && jour !== jourAvant(aujourdhui, 1))) return null;
+  if (!JOUR.test(jour)) return null;
   const de = await hDeCle(supabase, p.de).catch(() => null);
   if (!de) return null;
+  // (🪑 lot PC8 : une rencontre continuée se retrouve pendant trente jours, d'un côté comme de l'autre)
+  const l = await lireJson<{ l?: Suite[] }>(supabase, cheminSuites(moi.id)).catch(() => ({}) as { l?: Suite[] });
+  const x = (Array.isArray(l.l) ? l.l : []).find((y) => y.jour === jour && (y.de === de || y.avec === de) && maintenant - Number(y.le) <= RENCONTRE.suiteJours * JOUR_MS);
+  if (x) {
+    const f = ficheLue(await lireJson<FicheJour>(supabase, cheminJour(x.de, jour)).catch(() => ({}) as FicheJour));
+    return f ? { m, jour, autre: x.de === moi.id ? f.avec : x.de, video: f.video, recue: x.de !== moi.id } : null;
+  }
+  if (jour !== aujourdhui && jour !== jourAvant(aujourdhui, 1)) return null;
   const f = ficheLue(await lireJson<FicheJour>(supabase, cheminJour(de, jour)).catch(() => ({}) as FicheJour));
   return f && f.avec === moi.id ? { m, jour, autre: de, video: f.video, recue: true } : null;
 }
@@ -306,7 +325,8 @@ export async function repondreALaRencontre(supabase: Supabase, moi: Habitant, p:
   const id = idRencontre(qui8(moi.id), qui8(r.autre));
   const avant = await lireJson<FicheReponses>(supabase, cheminReponses(r.jour, id)).catch(() => ({}) as FicheReponses);
   const l = Array.isArray(avant.reponses) ? avant.reponses : [];
-  if (l.length >= RENCONTRE.reponsesMax) return { error: "Vous vous êtes déjà beaucoup répondu aujourd’hui : la suite, en message.", statut: 409 };
+  const continuee = await lireJson<Record<string, boolean>>(supabase, cheminSuite(r.jour, id)).catch(() => ({}) as Record<string, boolean>);
+  if (l.length >= (continuee[moi.id] === true && continuee[r.autre] === true ? RENCONTRE.reponsesSuiteMax : RENCONTRE.reponsesMax)) return { error: "Vous vous êtes déjà beaucoup répondu aujourd’hui : la suite, en message.", statut: 409 };
   let voix: VoixBrute | undefined;
   if (p.son) {
     const v = sonDe(p.son);
@@ -335,6 +355,50 @@ export async function campDansLaRencontre(supabase: Supabase, moi: Habitant, p: 
   if (c.error) return { error: c.error, statut: c.statut ?? 400 };
   const rencontre = await vueDe(supabase, r.m, r.jour, moi.id, r.autre, r.video, r.recue).catch(() => null);
   return rencontre ? { rencontre } : { error: "La carte ne s’est pas rechargée.", statut: 502 };
+}
+
+/** 🪑 (lot PC8) « On continue ? » : sa réponse. Oui des deux côtés : la rencontre va dans « Mes scènes » de chacun. */
+export async function continuerLaRencontre(supabase: Supabase, moi: Habitant, p: Record<string, unknown>, maintenant = Date.now()): Promise<Resultat<{ rencontre?: RencontreVue }>> {
+  const r = await retrouver(supabase, moi, p, maintenant);
+  if (!r) return { error: "Cette rencontre n’existe plus.", statut: 404 };
+  const id = idRencontre(qui8(moi.id), qui8(r.autre));
+  const sv = await lireJson<Record<string, boolean>>(supabase, cheminSuite(r.jour, id)).catch(() => ({}) as Record<string, boolean>);
+  const oui = p.oui === true;
+  if (!(await ecrireJson(supabase, cheminSuite(r.jour, id), { ...sv, [moi.id]: oui }))) return { error: "Ta réponse n’est pas partie. Réessaie.", statut: 502 };
+  if (oui && sv[r.autre] === true) {
+    // (le premier qui cherchait, pour retrouver la fiche du jour)
+    const de = r.recue ? r.autre : moi.id;
+    const avec = r.recue ? moi.id : r.autre;
+    for (const h of [moi.id, r.autre]) {
+      const l = await lireJson<{ l?: Suite[] }>(supabase, cheminSuites(h)).catch(() => ({}) as { l?: Suite[] });
+      const autres = (Array.isArray(l.l) ? l.l : []).filter((x) => !(x.jour === r.jour && x.de === de) && maintenant - Number(x.le) < RENCONTRE.suiteJours * JOUR_MS);
+      await ecrireJson(supabase, cheminSuites(h), { l: [{ jour: r.jour, de, avec, le: maintenant }, ...autres].slice(0, 30) }).catch(enSilence("rencontre · suites", false));
+    }
+    const a = await figurineVue(supabase, moi.id, false).catch(() => null);
+    await prevenirUnHabitantAppli(supabase, r.autre, { titre: `🤝 ${a?.prenom || "Ta rencontre"} et toi continuez`, corps: "Vous avez dit oui tous les deux : la scène est dans Mes scènes.", url: ADRESSE_ONGLET, tag: `rencontre-${id}` }).catch(() => "rien");
+  }
+  const rencontre = await vueDe(supabase, r.m, r.jour, moi.id, r.autre, r.video, r.recue).catch(() => null);
+  return rencontre ? { rencontre } : { error: "La carte ne s’est pas rechargée.", statut: 502 };
+}
+
+/** 🪑 (lot PC8) Ses rencontres continuées (oui des deux côtés), pour « Mes scènes ». */
+export async function mesRencontresContinuees(supabase: Supabase, moi: Habitant, maintenant = Date.now()): Promise<RencontreVue[]> {
+  const m = await maisonDeMoi(supabase, moi.id).catch(() => null);
+  if (m !== "adultes") return [];
+  const l = await lireJson<{ l?: Suite[] }>(supabase, cheminSuites(moi.id)).catch(() => ({}) as { l?: Suite[] });
+  const caches = new Set(await mesCaches(supabase, moi.id).catch(() => [] as string[]));
+  const vues = await Promise.all(
+    (Array.isArray(l.l) ? l.l : [])
+      .filter((x) => JOUR.test(s(x.jour)) && maintenant - Number(x.le) < RENCONTRE.suiteJours * JOUR_MS)
+      .slice(0, 12)
+      .map(async (x) => {
+        const autre = x.de === moi.id ? x.avec : x.de;
+        if (!autre || caches.has(qui8(autre))) return null;
+        const f = ficheLue(await lireJson<FicheJour>(supabase, cheminJour(x.de, x.jour)).catch(() => ({}) as FicheJour));
+        return f ? vueDe(supabase, m, x.jour, moi.id, autre, f.video, x.de !== moi.id).catch(() => null) : null;
+      }),
+  );
+  return vues.filter((v): v is RencontreVue => Boolean(v));
 }
 
 /** 🙈 Ne plus voir cette personne (comme dans les salles). */

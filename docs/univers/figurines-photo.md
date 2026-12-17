@@ -59,8 +59,8 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 | PC5 | Commenter une vidéo du jour (extrait de 6 s), § 14 | codé |
 | PC6 | Ange et démon, figurines à réactions (attitudes) | fait avec PC1b (#579) |
 | PC7 | Ami mis en scène (3 temps, réglage, règles des 15-17 ans) | codé (§ 15) |
-| PC8 | Mes scènes ; rencontre du jour assise | à faire |
-| PC9 | Face à face (demande des rushes de profil pour chacun : dépense à décider avec lui) | à faire |
+| PC8 | Mes scènes ; rencontre du jour assise | codé (§ 16) |
+| PC9 | Face à face : le rush de profil demandé au deuxième échange (≈ 0,14 $ par personne, décidé le 17 décembre) | codé (§ 17) |
 | PC10 | Messages (écrans 14-15) au format photo, § 11 ; la liste en vignettes (écran 13) = PC10b | fusionné (#585) |
 | PC11 | Ma maison (écran 16), § 12 ; le retrait de l'ancien onglet vient avec l'ouverture à tous | fusionné (#585) |
 | PC12 | Garder une place (écran 17, validé le 16/12 à 16 h 32) : inviter l'ami qui aura la meilleure réplique, place gardée 24 h, notif ou lien WhatsApp qui l'assoit directement | fusionné (#581) |
@@ -151,8 +151,8 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 - Notre photo (écran 15) : une de vos photos commentées (les six dernières de chacun) ou une nouvelle ;
   `duos-photo/<paire>.json` + `.jpg`, une pour les deux ; chacun peut la changer, l'autre voit « X a changé votre photo »
   pendant trois jours. Route : `GET /api/direct/photo-commentee?duo=<clé>`, `POST { action: "notre-photo", cle, id | photo }`.
-- Pas encore : le face-à-face au deuxième échange (il faut le rush « parle de profil » de chacun, une dépense à valider),
-  « Là où je suis », les fonds et le bonus à 7 jours sur 7, 📌 Nos souvenirs.
+- Le face-à-face au deuxième échange : lot PC9 (§ 17). « Là où je suis », les fonds, le bonus à 7 jours sur 7 et
+  📌 Nos souvenirs : lot PC10c (§ 18).
 - PC10b (écran 13) : dans Proches, « Vos conversations » en vignettes : votre photo (ou un fond), vos deux figurines
   dessus, son dernier message, la pastille des non-lus (`GET ?duos=<clés>`). Ceux en attente ou à ajouter restent en
   cartes. Pas de 🔥 dans la liste : il faudrait lire chaque conversation (on la voit en l'ouvrant).
@@ -211,3 +211,55 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 - 15-17 ans : seulement entre 15-17 ans, toujours avec l'accord (même réglé « sans me demander »), jamais en public (le
   fil des photos est celui des proches ; la fiche garde `jeunes`). Un âge inconnu compte comme 15-17 ans.
 
+## 16. Le lot PC8 : Mes scènes (écran 8) et la rencontre du jour assise (écran 9)
+
+- En haut de l'onglet, « Le fil · Mes scènes ». Mes scènes : chaque publication (deux semaines, `SCENES_JOURS`) où ma
+  figurine a parlé — les miennes, celles où je me suis assis, celles où l'on me met en scène — avec la dernière phrase
+  et « À toi de répondre » quand c'est mon tour ; filtres Toutes, À toi de répondre, Mes publications. Un toucher la rouvre
+  en entier, à sa place : on s'assoit, on répond, et ça repart chez l'autre (on peut commenter pendant ces deux semaines).
+- La rencontre du jour (même choix, mêmes vrais mots, `rencontre-serveur.ts`) est posée en haut du fil, au format photo :
+  le décor de la passion fait la photo, le carton du sujet en haut, l'autre assis à gauche avec sa réplique, ma figurine à
+  droite (ou sa place en pointillés et « Et toi, t'en penses quoi ? » : un toucher sur un camp). « 🎤 Répondre » (phrase),
+  « ≡ Tout lire ».
+- « On continue, X et toi ? » (🤝 Continuer / Pas cette fois) : `rencontres-du-jour/<jour>/<paire>-suite.json`. Oui des
+  deux côtés : la rencontre va dans « Mes scènes » de chacun (`<h>/rencontre-du-jour/suites.json`, trente jours, 60
+  répliques). Le non de l'autre ne se voit jamais. Toujours une par jour, entre adultes.
+- Sa vraie voix aussi : « 🎤 Répondre » ouvre la même feuille que l'ancienne carte (une phrase, le micro 3-4 s,
+  réécouter, refaire) ; une réplique dite se réécoute dans sa bulle (▶).
+
+## 17. Le lot PC9 : face à face (écran 10)
+
+Décidé le 17 décembre 2026 (carte « À la demande + essai jean philippe ») : le rush de profil n'est PAS fait pour tout le
+monde. Il est demandé au deuxième échange d'une conversation, et la fabrique le tourne ensuite (≈ 0,14 $ par personne :
+une image à 0,067 $, un rush à 0,076 $). Le premier essai, sur jean philippe, est lancé par le propriétaire.
+
+- **La fabrique** (`rushes-serveur.ts`) : une base `profil` (`base-vert-profil.png`, faite depuis la debout : assise de
+  côté au bout d'un cube vert, une jambe dans le vide, l'autre repliée, le pied sur le cube, tournée vers la droite) et un
+  rush `profil-parle` (« parle de profil », tourné vers la droite, ne se tourne jamais vers la caméra). Les deux ne sont
+  voulus que si `profil-demande.json` est là (`demanderLeProfil`), ou s'ils sont déjà commencés.
+- **Admin › 🎬** : le bouton « 👥 Face à face (≈ 0,14 $) » le demande pour la figurine choisie et fait un premier passage ;
+  « ▶ Continuer » finit le travail, comme pour les autres rushes.
+- **La conversation** (`conversation-photo.tsx`) : dès que chacun a écrit au moins deux messages
+  (`FACE_A_FACE_MESSAGES`), le téléphone demande les deux profils (`POST { action: "face-a-face", cle }`, une fois par
+  ouverture). Si les deux rushes sont tournés, chacun s'assoit au bout de la photo, de profil, tourné vers l'autre : celui
+  de droite est le même rush joué en miroir. Sinon on reste côte à côte. Une attitude (😂 Réagir) reprend la place le temps
+  qu'elle dure.
+
+## 18. Le lot PC10c : les petits bouts de Messages (écrans 14 et 15)
+
+Demandé le 17 décembre 2026 (« Là où je suis », les fonds, le bonus à 7 jours sur 7, « Nos souvenirs »).
+
+- **📸 Là où je suis, maintenant** (feuille « Notre photo ») : l'appareil photo s'ouvre, la photo devient la vôtre, et
+  pendant un jour elle porte « 📸 Là où est X, maintenant » (fiche `ici: true`).
+- **🎨 Un fond** : à la place d'une photo, une des familles de « sans photo » (dégradés, néon, sombre, textures) ; 🎲 tire
+  une autre famille et une autre variante. La fiche du duo garde `fond: { fond, variante }` et pas d'image.
+- **🔓 À 7 jours sur 7** : quand vous vous êtes écrit tous les deux chacun des sept derniers jours (compté par le serveur
+  sur les cent derniers messages, `joursSurSept`), le fond animé s'ouvre. Il se garde tant que ça dure ; ensuite il
+  redevient un dégradé. Fermé, la carte dit où vous en êtes (« Vous en êtes à N »). La « place pour une 3e figurine le
+  temps d'une soirée » de l'écran 15 n'est PAS faite : elle demande de savoir qui peut lire la conversation ce soir-là
+  (à décider avec le propriétaire).
+- **📌 Nos souvenirs** (à côté de « ≡ Toute la conversation ») : toucher un message écrit propose « 📌 Épingler » ;
+  la feuille montre vos messages épinglés (30 au plus, chacun peut en retirer) et vos photos d'avant (12 au plus : la
+  photo qu'on quitte y entre, on peut la reprendre). Rangé dans `duos-photo/<paire>-souvenirs.json`.
+- Route : `POST { action: "notre-photo", cle, fond, variante | photo, ici | avant }`, `POST { action: "epingler", cle,
+  message, oui }`. `?duo=` rend aussi `fond`, `ici`, `bonus`, `souvenirs`.

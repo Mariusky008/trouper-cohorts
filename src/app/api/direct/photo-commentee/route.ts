@@ -10,6 +10,7 @@
 //   « publier », « commenter » et « repondre » la prennent avec { voix: id, duree }.
 // POST { action: "garder-place", id, cle, prevenir } → { prenom } : (lot PC12) garder la place à côté de soi à un proche (24 h).
 // POST { action: "repondre", id, a, texte, ton, ia } → { id } : (lot PC3) l'auteur répond à un commentaire (ping-pong).
+// GET ?scenes=1 → { scenes } : (lot PC8) « Mes scènes », deux semaines.
 // GET ?reglage=1 → { scene } ; POST { action: "regle-scene", scene } : (lot PC7) « Qui peut me mettre en scène ? ».
 // POST { action: "mise-en-scene", id, reponse: accepter | refuser | vrai, texte? } : (lot PC7) l'ami répond à sa mise en scène.
 //   « publier » prend { ami: clé du proche, texteAmi } pour le mettre en scène.
@@ -17,12 +18,15 @@
 // GET ?duos=<clé>,<clé>… → { moi, photos } : (lot PC10b) la photo de chaque conversation, pour la liste en vignettes.
 // GET ?duo=<clé> → { duo } : (lot PC10) la conversation au format photo (notre photo, nos deux figurines, les photos au choix).
 // POST { action: "notre-photo", cle, id | photo } → {} : (lot PC10) changer notre photo.
+//   (lot PC10c) ou { fond, variante } (l'animé au bonus de 7 jours sur 7), { photo, ici: true } (Là où je suis), { avant: id } (une photo d'avant).
+// POST { action: "epingler", cle, message, oui } → {} : (lot PC10c) épingler un message dans nos souvenirs (oui: false le retire).
+// POST { action: "face-a-face", cle } → {} : (lot PC9) le deuxième échange : nos rushes de profil sont demandés.
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { changerRegleScene, maRegleScene, repondreMiseEnScene, commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre } from "@/lib/direct/photo-commentee-serveur";
+import { mesScenes, changerRegleScene, maRegleScene, repondreMiseEnScene, commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre } from "@/lib/direct/photo-commentee-serveur";
 import { PHRASES_PHOTO_COMMENTEE as P } from "@/lib/direct/photo-commentee";
-import { changerNotrePhoto, maPhotoDuMoment, notreDuo, photosDesDuos } from "@/lib/direct/notre-photo-serveur";
+import { changerNotrePhoto, demanderLeFaceAFace, epinglerUnMessage, maPhotoDuMoment, notreDuo, photosDesDuos } from "@/lib/direct/notre-photo-serveur";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -34,6 +38,7 @@ export async function GET(req: Request) {
   const moi = await habitantCourant(supabase);
   if (!moi) return sansFigurine();
   const q = new URL(req.url).searchParams;
+  if (q.get("scenes") === "1") return NextResponse.json({ ok: true, scenes: await mesScenes(supabase, moi) }, { headers: sansCache });
   if (q.get("reglage") === "1") return NextResponse.json({ ok: true, scene: await maRegleScene(supabase, moi.id) }, { headers: sansCache });
   if (q.get("moment") === "1") return NextResponse.json({ ok: true, moment: await maPhotoDuMoment(supabase, moi) }, { headers: sansCache });
   if (q.has("duos")) return NextResponse.json({ ok: true, ...(await photosDesDuos(supabase, moi, q.get("duos"))) }, { headers: sansCache });
@@ -93,8 +98,18 @@ export async function POST(req: Request) {
     if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, id: r.id }, { headers: sansCache });
   }
+  if (p?.action === "epingler") {
+    const r = await epinglerUnMessage(supabase, moi, p.cle, p.message, p.oui);
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
+    return NextResponse.json({ ok: true }, { headers: sansCache });
+  }
+  if (p?.action === "face-a-face") {
+    const r = await demanderLeFaceAFace(supabase, moi, p.cle);
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
+    return NextResponse.json({ ok: true }, { headers: sansCache });
+  }
   if (p?.action === "notre-photo") {
-    const r = await changerNotrePhoto(supabase, moi, p.cle, p.id, p.photo);
+    const r = await changerNotrePhoto(supabase, moi, p.cle, p.id, p.photo, { fond: p.fond, variante: p.variante, ici: p.ici, avant: p.avant });
     if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true }, { headers: sansCache });
   }

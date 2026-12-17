@@ -28,6 +28,9 @@ export const RENCONTRE = {
   rechercherApresMin: 120,
   /** les répliques ajoutées à une rencontre (les deux côtés), au plus */
   reponsesMax: 8,
+  /** 🪑 (lot PC8) une rencontre continuée (oui des deux côtés) : les répliques, et combien de jours on la retrouve */
+  reponsesSuiteMax: 60,
+  suiteJours: 30,
   /** les temps de la carte, en millisecondes : le sujet, sa réplique, la tienne, ce qui vous rapproche */
   temps: { sujet: 2200, lui: 3800, moi: 3200, ensemble: 2800 },
 } as const;
@@ -93,7 +96,7 @@ export type QuiRencontre = {
   cle: string;
   prenom: string;
   image: string;
-  rushes: Partial<Record<"parle" | "repos" | "rire", RushRencontre>>;
+  rushes: Partial<Record<"parle" | "repos" | "rire" | "assis", RushRencontre>>;
 };
 export type RepliqueRencontre = {
   texte: string;
@@ -121,6 +124,9 @@ export type RencontreVue = {
   reponses: ReponseRencontre[];
   /** chez l'autre : « Kilian t'a répondu » (la rencontre vient de lui) */
   recue?: true;
+  /** 🪑 (lot PC8) « On continue ? » : ma réponse (`null` : pas encore), et `ensemble` si on a dit oui tous les deux. Le non de
+   * l'autre ne se voit jamais. */
+  suite?: { oui: boolean | null; ensemble: boolean };
 };
 export type RencontresVues = {
   /** sa rencontre du jour (rien : personne ne collait, ou pas pour lui) */
@@ -187,3 +193,18 @@ export const PHRASES_RENCONTRE = {
   coupe: "Les rencontres sont coupées : ta figurine n’apparaît plus chez les autres, et tu n’en vois plus. Tu peux changer d’avis ici.",
   notif: (prenom: string) => ({ titre: `🤝 ${prenom} t’a répondu`, corps: "Vos figurines ont parlé de la vidéo du jour. Touche pour voir." }),
 } as const;
+
+/** 🪑 (lot PC8) La rencontre assise sur le fond, et « On continue ? ». */
+export const PHRASES_SUITE = {
+  question: (prenom: string) => `On continue, ${prenom} et toi ?`,
+  oui: "🤝 Continuer",
+  non: "Pas cette fois",
+  aide: "Si vous dites oui tous les deux, la scène reste ouverte dans Mes scènes et vous continuez à vous répondre, assis sur ce fond. Personne ne sait jamais que l'autre a dit non.",
+  ditOui: "✓ Tu as dit oui",
+  ditOuiAide: (prenom: string) => `Si ${prenom} dit oui aussi, vous vous retrouvez dans Mes scènes. Sinon, tu n'en sauras rien, et une autre rencontre viendra demain.`,
+  ditNon: "C'est noté",
+  ditNonAide: (prenom: string) => `${prenom} ne saura pas que tu as dit non. Une autre rencontre viendra demain.`,
+  ensemble: (prenom: string) => `🤝 ${prenom} et toi continuez : la scène est dans Mes scènes.`,
+  taPlace: "Ta figurine",
+  pied: "Une fois par jour · entre adultes · leurs vrais mots du jour, jamais une phrase inventée par l'IA",
+};

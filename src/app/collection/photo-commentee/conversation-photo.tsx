@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Fil, MessageFil, ProcheVivant } from "@/lib/direct/talkie";
-import { ATTITUDES, GESTES_DUO, PHRASES_DUO as D, REAGIR, joursSurSept, type NotreDuo, type Rush } from "@/lib/direct/photo-commentee";
+import { ATTITUDES, BONUS_JOURS, FACE_A_FACE_MESSAGES, FONDS_DUO, FOND_BONUS, FONDS_SANS, GESTES_DUO, PHRASES_DUO as D, REAGIR, fondDuoCss, joursSurSept, type FondDuoChoisi, type NotreDuo, type Rush, type Souvenirs } from "@/lib/direct/photo-commentee";
 import { GESTES } from "@/lib/direct/salon";
 import { Feuille } from "../ma-figurine";
 import { FigurineAuBord, appeler, photoReduite } from "./fil-photos";
@@ -52,6 +52,8 @@ export function ConversationPhoto({ cle, onFermer, onPiece }: { cle: string; onF
   const [locales, setLocales] = useState<Ligne[]>([]);
   const [tout, setTout] = useState(false);
   const [photoOuverte, setPhotoOuverte] = useState(false);
+  const [souvenirsOuverts, setSouvenirsOuverts] = useState(false);
+  const [choisie, setChoisie] = useState("");
   const [tour, setTour] = useState(0);
   const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bas = useRef<HTMLOListElement>(null);
@@ -86,6 +88,16 @@ export function ConversationPhoto({ cle, onFermer, onPiece }: { cle: string; onF
   const monMot = dernier(true);
   const prenom = duo?.prenom || fil?.lui.prenom || "";
   const flamme = joursSurSept(messages);
+  // 👥 (lot PC9) au deuxième échange, face à face : chacun au bout de la photo, de profil, tourné vers l'autre (si nos deux
+  // rushes de profil sont tournés ; ils sont demandés à ce moment-là, et on reste côte à côte en attendant)
+  const echange = messages.filter((m) => m.moi).length >= FACE_A_FACE_MESSAGES && messages.filter((m) => !m.moi).length >= FACE_A_FACE_MESSAGES;
+  const faceAFace = echange && Boolean(duo?.profil?.lui && duo?.profil?.moi);
+  const profilDemande = useRef(false);
+  useEffect(() => {
+    if (!echange || !duo || !fil || profilDemande.current || (duo.profil?.lui && duo.profil?.moi)) return;
+    profilDemande.current = true;
+    void appeler({ action: "face-a-face", cle: fil.cle }).catch(() => undefined);
+  }, [echange, duo, fil]);
 
   const envoyer = async () => {
     const t = texte.trim();
@@ -117,6 +129,15 @@ export function ConversationPhoto({ cle, onFermer, onPiece }: { cle: string; onF
     setLocales((l) => [...l, { id: `g${Date.now()}`, moi: true, texte: `${g.e} ${D.gesteParti}`, geste: true }]);
   };
   const recharger = useCallback(() => setTour((t) => t + 1), []);
+  // 📌 (lot PC10c) épingler un message dans nos souvenirs
+  const epingles = new Set((duo?.souvenirs.epingles ?? []).map((e) => e.id));
+  const epingler = async (id: string, oui: boolean) => {
+    setChoisie("");
+    const r = await appeler<{ ok?: true }>({ action: "epingler", cle, message: id, oui });
+    if (!r.ok) return setErreur(r.error || "Ça n'a pas marché : réessaie.");
+    recharger();
+  };
+  const ecrits = new Set(messages.map((m) => m.id));
 
   const gestes = GESTES.filter((g) => (GESTES_DUO as readonly string[]).includes(g.cle));
   const aChange = duo?.change && !duo.change.moi && duo.change.recent;
@@ -143,23 +164,50 @@ export function ConversationPhoto({ cle, onFermer, onPiece }: { cle: string; onF
             {duo?.photo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img className="dpc-img" src={duo.photo} alt={`Votre photo, à ${prenom} et toi`} />
+            ) : duo?.fond ? (
+              <FondDuo f={duo.fond} />
             ) : (
               <button type="button" className="dpc-sans" onClick={() => setPhotoOuverte(true)}>
                 {D.sansPhoto}
               </button>
             )}
+            {duo?.ici && <span className="dpc-ici">{duo.ici.moi ? D.iciMoi : D.iciPris(duo.ici.prenom)}</span>}
             {sonMot && <p className="dpc-bulle lui">{texteDuMessage(sonMot)}</p>}
             {monMot && !attitude && <p className="dpc-bulle moi">{texteDuMessage(monMot)}</p>}
-            {duo && <FigurineAuBord f={duo.lui} cote="gauche" largeur="32%" />}
-            {duo && <FigurineAuBord key={attitude?.cle ?? "assis"} f={duo.moi} cote="droite" largeur="32%" rush={attitude?.rush ?? null} pose="debout" />}
+            {duo && (faceAFace ? <FigurineAuBord f={duo.lui} cote="gauche" largeur="32%" rush={duo.profil.lui} pose="profil" /> : <FigurineAuBord f={duo.lui} cote="gauche" largeur="32%" />)}
+            {duo && (
+              <FigurineAuBord
+                key={attitude?.cle ?? (faceAFace ? "profil" : "assis")}
+                f={duo.moi}
+                cote="droite"
+                largeur="32%"
+                rush={attitude?.rush ?? (faceAFace ? duo.profil.moi : null)}
+                pose={attitude ? "debout" : faceAFace ? "profil" : "debout"}
+              />
+            )}
           </div>
           <ol className="dpc-liste" ref={bas} aria-label="Vos messages">
             {!lignes.length && <li className="dpc-geste">{D.vide(prenom)}</li>}
-            {visibles.map((l) => (
-              <li key={l.id} className={l.geste ? "dpc-geste" : l.moi ? "dpc-moi" : "dpc-lui"}>
-                {l.texte}
-              </li>
-            ))}
+            {visibles.map((l) => {
+              const epinglable = !l.geste && ecrits.has(l.id);
+              return (
+                <li key={l.id} className={l.geste ? "dpc-geste" : l.moi ? "dpc-moi" : "dpc-lui"}>
+                  {epinglable ? (
+                    <button type="button" className="dpc-ligne" onClick={() => setChoisie(choisie === l.id ? "" : l.id)} aria-expanded={choisie === l.id}>
+                      {epingles.has(l.id) && <span aria-label={D.epingle}>📌 </span>}
+                      {l.texte}
+                    </button>
+                  ) : (
+                    l.texte
+                  )}
+                  {choisie === l.id && (
+                    <button type="button" className="dpc-epingler" onClick={() => void epingler(l.id, !epingles.has(l.id))}>
+                      {epingles.has(l.id) ? D.desepingler : D.epingler}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ol>
           {plateau === "reagir" && (
             <div className="dpc-plateau" role="group" aria-label="Réagir">
@@ -212,11 +260,16 @@ export function ConversationPhoto({ cle, onFermer, onPiece }: { cle: string; onF
               ➤
             </button>
           </form>
-          {lignes.length > 6 && (
-            <button type="button" className="dpc-discret dpc-tout" onClick={() => setTout(!tout)}>
-              {tout ? "Moins" : D.toute}
+          <div className="dpc-bas">
+            {lignes.length > 6 && (
+              <button type="button" className="dpc-discret" onClick={() => setTout(!tout)}>
+                {tout ? "Moins" : D.toute}
+              </button>
+            )}
+            <button type="button" className="dpc-discret" onClick={() => setSouvenirsOuverts(true)}>
+              {D.souvenirs}
             </button>
-          )}
+          </div>
         </>
       )}
       {erreur && (
@@ -224,16 +277,32 @@ export function ConversationPhoto({ cle, onFermer, onPiece }: { cle: string; onF
           {erreur}
         </p>
       )}
-      <NotrePhoto ouverte={photoOuverte} cle={cle} prenom={prenom} choix={duo?.choix ?? []} onFermer={() => setPhotoOuverte(false)} onChangee={recharger} />
+      <NotrePhoto ouverte={photoOuverte} cle={cle} prenom={prenom} choix={duo?.choix ?? []} bonus={duo?.bonus ?? false} flamme={flamme} onFermer={() => setPhotoOuverte(false)} onChangee={recharger} />
+      <NosSouvenirs ouverte={souvenirsOuverts} cle={cle} prenom={prenom} souvenirs={duo?.souvenirs ?? null} onFermer={() => setSouvenirsOuverts(false)} onChangee={recharger} onRetirer={(id) => void epingler(id, false)} />
     </div>
   );
 }
 
 /** (écran 15) Changer votre photo : une de vos photos commentées, ou une nouvelle. */
-function NotrePhoto({ ouverte, cle, prenom, choix, onFermer, onChangee }: { ouverte: boolean; cle: string; prenom: string; choix: { id: string; url: string }[]; onFermer: () => void; onChangee: () => void }) {
+function NotrePhoto({ ouverte, cle, prenom, choix, bonus, flamme, onFermer, onChangee }: { ouverte: boolean; cle: string; prenom: string; choix: { id: string; url: string }[]; bonus: boolean; flamme: number; onFermer: () => void; onChangee: () => void }) {
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState("");
   const fichier = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
+  const fonds: FondDuoChoisi[] = [...FONDS_DUO, ...(bonus ? [FOND_BONUS] : [])].map((fond) => ({ fond, variante: 0 }));
+  // (🎲 un tirage qui change à chaque fois : une autre famille, une autre variante)
+  const [tirage, setTirage] = useState(1);
+  const auHasard = () => {
+    const f = fonds[(tirage * 3) % fonds.length];
+    setTirage(tirage + 1);
+    void changer({ fond: f.fond, variante: ((tirage * 7) % 19) + 1 });
+  };
+  const prendre = async (f: File | undefined, ici: boolean) => {
+    if (!f) return;
+    const url = await photoReduite(f);
+    if (!url) return setErreur("Cette photo ne passe pas. Choisis-en une autre.");
+    await changer({ photo: url, ...(ici ? { ici: true } : {}) });
+  };
   const changer = async (corps: Record<string, unknown>) => {
     setOccupe(true);
     setErreur("");
@@ -258,24 +327,108 @@ function NotrePhoto({ ouverte, cle, prenom, choix, onFermer, onChangee }: { ouve
           ))}
         </div>
       )}
-      <button type="button" className="pcm-asseoir fort dpc-nouvelle" disabled={occupe} onClick={() => fichier.current?.click()}>
+      <button type="button" className="pcm-asseoir fort dpc-nouvelle" disabled={occupe} onClick={() => camera.current?.click()}>
+        {D.ici}
+      </button>
+      <button type="button" className="pcm-asseoir dpc-nouvelle" disabled={occupe} onClick={() => fichier.current?.click()}>
         {D.nouvelle}
       </button>
+      <input
+        ref={camera}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          void prendre(f, true);
+        }}
+      />
       <input
         ref={fichier}
         type="file"
         accept="image/*"
         hidden
-        onChange={async (e) => {
+        onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
-          if (!f) return;
-          const url = await photoReduite(f);
-          if (!url) return setErreur("Cette photo ne passe pas. Choisis-en une autre.");
-          await changer({ photo: url });
+          void prendre(f, false);
         }}
       />
+      <p className="dpc-sous">{D.unFond}</p>
+      <div className="dpc-fonds">
+        {fonds.map((f) => (
+          <button key={f.fond} type="button" disabled={occupe} onClick={() => void changer({ fond: f.fond, variante: 0 })} aria-label={FONDS_SANS.find((x) => x.cle === f.fond)?.nom ?? f.fond}>
+            <FondDuo f={f} />
+          </button>
+        ))}
+        <button type="button" className="dpc-de" disabled={occupe} onClick={auHasard} aria-label={D.fondAuHasard}>
+          🎲
+        </button>
+      </div>
+      <div className={`dpc-bonus${bonus ? " ouvert" : ""}`}>
+        <b>{D.bonusTitre}</b>
+        <span>{bonus ? D.bonusOuvert : D.bonusFerme(Math.min(flamme, BONUS_JOURS - 1))}</span>
+      </div>
       <p className="pcm-aide">{D.chacun(prenom)}</p>
+      {erreur && (
+        <p className="dpc-erreur" role="alert">
+          {erreur}
+        </p>
+      )}
+    </Feuille>
+  );
+}
+
+/** 🎨 (lot PC10c) Notre fond, à la place de la photo (l'animé glisse doucement). */
+function FondDuo({ f }: { f: FondDuoChoisi }) {
+  return <span className={`dpc-fond${f.fond === FOND_BONUS ? " anime" : ""}`} style={fondDuoCss(f)} aria-hidden />;
+}
+
+/** 📌 (lot PC10c) Nos souvenirs : les messages épinglés, et nos photos d'avant (on peut en reprendre une). */
+function NosSouvenirs({ ouverte, cle, prenom, souvenirs, onFermer, onChangee, onRetirer }: { ouverte: boolean; cle: string; prenom: string; souvenirs: Souvenirs | null; onFermer: () => void; onChangee: () => void; onRetirer: (id: string) => void }) {
+  const [occupe, setOccupe] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const reprendre = async (id: string) => {
+    setOccupe(true);
+    setErreur("");
+    const r = await appeler<{ ok?: true }>({ action: "notre-photo", cle, avant: id });
+    setOccupe(false);
+    if (!r.ok) return setErreur(r.error || "La photo n'est pas revenue.");
+    onChangee();
+    onFermer();
+  };
+  const epingles = souvenirs?.epingles ?? [];
+  const photos = souvenirs?.photos ?? [];
+  return (
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={D.souvenirsTitre(prenom)} className="pcm-feuille">
+      <h3 className="tf-feuille-titre">{D.souvenirsTitre(prenom)}</h3>
+      <p className="dpc-sous">{D.epingles}</p>
+      {!epingles.length && <p className="pcm-aide">{D.epinglesVide}</p>}
+      <ul className="dpc-souvenirs">
+        {epingles.map((e) => (
+          <li key={e.id} className={e.moi ? "moi" : ""}>
+            <small>{e.moi ? "Toi" : e.prenom || prenom}</small>
+            <span>{e.texte}</span>
+            <button type="button" className="pcm-lien" onClick={() => onRetirer(e.id)}>
+              {D.desepingler}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="dpc-sous">{D.photosDAvant}</p>
+      {!photos.length && <p className="pcm-aide">{D.photosDAvantVide}</p>}
+      {photos.length > 0 && (
+        <div className="dpc-choix">
+          {photos.map((x) => (
+            <button key={x.id} type="button" disabled={occupe} onClick={() => void reprendre(x.id)} aria-label={D.reprendre}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={x.url} alt="" />
+            </button>
+          ))}
+        </div>
+      )}
       {erreur && (
         <p className="dpc-erreur" role="alert">
           {erreur}
@@ -381,7 +534,28 @@ export const STYLES_CONVERSATION_PHOTO = `
 .dpc-ecrire input{flex:1;min-width:0;height:48px;padding:0 14px;border:1px solid rgba(255,196,140,.2);border-radius:999px;background:#1c1411;color:#fff4e6;font-size:16px}
 .dpc-ecrire button{width:48px;height:48px;border:0;border-radius:50%;background:#ff2e9a;color:#fff;font-size:18px}
 .dpc-ecrire button:disabled{opacity:.45}
-.dpc-tout{margin:0 auto}
+.dpc-bas{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.dpc-bas .dpc-discret{margin:0}
+.dpc-fond{position:absolute;inset:0;display:block;border-radius:inherit;background-size:300% 300%}
+.dpc-photo>.dpc-fond{border-radius:18px}
+.dpc-fond.anime{animation:psp-glisse 12s ease-in-out infinite alternate}
+.dpc-ici{position:absolute;left:0;right:0;top:10px;margin:auto;width:max-content;max-width:90%;padding:4px 11px;border-radius:999px;background:rgba(18,12,9,.85);font-size:12px;font-weight:800;z-index:3}
+.dpc-ligne{all:unset;cursor:pointer;display:block}
+.dpc-epingler{display:block;margin-top:6px;min-height:36px;padding:0 12px;border:0;border-radius:999px;background:rgba(18,12,9,.55);color:#fff4e6;font-size:13px;font-weight:700}
+.dpc-fonds{display:flex;gap:6px;margin:8px 0}
+.dpc-fonds button{position:relative;flex:1;height:48px;padding:0;border:0;border-radius:12px;overflow:hidden;background:#261b16}
+.dpc-de{background:conic-gradient(from 200deg,#ff2e9a,#f5a23a,#3de2a6,#6b5bff,#ff2e9a) !important;font-size:20px}
+.dpc-bonus{display:flex;flex-direction:column;gap:4px;margin:8px 0;padding:12px;border-radius:16px;background:#1c1411;border:1px solid rgba(255,196,140,.14)}
+.dpc-bonus b{font-size:13.5px;color:#f5a23a}
+.dpc-bonus span{font-size:12.5px;color:#cdb8a4;line-height:1.4}
+.dpc-bonus.ouvert{border-color:#f5a23a}
+.dpc-souvenirs{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.dpc-souvenirs li{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:#261b16}
+.dpc-souvenirs li.moi{background:rgba(255,46,154,.18)}
+.dpc-souvenirs small{font-size:12px;color:#cdb8a4;font-weight:700}
+.dpc-souvenirs span{font-size:14.5px;line-height:1.3;overflow-wrap:anywhere}
+.dpc-souvenirs .pcm-lien{align-self:flex-start;min-height:32px}
+@media (prefers-reduced-motion:reduce){.dpc-fond.anime{animation:none}}
 .dpc-erreur{margin:0;color:#ff8f8f;font-size:13.5px}
 .dpc-sous{margin:6px 0 0;font-weight:800}
 .dpc-choix{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}

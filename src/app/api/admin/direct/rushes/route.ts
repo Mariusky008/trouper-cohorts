@@ -12,7 +12,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isCurrentUserAdmin } from "@/lib/admin-guard";
 import { avancerAngeDemon, etatAngeDemon, lancerAngeDemon, refaireAngeDemon } from "@/lib/direct/ange-demon-fabrique-serveur";
-import { avancerLesRushes, etatDesRushes, figurinesPourRushes, refaireUnRush } from "@/lib/direct/rushes-serveur";
+import { avancerLesRushes, demanderLeProfil, etatDesRushes, figurinesPourRushes, refaireUnRush } from "@/lib/direct/rushes-serveur";
 
 export const dynamic = "force-dynamic";
 // (une image de base : une minute environ)
@@ -62,7 +62,9 @@ export async function POST(request: Request) {
     if (r.erreur) return NextResponse.json({ error: r.erreur, angeDemon }, { status: 502, headers: sansCache });
     return NextResponse.json({ ok: true, ...("fait" in r && r.fait ? { fait: r.fait } : {}), angeDemon }, { headers: sansCache });
   }
-  const r = p.action === "avancer" ? await avancerLesRushes(supabase, h) : p.action === "refaire" ? await refaireUnRush(supabase, h, p.quoi) : { erreur: "Action inconnue." };
+  // (👥 lot PC9 : le face à face demandé pour un essai, puis un premier passage)
+  if (p.action === "profil") await demanderLeProfil(supabase, h);
+  const r = p.action === "avancer" || p.action === "profil" ? await avancerLesRushes(supabase, h) : p.action === "refaire" ? await refaireUnRush(supabase, h, p.quoi) : { erreur: "Action inconnue." };
   const etat = await etatDesRushes(supabase, h);
   if (r.erreur) return NextResponse.json({ error: r.erreur, etat }, { status: 502, headers: sansCache });
   return NextResponse.json({ ok: true, ...("fait" in r && r.fait ? { fait: r.fait } : {}), etat }, { headers: sansCache });

@@ -13,11 +13,12 @@
  */
 import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, PHRASES_SANS, genreSansValide, type GenreSans, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type Extrait, PHRASES_EXTRAIT, PHRASES_AMI, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
+import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, PHRASES_SANS, genreSansValide, type GenreSans, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type Extrait, PHRASES_EXTRAIT, PHRASES_AMI, FILTRES_SCENES, PHRASES_SCENES, type FiltreScenes, type SceneVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
 import Link from "next/link";
 import { ADRESSE_CREER } from "../choix-creer";
 import { FondSansPhoto, PublierSansPhoto } from "./sans-photo";
 import { MiseDemandee } from "./ami-en-scene";
+import { RencontreAssise, RencontresAssises, useRencontresContinuees } from "./rencontre-assise";
 import { ChoisirLaVideo, ChoisirLeMoment, ExtraitVideo, extraitDe, useVideosDuJour } from "./video-du-jour";
 import { OngletVisible } from "../guide";
 import { Feuille } from "../ma-figurine";
@@ -90,15 +91,19 @@ const ilYa = (iso: string) => {
  * La figurine assise sur le bord bas de la photo : le haut du cube du rush (à `ASSISE_DANS_LE_RUSH` de sa hauteur) tombe
  * sur le bord, les jambes pendent devant. Sans rush assis tourné, sa figurine debout, posée sur le bord.
  */
-export function FigurineAuBord({ f, largeur = "34%", cote = "gauche", rush, pose }: { f: Partial<Acteur> & { figurine: string }; largeur?: string; cote?: "gauche" | "droite"; rush?: Rush | null; pose?: "assis" | "debout" }) {
-  const ou: CSSProperties = cote === "droite" ? { left: "auto", right: "3%" } : { left: "3%" };
+/** (le bord gauche et le bord droit du rush s'effacent sur 14 % : le bout des ailes ne finit plus par un trait) */
+const AILES_FONDUES = "linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%)";
+export function FigurineAuBord({ f, largeur = "34%", cote = "gauche", rush, pose, ailes, decale }: { f: Partial<Acteur> & { figurine: string }; largeur?: string; cote?: "gauche" | "droite"; rush?: Rush | null; pose?: "assis" | "debout" | "profil"; /** (une position à gauche, en part de la photo : le démon qui se pousse) */ decale?: string; /** (😇😈 les ailes sortent du cadre du rush quand elles s'ouvrent : ses bords s'effacent au lieu d'être coupés net) */ ailes?: boolean }) {
+  const ou: CSSProperties = decale ? { left: decale, right: "auto", transition: "left .45s cubic-bezier(.2,.9,.3,1.2)" } : cote === "droite" ? { left: "auto", right: "3%" } : { left: "3%" };
   // (assis sur le bord si son rush assis est tourné ; sinon debout sur le bord, avec son rush « parle debout » ; sinon son image)
   const r = rush ?? f.assis ?? f.debout ?? null;
   const assis = rush ? pose !== "debout" : Boolean(f.assis);
+  // (👥 lot PC9 : le rush de profil regarde vers la droite ; à droite, joué en miroir, il regarde vers la gauche)
+  const miroir = cote === "droite" && (!assis || pose === "profil");
   if (r) {
     // (le décalage vers le bas est en part de SA hauteur : `translateY` compte en part de l'élément lui-même)
     const bas = assis ? 1 - ASSISE_DANS_LE_RUSH : 1 - PIEDS_DANS_LE_RUSH;
-    const style: CSSProperties = { ...ou, width: largeur, bottom: 0, transform: `translateY(${Math.round(bas * 100)}%)${cote === "droite" && !assis ? " scaleX(-1)" : ""}` };
+    const style: CSSProperties = { ...ou, width: largeur, bottom: 0, transform: `translateY(${Math.round(bas * 100)}%)${miroir ? " scaleX(-1)" : ""}`, ...(ailes ? { maskImage: AILES_FONDUES, WebkitMaskImage: AILES_FONDUES } : {}) };
     return (
       <span className="pcm-assis" style={style} aria-hidden>
         <RushEnBoucle r={r} fond="transparent" style={{ width: "100%", aspectRatio: "9 / 16", display: "block", filter: "drop-shadow(0 8px 10px rgba(0,0,0,.45))" }} />
@@ -119,14 +124,18 @@ function Visuel({ v, alt, paresseux }: { v: Pick<PhotoVue, "photo" | "sans" | "e
 }
 
 /** Ce que dit l'auteur sur sa photo : sa figurine (assise, ou dans une attitude), ou son ange et son démon qui se répondent. */
-function Auteur({ qui, texte, texte2, acteur, attitude, angeDemon, bulle }: { qui: Qui; texte: string; texte2: string; acteur: Partial<Acteur> & { figurine: string }; attitude: Rush | null; angeDemon: PhotoVue["angeDemon"]; bulle?: React.ReactNode }) {
+function Auteur({ qui, texte, texte2, acteur, attitude, angeDemon, bulle, serre = false, reponse }: { qui: Qui; texte: string; texte2: string; acteur: Partial<Acteur> & { figurine: string }; attitude: Rush | null; angeDemon: PhotoVue["angeDemon"]; bulle?: React.ReactNode; /** (quelqu'un s'assoit à droite, ou sa place est gardée : le démon se pousse près de l'ange) */ serre?: boolean; /** (ping-pong : la réponse de l'auteur, à la place des deux bulles) */ reponse?: React.ReactNode }) {
   if (qui === "ange-demon" && angeDemon)
     return (
       <>
-        {texte && <p className="pcm-bulle pcm-bulle-ange">{texte}</p>}
-        {texte2 && <p className="pcm-bulle pcm-bulle-demon">{texte2}</p>}
-        <FigurineAuBord f={{ figurine: "" }} rush={angeDemon.ange} pose="assis" largeur="30%" />
-        <FigurineAuBord f={{ figurine: "" }} rush={angeDemon.demon} pose="assis" largeur="30%" cote="droite" />
+        {reponse ?? (
+          <>
+            {texte && <p className={`pcm-bulle pcm-bulle-ange${serre ? " serre" : ""}`}>{texte}</p>}
+            {texte2 && <p className={`pcm-bulle pcm-bulle-demon${serre ? " serre" : ""}`}>{texte2}</p>}
+          </>
+        )}
+        <FigurineAuBord f={{ figurine: "" }} rush={angeDemon.ange} pose="assis" largeur={serre ? "26%" : "30%"} ailes {...(serre ? { decale: "1%" } : {})} />
+        <FigurineAuBord f={{ figurine: "" }} rush={angeDemon.demon} pose="assis" largeur={serre ? "26%" : "30%"} cote="droite" ailes {...(serre ? { decale: "24%" } : {})} />
       </>
     );
   return (
@@ -138,7 +147,7 @@ function Auteur({ qui, texte, texte2, acteur, attitude, angeDemon, bulle }: { qu
 }
 
 /** (lot PC13) « ▶ 0:04 » dans une bulle : sa vraie voix. La bulle reste lisible sans le son (c'est le sous-titre). */
-function Ecouter({ voix }: { voix: VoixVue }) {
+export function Ecouter({ voix }: { voix: VoixVue }) {
   const son = useRef<HTMLAudioElement>(null);
   const [joue, setJoue] = useState(false);
   return (
@@ -315,7 +324,9 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onMaj }: { p: P
       <div className={`pcm-photo${invite ? " avec-invite" : ""}${poussable ? " poussable" : ""}`} {...glisse}>
         <Visuel v={p} alt={`La photo de ${p.prenom}`} paresseux />
         <Auteur
-          qui={invite && p.qui === "ange-demon" ? "moi" : p.qui}
+          qui={p.qui}
+          serre={Boolean(invite || p.place)}
+          reponse={reponse ? <p className={`pcm-bulle pcm-bulle-auteur pcm-bulle-duo${reponse.prive ? " prive" : ""}`}><span className="pcm-repond">↩︎ à {invite?.moi ? "toi" : invite?.prenom}</span>{reponse.voix && <Ecouter key={reponse.id} voix={reponse.voix} />}{reponse.texte}</p> : undefined}
           texte={p.texte}
           texte2={p.texte2}
           acteur={{ assis: p.assis, debout: p.debout, figurine: p.figurine }}
@@ -793,7 +804,7 @@ function Publier({ ouverte, moi, quiDepart, video, proches = [], onFermer, onPub
               // eslint-disable-next-line @next/next/no-img-element
               <img className="pcm-img" src={photo} alt="Ta photo" />
             )}
-            <Auteur qui={qui} texte={texte.trim()} texte2={texte2.trim()} acteur={moi} attitude={rushAttitude} angeDemon={moi.angeDemon ?? null} />
+            <Auteur qui={qui} texte={texte.trim()} texte2={texte2.trim()} acteur={moi} attitude={rushAttitude} angeDemon={moi.angeDemon ?? null} serre={Boolean(ami)} />
             {ami && (
               <span className="pcm-invite">
                 {texteAmi.trim() && <BulleInvite c={{ texte: texteAmi.trim(), prive: false, avec: "", prenom: ami.prenom, mise: { statut: ami.scene === "libre" ? "jeu" : "demande", par: "toi" } }} />}
@@ -1022,12 +1033,92 @@ function Creer({ ouverte, onFermer, onChoix, onSans, onVideo }: { ouverte: boole
   );
 }
 
+/** 🗂 (lot PC8, écran 8) « Mes scènes » : chaque scène où ma figurine a parlé (deux semaines), la dernière phrase, « À toi
+ * de répondre » ; un toucher la rouvre en entier, à sa place (on répond, et ça repart chez l'autre). */
+function MesScenes({ version, carte }: { version: number; carte: (p: PhotoVue) => React.ReactNode }) {
+  const [scenes, setScenes] = useState<SceneVue[] | null>(null);
+  const [filtre, setFiltre] = useState<FiltreScenes>("toutes");
+  const [ouverte, setOuverte] = useState("");
+  const [rencontres, changer] = useRencontresContinuees(true);
+  useEffect(() => {
+    let fini = false;
+    fetch("/api/direct/photo-commentee?scenes=1", { cache: "no-store" })
+      .then((r) => r.json().catch(() => ({})))
+      .then((j: { scenes?: SceneVue[] }) => !fini && setScenes(j.scenes ?? []))
+      .catch(() => !fini && setScenes([]));
+    return () => {
+      fini = true;
+    };
+  }, [version]);
+  if (!scenes) return <div className="pcm-attente" aria-label="Chargement" />;
+  const S = PHRASES_SCENES;
+  const liste = scenes.filter((x) => filtre === "toutes" || (filtre === "a-moi" && x.aMoi) || (filtre === "miennes" && x.p.moi));
+  const titre = (p: PhotoVue) => (p.miseDemandee || p.commentaires.some((c) => c.moi && c.mise) ? `${p.prenom} te met en scène` : p.moi ? (p.sans ? "Ta publication sans photo" : p.extrait ? "Ta vidéo du jour" : "Ta photo") : `La publication de ${p.prenom}`);
+  const vignette = (p: PhotoVue) =>
+    p.sans ? <FondSansPhoto sans={p.sans} petit /> : (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={p.extrait ? `https://i.ytimg.com/vi/${p.extrait.youtube}/hqdefault.jpg` : p.photo} alt="" loading="lazy" />
+    );
+  return (
+    <div className="pcs">
+      <div className="pcm-tons" role="radiogroup" aria-label="Filtrer">
+        {FILTRES_SCENES.map((f) => (
+          <button key={f.cle} type="button" role="radio" aria-checked={filtre === f.cle} className={filtre === f.cle ? "on" : ""} onClick={() => setFiltre(f.cle)}>
+            {f.nom}
+          </button>
+        ))}
+      </div>
+      {filtre !== "miennes" &&
+        rencontres.map((r) =>
+          ouverte === `r-${r.jour}-${r.id}` ? (
+            <div key={`${r.jour}-${r.id}`} className="pcs-ouverte">
+              <RencontreAssise r={r} continuee onChange={changer} />
+              <button type="button" className="pcm-lien" onClick={() => setOuverte("")}>{S.fermer}</button>
+            </div>
+          ) : filtre === "a-moi" && r.reponses.at(-1)?.de !== "lui" ? null : (
+            <button key={`${r.jour}-${r.id}`} type="button" className="pcs-ligne" onClick={() => setOuverte(`r-${r.jour}-${r.id}`)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <span className="pcs-vignette"><img src={r.lui.image} alt="" /></span>
+              <span className="pcs-texte">
+                <b>🤝 {r.lui.prenom}</b>
+                <small>{r.reponses.length ? `${r.reponses.at(-1)!.de === "moi" ? "Toi" : r.lui.prenom} : « ${r.reponses.at(-1)!.phrase} »` : r.video.titre}</small>
+                <i className={r.reponses.at(-1)?.de === "lui" ? "a-moi" : ""}>{r.reponses.at(-1)?.de === "lui" ? S.aMoi : S.rencontre}</i>
+              </span>
+            </button>
+          ),
+        )}
+      {liste.map((x) =>
+        ouverte === x.p.id ? (
+          <div key={x.p.id} className="pcs-ouverte">
+            {carte(x.p)}
+            <button type="button" className="pcm-lien" onClick={() => setOuverte("")}>{S.fermer}</button>
+          </div>
+        ) : (
+          <button key={x.p.id} type="button" className="pcs-ligne" onClick={() => setOuverte(x.p.id)}>
+            <span className="pcs-vignette">{vignette(x.p)}</span>
+            <span className="pcs-texte">
+              <b>{titre(x.p)}</b>
+              <small>{x.dernier}</small>
+              <i className={x.aMoi ? "a-moi" : ""}>{x.aMoi ? S.aMoi : S.lu}</i>
+            </span>
+          </button>
+        ),
+      )}
+      {!liste.length && !(filtre !== "miennes" && rencontres.length) && <p className="pcm-aide pcm-vide">{scenes.length ? S.aucuneFiltre : S.aucune}</p>}
+      <p className="pcm-aide pcs-pied">{S.pied}</p>
+    </div>
+  );
+}
+
 export function FilPhotos() {
   const visible = useContext(OngletVisible);
   const [fil, setFil] = useState<Fil | null>(null);
   const [panne, setPanne] = useState(false);
   const [creer, setCreer] = useState(false);
   const [publier, setPublier] = useState<Qui | null>(null);
+  // (🗂 lot PC8 : « Le fil » ou « Mes scènes » ; `version` relit Mes scènes après un commentaire ou une réponse)
+  const [onglet, setOnglet] = useState<"fil" | "scenes">("fil");
+  const [version, setVersion] = useState(0);
   // (🎬 lot PC5 : « Commenter une vidéo du jour »)
   const [video, setVideo] = useState(false);
   // (💭 lot PC4 : sans photo, le genre choisi dans « ＋ Créer »)
@@ -1083,6 +1174,7 @@ export function FilPhotos() {
       const j = (await r.json()) as Partial<Fil> & { ok?: boolean };
       if (!r.ok || !j.ok) throw new Error();
       setFil({ photos: j.photos ?? [], moi: j.moi ?? { assis: null, debout: null, figurine: "" }, proches: j.proches ?? [] });
+      setVersion((v) => v + 1);
       setPanne(false);
     } catch {
       setPanne(true);
@@ -1114,9 +1206,18 @@ export function FilPhotos() {
     if (!auteurs.some((a) => a.cle === cle)) auteurs.push({ cle, prenom: p.moi ? "Toi" : p.prenom, figurine: p.figurine });
   }
   const montrees = qui ? fil.photos.filter((p) => (p.moi ? "moi" : p.prenom) === qui) : fil.photos;
+  const carte = (p: PhotoVue) => <Carte key={p.id} p={p} onAsseoir={(x) => (setJuste(""), setACote(x))} onRepondre={(x, c) => (setJuste(""), setCible({ p: x, c }))} onToutLire={setALire} onGarder={setAGarder} onMaj={() => void lire()} />;
 
   return (
     <div className="pcm">
+      <div className="pcs-onglets" role="tablist">
+        <button type="button" role="tab" aria-selected={onglet === "fil"} className={onglet === "fil" ? "on" : ""} onClick={() => setOnglet("fil")}>
+          {PHRASES_SCENES.fil}
+        </button>
+        <button type="button" role="tab" aria-selected={onglet === "scenes"} className={onglet === "scenes" ? "on" : ""} onClick={() => setOnglet("scenes")}>
+          {PHRASES_SCENES.onglet}
+        </button>
+      </div>
       <nav className="pcm-ronds" aria-label="Les figurines">
         <button type="button" className="pcm-rond pcm-creer" onClick={() => (setJuste(""), setCreer(true))}>
           <span>＋</span>
@@ -1138,7 +1239,15 @@ export function FilPhotos() {
       </nav>
       {placeAbsente && <p className="pcm-aide">{P.placePerdue}</p>}
       {juste && <p className="pcm-juste">{juste === "publie" ? P.publie : juste === "repondu" ? P.repondu : P.commente}</p>}
-      {montrees.length ? montrees.map((p) => <Carte key={p.id} p={p} onAsseoir={(x) => (setJuste(""), setACote(x))} onRepondre={(x, c) => (setJuste(""), setCible({ p: x, c }))} onToutLire={setALire} onGarder={setAGarder} onMaj={() => void lire()} />) : <p className="pcm-aide pcm-vide">{P.rien}</p>}
+      {onglet === "scenes" ? (
+        <MesScenes version={version} carte={carte} />
+      ) : (
+        <>
+          {/* 🤝 (lot PC8, écran 9) la rencontre du jour, assise sur le fond de votre passion commune */}
+          {!qui && <RencontresAssises visible={visible} />}
+          {montrees.length ? montrees.map(carte) : <p className="pcm-aide pcm-vide">{P.rien}</p>}
+        </>
+      )}
       <Repondre
         cible={cible}
         moi={fil.moi}
@@ -1193,6 +1302,21 @@ export function FilPhotos() {
 }
 
 export const STYLES_PHOTO_COMMENTEE = `
+.pcs-onglets{display:flex;gap:20px;border-bottom:1px solid rgba(255,196,140,.14)}
+.pcs-onglets button{padding:8px 0 10px;border:0;border-bottom:3px solid transparent;background:none;color:#cdb8a4;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.pcs-onglets button.on{color:#fff4e6;border-bottom-color:#ff2e9a}
+.pcs{display:flex;flex-direction:column;gap:10px}
+.pcs-ligne{display:flex;gap:12px;align-items:center;padding:8px;border-radius:18px;background:#1c1411;border:1px solid rgba(255,196,140,.14);color:#fff4e6;text-align:left;font:inherit;cursor:pointer}
+.pcs-vignette{flex:none;position:relative;width:70px;height:88px;border-radius:12px;overflow:hidden;background:#261b16}
+.pcs-vignette img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.pcs-vignette > *{width:100%;height:100%}
+.pcs-texte{flex:1;display:flex;flex-direction:column;gap:3px;line-height:1.3;min-width:0}
+.pcs-texte b{font-size:14px}
+.pcs-texte small{font-size:13px;color:#cdb8a4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pcs-texte i{align-self:flex-start;margin-top:2px;padding:2px 9px;border-radius:999px;background:#261b16;color:#cdb8a4;font-style:normal;font-size:11.5px;font-weight:800}
+.pcs-texte i.a-moi{background:#f5a23a;color:#120c09}
+.pcs-ouverte{display:flex;flex-direction:column;gap:6px}
+.pcs-pied{text-align:center;font-size:12.5px}
 .pcm{display:flex;flex-direction:column;gap:18px;padding:8px 12px 96px;max-width:560px;margin:0 auto}
 .pcm-attente{height:320px;border-radius:18px;background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.12),rgba(255,255,255,.05));background-size:200% 100%;animation:pcm-luit 1.4s linear infinite}
 @keyframes pcm-luit{to{background-position:-200% 0}}
@@ -1246,6 +1370,10 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-bulle-ange::after{left:22px;bottom:-9px;border:9px solid transparent;border-top-color:#fff;border-bottom:0}
 .pcm-bulle-demon{left:40%;right:4%;bottom:38%;background:#ffe1dc}
 .pcm-bulle-demon::after{left:auto;right:26px;bottom:-9px;border:9px solid transparent;border-top-color:#ffe1dc;border-bottom:0}
+.pcm-bulle-ange.serre{left:3%;right:46%;bottom:66%}
+.pcm-bulle-demon.serre{left:14%;right:40%;bottom:40%}
+.pcm-bulle-demon.serre::after{right:auto;left:40%}
+.pcm-photo .pcm-bulle-duo{left:4%;right:40%;bottom:44%}
 .pcm-creer-grille{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pcm-creer-choix{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:#fff;font:inherit;text-decoration:none;cursor:pointer}
 .pcm-creer-choix b{font-size:14px;line-height:1.2}

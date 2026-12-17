@@ -116,12 +116,18 @@ export function FabriqueRushes() {
           <span>
             {etat.faits} / {etat.total} vidéos
           </span>
+          {/* (👥 le face à face, lot PC9 : fait à la demande ; ce bouton le demande pour un essai) */}
+          {!etat.rushes.some((r) => r.cle === "profil-parle") && (
+            <button style={{ ...bouton, background: "#eee", color: "#333" }} onClick={() => void envoyer({ action: "profil" })}>
+              👥 Face à face (≈ 0,14 $)
+            </button>
+          )}
           <span style={{ color: "#555" }}>{message}</span>
         </div>
       )}
       {etat && Object.keys(etat.bases).length > 0 && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
-          {(["salon", "assise", "debout", "cube", "haut", "loin"] as const).map((b) =>
+          {(["salon", "assise", "debout", "cube", "haut", "loin", "profil"] as const).map((b) =>
             etat.bases[b] ? (
               <figure key={b} style={{ margin: 0 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -179,4 +185,5 @@ const NOM_BASE = {
   cube: "📍 Sur le cube vert",
   haut: "📍 Vue d’en haut",
   loin: "📍 Debout au loin",
+  profil: "👥 De profil (face à face)",
 } as const;
