@@ -1177,9 +1177,13 @@ function Piece({
           </div>
           {/* (⚔️ 6 décembre 2026 : « Mes duels » remplace « 🎯 Mes défis » — mes duels en cours, à moi seul ; les points des
               jeux du salon se comptent toujours, `mes-defis.tsx` reste) */}
-          <MesDuels />
+          <div id="mes-duels">
+            <MesDuels />
+          </div>
           {/* (⭐ lot R5 : l'étagère, les couvertures debout ; « Tout voir › » ouvre la bibliothèque — à moi seul) */}
-          <MesMomentsForts />
+          <div id="mes-moments-forts">
+            <MesMomentsForts />
+          </div>
           </>
         ) : (
           visite.peutLaisser && (

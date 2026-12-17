@@ -72,6 +72,18 @@ ok(/voix:/.test(serveur12) && /sousTitrer/.test(serveur12), "la voix est la sien
 ok(C.AU_REVOIR.length > 0 && C.AU_REVOIR.every((m) => m.startsWith("👋")), "l'invité salue en sautant du rebord (sortie gentille)");
 ok(C.SORTIE_MS > 0 && C.SORTIE_MS <= 1000 && C.GLISSER_PX > 20, "la sortie est courte, le geste assez franc");
 ok(C.PHRASES_PHOTO_COMMENTEE.attendent(3) === "3 attendent" && C.PHRASES_PHOTO_COMMENTEE.attendent(1) === "1 attend", "la file dit combien attendent");
+// (lot PC10) Messages au format photo
+const maintenant = Date.parse("2026-12-17T12:00:00Z");
+const ilYaJ = (j) => new Date(maintenant - j * 86_400_000).toISOString();
+ok(C.joursSurSept([{ moi: true, le: ilYaJ(0) }, { moi: false, le: ilYaJ(0) }, { moi: true, le: ilYaJ(1) }, { moi: false, le: ilYaJ(9) }, { moi: true, le: ilYaJ(9) }], maintenant) === 1, "🔥 N jours sur 7 : seulement les jours où vous vous êtes écrit tous les deux, cette semaine");
+ok(C.joursSurSept([], maintenant) === 0, "pas de flamme inventée sans messages");
+ok(C.GESTES_DUO.length === 5 && Object.values(C.REAGIR).every((r) => ["applaudir", "mdr", "coeur", "check", "front", "waouh"].includes(r)), "Réagir et Un geste reprennent les réactions et gestes qui existent");
+const duoServeur = readFileSync("src/lib/direct/notre-photo-serveur.ts", "utf8");
+ok(/seParlent/.test(duoServeur) && /fiche\.h !== moi\.id && fiche\.h !== d\.h/.test(duoServeur), "notre photo : seulement entre proches, et seulement une photo de l'un des deux");
+// (lot PC11) Ma maison au format photo
+const maison = readFileSync("src/app/collection/photo-commentee/ma-photo-du-moment.tsx", "utf8");
+ok(/aide: M\.bientot/.test(maison) && /disabled=\{!t\.vers\}/.test(maison), "une tuile sans destination dit « Bientôt » et ne s'ouvre pas (jamais une fausse page)");
+ok(/id="mes-duels"/.test(readFileSync("src/app/collection/maison-catalogue.tsx", "utf8")), "les tuiles mènent aux parties qui existent dans Ma maison");
 const montres = [
   ...Object.values(C.PHRASES_PHOTO_COMMENTEE).map((v) => (typeof v === "function" ? v("Élodie") : v)),
   ...C.TONS.flatMap((t) => [C.NOMS_TONS[t].nom, C.NOMS_TONS[t].aide]),
@@ -80,6 +92,10 @@ const montres = [
   ...C.AU_REVOIR,
   readFileSync("src/app/collection/photo-commentee/fil-photos.tsx", "utf8"),
   readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8"),
+  readFileSync("src/app/collection/photo-commentee/conversation-photo.tsx", "utf8"),
+  ...Object.values(C.PHRASES_MAISON),
+  readFileSync("src/app/collection/photo-commentee/ma-photo-du-moment.tsx", "utf8"),
+  ...Object.values(C.PHRASES_DUO).map((v) => (typeof v === "function" ? v("Élodie") : v)),
 ];
 ok(montres.every((m) => !/exemple/i.test(m)), "jamais le mot « exemple »");
 ok(!/speechSynthesis|SpeechSynthesis/.test(montres.join("\n")), "jamais de voix de synthèse");

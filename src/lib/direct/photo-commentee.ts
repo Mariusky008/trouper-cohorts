@@ -235,3 +235,86 @@ export const AU_REVOIR = ["👋 À plus !", "👋 Je file !", "👋 Ciao !", "�
 /** (lot PC14) La sortie dure ce temps-là (ms), puis le suivant s'assoit ; glisser de ce nombre de pixels suffit. */
 export const SORTIE_MS = 700;
 export const GLISSER_PX = 60;
+
+/** (lot PC10) Messages au format photo : notre photo, nos deux figurines assises dessus (écrans 13 à 15). */
+export type NotreDuo = {
+  /** notre photo (adresse signée), ou rien : un fond en attendant qu'on la choisisse */
+  photo: string | null;
+  /** qui l'a changée (« moi » : moi) et quand */
+  change: { prenom: string; moi: boolean; le: string; recent: boolean } | null;
+  lui: Acteur;
+  prenom: string;
+  moi: Acteur;
+  /** mes attitudes tournées (« 😂 Réagir ») */
+  attitudes: { cle: string; rush: Rush }[];
+  /** nos photos commentées, à prendre pour la conversation */
+  choix: { id: string; url: string }[];
+};
+/** (lot PC10) « 😂 Réagir » : mon attitude, et la réaction qui part sur son dernier message. */
+export const REAGIR: Record<string, string> = { rit: "mdr", larmes: "coeur", choc: "waouh", cache: "front", malin: "check", hurle: "waouh", d34: "applaudir", debout: "applaudir" };
+/** (lot PC10) « 💌 Un geste » : cinq gestes du salon. */
+export const GESTES_DUO = ["coucou", "bisou", "check", "calin", "cafe"] as const;
+/** (lot PC10) Le nombre de jours, sur les sept derniers (heure de Paris), où vous vous êtes écrit tous les deux. */
+export function joursSurSept(messages: { moi: boolean; le: string }[], maintenant = Date.now()): number {
+  const jour = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(ms));
+  const semaine = new Set(Array.from({ length: 7 }, (_, k) => jour(maintenant - k * 86_400_000)));
+  const moi = new Set<string>();
+  const lui = new Set<string>();
+  for (const m of messages) {
+    const t = Date.parse(m.le);
+    if (!Number.isFinite(t)) continue;
+    const j = jour(t);
+    if (semaine.has(j)) (m.moi ? moi : lui).add(j);
+  }
+  return [...moi].filter((j) => lui.has(j)).length;
+}
+export const PHRASES_DUO = {
+  titre: (prenom: string) => `Ta conversation avec ${prenom}`,
+  vosConversations: "Vos conversations",
+  vosConversationsAide: "Chaque conversation, c'est vous deux assis sur une photo que vous avez choisie.",
+  flamme: (n: number) => `🔥 ${n} jour${n > 1 ? "s" : ""} sur 7`,
+  reagir: "😂 Réagir",
+  geste: "💌 Un geste",
+  voix: "🎙️ Ma voix",
+  notrePhoto: "🖼️ Notre photo",
+  toute: "≡ Toute la conversation",
+  piece: "🏠 La pièce en 3D",
+  ecrire: (prenom: string) => `Écris à ${prenom}…`,
+  envoyer: "Envoyer",
+  aChange: (prenom: string) => `${prenom} a changé votre photo`,
+  sansPhoto: "Choisissez votre photo : vos deux figurines s'assoient dessus.",
+  photoTitre: (prenom: string) => `Votre photo, à ${prenom} et toi`,
+  vosPhotos: "📷 Une de vos photos",
+  vosPhotosAide: "Celles de vos photos commentées dans Figurines.",
+  pasDePhotos: "Pas encore de photo commentée : prends-en une.",
+  nouvelle: "📸 Une nouvelle photo",
+  chacun: (prenom: string) => `Chacun peut la changer. ${prenom} verra que tu l'as changée.`,
+  gesteParti: "Tu lui as envoyé un geste",
+  reactionPartie: (nom: string) => `Ta figurine : ${nom.toLowerCase()}`,
+  pasDAttitude: "Tes attitudes ne sont pas encore tournées.",
+  vide: (prenom: string) => `Dis quelque chose à ${prenom} : ta figurine le dira sur votre photo.`,
+  vocal: (d: number) => `🎙️ un vocal de 0:${String(Math.round(d)).padStart(2, "0")}`,
+  photoMsg: "📷 une photo",
+  videoMsg: "🎬 une vidéo",
+  fichierMsg: "📎 un fichier",
+  memeMsg: "🎭 un mème",
+};
+
+/** (lot PC11, écran 16) Ma maison au format photo : moi assis sur ma photo du moment, puis mes tuiles. */
+export const PHRASES_MAISON = {
+  titre: "Ma photo du moment",
+  changer: "✏️ Ma photo du moment",
+  sansPhoto: "Publie une photo dans Figurines : ta figurine s'assoit dessus, ici.",
+  scenes: "Mes scènes",
+  scenesAide: "Mes photos et celles de mes proches, dans Figurines",
+  attitudes: "Mes attitudes",
+  attitudesAide: "Mes rushes, et les packs de la boutique",
+  moments: "Mes moments forts",
+  momentsAide: "Ce que j'ai gardé des vidéos du jour",
+  duels: "Mes « Qui a raison ? »",
+  duelsAide: "Mes duels en cours",
+  souvenirs: "Nos souvenirs",
+  angeDemon: "Mon ange et mon démon",
+  angeDemonAide: "Les faire parler sur une photo",
+  bientot: "Bientôt",
+};
