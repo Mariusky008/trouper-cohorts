@@ -58,7 +58,7 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 | PC4 | Sans photo (pensée, question, deux choix, fonds, place « Entre ici »), § 13 | codé |
 | PC5 | Commenter une vidéo du jour (extrait de 6 s), § 14 | codé |
 | PC6 | Ange et démon, figurines à réactions (attitudes) | fait avec PC1b (#579) |
-| PC7 | Ami mis en scène (3 temps, réglage, règles des 15-17 ans) | à faire |
+| PC7 | Ami mis en scène (3 temps, réglage, règles des 15-17 ans) | codé (§ 15) |
 | PC8 | Mes scènes ; rencontre du jour assise | à faire |
 | PC9 | Face à face (demande des rushes de profil pour chacun : dépense à décider avec lui) | à faire |
 | PC10 | Messages (écrans 14-15) au format photo, § 11 ; la liste en vignettes (écran 13) = PC10b | fusionné (#585) |
@@ -195,4 +195,19 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
   propositions du jour. Pour venir s'asseoir à côté, l'IA regarde le même moment.
 - Un moment de vidéo n'est jamais repris comme image (Notre photo, Ma photo du moment), comme une publication sans photo.
 - Le fil est celui des photos : les proches (le 🌍 viendra avec l'ouverture à tous).
+
+## 15. Le lot PC7 : l'ami mis en scène (écran 7)
+
+- « Qui parle ? » › « 👯 Un ami » : on choisit un proche (réciproque), on écrit sa phrase à soi, puis « Ce que tu fais dire
+  à X ». Un proche qui ne le permet pas est grisé (« ne veut pas »).
+- « Qui peut me mettre en scène ? » (Ma maison, sous les tuiles) : avec mon accord à chaque fois (par défaut), sans me
+  demander, personne. `<h>/photo-commentee/reglages.json`.
+- Les trois temps : la DEMANDE (vue de l'auteur et de l'ami seulement ; l'ami a « Accepter », « Le dire à ma façon »,
+  « Refuser », et une notification) ; la MISE EN SCÈNE (bulle en pointillés et en italique, « 🎭 X le fait parler ») ;
+  POUR DE VRAI (l'ami répond lui-même : bulle pleine, « ✓ X, pour de vrai » ; la phrase de l'auteur reste dans « ≡ Tout
+  lire »). Refusée, la photo reste sans sa figurine. Sans demander, la scène part tout de suite en pointillés.
+- L'ami s'assoit à droite comme le premier invité (Suivant passe aux autres) ; l'auteur ne « répond » pas à une phrase
+  qu'il a écrite lui-même.
+- 15-17 ans : seulement entre 15-17 ans, toujours avec l'accord (même réglé « sans me demander »), jamais en public (le
+  fil des photos est celui des proches ; la fiche garde `jeunes`). Un âge inconnu compte comme 15-17 ans.
 

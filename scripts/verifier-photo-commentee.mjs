@@ -96,6 +96,12 @@ ok(C.extraitValide({ youtube: "trop-court", debut: 1 }) === null && C.extraitVal
 const filPC5 = readFileSync("src/app/collection/photo-commentee/fil-photos.tsx", "utf8");
 ok(/onVideo\(\)/.test(filPC5) && !/adresseCommenter/.test(filPC5), "« ＋ Créer » › Commenter une vidéo du jour s'ouvre ici, au format photo");
 ok(/videoMetadata/.test(serveurPC4) && /sans \|\| extrait \? \{ sans: true \}/.test(serveurPC4), "l'IA regarde ces 6 secondes ; un moment de vidéo n'est jamais repris comme image");
+// (lot PC7) l'ami mis en scène
+ok(C.REGLES_SCENE.map((r) => r.cle).join(",") === "accord,libre,personne" && C.regleSceneValide("x") === "accord", "« Qui peut me mettre en scène ? » : avec mon accord par défaut");
+ok(C.regleEntre("libre", true, false) === "personne" && C.regleEntre("libre", false, true) === "personne" && C.regleEntre("libre", false, false) === "accord" && C.regleEntre("libre", true, true) === "libre" && C.regleEntre("personne", true, true) === "personne", "15-17 ans : entre eux seulement, toujours avec l'accord");
+const serveurPC7 = readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8");
+ok(/statut === "demande" && moi\.id !== r\.h && moi\.id !== s\(ami\.h\)/.test(serveurPC7), "une mise en scène en attente ne se voit que de l'auteur et de l'ami");
+ok(/pcm-bulle-invite\.mise\{[^}]*dashed/.test(readFileSync("src/app/collection/photo-commentee/ami-en-scene.tsx", "utf8")) && /!invite\.mise/.test(filPC5), "une mise en scène se voit (pointillés) et ne se confond pas avec une vraie parole");
 const montres = [
   ...Object.values(C.PHRASES_PHOTO_COMMENTEE).map((v) => (typeof v === "function" ? v("Élodie") : v)),
   ...C.TONS.flatMap((t) => [C.NOMS_TONS[t].nom, C.NOMS_TONS[t].aide]),
@@ -112,6 +118,9 @@ const montres = [
   readFileSync("src/app/collection/photo-commentee/sans-photo.tsx", "utf8"),
   readFileSync("src/app/collection/photo-commentee/video-du-jour.tsx", "utf8"),
   ...Object.values(C.PHRASES_EXTRAIT),
+  ...Object.values(C.PHRASES_AMI).map((v) => (typeof v === "function" ? v("Élodie") : v)),
+  ...C.REGLES_SCENE.map((r) => r.nom),
+  readFileSync("src/app/collection/photo-commentee/ami-en-scene.tsx", "utf8"),
   readFileSync("src/app/collection/photo-commentee/ma-photo-du-moment.tsx", "utf8"),
   ...Object.values(C.PHRASES_DUO).map((v) => (typeof v === "function" ? v("Élodie") : v)),
 ];
