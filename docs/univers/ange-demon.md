@@ -120,6 +120,22 @@ Rien ne se dépense sans accord : chaque génération est annoncée (nombre, co�
   la fabrique pendant qu'il est dans Découvrir (`/api/direct/mon-ange-demon`, un passage toutes les 20 s au plus, aucune
   tâche planifiée) ; sans debout sur vert, les images debout partent de sa figurine assise. Au-delà du plafond, il
   attend le lendemain. Une fois faits, ils s'assoient sur le rebord (QS4).
+- **AB · « 🚶 Une balade »** (idée du propriétaire, 17 décembre 2026 ; maquette
+  https://claude.ai/artifact/45hPi3HdkFF4hjTogpFuFh validée le même jour avec l'essai ≈ 0,44 $) : un choix à part de
+  ＋ Créer, juste sous « Une vidéo », clair dès le menu. On filme sa rue en marchant (caméra de derrière, comme
+  « 🎥 Filmer un lieu » de `/essai-video`) ; avant de filmer, on choisit un duo : Ange + démon (par défaut), Moi + démon,
+  Moi + ange, ou Moi seul (sans bascule, rushes « marche » et « dos » déjà faits, 0 $). **Tout se voit en direct** : le
+  personnage marche dans l'image, un tap le fait disparaître dans un « pouf » et l'autre débarque ; lumière chaude et
+  parapluie pour l'ange, image plus sombre, petit nuage et étincelles pour le démon (dessinés par le téléphone). **Les
+  mots viennent après la prise** : une bulle BD par moment (3 répliques proposées, réécrire, ou sa vraie voix). Plus
+  tard, en option : les bulles préparées avant et qui sortent en direct ; et l'IA qui regarde quelques images après la
+  prise pour qu'ils remarquent le décor (devis d'abord).
+  - **AB1 · La fabrique de la balade** (fait) : jeu « balade » de `ange-demon-fabrique-serveur.ts`, lancé par
+    l'administrateur dans Admin › 🎬 (pas de départ automatique) : 2 images debout bouche grande ouverte
+    (`base-vert-ange-bouche-debout.png`, `-demon-bouche-debout`) et 4 rushes qui marchent SUR PLACE (`ange-marche`,
+    `demon-marche` : de face, en boucle sans couture ; `ange-dos`, `demon-dos` : un demi-tour au début, puis de dos, à
+    boucler sur la fin). C'est le téléphone qui les fait avancer dans l'image.
+  - **AB2 · « Une balade » dans ＋ Créer** : la prise en direct, le tap, les effets, puis les bulles.
 
 ## 6. À trancher avec le propriétaire
 
