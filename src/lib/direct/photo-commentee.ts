@@ -112,6 +112,8 @@ export type PhotoVue = {
   peutCommenter: boolean;
   /** (lot PC4) sans photo : la phrase (ou les deux choix) sur un fond ; `photo` est alors vide */
   sans: SansPhoto | null;
+  /** 🎬 (lot PC5) un moment de 6 s d'une vidéo du jour à la place de la photo (la vidéo YouTube n'est jamais copiée) */
+  extrait?: Extrait | null;
   /** (lot PC12) la place gardée par l'auteur à un ami précis : vue seulement de l'auteur et de cet ami, tant qu'il ne
    * s'est pas assis et pendant 24 h */
   place: { prenom: string; pourMoi: boolean; jusqua: string } | null;
@@ -225,7 +227,7 @@ export const PHRASES_PHOTO_COMMENTEE = {
 /** (lot PC1b) La feuille « ＋ Créer » (maquette, écran 11) : ce qu'on peut lancer. `pret: false` = arrive avec un lot suivant. */
 export const CHOIX_CREER = [
   { cle: "photo", e: "📷", nom: "Une photo", aide: "Ta figurine s'assoit dessus et la commente", pret: true },
-  { cle: "video-du-jour", e: "🎬", nom: "Commenter une vidéo du jour", aide: "Un moment d'une vidéo du jour", pret: true },
+  { cle: "video-du-jour", e: "🎬", nom: "Commenter une vidéo du jour", aide: "Un moment de 6 s, ta figurine assise dessous", pret: true },
   { cle: "video", e: "🎥", nom: "Une vidéo", aide: "Filme, ta figurine joue dedans", pret: true },
   { cle: "ange-demon", e: "😇😈", nom: "Ange et démon", aide: "Ils se disputent ta photo", pret: true },
   { cle: "pensee", e: "💭", nom: "Une pensée", aide: "Sans photo : ta phrase devient l'image", pret: true },
@@ -386,4 +388,39 @@ export const PHRASES_SANS = {
   sonCamp: "Ton camp",
   ecrisPhrase: "Écris ta phrase.",
   ecrisChoix: "Écris les deux choix.",
+};
+
+// ─── 🎬 (lot PC5) COMMENTER UNE VIDÉO DU JOUR (maquette, écran 12) ───
+/** Le moment commenté : 6 secondes d'une vidéo du jour, qui tournent en boucle sous la figurine assise. */
+export const EXTRAIT_S = 6;
+export type Extrait = { youtube: string; titre: string; debut: number; duree: number; haut?: true };
+/** Un moment reçu (de la personne ou d'une fiche) : l'identifiant YouTube, le titre, la seconde de départ ; sinon `null`. */
+export function extraitValide(v: unknown): Extrait | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const youtube = typeof o.youtube === "string" && /^[\w-]{11}$/.test(o.youtube) ? o.youtube : "";
+  const duree = Math.floor(Number(o.duree) || 0);
+  const debut = Math.floor(Number(o.debut));
+  if (!youtube || !(debut >= 0) || debut > 36_000 || (duree > 0 && debut > Math.max(0, duree - EXTRAIT_S))) return null;
+  const titre = (typeof o.titre === "string" ? o.titre : "").replace(/\s+/g, " ").trim().slice(0, 90);
+  return { youtube, titre, debut, duree: duree > 0 ? duree : 0, ...(o.haut === true ? { haut: true as const } : {}) };
+}
+/** « 1:38 » */
+export const minuteSeconde = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+export const PHRASES_EXTRAIT = {
+  titre: "Commenter une vidéo du jour",
+  aucune: "Pas de vidéo du jour pour l’instant. Reviens un peu plus tard.",
+  charge: "Les vidéos du jour arrivent…",
+  moment: "Le moment que tu commentes",
+  auPlus: `${EXTRAIT_S} s`,
+  avant: "◀ 1 s",
+  apres: "1 s ▶",
+  revoir: "▶ Revoir le moment",
+  aide: "Glisse sur la frise ou touche ◀ ▶ pour choisir le moment. Il tourne en boucle sous ta figurine.",
+  ia: "✨ L’IA regarde le moment",
+  iaAngeDemon: "✨ Ils regardent le moment",
+  regarde: "Ta figurine regarde le moment…",
+  regardent: "Ils regardent le moment…",
+  son: "🔇 Touche pour le son",
+  lienVideo: "▶ Voir la vidéo",
 };

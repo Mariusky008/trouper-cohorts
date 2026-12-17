@@ -56,7 +56,7 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 | PC3 | Suivant, réponse de l'auteur (ping-pong), « ≡ Tout lire » — fin du prototype | fusionné (#577) |
 | PC1b | Retour de son essai (16/12 21 h) : la feuille « ＋ Créer » à huit choix, « Qui parle ? » (moi, ange et démon, une réaction avec ses attitudes), debout sur le bord tant que le rush assis n'est pas tourné | fusionné (#579) |
 | PC4 | Sans photo (pensée, question, deux choix, fonds, place « Entre ici »), § 13 | codé |
-| PC5 | Commenter une vidéo du jour (extrait de 6 s) | à faire |
+| PC5 | Commenter une vidéo du jour (extrait de 6 s), § 14 | codé |
 | PC6 | Ange et démon, figurines à réactions (attitudes) | fait avec PC1b (#579) |
 | PC7 | Ami mis en scène (3 temps, réglage, règles des 15-17 ans) | à faire |
 | PC8 | Mes scènes ; rencontre du jour assise | à faire |
@@ -179,3 +179,20 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
   `sans: true` (« Notre photo » et « Ma photo du moment » la sautent).
 - Deux choix : celui qui s'assoit choisit son camp (`camp` 1 ou 2), affiché « ⚖️ <choix> » dans sa bulle. Sans photo,
   l'IA ne propose pas de phrase pour s'asseoir (rien à regarder) : on écrit.
+
+## 14. Le lot PC5 : commenter une vidéo du jour au format photo (écran 12)
+
+- « ＋ Créer » › « 🎬 Commenter une vidéo du jour » ouvre la même feuille que « Une photo » (plus l'ancienne page
+  `/collection/commenter`), et le lien `?creer=video-du-jour` aussi.
+- En haut, la rangée des vidéos du jour (celles de son fil de Découvrir, sans les vidéos de figurines). Le moment proposé
+  part du tiers de la vidéo ; « Le moment que tu commentes » : la frise (glisser), ◀ 1 s, ▶ Revoir le moment, 1 s ▶.
+- Le cadre garde le format de la photo (4 / 5) : le moment tourne en boucle en haut (6 s, sans le son tant qu'on ne touche
+  pas 🔇), sa vignette floutée derrière, et la figurine s'assoit dessous, sur le bord. Un Short reste en hauteur.
+- La vidéo n'est jamais copiée : c'est le lecteur de YouTube, de la seconde choisie à six secondes plus loin ; hors de
+  l'écran, le lecteur s'en va (sa vignette reste). La fiche garde `extrait` (identifiant, titre, départ, durée).
+- Les mêmes choix qu'une photo : qui parle (moi, ange et démon, une réaction), les cinq tons, sa vraie voix ; l'IA
+  REGARDE ces six secondes (le modèle de Google lit la vidéo YouTube entre `startOffset` et `endOffset`), comptée dans les
+  propositions du jour. Pour venir s'asseoir à côté, l'IA regarde le même moment.
+- Un moment de vidéo n'est jamais repris comme image (Notre photo, Ma photo du moment), comme une publication sans photo.
+- Le fil est celui des photos : les proches (le 🌍 viendra avec l'ouverture à tous).
+

@@ -1,7 +1,7 @@
 // 📷 LA PHOTO COMMENTÉE (lot PC1 ; `lib/direct/photo-commentee-serveur.ts`, `docs/univers/figurines-photo.md`).
 //
 // GET ?fil=1 → { photos, moi, proches } : ses photos et celles de ses proches (deux derniers jours), et sa figurine (rush assis, image).
-// POST { action: "proposer", photo, ia, qui } → { propositions } (ou { repliques } avec l'ange et le démon) : garde la photo en brouillon ; si `ia`, une phrase par ton.
+// POST { action: "proposer", photo | extrait, ia, qui } → { propositions } (ou { repliques } avec l'ange et le démon) : garde la photo en brouillon ; si `ia`, une phrase par ton.
 // POST { action: "publier", texte, ton, ia, qui, attitude, texte2, sans? } → { id } : publie la photo du brouillon avec la phrase de sa figurine
 //   (lot PC4 : avec `sans` { genre, phrase | a, b, fond, variante }, sans photo : la phrase fait l'image).
 // POST { action: "proposer-commentaire", id } → { propositions } : (lot PC2) une phrase par ton pour venir s'asseoir à côté.
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
   const moi = await habitantCourant(supabase);
   if (!moi) return sansFigurine();
   if (p?.action === "proposer") {
-    const r = await proposer(supabase, moi, p.photo, p.ia === true, p.qui);
+    const r = await proposer(supabase, moi, p.photo, p.ia === true, p.qui, p.extrait);
     if ("propositions" in r) return NextResponse.json({ ok: true, propositions: r.propositions }, { headers: sansCache });
     if ("repliques" in r) return NextResponse.json({ ok: true, repliques: r.repliques }, { headers: sansCache });
     const texte = r.erreur === "plus-aujourdhui" ? "Assez de propositions pour aujourd’hui. Écris ta phrase." : r.erreur === "photo" ? "Cette photo ne passe pas. Choisis-en une autre." : P.rate;
