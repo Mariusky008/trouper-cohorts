@@ -78,6 +78,22 @@ ok(A.BANDES_ANNONCES_PAR_JOUR > 0 && A.BANDES_ANNONCES_PAR_JOUR <= 30, "un nombr
 const textesBa = [...Object.values(A.PHRASES_BA).map((v) => (typeof v === "function" ? v("Kilian", "Aurélia") : v)), ...rd];
 ok(textesBa.every((x) => typeof x === "string" && x.length > 0 && !/exemple/i.test(x)), "les textes de la bande-annonce : jamais vides, jamais « exemple »");
 
+console.log("· 🎬 le portail sans compte (AM3)");
+ok(A.DUREES_PORTAIL.length === 3 && A.DUREES_PORTAIL.reduce((a, b) => a + b, 0) <= 15000, "les trois temps qui passent seuls : 15 s au plus");
+ok(A.TEMPS_PORTAIL === 6, "six temps, du portail à ta figurine");
+ok(A.PHRASES_PORTAIL.attendu("") === "On t’attend quelque part…" && A.PHRASES_PORTAIL.attendu("Lou").startsWith("Lou,"), "l'accueil, avec ou sans prénom");
+const textesPo = Object.values(A.PHRASES_PORTAIL).map((v) => (typeof v === "function" ? v("Kilian") : v));
+ok(textesPo.every((x) => typeof x === "string" && x.length > 0 && !/exemple/i.test(x)), "les textes du portail : jamais vides, jamais « exemple »");
+const portail = readFileSync("src/app/bande/[id]/a/[ba]/portail.tsx", "utf8");
+ok(portail.includes("data-passer") && portail.includes("prefers-reduced-motion"), "le portail se passe, et se calme avec « moins d'animations »");
+ok(!/speechSynthesis|SpeechSynthesisUtterance/.test(portail), "jamais de voix de synthèse");
+const serveurPhoto = readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8");
+const dernier = serveurPhoto.slice(serveurPhoto.indexOf("export async function dernierPostPourInvite"));
+ok(/sesDixHuitAns\(supabase, h\)[^\n]*!== true\) return null/.test(dernier), "le post d'un 15-17 ans ne sort jamais vers un invité");
+ok(/f\.sans \|\| f\.extrait \|\| f\.ami/.test(dernier), "ni phrase sans photo, ni moment de vidéo, ni ami mis en scène");
+const figurine = readFileSync("src/app/univers/figurine/page.tsx", "utf8");
+ok(figurine.includes("invite") && figurine.includes("ID_BANDE_AMIS"), "l'invitation suit l'inscription dans l'adresse");
+
 console.log("· les textes");
 const textes = Object.values(A.PHRASES_AMIS).map((v) => (typeof v === "function" ? v("Aurélia") : v));
 ok(textes.every((x) => typeof x === "string" && x.length > 0), "aucun texte vide");

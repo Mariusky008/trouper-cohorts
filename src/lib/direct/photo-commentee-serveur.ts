@@ -667,3 +667,23 @@ export async function moiAssis(supabase: Supabase, moi: Habitant): Promise<Acteu
     angeDemon: ad ? { ange: ad.ange.calme, demon: ad.demon.calme } : null,
   };
 }
+
+/**
+ * 🎬 (lot AM3, `docs/univers/inviter-ajouter-partager.md`) Le dernier vrai post de celui qui invite, montré à son invité
+ * sans compte dans la bande-annonce : une photo à lui (pas une phrase sans photo, pas un moment de vidéo, pas un ami mis
+ * en scène), sa phrase seule (jamais les commentaires des autres), de moins de `FIL_JOURS` jours. Jamais pour un 15-17 ans
+ * (`sesDixHuitAns` doit dire oui) : rien de lui ne sort de ClikMe sans son accord.
+ */
+export async function dernierPostPourInvite(supabase: Supabase, h: string): Promise<{ photo: string; texte: string } | null> {
+  if ((await sesDixHuitAns(supabase, h).catch(() => null)) !== true) return null;
+  const depuis = Date.now() - FIL_JOURS * 86_400_000;
+  const l = await lireJson<{ p?: { id: string; cree: string }[] }>(supabase, sesPhotos(h));
+  const ids = (Array.isArray(l.p) ? l.p : []).filter((x) => idPhotoValide(x?.id) && Date.parse(x.cree) >= depuis).sort((a, b) => b.cree.localeCompare(a.cree)).slice(0, 6);
+  for (const x of ids) {
+    const f = await lireJson<Fiche>(supabase, ficheJson(x.id));
+    if (s(f.h) !== h || !s(f.texte) || f.sans || f.extrait || f.ami) continue;
+    const photo = await signer(supabase, fichePhoto(x.id), 86_400).catch(() => "");
+    if (photo) return { photo, texte: s(f.texte) };
+  }
+  return null;
+}

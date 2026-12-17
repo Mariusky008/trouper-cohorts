@@ -176,3 +176,28 @@ export const PHRASES_BA = {
   titreApercu: (hote: string, pour: string) => (pour ? `${hote} t’a gardé une place, ${pour}` : `${hote} t’a gardé une place`),
   descriptionApercu: "Touche pour voir ta bande-annonce sur ClikMe.",
 } as const;
+
+// ─── 🎬 LE PORTAIL SANS COMPTE (lot AM3) ───────────────────────────────────────────────────────────────────────────
+/** Les temps du portail (0 portail, 1 il arrive, 2 la chaise, 3 entrer, 4 son vrai post, 5 ta figurine). */
+export const TEMPS_PORTAIL = 6;
+/** Les trois premiers temps passent seuls (ms) ; ensuite, c'est l'invité qui touche. */
+export const DUREES_PORTAIL = [3000, 3800, 4200] as const;
+
+export const PHRASES_PORTAIL = {
+  attendu: (pour: string) => (pour ? `${pour}, on t’attend quelque part…` : "On t’attend quelque part…"),
+  toucher: "Toucher pour continuer",
+  passer: "Passer ›",
+  entrer: "ENTRER DANS SON UNIVERS",
+  sonPost: (hote: string) => `Le dernier post de ${hote}`,
+  taPlace: "ta place",
+  explication: (hote: string) => `Sur ClikMe, ta figurine s’assoit au bord des photos de ${hote} et lui répond.`,
+  etToi: "Et toi, tu dirais quoi ? ›",
+  identite: "TA FIGURINE. TON IDENTITÉ. TON UNIVERS.",
+  creer: "📸 Crée ta figurine pour lui répondre",
+  creerDit: "Un selfie, et elle est prête. Gratuit.",
+  rejoindre: (hote: string) => `🪑 M’asseoir à côté de ${hote}`,
+  revoir: "↺ Revoir",
+  partie: "Cette invitation n’est plus là. Demande un nouveau lien.",
+  prive: "Tu deviens proche de qui t’invite : personne d’autre ne voit ce que vous vous dites.",
+  reseau: "Pas de réseau. Réessaie.",
+} as const;

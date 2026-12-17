@@ -478,9 +478,10 @@ function Validee({ etat, piece, place, premiersPas = false, onRefaire }: { etat:
         </div>
       )}
       {place ? (
-        // (➕ arrivé par le lien WhatsApp d'une place libre : sa place, devant la télé de son ami)
+        // (➕ arrivé par le lien WhatsApp d'une place libre : sa place, devant la télé de son ami ; 🎬 lot AM3 : ou à la
+        // table de l'ami qui l'a invité en bande-annonce)
         <>
-          <p className="nf-suite">Une place t’attend devant la télé de ton ami.</p>
+          <p className="nf-suite">{place.startsWith("/collection?bande-amis=") ? "Ton ami t’a gardé une place. Va t’asseoir !" : "Une place t’attend devant la télé de ton ami."}</p>
           <a className="nf-bouton nf-vers" href={place} data-suite="place">
             🎬 Rejoindre ta place
           </a>

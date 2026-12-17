@@ -12,6 +12,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import type { Habitant } from "./habitant";
 import { ecrireJson, lireJson } from "./ma-figurine-serveur";
 import { motInterdit } from "./mots-interdits";
+import { dernierPostPourInvite } from "./photo-commentee-serveur";
 import { invitationBandeAmis, maBandeAmis } from "./bande-amis-serveur";
 import { ID_BANDE_AMIS } from "./mes-bandes";
 import { BANDES_ANNONCES_PAR_JOUR, BA_JOURS, ID_BA, PHRASES_BA as P, prenomInvite, repliquesNettes, type BandeAnnonceVue } from "./amis";
@@ -56,4 +57,12 @@ export async function lireBandeAnnonce(supabase: Supabase, table: string, id: st
   const inv = await invitationBandeAmis(supabase, table).catch(() => null);
   if (!inv) return null;
   return { id, table, pour: prenomInvite(String(f.pour ?? "")), repliques: repliquesNettes(f.repliques, String(f.pour ?? "")), hote: inv.hote };
+}
+
+/** 🎬 (lot AM3) Le dernier vrai post de celui qui invite, pour le portail (null : aucun, ou un 15-17 ans). */
+export async function postDeLaBandeAnnonce(supabase: Supabase, table: string, id: string): Promise<{ photo: string; texte: string } | null> {
+  if (!ID_BA.test(id) || !ID_BANDE_AMIS.test(table)) return null;
+  const f = await lireJson<Fiche>(supabase, chemin(id));
+  if (!f.h || f.table !== table) return null;
+  return dernierPostPourInvite(supabase, f.h).catch(() => null);
 }
