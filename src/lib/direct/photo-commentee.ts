@@ -159,6 +159,8 @@ export type CommentaireVue = {
   reponseA?: string;
   /** (lot PC13) sa vraie voix */
   voix: VoixVue | null;
+  /** ✊ (lot AM4) sa clé, quand je peux aller frapper à sa porte (pas encore mon proche, même tranche d'âge) */
+  ajout?: string;
   /** (lot PC4) deux choix : le côté où il s'est assis (1 ou 2) */
   camp?: 1 | 2;
   /** 👯 (lot PC7) l'ami mis en scène par l'auteur : « demande » (en attente de son accord, vu des deux seulement), « jeu » (la

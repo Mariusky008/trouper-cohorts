@@ -57,3 +57,53 @@ export function lienPour(lien: string, prenom: string): string {
 
 /** Un SMS tout prêt (sans destinataire). */
 export const lienSms = (texte: string, url: string) => `sms:?&body=${encodeURIComponent(`${texte} ${url}`)}`;
+
+// ─── ✊ AJOUTER : TOC TOC (lot AM4) ────────────────────────────────────────────────────────────────────────────────
+/**
+ * Ma figurine va frapper à sa porte. Ce qu'elle dit en frappant : une de ces phrases, jamais un texte libre (rien à
+ * modérer, rien qu'on n'aurait pas choisi) ; aucune ne prétend un fait (« on était au même salon ») qu'on ne sait pas.
+ */
+export const MOTS_TOC = ["On devient proches ?", "Toc toc ! Ouvre-moi 👋", "Ta figurine me plaît bien 😄", "On se suit ?"] as const;
+export const motTocValide = (v: unknown): string => (MOTS_TOC as readonly string[]).includes(String(v)) ? String(v) : MOTS_TOC[0];
+/** Pas plus de « toc toc » par jour (contre le harcèlement). */
+export const TOCS_PAR_JOUR = 20;
+/** Une porte frappée se garde 30 jours. */
+export const TOC_JOURS = 30;
+
+/**
+ * 🧒 15-17 ans entre eux, adultes entre eux (`sesDixHuitAns` : `true`, `false` 15-17, `null` pas dit). Un 15-17 ans
+ * n'ajoute que des 15-17 ans (déclarés) ; un adulte, ou qui ne l'a pas dit, n'ajoute pas un 15-17 ans.
+ */
+export function memeTrancheAge(a: boolean | null, b: boolean | null): boolean {
+  if (a === false || b === false) return a === false && b === false;
+  return true;
+}
+
+/** Une porte frappée chez moi, telle que mon téléphone la reçoit (sa clé, jamais son identifiant). */
+export type TocVu = { cle: string; prenom: string; figurine: string; mot: string; le: string };
+
+export const PHRASES_TOC = {
+  ajouter: "＋",
+  ajouterAria: (prenom: string) => `Ajouter ${prenom}`,
+  titre: (prenom: string) => `✊ Ajouter ${prenom}`,
+  avant: "J’y vais. Je lui dis quoi ?",
+  frapper: "✊ Frapper à sa porte",
+  toc: "TOC TOC !",
+  attend: "Ta figurine attend devant sa porte",
+  attendDit: (prenom: string) => `${prenom} la verra en ouvrant ClikMe. Tant que la porte n’est pas ouverte, elle reste devant.`,
+  deja: (prenom: string) => `${prenom} et toi, vous êtes déjà proches 👯`,
+  // chez celui qui reçoit
+  frappe: (prenom: string) => `${prenom} frappe à ta porte`,
+  tope: "✋ Tope là",
+  plusTard: "Pas maintenant",
+  plusTardDit: (prenom: string) => `« Pas maintenant » : ${prenom} n’est pas prévenu.`,
+  topeLa: "TOPE LÀ !",
+  proches: (prenom: string) => `${prenom} et toi, proches 👯`,
+  prochesDit: "Vous êtes chacun dans la messagerie de l’autre.",
+  parler: "💬 Lui parler",
+  fermer: "Fermer",
+  notifTitre: (prenom: string) => `✊ ${prenom} frappe à ta porte`,
+  notifCorps: (mot: string) => `Sa figurine te dit : « ${mot} »`,
+  ages: "Entre 15-17 ans et adultes, on ne s’ajoute pas.",
+  tropDeTocs: "Ta figurine a beaucoup frappé aujourd’hui. Elle reprend demain.",
+} as const;
