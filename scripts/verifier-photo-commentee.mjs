@@ -64,6 +64,10 @@ ok(C.PHRASES_PHOTO_COMMENTEE.teGarde("Élodie") === "🪑 Élodie te garde une p
 const serveur12 = readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8");
 ok(/r\.h === moi\.id \|\| pour === moi\.id/.test(serveur12), "la place gardée n'est vue que de l'auteur et de l'ami");
 ok(/cle: q\.cle/.test(serveur12) && !/h: q\./.test(serveur12), "le téléphone reçoit la clé de profil des proches, jamais leur identifiant");
+// (lot PC13) ta vraie voix
+ok(C.VOIX_MAX_S === 5 && C.VOIX_MIN_S >= 1, "ta vraie voix dure 5 s au plus");
+ok(C.idVoixValide("abc123def4.webm") === "abc123def4.webm" && [null, "../x.webm", "abc123def4.wav", "abc123def4"].every((x) => C.idVoixValide(x) === null), "un identifiant de voix mal formé est refusé");
+ok(/voix:/.test(serveur12) && /sousTitrer/.test(serveur12), "la voix est la sienne, enregistrée, et sous-titrée");
 const montres = [
   ...Object.values(C.PHRASES_PHOTO_COMMENTEE).map((v) => (typeof v === "function" ? v("Élodie") : v)),
   ...C.TONS.flatMap((t) => [C.NOMS_TONS[t].nom, C.NOMS_TONS[t].aide]),

@@ -13,7 +13,7 @@
  */
 import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { ASSISE_DANS_LE_RUSH, ATTITUDES, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton } from "@/lib/direct/photo-commentee";
+import { ASSISE_DANS_LE_RUSH, ATTITUDES, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
 import Link from "next/link";
 import { adresseCommenter } from "@/lib/direct/commentaires";
 import { ADRESSE_CREER } from "../choix-creer";
@@ -126,11 +126,125 @@ function Auteur({ qui, texte, texte2, acteur, attitude, angeDemon, bulle }: { qu
   );
 }
 
+/** (lot PC13) « ▶ 0:04 » dans une bulle : sa vraie voix. La bulle reste lisible sans le son (c'est le sous-titre). */
+function Ecouter({ voix }: { voix: VoixVue }) {
+  const son = useRef<HTMLAudioElement>(null);
+  const [joue, setJoue] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`pcm-ecouter${joue ? " joue" : ""}`}
+      aria-label={joue ? "Arrêter sa voix" : "Écouter sa voix"}
+      onClick={(e) => {
+        e.stopPropagation();
+        const a = son.current;
+        if (!a) return;
+        if (joue) return (a.pause(), (a.currentTime = 0), setJoue(false));
+        a.currentTime = 0;
+        void a.play().then(() => setJoue(true)).catch(() => setJoue(false));
+      }}
+    >
+      <span aria-hidden>{joue ? "🔊" : "▶"}</span>
+      <span className="pcm-onde" aria-hidden><i /><i /><i /><i /></span>
+      <span>0:0{Math.max(1, Math.round(voix.duree))}</span>
+      <audio ref={son} src={voix.url} preload="none" onEnded={() => setJoue(false)} />
+    </button>
+  );
+}
+
+type Prise = { r: MediaRecorder; flux: MediaStream; t0: number; morceaux: Blob[]; fin: number; tic: number };
+/** (lot PC13) « 🎙 Ma voix » : 1 à 5 s, envoyée tout de suite ; le sous-titre revient pour la bulle. */
+function MaVoix({ onVoix }: { onVoix: (v: { id: string; duree: number; sousTitre: string; url: string } | null) => void }) {
+  const [etat, setEtat] = useState<"" | "enregistre" | "envoi" | "prete">("");
+  const [ecoule, setEcoule] = useState(0);
+  const [voix, setVoix] = useState<{ url: string; duree: number } | null>(null);
+  const [erreur, setErreur] = useState("");
+  const prise = useRef<Prise | null>(null);
+  useEffect(
+    () => () => {
+      const p = prise.current;
+      if (!p) return;
+      window.clearTimeout(p.fin);
+      window.clearInterval(p.tic);
+      p.flux.getTracks().forEach((x) => x.stop());
+    },
+    [],
+  );
+  const enregistrer = async () => {
+    if (etat === "enregistre" || etat === "envoi") return;
+    setErreur("");
+    setVoix(null);
+    onVoix(null);
+    try {
+      const flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"].find((x) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported?.(x));
+      const r = new MediaRecorder(flux, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 48_000 });
+      const t0 = performance.now();
+      const p: Prise = { r, flux, t0, morceaux: [], fin: 0, tic: 0 };
+      r.ondataavailable = (e) => void (e.data.size && p.morceaux.push(e.data));
+      r.onstop = async () => {
+        window.clearTimeout(p.fin);
+        window.clearInterval(p.tic);
+        flux.getTracks().forEach((x) => x.stop());
+        prise.current = null;
+        const duree = Math.min(VOIX_MAX_S, (performance.now() - t0) / 1000);
+        if (duree < VOIX_MIN_S || !p.morceaux.length) return (setEtat(""), setErreur(P.tropCourt));
+        const blob = new Blob(p.morceaux, { type: (r.mimeType || "audio/webm").split(";")[0] });
+        setEtat("envoi");
+        const son = await new Promise<string>((ok) => {
+          const l = new FileReader();
+          l.onload = () => ok(String(l.result));
+          l.onerror = () => ok("");
+          l.readAsDataURL(blob);
+        });
+        const j = await appeler<{ id?: string; duree?: number; sousTitre?: string }>({ action: "voix", son, duree: Math.round(duree * 10) / 10 });
+        if (j.error || !j.id) return (setEtat(""), setErreur(j.error || "Ta voix n’est pas passée. Réessaie."));
+        const url = URL.createObjectURL(blob);
+        setVoix({ url, duree: j.duree ?? duree });
+        setEtat("prete");
+        onVoix({ id: j.id, duree: j.duree ?? duree, sousTitre: j.sousTitre ?? "", url });
+      };
+      prise.current = p;
+      r.start(250);
+      setEtat("enregistre");
+      setEcoule(0);
+      p.fin = window.setTimeout(() => r.state !== "inactive" && r.stop(), VOIX_MAX_S * 1000);
+      p.tic = window.setInterval(() => setEcoule((performance.now() - t0) / 1000), 150);
+    } catch {
+      setEtat("");
+      setErreur(P.microRefuse);
+    }
+  };
+  const arreter = () => prise.current?.r.state === "recording" && prise.current.r.stop();
+  return (
+    <div className="pcm-voix">
+      {etat === "enregistre" ? (
+        <button type="button" className="pcm-voix-bouton enregistre" onClick={arreter}>
+          {P.arreter} <small>{ecoule.toFixed(1)} / {VOIX_MAX_S} s</small>
+          <span className="pcm-jauge" style={{ width: `${Math.min(100, (ecoule / VOIX_MAX_S) * 100)}%` }} />
+        </button>
+      ) : etat === "prete" && voix ? (
+        <div className="pcm-voix-prete">
+          <Ecouter voix={voix} />
+          <button type="button" className="pcm-lien" onClick={() => void enregistrer()}>{P.refaire}</button>
+          <button type="button" className="pcm-lien" onClick={() => (setEtat(""), setVoix(null), onVoix(null))}>{P.sansVoix}</button>
+        </div>
+      ) : (
+        <button type="button" className="pcm-voix-bouton" onClick={() => void enregistrer()} disabled={etat === "envoi"}>
+          {etat === "envoi" ? "…" : P.maVoix} <small>{P.maVoixAide}</small>
+        </button>
+      )}
+      {erreur && <p className="pcm-erreur" role="alert">{erreur}</p>}
+    </div>
+  );
+}
+
 /** La bulle d'un invité assis à droite (lavande et pastille quand elle est privée). */
-function BulleInvite({ c }: { c: Pick<CommentaireVue, "texte" | "prive" | "avec"> }) {
+function BulleInvite({ c }: { c: Pick<CommentaireVue, "texte" | "prive" | "avec"> & { voix?: VoixVue | null } }) {
   return (
     <p className={`pcm-bulle pcm-bulle-invite${c.prive ? " prive" : ""}`}>
       {c.prive && <span className="pcm-pastille-prive">{P.pastillePrive(c.avec)}</span>}
+      {c.voix && <Ecouter voix={c.voix} />}
       {c.texte}
     </p>
   );
@@ -159,6 +273,7 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder }: { p: PhotoVue
           bulle={
             <p className={`pcm-bulle pcm-bulle-auteur${reponse?.prive ? " prive" : ""}`}>
               {reponse && <span className="pcm-repond">↩︎ à {invite?.moi ? "toi" : invite?.prenom}</span>}
+              {(reponse ? reponse.voix : p.voix) && <Ecouter key={reponse?.id ?? p.id} voix={(reponse ? reponse.voix : p.voix)!} />}
               {reponse ? reponse.texte : p.texte}
             </p>
           }
@@ -246,11 +361,13 @@ function Repondre({ cible, moi, onFermer, onRepondu }: { cible: { p: PhotoVue; c
   const [texte, setTexte] = useState("");
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState("");
+  const [voix, setVoix] = useState<{ id: string; duree: number } | null>(null);
   const [vue, setVue] = useState(cible);
   if (cible && cible !== vue) {
     setVue(cible);
     setTon(null);
     setTexte("");
+    setVoix(null);
     setErreur("");
   }
   const envoyer = async () => {
@@ -258,7 +375,7 @@ function Repondre({ cible, moi, onFermer, onRepondu }: { cible: { p: PhotoVue; c
     if (!texte.trim()) return setErreur(P.ecrisDabord);
     setOccupe(true);
     setErreur("");
-    const r = await appeler<{ id?: string }>({ action: "repondre", id: vue.p.id, a: vue.c.id, texte, ton, ia: false });
+    const r = await appeler<{ id?: string }>({ action: "repondre", id: vue.p.id, a: vue.c.id, texte, ton, ia: false, ...(voix ? { voix: voix.id, duree: voix.duree } : {}) });
     setOccupe(false);
     if (r.error || !r.id) return setErreur(r.error || "Ta figurine n’a pas répondu. Réessaie.");
     onRepondu();
@@ -277,6 +394,12 @@ function Repondre({ cible, moi, onFermer, onRepondu }: { cible: { p: PhotoVue; c
             <FigurineAuBord f={{ assis: vue.c.assis, figurine: vue.c.figurine }} cote="droite" largeur="30%" />
           </div>
           <ChoixPhrase mode="ecrire" propositions={null} ton={ton} texte={texte} setTon={setTon} setTexte={setTexte} setIa={() => undefined} />
+          <MaVoix
+            onVoix={(v) => {
+              setVoix(v ? { id: v.id, duree: v.duree } : null);
+              if (v?.sousTitre) setTexte(v.sousTitre);
+            }}
+          />
           {vue.c.prive && <p className="pcm-aide">{P.pastillePrive(vue.c.prenom)}</p>}
           <button type="button" className="pcm-publier" onClick={() => void envoyer()} disabled={occupe || !texte.trim()}>
             {occupe ? "…" : "Répondre"}
@@ -335,6 +458,7 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
   const [texte, setTexte] = useState("");
   const [ia, setIa] = useState(false);
   const [prive, setPrive] = useState(false);
+  const [voix, setVoix] = useState<{ id: string; duree: number; url: string } | null>(null);
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState("");
   const [vue, setVue] = useState<PhotoVue | null>(p);
@@ -347,6 +471,7 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
     setTexte("");
     setIa(false);
     setPrive(false);
+    setVoix(null);
     setErreur("");
   }
   const fermer = () => !occupe && onFermer();
@@ -369,7 +494,7 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
     if (!texte.trim()) return setErreur(P.ecrisDabord);
     setOccupe(true);
     setErreur("");
-    const r = await appeler<{ id?: string }>({ action: "commenter", id: vue.id, texte, ton, ia, prive });
+    const r = await appeler<{ id?: string }>({ action: "commenter", id: vue.id, texte, ton, ia, prive, ...(voix ? { voix: voix.id, duree: voix.duree } : {}) });
     setOccupe(false);
     if (r.error || !r.id) return setErreur(r.error || "Ta figurine ne s’est pas assise. Réessaie.");
     onAssis();
@@ -384,7 +509,7 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
             <img className="pcm-img" src={vue.photo} alt={`La photo de ${vue.prenom}`} />
             <p className="pcm-bulle pcm-bulle-auteur">{vue.texte}</p>
             <FigurineAuBord f={{ assis: vue.assis, debout: vue.debout, figurine: vue.figurine }} />
-            {texte.trim() && <BulleInvite c={{ texte, prive, avec: vue.prenom }} />}
+            {texte.trim() && <BulleInvite c={{ texte, prive, avec: vue.prenom, voix: voix ? { url: voix.url, duree: voix.duree } : null }} />}
             <FigurineAuBord f={moi} cote="droite" largeur="30%" />
           </div>
           <div className="pcm-modes" role="group" aria-label="Qui écrit">
@@ -399,6 +524,12 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
           {mode && !(occupe && mode === "ia") && (
             <>
               <ChoixPhrase mode={mode} propositions={propositions} ton={ton} texte={texte} setTon={setTon} setTexte={setTexte} setIa={setIa} />
+              <MaVoix
+                onVoix={(v) => {
+                  setVoix(v ? { id: v.id, duree: v.duree, url: v.url } : null);
+                  if (v?.sousTitre) { setTexte(v.sousTitre); setIa(false); }
+                }}
+              />
               <div className="pcm-modes pcm-qui-voit" role="radiogroup" aria-label="Qui le voit">
                 <button type="button" role="radio" aria-checked={!prive} className={prive ? "" : "on"} onClick={() => setPrive(false)}>
                   {P.public}
@@ -435,6 +566,7 @@ function Publier({ ouverte, moi, quiDepart, onFermer, onPubliee }: { ouverte: bo
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState("");
   const [depart, setDepart] = useState(quiDepart);
+  const [voix, setVoix] = useState<{ id: string; duree: number } | null>(null);
   const choisirRef = useRef<HTMLInputElement>(null);
   const prendreRef = useRef<HTMLInputElement>(null);
   if (quiDepart !== depart) {
@@ -457,6 +589,7 @@ function Publier({ ouverte, moi, quiDepart, onFermer, onPubliee }: { ouverte: bo
     setQui(quiDepart);
     setAttitude("");
     oublierLaPhrase();
+    setVoix(null);
     setErreur("");
   };
   const fermer = () => {
@@ -511,7 +644,7 @@ function Publier({ ouverte, moi, quiDepart, onFermer, onPubliee }: { ouverte: bo
     if (!pret) return setErreur(P.ecrisDabord);
     setOccupe(true);
     setErreur("");
-    const r = await appeler<{ id?: string }>({ action: "publier", texte, texte2, ton, ia, qui, attitude: qui === "reaction" ? attitude : undefined });
+    const r = await appeler<{ id?: string }>({ action: "publier", texte, texte2, ton, ia, qui, attitude: qui === "reaction" ? attitude : undefined, ...(voix && qui !== "ange-demon" ? { voix: voix.id, duree: voix.duree } : {}) });
     setOccupe(false);
     if (r.error || !r.id) return setErreur(r.error || "La photo n’est pas partie. Réessaie.");
     remettre();
@@ -592,7 +725,15 @@ function Publier({ ouverte, moi, quiDepart, onFermer, onPubliee }: { ouverte: bo
                   <textarea className="pcm-texte" value={texte2} maxLength={PHRASE_MAX} rows={2} onChange={(e) => (setTexte2(e.target.value), setIa(false))} />
                 </>
               ) : (
-                <ChoixPhrase mode={mode} propositions={propositions} ton={ton} texte={texte} setTon={setTon} setTexte={setTexte} setIa={setIa} />
+                <>
+                  <ChoixPhrase mode={mode} propositions={propositions} ton={ton} texte={texte} setTon={setTon} setTexte={setTexte} setIa={setIa} />
+                  <MaVoix
+                    onVoix={(v) => {
+                      setVoix(v ? { id: v.id, duree: v.duree } : null);
+                      if (v?.sousTitre) { setTexte(v.sousTitre); setIa(false); }
+                    }}
+                  />
+                </>
               )}
               <button type="button" className="pcm-publier" onClick={() => void publier()} disabled={occupe || !pret || (qui === "reaction" && !attitude)}>
                 {occupe ? "…" : P.publier}
@@ -913,6 +1054,23 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-asseoir.fort{background:linear-gradient(135deg,#ff5fa8,#ff8a5c);border-color:transparent}
 .pcm-whatsapp{flex:1;display:flex;align-items:center;justify-content:center;padding:10px 8px;border-radius:12px;border:1px solid rgba(37,211,102,.6);background:rgba(37,211,102,.14);color:#fff;font-size:14px;font-weight:700;text-decoration:none}
 .pcm-whatsapp[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.pcm-ecouter{display:inline-flex;align-items:center;gap:5px;margin:0 0 4px;padding:3px 9px;border-radius:999px;border:0;background:rgba(0,0,0,.08);color:inherit;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer}
+.pcm-bulle .pcm-ecouter{display:flex;width:max-content}
+.pcm-onde{display:inline-flex;gap:2px;align-items:center;height:12px}
+.pcm-onde i{display:block;width:3px;height:5px;border-radius:2px;background:currentColor;opacity:.6}
+.pcm-ecouter.joue .pcm-onde i{animation:pcm-onde .5s ease-in-out infinite}
+.pcm-ecouter.joue .pcm-onde i:nth-child(2){animation-delay:.1s}
+.pcm-ecouter.joue .pcm-onde i:nth-child(3){animation-delay:.2s}
+.pcm-ecouter.joue .pcm-onde i:nth-child(4){animation-delay:.3s}
+@keyframes pcm-onde{0%,100%{height:4px}50%{height:12px}}
+.pcm-voix{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.pcm-voix-bouton{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:2px;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.pcm-voix-bouton small{font-size:11px;font-weight:400;opacity:.7}
+.pcm-voix-bouton.enregistre{border-color:#ff5fa8;background:rgba(255,95,168,.16)}
+.pcm-jauge{position:absolute;left:0;bottom:0;height:3px;background:#ff5fa8}
+.pcm-voix-prete{display:flex;align-items:center;gap:12px;color:#fff}
+.pcm-voix-prete .pcm-ecouter{background:rgba(255,255,255,.12);margin:0}
+@media (prefers-reduced-motion:reduce){.pcm-ecouter.joue .pcm-onde i{animation:none}}
 .pcm-pied{display:flex;align-items:center;gap:8px;color:#fff;font-size:14px;padding:0 4px}
 .pcm-pied small{margin-left:auto;opacity:.6;font-size:12px}
 .pcm-ton-pastille{font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1)}
