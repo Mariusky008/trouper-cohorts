@@ -93,8 +93,8 @@ const ilYa = (iso: string) => {
  */
 /** (le bord gauche et le bord droit du rush s'effacent sur 14 % : le bout des ailes ne finit plus par un trait) */
 const AILES_FONDUES = "linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%)";
-export function FigurineAuBord({ f, largeur = "34%", cote = "gauche", rush, pose, ailes }: { f: Partial<Acteur> & { figurine: string }; largeur?: string; cote?: "gauche" | "droite"; rush?: Rush | null; pose?: "assis" | "debout" | "profil"; /** (😇😈 les ailes sortent du cadre du rush quand elles s'ouvrent : ses bords s'effacent au lieu d'être coupés net) */ ailes?: boolean }) {
-  const ou: CSSProperties = cote === "droite" ? { left: "auto", right: "3%" } : { left: "3%" };
+export function FigurineAuBord({ f, largeur = "34%", cote = "gauche", rush, pose, ailes, decale }: { f: Partial<Acteur> & { figurine: string }; largeur?: string; cote?: "gauche" | "droite"; rush?: Rush | null; pose?: "assis" | "debout" | "profil"; /** (une position à gauche, en part de la photo : le démon qui se pousse) */ decale?: string; /** (😇😈 les ailes sortent du cadre du rush quand elles s'ouvrent : ses bords s'effacent au lieu d'être coupés net) */ ailes?: boolean }) {
+  const ou: CSSProperties = decale ? { left: decale, right: "auto", transition: "left .45s cubic-bezier(.2,.9,.3,1.2)" } : cote === "droite" ? { left: "auto", right: "3%" } : { left: "3%" };
   // (assis sur le bord si son rush assis est tourné ; sinon debout sur le bord, avec son rush « parle debout » ; sinon son image)
   const r = rush ?? f.assis ?? f.debout ?? null;
   const assis = rush ? pose !== "debout" : Boolean(f.assis);
@@ -124,14 +124,18 @@ function Visuel({ v, alt, paresseux }: { v: Pick<PhotoVue, "photo" | "sans" | "e
 }
 
 /** Ce que dit l'auteur sur sa photo : sa figurine (assise, ou dans une attitude), ou son ange et son démon qui se répondent. */
-function Auteur({ qui, texte, texte2, acteur, attitude, angeDemon, bulle }: { qui: Qui; texte: string; texte2: string; acteur: Partial<Acteur> & { figurine: string }; attitude: Rush | null; angeDemon: PhotoVue["angeDemon"]; bulle?: React.ReactNode }) {
+function Auteur({ qui, texte, texte2, acteur, attitude, angeDemon, bulle, serre = false, reponse }: { qui: Qui; texte: string; texte2: string; acteur: Partial<Acteur> & { figurine: string }; attitude: Rush | null; angeDemon: PhotoVue["angeDemon"]; bulle?: React.ReactNode; /** (quelqu'un s'assoit à droite, ou sa place est gardée : le démon se pousse près de l'ange) */ serre?: boolean; /** (ping-pong : la réponse de l'auteur, à la place des deux bulles) */ reponse?: React.ReactNode }) {
   if (qui === "ange-demon" && angeDemon)
     return (
       <>
-        {texte && <p className="pcm-bulle pcm-bulle-ange">{texte}</p>}
-        {texte2 && <p className="pcm-bulle pcm-bulle-demon">{texte2}</p>}
-        <FigurineAuBord f={{ figurine: "" }} rush={angeDemon.ange} pose="assis" largeur="30%" ailes />
-        <FigurineAuBord f={{ figurine: "" }} rush={angeDemon.demon} pose="assis" largeur="30%" cote="droite" ailes />
+        {reponse ?? (
+          <>
+            {texte && <p className={`pcm-bulle pcm-bulle-ange${serre ? " serre" : ""}`}>{texte}</p>}
+            {texte2 && <p className={`pcm-bulle pcm-bulle-demon${serre ? " serre" : ""}`}>{texte2}</p>}
+          </>
+        )}
+        <FigurineAuBord f={{ figurine: "" }} rush={angeDemon.ange} pose="assis" largeur={serre ? "26%" : "30%"} ailes {...(serre ? { decale: "1%" } : {})} />
+        <FigurineAuBord f={{ figurine: "" }} rush={angeDemon.demon} pose="assis" largeur={serre ? "26%" : "30%"} cote="droite" ailes {...(serre ? { decale: "24%" } : {})} />
       </>
     );
   return (
@@ -320,7 +324,9 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onMaj }: { p: P
       <div className={`pcm-photo${invite ? " avec-invite" : ""}${poussable ? " poussable" : ""}`} {...glisse}>
         <Visuel v={p} alt={`La photo de ${p.prenom}`} paresseux />
         <Auteur
-          qui={invite && p.qui === "ange-demon" ? "moi" : p.qui}
+          qui={p.qui}
+          serre={Boolean(invite || p.place)}
+          reponse={reponse ? <p className={`pcm-bulle pcm-bulle-auteur pcm-bulle-duo${reponse.prive ? " prive" : ""}`}><span className="pcm-repond">↩︎ à {invite?.moi ? "toi" : invite?.prenom}</span>{reponse.voix && <Ecouter key={reponse.id} voix={reponse.voix} />}{reponse.texte}</p> : undefined}
           texte={p.texte}
           texte2={p.texte2}
           acteur={{ assis: p.assis, debout: p.debout, figurine: p.figurine }}
@@ -798,7 +804,7 @@ function Publier({ ouverte, moi, quiDepart, video, proches = [], onFermer, onPub
               // eslint-disable-next-line @next/next/no-img-element
               <img className="pcm-img" src={photo} alt="Ta photo" />
             )}
-            <Auteur qui={qui} texte={texte.trim()} texte2={texte2.trim()} acteur={moi} attitude={rushAttitude} angeDemon={moi.angeDemon ?? null} />
+            <Auteur qui={qui} texte={texte.trim()} texte2={texte2.trim()} acteur={moi} attitude={rushAttitude} angeDemon={moi.angeDemon ?? null} serre={Boolean(ami)} />
             {ami && (
               <span className="pcm-invite">
                 {texteAmi.trim() && <BulleInvite c={{ texte: texteAmi.trim(), prive: false, avec: "", prenom: ami.prenom, mise: { statut: ami.scene === "libre" ? "jeu" : "demande", par: "toi" } }} />}
@@ -1358,6 +1364,10 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-bulle-ange::after{left:22px;bottom:-9px;border:9px solid transparent;border-top-color:#fff;border-bottom:0}
 .pcm-bulle-demon{left:40%;right:4%;bottom:38%;background:#ffe1dc}
 .pcm-bulle-demon::after{left:auto;right:26px;bottom:-9px;border:9px solid transparent;border-top-color:#ffe1dc;border-bottom:0}
+.pcm-bulle-ange.serre{left:3%;right:46%;bottom:66%}
+.pcm-bulle-demon.serre{left:14%;right:40%;bottom:40%}
+.pcm-bulle-demon.serre::after{right:auto;left:40%}
+.pcm-photo .pcm-bulle-duo{left:4%;right:40%;bottom:44%}
 .pcm-creer-grille{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pcm-creer-choix{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:#fff;font:inherit;text-decoration:none;cursor:pointer}
 .pcm-creer-choix b{font-size:14px;line-height:1.2}
