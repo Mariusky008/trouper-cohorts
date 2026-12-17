@@ -9,21 +9,35 @@
 //   « publier », « commenter » et « repondre » la prennent avec { voix: id, duree }.
 // POST { action: "garder-place", id, cle, prevenir } → { prenom } : (lot PC12) garder la place à côté de soi à un proche (24 h).
 // POST { action: "repondre", id, a, texte, ton, ia } → { id } : (lot PC3) l'auteur répond à un commentaire (ping-pong).
+// GET ?moment=1 → { moment } : (lot PC11) ma photo du moment (ma dernière photo commentée) pour Ma maison.
+// GET ?duos=<clé>,<clé>… → { moi, photos } : (lot PC10b) la photo de chaque conversation, pour la liste en vignettes.
+// GET ?duo=<clé> → { duo } : (lot PC10) la conversation au format photo (notre photo, nos deux figurines, les photos au choix).
+// POST { action: "notre-photo", cle, id | photo } → {} : (lot PC10) changer notre photo.
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
 import { commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre } from "@/lib/direct/photo-commentee-serveur";
 import { PHRASES_PHOTO_COMMENTEE as P } from "@/lib/direct/photo-commentee";
+import { changerNotrePhoto, maPhotoDuMoment, notreDuo, photosDesDuos } from "@/lib/direct/notre-photo-serveur";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const sansCache = { "cache-control": "private, no-store" };
 const sansFigurine = () => NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403, headers: sansCache });
 
-export async function GET() {
+export async function GET(req: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
   if (!moi) return sansFigurine();
+  const q = new URL(req.url).searchParams;
+  if (q.get("moment") === "1") return NextResponse.json({ ok: true, moment: await maPhotoDuMoment(supabase, moi) }, { headers: sansCache });
+  if (q.has("duos")) return NextResponse.json({ ok: true, ...(await photosDesDuos(supabase, moi, q.get("duos"))) }, { headers: sansCache });
+  const duo = q.get("duo");
+  if (duo) {
+    const d = await notreDuo(supabase, moi, duo);
+    if (!d) return NextResponse.json({ error: "Cette conversation ne s’ouvre pas." }, { status: 404, headers: sansCache });
+    return NextResponse.json({ ok: true, duo: d }, { headers: sansCache });
+  }
   const [photos, mienne, proches] = await Promise.all([filDesPhotos(supabase, moi), moiAssis(supabase, moi), mesProches(supabase, moi)]);
   return NextResponse.json({ ok: true, photos, moi: mienne, proches }, { headers: sansCache });
 }
@@ -65,6 +79,11 @@ export async function POST(req: Request) {
     const r = await repondre(supabase, moi, p.id, p.a, p.texte, p.ton, p.ia, p.voix, p.duree);
     if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, id: r.id }, { headers: sansCache });
+  }
+  if (p?.action === "notre-photo") {
+    const r = await changerNotrePhoto(supabase, moi, p.cle, p.id, p.photo);
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
+    return NextResponse.json({ ok: true }, { headers: sansCache });
   }
   if (p?.action === "publier") {
     const r = await publier(supabase, moi, p);

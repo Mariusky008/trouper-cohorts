@@ -19,6 +19,8 @@
  * catalogue (`maison-catalogue.tsx`) au lieu de l'univers d'avant — et, à qui a déjà un univers, une carte « Choisis ta
  * pièce » (le lot M3, `MaisonOuUnivers`).
  */
+import { MaPhotoDuMoment } from "./photo-commentee/ma-photo-du-moment";
+import { usePhotosCommentees } from "./photo-commentee/fil-photos";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MA_MAISON_CATALOGUE } from "@/lib/direct/ma-maison";
 import { TEXTES_PIECE } from "@/lib/direct/choisis-ta-piece";
@@ -71,7 +73,14 @@ function ApercuPiece({ p, joue, onEntrer }: { p: PieceVue; joue: boolean; onEntr
 
 /** (`catalogue` : l'interrupteur `MA_MAISON_CATALOGUE`, tel que le serveur le donne — `interrupteurs-serveur.ts`) */
 export function MaMaison({ actif, catalogue = MA_MAISON_CATALOGUE }: { actif: boolean; catalogue?: boolean }) {
-  return catalogue ? <MaisonOuUnivers actif={actif} /> : <MonUniversSeul actif={actif} />;
+  // (🏠 lot PC11 : derrière l'interrupteur `?photos=1`, moi assis sur ma photo du moment et mes tuiles, en haut)
+  const auFormatPhoto = usePhotosCommentees();
+  return (
+    <>
+      {auFormatPhoto && <MaPhotoDuMoment actif={actif} />}
+      {catalogue ? <MaisonOuUnivers actif={actif} /> : <MonUniversSeul actif={actif} />}
+    </>
+  );
 }
 /** (l'univers d'aujourd'hui, tant que l'interrupteur est éteint) */
 function MonUniversSeul({ actif }: { actif: boolean }) {

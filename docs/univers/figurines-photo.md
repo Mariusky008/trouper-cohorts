@@ -61,11 +61,11 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 | PC7 | Ami mis en scène (3 temps, réglage, règles des 15-17 ans) | à faire |
 | PC8 | Mes scènes ; rencontre du jour assise | à faire |
 | PC9 | Face à face (demande des rushes de profil pour chacun : dépense à décider avec lui) | à faire |
-| PC10 | Messages (écrans 13-15) | à faire |
-| PC11 | Ma maison (écran 16) ; retrait de l'ancien onglet | à faire |
+| PC10 | Messages (écrans 14-15) au format photo, § 11 ; la liste en vignettes (écran 13) = PC10b | codé |
+| PC11 | Ma maison (écran 16), § 12 ; le retrait de l'ancien onglet vient avec l'ouverture à tous | codé |
 | PC12 | Garder une place (écran 17, validé le 16/12 à 16 h 32) : inviter l'ami qui aura la meilleure réplique, place gardée 24 h, notif ou lien WhatsApp qui l'assoit directement | codé, après PC1b |
-| PC13 | Ta vraie voix (écran 18) : 3 à 5 s, sous-titres automatiques corrigeables, jamais de synthèse, rush « parle » pendant la voix | à faire |
-| PC14 | Pousser du rebord (écran 19) : glisser l'invité, sortie gentille, « Suivant 2/4 » reste, file « N attendent » | à faire |
+| PC13 | Ta vraie voix (écran 18) : 3 à 5 s, sous-titres automatiques corrigeables, jamais de synthèse, rush « parle » pendant la voix | codé (§ 9) |
+| PC14 | Pousser du rebord (écran 19) : glisser l'invité, sortie gentille, « Suivant 2/4 » reste, file « N attendent » | codé (§ 10) |
 
 ## 4. Le lot PC1 dans le code
 
@@ -136,3 +136,34 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
   éjection : rien n'est retiré, l'invité reste dans « ≡ Tout lire » et revient dans la boucle.
 - Sur le bord droit de la photo, la file : les têtes des deux suivants et « N attendent ». Un geste plutôt vertical laisse
   défiler le fil. Sans animation si le téléphone demande moins de mouvement.
+
+## 11. Le lot PC10 : Messages au format photo (écrans 14 et 15)
+
+- Derrière le même interrupteur `?photos=1` : toucher un proche ouvre `ConversationPhoto`
+  (`src/app/collection/photo-commentee/conversation-photo.tsx`) à la place de la pièce. Vous deux assis sur le bord bas de
+  votre photo (lui à gauche, toi à droite), la dernière phrase de chacun en bulle au-dessus de sa figurine, les messages
+  écrits en dessous (les six derniers, « ≡ Toute la conversation » pour tout). Les vocaux, photos, vidéos et mèmes sont
+  nommés dans la liste (« 🎙️ un vocal de 0:04 »).
+- 🔥 « N jours sur 7 » = les jours (heure de Paris) où vous vous êtes écrit tous les deux ; rien si zéro.
+- Outils : 😂 Réagir (ta figurine joue une de tes attitudes tournées et une réaction part sur son dernier message), 💌 Un
+  geste (coucou, bisou, check, câlin, café : les gestes du salon), 🎙️ Ma voix (ouvre la pièce, avec le talkie), 🖼️ Notre
+  photo. « 🏠 La pièce en 3D » ouvre l'ancienne conversation : rien n'est effacé.
+- Notre photo (écran 15) : une de vos photos commentées (les six dernières de chacun) ou une nouvelle ;
+  `duos-photo/<paire>.json` + `.jpg`, une pour les deux ; chacun peut la changer, l'autre voit « X a changé votre photo »
+  pendant trois jours. Route : `GET /api/direct/photo-commentee?duo=<clé>`, `POST { action: "notre-photo", cle, id | photo }`.
+- Pas encore : le face-à-face au deuxième échange (il faut le rush « parle de profil » de chacun, une dépense à valider),
+  « Là où je suis », les fonds et le bonus à 7 jours sur 7, 📌 Nos souvenirs.
+- PC10b (écran 13) : dans Proches, « Vos conversations » en vignettes : votre photo (ou un fond), vos deux figurines
+  dessus, son dernier message, la pastille des non-lus (`GET ?duos=<clés>`). Ceux en attente ou à ajouter restent en
+  cartes. Pas de 🔥 dans la liste : il faudrait lire chaque conversation (on la voit en l'ouvrant).
+
+## 12. Le lot PC11 : Ma maison au format photo (écran 16)
+
+- Derrière `?photos=1`, en haut de Ma maison (`photo-commentee/ma-photo-du-moment.tsx`) : moi assis sur ma photo du moment
+  (ma dernière photo commentée, `GET /api/direct/photo-commentee?moment=1`) avec ma phrase ; « ✏️ Ma photo du moment »
+  ouvre « Publier » dans Figurines (`?creer=photo`). Sans photo : une invitation à en publier une.
+- Six tuiles : 🎭 Mes scènes (Figurines), 😂 Mes attitudes (la boutique), ⭐ Mes moments forts et ⚖️ Mes « Qui a raison ? »
+  (descendent jusqu'à leur partie de Ma maison), 😇😈 Mon ange et mon démon (« Publier » avec eux, `?creer=ange-demon`),
+  📌 Nos souvenirs (« Bientôt », désactivée).
+- Le reste de Ma maison reste dessous, rien n'est effacé. Pas encore : « Qui peut me mettre en scène ? » (avec PC7, la
+  scène d'un ami), et le retrait de l'ancien onglet Figurines (lot suivant, avec l'ouverture à tous).

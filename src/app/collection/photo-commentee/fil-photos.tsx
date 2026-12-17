@@ -48,7 +48,7 @@ export function usePhotosCommentees(): boolean {
 }
 
 /** La photo du téléphone, réduite (1 080 pixels au plus) et ré-encodée en JPEG (donc sans EXIF). */
-async function photoReduite(f: File): Promise<string | null> {
+export async function photoReduite(f: File): Promise<string | null> {
   try {
     const bmp = await createImageBitmap(f);
     const k = Math.min(1, COTE_MAX / Math.max(bmp.width, bmp.height));
@@ -65,7 +65,7 @@ async function photoReduite(f: File): Promise<string | null> {
   }
 }
 
-async function appeler<T>(corps: Record<string, unknown>): Promise<T & { error?: string }> {
+export async function appeler<T>(corps: Record<string, unknown>): Promise<T & { error?: string }> {
   try {
     const r = await fetch("/api/direct/photo-commentee", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
     const j = (await r.json().catch(() => ({}))) as T & { error?: string };
@@ -914,6 +914,16 @@ export function FilPhotos() {
     const id = new URLSearchParams(window.location.search).get("place") ?? "";
     if (!/^[a-z0-9]{12}$/.test(id)) return;
     const t = window.setTimeout(() => setPlaceAttendue(id), 0);
+    return () => window.clearTimeout(t);
+  }, []);
+  // (🏠 lot PC11 : depuis Ma maison, `?creer=photo` ou `?creer=ange-demon` ouvre directement « Publier »)
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    const c = u.searchParams.get("creer");
+    if (c !== "photo" && c !== "ange-demon") return;
+    u.searchParams.delete("creer");
+    window.history.replaceState(window.history.state, "", u.toString());
+    const t = window.setTimeout(() => setPublier(c === "photo" ? "moi" : "ange-demon"), 0);
     return () => window.clearTimeout(t);
   }, []);
   const [placeAbsente, setPlaceAbsente] = useState(false);

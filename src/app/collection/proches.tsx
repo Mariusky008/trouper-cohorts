@@ -19,6 +19,8 @@
  *     visite ») : quand son univers est créé, la scène est SON DÉCOR ; sa figurine assise à sa place, celle du proche
  *     qui entre et s'assoit à la place de l'invité ; celle qui parle le fait avec sa voix, sa bouche, les sous-titres.
  */
+import { ConversationPhoto, ConversationsEnVignettes } from "./photo-commentee/conversation-photo";
+import { usePhotosCommentees } from "./photo-commentee/fil-photos";
 import { useEtatPremiersPas } from "./premiers-pas";
 import { PHRASES_PREMIERS_PAS_MESSAGES } from "@/lib/direct/premiers-pas";
 import { useRetourFerme } from "./retour";
@@ -167,7 +169,9 @@ export function Proches({
   }, [chezMoi, visible, compte, prete]);
   const [donnees, setDonnees] = useState<Donnees | null>(null);
   const [erreur, setErreur] = useState("");
-  const [ouvert, setOuvert] = useState<{ cle: string; parler: boolean } | null>(null);
+  const [ouvert, setOuvert] = useState<{ cle: string; parler: boolean; piece?: boolean } | null>(null);
+  // 💬 (lot PC10) Messages au format photo, derrière l'interrupteur `?photos=1` : la pièce en 3D reste derrière un bouton
+  const auFormatPhoto = usePhotosCommentees();
   const [invite, setInvite] = useState<Invitation | null>(null);
   const [inviteOuverte, setInviteOuverte] = useState(false);
   const [copie, setCopie] = useState(false);
@@ -395,10 +399,15 @@ export function Proches({
         </Feuille>
       )}
 
+      {ouvert &&
+        auFormatPhoto &&
+        !ouvert.piece &&
+        createPortal(<ConversationPhoto key={`p-${ouvert.cle}`} cle={ouvert.cle} onFermer={fermer} onPiece={(parler) => setOuvert({ cle: ouvert.cle, parler, piece: true })} />, document.body)}
       {/* 🛋️ (lot S8) le salon du duo, posé sur la page entière lui aussi */}
-      {ouvert && salon && createPortal(<SalonDansLAppli key={ouvert.cle} cle={ouvert.cle} onFermer={fermer} />, document.body)}
+      {ouvert && (ouvert.piece || !auFormatPhoto) && salon && createPortal(<SalonDansLAppli key={ouvert.cle} cle={ouvert.cle} onFermer={fermer} />, document.body)}
       {/* (posée sur la page entière : elle couvre le menu, quoi que fassent les onglets) */}
       {ouvert &&
+        (ouvert.piece || !auFormatPhoto) &&
         !salon &&
         createPortal(
           <Conversation
@@ -775,9 +784,13 @@ export function Proches({
           <p>Ils arrivent ici : ceux qui te répondent en duo, ceux que tu ajoutes depuis leur profil dans Autour — et ceux à qui tu envoies ton lien.</p>
         </div>
       )}
-      {proches.length > 0 && (
+      {/* 💬 (lot PC10b) au format photo : les conversations en vignettes ; les autres (en attente, à ajouter) restent en cartes */}
+      {auFormatPhoto && proches.some((p) => p.lien === "proches") && (
+        <ConversationsEnVignettes proches={proches.filter((p) => p.lien === "proches")} ligne={ligneDe} onOuvrir={(cle) => ouvrir({ cle, parler: false })} />
+      )}
+      {(auFormatPhoto ? proches.filter((p) => p.lien !== "proches") : proches).length > 0 && (
         <div className="pr-grille">
-          {proches.map((p, i) => (
+          {(auFormatPhoto ? proches.filter((p) => p.lien !== "proches") : proches).map((p, i) => (
             <article key={p.cle} className={`pr-carte lien-${p.lien}${p.nonLus ? " nouveau" : ""}${p.la ? " la" : ""}`} data-cle={p.cle}>
               <button type="button" className="pr-mini" disabled={p.lien !== "proches"} aria-label={`Ta conversation avec ${p.prenom}`} onClick={() => ouvrir({ cle: p.cle, parler: false })}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
