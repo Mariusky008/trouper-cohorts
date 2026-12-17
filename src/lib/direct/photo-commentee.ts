@@ -99,7 +99,15 @@ export type PhotoVue = {
   commentaires: CommentaireVue[];
   /** (lot PC2) je peux venir m'asseoir à côté (la photo d'un proche) */
   peutCommenter: boolean;
+  /** (lot PC12) la place gardée par l'auteur à un ami précis : vue seulement de l'auteur et de cet ami, tant qu'il ne
+   * s'est pas assis et pendant 24 h */
+  place: { prenom: string; pourMoi: boolean; jusqua: string } | null;
 };
+
+/** (lot PC12) Une place gardée dure 24 h. */
+export const PLACE_HEURES = 24;
+/** (lot PC12) Un proche à qui garder une place (sa clé de profil, jamais son identifiant). */
+export type ProcheVu = { cle: string; prenom: string; figurine: string };
 
 /** (lot PC2) Un commentaire : une figurine venue s'asseoir à côté de l'auteur. */
 export type CommentaireVue = {
@@ -168,6 +176,18 @@ export const PHRASES_PHOTO_COMMENTEE = {
   repondreA: (prenom: string) => `Répondre à ${prenom}`,
   repondu: "✓ Ta figurine a répondu",
   personne: "Personne ne s'est encore assis à côté.",
+  // (lot PC12)
+  garder: "🪑 Garder une place",
+  garderTitre: "Qui aurait la meilleure réplique ?",
+  garderAide: "Il reçoit une notification, ou ton lien WhatsApp, qui l'assoit directement à côté de toi. La place reste gardée 24 h ; les autres peuvent quand même venir.",
+  garderEnvoyer: "🔔 Lui garder la place",
+  garderWhatsApp: "WhatsApp",
+  gardee: (prenom: string) => `Gardée pour ${prenom}`,
+  teGarde: (prenom: string) => `🪑 ${prenom} te garde une place`,
+  placeEnvoyee: (prenom: string) => `✓ ${prenom} a reçu ta place.`,
+  placePerdue: "Cette place n'est plus là, ou cette photo n'est pas chez un de tes proches.",
+  pasDeProches: "Ajoute d'abord un proche : la place se garde entre proches.",
+  messageWhatsApp: (prenom: string, texte: string) => `Je te garde une place à côté de moi sur ma photo 🪑 Ma figurine dit : « ${texte} » À toi de répondre${prenom ? `, ${prenom}` : ""} :`,
 } as const;
 
 /** (lot PC1b) La feuille « ＋ Créer » (maquette, écran 11) : ce qu'on peut lancer. `pret: false` = arrive avec un lot suivant. */

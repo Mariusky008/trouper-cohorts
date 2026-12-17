@@ -58,6 +58,12 @@ ok(C.QUI.join(",") === "moi,ange-demon,reaction" && C.quiValide("x") === "moi", 
 ok(C.ATTITUDES.every((a) => a.cle && a.e && a.nom) && C.attitudeValide("rit") === "rit" && C.attitudeValide("danse") === null, "les attitudes sont des rushes connus");
 ok(C.CHOIX_CREER.length === 8, "la feuille Créer a ses huit choix (maquette, écran 11)");
 ok(C.PIEDS_DANS_LE_RUSH > C.ASSISE_DANS_LE_RUSH && C.PIEDS_DANS_LE_RUSH < 1, "debout : les pieds plus bas que l'assise");
+// (lot PC12) garder une place
+ok(C.PLACE_HEURES === 24, "une place gardée dure 24 h");
+ok(C.PHRASES_PHOTO_COMMENTEE.teGarde("Élodie") === "🪑 Élodie te garde une place", "l'ami voit qui lui garde la place");
+const serveur12 = readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8");
+ok(/r\.h === moi\.id \|\| pour === moi\.id/.test(serveur12), "la place gardée n'est vue que de l'auteur et de l'ami");
+ok(/cle: q\.cle/.test(serveur12) && !/h: q\./.test(serveur12), "le téléphone reçoit la clé de profil des proches, jamais leur identifiant");
 const montres = [
   ...Object.values(C.PHRASES_PHOTO_COMMENTEE).map((v) => (typeof v === "function" ? v("Élodie") : v)),
   ...C.TONS.flatMap((t) => [C.NOMS_TONS[t].nom, C.NOMS_TONS[t].aide]),
