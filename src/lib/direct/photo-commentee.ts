@@ -242,6 +242,8 @@ export const CHOIX_CREER = [
   { cle: "photo", e: "📷", nom: "Une photo", aide: "Ta figurine s'assoit dessus et la commente", pret: true },
   { cle: "video-du-jour", e: "🎬", nom: "Commenter une vidéo du jour", aide: "Un moment de 6 s, ta figurine assise dessous", pret: true },
   { cle: "video", e: "🎥", nom: "Une vidéo", aide: "Filme, ta figurine joue dedans", pret: true },
+  // 🚶 (lot AB2, maquette https://claude.ai/artifact/45hPi3HdkFF4hjTogpFuFh) le seul choix où elle marche au lieu de s'asseoir
+  { cle: "balade", e: "🚶", nom: "Une balade", aide: "Filme en marchant : ton ange, ton démon ou toi marchez dedans", pret: true },
   { cle: "ange-demon", e: "😇😈", nom: "Ange et démon", aide: "Ils se disputent ta photo", pret: true },
   { cle: "pensee", e: "💭", nom: "Une pensée", aide: "Sans photo : ta phrase devient l'image", pret: true },
   { cle: "question", e: "❓", nom: "Une question", aide: "Tes proches viennent répondre", pret: true },

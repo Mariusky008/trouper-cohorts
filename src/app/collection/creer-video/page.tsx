@@ -6,7 +6,8 @@
 // le salon de la bande, sans aller dans le fil. `?mode=pancarte` et `?gags=1` (lot R8) : la façon de départ — la pancarte
 // (sans micro), le tiroir des gags ouvert — depuis la carte toutes les cinq vidéos et depuis « Répondre ». Il faut sa figurine : sans compte sur ce
 // navigateur, retour à l'appli. `?scene=moi|<clé>` (lot SC5b de la scène du jour) : filmée pour une scène — « 🎥 Là où je
-// suis » dans la sienne, ou entrer dans celle d'un ami en vidéo — 15 s au plus, elle reste dans la scène.
+// suis » dans la sienne, ou entrer dans celle d'un ami en vidéo — 15 s au plus, elle reste dans la scène. `?balade=1` (lot
+// AB2) : « 🚶 Une balade », son ange, son démon ou sa figurine qui marchent dans ce qu'il filme (`lib/direct/balade.ts`).
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { jourParis } from "@/lib/jour-paris";
@@ -22,11 +23,13 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const metadata: Metadata = { title: "Ma vidéo — ClikMe", robots: { index: false, follow: false } };
 
-export default async function PageCreerVideo({ searchParams }: { searchParams: Promise<{ reponse?: string; bande?: string; mode?: string; gags?: string; scene?: string }> }) {
+export default async function PageCreerVideo({ searchParams }: { searchParams: Promise<{ reponse?: string; bande?: string; mode?: string; gags?: string; scene?: string; balade?: string }> }) {
   const { fig, moi } = await figurineDuStudio();
   if (!moi || fig.genre !== "vivante") redirect("/collection");
   // ↩ (lot F3) « Répondre en vidéo » : la vidéo à laquelle il répond (absente ou d'une autre maison : une vidéo à lui)
-  const { reponse, bande: b, mode, gags, scene: sc } = await searchParams;
+  const { reponse, bande: b, mode, gags, scene: sc, balade } = await searchParams;
+  // 🚶 (lot AB2) une balade : publiée dans le fil des figurines, comme une vidéo
+  if (balade === "1") return <StudioFigurine fig={fig} publication={{ jour: jourParis(), mode: modeCreer(mode), balade: true }} />;
   // 🎭 pour une scène du jour (la sienne ou celle d'un ami) : fermée, ou pas la sienne à voir → retour à l'onglet
   if (sc) {
     const scene = await sceneDuStudio(createAdminClient(), moi, sc).catch(() => null);

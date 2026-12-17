@@ -34,6 +34,7 @@ import { FIG_DANS_LE_RUSH, GROUPES_PLANS, PLANS_QUI_PARLENT, PLANS_VIVANTS, grou
 import { PARLE_DU_LIEU, rushDuLieu } from "@/lib/direct/rushes-du-lieu";
 import { LIEUX_CHOISIS, PHRASES_SCENE as PHRASES_LIEU, lieuChoisi, lieuDeLaScene, rushesPossibles, type LieuChoisi, type SceneFilmee } from "@/lib/direct/scene-filmee";
 import { PACKS } from "@/lib/direct/boutique";
+import { DUOS, PHRASES_BALADE, POUF_MS, TOUCHER, duoPossible, planBalade, type Allure, type Duo, type Perso } from "@/lib/direct/balade";
 import { auraDesGags, avantTout, corpsDesGags, jouerSon, penseeSurLaFigurine, surLaFigurine, surTout, type Repere } from "./gags-toile";
 
 /** 📍 La boîte de ce qui reste après le détourage (alpha > 40), en pixels ; `null` : rien de visible. */
@@ -67,6 +68,8 @@ export type Publication = {
   gags?: boolean;
   /** 🎭 (lot SC5b de la scène du jour) filmée pour une scène — « moi » ou la clé d'un ami — 15 s au plus, elle y reste */
   scene?: { scene: string; prenom: string };
+  /** 🚶 (lot AB2) « Une balade » : son ange, son démon ou sa figurine marchent dans ce qu'il filme, un toucher les échange */
+  balade?: boolean;
 };
 type EtatPublication = { quoi: "" } | { quoi: "prepare" } | { quoi: "envoi"; part: number } | { quoi: "controle" } | { quoi: "erreur"; texte: string } | { quoi: "fait" };
 
@@ -342,6 +345,15 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
    * part plus petite qu'avant (le décor se voit) ; un doigt la déplace, deux la pincent.
    */
   const reglage = useRef({ x: 0, y: 0, s: REGLAGE_TAILLE_DEPART });
+  // 🚶 (lot AB2) la balade : le duo choisi, de face ou de dos, qui marche en ce moment, et l'heure du dernier « pouf »
+  const balade = Boolean(publication?.balade);
+  const baladeRef = useRef(balade);
+  const [duo, setDuo] = useState<Duo>("m");
+  const [allure, setAllure] = useState<Allure>("marche");
+  const [tour, setTour] = useState(0);
+  const persoRef = useRef<Perso>("moi");
+  const poufRef = useRef(-1e9);
+  const toucheRef = useRef<{ t: number; x: number; y: number } | null>(null);
   // 🟩 sa figurine vivante (ses rushes verts) : le plan choisi (`null` : la figurine classique), retournée ou non, sa bulle
   const [vivants, setVivants] = useState<RushVivant[]>([]);
   const [planVivant, setPlanVivant] = useState<string | null>(null);
@@ -378,12 +390,15 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     if (!publication || fig.genre !== "vivante") return;
     let fini = false;
     // (📍 « Ma vidéo » : ses rushes du lieu sont demandés à la première ouverture)
-    void fetch("/api/direct/mes-rushes?lieu=1")
+    void fetch(publication?.balade ? "/api/direct/mes-rushes?lieu=1&balade=1" : "/api/direct/mes-rushes?lieu=1")
       .then((r) => r.json())
-      .then((j: { rushes?: (RushVivant & { vert?: boolean })[]; packs?: string[] }) => {
+      .then((j: { rushes?: (RushVivant & { vert?: boolean })[]; packs?: string[]; balade?: (RushVivant & { vert?: boolean })[] }) => {
         if (fini) return;
-        const l = (j.rushes ?? []).filter((r) => r.vert && PLANS_VIVANTS.some((p) => p.cle === r.cle));
+        // (🚶 lot AB2 : les rushes de son ange et de son démon qui marchent, à la suite)
+        const l = [...(j.rushes ?? []).filter((r) => r.vert && PLANS_VIVANTS.some((p) => p.cle === r.cle)), ...(j.balade ?? []).filter((r) => r.vert)];
         setVivants(l);
+        // (🚶 « Ange + démon » d'abord, s'ils marchent déjà ; sinon, lui seul)
+        if (publication?.balade) setDuo(duoPossible("ad", l.map((r) => r.cle)) ? "ad" : "m");
         setPacksAchetes(Array.isArray(j.packs) ? j.packs : []);
         // (elle arrive vivante d'emblée : en marchant, sinon le premier plan tourné)
         if (l.length) setPlanVivant((l.find((r) => r.cle === "marche") ?? l[0]).cle);
@@ -400,6 +415,15 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       lecteurs.clear();
     };
   }, [publication, fig.genre]);
+  // 🚶 (lot AB2) le personnage qui marche : celui du tour dans le duo, de face ou de dos
+  const persosDuDuo = DUOS.find((d) => d.cle === duo)?.persos ?? ["moi"];
+  const persoActuel: Perso = persosDuDuo[tour % persosDuDuo.length];
+  useEffect(() => {
+    if (!balade) return;
+    persoRef.current = persoActuel;
+    const cle = planBalade(persoActuel, allure);
+    if (vivants.some((r) => r.cle === cle)) setPlanVivant(cle);
+  }, [balade, persoActuel, allure, vivants]);
   const vivantsRef = useRef<RushVivant[]>([]);
   /** 📍 (lot L3) le lieu touché : le premier rush du lieu qui va avec, s'il est tourné (`null` : on reprend « Arrive »). */
   const choisirLieu = (l: LieuChoisi | null) => {
@@ -795,6 +819,64 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       setPlanVivant(cle);
       return dessinerVivant(cle, ax, ay, hf, miroir);
     };
+    /**
+     * 🚶 (lot AB2) ce que le téléphone dessine autour d'elle pendant la balade : une lumière chaude pour l'ange ; l'image
+     * plus sombre sur les bords et des étincelles pour le démon ; et, quand l'autre débarque, un « pouf » de fumée.
+     */
+    const effetsBalade = (perso: Perso, ax: number, tete: number, hf: number, maintenant: number) => {
+      const milieuY = tete + hf * 0.45;
+      ctx.save();
+      if (perso === "ange") {
+        const g = ctx.createRadialGradient(ax, milieuY, hf * 0.05, ax, milieuY, hf * 0.75);
+        g.addColorStop(0, "rgba(255,206,120,.42)");
+        g.addColorStop(1, "rgba(255,206,120,0)");
+        ctx.globalCompositeOperation = "screen";
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        ctx.globalCompositeOperation = "soft-light";
+        ctx.fillStyle = "rgba(255,190,110,.22)";
+        ctx.fillRect(0, 0, W, H);
+      } else if (perso === "demon") {
+        const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75);
+        g.addColorStop(0, "rgba(60,0,8,0)");
+        g.addColorStop(1, "rgba(90,0,12,.55)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        for (let i = 0; i < 6; i++) {
+          const a = i * 1.7 + maintenant / 900;
+          const x = ax + Math.cos(a) * hf * (0.22 + 0.05 * Math.sin(maintenant / 300 + i));
+          const y = milieuY + Math.sin(a * 1.3) * hf * 0.4;
+          const k = 0.5 + 0.5 * Math.sin(maintenant / 160 + i * 2);
+          ctx.globalAlpha = 0.25 + 0.75 * k;
+          ctx.fillStyle = i % 2 ? "#ffb020" : "#ff4a2a";
+          ctx.shadowColor = "#ff2a10";
+          ctx.shadowBlur = hf * 0.03;
+          ctx.beginPath();
+          ctx.arc(x, y, hf * (0.006 + 0.006 * k), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+      const p = (maintenant - poufRef.current) / POUF_MS;
+      if (p >= 0 && p < 1) {
+        ctx.save();
+        const nuages: [number, number, number, string][] = [
+          [0, 0, 0.16, "#f2eee8"],
+          [-0.15, 0.06, 0.11, "#dcd6cf"],
+          [0.15, -0.04, 0.11, "#e9e4dd"],
+          [0.02, -0.14, 0.09, "#ffffff"],
+          [0.05, 0.15, 0.09, "#cfc8c0"],
+        ];
+        for (const [dx, dy, rr, c] of nuages) {
+          ctx.globalAlpha = 0.95 * (1 - p);
+          ctx.fillStyle = c;
+          ctx.beginPath();
+          ctx.arc(ax + dx * hf * (1 + p), milieuY + dy * hf * (1 + p), rr * hf * (0.3 + 1.3 * p), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    };
     let pointsVus: [number, number][] | null = null;
     const place = { x: W / 2, y: H * 0.35, d: 0, fh: 0 };
 
@@ -1046,7 +1128,8 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
               : (PLANS_QUI_PARLENT as readonly string[]).includes(choisi)
                 ? choisi
                 : PLANS_QUI_PARLENT.find((k) => vivantsRef.current.some((x) => x.cle === k));
-            const cle = parle && parleur ? parleur : choisi;
+            // (🚶 en balade, il continue de marcher : pas de plan « qui parle »)
+            const cle = parle && parleur && !baladeRef.current ? parleur : choisi;
             // (assise, elle le reste : après avoir parlé, elle ne se rassoit pas)
             if (cle !== choisi && duLieu?.lecture.puis === cle) {
               planVivantRef.current = cle;
@@ -1055,6 +1138,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             const r = reglage.current;
             const hf = H * 0.78 * r.s;
             const tete = dessinerVivant(cle, W / 2 + r.x, H * 0.97 + r.y, hf, miroirVivant.current);
+            if (baladeRef.current) effetsBalade(persoRef.current, W / 2 + r.x, tete ?? H * 0.97 + r.y - hf, hf, maintenant);
             // (✋ lot L4 : ce qu'il a peint repasse devant elle — la caméra, là seulement)
             const m = masqueDevant.current;
             if (m && (aDuDevant.current || peindreDevantRef.current)) {
@@ -1680,6 +1764,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     return {
       bas(e: React.PointerEvent<HTMLCanvasElement>) {
         e.currentTarget.setPointerCapture?.(e.pointerId);
+        toucheRef.current = { t: performance.now(), x: e.clientX, y: e.clientY };
         if (peindreDevantRef.current) {
           dernierCoup.current = null;
           peindre(versImage(e));
@@ -1708,6 +1793,13 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       haut(e: React.PointerEvent<HTMLCanvasElement>) {
         if (!doigts.delete(e.pointerId)) return;
         depart();
+        // (🚶 lot AB2 : un toucher, pas un glisser — l'un disparaît dans un « pouf », l'autre débarque)
+        const t = toucheRef.current;
+        toucheRef.current = null;
+        if (balade && t && persosDuDuo.length > 1 && !doigts.size && performance.now() - t.t < TOUCHER.ms && Math.hypot(e.clientX - t.x, e.clientY - t.y) < TOUCHER.px) {
+          poufRef.current = performance.now();
+          setTour((n) => n + 1);
+        }
       },
     };
   })();
@@ -1728,7 +1820,44 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
           onPointerCancel={(e) => toucherFigurine.haut(e)}
         />
         {/* 🟩 sa figurine vivante : ses plans, un toucher en plein tournage ; ⇆ la retourne ; sa bulle */}
-        {publication && lieu === "lieu" && etat === "on" && !film && vivants.length > 0 && (
+        {/* 🚶 (lot AB2) la balade : le duo, de face ou de dos, et qui marche en ce moment */}
+        {balade && lieu === "lieu" && etat === "on" && !film && (
+          <div className="ev-balade" data-balade>
+            <span className="ev-balade-qui" data-balade-perso={persoActuel}>
+              {PHRASES_BALADE.badge[persoActuel]}
+            </span>
+            <div className="ev-balade-duos" role="group" aria-label={PHRASES_BALADE.qui}>
+              {DUOS.map((d) => {
+                const possible = duoPossible(d.cle, vivants.map((r) => r.cle));
+                return (
+                  <button
+                    key={d.cle}
+                    type="button"
+                    aria-label={d.aria}
+                    aria-pressed={duo === d.cle}
+                    disabled={!possible}
+                    onClick={() => {
+                      setDuo(d.cle);
+                      setTour(0);
+                    }}
+                    data-balade-duo={d.cle}
+                  >
+                    {d.nom}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="ev-balade-duos" role="group" aria-label="Comment il marche">
+              {(["marche", "dos"] as const).map((a) => (
+                <button key={a} type="button" aria-pressed={allure === a} onClick={() => setAllure(a)} data-balade-allure={a}>
+                  {PHRASES_BALADE.allure[a]}
+                </button>
+              ))}
+            </div>
+            <p className="ev-balade-aide">{!duoPossible("ad", vivants.map((r) => r.cle)) && vivants.length > 0 ? PHRASES_BALADE.bientot : persosDuDuo.length > 1 ? PHRASES_BALADE.toucher : PHRASES_BALADE.seul}</p>
+          </div>
+        )}
+        {publication && !balade && lieu === "lieu" && etat === "on" && !film && vivants.length > 0 && (
           <div className="ev-vivants" data-plans-vivants>
             <div className="ev-vivants-haut">
               {planVivant && (
@@ -2256,6 +2385,16 @@ const STYLES = `
 .ev-scene{position:relative;height:100%;max-height:100dvh;aspect-ratio:9/16;max-width:100vw;overflow:hidden;background:#14121a}
 .ev-toile{position:absolute;inset:0;width:100%;height:100%}
 .ev-toile-reglable{touch-action:none;cursor:grab}
+.ev-balade{position:absolute;left:0;right:0;bottom:calc(104px + env(safe-area-inset-bottom));z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 8px;pointer-events:none}
+.ev-balade > *{pointer-events:auto}
+.ev-balade-qui{align-self:flex-start;padding:6px 12px;border-radius:999px;background:#fff;color:#111;font:800 14px system-ui,sans-serif}
+.ev-balade-qui[data-balade-perso="ange"]{background:#fff4d6;color:#5a3d00}
+.ev-balade-qui[data-balade-perso="demon"]{background:#2a0a0c;color:#ffb3ad}
+.ev-balade-duos{display:flex;gap:6px;width:100%}
+.ev-balade-duos button{flex:1;min-height:40px;border:2px solid rgba(255,255,255,.25);border-radius:12px;background:rgba(0,0,0,.5);color:#fff4e6;font:800 13px system-ui,sans-serif;cursor:pointer}
+.ev-balade-duos button[aria-pressed="true"]{border-color:#ffcc4d;background:rgba(0,0,0,.75)}
+.ev-balade-duos button:disabled{opacity:.35;cursor:default}
+.ev-balade-aide{margin:0;color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 4px #000;text-align:center}
 .ev-vivants{position:absolute;left:0;right:0;bottom:calc(104px + env(safe-area-inset-bottom));z-index:3;display:flex;flex-direction:column;gap:6px;padding:0 8px}
 .ev-vivants-haut{display:flex;gap:6px}
 .ev-vivants-haut input{flex:1;min-width:0;min-height:38px;border:0;border-radius:19px;background:rgba(0,0,0,.55);color:#fff4e6;padding:0 14px;font:600 14px system-ui,sans-serif}

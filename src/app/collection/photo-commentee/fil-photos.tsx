@@ -988,6 +988,12 @@ function Creer({ ouverte, onFermer, onChoix, onSans, onVideo }: { ouverte: boole
                 {corps}
               </div>
             );
+          if (c.cle === "balade")
+            return (
+              <Link key={c.cle} href={`${ADRESSE_CREER}?balade=1`} prefetch className="pcm-creer-choix" onClick={onFermer} data-creer-balade>
+                {corps}
+              </Link>
+            );
           if (c.cle === "video")
             return (
               <Link key={c.cle} href={ADRESSE_CREER} prefetch className="pcm-creer-choix" onClick={onFermer}>
