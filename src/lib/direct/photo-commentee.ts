@@ -114,6 +114,8 @@ export type PhotoVue = {
   sans: SansPhoto | null;
   /** 🎬 (lot PC5) un moment de 6 s d'une vidéo du jour à la place de la photo (la vidéo YouTube n'est jamais copiée) */
   extrait?: Extrait | null;
+  /** 👯 (lot PC7) je suis l'ami que l'auteur veut mettre en scène, et il attend ma réponse (« jeu » : je peux encore répondre pour de vrai) */
+  miseDemandee?: StatutMise;
   /** (lot PC12) la place gardée par l'auteur à un ami précis : vue seulement de l'auteur et de cet ami, tant qu'il ne
    * s'est pas assis et pendant 24 h */
   place: { prenom: string; pourMoi: boolean; jusqua: string } | null;
@@ -122,7 +124,15 @@ export type PhotoVue = {
 /** (lot PC12) Une place gardée dure 24 h. */
 export const PLACE_HEURES = 24;
 /** (lot PC12) Un proche à qui garder une place (sa clé de profil, jamais son identifiant). */
-export type ProcheVu = { cle: string; prenom: string; figurine: string };
+export type ProcheVu = {
+  cle: string;
+  prenom: string;
+  figurine: string;
+  /** 👯 (lot PC7) ce qu'il permet, pour moi : me mettre en scène avec son accord, sans demander, ou personne (âges différents compris) */
+  scene?: RegleScene;
+  /** (lot PC7) sa figurine assise, pour la montrer sur ma photo avant que la scène parte */
+  assis?: Rush | null;
+};
 
 /** (lot PC2) Un commentaire : une figurine venue s'asseoir à côté de l'auteur. */
 export type CommentaireVue = {
@@ -145,6 +155,9 @@ export type CommentaireVue = {
   voix: VoixVue | null;
   /** (lot PC4) deux choix : le côté où il s'est assis (1 ou 2) */
   camp?: 1 | 2;
+  /** 👯 (lot PC7) l'ami mis en scène par l'auteur : « demande » (en attente de son accord, vu des deux seulement), « jeu » (la
+   * phrase écrite par l'auteur, en pointillés), « vrai » (l'ami a répondu lui-même ; `original` : ce que l'auteur lui faisait dire) */
+  mise?: { statut: StatutMise; par: string; original?: string };
 };
 
 /** Commentaires au plus sous une photo. */
@@ -423,4 +436,43 @@ export const PHRASES_EXTRAIT = {
   regardent: "Ils regardent le moment…",
   son: "🔇 Touche pour le son",
   lienVideo: "▶ Voir la vidéo",
+};
+
+// ─── 👯 (lot PC7, maquette écran 7) L'AMI MIS EN SCÈNE ───
+/** Qui peut me mettre en scène sur sa photo (réglage de chacun ; par défaut : avec mon accord à chaque fois). */
+export const REGLES_SCENE = [
+  { cle: "accord", nom: "Mes proches, avec mon accord à chaque fois" },
+  { cle: "libre", nom: "Mes proches, sans me demander" },
+  { cle: "personne", nom: "Personne" },
+] as const;
+export type RegleScene = (typeof REGLES_SCENE)[number]["cle"];
+export const regleSceneValide = (v: unknown): RegleScene => (REGLES_SCENE.some((r) => r.cle === v) ? (v as RegleScene) : "accord");
+/** Ce qui vaut vraiment entre deux personnes : 15-17 ans et adulte, jamais ; un 15-17 ans, toujours avec son accord. */
+export function regleEntre(regle: RegleScene, auteurAdulte: boolean, amiAdulte: boolean): RegleScene {
+  if (auteurAdulte !== amiAdulte || regle === "personne") return "personne";
+  return amiAdulte ? regle : "accord";
+}
+export type StatutMise = "demande" | "jeu" | "vrai";
+export const PHRASES_AMI = {
+  choisir: "Quel ami ?",
+  aucunProche: "Il te faut un proche (vous vous êtes ajoutés tous les deux) pour le mettre en scène.",
+  nePeutPas: "ne veut pas",
+  luiFaireDire: (prenom: string) => `Ce que tu fais dire à ${prenom}`,
+  accord: (prenom: string) => `${prenom} reçoit ta demande : rien ne part sans son accord.`,
+  libre: (prenom: string) => `${prenom} a dit oui d'avance : ta scène part tout de suite, en pointillés, et une notification lui part.`,
+  ilLeFaitParler: (prenom: string) => `🎭 ${prenom} le fait parler`,
+  pourDeVrai: (prenom: string) => `✓ ${prenom}, pour de vrai`,
+  enAttente: (prenom: string) => `⏳ en attente de ${prenom}`,
+  demandeTitre: (prenom: string) => `${prenom} veut te mettre en scène sur sa photo`,
+  accepter: "Accepter",
+  aMaFacon: "Le dire à ma façon",
+  refuser: "Refuser",
+  rienNePart: "Rien ne part sans ton accord.",
+  repondrePourDeVrai: "Répondre pour de vrai",
+  maPhrase: "Ce que tu dis, toi",
+  envoyer: "C'est moi qui le dis",
+  regleTitre: "Qui peut me mettre en scène ?",
+  regleJeunes: "15-17 ans : seulement entre 15-17 ans, toujours avec l'accord, jamais en public.",
+  regleGardee: "C'est noté.",
+  miseDe: (prenom: string) => `🎭 mise en scène de ${prenom}`,
 };

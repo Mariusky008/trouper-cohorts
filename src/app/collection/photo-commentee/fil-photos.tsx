@@ -13,10 +13,11 @@
  */
 import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, PHRASES_SANS, genreSansValide, type GenreSans, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type Extrait, PHRASES_EXTRAIT, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
+import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, PHRASES_SANS, genreSansValide, type GenreSans, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type Extrait, PHRASES_EXTRAIT, PHRASES_AMI, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
 import Link from "next/link";
 import { ADRESSE_CREER } from "../choix-creer";
 import { FondSansPhoto, PublierSansPhoto } from "./sans-photo";
+import { MiseDemandee } from "./ami-en-scene";
 import { ChoisirLaVideo, ChoisirLeMoment, ExtraitVideo, extraitDe, useVideosDuJour } from "./video-du-jour";
 import { OngletVisible } from "../guide";
 import { Feuille } from "../ma-figurine";
@@ -250,9 +251,16 @@ function MaVoix({ onVoix }: { onVoix: (v: { id: string; duree: number; sousTitre
 }
 
 /** La bulle d'un invité assis à droite (lavande et pastille quand elle est privée). */
-function BulleInvite({ c, camp }: { c: Pick<CommentaireVue, "texte" | "prive" | "avec"> & { voix?: VoixVue | null }; camp?: string }) {
+function BulleInvite({ c, camp }: { c: Pick<CommentaireVue, "texte" | "prive" | "avec"> & { voix?: VoixVue | null; mise?: CommentaireVue["mise"]; prenom?: string; moi?: boolean }; camp?: string }) {
+  // (👯 lot PC7 : une mise en scène se voit tout de suite — pointillés et italique ; sa vraie parole, bulle pleine)
+  const m = c.mise;
   return (
-    <p className={`pcm-bulle pcm-bulle-invite${c.prive ? " prive" : ""}`}>
+    <p className={`pcm-bulle pcm-bulle-invite${c.prive ? " prive" : ""}${m && m.statut !== "vrai" ? " mise" : ""}${m?.statut === "demande" ? " attente" : ""}`}>
+      {m && (
+        <span className={`pcm-mise${m.statut === "vrai" ? " vrai" : ""}`}>
+          {m.statut === "vrai" ? PHRASES_AMI.pourDeVrai(c.moi ? "toi" : c.prenom ?? "") : m.statut === "demande" ? PHRASES_AMI.enAttente(c.moi ? "toi" : c.prenom ?? "") : PHRASES_AMI.ilLeFaitParler(m.par)}
+        </span>
+      )}
       {c.prive && <span className="pcm-pastille-prive">{P.pastillePrive(c.avec)}</span>}
       {camp && <span className="pcm-camp">⚖️ {camp}</span>}
       {c.voix && <Ecouter voix={c.voix} />}
@@ -261,7 +269,7 @@ function BulleInvite({ c, camp }: { c: Pick<CommentaireVue, "texte" | "prive" | 
   );
 }
 
-function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder }: { p: PhotoVue; onAsseoir: (p: PhotoVue) => void; onRepondre: (p: PhotoVue, c: CommentaireVue) => void; onToutLire: (p: PhotoVue) => void; onGarder: (p: PhotoVue) => void }) {
+function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onMaj }: { p: PhotoVue; onAsseoir: (p: PhotoVue) => void; onRepondre: (p: PhotoVue, c: CommentaireVue) => void; onToutLire: (p: PhotoVue) => void; onGarder: (p: PhotoVue) => void; onMaj: () => void }) {
   // (un seul invité visible à la fois, « Suivant » le remplace ; les réponses de l'auteur ne sont pas des invités)
   const invites = p.commentaires.filter((c) => !c.reponseA);
   const [i, setI] = useState(0);
@@ -353,13 +361,14 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder }: { p: PhotoVue
         <small>{ilYa(p.cree)}</small>
       </footer>
       {p.moi && poussable && <p className="pcm-aide pcm-pousser-aide">{P.pousserAide}</p>}
+      <MiseDemandee p={p} onFait={onMaj} />
       <div className="pcm-actions">
         {invites.length > 1 && (
           <button type="button" className="pcm-asseoir" onClick={pousser} aria-label={`${P.pousser(invite?.moi ? "ta figurine" : invite?.prenom ?? "")}, ${P.suivant} (${rang + 1} sur ${invites.length})`}>
             {P.suivant} <small>{rang + 1}/{invites.length}</small>
           </button>
         )}
-        {p.moi && invite && !invite.moi && (
+        {p.moi && invite && !invite.moi && !invite.mise && (
           <button type="button" className="pcm-asseoir" onClick={() => onRepondre(p, invite)}>
             {P.repondre}
           </button>
@@ -403,7 +412,8 @@ function ToutLire({ p, onFermer }: { p: PhotoVue | null; onFermer: () => void })
         <ul className="pcm-tout">
           {ligne(vue.moi ? "Toi" : vue.prenom, vue.texte)}
           {invites.map((c) => [
-            ligne(c.moi ? "Toi" : c.prenom, c.texte, c),
+            ligne(c.mise && c.mise.statut !== "vrai" ? `${c.moi ? "Toi" : c.prenom} · ${PHRASES_AMI.miseDe(c.mise.par)}` : c.moi ? "Toi" : c.prenom, c.texte, c),
+            ...(c.mise?.original ? [<li key={`${c.id}-o`} className="pcm-ligne reponse"><b>{PHRASES_AMI.miseDe(c.mise.par)}</b><span>{c.mise.original}</span></li>] : []),
             ...vue.commentaires.filter((r) => r.reponseA === c.id).map((r) => ligne(r.moi ? "Toi" : r.prenom, r.texte, r, true)),
           ])}
           {!invites.length && <li className="pcm-aide">{P.personne}</li>}
@@ -628,7 +638,13 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
 }
 
 /** La feuille pour publier une photo (maquette, écran 2) : qui parle, sur quel ton, l'IA ou « J'écris ». */
-function Publier({ ouverte, moi, quiDepart, video, onFermer, onPubliee }: { ouverte: boolean; moi: Figurine; quiDepart: Qui; video?: boolean; onFermer: () => void; onPubliee: () => void }) {
+function Publier({ ouverte, moi, quiDepart, video, proches = [], onFermer, onPubliee }: { ouverte: boolean; moi: Figurine; quiDepart: Qui; video?: boolean; proches?: ProcheVu[]; onFermer: () => void; onPubliee: () => void }) {
+  // (👯 lot PC7 : un proche mis en scène, et ce que je lui fais dire)
+  const [avecAmi, setAvecAmi] = useState(false);
+  const [amiCle, setAmiCle] = useState("");
+  const [texteAmi, setTexteAmi] = useState("");
+  const amisPossibles = proches.filter((x) => x.scene && x.scene !== "personne");
+  const ami = avecAmi ? proches.find((x) => x.cle === amiCle && x.scene !== "personne") : undefined;
   const [photo, setPhoto] = useState("");
   // (🎬 lot PC5 : un moment de 6 s d'une vidéo du jour à la place de la photo)
   const [extrait, setExtrait] = useState<Extrait | null>(null);
@@ -666,6 +682,9 @@ function Publier({ ouverte, moi, quiDepart, video, onFermer, onPubliee }: { ouve
   const remettre = () => {
     setPhoto("");
     setExtrait(null);
+    setAvecAmi(false);
+    setAmiCle("");
+    setTexteAmi("");
     setQui(quiDepart);
     setAttitude("");
     oublierLaPhrase();
@@ -678,6 +697,7 @@ function Publier({ ouverte, moi, quiDepart, video, onFermer, onPubliee }: { ouve
     onFermer();
   };
   const changerQui = (q: Qui) => {
+    setAvecAmi(false);
     if (q === qui) return;
     setQui(q);
     setErreur("");
@@ -718,13 +738,13 @@ function Publier({ ouverte, moi, quiDepart, video, onFermer, onPubliee }: { ouve
     } else setIa(false);
   };
 
-  const pret = qui === "ange-demon" ? Boolean(texte.trim() && texte2.trim()) : Boolean(texte.trim());
+  const pret = qui === "ange-demon" ? Boolean(texte.trim() && texte2.trim()) : avecAmi ? Boolean(texte.trim() && ami && texteAmi.trim()) : Boolean(texte.trim());
   const publier = async () => {
     if (occupe) return;
     if (!pret) return setErreur(P.ecrisDabord);
     setOccupe(true);
     setErreur("");
-    const r = await appeler<{ id?: string }>({ action: "publier", ...(video && extrait ? { extrait } : {}), texte, texte2, ton, ia, qui, attitude: qui === "reaction" ? attitude : undefined, ...(voix && qui !== "ange-demon" ? { voix: voix.id, duree: voix.duree } : {}) });
+    const r = await appeler<{ id?: string }>({ action: "publier", ...(video && extrait ? { extrait } : {}), ...(avecAmi && ami ? { ami: ami.cle, texteAmi } : {}), texte, texte2, ton, ia, qui, attitude: qui === "reaction" ? attitude : undefined, ...(voix && qui !== "ange-demon" ? { voix: voix.id, duree: voix.duree } : {}) });
     setOccupe(false);
     if (r.error || !r.id) return setErreur(r.error || "La photo n’est pas partie. Réessaie.");
     remettre();
@@ -735,7 +755,7 @@ function Publier({ ouverte, moi, quiDepart, video, onFermer, onPubliee }: { ouve
     { q: "moi", nom: P.quiMoi, ok: true },
     { q: "ange-demon", nom: P.quiAngeDemon, ok: Boolean(moi.angeDemon), pourquoi: P.angeDemonPasFait },
     { q: "reaction", nom: P.quiReaction, ok: attitudes.length > 0, pourquoi: P.pasDAttitude },
-    { q: "ami", nom: P.quiAmi, ok: false, pourquoi: P.bientot },
+    { q: "ami", nom: P.quiAmi, ok: amisPossibles.length > 0, pourquoi: PHRASES_AMI.aucunProche },
   ];
 
   return (
@@ -766,7 +786,7 @@ function Publier({ ouverte, moi, quiDepart, video, onFermer, onPubliee }: { ouve
         </div>
       ) : (
         <>
-          <div className="pcm-photo pcm-apercu">
+          <div className={`pcm-photo pcm-apercu${ami ? " avec-invite" : ""}`}>
             {video && extrait ? (
               <ExtraitVideo e={extrait} />
             ) : (
@@ -774,6 +794,12 @@ function Publier({ ouverte, moi, quiDepart, video, onFermer, onPubliee }: { ouve
               <img className="pcm-img" src={photo} alt="Ta photo" />
             )}
             <Auteur qui={qui} texte={texte.trim()} texte2={texte2.trim()} acteur={moi} attitude={rushAttitude} angeDemon={moi.angeDemon ?? null} />
+            {ami && (
+              <span className="pcm-invite">
+                {texteAmi.trim() && <BulleInvite c={{ texte: texteAmi.trim(), prive: false, avec: "", prenom: ami.prenom, mise: { statut: ami.scene === "libre" ? "jeu" : "demande", par: "toi" } }} />}
+                <FigurineAuBord f={{ assis: ami.assis ?? null, figurine: ami.figurine }} cote="droite" largeur="30%" />
+              </span>
+            )}
           </div>
           {video && extrait ? (
             <ChoisirLeMoment
@@ -797,17 +823,37 @@ function Publier({ ouverte, moi, quiDepart, video, onFermer, onPubliee }: { ouve
                 key={c.q}
                 type="button"
                 role="radio"
-                aria-checked={qui === c.q}
-                className={qui === c.q ? "on" : ""}
+                aria-checked={c.q === "ami" ? avecAmi : qui === c.q && !avecAmi}
+                className={(c.q === "ami" ? avecAmi : qui === c.q && !avecAmi) ? "on" : ""}
                 disabled={!c.ok || occupe}
                 title={c.ok ? undefined : c.pourquoi}
-                onClick={() => c.q !== "ami" && changerQui(c.q)}
+                onClick={() => {
+                  if (c.q !== "ami") return changerQui(c.q);
+                  if (qui !== "moi") changerQui("moi");
+                  setAvecAmi(true);
+                  if (!amiCle && amisPossibles[0]) setAmiCle(amisPossibles[0].cle);
+                }}
               >
                 {c.nom}
-                {!c.ok && <small>{c.q === "ami" ? P.bientot : "pas encore"}</small>}
+                {!c.ok && <small>{c.q === "ami" ? "aucun proche" : "pas encore"}</small>}
               </button>
             ))}
           </div>
+          {avecAmi && (
+            <>
+              <p className="pcm-etiquette">{PHRASES_AMI.choisir}</p>
+              <div className="pcm-amis" role="radiogroup" aria-label={PHRASES_AMI.choisir}>
+                {proches.map((a) => (
+                  <button key={a.cle} type="button" role="radio" aria-checked={amiCle === a.cle} className={`pcm-rond${amiCle === a.cle ? " on" : ""}`} disabled={a.scene === "personne" || !a.scene} onClick={() => setAmiCle(a.cle)}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <span>{a.figurine ? <img src={a.figurine} alt="" /> : a.prenom.slice(0, 1)}</span>
+                    <small>{a.scene === "personne" ? PHRASES_AMI.nePeutPas : a.prenom}</small>
+                  </button>
+                ))}
+              </div>
+              {ami && <p className="pcm-aide">{ami.scene === "libre" ? PHRASES_AMI.libre(ami.prenom) : PHRASES_AMI.accord(ami.prenom)}</p>}
+            </>
+          )}
           {qui === "reaction" && (
             <div className="pcm-tons pcm-attitudes" role="radiogroup" aria-label="Son attitude">
               {ATTITUDES.filter((a) => attitudes.some((x) => x.cle === a.cle)).map((a) => (
@@ -844,6 +890,12 @@ function Publier({ ouverte, moi, quiDepart, video, onFermer, onPubliee }: { ouve
                       if (v?.sousTitre) { setTexte(v.sousTitre); setIa(false); }
                     }}
                   />
+                </>
+              )}
+              {ami && (
+                <>
+                  <label className="pcm-etiquette">{PHRASES_AMI.luiFaireDire(ami.prenom)}</label>
+                  <textarea className="pcm-texte" value={texteAmi} maxLength={PHRASE_MAX} rows={2} onChange={(e) => setTexteAmi(e.target.value)} />
                 </>
               )}
               <button type="button" className="pcm-publier" onClick={() => void publier()} disabled={occupe || !pret || (qui === "reaction" && !attitude)}>
@@ -1080,7 +1132,7 @@ export function FilPhotos() {
       </nav>
       {placeAbsente && <p className="pcm-aide">{P.placePerdue}</p>}
       {juste && <p className="pcm-juste">{juste === "publie" ? P.publie : juste === "repondu" ? P.repondu : P.commente}</p>}
-      {montrees.length ? montrees.map((p) => <Carte key={p.id} p={p} onAsseoir={(x) => (setJuste(""), setACote(x))} onRepondre={(x, c) => (setJuste(""), setCible({ p: x, c }))} onToutLire={setALire} onGarder={setAGarder} />) : <p className="pcm-aide pcm-vide">{P.rien}</p>}
+      {montrees.length ? montrees.map((p) => <Carte key={p.id} p={p} onAsseoir={(x) => (setJuste(""), setACote(x))} onRepondre={(x, c) => (setJuste(""), setCible({ p: x, c }))} onToutLire={setALire} onGarder={setAGarder} onMaj={() => void lire()} />) : <p className="pcm-aide pcm-vide">{P.rien}</p>}
       <Repondre
         cible={cible}
         moi={fil.moi}
@@ -1119,6 +1171,7 @@ export function FilPhotos() {
         ouverte={publier !== null}
         quiDepart={publier ?? "moi"}
         video={video}
+        proches={fil.proches}
         moi={fil.moi}
         onFermer={() => (setPublier(null), setVideo(false))}
         onPubliee={() => {

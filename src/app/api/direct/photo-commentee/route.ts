@@ -10,6 +10,9 @@
 //   « publier », « commenter » et « repondre » la prennent avec { voix: id, duree }.
 // POST { action: "garder-place", id, cle, prevenir } → { prenom } : (lot PC12) garder la place à côté de soi à un proche (24 h).
 // POST { action: "repondre", id, a, texte, ton, ia } → { id } : (lot PC3) l'auteur répond à un commentaire (ping-pong).
+// GET ?reglage=1 → { scene } ; POST { action: "regle-scene", scene } : (lot PC7) « Qui peut me mettre en scène ? ».
+// POST { action: "mise-en-scene", id, reponse: accepter | refuser | vrai, texte? } : (lot PC7) l'ami répond à sa mise en scène.
+//   « publier » prend { ami: clé du proche, texteAmi } pour le mettre en scène.
 // GET ?moment=1 → { moment } : (lot PC11) ma photo du moment (ma dernière photo commentée) pour Ma maison.
 // GET ?duos=<clé>,<clé>… → { moi, photos } : (lot PC10b) la photo de chaque conversation, pour la liste en vignettes.
 // GET ?duo=<clé> → { duo } : (lot PC10) la conversation au format photo (notre photo, nos deux figurines, les photos au choix).
@@ -17,7 +20,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre } from "@/lib/direct/photo-commentee-serveur";
+import { changerRegleScene, maRegleScene, repondreMiseEnScene, commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre } from "@/lib/direct/photo-commentee-serveur";
 import { PHRASES_PHOTO_COMMENTEE as P } from "@/lib/direct/photo-commentee";
 import { changerNotrePhoto, maPhotoDuMoment, notreDuo, photosDesDuos } from "@/lib/direct/notre-photo-serveur";
 
@@ -31,6 +34,7 @@ export async function GET(req: Request) {
   const moi = await habitantCourant(supabase);
   if (!moi) return sansFigurine();
   const q = new URL(req.url).searchParams;
+  if (q.get("reglage") === "1") return NextResponse.json({ ok: true, scene: await maRegleScene(supabase, moi.id) }, { headers: sansCache });
   if (q.get("moment") === "1") return NextResponse.json({ ok: true, moment: await maPhotoDuMoment(supabase, moi) }, { headers: sansCache });
   if (q.has("duos")) return NextResponse.json({ ok: true, ...(await photosDesDuos(supabase, moi, q.get("duos"))) }, { headers: sansCache });
   const duo = q.get("duo");
@@ -48,6 +52,14 @@ export async function POST(req: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
   if (!moi) return sansFigurine();
+  if (p?.action === "regle-scene") {
+    const r = await changerRegleScene(supabase, moi, p.scene);
+    return NextResponse.json(r.error ? { error: r.error } : { ok: true, scene: r.scene }, { status: r.statut ?? 200, headers: sansCache });
+  }
+  if (p?.action === "mise-en-scene") {
+    const r = await repondreMiseEnScene(supabase, moi, p.id, p.reponse, p.texte);
+    return NextResponse.json(r.error ? { error: r.error } : { ok: true }, { status: r.statut ?? 200, headers: sansCache });
+  }
   if (p?.action === "proposer") {
     const r = await proposer(supabase, moi, p.photo, p.ia === true, p.qui, p.extrait);
     if ("propositions" in r) return NextResponse.json({ ok: true, propositions: r.propositions }, { headers: sansCache });

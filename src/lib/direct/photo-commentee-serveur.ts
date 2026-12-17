@@ -22,8 +22,9 @@ import { amisDe, cacheQui, quiEst } from "./scene-du-jour-serveur";
 import { demanderLesRushesDuLieu, rushVu } from "./rushes-serveur";
 import { faireParlerSurLaPhoto } from "./ange-demon-photo-serveur";
 import { monAngeEtMonDemon } from "./ange-demon-fabrique-serveur";
-import { EXTRAIT_S, extraitValide, type Extrait, CHOIX_MAX, fondSansValide, genreSansValide, type SansPhoto, FORMATS_VOIX_PHOTO, VOIX_MAX_OCTETS, VOIX_MAX_S, VOIX_MIN_S, idVoixValide, type VoixVue, ATTITUDES, COMMENTAIRES_MAX, FIL_JOURS, PLACE_HEURES, type ProcheVu, RUSH_DEBOUT, attitudeValide, quiValide, type Acteur, type Qui, type Rush, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
+import { PHRASES_AMI, regleEntre, regleSceneValide, type RegleScene, type StatutMise, EXTRAIT_S, extraitValide, type Extrait, CHOIX_MAX, fondSansValide, genreSansValide, type SansPhoto, FORMATS_VOIX_PHOTO, VOIX_MAX_OCTETS, VOIX_MAX_S, VOIX_MIN_S, idVoixValide, type VoixVue, ATTITUDES, COMMENTAIRES_MAX, FIL_JOURS, PLACE_HEURES, type ProcheVu, RUSH_DEBOUT, attitudeValide, quiValide, type Acteur, type Qui, type Rush, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
 import { prevenirUnHabitant } from "./push-salons";
+import { sesDixHuitAns } from "./majorite-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -38,9 +39,12 @@ const ficheCommentaires = (id: string) => `photos-commentees/${id}-commentaires.
 const dossierVoix = (h: string) => `${h}/photo-commentee/voix`;
 const fichePlace = (id: string) => `photos-commentees/${id}-place.json`;
 type Place = { pour: string; jusqua: string };
+/** 👯 (lot PC7) l'ami mis en scène : `texte` = ce que l'auteur lui fait dire ; `propre` = ce qu'il a dit lui-même (« vrai ») */
+type AmiFiche = { h: string; statut: StatutMise | "refuse"; texte: string; propre?: string; jeunes?: true };
+const reglages = (h: string) => `${h}/photo-commentee/reglages.json`;
 
 type VoixFiche = { chemin: string; duree: number };
-type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche; sans?: SansPhoto; extrait?: Extrait };
+type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche; sans?: SansPhoto; extrait?: Extrait; ami?: AmiFiche };
 type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string; voix?: VoixFiche ; camp?: 1 | 2 };
 
 const cles = () => [...new Set([process.env.GEMINI_API_KEY, process.env.GEMINI_VIDEO_API_KEY, process.env.GOOGLE_API_KEY].map(s).filter(Boolean))];
@@ -295,6 +299,21 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
   if (p.extrait && !sans && !extrait) return { error: "Choisis le moment de la vidéo.", statut: 400 };
   const photo = sans || extrait ? null : await telecharger(supabase, brouillonPhoto(moi.id));
   if (!sans && !extrait && !photo) return { error: "La photo n'est plus là. Choisis-la à nouveau.", statut: 400 };
+  // (👯 lot PC7 : un proche mis en scène, selon ce qu'il permet ; sa phrase est celle que l'auteur lui fait dire)
+  let ami: AmiFiche | null = null;
+  if (p.ami) {
+    const cle = s(p.ami);
+    const dit = phraseRecue(p.texteAmi);
+    if (!dit) return { error: "Écris ce que tu fais dire à ton ami.", statut: 400 };
+    if (motInterdit(dit)) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
+    const cache = cacheQui();
+    const amis = await amisDe(supabase, moi.id).catch(() => [] as string[]);
+    const trouve = (await Promise.all(amis.map(async (h) => ({ h, q: await quiEst(supabase, h, cache) })))).find((x) => x.q?.cle === cle);
+    if (!trouve) return { error: "Ce proche n'est plus dans ta liste.", statut: 404 };
+    const r = await reglePour(supabase, moi.id, trouve.h);
+    if (r.regle === "personne") return { error: `${trouve.q?.prenom || "Ce proche"} ne laisse personne faire parler sa figurine.`, statut: 403 };
+    ami = { h: trouve.h, statut: r.regle === "libre" ? "jeu" : "demande", texte: dit, ...(r.jeunes ? { jeunes: true as const } : {}) };
+  }
   if (!(await compter(supabase, compteurPublications(moi.id), PUBLICATIONS_PAR_JOUR))) return { error: "Assez de photos pour aujourd'hui. Reviens demain.", statut: 429 };
   const id = nouvelId();
   const fiche: Fiche = {
@@ -309,6 +328,7 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
     ...(attitude ? { attitude } : {}),
     ...(sans ? { sans } : {}),
     ...(extrait ? { extrait } : {}),
+    ...(ami ? { ami } : {}),
   };
   if (qui !== "ange-demon" && p.voix) {
     const v = await voixDeposee(supabase, moi, p.voix, p.duree);
@@ -319,6 +339,15 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
   const l = await lireJson<{ p?: { id: string; cree: string }[] }>(supabase, sesPhotos(moi.id));
   // (« sans » : pas d'image à reprendre — ni pour « Notre photo », ni pour « Ma photo du moment » ; un moment de vidéo non plus)
   await ecrireJson(supabase, sesPhotos(moi.id), { p: [{ id, cree: fiche.cree, ...(sans || extrait ? { sans: true } : {}) }, ...(Array.isArray(l.p) ? l.p : [])].slice(0, 30) });
+  if (ami) {
+    const prenom = s(moi.prenom) || "Un proche";
+    await prevenirUnHabitant(supabase, ami.h, {
+      titre: ami.statut === "demande" ? `🎭 ${PHRASES_AMI.demandeTitre(prenom)}` : `🎭 ${prenom} te met en scène sur sa photo`,
+      corps: ami.statut === "demande" ? `Sa figurine te fait dire : « ${ami.texte} » ${PHRASES_AMI.rienNePart}` : `Sa figurine te fait dire : « ${ami.texte} » Tu peux répondre pour de vrai.`,
+      url: `/collection?photos=1#figurines`,
+      tag: `mise-${id}`,
+    }).catch(() => 0);
+  }
   return { id };
 }
 
@@ -351,6 +380,9 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
     recents.map(async (r): Promise<PhotoVue | null> => {
       const [f, c, pl] = await Promise.all([lireJson<Fiche>(supabase, ficheJson(r.id)), lireJson<{ c?: Commentaire[] }>(supabase, ficheCommentaires(r.id)), lireJson<Place>(supabase, fichePlace(r.id))]);
       if (s(f.h) !== r.h || !s(f.texte)) return null;
+      // (👯 lot PC7 : une mise en scène qui attend l'accord de l'ami ne se voit que de l'auteur et de cet ami)
+      const ami = f.ami && s(f.ami.h) && f.ami.statut !== "refuse" ? f.ami : null;
+      if (ami?.statut === "demande" && moi.id !== r.h && moi.id !== s(ami.h)) return null;
       const sans = f.sans ? sansRecue(f.sans) : null;
       const extrait = !sans && f.extrait ? extraitValide(f.extrait) : null;
       const [q, photo, rush] = await Promise.all([quiEst(supabase, r.h, cache), sans || extrait ? "" : signer(supabase, fichePhoto(r.id), 86_400).catch(() => ""), assisDe(r.h)]);
@@ -374,6 +406,14 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
       const place = placeVive && (r.h === moi.id || pour === moi.id) ? { prenom: (await quiEst(supabase, pour, cache))?.prenom || "ton ami", pourMoi: pour === moi.id, jusqua: s(pl.jusqua) } : null;
       const qui = quiValide(f.qui);
       const att = qui === "reaction" ? attitudeValide(f.attitude) : null;
+      // (👯 l'ami mis en scène s'assoit à côté, en premier, comme un invité : en pointillés tant qu'il ne parle pas lui-même)
+      const mise: CommentaireVue | null = ami
+        ? await (async () => {
+            const [qa, aa] = await Promise.all([quiEst(supabase, s(ami.h), cache), assisDe(s(ami.h))]);
+            const vrai = ami.statut === "vrai" && s(ami.propre);
+            return { id: `mise${r.id.slice(0, 6)}`, moi: s(ami.h) === moi.id, prenom: qa?.prenom || "Ton ami", figurine: qa?.image ?? "", texte: vrai ? s(ami.propre) : s(ami.texte), ton: null, ia: false, prive: false, avec: "", assis: aa ?? null, cree: r.cree, voix: null, mise: { statut: vrai ? "vrai" : ami.statut === "demande" ? "demande" : "jeu", par: auteur, ...(vrai ? { original: s(ami.texte) } : {}) } };
+          })()
+        : null;
       const [debout, attitude, angeDemon, voix] = await Promise.all([rush ? null : rushDe(r.h, RUSH_DEBOUT), att ? rushDe(r.h, att) : null, qui === "ange-demon" ? angeDemonDe(r.h) : null, voixVue(supabase, f.voix)]);
       return {
         id: r.id,
@@ -392,8 +432,9 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
         angeDemon: angeDemon ?? null,
         voix,
         cree: r.cree,
-        commentaires,
-        peutCommenter: r.h !== moi.id,
+        commentaires: mise ? [mise, ...commentaires] : commentaires,
+        ...(ami && s(ami.h) === moi.id && ami.statut !== "vrai" ? { miseDemandee: ami.statut as StatutMise } : {}),
+        peutCommenter: r.h !== moi.id && !(ami?.statut === "demande" && s(ami.h) === moi.id),
         place,
         sans,
         extrait,
@@ -486,11 +527,59 @@ export async function repondre(supabase: Supabase, moi: Habitant, idBrut: unknow
   return { id: nouveau };
 }
 
+// ─── 👯 (lot PC7) L'AMI MIS EN SCÈNE ───
+/** Son réglage « Qui peut me mettre en scène ? » (par défaut : avec mon accord à chaque fois). */
+export async function maRegleScene(supabase: Supabase, h: string): Promise<RegleScene> {
+  return regleSceneValide((await lireJson<{ scene?: string }>(supabase, reglages(h))).scene);
+}
+export async function changerRegleScene(supabase: Supabase, moi: Habitant, regleBrute: unknown): Promise<{ scene?: RegleScene; error?: string; statut?: number }> {
+  const scene = regleSceneValide(regleBrute);
+  const l = await lireJson<Record<string, unknown>>(supabase, reglages(moi.id));
+  if (!(await ecrireJson(supabase, reglages(moi.id), { ...l, scene }))) return { error: "Ton choix n'est pas passé. Réessaie.", statut: 502 };
+  return { scene };
+}
+/** (un âge inconnu compte comme 15-17 ans : le plus prudent) */
+const adulte = async (supabase: Supabase, h: string) => (await sesDixHuitAns(supabase, h).catch(() => null)) === true;
+/** Ce que `ami` permet vraiment à `auteur` : son réglage, corrigé par les âges (15-17 ans entre eux seulement, avec accord). */
+async function reglePour(supabase: Supabase, auteur: string, ami: string): Promise<{ regle: RegleScene; jeunes: boolean }> {
+  const [r, a, b] = await Promise.all([maRegleScene(supabase, ami), adulte(supabase, auteur), adulte(supabase, ami)]);
+  return { regle: regleEntre(r, a, b), jeunes: !b };
+}
+
+/** (lot PC7) L'ami répond à sa mise en scène : accepter, refuser, ou le dire à sa façon (sa vraie phrase prend la place). */
+export async function repondreMiseEnScene(supabase: Supabase, moi: Habitant, idBrut: unknown, reponseBrute: unknown, texteBrut: unknown): Promise<{ ok?: true; error?: string; statut?: number }> {
+  const id = idPhotoValide(idBrut);
+  const f = id ? await lireJson<Fiche>(supabase, ficheJson(id)) : ({} as Fiche);
+  const ami = f.ami;
+  if (!id || !ami || s(ami.h) !== moi.id || ami.statut === "refuse" || ami.statut === "vrai") return { error: "Cette mise en scène n'est plus là.", statut: 404 };
+  const reponse = s(reponseBrute);
+  if (reponse === "accepter" && ami.statut !== "demande") return { ok: true };
+  if (reponse !== "accepter" && reponse !== "refuser" && reponse !== "vrai") return { error: "Choisis ta réponse.", statut: 400 };
+  const propre = reponse === "vrai" ? phraseRecue(texteBrut) : "";
+  if (reponse === "vrai" && !propre) return { error: "Écris ce que tu dis.", statut: 400 };
+  if (propre && motInterdit(propre)) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
+  const statut: AmiFiche["statut"] = reponse === "accepter" ? "jeu" : reponse === "refuser" ? "refuse" : "vrai";
+  if (!(await ecrireJson(supabase, ficheJson(id), { ...f, ami: { ...ami, statut, ...(propre ? { propre } : {}) } }))) return { error: "Ta réponse n'est pas partie. Réessaie.", statut: 502 };
+  const prenom = s(moi.prenom) || "Ton proche";
+  await prevenirUnHabitant(supabase, s(f.h), {
+    titre: statut === "refuse" ? `👯 ${prenom} préfère ne pas jouer dans ta scène` : statut === "jeu" ? `👯 ${prenom} a dit oui` : `👯 ${prenom} a répondu pour de vrai`,
+    corps: statut === "refuse" ? "Ta photo reste, sans sa figurine." : statut === "jeu" ? "Ta mise en scène est dans le fil de vos proches." : `« ${propre} »`,
+    url: `/collection?photos=1#figurines`,
+    tag: `mise-${id}`,
+  }).catch(() => 0);
+  return { ok: true };
+}
+
 /** (lot PC12) Ses proches réciproques, pour lui garder une place (leur clé de profil, jamais leur identifiant). */
 export async function mesProches(supabase: Supabase, moi: Habitant): Promise<ProcheVu[]> {
   const cache = cacheQui();
-  const l = await Promise.all((await amisDe(supabase, moi.id).catch(() => [] as string[])).map((h) => quiEst(supabase, h, cache)));
-  return l.filter((q): q is NonNullable<typeof q> => Boolean(q?.cle)).map((q) => ({ cle: q.cle, prenom: q.prenom, figurine: q.image ?? "" }));
+  const l = await Promise.all(
+    (await amisDe(supabase, moi.id).catch(() => [] as string[])).map(async (h) => {
+      const [q, r, assis] = await Promise.all([quiEst(supabase, h, cache), reglePour(supabase, moi.id, h).catch(() => ({ regle: "personne" as const })), rushVu(supabase, h, RUSH_ASSIS).catch(() => null)]);
+      return q?.cle ? { cle: q.cle, prenom: q.prenom, figurine: q.image ?? "", scene: r.regle, assis: assis ?? null } : null;
+    }),
+  );
+  return l.filter((q): q is NonNullable<typeof q> => Boolean(q));
 }
 
 /** (lot PC12) L'auteur garde la place à côté de lui à un proche précis (24 h) ; `prevenir` : une notification lui part. */

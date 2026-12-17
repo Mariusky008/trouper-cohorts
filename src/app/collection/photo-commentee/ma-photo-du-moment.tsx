@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react";
 import { PHRASES_MAISON as M, type Acteur } from "@/lib/direct/photo-commentee";
 import { FigurineAuBord } from "./fil-photos";
+import { RegleSceneChoix } from "./ami-en-scene";
 
 type Moment = { photo: string | null; texte: string; moi: Acteur };
 
@@ -73,6 +74,7 @@ export function MaPhotoDuMoment({ actif }: { actif: boolean }) {
           ),
         )}
       </div>
+      <RegleSceneChoix />
     </section>
   );
 }
