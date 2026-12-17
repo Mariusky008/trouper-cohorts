@@ -167,7 +167,7 @@ ok(lettres.join("").replace(/\s/g, "") === "PASDRÔLE!", `… lettre à lettre (
 await p.screenshot({ path: `${D}/question-sortie-1b-cri.png` });
 ok(await attendre(async () => (await q.count()) === 0, 5000), "« Pas drôle » : la question s'en va");
 ok(await attendre(async () => (await p.locator("[data-proposition-duel]").count()) === 1, 5000), "⚔️ le duel lui est proposé");
-ok(/Hugo/.test(await p.locator("[data-proposition-duel]").innerText()), "… contre Hugo (l'autre camp)");
+ok(await attendre(async () => /Hugo/.test(await p.locator("[data-proposition-duel]").innerText()), 5000), "… contre Hugo (l'autre camp)");
 await p.screenshot({ path: `${D}/question-sortie-2-duel.png` });
 await p.keyboard.press("Escape");
 
