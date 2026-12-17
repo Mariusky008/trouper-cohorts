@@ -40,6 +40,8 @@ const config: NextConfig = {
     // fantôme (115 Mo), recopiés à la compilation par `scripts/poser-tours.mjs`, pareil.
     "*": [
       "./public/**/*.{mp4,mov,webm}", "./public/mediapipe/**", "./public/flyers/**", "./public/**/*.{html,pdf}", "./public/commercants/**", "./public/tours/**",
+      // `lieux/` : les lieux d'OpenStreetMap de « 📍 Où es-tu ? » (les bons plans), lus par le téléphone seulement.
+      "./public/lieux/**",
       // SHARP EN UN SEUL EXEMPLAIRE. Il s'installe pour deux familles de Linux (glibc et musl) et le traçage
       // emportait les deux : 17 Mo de trop dans 178 fonctions. Les fonctions de Vercel tournent sur Amazon Linux
       // (glibc) : la version musl (Alpine) n'y sert jamais.
