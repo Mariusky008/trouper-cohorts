@@ -44,6 +44,9 @@ OpenStreetMap, rangé chez nous (0 €, aucune limite, aucun calcul sur Vercel) 
 | BP3 | L'ange et le démon qui résument (Gemini, refait à chaque nouvelle scène), le lieu vide, ⚑ Signaler | à faire |
 | BP4 | L'onglet « 📍 Bons plans » de Figurines, « Me prévenir quand un proche vient ici » | à faire |
 | BP5 | « 📤 Partager ce bon plan » (vidéo verticale) et l'arrivée sur la fiche du lieu sans compte | maquette validée (écrans 7 et 8) |
+| DV1 | 📸 Le Double Verdict : une photo, l'ange et le démon en font une scène, on tranche, on publie (§ 5) | codé |
+| DV2 | « Vous feriez quoi ? » : les proches tranchent à leur tour | à faire |
+| DV3 | Les produits (Open Food Facts) | à faire |
 
 ## 4. Le lot BP1 dans le code
 
@@ -57,3 +60,23 @@ OpenStreetMap, rangé chez nous (0 €, aucune limite, aucun calcul sur Vercel) 
   passe le filtre des mots) ; `filDesPhotos` les renvoie.
 - `scripts/verifier-bons-plans.mjs` (dans la CI).
 - Tant que la PR des lieux n'est pas fusionnée, la liste est vide : on écrit le nom à la main.
+
+## 5. Le Double Verdict (lot DV1, validé le 17 décembre 2026)
+
+La porte d'entrée des bons plans : « ＋ Créer › 📸 Le Double Verdict ». Une scène, pas une fiche : « la fiabilité ne doit
+jamais tuer le spectacle » (maquette, écrans 9 et 12).
+
+- Parcours (`src/app/collection/photo-commentee/double-verdict.tsx`) : la photo (prise ou choisie), « 📍 Où es-tu ? »
+  (facultatif), « 😇😈 Qu'en pensent-ils ? », puis la scène deux bulles à la fois (« La suite › »), l'amie passée au même
+  lieu qui entre dans la scène, les trois camps (😇 l'ange a raison, 😈 avec le démon, 🤤 les deux), « Publier ».
+- Publié comme une photo « ange-demon » (dernière réplique de chacun), avec le lieu, l'avis et le camp ; la pastille du
+  camp se lit sous la photo dans le fil.
+- Serveur (`src/lib/direct/double-verdict-serveur.ts`, action `double-verdict` de `/api/direct/photo-commentee`) :
+  Gemini (`ANGE_DEMON_MODEL`) lit la photo et ce que les proches ont publié au même lieu (3 au plus) ; 10 verdicts par
+  jour et par personne (≈ 0,001 $ l'un) ; ange et démon prêts exigés.
+- Règles (`src/lib/direct/double-verdict.ts`, `lireScene`) : six répliques, chacun son tour ; étiquettes 👀 je vois,
+  ✓ je sais, 💭 j'en pense, — je ne sais pas ; « je sais » sans source redevient « j'en pense » ; un chiffre (note, prix,
+  calories, « 3 sur 5 ») qui n'est dans aucune source refuse toute la scène ; jamais de note Google ; moins de 18 ans :
+  ni alcool, ni tabac, ni dépense poussée.
+- Vérification : `node scripts/verifier-double-verdict.mjs` (aussi dans la CI).
+
