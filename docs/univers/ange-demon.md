@@ -102,6 +102,9 @@ Rien ne se dépense sans accord : chaque génération est annoncée (nombre, co�
   tard, sur un autre accord.
 - **AD2 · La bouche BD** : un composant de lettres qui jaillissent d'un point (la bouche, donnée par rush), se dispersent
   puis se rangent dans la bulle. Il reprend le style de `MotBD` (pack « Ça se dit »).
+  **Fait le 17 décembre 2026** (maquette https://claude.ai/artifact/2W8vpJLnXvyTvf49VmK3tH, validée) :
+  `src/app/collection/lettres-bd.tsx` (`LettresBD`, et `CriBD` qui prend la bouche sur le personnage, au milieu, au tiers
+  haut) ; premier usage, le cri de la question de sortie (QS3).
 - **AD3 · Mes deux côtés** dans Ma figurine (écran 1).
 - **AD4 · Découvrir** : la bascule 😇 / 😈 / 🙂 sur le canapé, le quota de 5 réactions partagé.
 - **AD5 · Les duels** : choisir son côté en entrant dans le duel, la carte du fil qui les nomme.

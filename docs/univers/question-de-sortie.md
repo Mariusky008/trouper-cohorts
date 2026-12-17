@@ -41,7 +41,7 @@ place sans rien changer d'autre.
 | --- | --- | --- |
 | QS1 | À la sortie du salon seulement, sans réaction ni camp : sur la carte quittée, le voile, la question en grand, les deux réponses sous la figurine ; toucher → camp + proposition de duel ; défiler → tout s'en va. `CampEnPartant` retiré | en cours |
 | QS2 | Assis sur le rebord de chaque vidéo du fil, ils se lèvent pour la question | fait le 16 décembre 2026 (essai `question-sortie.mjs`) |
-| QS3 | Le choix qui jaillit (onde, gerbe, cri BD, l'autre se rassoit) | à faire |
+| QS3 | Le choix qui jaillit (onde, gerbe, cri BD, l'autre se rassoit) | fait le 17 décembre 2026 (maquette AD2 https://claude.ai/artifact/2W8vpJLnXvyTvf49VmK3tH) : le côté touché grandit, onde et gerbe de l’émoji du camp, il crie « <mots du camp> ! » en lettres BD (`lettres-bd.tsx`) ; l’autre se rassoit (rush calme) ; la question reste le temps du cri, puis le duel est proposé |
 | QS4 | Les images de l'ange et du démon à la place de la figurine (après les lots AD) | fait le 16 décembre 2026 : leurs rushes assis (AD1), détourés ; calme sur le rebord, bouche ouverte pour la question ; sa figurine tant qu’ils ne sont pas faits |
 
 ## 5. Ce qui a été écarté (pour ne pas y revenir)

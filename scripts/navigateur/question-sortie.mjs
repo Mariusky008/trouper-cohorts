@@ -154,6 +154,17 @@ await p.screenshot({ path: `${D}/question-sortie-1.png` });
 
 // ═══ ELLE TOUCHE « PAS DRÔLE » ═══
 await boutons.nth(1).click();
+// 💥 (lot QS3 + AD2) son côté jaillit et crie ses mots en lettres BD, sortis de sa bouche ; l'autre se rassoit
+ok(await attendre(async () => (await q.getAttribute("data-cri")) === "2", 2000), "« Pas drôle » : le côté du démon jaillit");
+ok((await q.locator(".fv-qs-fig.d.jaillit").count()) === 1 && (await q.locator(".fv-qs-fig.g.rassis").count()) === 1, "… le démon en grand, l'ange se rassoit");
+const cri = q.locator('[data-lettres-bd="demon"]');
+ok((await cri.count()) === 1 && (await cri.getAttribute("aria-label")) === "Pas drôle !", "… il crie « Pas drôle ! » en lettres BD");
+ok((await q.locator(".fv-qs-gerbe i").count()) === 8, "… une gerbe d'émojis de son camp");
+ok(await attendre(async () => (await cri.locator("[data-bulle-bd]").count()) === 1, 3000), "… les lettres se rangent dans la bulle BD");
+await p.waitForTimeout(500);
+const lettres = await cri.locator(".lbd-l:not(.lbd-mesure)").allInnerTexts();
+ok(lettres.join("").replace(/\s/g, "") === "PASDRÔLE!", `… lettre à lettre (« ${lettres.join("")} »)`);
+await p.screenshot({ path: `${D}/question-sortie-1b-cri.png` });
 ok(await attendre(async () => (await q.count()) === 0, 5000), "« Pas drôle » : la question s'en va");
 ok(await attendre(async () => (await p.locator("[data-proposition-duel]").count()) === 1, 5000), "⚔️ le duel lui est proposé");
 ok(/Hugo/.test(await p.locator("[data-proposition-duel]").innerText()), "… contre Hugo (l'autre camp)");
