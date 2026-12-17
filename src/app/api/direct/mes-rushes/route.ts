@@ -6,14 +6,15 @@
 // 📍 (14 décembre 2026) `?lieu=1`, envoyé par « Ma vidéo » : ses rushes du lieu sont demandés la première fois, et la
 // fabrique avance (au plus une fois toutes les 20 s).
 // 🚶 (lot AB2) `?balade=1`, envoyé par « Une balade » : en plus, `balade` — les rushes de son ange et de son démon qui
-// marchent, s'ils sont tournés (`ange-marche`, `ange-dos`, `demon-marche`, `demon-dos`).
+// marchent, s'ils sont tournés (`ange-marche`, `ange-dos`, `demon-marche`, `demon-dos`) ; et (lot AB3) `bouches` : leurs
+// images debout bouche grande ouverte, pour quand ils débarquent.
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
 import { RUSHES, RUSHES_DES_PACKS, demanderLesRushesDuLieu, packsPayes, rushVu, rushesFaits } from "@/lib/direct/rushes-serveur";
 import { avancerLaFabrique } from "@/lib/direct/boutique-serveur";
 import { CLES_RUSHES_DU_LIEU } from "@/lib/direct/rushes-du-lieu";
-import { mesRushesBalade } from "@/lib/direct/ange-demon-fabrique-serveur";
+import { mesBouchesBalade, mesRushesBalade } from "@/lib/direct/ange-demon-fabrique-serveur";
 
 export const dynamic = "force-dynamic";
 const sansCache = { "cache-control": "private, no-store" };
@@ -36,6 +37,7 @@ export async function GET(req: Request) {
     const r = await rushVu(supabase, moi.id, cle).catch(() => null);
     return r ? { cle, ...r } : null;
   }))).filter((x): x is NonNullable<typeof x> => Boolean(x));
-  const balade = new URL(req.url).searchParams.get("balade") === "1" ? await mesRushesBalade(supabase, moi.id).catch(() => []) : null;
-  return NextResponse.json({ ok: true, rushes, packs: payes, ...(balade ? { balade } : {}) }, { headers: sansCache });
+  const enBalade = new URL(req.url).searchParams.get("balade") === "1";
+  const [balade, bouches] = enBalade ? await Promise.all([mesRushesBalade(supabase, moi.id).catch(() => []), mesBouchesBalade(supabase, moi.id).catch(() => ({}))]) : [null, null];
+  return NextResponse.json({ ok: true, rushes, packs: payes, ...(balade ? { balade } : {}), ...(bouches ? { bouches } : {}) }, { headers: sansCache });
 }

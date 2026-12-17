@@ -326,6 +326,18 @@ export async function mesRushesBalade(supabase: Supabase, h: string): Promise<{ 
   return l.filter((x): x is NonNullable<typeof x> => Boolean(x));
 }
 
+/** 💬 (lot AB3) Ses deux images debout bouche grande ouverte (sur vert, adresses signées un jour) : il débarque ainsi. */
+export async function mesBouchesBalade(supabase: Supabase, h: string): Promise<Partial<Record<Cote, string>>> {
+  if (!/^[0-9a-f-]{36}$/i.test(h)) return {};
+  const noms = await depotDans(supabase, dossier(h))
+    .lister()
+    .catch(() => [] as string[]);
+  const l = await Promise.all(
+    BASES_BALADE.map(async (b) => [b.cote, noms.includes(fichierBase(b.cle)) ? await signer(supabase, `${dossier(h)}/${fichierBase(b.cle)}`, 86_400).catch(() => "") : ""] as const),
+  );
+  return Object.fromEntries(l.filter(([, u]) => u));
+}
+
 /** Le jour à Paris (AAAA-MM-JJ). */
 const jourDeParis = (d = new Date()) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 

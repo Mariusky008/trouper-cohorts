@@ -34,7 +34,8 @@ import { FIG_DANS_LE_RUSH, GROUPES_PLANS, PLANS_QUI_PARLENT, PLANS_VIVANTS, grou
 import { PARLE_DU_LIEU, rushDuLieu } from "@/lib/direct/rushes-du-lieu";
 import { LIEUX_CHOISIS, PHRASES_SCENE as PHRASES_LIEU, lieuChoisi, lieuDeLaScene, rushesPossibles, type LieuChoisi, type SceneFilmee } from "@/lib/direct/scene-filmee";
 import { PACKS } from "@/lib/direct/boutique";
-import { DUOS, PHRASES_BALADE, POUF_MS, TOUCHER, duoPossible, planBalade, type Allure, type Duo, type Perso } from "@/lib/direct/balade";
+import { BOUCHE_MS, BULLES, DUOS, PHRASES_BALADE, POUF_MS, TOUCHER, duoPossible, planBalade, repliquesProposees, type Allure, type Duo, type MomentBalade, type Perso } from "@/lib/direct/balade";
+import { graverLesBulles } from "./bulles-balade";
 import { auraDesGags, avantTout, corpsDesGags, jouerSon, penseeSurLaFigurine, surLaFigurine, surTout, type Repere } from "./gags-toile";
 
 /** 📍 La boîte de ce qui reste après le détourage (alpha > 40), en pixels ; `null` : rien de visible. */
@@ -354,6 +355,18 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
   const persoRef = useRef<Perso>("moi");
   const poufRef = useRef(-1e9);
   const toucheRef = useRef<{ t: number; x: number; y: number } | null>(null);
+  // 💬 (lot AB3) les bulles : quand le dernier est arrivé (bouche ouverte), ses images bouche ouverte, les moments notés
+  // pendant la prise, puis, après, ses mots et l'étape (choisir, poser, faites)
+  const arriveeRef = useRef(-1e9);
+  const bouchesRef = useRef<Partial<Record<Perso, HTMLImageElement>>>({});
+  const debutEnregRef = useRef<number | null>(null);
+  const momentAFaire = useRef<{ t: number; perso: Perso } | null>(null);
+  const momentsRef = useRef<MomentBalade[]>([]);
+  const [moments, setMoments] = useState<MomentBalade[]>([]);
+  const [mots, setMots] = useState<string[]>([]);
+  const [etapeBulles, setEtapeBulles] = useState<"choix" | "pose" | "faites">("choix");
+  const [poseA, setPoseA] = useState(0);
+  const [bullesRatees, setBullesRatees] = useState(false);
   // 🟩 sa figurine vivante (ses rushes verts) : le plan choisi (`null` : la figurine classique), retournée ou non, sa bulle
   const [vivants, setVivants] = useState<RushVivant[]>([]);
   const [planVivant, setPlanVivant] = useState<string | null>(null);
@@ -392,8 +405,16 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     // (📍 « Ma vidéo » : ses rushes du lieu sont demandés à la première ouverture)
     void fetch(publication?.balade ? "/api/direct/mes-rushes?lieu=1&balade=1" : "/api/direct/mes-rushes?lieu=1")
       .then((r) => r.json())
-      .then((j: { rushes?: (RushVivant & { vert?: boolean })[]; packs?: string[]; balade?: (RushVivant & { vert?: boolean })[] }) => {
+      .then((j: { rushes?: (RushVivant & { vert?: boolean })[]; packs?: string[]; balade?: (RushVivant & { vert?: boolean })[]; bouches?: Partial<Record<Perso, string>> }) => {
         if (fini) return;
+        // (💬 lot AB3 : ses images bouche ouverte, chargées d'avance)
+        for (const [k, u] of Object.entries(j.bouches ?? {})) {
+          if (!u) continue;
+          const im = new Image();
+          im.crossOrigin = "anonymous";
+          im.src = u;
+          bouchesRef.current[k as Perso] = im;
+        }
         // (🚶 lot AB2 : les rushes de son ange et de son démon qui marchent, à la suite)
         const l = [...(j.rushes ?? []).filter((r) => r.vert && PLANS_VIVANTS.some((p) => p.cle === r.cle)), ...(j.balade ?? []).filter((r) => r.vert)];
         setVivants(l);
@@ -819,6 +840,29 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       setPlanVivant(cle);
       return dessinerVivant(cle, ax, ay, hf, miroir);
     };
+    /** 💬 (lot AB3) une image sur vert (bouche ouverte), détourée et posée comme un rush ; rend le haut de sa tête */
+    const imageVerte = document.createElement("canvas");
+    const dessinerImageVerte = (im: HTMLImageElement, ax: number, ay: number, hf: number, miroir: boolean): number | null => {
+      const tw = 300;
+      const th = Math.round((tw * im.naturalHeight) / im.naturalWidth);
+      if (imageVerte.width !== tw || imageVerte.height !== th) Object.assign(imageVerte, { width: tw, height: th });
+      const tc = imageVerte.getContext("2d", { willReadFrequently: true });
+      if (!tc) return null;
+      tc.clearRect(0, 0, tw, th);
+      tc.drawImage(im, 0, 0, tw, th);
+      const donnees = tc.getImageData(0, 0, tw, th);
+      detourer(donnees.data);
+      tc.putImageData(donnees, 0, 0);
+      const Hr = hf / FIG_DANS_LE_RUSH.haut;
+      const Wr = (Hr * im.naturalWidth) / im.naturalHeight;
+      const haut = ay - Hr * FIG_DANS_LE_RUSH.pieds;
+      ctx.save();
+      ctx.translate(ax, 0);
+      if (miroir) ctx.scale(-1, 1);
+      ctx.drawImage(imageVerte, -Wr / 2, haut, Wr, Hr);
+      ctx.restore();
+      return haut + Hr * (FIG_DANS_LE_RUSH.pieds - FIG_DANS_LE_RUSH.haut);
+    };
     /**
      * 🚶 (lot AB2) ce que le téléphone dessine autour d'elle pendant la balade : une lumière chaude pour l'ange ; l'image
      * plus sombre sur les bords et des étincelles pour le démon ; et, quand l'autre débarque, un « pouf » de fumée.
@@ -1129,7 +1173,11 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
                 ? choisi
                 : PLANS_QUI_PARLENT.find((k) => vivantsRef.current.some((x) => x.cle === k));
             // (🚶 en balade, il continue de marcher : pas de plan « qui parle »)
-            const cle = parle && parleur && !baladeRef.current ? parleur : choisi;
+            let cle = parle && parleur && !baladeRef.current ? parleur : choisi;
+            // (💬 lot AB3 : il débarque bouche grande ouverte — son image, ou pour sa figurine le plan « qui parle »)
+            const arrive = baladeRef.current && maintenant - arriveeRef.current < BOUCHE_MS;
+            const imageBouche = arrive ? bouchesRef.current[persoRef.current] : undefined;
+            if (arrive && persoRef.current === "moi" && vivantsRef.current.some((x) => x.cle === "debout")) cle = "debout";
             // (assise, elle le reste : après avoir parlé, elle ne se rassoit pas)
             if (cle !== choisi && duLieu?.lecture.puis === cle) {
               planVivantRef.current = cle;
@@ -1137,7 +1185,16 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             }
             const r = reglage.current;
             const hf = H * 0.78 * r.s;
-            const tete = dessinerVivant(cle, W / 2 + r.x, H * 0.97 + r.y, hf, miroirVivant.current);
+            const tete =
+              imageBouche && imageBouche.complete && imageBouche.naturalWidth
+                ? dessinerImageVerte(imageBouche, W / 2 + r.x, H * 0.97 + r.y, hf, miroirVivant.current)
+                : dessinerVivant(cle, W / 2 + r.x, H * 0.97 + r.y, hf, miroirVivant.current);
+            // (💬 lot AB3 : le moment où il débarque, noté pendant la prise avec la place de sa bouche)
+            const aFaire = momentAFaire.current;
+            if (baladeRef.current && aFaire && tete !== null) {
+              momentsRef.current.push({ t: aFaire.t, perso: aFaire.perso, x: W / 2 + r.x, tete, bouche: tete + hf * 0.2 });
+              momentAFaire.current = null;
+            }
             if (baladeRef.current) effetsBalade(persoRef.current, W / 2 + r.x, tete ?? H * 0.97 + r.y - hf, hf, maintenant);
             // (✋ lot L4 : ce qu'il a peint repasse devant elle — la caméra, là seulement)
             const m = masqueDevant.current;
@@ -1506,12 +1563,29 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
     }
     morceaux.current = [];
     const debut = performance.now();
+    // (💬 lot AB3 : le premier débarque bouche ouverte dès le début ; chaque arrivée devient un moment)
+    if (publication?.balade) {
+      momentsRef.current = [];
+      debutEnregRef.current = debut;
+      arriveeRef.current = debut;
+      momentAFaire.current = { t: 0, perso: persoRef.current };
+    }
     m.ondataavailable = (ev) => ev.data.size && morceaux.current.push(ev.data);
     m.onstop = () => {
       piste.getTracks().forEach((x) => x.stop());
       const blob = new Blob(morceaux.current, { type: type.split(";")[0] });
       setEnreg(null);
       setFilm({ url: URL.createObjectURL(blob), blob, duree: (performance.now() - debut) / 1000, type: type.split(";")[0] });
+      if (publication?.balade) {
+        debutEnregRef.current = null;
+        momentAFaire.current = null;
+        const l = momentsRef.current.slice(0, BULLES.moments);
+        const vus: Partial<Record<Perso, number>> = {};
+        setMoments(l);
+        setMots(l.map((x) => repliquesProposees(x.perso, (vus[x.perso] = (vus[x.perso] ?? -1) + 1))[0]));
+        setEtapeBulles(l.length ? "choix" : "faites");
+        setBullesRatees(false);
+      }
     };
     enregistreur.current = m;
     m.start(500);
@@ -1617,6 +1691,8 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
   };
   const recommencer = () => {
     if (film) URL.revokeObjectURL(film.url);
+    setMoments([]);
+    setEtapeBulles("choix");
     setFilm(null);
     setPub({ quoi: "" });
   };
@@ -1798,6 +1874,9 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         toucheRef.current = null;
         if (balade && t && persosDuDuo.length > 1 && !doigts.size && performance.now() - t.t < TOUCHER.ms && Math.hypot(e.clientX - t.x, e.clientY - t.y) < TOUCHER.px) {
           poufRef.current = performance.now();
+          arriveeRef.current = performance.now();
+          // (💬 lot AB3 : pendant la prise, ce moment aura sa bulle)
+          if (debutEnregRef.current !== null) momentAFaire.current = { t: (performance.now() - debutEnregRef.current) / 1000, perso: persosDuDuo[(tour + 1) % persosDuDuo.length] };
           setTour((n) => n + 1);
         }
       },
@@ -2237,8 +2316,69 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
                   </>
                 )}
               </>
+            ) : balade && moments.length > 0 && etapeBulles !== "faites" ? (
+              // 💬 (lot AB3) leurs mots : une bulle par moment, puis le téléphone les pose dans la vidéo
+              <div className="ev-mots" data-balade-mots>
+                <b>{PHRASES_BALADE.mots}</b>
+                <small>{PHRASES_BALADE.motsSous}</small>
+                {moments.map((m, i) => {
+                  const rang = moments.slice(0, i).filter((x) => x.perso === m.perso).length;
+                  return (
+                    <div key={i} className="ev-mot" data-balade-moment={m.perso}>
+                      <span className="ev-mot-qui">
+                        {PHRASES_BALADE.badge[m.perso]} · 0:{String(Math.floor(m.t)).padStart(2, "0")}
+                      </span>
+                      <div className="ev-mot-choix">
+                        {repliquesProposees(m.perso, rang).map((r) => (
+                          <button key={r} type="button" aria-pressed={mots[i] === r} disabled={etapeBulles === "pose"} onClick={() => setMots((l) => l.map((x, k) => (k === i ? r : x)))}>
+                            {r}
+                          </button>
+                        ))}
+                        <button type="button" aria-pressed={!mots[i]} disabled={etapeBulles === "pose"} onClick={() => setMots((l) => l.map((x, k) => (k === i ? "" : x)))}>
+                          {PHRASES_BALADE.sans}
+                        </button>
+                      </div>
+                      <input
+                        value={mots[i] ?? ""}
+                        maxLength={BULLES.signes}
+                        disabled={etapeBulles === "pose"}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setMots((l) => l.map((x, k) => (k === i ? v : x)));
+                        }}
+                        placeholder={PHRASES_BALADE.ecrire}
+                        aria-label={PHRASES_BALADE.ecrire}
+                      />
+                    </div>
+                  );
+                })}
+                <button
+                  type="button"
+                  className="ev-gros"
+                  disabled={etapeBulles === "pose"}
+                  data-poser-bulles
+                  onClick={async () => {
+                    const bulles = moments.map((m, i) => ({ ...m, texte: (mots[i] ?? "").trim().slice(0, BULLES.signes) })).filter((b) => b.texte);
+                    if (!bulles.length) return setEtapeBulles("faites");
+                    setEtapeBulles("pose");
+                    setPoseA(0);
+                    const nv = await graverLesBulles(film, W, H, bulles, setPoseA);
+                    if (nv) {
+                      URL.revokeObjectURL(film.url);
+                      setFilm(nv);
+                    } else setBullesRatees(true);
+                    setEtapeBulles("faites");
+                  }}
+                >
+                  {etapeBulles === "pose" ? PHRASES_BALADE.pose(poseA) : PHRASES_BALADE.poser}
+                </button>
+                <button type="button" className="ev-mot-passer" disabled={etapeBulles === "pose"} onClick={() => setEtapeBulles("faites")}>
+                  {PHRASES_BALADE.passer}
+                </button>
+              </div>
             ) : (
               <>
+                {balade && moments.length > 0 && <p className="ev-discret">{bullesRatees ? PHRASES_BALADE.rate : PHRASES_BALADE.gravees}</p>}
                 <p className="ev-discret">{Math.round(film.duree)} s · ta figurine, ta voix, ton décor : ton visage n’apparaît pas.</p>
                 {pub.quoi === "erreur" && <p className="ev-fort">{pub.texte}</p>}
                 {libre && (
@@ -2394,6 +2534,15 @@ const STYLES = `
 .ev-balade-duos button{flex:1;min-height:40px;border:2px solid rgba(255,255,255,.25);border-radius:12px;background:rgba(0,0,0,.5);color:#fff4e6;font:800 13px system-ui,sans-serif;cursor:pointer}
 .ev-balade-duos button[aria-pressed="true"]{border-color:#ffcc4d;background:rgba(0,0,0,.75)}
 .ev-balade-duos button:disabled{opacity:.35;cursor:default}
+.ev-mots{display:flex;flex-direction:column;gap:10px;width:100%;max-width:520px;color:#fff4e6;font-family:system-ui,sans-serif}
+.ev-mots small{color:#cfc6bb;font-size:13px}
+.ev-mot{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:rgba(255,255,255,.07)}
+.ev-mot-qui{font:800 13px system-ui,sans-serif}
+.ev-mot-choix{display:flex;flex-wrap:wrap;gap:6px}
+.ev-mot-choix button{min-height:40px;padding:6px 10px;border:2px solid transparent;border-radius:12px;background:#d9d9df;color:#111;font:900 15px Impact,"Arial Black",system-ui,sans-serif;letter-spacing:.3px;cursor:pointer;text-align:left}
+.ev-mot-choix button[aria-pressed="true"]{background:#fff;border-color:#FF2E9A}
+.ev-mot input{min-height:42px;border:0;border-radius:12px;padding:0 12px;background:rgba(255,255,255,.12);color:#fff4e6;font:600 15px system-ui,sans-serif}
+.ev-mot-passer{min-height:44px;border:0;background:none;color:#cfc6bb;font:600 15px system-ui,sans-serif;cursor:pointer}
 .ev-balade-aide{margin:0;color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 4px #000;text-align:center}
 .ev-vivants{position:absolute;left:0;right:0;bottom:calc(104px + env(safe-area-inset-bottom));z-index:3;display:flex;flex-direction:column;gap:6px;padding:0 8px}
 .ev-vivants-haut{display:flex;gap:6px}

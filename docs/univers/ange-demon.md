@@ -146,8 +146,15 @@ Rien ne se dépense sans accord : chaque génération est annoncée (nombre, co�
     « Vers moi » ou « Devant, de dos ». Un toucher sur l'image (pas un glisser, qui la déplace toujours) : un « pouf » de
     fumée et l'autre débarque. Lumière chaude autour de l'ange, bords sombres et étincelles pour le démon, dessinés dans
     l'image (donc dans la vidéo). En balade, il continue de marcher quand on parle (pas de plan « qui parle »).
-  - **AB3 · Les bulles après la prise** : une bulle par moment (3 répliques proposées, réécrire, ou sa vraie voix), avec
-    les images bouche ouverte ; puis, en option, le personnage qui avance dans l'image et le parapluie quand il pleut.
+  - **AB3 · Les bulles après la prise** (fait, maquette validée le 17 décembre 2026) : en direct, celui qui débarque
+    (au départ et à chaque toucher) a la bouche ouverte 1,5 s (`ange-bouche-debout` / `demon-bouche-debout` de la
+    fabrique ; `BOUCHE_MS`), et le téléphone note ce moment (seconde, qui, place de la bouche). Aucune bulle pendant la
+    prise. Après la prise, « Leurs mots » : une bulle par moment, 3 répliques écrites d'avance (`REPLIQUES_BALADE`,
+    6 par personnage, 60 signes au plus), « ✏️ Ou écris la sienne » ou « Sans bulle ». « ✓ Poser les bulles » rejoue la
+    vidéo et la réenregistre avec les bulles dessinées dedans, lettres qui sortent de la bouche
+    (`essai-video/bulles-balade.ts`, aussi long que la vidéo) : elles restent, même sur WhatsApp. Si le téléphone n'y
+    arrive pas, la vidéo part sans bulles, et c'est dit. « Publier sans bulles » saute l'étape.
+    Plus tard, sur son accord : le personnage qui avance dans l'image, le parapluie, les remarques sur le décor (devis).
 
 ## 6. À trancher avec le propriétaire
 
