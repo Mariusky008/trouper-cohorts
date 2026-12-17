@@ -37,6 +37,7 @@ import { useRetourFerme } from "./retour";
 import { RELIRE_BRANCHE_MS, useCanalDirect } from "./canal-direct";
 import Link from "next/link";
 import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { CriBD, dureeDuCri } from "./lettres-bd";
 import { createPortal } from "react-dom";
 import { ApercuVideo, basculerPauseDeLApercu, secondeDeLApercu, allerALaSecondeDeLApercu, useApercuEnPause, pauserPourCommentaire, reprendreApresCommentaire } from "./apercu-video";
 import { CommentaireSurLaVideo, STYLES_COMMENTAIRE } from "./commentaire-moment";
@@ -2344,18 +2345,34 @@ function Carte({
   }, [plein]);
   const reagiDansLeSalon = entreDansLeSalon.current > 0 && mesInstants.some((t) => t >= entreDansLeSalon.current);
   const [questionPrise, setQuestionPrise] = useState(false);
-  const questionVue = question && !invite && Boolean(d?.camps) && !d?.camps?.mien && !reagiDansLeSalon;
+  // 💥 (lot QS3, maquette AD2 validée le 17 décembre 2026) le camp touché : ce côté jaillit en grand (onde, gerbe
+  // d'émojis du camp) et crie ses mots en lettres BD qui sortent de sa bouche ; l'autre se rassoit. La question reste
+  // le temps du cri, puis la suite (le duel proposé, ou « ton camp »).
+  const [cri, setCri] = useState<1 | 2 | null>(null);
+  const qsRef = useRef<HTMLDivElement>(null);
+  const figAnge = useRef<HTMLElement>(null);
+  const figDemon = useRef<HTMLElement>(null);
+  const questionVue = (question && !invite && Boolean(d?.camps) && !d?.camps?.mien && !reagiDansLeSalon) || cri !== null;
   useEffect(() => {
     // (rien à demander : elle se range tout de suite)
     if (question && d && !questionVue && !questionPrise) onQuestionFinie?.();
   }, [question, d, questionVue, questionPrise, onQuestionFinie]);
   const repondreQuestion = async (camp: 1 | 2) => {
-    if (questionPrise) return;
+    if (questionPrise || cri !== null) return;
     setQuestionPrise(true);
+    const texte = d?.camps?.cotes[camp - 1]?.texte ?? "";
+    const finDuCri = Date.now() + dureeDuCri(`${texte} !`) + 500;
+    setCri(camp);
     const r = await appeler<{ camps?: CampsVus }>(ROUTE, { action: "camp", id: c.id, camp });
-    setQuestionPrise(false);
     const cv = r.j.camps;
-    if (!r.ok || !cv) return setNote(r.j.error ?? P.panne);
+    if (!r.ok || !cv) {
+      setCri(null);
+      setQuestionPrise(false);
+      return setNote(r.j.error ?? P.panne);
+    }
+    await new Promise((ok) => window.setTimeout(ok, Math.max(0, finDuCri - Date.now())));
+    setCri(null);
+    setQuestionPrise(false);
     marquerDedans(c.id);
     majDetails(c.id, (x) => ({ ...x, camps: cv }));
     onQuestionFinie?.();
@@ -3032,7 +3049,7 @@ function Carte({
         )}
         {/* ⚖️ (lot QS1) la question de sortie : le voile, la question en grand, ma figurine debout de chaque côté */}
         {questionVue && d?.camps && (
-          <div className="fv-qs" data-question-sortie={c.id}>
+          <div ref={qsRef} className="fv-qs" data-question-sortie={c.id} data-cri={cri ?? undefined}>
             <div className="fv-qs-tete">
               <b className="fv-qs-question">
                 {d.camps.question.split(" ").map((mot, i, l) => (
@@ -3049,22 +3066,39 @@ function Carte({
             {angeDemon ? (
               // 😇😈 (lot QS4) mon vrai ange et mon vrai démon, bouche grande ouverte (calmes s'ils n'ont pas encore la bouche)
               <>
-                <span className="fv-qs-fig vrai g" data-qs-vrai="ange">
-                  <RushEnBoucle r={angeDemon.ange.bouche ?? angeDemon.ange.calme} fond="transparent" style={{ width: "100%", height: "100%" }} />
+                <span ref={figAnge} className={`fv-qs-fig vrai g${cri === 1 ? " jaillit" : cri === 2 ? " rassis" : ""}`} data-qs-vrai="ange">
+                  <RushEnBoucle r={cri === 2 ? angeDemon.ange.calme : angeDemon.ange.bouche ?? angeDemon.ange.calme} fond="transparent" style={{ width: "100%", height: "100%" }} />
                 </span>
-                <span className="fv-qs-fig vrai d" data-qs-vrai="demon">
-                  <RushEnBoucle r={angeDemon.demon.bouche ?? angeDemon.demon.calme} fond="transparent" style={{ width: "100%", height: "100%" }} />
+                <span ref={figDemon} className={`fv-qs-fig vrai d${cri === 2 ? " jaillit" : cri === 1 ? " rassis" : ""}`} data-qs-vrai="demon">
+                  <RushEnBoucle r={cri === 1 ? angeDemon.demon.calme : angeDemon.demon.bouche ?? angeDemon.demon.calme} fond="transparent" style={{ width: "100%", height: "100%" }} />
                 </span>
               </>
             ) : (
               moi && (
                 <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="fv-qs-fig g" src={moi} alt="" draggable={false} />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="fv-qs-fig d" src={moi} alt="" draggable={false} />
+                  <span ref={figAnge} className={`fv-qs-fig g${cri === 1 ? " jaillit" : cri === 2 ? " rassis" : ""}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={moi} alt="" draggable={false} />
+                  </span>
+                  <span ref={figDemon} className={`fv-qs-fig d${cri === 2 ? " jaillit" : cri === 1 ? " rassis" : ""}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={moi} alt="" draggable={false} />
+                  </span>
                 </>
               )
+            )}
+            {cri !== null && (
+              <>
+                <span className={`fv-qs-onde ${cri === 1 ? "g" : "d"}`} aria-hidden="true" />
+                <span className={`fv-qs-gerbe ${cri === 1 ? "g" : "d"}`} aria-hidden="true">
+                  {Array.from({ length: 8 }, (_, i) => (
+                    <i key={i} style={{ ["--a" as string]: `${i * 45 - 90}deg` } as React.CSSProperties}>
+                      {d.camps?.cotes[cri - 1]?.e}
+                    </i>
+                  ))}
+                </span>
+                <CriBD parent={qsRef} fig={cri === 1 ? figAnge : figDemon} texte={`${d.camps?.cotes[cri - 1]?.texte ?? ""} !`} cote={cri === 1 ? "ange" : "demon"} />
+              </>
             )}
           </div>
         )}
@@ -3148,7 +3182,7 @@ function Carte({
           {d.camps.cotes.map((k, i) => {
             const n = (i + 1) as 1 | 2;
             return (
-              <button key={n} type="button" className={n === 1 ? "ange" : "demon"} data-question-sortie-camp={n} disabled={questionPrise} aria-label={PHRASES_CAMPS.choisir(k.texte)} onClick={() => void repondreQuestion(n)}>
+              <button key={n} type="button" className={`${n === 1 ? "ange" : "demon"}${cri === n ? " pris" : ""}`} data-question-sortie-camp={n} disabled={questionPrise} aria-label={PHRASES_CAMPS.choisir(k.texte)} onClick={() => void repondreQuestion(n)}>
                 <em aria-hidden="true">{k.e}</em> {k.texte}
               </button>
             );
@@ -5051,6 +5085,18 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-rebord-fig.vrai{top:-72px;height:100px;width:56px}
 .fv-rebord-fig.vrai.g{left:2px}.fv-rebord-fig.vrai.d{right:2px}
 .fv-qs-fig.vrai{display:block;height:64%;width:auto;aspect-ratio:9/16;max-width:none;bottom:-14%}
+span.fv-qs-fig:not(.vrai){display:block;width:24%;max-width:none}span.fv-qs-fig:not(.vrai) img{display:block;width:100%;height:100%;object-fit:contain;object-position:bottom}
+.fv-qs-fig.jaillit{animation:none;z-index:2;transform:scale(1.28) translateY(-6%);transform-origin:50% 100%;transition:transform .45s cubic-bezier(.2,1.4,.4,1)}
+.fv-qs-fig.rassis{animation:none;transform:scale(.62);transform-origin:50% 100%;opacity:.8;transition:transform .4s ease,opacity .3s}
+.fv-qs-onde{position:absolute;bottom:14%;width:46%;aspect-ratio:1;border-radius:50%;border:4px solid rgba(255,255,255,.85);animation:fv-qs-onde .7s ease-out both}
+.fv-qs-onde.g{left:-4%}.fv-qs-onde.d{right:-4%}
+@keyframes fv-qs-onde{from{opacity:.9;transform:scale(.2)}to{opacity:0;transform:scale(1.6)}}
+.fv-qs-gerbe{position:absolute;bottom:30%;width:0;height:0}
+.fv-qs-gerbe.g{left:18%}.fv-qs-gerbe.d{right:18%}
+.fv-qs-gerbe i{position:absolute;left:-12px;top:-12px;font-size:24px;font-style:normal;animation:fv-qs-gerbe .9s ease-out both}
+@keyframes fv-qs-gerbe{from{opacity:1;transform:rotate(var(--a)) translateX(0) rotate(calc(-1 * var(--a)))}to{opacity:0;transform:rotate(var(--a)) translateX(120px) rotate(calc(-1 * var(--a)))}}
+.fv-qs-reponses button.pris{outline:4px solid #fff;outline-offset:2px}
+.fv-qs[data-cri] .fv-qs-tete{opacity:0;transform:translateY(-12px);transition:opacity .25s,transform .25s}
 .fv-qs-reponses{display:flex;gap:12px;padding:12px 10px 4px}
 .fv-qs-reponses button{position:relative;flex:1;min-height:50px;border:0;border-radius:16px;font-family:var(--font-clikme),Poppins,system-ui,sans-serif;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.4),0 8px 18px rgba(0,0,0,.45);animation:fv-qs-bouton .45s cubic-bezier(.3,1.6,.5,1) both}
 .fv-qs-reponses button em{font-style:normal}
@@ -5061,7 +5107,7 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-qs-reponses .demon::before{right:28px;background:#ff7a6e}
 .fv-qs-reponses button:disabled{opacity:.6}
 @keyframes fv-qs-bouton{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.fv-qs,.fv-qs-mot,.fv-qs-fig,.fv-qs-reponses button,.fv-qs-tete small{animation:none}}
+@media (prefers-reduced-motion:reduce){.fv-qs,.fv-qs-mot,.fv-qs-fig,.fv-qs-reponses button,.fv-qs-tete small,.fv-qs-onde,.fv-qs-gerbe i{animation:none}.fv-qs-onde,.fv-qs-gerbe{display:none}}
 .fv-duel-du-moment{margin:12px 10px;padding:12px 12px 14px;border-radius:20px;border:1.5px solid #FF7A45;background:linear-gradient(180deg,rgba(255,122,69,.14),rgba(24,10,20,.9) 60%)}
 .fv-dm-eti{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:#FF8A57}
 .fv-dm-question{margin:6px 0 0;font-size:19px;font-weight:900;line-height:1.15;color:#fff}
