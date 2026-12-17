@@ -304,3 +304,18 @@ export async function avancerMonAngeDemon(supabase: Supabase, h: string): Promis
   await avancerAngeDemon(supabase, h).catch(() => undefined);
   return "en-cours";
 }
+
+/** 😇😈 (lot AD3) Ce que « Mes deux côtés » montre : sans les erreurs de la fabrique (elles restent à l'administrateur). */
+export type MesDeuxCotes =
+  | { etat: "prets"; debout: Record<Cote, string | null>; rushes: MonAngeDemon }
+  | { etat: "fabrication"; faits: number; total: number; deja: string[] }
+  | { etat: "pas" };
+
+export async function mesDeuxCotes(supabase: Supabase, h: string): Promise<MesDeuxCotes> {
+  if (!/^[0-9a-f-]{36}$/i.test(h)) return { etat: "pas" };
+  const [e, rushes] = await Promise.all([etatAngeDemon(supabase, h), monAngeEtMonDemon(supabase, h)]);
+  const image = (cle: string) => e.bases.find((b) => b.cle === cle)?.image ?? null;
+  if (rushes) return { etat: "prets", debout: { ange: image("ange-debout"), demon: image("demon-debout") }, rushes };
+  if (!e.lance) return { etat: "pas" };
+  return { etat: "fabrication", faits: e.faits, total: e.total, deja: e.bases.map((b) => b.image).filter((x): x is string => Boolean(x)) };
+}

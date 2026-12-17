@@ -105,7 +105,10 @@ Rien ne se dépense sans accord : chaque génération est annoncée (nombre, co�
   **Fait le 17 décembre 2026** (maquette https://claude.ai/artifact/2W8vpJLnXvyTvf49VmK3tH, validée) :
   `src/app/collection/lettres-bd.tsx` (`LettresBD`, et `CriBD` qui prend la bouche sur le personnage, au milieu, au tiers
   haut) ; premier usage, le cri de la question de sortie (QS3).
-- **AD3 · Mes deux côtés** dans Ma figurine (écran 1).
+- **AD3 · Mes deux côtés** dans Ma figurine (écran 1). **Fait le 17 décembre 2026** (maquette https://claude.ai/artifact/PRxiy5WNe1P7mCH3QgzeaV,
+  validée) : le 7e onglet « 😇😈 Mes côtés » de « Mon double du jour » (`mes-deux-cotes.tsx`, `GET /api/direct/mon-ange-demon`) :
+  prêts (debout = images détourées, assis = rushes calmes, touchés = bouche ouverte, traits du § 1), en fabrication
+  (N sur 8 et les images déjà faites), pas encore faits.
 - **AD4 · Découvrir** : la bascule 😇 / 😈 / 🙂 sur le canapé, le quota de 5 réactions partagé.
 - **AD5 · Les duels** : choisir son côté en entrant dans le duel, la carte du fil qui les nomme.
 - **AD6 · Ma vidéo** : poser l'ange ou le démon, debout ou assis, sur l'épaule en selfie ou dans la scène ; le suivi
