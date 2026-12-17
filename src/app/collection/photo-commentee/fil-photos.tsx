@@ -91,7 +91,9 @@ const ilYa = (iso: string) => {
  * La figurine assise sur le bord bas de la photo : le haut du cube du rush (à `ASSISE_DANS_LE_RUSH` de sa hauteur) tombe
  * sur le bord, les jambes pendent devant. Sans rush assis tourné, sa figurine debout, posée sur le bord.
  */
-export function FigurineAuBord({ f, largeur = "34%", cote = "gauche", rush, pose }: { f: Partial<Acteur> & { figurine: string }; largeur?: string; cote?: "gauche" | "droite"; rush?: Rush | null; pose?: "assis" | "debout" | "profil" }) {
+/** (le bord gauche et le bord droit du rush s'effacent sur 14 % : le bout des ailes ne finit plus par un trait) */
+const AILES_FONDUES = "linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%)";
+export function FigurineAuBord({ f, largeur = "34%", cote = "gauche", rush, pose, ailes }: { f: Partial<Acteur> & { figurine: string }; largeur?: string; cote?: "gauche" | "droite"; rush?: Rush | null; pose?: "assis" | "debout" | "profil"; /** (😇😈 les ailes sortent du cadre du rush quand elles s'ouvrent : ses bords s'effacent au lieu d'être coupés net) */ ailes?: boolean }) {
   const ou: CSSProperties = cote === "droite" ? { left: "auto", right: "3%" } : { left: "3%" };
   // (assis sur le bord si son rush assis est tourné ; sinon debout sur le bord, avec son rush « parle debout » ; sinon son image)
   const r = rush ?? f.assis ?? f.debout ?? null;
@@ -101,7 +103,7 @@ export function FigurineAuBord({ f, largeur = "34%", cote = "gauche", rush, pose
   if (r) {
     // (le décalage vers le bas est en part de SA hauteur : `translateY` compte en part de l'élément lui-même)
     const bas = assis ? 1 - ASSISE_DANS_LE_RUSH : 1 - PIEDS_DANS_LE_RUSH;
-    const style: CSSProperties = { ...ou, width: largeur, bottom: 0, transform: `translateY(${Math.round(bas * 100)}%)${miroir ? " scaleX(-1)" : ""}` };
+    const style: CSSProperties = { ...ou, width: largeur, bottom: 0, transform: `translateY(${Math.round(bas * 100)}%)${miroir ? " scaleX(-1)" : ""}`, ...(ailes ? { maskImage: AILES_FONDUES, WebkitMaskImage: AILES_FONDUES } : {}) };
     return (
       <span className="pcm-assis" style={style} aria-hidden>
         <RushEnBoucle r={r} fond="transparent" style={{ width: "100%", aspectRatio: "9 / 16", display: "block", filter: "drop-shadow(0 8px 10px rgba(0,0,0,.45))" }} />
@@ -128,8 +130,8 @@ function Auteur({ qui, texte, texte2, acteur, attitude, angeDemon, bulle }: { qu
       <>
         {texte && <p className="pcm-bulle pcm-bulle-ange">{texte}</p>}
         {texte2 && <p className="pcm-bulle pcm-bulle-demon">{texte2}</p>}
-        <FigurineAuBord f={{ figurine: "" }} rush={angeDemon.ange} pose="assis" largeur="30%" />
-        <FigurineAuBord f={{ figurine: "" }} rush={angeDemon.demon} pose="assis" largeur="30%" cote="droite" />
+        <FigurineAuBord f={{ figurine: "" }} rush={angeDemon.ange} pose="assis" largeur="30%" ailes />
+        <FigurineAuBord f={{ figurine: "" }} rush={angeDemon.demon} pose="assis" largeur="30%" cote="droite" ailes />
       </>
     );
   return (

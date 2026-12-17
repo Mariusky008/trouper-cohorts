@@ -64,7 +64,7 @@ const TENUE: Record<Cote, string> = {
     "Transform this exact figurine into a small DEVIL version of itself: a black and red outfit, its skin keeps its natural colour, curved dark-red horns on its head, small bat wings on its back, a long thin tail ending in an arrow tip, a mischievous half smile.",
 };
 const POSE_DEBOUT = `Standing on its small legs, full body visible from head to shoes, facing the camera, arms by its sides. NO furniture, no floor, no room. ${VERT_UNI} The figurine fills two thirds of the frame height, centered. Vertical 9:16 picture.`;
-const POSE_ASSIS = `Same exact character as in the image (same face, hair, age, outfit, wings, halo or horns and tail), now SITTING on the front edge of a simple cube at knee height, legs dangling down in front of it, hands resting on its knees, relaxed, seen from the front. The cube is painted exactly the same pure chroma-key green as the background, so it is invisible. Full body visible from head to shoes. No floor, no shadow, nothing else in the frame. ${VERT_UNI} Vertical 9:16 picture.`;
+const POSE_ASSIS = `Same exact character as in the image (same face, hair, age, outfit, wings, halo or horns and tail), now SITTING on the front edge of a simple cube at knee height, legs dangling down in front of it, hands resting on its knees, relaxed, seen from the front. The cube is painted exactly the same pure chroma-key green as the background, so it is invisible. Full body visible from head to shoes. The character with its wings fills only about half of the frame height, centered, with wide empty green margins on the left and on the right, so that the wings stay fully inside the frame even when they open wide. No floor, no shadow, nothing else in the frame. ${VERT_UNI} Vertical 9:16 picture.`;
 
 /** Les quatre images de base, dans l'ordre où elles se font (l'assise part de la debout du même côté). */
 export const BASES_ANGE_DEMON: readonly Base[] = [
@@ -75,7 +75,8 @@ export const BASES_ANGE_DEMON: readonly Base[] = [
 ];
 const fichierBase = (cle: string) => `base-vert-${cle}.png`;
 
-const AILES: Record<Cote, string> = { ange: "its white feathered wings flutter slowly", demon: "its small bat wings flutter slowly and its tail sways" };
+// (17 décembre 2026 : en s'ouvrant, les ailes sortaient du cadre et paraissaient coupées ; elles restent dedans)
+const AILES: Record<Cote, string> = { ange: "its white feathered wings flutter slowly, always staying fully inside the frame", demon: "its small bat wings flutter slowly, always staying fully inside the frame, and its tail sways" };
 /** Les quatre rushes du jeu essentiel, assis sur le cube vert. */
 export const RUSHES_ANGE_DEMON: readonly Rush[] = (["ange", "demon"] as const).flatMap((cote): Rush[] => [
   {
