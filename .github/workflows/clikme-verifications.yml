@@ -103,6 +103,8 @@ jobs:
         run: node scripts/verifier-premiers-pas.mjs
       - name: 📷 La photo commentée (l'onglet Figurines refait), sans téléphone (les cinq tons, le rush assis, les identifiants)
         run: node scripts/verifier-photo-commentee.mjs
+      - name: 👯 Inviter, ajouter, partager, sans téléphone (le prénom nettoyé, le lien de la table, les textes)
+        run: node scripts/verifier-amis.mjs
       - name: 📍 Les bons plans (lot BP1), sans téléphone (les tuiles des lieux, 300 m, la position qui ne part jamais)
         run: node scripts/verifier-bons-plans.mjs
       - name: Lint de l'épisode
@@ -128,7 +130,7 @@ jobs:
           src/app/collection src/app/figurine src/app/api/direct/ma-figurine src/app/api/admin/direct/figurines-clients
           src/lib/direct/ma-figurine.ts src/lib/direct/ma-figurine-serveur.ts src/lib/direct/reduire-image.ts
           src/lib/direct/ma-figurine-fabrique-serveur.ts src/lib/direct/mots-interdits.ts
-          src/lib/direct/personnage.ts src/lib/direct/personnage-serveur.ts src/lib/direct/ce-qu-il-a-dit-serveur.ts
+          src/lib/direct/amis.ts src/lib/direct/personnage.ts src/lib/direct/personnage-serveur.ts src/lib/direct/ce-qu-il-a-dit-serveur.ts
           src/app/carte src/app/api/direct/personnage
           src/lib/direct/guide.ts src/lib/direct/guide-serveur.ts src/app/api/direct/guide
           src/lib/direct/etapes.ts src/lib/direct/etapes-serveur.ts src/lib/direct/ressort.ts src/lib/direct/journal-serveur.ts

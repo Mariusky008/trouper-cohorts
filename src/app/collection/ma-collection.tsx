@@ -72,6 +72,8 @@ import { BienvenueTuto, STYLES_BIENVENUE } from "./bienvenue";
 import { PremiersPas } from "./premiers-pas";
 import { debloque, type EtatPremiersPas } from "@/lib/direct/premiers-pas";
 import { OngletFigurines, STYLES_SCENE_DU_JOUR } from "./scene-du-jour";
+import { FeuilleAmis } from "./feuille-amis";
+import { PHRASES_AMIS } from "@/lib/direct/amis";
 import { STYLES_PHOTO_COMMENTEE, PhotosPourTous } from "./photo-commentee/fil-photos";
 import { STYLES_CONVERSATION_PHOTO } from "./photo-commentee/conversation-photo";
 import { STYLES_MA_PHOTO_DU_MOMENT } from "./photo-commentee/ma-photo-du-moment";
@@ -227,6 +229,8 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   const [cloche, setCloche] = useState(0);
   // 🪟 (30 novembre 2026) Activité, en fenêtre par-dessus l'appli
   const [activite, setActivite] = useState(false);
+  // 👯 (lot AM1, 17 décembre 2026) la feuille « Amis » : inviter, ajouter, à côté de moi — en haut de chaque onglet
+  const [amis, setAmis] = useState(false);
   const fermerActivite = useCallback(() => setActivite(false), []);
   // (⬅️ S4 : « Retour » ferme Activité)
   useRetourFerme(activite, fermerActivite);
@@ -512,6 +516,13 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
                 {cloche > 0 && <i data-cloche-nombre>{cloche > 9 ? "9+" : cloche}</i>}
               </button>
             )}
+            {/* 👯 (lot AM1, 17 décembre 2026, le propriétaire : « il faut que partout on ait : Inviter des amis ou ajouter des
+                amis ») : ma figurine propose d'inviter, d'ajouter, ou de montrer mon code à qui est à côté */}
+            {compte && univers && prete && (
+              <button type="button" className="mc-cloche mc-amis" data-amis aria-label={PHRASES_AMIS.boutonAria} aria-haspopup="dialog" onClick={() => setAmis(true)}>
+                <span aria-hidden="true">👯</span>
+              </button>
+            )}
             {/* 💬 (menu à 4, 12 décembre 2026) VOS CONVERSATIONS : l'ancien onglet « Messages », à un toucher de chaque onglet */}
             {compte && univers && (
               <button
@@ -546,6 +557,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
           </span>
         </header>
 
+        {amis && typeof document !== "undefined" && createPortal(<FeuilleAmis figurine={etat?.neutre} onFermer={() => setAmis(false)} />, document.body)}
         {activite && typeof document !== "undefined" && createPortal(<ActiviteEcran fenetre={{ onFermer: fermerActivite, onLu: activiteVue }} />, document.body)}
         {/* (🧭 l'appli choisit où elle s'ouvre : trois points, rien d'autre) */}
         {!decide && (
@@ -851,6 +863,8 @@ button.mc-moi{position:relative;display:inline-flex;align-items:center;gap:7px;m
 button.mc-moi.pris{background:linear-gradient(135deg,rgba(255,46,154,.32),rgba(242,196,107,.22))}
 button.mc-moi img,button.mc-moi > span{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;object-fit:cover;object-position:50% 16%;background:#FF2E9A;font-size:16px}
 .mc-droite{display:flex;align-items:center;gap:8px;min-width:0}
+/* 👯 (lot AM1) un rond de plus en haut : sur un petit téléphone, on resserre et le prénom se coupe */
+@media (max-width:420px){.mc-barre{gap:8px}.mc-droite{gap:6px}button.mc-moi{max-width:118px;overflow:hidden}}
 .mc-cloche{position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:inherit;font:inherit;text-decoration:none;font-size:18px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mc-bulles.pris{background:linear-gradient(135deg,rgba(255,46,154,.32),rgba(242,196,107,.22))}
 .mc-bulles i.pulse{animation:mc-pastille 1.6s ease-in-out infinite}
