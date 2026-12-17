@@ -90,6 +90,12 @@ ok(C.FONDS_SANS.length === 6 && C.fondSansValide("inconnu") === "auto" && C.genr
 ok(/hue-rotate\(47deg\)/.test(C.fondSansCss("pensee", "degrade", 1).filter ?? "") && !C.fondSansCss("pensee", "auto", 0).filter, "🎲 une variante change la teinte ; sans variante, le fond tel quel");
 const serveurPC4 = readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8");
 ok(/Choisis ton camp/.test(serveurPC4) && /sans: true/.test(serveurPC4), "deux choix : on s'assoit d'un côté ; une publication sans photo n'est jamais reprise comme image");
+// (lot PC5) commenter une vidéo du jour au format photo
+ok(C.EXTRAIT_S === 6 && C.extraitValide({ youtube: "abcdefghijk", debut: 98, duree: 200, titre: "  x  " })?.titre === "x", "🎬 un moment de 6 s d'une vidéo du jour");
+ok(C.extraitValide({ youtube: "trop-court", debut: 1 }) === null && C.extraitValide({ youtube: "abcdefghijk", debut: 198, duree: 200 }) === null && C.extraitValide({ youtube: "abcdefghijk", debut: -1 }) === null, "un moment hors de la vidéo ou une vidéo inconnue est refusé");
+const filPC5 = readFileSync("src/app/collection/photo-commentee/fil-photos.tsx", "utf8");
+ok(/onVideo\(\)/.test(filPC5) && !/adresseCommenter/.test(filPC5), "« ＋ Créer » › Commenter une vidéo du jour s'ouvre ici, au format photo");
+ok(/videoMetadata/.test(serveurPC4) && /sans \|\| extrait \? \{ sans: true \}/.test(serveurPC4), "l'IA regarde ces 6 secondes ; un moment de vidéo n'est jamais repris comme image");
 const montres = [
   ...Object.values(C.PHRASES_PHOTO_COMMENTEE).map((v) => (typeof v === "function" ? v("Élodie") : v)),
   ...C.TONS.flatMap((t) => [C.NOMS_TONS[t].nom, C.NOMS_TONS[t].aide]),
@@ -104,6 +110,8 @@ const montres = [
   ...C.GENRES_SANS.flatMap((g) => [g.nom, g.place, g.etiquette]),
   ...C.FONDS_SANS.map((f) => f.nom),
   readFileSync("src/app/collection/photo-commentee/sans-photo.tsx", "utf8"),
+  readFileSync("src/app/collection/photo-commentee/video-du-jour.tsx", "utf8"),
+  ...Object.values(C.PHRASES_EXTRAIT),
   readFileSync("src/app/collection/photo-commentee/ma-photo-du-moment.tsx", "utf8"),
   ...Object.values(C.PHRASES_DUO).map((v) => (typeof v === "function" ? v("Élodie") : v)),
 ];
