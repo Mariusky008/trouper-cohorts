@@ -17,6 +17,12 @@
  * (figurine prête après `DEPART_AUTO`), la fabrique part toute seule, au plus `PAR_JOUR` personnes par jour (heure de
  * Paris), et c'est son téléphone qui la fait avancer pendant qu'il est dans Découvrir (au plus un passage toutes les 20 s,
  * aucune tâche planifiée). Sans sa figurine debout sur vert, les images debout partent de sa figurine assise.
+ *
+ * 🚶 (jeu « balade », maquette https://claude.ai/artifact/45hPi3HdkFF4hjTogpFuFh validée le 17 décembre 2026 avec l'essai
+ * ≈ 0,44 $) pour « Une balade » de ＋ Créer : l'ange et le démon MARCHENT dans la rue qu'on filme. Depuis leurs images
+ * debout du jeu essentiel : 2 images debout bouche grande ouverte (il s'arrête pour parler) et 4 rushes (marche sur place
+ * de face, en boucle sans couture ; marche de dos, après un demi-tour au début). Lancé par l'administrateur seulement
+ * (pas de départ automatique).
  */
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -43,6 +49,12 @@ const ECART_PASSAGES = 20_000;
 
 export type Cote = "ange" | "demon";
 export const PRIX_ESSENTIEL = { image: 0.067, rush: 0.076, total: 0.57 } as const;
+/** 🚶 Les deux jeux : « essentiel » (assis, lot AD1) et « balade » (debout qui marche, « Une balade »). */
+export type Jeu = "essentiel" | "balade";
+export const PRIX_BALADE = { image: 0.067, rush: 0.076, total: 0.44 } as const;
+const MARQUE_BALADE = "ange-demon-balade-demande.json";
+type Base = { readonly cle: string; readonly cote: Cote; readonly depart: string; readonly consigne: string };
+type Rush = { readonly cle: string; readonly nom: string; readonly cote: Cote; readonly base: string; readonly consigne: string; readonly boucle?: boolean };
 
 const MEME =
   "Keep EXACTLY the same face, same hairstyle, same skin colour, same body proportions and the SAME APPARENT AGE as the figurine in the image (a child stays a child, a teenager stays a teenager, an adult stays an adult, a senior stays a senior): we recognise the person at first glance. Same glossy 3D vinyl toy render, big head and small body. Family-friendly and fully dressed.";
@@ -55,17 +67,17 @@ const POSE_DEBOUT = `Standing on its small legs, full body visible from head to 
 const POSE_ASSIS = `Same exact character as in the image (same face, hair, age, outfit, wings, halo or horns and tail), now SITTING on the front edge of a simple cube at knee height, legs dangling down in front of it, hands resting on its knees, relaxed, seen from the front. The cube is painted exactly the same pure chroma-key green as the background, so it is invisible. Full body visible from head to shoes. No floor, no shadow, nothing else in the frame. ${VERT_UNI} Vertical 9:16 picture.`;
 
 /** Les quatre images de base, dans l'ordre où elles se font (l'assise part de la debout du même côté). */
-export const BASES_ANGE_DEMON = [
+export const BASES_ANGE_DEMON: readonly Base[] = [
   { cle: "ange-debout", cote: "ange", depart: DEBOUT, consigne: `${TENUE.ange} ${MEME} ${POSE_DEBOUT}` },
   { cle: "ange-cube", cote: "ange", depart: "base-vert-ange-debout.png", consigne: POSE_ASSIS },
   { cle: "demon-debout", cote: "demon", depart: DEBOUT, consigne: `${TENUE.demon} ${MEME} ${POSE_DEBOUT}` },
   { cle: "demon-cube", cote: "demon", depart: "base-vert-demon-debout.png", consigne: POSE_ASSIS },
-] as const;
+];
 const fichierBase = (cle: string) => `base-vert-${cle}.png`;
 
 const AILES: Record<Cote, string> = { ange: "its white feathered wings flutter slowly", demon: "its small bat wings flutter slowly and its tail sways" };
 /** Les quatre rushes du jeu essentiel, assis sur le cube vert. */
-export const RUSHES_ANGE_DEMON = (["ange", "demon"] as const).flatMap((cote) => [
+export const RUSHES_ANGE_DEMON: readonly Rush[] = (["ange", "demon"] as const).flatMap((cote): Rush[] => [
   {
     cle: `${cote}-assis-calme`,
     nom: `${cote === "ange" ? "😇" : "😈"} assis calme`,
@@ -81,6 +93,39 @@ export const RUSHES_ANGE_DEMON = (["ange", "demon"] as const).flatMap((cote) => 
     consigne: `Seated on the edge of the invisible green cube, legs dangling, the figurine opens its mouth VERY wide as if shouting, then KEEPS its mouth wide open and frozen until the end of the shot (no lip movement after it opens); ${AILES[cote]}.`,
   },
 ]);
+
+const BOUCHE_DEBOUT = `Same exact character as in the image (same face, hair, age, outfit, wings, halo or horns and tail), standing, facing the camera, now with its mouth opened VERY wide as if shouting, eyebrows raised, arms by its sides. Full body visible from head to shoes. NO furniture, no floor, no room. ${VERT_UNI} The figurine fills two thirds of the frame height, centered. Vertical 9:16 picture.`;
+/** 🚶 Les deux images du jeu « balade » : debout, bouche grande ouverte (les bulles BD en sortent quand il s'arrête). */
+export const BASES_BALADE: readonly Base[] = [
+  { cle: "ange-bouche-debout", cote: "ange", depart: "base-vert-ange-debout.png", consigne: BOUCHE_DEBOUT },
+  { cle: "demon-bouche-debout", cote: "demon", depart: "base-vert-demon-debout.png", consigne: BOUCHE_DEBOUT },
+];
+/** 🚶 Les quatre rushes du jeu « balade » : il marche SUR PLACE (c'est le téléphone qui le fait avancer dans l'image). */
+export const RUSHES_BALADE: readonly Rush[] = (["ange", "demon"] as const).flatMap((cote): Rush[] => [
+  {
+    cle: `${cote}-marche`,
+    nom: `${cote === "ange" ? "😇" : "😈"} marche`,
+    cote,
+    base: `${cote}-debout`,
+    boucle: true,
+    consigne: `The figurine walks ON THE SPOT, as on an invisible treadmill, facing the camera: a natural, ${cote === "ange" ? "calm and light" : "swaggering"} walking cycle, legs stepping and arms swinging, ${AILES[cote]}. It stays at exactly the same place and the same size in the frame for the whole shot, it never comes closer. It does not speak.`,
+  },
+  {
+    cle: `${cote}-dos`,
+    nom: `${cote === "ange" ? "😇" : "😈"} de dos`,
+    cote,
+    base: `${cote}-debout`,
+    boucle: false,
+    consigne: `In the first half second the figurine turns around so that we see its BACK (${cote === "ange" ? "its white feathered wings and the halo above its head" : "its small bat wings, its horns from behind and its long tail"}), then walks ON THE SPOT with its back to the camera until the end, as on an invisible treadmill: a natural walking cycle, legs stepping and arms swinging, ${AILES[cote]}. It stays at the same place and the same size in the frame, it never walks away into the distance.`,
+  },
+]);
+const JEUX: Record<Jeu, { marque: string; bases: readonly Base[]; rushes: readonly Rush[] }> = {
+  essentiel: { marque: MARQUE, bases: BASES_ANGE_DEMON, rushes: RUSHES_ANGE_DEMON },
+  balade: { marque: MARQUE_BALADE, bases: BASES_BALADE, rushes: RUSHES_BALADE },
+};
+const jeuDe = (v: unknown): Jeu => (v === "balade" ? "balade" : "essentiel");
+/** (la balade part des images debout du jeu essentiel) */
+const DEBOUTS_ESSENTIELS = ["base-vert-ange-debout.png", "base-vert-demon-debout.png"];
 
 const json = (b: Buffer | null): Record<string, unknown> => {
   try {
@@ -103,13 +148,14 @@ export type EtatAngeDemon = {
 };
 
 /** 📋 Où en est son ange et son démon (adresses signées une heure). */
-export async function etatAngeDemon(supabase: Supabase, h: string): Promise<EtatAngeDemon> {
+export async function etatAngeDemon(supabase: Supabase, h: string, jeu: Jeu = "essentiel"): Promise<EtatAngeDemon> {
+  const J = JEUX[jeuDe(jeu)];
   const noms = await depotDans(supabase, dossier(h))
     .lister()
     .catch(() => [] as string[]);
-  const bases = await Promise.all(BASES_ANGE_DEMON.map(async (b) => ({ cle: b.cle, ...(noms.includes(fichierBase(b.cle)) ? { image: await signer(supabase, `${dossier(h)}/${fichierBase(b.cle)}`) } : {}) })));
+  const bases = await Promise.all(J.bases.map(async (b) => ({ cle: b.cle, ...(noms.includes(fichierBase(b.cle)) ? { image: await signer(supabase, `${dossier(h)}/${fichierBase(b.cle)}`) } : {}) })));
   const rushes = await Promise.all(
-    RUSHES_ANGE_DEMON.map(async (r) => {
+    J.rushes.map(async (r) => {
       const d = depotDans(supabase, `${dossier(h)}/${r.cle}`);
       const l = await d.lister().catch(() => [] as string[]);
       if (l.includes("video.mp4")) return { cle: r.cle, nom: r.nom, video: await signer(supabase, `${dossier(h)}/${r.cle}/video.mp4`) };
@@ -124,15 +170,21 @@ export async function etatAngeDemon(supabase: Supabase, h: string): Promise<Etat
     }),
   );
   const faits = bases.filter((b) => b.image).length + rushes.filter((r) => r.video).length;
-  const depart = noms.includes(DEBOUT) || Boolean(await cheminFigurineAssise(supabase, h).catch(() => null));
-  return { lance: noms.includes(MARQUE), ...(depart ? {} : { sansDebout: true }), bases, rushes, faits, total: bases.length + rushes.length };
+  const depart =
+    jeu === "balade" ? DEBOUTS_ESSENTIELS.every((n) => noms.includes(n)) : noms.includes(DEBOUT) || Boolean(await cheminFigurineAssise(supabase, h).catch(() => null));
+  return { lance: noms.includes(J.marque), ...(depart ? {} : { sansDebout: true }), bases, rushes, faits, total: bases.length + rushes.length };
 }
 
 /** ▶ L'administrateur lance la fabrique (la marque) ; puis chaque passage avance d'un cran. */
-export async function lancerAngeDemon(supabase: Supabase, h: string): Promise<{ erreur?: string }> {
+export async function lancerAngeDemon(supabase: Supabase, h: string, jeu: Jeu = "essentiel"): Promise<{ erreur?: string }> {
   if (!/^[0-9a-f-]{36}$/i.test(h)) return { erreur: "Qui ?" };
   const racine = depotDans(supabase, dossier(h));
   const noms = await racine.lister().catch(() => [] as string[]);
+  if (jeu === "balade") {
+    if (!DEBOUTS_ESSENTIELS.every((n) => noms.includes(n))) return { erreur: "Fais d’abord son ange et son démon debout (jeu essentiel, au-dessus)." };
+    if (!noms.includes(MARQUE_BALADE)) await racine.ecrire(MARQUE_BALADE, enJson({ le: new Date().toISOString(), jeu: "balade" }), "application/json");
+    return {};
+  }
   if (!noms.includes(DEBOUT) && !(await cheminFigurineAssise(supabase, h).catch(() => null))) return { erreur: "Il n’a pas encore sa figurine." };
   if (!noms.includes(MARQUE)) await racine.ecrire(MARQUE, enJson({ le: new Date().toISOString(), jeu: "essentiel" }), "application/json");
   return {};
@@ -149,14 +201,15 @@ async function imageDeDepart(supabase: Supabase, h: string, noms: string[]): Pro
  * 🛠️ UN PASSAGE : d'abord les images de base (une par passage), puis les rushes (deux commandés à la fois au plus, ceux
  * en cours suivis).
  */
-export async function avancerAngeDemon(supabase: Supabase, h: string): Promise<{ fait?: string; erreur?: string }> {
+export async function avancerAngeDemon(supabase: Supabase, h: string, jeu: Jeu = "essentiel"): Promise<{ fait?: string; erreur?: string }> {
   if (!/^[0-9a-f-]{36}$/i.test(h)) return { erreur: "Qui ?" };
+  const J = JEUX[jeuDe(jeu)];
   if (!cleGoogle()) return { erreur: "Le moteur de Google n’est pas branché ici (GEMINI_VIDEO_API_KEY)." };
   const racine = depotDans(supabase, dossier(h));
   const noms = await racine.lister().catch(() => [] as string[]);
-  if (!noms.includes(MARQUE)) return { erreur: "Pas lancée : touche « Lancer »." };
+  if (!noms.includes(J.marque)) return { erreur: "Pas lancée : touche « Lancer »." };
   // 1. les images de base
-  for (const b of BASES_ANGE_DEMON) {
+  for (const b of J.bases) {
     if (noms.includes(fichierBase(b.cle))) continue;
     const ref = b.depart === DEBOUT ? await imageDeDepart(supabase, h, noms) : await racine.lire(b.depart);
     if (!ref) return { erreur: `L’image de départ de « ${b.cle} » est introuvable : refais-la.` };
@@ -167,7 +220,7 @@ export async function avancerAngeDemon(supabase: Supabase, h: string): Promise<{
   }
   // 2. les rushes
   const vus = await Promise.all(
-    RUSHES_ANGE_DEMON.map(async (r) => {
+    J.rushes.map(async (r) => {
       const d = depotDans(supabase, `${dossier(h)}/${r.cle}`);
       const l = await d.lister().catch(() => [] as string[]);
       const commande = l.includes("video.json") ? json(await d.lire("video.json").catch(() => null)) : {};
@@ -205,7 +258,7 @@ export async function avancerAngeDemon(supabase: Supabase, h: string): Promise<{
       const base = await racine.lire(fichierBase(v.r.base));
       if (!base) return rater(v, "image de base illisible");
       const image = await sharp(base).resize(720, 1280, { fit: "cover" }).png().toBuffer();
-      const c = await commanderUneVideoGoogle(`${STYLE_VERT}\nAction: ${v.r.consigne}`, image, { resolution: "360p", secondes: 3, boucle: false });
+      const c = await commanderUneVideoGoogle(`${STYLE_VERT}\nAction: ${v.r.consigne}`, image, { resolution: "360p", secondes: 3, boucle: v.r.boucle ?? false });
       if ("erreur" in c) return rater(v, c.erreur);
       commandees += 1;
       await v.d.ecrire("video.json", enJson({ id: c.id, le: new Date().toISOString(), modele: c.modele, moteur: "google", fond: "vert" }), "application/json");
@@ -216,7 +269,8 @@ export async function avancerAngeDemon(supabase: Supabase, h: string): Promise<{
 }
 
 /** ↺ Refaire une image de base (et l'assise qui en part, et leurs rushes) ou un rush. */
-export async function refaireAngeDemon(supabase: Supabase, h: string, quoi: unknown): Promise<{ erreur?: string }> {
+export async function refaireAngeDemon(supabase: Supabase, h: string, quoi: unknown, jeu: Jeu = "essentiel"): Promise<{ erreur?: string }> {
+  const J = JEUX[jeuDe(jeu)];
   if (!/^[0-9a-f-]{36}$/i.test(h)) return { erreur: "Qui ?" };
   const q = s(quoi);
   const racine = depotDans(supabase, dossier(h));
@@ -224,14 +278,14 @@ export async function refaireAngeDemon(supabase: Supabase, h: string, quoi: unkn
     const d = depotDans(supabase, `${dossier(h)}/${cle}`);
     await Promise.all(["video.mp4", "video.json", "rate.json", "fond.json"].map((n) => d.effacer(n).catch(() => undefined)));
   };
-  const b = BASES_ANGE_DEMON.find((x) => x.cle === q);
+  const b = J.bases.find((x) => x.cle === q);
   if (b) {
-    const bases = b.cle.endsWith("-debout") ? [b.cle, `${b.cote}-cube`] : [b.cle];
+    const bases = b.cle === `${b.cote}-debout` ? [b.cle, `${b.cote}-cube`] : [b.cle];
     await Promise.all(bases.map((x) => racine.effacer(fichierBase(x)).catch(() => undefined)));
-    await Promise.all(RUSHES_ANGE_DEMON.filter((r) => bases.includes(r.base)).map((r) => effacerRush(r.cle)));
+    await Promise.all(J.rushes.filter((r) => bases.includes(r.base)).map((r) => effacerRush(r.cle)));
     return {};
   }
-  if (!RUSHES_ANGE_DEMON.some((r) => r.cle === q)) return { erreur: "Quel rush ?" };
+  if (!J.rushes.some((r) => r.cle === q)) return { erreur: "Quel rush ?" };
   await effacerRush(q);
   return {};
 }

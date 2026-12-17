@@ -6,6 +6,8 @@
 // POST { action: "refaire", h, quoi }    → { etat } : `base-<salon|assise|debout|cube|haut|loin>` ou un rush (dont les 6 « du lieu »)
 // 😇😈 (lot AD1) GET ?h=<habitant>&ange=1 → { angeDemon } ; POST { action: "ange-lancer" | "ange-avancer" | "ange-refaire", h, quoi? }
 //   → { angeDemon } : son ange et son démon, jeu essentiel (`lib/direct/ange-demon-fabrique-serveur.ts`)
+// 🚶 (jeu « balade ») GET … &ange=1 rend aussi { balade } ; POST { action: "balade-lancer" | "balade-avancer" | "balade-refaire", h, quoi? }
+//   → { balade } : l'ange et le démon qui marchent, pour « Une balade »
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isCurrentUserAdmin } from "@/lib/admin-guard";
@@ -26,7 +28,10 @@ export async function GET(request: Request) {
   const h = str(new URL(request.url).searchParams.get("h"));
   if (!h) return NextResponse.json({ ok: true, gens: await figurinesPourRushes(supabase) }, { headers: sansCache });
   if (!/^[0-9a-f-]{36}$/i.test(h)) return NextResponse.json({ error: "Qui ?" }, { status: 400, headers: sansCache });
-  if (new URL(request.url).searchParams.get("ange")) return NextResponse.json({ ok: true, angeDemon: await etatAngeDemon(supabase, h) }, { headers: sansCache });
+  if (new URL(request.url).searchParams.get("ange")) {
+    const [angeDemon, balade] = await Promise.all([etatAngeDemon(supabase, h), etatAngeDemon(supabase, h, "balade")]);
+    return NextResponse.json({ ok: true, angeDemon, balade }, { headers: sansCache });
+  }
   return NextResponse.json({ ok: true, etat: await etatDesRushes(supabase, h) }, { headers: sansCache });
 }
 
@@ -36,6 +41,20 @@ export async function POST(request: Request) {
   const h = str(p.h);
   if (!/^[0-9a-f-]{36}$/i.test(h)) return NextResponse.json({ error: "Qui ?" }, { status: 400, headers: sansCache });
   const supabase = createAdminClient();
+  // (🚶 jeu « balade »)
+  if (typeof p.action === "string" && p.action.startsWith("balade-")) {
+    const r =
+      p.action === "balade-lancer"
+        ? await lancerAngeDemon(supabase, h, "balade")
+        : p.action === "balade-avancer"
+          ? await avancerAngeDemon(supabase, h, "balade")
+          : p.action === "balade-refaire"
+            ? await refaireAngeDemon(supabase, h, p.quoi, "balade")
+            : { erreur: "Action inconnue." };
+    const balade = await etatAngeDemon(supabase, h, "balade");
+    if (r.erreur) return NextResponse.json({ error: r.erreur, balade }, { status: 502, headers: sansCache });
+    return NextResponse.json({ ok: true, ...("fait" in r && r.fait ? { fait: r.fait } : {}), balade }, { headers: sansCache });
+  }
   // (😇😈 lot AD1)
   if (typeof p.action === "string" && p.action.startsWith("ange-")) {
     const r = p.action === "ange-lancer" ? await lancerAngeDemon(supabase, h) : p.action === "ange-avancer" ? await avancerAngeDemon(supabase, h) : p.action === "ange-refaire" ? await refaireAngeDemon(supabase, h, p.quoi) : { erreur: "Action inconnue." };
