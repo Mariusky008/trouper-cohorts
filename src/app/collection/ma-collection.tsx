@@ -72,7 +72,7 @@ import { BienvenueTuto, STYLES_BIENVENUE } from "./bienvenue";
 import { PremiersPas } from "./premiers-pas";
 import { debloque, type EtatPremiersPas } from "@/lib/direct/premiers-pas";
 import { OngletFigurines, STYLES_SCENE_DU_JOUR } from "./scene-du-jour";
-import { STYLES_PHOTO_COMMENTEE } from "./photo-commentee/fil-photos";
+import { STYLES_PHOTO_COMMENTEE, PhotosPourTous } from "./photo-commentee/fil-photos";
 import { STYLES_CONVERSATION_PHOTO } from "./photo-commentee/conversation-photo";
 import { STYLES_MA_PHOTO_DU_MOMENT } from "./photo-commentee/ma-photo-du-moment";
 import { STYLES_SANS_PHOTO } from "./photo-commentee/sans-photo";
@@ -189,7 +189,7 @@ const ALIAS: Record<string, Vue> = {
  * (`maison` : « Ma maison » du catalogue, et l'inscription « Choisis ta pièce » ; `salon` : les conversations dans le salon
  * du duo — les interrupteurs, tels que le serveur les donne, `interrupteurs-serveur.ts`)
  */
-export function MaCollection({ villes = [], qui = "", univers = false, maison = false, salon = false, premiersPas = null, premiersPasAllume = false }: { villes?: { slug: string; nom: string }[]; qui?: string; univers?: boolean; maison?: boolean; salon?: boolean; premiersPas?: EtatPremiersPas | null; premiersPasAllume?: boolean }) {
+export function MaCollection({ villes = [], qui = "", univers = false, maison = false, salon = false, photos = false, premiersPas = null, premiersPasAllume = false }: { villes?: { slug: string; nom: string }[]; qui?: string; univers?: boolean; maison?: boolean; salon?: boolean; /** 📷 (lot PC15) la photo commentée pour tous, telle que le serveur la donne */ photos?: boolean; premiersPas?: EtatPremiersPas | null; premiersPasAllume?: boolean }) {
   // ⚡ (21 novembre 2026) ce que ce téléphone garde de ses écrans, rangé sous son compte — posé avant que les onglets
   // ne lisent leur mémoire (leurs effets passent avant ceux de cette page)
   if (typeof window !== "undefined") poserProprietaire(qui);
@@ -491,6 +491,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   return (
     // (👣 les premiers pas : ce que chaque écran peut montrer aujourd'hui — `premiers-pas.tsx`)
     <PremiersPas allume={premiersPasAllume} etat={premiersPas} compte={compte}>
+      <PhotosPourTous.Provider value={photos}>
       <main className="mc" data-charge={charge ? "" : undefined}>
         {/* 📡 (l'audit du 28/11, lot 5b) pas de connexion : l'appli le dit */}
         <BandeauHorsLigne />
@@ -749,6 +750,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
         </nav>
         <style>{STYLES_MC + STYLES_SCENE_DU_JOUR + STYLES_PHOTO_COMMENTEE + STYLES_CONVERSATION_PHOTO + STYLES_MA_PHOTO_DU_MOMENT + STYLES_SANS_PHOTO + STYLES_EXTRAIT + STYLES_AMI + STYLES_RENCONTRE + STYLES_RENCONTRE_ASSISE + STYLES_FIL + STYLES_FIL_VIDEOS + STYLES_APERCU + STYLES_QUOI_DE_NEUF + STYLES_MA_FIGURINE + STYLES_TROIS_RENDUS + STYLES_PERSONNAGE + STYLES_CONNAITRE + STYLES_FIGURINE_DU_MOIS + STYLES_MES_MEMES + STYLES_MES_REACTIONS + STYLES_THEME_DU_JOUR + STYLES_MON_TELEPHONE + STYLES_AUTOUR + STYLES_PROCHES + STYLES_CHEZ_MOI + STYLES_MEME_POUR + STYLES_RITUEL + STYLES_HUMEUR_REPONSE + STYLES_VIVANT + STYLES_ETAGERE + STYLES_PAGE_MOI + STYLES_TUTO + STYLES_BIENVENUE + STYLES_BIENVENUE_CHEZ + STYLES_MA_MAISON}</style>
       </main>
+      </PhotosPourTous.Provider>
     </PremiersPas>
   );
 }

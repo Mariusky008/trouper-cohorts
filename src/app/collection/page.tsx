@@ -10,7 +10,7 @@ import { villeSlug } from "@/lib/direct/ville";
 import { habitantCourant } from "@/lib/direct/habitant";
 import { jetonValide } from "@/lib/direct/appli-collection-serveur";
 import { universPourTous } from "@/lib/direct/univers-pour-tous";
-import { maisonPourTous, salonPourTous } from "@/lib/direct/interrupteurs-serveur";
+import { maisonPourTous, photosPourTous, salonPourTous } from "@/lib/direct/interrupteurs-serveur";
 import { lirePremiersPas, premiersPasPourTous } from "@/lib/direct/premiers-pas-serveur";
 import type { EtatPremiersPas } from "@/lib/direct/premiers-pas";
 import { MaCollection } from "./ma-collection";
@@ -97,5 +97,5 @@ export default function PageCollection() {
 async function Collection() {
   // (🔀 les interrupteurs, côté serveur : il peut les freiner sans déployer — `interrupteurs-serveur.ts`)
   const { villes, qui, premiersPas } = await villesClikMe();
-  return <MaCollection villes={villes} qui={qui} premiersPas={premiersPas} premiersPasAllume={premiersPasPourTous()} univers={universPourTous()} maison={maisonPourTous()} salon={salonPourTous()} />;
+  return <MaCollection villes={villes} qui={qui} premiersPas={premiersPas} premiersPasAllume={premiersPasPourTous()} univers={universPourTous()} maison={maisonPourTous()} salon={salonPourTous()} photos={photosPourTous()} />;
 }

@@ -119,6 +119,10 @@ ok(C.BONUS_JOURS === 7 && /fond\.fond === FOND_BONUS && !\(await aLeBonus/.test(
 ok(C.fondDuoValide("anime", 3)?.fond === "anime" && C.fondDuoValide("auto", 0) === null && C.fondDuoValide("degrade", 99)?.variante === 19, "fonds de la conversation : familles connues, variante bornée");
 ok(/texteLuDuMessage\(m\)/.test(notrePhoto) && /nomsDuFil\(supabase, d\.pair\)/.test(notrePhoto), "souvenirs : on épingle le vrai texte d'un message de la conversation");
 ok(/capture="environment"/.test(conversation) && /ici: true/.test(conversation), "Là où je suis : l'appareil photo, et la photo marquée « ici »");
+// 📷 (lot PC15) pour tout le monde, freinable côté serveur
+const interrupteurs = readFileSync("src/lib/direct/interrupteurs-serveur.ts", "utf8");
+ok(/lu\("CLIKME_PHOTO_COMMENTEE", true\)/.test(interrupteurs) && /CLIKME_PHOTO_COMMENTEE: "0"/.test(readFileSync(".github/workflows/clikme-verifications.yml", "utf8")), "pour tous : allumé, freinable par CLIKME_PHOTO_COMMENTEE, freiné dans la CI");
+ok(!/photos=1/.test(readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8")), "les liens des notifications ne forcent plus ?photos=1");
 const montres = [
   ...Object.values(C.PHRASES_PHOTO_COMMENTEE).map((v) => (typeof v === "function" ? v("Élodie") : v)),
   ...C.TONS.flatMap((t) => [C.NOMS_TONS[t].nom, C.NOMS_TONS[t].aide]),

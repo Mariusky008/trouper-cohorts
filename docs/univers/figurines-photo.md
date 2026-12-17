@@ -263,3 +263,17 @@ Demandé le 17 décembre 2026 (« Là où je suis », les fonds, le bonus à 7 j
   photo qu'on quitte y entre, on peut la reprendre). Rangé dans `duos-photo/<paire>-souvenirs.json`.
 - Route : `POST { action: "notre-photo", cle, fond, variante | photo, ici | avant }`, `POST { action: "epingler", cle,
   message, oui }`. `?duo=` rend aussi `fond`, `ici`, `bonus`, `souvenirs`.
+
+## 19. Le lot PC15 : ouvert à tout le monde, l'ancien Figurines retiré
+
+Demandé le 17 décembre 2026 (« Ouvrir à tout le monde et retirer l'ancien Figurines »).
+
+- **Un interrupteur côté serveur** : `photosPourTous()` (`interrupteurs-serveur.ts`), allumé ; `CLIKME_PHOTO_COMMENTEE=0` le freine
+  sans déployer. La page le passe à `MaCollection`, qui le donne à tout l'arbre (`PhotosPourTous`). Un téléphone peut
+  toujours choisir : `?photos=0` remet l'ancien, `?photos=1` le nouveau (gardé sur le téléphone).
+- **L'ancien onglet n'est plus montré** (humeur du matin, Ta scène, chaînes, décors « C'est ma scène ») : son code reste,
+  derrière `?photos=0`, le temps de vérifier que rien ne manque ; on l'effacera dans un lot à part.
+- **La CI tourne freinée** (`CLIKME_PHOTO_COMMENTEE: "0"`) : les essais d'avant ouvrent l'ancien Figurines et l'ancienne
+  conversation, comme pour Ma maison et le salon du duo.
+- Les liens des notifications et de Ma maison n'ont plus `?photos=1` (qui aurait gardé le choix sur le téléphone).
+- (Le nom `CLIKME_PHOTOS` était déjà pris : c'est le frein des photos envoyées dans une conversation, `photo-serveur.ts`.)
