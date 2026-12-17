@@ -110,6 +110,8 @@ export type PhotoVue = {
   commentaires: CommentaireVue[];
   /** (lot PC2) je peux venir m'asseoir à côté (la photo d'un proche) */
   peutCommenter: boolean;
+  /** (lot PC4) sans photo : la phrase (ou les deux choix) sur un fond ; `photo` est alors vide */
+  sans: SansPhoto | null;
   /** (lot PC12) la place gardée par l'auteur à un ami précis : vue seulement de l'auteur et de cet ami, tant qu'il ne
    * s'est pas assis et pendant 24 h */
   place: { prenom: string; pourMoi: boolean; jusqua: string } | null;
@@ -139,6 +141,8 @@ export type CommentaireVue = {
   reponseA?: string;
   /** (lot PC13) sa vraie voix */
   voix: VoixVue | null;
+  /** (lot PC4) deux choix : le côté où il s'est assis (1 ou 2) */
+  camp?: 1 | 2;
 };
 
 /** Commentaires au plus sous une photo. */
@@ -224,9 +228,9 @@ export const CHOIX_CREER = [
   { cle: "video-du-jour", e: "🎬", nom: "Commenter une vidéo du jour", aide: "Un moment d'une vidéo du jour", pret: true },
   { cle: "video", e: "🎥", nom: "Une vidéo", aide: "Filme, ta figurine joue dedans", pret: true },
   { cle: "ange-demon", e: "😇😈", nom: "Ange et démon", aide: "Ils se disputent ta photo", pret: true },
-  { cle: "pensee", e: "💭", nom: "Une pensée", aide: "Sans photo : ta phrase devient l'image", pret: false },
-  { cle: "question", e: "❓", nom: "Une question", aide: "Tes proches viennent répondre", pret: false },
-  { cle: "deux-choix", e: "⚖️", nom: "Deux choix", aide: "Chacun s'assoit de son côté", pret: false },
+  { cle: "pensee", e: "💭", nom: "Une pensée", aide: "Sans photo : ta phrase devient l'image", pret: true },
+  { cle: "question", e: "❓", nom: "Une question", aide: "Tes proches viennent répondre", pret: true },
+  { cle: "deux-choix", e: "⚖️", nom: "Deux choix", aide: "Chacun s'assoit de son côté", pret: true },
   { cle: "ami", e: "👯", nom: "Avec un ami", aide: "Mettre en scène sa figurine", pret: false },
 ] as const;
 
@@ -317,4 +321,69 @@ export const PHRASES_MAISON = {
   angeDemon: "Mon ange et mon démon",
   angeDemonAide: "Les faire parler sur une photo",
   bientot: "Bientôt",
+};
+
+/**
+ * (lot PC4, écran 6) SANS PHOTO : une pensée, une question ou deux choix. La phrase fait l'image, sur un fond qui change
+ * (une famille, et des variantes au 🎲) ; sa figurine est assise au bord bas et dit sa phrase ; la place « 🪑 Entre ici »
+ * attend un ami. La mise en scène automatique choisit le fond et l'attitude selon le genre (règles, pas de modèle).
+ */
+export const GENRES_SANS = [
+  { cle: "pensee", e: "💭", nom: "Pensée", place: "Un ami vient réagir", auto: "calme", etiquette: "Rêverie au calme", attitude: "" },
+  { cle: "question", e: "❓", nom: "Question", place: "Un ami vient répondre", auto: "decale", etiquette: "Ambiance décalée", attitude: "d34" },
+  { cle: "deux-choix", e: "⚖️", nom: "Deux choix", place: "Un ami choisit son camp", auto: "duel", etiquette: "Duel", attitude: "malin" },
+] as const;
+export type GenreSans = (typeof GENRES_SANS)[number]["cle"];
+export const genreSansValide = (v: unknown): GenreSans | null => GENRES_SANS.find((g) => g.cle === v)?.cle ?? null;
+/** Les familles de fonds (« auto » : la mise en scène du genre). */
+export const FONDS_SANS = [
+  { cle: "auto", nom: "✨ Mise en scène auto" },
+  { cle: "degrade", nom: "🌈 Dégradés" },
+  { cle: "neon", nom: "💡 Néon" },
+  { cle: "sombre", nom: "🖤 Sombre" },
+  { cle: "textures", nom: "🧩 Textures" },
+  { cle: "anime", nom: "〰️ Animé" },
+] as const;
+export type FondSans = (typeof FONDS_SANS)[number]["cle"];
+export const fondSansValide = (v: unknown): FondSans => FONDS_SANS.find((f) => f.cle === v)?.cle ?? "auto";
+const CSS_AUTO: Record<string, string> = {
+  calme: "linear-gradient(170deg,#6b5bff 0%,#3a2a8a 45%,#140f2e 100%)",
+  decale: "repeating-radial-gradient(circle at 20% 30%,rgba(255,255,255,.12) 0 4px,transparent 4px 22px),linear-gradient(200deg,#3de2a6 0%,#f5a23a 100%)",
+  duel: "linear-gradient(90deg,#3a1240 0%,#120c09 50%,#0e2f3a 100%)",
+};
+const CSS_FONDS: Record<string, string> = {
+  degrade: "linear-gradient(150deg,#ff8a3d 0%,#d9346b 50%,#3a1240 100%)",
+  neon: "radial-gradient(80% 60% at 50% 40%,#2a0a3a 0%,#0b0614 100%)",
+  sombre: "radial-gradient(120% 90% at 10% 0%,#3a2a20 0%,#120c09 60%),#120c09",
+  textures: "repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 3px,transparent 3px 16px),repeating-linear-gradient(45deg,rgba(0,0,0,.12) 0 3px,transparent 3px 16px),linear-gradient(170deg,#2f6f7a,#173038)",
+  anime: "linear-gradient(120deg,#ff2e9a,#f5a23a,#3de2a6,#6b5bff,#ff2e9a)",
+};
+/** Le fond en CSS, et sa variante (une rotation de teinte, 47° par variante). */
+export function fondSansCss(genre: GenreSans, fond: FondSans, variante: number): { background: string; filter?: string } {
+  const g = GENRES_SANS.find((x) => x.cle === genre) ?? GENRES_SANS[0];
+  const background = fond === "auto" ? CSS_AUTO[g.auto] : CSS_FONDS[fond];
+  const v = Math.max(0, Math.min(20, Math.floor(Number(variante) || 0)));
+  return v ? { background, filter: `hue-rotate(${(v * 47) % 360}deg)` } : { background };
+}
+export type SansPhoto = { genre: GenreSans; phrase: string; a: string; b: string; fond: FondSans; variante: number };
+/** Les deux choix : 40 signes chacun. */
+export const CHOIX_MAX = 40;
+export const PHRASES_SANS = {
+  titre: "Sans photo",
+  sousTitre: "Pas de photo ? Lance la conversation",
+  phrase: "Ta phrase",
+  phraseAide: (genre: GenreSans) => (genre === "question" ? "Ta question, en une ligne" : "Ce que tu penses, en une ligne"),
+  choixA: "Premier choix",
+  choixB: "Deuxième choix",
+  vs: "VS",
+  fond: "Le fond",
+  variante: "🎲 Une autre variante",
+  attitude: "Son attitude",
+  assise: "🗣️ Assise",
+  dit: "Ce que dit ta figurine",
+  entre: "Entre ici",
+  publier: "Publier et ouvrir la place",
+  sonCamp: "Ton camp",
+  ecrisPhrase: "Écris ta phrase.",
+  ecrisChoix: "Écris les deux choix.",
 };

@@ -22,7 +22,7 @@ import { amisDe, cacheQui, quiEst } from "./scene-du-jour-serveur";
 import { demanderLesRushesDuLieu, rushVu } from "./rushes-serveur";
 import { faireParlerSurLaPhoto } from "./ange-demon-photo-serveur";
 import { monAngeEtMonDemon } from "./ange-demon-fabrique-serveur";
-import { FORMATS_VOIX_PHOTO, VOIX_MAX_OCTETS, VOIX_MAX_S, VOIX_MIN_S, idVoixValide, type VoixVue, ATTITUDES, COMMENTAIRES_MAX, FIL_JOURS, PLACE_HEURES, type ProcheVu, RUSH_DEBOUT, attitudeValide, quiValide, type Acteur, type Qui, type Rush, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
+import { CHOIX_MAX, fondSansValide, genreSansValide, type SansPhoto, FORMATS_VOIX_PHOTO, VOIX_MAX_OCTETS, VOIX_MAX_S, VOIX_MIN_S, idVoixValide, type VoixVue, ATTITUDES, COMMENTAIRES_MAX, FIL_JOURS, PLACE_HEURES, type ProcheVu, RUSH_DEBOUT, attitudeValide, quiValide, type Acteur, type Qui, type Rush, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
 import { prevenirUnHabitant } from "./push-salons";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -40,8 +40,8 @@ const fichePlace = (id: string) => `photos-commentees/${id}-place.json`;
 type Place = { pour: string; jusqua: string };
 
 type VoixFiche = { chemin: string; duree: number };
-type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche };
-type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string; voix?: VoixFiche };
+type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche; sans?: SansPhoto };
+type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string; voix?: VoixFiche ; camp?: 1 | 2 };
 
 const cles = () => [...new Set([process.env.GEMINI_API_KEY, process.env.GEMINI_VIDEO_API_KEY, process.env.GOOGLE_API_KEY].map(s).filter(Boolean))];
 const modele = () => s(process.env.PHOTO_COMMENTEE_MODEL) || s(process.env.ANGE_DEMON_MODEL) || "gemini-3.8-flash";
@@ -216,6 +216,20 @@ const nouvelId = () => {
   return [...randomBytes(12)].map((x) => a[x % a.length]).join("");
 };
 
+/** (lot PC4) Sans photo : le genre, la phrase (ou les deux choix), le fond et sa variante. */
+function sansRecue(v: unknown): SansPhoto | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const genre = genreSansValide(o.genre);
+  if (!genre) return null;
+  const choix = (x: unknown) => s(x).replace(/\s+/g, " ").slice(0, CHOIX_MAX);
+  const phrase = genre === "deux-choix" ? "" : phraseRecue(o.phrase);
+  const a = genre === "deux-choix" ? choix(o.a) : "";
+  const b = genre === "deux-choix" ? choix(o.b) : "";
+  if (genre === "deux-choix" ? !a || !b : !phrase) return null;
+  return { genre, phrase, a, b, fond: fondSansValide(o.fond), variante: Math.max(0, Math.min(20, Math.floor(Number(o.variante) || 0))) };
+}
+
 /** Publie la photo du brouillon avec ce que dit sa figurine (ou son ange et son démon, ou sa figurine dans une attitude). */
 export async function publier(supabase: Supabase, moi: Habitant, p: Record<string, unknown>): Promise<{ id?: string; error?: string; statut?: number }> {
   const qui = quiValide(p.qui);
@@ -226,8 +240,12 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
   const attitude = qui === "reaction" ? attitudeValide(p.attitude) : null;
   if (qui === "reaction" && (!attitude || !(await rushVu(supabase, moi.id, attitude).catch(() => null)))) return { error: "Choisis une attitude.", statut: 400 };
   if (qui === "ange-demon" && !(await monAngeEtMonDemon(supabase, moi.id).catch(() => null))) return { error: "Ton ange et ton démon ne sont pas encore faits.", statut: 400 };
-  const photo = await telecharger(supabase, brouillonPhoto(moi.id));
-  if (!photo) return { error: "La photo n'est plus là. Choisis-la à nouveau.", statut: 400 };
+  // (📝 lot PC4 : sans photo, la phrase — ou les deux choix — fait l'image)
+  const sans = sansRecue(p.sans);
+  if (p.sans && !sans) return { error: "Écris ta phrase.", statut: 400 };
+  if (sans && [sans.phrase, sans.a, sans.b].some((x) => x && motInterdit(x))) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
+  const photo = sans ? null : await telecharger(supabase, brouillonPhoto(moi.id));
+  if (!sans && !photo) return { error: "La photo n'est plus là. Choisis-la à nouveau.", statut: 400 };
   if (!(await compter(supabase, compteurPublications(moi.id), PUBLICATIONS_PAR_JOUR))) return { error: "Assez de photos pour aujourd'hui. Reviens demain.", statut: 429 };
   const id = nouvelId();
   const fiche: Fiche = {
@@ -240,15 +258,17 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
     qui,
     ...(texte2 ? { texte2 } : {}),
     ...(attitude ? { attitude } : {}),
+    ...(sans ? { sans } : {}),
   };
   if (qui !== "ange-demon" && p.voix) {
     const v = await voixDeposee(supabase, moi, p.voix, p.duree);
     if (v) fiche.voix = v;
   }
-  if (!(await deposer(supabase, fichePhoto(id), photo, "image/jpeg"))) return { error: "La photo n'est pas partie. Réessaie.", statut: 502 };
+  if (photo && !(await deposer(supabase, fichePhoto(id), photo, "image/jpeg"))) return { error: "La photo n'est pas partie. Réessaie.", statut: 502 };
   if (!(await ecrireJson(supabase, ficheJson(id), fiche))) return { error: "La photo n'est pas partie. Réessaie.", statut: 502 };
   const l = await lireJson<{ p?: { id: string; cree: string }[] }>(supabase, sesPhotos(moi.id));
-  await ecrireJson(supabase, sesPhotos(moi.id), { p: [{ id, cree: fiche.cree }, ...(Array.isArray(l.p) ? l.p : [])].slice(0, 30) });
+  // (« sans » : pas d'image à reprendre — ni pour « Notre photo », ni pour « Ma photo du moment »)
+  await ecrireJson(supabase, sesPhotos(moi.id), { p: [{ id, cree: fiche.cree, ...(sans ? { sans: true } : {}) }, ...(Array.isArray(l.p) ? l.p : [])].slice(0, 30) });
   return { id };
 }
 
@@ -281,8 +301,9 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
     recents.map(async (r): Promise<PhotoVue | null> => {
       const [f, c, pl] = await Promise.all([lireJson<Fiche>(supabase, ficheJson(r.id)), lireJson<{ c?: Commentaire[] }>(supabase, ficheCommentaires(r.id)), lireJson<Place>(supabase, fichePlace(r.id))]);
       if (s(f.h) !== r.h || !s(f.texte)) return null;
-      const [q, photo, rush] = await Promise.all([quiEst(supabase, r.h, cache), signer(supabase, fichePhoto(r.id), 86_400).catch(() => ""), assisDe(r.h)]);
-      if (!photo) return null;
+      const sans = f.sans ? sansRecue(f.sans) : null;
+      const [q, photo, rush] = await Promise.all([quiEst(supabase, r.h, cache), sans ? "" : signer(supabase, fichePhoto(r.id), 86_400).catch(() => ""), assisDe(r.h)]);
+      if (!photo && !sans) return null;
       const auteur = q?.prenom || s(f.prenom) || "Ton ami";
       // (🔒 un commentaire privé : vu seulement de l'auteur de la photo et de celui qui l'a écrit)
       // (une réponse de l'auteur à un commentaire privé reste privée entre eux deux : `pour`)
@@ -293,7 +314,7 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
           const prenom = qc?.prenom || s(x.prenom) || "Ton ami";
           // (privé : « X et toi » nomme l'autre des deux)
           const avec = !x.prive ? "" : x.h === moi.id ? (x.pour ? (await quiEst(supabase, x.pour, cache))?.prenom || "ton ami" : auteur) : prenom;
-          return { id: x.id, moi: x.h === moi.id, prenom, figurine: qc?.image ?? "", texte: s(x.texte), ton: tonValide(x.ton), ia: x.ia === true, prive: x.prive === true, avec, assis: ac ?? null, cree: s(x.cree), ...(x.reponseA ? { reponseA: x.reponseA } : {}), voix: await voixVue(supabase, x.voix) };
+          return { id: x.id, moi: x.h === moi.id, prenom, figurine: qc?.image ?? "", texte: s(x.texte), ton: tonValide(x.ton), ia: x.ia === true, prive: x.prive === true, avec, assis: ac ?? null, cree: s(x.cree), ...(x.reponseA ? { reponseA: x.reponseA } : {}), ...(x.camp === 1 || x.camp === 2 ? { camp: x.camp } : {}), voix: await voixVue(supabase, x.voix) };
         }),
       );
       // (🪑 la place gardée : vue de l'auteur et de l'ami, tant qu'il ne s'est pas assis et pendant 24 h)
@@ -323,6 +344,7 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant): Promise<P
         commentaires,
         peutCommenter: r.h !== moi.id,
         place,
+        sans,
       };
     }),
   );
@@ -369,7 +391,7 @@ export async function proposerCommentaire(supabase: Supabase, moi: Habitant, idB
 }
 
 /** (lot PC2) Venir s'asseoir à côté de la photo d'un proche, avec sa phrase, en public ou en privé. */
-export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unknown, texteBrut: unknown, tonBrut: unknown, iaBrut: unknown, priveBrut: unknown, voixBrute?: unknown, dureeBrute?: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
+export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unknown, texteBrut: unknown, tonBrut: unknown, iaBrut: unknown, priveBrut: unknown, voixBrute?: unknown, dureeBrute?: unknown, campBrut?: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
   const texte = phraseRecue(texteBrut);
   if (!texte) return { error: "Écris ce que dit ta figurine.", statut: 400 };
   if (motInterdit(texte)) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
@@ -380,7 +402,10 @@ export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unkno
   if (liste.length >= COMMENTAIRES_MAX) return { error: "Il n'y a plus de place sous cette photo.", statut: 409 };
   const id = nouvelId().slice(0, 10);
   const voix = voixBrute ? await voixDeposee(supabase, moi, voixBrute, dureeBrute) : null;
-  liste.push({ id, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: priveBrut === true, cree: new Date().toISOString(), ...(voix ? { voix } : {}) });
+  // (⚖️ lot PC4 : deux choix, il s'assoit d'un côté)
+  const camp = p.fiche.sans?.genre === "deux-choix" ? (campBrut === 1 || campBrut === 2 ? campBrut : null) : null;
+  if (p.fiche.sans?.genre === "deux-choix" && !camp) return { error: "Choisis ton camp.", statut: 400 };
+  liste.push({ id, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: priveBrut === true, cree: new Date().toISOString(), ...(voix ? { voix } : {}), ...(camp ? { camp } : {}) });
   if (!(await ecrireJson(supabase, ficheCommentaires(p.id), { c: liste }))) return { error: "Ta figurine ne s'est pas assise. Réessaie.", statut: 502 };
   return { id };
 }
