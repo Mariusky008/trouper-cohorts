@@ -23,6 +23,7 @@ import { ChoisirLaVideo, ChoisirLeMoment, ExtraitVideo, extraitDe, useVideosDuJo
 import { OngletVisible } from "../guide";
 import { Feuille } from "../ma-figurine";
 import { CSS_BONS_PLANS, OuEsTu, PastilleLieu } from "./ou-es-tu";
+import { CSS_DOUBLE_VERDICT, DoubleVerdict, PastilleVerdict } from "./double-verdict";
 import type { Avis, Lieu } from "@/lib/direct/bons-plans";
 import { BoutonToc } from "../toc-toc";
 
@@ -383,6 +384,7 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onMaj }: { p: P
         {invite?.ajout && <BoutonToc cle={invite.ajout} prenom={invite.prenom} figurine={invite.figurine} />}
         <small>{ilYa(p.cree)}</small>
       </footer>
+      {p.verdict && <PastilleVerdict camp={p.verdict} prenom={p.moi ? "" : p.prenom} />}
       {p.moi && poussable && <p className="pcm-aide pcm-pousser-aide">{P.pousserAide}</p>}
       <MiseDemandee p={p} onFait={onMaj} />
       <div className="pcm-actions">
@@ -998,7 +1000,7 @@ function Garder({ p, proches, onFermer, onGardee }: { p: PhotoVue | null; proche
 }
 
 /** « ＋ Créer » (maquette, écran 11) : ce qu'on peut lancer d'ici. */
-function Creer({ ouverte, onFermer, onChoix, onSans, onVideo }: { ouverte: boolean; onFermer: () => void; onChoix: (q: Qui) => void; onSans: (g: GenreSans) => void; onVideo: () => void }) {
+function Creer({ ouverte, onFermer, onChoix, onSans, onVideo, onVerdict }: { ouverte: boolean; onFermer: () => void; onChoix: (q: Qui) => void; onSans: (g: GenreSans) => void; onVideo: () => void; onVerdict: () => void }) {
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre="Créer" className="pcm-feuille">
       <h3 className="tf-feuille-titre">Créer</h3>
@@ -1038,6 +1040,8 @@ function Creer({ ouverte, onFermer, onChoix, onSans, onVideo }: { ouverte: boole
                 const g = genreSansValide(c.cle);
                 // (🎬 lot PC5 : la vidéo du jour se commente ici, au format photo)
                 if (c.cle === "video-du-jour") onVideo();
+                // (😇😈 lot DV1 : le Double Verdict a sa feuille)
+                else if (c.cle === "verdict") onVerdict();
                 else if (g) onSans(g);
                 else onChoix(c.cle === "ange-demon" ? "ange-demon" : "moi");
               }}
@@ -1139,6 +1143,8 @@ export function FilPhotos() {
   const [version, setVersion] = useState(0);
   // (🎬 lot PC5 : « Commenter une vidéo du jour »)
   const [video, setVideo] = useState(false);
+  // (😇😈 lot DV1 : le Double Verdict)
+  const [verdict, setVerdict] = useState(false);
   // (💭 lot PC4 : sans photo, le genre choisi dans « ＋ Créer »)
   const [sans, setSans] = useState<GenreSans | null>(null);
   const [qui, setQui] = useState<string>("");
@@ -1288,7 +1294,18 @@ export function FilPhotos() {
           void lire();
         }}
       />
-      <Creer ouverte={creer} onFermer={() => setCreer(false)} onChoix={(q) => (setCreer(false), setPublier(q))} onSans={(g) => (setCreer(false), setSans(g))} onVideo={() => (setCreer(false), setVideo(true), setPublier("moi"))} />
+      <Creer ouverte={creer} onFermer={() => setCreer(false)} onChoix={(q) => (setCreer(false), setPublier(q))} onSans={(g) => (setCreer(false), setSans(g))} onVideo={() => (setCreer(false), setVideo(true), setPublier("moi"))} onVerdict={() => (setCreer(false), setVerdict(true))} />
+      <DoubleVerdict
+        ouverte={verdict}
+        moi={fil.moi}
+        onFermer={() => setVerdict(false)}
+        onPubliee={() => {
+          setVerdict(false);
+          setJuste("publie");
+          setQui("");
+          void lire();
+        }}
+      />
       <PublierSansPhoto
         genreDepart={sans}
         moi={fil.moi}
@@ -1452,4 +1469,4 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-publier{width:100%;padding:14px;border-radius:14px;border:0;background:linear-gradient(135deg,#ff5fa8,#ff8a5c);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .pcm-publier:disabled,.pcm-modes button:disabled{opacity:.5;cursor:default}
 .pcm-erreur{color:#ff9a9a;font-size:14px;margin:10px 0 0}
-` + CSS_BONS_PLANS;
+` + CSS_BONS_PLANS + CSS_DOUBLE_VERDICT;

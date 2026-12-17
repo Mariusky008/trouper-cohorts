@@ -22,11 +22,15 @@
 //   (lot PC10c) ou { fond, variante } (l'animé au bonus de 7 jours sur 7), { photo, ici: true } (Là où je suis), { avant: id } (une photo d'avant).
 // POST { action: "epingler", cle, message, oui } → {} : (lot PC10c) épingler un message dans nos souvenirs (oui: false le retire).
 // POST { action: "face-a-face", cle } → {} : (lot PC9) le deuxième échange : nos rushes de profil sont demandés.
+// POST { action: "double-verdict", photo, lieu? } → { scene, ami } : (😇😈 lot DV1) la scène de l'ange et du démon sur la photo
+//   (gardée en brouillon : « publier » avec qui "ange-demon", les deux dernières répliques et `verdict` la reprend).
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
 import { mesScenes, changerRegleScene, maRegleScene, repondreMiseEnScene, commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre } from "@/lib/direct/photo-commentee-serveur";
 import { PHRASES_PHOTO_COMMENTEE as P } from "@/lib/direct/photo-commentee";
+import { doubleVerdict } from "@/lib/direct/double-verdict-serveur";
+import { PHRASES_VERDICT as V } from "@/lib/direct/double-verdict";
 import { changerNotrePhoto, demanderLeFaceAFace, epinglerUnMessage, maPhotoDuMoment, notreDuo, photosDesDuos } from "@/lib/direct/notre-photo-serveur";
 
 export const dynamic = "force-dynamic";
@@ -103,6 +107,12 @@ export async function POST(req: Request) {
     const r = await epinglerUnMessage(supabase, moi, p.cle, p.message, p.oui);
     if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true }, { headers: sansCache });
+  }
+  if (p?.action === "double-verdict") {
+    const r = await doubleVerdict(supabase, moi, p.photo, p.lieu);
+    if ("scene" in r) return NextResponse.json({ ok: true, scene: r.scene, ami: r.ami }, { headers: sansCache });
+    const texte = r.erreur === "plus-aujourdhui" ? V.plusAujourdhui : r.erreur === "photo" ? "Cette photo ne passe pas. Choisis-en une autre." : r.erreur === "pas-faits" ? V.pasFaits : V.rate;
+    return NextResponse.json({ error: texte, erreur: r.erreur, detail: r.detail }, { status: r.erreur === "photo" || r.erreur === "pas-faits" ? 400 : r.erreur === "plus-aujourdhui" ? 429 : 502, headers: sansCache });
   }
   if (p?.action === "face-a-face") {
     const r = await demanderLeFaceAFace(supabase, moi, p.cle);

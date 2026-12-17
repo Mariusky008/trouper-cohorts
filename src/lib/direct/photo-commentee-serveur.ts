@@ -26,6 +26,7 @@ import { PHRASES_AMI, regleEntre, regleSceneValide, type RegleScene, type Statut
 import { prevenirUnHabitant } from "./push-salons";
 import { sesDixHuitAns } from "./majorite-serveur";
 import { avisValide, lieuRecu, type Avis, type Lieu } from "./bons-plans";
+import { campValide, type Camp } from "./double-verdict";
 import { memeTrancheAge } from "./amis";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -46,7 +47,7 @@ type AmiFiche = { h: string; statut: StatutMise | "refuse"; texte: string; propr
 const reglages = (h: string) => `${h}/photo-commentee/reglages.json`;
 
 type VoixFiche = { chemin: string; duree: number };
-type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche; sans?: SansPhoto; extrait?: Extrait; ami?: AmiFiche; lieu?: Lieu; avis?: Avis };
+type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche; sans?: SansPhoto; extrait?: Extrait; ami?: AmiFiche; lieu?: Lieu; avis?: Avis; verdict?: Camp };
 type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string; voix?: VoixFiche ; camp?: 1 | 2 };
 
 const cles = () => [...new Set([process.env.GEMINI_API_KEY, process.env.GEMINI_VIDEO_API_KEY, process.env.GOOGLE_API_KEY].map(s).filter(Boolean))];
@@ -320,6 +321,8 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
   const lieu = photo ? lieuRecu(p.lieu) : null;
   if (lieu && motInterdit(lieu.nom)) return { error: "Ce nom de lieu ne peut pas partir.", statut: 400 };
   const avis = lieu ? avisValide(p.avis) : null;
+  // (😇😈 lot DV1 : un Double Verdict, l'ange et le démon sur la photo, et le camp choisi)
+  const verdict = photo && qui === "ange-demon" ? campValide(p.verdict) : null;
   if (!(await compter(supabase, compteurPublications(moi.id), PUBLICATIONS_PAR_JOUR))) return { error: "Assez de photos pour aujourd'hui. Reviens demain.", statut: 429 };
   const id = nouvelId();
   const fiche: Fiche = {
@@ -337,6 +340,7 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
     ...(ami ? { ami } : {}),
     ...(lieu ? { lieu } : {}),
     ...(avis ? { avis } : {}),
+    ...(verdict ? { verdict } : {}),
   };
   if (qui !== "ange-demon" && p.voix) {
     const v = await voixDeposee(supabase, moi, p.voix, p.duree);
@@ -457,6 +461,7 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours
         extrait,
         lieu: !sans && !extrait ? lieuRecu(f.lieu) : null,
         avis: !sans && !extrait && f.lieu ? avisValide(f.avis) : null,
+        verdict: qui === "ange-demon" ? campValide(f.verdict) : null,
       };
     }),
   );
