@@ -11,7 +11,7 @@
  *
  * Derrière l'interrupteur `?photos=1` (gardé sur le téléphone, `?photos=0` l'enlève) jusqu'à la fin du prototype (PC3).
  */
-import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, PHRASES_SANS, genreSansValide, type GenreSans, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type Extrait, PHRASES_EXTRAIT, PHRASES_AMI, FILTRES_SCENES, PHRASES_SCENES, type FiltreScenes, type SceneVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
 import Link from "next/link";
@@ -32,23 +32,29 @@ type Figurine = Acteur & { attitudes?: { cle: string; rush: Rush }[]; angeDemon?
 export type FigurinePhoto = Figurine;
 type Fil = { photos: PhotoVue[]; moi: Figurine; proches: ProcheVu[] };
 
-/** L'interrupteur du prototype : `?photos=1` l'allume (et le garde), `?photos=0` l'éteint. */
+/** 📷 (lot PC15) La photo commentée pour tout le monde, telle que le serveur la donne (`photosPourTous`). */
+export const PhotosPourTous = createContext(false);
+/**
+ * L'interrupteur : celui du serveur (allumé pour tous depuis le lot PC15) ; un téléphone peut toujours choisir, `?photos=1`
+ * l'allume et `?photos=0` l'éteint (gardé sur le téléphone).
+ */
 export function usePhotosCommentees(): boolean {
-  const [oui, setOui] = useState(false);
+  const pourTous = useContext(PhotosPourTous);
+  const [choix, setChoix] = useState<boolean | null>(null);
   useEffect(() => {
-    let v = false;
+    let v: boolean | null = null;
     try {
       const q = new URLSearchParams(window.location.search).get("photos");
-      if (q === "1") window.localStorage.setItem(CLE_INTERRUPTEUR, "1");
-      if (q === "0") window.localStorage.removeItem(CLE_INTERRUPTEUR);
-      v = window.localStorage.getItem(CLE_INTERRUPTEUR) === "1";
+      if (q === "1" || q === "0") window.localStorage.setItem(CLE_INTERRUPTEUR, q);
+      const garde = window.localStorage.getItem(CLE_INTERRUPTEUR);
+      v = garde === "1" ? true : garde === "0" ? false : null;
     } catch {
       /* rien */
     }
-    const t = window.setTimeout(() => setOui(v), 0);
+    const t = window.setTimeout(() => setChoix(v), 0);
     return () => window.clearTimeout(t);
   }, []);
-  return oui;
+  return choix ?? pourTous;
 }
 
 /** La photo du téléphone, réduite (1 080 pixels au plus) et ré-encodée en JPEG (donc sans EXIF). */
@@ -945,7 +951,7 @@ function Garder({ p, proches, onFermer, onGardee }: { p: PhotoVue | null; proche
     setFait(P.placeEnvoyee(r.prenom));
     onGardee();
   };
-  const lien = vue && typeof window !== "undefined" ? `${window.location.origin}/collection?photos=1&place=${vue.id}` : "";
+  const lien = vue && typeof window !== "undefined" ? `${window.location.origin}/collection?place=${vue.id}` : "";
   const whatsapp = vue ? `https://wa.me/?text=${encodeURIComponent(`${P.messageWhatsApp(ami?.prenom ?? "", vue.texte)} ${lien}`)}` : "";
   return (
     <Feuille ouverte={Boolean(p)} onFermer={() => !occupe && onFermer()} titre={P.garder} className="pcm-feuille">

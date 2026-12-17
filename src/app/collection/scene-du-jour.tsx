@@ -2316,7 +2316,7 @@ function VideosDesFigurines({ connus, onVoir, scenes = [], carte }: { connus: st
 let posesEnCours = false;
 
 export function OngletFigurines(p: { onVideos: (id?: string) => void; creer?: boolean }) {
-  // (📷 lot PC1, `docs/univers/figurines-photo.md` : la photo commentée, derrière l'interrupteur `?photos=1` jusqu'à la fin
+  // (📷 lot PC1, `docs/univers/figurines-photo.md` : la photo commentée, (lot PC15 : pour tous, `photosPourTous` ; `?photos=0` remet l'ancien) — jusqu'à la fin
   // du prototype ; l'ancien onglet reste tel quel pour les autres)
   const photos = usePhotosCommentees();
   return photos ? <FilPhotos /> : <OngletFigurinesScenes {...p} />;

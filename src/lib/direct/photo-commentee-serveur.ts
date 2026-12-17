@@ -344,7 +344,7 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
     await prevenirUnHabitant(supabase, ami.h, {
       titre: ami.statut === "demande" ? `🎭 ${PHRASES_AMI.demandeTitre(prenom)}` : `🎭 ${prenom} te met en scène sur sa photo`,
       corps: ami.statut === "demande" ? `Sa figurine te fait dire : « ${ami.texte} » ${PHRASES_AMI.rienNePart}` : `Sa figurine te fait dire : « ${ami.texte} » Tu peux répondre pour de vrai.`,
-      url: `/collection?photos=1#figurines`,
+      url: `/collection#figurines`,
       tag: `mise-${id}`,
     }).catch(() => 0);
   }
@@ -584,7 +584,7 @@ export async function repondreMiseEnScene(supabase: Supabase, moi: Habitant, idB
   await prevenirUnHabitant(supabase, s(f.h), {
     titre: statut === "refuse" ? `👯 ${prenom} préfère ne pas jouer dans ta scène` : statut === "jeu" ? `👯 ${prenom} a dit oui` : `👯 ${prenom} a répondu pour de vrai`,
     corps: statut === "refuse" ? "Ta photo reste, sans sa figurine." : statut === "jeu" ? "Ta mise en scène est dans le fil de vos proches." : `« ${propre} »`,
-    url: `/collection?photos=1#figurines`,
+    url: `/collection#figurines`,
     tag: `mise-${id}`,
   }).catch(() => 0);
   return { ok: true };
@@ -620,7 +620,7 @@ export async function garderPlace(supabase: Supabase, moi: Habitant, idBrut: unk
     await prevenirUnHabitant(supabase, ami.h, {
       titre: `🪑 ${s(moi.prenom) || "Un proche"} te garde une place`,
       corps: `Sur sa photo, sa figurine dit : « ${s(f.texte)} » À toi de répondre.`,
-      url: `/collection?photos=1&place=${id}`,
+      url: `/collection?place=${id}`,
       tag: `place-${id}`,
     });
   return { prenom: ami.q?.prenom || "ton ami" };

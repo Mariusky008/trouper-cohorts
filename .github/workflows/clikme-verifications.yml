@@ -185,6 +185,9 @@ jobs:
       # (`choisis-ta-piece.mjs`, `salon-bascule.mjs`)
       CLIKME_MA_MAISON: "0"
       CLIKME_SALON_DU_DUO: "0"
+      # 📷 la photo commentée est allumée pour tous (17 décembre 2026) : freinée ici, les essais d'avant ouvrent l'ancien
+      # Figurines et l'ancienne conversation ; un téléphone l'essaie avec `?photos=1`
+      CLIKME_PHOTO_COMMENTEE: "0"
       # (👣 les essais d'avant tournent freinés ; ceux des premiers pas l'allument eux-mêmes)
       CLIKME_PREMIERS_PAS: "0"
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321

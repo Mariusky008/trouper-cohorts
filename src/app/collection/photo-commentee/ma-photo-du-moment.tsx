@@ -32,12 +32,12 @@ export function MaPhotoDuMoment({ actif }: { actif: boolean }) {
   }, [actif]);
 
   const tuiles: { e: string; nom: string; aide: string; href?: string; vers?: string }[] = [
-    { e: "🎭", nom: M.scenes, aide: M.scenesAide, href: "/collection?photos=1#figurines" },
+    { e: "🎭", nom: M.scenes, aide: M.scenesAide, href: "/collection#figurines" },
     { e: "😂", nom: M.attitudes, aide: M.attitudesAide, href: "/collection/boutique" },
     { e: "⭐", nom: M.moments, aide: M.momentsAide, vers: "mes-moments-forts" },
     { e: "⚖️", nom: M.duels, aide: M.duelsAide, vers: "mes-duels" },
     { e: "📌", nom: M.souvenirs, aide: M.bientot },
-    { e: "😇😈", nom: M.angeDemon, aide: M.angeDemonAide, href: "/collection?photos=1&creer=ange-demon#figurines" },
+    { e: "😇😈", nom: M.angeDemon, aide: M.angeDemonAide, href: "/collection?creer=ange-demon#figurines" },
   ];
 
   return (
@@ -47,13 +47,13 @@ export function MaPhotoDuMoment({ actif }: { actif: boolean }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img className="mpm-img" src={moment.photo} alt={M.titre} />
         ) : (
-          <a className="mpm-sans" href="/collection?photos=1&creer=photo#figurines">
+          <a className="mpm-sans" href="/collection?creer=photo#figurines">
             {M.sansPhoto}
           </a>
         )}
         {moment?.texte && <p className="dpc-bulle moi mpm-bulle">{moment.texte}</p>}
         {moment && <FigurineAuBord f={moment.moi} cote="gauche" largeur="34%" />}
-        <a className="mpm-changer" href="/collection?photos=1&creer=photo#figurines">
+        <a className="mpm-changer" href="/collection?creer=photo#figurines">
           {M.changer}
         </a>
       </div>
