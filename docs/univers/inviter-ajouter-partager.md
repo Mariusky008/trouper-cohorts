@@ -1,0 +1,39 @@
+# 👯 Inviter, ajouter un ami, partager le post — par sa figurine, partout
+
+## D'où ça vient
+
+Le 17 décembre 2026, le propriétaire : « il faut que partout on ait : Inviter des amis ou ajouter des amis et partager
+le post […] sur la page Figurines il faut aussi qu'on puisse partager le post de la même manière très originale sur
+WhatsApp. Quant à inviter des amis ou ajouter des amis, il faut là aussi que ce soit notre figurine qui le fasse et que
+ce soit super original. » Le partage des bons plans (`bons-plans.md`, vidéo de 8 s) est « parfait » : il sert de modèle.
+
+- Maquette cliquable (canvas Design) : https://claude.ai/artifact/W7QvwAuGKRmHnqPsm3x8vi
+- **Validée le 17 décembre 2026 à 13 h 29** (carte « Valider, coder AM1 à AM7 »).
+- Le même jour à 17 h, il trouve l'invitation WhatsApp trop « carte de vœux » et propose une **bande-annonce** (univers
+  violet et rose néon, portail, sa figurine qui accueille, la chaise à son prénom, la silhouette, le selfie, la première
+  rencontre). Écrans 1 à 4 refaits (v2) : ses répliques sont celles de l'inviteur (bulles BD ou sa vraie voix), sa
+  figurine bouge avec ses rushes déjà tournés (marche, montre du doigt, rit), pas d'éditeur d'apparence (le selfie).
+  La v2 attend sa validation avant AM2 et AM3.
+
+## Ce qui est décidé
+
+- **Partout** : « 👯 Amis » en haut de chaque onglet ; « ＋ Ajouter » sur chaque figurine qu'on croise ; « 📤 Partager »
+  sous chaque post 🌍. « Envoyer le moment » (Découvrir) et le partage des bons plans ne changent pas.
+- **Un seul lien** : celui de ma table (`lien-ajouter-proche.ts`, lot L3 du menu à 4). L'ouvrir rend proches tous les deux
+  (liste d'amis et messagerie) et fait asseoir à ma table. L'invité sans figurine garde l'invitation le temps de la créer
+  (`MEMOIRE_INVITATION`) ; AM3 la fait aussi suivre dans l'adresse de l'inscription (WhatsApp puis Safari : rien ne se perd).
+- Jamais de voix de synthèse ; jamais une phrase mise dans la bouche de quelqu'un d'autre ; jamais de chiffre inventé.
+- 15-17 ans : ＋ Ajouter et « Tope là » seulement entre 15-17 ; le partage hors de ClikMe des répliques d'un autre
+  demande son accord (« non » par défaut pour les 15-17) ; seulement les posts 🌍.
+
+## Les lots
+
+| Lot | Quoi | État |
+| --- | --- | --- |
+| AM1 | « 👯 Amis » en haut de chaque onglet (à côté de 🛎️ et 💬) ; la feuille : ma figurine « On ramène qui ? », 🪑 Inviter (son prénom, WhatsApp, SMS, copier ; le prénom part dans le lien `?pour=`), ✊ Ajouter (le même lien), 📲 Il est à côté de toi (ma figurine et une pancarte avec le code du lien). `feuille-amis.tsx`, `lib/direct/amis.ts`, `scripts/verifier-amis.mjs` | PR ouverte |
+| AM2 | Inviter en bande-annonce : prénom, 5 répliques (bulles ou sa voix), vidéo de 8 s en néon, aperçu WhatsApp | attend la v2 |
+| AM3 | Le portail sans compte (≈ 15 s, Passer), la chaise gardée, l'invitation dans l'adresse, la première rencontre | attend la v2 |
+| AM4 | Ajouter : toc toc à sa porte, « ✋ Tope là », règles 15-17 | à faire |
+| AM5 | Face à face : la pancarte stylée, scanner le sien | à faire |
+| AM6 | 📤 Partager le post : vidéo de 8 s, trois conteurs, sa voix | à faire |
+| AM7 | La place libre sur le rebord, sans compte | à faire |
