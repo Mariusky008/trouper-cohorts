@@ -90,7 +90,7 @@ const ilYa = (iso: string) => {
  * sur le bord, les jambes pendent devant. Sans rush assis tourné, sa figurine debout, posée sur le bord.
  */
 export function FigurineAuBord({ f, largeur = "34%", cote = "gauche", rush, pose }: { f: Partial<Acteur> & { figurine: string }; largeur?: string; cote?: "gauche" | "droite"; rush?: Rush | null; pose?: "assis" | "debout" }) {
-  const ou: CSSProperties = cote === "droite" ? { right: "3%" } : { left: "3%" };
+  const ou: CSSProperties = cote === "droite" ? { left: "auto", right: "3%" } : { left: "3%" };
   // (assis sur le bord si son rush assis est tourné ; sinon debout sur le bord, avec son rush « parle debout » ; sinon son image)
   const r = rush ?? f.assis ?? f.debout ?? null;
   const assis = rush ? pose !== "debout" : Boolean(f.assis);
