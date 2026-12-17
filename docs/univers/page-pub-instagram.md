@@ -72,3 +72,11 @@ Fait : premier écran = un post du fil (Élodie), boucle de 10 s où Aurélia se
 boutons Réagir / Venir m'asseoir / Lire, deux messages écrits ; « Trois gestes, c'est tout. » en trois images ; le post de
 Kilian (son selfie, « Je vais la voir ou pas ? », ange et démon qui répondent, Team ange / Team démon). À VALIDER.
 - 16 h 37 : ange et démon animés (rushes « assis-bouche » de Kilian détourés, ailes qui bougent) ; échange en 4 bulles où le démon bouscule (« Doucement ?! T'attends quoi, qu'elle se marie ? », « Il respirera dans le métro. COURS ! »).
+
+## Version 6 (17 décembre 2026) : l'ordre de l'analyse
+
+Analyse des fonctions (Claude Doc https://claude.ai/artifact/Re4nSPvKxgB7Q1mtaqNnP9) : 1 la photo commentée, 2 l'ange et le
+démon, 3 le selfie → figurine ; la voix et la balade dans la vidéo de la pub ; jamais la rencontre, la boutique ni les potes
+IA sur la page. Maquette : en haut la photo commentée (inchangé), puis l'ange et le démon (« Même seul, ils te
+répondent. »), les démos de Pablito découpées par fonction (l'autre fil les fait), et l'avant/après selfie → figurine
+collé au bouton. « Trois gestes » retiré. À VALIDER.
