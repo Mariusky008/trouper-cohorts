@@ -41,7 +41,9 @@ export default function FeuilleMeme({
     },
     [voix],
   );
-  const idees = memesDuSalon().slice(0, 10);
+  // (🐛 18/12 : la semaine d'une fête — Noël, puis le Nouvel An — l'idée du jour et les fêtes poussaient les mèmes de
+  // toujours (« Je t'aime »…) hors des 10 premières ; la rangée défile, on les garde tous, 14 au plus)
+  const idees = memesDuSalon().slice(0, 14);
   const n = [...texte.trim()].length;
   // (avec ma voix, le texte est facultatif)
   const bon = n === 0 ? Boolean(voix) : Boolean(texteDeMeme(texte));
