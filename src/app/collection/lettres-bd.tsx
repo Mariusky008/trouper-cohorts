@@ -21,7 +21,7 @@ type Lettre = { c: string; fx: number; fy: number; sx: number; sy: number; rot: 
 type Mise = { lettres: Lettre[]; x: number; y: number; w: number; h: number; queue: number };
 
 /** Range le texte dans une bulle au-dessus de la bouche, et donne à chaque lettre un point d'envol au hasard. */
-function miseEnPage(texte: string, bouche: { x: number; y: number }, largeurParent: number, mesurer: (t: string) => number): Mise {
+function miseEnPage(texte: string, bouche: { x: number; y: number }, largeurParent: number, mesurer: (t: string) => number, libre = false): Mise {
   const lignes: string[] = [];
   let l = "";
   for (const m of texte.split(/\s+/).filter(Boolean)) {
@@ -34,7 +34,8 @@ function miseEnPage(texte: string, bouche: { x: number; y: number }, largeurPare
   if (l) lignes.push(l);
   const w = Math.max(40, ...lignes.map(mesurer)) + 34;
   const h = lignes.length * LIGNE + 20;
-  const x = Math.min(largeurParent - w - 6, Math.max(6, bouche.x - w / 2));
+  // (« libre » : le parent est étroit, la bulle le dépasse, centrée sur la bouche)
+  const x = libre ? bouche.x - w / 2 : Math.min(largeurParent - w - 6, Math.max(6, bouche.x - w / 2));
   const y = bouche.y - h - 46;
   const lettres: Lettre[] = [];
   lignes.forEach((li, j) => {
@@ -47,7 +48,7 @@ function miseEnPage(texte: string, bouche: { x: number; y: number }, largeurPare
   return { lettres, x, y, w, h, queue: Math.min(w - 30, Math.max(14, bouche.x - x - 11)) };
 }
 
-export function LettresBD({ texte, cote, bouche, largeurParent }: { texte: string; cote: CoteBD; bouche: { x: number; y: number }; largeurParent: number }) {
+export function LettresBD({ texte, cote, bouche, largeurParent, libre = false }: { texte: string; cote: CoteBD; bouche: { x: number; y: number }; largeurParent: number; libre?: boolean }) {
   const mesure = useRef<HTMLSpanElement>(null);
   const lettresRef = useRef<(HTMLSpanElement | null)[]>([]);
   const [mise, setMise] = useState<Mise | null>(null);
@@ -59,7 +60,7 @@ export function LettresBD({ texte, cote, bouche, largeurParent }: { texte: strin
       m.textContent = t;
       return m.getBoundingClientRect().width;
     };
-    setMise(miseEnPage(texte.toUpperCase(), bouche, largeurParent, mesurer));
+    setMise(miseEnPage(texte.toUpperCase(), bouche, largeurParent, mesurer, libre));
     // (une seule mise en page par cri : la bouche ne bouge pas pendant qu'il crie)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [texte]);

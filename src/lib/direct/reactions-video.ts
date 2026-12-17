@@ -30,7 +30,10 @@ export type SourceVideo = (typeof SOURCES_VIDEO)[number];
  * `texte` (sa sorte se déduit des mots) ; une réponse à un proche : `a` (sa clé) et `repond` (la seconde de sa
  * réaction ; la réponse se place juste après).
  */
-export type ReactionVideo = { t: number; sorte: SorteVideo; source: SourceVideo; le: number; texte?: string; a?: string; repond?: number; voix?: VoixVideo; visage?: ExpressionVisage; d?: number };
+/** 😇😈 (lot AD4) le rush d'un côté de quelqu'un : calme, et bouche ouverte (les lettres BD en sortent) */
+export type RushDUnCote = { calme: { video: string; vert: true }; bouche?: { video: string; vert: true } };
+export type AngeDemonDeQuelquun = Partial<Record<"ange" | "demon", RushDUnCote>>;
+export type ReactionVideo = { t: number; sorte: SorteVideo; source: SourceVideo; le: number; texte?: string; a?: string; repond?: number; voix?: VoixVideo; visage?: ExpressionVisage; d?: number; /** 😇😈 (lot AD4) faite par son ange ou son démon */ cote?: "ange" | "demon" };
 /**
  * 📷 (le lot V2) une expression vue sur mon visage compte comme une réaction (source « visage », avec `visage` et sa
  * durée `d`) : un rire, c'est 😂 ; un sourire, ❤️ ; la surprise, 😮 ; le bof, 😴 ; la grimace, 😱 (« Oh non ! »).
@@ -42,7 +45,7 @@ export const SORTE_DU_VISAGE: Record<ExpressionVisage, SorteVideo> = { rire: "ri
  */
 export type VoixVideo = { id: string; duree: number; ext: string; url?: string };
 /** Un proche qui a vu cette vidéo : sa clé, son prénom, sa figurine assise (les trois premiers), quand il l'a vue, ses réactions. */
-export type ProcheDevantVideo = { cle: string; prenom: string; figurine: ImageSalon | null; vu: number; reactions: ReactionVideo[]; vivante?: FigurineVivante };
+export type ProcheDevantVideo = { cle: string; prenom: string; figurine: ImageSalon | null; vu: number; reactions: ReactionVideo[]; vivante?: FigurineVivante; /** 😇😈 (lot AD4) leurs rushes, si une de ses réactions vient d'eux */ angeDemon?: AngeDemonDeQuelquun };
 
 export const REACTIONS_VIDEO = {
   /** par vidéo et par personne */

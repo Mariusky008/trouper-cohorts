@@ -15,6 +15,7 @@
  *
  * FICHIER PARTAGÉ (l'écran et le serveur).
  */
+import type { RushDUnCote } from "./reactions-video";
 import type { DebatTermine } from "./episode-duel";
 import type { VideoFigurine } from "./videos-figurines";
 import type { DuelDuMoment, DuelVu } from "./duel-eclair";
@@ -77,7 +78,9 @@ export type QuelquunAvant = {
   proche: boolean;
   /** quand il l'a vue (ms) */
   vu: number;
-  reactions: { t: number; cle: CleReaction }[];
+  reactions: { t: number; cle: CleReaction; /** 😇😈 (lot AD4) faite par son ange ou son démon */ cote?: "ange" | "demon" }[];
+  /** 😇😈 (lot AD4) leurs rushes, si une de ses réactions vient d'eux */
+  angeDemon?: Partial<Record<"ange" | "demon", RushDUnCote>>;
 };
 
 /** Un mot écrit sous la vidéo, à sa seconde. */
@@ -136,7 +139,7 @@ export const FIL_PRESENCE = {
 export type PresentFil = { cle: string; prenom: string; figurine: string | null; proche: boolean };
 /** Ce qui vient de se passer dans la salle : une réaction, un mot, une pancarte, ou (🪪 lot FV7) un geste vers quelqu'un. */
 export type EvenementFil = { id: string; cle: string; prenom: string; figurine: string | null; proche: boolean; le: number } & (
-  | { sorte: "reaction"; reaction: CleReaction; /** (🛋️ lot L1) la seconde de la vidéo où il a réagi */ t?: number }
+  | { sorte: "reaction"; reaction: CleReaction; /** (🛋️ lot L1) la seconde de la vidéo où il a réagi */ t?: number; /** 😇😈 (lot AD4) son ange ou son démon, et son rush */ cote?: "ange" | "demon"; rush?: RushDUnCote }
   | { sorte: "mot"; texte: string; /** (🗂️ la partie 1 du 1er décembre) la seconde de la vidéo où il l'a dit */ t?: number }
   /** 🗂️ (la partie 1 du 1er décembre) une pancarte plantée à sa seconde, par quelqu'un de la salle */
   | { sorte: "pancarte"; texte: string; t: number }

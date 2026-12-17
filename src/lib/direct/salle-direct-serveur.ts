@@ -34,6 +34,9 @@ export type FicheEvenement = {
   /** (⚔️ lot L2) un duel en direct dans la salle : lequel, et ce qui vient de s'y passer */
   duel?: string;
   quoi?: string;
+  /** 😇😈 (lot AD4) une réaction de son ange ou de son démon, et le rush de ce côté */
+  cote?: string;
+  rush?: unknown;
   le?: number;
 };
 export type Presences = { regardent: { q: string; ms: number }[]; dedans: { q: string; ms: number; fiche: FicheDedans }[] };
