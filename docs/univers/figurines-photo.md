@@ -151,8 +151,8 @@ L'ancien onglet reste pour les autres, puis il est retiré après son essai sur 
 - Notre photo (écran 15) : une de vos photos commentées (les six dernières de chacun) ou une nouvelle ;
   `duos-photo/<paire>.json` + `.jpg`, une pour les deux ; chacun peut la changer, l'autre voit « X a changé votre photo »
   pendant trois jours. Route : `GET /api/direct/photo-commentee?duo=<clé>`, `POST { action: "notre-photo", cle, id | photo }`.
-- Pas encore : le face-à-face au deuxième échange (il faut le rush « parle de profil » de chacun, une dépense à valider),
-  « Là où je suis », les fonds et le bonus à 7 jours sur 7, 📌 Nos souvenirs.
+- Le face-à-face au deuxième échange : lot PC9 (§ 17). « Là où je suis », les fonds, le bonus à 7 jours sur 7 et
+  📌 Nos souvenirs : lot PC10c (§ 18).
 - PC10b (écran 13) : dans Proches, « Vos conversations » en vignettes : votre photo (ou un fond), vos deux figurines
   dessus, son dernier message, la pastille des non-lus (`GET ?duos=<clés>`). Ceux en attente ou à ajouter restent en
   cartes. Pas de 🔥 dans la liste : il faudrait lire chaque conversation (on la voit en l'ouvrant).
@@ -244,3 +244,22 @@ une image à 0,067 $, un rush à 0,076 $). Le premier essai, sur jean philippe, 
   ouverture). Si les deux rushes sont tournés, chacun s'assoit au bout de la photo, de profil, tourné vers l'autre : celui
   de droite est le même rush joué en miroir. Sinon on reste côte à côte. Une attitude (😂 Réagir) reprend la place le temps
   qu'elle dure.
+
+## 18. Le lot PC10c : les petits bouts de Messages (écrans 14 et 15)
+
+Demandé le 17 décembre 2026 (« Là où je suis », les fonds, le bonus à 7 jours sur 7, « Nos souvenirs »).
+
+- **📸 Là où je suis, maintenant** (feuille « Notre photo ») : l'appareil photo s'ouvre, la photo devient la vôtre, et
+  pendant un jour elle porte « 📸 Là où est X, maintenant » (fiche `ici: true`).
+- **🎨 Un fond** : à la place d'une photo, une des familles de « sans photo » (dégradés, néon, sombre, textures) ; 🎲 tire
+  une autre famille et une autre variante. La fiche du duo garde `fond: { fond, variante }` et pas d'image.
+- **🔓 À 7 jours sur 7** : quand vous vous êtes écrit tous les deux chacun des sept derniers jours (compté par le serveur
+  sur les cent derniers messages, `joursSurSept`), le fond animé s'ouvre. Il se garde tant que ça dure ; ensuite il
+  redevient un dégradé. Fermé, la carte dit où vous en êtes (« Vous en êtes à N »). La « place pour une 3e figurine le
+  temps d'une soirée » de l'écran 15 n'est PAS faite : elle demande de savoir qui peut lire la conversation ce soir-là
+  (à décider avec le propriétaire).
+- **📌 Nos souvenirs** (à côté de « ≡ Toute la conversation ») : toucher un message écrit propose « 📌 Épingler » ;
+  la feuille montre vos messages épinglés (30 au plus, chacun peut en retirer) et vos photos d'avant (12 au plus : la
+  photo qu'on quitte y entre, on peut la reprendre). Rangé dans `duos-photo/<paire>-souvenirs.json`.
+- Route : `POST { action: "notre-photo", cle, fond, variante | photo, ici | avant }`, `POST { action: "epingler", cle,
+  message, oui }`. `?duo=` rend aussi `fond`, `ici`, `bonus`, `souvenirs`.

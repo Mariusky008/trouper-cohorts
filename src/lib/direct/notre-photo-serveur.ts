@@ -13,9 +13,10 @@ import { photoRecue } from "./ange-demon-photo-serveur";
 import { deposer, ecrireJson, lireJson, signer, telecharger } from "./ma-figurine-serveur";
 import { cacheQui, quiEst } from "./scene-du-jour-serveur";
 import { RUSH_PROFIL, demanderLeProfil, rushVu } from "./rushes-serveur";
-import { hDeCle, pairDe, seParlent } from "./talkie-serveur";
+import { dossierMessages, hDeCle, nomsDuFil, nomsRecents, pairDe, qui8, seParlent, type FicheMessage } from "./talkie-serveur";
+import { texteLuDuMessage } from "./talkie";
 import { moiAssis } from "./photo-commentee-serveur";
-import { RUSH_ASSIS, RUSH_DEBOUT, idPhotoValide, type Acteur, type NotreDuo } from "./photo-commentee";
+import { BONUS_JOURS, FOND_BONUS, PHOTOS_D_AVANT_MAX, RUSH_ASSIS, RUSH_DEBOUT, SOUVENIRS_MAX, fondDuoValide, idPhotoValide, joursSurSept, type Acteur, type FondDuoChoisi, type NotreDuo, type Souvenirs } from "./photo-commentee";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 
@@ -24,7 +25,15 @@ const duoImage = (pair: string, id: string) => `duos-photo/${pair}-${id}.jpg`;
 const sesPhotos = (h: string) => `${h}/photo-commentee/photos.json`;
 const fichePhoto = (id: string) => `photos-commentees/${id}.jpg`;
 const ficheJson = (id: string) => `photos-commentees/${id}.json`;
-type FicheDuo = { id: string; par: string; prenom: string; le: string };
+/** (lot PC10c : `fond` à la place d'une photo, `ici` pour « Là où je suis ») */
+type FicheDuo = { id?: string; fond?: FondDuoChoisi; ici?: true; par: string; prenom: string; le: string };
+/** 📌 (lot PC10c) nos souvenirs : les messages épinglés et nos photos d'avant (leurs images restent rangées) */
+const duoSouvenirs = (pair: string) => `duos-photo/${pair}-souvenirs.json`;
+type FicheSouvenirs = {
+  epingles?: { id: string; texte: string; de: string; prenom: string; le: string }[];
+  photos?: { id: string; par: string; prenom: string; le: string }[];
+};
+const ID_IMAGE_DUO = /^[a-z0-9]{10}$/;
 
 const nouvelId = () => {
   const a = "abcdefghijklmnopqrstuvwxyz0123456789";
@@ -59,15 +68,18 @@ async function photosAuChoix(supabase: Supabase, a: string, b: string): Promise<
 export async function notreDuo(supabase: Supabase, moi: Habitant, cle: unknown): Promise<NotreDuo | null> {
   const d = await lesDeux(supabase, moi, cle);
   if (!d) return null;
-  const [f, lui, mienne, choix, profilLui, profilMoi] = await Promise.all([
+  const [f, lui, mienne, choix, profilLui, profilMoi, bonus, souv] = await Promise.all([
     lireJson<Partial<FicheDuo>>(supabase, duoJson(d.pair)),
     acteurDe(supabase, d.h),
     moiAssis(supabase, moi),
     photosAuChoix(supabase, moi.id, d.h),
     rushVu(supabase, d.h, RUSH_PROFIL.cle).catch(() => null),
     rushVu(supabase, moi.id, RUSH_PROFIL.cle).catch(() => null),
+    aLeBonus(supabase, moi, d.pair),
+    lireJson<FicheSouvenirs>(supabase, duoSouvenirs(d.pair)),
   ]);
   const photo = f.id ? await signer(supabase, duoImage(d.pair, f.id)) : "";
+  const fond = !photo && f.fond ? fondDuoValide(f.fond.fond, f.fond.variante) : null;
   return {
     photo: photo || null,
     change: f.id && f.le ? { prenom: f.par === moi.id ? "" : s(f.prenom), moi: f.par === moi.id, le: f.le, recent: Date.now() - Date.parse(f.le) < 3 * 86_400_000 } : null,
@@ -77,7 +89,52 @@ export async function notreDuo(supabase: Supabase, moi: Habitant, cle: unknown):
     attitudes: mienne.attitudes,
     choix,
     profil: { lui: profilLui, moi: profilMoi },
+    // (le fond animé se garde tant que le bonus dure ; sinon il redevient un dégradé)
+    fond: fond && fond.fond === FOND_BONUS && !bonus ? { fond: "degrade", variante: fond.variante } : fond,
+    ici: photo && f.ici && f.le && Date.now() - Date.parse(f.le) < 86_400_000 ? { prenom: f.par === moi.id ? "" : s(f.prenom), moi: f.par === moi.id } : null,
+    bonus,
+    souvenirs: await nosSouvenirs(supabase, moi, d.pair, souv),
   };
+}
+
+/** 🔓 (lot PC10c) 7 jours sur 7 : on s'est écrit tous les deux chacun des sept derniers jours (les cent derniers messages). */
+async function aLeBonus(supabase: Supabase, moi: Habitant, pair: string): Promise<boolean> {
+  const moi8 = qui8(moi.id);
+  const noms = await nomsRecents(supabase, pair).catch(() => []);
+  return joursSurSept(noms.map((n) => ({ moi: n.de8 === moi8, le: new Date(n.ts).toISOString() }))) >= BONUS_JOURS;
+}
+
+/** 📌 Nos souvenirs, vus par moi (les photos d'avant signées une heure). */
+async function nosSouvenirs(supabase: Supabase, moi: Habitant, pair: string, f: FicheSouvenirs): Promise<Souvenirs> {
+  const epingles = (Array.isArray(f.epingles) ? f.epingles : []).map((e) => ({ id: s(e.id), texte: s(e.texte), prenom: e.de === moi.id ? "" : s(e.prenom), moi: e.de === moi.id, le: s(e.le) }));
+  const photos = await Promise.all(
+    (Array.isArray(f.photos) ? f.photos : [])
+      .filter((x) => ID_IMAGE_DUO.test(s(x.id)))
+      .map(async (x) => ({ id: x.id, url: await signer(supabase, duoImage(pair, x.id)), prenom: x.par === moi.id ? "" : s(x.prenom), moi: x.par === moi.id, le: s(x.le) })),
+  );
+  return { epingles, photos: photos.filter((x) => x.url) };
+}
+
+/** 📌 (lot PC10c) Épingler un message de la conversation dans nos souvenirs, ou l'en retirer. */
+export async function epinglerUnMessage(supabase: Supabase, moi: Habitant, cle: unknown, idBrut: unknown, oui: unknown): Promise<{ ok?: true; error?: string; statut?: number }> {
+  const d = await lesDeux(supabase, moi, cle);
+  if (!d) return { error: "Cette conversation n'est pas la tienne.", statut: 403 };
+  const id = s(idBrut);
+  if (!/^[a-z0-9]{1,40}$/.test(id)) return { error: "Quel message ?", statut: 400 };
+  const f = await lireJson<FicheSouvenirs>(supabase, duoSouvenirs(d.pair));
+  const epingles = (Array.isArray(f.epingles) ? f.epingles : []).filter((e) => e.id !== id);
+  if (oui !== false) {
+    const n = (await nomsDuFil(supabase, d.pair)).find((x) => x.id === id);
+    if (!n) return { error: "Ce message n'est plus là.", statut: 404 };
+    const m = await lireJson<FicheMessage>(supabase, `${dossierMessages(d.pair)}/${n.nom}`);
+    const texte = texteLuDuMessage(m).slice(0, 300);
+    if (!texte) return { error: "Ce message ne s'épingle pas.", statut: 400 };
+    const de = s(m.de) === d.h ? d.h : moi.id;
+    const prenom = de === moi.id ? s(moi.prenom) : (await quiEst(supabase, d.h, cacheQui()))?.prenom ?? "";
+    epingles.unshift({ id, texte, de, prenom: prenom.slice(0, 40), le: new Date(n.ts).toISOString() });
+  }
+  if (!(await ecrireJson(supabase, duoSouvenirs(d.pair), { ...f, epingles: epingles.slice(0, SOUVENIRS_MAX) }))) return { error: "Ça n'a pas marché : réessaie.", statut: 502 };
+  return { ok: true };
 }
 
 /**
@@ -94,9 +151,37 @@ export async function demanderLeFaceAFace(supabase: Supabase, moi: Habitant, cle
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 
 /** Changer notre photo : une de nos photos commentées (`id`), ou une nouvelle (`photo`, un JPEG réduit par le téléphone). */
-export async function changerNotrePhoto(supabase: Supabase, moi: Habitant, cle: unknown, idBrut: unknown, photoBrute: unknown): Promise<{ ok?: true; error?: string; statut?: number }> {
+export async function changerNotrePhoto(
+  supabase: Supabase,
+  moi: Habitant,
+  cle: unknown,
+  idBrut: unknown,
+  photoBrute: unknown,
+  // (lot PC10c) un fond, « Là où je suis », ou une de nos photos d'avant
+  autre: { fond?: unknown; variante?: unknown; ici?: unknown; avant?: unknown } = {},
+): Promise<{ ok?: true; error?: string; statut?: number }> {
   const d = await lesDeux(supabase, moi, cle);
   if (!d) return { error: "Vous pourrez choisir votre photo quand vous vous serez ajoutés tous les deux.", statut: 403 };
+  const avant = await lireJson<Partial<FicheDuo>>(supabase, duoJson(d.pair));
+  const qui = { par: moi.id, prenom: s(moi.prenom).slice(0, 40), le: new Date().toISOString() };
+  // 🎨 un fond (l'animé seulement au bonus de 7 jours sur 7)
+  if (autre.fond !== undefined) {
+    const fond = fondDuoValide(autre.fond, autre.variante);
+    if (!fond) return { error: "Quel fond ?", statut: 400 };
+    if (fond.fond === FOND_BONUS && !(await aLeBonus(supabase, moi, d.pair))) return { error: "Les fonds animés s'ouvrent à 7 jours sur 7.", statut: 403 };
+    if (!(await ecrireJson(supabase, duoJson(d.pair), { fond, ...qui } satisfies FicheDuo))) return { error: "Le fond n'est pas parti. Réessaie.", statut: 502 };
+    await garderLaPhotoDAvant(supabase, d.pair, avant);
+    return { ok: true };
+  }
+  // 🖼️ une de nos photos d'avant
+  const ancienne = s(autre.avant);
+  if (ancienne) {
+    const souv = await lireJson<FicheSouvenirs>(supabase, duoSouvenirs(d.pair));
+    if (!ID_IMAGE_DUO.test(ancienne) || !(souv.photos ?? []).some((x) => x.id === ancienne)) return { error: "Cette photo n'est plus là.", statut: 404 };
+    if (!(await ecrireJson(supabase, duoJson(d.pair), { id: ancienne, ...qui } satisfies FicheDuo))) return { error: "La photo n'est pas partie. Réessaie.", statut: 502 };
+    await garderLaPhotoDAvant(supabase, d.pair, avant, ancienne);
+    return { ok: true };
+  }
   let octets: Buffer | null = null;
   const id = idPhotoValide(idBrut);
   if (id) {
@@ -110,9 +195,19 @@ export async function changerNotrePhoto(supabase: Supabase, moi: Habitant, cle: 
   if (!octets) return { error: "Cette photo ne passe pas. Choisis-en une autre.", statut: 400 };
   const nouvel = nouvelId();
   if (!(await deposer(supabase, duoImage(d.pair, nouvel), octets, "image/jpeg"))) return { error: "La photo n'est pas partie. Réessaie.", statut: 502 };
-  const fiche: FicheDuo = { id: nouvel, par: moi.id, prenom: s(moi.prenom).slice(0, 40), le: new Date().toISOString() };
+  const fiche: FicheDuo = { id: nouvel, ...(autre.ici === true && !id ? { ici: true as const } : {}), ...qui };
   if (!(await ecrireJson(supabase, duoJson(d.pair), fiche))) return { error: "La photo n'est pas partie. Réessaie.", statut: 502 };
+  await garderLaPhotoDAvant(supabase, d.pair, avant);
   return { ok: true };
+}
+
+/** 🖼️ La photo qu'on quitte rejoint nos souvenirs (la plus récente d'abord ; celle qu'on reprend en sort). */
+async function garderLaPhotoDAvant(supabase: Supabase, pair: string, avant: Partial<FicheDuo>, reprise = ""): Promise<void> {
+  const souv = await lireJson<FicheSouvenirs>(supabase, duoSouvenirs(pair));
+  let photos = (Array.isArray(souv.photos) ? souv.photos : []).filter((x) => x.id !== reprise);
+  if (avant.id && ID_IMAGE_DUO.test(avant.id) && avant.id !== reprise)
+    photos = [{ id: avant.id, par: s(avant.par), prenom: s(avant.prenom), le: s(avant.le) }, ...photos.filter((x) => x.id !== avant.id)];
+  await ecrireJson(supabase, duoSouvenirs(pair), { ...souv, photos: photos.slice(0, PHOTOS_D_AVANT_MAX) }).catch(() => false);
 }
 
 /** (lot PC11, écran 16) Ma photo du moment : ma dernière photo commentée, avec ma phrase, et ma figurine sur son bord. */

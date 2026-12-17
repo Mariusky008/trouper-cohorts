@@ -113,6 +113,12 @@ const conversation = readFileSync("src/app/collection/photo-commentee/conversati
 ok(/x === "profil" \? profil :/.test(rushesServeur) && /profil-demande\.json/.test(rushesServeur), "face à face : la base de profil n'est faite que si elle est demandée");
 ok(/\.\.\.\(profil \? \[\{ \.\.\.RUSH_PROFIL/.test(rushesServeur), "face à face : le rush de profil n'est tourné que s'il est demandé");
 ok(C.FACE_A_FACE_MESSAGES === 2 && /action: "face-a-face"/.test(conversation) && /duo\?\.profil\?\.lui && duo\?\.profil\?\.moi/.test(conversation), "face à face : au deuxième échange, avec les deux profils, sinon côte à côte");
+// 💬 (lot PC10c) les petits bouts de Messages
+const notrePhoto = readFileSync("src/lib/direct/notre-photo-serveur.ts", "utf8");
+ok(C.BONUS_JOURS === 7 && /fond\.fond === FOND_BONUS && !\(await aLeBonus/.test(notrePhoto), "bonus : le fond animé n'est accepté qu'à 7 jours sur 7, compté par le serveur");
+ok(C.fondDuoValide("anime", 3)?.fond === "anime" && C.fondDuoValide("auto", 0) === null && C.fondDuoValide("degrade", 99)?.variante === 19, "fonds de la conversation : familles connues, variante bornée");
+ok(/texteLuDuMessage\(m\)/.test(notrePhoto) && /nomsDuFil\(supabase, d\.pair\)/.test(notrePhoto), "souvenirs : on épingle le vrai texte d'un message de la conversation");
+ok(/capture="environment"/.test(conversation) && /ici: true/.test(conversation), "Là où je suis : l'appareil photo, et la photo marquée « ici »");
 const montres = [
   ...Object.values(C.PHRASES_PHOTO_COMMENTEE).map((v) => (typeof v === "function" ? v("Élodie") : v)),
   ...C.TONS.flatMap((t) => [C.NOMS_TONS[t].nom, C.NOMS_TONS[t].aide]),
