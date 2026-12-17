@@ -121,7 +121,7 @@ ok(/texteLuDuMessage\(m\)/.test(notrePhoto) && /nomsDuFil\(supabase, d\.pair\)/.
 ok(/capture="environment"/.test(conversation) && /ici: true/.test(conversation), "Là où je suis : l'appareil photo, et la photo marquée « ici »");
 // 📷 (lot PC15) pour tout le monde, freinable côté serveur
 const interrupteurs = readFileSync("src/lib/direct/interrupteurs-serveur.ts", "utf8");
-ok(/lu\("CLIKME_PHOTOS", true\)/.test(interrupteurs) && /CLIKME_PHOTOS: "0"/.test(readFileSync(".github/workflows/clikme-verifications.yml", "utf8")), "pour tous : allumé, freinable par CLIKME_PHOTOS, freiné dans la CI");
+ok(/lu\("CLIKME_PHOTO_COMMENTEE", true\)/.test(interrupteurs) && /CLIKME_PHOTO_COMMENTEE: "0"/.test(readFileSync(".github/workflows/clikme-verifications.yml", "utf8")), "pour tous : allumé, freinable par CLIKME_PHOTO_COMMENTEE, freiné dans la CI");
 ok(!/photos=1/.test(readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8")), "les liens des notifications ne forcent plus ?photos=1");
 const montres = [
   ...Object.values(C.PHRASES_PHOTO_COMMENTEE).map((v) => (typeof v === "function" ? v("Élodie") : v)),

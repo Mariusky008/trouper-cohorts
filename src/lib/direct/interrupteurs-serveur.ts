@@ -41,7 +41,7 @@ export const groupesOuverts = (): boolean => lu("CLIKME_GROUPES_OUVERTS", true);
 /**
  * 📷 (lot PC15, 17 décembre 2026) La photo commentée pour tout le monde : l'onglet Figurines refait, Messages et Ma maison
  * au format photo ; l'ancien onglet (humeur du matin, Ta scène, chaînes, décors) n'est plus montré. Allumée ;
- * `CLIKME_PHOTOS=0` la freine sans déployer. Un téléphone peut toujours choisir : `?photos=1` / `?photos=0`. Les essais
+ * `CLIKME_PHOTO_COMMENTEE=0` la freine sans déployer. Un téléphone peut toujours choisir : `?photos=1` / `?photos=0`. Les essais
  * d'avant tournent freinés (la CI), comme pour Ma maison.
  */
-export const photosPourTous = (): boolean => lu("CLIKME_PHOTOS", true);
+export const photosPourTous = (): boolean => lu("CLIKME_PHOTO_COMMENTEE", true);
