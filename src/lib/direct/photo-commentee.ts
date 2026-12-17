@@ -79,6 +79,7 @@ export const idVoixValide = (v: unknown): string | null => (typeof v === "string
 /** Une voix telle que le téléphone la reçoit : son adresse (signée) et sa durée. */
 export type VoixVue = { url: string; duree: number };
 import type { Avis, Lieu } from "./bons-plans";
+import type { Camp } from "./double-verdict";
 
 export const idPhotoValide = (v: unknown): string | null => (typeof v === "string" && /^[a-z0-9]{12}$/.test(v) ? v : null);
 
@@ -125,6 +126,8 @@ export type PhotoVue = {
   /** 📍 (lot BP1, les bons plans) le lieu où la photo a été prise, s'il l'a dit, et « Tu y retournerais ? » */
   lieu?: Lieu | null;
   avis?: Avis | null;
+  /** 😇😈 (lot DV1) un Double Verdict publié : le camp que l'auteur a choisi */
+  verdict?: Camp | null;
 };
 
 /** (lot PC12) Une place gardée dure 24 h. */
@@ -159,6 +162,8 @@ export type CommentaireVue = {
   reponseA?: string;
   /** (lot PC13) sa vraie voix */
   voix: VoixVue | null;
+  /** ✊ (lot AM4) sa clé, quand je peux aller frapper à sa porte (pas encore mon proche, même tranche d'âge) */
+  ajout?: string;
   /** (lot PC4) deux choix : le côté où il s'est assis (1 ou 2) */
   camp?: 1 | 2;
   /** 👯 (lot PC7) l'ami mis en scène par l'auteur : « demande » (en attente de son accord, vu des deux seulement), « jeu » (la
@@ -251,6 +256,8 @@ export const CHOIX_CREER = [
   // 🚶 (lot AB2, maquette https://claude.ai/artifact/45hPi3HdkFF4hjTogpFuFh) le seul choix où elle marche au lieu de s'asseoir
   { cle: "balade", e: "🚶", nom: "Une balade", aide: "Filme en marchant : ton ange, ton démon ou toi marchez dedans", pret: true },
   { cle: "ange-demon", e: "😇😈", nom: "Ange et démon", aide: "Ils se disputent ta photo", pret: true },
+  // 📸 (lot DV1, les bons plans) un lieu, un plat, une vitrine : la scène de l'ange et du démon, et l'on tranche
+  { cle: "verdict", e: "📸", nom: "Le Double Verdict", aide: "Un lieu, un plat : ils débattent, tu tranches", pret: true },
   { cle: "pensee", e: "💭", nom: "Une pensée", aide: "Sans photo : ta phrase devient l'image", pret: true },
   { cle: "question", e: "❓", nom: "Une question", aide: "Tes proches viennent répondre", pret: true },
   { cle: "deux-choix", e: "⚖️", nom: "Deux choix", aide: "Chacun s'assoit de son côté", pret: true },

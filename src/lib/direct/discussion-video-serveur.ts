@@ -18,6 +18,7 @@ import { PHRASES_SALONS, nomDuSalon, refusDuMessage, salonDe } from "./salons-ou
 import { maVideo } from "./tele-du-jour-serveur";
 import { dansMonHistorique } from "./revoir-serveur";
 import { cheminReactions, reactionsDesProches } from "./reactions-video-serveur";
+import type { AngeDemonDeQuelquun } from "./reactions-video";
 import { aMonMot, laVideo, saTranche, suiteDeLaVideo } from "./mots-video-serveur";
 import { ID_VIDEO, ficheVideo, noterFicheVideo } from "./fiche-video-serveur";
 import { prevenirLaDiscussion } from "./activite-serveur";
@@ -28,7 +29,7 @@ import { ECRITS_VIDEO, PHRASES_DISCUSSION, cercleValide, niveauDeDepart, type Ni
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T & { error?: string; statut?: number; age?: true; refus?: string };
 type Tranche = "adultes" | "jeunes";
-type FicheEcrit = { id?: string; h?: string; q?: string; prenom?: string; texte?: string; le?: number; repond?: string; de?: string; t?: number };
+type FicheEcrit = { id?: string; h?: string; q?: string; prenom?: string; texte?: string; le?: number; repond?: string; de?: string; t?: number; /** 😇😈 lot AD4b */ cote?: string };
 const JOUR_MS = 24 * 3600_000;
 const ID_ECRIT = /^\d{13}-[A-Za-z0-9_-]{4,16}-[0-9a-f]{6}$/;
 const ID_Q = /^[A-Za-z0-9_-]{4,16}$/;
@@ -147,6 +148,14 @@ async function lesEcrits(supabase: Supabase, moi: Habitant, m: Tranche, video: s
   const figurines = new Map<string, { src: string } | null>();
   for (const f of lus.slice(-ECRITS_VIDEO.figurinesMax)) if (!figurines.has(s(f.h))) figurines.set(s(f.h), null);
   await Promise.all([...figurines.keys()].map(async (h) => figurines.set(h, await figurineDeLaMaison(supabase, h).then((x) => (x ? { src: x.src } : null)).catch(() => null))));
+  // 😇😈 (lot AD4b) les mots dits par un ange ou un démon : leurs rushes (gardés 10 min par personne)
+  const coteDe = (f: FicheEcrit) => (f.cote === "ange" || f.cote === "demon" ? f.cote : null);
+  const cotes = new Map<string, AngeDemonDeQuelquun | null>();
+  for (const f of lus) if (coteDe(f) && s(f.h)) cotes.set(s(f.h), null);
+  if (cotes.size) {
+    const { angeDemonDeQuelquun } = await import("./ange-demon-fabrique-serveur");
+    await Promise.all([...cotes.keys()].map(async (h) => cotes.set(h, await angeDemonDeQuelquun(supabase, h).catch(() => null))));
+  }
   return Promise.all(
     lus.map(async (f): Promise<EcritVu> => {
       const r = s(f.repond);
@@ -162,6 +171,11 @@ async function lesEcrits(supabase: Supabase, moi: Habitant, m: Tranche, video: s
         ...(repond ? { repond } : {}),
         ...(s(f.de) ? { de: s(f.de) } : {}),
         ...(typeof f.t === "number" && Number.isFinite(f.t) && f.t >= 0 ? { t: f.t } : {}),
+        ...(() => {
+          const c = coteDe(f);
+          const rush = c ? cotes.get(s(f.h))?.[c] : undefined;
+          return c && rush ? { cote: c, rush } : {};
+        })(),
         moi: s(f.q) === mienQ,
         proche: proches.has(s(f.h)),
         figurine: figurines.get(s(f.h)) ?? null,
@@ -215,7 +229,11 @@ export async function publierEcrit(supabase: Supabase, moi: Habitant, p: Record<
   const prenom = s(await prenomDe(supabase, moi).catch(() => "")) || "Quelqu’un";
   // (🎞️ le fil des vidéos : dit pendant la vidéo, à cette seconde — il y repassera pour ceux qui la regardent après)
   const t = typeof p.t === "number" && Number.isFinite(p.t) && p.t >= 0 && p.t <= Math.max(v.duree, 0) + 5 ? Math.round(p.t * 10) / 10 : null;
-  const fiche: FicheEcrit = { id, h: moi.id, q, prenom, texte: [...texte].slice(0, ECRITS_VIDEO.texte).join(""), le: maintenant, ...(repond ? { repond } : {}), ...(sid ? { de: nomDuSalon(sid.theme, sid.n) } : {}), ...(t !== null ? { t } : {}) };
+  // 😇😈 (lot AD4b) dit par son ange ou son démon : seulement s'ils sont faits (sinon, par sa figurine, sans le dire)
+  const voulu = p.cote === "ange" || p.cote === "demon" ? p.cote : null;
+  const sesCotes = voulu ? await (await import("./ange-demon-fabrique-serveur")).angeDemonDeQuelquun(supabase, moi.id).catch(() => null) : null;
+  const coteSur = voulu && sesCotes?.[voulu] ? voulu : null;
+  const fiche: FicheEcrit = { id, h: moi.id, q, prenom, texte: [...texte].slice(0, ECRITS_VIDEO.texte).join(""), le: maintenant, ...(repond ? { repond } : {}), ...(sid ? { de: nomDuSalon(sid.theme, sid.n) } : {}), ...(t !== null ? { t } : {}), ...(coteSur ? { cote: coteSur } : {}) };
   if (!(await ecrireJson(supabase, `${dossier}/${id}.json`, fiche))) return { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
   await noterFicheVideo(supabase, v);
   // (🔔 je la suis désormais, sans bruit — la première fois, l'écran propose d'être prévenu)

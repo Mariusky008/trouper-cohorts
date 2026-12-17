@@ -512,7 +512,7 @@ export async function detailsDeLaVideo(supabase: Supabase, moi: Habitant, id: un
     mots: ecrits
       .filter((e) => typeof e.t === "number")
       .slice(-FIL_VIDEOS.motsMontres)
-      .map((e) => ({ id: e.id, q: e.q, prenom: e.prenom, texte: e.texte, t: e.t as number, le: e.le, moi: e.moi, proche: e.proche, figurine: e.figurine?.src ?? null })),
+      .map((e) => ({ id: e.id, q: e.q, prenom: e.prenom, texte: e.texte, t: e.t as number, le: e.le, moi: e.moi, proche: e.proche, figurine: e.figurine?.src ?? null, ...(e.cote && e.rush ? { cote: e.cote, rush: e.rush } : {}) })),
     reagi: total + (miennes.length ? 1 : 0),
     coms: ecrits.length,
     miennes: cles(miennes),
@@ -726,14 +726,16 @@ export async function direAuFil(supabase: Supabase, moi: Habitant, p: Record<str
   if (!m) return SANS_AGE;
   const v = await videoDuFil(supabase, m, p.id);
   if (!v) return { error: "Cette vidéo n’est plus dans le fil.", statut: 404 };
-  const r = await publierEcrit(supabase, moi, { id: v.id, texte: p.texte, accord: p.accord, ...(typeof p.t === "number" ? { t: p.t } : {}) });
+  const r = await publierEcrit(supabase, moi, { id: v.id, texte: p.texte, accord: p.accord, ...(typeof p.t === "number" ? { t: p.t } : {}), ...(p.cote === "ange" || p.cote === "demon" ? { cote: p.cote } : {}) });
   // (🛋️ lot FV2 : dire un mot, c'est entrer dans la salle ; ceux qui y sont le lisent tout de suite)
   if (r.ecrit) {
     const q = qui8(moi.id);
     const ici = await assurerDedans(supabase, m, v.id, moi, q).catch(enSilence("fil · entrer dans la salle", null));
     // (🗂️ la partie 1 du 1er décembre, la cartouche du moment : le mot porte sa seconde, pour « ⏪ » dans la salle)
     const t = typeof r.ecrit.t === "number" && Number.isFinite(r.ecrit.t) && r.ecrit.t >= 0 ? r.ecrit.t : null;
-    if (ici) await noterEvenement(supabase, m, v.id, { q, h: moi.id, ...ici }, { sorte: "mot", texte: r.ecrit.texte, ...(t !== null ? { t } : {}) }).catch(enSilence("fil · noter le mot", undefined));
+    // (😇😈 lot AD4b : dit par son ange ou son démon, avec son rush)
+    const cote = r.ecrit.cote && r.ecrit.rush ? { cote: r.ecrit.cote, rush: r.ecrit.rush } : {};
+    if (ici) await noterEvenement(supabase, m, v.id, { q, h: moi.id, ...ici }, { sorte: "mot", texte: r.ecrit.texte, ...(t !== null ? { t } : {}), ...cote }).catch(enSilence("fil · noter le mot", undefined));
     compterApres(moi.id, v.id, ["ecrit"]);
   }
   return r;
@@ -794,7 +796,7 @@ async function noterEvenement(
   qui: { q: string; h: string; prenom: string; figurine: string | null },
   corps:
     | { sorte: "reaction"; reaction: string; t?: number; cote?: "ange" | "demon"; rush?: RushDUnCote }
-    | { sorte: "mot"; texte: string; t?: number }
+    | { sorte: "mot"; texte: string; t?: number; cote?: "ange" | "demon"; rush?: RushDUnCote }
     | { sorte: "pancarte"; texte: string; t: number }
     | { sorte: "geste"; geste: string; a: string; aPrenom: string }
     | { sorte: "duel"; duel: string; quoi: string },
@@ -901,7 +903,12 @@ async function laSalle(supabase: Supabase, moi: Habitant, m: MaisonSalons, video
       const rush = cote ? rushDUnCote(f.rush) : null;
       return [{ ...base, sorte: "reaction", reaction: r.cle, ...(t !== null ? { t } : {}), ...(cote && rush ? { cote, rush } : {}) }];
     }
-    if (f.sorte === "mot" && s(f.texte)) return [{ ...base, sorte: "mot", texte: s(f.texte), ...(t !== null ? { t } : {}) }];
+    if (f.sorte === "mot" && s(f.texte)) {
+      // 😇😈 (lot AD4b) dit par son ange ou son démon
+      const cote = f.cote === "ange" || f.cote === "demon" ? f.cote : null;
+      const rush = cote ? rushDUnCote(f.rush) : null;
+      return [{ ...base, sorte: "mot", texte: s(f.texte), ...(t !== null ? { t } : {}), ...(cote && rush ? { cote, rush } : {}) }];
+    }
     // (🗂️ la partie 1 du 1er décembre : une pancarte plantée par quelqu'un de la salle, à sa seconde)
     if (f.sorte === "pancarte" && s(f.texte) && t !== null) return [{ ...base, sorte: "pancarte", texte: s(f.texte), t }];
     // (🪪 lot FV7 : un geste vers quelqu'un de la salle — pas vers ceux qu'il ne veut plus voir)

@@ -16,7 +16,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { jourParis } from "@/lib/jour-paris";
 import type { Habitant } from "./habitant";
 import { consignePhoto, lireRepliques, photoRecue } from "./ange-demon-photo-serveur";
-import { deposer, ecrireJson, lireJson, signer, telecharger } from "./ma-figurine-serveur";
+import { deposer, ecrireJson, lireJson, prochesDe, signer, telecharger } from "./ma-figurine-serveur";
 import { motInterdit } from "./mots-interdits";
 import { amisDe, cacheQui, quiEst } from "./scene-du-jour-serveur";
 import { demanderLesRushesDuLieu, rushVu } from "./rushes-serveur";
@@ -26,6 +26,8 @@ import { PHRASES_AMI, regleEntre, regleSceneValide, type RegleScene, type Statut
 import { prevenirUnHabitant } from "./push-salons";
 import { sesDixHuitAns } from "./majorite-serveur";
 import { avisValide, lieuRecu, type Avis, type Lieu } from "./bons-plans";
+import { campValide, type Camp } from "./double-verdict";
+import { memeTrancheAge } from "./amis";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -45,7 +47,7 @@ type AmiFiche = { h: string; statut: StatutMise | "refuse"; texte: string; propr
 const reglages = (h: string) => `${h}/photo-commentee/reglages.json`;
 
 type VoixFiche = { chemin: string; duree: number };
-type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche; sans?: SansPhoto; extrait?: Extrait; ami?: AmiFiche; lieu?: Lieu; avis?: Avis };
+type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche; sans?: SansPhoto; extrait?: Extrait; ami?: AmiFiche; lieu?: Lieu; avis?: Avis; verdict?: Camp };
 type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string; voix?: VoixFiche ; camp?: 1 | 2 };
 
 const cles = () => [...new Set([process.env.GEMINI_API_KEY, process.env.GEMINI_VIDEO_API_KEY, process.env.GOOGLE_API_KEY].map(s).filter(Boolean))];
@@ -319,6 +321,8 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
   const lieu = photo ? lieuRecu(p.lieu) : null;
   if (lieu && motInterdit(lieu.nom)) return { error: "Ce nom de lieu ne peut pas partir.", statut: 400 };
   const avis = lieu ? avisValide(p.avis) : null;
+  // (😇😈 lot DV1 : un Double Verdict, l'ange et le démon sur la photo, et le camp choisi)
+  const verdict = photo && qui === "ange-demon" ? campValide(p.verdict) : null;
   if (!(await compter(supabase, compteurPublications(moi.id), PUBLICATIONS_PAR_JOUR))) return { error: "Assez de photos pour aujourd'hui. Reviens demain.", statut: 429 };
   const id = nouvelId();
   const fiche: Fiche = {
@@ -336,6 +340,7 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
     ...(ami ? { ami } : {}),
     ...(lieu ? { lieu } : {}),
     ...(avis ? { avis } : {}),
+    ...(verdict ? { verdict } : {}),
   };
   if (qui !== "ange-demon" && p.voix) {
     const v = await voixDeposee(supabase, moi, p.voix, p.duree);
@@ -383,6 +388,15 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours
     if (!ad.has(h)) ad.set(h, monAngeEtMonDemon(supabase, h).then((x) => (x ? { ange: x.ange.calme, demon: x.demon.calme } : null)).catch(() => null));
     return ad.get(h)!;
   };
+  // ✊ (lot AM4) qui je peux aller ajouter : pas encore mon proche, la même tranche d'âge que moi
+  const [mesProches, monAge] = await Promise.all([prochesDe(supabase, moi.id).catch(() => new Set<string>()), sesDixHuitAns(supabase, moi.id).catch(() => null)]);
+  const ages = new Map<string, Promise<boolean | null>>();
+  const ageDe = (h: string) => {
+    if (!ages.has(h)) ages.set(h, sesDixHuitAns(supabase, h).catch(() => null));
+    return ages.get(h)!;
+  };
+  const ajoutDe = async (h: string, cle: string | undefined): Promise<{ ajout?: string }> =>
+    cle && h !== moi.id && !mesProches.has(h) && memeTrancheAge(monAge, await ageDe(h)) ? { ajout: cle } : {};
   const vues = await Promise.all(
     recents.map(async (r): Promise<PhotoVue | null> => {
       const [f, c, pl] = await Promise.all([lireJson<Fiche>(supabase, ficheJson(r.id)), lireJson<{ c?: Commentaire[] }>(supabase, ficheCommentaires(r.id)), lireJson<Place>(supabase, fichePlace(r.id))]);
@@ -404,7 +418,7 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours
           const prenom = qc?.prenom || s(x.prenom) || "Ton ami";
           // (privé : « X et toi » nomme l'autre des deux)
           const avec = !x.prive ? "" : x.h === moi.id ? (x.pour ? (await quiEst(supabase, x.pour, cache))?.prenom || "ton ami" : auteur) : prenom;
-          return { id: x.id, moi: x.h === moi.id, prenom, figurine: qc?.image ?? "", texte: s(x.texte), ton: tonValide(x.ton), ia: x.ia === true, prive: x.prive === true, avec, assis: ac ?? null, cree: s(x.cree), ...(x.reponseA ? { reponseA: x.reponseA } : {}), ...(x.camp === 1 || x.camp === 2 ? { camp: x.camp } : {}), voix: await voixVue(supabase, x.voix) };
+          return { id: x.id, moi: x.h === moi.id, prenom, figurine: qc?.image ?? "", texte: s(x.texte), ton: tonValide(x.ton), ia: x.ia === true, prive: x.prive === true, avec, assis: ac ?? null, cree: s(x.cree), ...(x.reponseA ? { reponseA: x.reponseA } : {}), ...(x.camp === 1 || x.camp === 2 ? { camp: x.camp } : {}), voix: await voixVue(supabase, x.voix), ...(await ajoutDe(x.h, qc?.cle)) };
         }),
       );
       // (🪑 la place gardée : vue de l'auteur et de l'ami, tant qu'il ne s'est pas assis et pendant 24 h)
@@ -447,6 +461,7 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours
         extrait,
         lieu: !sans && !extrait ? lieuRecu(f.lieu) : null,
         avis: !sans && !extrait && f.lieu ? avisValide(f.avis) : null,
+        verdict: qui === "ange-demon" ? campValide(f.verdict) : null,
       };
     }),
   );

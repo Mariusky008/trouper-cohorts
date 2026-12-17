@@ -51,6 +51,33 @@ ok(A.lienPour(`${t}?x=1`, "Lou") === `${t}?x=1&pour=Lou`, "un lien qui a déjà 
 ok(A.lienSms("Hé", t).startsWith("sms:?&body=") && A.lienSms("Hé", t).includes(encodeURIComponent(t)), "le SMS porte le texte et le lien");
 ok(A.PHRASES_AMIS.texteInvitation("Aurélia") === "Hé Aurélia ! J’ai un truc à te montrer… 👀", "le message d'invitation, à son prénom");
 
+console.log("· ✊ toc toc (AM4)");
+ok(A.memeTrancheAge(true, true) && A.memeTrancheAge(true, null) && A.memeTrancheAge(null, null), "adultes, ou âge pas dit : on peut s'ajouter");
+ok(A.memeTrancheAge(false, false), "deux 15-17 ans : oui");
+ok(!A.memeTrancheAge(false, true) && !A.memeTrancheAge(true, false), "un 15-17 ans et un adulte : non");
+ok(!A.memeTrancheAge(false, null) && !A.memeTrancheAge(null, false), "un 15-17 ans et quelqu'un qui n'a pas dit son âge : non");
+ok(A.MOTS_TOC.includes(A.motTocValide(A.MOTS_TOC[2])), "un mot proposé passe");
+ok(A.motTocValide("<script>") === A.MOTS_TOC[0] && A.motTocValide(undefined) === A.MOTS_TOC[0], "un texte libre devient « On devient proches ? »");
+ok(A.TOCS_PAR_JOUR > 0 && A.TOCS_PAR_JOUR <= 30, "un nombre de portes par jour, limité");
+const textesToc = Object.values(A.PHRASES_TOC).map((v) => (typeof v === "function" ? v("Élodie") : v));
+ok(textesToc.every((x) => typeof x === "string" && x.length > 0 && !/exemple/i.test(x)), "les textes du toc toc : jamais vides, jamais « exemple »");
+
+console.log("· 🎬 la bande-annonce (AM2)");
+const rd = A.repliquesParDefaut("Aurélia");
+ok(rd.length === A.REPLIQUES_BA && rd[0].includes("Aurélia"), "5 répliques, la première à son prénom");
+ok(!A.repliquesParDefaut("")[0].includes(", ,") && !A.repliquesParDefaut("")[0].includes("undefined"), "sans prénom : une première réplique qui tient debout");
+ok(A.repliqueNette("  Salut <b>toi</b>\n ") === "Salut b toi /b", "une ligne, sans balise");
+ok(A.repliqueNette("x".repeat(300)).length === A.REPLIQUE_MAX, "110 signes au plus");
+const rn = A.repliquesNettes(["Coucou", "", null], "Lou");
+ok(rn.length === 5 && rn[0] === "Coucou" && rn[1] === A.repliquesParDefaut("Lou")[1] && rn[4] === A.repliquesParDefaut("Lou")[4], "une réplique vide reprend celle par défaut");
+ok(A.repliquesNettes("pas une liste", "Lou").join() === A.repliquesParDefaut("Lou").join(), "n'importe quoi : les répliques par défaut");
+ok(A.lienBandeAnnonce("https://clikme.fr/bande/b123", "a0123456789") === "https://clikme.fr/bande/b123/a/a0123456789", "le lien de la bande-annonce, sur la page de la table");
+ok(A.lienBandeAnnonce("https://clikme.fr/bande/b123?pour=Lou", "a0123456789") === "https://clikme.fr/bande/b123/a/a0123456789", "le lien de la table sans sa question");
+ok(A.ID_BA.test("a0123456789") && !A.ID_BA.test("a01") && !A.ID_BA.test("../x"), "un identifiant de bande-annonce bien formé");
+ok(A.BANDES_ANNONCES_PAR_JOUR > 0 && A.BANDES_ANNONCES_PAR_JOUR <= 30, "un nombre d'invitations par jour, limité");
+const textesBa = [...Object.values(A.PHRASES_BA).map((v) => (typeof v === "function" ? v("Kilian", "Aurélia") : v)), ...rd];
+ok(textesBa.every((x) => typeof x === "string" && x.length > 0 && !/exemple/i.test(x)), "les textes de la bande-annonce : jamais vides, jamais « exemple »");
+
 console.log("· les textes");
 const textes = Object.values(A.PHRASES_AMIS).map((v) => (typeof v === "function" ? v("Aurélia") : v));
 ok(textes.every((x) => typeof x === "string" && x.length > 0), "aucun texte vide");

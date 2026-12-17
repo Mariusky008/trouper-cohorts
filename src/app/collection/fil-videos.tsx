@@ -76,7 +76,7 @@ import {
   type Ambiance,
   type ReactionVue,
 } from "@/lib/direct/salle-vivante";
-import { GRAND_MOMENT, momentDeReaction, motDuMoment, type Moment } from "@/lib/direct/grands-moments";
+import { GRAND_MOMENT, MOMENTS, momentDeReaction, motDuMoment, type Moment } from "@/lib/direct/grands-moments";
 import { FigurineVivanteVue, RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import type { FigurineVivante } from "@/lib/direct/expressions-figurine";
 import { vignetteYouTube } from "@/lib/direct/tele";
@@ -1431,7 +1431,12 @@ type MomentToi = {
 /** 🛋️ (lot L1) la scène de la salle ouverte (sa taille, sa hauteur), et d'où part chacun */
 type Geometrie = { L: number; H: number; haut: number; de: Record<string, { x: number; y: number; h: number }> };
 /** 🛋️ (lot L1) le grand moment d'un autre (ou de deux, « au même moment »), dans la salle ouverte */
-type SceneAutre = { id: string; cle: string; qui: { q: string; prenom: string; figurine: string | null; /** 😇😈 (lot AD4) son ange ou son démon */ cote?: CoteReaction; rush?: RushDUnCote }[]; geo: Geometrie; ensemble?: string };
+type SceneAutre = { id: string; cle: string; qui: { q: string; prenom: string; figurine: string | null; /** 😇😈 (lot AD4) son ange ou son démon */ cote?: CoteReaction; rush?: RushDUnCote; /** ✍️ (lot AD4b) le mot écrit qu'il crie */ texte?: string }[]; geo: Geometrie; ensemble?: string; /** (lot AD4b) le moment d'un mot crié par un côté */ m?: Moment };
+/** ✍️😇😈 (lot AD4b) un mot écrit crié par l'ange ou le démon : une lumière dorée qui monte, ou des flammes */
+const MOMENT_DU_COTE: Record<CoteReaction, Moment> = {
+  ange: { ...MOMENTS.coeur, e: "😇", nom: "Mon ange", couleur: "#F5C542", teinte: "rgba(255,215,80,.45)", parts: ["✨", "😇", "⭐", "✨"] },
+  demon: { ...MOMENTS.feu, e: "😈", nom: "Mon démon", couleur: "#D9302A", teinte: "rgba(220,40,30,.5)", parts: ["🔥", "😈", "✨", "🔥"] },
+};
 /** 😇😈 (lot AD4) qui réagit, assis sur le canapé : mon ange, mon démon, ou moi */
 type CoteReaction = "ange" | "demon";
 const CLE_COTE = "clikme-cote-canape";
@@ -1441,11 +1446,13 @@ const PAD = {
   demon: "😈 Mon démon",
   moi: "🙂 Moi",
   reagisAvec: (x: CoteReaction) => (x === "ange" ? "Réagis avec ton ange" : "Réagis avec ton démon"),
+  /** ✍️ (lot AD4b) le champ « Dis un mot » quand l'ange ou le démon le dira */
+  ditLe: (x: CoteReaction) => (x === "ange" ? "Écris, ton ange le dit…" : "Écris, ton démon le dit…"),
 } as const;
 /** ⚡ (lot L1) un passage qui divise, là, maintenant : les deux côtés ; « contre » : ceux d'en face, si j'en suis */
 type Coupe = { k: number; t: number; cote: ReactionVue[]; face: ReactionVue[]; contre: ReactionVue[] };
 /** (🗂️ la partie 1 du 1er décembre : `t`, sa seconde dans la vidéo — « ⏪ » dans la salle ; `pancarte` : une pancarte plantée) */
-type Dit = { k: number; prenom: string; figurine: string | null; texte: string; proche: boolean; moi: boolean; part?: boolean; direct?: boolean; t?: number; pancarte?: true };
+type Dit = { k: number; prenom: string; figurine: string | null; texte: string; proche: boolean; moi: boolean; part?: boolean; direct?: boolean; t?: number; pancarte?: true; /** 😇😈 (lot AD4b) */ cote?: CoteReaction };
 /** 🌬️ (la partie 1 du 1er décembre) la réaction qui passe dans son fauteuil, une seule à la fois : son geste, son badge */
 type Anime = { q: string; geste: string; badge: string; k: number };
 /** (une réaction qui attend son tour ; `limite` : passé ce moment, elle ne passe plus) */
@@ -2081,6 +2088,24 @@ function Carte({
     },
     [c.id, annoncer, relier, geometrie, tourner, verifierDivise, enfiler, montrerTete, pomper, ambiancer],
   );
+  /** ✍️😇😈 (lot AD4b) un mot écrit dit par un ange ou un démon : il jaillit de sa place, bouche ouverte, et le crie en
+   * lettres BD (à la place de la petite bulle au-dessus du fauteuil). Faux si la salle n'est pas là pour le montrer. */
+  const crierMot = useCallback(
+    (x: { q: string; prenom: string; figurine: string | null; cote: CoteReaction; rush: RushDUnCote; texte: string }) => {
+      if (!ouverteRef.current) return false;
+      const geo = geometrie([x.q]);
+      if (!geo) return false;
+      const id = `${c.id}-m${++numero}`;
+      setMoment(null);
+      setSceneAutre({ id, cle: "mot", qui: [{ q: x.q, prenom: x.prenom, figurine: x.figurine, cote: x.cote, rush: x.rush, texte: x.texte }], geo, m: MOMENT_DU_COTE[x.cote] });
+      const duree = Math.max(SALLE_VIVANTE.momentAutreMs, 1500 + dureeDuCri(x.texte));
+      finScene.current = Date.now() + duree;
+      derniereScene.current = Date.now();
+      window.setTimeout(() => setSceneAutre((y) => (y?.id === id ? null : y)), duree);
+      return true;
+    },
+    [c.id, geometrie],
+  );
 
   // ⏱️ à chaque seconde de la vidéo qui joue : ce qui s'est passé à ce moment-là chez ceux d'avant
   const dernier = useRef<number | null>(null);
@@ -2123,7 +2148,9 @@ function Carte({
           }
       for (const m of x.mots)
         if (m.t > avant && m.t <= t && !ditsALInstant.current.has(m.id)) {
-          dire({ prenom: m.moi ? "Toi" : m.prenom, figurine: m.figurine, texte: m.texte, proche: m.proche, moi: m.moi, t: m.t });
+          dire({ prenom: m.moi ? "Toi" : m.prenom, figurine: m.figurine, texte: m.texte, proche: m.proche, moi: m.moi, t: m.t, ...(m.cote ? { cote: m.cote } : {}) });
+          // (😇😈 lot AD4b : dit par son ange ou son démon, il le crie depuis sa place)
+          if (m.cote && m.rush && crierMot({ q: m.moi ? "toi" : m.q, prenom: m.prenom, figurine: m.figurine, cote: m.cote, rush: m.rush, texte: m.texte })) continue;
           // (🗂️ 7 décembre 2026 : son mot passe aussi en bulle au-dessus de son fauteuil, comme celui de quelqu'un qui est là)
           const qui = m.moi ? "toi" : m.q;
           setParoles((y) => ({ ...y, [qui]: m.texte }));
@@ -2147,7 +2174,7 @@ function Carte({
         }
     });
     return () => ecouter(c.id, null);
-  }, [c.id, c.duree, ecouter, pop, dire, lever, voirReaction]);
+  }, [c.id, c.duree, ecouter, pop, dire, lever, voirReaction, crierMot]);
 
   // 🔴 (lot FV2) ce qui se passe dans la salle, en direct : leurs réactions et leurs mots, tout de suite
   useEffect(() => {
@@ -2183,16 +2210,18 @@ function Carte({
           majDetails(c.id, (x) => ({ ...x, pancartes: [...(x.pancartes ?? []).filter((y) => y.q !== pc.q), pc].sort((a, b) => a.t - b.t) }));
           if (ouverteRef.current) enfiler({ q: e.cle, cle: "pancarte", e: "🪧", t: e.t });
         } else {
-          dire({ prenom: e.prenom, figurine: e.figurine, texte: e.texte, proche: e.proche, moi: false, direct: true, ...(typeof e.t === "number" ? { t: e.t } : {}) });
+          dire({ prenom: e.prenom, figurine: e.figurine, texte: e.texte, proche: e.proche, moi: false, direct: true, ...(typeof e.t === "number" ? { t: e.t } : {}), ...(e.cote ? { cote: e.cote } : {}) });
           // (son mot est aussi dans la discussion de la vidéo : 💬 le compte)
           majDetails(c.id, (x) => ({ ...x, coms: x.coms + 1 }));
+          // (😇😈 lot AD4b : dit par son ange ou son démon, il le crie depuis sa place)
+          if (e.cote && e.rush && crierMot({ q: e.cle, prenom: e.prenom, figurine: e.figurine, cote: e.cote, rush: e.rush, texte: e.texte })) continue;
           setParoles((x) => ({ ...x, [e.cle]: e.texte }));
           window.setTimeout(() => setParoles((x) => (x[e.cle] === e.texte ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== e.cle)) : x)), 3500);
         }
       }
     });
     return () => ecouterSalle(c.id, null);
-  }, [c.id, ecouterSalle, pop, dire, majDetails, montrerGeste, voirReaction, suivreDuel, enfiler, pousser]);
+  }, [c.id, ecouterSalle, pop, dire, majDetails, montrerGeste, voirReaction, crierMot, suivreDuel, enfiler, pousser]);
 
   const reagir = async (cle: string, sansAsseoir = false) => {
     if (invite) return invite();
@@ -2305,18 +2334,23 @@ function Carte({
     setAccord(false);
     setOccupe(true);
     const t = secondeDeLApercu(c.id) ?? dernier.current ?? 0;
-    const rep = await poster({ action: "dire", id: c.id, t: Math.round(t * 10) / 10, texte: t0, accord: true }).catch(() => null);
-    const j = (await rep?.json().catch(() => ({}))) as { ecrit?: { id: string }; error?: string } | undefined;
+    // 😇😈 (lot AD4b) assis, mon ange ou mon démon dit mon mot, si je l'ai choisi
+    const coteChoisi = ouverte && angeDemon && coteCanape !== "moi" ? coteCanape : undefined;
+    const rep = await poster({ action: "dire", id: c.id, t: Math.round(t * 10) / 10, texte: t0, accord: true, ...(coteChoisi ? { cote: coteChoisi } : {}) }).catch(() => null);
+    const j = (await rep?.json().catch(() => ({}))) as { ecrit?: { id: string; cote?: CoteReaction }; error?: string } | undefined;
     setOccupe(false);
     if (!rep?.ok || !j?.ecrit) return setNote(j?.error ?? P.panne);
     setTexte("");
     setNote("");
     ditsALInstant.current.add(j.ecrit.id);
     marquerDedans(c.id);
-    setParoles((x) => ({ ...x, toi: t0 }));
-    window.setTimeout(() => setParoles((x) => (x.toi === t0 ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== "toi")) : x)), 3500);
-    dire({ prenom: "Toi", figurine: moi, texte: t0, proche: false, moi: true, t });
-    majDetails(c.id, (x) => ({ ...x, coms: x.coms + 1, mots: [...x.mots, { id: j.ecrit!.id, q: "", prenom: "Toi", texte: t0, t, le: Date.now(), moi: true, proche: false, figurine: moi }] }));
+    const parCote = j.ecrit.cote && angeDemon?.[j.ecrit.cote] ? j.ecrit.cote : undefined;
+    if (!(parCote && angeDemon && crierMot({ q: "toi", prenom: "Toi", figurine: moi, cote: parCote, rush: angeDemon[parCote], texte: t0 }))) {
+      setParoles((x) => ({ ...x, toi: t0 }));
+      window.setTimeout(() => setParoles((x) => (x.toi === t0 ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== "toi")) : x)), 3500);
+    }
+    dire({ prenom: "Toi", figurine: moi, texte: t0, proche: false, moi: true, t, ...(parCote ? { cote: parCote } : {}) });
+    majDetails(c.id, (x) => ({ ...x, coms: x.coms + 1, mots: [...x.mots, { id: j.ecrit!.id, q: "", prenom: "Toi", texte: t0, t, le: Date.now(), moi: true, proche: false, figurine: moi, ...(parCote && angeDemon ? { cote: parCote, rush: angeDemon[parCote] } : {}) }] }));
   };
 
   // 🪧 (phase 1, P3) toucher sa figurine : la seconde est prise là, on écrit 3 ou 4 mots, « 🪧 Planter à 1:14 »
@@ -2880,6 +2914,8 @@ function Carte({
   const ligneCanape = DECOUVRIR_SIMPLE && !ouverte && !fig;
   // (🛋️ lot D2e : assis, on réagit avec sa figurine — ses têtes, pas des émojis)
   const reagirAvecMaFigurine = DECOUVRIR_SIMPLE && ouverte && !fig && Boolean(moi);
+  // ✍️ (lot AD4b) le champ dit qui va le dire : mon ange, mon démon, ou ma figurine
+  const champDit = reagirAvecMaFigurine && angeDemon && coteCanape !== "moi" ? PAD.ditLe(coteCanape) : reagirAvecMaFigurine ? P.disAssis : P.dis;
   const phraseRangee = phraseLive ?? (d ? phraseDeLaRangee((d.avant ?? []).map((a) => a.prenom), d.reagi, avecToi) : "");
   const placesLibres = (() => {
     const ici = new Set((salle?.dedans ?? []).map((x) => x.cle));
@@ -3510,7 +3546,7 @@ function Carte({
           void envoyer(false);
         }}
       >
-        <input ref={champMot} type="text" value={texte} maxLength={90} placeholder={reagirAvecMaFigurine ? P.disAssis : P.dis} aria-label={reagirAvecMaFigurine ? P.disAssis : P.dis} onChange={(e) => setTexte(e.target.value)} data-dire />
+        <input ref={champMot} type="text" value={texte} maxLength={90} placeholder={champDit} aria-label={champDit} onChange={(e) => setTexte(e.target.value)} data-dire />
         <button type="submit" aria-label={P.envoyer} disabled={occupe || !texte.trim()}>
           ➤
         </button>
@@ -4061,7 +4097,7 @@ function Gradin({
   const voitFiche = useDebloque("ficheFigurine");
   const voitMots = useDebloque("cartouche");
   const mS = moment?.salle ? momentDeReaction(moment.cle) : null;
-  const mScene = scene ? momentDeReaction(scene.cle) : null;
+  const mScene = scene ? (scene.m ?? momentDeReaction(scene.cle)) : null;
   // (🛋️ lot L1 : ceux qui sont en scène quittent leur fauteuil, le temps du moment)
   const enScene = new Set([...(scene?.qui.map((x) => x.q) ?? []), ...(moment?.salle?.deAvec && moment.avec ? [moment.avec.q] : [])]);
   const tourne = (q: string) => `${tournes?.vers[q] ? ` tourne-${tournes.vers[q]}` : ""}${tournes?.non.includes(q) ? " non" : ""}`;
@@ -4335,7 +4371,7 @@ function Gradin({
             ensemble={scene.ensemble}
             vedettes={scene.qui.map((x) =>
               x.cote && x.rush
-                ? { cle: x.q, mot: "", de: scene.geo.de[x.q], figure: (h: number) => <CoteDuMoment rush={x.rush!} h={h} texte={`${motDuMoment(mScene, `${scene.id}-${x.q}`)} !`} cote={x.cote!} /> }
+                ? { cle: x.q, mot: "", de: scene.geo.de[x.q], figure: (h: number) => <CoteDuMoment rush={x.rush!} h={h} texte={x.texte ?? `${motDuMoment(mScene, `${scene.id}-${x.q}`)} !`} cote={x.cote!} /> }
                 : { cle: x.q, mot: motDuMoment(mScene, `${scene.id}-${x.q}`), de: scene.geo.de[x.q], figure: (h: number) => figureDe(x, h, mScene) },
             )}
           />

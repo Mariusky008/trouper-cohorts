@@ -221,8 +221,36 @@ await p.waitForTimeout(9000);
 const rh = await appel(HUGO, ROUTE, { action: "reagir", id: V, t: 4, cle: "coeur", cote: "demon" });
 ok(rh.statut === 200, `Hugo réagit ❤️ avec son démon (${rh.statut} ${rh.error ?? ""})`);
 ok(await attendre(async () => (await carteV.locator('[data-scene-autre] [data-cote-moment="demon"]').count()) === 1, 15000), "… Léa voit le démon de Hugo jaillir de sa place");
+
+// ═══ ✍️😇😈 (lot AD4b) LES MOTS ÉCRITS DITS PAR L'ANGE OU LE DÉMON ═══
+ok((await carteV.locator("[data-dire]").getAttribute("placeholder")) === "Écris, ton ange le dit…", "✍️ le champ : « Écris, ton ange le dit… »");
+await p.waitForTimeout(3000);
+await carteV.locator("[data-dire]").fill("Trop mignon ce chat");
+await carteV.locator(".fv-dire button[type=submit]").click();
+if (await attendre(async () => (await carteV.locator("[data-accord-publier]").count()) === 1, 3000)) await carteV.locator("[data-accord-publier]").click();
+ok(await attendre(async () => (await carteV.locator('[data-scene-autre="mot"] [data-cote-moment="ange"]').count()) === 1, 6000), "… « Publier » : son ange jaillit de sa place");
+ok(await attendre(async () => (await carteV.locator('[data-scene-autre="mot"] [data-lettres-bd="ange"]').getAttribute("aria-label").catch(() => "")) === "Trop mignon ce chat", 4000), "… et crie son mot en lettres BD");
+ok((await carteV.locator('[data-siege="toi"] [data-parole]').count()) === 0, "… pas de petite bulle au-dessus de sa place");
+await p.screenshot({ path: `${D}/question-sortie-5-mot-ange.png` });
+const discZ = await appel(ZOE, `/api/direct/discussion-video?video=${V}`);
+const motLea = (discZ.discussion?.ecrits ?? []).find((e) => e.texte === "Trop mignon ce chat");
+ok(motLea?.cote === "ange" && /^https?:/.test(motLea?.rush?.calme?.video ?? ""), "… gardé dans la discussion « par son ange », avec son rush");
+const revuZ = await appel(ZOE, `${ROUTE}?video=${V}`);
+ok((revuZ.details?.mots ?? []).some((m) => m.texte === "Trop mignon ce chat" && m.cote === "ange"), "… et il revient à sa seconde, dit par son ange, pour qui revoit la vidéo");
+await p.waitForTimeout(3000);
+const rd = await appel(HUGO, ROUTE, { action: "dire", id: V, t: 5, texte: "Il triche celui-là", accord: true, cote: "demon" });
+ok(rd.statut === 200 && rd.ecrit?.cote === "demon", `Hugo écrit un mot, dit par son démon (${rd.statut} ${rd.error ?? ""})`);
+ok(await attendre(async () => (await carteV.locator('[data-scene-autre="mot"] [data-lettres-bd="demon"]').getAttribute("aria-label").catch(() => "")) === "Il triche celui-là", 15000), "… Léa voit son démon jaillir et crier son mot");
+const rz = await appel(ZOE, ROUTE, { action: "dire", id: V, t: 6, texte: "Pas de démon ici", accord: true, cote: "demon" });
+ok(rz.statut === 200 && !rz.ecrit?.cote, "… sans ange ni démon faits, le côté est ignoré (le mot part, dit par sa figurine)");
+await carteV.locator("[data-discussion-video]").click();
+ok(await attendre(async () => (await p.locator('[data-par-cote="ange"]').count()) >= 1 && (await p.locator('[data-par-cote="demon"]').count()) >= 1, 10000), "💬 la discussion : « par ton ange », « par son démon »");
+await p.screenshot({ path: `${D}/question-sortie-6-discussion.png` });
+await p.locator("[data-fermer-discussion]").click();
+
 // (🙂 Moi : comme avant)
 await carteV.locator('[data-cote-canape="moi"]').click();
+ok((await carteV.locator("[data-dire]").getAttribute("placeholder")) !== "Écris, ton ange le dit…", "🙂 « Moi » : le champ redevient celui de sa figurine");
 ok(/Réagis avec ta figurine/.test(await carteV.locator("[data-reagis-avec-ta-figurine]").innerText()) && (await p.evaluate(() => localStorage.getItem("clikme-cote-canape"))) === "moi", "🙂 « Moi » : sa figurine, et le choix reste pour la vidéo suivante");
 
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.slice(0, 3).join(" | ")})` : ""}`);

@@ -56,7 +56,7 @@ ok(/prive: cible\.prive === true/.test(serveur), "la réponse à un privé est p
 // (lot PC1b) qui parle, les attitudes, la feuille Créer
 ok(C.QUI.join(",") === "moi,ange-demon,reaction" && C.quiValide("x") === "moi", "qui parle : moi, ange et démon, une réaction (pas de figurines en plus)");
 ok(C.ATTITUDES.every((a) => a.cle && a.e && a.nom) && C.attitudeValide("rit") === "rit" && C.attitudeValide("danse") === null, "les attitudes sont des rushes connus");
-ok(C.CHOIX_CREER.length === 9 && C.CHOIX_CREER[3].cle === "balade", "la feuille Créer : les huit choix de la maquette (écran 11), plus « 🚶 Une balade » sous « Une vidéo » (lot AB2)");
+ok(C.CHOIX_CREER.length === 10 && C.CHOIX_CREER[3].cle === "balade" && C.CHOIX_CREER[5].cle === "verdict", "la feuille Créer : les huit choix de la maquette (écran 11), plus « 🚶 Une balade » sous « Une vidéo » (lot AB2) et « 📸 Le Double Verdict » sous « Ange et démon » (lot DV1)");
 ok(C.PIEDS_DANS_LE_RUSH > C.ASSISE_DANS_LE_RUSH && C.PIEDS_DANS_LE_RUSH < 1, "debout : les pieds plus bas que l'assise");
 // (lot PC12) garder une place
 ok(C.PLACE_HEURES === 24, "une place gardée dure 24 h");

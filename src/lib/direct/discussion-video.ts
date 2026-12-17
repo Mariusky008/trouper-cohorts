@@ -13,7 +13,7 @@
  *
  * FICHIER PARTAGÉ (l'écran, le serveur, les essais).
  */
-import type { ProcheDevantVideo, ReactionVideo } from "./reactions-video";
+import type { ProcheDevantVideo, ReactionVideo, RushDUnCote } from "./reactions-video";
 import type { MotVu, SuiteVue } from "./mots-video";
 
 export const CERCLES_DISCUSSION = ["proches", "tous"] as const;
@@ -95,6 +95,9 @@ export type EcritVu = {
   de?: string;
   /** 🎞️ (le fil des vidéos, lot FV1) dit pendant la vidéo : sa seconde — il repasse sur la vidéo à ce moment-là */
   t?: number;
+  /** 😇😈 (lot AD4b) dit par son ange ou son démon, avec son rush (adresses signées) */
+  cote?: "ange" | "demon";
+  rush?: RushDUnCote;
   moi: boolean;
   proche: boolean;
   figurine: { src: string } | null;

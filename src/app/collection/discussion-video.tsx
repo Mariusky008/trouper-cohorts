@@ -395,6 +395,12 @@ export function DiscussionVideoEcran({ video: videoDonnee, enFeuille = false, on
                                   {(m ?? e)?.proche && !moi ? ` · ${PHRASES_MOTS.proche}` : ""}
                                   {aQui ? ` ${P.repondA(aQui)}` : ""}
                                   {e?.de ? ` · ${P.vuDans(e.de)}` : ""}
+                                  {/* 😇😈 (lot AD4b) dit par son ange ou son démon */}
+                                  {e?.cote && (
+                                    <em className={`dv-cote ${e.cote}`} data-par-cote={e.cote}>
+                                      {e.cote === "ange" ? (moi ? "😇 par ton ange" : "😇 par son ange") : moi ? "😈 par ton démon" : "😈 par son démon"}
+                                    </em>
+                                  )}
                                 </small>
                                 <span>
                                   {m && (
@@ -592,6 +598,9 @@ function Tete({ prenom, src }: { prenom: string; src?: string }) {
 }
 
 const STYLES = `
+.dv-cote{font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:8px;margin-left:6px}
+.dv-cote.ange{background:#f5c54233;color:#f5c542}
+.dv-cote.demon{background:#d9302a33;color:#ff7a6e}
 .dv{min-height:100svh;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;max-width:560px;margin:0 auto;padding:0 0 calc(24px + env(safe-area-inset-bottom));background:#24180f;color:#fbf3ea;font-family:inherit}
 .dv-seul{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:calc(16px + env(safe-area-inset-top)) 16px 16px}
 .dv-doux{margin:0;color:#c9b29c;font-size:14.5px;line-height:1.45}
