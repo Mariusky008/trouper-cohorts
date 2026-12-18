@@ -87,7 +87,7 @@ import { BienvenueSelonPablito, STYLES_BIENVENUE_CHEZ } from "./bienvenue-chez";
 import { BIENVENUE_CHEZ_PABLITO } from "@/lib/direct/bienvenue";
 import { MaMaison, STYLES_MA_MAISON } from "./ma-maison";
 import { MesGroupes, enAttenteDe, type MesGroupesVue } from "./mes-groupes";
-import { mesGroupesCompletIci } from "@/lib/direct/mes-bandes";
+import { ID_BANDE_AMIS, MEMOIRE_INVITATION, mesGroupesCompletIci } from "@/lib/direct/mes-bandes";
 import { capterLaProposition, instantane, lierSiBesoin, lireInstantane, ouvrirInstallation } from "@/lib/direct/appli-collection";
 import type { EtatMaFigurine } from "@/lib/direct/ma-figurine";
 
@@ -192,6 +192,19 @@ const ALIAS: Record<string, Vue> = {
  * (`maison` : « Ma maison » du catalogue, et l'inscription « Choisis ta pièce » ; `salon` : les conversations dans le salon
  * du duo — les interrupteurs, tels que le serveur les donne, `interrupteurs-serveur.ts`)
  */
+
+/** 🎬 (lot AM3) L'invitation d'un ami, ouverte avant d'avoir sa figurine : elle suit l'inscription dans l'adresse (la
+ *  mémoire du téléphone se perd si le lien s'ouvre dans WhatsApp et l'inscription finit dans Safari). */
+function versLaFigurine(): string {
+  let id = "";
+  try {
+    id = new URL(window.location.href).searchParams.get("bande-amis") || window.localStorage.getItem(MEMOIRE_INVITATION) || "";
+  } catch {
+    /* rien */
+  }
+  return ID_BANDE_AMIS.test(id) ? `/univers/figurine?invite=${id}` : "/univers/figurine";
+}
+
 export function MaCollection({ villes = [], qui = "", univers = false, maison = false, salon = false, photos = false, premiersPas = null, premiersPasAllume = false }: { villes?: { slug: string; nom: string }[]; qui?: string; univers?: boolean; maison?: boolean; salon?: boolean; /** 📷 (lot PC15) la photo commentée pour tous, telle que le serveur la donne */ photos?: boolean; premiersPas?: EtatPremiersPas | null; premiersPasAllume?: boolean }) {
   // ⚡ (21 novembre 2026) ce que ce téléphone garde de ses écrans, rangé sous son compte — posé avant que les onglets
   // ne lisent leur mémoire (leurs effets passent avant ceux de cette page)
@@ -348,7 +361,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   /** ✨ Faire sa figurine : l'atelier du nouveau style (l'univers), sinon « Créer » */
   const creerFigurine = useCallback(() => {
     finirBienvenue();
-    if (univers) window.location.assign("/univers/figurine");
+    if (univers) window.location.assign(versLaFigurine());
     else allerA("creer");
   }, [finirBienvenue, univers, allerA]);
   /** 🔑 « J'ai déjà une figurine » (14/12, marius, sur un nouveau téléphone) : « Retrouve ta figurine » s'ouvre tout de
@@ -358,7 +371,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
       window.sessionStorage.setItem(RETROUVER_DEMANDE, "1");
     } catch {}
     finirBienvenue();
-    if (univers) return window.location.assign("/univers/figurine");
+    if (univers) return window.location.assign(versLaFigurine());
     allerA("creer");
     window.dispatchEvent(new Event(RETROUVER_DEMANDE));
   }, [finirBienvenue, univers, allerA]);
