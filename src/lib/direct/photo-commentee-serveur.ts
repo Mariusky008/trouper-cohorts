@@ -23,7 +23,9 @@ import { demanderLesRushesDuLieu, rushVu } from "./rushes-serveur";
 import { faireParlerSurLaPhoto } from "./ange-demon-photo-serveur";
 import { monAngeEtMonDemon } from "./ange-demon-fabrique-serveur";
 import { PHRASES_AMI, regleEntre, regleSceneValide, type RegleScene, type StatutMise, EXTRAIT_S, extraitValide, type Extrait, CHOIX_MAX, fondSansValide, genreSansValide, type SansPhoto, FORMATS_VOIX_PHOTO, VOIX_MAX_OCTETS, VOIX_MAX_S, VOIX_MIN_S, idVoixValide, type VoixVue, ATTITUDES, COMMENTAIRES_MAX, FIL_JOURS, SCENES_JOURS, type SceneVue, PLACE_HEURES, type ProcheVu, RUSH_DEBOUT, attitudeValide, quiValide, type Acteur, type Qui, type Rush, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
-import { prevenirUnHabitant } from "./push-salons";
+import { prevenirUnHabitant as prevenirParLesSalons } from "./push-salons";
+import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
+import { prevenirSurUnePhoto } from "./activite-serveur";
 import { sesDixHuitAns } from "./majorite-serveur";
 import { avisValide, lieuRecu, type Avis, type Lieu } from "./bons-plans";
 import { DEMANDES_MAX, PHRASES_VERDICT, QUESTION_HEURES, campValide, type Camp, type QuestionVue } from "./double-verdict";
@@ -36,6 +38,17 @@ const brouillonPhoto = (h: string) => `${h}/photo-commentee/brouillon.jpg`;
 const compteurIa = (h: string) => `${h}/photo-commentee/propositions-jour.json`;
 const compteurPublications = (h: string) => `${h}/photo-commentee/publications-jour.json`;
 const sesPhotos = (h: string) => `${h}/photo-commentee/photos.json`;
+/**
+ * 🔔 (🐞 l'audit du 18 décembre 2026, B12) Prévenir un habitant : l'appli /collection abonne ses téléphones dans
+ * `notif/abonnes/` (« ma-figurine », action « abonner »), pas dans `human_push_abonnements` (les salons d'une ville) — les
+ * notifications des photos commentées partaient seulement par les salons et n'arrivaient presque jamais. D'abord l'appli ;
+ * sinon, l'ancienne voie.
+ */
+async function prevenirUnHabitant(supabase: Supabase, h: string, n: { titre: string; corps: string; url: string; tag: string }): Promise<number> {
+  if ((await prevenirUnHabitantAppli(supabase, h, n).catch(() => "rien")) === "envoye") return 1;
+  return prevenirParLesSalons(supabase, h, n);
+}
+
 const ficheJson = (id: string) => `photos-commentees/${id}.json`;
 const fichePhoto = (id: string) => `photos-commentees/${id}.jpg`;
 const ficheCommentaires = (id: string) => `photos-commentees/${id}-commentaires.json`;
@@ -605,6 +618,8 @@ export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unkno
   if (!(await ecrireJson(supabase, ficheCommentaires(p.id), { c: liste }))) return { error: "Ton Mini-moi ne s'est pas assis. Réessaie.", statut: 502 };
   // (l'auteur est prévenu ; le même `tag` remplace la notification d'avant sur son téléphone)
   if (choix) await prevenirUnHabitant(supabase, p.fiche.h, { titre: PHRASES_VERDICT.notifReponse(s(moi.prenom) || "Un proche"), corps: `« ${texte} »`, url: `/collection#figurines`, tag: `reponses-${p.id}` }).catch(() => 0);
+  // (📸 B12 : l'auteur le voit dans Activité, et son téléphone sonne — sauf pour « Vous feriez quoi ? », déjà prévenu)
+  await prevenirSurUnePhoto(supabase, p.fiche.h, { auteur: moi.id, prenom: s(moi.prenom) || "Un proche", photo: p.id, titre: s(p.fiche.texte), texte, vocal: Boolean(voix), sorte: "n", sansTelephone: Boolean(choix) }).catch(() => undefined);
   return { id };
 }
 
@@ -627,6 +642,8 @@ export async function repondre(supabase: Supabase, moi: Habitant, idBrut: unknow
   const voix = voixBrute ? await voixDeposee(supabase, moi, voixBrute, dureeBrute) : null;
   liste.push({ id: nouveau, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: cible.prive === true, cree: new Date().toISOString(), reponseA: cible.id, pour: cible.h, ...(voix ? { voix } : {}) });
   if (!(await ecrireJson(supabase, ficheCommentaires(id), { c: liste }))) return { error: "Ton Mini-moi n'a pas répondu. Réessaie.", statut: 502 };
+  // (📸 B12 : celui à qui l'auteur répond le voit dans Activité, et son téléphone sonne)
+  await prevenirSurUnePhoto(supabase, cible.h, { auteur: moi.id, prenom: s(moi.prenom) || "Ton proche", photo: id, titre: s(f.texte), texte, vocal: Boolean(voix), sorte: "r" }).catch(() => undefined);
   return { id: nouveau };
 }
 

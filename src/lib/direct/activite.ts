@@ -25,7 +25,9 @@ export type SorteEvenement = "r" | "n";
 /** Une ligne d'Activité. */
 export type LigneActivite = {
   cle: string;
-  cercle: CercleDiscussion | "groupe";
+  cercle: CercleDiscussion | "groupe" | "photo";
+  /** 📸 (🐞 l'audit du 18 décembre 2026, B12) une photo commentée : son image (adresse signée) ; `video` est alors l'id de la photo */
+  photo?: string;
   /** 👥 (lot A6) le groupe de cette discussion */
   groupe?: { id: string; nom: string };
   video: string;
@@ -50,6 +52,9 @@ export type LigneActivite = {
 
 export type ActiviteVue = { lignes: LigneActivite[]; nouveau: number; /** ⚔️ (phase 2) les défis qu'on m'a lancés, qui m'attendent */ duels?: InvitationDuel[] };
 
+/** 📸 (🐞 l'audit du 18 décembre 2026, B12) ouvrir le fil Figurines sur cette photo (`fil-photos.tsx`, `?photo=`) */
+export const lienPhoto = (id: string) => `/collection?photo=${encodeURIComponent(id)}#figurines`;
+
 export const PHRASES_ACTIVITE = {
   titre: "Activité",
   cloche: (n: number) => (n > 0 ? `Activité : du nouveau dans ${n} discussion${n > 1 ? "s" : ""}` : "Activité"),
@@ -67,9 +72,12 @@ export const PHRASES_ACTIVITE = {
   /** 📱 (lot A5) la vague sur le téléphone */
   vagueGroupe: (nom: string, n: number) => `👥 ${nom} · ${n} nouveau${n > 1 ? "x" : ""} mot${n > 1 ? "s" : ""}`,
   vague: (n: number, titre: string) => `💬 ${n} nouveau${n > 1 ? "x" : ""} mot${n > 1 ? "s" : ""} sur « ${titre} »`,
-  cercle: { proches: "👯 Proches", tous: "🌍 Tous", groupe: "👥" } as Record<CercleDiscussion | "groupe", string>,
+  cercle: { proches: "👯 Proches", tous: "🌍 Tous", groupe: "👥", photo: "📸 Photos" } as Record<CercleDiscussion | "groupe" | "photo", string>,
+  /** 📸 (B12) sur une photo commentée : la notification et la ligne d'Activité */
+  photoCommentee: (p: string) => `💬 ${p} a commenté ta photo`,
+  photoRepondu: (p: string) => `↩ ${p} t’a répondu sous sa photo`,
   vide: "Rien de neuf pour l’instant",
-  videSous: "Quand un proche réagit à une vidéo, ou qu’on te répond dans une discussion, ça arrive ici.",
+  videSous: "Quand un proche commente ta photo, réagit à une vidéo, ou qu’on te répond, ça arrive ici.",
   videBouton: "Aller voir Découvrir",
   videFiltre: "Rien ici pour l’instant.",
   chezToi: "Chez toi pendant ton absence",
@@ -83,6 +91,9 @@ export const PHRASES_ACTIVITE = {
     ecritDans: (n: number) => (n > 1 ? "ont écrit dans" : "a écrit dans"),
     ecrit: (n: number) => (n > 1 ? "ont écrit sur" : "a écrit sur"),
     sur: "sur",
+    /** 📸 (B12) */
+    commente: (n: number) => (n > 1 ? "ont commenté ta photo" : "a commenté ta photo"),
+    reponduPhoto: "t’a répondu sous la photo",
   },
   nouveauxSurVignette: (n: number) => `+${n}`,
   erreur: "Ton activité n’a pas pu s’ouvrir. Réessaie dans un instant.",
