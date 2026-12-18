@@ -61,8 +61,16 @@ area["ISO3166-1"="FR"][admin_level=2]->.fr;
 out center tags;`;
 }
 
+// (un carré trop chargé, comme Paris et l'Île-de-France, fait tomber Overpass en 502 ou 504 : après trois échecs, on le
+// coupe en quatre et on demande chaque quart à part, jusqu'à des carrés de 0,5°)
+const ESSAIS_AVANT_COUPE = 3;
+const COTE_MIN = 0.5;
+
 async function interroger(rect) {
-  for (let essai = 1; essai <= 6; essai++) {
+  const [s, w, n, e] = rect;
+  const coupable = n - s > COTE_MIN && e - w > COTE_MIN;
+  const essais = coupable ? ESSAIS_AVANT_COUPE : 6;
+  for (let essai = 1; essai <= essais; essai++) {
     const r = await fetch(OVERPASS, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "clikme-lieux/1 (github actions)" },
@@ -73,7 +81,22 @@ async function interroger(rect) {
     console.log(`  ${rect.join(",")} : ${r.status} ${r.statusText ?? ""}, nouvel essai ${essai} dans ${30 * essai} s`);
     await attendre(30_000 * essai);
   }
-  throw new Error(`Overpass ne répond pas pour ${rect.join(",")}`);
+  if (!coupable) throw new Error(`Overpass ne répond pas pour ${rect.join(",")}`);
+  const ms = (s + n) / 2;
+  const mw = (w + e) / 2;
+  const quarts = [
+    [s, w, ms, mw],
+    [s, mw, ms, e],
+    [ms, w, n, mw],
+    [ms, mw, n, e],
+  ];
+  console.log(`  ${rect.join(",")} : coupé en quatre`);
+  const tout = [];
+  for (const q of quarts) {
+    await attendre(PAUSE_MS);
+    tout.push(...(await interroger(q)));
+  }
+  return tout;
 }
 
 const nomPropre = (v) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
