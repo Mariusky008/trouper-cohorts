@@ -45,7 +45,7 @@ const sansMotInterdit = async (p) => !/exemple/i.test(await p.evaluate(() => doc
 const BULLES = [
   ["Salut ! Moi, c’est Pablito, le patron de ClikMe. Bienvenue !", "tuto-bienvenue-1", "C’est quoi, ClikMe ?"],
   ["ClikMe, c’est un peu comme WhatsApp : tu parles avec tes proches. Mais ici, vos conversations créent un univers commun entre vous.", "tuto-univers-2", "C’est-à-dire ?"],
-  ["Chaque personne a son Mini-moi, faite à partir de son selfie. Au fil de vos conversations, elle range tout : les souvenirs, les rappels, les infos.", "tuto-univers-3", "Et quoi d’autre ?"],
+  ["Chaque personne a son Mini-moi, fait à partir de son selfie. Au fil de vos conversations, il range tout : les souvenirs, les rappels, les infos.", "tuto-univers-3", "Et quoi d’autre ?"],
   ["Ton univers s’agrandit à chaque conversation. De nouveaux endroits apparaissent, certains secrets, avec des portes que tu n’ouvres qu’à qui tu veux.", "tuto-univers-4", "Et ensuite ?"],
   ["Petit à petit, il te définit mieux que tu ne pourrais l’imaginer. Tes proches peuvent le visiter… et toi, visiter les leurs.", "tuto-univers-5", "Ça commence comment ?"],
   ["Par toi ! Un selfie pour ton Mini-moi, puis on discute cinq minutes, et je dessine les premiers endroits de ton univers.", "tuto-univers-6", null],
