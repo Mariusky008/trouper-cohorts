@@ -33,7 +33,6 @@ import { OngletVisible } from "./guide";
 import { BandeauRituel, MonHumeur, chargerRituel, fabriquerMesTetes, useConversationDemandee, useRituel, useRituelAvec } from "./rituel";
 import { EnteteChezMoi } from "./chez-moi";
 import { LigneBandeMessages } from "./salon-bande";
-import { allerASaScene, aUneScene } from "./scene-conversation";
 import { lienAjouterUnProche } from "./lien-ajouter-proche";
 import { useMaisonComplete } from "./maison-complete";
 import { PHRASES_CARNET } from "@/lib/direct/carnet-proches";
@@ -987,17 +986,8 @@ function Conversation({ cle, parler, onFermer, chezMoi }: { cle: string; parler:
   const suite = useRef(false);
   // ☀️ leurs humeurs du jour, et le mot de chaque figurine à l'autre (lot R)
   const [avec, setAvec] = useRituelAvec(cle);
-  // 🎭 (menu à 4, lot L2) sa scène du jour, si je peux la voir : « 🎭 Sa scène » en haut
-  const [saScene, setSaScene] = useState(false);
   // (🧭 lot L4 : les visites mises de côté — « 🏠 Chez lui » seulement avec Ma maison complète)
   const complete = useMaisonComplete();
-  useEffect(() => {
-    let fini = false;
-    void aUneScene(cle).then((oui) => !fini && setSaScene(oui));
-    return () => {
-      fini = true;
-    };
-  }, [cle]);
 
   // (🎭 ses visages du nouveau style, faits : la conversation se relit — `tour`)
   const [tour, setTour] = useState(0);
@@ -1491,19 +1481,7 @@ function Conversation({ cle, parler, onFermer, chezMoi }: { cle: string; parler:
           <b>{fil.lui.prenom}</b>
           {fil.la && <small className="vert">Là maintenant</small>}
         </span>
-        {saScene ? (
-          <button
-            type="button"
-            className="pr-son-univers pr-sa-scene"
-            data-sa-scene
-            onClick={() => {
-              onFermer();
-              allerASaScene(cle);
-            }}
-          >
-            🎭 Sa scène
-          </button>
-        ) : complete && chezMoi?.univers && (
+        {complete && chezMoi?.univers && (
           <a className="pr-son-univers" href={`/univers/chez/${cle}`}>
             🏠 Chez {fil.lui.prenom}
           </a>
@@ -2870,7 +2848,6 @@ export const STYLES_PROCHES = `
 .pr-geste{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:50px;min-height:58px;border:0;border-radius:18px;background:#2A1422;color:#FFF4E6;font:inherit;font-size:22px;line-height:1.1;cursor:pointer;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.1)}
 .pr-geste small{font-size:10px;font-weight:800;color:#CDB4C0}
 button.pr-son-univers{border:0;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.pr-sa-scene{background:linear-gradient(135deg,rgba(255,46,154,.32),rgba(242,196,107,.22))}
 .pr-son-univers{flex:none;margin-left:auto;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.08);color:#FFF4E6;font-size:12.5px;font-weight:800;text-decoration:none;white-space:nowrap}
 .pr-son-univers + .pr-menu-bouton{margin-left:0}
 .pr-evt{justify-content:center}

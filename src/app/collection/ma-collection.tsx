@@ -50,7 +50,7 @@ import { STYLES_FIGURINE_DU_MOIS } from "./figurine-du-mois";
 import { MesMemes, STYLES_MES_MEMES } from "./mes-memes";
 import { TeleDuJourEcran } from "./tele-du-jour";
 import { FilDecouvrir, STYLES_FIL } from "./fil-decouvrir";
-import { EVENEMENT_OUVRIR_FIGURINES, FilVideos, STYLES_FIL_VIDEOS, filVideosChoisi, prechargerFilVideos } from "./fil-videos";
+import { FilVideos, STYLES_FIL_VIDEOS, filVideosChoisi, prechargerFilVideos } from "./fil-videos";
 import { STYLES_APERCU, useSuspendreApercus } from "./apercu-video";
 import { PHRASES_FIL_VIDEOS } from "@/lib/direct/fil-videos";
 import { STYLES_QUOI_DE_NEUF } from "./quoi-de-neuf";
@@ -487,9 +487,8 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
       document.removeEventListener("visibilitychange", battre);
     };
   }, [compte, prete]);
-  // ＋ (10 décembre 2026, le propriétaire : « le bouton Créer devrait être sur la page Figurines ») il a quitté Découvrir
-  const voitCreer = debloque("creer", premiersPas, premiersPasAllume);
-  // 🎭 (la scène du jour) « Ton humeur » et la feuille du matin mènent à sa scène, dans l'onglet Figurines
+  // 🎭 « Ton humeur » mène à l'onglet Figurines (la photo commentée depuis le lot PC16 : l'ancienne scène est effacée), et
+  // l'ancienne feuille du matin reste fermée (`HumeurDuMatin`, `versScene`)
   const versLaScene = useMemo(() => (voitScenes ? () => aller("figurines", undefined, false, true) : undefined), [voitScenes, aller]);
   // ce qui attend dans chaque onglet (un point qui pulse)
   const pastilles: Partial<Record<Onglet, string>> = {
@@ -626,21 +625,11 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             </section>
           )}
 
-          {/* 🎭 FIGURINES (9 décembre 2026, `scene-du-jour.tsx`) : sa scène du jour, celles de ses amis ; puis les vidéos */}
+          {/* 🎭 FIGURINES : la photo commentée (`photo-commentee/fil-photos.tsx`, depuis le 17 décembre 2026) */}
           {ouverts.has("figurines") && (
             <section className="mc-onglet" id="o-figurines" hidden={vue !== "figurines"} aria-label="Mini-moi">
               <OngletVisible.Provider value={vue === "figurines"}>
-                {/* (＋ Créer : un rond en haut du fil des figurines, maquette validée le 10 décembre 2026) */}
-                <OngletFigurines
-                  creer={voitCreer}
-                  onVideos={(id) => {
-                    // (le fil pas encore monté lit `?figurines=1` ; monté, il entend l'événement)
-                    window.history.replaceState(window.history.state, "", `${window.location.pathname}?figurines=${id ?? 1}${window.location.hash}`);
-                    aller("decouvrir", undefined, false, true);
-                    // (le fil se monte peut-être à l'instant : l'onglet « Figurines » s'ouvre juste après)
-                    window.setTimeout(() => window.dispatchEvent(new CustomEvent(EVENEMENT_OUVRIR_FIGURINES, { detail: id })), 60);
-                  }}
-                />
+                <OngletFigurines />
               </OngletVisible.Provider>
             </section>
           )}

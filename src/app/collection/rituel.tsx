@@ -280,8 +280,6 @@ export async function choisir(visage: Humeur, scene?: Record<string, unknown>): 
       ...(j.ecrire ? { mots: [], attente: true } : {}),
     });
   void chargerRituel();
-  // 🎭 (la scène du jour) elle vient de partir chez ses amis : l'onglet « Figurines » la relit (`scene-du-jour.tsx`)
-  window.dispatchEvent(new Event("clikme-scene-posee"));
   const f = await chargerMaFigurine();
   const vis = visageDeLHumeur(visage);
   if (f && vis && !f.expressions[vis]) fabriquerMesTetes();
