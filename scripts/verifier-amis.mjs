@@ -94,6 +94,17 @@ ok(/f\.sans \|\| f\.extrait \|\| f\.ami/.test(dernier), "ni phrase sans photo, n
 const figurine = readFileSync("src/app/univers/figurine/page.tsx", "utf8");
 ok(figurine.includes("invite") && figurine.includes("ID_BANDE_AMIS"), "l'invitation suit l'inscription dans l'adresse");
 
+console.log("· 📲 face à face (AM5)");
+ok(A.nouvellesCles(["a", "b"], ["b", "a", "c"]).join() === "c" && A.nouvellesCles([], []).length === 0, "le nouveau venu : une clé qui n'était pas là");
+const O = "https://clikme.fr";
+ok(A.lienScanne(`${O}/bande/b12ab`, O) === "/bande/b12ab", "une pancarte ClikMe : sa table");
+ok(A.lienScanne(`${O}/bande/b12ab/a/a0123456789`, O) === "/bande/b12ab/a/a0123456789", "une bande-annonce : aussi");
+ok(A.lienScanne(`https://ailleurs.fr/bande/b12ab`, O) === null, "un autre site : rien");
+ok(A.lienScanne(`${O}/admin`, O) === null && A.lienScanne("bonjour", O) === null && A.lienScanne(`javascript:alert(1)`, O) === null, "une autre page, un texte, un script : rien");
+ok(A.FACE_GUET_MS >= 3000 && A.FACE_GUET_MAX_MS <= 300_000, "on guette peu souvent, et pas longtemps (peu de calcul)");
+const textesFace = Object.values(A.PHRASES_FACE).map((v) => (typeof v === "function" ? v("Lou") : v));
+ok(textesFace.every((x) => typeof x === "string" && x.length > 0 && !/exemple/i.test(x)), "les textes du face à face : jamais vides, jamais « exemple »");
+
 console.log("· les textes");
 const textes = Object.values(A.PHRASES_AMIS).map((v) => (typeof v === "function" ? v("Aurélia") : v));
 ok(textes.every((x) => typeof x === "string" && x.length > 0), "aucun texte vide");

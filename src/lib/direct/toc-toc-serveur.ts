@@ -13,7 +13,8 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { Habitant } from "./habitant";
 import { ajouterProche, ecrireJson, lireJson, prochesDe } from "./ma-figurine-serveur";
-import { changerProche, figurineVue, hDeCle, poserProfil } from "./talkie-serveur";
+import { changerProche, figurineVue, hDeCle, poserProfil, seParlent } from "./talkie-serveur";
+import { cleProfil } from "./autour-serveur";
 import { sesDixHuitAns } from "./majorite-serveur";
 import { prevenirUnHabitant } from "./push-salons";
 import { PHRASES_TOC as P, TOCS_PAR_JOUR, TOC_JOURS, memeTrancheAge, motTocValide, type TocVu } from "./amis";
@@ -81,4 +82,22 @@ export async function repondrePorte(supabase: Supabase, moi: Habitant, cleBrute:
   const portes = await portesDe(supabase, moi.id, maintenant);
   await ecrireJson(supabase, cheminPortes(moi.id), { p: portes.filter((x) => x.de !== h) });
   return { ok: true };
+}
+
+// ─── 📲 FACE À FACE (lot AM5) ──────────────────────────────────────────────────────────────────────────────────────
+/**
+ * Pendant que ma figurine tient la pancarte, mon téléphone guette qui devient mon proche (il a scanné le code) pour faire
+ * « TOPE LÀ ! » sur les deux écrans en même temps. Mes proches, en clés seulement (jamais un identifiant) : une seule
+ * lecture (gardée 20 s), pour peu de calcul ; la réciprocité se vérifie ensuite pour le seul nouveau (`procheEnFace`).
+ */
+export async function mesProchesEnCles(supabase: Supabase, moi: Habitant): Promise<string[]> {
+  return [...(await prochesDe(supabase, moi.id))].map(cleProfil);
+}
+
+/** Le prénom et la figurine d'un de mes proches (réciproque), pour le « TOPE LÀ ! ». */
+export async function procheEnFace(supabase: Supabase, moi: Habitant, cleBrute: unknown): Promise<{ proche?: { cle: string; prenom: string; figurine: string }; error?: string; statut?: number }> {
+  const h = await hDeCle(supabase, cleBrute);
+  if (!h || !(await seParlent(supabase, moi.id, h))) return { error: "Pas encore proches.", statut: 404 };
+  const f = await figurineVue(supabase, h, false).catch(() => null);
+  return { proche: { cle: cleProfil(h), prenom: f?.prenom || "Ton ami", figurine: f?.neutre ?? "" } };
 }

@@ -10,11 +10,11 @@
  * fait asseoir à ma table. 🎬 AM2 : inviter, c'est préparer sa bande-annonce (la chaise à son prénom, les 5 répliques de
  * ma figurine, `bande-annonce-serveur.ts`) ; le lien envoyé est `/bande/<table>/a/<id>`. La page d'arrivée : AM3.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { lienAjouterUnProche } from "./lien-ajouter-proche";
 import { lienWhatsApp } from "@/lib/direct/carnet-proches";
-import { PHRASES_AMIS as P, PHRASES_BA as B, REPLIQUE_MAX, lienBandeAnnonce, lienPour, lienSms, prenomInvite, repliquesParDefaut } from "@/lib/direct/amis";
+import { FACE_GUET_MAX_MS, FACE_GUET_MS, PHRASES_FACE as F, lienScanne, nouvellesCles, PHRASES_AMIS as P, PHRASES_BA as B, REPLIQUE_MAX, lienBandeAnnonce, lienPour, lienSms, prenomInvite, repliquesParDefaut } from "@/lib/direct/amis";
 
 type Chemin = "choix" | "inviter" | "ajouter" | "a-cote";
 
@@ -77,6 +77,140 @@ function Pancarte({ url }: { url: string }) {
       {/* (le code de mon lien, dessiné ici : aucune image demandée à l'extérieur) */}
       <span className="fa-qr" role="img" aria-label="Le code de ton lien" dangerouslySetInnerHTML={{ __html: svg }} />
       <b>{P.scanneMoi}</b>
+    </div>
+  );
+}
+
+type Proche = { cle: string; prenom: string; figurine: string };
+type Detecteur = { detect: (s: CanvasImageSource) => Promise<{ rawValue: string }[]> };
+
+/** 📷 (AM5) Scanner sa pancarte : le lecteur de codes du navigateur s'il existe ; sinon, l'appareil photo du téléphone. */
+function Scanner({ onFermer }: { onFermer: () => void }) {
+  const video = useRef<HTMLVideoElement | null>(null);
+  const [note, setNote] = useState("");
+  const Lecteur = typeof window !== "undefined" ? (window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => Detecteur }).BarcodeDetector : undefined;
+  useEffect(() => {
+    if (!Lecteur) return;
+    let vivant = true;
+    let flux: MediaStream | null = null;
+    let tour = 0;
+    const lecteur = new Lecteur({ formats: ["qr_code"] });
+    void (async () => {
+      try {
+        flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+        if (!vivant || !video.current) return flux.getTracks().forEach((t) => t.stop());
+        video.current.srcObject = flux;
+        await video.current.play().catch(() => undefined);
+        const lire = async () => {
+          if (!vivant || !video.current) return;
+          const codes = await lecteur.detect(video.current).catch(() => []);
+          for (const c of codes) {
+            const vers = lienScanne(c.rawValue, window.location.origin);
+            if (vers) return void window.location.assign(vers);
+            setNote(F.pasClikme);
+          }
+          tour = window.setTimeout(() => void lire(), 350);
+        };
+        void lire();
+      } catch {
+        if (vivant) setNote(F.camera);
+      }
+    })();
+    return () => {
+      vivant = false;
+      window.clearTimeout(tour);
+      flux?.getTracks().forEach((t) => t.stop());
+    };
+  }, [Lecteur]);
+  if (!Lecteur)
+    return (
+      <p className="fa-note fa-scan-sans" data-scan-sans>
+        {F.sansScanner}
+      </p>
+    );
+  return (
+    <div className="fa-scan" data-scanner>
+      <video ref={video} playsInline muted aria-label={F.viser} />
+      <span className="fa-scan-cadre" aria-hidden="true" />
+      <b>{F.viser}</b>
+      {note ? (
+        <p className="fa-note" role="alert">
+          {note}
+        </p>
+      ) : null}
+      <button type="button" className="fa-copier" onClick={onFermer}>
+        {F.arreter}
+      </button>
+    </div>
+  );
+}
+
+/** 📲 (AM5) Face à face : ma figurine tient la pancarte ; dès qu'on la scanne, TOPE LÀ ! des deux côtés. */
+function FaceAFace({ url, figurine }: { url: string; figurine?: string | null }) {
+  const [scanner, setScanner] = useState(false);
+  const [tope, setTope] = useState<Proche | null>(null);
+  useEffect(() => {
+    let vivant = true;
+    let avant: string[] | null = null;
+    const debut = Date.now();
+    let t = 0;
+    const guetter = async () => {
+      if (!vivant || Date.now() - debut > FACE_GUET_MAX_MS) return;
+      const j = (await fetch("/api/direct/toc-toc?face=1", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)) as { cles?: string[] } | null;
+      const cles = Array.isArray(j?.cles) ? j!.cles : null;
+      if (cles) {
+        if (avant === null) avant = cles;
+        else {
+          const nouveau = nouvellesCles(avant, cles)[0];
+          if (nouveau) {
+            const q = (await fetch(`/api/direct/toc-toc?qui=${encodeURIComponent(nouveau)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)) as { proche?: Proche } | null;
+            if (q?.proche && vivant) return setTope(q.proche);
+            avant = cles;
+          }
+        }
+      }
+      t = window.setTimeout(() => void guetter(), FACE_GUET_MS);
+    };
+    void guetter();
+    return () => {
+      vivant = false;
+      window.clearTimeout(t);
+    };
+  }, []);
+  if (tope)
+    return (
+      <div className="fa-tope" data-tope-la role="status">
+        <div className="fa-tope-duo">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {figurine ? <img src={figurine} alt="Ta figurine" /> : <span className="fa-rond">🎭</span>}
+          <b>✋</b>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {tope.figurine ? <img src={tope.figurine} alt={tope.prenom} className="miroir" /> : <span className="fa-rond">🎭</span>}
+        </div>
+        <strong className="fa-tope-titre">{F.topeLa}</strong>
+        <p>{F.proches(tope.prenom)}</p>
+        <a className="fa-ba-preparer fa-tope-parler" href={`/collection?parler=${encodeURIComponent(tope.cle)}#proches`}>
+          💬 Lui parler
+        </a>
+      </div>
+    );
+  return (
+    <div className="fa-face" data-face-a-face>
+      <p className="fa-note">{P.aCoteChapo}</p>
+      <div className="fa-face-scene">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {figurine ? <img className="fa-face-moi" src={figurine} alt="Ta figurine" draggable={false} /> : null}
+        <Pancarte url={url} />
+      </div>
+      <small className="fa-note">{F.guette}</small>
+      {scanner ? (
+        <Scanner onFermer={() => setScanner(false)} />
+      ) : (
+        <button type="button" className="fa-ch" onClick={() => setScanner(true)} data-scanner-ouvrir>
+          <b>{F.scanner}</b>
+          <small>{F.scannerDit}</small>
+        </button>
+      )}
     </div>
   );
 }
@@ -205,7 +339,7 @@ export function FeuilleAmis({ figurine, onFermer }: { figurine?: string | null; 
             ✕
           </button>
         </div>
-        <div className={`fa-moi${chemin === "a-cote" ? " grand" : ""}`}>
+        <div className={`fa-moi${chemin === "a-cote" ? " cache" : ""}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {figurine ? <img src={figurine} alt="Ta figurine" draggable={false} /> : <span className="fa-rond" aria-hidden="true">🎭</span>}
           {chemin !== "a-cote" && <p className="fa-bulle">{bulle}</p>}
@@ -237,7 +371,7 @@ export function FeuilleAmis({ figurine, onFermer }: { figurine?: string | null; 
 
         {chemin === "inviter" && <InviterBandeAnnonce figurine={figurine} lien={lien} />}
         {chemin === "ajouter" && lien && <Envoyer texte={P.texteAjouter} url={lien} data="ajouter" />}
-        {chemin === "a-cote" && lien && <Pancarte url={lien} />}
+        {chemin === "a-cote" && lien && <FaceAFace url={lien} figurine={figurine} />}
       </div>
       <style>{STYLES_FEUILLE_AMIS}</style>
     </div>
@@ -296,5 +430,25 @@ export const STYLES_FEUILLE_AMIS = `
 .fa-ba-preparer:disabled{opacity:.6}
 .fa-ba-ok{margin:0;font-weight:800;color:#F2C46B;text-align:center}
 .fa-erreur{color:#ff9fb8}
-@media (prefers-reduced-motion:reduce){.fa,.fa-feuille{animation:none}}
+.fa-moi.cache{display:none}
+.fa-face{display:flex;flex-direction:column;gap:10px}
+.fa-face-scene{position:relative;display:flex;justify-content:center;align-items:flex-end;min-height:300px}
+.fa-face-moi{position:absolute;bottom:0;left:50%;width:210px;height:auto;transform:translateX(-50%);filter:drop-shadow(0 10px 16px rgba(0,0,0,.5))}
+.fa-face-scene .fa-pancarte{position:relative;z-index:1;margin-bottom:56px;animation:fa-balance 3s ease-in-out infinite}
+@keyframes fa-balance{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(2deg) translateY(-3px)}}
+.fa-scan{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px}
+.fa-scan video{width:100%;max-height:300px;border-radius:16px;object-fit:cover;background:#000}
+.fa-scan-cadre{position:absolute;top:50px;width:170px;height:170px;border:3px solid #F2C46B;border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
+.fa-scan .fa-copier{height:46px;padding:0 16px;border-radius:12px;border:0}
+.fa-scan-sans{padding:12px;border-radius:14px;background:#261b16;font-size:14px;line-height:1.4}
+.fa-tope{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;animation:fa-monte .3s ease-out}
+.fa-tope-duo{display:flex;align-items:flex-end;justify-content:center;gap:4px}
+.fa-tope-duo img{width:120px;height:auto}
+.fa-tope-duo img.miroir{transform:scaleX(-1)}
+.fa-tope-duo b{font-size:44px;animation:fa-tope .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes fa-tope{from{transform:scale(.2) rotate(-30deg)}to{transform:none}}
+.fa-tope-titre{font-family:Bangers,Poppins,system-ui,sans-serif;font-size:40px;letter-spacing:1px;color:#ffe3f1;text-shadow:0 0 6px #FF2E9A,0 0 16px #FF2E9A}
+.fa-tope p{margin:0;font-weight:800}
+.fa-tope-parler{display:flex;align-items:center;justify-content:center;width:100%;text-decoration:none}
+@media (prefers-reduced-motion:reduce){.fa,.fa-feuille,.fa-face-scene .fa-pancarte,.fa-tope,.fa-tope-duo b{animation:none}}
 `;
