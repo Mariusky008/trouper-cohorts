@@ -22,7 +22,7 @@ const tel = async () => {
 };
 const texte = async (l) => (await l.innerText().catch(() => "")).replace(/\s+/g, " ").trim();
 
-const TITRES = { photo: "La photo commentée", ange: "L’ange et le démon", figurine: "Le selfie devient figurine" };
+const TITRES = { photo: "La photo commentée", ange: "Mon Ange et mon Démon", figurine: "Le selfie devient Mini-moi" };
 for (const demo of ["photo", "ange", "figurine"]) {
   const p = await tel();
   await p.goto(`${BASE}/collection?demo=${demo}`, { waitUntil: "domcontentloaded" });

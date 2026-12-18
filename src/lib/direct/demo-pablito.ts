@@ -41,30 +41,30 @@ export type DemoPablito = {
 export const DEMOS_PABLITO: Record<CleDemoPablito, DemoPablito> = {
   photo: {
     titre: "La photo commentée",
-    bouton: "Créer ma figurine",
+    bouton: "Créer mon Mini-moi",
     temps: [
       { scene: 1, ms: 6000, voix: "demo-photo-1", phrase: "Élodie a une vue magnifique devant elle. Elle touche Créer… et prend la photo." },
-      { scene: 3, ms: 8000, voix: "demo-photo-2", phrase: "Elle écrit ce que dit sa figurine, ou prend une idée de l’IA. Elle publie : sa figurine s’assoit au bord de la photo." },
+      { scene: 3, ms: 8000, voix: "demo-photo-2", phrase: "Elle écrit ce que dit son Mini-moi, ou prend une idée de l’IA. Elle publie : son Mini-moi s’assoit au bord de la photo." },
       { scene: 4, ms: 8000, voix: "demo-photo-3", phrase: "Ses amis viennent s’asseoir à côté d’elle, un par un, et lui répondent." },
       { scene: 7, ms: 5000, voix: "demo-photo-4", phrase: "Ta photo prend vie. Tes amis entrent dans la scène." },
     ],
   },
   ange: {
-    titre: "L’ange et le démon",
+    titre: "Mon Ange et mon Démon",
     bouton: "😇😈 À mon tour",
     temps: [
-      { scene: 8, ms: 10000, voix: "demo-ange-1", phrase: "Kilian hésite. Son ange et son démon se disputent… et ses amis votent : team ange, ou team démon ?" },
-      { scene: 5, ms: 9000, voix: "demo-ange-2", phrase: "Et sous la photo d’un ami, tu peux venir en ange… ou en démon." },
-      { scene: 7, ms: 4000, voix: "demo-ange-3", phrase: "Ton ange et ton démon ont toujours un avis." },
+      { scene: 8, ms: 10000, voix: "demo-ange-1", phrase: "Kilian hésite. Son Ange et son Démon se disputent… et ses amis votent : team Ange, ou team Démon ?" },
+      { scene: 5, ms: 9000, voix: "demo-ange-2", phrase: "Et sous la photo d’un ami, tu peux venir en Ange… ou en Démon." },
+      { scene: 7, ms: 4000, voix: "demo-ange-3", phrase: "Ton Ange et ton Démon ont toujours un avis." },
     ],
   },
   figurine: {
-    titre: "Le selfie devient figurine",
+    titre: "Le selfie devient Mini-moi",
     bouton: "📸 Prendre mon selfie",
     temps: [
-      { scene: 9, ms: 7000, voix: "demo-figurine-1", phrase: "Un selfie… et voilà ta figurine. C’est elle qui parlera pour toi." },
-      { scene: 2, ms: 7000, voix: "demo-figurine-2", phrase: "Morte de rire, choquée, en ange ou en démon : à chaque fois, tu choisis qui parle." },
-      { scene: 7, ms: 4000, voix: "demo-figurine-3", phrase: "À toi ! Crée ta figurine." },
+      { scene: 9, ms: 7000, voix: "demo-figurine-1", phrase: "Un selfie… et voilà ton Mini-moi. C’est lui qui parlera pour toi." },
+      { scene: 2, ms: 7000, voix: "demo-figurine-2", phrase: "Morte de rire, choquée, en Ange ou en Démon : à chaque fois, tu choisis qui parle." },
+      { scene: 7, ms: 4000, voix: "demo-figurine-3", phrase: "À toi ! Crée ton Mini-moi." },
     ],
   },
 };
@@ -74,7 +74,7 @@ export const PHRASES_DEMO_PABLITO = {
   regarder: "▶ Regarder (avec le son)",
   passer: "Passer",
   revoir: "↻ Revoir",
-  deja: "J’ai déjà une figurine",
+  deja: "J’ai déjà un Mini-moi",
   fin: ["Ta photo ", "prend vie.", "Tes amis entrent dans ", "la scène."],
 } as const;
 

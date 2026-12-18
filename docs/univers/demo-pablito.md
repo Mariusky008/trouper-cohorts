@@ -14,9 +14,9 @@ voir plutôt un bouton Créer, autrement on est perdu »), avec « ↻ Revoir »
 
 | Démo | Quand | Durée | Le bouton de la fin |
 | --- | --- | --- | --- |
-| 📷 La photo commentée | à l'arrivée, avant l'inscription, à la place de l'intro de 40 s | ≈ 27 s | « Créer ma figurine » |
+| 📷 La photo commentée | à l'arrivée, avant l'inscription, à la place de l'intro de 40 s | ≈ 27 s | « Créer mon Mini-moi » |
 | 😇😈 L'ange et le démon | la première fois qu'on touche ＋ Créer › 😇😈 Ange et démon (puis on publie) | ≈ 23 s | « 😇😈 À mon tour » |
-| 🤳 Le selfie devient figurine | au début de l'inscription, par-dessus le selfie (pas quand on refait sa figurine) | ≈ 18 s | « 📸 Prendre mon selfie » |
+| 🤳 Le selfie devient Mini-moi | au début de l'inscription, par-dessus le selfie (pas quand on refait sa figurine) | ≈ 18 s | « 📸 Prendre mon selfie » |
 
 Les démos 2 et 3 passent une fois par téléphone (`MEMOIRE_DEMO_PABLITO`, dans le `localStorage`).
 
@@ -48,3 +48,8 @@ Les démos 2 et 3 passent une fois par téléphone (`MEMOIRE_DEMO_PABLITO`, dans
 | --- | --- | --- |
 | DP1 | Les images, les voix, les données, le lecteur | fait le 18 décembre 2026 |
 | DP2 | Les trois branchements, `?demo=`, le frein, les essais, ce cahier | fait le 18 décembre 2026 |
+
+## « Mini-moi » (18 décembre 2026)
+
+Les textes à l'écran disent « Mini-moi » et « Ange / Démon » (`docs/univers/mini-moi.md`). Les voix enregistrées
+(`demo-*.mp3`) ont été faites avant : celles qui disent « figurine » sont à réenregistrer par le propriétaire.

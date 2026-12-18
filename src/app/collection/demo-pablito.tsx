@@ -147,7 +147,7 @@ function Depart({ titre, onRegarder }: { titre: string; onRegarder: () => void }
     <div className="dp-depart">
       <img src={img("plage")} alt="" className="dp-depart-fond" />
       <div className="dp-depart-voile" />
-      <img src={img("elodie-assise")} alt="La figurine d’Élodie, assise" className="dp-depart-fig" />
+      <img src={img("elodie-assise")} alt="Le Mini-moi d’Élodie, assis" className="dp-depart-fig" />
       <div className="dp-depart-texte">
         <strong>{titre}</strong>
         <button type="button" className="dp-creer" onClick={onRegarder} data-regarder-demo autoFocus>
@@ -158,7 +158,7 @@ function Depart({ titre, onRegarder }: { titre: string; onRegarder: () => void }
   );
 }
 
-const TITRE_CREER: Partial<Record<SceneDemoPablito, string>> = { 1: "Créer une photo", 2: "Qui parle ?", 3: "Ce que tu dis", 9: "Ma figurine" };
+const TITRE_CREER: Partial<Record<SceneDemoPablito, string>> = { 1: "Créer une photo", 2: "Qui parle ?", 3: "Ce que tu dis", 9: "Mon Mini-moi" };
 
 function Ecran({ scene }: { scene: SceneDemoPablito }) {
   const creation = scene === 1 || scene === 2 || scene === 3 || scene === 9;
@@ -172,7 +172,7 @@ function Ecran({ scene }: { scene: SceneDemoPablito }) {
         </div>
       ) : (
         <div className="dp-barre">
-          <span style={{ flex: 1, fontFamily: POLICE, fontWeight: 900, fontSize: 22, letterSpacing: "-0.02em" }}>Figurines</span>
+          <span style={{ flex: 1, fontFamily: POLICE, fontWeight: 900, fontSize: 22, letterSpacing: "-0.02em" }}>Mini-moi</span>
           <span className="dp-ico">💬</span>
           <span className="dp-ico">🛎️</span>
           <Rond src={img("elodie-rond")} taille={36} bord="#ff2e9a" />
@@ -193,7 +193,7 @@ function Ecran({ scene }: { scene: SceneDemoPablito }) {
             <b>🔥</b>Découvrir
           </span>
           <span className="on">
-            <b>🎭</b>Figurines
+            <b>🎭</b>Mini-moi
           </span>
           <span>
             <b>👯</b>Mes bandes
@@ -520,7 +520,7 @@ function Selfie() {
       <img src={img("elodie-selfie")} alt="Le selfie d’Élodie" style={a("dp-shrink .8s 2.4s cubic-bezier(.5,0,.2,1) forwards", { position: "absolute", left: 55, top: 10, width: 260, height: 340, objectFit: "cover", borderRadius: 24 })} />
       <div style={a("dp-out .3s 2.2s forwards", { position: "absolute", left: 0, right: 0, top: 362, textAlign: "center", fontFamily: POLICE, fontWeight: 800, fontSize: 15, color: "#cdb8a4" })}>📷 Son selfie</div>
       <div style={a("dp-flash .8s 2.1s both", { position: "absolute", inset: -20, background: "#fff4e6" })} />
-      <img src={img("elodie-figurine")} alt="La figurine d’Élodie" style={a("dp-up .8s 2.7s cubic-bezier(.2,.9,.3,1.2) both", { position: "absolute", left: 0, right: 0, margin: "0 auto", bottom: 70, height: 360, filter: "drop-shadow(0 12px 18px rgba(0,0,0,.6))" })} />
+      <img src={img("elodie-figurine")} alt="Le Mini-moi d’Élodie" style={a("dp-up .8s 2.7s cubic-bezier(.2,.9,.3,1.2) both", { position: "absolute", left: 0, right: 0, margin: "0 auto", bottom: 70, height: 360, filter: "drop-shadow(0 12px 18px rgba(0,0,0,.6))" })} />
       <div style={a(`dp-pop .4s 3.6s ${RESSORT} both`, { position: "absolute", left: 0, right: 0, bottom: 18, display: "flex", justifyContent: "center" })}>
         <span className="dp-pill" style={{ padding: "9px 16px", background: "#ff2e9a", fontWeight: 800, fontSize: 15 }}>
           ✨ Sa figurine. Elle parle pour elle.
