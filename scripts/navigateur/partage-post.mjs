@@ -92,7 +92,7 @@ try {
   ok(await attendre(async () => (await page.count()) === 1), "la page s'ouvre, sans compte");
   ok((await page.locator("[data-bulle]").textContent())?.includes(TEXTE), "ma phrase en bulle");
   ok((await page.locator(".pp-hote").count()) === 1 && (await page.locator("[data-place]").textContent())?.trim() === "ta place", "ma figurine au bord, « ta place » à côté");
-  ok(/Crée ta figurine pour t’asseoir/.test((await page.locator("[data-creer]").textContent()) ?? ""), "« Crée ta figurine pour t’asseoir »");
+  ok(/Crée ton Mini-moi pour t’asseoir/.test((await page.locator("[data-creer]").textContent()) ?? ""), "« Crée ton Mini-moi pour t’asseoir »");
   ok(!/exemple/i.test((await p.locator("body").textContent()) ?? ""), "jamais le mot « exemple »");
   await p.screenshot({ path: `${D}/partage-post-page.png` });
   await page.locator("[data-creer]").click();

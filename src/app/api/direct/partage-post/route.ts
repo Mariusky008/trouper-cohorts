@@ -13,7 +13,7 @@ const sansCache = { "cache-control": "private, no-store" };
 export async function POST(request: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Pas de figurine sur ce téléphone." }, { status: 401, headers: sansCache });
+  if (!moi) return NextResponse.json({ error: "Pas de Mini-moi sur ce téléphone." }, { status: 401, headers: sansCache });
   const p = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!p) return NextResponse.json({ error: "Demande incomplète." }, { status: 400, headers: sansCache });
   const r = await creerPartage(supabase, moi, p.photo);

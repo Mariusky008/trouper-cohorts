@@ -2,7 +2,7 @@
 //
 // Le lien que j'envoie avec ma vidéo de 8 s : son aperçu est ma photo, ma figurine au bord et « TA PLACE ? »
 // (`opengraph-image.tsx`). La page, sans compte : la photo, ma figurine assise au bord avec ma phrase, une place libre qui
-// brille, et « Crée ta figurine pour t'asseoir » ; l'invitation suit jusqu'à ma table, comme la bande-annonce.
+// brille, et « Crée ton Mini-moi pour t'asseoir » ; l'invitation suit jusqu'à ma table, comme la bande-annonce.
 // (`/p/<jeton>` est déjà le lien court de l'Espace Pro : d'où `/post/`.)
 import type { Metadata, Viewport } from "next";
 import { cache } from "react";

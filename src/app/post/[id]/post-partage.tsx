@@ -3,7 +3,7 @@
 /**
  * 📤 LE POST PARTAGÉ, VU SANS COMPTE (lot AM7, `docs/univers/inviter-ajouter-partager.md`, maquette validée le 17 décembre
  * 2026, écran 8) : ma photo, ma figurine assise sur le bord bas avec ma phrase en bulle (jamais une voix), une place libre
- * qui brille à côté d'elle, puis « Crée ta figurine pour t'asseoir ». Avec une figurine sur ce téléphone, on rejoint ma
+ * qui brille à côté d'elle, puis « Crée ton Mini-moi pour t'asseoir ». Avec une figurine sur ce téléphone, on rejoint ma
  * table tout de suite ; sans, l'invitation suit (adresse + mémoire du téléphone) jusqu'au bout de l'inscription.
  */
 import { useState } from "react";
