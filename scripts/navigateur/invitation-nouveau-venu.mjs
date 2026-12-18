@@ -118,6 +118,8 @@ const table = lien.split("/bande/")[1]?.split("/")[0] ?? "";
 console.log("· Nina ouvre le lien");
 const N = await telephone(ANDROID);
 await N.p.goto(lien.replace(/^https?:\/\/[^/]+/, BASE), { waitUntil: "domcontentloaded" });
+// (B2) la figurine de Léa s'affiche vraiment chez Nina, qui n'a pas encore de compte
+ok(await attendre(async () => N.p.locator("img.po-hote").first().evaluate((i) => i.complete && i.naturalWidth > 0)), "la figurine de Léa s'affiche sur le portail (sans compte)");
 await N.p.locator("[data-passer]").click();
 await visible(N.p, "button", "Crée ta figurine").click();
 ok(await attendre(async () => N.p.url().includes(`/univers/figurine?invite=${table}`)), `« Crée ta figurine » : tout droit au selfie, l'invitation dans l'adresse (${N.p.url().replace(BASE, "")})`);

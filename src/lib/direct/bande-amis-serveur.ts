@@ -19,7 +19,8 @@
 import { randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { Habitant } from "./habitant";
-import { ajouterProche, ecrireJson, lireJson, prenomDe, prochesDe } from "./ma-figurine-serveur";
+import { ajouterProche, ecrireJson, lireJson, prenomDe, prochesDe, signer } from "./ma-figurine-serveur";
+import { NOM_FICHIER_SALON, cheminFichierSalon } from "./salon-fichiers-serveur";
 import { qui8 } from "./talkie-serveur";
 import { figurineDesSalles } from "./ma-maison-serveur";
 import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
@@ -121,12 +122,23 @@ export async function creerBandeAmis(supabase: Supabase, habitant: Habitant, p: 
   return estAmis(g, id) ? { bande: await vue(supabase, g, q) } : { error: "Ça n’a pas marché. Réessaie.", statut: 502 };
 }
 
+/**
+ * (🐞 l'audit du 18 décembre 2026, B2) l'invité n'a pas encore de compte : l'adresse stable d'un fichier du salon
+ * (`/api/direct/salon/fichier/…`) lui répond 403 et la figurine de son ami s'affichait cassée. Il reçoit à la place une
+ * adresse signée du même fichier (7 jours, le temps qu'un lien d'invitation reste ouvert dans WhatsApp).
+ */
+async function pourUnInvite(supabase: Supabase, src: string | null): Promise<string | null> {
+  const nom = src?.match(/\/api\/direct\/salon\/fichier\/([^/?#]+)$/)?.[1] ?? "";
+  if (!NOM_FICHIER_SALON.test(nom)) return src;
+  return (await signer(supabase, cheminFichierSalon(nom), 7 * 86_400).catch(() => "")) || src;
+}
+
 /** 🎟️ L'invitation, vue par l'ami invité (sans compte) : l'hôte, ceux qui sont à table, les places qui restent. */
 export async function invitationBandeAmis(supabase: Supabase, id: string): Promise<InvitationBandeVue | null> {
   if (!ID_BANDE_AMIS.test(id)) return null;
   const f = await lireFiche(supabase, id);
   if (!estAmis(f, id)) return null;
-  const assis = await assisDe(supabase, f, null);
+  const assis = await Promise.all((await assisDe(supabase, f, null)).map(async (x) => ({ ...x, figurine: await pourUnInvite(supabase, x.figurine) })));
   const hote = assis.find((x) => x.hote) ?? assis[0];
   if (!hote) return null;
   return {
