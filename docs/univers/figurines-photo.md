@@ -269,11 +269,33 @@ Demandé le 17 décembre 2026 (« Là où je suis », les fonds, le bonus à 7 j
 Demandé le 17 décembre 2026 (« Ouvrir à tout le monde et retirer l'ancien Figurines »).
 
 - **Un interrupteur côté serveur** : `photosPourTous()` (`interrupteurs-serveur.ts`), allumé ; `CLIKME_PHOTO_COMMENTEE=0` le freine
-  sans déployer. La page le passe à `MaCollection`, qui le donne à tout l'arbre (`PhotosPourTous`). Un téléphone peut
+  sans déployer. (Depuis le lot PC16, § 20, il ne sert plus que pour **Messages et Ma maison** au format photo : l'onglet
+  Figurines est la photo commentée pour tout le monde, freiné ou non, et `?photos=0` ne remet plus l'ancien.) La page le passe à `MaCollection`, qui le donne à tout l'arbre (`PhotosPourTous`). Un téléphone peut
   toujours choisir : `?photos=0` remet l'ancien, `?photos=1` le nouveau (gardé sur le téléphone).
 - **L'ancien onglet n'est plus montré** (humeur du matin, Ta scène, chaînes, décors « C'est ma scène ») : son code reste,
-  derrière `?photos=0`, le temps de vérifier que rien ne manque ; on l'effacera dans un lot à part.
+  derrière `?photos=0`, le temps de vérifier que rien ne manque ; on l'effacera dans un lot à part. (Effacé au lot PC16, § 20.)
 - **La CI tourne freinée** (`CLIKME_PHOTO_COMMENTEE: "0"`) : les essais d'avant ouvrent l'ancien Figurines et l'ancienne
   conversation, comme pour Ma maison et le salon du duo.
 - Les liens des notifications et de Ma maison n'ont plus `?photos=1` (qui aurait gardé le choix sur le téléphone).
 - (Le nom `CLIKME_PHOTOS` était déjà pris : c'est le frein des photos envoyées dans une conversation, `photo-serveur.ts`.)
+
+## 20. Le lot PC16 : l'ancien Figurines effacé
+
+Fait le 18 décembre 2026 (tout le monde voit le nouveau onglet depuis #594).
+
+- **L'onglet Figurines rend seulement `<FilPhotos />`** (`OngletFigurines`, `scene-du-jour.tsx`), quel que soit
+  l'interrupteur. `scene-du-jour.tsx` ne garde que la scène elle-même (`Fig`, `ScenePlateau`, `Scene`,
+  `STYLES_SCENE_DU_JOUR`, élagués de leurs règles que plus rien n'utilise), pour la page d'une scène partagée
+  (`/scene/[id]`). Le serveur de la scène du jour (`src/lib/direct/scene-du-jour*.ts`) et ses routes ne bougent pas.
+- **Effacés** (plus rien ne les importait) : l'ancien fil des scènes (humeur, « Faire ma scène », la mise en scène,
+  le partage, le clip de 21 h), « Qui a fait ça ? » (`qui-a-fait-ca.tsx`), « Envoie ta figurine » (`envoyer-ma-figurine.tsx`,
+  `figurine-gif.ts`), les répliques en chaîne (`chaine.tsx`), les questions de l'ange et du démon dans le fil
+  (`ange-ou-demon/carte-fil.tsx`), le clip du soir (`clip-du-soir.ts`), l'ancienne carte de la rencontre (`Rencontres` ;
+  `rencontre.tsx` garde `Repondre` et ses styles pour la rencontre assise).
+- **« 🎭 Sa scène » retiré** de la conversation (`proches.tsx`) et du salon du duo (`vers-le-salon.tsx`, `salon.tsx`) :
+  il menait à l'ancienne scène (`scene-conversation.ts` effacé).
+- **L'humeur** : « Ton humeur » mène à l'onglet Figurines ; l'ancienne feuille du matin reste fermée (`HumeurDuMatin`
+  avec `versScene`).
+- **Les essais** qui ouvraient l'ancien onglet : `rencontre.mjs` essaie la rencontre assise de la photo commentée ;
+  `choisis-ta-piece.mjs` et `scene-du-jour.mjs` vérifient que l'onglet est la photo commentée, sans l'ancienne feuille
+  (la page du lien `/scene/[id]` reste essayée) ; `qui-a-fait-ca.mjs` garde ses routes (l'interface essayée est effacée).
