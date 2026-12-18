@@ -763,3 +763,18 @@ export async function dernierPostPourInvite(supabase: Supabase, h: string): Prom
   }
   return null;
 }
+
+/**
+ * 📤 (lot AM6) Une de MES photos, à partager hors de ClikMe : jamais une photo sans photo, ni un moment d'une vidéo du
+ * jour, ni un post où un ami est mis en scène (ses mots ne sortent pas de ClikMe). Null : pas la mienne, ou pas partageable.
+ */
+export async function maPhotoAPartager(supabase: Supabase, moi: Habitant, idBrut: unknown): Promise<{ id: string; texte: string } | null> {
+  const id = s(idBrut);
+  if (!idPhotoValide(id)) return null;
+  const f = await lireJson<Fiche>(supabase, ficheJson(id));
+  if (s(f.h) !== moi.id || !s(f.texte) || f.sans || f.extrait || f.ami) return null;
+  return { id, texte: s(f.texte) };
+}
+
+/** 📤 (lot AM6) Les octets de la photo d'un post (la page sans compte la sert depuis notre adresse). */
+export const octetsDeLaPhoto = (supabase: Supabase, id: string): Promise<Buffer | null> => (idPhotoValide(id) ? telecharger(supabase, fichePhoto(id)) : Promise.resolve(null));

@@ -5,34 +5,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { lireBandeAnnonce } from "@/lib/direct/bande-annonce-serveur";
 import { PHRASES_BA as P } from "@/lib/direct/amis";
 import { OG_CONTENT_TYPE, OG_SIZE, policesClikme } from "@/lib/og/clikme-og";
-import { telecharger } from "@/lib/direct/ma-figurine-serveur";
-import { NOM_FICHIER_SALON, cheminFichierSalon } from "@/lib/direct/salon-fichiers-serveur";
-import sharp from "sharp";
+import { figurinePourApercu } from "@/lib/og/figurine-apercu";
 
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
 export const alt = "Une chaise à ton nom t’attend sur ClikMe";
-
-type Supabase = ReturnType<typeof createAdminClient>;
-
-/** (comme l'aperçu de la table : la figurine lue par nous, passée en PNG ; au moindre souci, rien) */
-async function figurinePourApercu(supabase: Supabase, src: string | null): Promise<string | null> {
-  if (!src) return null;
-  try {
-    let octets: Buffer | null = null;
-    const nom = src.match(/\/api\/direct\/salon\/fichier\/([^/?#]+)/)?.[1];
-    if (nom) octets = NOM_FICHIER_SALON.test(nom) ? await telecharger(supabase, cheminFichierSalon(nom)) : null;
-    else if (/^https?:\/\//.test(src)) {
-      const r = await fetch(src, { signal: AbortSignal.timeout(4000) });
-      octets = r.ok ? Buffer.from(await r.arrayBuffer()) : null;
-    } else if (src.startsWith("data:image/png") || src.startsWith("data:image/jpeg")) return src;
-    if (!octets) return null;
-    const png = await sharp(octets).resize({ height: 440, withoutEnlargement: true }).png().toBuffer();
-    return `data:image/png;base64,${png.toString("base64")}`;
-  } catch {
-    return null;
-  }
-}
 
 const ROSE = "#FF2E9A";
 const OR = "#F2C46B";

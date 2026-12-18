@@ -234,3 +234,62 @@ export const PHRASES_FACE = {
   proches: (prenom: string) => `${prenom} et toi, proches 👯`,
   guette: "Ton Mini-moi attend qu’on la scanne…",
 } as const;
+
+// ─── 📤 PARTAGER LE POST (lot AM6) ─────────────────────────────────────────────────────────────────────────────────
+/**
+ * Hors de ClikMe, je ne partage QUE mes propres posts, avec MA phrase (décidé le 18 décembre 2026 : les réponses des
+ * autres restent dans ClikMe) ; les 15-17 ans aussi partagent leurs propres posts, pour le moment. Le lien `/post/<id>`
+ * montre la photo, ma figurine au bord avec sa bulle, et une place libre qui brille : « Crée ta figurine pour t'asseoir »
+ * (lot AM7) ; l'ouvrir mène à ma table, comme l'invitation. Maquette validée le 17 décembre 2026 (écrans 7 et 8).
+ */
+export const ID_PARTAGE = /^p[0-9a-z]{10}$/;
+/** Pas plus de partages par jour et par personne (contre l'envoi en masse). */
+export const PARTAGES_PAR_JOUR = 20;
+/** Un partage se garde 60 jours. */
+export const PARTAGE_JOURS = 60;
+/** La vidéo de 8 s, faite sur le téléphone (canevas filmé), à la verticale. */
+export const VIDEO_POST = { largeur: 720, hauteur: 1280, ms: 8000, ips: 30, debit: 3_000_000 } as const;
+/** Ses temps, en secondes : la photo, ma figurine qui s'assoit au bord, sa bulle, la place libre qui brille, la fin. */
+export const MONTAGE_POST = { photo: 0, assise: 0.8, bulle: 1.8, place: 4.2, fin: 6.4 } as const;
+
+/** Le lien du partage (sans compte). */
+export const lienPartage = (origine: string, id: string) => `${origine.replace(/\/$/, "")}/post/${id}`;
+
+/** Ce que reçoit l'ami (sans compte) : la photo et ma figurine passent par `/post/<id>/photo` et `/post/<id>/figurine`. */
+export type PartageVue = {
+  id: string;
+  /** ma table : « Crée ta figurine pour t'asseoir » y mène */
+  table: string;
+  texte: string;
+  hote: { prenom: string; figurine: string | null };
+};
+
+export const PHRASES_PARTAGE = {
+  bouton: "📤 Partager",
+  boutonAria: "Partager ce post hors de ClikMe",
+  titre: "📤 Partager ton post",
+  chapo: "Ta photo, ta figurine au bord et ta phrase. Les réponses des autres restent dans ClikMe.",
+  prepare: "Ta vidéo de 8 s se prépare…",
+  prete: "✓ Ta vidéo de 8 s est prête",
+  sansVideo: "Ce téléphone ne sait pas fabriquer la vidéo : le lien montre ton post.",
+  whatsapp: "WhatsApp",
+  story: "📲 Story",
+  garder: "⬇︎ Garder",
+  copier: "🔗 Copier",
+  copie: "✓ Lien copié",
+  texte: (prenom: string) => `${prenom ? `${prenom} t’a gardé une place` : "Une place t’attend"} au bord de sa photo 👀`,
+  tropDePartages: "Tu as déjà beaucoup partagé aujourd’hui. Reprends demain.",
+  pasCePost: "Seuls tes propres posts avec une photo se partagent hors de ClikMe.",
+  reseau: "Pas de réseau. Réessaie.",
+  // (la vidéo et l'aperçu WhatsApp)
+  taPlace: "TA PLACE ?",
+  // (lot AM7 : la page sans compte)
+  titreApercu: (prenom: string) => (prenom ? `${prenom} t’a gardé une place au bord de sa photo` : "Une place t’attend au bord de cette photo"),
+  descriptionApercu: "Touche pour voir sa photo sur ClikMe.",
+  placeLibre: "ta place",
+  creer: "📸 Crée ta figurine pour t’asseoir",
+  creerDit: "Un selfie, et elle est prête. Gratuit.",
+  rejoindre: (prenom: string) => `🪑 M’asseoir à côté de ${prenom}`,
+  explication: (prenom: string) => `Sur ClikMe, ta figurine s’assoit au bord des photos de ${prenom} et lui répond.`,
+  partie: "Ce post n’est plus là. Demande un nouveau lien.",
+} as const;
