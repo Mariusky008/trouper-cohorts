@@ -17,7 +17,13 @@ import path from "node:path";
 
 const TUILE_DEG = 0.05; // (le même que `TUILE_DEG` de `src/lib/direct/bons-plans.ts`)
 const DOSSIER = path.join("public", "lieux");
-const OVERPASS = process.env.OVERPASS_URL || "https://overpass-api.de/api/interpreter";
+// (🔁 18 décembre 2026, le 2e lancement : overpass-api.de répondait 502 même sur la mer, il était surchargé. On passe d'un
+// serveur public d'Overpass à l'autre au premier refus : les mêmes données, d'autres machines.)
+// (`OVERPASS_URL` : un ou plusieurs serveurs, séparés par des virgules)
+const SERVEURS = process.env.OVERPASS_URL
+  ? process.env.OVERPASS_URL.split(",").map((x) => x.trim()).filter(Boolean)
+  : ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
+let serveur = 0;
 const PAUSE_MS = Number(process.env.LIEUX_PAUSE_MS || 8000);
 
 // Les étiquettes d'OpenStreetMap → les types de `TYPES_LIEU`.
@@ -44,7 +50,8 @@ function rectangles() {
     if (z.length !== 4 || z.some((x) => !Number.isFinite(x))) throw new Error("--zone sud,ouest,nord,est");
     return [z];
   }
-  // (la France métropolitaine et la Corse, en carrés de 2° ; le filtre « FR » de la requête écarte les voisins)
+  // (la France métropolitaine et la Corse, en carrés de 2° ; le filtre « France » de la requête écarte les voisins : la zone
+  // de la relation 2202162 d'OpenStreetMap, lue par son numéro, bien moins lourde à trouver que par ses étiquettes)
   const r = [];
   for (let s = 41; s < 51.5; s += 2) for (let w = -5.5; w < 10; w += 2) r.push([s, w, Math.min(s + 2, 51.5), Math.min(w + 2, 10)]);
   return r;
@@ -53,7 +60,7 @@ function rectangles() {
 function requete([s, w, n, e]) {
   const b = `${s},${w},${n},${e}`;
   return `[out:json][timeout:600];
-area["ISO3166-1"="FR"][admin_level=2]->.fr;
+area(id:3602202162)->.fr;
 (
   nwr["amenity"~"^(cafe|restaurant|food_court|fast_food|bar|pub|biergarten|ice_cream|marketplace)$"]["name"](area.fr)(${b});
   nwr["shop"~"^(bakery|pastry)$"]["name"](area.fr)(${b});
@@ -71,14 +78,21 @@ async function interroger(rect) {
   const coupable = n - s > COTE_MIN && e - w > COTE_MIN;
   const essais = coupable ? ESSAIS_AVANT_COUPE : 6;
   for (let essai = 1; essai <= essais; essai++) {
-    const r = await fetch(OVERPASS, {
+    const url = SERVEURS[serveur % SERVEURS.length];
+    const r = await fetch(url, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "clikme-lieux/1 (github actions)" },
       body: new URLSearchParams({ data: requete(rect) }),
+      signal: AbortSignal.timeout(11 * 60_000),
     }).catch((e) => ({ ok: false, status: 0, statusText: String(e) }));
-    if (r.ok) return (await r.json()).elements ?? [];
-    // (429 ou 504 : le serveur est chargé ; on attend au moins 30 s, comme le demandent ses règles)
-    console.log(`  ${rect.join(",")} : ${r.status} ${r.statusText ?? ""}, nouvel essai ${essai} dans ${30 * essai} s`);
+    if (r.ok) {
+      const j = await r.json().catch(() => null);
+      // (un serveur qui coupe la requête répond 200 avec une « remark » d'erreur et une liste vide : c'est un échec)
+      if (j && !/runtime error|timed out|out of memory/i.test(String(j.remark ?? ""))) return j.elements ?? [];
+    }
+    // (429 ou 504 : le serveur est chargé ; on attend au moins 30 s, comme le demandent ses règles, et on passe au suivant)
+    console.log(`  ${rect.join(",")} : ${r.status} ${r.statusText ?? ""} (${new URL(url).host}), nouvel essai ${essai} dans ${30 * essai} s`);
+    serveur++;
     await attendre(30_000 * essai);
   }
   if (!coupable) throw new Error(`Overpass ne répond pas pour ${rect.join(",")}`);
@@ -105,8 +119,10 @@ const arrondi = (x) => Math.round(x * 1e5) / 1e5;
 const tuiles = new Map();
 let total = 0;
 const rects = rectangles();
-for (const [k, rect] of rects.entries()) {
-  const elements = await interroger(rect);
+// (🧱 un carré qui ne répond toujours pas n'arrête plus tout : on le note, on continue, et on le redemande à la fin, après
+// une longue pause ; s'il manque encore, la PR le dit, et le passage du mois suivant le remplira)
+const rates = [];
+async function ranger(k, rect, elements) {
   let gardes = 0;
   for (const el of elements) {
     const t = el.tags ?? {};
@@ -123,19 +139,48 @@ for (const [k, rect] of rects.entries()) {
   }
   total += gardes;
   console.log(`${k + 1}/${rects.length} ${rect.join(",")} : ${gardes} lieux`);
+}
+for (const [k, rect] of rects.entries()) {
+  const elements = await interroger(rect).catch((e) => (console.log(`  ${String(e.message ?? e)} : on y revient à la fin`), null));
+  if (elements) await ranger(k, rect, elements);
+  else rates.push([k, rect]);
   if (k < rects.length - 1) await attendre(PAUSE_MS);
 }
+const manquent = [];
+if (rates.length) {
+  console.log(`${rates.length} carré(s) à redemander, dans 5 min`);
+  await attendre(5 * 60_000);
+  for (const [k, rect] of rates) {
+    const elements = await interroger(rect).catch(() => null);
+    if (elements) await ranger(k, rect, elements);
+    else manquent.push(rect.join(","));
+    await attendre(PAUSE_MS);
+  }
+}
+if (manquent.length) console.log(`Toujours sans réponse : ${manquent.join(" ; ")}`);
+// (plus d'un carré sur cinq manque : on ne remplace rien, le travail échoue)
+if (manquent.length > rects.length / 5) throw new Error(`${manquent.length} carrés sur ${rects.length} sans réponse : rien n'est remplacé.`);
 
 if (!total) throw new Error("Aucun lieu reçu : rien n'est remplacé.");
 mkdirSync(DOSSIER, { recursive: true });
 // (une passe complète remplace tout ; un essai sur une zone n'efface rien)
-if (!process.argv.includes("--zone")) for (const f of readdirSync(DOSSIER)) if (/^-?\d+_-?\d+\.json$/.test(f)) rmSync(path.join(DOSSIER, f));
+// (sauf les tuiles des carrés restés sans réponse : on garde celles du mois d'avant)
+const dansUnManquant = (f) => {
+  const [i, j] = f.replace(".json", "").split("_").map(Number);
+  const lat = (i + 0.5) * TUILE_DEG;
+  const lon = (j + 0.5) * TUILE_DEG;
+  return manquent.some((m) => {
+    const [s, w, n, e] = m.split(",").map(Number);
+    return lat >= s && lat < n && lon >= w && lon < e;
+  });
+};
+if (!process.argv.includes("--zone")) for (const f of readdirSync(DOSSIER)) if (/^-?\d+_-?\d+\.json$/.test(f) && !dansUnManquant(f)) rmSync(path.join(DOSSIER, f));
 for (const [cle, m] of tuiles) {
   const l = [...m.values()].sort((a, b) => a[0].localeCompare(b[0]));
   writeFileSync(path.join(DOSSIER, `${cle}.json`), JSON.stringify({ v: 1, l }));
 }
 writeFileSync(
   path.join(DOSSIER, "a-propos.json"),
-  JSON.stringify({ source: "© les contributeurs d'OpenStreetMap (ODbL)", le: new Date().toISOString().slice(0, 10), lieux: total, tuiles: tuiles.size }, null, 1) + "\n",
+  JSON.stringify({ source: "© les contributeurs d'OpenStreetMap (ODbL)", le: new Date().toISOString().slice(0, 10), lieux: total, tuiles: tuiles.size, ...(manquent.length ? { manquent } : {}) }, null, 1) + "\n",
 );
 console.log(`✓ ${total} lieux dans ${tuiles.size} tuiles (${DOSSIER})`);
