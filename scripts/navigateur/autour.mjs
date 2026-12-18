@@ -167,7 +167,7 @@ await poser.locator("[data-idee]", { hasText: "Je garde une place" }).click();
 ok((await poser.locator('[data-champ="mot-du-jour"]').inputValue()) === "Je garde une place" && /Je garde une place/.test(await texte(sam, "[data-apercu]")), "une idée : le mot du jour, et l'aperçu");
 await poser.locator("[data-envoyer-pose]").click();
 ok(await attendre(sam, async () => (await lieu.locator(".afg-fig").count()) === 2 && /à côté de Léa/.test(await texte(sam, `[data-lieu-ouvert="${BISTROT}"] .afg-fig[data-moi]`))), "posée : la sienne s'assoit à côté de celle de Léa (« ↳ à côté de Léa », « Toi »)");
-ok(/C’est posé : elle reste jusqu’à demain/.test(await texte(sam, "[data-toast]")), "« C'est posé : elle reste jusqu'à demain, … »");
+ok(/C’est posé : il reste jusqu’à demain/.test(await texte(sam, "[data-toast]")), "« C'est posé : elle reste jusqu'à demain, … »");
 ok(/Ton Mini-moi est ici/.test(await texte(sam, "[data-mienne]")) && /Changer mon mot du jour/.test(await texte(sam, "[data-poser-ici]")), "« Ton Mini-moi est ici · encore 24 h » ; « Changer mon mot du jour »");
 await sam.waitForTimeout(300);
 await sam.screenshot({ path: `${D}/autour-3-a-cote.png` });
@@ -176,7 +176,7 @@ await sam.screenshot({ path: `${D}/autour-3-a-cote.png` });
 await lieu.locator(".afg-fig[data-moi]").click();
 await sam.locator("[data-fiche] [data-retirer]").click();
 await repondreFenetre(sam, true);
-ok(await attendre(sam, async () => (await lieu.locator(".afg-fig").count()) === 1 && /retirée/.test(await texte(sam, "[data-toast]"))), "« Retirer mon Mini-moi » : elle quitte le Bistrot");
+ok(await attendre(sam, async () => (await lieu.locator(".afg-fig").count()) === 1 && /retiré/.test(await texte(sam, "[data-toast]"))), "« Retirer mon Mini-moi » : elle quitte le Bistrot");
 
 // ═══ IL POSE « AILLEURS » : UNE ZONE, JAMAIS SA POSITION ═══
 await sam.locator("[data-lieu-ouvert] .atr-fermer").click();

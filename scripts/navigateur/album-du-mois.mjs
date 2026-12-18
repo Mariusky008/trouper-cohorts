@@ -313,7 +313,7 @@ for (const annee of annees) {
   ok(
     (await texte(a.locator(".alb-compte"))) ===
       (n
-        ? `${n} figurine${n > 1 ? "s" : ""} sur 12 en ${annee}`
+        ? `${n} Mini-moi sur 12 en ${annee}`
         : `Pas encore de carte en ${annee}`),
     `… « ${await texte(a.locator(".alb-compte"))} » (un vrai compte)`,
   );
@@ -379,7 +379,7 @@ ok(
   "… avec sa phrase du mois et son visage du mois",
 );
 ok(
-  (await texte(grand.locator("[data-album-parler]"))) === "🎭 Fais-la parler",
+  (await texte(grand.locator("[data-album-parler]"))) === "🎭 Fais-le parler",
   "… et « 🎭 Fais-la parler »",
 );
 const bg = await grand.locator(".alb-grand").boundingBox();
