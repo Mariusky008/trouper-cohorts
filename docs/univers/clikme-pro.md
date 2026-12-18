@@ -3,6 +3,9 @@
 Idée du propriétaire, 18 décembre 2026 (ses six points, repris ici). **Proposition : rien n'est codé.** La maquette du
 parcours « cadeau du commerçant » attend sa validation ; pas de code avant.
 
+**En pause (le propriétaire, 18 décembre 2026, 16 h 11)** : on ne code pas encore la plateforme du commerçant. D'abord
+sécuriser l'appli et la tester pour voir comment tout fonctionne ; ClikMe Pro reprend ensuite.
+
 - Maquette (8 écrans, § 10) : https://claude.ai/artifact/A6kGWofL2JmJrQFbQJQPV2 (sources dans le dossier du projet
   `clikme-pro/`).
 
