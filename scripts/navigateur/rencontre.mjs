@@ -118,20 +118,20 @@ await ctx.addCookies([{ name: "clikme_habitant", value: ZOE.jeton, url: B }]);
 const p = await ctx.newPage();
 p.on("pageerror", (e) => erreurs.push(String(e)));
 await p.goto(`${B}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
-const carte = p.locator("#o-figurines [data-rencontre]");
+// (🤝 depuis le lot PC16, le 18 décembre 2026 : l'onglet Figurines est la photo commentée ; la rencontre y est assise sur
+// le fond de votre passion commune — `photo-commentee/rencontre-assise.tsx`, `docs/univers/figurines-photo.md` § 20)
+const carte = p.locator("#o-figurines [data-rencontre-assise]").first();
 await carte.waitFor({ timeout: 20000 }).catch(() => null);
 const texte = async (l) => (await l.innerText().catch(() => "")).replace(/\s+/g, " ").trim();
 await carte.scrollIntoViewIfNeeded().catch(() => null);
-await carte.locator("[data-rencontre-sujet]").waitFor({ timeout: 8000 }).catch(() => null);
-ok((await texte(carte)).includes("Ta rencontre du jour") && (await texte(carte.locator("[data-rencontre-sujet]"))).includes("Le retourné de la dernière minute"), "dans l'onglet Figurines : « Ta rencontre du jour », le sujet");
+ok((await texte(carte)).includes("Ta rencontre du jour") && (await texte(carte.locator(".rca-carton"))).includes("Le retourné de la dernière minute"), `dans l'onglet Figurines : « Ta rencontre du jour », le sujet (${(await texte(carte)).slice(0, 80)})`);
 await p.screenshot({ path: `${D}/rencontre-sujet.png` });
-await carte.locator('[data-rencontre-bulle="d"]').waitFor({ timeout: 8000 }).catch(() => null);
-ok((await texte(carte.locator('[data-rencontre-bulle="d"]'))).includes("Ce but, je l’ai revu dix fois"), "la bulle de Léa : sa pancarte");
+// (ping-pong : la dernière phrase de chacun prend la place de sa réplique du jour)
+ok((await texte(carte.locator(".pcm-bulle-auteur"))).includes("On en reparle demain ?") && (await texte(carte.locator(".pcm-bulle-invite"))).includes("j’aime ton style"), `les bulles : la dernière phrase de Léa, puis celle de Zoé (« ${await texte(carte.locator(".pcm-bulle-auteur"))} »)`);
 await p.screenshot({ path: `${D}/rencontre-lea.png` });
-ok((await carte.locator("[data-rencontre-figurine]").count()) === 2, "les deux figurines dans le décor");
+ok((await carte.locator(".pcm-assis, .pcm-debout").count()) === 2, "les deux figurines assises au bord de la photo");
 ok(!/exemple/i.test(await texte(p.locator("#o-figurines"))), "jamais le mot « exemple »");
-await carte.locator("[data-rencontre-repondre]").waitFor({ timeout: 4000 }).catch(() => null);
-ok((await carte.locator("[data-rencontre-repondre]").count()) === 1, "« Répondre » sous la carte");
+ok((await carte.locator(".pcm-asseoir", { hasText: "Répondre" }).count()) === 1, "« 🎤 Répondre » sous la carte");
 
 // ═══ NE PLUS VOIR, NE PLUS ME FAIRE RENCONTRER ═══
 ok((await appel(ZOE, { action: "masquer" })).statut === 200 && (await appel(ZOE)).rencontre === null, "« Ne plus voir Léa » : la carte s'en va");
