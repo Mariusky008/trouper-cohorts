@@ -155,5 +155,5 @@ ok(corrige?.prenom === "Noa", `son prénom corrigé, rangé sur son compte (${co
 const e5 = await attendre((e) => e.etape === "decouverte");
 ok(e5.etape === "decouverte" && (await lire(`${h}/perso/fiche.json`))?.version === 1, "un nouveau selfie après validation (son prénom déjà connu) : il en refait une (sa version 1 reste)");
 
-console.log(echecs ? `\n${echecs} échec(s)` : "\nla nouvelle figurine tient ✓");
+console.log(echecs ? `\n${echecs} échec(s)` : "\nla nouveau Mini-moi tient ✓");
 process.exit(echecs ? 1 : 0);

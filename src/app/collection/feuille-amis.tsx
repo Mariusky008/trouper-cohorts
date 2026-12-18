@@ -182,7 +182,7 @@ function FaceAFace({ url, figurine }: { url: string; figurine?: string | null })
       <div className="fa-tope" data-tope-la role="status">
         <div className="fa-tope-duo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {figurine ? <img src={figurine} alt="Ta figurine" /> : <span className="fa-rond">🎭</span>}
+          {figurine ? <img src={figurine} alt="Ton Mini-moi" /> : <span className="fa-rond">🎭</span>}
           <b>✋</b>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {tope.figurine ? <img src={tope.figurine} alt={tope.prenom} className="miroir" /> : <span className="fa-rond">🎭</span>}
@@ -199,7 +199,7 @@ function FaceAFace({ url, figurine }: { url: string; figurine?: string | null })
       <p className="fa-note">{P.aCoteChapo}</p>
       <div className="fa-face-scene">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {figurine ? <img className="fa-face-moi" src={figurine} alt="Ta figurine" draggable={false} /> : null}
+        {figurine ? <img className="fa-face-moi" src={figurine} alt="Ton Mini-moi" draggable={false} /> : null}
         <Pancarte url={url} />
       </div>
       <small className="fa-note">{F.guette}</small>
@@ -341,7 +341,7 @@ export function FeuilleAmis({ figurine, onFermer }: { figurine?: string | null; 
         </div>
         <div className={`fa-moi${chemin === "a-cote" ? " cache" : ""}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {figurine ? <img src={figurine} alt="Ta figurine" draggable={false} /> : <span className="fa-rond" aria-hidden="true">🎭</span>}
+          {figurine ? <img src={figurine} alt="Ton Mini-moi" draggable={false} /> : <span className="fa-rond" aria-hidden="true">🎭</span>}
           {chemin !== "a-cote" && <p className="fa-bulle">{bulle}</p>}
         </div>
 

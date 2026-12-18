@@ -91,8 +91,8 @@ ok((await appel(null, AUTOUR)).statut === 401, "sans compte : 401");
 const a1 = garder(await autour(LEA));
 const q = a1?.quoiDeNeuf;
 ok(q && q.mienne === null && q.decouvrir.length === 0 && q.proches.map((p) => p.prenom).join() === "Sam,Hugo", `« Quoi de neuf ? » : Sam d'abord (une humeur douce), puis Hugo ; pas Zoé ; la sienne pas encore dite (${q?.proches?.map((p) => p.prenom).join()})`);
-ok(q.proches[0].humeur === "tristesse" && q.proches[0].doux && /^[a-f0-9]{16}$/.test(q.proches[0].cle) && Boolean(q.proches[0].figurine?.tete), "… sa tristesse, sa clé (pour lui répondre), sa figurine");
-ok(Boolean(a1.moi?.tete), "sa figurine à elle (« Ton humeur »)");
+ok(q.proches[0].humeur === "tristesse" && q.proches[0].doux && /^[a-f0-9]{16}$/.test(q.proches[0].cle) && Boolean(q.proches[0].figurine?.tete), "… sa tristesse, sa clé (pour lui répondre), son Mini-moi");
+ok(Boolean(a1.moi?.tete), "son Mini-moi à elle (« Ton humeur »)");
 const s1 = a1.seances ?? [];
 ok(s1.length === 1 && s1[0].cle === CLE.Hugo && s1[0].hote === "Hugo" && s1[0].hoteLa && s1[0].presents.map((p) => p.prenom).join() === "Hugo" && !s1[0].invite && !s1[0].demande, `la séance chez Hugo : « Hugo regarde sa télé », elle peut demander à le rejoindre (${JSON.stringify(s1.map((x) => x.hote))})`);
 ok(a1.rdv?.id === prop.proposition.id && a1.rdv.de === "Zoé" && a1.rdv.nom === "Soirée foot" && a1.rdv.mot === "On regarde le match ensemble" && a1.rdv.confirmes.length === 1 && a1.rdv.places === 4 && !a1.rdv.jY, "« On se retrouve ? » : la soirée foot de Zoé, une place prise sur quatre");
@@ -115,13 +115,13 @@ const r1 = garder(await autour(LEA)).reactions ?? [];
 ok(r1.map((x) => x.prenom).join() === "Sam,Zoé" && !r1.some((x) => x.moi), `ses proches d'abord (Sam), puis les autres de sa maison (Zoé) ; plus la sienne (${r1.map((x) => x.prenom).join()})`);
 ok(r1[0].video.id === V2 && r1[0].t === 7 && r1[0].cle === "surprise" && r1[0].proche === true && typeof r1[0].video.titre === "string" && r1[0].video.titre.length > 0, `Sam : la vidéo, sa seconde, son émotion (« ${r1[0].video.titre} », ${r1[0].t} s, ${r1[0].cle})`);
 ok(r1[1].video.id === V1 && r1[1].t === 20 && r1[1].cle === "rire" && r1[1].proche === false, "Zoé : pas une proche");
-ok(r1.every((x) => x.figurine || x.vivante) && !GENS.some((x) => JSON.stringify(r1).includes(x.id)), "leur figurine ; jamais un compte");
+ok(r1.every((x) => x.figurine || x.vivante) && !GENS.some((x) => JSON.stringify(r1).includes(x.id)), "leur Mini-moi ; jamais un compte");
 ok(((await autour(NOE))?.reactions ?? []).length === 0, "Noé (15-17 ans) : ni Sam ni Zoé (une maison chacun)");
-ok((await appel(ZOE, "/api/direct/salons-ouverts", { action: "reapparaitre", oui: false })).statut === 200, "(Zoé coupe « Ma figurine peut réapparaître dans les salons »)");
+ok((await appel(ZOE, "/api/direct/salons-ouverts", { action: "reapparaitre", oui: false })).statut === 200, "(Zoé coupe « Mon Mini-moi peut réapparaître dans les salons »)");
 ok(((await autour(LEA))?.reactions ?? []).map((x) => x.prenom).join() === "Sam", "… elle n'est plus dans les réactions du moment");
 ok((await appel(ZOE, "/api/direct/salons-ouverts", { action: "reapparaitre", oui: true })).statut === 200, "(elle la rallume)");
 const hum = await appel(LEA, "/api/direct/fil-videos?humeurs=1");
-ok(hum.statut === 200 && hum.humeurs.quoiDeNeuf.proches.map((p) => p.prenom).join() === "Sam,Hugo" && Boolean(hum.humeurs.moi?.tete), "🙂 les humeurs du jour, pour « Ma maison » : Sam, Hugo, et sa figurine (« Ton humeur »)");
+ok(hum.statut === 200 && hum.humeurs.quoiDeNeuf.proches.map((p) => p.prenom).join() === "Sam,Hugo" && Boolean(hum.humeurs.moi?.tete), "🙂 les humeurs du jour, pour « Ma maison » : Sam, Hugo, et son Mini-moi (« Ton humeur »)");
 
 // ═══ HUGO L'INVITE ═══
 ok((await appel(HUGO, "/api/direct/salons-ouverts", { action: "inviter", cles: [CLE.Léa] })).statut === 200, "Hugo invite Léa devant sa télé");

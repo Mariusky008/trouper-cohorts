@@ -65,7 +65,7 @@ const marquerVu = (v: number | string) => {
 const MENU_DE_DEMAIN = [
   { ico: "🔥", nom: "Découvrir", href: "/collection#decouvrir" },
   // (👥 26 novembre 2026 : « Mes groupes » a pris la place d'« Autour », devenu une tuile de Ma maison)
-  { ico: "🎭", nom: "Figurines", href: "/collection#figurines" },
+  { ico: "🎭", nom: "Mini-moi", href: "/collection#figurines" },
   { ico: "👥", nom: "Mes bandes", href: "/collection#groupes" },
   { ico: "🏠", nom: "Ma maison", href: "/collection#maison" },
 ] as const;
@@ -159,9 +159,9 @@ export function Monde({ accueil = false, piece = "" }: { accueil?: boolean; piec
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="um-pablito" src={imageVisage("joie", "n")} alt="" />
           <p className="um-titre">Ton univers commence par toi</p>
-          <p className="um-doux">{piece ? TEXTES_PIECE.sansFigurine : "D’abord ta figurine, assise dans son fauteuil. Ensuite, on imagine ton univers ensemble."}</p>
+          <p className="um-doux">{piece ? TEXTES_PIECE.sansFigurine : "D’abord ton Mini-moi, assis dans son fauteuil. Ensuite, on imagine ton univers ensemble."}</p>
           <a className="um-bouton" href="/univers/figurine">
-            Créer ma figurine
+            Créer mon Mini-moi
           </a>
         </section>
       ) : piece && (etat.etape === "sans-fiche" || etat.etape === "a-creer") ? (
@@ -441,12 +441,12 @@ function Decouverte({ etat, occupe, faire, enRetouche }: { etat: EtatUnivers; oc
       </div>
       <div className="um-scene">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="um-decor" src={vue === "vedette" && etat.vedette ? etat.vedette : etat.decor} alt={vue === "vedette" ? "Ta figurine chez elle" : "Ton univers"} />
+        <img className="um-decor" src={vue === "vedette" && etat.vedette ? etat.vedette : etat.decor} alt={vue === "vedette" ? "Ton Mini-moi chez lui" : "Ton univers"} />
         {vue === "chez-moi" && figurine && (
           <span className="um-place" data-releve={releve ? "oui" : ""} style={{ left: `${place.x * 100}%`, top: `${Math.max(place.bas, place.hauteur + 0.02) * 100}%`, height: `${place.hauteur * 100}%` }}>
             <span className="um-ombre" aria-hidden="true" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="um-figurine" src={figurine} alt="Ta figurine, chez elle" />
+            <img className="um-figurine" src={figurine} alt="Ton Mini-moi, chez lui" />
           </span>
         )}
         {vue === "chez-moi" &&
@@ -519,7 +519,7 @@ function Decouverte({ etat, occupe, faire, enRetouche }: { etat: EtatUnivers; oc
       <div className="um-gestes">
         {etat.figurine?.parle && vue === "chez-moi" && (
           <button type="button" className="um-bouton clair" onClick={() => setParle(true)}>
-            {parle ? "…" : "🗣️ Fais-la parler"}
+            {parle ? "…" : "🗣️ Fais-le parler"}
           </button>
         )}
         {vue === "vedette" && etat.vedette && (

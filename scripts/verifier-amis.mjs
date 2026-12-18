@@ -80,7 +80,7 @@ ok(textesBa.every((x) => typeof x === "string" && x.length > 0 && !/exemple/i.te
 
 console.log("· 🎬 le portail sans compte (AM3)");
 ok(A.DUREES_PORTAIL.length === 3 && A.DUREES_PORTAIL.reduce((a, b) => a + b, 0) <= 15000, "les trois temps qui passent seuls : 15 s au plus");
-ok(A.TEMPS_PORTAIL === 6, "six temps, du portail à ta figurine");
+ok(A.TEMPS_PORTAIL === 6, "six temps, du portail à ton Mini-moi");
 ok(A.PHRASES_PORTAIL.attendu("") === "On t’attend quelque part…" && A.PHRASES_PORTAIL.attendu("Lou").startsWith("Lou,"), "l'accueil, avec ou sans prénom");
 const textesPo = Object.values(A.PHRASES_PORTAIL).map((v) => (typeof v === "function" ? v("Kilian") : v));
 ok(textesPo.every((x) => typeof x === "string" && x.length > 0 && !/exemple/i.test(x)), "les textes du portail : jamais vides, jamais « exemple »");

@@ -90,7 +90,7 @@ export function BandeauMoment({
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState("");
   const image = m.qui === "moi" ? imageMoi : imageLui;
-  const qui = m.qui === "moi" ? "Ta figurine" : `La figurine de ${prenom}`;
+  const qui = m.qui === "moi" ? "Ton Mini-moi" : `Le Mini-moi de ${prenom}`;
   const fermer = () => {
     retenirFerme(cle, m.id);
     onFerme(m.id);

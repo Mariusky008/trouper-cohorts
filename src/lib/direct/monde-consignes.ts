@@ -80,7 +80,7 @@ export function consigneDecorDuMonde(f: Pick<FicheMonde, "proposition" | "ambian
 
 /** ⭐ L'IMAGE VEDETTE : sa figurine (IMAGE 2) chez elle, dans son décor (IMAGE 1) — pour la découverte et le partage. */
 export const SITUATION_VEDETTE =
-  "La figurine est chez elle, assise dans son fauteuil sur l’espace dégagé devant, et accueille celui qui regarde avec un sourire fier et chaleureux, comme pour dire : bienvenue dans mon univers.";
+  "Le Mini-moi est chez lui, assis dans son fauteuil sur l’espace dégagé devant, et accueille celui qui regarde avec un sourire fier et chaleureux, comme pour dire : bienvenue dans mon univers.";
 export const consigneVedette = () => consigneScene(1, SITUATION_VEDETTE);
 
 /** Les places, la lumière, et où sont les éléments : relevés par un modèle qui regarde le décor. */

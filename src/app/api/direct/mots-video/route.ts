@@ -19,7 +19,7 @@ import { direSesDixHuitAns } from "@/lib/direct/majorite-serveur";
 export const dynamic = "force-dynamic";
 
 const sansCache = { "cache-control": "private, no-store" };
-const SANS_COMPTE = { error: "Crée d’abord ta figurine sur ce téléphone." };
+const SANS_COMPTE = { error: "Crée d’abord ton Mini-moi sur ce téléphone." };
 const repondre = (r: { error?: string; statut?: number; age?: true }, ok: Record<string, unknown> = {}) =>
   NextResponse.json(r.error ? { error: r.error, ...(r.age ? { age: true } : {}) } : { ok: true, ...ok }, { status: r.error ? (r.statut ?? 400) : 200, headers: sansCache });
 

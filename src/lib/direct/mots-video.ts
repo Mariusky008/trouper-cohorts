@@ -122,11 +122,11 @@ export function ordonnerMots<T extends { q: string; le: number; proche: boolean;
 const secondes = (d: number) => `${Math.max(1, Math.round(d))} s`;
 
 export const PHRASES_MOTS = {
-  laisser: "Laisser un mot avec ma figurine",
+  laisser: "Laisser un mot avec mon Mini-moi",
   laisserSous: "Il passera à la suite de la vidéo",
   titre: "La suite de la vidéo",
   sansMot: "Personne n’a encore laissé de mot. Le tien serait le premier.",
-  leurs: "Leurs mots, dits par leur figurine",
+  leurs: "Leurs mots, dits par leur Mini-moi",
   toutEcouter: "▶ Tout écouter",
   tous: (n: number) => `Tous (${n})`,
   suivante: "Suivante ⏭",
@@ -148,7 +148,7 @@ export const PHRASES_MOTS = {
   effacer: "Effacer mon mot",
   efface: "✓ Ton mot est effacé, partout.",
   // l'enregistrement
-  parle: "Parle : ta figurine dira ton mot",
+  parle: "Parle : ton Mini-moi dira ton mot",
   reste: (n: number) => `${n} s`,
   cestDit: "■ C’est dit",
   avecTetes: "📷 Avec mes têtes",
@@ -158,7 +158,7 @@ export const PHRASES_MOTS = {
   arreter: "■ Arrêter",
   recommencer: "Recommencer",
   publier: "Publier",
-  accord: "Tout le monde qui regarde cette vidéo verra ta figurine et entendra ta voix. Tu pourras l’effacer quand tu veux.",
+  accord: "Tout le monde qui regarde cette vidéo verra ton Mini-moi et entendra ta voix. Tu pourras l’effacer quand tu veux.",
   publie: "✓ Ton mot passe à la suite de la vidéo.",
   remplace: "Tu as déjà laissé un mot ici : le nouveau le remplacera.",
   annuler: "Annuler",

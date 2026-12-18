@@ -606,7 +606,7 @@ function ReactionsVivantes({ v, rushes, onChange, seul }: { v: SceneVue; rushes:
     <div className="scd-rv" data-reactions-vivantes>
       {toutes.length > 0 && seul !== "bouton" && (
         <div className="scd-rv-ronds">
-          {!seul && <small>{toutes.length === 1 && mienne ? "Ta figurine a réagi :" : "Ils ont réagi avec leur figurine :"}</small>}
+          {!seul && <small>{toutes.length === 1 && mienne ? "Ton Mini-moi a réagi :" : "Ils ont réagi avec leur Mini-moi :"}</small>}
           {toutes.map((r) => (
             <span key={r.de.cle} className="scd-rv-rond" title={`${r.moi ? "Toi" : r.de.prenom} · ${reactionRushDe(r.rush)?.nom ?? ""}`} data-reaction-rush={r.rush}>
               <RushEnBoucle r={r} />
@@ -618,7 +618,7 @@ function ReactionsVivantes({ v, rushes, onChange, seul }: { v: SceneVue; rushes:
       {rushes.length > 0 &&
         seul !== "ronds" &&
         (choisir ? (
-          <div className="scd-rv-choix" role="group" aria-label="Réagir avec ma figurine">
+          <div className="scd-rv-choix" role="group" aria-label="Réagir avec mon Mini-moi">
             {REACTIONS_RUSH.filter((x) => rushes.includes(x.cle)).map((x) => (
               <button key={x.cle} type="button" className={mienne?.rush === x.cle ? "on" : ""} disabled={envoi} onClick={() => void reagir(x.cle)} data-reagir-rush={x.cle}>
                 <b aria-hidden="true">{x.e}</b>
@@ -633,7 +633,7 @@ function ReactionsVivantes({ v, rushes, onChange, seul }: { v: SceneVue; rushes:
           </div>
         ) : (
           <button type="button" className="scd-rv-bouton" onClick={() => setChoisir(true)} data-reagir-figurine>
-            {mienne ? `✓ ${reactionRushDe(mienne.rush)?.dit ?? ""} · Changer` : "😂 Réagir avec ma figurine"}
+            {mienne ? `✓ ${reactionRushDe(mienne.rush)?.dit ?? ""} · Changer` : "😂 Réagir avec mon Mini-moi"}
           </button>
         ))}
       {erreur && <p className="scd-erreur">{erreur}</p>}
@@ -646,7 +646,7 @@ function Entres({ v }: { v: SceneVue }) {
   if (!v.entrees.length) return null;
   const autres = v.entrees.filter((e) => !e.moi).map((e) => e.de.prenom);
   const dedans = v.entrees.some((e) => e.moi);
-  const qui = dedans ? (autres.length ? `${listePrenoms([...autres, "toi"])} êtes` : "Ta figurine est") : `${listePrenoms(autres)} ${autres.length > 1 ? "sont" : "est"}`;
+  const qui = dedans ? (autres.length ? `${listePrenoms([...autres, "toi"])} êtes` : "Ton Mini-moi est") : `${listePrenoms(autres)} ${autres.length > 1 ? "sont" : "est"}`;
   return (
     <p className="scd-entres" data-entres>
       <span className="scd-pile" aria-hidden="true">
@@ -1720,7 +1720,7 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPubl
     return (
       <article className="scd-carte moi vide scd-faire" data-faire-scene>
         <b className="scd-question">Comment tu te sens aujourd’hui ?</b>
-        <p className="scd-aide">Un toucher, et ta figurine joue ta journée.</p>
+        <p className="scd-aide">Un toucher, et ton Mini-moi joue ta journée.</p>
         <div className="scp-humeurs" role="radiogroup" aria-label="Ton humeur du jour">
           {TUILES.map((t) => (
             <button key={t.k} type="button" role="radio" aria-checked={t.k === humeur && Boolean(existante)} className="scp-tuile" style={{ background: t.c }} data-humeur={t.k} onClick={() => choisirHumeur(t.k)}>
@@ -1794,7 +1794,7 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPubl
             <i>👯</i>
             <span>
               <b>{PHRASES_SCENE.tousMesAmis}</b>
-              <small>Tout en haut de leur onglet Figurines</small>
+              <small>Tout en haut de leur onglet Mini-moi</small>
             </span>
           </button>
           <button type="button" className={`scd-choix${qui === "un" ? " pris" : ""}`} onClick={() => setQui("un")} data-qui="un">
@@ -1824,7 +1824,7 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPubl
               <i>🌍</i>
               <span>
                 <b>Tout le monde</b>
-                <small>Tes amis, et « D’autres figurines »</small>
+                <small>Tes amis, et « D’autres Mini-moi »</small>
               </span>
             </button>
           )}
@@ -1844,7 +1844,7 @@ function FaireMaScene({ depart, existante, etapeDepart, poses, vivants, peutPubl
           {qui === "un"
             ? "🔒 Seules les personnes choisies la voient : « Rien que pour toi »."
             : qui === "tous"
-              ? "🌍 Les figurines de plus de 18 ans la voient aussi, et peuvent y écrire un mot. Seuls tes amis y entrent d’un geste."
+              ? "🌍 Les Mini-moi de plus de 18 ans la voient aussi, et peuvent y écrire un mot. Seuls tes amis y entrent d’un geste."
               : qui === "wa"
               ? "🔒 Le lien ne marche qu’aujourd’hui. Ton visage n’apparaît pas. Tes amis la voient aussi."
               : "🔒 Seuls tes amis la voient. Ils y entrent d’un geste jusqu’à 21 h."}
@@ -1959,7 +1959,7 @@ function TaTouche({ h, voix, onChange, onVoix, onFini }: { h: Habits; voix: Voix
       <p className="scd-aide">Rien d’obligatoire : ta scène est déjà prête.</p>
       <div className="scp-touches-choix">
         <button type="button" className={quoi === "phrase" ? "pris" : ""} onClick={() => setQuoi("phrase")}>
-          💬 Une phrase<small>Elle la dit dans une bulle</small>
+          💬 Une phrase<small>Il la dit dans une bulle</small>
         </button>
         <button type="button" className={quoi === "envie" ? "pris" : ""} onClick={() => setQuoi("envie")}>
           💛 Une envie<small>Ce qui te ferait du bien</small>
@@ -2281,7 +2281,7 @@ function VideosDesFigurines({ connus, onVoir, scenes = [], carte }: { connus: st
       <button type="button" className="scd-videos" onClick={() => onVoir()}>
         <i>🎥</i>
         <span>
-          <b>Les vidéos des figurines</b>
+          <b>Les vidéos des Mini-moi</b>
           <small>Ceux que tu connais d’abord, puis ta maison</small>
         </span>
         <em>›</em>
@@ -2717,7 +2717,7 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 @keyframes scd-lance{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:1;transform:translate(-30%,-40%) scale(1.2)}100%{opacity:1;transform:translate(-160%,-10%) scale(1)}}
 @keyframes scd-flash{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
 @keyframes scd-brille{to{background-position:-200% 0}}
-/* 🗞️ le fil des figurines (maquette validée le 10 décembre 2026) */
+/* 🗞️ le fil des Mini-moi (maquette validée le 10 décembre 2026) */
 .scd-ronds{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
 .scd-ronds::-webkit-scrollbar{display:none}
 .scd-rond.boutique>span{background:linear-gradient(135deg,#ff2d75,#8a3ffc)!important;font-size:28px}

@@ -123,7 +123,7 @@ const LEGENDE = "Le concert hier soir 🎸";
 const e1 = await envoyer(LEA, SAM, v1.d.id, { legende: LEGENDE });
 const m1 = e1.message;
 ok(e1.statut === 200 && m1?.genre === "video" && m1.son === "" && m1.texte === LEGENDE && m1.video?.url && m1.video.vignette && m1.video.duree === 12.3 && m1.video.l === 640 && m1.video.h === 360, `envoyée : une vidéo, sans voix, sa légende, sa durée lue dans le fichier (${m1?.video?.duree} s), ses dimensions`);
-ok(m1?.repliques?.length === 1 && m1.repliques[0].texte === LEGENDE && m1.duree === 4, "une seule réplique : la légende, le temps que la figurine montre sa vignette");
+ok(m1?.repliques?.length === 1 && m1.repliques[0].texte === LEGENDE && m1.duree === 4, "une seule réplique : la légende, le temps que le Mini-moi montre sa vignette");
 const dossierV = `fils/${paire(LEA, SAM)}/v`;
 const rangee = await lireOctets(`${dossierV}/${v1.d.id}.mp4`);
 const vignette = await lireOctets(`${dossierV}/${v1.d.id}.webp`);
@@ -206,7 +206,7 @@ ok(dp.statut === 200 && dp.chemin === `fils/_creer/${qui8(LEA.id)}-${dp.id}-brut
 const ep = await poster(LEA, { action: "video-proches", cles: [SAM.cle], id: dp.id, type: "video/mp4", duree: 0, images: IMAGES });
 ok(ep.statut === 200 && ep.parties?.join() === SAM.cle && ep.ratees?.length === 0 && !(await lireOctets(dp.chemin)) && (await lireOctets(`${dossierV}/${dp.id}.mp4`))?.length === 200_000, "52 s, partie chez Sam (copiée dans leur conversation, le dépôt effacé)");
 const vp = (await fil(SAM, LEA))?.messages?.find((x) => x.id === dp.id);
-ok(vp?.genre === "video" && vp.video?.figurine === true && vp.video.duree === 52, "chez Sam : la vidéo, « 🎭 Faite avec sa figurine », ses 52 s");
+ok(vp?.genre === "video" && vp.video?.figurine === true && vp.video.duree === 52, "chez Sam : la vidéo, « 🎭 Faite avec son Mini-moi », ses 52 s");
 
 // ═══ 🚩 SIGNALER, ET L'ÉQUIPE ═══
 ok((await poster(SAM, { action: "signaler", cle: LEA.cle, id: m1.id })).statut === 200 && !(await fil(SAM, LEA))?.messages?.some((x) => x.id === m1.id), "Sam la signale : elle disparaît chez lui");

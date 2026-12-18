@@ -21,7 +21,7 @@ export const maxDuration = 300;
 
 const sansCache = { "cache-control": "private, no-store" };
 const REFUS = { error: "Accès refusé." };
-const SANS_HABITANT = { error: "Ce téléphone n’a pas de figurine : ouvre d’abord /univers/figurine." };
+const SANS_HABITANT = { error: "Ce téléphone n’a pas de Mini-moi : ouvre d’abord /univers/figurine." };
 
 export async function GET() {
   if (!(await isCurrentUserAdmin())) return NextResponse.json(REFUS, { status: 403 });

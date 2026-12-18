@@ -123,7 +123,7 @@ async function auPlusPres(png: Buffer): Promise<Buffer> {
     .catch(() => sharp(png).png().toBuffer());
 }
 
-export const SANS_FIGURINE_NOUVELLE = "Ce téléphone n’a pas de figurine du nouveau style : fais-la d’abord (/univers/figurine).";
+export const SANS_FIGURINE_NOUVELLE = "Ce téléphone n’a pas de Mini-moi du nouveau style : fais-le d’abord (/univers/figurine).";
 
 /**
  * 🛠️ Un passage, une image : la pose demandée, ou (sans pose) la prochaine qui manque, dans l'ordre (« debout »
@@ -145,7 +145,7 @@ export async function fabriquerPoseFigurine(supabase: Supabase, h: string, voulu
   if (!qui) return { erreur: "Un passage est déjà en train : patiente une minute." };
   try {
     const figurine = await telecharger(supabase, chemin);
-    if (!figurine) return { erreur: "Sa figurine est introuvable." };
+    if (!figurine) return { erreur: "Son Mini-moi est introuvable." };
     const images = [figurine];
     if (pose !== "debout") {
       const debout = await d.lire("debout.png").catch(() => null);

@@ -167,7 +167,7 @@ const deborde = () => lea.evaluate(() => document.documentElement.scrollWidth > 
 
 await lea.goto(`${BASE}/univers/salons?theme=foot`, { waitUntil: "domcontentloaded" });
 const moi = lea.locator(".so-fig.moi");
-ok(await attendre(async () => (await moi.getAttribute("data-entre")) === "1", 20000), "🚪 Léa entre : sa figurine fait son entrée (elle marche jusqu'à sa place)");
+ok(await attendre(async () => (await moi.getAttribute("data-entre")) === "1", 20000), "🚪 Léa entre : son Mini-moi fait son entrée (elle marche jusqu'à sa place)");
 const anim = await moi.evaluate((e) => getComputedStyle(e).animationName);
 ok(/so-entree/.test(anim), `… depuis le bord, le long du bas de la pièce (${anim})`);
 const tele = await lea.locator(".so-scene").evaluate((s) => s.firstElementChild?.getBoundingClientRect().bottom ?? 0);

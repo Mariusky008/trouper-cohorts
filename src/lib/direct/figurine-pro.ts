@@ -103,9 +103,9 @@ export function histoireDeLaFigurine(f: FigurineDeCollection, aujourdhui: string
       moment: "toujours",
       creee,
       pendant: f.actuelle
-        ? "Ta figurine de tous les jours, faite d’après ton selfie. C’est elle qu’on habille à chaque édition, et elle présente tes petits films tant que l’édition n’a pas la sienne."
-        : "Ta figurine de tous les jours, faite d’après un selfie, avant celle d’aujourd’hui.",
-      apres: f.actuelle ? "Si tu en refais une, celle-ci reste ici, dans ta collection." : `Tu en as refait une depuis. ${garder}`,
+        ? "Ton Mini-moi de tous les jours, fait d’après ton selfie. C’est lui qu’on habille à chaque édition, et il présente tes petits films tant que l’édition n’a pas la sienne."
+        : "Ton Mini-moi de tous les jours, fait d’après un selfie, avant celui d’aujourd’hui.",
+      apres: f.actuelle ? "Si tu en refais un, celui-ci reste ici, dans ta collection." : `Tu en as refait un depuis. ${garder}`,
     };
   }
   const enCours = aujourdhui <= f.fin;

@@ -30,7 +30,7 @@ export function SurMesureARelire() {
       .catch(() => ({ error: "Pas de réseau." }))) as { demandes?: Demande[]; error?: string };
     setOccupe("");
     if (j.demandes) setDemandes(j.demandes);
-    setMessage(j.error ?? (action === "accepter" ? `✓ Acceptée : la fabrique tournera la figurine de ${d.prenom}.` : `✓ Refusée et remboursée.`));
+    setMessage(j.error ?? (action === "accepter" ? `✓ Acceptée : la fabrique tournera le Mini-moi de ${d.prenom}.` : `✓ Refusée et remboursée.`));
   };
   return (
     <section style={{ margin: "18px 0", padding: 14, borderRadius: 16, background: "#fff7e0", border: "2px solid #ffc93c" }}>

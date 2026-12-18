@@ -9,8 +9,8 @@ import { useEffect, useState } from "react";
 
 const ROUTE = "/api/direct/salons-ouverts";
 export const REGLAGE_REAPPARAITRE = {
-  titre: "Ma figurine peut réapparaître dans les salons",
-  aide: "Ceux qui regardent plus tard la même vidéo dans un salon voient ta figurine assise, avec tes réactions au bon moment.",
+  titre: "Mon Mini-moi peut réapparaître dans les salons",
+  aide: "Ceux qui regardent plus tard la même vidéo dans un salon voient ton Mini-moi assis, avec tes réactions au bon moment.",
 } as const;
 
 export function ReapparaitreDansLesSalons() {

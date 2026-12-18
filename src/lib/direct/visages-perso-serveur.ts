@@ -74,7 +74,7 @@ export async function fabriquerVisagesPerso(supabase: Supabase, h: string, avant
     const visages = quels.filter((x) => !noms.includes(`${x}-n.webp`));
     if (visages.length) {
       const source = await telecharger(supabase, assise);
-      if (!source) return { complete: false, erreur: "Sa figurine est introuvable." };
+      if (!source) return { complete: false, erreur: "Son Mini-moi est introuvable." };
       await Promise.all(
         visages.map(async (x) => {
           const r = await demanderUneImage({ images: [source], consigne: consigneVisageAssise(x), transparent: true, fidelite: "high", avant, cle: cle(), base: base(), qualite: "medium" });

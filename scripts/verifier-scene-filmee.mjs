@@ -72,7 +72,7 @@ ok(!S.repliqueValide("connard"), "un mot interdit : refusée");
 const c = S.consigneScene("Élodie<script>");
 ok(c.includes("s'appelle Élodie") && !c.includes("<"), "la consigne : le prénom, nettoyé");
 ok(/accord en genre/.test(c) && /JSON/.test(c), "la consigne : JSON, pas d'accord en genre");
-ok(S.PHRASES_SCENE.elleVoit("un canapé") === "👀 Elle voit : un canapé", "« 👀 Elle voit : … »");
+ok(S.PHRASES_SCENE.elleVoit("un canapé") === "👀 Il voit : un canapé", "« 👀 Il voit : … »");
 const phrases = JSON.stringify(S.PHRASES_SCENE);
 ok(!/exemple/i.test(phrases) && !/\d/.test(phrases.replace(/18/g, "")), "phrases : jamais « exemple », aucun chiffre inventé");
 ok(S.ANALYSES_PAR_JOUR > 0 && S.IMAGES_PAR_ANALYSE === 3, "une limite par jour, trois images");

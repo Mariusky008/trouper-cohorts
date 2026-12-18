@@ -21,7 +21,7 @@ const sansCache = { "cache-control": "private, no-store" };
 export async function GET(request: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Pas de figurine sur ce téléphone." }, { status: 401, headers: sansCache });
+  if (!moi) return NextResponse.json({ error: "Pas de Mini-moi sur ce téléphone." }, { status: 401, headers: sansCache });
   const video = new URL(request.url).searchParams.get("video") ?? undefined;
   const bande = await maBandeIA(supabase, moi, { video }).catch(() => null);
   if (!bande) return NextResponse.json({ error: "Tes potes IA ne répondent pas pour l’instant." }, { status: 503, headers: sansCache });
@@ -31,7 +31,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Pas de figurine sur ce téléphone." }, { status: 401, headers: sansCache });
+  if (!moi) return NextResponse.json({ error: "Pas de Mini-moi sur ce téléphone." }, { status: 401, headers: sansCache });
   const p = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!p) return NextResponse.json({ error: "Demande incomplète." }, { status: 400, headers: sansCache });
   const r =

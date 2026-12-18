@@ -109,7 +109,7 @@ ok(
   (await compte(lea, ".pr-plein .pr-ecrire-envoyer")) === 1 && (await compte(lea, ".pr-plein .pr-ecrire-micro")) === 0 && tetes.length === 3 && tetes[0] === "rire*",
   `elle tape : la flèche remplace le micro ; trois têtes, « haha » : le rire d'abord, pris d'office (${tetes.join(" · ")})`,
 );
-ok(await attendre(zoe, () => Boolean(document.querySelector(".pr-plein .pv-calque.lui .pv-prepare"))), "chez Zoé, la figurine de Léa se penche : elle écrit");
+ok(await attendre(zoe, () => Boolean(document.querySelector(".pr-plein .pv-calque.lui .pv-prepare"))), "chez Zoé, le Mini-moi de Léa se penche : elle écrit");
 await lea.locator('.pr-plein .pr-ecrire-tetes button[data-tete="joie"]').click();
 ok((await lea.locator(".pr-plein .pr-ecrire-tetes button.pris").getAttribute("data-tete")) === "joie", "un toucher : la joie");
 await lea.screenshot({ path: `${D}/messages-1-barre.png` });
@@ -125,7 +125,7 @@ ok(
 );
 ok(
   lectureLea === "muet" && (await lea.locator(".pr-plein .pr-scene").getAttribute("data-tete")) === "joie" && pendant > 0,
-  `sa figurine le dit dans la scène, sans aucun son, avec la joie ; les mots apparaissent l'un après l'autre (${lectureLea} ; ${pendant} mot(s) encore à venir)`,
+  `son Mini-moi le dit dans la scène, sans aucun son, avec la joie ; les mots apparaissent l'un après l'autre (${lectureLea} ; ${pendant} mot(s) encore à venir)`,
 );
 await lea.screenshot({ path: `${D}/messages-2-ecrit.png` });
 ok(
@@ -149,7 +149,7 @@ ok(await attendre(zoe, () => !document.querySelector(".pr-plein .pv-calque.lui .
 ok(await attendre(zoe, () => document.querySelectorAll(".pr-plein .pr-fil li.pr-ecrit-li.lui").length === 1, null, 25000), "chez Zoé, le message arrive tout seul");
 ok((await texte(zoe, ".pr-plein .pr-fil li.pr-ecrit-li.lui .pr-ecrit-texte")) === MOT && (await compte(zoe, ".pr-plein .pr-effacer")) === 0, "en entier ; rien à effacer (ce n'est pas le sien)");
 await zoe.locator(".pr-plein .pr-scene .pr-lire").click();
-ok((await lecture(zoe)) === "muet" && (await zoe.locator(".pr-plein .pr-scene").getAttribute("data-tete")) === "joie", "elle le revoit : la figurine de Léa le dit, avec sa joie, sans son");
+ok((await lecture(zoe)) === "muet" && (await zoe.locator(".pr-plein .pr-scene").getAttribute("data-tete")) === "joie", "elle le revoit : le Mini-moi de Léa le dit, avec sa joie, sans son");
 ok(await attendre(zoe, () => /^fini/.test(document.querySelector(".pr-plein .pr-scene .fqp")?.dataset.lecture ?? "")), "jusqu'au bout");
 
 // ═══ 🔗 UN LIEN : D'ABORD TOUT SIMPLE, PUIS L'APERÇU ═══
@@ -215,7 +215,7 @@ await video?.waitForLoadState().catch(() => null);
 ok(Boolean(video) && (await compte(zoe, ".fen")) === 0 && ctxZoe.ouverts.some((u) => u.startsWith("https://www.youtube.com/watch")), "un toucher l'ouvre, sans « Tu quittes ClikMe » (un site connu)");
 await video?.close().catch(() => null);
 await zoe.locator(".pr-plein .pr-fil li.pr-ecrit-li.lui:last-of-type button.pr-ecrit").click();
-ok((await texte(zoe, ".pr-plein .pr-dit-ecrit")) === "« 🔗 Le clip de la fête »", `un lien seul : dans la bulle, sa figurine dit son titre, pas l'adresse (${await texte(zoe, ".pr-plein .pr-dit-ecrit")})`);
+ok((await texte(zoe, ".pr-plein .pr-dit-ecrit")) === "« 🔗 Le clip de la fête »", `un lien seul : dans la bulle, son Mini-moi dit son titre, pas l'adresse (${await texte(zoe, ".pr-plein .pr-dit-ecrit")})`);
 
 // ═══ CE QUE LA BARRE REFUSE ═══
 await lea.locator(".pr-plein .pr-ecrire-champ").fill("a".repeat(950));
@@ -225,7 +225,7 @@ ok((await texte(lea, ".pr-plein .pr-ecrire-compte.trop")) === "Un message de 1 0
 await lea.locator(".pr-plein .pr-ecrire-champ").fill("T'es vraiment un connard");
 await lea.locator(".pr-plein .pr-ecrire-envoyer").click();
 await lea.waitForSelector(".pr-plein .pr-ecrire .pr-erreur", { timeout: 10000 }).catch(() => null);
-ok((await texte(lea, ".pr-plein .pr-ecrire .pr-erreur")) === "Ça, ta figurine ne le dit pas. Réessaie autrement 🙂" && (await lea.locator(".pr-plein .pr-ecrire-champ").inputValue()) === "T'es vraiment un connard", "un mot interdit : la phrase des vocaux, son texte reste");
+ok((await texte(lea, ".pr-plein .pr-ecrire .pr-erreur")) === "Ça, ton Mini-moi ne le dit pas. Réessaie autrement 🙂" && (await lea.locator(".pr-plein .pr-ecrire-champ").inputValue()) === "T'es vraiment un connard", "un mot interdit : la phrase des vocaux, son texte reste");
 await lea.locator(".pr-plein .pr-ecrire-champ").fill("");
 
 // ═══ 🗑️ LÉA EFFACE SON PREMIER MESSAGE : POUR LES DEUX ═══

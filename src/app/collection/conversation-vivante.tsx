@@ -137,7 +137,7 @@ export function useAppuiLong(onLong: (id: string) => void) {
 export function FeuillePanneaux({ ouverte, prenom, onFermer, onChoisi }: { ouverte: boolean; prenom: string; onFermer: () => void; onChoisi: (cle: string) => void }) {
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre="Brandir un panneau" className="pv-feuille">
-      <b className="pv-feuille-titre">🪧 Ta figurine brandit…</b>
+      <b className="pv-feuille-titre">🪧 Ton Mini-moi brandit…</b>
       <p className="pv-feuille-dit">{prenom} le voit tout de suite, sans que tu aies à parler.</p>
       <div className="pv-panneaux">
         {PANNEAUX.map((p) => (
@@ -153,8 +153,8 @@ export function FeuillePanneaux({ ouverte, prenom, onFermer, onChoisi }: { ouver
 /** 👏 Les six réactions avec le corps (un appui long sur un message). */
 export function FeuilleReactions({ ouverte, onFermer, onChoisi }: { ouverte: boolean; onFermer: () => void; onChoisi: (cle: string) => void }) {
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre="Réagir avec ta figurine" className="pv-feuille">
-      <b className="pv-feuille-titre">Ta figurine réagit</b>
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre="Réagir avec ton Mini-moi" className="pv-feuille">
+      <b className="pv-feuille-titre">Ton Mini-moi réagit</b>
       <div className="pv-reactions">
         {REACTIONS.map((r) => (
           <button key={r.cle} type="button" data-reaction={r.cle} onClick={() => onChoisi(r.cle)}>
@@ -275,10 +275,10 @@ export const STYLES_VIVANT = `
 .pr-fil li.pv-aparte-fil .pv-aparte-bas small{font-size:10.5px;color:#8A7A84}
 .pr-fil li.pv-aparte-fil button{all:unset;cursor:pointer;font-size:11.5px;font-weight:800;color:#FFB4B4;text-decoration:underline}
 .pv-boude{position:absolute;left:62%;top:10%;font-size:24px;animation:pv-pop .35s both}
-/* 🧍 (15 novembre 2026, le propriétaire : « les deux figurines se balancent toujours : l'image en entier se balance, ce
+/* 🧍 (15 novembre 2026, le propriétaire : « les deux Mini-moi se balancent toujours : l'image en entier se balance, ce
    n'est pas agréable à regarder ») : plus rien ne fait bouger l'image entière d'une figurine — ni ses postures, ni ses
    gestes, ni le sursaut d'un nouveau message. Ce qu'elle fait se dit à côté d'elle (les zzz, les points de « il
-   prépare », les éclats d'une réaction) ; une figurine qui dort ou s'affale pâlit un peu, sans pencher. */
+   prépare », les éclats d'une réaction) ; un Mini-moi qui dort ou s'affale pâlit un peu, sans pencher. */
 .pr-scene [data-posture="affale"]{filter:saturate(.75) brightness(.94)}
 .pr-scene [data-posture="dort"]{filter:saturate(.7) brightness(.86)}
 .pv-bouton-panneau{flex:none;width:58px;min-height:58px;border:0;border-radius:18px;background:#2A1422;color:#FFF4E6;font-size:26px;cursor:pointer;box-shadow:inset 0 0 0 1.5px rgba(242,196,107,.5)}

@@ -16,7 +16,7 @@ const sansCache = { "cache-control": "private, no-store" };
 export async function GET() {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403 });
+  if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 403 });
   const { fiche, origine } = await lireFichePerso(supabase, moi.id);
   return NextResponse.json({ ok: true, fiche: fiche ? await fichePersoVue(supabase, fiche) : null, origine }, { headers: sansCache });
 }

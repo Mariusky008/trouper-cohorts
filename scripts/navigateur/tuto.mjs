@@ -45,10 +45,10 @@ const sansMotInterdit = async (p) => !/exemple/i.test(await p.evaluate(() => doc
 const BULLES = [
   ["Salut ! Moi, c’est Pablito, le patron de ClikMe. Bienvenue !", "tuto-bienvenue-1", "C’est quoi, ClikMe ?"],
   ["ClikMe, c’est un peu comme WhatsApp : tu parles avec tes proches. Mais ici, vos conversations créent un univers commun entre vous.", "tuto-univers-2", "C’est-à-dire ?"],
-  ["Chaque personne a sa figurine, faite à partir de son selfie. Au fil de vos conversations, elle range tout : les souvenirs, les rappels, les infos.", "tuto-univers-3", "Et quoi d’autre ?"],
+  ["Chaque personne a son Mini-moi, faite à partir de son selfie. Au fil de vos conversations, elle range tout : les souvenirs, les rappels, les infos.", "tuto-univers-3", "Et quoi d’autre ?"],
   ["Ton univers s’agrandit à chaque conversation. De nouveaux endroits apparaissent, certains secrets, avec des portes que tu n’ouvres qu’à qui tu veux.", "tuto-univers-4", "Et ensuite ?"],
   ["Petit à petit, il te définit mieux que tu ne pourrais l’imaginer. Tes proches peuvent le visiter… et toi, visiter les leurs.", "tuto-univers-5", "Ça commence comment ?"],
-  ["Par toi ! Un selfie pour ta figurine, puis on discute cinq minutes, et je dessine les premiers endroits de ton univers.", "tuto-univers-6", null],
+  ["Par toi ! Un selfie pour ton Mini-moi, puis on discute cinq minutes, et je dessine les premiers endroits de ton univers.", "tuto-univers-6", null],
 ];
 /** Sa bulle est dite (écrite en entier) ; son texte. */
 const dite = async (p) => {
@@ -87,7 +87,7 @@ for (let k = 1; k < BULLES.length; k++) {
   ok(dit === BULLES[k][0] && neuf.sons.includes(`/collection/pablito/${BULLES[k][1]}.mp3`), `la bulle ${k + 1}, et sa voix (${BULLES[k][1]}) : ${dit.slice(0, 50)}…`);
   if (k === 1) {
     await neuf.waitForTimeout(1800);
-    ok((await opacite(neuf, ".bv-ile")) === 1 && (await opacite(neuf, ".bv-dit.lea")) === 1 && (await opacite(neuf, ".bv-debout")) === 0, "l'univers commun apparaît entre les deux figurines, qui se parlent");
+    ok((await opacite(neuf, ".bv-ile")) === 1 && (await opacite(neuf, ".bv-dit.lea")) === 1 && (await opacite(neuf, ".bv-debout")) === 0, "l'univers commun apparaît entre les deux Mini-moi, qui se parlent");
   }
   if (k === 2) {
     await neuf.waitForTimeout(3200);
@@ -110,14 +110,14 @@ for (let k = 1; k < BULLES.length; k++) {
   }
 }
 await neuf.waitForTimeout(2000);
-ok((await opacite(neuf, ".bv-chemin .bv-etape:last-child")) === 1 && (await texte(neuf, ".bv-chemin")).includes("Ton selfie"), "le chemin : ton selfie, ta figurine, 5 minutes avec Pablito, ton univers");
-ok((await neuf.locator(".tu .tu-passer").count()) === 0 && (await texte(neuf, ".tu .tu-creer")).includes("Je crée ma figurine") && (await neuf.locator(".tu .bv-plus-tard").count()) === 1, "à la fin : « Je crée ma figurine », ou « Plus tard »");
+ok((await opacite(neuf, ".bv-chemin .bv-etape:last-child")) === 1 && (await texte(neuf, ".bv-chemin")).includes("Ton selfie"), "le chemin : ton selfie, ton Mini-moi, 5 minutes avec Pablito, ton univers");
+ok((await neuf.locator(".tu .tu-passer").count()) === 0 && (await texte(neuf, ".tu .tu-creer")).includes("Créer mon Mini-moi") && (await neuf.locator(".tu .bv-plus-tard").count()) === 1, "à la fin : « Créer mon Mini-moi », ou « Plus tard »");
 ok((await neuf.locator(".tu .bv-indice").count()) === 0, "plus de « Touche le logo ClikMe » : la visite est partie");
 ok((await neuf.evaluate(() => { const f = document.querySelector(".bv-fil"); return f.scrollHeight - f.scrollTop - f.clientHeight; })) <= 2, "la conversation reste en bas : sa dernière bulle se lit");
 await neuf.screenshot({ path: `${D}/tuto-4-la-fin.png` });
 await neuf.locator(".tu .tu-creer").click();
 await neuf.waitForTimeout(600);
-ok((await neuf.locator(".tu").count()) === 0 && neuf.url().endsWith("#creer") && (await neuf.locator("#creer.tf-quete").count()) === 1, "« Je crée ma figurine » : la bienvenue s'en va, la page de sa figurine");
+ok((await neuf.locator(".tu").count()) === 0 && neuf.url().endsWith("#creer") && (await neuf.locator("#creer.tf-quete").count()) === 1, "« Créer mon Mini-moi » : la bienvenue s'en va, la page de son Mini-moi");
 ok((await neuf.evaluate(() => localStorage.getItem("clikme-tuto-bienvenue"))) === "1" , "retenue sur ce téléphone");
 await neuf.reload({ waitUntil: "networkidle" });
 await neuf.waitForSelector("main.mc[data-charge]", { timeout: 30000 });
@@ -130,7 +130,7 @@ const ines = await tel(INES.jeton);
 await ines.goto(`${BASE}/collection#figurine`, { waitUntil: "networkidle" });
 await ines.waitForSelector(".tf-moi .tf-texte textarea", { timeout: 60000 });
 await ines.waitForTimeout(600);
-ok((await ines.locator(".tu, .pb-voile, .mqd-revoir").count()) === 0, "elle a sa figurine : pas de bienvenue, aucune fenêtre dans la page");
+ok((await ines.locator(".tu, .pb-voile, .mqd-revoir").count()) === 0, "elle a son Mini-moi : pas de bienvenue, aucune fenêtre dans la page");
 ok((await ines.locator(".mc-logo-point").count()) === 0, "plus de point rose sur le logo");
 await ines.locator(".mc-barre .mc-logo").click();
 await ines.waitForFunction(() => document.querySelector(".mc-nav button.pris")?.className.includes("mc-nav-decouvrir"), null, { timeout: 10000 }).catch(() => null);

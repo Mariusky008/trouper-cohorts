@@ -383,7 +383,7 @@ function Validee({ etat }: { etat: EtatConversation }) {
         Créer mon univers
       </a>
       <a className="cv-lien" href="/univers/figurine">
-        Revoir ma figurine
+        Revoir mon Mini-moi
       </a>
     </section>
   );

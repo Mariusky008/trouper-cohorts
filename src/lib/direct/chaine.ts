@@ -130,5 +130,5 @@ export const PHRASES_CHAINE = {
   sansVoix: "Sans ma voix (le sous-titre seul)",
   partie: "✓ Ta réplique rejoint la chaîne",
   notifReponse: (prenom: string) => ({ titre: `🔗 ${prenom} a répondu dans ta chaîne`, corps: "Touche pour rejouer la chaîne." }),
-  notifLancee: (prenom: string) => ({ titre: `🔗 ${prenom} a lancé une chaîne`, corps: "Réponds avec ta figurine, 3 secondes." }),
+  notifLancee: (prenom: string) => ({ titre: `🔗 ${prenom} a lancé une chaîne`, corps: "Réponds avec ton Mini-moi, 3 secondes." }),
 } as const;

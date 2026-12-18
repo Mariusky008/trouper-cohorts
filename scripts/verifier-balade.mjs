@@ -25,7 +25,7 @@ const ok = (v, quoi) => {
 
 ok(M.DUOS.map((d) => d.cle).join(",") === "ad,md,ma,m", "les quatre duos, « Ange + démon » d'abord");
 ok(M.DUOS.find((d) => d.cle === "m").persos.length === 1, "« Moi seul » : un seul personnage, pas de bascule");
-ok(M.planBalade("moi", "marche") === "marche" && M.planBalade("moi", "dos") === "dos", "sa figurine reprend « marche » et « dos »");
+ok(M.planBalade("moi", "marche") === "marche" && M.planBalade("moi", "dos") === "dos", "son Mini-moi reprend « marche » et « dos »");
 ok(M.planBalade("ange", "dos") === "ange-dos" && M.planBalade("demon", "marche") === "demon-marche", "l'ange et le démon : leurs rushes de balade");
 const siens = ["marche", "dos"];
 ok(M.duoPossible("m", siens) && !M.duoPossible("ad", siens) && !M.duoPossible("md", siens), "sans l'ange et le démon : lui seul");

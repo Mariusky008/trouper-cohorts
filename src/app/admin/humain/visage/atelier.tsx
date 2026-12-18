@@ -13,7 +13,7 @@ const ROUTE = "/api/admin/direct/visage-essai";
 const carte = { border: "1px solid #e4e4e7", borderRadius: 12, padding: "12px 14px", margin: "10px 0", background: "#fff" } as const;
 const bouton = { border: "1px solid #d4d4d8", borderRadius: 8, padding: "5px 10px", background: "#fafafa", cursor: "pointer", fontSize: 13 } as const;
 const fort = { ...bouton, background: "#111", color: "#fff", borderColor: "#111" } as const;
-const NOMS: Record<EtapeEssai, string> = { figurine: "sa figurine", calques: "sa découpe", sourire: "😊", rire: "😂", surprise: "😮", bof: "😑", grimace: "😝" };
+const NOMS: Record<EtapeEssai, string> = { figurine: "son Mini-moi", calques: "sa découpe", sourire: "😊", rire: "😂", surprise: "😮", bof: "😑", grimace: "😝" };
 const reste = (p: PersonneEssaiVue) => ETAPES_ESSAI.find((e) => !p.faites.includes(e)) ?? null;
 
 /** La photo, réduite sur le téléphone (1024 points au plus, en JPEG) : une adresse `data:`. */
@@ -81,7 +81,7 @@ export function AtelierVisage() {
     const r = await appeler({ action: "ajouter", prenom, photo, accord, moi });
     setOccupe(null);
     if (!r.ok) return setNote(r.error || "Ça n’a pas marché.");
-    setNote(`« ${prenom.trim()} » est dans l’essai. « Fabriquer » fait sa figurine (une minute environ).`);
+    setNote(`« ${prenom.trim()} » est dans l’essai. « Fabriquer » fait son Mini-moi (une minute environ).`);
     setPrenom("");
     setPhoto("");
     setAccord(false);
@@ -219,7 +219,7 @@ export function AtelierVisage() {
               </button>
             )}
             {!p.moi && (
-              <button type="button" style={bouton} disabled={occupe !== null} data-c-est-moi={p.id} onClick={() => void agir(p, { action: "moi" }, `${p.prenom} : sa figurine fera ta tête.`)}>
+              <button type="button" style={bouton} disabled={occupe !== null} data-c-est-moi={p.id} onClick={() => void agir(p, { action: "moi" }, `${p.prenom} : son Mini-moi fera ta tête.`)}>
                 🙋 C’est moi
               </button>
             )}

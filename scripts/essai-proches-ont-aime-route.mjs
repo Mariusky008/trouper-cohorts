@@ -87,7 +87,7 @@ const p1 = await appel(LEA, `${ROUTE}?proches=1`);
 const sam = p1.proches?.[0];
 ok(p1.statut === 200 && p1.proches.map((x) => `${x.prenom}:${x.n}`).join() === "Sam:2,Hugo:0" && sam?.prenom === "Sam", `la rangée : Sam d'abord (il a réagi), puis Hugo (rien cette semaine) ; pas Zoé (pas une proche) (${(p1.proches ?? []).map((x) => `${x.prenom}:${x.n}`).join()})`);
 ok(sam?.cle === qui8(SAM.id) && sam.n === 2 && sam.derniere?.id === AUJ && sam.derniere.titre === "Le chat et le piano", `… deux vidéos, la plus récente en vignette (« ${sam?.derniere?.titre} »)`);
-ok(!GENS.some((x) => JSON.stringify(p1).includes(x.id)) && Boolean(sam?.figurine), "… sa figurine ; jamais un compte (sa clé courte seulement)");
+ok(!GENS.some((x) => JSON.stringify(p1).includes(x.id)) && Boolean(sam?.figurine), "… son Mini-moi ; jamais un compte (sa clé courte seulement)");
 
 // ═══ SON FIL ═══
 const f1 = await appel(LEA, `${ROUTE}?proche=${sam.cle}`);
@@ -105,7 +105,7 @@ ok((await appel(LEA, `${ROUTE}?proche=${qui8(ZOE.id)}`)).statut === 404, "le fil
 ok((await appel(LEA, `${ROUTE}?proche=n-importe`)).statut === 404, "une clé inconnue : 404");
 
 // ═══ SAM COUPE « RÉAPPARAÎTRE » ═══
-ok((await appel(SAM, "/api/direct/salons-ouverts", { action: "reapparaitre", oui: false })).statut === 200, "(Sam coupe « Ma figurine peut réapparaître dans les salons »)");
+ok((await appel(SAM, "/api/direct/salons-ouverts", { action: "reapparaitre", oui: false })).statut === 200, "(Sam coupe « Mon Mini-moi peut réapparaître dans les salons »)");
 ok(((await appel(LEA, `${ROUTE}?proches=1`)).proches ?? []).every((x) => x.n === 0 && !x.derniere), "… ses vidéos partent de la rangée (il y reste, sans réaction)");
 ok(((await appel(LEA, `${ROUTE}?proche=${sam.cle}`)).fil?.cartes ?? [1]).length === 0, "… son fil est vide");
 

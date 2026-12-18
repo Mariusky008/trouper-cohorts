@@ -145,7 +145,7 @@ function noterEchecEnvoi(quoi: string, e: unknown) {
  */
 export async function envoyerCodeFigurine(email: string, code: string): Promise<boolean> {
   const html = SHELL(
-    `<div style="font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#FF2E9A;font-weight:700">Ma figurine</div>
+    `<div style="font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#FF2E9A;font-weight:700">Mon Mini-moi</div>
      <div style="font-family:Georgia,serif;font-size:25px;line-height:1.15;margin-top:10px;color:#fff">
        Ton code
      </div>
@@ -154,20 +154,20 @@ export async function envoyerCodeFigurine(email: string, code: string): Promise<
        ${esc(code)}
      </div>
      <p style="font-size:14px;line-height:1.6;color:#A8AEBC;margin:16px 0 0">
-       Tape-le dans ${MARQUE} pour retrouver ta figurine, sur n'importe quel téléphone. Il est valable <b style="color:#fff">dix minutes</b>.
+       Tape-le dans ${MARQUE} pour retrouver ton Mini-moi, sur n'importe quel téléphone. Il est valable <b style="color:#fff">dix minutes</b>.
      </p>
      <p style="font-size:12px;line-height:1.55;color:#6F7684;margin:16px 0 0">
-       Ce n'était pas toi&nbsp;? Ignore cet e-mail : sans ce code, personne n'accède à ta figurine.
+       Ce n'était pas toi&nbsp;? Ignore cet e-mail : sans ce code, personne n'accède à ton Mini-moi.
      </p>`,
     `Ce code a été demandé avec cette adresse. Il ne t'abonne à rien.`
   );
   try {
     const r = await getResend().emails.send({ from: MAIL_FROM, to: email, subject: `${code} — ton code ${MARQUE}`, html });
     const erreur = (r as { error?: unknown } | undefined)?.error;
-    if (erreur) noterEchecEnvoi("code de Ma figurine", erreur);
+    if (erreur) noterEchecEnvoi("code de Mon Mini-moi", erreur);
     return !erreur;
   } catch (e) {
-    noterEchecEnvoi("code de Ma figurine", e);
+    noterEchecEnvoi("code de Mon Mini-moi", e);
     return false;
   }
 }

@@ -126,7 +126,7 @@ const carte = zoe.locator('#o-decouvrir [data-piece="seance"]');
 ok(await attendre(zoe, async () => (await carte.count()) === 1, 45000), "dans le fil de Zoé : la séance chez Léa");
 ok((await zoe.locator("#o-decouvrir [data-piece]").first().getAttribute("data-piece")) === "seance", "… en premier");
 ok((await texte(carte.locator(".fd-etiquette"))) === "Chez Léa, en direct" && (await texte(carte.locator("[data-titre-seance]"))) === "Léa et Sam regardent ensemble", `« Chez Léa, en direct », « Léa et Sam regardent ensemble » (${await texte(carte.locator("[data-titre-seance]"))})`);
-ok(await attendre(zoe, async () => (await carte.locator(".fd-seance-fig img").count()) === 2 && (await carte.locator(".fd-tele img").count()) === 1), "leurs deux figurines, ce qui passe à sa télé");
+ok(await attendre(zoe, async () => (await carte.locator(".fd-seance-fig img").count()) === 2 && (await carte.locator(".fd-tele img").count()) === 1), "leurs deux Mini-moi, ce qui passe à sa télé");
 await carte.scrollIntoViewIfNeeded();
 await zoe.waitForTimeout(600);
 await zoe.screenshot({ path: `${D}/proches-en-direct-1-fil.png` });
@@ -142,7 +142,7 @@ const lea = await ouvrir(LEA);
 await lea.goto(`${BASE}/univers/salons?chez=moi`, { waitUntil: "domcontentloaded" });
 const demande = lea.locator("[data-rejoindre-demande]");
 ok(await attendre(lea, async () => (await demande.count()) === 1 && (await texte(demande.locator("b"))) === "🙋 Zoé aimerait vous rejoindre", 30000), "chez Léa : « 🙋 Zoé aimerait vous rejoindre »");
-ok((await demande.getAttribute("data-rejoindre-demande")) === CLE_ZOE && (await demande.locator("img").count()) === 1, "… avec sa figurine");
+ok((await demande.getAttribute("data-rejoindre-demande")) === CLE_ZOE && (await demande.locator("img").count()) === 1, "… avec son Mini-moi");
 await lea.screenshot({ path: `${D}/proches-en-direct-3-demande-chez-lea.png` });
 ok(!(await deborde(lea)) && (await sansMotInterdit(lea)), "rien ne déborde, jamais le mot interdit");
 await demande.locator("[data-faire-entrer]").click();
@@ -184,7 +184,7 @@ ok(await attendre(zoe3, async () => (await cuisine.count()) === 1 && (await cuis
 await cuisine.scrollIntoViewIfNeeded();
 await zoe3.waitForTimeout(800);
 await cuisine.locator(".fd-scene").dblclick({ position: { x: 20, y: 20 } });
-ok(await attendre(zoe3, async () => /Sam te voit/.test(await texte(zoe3.locator("#o-decouvrir [data-vu-par]")))), "toucher deux fois : sa figurine s'assoit (« Sam te voit »)");
+ok(await attendre(zoe3, async () => /Sam te voit/.test(await texte(zoe3.locator("#o-decouvrir [data-vu-par]")))), "toucher deux fois : son Mini-moi s'assoit (« Sam te voit »)");
 // (sa figurine, dans la pièce du salon : « Toi »)
 const moiQ = await attendre(zoe3, async () => (await cuisine.locator('.fd-fig.moi:has(small:text-is("Toi"))').count()) === 1);
 const qZoe3 = moiQ ? await cuisine.locator(".fd-fig.moi").getAttribute("data-q") : "";

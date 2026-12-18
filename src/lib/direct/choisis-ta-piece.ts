@@ -18,16 +18,16 @@ export const adresseChoisirPiece = (catalogue: boolean) => (catalogue ? "/collec
 /** Les mots du parcours (à l'écran seulement : Pablito n'a pas d'enregistrement pour eux). */
 export const TEXTES_PIECE = {
   /** après « C'est moi ! » */
-  suite: "Maintenant, choisis ta pièce : ta figurine y sera chez elle.",
+  suite: "Maintenant, choisis ta pièce : ton Mini-moi y sera chez lui.",
   bouton: "🏠 Choisis ta pièce",
   /** l'accueil `/univers`, la figurine faite, pas encore de pièce */
   accueilTitre: "Ta pièce t’attend",
-  accueilTexte: "Neuf pièces, tout autour de toi. Choisis celle où ta figurine sera chez elle : tu pourras en changer quand tu veux.",
+  accueilTexte: "Neuf pièces, tout autour de toi. Choisis celle où ton Mini-moi sera chez lui : tu pourras en changer quand tu veux.",
   /** l'accueil `/univers`, sans figurine */
-  sansFigurine: "D’abord ta figurine, assise dans son fauteuil. Ensuite, tu choisis ta pièce.",
+  sansFigurine: "D’abord ton Mini-moi, assis dans son fauteuil. Ensuite, tu choisis ta pièce.",
   /** la carte, pour ceux qui ont déjà un univers fabriqué (une fois, dans « Ma maison ») */
   carteTitre: "Nouveau : choisis ta pièce",
-  carteTexte: "Une pièce tout autour de toi, où ta figurine est chez elle, et qui se remplit avec ce que tu gardes dans tes conversations. Ton univers reste à toi tant que tu n’as pas choisi.",
+  carteTexte: "Une pièce tout autour de toi, où ton Mini-moi est chez lui, et qui se remplit avec ce que tu gardes dans tes conversations. Ton univers reste à toi tant que tu n’as pas choisi.",
   carteOui: "Choisir ma pièce",
   carteNon: "Plus tard",
   /** (après « Plus tard » : un lien discret, sous son univers) */
@@ -41,13 +41,13 @@ export const cheminInscription = (catalogue: boolean): readonly { e: string; t: 
   catalogue
   ? [
       { e: "📸", t: "Ton selfie" },
-      { e: "🧸", t: "Ta figurine" },
+      { e: "🧸", t: "Ton Mini-moi" },
       { e: "🏠", t: "Ta pièce" },
       { e: "💬", t: "Tes proches" },
     ]
   : [
       { e: "📸", t: "Ton selfie" },
-      { e: "🧸", t: "Ta figurine" },
+      { e: "🧸", t: "Ton Mini-moi" },
       { e: "💬", t: "5 minutes avec Pablito" },
       { e: "🌍", t: "Ton univers" },
     ];

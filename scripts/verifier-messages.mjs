@@ -112,8 +112,8 @@ ok(E.signes(E.apercuDuHtml(`<title>${"Très long titre ".repeat(20)}</title>`, "
 // ═══ LES SITES CONNUS, CE QUE LISENT LES FIGURINES ═══
 ok(E.sorteDuSite("youtube.com") === "video" && E.sorteDuSite("open.spotify.com") === "musique" && E.sorteDuSite("music.apple.com") === "musique" && E.sorteDuSite("deezer.com") === "musique" && E.sorteDuSite("lemonde.fr") === null, "les sites de musique et de vidéo connus");
 ok(E.phraseDepart("lemonde.fr") === "Tu quittes ClikMe pour lemonde.fr", "« Tu quittes ClikMe pour lemonde.fr »");
-ok(E.texteLuDeLEcrit({ texte: "Regarde https://youtu.be/xyz trop bien", lien: { titre: "Le Grand Bleu" } }) === "Regarde trop bien — Le Grand Bleu", "les figurines lisent le texte et le titre du lien, jamais son adresse");
-ok(T.texteLuDuMessage({ genre: "ecrit", texte: "On se voit samedi ?" }) === "On se voit samedi ?" && T.texteLuDuMessage({ repliques: [{ de: 0, a: 1, texte: "Salut", tete: null }], duree: 1 }) === "Salut", "un écrit, un vocal : ce que les figurines en lisent");
+ok(E.texteLuDeLEcrit({ texte: "Regarde https://youtu.be/xyz trop bien", lien: { titre: "Le Grand Bleu" } }) === "Regarde trop bien — Le Grand Bleu", "les Mini-moi lisent le texte et le titre du lien, jamais son adresse");
+ok(T.texteLuDuMessage({ genre: "ecrit", texte: "On se voit samedi ?" }) === "On se voit samedi ?" && T.texteLuDuMessage({ repliques: [{ de: 0, a: 1, texte: "Salut", tete: null }], duree: 1 }) === "Salut", "un écrit, un vocal : ce que les Mini-moi en lisent");
 
 // ═══ LES PHRASES ═══
 const n1 = E.notifEcrit("Léa", { texte: "On se voit samedi ? J'ai une idée de sortie pour toi, tu vas adorer, promis juré" });
@@ -129,7 +129,7 @@ const np = P.notifPhoto("Léa", "");
 const npLongue = P.notifPhoto("Léa", "On a fait le tour du lac à vélo, il faisait si beau qu'on est restés jusqu'au soir");
 ok(np.titre === "📷 Léa t’a envoyé une photo" && np.corps === "Viens voir 👀" && [...npLongue.corps].length <= 60 && npLongue.corps.endsWith("…"), `la notification : « ${np.titre} » — « ${npLongue.corps} »`);
 ok(P.lignePhoto("") === "📷 Une photo" && P.lignePhoto(" La plage ") === "📷 La plage", "la ligne de « Chez moi » : « 📷 La légende », ou « 📷 Une photo »");
-ok(T.texteLuDuMessage({ genre: "photo", legende: "La plage", media: { chemin: "x" } }) === "La plage" && T.texteLuDuMessage({ genre: "photo" }) === "", "les figurines lisent la légende d'une photo, jamais l'image");
+ok(T.texteLuDuMessage({ genre: "photo", legende: "La plage", media: { chemin: "x" } }) === "La plage" && T.texteLuDuMessage({ genre: "photo" }) === "", "les Mini-moi lisent la légende d'une photo, jamais l'image");
 ok(P.PHOTO.max === 5 * 1024 * 1024 && P.PHOTO.parJour === 30 && P.PHOTO.cote === 1600 && P.PHOTO.legende === 200, "les limites du cahier : 5 Mo, 30 par jour, 1 600 pixels, 200 signes de légende");
 // 🎬 (lot M3) les vidéos : la durée lue dans le fichier (sans rien décoder), les formats, la notification, la ligne
 const proche = (a, b) => a !== null && Math.abs(a - b) < 0.01;
@@ -149,7 +149,7 @@ ok(
 ok(V.sansPosition(mp4Essai(8)) === null && V.sansPosition(webmEssai(8)) === null && V.sansPosition(Buffer.from("du texte, pas une vidéo")) === null, "rien à effacer (sans position, un WebM, pas une vidéo) : rien");
 const nv = V.notifVideo("Léa", "");
 ok(nv.titre === "🎬 Léa t’a envoyé une vidéo" && nv.corps === "Viens voir 👀" && V.ligneVideo("") === "🎬 Une vidéo" && V.ligneVideo(" Le concert ") === "🎬 Le concert", "la notification « 🎬 Léa t'a envoyé une vidéo », la ligne « 🎬 La légende »");
-ok(T.texteLuDuMessage({ genre: "video", legende: "Le concert" }) === "Le concert" && V.VIDEO.max === 30 * 1024 * 1024 && V.VIDEO.parJour === 10 && V.VIDEO.duree === 60, "les figurines lisent la légende d'une vidéo ; les limites : 30 Mo, 10 par jour, une minute");
+ok(T.texteLuDuMessage({ genre: "video", legende: "Le concert" }) === "Le concert" && V.VIDEO.max === 30 * 1024 * 1024 && V.VIDEO.parJour === 10 && V.VIDEO.duree === 60, "les Mini-moi lisent la légende d'une vidéo ; les limites : 30 Mo, 10 par jour, une minute");
 const phrases = [...Object.values(E.PHRASES_ECRIT), n1.titre, n2.titre, E.phraseDepart("site.fr"), ...Object.values(P.PHRASES_PHOTO), np.titre, ...Object.values(V.PHRASES_VIDEO), nv.titre, V.phraseTropLongue(45)];
 ok(phrases.every((x) => !GENRE.test(x) && !/exemple/i.test(x) && !motInterdit(x)), `les phrases : sans accord, sans le mot interdit (${phrases.filter((x) => GENRE.test(x) || /exemple/i.test(x)).join(" | ") || "toutes"})`);
 ok(E.ECRIT.max === 1000 && E.ECRIT.parJour === 300 && E.ECRIT.bulle === 140 && E.APERCU.delai === 5000 && E.APERCU.page === 1024 * 1024 && E.APERCU.largeur === 600, "les limites du cahier : 1 000 signes, 300 par jour, la bulle à 140, l'aperçu en 5 s et 1 Mo, l'image à 600 pixels");

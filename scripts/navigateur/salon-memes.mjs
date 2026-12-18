@@ -154,7 +154,7 @@ await p.screenshot({ path: `${D}/salon-memes-1-onglet.png` });
 const FOU_RIRE = "Non mais attends… j’en peux plus. Arrête, j’ai mal aux joues.";
 const t0 = Date.now();
 await p.locator('[data-meme-pret="fou-rire"]').click();
-ok(await attendre(async () => (await p.locator('.sc-projecteur.vu[data-projecteur="moi"]').count()) === 1, 1500), `le projecteur s'allume sur sa figurine (${Date.now() - t0} ms)`);
+ok(await attendre(async () => (await p.locator('.sc-projecteur.vu[data-projecteur="moi"]').count()) === 1, 1500), `le projecteur s'allume sur son Mini-moi (${Date.now() - t0} ms)`);
 ok(await attendre(async () => (await p.locator('.sc-bd[data-meme="moi"]').count()) === 1, 2500), "« Action ! », puis la bulle de BD au-dessus d'elle");
 await p.waitForTimeout(600);
 await p.screenshot({ path: `${D}/salon-memes-2-joue.png` });
@@ -187,7 +187,7 @@ ok((await texte("[data-feuille-meme] .sd-meme-compte")) === `${[...MIEN].length}
 await p.screenshot({ path: `${D}/salon-memes-3-le-mien.png` });
 await p.locator("[data-feuille-meme] [data-action]").click();
 ok(await attendre(async () => (await p.locator("[data-feuille-meme]").count()) === 0, 2000), "« 🎬 Action ! » : la feuille se ferme");
-ok(await attendre(async () => (await bd("moi")) === MIEN, 7000), "sa figurine le joue");
+ok(await attendre(async () => (await bd("moi")) === MIEN, 7000), "son Mini-moi le joue");
 ok(await attendre(async () => (await texte(".sd-bulle.moi.meme .sd-meme-texte")) === `😜 « ${MIEN} »`, 9000), "sa bulle : 😜 et ce qu'elle dit");
 chezSam = await filDe(SAM, LEA.cle);
 const m2 = chezSam.find((m) => m.genre === "meme" && m.texte === MIEN);
@@ -212,7 +212,7 @@ await p.locator('[data-tete-meme="amour"]').click();
 await p.screenshot({ path: `${D}/salon-memes-5-ma-voix.png` });
 await p.locator("[data-feuille-meme] [data-action]").click();
 ok(await attendre(async () => (await p.locator("[data-feuille-meme]").count()) === 0, 2000), "« 🎬 Action ! » : la feuille se ferme");
-ok(await attendre(async () => (await p.locator('.sc-bd[data-meme="moi"][data-voix="1"]').count()) === 1, 3000), "sa figurine le dit avec ma voix : 🎙️ dans la bulle de BD");
+ok(await attendre(async () => (await p.locator('.sc-bd[data-meme="moi"][data-voix="1"]').count()) === 1, 3000), "son Mini-moi le dit avec ma voix : 🎙️ dans la bulle de BD");
 ok((await p.locator('.sc-bd[data-meme="moi"] .sc-bd-voix i').count()) === 16, "sans texte : la forme de ma voix");
 ok(await attendre(async () => (await p.locator('.sc-bd[data-meme="moi"] .sc-bd-voix i.lu').count()) >= 4, 4000), "… qui se colore pendant qu'elle parle");
 await p.screenshot({ path: `${D}/salon-memes-6-voix-jouee.png` });
@@ -227,12 +227,12 @@ ok(await attendre(async () => (await p.locator('.sc-bd[data-meme="moi"][data-voi
 await eteint();
 const VOIX_SAM = "Je t’entends d’ici !";
 ok((await poster(SAM, { action: "meme-salon", cle: LEA.cle, texte: VOIX_SAM, tete: "joie", son: wav(1.6), duree: 1.6, niveaux: NIVEAUX(1.6) })).status === 200, "Sam en joue un avec sa voix (la route)");
-ok(await attendre(async () => (await p.locator('.sc-bd[data-meme="autre"][data-voix="1"]').count()) === 1, 15000), "sa figurine le dit chez Léa, avec sa voix");
+ok(await attendre(async () => (await p.locator('.sc-bd[data-meme="autre"][data-voix="1"]').count()) === 1, 15000), "son Mini-moi le dit chez Léa, avec sa voix");
 ok(await attendre(async () => (await bd("autre")) === VOIX_SAM, 6000), `… et ses mots (« ${await bd("autre")} »)`);
 await eteint();
 
 // ═══ 🎬 « JE LE RANGE ? » ═══
-ok(await attendre(async () => (await p.locator("[data-duo]").count()) === 1, 6000), `après l'échange de mèmes, ma figurine : « ${await texte("[data-duo]")} »`);
+ok(await attendre(async () => (await p.locator("[data-duo]").count()) === 1, 6000), `après l'échange de mèmes, mon Mini-moi : « ${await texte("[data-duo]")} »`);
 await p.screenshot({ path: `${D}/salon-memes-7-je-le-range.png` });
 await p.locator("[data-duo-oui]").click();
 ok(await attendre(async () => (await p.locator("[data-duo]").count()) === 0, 4000), "« 🎬 Oui » : la question s'en va");
@@ -251,8 +251,8 @@ ok(await attendre(async () => (await p.locator(`[data-revoir-duo="${range?.id}"]
 await p.waitForTimeout(400);
 await p.screenshot({ path: `${D}/salon-memes-8-fiche-duo.png` });
 await p.locator(`[data-revoir-duo="${range?.id}"]`).click();
-ok(await attendre(async () => (await p.locator('.sc-bd[data-meme="moi"]').count()) === 1, 5000), "« ▶ Le revoir » : l'étagère se ferme, ma figurine rejoue le mien…");
-ok(await attendre(async () => (await p.locator('.sc-bd[data-meme="autre"]').count()) === 1, 15000), "… puis sa figurine, le sien");
+ok(await attendre(async () => (await p.locator('.sc-bd[data-meme="moi"]').count()) === 1, 5000), "« ▶ Le revoir » : l'étagère se ferme, mon Mini-moi rejoue le mien…");
+ok(await attendre(async () => (await p.locator('.sc-bd[data-meme="autre"]').count()) === 1, 15000), "… puis son Mini-moi, le sien");
 await eteint();
 
 // ═══ SAM JOUE UN MÈME : SA FIGURINE LE JOUE CHEZ LÉA ═══
@@ -260,7 +260,7 @@ const SIEN = "Bravo ! Quelle classe. Je vais le raconter à tout le monde.";
 const rep = await poster(SAM, { action: "meme-salon", cle: LEA.cle, texte: SIEN, tete: "euphorie", pret: "bravo" });
 const memeSam = (await rep.json()).message;
 ok(rep.status === 200 && Boolean(memeSam?.id), "Sam joue un mème (la route)");
-ok(await attendre(async () => (await p.locator('.sc-bd[data-meme="autre"]').count()) === 1, 15000), "sa figurine le joue chez Léa (le pouls)");
+ok(await attendre(async () => (await p.locator('.sc-bd[data-meme="autre"]').count()) === 1, 15000), "son Mini-moi le joue chez Léa (le pouls)");
 await p.waitForTimeout(1500);
 await p.screenshot({ path: `${D}/salon-memes-4-sam.png` });
 ok(await attendre(async () => (await texte(".sd-bulle.autre.meme .sd-meme-texte")) === `🤩 « ${SIEN} »`, 9000), "sa bulle : 🤩 et ce qu'il dit");
@@ -280,7 +280,7 @@ ok(feu, "🔥 : la réaction part, chez Sam");
 const LAISSE = "Tu me manques. Voilà, c’est dit. On se voit quand ?";
 ok((await poster(SAM, { action: "meme-salon", cle: LEA.cle, texte: LAISSE, tete: "tristesse" })).status === 200, "Sam en laisse un pendant que Léa n'est pas là");
 await ouvrir();
-ok(await attendre(async () => (await bd("autre")) === LAISSE, 20000), "à l'arrivée : sa figurine le rejoue");
+ok(await attendre(async () => (await bd("autre")) === LAISSE, 20000), "à l'arrivée : son Mini-moi le rejoue");
 ok((await p.locator(".sd-scene[data-meme-joue]").count()) === 1, "… pendant ce temps, les bulles laissent la place à sa bulle de BD");
 await eteint();
 ok(await attendre(async () => (await texte(".sd-bulle.autre.meme .sd-meme-texte")) === `😢 « ${LAISSE} »`, 4000), "… puis sa bulle : 😢 et ce qu'il dit");
@@ -290,7 +290,7 @@ await p.locator(".sd-fil").click();
 ok(await attendre(async () => (await p.locator(".sd-feuille.vu .sd-msg .sd-meme").count()) >= 3, 4000), `dans 💬 : les mèmes (${await p.locator(".sd-feuille.vu .sd-msg .sd-meme").count()})`);
 await p.locator(`.sd-feuille.vu .sd-msg [data-revoir="${memeSam.id}"]`).click();
 ok(await attendre(async () => (await p.locator(".sd-feuille.vu").count()) === 0, 2000), "« ▶ Revoir » : la feuille se ferme");
-ok(await attendre(async () => (await bd("autre")).length > 0, 3000), "… et sa figurine le rejoue");
+ok(await attendre(async () => (await bd("autre")).length > 0, 3000), "… et son Mini-moi le rejoue");
 await eteint();
 
 // ═══ 📤 EN VIDÉO POUR WHATSAPP ═══

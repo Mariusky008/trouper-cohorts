@@ -90,7 +90,7 @@ export default function FeuilleMeme({
           value={texte}
           maxLength={MEME_MAX + 20}
           rows={3}
-          placeholder={`Ce que ta figurine dit à ${prenom || "ton proche"}…`}
+          placeholder={`Ce que ton Mini-moi dit à ${prenom || "ton proche"}…`}
           onChange={(e) => {
             setTexte(e.target.value);
             setPret(undefined);

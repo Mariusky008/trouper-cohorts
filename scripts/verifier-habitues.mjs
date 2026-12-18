@@ -36,7 +36,7 @@ ok(H.HABITUES.map((h) => h.prenom).join() === "Jojo,Gus,Titi,Lou", "quatre habit
 ok(H.nomComplet(H.HABITUES[0]) === "Jojo · l’Enthousiaste" && H.nomComplet(H.HABITUES[2]) === "Titi · le Chambreur", "toujours avec leur rôle : « Jojo · l’Enthousiaste »");
 ok([0, 1, 2, 3, 4, 9].map(H.combienDHabitues).join() === "1,1,1,1,1,1", "un habitué au plus, toujours (14 décembre 2026)");
 ok(H.habituesAssis(0, 6).length === 1 && H.habituesAssis(3, 1).length === 1 && H.habituesAssis(4, 0).length === 0, "assis seulement s'il reste un fauteuil après les vraies personnes");
-ok(H.habituesAssis(0, 6, 2).length === 1 && H.habituesAssis(0, 6, 0).length === 0, "seulement s'il a la figurine d'un ami : sans figurine, pas d'habitué");
+ok(H.habituesAssis(0, 6, 2).length === 1 && H.habituesAssis(0, 6, 0).length === 0, "seulement s'il a le Mini-moi d'un ami : sans Mini-moi, pas d'habitué");
 ok(H.teteDHabitue(H.HABITUES[0], "rire") === "rire" && H.teteDHabitue(H.HABITUES[1], "rire") === "bof" && H.teteDHabitue(H.HABITUES[0], "inconnue") === "sourire", "la tête qu'il fait : Jojo rit, Gus fait « bof »");
 ok(H.HABITUES.every((h) => cles.every((c) => ["sourire", "rire", "surprise", "bof", "grimace"].includes(H.teteDHabitue(h, c)))), "une tête de l'essai du visage pour chaque réaction");
 const assis = H.HABITUES.slice(0, 4);

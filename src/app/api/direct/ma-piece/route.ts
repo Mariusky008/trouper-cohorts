@@ -52,7 +52,7 @@ export async function GET(request: Request) {
   }
   if (!(await permise())) return NextResponse.json({ error: "Bientôt 🙂" }, { status: 403, headers: sansCache });
   const { supabase, moi } = await habitant();
-  if (!moi) return NextResponse.json({ error: "Ta figurine n’est pas sur ce téléphone." }, { status: 401, headers: sansCache });
+  if (!moi) return NextResponse.json({ error: "Ton Mini-moi n’est pas sur ce téléphone." }, { status: 401, headers: sansCache });
   if (new URL(request.url).searchParams.get("catalogue") === "1") return NextResponse.json({ ok: true, catalogue: await catalogueDeLaMaison(supabase, moi.id) }, { headers: sansCache });
   return NextResponse.json({ ok: true, maison: await saMaison(supabase, moi.id) }, { headers: sansCache });
 }
@@ -62,14 +62,14 @@ export async function POST(request: Request) {
   // 💬 (lot M5) en visite chez un proche : sa réponse à la question du jour (comme la visite, sans l'interrupteur)
   if (p?.action === "repondre") {
     const { supabase, moi } = await habitant();
-    if (!moi) return NextResponse.json({ error: "Ta figurine n’est pas sur ce téléphone." }, { status: 401, headers: sansCache });
+    if (!moi) return NextResponse.json({ error: "Ton Mini-moi n’est pas sur ce téléphone." }, { status: 401, headers: sansCache });
     const r = await repondreChezLui(supabase, moi, p.chez, p.texte);
     if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, visite: await maisonVisitee(supabase, moi, p.chez) }, { headers: sansCache });
   }
   if (!(await permise())) return NextResponse.json({ error: "Bientôt 🙂" }, { status: 403, headers: sansCache });
   const { supabase, moi } = await habitant();
-  if (!moi) return NextResponse.json({ error: "Ta figurine n’est pas sur ce téléphone." }, { status: 401, headers: sansCache });
+  if (!moi) return NextResponse.json({ error: "Ton Mini-moi n’est pas sur ce téléphone." }, { status: 401, headers: sansCache });
   if (p?.action === "vu") {
     await maMaisonVue(supabase, moi.id);
     return NextResponse.json({ ok: true }, { headers: sansCache });

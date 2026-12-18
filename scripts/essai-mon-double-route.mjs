@@ -116,7 +116,7 @@ const d0 = await double(LEA);
 ok(d0.statut === 200 && d0.double?.tetes?.length === 8 && d0.double.tetes.every((t) => t.src === etat?.tetes?.[t.cle]), `son double : ses huit têtes, la réflexion comprise (${d0.double?.tetes?.length})`);
 ok(d0.double?.humeur?.e === "triste" && d0.double.humeur.emoji === "😢" && !d0.double.choisie && d0.double.pancarte === "" && d0.double.pret === false, "… celle de son humeur (la tristesse), rien de choisi, pas de pancarte, pas encore prêt");
 ok(Boolean(d0.double?.corps?.src) && d0.double.corps.boite.length === 4 && d0.double.corps.ratio > 0 && Boolean(d0.double.habituelle), "… son corps sans sa tête et la boîte de sa tête");
-ok(Boolean(d0.vivante?.expressions?.sourire) && d0.vivante.humeur === "triste", "… et sa figurine vivante, pour le miroir (avec la tête du jour)");
+ok(Boolean(d0.vivante?.expressions?.sourire) && d0.vivante.humeur === "triste", "… et son Mini-moi vivante, pour le miroir (avec la tête du jour)");
 const m0 = await maison();
 ok(m0?.tete?.e === "triste" && m0.double?.pret === false, "sa maison : la tête triste, la pastille (pas encore prêt)");
 ok(!("salons" in (m0 ?? {})) || Array.isArray(m0.salons), "sa maison répond comme avant");
@@ -153,10 +153,10 @@ ok(garder(await appel(LEA, "/api/direct/autour?mesTetes=1")).tetes?.pancarte ===
 
 // ═══ ELLE POSE SA FIGURINE AU BISTROT : SON MOT DU JOUR EST SA PANCARTE ═══
 const pose = garder(await appel(LEA, "/api/direct/autour", { action: "poser", lieu: BISTROT, mot: "Ce soir, je suis là", tete: "humeur", qui: "tous" }));
-ok(pose.statut === 200, "elle pose sa figurine au Petit Bistrot, avec « Ce soir, je suis là »");
+ok(pose.statut === 200, "elle pose son Mini-moi au Petit Bistrot, avec « Ce soir, je suis là »");
 ok((await double(LEA)).double?.pancarte === "Ce soir, je suis là", "… sa pancarte devient son mot du jour");
 const posees = garder(await appel(SAM, `/api/direct/autour?figurines=1&lieu=${BISTROT}`)).figurines ?? [];
-ok(posees.some((f) => f.prenom === "Léa" && f.tete === etat?.tetes?.rire), "au bistrot, sa figurine fait sa tête du jour (le rire)");
+ok(posees.some((f) => f.prenom === "Léa" && f.tete === etat?.tetes?.rire), "au bistrot, son Mini-moi fait sa tête du jour (le rire)");
 
 // ═══ AU SALON DU FOOT ═══
 const e1 = garder(await appel(LEA, "/api/direct/salons-ouverts", { action: "entrer", theme: "foot" }));

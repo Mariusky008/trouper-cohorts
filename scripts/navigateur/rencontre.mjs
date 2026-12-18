@@ -76,10 +76,10 @@ const appel = async (x, corps) => {
 };
 
 // ═══ QUI ZOÉ RENCONTRE ═══
-ok((await fetch(`${B}/api/direct/rencontre-du-jour`)).status === 401, "sans figurine : rien");
+ok((await fetch(`${B}/api/direct/rencontre-du-jour`)).status === 401, "sans Mini-moi : rien");
 const r0 = (await appel(ZOE)).rencontre;
 ok(r0?.lui?.prenom === "Léa" && r0.video?.id === VID && r0.video.theme === "foot", `Zoé rencontre Léa, sur la vidéo de sport (pas Sam, un proche ; pas Max, 16 ans) (${r0?.lui?.prenom})`);
-ok(r0?.lui?.replique?.source === "pancarte" && r0.lui.replique.texte === "Ce but, je l’ai revu dix fois" && r0.lui.replique.t === 74 && r0.lui.replique.camp === 2, "la figurine de Léa dit SA pancarte (à 1:14), avec son camp");
+ok(r0?.lui?.replique?.source === "pancarte" && r0.lui.replique.texte === "Ce but, je l’ai revu dix fois" && r0.lui.replique.t === 74 && r0.lui.replique.camp === 2, "le Mini-moi de Léa dit SA pancarte (à 1:14), avec son camp");
 ok(r0?.moi?.replique === null && r0.ensemble === null, "Zoé n'a rien dit : « Et toi ? »");
 ok(r0?.decor === "salle" && r0.video.camps.join() === "🔥 Énorme,🥱 Surcoté" && r0.video.passion === "Sport", "le décor de la salle de sport, les camps du thème, « Sport, votre passion commune »");
 ok(Boolean(r0?.lui?.rushes?.parle?.video) && Boolean(r0?.moi?.rushes?.rire?.video), "leurs rushes, tournés une fois (rien n'est généré)");
@@ -90,7 +90,7 @@ ok((await appel(MAX)).rencontre === null, "Max (16 ans) : pas de rencontre");
 
 // ═══ « ET TOI ? » : SON VRAI CAMP ═══
 const c1 = await appel(ZOE, { action: "camp", camp: 1 });
-ok(c1.statut === 200 && c1.rencontre?.moi?.replique?.source === "camp" && c1.rencontre.moi.replique.texte.includes("« Énorme »") && c1.rencontre.ensemble === "deux-camps", `Zoé choisit « Énorme » : sa figurine le dit (« ${c1.rencontre?.moi?.replique?.texte} »), pas du même avis`);
+ok(c1.statut === 200 && c1.rencontre?.moi?.replique?.source === "camp" && c1.rencontre.moi.replique.texte.includes("« Énorme »") && c1.rencontre.ensemble === "deux-camps", `Zoé choisit « Énorme » : son Mini-moi le dit (« ${c1.rencontre?.moi?.replique?.texte} »), pas du même avis`);
 
 // ═══ SA RÉPLIQUE ═══
 ok((await appel(ZOE, { action: "repondre", phrase: "" })).statut === 400, "une réplique vide : refusée");
@@ -123,12 +123,12 @@ await carte.waitFor({ timeout: 20000 }).catch(() => null);
 const texte = async (l) => (await l.innerText().catch(() => "")).replace(/\s+/g, " ").trim();
 await carte.scrollIntoViewIfNeeded().catch(() => null);
 await carte.locator("[data-rencontre-sujet]").waitFor({ timeout: 8000 }).catch(() => null);
-ok((await texte(carte)).includes("Ta rencontre du jour") && (await texte(carte.locator("[data-rencontre-sujet]"))).includes("Le retourné de la dernière minute"), "dans l'onglet Figurines : « Ta rencontre du jour », le sujet");
+ok((await texte(carte)).includes("Ta rencontre du jour") && (await texte(carte.locator("[data-rencontre-sujet]"))).includes("Le retourné de la dernière minute"), "dans l'onglet Mini-moi : « Ta rencontre du jour », le sujet");
 await p.screenshot({ path: `${D}/rencontre-sujet.png` });
 await carte.locator('[data-rencontre-bulle="d"]').waitFor({ timeout: 8000 }).catch(() => null);
 ok((await texte(carte.locator('[data-rencontre-bulle="d"]'))).includes("Ce but, je l’ai revu dix fois"), "la bulle de Léa : sa pancarte");
 await p.screenshot({ path: `${D}/rencontre-lea.png` });
-ok((await carte.locator("[data-rencontre-figurine]").count()) === 2, "les deux figurines dans le décor");
+ok((await carte.locator("[data-rencontre-figurine]").count()) === 2, "les deux Mini-moi dans le décor");
 ok(!/exemple/i.test(await texte(p.locator("#o-figurines"))), "jamais le mot « exemple »");
 await carte.locator("[data-rencontre-repondre]").waitFor({ timeout: 4000 }).catch(() => null);
 ok((await carte.locator("[data-rencontre-repondre]").count()) === 1, "« Répondre » sous la carte");

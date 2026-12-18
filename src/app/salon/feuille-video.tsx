@@ -30,8 +30,8 @@ export const PHRASES_VIDEO = {
   renvoyer: "📲 La renvoyer",
   enregistrer: "⬇️ Enregistrer la vidéo",
   ratee: "La vidéo n’a pas pu se faire sur ce téléphone.",
-  explication: "Ta figurine joue ton mème, dans votre salon : une vidéo qui se joue toute seule dans WhatsApp.",
-  texte: "🎭 Mon mème, joué par ma figurine · clikme.fr",
+  explication: "Ton Mini-moi joue ton mème, dans votre salon : une vidéo qui se joue toute seule dans WhatsApp.",
+  texte: "🎭 Mon mème, joué par mon Mini-moi · clikme.fr",
 } as const;
 
 export default function FeuilleVideo({

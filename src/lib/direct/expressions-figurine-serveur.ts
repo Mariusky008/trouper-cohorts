@@ -284,9 +284,9 @@ export async function fabriquerExpressionsDeTete(supabase: Supabase, h: string, 
     }
     etat.decoupe = calques.decoupe ?? 1;
     const [figurine, corps] = await Promise.all([telecharger(supabase, chemin), telecharger(supabase, calques.sources.corps)]);
-    if (!figurine || !corps) return rater("Sa figurine est introuvable.");
+    if (!figurine || !corps) return rater("Son Mini-moi est introuvable.");
     const [boite, m] = await Promise.all([boiteDuCorps(figurine), sharp(figurine).metadata()]);
-    if (!boite || !m.width || !m.height) return rater("Sa figurine n’a pas pu être relue.");
+    if (!boite || !m.width || !m.height) return rater("Son Mini-moi n’a pas pu être relu.");
     const [tx, ty, tw, th] = calques.tete.boite;
     const r: Cadrage = { boite, tetePx: [Math.round(tx * boite[2]), Math.round(ty * boite[3]), Math.max(1, Math.round(tw * boite[2])), Math.max(1, Math.round(th * boite[3]))], taille: [m.width, m.height] };
     // (le corps sans sa tête : sans le moteur)

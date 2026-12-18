@@ -115,11 +115,11 @@ const PAR_GOUT: Record<CleGout, Replique[]> = {
 
 /** Sans carte : des répliques pour tout le monde. */
 const POUR_TOUS: Replique[] = [
-  { texte: "Aujourd’hui, ma figurine parle à ma place. Elle le fait mieux que moi.", sentiment: "joie" },
+  { texte: "Aujourd’hui, mon Mini-moi parle à ma place. Il le fait mieux que moi.", sentiment: "joie" },
   { texte: "Je t’envoie ce mème au lieu de t’appeler. C’est plus mignon, avoue.", sentiment: "joie" },
   { texte: "Message important : rien. Je voulais juste te faire un coucou.", sentiment: "joie" },
   { texte: "Petite pause dans ma journée pour te dire que tu es une personne formidable.", sentiment: "euphorie" },
-  { texte: "Ma figurine a plus de style que moi. Je ne sais pas comment le prendre.", sentiment: "grimace" },
+  { texte: "Mon Mini-moi a plus de style que moi. Je ne sais pas comment le prendre.", sentiment: "grimace" },
   { texte: "Ce mème n’a aucun sens. C’est ce qui fait son charme.", sentiment: "rire" },
   { texte: "Tu as souri ? Parfait. Ma journée est réussie.", sentiment: "euphorie", danse: true },
   { texte: "J’avais un truc très important à te dire. J’ai oublié. Coucou quand même !", sentiment: "rire" },

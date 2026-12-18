@@ -229,7 +229,7 @@ export async function deposer(supabase: Supabase, habitant: Habitant, d: Demande
   }
   // LE PETIT MOT, LE PETIT NOM (zone) : courts, sans gros mot, rien d'alcoolisé, pas d'adresse
   const mot = s(d.mot).replace(/\s+/g, " ").trim().slice(0, MOT_MAX);
-  if (mot && (motInterdit(mot) || parleDAlcool(mot))) return { error: "Ça, ta figurine ne le dit pas. Écris autre chose 🙂", statut: 400 };
+  if (mot && (motInterdit(mot) || parleDAlcool(mot))) return { error: "Ça, ton Mini-moi ne le dit pas. Écris autre chose 🙂", statut: 400 };
   // (une zone garde le petit nom que lui a donné son premier mème : y répondre ne la renomme pas)
   const nl = estZone(lieu) && !zoneExistante ? nomLieuPropre(d.nomLieu) : {};
   if (nl.refus) return { error: nl.refus, statut: 400 };
@@ -664,11 +664,11 @@ export async function poserSaFigurine(supabase: Supabase, habitant: Habitant, d:
   if (!qui) return { error: "Qui la voit ? Tout le monde, tes proches, ou toi seul.", statut: 400 };
   const mot = s(d.mot).replace(/\s+/g, " ").trim().slice(0, MOT_DU_JOUR_MAX);
   if (!mot) return { error: "Écris ton mot du jour : c’est lui qu’on lit en premier.", statut: 400 };
-  if (motInterdit(mot) || parleDAlcool(mot)) return { error: "Ça, ta figurine ne le dit pas. Écris autre chose 🙂", statut: 400 };
+  if (motInterdit(mot) || parleDAlcool(mot)) return { error: "Ça, ton Mini-moi ne le dit pas. Écris autre chose 🙂", statut: 400 };
   const tete: TeteChoisie = d.tete === "humeur" || expressionFigurineValide(d.tete) ? (d.tete as TeteChoisie) : "humeur";
   const [calques, figurine] = await Promise.all([calquesDeFigurine(supabase, habitant.id, { fabriquer: false }).catch(() => null), figurineDeLaMaison(supabase, habitant.id).catch(() => null)]);
   // (une figurine de l'ancien style, d'une seule image, se pose aussi : on la montre entière)
-  if (!calques && !figurine && !(await saFigurineSignee(supabase, habitant.id).catch(() => ""))) return { error: "Crée d’abord ta figurine.", statut: 409 };
+  if (!calques && !figurine && !(await saFigurineSignee(supabase, habitant.id).catch(() => ""))) return { error: "Crée d’abord ton Mini-moi.", statut: 409 };
   const maintenant = Date.now();
   // LE LIEU
   let lieu = "";
@@ -694,7 +694,7 @@ export async function poserSaFigurine(supabase: Supabase, habitant: Habitant, d:
   let origine: PoseFig | null = null;
   if (reponseA) {
     const la = dansLeLieu.find((x) => x.id === reponseA);
-    if (!la || la.h === habitant.id || !(await visible(la, regardDe(supabase, habitant.id)))) return { error: "Cette figurine n’est plus là.", statut: 400 };
+    if (!la || la.h === habitant.id || !(await visible(la, regardDe(supabase, habitant.id)))) return { error: "Ce Mini-moi n’est plus là.", statut: 400 };
     origine = la;
   }
   // UNE SEULE PAR LIEU (la sienne d'avant s'en va) ; TROIS PAR JOUR
@@ -702,7 +702,7 @@ export async function poserSaFigurine(supabase: Supabase, habitant: Habitant, d:
   const jour = jourParis();
   const cheminJour = `${habitant.id}/autour-fig-jour/${jour}.json`;
   const n = Number((await lireJson<{ n?: number }>(supabase, cheminJour)).n) || 0;
-  if (!avant.length && n >= POSES_PAR_JOUR) return { error: "Trois figurines posées aujourd’hui, c’est le maximum. Reviens demain !", statut: 429 };
+  if (!avant.length && n >= POSES_PAR_JOUR) return { error: "Trois Mini-moi posés aujourd’hui, c’est le maximum. Reviens demain !", statut: 429 };
   if (avant.length) await supabase.storage.from(SEAU_FIGURINES).remove(avant.flatMap((x) => [`${dossierFig(ville, lieu)}/${nomFichier(x.id, x.qui, x.h)}`, `${habitant.id}/autour-fig/${x.id}.json`]));
   const id = idDePose(maintenant, randomBytes(4).toString("hex"));
   const depot: DepotFig = { id, h: habitant.id, le: new Date(maintenant).toISOString(), qui, mot, tete, ...(nl.nom ? { nomLieu: nl.nom } : {}), ...(origine ? { reponseA } : {}) };
@@ -738,9 +738,9 @@ export async function signalerUneFigurine(supabase: Supabase, habitant: Habitant
   const ville = habitant.villeSlug;
   const l = s(lieu);
   const i = s(id);
-  if (!ville || !lieuIdValide(l) || !/^[a-z0-9]{12}$/.test(i)) return { error: "Cette figurine n’est plus là.", statut: 404 };
+  if (!ville || !lieuIdValide(l) || !/^[a-z0-9]{12}$/.test(i)) return { error: "Ce Mini-moi n’est plus là.", statut: 404 };
   const la = (await lister(supabase, dossierFig(ville, l))).map((x) => lireNom(x.name)).find((x) => x?.id === i);
-  if (!la) return { error: "Cette figurine n’est plus là.", statut: 404 };
+  if (!la) return { error: "Ce Mini-moi n’est plus là.", statut: 404 };
   if (la.h === habitant.id) return { error: "C’est la tienne : retire-la plutôt.", statut: 400 };
   const caches = await lireJson<{ ids?: string[] }>(supabase, `${habitant.id}/autour-fig-caches.json`);
   await ecrireJson(supabase, `${habitant.id}/autour-fig-caches.json`, { ids: [...new Set([...(caches.ids ?? []).map(s), i])].slice(-200) });

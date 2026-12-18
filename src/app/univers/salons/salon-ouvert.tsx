@@ -276,7 +276,7 @@ export function SalonOuvert({ theme, chez, place, video, groupe, initial }: { th
         <p>
           {P.sansFigurine}{" "}
           <a className="so-lien" href={place && chez ? `/univers/figurine?suite=${encodeURIComponent(`/univers/salons?chez=${chez}&place=${place}`)}` : "/univers/figurine"} data-creer-figurine>
-            Créer ma figurine
+            Créer mon Mini-moi
           </a>
         </p>
       )}
@@ -1699,7 +1699,7 @@ function Salon({ o, onDehors, onExclu }: { o: OuvertureSalonOuvert; onDehors: ()
                   data-souvenir={souvenir ? souvenir.cle : undefined}
                   data-en-direct={enDirect ? (tetes[p.q] ?? "neutre") : undefined}
                   style={{ left: x.x, bottom: H - x.y, height: x.h, zIndex: Math.round(x.y), ...(surPlace[p.q] ? { ["--c" as string]: surPlace[p.q] } : {}), ...(entree ? { ["--ex" as string]: `${-Math.round(x.x + x.h)}px`, ["--ey" as string]: `${Math.max(0, Math.round(H - x.y - 2))}px` } : {}) } as React.CSSProperties}
-                  aria-label={moi ? "Ta figurine" : p.prenom}
+                  aria-label={moi ? "Ton Mini-moi" : p.prenom}
                   onClick={() => {
                     setIndice(false);
                     if (moi) return;
@@ -3362,7 +3362,7 @@ ${STYLES_INFOS_VIDEO}
 @keyframes so-clignote{50%{opacity:.35}}
 .so-fig.brille::after{content:"";position:absolute;left:50%;top:38%;width:115%;aspect-ratio:1;border-radius:50%;pointer-events:none;box-shadow:0 0 0 3px rgba(255,46,154,.85),0 0 28px 8px rgba(255,46,154,.45);animation:so-anneau 1.2s ease-out forwards}
 @keyframes so-anneau{from{opacity:1;transform:translate(-50%,-50%) scale(.45)}to{opacity:0;transform:translate(-50%,-50%) scale(1.35)}}
-/* ✨ une réaction : le bouton bondit, une onde ; elle vole jusqu'à ma figurine et y éclate */
+/* ✨ une réaction : le bouton bondit, une onde ; elle vole jusqu'à mon Mini-moi et y éclate */
 .so-reagir button{position:relative}
 .so-reagir button.tape{animation:so-tape .5s ease-out}
 .so-reagir button.tape::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;animation:so-onde .6s ease-out}

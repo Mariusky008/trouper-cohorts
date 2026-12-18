@@ -74,7 +74,7 @@ export function PublierSansPhoto({ genreDepart, moi, onFermer, onPubliee }: { ge
   const publier = async () => {
     if (occupe) return;
     if (genre === "deux-choix" ? !sans.a || !sans.b : !sans.phrase) return setErreur(genre === "deux-choix" ? S.ecrisChoix : S.ecrisPhrase);
-    if (!texte.trim()) return setErreur("Écris ce que dit ta figurine.");
+    if (!texte.trim()) return setErreur("Écris ce que dit ton Mini-moi.");
     setOccupe(true);
     setErreur("");
     const r = await appeler<{ id?: string }>({ action: "publier", texte, ton: null, ia: false, qui: rush ? "reaction" : "moi", attitude: rush ? cleAttitude : undefined, sans });

@@ -17,7 +17,7 @@ export function CartePartagee({ carte: c }: { carte: CartePersonnage }) {
       <CartePerso carte={c} />
       <section className="cp-toi">
         <b>Et toi, qui es-tu ?</b>
-        <p>Sept questions, et l’IA écrit ta carte. Puis crée ta figurine qui parle, avec ton visage : c’est gratuit.</p>
+        <p>Sept questions, et l’IA écrit ta carte. Puis crée ton Mini-moi qui parle, avec ton visage : c’est gratuit.</p>
         <Link className="cp-bouton" href="/collection#personnage">
           🃏 Faire ma carte
         </Link>

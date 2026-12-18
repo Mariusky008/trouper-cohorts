@@ -83,7 +83,7 @@ export const PALIERS_COLLECTION = [
   {
     n: TOTAL_COLLECTION,
     emoji: "🏆",
-    titre: "La figurine d’or",
+    titre: "Le Mini-moi d’or",
     dit: "numérotée, rien que pour toi",
   },
 ] as const;

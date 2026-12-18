@@ -118,7 +118,7 @@ const scene = ".pr-plein .pr-scene.chez";
 ok((await marc.locator(scene).count()) === 1 && (await marc.locator(`${scene} .pr-decor`).count()) === 1, "chez Marc, la scène est son décor");
 ok(
   (await marc.locator(`${scene} .pr-ecoute-chez.assise img`).count()) === 1 && (await marc.locator(`${scene} .pr-parleur.invite`).count()) === 1,
-  "sa figurine du nouveau style, assise à sa place ; celle d'Inès entre à la place de l'invité",
+  "son Mini-moi du nouveau style, assise à sa place ; celle d'Inès entre à la place de l'invité",
 );
 const places = await marc.evaluate((sel) => {
   const s = document.querySelector(sel)?.getBoundingClientRect();
@@ -144,7 +144,7 @@ for (let k = 0; k < 60 && !["joie", "rire", "colere", "tete"].every((t) => visag
   await marc.waitForTimeout(1000);
   visages = await listeVisages();
 }
-ok(["joie", "rire", "colere", "tete"].every((t) => visages.includes(`${t}-n.webp`) && visages.includes(`${t}-p.webp`)), `ses têtes de départ du nouveau style, faites sur sa figurine assise (${visages.filter((x) => x.endsWith(".webp")).length} images)`);
+ok(["joie", "rire", "colere", "tete"].every((t) => visages.includes(`${t}-n.webp`) && visages.includes(`${t}-p.webp`)), `ses têtes de départ du nouveau style, faites sur son Mini-moi assise (${visages.filter((x) => x.endsWith(".webp")).length} images)`);
 const consignesIA = (await (await fetch(`${F.replace("/rest/v1", "")}/__ia`)).json()).filter((c) => typeof c === "string" && c.startsWith("IMAGE ") && c.includes("seated in its armchair") && c.includes("Change ONLY its"));
 ok(consignesIA.some((c) => c.includes(" transparent ")) && consignesIA.some((c) => c.includes("Change ONLY its mouth")), "le moteur : la même figurine dans son fauteuil, détourée ; puis sa bouche ouverte");
 const filMarc = await (await fetch(`${BASE}/api/direct/proches?fil=${INES.cle}`, { headers: { cookie: `clikme_habitant=${MARC.jeton}` } })).json();
@@ -235,9 +235,9 @@ inconnu.on("pageerror", (e) => erreurs.push(`Inconnu : ${String(e)}`));
 await inconnu.goto(lien ?? `${BASE}/t/rien`, { waitUntil: "networkidle" });
 ok(
   (await texte(inconnu, "h1")).includes("Marc t’accueille dans son univers") && (await inconnu.locator(".pt-scene.chez .pr-decor").count()) === 1 && (await inconnu.locator(".pt-scene.chez .pr-parleur.assise").count()) === 1,
-  `son lien ouvre son univers : son décor, sa figurine assise chez lui (${await texte(inconnu, "h1")})`,
+  `son lien ouvre son univers : son décor, son Mini-moi assise chez lui (${await texte(inconnu, "h1")})`,
 );
-ok((await texte(inconnu, ".pt-bonjour")).includes("Bienvenue chez moi"), "sa figurine dit bonjour : « 👋 Bienvenue chez moi ! »");
+ok((await texte(inconnu, ".pt-bonjour")).includes("Bienvenue chez moi"), "son Mini-moi dit bonjour : « 👋 Bienvenue chez moi ! »");
 ok((await debordement(inconnu)) <= 0 && (await sansMotInterdit(inconnu)), "la page du lien : rien ne déborde, sans le mot interdit");
 await inconnu.screenshot({ path: `${D}/talkie-chez-moi-3-lien.png` });
 const apercu = await fetch(`${lien}/apercu`);
@@ -258,7 +258,7 @@ await inesLien.locator(".pr-plein.pr-parler .pr-micro").click();
 await inesLien.waitForSelector(".pr-plein.pr-parler .pr-choix li", { timeout: 30000 });
 await inesLien.locator(".pr-plein.pr-parler .pr-bas .pr-bouton").click();
 await inesLien.waitForSelector(".pt-fini", { timeout: 30000 }).catch(() => null);
-ok((await inesLien.locator(".pt-chez-duo .pr-decor").count()) === 1 && (await inesLien.locator(".pt-chez-duo .pr-ecoute-chez").count()) === 2, "« C'est parti ! » : leurs deux figurines chez lui, la sienne à la place de l'invité");
+ok((await inesLien.locator(".pt-chez-duo .pr-decor").count()) === 1 && (await inesLien.locator(".pt-chez-duo .pr-ecoute-chez").count()) === 2, "« C'est parti ! » : leurs deux Mini-moi chez lui, la sienne à la place de l'invité");
 await inesLien.screenshot({ path: `${D}/talkie-chez-moi-4-reponse.png` });
 
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.join(" | ")})` : ""}`);

@@ -93,7 +93,7 @@ const ok = (c, m) => {
   console.log(c ? "  ok  " : "ÉCHEC ", m);
 };
 ok(Boolean(etat?.tetes?.rire), "Léa a ses expressions (le fou rire compris)");
-ok(avant.every((r) => r.statut === 200) && /^z-/.test(ZONE_MAX ?? ""), "Léa et Hugo ont posé leurs figurines (le Bistrot, une soirée, la boulangerie)");
+ok(avant.every((r) => r.statut === 200) && /^z-/.test(ZONE_MAX ?? ""), "Léa et Hugo ont posé leurs Mini-moi (le Bistrot, une soirée, la boulangerie)");
 const erreurs = [];
 /** Le fond de carte, servi par l'essai : un style sans tuiles (un fond uni), que l'écran repeint ; `panne` : tout refusé. */
 const STYLE = { version: 8, name: "essai", sources: {}, layers: [{ id: "background", type: "background", paint: { "background-color": "#ffffff" } }] };
@@ -124,7 +124,7 @@ await sam.goto(`${BASE}/collection?v=${Date.now()}#autour`, { waitUntil: "networ
 await fermerPablito(sam);
 await sam.waitForSelector("#o-autour .atr-haut h1", { timeout: 60000 });
 ok((await texte(sam, ".mc-nav button.pris")).includes("Autour"), "le menu : « Autour », l'onglet où l'on est");
-ok((await texte(sam, "#o-autour .atr-haut")).includes("Autour de moi") && (await texte(sam, "#o-autour .atr-haut")).includes("Les figurines posées aujourd’hui, à Dax"), "le titre : « Autour de moi », les figurines posées aujourd'hui à Dax");
+ok((await texte(sam, "#o-autour .atr-haut")).includes("Autour de moi") && (await texte(sam, "#o-autour .atr-haut")).includes("Les Mini-moi posés aujourd’hui, à Dax"), "le titre : « Autour de moi », les Mini-moi posées aujourd'hui à Dax");
 await sam.waitForSelector(".auc-goutte, .atr-ligne", { timeout: 30000 });
 const carteChargee = (await sam.locator(".auc-goutte").count()) > 0;
 ok(carteChargee, "la carte se charge (MapLibre, le fond repeint aux couleurs de ClikMe)");
@@ -135,7 +135,7 @@ if (carteChargee) {
   ok((await texte(sam, `.auc-zone[data-lieu="${ZONE_MAX}"]`)).includes("Soirée chez Max"), "« Ailleurs » : une zone floue, « Soirée chez Max », jamais une épingle");
 }
 const feuille = sam.locator(".atr-feuille");
-ok(await attendre(sam, async () => (await feuille.locator("[data-derniere]").count()) === 3), "« Posées autour de toi aujourd'hui » : trois figurines");
+ok(await attendre(sam, async () => (await feuille.locator("[data-derniere]").count()) === 3), "« Posées autour de toi aujourd'hui » : trois Mini-moi");
 ok(/Qui vient prendre un café/.test(await texte(sam, ".atr-feuille")) && /Le croissant est encore chaud/.test(await texte(sam, ".atr-feuille")), "… avec leurs mots du jour");
 await sam.waitForTimeout(500);
 await sam.screenshot({ path: `${D}/autour-1-carte.png` });
@@ -154,21 +154,21 @@ await sam.screenshot({ path: `${D}/autour-2-lieu.png` });
 await figLea.click();
 const ficheLea = sam.locator(`[data-fiche="${POSE_LEA}"]`);
 ok(await attendre(sam, async () => /Léa/.test(await texte(sam, `[data-fiche="${POSE_LEA}"] h2`)) && /Posée à Le Petit Bistrot/.test(await texte(sam, `[data-fiche="${POSE_LEA}"]`))), "sa fiche : « Léa », « Posée à Le Petit Bistrot · … · encore 24 h »");
-ok((await ficheLea.locator("[data-voir-maison]").getAttribute("href")) === `/univers/chez/${cleProfil(LEA.id)}` && (await ficheLea.locator("[data-repondre]").count()) === 1, "« 🏠 Voir sa maison » mène à sa maison ; « Répondre avec ma figurine »");
+ok((await ficheLea.locator("[data-voir-maison]").getAttribute("href")) === `/univers/chez/${cleProfil(LEA.id)}` && (await ficheLea.locator("[data-repondre]").count()) === 1, "« 🏠 Voir sa maison » mène à sa maison ; « Répondre avec mon Mini-moi »");
 await ficheLea.locator("[data-proche]").click();
 ok(await attendre(sam, async () => /Déjà en proche/.test(await texte(sam, `[data-fiche="${POSE_LEA}"] [data-proche]`))), "« 👯 L'ajouter en proche » : c'est fait");
 
 // ═══ SAM RÉPOND AVEC SA FIGURINE : ELLE S'ASSOIT À CÔTÉ ═══
 await ficheLea.locator("[data-repondre]").click();
 const poser = sam.locator("[data-poser-ecran]");
-ok(await attendre(sam, async () => /Répondre avec ma figurine/.test(await texte(sam, "[data-poser-ecran] h2")) && /à côté de Léa/.test(await texte(sam, "[data-lieu-donne]"))), "« Répondre avec ma figurine » : le Petit Bistrot, à côté de Léa");
+ok(await attendre(sam, async () => /Répondre avec mon Mini-moi/.test(await texte(sam, "[data-poser-ecran] h2")) && /à côté de Léa/.test(await texte(sam, "[data-lieu-donne]"))), "« Répondre avec mon Mini-moi » : le Petit Bistrot, à côté de Léa");
 ok(await poser.locator("[data-envoyer-pose]").isDisabled(), "… sans mot du jour, rien ne part");
 await poser.locator("[data-idee]", { hasText: "Je garde une place" }).click();
 ok((await poser.locator('[data-champ="mot-du-jour"]').inputValue()) === "Je garde une place" && /Je garde une place/.test(await texte(sam, "[data-apercu]")), "une idée : le mot du jour, et l'aperçu");
 await poser.locator("[data-envoyer-pose]").click();
 ok(await attendre(sam, async () => (await lieu.locator(".afg-fig").count()) === 2 && /à côté de Léa/.test(await texte(sam, `[data-lieu-ouvert="${BISTROT}"] .afg-fig[data-moi]`))), "posée : la sienne s'assoit à côté de celle de Léa (« ↳ à côté de Léa », « Toi »)");
 ok(/C’est posé : elle reste jusqu’à demain/.test(await texte(sam, "[data-toast]")), "« C'est posé : elle reste jusqu'à demain, … »");
-ok(/Ta figurine est ici/.test(await texte(sam, "[data-mienne]")) && /Changer mon mot du jour/.test(await texte(sam, "[data-poser-ici]")), "« Ta figurine est ici · encore 24 h » ; « Changer mon mot du jour »");
+ok(/Ton Mini-moi est ici/.test(await texte(sam, "[data-mienne]")) && /Changer mon mot du jour/.test(await texte(sam, "[data-poser-ici]")), "« Ton Mini-moi est ici · encore 24 h » ; « Changer mon mot du jour »");
 await sam.waitForTimeout(300);
 await sam.screenshot({ path: `${D}/autour-3-a-cote.png` });
 
@@ -176,21 +176,21 @@ await sam.screenshot({ path: `${D}/autour-3-a-cote.png` });
 await lieu.locator(".afg-fig[data-moi]").click();
 await sam.locator("[data-fiche] [data-retirer]").click();
 await repondreFenetre(sam, true);
-ok(await attendre(sam, async () => (await lieu.locator(".afg-fig").count()) === 1 && /retirée/.test(await texte(sam, "[data-toast]"))), "« Retirer ma figurine » : elle quitte le Bistrot");
+ok(await attendre(sam, async () => (await lieu.locator(".afg-fig").count()) === 1 && /retirée/.test(await texte(sam, "[data-toast]"))), "« Retirer mon Mini-moi » : elle quitte le Bistrot");
 
 // ═══ IL POSE « AILLEURS » : UNE ZONE, JAMAIS SA POSITION ═══
 await sam.locator("[data-lieu-ouvert] .atr-fermer").click();
 await sam.locator(".atr-actions [data-poser]").click();
-ok(await attendre(sam, async () => /Poser ma figurine/.test(await texte(sam, "[data-poser-ecran] h2")) && (await poser.locator("[data-lieu-choix]").count()) >= 2), "« ＋ Poser ma figurine » : où (les lieux de la liste, « Ailleurs »), quelle tête, le mot du jour, qui la voit");
+ok(await attendre(sam, async () => /Poser mon Mini-moi/.test(await texte(sam, "[data-poser-ecran] h2")) && (await poser.locator("[data-lieu-choix]").count()) >= 2), "« ＋ Poser mon Mini-moi » : où (les lieux de la liste, « Ailleurs »), quelle tête, le mot du jour, qui la voit");
 await poser.locator("[data-ailleurs]").click();
 await poser.locator('[data-champ="nom-lieu"]').fill("Les Arènes");
 await poser.locator('[data-champ="mot-du-jour"]').fill("Quelqu’un pour une balade ?");
 await poser.locator('[data-qui="proches"]').click();
 await sam.waitForTimeout(300);
 await sam.screenshot({ path: `${D}/autour-4-poser.png` });
-ok((await debordement(sam)) <= 0, "« Poser ma figurine » ne déborde pas");
+ok((await debordement(sam)) <= 0, "« Poser mon Mini-moi » ne déborde pas");
 await poser.locator("[data-envoyer-pose]").click();
-ok(await attendre(sam, async () => (await sam.locator("[data-lieu-ouvert^='z-'] .afg-fig[data-moi]").count()) === 1), "posée « Ailleurs » : sa zone s'ouvre, sa figurine y est");
+ok(await attendre(sam, async () => (await sam.locator("[data-lieu-ouvert^='z-'] .afg-fig[data-moi]").count()) === 1), "posée « Ailleurs » : sa zone s'ouvre, son Mini-moi y est");
 const zoneSam = await sam.locator("[data-lieu-ouvert^='z-']").getAttribute("data-lieu-ouvert");
 const fichiers = await (await fetch(`${STOCK}/list/figurines-clients`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prefix: `autour-fig/dax/${zoneSam}`, limit: 100 }) })).json();
 const depot = fichiers[0] ? await lire(`autour-fig/dax/${zoneSam}/${fichiers[0].name}`) : null;
@@ -215,7 +215,7 @@ const sansCarte = await tel(SAM, { panne: true });
 await sansCarte.goto(`${BASE}/collection?v=${Date.now()}#autour`, { waitUntil: "networkidle" });
 await sansCarte.waitForSelector(".atr-liste .atr-ligne", { timeout: 30000 });
 const lignes = await texte(sansCarte, ".atr-liste");
-ok(lignes.includes("La carte ne s’est pas chargée") && lignes.includes("Le Petit Bistrot") && lignes.includes("1 figurine") && lignes.includes("Les Arènes"), `les tuiles refusées : la liste des lieux, avec leurs figurines (${lignes.slice(0, 120)})`);
+ok(lignes.includes("La carte ne s’est pas chargée") && lignes.includes("Le Petit Bistrot") && lignes.includes("1 figurine") && lignes.includes("Les Arènes"), `les tuiles refusées : la liste des lieux, avec leurs Mini-moi (${lignes.slice(0, 120)})`);
 ok((await debordement(sansCarte)) <= 0, "la liste ne déborde pas");
 
 // ═══ SANS FIGURINE ═══
@@ -223,14 +223,14 @@ const inconnu = await tel(null);
 await inconnu.goto(`${BASE}/collection?v=${Date.now()}#autour`, { waitUntil: "networkidle" });
 await fermerPablito(inconnu);
 await inconnu.waitForSelector(".atr-invite", { timeout: 30000 });
-ok((await texte(inconnu, ".atr-invite")).includes("Crée ta figurine") && (await texte(inconnu, ".atr-haut")).includes("dans ta ville"), "sans figurine : on l'invite à la créer");
+ok((await texte(inconnu, ".atr-invite")).includes("Crée ton Mini-moi") && (await texte(inconnu, ".atr-haut")).includes("dans ta ville"), "sans Mini-moi : on l'invite à la créer");
 await inconnu.locator(".atr-actions [data-poser]").click();
-ok(await attendre(inconnu, async () => /Il te faut d’abord ta figurine/.test(await texte(inconnu, "[data-poser-ecran]"))), "« Poser ma figurine » : il lui faut d'abord sa figurine");
+ok(await attendre(inconnu, async () => /Il te faut d’abord ton Mini-moi/.test(await texte(inconnu, "[data-poser-ecran]"))), "« Poser mon Mini-moi » : il lui faut d'abord son Mini-moi");
 
 // ═══ ↩️ LA NOTIFICATION : `?autour=<lieu>` OUVRE LE LIEU ═══
 const notifiee = await tel(LEA);
 await notifiee.goto(`${BASE}/collection?autour=${BISTROT}&pose=${POSE_LEA}#autour`, { waitUntil: "networkidle" });
-ok(await attendre(notifiee, async () => (await notifiee.locator(`[data-lieu-ouvert="${BISTROT}"] .afg-fig[data-moi]`).count()) === 1 && !notifiee.url().includes("autour="), 30000), "le toucher sur la notification : le Petit Bistrot, sa figurine (l'adresse redevient propre)");
+ok(await attendre(notifiee, async () => (await notifiee.locator(`[data-lieu-ouvert="${BISTROT}"] .afg-fig[data-moi]`).count()) === 1 && !notifiee.url().includes("autour="), 30000), "le toucher sur la notification : le Petit Bistrot, son Mini-moi (l'adresse redevient propre)");
 await notifiee.context().close();
 
 // ═══ L'ADMINISTRATION ═══

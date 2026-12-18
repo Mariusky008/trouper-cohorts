@@ -113,7 +113,7 @@ ok(d.statut === 200 && T.length === 3, `la séance à rejouer : ${T.length} trac
 ok(T.every((x) => x.video === V) && T.map((x) => x.t).join(",") === "135,118,137", `chacune à sa seconde : ${T.map((x) => x.t).join(", ")}`);
 ok(T.find((x) => x.sorte === "texte")?.texte === "Regarde le gardien", "le mot de Sam, tel quel");
 ok(d.seance?.videos?.[0]?.id === V, "la vidéo de la séance");
-ok(Object.keys(d.seance?.figurines ?? {}).length === 2, "les figurines de Léa et Sam");
+ok(Object.keys(d.seance?.figurines ?? {}).length === 2, "les Mini-moi de Léa et Sam");
 ok(!JSON.stringify(d).includes(SAM.id), "jamais un compte");
 ok((await rattrapage(TOM, `seance=${encodeURIComponent(S?.cle ?? "")}`)).statut === 403, "Tom ne la rejoue pas");
 ok((await rattrapage(ZOE, "seance=n-importe-quoi")).statut === 404, "une clé inventée : 404");

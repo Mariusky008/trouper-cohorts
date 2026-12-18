@@ -271,7 +271,7 @@ export function texteLuDeLEcrit(f: { texte?: unknown; lien?: { titre?: unknown }
 // ─── les phrases (validées par le propriétaire le 14 novembre 2026, section 10) ────────────────────
 export const PHRASES_ECRIT = {
   champ: "Écrire…",
-  motInterdit: "Ça, ta figurine ne le dit pas. Réessaie autrement 🙂",
+  motInterdit: "Ça, ton Mini-moi ne le dit pas. Réessaie autrement 🙂",
   vide: "Écris quelque chose d’abord.",
   long: "Un message de 1 000 signes au plus.",
   assez: "Assez de messages pour aujourd’hui : reviens demain.",

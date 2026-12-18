@@ -93,13 +93,13 @@ ok(a1.vitrine?.theme === "foot" && a1.vitrine.nom === "Le salon du sport" && a1.
 const n0 = await accueil(NOE);
 ok(n0.maison === "jeunes" && n0.cartes.length === 15 && !n0.cartes.some((c) => c.theme === "parents"), "Noé (15 ans) : quinze salons, pas celui des jeunes parents");
 ok((await entrer(NOE, "parents")).statut === 403, "… il n'y entre pas");
-ok((await entrer(TOM)).figurine === true, "Tom, sans sa figurine assise : il ne peut pas entrer");
+ok((await entrer(TOM)).figurine === true, "Tom, sans son Mini-moi assise : il ne peut pas entrer");
 
 // ═══ ENTRER ═══
 const e1 = await entrer(LEA);
 const o1 = e1.ouverture;
 ok(e1.statut === 200 && o1?.salon?.id === "foot-1" && o1.salon.nom === "🏅 Le salon du sport" && o1.salon.maison === "adultes", `Léa entre : le salon du foot (${o1?.salon?.id})`);
-ok(o1.presents.length === 1 && o1.presents[0].q === o1.moi && o1.presents[0].place === 0 && o1.presents[0].prenom === "Léa" && /\/api\/direct\/salon\/fichier\//.test(o1.presents[0].figurine?.src ?? ""), "… seule, à la première place, sa figurine");
+ok(o1.presents.length === 1 && o1.presents[0].q === o1.moi && o1.presents[0].place === 0 && o1.presents[0].prenom === "Léa" && /\/api\/direct\/salon\/fichier\//.test(o1.presents[0].figurine?.src ?? ""), "… seule, à la première place, son Mini-moi");
 ok(!JSON.stringify(o1).includes(LEA.id), "… son compte n'est jamais montré");
 ok(o1.decor?.piece === "salon" && o1.tele?.videos?.length >= 10 && o1.tele.videos.every((v) => /^[A-Za-z0-9_-]{11}$/.test(v.id) && v.duree > 0) && Math.abs(o1.tele.maintenant - Date.now()) < 10_000, `le décor du salon, la télé du jour (${o1.tele?.videos?.length} vidéos), l'heure du serveur`);
 const o2 = (await entrer(SAM)).ouverture;
@@ -110,7 +110,7 @@ const L = o1.moi;
 const S = o2.moi;
 // (🟢 la vitrine suit le salon le plus vivant : Zoé, qui n'y est pas, y voit Léa et Sam — leurs figurines, jamais leur compte)
 const v1 = (await accueil(ZOE)).vitrine;
-ok(v1?.theme === "foot" && v1.presents === 2 && v1.figurines.length === 2 && v1.figurines.every((f) => /\/api\/direct\/salon\/fichier\//.test(f)) && v1.video?.id, `la vitrine suit le salon le plus vivant : le foot, deux figurines (${v1?.theme}, ${v1?.presents})`);
+ok(v1?.theme === "foot" && v1.presents === 2 && v1.figurines.length === 2 && v1.figurines.every((f) => /\/api\/direct\/salon\/fichier\//.test(f)) && v1.video?.id, `la vitrine suit le salon le plus vivant : le foot, deux Mini-moi (${v1?.theme}, ${v1?.presents})`);
 ok(!JSON.stringify(v1).includes(LEA.id) && !JSON.stringify(v1).includes(SAM.id), "… aucun compte dans la vitrine");
 ok((await accueil(NOE)).vitrine?.presents === 1, "… Noé ne voit que la maison des 15-17 ans (lui, seul)");
 
@@ -215,10 +215,10 @@ ok(rv.statut === 200 && rv.message?.ou?.video === VID && rv.message.ou.t === 42.
 await poster(EVA, { action: "sortir", salon: sEva });
 const sSam = (await entrer(SAM)).ouverture?.salon?.id;
 const av = await appel(SAM, `${ROUTE}?avant=${VID}&salon=${sSam}`);
-ok(av.avant?.length === 1 && av.avant[0].prenom === "Éva" && av.avant[0].reactions?.[0]?.t === 42.3 && av.avant[0].reactions[0].sorte === "fache" && /\/api\/direct\/salon\/fichier\//.test(av.avant[0].figurine?.src ?? ""), `🛋️ Sam, sur la même vidéo : Éva l'a vue avant lui — sa figurine, sa réaction à sa seconde (${JSON.stringify(av.avant?.map((x) => x.prenom))})`);
+ok(av.avant?.length === 1 && av.avant[0].prenom === "Éva" && av.avant[0].reactions?.[0]?.t === 42.3 && av.avant[0].reactions[0].sorte === "fache" && /\/api\/direct\/salon\/fichier\//.test(av.avant[0].figurine?.src ?? ""), `🛋️ Sam, sur la même vidéo : Éva l'a vue avant lui — son Mini-moi, sa réaction à sa seconde (${JSON.stringify(av.avant?.map((x) => x.prenom))})`);
 ok(!JSON.stringify(av).includes(EVA.id), "… jamais son compte");
 ok(((await appel(SAM, `${ROUTE}?avant=zzzZZZ99999&salon=${sSam}`)).avant ?? [1]).length === 0, "… une vidéo que personne n'a vue : personne (rien d'inventé)");
-ok((await appel(EVA, `${ROUTE}?reapparaitre=1`)).oui === true, "« Ma figurine peut réapparaître dans les salons » : allumé d'office");
+ok((await appel(EVA, `${ROUTE}?reapparaitre=1`)).oui === true, "« Mon Mini-moi peut réapparaître dans les salons » : allumé d'office");
 ok((await poster(EVA, { action: "reapparaitre", oui: false })).oui === false && ((await appel(SAM, `${ROUTE}?avant=${VID}&salon=${sSam}`)).avant ?? [1]).length === 0, "… éteint : plus personne ne la revoit");
 
 console.log(echecs ? `\n${echecs} ÉCHEC(S)` : "\nLes salons ouverts tiennent ✓");

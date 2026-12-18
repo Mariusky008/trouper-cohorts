@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   const p = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 400 });
+  if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 400 });
   const h = moi.id;
   const repondreJson = (r: { error?: string; statut?: number }, ok: Record<string, unknown> = {}) =>
     NextResponse.json(r.error ? { error: r.error } : { ok: true, ...ok }, { status: r.error ? (r.statut ?? 400) : 200, headers: sansCache });

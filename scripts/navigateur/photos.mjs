@@ -121,7 +121,7 @@ await lea.locator(".pr-feuille-photo .ph-envoyer").click();
 ok(await attendre(lea, () => !document.querySelector(".pr-feuille-photo.ouverte") && Boolean(document.querySelector(".pr-plein .pr-fil li.ph-li.moi .ph-vignette img")), null, 20000), "envoyée : la feuille se ferme, la vignette dans le fil");
 const dims = await lea.locator(".pr-plein .pr-fil li.ph-li.moi .ph-vignette img").evaluate((i) => (i.complete ? [i.naturalWidth, i.naturalHeight] : new Promise((ok) => (i.onload = () => ok([i.naturalWidth, i.naturalHeight])))));
 ok(dims[1] > dims[0] && Math.max(...dims) <= 1600, `la photo, remise droite (prise de côté) et réduite : ${dims.join(" × ")}`);
-ok((await lea.locator(".pr-plein .pr-scene .fqp").first().getAttribute("data-lecture")) === "muet" && (await compte(lea, ".pr-plein .pr-scene .ph-cadre img")) === 1 && (await lea.locator(".pr-plein .pr-scene").getAttribute("data-tete")) === "joie", "sa figurine la montre dans un petit cadre, sans son, avec la joie");
+ok((await lea.locator(".pr-plein .pr-scene .fqp").first().getAttribute("data-lecture")) === "muet" && (await compte(lea, ".pr-plein .pr-scene .ph-cadre img")) === 1 && (await lea.locator(".pr-plein .pr-scene").getAttribute("data-tete")) === "joie", "son Mini-moi la montre dans un petit cadre, sans son, avec la joie");
 ok((await texte(lea, ".pr-plein .pr-dit-ecrit")) === "« Haha la plage ce matin »" && (await texte(lea, ".pr-plein .pr-fil li.ph-li.moi .pr-ecrit-texte")) === "Haha la plage ce matin", "la légende : dans la bulle, et sous la vignette");
 ok((await compte(lea, ".pr-plein .pr-fil li.ph-li.moi .pr-effacer")) === 1, "« 🗑️ Effacer » sous sa photo");
 await lea.screenshot({ path: `${D}/photos-2-envoyee.png` });
@@ -139,7 +139,7 @@ await zoe.mouse.move(boite.x + boite.width / 2, boite.y + 380, { steps: 4 });
 await zoe.mouse.move(boite.x + boite.width / 2, boite.y + 480, { steps: 4 });
 await zoe.mouse.up();
 ok(await attendre(zoe, () => !document.querySelector(".ph-grand")), "elle la fait glisser vers le bas : fermée");
-ok(await attendre(zoe, () => Boolean(document.querySelector(".pr-plein .pr-scene .ph-cadre img"))), "puis la figurine de Léa la montre, dans son cadre");
+ok(await attendre(zoe, () => Boolean(document.querySelector(".pr-plein .pr-scene .ph-cadre img"))), "puis le Mini-moi de Léa la montre, dans son cadre");
 ok((await compte(zoe, ".pr-plein .pr-fil li.ph-li .pr-effacer")) === 0, "rien à effacer chez Zoé (ce n'est pas la sienne)");
 
 // ═══ CE QUI NE PART PAS ═══

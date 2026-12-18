@@ -103,7 +103,7 @@ const p1 = garder(await poster(LEA, { action: "poser", lieu: BISTROT, mot: "Qui 
 ok(p1.statut === 200 && p1.lieu === BISTROT && /^[a-z0-9]{12}$/.test(p1.id ?? ""), `posée au Petit Bistrot (${p1.id})`);
 const c1 = garder(await voir(SAM, "?figurines=1"));
 const bistrot1 = c1.lieux?.find((l) => l.id === BISTROT);
-ok(bistrot1?.n === 1 && bistrot1.visages?.[0] === etat?.tetes?.rire, "sur la carte de Sam : le Bistrot, une figurine, la tête de son humeur (le rire)");
+ok(bistrot1?.n === 1 && bistrot1.visages?.[0] === etat?.tetes?.rire, "sur la carte de Sam : le Bistrot, un Mini-moi, la tête de son humeur (le rire)");
 ok(c1.derniers?.[0]?.mot === "Qui vient prendre un café ?" && c1.derniers[0].prenom === "Léa" && !c1.derniers[0].corps, "« Posées autour de toi aujourd'hui » : son mot, son prénom (la tête seulement)");
 const l1 = garder(await voir(SAM, `?figurines=1&lieu=${BISTROT}`));
 const f1 = l1.figurines?.[0];
@@ -112,7 +112,7 @@ ok(Date.parse(f1?.fin) - Date.parse(f1?.le) === 24 * 3600_000, "… elle reste 2
 
 // ═══ HUGO S'ASSOIT À CÔTÉ D'ELLE ═══
 const p2 = garder(await poster(HUGO, { action: "poser", lieu: BISTROT, mot: "Moi ! J’arrive dans dix minutes", tete: "humeur", qui: "tous", reponseA: p1.id }));
-ok(p2.statut === 200, "Hugo répond avec sa figurine : elle s'assoit à côté");
+ok(p2.statut === 200, "Hugo répond avec son Mini-moi : elle s'assoit à côté");
 const l2 = garder(await voir(SAM, `?figurines=1&lieu=${BISTROT}`));
 ok(l2.figurines?.map((f) => f.prenom).join() === "Léa,Hugo" && l2.figurines[1].reponseA === p1.id, "dans le lieu : la sienne juste après celle de Léa (« à côté de Léa »)");
 ok((await poster(HUGO, { action: "poser", lieu: BISTROT, mot: "Encore moi", qui: "tous", reponseA: p2.id })).statut === 400, "pas à côté de la sienne");
@@ -136,7 +136,7 @@ ok(p4.statut === 200 && l4.figurines?.filter((f) => f.prenom === "Léa").length 
 ok((await lire(`${LEA.id}/autour-fig-jour/${jour}.json`))?.n === 2, "… elle ne compte pas deux fois dans la journée (2 sur 3)");
 garder(await poster(LEA, { action: "poser", ici: { lat: 43.73, lng: -1.03 }, mot: "Un peu d’air", qui: "moi" }));
 const trop = garder(await poster(LEA, { action: "poser", ici: { lat: 43.69, lng: -1.08 }, mot: "Et une quatrième", qui: "tous" }));
-ok(trop.statut === 429 && /Trois figurines/.test(trop.error ?? ""), "une quatrième dans la journée : refusée");
+ok(trop.statut === 429 && /Trois Mini-moi/.test(trop.error ?? ""), "une quatrième dans la journée : refusée");
 
 // ═══ PASSÉES 24 H : ELLE S'EN VA ═══
 const vieille = `${(Date.now() - 25 * 3600_000).toString(36).padStart(8, "0")}abcd`;
@@ -145,12 +145,12 @@ ok(!(await voir(SAM, `?figurines=1&lieu=${BISTROT}`)).figurines?.some((f) => f.i
 
 // ═══ SIGNALER ═══
 const s1 = garder(await poster(SAM, { action: "signaler-pose", lieu: BISTROT, id: p2.id }));
-ok(s1.statut === 200 && !(await voir(SAM, `?figurines=1&lieu=${BISTROT}`)).figurines?.some((f) => f.id === p2.id), "Sam signale la figurine de Hugo : il ne la voit plus");
+ok(s1.statut === 200 && !(await voir(SAM, `?figurines=1&lieu=${BISTROT}`)).figurines?.some((f) => f.id === p2.id), "Sam signale le Mini-moi de Hugo : il ne la voit plus");
 ok((await voir(ANA, `?figurines=1&lieu=${BISTROT}`)).figurines?.some((f) => f.id === p2.id), "… les autres, si (un signalement ne suffit pas)");
 await poster(ANA, { action: "signaler-pose", lieu: BISTROT, id: p2.id });
 await poster(BEN, { action: "signaler-pose", lieu: BISTROT, id: p2.id });
 ok(!(await voir(LEA, `?figurines=1&lieu=${BISTROT}`)).figurines?.some((f) => f.id === p2.id), "trois signalements de trois personnes : elle s'en va pour tous");
-ok((await poster(LEA, { action: "signaler-pose", lieu: BISTROT, id: p4.id })).statut === 400, "sa propre figurine : on la retire, on ne la signale pas");
+ok((await poster(LEA, { action: "signaler-pose", lieu: BISTROT, id: p4.id })).statut === 400, "sa propre Mini-moi : on la retire, on ne la signale pas");
 
 // ═══ RETIRER ═══
 garder(await poster(LEA, { action: "retirer-pose", id: p4.id }));
@@ -165,11 +165,11 @@ await json(`${ZOE.id}/majeur.json`, { le: maintenant, age: 30 });
 await semer("clik_ma_figurine", [{ habitant_id: ZOE.id, prenom: ZOE.prenom, photo: `${ZOE.id}/photo.jpg`, accord_le: maintenant, neutre: `${ZOE.id}/neutre-essai.png`, parle: `${ZOE.id}/neutre-essai.png`, prete_le: maintenant }]);
 const p5 = garder(await poster(ZOE, { action: "poser", lieu: BISTROT, mot: "Je passe vers midi", qui: "tous" }));
 const zoe = (await voir(SAM, `?figurines=1&lieu=${BISTROT}`)).figurines?.find((f) => f.id === p5.id);
-ok(p5.statut === 200 && zoe && !zoe.corps && zoe.image && zoe.tete === zoe.image, "une figurine de l'ancien style se pose aussi : on la montre entière (une seule image)");
+ok(p5.statut === 200 && zoe && !zoe.corps && zoe.image && zoe.tete === zoe.image, "un Mini-moi de l'ancien style se pose aussi : on la montre entière (une seule image)");
 ok(Boolean((await voir(ZOE, "?mesTetes=1")).tetes?.habituelle), "… et « Quelle tête » a sa tête habituelle");
 
 // ═══ SANS COMPTE ; LES MÈMES D'AVANT ═══
-ok((await poster({ jeton: "personne" }, { action: "poser", lieu: BISTROT, mot: "Coucou" })).statut === 403, "sans figurine sur ce téléphone : refusé");
+ok((await poster({ jeton: "personne" }, { action: "poser", lieu: BISTROT, mot: "Coucou" })).statut === 403, "sans Mini-moi sur ce téléphone : refusé");
 const anciens = garder(await voir(SAM, ""));
 ok(Array.isArray(anciens.lieux) && Array.isArray(anciens.derniers), "la carte des mèmes répond toujours (rien n'est cassé)");
 

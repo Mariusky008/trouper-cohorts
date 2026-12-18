@@ -84,11 +84,11 @@ export type EntreesPortrait = {
 };
 
 export const PHRASES_PORTRAIT = {
-  qui: "✨ Ta figurine",
-  toucher: "Ma figurine : touche-la, elle te dit une chose vraie sur toi",
+  qui: "✨ Ton Mini-moi",
+  toucher: "Mon Mini-moi : touche-le, il te dit une chose vraie sur toi",
   prive: "🔒 Toi seul",
   pasMoi: "🙅 Ça ne me ressemble pas",
-  encore: "Touche-la encore : elle t’en dit une autre",
+  encore: "Touche-le encore : il t’en dit une autre",
   partager: "↗ Partager",
   revoir: "▶ Revoir",
   voix: (prenom: string) => `la voix de ${prenom}`,
@@ -97,9 +97,9 @@ export const PHRASES_PORTRAIT = {
   retire: "D’accord. Je ne le dirai plus.",
   retireSous: "Ce sujet est retiré de ton portrait.",
   rate: "Je n’arrive pas à m’en souvenir. Réessaie dans un instant.",
-  signature: (prenom: string) => `Raconté par la figurine ${de(prenom)}`,
-  signatureSansPrenom: "Raconté par ma figurine",
-  texteDuPartage: "Raconté par ma figurine, sur ClikMe ✨",
+  signature: (prenom: string) => `Raconté par le Mini-moi ${de(prenom)}`,
+  signatureSansPrenom: "Raconté par mon Mini-moi",
+  texteDuPartage: "Raconté par mon Mini-moi, sur ClikMe ✨",
   fermer: "Fermer",
 } as const;
 
@@ -178,7 +178,7 @@ function phrasesRires(e: EntreesPortrait, maintenant: number): PhrasePortrait[] 
     return [{ cle: `rire:${nomme.x.q}`, texte: `Toi et ${p}, vous riez aux mêmes secondes.`, source: `↳ ${fois(nomme.r.length)} cette semaine, à la même seconde`, e: "rire", le: dernier(nomme.r), objet: { sorte: "tete", prenom: p, figurine: nomme.x.figurine, e: "😂" }, partageable: false }];
   }
   if (total >= PORTRAIT.riresSalle) {
-    return [{ cle: "rire", texte: "Tu ris souvent au même moment que la salle.", source: `↳ ${total} rires à la même seconde qu’une autre figurine, cette semaine`, e: "rire", le: dernier(avec.flatMap((y) => y.r)), objet: { sorte: "puce", texte: `😂 ×${total}` }, partageable: true }];
+    return [{ cle: "rire", texte: "Tu ris souvent au même moment que la salle.", source: `↳ ${total} rires à la même seconde qu’un autre Mini-moi, cette semaine`, e: "rire", le: dernier(avec.flatMap((y) => y.r)), objet: { sorte: "puce", texte: `😂 ×${total}` }, partageable: true }];
   }
   return [];
 }

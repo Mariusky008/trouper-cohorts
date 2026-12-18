@@ -94,7 +94,7 @@ export async function universDePablito(supabase: Supabase): Promise<UniversDePab
 /** « Adopter mon univers comme celui de Pablito » : il faut un univers créé (un décor). */
 export async function adopterSonUnivers(supabase: Supabase, h: string): Promise<{ error?: string }> {
   const id = habitantValide(h);
-  if (!id) return { error: "Ce téléphone n’a pas de figurine : ouvre d’abord /univers/figurine." };
+  if (!id) return { error: "Ce téléphone n’a pas de Mini-moi : ouvre d’abord /univers/figurine." };
   const vue = vuePublique(await etatUnivers(supabase, id));
   if (!vue) return { error: "Ton univers n’est pas encore créé : ouvre d’abord /univers/monde." };
   await ecrireJson(supabase, CHEMIN, { habitant: id, le: new Date().toISOString() });

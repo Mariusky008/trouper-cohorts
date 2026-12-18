@@ -57,12 +57,12 @@ export async function POST(request: Request) {
     if (action === "valider") {
       // CELLE QU'IL A CHOISIE parmi les deux propositions (`choix` : son rang)
       const prise = propositionChoisie(etat, p?.choix);
-      if (!prise) return NextResponse.json({ error: "Aucune figurine à valider." }, { status: 400 });
+      if (!prise) return NextResponse.json({ error: "Aucun Mini-moi à valider." }, { status: 400 });
       // UN NOUVEAU VISAGE : celle du mois portait l'ancien, elle est à rhabiller (les éditions passées restent)
       const { edition } = editionDuJour();
       const editions = edition && etat.editions?.[edition.cleAnnee] ? { ...etat.editions, [edition.cleAnnee]: {} } : etat.editions;
       const le = new Date().toISOString();
-      const collection = ajouterALaCollection(etat, { chemin: prise.chemin, le, cle: "selfie", nom: "Ma figurine", emoji: "🪀" });
+      const collection = ajouterALaCollection(etat, { chemin: prise.chemin, le, cle: "selfie", nom: "Mon Mini-moi", emoji: "🪀" });
       // ses traits en mots suivent sa figurine : on s'en sert pour l'habiller sans la changer ; et la voie qu'il a
       // préférée (`modele`) reste notée — ses choix diront laquelle garder
       console.info("[figurine] choisie :", JSON.stringify({ modele: prise.modele, parmi: propositionsDe(etat).map((x) => x.modele) }));
@@ -79,13 +79,13 @@ export async function POST(request: Request) {
     }
 
     if (action === "fabriquer") {
-      if (p?.accord !== true) return NextResponse.json({ error: "Il faut votre accord pour fabriquer votre figurine." }, { status: 400 });
+      if (p?.accord !== true) return NextResponse.json({ error: "Il faut votre accord pour fabriquer votre Mini-moi." }, { status: 400 });
       const selfie = selfieDe(s(p?.selfie));
       if (!selfie) return NextResponse.json({ error: "Selfie manquant ou trop lourd (3 Mo au plus)." }, { status: 400 });
       const famille = FAMILLES.includes(p?.famille as FamilleDouble) ? (p?.famille as FamilleDouble) : "createur";
       const maintenant = new Date();
       if (etatPublic(supabase, etat, maintenant).essaisRestants <= 0)
-        return NextResponse.json({ error: "Trois figurines aujourd'hui, c'est le maximum. Revenez demain !" }, { status: 429 });
+        return NextResponse.json({ error: "Trois Mini-moi aujourd'hui, c'est le maximum. Revenez demain !" }, { status: 429 });
       // L'ESSAI COMPTE DÈS QU'IL PART : une génération coûte, réussie ou non
       const jour = jourDe(maintenant);
       const essais = { jour, n: (etat.essais?.jour === jour ? etat.essais.n : 0) + 1 };
@@ -107,12 +107,12 @@ export async function POST(request: Request) {
     if (action === "fabriquer-edition") {
       const { edition } = editionDuJour();
       if (!edition) return NextResponse.json({ error: "Aucune édition en ce moment." }, { status: 400 });
-      if (!etat.validee) return NextResponse.json({ error: "Fabrique d'abord ta figurine, à partir d'un selfie." }, { status: 400 });
+      if (!etat.validee) return NextResponse.json({ error: "Fabrique d'abord ton Mini-moi, à partir d'un selfie." }, { status: 400 });
       const maintenant = new Date();
       if (etatPublic(supabase, etat, maintenant).essaisRestants <= 0)
-        return NextResponse.json({ error: "Trois figurines aujourd'hui, c'est le maximum. Revenez demain !" }, { status: 429 });
+        return NextResponse.json({ error: "Trois Mini-moi aujourd'hui, c'est le maximum. Revenez demain !" }, { status: 429 });
       const buste = await lireImage(supabase, etat.validee.chemin);
-      if (!buste) return NextResponse.json({ error: "Ta figurine est introuvable. Refais-la à partir d'un selfie." }, { status: 404 });
+      if (!buste) return NextResponse.json({ error: "Ton Mini-moi est introuvable. Refais-le à partir d'un selfie." }, { status: 404 });
       const jour = jourDe(maintenant);
       const essais = { jour, n: (etat.essais?.jour === jour ? etat.essais.n : 0) + 1 };
       await ecrireEtat(supabase, siteId, { ...etat, essais });

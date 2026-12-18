@@ -133,7 +133,7 @@ type Onglet = (typeof MENU)[number]["cle"] | "maison" | "groupes" | "figurines";
  */
 const MENU_UNIVERS = [
   { cle: "decouvrir", nom: "Découvrir" },
-  { cle: "figurines", nom: "Figurines" },
+  { cle: "figurines", nom: "Mini-moi" },
   { cle: "groupes", nom: "Mes bandes" },
   { cle: "maison", nom: "Ma maison" },
 ] as const;
@@ -554,7 +554,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             )}
             {/* 🃏 « MOI », SOUS SON PRÉNOM (8 novembre 2026 : « Proches » a pris sa place dans le menu) */}
             {compte ? (
-              <button type="button" className={`mc-moi${vue === "personnage" ? " pris" : ""}`} aria-label="Moi : ma figurine, mes réglages" aria-current={vue === "personnage" ? "page" : undefined} onClick={() => aller("personnage", undefined, false, true)}>
+              <button type="button" className={`mc-moi${vue === "personnage" ? " pris" : ""}`} aria-label="Moi : mon Mini-moi, mes réglages" aria-current={vue === "personnage" ? "page" : undefined} onClick={() => aller("personnage", undefined, false, true)}>
                 {prete && etat?.neutre ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={etat.neutre} alt="" draggable={false} />
@@ -628,7 +628,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
 
           {/* 🎭 FIGURINES (9 décembre 2026, `scene-du-jour.tsx`) : sa scène du jour, celles de ses amis ; puis les vidéos */}
           {ouverts.has("figurines") && (
-            <section className="mc-onglet" id="o-figurines" hidden={vue !== "figurines"} aria-label="Figurines">
+            <section className="mc-onglet" id="o-figurines" hidden={vue !== "figurines"} aria-label="Mini-moi">
               <OngletVisible.Provider value={vue === "figurines"}>
                 {/* (＋ Créer : un rond en haut du fil des figurines, maquette validée le 10 décembre 2026) */}
                 <OngletFigurines
@@ -704,7 +704,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
 
         {/* 🔒 son adresse protège sa figurine : un code suffit pour la retrouver sur un autre téléphone */}
         {prete && proteger !== null && (
-          <Feuille ouverte={proteger} onFermer={() => setProteger(false)} titre="Ne perds jamais ta figurine" className="mc-feuille-proteger">
+          <Feuille ouverte={proteger} onFermer={() => setProteger(false)} titre="Ne perds jamais ton Mini-moi" className="mc-feuille-proteger">
             <ProtegerFigurine mode="proteger" protegee={etat?.protegee} onFait={(a) => setEtat((e) => (e ? { ...e, protegee: a } : e))} />
           </Feuille>
         )}
@@ -891,12 +891,12 @@ button.mc-moi img,button.mc-moi > span{flex:none;display:grid;place-items:center
 .mc-feuille-proteger .cn-proteger > b{padding-right:40px;font-size:19px}
 .mc-onglets{padding:14px 16px 0}
 .mc:has(.mc-bande-creer){padding-bottom:calc(176px + env(safe-area-inset-bottom))}
-/* ✨ (S4) sans figurine : le bouton du haut, et la bande au-dessus du menu, sur chaque onglet */
+/* ✨ (S4) sans Mini-moi : le bouton du haut, et la bande au-dessus du menu, sur chaque onglet */
 button.mc-moi-creer{padding:3px 14px;background:linear-gradient(135deg,#FF2E9A,#FF7A59)}
 .mc-bande-creer{position:fixed;left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:19;display:flex;gap:8px;max-width:516px;margin:0 auto}
 .mc-bande-faire{flex:1;min-height:46px;padding:10px 16px;border:0;border-radius:16px;
   background:linear-gradient(135deg,#FF2E9A,#FF7A59);color:#fff;font:inherit;font-size:15px;font-weight:800;text-align:center;cursor:pointer;box-shadow:0 12px 26px -12px rgba(255,46,154,.95);-webkit-tap-highlight-color:transparent}
-/* 🔑 (14/12) « J'ai déjà une figurine » : à côté, plus discret — l'adresse e-mail et le code la ramènent */
+/* 🔑 (14/12) « J'ai déjà un Mini-moi » : à côté, plus discret — l'adresse e-mail et le code la ramènent */
 .mc-bande-deja{flex:0 0 auto;max-width:34%;min-height:46px;padding:6px 12px;border:1px solid rgba(255,244,230,.35);border-radius:16px;background:rgba(20,14,12,.92);color:#FFF4E6;font:inherit;font-size:12.5px;font-weight:700;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mc-bande-faire:focus-visible,.mc-bande-deja:focus-visible,button.mc-moi-creer:focus-visible{outline:2px solid #FFF4E6;outline-offset:3px}
 .mc-onglet{animation:mc-entre .35s cubic-bezier(.2,.9,.3,1)}
@@ -934,7 +934,7 @@ button.mc-moi-creer{padding:3px 14px;background:linear-gradient(135deg,#FF2E9A,#
 .mc-nav button.pris .mc-nav-ico svg{color:#FFF4E6;opacity:1}
 .mc-nav small{font-size:11px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
 .mc-nav button.pris small{background:linear-gradient(90deg,#FFC8E6,#F2C46B);-webkit-background-clip:text;background-clip:text;color:transparent}
-/* au milieu (« Créer », puis « Chez moi ») : le gros bouton rond, avec SA figurine dedans */
+/* au milieu (« Créer », puis « Chez moi ») : le gros bouton rond, avec Son Mini-moi dedans */
 .mc-nav-centre .mc-nav-ico{width:62px;height:62px;margin-top:-32px;border-radius:50%;color:#fff;background:conic-gradient(from 210deg,#FF2E9A,#FF7A59,#F2C46B,#FF2E9A);box-shadow:0 0 0 5px #1d0a17,0 14px 26px -8px rgba(255,46,154,.95)}
 .mc-nav-centre .mc-nav-ico svg{width:30px;height:30px;color:#fff;opacity:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
 .mc-nav-centre .mc-nav-ico img{width:54px;height:54px;border-radius:50%;object-fit:cover;object-position:50% 16%;background:#3a1530}

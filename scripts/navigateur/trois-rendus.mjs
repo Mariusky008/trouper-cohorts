@@ -116,7 +116,7 @@ const [msg0] = await lire("clik_figurine_message", `habitant_id=eq.${ZOE.id}&ord
 await p.locator(".tf-feuille-meme .tr-rendu.tr-cinema").click();
 await p.waitForSelector(".tf-feuille-meme .tf-meme-cours", { timeout: 10000 });
 await p.waitForSelector(".tf-feuille-meme .tf-meme-pret video", { timeout: 90000 });
-ok((await p.locator(".tf-feuille-meme .tr-rendu.pris").count()) === 1 && (await p.locator(".tf-feuille-meme .tr-cinema.pris").count()) === 1 && (await p.locator('.tf-moi .fqp[data-sentiment="tristesse"]').count()) === 1 && (await texte(".tf-moi .tf-tete-nom")).includes("😢"), "« En film » choisi : son mème se refait, et sa figurine prend la tête de la tristesse");
+ok((await p.locator(".tf-feuille-meme .tr-rendu.pris").count()) === 1 && (await p.locator(".tf-feuille-meme .tr-cinema.pris").count()) === 1 && (await p.locator('.tf-moi .fqp[data-sentiment="tristesse"]').count()) === 1 && (await texte(".tf-moi .tf-tete-nom")).includes("😢"), "« En film » choisi : son mème se refait, et son Mini-moi prend la tête de la tristesse");
 // la vidéo : en cinéma (les bandes noires, en haut et en bas)
 const image = await p.evaluate(async () => {
   const v = document.querySelector(".tf-meme-pret video");

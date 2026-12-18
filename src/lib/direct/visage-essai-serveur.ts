@@ -204,10 +204,10 @@ export async function fabriquerPersonne(supabase: Supabase, id: unknown, avant: 
       await d.effacer("photo.jpg").catch(() => undefined);
     } else {
       const figurine = await d.lire("figurine.png");
-      if (!figurine) return rater("Sa figurine n’est plus là.");
+      if (!figurine) return rater("Son Mini-moi n’est plus là.");
       if (etape === "calques") {
         const c = await decouperFigurine(figurine).catch(() => null);
-        if (!c) return rater("Sa figurine n’a pas pu être découpée.");
+        if (!c) return rater("Son Mini-moi n’a pas pu être découpé.");
         const m = await sharp(figurine).metadata();
         const r: ReperesEssai = { ratio: c.ratio, reperes: c.reperes, boite: c.boite, tetePx: c.tetePx, taille: [m.width ?? 0, m.height ?? 0] };
         await d.ecrire("corps.png", c.corps, "image/png");

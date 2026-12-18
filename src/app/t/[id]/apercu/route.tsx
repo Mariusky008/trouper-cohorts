@@ -82,11 +82,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             <div style={{ display: "flex", flexDirection: "column", marginTop: 34 }}>
               <span style={{ fontSize: grand, fontWeight: 800, lineHeight: 1.05, color: "#FF4FAE" }}>{prenom}</span>
               <span style={{ fontSize: 48, fontWeight: 800, lineHeight: 1.2, whiteSpace: "nowrap" }}>t’a laissé un message</span>
-              <span style={{ fontSize: 48, fontWeight: 800, lineHeight: 1.2, whiteSpace: "nowrap" }}>avec sa figurine</span>
+              <span style={{ fontSize: 48, fontWeight: 800, lineHeight: 1.2, whiteSpace: "nowrap" }}>avec son Mini-moi</span>
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", marginTop: 34 }}>
-              <span style={{ fontSize: 60, fontWeight: 800, lineHeight: 1.15 }}>Un message de figurine</span>
+              <span style={{ fontSize: 60, fontWeight: 800, lineHeight: 1.15 }}>Un message de Mini-moi</span>
               <span style={{ fontSize: 34, fontWeight: 600, lineHeight: 1.4, color: "#CDB4C0" }}>Ce message s’est effacé.</span>
             </div>
           )}

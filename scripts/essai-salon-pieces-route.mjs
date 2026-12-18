@@ -100,7 +100,7 @@ const cat = r.corps?.catalogue;
 ok(r.statut === 200 && cat?.pieces?.map((p) => p.cle).join(",") === "terrasse,salon,cuisine", `Léa : les trois pièces prêtes, la sienne d'abord (${cat?.pieces?.map((p) => p.cle)})`);
 ok(cat?.proposee === "terrasse" && cat.piece === null, "… la terrasse proposée, le duo n'a pas encore choisi");
 const sc0 = cat?.pieces?.[0]?.scene;
-ok(sc0?.plaque?.src && sc0.places?.length === 2 && sc0.calques?.a?.corps?.fichier && sc0.calques?.b?.tete?.fichier && sc0.choisie === true, "chacune avec sa scène : sa plaque, ses places, les deux figurines posées");
+ok(sc0?.plaque?.src && sc0.places?.length === 2 && sc0.calques?.a?.corps?.fichier && sc0.calques?.b?.tete?.fichier && sc0.choisie === true, "chacune avec sa scène : sa plaque, ses places, les deux Mini-moi posées");
 ok(cat?.pieces?.every((p) => p.nom && p.emoji), "… son nom et son emoji");
 
 // ═══ LA PREMIÈRE OUVERTURE ═══

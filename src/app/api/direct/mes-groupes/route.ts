@@ -56,7 +56,7 @@ const MES_GROUPES_MS = 8_000;
 const cleMesGroupes = (h: string) => `mes-groupes:${h}`;
 
 const sansCache = { "cache-control": "private, no-store" };
-const SANS_COMPTE = { error: "Crée d’abord ta figurine sur ce téléphone." };
+const SANS_COMPTE = { error: "Crée d’abord ton Mini-moi sur ce téléphone." };
 
 export async function GET(request: Request) {
   const supabase = createAdminClient();

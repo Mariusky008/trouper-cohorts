@@ -83,7 +83,7 @@ const corps = (r, g, b) => r > 90 && r < 170 && g < 110 && b < 90 && r > b + 30;
 const droite = await compter(a.o, { left: 860, top: 250, width: 140, height: 120 }, corps);
 const gauche = await compter(a.o, { left: 200, top: 250, width: 140, height: 120 }, corps);
 // (la miniature de la vidéo peut avoir du brun : à gauche, beaucoup moins qu'à droite)
-ok(droite > 4000 && droite > 4 * gauche, `… sa figurine à droite (${droite} points de son corps), la vidéo à gauche (${gauche})`);
+ok(droite > 4000 && droite > 4 * gauche, `… son Mini-moi à droite (${droite} points de son corps), la vidéo à gauche (${gauche})`);
 // (en bas à droite : les cinq réactions — la sienne, le choc, sur sa couleur)
 const choc = await compter(a.o, { left: 640, top: 520, width: 540, height: 110 }, proche(LAVANDE));
 ok(choc > 400, `… les cinq réactions sous « Et toi ? », la sienne à sa couleur (${choc} points lavande)`);
@@ -110,7 +110,7 @@ const ANCIEN = "c1d2e3f4a5";
 await json(`moments/${ANCIEN}.json`, { id: ANCIEN, prenom: "Léa", video: { id: "dQw4w9WgXcQ", titre: "Ancien" }, t: 8, e: "rire", mot: "MDR", le: Date.now() - 2 * 86_400_000, h: LEA.id });
 await deposer(`moments/${ANCIEN}.png`, await sharp({ create: { width: 108, height: 192, channels: 3, background: "#2a1024" } }).png().toBuffer(), "image/png");
 const an = await apercu(ANCIEN);
-ok(an.statut === 200 && an.type === "image/jpeg" && an.l === 1200 && an.h === 630, `un moment plus ancien, sans sa figurine seule : l'image story au centre, comme avant (${an.l} × ${an.h})`);
+ok(an.statut === 200 && an.type === "image/jpeg" && an.l === 1200 && an.h === 630, `un moment plus ancien, sans son Mini-moi seule : l'image story au centre, comme avant (${an.l} × ${an.h})`);
 
 // ═══ UN BROUILLON, UN INCONNU : RIEN ═══
 const b = await poster({ video: "dQw4w9WgXcQ", titre: "Le saut du chat", t: 50, e: "rire", preparer: true });

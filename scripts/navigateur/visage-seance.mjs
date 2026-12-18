@@ -80,7 +80,7 @@ const appelTele = async (x, corps, q = "") => {
   const r = await fetch(`${BASE}/api/direct/tele-du-jour${q}`, corps ? { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${x.jeton}` }, body: JSON.stringify(corps) } : { headers: { cookie: `clikme_habitant=${x.jeton}` } });
   return { statut: r.status, ...(await r.json().catch(() => ({}))) };
 };
-ok((await appelTele(LEA, null, "?vivante=1")).vivante === null, "📷 sa figurine vivante : pas encore (ses expressions ne sont pas faites)");
+ok((await appelTele(LEA, null, "?vivante=1")).vivante === null, "📷 son Mini-moi vivante : pas encore (ses expressions ne sont pas faites)");
 // (le lot V1 : leurs cinq expressions, faites à l'ouverture de l'appli)
 for (const x of GENS) await fetch(`${BASE}/api/direct/ma-figurine`, { headers: { cookie: `clikme_habitant=${x.jeton}` } });
 const pretes = async (x) => (await lire(`${x.id}/calques/${empreinte(`${x.id}/perso/v1/assise.png`)}-expressions.json`))?.le;
@@ -161,14 +161,14 @@ const NEUTRE = { mouthSmileLeft: 0.05, mouthSmileRight: 0.05, jawOpen: 0.05 };
 await p.goto(`${BASE}/univers/salons?chez=moi`, { waitUntil: "domcontentloaded" });
 ok(await attendre(async () => (await p.locator(".so[data-salon]").getAttribute("data-hote")) === "1", 30000), "Léa ouvre sa télé du jour : sa séance");
 const propose = p.locator("[data-proposer-camera]");
-ok(await attendre(async () => (await propose.count()) === 1), "📷 « Ta figurine fait ta tête » : proposé une fois");
+ok(await attendre(async () => (await propose.count()) === 1), "📷 « Ton Mini-moi fait ta tête » : proposé une fois");
 // (📷 21 novembre 2026, « tout pour tous » : la carte, mot pour mot comme la maquette)
 const carte = await texte(propose);
-ok(/📷 Ta figurine fait ta tête/.test(carte) && /🙈 Rien n’est filmé, rien n’est envoyé/.test(carte) && /📝 On ne garde que « rire à 0:21 »/.test(carte) && /🔴 Une pastille reste visible tant qu’elle marche ; un toucher l’arrête/.test(carte) && /👀 Si tes proches regardent en même temps, ta figurine copie ta tête en direct/.test(carte) && /Ton téléphone voit que tu ris. Il ne garde que ça/.test(carte), "… la carte de la maquette, mot pour mot");
+ok(/📷 Ton Mini-moi fait ta tête/.test(carte) && /🙈 Rien n’est filmé, rien n’est envoyé/.test(carte) && /📝 On ne garde que « rire à 0:21 »/.test(carte) && /🔴 Une pastille reste visible tant qu’elle marche ; un toucher l’arrête/.test(carte) && /👀 Si tes proches regardent en même temps, ton Mini-moi copie ta tête en direct/.test(carte) && /Ton téléphone voit que tu ris. Il ne garde que ça/.test(carte), "… la carte de la maquette, mot pour mot");
 ok(/Je l’allume/.test(await texte(p.locator("[data-allumer-camera]"))) && /Pas maintenant/.test(await texte(p.locator("[data-plus-tard]"))), "… « Je l'allume » / « Pas maintenant »");
 // (Sam, assis en souvenir : sa figurine vivante ; à 3 s, sa vraie tête de rire — pas d'émoji)
 const fantome = p.locator(`[data-fantome="${SAM.cle}"]`);
-ok(await attendre(async () => (await fantome.locator("[data-vivante]").count()) === 1), "Sam, en souvenir : sa figurine vivante (son corps, sa tête, ses cinq expressions)");
+ok(await attendre(async () => (await fantome.locator("[data-vivante]").count()) === 1), "Sam, en souvenir : son Mini-moi vivante (son corps, sa tête, ses cinq expressions)");
 ok(await attendre(async () => (await fantome.locator("[data-vivante]").getAttribute("data-expression")) === "rire", 12000), "… à 3 s, il fait sa vraie tête de rire");
 ok(await attendre(async () => (await fantome.locator("[data-tete='rire']").evaluate((i) => getComputedStyle(i).opacity === "1" && i.complete && i.naturalWidth > 0)) === true, 4000), "… la tête du rire est bien celle qu'on voit");
 await p.screenshot({ path: `${D}/visage-seance-1-sam-rit.png` });
@@ -178,11 +178,11 @@ ok(await attendre(async () => (await fantome.locator("[data-vivante]").getAttrib
 await p.locator("[data-allumer-camera]").click();
 ok((await propose.count()) === 0 && (await p.locator('[data-camera="on"]').count()) === 1 && (await p.locator('[data-camera-haut][aria-pressed="true"]').count()) === 1, "« Je l'allume » : la carte s'en va, « 📷 » en haut est allumé");
 const moi = p.locator(".so-fig[data-moi]");
-ok(await attendre(async () => (await moi.locator("[data-vivante]").count()) === 1 && /Je vois : 🙂/.test(await texte(p.locator("[data-etat-camera]"))), 15000), "sa figurine devient vivante ; « Je vois : 🙂 »");
+ok(await attendre(async () => (await moi.locator("[data-vivante]").count()) === 1 && /Je vois : 🙂/.test(await texte(p.locator("[data-etat-camera]"))), 15000), "son Mini-moi devient vivante ; « Je vois : 🙂 »");
 // (22 novembre 2026, le propriétaire : « on peut la supprimer, elle est en doublon » — la pastille rouge est dans le bouton)
-ok(/Ma figurine fait ma tête/.test(await texte(p.locator("[data-pastille-camera]"))) && (await p.locator("[data-pastille-camera] .so-rec").count()) === 1 && (await p.locator(".so-piece .so-pastille-cam").count()) === 0, "🔴 la pastille reste visible tant qu'elle marche : dans le bouton de la caméra (plus de doublon dans la pièce)");
+ok(/Mon Mini-moi fait ma tête/.test(await texte(p.locator("[data-pastille-camera]"))) && (await p.locator("[data-pastille-camera] .so-rec").count()) === 1 && (await p.locator(".so-piece .so-pastille-cam").count()) === 0, "🔴 la pastille reste visible tant qu'elle marche : dans le bouton de la caméra (plus de doublon dans la pièce)");
 await visageDe(RIRE);
-ok(await attendre(async () => (await moi.locator("[data-vivante]").getAttribute("data-expression")) === "rire" && /Je vois : 😂/.test(await texte(p.locator("[data-etat-camera]")))), "elle rit : sa figurine rit (« Je vois : 😂 »)");
+ok(await attendre(async () => (await moi.locator("[data-vivante]").getAttribute("data-expression")) === "rire" && /Je vois : 😂/.test(await texte(p.locator("[data-etat-camera]")))), "elle rit : son Mini-moi rit (« Je vois : 😂 »)");
 await p.screenshot({ path: `${D}/visage-seance-2-lea-rit.png` });
 await p.waitForTimeout(1500);
 await visageDe(NEUTRE);
@@ -197,14 +197,14 @@ ok(
 );
 const chezSam = await appelTele(SAM, null, `?reactions=${v0}`);
 const leaVue = chezSam.proches?.find((x) => x.cle === LEA.cle);
-ok(leaVue?.reactions?.some((r) => r.visage === "rire") && ADRESSE.test(leaVue.vivante?.expressions?.rire ?? ""), "chez Sam : le rire de Léa, et sa figurine vivante pour le rejouer");
+ok(leaVue?.reactions?.some((r) => r.visage === "rire") && ADRESSE.test(leaVue.vivante?.expressions?.rire ?? ""), "chez Sam : le rire de Léa, et son Mini-moi vivante pour le rejouer");
 
 // ═══ ROUVERTE, ÉTEINTE ═══
 await p.reload({ waitUntil: "domcontentloaded" });
 ok(await attendre(async () => (await p.locator('[data-camera="on"]').count()) === 1 && (await moi.locator("[data-vivante]").count()) === 1, 20000) && (await propose.count()) === 0, "rouverte : plus de proposition, la caméra revient seule");
 ok(await attendre(async () => (await p.locator("[data-pastille-camera]").count()) === 1), "… la pastille aussi");
 await p.locator("[data-pastille-camera]").click();
-ok(await attendre(async () => (await p.locator('[data-camera="off"]').count()) === 1 && (await moi.locator("[data-vivante]").count()) === 0 && (await moi.locator("img").count()) === 1 && (await p.locator("[data-pastille-camera]").count()) === 0), "un toucher sur la pastille : éteinte — sa figurine d'une seule image, comme avant");
+ok(await attendre(async () => (await p.locator('[data-camera="off"]').count()) === 1 && (await moi.locator("[data-vivante]").count()) === 0 && (await moi.locator("img").count()) === 1 && (await p.locator("[data-pastille-camera]").count()) === 0), "un toucher sur la pastille : éteinte — son Mini-moi d'une seule image, comme avant");
 ok(/Éteinte : ta caméra ne regarde plus/.test(await texte(p.locator("[data-note]"))), "… « 📷 Éteinte : ta caméra ne regarde plus »");
 await p.locator("[data-camera-haut]").click();
 ok(await attendre(async () => (await p.locator('[data-camera="on"]').count()) === 1 && (await moi.locator("[data-vivante]").count()) === 1, 15000) && (await propose.count()) === 0, "« 📷 » en haut : elle se rallume d'un toucher (la carte, une seule fois)");

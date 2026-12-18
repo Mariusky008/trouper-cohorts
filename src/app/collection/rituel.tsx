@@ -451,7 +451,7 @@ export function HumeurDuMatin({ actif: actifDemande, onRepondre, versScene }: { 
         {!r.humeur || versScene ? (
           <>
             <b className="rt-question">{versScene ? "Comment tu te sens ce matin ?" : "Comment tu te sens aujourd’hui ?"}</b>
-            <p className="rt-aide">{versScene ? "Un toucher, et ta figurine joue ta journée." : "Un toucher : ta scène du jour part chez tes amis (🎭 Figurines), et leurs figurines te laissent un mot."}</p>
+            <p className="rt-aide">{versScene ? "Un toucher, et ton Mini-moi joue ta journée." : "Un toucher : ta scène du jour part chez tes amis (🎭 Mini-moi), et leurs Mini-moi te laissent un mot."}</p>
             <ChoixHumeur choisie={versScene ? (r.humeur ?? null) : null} onChoisi={(v) => !envoi && void surChoix(v)} />
             <button type="button" className="rt-passer" onClick={passer}>
               Pas maintenant
@@ -503,7 +503,7 @@ function MotsDesFigurines({ r, onRepondre }: { r: EtatRituel; onRepondre: (cle: 
           <i />
           <i />
         </span>
-        Les figurines de tes proches t’écrivent un mot…
+        Les Mini-moi de tes proches t’écrivent un mot…
       </p>
     );
   }
@@ -511,8 +511,8 @@ function MotsDesFigurines({ r, onRepondre }: { r: EtatRituel; onRepondre: (cle: 
     return (
       <p className="rt-aide">
         {r.proches
-          ? "Pas de mot pour l’instant : les figurines de tes proches écrivent quand leur figurine est prête."
-          : "Quand tu auras des proches sur ClikMe, leurs figurines te laisseront un mot sur ton humeur."}
+          ? "Pas de mot pour l’instant : les Mini-moi de tes proches écrivent quand leur Mini-moi est prêt."
+          : "Quand tu auras des proches sur ClikMe, leurs Mini-moi te laisseront un mot sur ton humeur."}
       </p>
     );
   }
@@ -521,7 +521,7 @@ function MotsDesFigurines({ r, onRepondre }: { r: EtatRituel; onRepondre: (cle: 
     <div className="rt-mots">
       <p className="rt-compte">
         {fermes
-          ? `👀 ${r.mots.length === 1 ? "Une figurine a" : `${r.mots.length} figurines ont`} réagi à ton humeur. Qui a dit quoi ?`
+          ? `👀 ${r.mots.length === 1 ? "Un Mini-moi a" : `${r.mots.length} Mini-moi ont`} réagi à ton humeur. Qui a dit quoi ?`
           : `${r.mots.length === 1 ? "Le mot" : "Les mots"} sur ton humeur`}
       </p>
       <ul>
@@ -541,14 +541,14 @@ function Mot({ m, ouvert, onOuvrir, onRepondre }: { m: MotRecu; ouvert: boolean;
       {ouvert ? (
         <span className="rt-mot-corps">
           <q>{m.texte}</q>
-          <small>Écrit par la figurine de {m.de.prenom} · IA</small>
+          <small>Écrit par le Mini-moi de {m.de.prenom} · IA</small>
           <button type="button" className="rt-repondre" onClick={onRepondre}>
             Lui répondre
           </button>
         </span>
       ) : (
-        <button type="button" className="rt-mot-ferme" onClick={onOuvrir} aria-label={`Ouvrir le mot de la figurine de ${m.de.prenom}`}>
-          <b>La figurine de {m.de.prenom}</b>
+        <button type="button" className="rt-mot-ferme" onClick={onOuvrir} aria-label={`Ouvrir le mot du Mini-moi de ${m.de.prenom}`}>
+          <b>Le Mini-moi de {m.de.prenom}</b>
           <span>a un mot pour toi · 👀 Ouvrir</span>
         </button>
       )}
@@ -577,7 +577,7 @@ function CeQueMaFigurineADit({ ecrits }: { ecrits: MotEcrit[] }) {
   return (
     <div className="rt-ecrits">
       <button type="button" className="rt-ecrits-titre" aria-expanded={ouvert} onClick={() => setOuvert((x) => !x)}>
-        ✍️ Ta figurine a écrit à {ecrits.length === 1 ? ecrits[0].pour.prenom : `${ecrits.length} proches`} aujourd’hui
+        ✍️ Ton Mini-moi a écrit à {ecrits.length === 1 ? ecrits[0].pour.prenom : `${ecrits.length} proches`} aujourd’hui
         <span aria-hidden="true">{ouvert ? "▴" : "▾"}</span>
       </button>
       {ouvert && (
@@ -597,7 +597,7 @@ function CeQueMaFigurineADit({ ecrits }: { ecrits: MotEcrit[] }) {
               </button>
             </li>
           ))}
-          <li className="rt-ecrits-note">Écrit par l’IA, dans la façon de parler de ta figurine. Tu peux la faire taire dans « Moi ».</li>
+          <li className="rt-ecrits-note">Écrit par l’IA, dans la façon de parler de ton Mini-moi. Tu peux le faire taire dans « Moi ».</li>
         </ul>
       )}
       {erreur && (
@@ -642,7 +642,7 @@ export function MonHumeur({ visible, onRepondre }: { visible: boolean; onRepondr
   return (
     <>
       {r.fins.length > 0 && (
-        <section className="rt-bloc rt-nuit" aria-label="Cette nuit, vos figurines se sont parlé">
+        <section className="rt-bloc rt-nuit" aria-label="Cette nuit, vos Mini-moi se sont parlé">
           <LesMotsDeLaFin fins={r.fins} onRepondre={onRepondre} />
         </section>
       )}
@@ -696,7 +696,7 @@ function LesMotsDeLaFin({ fins, onRepondre }: { fins: FinVue[]; onRepondre: (cle
   }
   return (
     <div className="rt-fins">
-      <b className="rt-fins-titre">🌙 Cette nuit, vos figurines se sont parlé</b>
+      <b className="rt-fins-titre">🌙 Cette nuit, vos Mini-moi se sont parlé</b>
       <ul>
         {fins.map((f) => {
           const id = `fin-${f.cle}-${f.jour}`;
@@ -712,13 +712,13 @@ function LesMotsDeLaFin({ fins, onRepondre }: { fins: FinVue[]; onRepondre: (cle
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={qui.image} alt="" draggable={false} />
                         <span>
-                          <small>{m.moi ? "Ta figurine" : `La figurine de ${qui.prenom}`}</small>
+                          <small>{m.moi ? "Ton Mini-moi" : `Le Mini-moi de ${qui.prenom}`}</small>
                           <q>{m.texte}</q>
                         </span>
                       </p>
                     );
                   })}
-                  <small className="rt-fin-note">D’après ce que vous vous êtes dit hier · écrit par vos figurines · IA</small>
+                  <small className="rt-fin-note">D’après ce que vous vous êtes dit hier · écrit par vos Mini-moi · IA</small>
                   <span className="rt-fin-gestes">
                     <button type="button" className="rt-repondre" onClick={() => onRepondre(f.cle)}>
                       Lui répondre
@@ -729,7 +729,7 @@ function LesMotsDeLaFin({ fins, onRepondre }: { fins: FinVue[]; onRepondre: (cle
                   </span>
                 </>
               ) : (
-                <button type="button" className="rt-fin-ferme" onClick={() => ouvrirMot(id)} aria-label={`Voir ce que ta figurine et celle de ${f.lui.prenom} se sont dit`}>
+                <button type="button" className="rt-fin-ferme" onClick={() => ouvrirMot(id)} aria-label={`Voir ce que ton Mini-moi et celui de ${f.lui.prenom} se sont dit`}>
                   <span className="rt-duo" aria-hidden="true">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={f.lui.image} alt="" draggable={false} />
@@ -737,7 +737,7 @@ function LesMotsDeLaFin({ fins, onRepondre }: { fins: FinVue[]; onRepondre: (cle
                     <img src={f.moi.image} alt="" draggable={false} />
                   </span>
                   <span>
-                    <b>Ta figurine et celle de {f.lui.prenom}</b>
+                    <b>Ton Mini-moi et celui de {f.lui.prenom}</b>
                     <span>se sont laissé un dernier mot · 👀 Voir</span>
                   </span>
                 </button>
@@ -795,10 +795,10 @@ export function BandeauRituel({ avec, prenom, onAvec }: { avec: RituelAvec | nul
       {/* 🌙 leur mot de la fin de cette nuit */}
       {avec.fin && (
         <div className="rt-pour rt-fin-bandeau">
-          <small>🌙 Cette nuit, vos figurines se sont dit · IA</small>
+          <small>🌙 Cette nuit, vos Mini-moi se sont dit · IA</small>
           {avec.fin.mots.map((m, i) => (
             <q key={i} className={m.moi ? "moi" : ""}>
-              {m.moi ? "Ta figurine" : `Sa figurine`} : {m.texte}
+              {m.moi ? "Ton Mini-moi" : `Son Mini-moi`} : {m.texte}
             </q>
           ))}
         </div>
@@ -814,13 +814,13 @@ export function BandeauRituel({ avec, prenom, onAvec }: { avec: RituelAvec | nul
       {avec.pourMoi && (
         <p className="rt-pour">
           <q>{avec.pourMoi.texte}</q>
-          <small>La figurine de {prenom} t’a écrit · IA</small>
+          <small>Le Mini-moi de {prenom} t’a écrit · IA</small>
         </p>
       )}
       {avec.pourLui && (
         <p className="rt-pour lui">
           <q>{avec.pourLui.texte}</q>
-          <small>Ta figurine lui a écrit · IA</small>
+          <small>Ton Mini-moi lui a écrit · IA</small>
         </p>
       )}
       {!avec.mienne &&
@@ -856,10 +856,10 @@ export function MaFigurineParle() {
   return (
     <div className="rt-reglage" id="figurine-parle">
       <span>
-        <b>Ma figurine parle pour moi</b>
-        <small>Elle laisse un mot à tes proches sur leur humeur du jour, écrit par l’IA dans sa façon de parler. Tu vois tout ce qu’elle dit, dans « Proches ».</small>
+        <b>Mon Mini-moi parle pour moi</b>
+        <small>Il laisse un mot à tes proches sur leur humeur du jour, écrit par l’IA dans sa façon de parler. Tu vois tout ce qu’il dit, dans « Proches ».</small>
       </span>
-      <button type="button" role="switch" aria-checked={parle} aria-label="Ma figurine parle pour moi" className={parle ? "oui" : ""} onClick={() => void basculer()}>
+      <button type="button" role="switch" aria-checked={parle} aria-label="Mon Mini-moi parle pour moi" className={parle ? "oui" : ""} onClick={() => void basculer()}>
         <i />
       </button>
     </div>

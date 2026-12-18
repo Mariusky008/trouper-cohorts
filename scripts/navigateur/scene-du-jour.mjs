@@ -94,7 +94,7 @@ const ok = (c, m) => {
 // ═══ AU RÉVEIL : pas encore de scène ═══
 const vide = await scenes(ZOE);
 ok(vide.statut === 200 && vide.mienne === null && vide.humeur === null && vide.amis?.length === 0, `au réveil : ni sa scène, ni celle d'un ami (${JSON.stringify({ m: vide.mienne, a: vide.amis?.length })})`);
-ok((await fetch(`${BASE}/api/direct/scene`)).status === 403, "sans figurine : rien");
+ok((await fetch(`${BASE}/api/direct/scene`)).status === 403, "sans Mini-moi : rien");
 
 // ═══ UN TOUCHER : SA SCÈNE PART ═══
 ok((await appel(ZOE, "rituel", { action: "humeur", visage: "rire" })).statut === 200, "Zoé choisit son humeur (le fou rire), un toucher");
@@ -147,16 +147,16 @@ ok((await appel(ZOE, "scene", { action: "pour", cles: "amis" })).scene?.prive ==
 // ═══ 🌍 « TOUT LE MONDE » (lot FA3) : entre majeurs seulement, dans « D'autres figurines » ═══
 ok((await appel(ZOE, "scene", { action: "habiller", habits: { public: true } })).scene?.public === true, "majeure : « 🌍 Tout le monde »");
 const vuNoe = await scenes(NOE);
-ok(vuNoe.peutPublic === true && vuNoe.autres?.length === 1 && vuNoe.autres[0].de.cle === ZOE.cle && vuNoe.autres[0].inconnu === true, "Noé (un inconnu majeur) la voit dans « D'autres figurines »");
+ok(vuNoe.peutPublic === true && vuNoe.autres?.length === 1 && vuNoe.autres[0].de.cle === ZOE.cle && vuNoe.autres[0].inconnu === true, "Noé (un inconnu majeur) la voit dans « D'autres Mini-moi »");
 ok((await appel(NOE, "scene", { action: "mot", cle: ZOE.cle, texte: "Joli parc" })).statut === 200, "Noé peut y écrire un mot");
 if (!SOIR) ok([403, 404].includes((await appel(NOE, "scene", { action: "entrer", cle: ZOE.cle, geste: "cafe" })).statut), "… mais pas y entrer (seuls ses amis)");
 const vuTom = await scenes(TOM);
 ok(!vuTom.autres && !vuTom.peutPublic, "Tom (15-17 ans) ne voit pas d'inconnus, et ne peut pas publier pour tout le monde");
-ok((await appel(ZOE, "scene", { action: "habiller", habits: { public: false } })).scene?.public === undefined && !(await scenes(NOE)).autres, "« Tous mes amis » : elle quitte « D'autres figurines »");
+ok((await appel(ZOE, "scene", { action: "habiller", habits: { public: false } })).scene?.public === undefined && !(await scenes(NOE)).autres, "« Tous mes amis » : elle quitte « D'autres Mini-moi »");
 
 // ═══ 🎬 RÉAGIR AVEC SA FIGURINE (FJ1) : un de ses rushes tournés, en boucle dans un rond sous la scène ═══
 {
-  ok(!(await scenes(LEA)).mesRushes, "🎬 Léa n'a pas encore de rushes : pas de « Réagir avec ma figurine »");
+  ok(!(await scenes(LEA)).mesRushes, "🎬 Léa n'a pas encore de rushes : pas de « Réagir avec mon Mini-moi »");
   ok((await appel(LEA, "scene", { action: "reagir", cle: ZOE.cle, rush: "rit" })).statut === 409, "🎬 … et un rush pas tourné : refusé");
   await deposer(`${LEA.id}/serie/rit/video.mp4`, Buffer.from("00000018667479706d703432", "hex"), "video/mp4");
   await deposer(`${LEA.id}/serie/larmes/video.mp4`, Buffer.from("00000018667479706d703432", "hex"), "video/mp4");
@@ -165,7 +165,7 @@ ok((await appel(ZOE, "scene", { action: "habiller", habits: { public: false } })
   ok((await appel(LEA, "scene", { action: "reagir", cle: ZOE.cle, rush: "danse" })).statut === 400, "🎬 une réaction inconnue : refusée");
   ok((await appel(MAX, "scene", { action: "reagir", cle: ZOE.cle, rush: "rit" })).statut === 404, "🎬 Max (pas son ami) ne peut pas réagir");
   const r1 = await appel(LEA, "scene", { action: "reagir", cle: ZOE.cle, rush: "rit" });
-  ok(r1.statut === 200 && r1.scene?.reactions?.length === 1 && r1.scene.reactions[0].rush === "rit" && r1.scene.reactions[0].moi === true && Boolean(r1.scene.reactions[0].video), "🎬 Léa réagit avec sa figurine qui rit");
+  ok(r1.statut === 200 && r1.scene?.reactions?.length === 1 && r1.scene.reactions[0].rush === "rit" && r1.scene.reactions[0].moi === true && Boolean(r1.scene.reactions[0].video), "🎬 Léa réagit avec son Mini-moi qui rit");
   const r2 = await appel(LEA, "scene", { action: "reagir", cle: ZOE.cle, rush: "larmes" });
   ok(r2.scene?.reactions?.length === 1 && r2.scene.reactions[0].rush === "larmes" && r2.scene.reactions[0].debut === 1.5 && r2.scene.reactions[0].fin === 4.5, "🎬 elle change : toujours une seule réaction (les secondes gardées du secours)");
   const vuZ = (await scenes(ZOE)).mienne?.reactions ?? [];
@@ -181,7 +181,7 @@ if (!SOIR) {
   ok((await appel(MAX, "scene", { action: "entrer", cle: ZOE.cle, rush: "rit" })).statut === 403, "🎬 Max (pas son ami) ne peut pas entrer");
   const e3 = await appel(LEA, "scene", { action: "entrer", cle: ZOE.cle, rush: "rit" });
   const mienneE = e3.scene?.entrees?.find((x) => x.moi);
-  ok(e3.statut === 200 && e3.scene?.entrees?.length === 1 && mienneE?.rush?.cle === "rit" && Boolean(mienneE?.rush?.video) && mienneE?.geste === "danser" && !e3.scene?.face, "🎬 Léa entre avec sa figurine qui rit (Zoé n'a pas de rush : sa tête en face)");
+  ok(e3.statut === 200 && e3.scene?.entrees?.length === 1 && mienneE?.rush?.cle === "rit" && Boolean(mienneE?.rush?.video) && mienneE?.geste === "danser" && !e3.scene?.face, "🎬 Léa entre avec son Mini-moi qui rit (Zoé n'a pas de rush : sa tête en face)");
   await deposer(`${ZOE.id}/serie/debout/video.mp4`, Buffer.from("00000018667479706d703432", "hex"), "video/mp4");
   const z3 = (await scenes(ZOE)).mienne;
   ok(z3?.entrees?.[0]?.rush?.cle === "rit" && z3?.face?.cle === "debout" && Boolean(z3?.face?.video), "🎬 Zoé la voit en face à face, avec son rush « parle debout »");
@@ -302,7 +302,7 @@ if (!SOIR) {
   const inv = await fetch(`${BASE}/api/direct/scene`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "entrer-lien", id: lien.id, geste: "coucou", prenom: "Nora" }) });
   const invJ = await inv.json();
   const jetonNora = (inv.headers.get("set-cookie") ?? "").match(/clikme_scene_invite=([0-9a-f]{32})/)?.[1];
-  ok(inv.status === 200 && invJ.scene?.dedans === "coucou" && invJ.scene.entrees.some((e) => e.invite && e.moi && e.de.prenom === "Nora" && e.de.image === "/collection/figurine-de-depart.svg") && Boolean(jetonNora), "Nora entre d'un geste, sans compte, avec la figurine de départ");
+  ok(inv.status === 200 && invJ.scene?.dedans === "coucou" && invJ.scene.entrees.some((e) => e.invite && e.moi && e.de.prenom === "Nora" && e.de.image === "/collection/figurine-de-depart.svg") && Boolean(jetonNora), "Nora entre d'un geste, sans compte, avec le Mini-moi de départ");
   const reNora = await fetch(`${BASE}/api/direct/scene`, { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_scene_invite=${jetonNora}` }, body: JSON.stringify({ action: "entrer-lien", id: lien.id, geste: "fleur", prenom: "Nora" }) }).then((r) => r.json());
   ok(reNora.scene?.entrees.filter((e) => e.invite).length === 1 && reNora.scene?.dedans === "fleur", "elle change de geste : toujours une seule entrée");
   const z3 = await scenes(ZOE);
@@ -324,8 +324,8 @@ const p = await ctx.newPage();
 p.on("pageerror", (e) => erreurs.push(String(e)));
 await p.goto(`${ALLUME}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
 const bouton = p.locator(".mc-nav .mc-nav-figurines");
-ok(await bouton.count().then((n) => n === 1), "le menu a quatre onglets, « Figurines » en deuxième");
-ok((await p.locator(".mc-nav button small").allInnerTexts()).join("·") === "Découvrir·Figurines·Mes bandes·Ma maison" && (await p.locator(".mc-barre [data-conversations]").count()) === 1, `dans l'ordre (${(await p.locator(".mc-nav button small").allInnerTexts()).join("·")})`);
+ok(await bouton.count().then((n) => n === 1), "le menu a quatre onglets, « Mini-moi » en deuxième");
+ok((await p.locator(".mc-nav button small").allInnerTexts()).join("·") === "Découvrir·Mini-moi·Mes bandes·Ma maison" && (await p.locator(".mc-barre [data-conversations]").count()) === 1, `dans l'ordre (${(await p.locator(".mc-nav button small").allInnerTexts()).join("·")})`);
 const carte = p.locator(`#o-figurines .scd-carte[data-scene="${ZOE.cle}"]`);
 await carte.waitFor({ timeout: 20000 }).catch(() => null);
 ok((await carte.count()) === 1, "la carte de la scène de Zoé");
@@ -340,7 +340,7 @@ if (!SOIR) {
   ok((await carte.locator("[data-barre] [data-entrer-feuille]").count()) === 1 && (await carte.locator("[data-barre] [data-un-mot]").count()) === 1, "une barre : 🎭 et 💬");
   // (🗞️ le fil, 10/12 : les huit gestes sont tout de suite sous sa scène, et son rond est rose en haut)
   // (Sam est déjà dans sa scène, en vidéo : son rond n'est plus rose, et « ↻ Changer mon geste » rouvre les huit gestes)
-  ok((await p.locator(`#o-figurines [data-rond="${ZOE.cle}"]`).count()) === 1 && (await p.locator(`#o-figurines [data-rond="${ZOE.cle}"].neuf`).count()) === 0, "en haut du fil : le rond de Zoé, sans rose (sa figurine y est déjà, en vidéo)");
+  ok((await p.locator(`#o-figurines [data-rond="${ZOE.cle}"]`).count()) === 1 && (await p.locator(`#o-figurines [data-rond="${ZOE.cle}"].neuf`).count()) === 0, "en haut du fil : le rond de Zoé, sans rose (son Mini-moi y est déjà, en vidéo)");
   ok((await carte.locator(".scd-ok").count()) === 0 && (await carte.locator("[data-entres]").count()) === 0 && (await carte.locator("[data-entrer-feuille]").innerText()).includes("Rejouer"), "déjà dedans : « 🎭 Rejouer », sans « ✓ Tu es dans la scène… »");
   const feuilleEntrer = p.locator(".scd-feuille-entrer.ouverte");
   ok((await feuilleEntrer.count()) === 0, "les gestes ne sont pas sous la scène : dans la feuille 🎭");
@@ -364,7 +364,7 @@ if (!SOIR) {
 }
 // 🎥 (lot SC4) sous les scènes : les vidéos ＋ Créer, celle de Zoé (son amie) d'abord, puis celle de Max (la maison)
 // (🗞️ le fil, 10/12 : des publications, celles de ceux qu'il connaît, puis « 🌍 D'autres figurines »)
-ok((await p.locator("#o-figurines [data-post-video]").count()) === 2 && (await p.locator("#o-figurines [data-autres-figurines]").innerText().catch(() => "")).includes("D’autres figurines"), "les vidéos sont des publications du fil, puis « 🌍 D'autres figurines »");
+ok((await p.locator("#o-figurines [data-post-video]").count()) === 2 && (await p.locator("#o-figurines [data-autres-figurines]").innerText().catch(() => "")).includes("D’autres Mini-moi"), "les vidéos sont des publications du fil, puis « 🌍 D'autres Mini-moi »");
 ok((await p.locator("#o-figurines [data-ronds] [data-creer-figurines] .fv-creer").count()) === 1, "« ＋ Créer » : un rond en haut du fil");
 const ordre = await p.locator("#o-figurines [data-video-figurine]").evaluateAll((l) => l.map((x) => x.getAttribute("data-video-figurine")));
 ok(ordre.join() === "vidzoe000001,vidmax000001", `Zoé avant Max, même plus ancienne (${ordre.join()})`);
@@ -373,7 +373,7 @@ const zoeVideo = p.locator('#o-figurines [data-post-video="vidzoe000001"]');
 ok((await zoeVideo.locator("[data-barre-video]").count()) === 1 && (await zoeVideo.locator("[data-repondre-video]").count()) === 1, "la vidéo de Zoé : la barre des scènes (🎥 répondre)");
 await p.locator('#o-figurines [data-video-figurine="vidzoe000001"]').click();
 await p.waitForSelector('#o-figurines [data-post-video="vidzoe000001"] [data-video-sur-place]', { timeout: 10000 }).catch(() => null);
-ok((await zoeVideo.locator("[data-video-sur-place]").count()) === 1 && new URL(p.url()).hash === "#figurines", "une vignette touchée : la vidéo se joue sur place, dans Figurines");
+ok((await zoeVideo.locator("[data-video-sur-place]").count()) === 1 && new URL(p.url()).hash === "#figurines", "une vignette touchée : la vidéo se joue sur place, dans Mini-moi");
 await p.goto(`${ALLUME}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
 await pause(1500);
 await p.screenshot({ path: `${D}/scene-du-jour-sam.png` });
@@ -396,7 +396,7 @@ if (!SOIR) {
   // (l'ancre change d'un coup ; l'onglet suit au « hashchange », un instant après)
   await p.locator("#o-figurines").waitFor({ state: "visible", timeout: 10000 }).catch(() => null);
   const ou = { hash: new URL(p.url()).hash, ouverte: await p.locator("[data-salon-du-duo], .pr-plein").count(), cache: await p.locator("#o-figurines").isHidden() };
-  ok(ou.hash === "#figurines" && ou.ouverte === 0 && !ou.cache, `… elle ramène à sa scène, dans Figurines, la conversation refermée (${JSON.stringify(ou)})`);
+  ok(ou.hash === "#figurines" && ou.ouverte === 0 && !ou.cache, `… elle ramène à sa scène, dans Mini-moi, la conversation refermée (${JSON.stringify(ou)})`);
 }
 // ═══ ☀️ FAIRE SA SCÈNE, COMME UN UTILISATEUR (retour iPhone du 9/12 : l'ancienne feuille de l'humeur s'ouvrait) ═══
 // Noé ouvre l'appli : la feuille du matin (« Comment tu te sens ce matin ? ») ou, dans l'onglet, les grandes tuiles des
@@ -414,13 +414,13 @@ if (!SOIR) {
   // (retour iPhone du 11/12 : la feuille du matin s'ouvrait PAR-DESSUS l'onglet, qui pose déjà la question — plus jamais)
   await pause(4000);
   const feuille = f.locator(".rt-feuille.ouverte");
-  ok((await feuille.count()) === 0, "sur l'onglet Figurines, la feuille du matin ne s'ouvre pas par-dessus (une seule fois la question)");
+  ok((await feuille.count()) === 0, "sur l'onglet Mini-moi, la feuille du matin ne s'ouvre pas par-dessus (une seule fois la question)");
   await faire.locator('[data-humeur="joie"]').click();
   // 🎬 (lot SM1) sa scène prend vie : rien n'est encore parti
   const vie = f.locator("#o-figurines [data-scene-prend-vie]");
   await vie.waitFor({ timeout: 15000 }).catch(() => null);
   ok((await vie.locator('.scd-scene[data-decor="parc"]').count()) === 1, "« Joie » : sa scène prend vie au pique-nique du parc, son décor de départ");
-  ok((await vie.locator('.scd-scene[data-photo] [data-decor-photo="parc"] img.scp-decor-photo').getAttribute("src").catch(() => "")) === "/collection/decors/parc.webp", "📸 le décor est une photo (sa version vide), sa figurine posée à sa place");
+  ok((await vie.locator('.scd-scene[data-photo] [data-decor-photo="parc"] img.scp-decor-photo').getAttribute("src").catch(() => "")) === "/collection/decors/parc.webp", "📸 le décor est une photo (sa version vide), son Mini-moi posée à sa place");
   ok((await vie.locator("[data-decor-choix]").count()) === 16 && (await vie.locator("[data-la-ou-je-suis]").count()) === 1, "📸 « Change d'univers » : seize décors photo et « Là où je suis »");
   ok((await f.locator("#o-figurines [data-envoyee]").count()) === 0, "rien n'est parti avant « Partager ma scène »");
   await vie.locator('[data-decor-choix="tokyo"]').click();
@@ -439,14 +439,14 @@ if (!SOIR) {
   const envoyee = f.locator("#o-figurines [data-envoyee]");
   await envoyee.waitFor({ timeout: 15000 }).catch(() => null);
   ok((await envoyee.innerText().catch(() => "")).includes("Ta scène est prête"), `un toucher : sa scène est faite (dans l'onglet)`);
-  ok(new URL(f.url()).hash === "#figurines" && (await f.locator("#o-figurines .scd-carte.moi .scd-scene").count()) === 1, "elle se joue dans l'onglet Figurines");
+  ok(new URL(f.url()).hash === "#figurines" && (await f.locator("#o-figurines .scd-carte.moi .scd-scene").count()) === 1, "elle se joue dans l'onglet Mini-moi");
   const maScene = f.locator("#o-figurines .scd-carte.moi");
   ok((await maScene.locator('.scd-scene[data-decor="tokyo"]').count()) === 1 && (await maScene.locator(".scp-bulle").innerText().catch(() => "")) === "Ça va ?", "elle est partie toute habillée : à Tokyo la nuit, avec sa phrase");
   await maScene.locator("[data-menu-scene]").click();
   ok((await maScene.locator("[data-modifier-scene]").count()) === 1, "« ⋯ » : « ✏️ Modifier ma scène », si on veut");
   ok(!(await feuille.isVisible().catch(() => false)), "la feuille du matin est fermée");
   const tout = await f.locator("body").innerText();
-  ok(!/ont réagi à ton humeur|a un mot pour toi|TA FIGURINE/i.test(tout), "jamais l'ancienne feuille ni les mots écrits au nom des proches");
+  ok(!/ont réagi à ton humeur|a un mot pour toi|Ton Mini-moi/i.test(tout), "jamais l'ancienne feuille ni les mots écrits au nom des proches");
   await f.screenshot({ path: `${D}/scene-du-jour-faire.png` });
   // « Ton humeur » (Découvrir) mène aussi à sa scène, plus à l'ancienne feuille
   await f.goto(`${ALLUME}/collection?v=${Date.now()}#decouvrir`, { waitUntil: "networkidle" });
@@ -466,7 +466,7 @@ if (!SOIR) {
   await n.locator('.scd-gestes button:has-text("Bisou")').click();
   await n.locator(".scd-ok").waitFor({ timeout: 10000 }).catch(() => null);
   ok((await n.locator(".scd-ok").innerText().catch(() => "")).includes("Tu es dans la scène de Zoé"), "un geste : « ✓ Tu es dans la scène de Zoé »");
-  ok((await n.locator("[data-faire-figurine]").getAttribute("href")) === "/collection", "puis « ✨ Faire ma figurine », jamais obligatoire");
+  ok((await n.locator("[data-faire-figurine]").getAttribute("href")) === "/collection", "puis « ✨ Faire mon Mini-moi », jamais obligatoire");
   await n.reload({ waitUntil: "networkidle" });
   ok((await n.locator(".scd-ok").count()) === 1, "revenue plus tard : elle est toujours dedans (son téléphone s'en souvient)");
 }

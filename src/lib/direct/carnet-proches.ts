@@ -27,7 +27,7 @@ export const PHRASES_CARNET = {
   whatsapp: "📲 Par WhatsApp",
   copier: "🔗 Copier mon lien",
   copie: "✓ Lien copié",
-  texteLien: "Deviens mon proche sur ClikMe : nos figurines pourront se parler, et je te garde une place à ma table 🪑",
+  texteLien: "Deviens mon proche sur ClikMe : nos Mini-moi pourront se parler, et je te garde une place à ma table 🪑",
   qui: "👀 Comme la voient tes proches",
   quiDit: "Qui peut entrer chez moi ?",
   // 👥 inviter sur cette vidéo (ma télé du jour)

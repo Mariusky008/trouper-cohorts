@@ -25,7 +25,7 @@ export const NOMS_RUSHES: Record<string, { e: string; nom: string }> = {
   dos: { e: "🙄", nom: "Je tourne le dos" },
 };
 export const PHRASES_GIF = {
-  ouvrir: "📤 Envoie ta figurine",
+  ouvrir: "📤 Envoie ton Mini-moi",
   sous: "Un de tes plans, avec ta voix ou un mot, à envoyer dans tes conversations ou sur WhatsApp",
   plan: "Choisis un plan",
   mot: "Un mot (facultatif)",
@@ -35,7 +35,7 @@ export const PHRASES_GIF = {
   voixRefaire: "↻ Refaire",
   voixMicro: "Le micro ne s’ouvre pas : autorise-le dans les réglages.",
   fabriquer: "✨ Fabriquer",
-  enCours: "Ta figurine se prépare…",
+  enCours: "Ton Mini-moi se prépare…",
   envoyer: "📤 Envoyer",
   garder: "⬇️ Garder",
   rate: "Ce téléphone ne sait pas encore fabriquer la vidéo.",

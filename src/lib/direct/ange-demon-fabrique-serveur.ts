@@ -182,11 +182,11 @@ export async function lancerAngeDemon(supabase: Supabase, h: string, jeu: Jeu = 
   const racine = depotDans(supabase, dossier(h));
   const noms = await racine.lister().catch(() => [] as string[]);
   if (jeu === "balade") {
-    if (!DEBOUTS_ESSENTIELS.every((n) => noms.includes(n))) return { erreur: "Fais d’abord son ange et son démon debout (jeu essentiel, au-dessus)." };
+    if (!DEBOUTS_ESSENTIELS.every((n) => noms.includes(n))) return { erreur: "Fais d’abord son Ange et son Démon debout (jeu essentiel, au-dessus)." };
     if (!noms.includes(MARQUE_BALADE)) await racine.ecrire(MARQUE_BALADE, enJson({ le: new Date().toISOString(), jeu: "balade" }), "application/json");
     return {};
   }
-  if (!noms.includes(DEBOUT) && !(await cheminFigurineAssise(supabase, h).catch(() => null))) return { erreur: "Il n’a pas encore sa figurine." };
+  if (!noms.includes(DEBOUT) && !(await cheminFigurineAssise(supabase, h).catch(() => null))) return { erreur: "Il n’a pas encore son Mini-moi." };
   if (!noms.includes(MARQUE)) await racine.ecrire(MARQUE, enJson({ le: new Date().toISOString(), jeu: "essentiel" }), "application/json");
   return {};
 }

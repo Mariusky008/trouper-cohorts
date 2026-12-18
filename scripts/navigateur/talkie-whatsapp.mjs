@@ -112,13 +112,13 @@ await zoe.waitForSelector("#o-proches .pr-wa .pr-bouton", { timeout: 60000 });
 ok((await texte(zoe, "#o-proches .pr-wa")).includes("Quelqu’un n’a pas ClikMe ?"), "dans « Proches » : « Quelqu'un n'a pas ClikMe ? »");
 await zoe.locator("#o-proches .pr-wa .pr-bouton").click();
 await zoe.waitForSelector(".pr-plein.pr-parler .pr-micro", { timeout: 15000 });
-ok((await texte(zoe, ".pr-plein.pr-parler .pr-qui")).includes("Par WhatsApp") && (await zoe.locator(".pr-plein.pr-parler .pr-moi-fig").count()) === 1, "« Par WhatsApp, à quelqu'un qui n'a pas ClikMe » : sa figurine l'écoute");
+ok((await texte(zoe, ".pr-plein.pr-parler .pr-qui")).includes("Par WhatsApp") && (await zoe.locator(".pr-plein.pr-parler .pr-moi-fig").count()) === 1, "« Par WhatsApp, à quelqu'un qui n'a pas ClikMe » : son Mini-moi l'écoute");
 await zoe.locator(".pr-plein.pr-parler .pr-micro").click();
 await zoe.waitForSelector(".pr-plein.pr-parler .pr-temps", { timeout: 15000 });
 await parlerAuMoins(zoe);
 await zoe.locator(".pr-plein.pr-parler .pr-micro").click();
 await zoe.waitForSelector(".pr-plein.pr-parler .pr-choix li", { timeout: 30000 });
-ok((await zoe.locator(".pr-plein.pr-parler .pr-choix li").count()) === 2 && (await zoe.locator(".pr-plein.pr-parler .pr-pour input").count()) === 1, "« Ta figurine a compris ça » : ses deux phrases, et « Son prénom »");
+ok((await zoe.locator(".pr-plein.pr-parler .pr-choix li").count()) === 2 && (await zoe.locator(".pr-plein.pr-parler .pr-pour input").count()) === 1, "« Ton Mini-moi a compris ça » : ses deux phrases, et « Son prénom »");
 await zoe.locator(".pr-plein.pr-parler .pr-pour input").fill("Karim");
 await capture(zoe, "1-compris");
 await zoe.locator(".pr-plein.pr-parler .pr-bas .pr-bouton").click();
@@ -126,7 +126,7 @@ await zoe.waitForSelector(".tf-feuille.ouverte .pr-pret", { timeout: 30000 });
 const url = await zoe.locator(".tf-feuille.ouverte .pr-pret").getAttribute("data-url");
 const wa = await zoe.locator(".tf-feuille.ouverte .pr-pret a.pr-bouton").getAttribute("href");
 const ID = /\/t\/([a-z0-9]{12})$/.exec(url ?? "")?.[1] ?? "";
-ok(Boolean(ID) && wa?.startsWith("https://api.whatsapp.com/send?text=") && decodeURIComponent(wa.split("text=")[1]).includes(`Karim ! 🎙️ Ma figurine a un message pour toi, écoute 👇 ${url}`), `« Ton message est prêt » : « L'envoyer sur WhatsApp » (${decodeURIComponent(wa?.split("text=")[1] ?? "")})`);
+ok(Boolean(ID) && wa?.startsWith("https://api.whatsapp.com/send?text=") && decodeURIComponent(wa.split("text=")[1]).includes(`Karim ! 🎙️ Mon Mini-moi a un message pour toi, écoute 👇 ${url}`), `« Ton message est prêt » : « L'envoyer sur WhatsApp » (${decodeURIComponent(wa?.split("text=")[1] ?? "")})`);
 ok((await texte(zoe, ".tf-feuille.ouverte .pr-pret")).includes("Encore 2 aujourd’hui"), "trois par jour : encore deux");
 await capture(zoe, "2-pret");
 const fiche = await lireStock(`liens/${ID}.json`);
@@ -134,7 +134,7 @@ ok(fiche?.de === ZOE.id && fiche.pour === "Karim" && fiche.ville === "dax" && fi
 
 // ═══ L'APERÇU DU LIEN (le robot de WhatsApp) : il ne compte pas ═══
 const apercu = await (await fetch(`${BASE}/t/${ID}`, { headers: { "user-agent": "WhatsApp/2.24.1 A" } })).text();
-ok(apercu.includes('property="og:title" content="🎙️ Zoé t’a laissé un message"') && apercu.includes("Touche pour écouter sa figurine, puis réponds avec la tienne."), "l'aperçu du lien : « 🎙️ Zoé t'a laissé un message — Touche pour écouter sa figurine, puis réponds avec la tienne. »");
+ok(apercu.includes('property="og:title" content="🎙️ Zoé t’a laissé un message"') && apercu.includes("Touche pour écouter son Mini-moi, puis réponds avec le tien."), "l'aperçu du lien : « 🎙️ Zoé t'a laissé un message — Touche pour écouter son Mini-moi, puis réponds avec le tien. »");
 // (9 novembre 2026 : « ça ne donne pas envie de cliquer » — l'aperçu n'avait pas d'image ; maintenant une vraie carte, en JPEG)
 const ogImage = /property="og:image" content="([^"]+)"/.exec(apercu)?.[1] ?? "";
 const carte = ogImage ? await fetch(ogImage.replace(/^https?:\/\/[^/]+/, BASE), { headers: { "user-agent": "WhatsApp/2.24.1 A" } }) : null;
@@ -144,17 +144,17 @@ const dims = octets.length ? await sharp(octets).metadata().catch(() => ({})) : 
 if (octets.length) fs.writeFileSync(`${D}/talkie-whatsapp-2b-apercu.jpg`, octets);
 ok(ogImage.endsWith(`/t/${ID}/apercu`) && carte?.headers.get("content-type") === "image/jpeg" && dims.width === 1200 && dims.height === 630 && octets.length < 300_000, `son image : une carte de 1200 × 630, en JPEG léger (${dims.width}×${dims.height}, ${Math.round(octets.length / 1024)} ko)`);
 const carteVide = await fetch(`${BASE}/t/inconnu00001/apercu`);
-ok(carteVide.status === 200 && carteVide.headers.get("content-type") === "image/jpeg", "un lien inconnu : la même carte, sans figurine");
+ok(carteVide.status === 200 && carteVide.headers.get("content-type") === "image/jpeg", "un lien inconnu : la même carte, sans Mini-moi");
 ok((await evenements(ID)).join(",") === "cree", "le robot de l'aperçu ne compte pas comme une ouverture");
 
 // ═══ KARIM, SANS CLIKME, OUVRE LE LIEN ═══
 const karim = await tel(null, "Karim");
 await karim.goto(url, { waitUntil: "networkidle" });
 await karim.waitForSelector(".pt-scene .pr-lire", { timeout: 60000 });
-ok((await texte(karim, ".pt-haut h1")) === "Karim, Zoé t’a laissé un message avec sa figurine" && (await texte(karim, ".pt-prive")).includes("Il s’efface dans 30 jours"), "« Karim, Zoé t'a laissé un message avec sa figurine » ; privé, 30 jours");
+ok((await texte(karim, ".pt-haut h1")) === "Karim, Zoé t’a laissé un message avec son Mini-moi" && (await texte(karim, ".pt-prive")).includes("Il s’efface dans 30 jours"), "« Karim, Zoé t'a laissé un message avec son Mini-moi » ; privé, 30 jours");
 await karim.locator(".pt-scene .pr-lire").click();
 const tetes = await tetesJouees(karim, ".pt-scene");
-ok(tetes[0] === "tete" && tetes.includes("rire") && (await karim.locator(".pt-scene .fqp[data-visage]").count()) === 1, `sa figurine lui parle : 🤦 puis 😂, au bon moment (${tetes.join(" → ")})`);
+ok(tetes[0] === "tete" && tetes.includes("rire") && (await karim.locator(".pt-scene .fqp[data-visage]").count()) === 1, `son Mini-moi lui parle : 🤦 puis 😂, au bon moment (${tetes.join(" → ")})`);
 ok((await evenements(ID)).includes("vu"), "ouvert : compté");
 ok((await debordement(karim)) <= 0 && (await sansMotInterdit(karim)), "la page ne déborde pas, sans le mot interdit");
 await capture(karim, "3-lien");
@@ -173,7 +173,7 @@ await karim.locator(".pt-selfie .pt-faire").click();
 await karim.waitForSelector(".pr-plein.pr-parler .pr-attente-fig", { timeout: 30000 });
 const [K] = await lire("human_habitants", "prenom=eq.Karim");
 ok(K?.ville_slug === "dax" && (await lireStock(`${K?.id}/provisoire.json`))?.lien === ID && (await evenements(ID)).includes("nouveau"), "son compte s'ouvre à Dax (la ville de Zoé), marqué : né d'un lien");
-ok((await texte(karim, ".pr-plein.pr-parler .pr-attente-fig")).includes("Ta figurine arrive") && (await karim.locator(".pr-plein.pr-parler .pr-attente-fig img").count()) === 1, "sa figurine se fabrique : son selfie, « Ta figurine arrive… »");
+ok((await texte(karim, ".pr-plein.pr-parler .pr-attente-fig")).includes("Ton Mini-moi arrive") && (await karim.locator(".pr-plein.pr-parler .pr-attente-fig img").count()) === 1, "son Mini-moi se fabrique : son selfie, « Ton Mini-moi arrive… »");
 await karim.waitForTimeout(500);
 await capture(karim, "5-attente");
 // il dit sa réponse pendant qu'elle se fabrique
@@ -181,8 +181,8 @@ await karim.locator(".pr-plein.pr-parler .pr-micro").click();
 await karim.waitForSelector(".pr-plein.pr-parler .pr-temps", { timeout: 15000 });
 await parlerAuMoins(karim);
 await karim.locator(".pr-plein.pr-parler .pr-micro").click();
-await karim.waitForFunction(() => document.querySelector(".pr-plein.pr-parler .pr-consigne")?.textContent?.includes("attend ta figurine"), null, { timeout: 15000 }).catch(() => null);
-ok((await texte(karim, ".pr-plein.pr-parler .pr-consigne")).includes("Ce que tu as dit attend ta figurine"), "il a parlé : ce qu'il a dit attend sa figurine");
+await karim.waitForFunction(() => document.querySelector(".pr-plein.pr-parler .pr-consigne")?.textContent?.includes("attend ton Mini-moi"), null, { timeout: 15000 }).catch(() => null);
+ok((await texte(karim, ".pr-plein.pr-parler .pr-consigne")).includes("Ce que tu as dit attend ton Mini-moi"), "il a parlé : ce qu'il a dit attend son Mini-moi");
 // (pas de moteur d'image ici : ClikMe la fait à la main — ses deux images posées dans le faux Supabase)
 for (const [nom, src] of [
   ["neutre", "public/direct/double/pied/viens.webp"],
@@ -195,11 +195,11 @@ await fetch(`${F}/clik_ma_figurine?habitant_id=eq.${K.id}`, {
   body: JSON.stringify({ neutre: `${K.id}/neutre-k.webp`, parle: `${K.id}/parle-k.webp`, prete_le: new Date().toISOString() }),
 });
 await karim.waitForSelector(".pr-plein.pr-parler .pr-choix li", { timeout: 30000 });
-ok((await karim.locator(".pr-plein.pr-parler .pr-choix li").count()) === 2 && (await karim.locator(".pr-plein.pr-parler .pr-scene .fqp").count()) === 1 && (await texte(karim, ".pr-plein.pr-parler .pr-qui")).includes("Avant d’envoyer à Zoé"), "sa figurine est prête : elle a compris ce qu'il a dit");
+ok((await karim.locator(".pr-plein.pr-parler .pr-choix li").count()) === 2 && (await karim.locator(".pr-plein.pr-parler .pr-scene .fqp").count()) === 1 && (await texte(karim, ".pr-plein.pr-parler .pr-qui")).includes("Avant d’envoyer à Zoé"), "son Mini-moi est prête : elle a compris ce qu'il a dit");
 await capture(karim, "6-compris");
 await karim.locator(".pr-plein.pr-parler .pr-bas .pr-bouton").click();
 await karim.waitForSelector(".pt-fini .pt-duo", { timeout: 30000 });
-ok((await texte(karim, ".pt-fini h1")) === "C’est parti !" && (await texte(karim, ".pt-fini")).includes("Vous êtes proches maintenant") && (await karim.locator(".pt-fini .cn-proteger").count()) === 1, "« C'est parti ! » : ils sont proches ; « Ne perds jamais ta figurine » (son e-mail, s'il veut)");
+ok((await texte(karim, ".pt-fini h1")) === "C’est parti !" && (await texte(karim, ".pt-fini")).includes("Vous êtes proches maintenant") && (await karim.locator(".pt-fini .cn-proteger").count()) === 1, "« C'est parti ! » : ils sont proches ; « Ne perds jamais ton Mini-moi » (son e-mail, s'il veut)");
 ok((await karim.locator(".pt-fini a.pt-ouvrir").getAttribute("href")) === `/collection?parler=${ZOE.cle}#proches`, "« Ouvrir ClikMe » mène à leur conversation");
 ok((await debordement(karim)) <= 0 && (await sansMotInterdit(karim)), "« C'est parti » ne déborde pas, sans le mot interdit");
 await capture(karim, "7-fini");
@@ -219,7 +219,7 @@ for (let k = 0; k < 20 && !notifs.some((n) => n.title?.includes("Karim")); k++) 
   await new Promise((r) => setTimeout(r, 300));
 }
 const n = notifs.find((x) => x.title?.includes("Karim"));
-ok(n?.title === "🎙️ Karim t’a répondu avec sa figurine !" && n.body?.includes("Sa toute première") && n.url === `/collection?parler=${K ? cleProfil(K.id) : ""}#proches`, `Zoé est prévenue : « ${n?.title} — ${n?.body} »`);
+ok(n?.title === "🎙️ Karim t’a répondu avec son Mini-moi !" && n.body?.includes("Sa toute première") && n.url === `/collection?parler=${K ? cleProfil(K.id) : ""}#proches`, `Zoé est prévenue : « ${n?.title} — ${n?.body} »`);
 
 // Karim ouvre ClikMe : leur conversation
 await karim.locator(".pt-fini a.pt-ouvrir").click();
@@ -240,7 +240,7 @@ const lea = await tel(LEA, "Léa");
 await lea.goto(url, { waitUntil: "networkidle" });
 await lea.locator(".pt-repondre").click();
 await lea.waitForSelector(".pr-plein.pr-parler .pr-moi-fig", { timeout: 15000 });
-ok((await lea.locator(".pt-selfie").count()) === 0, "Léa a déjà sa figurine : « Réponds-lui » ouvre tout de suite le micro");
+ok((await lea.locator(".pt-selfie").count()) === 0, "Léa a déjà son Mini-moi : « Réponds-lui » ouvre tout de suite le micro");
 const rLea = await route(LEA, { action: "lien-repondre", id: ID, son: SON, duree: 2.35, repliques: [{ de: 0, a: 2.35, texte: "Moi aussi je viens !", tete: null }] });
 ok(rLea.statut === 200 && rLea.cle === ZOE.cle && (await lireStock(`${LEA.id}/proches.json`))?.ids?.includes(ZOE.id), "sa réponse part : Léa et Zoé deviennent proches");
 
@@ -302,13 +302,13 @@ ok(
   "sa vidéo est prête : « 📲 L'envoyer en vidéo sur WhatsApp » — elle se jouera directement dans WhatsApp",
 );
 const lienSeul = await leaVideo.locator(".tf-feuille.ouverte .pr-pret-autres a").getAttribute("href");
-ok(decodeURIComponent(lienSeul?.split("text=")[1] ?? "").includes(`Nina ! 🎙️ Ma figurine a un message pour toi, écoute 👇 ${urlVideo}`), "« Envoyer le lien seulement » reste là");
+ok(decodeURIComponent(lienSeul?.split("text=")[1] ?? "").includes(`Nina ! 🎙️ Mon Mini-moi a un message pour toi, écoute 👇 ${urlVideo}`), "« Envoyer le lien seulement » reste là");
 await capture(leaVideo, "8-video-prete");
 await leaVideo.locator(".tf-feuille.ouverte .pr-pret .pr-bouton").click();
 await leaVideo.waitForFunction(() => window.__partages.length === 1, null, { timeout: 5000 }).catch(() => undefined);
 const [partage] = await leaVideo.evaluate(() => window.__partages);
 ok(
-  partage?.files.length === 1 && /^video\/(mp4|webm)$/.test(partage.files[0].type) && partage.files[0].size > 20_000 && partage.text === `🎙️ Nina, je t’ai laissé un message avec ma figurine ! Réponds-moi avec la tienne 👉 ${urlVideo}`,
+  partage?.files.length === 1 && /^video\/(mp4|webm)$/.test(partage.files[0].type) && partage.files[0].size > 20_000 && partage.text === `🎙️ Nina, je t’ai laissé un message avec mon Mini-moi ! Réponds-moi avec le tien 👉 ${urlVideo}`,
   `le partage reçoit sa vidéo (${partage?.files[0]?.type}, ${Math.round((partage?.files[0]?.size ?? 0) / 1024)} ko) et sa légende : « ${partage?.text} »`,
 );
 // (la vidéo partagée, gardée avec les captures : sa première image est la vignette que WhatsApp montre)

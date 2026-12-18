@@ -81,9 +81,9 @@ const salle = (x, depuis = 0) => appel(x, `${ROUTE}?salle=${V}&depuis=${depuis}`
 for (const x of [LEA, HUGO, ZOE]) await poster(x, { action: "entrer", id: V });
 
 // ═══ LES FICHES ═══
-ok((await appel(null, `${ROUTE}?fiche=${qui8(HUGO.id)}&id=${V}`)).statut === 401, "sans figurine : 401");
+ok((await appel(null, `${ROUTE}?fiche=${qui8(HUGO.id)}&id=${V}`)).statut === 401, "sans Mini-moi : 401");
 const fh = await fiche(LEA, HUGO);
-ok(fh.statut === 200 && fh.fiche?.prenom === "Hugo" && fh.fiche.la === true && typeof fh.fiche.figurine === "string", `la fiche de Hugo : son prénom, sa figurine, là maintenant (${fh.statut})`);
+ok(fh.statut === 200 && fh.fiche?.prenom === "Hugo" && fh.fiche.la === true && typeof fh.fiche.figurine === "string", `la fiche de Hugo : son prénom, son Mini-moi, là maintenant (${fh.statut})`);
 ok(JSON.stringify(fh.fiche?.passions) === JSON.stringify(["animaux", "foot"]), `… ses passions (${JSON.stringify(fh.fiche?.passions)})`);
 ok(/^[a-f0-9]{8,}$/i.test(fh.fiche?.maison ?? "") || (fh.fiche?.maison ?? "").length > 4, `… sa maison, ouverte à tous (${fh.fiche?.maison})`);
 ok(/^\/api\/direct\/bonjour\//.test(fh.fiche?.bonjour ?? ""), `… son bonjour (${fh.fiche?.bonjour})`);

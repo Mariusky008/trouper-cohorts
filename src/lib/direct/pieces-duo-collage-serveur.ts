@@ -365,7 +365,7 @@ async function sources(supabase: Supabase, moi: string | null): Promise<Source[]
   if (moi) {
     const perso = await lireFichePerso(supabase, moi).catch(() => ({ fiche: null }));
     const assise = perso.fiche?.style === "collection-1" ? s(perso.fiche.references.assise?.chemin) : "";
-    if (assise) l.push({ id: "moi", nom: "Ta figurine (ce téléphone)", chemin: assise });
+    if (assise) l.push({ id: "moi", nom: "Ton Mini-moi (ce téléphone)", chemin: assise });
   }
   const noms = await depotDans(supabase, `${LOT0}/resultats`)
     .lister()
@@ -464,7 +464,7 @@ export async function choisirCollage(supabase: Supabase, moi: string | null, pie
   if (!lieu.moments.length) return { erreur: "Cette pièce n’est pas encore faite." };
   if (!lieu.decor) return { erreur: "Cette lumière n’est pas encore faite (« Faire ce qui manque », plus haut)." };
   const srcs = await sources(supabase, moi);
-  if (!srcs.some((x) => x.id === a) || !srcs.some((x) => x.id === b) || a === b) return { erreur: "Choisis deux figurines différentes." };
+  if (!srcs.some((x) => x.id === a) || !srcs.some((x) => x.id === b) || a === b) return { erreur: "Choisis deux Mini-moi différentes." };
   await ecrireChoix(supabase, { piece, a: String(a), b: String(b), moment: m });
   return {};
 }
@@ -475,7 +475,7 @@ export async function fabriquerCollage(supabase: Supabase, moi: string | null, a
   const srcs = await sources(supabase, moi);
   const a = srcs.find((x) => x.id === choix?.a);
   const b = srcs.find((x) => x.id === choix?.b);
-  if (!choix || !a || !b) return { erreur: "Choisis d’abord une pièce et deux figurines." };
+  if (!choix || !a || !b) return { erreur: "Choisis d’abord une pièce et deux Mini-moi." };
   return fabriquerDuo(supabase, a, b, choix.piece, momentDuChoix(choix), avant);
 }
 
@@ -499,7 +499,7 @@ async function fabriquerDuo(supabase: Supabase, a: Source, b: Source, pieceDuo: 
     ] as const) {
       if (poses.includes(nomPose(src, k))) continue;
       const figurine = await telecharger(supabase, src.chemin);
-      if (!figurine) return { erreur: `La figurine « ${src.nom} » est introuvable.` };
+      if (!figurine) return { erreur: `Le Mini-moi « ${src.nom} » est introuvable.` };
       const r = await demanderUneImage({ images: [figurine], consigne: consignePoseSansFauteuil(k), transparent: true, fidelite: "high", avant, cle: cle(), base: base(), qualite: "high", taille: "1024x1536" });
       if ("erreur" in r) return { erreur: r.erreur };
       // (détourée au plus près : le point qui touche le siège se place alors d'après sa hauteur, `ANCRE_ASSISE`)
@@ -570,7 +570,7 @@ export async function fabriquerDuoVivant(supabase: Supabase, moi: string | null,
   const [choix, srcs] = await Promise.all([lireChoix(supabase), sources(supabase, moi)]);
   const a = srcs.find((x) => x.id === choix?.a);
   const b = srcs.find((x) => x.id === choix?.b);
-  if (!a || !b) return { erreur: "Choisis d’abord vos deux figurines dans l’essai du collage." };
+  if (!a || !b) return { erreur: "Choisis d’abord vos deux Mini-moi dans l’essai du collage." };
   if (!(await placesDe(supabase, piece, moment)).decor) return { erreur: "Cette pièce n’est pas encore faite dans cette lumière." };
   return fabriquerDuo(supabase, a, b, piece, moment, avant);
 }
@@ -630,7 +630,7 @@ export async function refaireCollage(supabase: Supabase, moi: string | null, quo
 /** 👍 / 👎 : laquelle des deux tient (et un mot). */
 export async function avisSurCollage(supabase: Supabase, avis: unknown, note: unknown): Promise<{ erreur?: string }> {
   const choix = await lireChoix(supabase);
-  if (!choix) return { erreur: "Choisis d’abord une pièce et deux figurines." };
+  if (!choix) return { erreur: "Choisis d’abord une pièce et deux Mini-moi." };
   if (!avisCollageValide(avis)) return { erreur: "Quel avis ?" };
   await ecrireChoix(supabase, { ...choix, avis, ...(s(note) ? { note: s(note).slice(0, 500) } : {}) });
   return {};

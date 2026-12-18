@@ -163,9 +163,9 @@ ok(await attendre(async () => (await figSam.count()) === 1, 30000), "Léa entre 
 ok(await attendre(async () => (await figSam.locator("[data-tete-du-jour]").count()) === 1 && (await figSam.locator("[data-pancarte]").count()) === 1), "… dans le salon, sa tête du jour et sa pancarte (comme avant)");
 await figSam.click({ force: true });
 const f = lea.locator(`[data-fiche="${qSam}"]`);
-ok(await attendre(async () => (await f.count()) === 1), "toucher sa figurine : sa fiche s'ouvre");
+ok(await attendre(async () => (await f.count()) === 1), "toucher son Mini-moi : sa fiche s'ouvre");
 const grande = f.locator("[data-figurine-fiche]");
-ok((await grande.getAttribute("data-figurine-fiche")) === "calques", "✨ sa figurine en grand, comme dans Ma maison : son corps et sa tête du jour");
+ok((await grande.getAttribute("data-figurine-fiche")) === "calques", "✨ son Mini-moi en grand, comme dans Ma maison : son corps et sa tête du jour");
 ok((await grande.locator(".so-jour-tete").getAttribute("src")) === etat?.tetes?.rire, "… la tête qu'il a choisie pour aujourd'hui (il rit)");
 ok((await texte(grande.locator("[data-pancarte]"))) === PANCARTE, `… sa pancarte au-dessus : « ${PANCARTE} »`);
 const orn = (await grande.locator("[data-ornements]").getAttribute("data-ornements").catch(() => "")) ?? "";

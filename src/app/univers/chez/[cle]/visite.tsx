@@ -196,12 +196,12 @@ function Ouverte({ vue, cle, recharger }: { vue: Ouvert; cle: string; recharger:
         )}
         <span className={`uv-place hote${toc ? ` sursaute${toc % 2}` : ""}`} style={styleDePlace(h.x, h.y, h.echelle)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={h.image} alt={`La figurine de ${vue.prenom}, chez elle`} />
+          <img src={h.image} alt={`Le Mini-moi de ${vue.prenom}, chez lui`} />
         </span>
         {i.image && (
           <span className={`uv-place invite${i.assise ? " assise" : ""}`} style={styleDePlace(i.x, i.y, i.echelle, i.assise ? 1 : 0.8)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={i.image} alt="Ta figurine, en visite" />
+            <img src={i.image} alt="Ton Mini-moi, en visite" />
           </span>
         )}
         {/* 🎁 mes cadeaux pas encore ouverts : en paquets, à ses pieds */}

@@ -121,7 +121,7 @@ const r2 = await appel(SAM, TELE, { action: "reagir", seance: SEANCE, id: V.id, 
 ok(r2.statut === 200 && r2.reaction?.t === 5, "avec la séance : Sam réagit sur sa vidéo gardée, à sa seconde");
 const devant = await appel(SAM, `${TELE}?reactions=${V.id}&seance=${SEANCE}`);
 const laLea = devant.proches?.find((p) => p.cle === CLE_LEA);
-ok(devant.statut === 200 && laLea?.reactions?.some((r) => r.t === 3 && r.sorte === "rire") && devant.miennes?.some((r) => r.t === 5), `il y retrouve Léa et son rire à 0:03 — sa figurine le rejouera (${devant.proches?.length ?? 0} proche)`);
+ok(devant.statut === 200 && laLea?.reactions?.some((r) => r.t === 3 && r.sorte === "rire") && devant.miennes?.some((r) => r.t === 5), `il y retrouve Léa et son rire à 0:03 — son Mini-moi le rejouera (${devant.proches?.length ?? 0} proche)`);
 ok((await appel(SAM, TELE, { action: "reagir", seance: SEANCE, id: W.id, t: 2, sorte: "oh", source: "rangee" })).statut === 200, "… et la vidéo de Léa aussi (celle de sa télé)");
 const ailleurs = teleLea.videos[3]?.id ?? "aaaaaaaaaaa";
 ok((await appel(SAM, TELE, { action: "reagir", seance: SEANCE, id: ailleurs, t: 2, sorte: "oh", source: "rangee" })).statut === 404, "une vidéo d'ailleurs : refusée, même avec la séance");
@@ -171,7 +171,7 @@ await salons(SAM, { action: "tete", salon: SEANCE, e: "off" });
 ok(!(qui8(SAM.id) in ((await pouls(LEA, SEANCE)).pouls?.tetes ?? {})), "… sa caméra s'arrête : plus rien");
 ok((await salons(SAM, { action: "tete", salon: "foot-1", e: "rire" })).statut >= 400, "… hors d'une séance : non");
 const vv = await appel(LEA, `${SALONS}?salon=${SEANCE}&vivante=${qui8(SAM.id)}`);
-ok(vv.statut === 200 && vv.vivante === null, "sa figurine vivante, demandée par Léa : pas encore (ses expressions ne sont pas faites)");
+ok(vv.statut === 200 && vv.vivante === null, "son Mini-moi vivante, demandée par Léa : pas encore (ses expressions ne sont pas faites)");
 const al = await salons(SAM, { action: "tele", salon: SEANCE, quoi: "aller", t: 10 });
 ok(al.statut === 200 && Math.abs((Date.now() - al.seance.depart) / 1000 - 10) < 2, "⏱ Sam touche une ligne de « Ce qui s'est dit » : la vidéo revient à 0:10, pour tout le monde");
 

@@ -280,7 +280,7 @@ export type MemePublic = ApercuMeme & { villeSlug: string; ami?: boolean; moi?: 
  */
 export const AGE_MINIMUM = 15;
 export const ATTESTATION_AGE = `J’ai ${AGE_MINIMUM} ans ou plus.`;
-export const ERREUR_AGE = `La figurine est réservée aux ${AGE_MINIMUM} ans et plus : coche « J’ai ${AGE_MINIMUM} ans ou plus ».`;
+export const ERREUR_AGE = `Le Mini-moi est réservé aux ${AGE_MINIMUM} ans et plus : coche « J’ai ${AGE_MINIMUM} ans ou plus ».`;
 /** La question de l'âge (`app/collection/age.ts`), dans une fenêtre de ClikMe : son titre, puis pourquoi. */
 export const AGE_TITRE = `Tu as ${AGE_MINIMUM} ans ou plus ?`;
 export const AGE_POURQUOI = `Les mèmes montrés dans la ville (« Autour », « Découvrir ») sont réservés aux ${AGE_MINIMUM} ans et plus.`;
@@ -288,7 +288,7 @@ export const QUESTION_AGE = `${AGE_POURQUOI} ${AGE_TITRE}`;
 export const REFUS_AGE = `Réservé aux ${AGE_MINIMUM} ans et plus.`;
 export const SANS_AGE_TEXTE = `Les mèmes montrés dans la ville sont réservés aux ${AGE_MINIMUM} ans et plus : confirme ton âge.`;
 /** Ce qu'on lui dit avant qu'il le montre : qui le verra, quoi, et qu'il peut le retirer. */
-export const ACCORD_PUBLIC_TEXTE = "Ton mème — ta figurine, ta voix, tes mots et ton prénom — sera visible par les gens de ta ville dans « Découvrir ». Tu pourras le retirer quand tu veux.";
+export const ACCORD_PUBLIC_TEXTE = "Ton mème — ton Mini-moi, ta voix, tes mots et ton prénom — sera visible par les gens de ta ville dans « Découvrir ». Tu pourras le retirer quand tu veux.";
 export const ACCORD_PUBLIC = `${ACCORD_PUBLIC_TEXTE} D’accord ?`;
 export type ReponseAMonMeme = ApercuMeme & { a: string; aTexte?: string };
 export type MesMemes = { envoyes: MonMeme[]; reponses: ReponseAMonMeme[]; recus: ApercuMeme[] };
@@ -300,4 +300,4 @@ export const idMessageValide = (id: string) => /^[a-z0-9]{12}$/.test(id);
 export const lienMessage = (id: string) => `/figurine/${id}`;
 
 /** « Léa t'a envoyé sa figurine 🔊 » : le texte qui part avec le lien (une démonstration : « une figurine qui parle »). */
-export const texteDuMessage = (prenom: string, demo = false) => `${prenom || "Quelqu’un"} t’a envoyé ${demo ? "une figurine qui parle" : "sa figurine"} 🔊`;
+export const texteDuMessage = (prenom: string, demo = false) => `${prenom || "Quelqu’un"} t’a envoyé ${demo ? "un Mini-moi qui parle" : "son Mini-moi"} 🔊`;

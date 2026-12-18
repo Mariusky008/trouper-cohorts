@@ -342,7 +342,7 @@ export function Duel() {
         setScore(lireScore());
         setPhase("accueil");
       } catch {
-        if (!fini) setErreur("Les figurines n’ont pas pu se charger. Réessaie dans un instant.");
+        if (!fini) setErreur("Les Mini-moi n’ont pas pu se charger. Réessaie dans un instant.");
       }
     })();
     return () => {
@@ -567,13 +567,13 @@ export function Duel() {
         </span>
       </header>
 
-      {phase === "charge" && (erreur ? <p className="dl-erreur">{erreur}</p> : <p className="dl-attente">Les figurines s’installent…</p>)}
+      {phase === "charge" && (erreur ? <p className="dl-erreur">{erreur}</p> : <p className="dl-attente">Les Mini-moi s’installent…</p>)}
 
       {moi && autre && phase !== "charge" && (
         <>
           {(phase === "accueil" || phase === "compte") && (
             <p className="dl-regle">
-              Garde ton doigt posé : ta figurine garde son sérieux. <b>🪰 Une mouche ?</b> Glisse ton doigt pour la chasser. <b>😜 {autre.nom} louche ?</b> Ne bouge pas.
+              Garde ton doigt posé : ton Mini-moi garde son sérieux. <b>🪰 Une mouche ?</b> Glisse ton doigt pour la chasser. <b>😜 {autre.nom} louche ?</b> Ne bouge pas.
               Le premier qui rit a perdu.
             </p>
           )}
@@ -653,7 +653,7 @@ export function Duel() {
           {phase === "accueil" && (
             <p className="dl-bas">
               {!aSaFigurine ? (
-                <a href="/collection#figurine">🎭 Crée ta figurine pour jouer avec la tienne</a>
+                <a href="/collection#figurine">🎭 Crée ton Mini-moi pour jouer avec le tien</a>
               ) : humour != null && humour > 50 ? (
                 <>😂 Ton humour ({humour}) t’aide à résister : −{Math.round((1 - resistance(humour)) * 100)} % de fou rire.</>
               ) : (

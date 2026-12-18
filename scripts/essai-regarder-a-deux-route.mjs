@@ -166,7 +166,7 @@ ok(pl.statut === 200 && pl.lien?.startsWith(`/univers/salons?chez=${CLE_SAM}&pla
 // (🖼️ 21 novembre 2026 : son aperçu dans WhatsApp — « 🎬 Sam t'invite devant sa télé », et sa carte)
 const page = await (await fetch(`${BASE}${pl.lien}`, { headers: { cookie: COOKIE_ADMIN } })).text();
 const og = (p) => new RegExp(`<meta property="og:${p}" content="([^"]*)"`).exec(page)?.[1]?.replace(/&amp;/g, "&") ?? "";
-ok(og("title") === "🎬 Sam t’invite devant sa télé" && /Une place t’attend à côté de sa figurine/.test(og("description")), `l'aperçu du lien dans WhatsApp : « ${og("title")} »`);
+ok(og("title") === "🎬 Sam t’invite devant sa télé" && /Une place t’attend à côté de son Mini-moi/.test(og("description")), `l'aperçu du lien dans WhatsApp : « ${og("title")} »`);
 ok(og("image").includes(`/univers/salons/apercu?chez=${CLE_SAM}&place=${jeton}`), "… et sa carte");
 const carte = await fetch(`${BASE}/univers/salons/apercu?chez=${CLE_SAM}&place=${jeton}`);
 const octetsCarte = carte.ok ? Buffer.from(await carte.arrayBuffer()) : Buffer.alloc(0);

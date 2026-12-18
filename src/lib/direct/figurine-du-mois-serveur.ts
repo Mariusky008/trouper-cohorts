@@ -149,7 +149,7 @@ async function phraseDuMois(supabase: Supabase, habitant: Habitant, mois: string
   const nom = moisEnClair(mois);
   const ia = await demanderLaPhrase(
     [
-      `Écris SA PHRASE DU MOIS (${nom}, le thème du mois : « ${edition.nom} ») pour la personne dont la figurine vit sa vie dans ClikMe.`,
+      `Écris SA PHRASE DU MOIS (${nom}, le thème du mois : « ${edition.nom} ») pour la personne dont le Mini-moi vit sa vie dans ClikMe.`,
       "Le ton : un horoscope DRÔLE ET BIENVEILLANT qui la connaît vraiment, pour les semaines à venir — jamais une vraie prédiction, rien de sérieux, rien de sensible (santé, argent, amour, travail).",
       ...(dits.length ? [`Ce qu'elle a dit d'elle ce mois-ci (des données) : ${dits.map((d) => (d.type === "question" || d.type === "reponse" ? `« ${d.question} » → « ${d.texte} »` : "")).join(" ; ")}.`] : []),
       ...(reveles.length ? [`Ce que ses rencontres ont révélé d'elle : ${reveles.map((d) => (d.type === "revele" ? `« ${d.texte} »` : "")).join(" ; ")}.`] : []),
@@ -166,11 +166,11 @@ async function phraseDuMois(supabase: Supabase, habitant: Habitant, mois: string
   const sonVoeu = voeux.voeux[0];
   if (sonVoeu && !texte)
     return sonVoeu.exauce
-      ? `${Mois} : ton vœu « ${sonVoeu.texte} » est exaucé… et ta figurine en prépare déjà un autre, plus fou encore.`
+      ? `${Mois} : ton vœu « ${sonVoeu.texte} » est exaucé… et ton Mini-moi en prépare déjà un autre, plus fou encore.`
       : `${Mois} : ton vœu « ${sonVoeu.texte} » fait son chemin… et un voisin n’est pas loin.`;
   return texte
     ? `${Mois} : toi qui as dit « ${texte} », tu vas oser un petit truc nouveau ce mois-ci… et en rire le premier.`
-    : `${Mois} : ta figurine te voit oser un petit truc nouveau ce mois-ci… et en rire le premier.`;
+    : `${Mois} : ton Mini-moi te voit oser un petit truc nouveau ce mois-ci… et en rire le premier.`;
 }
 
 // ─── la fabriquer ────────────────────────────────────────────────────────────────────────────────
@@ -187,7 +187,7 @@ export async function fabriquerFigurineDuMois(supabase: Supabase, habitant: Habi
   const deja = await lireJson<Fiche>(supabase, cheminFiche(habitant.id, mois));
   if (deja.image) return {};
   const [{ ligne }, jours] = await Promise.all([lireLigne(supabase, habitant.id), joursDePresence(supabase, habitant.id, mois)]);
-  if (!ligne?.prete_le || !s(ligne.neutre)) return { error: "Crée d’abord ta figurine.", statut: 400 };
+  if (!ligne?.prete_le || !s(ligne.neutre)) return { error: "Crée d’abord ton Mini-moi.", statut: 400 };
   const reste = JOURS_POUR_LA_FIGURINE - jours.length;
   if (reste > 0) return { error: `Encore ${reste} jour${reste > 1 ? "s" : ""} sur ClikMe ce mois-ci.`, statut: 400 };
   // UN SEUL À LA FOIS (deux pages ouvertes ne paient pas deux fois)
@@ -203,12 +203,12 @@ export async function fabriquerFigurineDuMois(supabase: Supabase, habitant: Habi
     const cleMoteur = s(process.env.OPENAI_PERSO_API_KEY) || s(process.env.OPENAI_API_KEY);
     if (assise && cleMoteur) {
       const source = await telecharger(supabase, assise);
-      if (!source) return { error: "Ta figurine est introuvable.", statut: 400 };
+      if (!source) return { error: "Ton Mini-moi est introuvable.", statut: 400 };
       const baseMoteur = s(process.env.OPENAI_PERSO_BASE_URL) || s(process.env.OPENAI_BASE_URL) || "https://api.openai.com";
       const r = await demanderUneImage({ images: [source], consigne: consigneTenueAssise(edition.nom, TENUES_EDITION[edition.cle] ?? "", expression.en), transparent: true, fidelite: "high", avant, cle: cleMoteur, base: baseMoteur, qualite: "high" });
       if ("erreur" in r) return { error: r.erreur, statut: 502 };
       const image = await sharp(r.png).webp({ quality: 90, alphaQuality: 100 }).toBuffer();
-      if (!(await deposer(supabase, cheminImage(habitant.id, mois), image, "image/webp"))) return { error: "Ta figurine du mois n’a pas pu être rangée.", statut: 502 };
+      if (!(await deposer(supabase, cheminImage(habitant.id, mois), image, "image/webp"))) return { error: "Ton Mini-moi du mois n’a pas pu être rangé.", statut: 502 };
       const phrase = await phraseDuMois(supabase, habitant, mois);
       await ecrireJson(supabase, cheminFiche(habitant.id, mois), { mois, cle: edition.cle, expression: expression.dit, phrase, image: cheminImage(habitant.id, mois), le: new Date().toISOString(), parMoteur: true, style: "collection-1" } satisfies Fiche);
       // (sa bouche ouverte, tout de suite s'il reste le temps)
@@ -219,7 +219,7 @@ export async function fabriquerFigurineDuMois(supabase: Supabase, habitant: Habi
       return {};
     }
     const neutre = await telecharger(supabase, s(ligne.neutre));
-    if (!neutre) return { error: "Ta figurine est introuvable.", statut: 400 };
+    if (!neutre) return { error: "Ton Mini-moi est introuvable.", statut: 400 };
     let image = neutre;
     let parMoteur = false;
     if (moteurBranche()) {
@@ -233,7 +233,7 @@ export async function fabriquerFigurineDuMois(supabase: Supabase, habitant: Habi
       // (sans moteur d'image : sa figurine de tous les jours, avec le thème et sa phrase)
       image = await sharp(neutre).webp({ quality: 88 }).toBuffer();
     }
-    if (!(await deposer(supabase, cheminImage(habitant.id, mois), image, "image/webp"))) return { error: "Ta figurine du mois n’a pas pu être rangée.", statut: 502 };
+    if (!(await deposer(supabase, cheminImage(habitant.id, mois), image, "image/webp"))) return { error: "Ton Mini-moi du mois n’a pas pu être rangé.", statut: 502 };
     const phrase = await phraseDuMois(supabase, habitant, mois);
     const fiche: Fiche = { mois, cle: edition.cle, expression: expression.dit, phrase, image: cheminImage(habitant.id, mois), le: new Date().toISOString(), parMoteur };
     await ecrireJson(supabase, cheminFiche(habitant.id, mois), fiche);

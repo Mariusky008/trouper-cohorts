@@ -26,7 +26,7 @@ export type ImagesGag = { fond: string; seule?: string; visage?: string };
 
 async function charger(url: string): Promise<HTMLImageElement> {
   const r = await fetch(url, { mode: "cors", cache: "force-cache" });
-  if (!r.ok) throw new Error("Sa figurine n’a pas pu se charger.");
+  if (!r.ok) throw new Error("Son Mini-moi n’a pas pu se charger.");
   const u = URL.createObjectURL(await r.blob());
   const i = new Image();
   i.src = u;

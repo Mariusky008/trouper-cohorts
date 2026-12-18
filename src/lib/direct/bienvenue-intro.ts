@@ -36,16 +36,16 @@ export const PHRASES_INTRO = {
   regarder: "▶ Regarder",
   regarderSon: "▶ Regarder (avec le son)",
   passer: "Passer",
-  creer: "Créer ma figurine",
+  creer: "Créer mon Mini-moi",
   revoir: "↻ Revoir",
   // (ce que dit Pablito : le texte de ses voix, pour qui lit sans le son)
   pablito: [
     "Tout commence avec tes vidéos, selon tes vrais goûts. Jusqu'à ce qu'un extrait te fasse vraiment réagir.",
-    "Tu entres dans le salon, tu balances ta réaction… et ça débat ! Et si un duel éclate, les autres figurines votent pour dire avec qui elles sont d'accord.",
+    "Tu entres dans le salon, tu balances ta réaction… et ça débat ! Et si un duel éclate, les autres Mini-moi votent pour dire avec qui ils sont d'accord.",
     "Pas besoin de faire un montage, ClikMe prend les meilleurs moments du débat et tu les envoies à tes amis sur WhatsApp ou tes réseaux sociaux pour recueillir davantage de votes.",
     "À force de réagir sur des vidéos et des duels, des affinités se créent : le baromètre ClikMe te les montre. Ta bande de cinq se dessine.",
     "Et un jour, ClikMe vous propose de vous retrouver en vrai. Ta vie sociale devient une série !",
-    "Tu ne regarderas plus jamais tes vidéos préférées de la même manière… Crée ta figurine et lance-toi.",
+    "Tu ne regarderas plus jamais tes vidéos préférées de la même manière… Crée ton Mini-moi et lance-toi.",
   ],
   // 1 · le fil
   moi: "Toi",
@@ -116,10 +116,10 @@ export const PHRASES_INTRO = {
   bandeDeCinq: "🔥 Ta bande de cinq",
   proposition: "Et si vous vous retrouviez en vrai ? Votre chat à cinq est ouvert.",
   salonBande: "🔥 Ta bande · votre salon",
-  salonBandeSous: "Ici, on se parle avec sa figurine",
+  salonBandeSous: "Ici, on se parle avec son Mini-moi",
   videoDe: (qui: string) => `🎭 Vidéo de ${qui}`,
   cafeSamedi: "« Café samedi ? ☕ »",
-  saVoix: "sa figurine, sa voix",
+  saVoix: "son Mini-moi, sa voix",
   grave: "Grave !! 🙌",
   memeHaut: "J'AVAIS RAISON",
   memeBas: "POUR LE STADE 😏",
@@ -137,5 +137,5 @@ export const PHRASES_INTRO = {
   // 6 · au café
   enVraiSamedi: "📍 En vrai, samedi",
   repliquesCafe: ["J'avais raison pour le stade !", "😂😂😂", "Cette bande ❤️", "On remet ça quand ?", "Mais nooon 😂"],
-  creeTaFigurine: "✨ Crée ta figurine",
+  creeTaFigurine: "✨ Crée ton Mini-moi",
 } as const;

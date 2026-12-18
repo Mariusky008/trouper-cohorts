@@ -191,7 +191,7 @@ const deborde = () => lea.evaluate(() => document.documentElement.scrollWidth > 
 
 await lea.goto(`${BASE}/univers/maison`, { waitUntil: "domcontentloaded" });
 const chez = lea.locator('.mmc-scene[data-piece="salon"]');
-ok(await attendre(async () => (await chez.locator(".mmc-fig").count()) === 1, 30000), "chez elle : sa figurine");
+ok(await attendre(async () => (await chez.locator(".mmc-fig").count()) === 1, 30000), "chez elle : son Mini-moi");
 // (✨ depuis le portrait, 6 décembre 2026 : toucher sa figurine la fait parler ; le gros bouton ouvre son double)
 await lea.locator(".mmc-double").click();
 const md = lea.locator("[data-mon-double]");
@@ -239,7 +239,7 @@ const posee = (e) => {
   const r = e.getBoundingClientRect();
   return r.width > 0 && r.height > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
 };
-ok(await attendre(async () => figSam.evaluate(posee)), "… sa figurine est posée, à l'écran");
+ok(await attendre(async () => figSam.evaluate(posee)), "… son Mini-moi est posée, à l'écran");
 const teteSam = figSam.locator("[data-tete-du-jour]");
 ok((await teteSam.count()) === 1 && (await teteSam.locator("img[data-tete-parle]").count()) === 1 && (await teteSam.getAttribute("data-bouche")) === null, "… sa tête du jour, sa tête « bouche ouverte » prête (cachée), la bouche fermée");
 const reponse = lea.waitForResponse((r) => r.url().includes(`/api/direct/bonjour/${SAM.cle}`), { timeout: 10000 }).catch(() => null);
@@ -256,7 +256,7 @@ for (let i = 1; i < vues.length; i++) if (vues[i] !== vues[i - 1]) changements++
 ok(vues.some((x) => x) && vues.some((x) => !x) && changements >= 3 && changements <= 14, `🗣️ pendant son bonjour, sa bouche s'ouvre et se ferme sur ses syllabes (${changements} changements, ${vues.filter((x) => x).length} ouverte sur ${vues.length})`);
 await lea.waitForTimeout(600);
 ok((await teteSam.getAttribute("data-bouche")) === null, "… son bonjour fini : la bouche fermée");
-ok(await attendre(async () => (await lea.evaluate(() => window.__bonjours)).includes(srcSam)), "toucher sa figurine : on entend le bonjour de Sam");
+ok(await attendre(async () => (await lea.evaluate(() => window.__bonjours)).includes(srcSam)), "toucher son Mini-moi : on entend le bonjour de Sam");
 const r = await reponse;
 ok(r && [200, 206].includes(r.status()), `… sa voix arrive (${r?.status()})`);
 const f = lea.locator(`[data-fiche="${qSam}"]`);

@@ -42,7 +42,7 @@ export function UniversDePablito() {
       <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>🏡 L’univers de Pablito</h2>
       <p style={{ margin: "0 0 10px", color: "#555", lineHeight: 1.45 }}>
         La bienvenue se joue chez Pablito : dans TON univers (celui de ce téléphone), tel qu’il est, avec ta saison et tes clés. Les nouveaux venus y voient ton
-        décor, ta figurine dans son fauteuil, et ce que tu as dit de chaque objet (tes clés). Jamais tes visites, tes souvenirs ni tes retouches.
+        décor, ton Mini-moi dans son fauteuil, et ce que tu as dit de chaque objet (tes clés). Jamais tes visites, tes souvenirs ni tes retouches.
       </p>
       {chez && (
         <div style={{ display: "flex", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>

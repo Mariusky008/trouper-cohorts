@@ -173,7 +173,7 @@ const reac = await carte.locator('[data-reagir="rire"]').boundingBox();
 const dire = await carte.locator("[data-dire]").boundingBox();
 ok(reac && dire && reac.y + reac.height <= 844 && dire.y + dire.height <= 844, `… les réactions et « Dis un mot » à l'écran, sans défiler (${Math.round((reac?.y ?? 0) + (reac?.height ?? 0))}, ${Math.round((dire?.y ?? 0) + (dire?.height ?? 0))} sur 844)`);
 const maFig = await carte.locator('[data-siege="toi"] .fv-assise').boundingBox();
-ok(maFig && maFig.height >= 85, `… sa figurine en grand dans son fauteuil (${Math.round(maFig?.height ?? 0)} pt ; 62 avant)`);
+ok(maFig && maFig.height >= 85, `… son Mini-moi en grand dans son fauteuil (${Math.round(maFig?.height ?? 0)} pt ; 62 avant)`);
 // (🎚️ la partie 1 du 1er décembre : sous la vidéo, la courbe des émotions remplace la barre de lecture)
 ok(await attendre(async () => (await carte.locator("[data-courbe]").count()) === 1, 4000), "🎚️ sous la vidéo, la courbe des émotions");
 const bosses = await carte.locator("[data-courbe] [data-bosse]").evaluateAll((l) => l.map((x) => x.getAttribute("data-bosse")));
@@ -256,11 +256,11 @@ const qHugo = await carte.locator(".fv-siege", { hasText: "Hugo" }).getAttribute
 ok(await attendre(async () => (await carte.locator(`[data-gradin] [data-scene-autre="rire"] [data-vedette="${qHugo}"]`).count()) === 1, 3000), "✨ sa réaction prend la scène de la salle, en grand (le grand moment des salons)");
 ok((await carte.locator(`[data-siege="${qHugo}"].en-scene`).count()) === 1 && (await carte.locator("[data-moment-salle]").count()) === 0, "… son fauteuil se vide le temps du moment ; ce n'est pas le mien");
 await p.screenshot({ path: `${D}/fil-salle-2b-reaction-hugo.png` });
-ok(await attendre(async () => /tourne-/.test((await carte.locator('[data-siege="toi"]').getAttribute("class")) ?? ""), 5000), "… puis la salle se tourne vers lui (ma figurine se penche de son côté)");
+ok(await attendre(async () => /tourne-/.test((await carte.locator('[data-siege="toi"]').getAttribute("class")) ?? ""), 5000), "… puis la salle se tourne vers lui (mon Mini-moi se penche de son côté)");
 // (🎭 30 novembre 2026, le soir, le propriétaire : « les têtes des autres figurines ne changent pas » — sa figurine vivante,
 // dans son fauteuil, prend la tête du rire, puis reprend la sienne)
 const fauteuilHugo = carte.locator(".fv-siege", { hasText: "Hugo" }).locator("[data-assise-vivante]");
-ok(await attendre(async () => (await fauteuilHugo.getAttribute("data-tete-salle").catch(() => null)) === "rire", 3000), "… et dans son fauteuil, sa figurine prend la tête du rire (sa figurine vivante)");
+ok(await attendre(async () => (await fauteuilHugo.getAttribute("data-tete-salle").catch(() => null)) === "rire", 3000), "… et dans son fauteuil, son Mini-moi prend la tête du rire (son Mini-moi vivante)");
 ok((await fauteuilHugo.locator('[data-vivante] img[data-tete="rire"].vue').count()) === 1, "… c'est bien sa tête du rire qui se voit");
 await p.screenshot({ path: `${D}/fil-salle-tete-hugo.png` });
 ok(await attendre(async () => (await fauteuilHugo.getAttribute("data-tete-salle").catch(() => null)) === "neutre", 6000), "… puis il reprend sa tête habituelle");
@@ -326,13 +326,13 @@ ok((await appel(HUGO, ROUTE, { action: "reagir", id: V, t: 22, cle: "rire" })).s
 ok(await attendre(async () => (await carte.locator(`[data-scene-autre="rire"][data-scene-qui="${qHugo}"]`).count()) === 1, 12000), "(sa réaction arrive : il prend la scène)");
 await aLaSeconde(22);
 await carte.locator('[data-reagir="rire"]').click();
-ok(await attendre(async () => (await carte.locator('[data-gradin] [data-moment-salle][data-moment-toi="rire"]').count()) === 1, 3000), "😂 : sa figurine quitte son fauteuil et prend la scène de la salle (pas un émoji sur la vidéo)");
+ok(await attendre(async () => (await carte.locator('[data-gradin] [data-moment-salle][data-moment-toi="rire"]').count()) === 1, 3000), "😂 : son Mini-moi quitte son fauteuil et prend la scène de la salle (pas un émoji sur la vidéo)");
 ok((await carte.locator('[data-courbe] [data-bosse-direct="rire"]').count()) >= 2, `🎚️ … sa réaction et celle de Hugo poussent sur la courbe, à leur seconde (${await carte.locator("[data-courbe] [data-bosse-direct]").count()})`);
 ok((await carte.locator(`[data-moment-salle] [data-vedette="${qHugo}"]`).count()) === 1 && (await carte.locator("[data-moment-salle] [data-vedette]").count()) === 2 && /Au même moment · à 0:22/.test(await carte.locator("[data-moment-salle] [data-ensemble]").innerText()), "🫶 Hugo a ri à la même seconde : ils montent ensemble, « 🫶 Au même moment · à 0:22 »");
 await p.screenshot({ path: `${D}/fil-salle-3a-au-meme-moment.png` });
 ok((await carte.locator('[data-siege="toi"].en-scene').count()) === 1 && (await carte.locator('.fv-video [data-moment-toi]').count()) === 0, "… son fauteuil se vide le temps du moment ; rien sur la vidéo");
 // (🎭 lot FV10, le propriétaire : « j'ai bien l'animation, mais ma tête est toujours la même quelle que soit la réaction »)
-ok(await attendre(async () => (await carte.locator('[data-moment-salle] [data-vedette="toi"] [data-vivante]').getAttribute("data-expression").catch(() => null)) === "rire", 3000), "… avec la tête du fou rire (sa figurine vivante), pas son visage de tous les jours");
+ok(await attendre(async () => (await carte.locator('[data-moment-salle] [data-vedette="toi"] [data-vivante]').getAttribute("data-expression").catch(() => null)) === "rire", 3000), "… avec la tête du fou rire (son Mini-moi vivante), pas son visage de tous les jours");
 ok(await attendre(async () => (await carte.locator(`[data-lien="toi ${qHugo}"]`).count()) === 1 && /Hugo a ri avec toi, à la même seconde/.test(await carte.locator("[data-annonce]").innerText().catch(() => "")), 5000), "… puis le fil de lumière entre leurs fauteuils, « 😂 Hugo a ri avec toi, à la même seconde »");
 await p.waitForTimeout(3600);
 await carte.locator('[data-reagir="triste"]').click();

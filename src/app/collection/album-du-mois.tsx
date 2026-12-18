@@ -26,12 +26,12 @@ export const PHRASES_ALBUM = {
   compte: (n: number, annee: string) =>
     n === 0
       ? `Pas encore de carte en ${annee}`
-      : `${n} figurine${n > 1 ? "s" : ""} sur 12 en ${annee}`,
+      : `${n} Mini-moi sur 12 en ${annee}`,
   vide: "Vide",
   aVenir: "À venir",
   enRoute: "✨ En route",
   jours: (j: number, o: number) => `${Math.min(j, o)}/${o} jours`,
-  parler: "🎭 Fais-la parler",
+  parler: "🎭 Fais-le parler",
   fermer: "Fermer",
   phrase: "🔮 SA PHRASE DU MOIS",
 } as const;
@@ -115,13 +115,13 @@ function CarteEnGrand({
       className="alb-voile"
       role="dialog"
       aria-modal="true"
-      aria-label={`Ta figurine de ${moisEnClair(f.mois)}`}
+      aria-label={`Ton Mini-moi de ${moisEnClair(f.mois)}`}
       data-album-carte={f.mois}
       onClick={onFermer}
     >
       <div className="alb-grand" onClick={(e) => e.stopPropagation()}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={f.image} alt={`Ta figurine de ${moisEnClair(f.mois)}`} />
+        <img src={f.image} alt={`Ton Mini-moi de ${moisEnClair(f.mois)}`} />
         <span className="alb-grand-bas">
           <small>
             {f.edition.emoji} {f.edition.nom} · {moisEnClair(f.mois)}
@@ -187,7 +187,7 @@ export function AlbumDuMois({ m }: { m: MesFigurinesDuMois }) {
                       type="button"
                       className="alb-carte"
                       onClick={() => setOuverte(c.f)}
-                      aria-label={`Ta figurine de ${moisEnClair(c.mois)}`}
+                      aria-label={`Ton Mini-moi de ${moisEnClair(c.mois)}`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={c.f.image} alt="" loading="lazy" />

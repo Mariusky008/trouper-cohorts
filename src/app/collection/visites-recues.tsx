@@ -147,7 +147,7 @@ export function VisitesRecues({
 function Avatar({ image, prenom }: { image?: string; prenom: string }) {
   return image ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img className="vr-avatar" src={image} alt={`La figurine de ${prenom}`} />
+    <img className="vr-avatar" src={image} alt={`Le Mini-moi de ${prenom}`} />
   ) : (
     <span className="vr-avatar vide" aria-hidden="true">
       🙂

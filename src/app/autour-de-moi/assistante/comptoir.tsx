@@ -1749,7 +1749,7 @@ function Accueil({
           </span>
           <span className="ak-cta-t">
             <b>Mon mème du jour</b>
-            <em>Ta figurine annonce ton menu, ta nouveauté, ta promo…</em>
+            <em>Ton Mini-moi annonce ton menu, ta nouveauté, ta promo…</em>
             <i className="ak-meta chaud">Nouveau</i>
           </span>
           <s aria-hidden="true">›</s>
@@ -2174,7 +2174,7 @@ function PlusDeClients({
                 <b>
                   En petit film <i className="ac-nouveau">Nouveau</i>
                 </b>
-                <em>15 secondes filmées, montées comme au cinéma · avec ou sans ta figurine</em>
+                <em>15 secondes filmées, montées comme au cinéma · avec ou sans ton Mini-moi</em>
               </span>
               <s aria-hidden="true">→</s>
             </button>

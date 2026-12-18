@@ -136,7 +136,7 @@ export function BarreEcrire({
           </p>
         )}
         {plein && ecrire && (
-          <div className="pr-ecrire-tetes" role="radiogroup" aria-label="La tête de ta figurine">
+          <div className="pr-ecrire-tetes" role="radiogroup" aria-label="La tête de ton Mini-moi">
             {liste.map((c) => {
               const v = sentimentDe(c);
               const img = expressions[c]?.n;

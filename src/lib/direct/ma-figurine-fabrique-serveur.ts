@@ -96,7 +96,7 @@ export async function fabriquerUnPas(depot: Depot, photo: Buffer, avant: number,
       });
       if (!Buffer.isBuffer(r)) return { fini: false, erreur: r.erreur, detail: r.detail, nouvelle };
       const webp = await sharp(r).resize({ width: 900, withoutEnlargement: true }).webp({ quality: 88 }).toBuffer();
-      if (!(await depot.ecrire(NOM_NEUTRE, webp, "image/webp"))) return { fini: false, erreur: "Ta figurine n'a pas pu être rangée.", nouvelle };
+      if (!(await depot.ecrire(NOM_NEUTRE, webp, "image/webp"))) return { fini: false, erreur: "Ton Mini-moi n'a pas pu être rangé.", nouvelle };
       await ecrireJsonDans(depot, NOM_SIGNATURE_NEUTRE, signatureDe(webp, { moteur, consigne, reglages, fidelite, fond: "opaque", entrees: ["photo"], debut }));
       noms = [...noms, NOM_NEUTRE];
       // la bouche ouverte, tout de suite, s'il reste assez de temps (une image du moteur : une minute environ)
@@ -104,7 +104,7 @@ export async function fabriquerUnPas(depot: Depot, photo: Buffer, avant: number,
     }
     // 2. SA BOUCHE OUVERTE, dans le même cadre
     const neutre = await depot.lire(NOM_NEUTRE);
-    if (!neutre) return { fini: false, erreur: "Ta figurine est introuvable.", nouvelle };
+    if (!neutre) return { fini: false, erreur: "Ton Mini-moi est introuvable.", nouvelle };
     const { png, cadre } = await poserAuFormat(neutre);
     const debut = Date.now();
     let moteur = "";
@@ -115,7 +115,7 @@ export async function fabriquerUnPas(depot: Depot, photo: Buffer, avant: number,
     });
     if (!Buffer.isBuffer(r)) return { fini: false, erreur: r.erreur, detail: `(la bouche ouverte) ${r.detail ?? ""}`.trim(), nouvelle };
     const parle = await reprendre(r, cadre);
-    if (!(await depot.ecrire(NOM_PARLE, parle, "image/webp"))) return { fini: false, erreur: "Ta figurine n'a pas pu être rangée.", nouvelle };
+    if (!(await depot.ecrire(NOM_PARLE, parle, "image/webp"))) return { fini: false, erreur: "Ton Mini-moi n'a pas pu être rangé.", nouvelle };
     await ecrireJsonDans(depot, NOM_SIGNATURE_PARLE, signatureDe(parle, { moteur, consigne: consigneBoucheNeutre(), reglages, fond: "opaque", entrees: [NOM_NEUTRE], debut }));
     return { fini: true, nouvelle };
   } finally {

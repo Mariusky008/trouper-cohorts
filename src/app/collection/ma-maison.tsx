@@ -255,7 +255,7 @@ function MonUnivers({ actif, etat, carte }: { actif: boolean; etat: ReturnType<t
         <a className="cm-attend" href="/univers">
           <b>{etat !== "absent" && etat.etape === "a-creer" ? "Ta maison est prête à être créée ✨" : etat !== "absent" && etat.etape === "creation" ? "Ta maison se construit… 🛠️" : "Ta maison t’attend 🏡"}</b>
           <span>
-            {etat !== "absent" && etat.figurine ? "Pablito l’imagine avec toi, d’après ce que tu lui racontes." : "D’abord ta figurine, assise dans son fauteuil. Ensuite, on imagine ta maison ensemble."}
+            {etat !== "absent" && etat.figurine ? "Pablito l’imagine avec toi, d’après ce que tu lui racontes." : "D’abord ton Mini-moi, assis dans son fauteuil. Ensuite, on imagine ta maison ensemble."}
           </span>
           <span className="cm-attend-bouton">{etat !== "absent" && etat.etape === "creation" ? "La voir" : "C’est parti"}</span>
         </a>

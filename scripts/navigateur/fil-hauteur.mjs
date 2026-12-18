@@ -217,7 +217,7 @@ ok(await attendre(async () => (await fen.count()) === 0, 2000), "… Échap la f
 const vO = await carteO.locator("[data-fv-video]").boundingBox();
 ok(vO && vO.height >= 600, `la salle : la vidéo en hauteur, en grand (${Math.round(vO?.height ?? 0)} points de haut)`);
 const fig = await carteO.locator('[data-siege="toi"] .fv-assise').boundingBox();
-ok(fig && fig.height >= 120, `… les figurines plus grandes (${Math.round(fig?.height ?? 0)} points ; 96 avant)`);
+ok(fig && fig.height >= 120, `… les Mini-moi plus grandes (${Math.round(fig?.height ?? 0)} points ; 96 avant)`);
 // (⏸ sur un ordinateur aussi : un clic sur la vidéo)
 await toucherLaVideo(carteO);
 ok(await attendre(async () => (await etatDe(o)) === 2 && (await carteO.locator("[data-reprendre]").isVisible()), 3000), "⏸ sur un ordinateur : un clic sur la vidéo la met en pause, ▶ au milieu");
@@ -249,7 +249,7 @@ for (let essai = 0; essai < 3 && !prop; essai++) {
   vueRire ||= la;
   if (la) prop = await mesurerLaScene();
 }
-ok(vueRire, "😂 : sa figurine prend la scène de la salle, avec la tête du fou rire");
+ok(vueRire, "😂 : son Mini-moi prend la scène de la salle, avec la tête du fou rire");
 const vu = prop ? prop.r.width / Math.max(1, prop.r.height) : 0;
 ok(prop && Math.abs(vu - prop.n) < 0.03, `… sans s'étirer (largeur/hauteur ${vu.toFixed(2)}, l'image ${(prop?.n ?? 0).toFixed(2)})`);
 const gO = prop?.g;

@@ -123,6 +123,8 @@ plan », le Double Verdict « 📸 » de ＋ Créer), lisez d'abord `docs/univer
 
 Règles communes :
 
+- À l’écran, on dit « Mini-moi », jamais « figurine » (sauf les figurines à collectionner chez les commerçants) :
+  voir `docs/univers/mini-moi.md` (décidé le 18 décembre 2026).
 - On travaille en français.
 - Une branche, puis une PR vers `main`.
 - Jamais de voix de synthèse : les voix sont des enregistrements fournis par le propriétaire. Une seule exception,

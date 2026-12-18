@@ -159,7 +159,7 @@ const chez = lea.locator('.mmc-scene[data-piece="salon"]');
 const orn = chez.locator(".mmc-fig .orn");
 
 // ═══ CHEZ ELLE : CE QU'ELLE PORTE TOUTE SEULE ═══
-ok(await attendre(lea, async () => (await orn.count()) === 1, 30000), "chez elle : sa figurine porte ses détails");
+ok(await attendre(lea, async () => (await orn.count()) === 1, 30000), "chez elle : son Mini-moi porte ses détails");
 const dit = (await orn.getAttribute("data-ornements")) ?? "";
 ok(/aureole/.test(dit) && !/musique/.test(dit) && /coeur/.test(dit), `… l'auréole, le cœur, plus de casque (${dit})`);
 const [fig, tete, aureole, casque, coeurB] = await Promise.all([chez.locator(".mmc-fig").boundingBox(), chez.locator(".mmc-fig .mmc-fig-tete").boundingBox(), orn.locator("[data-aureole]").boundingBox(), orn.locator("[data-accessoire]").count(), orn.locator("[data-coeur]").boundingBox()]);

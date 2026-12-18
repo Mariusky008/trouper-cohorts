@@ -97,7 +97,7 @@ const PHRASES = (h) => {
 const lea = await tel(LEA);
 const delai = await matin(lea, "joie");
 const bulleLea = await texte(lea, ".rt-feuille .rr-bulle");
-ok(delai < 5000 && /^Ta figurine (Hier la colère, aujourd’hui la joie : belle remontée !|Quelle remontée depuis hier ! Ça me fait chaud au cœur\.)$/i.test(bulleLea), `tout de suite (${delai} ms), sa figurine lui répond, la veille en tête : « ${bulleLea} »`);
+ok(delai < 5000 && /^Ton Mini-moi (Hier la colère, aujourd’hui la joie : belle remontée !|Quelle remontée depuis hier ! Ça me fait chaud au cœur\.)$/i.test(bulleLea), `tout de suite (${delai} ms), son Mini-moi lui répond, la veille en tête : « ${bulleLea} »`);
 const srcLea = (await lea.locator(".rt-feuille .rr-fig img").getAttribute("src")) ?? "";
 ok(srcLea.includes("joie-n") && (await lea.locator(".rt-feuille .rr-fig i").count()) === 0, "avec SA tête de joie (déjà faite)");
 ok((await texte(lea, ".rt-feuille .rr-geste")) === "📲 Envoyer ma tête du jour" && !(await lea.locator(".rt-feuille .rr-geste.discret").count()) && (await lea.locator(".rt-feuille .rr-aide").count()) === 0, "« 📲 Envoyer ma tête du jour » ; pas de 3114");
@@ -107,7 +107,7 @@ ok((await debordement(lea)) <= 0, "la feuille ne déborde pas");
 await lea.waitForTimeout(900); // (la bulle entre en 0,75 s)
 await lea.screenshot({ path: `${D}/humeur-r3-1-lea.png` });
 const vu = await voir(lea);
-ok(plat(vu.reponse?.texte) === bulleLea.replace(/^Ta figurine /i, "") && vu.reponse?.geste === "envoyer", "relue (la page rechargée la retrouve)");
+ok(plat(vu.reponse?.texte) === bulleLea.replace(/^Ton Mini-moi /i, "") && vu.reponse?.geste === "envoyer", "relue (la page rechargée la retrouve)");
 await lea.locator(".rt-feuille .rr-geste").click();
 await lea.waitForSelector("#o-figurine:not([hidden]) .tf-texte textarea", { timeout: 30000 });
 await lea.waitForFunction(() => document.querySelector("#o-figurine .tf-v.pris")?.getAttribute("data-cle") === "joie", null, { timeout: 15000 }).catch(() => null);
@@ -120,9 +120,9 @@ await lea.screenshot({ path: `${D}/humeur-r3-2-studio.png` });
 // ═══ HUGO : LE TROISIÈME JOUR DIFFICILE ═══
 const hugo = await tel(HUGO);
 await matin(hugo, "tristesse");
-ok((await texte(hugo, ".rt-feuille .rr-bulle")).replace(/^Ta figurine /i, "") === "Trois jours que c’est lourd. Je reste là, tout près, aussi longtemps qu’il faut." && (await hugo.locator(".rt-feuille .rr.doux").count()) === 1, "Hugo, troisième jour difficile : le mot doux à part");
+ok((await texte(hugo, ".rt-feuille .rr-bulle")).replace(/^Ton Mini-moi /i, "") === "Trois jours que c’est lourd. Je reste là, tout près, aussi longtemps qu’il faut." && (await hugo.locator(".rt-feuille .rr.doux").count()) === 1, "Hugo, troisième jour difficile : le mot doux à part");
 ok((await texte(hugo, ".rt-feuille .rr-aide")) === "Si ça ne va vraiment pas, le 3114 répond jour et nuit." && (await hugo.locator('.rt-feuille .rr-aide a[href="tel:3114"]').count()) === 1, "le 3114 en petit, qu'un toucher appelle");
-ok((await texte(hugo, ".rt-feuille .rr-geste.discret")) === "💬 Écrire à un proche" && (await hugo.locator(".rt-feuille .rr-fig i").count()) === 1, "« 💬 Écrire à un proche », discret ; sa tête triste pas encore faite : sa figurine et l'emoji");
+ok((await texte(hugo, ".rt-feuille .rr-geste.discret")) === "💬 Écrire à un proche" && (await hugo.locator(".rt-feuille .rr-fig i").count()) === 1, "« 💬 Écrire à un proche », discret ; sa tête triste pas encore faite : son Mini-moi et l'emoji");
 await hugo.waitForTimeout(900);
 await hugo.screenshot({ path: `${D}/humeur-r3-3-hugo.png` });
 await hugo.locator(".rt-feuille .rr-geste").click();
@@ -132,7 +132,7 @@ ok(true, "« Écrire à un proche » ouvre « Proches »");
 // ═══ MAX : SA COLÈRE ═══
 const max = await tel(MAX);
 await matin(max, "colere");
-const bulleMax = (await texte(max, ".rt-feuille .rr-bulle")).replace(/^Ta figurine /i, "");
+const bulleMax = (await texte(max, ".rt-feuille .rr-bulle")).replace(/^Ton Mini-moi /i, "");
 ok(PHRASES("colere").includes(bulleMax) && (await texte(max, ".rt-feuille .rr-geste.discret")) === "💬 Écrire à un proche", `Max (sa colère) : « ${bulleMax} » et « 💬 Écrire à un proche »`);
 await max.locator(".rt-feuille .rr-geste").click();
 await max.waitForFunction(() => location.hash === "#proches", null, { timeout: 15000 });
@@ -149,8 +149,8 @@ await fermerPablito(zoe, "#o-proches");
 await zoe.waitForSelector('#o-proches .rt-bloc .rt-visages button[data-humeur="amour"]', { timeout: 30000 });
 await zoe.locator('#o-proches .rt-bloc .rt-visages button[data-humeur="amour"]').click();
 await zoe.waitForSelector("#o-proches .rr.petit .rr-bulle", { timeout: 15000 });
-const bulleZoe = (await texte(zoe, "#o-proches .rr-bulle")).replace(/^Ta figurine /i, "");
-ok(PHRASES("amour").includes(bulleZoe) && (await texte(zoe, "#o-proches .rr-geste")) === "😍 Le mème « Je t’aime »" && ((await zoe.locator("#o-proches .rr-fig img").getAttribute("src")) ?? "").includes("amour-n"), `en haut de « Proches », sa figurine lui répond aussi : « ${bulleZoe} », « 😍 Le mème « Je t'aime » »`);
+const bulleZoe = (await texte(zoe, "#o-proches .rr-bulle")).replace(/^Ton Mini-moi /i, "");
+ok(PHRASES("amour").includes(bulleZoe) && (await texte(zoe, "#o-proches .rr-geste")) === "😍 Le mème « Je t’aime »" && ((await zoe.locator("#o-proches .rr-fig img").getAttribute("src")) ?? "").includes("amour-n"), `en haut de « Proches », son Mini-moi lui répond aussi : « ${bulleZoe} », « 😍 Le mème « Je t'aime » »`);
 await zoe.waitForTimeout(900);
 await zoe.screenshot({ path: `${D}/humeur-r3-4-proches.png` });
 const encore = await zoe.evaluate(async () => (await (await fetch("/api/direct/rituel", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "humeur", visage: "amour" }) })).json()));
@@ -158,7 +158,7 @@ ok(plat(encore.reponse?.texte) === bulleZoe, "la même humeur redemandée : la m
 await zoe.locator("#o-proches .rr-geste").click();
 await zoe.waitForSelector("#o-figurine:not([hidden]) .tf-texte textarea", { timeout: 30000 });
 await zoe.waitForFunction(() => document.querySelector("#o-figurine .tf-v.pris")?.getAttribute("data-cle") === "amour", null, { timeout: 15000 }).catch(() => null);
-ok((await zoe.locator("#o-figurine .tf-texte textarea").inputValue()) === "Je t’aime. Voilà, c’est dit. Et ma figurine est tout à fait d’accord." && (await zoe.locator('#o-figurine .tf-v.pris[data-cle="amour"]').count()) === 1, "« Le mème « Je t'aime » » : le studio, ce mème prêt, son visage d'amour");
+ok((await zoe.locator("#o-figurine .tf-texte textarea").inputValue()) === "Je t’aime. Voilà, c’est dit. Et mon Mini-moi est tout à fait d’accord." && (await zoe.locator('#o-figurine .tf-v.pris[data-cle="amour"]').count()) === 1, "« Le mème « Je t'aime » » : le studio, ce mème prêt, son visage d'amour");
 
 // ═══ PARTOUT ═══
 for (const [nom, p] of [["Léa", lea], ["Hugo", hugo], ["Max", max], ["Zoé", zoe]]) {

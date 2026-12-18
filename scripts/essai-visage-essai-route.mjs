@@ -71,9 +71,9 @@ for (const p of ["Ana", "Ben", "Cléo", "Dan"]) await admin({ action: "effacer",
 // ═══ FABRIQUER : SA FIGURINE, SA DÉCOUPE, SES CINQ EXPRESSIONS ═══
 const avantIA = (await toutIA()).length;
 const f1 = await admin({ action: "fabriquer", id: a1.id });
-ok(f1.statut === 200 && f1.fait === "figurine" && personne(f1.etat, "Léa")?.figurine && personne(f1.etat, "Léa").photo === false && !(await lire(`essais-visage/${a1.id}/photo.jpg`)), `« Fabriquer » : sa figurine — et sa photo s'efface (${f1.statut} ${f1.error ?? ""})`);
+ok(f1.statut === 200 && f1.fait === "figurine" && personne(f1.etat, "Léa")?.figurine && personne(f1.etat, "Léa").photo === false && !(await lire(`essais-visage/${a1.id}/photo.jpg`)), `« Fabriquer » : son Mini-moi — et sa photo s'efface (${f1.statut} ${f1.error ?? ""})`);
 const c1 = (await toutIA()).slice(avantIA).find((c) => c.startsWith("IMAGE ")) ?? "";
-ok(/COLLECTIBLE CARICATURE FIGURINE/.test(c1), "… dans le style des figurines (la consigne de la figurine sculptée)");
+ok(/COLLECTIBLE CARICATURE FIGURINE/.test(c1), "… dans le style des Mini-moi (la consigne du Mini-moi sculptée)");
 const f2 = await admin({ action: "fabriquer", id: a1.id });
 const r2 = JSON.parse((await lire(`essais-visage/${a1.id}/reperes.json`))?.toString() || "{}");
 ok(f2.fait === "calques" && personne(f2.etat, "Léa")?.tete && Array.isArray(r2.boite) && r2.boite.length === 4 && r2.tetePx?.length === 4 && r2.reperes?.tete?.length === 4 && r2.taille?.length === 2, "encore : sa découpe — le corps, la tête, ses repères, et où le corps a été découpé");
@@ -109,7 +109,7 @@ ok(f8.statut === 200 && !f8.fait && L8?.faites.length === 7 && Object.keys(L8.ex
 // ═══ LE SALON D'ESSAI ═══
 const s1 = (await appel("/api/direct/visage-essai")).salon;
 const fl = s1?.figurines?.[0];
-ok(s1?.figurines?.length === 1 && fl?.prenom === "Léa" && fl.moi === true, "le salon d'essai : les figurines prêtes seulement (Sam n'a rien de fait)");
+ok(s1?.figurines?.length === 1 && fl?.prenom === "Léa" && fl.moi === true, "le salon d'essai : les Mini-moi prêtes seulement (Sam n'a rien de fait)");
 ok(/^\/api\/direct\/salon\/fichier\//.test(fl?.corps?.src ?? "") && fl.tete?.boite?.length === 4 && fl.tete.pivot?.length === 2 && Object.keys(fl.expressions).length === 5 && Object.values(fl.expressions).every((x) => /^\/api\/direct\/salon\/fichier\//.test(x.src)), "… son corps, sa tête (sa boîte, son pivot), ses cinq expressions à adresse stable");
 ok(s1.video === "abcdefghijk" && s1.places?.length === 8 && s1.gradin === null, "… une vidéo pour commencer (l'humour du jour), les huit places du plan (pas de gradin validé)");
 for (let k = 0; k < 7; k++) await admin({ action: "fabriquer", id: a2.id });
@@ -127,7 +127,7 @@ const refaites = [];
 for (let k = 0; k < 6; k++) refaites.push((await admin({ action: "fabriquer", id: a1.id })).fait);
 ok(refaites.join() === "calques,sourire,rire,surprise,bof,grimace" && (await toutIA()).filter((c) => c.startsWith("IMAGE ")).length === avantRedecoupe && Boolean(await lire(`essais-visage/${a1.id}/corps-sans-tete.png`)), `… redécoupée : sa découpe, puis ses cinq têtes, sans repasser par le moteur (${refaites.join(", ")})`);
 const x1 = await admin({ action: "refaire", id: a1.id, quoi: "expressions" });
-ok(x1.statut === 200 && Object.keys(personne(x1.etat, "Léa")?.expressions ?? {}).length === 0 && personne(x1.etat, "Léa").faites.length === 2 && !(await lire(`essais-visage/${a1.id}/expression-rire.png`)), "« Refaire les expressions » : effacées (entières aussi : le moteur les refera), sa figurine et sa découpe restent");
+ok(x1.statut === 200 && Object.keys(personne(x1.etat, "Léa")?.expressions ?? {}).length === 0 && personne(x1.etat, "Léa").faites.length === 2 && !(await lire(`essais-visage/${a1.id}/expression-rire.png`)), "« Refaire les expressions » : effacées (entières aussi : le moteur les refera), son Mini-moi et sa découpe restent");
 ok((await admin({ action: "refaire", id: a1.id, quoi: "tout" })).statut === 400 && (await admin({ action: "fabriquer", id: "pas-un-id" })).statut === 400 && (await admin({ action: "danser", id: a1.id })).statut === 400, "refaire autre chose, une personne inconnue, une action inconnue : refusés");
 const x2 = await admin({ action: "effacer", id: a1.id });
 ok(x2.statut === 200 && !personne(x2.etat, "Léa") && !(await lire(`essais-visage/${a1.id}/figurine.png`)) && !(await lire(`essais-visage/${a1.id}/fiche.json`)), "« Effacer » : tout s'efface");

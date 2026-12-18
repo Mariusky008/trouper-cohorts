@@ -732,7 +732,7 @@ export function StudioMoi({ etat: etat0 }: { etat: EtatMaFigurine; onEtat?: (e: 
     const t = texte.trim();
     if (!t) {
       champ.current?.focus();
-      return setErreur("Écris d’abord ce qu’elle dit.");
+      return setErreur("Écris d’abord ce qu’il dit.");
     }
     const d = dureeSansVoix(t);
     void creerMeme({ url: "", data: silenceWav(d), duree: d, cle: `texte|${t}`, texte: t });
@@ -830,7 +830,7 @@ export function StudioMoi({ etat: etat0 }: { etat: EtatMaFigurine; onEtat?: (e: 
           <span>
             <b>↩️ Tu réponds à {reponse.prenom || "ce mème"}</b>
             {reponse.texte && <small>« {reponse.texte} »</small>}
-            <em>Ton mème sera un duo : sa figurine parle, puis la tienne lui répond.</em>
+            <em>Ton mème sera un duo : son Mini-moi parle, puis le tien lui répond.</em>
           </span>
           <button
             type="button"
@@ -949,14 +949,14 @@ export function StudioMoi({ etat: etat0 }: { etat: EtatMaFigurine; onEtat?: (e: 
       </section>
 
       {/* ✍️ CE QU'ELLE DIT : sa phrase (ses mots, en grand), ou sa voix à lui */}
-      <section className="tf-dit" aria-label="Ce qu’elle dit">
+      <section className="tf-dit" aria-label="Ce qu’il dit">
         <span className="tf-dit-tete">
-          <b>Ce qu’elle dit</b>
+          <b>Ce qu’il dit</b>
           {ecrit && texte === PREMIER_MEME && !reponse && <em className="tf-premier">🎁 Ton premier mème, déjà écrit</em>}
         </span>
         {ecrit ? (
           <label className="tf-texte">
-            <textarea ref={champ} value={texte} maxLength={TEXTE_MAX} rows={2} placeholder="Coucou ! On se voit ce soir ?" onChange={(e) => setTexte(e.target.value)} aria-label="Ce qu’elle doit dire" />
+            <textarea ref={champ} value={texte} maxLength={TEXTE_MAX} rows={2} placeholder="Coucou ! On se voit ce soir ?" onChange={(e) => setTexte(e.target.value)} aria-label="Ce qu’il doit dire" />
           </label>
         ) : enreg ? (
           <span className="tf-dit-voix">
@@ -976,7 +976,7 @@ export function StudioMoi({ etat: etat0 }: { etat: EtatMaFigurine; onEtat?: (e: 
               <>
                 <b className="tf-voix-prete">🎙️ Ta voix · {Math.round(son.duree)} s</b>
                 <button type="button" className="tf-ecouter" onClick={() => void fig.current?.jouer(son.url)} disabled={parle}>
-                  {parle ? "🔊 Elle parle…" : "▶ Écouter"}
+                  {parle ? "🔊 Il parle…" : "▶ Écouter"}
                 </button>
                 <button type="button" className="tf-micro" onClick={commencer}>
                   🎙️ Refaire
@@ -1139,10 +1139,10 @@ export function StudioMoi({ etat: etat0 }: { etat: EtatMaFigurine; onEtat?: (e: 
               ) : (
                 <span className="tf-danse-ligne">
                   <span>
-                    <b>🕺 Elle danse en parlant</b>
+                    <b>🕺 Il danse en parlant</b>
                     <small>En musique, et dans ton mème</small>
                   </span>
-                  <button type="button" role="switch" aria-checked={danse} aria-label="Elle danse en parlant" className={`tf-danse${danse ? " pris" : ""}`} disabled={fabrique} onClick={changerDanse}>
+                  <button type="button" role="switch" aria-checked={danse} aria-label="Il danse en parlant" className={`tf-danse${danse ? " pris" : ""}`} disabled={fabrique} onClick={changerDanse}>
                     <i />
                   </button>
                 </span>
@@ -1283,7 +1283,7 @@ export function EnvoiPhoto({ etat, villes = [], onEnvoye }: { etat: EtatMaFiguri
     <div className="tf-photo tf-quete" id="creer">
       <header className="tf-quete-tete">
         <small>TA QUÊTE · {etat.auto === false ? "QUELQUES JOURS" : "1 MINUTE"} · GRATUIT</small>
-        <b className="tf-titre">Crée ta figurine</b>
+        <b className="tf-titre">Crée ton Mini-moi</b>
         <span className="tf-quete-jauge" role="progressbar" aria-valuemin={0} aria-valuemax={etapes.length} aria-valuenow={faites}>
           <i style={{ width: `${(faites / etapes.length) * 100}%` } as CSSProperties} />
         </span>
@@ -1343,7 +1343,7 @@ export function EnvoiPhoto({ etat, villes = [], onEnvoye }: { etat: EtatMaFiguri
           <span className="tf-num">{univers.trim() ? "✓" : "✨"}</span>
           <div>
             <b>Ce qui te ressemble</b>
-            <small>Ton métier ou ta passion : ta figurine s’habille en conséquence. Facultatif.</small>
+            <small>Ton métier ou ta passion : ton Mini-moi s’habille en conséquence. Facultatif.</small>
             <input
               className="tf-univers"
               value={univers}
@@ -1359,7 +1359,7 @@ export function EnvoiPhoto({ etat, villes = [], onEnvoye }: { etat: EtatMaFiguri
           <span className="tf-accords">
             <label className="tf-accord">
               <input type="checkbox" checked={accord} onChange={(e) => setAccord(e.target.checked)} />
-              <span>C’est bien moi sur la photo, et j’accepte que ClikMe en fasse ma figurine.</span>
+              <span>C’est bien moi sur la photo, et j’accepte que ClikMe en fasse mon Mini-moi.</span>
             </label>
             <label className="tf-accord tf-majeur">
               <input type="checkbox" checked={majeur} onChange={(e) => setMajeur(e.target.checked)} />
@@ -1369,7 +1369,7 @@ export function EnvoiPhoto({ etat, villes = [], onEnvoye }: { etat: EtatMaFiguri
         </li>
       </ol>
       <button type="button" className={`tf-envoyer tf-go${faites === etapes.length ? " pret" : ""}`} disabled={!photo || !accord || !majeur || sansVille || envoi} onClick={partir}>
-        {envoi ? "Envoi…" : "✨ Donner vie à ma figurine"}
+        {envoi ? "Envoi…" : "✨ Donner vie à mon Mini-moi"}
       </button>
       {erreur && (
         <p className="tf-erreur" role="alert">
@@ -1382,7 +1382,7 @@ export function EnvoiPhoto({ etat, villes = [], onEnvoye }: { etat: EtatMaFiguri
 
 /** Ce que dit le guide pendant que le moteur fabrique (selon le temps passé). */
 const PENDANT = [
-  { s: 0, dit: "Je regarde ta photo… je vois déjà ta figurine ! 👀" },
+  { s: 0, dit: "Je regarde ta photo… je vois déjà ton Mini-moi ! 👀" },
   { s: 15, dit: "Je sculpte ta tête. Et ta coiffure, avec soin 💇" },
   { s: 55, dit: "Je peins tes yeux, tes joues… presque fini !" },
   { s: 90, dit: "Je lui apprends à parler 🗣️ Encore un instant…" },
@@ -1416,13 +1416,13 @@ export function RefaireMaFigurine({ etat, onEtat, onFait }: { etat: EtatMaFiguri
     }
   }
   return (
-    <section className="rf" aria-label="Refaire ma figurine">
+    <section className="rf" aria-label="Refaire mon Mini-moi">
       <style>{STYLES_REFAIRE}</style>
       <button type="button" className="rf-tete" aria-expanded={ouvert} onClick={() => setOuvert((o) => !o)}>
         <span aria-hidden="true">🔁</span>
         <span>
-          <b>Refaire ma figurine</b>
-          <small>Elle ne te ressemble pas ? Une nouvelle, ou une autre photo.</small>
+          <b>Refaire mon Mini-moi</b>
+          <small>Il ne te ressemble pas ? Un nouveau, ou une autre photo.</small>
         </span>
       </button>
       {ouvert && (
@@ -1509,7 +1509,7 @@ export function FabricationAuto({ etat, onEtat }: { etat: EtatMaFigurine; onEtat
         coupures = 0;
         await pause(j.enCours ? 12_000 : 3_000);
       }
-      if (!fini) setErreur("Ta figurine prend plus de temps que prévu. Touche « Réessayer » : elle est peut-être déjà prête.");
+      if (!fini) setErreur("Ton Mini-moi prend plus de temps que prévu. Touche « Réessayer » : il est peut-être déjà prêt.");
     })();
     return () => {
       fini = true;
@@ -1531,7 +1531,7 @@ export function FabricationAuto({ etat, onEtat }: { etat: EtatMaFigurine; onEtat
         </span>
         <p className="tf-fab-bulle">{erreur ? "Oups… ça n’a pas marché cette fois." : dit}</p>
       </div>
-      <b className="tf-titre">{erreur ? "Ta figurine n’a pas pu être faite" : "On fabrique ta figurine…"}</b>
+      <b className="tf-titre">{erreur ? "Ton Mini-moi n’a pas pu être fait" : "On fabrique ton Mini-moi…"}</b>
       {erreur ? (
         <>
           <p className="tf-erreur" role="alert">
@@ -1570,10 +1570,10 @@ export function FabricationAuto({ etat, onEtat }: { etat: EtatMaFigurine; onEtat
           </span>
           <ol>
             <li className="fait">✓ Ta photo est arrivée</li>
-            <li className={pas > 1 ? "fait" : pas === 1 ? "maintenant" : ""}>{pas > 1 ? "✓" : "🎨"} On sculpte ta figurine{etat.prenom ? `, ${etat.prenom}` : ""}</li>
+            <li className={pas > 1 ? "fait" : pas === 1 ? "maintenant" : ""}>{pas > 1 ? "✓" : "🎨"} On sculpte ton Mini-moi{etat.prenom ? `, ${etat.prenom}` : ""}</li>
             <li className={pas === 2 ? "maintenant" : ""}>🗣️ On lui apprend à parler</li>
           </ol>
-          <p className="tf-note">Deux minutes environ. Tu peux rester ici : elle apparaît toute seule.</p>
+          <p className="tf-note">Deux minutes environ. Tu peux rester ici : il apparaît tout seul.</p>
         </>
       )}
     </div>
@@ -1615,9 +1615,9 @@ export function OngletFigurine({ etat, villes, onEtat }: { etat: EtatMaFigurine 
     return etat.auto ? (
       <FabricationAuto etat={etat} onEtat={onEtat} />
     ) : (
-      <Annonce titre="On fabrique ta figurine 🛠️">Ta photo est bien arrivée. Ta figurine sera ici dans quelques jours : tu pourras la faire parler et l’envoyer à tes proches.</Annonce>
+      <Annonce titre="On fabrique ton Mini-moi 🛠️">Ta photo est bien arrivée. Ton Mini-moi sera ici dans quelques jours : tu pourras le faire parler et l’envoyer à tes proches.</Annonce>
     );
-  if (etat.etape === "bientot") return <Annonce titre="Ta figurine arrive très bientôt 🛠️">Reviens ici dans quelques jours pour envoyer ta photo.</Annonce>;
+  if (etat.etape === "bientot") return <Annonce titre="Ton Mini-moi arrive très bientôt 🛠️">Reviens ici dans quelques jours pour envoyer ta photo.</Annonce>;
   return (
     <>
       {/* (9 novembre 2026 : l'accueil de Pablito est devenu la bienvenue du tuto, `tuto.tsx`, ouverte une seule fois) ;
@@ -1635,22 +1635,22 @@ export function OngletFigurine({ etat, villes, onEtat }: { etat: EtatMaFigurine 
  */
 function PeauNeuve({ nouveauStyle, premiere = false, enAvant = false }: { nouveauStyle: boolean; premiere?: boolean; enAvant?: boolean }) {
   return (
-    <section className={`pn${enAvant ? " pn-avant" : ""}`} aria-label={premiere ? "Crée ta figurine" : "Refaire ma figurine"}>
+    <section className={`pn${enAvant ? " pn-avant" : ""}`} aria-label={premiere ? "Crée ton Mini-moi" : "Refaire mon Mini-moi"}>
       <span className="pn-ico" aria-hidden="true">
         {premiere ? "🧸" : nouveauStyle ? "🔁" : "✨"}
       </span>
       <span className="pn-texte">
-        <b>{premiere ? "Crée ta figurine" : nouveauStyle ? "Refaire ma figurine" : "Ta figurine fait peau neuve"}</b>
+        <b>{premiere ? "Crée ton Mini-moi" : nouveauStyle ? "Refaire mon Mini-moi" : "Ton Mini-moi fait peau neuve"}</b>
         <small>
           {premiere
-            ? "Un selfie, et Pablito sculpte ta figurine de collection. Puis il t’imagine un univers rien qu’à toi."
+            ? "Un selfie, et Pablito sculpte ton Mini-moi de collection. Puis il t’imagine un univers rien qu’à toi."
             : nouveauStyle
-              ? "Elle ne te ressemble pas ? Une retouche avec tes mots, ou un autre selfie."
+              ? "Il ne te ressemble pas ? Une retouche avec tes mots, ou un autre selfie."
               : "Assise dans son fauteuil, chez toi, dans ton univers. Ta photo d’avant suffit."}
         </small>
       </span>
       <a className="pn-bouton" href="/univers/figurine">
-        {premiere ? "Créer ma figurine" : nouveauStyle ? "La refaire" : "La refaire au nouveau style"}
+        {premiere ? "Créer mon Mini-moi" : nouveauStyle ? "La refaire" : "La refaire au nouveau style"}
       </a>
     </section>
   );
@@ -1793,8 +1793,8 @@ export const STYLES_MA_FIGURINE =
 .tf-prets button.pris{border-color:#FF2E9A;background:rgba(255,46,154,.22)}
 @keyframes tf-tourne{to{transform:rotate(360deg)}}
 @keyframes tf-bat{0%,100%{transform:scale(1)}15%{transform:scale(1.07)}}
-/* ─── 10 novembre 2026 : « CRÉER » SUR UN SEUL ÉCRAN (la maquette du propriétaire) — sa figurine en direct et sa bulle ;
-   la rangée de ses visages ; ce qu'elle dit ; « Créer mon mème » ; « Réagir en un toucher ». Sa figurine se fait plus
+/* ─── 10 novembre 2026 : « CRÉER » SUR UN SEUL ÉCRAN (la maquette du propriétaire) — son Mini-moi en direct et sa bulle ;
+   la rangée de ses visages ; ce qu'elle dit ; « Créer mon mème » ; « Réagir en un toucher ». Son Mini-moi se fait plus
    petite sur un petit téléphone : tout tient sur l'écran, entre la barre du haut et le menu ─── */
 .tf-moi{gap:8px;--tf-haut:min(clamp(100px,calc(100dvh - 584px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),300px),calc(100vw - 170px))}
 .tf-moi:has(.tf-reponse,.tf-theme){--tf-haut:min(clamp(92px,calc(100dvh - 690px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),220px),calc(100vw - 170px))}
@@ -1806,7 +1806,7 @@ export const STYLES_MA_FIGURINE =
 .tf-direct{position:absolute;left:7px;top:7px;z-index:3;display:inline-flex;align-items:center;gap:4px;padding:3px 7px 3px 6px;border-radius:999px;background:rgba(18,6,15,.74);color:#fff;font-size:9.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .tf-direct i{width:7px;height:7px;border-radius:50%;background:#FF3B5C;animation:tf-direct 1.4s ease-in-out infinite}
 .tf-tete-nom{position:absolute;left:50%;bottom:-10px;z-index:3;max-width:calc(100% + 24px);overflow:hidden;text-overflow:ellipsis;transform:translateX(-50%);padding:4px 10px;border-radius:999px;background:#FFF4E6;color:#2A0F1F;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 8px 16px -8px rgba(0,0,0,.9)}
-/* (la bulle mord un peu sur le fond de sa figurine : elle lui parle, et sa figurine reste grande) */
+/* (la bulle mord un peu sur le fond de son Mini-moi : elle lui parle, et son Mini-moi reste grand) */
 .tf-bulle{position:relative;z-index:4;flex:0 1 auto;min-width:0;max-width:min(62%,280px);margin:0 0 0 -16px;padding:10px 13px;border-radius:18px;background:#FFF4E6;color:#2A0F1F;font-size:15px;font-weight:800;line-height:1.3;box-shadow:0 14px 28px -14px rgba(0,0,0,.9)}
 .tf-bulle::before{content:"";position:absolute;left:-6px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:3px;background:inherit;transform:rotate(45deg)}
 .tf-bulle span{position:relative;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}

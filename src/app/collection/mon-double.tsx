@@ -102,7 +102,7 @@ export function MonDouble({ onFermer, onChange, retour = PHRASES_DOUBLE.retour }
       if (r.double) {
         setD(r.double);
         setTexte(r.double.pancarte);
-      } else setErreur(r.error || "Ta figurine ne s’est pas ouverte.");
+      } else setErreur(r.error || "Ton Mini-moi ne s’est pas ouverte.");
       setVivante(r.vivante ?? null);
     });
     return () => {

@@ -16,7 +16,7 @@ const sansCache = { "cache-control": "private, no-store" };
 export async function POST(req: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403, headers: sansCache });
+  if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 403, headers: sansCache });
   const corps = (await req.json().catch(() => null)) as { images?: unknown } | null;
   const images = imagesRecues(corps?.images);
   if (!images) return NextResponse.json({ error: "Images illisibles." }, { status: 400, headers: sansCache });

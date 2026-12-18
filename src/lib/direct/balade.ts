@@ -10,7 +10,7 @@ export type Allure = "marche" | "dos";
 
 /** Les quatre duos, dans l'ordre de la maquette ; « Ange + démon » d'abord (celui qui raconte la meilleure histoire). */
 export const DUOS: readonly { cle: Duo; persos: readonly Perso[]; nom: string; aria: string }[] = [
-  { cle: "ad", persos: ["ange", "demon"], nom: "😇 + 😈", aria: "Mon ange et mon démon" },
+  { cle: "ad", persos: ["ange", "demon"], nom: "😇 + 😈", aria: "Mon Ange et mon Démon" },
   { cle: "md", persos: ["moi", "demon"], nom: "🙂 + 😈", aria: "Moi et mon démon" },
   { cle: "ma", persos: ["moi", "ange"], nom: "🙂 + 😇", aria: "Moi et mon ange" },
   { cle: "m", persos: ["moi"], nom: "🙂 seul", aria: "Moi seul" },
@@ -74,7 +74,7 @@ export const PHRASES_BALADE = {
   allure: { marche: "Vers moi", dos: "Devant, de dos" } as Record<Allure, string>,
   toucher: "Touche l'image : l'autre débarque",
   seul: "Toi seul : pas de bascule",
-  bientot: "Ton ange et ton démon apprennent encore à marcher : en attendant, c'est toi qui te balades.",
+  bientot: "Ton Ange et ton Démon apprennent encore à marcher : en attendant, c'est toi qui te balades.",
   badge: { moi: "🙂 Toi", ange: "😇 Ton ange", demon: "😈 Ton démon" } as Record<Perso, string>,
   // (lot AB3) après la prise
   mots: "Leurs mots",

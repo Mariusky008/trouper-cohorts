@@ -166,7 +166,7 @@ export function laPlusPleineDabord<T extends { id: string }>(cartes: readonly T[
 /** (lot 4) Messages, sans proche : une seule chose à faire. */
 export const PHRASES_PREMIERS_PAS_MESSAGES = {
   titre: "Invite un pote",
-  texte: "Envoie-lui ton lien : sa figurine s’assoit à côté de la tienne, et vous vous parlez avec vos voix.",
+  texte: "Envoie-lui ton lien : son Mini-moi s’assoit à côté du tien, et vous vous parlez avec vos voix.",
   bouton: "📤 Invite un pote",
 } as const;
 
@@ -177,7 +177,7 @@ export const PHRASES_PREMIERS_PAS_MESSAGES = {
  */
 export const ANNONCES_PREMIERS_PAS: Readonly<Record<number, { titre: string; texte: string }>> = {
   2: { titre: "Nouveau aujourd’hui", texte: "Plante ta pancarte à la seconde qui te fait réagir, et défie quelqu’un du camp d’en face." },
-  3: { titre: "Nouveau aujourd’hui", texte: "＋ Créer s’ouvre : ta figurine parle pour toi. Avec l’onglet 🎭 Figurines et le duel en direct." },
+  3: { titre: "Nouveau aujourd’hui", texte: "＋ Créer s’ouvre : ton Mini-moi parle pour toi. Avec l’onglet 🎭 Mini-moi et le duel en direct." },
   7: { titre: "Une semaine ensemble !", texte: "« Mes camps » s’ouvre : tous les camps que tu as choisis, et qui était avec toi." },
 };
 

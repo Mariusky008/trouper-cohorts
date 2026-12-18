@@ -19,7 +19,7 @@ export default async function PageRemiseAZero() {
       </p>
       <h1 style={{ margin: "8px 0 4px", fontSize: 26 }}>🧹 Remettre l’appli à zéro</h1>
       <p style={{ margin: 0, color: "#555", lineHeight: 1.5 }}>
-        Tous les comptes de l’appli s’effacent, le vôtre aussi : leurs figurines, leurs mèmes, leurs univers, leurs proches, leurs vœux, leurs cartes de
+        Tous les comptes de l’appli s’effacent, le vôtre aussi : leurs Mini-moi, leurs mèmes, leurs univers, leurs proches, leurs vœux, leurs cartes de
         fidélité et leurs visites chez les commerçants, et leurs fichiers. <b>Les commerçants restent intacts</b> (leurs vitrines, leurs offres, leurs
         échanges, leurs factures, leurs mèmes), comme Pablito, les essais du lot 0 et les lieux publics. Rien ne se récupère ensuite.
       </p>

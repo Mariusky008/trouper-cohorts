@@ -93,35 +93,35 @@ const appeler = async (base, qui, chemin, corps) => {
 ok((await appeler(ETEINT, LEA, "/api/direct/univers")).statut === 403 && (await appeler(ETEINT, LEA, "/api/direct/nouvelle-figurine")).statut === 403, "éteint : le chantier reste réservé au propriétaire");
 ok((await appeler(ETEINT, LEA, "/univers")).statut === 307, "éteint : « Mon univers » ramène à l'admin qui n'en est pas");
 const e0 = await appeler(ETEINT, LEA, "/api/direct/ma-figurine");
-ok(e0.etat?.etape === "photo" && (await ligne(LEA.id)) === null, "éteint : l'appli d'aujourd'hui ignore sa figurine du nouveau style (pas de pont)");
+ok(e0.etat?.etape === "photo" && (await ligne(LEA.id)) === null, "éteint : l'appli d'aujourd'hui ignore son Mini-moi du nouveau style (pas de pont)");
 const h0 = await appeler(ETEINT, HUGO, "/api/direct/ma-figurine");
-ok(h0.etat?.etape === "prete" && (await ligne(HUGO.id))?.neutre === `${HUGO.id}/figurine-n.webp`, "éteint : Hugo garde sa figurine d'aujourd'hui");
+ok(h0.etat?.etape === "prete" && (await ligne(HUGO.id))?.neutre === `${HUGO.id}/figurine-n.webp`, "éteint : Hugo garde son Mini-moi d'aujourd'hui");
 
 // ═══ ALLUMÉ : chacun entre, et sa figurine du nouveau style devient la sienne ═══
 const u = await appeler(ALLUME, LEA, "/api/direct/univers");
 ok(u.statut === 200 && u.etape && (await appeler(ALLUME, LEA, "/api/direct/nouvelle-figurine")).statut === 200 && (await appeler(ALLUME, LEA, "/api/direct/conversation-univers")).statut !== 403, `allumé : Léa entre dans le chantier sans être administratrice (${u.etape})`);
-ok((await appeler(ALLUME, LEA, "/univers")).statut === 200 && (await appeler(ALLUME, LEA, "/univers/figurine")).statut === 200, "allumé : « Mon univers » et « Ta figurine » s'ouvrent");
+ok((await appeler(ALLUME, LEA, "/univers")).statut === 200 && (await appeler(ALLUME, LEA, "/univers/figurine")).statut === 200, "allumé : « Mon univers » et « Ton Mini-moi » s'ouvrent");
 const e1 = await appeler(ALLUME, LEA, "/api/direct/ma-figurine");
 const l1 = await ligne(LEA.id);
 ok(
   e1.etat?.etape === "prete" && l1?.neutre === ASSISE(LEA.id) && l1.parle === `${PL}/assise_parle.png` && Boolean(l1.prete_le) && l1.prenom === "Léa" && l1.photo === `${LEA.id}/perso/selfie-essai.jpg`,
-  `🌉 le pont : en ouvrant l'appli, sa figurine du nouveau style devient la sienne (${l1?.neutre})`,
+  `🌉 le pont : en ouvrant l'appli, son Mini-moi du nouveau style devient la sienne (${l1?.neutre})`,
 );
 ok(decodeURIComponent(e1.etat?.neutre ?? "").includes("/perso/images/a1b2c3d4e5f6.png") && decodeURIComponent(e1.etat?.parle ?? "").includes("/perso/v1/assise_parle.png"), "l'appli la montre, assise, et la fait parler");
 const avantIa = (await ia()).length;
 const v = await appeler(ALLUME, LEA, "/api/direct/ma-figurine", { action: "expressions", veut: "colere" });
 const faites = (await ia()).slice(avantIa);
-ok(v.statut === 200 && faites.length > 0 && faites.every((c) => c.includes("seated in its armchair")), `🎭 ses visages : au nouveau style, sur sa figurine assise (${faites.length} image(s), jamais l'ancienne consigne)`);
+ok(v.statut === 200 && faites.length > 0 && faites.every((c) => c.includes("seated in its armchair")), `🎭 ses visages : au nouveau style, sur son Mini-moi assise (${faites.length} image(s), jamais l'ancienne consigne)`);
 const fichiers = await (await fetch(`${STOCK}/list/figurines-clients`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prefix: dossierExpressions(LEA.id, ASSISE(LEA.id)), limit: 100 }) })).json().catch(() => []);
-ok(Array.isArray(fichiers) && fichiers.some((f) => f.name === "colere-n.webp"), "rangés dans le dossier de sa figurine assise — celui que lit l'appli");
+ok(Array.isArray(fichiers) && fichiers.some((f) => f.name === "colere-n.webp"), "rangés dans le dossier de son Mini-moi assise — celui que lit l'appli");
 const e2 = await appeler(ALLUME, LEA, "/api/direct/ma-figurine");
 ok((await ligne(LEA.id))?.updated_at === l1?.updated_at && e2.etat?.etape === "prete", "le pont n'est posé qu'une fois (rien ne change à la visite suivante)");
 
 const h1 = await appeler(ALLUME, HUGO, "/api/direct/ma-figurine");
 const lh = await ligne(HUGO.id);
-ok(h1.etat?.etape === "prete" && lh?.neutre === ASSISE(HUGO.id) && lh.parle === `${PH}/assise_parle.png` && lh.prenom === "Hugo le bricoleur" && lh.photo === `${HUGO.id}/photo.jpg`, "Hugo : sa figurine d'aujourd'hui remplacée par la nouvelle (son prénom et sa photo gardés)");
+ok(h1.etat?.etape === "prete" && lh?.neutre === ASSISE(HUGO.id) && lh.parle === `${PH}/assise_parle.png` && lh.prenom === "Hugo le bricoleur" && lh.photo === `${HUGO.id}/photo.jpg`, "Hugo : son Mini-moi d'aujourd'hui remplacée par la nouvelle (son prénom et sa photo gardés)");
 const s1 = await appeler(ALLUME, SAM, "/api/direct/ma-figurine");
-ok(s1.etat?.etape === "prete" && (await ligne(SAM.id))?.neutre === `${SAM.id}/figurine-n.webp`, "Sam, sans figurine du nouveau style : rien ne change");
+ok(s1.etat?.etape === "prete" && (await ligne(SAM.id))?.neutre === `${SAM.id}/figurine-n.webp`, "Sam, sans Mini-moi du nouveau style : rien ne change");
 const avantSam = (await ia()).length;
 await appeler(ALLUME, SAM, "/api/direct/ma-figurine", { action: "expressions", veut: "colere" });
 ok((await ia()).slice(avantSam).every((c) => !c.includes("seated in its armchair")), "ses visages à lui restent ceux d'aujourd'hui");
@@ -129,13 +129,13 @@ ok((await ia()).slice(avantSam).every((c) => !c.includes("seated in its armchair
 // ═══ ÉTAPE 2 : l'appli sait que sa figurine se fait au nouveau style ; la photo d'avant ═══
 ok(!e0.etat?.bascule && !h0.etat?.bascule, "éteint : l'appli ne parle pas du nouveau style");
 ok(e1.etat?.bascule?.nouveauStyle === true && s1.etat?.bascule?.nouveauStyle === false, "allumé : Léa est au nouveau style, Sam pas encore (l'invitation à la refaire)");
-ok((await appeler(ALLUME, { jeton: "inconnu-0000000000000000000" }, "/api/direct/ma-figurine")).etat?.bascule?.nouveauStyle === false, "allumé, sans compte : sa figurine se crée au nouveau style");
+ok((await appeler(ALLUME, { jeton: "inconnu-0000000000000000000" }, "/api/direct/ma-figurine")).etat?.bascule?.nouveauStyle === false, "allumé, sans compte : son Mini-moi se crée au nouveau style");
 await deposer(`${SAM.id}/photo.jpg`, PNG, "image/png");
 const ns = await appeler(ALLUME, SAM, "/api/direct/nouvelle-figurine");
 ok(ns.etape === "selfie" && decodeURIComponent(ns.photoDAvant ?? "").includes(`${SAM.id}/photo.jpg`), "🖼️ Sam peut reprendre sa photo d'avant");
 ok((await appeler(ALLUME, SAM, "/api/direct/nouvelle-figurine", { action: "selfie", photo: "avant", moi: true, age: false })).statut === 400, "sa photo d'avant : « 15 ans ou plus » toujours à cocher");
 const sf = await appeler(ALLUME, SAM, "/api/direct/nouvelle-figurine", { action: "selfie", photo: "avant", moi: true, age: true });
-ok(sf.statut === 200 && Boolean(sf.id), `sa figurine du nouveau style se sculpte d'après sa photo d'avant (${sf.id})`);
+ok(sf.statut === 200 && Boolean(sf.id), `son Mini-moi du nouveau style se sculpte d'après sa photo d'avant (${sf.id})`);
 
 // ═══ 🧑 PABLITO AU NOUVEAU STYLE : la figurine de Léa (ici, la propriétaire) adoptée depuis l'admin ═══
 const ADMIN = "00000000-0000-4000-8000-0000000ad001";
@@ -154,7 +154,7 @@ ok((await fetch(`${ETEINT}/api/admin/direct/pablito`)).status === 403, "Pablito 
 const p0 = await admin();
 ok(p0.etat?.adopte === false && (await image(ALLUME, "neutre-n")).statut === 307, "pas encore adopté : Pablito reste celui d'aujourd'hui, même allumé");
 const p1 = await admin({ action: "adopter" });
-ok(p1.statut === 200 && p1.etat?.adopte === true && p1.repris >= 1 && p1.etat.faites >= 1, `adopté : sa figurine du nouveau style devient Pablito (${p1.repris} visage(s) repris, ${p1.etat?.faites} image(s))`);
+ok(p1.statut === 200 && p1.etat?.adopte === true && p1.repris >= 1 && p1.etat.faites >= 1, `adopté : son Mini-moi du nouveau style devient Pablito (${p1.repris} visage(s) repris, ${p1.etat?.faites} image(s))`);
 const i0 = await image(ETEINT, "neutre-n");
 const i1 = await image(ETEINT, "colere-n");
 ok(i0.statut === 307 && i0.lieu.includes("/collection/demo-neutre.webp") && i1.type !== "image/webp", "éteint : rien ne change, l'adoption attend l'interrupteur");
@@ -163,11 +163,11 @@ const c1 = await image(ALLUME, "colere-n");
 ok(n1.statut === 200 && n1.type === "image/webp" && c1.statut === 200 && c1.cache.includes("max-age=86400"), `allumé : Pablito assis, son visage en colère repris (${n1.statut}, ${c1.statut})`);
 const avantPablito = (await ia()).length;
 const m1 = await image(ALLUME, "louche-n");
-ok(m1.statut === 200 && m1.cache.includes("max-age=60"), "une image pas encore faite : sa figurine assise en attendant (gardée une minute)");
+ok(m1.statut === 200 && m1.cache.includes("max-age=60"), "une image pas encore faite : son Mini-moi assise en attendant (gardée une minute)");
 // (🧍 13 novembre 2026, la bienvenue du tuto : sa figurine debout, reprise à l'adoption ; la première image qui manque,
 // c'est elle, la bouche ouverte — puis ses visages, sur sa figurine assise)
 const d1 = await image(ALLUME, "debout-n");
-ok(d1.statut === 200 && d1.type === "image/webp" && d1.cache.includes("max-age=86400"), `allumé : Pablito debout, sa figurine debout reprise à l'adoption (${d1.statut})`);
+ok(d1.statut === 200 && d1.type === "image/webp" && d1.cache.includes("max-age=86400"), `allumé : Pablito debout, son Mini-moi debout reprise à l'adoption (${d1.statut})`);
 let pablito = [];
 for (let i = 0; i < 40 && !pablito.length; i++) {
   await new Promise((r) => setTimeout(r, 500));
@@ -183,7 +183,7 @@ ok(p2.etat?.faites === p1.etat.faites + 1, `une image de plus (${p2.etat?.faites
 const f1 = await admin({ action: "fabriquer" });
 ok(f1.statut === 200 && Boolean(f1.fait) && f1.etat?.faites === p2.etat.faites + 1, `« Faire l'image suivante » : ${f1.fait ?? "rien"} (${f1.etat?.faites} faites)`);
 const derniere = (await ia()).slice(avantPablito).filter((c) => c.includes("IMAGE 1 is a finished collectible")).pop() ?? "";
-ok(/^[a-z]+-[np]$/.test(f1.fait ?? "") && !f1.fait.startsWith("debout") && derniere.includes("IMAGE 1 is a finished collectible caricature figurine of a real person, seated in its armchair"), `puis ses visages, au nouveau style, sur sa figurine assise (${f1.fait})`);
+ok(/^[a-z]+-[np]$/.test(f1.fait ?? "") && !f1.fait.startsWith("debout") && derniere.includes("IMAGE 1 is a finished collectible caricature figurine of a real person, seated in its armchair"), `puis ses visages, au nouveau style, sur son Mini-moi assise (${f1.fait})`);
 
 arreter();
 console.log(echecs ? `\n${echecs} échec(s)` : "\nla bascule tient ✓");

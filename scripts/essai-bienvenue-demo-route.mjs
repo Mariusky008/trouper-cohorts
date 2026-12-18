@@ -90,13 +90,13 @@ await deposer("essais-visage/bd0000000005/figurine.png", await rect(300, 500, "#
 await deposer("essais-visage/bd0000000006/tete.png", await rect(40, 50, "#999"), "image/png");
 const d2 = await demo();
 const figs = d2.demo?.figurines ?? [];
-ok(figs.length === 4 && figs.map((f) => f.id).join(",") === "bd0000000001,bd0000000002,bd0000000003,bd0000000004", "les figurines prêtes (découpées) seulement, la sienne d'abord, puis les plus anciennes");
+ok(figs.length === 4 && figs.map((f) => f.id).join(",") === "bd0000000001,bd0000000002,bd0000000003,bd0000000004", "les Mini-moi prêtes (découpées) seulement, la sienne d'abord, puis les plus anciennes");
 ok(figs[0].moi === true && figs[0].prenom === "Pablito" && !d2.brut.includes("Marius") && figs[1].prenom === "Léa", "la sienne s'appelle « Pablito » : son prénom de l'essai ne sort pas ; ses amis, leur prénom");
 ok(figs.every((f) => f.corps.startsWith(`/api/direct/bienvenue-demo/image/${f.id}/`) && f.tete === `/api/direct/bienvenue-demo/image/${f.id}/tete.png`), "leurs fichiers : par la route publique de la démo");
 ok(figs[0].corps.endsWith("/corps-sans-tete.png") && figs[3].corps.endsWith("/corps.png"), "le corps sans sa tête s'il existe (sinon le corps)");
 ok(Object.keys(figs[0].expressions).sort().join(",") === "rire,sourire" && Object.keys(figs[2].expressions).length === 0, "ses expressions, celles qui sont faites");
 ok(JSON.stringify(figs[0].boite) === "[0.3,0.04,0.4,0.3]" && figs[0].ratio === 0.6, "la boîte de la tête et les proportions");
-ok(!/photo|figurine\.png|reperes|fiche\.json|expression-/.test(d2.brut), "jamais une photo, ni la figurine entière, ni ses repères");
+ok(!/photo|figurine\.png|reperes|fiche\.json|expression-/.test(d2.brut), "jamais une photo, ni le Mini-moi entière, ni ses repères");
 
 // ═══ LA ROUTE DES IMAGES ═══
 const corps = await image("bd0000000001", "corps-sans-tete.png");
@@ -114,7 +114,7 @@ const refus = await Promise.all([
   image("BD0000000001", "corps.png"),
   image("bd0000000001", "..%2Fbd0000000002%2Fcorps.png"),
 ]);
-ok(refus.every((r) => r.statut === 404), `jamais la photo, la figurine entière, ses repères, un fichier inconnu, un dossier sans fiche, un nom détourné (${refus.map((r) => r.statut).join(" ")})`);
+ok(refus.every((r) => r.statut === 404), `jamais la photo, le Mini-moi entière, ses repères, un fichier inconnu, un dossier sans fiche, un nom détourné (${refus.map((r) => r.statut).join(" ")})`);
 
 // ═══ L'ADMINISTRATEUR RÈGLE LA VIDÉO ═══
 ok((await admin(null, "")).statut === 403 && (await admin(null, `clikme_habitant=${LEA.jeton}`)).statut === 403 && (await admin({ video: "dQw4w9WgXcQ" }, "")).statut === 403 && (await admin({ video: "dQw4w9WgXcQ" }, `clikme_habitant=${LEA.jeton}`)).statut === 403, "sans être administrateur : refusé (lire comme régler)");
@@ -131,7 +131,7 @@ ok((await admin({ video: "https://www.youtube.com/shorts/ABCDEFGHIJK" })).reglag
 ok((await admin({ video: "" })).statut === 200 && (await demo()).demo.video?.id === "animauxani1", "vide : la démo revient à la première vidéo animaux du jour");
 
 // ═══ LA JOURNÉE D'ELODIE (le 4 décembre 2026, v6) : sa figurine entière, l'histoire, sa photo du matin ═══
-ok(figs.every((f) => f.corpsEntier === `/api/direct/bienvenue-demo/image/${f.id}/corps.png`), "la figurine entière, d'un seul tenant (plus de raccord au visage)");
+ok(figs.every((f) => f.corpsEntier === `/api/direct/bienvenue-demo/image/${f.id}/corps.png`), "le Mini-moi entière, d'un seul tenant (plus de raccord au visage)");
 ok(d2.demo.histoire === null && d2.demo.matin === null, "sans Elodie ni Fabiano dans l'essai : pas d'histoire ; pas de photo du matin");
 for (const [k, [id, prenom]] of [["bd0000000007", "élodie"], ["bd0000000008", "Fabiano"]].entries()) {
   const d = `essais-visage/${id}`;

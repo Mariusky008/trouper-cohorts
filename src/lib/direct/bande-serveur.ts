@@ -439,7 +439,7 @@ export async function ecrireABande(supabase: Supabase, habitant: Habitant, p: Re
   } else if (p.meme !== undefined) {
     const x = (p.meme ?? {}) as Record<string, unknown>;
     const meme = memeValide({ texte: x.texte, tete: x.tete });
-    if (!meme) return { error: "Écris ce que dit ta figurine.", statut: 400 };
+    if (!meme) return { error: "Écris ce que dit ton Mini-moi.", statut: 400 };
     const refus = refusDuGroupe(meme.texte, MEME_MAX);
     if (refus) return { error: `Ce mème ne part pas : ${refus}.`, statut: 400 };
     f = { q, sorte: "meme", meme: { texte: meme.texte, tete: meme.tete }, le: maintenant };

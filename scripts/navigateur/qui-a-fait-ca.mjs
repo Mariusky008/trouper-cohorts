@@ -59,7 +59,7 @@ const ok = (c, m) => {
 };
 
 // ═══ SANS BANDE : RIEN ═══
-ok((await fetch(`${BASE}/api/direct/affaire`)).status === 403, "sans figurine : rien");
+ok((await fetch(`${BASE}/api/direct/affaire`)).status === 403, "sans Mini-moi : rien");
 ok((await appel(BASE, MAX, "affaire")).affaire === null, "Max (pas de bande de potes) : pas d'affaire");
 const cree = await appel(BASE, ZOE, "bande-amis", { action: "creer" });
 const ID = cree.bande?.id;
@@ -135,7 +135,7 @@ await p.goto(`${NUIT}/collection?v=${Date.now()}#figurines`, { waitUntil: "netwo
 const bloc = p.locator("#o-figurines [data-qui-a-fait-ca]");
 await bloc.waitFor({ timeout: 20000 }).catch(() => null);
 const texte = async (l) => (await l.innerText().catch(() => "")).replace(/\s+/g, " ").trim();
-ok((await texte(bloc)).includes(a0?.affaire?.titre ?? "—"), `dans l'onglet Figurines : « Qui a fait ça ? » et l'affaire du jour (${(await texte(bloc)).slice(0, 80)})`);
+ok((await texte(bloc)).includes(a0?.affaire?.titre ?? "—"), `dans l'onglet Mini-moi : « Qui a fait ça ? » et l'affaire du jour (${(await texte(bloc)).slice(0, 80)})`);
 await bloc.locator("[data-voir-interrogatoire]").click();
 const film = bloc.locator("[data-interrogatoire]");
 ok((await texte(film.locator(".qaf-pablito"))).includes(`Affaire du jour : ${a0?.affaire?.titre}`), "l'interrogatoire s'ouvre sur l'affaire, Pablito en sous-titre");
@@ -164,7 +164,7 @@ ok(mesR.map((x) => x.cle).sort().join() === "cache,malin" && mesR.every((x) => /
 await p.goto(`${NUIT}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
 const gif = p.locator("#o-figurines [data-envoyer-figurine]");
 await gif.waitFor({ timeout: 20000 }).catch(() => null);
-ok((await texte(gif)).includes("Envoie ta figurine"), "📤 « Envoie ta figurine » dans l'onglet Figurines");
+ok((await texte(gif)).includes("Envoie ton Mini-moi"), "📤 « Envoie ton Mini-moi » dans l'onglet Mini-moi");
 await gif.locator("[data-ouvrir-gif]").click();
 await gif.locator('[data-plan-gif="malin"]').click();
 await gif.locator("[data-mot-gif]").fill("Même pas peur");

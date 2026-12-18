@@ -217,7 +217,7 @@ const laPhoto = filSam.find((m) => m.id === selfie);
 ok(laPhoto?.genre === "photo" && laPhoto.texte === "Notre photo à deux" && laPhoto.photo?.l === 1200 && laPhoto.photo?.h === 900, `chez Sam : leur photo à deux, 1 200 × 900 (${laPhoto?.photo?.l} × ${laPhoto?.photo?.h})`);
 const octets = Buffer.from(await (await fetch(laPhoto.photo.url)).arrayBuffer());
 const stats = await sharp(octets).stats();
-ok(stats.channels.slice(0, 3).every((c) => c.stdev > 12), `… pas une image vide : la pièce et leurs figurines (écart ${stats.channels.slice(0, 3).map((c) => Math.round(c.stdev)).join("/")})`);
+ok(stats.channels.slice(0, 3).every((c) => c.stdev > 12), `… pas une image vide : la pièce et leurs Mini-moi (écart ${stats.channels.slice(0, 3).map((c) => Math.round(c.stdev)).join("/")})`);
 const gestesSam = (await (await fetch(`${BASE}/api/direct/proches?vivant=${LEA.cle}`, { headers: { cookie: `clikme_habitant=${SAM.jeton}` } })).json())?.vivant?.gestes ?? [];
 ok(gestesSam.some((g) => g.cle === "selfie" && !g.moi), "Sam voit le geste (le flash se joue chez lui aussi)");
 await p.waitForTimeout(900);

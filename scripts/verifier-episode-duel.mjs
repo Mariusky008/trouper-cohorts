@@ -149,7 +149,7 @@ ok(PM.moment(2, 3) === "✨ Moment 2/3" && PM.passeChez("Kilian", "Elodie") === 
 ok(!/exemple/i.test(JSON.stringify(PM)), "jamais le mot « exemple »");
 
 // 😂 la rangée « Réagis » d'un duel (maquette validée le 5 décembre 2026)
-ok(M.REACTIONS_DUEL.map((x) => x.e).join("") === "😂😱😠👏🤔" && !M.REACTIONS_DUEL.some((x) => x.cle === "coeur"), "cinq réactions (😂 😱 😠 👏 🤔), sans ❤️ (le cœur reste sous la figurine)");
+ok(M.REACTIONS_DUEL.map((x) => x.e).join("") === "😂😱😠👏🤔" && !M.REACTIONS_DUEL.some((x) => x.cle === "coeur"), "cinq réactions (😂 😱 😠 👏 🤔), sans ❤️ (le cœur reste sous le Mini-moi)");
 ok(M.reactionDuelValide("rire") && !M.reactionDuelValide("coeur") && M.quoiValide("passe") && M.quoiValide("bravo") && !M.quoiValide("triste"), "les gestes connus : 🚶, ❤️, et les cinq réactions");
 ok(M.REACTIONS_PAR_MINUTE === 12, "douze réactions par minute au plus, comme dans le fil");
 ok(M.listePrenoms(["Teddy"]) === "Teddy" && M.listePrenoms(["Teddy", "Kilian"]) === "Teddy et Kilian" && M.listePrenoms(["Teddy", "Kilian", "Aurelia"]) === "Teddy, Kilian et Aurelia" && M.listePrenoms(["A", "B", "C", "D"]) === "A, B et d’autres", "« Teddy, Kilian et Aurelia », « A, B et d’autres » (jamais un nombre)");

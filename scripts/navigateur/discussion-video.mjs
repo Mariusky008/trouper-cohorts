@@ -109,7 +109,7 @@ ok(/🌍 Lu par tous ceux qui la regardent/.test(await texte(form)), "« 🌍 Lu
 await form.locator("input").fill("Son meilleur album reste le premier.");
 await form.locator('button[type="submit"]').click();
 ok(await attendre(async () => (await p.locator("[data-accord]").count()) === 1), "la première fois : l'accord");
-ok(/Tous ceux qui regardent cette vidéo verront ta figurine et ce mot/.test(await texte(p.locator("[data-accord]"))), `« ${await texte(p.locator("[data-accord]"))} »`);
+ok(/Tous ceux qui regardent cette vidéo verront ton Mini-moi et ce mot/.test(await texte(p.locator("[data-accord]"))), `« ${await texte(p.locator("[data-accord]"))} »`);
 await p.locator("[data-accord-publier]").click();
 ok(await attendre(async () => (await p.locator('[data-fil="tous"] [data-ecrit]').count()) === 1), "« Publier » : son mot est sous la vidéo");
 ok(/Toi/.test(await texte(p.locator('[data-fil="tous"] [data-ecrit]'))) && /Son meilleur album/.test(await texte(p.locator('[data-fil="tous"] [data-ecrit]'))), "… « Toi », ses mots");

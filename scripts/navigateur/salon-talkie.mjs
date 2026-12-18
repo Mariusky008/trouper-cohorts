@@ -220,7 +220,7 @@ await poster(SAM, { action: "prepare", cle: LEA.cle, oui: false });
 ok(await attendre(async () => (await p.locator(`.sd-bulle.autre.vocal [data-vague="${vocalSam.id}"]`).count()) === 1, 8000), "son vocal arrive : sa bulle (▶, la forme de sa voix)");
 ok(await attendre(async () => (await p.locator(".sd-bulle.autre.vocal .sd-lire").innerText()) === "❚❚", 4000), "… et joue tout de suite (« en direct »)");
 ok(await attendre(async () => (await p.locator(`.sd-bulle.autre.vocal [data-vague="${vocalSam.id}"] i.lu`).count()) > 0, 4000), "les barres se colorent au fil de la lecture");
-ok((await p.locator('.sc-talkie[data-talkie="autre"].emet').count()) === 1, "la figurine de Sam le dit, son talkie à la bouche");
+ok((await p.locator('.sc-talkie[data-talkie="autre"].emet').count()) === 1, "le Mini-moi de Sam le dit, son talkie à la bouche");
 await p.screenshot({ path: `${D}/salon-talkie-4-direct.png` });
 ok(await attendre(async () => (await filDe(SAM, LEA.cle)).find((x) => x.id === vocalSam.id)?.ecoute === true, 8000), "chez Sam : écouté");
 ok(await attendre(async () => (await p.locator(".sd-bulle.autre.vocal .sd-lire").innerText()) === "▶", 6000), "fini : ▶ revient");
@@ -264,7 +264,7 @@ ok(await attendre(async () => (await toast()) === "📻 Sam t’a laissé un voc
 ok((await p.locator(".sd-bulle.autre.vocal").count()) === 1, "sa bulle : le vocal (▶)");
 await p.screenshot({ path: `${D}/salon-talkie-6-arrivee.png` });
 await p.locator('.sc-talkie-table[data-talkie-table="autre"]').click();
-ok(await attendre(async () => (await p.locator('.sc-talkie[data-talkie="autre"].emet').count()) === 1, 3000), "un toucher : sa figurine reprend son talkie et le dit");
+ok(await attendre(async () => (await p.locator('.sc-talkie[data-talkie="autre"].emet').count()) === 1, 3000), "un toucher : son Mini-moi reprend son talkie et le dit");
 ok(await attendre(async () => (await p.locator(".sc-talkie-table").count()) === 0, 3000), "le talkie a quitté la table");
 ok(await attendre(async () => (await filDe(SAM, LEA.cle)).find((x) => x.id === laisse.id)?.ecoute === true, 8000), "chez Sam : écouté");
 await attendre(async () => (await p.locator('.sc-talkie[data-talkie="autre"]').count()) === 0, 6000);
@@ -275,7 +275,7 @@ ok(await attendre(async () => (await p.locator(".sd-feuille.vu .sd-msg .sd-vocal
 ok((await p.locator(`.sd-feuille.vu .sd-msg [data-vague="${vocalSam.id}"] i`).count()) === 24, "… avec la forme de leur voix");
 await p.locator(`.sd-feuille.vu .sd-msg [data-vocal="${vocalSam.id}"] .sd-lire`).click();
 ok(await attendre(async () => (await p.locator(".sd-feuille.vu").count()) === 0, 2000), "▶ : la feuille se ferme");
-ok(await attendre(async () => (await p.locator('.sc-talkie[data-talkie="autre"].emet').count()) === 1, 3000), "… et sa figurine le dit dans la scène");
+ok(await attendre(async () => (await p.locator('.sc-talkie[data-talkie="autre"].emet').count()) === 1, 3000), "… et son Mini-moi le dit dans la scène");
 await attendre(async () => (await p.locator('.sc-talkie[data-talkie="autre"]').count()) === 0, 6000);
 
 // ═══ ＋ « 🎙️ UN VOCAL » ═══

@@ -67,9 +67,9 @@ export const PHRASES_REPONSE = {
   personneEncore: "Personne n’a encore répondu : envoie-le à un ami.",
   plus: (n: number) => `+${n}`,
   toi: "Toi",
-  creer: "✨ Crée ta figurine : la prochaine fois, c’est ta tête qui réagit",
+  creer: "✨ Crée ton Mini-moi : la prochaine fois, c’est ta tête qui réagit",
   /** (il a déjà sa figurine) */
-  revenir: "✨ Réagis avec ta figurine",
+  revenir: "✨ Réagis avec ton Mini-moi",
   plein: "Ce moment a déjà beaucoup de réactions.",
   quoi: "Quelle réaction ?",
   sonMoment: "C’est ton moment : ce sont tes amis qui répondent.",

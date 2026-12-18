@@ -207,7 +207,7 @@ export async function voterAvecSaFigurine(supabase: Supabase, moi: Habitant, id:
   if (!f) return { error: "Cette question n'existe plus.", statut: 404 };
   if (f.h !== moi.id && !(await amisDe(supabase, f.h).catch(() => [] as string[])).includes(moi.id)) return { error: "Seuls ses amis votent ici.", statut: 403 };
   const r = reactionRushValide(rush);
-  if (r && !(await rushVu(supabase, moi.id, r).catch(() => null))) return { error: "Ce plan de ta figurine n'est pas encore tourné.", statut: 409 };
+  if (r && !(await rushVu(supabase, moi.id, r).catch(() => null))) return { error: "Ce plan de ton Mini-moi n'est pas encore tourné.", statut: 409 };
   const v = await voter(supabase, i, jetonDe(moi.id), camp, moi.prenom, { h: moi.id, ...(r ? { r } : {}) });
   if (!v.vue) return { error: v.error, statut: v.statut };
   const q = (await questionsDuFil(supabase, moi)).find((x) => x.id === i);

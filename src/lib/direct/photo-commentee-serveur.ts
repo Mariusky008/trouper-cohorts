@@ -64,9 +64,9 @@ export function phraseRecue(v: unknown): string {
 export function consignePhotoCommentee(prenom: string): string {
   const qui = prenom || "la personne";
   return [
-    `Tu écris ce que dit la petite figurine de ${qui}, assise sur le bord bas de la photo que ${qui} publie pour ses proches.`,
-    `La figurine parle AU NOM de ${qui}, à la première personne, à ses amis qui verront la photo.`,
-    "Elle réagit à un détail qu'on voit vraiment sur la photo (un objet, une couleur, un mot écrit, une expression, la lumière) : elle ne décrit pas la photo.",
+    `Tu écris ce que dit le petit Mini-moi de ${qui}, assis sur le bord bas de la photo que ${qui} publie pour ses proches.`,
+    `Le Mini-moi parle AU NOM de ${qui}, à la première personne, à ses amis qui verront la photo.`,
+    "Il réagit à un détail qu'on voit vraiment sur la photo (un objet, une couleur, un mot écrit, une expression, la lumière) : il ne décrit pas la photo.",
     "Écris UNE phrase pour chacun de ces cinq tons :",
     ...TONS.map((t) => `- ${t} : ${NOMS_TONS[t].aide}`),
     `Chaque phrase : courte, ${PHRASE_MAX - 40} caractères au plus, en français parlé. Pas d'émoji, pas de hashtag, pas de guillemets.`,
@@ -290,11 +290,11 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
   const qui = quiValide(p.qui);
   const texte = phraseRecue(p.texte);
   const texte2 = qui === "ange-demon" ? phraseRecue(p.texte2) : "";
-  if (!texte || (qui === "ange-demon" && !texte2)) return { error: qui === "ange-demon" ? "Écris ce que disent l'ange et le démon." : "Écris ce que dit ta figurine.", statut: 400 };
+  if (!texte || (qui === "ange-demon" && !texte2)) return { error: qui === "ange-demon" ? "Écris ce que disent l'ange et le démon." : "Écris ce que dit ton Mini-moi.", statut: 400 };
   if (motInterdit(texte) || (texte2 && motInterdit(texte2))) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
   const attitude = qui === "reaction" ? attitudeValide(p.attitude) : null;
   if (qui === "reaction" && (!attitude || !(await rushVu(supabase, moi.id, attitude).catch(() => null)))) return { error: "Choisis une attitude.", statut: 400 };
-  if (qui === "ange-demon" && !(await monAngeEtMonDemon(supabase, moi.id).catch(() => null))) return { error: "Ton ange et ton démon ne sont pas encore faits.", statut: 400 };
+  if (qui === "ange-demon" && !(await monAngeEtMonDemon(supabase, moi.id).catch(() => null))) return { error: "Ton Ange et ton Démon ne sont pas encore faits.", statut: 400 };
   // (📝 lot PC4 : sans photo, la phrase — ou les deux choix — fait l'image)
   const sans = sansRecue(p.sans);
   if (p.sans && !sans) return { error: "Écris ta phrase.", statut: 400 };
@@ -316,7 +316,7 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
     const trouve = (await Promise.all(amis.map(async (h) => ({ h, q: await quiEst(supabase, h, cache) })))).find((x) => x.q?.cle === cle);
     if (!trouve) return { error: "Ce proche n'est plus dans ta liste.", statut: 404 };
     const r = await reglePour(supabase, moi.id, trouve.h);
-    if (r.regle === "personne") return { error: `${trouve.q?.prenom || "Ce proche"} ne laisse personne faire parler sa figurine.`, statut: 403 };
+    if (r.regle === "personne") return { error: `${trouve.q?.prenom || "Ce proche"} ne laisse personne faire parler son Mini-moi.`, statut: 403 };
     ami = { h: trouve.h, statut: r.regle === "libre" ? "jeu" : "demande", texte: dit, ...(r.jeunes ? { jeunes: true as const } : {}) };
   }
   // (📍 lot BP1 : le lieu où la photo a été prise, seulement avec une vraie photo ; un nom écrit à la main passe le filtre des mots)
@@ -376,7 +376,7 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
     const prenom = s(moi.prenom) || "Un proche";
     await prevenirUnHabitant(supabase, ami.h, {
       titre: ami.statut === "demande" ? `🎭 ${PHRASES_AMI.demandeTitre(prenom)}` : `🎭 ${prenom} te met en scène sur sa photo`,
-      corps: ami.statut === "demande" ? `Sa figurine te fait dire : « ${ami.texte} » ${PHRASES_AMI.rienNePart}` : `Sa figurine te fait dire : « ${ami.texte} » Tu peux répondre pour de vrai.`,
+      corps: ami.statut === "demande" ? `Son Mini-moi te fait dire : « ${ami.texte} » ${PHRASES_AMI.rienNePart}` : `Son Mini-moi te fait dire : « ${ami.texte} » Tu peux répondre pour de vrai.`,
       url: `/collection#figurines`,
       tag: `mise-${id}`,
     }).catch(() => 0);
@@ -555,9 +555,9 @@ export function consigneCommentaire(prenom: string, auteur: string, sonTexte: st
   const qui = prenom || "la personne";
   const lui = auteur || "son ami";
   return [
-    `${lui} a publié cette photo pour ses proches. Sa petite figurine, assise sur le bord bas, dit : « ${sonTexte} »`,
-    `La figurine de ${qui} vient s'asseoir à côté et lui répond. Tu écris ce qu'elle dit, à la première personne, en tutoyant ${lui}.`,
-    "Elle rebondit sur ce que dit la figurine de " + lui + " ET sur un détail qu'on voit vraiment sur la photo : elle ne décrit pas la photo.",
+    `${lui} a publié cette photo pour ses proches. Son petit Mini-moi, assis sur le bord bas, dit : « ${sonTexte} »`,
+    `Le Mini-moi de ${qui} vient s'asseoir à côté et lui répond. Tu écris ce qu'il dit, à la première personne, en tutoyant ${lui}.`,
+    "Il rebondit sur ce que dit le Mini-moi de " + lui + " ET sur un détail qu'on voit vraiment sur la photo : il ne décrit pas la photo.",
     "Écris UNE phrase pour chacun de ces cinq tons :",
     ...TONS.map((t) => `- ${t} : ${NOMS_TONS[t].aide}`),
     `Chaque phrase : courte, ${PHRASE_MAX - 40} caractères au plus, en français parlé. Pas d'émoji, pas de hashtag, pas de guillemets.`,
@@ -582,7 +582,7 @@ export async function proposerCommentaire(supabase: Supabase, moi: Habitant, idB
 /** (lot PC2) Venir s'asseoir à côté de la photo d'un proche, avec sa phrase, en public ou en privé. */
 export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unknown, texteBrut: unknown, tonBrut: unknown, iaBrut: unknown, priveBrut: unknown, voixBrute?: unknown, dureeBrute?: unknown, campBrut?: unknown, choixBrut?: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
   const texte = phraseRecue(texteBrut);
-  if (!texte) return { error: "Écris ce que dit ta figurine.", statut: 400 };
+  if (!texte) return { error: "Écris ce que dit ton Mini-moi.", statut: 400 };
   if (motInterdit(texte)) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
   const p = await photoDUnProche(supabase, moi, idBrut);
   if (!p) return { error: "Cette photo n'est plus là.", statut: 404 };
@@ -602,7 +602,7 @@ export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unkno
     if (liste.some((x) => x?.h === moi.id && campValide(x.choix))) return { error: "Tu as déjà tranché.", statut: 409 };
   }
   liste.push({ id, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: choix ? false : priveBrut === true, cree: new Date().toISOString(), ...(voix ? { voix } : {}), ...(camp ? { camp } : {}), ...(choix ? { choix } : {}) });
-  if (!(await ecrireJson(supabase, ficheCommentaires(p.id), { c: liste }))) return { error: "Ta figurine ne s'est pas assise. Réessaie.", statut: 502 };
+  if (!(await ecrireJson(supabase, ficheCommentaires(p.id), { c: liste }))) return { error: "Ton Mini-moi ne s'est pas assis. Réessaie.", statut: 502 };
   // (l'auteur est prévenu ; le même `tag` remplace la notification d'avant sur son téléphone)
   if (choix) await prevenirUnHabitant(supabase, p.fiche.h, { titre: PHRASES_VERDICT.notifReponse(s(moi.prenom) || "Un proche"), corps: `« ${texte} »`, url: `/collection#figurines`, tag: `reponses-${p.id}` }).catch(() => 0);
   return { id };
@@ -611,7 +611,7 @@ export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unkno
 /** (lot PC3) L'auteur de la photo répond à un commentaire (ping-pong) ; privé si le commentaire l'était. */
 export async function repondre(supabase: Supabase, moi: Habitant, idBrut: unknown, aBrut: unknown, texteBrut: unknown, tonBrut: unknown, iaBrut: unknown, voixBrute?: unknown, dureeBrute?: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
   const texte = phraseRecue(texteBrut);
-  if (!texte) return { error: "Écris ce que dit ta figurine.", statut: 400 };
+  if (!texte) return { error: "Écris ce que dit ton Mini-moi.", statut: 400 };
   if (motInterdit(texte)) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
   const id = idPhotoValide(idBrut);
   const a = idCommentaireValide(aBrut);
@@ -626,7 +626,7 @@ export async function repondre(supabase: Supabase, moi: Habitant, idBrut: unknow
   const nouveau = nouvelId().slice(0, 10);
   const voix = voixBrute ? await voixDeposee(supabase, moi, voixBrute, dureeBrute) : null;
   liste.push({ id: nouveau, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: cible.prive === true, cree: new Date().toISOString(), reponseA: cible.id, pour: cible.h, ...(voix ? { voix } : {}) });
-  if (!(await ecrireJson(supabase, ficheCommentaires(id), { c: liste }))) return { error: "Ta figurine n'a pas répondu. Réessaie.", statut: 502 };
+  if (!(await ecrireJson(supabase, ficheCommentaires(id), { c: liste }))) return { error: "Ton Mini-moi n'a pas répondu. Réessaie.", statut: 502 };
   return { id: nouveau };
 }
 
@@ -666,7 +666,7 @@ export async function repondreMiseEnScene(supabase: Supabase, moi: Habitant, idB
   const prenom = s(moi.prenom) || "Ton proche";
   await prevenirUnHabitant(supabase, s(f.h), {
     titre: statut === "refuse" ? `👯 ${prenom} préfère ne pas jouer dans ta scène` : statut === "jeu" ? `👯 ${prenom} a dit oui` : `👯 ${prenom} a répondu pour de vrai`,
-    corps: statut === "refuse" ? "Ta photo reste, sans sa figurine." : statut === "jeu" ? "Ta mise en scène est dans le fil de vos proches." : `« ${propre} »`,
+    corps: statut === "refuse" ? "Ta photo reste, sans son Mini-moi." : statut === "jeu" ? "Ta mise en scène est dans le fil de vos proches." : `« ${propre} »`,
     url: `/collection#figurines`,
     tag: `mise-${id}`,
   }).catch(() => 0);
@@ -702,7 +702,7 @@ export async function garderPlace(supabase: Supabase, moi: Habitant, idBrut: unk
   if (prevenir)
     await prevenirUnHabitant(supabase, ami.h, {
       titre: `🪑 ${s(moi.prenom) || "Un proche"} te garde une place`,
-      corps: `Sur sa photo, sa figurine dit : « ${s(f.texte)} » À toi de répondre.`,
+      corps: `Sur sa photo, son Mini-moi dit : « ${s(f.texte)} » À toi de répondre.`,
       url: `/collection?place=${id}`,
       tag: `place-${id}`,
     });

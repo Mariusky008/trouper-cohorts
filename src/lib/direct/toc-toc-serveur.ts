@@ -35,7 +35,7 @@ async function portesDe(supabase: Supabase, h: string, maintenant: number): Prom
 /** ✊ Frapper à sa porte (`cle` : sa clé de profil). */
 export async function frapper(supabase: Supabase, moi: Habitant, cleBrute: unknown, motBrut: unknown, maintenant = Date.now()): Promise<{ ok?: true; deja?: true; error?: string; statut?: number }> {
   const h = await hDeCle(supabase, cleBrute);
-  if (!h || h === moi.id) return { error: "Cette figurine n’existe pas.", statut: 404 };
+  if (!h || h === moi.id) return { error: "Ce Mini-moi n’existe pas.", statut: 404 };
   const [a, b, miens, siens] = await Promise.all([sesDixHuitAns(supabase, moi.id), sesDixHuitAns(supabase, h), prochesDe(supabase, moi.id), prochesDe(supabase, h)]);
   if (!memeTrancheAge(a, b)) return { error: P.ages, statut: 403 };
   if (miens.has(h) && siens.has(moi.id)) return { ok: true, deja: true };
@@ -72,7 +72,7 @@ export async function mesPortes(supabase: Supabase, moi: Habitant, maintenant = 
 /** ✋ Tope là (`oui`) ou « Pas maintenant » : la porte s'efface ; seul « Tope là » nous rend proches. */
 export async function repondrePorte(supabase: Supabase, moi: Habitant, cleBrute: unknown, oui: unknown, maintenant = Date.now()): Promise<{ ok?: true; error?: string; statut?: number }> {
   const h = await hDeCle(supabase, cleBrute);
-  if (!h) return { error: "Cette figurine n’existe pas.", statut: 404 };
+  if (!h) return { error: "Ce Mini-moi n’existe pas.", statut: 404 };
   if (oui === true) {
     const [a, b] = await Promise.all([sesDixHuitAns(supabase, moi.id), sesDixHuitAns(supabase, h)]);
     if (!memeTrancheAge(a, b)) return { error: P.ages, statut: 403 };

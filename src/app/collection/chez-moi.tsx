@@ -135,7 +135,7 @@ export function EnteteChezMoi({
         <a className="cm-attend" href="/univers">
           <b>{etat !== "absent" && etat.etape === "a-creer" ? "Ton univers est prêt à être créé ✨" : etat !== "absent" && etat.etape === "creation" ? "Ton univers se construit… 🛠️" : "Ton univers t’attend 🏡"}</b>
           <span>
-            {etat !== "absent" && etat.figurine ? "Pablito l’imagine avec toi, d’après ce que tu lui racontes." : "D’abord ta figurine, assise dans son fauteuil. Ensuite, on imagine ton univers ensemble."}
+            {etat !== "absent" && etat.figurine ? "Pablito l’imagine avec toi, d’après ce que tu lui racontes." : "D’abord ton Mini-moi, assis dans son fauteuil. Ensuite, on imagine ton univers ensemble."}
           </span>
           <span className="cm-attend-bouton">{etat !== "absent" && etat.etape === "creation" ? "Le voir" : "C’est parti"}</span>
         </a>
@@ -193,7 +193,7 @@ export function FenetreSurMonUnivers({ etat, souvenirs, entiere = false, childre
         {etat.figurine?.assise && (
           <span className="cm-place" style={{ left: `${place.x * 100}%`, top: `${Math.max(place.bas, place.hauteur + 0.02) * 100}%`, height: `${place.hauteur * 100}%` }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={etat.figurine.assise} alt="Ma figurine, chez elle" />
+            <img src={etat.figurine.assise} alt="Mon Mini-moi, chez lui" />
           </span>
         )}
       </a>
@@ -222,7 +222,7 @@ export function RaccourcisMoi({ allerA }: { allerA: (o: string) => void }) {
     <ul className="cm-moi-raccourcis" aria-label="Moi">
       <li>
         <button type="button" onClick={() => allerA("creer")}>
-          {ligne("🎭", "Ma figurine et mes mèmes", "Le studio : ses looks, ses mèmes prêts, le duo")}
+          {ligne("🎭", "Mon Mini-moi et mes mèmes", "Le studio : ses looks, ses mèmes prêts, le duo")}
         </button>
       </li>
       <li>

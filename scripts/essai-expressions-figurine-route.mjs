@@ -122,7 +122,7 @@ const e1 = await attendre(async () => {
 }, 60000);
 ok(e1?.empreinte === K1 && SEPT.every((e) => ADRESSE.test(e1.tetes?.[e] ?? "")) && ADRESSE.test(e1.corpsSansTete ?? "") && !e1.rate, `après la réponse : ses sept expressions, sa bouche ouverte et son corps sans sa tête, à adresse stable (${JSON.stringify(e1?.tetes ?? null)})`);
 const faites = (await expressionsIA()).slice(avant);
-ok(faites.length === 9 && ["SMILE", "LAUGHTER", "SURPRISE", "UNIMPRESSED", "GRIMACE", "SAD", "GRUMPY", "THOUGHTFUL", "TALKING"].every((m) => faites.some((c) => c.includes(m))) && faites.every((c) => c.includes(" high ")), `neuf demandes au moteur, une par tête (la réflexion et la bouche ouverte comprises), d'après sa figurine (fidélité haute) (${faites.length})`);
+ok(faites.length === 9 && ["SMILE", "LAUGHTER", "SURPRISE", "UNIMPRESSED", "GRIMACE", "SAD", "GRUMPY", "THOUGHTFUL", "TALKING"].every((m) => faites.some((c) => c.includes(m))) && faites.every((c) => c.includes(" high ")), `neuf demandes au moteur, une par tête (la réflexion et la bouche ouverte comprises), d'après son Mini-moi (fidélité haute) (${faites.length})`);
 const noms = await lister(`${LEA.id}/calques`);
 ok(
   SEPT.every((e) => noms.includes(`${K1}-expression-${e}.png`) && noms.includes(`${K1}-tete-${e}.png`)) && noms.includes(`${K1}-corps-sans-tete.png`) && noms.includes(`${K1}.json`),
@@ -171,7 +171,7 @@ const [figLea, parleLea] = await Promise.all(
   }),
 );
 const [mFig, mParle] = await Promise.all([figLea ? sharp(figLea).metadata() : {}, parleLea ? sharp(parleLea).metadata() : {}]);
-ok(Boolean(figLea && parleLea) && !figLea.equals(parleLea) && mFig.width === mParle.width && mFig.height === mParle.height, `🎙 sa figurine bouche ouverte (?bouche=1) : la même figurine, de la même taille, avec sa tête qui parle (${mParle.width} × ${mParle.height} ; ${figLea?.length} et ${parleLea?.length} octets ; ${mFig.width} × ${mFig.height})`);
+ok(Boolean(figLea && parleLea) && !figLea.equals(parleLea) && mFig.width === mParle.width && mFig.height === mParle.height, `🎙 son Mini-moi bouche ouverte (?bouche=1) : la même figurine, de la même taille, avec sa tête qui parle (${mParle.width} × ${mParle.height} ; ${figLea?.length} et ${parleLea?.length} octets ; ${mFig.width} × ${mFig.height})`);
 ok((await fetch(`${BASE}/api/direct/moment/0000000000/figurine?bouche=1`)).status === 404, "… un moment inconnu : 404");
 
 // ═══ 🗣️ FAITE AVANT LE 25 NOVEMBRE (SEPT TÊTES) : SEULE SA BOUCHE OUVERTE SE FAIT ═══
@@ -249,10 +249,10 @@ await json(`${ZOE.id}/calques/${KZ}-expressions.json`, { empreinte: KZ, tetes: {
 const nuit = await (await fetch(`${BASE}/api/cron/expressions-figurines`)).json();
 const ez = await etatDe(ZOE, KZ);
 ok(nuit.ok && nuit.rattrapees >= 1 && ez?.le && SEPT.every((e) => ADRESSE.test(ez.tetes?.[e] ?? "")) && !ez.rate && !ez.erreur, `la nuit : Zoé rattrapée, une heure après son passage raté (${JSON.stringify(nuit)})`);
-ok(!(await lister(`${MAX.id}/calques`)).length, "Max (sa figurine d'aujourd'hui seulement) : rien à faire");
+ok(!(await lister(`${MAX.id}/calques`)).length, "Max (son Mini-moi d'aujourd'hui seulement) : rien à faire");
 const a2 = await (await fetch(`${BASE}/api/admin/direct/expressions-habitants`, { method: "POST", headers: { "content-type": "application/json", cookie: COOKIE_ADMIN }, body: JSON.stringify({ action: "rattraper" }) })).json();
 ok(a2.rattrapage?.rattrapees === 0 && a2.etat?.pretes >= 2 && a2.etat.ratees === 0, `« Rattraper maintenant » : plus rien à rattraper (${JSON.stringify(a2.rattrapage ?? null)})`);
 ok(!/exemple/i.test(JSON.stringify([a1, a2, nuit])), "jamais le mot « exemple »");
 
-console.log(echecs ? `\n${echecs} échec(s)` : "\nles expressions de chaque figurine tiennent ✓");
+console.log(echecs ? `\n${echecs} échec(s)` : "\nles expressions de chaque Mini-moi tiennent ✓");
 process.exit(echecs ? 1 : 0);

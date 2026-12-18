@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const id = (await params).id;
   const l = await charger(id);
   const titre = l ? `🎙️ ${l.de.prenom} t’a laissé un message` : "Un message ClikMe";
-  const description = l ? "Touche pour écouter sa figurine, puis réponds avec la tienne." : "Ce message s’est effacé.";
+  const description = l ? "Touche pour écouter son Mini-moi, puis réponds avec le tien." : "Ce message s’est effacé.";
   // (son aperçu : une vraie carte, en JPEG, à une adresse qui ne change pas — `apercu/route.tsx`)
   const image = { url: `/t/${encodeURIComponent(id)}/apercu`, width: 1200, height: 630, type: "image/jpeg", alt: titre };
   return {

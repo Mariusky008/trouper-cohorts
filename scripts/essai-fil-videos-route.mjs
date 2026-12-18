@@ -93,9 +93,9 @@ for (const t of THEMES) {
 // (👀 S4, 2 décembre 2026 : un visiteur sans figurine regarde le fil — les vidéos des moins de 18 ans, rien de personne)
 const visiteur = await fil(null);
 const vids = (visiteur.fil?.cartes ?? []).map((c) => c.id).sort();
-ok(visiteur.statut === 200 && visiteur.fil?.visiteur === true, "sans figurine sur ce téléphone : le fil se regarde quand même (`visiteur`)");
+ok(visiteur.statut === 200 && visiteur.fil?.visiteur === true, "sans Mini-moi sur ce téléphone : le fil se regarde quand même (`visiteur`)");
 ok(vids.join(",") === "fvJeun00001,fvJeun00002", `… les vidéos des moins de 18 ans seulement, on ne sait pas son âge (${vids.join(",")})`);
-ok(visiteur.fil?.moi?.figurine === null && visiteur.fil.cartes.every((c) => c.raison?.sorte !== "proches"), "… sans figurine, sans proches");
+ok(visiteur.fil?.moi?.figurine === null && visiteur.fil.cartes.every((c) => c.raison?.sorte !== "proches"), "… sans Mini-moi, sans proches");
 ok((await details(null, "fvJeun00001")).statut === 401, "… mais les détails d'une vidéo (ceux qui ont réagi) : 401");
 ok((await poster(null, { action: "reagir", id: "fvJeun00001", t: 3, cle: "rire" })).statut === 401, "… et réagir : 401");
 ok((await appel(null, `${ROUTE}?autour=1`)).statut === 401, "… et ce qui vit autour : 401");
@@ -111,7 +111,7 @@ ok(f1.fil.cartes.every((c, i) => i === 0 || c.theme !== f1.fil.cartes[i - 1].the
 ok(f1.fil.cartes[0].raison.sorte === "passion" && f1.fil.cartes[2].raison.sorte === "tendance", "… « Pour toi » (sa passion), « Tendance aujourd'hui » (le plus regardé)");
 ok(f1.fil.cartes.find((c) => c.id === "fvFoot00003")?.hauteur === true && !f1.fil.cartes.find((c) => c.id === "fvFoot00001")?.hauteur, "la vidéo en hauteur est dite (elle prendra tout l'écran)");
 ok(f1.fil.themes.join(",") === "foot,cuisine,musique,humour,parents", `le filtre : ses passions d'abord, puis les autres thèmes du jour (${f1.fil.themes.join(",")})`);
-ok(typeof f1.fil.moi?.figurine === "string" && f1.fil.moi.figurine.length > 0, "sa figurine (elle prendra la scène quand elle réagit)");
+ok(typeof f1.fil.moi?.figurine === "string" && f1.fil.moi.figurine.length > 0, "son Mini-moi (elle prendra la scène quand elle réagit)");
 ok(!JSON.stringify(f1).includes(LEA.id) && !JSON.stringify(f1).includes(HUGO.id), "jamais un compte dans le fil");
 
 // ═══ INÈS, 16 ANS ═══
@@ -139,7 +139,7 @@ const d1 = await details(LEA, "fvHumo00002");
 const avant = d1.details?.avant ?? [];
 ok(d1.statut === 200 && avant.length === 2 && avant[0].prenom === "Hugo" && avant[0].proche === true && avant[1].prenom === "Zoé" && !avant[1].proche, "les détails de la vidéo : Hugo d'abord (son proche), puis Zoé");
 ok(avant[0].reactions.map((r) => `${r.t}:${r.cle}`).join(",") === "3.2:rire,5:coeur", `… les réactions de Hugo, à leur seconde (${avant[0].reactions.map((r) => `${r.t}:${r.cle}`).join(",")})`);
-ok(typeof avant[0].figurine === "string" && d1.details.reagi === 2 && d1.details.miennes.length === 0 && d1.details.coms === 0, "… leur figurine ; deux ont réagi ; pas encore elle, pas encore de mot");
+ok(typeof avant[0].figurine === "string" && d1.details.reagi === 2 && d1.details.miennes.length === 0 && d1.details.coms === 0, "… leur Mini-moi ; deux ont réagi ; pas encore elle, pas encore de mot");
 ok(!JSON.stringify(d1).includes(HUGO.id) && !JSON.stringify(d1).includes(ZOE.id), "… jamais un compte");
 
 // ═══ LÉA RÉAGIT ET DIT UN MOT ═══
@@ -161,7 +161,7 @@ const disc = await appel(HUGO, `/api/direct/discussion-video?video=fvHumo00002`)
 ok(disc.statut === 200 && (disc.discussion?.ecrits ?? []).some((e) => e.texte === "Trop fort ce passage"), "… et dans la discussion de la vidéo (💬), le même mot");
 
 // ═══ « MA FIGURINE PEUT RÉAPPARAÎTRE » COUPÉ ═══
-ok((await appel(HUGO, "/api/direct/salons-ouverts", { action: "reapparaitre", oui: false })).oui === false, "Hugo coupe « Ma figurine peut réapparaître dans les salons »");
+ok((await appel(HUGO, "/api/direct/salons-ouverts", { action: "reapparaitre", oui: false })).oui === false, "Hugo coupe « Mon Mini-moi peut réapparaître dans les salons »");
 const d4 = await details(LEA, "fvHumo00002");
 ok(!d4.details.avant.some((a) => a.prenom === "Hugo") && d4.details.avant.some((a) => a.prenom === "Zoé"), "… il n'est plus parmi ceux d'avant (Zoé, si)");
 const f3 = await fil(LEA);

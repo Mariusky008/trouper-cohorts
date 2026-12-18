@@ -59,7 +59,7 @@ export function CeQueTaFigurineSait() {
   }
   const n = savoir.choses.length;
   return (
-    <section className="cn-savoir" aria-label="Ce que ta figurine sait de toi">
+    <section className="cn-savoir" aria-label="Ce que ton Mini-moi sait de toi">
       <button
         type="button"
         className="cn-savoir-tete"
@@ -69,12 +69,12 @@ export function CeQueTaFigurineSait() {
           setOuvert(!ouvert);
         }}
       >
-        <b>🧠 Ce que ta figurine sait de toi</b>
-        <small>{n ? `Elle a retenu ${n} chose${n > 1 ? "s" : ""} sur toi` : "Ta carte, pour l’instant"} · {ouvert ? "Fermer" : "Voir"}</small>
+        <b>🧠 Ce que ton Mini-moi sait de toi</b>
+        <small>{n ? `Il a retenu ${n} chose${n > 1 ? "s" : ""} sur toi` : "Ta carte, pour l’instant"} · {ouvert ? "Fermer" : "Voir"}</small>
       </button>
       {ouvert && (
         <div className="cn-savoir-corps">
-          <p className="cn-note">Tout est gardé sur ClikMe, jamais ailleurs, et seulement pour que ta figurine te ressemble. Tu peux tout effacer.</p>
+          <p className="cn-note">Tout est gardé sur ClikMe, jamais ailleurs, et seulement pour que ton Mini-moi te ressemble. Tu peux tout effacer.</p>
           {savoir.carte && (
             <div className="cn-carte">
               <b>🃏 Ta carte</b>
@@ -99,7 +99,7 @@ export function CeQueTaFigurineSait() {
                     <b>{c.titre}</b>
                     <em>{c.texte}</em>
                   </span>
-                  <button type="button" aria-label="Effacer" onClick={() => oublier({ action: "oublier", le: c.le }, "Effacer ceci ? Ta figurine l’oubliera.")}>
+                  <button type="button" aria-label="Effacer" onClick={() => oublier({ action: "oublier", le: c.le }, "Effacer ceci ? Ton Mini-moi l’oubliera.")}>
                     🗑️
                   </button>
                 </li>
@@ -107,7 +107,7 @@ export function CeQueTaFigurineSait() {
             </ul>
           )}
           {n > 0 && (
-            <button type="button" className="cn-tout" onClick={() => oublier({ action: "tout-oublier" }, "Tout effacer ? Ta figurine oubliera tout ce qu’elle a appris de toi (ta carte et ta figurine restent).")}>
+            <button type="button" className="cn-tout" onClick={() => oublier({ action: "tout-oublier" }, "Tout effacer ? Ton Mini-moi oubliera tout ce qu’il a appris de toi (ta carte et ton Mini-moi restent).")}>
               Tout effacer
             </button>
           )}
@@ -188,8 +188,8 @@ export function ProtegerFigurine({ mode, protegee, onFait }: { mode: "proteger" 
   }
   if (fait)
     return (
-      <section className="cn-proteger fait" aria-label="Ta figurine est protégée">
-        <b>🔐 Ta figurine est sauvegardée</b>
+      <section className="cn-proteger fait" aria-label="Ton Mini-moi est protégé">
+        <b>🔐 Ton Mini-moi est sauvegardé</b>
         <small>
           Ton adresse : <strong data-adresse-protegee>{fait}</strong>
         </small>
@@ -198,27 +198,27 @@ export function ProtegerFigurine({ mode, protegee, onFait }: { mode: "proteger" 
           <li>
             Sur ton nouveau téléphone, va sur <strong>clikme.fr/collection</strong>
           </li>
-          <li>Touche « J’ai déjà une figurine »</li>
+          <li>Touche « J’ai déjà un Mini-moi »</li>
           <li>Tape ton adresse e-mail ({fait}), puis le code à six chiffres qu’on t’y envoie</li>
         </ol>
-        <small>Elle sera là, avec tout ce qu’elle sait de toi.</small>
+        <small>Il sera là, avec tout ce qu’il sait de toi.</small>
       </section>
     );
   if (!ouvert)
     return (
       // (14/12, marius : l'écran de sauvegarde dit « Touche "J'ai déjà une figurine" » — le bouton porte ces mots-là)
       <button type="button" className="cn-retrouver-lien" data-deja-figurine onClick={() => setOuvert(true)}>
-        <b>🔑 J’ai déjà une figurine</b>
-        <small>Retrouve-la avec ton adresse e-mail et un code</small>
+        <b>🔑 J’ai déjà un Mini-moi</b>
+        <small>Retrouve-le avec ton adresse e-mail et un code</small>
       </button>
     );
   return (
-    <section className="cn-proteger" ref={ici} aria-label={mode === "proteger" ? "Protège ta figurine" : "Retrouve ta figurine"}>
-      <b>{mode === "proteger" ? "🔐 Ne perds jamais ta figurine" : "🔎 Retrouve ta figurine"}</b>
+    <section className="cn-proteger" ref={ici} aria-label={mode === "proteger" ? "Protège ton Mini-moi" : "Retrouve ton Mini-moi"}>
+      <b>{mode === "proteger" ? "🔐 Ne perds jamais ton Mini-moi" : "🔎 Retrouve ton Mini-moi"}</b>
       <small>
         {mode === "proteger"
-          ? "Ton adresse e-mail la protège : si tu changes de téléphone, un code suffit pour la retrouver. Elle ne t’abonne à rien."
-          : "L’adresse e-mail qui protège ta figurine : on t’y envoie un code à six chiffres."}
+          ? "Ton adresse e-mail le protège : si tu changes de téléphone, un code suffit pour le retrouver. Elle ne t’abonne à rien."
+          : "L’adresse e-mail qui protège ton Mini-moi : on t’y envoie un code à six chiffres."}
       </small>
       {!envoye ? (
         <span className="cn-ligne">

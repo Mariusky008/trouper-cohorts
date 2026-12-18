@@ -54,7 +54,7 @@ const serveur = readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8"
 ok(/x\.pour === moi\.id/.test(serveur), "une réponse à un privé reste visible seulement des deux");
 ok(/prive: cible\.prive === true/.test(serveur), "la réponse à un privé est privée");
 // (lot PC1b) qui parle, les attitudes, la feuille Créer
-ok(C.QUI.join(",") === "moi,ange-demon,reaction" && C.quiValide("x") === "moi", "qui parle : moi, ange et démon, une réaction (pas de figurines en plus)");
+ok(C.QUI.join(",") === "moi,ange-demon,reaction" && C.quiValide("x") === "moi", "qui parle : moi, ange et démon, une réaction (pas de Mini-moi en plus)");
 ok(C.ATTITUDES.every((a) => a.cle && a.e && a.nom) && C.attitudeValide("rit") === "rit" && C.attitudeValide("danse") === null, "les attitudes sont des rushes connus");
 ok(C.CHOIX_CREER.length === 10 && C.CHOIX_CREER[3].cle === "balade" && C.CHOIX_CREER[5].cle === "verdict", "la feuille Créer : les huit choix de la maquette (écran 11), plus « 🚶 Une balade » sous « Une vidéo » (lot AB2) et « 📸 Le Double Verdict » sous « Ange et démon » (lot DV1)");
 ok(C.PIEDS_DANS_LE_RUSH > C.ASSISE_DANS_LE_RUSH && C.PIEDS_DANS_LE_RUSH < 1, "debout : les pieds plus bas que l'assise");

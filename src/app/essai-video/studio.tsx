@@ -103,7 +103,7 @@ export type FigurineStudio =
  * figurines de Découvrir, avec ses anciens boutons ＋ Créer).
  */
 const RETOUR_FIGURINES = "/collection#figurines";
-const RETOUR_FIGURINES_TEXTE = "Retour aux Figurines";
+const RETOUR_FIGURINES_TEXTE = "Retour aux Mini-moi";
 const W = 720;
 const H = 1280;
 const DUREE_MAX = 30;
@@ -1784,7 +1784,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
       `Moteur : ${mesures.moteur === "GPU" ? "carte graphique" : mesures.moteur === "CPU" ? "processeur" : "—"}`,
       `Téléchargé pour le suivi : ${mesures.poids ? `${(mesures.poids / 1e6).toFixed(1)} Mo` : "inconnu (déjà en cache ?)"}`,
       `Enregistrement : ${typeVideo() || "impossible"}`,
-      `Figurine : ${fig.genre === "vivante" ? "la tienne" : "celle de démonstration"}`,
+      `Mini-moi : ${fig.genre === "vivante" ? "le tien" : "celui de démonstration"}`,
       `Lecture : ${mesures.aPart ? "à part (l’écran ne l’attend pas)" : `sur l’écran${mesures.pourquoi ? ` (à part impossible : ${mesures.pourquoi})` : ""}`}`,
       ...(fig.genre === "vivante" ? [`Visage animé : ${mesures.couches} morceaux, placés d’après ${mesures.zones || "—"}`] : []),
       `Caméra : ${tailleCamera || "—"}`,
@@ -1941,8 +1941,8 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             <div className="ev-vivants-haut">
               {planVivant && (
                 <>
-                  <input value={bulleVivante} maxLength={60} onChange={(e) => setBulleVivante(e.target.value)} placeholder="💬 Ce que dit ta figurine" aria-label="Ce que dit ta figurine" data-bulle-vivante />
-                  <button type="button" aria-label="Retourner ta figurine" onClick={() => (miroirVivant.current = !miroirVivant.current)} data-miroir-vivant>
+                  <input value={bulleVivante} maxLength={60} onChange={(e) => setBulleVivante(e.target.value)} placeholder="💬 Ce que dit ton Mini-moi" aria-label="Ce que dit ton Mini-moi" data-bulle-vivante />
+                  <button type="button" aria-label="Retourner ton Mini-moi" onClick={() => (miroirVivant.current = !miroirVivant.current)} data-miroir-vivant>
                     ⇆
                   </button>
                   <button
@@ -2004,7 +2004,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
                 </div>
               </div>
             )}
-            <div className="ev-vivants-plans" role="group" aria-label="Les plans de ta figurine vivante">
+            <div className="ev-vivants-plans" role="group" aria-label="Les plans de ton Mini-moi vivant">
               {GROUPES_PLANS.map((g) => {
                 const plans = PLANS_VIVANTS.filter((p) => groupeDuPlan(p.cle) === g.cle && vivants.some((r) => r.cle === p.cle));
                 const fermes = g.cle === "packs" ? PACKS.filter((p) => !p.adultes && !p.sansApercu && !packsAchetes.includes(p.cle)) : [];
@@ -2033,13 +2033,13 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
               })}
               <button type="button" aria-pressed={planVivant === null} onClick={() => setPlanVivant(null)} data-plan-vivant="classique">
                 <i aria-hidden="true">🧍</i>
-                Figurine
+                Mini-moi
               </button>
             </div>
           </div>
         )}
         {publication && lieu === "lieu" && etat === "on" && !film && fig.genre === "vivante" && !planVivant && (
-          <div className={`ev-expressions${gagsOuverts ? " haut" : ""}`} role="group" aria-label="Les expressions de ta figurine" data-expressions-creer>
+          <div className={`ev-expressions${gagsOuverts ? " haut" : ""}`} role="group" aria-label="Les expressions de ton Mini-moi" data-expressions-creer>
             {EXPRESSIONS_TOUCHEES.map((x) => (
               <button
                 key={x.e}
@@ -2115,7 +2115,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         )}
         {publication && lieu === "lieu" && etat === "on" && !film && !enreg && !reglee && (
           <p className="ev-conseil-reglage" data-conseil-reglage>
-            🤏 Pince ta figurine pour l’agrandir ou la rapetisser, glisse-la pour la placer
+            🤏 Pince ton Mini-moi pour l’agrandir ou le rapetisser, glisse-le pour le placer
           </p>
         )}
         <video ref={camera} muted playsInline className={voirCamera && etat === "on" ? "ev-cam ev-cam-vue" : "ev-cam"} aria-hidden="true" />
@@ -2152,13 +2152,13 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
         )}
         {etat !== "on" && !publication && (
           <div className="ev-accueil">
-            <h1>{publication ? "🎬 Ma vidéo" : "🎥 Ma figurine à l’écran"}</h1>
-            <p>Tu parles à la caméra comme pour une story. Ta figurine fait tes mouvements de tête, ta bouche et tes expressions, avec ta vraie voix.</p>
+            <h1>{publication ? "🎬 Ma vidéo" : "🎥 Mon Mini-moi à l’écran"}</h1>
+            <p>Tu parles à la caméra comme pour une story. Ton Mini-moi fait tes mouvements de tête, ta bouche et tes expressions, avec ta vraie voix.</p>
             <p className="ev-discret">Ton visage ne quitte jamais ce téléphone et n’apparaît jamais dans la vidéo. {publication ? "Rien ne part avant que tu appuies sur « Publier »." : "Rien n’est envoyé."}</p>
-            {fig.genre === "demo" && <p className="ev-discret">Pas de compte ClikMe sur ce navigateur : c’est la figurine de démonstration. Ouvre ce lien là où tu es connecté pour avoir la tienne.</p>}
+            {fig.genre === "demo" && <p className="ev-discret">Pas de compte ClikMe sur ce navigateur : c’est le Mini-moi de démonstration. Ouvre ce lien là où tu es connecté pour avoir le tien.</p>}
             {fig.genre === "vivante" && manquent > 0 && (
               <>
-                <p className="ev-discret">Pour que ta figurine cligne des yeux, bouge les sourcils, forme chaque son avec sa bouche et se tienne debout dans le vrai décor, il lui faut {manquent} images de plus. Elles se fabriquent une seule fois.</p>
+                <p className="ev-discret">Pour que ton Mini-moi cligne des yeux, bouge les sourcils, forme chaque son avec sa bouche et se tienne debout dans le vrai décor, il lui faut {manquent} images de plus. Elles se fabriquent une seule fois.</p>
                 <button type="button" className="ev-petit ev-fab" onClick={() => void fabriquer()} disabled={fabrique === "en-cours"}>
                   {fabrique === "en-cours" ? "⏳ Ça se fabrique… (une à deux minutes, reste sur la page)" : "✨ Fabriquer mon visage animé"}
                 </button>
@@ -2379,7 +2379,7 @@ export function StudioFigurine({ fig, publication }: { fig: FigurineStudio; publ
             ) : (
               <>
                 {balade && moments.length > 0 && <p className="ev-discret">{bullesRatees ? PHRASES_BALADE.rate : PHRASES_BALADE.gravees}</p>}
-                <p className="ev-discret">{Math.round(film.duree)} s · ta figurine, ta voix, ton décor : ton visage n’apparaît pas.</p>
+                <p className="ev-discret">{Math.round(film.duree)} s · ton Mini-moi, ta voix, ton décor : ton visage n’apparaît pas.</p>
                 {pub.quoi === "erreur" && <p className="ev-fort">{pub.texte}</p>}
                 {libre && (
                   <div className="ev-ou" data-ou-envoyer>

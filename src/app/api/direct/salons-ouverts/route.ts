@@ -98,7 +98,7 @@ import {
 export const dynamic = "force-dynamic";
 
 const sansCache = { "cache-control": "private, no-store" };
-const SANS_COMPTE = { error: "Crée d’abord ta figurine sur ce téléphone." };
+const SANS_COMPTE = { error: "Crée d’abord ton Mini-moi sur ce téléphone." };
 // (27 novembre 2026, le propriétaire : « Pour entrer, il te faut ta figurine » alors qu'il en a une) la base qui n'a pas
 // répondu n'est pas une figurine absente : 503, et l'écran propose de réessayer
 const PANNE = { error: "Le salon ne répond pas pour l’instant. Réessaie dans un instant.", panne: true };

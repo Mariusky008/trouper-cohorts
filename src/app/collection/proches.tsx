@@ -321,7 +321,7 @@ export function Proches({
     try {
       const r = await fetch(`${ROUTE}?moi=1`, { cache: "no-store" });
       const j = (await r.json().catch(() => ({}))) as { moi?: FigurineVue } & Reponse;
-      if (!j.moi) throw new Error(j.error || "Ta figurine ne s’est pas chargée. Réessaie.");
+      if (!j.moi) throw new Error(j.error || "Ton Mini-moi ne s’est pas chargé. Réessaie.");
       setWhatsapp(j.moi);
     } catch (e) {
       setErreur(message(e));
@@ -437,9 +437,9 @@ export function Proches({
         <Feuille ouverte={inviteOuverte} onFermer={() => setInviteOuverte(false)} titre={`Le lien de ${invite.prenom}`} className="pr-feuille">
           <div className="pr-invite">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {invite.image && <img src={invite.image} alt={`La figurine de ${invite.prenom}`} draggable={false} />}
+            {invite.image && <img src={invite.image} alt={`Le Mini-moi de ${invite.prenom}`} draggable={false} />}
             <b>{invite.prenom} veut être ton proche</b>
-            <p>Ajoute {invite.prenom} : vos figurines pourront se parler, avec vos voix.</p>
+            <p>Ajoute {invite.prenom} : vos Mini-moi pourront se parler, avec vos voix.</p>
             {invite.proche ? (
               <span className="pr-deja">Déjà dans tes proches ✓</span>
             ) : (
@@ -481,9 +481,9 @@ export function Proches({
       const toc = visites?.passes.find((v) => v.cle === p.cle && v.nouveau);
       if (toc && !cadeaux.length) ev.push({ txt: "🚪 a frappé à ta porte", le: toc.le, n: 1, rang: 2 });
       const mot = rituel?.mots.find((m) => m.de.cle === p.cle);
-      if (mot) ev.push({ txt: "☀️ Sa figurine a réagi à ton humeur", le: mot.le, n: 0, rang: 1 });
+      if (mot) ev.push({ txt: "☀️ Son Mini-moi a réagi à ton humeur", le: mot.le, n: 0, rang: 1 });
       const fin = rituel?.fins.find((f) => f.lui.cle === p.cle);
-      if (fin) ev.push({ txt: "🌙 Vos figurines se sont parlé cette nuit", le: fin.jour, n: 0, rang: 1 });
+      if (fin) ev.push({ txt: "🌙 Vos Mini-moi se sont parlé cette nuit", le: fin.jour, n: 0, rang: 1 });
       // 📚 (l'étagère, lot E2) un rappel du jour, un souvenir pas encore vu, une promesse en relance
       if (p.etagere) ev.push({ txt: p.etagere.txt, le: p.dernier?.le ?? "", n: 0, rang: p.etagere.rang });
       const haut = ev.reduce((a, b) => (b.rang > a.rang ? b : a));
@@ -515,7 +515,7 @@ export function Proches({
         {/* 🏠 (14 novembre 2026) « Messages » : mon univers est parti dans « Ma maison » (`ma-maison.tsx`) */}
         <EnteteChezMoi actif={visible && compte !== null} onHumeur={() => setHumeurOuverte(true)} visites={visites} nouveautes={nouveautes} onVisites={decouvrir} sansFenetre />
         {compte === null ? null : !compte || !prete ? (
-          <p className="cm-doux">Tes conversations arriveront ici, dès que ta figurine sera là.</p>
+          <p className="cm-doux">Tes conversations arriveront ici, dès que ton Mini-moi sera là.</p>
         ) : (
           <>
             {!donnees && !erreur && (
@@ -621,7 +621,7 @@ export function Proches({
               <div className="cm-vide" data-invite-un-pote={premiersPas ? "" : undefined}>
                 {/* (👣 les premiers pas, lot 4 : sans proche, Messages ne propose qu'une chose — inviter un pote) */}
                 <b>{premiersPas ? PHRASES_PREMIERS_PAS_MESSAGES.titre : "Pas encore de conversation"}</b>
-                <p>{premiersPas ? PHRASES_PREMIERS_PAS_MESSAGES.texte : "Ajoute tes proches : vos figurines se parleront, avec vos voix."}</p>
+                <p>{premiersPas ? PHRASES_PREMIERS_PAS_MESSAGES.texte : "Ajoute tes proches : vos Mini-moi se parleront, avec vos voix."}</p>
                 <button type="button" className="pr-bouton" onClick={() => setPlus("menu")}>
                   {premiersPas ? PHRASES_PREMIERS_PAS_MESSAGES.bouton : "＋ Ajouter un proche"}
                 </button>
@@ -657,7 +657,7 @@ export function Proches({
                       <span aria-hidden="true">🎙️</span>
                       <span>
                         <b>Parler à un proche</b>
-                        <small>Ta figurine lui parle, avec ta voix</small>
+                        <small>Ton Mini-moi lui parle, avec ta voix</small>
                       </span>
                     </button>
                   )}
@@ -673,7 +673,7 @@ export function Proches({
                     <span aria-hidden="true">🎭</span>
                     <span>
                       <b>Créer un mème</b>
-                      <small>Ta figurine le dit ; tu l’envoies sur WhatsApp</small>
+                      <small>Ton Mini-moi le dit ; tu l’envoies sur WhatsApp</small>
                     </span>
                   </button>
                   <button
@@ -687,7 +687,7 @@ export function Proches({
                     <span aria-hidden="true">💬</span>
                     <span>
                       <b>Par WhatsApp</b>
-                      <small>À quelqu’un qui n’a pas ClikMe : ta figurine lui arrive en vidéo</small>
+                      <small>À quelqu’un qui n’a pas ClikMe : ton Mini-moi lui arrive en vidéo</small>
                     </span>
                   </button>
                   <button
@@ -757,10 +757,10 @@ export function Proches({
       <div className="pr">
         {tete}
         <div className="pr-vide">
-          <b>Ta figurine d’abord</b>
-          <p>C’est elle qui parlera à tes proches, avec ta voix, et qui fera les têtes.</p>
+          <b>Ton Mini-moi d’abord</b>
+          <p>C’est lui qui parlera à tes proches, avec ta voix, et qui fera les têtes.</p>
           <button type="button" className="pr-bouton" onClick={() => allerA("figurine")}>
-            🎭 Créer ma figurine
+            🎭 Créer mon Mini-moi
           </button>
         </div>
       </div>
@@ -794,7 +794,7 @@ export function Proches({
             <article key={p.cle} className={`pr-carte lien-${p.lien}${p.nonLus ? " nouveau" : ""}${p.la ? " la" : ""}`} data-cle={p.cle}>
               <button type="button" className="pr-mini" disabled={p.lien !== "proches"} aria-label={`Ta conversation avec ${p.prenom}`} onClick={() => ouvrir({ cle: p.cle, parler: false })}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.imageHumeur || p.image} alt={`La figurine de ${p.prenom}`} draggable={false} style={{ animationDelay: `${(-0.7 * i).toFixed(1)}s` }} />
+                <img src={p.imageHumeur || p.image} alt={`Le Mini-moi de ${p.prenom}`} draggable={false} style={{ animationDelay: `${(-0.7 * i).toFixed(1)}s` }} />
                 {/* ☀️ son humeur du jour : sa figurine la porte */}
                 {p.humeur && (
                   <span className="pr-humeur" aria-label={`Son humeur du jour : ${humeurDe(p.humeur)?.court ?? ""}`}>
@@ -854,7 +854,7 @@ export function Proches({
           </span>
           <span className="pr-wa-texte">
             <b>Quelqu’un n’a pas ClikMe ?</b>
-            <span>Ta figurine lui arrive par WhatsApp. Pour te répondre, il suffit d’un selfie : sa figurine est prête en une minute.</span>
+            <span>Ton Mini-moi lui arrive par WhatsApp. Pour te répondre, il suffit d’un selfie : son Mini-moi est prêt en une minute.</span>
             <button type="button" className="pr-bouton clair" disabled={geste === "whatsapp"} onClick={() => void parlerParWhatsApp()}>
               {geste === "whatsapp" ? "…" : "🎙️ Lui parler par WhatsApp"}
             </button>
@@ -866,7 +866,7 @@ export function Proches({
       {donnees?.cle && (
         <div className="pr-lien">
           <b>Ajoute tes proches</b>
-          <span>Envoie ton lien : ils t’ajoutent, tu les ajoutes, et vos figurines se parlent.</span>
+          <span>Envoie ton lien : ils t’ajoutent, tu les ajoutes, et vos Mini-moi se parlent.</span>
           <button type="button" className="pr-bouton clair" onClick={() => void partager()}>
             {copie ? "Lien copié ✓" : "🔗 Envoyer mon lien"}
           </button>
@@ -1611,14 +1611,14 @@ function Conversation({ cle, parler, onFermer, chezMoi }: { cle: string; parler:
             data-geste={gesteEcoute}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={pEcoute?.n ?? imageEcoute} alt={m?.moi ? `La figurine de ${fil.lui.prenom}, qui écoute` : "Ta figurine, qui écoute"} draggable={false} />
+            <img src={pEcoute?.n ?? imageEcoute} alt={m?.moi ? `Le Mini-moi de ${fil.lui.prenom}, qui écoute` : "Ton Mini-moi, qui écoute"} draggable={false} />
           </span>
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             className="pr-ecoute"
             src={imageEcoute}
-            alt={m?.moi ? `La figurine de ${fil.lui.prenom}, qui écoute` : "Ta figurine, qui écoute"}
+            alt={m?.moi ? `Le Mini-moi de ${fil.lui.prenom}, qui écoute` : "Ton Mini-moi, qui écoute"}
             draggable={false}
             data-posture={postureEcoute}
             data-geste={gesteEcoute}
@@ -1765,14 +1765,14 @@ function Conversation({ cle, parler, onFermer, chezMoi }: { cle: string; parler:
             return (
               <li key={a.id} className="pv-aparte-fil">
                 <div>
-                  <b>🎭 VOS FIGURINES, EN APARTÉ · {heure(a.le)}</b>
+                  <b>🎭 VOS MINI-MOI, EN APARTÉ · {heure(a.le)}</b>
                   {a.mots.map((y, k) => (
                     <p key={k}>
-                      <small>{y.moi ? "Ta figurine" : `Celle de ${fil.lui.prenom}`} :</small> « {y.moi ? mienne : sienne} »
+                      <small>{y.moi ? "Ton Mini-moi" : `Celui de ${fil.lui.prenom}`} :</small> « {y.moi ? mienne : sienne} »
                     </p>
                   ))}
                   <span className="pv-aparte-bas">
-                    <small>Écrit par vos figurines · IA</small>
+                    <small>Écrit par vos Mini-moi · IA</small>
                     <button type="button" onClick={() => void effacerAparte(a.id)}>
                       Effacer
                     </button>
@@ -1810,7 +1810,7 @@ function Conversation({ cle, parler, onFermer, chezMoi }: { cle: string; parler:
                 key={x.id}
                 m={x}
                 vu={i === iVue}
-                bas={`🎬 ${x.video?.figurine ? "🎭 Faite avec sa figurine · " : ""}${emojis ? `${emojis} · ` : ""}${heure(x.le)}${x.nouveau ? " · nouveau" : ""}${reactionsDe(x.id) ? ` · ${reactionsDe(x.id)}` : ""}`}
+                bas={`🎬 ${x.video?.figurine ? "🎭 Faite avec son Mini-moi · " : ""}${emojis ? `${emojis} · ` : ""}${heure(x.le)}${x.nouveau ? " · nouveau" : ""}${reactionsDe(x.id) ? ` · ${reactionsDe(x.id)}` : ""}`}
                 gestes={appui.props(x.id)}
                 onOuvrir={() => {
                   if (appui.etaitLong()) return;
@@ -1906,7 +1906,7 @@ function Conversation({ cle, parler, onFermer, chezMoi }: { cle: string; parler:
         {/* 🕸️ (l'étagère, lot E3) rien que pour moi, de ma figurine : la poussière, et une accroche */}
         {et.poussiere && <CartePoussiere texte={et.poussiere.texte} bouton={et.poussiere.bouton} onParler={() => (fig.current?.arreter(), setActivite(Date.now()), setEnregistrer(true))} />}
       </ol>
-      {astuce && fil.messages.length > 0 && <p className="pv-astuce">👆 Appui long sur un message : ta figurine réagit</p>}
+      {astuce && fil.messages.length > 0 && <p className="pv-astuce">👆 Appui long sur un message : ton Mini-moi réagit</p>}
       {info && (
         <p className="pr-info" role="status">
           {info}
@@ -2366,7 +2366,7 @@ export function Parler({
       )}
       {compris ? (
         <span className="pr-qui">
-          <b>Ta figurine a compris ça</b>
+          <b>Ton Mini-moi a compris ça</b>
           <small>{lui ? `Avant d’envoyer à ${prenom}` : "Avant de l’envoyer par WhatsApp"}</small>
         </span>
       ) : (
@@ -2422,7 +2422,7 @@ export function Parler({
             <input type="text" value={pour} maxLength={30} autoComplete="off" onChange={(e) => setPour(e.target.value)} />
           </label>
         )}
-        <h3 className="pr-titre">Ce qu’elle va jouer</h3>
+        <h3 className="pr-titre">Ce qu’il va jouer</h3>
         {!compris.transcrit && <p className="pr-note">Je n’ai pas pu écrire ce que tu as dit : choisis juste sa tête.</p>}
         <ol className="pr-choix">
           {compris.repliques.map((x, i) => {
@@ -2484,11 +2484,11 @@ export function Parler({
   return (
     <div className="pr-plein pr-parler" role="dialog" aria-modal="true" aria-label={`Parler à ${aQui}`}>
       {haut}
-      <section className="pr-micro-scene" aria-label="Ta figurine">
+      <section className="pr-micro-scene" aria-label="Ton Mini-moi">
         {maFig ? (
           <div className={`pr-moi-fig${ecoute ? " ecoute" : ""}`} ref={bouche}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="n" src={maFig.neutre} alt="Ta figurine, qui t’écoute" draggable={false} />
+            <img className="n" src={maFig.neutre} alt="Ton Mini-moi, qui t’écoute" draggable={false} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="p" src={maFig.parle} alt="" draggable={false} />
           </div>
@@ -2498,13 +2498,13 @@ export function Parler({
             <span className="pr-attente-rond" aria-hidden="true" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {photoAttente ? <img src={photoAttente} alt="Ton selfie" draggable={false} /> : <i aria-hidden="true" />}
-            <b>Ta figurine arrive…</b>
+            <b>Ton Mini-moi arrive…</b>
             <small>Environ une minute. Dis ta réponse en attendant.</small>
           </div>
         )}
         <span className="pr-etat">
           <i className={ecoute ? "rouge" : ""} />
-          {ecoute ? "Je t’écoute" : etape === "comprend" ? (maFig ? "Ta figurine réfléchit…" : "Ta figurine se termine…") : maFig ? "Prête" : "Elle se fabrique"}
+          {ecoute ? "Je t’écoute" : etape === "comprend" ? (maFig ? "Ton Mini-moi réfléchit…" : "Ton Mini-moi se termine…") : maFig ? "Prêt" : "Il se fabrique"}
         </span>
       </section>
       {ecoute && (
@@ -2519,13 +2519,13 @@ export function Parler({
       <p className="pr-consigne">
         {etape === "comprend"
           ? maFig
-            ? "Elle écrit ce que tu as dit, et choisit ses têtes…"
-            : "Ce que tu as dit attend ta figurine : encore un petit moment."
+            ? "Il écrit ce que tu as dit, et choisit ses têtes…"
+            : "Ce que tu as dit attend ton Mini-moi : encore un petit moment."
           : ecoute
             ? "Parle naturellement. Touche encore pour finir."
             : maFig
-              ? `Parle naturellement, comme à ${aQui} en vrai : ta figurine fera les têtes.`
-              : `Pendant qu’elle se fabrique, dis ta réponse à ${aQui} : parle naturellement.`}
+              ? `Parle naturellement, comme à ${aQui} en vrai : ton Mini-moi fera les têtes.`
+              : `Pendant qu’il se fabrique, dis ta réponse à ${aQui} : parle naturellement.`}
       </p>
       {erreur && (
         <p className="pr-erreur" role="alert">
@@ -2623,7 +2623,7 @@ function LeMessagePret({ pret, lienWhatsApp, copie, onCopier }: { pret: MessageP
       son: parole.son,
       repliques: parole.repliques.map((r) => ({ de: r.de, a: r.a, texte: r.texte, images: tete(r.tete), emoji: r.tete ? (sentimentDe(r.tete)?.emoji ?? "") : "" })),
       message: { de: moi.prenom, pour: parole.pour },
-      fin: { emoji: "💬", titre: "Réponds-moi avec ta figurine", sous: "clikme.fr" },
+      fin: { emoji: "💬", titre: "Réponds-moi avec ton Mini-moi", sous: "clikme.fr" },
       surProgres: (p) => {
         if (vivant.current) setVideo((x) => (x?.etat === "fabrication" ? { etat: "fabrication", p } : x));
       },
@@ -2668,7 +2668,7 @@ function LeMessagePret({ pret, lienWhatsApp, copie, onCopier }: { pret: MessageP
       {enVideo ? (
         <>
           <p>
-            Ta figurine dit ton message en vidéo, <strong>directement dans WhatsApp</strong>. Pour te répondre, {pret.pour ? `${pret.pour} touche le lien : un selfie suffit,` : "un toucher sur le lien et un selfie suffisent :"} et vous deviendrez proches.
+            Ton Mini-moi dit ton message en vidéo, <strong>directement dans WhatsApp</strong>. Pour te répondre, {pret.pour ? `${pret.pour} touche le lien : un selfie suffit,` : "un toucher sur le lien et un selfie suffisent :"} et vous deviendrez proches.
           </p>
           <button type="button" className="pr-bouton grand" disabled={video.etat !== "prete"} onClick={() => void envoyerLaVideo()}>
             {video.etat === "prete" ? (partie ? "📲 La renvoyer" : "📲 L’envoyer en vidéo sur WhatsApp") : `🎬 Ta vidéo se prépare… ${Math.round(video.p * 100)} %`}
@@ -2684,8 +2684,8 @@ function LeMessagePret({ pret, lienWhatsApp, copie, onCopier }: { pret: MessageP
         </>
       ) : (
         <>
-          {video?.etat === "ratee" && <p className="pr-pret-rate">La vidéo n’a pas pu se faire : envoie le lien, ta figurine parlera dès qu’on le touche.</p>}
-          <p>Sur WhatsApp, ta figurine {pret.pour ? `parle à ${pret.pour}` : "lui parle"} sans rien installer. Pour te répondre, un selfie suffit : vous deviendrez proches.</p>
+          {video?.etat === "ratee" && <p className="pr-pret-rate">La vidéo n’a pas pu se faire : envoie le lien, ton Mini-moi parlera dès qu’on le touche.</p>}
+          <p>Sur WhatsApp, ton Mini-moi {pret.pour ? `parle à ${pret.pour}` : "lui parle"} sans rien installer. Pour te répondre, un selfie suffit : vous deviendrez proches.</p>
           <a className="pr-bouton grand" href={lienWhatsApp} target="_blank" rel="noopener noreferrer">
             L’envoyer sur WhatsApp
           </a>
