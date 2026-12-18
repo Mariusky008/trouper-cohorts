@@ -149,6 +149,22 @@ await passerLesAccueils(L.p);
 ok(await attendre(async () => /\+\s*Nina/.test(await L.p.locator("body").innerText())), "Léa voit « + Nina » sur sa photo");
 await L.p.screenshot({ path: `${D}/invitation-nouveau-venu-3-lea.png` });
 
+// (📸 l'audit du 18 décembre 2026, B12 : Léa le voit dans Activité ; Nina aussi quand Léa lui répond)
+console.log("· Activité : le commentaire de Nina, puis la réponse de Léa");
+await L.p.goto(`${BASE}/univers/activite`, { waitUntil: "domcontentloaded" });
+const ligneL = L.p.locator('[data-ligne-activite^="photo:"]').first();
+ok(await attendre(async () => /Nina[\s\S]*a commenté ta photo[\s\S]*Je valide à fond/.test(await ligneL.innerText())), "Activité de Léa : « Nina a commenté ta photo », sa phrase");
+const idPhoto = ((await ligneL.getAttribute("href")) ?? "").match(/photo=([a-z0-9]{12})/)?.[1] ?? "";
+await ligneL.click();
+ok(await attendre(async () => L.p.url().includes("/collection") && (await L.p.locator(`[data-photo="${idPhoto}"]`).isVisible())), "un toucher ouvre Figurines sur sa photo");
+const coms = await (await fetch(`${STOCK}/photos-commentees/${idPhoto}-commentaires.json`)).json().catch(() => ({}));
+const deNina = (coms.c ?? []).find((c) => c.h === nina);
+const rep = await L.p.evaluate(async ({ id, a }) => (await fetch("/api/direct/photo-commentee", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "repondre", id, a, texte: "Merci, viens le goûter !", ton: null, ia: false }) })).status, { id: idPhoto, a: deNina?.id });
+ok(rep === 200, `Léa répond à Nina (${rep})`);
+await N.p.goto(`${BASE}/univers/activite`, { waitUntil: "domcontentloaded" });
+ok(await attendre(async () => /Léa[\s\S]*t’a répondu sous la photo[\s\S]*Merci, viens le goûter/.test(await N.p.locator('[data-ligne-activite^="photo:"]').first().innerText())), "Activité de Nina : « Léa t’a répondu sous la photo », sa réponse");
+await N.p.screenshot({ path: `${D}/invitation-nouveau-venu-4-activite.png` });
+
 ok(L.erreurs.length === 0 && N.erreurs.length === 0, `aucune erreur dans les pages${[...L.erreurs, ...N.erreurs].length ? ` (${[...L.erreurs, ...N.erreurs].join(" | ")})` : ""}`);
 await b.close();
 arreter();

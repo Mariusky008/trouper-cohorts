@@ -1220,6 +1220,25 @@ export function FilPhotos() {
     }, 0);
     return () => window.clearTimeout(t);
   }, []);
+  // (📸 l'audit du 18 décembre 2026, B12 : arrivé par Activité ou la notification d'un commentaire, `?photo=<id>` : on y va)
+  const [photoAttendue, setPhotoAttendue] = useState("");
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("photo") ?? "";
+    if (!/^[a-z0-9]{12}$/.test(id)) return;
+    const t = window.setTimeout(() => setPhotoAttendue(id), 0);
+    return () => window.clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (!photoAttendue || !fil) return;
+    const t = window.setTimeout(() => {
+      setPhotoAttendue("");
+      const u = new URL(window.location.href);
+      u.searchParams.delete("photo");
+      window.history.replaceState(window.history.state, "", u.toString());
+      document.querySelector(`[data-photo="${photoAttendue}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [photoAttendue, fil]);
   const [placeAbsente, setPlaceAbsente] = useState(false);
   useEffect(() => {
     if (!placeAttendue || !fil) return;
