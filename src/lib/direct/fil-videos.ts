@@ -290,6 +290,20 @@ export function enDuel(duels: readonly DuelVu[] | undefined): Set<string> {
   return qs;
 }
 
+/** ⚔️😇😈 (lot AD5) les mêmes places, avec le côté qui joue pour chacun (l'ange, le démon, ou lui-même : `null`). Pur. */
+export function enDuelAvecCote(duels: readonly DuelVu[] | undefined): Map<string, "ange" | "demon" | null> {
+  const qs = new Map<string, "ange" | "demon" | null>();
+  const tous = enDuel(duels);
+  for (const x of duels ?? []) {
+    for (const j of [x.a, x.b]) {
+      if (!j) continue;
+      const q = j.moi ? "toi" : j.q;
+      if (tous.has(q) && !qs.get(q)) qs.set(q, j.cote ?? null);
+    }
+  }
+  return qs;
+}
+
 /** ⚔️ (lot D3b) les duels posés sur la frise, à la seconde disputée : un par seconde, trois au plus, jamais un éteint. Pur. */
 export function duelsSurLaFrise(duels: readonly DuelVu[] | undefined): { id: string; t: number }[] {
   const vus = new Set<number>();
@@ -591,6 +605,8 @@ export const PHRASES_FIL_VIDEOS = {
   duelAttendSonTour: "attend son tour",
   duelJouer: "Jouer",
   enDuelPlace: "⚔️ en duel",
+  /** 😇😈 (lot AD5) sous la place : le côté qui joue pour lui */
+  enDuelAvec: (cote: "ange" | "demon", toi: boolean) => `⚔️ ${cote === "ange" ? "😇" : "😈"} ${toi ? "ton" : "son"} ${cote === "ange" ? "ange" : "démon"} en duel`,
   /** ⚔️ (lot D3b) sous la place de qui a choisi l'autre camp ; le bouton pour le défier ; le ⚔️ de la frise */
   penseLeContraire: "pense le contraire",
   defier: "⚔️ Défier",

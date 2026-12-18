@@ -8,7 +8,7 @@
  * (décidé le 4 décembre 2026). Le passage est un plan sans l'image de la vidéo (les droits).
  */
 import { MENTIONS_DUEL, dansLePartage, type CoteDuel, type DuelVu, type SalleDuel } from "@/lib/direct/duel-eclair";
-import { PHRASES_EPISODE as P, debutDuPlan, ouEnEst, plansDeLEpisode, titreDeLEpisode, type PlanEpisode } from "@/lib/direct/episode-duel";
+import { PHRASES_EPISODE as P, debutDuPlan, nomDansLEpisode, ouEnEst, plansDeLEpisode, titreDeLEpisode, tribuneDuJoueur, type PlanEpisode } from "@/lib/direct/episode-duel";
 import { minuteFrise } from "@/lib/direct/frise";
 import { PHRASES_MOMENTS as PM, lignesDuMoment } from "@/lib/direct/moments-duel";
 import { PHRASES_DUEL_DIRECT as PDD } from "@/lib/direct/duel-direct";
@@ -185,7 +185,7 @@ function cadre(c: CanvasRenderingContext2D, duel: DuelVu, plan: PlanEpisode | un
     c.font = `500 24px ${POLICE}`;
     c.fillStyle = GRIS;
     c.textAlign = "center";
-    c.fillText(`${titreDeLEpisode(duel)} · ${P.vs(duel.a.prenom, duel.b.prenom)}`, L / 2, 118);
+    c.fillText(`${titreDeLEpisode(duel)} · ${P.vs(nomDansLEpisode(duel.a, true), nomDansLEpisode(duel.b))}`, L / 2, 118);
   }
 }
 
@@ -287,15 +287,15 @@ export function dessiner(c: CanvasRenderingContext2D, duel: DuelVu, salle: Salle
     c.font = `700 24px ${POLICE}`;
     c.fillStyle = GRIS;
     c.textAlign = "center";
-    c.fillText(P.tribuneDe(duel.a.prenom), 190, 790);
-    c.fillText(P.tribuneDe(b.prenom), 530, 790);
+    c.fillText(tribuneDuJoueur(duel.a), 190, 790);
+    c.fillText(tribuneDuJoueur(b), 530, 790);
     const passages = [...salle.passages].reverse();
     passages.slice(0, Math.max(1, Math.ceil(part * passages.length))).forEach((x, k) => pilule(c, `🚶 ${x.prenom} passe chez ${joueur(x.vers).prenom}`, L / 2, 900 + k * 90, { centre: true, taille: 30 }));
   } else if (plan.cle === "verdict") {
     const r = salle.resultat;
     if (!r) return;
     texteCentre(c, (duel.direct ? PDD.verdictDirect : P.verdict).toUpperCase(), 300, { taille: 28, couleur: AMBRE, poids: 700 });
-    texteCentre(c, r.bascule === "egal" ? P.egal : P.basculeChez(joueur(r.bascule).prenom), 430, { taille: 72, poids: 900, haut: true });
+    texteCentre(c, r.bascule === "egal" ? P.egal : P.basculeChez(nomDansLEpisode(joueur(r.bascule))), 430, { taille: 72, poids: 900, haut: true });
     r.mentions.forEach((x, k) => {
       const m = MENTIONS_DUEL.find((y) => y.cle === x.cle)!;
       const y = 620 + k * 110;

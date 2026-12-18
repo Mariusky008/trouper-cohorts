@@ -14,7 +14,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { PHRASES_DUEL as P, type CoteDuel, type DuelVu, type SpectateurDuel } from "@/lib/direct/duel-eclair";
-import { PHRASES_EPISODE as PE, dureeDeLEpisode, plansDeLEpisode } from "@/lib/direct/episode-duel";
+import { PHRASES_EPISODE as PE, dureeDeLEpisode, nomDansLEpisode, plansDeLEpisode } from "@/lib/direct/episode-duel";
 import { PHRASES_MOMENTS as PM, lignesDuMoment, type Montage } from "@/lib/direct/moments-duel";
 import { PHRASES_POTES as PP, jusquA } from "@/lib/direct/potes-duel";
 import type { DebatPublic } from "@/lib/direct/duel-eclair-serveur";
@@ -84,7 +84,7 @@ export function DebatOuvert({ cle, depart, habitant }: { cle: string; depart: De
   const { duel, salle, potes } = d;
   const b = duel.b!;
   const r = salle.resultat!;
-  const prenom = (c: CoteDuel) => (c === "a" ? duel.a.prenom : b.prenom);
+  const prenom = (c: CoteDuel) => nomDansLEpisode(c === "a" ? duel.a : b);
   const joueurDe = (c: CoteDuel) => (c === "a" ? duel.a : b);
   const camp = (c: CoteDuel) => duel.camps[joueurDe(c).camp - 1];
   const moments = salle.montage && salle.montage.moments.length ? salle.montage : null;
@@ -118,7 +118,7 @@ export function DebatOuvert({ cle, depart, habitant }: { cle: string; depart: De
         ) : (
           <>
             <strong>{duel.question}</strong>
-            <span>{PE.vs(duel.a.prenom, b.prenom)}</span>
+            <span>{PE.vs(nomDansLEpisode(duel.a, true), nomDansLEpisode(b))}</span>
             <em>{r.bascule === "egal" ? PE.egal : PE.basculeChez(prenom(r.bascule))}</em>
           </>
         )}

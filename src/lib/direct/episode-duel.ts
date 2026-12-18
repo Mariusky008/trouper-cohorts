@@ -126,8 +126,24 @@ export function groupesParPaire(l: readonly DebatTermine[]): GroupeEpisodes[] {
 export function texteDeLaCarte(d: Pick<DuelVu, "a" | "b">, s: Pick<SalleDuel, "resultat">): [string, string] {
   const r = s.resultat;
   const gagnant = r && r.bascule !== "egal" ? (r.bascule === "a" ? d.a : d.b) : null;
-  const premier = gagnant?.moi ? PHRASES_EPISODE.carteGagne : gagnant ? PHRASES_EPISODE.basculeChez(gagnant.prenom) : PHRASES_EPISODE.egal;
+  const premier = gagnant?.moi ? PHRASES_EPISODE.carteGagne : gagnant ? PHRASES_EPISODE.basculeChez(nomDansLEpisode(gagnant)) : PHRASES_EPISODE.egal;
   return [premier, PHRASES_EPISODE.tribune];
+}
+
+/**
+ * 😇😈 (lot AD5, `ange-demon.md`) le nom d'un joueur dans l'épisode et dans ce qui part sur WhatsApp : « 😈 le démon de
+ * Kilian » s'il a joué avec son ange ou son démon, sinon son prénom (`debut` : en tête de phrase).
+ */
+export function nomDansLEpisode(j: { prenom: string; cote?: "ange" | "demon" }, debut = false): string {
+  if (!j.cote) return j.prenom;
+  const le = j.cote === "ange" ? (debut ? "L’ange" : "l’ange") : debut ? "Le démon" : "le démon";
+  return `${j.cote === "ange" ? "😇" : "😈"} ${le} ${deDevant(j.prenom)}${j.prenom}`;
+}
+const deDevant = (prenom: string) => (/^[aeiouyéèêàâîïôûh]/i.test(prenom) ? "d’" : "de ");
+/** 😇😈 (lot AD5) « Tribune de Léa », « Tribune du démon de Kilian » */
+export function tribuneDuJoueur(j: { prenom: string; cote?: "ange" | "demon" }): string {
+  if (!j.cote) return PHRASES_EPISODE.tribuneDe(j.prenom);
+  return `Tribune ${j.cote === "ange" ? "de l’ange" : "du démon"} ${deDevant(j.prenom)}${j.prenom}`;
 }
 
 /** Les prénoms de ceux qui étaient dans la salle (pas moi, pas les joueurs), deux au plus ; jamais un nombre. */
