@@ -744,7 +744,12 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             // (🎬 18 décembre 2026 : à l'arrivée, la démo courte de la photo commentée — `?demo=intro` et `?demo=longue`
             // gardent l'ancienne)
             const pablito = revoirDemo === "photo" || revoirDemo === "ange" || revoirDemo === "figurine" ? revoirDemo : DEMO_PHOTO_A_L_ARRIVEE && !revoirDemo ? "photo" : null;
-            if (pablito) return <DemoPablito demo={pablito} onFini={finirBienvenue} onCreer={creer} onDeja={deja} />;
+            // (rejouée par `?demo=`, elle se ferme pour de bon : sinon celle d'après la bienvenue reprendrait aussitôt)
+            const fin = (f: () => void) => () => {
+              if (revoirDemo) fermerDemo();
+              f();
+            };
+            if (pablito) return <DemoPablito demo={pablito} onFini={fin(finirBienvenue)} onCreer={fin(creer)} onDeja={fin(deja)} />;
             return <BienvenueDemo longue={revoirDemo === "longue"} onFini={finirBienvenue} onCreer={creer} onDeja={deja} secours={ancienne} />;
           })()}
         {charge && !bienvenue && (revoirDemo === "intro" || revoirDemo === "longue") && <BienvenueDemo longue={revoirDemo === "longue"} onFini={fermerDemo} onCreer={fermerDemo} onDeja={fermerDemo} secours={(reessayer) => <DemoPasChargee reessayer={reessayer} fermer={fermerDemo} />} />}
