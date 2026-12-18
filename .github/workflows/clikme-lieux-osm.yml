@@ -25,7 +25,7 @@ permissions:
 jobs:
   lieux:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,11 +35,13 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
       - name: Télécharger l'extrait France d'OpenStreetMap (Geofabrik)
         run: |
-          # (Geofabrik d'abord, puis le miroir d'OpenStreetMap France ; un refus de connexion compte comme un échec à refaire)
+          # (Geofabrik d'abord, puis le miroir d'OpenStreetMap France ; un refus de connexion compte comme un échec à refaire,
+          # un téléchargement figé sous 50 Ko/s pendant 3 min aussi. Geofabrik peut être lent depuis GitHub : plus de 35 min
+          # le 18 décembre 2026, d'où les 3 h de délai du travail.)
           for url in https://download.geofabrik.de/europe/france-latest.osm.pbf \
                      https://download.openstreetmap.fr/extracts/europe/france-latest.osm.pbf; do
             echo "→ $url"
-            if curl -fsSL --retry 4 --retry-delay 60 --retry-all-errors -o "$RUNNER_TEMP/france.osm.pbf" "$url"; then break; fi
+            if curl -fsSL --retry 4 --retry-delay 60 --retry-all-errors --speed-limit 50000 --speed-time 180 -w "%{size_download} octets en %{time_total} s\n" -o "$RUNNER_TEMP/france.osm.pbf" "$url"; then break; fi
             rm -f "$RUNNER_TEMP/france.osm.pbf"
           done
           test -s "$RUNNER_TEMP/france.osm.pbf"
