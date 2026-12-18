@@ -12,7 +12,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { CampsVus } from "@/lib/direct/camps";
-import { DUEL, PHRASES_DUEL as P, type DuelVu, type JoueurDuel } from "@/lib/direct/duel-eclair";
+import { DUEL, PHRASES_DUEL as P, joueAvecDuCanape, type DuelVu, type JoueurDuel } from "@/lib/direct/duel-eclair";
 
 const ROUTE = "/api/direct/fil-videos";
 const poster = <T,>(corps: Record<string, unknown>) =>
@@ -94,7 +94,7 @@ export function PropositionDuel({ video, t, camps, moi, onFermer, onLance }: { v
   const lancer = async (corps: Record<string, unknown>, apres: (d: DuelVu) => string) => {
     if (occupe) return;
     setOccupe(true);
-    const r = await poster<{ duel?: DuelVu }>({ action: "duel-lancer", id: video, ...(t !== null ? { t } : {}), accord, ...corps });
+    const r = await poster<{ duel?: DuelVu }>({ action: "duel-lancer", id: video, ...(t !== null ? { t } : {}), accord, ...corps, ...joueAvecDuCanape() });
     setOccupe(false);
     if (!r.ok || !r.j.duel) return setNote(r.j.error ?? "Ça n’a pas marché. Réessaie.");
     onLance(r.j.duel, apres(r.j.duel));

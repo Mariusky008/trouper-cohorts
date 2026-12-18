@@ -666,7 +666,7 @@ export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "advers
   if (quoi === "question") return questionAuDuel(supabase, m, video, qui, { id: p.duel, a: p.a, texte: p.texte }, new Set(caches), prevenir, maintenant);
   if (quoi === "reponse") return reponseAuDuel(supabase, m, video, qui, { id: p.duel, question: p.question, arme: p.arme, texte: p.texte, son: p.son, duree: p.duree }, new Set(caches), maintenant);
   if (quoi === "accepter") {
-    const r = await accepterDuel(supabase, m, v.id, qui, { id: p.duel, accord: p.accord }, maintenant);
+    const r = await accepterDuel(supabase, m, v.id, qui, { id: p.duel, accord: p.accord, cote: p.joueAvec }, maintenant);
     if (r.duel?.direct) await annoncer(r.duel.id, "accepte");
     // (🌡️ lot L4 : un duel, le geste qui chauffe le plus — celui qui l'accepte le note ici, celui qui l'a lancé quand il
     // joue son tour : il compte ainsi des deux côtés)
@@ -679,11 +679,11 @@ export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "advers
     const contre = s(p.contre);
     const dedans = contre && p.ouvert !== true ? await clesDedans(supabase, dossierSalle(m, v.id), maintenant - FIL_PRESENCE.fraisMs).catch(() => [] as string[]) : [];
     const direct = dedans.includes(q) && dedans.includes(contre);
-    const r = await lancerDuel(supabase, m, video, qui, { contre: p.contre, ouvert: p.ouvert, t: typeof p.t === "number" ? p.t : null, accord: p.accord, direct }, prevenir, maintenant);
+    const r = await lancerDuel(supabase, m, video, qui, { contre: p.contre, ouvert: p.ouvert, t: typeof p.t === "number" ? p.t : null, accord: p.accord, direct, cote: p.joueAvec }, prevenir, maintenant);
     if (r.duel?.direct) await annoncer(r.duel.id, "defi");
     return r;
   }
-  const r = await jouerTourDuel(supabase, m, video, qui, { id: p.duel, arme: p.arme, texte: p.texte, t: p.t, son: p.son, duree: p.duree, accord: p.accord }, prevenir, maintenant);
+  const r = await jouerTourDuel(supabase, m, video, qui, { id: p.duel, arme: p.arme, texte: p.texte, t: p.t, son: p.son, duree: p.duree, accord: p.accord, cote: p.joueAvec }, prevenir, maintenant);
   if (r.duel?.direct) await annoncer(r.duel.id, "tour");
   const contreQui = r.duel ? (r.duel.a.moi ? r.duel.b : r.duel.a) : null;
   if (contreQui) await noterGesteBande(supabase, qui, contreQui, "duel", { th: video.theme, maintenant });

@@ -14,7 +14,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ARMES_DUEL, DUEL, MENTIONS_DUEL, type ArmeDuel, type CleMention, type CoteDuel, type DuelVu, type SalleDuel, type SpectateurDuel, type TourDuel } from "@/lib/direct/duel-eclair";
+import { ARMES_DUEL, DUEL, MENTIONS_DUEL, coteDuCanape, nomDuJoueur, titreDesCotes, type ArmeDuel, type CleMention, type CoteDuel, type DuelVu, type SalleDuel, type SpectateurDuel, type TourDuel } from "@/lib/direct/duel-eclair";
 import { DUEL_DIRECT, PHRASES_DUEL_DIRECT as PD, chrono, curseurDeLaJauge, motsDits, phaseDirect, placeDansLaBande, resteS, type PhaseDirect } from "@/lib/direct/duel-direct";
 import { PHRASES_DUEL as P } from "@/lib/direct/duel-eclair";
 import { REACTIONS_FIL } from "@/lib/direct/fil-videos";
@@ -22,6 +22,7 @@ import { PHRASES_MOMENTS as PM, REACTIONS_DUEL, emojiReaction, type CleReactionD
 import { VoixDuel, enDataUrl, type VoixPrete } from "./duel-eclair";
 import { FigurineVivanteVue, RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import type { ExpressionFigurine, FigurineVivante } from "@/lib/direct/expressions-figurine";
+import type { RushDUnCote } from "@/lib/direct/reactions-video";
 import { BoutonEpisode, EpisodeDuel } from "./episode-duel";
 import { PotesDesJoueurs } from "./potes-duel";
 
@@ -53,11 +54,22 @@ export function Rond({ src, prenom, taille }: { src: string | null; prenom: stri
 export const coteDe = (duel: DuelVu): CoteDuel | null => (duel.a.moi ? "a" : duel.b?.moi ? "b" : null);
 
 /** ⚔️ Le défi qui arrive dans la salle (20 s pour accepter). */
-export function DefiDirect({ duel, decalage, onAccepter, onDecliner }: { duel: DuelVu; decalage: number; onAccepter: () => Promise<string | null>; onDecliner: () => void }) {
+/** 😇😈 (lot AD5) « Qui joue pour toi ? » quand on accepte un duel */
+const PAD = {
+  quiJoue: "Qui joue pour toi ?",
+  ange: "😇 Mon ange",
+  demon: "😈 Mon démon",
+  moi: "🙂 Moi",
+  accepterAvec: (c: "ange" | "demon" | "moi") => (c === "ange" ? "Accepter avec mon ange" : c === "demon" ? "Accepter avec mon démon" : "Accepter"),
+} as const;
+
+export function DefiDirect({ duel, decalage, onAccepter, onDecliner, aMesCotes = false }: { duel: DuelVu; decalage: number; onAccepter: (cote?: "ange" | "demon" | "moi") => Promise<string | null>; onDecliner: () => void; aMesCotes?: boolean }) {
   const t = useHorloge(decalage);
   const ph = etapeIci(duel, t);
   const [occupe, setOccupe] = useState(false);
   const [note, setNote] = useState("");
+  // 😇😈 (lot AD5) le côté du canapé, déjà coché
+  const [cote, setCote] = useState<"ange" | "demon" | "moi">(() => coteDuCanape());
   if (!ph || ph.etape !== "defi" || !duel.b || typeof document === "undefined") return null;
   const reste = resteS(ph, t);
   const part = Math.max(0, Math.min(1, (ph.fin - t) / DUEL_DIRECT.accepterMs));
@@ -65,14 +77,24 @@ export function DefiDirect({ duel, decalage, onAccepter, onDecliner }: { duel: D
   const leSien = duel.camps[duel.a.camp - 1];
   return createPortal(
     moi === "b" ? (
-      <div className="dd-defi" role="alertdialog" aria-label={PD.defiPourToi(duel.a.prenom)} data-defi-direct={duel.id}>
+      <div className={`dd-defi${aMesCotes ? " avec-cotes" : ""}`} role="alertdialog" aria-label={PD.defiPourToi(nomDuJoueur(duel.a, true))} data-defi-direct={duel.id}>
         <style>{STYLES_DUEL_DIRECT}</style>
         <Rond src={duel.a.figurine} prenom={duel.a.prenom} taille={44} />
         <span className="dd-defi-texte">
-          <b>{PD.defiPourToi(duel.a.prenom)}</b>
+          <b>{PD.defiPourToi(nomDuJoueur(duel.a, true))}</b>
           {leSien && <small>« {leSien.texte} »</small>}
           {note && <small className="dd-note">{note}</small>}
         </span>
+        {aMesCotes && (
+          <span className="dd-joue-avec" role="radiogroup" aria-label={PAD.quiJoue} data-qui-joue={cote}>
+            <small>{PAD.quiJoue}</small>
+            {(["ange", "demon", "moi"] as const).map((x) => (
+              <button key={x} type="button" role="radio" aria-checked={cote === x} className={`${x}${cote === x ? " on" : ""}`} data-joue-avec={x} onClick={() => setCote(x)}>
+                {PAD[x]}
+              </button>
+            ))}
+          </span>
+        )}
         <span className="dd-defi-rond" style={{ ["--part" as string]: `${Math.round(part * 100)}%` }} aria-label={PD.pourAccepter(reste)} data-reste-defi={reste}>
           <i>{reste}</i>
         </span>
@@ -84,12 +106,12 @@ export function DefiDirect({ duel, decalage, onAccepter, onDecliner }: { duel: D
             disabled={occupe}
             onClick={async () => {
               setOccupe(true);
-              const n = await onAccepter();
+              const n = await onAccepter(aMesCotes ? cote : undefined);
               setOccupe(false);
               if (n) setNote(n);
             }}
           >
-            {PD.accepter}
+            {aMesCotes ? PAD.accepterAvec(cote) : PD.accepter}
           </button>
           <button type="button" className="dd-non" data-decliner-direct disabled={occupe} onClick={onDecliner}>
             {P.pasAujourdhui}
@@ -99,7 +121,7 @@ export function DefiDirect({ duel, decalage, onAccepter, onDecliner }: { duel: D
     ) : (
       <p className="dd-defi-salle" role="status" data-defi-salle={duel.id}>
         <style>{STYLES_DUEL_DIRECT}</style>
-        {moi === "a" ? PD.defiLance(duel.b.prenom) : PD.defiSalle(duel.a.prenom, duel.b.prenom)} · <b data-reste-defi={reste}>{PD.pourAccepter(reste)}</b>
+        {moi === "a" ? PD.defiLance(nomDuJoueur(duel.b)) : PD.defiSalle(nomDuJoueur(duel.a, true), nomDuJoueur(duel.b))} · <b data-reste-defi={reste}>{PD.pourAccepter(reste)}</b>
       </p>
     ),
     document.body,
@@ -173,6 +195,7 @@ export function JoueurDeScene({
   tete = null,
   envol,
   rush = null,
+  cote,
 }: {
   c: CoteDuel;
   j: { prenom: string; figurine: string | null; moi: boolean };
@@ -188,12 +211,16 @@ export function JoueurDeScene({
   envol?: { k: string; e: string } | null;
   /** 🎬 (lot FJ5) son rush à jouer à la place de sa figurine (il parle, ou le verdict) */
   rush?: { video: string; debut?: number; fin?: number } | null;
+  /** 😇😈 (lot AD5) il joue avec son ange ou son démon : assis, bouche ouverte quand il parle (ou gagne) */
+  cote?: { cote: "ange" | "demon"; rush: RushDUnCote; bouche: boolean };
 }) {
   return (
-    <div className={`dd-joueur ${c}${etat ? ` ${etat}` : ""}${tete ? " reagit" : ""}`} data-joueur-direct={c} data-parle={etat === "parle" || etat === "prepare" ? "1" : undefined} data-reagit-ecoute={tete ?? undefined}>
+    <div className={`dd-joueur ${c}${etat ? ` ${etat}` : ""}${tete ? " reagit" : ""}${cote ? ` avec-cote ${cote.cote}` : ""}`} data-joueur-direct={c} data-parle={etat === "parle" || etat === "prepare" ? "1" : undefined} data-reagit-ecoute={tete ?? undefined} {...(cote ? { "data-cote-joueur": cote.cote, "data-bouche": cote.bouche ? "1" : "0" } : {})}>
       <span className="dd-spot" aria-hidden="true" />
       <span className="dd-fauteuil" aria-hidden="true" />
-      {rush ? (
+      {cote ? (
+        <RushEnBoucle key={`${cote.cote}-${cote.bouche}`} r={cote.bouche ? (cote.rush.bouche ?? cote.rush.calme) : cote.rush.calme} fond="transparent" className="dd-figurine dd-rush dd-rush-cote" />
+      ) : rush ? (
         <RushEnBoucle key={rush.video} r={rush} className="dd-figurine dd-rush" />
       ) : vivante ? (
         <VivanteDeScene v={vivante} tete={tete} />
@@ -702,7 +729,9 @@ export function SceneDirect({
   if (!ph || !b) return null;
   const resultat = salle?.resultat;
   const verdict = etape === "verdict";
-  const basculeTexte = resultat ? (resultat.bascule === "egal" ? PD.basculeEgal : PD.basculeChez(chez(resultat.bascule))) : PD.finDuDuel;
+  // (😇😈 lot AD5 : le côté qui l'emporte, nommé)
+  const gagnant = resultat && resultat.bascule !== "egal" ? (resultat.bascule === "a" ? duel.a : b) : null;
+  const basculeTexte = resultat ? (resultat.bascule === "egal" ? PD.basculeEgal : gagnant?.cote ? PD.lEmporte(`${gagnant.cote === "ange" ? "😇" : "😈"} ${nomDuJoueur(gagnant, true)}`) : PD.basculeChez(chez(resultat.bascule))) : PD.finDuDuel;
   const chronoTexte =
     etape === "verdict" ? chrono(0) : etape === "dernier-mot" ? `🗳️ ${chrono(reste)}` : joue ? `${nom(joue)} · ${chrono(etape.startsWith("tour") ? reste : resteS(ph, t))}` : chrono(DUEL_DIRECT.tourS);
   const tourTexte =
@@ -719,6 +748,7 @@ export function SceneDirect({
         j={j}
         nom={nom(c)}
         etat={parle ? (montre ? "parle" : "prepare") : joue ? "ecoute" : null}
+        {...(j.cote && j.rush ? { cote: { cote: j.cote, rush: j.rush, bouche: (parle && montre && tourMontre?.arme !== "preuve") || (verdict && resultat?.bascule === c) } } : {})}
         onde={parle && montre && tourMontre?.arme === "voix"}
         pancarte={pancarteLevee?.de === c ? pancarteLevee.texte : undefined}
         onFiche={() => j.q && onFiche(j.q, j.prenom, j.figurine)}
@@ -753,6 +783,12 @@ export function SceneDirect({
   return (
     <section className={`dd-scene etape-${etape}`} aria-label={PD.scene} data-scene-direct={duel.id} data-etape-direct={etape}>
       <style>{STYLES_DUEL_DIRECT}</style>
+      {/* 😇😈 (lot AD5) « L'ange d'Élodie contre le démon de Kilian » */}
+      {titreDesCotes(duel.a, b) && (
+        <p className="dd-titre-cotes" data-titre-cotes>
+          {titreDesCotes(duel.a, b)}
+        </p>
+      )}
       <div className="dd-barre">
         <span className="dd-question">⚔️ {duel.question}</span>
         <span className="dd-chrono" data-chrono-direct={reste}>
@@ -874,6 +910,12 @@ export const STYLES_DUEL_DIRECT = `
 .dd-defi-rond{position:relative;flex:none;width:34px;height:34px;border-radius:50%;background:conic-gradient(#FF2E9A var(--part,100%),rgba(255,255,255,.14) 0)}
 .dd-defi-rond i{position:absolute;inset:4px;border-radius:50%;background:#261b16;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:900}
 .dd-defi-boutons{display:flex;gap:8px;width:100%}
+.dd-joue-avec{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
+.dd-joue-avec small{grid-column:1/-1;font-weight:800;font-size:12px;opacity:.85}
+.dd-joue-avec button{min-height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#FBF3EA;font:inherit;font-weight:800;font-size:12px;cursor:pointer}
+.dd-joue-avec button.on.ange{background:linear-gradient(#ffe9a3,#f5c542);color:#1c1118;border-color:#f5c542}
+.dd-joue-avec button.on.demon{background:linear-gradient(#ff7a6e,#d9302a);border-color:#d9302a}
+.dd-joue-avec button.on.moi{background:#FF2E9A;border-color:#FF2E9A}
 .dd-oui,.dd-non{min-height:44px;border:0;border-radius:999px;padding:0 18px;font:inherit;font-weight:900;font-size:15px;cursor:pointer}
 .dd-oui{flex:1;background:#FF2E9A;color:#fff}
 .dd-oui:disabled{opacity:.55}
@@ -882,6 +924,10 @@ export const STYLES_DUEL_DIRECT = `
 .dd-scene{position:relative;display:flex;flex-direction:column;gap:6px;margin:8px 0 2px;padding:10px 10px 12px;background:radial-gradient(120% 70% at 50% 30%,rgba(255,194,61,.12),transparent 70%),linear-gradient(180deg,#22091B,#170812);border-block:1px solid rgba(255,255,255,.08);color:#FBF3EA;overflow:hidden;animation:dd-ouvre .35s cubic-bezier(.3,.9,.3,1)}
 .fv-carte.pleine .dd-scene{flex:1;min-height:0;margin:4px 0}
 .dd-barre{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:rgba(255,194,61,.1);border:1px solid rgba(255,194,61,.35);font-size:12.5px;font-weight:800}
+.dd-titre-cotes{margin:0 0 6px;text-align:center;font:900 14px/1.25 Bangers,Impact,"Arial Black",system-ui,sans-serif;letter-spacing:.4px;color:#FFD66B;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+.dd-joueur.avec-cote .dd-fauteuil{opacity:.35}
+.dd-joueur.avec-cote.ecoute .dd-rush-cote{filter:brightness(.6)}
+.dd-joueur.avec-cote.parle .dd-rush-cote{transform:translateY(-8px) scale(1.12);transition:transform .35s cubic-bezier(.2,1.5,.4,1)}
 .dd-question{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dd-chrono{flex:none;color:#FFC23D;font-variant-numeric:tabular-nums}
 .dd-tour{align-self:center;margin:0;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);font-size:12px;font-weight:800;transition:opacity .3s}

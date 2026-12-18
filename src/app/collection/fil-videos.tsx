@@ -127,7 +127,7 @@ import { PropositionDuel } from "./duel-eclair";
 import { EcranCamps } from "./ecran-camps";
 import { CarteDuelsSalle, SceneDistance, duelsDeLaSalle } from "./duel-distance";
 import { CarteDebat } from "./episode-duel";
-import { PHRASES_DUEL, duelDuLien, type DuelDuMoment, type DuelVu, type SalleDuel } from "@/lib/direct/duel-eclair";
+import { CLE_COTE_CANAPE, PHRASES_DUEL, duelDuLien, joueAvecDuCanape, nomDuJoueur, titreDesCotes, type DuelDuMoment, type DuelVu, type SalleDuel } from "@/lib/direct/duel-eclair";
 import { DefiDirect, SceneDirect, etapeIci, type GesteSalle } from "./duel-direct";
 import { DUEL_DIRECT, PHRASES_DUEL_DIRECT as PDD, seJoue } from "@/lib/direct/duel-direct";
 import { PANCARTE, PHRASES_PANCARTE, quandPlantee, type PancarteVue } from "@/lib/direct/pancarte";
@@ -1159,13 +1159,18 @@ function CarteDuelDuMoment({ d, onRegarder }: { d: DuelDuMoment; onRegarder: () 
     return (
       <div className={`fv-dm-joueur ${de}`} data-dm-joueur={de}>
         {p ? <span className="fv-dm-bulle">« {p} »</span> : <span className="fv-dm-bulle vide">{P.duelAttendSonTour}</span>}
-        {j.figurine ? (
+        {j.cote && j.rush ? (
+          // 😇😈 (lot AD5) son ange ou son démon, assis
+          <span className="fv-dm-cote" data-dm-cote={j.cote}>
+            <RushEnBoucle r={j.rush.calme} fond="transparent" style={{ width: "100%", height: "100%" }} />
+          </span>
+        ) : j.figurine ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={j.figurine} alt="" draggable={false} />
         ) : (
           <span className="fv-rond fv-initiale">{(j.prenom.trim().charAt(0) || "?").toUpperCase()}</span>
         )}
-        <b>{j.moi ? P.toi : j.prenom}</b>
+        <b>{j.cote ? nomDuJoueur(j, true) : j.moi ? P.toi : j.prenom}</b>
         {k && (
           <small>
             {k.e} {k.texte}
@@ -1182,6 +1187,11 @@ function CarteDuelDuMoment({ d, onRegarder }: { d: DuelDuMoment; onRegarder: () 
       </p>
       <h3 className="fv-dm-question">{x.question}</h3>
       {d.titre && <p className="fv-dm-titre">{d.titre}</p>}
+      {titreDesCotes(x.a, x.b) && (
+        <p className="fv-dm-cotes" data-dm-cotes>
+          {titreDesCotes(x.a, x.b)!.replace(" contre ", " VS ")}
+        </p>
+      )}
       <div className="fv-dm-ring">
         {joueur(x.a, "a")}
         <span className="fv-dm-vs" aria-hidden="true">
@@ -1439,7 +1449,7 @@ const MOMENT_DU_COTE: Record<CoteReaction, Moment> = {
 };
 /** 😇😈 (lot AD4) qui réagit, assis sur le canapé : mon ange, mon démon, ou moi */
 type CoteReaction = "ange" | "demon";
-const CLE_COTE = "clikme-cote-canape";
+const CLE_COTE = CLE_COTE_CANAPE;
 const PAD = {
   bascule: "Qui réagit ?",
   ange: "😇 Mon ange",
@@ -2723,7 +2733,7 @@ function Carte({
     const sien = cv.cotes.findIndex((k) => k.qui.some((z) => z.q === x.cle)) + 1;
     if (!sien) return PF_DUEL.sansCamp(x.prenom);
     if (sien === cv.mien) return PF_DUEL.memeCamp(x.prenom);
-    const r = await appeler<{ duel?: DuelVu }>(ROUTE, { action: "duel-lancer", id: c.id, contre: x.cle, ...(d?.frise?.fort ? { t: d.frise.fort.t } : {}) });
+    const r = await appeler<{ duel?: DuelVu }>(ROUTE, { action: "duel-lancer", id: c.id, contre: x.cle, ...(d?.frise?.fort ? { t: d.frise.fort.t } : {}), ...joueAvecDuCanape() });
     if (!r.ok || !r.j.duel) return r.j.error ?? P.panne;
     majDuel(r.j.duel);
     setFiche(null);
@@ -2830,10 +2840,11 @@ function Carte({
     if (g && g.dy > 90) replier();
   };
   // ⚔️ (lot L2) les gestes du duel en direct
-  const accepterDirect = async (): Promise<string | null> => {
+  const accepterDirect = async (cote?: "ange" | "demon" | "moi"): Promise<string | null> => {
     const l = liveRef.current;
     if (!l?.duel) return null;
-    const r = await appeler<{ duel?: DuelVu }>(ROUTE, { action: "duel-accepter", id: c.id, duel: l.id });
+    // (😇😈 lot AD5 : « Qui joue pour toi ? »)
+    const r = await appeler<{ duel?: DuelVu }>(ROUTE, { action: "duel-accepter", id: c.id, duel: l.id, ...(cote && cote !== "moi" ? { joueAvec: cote } : {}) });
     if (!r.ok || !r.j.duel) return r.j.error ?? P.panne;
     majDuel(r.j.duel);
     setSceneFermee(null);
@@ -3336,7 +3347,7 @@ function Carte({
           onFermer={() => setSceneFermee(live.id)}
         />
       )}
-      {live?.duel && phLive?.etape === "defi" && (ouverte || live.duel.a.moi || live.duel.b?.moi) && <DefiDirect duel={live.duel} decalage={live.decalage} onAccepter={accepterDirect} onDecliner={declinerDirect} />}
+      {live?.duel && phLive?.etape === "defi" && (ouverte || live.duel.a.moi || live.duel.b?.moi) && <DefiDirect duel={live.duel} decalage={live.decalage} onAccepter={accepterDirect} onDecliner={declinerDirect} aMesCotes={Boolean(angeDemon)} />}
       {/* ⚔️ (lot L2, suite) le duel à distance, dans la salle */}
       {sceneDistance && duelEnScene && (
         <SceneDistance
@@ -5217,6 +5228,8 @@ span.fv-qs-fig:not(.vrai){display:block;width:24%;max-width:none}span.fv-qs-fig:
 .fv-dm-ring{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:6px;margin-top:10px}
 .fv-dm-joueur{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;text-align:center}
 .fv-dm-joueur img,.fv-dm-joueur .fv-rond{height:110px;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+.fv-dm-cote{display:block;height:130px;width:74px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+.fv-dm-cotes{margin:4px 0 0;text-align:center;font:900 14px/1.25 Bangers,Impact,"Arial Black",system-ui,sans-serif;letter-spacing:.4px;color:#FFD66B}
 .fv-dm-joueur .fv-rond{width:72px;height:72px;font-size:28px}
 .fv-dm-joueur b{font-size:14px;font-weight:900;color:#fff}
 .fv-dm-joueur small{font-size:11.5px;font-weight:800;color:#EBD7E2}
