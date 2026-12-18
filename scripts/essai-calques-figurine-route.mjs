@@ -105,7 +105,7 @@ const dans = ([x, y], [bx, by, bw, bh], marge = 0.001) => x >= bx - marge && x <
 // ═══ QUI ═══
 ok((await calques(null)).statut === 403, "sans session : refusé");
 const m = await calques(MAX);
-ok(m.statut === 404 && /pas encore faite/.test(m.corps?.error ?? ""), `Max (son Mini-moi d'aujourd'hui seulement) : rien à découper (${m.statut})`);
+ok(m.statut === 404 && /pas encore fait/.test(m.corps?.error ?? ""), `Max (son Mini-moi d'aujourd'hui seulement) : rien à découper (${m.statut})`);
 
 // ═══ LES CALQUES DE LÉA ═══
 let r = await calques(LEA);

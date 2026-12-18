@@ -217,7 +217,7 @@ ok(bulles.moi.includes("Ça parle de « On fait la… » ici") && bulles.lui.inc
 await lea3.waitForTimeout(1800);
 await lea3.screenshot({ path: `${D}/vivant-7-aparte.png` });
 const filAparte = await texte(lea3, ".pr-plein .pr-fil li.pv-aparte-fil");
-ok(filAparte.includes("VOS MINI-MOI, EN APARTÉ") && filAparte.includes("Celle de Nico :") && filAparte.includes("Ton Mini-moi :") && filAparte.includes("Écrit par vos Mini-moi · IA"), `dans leur fil : l'aparté, « Écrit par vos Mini-moi · IA » (${filAparte.slice(0, 120)})`);
+ok(filAparte.includes("VOS MINI-MOI, EN APARTÉ") && filAparte.includes("Celui de Nico :") && filAparte.includes("Ton Mini-moi :") && filAparte.includes("Écrit par vos Mini-moi · IA"), `dans leur fil : l'aparté, « Écrit par vos Mini-moi · IA » (${filAparte.slice(0, 120)})`);
 const pairNico = [LEA.id, NICO.id].sort().join("_");
 const apNico = await lireStock(`fils/${pairNico}/apartes.json`);
 ok(apNico?.liste?.length === 1 && apNico.liste[0].mots?.length === 2 && !JSON.stringify(apNico).includes(LEA.id) && !JSON.stringify(apNico).includes(NICO.id), "gardé une fois, sans identifiant");

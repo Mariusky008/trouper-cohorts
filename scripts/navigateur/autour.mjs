@@ -144,7 +144,7 @@ ok((await debordement(sam)) <= 0, "la carte ne déborde pas");
 // ═══ LE BISTROT : LÉA ASSISE, SON MOT DANS SA BULLE ═══
 await feuille.locator(`[data-derniere="${POSE_LEA}"]`).click();
 const lieu = sam.locator(`[data-lieu-ouvert="${BISTROT}"]`);
-ok(await attendre(sam, async () => /1 figurine posée aujourd’hui/.test(await texte(sam, `[data-lieu-ouvert="${BISTROT}"] .afg-lieu-haut`))), "le Petit Bistrot : « 1 figurine posée aujourd'hui »");
+ok(await attendre(sam, async () => /1 Mini-moi posé aujourd’hui/.test(await texte(sam, `[data-lieu-ouvert="${BISTROT}"] .afg-lieu-haut`))), "le Petit Bistrot : « 1 figurine posée aujourd'hui »");
 const figLea = lieu.locator(`[data-fig="${POSE_LEA}"]`);
 ok((await figLea.locator(".afg-bulle").innerText()) === "Qui vient prendre un café ?" && (await figLea.locator('[data-assise="calques"]').count()) === 1 && (await figLea.locator("img.afg-tete").getAttribute("src")) === etat?.tetes?.rire, "Léa assise : son corps, la tête de son humeur, son mot dans sa bulle");
 await sam.waitForTimeout(400);
@@ -215,7 +215,7 @@ const sansCarte = await tel(SAM, { panne: true });
 await sansCarte.goto(`${BASE}/collection?v=${Date.now()}#autour`, { waitUntil: "networkidle" });
 await sansCarte.waitForSelector(".atr-liste .atr-ligne", { timeout: 30000 });
 const lignes = await texte(sansCarte, ".atr-liste");
-ok(lignes.includes("La carte ne s’est pas chargée") && lignes.includes("Le Petit Bistrot") && lignes.includes("1 figurine") && lignes.includes("Les Arènes"), `les tuiles refusées : la liste des lieux, avec leurs Mini-moi (${lignes.slice(0, 120)})`);
+ok(lignes.includes("La carte ne s’est pas chargée") && lignes.includes("Le Petit Bistrot") && lignes.includes("1 Mini-moi") && lignes.includes("Les Arènes"), `les tuiles refusées : la liste des lieux, avec leurs Mini-moi (${lignes.slice(0, 120)})`);
 ok((await debordement(sansCarte)) <= 0, "la liste ne déborde pas");
 
 // ═══ SANS FIGURINE ═══
