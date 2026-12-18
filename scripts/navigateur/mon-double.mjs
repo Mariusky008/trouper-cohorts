@@ -170,7 +170,7 @@ await lea.screenshot({ path: `${D}/mon-double-1-maison.png` });
 // (✨ depuis le portrait, 6 décembre 2026 : toucher sa figurine la fait parler ; le gros bouton ouvre son double)
 await lea.locator(".mmc-double").click();
 const md = lea.locator("[data-mon-double]");
-ok(await attendre(lea, async () => /Mon double du jour/.test(await texte(md.locator(".md-haut"))) && /C’est elle que tout le monde voit/.test(await texte(md.locator(".md-haut")))), "« ✨ Mon Mini-moi » : « Mon double du jour — C'est elle que tout le monde voit »");
+ok(await attendre(lea, async () => /Mon double du jour/.test(await texte(md.locator(".md-haut"))) && /C’est lui que tout le monde voit/.test(await texte(md.locator(".md-haut")))), "« ✨ Mon Mini-moi » : « Mon double du jour — C'est elle que tout le monde voit »");
 ok(await attendre(lea, async () => /triste/i.test(await texte(md.locator("[data-etiquette]"))) && (await md.locator('.md-scene [data-tete-du-jour="triste"]').count()) === 1), `… sa tête : celle de son humeur (${await texte(md.locator("[data-etiquette]"))})`);
 const onglets = await md.locator("[data-onglet]").evaluateAll((l) => l.map((x) => x.getAttribute("data-onglet")).join());
 ok(onglets === "tete,pancarte,miroir,reactions,bonjour,mois,cotes", `ses sept onglets (${onglets})`);
@@ -217,7 +217,7 @@ for (const cle of ["ange-assis-calme", "ange-assis-bouche", "demon-assis-calme",
 await md.locator('[data-onglet="mois"]').click();
 await md.locator('[data-onglet="cotes"]').click();
 ok(await attendre(lea, async () => (await md.locator('[data-deux-cotes="prets"]').count()) === 1), "… faits : « Mes deux côtés »");
-ok((await md.locator("[data-cote]").count()) === 2 && /Mon ange/.test(await texte(md.locator('[data-cote="ange"]'))) && /il a raison/.test(await texte(md.locator('[data-cote="demon"]'))), "… l'ange et le démon côte à côte, avec leurs traits");
+ok((await md.locator("[data-cote]").count()) === 2 && /Mon Ange/.test(await texte(md.locator('[data-cote="ange"]'))) && /il a raison/.test(await texte(md.locator('[data-cote="demon"]'))), "… l'ange et le démon côte à côte, avec leurs traits");
 ok((await md.locator("[data-cote] canvas.mdc-image").count()) === 2, "… debout : leurs images, détourées");
 await md.locator('[data-pose-cotes="assis"]').click();
 ok(await attendre(lea, async () => (await md.locator("[data-cote] [data-rush-vert]").count()) === 2), "🪑 « Assis » : leurs vrais rushes assis");
