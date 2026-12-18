@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   }
   if (p?.action === "lien") {
     const moi = await habitantCourant(supabase);
-    if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 401, headers: sansCache });
+    if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 401, headers: sansCache });
     const r = await lienQuestionWa(supabase, moi, p.photo);
     if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, id: r.id }, { headers: sansCache });

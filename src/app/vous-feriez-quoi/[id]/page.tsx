@@ -2,7 +2,7 @@
 // § 6, maquette validée le 18 décembre 2026, écran 15).
 //
 // Sans compte, sans appli : la photo, ce qu'en disent son ange et son démon, sa question, et les trois camps. Un prénom
-// (facultatif) et un toucher ; juste après, « 📸 Crée ta figurine ». L'aperçu du lien dans WhatsApp montre la photo et la
+// (facultatif) et un toucher ; juste après, « 📸 Crée ton Mini-moi ». L'aperçu du lien dans WhatsApp montre la photo et la
 // question (`opengraph-image.tsx`).
 import type { Metadata, Viewport } from "next";
 import { cache } from "react";

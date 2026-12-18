@@ -2,7 +2,7 @@
 /**
  * 💬 La page sans compte de « Vous feriez quoi ? » (lot DV2b, `page.tsx`) : la photo, ce qu'en disent son ange et son
  * démon (bulles BD, jamais une voix), sa question, puis les trois camps. Un prénom (facultatif) et un toucher suffisent ;
- * juste après, « 📸 Crée ta figurine ». Jamais de score : son camp, et ce que l'auteur a tranché quand il l'a fait.
+ * juste après, « 📸 Crée ton Mini-moi ». Jamais de score : son camp, et ce que l'auteur a tranché quand il l'a fait.
  */
 import Link from "next/link";
 import { useState } from "react";

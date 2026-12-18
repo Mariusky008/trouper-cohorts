@@ -3,7 +3,7 @@
 //
 // Lou hésite devant sa photo (son ange et son démon ont parlé) et a demandé à Noé, son proche. Elle demande aussi sur
 // WhatsApp : le lien `/vous-feriez-quoi/<id>` (le même si elle le redemande). Sami l'ouvre sans compte : la photo, les deux
-// bulles, la question, trois camps ; son prénom, un toucher (😈), « Merci ! », « 📸 Crée ta figurine ». Rouvert : sa
+// bulles, la question, trois camps ; son prénom, un toucher (😈), « Merci ! », « 📸 Crée ton Mini-moi ». Rouvert : sa
 // réponse est gardée, il ne peut pas changer. Inès répond 😇. Chez Lou, leurs initiales dans les colonnes, en vert. Lou
 // tranche : la page le dit, plus personne ne répond. Un 15-17 ans ne peut pas faire sortir sa question.
 import sharp from "sharp";
@@ -94,7 +94,7 @@ try {
   await page.locator("input").fill("Sami");
   await page.locator('[data-camp="demon"]').click();
   ok(await attendre(async () => (await page.locator("[data-mon-camp]").getAttribute("data-mon-camp")) === "demon"), "un toucher : « Merci ! 😈 Tu es avec le démon »");
-  ok((await page.locator("[data-creer]").count()) === 1, "… et « 📸 Crée ta figurine »");
+  ok((await page.locator("[data-creer]").count()) === 1, "… et « 📸 Crée ton Mini-moi »");
   await s.screenshot({ path: `${D}/vous-feriez-quoi-2.png` });
   await s.reload({ waitUntil: "domcontentloaded" });
   ok(await attendre(async () => (await page.locator("[data-mon-camp]").getAttribute("data-mon-camp")) === "demon" && (await page.locator("[data-camp]").count()) === 0), "rouvert : sa réponse est gardée, pas de nouveau choix");

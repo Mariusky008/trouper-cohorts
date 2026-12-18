@@ -106,8 +106,8 @@ jamais tuer le spectacle » (maquette, écrans 9 et 12).
   d'un 15-17 ans ne sort de ClikMe).
 - L'aperçu WhatsApp : la photo, « Lou hésite. Tu ferais quoi ? », sa question, les trois camps.
 - La page, sans compte ni appli : la photo, les bulles de son ange et de son démon (ses deux dernières répliques), sa
-  question, son prénom (facultatif) et les trois camps. Un toucher : « Merci ! 😈 Tu es avec le démon », puis « 📸 Crée ta
-  figurine ». Un seul toucher par téléphone (cookie `clikme_vote`, le même que le vote de l'ange et du démon), jamais
+  question, son prénom (facultatif) et les trois camps. Un toucher : « Merci ! 😈 Tu es avec le démon », puis « 📸 Crée ton
+  Mini-moi ». Un seul toucher par téléphone (cookie `clikme_vote`, le même que le vote de l'ange et du démon), jamais
   changé ; fermé après 24 h ou dès que l'auteur a tranché (la page dit alors ce qu'il a tranché) ; 60 réponses au plus.
   Jamais de score.
 - Chez l'auteur, les réponses venues de WhatsApp se rangent dans leur colonne : l'initiale du prénom, en vert. L'auteur est
