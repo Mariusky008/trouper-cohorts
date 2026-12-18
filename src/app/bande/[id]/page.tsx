@@ -7,6 +7,7 @@
 import type { Metadata, Viewport } from "next";
 import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { universPourTous } from "@/lib/direct/univers-pour-tous";
 import { habitantCourant } from "@/lib/direct/habitant";
 import { invitationBandeAmis } from "@/lib/direct/bande-amis-serveur";
 import { PHRASES_MES_BANDES as P } from "@/lib/direct/mes-bandes";
@@ -29,5 +30,5 @@ export default async function PageInvitationBande({ params }: { params: Promise<
   const { id } = await params;
   const supabase = createAdminClient();
   const [inv, moi] = await Promise.all([lireInvitation(id), habitantCourant(supabase).catch(() => null)]);
-  return <InvitationBande invitation={inv} id={id} aUneFigurine={Boolean(moi)} />;
+  return <InvitationBande invitation={inv} id={id} aUneFigurine={Boolean(moi)} univers={universPourTous()} />;
 }

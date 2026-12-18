@@ -94,7 +94,12 @@ export function BandeAmis() {
       // 🎟️ une invitation ouverte avant d'avoir sa figurine : il prend sa place, maintenant qu'elle existe
       const u = new URL(window.location.href);
       const enAttente = u.searchParams.get("bande-amis") || lire(MEMOIRE_INVITATION);
-      if (enAttente && !rejoindre.current) {
+      // (🐞 l'audit du 18 décembre 2026 : l'invitation se jouait aussi SANS figurine — la route répondait « Pas de figurine
+      // sur ce téléphone », et l'invitation, déjà effacée, était perdue avant même l'inscription. Elle attend maintenant sa
+      // figurine : « Créer ma figurine » l'emporte dans l'adresse, puis l'inscription le ramène ici, où il s'assoit.)
+      const avant = enAttente && !rejoindre.current ? await appeler() : null;
+      if (!vivant) return;
+      if (enAttente && !rejoindre.current && avant?.figurine) {
         ecrire(MEMOIRE_INVITATION, null);
         if (u.searchParams.has("bande-amis")) {
           u.searchParams.delete("bande-amis");
