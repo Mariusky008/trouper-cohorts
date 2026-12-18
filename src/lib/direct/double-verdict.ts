@@ -110,6 +110,41 @@ export function consigneVerdict(o: { prenom: string; lieu: string; amis: AmiPass
     .join("\n");
 }
 
+// ─── 🤔 (lot DV2) « VOUS FERIEZ QUOI ? » : demander à ses proches (maquette, écrans 13, 14 et 10) ───
+
+/** On peut répondre pendant 24 h ; après, la question se ferme d'elle-même. */
+export const QUESTION_HEURES = 24;
+/** Proches à qui demander, au plus. */
+export const DEMANDES_MAX = 10;
+export const QUESTION_DEFAUT = "J'hésite entre l'ange et le démon. Vous feriez quoi ?";
+
+/** Les phrases toutes faites de chaque camp, pour trancher d'un toucher (sinon on écrit la sienne : jamais l'IA à sa place). */
+export const PHRASES_TOUTES_FAITES: Record<Camp, readonly string[]> = {
+  ange: ["Écoute ton ange, pour une fois.", "Sois sage, tu me remercieras demain.", "L'ange a raison, et tu le sais."],
+  demon: ["Le démon. Tout de suite.", "On ne vit qu'une fois !", "Fais-toi plaisir, je ne dirai rien."],
+  deux: ["Pourquoi choisir ? Les deux.", "Un peu de chaque, tout le monde est content.", "Les deux, et on partage."],
+};
+
+/** (lot DV2) La question, vue de l'auteur et des proches à qui elle est posée (jamais des autres). */
+export type QuestionVue = {
+  texte: string;
+  /** on peut encore répondre (24 h, et tant que l'auteur n'a pas tranché) */
+  ouverte: boolean;
+  /** c'est à moi qu'elle est posée */
+  pourMoi: boolean;
+  /** j'y ai déjà répondu */
+  aRepondu: boolean;
+  /** (vu de l'auteur) les prénoms de ceux qui n'ont pas encore répondu */
+  attendus: string[];
+};
+
+/** « comme Sami et Inès » : ceux qui avaient choisi le même camp que l'auteur. */
+export function comme(prenoms: string[]): string {
+  const l = prenoms.filter(Boolean);
+  if (!l.length) return "";
+  return ` comme ${l.length === 1 ? l[0] : `${l.slice(0, -1).join(", ")} et ${l.at(-1)}`}`;
+}
+
 export const PHRASES_VERDICT = {
   titre: "😇 Le Double Verdict 😈",
   aide: "Un lieu, un plat, une vitrine : deux regards, à toi de trancher.",
@@ -126,4 +161,22 @@ export const PHRASES_VERDICT = {
   rate: "Ils n'ont rien trouvé à dire. Réessaie.",
   pasFaits: "Ton ange et ton démon ne sont pas encore faits.",
   amiPasse: (prenom: string) => `👯 ${prenom} · y est vraiment allé`,
+  // (lot DV2)
+  demander: "🤔 Vous feriez quoi ?",
+  demanderAide: "Tu hésites encore ? Demande à tes proches : chacun tranche et vient s'asseoir sur ta photo.",
+  taQuestion: "Ta question (tu peux la changer)",
+  aQui: "À qui ? (tes proches seulement)",
+  personne: "Ajoute d'abord des proches pour leur demander.",
+  envoyer: (n: number, prenom: string) => (n === 0 ? "📨 Choisis à qui demander" : n === 1 ? `📨 Demander à ${prenom}` : `📨 Demander à ${n} proches`),
+  envoyerAide: "Ils reçoivent une seule notification. Seuls ceux que tu choisis voient ta question.",
+  ceQuIlsFeraient: "Ce qu'ils feraient",
+  pasEncore: (prenoms: string[]) => `Pas encore répondu : ${prenoms.join(", ")}`,
+  aToi: "À toi de trancher",
+  ferme: "La question est fermée.",
+  jeTranche: "🤔 Je tranche",
+  tonChoix: "Ton choix",
+  toutesFaites: "Ou une phrase toute faite :",
+  notifTitre: (prenom: string) => `🤔 ${prenom} hésite. Tu ferais quoi ?`,
+  notifReponse: (prenom: string) => `🤔 ${prenom} a tranché sur ta photo`,
+  notifTranche: (prenom: string, camp: Camp) => `${NOMS_CAMPS[camp].pastille(prenom)}`,
 } as const;

@@ -79,7 +79,7 @@ export const idVoixValide = (v: unknown): string | null => (typeof v === "string
 /** Une voix telle que le téléphone la reçoit : son adresse (signée) et sa durée. */
 export type VoixVue = { url: string; duree: number };
 import type { Avis, Lieu } from "./bons-plans";
-import type { Camp } from "./double-verdict";
+import type { Camp, QuestionVue } from "./double-verdict";
 
 export const idPhotoValide = (v: unknown): string | null => (typeof v === "string" && /^[a-z0-9]{12}$/.test(v) ? v : null);
 
@@ -128,6 +128,8 @@ export type PhotoVue = {
   avis?: Avis | null;
   /** 😇😈 (lot DV1) un Double Verdict publié : le camp que l'auteur a choisi */
   verdict?: Camp | null;
+  /** 🤔 (lot DV2) « Vous feriez quoi ? » : la question posée à quelques proches (vue d'eux et de l'auteur seulement) */
+  question?: QuestionVue | null;
 };
 
 /** (lot PC12) Une place gardée dure 24 h. */
@@ -166,6 +168,8 @@ export type CommentaireVue = {
   ajout?: string;
   /** (lot PC4) deux choix : le côté où il s'est assis (1 ou 2) */
   camp?: 1 | 2;
+  /** 🤔 (lot DV2) le camp choisi en répondant à « Vous feriez quoi ? » */
+  choix?: Camp;
   /** 👯 (lot PC7) l'ami mis en scène par l'auteur : « demande » (en attente de son accord, vu des deux seulement), « jeu » (la
    * phrase écrite par l'auteur, en pointillés), « vrai » (l'ami a répondu lui-même ; `original` : ce que l'auteur lui faisait dire) */
   mise?: { statut: StatutMise; par: string; original?: string };

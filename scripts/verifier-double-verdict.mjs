@@ -62,8 +62,20 @@ ok(/scène/i.test(consigne) && /JSON/.test(consigne), "la consigne demande une s
 const jeune = D.consigneVerdict({ prenom: "Kilian", lieu: "", amis: [], mineur: true });
 ok(jeune !== consigne && /alcool/i.test(jeune), "moins de 18 ans : la consigne le dit (pas d'alcool)");
 
+// 🤔 (lot DV2) « Vous feriez quoi ? »
+const serveur = readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8");
+const fil = readFileSync("src/app/collection/photo-commentee/fil-photos.tsx", "utf8");
+ok(D.CAMPS.every((c) => D.PHRASES_TOUTES_FAITES[c].length === 3 && D.PHRASES_TOUTES_FAITES[c].every((x) => x.length <= 140)), "trois phrases toutes faites par camp");
+ok(D.comme([]) === "" && D.comme(["Sami"]) === " comme Sami" && D.comme(["Sami", "Inès", "Noah"]) === " comme Sami, Inès et Noah", "« comme Sami et Inès » sous la photo tranchée");
+ok(D.QUESTION_HEURES === 24 && D.DEMANDES_MAX === 10, "24 h pour répondre, 10 proches au plus");
+ok(/if \(auteur !== moi\.id && !pourMoi\) return null;/.test(serveur), "la question ne se voit que de l'auteur et des proches à qui elle est posée");
+ok(/question\?\.pour\?\.includes\(moi\.id\)\) return \{ error/.test(serveur) && /Tu as déjà tranché/.test(serveur), "seuls ceux à qui elle est posée y répondent, une fois");
+ok(/!vue\.sans && !question && \(/.test(fil), "pour répondre, jamais l'IA : sa phrase ou une toute faite");
+ok(/campValide\(f\.verdict\)\) return \{ error: "C'est déjà tranché\."/.test(serveur), "on ne tranche qu'une fois");
+
 const ecran = readFileSync("src/app/collection/photo-commentee/double-verdict.tsx", "utf8");
-const montres = [...Object.values(D.PHRASES_VERDICT).map((p) => (typeof p === "function" ? p("Élodie") : p)), ...Object.values(D.ETIQUETTES).map((e) => JSON.stringify(e)), ecran];
+const appel = (p) => (typeof p !== "function" ? p : p.name === "notifTranche" ? p("Élodie", "ange") : p.length === 2 ? [p(0, ""), p(1, "Élodie"), p(3, "")].join(" ") : p.name === "pasEncore" ? p(["Élodie"]) : p("Élodie", "ange"));
+const montres = [...Object.values(D.PHRASES_VERDICT).map(appel), ...D.CAMPS.flatMap((c) => D.PHRASES_TOUTES_FAITES[c]), D.QUESTION_DEFAUT, ...Object.values(D.ETIQUETTES).map((e) => JSON.stringify(e)), ecran];
 ok(montres.every((m) => !/exemple/i.test(m)), "jamais le mot « exemple »");
 ok(!/speechSynthesis|SpeechSynthesis/.test(montres.join("\n")), "jamais de voix de synthèse");
 ok(!/note google|google maps/i.test(readFileSync("src/lib/direct/double-verdict-serveur.ts", "utf8")), "aucune note Google lue ni montrée");

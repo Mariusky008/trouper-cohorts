@@ -24,7 +24,8 @@ import { ChoisirLaVideo, ChoisirLeMoment, ExtraitVideo, extraitDe, useVideosDuJo
 import { OngletVisible } from "../guide";
 import { Feuille } from "../ma-figurine";
 import { CSS_BONS_PLANS, OuEsTu, PastilleLieu } from "./ou-es-tu";
-import { CSS_DOUBLE_VERDICT, DoubleVerdict, PastilleVerdict } from "./double-verdict";
+import { CSS_DOUBLE_VERDICT, ChoixDuCamp, DoubleVerdict, PastilleVerdict, ReponsesQuestion } from "./double-verdict";
+import { NOMS_CAMPS, PHRASES_TOUTES_FAITES, PHRASES_VERDICT, type Camp } from "@/lib/direct/double-verdict";
 import type { Avis, Lieu } from "@/lib/direct/bons-plans";
 import { BoutonToc } from "../toc-toc";
 
@@ -271,7 +272,7 @@ function MaVoix({ onVoix }: { onVoix: (v: { id: string; duree: number; sousTitre
 }
 
 /** La bulle d'un invité assis à droite (lavande et pastille quand elle est privée). */
-function BulleInvite({ c, camp }: { c: Pick<CommentaireVue, "texte" | "prive" | "avec"> & { voix?: VoixVue | null; mise?: CommentaireVue["mise"]; prenom?: string; moi?: boolean }; camp?: string }) {
+function BulleInvite({ c, camp }: { c: Pick<CommentaireVue, "texte" | "prive" | "avec"> & { voix?: VoixVue | null; mise?: CommentaireVue["mise"]; prenom?: string; moi?: boolean; choix?: Camp }; camp?: string }) {
   // (👯 lot PC7 : une mise en scène se voit tout de suite — pointillés et italique ; sa vraie parole, bulle pleine)
   const m = c.mise;
   return (
@@ -283,6 +284,7 @@ function BulleInvite({ c, camp }: { c: Pick<CommentaireVue, "texte" | "prive" | 
       )}
       {c.prive && <span className="pcm-pastille-prive">{P.pastillePrive(c.avec)}</span>}
       {camp && <span className="pcm-camp">⚖️ {camp}</span>}
+      {c.choix && <span className="pcm-camp">{NOMS_CAMPS[c.choix].choix}</span>}
       {c.voix && <Ecouter voix={c.voix} />}
       {c.texte}
     </p>
@@ -329,6 +331,16 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onMaj }: { p: P
   const file = poussable ? [1, 2].filter((d) => d < invites.length).map((d) => invites[(rang + d) % invites.length]) : [];
   // (ping-pong : la dernière réponse de l'auteur à cet invité prend la place de sa phrase)
   const reponse = invite ? p.commentaires.filter((c) => c.reponseA === invite.id).at(-1) : undefined;
+  // (🤔 lot DV2) l'auteur tranche après ses proches
+  const [tranche, setTranche] = useState(false);
+  const trancher = async (c: Camp) => {
+    if (tranche) return;
+    setTranche(true);
+    const r = await appeler<{ ok?: boolean }>({ action: "trancher", id: p.id, verdict: c });
+    setTranche(false);
+    if (!r.error) onMaj();
+  };
+  const memeCamp = p.verdict ? p.commentaires.filter((c) => c.choix === p.verdict && !c.reponseA && !c.moi).map((c) => c.prenom) : [];
   return (
     <article className={`pcm-carte${p.place?.pourMoi ? " pour-moi" : ""}`} data-photo={p.id}>
       {p.place?.pourMoi && <p className="pcm-te-garde">{P.teGarde(p.prenom)}</p>}
@@ -385,7 +397,8 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onMaj }: { p: P
         {invite?.ajout && <BoutonToc cle={invite.ajout} prenom={invite.prenom} figurine={invite.figurine} />}
         <small>{ilYa(p.cree)}</small>
       </footer>
-      {p.verdict && <PastilleVerdict camp={p.verdict} prenom={p.moi ? "" : p.prenom} />}
+      {p.verdict && <PastilleVerdict camp={p.verdict} prenom={p.moi ? "" : p.prenom} avec={memeCamp} />}
+      {p.question && <ReponsesQuestion p={p} onTrancher={(c) => void trancher(c)} onRepondre={() => onAsseoir(p)} occupe={tranche} />}
       {p.moi && poussable && <p className="pcm-aide pcm-pousser-aide">{P.pousserAide}</p>}
       <MiseDemandee p={p} onFait={onMaj} />
       <div className="pcm-actions">
@@ -557,10 +570,14 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
   const [vue, setVue] = useState<PhotoVue | null>(p);
   // (⚖️ lot PC4 : deux choix, il s'assoit d'un côté)
   const [camp, setCamp] = useState<1 | 2 | null>(null);
+  // (🤔 lot DV2 : « Vous feriez quoi ? » posée à moi : je choisis un camp, puis une phrase toute faite ou la mienne)
+  const [choix, setChoix] = useState<Camp | null>(null);
+  const question = vue?.question?.pourMoi && vue.question.ouverte && !vue.question.aRepondu ? vue.question : null;
   // (la photo reste affichée pendant que la feuille se referme)
   if (p && p !== vue) {
     setVue(p);
     setCamp(null);
+    setChoix(null);
     setMode(null);
     setPropositions(null);
     setTon(null);
@@ -590,8 +607,9 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
     if (!texte.trim()) return setErreur(P.ecrisDabord);
     setOccupe(true);
     setErreur("");
-    if (vue.sans?.genre === "deux-choix" && !camp) return setErreur("Choisis ton camp.");
-    const r = await appeler<{ id?: string }>({ action: "commenter", id: vue.id, texte, ton, ia, prive, ...(camp ? { camp } : {}), ...(voix ? { voix: voix.id, duree: voix.duree } : {}) });
+    if (vue.sans?.genre === "deux-choix" && !camp) return (setOccupe(false), setErreur("Choisis ton camp."));
+    if (question && !choix) return (setOccupe(false), setErreur("Choisis ton camp."));
+    const r = await appeler<{ id?: string }>({ action: "commenter", id: vue.id, texte, ton, ia, prive: choix ? false : prive, ...(camp ? { camp } : {}), ...(choix ? { choix } : {}), ...(voix ? { voix: voix.id, duree: voix.duree } : {}) });
     setOccupe(false);
     if (r.error || !r.id) return setErreur(r.error || "Ta figurine ne s’est pas assise. Réessaie.");
     onAssis();
@@ -605,9 +623,27 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
             <Visuel v={vue} alt={`La photo de ${vue.prenom}`} />
             <p className="pcm-bulle pcm-bulle-auteur">{vue.texte}</p>
             <FigurineAuBord f={{ assis: vue.assis, debout: vue.debout, figurine: vue.figurine }} />
-            {texte.trim() && <BulleInvite c={{ texte, prive, avec: vue.prenom, voix: voix ? { url: voix.url, duree: voix.duree } : null }} camp={vue.sans && camp ? (camp === 1 ? vue.sans.a : vue.sans.b) : undefined} />}
+            {texte.trim() && <BulleInvite c={{ texte, prive: prive && !choix, avec: vue.prenom, voix: voix ? { url: voix.url, duree: voix.duree } : null, ...(choix ? { choix } : {}) }} camp={vue.sans && camp ? (camp === 1 ? vue.sans.a : vue.sans.b) : undefined} />}
             <FigurineAuBord f={moi} cote="droite" largeur="30%" />
           </div>
+          {question && (
+            <>
+              <p className="pcm-etiquette">« {question.texte} »</p>
+              <ChoixDuCamp choix={choix} onChoix={setChoix} />
+              {choix && (
+                <>
+                  <p className="pcm-aide">{PHRASES_VERDICT.toutesFaites}</p>
+                  <div className="pcm-modes" role="group" aria-label={PHRASES_VERDICT.toutesFaites}>
+                    {PHRASES_TOUTES_FAITES[choix].map((ph) => (
+                      <button key={ph} type="button" className={texte === ph ? "on" : ""} onClick={() => (setMode("ecrire"), setTexte(ph), setIa(false), setTon(null))}>
+                        {ph}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
+          )}
           {vue.sans?.genre === "deux-choix" && (
             <>
               <p className="pcm-etiquette">{PHRASES_SANS.sonCamp}</p>
@@ -622,7 +658,8 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
           )}
           <div className="pcm-modes" role="group" aria-label="Qui écrit">
             {/* (sans photo, il n'y a rien à regarder pour l'IA : on écrit) */}
-            {!vue.sans && (
+            {/* (🤔 lot DV2 : à « Vous feriez quoi ? », sa phrase est la sienne, jamais l'IA) */}
+            {!vue.sans && !question && (
               <button type="button" className={mode === "ia" ? "on" : ""} onClick={() => void lancer("ia")} disabled={occupe}>
                 ✨ L’IA me propose
               </button>
@@ -641,7 +678,7 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
                   if (v?.sousTitre) { setTexte(v.sousTitre); setIa(false); }
                 }}
               />
-              <div className="pcm-modes pcm-qui-voit" role="radiogroup" aria-label="Qui le voit">
+              {!question && <div className="pcm-modes pcm-qui-voit" role="radiogroup" aria-label="Qui le voit">
                 <button type="button" role="radio" aria-checked={!prive} className={prive ? "" : "on"} onClick={() => setPrive(false)}>
                   {P.public}
                   <small>{P.publicAide}</small>
@@ -650,7 +687,7 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
                   {P.prive}
                   <small>{P.priveAide(vue.prenom)}</small>
                 </button>
-              </div>
+              </div>}
               <button type="button" className="pcm-publier" onClick={() => void envoyer()} disabled={occupe || !texte.trim()}>
                 {occupe ? "…" : P.commenter}
               </button>
@@ -1307,6 +1344,7 @@ export function FilPhotos() {
       <DoubleVerdict
         ouverte={verdict}
         moi={fil.moi}
+        proches={fil.proches}
         onFermer={() => setVerdict(false)}
         onPubliee={() => {
           setVerdict(false);

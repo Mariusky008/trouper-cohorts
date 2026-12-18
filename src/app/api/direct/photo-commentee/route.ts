@@ -24,10 +24,12 @@
 // POST { action: "face-a-face", cle } → {} : (lot PC9) le deuxième échange : nos rushes de profil sont demandés.
 // POST { action: "double-verdict", photo, lieu? } → { scene, ami } : (😇😈 lot DV1) la scène de l'ange et du démon sur la photo
 //   (gardée en brouillon : « publier » avec qui "ange-demon", les deux dernières répliques et `verdict` la reprend).
+// 🤔 (lot DV2) « Vous feriez quoi ? » : « publier » avec { demander: [clés des proches], question } à la place de `verdict` ;
+//   « commenter » avec { choix: ange | demon | deux } pour y répondre ; POST { action: "trancher", id, verdict } → {} : l'auteur tranche.
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { mesScenes, changerRegleScene, maRegleScene, repondreMiseEnScene, commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre } from "@/lib/direct/photo-commentee-serveur";
+import { mesScenes, changerRegleScene, maRegleScene, repondreMiseEnScene, commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre, trancher } from "@/lib/direct/photo-commentee-serveur";
 import { PHRASES_PHOTO_COMMENTEE as P } from "@/lib/direct/photo-commentee";
 import { doubleVerdict } from "@/lib/direct/double-verdict-serveur";
 import { PHRASES_VERDICT as V } from "@/lib/direct/double-verdict";
@@ -83,8 +85,12 @@ export async function POST(req: Request) {
     const texte = r.erreur === "plus-aujourdhui" ? "Assez de propositions pour aujourd’hui. Écris ta phrase." : r.erreur === "interdit" || r.erreur === "photo" ? "Cette photo n’est plus là." : P.rate;
     return NextResponse.json({ error: texte, erreur: r.erreur, detail: r.detail }, { status: r.erreur === "interdit" || r.erreur === "photo" ? 404 : r.erreur === "plus-aujourdhui" ? 429 : 502, headers: sansCache });
   }
+  if (p?.action === "trancher") {
+    const r = await trancher(supabase, moi, p.id, p.verdict);
+    return NextResponse.json(r.error ? { error: r.error } : { ok: true }, { status: r.statut ?? 200, headers: sansCache });
+  }
   if (p?.action === "commenter") {
-    const r = await commenter(supabase, moi, p.id, p.texte, p.ton, p.ia, p.prive, p.voix, p.duree, p.camp);
+    const r = await commenter(supabase, moi, p.id, p.texte, p.ton, p.ia, p.prive, p.voix, p.duree, p.camp, p.choix);
     if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, id: r.id }, { headers: sansCache });
   }
