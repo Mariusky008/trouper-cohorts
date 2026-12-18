@@ -83,6 +83,8 @@ import { STYLES_EXTRAIT } from "./photo-commentee/video-du-jour";
 import { STYLES_AMI } from "./photo-commentee/ami-en-scene";
 import { STYLES_RENCONTRE, STYLES_RENCONTRE_ASSISE } from "./photo-commentee/rencontre-assise";
 import { BienvenueDemo, DemoPasChargee } from "./bienvenue-demo";
+import { DemoPablito } from "./demo-pablito";
+import { DEMO_PHOTO_A_L_ARRIVEE, type CleDemoPablito } from "@/lib/direct/demo-pablito";
 import { BienvenueSelonPablito, STYLES_BIENVENUE_CHEZ } from "./bienvenue-chez";
 import { BIENVENUE_CHEZ_PABLITO } from "@/lib/direct/bienvenue";
 import { MaMaison, STYLES_MA_MAISON } from "./ma-maison";
@@ -377,12 +379,15 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   }, [finirBienvenue, univers, allerA]);
   // 👋 REVOIR LA DÉMO DE LA BIENVENUE (`?demo=bienvenue`, depuis la page de l'essai du visage) : qui a déjà sa figurine la
   // revoit aussi — rien n'est retenu, rien ne change. (5 décembre 2026) `?demo=longue` : la version longue, mise de côté
-  // « pour autre chose » quand l'intro de 40 s l'a remplacée.
-  const [revoirDemo, setRevoirDemo] = useState<false | "intro" | "longue">(false);
+  // « pour autre chose » quand l'intro de 40 s l'a remplacée. (🎬 18 décembre 2026, les trois démos courtes de Pablito,
+  // `demo-pablito.tsx` : `?demo=photo|ange|figurine` ; `?demo=bienvenue` est la démo de l'arrivée, donc la photo commentée ;
+  // `?demo=intro` garde l'ancienne intro)
+  const [revoirDemo, setRevoirDemo] = useState<false | "intro" | "longue" | CleDemoPablito>(false);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("demo");
-    if (q !== "bienvenue" && q !== "longue") return;
-    const t = window.setTimeout(() => setRevoirDemo(q === "longue" ? "longue" : "intro"), 0);
+    const v = q === "longue" || q === "intro" || q === "photo" || q === "ange" || q === "figurine" ? q : q === "bienvenue" ? (DEMO_PHOTO_A_L_ARRIVEE ? "photo" : "intro") : null;
+    if (!v) return;
+    const t = window.setTimeout(() => setRevoirDemo(v), 0);
     return () => window.clearTimeout(t);
   }, []);
   const fermerDemo = useCallback(() => {
@@ -735,9 +740,15 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             const creer = creerFigurine;
             const deja = dejaUneFigurine;
             const ancienne = () => <BienvenueTuto onFini={finirBienvenue} onCreer={creer} catalogue={maison} />;
-            return BIENVENUE_CHEZ_PABLITO ? <BienvenueSelonPablito onFini={finirBienvenue} onCreer={creer} /> : <BienvenueDemo longue={revoirDemo === "longue"} onFini={finirBienvenue} onCreer={creer} onDeja={deja} secours={ancienne} />;
+            if (BIENVENUE_CHEZ_PABLITO) return <BienvenueSelonPablito onFini={finirBienvenue} onCreer={creer} />;
+            // (🎬 18 décembre 2026 : à l'arrivée, la démo courte de la photo commentée — `?demo=intro` et `?demo=longue`
+            // gardent l'ancienne)
+            const pablito = revoirDemo === "photo" || revoirDemo === "ange" || revoirDemo === "figurine" ? revoirDemo : DEMO_PHOTO_A_L_ARRIVEE && !revoirDemo ? "photo" : null;
+            if (pablito) return <DemoPablito demo={pablito} onFini={finirBienvenue} onCreer={creer} onDeja={deja} />;
+            return <BienvenueDemo longue={revoirDemo === "longue"} onFini={finirBienvenue} onCreer={creer} onDeja={deja} secours={ancienne} />;
           })()}
-        {charge && !bienvenue && revoirDemo && <BienvenueDemo longue={revoirDemo === "longue"} onFini={fermerDemo} onCreer={fermerDemo} onDeja={fermerDemo} secours={(reessayer) => <DemoPasChargee reessayer={reessayer} fermer={fermerDemo} />} />}
+        {charge && !bienvenue && (revoirDemo === "intro" || revoirDemo === "longue") && <BienvenueDemo longue={revoirDemo === "longue"} onFini={fermerDemo} onCreer={fermerDemo} onDeja={fermerDemo} secours={(reessayer) => <DemoPasChargee reessayer={reessayer} fermer={fermerDemo} />} />}
+        {charge && !bienvenue && (revoirDemo === "photo" || revoirDemo === "ange" || revoirDemo === "figurine") && <DemoPablito demo={revoirDemo} onFini={fermerDemo} onCreer={fermerDemo} onDeja={fermerDemo} />}
 
         {/* LE MENU, EN BAS (6 novembre 2026 : « il faut qu'on voie en un coup d'œil qu'on est différent ») : un dock qui flotte ;
             au milieu, en gros bouton rond avec SA figurine dedans : « Créer » (7 novembre 2026), puis « Chez moi » (le menu à

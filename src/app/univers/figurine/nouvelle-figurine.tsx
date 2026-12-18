@@ -27,6 +27,8 @@ import { CLE_INSCRIT_LE } from "@/lib/direct/rituel";
 import { TEXTES_PREMIERS_PAS } from "@/lib/direct/premiers-pas";
 import { jourParis } from "@/lib/jour-paris";
 import { ProtegerFigurine, STYLES_CONNAITRE } from "@/app/collection/connaitre";
+import { DemoPablito } from "@/app/collection/demo-pablito";
+import { demoPablitoVue, retenirDemoPablito } from "@/lib/direct/demo-pablito";
 
 const ROUTE = "/api/direct/nouvelle-figurine";
 
@@ -126,8 +128,22 @@ export function NouvelleFigurine({ piece = "", place, premiersPas = false }: { p
   }
 
   const etape = selfieEnRoute ? "fabrication" : refaireDepuisLeDebut ? "selfie" : etat?.etape;
+  // 🎬 (18 décembre 2026) la démo courte de Pablito « Le selfie devient figurine », par-dessus le selfie, une fois par
+  // téléphone (pas quand on refait sa figurine)
+  const [demoFigurine, setDemoFigurine] = useState<boolean | null>(null);
+  const auSelfie = etape === "selfie" && !refaireDepuisLeDebut;
+  useEffect(() => {
+    if (!auSelfie || demoFigurine !== null) return;
+    const t = window.setTimeout(() => setDemoFigurine(!demoPablitoVue("figurine")), 0);
+    return () => window.clearTimeout(t);
+  }, [auSelfie, demoFigurine]);
+  const finirDemoFigurine = () => {
+    retenirDemoPablito("figurine");
+    setDemoFigurine(false);
+  };
   return (
     <main className="nf" data-etape={etape ?? "chargement"}>
+      {auSelfie && demoFigurine && <DemoPablito demo="figurine" onFini={finirDemoFigurine} onCreer={finirDemoFigurine} />}
       {!etat ? (
         <p className="nf-centre">{erreur || "Un instant…"}</p>
       ) : etape === "selfie" ? (

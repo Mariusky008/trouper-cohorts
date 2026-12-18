@@ -109,6 +109,8 @@ jobs:
         run: node scripts/verifier-bons-plans.mjs
       - name: 📸 Le Double Verdict (lots DV1, DV2), sans téléphone (chacun son tour, jamais un chiffre inventé, les trois camps, « Vous feriez quoi ? »)
         run: node scripts/verifier-double-verdict.mjs
+      - name: 🎬 Les trois démos courtes de Pablito, sans téléphone (leurs voix enregistrées, leurs images, jamais « exemple »)
+        run: node scripts/verifier-demo-pablito.mjs
       - name: Lint de l'épisode
         run: >-
           npx eslint
@@ -129,6 +131,7 @@ jobs:
           src/lib/direct/reel-du-jour.ts src/lib/direct/reel-dessin.ts src/lib/direct/reel-montage.ts
           src/app/autour-de-moi/mes-familles.tsx src/app/autour-de-moi/assistante/famille-comptoir.tsx
           src/app/api/site-internet/pro/famille
+          src/lib/direct/demo-pablito.ts scripts/verifier-demo-pablito.mjs scripts/navigateur/demo-pablito.mjs
           src/app/collection src/app/figurine src/app/api/direct/ma-figurine src/app/api/admin/direct/figurines-clients
           src/lib/direct/ma-figurine.ts src/lib/direct/ma-figurine-serveur.ts src/lib/direct/reduire-image.ts
           src/lib/direct/ma-figurine-fabrique-serveur.ts src/lib/direct/mots-interdits.ts
@@ -194,6 +197,9 @@ jobs:
       # 📷 la photo commentée est allumée pour tous (17 décembre 2026) : freinée ici, les essais d'avant ouvrent l'ancien
       # Figurines et l'ancienne conversation ; un téléphone l'essaie avec `?photos=1`
       CLIKME_PHOTO_COMMENTEE: "0"
+      # 🎬 les trois démos courtes de Pablito (18 décembre 2026) : freinées à la construction, les essais d'avant passent
+      # l'ancienne bienvenue, le selfie et ＋ Créer comme avant ; `demo-pablito.mjs` les rejoue avec `?demo=`
+      NEXT_PUBLIC_CLIKME_DEMO_PABLITO: "0"
       # (👣 les essais d'avant tournent freinés ; ceux des premiers pas l'allument eux-mêmes)
       CLIKME_PREMIERS_PAS: "0"
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
