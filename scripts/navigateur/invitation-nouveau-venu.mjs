@@ -94,6 +94,9 @@ ok(Boolean(lea), "Léa a son compte");
 await L.p.goto(`${BASE}/collection#figurines`, { waitUntil: "domcontentloaded" });
 await passerLesAccueils(L.p);
 await visible(L.p, "button", "Créer").click();
+// (B16 : son Ange et son Démon ne sont pas faits — « Ange et Démon » et « Le Double Verdict » ne mènent plus à une impasse)
+await visible(L.p, "button", "Une photo").waitFor();
+ok((await L.p.locator(".pcm-creer-choix").filter({ hasText: /Ange et Démon|Le Double Verdict/, visible: true }).count()) === 0, "« ＋ Créer » sans « Ange et Démon » ni « Le Double Verdict » tant qu'ils ne sont pas faits");
 await visible(L.p, "button", "Une photo").click();
 const [choix] = await Promise.all([L.p.waitForEvent("filechooser"), visible(L.p, "button", "Choisir une photo").click()]);
 await choix.setFiles(PHOTO);

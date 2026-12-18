@@ -32,6 +32,7 @@ import { habitantCourant } from "@/lib/direct/habitant";
 import { mesScenes, changerRegleScene, maRegleScene, repondreMiseEnScene, commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre, trancher } from "@/lib/direct/photo-commentee-serveur";
 import { PHRASES_PHOTO_COMMENTEE as P } from "@/lib/direct/photo-commentee";
 import { doubleVerdict } from "@/lib/direct/double-verdict-serveur";
+import { monAngeEtMonDemon } from "@/lib/direct/ange-demon-fabrique-serveur";
 import { PHRASES_VERDICT as V } from "@/lib/direct/double-verdict";
 import { changerNotrePhoto, demanderLeFaceAFace, epinglerUnMessage, maPhotoDuMoment, notreDuo, photosDesDuos } from "@/lib/direct/notre-photo-serveur";
 
@@ -47,7 +48,11 @@ export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   if (q.get("scenes") === "1") return NextResponse.json({ ok: true, scenes: await mesScenes(supabase, moi) }, { headers: sansCache });
   if (q.get("reglage") === "1") return NextResponse.json({ ok: true, scene: await maRegleScene(supabase, moi.id) }, { headers: sansCache });
-  if (q.get("moment") === "1") return NextResponse.json({ ok: true, moment: await maPhotoDuMoment(supabase, moi) }, { headers: sansCache });
+  // (🐞 l'audit du 18 décembre 2026, B16 : et si son Ange et son Démon sont faits — sinon, la tuile ne s'affiche pas)
+  if (q.get("moment") === "1") {
+    const [moment, ad] = await Promise.all([maPhotoDuMoment(supabase, moi), monAngeEtMonDemon(supabase, moi.id).catch(() => null)]);
+    return NextResponse.json({ ok: true, moment, angeDemon: Boolean(ad) }, { headers: sansCache });
+  }
   if (q.has("duos")) return NextResponse.json({ ok: true, ...(await photosDesDuos(supabase, moi, q.get("duos"))) }, { headers: sansCache });
   const duo = q.get("duo");
   if (duo) {

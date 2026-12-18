@@ -1038,7 +1038,7 @@ function Garder({ p, proches, onFermer, onGardee }: { p: PhotoVue | null; proche
 }
 
 /** « ＋ Créer » (maquette, écran 11) : ce qu'on peut lancer d'ici. */
-function Creer({ ouverte, onFermer, onChoix, onSans, onVideo, onVerdict }: { ouverte: boolean; onFermer: () => void; onChoix: (q: Qui) => void; onSans: (g: GenreSans) => void; onVideo: () => void; onVerdict: () => void }) {
+function Creer({ ouverte, onFermer, onChoix, onSans, onVideo, onVerdict, angeDemon }: { ouverte: boolean; onFermer: () => void; onChoix: (q: Qui) => void; onSans: (g: GenreSans) => void; onVideo: () => void; onVerdict: () => void; /** son Ange et son Démon sont faits */ angeDemon: boolean }) {
   // (🚶 la feuille a pris une page d'historique : la fermer d'abord la « retire » par history.back(), qui annulait le
   // départ vers le studio — rien ne se passait. On remplace donc cette page par le studio, sans fermer la feuille.)
   const router = useRouter();
@@ -1051,7 +1051,9 @@ function Creer({ ouverte, onFermer, onChoix, onSans, onVideo, onVerdict }: { ouv
     <Feuille ouverte={ouverte} onFermer={onFermer} titre="Créer" className="pcm-feuille">
       <h3 className="tf-feuille-titre">Faire parler mes Mini-moi</h3>
       <div className="pcm-creer-grille">
-        {CHOIX_CREER.map((c) => {
+        {/* (🐞 l'audit du 18 décembre 2026, B16 : « Ange et Démon » et « Le Double Verdict » ont besoin de son Ange et de son
+            Démon ; tant qu'ils ne sont pas faits, ces deux choix menaient à une impasse — ils n'apparaissent qu'une fois faits) */}
+        {CHOIX_CREER.filter((c) => angeDemon || (c.cle !== "ange-demon" && c.cle !== "verdict")).map((c) => {
           const corps = (
             <>
               <span className="pcm-creer-e" aria-hidden>{c.e}</span>
@@ -1359,7 +1361,7 @@ export function FilPhotos() {
           void lire();
         }}
       />
-      <Creer ouverte={creer} onFermer={() => setCreer(false)} onChoix={(q) => (setCreer(false), setPublier(q))} onSans={(g) => (setCreer(false), setSans(g))} onVideo={() => (setCreer(false), setVideo(true), setPublier("moi"))} onVerdict={() => (setCreer(false), setVerdict(true))} />
+      <Creer ouverte={creer} angeDemon={Boolean(fil.moi.angeDemon)} onFermer={() => setCreer(false)} onChoix={(q) => (setCreer(false), setPublier(q))} onSans={(g) => (setCreer(false), setSans(g))} onVideo={() => (setCreer(false), setVideo(true), setPublier("moi"))} onVerdict={() => (setCreer(false), setVerdict(true))} />
       <DoubleVerdict
         ouverte={verdict}
         moi={fil.moi}
