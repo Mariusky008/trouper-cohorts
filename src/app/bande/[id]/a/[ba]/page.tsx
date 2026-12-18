@@ -8,6 +8,7 @@ import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Viewport } from "next";
 import { lireBandeAnnonce, postDeLaBandeAnnonce } from "@/lib/direct/bande-annonce-serveur";
+import { universPourTous } from "@/lib/direct/univers-pour-tous";
 import { habitantCourant } from "@/lib/direct/habitant";
 import { Portail } from "./portail";
 import { PHRASES_BA as P } from "@/lib/direct/amis";
@@ -29,5 +30,5 @@ export default async function PageBandeAnnonce({ params }: { params: Promise<{ i
   const { id, ba } = await params;
   const supabase = createAdminClient();
   const [x, post, moi] = await Promise.all([lire(id, ba), postDeLaBandeAnnonce(supabase, id, ba).catch(() => null), habitantCourant(supabase).catch(() => null)]);
-  return <Portail x={x} post={post} aUneFigurine={Boolean(moi)} />;
+  return <Portail x={x} post={post} aUneFigurine={Boolean(moi)} univers={universPourTous()} />;
 }
