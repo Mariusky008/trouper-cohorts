@@ -606,7 +606,7 @@ export const PHRASES_FIL_VIDEOS = {
   duelJouer: "Jouer",
   enDuelPlace: "⚔️ en duel",
   /** 😇😈 (lot AD5) sous la place : le côté qui joue pour lui */
-  enDuelAvec: (cote: "ange" | "demon", toi: boolean) => `⚔️ ${cote === "ange" ? "😇" : "😈"} ${toi ? "ton" : "son"} ${cote === "ange" ? "ange" : "démon"} en duel`,
+  enDuelAvec: (cote: "ange" | "demon", toi: boolean) => `⚔️ ${cote === "ange" ? "😇" : "😈"} ${toi ? "ton" : "son"} ${cote === "ange" ? "Ange" : "Démon"} en duel`,
   /** ⚔️ (lot D3b) sous la place de qui a choisi l'autre camp ; le bouton pour le défier ; le ⚔️ de la frise */
   penseLeContraire: "pense le contraire",
   defier: "⚔️ Défier",

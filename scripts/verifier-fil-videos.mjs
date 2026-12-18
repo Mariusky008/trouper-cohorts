@@ -139,7 +139,7 @@ const ed = F.enDuel([du("j", "attend-a"), du("f", "fini", { a: { q: "qx", prenom
 ok(ed.has("qa") && ed.has("qb") && ed.has("toi") && !ed.has("qx") && !ed.has("qm"), "⚔️ en duel : ceux d'un duel qui se joue (moi = « toi »), pas ceux d'un duel fini");
 // 😇😈 (lot AD5) les mêmes places, avec le côté qui joue pour chacun
 const ec = F.enDuelAvecCote([du("j", "attend-a", { a: { q: "qa", prenom: "Kilian", figurine: null, camp: 1, moi: false, cote: "demon" }, b: { q: "qm", prenom: "Moi", figurine: null, camp: 2, moi: true, cote: "ange" } })]);
-ok(ec.get("qa") === "demon" && ec.get("toi") === "ange" && F.PHRASES_FIL_VIDEOS.enDuelAvec("demon", false) === "⚔️ 😈 son démon en duel" && F.PHRASES_FIL_VIDEOS.enDuelAvec("ange", true) === "⚔️ 😇 ton ange en duel", "😇😈 sur les places : « ⚔️ 😈 son démon en duel », « ⚔️ 😇 ton ange en duel »");
+ok(ec.get("qa") === "demon" && ec.get("toi") === "ange" && F.PHRASES_FIL_VIDEOS.enDuelAvec("demon", false) === "⚔️ 😈 son Démon en duel" && F.PHRASES_FIL_VIDEOS.enDuelAvec("ange", true) === "⚔️ 😇 ton Ange en duel", "😇😈 sur les places : « ⚔️ 😈 son Démon en duel », « ⚔️ 😇 ton Ange en duel »");
 const fr = F.duelsSurLaFrise([du("a", "attend-a", { t: 12.2 }), du("b", "fini", { t: 12.4 }), du("c", "eteint", { t: 30 }), du("d", "attend-b", { t: null }), du("e", "fini", { t: 40 }), du("f", "fini", { t: 50 }), du("g", "fini", { t: 60 })]);
 ok(fr.map((x) => x.id).join() === "a,e,f", "⚔️ sur la frise : un par seconde, jamais éteint ni sans seconde, trois au plus");
 const cv = (mien) => ({ question: "", cotes: [{ e: "😂", texte: "", qui: [{ q: "q1", moi: false }, { q: "moi", moi: true }] }, { e: "😐", texte: "", qui: [{ q: "q2", moi: false }] }], ...(mien ? { mien } : {}) });

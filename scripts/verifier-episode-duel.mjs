@@ -79,10 +79,10 @@ ok(E.texteDeLaCarte(jj(false, true), { resultat: { bascule: "a" } })[0] === "La 
 ok(E.texteDeLaCarte(jj(true, false), { resultat: { bascule: "egal" } })[0] === "La salle est restée partagée", "à égalité : « La salle est restée partagée »");
 
 // 😇😈 (lot AD5) les côtés nommés dans l'épisode et dans ce qui part sur WhatsApp
-ok(E.nomDansLEpisode({ prenom: "Élodie", cote: "ange" }, true) === "😇 L’ange d’Élodie" && E.nomDansLEpisode({ prenom: "Kilian", cote: "demon" }) === "😈 le démon de Kilian" && E.nomDansLEpisode({ prenom: "Léa" }) === "Léa", "😇😈 « 😇 L'ange d'Élodie », « 😈 le démon de Kilian » ; sans côté, son prénom");
-ok(E.tribuneDuJoueur({ prenom: "Kilian", cote: "demon" }) === "Tribune du démon de Kilian" && E.tribuneDuJoueur({ prenom: "Élodie", cote: "ange" }) === "Tribune de l’ange d’Élodie" && E.tribuneDuJoueur({ prenom: "Léa" }) === "Tribune de Léa", "😇😈 « Tribune du démon de Kilian », « Tribune de Léa »");
+ok(E.nomDansLEpisode({ prenom: "Élodie", cote: "ange" }, true) === "😇 L’Ange d’Élodie" && E.nomDansLEpisode({ prenom: "Kilian", cote: "demon" }) === "😈 le Démon de Kilian" && E.nomDansLEpisode({ prenom: "Léa" }) === "Léa", "😇😈 « 😇 L'ange d'Élodie », « 😈 le Démon de Kilian » ; sans côté, son prénom");
+ok(E.tribuneDuJoueur({ prenom: "Kilian", cote: "demon" }) === "Tribune du Démon de Kilian" && E.tribuneDuJoueur({ prenom: "Élodie", cote: "ange" }) === "Tribune de l’Ange d’Élodie" && E.tribuneDuJoueur({ prenom: "Léa" }) === "Tribune de Léa", "😇😈 « Tribune du Démon de Kilian », « Tribune de Léa »");
 const jc = { a: { q: "a", prenom: "Kilian", figurine: null, camp: 1, moi: false, cote: "demon" }, b: { q: "b", prenom: "Hugo", figurine: null, camp: 2, moi: true } };
-ok(E.texteDeLaCarte(jc, { resultat: { bascule: "a" } })[0] === "La salle a basculé chez 😈 le démon de Kilian", "😇😈 le partage : « La salle a basculé chez 😈 le démon de Kilian »");
+ok(E.texteDeLaCarte(jc, { resultat: { bascule: "a" } })[0] === "La salle a basculé chez 😈 le Démon de Kilian", "😇😈 le partage : « La salle a basculé chez 😈 le Démon de Kilian »");
 const P = E.PHRASES_EPISODE;
 ok(P.ouvrir(39) === "▶ L’épisode · 0:39", "« ▶ L’épisode · 0:39 »");
 ok(P.preuve("Léa", 76) === "⏪ La preuve de Léa : 3 s à 1:16", "« ⏪ La preuve de Léa : 3 s à 1:16 »");

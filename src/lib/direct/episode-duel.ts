@@ -136,14 +136,14 @@ export function texteDeLaCarte(d: Pick<DuelVu, "a" | "b">, s: Pick<SalleDuel, "r
  */
 export function nomDansLEpisode(j: { prenom: string; cote?: "ange" | "demon" }, debut = false): string {
   if (!j.cote) return j.prenom;
-  const le = j.cote === "ange" ? (debut ? "L’ange" : "l’ange") : debut ? "Le démon" : "le démon";
+  const le = j.cote === "ange" ? (debut ? "L’Ange" : "l’Ange") : debut ? "Le Démon" : "le Démon";
   return `${j.cote === "ange" ? "😇" : "😈"} ${le} ${deDevant(j.prenom)}${j.prenom}`;
 }
 const deDevant = (prenom: string) => (/^[aeiouyéèêàâîïôûh]/i.test(prenom) ? "d’" : "de ");
 /** 😇😈 (lot AD5) « Tribune de Léa », « Tribune du démon de Kilian » */
 export function tribuneDuJoueur(j: { prenom: string; cote?: "ange" | "demon" }): string {
   if (!j.cote) return PHRASES_EPISODE.tribuneDe(j.prenom);
-  return `Tribune ${j.cote === "ange" ? "de l’ange" : "du démon"} ${deDevant(j.prenom)}${j.prenom}`;
+  return `Tribune ${j.cote === "ange" ? "de l’Ange" : "du Démon"} ${deDevant(j.prenom)}${j.prenom}`;
 }
 
 /** Les prénoms de ceux qui étaient dans la salle (pas moi, pas les joueurs), deux au plus ; jamais un nombre. */

@@ -79,8 +79,8 @@ export const joueAvecDuCanape = (): { joueAvec?: "ange" | "demon" } => {
 /** 😇😈 (lot AD5) « l'ange d'Élodie », « le démon de Kilian » ; sans côté, son prénom. */
 export function nomDuJoueur(j: { prenom: string; cote?: "ange" | "demon"; moi?: boolean }, debut = false): string {
   if (!j.cote) return j.moi ? (debut ? "Toi" : "toi") : j.prenom;
-  const le = j.cote === "ange" ? (debut ? "L’ange" : "l’ange") : debut ? "Le démon" : "le démon";
-  if (j.moi) return `${j.cote === "ange" ? (debut ? "Ton ange" : "ton ange") : debut ? "Ton démon" : "ton démon"}`;
+  const le = j.cote === "ange" ? (debut ? "L’Ange" : "l’Ange") : debut ? "Le Démon" : "le Démon";
+  if (j.moi) return `${j.cote === "ange" ? (debut ? "Ton Ange" : "ton Ange") : debut ? "Ton Démon" : "ton Démon"}`;
   return `${le} ${/^[aeiouyéèêàâîïôûh]/i.test(j.prenom) ? "d’" : "de "}${j.prenom}`;
 }
 /** 😇😈 (lot AD5) le titre du face-à-face : « L'ange d'Élodie contre le démon de Kilian » ; sans aucun côté, rien. */

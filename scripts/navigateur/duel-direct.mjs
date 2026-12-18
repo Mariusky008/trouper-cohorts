@@ -167,11 +167,11 @@ ok(lance.statut === 200 && lance.duel?.direct?.etape === "defi", `les deux sont 
 const ID = lance.duel?.id;
 const defi = pE.locator(`[data-defi-direct="${ID}"]`);
 ok(await attendre(async () => (await defi.count()) === 1, 12000), "Elodie : le défi arrive dans la salle");
-ok(/Le démon de Fabiano te lance un duel !/.test(await texte(defi)) && /J’ai ri/.test(await texte(defi)), `… « ${await texte(defi)} »`);
-ok((await defi.locator("[data-joue-avec]").count()) === 3 && (await defi.locator("[data-qui-joue]").getAttribute("data-qui-joue")) === "ange" && /Accepter avec mon ange/.test(await texte(defi.locator("[data-accepter-duel]"))), "😇😈 « Qui joue pour toi ? » : 😇 · 😈 · 🙂, le côté du canapé coché");
+ok(/Le Démon de Fabiano te lance un duel !/.test(await texte(defi)) && /J’ai ri/.test(await texte(defi)), `… « ${await texte(defi)} »`);
+ok((await defi.locator("[data-joue-avec]").count()) === 3 && (await defi.locator("[data-qui-joue]").getAttribute("data-qui-joue")) === "ange" && /Accepter avec mon Ange/.test(await texte(defi.locator("[data-accepter-duel]"))), "😇😈 « Qui joue pour toi ? » : 😇 · 😈 · 🙂, le côté du canapé coché");
 const reste = Number(await defi.locator("[data-reste-defi]").getAttribute("data-reste-defi"));
 ok(reste > 5 && reste <= 20, `… 20 s pour accepter (il en reste ${reste})`);
-ok(await attendre(async () => /Le démon de Fabiano défie Elodie · \d+ s pour accepter/.test(await texte(pT.locator(`[data-defi-salle="${ID}"]`))), 12000), `Teddy : « ${await texte(pT.locator(`[data-defi-salle="${ID}"]`))} »`);
+ok(await attendre(async () => /Le Démon de Fabiano défie Elodie · \d+ s pour accepter/.test(await texte(pT.locator(`[data-defi-salle="${ID}"]`))), 12000), `Teddy : « ${await texte(pT.locator(`[data-defi-salle="${ID}"]`))} »`);
 await pE.screenshot({ path: `${D}/duel-direct-1-defi.png` });
 await pT.screenshot({ path: `${D}/duel-direct-1-defi-teddy.png` });
 const deuxieme = await appel(TEDDY, { action: "duel-lancer", id: V, contre: cleElodie });
@@ -190,8 +190,8 @@ ok(/Toi · 0:(30|29|28|27|26|25)/.test(await texte(sceneE.locator("[data-chrono-
 ok((await sceneE.locator("[data-arme-direct]").count()) === 3, "… les trois armes : 🎙 sa voix, 🪧 une pancarte, ⏪ une preuve");
 ok((await carteE.locator(".fv-actions").isHidden()) && (await carteE.locator("[data-dire]").isHidden()), "… elles remplacent les réactions du bas");
 ok(/Ça t’a fait rire/.test(await texte(sceneE.locator(".dd-question"))), "… la question de la vidéo en titre");
-ok(/😈 Le démon de Fabiano contre toi/.test(await texte(sceneE.locator("[data-titre-cotes]"))), `😇😈 « ${await texte(sceneE.locator("[data-titre-cotes]"))} »`);
-ok((await sceneE.locator('[data-joueur-direct="a"][data-cote-joueur="demon"]').count()) === 1 && (await sceneE.locator('[data-joueur-direct="b"][data-cote-joueur]').count()) === 0, "… le démon de Fabiano assis à sa place, Elodie elle-même");
+ok(/😈 Le Démon de Fabiano contre toi/.test(await texte(sceneE.locator("[data-titre-cotes]"))), `😇😈 « ${await texte(sceneE.locator("[data-titre-cotes]"))} »`);
+ok((await sceneE.locator('[data-joueur-direct="a"][data-cote-joueur="demon"]').count()) === 1 && (await sceneE.locator('[data-joueur-direct="b"][data-cote-joueur]').count()) === 0, "… le Démon de Fabiano assis à sa place, Elodie elle-même");
 await pE.screenshot({ path: `${D}/duel-direct-2-ton-tour.png` });
 const sceneT = carteT.locator(`[data-scene-direct="${ID}"]`);
 ok(await attendre(async () => (await sceneT.count()) === 1, 10000), "Teddy : le face-à-face aussi");

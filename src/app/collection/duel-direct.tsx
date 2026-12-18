@@ -58,10 +58,10 @@ export const coteDe = (duel: DuelVu): CoteDuel | null => (duel.a.moi ? "a" : due
 /** 😇😈 (lot AD5) « Qui joue pour toi ? » quand on accepte un duel */
 const PAD = {
   quiJoue: "Qui joue pour toi ?",
-  ange: "😇 Mon ange",
-  demon: "😈 Mon démon",
+  ange: "😇 Mon Ange",
+  demon: "😈 Mon Démon",
   moi: "🙂 Moi",
-  accepterAvec: (c: "ange" | "demon" | "moi") => (c === "ange" ? "Accepter avec mon ange" : c === "demon" ? "Accepter avec mon démon" : "Accepter"),
+  accepterAvec: (c: "ange" | "demon" | "moi") => (c === "ange" ? "Accepter avec mon Ange" : c === "demon" ? "Accepter avec mon Démon" : "Accepter"),
 } as const;
 
 export function DefiDirect({ duel, decalage, onAccepter, onDecliner, aMesCotes = false }: { duel: DuelVu; decalage: number; onAccepter: (cote?: "ange" | "demon" | "moi") => Promise<string | null>; onDecliner: () => void; aMesCotes?: boolean }) {
