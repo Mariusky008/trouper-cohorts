@@ -1,5 +1,5 @@
-// 😇😈 (lot AD7) Son ange et son démon se fabriquent tout seuls : son téléphone, dans Découvrir, demande ici où ils en
-// sont, et la fabrique avance d'un cran (au plus une fois toutes les 20 s, 10 nouveaux départs par jour au plus).
+// 😇😈 (lot AD7) Son ange et son démon se fabriquent tout seuls : son téléphone, dans Découvrir ou Figurines, demande ici où
+// ils en sont, et la fabrique avance d'un cran (au plus une fois toutes les 20 s ; sans plafond par jour depuis le 18/12).
 // POST → { etat: "fait" | "en-cours" | "attente" | "sans", angeDemon? } (angeDemon quand c'est fait).
 // 😇😈 (lot AD3) GET → « Mes deux côtés » : prêts (images debout, rushes), en fabrication (N sur 8), ou pas encore faits.
 import { NextResponse } from "next/server";
