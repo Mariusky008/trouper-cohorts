@@ -107,7 +107,7 @@ jobs:
         run: node scripts/verifier-amis.mjs
       - name: 📍 Les bons plans (lot BP1), sans téléphone (les tuiles des lieux, 300 m, la position qui ne part jamais)
         run: node scripts/verifier-bons-plans.mjs
-      - name: 📸 Le Double Verdict (lot DV1), sans téléphone (chacun son tour, jamais un chiffre inventé, les trois camps)
+      - name: 📸 Le Double Verdict (lots DV1, DV2), sans téléphone (chacun son tour, jamais un chiffre inventé, les trois camps, « Vous feriez quoi ? »)
         run: node scripts/verifier-double-verdict.mjs
       - name: Lint de l'épisode
         run: >-

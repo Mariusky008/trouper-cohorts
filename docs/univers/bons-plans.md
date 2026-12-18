@@ -45,7 +45,8 @@ OpenStreetMap, rangé chez nous (0 €, aucune limite, aucun calcul sur Vercel) 
 | BP4 | L'onglet « 📍 Bons plans » de Figurines, « Me prévenir quand un proche vient ici » | à faire |
 | BP5 | « 📤 Partager ce bon plan » (vidéo verticale) et l'arrivée sur la fiche du lieu sans compte | maquette validée (écrans 7 et 8) |
 | DV1 | 📸 Le Double Verdict : une photo, l'ange et le démon en font une scène, on tranche, on publie (§ 5) | codé |
-| DV2 | « Vous feriez quoi ? » : les proches tranchent à leur tour | à faire |
+| DV2 | « 🤔 Vous feriez quoi ? » : les proches tranchent à leur tour, puis l'auteur (§ 6) | codé |
+| DV2b | « Vous feriez quoi ? » depuis WhatsApp, sans compte (écran 15), avec la vidéo de 8 s de BP5 | à faire |
 | DV3 | Les produits (Open Food Facts) | à faire |
 
 ## 4. Le lot BP1 dans le code
@@ -79,4 +80,21 @@ jamais tuer le spectacle » (maquette, écrans 9 et 12).
   calories, « 3 sur 5 ») qui n'est dans aucune source refuse toute la scène ; jamais de note Google ; moins de 18 ans :
   ni alcool, ni tabac, ni dépense poussée.
 - Vérification : `node scripts/verifier-double-verdict.mjs` (aussi dans la CI).
+
+## 6. « Vous feriez quoi ? » (lot DV2, maquette validée le 18 décembre 2026, écrans 13, 14, 10 et 16)
+
+- Après la scène du Double Verdict, au lieu de trancher : « 🤔 Vous feriez quoi ? ». La question est préremplie (modifiable),
+  on coche ses proches (10 au plus), « 📨 Demander à … » publie la photo SANS camp, avec la question.
+- Une seule notification par proche (`tag` question-<id>) ; elle ouvre la photo, prête à s'asseoir (`?place=<id>`).
+- La question ne se voit que de l'auteur et des proches cochés. Les autres proches voient la photo comme une autre.
+- Répondre (feuille « M'asseoir à côté ») : le camp d'abord (😇 / 😈 / 🤤), puis une des trois phrases toutes faites du camp
+  ou la sienne ; jamais l'IA ; toujours en public ; une fois ; pendant 24 h et tant que l'auteur n'a pas tranché.
+  L'auteur est prévenu (même `tag` : la notification d'avant est remplacée).
+- Vu de l'auteur, sous la photo : les têtes rangées dans les trois camps (jamais de score), « Pas encore répondu : … », et les
+  trois boutons pour trancher (action `trancher`, une fois). Ceux qui ont répondu sont prévenus ; la pastille dit
+  « 😈 Tu es avec le démon comme Sami et Inès ».
+- Coût : 0 € (pas d'IA, de petits fichiers dans le stockage).
+- Code : `double-verdict.ts` (QUESTION_HEURES, PHRASES_TOUTES_FAITES, QuestionVue, comme), `photo-commentee-serveur.ts`
+  (publier `demander` + `question`, commenter `choix`, `trancher`, `questionVue`), `double-verdict.tsx` (`ReponsesQuestion`,
+  `ChoixDuCamp`), `fil-photos.tsx` (Carte, Asseoir). Vérification : `scripts/verifier-double-verdict.mjs`.
 

@@ -7,18 +7,21 @@
  * assis sur le bord, deux bulles à la fois, « La suite › » fait avancer. Chaque bulle porte son étiquette (👀 je vois,
  * ✓ je sais, 💭 j'en pense, — je ne sais pas). Si un proche est passé au même lieu, sa figurine entre dans la scène avec sa
  * vraie phrase. Puis on tranche, et on peut publier (l'ange, le démon, leurs deux dernières répliques et le camp choisi).
+ *
+ * 🤔 (lot DV2, maquette écran 13) ou bien « Vous feriez quoi ? » : on publie sans trancher, la question part à quelques
+ * proches cochés ; ils viennent s'asseoir sur la photo avec leur camp, puis on tranche depuis le fil (`ReponsesQuestion`).
  */
 import { useRef, useState } from "react";
 import { Feuille } from "../ma-figurine";
 import { FigurineAuBord, appeler, photoReduite, type FigurinePhoto } from "./fil-photos";
 import { OuEsTu } from "./ou-es-tu";
 import type { Avis, Lieu } from "@/lib/direct/bons-plans";
-import { CAMPS, ETIQUETTES, NOMS_CAMPS, PHRASES_VERDICT as V, type Camp, type Replique } from "@/lib/direct/double-verdict";
-import type { Rush } from "@/lib/direct/photo-commentee";
+import { CAMPS, DEMANDES_MAX, ETIQUETTES, NOMS_CAMPS, PHRASES_VERDICT as V, QUESTION_DEFAUT, comme, type Camp, type Replique } from "@/lib/direct/double-verdict";
+import type { CommentaireVue, PhotoVue, ProcheVu, Rush } from "@/lib/direct/photo-commentee";
 
 type Ami = { prenom: string; texte: string; avis: Avis | null; figurine: string; assis: Rush | null };
 
-export function DoubleVerdict({ ouverte, moi, onFermer, onPubliee }: { ouverte: boolean; moi: FigurinePhoto; onFermer: () => void; onPubliee: () => void }) {
+export function DoubleVerdict({ ouverte, moi, proches = [], onFermer, onPubliee }: { ouverte: boolean; moi: FigurinePhoto; proches?: ProcheVu[]; onFermer: () => void; onPubliee: () => void }) {
   const [photo, setPhoto] = useState("");
   const [lieu, setLieu] = useState<Lieu | null>(null);
   const [avis, setAvis] = useState<Avis | null>(null);
@@ -26,6 +29,10 @@ export function DoubleVerdict({ ouverte, moi, onFermer, onPubliee }: { ouverte: 
   const [ami, setAmi] = useState<Ami | null>(null);
   const [n, setN] = useState(2);
   const [camp, setCamp] = useState<Camp | null>(null);
+  // (🤔 lot DV2) « Vous feriez quoi ? » : la question et les proches cochés
+  const [demande, setDemande] = useState(false);
+  const [question, setQuestion] = useState(QUESTION_DEFAUT);
+  const [coches, setCoches] = useState<string[]>([]);
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState("");
   const choisirRef = useRef<HTMLInputElement>(null);
@@ -40,6 +47,9 @@ export function DoubleVerdict({ ouverte, moi, onFermer, onPubliee }: { ouverte: 
     setAmi(null);
     setN(2);
     setCamp(null);
+    setDemande(false);
+    setQuestion(QUESTION_DEFAUT);
+    setCoches([]);
     setErreur("");
   };
   const fermer = () => {
@@ -70,13 +80,14 @@ export function DoubleVerdict({ ouverte, moi, onFermer, onPubliee }: { ouverte: 
     setN(2);
     setCamp(null);
   };
-  const publier = async () => {
+  const publier = async (aQui: string[] = []) => {
     if (!scene || occupe) return;
+    if (demande && !aQui.length) return setErreur(V.envoyer(0, ""));
     const ange = [...scene].reverse().find((r) => r.qui === "ange")?.texte ?? "";
     const demon = [...scene].reverse().find((r) => r.qui === "demon")?.texte ?? "";
     setOccupe(true);
     setErreur("");
-    const r = await appeler<{ id?: string }>({ action: "publier", qui: "ange-demon", texte: ange, texte2: demon, ia: true, ton: null, ...(lieu ? { lieu, avis } : {}), ...(camp ? { verdict: camp } : {}) });
+    const r = await appeler<{ id?: string }>({ action: "publier", qui: "ange-demon", texte: ange, texte2: demon, ia: true, ton: null, ...(lieu ? { lieu, avis } : {}), ...(aQui.length ? { demander: aQui, question } : camp ? { verdict: camp } : {}) });
     setOccupe(false);
     if (r.error || !r.id) return setErreur(r.error || "La photo n’est pas partie. Réessaie.");
     remettre();
@@ -160,6 +171,33 @@ export function DoubleVerdict({ ouverte, moi, onFermer, onPubliee }: { ouverte: 
             <button type="button" className="pcm-publier dv-suite" onClick={() => setN(n + 1)}>
               {n >= fin && ami ? V.ami(ami.prenom) : V.suite}
             </button>
+          ) : demande ? (
+            <>
+              <p className="pcm-aide">{V.demanderAide}</p>
+              <label className="pcm-etiquette" htmlFor="dv-question">{V.taQuestion}</label>
+              <textarea id="dv-question" className="pcm-texte" rows={2} maxLength={140} value={question} onChange={(e) => setQuestion(e.target.value)} />
+              <p className="pcm-etiquette">{V.aQui}</p>
+              <div className="dv-proches" role="group" aria-label={V.aQui}>
+                {proches.map((q) => {
+                  const on = coches.includes(q.cle);
+                  return (
+                    <button key={q.cle} type="button" aria-pressed={on} className={on ? "on" : ""} disabled={!on && coches.length >= DEMANDES_MAX} onClick={() => setCoches(on ? coches.filter((c) => c !== q.cle) : [...coches, q.cle])}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {q.figurine ? <img src={q.figurine} alt="" /> : <span className="dv-ini">{q.prenom.slice(0, 1)}</span>}
+                      {q.prenom}
+                      <small>{on ? "✓" : "\u00a0"}</small>
+                    </button>
+                  );
+                })}
+              </div>
+              <button type="button" className="pcm-publier" onClick={() => void publier(coches)} disabled={occupe || !coches.length || !question.trim()}>
+                {occupe ? "…" : V.envoyer(coches.length, proches.find((q) => q.cle === coches[0])?.prenom ?? "")}
+              </button>
+              <p className="pcm-aide">{V.envoyerAide}</p>
+              <button type="button" className="pcm-lien pcm-autre-photo" onClick={() => setDemande(false)} disabled={occupe}>
+                ‹ {V.trancher}
+              </button>
+            </>
           ) : (
             <>
               <p className="pcm-etiquette">{V.trancher}</p>
@@ -173,6 +211,14 @@ export function DoubleVerdict({ ouverte, moi, onFermer, onPubliee }: { ouverte: 
               <button type="button" className="pcm-publier" onClick={() => void publier()} disabled={occupe}>
                 {occupe ? "…" : V.publier}
               </button>
+              {/* (🤔 lot DV2) pas encore décidé : on demande à ses proches */}
+              {proches.length > 0 ? (
+                <button type="button" className="pcm-publier dv-demander" onClick={() => (setCamp(null), setDemande(true))} disabled={occupe}>
+                  {V.demander}
+                </button>
+              ) : (
+                <p className="pcm-aide">{V.personne}</p>
+              )}
               <button type="button" className="pcm-lien pcm-autre-photo" onClick={() => remettre()} disabled={occupe}>
                 {V.refaire}
               </button>
@@ -189,9 +235,87 @@ export function DoubleVerdict({ ouverte, moi, onFermer, onPubliee }: { ouverte: 
   );
 }
 
-/** La pastille du camp choisi, sous une photo publiée par le Double Verdict. */
-export function PastilleVerdict({ camp, prenom }: { camp: Camp; prenom: string }) {
-  return <p className="dv-pastille">{NOMS_CAMPS[camp].pastille(prenom)}</p>;
+/** La pastille du camp choisi, sous une photo publiée par le Double Verdict ; (lot DV2) « comme Sami et Inès ». */
+export function PastilleVerdict({ camp, prenom, avec = [] }: { camp: Camp; prenom: string; avec?: string[] }) {
+  return <p className="dv-pastille">{NOMS_CAMPS[camp].pastille(prenom)}{comme(avec)}</p>;
+}
+
+/** Les phrases toutes faites d'un camp (« Vous feriez quoi ? ») : le camp d'abord, puis la phrase en un toucher. */
+export function ChoixDuCamp({ choix, onChoix }: { choix: Camp | null; onChoix: (c: Camp) => void }) {
+  return (
+    <div className="dv-camps" role="radiogroup" aria-label={V.tonChoix}>
+      {CAMPS.map((c) => (
+        <button key={c} type="button" role="radio" aria-checked={choix === c} className={choix === c ? "on" : ""} onClick={() => onChoix(c)}>
+          {NOMS_CAMPS[c].choix}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * 🤔 (lot DV2, maquette écran 14) Sous une photo qui pose « Vous feriez quoi ? » :
+ * vu de l'auteur, les têtes de ceux qui ont répondu rangées dans les trois camps (jamais de score), ceux qu'on attend, et
+ * les trois boutons pour trancher ; vu d'un proche à qui elle est posée, la question et « 🤔 Je tranche ».
+ */
+export function ReponsesQuestion({ p, onTrancher, onRepondre, occupe }: { p: PhotoVue; onTrancher: (c: Camp) => void; onRepondre: () => void; occupe: boolean }) {
+  const q = p.question;
+  if (!q) return null;
+  const reponses = p.commentaires.filter((c): c is CommentaireVue & { choix: Camp } => Boolean(c.choix && !c.reponseA));
+  if (!p.moi) {
+    if (!q.pourMoi) return null;
+    return (
+      <div className="dv-question">
+        <p className="dv-question-texte">« {q.texte} »</p>
+        {q.aRepondu ? null : q.ouverte ? (
+          <button type="button" className="pcm-publier" onClick={onRepondre}>
+            {V.jeTranche}
+          </button>
+        ) : (
+          <p className="pcm-aide">{V.ferme}</p>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="dv-question">
+      <p className="dv-question-texte">
+        <b>{V.ceQuIlsFeraient}</b> · « {q.texte} »
+      </p>
+      <div className="dv-colonnes">
+        {CAMPS.map((c) => (
+          <div key={c} className={p.verdict === c ? "on" : ""}>
+            <small>{NOMS_CAMPS[c].choix}</small>
+            <span className="dv-tetes">
+              {reponses
+                .filter((r) => r.choix === c)
+                .map((r) =>
+                  r.figurine ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={r.id} src={r.figurine} alt={r.prenom} title={r.prenom} />
+                  ) : (
+                    <span key={r.id} className="dv-ini" title={r.prenom}>{r.prenom.slice(0, 1)}</span>
+                  ),
+                )}
+            </span>
+          </div>
+        ))}
+      </div>
+      {q.attendus.length > 0 && q.ouverte && <p className="pcm-aide">{V.pasEncore(q.attendus)}</p>}
+      {!p.verdict && (
+        <>
+          <p className="pcm-etiquette">{V.aToi}</p>
+          <div className="dv-camps">
+            {CAMPS.map((c) => (
+              <button key={c} type="button" onClick={() => onTrancher(c)} disabled={occupe}>
+                {NOMS_CAMPS[c].choix}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
 }
 
 export const CSS_DOUBLE_VERDICT = `
@@ -204,4 +328,19 @@ export const CSS_DOUBLE_VERDICT = `
 .dv-camps button.on{border-color:#ff5fa8;background:rgba(255,95,168,.14)}
 .dv-suite{margin-top:6px}
 .dv-pastille{margin:6px 0 0;font-size:13px;font-weight:800;color:#f5a23a}
+.dv-demander{margin-top:8px;background:rgba(255,255,255,.06);color:inherit;border:1px solid rgba(255,196,140,.25)}
+.dv-proches{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-bottom:10px}
+.dv-proches button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:14px;border:2px solid rgba(255,196,140,.14);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer}
+.dv-proches button.on{border-color:#ff5fa8;background:rgba(255,95,168,.14)}
+.dv-proches button:disabled{opacity:.45}
+.dv-proches img,.dv-ini{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#ffc48c;color:#1a0f0a;display:inline-flex;align-items:center;justify-content:center;font-weight:900}
+.dv-question{margin:8px 0 0;padding:10px 12px;border-radius:16px;background:rgba(255,95,168,.08);border:1px solid rgba(255,95,168,.3)}
+.dv-question-texte{margin:0 0 8px;font-size:13.5px;line-height:1.35}
+.dv-colonnes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.dv-colonnes>div{display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 3px;border-radius:12px;background:rgba(255,255,255,.04);border:2px solid transparent}
+.dv-colonnes>div.on{border-color:#ff5fa8}
+.dv-colonnes small{font-size:11.5px;font-weight:800;text-align:center;line-height:1.2}
+.dv-tetes{display:flex;justify-content:center;min-height:30px;padding-left:6px}
+.dv-tetes img,.dv-tetes .dv-ini{width:30px;height:30px;margin-left:-6px;border:2px solid #1c1411;font-size:12px}
+.pcm-choix-camp{display:inline-block;margin-right:5px;font-weight:800}
 `;

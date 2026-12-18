@@ -26,7 +26,7 @@ import { PHRASES_AMI, regleEntre, regleSceneValide, type RegleScene, type Statut
 import { prevenirUnHabitant } from "./push-salons";
 import { sesDixHuitAns } from "./majorite-serveur";
 import { avisValide, lieuRecu, type Avis, type Lieu } from "./bons-plans";
-import { campValide, type Camp } from "./double-verdict";
+import { DEMANDES_MAX, PHRASES_VERDICT, QUESTION_HEURES, campValide, type Camp, type QuestionVue } from "./double-verdict";
 import { memeTrancheAge } from "./amis";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -47,8 +47,10 @@ type AmiFiche = { h: string; statut: StatutMise | "refuse"; texte: string; propr
 const reglages = (h: string) => `${h}/photo-commentee/reglages.json`;
 
 type VoixFiche = { chemin: string; duree: number };
-type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche; sans?: SansPhoto; extrait?: Extrait; ami?: AmiFiche; lieu?: Lieu; avis?: Avis; verdict?: Camp };
-type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string; voix?: VoixFiche ; camp?: 1 | 2 };
+type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche; sans?: SansPhoto; extrait?: Extrait; ami?: AmiFiche; lieu?: Lieu; avis?: Avis; verdict?: Camp; question?: QuestionFiche };
+/** 🤔 (lot DV2) « Vous feriez quoi ? » : la question, les proches à qui elle est posée, jusqu'à quand on peut répondre */
+type QuestionFiche = { texte: string; pour: string[]; jusqua: string };
+type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string; voix?: VoixFiche ; camp?: 1 | 2; choix?: Camp };
 
 const cles = () => [...new Set([process.env.GEMINI_API_KEY, process.env.GEMINI_VIDEO_API_KEY, process.env.GOOGLE_API_KEY].map(s).filter(Boolean))];
 const modele = () => s(process.env.PHOTO_COMMENTEE_MODEL) || s(process.env.ANGE_DEMON_MODEL) || "gemini-3.8-flash";
@@ -323,6 +325,19 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
   const avis = lieu ? avisValide(p.avis) : null;
   // (😇😈 lot DV1 : un Double Verdict, l'ange et le démon sur la photo, et le camp choisi)
   const verdict = photo && qui === "ange-demon" ? campValide(p.verdict) : null;
+  // (🤔 lot DV2 : « Vous feriez quoi ? », posée à quelques proches ; l'auteur tranchera après eux)
+  let question: QuestionFiche | null = null;
+  if (photo && qui === "ange-demon" && Array.isArray(p.demander) && p.demander.length) {
+    const texteQ = phraseRecue(p.question);
+    if (!texteQ) return { error: "Écris ta question.", statut: 400 };
+    if (motInterdit(texteQ)) return { error: "Cette question ne peut pas partir.", statut: 400 };
+    const voulues = new Set(p.demander.slice(0, DEMANDES_MAX).map(s).filter(Boolean));
+    const cache = cacheQui();
+    const amis = await amisDe(supabase, moi.id).catch(() => [] as string[]);
+    const pour = (await Promise.all(amis.map(async (h) => ({ h, q: await quiEst(supabase, h, cache) })))).filter((x) => x.q?.cle && voulues.has(x.q.cle)).map((x) => x.h);
+    if (!pour.length) return { error: "Ces proches ne sont plus dans ta liste.", statut: 404 };
+    question = { texte: texteQ, pour, jusqua: new Date(Date.now() + QUESTION_HEURES * 3_600_000).toISOString() };
+  }
   if (!(await compter(supabase, compteurPublications(moi.id), PUBLICATIONS_PAR_JOUR))) return { error: "Assez de photos pour aujourd'hui. Reviens demain.", statut: 429 };
   const id = nouvelId();
   const fiche: Fiche = {
@@ -340,7 +355,8 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
     ...(ami ? { ami } : {}),
     ...(lieu ? { lieu } : {}),
     ...(avis ? { avis } : {}),
-    ...(verdict ? { verdict } : {}),
+    ...(verdict && !question ? { verdict } : {}),
+    ...(question ? { question } : {}),
   };
   if (qui !== "ange-demon" && p.voix) {
     const v = await voixDeposee(supabase, moi, p.voix, p.duree);
@@ -351,6 +367,11 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
   const l = await lireJson<{ p?: { id: string; cree: string }[] }>(supabase, sesPhotos(moi.id));
   // (« sans » : pas d'image à reprendre — ni pour « Notre photo », ni pour « Ma photo du moment » ; un moment de vidéo non plus)
   await ecrireJson(supabase, sesPhotos(moi.id), { p: [{ id, cree: fiche.cree, ...(sans || extrait ? { sans: true } : {}) }, ...(Array.isArray(l.p) ? l.p : [])].slice(0, 30) });
+  if (question) {
+    // (une seule notification par proche ; elle ouvre la photo, prête à s'asseoir)
+    const prenom = s(moi.prenom) || "Un proche";
+    await Promise.all(question.pour.map((h) => prevenirUnHabitant(supabase, h, { titre: PHRASES_VERDICT.notifTitre(prenom), corps: `« ${question!.texte} »`, url: `/collection?place=${id}`, tag: `question-${id}` }).catch(() => 0)));
+  }
   if (ami) {
     const prenom = s(moi.prenom) || "Un proche";
     await prevenirUnHabitant(supabase, ami.h, {
@@ -418,7 +439,7 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours
           const prenom = qc?.prenom || s(x.prenom) || "Ton ami";
           // (privé : « X et toi » nomme l'autre des deux)
           const avec = !x.prive ? "" : x.h === moi.id ? (x.pour ? (await quiEst(supabase, x.pour, cache))?.prenom || "ton ami" : auteur) : prenom;
-          return { id: x.id, moi: x.h === moi.id, prenom, figurine: qc?.image ?? "", texte: s(x.texte), ton: tonValide(x.ton), ia: x.ia === true, prive: x.prive === true, avec, assis: ac ?? null, cree: s(x.cree), ...(x.reponseA ? { reponseA: x.reponseA } : {}), ...(x.camp === 1 || x.camp === 2 ? { camp: x.camp } : {}), voix: await voixVue(supabase, x.voix), ...(await ajoutDe(x.h, qc?.cle)) };
+          return { id: x.id, moi: x.h === moi.id, prenom, figurine: qc?.image ?? "", texte: s(x.texte), ton: tonValide(x.ton), ia: x.ia === true, prive: x.prive === true, avec, assis: ac ?? null, cree: s(x.cree), ...(x.reponseA ? { reponseA: x.reponseA } : {}), ...(x.camp === 1 || x.camp === 2 ? { camp: x.camp } : {}), ...(campValide(x.choix) ? { choix: campValide(x.choix)! } : {}), voix: await voixVue(supabase, x.voix), ...(await ajoutDe(x.h, qc?.cle)) };
         }),
       );
       // (🪑 la place gardée : vue de l'auteur et de l'ami, tant qu'il ne s'est pas assis et pendant 24 h)
@@ -462,10 +483,39 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours
         lieu: !sans && !extrait ? lieuRecu(f.lieu) : null,
         avis: !sans && !extrait && f.lieu ? avisValide(f.avis) : null,
         verdict: qui === "ange-demon" ? campValide(f.verdict) : null,
+        question: await questionVue(supabase, moi, r.h, f, Array.isArray(c.c) ? c.c : [], cache),
       };
     }),
   );
   return vues.filter((v): v is PhotoVue => Boolean(v));
+}
+
+/** 🤔 (lot DV2) La question « Vous feriez quoi ? », vue seulement de l'auteur et des proches à qui elle est posée. */
+async function questionVue(supabase: Supabase, moi: Habitant, auteur: string, f: Partial<Fiche>, liste: Commentaire[], cache: ReturnType<typeof cacheQui>): Promise<QuestionVue | null> {
+  const q = f.question;
+  if (!q || !s(q.texte) || !Array.isArray(q.pour)) return null;
+  const pourMoi = q.pour.includes(moi.id);
+  if (auteur !== moi.id && !pourMoi) return null;
+  const repondus = new Set(liste.filter((x) => x && campValide(x.choix)).map((x) => x.h));
+  const attendus = auteur === moi.id ? (await Promise.all(q.pour.filter((h) => !repondus.has(h)).map(async (h) => (await quiEst(supabase, h, cache))?.prenom || ""))).filter(Boolean) : [];
+  return { texte: s(q.texte), ouverte: questionOuverte(f), pourMoi, aRepondu: repondus.has(moi.id), attendus };
+}
+const questionOuverte = (f: Partial<Fiche>) => Boolean(f.question && !campValide(f.verdict) && Date.parse(s(f.question.jusqua)) > Date.now());
+
+/** 🤔 (lot DV2) L'auteur tranche après ses proches : le camp est gardé sur la photo, ceux qui ont répondu sont prévenus. */
+export async function trancher(supabase: Supabase, moi: Habitant, idBrut: unknown, campBrut: unknown): Promise<{ ok?: true; error?: string; statut?: number }> {
+  const id = idPhotoValide(idBrut);
+  const camp = campValide(campBrut);
+  if (!id || !camp) return { error: "Choisis ton camp.", statut: 400 };
+  const f = await lireJson<Fiche>(supabase, ficheJson(id));
+  if (s(f.h) !== moi.id || !f.question) return { error: "Seule la personne qui a posé la question peut trancher.", statut: 403 };
+  if (campValide(f.verdict)) return { error: "C'est déjà tranché.", statut: 409 };
+  if (!(await ecrireJson(supabase, ficheJson(id), { ...f, verdict: camp }))) return { error: "Ton choix n'est pas parti. Réessaie.", statut: 502 };
+  const l = await lireJson<{ c?: Commentaire[] }>(supabase, ficheCommentaires(id));
+  const qui = [...new Set((Array.isArray(l.c) ? l.c : []).filter((x) => x && campValide(x.choix) && x.h !== moi.id).map((x) => x.h))];
+  const prenom = s(moi.prenom) || "Ton proche";
+  await Promise.all(qui.map((h) => prevenirUnHabitant(supabase, h, { titre: PHRASES_VERDICT.notifTranche(prenom, camp), corps: `« ${s(f.question!.texte)} »`, url: `/collection#figurines`, tag: `tranche-${id}` }).catch(() => 0)));
+  return { ok: true };
 }
 
 /** 🗂 (lot PC8) « Mes scènes » : les photos (deux semaines) où ma figurine a parlé — les miennes, celles où je me suis assis,
@@ -530,7 +580,7 @@ export async function proposerCommentaire(supabase: Supabase, moi: Habitant, idB
 }
 
 /** (lot PC2) Venir s'asseoir à côté de la photo d'un proche, avec sa phrase, en public ou en privé. */
-export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unknown, texteBrut: unknown, tonBrut: unknown, iaBrut: unknown, priveBrut: unknown, voixBrute?: unknown, dureeBrute?: unknown, campBrut?: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
+export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unknown, texteBrut: unknown, tonBrut: unknown, iaBrut: unknown, priveBrut: unknown, voixBrute?: unknown, dureeBrute?: unknown, campBrut?: unknown, choixBrut?: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
   const texte = phraseRecue(texteBrut);
   if (!texte) return { error: "Écris ce que dit ta figurine.", statut: 400 };
   if (motInterdit(texte)) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
@@ -544,8 +594,17 @@ export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unkno
   // (⚖️ lot PC4 : deux choix, il s'assoit d'un côté)
   const camp = p.fiche.sans?.genre === "deux-choix" ? (campBrut === 1 || campBrut === 2 ? campBrut : null) : null;
   if (p.fiche.sans?.genre === "deux-choix" && !camp) return { error: "Choisis ton camp.", statut: 400 };
-  liste.push({ id, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: priveBrut === true, cree: new Date().toISOString(), ...(voix ? { voix } : {}), ...(camp ? { camp } : {}) });
+  // (🤔 lot DV2 : « Vous feriez quoi ? » : seulement ceux à qui elle est posée, une fois, tant qu'elle est ouverte)
+  const choix = campValide(choixBrut);
+  if (choix) {
+    if (!p.fiche.question?.pour?.includes(moi.id)) return { error: "Cette question ne t'est pas posée.", statut: 403 };
+    if (!questionOuverte(p.fiche)) return { error: PHRASES_VERDICT.ferme, statut: 409 };
+    if (liste.some((x) => x?.h === moi.id && campValide(x.choix))) return { error: "Tu as déjà tranché.", statut: 409 };
+  }
+  liste.push({ id, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: choix ? false : priveBrut === true, cree: new Date().toISOString(), ...(voix ? { voix } : {}), ...(camp ? { camp } : {}), ...(choix ? { choix } : {}) });
   if (!(await ecrireJson(supabase, ficheCommentaires(p.id), { c: liste }))) return { error: "Ta figurine ne s'est pas assise. Réessaie.", statut: 502 };
+  // (l'auteur est prévenu ; le même `tag` remplace la notification d'avant sur son téléphone)
+  if (choix) await prevenirUnHabitant(supabase, p.fiche.h, { titre: PHRASES_VERDICT.notifReponse(s(moi.prenom) || "Un proche"), corps: `« ${texte} »`, url: `/collection#figurines`, tag: `reponses-${p.id}` }).catch(() => 0);
   return { id };
 }
 
