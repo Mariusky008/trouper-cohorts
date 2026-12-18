@@ -161,8 +161,8 @@ ok(await attendre(lea, async () => (await chez.locator('[data-geste="absence"]')
 await lea.waitForTimeout(800);
 await chez.locator('[data-geste="absence"]').click();
 const j = lea.locator("[data-absence] [data-journee]");
-ok(await attendre(lea, async () => /Ma journée, racontée par ta figurine/.test(await texte(j))), "en haut : « 👀 Ma journée, racontée par ta figurine »");
-ok(await attendre(lea, async () => (await j.locator("img").evaluate((i) => i.complete && i.naturalWidth > 0).catch(() => false))), "… sa figurine, qui la raconte");
+ok(await attendre(lea, async () => /Ma journée, racontée par ton Mini-moi/.test(await texte(j))), "en haut : « 👀 Ma journée, racontée par ton Mini-moi »");
+ok(await attendre(lea, async () => (await j.locator("img").evaluate((i) => i.complete && i.naturalWidth > 0).catch(() => false))), "… son Mini-moi, qui la raconte");
 ok((await texte(j.locator('[data-journee-ligne="coucous"]'))) === "👋 Sam m’a fait coucou", `« 👋 Sam m'a fait coucou » (${await texte(j.locator('[data-journee-ligne="coucous"]'))})`);
 ok((await texte(j.locator('[data-journee-ligne="visites"]'))) === "🚪 Visite de Sam chez toi", "« 🚪 Visite de Sam chez toi »");
 const salons = await texte(j.locator('[data-journee-ligne="salons"]'));

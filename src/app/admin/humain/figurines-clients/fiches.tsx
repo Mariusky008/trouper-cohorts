@@ -66,7 +66,7 @@ export function FicheFigurine({ f, demande }: { f: FigurineAFaire; demande: stri
           </label>
         </div>
         <button type="button" disabled={!neutre || !parle || envoi} onClick={() => faire({ action: "poser", habitant: f.habitantId, neutre, parle })} style={{ marginTop: 8 }}>
-          {f.prete ? "Remplacer ses images" : "Poser sa figurine"}
+          {f.prete ? "Remplacer ses images" : "Poser son Mini-moi"}
         </button>
         {!f.prete && f.photo && (
           <div style={{ display: "flex", gap: 6, marginTop: 10 }}>

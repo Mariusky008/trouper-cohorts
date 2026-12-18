@@ -114,7 +114,7 @@ export default async function PageMemes() {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10 }} data-parcours="">
                 {[
                   { nom: "Photo envoyée", n: p.photos, de: 0 },
-                  { nom: "Figurine prête", n: p.pretes, de: p.photos },
+                  { nom: "Mini-moi prêt", n: p.pretes, de: p.photos },
                   { nom: "Premier mème", n: p.premiers, de: p.pretes },
                   { nom: "Mème envoyé (partagé ou ouvert)", n: p.envoyes, de: p.premiers },
                 ].map((x) => (
@@ -126,7 +126,7 @@ export default async function PageMemes() {
                 ))}
               </div>
               <p style={{ margin: "12px 0 0", color: "#444" }}>
-                Entre la figurine prête et le premier mème :{" "}
+                Entre le Mini-moi prêt et le premier mème :{" "}
                 {p.delais.length ? (
                   <>
                     <b>{duree(mediane(p.delais))}</b> (la moitié des gens) · en moins d’une minute : <b>{pct(enMoinsDUneMinute, p.delais.length)}</b> ({enMoinsDUneMinute} sur {p.delais.length})
@@ -173,7 +173,7 @@ export default async function PageMemes() {
                   { n: "Taux de réponse", v: tk.envoyes ? `${tk.tauxReponse} %` : "—" },
                   { n: "📲 Liens WhatsApp envoyés", v: String(tk.liens) },
                   { n: "… ouverts", v: String(tk.liensOuverts) },
-                  { n: "… figurines faites pour répondre", v: String(tk.liensFigurines) },
+                  { n: "… Mini-moi faits pour répondre", v: String(tk.liensFigurines) },
                   { n: "… réponses", v: String(tk.liensReponses) },
                 ].map((x) => (
                   <div key={x.n} style={carte}>
@@ -218,7 +218,7 @@ export default async function PageMemes() {
           {/* ✍️ LES MESSAGES (lot M1, `docs/univers/messages-ecrits.md`, section 8) : ce que les gens préfèrent ; si les aperçus marchent ; si la voix tient */}
           <h2 style={{ margin: "26px 0 4px", fontSize: 18 }}>✍️ Les messages, sur 14 jours</h2>
           <p style={{ margin: "0 0 10px", color: "#555" }}>
-            Écrire s’ajoute à la voix, ou la remplace ? À regarder de près : si les vocaux s’effondrent quand l’écrit arrive. La voix et la figurine qui parle font ClikMe.
+            Écrire s’ajoute à la voix, ou la remplace ? À regarder de près : si les vocaux s’effondrent quand l’écrit arrive. La voix et le Mini-moi qui parle font ClikMe.
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8 }} data-messages="">
             {[

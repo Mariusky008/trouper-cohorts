@@ -95,9 +95,9 @@ async function ouvrir() {
 // ═══ 🕸️ LA POUSSIÈRE ═══
 await ouvrir();
 ok(await attendre(() => document.querySelector(".pr-plein .pr-scene")?.classList.contains("et-poussiere") && document.querySelectorAll(".pr-plein .et-toile").length === 2), "la scène est grise, deux toiles d'araignée");
-ok(await attendre(() => [...document.querySelectorAll(".pr-plein .pr-scene [data-posture]")].every((x) => x.getAttribute("data-posture") === "dort")), "leurs figurines dorment");
+ok(await attendre(() => [...document.querySelectorAll(".pr-plein .pr-scene [data-posture]")].every((x) => x.getAttribute("data-posture") === "dort")), "leurs Mini-moi dorment");
 const carte = await texte(".pr-plein .pr-fil li.et-carte-fil.prive");
-ok(carte.includes("🕸️ RIEN QUE POUR TOI, DE TA FIGURINE") && carte.includes("12 jours sans un mot… Votre étagère prend la poussière. Nina avait son concert le 1er") && carte.includes("🎧") && carte.includes("🎙️ Lui demander comment c’était"), `rien que pour lui : « ${carte} »`);
+ok(carte.includes("🕸️ RIEN QUE POUR TOI, DE TON MINI-MOI") && carte.includes("12 jours sans un mot… Votre étagère prend la poussière. Nina avait son concert le 1er") && carte.includes("🎧") && carte.includes("🎙️ Lui demander comment c’était"), `rien que pour lui : « ${carte} »`);
 ok((await debordement()) <= 0, "rien ne déborde");
 await p.screenshot({ path: `${D}/etagere-e3-1-poussiere.png` });
 await p.locator(".pr-plein .pr-fil li.et-carte-fil.prive .et-petit").click();
@@ -120,7 +120,7 @@ ok(env.status === 200, "Sam écrit à Nina");
 await ouvrir();
 ok(await attendre(() => Boolean(document.querySelector(".pr-plein .pr-fil li.et-carte-fil.trophee")) && !document.querySelector(".pr-plein .pr-scene")?.classList.contains("et-poussiere")), "la scène reprend ses couleurs");
 ok((await texte(".pr-plein .pr-fil li.et-carte-fil.trophee")).includes("✨ L’ÉTAGÈRE SE RALLUME") && (await texte(".pr-plein .pr-fil li.et-carte-fil.trophee")).includes("Nina et toi, c’est reparti."), "« ✨ L'ÉTAGÈRE SE RALLUME — Nina et toi, c'est reparti. »");
-ok(await attendre(() => ["C’est reparti ✨", "Ah, enfin ! ✨ On s’ennuyait", "Les revoilà ✨"].includes(document.querySelector(".pr-plein .pv-calque.lui .et-bulle")?.textContent ?? "")), "les figurines se réveillent, l'une parle");
+ok(await attendre(() => ["C’est reparti ✨", "Ah, enfin ! ✨ On s’ennuyait", "Les revoilà ✨"].includes(document.querySelector(".pr-plein .pv-calque.lui .et-bulle")?.textContent ?? "")), "les Mini-moi se réveillent, l'une parle");
 ok(!(await p.locator(".pr-plein .pr-fil li.et-carte-fil.prive").count()) && !(await p.locator(".pr-plein .et-toile").count()), "plus de toiles, plus de carte de poussière");
 await p.screenshot({ path: `${D}/etagere-e3-3-rallume.png` });
 ok((await debordement()) <= 0, "rien ne déborde");

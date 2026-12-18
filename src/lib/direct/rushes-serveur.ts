@@ -434,7 +434,7 @@ export async function avancerLesRushes(supabase: Supabase, h: string): Promise<{
     if (depart === "figurine") {
       const chemin = await cheminFigurineAssise(supabase, h).catch(() => null);
       ref = chemin ? await telecharger(supabase, chemin) : null;
-      if (!ref) return { erreur: "Cette personne n’a pas encore de figurine assise." };
+      if (!ref) return { erreur: "Cette personne n’a pas encore de Mini-moi assis." };
     } else ref = await racine.lire(FICHIER_BASE[depart]);
     if (!ref) return { erreur: `L’image de base ${depart} est introuvable : refais-la.` };
     const im = b === "loin" ? await baseAuLoin(ref) : await imageDeBase(ref, CONSIGNES_BASES[b]);

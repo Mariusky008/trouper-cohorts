@@ -74,7 +74,7 @@ ok(Object.values(S.UNIVERS_DE_L_HUMEUR).every((k) => S.estDecorPhoto(k)), "📸 
 ok(S.DECORS_PHOTO.length === 16, "seize décors photo");
 ok(["principal", "flash", "imaginaire"].every((st) => S.DECORS_PHOTO.some((d) => d.style === st)), "les trois niveaux de style ont leurs décors");
 ok(S.DECORS_PHOTO.every((d) => d.places.length >= 3 && d.places.every((p) => p.x > 0 && p.x < 1 && p.bas > p.h && p.bas <= 1 && p.h > 0.1 && p.h < 0.4)), "chaque décor a au moins trois places, dans l'image");
-ok(S.DECORS_PHOTO.every((d) => d.places.every((p, i) => d.places.every((q, j) => i === j || Math.abs(p.x - q.x) >= 0.3))), "deux places d'un décor sont assez écartées pour deux figurines");
+ok(S.DECORS_PHOTO.every((d) => d.places.every((p, i) => d.places.every((q, j) => i === j || Math.abs(p.x - q.x) >= 0.3))), "deux places d'un décor sont assez écartées pour deux Mini-moi");
 ok(S.DECORS_PHOTO.every((d) => existsSync(new URL(`../public/collection/decors/${d.cle}.webp`, import.meta.url))), "chaque décor a sa version vide");
 ok(S.decorPhotoDe("piece").cle === "coloc" && S.decorPhotoDe("couette").cle === "chambre" && S.decorPhotoDe(null).cle === "coloc" && S.decorPhotoDe("plage").cle === "plage", "un ancien univers dessiné a son décor photo");
 ok(S.imageDecorVide("fete") === "/collection/decors/soiree.webp", "la version vide d'un décor");

@@ -413,9 +413,9 @@ export const PHRASES_DUEL = {
   vusParMoi: (n: number) => `👀 ${n} personne${n > 1 ? "s ont" : " a"} vu ton « Qui a raison ? » · personne d’autre ne voit ce chiffre`,
   tuAsFaitTraverser: "🚶 Tu as fait traverser :",
   // (🤝 lot E4 : l'accord de partage)
-  accordCase: "Si l’épisode est partagé hors de ClikMe, on peut y voir ma figurine et entendre ma voix.",
+  accordCase: "Si l’épisode est partagé hors de ClikMe, on peut y voir mon Mini-moi et entendre ma voix.",
   accordSous: "Sans cette case, tu y seras en silhouette, sans ta voix. Tu peux changer d’avis jusqu’au partage.",
-  accordOui: "✓ Hors de ClikMe : ta figurine et ta voix",
+  accordOui: "✓ Hors de ClikMe : ton Mini-moi et ta voix",
   accordNon: "Hors de ClikMe : en silhouette, sans ta voix",
   accordChanger: "Changer",
   // (↗ lot E6 : la page du débat, ouverte par le lien)
@@ -426,7 +426,7 @@ export const PHRASES_DUEL = {
   sansCompte: "Pas besoin de compte : touche une tribune, tu t’y assois en silhouette.",
   assis: (prenom: string) => `✓ Ta silhouette est dans la tribune de ${prenom}.`,
   visage: "Donne-lui ton visage : une minute, un selfie.",
-  creer: "✨ Créer ma figurine",
+  creer: "✨ Créer mon Mini-moi",
   ouvrir: "▶ Ouvrir ClikMe",
   autres: "▶ Voir d’autres « Qui a raison ? » du jour",
   apresCoup: "La salle a voté à 21 h ; ta tribune s’ajoute après coup.",

@@ -559,7 +559,7 @@ export async function filAvec(
     assiseDe(supabase, h).catch(() => undefined),
     assiseDe(supabase, moi.id).catch(() => undefined),
   ]);
-  if (!lui || !mienne) return { error: "Sa figurine n’est pas encore prête.", statut: 404 };
+  if (!lui || !mienne) return { error: "Son Mini-moi n’est pas encore prêt.", statut: 404 };
   if (sonAssise) lui.assise = sonAssise;
   if (monAssise) mienne.assise = monAssise;
   const cachees = new Set((Array.isArray(caches.ids) ? caches.ids : []).map(s));
@@ -668,8 +668,8 @@ async function proposerParLeModele(textes: string[], dispo: readonly Sentiment[]
   const cle = s(process.env.OPENAI_MEME_API_KEY) || s(process.env.OPENAI_API_KEY);
   const base = s(process.env.OPENAI_MEME_BASE_URL) || s(process.env.OPENAI_BASE_URL) || "https://api.openai.com";
   const consigne = [
-    "Tu es le metteur en scène des messages de ClikMe : la figurine d'une personne dit, avec sa voix, les répliques ci-dessous.",
-    "Pour CHAQUE réplique, propose LES TÊTES DE SA FIGURINE qui disent le mieux ce qu'elle ressent à ce moment-là : trois, différentes, de la plus probable à la moins probable.",
+    "Tu es le metteur en scène des messages de ClikMe : le Mini-moi d'une personne dit, avec sa voix, les répliques ci-dessous.",
+    "Pour CHAQUE réplique, propose LES TÊTES DE SON MINI-MOI qui disent le mieux ce qu'il ressent à ce moment-là : trois, différentes, de la plus probable à la moins probable.",
     "Une phrase ambiguë (« je suis mort » : le fou rire, l'épuisement, le choc) mérite trois sens différents. Rien ne part sans que la personne choisisse.",
     "Les têtes possibles, et seulement elles : " + SENTIMENTS.filter((x) => dispo.includes(x.cle)).map((x) => `${x.cle} (${x.dit})`).join(", ") + ".",
     "",
@@ -726,7 +726,7 @@ export async function comprendre(supabase: Supabase, moi: Habitant, son: unknown
   const d = dureeValide(duree);
   if (!v || d == null) return { error: "Je n’ai pas bien entendu : réessaie (20 secondes au plus).", statut: 400 };
   const dispo = await sesTetesJouables(supabase, moi.id);
-  if (!dispo) return { error: "Ta figurine n’est pas encore prête.", statut: 400 };
+  if (!dispo) return { error: "Ton Mini-moi n’est pas encore prêt.", statut: 400 };
   const jour = jourParis();
   const c = await lireJson<{ jour?: string; n?: number }>(supabase, cheminCompteur(moi.id));
   const n = c.jour === jour ? Number(c.n) || 0 : 0;
@@ -742,7 +742,7 @@ export async function comprendre(supabase: Supabase, moi: Habitant, son: unknown
   }
   const base = decouperEnRepliques(segments, d);
   // (ce qu'il a dit passe le filtre des mots, comme tout ce que dit sa figurine)
-  if (base.some((r) => r.texte && motInterdit(r.texte))) return { error: "Ça, ta figurine ne le dit pas. Réessaie autrement 🙂", statut: 422 };
+  if (base.some((r) => r.texte && motInterdit(r.texte))) return { error: "Ça, ton Mini-moi ne le dit pas. Réessaie autrement 🙂", statut: 422 };
   const ia = n < COMPRENDRE_PAR_JOUR ? await proposerParLeModele(base.map((r) => r.texte), dispo) : null;
   return {
     repliques: base.map((r, i) => ({ ...r, propositions: ia?.[i] ?? proposerParRegles(r.texte, dispo) })),
@@ -782,7 +782,7 @@ export async function envoyerParole(
   if (!v || d == null) return { error: "Ton message n’est pas parti : réenregistre-le (20 secondes au plus).", statut: 400 };
   const r = repliquesValides(repliques, d);
   if (!r) return { error: "Ton message n’est pas parti : réessaie.", statut: 400 };
-  if (r.some((x) => x.texte && motInterdit(x.texte))) return { error: "Ça, ta figurine ne le dit pas. Réessaie autrement 🙂", statut: 422 };
+  if (r.some((x) => x.texte && motInterdit(x.texte))) return { error: "Ça, ton Mini-moi ne le dit pas. Réessaie autrement 🙂", statut: 422 };
   const jour = jourParis();
   const compteur = `${moi.id}/paroles-jour.json`;
   const c = await lireJson<{ jour?: string; n?: number }>(supabase, compteur);
@@ -891,14 +891,14 @@ export async function creerLien(
   pour: unknown,
 ): Promise<{ id?: string; url?: string; reste?: number; error?: string; statut?: number }> {
   const { ligne } = await lireLigne(supabase, moi.id);
-  if (!ligne?.prete_le || !s(ligne.neutre)) return { error: "Ta figurine n’est pas encore prête.", statut: 400 };
+  if (!ligne?.prete_le || !s(ligne.neutre)) return { error: "Ton Mini-moi n’est pas encore prêt.", statut: 400 };
   const v = sonDe(son);
   const d = dureeValide(duree);
   if (!v || d == null) return { error: "Ton message n’est pas parti : réenregistre-le (20 secondes au plus).", statut: 400 };
   const r = repliquesValides(repliques, d);
   if (!r) return { error: "Ton message n’est pas parti : réessaie.", statut: 400 };
   const p = prenomValide(pour);
-  if (r.some((x) => x.texte && motInterdit(x.texte)) || (p && motInterdit(p))) return { error: "Ça, ta figurine ne le dit pas. Réessaie autrement 🙂", statut: 422 };
+  if (r.some((x) => x.texte && motInterdit(x.texte)) || (p && motInterdit(p))) return { error: "Ça, ton Mini-moi ne le dit pas. Réessaie autrement 🙂", statut: 422 };
   const jour = jourParis();
   const c = await lireJson<{ jour?: string; n?: number }>(supabase, cheminLiensJour(moi.id));
   const n = c.jour === jour ? Number(c.n) || 0 : 0;
@@ -994,7 +994,7 @@ export async function repondreAuLien(
   if (!f) return { error: "Ce message s’est effacé.", statut: 404 };
   if (f.de === moi.id) return { error: "C’est ton propre message 🙂", statut: 400 };
   const { ligne } = await lireLigne(supabase, moi.id);
-  if (!ligne?.prete_le || !s(ligne.neutre)) return { error: "Ta figurine n’est pas encore prête.", statut: 400 };
+  if (!ligne?.prete_le || !s(ligne.neutre)) return { error: "Ton Mini-moi n’est pas encore prêt.", statut: 400 };
   const d = dureeValide(duree);
   if (!sonDe(son) || d == null || !repliquesValides(repliques, d)) return { error: "Ta réponse n’est pas partie : réenregistre-la (20 secondes au plus).", statut: 400 };
   const deja = (f.reponses ?? []).includes(moi.id);

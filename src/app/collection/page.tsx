@@ -28,8 +28,8 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
   const jeton = (await searchParams).appli;
   return {
-    title: "Ta figurine qui parle",
-    description: "Crée ta figurine, fais-la parler, envoie ton mème ; regarde ce qu’il devient.",
+    title: "Ton Mini-moi qui parle",
+    description: "Crée ton Mini-moi, fais-le parler, envoie ton mème ; regarde ce qu’il devient.",
     robots: { index: false },
     manifest: typeof jeton === "string" && jetonValide(jeton) ? `/collection/manifest.webmanifest?appli=${jeton}` : "/collection/manifest.webmanifest",
     appleWebApp: { capable: true, title: "ClikMe", statusBarStyle: "black-translucent" },

@@ -528,7 +528,7 @@ export const PHRASES_FIL_VIDEOS = {
   tout: "Tout",
   fermer: "Fermer",
   /** 🍿 (lot FV5) la toute première attente */
-  attente: ["On allume la télé…", "On fait chauffer le pop-corn…", "Les figurines s’installent…", "Les vidéos du jour arrivent…"],
+  attente: ["On allume la télé…", "On fait chauffer le pop-corn…", "Les Mini-moi s’installent…", "Les vidéos du jour arrivent…"],
   pourToi: (theme: IdTheme) => {
     const t = themeDe(theme);
     return t ? `Pour toi : ${t.e} ${t.nom}` : "Pour toi";
@@ -548,13 +548,13 @@ export const PHRASES_FIL_VIDEOS = {
   panne: "Le fil ne répond pas pour l’instant.",
   reessayer: "Réessayer",
   /** 👀 (S4, 2 décembre 2026) sans figurine : la vraie raison, et le bouton pour la faire */
-  sansFigurine: "Crée ta figurine pour voir le fil : elle réagit aux vidéos avec toi.",
-  creerFigurine: "✨ Créer ma figurine",
-  bandeCreer: "✨ Crée ta figurine pour réagir aux vidéos",
+  sansFigurine: "Crée ton Mini-moi pour voir le fil : il réagit aux vidéos avec toi.",
+  creerFigurine: "✨ Créer mon Mini-moi",
+  bandeCreer: "✨ Crée ton Mini-moi pour réagir aux vidéos",
   // (🔑 14/12 : sur un nouveau téléphone, sa figurine d'ailleurs — l'adresse e-mail et le code)
-  dejaUneFigurine: "J’ai déjà une figurine",
-  tuAsReagi: "Ta figurine a réagi : ceux qui la regarderont après toi le verront.",
-  tuAsReagiCache: "Ta figurine a réagi. « Ma figurine peut réapparaître dans les salons » est coupé : personne d’autre ne le verra.",
+  dejaUneFigurine: "J’ai déjà un Mini-moi",
+  tuAsReagi: "Ton Mini-moi a réagi : ceux qui le regarderont après toi le verront.",
+  tuAsReagiCache: "Ton Mini-moi a réagi. « Mon Mini-moi peut réapparaître dans les salons » est coupé : personne d’autre ne le verra.",
   reagir: (nom: string) => `Réagir : ${nom}`,
   /** (🛋️ lot D2a) cinq réactions par vidéo, dix secondes entre deux */
   resteReactions: (reste: number) => (reste > 1 ? `encore ${reste} réactions` : reste === 1 ? "encore 1 réaction" : "Tu as tout dit sur cette vidéo"),
@@ -565,8 +565,8 @@ export const PHRASES_FIL_VIDEOS = {
   entrer: "🛋️ M’asseoir",
   laSalle: "🛋️ Le canapé",
   // (🛋️ lot D2e, la maquette : « Réagis avec ta figurine · ●●○○○ encore 3 sur 5 »)
-  reagisAvecTaFigurine: "Réagis avec ta figurine",
-  disAssis: "Écris, ta figurine le dit…",
+  reagisAvecTaFigurine: "Réagis avec ton Mini-moi",
+  disAssis: "Écris, ton Mini-moi le dit…",
   // (🎭 lot D4 : un seul envoi, WhatsApp et le fil)
   aussiDansMonFil: "Aussi dans mon fil 🎭",
   dansTonFil: "✓ Dans ton fil 🎭",
@@ -609,8 +609,8 @@ export const PHRASES_FIL_VIDEOS = {
   entrerPourJouer: "Entre dans la salle pour jouer.",
   // ─── 🪪 (lot FV7) la fiche d'une figurine de la salle ───
   ouOnSestVus: "le fil des vidéos",
-  ficheLa: "Dans cette salle · prénom et figurine seulement",
-  ficheVue: (quand: string) => `A vu la vidéo ${quand} · prénom et figurine seulement`,
+  ficheLa: "Dans cette salle · prénom et Mini-moi seulement",
+  ficheVue: (quand: string) => `A vu la vidéo ${quand} · prénom et Mini-moi seulement`,
   voirFiche: (prenom: string) => `Voir la fiche de ${prenom}`,
   gestesPlusTard: "Plus dans la salle : ton geste lui arrivera en notification.",
   // (👋 4 décembre 2026 : un geste vers quelqu'un qui n'est plus là part en notification)

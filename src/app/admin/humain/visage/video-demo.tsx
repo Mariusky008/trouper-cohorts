@@ -89,11 +89,11 @@ export function VideoDemoBienvenue() {
     <section style={{ marginTop: 28 }} data-video-demo-admin>
       <h2 style={{ fontSize: 19, margin: "0 0 4px" }}>👋 La démo de la bienvenue</h2>
       <p style={{ margin: "0 0 8px", color: "#52525b", fontSize: 14 }}>
-        Ce qu’un nouveau venu voit à sa toute première arrivée : ClikMe en 40 secondes, raconté par Pablito (le fil, le salon et le duel, l’épisode, le baromètre, la bande, le café). {HISTOIRE_DEMO.heroine} et {HISTOIRE_DEMO.pote} sont pris dans les figurines prêtes ci-dessus, par leur prénom. La vidéo est la dernière du fil, celle du salon et du duel : elle doit montrer une demande en mariage dans un stade (leurs répliques en parlent). La version longue, mise de côté, parle d’un chat qui joue du piano.
+        Ce qu’un nouveau venu voit à sa toute première arrivée : ClikMe en 40 secondes, raconté par Pablito (le fil, le salon et le duel, l’épisode, le baromètre, la bande, le café). {HISTOIRE_DEMO.heroine} et {HISTOIRE_DEMO.pote} sont pris dans les Mini-moi prêts ci-dessus, par leur prénom. La vidéo est la dernière du fil, celle du salon et du duel : elle doit montrer une demande en mariage dans un stade (leurs répliques en parlent). La version longue, mise de côté, parle d’un chat qui joue du piano.
       </p>
       {demo && (
         <p style={{ margin: "0 0 8px", fontSize: 14 }} data-demo-prete={pret ? "oui" : "non"}>
-          <b>{pret ? "✓ La démo se joue" : "✗ La démo ne se joue pas : l’ancienne bienvenue la remplace"}</b> · {demo.figurines.length} figurine{demo.figurines.length > 1 ? "s" : ""} prête{demo.figurines.length > 1 ? "s" : ""} (au moins {DEMO_BIENVENUE.figurinesMin})
+          <b>{pret ? "✓ La démo se joue" : "✗ La démo ne se joue pas : l’ancienne bienvenue la remplace"}</b> · {demo.figurines.length} Mini-moi prêt{demo.figurines.length > 1 ? "s" : ""} (au moins {DEMO_BIENVENUE.figurinesMin})
           {v ? (
             <>
               {" "}

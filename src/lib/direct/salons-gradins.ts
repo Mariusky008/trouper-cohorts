@@ -209,7 +209,7 @@ export type EtatGradins = { gradins: GradinVue[]; moteurs: { image: boolean; reg
 export const PHRASES_GRADINS = {
   titre: "🎭 Les gradins des salons ouverts",
   chapo:
-    "Un décor par lieu, huit emplacements de face, sur deux marches (quatre devant, quatre derrière). Chaque figurine arrive dans son fauteuil : un emplacement est un petit tapis rond, vide. « Fabriquer » fait le décor, puis relève ses huit emplacements ; vous le validez quand il vous plaît — seul un gradin validé va dans les salons (sinon, le salon garde sa pièce).",
+    "Un décor par lieu, huit emplacements de face, sur deux marches (quatre devant, quatre derrière). Chaque Mini-moi arrive dans son fauteuil : un emplacement est un petit tapis rond, vide. « Fabriquer » fait le décor, puis relève ses huit emplacements ; vous le validez quand il vous plaît — seul un gradin validé va dans les salons (sinon, le salon garde sa pièce).",
   fabriquer: "🛠️ Fabriquer",
   refaireDecor: "↺ Refaire le décor",
   refaireReleve: "↺ Refaire le relevé",

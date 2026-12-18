@@ -378,7 +378,7 @@ export function CollectionDuCommerce({
           </p>
           {lienCollection && (
             <Link className="co-lien" href="/collection#figurine">
-              🎭 Ma figurine qui parle →
+              🎭 Mon Mini-moi qui parle →
             </Link>
           )}
         </>

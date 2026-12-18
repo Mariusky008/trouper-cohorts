@@ -483,7 +483,7 @@ export async function faireCoucou(supabase: Supabase, visiteur: Habitant, cle: u
   if (!(await ecrireCoucous(supabase, c.h, [...liste, coucouDe(visiteur.id, g.cle, emoji)]))) return { error: "Ça n’a pas marché.", statut: 502 };
   const { prenom } = await quiEst(supabase, visiteur.id);
   const bulle = bulleDuCoucou({ geste: g.cle, e: emoji });
-  await prevenirUneFoisParJour(supabase, c.h, "coucou", { titre: g.cle === "coucou" ? `👋 ${prenom} te fait coucou` : `${prenom} : « ${bulle} »`, corps: "Sa figurine est chez toi. Réponds si tu veux.", url: "/collection#maison", tag: "coucou" }).catch(() => undefined);
+  await prevenirUneFoisParJour(supabase, c.h, "coucou", { titre: g.cle === "coucou" ? `👋 ${prenom} te fait coucou` : `${prenom} : « ${bulle} »`, corps: "Son Mini-moi est chez toi. Réponds si tu veux.", url: "/collection#maison", tag: "coucou" }).catch(() => undefined);
   return { ok: true };
 }
 

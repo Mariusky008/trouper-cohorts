@@ -90,7 +90,7 @@ const ORDRE = () => ["debout-n", "debout-p", ...VISAGES_FIGURINE.flatMap((v) => 
 /** 🧑 L'adopter : la figurine du nouveau style de cet habitant (le propriétaire) devient Pablito. */
 export async function adopterSaFigurine(supabase: Supabase, h: string): Promise<{ error?: string; repris?: number }> {
   const { fiche } = await lireFichePerso(supabase, h);
-  if (fiche?.style !== "collection-1" || !fiche.validee_le) return { error: "Ta figurine du nouveau style n’est pas encore faite (/univers/figurine)." };
+  if (fiche?.style !== "collection-1" || !fiche.validee_le) return { error: "Ton Mini-moi du nouveau style n’est pas encore fait (/univers/figurine)." };
   const assise = s(fiche.references.assise?.chemin);
   const parle = s(fiche.references.assise_parle?.chemin);
   if (!assise || !parle) return { error: "Sa bouche ouverte n’est pas encore faite : réessaie dans une minute." };
@@ -157,7 +157,7 @@ export async function fabriquerPablito(supabase: Supabase, avant: number): Promi
   if (json(await a.lire(VERROU)).qui !== qui) return {};
   try {
     const neutre = await depotDans(supabase, BASE).lire("neutre.webp");
-    if (!neutre) return { erreur: "Sa figurine est introuvable." };
+    if (!neutre) return { erreur: "Son Mini-moi est introuvable." };
     // 🧍 debout : bouche fermée (sa figurine debout, faite d'après sa figurine assise si elle n'a pas été reprise), puis
     // bouche ouverte (d'après la debout)
     if (nom === "debout-n" || nom === "debout-p") {
@@ -172,7 +172,7 @@ export async function fabriquerPablito(supabase: Supabase, avant: number): Promi
         }
       }
       const source = nom === "debout-p" ? await a.lire("debout-n.webp") : neutre;
-      if (!source) return { erreur: "Sa figurine debout est introuvable." };
+      if (!source) return { erreur: "Son Mini-moi debout est introuvable." };
       const r = await demanderUneImage({ images: [source], consigne: nom === "debout-p" ? consigneBoucheDebout() : consigneMemeFigurine("debout"), transparent: true, fidelite: "high", avant, cle: cle(), base: base(), qualite: "high" });
       if ("erreur" in r) {
         await a.ecrire("echecs.json", Buffer.from(JSON.stringify({ ...echecs, [nom]: (Number(echecs[nom]) || 0) + 1 })), "application/json");

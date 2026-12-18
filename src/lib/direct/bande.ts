@@ -197,11 +197,11 @@ export const etiquetteValide = (x: unknown): string | null => (typeof x === "str
 
 /** Une ligne de « Ce qui a chauffé » : avec son prénom seulement s'il est révélé. */
 export function phraseGeste(s: SorteGeste, prenom: string | null, deMoi: boolean): string {
-  const qui = prenom ?? "une figurine";
-  const Qui = prenom ?? "Une figurine";
+  const qui = prenom ?? "un Mini-moi";
+  const Qui = prenom ?? "Un Mini-moi";
   switch (s) {
     case "duel":
-      return prenom ? `⚔️ Ton duel avec ${prenom}` : "⚔️ Un duel avec une figurine";
+      return prenom ? `⚔️ Ton duel avec ${prenom}` : "⚔️ Un duel avec un Mini-moi";
     case "episode":
       return prenom ? `🎬 Un épisode avec ${prenom}` : "🎬 Un épisode à deux";
     case "reponse":
@@ -209,11 +209,11 @@ export function phraseGeste(s: SorteGeste, prenom: string | null, deMoi: boolean
     case "soutien":
       return deMoi ? `❤️ Tu as soutenu ${qui}` : `❤️ ${Qui} a soutenu ton avis`;
     case "rire":
-      return prenom ? `😂 Un fou rire avec ${prenom}` : "😂 Une figurine a ri au même moment que toi";
+      return prenom ? `😂 Un fou rire avec ${prenom}` : "😂 Un Mini-moi a ri au même moment que toi";
     case "geste":
       return deMoi ? `👋 Un geste à ${qui}` : `👋 ${Qui} t’a fait un geste`;
     case "camp":
-      return prenom ? `🚩 Le même camp que ${prenom}` : "🚩 Une figurine dans ton camp";
+      return prenom ? `🚩 Le même camp que ${prenom}` : "🚩 Un Mini-moi dans ton camp";
   }
 }
 /** « ⚔️ Ton duel avec Fabiano » : ce qu'on a partagé, sur l'écran de la bande (le plus fort de nos gestes). */
@@ -244,7 +244,7 @@ export const PHRASES_BAROMETRE = {
   vide: "Ris, réagis, lance un duel : ils sortiront du brouillard.",
   brulantEvt: "🎉 Tes quatre futurs potes sont là !",
   quiEst: "Qui est-ce ?",
-  floue: "Une figurine encore floue",
+  floue: "Un Mini-moi encore flou",
   toi: "Toi",
   ceQuiFait: "Ce qui fait chauffer",
   ceQuiFaitListe: ["😂 Rire à la même seconde qu’une autre", "⚔️ Lancer ou accepter un duel"],
@@ -334,7 +334,7 @@ export function ligneMessageBande(m: Pick<MessageBande, "sorte" | "texte" | "ges
   if (m.sorte === "geste") return m.geste ?? "";
   if (m.sorte === "vocal") return "🎙 Un vocal";
   if (m.sorte === "meme") return `🖼️ « ${m.meme?.texte ?? ""} »`;
-  if (m.sorte === "video") return "🎭 Une vidéo de sa figurine";
+  if (m.sorte === "video") return "🎭 Une vidéo de son Mini-moi";
   if (m.sorte === "tele") return `📺 « ${m.tele?.titre ?? ""} » à la télé`;
   if (m.sorte === "arrivee") return "🎬 rejoint la bande";
   return m.texte ?? "";
@@ -366,14 +366,14 @@ export const PHRASES_SALON_BANDE = {
   meme: "Mème",
   tele: "Télé",
   talkieAide: "Garde le micro appuyé et parle à ta bande",
-  saVoix: "🎭 sa figurine, sa voix",
+  saVoix: "🎭 son Mini-moi, sa voix",
   memeTitre: "🖼️ Ton mème",
   memeIdee: "Des idées",
-  memeEcrire: "Ce que dit ta figurine…",
+  memeEcrire: "Ce que dit ton Mini-moi…",
   memeEnvoyer: "🎬 Envoyer le mème",
-  videoTitre: "🎭 La vidéo de ta figurine",
+  videoTitre: "🎭 La vidéo de ton Mini-moi",
   videoFilmer: "＋ Filmer une vidéo pour ta bande",
-  videoPrivee: "Elle ne va que dans ce salon : pas dans le fil des figurines.",
+  videoPrivee: "Elle ne va que dans ce salon : pas dans le fil des Mini-moi.",
   videoDuFil: "Ou une des tiennes déjà dans le fil, ces deux jours :",
   videoEnvoyer: "Envoyer à ta bande",
   teleTitre: "📺 Mettre à la télé",

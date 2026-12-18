@@ -48,7 +48,7 @@ function enPoints(p: PieceOrnement, x0: number, y0: number, l: number, h: number
 export async function GET(req: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine sur ce téléphone." }, { status: 401, headers: sansCache });
+  if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi sur ce téléphone." }, { status: 401, headers: sansCache });
   const d = await vueDuDouble(supabase, moi.id);
   const [fig, polices] = await Promise.all([figurineDuJourEnImage(supabase, d, new URL(req.url).origin), policesClikme()]);
   if (!fig) return NextResponse.json({ error: PHRASES_IMAGE_DOUBLE.sansFigurine }, { status: 404, headers: sansCache });

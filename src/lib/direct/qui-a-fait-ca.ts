@@ -79,7 +79,7 @@ export type AffaireVue = {
 export const PHRASES_AFFAIRE = {
   titre: "🕵️ Qui a fait ça ?",
   sous: "L’affaire du jour de ta bande",
-  choisis: "Choisis ton rôle : ta figurine le joue ce soir",
+  choisis: "Choisis ton rôle : ton Mini-moi le joue ce soir",
   monRole: (nom: string) => `✓ Ton rôle : ${nom}`,
   changer: "Changer",
   attente: "À 21 h, l’interrogatoire sort.",

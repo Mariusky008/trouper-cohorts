@@ -11,7 +11,7 @@ import { ID_BANDE_AMIS } from "@/lib/direct/mes-bandes";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export const metadata = { title: "Ta figurine — ClikMe" };
+export const metadata = { title: "Ton Mini-moi — ClikMe" };
 
 export default async function PageNouvelleFigurine({ searchParams }: { searchParams: Promise<{ piece?: string; suite?: string; invite?: string }> }) {
   if (!(await universPermis())) redirect("/admin");

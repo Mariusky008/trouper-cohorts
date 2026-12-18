@@ -82,20 +82,20 @@ ok((await hugo.locator(".mc-barre button.mc-moi").count()) === 1, "« Moi » est
 // sa question, il répond, six bulles — puis « Je crée ma figurine » (la bulle s'écrit lettre à lettre : on attend qu'elle
 // soit dite)
 await hugo.waitForSelector('.tu.bv[data-dit="oui"]', { timeout: 20000 }).catch(() => null);
-ok((await hugo.locator(".tu.bv .bv-debout img").count()) === 2 && /Pablito/i.test(await texte(hugo, ".bv-msg.pablito .bv-texte")), "Pablito, la figurine du patron de ClikMe, lui dit bonjour");
+ok((await hugo.locator(".tu.bv .bv-debout img").count()) === 2 && /Pablito/i.test(await texte(hugo, ".bv-msg.pablito .bv-texte")), "Pablito, le Mini-moi du patron de ClikMe, lui dit bonjour");
 await hugo.screenshot({ path: `${D}/ma-figurine-0-pablito.png` });
 for (let k = 1; k < 6; k++) {
   await hugo.locator('.tu.bv[data-dit="oui"] .bv-repondre').click({ timeout: 20000 });
   await hugo.waitForSelector(`.tu.bv[data-rang="${k + 1}"]`, { timeout: 10000 });
 }
 await hugo.waitForSelector(".tu .tu-creer", { timeout: 20000 });
-ok((await hugo.locator(".tu .tu-creer").count()) === 1 && (await hugo.locator(".tu .bv-indice").count()) === 0, "à la fin : « Je crée ma figurine », sans renvoi vers le logo (la visite est partie)");
+ok((await hugo.locator(".tu .tu-creer").count()) === 1 && (await hugo.locator(".tu .bv-indice").count()) === 0, "à la fin : « Créer mon Mini-moi », sans renvoi vers le logo (la visite est partie)");
 await hugo.locator(".tu .tu-creer").click();
-ok((await hugo.locator(".tu").count()) === 0, "« Je crée ma figurine » ferme la bienvenue");
+ok((await hugo.locator(".tu").count()) === 0, "« Créer mon Mini-moi » ferme la bienvenue");
 ok((await hugo.locator(".pb-voile, .mqd-revoir").count()) === 0, "plus aucune fenêtre de Pablito dans la page, plus de petit bouton");
 ok((await hugo.locator(".tf-demo, .tf-la-tienne").count()) === 0, "plus de démonstration à faire parler");
 // DÈS LE DÉPART : la quête « Crée ta figurine »
-ok((await hugo.locator("#creer.tf-quete").count()) === 1 && (await texte(hugo, "#creer")).includes("Crée ta figurine"), "Hugo peut créer la sienne dès maintenant");
+ok((await hugo.locator("#creer.tf-quete").count()) === 1 && (await texte(hugo, "#creer")).includes("Crée ton Mini-moi"), "Hugo peut créer la sienne dès maintenant");
 ok(
   (await hugo.locator("#creer .tf-prenom-photo, #creer .tf-ville").count()) === 0 && (await hugo.locator("#creer .tf-etapes li").count()) === 3 && (await hugo.locator("#creer .tf-univers").count()) === 1,
   "il a un compte et un prénom : on ne les lui redemande pas (sa photo, ce qui lui ressemble — facultatif —, son accord)",
@@ -126,7 +126,7 @@ await hugo.locator("#creer .tf-majeur input").check();
 await hugo.locator("#creer .tf-envoyer").click();
 // (ici, pas de moteur d'image : ClikMe la fait à la main, comme l'admin — ses deux images posées dans le faux Supabase)
 await hugo.waitForSelector(".tf-annonce", { timeout: 30000 });
-ok((await texte(hugo, ".tf-annonce")).includes("On fabrique ta figurine"), "sans moteur d'image : ClikMe la fabrique");
+ok((await texte(hugo, ".tf-annonce")).includes("On fabrique ton Mini-moi"), "sans moteur d'image : ClikMe la fabrique");
 for (const [nom, src] of [
   ["neutre", "public/direct/double/pied/salut-1.webp"],
   ["parle", "public/direct/double/parle-1.webp"],
@@ -139,7 +139,7 @@ await fetch(`${F}/clik_ma_figurine?habitant_id=eq.${HUGO.id}`, {
 });
 await hugo.reload({ waitUntil: "networkidle" });
 await hugo.waitForSelector(".tf-moi .tf-dit", { timeout: 30000 });
-ok((await hugo.locator(".mc-nav-figurine .mc-nav-ico img").count()) === 1, "« Créer », dans le menu : SA figurine, dans le gros bouton rond");
+ok((await hugo.locator(".mc-nav-figurine .mc-nav-ico img").count()) === 1, "« Créer », dans le menu : Son Mini-moi, dans le gros bouton rond");
 // 👣 « Tes premiers pas » a quitté la page (8 novembre 2026 : « on peut supprimer cette section maintenant »)
 ok((await hugo.locator(".tf-options, .tf-kdo").count()) === 0 && !/premiers pas/i.test(await texte(hugo, "#o-figurine")), "plus de « Tes premiers pas » dans « Créer »");
 // ✏️ « CRÉER » SUR UN SEUL ÉCRAN (10 novembre 2026, la maquette du patron : « tout sur un écran, sans faire défiler, et moins
@@ -153,12 +153,12 @@ ok(ecran.defile <= 0 && ecran.bas <= ecran.nav, `tout tient sur l'écran, au-des
 const premiere = await hugo.locator(".tf-moi .tf-texte textarea").inputValue();
 ok(
   (await texte(hugo, ".tf-moi .tf-hero .tf-direct")).toLowerCase() === "en direct" && (await texte(hugo, ".tf-moi .tf-bulle")) === premiere && (await texte(hugo, ".tf-moi .tf-tete-nom")) === "🙂 Normal",
-  `en haut, sa figurine « En direct », sa bulle (ce qu'elle va dire) et le nom de sa tête (« ${premiere.slice(0, 30)}… »)`,
+  `en haut, son Mini-moi « En direct », sa bulle (ce qu'elle va dire) et le nom de sa tête (« ${premiere.slice(0, 30)}… »)`,
 );
 const rangee = await hugo.locator(".tf-moi .tf-visages .tf-v[data-cle]").evaluateAll((l) => l.map((b) => b.getAttribute("data-cle")));
 ok(rangee.length === 14 && rangee[0] === "normal" && rangee.includes("rire") && rangee.includes("tete") && (await texte(hugo, ".tf-visages-tete")).includes("Son visage"), `« Son visage » : une rangée, « Normal », ses sept humeurs puis ses six attitudes (${rangee.length})`);
 await hugo.locator('.tf-moi .tf-v[data-cle="tristesse"]').click();
-ok((await hugo.locator(".tf-moi .fqp").getAttribute("data-sentiment")) === "tristesse" && (await texte(hugo, ".tf-moi .tf-tete-nom")).includes("Tristesse") && (await hugo.locator('.tf-moi .tf-v[data-cle="tristesse"][aria-checked="true"]').count()) === 1, "un toucher sur la tristesse : sa figurine la montre tout de suite, et son nom est écrit dessous");
+ok((await hugo.locator(".tf-moi .fqp").getAttribute("data-sentiment")) === "tristesse" && (await texte(hugo, ".tf-moi .tf-tete-nom")).includes("Tristesse") && (await hugo.locator('.tf-moi .tf-v[data-cle="tristesse"][aria-checked="true"]').count()) === 1, "un toucher sur la tristesse : son Mini-moi la montre tout de suite, et son nom est écrit dessous");
 await hugo.locator(".tf-moi .tf-texte textarea").fill("Ma bulle suit ce que j’écris");
 ok((await texte(hugo, ".tf-moi .tf-bulle")) === "Ma bulle suit ce que j’écris" && (await texte(hugo, ".tf-moi .tf-compte")).startsWith("28 /"), "sa bulle suit ce qu'il écrit, et le compteur");
 await hugo.locator(".tf-moi .tf-texte textarea").fill("");
@@ -173,8 +173,8 @@ ok((await hugo.locator(".tf-moi .tf-texte textarea").inputValue()) === premiere,
 await hugo.screenshot({ path: `${D}/ma-figurine-0a-creer.png` });
 // 🗓️ SA FIGURINE DU MOIS a quitté « Créer » (10 novembre 2026 : « elle encombre et prend de la place ») : elle se suit
 // dans « Moi », et son look se prend dans la rangée de ses visages
-ok((await hugo.locator("#o-figurine .fm-apercu, #o-figurine .tf-replis").count()) === 0 && !/Ta figurine de \p{L}+/u.test(await texte(hugo, "#o-figurine")), "« Ta figurine du mois » n'encombre plus « Créer »");
-ok((await hugo.locator("#o-figurine .og-tete").count()) === 0 && (await debordement(hugo)) <= 0, "sa figurine et ses options ne débordent pas");
+ok((await hugo.locator("#o-figurine .fm-apercu, #o-figurine .tf-replis").count()) === 0 && !/Ton Mini-moi de \p{L}+/u.test(await texte(hugo, "#o-figurine")), "« Ton Mini-moi du mois » n'encombre plus « Créer »");
+ok((await hugo.locator("#o-figurine .og-tete").count()) === 0 && (await debordement(hugo)) <= 0, "son Mini-moi et ses options ne débordent pas");
 // ⚡ « Ou réagir en un toucher » : ses réactions et ses gags, dans une feuille
 ok((await texte(hugo, ".tf-moi .tf-reagir-lien")).includes("Ou réagir en un toucher") && (await hugo.locator(".tf-feuille-reagir.ouverte").count()) === 0, "« ⚡ Ou réagir en un toucher : ta tête à la place des emojis », un lien");
 await hugo.locator(".tf-moi .tf-reagir-lien").click();
@@ -217,7 +217,7 @@ await hugo.goto(`${BASE}/collection?v=${Date.now()}#mois`, { waitUntil: "network
 await hugo.waitForSelector("#o-personnage .fm .fm-gagner", { timeout: 30000 });
 const gagner = await texte(hugo, "#o-personnage .fm");
 ok(
-  gagner.includes("TA FIGURINE DU MOIS") && gagner.includes("9/10 jours sur ClikMe ce mois-ci") && gagner.includes("Encore 1 jour :") && (await hugo.locator("#o-personnage .fm .fm-jours i.vecu").count()) === 9,
+  gagner.includes("TON MINI-MOI DU MOIS") && gagner.includes("9/10 jours sur ClikMe ce mois-ci") && gagner.includes("Encore 1 jour :") && (await hugo.locator("#o-personnage .fm .fm-jours i.vecu").count()) === 9,
   `#mois mène à « Moi », où elle se mérite : neuf jours sur dix (${gagner.slice(0, 160)})`,
 );
 ok((await hugo.locator("#o-personnage").isVisible()) && (await hugo.locator(".mc-barre button.mc-moi.pris").count()) === 1 && (await hugo.locator(".mc-nav button.pris").count()) === 0 && (await hugo.locator("#o-rencontre").count()) === 0, "elle est dans « Moi », sous son prénom (« Rencontres » est effacé)");
@@ -233,7 +233,7 @@ ok(fiche?.mois === mois && fiche.image === `${HUGO.id}/mois/${mois}.webp` && fic
 ok(/croissant au lit/.test(fiche?.phrase ?? ""), `sa phrase du mois reprend ce qu'il a dit ce mois-ci (${fiche?.phrase})`);
 ok((await fetch(`${STOCK}/figurines-clients/${HUGO.id}/mois/${mois}-p.webp`)).status === 200, "🎭 elle sait déjà parler (sa bouche ouverte, faite avec elle)");
 const prete = await texte(hugo, "#o-personnage .fm");
-ok(prete.includes("TA PHRASE DU MOIS") && prete.includes("croissant au lit") && prete.includes(`Son visage du mois : ${fiche?.expression}`), `la révélation : sa figurine du mois, son visage du mois, sa phrase (${prete.slice(0, 200)})`);
+ok(prete.includes("TA PHRASE DU MOIS") && prete.includes("croissant au lit") && prete.includes(`Son visage du mois : ${fiche?.expression}`), `la révélation : son Mini-moi du mois, son visage du mois, sa phrase (${prete.slice(0, 200)})`);
 ok(await hugo.locator("#o-personnage .fm .fm-carte img").evaluate((i) => i.complete && i.naturalWidth > 0), "son image s'affiche");
 const encore = await demanderMois();
 const fiche2 = await (await fetch(`${STOCK}/figurines-clients/${HUGO.id}/mois/${mois}.json`)).json().catch(() => null);
@@ -255,7 +255,7 @@ ok((await hugo.locator(".tf-moi .tf-v[data-cle][aria-checked=true]").count()) ==
 await hugo.screenshot({ path: `${D}/ma-figurine-0e-look.png` });
 // le look de tous les jours revient d'un toucher (« Normal »)
 await hugo.locator('.tf-moi .tf-v[data-cle="normal"]').click();
-ok((await hugo.locator(".tf-moi .tf-v-look.pris").count()) === 0 && (await hugo.locator('.tf-moi .tf-v[data-cle="normal"][aria-checked=true]').count()) === 1 && !(await hugo.locator(".tf-moi .tf-hero img").first().getAttribute("src"))?.includes("/mois/"), "« Normal » : sa figurine de tous les jours revient");
+ok((await hugo.locator(".tf-moi .tf-v-look.pris").count()) === 0 && (await hugo.locator('.tf-moi .tf-v[data-cle="normal"][aria-checked=true]').count()) === 1 && !(await hugo.locator(".tf-moi .tf-hero img").first().getAttribute("src"))?.includes("/mois/"), "« Normal » : son Mini-moi de tous les jours revient");
 
 // ═══ UN VISITEUR SANS COMPTE : SA PHOTO LUI OUVRE SON COMPTE (son prénom, sa ville) ═══
 const neuf = await tel(null);
@@ -285,7 +285,7 @@ const sansVille = await fetch(`${BASE}/api/direct/ma-figurine`, { method: "POST"
 ok(sansVille.status === 400, "une ville sans commerce ClikMe : pas de compte");
 
 // ═══ ⏱️ PENDANT LA FABRICATION : UN ÉCRAN SIMPLE (9 novembre 2026, le propriétaire : « l'écran est trop chargé ») ═══
-ok((await neuf.locator(".tf-pendant").count()) === 0 && (await texte(neuf, ".tf-annonce")).includes("On fabrique ta figurine"), "pendant la fabrication : « On fabrique ta figurine », sans rien de plus à préparer");
+ok((await neuf.locator(".tf-pendant").count()) === 0 && (await texte(neuf, ".tf-annonce")).includes("On fabrique ton Mini-moi"), "pendant la fabrication : « On fabrique ton Mini-moi », sans rien de plus à préparer");
 ok((await debordement(neuf)) <= 0, "l'attente ne déborde pas");
 await neuf.screenshot({ path: `${D}/ma-figurine-0f-attente.png`, fullPage: true });
 // 🎉 SA FIGURINE APPARAÎT : son studio
@@ -303,7 +303,7 @@ await fetch(`${F}/clik_ma_figurine?habitant_id=eq.${zoe.id}`, {
 await neuf.reload({ waitUntil: "networkidle" });
 await fermerPablito(neuf, "#o-figurine");
 await neuf.waitForSelector(".tf-moi .fqp", { timeout: 30000 });
-ok((await neuf.locator(".tf-revele").count()) === 0, "sa figurine apparaît : son studio, prêt pour son premier mème");
+ok((await neuf.locator(".tf-revele").count()) === 0, "son Mini-moi apparaît : son studio, prêt pour son premier mème");
 await neuf.screenshot({ path: `${D}/ma-figurine-0g-revele.png` });
 
 // ═══ LÉA : SA PHOTO ═══
@@ -312,7 +312,7 @@ await lea.goto(`${BASE}/collection`, { waitUntil: "networkidle" });
 await fermerPablito(lea);
 await lea.waitForSelector(".tf-photo", { timeout: 60000 });
 const ph = await texte(lea, ".tf-photo");
-ok(ph.includes("Crée ta figurine") && /gratuit/i.test(ph), `Léa : crée ta figurine (${ph.slice(0, 60)})`);
+ok(ph.includes("Crée ton Mini-moi") && /gratuit/i.test(ph), `Léa : crée ton Mini-moi (${ph.slice(0, 60)})`);
 ok(await lea.locator(".tf-photo .tf-envoyer").isDisabled(), "sans photo, pas d'envoi");
 await lea.locator(".tf-choisir input").setInputFiles(path.resolve("public/direct/double/comptoir.jpg"));
 await lea.waitForSelector(".tf-choisir img", { timeout: 15000 });
@@ -323,8 +323,8 @@ await lea.locator(".tf-univers").fill("Boulangère");
 await lea.locator(".tf-photo .tf-envoyer").click();
 await lea.waitForSelector(".tf-annonce", { timeout: 30000 });
 const univers = await (await fetch(`${STOCK}/figurines-clients/${LEA.id}/univers.json`)).json().catch(() => null);
-ok(univers?.univers === "Boulangère", `ce qui lui ressemble (son métier) est gardé pour sa figurine (${JSON.stringify(univers)})`);
-ok((await texte(lea, ".tf-annonce")).includes("On fabrique ta figurine"), "photo partie : on fabrique sa figurine");
+ok(univers?.univers === "Boulangère", `ce qui lui ressemble (son métier) est gardé pour son Mini-moi (${JSON.stringify(univers)})`);
+ok((await texte(lea, ".tf-annonce")).includes("On fabrique ton Mini-moi"), "photo partie : on fabrique son Mini-moi");
 const [ligne] = await lire("clik_ma_figurine", `habitant_id=eq.${LEA.id}`);
 ok(ligne?.photo?.startsWith(`${LEA.id}/photo-`) && ligne.accord_le && ligne.prenom === "Léa" && !ligne.prete_le, "sa photo rangée (seau privé), son accord noté");
 ok((await fetch(`${STOCK}/public/figurines-clients/${ligne?.photo}`)).status >= 400, "sa photo n'a pas d'adresse publique");
@@ -353,13 +353,13 @@ await lea.waitForSelector(".tf-moi .tf-texte textarea", { timeout: 30000 });
 // trop étrange » — aucune voix de synthèse n'est demandée dans « Créer »)
 const voixDemandees = [];
 lea.on("request", (r) => r.method() === "POST" && r.url().endsWith("/api/direct/ma-figurine") && /"action":"voix"/.test(r.postData() ?? "") && voixDemandees.push(r.postData()));
-ok((await lea.locator(".tf-moi .tf-dit").count()) === 1 && (await lea.locator(".tf-moi .tf-quelle-voix, .tf-moi .tf-voix").count()) === 0, "sa figurine est là : ce qu'elle dit, sans voix à choisir");
+ok((await lea.locator(".tf-moi .tf-dit").count()) === 1 && (await lea.locator(".tf-moi .tf-quelle-voix, .tf-moi .tf-voix").count()) === 0, "son Mini-moi est là : ce qu'elle dit, sans voix à choisir");
 await lea.locator(".mc-barre button.mc-moi").click();
 await lea.waitForSelector('#o-personnage [data-ligne="sauver"]', { timeout: 30000 });
-ok((await texte(lea, '#o-personnage [data-ligne="sauver"]')).includes("À faire"), "« Moi » : « Sauvegarder ma figurine », à faire");
+ok((await texte(lea, '#o-personnage [data-ligne="sauver"]')).includes("À faire"), "« Moi » : « Sauvegarder mon Mini-moi », à faire");
 await lea.locator('#o-personnage [data-ligne="sauver"]').click();
 await lea.waitForSelector(".tf-feuille.ouverte .cn-proteger", { timeout: 10000 });
-ok((await texte(lea, ".tf-feuille.ouverte .cn-proteger")).includes("Ne perds jamais ta figurine"), "🔐 son adresse peut protéger sa figurine (un code pour la retrouver)");
+ok((await texte(lea, ".tf-feuille.ouverte .cn-proteger")).includes("Ne perds jamais ton Mini-moi"), "🔐 son adresse peut protéger son Mini-moi (un code pour la retrouver)");
 await lea.screenshot({ path: `${D}/ma-figurine-1-sauvegarder.png` });
 await lea.locator(".tf-feuille.ouverte .tf-feuille-fermer").click();
 await lea.waitForFunction(() => !document.querySelector(".tf-feuille.ouverte"), null, { timeout: 5000 });
@@ -373,7 +373,7 @@ await lea.screenshot({ path: `${D}/ma-figurine-1a-amour.png` });
 await lea.locator('.tf-moi .tf-v[data-cle="rire"]').click();
 ok((await lea.locator(".tf-moi .fqp").getAttribute("data-sentiment")) === "rire", "le fou rire");
 await lea.locator('.tf-moi .tf-v[data-cle="joie"]').click();
-ok((await lea.locator(".tf-moi .fqp").getAttribute("data-sentiment")) === "joie" && (await lea.locator(".tf-moi .fqp-badge").count()) === 1, "elle choisit la joie : sa figurine la montre (son visage de joie n'est pas encore fait : elle bouge)");
+ok((await lea.locator(".tf-moi .fqp").getAttribute("data-sentiment")) === "joie" && (await lea.locator(".tf-moi .fqp-badge").count()) === 1, "elle choisit la joie : son Mini-moi la montre (son visage de joie n'est pas encore fait : elle bouge)");
 await lea.locator(".tf-texte textarea").fill("Coucou Camille ! On se voit ce soir ?");
 const leBouton = await texte(lea, ".tf-envoyer");
 ok((await lea.locator(".tf-cites").count()) === 0 && leBouton === "🎬 Créer mon mème", `le but, écrit sur le bouton : « ${leBouton} » (plus de commerces à cocher)`);
@@ -447,7 +447,7 @@ await lea.waitForSelector(".tf-feuille-meme .tf-meme-cours", { timeout: 10000 })
 await lea.waitForSelector(".tf-feuille-meme .tf-meme-pret video", { timeout: 90000 });
 const coteVoix = await (await fetch(`${STOCK}/figurines-clients/${LEA.id}/m-${idVoix}.json`)).json().catch(() => ({}));
 const [msgVoix] = await lire("clik_figurine_message", `id=eq.${idVoix}`);
-ok(coteVoix.danse === true && coteVoix.meme && !msgVoix?.texte && !/\.wav$/.test(msgVoix?.son ?? "") && (await lea.locator(".tf-moi .fqp.danse").count()) === 1 && voixDemandees.length === 0, "🕺 elle danse : son mème se refait, en dansant (et sa figurine, en haut) — sa voix à elle, jamais une autre");
+ok(coteVoix.danse === true && coteVoix.meme && !msgVoix?.texte && !/\.wav$/.test(msgVoix?.son ?? "") && (await lea.locator(".tf-moi .fqp.danse").count()) === 1 && voixDemandees.length === 0, "🕺 elle danse : son mème se refait, en dansant (et son Mini-moi, en haut) — sa voix à elle, jamais une autre");
 await lea.keyboard.press("Escape");
 await lea.waitForFunction(() => !document.querySelector(".tf-feuille.ouverte"), null, { timeout: 5000 });
 
@@ -469,19 +469,19 @@ ok((await amie.locator(".mr-partager").count()) === 1 && (await texte(amie, ".mr
 const muet = await amie.evaluate(() => document.querySelector(".mr-meme video").muted);
 ok(!muet || (await amie.locator(".mr-son").count()) === 1, `le son : tout de suite si le navigateur le permet, sinon « Touche pour le son » (${muet ? "muet" : "avec le son"})`);
 const titre = await amie.title();
-ok(titre.startsWith("🎭 Le mème de Léa") && (await amie.locator('meta[property="og:image"]').count()) === 1 && (await amie.locator('meta[name="robots"][content*="noindex"]').count()) === 1, `le titre du lien, sa figurine en aperçu, et pas dans Google (${titre})`);
+ok(titre.startsWith("🎭 Le mème de Léa") && (await amie.locator('meta[property="og:image"]').count()) === 1 && (await amie.locator('meta[name="robots"][content*="noindex"]').count()) === 1, `le titre du lien, son Mini-moi en aperçu, et pas dans Google (${titre})`);
 ok((await debordement(amie)) <= 0 && !/exemple/i.test(mr), "la page du mème ne déborde pas, sans le mot interdit");
 await amie.waitForTimeout(600);
 await amie.screenshot({ path: `${D}/ma-figurine-3-recu.png` });
 
 // ═══ 💬 HUGO LUI RÉPOND EN DUO (« Crée ou réponds avec ton mème ») ═══
 await hugo.goto(`${BASE}/figurine/${id}/repondre`, { waitUntil: "networkidle" });
-ok(/\/collection\?repondre=[a-z0-9]{12}#figurine$/.test(hugo.url()), `« Crée ou réponds » : sa figurine, prête à répondre (${hugo.url()})`);
+ok(/\/collection\?repondre=[a-z0-9]{12}#figurine$/.test(hugo.url()), `« Crée ou réponds » : son Mini-moi, prête à répondre (${hugo.url()})`);
 await fermerPablito(hugo, "#o-figurine");
 await hugo.waitForSelector(".tf-moi .tf-reponse", { timeout: 30000 });
 ok((await texte(hugo, ".tf-reponse")).includes("Tu réponds à Léa") && (await texte(hugo, ".tf-reponse")).includes("Coucou Camille"), "« ↩️ Tu réponds à Léa » : son mème, et ses mots");
 // 🎁 SON PREMIER MÈME, DÉJÀ ÉCRIT ; ✨ LES MÈMES PRÊTS
-ok((await hugo.locator(".tf-texte textarea").inputValue()).startsWith("Salut ! C’est moi… en figurine") && (await hugo.locator(".tf-premier").count()) === 0, "son premier mème est déjà écrit (le conseil se tait quand il répond)");
+ok((await hugo.locator(".tf-texte textarea").inputValue()).startsWith("Salut ! C’est moi… en Mini-moi") && (await hugo.locator(".tf-premier").count()) === 0, "son premier mème est déjà écrit (le conseil se tait quand il répond)");
 // 🎲 « PAS D'IDÉE ? » (9 novembre 2026) : toutes les aides dans une feuille — Surprends-moi, l'idée du jour, les phrases
 ok((await hugo.locator(".tf-moi .tf-dit .tf-prets, .tf-moi .tf-dit .tf-surprends, .tf-moi .tf-visages .tf-prets").count()) === 0, "les aides ne s'étalent plus dans la page");
 await hugo.locator(".tf-pas-idee").click();
@@ -567,7 +567,7 @@ await hugo.waitForTimeout(800);
 const duoNotif = (await recus(telLea)).find((n) => /t’a répondu/.test(n.title));
 ok(duoNotif?.title === "↩️ Hugo t’a répondu en duo !" && duoNotif.url === "/collection#memes", `↩️ Léa est prévenue : « ${duoNotif?.title} » (le toucher ouvre « Mes mèmes »)`);
 ok((await hugo.locator(".tf-reponse").count()) === 0, "sa réponse partie : son prochain mème sera à lui");
-ok((await hugo.locator(".tf-meme-pret .tf-public").count()) === 0, "un duo : pas de « Découvrir » (il montre aussi la figurine de Léa)");
+ok((await hugo.locator(".tf-meme-pret .tf-public").count()) === 0, "un duo : pas de « Découvrir » (il montre aussi le Mini-moi de Léa)");
 ok((await api(hugo, { action: "rien" })).statut === 400 && (await hugo.evaluate(async () => (await (await fetch("/api/direct/ma-figurine")).json()).etat.etapes)).includes("duo"), "👣 une étape franchie : « Répondre en duo à un mème »");
 // 📥 « MES MÈMES » (à la place de l'album) : Léa voit qui lui a répondu, et ses mèmes vus
 // (son visage de joie est fait, maintenant : sa vignette le montre — 8 novembre 2026, « j'ai toujours la même tête »)
@@ -668,7 +668,7 @@ ok(sansMeme.statut === 200 && sansMeme.id, "un message sans vidéo");
 const amie2 = await tel(null);
 await amie2.goto(`${BASE}/figurine/${sansMeme.id}`, { waitUntil: "networkidle" });
 await amie2.waitForSelector(".mr-meme.vivant .fqp", { timeout: 60000 });
-ok(/toi aussi, fais le tien/i.test(await texte(amie2, ".mr-sous-titre")) && (await amie2.locator(".mr-son").count()) === 1, "sa figurine, ses mots en sous-titre, « Touche pour l'entendre »");
+ok(/toi aussi, fais le tien/i.test(await texte(amie2, ".mr-sous-titre")) && (await amie2.locator(".mr-son").count()) === 1, "son Mini-moi, ses mots en sous-titre, « Touche pour l'entendre »");
 // la bouche s'ouvre sur les sons forts de la voix : la page note chaque ouverture (une machine lente les manque sinon)
 await amie2.locator(".fqp-fig").evaluate((fig) => {
   window.__ouvertures = 0;
@@ -728,7 +728,7 @@ await amie2.locator(".mr-meme .fqp-fig").screenshot({ path: `${D}/ma-figurine-4-
 // 🔁 « REFAIRE MA FIGURINE » : dans « Moi » (9 novembre 2026 : elle a quitté le dessous de sa figurine, dans « Créer »)
 await lea.goto(`${BASE}/collection?v=${Date.now()}#moi`, { waitUntil: "networkidle" });
 await lea.waitForSelector("#o-personnage .rf-tete", { timeout: 30000 });
-ok((await lea.locator("#o-figurine .tf-refaire-lien").count()) === 0 && (await texte(lea, "#o-personnage .rf-tete")).includes("Refaire ma figurine"), "« 🔁 Refaire ma figurine » est dans « Moi », plus sous sa figurine");
+ok((await lea.locator("#o-figurine .tf-refaire-lien").count()) === 0 && (await texte(lea, "#o-personnage .rf-tete")).includes("Refaire mon Mini-moi"), "« 🔁 Refaire mon Mini-moi » est dans « Moi », plus sous son Mini-moi");
 await lea.locator("#o-personnage .rf-tete").click();
 ok((await lea.locator("#o-personnage .rf-photo").count()) === 1 && (await lea.locator("#o-personnage .rf-univers input").count()) === 1, "dépliée : « ce qui te ressemble », et « 📸 Avec une autre photo »");
 // 🎨 CE QUI LUI RESSEMBLE, REVU EN LA REFAISANT (son métier) : gardé pour la nouvelle (ici, une autre photo : sans moteur d'image)

@@ -42,7 +42,7 @@ export const PREFERE_PAS = "Je préfère ne pas en parler";
  * comme le reste de la voix de Pablito : ce sont elles qu'il faudrait dire.
  */
 export const PHRASES_FIXES = {
-  transition: "Ta figurine est prête ! Maintenant, j’aimerais découvrir ce qui fait ton univers…",
+  transition: "Ton Mini-moi est prêt ! Maintenant, j’aimerais découvrir ce qui fait ton univers…",
   precision: "Ce que je vais imaginer, c’est une interprétation artistique de ce que tu me racontes. Pas un diagnostic, promis.",
   liberte: "Tu peux t’arrêter quand tu veux, et reprendre plus tard. Et si une question te dérange, dis-le-moi.",
   premiereQuestion: "Pour commencer : raconte-moi un endroit où tu te sens vraiment bien. Ça peut être un lieu réel, un souvenir, ou un endroit rêvé.",

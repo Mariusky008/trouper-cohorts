@@ -13,7 +13,7 @@ const ROUTE = "/api/admin/direct/pieces-duo/collage";
 const PIECES = "/api/admin/direct/pieces-duo";
 const euros = (n: number) => n.toFixed(2).replace(".", ",");
 const pc = (x: number) => `${(x * 100).toFixed(2)}%`;
-const ETAPES: Record<string, string> = { "pose-a": "la première figurine, assise sans fauteuil", "pose-b": "la seconde figurine, assise sans fauteuil", duo: "le duo, généré dans la pièce" };
+const ETAPES: Record<string, string> = { "pose-a": "le premier Mini-moi, assis sans fauteuil", "pose-b": "le second Mini-moi, assis sans fauteuil", duo: "le duo, généré dans la pièce" };
 
 /**
  * Une figurine posée : le point qui touche le siège sur sa place, la taille des deux (`hauteurDuo`), une ombre, la lumière
@@ -161,10 +161,10 @@ export function CollageDuo() {
   const nomDe = (id: string) => etat?.figurines.find((f) => f.id === id)?.nom ?? "";
   return (
     <section aria-label="L’effet collage" style={{ margin: "18px 0", padding: 16, border: "1px solid #e3d7c8", borderRadius: 16, background: "#fffaf3" }}>
-      <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>🧩 L’effet « collage » : deux figurines dans une pièce</h2>
+      <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>🧩 L’effet « collage » : deux Mini-moi dans une pièce</h2>
       <p style={{ margin: "0 0 10px", color: "#555", lineHeight: 1.45 }}>
-        Deux vraies figurines dans une vraie pièce. <b>Ton choix : la version générée</b> (« très bien ») — une image du duo par pièce et par lumière,
-        faite une fois. Les figurines sont d’abord posées à leurs places (comme dans « Posées », qui montre exactement où et à quelle taille), puis le moteur les assoit
+        Deux vrais Mini-moi dans une vraie pièce. <b>Ton choix : la version générée</b> (« très bien ») — une image du duo par pièce et par lumière,
+        faite une fois. Les Mini-moi sont d’abord posés à leurs places (comme dans « Posées », qui montre exactement où et à quelle taille), puis le moteur les assoit
         pour de vrai, dans leur silhouette seulement : les meubles, la télé, les cadres et l’étagère restent tels quels. Environ {euros(COUT_COLLAGE)} € la première fois (les deux poses et le duo), puis environ
         0,17 € par autre lumière.
       </p>
@@ -198,7 +198,7 @@ export function CollageDuo() {
         </div>
       )}
 
-      <h3 className="cd-titre">2. Les deux figurines {elues.length ? `(${elues.length}/2)` : ""}</h3>
+      <h3 className="cd-titre">2. Les deux Mini-moi {elues.length ? `(${elues.length}/2)` : ""}</h3>
       {etat?.figurines.length ? (
         <div className="cd-figurines">
           {etat.figurines.map((f) => {
@@ -214,7 +214,7 @@ export function CollageDuo() {
           })}
         </div>
       ) : (
-        <p style={{ margin: 0, color: "#666" }}>Aucune figurine : ouvre /univers/figurine sur ce téléphone, ou fais des figurines dans les essais plus bas.</p>
+        <p style={{ margin: 0, color: "#666" }}>Aucun Mini-moi : ouvre /univers/figurine sur ce téléphone, ou fais des Mini-moi dans les essais plus bas.</p>
       )}
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", margin: "12px 0" }}>
@@ -249,7 +249,7 @@ export function CollageDuo() {
             </figcaption>
             <span className="cd-scene" data-version="posees">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="cd-fond" src={etat.decor} alt="La pièce, avec les deux figurines posées" />
+              <img className="cd-fond" src={etat.decor} alt="La pièce, avec les deux Mini-moi posés" />
               {(["a", "b"] as const).map((c, k) => {
                 const src = etat.poses[c];
                 const places = reglage?.places ?? etat.places;
@@ -262,7 +262,7 @@ export function CollageDuo() {
                 {reglage ? (
                   <>
                     <small>
-                      Fais glisser chaque figurine sur son siège (ses cuisses sur l’assise, ses pieds devant), puis ajuste leur taille à celle des sièges. Elles sont déjà
+                      Fais glisser chaque Mini-moi sur son siège (ses cuisses sur l’assise, ses pieds devant), puis ajuste leur taille à celle des sièges. Ils sont déjà
                       tournées l’une vers l’autre, de trois quarts, comme les sièges.
                     </small>
                     <span className="cd-chips">

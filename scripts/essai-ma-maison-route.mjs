@@ -95,16 +95,16 @@ const MAX_ADMIN = `${COOKIE_ADMIN}; clikme_habitant=${MAX.jeton}`;
 
 // ─── les gardes ───
 ok((await appeler(`clikme_habitant=${LEA.jeton}`)).statut === 403 && (await appeler(`clikme_habitant=${LEA.jeton}`, { action: "choisir", piece: "hangar" })).statut === 403, "l'interrupteur éteint : un habitant seul n'y entre pas encore");
-ok((await appeler(COOKIE_ADMIN)).statut === 401, "l'administrateur sans figurine sur ce téléphone : refusé (sa maison est celle de sa figurine)");
+ok((await appeler(COOKIE_ADMIN)).statut === 401, "l'administrateur sans Mini-moi sur ce téléphone : refusé (sa maison est celle de son Mini-moi)");
 
 // ─── sa maison, vide ───
 const m0 = await appeler(LEA_ADMIN);
 const fig = m0.maison?.figurine;
 ok(m0.statut === 200 && m0.maison?.piece === null && m0.maison.scene === null, "Léa n'a pas encore de pièce : sa maison est vide (le choix s'ouvre)");
-ok(/^\/api\/direct\/salon\/fichier\/[0-9a-f]{32}-\d+\.webp$/.test(fig?.src ?? "") && /360w/.test(fig?.srcset ?? "") && /^data:image\/webp/.test(fig?.flou ?? ""), "sa figurine, à adresse stable (360 et 720 points), sa vignette floue d'abord");
+ok(/^\/api\/direct\/salon\/fichier\/[0-9a-f]{32}-\d+\.webp$/.test(fig?.src ?? "") && /360w/.test(fig?.srcset ?? "") && /^data:image\/webp/.test(fig?.flou ?? ""), "son Mini-moi, à adresse stable (360 et 720 points), sa vignette floue d'abord");
 const detouree = await octets(`${LEA.id}/ma-piece/figurine.png`);
 const md = detouree ? await sharp(detouree).metadata() : {};
-ok(fig?.largeur === md.width && fig?.hauteur === md.height && md.width === 400 && md.height === 600, `détourée au plus près (le vide autour retiré : ${md.width} × ${md.height}, comme la figurine)`);
+ok(fig?.largeur === md.width && fig?.hauteur === md.height && md.width === 400 && md.height === 600, `détourée au plus près (le vide autour retiré : ${md.width} × ${md.height}, comme le Mini-moi)`);
 const servie = await fetch(`${BASE}${fig?.src}`, { headers: { cookie: `clikme_habitant=${LEA.jeton}` } });
 ok(servie.status === 200 && servie.headers.get("content-type") === "image/webp" && /immutable/.test(servie.headers.get("cache-control") ?? ""), "servie au téléphone, gardée un an");
 
@@ -144,11 +144,11 @@ await deposer(`${LEA.id}/perso/v2/assise.png`, await assise("#3c8cc8"), "image/p
 await json(`${LEA.id}/perso/v2/fiche.json`, fiche(LEA.id, 2));
 await json(`${LEA.id}/perso/fiche.json`, fiche(LEA.id, 2));
 const m2 = await appeler(LEA_ADMIN);
-ok(m2.maison?.figurine?.src && m2.maison.figurine.src !== fig?.src && JSON.parse((await octets(`${LEA.id}/ma-piece/figurine.json`))?.toString() || "{}").source === `${LEA.id}/perso/v2/assise.png`, "sa nouvelle figurine : détourée à nouveau, une nouvelle adresse");
+ok(m2.maison?.figurine?.src && m2.maison.figurine.src !== fig?.src && JSON.parse((await octets(`${LEA.id}/ma-piece/figurine.json`))?.toString() || "{}").source === `${LEA.id}/perso/v2/assise.png`, "sa nouveau Mini-moi : détourée à nouveau, une nouvelle adresse");
 
 // ─── chacun la sienne ───
 const mx = await appeler(MAX_ADMIN);
-ok(mx.maison?.piece === null && mx.maison.figurine?.src && mx.maison.figurine.src !== m2.maison.figurine.src, "Max : pas de pièce, sa figurine à lui");
+ok(mx.maison?.piece === null && mx.maison.figurine?.src && mx.maison.figurine.src !== m2.maison.figurine.src, "Max : pas de pièce, son Mini-moi à lui");
 
 console.log(echecs ? `\n${echecs} échec(s)` : "\nTout est bon.");
 process.exit(echecs ? 1 : 0);

@@ -403,7 +403,7 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onMaj }: { p: P
       <MiseDemandee p={p} onFait={onMaj} />
       <div className="pcm-actions">
         {invites.length > 1 && (
-          <button type="button" className="pcm-asseoir" onClick={pousser} aria-label={`${P.pousser(invite?.moi ? "ta figurine" : invite?.prenom ?? "")}, ${P.suivant} (${rang + 1} sur ${invites.length})`}>
+          <button type="button" className="pcm-asseoir" onClick={pousser} aria-label={`${P.pousser(invite?.moi ? "ton Mini-moi" : invite?.prenom ?? "")}, ${P.suivant} (${rang + 1} sur ${invites.length})`}>
             {P.suivant} <small>{rang + 1}/{invites.length}</small>
           </button>
         )}
@@ -484,7 +484,7 @@ function Repondre({ cible, moi, onFermer, onRepondu }: { cible: { p: PhotoVue; c
     setErreur("");
     const r = await appeler<{ id?: string }>({ action: "repondre", id: vue.p.id, a: vue.c.id, texte, ton, ia: false, ...(voix ? { voix: voix.id, duree: voix.duree } : {}) });
     setOccupe(false);
-    if (r.error || !r.id) return setErreur(r.error || "Ta figurine n’a pas répondu. Réessaie.");
+    if (r.error || !r.id) return setErreur(r.error || "Ton Mini-moi n’a pas répondu. Réessaie.");
     onRepondu();
   };
   return (
@@ -546,7 +546,7 @@ function ChoixPhrase({ mode, propositions, ton, texte, setTon, setTexte, setIa }
         value={texte}
         maxLength={PHRASE_MAX}
         rows={2}
-        placeholder={mode === "ia" ? "" : "Ce que dit ta figurine…"}
+        placeholder={mode === "ia" ? "" : "Ce que dit ton Mini-moi…"}
         onChange={(e) => {
           setTexte(e.target.value);
           if (propositions && ton && e.target.value !== propositions[ton]) setIa(false);
@@ -611,7 +611,7 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
     if (question && !choix) return (setOccupe(false), setErreur("Choisis ton camp."));
     const r = await appeler<{ id?: string }>({ action: "commenter", id: vue.id, texte, ton, ia, prive: choix ? false : prive, ...(camp ? { camp } : {}), ...(choix ? { choix } : {}), ...(voix ? { voix: voix.id, duree: voix.duree } : {}) });
     setOccupe(false);
-    if (r.error || !r.id) return setErreur(r.error || "Ta figurine ne s’est pas assise. Réessaie.");
+    if (r.error || !r.id) return setErreur(r.error || "Ton Mini-moi ne s’est pas assis. Réessaie.");
     onAssis();
   };
   return (
@@ -668,7 +668,7 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
               {P.ecrire}
             </button>
           </div>
-          {occupe && mode === "ia" && <p className="pcm-aide">Ta figurine regarde la photo…</p>}
+          {occupe && mode === "ia" && <p className="pcm-aide">Ton Mini-moi regarde la photo…</p>}
           {mode && !(occupe && mode === "ia") && (
             <>
               <ChoixPhrase mode={mode} propositions={propositions} ton={ton} texte={texte} setTon={setTon} setTexte={setTexte} setIa={setIa} />
@@ -828,7 +828,7 @@ function Publier({ ouverte, moi, quiDepart, video, proches = [], onFermer, onPub
 
   return (
     <Feuille ouverte={ouverte} onFermer={fermer} titre={video ? X.titre : "Publier une photo"} className="pcm-feuille">
-      <h3 className="tf-feuille-titre">{video ? X.titre : qui === "ange-demon" ? "Ange et démon sur ta photo" : "Publier une photo"}</h3>
+      <h3 className="tf-feuille-titre">{video ? X.titre : qui === "ange-demon" ? "Ange et Démon sur ta photo" : "Publier une photo"}</h3>
       <input ref={choisirRef} type="file" accept="image/*" hidden onChange={(e) => (void recue(e.target.files?.[0]), (e.target.value = ""))} />
       <input ref={prendreRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => (void recue(e.target.files?.[0]), (e.target.value = ""))} />
       {video && (cartes?.length ? (
@@ -845,12 +845,12 @@ function Publier({ ouverte, moi, quiDepart, video, proches = [], onFermer, onPub
         <p className="pcm-aide">{pasDeVideo || X.charge}</p>
       ))}
       {video && !extrait ? (
-        cartes?.length ? <p className="pcm-aide">Choisis la vidéo du jour que tu veux commenter : ta figurine s’assoit sous le moment que tu choisis.</p> : null
+        cartes?.length ? <p className="pcm-aide">Choisis la vidéo du jour que tu veux commenter : ton Mini-moi s’assoit sous le moment que tu choisis.</p> : null
       ) : !video && !photo ? (
         <div className="pcm-choix">
           <button type="button" className="pcm-gros" onClick={() => choisirRef.current?.click()}>{P.choisir}</button>
           <button type="button" className="pcm-gros" onClick={() => prendreRef.current?.click()}>{P.prendre}</button>
-          <p className="pcm-aide">{qui === "ange-demon" ? "Ton ange et ton démon s’assoient sur le bord de ta photo et se la disputent." : "Ta figurine s’assoit sur le bord de ta photo et la commente. Tes proches la voient dans leur fil."}</p>
+          <p className="pcm-aide">{qui === "ange-demon" ? "Ton Ange et ton Démon s’assoient sur le bord de ta photo et se la disputent." : "Ton Mini-moi s’assoit sur le bord de ta photo et la commente. Tes proches la voient dans leur fil."}</p>
         </div>
       ) : (
         <>
@@ -940,7 +940,7 @@ function Publier({ ouverte, moi, quiDepart, video, proches = [], onFermer, onPub
               {P.ecrire}
             </button>
           </div>
-          {occupe && mode === "ia" && <p className="pcm-aide">{video ? (qui === "ange-demon" ? X.regardent : X.regarde) : qui === "ange-demon" ? "Ils regardent ta photo…" : "Ta figurine regarde ta photo…"}</p>}
+          {occupe && mode === "ia" && <p className="pcm-aide">{video ? (qui === "ange-demon" ? X.regardent : X.regarde) : qui === "ange-demon" ? "Ils regardent ta photo…" : "Ton Mini-moi regarde ta photo…"}</p>}
           {mode && !(occupe && mode === "ia") && (
             <>
               {qui === "ange-demon" ? (
@@ -1049,7 +1049,7 @@ function Creer({ ouverte, onFermer, onChoix, onSans, onVideo, onVerdict }: { ouv
   };
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre="Créer" className="pcm-feuille">
-      <h3 className="tf-feuille-titre">Créer</h3>
+      <h3 className="tf-feuille-titre">Faire parler mes Mini-moi</h3>
       <div className="pcm-creer-grille">
         {CHOIX_CREER.map((c) => {
           const corps = (
@@ -1288,7 +1288,7 @@ export function FilPhotos() {
           {PHRASES_SCENES.onglet}
         </button>
       </div>
-      <nav className="pcm-ronds" aria-label="Les figurines">
+      <nav className="pcm-ronds" aria-label="Les Mini-moi">
         <button type="button" className="pcm-rond pcm-creer" onClick={() => (setJuste(""), setCreer(true))}>
           <span>＋</span>
           <small>Créer</small>

@@ -65,7 +65,7 @@ export function FeuilleInstaller() {
         ) : i.plateforme === "iphone" ? (
           <>
             <h2>📲 ClikMe sur ton écran d’accueil</h2>
-            <p>Trois gestes, et ta figurine est à un toucher.</p>
+            <p>Trois gestes, et ton Mini-moi est à un toucher.</p>
             <ol className="ct-gestes">
               <li>
                 Touche <b>Partager</b> <IconePartager /> dans la barre de Safari (si tu ne le vois pas, touche d’abord <b>···</b>).
@@ -74,7 +74,7 @@ export function FeuilleInstaller() {
                 Choisis <b>« Sur l’écran d’accueil »</b> : fais défiler la liste si tu ne le vois pas.
               </li>
               <li>
-                Touche <b>Ajouter</b>, puis ouvre <b>ClikMe</b> depuis ton écran d’accueil : ta figurine t’y attend.
+                Touche <b>Ajouter</b>, puis ouvre <b>ClikMe</b> depuis ton écran d’accueil : ton Mini-moi t’y attend.
               </li>
             </ol>
             <small className="ct-note">Si ton iPhone propose de l’ouvrir comme une app web, laisse l’option activée.</small>
@@ -246,7 +246,7 @@ export function MonTelephone() {
         <span className="ct-quoi">
           <b>Sur ton écran d’accueil</b>
           <small>
-            {i.installee ? "C’est fait : ClikMe s’ouvre comme une appli." : i.plateforme === "ordinateur" ? "Sur ordinateur, rien à installer : ouvre clikme.fr/collection sur ton téléphone." : "Ta figurine à un toucher."}
+            {i.installee ? "C’est fait : ClikMe s’ouvre comme une appli." : i.plateforme === "ordinateur" ? "Sur ordinateur, rien à installer : ouvre clikme.fr/collection sur ton téléphone." : "Ton Mini-moi à un toucher."}
           </small>
         </span>
         {i.installee ? (

@@ -173,15 +173,15 @@ export const PHRASES_COMMENTAIRE = {
   gags: "🎭 Ajoute des gags (5 au plus)",
   reaction: "😂 Ta réaction (ta vraie tête, comme dans les salons)",
   apercu: "▶ Voir l'aperçu",
-  apercuSous: (t: number) => `La vidéo joue, s'arrête à ${minuteDe(t)}, ta figurine surgit avec ce que tu dis, puis la vidéo reprend.`,
+  apercuSous: (t: number) => `La vidéo joue, s'arrête à ${minuteDe(t)}, ton Mini-moi surgit avec ce que tu dis, puis la vidéo reprend.`,
   envoyer: "Envoyer · dans les vidéos du jour",
-  envoyerSous: "À cette seconde, ta figurine surgit pour ceux qui regardent la vidéo",
-  envoye: "✓ C'est envoyé : ta figurine surgira à ce moment-là pour ceux qui regardent la vidéo.",
+  envoyerSous: "À cette seconde, ton Mini-moi surgit pour ceux qui regardent la vidéo",
+  envoye: "✓ C'est envoyé : ton Mini-moi surgira à ce moment-là pour ceux qui regardent la vidéo.",
   /** 📤 (8 décembre 2026, le propriétaire : « qu'on me demande où je veux que ma vidéo commentée aille ») */
   ouTitre: "📤 Où tu l’envoies ?",
-  ouFil: "Dans le fil · Tout et 🎭 Figurines",
+  ouFil: "Dans le fil · Tout et 🎭 Mini-moi",
   /** 🃏 (9 décembre 2026) la carte du moment commenté, et la vidéo à sa seconde */
-  ouFilSous: (t: number) => `Fait : une carte pour ta maison, et ta figurine surgit dans la vidéo à ${minuteDe(t)}`,
+  ouFilSous: (t: number) => `Fait : une carte pour ta maison, et ton Mini-moi surgit dans la vidéo à ${minuteDe(t)}`,
   ouWhatsapp: "WhatsApp",
   ouWhatsappSous: "Le lien du moment, à tes potes",
   ouReseaux: "Instagram, Snapchat, SMS…",
@@ -191,7 +191,7 @@ export const PHRASES_COMMENTAIRE = {
   /** (9 décembre 2026 : « ça n'apparaît pas dans le fil » — il surgit dans la vidéo, à sa seconde : on va l'y voir) */
   ouVoir: "▶ Le voir dans la vidéo",
   ouFini: "C’est bon",
-  partage: "Regarde ce que ma figurine dit de cette vidéo 👀",
+  partage: "Regarde ce que mon Mini-moi dit de cette vidéo 👀",
   dejaFait: "Tu as déjà commenté cette vidéo : efface ton commentaire pour en faire un autre.",
   effacer: "🗑 Effacer mon commentaire",
   efface: "Ton commentaire est effacé.",
@@ -202,10 +202,10 @@ export const PHRASES_COMMENTAIRE = {
   retour: "Retour à Découvrir",
   aucune: "Pas de vidéo du jour pour l'instant. Reviens un peu plus tard.",
   surLaCarte: "⏱ Commenter",
-  surLaCarteAria: "Commenter un moment de cette vidéo avec ta figurine",
+  surLaCarteAria: "Commenter un moment de cette vidéo avec ton Mini-moi",
   /** (« ＋ Créer » : les deux choix) */
   choixVideo: "🎥 Ma vidéo",
-  choixVideoSous: "Ta figurine parle, tient une pancarte ou fait des gags",
+  choixVideoSous: "Ton Mini-moi parle, tient une pancarte ou fait des gags",
   choixCommenter: "📺 Commenter une vidéo du jour",
-  choixCommenterSous: "Choisis le moment : la vidéo s'arrête et ta figurine surgit dessus",
+  choixCommenterSous: "Choisis le moment : la vidéo s'arrête et ton Mini-moi surgit dessus",
 } as const;

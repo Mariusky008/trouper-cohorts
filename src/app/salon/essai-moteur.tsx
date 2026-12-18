@@ -69,7 +69,7 @@ async function charger(): Promise<Chargement> {
   if (!r.ok || !e) return { etat: "manque", message: "L’essai du collage ne répond pas." };
   const fig = (id?: string) => e.figurines.find((f) => f.id === id)?.image ?? "";
   const sources = [e.poses.a || fig(e.choix?.a), e.poses.b || fig(e.choix?.b)];
-  if (!e.choix || !e.decor || !sources[0] || !sources[1]) return { etat: "manque", message: "Choisis d’abord une pièce et deux figurines dans l’essai du collage." };
+  if (!e.choix || !e.decor || !sources[0] || !sources[1]) return { etat: "manque", message: "Choisis d’abord une pièce et deux Mini-moi dans l’essai du collage." };
   const [piece, a, b] = await Promise.all([image(e.decor), image(sources[0]), image(sources[1])]);
   const IW = piece.naturalWidth;
   const IH = piece.naturalHeight;
@@ -179,7 +179,7 @@ export function EssaiMoteur({ avec: avecDeDepart = null }: { avec?: string | nul
       if (!performance.getEntriesByName("salon:toucher", "mark").length) marquer("salon:toucher");
       return;
     }
-    const c = charger().catch((): Chargement => ({ etat: "manque", message: "La pièce ou les figurines ne se chargent pas." }));
+    const c = charger().catch((): Chargement => ({ etat: "manque", message: "La pièce ou les Mini-moi ne se chargent pas." }));
     void c.then((x) => vivant && setChargement(x));
     return () => {
       vivant = false;
@@ -367,8 +367,8 @@ export function EssaiMoteur({ avec: avecDeDepart = null }: { avec?: string | nul
           ↻ Recommencer la scène
         </button>
         {!avec && (
-          <section className="em-rangee" aria-label="Les calques de ta figurine">
-            <h2>🎭 Les calques de ta figurine</h2>
+          <section className="em-rangee" aria-label="Les calques de ton Mini-moi">
+            <h2>🎭 Les calques de ton Mini-moi</h2>
             <ApercuCalques />
           </section>
         )}

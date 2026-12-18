@@ -137,7 +137,7 @@ await sam.addInitScript(() => {
 await sam.goto(`${BASE}/univers/chez/${LEA.cle}?piece=1`, { waitUntil: "domcontentloaded" });
 const scene = sam.locator('.mmc-visite[data-visite="ouvert"] .mmc-scene');
 ok(await attendre(sam, async () => (await scene.locator(".mmc-objet").count()) === 3), "Sam chez Léa : ses objets");
-ok(await attendre(sam, async () => /😂|🤣/.test(await texte(scene.locator("[data-humeur]")))), `🙂 l'humeur de Léa au-dessus de sa figurine (${await texte(scene.locator("[data-humeur]"))})`);
+ok(await attendre(sam, async () => /😂|🤣/.test(await texte(scene.locator("[data-humeur]")))), `🙂 l'humeur de Léa au-dessus de son Mini-moi (${await texte(scene.locator("[data-humeur]"))})`);
 // (🚪 la maquette, section 23 : on frappe d'abord ; ce qui est nouveau se montre une fois entré)
 ok((await scene.locator("[data-arrivee]").count()) === 0, "devant sa porte : rien ne s'annonce encore");
 await scene.locator('[data-geste="frapper"]').click();
@@ -202,7 +202,7 @@ ok(await attendre(lea, async () => /Sam a frappé à ta porte/.test(await texte(
 ok(/Sam te propose de regarder « Vidéo d’essai Rg4kZ2pQ71x » ensemble/.test(await texte(feuille.locator('[data-ligne-absence^="regarder-"]'))), "… « 🎬 Sam te propose de regarder « … » ensemble »");
 ok(/rien d’inventé/.test(await texte(feuille)) && !/\d+ visite/.test(await texte(feuille)), "… « Des prénoms et de vrais chiffres, rien d'inventé » (jamais un nombre de visites)");
 // (👀 « Ma figurine », lot 2 : sa figurine raconte sa journée — Sam est passé chez elle aujourd'hui)
-ok(/Visite de Sam chez toi/.test(await texte(feuille.locator('[data-journee-ligne="visites"]'))), `… sa figurine raconte sa journée : « Visite de Sam chez toi » (${await texte(feuille.locator("[data-journee]"))})`);
+ok(/Visite de Sam chez toi/.test(await texte(feuille.locator('[data-journee-ligne="visites"]'))), `… son Mini-moi raconte sa journée : « Visite de Sam chez toi » (${await texte(feuille.locator("[data-journee]"))})`);
 await lea.waitForTimeout(350);
 await lea.screenshot({ path: `${D}/ma-maison-vie-3-absence.png` });
 await feuille.locator('[data-ligne-absence^="cadeau-"] button').click();

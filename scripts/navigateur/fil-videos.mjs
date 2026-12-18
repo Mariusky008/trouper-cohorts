@@ -177,7 +177,7 @@ ok(await attendre(() => p.evaluate((id) => (window.__yt ?? []).some((x) => x.id 
 // ═══ LES AUTRES, À LEUR SECONDE ═══
 // (la vidéo repart du début, maintenant que ce qui vit sur elle est là)
 await p.evaluate(() => (window.__yt ?? []).forEach((x) => (x.t0 = Date.now())));
-ok(await attendre(async () => (await premiere.locator("[data-pop]", { hasText: "Hugo" }).count()) === 1, 5000), "à 0:01 : la figurine de Hugo et son 😂 passent sur la vidéo");
+ok(await attendre(async () => (await premiere.locator("[data-pop]", { hasText: "Hugo" }).count()) === 1, 5000), "à 0:01 : le Mini-moi de Hugo et son 😂 passent sur la vidéo");
 ok(/😂/.test(await premiere.locator("[data-pop]").first().innerText().catch(() => "")), "… avec son émoji");
 ok(await attendre(async () => /Zoé.*Le passage est fou/.test(await premiere.locator("[data-dit]").first().innerText()), 5000), "à 0:01,5 : le mot de Zoé passe en bas");
 await p.screenshot({ path: `${D}/fil-videos-1-replay.png` });
@@ -187,14 +187,14 @@ await propre("le fil");
 await premiere.locator("[data-entrer]").click();
 ok(await attendre(async () => (await premiere.locator("[data-gradin]").count()) === 1 && (await premiere.locator('[data-reagir="coeur"]').count()) === 1), "🛋️ M'asseoir : le canapé, et les réactions");
 await premiere.locator('[data-reagir="coeur"]').click();
-ok(await attendre(async () => (await premiere.locator('[data-moment-toi="coeur"]').count()) === 1, 3000), "❤️ : sa figurine prend la scène (le grand moment)");
+ok(await attendre(async () => (await premiere.locator('[data-moment-toi="coeur"]').count()) === 1, 3000), "❤️ : son Mini-moi prend la scène (le grand moment)");
 // (🛋️ lot D2c de « Découvrir simplifié » : réagir depuis la carte, c'est s'asseoir — le canapé s'ouvre, elle jaillit de sa
 // place, rien sur la vidéo, les autres places s'assombrissent)
 ok((await premiere.locator('[data-moment-toi="coeur"][data-moment-salle]').count()) === 1, "… elle jaillit de sa place");
 ok((await premiere.locator(".fv-moment:not([data-moment-salle])").count()) === 0, "… rien sur la vidéo");
 ok(await premiere.locator(".fv-gradin.projecteur").count() === 1, "… les autres places s'assombrissent");
 await p.screenshot({ path: `${D}/fil-videos-2-grand-moment.png` });
-ok(await attendre(async () => /Ta figurine a réagi : ceux qui la regarderont après toi le verront/.test(await premiere.locator("[data-note]").innerText()), 5000), "« Ta figurine a réagi : ceux qui la regarderont après toi le verront. »");
+ok(await attendre(async () => /Ton Mini-moi a réagi : ceux qui le regarderont après toi le verront/.test(await premiere.locator("[data-note]").innerText()), 5000), "« Ton Mini-moi a réagi : ceux qui le regarderont après toi le verront. »");
 ok(/^Toi/.test(await premiere.locator("[data-rangee-texte]").innerText()), `la rangée commence par elle : « ${await premiere.locator("[data-rangee-texte]").innerText()} »`);
 // (📤 lot FV5 : après son grand moment, « Envoyer ta réaction » — son image s'est préparée pendant le moment)
 ok(await attendre(async () => (await premiere.locator("[data-envoyer-ce-moment]").count()) === 1, 6000), "📤 à la fin de son grand moment : « Envoyer ta réaction », sur la vidéo");
@@ -217,7 +217,7 @@ await feuille.locator("[data-whatsapp]").click();
 ok(await attendre(async () => /wa\.me|whatsapp/i.test((await p.evaluate(() => window.__ouvert.join(" "))) ?? ""), 3000), "… 📤 WhatsApp : WhatsApp s'ouvre");
 ok(await attendre(async () => /Dans ton fil/.test(await feuille.locator("[data-aussi-dans-mon-fil]").innerText().catch(() => "")), 5000), "… et du même toucher : « ✓ Dans ton fil 🎭 »");
 const reactionVue = async () => ((await appel(HUGO, `${ROUTE}?video=${VID}`)).details?.commentaires ?? []).some((x) => x.sorte === "reaction" && x.reaction === "coeur" && x.prenom === "Léa");
-ok(await attendre(reactionVue, 5000), "… Hugo voit sa réaction ❤️ dans la vidéo (un moment commenté, dans le fil Figurines)");
+ok(await attendre(reactionVue, 5000), "… Hugo voit sa réaction ❤️ dans la vidéo (un moment commenté, dans le fil Mini-moi)");
 await feuille.locator("[data-fermer-envoi]").click();
 ok(await attendre(async () => (await feuille.count()) === 0), "… ✕ la referme");
 const vuParHugo = await appel(HUGO, `${ROUTE}?video=${VID}`);
@@ -265,7 +265,7 @@ await haute.locator('[data-reagir="rire"]').click();
 ok(await attendre(async () => (await haute.locator('[data-moment-toi="rire"] [data-vedette]').count()) === 1, 3000), "😂 sur la vidéo en hauteur : son grand moment");
 await p.waitForTimeout(700);
 const star = await haute.locator('[data-moment-toi="rire"] [data-vedette]').boundingBox();
-ok(star && bh && star.height <= bh.width * 1.1 * 0.64 * 1.05 + 2, `… sa figurine à la mesure de la largeur, pas des deux tiers de la hauteur (${Math.round(star?.height ?? 0)} pt pour une vidéo de ${Math.round(bh?.width ?? 0)} × ${Math.round(bh?.height ?? 0)})`);
+ok(star && bh && star.height <= bh.width * 1.1 * 0.64 * 1.05 + 2, `… son Mini-moi à la mesure de la largeur, pas des deux tiers de la hauteur (${Math.round(star?.height ?? 0)} pt pour une vidéo de ${Math.round(bh?.width ?? 0)} × ${Math.round(bh?.height ?? 0)})`);
 await p.screenshot({ path: `${D}/fil-videos-4b-hauteur-reaction.png` });
 await propre("le fil, plus bas");
 

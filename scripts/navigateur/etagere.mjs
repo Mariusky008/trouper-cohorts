@@ -121,21 +121,21 @@ for (let k = 0; k < 80 && proposes.length < 2; k++) {
 }
 const idPermis = proposes.find((o) => o.genre === "date")?.id;
 const idResto = proposes.find((o) => o.genre === "promesse")?.id;
-ok(idPermis && idResto && proposes.find((o) => o.id === idPermis).demande.a === qui8(LEA.id) && proposes.find((o) => o.id === idResto).demande.a === "deux", "leurs figurines ont lu l'échange : deux questions — le permis à Léa, le resto aux deux");
-ok(await attendre(sam, () => document.querySelector(".pr-plein .pv-calque.moi .et-note.question")?.textContent?.includes("📌 Je le range ?") && document.querySelector(".pr-plein .pv-calque.moi .et-tient")?.textContent === "🍝", null, 20000), "chez Sam : SA figurine brandit « 📌 Je le range ? », le 🍝 dans les mains");
+ok(idPermis && idResto && proposes.find((o) => o.id === idPermis).demande.a === qui8(LEA.id) && proposes.find((o) => o.id === idResto).demande.a === "deux", "leurs Mini-moi ont lu l'échange : deux questions — le permis à Léa, le resto aux deux");
+ok(await attendre(sam, () => document.querySelector(".pr-plein .pv-calque.moi .et-note.question")?.textContent?.includes("📌 Je le range ?") && document.querySelector(".pr-plein .pv-calque.moi .et-tient")?.textContent === "🍝", null, 20000), "chez Sam : Son Mini-moi brandit « 📌 Je le range ? », le 🍝 dans les mains");
 ok(await attendre(sam, () => document.querySelector(".pr-plein .pv-calque.moi .et-bulle")?.textContent === "J’ai entendu : le resto italien. On le garde ?", null, 6000), "« J’ai entendu : le resto italien. On le garde ? »");
 await sam.screenshot({ path: `${D}/etagere-e5-1-question.png` });
 const qr = await texte(sam, ".pr-plein .pr-fil li.et-carte-fil.question");
-ok(qr.includes("📌 TA FIGURINE TE DEMANDE") && qr.includes("Le resto italien") && qr.includes("« Et après, faut qu'on se fasse ce resto italien ! »") && qr.includes("✓ Oui, range-le") && qr.includes("Non") && !qr.includes("Changer la date") && qr.includes("Sans réponse, elle oublie dans 2 jours · Noté par vos figurines · IA"), `la carte de la question : « ${qr} »`);
+ok(qr.includes("📌 TON MINI-MOI TE DEMANDE") && qr.includes("Le resto italien") && qr.includes("« Et après, faut qu'on se fasse ce resto italien ! »") && qr.includes("✓ Oui, range-le") && qr.includes("Non") && !qr.includes("Changer la date") && qr.includes("Sans réponse, il oublie dans 2 jours · Noté par vos Mini-moi · IA"), `la carte de la question : « ${qr} »`);
 ok((await sam.locator(".pr-plein .pr-fil li.et-carte-fil.question").count()) === 1 && !(await sam.evaluate(() => [...document.querySelectorAll(".pr-plein .pr-fil li.et-carte-fil")].some((li) => /permis/i.test(li.textContent)))) && !(await sam.locator(".pr-plein .et-mur [data-objet]").count()), "chez Sam : pas un mot du permis de Léa (c'est à elle de décider), rien sur l'étagère");
 ok((await debordement(sam)) <= 0, "la question : rien ne déborde");
 // 🎬📚 (15 novembre 2026, points 4 et 7) l'étagère toujours là, même vide ; le moment du duo, à l'arrivée : la question
 ok((await texte(sam, ".pr-plein .pr-haut .et-pastille")) === "📚 ＋" && (await texte(sam, ".pr-plein .et-mur.vide small")) === "📚 Votre étagère · ＋ un souvenir", "📚 l'étagère, même vide : dans l'en-tête (« 📚 ＋ ») et au mur (« ＋ un souvenir »)");
 const moment = await texte(sam, ".pr-plein .md-moment.question");
-ok(moment.includes("Ta figurine") && moment.includes("Le resto italien") && moment.includes("✓ Range-le") && moment.includes("Non") && (await sam.locator(".pr-plein .md-moment .md-fermer").count()) === 0, `🎬 le moment du duo, à l'arrivée : la question, sa réponse à portée de doigt (${moment})`);
+ok(moment.includes("Ton Mini-moi") && moment.includes("Le resto italien") && moment.includes("✓ Range-le") && moment.includes("Non") && (await sam.locator(".pr-plein .md-moment .md-fermer").count()) === 0, `🎬 le moment du duo, à l'arrivée : la question, sa réponse à portée de doigt (${moment})`);
 await sam.locator(".pr-plein .pr-fil li.et-carte-fil.question .et-petit.or").click();
 ok(await attendre(sam, () => !document.querySelector(".pr-plein .pr-fil li.et-carte-fil.question"), null, 6000), "« ✓ Oui, range-le » : la question s'en va");
-ok(await attendre(sam, () => document.querySelector(".pr-plein .pv-calque.moi .et-note:not(.question)")?.textContent?.includes("📌 Noté !"), null, 20000), "le resto se range : sa figurine brandit « 📌 Noté ! »");
+ok(await attendre(sam, () => document.querySelector(".pr-plein .pv-calque.moi .et-note:not(.question)")?.textContent?.includes("📌 Noté !"), null, 20000), "le resto se range : son Mini-moi brandit « 📌 Noté ! »");
 ok(await attendre(sam, () => document.querySelector(".pr-plein .et-mur small")?.textContent?.includes("Votre étagère · 1") && document.querySelector(".pr-plein .et-mur [data-objet]")?.textContent === "🍝" && !document.querySelector(".et-vol")), "il s'envole et se pose : « 📚 Votre étagère · 1 »");
 ok(await attendre(sam, () => document.querySelector(".pr-plein .pr-fil li.et-carte-fil:not(.question)")?.textContent?.includes("📌 NOTÉ SUR VOTRE ÉTAGÈRE")), "la carte devient « 📌 NOTÉ SUR VOTRE ÉTAGÈRE »");
 ok(await attendre(sam, () => document.querySelector(".pr-plein .md-moment.souvenir")?.textContent?.includes("Le resto italien") && document.querySelector(".pr-plein .pr-haut .et-pastille")?.textContent === "📚 1", null, 10000), "🎬 le moment devient le souvenir rangé (« Voir votre étagère ») ; « 📚 1 » dans l'en-tête");
@@ -153,15 +153,15 @@ await sam.goto("about:blank");
 const lea = await tel(LEA);
 await ouvrirAvec(lea, SAM);
 ok(await attendre(lea, () => document.querySelector(".pr-plein .et-mur [data-objet]")?.textContent === "🍝" && document.querySelector(".pr-plein .pr-fil li.et-carte-fil:not(.question)")?.textContent?.includes("Le resto italien"), null, 30000), "chez Léa : le resto, gardé par Sam, est sur leur étagère");
-ok(await attendre(lea, () => document.querySelector(".pr-plein .pv-calque.moi .et-note.question")?.textContent?.includes("📌 Je le range ?") && document.querySelector(".pr-plein .pv-calque.moi .et-tient")?.textContent === "🚗", null, 30000), "puis SA figurine (c'est elle qui l'a dit) brandit « 📌 Je le range ? », la 🚗 dans les mains");
+ok(await attendre(lea, () => document.querySelector(".pr-plein .pv-calque.moi .et-note.question")?.textContent?.includes("📌 Je le range ?") && document.querySelector(".pr-plein .pv-calque.moi .et-tient")?.textContent === "🚗", null, 30000), "puis Son Mini-moi (c'est elle qui l'a dit) brandit « 📌 Je le range ? », la 🚗 dans les mains");
 ok(await attendre(lea, (j) => document.querySelector(".pr-plein .pv-calque.moi .et-bulle")?.textContent === `J’ai entendu : ton permis, ${j}.`, jeudi.split(" ").slice(0, 2).join(" "), 6000), `« J’ai entendu : ton permis, ${jeudi.split(" ").slice(0, 2).join(" ")}. »`);
 await lea.screenshot({ path: `${D}/etagere-e5-3-question-lea.png` });
 const ql = await texte(lea, ".pr-plein .pr-fil li.et-carte-fil.question");
-ok(ql.includes("📌 TA FIGURINE TE DEMANDE") && ql.includes("Ton permis") && ql.includes(jeudi) && ql.includes("« Jeudi prochain je passe le permis, je stresse trop »") && ql.includes("Toi, le ") && ql.includes("📅 Changer la date") && ql.includes("Sans réponse, elle oublie"), `la carte de Léa : « ${ql} »`);
+ok(ql.includes("📌 TON MINI-MOI TE DEMANDE") && ql.includes("Ton permis") && ql.includes(jeudi) && ql.includes("« Jeudi prochain je passe le permis, je stresse trop »") && ql.includes("Toi, le ") && ql.includes("📅 Changer la date") && ql.includes("Sans réponse, il oublie"), `la carte de Léa : « ${ql} »`);
 ok((await debordement(lea)) <= 0, "rien ne déborde");
 await lea.locator(".pr-plein .pr-fil li.et-carte-fil.question .et-petit.or").click();
 ok(await attendre(lea, () => !document.querySelector(".pr-plein .pr-fil li.et-carte-fil.question"), null, 6000), "« ✓ Oui, range-le »");
-ok(await attendre(lea, () => document.querySelector(".pr-plein .pv-calque.moi .et-note:not(.question)")?.textContent?.includes("📌 Noté !"), null, 25000), "la voiture se range : sa figurine brandit « 📌 Noté ! »");
+ok(await attendre(lea, () => document.querySelector(".pr-plein .pv-calque.moi .et-note:not(.question)")?.textContent?.includes("📌 Noté !"), null, 25000), "la voiture se range : son Mini-moi brandit « 📌 Noté ! »");
 // (l'envol est bref : on l'attrape en vol, ou on la trouve déjà posée — une CI lente peut le manquer)
 ok(await attendre(lea, () => Boolean(document.querySelector(".et-vol")) || [...document.querySelectorAll(".pr-plein .et-mur [data-objet]")].some((x) => x.textContent === "🚗"), null, 6000), "la voiture s'envole vers l'étagère");
 ok(await attendre(lea, () => document.querySelector(".pr-plein .et-mur small")?.textContent?.includes("Votre étagère · 2") && !document.querySelector(".et-vol")), "elle se pose : « 📚 Votre étagère · 2 »");
@@ -173,12 +173,12 @@ ok(!(await attendre(lea, () => Boolean(document.querySelector(".pr-plein .et-not
 
 // ═══ SAM ROUVRE : LE PERMIS S'ENVOLE CHEZ LUI ═══
 await ouvrirAvec(sam, LEA);
-ok(await attendre(sam, () => document.querySelector(".pr-plein .pv-calque.lui .et-note")?.textContent?.includes("📌 Noté !"), null, 30000), "chez Sam : la figurine de Léa brandit « 📌 Noté ! » (Léa a dit oui)");
+ok(await attendre(sam, () => document.querySelector(".pr-plein .pv-calque.lui .et-note")?.textContent?.includes("📌 Noté !"), null, 30000), "chez Sam : le Mini-moi de Léa brandit « 📌 Noté ! » (Léa a dit oui)");
 await sam.screenshot({ path: `${D}/etagere-1-note.png` });
 ok(await attendre(sam, () => document.querySelector(".pr-plein .et-mur small")?.textContent?.includes("Votre étagère · 2") && !document.querySelector(".et-vol")), "elle se pose : « 📚 Votre étagère · 2 »");
 const carte = plat(await sam.evaluate(() => [...document.querySelectorAll(".pr-plein .pr-fil li.et-carte-fil")].find((li) => li.textContent.includes("permis"))?.innerText ?? ""));
-ok(carte.includes("📌 NOTÉ SUR VOTRE ÉTAGÈRE") && carte.includes("Le permis de Léa") && carte.includes(jeudi) && carte.includes("Voir l’étagère") && carte.includes("Retirer") && carte.includes("Noté par vos figurines · IA · visible de Léa et toi"), `la carte : « ${carte} »`);
-ok(await attendre(sam, (l) => l.includes(document.querySelector(".pr-plein .pv-calque.moi .et-bulle")?.textContent ?? ""), PHRASES_DATE, 8000), "la figurine de Sam dit une phrase (la banque des dates)");
+ok(carte.includes("📌 NOTÉ SUR VOTRE ÉTAGÈRE") && carte.includes("Le permis de Léa") && carte.includes(jeudi) && carte.includes("Voir l’étagère") && carte.includes("Retirer") && carte.includes("Noté par vos Mini-moi · IA · visible de Léa et toi"), `la carte : « ${carte} »`);
+ok(await attendre(sam, (l) => l.includes(document.querySelector(".pr-plein .pv-calque.moi .et-bulle")?.textContent ?? ""), PHRASES_DATE, 8000), "le Mini-moi de Sam dit une phrase (la banque des dates)");
 await sam.screenshot({ path: `${D}/etagere-3-pose.png` });
 ok((await texte(sam, ".pr-plein .pr-haut .et-pastille")) === "📚 2", "« 📚 2 » dans l'en-tête");
 ok((await debordement(sam)) <= 0, "rien ne déborde");
@@ -195,7 +195,7 @@ await sam.screenshot({ path: `${D}/etagere-4-page.png` });
 await sam.locator(`.et-page .et-objet-rayon[data-objet="${idPermis}"]`).click();
 await sam.waitForSelector(".et-feuille.ouverte .et-fiche", { timeout: 10000 });
 const fiche = await texte(sam, ".et-feuille.ouverte .et-fiche");
-ok(fiche.includes("« Jeudi prochain je passe le permis, je stresse trop »") && fiche.includes("Dit par Léa ·") && fiche.includes("⏰ Ta figurine te le rappellera le jour venu") && fiche.includes("📅 Changer la date") && fiche.includes("Retirer de l’étagère") && fiche.includes("Noté par vos figurines · IA"), `la fiche : « ${fiche} »`);
+ok(fiche.includes("« Jeudi prochain je passe le permis, je stresse trop »") && fiche.includes("Dit par Léa ·") && fiche.includes("⏰ Ton Mini-moi te le rappellera le jour venu") && fiche.includes("📅 Changer la date") && fiche.includes("Retirer de l’étagère") && fiche.includes("Noté par vos Mini-moi · IA"), `la fiche : « ${fiche} »`);
 await sam.screenshot({ path: `${D}/etagere-5-fiche.png` });
 ok((await debordement(sam)) <= 0, "la page et la fiche : rien ne déborde");
 await sam.keyboard.press("Escape");
@@ -229,7 +229,7 @@ ok((await paul.evaluate(() => window.__vol)) === 0, "sans mouvement : pas de vol
 const zoe = await tel(ZOE);
 await ouvrirAvec(zoe, SAM);
 ok(await attendre(zoe, () => document.querySelector(".pr-plein .pr-fil li.et-carte-fil.question")?.textContent?.includes("Tes pivoines"), null, 30000), "chez Zoé : « Tes pivoines » ?");
-ok(await attendre(zoe, () => Boolean(document.querySelector(".pr-plein .pv-calque.moi .et-note.question")), null, 15000), "sa figurine brandit le panneau");
+ok(await attendre(zoe, () => Boolean(document.querySelector(".pr-plein .pv-calque.moi .et-note.question")), null, 15000), "son Mini-moi brandit le panneau");
 await zoe.locator(".pr-plein .pr-fil li.et-carte-fil.question .et-petit.clair").first().click();
 ok(await attendre(zoe, () => document.querySelector(".pr-plein .pv-calque.moi .et-bulle")?.textContent === "D’accord, j’oublie." && !document.querySelector(".pr-plein .pr-fil li.et-carte-fil.question"), null, 8000), "« Non » : « D’accord, j’oublie. », la question s'en va");
 await zoe.screenshot({ path: `${D}/etagere-e5-5-non.png` });
@@ -241,7 +241,7 @@ ok(!(await attendre(zoe, () => Boolean(document.querySelector(".pr-plein .pr-fil
 // ═══ ⚙️ DANS « MOI » : « MA FIGURINE RANGE SANS ME DEMANDER » ═══
 await lea.goto(`${BASE}/collection?v=${Date.now()}#personnage`, { waitUntil: "networkidle" });
 await fermerPablito(lea, "#o-personnage");
-ok(await attendre(lea, () => document.querySelector("#range-seul")?.textContent?.includes("Ma figurine range sans me demander") && document.querySelector("#range-seul button")?.getAttribute("aria-checked") === "false", null, 20000), "dans « Moi » : « Ma figurine range sans me demander », éteint d'office");
+ok(await attendre(lea, () => document.querySelector("#range-seul")?.textContent?.includes("Mon Mini-moi range sans me demander") && document.querySelector("#range-seul button")?.getAttribute("aria-checked") === "false", null, 20000), "dans « Moi » : « Mon Mini-moi range sans me demander », éteint d'office");
 await lea.locator("#range-seul button").click();
 let reglage = null;
 for (let k = 0; k < 30 && reglage?.rangeSeul !== true; k++) {

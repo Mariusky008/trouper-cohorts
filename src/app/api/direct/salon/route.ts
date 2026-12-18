@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   if (new URL(request.url).searchParams.get("meteo")) {
     const supabase = createAdminClient();
     const moi = await habitantCourant(supabase);
-    if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403, headers: sansCache });
+    if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 403, headers: sansCache });
     return NextResponse.json({ ok: true, meteo: await meteoDe(supabase, moi.villeSlug).catch(() => null) }, { headers: { "cache-control": "private, max-age=600" } });
   }
   // 🚪 les pièces où s'installer (les deux proches)
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
   if (pieces) {
     const supabase = createAdminClient();
     const moi = await habitantCourant(supabase);
-    if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403, headers: sansCache });
+    if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 403, headers: sansCache });
     const r = await cataloguePieces(supabase, moi, pieces);
     return r.catalogue ? NextResponse.json({ ok: true, catalogue: r.catalogue }, { headers: sansCache }) : NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
   }
@@ -65,16 +65,16 @@ export async function POST(request: Request) {
   // 🚪 s'installer dans une pièce ; répondre à une invitation (la pièce change : le pouls bat, l'autre la verra)
   if (p?.action === "piece" || p?.action === "venir") {
     const moi = await habitantCourant(supabase);
-    if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403, headers: sansCache });
+    if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 403, headers: sansCache });
     const r = p.action === "piece" ? await choisirPieceDuo(supabase, moi, p.cle, p.piece) : await repondreInvitation(supabase, moi, p.cle, p.oui);
     if (r.error) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, ...("piece" in r && r.piece ? { piece: r.piece } : {}), ...("invitation" in r && r.invitation ? { invitation: true } : {}) }, { headers: sansCache });
   }
   if (p?.action === "calques") {
     const moi = await habitantCourant(supabase);
-    if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403, headers: sansCache });
+    if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 403, headers: sansCache });
     const f = await calquesDeFigurine(supabase, moi.id).catch(() => null);
-    if (!f) return NextResponse.json({ error: "Ta figurine du nouveau style n’est pas encore faite." }, { status: 404, headers: sansCache });
+    if (!f) return NextResponse.json({ error: "Ton Mini-moi du nouveau style n’est pas encore fait." }, { status: 404, headers: sansCache });
     // (sans ses chemins dans le seau : l'écran n'a besoin que des adresses)
     return NextResponse.json({ ok: true, calques: { ...f, sources: undefined } }, { headers: sansCache });
   }

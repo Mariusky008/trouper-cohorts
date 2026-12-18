@@ -150,7 +150,7 @@ await p.getByRole("button", { name: "Venir", exact: true }).click();
 ok(await attendre(async () => (await attr("data-piece")) === "cuisine"), "« Venir » : on y est");
 
 // ─── la cuisine : aucune zone posée, une seule lumière ───
-ok(/trace d’abord ses deux places/.test(await p.locator('.md-installe[data-installe="sans-places"]').innerText().catch(() => "")), "sans ses deux places : les figurines ne s'installent pas, on dit de les tracer");
+ok(/trace d’abord ses deux places/.test(await p.locator('.md-installe[data-installe="sans-places"]').innerText().catch(() => "")), "sans ses deux places : les Mini-moi ne s'installent pas, on dit de les tracer");
 await p.getByRole("button", { name: "🏠 La pièce" }).click().catch(() => undefined);
 await p.getByRole("button", { name: "👆 Les objets" }).click();
 const note = await p.locator(".md-note").innerText().catch(() => "");
@@ -197,7 +197,7 @@ await p.mouse.down();
 await p.mouse.move(b0.x + b0.width / 2 + 24, b0.y + b0.height / 2 + 30, { steps: 6 });
 await p.mouse.up();
 const b1 = await posee.boundingBox();
-ok(b1.x - b0.x > 12 && b1.y - b0.y > 15, "« ✋ Ajuster leurs places » : la figurine posée glisse du doigt");
+ok(b1.x - b0.x > 12 && b1.y - b0.y > 15, "« ✋ Ajuster leurs places » : le Mini-moi posée glisse du doigt");
 await p.getByRole("button", { name: "➕ Plus grandes" }).click();
 const collage = p.locator('section[aria-label="L’effet collage"]');
 await collage.locator(".cd-versions").screenshot({ path: `${D}/piece-du-duo-5-ajuster.png` });
@@ -205,7 +205,7 @@ await p.getByRole("button", { name: "Enregistrer leurs places" }).click();
 ok(await attendre(async () => /Leurs places sont enregistrées/.test(await collage.innerText())), "« Enregistrer leurs places »");
 const rel = await (await fetch(`${STOCK}/figurines-clients/pieces-duo/salon/releve.json`)).json();
 const pl = rel.emplacements?.places ?? [];
-ok(rel.ajuste === true && pl[0]?.hauteur === 0.31 && pl[1]?.hauteur === 0.31 && pl[0].x > 0.4 && pl[1].x === 0.62 && rel.emplacements.tele?.length === 4, `rangées dans les zones de la pièce : la boîte de la figurine entière, plus grande, la gauche déplacée, le reste gardé (${JSON.stringify(pl)})`);
+ok(rel.ajuste === true && pl[0]?.hauteur === 0.31 && pl[1]?.hauteur === 0.31 && pl[0].x > 0.4 && pl[1].x === 0.62 && rel.emplacements.tele?.length === 4, `rangées dans les zones de la pièce : la boîte du Mini-moi entière, plus grande, la gauche déplacée, le reste gardé (${JSON.stringify(pl)})`);
 ok(/Pas encore faite/.test(await collage.locator('.cd-scene[data-version="generee"]').innerText()), "leurs places changées : la générée est à refaire");
 // (la cuisine, sans ses deux places : « Les installer » ouvre l'ajustement de lui-même, et dit quoi faire)
 await collage.getByRole("button", { name: "🍳 La cuisine" }).click();

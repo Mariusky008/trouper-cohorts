@@ -13,9 +13,9 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const jeton = new URL(request.url).searchParams.get("appli");
   const manifeste = {
-    name: "ClikMe — ta figurine qui parle",
+    name: "ClikMe — ton Mini-moi qui parle",
     short_name: "ClikMe",
-    description: "Ta figurine, ta maison, et tes proches qui te parlent.",
+    description: "Ton Mini-moi, ta maison, et tes proches qui te parlent.",
     id: "/collection",
     start_url: jetonValide(jeton) ? `/collection?appli=${jeton}` : "/collection",
     // (27 novembre 2026 : « /collection » seulement, un salon, une maison — `/univers/…` — s'ouvraient dans une fenêtre de

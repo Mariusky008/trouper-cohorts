@@ -110,7 +110,7 @@ ok((await carte.count()) === 1, "Découvrir : la carte de la vidéo");
 ok((await carte.locator('[data-repere="🪧"]').count()) === 1, "… un 🪧 marque sa seconde sur la barre");
 ok(levee, "… à 0:03, la pancarte se lève");
 ok((await texte(carte.locator("[data-pancarte-texte]"))) === "Il triche !", `… « ${await texte(carte.locator("[data-pancarte-texte]"))} »`);
-ok(/Léa · à l’instant/.test(await texte(carte.locator(".fv-pancarte-qui"))) && (await carte.locator(".fv-pancarte-qui img").count()) === 1, `… avec sa figurine : « ${await texte(carte.locator(".fv-pancarte-qui small"))} »`);
+ok(/Léa · à l’instant/.test(await texte(carte.locator(".fv-pancarte-qui"))) && (await carte.locator(".fv-pancarte-qui img").count()) === 1, `… avec son Mini-moi : « ${await texte(carte.locator(".fv-pancarte-qui small"))} »`);
 ok((await carte.locator('[data-pancarte-enlever="signaler"]').count()) === 1, "… et « Signaler »");
 await p.screenshot({ path: `${D}/pancarte-1-levee.png` });
 
@@ -120,7 +120,7 @@ await carte.locator("[data-entrer]").click();
 await attendre(async () => (await carte.locator('[data-reagir="rire"]').count()) === 1);
 await carte.locator('[data-reagir="rire"]').click();
 const bouton = carte.locator("[data-planter]");
-ok(await attendre(async () => /clignote/.test((await bouton.getAttribute("class")) ?? "")), "Sam réagit : sa figurine clignote doucement");
+ok(await attendre(async () => /clignote/.test((await bouton.getAttribute("class")) ?? "")), "Sam réagit : son Mini-moi clignote doucement");
 // (sa réaction est partie : « Ta figurine a réagi… »)
 await attendre(async () => (await carte.locator("[data-note]").count()) === 1, 20000);
 await bouton.click();
@@ -135,7 +135,7 @@ ok(await attendre(async () => (await accord.count()) === 1), "la première fois 
 await accord.locator("[data-accord-publier]").click();
 ok(await attendre(async () => /🪧 Plantée à \d+:\d\d/.test(await texte(carte.locator("[data-note]")))), `plantée : « ${await texte(carte.locator("[data-note]"))} »`);
 ok(await attendre(async () => (await carte.locator("[data-pancarte-texte]", { hasText: "Pas d'accord" }).count()) === 1), "… elle se lève tout de suite");
-ok((await bouton.count()) === 0, "… une seule par vidéo : sa figurine ne la propose plus");
+ok((await bouton.count()) === 0, "… une seule par vidéo : son Mini-moi ne la propose plus");
 await p.screenshot({ path: `${D}/pancarte-2-plantee.png` });
 // (Léa la verra)
 const vu = await appel(LEA, `/api/direct/fil-videos?video=${VID}`);

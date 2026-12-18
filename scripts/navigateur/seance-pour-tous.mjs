@@ -167,7 +167,7 @@ ok(await attendre(sam, async () => (await sam.locator(".so-tele").getAttribute("
 ok(await attendre(sam, async () => (await sam.locator(`[data-ligne-temps] [data-tic="${LEA.cle}"]`).count()) === 2, 12000), "⏱ la ligne du temps : les deux réactions de Léa, en points");
 ok(/💬 Ce qui s’est dit · 2/.test(await texte(sam.locator("[data-dit]"))), "« 💬 Ce qui s'est dit · 2 »");
 const propose = sam.locator("[data-proposer-camera]");
-ok(await attendre(sam, async () => (await propose.count()) === 1, 10000) && /Ta figurine fait ta tête/.test(await texte(propose)) && /copie ta tête en direct/.test(await texte(propose)), "📷 l'invité aussi : la carte de la maquette");
+ok(await attendre(sam, async () => (await propose.count()) === 1, 10000) && /Ton Mini-moi fait ta tête/.test(await texte(propose)) && /copie ta tête en direct/.test(await texte(propose)), "📷 l'invité aussi : la carte de la maquette");
 await sam.screenshot({ path: `${D}/seance-pour-tous-1-carte.png` });
 await sam.locator("[data-plus-tard]").click();
 ok(await attendre(sam, async () => (await secondes(sam)) >= 12, 20000), `la vidéo avance (${await secondes(sam)} s)`);
@@ -205,7 +205,7 @@ ok(await attendre(lea, async () => (await lea.locator(".so-tele").getAttribute("
 await sam.locator('[data-reagir] [data-r="rire"]').click();
 // (✨ « quand je clique, j'ai l'impression que rien ne se produit… pas d'effet wow » : le bouton bondit, le 😂 vole jusqu'à
 // sa figurine et y éclate)
-ok(await attendre(sam, async () => (await sam.locator('.so-jaillit').count()) > 0, 1500) && /tape/.test((await sam.locator('[data-reagir] [data-r="rire"]').getAttribute("class")) ?? ""), "✨ son 😂 bondit, vole jusqu'à sa figurine et y éclate");
+ok(await attendre(sam, async () => (await sam.locator('.so-jaillit').count()) > 0, 1500) && /tape/.test((await sam.locator('[data-reagir] [data-r="rire"]').getAttribute("class")) ?? ""), "✨ son 😂 bondit, vole jusqu'à son Mini-moi et y éclate");
 ok(await attendre(sam, async () => (await sam.locator('[data-ligne-temps] [data-tic="moi"]').count()) === 1, 4000), "son 😂 : un point sur la ligne");
 ok(await attendre(sam, async () => (await sam.locator('.so-jaillit').count()) === 0, 4000), "… puis l'éclat s'efface");
 
@@ -214,11 +214,11 @@ await sam.locator("[data-camera-haut]").click();
 ok(await attendre(sam, async () => (await propose.count()) === 1, 4000), "« 📷 » en haut : la carte (jamais acceptée)");
 await sam.locator("[data-allumer-camera]").click();
 const figSam = sam.locator(".so-fig[data-moi]");
-ok(await attendre(sam, async () => (await figSam.locator("[data-vivante]").count()) === 1 && (await sam.locator("[data-pastille-camera]").count()) === 1, 15000), "« Je l'allume » : sa figurine fait sa tête, la pastille est là");
+ok(await attendre(sam, async () => (await figSam.locator("[data-vivante]").count()) === 1 && (await sam.locator("[data-pastille-camera]").count()) === 1, 15000), "« Je l'allume » : son Mini-moi fait sa tête, la pastille est là");
 await visageDe(sam, RIRE);
-ok(await attendre(sam, async () => (await figSam.locator("[data-vivante]").getAttribute("data-expression")) === "rire"), "il rit : sa figurine rit");
+ok(await attendre(sam, async () => (await figSam.locator("[data-vivante]").getAttribute("data-expression")) === "rire"), "il rit : son Mini-moi rit");
 const samChezLea = lea.locator(`.so-fig[data-q="${qui8(SAM.id)}"]`);
-ok(await attendre(lea, async () => (await samChezLea.getAttribute("data-en-direct")) === "rire" && (await samChezLea.locator("[data-vivante]").getAttribute("data-expression")) === "rire", 15000), "👀 chez Léa : la figurine de Sam rit aussi, en direct");
+ok(await attendre(lea, async () => (await samChezLea.getAttribute("data-en-direct")) === "rire" && (await samChezLea.locator("[data-vivante]").getAttribute("data-expression")) === "rire", 15000), "👀 chez Léa : le Mini-moi de Sam rit aussi, en direct");
 await lea.screenshot({ path: `${D}/seance-pour-tous-3-en-direct.png` });
 await visageDe(sam, NEUTRE);
 ok(await attendre(lea, async () => (await samChezLea.getAttribute("data-en-direct")) === "neutre", 15000), "… puis son visage habituel, chez Léa aussi");

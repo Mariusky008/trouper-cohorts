@@ -133,10 +133,10 @@ ok((await p.evaluate(() => window.__creerVu)) === false && (await p.locator("[da
 await p.locator(".mc-barre [data-conversations]").click();
 await p.waitForSelector(".cm-tete", { timeout: 20000 }).catch(() => null);
 ok(new URL(p.url()).hash === "#proches" && (await texte(p, "#o-proches .cm-titre h2")) === "Vos conversations" && (await p.locator("#o-proches .cm-fenetre, #o-proches .cm-attend").count()) === 0, `💬 « Vos conversations », sans la fenêtre sur son univers (${new URL(p.url()).pathname}${new URL(p.url()).hash})`);
-ok((await menu(p)) === "Découvrir · Figurines · Mes bandes · Ma maison" && (await p.locator(".mc-nav-figurines.pris.mc-nav-centre").count()) === 1 && (await p.locator(".mc-barre [data-conversations].pris").count()) === 1 && (await p.locator(".mc-nav-decouvrir.mc-nav-centre").count()) === 0 && (await p.locator(".mc-nav-maison.mc-nav-centre").count()) === 0 && (await p.locator(".mc-nav-maison.mc-nav-moi img").count()) === 1, `🧭 le menu du bas, à quatre (12 décembre 2026) : les conversations sont rangées avec « Figurines », son gros bouton, « Ma maison » garde sa figurine en petit (22 novembre 2026) : ${await menu(p)}`);
+ok((await menu(p)) === "Découvrir · Mini-moi · Mes bandes · Ma maison" && (await p.locator(".mc-nav-figurines.pris.mc-nav-centre").count()) === 1 && (await p.locator(".mc-barre [data-conversations].pris").count()) === 1 && (await p.locator(".mc-nav-decouvrir.mc-nav-centre").count()) === 0 && (await p.locator(".mc-nav-maison.mc-nav-centre").count()) === 0 && (await p.locator(".mc-nav-maison.mc-nav-moi img").count()) === 1, `🧭 le menu du bas, à quatre (12 décembre 2026) : les conversations sont rangées avec « Mini-moi », son gros bouton, « Ma maison » garde son Mini-moi en petit (22 novembre 2026) : ${await menu(p)}`);
 await p.locator(".mc-nav-maison").click();
 await p.waitForSelector("#o-maison .cm-attend", { timeout: 20000 }).catch(() => null);
-ok((await p.locator(".mc-nav-maison.mc-nav-centre").count()) === 1 && (await p.locator(".mc-nav-figurines.mc-nav-centre").count()) === 0 && (await p.locator(".mc-barre [data-conversations].pris").count()) === 0, "… « Ma maison » touchée : c'est elle qui devient le gros bouton, « Figurines » et 💬 redeviennent normaux");
+ok((await p.locator(".mc-nav-maison.mc-nav-centre").count()) === 1 && (await p.locator(".mc-nav-figurines.mc-nav-centre").count()) === 0 && (await p.locator(".mc-barre [data-conversations].pris").count()) === 0, "… « Ma maison » touchée : c'est elle qui devient le gros bouton, « Mini-moi » et 💬 redeviennent normaux");
 ok(new URL(p.url()).hash === "#maison" && (await texte(p, "#o-maison .cm-titre h2")) === "Ma maison" && (await texte(p, "#o-maison .cm-attend b")) === "Ta maison t’attend 🏡" && (await p.locator('#o-maison .cm-attend[href="/univers"]').count()) === 1, `🏠 « Ma maison », sans univers encore : ce qui l'attend (${await texte(p, "#o-maison .cm-attend b")})`);
 await p.locator(".mc-barre [data-conversations]").click();
 await p.waitForSelector(".cm-liste li[data-cle]", { timeout: 20000 }).catch(() => null);
@@ -161,10 +161,10 @@ ok(new URL(p.url()).hash === "#creer" && !(await p.locator("#o-figurine").isHidd
 // 🙂 « Moi » (refait le 26 novembre 2026) : sa figurine, « ✨ Ma figurine », ses réglages ; plus de raccourcis vers le studio
 await p.locator(".mc-barre button.mc-moi").click();
 await p.waitForSelector("#o-personnage .pm", { timeout: 10000 }).catch(() => null);
-ok((await p.locator(".cm-moi-raccourcis").count()) === 0 && (await p.locator("#o-personnage [data-ma-figurine]").count()) === 1 && (await p.locator('#o-personnage [data-ligne="refaire"][href="/univers/figurine"]').count()) === 1, "« Moi » : « ✨ Ma figurine », « Refaire ma figurine » (l'atelier), plus de raccourcis vers le studio");
+ok((await p.locator(".cm-moi-raccourcis").count()) === 0 && (await p.locator("#o-personnage [data-ma-figurine]").count()) === 1 && (await p.locator('#o-personnage [data-ligne="refaire"][href="/univers/figurine"]').count()) === 1, "« Moi » : « ✨ Mon Mini-moi », « Refaire mon Mini-moi » (l'atelier), plus de raccourcis vers le studio");
 await p.locator("#o-personnage [data-ma-figurine]").click();
 await p.waitForSelector("[data-mon-double]", { timeout: 10000 }).catch(() => null);
-ok((await texte(p, "[data-mon-double] [data-retour-maison]")) === "‹ Moi", "« ✨ Ma figurine » ouvre son double du jour, « ‹ Moi » pour revenir");
+ok((await texte(p, "[data-mon-double] [data-retour-maison]")) === "‹ Moi", "« ✨ Mon Mini-moi » ouvre son double du jour, « ‹ Moi » pour revenir");
 await p.locator("[data-mon-double] [data-retour-maison]").click();
 await p.waitForSelector("[data-mon-double]", { state: "detached", timeout: 10000 }).catch(() => null);
 await p.locator(".mc-barre [data-conversations]").click();
@@ -181,7 +181,7 @@ const fen = await m.evaluate(() => {
   const fig = document.querySelector("#o-maison .cm-place img")?.getBoundingClientRect();
   return f && fig ? { h: f.height / f.width, dedans: fig.top >= f.top - 2 && fig.bottom <= f.bottom + 40, figH: fig.height / f.height } : null;
 });
-ok(Boolean(fen) && fen.h > 1.4 && fen.dedans && fen.figH > 0.2, `🏠 « Ma maison » : son univers en entier, sa figurine chez elle (${JSON.stringify(fen)})`);
+ok(Boolean(fen) && fen.h > 1.4 && fen.dedans && fen.figH > 0.2, `🏠 « Ma maison » : son univers en entier, son Mini-moi chez elle (${JSON.stringify(fen)})`);
 ok((await m.locator('#o-maison .cm-reglages[href="/univers/monde"]').count()) === 1, "⚙️ : les réglages de son univers");
 await m.waitForSelector("#o-maison .mm-bouton[href^='/univers/chez/']", { timeout: 10000 }).catch(() => null);
 ok((await m.locator("#o-maison .mm-bouton").first().getAttribute("href")) === `/univers/chez/${cleProfil(MARC.id)}`, "« 👀 Comme la voient mes visiteurs » : sa page de visite");
@@ -193,7 +193,7 @@ await m.waitForFunction(() => document.querySelector("#o-maison .mm-points span"
 ok((await texte(m, "#o-maison .mm-points span")) === "Le salon", "on glisse : « Le salon »");
 await m.locator("#o-maison .mm-piece").click();
 await m.waitForSelector(".pv-plein .pv-objet", { timeout: 5000 }).catch(() => null);
-ok((await m.locator(".pv-plein .pv-objet").count()) === 3 && (await texte(m, ".pv-plein .pv-nom")) === "Le salon" && (await m.locator(".pv-plein .pv-figurine").count()) === 1, "un toucher : dedans, en plein écran — sa figurine, ses trois vedettes");
+ok((await m.locator(".pv-plein .pv-objet").count()) === 3 && (await texte(m, ".pv-plein .pv-nom")) === "Le salon" && (await m.locator(".pv-plein .pv-figurine").count()) === 1, "un toucher : dedans, en plein écran — son Mini-moi, ses trois vedettes");
 await m.locator('.pv-plein .pv-objet[data-objet="platine"]').click();
 await m.waitForSelector(".pv-plein .pv-carte", { timeout: 3000 }).catch(() => null);
 ok((await texte(m, ".pv-plein .pv-carte")).includes("Le tourne-disque") && (await m.locator(".pv-plein .pv-scene.vise").count()) === 1, "il touche le tourne-disque : la caméra s'en approche, sa carte monte");
@@ -218,7 +218,7 @@ ok((await m.locator('.um-retour[href="/collection#maison"]').count()) === 1, "se
 await m.goto(`${ALLUME}/collection#figurine`, { waitUntil: "networkidle" });
 await fermerPablito(m);
 await m.waitForSelector(".tf-moi, .tf", { timeout: 20000 }).catch(() => null);
-ok((await m.locator(".pn").count()) === 0, "Marc, sa figurine déjà du nouveau style : plus de « Ta figurine fait peau neuve » dans « Créer »");
+ok((await m.locator(".pn").count()) === 0, "Marc, son Mini-moi déjà du nouveau style : plus de « Ton Mini-moi fait peau neuve » dans « Créer »");
 
 // ═══ 🎁🚪 SAM LUI LAISSE UN BOUQUET, LÉA FRAPPE À SA PORTE : MARC LES DÉCOUVRE EN ARRIVANT CHEZ LUI ═══
 const LEA = { id: "abababab-0000-4000-8000-000000000d03", jeton: "jeton-lea-bascule-nav-000001", prenom: "Léa" };
@@ -239,7 +239,7 @@ const ligne = async (qui) => (await m.locator(`.cm-liste li[data-cle="${cleProfi
 const lSam = await ligne(SAM);
 const lLea = await ligne(LEA);
 ok(lSam.includes("t’a laissé un cadeau") && lLea.includes("a frappé à ta porte"), `📐 rangé par personne : Sam « ${lSam} », Léa « ${lLea} »`);
-ok((await m.locator(".cm-rituel, .cm-visites").count()) === 0, "plus de lignes à part (« Les figurines », « Mes visites ») : tout est dans la ligne de chacun");
+ok((await m.locator(".cm-rituel, .cm-visites").count()) === 0, "plus de lignes à part (« Les Mini-moi », « Mes visites ») : tout est dans la ligne de chacun");
 await m.waitForSelector(".vr .vr-boite", { timeout: 20000 }).catch(() => null);
 ok((await texte(m, ".vr-qui")).includes("Sam t’a laissé un cadeau") && (await m.locator(".vr-points i").count()) === 2 && (await texte(m, ".vr-indice")).includes("Touche le paquet"), "en arrivant chez lui : « Sam t'a laissé un cadeau ! », un paquet à ouvrir (et une autre découverte après)");
 await m.screenshot({ path: `${D}/bascule-3a-cadeau-ferme.png` });
@@ -366,7 +366,7 @@ await p.locator(".pr-plein .pr-retour").click();
 await p.goto(`${ALLUME}/collection#figurine`, { waitUntil: "networkidle" });
 await fermerPablito(p);
 await p.waitForSelector(".pn", { timeout: 20000 }).catch(() => null);
-ok((await texte(p, "#o-figurine .pn b")) === "Ta figurine fait peau neuve" && (await p.locator('#o-figurine .pn a[href="/univers/figurine"]').innerText()) === "La refaire au nouveau style", `« Créer » l'invite à refaire sa figurine (${await texte(p, "#o-figurine .pn")})`);
+ok((await texte(p, "#o-figurine .pn b")) === "Ton Mini-moi fait peau neuve" && (await p.locator('#o-figurine .pn a[href="/univers/figurine"]').innerText()) === "La refaire au nouveau style", `« Créer » l'invite à refaire son Mini-moi (${await texte(p, "#o-figurine .pn")})`);
 ok((await p.locator(".tf-moi, .tf").count()) > 0, "son studio reste là, en dessous");
 await p.screenshot({ path: `${D}/bascule-3-creer.png` });
 
@@ -378,18 +378,18 @@ await p.locator(".nf-lien", { hasText: "Reprendre ma photo d’avant" }).click()
 ok((await p.locator(".nf-photo img").count()) === 1 && (await p.locator(".nf-selfie .nf-bouton").isDisabled()), "sa photo d'avant s'affiche ; les deux cases restent à cocher");
 await p.locator('.nf-case input[name="moi"]').check();
 await p.locator('.nf-case input[name="age"][value="adulte"]').check();
-ok(!(await p.locator(".nf-selfie .nf-bouton").isDisabled()), "« C’est bien moi » coché, « J’ai 18 ans ou plus » choisi : « Créer ma figurine »");
+ok(!(await p.locator(".nf-selfie .nf-bouton").isDisabled()), "« C’est bien moi » coché, « J’ai 18 ans ou plus » choisi : « Créer mon Mini-moi »");
 await p.screenshot({ path: `${D}/bascule-4-photo-d-avant.png` });
 await p.locator(".nf-selfie .nf-bouton").click();
 await p.waitForSelector(".nf-selfie", { state: "detached", timeout: 20000 }).catch(() => null);
-ok((await p.locator(".nf-selfie").count()) === 0, "sa figurine du nouveau style part à l'atelier, d'après sa photo d'avant");
+ok((await p.locator(".nf-selfie").count()) === 0, "son Mini-moi du nouveau style part à l'atelier, d'après sa photo d'avant");
 
 // ═══ UN NOUVEAU VENU : « Crée ta figurine », au nouveau style ═══
 const n = await tel(ALLUME, null);
 await n.goto(`${ALLUME}/collection#figurine`, { waitUntil: "networkidle" });
 await fermerPablito(n);
 await n.waitForSelector(".pn", { timeout: 20000 }).catch(() => null);
-ok((await texte(n, ".pn b")) === "Crée ta figurine" && (await n.locator('.pn a[href="/univers/figurine"]').count()) === 1 && (await n.locator(".tf-envoi-photo, input[type=file]").count()) === 0, `un nouveau venu : « Crée ta figurine », au nouveau style (${await texte(n, ".pn")})`);
+ok((await texte(n, ".pn b")) === "Crée ton Mini-moi" && (await n.locator('.pn a[href="/univers/figurine"]').count()) === 1 && (await n.locator(".tf-envoi-photo, input[type=file]").count()) === 0, `un nouveau venu : « Crée ton Mini-moi », au nouveau style (${await texte(n, ".pn")})`);
 await n.screenshot({ path: `${D}/bascule-5-nouveau.png` });
 
 // ═══ UN AUTRE NOUVEAU VENU : la bienvenue (`bienvenue.tsx`, 13 novembre 2026) mène tout droit à l'atelier du nouveau style ═══
@@ -402,7 +402,7 @@ for (let k = 1; k < 6; k++) {
 }
 await n2.locator(".tu .tu-creer").click({ timeout: 20000 });
 await n2.waitForURL(/\/univers\/figurine/, { timeout: 20000 }).catch(() => null);
-ok(new URL(n2.url()).pathname === "/univers/figurine", `allumé : « Je crée ma figurine » mène tout droit à l'atelier du nouveau style (${n2.url()})`);
+ok(new URL(n2.url()).pathname === "/univers/figurine", `allumé : « Créer mon Mini-moi » mène tout droit à l'atelier du nouveau style (${n2.url()})`);
 
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.join(" | ")})` : ""}`);
 await b.close();

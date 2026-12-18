@@ -111,10 +111,10 @@ const toilePeinte = () =>
   });
 
 // ═══ LA SCÈNE ═══
-ok((await p.locator(".sc").count()) === 1 && (await p.locator(".sc-fig").count()) === 2, "la scène : une pièce, deux figurines");
+ok((await p.locator(".sc").count()) === 1 && (await p.locator(".sc-fig").count()) === 2, "la scène : une pièce, deux Mini-moi");
 ok(
   await p.evaluate(() => [...document.querySelectorAll(".sc-fig")].every((f) => f.querySelectorAll(".sc-calque img").length === 2 && f.querySelector(".sc-tete .sc-calque img"))),
-  "chaque figurine en deux calques : son corps, sa tête",
+  "chaque Mini-moi en deux calques : son corps, sa tête",
 );
 ok(
   await attendre(() => p.evaluate(() => [...document.querySelectorAll(".sc img")].every((i) => i.complete && i.naturalWidth > 0))),

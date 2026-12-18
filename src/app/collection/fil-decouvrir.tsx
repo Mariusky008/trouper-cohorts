@@ -49,9 +49,9 @@ const SALONS = "/api/direct/salons-ouverts";
  * qui ne répond pas, on le dit aussi, et on réessaie.
  */
 const SOUCIS = {
-  sansFigurineTitre: "Ta figurine n’est pas sur ce navigateur",
-  sansFigurineSous: "Tu l’as déjà sur ton téléphone ? Retrouve-la ici avec ton adresse. Sinon, crée-la en deux minutes.",
-  sansFigurineBouton: "🔎 Retrouver ou créer ma figurine",
+  sansFigurineTitre: "Ton Mini-moi n’est pas sur ce navigateur",
+  sansFigurineSous: "Tu l’as déjà sur ton téléphone ? Retrouve-le ici avec ton adresse. Sinon, crée-le en deux minutes.",
+  sansFigurineBouton: "🔎 Retrouver ou créer mon Mini-moi",
   panneTitre: "Le serveur ne répond pas pour l’instant",
   panneSous: "On réessaie tout seul toutes les 30 secondes.",
   panneBouton: "↻ Réessayer maintenant",
@@ -553,7 +553,7 @@ export function FilDecouvrir({ onAutour, onConversation }: { onAutour: () => voi
               {reaction.texte && <small data-vu-par>{reaction.texte}</small>}
             </span>
           )}
-          <button type="button" className={reaction && reaction.k === courante ? (reaction.e === "💃" ? "danse" : "saute") : ""} aria-label="Ma figurine : réagir" onClick={() => courante && void reagir(courante)}>
+          <button type="button" className={reaction && reaction.k === courante ? (reaction.e === "💃" ? "danse" : "saute") : ""} aria-label="Mon Mini-moi : réagir" onClick={() => courante && void reagir(courante)}>
             <FigurineAssise f={moi.figurine} hauteur={92} />
             <small>Toi</small>
           </button>

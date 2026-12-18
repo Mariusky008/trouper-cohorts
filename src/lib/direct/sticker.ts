@@ -16,7 +16,7 @@ const EMOJI = `"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-seri
 /** Une image (même ses adresses signées), rapatriée en `blob:` : le dessin reste exportable. */
 async function charger(url: string): Promise<HTMLImageElement> {
   const r = await fetch(url, { mode: "cors", cache: "force-cache" });
-  if (!r.ok) throw new Error("Sa figurine n’a pas pu se charger.");
+  if (!r.ok) throw new Error("Son Mini-moi n’a pas pu se charger.");
   const u = URL.createObjectURL(await r.blob());
   const i = new Image();
   i.src = u;

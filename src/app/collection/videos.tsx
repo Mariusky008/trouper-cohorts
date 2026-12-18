@@ -294,7 +294,7 @@ function EnvoiVideo({ fichier, cle, prenom, expressions, onFermer, onEnvoyee, ma
           />
           {trop && <small className="ph-trop">{PHRASES_PHOTO.legende}</small>}
           {!trop && signes(legende.trim()) > PHOTO.legende - 30 && <small className="ph-compte">{`${signes(legende.trim())} / ${PHOTO.legende}`}</small>}
-          <div className="pr-ecrire-tetes ph-tetes" role="radiogroup" aria-label="La tête de ta figurine">
+          <div className="pr-ecrire-tetes ph-tetes" role="radiogroup" aria-label="La tête de ton Mini-moi">
             {liste.map((c) => {
               const v = sentimentDe(c);
               const img = expressions[c]?.n;

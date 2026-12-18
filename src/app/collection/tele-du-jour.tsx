@@ -1208,7 +1208,7 @@ function Television({ tele, cls, allumer: tout = false, depart, onRetour }: { te
               src={tele.figurine.src}
               srcSet={tele.figurine.srcset}
               sizes="240px"
-              alt="Ta figurine"
+              alt="Ton Mini-moi"
               style={{ height: mienne.h, left: mienne.x, top: mienne.y, zIndex: 3 }}
             />
           )}

@@ -183,7 +183,7 @@ export default function FeuilleEnvoi({
               <button type="button" className="sd-joint" data-joint="meme" onClick={onMeme}>
                 <span className="e">🎭</span>
                 <b>Un mème</b>
-                <small>joué par ta figurine</small>
+                <small>joué par ton Mini-moi</small>
               </button>
             )}
             {onVocal && (

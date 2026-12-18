@@ -115,7 +115,7 @@ ok(
     ["a WIDE shot that shows the whole place", "AND THEY ARE BIG", "switched off", "LARGE — about one third of the image width — in the middle of the back wall", "record player", "Three EMPTY picture frames", "(poster size)", "completely EMPTY", "carafe of lemonade", "At least two lamps: a tall outdoor floor lantern", "a clear EMPTY spot of floor", "each in its own little armchair", "Leave both spots completely empty: no chair, no sofa", "in a lower corner", "COMPOSITION (the same framing for every room)", "the main light comes from the window"].every((m) => c.includes(m)) &&
     !c.includes("Two big EMPTY") &&
     c.includes("NO figurine, no person, no character, no animal, no text, no logo, no brand, nothing alcoholic"),
-  `un dessin (sans image de départ) aux éléments de la maquette : sa signature et sa lumière, la télé au mur du fond, trois cadres vides, deux lampes, la table basse (la carafe de citronnade) entre deux places libres (la figurine vient avec son fauteuil), le même cadrage, personne, rien d'alcoolisé (${c.slice(0, 60)}…)`,
+  `un dessin (sans image de départ) aux éléments de la maquette : sa signature et sa lumière, la télé au mur du fond, trois cadres vides, deux lampes, la table basse (la carafe de citronnade) entre deux places libres (le Mini-moi vient avec son fauteuil), le même cadrage, personne, rien d'alcoolisé (${c.slice(0, 60)}…)`,
 );
 const fab = JSON.parse((await octets(`${D}/fabrique.json`))?.toString() || "{}");
 ok(fab.version === 3 && !piece(r1, "terrasse")?.ancienne, "la pièce se signe de sa consigne (version 3) : pas « ancienne »");

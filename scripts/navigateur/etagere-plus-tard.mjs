@@ -113,7 +113,7 @@ try {
   await p.goto(`${ALLUME}/collection#proches`, { waitUntil: "networkidle" });
   await p.locator(`.cm-liste li[data-cle="${LEA.cle}"] .cm-ligne`).click();
   await p.waitForSelector(".pr-plein .pr-scene", { timeout: 30000 });
-  ok(await attendre(() => document.querySelector(".pr-plein .pv-calque.moi .et-bulle")?.textContent === "Léa, c’est réussi ! 🏆 Je range ça tout en haut"), "la fête : la figurine de Sam, « Léa, c'est réussi ! 🏆 Je range ça tout en haut »");
+  ok(await attendre(() => document.querySelector(".pr-plein .pv-calque.moi .et-bulle")?.textContent === "Léa, c’est réussi ! 🏆 Je range ça tout en haut"), "la fête : le Mini-moi de Sam, « Léa, c'est réussi ! 🏆 Je range ça tout en haut »");
   await p.screenshot({ path: `${D}/etagere-e2-2-fierte.png` });
   const fierte = await texte(".pr-plein .pr-fil li.et-carte-fil.trophee");
   ok(fierte.includes("🏆 RANGÉ EN HAUT DE VOTRE ÉTAGÈRE") && fierte.includes("Le permis de Léa") && fierte.includes("réussi le") && fierte.includes("🎁 Lui offrir un cadeau") && fierte.includes("Voir l’étagère"), `la carte : « ${fierte} »`);
@@ -125,8 +125,8 @@ try {
   await p.waitForSelector(".pr-plein .pr-scene", { timeout: 30000 });
   ok(await attendre(() => Boolean(document.querySelector(".pr-plein .pr-fil li.et-carte-fil[data-carte^='r21-']"))), "la relance, dans le fil");
   const relance = await texte(".pr-plein .pr-fil li.et-carte-fil[data-carte^='r21-']");
-  ok(relance.includes("🍝 VOS FIGURINES SE SOUVIENNENT") && relance.includes("« Faut qu'on se fasse ce resto italien ! »") && relance.includes("Paul, le ") && relance.includes("Ça fait 3 semaines 👀") && relance.includes("🪧 Ce soir ?") && relance.includes("✅ C’est fait !"), `« ${relance} »`);
-  ok(await attendre(() => /3 semaines/.test(document.querySelector(".pr-plein .pv-calque.lui .et-bulle")?.textContent ?? "")), "la figurine de Paul s'en mêle (« 3 semaines… »)");
+  ok(relance.includes("🍝 VOS MINI-MOI SE SOUVIENNENT") && relance.includes("« Faut qu'on se fasse ce resto italien ! »") && relance.includes("Paul, le ") && relance.includes("Ça fait 3 semaines 👀") && relance.includes("🪧 Ce soir ?") && relance.includes("✅ C’est fait !"), `« ${relance} »`);
+  ok(await attendre(() => /3 semaines/.test(document.querySelector(".pr-plein .pv-calque.lui .et-bulle")?.textContent ?? "")), "le Mini-moi de Paul s'en mêle (« 3 semaines… »)");
   ok(await attendre(() => Boolean(document.querySelector(".pr-plein .pv-calque.moi .et-bulle")), null, 8000), "puis celle de Sam");
   await p.screenshot({ path: `${D}/etagere-e2-3-relance.png` });
   await p.locator(".pr-plein .pr-fil li.et-carte-fil[data-carte^='r21-'] .et-petit.or").click();

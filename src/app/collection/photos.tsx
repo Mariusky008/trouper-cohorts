@@ -183,7 +183,7 @@ function EnvoiPhoto({ fichier, cle, prenom, expressions, onFermer, onEnvoyee, ma
           />
           {trop && <small className="ph-trop">{PHRASES_PHOTO.legende}</small>}
           {!trop && signes(legende.trim()) > PHOTO.legende - 30 && <small className="ph-compte">{`${signes(legende.trim())} / ${PHOTO.legende}`}</small>}
-          <div className="pr-ecrire-tetes ph-tetes" role="radiogroup" aria-label="La tête de ta figurine">
+          <div className="pr-ecrire-tetes ph-tetes" role="radiogroup" aria-label="La tête de ton Mini-moi">
             {liste.map((c) => {
               const v = sentimentDe(c);
               const img = expressions[c]?.n;
@@ -341,7 +341,7 @@ export const STYLES_PHOTOS = `
 .ph-grand img{max-width:100%;max-height:78vh;border-radius:14px;object-fit:contain;-webkit-touch-callout:none;pointer-events:none;transition:transform .05s linear}
 .ph-grand-legende{margin:0;max-width:520px;color:#FFF4E6;font-size:15px;font-style:italic;line-height:1.4;text-align:center}
 .ph-grand-fermer{position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top));width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:18px;cursor:pointer}
-/* 🖼️ dans la scène : le cadre que la figurine tient */
+/* 🖼️ dans la scène : le cadre que le Mini-moi tient */
 .ph-cadre{position:absolute;left:50%;bottom:14%;z-index:3;width:46%;max-width:150px;padding:5px 5px 14px;border-radius:6px;background:#FFF8EE;box-shadow:0 14px 26px -12px rgba(0,0,0,.8);transform:translateX(-50%) rotate(-4deg);transform-origin:50% 100%;pointer-events:none;animation:ph-sort .45s cubic-bezier(.2,1.4,.4,1) both}
 .ph-cadre img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:3px}
 .ph-cadre.montre{animation:ph-sort .45s cubic-bezier(.2,1.4,.4,1) both,ph-montre 1.6s ease-in-out .45s infinite}

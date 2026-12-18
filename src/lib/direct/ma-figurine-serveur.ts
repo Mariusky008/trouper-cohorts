@@ -391,7 +391,7 @@ async function unPasDeSaFigurine(supabase: Supabase, habitant: Habitant, avant: 
     const jour = jourParis();
     if (essaisRestants(fab) <= 0) return { error: "Assez d’essais pour aujourd’hui : reviens demain.", statut: 429 };
     const compte = await lireJson<{ n: number }>(supabase, `fabrication/jour/${jour}.json`);
-    if ((compte.n ?? 0) >= fabricationsParJourPourTous()) return { error: "Beaucoup de figurines se fabriquent aujourd’hui : la tienne sera faite demain. Reviens !", statut: 429 };
+    if ((compte.n ?? 0) >= fabricationsParJourPourTous()) return { error: "Beaucoup de Mini-moi se fabriquent aujourd’hui : le tien sera fait demain. Reviens !", statut: 429 };
     jeton = nouveauJeton();
     await ecrireJson(supabase, cheminFabrique(habitant.id), { jeton, jour, essais: (fab.jour === jour ? Number(fab.essais) || 0 : 0) + 1 });
   }
@@ -410,7 +410,7 @@ async function unPasDeSaFigurine(supabase: Supabase, habitant: Habitant, avant: 
     .from("clik_ma_figurine")
     .update({ neutre: `${dossier()}/${NOM_NEUTRE}`, parle: `${dossier()}/${NOM_PARLE}`, prete_le: maintenant, refus: null, updated_at: maintenant })
     .eq("habitant_id", habitant.id);
-  return error ? { error: "Ta figurine n’a pas pu être enregistrée. Réessaie.", statut: 502 } : {};
+  return error ? { error: "Ton Mini-moi n’a pas pu être enregistré. Réessaie.", statut: 502 } : {};
 }
 
 /**
@@ -424,7 +424,7 @@ export async function refaireMaFigurine(supabase: Supabase, habitant: Habitant, 
   const u = universValide(univers);
   if (u && motInterdit(u)) return { error: "Ces mots ne passent pas : écris ton métier ou ta passion 🙂", statut: 400 };
   const fab = await lireJson<Fabrique>(supabase, cheminFabrique(habitant.id));
-  if (!autrePhoto && !moteurBranche()) return { error: "Ta figurine ne peut pas être refaite ici.", statut: 400 };
+  if (!autrePhoto && !moteurBranche()) return { error: "Ton Mini-moi ne peut pas être refait ici.", statut: 400 };
   if (!autrePhoto && essaisRestants(fab) <= 0) return { error: "Assez d’essais pour aujourd’hui : reviens demain.", statut: 429 };
   const maintenant = new Date().toISOString();
   if (univers !== undefined) await ecrireJson(supabase, cheminUnivers(habitant.id), { univers: u, le: maintenant });
@@ -447,9 +447,9 @@ export async function saFigurineSignee(supabase: Supabase, habitantId: string, s
 /** 🎭 Un tour de fabrication de ses expressions (le moteur d'image), à partir de sa figurine bouche fermée. */
 export async function fabriquerSesExpressions(supabase: Supabase, habitant: Habitant, avant: number, veut?: unknown): Promise<{ error?: string; enCours?: boolean }> {
   const { ligne } = await lireLigne(supabase, habitant.id);
-  if (!ligne?.prete_le || !s(ligne.neutre)) return { error: "Ta figurine n’est pas encore prête." };
+  if (!ligne?.prete_le || !s(ligne.neutre)) return { error: "Ton Mini-moi n’est pas encore prêt." };
   const source = await telecharger(supabase, s(ligne.neutre));
-  if (!source) return { error: "Ta figurine est introuvable." };
+  if (!source) return { error: "Ton Mini-moi est introuvable." };
   // seulement les visages qu'il a voulus (la joie, et ceux qu'il a choisis une fois) ; `veut` : celui qu'il vient de choisir
   let voulus = await visagesVoulus(supabase, habitant.id);
   const nouveau = sentimentValide(veut);
@@ -474,11 +474,11 @@ export async function choisirSaVoix(supabase: Supabase, habitant: Habitant, voix
 export async function lireSonTexte(supabase: Supabase, habitant: Habitant, texte: unknown, voix: unknown): Promise<{ mp3?: Buffer; error?: string; statut?: number }> {
   const t = texteValide(texte);
   const v = voixValide(voix);
-  if (!t || !v) return { error: "Écris ce qu’elle doit dire, et choisis sa voix.", statut: 400 };
+  if (!t || !v) return { error: "Écris ce qu’il doit dire, et choisis sa voix.", statut: 400 };
   if (motInterdit(t)) return { error: MOT_REFUSE, statut: 422 };
   const etat = await etatMaFigurine(supabase, habitant);
   // (pendant la fabrication aussi : il prépare son premier mème, sa voix est lue, et il part dès qu'elle apparaît)
-  if (etat.etape !== "prete" && etat.etape !== "fabrication") return { error: "Ta figurine n’est pas encore prête.", statut: 400 };
+  if (etat.etape !== "prete" && etat.etape !== "fabrication") return { error: "Ton Mini-moi n’est pas encore prêt.", statut: 400 };
   const jour = new Date().toISOString().slice(0, 10);
   const compteur = `${habitant.id}/voix-jour.json`;
   const avant = JSON.parse((await telecharger(supabase, compteur))?.toString() || "{}") as { jour?: string; n?: number };
@@ -493,7 +493,7 @@ export async function lireSonTexte(supabase: Supabase, habitant: Habitant, texte
 // ─── 🎤 les messages de l'ancienne démonstration (on la faisait parler sans compte, jusqu'au 5 novembre 2026) ─────
 // Elle a quitté la page (« elle ne sert plus à rien maintenant » : chacun crée la sienne dès le départ) ; les liens
 // déjà envoyés s'ouvrent toujours.
-const MOT_REFUSE = "Ça, la figurine ne le dit pas. Écris autre chose 🙂";
+const MOT_REFUSE = "Ça, le Mini-moi ne le dit pas. Écris autre chose 🙂";
 const jourParis = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
 
 export async function lireJson<T extends object>(supabase: Supabase, chemin: string): Promise<Partial<T>> {
@@ -566,8 +566,8 @@ export async function envoyerPhoto(supabase: Supabase, habitant: Habitant, photo
     habitant = { ...habitant, prenom: p };
   }
   const { ok, ligne } = await lireLigne(supabase, habitant.id);
-  if (!ok) return { error: "Ta figurine arrive très bientôt : réessaie dans quelques jours." };
-  if (ligne?.prete_le) return { error: "Ta figurine est déjà faite." };
+  if (!ok) return { error: "Ton Mini-moi arrive très bientôt : réessaie dans quelques jours." };
+  if (ligne?.prete_le) return { error: "Ton Mini-moi est déjà fait." };
   let octets: Buffer;
   try {
     octets = await sharp(brut).rotate().resize(1600, 1600, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 86 }).toBuffer();
@@ -622,7 +622,7 @@ export async function enregistrerMessage(
   const d = Number(duree);
   if (!brut.length || brut.length > 2 * 1024 * 1024 || !(d > 0.3) || d > DUREE_MAX_MESSAGE + 1) return { error: `Un message dure ${DUREE_MAX_MESSAGE} secondes au plus.` };
   const etat = await etatMaFigurine(supabase, habitant);
-  if (etat.etape !== "prete") return { error: "Ta figurine n’est pas encore prête." };
+  if (etat.etape !== "prete") return { error: "Ton Mini-moi n’est pas encore prêt." };
   // (ses visages et ses voix sont tous ouverts dès le départ : le lot 3)
   const depuis = new Date(Date.now() - 86_400_000).toISOString();
   const { data: recents } = await supabase.from("clik_figurine_message").select("id").eq("habitant_id", habitant.id).gte("created_at", depuis).limit(MESSAGES_PAR_JOUR);
@@ -905,7 +905,7 @@ export async function rendreMemePublic(supabase: Supabase, habitant: Habitant, i
   }
   if (r.signale_le) return { error: "Ce mème a été signalé : il ne peut pas aller dans « Découvrir ».", statut: 400 };
   if (!s(aCote.meme)) return { error: "Seul un mème en vidéo peut aller dans « Découvrir ».", statut: 400 };
-  if (s(aCote.repondA)) return { error: "Un duo montre aussi la figurine de quelqu’un d’autre : il reste entre vous.", statut: 400 };
+  if (s(aCote.repondA)) return { error: "Un duo montre aussi le Mini-moi de quelqu’un d’autre : il reste entre vous.", statut: 400 };
   if (!habitant.villeSlug) return { error: "Il faut d’abord ta ville.", statut: 400 };
   const p: Public = avant?.ville && avant.jour ? (avant as Public) : { ville: habitant.villeSlug, jour: jourParis(), le: new Date().toISOString() };
   let ok = avant?.ville ? true : await ecrireJson(supabase, cheminPublic(p.ville, p.jour, s(r.id)), { id: s(r.id), h: habitant.id, le: p.le });
@@ -1070,7 +1070,7 @@ export async function memeDeposable(supabase: Supabase, habitant: Habitant, id: 
   if (r.signale_le) return { error: "Ce mème a été signalé : il ne peut pas être déposé." };
   const aCote = await lireJson<{ meme: string; repondA: string }>(supabase, `${habitant.id}/m-${i}.json`);
   if (!s(aCote.meme)) return { error: "Seul un mème en vidéo peut être déposé." };
-  if (s(aCote.repondA)) return { error: "Un duo montre aussi la figurine de quelqu’un d’autre : il reste entre vous." };
+  if (s(aCote.repondA)) return { error: "Un duo montre aussi le Mini-moi de quelqu’un d’autre : il reste entre vous." };
   return { ok: true };
 }
 
@@ -1313,7 +1313,7 @@ export async function poserImagesFigurine(supabase: Supabase, habitantId: string
 
 /** Sa photo ne peut pas servir : il en renverra une autre (on lui dit pourquoi). */
 export async function refuserPhoto(supabase: Supabase, habitantId: string, raison: unknown): Promise<{ error?: string }> {
-  const r = s(raison).slice(0, 140) || "Cette photo ne permet pas de faire ta figurine.";
+  const r = s(raison).slice(0, 140) || "Cette photo ne permet pas de faire ton Mini-moi.";
   const { error } = await supabase.from("clik_ma_figurine").update({ refus: r, updated_at: new Date().toISOString() }).eq("habitant_id", habitantId);
   return error ? { error: "Pas enregistré." } : {};
 }

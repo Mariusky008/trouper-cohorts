@@ -192,14 +192,14 @@ const lister = async (dossier) => {
 const p4 = await ctx.newPage();
 surveiller(p4);
 await p4.goto(`${BASE}/univers/salon?avec=${SAM.cle}`, { waitUntil: "networkidle" });
-ok(await attendre(async () => (await p4.locator('[data-calques="aucun"]').count()) === 1, 8000, p4), "leurs figurines du nouveau style, pas encore découpées : la pièce seule, et elles le seront juste après");
+ok(await attendre(async () => (await p4.locator('[data-calques="aucun"]').count()) === 1, 8000, p4), "leurs Mini-moi du nouveau style, pas encore découpées : la pièce seule, et elles le seront juste après");
 // (🧍 22 novembre 2026 : et le corps sans sa tête d'origine, posé sous la tête qui bouge)
 ok(await attendre(async () => (await lister(`${LEA.id}/calques`)) === 4 && (await lister(`${SAM.id}/calques`)) === 4, 15000, p4), "… découpées après la réponse : le corps, la tête, le corps sans tête, leurs repères, pour chacun");
 await p4.close();
 const p5 = await ctx.newPage();
 surveiller(p5);
 await p5.goto(`${BASE}/univers/salon?avec=${SAM.cle}`, { waitUntil: "networkidle" });
-ok(await attendre(async () => (await p5.locator('[data-calques="poses"]').count()) === 1 && (await p5.locator(".sd-scene[data-pret] .sc-fig").count()) === 2, 8000, p5), "rouverte : les deux figurines, posées à leurs places");
+ok(await attendre(async () => (await p5.locator('[data-calques="poses"]').count()) === 1 && (await p5.locator(".sd-scene[data-pret] .sc-fig").count()) === 2, 8000, p5), "rouverte : les deux Mini-moi, posées à leurs places");
 const figs = await p5.evaluate(() =>
   ["moi", "autre"].map((q) => {
     const f = document.querySelector(`.sc-fig[data-figurine="${q}"]`);
@@ -220,7 +220,7 @@ await p5.screenshot({ path: `${D}/salon-ouvrir-2-figurines.png` });
 const angle = () => p5.evaluate(() => getComputedStyle(document.querySelector('.sc-tete[data-tete="moi"]')).transform);
 const a0 = await angle();
 await p5.waitForTimeout(1500);
-ok((await angle()) !== a0, "la tête de ma figurine bouge seule (sa respiration)");
+ok((await angle()) !== a0, "la tête de mon Mini-moi bouge seule (sa respiration)");
 await p5.close();
 // (retours du 20 novembre 2026 : la figurine de l'autre n'est pas découpée — ancienne, ou pas encore : la mienne est là
 // quand même, seule ; avant, aucune ne s'affichait)
@@ -233,14 +233,14 @@ surveiller(p6);
 await p6.goto(`${BASE}/univers/salon?avec=${SAM.cle}`, { waitUntil: "networkidle" });
 ok(
   await attendre(async () => (await p6.locator('[data-calques="poses"]').count()) === 1 && (await p6.locator('.sd-scene[data-pret] .sc-fig[data-figurine="moi"]').count()) === 1 && (await p6.locator(".sc-fig").count()) === 1, 8000, p6),
-  "sa figurine pas découpée (de l'ancien style) : la mienne est là quand même, seule",
+  "son Mini-moi pas découpée (de l'ancien style) : la mienne est là quand même, seule",
 );
 await p6.close();
 
 // ═══ 🎭 « LES CALQUES DE TA FIGURINE » ═══
 await p.getByRole("button", { name: "Retour" }).click();
-await p.getByRole("button", { name: "Voir les calques de ta figurine" }).click();
-ok(await attendre(async () => (await p.locator('[data-calques-figurine="estime"] img').count()) === 1, 8000), "« 🎭 Les calques de ta figurine » : le corps, estimé par la silhouette");
+await p.getByRole("button", { name: "Voir les calques de ton Mini-moi" }).click();
+ok(await attendre(async () => (await p.locator('[data-calques-figurine="estime"] img').count()) === 1, 8000), "« 🎭 Les calques de ton Mini-moi » : le corps, estimé par la silhouette");
 const lireApercu = () =>
   p.evaluate(() => {
     const f = document.querySelector("[data-calques-figurine]");

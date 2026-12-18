@@ -38,8 +38,8 @@ function apercu(etape: number, tetes: string[], moi: string | null): BarometreVu
   const NIV: Niveau[][] = [[], [1], [2, 1, 1], [3, 2, 2, 1], [3, 3, 3, 3]];
   const noms = ["Fabiano", "Aurélia", "Kilian", "Teddy"];
   const places: FigurineBarometre[] = (NIV[etape] ?? []).map((n, i) => ({ k: `a${i}`, niveau: n, ...(n >= 1 ? { figurine: tetes[i] ?? null } : {}), ...(n === 3 ? { prenom: noms[i] } : {}) }));
-  const EVT = ["", "😂 Une figurine a ri au même moment que toi", "⚔️ Un duel avec une figurine", "⚔️ Ton duel avec Fabiano", PB.brulantEvt];
-  const SEM = [[], ["😂 Une figurine a ri au même moment que toi", "❤️ Une figurine a soutenu ton avis"], ["⚔️ Un duel avec une figurine", "🎬 Un épisode à deux"], ["⚔️ Ton duel avec Fabiano", "❤️ Aurélia a soutenu ton avis"], []];
+  const EVT = ["", "😂 Un Mini-moi a ri au même moment que toi", "⚔️ Un duel avec un Mini-moi", "⚔️ Ton duel avec Fabiano", PB.brulantEvt];
+  const SEM = [[], ["😂 Un Mini-moi a ri au même moment que toi", "❤️ Un Mini-moi a soutenu ton avis"], ["⚔️ Un duel avec un Mini-moi", "🎬 Un épisode à deux"], ["⚔️ Ton duel avec Fabiano", "❤️ Aurélia a soutenu ton avis"], []];
   const maintenant = Date.now();
   return {
     moi: { prenom: PB.toi, figurine: moi },

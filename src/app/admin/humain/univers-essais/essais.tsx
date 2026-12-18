@@ -234,7 +234,7 @@ function Personne({ p, resultats, geste, faire }: { p: PersonneEssai; resultats:
           )}
           <div className="ue-gestes">
             <button type="button" className="ue-bouton" disabled={geste === `fig-${p.id}`} onClick={() => void faire(`fig-${p.id}`, { action: "figurine", personne: p.id })}>
-              {geste === `fig-${p.id}` ? "…" : `🧸 Sa figurine (${VARIANTES_FIGURINE.length} variantes)`}
+              {geste === `fig-${p.id}` ? "…" : `🧸 Son Mini-moi (${VARIANTES_FIGURINE.length} variantes)`}
             </button>
             <button
               type="button"
@@ -385,8 +385,8 @@ function LesUnivers({ etat, geste, faire }: { etat: EtatEssais; geste: string; f
     <section className="ue-univers" aria-label="Les univers">
       <h2>Les univers</h2>
       <p className="ue-gris">
-        Le décor d’un univers, sans figurine, comme un plateau de film d’animation. D’abord le style (une fiche, trois directions), puis la variété (la direction choisie, sur trois fiches très
-        différentes). Ensuite, sur un décor : une retouche, et « La scène » — le moteur y met en scène une ou deux figurines, d’après la situation que vous écrivez.
+        Le décor d’un univers, sans Mini-moi, comme un plateau de film d’animation. D’abord le style (une fiche, trois directions), puis la variété (la direction choisie, sur trois fiches très
+        différentes). Ensuite, sur un décor : une retouche, et « La scène » — le moteur y met en scène une ou deux Mini-moi, d’après la situation que vous écrivez.
       </p>
       <div className="ue-choix" role="radiogroup" aria-label="La fiche">
         {[...FICHES_UNIVERS.map((f) => ({ cle: f.cle as string, nom: f.nom })), { cle: "perso", nom: "Ma fiche" }].map((f) => (
@@ -488,7 +488,7 @@ function GestesDuDecor({
         <>
           <b>🎬 La scène</b>
           <label>
-            Figurine 1
+            Mini-moi 1
             <select name="figurine-1" value={premiere} onChange={(e) => setA(e.target.value)}>
               {figurines.map((f) => (
                 <option key={f.id} value={f.id}>
@@ -498,7 +498,7 @@ function GestesDuDecor({
             </select>
           </label>
           <label>
-            Figurine 2
+            Mini-moi 2
             <select name="figurine-2" value={b} onChange={(e) => setB(e.target.value)}>
               <option value="">(aucune)</option>
               {figurines.map((f) => (
@@ -525,11 +525,11 @@ function GestesDuDecor({
             disabled={!premiere || geste === `scn-${d.id}`}
             onClick={() => void faire(`scn-${d.id}`, { action: "scene", decor: d.id, figurines: ids, situation })}
           >
-            {geste === `scn-${d.id}` ? "…" : ids.length === 2 ? "Mettre en scène les deux figurines" : "Mettre en scène la figurine"}
+            {geste === `scn-${d.id}` ? "…" : ids.length === 2 ? "Mettre en scène les deux Mini-moi" : "Mettre en scène le Mini-moi"}
           </button>
         </>
       ) : (
-        <small className="ue-gris">Pour la scène : faites d’abord une figurine détourée (plus haut).</small>
+        <small className="ue-gris">Pour la scène : faites d’abord un Mini-moi détouré (plus haut).</small>
       )}
       {!sansRetouche && (
         <>
@@ -557,7 +557,7 @@ function SceneGeneree({ r, geste, faire }: { r: ResultatEssai; geste: string; fa
         <div className="ue-decor-gestes">
           <label>
             Bulle 1
-            <input type="text" name="bulle-1" maxLength={90} placeholder="Ce que dit la première figurine" value={b1} onChange={(e) => setB1(e.target.value)} />
+            <input type="text" name="bulle-1" maxLength={90} placeholder="Ce que dit le premier Mini-moi" value={b1} onChange={(e) => setB1(e.target.value)} />
           </label>
           <label>
             Bulle 2
@@ -576,7 +576,7 @@ function NotesTroisD() {
       <h2>La vraie 3D</h2>
       <p className="ue-gris">
         Cet essai se fait hors de ClikMe, sur des outils qui fabriquent un modèle 3D à partir d’une image (comme Meshy, Tripo ou Rodin). Créez un compte d’essai sur deux ou trois d’entre eux, ouvrez
-        une figurine détourée en grand (toucher l’image, puis l’enregistrer), déposez-la, et notez ici, dans l’avis de cette figurine, ce que vous en pensez : la ressemblance, les cheveux, les
+        un Mini-moi détouré en grand (toucher l’image, puis l’enregistrer), déposez-le, et notez ici, dans l’avis de ce Mini-moi, ce que vous en pensez : la ressemblance, les cheveux, les
         vêtements, le temps et le prix. Aucune clé ne passe par ClikMe ni par la conversation.
       </p>
     </section>

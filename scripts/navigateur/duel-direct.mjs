@@ -197,7 +197,7 @@ await sceneE.locator("[data-pancarte-direct-texte]").fill("ELLE A DIT OUI. FIN D
 await pE.screenshot({ path: `${D}/duel-direct-3-pancarte.png` });
 await sceneE.locator("[data-lever-pancarte]").click();
 ok(await attendre(async () => (await sceneE.getAttribute("data-etape-direct")) === "montre-b", 6000), "Elodie lève sa pancarte : elle passe devant la salle");
-ok(/ELLE A DIT OUI/.test(await texte(sceneE.locator('[data-pancarte-direct="b"]'))), "… au-dessus de sa figurine");
+ok(/ELLE A DIT OUI/.test(await texte(sceneE.locator('[data-pancarte-direct="b"]'))), "… au-dessus de son Mini-moi");
 ok(await attendre(async () => /ELLE A DIT OUI/.test(await texte(sceneT.locator('[data-pancarte-direct="b"]'))), 8000), "Teddy la voit aussi");
 ok(await attendre(async () => aVu("E", /Teddy passe chez toi/), 8000), "Elodie : « 🚶 Teddy passe chez toi »");
 ok(await attendre(async () => aVu("E", /Teddy t’envoie un cœur/), 6000), "… « ❤️ Teddy t’envoie un cœur »");

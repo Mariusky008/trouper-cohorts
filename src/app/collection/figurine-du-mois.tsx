@@ -60,7 +60,7 @@ function CarteDuMois({ f, nouvelle = false }: { f: FigurineDuMois; nouvelle?: bo
   return (
     <div className={`fm-carte${nouvelle ? " nouvelle" : ""}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {f.image && <img src={f.image} alt={`Ta figurine de ${moisEnClair(f.mois)}`} />}
+      {f.image && <img src={f.image} alt={`Ton Mini-moi de ${moisEnClair(f.mois)}`} />}
       <span className="fm-carte-bas">
         <small>
           {f.edition.emoji} {f.edition.nom} · {moisEnClair(f.mois)}
@@ -95,7 +95,7 @@ export function MaFigurineDuMois({ avecAlbum = false }: { avecAlbum?: boolean })
         if (j?.error) return setErreur(j.error);
         await new Promise((ok) => window.setTimeout(ok, j?.enCours ? 15_000 : 5_000));
       }
-      if (!fini) setErreur("Elle prend plus de temps que prévu. Réessaie dans un instant.");
+      if (!fini) setErreur("Il prend plus de temps que prévu. Réessaie dans un instant.");
     })();
     return () => {
       fini = true;
@@ -106,11 +106,11 @@ export function MaFigurineDuMois({ avecAlbum = false }: { avecAlbum?: boolean })
   const nom = moisEnClair(f.mois).replace(/\s\d{4}$/, "");
   return (
     <>
-      <section className="fm" id="mois" aria-label="Ta figurine du mois">
+      <section className="fm" id="mois" aria-label="Ton Mini-moi du mois">
         <header className="fm-tete">
-          <small>🗓️ TA FIGURINE DU MOIS</small>
+          <small>🗓️ TON MINI-MOI DU MOIS</small>
           <b>
-            Ta figurine de {nom} {f.edition.emoji}
+            Ton Mini-moi de {nom} {f.edition.emoji}
           </b>
         </header>
         {f.etat === "prete" ? (
@@ -123,7 +123,7 @@ export function MaFigurineDuMois({ avecAlbum = false }: { avecAlbum?: boolean })
             )}
             {/* 🎭 ELLE DEVIENT UN LOOK : c'est elle qui parle dans son prochain mème */}
             <button type="button" className="og-go fm-parler" onClick={() => versLeStudio({ look: f.mois })}>
-              🎭 Fais-la parler
+              🎭 Fais-le parler
             </button>
           </>
         ) : f.etat === "a-fabriquer" ? (
@@ -153,9 +153,9 @@ export function MaFigurineDuMois({ avecAlbum = false }: { avecAlbum?: boolean })
           </div>
         ) : f.sansFigurine ? (
           <div className="fm-gagner">
-            <p>Crée d’abord ta figurine : ensuite, chaque mois vécu t’en donne une nouvelle.</p>
+            <p>Crée d’abord ton Mini-moi : ensuite, chaque mois vécu t’en donne un nouveau.</p>
             <a className="og-go" href="#figurine">
-              📸 Je crée ma figurine
+              📸 Créer mon Mini-moi
             </a>
           </div>
         ) : (
@@ -165,7 +165,7 @@ export function MaFigurineDuMois({ avecAlbum = false }: { avecAlbum?: boolean })
               {Math.min(f.jours, f.objectif)}/{f.objectif} jours sur ClikMe ce mois-ci
             </b>
             <p>
-              Encore {f.objectif - f.jours} jour{f.objectif - f.jours > 1 ? "s" : ""} : ta figurine de {nom} arrive, habillée « {f.edition.nom} » {f.edition.emoji}, avec un nouveau visage ({f.expression}) et ta
+              Encore {f.objectif - f.jours} jour{f.objectif - f.jours > 1 ? "s" : ""} : ton Mini-moi de {nom} arrive, habillé « {f.edition.nom} » {f.edition.emoji}, avec un nouveau visage ({f.expression}) et ta
               phrase du mois.
             </p>
             {/* (un jour compte dès qu'il ouvre ClikMe : ce qui se passe en ce moment, l'occasion de revenir — avant le 23 novembre

@@ -78,7 +78,7 @@ export function MemeDuJour({ commerce, dossier, onRetour, onFigurine }: { commer
 
   async function creer() {
     const t = texte.trim();
-    if (!t) return setErreur("Écris d’abord ce que ta figurine annonce.");
+    if (!t) return setErreur("Écris d’abord ce que ton Mini-moi annonce.");
     if (avecVoix && !voix) return setErreur("Enregistre ta voix, ou choisis la musique.");
     if (!memePossible() || !toile.current) return setErreur("Ce téléphone ne sait pas fabriquer de vidéo. Essaie avec un autre navigateur.");
     // (le son s'ouvre DANS le toucher : sur iPhone, c'est maintenant ou jamais)
@@ -151,7 +151,7 @@ export function MemeDuJour({ commerce, dossier, onRetour, onFigurine }: { commer
       </div>
       <div className="mf-corps">
         <p className="mf-intro">
-          Chaque jour, <b>ta figurine annonce une chose</b> à tes clients. Ils la voient sur tes réseaux, et dans « Découvrir » de ClikMe, pour les gens de ta ville.
+          Chaque jour, <b>ton Mini-moi annonce une chose</b> à tes clients. Ils la voient sur tes réseaux, et dans « Découvrir » de ClikMe, pour les gens de ta ville.
         </p>
 
         {/* CE QUE SON MÈME DU JOUR LUI RAPPORTE */}
@@ -173,8 +173,8 @@ export function MemeDuJour({ commerce, dossier, onRetour, onFigurine }: { commer
 
         {/* 1. CE QU'ELLE ANNONCE */}
         <section className="mj-bloc">
-          <h3>1. Aujourd’hui, ta figurine annonce…</h3>
-          <div className="mj-types" role="radiogroup" aria-label="Ce qu’elle annonce">
+          <h3>1. Aujourd’hui, ton Mini-moi annonce…</h3>
+          <div className="mj-types" role="radiogroup" aria-label="Ce qu’il annonce">
             {types.map((t) => (
               <button key={t.cle} type="button" role="radio" aria-checked={annonce === t.cle} className={annonce === t.cle ? "pris" : ""} onClick={() => setAnnonce(t.cle)} disabled={enCours}>
                 <span aria-hidden="true">{t.emoji}</span> {t.titre}
@@ -185,9 +185,9 @@ export function MemeDuJour({ commerce, dossier, onRetour, onFigurine }: { commer
 
         {/* 2. CE QU'ELLE DIT */}
         <section className="mj-bloc">
-          <h3>2. Ce qu’elle dit</h3>
+          <h3>2. Ce qu’il dit</h3>
           <label className="mj-texte">
-            <textarea value={texte} maxLength={TEXTE_MEME_COMMERCE_MAX} rows={3} placeholder={quoi.aide} onChange={(e) => setTexte(e.target.value)} aria-label="Ce qu’elle dit" disabled={enCours} />
+            <textarea value={texte} maxLength={TEXTE_MEME_COMMERCE_MAX} rows={3} placeholder={quoi.aide} onChange={(e) => setTexte(e.target.value)} aria-label="Ce qu’il dit" disabled={enCours} />
             <small>
               {texte.length} / {TEXTE_MEME_COMMERCE_MAX}
             </small>
@@ -201,11 +201,11 @@ export function MemeDuJour({ commerce, dossier, onRetour, onFigurine }: { commer
           <div className="mj-voix" role="radiogroup" aria-label="Sa voix">
             <button type="button" role="radio" aria-checked={!avecVoix} className={!avecVoix ? "pris" : ""} onClick={() => setAvecVoix(false)} disabled={enCours}>
               🎵 La musique
-              <small>elle danse, tes mots défilent</small>
+              <small>il danse, tes mots défilent</small>
             </button>
             <button type="button" role="radio" aria-checked={avecVoix} className={avecVoix ? "pris" : ""} onClick={() => setAvecVoix(true)} disabled={enCours}>
               🎙️ Ma voix
-              <small>tu le dis, elle parle</small>
+              <small>tu le dis, il parle</small>
             </button>
           </div>
           {avecVoix && (
@@ -229,10 +229,10 @@ export function MemeDuJour({ commerce, dossier, onRetour, onFigurine }: { commer
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={images.n} alt="" />
           <span>
-            <b>{figurine ? "Ta figurine l’annonce" : "Ton fantôme l’annonce"}</b>
+            <b>{figurine ? "Ton Mini-moi l’annonce" : "Ton fantôme l’annonce"}</b>
             {!figurine && (
               <button type="button" className="mj-lien" onClick={onFigurine}>
-                Avec ta figurine (un selfie, une minute) ›
+                Avec ton Mini-moi (un selfie, une minute) ›
               </button>
             )}
           </span>

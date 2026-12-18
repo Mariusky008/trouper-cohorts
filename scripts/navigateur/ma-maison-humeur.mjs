@@ -159,7 +159,7 @@ const lea = await tel(LEA, true);
 await lea.goto(`${BASE}/univers/maison?maison=complete`, { waitUntil: "domcontentloaded" });
 const chez = lea.locator('.mmc-scene[data-piece="salon"]');
 const figJour = chez.locator('.mmc-fig [data-tete-du-jour="triste"]');
-ok(await attendre(lea, async () => (await figJour.count()) === 1), "chez elle : sa figurine fait la tête de son humeur, la tristesse");
+ok(await attendre(lea, async () => (await figJour.count()) === 1), "chez elle : son Mini-moi fait la tête de son humeur, la tristesse");
 const [teteSrc, corpsSrc] = await Promise.all([figJour.locator("img.mmc-fig-tete").getAttribute("src"), figJour.locator("img:not(.mmc-fig-tete)").getAttribute("src")]);
 ok(teteSrc === etat?.tetes?.triste && ADRESSE.test(corpsSrc ?? ""), "… l'expression triste, posée sur son corps sans sa tête");
 ok(await attendre(lea, async () => (await charge(lea, await figJour.locator("img.mmc-fig-tete").elementHandle())) && (await charge(lea, await figJour.locator("img:not(.mmc-fig-tete)").elementHandle()))), "… les deux images se chargent");
@@ -169,7 +169,7 @@ const [bf, bt] = await figJour.evaluate((f) => {
   const r = (e) => { const b = e?.getBoundingClientRect(); return b ? { x: b.x, y: b.y, width: b.width, height: b.height } : null; };
   return [r(f), r(f.querySelector("img.mmc-fig-tete"))];
 });
-ok(bf && bt && bt.width > 10 && bt.y >= bf.y - 1 && bt.y + bt.height < bf.y + bf.height * 0.75 && Math.abs(bt.x + bt.width / 2 - (bf.x + bf.width / 2)) < bf.width * 0.2, `… la tête en haut de sa figurine, au milieu (${JSON.stringify({ bf, bt })})`);
+ok(bf && bt && bt.width > 10 && bt.y >= bf.y - 1 && bt.y + bt.height < bf.y + bf.height * 0.75 && Math.abs(bt.x + bt.width / 2 - (bf.x + bf.width / 2)) < bf.width * 0.2, `… la tête en haut de son Mini-moi, au milieu (${JSON.stringify({ bf, bt })})`);
 ok((await chez.locator(".mmc-medaillon img.du-jour").getAttribute("src")) === etat?.tetes?.triste, "… le médaillon de l'en-tête aussi");
 ok(/😢/.test(await chez.locator("[data-humeur]").innerText()), "… et son humeur, écrite à côté");
 await lea.waitForTimeout(400);
@@ -190,7 +190,7 @@ ok(chezLui.corps?.ouverture?.scene?.calques?.b?.tete?.fichier === etat?.tetes?.t
 
 // ═══ SA TÉLÉ DU JOUR ═══
 const viv = (await get("/api/direct/tele-du-jour?vivante=1", LEA)).corps?.vivante;
-ok(viv?.humeur === "triste" && viv.expressions?.triste === etat?.tetes?.triste && viv.expressions?.fache === etat?.tetes?.fache, "sa figurine vivante (la télé du jour, la séance) : la tristesse, quand rien d'autre ne change sa tête");
+ok(viv?.humeur === "triste" && viv.expressions?.triste === etat?.tetes?.triste && viv.expressions?.fache === etat?.tetes?.fache, "son Mini-moi vivante (la télé du jour, la séance) : la tristesse, quand rien d'autre ne change sa tête");
 
 // ═══ ELLE PASSE À LA COLÈRE ═══
 await humeur("colere");
@@ -203,7 +203,7 @@ ok((await get(`/api/direct/proches?ouvrir=${SAM.cle}`, LEA)).corps?.ouverture?.s
 // ═══ SON HUMEUR D'HIER ═══
 await humeur("tristesse", "2000-01-01");
 await lea.reload({ waitUntil: "domcontentloaded" });
-ok(await attendre(lea, async () => (await chez.locator(".mmc-fig img").count()) === 1 && (await chez.locator("[data-tete-du-jour]").count()) === 0), "son humeur d'hier : sa figurine habituelle, d'une seule image");
+ok(await attendre(lea, async () => (await chez.locator(".mmc-fig img").count()) === 1 && (await chez.locator("[data-tete-du-jour]").count()) === 0), "son humeur d'hier : son Mini-moi habituelle, d'une seule image");
 const habituelle = (await get(`/api/direct/proches?ouvrir=${SAM.cle}`, LEA)).corps?.ouverture?.scene?.calques?.a?.tete?.fichier;
 ok(habituelle && !Object.values(etat?.tetes ?? {}).includes(habituelle), "… et sa tête habituelle dans la messagerie");
 
@@ -218,7 +218,7 @@ const rattrape = await attendreQue(async () => {
   return e?.le && e.tetes?.triste && e.tetes?.fache ? e : null;
 }, 60000);
 const deux = (await expressionsIA()).slice(n);
-ok(Boolean(rattrape) && deux.length === 2 && deux.some((c) => c.includes("SAD")) && deux.some((c) => c.includes("GRUMPY")) && rattrape.tetes.sourire === etat?.tetes?.sourire, `une figurine qui n'en avait que cinq : seules la tristesse et la colère se font (${deux.length} demandes)`);
+ok(Boolean(rattrape) && deux.length === 2 && deux.some((c) => c.includes("SAD")) && deux.some((c) => c.includes("GRUMPY")) && rattrape.tetes.sourire === etat?.tetes?.sourire, `un Mini-moi qui n'en avait que cinq : seules la tristesse et la colère se font (${deux.length} demandes)`);
 
 for (const p of [lea, sam]) ok(!/exemple/i.test(await p.evaluate(() => document.body.innerText)), "jamais le mot « exemple »");
 ok(!erreurs.length, `aucune erreur${erreurs.length ? ` : ${erreurs.slice(0, 3).join(" | ")}` : ""}`);

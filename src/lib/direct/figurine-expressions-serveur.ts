@@ -249,8 +249,8 @@ export async function editer(
       // (`detail` : la raison du moteur, pour l'admin — jamais montrée à l'écran ; son code d'abord, en entier : coupé, il
       // ne disait plus que « credit_ba… », 9 novembre 2026)
       const detail = `${liste[m]}${facture ? ` [${facture}]` : ""} : ${raisonDuMoteur(txt)}`.slice(0, 300);
-      if (trop?.credit) return { erreur: "La fabrication des figurines est en pause de notre côté. Réessaie un peu plus tard.", detail: `(plus de crédit chez le moteur) ${detail}` };
-      if (trop) return { erreur: "Beaucoup de figurines se fabriquent en ce moment : réessaie dans une minute.", detail };
+      if (trop?.credit) return { erreur: "La fabrication des Mini-moi est en pause de notre côté. Réessaie un peu plus tard.", detail: `(plus de crédit chez le moteur) ${detail}` };
+      if (trop) return { erreur: "Beaucoup de Mini-moi se fabriquent en ce moment : réessaie dans une minute.", detail };
       return { erreur: derniere, detail };
     }
   }

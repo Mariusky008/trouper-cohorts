@@ -118,7 +118,7 @@ export async function GET(request: Request) {
   // ⚡ ses réactions
   if (new URL(request.url).searchParams.get("reactions")) {
     const r = await mesReactions(supabase, moi);
-    return r ? NextResponse.json({ ok: true, ...r }, { headers: sansCache }) : NextResponse.json({ error: "Ta figurine n’est pas encore prête." }, { status: 400 });
+    return r ? NextResponse.json({ ok: true, ...r }, { headers: sansCache }) : NextResponse.json({ error: "Ton Mini-moi n’est pas encore prêt." }, { status: 400 });
   }
   // 📥 « mes mèmes » : les siens, les réponses qu'on lui a faites, ceux qu'il a reçus (`recus` : gardés sur son téléphone)
   if (new URL(request.url).searchParams.get("memes")) {
@@ -177,7 +177,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Envoie d’abord ta photo pour créer ta figurine." }, { status: 403 });
+  if (!moi) return NextResponse.json({ error: "Envoie d’abord ta photo pour créer ton Mini-moi." }, { status: 403 });
   if (p?.action === "appli-jeton") {
     const jeton = await jetonAppli(supabase, moi);
     return NextResponse.json(jeton ? { ok: true, jeton } : { error: "Ça n’a pas marché. Réessaie." }, { status: jeton ? 200 : 502 });

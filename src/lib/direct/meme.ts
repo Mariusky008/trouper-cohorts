@@ -65,7 +65,7 @@ const rebond = (x: number) => {
 /** Une image d'un autre site, rapatriée en `blob:` : le dessin reste « propre » (sinon, pas d'enregistrement). */
 async function image(url: string): Promise<HTMLImageElement> {
   const r = await fetch(url, { mode: "cors", cache: "force-cache" });
-  if (!r.ok) throw new Error("Sa figurine n’a pas pu être chargée.");
+  if (!r.ok) throw new Error("Son Mini-moi n’a pas pu être chargé.");
   const u = URL.createObjectURL(await r.blob());
   const i = new Image();
   i.decoding = "async";

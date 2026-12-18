@@ -97,7 +97,7 @@ ok(/clikme_habitant=;|clikme_habitant=.*(Max-Age=0|Expires=Thu, 01 Jan 1970)/i.t
 const restants = [];
 for (const c of sesFichiers) if (await existe(c)) restants.push(c);
 ok(restants.length === 0, `son dossier, son lien de proche, leur conversation : partis${restants.length ? ` (reste : ${restants.join(", ")})` : ""}`);
-ok(!(await lignes("human_habitants")).some((x) => x.id === LEA.id) && !(await lignes("clik_ma_figurine")).some((x) => x.habitant_id === LEA.id) && !(await lignes("clik_voeu")).some((x) => x.habitant_id === LEA.id), "son compte, sa figurine, son vœu : partis de la base");
+ok(!(await lignes("human_habitants")).some((x) => x.id === LEA.id) && !(await lignes("clik_ma_figurine")).some((x) => x.habitant_id === LEA.id) && !(await lignes("clik_voeu")).some((x) => x.habitant_id === LEA.id), "son compte, son Mini-moi, son vœu : partis de la base");
 ok((await lignes("human_habitants")).some((x) => x.id === HUGO.id) && (await lignes("clik_ma_figurine")).some((x) => x.habitant_id === ZOE.id), "… les comptes de Hugo et de Zoé restent");
 const prochesHugo = await lire(`${HUGO.id}/proches.json`);
 const ajouteHugo = await lire(`${HUGO.id}/ajoute-par.json`);
@@ -115,7 +115,7 @@ const c = await (await fetch(`${BASE}/api/cron/comptes-supprimes${secret}`)).jso
 ok(c.ok === true && (c.reste ?? 0) === 0, `la tâche de nuit passe (${JSON.stringify(c)})`);
 const partagesRestants = [];
 for (const x of [...partages, "moments/m0001.json", "moments/m0001-reponses.json", "moments/m0003.json"]) if (await existe(x)) partagesRestants.push(x);
-ok(partagesRestants.length === 0, `ses mots, ses écrits, son passage au salon, sa place de groupe, sa figurine posée, ses moments : partis${partagesRestants.length ? ` (reste : ${partagesRestants.join(", ")})` : ""}`);
+ok(partagesRestants.length === 0, `ses mots, ses écrits, son passage au salon, sa place de groupe, son Mini-moi posée, ses moments : partis${partagesRestants.length ? ` (reste : ${partagesRestants.join(", ")})` : ""}`);
 const zoeRestants = [];
 for (const x of [...aZoe, "moments/m0002.json"]) if (!(await existe(x))) zoeRestants.push(x);
 ok(zoeRestants.length === 0, `tout ce qui est à Zoé reste${zoeRestants.length ? ` (parti : ${zoeRestants.join(", ")})` : ""}`);

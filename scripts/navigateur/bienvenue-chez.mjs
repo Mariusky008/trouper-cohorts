@@ -132,7 +132,7 @@ ok(/Moustache/.test(await texte(p, ".bc-chat-nom")), "🐾 son chat, et son nom 
 ok(await dite(p, 2), "sa deuxième bulle est dite");
 await p.waitForTimeout(2900);
 await p.screenshot({ path: `${D}/bienvenue-chez-2-son-univers.png` });
-ok((await p.locator(".bc-place .bc-fig").count()) >= 1 && (await p.locator(".bc-monde.flou").count()) === 0, "sa figurine assise, chez elle, à sa place");
+ok((await p.locator(".bc-place .bc-fig").count()) >= 1 && (await p.locator(".bc-monde.flou").count()) === 0, "son Mini-moi assise, chez elle, à sa place");
 ok((await chat(p, "dort")) && (await p.locator(".bc-chat canvas").count()) === 1, "🐾 son chat dort à côté de lui (le vert retiré dans une toile)");
 
 await repondre(p, "On est où, là ?");
@@ -148,11 +148,11 @@ ok(/Les montagnes/.test(await texte(p, ".bc-cle")) && /« je marche là-haut tou
 await p.screenshot({ path: `${D}/bienvenue-chez-3-une-cle.png` });
 
 await repondre(p, "Trop beau ! Et après ?");
-ok(await dite(p, 4), "4 · « Quand on se parle, ma figurine écoute. Tiens : tu fais quoi ce week-end ? »");
+ok(await dite(p, 4), "4 · « Quand on se parle, mon Mini-moi écoute. Tiens : tu fais quoi ce week-end ? »");
 ok((await p.locator(".bv-reponses .bc-option").count()) === 3, "trois réponses au choix");
 await repondre(p, "Ciné samedi");
 ok(await chat(p, "alerte", 2000), "🐾 le week-end : il dresse l'oreille");
-ok(/Je le range \?/i.test(await texte(p, ".bc-range")) && /Samedi : ciné/.test(await texte(p, ".bc-range")), "sa figurine demande : « Je le range ? 📅 Samedi : ciné »");
+ok(/Je le range \?/i.test(await texte(p, ".bc-range")) && /Samedi : ciné/.test(await texte(p, ".bc-range")), "son Mini-moi demande : « Je le range ? 📅 Samedi : ciné »");
 await p.screenshot({ path: `${D}/bienvenue-chez-4-je-le-range.png` });
 await repondre(p, "Oui, range-le");
 ok(await chat(p, "saut", 2000), "🐾 rangé : un saut de joie");
@@ -181,9 +181,9 @@ ok(/Moustache/.test(await texte(p, ".bc-chat-nom")) && (await chat(p, "genoux", 
 await p.screenshot({ path: `${D}/bienvenue-chez-7-il-grandit.png` });
 
 await repondre(p, "Ça commence comment ?");
-ok(await dite(p, 9), "7 · « Par toi ! Un selfie pour ta figurine… »");
+ok(await dite(p, 9), "7 · « Par toi ! Un selfie pour ton Mini-moi… »");
 ok((await p.locator(".bc-chat.cache").count()) === 1, "🐾 à la fin (l'esquisse), il s'efface");
-ok((await p.locator(".bc-place.vide .bc-ta-place").count()) === 1 && (await p.locator(".bv-reponses .tu-creer").count()) === 1, "« Ta place », vide ; « 📸 Je crée ma figurine »");
+ok((await p.locator(".bc-place.vide .bc-ta-place").count()) === 1 && (await p.locator(".bv-reponses .tu-creer").count()) === 1, "« Ta place », vide ; « 📸 Créer mon Mini-moi »");
 await p.waitForTimeout(2800);
 await p.screenshot({ path: `${D}/bienvenue-chez-8-par-toi.png` });
 ok((await debordement(p)) <= 0 && (await sansMotInterdit(p)), "rien ne déborde, jamais le mot interdit");
@@ -194,7 +194,7 @@ ok(
 );
 
 await p.locator(".bv-reponses .tu-creer").click();
-ok(/Fin de la bienvenue/.test(await texte(p, ".ab-carte")) && /ouvre l’atelier/.test(await texte(p, ".ab-carte")), "« Je crée ma figurine » : ce que le bouton fait dans l'appli");
+ok(/Fin de la bienvenue/.test(await texte(p, ".ab-carte")) && /ouvre l’atelier/.test(await texte(p, ".ab-carte")), "« Créer mon Mini-moi » : ce que le bouton fait dans l'appli");
 await p.locator(".ab-carte button").click();
 ok(await dite(p, 1), "« Rejouer » : elle reprend depuis le début");
 await p.locator(".tu-passer").click();

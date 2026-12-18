@@ -205,7 +205,7 @@ ok(
   api.statut === 200 &&
     courante?.mois === ici &&
     api.corps.mois.passees.length === 3,
-  `ses figurines du mois : ${api.corps?.mois?.passees?.length} d'avant, celle de ${courante?.mois}`,
+  `ses Mini-moi du mois : ${api.corps?.mois?.passees?.length} d'avant, celle de ${courante?.mois}`,
 );
 
 const IPHONE =
@@ -251,7 +251,7 @@ ok(
     async () => (await chez.locator(".mmc-fig").count()) === 1,
     30000,
   ),
-  "chez elle : sa figurine",
+  "chez elle : son Mini-moi",
 );
 // (✨ depuis le portrait, 6 décembre 2026 : toucher sa figurine la fait parler ; le gros bouton ouvre son double)
 await lea.locator(".mmc-double").click();
@@ -264,7 +264,7 @@ await md.locator('[data-onglet="mois"]').click();
 const album = md.locator("[data-album]");
 ok(
   await attendre(lea, async () => (await album.count()) === 1),
-  "🗓️ « Du mois » : « 🗂️ Ma collection », sous sa figurine du mois",
+  "🗓️ « Du mois » : « 🗂️ Ma collection », sous son Mini-moi du mois",
 );
 ok(
   /^🗂️ Ma collection/.test(await texte(album)),
@@ -313,7 +313,7 @@ for (const annee of annees) {
   ok(
     (await texte(a.locator(".alb-compte"))) ===
       (n
-        ? `${n} figurine${n > 1 ? "s" : ""} sur 12 en ${annee}`
+        ? `${n} Mini-moi sur 12 en ${annee}`
         : `Pas encore de carte en ${annee}`),
     `… « ${await texte(a.locator(".alb-compte"))} » (un vrai compte)`,
   );
@@ -338,7 +338,7 @@ const vide = album.locator('[data-album-etat="vide"]').first();
 if ((await vide.count()) === 1)
   ok(
     (await texte(vide.locator("em"))) === "Vide",
-    "un mois passé sans figurine : « Vide », rien d'inventé",
+    "un mois passé sans Mini-moi : « Vide », rien d'inventé",
   );
 const avenir = album.locator('[data-album-etat="a-venir"]').first();
 if ((await avenir.count()) === 1)
@@ -379,7 +379,7 @@ ok(
   "… avec sa phrase du mois et son visage du mois",
 );
 ok(
-  (await texte(grand.locator("[data-album-parler]"))) === "🎭 Fais-la parler",
+  (await texte(grand.locator("[data-album-parler]"))) === "🎭 Fais-le parler",
   "… et « 🎭 Fais-la parler »",
 );
 const bg = await grand.locator(".alb-grand").boundingBox();
@@ -410,6 +410,6 @@ await b.close();
 console.log(
   echecs
     ? `\n${echecs} échec(s)`
-    : "\nma collection de figurines du mois, sur un iPhone ✓",
+    : "\nma collection de Mini-moi du mois, sur un iPhone ✓",
 );
 process.exit(echecs ? 1 : 0);

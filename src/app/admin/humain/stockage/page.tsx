@@ -19,7 +19,7 @@ export default async function PageStockage() {
       </p>
       <h1 style={{ margin: "8px 0 4px", fontSize: 26 }}>🪶 Alléger le stockage</h1>
       <p style={{ margin: 0, color: "#555", lineHeight: 1.5 }}>
-        Les images PNG du seau des figurines sont rangées à nouveau en WebP, environ dix fois plus légères, sous le même nom et avec la même
+        Les images PNG du seau des Mini-moi sont rangées à nouveau en WebP, environ dix fois plus légères, sous le même nom et avec la même
         transparence. Rien ne s’efface, aucune adresse ne change. Les nouvelles images sont déjà rangées ainsi.
       </p>
       <Alleger />

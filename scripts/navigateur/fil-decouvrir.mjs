@@ -73,7 +73,7 @@ await route(ZOE, SALONS, { action: "ecrire", salon: "cuisine-1", sorte: "texte",
 await route(ZOE, SALONS, { action: "sortir", salon: "cuisine-1" });
 await route(ZOE, SALONS, { action: "entrer", theme: "musique" });
 const pose = await route(HUGO, "/api/direct/autour", { action: "poser", lieu: BISTROT, mot: "Qui vient prendre un café ?", tete: "humeur", qui: "tous" });
-ok(pose.statut === 200, "Sam et Hugo sont au salon du foot, Zoé à celui de la musique ; Hugo a posé sa figurine au Petit Bistrot");
+ok(pose.statut === 200, "Sam et Hugo sont au salon du foot, Zoé à celui de la musique ; Hugo a posé son Mini-moi au Petit Bistrot");
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -122,16 +122,16 @@ const lesPieces = await lea.locator("#o-decouvrir [data-piece]").evaluateAll((l)
 ok(lesPieces.slice(0, 4).join() === "salon:foot,autour,salon:musique,salon:cuisine" && lesPieces.length === 16, `les pièces : sa passion en direct, Autour, la musique ; puis tous les autres salons, sa passion d'abord (${lesPieces.length})`);
 ok((await lea.locator("#o-decouvrir [data-piece][data-vide]").count()) === 13, "… les treize salons sans personne en ce moment");
 ok(/2 en direct · ta passion/.test(await texte(foot.locator(".fd-etiquette"))), "« 2 en direct · ta passion »");
-ok((await foot.locator(".fd-fig img").count()) === 2 && (await foot.locator(".fd-fig small").allInnerTexts()).sort().join() === "Hugo,Sam", "le gradin : les figurines de Sam et Hugo");
+ok((await foot.locator(".fd-fig img").count()) === 2 && (await foot.locator(".fd-fig small").allInnerTexts()).sort().join() === "Hugo,Sam", "le gradin : les Mini-moi de Sam et Hugo");
 ok(/^👋 (Sam et Hugo|Hugo et Sam) sont là$/.test(await texte(foot.locator("[data-proches-la]"))), "(lot F4) « 👋 Sam et Hugo sont là » : ses proches y sont");
-ok((await foot.locator('[data-q] [data-bulle]').allInnerTexts()).includes("Quel but !"), "… la bulle de Sam au-dessus de sa figurine");
+ok((await foot.locator('[data-q] [data-bulle]').allInnerTexts()).includes("Quel but !"), "… la bulle de Sam au-dessus de son Mini-moi");
 ok(/i\.ytimg\.com/.test((await foot.locator("[data-tele] img").getAttribute("src")) ?? ""), "… ce qui passe à la télé du salon");
 ok((await foot.locator("[data-asseoir]").getAttribute("href")) === "/univers/salons?theme=foot", "« M'asseoir » ouvre le salon");
 ok(/Glisse : de pièce en pièce/.test(await texte(lea.locator("#o-decouvrir [data-indice]"))) && /Touche deux fois/.test(await texte(lea.locator("#o-decouvrir [data-indice]"))), "la première fois, le seul mode d'emploi : « Glisse… », « Touche deux fois… »");
 // (🪑 la pièce du salon refaite, 25 novembre 2026 : la télé et les fauteuils ; sa place brille, sa figurine n'est plus au bord)
 ok((await foot.locator("[data-ta-place]").count()) === 1 && (await texte(foot.locator("[data-ta-place]"))) === "Ta place" && (await foot.locator("[data-ta-place]").getAttribute("href")) === "/univers/salons?theme=foot", "« Ta place » brille dans la pièce : la toucher, c'est s'asseoir");
 ok((await foot.locator(".fd-gradin").getAttribute("data-gradin")) !== "plan" || (await foot.locator("[data-fauteuil]").count()) === 6, "… chaque place libre est un fauteuil vide (six : Sam et Hugo occupent les deux autres)");
-ok((await lea.locator("#o-decouvrir [data-moi]").count()) === 0 && (await texte(foot.locator("[data-inviter]"))) === "Inviter", "dans un salon, sa figurine n'est plus au bord : elle y a sa place ; « M'asseoir », « Inviter »");
+ok((await lea.locator("#o-decouvrir [data-moi]").count()) === 0 && (await texte(foot.locator("[data-inviter]"))) === "Inviter", "dans un salon, son Mini-moi n'est plus au bord : elle y a sa place ; « M'asseoir », « Inviter »");
 ok((await lea.locator(".mc-nav button.pris").innerText()).includes("Découvrir"), "le menu : « Découvrir », l'onglet où l'on est");
 await lea.waitForTimeout(600);
 await lea.screenshot({ path: `${D}/fil-1-salon.png` });
@@ -139,7 +139,7 @@ ok(!(await deborde(lea)), "le fil ne déborde pas");
 
 // ═══ ELLE TOUCHE DEUX FOIS : SA FIGURINE RÉAGIT, POUR DE VRAI ═══
 await foot.locator(".fd-scene").dblclick({ position: { x: 20, y: 20 } });
-ok(await attendre(lea, async () => /😂/.test(await texte(lea.locator("#o-decouvrir [data-reaction]"))) && /Les 2 te voient/.test(await texte(lea.locator("#o-decouvrir [data-vu-par]")))), "toucher deux fois : sa figurine réagit (« 😂 », « Les 2 te voient »)");
+ok(await attendre(lea, async () => /😂/.test(await texte(lea.locator("#o-decouvrir [data-reaction]"))) && /Les 2 te voient/.test(await texte(lea.locator("#o-decouvrir [data-vu-par]")))), "toucher deux fois : son Mini-moi réagit (« 😂 », « Les 2 te voient »)");
 ok(await attendre(lea, async () => (await foot.locator(".fd-fig").count()) === 3), "… elle s'assoit dans le gradin, avec eux");
 ok(await attendre(lea, async () => (await foot.locator("[data-ta-place]").count()) === 0 && (await foot.locator(".fd-fig.moi small").innerText().catch(() => "")) === "Toi"), "… à sa place : « Toi » (la place qui brillait n'attend plus)");
 ok((await lea.locator("#o-decouvrir [data-indice]").count()) === 0, "… le mode d'emploi s'en va");
@@ -147,7 +147,7 @@ const vu = await attendre(lea, async () => {
   const p = (await route(SAM, `${SALONS}?salon=foot-1&depuis=${Date.now() - 60_000}`)).pouls;
   return p?.messages?.some((m) => m.prenom === "Léa" && m.cle === "rire") && p.ici.length === 3;
 });
-ok(vu, "Sam la voit pour de vrai : sa figurine dans le salon, sa réaction");
+ok(vu, "Sam la voit pour de vrai : son Mini-moi dans le salon, sa réaction");
 await lea.waitForTimeout(300);
 await lea.screenshot({ path: `${D}/fil-2-reaction.png` });
 
@@ -156,18 +156,18 @@ await lea.evaluate(() => document.querySelector("#o-decouvrir .fd-boite").scroll
 await lea.waitForTimeout(500);
 const qdn = lea.locator("#o-decouvrir [data-quoi-de-neuf]");
 ok((await qdn.count()) === 1 && /Quoi de neuf \?/.test(await texte(qdn.locator("h2"))) && /Les humeurs du jour de tes proches/.test(await texte(qdn.locator(".qn-tete small"))), "en haut : « Quoi de neuf ? », les humeurs du jour de ses proches");
-ok((await qdn.locator("[data-carte] .qn-nom").allInnerTexts()).join() === "Sam,Hugo" && (await qdn.locator("[data-carte] .qn-emoji").allInnerTexts()).join() === "😢,😂", "… Sam d'abord (😢), puis Hugo (😂), leurs figurines qui en font la tête");
+ok((await qdn.locator("[data-carte] .qn-nom").allInnerTexts()).join() === "Sam,Hugo" && (await qdn.locator("[data-carte] .qn-emoji").allInnerTexts()).join() === "😢,😂", "… Sam d'abord (😢), puis Hugo (😂), leurs Mini-moi qui en font la tête");
 ok((await texte(qdn.locator(".qn-moi .qn-nom"))) === "Ton humeur" && (await qdn.locator(".qn-moi .qn-plus").count()) === 1, "… la sienne d'abord : « Ton humeur », avec ＋ (pas encore dite)");
 ok((await lea.locator('#o-decouvrir [data-piece="humeur"]').count()) === 0, "… elle n'est plus une pièce du fil");
 await lea.screenshot({ path: `${D}/fil-3-quoi-de-neuf.png` });
 await qdn.locator(`[data-carte]`).first().click();
 const histoire = lea.locator("[data-histoire]");
-ok(await attendre(lea, async () => (await histoire.count()) === 1), "toucher Sam : sa figurine du jour en grand");
+ok(await attendre(lea, async () => (await histoire.count()) === 1), "toucher Sam : son Mini-moi du jour en grand");
 ok(/Sam/.test(await texte(histoire.locator(".qn-h-qui b"))) && /Tristesse aujourd’hui/.test(await texte(histoire.locator(".qn-h-qui small"))) && (await histoire.locator(".qn-h-fig img").count()) >= 1, `… « ${await texte(histoire.locator(".qn-h-qui"))} »`);
-ok((await histoire.locator("[data-geste]").count()) === 4 && /Sam verra ta figurine faire ton geste/.test(await texte(histoire.locator(".qn-h-moi"))), "… « Réagis avec ta figurine » : quatre gestes");
+ok((await histoire.locator("[data-geste]").count()) === 4 && /Sam verra ton Mini-moi faire ton geste/.test(await texte(histoire.locator(".qn-h-moi"))), "… « Réagis avec ton Mini-moi » : quatre gestes");
 ok(((await histoire.locator("[data-voir-maison]").getAttribute("href")) ?? "").startsWith("/univers/chez/"), "… « Voir sa maison »");
 await histoire.locator('[data-geste="calin"]').click();
-ok(await attendre(lea, async () => /C’est parti : Sam va voir ta figurine/.test(await texte(histoire.locator("[data-geste-parti]")))), "🤗 un câlin : il part pour de vrai, dans leur conversation");
+ok(await attendre(lea, async () => /C’est parti : Sam va voir ton Mini-moi/.test(await texte(histoire.locator("[data-geste-parti]")))), "🤗 un câlin : il part pour de vrai, dans leur conversation");
 await lea.screenshot({ path: `${D}/fil-3b-histoire.png` });
 ok((await qdn.locator('[data-carte][data-vue="1"]').count()) === 1, "… la carte de Sam est vue (le rond rose s'éteint)");
 await histoire.locator(".qn-h-zone.d").click();
@@ -177,7 +177,7 @@ ok(await attendre(lea, async () => (await histoire.count()) === 0), "… et apr�
 await qdn.locator(`[data-carte]`).first().click();
 await histoire.locator("[data-repondre-histoire]").click();
 ok(await attendre(lea, async () => (await lea.locator("#o-proches:not([hidden])").count()) === 1 && (await lea.locator('[role="dialog"][aria-label="Ta conversation avec Sam"]').count()) === 1, 20000), "« Lui répondre » : Messages, sa conversation avec Sam ouverte");
-ok(await attendre(lea, async () => (await route(SAM, `${SALONS}?salon=foot-1&depuis=${Date.now()}`)).pouls?.ici?.length === 2, 10000), "… sa figurine a quitté le salon du foot");
+ok(await attendre(lea, async () => (await route(SAM, `${SALONS}?salon=foot-1&depuis=${Date.now()}`)).pouls?.ici?.length === 2, 10000), "… son Mini-moi a quitté le salon du foot");
 
 // ═══ AUTOUR, LA MUSIQUE ═══
 // (« Retour » ferme d'abord sa conversation, puis revient au fil)
@@ -189,9 +189,9 @@ ok(await attendre(lea, async () => (await lea.locator("#o-decouvrir:not([hidden]
 await lea.evaluate(() => document.querySelector('#o-decouvrir [data-piece="autour"]').scrollIntoView());
 await lea.waitForTimeout(600);
 const autour = lea.locator('#o-decouvrir [data-piece="autour"]');
-ok((await texte(autour.locator("[data-mot]"))) === "Qui vient prendre un café ?" && /Hugo a posé sa figurine ici/.test(await texte(autour.locator("h2"))) && /Le Petit Bistrot/.test(await texte(autour.locator(".fd-etiquette"))), "la figurine de Hugo au Petit Bistrot, son mot du jour en grand");
+ok((await texte(autour.locator("[data-mot]"))) === "Qui vient prendre un café ?" && /Hugo a posé son Mini-moi ici/.test(await texte(autour.locator("h2"))) && /Le Petit Bistrot/.test(await texte(autour.locator(".fd-etiquette"))), "le Mini-moi de Hugo au Petit Bistrot, son mot du jour en grand");
 ok(((await autour.locator("[data-asseoir-a-cote]").getAttribute("href")) ?? "").startsWith(`/collection?autour=${BISTROT}&pose=`), "« M'asseoir à côté » ouvre le lieu, dans Autour");
-ok(await attendre(lea, async () => (await lea.locator("#o-decouvrir [data-moi] img").count()) >= 1), "hors des salons, sa figurine est au bord de la pièce (« Toi »)");
+ok(await attendre(lea, async () => (await lea.locator("#o-decouvrir [data-moi] img").count()) >= 1), "hors des salons, son Mini-moi est au bord de la pièce (« Toi »)");
 await lea.screenshot({ path: `${D}/fil-4-autour.png` });
 await glisser(lea);
 const musique = lea.locator('#o-decouvrir [data-piece="salon"][data-theme="musique"]');
@@ -269,9 +269,9 @@ const inconnu = await ouvrir({ jeton: "jeton-fil-decouvrir-ecran-inconnu" });
 await inconnu.goto(`${BASE}/collection?fil=pieces&v=${Date.now()}#decouvrir`, { waitUntil: "domcontentloaded" });
 ok(
   await attendre(inconnu, async () => (await inconnu.locator('#o-decouvrir [data-souci="sans-figurine"]').count()) === 1, 30000),
-  "sans figurine sur ce navigateur : jamais un écran vide, « Ta figurine n’est pas sur ce navigateur »",
+  "sans Mini-moi sur ce navigateur : jamais un écran vide, « Ton Mini-moi n’est pas sur ce navigateur »",
 );
-ok(/Retrouver ou créer ma figurine/.test(await texte(inconnu.locator('#o-decouvrir [data-souci="sans-figurine"]'))), "… et le bouton qui mène à « Retrouver ou créer ma figurine »");
+ok(/Retrouver ou créer mon Mini-moi/.test(await texte(inconnu.locator('#o-decouvrir [data-souci="sans-figurine"]'))), "… et le bouton qui mène à « Retrouver ou créer mon Mini-moi »");
 await inconnu.context().close();
 
 await pause(100);

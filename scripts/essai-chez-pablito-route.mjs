@@ -105,9 +105,9 @@ ok(r0.status === 200 && (await r0.json()).univers === null, "pas encore adopté 
 // ═══ PERSONNE D'AUTRE QUE L'ADMINISTRATEUR ═══
 ok((await admin({ action: "adopter-univers" }, `clikme_habitant=${PROPRIO.jeton}`)).statut === 403, "un habitant (sans session d'administrateur) n'adopte pas");
 ok((await fetch(`${ADMIN_ROUTE}?chez=1`)).status === 403, "ni ne voit l'état de l'univers de Pablito");
-ok((await admin({ action: "adopter-univers" }, COOKIE_ADMIN)).statut === 400, "l'administrateur, sans figurine sur ce téléphone : refusé");
+ok((await admin({ action: "adopter-univers" }, COOKIE_ADMIN)).statut === 400, "l'administrateur, sans Mini-moi sur ce téléphone : refusé");
 const sansUnivers = await admin({ action: "adopter-univers" }, ses(AUTRE));
-ok(sansUnivers.statut === 400 && /pas encore créé/.test(sansUnivers.error ?? ""), "une figurine sans univers créé : refusé (« ouvre d'abord /univers/monde »)");
+ok(sansUnivers.statut === 400 && /pas encore créé/.test(sansUnivers.error ?? ""), "un Mini-moi sans univers créé : refusé (« ouvre d'abord /univers/monde »)");
 ok((await voir()) === null, "toujours rien à voir");
 
 // ═══ ADOPTÉ ═══
@@ -115,8 +115,8 @@ const a = await admin({ action: "adopter-univers" }, ses(PROPRIO));
 ok(a.statut === 200 && a.chez?.adopte === true && /^http/.test(a.chez?.univers?.decor ?? ""), "l'administrateur adopte SON univers : c'est celui de Pablito");
 ok((await lire("demo-proprio/univers/chez/adopte.json"))?.habitant === PROPRIO.id, "on retient de qui il est (rien n'est copié)");
 const u = await voir();
-ok(/^http/.test(u?.decor ?? "") && /^http/.test(u?.figurine?.assise ?? "") && /^http/.test(u?.figurine?.parle ?? ""), "tout le monde voit son décor, et sa figurine assise (bouche fermée, bouche ouverte)");
-ok(u?.place?.x === 0.5 && u.place.y === 0.9 && u.place.hauteur === 0.4 && u.hote?.x === 0.5, "📏 sa figurine à sa place, à la taille que la pièce demande");
+ok(/^http/.test(u?.decor ?? "") && /^http/.test(u?.figurine?.assise ?? "") && /^http/.test(u?.figurine?.parle ?? ""), "tout le monde voit son décor, et son Mini-moi assise (bouche fermée, bouche ouverte)");
+ok(u?.place?.x === 0.5 && u.place.y === 0.9 && u.place.hauteur === 0.4 && u.hote?.x === 0.5, "📏 son Mini-moi à sa place, à la taille que la pièce demande");
 ok(u?.cles?.length === 2 && u.cles.every((c) => Array.isArray(c.zone)) && u.cles[0].quoi === "un établi" && u.cles[0].source === "dit" && u.cles[1].source === "interpretation", "ses clés posées sur le décor (celle sans place reste dehors), avec leur pourquoi");
 ok(typeof u?.saison?.nom === "string" && u.saison.nom.length > 0 && typeof u.saison.emoji === "string", "la saison du mois");
 const brut = JSON.stringify(u ?? {});

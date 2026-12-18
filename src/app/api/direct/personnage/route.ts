@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   const p = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine : ta carte vient avec." }, { status: 403 });
+  if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi : ta carte vient avec." }, { status: 403 });
   if (p?.action === "creer") {
     const r = await creerCarte(supabase, moi, { reponses: p.reponses, gouts: p.gouts, phrase: p.phrase });
     if (!r.carte) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400 });

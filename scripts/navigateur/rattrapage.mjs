@@ -156,7 +156,7 @@ ok(await attendre(async () => /Sam · à 1:58/.test(await texte(p.locator(".rt-d
 ok((await p.locator(".rt-trace").count()) === 1, "… et rien de plus");
 for (const t of [121, 123, 125, 127, 129, 131, 133, 134]) await seconde(t), await p.waitForTimeout(300);
 await seconde(135.5);
-ok(await attendre(async () => (await p.locator('.gm[data-grand-moment="rire"]').count()) > 0), "la vidéo passe 2:15 : la figurine de Léa prend la scène (😂)");
+ok(await attendre(async () => (await p.locator('.gm[data-grand-moment="rire"]').count()) > 0), "la vidéo passe 2:15 : le Mini-moi de Léa prend la scène (😂)");
 ok((await p.locator(".gm .gm-bulle").count()) > 0, `sa bulle : « ${await texte(p.locator(".gm .gm-bulle").first())} »`);
 await p.screenshot({ path: `${process.env.ESSAI_CAPTURES ?? "/tmp"}/rattrapage-moment.png` }).catch(() => null);
 

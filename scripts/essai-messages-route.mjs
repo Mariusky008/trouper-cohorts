@@ -154,7 +154,7 @@ ok((await ecrire(LEA, SAM, "   ")).statut === 400 && (await ecrire(LEA, SAM, "  
 const trop = await ecrire(LEA, SAM, "a".repeat(1001));
 ok(trop.statut === 400 && trop.error === "Un message de 1 000 signes au plus.", `1 001 signes : « ${trop.error} »`);
 const vilain = await ecrire(LEA, SAM, "T'es vraiment un connard");
-ok(vilain.statut === 422 && vilain.error === "Ça, ta figurine ne le dit pas. Réessaie autrement 🙂", "un mot interdit : la phrase des vocaux");
+ok(vilain.statut === 422 && vilain.error === "Ça, ton Mini-moi ne le dit pas. Réessaie autrement 🙂", "un mot interdit : la phrase des vocaux");
 const jourParis = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
 await json(`${LEA.id}/ecrits-jour.json`, { jour: jourParis, n: 300 });
 const assez = await ecrire(LEA, SAM, "Encore un");
@@ -219,7 +219,7 @@ for (let k = 0; k < 40 && !et?.objets?.length; k++) {
   et = await lire(`fils/${paire(LEA, NINA)}/etagere.json`);
 }
 const pp = et?.objets?.[0];
-ok(pp?.genre === "date" && pp.citation === "Jeudi prochain je passe le permis, je stresse trop" && pp.etat === "propose" && pp.demande?.a === qui8(LEA.id), "leurs figurines lisent l'écrit : le permis se note (une question à Léa)");
+ok(pp?.genre === "date" && pp.citation === "Jeudi prochain je passe le permis, je stresse trop" && pp.etat === "propose" && pp.demande?.a === qui8(LEA.id), "leurs Mini-moi lisent l'écrit : le permis se note (une question à Léa)");
 
 // ═══ 🗑️ EFFACER ═══
 const ef = await ecrire(LEA, SAM, "Oups, pas pour toi");

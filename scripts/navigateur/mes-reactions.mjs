@@ -62,7 +62,7 @@ ok((await ines.locator(".mc-nav button.pris").innerText()).includes("Créer") &&
 ok((await texte("#reactions .rx-tete b")) === "Ta tête à la place des emojis" && (await texte("#reactions .rx-tete small")).includes("Un toucher, c’est envoyé"), "⚡ la promesse, en titre : « Ta tête à la place des emojis » — un toucher, c'est envoyé");
 const noms = await ines.locator("#reactions .rx-tuile .rx-nom").allInnerTexts();
 ok(noms.join("|") === "Mort de rire|Sérieusement ?|Bravo|Choqué|Bisou|Grimace|Amour|Top", `ses huit réactions, dessinées d'avance (${noms.join(" · ")})`);
-ok((await ines.locator("#reactions .rx-tuile.vraie").count()) === 1 && (await ines.locator('#reactions .rx-tuile.vraie[aria-label="Mort de rire"]').count()) === 1, "MDR a déjà sa pose (les autres : sa figurine et l'emoji)");
+ok((await ines.locator("#reactions .rx-tuile.vraie").count()) === 1 && (await ines.locator('#reactions .rx-tuile.vraie[aria-label="Mort de rire"]').count()) === 1, "MDR a déjà sa pose (les autres : son Mini-moi et l'emoji)");
 await ines.locator("#reactions").screenshot({ path: `${D}/reactions-1-grille.png` });
 
 // un toucher sur MDR : le sticker (512 px, détouré, le fond transparent)
@@ -77,7 +77,7 @@ ok((await texte(".rx-bandeau")).includes("« Mort de rire » est enregistré"), 
 fs.copyFileSync(mdr.chemin, `${D}/reactions-2-sticker-mdr.png`);
 // « Sérieusement ? » : pas encore de pose → sa figurine de tous les jours, l'emoji et le mot
 const ser = await telecharge(() => ines.locator('#reactions .rx-tuile[aria-label="Sérieusement ?"]').click());
-ok(ser.nom === "serieux-clikme.png" && (await sharp(ser.chemin).metadata()).width === 512, `« Sérieusement ? » : en attendant sa pose, sa figurine et l'emoji (${Math.round(ser.octets / 1024)} Ko)`);
+ok(ser.nom === "serieux-clikme.png" && (await sharp(ser.chemin).metadata()).width === 512, `« Sérieusement ? » : en attendant sa pose, son Mini-moi et l'emoji (${Math.round(ser.octets / 1024)} Ko)`);
 fs.copyFileSync(ser.chemin, `${D}/reactions-3-sticker-serieux.png`);
 await ines.waitForTimeout(500);
 const envois = (await lire("clik_meme_evenement", "message_id=like.r-*")).length || (await lire("clik_meme_evenement", "type=eq.partage")).filter((e) => String(e.message_id).startsWith("r-")).length;

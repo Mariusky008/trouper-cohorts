@@ -68,7 +68,7 @@ const conversation = (qui) => lire(`${qui.id}/monde/conversation.json`);
 
 // ═══ RÉSERVÉE AU PROPRIÉTAIRE ═══
 ok((await appeler(LEA, null, `clikme_habitant=${LEA.jeton}`)).statut === 403 && (await appeler(LEA, { action: "commencer" }, `clikme_habitant=${LEA.jeton}`)).statut === 403, "réservée au propriétaire");
-ok((await appeler(null)).etape === "transition" && (await appeler(null, { action: "commencer" })).statut === 400, "sans figurine sur ce téléphone : la transition, et rien ne commence");
+ok((await appeler(null)).etape === "transition" && (await appeler(null, { action: "commencer" })).statut === 400, "sans Mini-moi sur ce téléphone : la transition, et rien ne commence");
 
 // ═══ LA CONVERSATION ═══
 ok((await appeler(LEA)).etape === "transition", "Léa : la transition d'abord");
@@ -128,7 +128,7 @@ ok((await appeler(SAM, { action: "dicter", audio: "pas du son" })).statut === 40
 await appeler(SAM, { action: "effacer" });
 ok((await appeler(SAM)).etape === "transition" && (await conversation(SAM)) === null, "effacer : rien ne reste de sa conversation");
 const r1 = await fetch(`${BASE}/admin/univers/figurine`, { redirect: "manual", headers: { cookie: COOKIE_ADMIN } });
-ok([307, 308].includes(r1.status) && (r1.headers.get("location") ?? "").endsWith("/univers/figurine"), `/admin/univers/figurine mène à la nouvelle figurine (${r1.status})`);
+ok([307, 308].includes(r1.status) && (r1.headers.get("location") ?? "").endsWith("/univers/figurine"), `/admin/univers/figurine mène à la nouveau Mini-moi (${r1.status})`);
 
 console.log(echecs ? `\n${echecs} échec(s)` : "\nla conversation tient ✓");
 process.exit(echecs ? 1 : 0);

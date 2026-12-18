@@ -106,7 +106,7 @@ const sam = await ouvrir(SAM);
 await sam.goto(`${BASE}/univers/salons?theme=musique`, { waitUntil: "domcontentloaded" });
 ok(await attendre(sam, async () => (await sam.locator(".so[data-salon]").getAttribute("data-salon")) === "musique-1"), "Sam entre aussi");
 const L8 = qui8(LEA.id);
-ok(await attendre(lea, async () => (await lea.locator(`.so-fig[data-q="${qui8(SAM.id)}"]`).count()) === 1, 12000), "chez Léa, la figurine de Sam s'assoit");
+ok(await attendre(lea, async () => (await lea.locator(`.so-fig[data-q="${qui8(SAM.id)}"]`).count()) === 1, 12000), "chez Léa, le Mini-moi de Sam s'assoit");
 
 // ═══ LÉA PROPOSE UN LIEN : IL PART TOUT DE SUITE ═══
 await bandeL.locator("[data-proposer]").click();
@@ -121,7 +121,7 @@ ok(await attendre(lea, async () => (await feuille.count()) === 0 && (await bande
 ok(await attendre(lea, async () => (await lea.locator(".so-tele").getAttribute("data-tele")) === "MorceauLeaA" && (await lea.locator(".faux-yt").getAttribute("data-yt")) === "MorceauLeaA"), "sa télé le passe");
 const bandeS = sam.locator("[data-platine]");
 ok(await attendre(sam, async () => /Le choix de Léa/.test(await texte(bandeS)) && (await sam.locator(".faux-yt").getAttribute("data-yt")) === "MorceauLeaA", 12000), "chez Sam : « 🎵 Le choix de Léa », la même vidéo");
-ok(await attendre(sam, async () => (await sam.locator(`.so-fig[data-q="${L8}"][data-choix="1"] .so-note-choix`).count()) === 1), "… une note danse au-dessus de la figurine de Léa");
+ok(await attendre(sam, async () => (await sam.locator(`.so-fig[data-q="${L8}"][data-choix="1"] .so-note-choix`).count()) === 1), "… une note danse au-dessus du Mini-moi de Léa");
 const boiteNote = await sam.locator(`.so-fig[data-q="${L8}"] .so-note-choix`).boundingBox();
 const boiteFig = await sam.locator(`.so-fig[data-q="${L8}"]`).boundingBox();
 ok(boiteNote && boiteFig && boiteNote.width < 40 && boiteNote.height < 40 && boiteNote.y < boiteFig.y + 12, `… petite, au-dessus de sa tête (${JSON.stringify(boiteNote)})`);
@@ -139,7 +139,7 @@ ok(await attendre(lea, async () => (await bandeL.locator(`[data-coeur="${qui8(SA
 
 // ═══ 💃 : SA FIGURINE DANSE, CHEZ TOUT LE MONDE ═══
 await lea.locator("[data-r=danse]").click();
-ok(await attendre(sam, async () => (await sam.locator(`.so-fig[data-q="${L8}"][data-danse="danse"]`).count()) === 1, 12000), "💃 : chez Sam, la figurine de Léa danse");
+ok(await attendre(sam, async () => (await sam.locator(`.so-fig[data-q="${L8}"][data-danse="danse"]`).count()) === 1, 12000), "💃 : chez Sam, le Mini-moi de Léa danse");
 await sam.waitForTimeout(300);
 await sam.screenshot({ path: `${D}/salon-musique-2-choix-de-lea.png` });
 

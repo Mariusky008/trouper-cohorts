@@ -211,8 +211,8 @@ function Selfie({
       {/* 🔑 (14/12, marius : « sur mon nouveau téléphone, je n'ai pas l'option pour me connecter à mon compte ») personne
           encore sur ce téléphone : sa figurine existe peut-être ailleurs — l'adresse et le code la ramènent ici */}
       {villeADonner && <ProtegerFigurine mode="retrouver" />}
-      <h1>Créons ta figurine !</h1>
-      <p className="nf-doux">Un selfie de face, bien éclairé, sans personne d’autre sur la photo. Pablito en sculpte ta figurine de collection.</p>
+      <h1>Créons ton Mini-moi !</h1>
+      <p className="nf-doux">Un selfie de face, bien éclairé, sans personne d’autre sur la photo. Pablito en sculpte ton Mini-moi de collection.</p>
       <label className={`nf-photo${montree ? " prise" : ""}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {montree ? <img src={montree} alt="Ton selfie" /> : <span>📸 Mon selfie</span>}
@@ -271,7 +271,7 @@ function Selfie({
         <small>ClikMe est ouvert à partir de 15 ans.</small>
       </fieldset>
       <button type="button" className="nf-bouton" disabled={!pret} onClick={() => onEnvoyer(dAvant ? "avant" : photo, villeADonner ? villeEcrite(ville) : undefined, prenomValide(prenom) || undefined, age === "adulte")}>
-        {occupe ? "…" : "Créer ma figurine"}
+        {occupe ? "…" : "Créer mon Mini-moi"}
       </button>
       {!occupe && branche && manque.length > 0 && (
         <p className="nf-manque" data-manque aria-live="polite">
@@ -279,7 +279,7 @@ function Selfie({
         </p>
       )}
       {!branche && <p className="nf-doux">Le moteur d’image n’est pas branché ici.</p>}
-      <p className="nf-petit">Ta photo sert à sculpter ta figurine. Elle reste privée.</p>
+      <p className="nf-petit">Ta photo sert à sculpter ton Mini-moi. Elle reste privée.</p>
     </section>
   );
 }
@@ -314,7 +314,7 @@ function Atelier({ demande, depuis }: { demande?: string; depuis?: number }) {
   const tete = TETES[Math.floor(t / 1700) % TETES.length];
   return (
     <section className="nf-atelier" aria-label="L’atelier de Pablito" aria-busy="true">
-      <p className="nf-titre">{demande ? "Pablito retouche ta figurine" : "Pablito sculpte ta figurine"}</p>
+      <p className="nf-titre">{demande ? "Pablito retouche ton Mini-moi" : "Pablito sculpte ton Mini-moi"}</p>
       {demande && <p className="nf-demande">« {demande} »</p>}
       <div className="nf-pablito">
         {/* (l'audit du 2/12 : chaque tête était retéléchargée 4 à 5 fois — toutes posées une fois, une seule se montre) */}
@@ -332,7 +332,7 @@ function Atelier({ demande, depuis }: { demande?: string; depuis?: number }) {
       <div className="nf-barre" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(avance(t) * 100)}>
         <span style={{ width: `${avance(t) * 100}%` }} />
       </div>
-      <p className="nf-petit">Une minute environ. Tu peux poser ton téléphone : elle t’attendra ici.</p>
+      <p className="nf-petit">Une minute environ. Tu peux poser ton téléphone : il t’attendra ici.</p>
     </section>
   );
 }
@@ -361,7 +361,7 @@ function Scene({ image, parle, alt, apparait }: { image: string; parle?: string;
       <img className="nf-figurine" src={bouche && parle ? parle : image} alt={alt} />
       {parle && (
         <button type="button" className="nf-parler" onClick={() => setParler(true)}>
-          {parler ? "…" : "🗣️ Fais-la parler"}
+          {parler ? "…" : "🗣️ Fais-le parler"}
         </button>
       )}
     </div>
@@ -378,7 +378,7 @@ function Decouverte({ etat, occupe, faire }: { etat: EtatNouvelleFigurine; occup
   const [mots, setMots] = useState("");
   if (!vue)
     return (
-      <section className="nf-decouverte" aria-label="Ta figurine">
+      <section className="nf-decouverte" aria-label="Ton Mini-moi">
         <p className="nf-titre">Oups, l’atelier a raté son coup.</p>
         <p className="nf-doux">{derniere?.erreur || "Réessaie."}</p>
         <button type="button" className="nf-bouton" disabled={occupe || etat.restantes <= 0} onClick={() => void faire({ action: "refaire" })}>
@@ -389,10 +389,10 @@ function Decouverte({ etat, occupe, faire }: { etat: EtatNouvelleFigurine; occup
   // (la toute première, d'après son selfie : « La voilà ! » ; une retouche ; ou une autre, refaite d'après le selfie)
   const premiere = vue.id === faites[faites.length - 1].id && !vue.demande;
   return (
-    <section className="nf-decouverte" aria-label="Ta figurine" data-proposition={vue.id}>
+    <section className="nf-decouverte" aria-label="Ton Mini-moi" data-proposition={vue.id}>
       <p className="nf-titre">{vue.demande ? "Retouchée" : premiere ? "La voilà !" : "Une nouvelle"}</p>
       {vue.demande && <p className="nf-demande">« {vue.demande} »</p>}
-      <Scene key={vue.id} image={vue.image} alt="Ta figurine, assise dans son fauteuil" apparait />
+      <Scene key={vue.id} image={vue.image} alt="Ton Mini-moi, assis dans son fauteuil" apparait />
       {derniere?.etat === "erreur" && derniere.id !== vue.id && <p className="nf-erreur">La dernière retouche a raté : {derniere.erreur}</p>}
       {!retouche ? (
         <div className="nf-gestes">
@@ -403,7 +403,7 @@ function Decouverte({ etat, occupe, faire }: { etat: EtatNouvelleFigurine; occup
             ✏️ Retoucher
           </button>
           <button type="button" className="nf-lien" disabled={occupe || etat.restantes <= 0} onClick={() => void faire({ action: "refaire" })}>
-            Elle ne me ressemble pas
+            Il ne me ressemble pas
           </button>
         </div>
       ) : (
@@ -455,9 +455,9 @@ function Validee({ etat, piece, place, premiersPas = false, onRefaire }: { etat:
   const f = etat.figurine;
   if (!f?.images.assise) return <p className="nf-centre">Un instant…</p>;
   return (
-    <section className="nf-validee" aria-label="Ta figurine est prête">
-      <p className="nf-titre">Ta figurine est prête !</p>
-      <Scene image={f.images.assise} parle={f.images.assise_parle} alt="Ta figurine, assise dans son fauteuil" />
+    <section className="nf-validee" aria-label="Ton Mini-moi est prêt">
+      <p className="nf-titre">Ton Mini-moi est prêt !</p>
+      <Scene image={f.images.assise} parle={f.images.assise_parle} alt="Ton Mini-moi, assis dans son fauteuil" />
       {f.enCours ? (
         <p className="nf-doux" aria-live="polite">
           Pablito prépare ses autres poses : bouche ouverte, debout…
@@ -466,7 +466,7 @@ function Validee({ etat, piece, place, premiersPas = false, onRefaire }: { etat:
         f.images.debout && (
           <div className="nf-poses" aria-label="Ses poses">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={f.images.debout} alt="Ta figurine, debout" />
+            <img src={f.images.debout} alt="Ton Mini-moi, debout" />
           </div>
         )
       )}
@@ -503,7 +503,7 @@ function Validee({ etat, piece, place, premiersPas = false, onRefaire }: { etat:
         </>
       )}
       <button type="button" className="nf-lien" onClick={onRefaire}>
-        Refaire ma figurine
+        Refaire mon Mini-moi
       </button>
     </section>
   );
@@ -522,11 +522,11 @@ const STYLES = `
 .nf-doux{margin:0;color:#6b4a2b;line-height:1.45}
 .nf-petit{margin:0;font-size:13px;color:#7d5a37}
 .nf-manque{margin:-4px 0 0;font-size:13.5px;font-weight:700;color:#8a4b1c}
-/* (l'audit du 28/11) « 🏠 Choisis ta pièce » reste en bas de l'écran, sans avoir à défiler sous la figurine */
+/* (l'audit du 28/11) « 🏠 Choisis ta pièce » reste en bas de l'écran, sans avoir à défiler sous le Mini-moi */
 .nf-validee .nf-vers{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 10px 26px rgba(58,36,18,.45)}
 .nf-validee .nf-scene{max-height:58dvh}
 .nf-centre{margin:40vh 0 0}
-/* 🔐 (S4) « Ne perds jamais ta figurine », juste après « C'est moi ! » : la carte sombre de l'appli */
+/* 🔐 (S4) « Ne perds jamais ton Mini-moi », juste après « C'est moi ! » : la carte sombre de l'appli */
 .nf-proteger{align-self:stretch;border-radius:22px;background:#2A0F1F;color:#FFF4E6;text-align:left}
 .nf-proteger .cn-proteger{border:0;background:none}
 .nf-proteger .mp-bouton{min-height:46px;padding:0 16px;border:0;border-radius:14px;background:#FF2E9A;color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer}

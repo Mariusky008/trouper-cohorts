@@ -13,7 +13,7 @@ import { STYLES_BIENVENUE } from "../collection/bienvenue";
 import { BienvenueChezPablito, STYLES_BIENVENUE_CHEZ } from "../collection/bienvenue-chez";
 
 const FINS = {
-  creer: "Dans l’appli, « 📸 Je crée ma figurine » ouvre l’atelier : le selfie, puis la figurine.",
+  creer: "Dans l’appli, « 📸 Créer mon Mini-moi » ouvre l’atelier : le selfie, puis le Mini-moi.",
   passer: "Dans l’appli, « Passer » et « Plus tard » ferment la bienvenue ; elle ne revient plus d’elle-même sur ce téléphone.",
 };
 

@@ -121,7 +121,7 @@ ok((await p.evaluate(() => localStorage.getItem("clikme-salon"))) === "1", "le t
 ok(await attendre(async () => apercus.some((u) => u.includes(SAM.cle)), 10000), "⚡ la conversation de Sam, préchargée dans un temps mort");
 ok((await nonLus()) === 1, "… sans la marquer lue (toujours 1 non-lu)");
 await p.locator(carte).click();
-ok(await salonPret(), "la même carte ouvre le salon du duo : la pièce, les deux figurines posées");
+ok(await salonPret(), "la même carte ouvre le salon du duo : la pièce, les deux Mini-moi posées");
 ok((await texte("[data-salon-du-duo] .sd-qui b")) === "Sam", `en haut : Sam (${await texte("[data-salon-du-duo] .sd-qui b")})`);
 ok((await p.locator(".pr-plein").count()) === 0, "… et plus l'ancien écran");
 ok(await attendre(async () => (await texte("[data-salon-du-duo] .sd-bulle.autre")) === "Coucou Léa ! Tu viens ce soir ?"), "la bulle de Sam, dans la scène");

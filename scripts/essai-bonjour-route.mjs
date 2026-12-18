@@ -113,7 +113,7 @@ ok((await son(SAM, "/api/direct/bonjour/pas-une-cle")).statut === 404, "une clé
 ok(garder(await appel(LEA, "/api/direct/salons-ouverts", { action: "entrer", theme: "foot" })).statut === 200, "Léa entre au salon du foot");
 const e2 = garder(await appel(SAM, "/api/direct/salons-ouverts", { action: "entrer", theme: "foot" }));
 const elle = e2.ouverture?.presents?.find((p) => p.prenom === "Léa");
-ok(elle?.bonjour === src1, "Sam y entre : la figurine de Léa a son bonjour");
+ok(elle?.bonjour === src1, "Sam y entre : le Mini-moi de Léa a son bonjour");
 ok(!e2.ouverture?.presents?.find((p) => p.prenom === "Sam")?.bonjour, "… lui, pas encore");
 
 // ═══ DANS LE FIL DE HUGO ═══
@@ -122,21 +122,21 @@ const salonFoot = (fil?.pieces ?? []).find((p) => p.sorte === "salon" && p.theme
 ok(salonFoot?.presents?.find((p) => p.prenom === "Léa")?.bonjour === src1, `le fil de Hugo : le salon du foot, Léa et son bonjour (${salonFoot ? "le salon est là" : "pas de salon"})`);
 
 // ═══ AUTOUR ═══
-ok(garder(await appel(LEA, "/api/direct/autour", { action: "poser", lieu: BISTROT, mot: "Ce soir, je suis là", tete: "humeur", qui: "tous" })).statut === 200, "elle pose sa figurine au Petit Bistrot");
+ok(garder(await appel(LEA, "/api/direct/autour", { action: "poser", lieu: BISTROT, mot: "Ce soir, je suis là", tete: "humeur", qui: "tous" })).statut === 200, "elle pose son Mini-moi au Petit Bistrot");
 const posees = garder(await appel(SAM, `/api/direct/autour?figurines=1&lieu=${BISTROT}`)).figurines ?? [];
-ok(posees.find((f) => f.prenom === "Léa")?.bonjour === src1, "Autour : sa figurine posée a son bonjour");
+ok(posees.find((f) => f.prenom === "Léa")?.bonjour === src1, "Autour : son Mini-moi posée a son bonjour");
 
 // ═══ ELLE LE REFAIT ═══
 await pause(20);
 const VOIX2 = Buffer.concat([Buffer.from("1a45dfa3", "hex"), crypto.randomBytes(3000)]);
-ok(!d1.double?.vivant && !d1.double?.bonjour?.phrase, "🎬 (MS2) pas encore de figurine vivante, pas de phrase");
+ok(!d1.double?.vivant && !d1.double?.bonjour?.phrase, "🎬 (MS2) pas encore de Mini-moi vivante, pas de phrase");
 // (🎬 MS2 : sa vidéo de bonjour est tournée — la fabrique des rushes l'a rangée — et elle lit une phrase au prompteur)
 await deposer(`${LEA.id}/serie/bonjour/video.mp4`, Buffer.from("00000018667479706d703432", "hex"), "video/mp4");
 const d2 = garder(await appel(LEA, "/api/direct/mon-double", { action: "bonjour", son: enData(VOIX2), duree: 1.8, phrase: "  Coucou, c’est moi !   Installe-toi.  " }));
 const src2 = d2.double?.bonjour?.src ?? "";
 ok(src2 && src2 !== src1 && d2.double.bonjour.duree === 1.8, "elle le refait : une nouvelle adresse");
 ok(d2.double.bonjour.phrase === "Coucou, c’est moi ! Installe-toi.", `🎬 … avec sa phrase, nettoyée (« ${d2.double.bonjour.phrase} »)`);
-ok(typeof d2.double.vivant === "string" && d2.double.vivant.length > 0, "🎬 … et sa figurine vivante (sa vidéo de bonjour)");
+ok(typeof d2.double.vivant === "string" && d2.double.vivant.length > 0, "🎬 … et son Mini-moi vivante (sa vidéo de bonjour)");
 ok(Boolean(garder(await appel(LEA, "/api/direct/mon-double")).double?.vivant), "🎬 … aussi à l'ouverture de « Mon double »");
 ok((await lire(`${LEA.id}/bonjour.json`))?.phrase === "Coucou, c’est moi ! Installe-toi.", "🎬 … rangée avec le son");
 ok((await son(SAM, src2)).octets.equals(VOIX2), "… on entend le nouveau");
@@ -148,7 +148,7 @@ const d3 = garder(await appel(LEA, "/api/direct/mon-double", { action: "bonjour"
 ok(d3.statut === 200 && !d3.double?.bonjour, "elle l'enlève : plus de bonjour");
 ok((await son(SAM, src2)).statut === 404, "… plus rien à entendre");
 const posees2 = garder(await appel(SAM, `/api/direct/autour?figurines=1&lieu=${BISTROT}`)).figurines ?? [];
-ok(posees2.some((f) => f.prenom === "Léa") && !posees2.find((f) => f.prenom === "Léa")?.bonjour, "… Autour, sa figurine est muette");
+ok(posees2.some((f) => f.prenom === "Léa") && !posees2.find((f) => f.prenom === "Léa")?.bonjour, "… Autour, son Mini-moi est muette");
 
 ok(!/exemple/i.test(JSON.stringify(tous)), "jamais le mot « exemple »");
 console.log(echecs ? `\n${echecs} échec(s)` : "\nle bonjour, avec sa voix, tient ✓");

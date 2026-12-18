@@ -54,7 +54,7 @@ function unAngle(c: Carte): string {
 
 function consigne(c: Carte, sauf: readonly string[], theme: Theme | null): string {
   return [
-    "Tu écris UN mème pour ClikMe : une ou deux phrases que la figurine d'une personne dira À SA PLACE, à la première personne (« je »), dans une petite vidéo qu'elle enverra à ses amis.",
+    "Tu écris UN mème pour ClikMe : une ou deux phrases que le Mini-moi d'une personne dira À SA PLACE, à la première personne (« je »), dans une petite vidéo qu'elle enverra à ses amis.",
     theme ? `C'est sa réponse au MÈME DU JOUR, le même thème pour tout le monde aujourd'hui : « ${theme.titre} ». Réponds à ce thème, à sa manière.` : "",
     "Le mème doit lui ressembler : appuie-toi sur son personnage ci-dessous, et cette fois surtout sur " + unAngle(c) + ".",
     "DRÔLE, tendre, de l'autodérision ; jamais moqueur envers les autres, jamais blessant. En français, avec le tutoiement si elle s'adresse à quelqu'un.",

@@ -99,7 +99,7 @@ const tient = await p.evaluate(() => {
 });
 ok(
   tient.la && tient.img && (await texte(".tf-moi .tf-tete-nom")).includes("🤦") && (await p.locator(".tf-moi .tf-v[aria-checked=true]").count()) === 1 && (await p.locator('.tf-moi .tf-v[data-cle="tete"][aria-checked=true]').count()) === 1,
-  "« 🤦 Oh non » : sa figurine se tient la tête (son image, son nom dessous, et un seul choix pour toute la rangée)",
+  "« 🤦 Oh non » : son Mini-moi se tient la tête (son image, son nom dessous, et un seul choix pour toute la rangée)",
 );
 await p.screenshot({ path: `${D}/attitudes-1-son-visage.png` });
 
@@ -139,7 +139,7 @@ const recu = await q.evaluate(() => {
   const f = document.querySelector('.mr-fig[data-visage="tete"]');
   return { la: Boolean(f), img: [...(f?.querySelectorAll("img") ?? [])].some((i) => /tete-n\.webp/.test(decodeURIComponent(i.src))) };
 });
-ok(m2.statut === 200 && recu.la && recu.img, `sans vidéo : sa figurine se tient la tête chez celui qui le reçoit (${JSON.stringify(recu)})`);
+ok(m2.statut === 200 && recu.la && recu.img, `sans vidéo : son Mini-moi se tient la tête chez celui qui le reçoit (${JSON.stringify(recu)})`);
 await r.close();
 
 ok((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0 && !/exemple/i.test(await p.evaluate(() => document.body.innerText)), "rien ne déborde, sans le mot interdit");

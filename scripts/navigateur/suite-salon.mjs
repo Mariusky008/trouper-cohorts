@@ -183,7 +183,7 @@ await lea.screenshot({ path: `${D}/suite-salon-0-carte.png` });
 await carte.locator("[data-ouvrir-suite]").click();
 const suite = lea.locator(`[data-suite-video="${v0}"]`);
 ok(await attendre(lea, async () => (await suite.locator(`[data-mot="${qui8(SAM.id)}"]`).count()) === 1, 15000), "un toucher : sa suite (le mot de Sam)");
-ok((await suite.locator("[data-laisser-mot]").count()) === 1, "… « Laisser un mot avec ma figurine »");
+ok((await suite.locator("[data-laisser-mot]").count()) === 1, "… « Laisser un mot avec mon Mini-moi »");
 ok((await texte(suite.locator("[data-suite-suivante]"))) === "Fermer", "… pas de compte à rebours : « Fermer »");
 await lea.waitForTimeout(1500);
 ok((await texte(suite.locator("[data-suite-suivante]"))) === "Fermer" && (await suite.count()) === 1, "… elle reste ouverte");
@@ -192,7 +192,7 @@ await lea.screenshot({ path: `${D}/suite-salon-1-suite.png` });
 
 // ═══ 🗣️ LA BOUCHE DE SAM SUIT SA VOIX ═══
 const figSam = suite.locator(`[data-mot="${qui8(SAM.id)}"] [data-vivante]`);
-ok((await figSam.count()) === 1 && (await figSam.locator('img[data-tete="parle"]').count()) === 1, "sa figurine vivante, avec sa tête « bouche ouverte » prête");
+ok((await figSam.count()) === 1 && (await figSam.locator('img[data-tete="parle"]').count()) === 1, "son Mini-moi vivante, avec sa tête « bouche ouverte » prête");
 await suite.locator(`[data-ecouter="${qui8(SAM.id)}"]`).click();
 const vues = [];
 const fin = Date.now() + 2600;

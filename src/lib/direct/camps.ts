@@ -96,7 +96,7 @@ export const PHRASES_CAMPS = {
   quiARaison: "⚔️ Qui a raison ? Défie l’autre camp",
   terminee: "Vidéo terminée",
   divise: (t: number) => `⚡ à ${minuteFrise(t)}, ça divise`,
-  rejoint: "✓ Ta figurine a rejoint sa tribune",
+  rejoint: "✓ Ton Mini-moi a rejoint sa tribune",
   personne: "Personne encore : sois le premier.",
   plusTard: "Plus tard",
   changer: "Changer de camp",

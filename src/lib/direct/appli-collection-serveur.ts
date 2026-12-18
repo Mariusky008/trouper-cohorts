@@ -61,7 +61,7 @@ export async function lierAppli(supabase: Supabase, jeton: unknown): Promise<{ d
   if (!(Date.now() - Date.parse(s(f.le)) < VALIDITE_JETON)) return { error: "Ce lien d’installation a expiré." };
   const { data } = await supabase.from("human_habitants").select("device_token").eq("id", s(f.h)).maybeSingle();
   const d = s((data as { device_token?: unknown } | null)?.device_token);
-  return d ? { deviceToken: d } : { error: "Ta figurine est introuvable." };
+  return d ? { deviceToken: d } : { error: "Ton Mini-moi est introuvable." };
 }
 
 // ─── 2. 🔔 les abonnements ─────────────────────────────────────────────────────────────────────────────────────────
@@ -224,7 +224,7 @@ export function notifReponse(prenom: string, r: { meme: string; ou?: string; url
   const qui = prenom.trim() || "Quelqu’un";
   return {
     titre: `↩️ ${qui} t’a répondu${r.duo ? " en duo" : ""} !`,
-    corps: r.duo ? "Avec sa figurine, à côté de la tienne. Viens voir 👀" : `${r.ou ? `${r.ou} · ` : ""}avec sa figurine. Viens voir 👀`,
+    corps: r.duo ? "Avec son Mini-moi, à côté du tien. Viens voir 👀" : `${r.ou ? `${r.ou} · ` : ""}avec son Mini-moi. Viens voir 👀`,
     url: r.url,
     tag: `reponse-${r.meme}`,
   };
@@ -263,9 +263,9 @@ export async function prevenirDUneReponse(supabase: Supabase, auteur: string, de
 export function notifParole(prenom: string, url: string, cle: string, facon: "parle" | "repond" | "premiere" = "parle", panneau = ""): Notif {
   const qui = prenom.trim() || "Un proche";
   // 🪧 un panneau que sa figurine brandit (« La conversation vivante », lot R4a)
-  if (panneau) return { titre: `🪧 ${qui} : « ${panneau} »`, corps: "Sa figurine te le montre. Viens voir 👀", url, tag: `parole-${cle}` };
-  if (facon !== "parle") return { titre: `🎙️ ${qui} t’a répondu avec sa figurine !`, corps: facon === "premiere" ? "Sa toute première. Viens l’écouter 👂" : "Viens l’écouter 👂", url, tag: `parole-${cle}` };
-  return { titre: `🎙️ ${qui} t’a parlé !`, corps: "Sa figurine a un message pour toi. Viens l’écouter 👂", url, tag: `parole-${cle}` };
+  if (panneau) return { titre: `🪧 ${qui} : « ${panneau} »`, corps: "Son Mini-moi te le montre. Viens voir 👀", url, tag: `parole-${cle}` };
+  if (facon !== "parle") return { titre: `🎙️ ${qui} t’a répondu avec son Mini-moi !`, corps: facon === "premiere" ? "Sa toute première. Viens l’écouter 👂" : "Viens l’écouter 👂", url, tag: `parole-${cle}` };
+  return { titre: `🎙️ ${qui} t’a parlé !`, corps: "Son Mini-moi a un message pour toi. Viens l’écouter 👂", url, tag: `parole-${cle}` };
 }
 const PAROLES_PAR_JOUR = 30;
 

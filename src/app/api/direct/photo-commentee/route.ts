@@ -38,7 +38,7 @@ import { changerNotrePhoto, demanderLeFaceAFace, epinglerUnMessage, maPhotoDuMom
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const sansCache = { "cache-control": "private, no-store" };
-const sansFigurine = () => NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403, headers: sansCache });
+const sansFigurine = () => NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 403, headers: sansCache });
 
 export async function GET(req: Request) {
   const supabase = createAdminClient();

@@ -110,7 +110,7 @@ export function repliqueDHabitue(h: Habitue, cle: string, t: number, jeunes = fa
 
 export const PHRASES_HABITUES = {
   badge: "Habitué du salon",
-  fiche: "Je ne suis pas une vraie personne présente : je tiens compagnie quand la salle est calme, avec la figurine d’un ami de ClikMe qui l’a prêtée. Je réponds à tes gestes avec des phrases écrites d’avance, je ne connais pas la vidéo, et je ne compte jamais parmi ceux qui regardent.",
+  fiche: "Je ne suis pas une vraie personne présente : je tiens compagnie quand la salle est calme, avec le Mini-moi d’un ami de ClikMe qui l’a prêté. Je réponds à tes gestes avec des phrases écrites d’avance, je ne connais pas la vidéo, et je ne compte jamais parmi ceux qui regardent.",
   fermer: "Fermer",
   voir: (nom: string) => `Qui est ${nom} ?`,
 } as const;

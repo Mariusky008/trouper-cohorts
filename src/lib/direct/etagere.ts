@@ -721,13 +721,13 @@ export function oubliDans(jusqua: string, aujourdhui: string): string {
 }
 /** 🔔 L'envoi du matin, quand il n'a rien d'autre à dire : « 📌 Ta figurine a 2 choses à te demander ». */
 export const notifQuestions = (n: number): { titre: string; corps: string } => ({
-  titre: `📌 Ta figurine a ${n > 1 ? `${n} choses` : "une chose"} à te demander`,
-  corps: "Elle attend ton oui pour les ranger sur ton étagère.",
+  titre: `📌 Ton Mini-moi a ${n > 1 ? `${n} choses` : "une chose"} à te demander`,
+  corps: "Il attend ton oui pour les ranger sur ton étagère.",
 });
 /** ⚙️ Le réglage (dans « Moi »). */
 export const REGLAGE_RANGE_SEUL = {
-  titre: "Ma figurine range sans me demander",
-  aide: "Ce que vos figurines notent sur toi se range tout de suite sur votre étagère, sans « Je le range ? ». Ce qu’un proche y dépose pour toi se demande toujours.",
+  titre: "Mon Mini-moi range sans me demander",
+  aide: "Ce que vos Mini-moi notent sur toi se range tout de suite sur votre étagère, sans « Je le range ? ». Ce qu’un proche y dépose pour toi se demande toujours.",
 } as const;
 
 // ─── ce que dit la figurine qui voit noter ────────────────────────────────────────────────────────
@@ -749,7 +749,7 @@ export function phraseDeNote(genre: GenreObjet, graine: string, avant = ""): str
 
 /** Les règles, en clair (la page de l'étagère). */
 export const REGLES_ETAGERE =
-  "Vos figurines notent une ou deux choses par conversation, au plus, et demandent avant de les ranger. Rien de sensible (santé, argent, amours). Tout se voit des deux côtés, et chacun peut retirer un souvenir. Les visiteurs de ton univers ne voient pas votre étagère. Et vous pouvez tout garder vous-mêmes : 📌 sur une bulle.";
+  "Vos Mini-moi notent une ou deux choses par conversation, au plus, et demandent avant de les ranger. Rien de sensible (santé, argent, amours). Tout se voit des deux côtés, et chacun peut retirer un souvenir. Les visiteurs de ton univers ne voient pas votre étagère. Et vous pouvez tout garder vous-mêmes : 📌 sur une bulle.";
 
 // ─── lot E2 : plus tard ────────────────────────────────────────────────────────────────────────────
 /** Le titre, sa première lettre en minuscule (« le permis de Léa »). */
@@ -905,10 +905,10 @@ export function phraseRappel(cas: CasRappel, titre: string, emoji: string, idees
 /** 🔔 La notification du matin, quand il y a un rappel : le rappel fait le titre (7.2). */
 export function notifRappel(cas: CasRappel, titre: string, emoji: string, idees = false): { titre: string; corps: string } {
   const t = minuscule(titre);
-  if (cas === "anniv3") return { titre: `📌 Dans 3 jours : ${t} ${emoji}`, corps: idees ? "Ta figurine a des idées. Viens voir 👀" : "Ta figurine t’en parle ce matin." };
-  if (cas === "lendemain") return { titre: `📌 Hier : ${t} ${emoji}`, corps: "Tu lui demandes comment c’était ? Ta figurine t’attend." };
-  if (cas === "mien") return { titre: `📌 Aujourd’hui : ${t} ${emoji}`, corps: "Tu l’avais posé sur ton étagère. Ta figurine t’en parle ce matin." };
-  const corps = cas === "epreuve" ? "Un petit mot avant le départ ? Ta figurine t’attend." : cas === "anniv" ? "Tu lui souhaites ? Ta figurine t’attend." : "Un petit mot ? Ta figurine t’attend.";
+  if (cas === "anniv3") return { titre: `📌 Dans 3 jours : ${t} ${emoji}`, corps: idees ? "Ton Mini-moi a des idées. Viens voir 👀" : "Ton Mini-moi t’en parle ce matin." };
+  if (cas === "lendemain") return { titre: `📌 Hier : ${t} ${emoji}`, corps: "Tu lui demandes comment c’était ? Ton Mini-moi t’attend." };
+  if (cas === "mien") return { titre: `📌 Aujourd’hui : ${t} ${emoji}`, corps: "Tu l’avais posé sur ton étagère. Ton Mini-moi t’en parle ce matin." };
+  const corps = cas === "epreuve" ? "Un petit mot avant le départ ? Ton Mini-moi t’attend." : cas === "anniv" ? "Tu lui souhaites ? Ton Mini-moi t’attend." : "Un petit mot ? Ton Mini-moi t’attend.";
   return { titre: `📌 Aujourd’hui : ${t} ${emoji}`, corps };
 }
 /** 🎭 Les mots du mème proposé avec un rappel (le studio s'ouvre avec eux). */
@@ -938,7 +938,7 @@ export type RappelVu = { id: string; cle: string; prenom: string; image: string;
 export const RANGS_LIGNE = { question: 2.95, rappel: 2.9, note: 2.8, relance: 2.7 } as const;
 export function ligneEtagere(x: { question?: ObjetGarde | null; rappel?: Rappel | null; nouveau?: ObjetGarde | null; relance?: { objet: ObjetGarde; n: number } | null }, moi8: string): LigneEtagere | null {
   // 📌 (lot E5) une question qui l'attend : juste après un message non lu
-  if (x.question) return { txt: `📌 Ta figurine te demande : ${sonTitre(x.question, moi8)} ?`, rang: RANGS_LIGNE.question };
+  if (x.question) return { txt: `📌 Ton Mini-moi te demande : ${sonTitre(x.question, moi8)} ?`, rang: RANGS_LIGNE.question };
   if (x.rappel && x.rappel.cas !== "encourage") {
     const o = x.rappel.objet;
     const quand = x.rappel.cas === "anniv3" ? "Dans 3 jours" : x.rappel.cas === "lendemain" ? "Hier" : "Aujourd’hui";
@@ -1106,7 +1106,7 @@ export const RAYONS_MIENS: { cle: RayonCle; nom: string }[] = [
   { cle: "rires", nom: "Mes fous rires" },
 ];
 export const REGLES_MON_ETAGERE =
-  "Ce que vos figurines notent sur toi, dans toutes tes conversations, se range aussi ici. Tu peux y déposer ce que tu veux. Rien que pour toi : tu choisis ce que tes visiteurs voient.";
+  "Ce que vos Mini-moi notent sur toi, dans toutes tes conversations, se range aussi ici. Tu peux y déposer ce que tu veux. Rien que pour toi : tu choisis ce que tes visiteurs voient.";
 export const DEPOT = {
   /** Ce qu'on peut déposer en un jour (toutes étagères confondues). */
   parJour: 12,

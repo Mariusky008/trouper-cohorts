@@ -95,7 +95,7 @@ ok(eZoe?.salon?.id === "musique-1", "Zoé est dans le salon de la musique");
 ok((await salon(NOE, { action: "entrer", theme: "foot" })).ouverture?.salon?.maison === "jeunes", "Noé (15 ans) dans le salon du foot des 15-17 ans");
 ok((await salon(LEA, { action: "entrer", theme: "cuisine" })).ouverture?.salon?.id === "cuisine-1", "Léa, seule dans le salon de la cuisine");
 const pose = await appel(HUGO, "/api/direct/autour", { action: "poser", lieu: BISTROT, mot: "Qui vient prendre un café ?", tete: "humeur", qui: "tous" });
-ok(pose.statut === 200, "Hugo a posé sa figurine au Petit Bistrot");
+ok(pose.statut === 200, "Hugo a posé son Mini-moi au Petit Bistrot");
 
 // ═══ SANS COMPTE ; SANS ÂGE ═══
 ok((await appel(null, "/api/direct/fil-decouvrir")).statut === 401, "sans compte : 401");
@@ -104,23 +104,23 @@ ok(fTom?.age === true && !fTom.pieces.some((p) => p.sorte === "salon"), "Tom, sa
 
 // ═══ LE FIL DE LÉA ═══
 const f1 = garder(await fil(LEA));
-ok(f1?.moi?.prenom === "Léa" && Boolean(f1.moi.figurine?.tete), "sa figurine, au bord de chaque pièce");
+ok(f1?.moi?.prenom === "Léa" && Boolean(f1.moi.figurine?.tete), "son Mini-moi, au bord de chaque pièce");
 const ordre = f1.pieces.map((p) => (p.sorte === "salon" ? p.theme : p.sorte));
 const RESTE = ["influ", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "sciences", "livres", "animaux", "revisions"]; // (seize pièces au plus : les jeunes parents attendent)
 ok(ordre.join() === ["foot", "autour", "musique", "cuisine", ...RESTE].join(), `l'ordre (lot F4) : ses proches en direct (Sam et Hugo, au foot), Autour, les autres salons en direct ; puis les salons sans personne, sa passion d'abord — l'humeur de ses proches est montée dans « Quoi de neuf ? » (${ordre.join()})`);
 ok([...(f1.pieces[0]?.proches ?? [])].sort().join() === "Hugo,Sam" && !f1.pieces.find((p) => p.theme === "musique")?.proches, "… « 👋 Sam et Hugo sont là » (ses proches) ; pas au salon de la musique (Zoé ne l'est pas des deux côtés)");
 const foot = f1.pieces[0];
 ok(foot?.sorte === "salon" && foot.mien && foot.id === "foot-1" && foot.nom === "Le salon du sport" && foot.e === "🏅", "le salon du foot, sa passion");
-ok(foot.presents.length === 2 && foot.presents.map((p) => p.prenom).sort().join() === "Hugo,Sam" && foot.presents.every((p) => /\/api\/direct\/salon\/fichier\//.test(p.src)), "… Sam et Hugo, leurs figurines (pas elle)");
+ok(foot.presents.length === 2 && foot.presents.map((p) => p.prenom).sort().join() === "Hugo,Sam" && foot.presents.every((p) => /\/api\/direct\/salon\/fichier\//.test(p.src)), "… Sam et Hugo, leurs Mini-moi (pas elle)");
 ok(foot.bulles.map((b) => b.texte).join(" ") === "Quel but ! 😂" && foot.bulles.every((b) => b.prenom === "Sam"), `… leurs bulles des dix dernières minutes (${foot.bulles.map((b) => b.texte).join(" ")})`);
 ok(/^[A-Za-z0-9_-]{11}$/.test(foot.video?.id ?? "") && Boolean(foot.video.titre), "… ce qui passe à sa télé");
 ok(!JSON.stringify(f1).includes(SAM.id) && !JSON.stringify(f1).includes(HUGO.id), "… leurs comptes ne sont jamais montrés");
 // (☀️ 26 novembre 2026 : l'humeur de ses proches est en haut, dans « Quoi de neuf ? »)
 const humeur = f1.quoiDeNeuf;
 ok(humeur && humeur.mienne === null && humeur.decouvrir.length === 0 && humeur.proches.map((p) => p.prenom).join() === "Sam,Hugo", `« Quoi de neuf ? » : l'humeur de ses proches, Sam d'abord (une humeur douce), Hugo ; pas Zoé ; la sienne pas encore dite (${humeur?.proches?.map((p) => p.prenom).join()})`);
-ok(humeur.proches[0].humeur === "tristesse" && humeur.proches[0].doux && /^[a-f0-9]{16}$/.test(humeur.proches[0].cle) && Boolean(humeur.proches[0].figurine?.tete), "… sa tristesse, sa clé (pour lui répondre), sa figurine");
+ok(humeur.proches[0].humeur === "tristesse" && humeur.proches[0].doux && /^[a-f0-9]{16}$/.test(humeur.proches[0].cle) && Boolean(humeur.proches[0].figurine?.tete), "… sa tristesse, sa clé (pour lui répondre), son Mini-moi");
 const autour = f1.pieces[1];
-ok(autour?.sorte === "autour" && autour.lieu === BISTROT && autour.nomLieu === "Le Petit Bistrot" && autour.figurine.mot === "Qui vient prendre un café ?" && autour.figurine.prenom === "Hugo", "la figurine posée par Hugo, avec son mot du jour");
+ok(autour?.sorte === "autour" && autour.lieu === BISTROT && autour.nomLieu === "Le Petit Bistrot" && autour.figurine.mot === "Qui vient prendre un café ?" && autour.figurine.prenom === "Hugo", "le Mini-moi posée par Hugo, avec son mot du jour");
 const musique = f1.pieces[2];
 ok(musique?.sorte === "salon" && musique.theme === "musique" && !musique.mien && musique.presents.map((p) => p.prenom).join() === "Zoé" && musique.morceau === null, "le salon de la musique : Zoé, la radio du salon");
 const cuisine = f1.pieces[3];
@@ -140,7 +140,7 @@ ok(eLea?.salon?.id === "foot-1" && eLea.presents.length === 3, "Léa entre dans 
 const r = await salon(LEA, { action: "ecrire", salon: "foot-1", sorte: "reaction", cle: "rire" });
 ok(r.statut === 200 && r.message?.cle === "rire", "sa réaction part au salon");
 const vuParSam = (await appel(SAM, `${SALONS}?salon=foot-1&depuis=${Date.now() - 30_000}`)).pouls;
-ok(vuParSam?.messages?.some((m) => m.prenom === "Léa" && m.cle === "rire") && vuParSam.ici.length === 3, "Sam la voit : sa figurine assise, sa réaction");
+ok(vuParSam?.messages?.some((m) => m.prenom === "Léa" && m.cle === "rire") && vuParSam.ici.length === 3, "Sam la voit : son Mini-moi assise, sa réaction");
 const f2 = garder(await fil(LEA));
 ok(f2.pieces[0].presents.length === 2 && !f2.pieces[0].bulles.some((b) => b.prenom === "Léa"), "dans son fil, le salon reste celui des autres (ni elle, ni ses bulles)");
 

@@ -102,7 +102,7 @@ await p.goto(`${BASE}/collection#moi`, { waitUntil: "networkidle" });
 await attendre(async () => (await p.locator('#o-personnage [data-ligne="sauver"]').count()) === 1, 20000);
 await p.locator('#o-personnage [data-ligne="sauver"]').click();
 const champ = p.locator('.mc-feuille-proteger.ouverte input[type="email"]');
-ok(await attendre(async () => (await champ.count()) === 1), "« Sauvegarder ma figurine » : « Ne perds jamais ta figurine »");
+ok(await attendre(async () => (await champ.count()) === 1), "« Sauvegarder mon Mini-moi » : « Ne perds jamais ton Mini-moi »");
 const c = await champ.boundingBox();
 const bouton = await p.locator(".mc-feuille-proteger.ouverte .cn-ligne .mp-bouton").boundingBox();
 ok(c && c.width > 300 && bouton && bouton.y >= c.y + c.height - 1, `… l'adresse sur toute la largeur (${Math.round(c?.width ?? 0)} pt), le bouton dessous`);

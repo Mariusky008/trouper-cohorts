@@ -190,8 +190,8 @@ export const PHRASES_RENCONTRE = {
   masquer: (prenom: string) => `🙈 Ne plus voir ${prenom}`,
   couper: "Ne plus me faire rencontrer",
   remettre: "🤝 Me faire rencontrer à nouveau",
-  coupe: "Les rencontres sont coupées : ta figurine n’apparaît plus chez les autres, et tu n’en vois plus. Tu peux changer d’avis ici.",
-  notif: (prenom: string) => ({ titre: `🤝 ${prenom} t’a répondu`, corps: "Vos figurines ont parlé de la vidéo du jour. Touche pour voir." }),
+  coupe: "Les rencontres sont coupées : ton Mini-moi n’apparaît plus chez les autres, et tu n’en vois plus. Tu peux changer d’avis ici.",
+  notif: (prenom: string) => ({ titre: `🤝 ${prenom} t’a répondu`, corps: "Vos Mini-moi ont parlé de la vidéo du jour. Touche pour voir." }),
 } as const;
 
 /** 🪑 (lot PC8) La rencontre assise sur le fond, et « On continue ? ». */
@@ -205,6 +205,6 @@ export const PHRASES_SUITE = {
   ditNon: "C'est noté",
   ditNonAide: (prenom: string) => `${prenom} ne saura pas que tu as dit non. Une autre rencontre viendra demain.`,
   ensemble: (prenom: string) => `🤝 ${prenom} et toi continuez : la scène est dans Mes scènes.`,
-  taPlace: "Ta figurine",
+  taPlace: "Ton Mini-moi",
   pied: "Une fois par jour · entre adultes · leurs vrais mots du jour, jamais une phrase inventée par l'IA",
 };

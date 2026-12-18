@@ -133,7 +133,7 @@ const carteNico = cartes.find((c) => c.cle === NICO.cle);
 ok(cartes.length === 2 && cartes[0].cle === LEA.cle, `Léa d'abord (elle lui a parlé), puis Nico (${cartes.map((c) => c.texte.slice(0, 40)).join(" | ")})`);
 ok(
   /lien-proches/.test(carteLea?.classe) && carteLea.texte.includes("1 message") && carteLea.texte.includes("Là maintenant") && carteLea.texte.includes("T’a parlé : « Tu viens ce soir chez Thomas ? »") && carteLea.texte.includes("Lui parler"),
-  `la carte de Léa : sa figurine, « 1 message », « Là maintenant », ce qu'elle a dit, « Lui parler » (${carteLea?.texte})`,
+  `la carte de Léa : son Mini-moi, « 1 message », « Là maintenant », ce qu'elle a dit, « Lui parler » (${carteLea?.texte})`,
 );
 ok(/lien-ajoute/.test(carteNico?.classe) && carteNico.texte.includes("L’ajouter aussi") && !carteNico.texte.includes("Lui parler"), `Nico : « L'ajouter aussi », pas encore « Lui parler » (${carteNico?.texte})`);
 ok((await zoe.locator("#o-proches .pr-lien .pr-bouton").count()) === 1 && (await texte(zoe, "#o-proches .pr-lien")).includes("Envoie ton lien"), "« Ajoute tes proches » : son lien à envoyer");
@@ -145,12 +145,12 @@ await zoe.locator(`#o-proches .pr-carte[data-cle="${LEA.cle}"] .pr-mini`).click(
 await zoe.waitForSelector(".pr-plein .pr-fil li", { timeout: 30000 });
 ok((await texte(zoe, ".pr-plein .pr-qui")).includes("Léa") && (await texte(zoe, ".pr-plein .pr-qui")).includes("Là maintenant"), "la conversation : Léa, « Là maintenant »");
 ok((await zoe.locator(".pr-plein .pr-fil li.lui button.nouveau").count()) === 1 && (await texte(zoe, ".pr-plein .pr-fil")).includes("« Tu viens ce soir chez Thomas ? »") && (await texte(zoe, ".pr-plein .pr-fil")).includes("😄"), "son message, nouveau, avec sa tête (😄)");
-ok((await zoe.locator(".pr-plein .pr-scene .pr-lire").count()) === 1 && (await zoe.locator(".pr-plein .pr-scene .pr-ecoute").count()) === 1, "la scène : leurs deux figurines, et ▶");
+ok((await zoe.locator(".pr-plein .pr-scene .pr-lire").count()) === 1 && (await zoe.locator(".pr-plein .pr-scene .pr-ecoute").count()) === 1, "la scène : leurs deux Mini-moi, et ▶");
 const lus = await lireStock(`${ZOE.id}/fils-lus.json`);
 ok(Number(lus?.[LEA.id]) > 0, "ouverte : ses messages sont lus");
 await zoe.locator(".pr-plein .pr-scene .pr-lire").click();
 const tetesLea = await tetesJouees(zoe, ".pr-plein .pr-scene");
-ok(tetesLea.includes("joie") && (await zoe.locator(".pr-plein .pr-scene .fqp[data-visage=joie]").count()) === 1, `elle écoute : la figurine de Léa fait sa joie (${tetesLea.join(" → ")})`);
+ok(tetesLea.includes("joie") && (await zoe.locator(".pr-plein .pr-scene .fqp[data-visage=joie]").count()) === 1, `elle écoute : le Mini-moi de Léa fait sa joie (${tetesLea.join(" → ")})`);
 await capture(zoe, "2-conversation");
 
 // ═══ « LUI RÉPONDRE » : ELLE PARLE, SA FIGURINE COMPREND ═══
@@ -164,31 +164,31 @@ await parlerAuMoins(zoe);
 await zoe.locator(".pr-plein.pr-parler .pr-micro").click();
 await zoe.waitForSelector(".pr-plein.pr-parler .pr-choix li", { timeout: 30000 });
 const ia = await (await fetch(`${F.replace("/rest/v1", "")}/__ia`)).json();
-ok(ia.some((c) => /^TRANSCRIPTION whisper-1 fr verbose_json \d+/.test(c)) && ia.some((c) => c.includes("LES TÊTES DE SA FIGURINE") && c.includes("tete (la tête dans les mains)")), "sa voix part à la transcription (en français, datée), ses phrases au metteur en scène");
+ok(ia.some((c) => /^TRANSCRIPTION whisper-1 fr verbose_json \d+/.test(c)) && ia.some((c) => c.includes("LES TÊTES DE SON MINI-MOI") && c.includes("tete (la tête dans les mains)")), "sa voix part à la transcription (en français, datée), ses phrases au metteur en scène");
 const repliques = await zoe.locator(".pr-plein.pr-parler .pr-choix li").evaluateAll((l) =>
   l.map((li) => ({ texte: li.querySelector(".pr-choix-texte")?.textContent?.trim(), tetes: [...li.querySelectorAll(".pr-tetes button[data-tete]")].map((x) => x.dataset.tete), pris: li.querySelector(".pr-tetes button.pris")?.dataset.tete })),
 );
 ok(
   repliques.length === 2 && repliques[0].texte.includes("J'avais dit que je ne sortais pas ce soir") && repliques[1].texte.includes("me voilà au bar avec Thomas"),
-  `« Ta figurine a compris ça » : ses deux phrases (${repliques.map((r) => r.texte).join(" | ")})`,
+  `« Ton Mini-moi a compris ça » : ses deux phrases (${repliques.map((r) => r.texte).join(" | ")})`,
 );
 ok(
   repliques[0].tetes.length === 3 && repliques[0].pris === "tete" && repliques[1].tetes.join(",") === "rire,euphorie,joie" && repliques[1].pris === "rire",
   `trois têtes proposées pour chacune, la première d'office : 🤦 puis 😂 (${repliques.map((r) => `${r.pris} parmi ${r.tetes.join("/")}`).join(" | ")})`,
 );
-ok((await zoe.locator(".pr-plein.pr-parler .pr-scene .fqp[data-visage=tete]").count()) === 1 && (await texte(zoe, ".pr-plein.pr-parler .pr-sous-titre")).includes("J'avais dit"), "l'aperçu : sa figurine, la tête dans les mains, et ses sous-titres");
+ok((await zoe.locator(".pr-plein.pr-parler .pr-scene .fqp[data-visage=tete]").count()) === 1 && (await texte(zoe, ".pr-plein.pr-parler .pr-sous-titre")).includes("J'avais dit"), "l'aperçu : son Mini-moi, la tête dans les mains, et ses sous-titres");
 // elle change la seconde : l'euphorie ; « Autre » montre toutes ses têtes
 await zoe.locator('.pr-plein.pr-parler .pr-choix li[data-replique="1"] .pr-tetes button[data-tete=euphorie]').click();
 await zoe.locator('.pr-plein.pr-parler .pr-choix li[data-replique="0"] .pr-autre').click();
 const toutes = await zoe.locator('.pr-plein.pr-parler .pr-choix li[data-replique="0"] .pr-tetes button[data-tete]').count();
 ok(
   (await zoe.locator('.pr-plein.pr-parler .pr-choix li[data-replique="1"] button.pris').getAttribute("data-tete")) === "euphorie" && (await zoe.locator(".pr-plein.pr-parler .pr-scene .fqp[data-visage=euphorie]").count()) === 1 && toutes === 5,
-  `elle change la seconde (l'euphorie, aussitôt sur sa figurine) ; « Autre » : ses cinq têtes (${toutes})`,
+  `elle change la seconde (l'euphorie, aussitôt sur son Mini-moi) ; « Autre » : ses cinq têtes (${toutes})`,
 );
 await zoe.locator(".pr-plein.pr-parler .pr-apercu").click();
 const apercu = await tetesJouees(zoe, ".pr-plein.pr-parler .pr-scene");
 ok(apercu[0] === "tete" && apercu.includes("euphorie"), `« Voir ce que ça donne » : 🤦 puis 🤩, au bon moment (${apercu.join(" → ")})`);
-ok((await debordement(zoe)) <= 0 && (await sansMotInterdit(zoe)), "« Ta figurine a compris ça » ne déborde pas, sans le mot interdit");
+ok((await debordement(zoe)) <= 0 && (await sansMotInterdit(zoe)), "« Ton Mini-moi a compris ça » ne déborde pas, sans le mot interdit");
 await capture(zoe, "3-compris");
 
 // Léa est abonnée aux notifications : elle sera prévenue
@@ -241,7 +241,7 @@ ok((await texte(lea, ".pr-plein .pr-qui")).includes("Zoé") && !lea.url().includ
 ok((await lea.locator(".pr-plein .pr-fil li.lui button.nouveau").count()) === 1 && (await texte(lea, ".pr-plein .pr-fil li.lui")).includes("me voilà au bar avec Thomas"), "le message de Zoé, nouveau, ses sous-titres");
 await lea.locator(".pr-plein .pr-scene .pr-lire").click();
 const tetesZoe = await tetesJouees(lea, ".pr-plein .pr-scene");
-ok(tetesZoe[0] === "tete" && tetesZoe.includes("euphorie"), `chez Léa, la figurine de Zoé fait la tête de chaque réplique au bon moment (${tetesZoe.join(" → ")})`);
+ok(tetesZoe[0] === "tete" && tetesZoe.includes("euphorie"), `chez Léa, le Mini-moi de Zoé fait la tête de chaque réplique au bon moment (${tetesZoe.join(" → ")})`);
 // (« Juste le son » est dans le menu ⋯, depuis le 15 novembre 2026)
 await lea.locator(".pr-plein .pr-menu-bouton").click();
 await lea.locator(".pr-plein .pr-menu-son").click();

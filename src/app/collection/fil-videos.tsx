@@ -929,7 +929,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
                   bouton,
                   ...pastille,
                   <button key="figurines" type="button" aria-pressed={ongletFigurines} data-onglet="figurines" onClick={() => choisirOnglet("figurines")}>
-                    🎭 Figurines
+                    🎭 Mini-moi
                   </button>,
                 ]
               : [bouton, ...pastille];
@@ -3413,7 +3413,7 @@ function Carte({
       {!ligneCanape && (
       <div className={`fv-actions${reagirAvecMaFigurine ? " avec-ma-figurine" : ""}`}>
         {/* 🛋️ (lot D2e) assis : « Réagis avec ta figurine », ses têtes en rangée qui glisse, ●●○○○ « encore 3 sur 5 » */}
-        {/* 😇😈 (lot AD4) la bascule : mon ange, mon démon, ou moi — seulement si mon ange et mon démon sont faits */}
+        {/* 😇😈 (lot AD4) la bascule : mon ange, mon démon, ou moi — seulement si mon Ange et mon Démon sont faits */}
         {reagirAvecMaFigurine && angeDemon && (
           <div className="fv-bascule" role="radiogroup" aria-label={PAD.bascule} data-bascule-cote={coteCanape}>
             {(["ange", "demon", "moi"] as const).map((x) => (
@@ -4835,7 +4835,7 @@ export const STYLES_FIL_VIDEOS = STYLES_FIL_FIGURINES + STYLES_COMMENTAIRE + STY
 .fv-assise{position:relative;height:62px;width:auto;max-width:60px;object-fit:contain;-webkit-user-drag:none}
 span.fv-assise{width:40px;height:40px;margin:14px 0 8px;border-radius:50%;background:#3a1530}
 .fv-siege.la .fv-assise{filter:drop-shadow(0 0 6px rgba(255,46,154,.85))}
-/* 🎭 (30 novembre 2026, le soir) une figurine vivante de la salle : la même place, sa tête qui change */
+/* 🎭 (30 novembre 2026, le soir) un Mini-moi vivant de la salle : la même place, sa tête qui change */
 div.fv-assise.fv-vivante{display:block;width:auto;max-width:none}
 div.fv-assise.fv-vivante .fvv{display:block}
 .fv-siege small{position:relative;font-size:10.5px;font-weight:800;line-height:1.2;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -4902,7 +4902,7 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-siege.habitue .fv-assise{filter:drop-shadow(0 0 5px rgba(245,181,61,.55))}
 .fv-frise-repere.touchable{pointer-events:auto;border:0;background:transparent;padding:6px;margin-bottom:-6px;cursor:pointer;color:inherit}
 /* ⚖️ (lot R2) l'écran des camps : ecran-camps.tsx */
-/* 🪧 (phase 1, P3) la pancarte plantée à la seconde : sa figurine la lève, en bas à gauche de la vidéo */
+/* 🪧 (phase 1, P3) la pancarte plantée à la seconde : son Mini-moi la lève, en bas à gauche de la vidéo */
 .fv-pancarte{position:absolute;left:12px;bottom:22px;z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:70%;animation:fv-pancarte-leve .45s cubic-bezier(.2,1.4,.4,1)}
 .fv-pancarte-panneau{margin:0;padding:8px 12px;border-radius:6px;background:#FFF6DC;color:#1B1020;font-size:18px;font-weight:900;line-height:1.15;letter-spacing:-.01em;box-shadow:0 3px 0 #C9A96B,0 6px 14px rgba(0,0,0,.45);transform:rotate(-2deg);word-break:break-word}
 .fv-pancarte.proche .fv-pancarte-panneau{box-shadow:0 3px 0 #FF2E9A,0 6px 14px rgba(0,0,0,.45)}
@@ -4995,7 +4995,7 @@ div.fv-assise.fv-vivante .fvv{display:block}
 .fv-carte.pleine::before{content:"";flex:none;display:block;width:44px;height:5px;margin:4px auto 8px;border-radius:3px;background:rgba(255,255,255,.28)}
 @keyframes fv-plein{from{opacity:.4}}
 .fv-carte.pleine .fv-tete,.fv-carte.pleine .fv-video,.fv-carte.pleine .fv-infos,.fv-carte.pleine .fv-rangee,.fv-carte.pleine .fv-actions,.fv-carte.pleine .fv-dire{flex:none}
-/* (🛋️ lot FV8, le propriétaire : « quand je clique sur Entrer, il n'y a que les figurines, on ne voit plus du tout la vidéo » —
+/* (🛋️ lot FV8, le propriétaire : « quand je clique sur Entrer, il n'y a que les Mini-moi, on ne voit plus du tout la vidéo » —
    une vidéo en hauteur, centrée dans la colonne, n'avait plus de largeur : elle s'écrasait à rien. Sa hauteur est donnée, sa
    largeur en découle) */
 .fv-carte.pleine .fv-video.haute{align-self:center;width:auto;height:min(46dvh,calc(100dvh - 420px));max-height:none}
@@ -5274,7 +5274,7 @@ span.fv-qs-fig:not(.vrai){display:block;width:24%;max-width:none}span.fv-qs-fig:
 .fv-carte.pleine .fv-actions{grid-area:actions;padding:8px 0 0;flex-wrap:wrap}
 .fv-carte.pleine .fv-dire{grid-area:dire;padding:8px 0 0}
 .fv-carte.pleine .fv-note,.fv-carte.pleine .fv-accord{grid-area:note;margin:8px 0 0}
-/* (🛋️ lot FV8, le propriétaire : « les figurines sont toutes petites par rapport à l'espace qu'il y a ») */
+/* (🛋️ lot FV8, le propriétaire : « les Mini-moi sont toutes petites par rapport à l'espace qu'il y a ») */
 .fv-carte.pleine .fv-rang{gap:10px}
 .fv-carte.pleine .fv-siege{width:100px;min-height:176px}
 .fv-carte.pleine .fv-rang.cinq .fv-siege{width:100px}

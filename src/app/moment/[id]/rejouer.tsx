@@ -243,7 +243,7 @@ export function RejouerLeMoment({
           />
         )}
       </div>
-      <p className="rm-legende">{phase === "fini" ? P.aReagi(prenom, minute) : phase === "attente" ? `${prenom} a réagi ici : revois-le avec sa figurine` : " "}</p>
+      <p className="rm-legende">{phase === "fini" ? P.aReagi(prenom, minute) : phase === "attente" ? `${prenom} a réagi ici : revois-le avec son Mini-moi` : " "}</p>
       <style>{STYLES}</style>
     </div>
   );

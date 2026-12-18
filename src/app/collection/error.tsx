@@ -16,7 +16,7 @@ export default function ErreurCollection({ error }: { error: Error & { digest?: 
           🙈
         </span>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 900 }}>Oups, un petit hoquet</h1>
-        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: "#D9C3CB" }}>Ta figurine est bien gardée. Recharge la page : tu la retrouves tout de suite.</p>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: "#D9C3CB" }}>Ton Mini-moi est bien gardé. Recharge la page : tu le retrouves tout de suite.</p>
         <button
           type="button"
           onClick={() => window.location.reload()}

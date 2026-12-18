@@ -129,7 +129,7 @@ ok((await agir(LEA, { action: "secret", avec: SAM.cle })).statut === 400, "une a
 const idPermis = await message(LEA, SAM, "Jeudi prochain je passe le permis, je stresse trop", 4);
 await message(SAM, LEA, "Tu vas gérer, je croise tout ce que j'ai", 3);
 const vide = await vivant(SAM, LEA);
-ok(vide && !vide.etagere?.objets?.length, "avant que les figurines lisent : l'étagère est vide");
+ok(vide && !vide.etagere?.objets?.length, "avant que les Mini-moi lisent : l'étagère est vide");
 const f1 = await lireEchange(SAM, LEA);
 const p = f1?.objets?.[0];
 ok(f1?.objets?.length === 1 && p.genre === "date" && p.sorte === "epreuve" && p.emoji === "🚗" && p.message === idPermis && p.de8 === qui8(LEA.id) && p.concerne === qui8(LEA.id) && p.etat === "propose", `noté, et proposé : le permis, dit par Léa, la concerne (${JSON.stringify(p)})`);
@@ -146,7 +146,7 @@ ok(!qLea?.objets?.length && qLea?.questions?.length === 1 && q0.id === p.id && q
 ok(qLea.aJouer === p.id, "la scène de Léa jouera la question");
 ok((await voir(LEA, `etagere?avec=${SAM.cle}`)).etagere?.objets?.length === 0 && (await voir(SAM, `etagere?avec=${LEA.cle}`)).etagere?.objets?.length === 0, "la page de l'étagère : rien avant le « oui »");
 const ligneQ = (await voir(LEA, "proches"))?.proches?.find((x) => x.cle === SAM.cle)?.etagere;
-ok(ligneQ?.txt === "📌 Ta figurine te demande : ton permis ?" && ligneQ.rang === 2.95 && !(await voir(SAM, "proches"))?.proches?.find((x) => x.cle === LEA.cle)?.etagere, `« Chez moi », chez Léa : « ${ligneQ?.txt} » ; chez Sam : rien`);
+ok(ligneQ?.txt === "📌 Ton Mini-moi te demande : ton permis ?" && ligneQ.rang === 2.95 && !(await voir(SAM, "proches"))?.proches?.find((x) => x.cle === LEA.cle)?.etagere, `« Chez moi », chez Léa : « ${ligneQ?.txt} » ; chez Sam : rien`);
 ok((await agir(SAM, { action: "oui", avec: LEA.cle, id: p.id })).statut === 403 && (await agir(SAM, { action: "non", avec: LEA.cle, id: p.id })).statut === 403, "Sam répond à la place de Léa : refusé (403)");
 ok((await agir(SAM, { action: "date", avec: LEA.cle, id: p.id, quand })).statut === 403, "Sam corrige le jour de la question de Léa : refusé (403)");
 ok((await agir(LEA, { action: "question-jouee", avec: SAM.cle })).statut === 200 && !(await vivant(LEA, SAM)).etagere.aJouer && (await vivant(LEA, SAM)).etagere.questions.length === 1, "la scène l'a jouée : plus aujourd'hui (la carte reste)");
@@ -181,7 +181,7 @@ const tombe = (await lire(`fils/${paire(LEA, SAM)}/etagere.json`)).objets.find((
 ok(tombe?.etat === "retire" && !tombe.titre && !tombe.citation, "il n'en reste qu'une pierre tombale, sans texte");
 await json(`fils/${paire(LEA, SAM)}/etagere.json`, { ...(await lire(`fils/${paire(LEA, SAM)}/etagere.json`)), lu: 0, appels: null });
 const f3 = await lireEchange(SAM, LEA);
-ok(f3.objets.filter((x) => x.etat !== "retire").length === 0, "même si les figurines relisent tout : jamais renoté");
+ok(f3.objets.filter((x) => x.etat !== "retire").length === 0, "même si les Mini-moi relisent tout : jamais renoté");
 ok((await agir(LEA, { action: "retirer", avec: SAM.cle, id: p.id })).statut === 404, "le retirer deux fois : il n'est plus là");
 
 // ═══ 📌 (lot E5) « NON », PUIS PLUS JAMAIS ; 48 HEURES SANS RÉPONSE ═══
@@ -195,7 +195,7 @@ ok(tj?.etat === "retire" && tj.raison === "non" && !tj.titre && !tj.citation, "u
 ok(!(await vivant(LEA, SAM)).etagere?.questions?.length && !(await vivant(SAM, LEA)).etagere?.objets?.length, "plus de question, rien sur l'étagère");
 await json(`fils/${paire(LEA, SAM)}/etagere.json`, { ...(await lire(`fils/${paire(LEA, SAM)}/etagere.json`)), lu: 0 });
 const fj2 = await lireEchange(LEA, SAM);
-ok(!fj2.objets.some((x) => x.etat !== "retire"), "même si les figurines relisent tout : jamais reproposé");
+ok(!fj2.objets.some((x) => x.etat !== "retire"), "même si les Mini-moi relisent tout : jamais reproposé");
 // (une question posée il y a plus de 48 heures)
 const vieille = { id: "vieille0001", genre: "gout", emoji: "🍰", titre: "Les tartes", titreToi: "Tes tartes", concerne: qui8(LEA.id), nuance: "aime", citation: "j'adore les tartes", de8: qui8(LEA.id), message: "seed-vieille", le: new Date(Date.now() - 49 * 3_600_000).toISOString(), etat: "propose", demande: { a: qui8(LEA.id), jusqua: new Date(Date.now() - 3_600_000).toISOString() } };
 await json(`fils/${paire(LEA, SAM)}/etagere.json`, { ...(await lire(`fils/${paire(LEA, SAM)}/etagere.json`)), objets: [...(await lire(`fils/${paire(LEA, SAM)}/etagere.json`)).objets, vieille] });
@@ -211,7 +211,7 @@ const fi = await lireEchange(LEA, INES);
 ok(fi?.lu > 0 && !fi.objets.length, "Inès est malade (un sujet sensible) : rien n'est noté de tout l'échange");
 await message(EVA, LEA, "Les pivoines, c'est les plus belles fleurs du monde", 4);
 const fe = await lireEchange(LEA, EVA);
-ok(fe?.lu > 0 && !fe.objets.length, "Eva a coupé « Ma figurine parle pour moi » : rien n'est noté");
+ok(fe?.lu > 0 && !fe.objets.length, "Eva a coupé « Mon Mini-moi parle pour moi » : rien n'est noté");
 await message(NICO, LEA, "J'adore les volcans, et un mojito en terrasse", 5);
 await message(NICO, LEA, "Le concert samedi, trop hâte", 4);
 await message(NICO, LEA, "Bonnie mange encore mes chaussettes", 3);
@@ -259,7 +259,7 @@ ok(rs.statut === 200 && rs.rangeSeul === true && (await voir(PAUL, "etagere?regl
 // ═══ UN MESSAGE SIGNALÉ APRÈS COUP ═══
 const idPivoines = await message(PAUL, LEA, "Les pivoines, c'est les plus belles fleurs du monde", 3);
 const fp = await lireEchange(LEA, PAUL);
-ok(fp.objets?.[0]?.genre === "gout" && fp.objets[0].etat === "actif" && !fp.objets[0].demande, "📌 Paul laisse sa figurine ranger : ses pivoines se rangent tout de suite, sans question");
+ok(fp.objets?.[0]?.genre === "gout" && fp.objets[0].etat === "actif" && !fp.objets[0].demande, "📌 Paul laisse son Mini-moi ranger : ses pivoines se rangent tout de suite, sans question");
 ok((await vivant(LEA, PAUL)).etagere.objets[0].titre === "Les pivoines de Paul" && (await vivant(PAUL, LEA)).etagere.objets[0].titre === "Tes pivoines", "les pivoines : « Les pivoines de Paul » chez Léa, « Tes pivoines » chez Paul");
 const sig = await fetch(`${BASE}/api/direct/proches`, { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${LEA.jeton}` }, body: JSON.stringify({ action: "signaler", cle: PAUL.cle, id: idPivoines }) });
 ok(sig.status === 200 && !(await vivant(PAUL, LEA)).etagere.objets.length, "Léa signale ce message : les pivoines s'en vont, chez les deux");

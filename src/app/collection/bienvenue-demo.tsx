@@ -1374,7 +1374,7 @@ const STYLES_DEMO = `
 .s6.d .narre{opacity:1;transform:none}
 .s6 .nfig{position:relative;width:64px;height:106px;flex:none;animation:bd-respire 3s ease-in-out infinite}
 .s6 .narre p{margin:0;font-size:14px;font-weight:700;line-height:1.3}
-/* 8 · sa figurine en vidéo */
+/* 8 · son Mini-moi en vidéo */
 .s7 .cam{left:14px;right:14px;top:0;height:560px;border-radius:24px;overflow:hidden;background:#1b1418}
 .s7 .lieu{inset:-16px;width:calc(100% + 32px);height:calc(100% + 32px);max-width:none;object-fit:cover;object-position:40% 50%}
 .s7.on .lieu{animation:bd-main 2.6s ease-in-out infinite alternate,bd-ken3 11s linear forwards}

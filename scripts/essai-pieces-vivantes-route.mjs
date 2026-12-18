@@ -90,9 +90,9 @@ const D = `${LEA.id}/pieces-entieres`;
 
 // ─── les gardes ───
 ok((await appeler(`clikme_habitant=${LEA.jeton}`)).statut === 403, "l'administrateur seulement");
-ok((await appeler(COOKIE_ADMIN)).statut === 400, "sans figurine sur ce téléphone : rien");
+ok((await appeler(COOKIE_ADMIN)).statut === 400, "sans Mini-moi sur ce téléphone : rien");
 const e0 = await appeler(lea);
-ok(e0.statut === 200 && e0.etat?.decor === true && e0.etat.aFaire?.join() === "image,objets,video" && e0.etat.vedettes?.length === 3 && /^http/.test(e0.etat.figurine ?? ""), "Léa : son décor, trois étapes à faire, trois vedettes, sa figurine assise signée");
+ok(e0.statut === 200 && e0.etat?.decor === true && e0.etat.aFaire?.join() === "image,objets,video" && e0.etat.vedettes?.length === 3 && /^http/.test(e0.etat.figurine ?? ""), "Léa : son décor, trois étapes à faire, trois vedettes, son Mini-moi assise signée");
 ok((await appeler(sam, { action: "fabriquer" })).error?.includes("Crée d’abord ton univers"), "Sam, sans univers : « Crée d’abord ton univers »");
 ok((await appeler(lea, { action: "fabriquer", piece: "cuisine" })).statut === 400, "une pièce inconnue : refusée");
 

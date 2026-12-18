@@ -112,7 +112,7 @@ const CIBLES: { cle: Cible; emoji: string; nom: string }[] = [
   { cle: "chat", emoji: "🐾", nom: "Le coin du chat" },
 ];
 /** (en largeur : une seule place, le centre) */
-const CIBLES_LARGE = CIBLES.filter((c) => c.cle !== "place1").map((c) => (c.cle === "place0" ? { ...c, nom: "Le centre (sa figurine)" } : c));
+const CIBLES_LARGE = CIBLES.filter((c) => c.cle !== "place1").map((c) => (c.cle === "place0" ? { ...c, nom: "Le centre (son Mini-moi)" } : c));
 const estCadre = (c: Cible): c is "cadre0" | "cadre1" | "cadre2" => c === "cadre0" || c === "cadre1" || c === "cadre2";
 const estLampe = (c: Cible): c is "lampe0" | "lampe1" => c === "lampe0" || c === "lampe1";
 const borne = (x: number) => Math.min(1, Math.max(0, x));
@@ -130,7 +130,7 @@ function poser(e: EmplacementsDuo, c: Cible, x1: number, y1: number, x2: number,
   const [a, b, l, h] = [Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)].map(arrondi);
   if (c === "chat") return { ...e, chat: { x: arrondi(x2), y: arrondi(y2) } };
   if (c === "place0" || c === "place1") {
-    if (h < 0.08) return "Trace la figurine assise plus grande : du haut de sa tête jusqu’à ses pieds.";
+    if (h < 0.08) return "Trace le Mini-moi assis plus grand : du haut de sa tête jusqu’à ses pieds.";
     const k = Number(c.slice(-1));
     const places = [...e.places];
     places[k] = { x: arrondi(a + l / 2), y: arrondi(b + h), hauteur: Math.min(0.6, h) };
@@ -199,7 +199,7 @@ function Ajusteur({
     cible === "chat"
       ? "Touche l’endroit où le chat se couche."
       : cible.startsWith("place")
-        ? "Trace la figurine assise entière, dans son fauteuil : du haut de sa tête jusqu’au sol (sa largeur ne compte pas)."
+        ? "Trace le Mini-moi assis entier, dans son fauteuil : du haut de sa tête jusqu’au sol (sa largeur ne compte pas)."
         : "Glisse le doigt sur l’image pour tracer la zone.";
   const image = (
       <span
@@ -734,7 +734,7 @@ export function PiecesDuDuo() {
       <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>🛋️ Les neuf pièces : en hauteur (le salon du duo) et en largeur (la maison)</h2>
       <p style={{ margin: "0 0 10px", color: "#555", lineHeight: 1.45 }}>
         Le même catalogue pour tous. Chaque pièce a les éléments de la maquette du salon : la télé, la platine, trois cadres vides, l’étagère vide, la fenêtre et
-        son ciel, deux lampes, la table basse, le coin du chat, et des places libres (la figurine vient avec son fauteuil) — deux en hauteur, une au centre en
+        son ciel, deux lampes, la table basse, le coin du chat, et des places libres (le Mini-moi vient avec son fauteuil) — deux en hauteur, une au centre en
         largeur. Chacune existe le matin, le soir et la nuit. Faites une fois pour tous, environ {euros(COUT_PIECE_ENTIERE)} € la pièce (en hauteur et en largeur,
         trois lumières). Juge le style, puis trace les emplacements à la main.
       </p>
@@ -783,7 +783,7 @@ export function PiecesDuDuo() {
       <h3 style={{ margin: "22px 0 6px", fontSize: 18 }}>🌅 Les pièces en largeur (la maison de chacun)</h3>
       <p style={{ margin: "0 0 10px", color: "#555", lineHeight: 1.45 }}>
         La même pièce, « tout autour » : un panorama ({PARTIES_LARGE.length} images du moteur, assemblées), fait d’après la pièce en hauteur, une place libre au
-        centre. Fais-le glisser au doigt. Ses zones se posent à la main ; la place, c’est le centre (la figurine dans son fauteuil, de la tête au sol).
+        centre. Fais-le glisser au doigt. Ses zones se posent à la main ; la place, c’est le centre (le Mini-moi dans son fauteuil, de la tête au sol).
       </p>
       <div className="pd-larges">
         {etat?.pieces.map((p) => (

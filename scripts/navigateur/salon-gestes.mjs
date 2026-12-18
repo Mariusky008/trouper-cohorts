@@ -174,7 +174,7 @@ ok(derniere && (await objetsDits()).includes(derniere.e) && derniere.e !== "🎁
 // ═══ UN PANNEAU ═══
 await p.locator('.sd-onglet[data-onglet="attentions"]').click();
 await p.locator('.sd-geste[data-geste="panneau-jarrive"]').click();
-ok(await attendre(async () => (await texte(".sc-pancarte")) === "J’arrive !", 3000), "la figurine de Léa brandit « J’arrive ! »");
+ok(await attendre(async () => (await texte(".sc-pancarte")) === "J’arrive !", 3000), "le Mini-moi de Léa brandit « J’arrive ! »");
 await p.waitForTimeout(900);
 await p.screenshot({ path: `${D}/salon-gestes-3-panneau.png` });
 

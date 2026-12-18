@@ -159,7 +159,7 @@ export const PHRASES_VERDICT = {
   refaire: "↻ Une autre photo",
   plusAujourdhui: "Ils ont assez débattu pour aujourd'hui. Reviens demain.",
   rate: "Ils n'ont rien trouvé à dire. Réessaie.",
-  pasFaits: "Ton ange et ton démon ne sont pas encore faits.",
+  pasFaits: "Ton Ange et ton Démon ne sont pas encore faits.",
   amiPasse: (prenom: string) => `👯 ${prenom} · y est vraiment allé`,
   // (lot DV2)
   demander: "🤔 Vous feriez quoi ?",

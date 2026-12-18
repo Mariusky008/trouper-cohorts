@@ -108,7 +108,7 @@ const sansMotInterdit = async (p) => !/exemple/i.test(await p.evaluate(() => doc
 const ines = await tel(INES);
 await ines.goto(`${BASE}/univers/chez/${MARC.cle}`, { waitUntil: "networkidle" });
 await ines.waitForSelector(".uv-scene .uv-decor", { timeout: 30000 }).catch(() => null);
-ok((await texte(ines, ".uv-entete")) === "Chez Marc" && (await ines.locator(".uv-scene .uv-place").count()) === 2, "« Chez Marc » : son décor, sa figurine, et celle d'Inès en visite");
+ok((await texte(ines, ".uv-entete")) === "Chez Marc" && (await ines.locator(".uv-scene .uv-place").count()) === 2, "« Chez Marc » : son décor, son Mini-moi, et celle d'Inès en visite");
 await ines.waitForTimeout(900);
 // 📏 à l'échelle du décor : la hauteur de chacune, en part de la scène (36 % fois l'échelle de sa place)
 const parts = await ines.evaluate(() => {
@@ -116,7 +116,7 @@ const parts = await ines.evaluate(() => {
   return [...document.querySelectorAll(".uv-scene .uv-place")].map((e) => e.getBoundingClientRect().height / (s?.height || 1));
 });
 // (sa figurine, assise : 36 % ; celle d'Inès, d'avant — une carte — un peu plus petite : 80 % de cette taille)
-ok(parts.length === 2 && Math.abs(parts[0] - 0.36) < 0.02 && Math.abs(parts[1] - 0.36 * 0.8) < 0.02, `📏 les deux figurines à l'échelle du décor (${parts.map((x) => x.toFixed(2)).join(", ")} de sa hauteur)`);
+ok(parts.length === 2 && Math.abs(parts[0] - 0.36) < 0.02 && Math.abs(parts[1] - 0.36 * 0.8) < 0.02, `📏 les deux Mini-moi à l'échelle du décor (${parts.map((x) => x.toFixed(2)).join(", ")} de sa hauteur)`);
 await ines.screenshot({ path: `${D}/visite-univers-1-chez-marc.png` });
 ok((await ines.locator(".uv-gestes .uv-geste").count()) === 2, "deux gestes, juste sous la scène : « 🚪 Toc toc » et « 🎁 Offrir »");
 await ines.locator(".uv-geste.porte").click();
@@ -130,7 +130,7 @@ await ines.locator(".uv-pieces .pv-vignette").first().click();
 await ines.waitForSelector(".pv-plein .pv-objet", { timeout: 5000 }).catch(() => null);
 await ines.locator('.pv-plein .pv-objet[data-objet="platine"]').click();
 await ines.waitForSelector(".pv-plein .pv-carte", { timeout: 3000 }).catch(() => null);
-ok((await ines.locator(".pv-plein .pv-scene.vise").count()) === 1 && (await ines.locator(".pv-plein .pv-figurine").count()) === 1 && (await texte(ines, ".pv-plein .pv-carte")).includes("Sa chanson du moment tourne ici"), "dedans : sa figurine assise ; le tourne-disque — « Sa chanson du moment » (à ses visiteurs, pas « Ta »)");
+ok((await ines.locator(".pv-plein .pv-scene.vise").count()) === 1 && (await ines.locator(".pv-plein .pv-figurine").count()) === 1 && (await texte(ines, ".pv-plein .pv-carte")).includes("Sa chanson du moment tourne ici"), "dedans : son Mini-moi assise ; le tourne-disque — « Sa chanson du moment » (à ses visiteurs, pas « Ta »)");
 await ines.keyboard.press("Escape");
 await ines.keyboard.press("Escape");
 await ines.waitForSelector(".pv-plein", { state: "detached", timeout: 3000 }).catch(() => null);

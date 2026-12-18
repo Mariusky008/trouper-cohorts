@@ -299,7 +299,7 @@ export function FinDesFigurines() {
     <div className="ff-fin" data-fil-figurines>
       <p>C’est tout pour aujourd’hui.</p>
       <a className="fv-bouton ff-creer-grand" href="#figurines" data-vers-figurines>
-        🎭 Retour aux Figurines
+        🎭 Retour aux Mini-moi
       </a>
     </div>
   );
@@ -318,7 +318,7 @@ export function FigurineDansLeFil({ v, onVoir }: { v: VideoFigurine; onVoir: () 
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={v.vignette} alt="" loading="lazy" />
       </button>
-      <span className="ff-etiquette">🎭 Une figurine de ta maison</span>
+      <span className="ff-etiquette">🎭 Un Mini-moi de ta maison</span>
       <div className="ff-glissee-bas">
         <div className="ff-qui">
           {v.tete ? (
@@ -335,7 +335,7 @@ export function FigurineDansLeFil({ v, onVoir }: { v: VideoFigurine; onVoir: () 
         {v.question && <p className="ff-question">« {v.question} »</p>}
         <div className="ff-ligne">
           <button type="button" className="fv-bouton ff-voir" onClick={onVoir}>
-            ▶ Voir les figurines
+            ▶ Voir les Mini-moi
           </button>
           {n > 0 && <span className="ff-petit ff-info">↓ {n === 1 ? "1 réponse" : `${n} réponses`}</span>}
         </div>

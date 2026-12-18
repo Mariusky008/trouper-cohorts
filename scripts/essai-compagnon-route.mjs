@@ -86,13 +86,13 @@ const D = "compagnons/chat";
 
 // ─── les gardes ───
 ok((await appeler(`clikme_habitant=${LEA.jeton}`)).statut === 403, "l'administrateur seulement");
-ok((await appeler(COOKIE_ADMIN)).statut === 400, "sans figurine sur ce téléphone : rien");
+ok((await appeler(COOKIE_ADMIN)).statut === 400, "sans Mini-moi sur ce téléphone : rien");
 ok((await appeler(lea, null, "?espece=renard")).statut === 400 && (await appeler(lea, { action: "fabriquer", espece: "renard", cible: "reference" })).statut === 400, "une espèce inconnue : refusée");
 ok((await appeler(lea, { action: "fabriquer", espece: "chat", cible: "danse" })).statut === 400 && (await appeler(lea, { action: "danser", espece: "chat", cible: "reference" })).statut === 400, "une boucle ou une action inconnue : refusée");
 const e0 = await appeler(lea, null, "?espece=chat");
 ok(
   e0.statut === 200 && e0.etat?.espece === "chat" && e0.etat.boucles?.length === 8 && !e0.etat.reference && e0.etat.moteurs?.image === true && e0.etat.moteurs.video === true && /^http/.test(e0.etat.decor ?? "") && /^http/.test(e0.etat.figurine ?? "") && e0.etat.place?.x === 0.36,
-  "le chat : huit boucles à faire, les moteurs branchés ; son décor, sa figurine et sa place, pour l'aperçu",
+  "le chat : huit boucles à faire, les moteurs branchés ; son décor, son Mini-moi et sa place, pour l'aperçu",
 );
 const avantRef = await appeler(lea, { action: "fabriquer", espece: "chat", cible: "dort" });
 ok(avantRef.statut === 502 && avantRef.error?.includes("image de référence"), "une boucle avant son image de référence : « Fais d’abord son image de référence »");
@@ -104,7 +104,7 @@ let ia = (await toutIA()).slice(avant);
 ok(r1.statut === 200 && r1.fait === "reference" && /^http/.test(r1.etat?.reference ?? "") && (await octets(`${D}/reference.png`)) !== null, "1. son image de référence : faite, rangée dans le catalogue (à part de chaque habitant), signée");
 ok(
   ia.length === 1 && ia[0].startsWith("IMAGE ") && ia[0].includes(" transparent low ") && ia[0].includes("Create a small companion pet for the character of IMAGE 1: a CAT") && ia[0].includes("EXACTLY the same style as IMAGE 1") && ia[0].includes("no character, no furniture"),
-  `un jouet de vinyle dans le style de SA figurine (IMAGE 1), le fond retiré (${(ia[0] ?? "").slice(0, 70)}…)`,
+  `un jouet de vinyle dans le style de Son Mini-moi (IMAGE 1), le fond retiré (${(ia[0] ?? "").slice(0, 70)}…)`,
 );
 ok((await appeler(lea, { action: "fabriquer", espece: "chat", cible: "reference" })).fait === undefined && (await toutIA()).length === avant + 1, "déjà faite : rien de plus");
 

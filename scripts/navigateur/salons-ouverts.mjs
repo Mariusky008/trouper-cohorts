@@ -167,12 +167,12 @@ ok(await attendre(lea, async () => (await salon.getAttribute("data-salon")) === 
 lea.off("request", compterEntree);
 ok(!(await lea.evaluate(() => window.__ecranDuTheme?.length ?? 0)) && !entreesDuTelephone.length, `⚡ le salon tout de suite : ni l'écran du thème, ni d'entrée faite par le téléphone (${entreesDuTelephone.length})`);
 ok(/🏅 Le salon du sport/.test(await texte(lea.locator("[data-nom]"))) && /1 ici · 7 places libres · 8 places/.test(await texte(lea.locator("[data-places]"))), `« ${await texte(lea.locator("[data-nom]"))} », « ${await texte(lea.locator("[data-places]"))} »`);
-ok(await attendre(lea, async () => (await lea.locator('.so-fig[data-moi] img').evaluate((i) => i.complete && i.naturalWidth > 0)) === true && /Toi/.test(await texte(lea.locator(".so-fig[data-moi]")))), "sa figurine, dans la pièce : « Toi »");
+ok(await attendre(lea, async () => (await lea.locator('.so-fig[data-moi] img').evaluate((i) => i.complete && i.naturalWidth > 0)) === true && /Toi/.test(await texte(lea.locator(".so-fig[data-moi]")))), "son Mini-moi, dans la pièce : « Toi »");
 // (🎭 21 novembre 2026, « comme la photo 2 » : plus jamais la pièce — sans décor validé, le fond sombre et les places du plan)
 ok((await lea.locator('.so-piece[data-gradin="plan"]').count()) === 1 && (await lea.locator(".so-pano").count()) === 0 && (await lea.locator(".so-libre").count()) + (await lea.locator("[data-habitue]").count()) === 7, "le salon en gradin, comme l'essai du visage (sans décor validé : le fond sombre, sept places : des habitués du salon, et des places qui brillent)");
 const figL = await lea.locator(".so-fig[data-moi]").boundingBox();
-ok(figL && figL.height > 80, `… sa figurine en grand, au premier rang (${Math.round(figL?.height ?? 0)} pt)`);
-ok(/on ne voit que ton prénom et ta figurine/.test(await texte(lea.locator("[data-note]"))), "« Tu t'assois. Ici, on ne voit que ton prénom et ta figurine. »");
+ok(figL && figL.height > 80, `… son Mini-moi en grand, au premier rang (${Math.round(figL?.height ?? 0)} pt)`);
+ok(/on ne voit que ton prénom et ton Mini-moi/.test(await texte(lea.locator("[data-note]"))), "« Tu t'assois. Ici, on ne voit que ton prénom et ton Mini-moi. »");
 const tele = await lea.locator(".so-tele").boundingBox();
 ok(tele && Math.abs(tele.width - 390) < 2 && Math.abs(tele.height - (390 * 9) / 16) < 2, `la télé du salon en grand écran (${Math.round(tele?.width ?? 0)} × ${Math.round(tele?.height ?? 0)})`);
 const avant = await lea.locator(".so-tele").getAttribute("data-tele");
@@ -207,10 +207,10 @@ ok(await attendre(lea, async () => (await lea.locator("[data-entracte]").count()
 // ═══ SAM ENTRE, IL ÉCRIT ═══
 const s = await route(SAM, { action: "entrer", theme: "foot" });
 const S = s.ouverture?.moi;
-ok(await attendre(lea, async () => (await lea.locator(`.so-fig[data-q="${S}"]`).count()) === 1, 12000), "Sam entre : sa figurine s'assoit (le pouls)");
+ok(await attendre(lea, async () => (await lea.locator(`.so-fig[data-q="${S}"]`).count()) === 1, 12000), "Sam entre : son Mini-moi s'assoit (le pouls)");
 ok(/2 ici · 6 places libres/.test(await texte(lea.locator("[data-places]"))), "« 2 ici · 6 places libres »");
 await route(SAM, { action: "ecrire", salon: "foot-1", sorte: "texte", texte: "Bonsoir tout le monde 👋" });
-ok(await attendre(lea, async () => /Bonsoir tout le monde/.test(await texte(lea.locator(`.so-bulle[data-bulle="${S}"]`))), 12000), "il écrit : sa bulle, au-dessus de sa figurine");
+ok(await attendre(lea, async () => /Bonsoir tout le monde/.test(await texte(lea.locator(`.so-bulle[data-bulle="${S}"]`))), 12000), "il écrit : sa bulle, au-dessus de son Mini-moi");
 
 // ═══ LÉA ÉCRIT, RÉAGIT ═══
 const champ = lea.locator(".so-ecrire input");
@@ -223,7 +223,7 @@ await lea.locator(".so-ecrire button").click();
 ok(await attendre(lea, async () => /Allez les bleus/.test(await texte(lea.locator(".so-bulle").filter({ hasText: "Allez" })))), "« Allez les bleus ! » : sa bulle");
 await lea.waitForTimeout(1700);
 await lea.locator('[data-reagir] [data-r="rire"]').click();
-ok(await attendre(lea, async () => (await lea.locator('[data-grand-moment="rire"]').count()) === 1, 4000), "🎆 😂 : son grand moment — sa figurine prend la scène");
+ok(await attendre(lea, async () => (await lea.locator('[data-grand-moment="rire"]').count()) === 1, 4000), "🎆 😂 : son grand moment — son Mini-moi prend la scène");
 ok((await lea.locator(`.so-fig.vedette[data-moi]`).count()) === 1 && (await lea.locator(`.so-piece.so-en-moment`).count()) === 1, "… sa place se vide, la pièce s'assombrit autour d'elle");
 ok(/Allez les bleus/.test(await texte(lea.locator("[data-bulle-moment]"))), "… sa bulle : ce qu'elle vient d'écrire");
 await lea.locator('[data-reagir] [data-r="rire"]').click();
@@ -231,7 +231,7 @@ ok(await attendre(lea, async () => (await lea.locator('[data-grand-moment="rire"
 // 📸 (lot R3) « Envoyer ce moment » : l'image story de son moment, son adresse
 // (maquette « Salon et réactions », validée le 27/11) rien par-dessus pendant son grand moment ; la pastille après
 ok((await lea.locator("[data-carte-envoi]").count()) === 0, "📸 pendant son grand moment, rien ne cache sa réaction");
-ok(await attendre(lea, async () => (await lea.locator("[data-carte-envoi] [data-envoyer-ce-moment]").count()) === 1, 6000), "📸 à la fin de son grand moment, une petite pastille sous sa figurine");
+ok(await attendre(lea, async () => (await lea.locator("[data-carte-envoi] [data-envoyer-ce-moment]").count()) === 1, 6000), "📸 à la fin de son grand moment, une petite pastille sous son Mini-moi");
 const carte = await texte(lea.locator("[data-carte-envoi]"));
 ok(/Envoyer ta réaction/.test(carte) && /à \d+:\d\d/.test(carte), `… « ${carte} »`);
 await lea.screenshot({ path: `${D}/salons-ouverts-3a-carte-envoi.png` });
@@ -311,7 +311,7 @@ ok(affiche.duree >= 7 && affiche.duree <= 8.5, `… la vidéo dure ${affiche.dur
 await lea.screenshot({ path: `${D}/salons-ouverts-3b-envoyer-video.png` });
 // 🎙 « Dis-le » (V2) : trois secondes de sa voix au micro, posées au flash ; rien ne part au serveur
 await lea.context().grantPermissions(["microphone"], { origin: BASE });
-ok((await texte(lea.locator("[data-dis-le]"))) === "🎙 Dis-le" && /3 s de ta voix, au moment où ta figurine explose/.test(await texte(lea.locator(".em-voix small"))), "🎙 côté « Vidéo » : « Dis-le », « 3 s de ta voix, au moment où ta figurine explose »");
+ok((await texte(lea.locator("[data-dis-le]"))) === "🎙 Dis-le" && /3 s de ta voix, au moment où ton Mini-moi explose/.test(await texte(lea.locator(".em-voix small"))), "🎙 côté « Vidéo » : « Dis-le », « 3 s de ta voix, au moment où ton Mini-moi explose »");
 await lea.locator("[data-dis-le]").click();
 ok(await attendre(lea, async () => /Parle ! [123] s/.test(await texte(lea.locator("[data-dis-le-micro]"))), 5000), `… un toucher : le micro écoute (« Parle ! 3 s », « ■ C'est dit »)${(await lea.locator("[data-note-voix]").count()) ? ` — ${await texte(lea.locator("[data-note-voix]"))}` : ""}`);
 ok(await attendre(lea, async () => (await lea.locator("[data-voix-prepare]").count()) === 1, 6000), "… au bout de 3 s, il s'arrête tout seul : « Ta voix entre dans la vidéo… »");
@@ -373,7 +373,7 @@ await route(SAM, { action: "ecrire", salon: "foot-1", sorte: "reaction", cle: "c
 await lea.waitForTimeout(1700);
 await lea.locator(`.so-fig[data-q="${S}"]`).click();
 const fiche = lea.locator(`[data-fiche="${S}"]`);
-ok(await attendre(lea, async () => /Sam/.test(await texte(fiche)) && /prénom et figurine seulement/.test(await texte(fiche))), "toucher Sam : son prénom, « prénom et figurine seulement »");
+ok(await attendre(lea, async () => /Sam/.test(await texte(fiche)) && /prénom et Mini-moi seulement/.test(await texte(fiche))), "toucher Sam : son prénom, « prénom et Mini-moi seulement »");
 await lea.screenshot({ path: `${D}/salons-ouverts-4-fiche.png` });
 await lea.locator('[data-geste="coucou"]').click();
 ok(await attendre(lea, async () => (await lea.locator(`.so-vol`).count()) >= 1, 4000), "👋 Coucou : le geste vole jusqu'à lui");
@@ -441,7 +441,7 @@ await ordi.context().close();
 await pageMoment.bringToFront();
 // (le moment qui se rejoue : la vidéo trois secondes avant, puis sa figurine prend la scène)
 await pageMoment.locator("[data-revoir]").waitFor({ timeout: 30000 });
-ok((await pageMoment.locator("[data-rejouer=\"attente\"] .rm-fig").count()) === 1, "… « ▶ Revoir le moment », sa figurine assise dessous");
+ok((await pageMoment.locator("[data-rejouer=\"attente\"] .rm-fig").count()) === 1, "… « ▶ Revoir le moment », son Mini-moi assise dessous");
 // (la page arrive avant son code : on touche jusqu'à ce que la lecture parte)
 for (let i = 0; i < 40 && (await pageMoment.locator("[data-rejouer=\"attente\"]").count()) === 1; i++) {
   await pageMoment.locator("[data-revoir]").click().catch(() => {});

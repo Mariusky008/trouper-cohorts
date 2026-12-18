@@ -118,7 +118,7 @@ ok(/Tu demandes/.test(await carte.innerText()) && /C’est truqué/.test(await c
 
 // ═══ ILS VOTENT ═══
 await carte.locator('[data-voter="oui"]').click();
-ok(await attendre(async () => (await lea.locator(`[data-vote-de="${qLea}"][data-vote="👍"]`).count()) === 1), "Léa vote 👍 : sa pancarte au-dessus de sa figurine");
+ok(await attendre(async () => (await lea.locator(`[data-vote-de="${qLea}"][data-vote="👍"]`).count()) === 1), "Léa vote 👍 : sa pancarte au-dessus de son Mini-moi");
 const jeu = (await appel(SAM, `${ROUTE}?salon=${encodeURIComponent(salon)}&depuis=${Date.now()}&connus=`)).pouls?.jeu;
 ok(Boolean(jeu?.id), "Sam voit le jeu");
 await appel(SAM, ROUTE, { action: "voter", salon, jeu: jeu.id, v: "non" });

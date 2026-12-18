@@ -131,7 +131,7 @@ const hierJour = new Date(hierTs).toLocaleDateString("en-CA", { timeZone: "Europ
 ok((await parler(LEA, ZOE, "Tu viens ce soir ?")).statut === 200 && (await parler(ZOE, LEA, "Oui !")).statut === 200 && (await parler(LEA, ZOE, "Top")).statut === 200, "Léa et Zoé se parlent (trois messages)");
 ok((await parler(NICO, ZOE, "Salut Zoé")).statut === 200, "Nico lui a parlé une fois");
 const vide = await voir(ZOE);
-ok(vide.statut === 200 && vide.jour === jour && vide.humeur === null && vide.mots?.length === 0 && vide.parle === true && vide.proches === 6, `au réveil : pas d'humeur, pas de mot, sa figurine parle pour elle (${JSON.stringify({ h: vide.humeur, p: vide.proches })})`);
+ok(vide.statut === 200 && vide.jour === jour && vide.humeur === null && vide.mots?.length === 0 && vide.parle === true && vide.proches === 6, `au réveil : pas d'humeur, pas de mot, son Mini-moi parle pour elle (${JSON.stringify({ h: vide.humeur, p: vide.proches })})`);
 ok((await route(ZOE, { action: "humeur", visage: "nimporte" })).statut === 400 && (await route(ZOE, { action: "humeur", visage: "endouce" })).statut === 400, "une humeur qui n'existe pas (ou une attitude) : refusée");
 ok((await voir(ZOE, `?avec=${MAX.cle}`)).statut === 403 && (await voir(ZOE, `?avec=${"0".repeat(16)}`)).statut === 404, "le rituel avec Max (il ne l'a pas ajoutée) : rien ; une clé inconnue non plus");
 
@@ -145,9 +145,9 @@ for (let k = 0; k < 40 && rFins.finsAttente; k++) {
 const finLea = rFins.fins?.[0];
 ok(
   rFins.fins?.length === 1 && finLea?.cle === LEA.cle && finLea.jour === hierJour && finLea.mots?.length === 2 && finLea.mots[0].moi === false && finLea.mots[1].moi === true,
-  `un mot de la fin, avec Léa (elle avait parlé la première : sa figurine commence) — ni Eva, ni Sam (${JSON.stringify(rFins.fins?.map((f) => f.lui.prenom))})`,
+  `un mot de la fin, avec Léa (elle avait parlé la première : son Mini-moi commence) — ni Eva, ni Sam (${JSON.stringify(rFins.fins?.map((f) => f.lui.prenom))})`,
 );
-ok(plat(finLea?.mots?.[0]?.texte).includes("« Tu as vu le") && finLea.lui.prenom === "Léa" && finLea.moi.prenom === "Zoé" && !JSON.stringify({ ...finLea, lui: null, moi: null }).includes(LEA.id), "tiré de leurs messages d'hier ; les figurines par leur clé");
+ok(plat(finLea?.mots?.[0]?.texte).includes("« Tu as vu le") && finLea.lui.prenom === "Léa" && finLea.moi.prenom === "Zoé" && !JSON.stringify({ ...finLea, lui: null, moi: null }).includes(LEA.id), "tiré de leurs messages d'hier ; les Mini-moi par leur clé");
 const consigneFin = (await (await fetch(`${F.replace("/rest/v1", "")}/__ia`)).json()).filter((c) => c.includes("UN MOT DE LA FIN"));
 ok(
   consigneFin.some((c) => c.includes("Tu as vu le match") && c.includes("quelle fin incroyable") && !c.includes("Tu viens ce soir") && !c.includes("malade")) && consigneFin.some((c) => c.includes("malade")),
@@ -155,7 +155,7 @@ ok(
 );
 ok((await lireStock(`fils/${pairDe(ZOE, EVA)}/fin/${hierJour}.json`))?.rien === "sensible" && !(await lireStock(`fils/${pairDe(ZOE, SAM)}/fin/${hierJour}.json`)), "Eva était malade : pas de mot (sensible) ; Sam a parlé seul : pas de mot");
 const finChezLea = await voir(LEA);
-ok(finChezLea.fins?.length === 1 && finChezLea.fins[0].cle === ZOE.cle && finChezLea.fins[0].mots[0].moi === true, "chez Léa aussi (sa figurine commence)");
+ok(finChezLea.fins?.length === 1 && finChezLea.fins[0].cle === ZOE.cle && finChezLea.fins[0].mots[0].moi === true, "chez Léa aussi (son Mini-moi commence)");
 
 const b = await lancer({ humeur: true, args: ["--autoplay-policy=no-user-gesture-required"] });
 const erreurs = [];
@@ -186,14 +186,14 @@ ok(
 );
 ok((await debordement(zoe)) <= 0 && (await sansMotInterdit(zoe)), "la feuille ne déborde pas, sans le mot interdit");
 await zoe.waitForSelector(`.rt-feuille .rt-fin[data-fin="${LEA.cle}"] .rt-fin-ferme`, { timeout: 15000 }).catch(() => null);
-ok((await texte(zoe, ".rt-feuille .rt-fins")).includes("🌙 Cette nuit, vos figurines se sont parlé") && (await texte(zoe, ".rt-feuille .rt-fin")).includes("Ta figurine et celle de Léa"), "en haut de la feuille : « 🌙 Cette nuit, vos figurines se sont parlé », fermé");
+ok((await texte(zoe, ".rt-feuille .rt-fins")).includes("🌙 Cette nuit, vos Mini-moi se sont parlé") && (await texte(zoe, ".rt-feuille .rt-fin")).includes("Ton Mini-moi et celui de Léa"), "en haut de la feuille : « 🌙 Cette nuit, vos Mini-moi se sont parlé », fermé");
 await capture(zoe, "1-matin");
 await zoe.locator(`.rt-feuille .rt-fin[data-fin="${LEA.cle}"] .rt-fin-ferme`).click();
 await zoe.waitForSelector(".rt-feuille .rt-fin.ouvert .rt-replique", { timeout: 5000 }).catch(() => null);
 const repliques = await zoe.locator(".rt-feuille .rt-fin.ouvert .rt-replique").evaluateAll((l) => l.map((x) => ({ moi: x.classList.contains("moi"), t: x.textContent.replace(/\s+/g, " ").trim() })));
 ok(
-  repliques.length === 2 && !repliques[0].moi && repliques[0].t.includes("La figurine de Léa") && repliques[1].moi && repliques[1].t.includes("Ta figurine") && (await texte(zoe, ".rt-feuille .rt-fin.ouvert")).includes("écrit par vos figurines · IA"),
-  `ouvert : leurs deux répliques, face à face, « écrit par vos figurines · IA » (${repliques.map((r) => r.t.slice(0, 40)).join(" | ")})`,
+  repliques.length === 2 && !repliques[0].moi && repliques[0].t.includes("Le Mini-moi de Léa") && repliques[1].moi && repliques[1].t.includes("Ton Mini-moi") && (await texte(zoe, ".rt-feuille .rt-fin.ouvert")).includes("écrit par vos Mini-moi · IA"),
+  `ouvert : leurs deux répliques, face à face, « écrit par vos Mini-moi · IA » (${repliques.map((r) => r.t.slice(0, 40)).join(" | ")})`,
 );
 await capture(zoe, "1b-fin");
 await zoe.locator('.rt-feuille .rt-visages button[data-humeur="rire"]').click();
@@ -202,33 +202,33 @@ ok((await texte(zoe, ".rt-feuille .rt-question")).includes("Fou rire"), "un touc
 await zoe.waitForSelector(".rt-feuille .rt-mot", { timeout: 30000 }).catch(() => null);
 const fermes = await zoe.locator(".rt-feuille .rt-mot").evaluateAll((l) => l.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
 ok(
-  fermes.length === 3 && fermes.some((t) => t.includes("La figurine de Léa")) && fermes.some((t) => t.includes("La figurine de Nico")) && !fermes.some((t) => /Tom|Max/.test(t)) && fermes.every((t) => t.includes("a un mot pour toi")),
+  fermes.length === 3 && fermes.some((t) => t.includes("Le Mini-moi de Léa")) && fermes.some((t) => t.includes("Le Mini-moi de Nico")) && !fermes.some((t) => /Tom|Max/.test(t)) && fermes.every((t) => t.includes("a un mot pour toi")),
   `trois mots, fermés : Léa et Nico (ceux à qui elle parle le plus), jamais Tom ni Max (${fermes.map((t) => t.slice(0, 22)).join(" | ")})`,
 );
-ok((await texte(zoe, ".rt-feuille .rt-compte")).includes("3 figurines ont réagi à ton humeur. Qui a dit quoi ?"), "« 👀 3 figurines ont réagi à ton humeur. Qui a dit quoi ? »");
+ok((await texte(zoe, ".rt-feuille .rt-compte")).includes("3 Mini-moi ont réagi à ton humeur. Qui a dit quoi ?"), "« 👀 3 Mini-moi ont réagi à ton humeur. Qui a dit quoi ? »");
 await capture(zoe, "2-mots-fermes");
 const etat = await voir(ZOE);
 const motLea = etat.mots.find((m) => m.de.cle === LEA.cle);
 const motNico = etat.mots.find((m) => m.de.cle === NICO.cle);
 const autre = etat.mots.find((m) => m.de.cle !== LEA.cle && m.de.cle !== NICO.cle);
-ok(etat.humeur === "rire" && etat.mots.length === 3 && etat.mots.every((m) => m.humeur === "rire" && m.de.image && Object.keys(m.de).join() === "cle,prenom,image" && !JSON.stringify({ ...m, de: { ...m.de, image: "" } }).includes(LEA.id)), "côté serveur : l'humeur, trois mots — les figurines par leur clé, jamais leur identifiant");
-ok(plat(motLea?.texte) === "Je sens ton humeur d’ici, signé Léa ! Tu racontes ?" && motLea.texte.includes("\u202f?"), `le mot de la figurine de Léa, écrit par l'IA (${motLea?.texte})`);
+ok(etat.humeur === "rire" && etat.mots.length === 3 && etat.mots.every((m) => m.humeur === "rire" && m.de.image && Object.keys(m.de).join() === "cle,prenom,image" && !JSON.stringify({ ...m, de: { ...m.de, image: "" } }).includes(LEA.id)), "côté serveur : l'humeur, trois mots — les Mini-moi par leur clé, jamais leur identifiant");
+ok(plat(motLea?.texte) === "Je sens ton humeur d’ici, signé Léa ! Tu racontes ?" && motLea.texte.includes("\u202f?"), `le mot du Mini-moi de Léa, écrit par l'IA (${motLea?.texte})`);
 const secours = ["Ce fou rire, je veux savoir d’où il vient 😂 Raconte !", "Tu ris déjà ? Partage, je m’ennuie ici 😂", "Quelque chose t’a fait rire, ça se voit. Envoie la blague !"];
 const leSecond = etat.mots.find((m) => secours.includes(plat(m.texte)));
 ok(Boolean(leSecond) && !etat.mots.some((m) => /ap[ée]ro/i.test(m.texte)), `le mot qui parlait d'apéro : remplacé par un mot de secours (${leSecond?.texte})`);
 ok([SAM.cle, EVA.cle].includes(autre?.de.cle), `le troisième : Sam ou Eva (${autre?.de.prenom})`);
 const consignes = await (await fetch(`${F.replace("/rest/v1", "")}/__ia`)).json();
 const consigne = consignes.filter((c) => c.includes("UN petit mot sur cette humeur")).pop() ?? "";
-ok(consigne.includes("Le fou rire") && consigne.includes("La reine des fous rires") && consigne.includes("Des blagues à chaque phrase") && !/Tu viens ce soir|Salut Zoé/.test(consigne) && !consigne.includes(LEA.id), "la consigne : l'humeur et la façon de parler de chaque figurine — rien de leurs conversations");
+ok(consigne.includes("Le fou rire") && consigne.includes("La reine des fous rires") && consigne.includes("Des blagues à chaque phrase") && !/Tu viens ce soir|Salut Zoé/.test(consigne) && !consigne.includes(LEA.id), "la consigne : l'humeur et la façon de parler de chaque Mini-moi — rien de leurs conversations");
 // « Qui a dit quoi ? » : elle ouvre le mot de Léa
 const carteLea = zoe.locator(`.rt-feuille .rt-mot[data-mot="${motLea?.id}"]`);
 await carteLea.locator(".rt-mot-ferme").click();
 await carteLea.locator("q").waitFor({ timeout: 5000 }).catch(() => null);
-ok((await carteLea.innerText()).includes("Écrit par la figurine de Léa · IA") && (await carteLea.locator("q").innerText()).includes("signé Léa"), "elle ouvre le mot de Léa : « Écrit par la figurine de Léa · IA »");
+ok((await carteLea.innerText()).includes("Écrit par le Mini-moi de Léa · IA") && (await carteLea.locator("q").innerText()).includes("signé Léa"), "elle ouvre le mot de Léa : « Écrit par le Mini-moi de Léa · IA »");
 await capture(zoe, "3-mot-ouvert");
 await carteLea.locator(".rt-repondre").click();
 await zoe.waitForSelector(".pr-plein .rt-bandeau", { timeout: 20000 }).catch(() => null);
-ok((await texte(zoe, ".pr-plein .pr-qui b")) === "Léa" && (await texte(zoe, ".pr-plein .rt-bandeau")).includes("La figurine de Léa t’a écrit · IA"), "« Lui répondre » : leur conversation, avec le mot de sa figurine en haut");
+ok((await texte(zoe, ".pr-plein .pr-qui b")) === "Léa" && (await texte(zoe, ".pr-plein .rt-bandeau")).includes("Le Mini-moi de Léa t’a écrit · IA"), "« Lui répondre » : leur conversation, avec le mot de son Mini-moi en haut");
 ok((await feuille.count()) === 0, "la feuille s'est refermée");
 await capture(zoe, "4-conversation");
 await zoe.locator(".pr-plein .pr-retour").click();
@@ -252,11 +252,11 @@ await nico.waitForTimeout(1200);
 ok((await nico.locator(".rt-feuille.ouverte").count()) === 0 && (await texte(nico, "#o-proches .rt-bloc .rt-bloc-titre")).includes("Ton humeur du jour ?"), "elle ne revient pas ce jour-là ; la question reste, discrète, en haut de « Proches »");
 await nico.waitForSelector(`#o-proches .pr-carte[data-cle="${ZOE.cle}"] .pr-humeur`, { timeout: 30000 }).catch(() => null);
 const carteZoe = await nico.locator(`#o-proches .pr-carte[data-cle="${ZOE.cle}"]`).evaluate((c) => ({ badge: c.querySelector(".pr-humeur")?.textContent ?? "", src: c.querySelector(".pr-mini img")?.getAttribute("src") ?? "" })).catch(() => ({}));
-ok(carteZoe.badge === "😂" && /\/rire-n\.webp/.test(carteZoe.src), `chez Nico, la figurine de Zoé porte son fou rire (😂, son visage) (${carteZoe.src?.split("?")[0].split("/").pop()})`);
+ok(carteZoe.badge === "😂" && /\/rire-n\.webp/.test(carteZoe.src), `chez Nico, le Mini-moi de Zoé porte son fou rire (😂, son visage) (${carteZoe.src?.split("?")[0].split("/").pop()})`);
 await nico.locator("#o-proches .rt-ecrits-titre").click();
 await nico.waitForSelector("#o-proches .rt-ecrits li[data-ecrit]", { timeout: 10000 }).catch(() => null);
 const ecritNico = await texte(nico, "#o-proches .rt-ecrits");
-ok(ecritNico.includes("Ta figurine a écrit à Zoé aujourd’hui") && ecritNico.includes("À Zoé, sur son humeur 😂") && ecritNico.includes(plat(motNico?.texte) || "§"), `Nico voit ce que sa figurine a écrit en son nom (${ecritNico.slice(0, 120)})`);
+ok(ecritNico.includes("Ton Mini-moi a écrit à Zoé aujourd’hui") && ecritNico.includes("À Zoé, sur son humeur 😂") && ecritNico.includes(plat(motNico?.texte) || "§"), `Nico voit ce que son Mini-moi a écrit en son nom (${ecritNico.slice(0, 120)})`);
 await capture(nico, "6-ecrit-par-sa-figurine");
 await nico.locator("#o-proches .rt-ecrits .rt-effacer").first().click();
 await nico.waitForFunction(() => !document.querySelector("#o-proches .rt-ecrits li[data-ecrit]"), null, { timeout: 10000 }).catch(() => null);
@@ -266,7 +266,7 @@ ok((await route(NICO, { action: "effacer", cle: "0".repeat(16), id: "x" })).stat
 // « Moi » : il coupe « Ma figurine parle pour moi »
 await nico.locator(".mc-barre button.mc-moi").click();
 await nico.waitForSelector("#figurine-parle button[role=switch]", { timeout: 30000 }).catch(() => null);
-ok((await nico.locator("#figurine-parle button[role=switch]").getAttribute("aria-checked")) === "true", "dans « Moi » : « Ma figurine parle pour moi », allumé d'office");
+ok((await nico.locator("#figurine-parle button[role=switch]").getAttribute("aria-checked")) === "true", "dans « Moi » : « Mon Mini-moi parle pour moi », allumé d'office");
 await nico.locator("#figurine-parle button[role=switch]").click();
 await nico.waitForFunction(() => document.querySelector("#figurine-parle button[role=switch]")?.getAttribute("aria-checked") === "false", null, { timeout: 5000 }).catch(() => null);
 let reglagesNico = null;
@@ -280,7 +280,7 @@ await capture(nico, "7-moi");
 
 // ═══ ZOÉ CHANGE D'HUMEUR ═══
 const triste = await route(ZOE, { action: "humeur", visage: "tristesse" });
-ok(triste.statut === 200 && triste.humeur === "tristesse" && triste.ecrire === true, "Zoé passe à la tristesse : les figurines écrivent de nouveau");
+ok(triste.statut === 200 && triste.humeur === "tristesse" && triste.ecrire === true, "Zoé passe à la tristesse : les Mini-moi écrivent de nouveau");
 const r2 = await apresEcriture(ZOE);
 const consigne2 = (await (await fetch(`${F.replace("/rest/v1", "")}/__ia`)).json()).filter((c) => c.includes("UN petit mot sur cette humeur")).pop() ?? "";
 ok(r2.humeur === "tristesse" && r2.mots.length === 3 && !r2.mots.some((m) => [NICO.cle, TOM.cle, MAX.cle].includes(m.de.cle)) && r2.mots.every((m) => m.humeur === "tristesse"), `trois mots sur sa tristesse — plus Nico (il a effacé, il a coupé), ni Tom, ni Max (${r2.mots.map((m) => m.de.prenom).join(", ")})`);
@@ -290,27 +290,27 @@ ok((await route(ZOE, { action: "humeur", visage: "tristesse" })).ecrire === fals
 ok((await route(ZOE, { action: "humeur", visage: "joie" })).ecrire === true, "la troisième humeur du jour fait encore écrire");
 await apresEcriture(ZOE);
 const quatrieme = await route(ZOE, { action: "humeur", visage: "colere" });
-ok(quatrieme.statut === 200 && quatrieme.ecrire === false && (await lireStock(`${ZOE.id}/humeur.json`))?.visage === "colere", "la quatrième : gardée, mais les figurines n'écrivent plus aujourd'hui");
+ok(quatrieme.statut === 200 && quatrieme.ecrire === false && (await lireStock(`${ZOE.id}/humeur.json`))?.visage === "colere", "la quatrième : gardée, mais les Mini-moi n'écrivent plus aujourd'hui");
 ok((await route(ZOE, { action: "humeur", visage: "rire" })).ecrire === false, "(pas plus la cinquième)");
 
 // ═══ LÉA CHOISIT LA SIENNE : EN HAUT DE LEUR CONVERSATION, CHEZ ZOÉ ═══
 ok((await route(LEA, { action: "humeur", visage: "joie" })).ecrire === true, "Léa choisit la joie");
 const rLea = await apresEcriture(LEA);
 const deZoe = rLea.mots.find((m) => m.de.cle === ZOE.cle);
-ok(Boolean(deZoe), "la figurine de Zoé lui a laissé un mot");
+ok(Boolean(deZoe), "le Mini-moi de Zoé lui a laissé un mot");
 const avec = await voir(ZOE, `?avec=${LEA.cle}`);
 ok(
   avec.statut === 200 && avec.avec?.sienne === "joie" && avec.avec?.mienne === "rire" && avec.avec?.pourLui?.texte === deZoe?.texte && avec.avec?.pourMoi?.de.cle === LEA.cle && !JSON.stringify({ ...avec.avec, pourMoi: { ...avec.avec?.pourMoi, de: null }, pourLui: { ...avec.avec?.pourLui, pour: null }, fin: { ...avec.avec?.fin, lui: null, moi: null } }).includes(LEA.id),
-  `le rituel avec Léa : leurs deux humeurs, le mot de chaque figurine à l'autre (${JSON.stringify({ ...avec.avec, pourMoi: avec.avec?.pourMoi?.de.prenom, pourLui: avec.avec?.pourLui?.texte })})`,
+  `le rituel avec Léa : leurs deux humeurs, le mot de chaque Mini-moi à l'autre (${JSON.stringify({ ...avec.avec, pourMoi: avec.avec?.pourMoi?.de.prenom, pourLui: avec.avec?.pourLui?.texte })})`,
 );
 await zoe.locator(`#o-proches .pr-carte[data-cle="${LEA.cle}"] .pr-mini`).click();
 await zoe.waitForSelector(".pr-plein .rt-sienne", { timeout: 20000 }).catch(() => null);
 const bandeau = await texte(zoe, ".pr-plein .rt-bandeau");
 ok(
-  bandeau.includes("Léa aujourd’hui : 😄 Joie") && bandeau.includes("La figurine de Léa t’a écrit · IA") && bandeau.includes("Ta figurine lui a écrit · IA") && !bandeau.includes("ton humeur du jour"),
-  `en haut de leur conversation : l'humeur de Léa, le mot de chaque figurine (${bandeau})`,
+  bandeau.includes("Léa aujourd’hui : 😄 Joie") && bandeau.includes("Le Mini-moi de Léa t’a écrit · IA") && bandeau.includes("Ton Mini-moi lui a écrit · IA") && !bandeau.includes("ton humeur du jour"),
+  `en haut de leur conversation : l'humeur de Léa, le mot de chaque Mini-moi (${bandeau})`,
 );
-ok(bandeau.includes("🌙 Cette nuit, vos figurines se sont dit · IA") && bandeau.includes("Sa figurine : Hier, c’était"), "et leur mot de la fin de cette nuit");
+ok(bandeau.includes("🌙 Cette nuit, vos Mini-moi se sont dit · IA") && bandeau.includes("Son Mini-moi : Hier, c’était"), "et leur mot de la fin de cette nuit");
 ok((await debordement(zoe)) <= 0 && (await sansMotInterdit(zoe)), "la conversation ne déborde pas, sans le mot interdit");
 await capture(zoe, "8-bandeau");
 
@@ -325,7 +325,7 @@ for (let k = 0; k < 20 && !notifsMatin.length; k++) {
   await new Promise((r) => setTimeout(r, 300));
 }
 ok(
-  notifsMatin.length === 1 && notifsMatin[0].title === "🌙 Cette nuit, vos figurines se sont parlé" && notifsMatin[0].body === "Ta figurine et celle de Léa se sont laissé un dernier mot. Viens voir 👀" && notifsMatin[0].url === "/collection#proches",
+  notifsMatin.length === 1 && notifsMatin[0].title === "🌙 Cette nuit, vos Mini-moi se sont parlé" && notifsMatin[0].body === "Ton Mini-moi et celui de Léa se sont laissé un dernier mot. Viens voir 👀" && notifsMatin[0].url === "/collection#proches",
   `« ${notifsMatin[0]?.title} » — « ${notifsMatin[0]?.body} »`,
 );
 const encore = await (await fetch(`${BASE}/api/cron/rituel-matin?force=1`)).json();
@@ -336,7 +336,7 @@ ok(apresFin.fins?.length === 0 && (await voir(ZOE, `?avec=${LEA.cle}`)).avec?.fi
 ok((await route(LEA, { action: "effacer-fin", cle: "0".repeat(16) })).statut === 404, "effacer chez un inconnu : rien");
 
 // ═══ ET RIEN D'AUTRE ═══
-ok((await fetch(`${BASE}/api/direct/rituel`)).status === 403, "sans figurine : rien");
+ok((await fetch(`${BASE}/api/direct/rituel`)).status === 403, "sans Mini-moi : rien");
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.join(" | ")})` : ""}`);
 await b.close();
 console.log(echecs ? `\n${echecs} échec(s)` : "\nle rituel du jour tient ✓");

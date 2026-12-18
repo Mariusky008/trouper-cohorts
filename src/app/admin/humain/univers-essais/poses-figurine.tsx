@@ -72,7 +72,7 @@ export function PosesDeLaFigurine() {
         if (j.error) return setDit(j.error);
         if (!j.fait) break;
       }
-      setDit("Ses poses sont faites : regarde-la vivre dans la pièce, plus bas.");
+      setDit("Ses poses sont faites : regarde-le vivre dans la pièce, plus bas.");
     } finally {
       setOccupe(null);
     }
@@ -92,23 +92,23 @@ export function PosesDeLaFigurine() {
   const image = (p: PoseFigurine) => etat?.poses.find((x) => x.cle === p)?.image;
 
   return (
-    <section aria-label="Les poses de ta figurine" className="pf" style={{ margin: "18px 0", padding: 16, border: "1px solid #e3d7c8", borderRadius: 16, background: "#fffaf3" }}>
+    <section aria-label="Les poses de ton Mini-moi" className="pf" style={{ margin: "18px 0", padding: 16, border: "1px solid #e3d7c8", borderRadius: 16, background: "#fffaf3" }}>
       <style>{CSS}</style>
-      <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>🧍 Les poses de ta figurine (P0)</h2>
+      <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>🧍 Les poses de ton Mini-moi (P0)</h2>
       <p style={{ margin: "0 0 12px", color: "#555", lineHeight: 1.45 }}>
-        Aujourd’hui, ta figurine n’existe qu’assise dans son fauteuil : elle ne peut pas se lever. Ici, ses poses, faites une fois, sur un fond transparent : debout d’abord (ses
-        jambes et ses chaussures sont inventées une fois), puis les autres d’après elle. Puis la scène : dans une pièce du duo, elle se lève, va à la télé, danse, rejoint
+        Aujourd’hui, ton Mini-moi n’existe qu’assis dans son fauteuil : il ne peut pas se lever. Ici, ses poses, faites une fois, sur un fond transparent : debout d’abord (ses
+        jambes et ses chaussures sont inventées une fois), puis les autres d’après lui. Puis la scène : dans une pièce du duo, il se lève, va à la télé, danse, rejoint
         l’autre place… Environ {euros(COUT_POSE_FIGURINE)} $ la pose, {euros(COUT_POSE_FIGURINE * POSES_FIGURINE.length)} $ les {POSES_FIGURINE.length}. Juge surtout une chose :
-        est-ce bien elle, d’une pose à l’autre ?
+        est-ce bien lui, d’une pose à l’autre ?
       </p>
       {etat && !etat.moteur && <p style={{ color: "#b3261e" }}>Le moteur d’image n’est pas branché ici.</p>}
-      {etat && !etat.figurine && <p style={{ color: "#b3261e" }}>Ce téléphone n’a pas de figurine du nouveau style : fais-la d’abord (/univers/figurine).</p>}
+      {etat && !etat.figurine && <p style={{ color: "#b3261e" }}>Ce téléphone n’a pas de Mini-moi du nouveau style : fais-le d’abord (/univers/figurine).</p>}
 
       <h3 style={{ margin: "12px 0 6px", fontSize: 16 }}>1. Ses poses ({faites}/{POSES_FIGURINE.length})</h3>
       <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
         <div style={{ width: 90, height: 135, borderRadius: 12, overflow: "hidden", display: "grid", placeItems: "center", ...damier }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {etat?.figurine ? <img src={etat.figurine} alt="Ta figurine, assise dans son fauteuil" style={{ maxWidth: "100%", maxHeight: "100%" }} /> : <span style={{ fontSize: 32 }}>🪑</span>}
+          {etat?.figurine ? <img src={etat.figurine} alt="Ton Mini-moi, assise dans son fauteuil" style={{ maxWidth: "100%", maxHeight: "100%" }} /> : <span style={{ fontSize: 32 }}>🪑</span>}
         </div>
         {etat?.figurine && reste > 0 && (
           <button type="button" className="pf-tout" disabled={Boolean(occupe)} onClick={() => void toutFaire()} style={fort}>
@@ -137,7 +137,7 @@ export function PosesDeLaFigurine() {
         ))}
       </ul>
 
-      <h3 style={{ margin: "16px 0 6px", fontSize: 16 }}>2. Elle vit dans la pièce</h3>
+      <h3 style={{ margin: "16px 0 6px", fontSize: 16 }}>2. Il vit dans la pièce</h3>
       {etat && (
         <LaScene
           etat={etat}
@@ -356,7 +356,7 @@ function LaScene({
         <div className={`pf-figurine${scene.geste ? ` pf-${scene.geste}` : ""}`} style={{ position: "absolute", left: `${scene.ici.x * 100}%`, bottom: `${(1 - scene.ici.pieds) * 100}%`, height: `${H * 100}%`, transform: "translateX(-50%)", transition, zIndex: 2 }}>
           <span aria-hidden="true" style={{ position: "absolute", left: "50%", bottom: "-3%", width: "70%", height: "7%", transform: "translateX(-50%)", borderRadius: "50%", background: "radial-gradient(closest-side, rgba(0,0,0,.38), rgba(0,0,0,0))" }} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={enMarche ? "pf-pas" : undefined} src={src} alt={`Ta figurine : ${p.nom}`} style={{ position: "relative", display: "block", height: "100%", width: "auto", transform: `scaleX(${scene.sens})`, transformOrigin: "50% 100%" }} />
+          <img className={enMarche ? "pf-pas" : undefined} src={src} alt={`Ton Mini-moi : ${p.nom}`} style={{ position: "relative", display: "block", height: "100%", width: "auto", transform: `scaleX(${scene.sens})`, transformOrigin: "50% 100%" }} />
           {scene.geste === "coeur" && (
             <span aria-hidden="true" className="pf-coeur-vole">
               ❤️
@@ -365,11 +365,11 @@ function LaScene({
         </div>
       </div>
       <label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 14, margin: "8px 0" }}>
-        <input type="checkbox" checked={voirEndroits} onChange={(e) => setVoirEndroits(e.target.checked)} /> Voir les endroits où elle peut aller
+        <input type="checkbox" checked={voirEndroits} onChange={(e) => setVoirEndroits(e.target.checked)} /> Voir les endroits où il peut aller
       </label>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         <button type="button" className="pf-tout-jouer" onClick={() => void tout()} style={fort}>
-          {joue === "tout" ? "… elle vit (touche un geste pour l’arrêter)" : "▶ Tout jouer"}
+          {joue === "tout" ? "… il vit (touche un geste pour l’arrêter)" : "▶ Tout jouer"}
         </button>
         {GESTES.map((g) => (
           <button key={g.cle} type="button" className="pf-geste" data-geste={g.cle} onClick={() => void un(g.cle)} style={{ ...bouton, padding: "6px 10px", fontSize: 14 }}>

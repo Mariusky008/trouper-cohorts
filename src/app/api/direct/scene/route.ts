@@ -36,7 +36,7 @@ import { adresseDuLien } from "@/lib/direct/scene-du-jour";
 export const dynamic = "force-dynamic";
 
 const sansCache = { "cache-control": "private, no-store" };
-const SANS_COMPTE = { error: "Crée d’abord ta figurine." };
+const SANS_COMPTE = { error: "Crée d’abord ton Mini-moi." };
 const COOKIE_INVITE = "clikme_scene_invite";
 
 // (📸 DP2 : la photo d'un décor se fait en fond, après la réponse : 20 à 60 s chez Google)

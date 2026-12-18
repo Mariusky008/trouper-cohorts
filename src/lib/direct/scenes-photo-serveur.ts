@@ -157,7 +157,7 @@ export async function fairePhotoDuDecor(supabase: Supabase, h: string, decor: un
   const depuis = Date.parse(etat.enCours[cle] ?? "");
   if (depuis && Date.now() - depuis < PHOTOS_SCENE.enCoursMs) return { erreur: "Elle est en train de se faire." };
   const chemin = await cheminFigurine(supabase, h);
-  if (!chemin) return { erreur: "Ta figurine n’est pas encore prête." };
+  if (!chemin) return { erreur: "Ton Mini-moi n’est pas encore prêt." };
   const [figurine, vide] = await Promise.all([
     telecharger(supabase, chemin),
     fetch(`${origine}/collection/decors/${cle}.webp`, { signal: AbortSignal.timeout(20_000) })
@@ -166,7 +166,7 @@ export async function fairePhotoDuDecor(supabase: Supabase, h: string, decor: un
   ]);
   if (!figurine || !vide) {
     await ecrireJson(supabase, cheminEtat(h), { ...etat, erreur: `${figurine ? "décor" : "figurine"} introuvable (${cle})` });
-    return { erreur: "Ta figurine ou le décor est introuvable." };
+    return { erreur: "Ton Mini-moi ou le décor est introuvable." };
   }
   etat.enCours[cle] = new Date().toISOString();
   etat.nJour += 1;

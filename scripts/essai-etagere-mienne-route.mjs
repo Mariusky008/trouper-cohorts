@@ -109,12 +109,12 @@ const agir = async (q, corps) => {
 const mienne = async (q) => (await voir(q, "etagere?moi=1")).etagere;
 
 // ═══ 🏡 MON ÉTAGÈRE ═══
-ok((await voir(null, "etagere?moi=1")).statut === 401, "sans figurine : 401");
+ok((await voir(null, "etagere?moi=1")).statut === 401, "sans Mini-moi : 401");
 const m0 = await mienne(SAM);
 const trouve = (m, id) => m?.objets?.find((o) => o.id === id);
 ok(trouve(m0, "pivoines")?.titre === "Tes pivoines" && trouve(m0, "pivoines").avec?.prenom === "Léa" && trouve(m0, "pivoines").avec.cle === LEA.cle && trouve(m0, "pivoines").peutMontrer === true && !trouve(m0, "pivoines").montre, "chez Sam : « Tes pivoines », noté avec Léa (sa clé), qu'il peut montrer");
 ok(trouve(m0, "resto")?.avec?.prenom === "Léa" && trouve(m0, "resto").peutMontrer === false && trouve(m0, "marathon")?.avec?.prenom === "Inès" && !trouve(m0, "permis"), "le resto (à eux deux : il ne peut pas le montrer), son marathon (avec Inès) ; pas le permis de Léa");
-ok(m0?.univers === true && m0.cle === SAM.cle && m0.montres === 0 && /^http/.test(m0.image) && !JSON.stringify(m0).includes(LEA.id), "son univers existe (sa clé, pour se voir comme ses visiteurs), rien de montré, sa figurine ; jamais un identifiant");
+ok(m0?.univers === true && m0.cle === SAM.cle && m0.montres === 0 && /^http/.test(m0.image) && !JSON.stringify(m0).includes(LEA.id), "son univers existe (sa clé, pour se voir comme ses visiteurs), rien de montré, son Mini-moi ; jamais un identifiant");
 const ml = await mienne(LEA);
 ok(trouve(ml, "permis")?.titre === "Ton permis" && trouve(ml, "resto") && !trouve(ml, "pivoines") && !trouve(ml, "marathon") && ml.univers === false, "chez Léa : son permis, le resto ; pas les pivoines de Sam ; pas encore d'univers");
 
@@ -127,7 +127,7 @@ ok(concert?.titre === "Ton concert" && concert.depose === true && !concert.avec 
 const fp = await lire(`${SAM.id}/etagere-perso.json`);
 ok(fp?.objets?.[0]?.titre === "Le concert" && fp.objets[0].titreToi === "Ton concert" && fp.objets[0].message === `depot-${c1.id}` && fp.montres?.join() === c1.id && fp.depots?.n === 1, "gardé dans son dossier : « Le concert » (« Ton concert » pour lui), montré, un dépôt aujourd'hui");
 const rs = (await voir(SAM, "etagere?rappels=1")).rappels ?? [];
-ok(rs.length === 1 && rs[0].cas === "mien" && rs[0].texte === "Aujourd’hui : ton concert 🎤 Tu l’avais posé sur ton étagère 📌" && rs[0].fait === false && rs[0].cle === "", `☀️ le matin, sa figurine le lui rappelle : « ${rs[0]?.texte} »`);
+ok(rs.length === 1 && rs[0].cas === "mien" && rs[0].texte === "Aujourd’hui : ton concert 🎤 Tu l’avais posé sur ton étagère 📌" && rs[0].fait === false && rs[0].cle === "", `☀️ le matin, son Mini-moi le lui rappelle : « ${rs[0]?.texte} »`);
 
 // ═══ ✋ DÉPOSER, SUR LA LEUR (POUR LÉA) ═══
 // (📌 lot E5 : Léa laisse sa figurine ranger seule — ça ne vaut pas pour un dépôt de l'autre)

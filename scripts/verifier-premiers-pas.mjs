@@ -86,7 +86,7 @@ ok(P.laPlusPleineDabord(ordre, new Map()).map((x) => x.id).join("") === "abcd", 
 ok(P.laPlusPleineDabord(ordre, new Map([["a", 3], ["d", 3]])).map((x) => x.id).join("") === "abcd", "à égalité, la première reste devant");
 ok(P.laPlusPleineDabord(ordre, new Map([["z", 9]])).length === 4, "une vidéo hors du fil ne compte pas");
 
-console.log("· ce qui s'ouvre, annoncé par sa figurine (lot 5)");
+console.log("· ce qui s'ouvre, annoncé par son Mini-moi (lot 5)");
 const an = (e, vue) => P.annonceDuJour(e, vue, true)?.jour ?? null;
 ok(an({ jour: 1 }, 0) === null, "le premier jour : pas de bulle");
 ok(an({ jour: 2 }, 0) === 2 && an({ jour: 2 }, 2) === null, "le jour 2 : sa bulle, une seule fois");

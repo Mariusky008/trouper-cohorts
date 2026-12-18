@@ -109,7 +109,7 @@ const JOUR = 86_400_000;
 const s0 = await image(null);
 ok(s0.statut === 401 && !s0.octets, "sans compte : 401, pas d'image");
 const z0 = await image(ZOE);
-ok(z0.statut === 404 && !z0.octets && /pas encore prête/.test(z0.json?.error ?? ""), `Zoé, sans figurine : 404 et une phrase (${z0.statut})`);
+ok(z0.statut === 404 && !z0.octets && /pas encore prêt/.test(z0.json?.error ?? ""), `Zoé, sans Mini-moi : 404 et une phrase (${z0.statut})`);
 
 // ═══ LÉA : SES SEPT EXPRESSIONS ═══
 await appel(LEA, "/api/direct/ma-figurine");

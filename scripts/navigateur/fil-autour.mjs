@@ -145,7 +145,7 @@ const qdn = fil.locator("[data-reactions-du-moment]");
 ok(await attendre(async () => (await qdn.count()) === 1 && (await qdn.locator("[data-reaction-du-moment]").count()) === 1), "« Quoi de neuf ? » : les réactions du moment, en haut du fil");
 const carteSam = qdn.locator("[data-reaction-du-moment]").first();
 ok(/^Sam à 0:12$/.test(await texte(carteSam.locator(".rdm-qui"))) && (await texte(carteSam.locator(".rdm-emoji"))) === "😂" && (await carteSam.getAttribute("data-proche")) === "1" && /faCuis00001/.test(await texte(carteSam.locator(".rdm-titre"))), `… Sam, 😂 à 0:12, la vidéo à laquelle il a réagi (un proche : le liseré doré) — « ${await texte(carteSam)} »`);
-ok((await carteSam.locator(".rdm-vignette img").first().getAttribute("src"))?.includes("faCuis00001") && (await carteSam.locator(".rdm-fig").count()) === 1, "… la vignette de la vidéo, sa figurine dessus");
+ok((await carteSam.locator(".rdm-vignette img").first().getAttribute("src"))?.includes("faCuis00001") && (await carteSam.locator(".rdm-fig").count()) === 1, "… la vignette de la vidéo, son Mini-moi dessus");
 ok((await fil.locator("[data-quoi-de-neuf]").count()) === 0, "… et plus les humeurs en haut de Découvrir (elles sont dans « Ma maison »)");
 // (30 novembre 2026, le propriétaire : « "Jean Philippe a frappé à ta porte" en haut de Découvrir : sûrement un bug ») la
 // surprise d'une visite n'est plus en haut du fil (elle attend dans Messages)
@@ -160,7 +160,7 @@ await propre("le haut du fil");
 // (la séance chez Hugo et la soirée de Zoé ne sont plus glissées dans le fil : elles vivent dans Mes bandes —
 // `docs/univers/decouvrir-simplifie.md`. Le fil ne garde que les vidéos, et les débats terminés.)
 const ordre = await fil.locator(":scope > article:not([data-carte-creer])").evaluateAll((l) => l.map((x) => x.getAttribute("data-autour") ?? "video"));
-ok((await fil.locator(":scope > article[data-carte-creer]").count()) === 0, "＋ plus de carte « Crée ta vidéo » dans le fil (10 décembre 2026 : « ＋ Créer » est dans l'onglet Figurines)");
+ok((await fil.locator(":scope > article[data-carte-creer]").count()) === 0, "＋ plus de carte « Crée ta vidéo » dans le fil (10 décembre 2026 : « ＋ Créer » est dans l'onglet Mini-moi)");
 ok(ordre.length === 7 && ordre.every((x) => x === "video"), `🛋️ le fil simplifié : les sept vidéos, ni séance ni rendez-vous entre elles (${ordre.join()})`);
 ok((await fil.locator('article[data-autour="seance"], article[data-autour="rdv"]').count()) === 0, "… la séance chez Hugo et la soirée de Zoé sont dans Mes bandes");
 await propre("les cartes entre les vidéos");

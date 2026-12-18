@@ -164,7 +164,7 @@ export function AtelierPablito({ atelier, image, onFermer }: { atelier: Atelier;
             <b id="atl-titre">{Quoi} est prête !</b>
             <span className="atl-nouvelle">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={image} alt={`Ta figurine : ${s?.nom ?? ""}`} />
+              <img src={image} alt={`Ton Mini-moi : ${s?.nom ?? ""}`} />
               <span className="atl-tampon">À toi pour toujours</span>
             </span>
             <button type="button" className="atl-oui" ref={bouton} onClick={onFermer}>

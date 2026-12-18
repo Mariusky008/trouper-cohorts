@@ -566,7 +566,7 @@ export const STYLES_SCENE_DU_JOUR = `${STYLES_PLATEAU}
 @keyframes scd-lance{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:1;transform:translate(-30%,-40%) scale(1.2)}100%{opacity:1;transform:translate(-160%,-10%) scale(1)}}
 @keyframes scd-flash{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
 @keyframes scd-brille{to{background-position:-200% 0}}
-/* 🗞️ le fil des figurines (maquette validée le 10 décembre 2026) */
+/* 🗞️ le fil des Mini-moi (maquette validée le 10 décembre 2026) */
 .scd-rond.boutique>span{background:linear-gradient(135deg,#ff2d75,#8a3ffc)!important;font-size:28px}
 .scd-rond.neuf>span{box-shadow:0 0 0 3px #FF2E9A,0 0 14px rgba(255,46,154,.5)}
 .scd-rond.creer .fv-creer{display:grid;place-items:center;width:62px;height:62px;padding:0;border:0;border-radius:50%;background:#FF2E9A;color:#fff;font:inherit;font-size:30px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(255,46,154,.4)}

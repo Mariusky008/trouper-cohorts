@@ -105,14 +105,14 @@ const dans = ([x, y], [bx, by, bw, bh], marge = 0.001) => x >= bx - marge && x <
 // ═══ QUI ═══
 ok((await calques(null)).statut === 403, "sans session : refusé");
 const m = await calques(MAX);
-ok(m.statut === 404 && /pas encore faite/.test(m.corps?.error ?? ""), `Max (sa figurine d'aujourd'hui seulement) : rien à découper (${m.statut})`);
+ok(m.statut === 404 && /pas encore fait/.test(m.corps?.error ?? ""), `Max (son Mini-moi d'aujourd'hui seulement) : rien à découper (${m.statut})`);
 
 // ═══ LES CALQUES DE LÉA ═══
 let r = await calques(LEA);
 const c = r.corps?.calques;
 ok(r.statut === 200 && c?.par === "estime", `Léa : ses calques, estimés par la silhouette (${r.statut}, ${c?.par})`);
 // (la boîte du corps : la figurine seule, 640 × 1 180 — avec la traînée, elle ferait toute la largeur de l'image)
-ok(Math.abs((c?.ratio ?? 0) - 640 / 1180) < 0.01, `la traînée écartée : la boîte du corps est la figurine seule (rapport ${c?.ratio}, attendu ${(640 / 1180).toFixed(3)})`);
+ok(Math.abs((c?.ratio ?? 0) - 640 / 1180) < 0.01, `la traînée écartée : la boîte du corps est le Mini-moi seule (rapport ${c?.ratio}, attendu ${(640 / 1180).toFixed(3)})`);
 ok(ADRESSE.test(c?.corps?.fichier ?? "") && ADRESSE.test(c?.tete?.fichier ?? "") && c.corps.fichier !== c.tete.fichier, `le corps et la tête à adresse stable (${c?.corps?.fichier}, ${c?.tete?.fichier})`);
 ok(c && c.sources === undefined, "… sans ses chemins dans le seau");
 const [tx, ty, tw, th] = c?.tete?.boite ?? [0, 0, 0, 0];
@@ -196,7 +196,7 @@ r = await ouvrir(LEA, SAM.cle);
 const sc0 = r.corps?.ouverture?.scene;
 // (retours du 20 novembre 2026 : chacune la sienne — celle de Léa est prête, elle est posée ; celle de Sam viendra)
 // (🧍 22 novembre 2026 : la scène pose le corps sans sa tête d'origine, sous la tête qui bouge — elle n'est plus en double)
-ok(r.statut === 200 && sc0?.plaque && sc0.calques?.a?.corps?.fichier === cr?.sansTete?.fichier && sc0.calques.a.tete?.fichier === cr?.tete?.fichier && sc0.calques.b === undefined, `Léa ouvre sa conversation avec Sam : la pièce et sa figurine à elle (son corps sans tête, sa tête), pas encore celle de Sam (${r.statut})`);
+ok(r.statut === 200 && sc0?.plaque && sc0.calques?.a?.corps?.fichier === cr?.sansTete?.fichier && sc0.calques.a.tete?.fichier === cr?.tete?.fichier && sc0.calques.b === undefined, `Léa ouvre sa conversation avec Sam : la pièce et son Mini-moi à elle (son corps sans tête, sa tête), pas encore celle de Sam (${r.statut})`);
 let n = 0;
 for (let i = 0; i < 40 && n < 4; i++) {
   await pause(250);
@@ -207,7 +207,7 @@ r = await ouvrir(LEA, SAM.cle);
 const sc = r.corps?.ouverture?.scene;
 const a = sc?.calques?.a;
 const b = sc?.calques?.b;
-ok(a?.corps?.fichier === cr?.sansTete?.fichier && b?.corps?.fichier && b.corps.fichier !== a.corps.fichier, "rouverte : les deux figurines — la mienne à gauche (`a`), celle de Sam à droite (`b`)");
+ok(a?.corps?.fichier === cr?.sansTete?.fichier && b?.corps?.fichier && b.corps.fichier !== a.corps.fichier, "rouverte : les deux Mini-moi — la mienne à gauche (`a`), celle de Sam à droite (`b`)");
 // (à la même taille : la hauteur du duo, celle de la plus grande place ; le point d'assise de chacune sur sa place)
 const H = 0.34;
 const [g, d] = [...(sc?.places ?? [])].sort((p, q) => p.x - q.x);
@@ -219,15 +219,15 @@ ok(a && g && Math.abs(a.corps.boite[1] + 0.68 * H - g.y) < 0.002, `assise sur sa
 ok(a && Math.abs(a.corps.boite[2] - (640 / 1180) * H * 1.5) < 0.003, `sa largeur suit son rapport et celui de la pièce (${a?.corps?.boite?.[2]})`);
 ok(a && dans(a.tete.pivot, a.corps.boite) && dans([a.tete.boite[0], a.tete.boite[1]], a.corps.boite) && a.tete.boite[3] < a.corps.boite[3] && a.bouche && dans(a.bouche, a.tete.boite) && a.joues?.length === 2, "sa tête, son pivot, sa bouche et ses joues, sur la pièce, dans sa boîte");
 r = await ouvrir(SAM, LEA.cle);
-ok(r.corps?.ouverture?.scene?.calques?.a?.corps?.fichier === b?.corps?.fichier && r.corps.ouverture.scene.calques.b.corps.fichier === a?.corps?.fichier, "Sam ouvre la même conversation : sa figurine à lui à gauche, celle de Léa à droite");
+ok(r.corps?.ouverture?.scene?.calques?.a?.corps?.fichier === b?.corps?.fichier && r.corps.ouverture.scene.calques.b.corps.fichier === a?.corps?.fichier, "Sam ouvre la même conversation : son Mini-moi à lui à gauche, celle de Léa à droite");
 
 // ═══ UNE NOUVELLE TENUE ═══
 await deposer(`${LEA.id}/perso/v2/assise.png`, await assise("#7a3cc8"), "image/png");
 await json(`${LEA.id}/perso/v2/fiche.json`, fiche(LEA.id, 2));
 await json(`${LEA.id}/perso/fiche.json`, fiche(LEA.id, 2));
 r = await calques(LEA);
-ok(r.statut === 200 && ADRESSE.test(r.corps?.calques?.corps?.fichier ?? "") && r.corps.calques.corps.fichier !== c?.corps?.fichier, "sa nouvelle figurine : de nouveaux calques, à une nouvelle adresse");
+ok(r.statut === 200 && ADRESSE.test(r.corps?.calques?.corps?.fichier ?? "") && r.corps.calques.corps.fichier !== c?.corps?.fichier, "sa nouveau Mini-moi : de nouveaux calques, à une nouvelle adresse");
 ok((await lister(`${LEA.id}/calques`)).length === 8, "… les anciens restent (un téléphone qui les a encore)");
 
-console.log(echecs ? `\n${echecs} échec(s)` : "\nles calques de chaque figurine (lot S1) : tout est bon");
+console.log(echecs ? `\n${echecs} échec(s)` : "\nles calques de chaque Mini-moi (lot S1) : tout est bon");
 process.exit(echecs ? 1 : 0);

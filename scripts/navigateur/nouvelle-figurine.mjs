@@ -48,9 +48,9 @@ const sansMotInterdit = async () => !/exemple/i.test(await p.evaluate(() => docu
 await p.goto(`${BASE}/univers/figurine`, { waitUntil: "networkidle" });
 await p.waitForSelector(".nf-selfie", { timeout: 60000 }).catch(() => null);
 const ici = `${new URL(p.url()).pathname} — ${(await p.evaluate(() => document.body.innerText)).replace(/\s+/g, " ").slice(0, 120)}`;
-ok((await texte(".nf-selfie h1")) === "Créons ta figurine !", `« Créons ta figurine ! »${(await p.locator(".nf-selfie").count()) ? "" : ` (${ici})`}`);
+ok((await texte(".nf-selfie h1")) === "Créons ton Mini-moi !", `« Créons ton Mini-moi ! »${(await p.locator(".nf-selfie").count()) ? "" : ` (${ici})`}`);
 const creer = p.locator(".nf-selfie .nf-bouton");
-ok(await creer.isDisabled(), "« Créer ma figurine » attend sa photo et ses deux cases");
+ok(await creer.isDisabled(), "« Créer mon Mini-moi » attend sa photo et ses deux cases");
 // (l'audit du 28/11 : le bouton grisé dit ce qui manque)
 ok(/^Il manque : ton selfie, ton prénom, ta ville, « C’est bien moi », ton âge\.$/.test(await texte("[data-manque]")), `… et dit ce qui manque (« ${await texte("[data-manque]")} »)`);
 // (🔞 l'audit du 28/11, lot 5b : une seule question d'âge — 15 à 17 ans, ou 18 ans et plus)
@@ -66,7 +66,7 @@ await p.locator('.nf-selfie input[name="ville"]').fill("Bordeaux");
 const champPrenom = p.locator('.nf-selfie input[name="prenom"]');
 ok((await creer.isDisabled()) && (await champPrenom.count()) === 1 && (await champPrenom.getAttribute("autocomplete")) === "given-name", "✍️ sans son prénom : toujours pas");
 await champPrenom.fill("Camille");
-ok(!(await creer.isDisabled()) && (await debordement()) <= 0 && (await sansMotInterdit()), "sa photo, son prénom, sa ville, ses deux cases : « Créer ma figurine » (rien ne déborde)");
+ok(!(await creer.isDisabled()) && (await debordement()) <= 0 && (await sansMotInterdit()), "sa photo, son prénom, sa ville, ses deux cases : « Créer mon Mini-moi » (rien ne déborde)");
 ok((await p.locator("[data-manque]").count()) === 0, "… et plus rien ne manque");
 await p.screenshot({ path: `${D}/nouvelle-figurine-1-selfie.png` });
 await creer.click();
@@ -74,7 +74,7 @@ await creer.click();
 const atelier = await p.waitForSelector(".nf-atelier", { timeout: 5000 }).then(() => true).catch(() => false);
 if (atelier) await p.screenshot({ path: `${D}/nouvelle-figurine-2-atelier.png` });
 await p.waitForSelector(".nf-decouverte .nf-figurine", { timeout: 60000 }).catch(() => null);
-ok((await texte(".nf-decouverte .nf-titre")) === "La voilà !" && (await p.locator(".nf-decouverte .nf-scene img.nf-figurine").count()) === 1, `« La voilà ! » : sa figurine, dans son fauteuil${atelier ? " (après l'atelier)" : ""}`);
+ok((await texte(".nf-decouverte .nf-titre")) === "La voilà !" && (await p.locator(".nf-decouverte .nf-scene img.nf-figurine").count()) === 1, `« La voilà ! » : son Mini-moi, dans son fauteuil${atelier ? " (après l'atelier)" : ""}`);
 const premiere = await p.locator(".nf-decouverte").getAttribute("data-proposition");
 const jeton = (await ctx.cookies()).find((c) => c.name === "clikme_habitant")?.value;
 const compte = jeton ? (await (await fetch(`${F}/human_habitants?device_token=eq.${jeton}&select=prenom,ville_slug`)).json())[0] : null;
@@ -102,12 +102,12 @@ await p.screenshot({ path: `${D}/nouvelle-figurine-5-retouchee.png` });
 // ═══ « C'EST MOI ! » ═══
 await p.locator(".nf-gestes .nf-bouton").first().click();
 await p.waitForSelector(".nf-validee", { timeout: 30000 }).catch(() => null);
-ok((await texte(".nf-validee .nf-titre")) === "Ta figurine est prête !", "« C'est moi ! » : « Ta figurine est prête ! »");
+ok((await texte(".nf-validee .nf-titre")) === "Ton Mini-moi est prêt !", "« C'est moi ! » : « Ton Mini-moi est prêt ! »");
 // (🧭 l'audit du 28/11 : ce téléphone retient le jour de l'inscription — ce jour-là, l'humeur ne s'ouvre pas d'elle-même)
 const inscrit = await p.evaluate(() => [window.localStorage.getItem("clikme-inscrit-le"), new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" })]);
 ok(inscrit[0] === inscrit[1], `… ce téléphone retient le jour de l'inscription (${inscrit[0]})`);
 // (🔐 S4, l'audit du 2 décembre 2026 : l'adresse proposée juste au moment où on tient à sa figurine)
-ok((await p.locator("[data-proteger-apres] .cn-proteger").isVisible()) && (await p.locator('[data-proteger-apres] input[type="email"]').isVisible()) && (await texte("[data-proteger-apres] .cn-proteger > b")).includes("Ne perds jamais ta figurine"), "… et tout de suite « 🔐 Ne perds jamais ta figurine » : son adresse, un code");
+ok((await p.locator("[data-proteger-apres] .cn-proteger").isVisible()) && (await p.locator('[data-proteger-apres] input[type="email"]').isVisible()) && (await texte("[data-proteger-apres] .cn-proteger > b")).includes("Ne perds jamais ton Mini-moi"), "… et tout de suite « 🔐 Ne perds jamais ton Mini-moi » : son adresse, un code");
 await p.waitForSelector(".nf-poses img", { timeout: 60000 }).catch(() => null);
 ok((await p.locator(".nf-poses img").count()) === 1 && (await p.locator(".nf-parler").count()) === 1, "sa pose debout arrive ; « Fais-la parler »");
 await p.locator(".nf-parler").click();
@@ -116,5 +116,5 @@ await p.screenshot({ path: `${D}/nouvelle-figurine-6-prete.png` });
 
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.join(" | ")})` : ""}`);
 await b.close();
-console.log(echecs ? `\n${echecs} échec(s)` : "\nla nouvelle figurine tient ✓");
+console.log(echecs ? `\n${echecs} échec(s)` : "\nla nouveau Mini-moi tient ✓");
 process.exit(echecs ? 1 : 0);

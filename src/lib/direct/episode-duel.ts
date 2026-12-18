@@ -169,7 +169,7 @@ export const PHRASES_EPISODE = {
   // (↗ lot E5 : la vidéo verticale et sa carte)
   partager: "↗ Partager",
   carteGagne: "J’ai fait basculer la salle !",
-  silhouette: (prenom: string) => `${prenom} n’a pas coché l’accord : sa figurine sera une silhouette, sans sa voix.`,
+  silhouette: (prenom: string) => `${prenom} n’a pas coché l’accord : son Mini-moi sera une silhouette, sans sa voix.`,
   silhouetteJeune: (prenom: string) => `Chez les 15-17 ans, la voix de ${prenom} ne part jamais hors de ClikMe : ses sous-titres restent.`,
   preparer: "🎬 Préparer la vidéo",
   prepare: (fait: number, total: number) => `Ta vidéo se prépare… ${minuteFrise(Math.floor(fait))} / ${minuteFrise(Math.round(total))}`,

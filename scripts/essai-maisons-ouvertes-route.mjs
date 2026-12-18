@@ -103,7 +103,7 @@ const m1 = maisonsDu(f1);
 ok(m1.map((m) => m.prenom).join() === "Paul,Zoé", `les maisons de ceux qui aiment ce qu'elle aime, les plus récentes d'abord : ${m1.map((m) => m.prenom).join()} — pas Max (rien en commun), ni Sam (son proche), ni Noé (15 ans)`);
 const chezZoe = m1.find((m) => m.prenom === "Zoé");
 ok(chezZoe?.passion?.e === "🏅" && chezZoe.passion.court === "sport" && m1.find((m) => m.prenom === "Paul")?.passion?.court === "cuisine", "… la passion en commun : le sport avec Zoé, la cuisine avec Paul");
-ok(/^\/api\/direct\/salon\/fichier\//.test(chezZoe?.image ?? "") && Boolean(chezZoe?.figurine?.tete) && /^[a-f0-9]{16}$/.test(chezZoe?.cle ?? "") && !chezZoe?.coucou, "… sa pièce, sa figurine, sa clé ; pas encore de coucou");
+ok(/^\/api\/direct\/salon\/fichier\//.test(chezZoe?.image ?? "") && Boolean(chezZoe?.figurine?.tete) && /^[a-f0-9]{16}$/.test(chezZoe?.cle ?? "") && !chezZoe?.coucou, "… sa pièce, son Mini-moi, sa clé ; pas encore de coucou");
 ok(!JSON.stringify(f1).includes(ZOE.id) && !JSON.stringify(f1).includes(PAUL.id), "… leurs comptes ne sont jamais montrés");
 
 // ═══ LES 15-17 ANS ENTRE EUX ═══
@@ -127,17 +127,17 @@ const coucous = JSON.parse((await octets(`${ZOE.id}/monde/coucous.json`))?.toStr
 ok(coucous.length === 1 && coucous[0].de === LEA.id, "… un seul coucou, rangé chez Zoé");
 const mz = await maison(ZOE);
 const c0 = mz.maison?.coucous?.[0];
-ok(mz.maison?.coucous?.length === 1 && c0?.prenom === "Léa" && Boolean(c0.image) && /^[a-f0-9]{16}$/.test(c0.cle ?? ""), "chez Zoé : la figurine de Léa est dans sa pièce (« 👋 Coucou ! »)");
-ok(maisonsDu(await fil(LEA)).find((m) => m.prenom === "Zoé")?.coucou === "envoye", "dans le fil de Léa : « 👋 Ta figurine est chez Zoé »");
+ok(mz.maison?.coucous?.length === 1 && c0?.prenom === "Léa" && Boolean(c0.image) && /^[a-f0-9]{16}$/.test(c0.cle ?? ""), "chez Zoé : le Mini-moi de Léa est dans sa pièce (« 👋 Coucou ! »)");
+ok(maisonsDu(await fil(LEA)).find((m) => m.prenom === "Zoé")?.coucou === "envoye", "dans le fil de Léa : « 👋 Ton Mini-moi est chez Zoé »");
 const rep = await maison(ZOE, { action: "coucou", id: c0?.id, oui: true });
-ok(rep.statut === 200 && !rep.maison?.coucous, "Zoé lui répond : la figurine de Léa s'en va de sa pièce");
+ok(rep.statut === 200 && !rep.maison?.coucous, "Zoé lui répond : le Mini-moi de Léa s'en va de sa pièce");
 ok(maisonsDu(await fil(LEA)).find((m) => m.prenom === "Zoé")?.coucou === "repondu", "dans le fil de Léa : « 👋 Zoé t'a répondu ! » (sa vraie réponse)");
 ok((await maison(ZOE, { action: "coucou", id: "inconnu", oui: true })).statut === 404, "un coucou inconnu : 404");
 // (Paul fait coucou à Zoé ? Rien en commun : non. Max à Paul ? Non plus. Léa à Paul, et Paul le laisse)
 const chezPaul = m1.find((m) => m.prenom === "Paul");
 await appel(LEA, "/api/direct/visites", { action: "coucou", cle: chezPaul.cle });
 const cp = (await maison(PAUL)).maison?.coucous?.[0];
-ok((await maison(PAUL, { action: "coucou", id: cp?.id, oui: false })).statut === 200 && !(await maison(PAUL)).maison?.coucous, "Paul le laisse (« Pas maintenant ») : la figurine s'en va, Léa n'est pas prévenue");
+ok((await maison(PAUL, { action: "coucou", id: cp?.id, oui: false })).statut === 200 && !(await maison(PAUL)).maison?.coucous, "Paul le laisse (« Pas maintenant ») : le Mini-moi s'en va, Léa n'est pas prévenue");
 ok(maisonsDu(await fil(LEA)).find((m) => m.prenom === "Paul")?.coucou === "envoye", "… et Léa ne voit jamais de fausse réponse");
 
 // ═══ ZOÉ REFERME SA PIÈCE ═══

@@ -40,7 +40,7 @@ export function FabriqueRushes() {
     fetch("/api/admin/direct/rushes")
       .then((r) => r.json())
       .then((j) => setGens(j.gens ?? []))
-      .catch(() => setMessage("La liste des figurines ne s’est pas chargée."));
+      .catch(() => setMessage("La liste des Mini-moi ne s’est pas chargé."));
   }, []);
 
   const lire = useCallback(async (qui: string) => {
@@ -93,14 +93,14 @@ export function FabriqueRushes() {
         }}
         style={{ minHeight: 44, fontSize: 16, borderRadius: 10, padding: "0 10px" }}
       >
-        <option value="">Choisir une figurine…</option>
+        <option value="">Choisir un Mini-moi…</option>
         {gens.map((g) => (
           <option key={g.h} value={g.h}>
             {g.prenom} · {g.h.slice(0, 8)}
           </option>
         ))}
       </select>
-      {etat?.sansFigurine && <p style={{ margin: 0, color: "#b00" }}>Cette personne n’a pas de figurine assise : rien à lancer.</p>}
+      {etat?.sansFigurine && <p style={{ margin: 0, color: "#b00" }}>Cette personne n’a pas de Mini-moi assis : rien à lancer.</p>}
       {h && etat && !etat.sansFigurine && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <button

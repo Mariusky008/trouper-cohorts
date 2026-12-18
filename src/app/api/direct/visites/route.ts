@@ -25,7 +25,7 @@ import { proposerDeRegarder } from "@/lib/direct/salons-ouverts-serveur";
 export const dynamic = "force-dynamic";
 
 const sansCache = { "cache-control": "private, no-store" };
-const SANS_COMPTE = { error: "Crée d’abord ta figurine." };
+const SANS_COMPTE = { error: "Crée d’abord ton Mini-moi." };
 
 export async function GET(request: Request) {
   const supabase = createAdminClient();

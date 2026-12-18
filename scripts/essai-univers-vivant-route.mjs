@@ -99,7 +99,7 @@ const visite = async () => {
 
 // ─── les gardes ───
 ok((await appeler(`clikme_habitant=${LEA.jeton}`)).statut === 403, "l'administrateur seulement");
-ok((await appeler(COOKIE_ADMIN)).statut === 400, "sans figurine sur ce téléphone : rien");
+ok((await appeler(COOKIE_ADMIN)).statut === 400, "sans Mini-moi sur ce téléphone : rien");
 const e0 = await appeler(lea);
 ok(e0.statut === 200 && e0.etat?.univers === true && e0.etat.moteur === true && /^http/.test(e0.etat.decor ?? "") && !e0.etat.video && !e0.etat.enCours, "Léa : son décor signé, le moteur de Google branché, pas encore de vidéo");
 const s0 = await appeler(sam);

@@ -58,7 +58,7 @@ const ok = (c, m) => {
 };
 
 // ═══ SANS BANDE : RIEN ═══
-ok((await fetch(`${BASE}/api/direct/affaire`)).status === 403, "sans figurine : rien");
+ok((await fetch(`${BASE}/api/direct/affaire`)).status === 403, "sans Mini-moi : rien");
 ok((await appel(BASE, MAX, "affaire")).affaire === null, "Max (pas de bande de potes) : pas d'affaire");
 const cree = await appel(BASE, ZOE, "bande-amis", { action: "creer" });
 const ID = cree.bande?.id;

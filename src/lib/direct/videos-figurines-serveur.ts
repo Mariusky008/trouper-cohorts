@@ -217,7 +217,7 @@ function prevenirDeLaReponse(supabase: Supabase, moi: string, prenom: string, ci
       pour.delete(moi);
       await Promise.all(
         [...pour].map((h) =>
-          prevenirUnHabitantAppli(supabase, h, { titre: `🎭 ${prenom} t’a répondu en vidéo`, corps: h === cible.h ? "Sa figurine te répond. Touche pour voir." : "Ta conversation continue. Touche pour voir.", url: `/collection?figurines=${racine}#decouvrir`, tag: `figurines-${racine}` }, "repondu").catch(() => "rien"),
+          prevenirUnHabitantAppli(supabase, h, { titre: `🎭 ${prenom} t’a répondu en vidéo`, corps: h === cible.h ? "Son Mini-moi te répond. Touche pour voir." : "Ta conversation continue. Touche pour voir.", url: `/collection?figurines=${racine}#decouvrir`, tag: `figurines-${racine}` }, "repondu").catch(() => "rien"),
         ),
       );
     });

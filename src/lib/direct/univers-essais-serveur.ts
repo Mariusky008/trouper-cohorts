@@ -263,7 +263,7 @@ export async function demanderFigurines(supabase: Supabase, personne: unknown, v
 export async function demanderConstance(supabase: Supabase, source: unknown, variantes: unknown): Promise<{ demandes?: Demande[]; error?: string; statut?: number }> {
   const sid = idValide(source);
   const src = sid ? await lireJson<ResultatEssai>(supabase, cheminResultat(sid)) : {};
-  if (!sid || !src.id || src.etat !== "fait" || !src.personne) return { error: "Cette figurine n’existe pas (ou n’est pas finie).", statut: 404 };
+  if (!sid || !src.id || src.etat !== "fait" || !src.personne) return { error: "Ce Mini-moi n’existe pas (ou n’est pas finie).", statut: 404 };
   if (!moteurBranche()) return { error: "Le moteur d’image n’est pas branché ici (OPENAI_API_KEY).", statut: 503 };
   const l = (Array.isArray(variantes) && variantes.length ? variantes : ["parle", "joie", "rire", "colere", "debout"]).map(varianteConstance).filter((v): v is VarianteConstance => Boolean(v));
   const vs = [...new Set(l)];
@@ -368,7 +368,7 @@ export async function demanderScene(supabase: Supabase, decor: unknown, figurine
   const ids = [...new Set((Array.isArray(figurines) ? figurines : []).map(idValide).filter((x): x is string => Boolean(x)))].slice(0, 2);
   const fs = await Promise.all(ids.map((id) => lireJson<ResultatEssai>(supabase, cheminResultat(id))));
   const bonnes = fs.filter((f) => f.id && f.etat === "fait" && ((f.type === "figurine" && estDetouree(s(f.variante))) || f.type === "constance")) as ResultatEssai[];
-  if (!bonnes.length || bonnes.length !== ids.length) return { error: "Choisissez une ou deux figurines détourées.", statut: 400 };
+  if (!bonnes.length || bonnes.length !== ids.length) return { error: "Choisissez une ou deux Mini-moi détourés.", statut: 400 };
   if (!moteurBranche()) return { error: "Le moteur d’image n’est pas branché ici (OPENAI_API_KEY).", statut: 503 };
   const nb = bonnes.length as 1 | 2;
   const sit = s(situation).replace(/\s+/g, " ").slice(0, SITUATION_MAX) || (nb === 2 ? SITUATION_DEUX : SITUATION_UNE);

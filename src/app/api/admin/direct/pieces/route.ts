@@ -18,7 +18,7 @@ export const maxDuration = 300;
 
 const sansCache = { "cache-control": "private, no-store" };
 const REFUS = { error: "Accès refusé." };
-const SANS_FIGURINE = { error: "Ce téléphone n’a pas de figurine : ouvre d’abord /univers/figurine." };
+const SANS_FIGURINE = { error: "Ce téléphone n’a pas de Mini-moi : ouvre d’abord /univers/figurine." };
 const QUELLE_PIECE = { error: "Quelle pièce ?" };
 
 export async function GET(request: Request) {

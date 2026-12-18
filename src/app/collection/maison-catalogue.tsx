@@ -765,7 +765,7 @@ function Piece({
               data-saute={saute % 2}
               data-ma-figurine={visite ? undefined : "1"}
               style={{ left: `${c.x * 100}%`, bottom: `${(1 - c.y) * 100}%`, height: `${c.hauteur * 100}%` }}
-              aria-label={visite ? "Sa figurine" : PHRASES_PORTRAIT.toucher}
+              aria-label={visite ? "Son Mini-moi" : PHRASES_PORTRAIT.toucher}
               data-portrait-tete={!visite && portrait.tete ? portrait.tete.e : undefined}
               onClick={() => {
                 setIndice(false);
@@ -1386,7 +1386,7 @@ function Choix({ catalogue, actuelle, onChoisir, onFermer }: { catalogue: Catalo
           </button>
         )}
       </header>
-      <p className="mmc-sous">{actuelle ? "Tout ce qui est chez toi te suit, à sa place." : "Là où ta figurine s’installe. Tu pourras en changer quand tu veux."}</p>
+      <p className="mmc-sous">{actuelle ? "Tout ce qui est chez toi te suit, à sa place." : "Là où ton Mini-moi s’installe. Tu pourras en changer quand tu veux."}</p>
       {catalogue === null ? (
         <div className="mmc-grille">{[0, 1, 2, 3].map((k) => <span key={k} className="mmc-carte attente" aria-hidden="true" />)}</div>
       ) : pretes.length ? (

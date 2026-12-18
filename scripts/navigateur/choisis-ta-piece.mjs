@@ -120,10 +120,10 @@ const propre = async (p, nom) => {
 // ses trois thèmes avec lui, puis « Tes camps » (son sport, ses idoles, son son)
 const figurineChoisit = async (p, nom, complet = false) => {
   const o = p.locator("[data-figurine-choisit]");
-  ok(await attendre(p, async () => (await o.count()) === 1 && (await o.locator("button[data-theme]").count()) >= 3, 30000), `${nom} : « Ta figurine est née · Touche ce qui te fait réagir »`);
+  ok(await attendre(p, async () => (await o.count()) === 1 && (await o.locator("button[data-theme]").count()) >= 3, 30000), `${nom} : « Ton Mini-moi est né · Touche ce qui te fait réagir »`);
   if (complet) {
     ok((await o.locator("button[data-theme]").count()) === 11 && (await o.locator('button[data-theme="sciences"]').count()) === 0, "… les onze thèmes de la vitrine (pas ceux de « Plus de thèmes »)");
-    ok((await o.locator("[data-bulle]").innerText()).includes("Choisis 3 trucs"), "… sa figurine parle dans une bulle écrite");
+    ok((await o.locator("[data-bulle]").innerText()).includes("Choisis 3 trucs"), "… son Mini-moi parle dans une bulle écrite");
     ok((await o.locator("[data-go]").count()) === 0, "… pas encore « On y va, ensemble »");
   }
   for (const t of ["influ", "foot", "musique"]) {
@@ -141,7 +141,7 @@ const figurineChoisit = async (p, nom, complet = false) => {
     ok(await attendre(p, async () => (await o.locator("[data-rond]").count()) === 3 && (await o.locator("[data-go]").count()) === 1), "… et l’humour prend sa place : « On y va, ensemble »");
     await p.waitForTimeout(800);
     await p.screenshot({ path: `${D}/choisis-ta-piece-0a-themes.png` });
-    await propre(p, "ta figurine choisit");
+    await propre(p, "ton Mini-moi choisit");
   }
   await o.locator("[data-go]").click();
   ok(await attendre(p, async () => (await o.count()) === 0), `${nom} : ses thèmes rangés, l’écran s’en va`);
@@ -158,7 +158,7 @@ const figurineChoisit = async (p, nom, complet = false) => {
   ok(await attendre(p, async () => (await e.count()) === 1), `${nom} : puis « Ton sport, tes idoles »`);
   if (complet) {
     await e.locator('button[data-sport="basket"]').click();
-    ok(await attendre(p, async () => (await e.innerText()).includes("Basket : ton équipe ou ton joueur") && (await e.locator("[data-bulle]").innerText()).includes("Basket !")), "un sport : ses équipes et ses joueurs ; la figurine réagit");
+    ok(await attendre(p, async () => (await e.innerText()).includes("Basket : ton équipe ou ton joueur") && (await e.locator("[data-bulle]").innerText()).includes("Basket !")), "un sport : ses équipes et ses joueurs ; le Mini-moi réagit");
     await e.locator('button[data-style="Rap FR"]').click();
     await p.waitForTimeout(600);
     await p.screenshot({ path: `${D}/choisis-ta-piece-0b-tes-camps.png` });
@@ -183,9 +183,9 @@ const suite = p.locator('a[data-suite="piece"]');
 ok(await attendre(p, async () => (await suite.count()) === 1), "après « C’est moi ! » : « 🏠 Choisis ta pièce »");
 ok((await suite.innerText()).includes("Choisis ta pièce") && (await suite.getAttribute("href")) === "/univers/maison", `… qui mène au choix de sa pièce (${await suite.getAttribute("href")})`);
 ok((await p.locator('a[href="/univers/conversation"]').count()) === 0 && !(await p.evaluate(() => document.body.innerText)).includes("Découvrir ton univers"), "plus de conversation avec Pablito pour fabriquer l’univers");
-ok((await p.locator(".nf-suite").innerText()).includes("choisis ta pièce"), "« Maintenant, choisis ta pièce : ta figurine y sera chez elle. »");
+ok((await p.locator(".nf-suite").innerText()).includes("choisis ta pièce"), "« Maintenant, choisis ta pièce : ton Mini-moi y sera chez lui. »");
 await p.screenshot({ path: `${D}/choisis-ta-piece-1-figurine.png` });
-await propre(p, "la figurine validée");
+await propre(p, "le Mini-moi validé");
 
 // ═══ L'ACCUEIL /univers ═══
 await p.goto(`${BASE}/univers?piece=1`, { waitUntil: "networkidle" });
@@ -205,12 +205,12 @@ await p.locator('.mmc-carte[data-piece="hangar"]').click();
 await p.locator('button[data-geste="installer"]').click();
 // (💬 l'audit du 28/11 : juste après son premier choix, la dernière étape, « Tes proches » ; « Qui peut venir voir ta
 // pièce ? » attend la première chose mise chez elle — d'ici là, ses proches seulement)
-ok(await attendre(p, async () => (await p.locator("[data-etape-proches]").count()) === 1 && /Dernière étape : tes proches/.test(await p.locator("[data-etape-proches]").innerText()) && !/Étape 4 sur 4/.test(await p.locator("[data-etape-proches]").innerText())), "« Je m’installe ici » : sa figurine s’installe, puis « 💬 Dernière étape : tes proches » (plus « Étape 4 sur 4 »)");
+ok(await attendre(p, async () => (await p.locator("[data-etape-proches]").count()) === 1 && /Dernière étape : tes proches/.test(await p.locator("[data-etape-proches]").innerText()) && !/Étape 4 sur 4/.test(await p.locator("[data-etape-proches]").innerText())), "« Je m’installe ici » : son Mini-moi s’installe, puis « 💬 Dernière étape : tes proches » (plus « Étape 4 sur 4 »)");
 ok((await p.locator("[data-question-porte]").count()) === 0, "… sans « Qui peut venir voir ta pièce ? » (plus à l’inscription)");
 await p.screenshot({ path: `${D}/choisis-ta-piece-3a-tes-proches.png` });
 await p.locator("[data-etape-proches] [data-plus-tard]").click();
 ok(await attendre(p, async () => (await p.locator("[data-etape-proches]").count()) === 0), "… « Plus tard » : l’étape s’en va");
-ok(await attendre(p, async () => (await p.locator(".mmc-fig img").count()) === 1 && (await choix.count()) === 0), "« Je m’installe ici » : chez elle, sa figurine au centre");
+ok(await attendre(p, async () => (await p.locator(".mmc-fig img").count()) === 1 && (await choix.count()) === 0), "« Je m’installe ici » : chez lui, son Mini-moi au centre");
 await p.screenshot({ path: `${D}/choisis-ta-piece-3-chez-elle.png` });
 await propre(p, "chez elle");
 
@@ -308,10 +308,10 @@ await z.evaluate(() => window.localStorage.setItem("clikme-inscrit-le", "2026-01
 await z.reload({ waitUntil: "networkidle" });
 await z.waitForTimeout(4500);
 ok((await humeurZ.count()) === 0, "un autre jour : l'ancienne feuille de l'humeur ne s'ouvre plus par-dessus Ma maison");
-await z.locator(".mc-nav button", { hasText: "Figurines" }).click();
+await z.locator(".mc-nav button", { hasText: "Mini-moi" }).click();
 // (📷 depuis le lot PC16, le 18 décembre 2026 : l'onglet Figurines est la photo commentée, et l'ancienne feuille de l'humeur
 // reste fermée — `docs/univers/figurines-photo.md` § 20)
-ok(await attendre(z, async () => new URL(z.url()).hash === "#figurines" && (await z.locator("#o-figurines .pcm").count()) > 0 && (await z.locator("#o-figurines [data-faire-scene]").count()) === 0, 20000), "… l'onglet Figurines : la photo commentée, plus l'ancienne scène du jour");
+ok(await attendre(z, async () => new URL(z.url()).hash === "#figurines" && (await z.locator("#o-figurines .pcm").count()) > 0 && (await z.locator("#o-figurines [data-faire-scene]").count()) === 0, 20000), "… l'onglet Mini-moi : la photo commentée, plus l'ancienne scène du jour");
 await z.waitForTimeout(1500);
 ok((await humeurZ.count()) === 0, "… et l'ancienne feuille de l'humeur ne s'ouvre pas par-dessus");
 await z.locator(".mc-nav button", { hasText: "Ma maison" }).click();

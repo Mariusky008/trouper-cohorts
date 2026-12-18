@@ -157,8 +157,8 @@ export const morceauxDe = (v: VideoFigurine): VideoFigurine[] => [v, ...(v.repon
 export const dureeDeLaConversation = (v: VideoFigurine) => morceauxDe(v).reduce((n, x) => n + (Number(x.duree) || 0), 0);
 
 export const PHRASES_VIDEOS_FIGURINES = {
-  ferme: "Les vidéos de figurines ne sont pas encore ouvertes.",
-  pasPrete: "Les vidéos de figurines arrivent bientôt.",
+  ferme: "Les vidéos de Mini-moi ne sont pas encore ouvertes.",
+  pasPrete: "Les vidéos de Mini-moi arrivent bientôt.",
   assez: "Assez de vidéos pour aujourd’hui : reviens demain.",
   lourde: "Cette vidéo est trop lourde.",
   courte: "Trop court : parle au moins quelques secondes.",
@@ -174,5 +174,5 @@ export const PHRASES_VIDEOS_FIGURINES = {
   repondreAbsente: "Cette vidéo n’est plus là.",
   repondreAssez: "Cette conversation est complète.",
   publiee: "Ta vidéo est publiée",
-  publieeSuite: "Elle passe dans l’onglet Figurines de Découvrir, pour ta maison.",
+  publieeSuite: "Elle passe dans l’onglet Mini-moi de Découvrir, pour ta maison.",
 } as const;

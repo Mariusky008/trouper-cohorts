@@ -83,13 +83,13 @@ function FeuilleToc({ cle, prenom, onFermer }: { cle: string; prenom: string; fi
         <div className="tt-scene">
           <Porte prenom={prenom} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {moi && <img className={`tt-moi${frappe ? " frappe" : ""}`} src={moi} alt="Ta figurine" draggable={false} />}
+          {moi && <img className={`tt-moi${frappe ? " frappe" : ""}`} src={moi} alt="Ton Mini-moi" draggable={false} />}
           {frappe ? <span className="tt-boum">{P.toc}</span> : null}
           <p className="tt-bulle">{frappe ? mot : etat === "deja" ? P.deja(prenom) : P.avant}</p>
         </div>
         {(etat === "avant" || etat === "envoi") && (
           <>
-            <div className="tt-mots" role="radiogroup" aria-label="Ce que ta figurine dit en frappant">
+            <div className="tt-mots" role="radiogroup" aria-label="Ce que ton Mini-moi dit en frappant">
               {MOTS_TOC.map((m) => (
                 <button key={m} type="button" role="radio" aria-checked={mot === m} className={`tt-mot${mot === m ? " pris" : ""}`} onClick={() => setMot(m)}>
                   {m}
@@ -155,9 +155,9 @@ export function PorteFrappee({ onParler }: { onParler?: (cle: string) => void })
         <div className="tt-scene grande">
           {!tope && <div className="tt-cadre" aria-hidden="true" />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={`tt-lui${tope ? "" : " frappe"}`} src={p.figurine} alt={`La figurine de ${p.prenom}`} draggable={false} />
+          <img className={`tt-lui${tope ? "" : " frappe"}`} src={p.figurine} alt={`Le Mini-moi de ${p.prenom}`} draggable={false} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {tope && moi && <img className="tt-moi-tope" src={moi} alt="Ta figurine" draggable={false} />}
+          {tope && moi && <img className="tt-moi-tope" src={moi} alt="Ton Mini-moi" draggable={false} />}
           {tope ? <span className="tt-boum tt-tope">{P.topeLa}</span> : <p className="tt-bulle">{p.mot}</p>}
         </div>
         {tope ? (

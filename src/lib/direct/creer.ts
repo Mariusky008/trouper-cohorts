@@ -25,7 +25,7 @@ export const enListe = (l: readonly string[]) => (l.length <= 1 ? (l[0] ?? "") :
 /** Les clés du téléphone : la bulle vue, les trois lignes lues. */
 export const CLES_CREER = { bulle: "clikme-creer-bulle", explique: "clikme-creer-explique" } as const;
 
-const MOTS: Record<DestinationCreer, string> = { figurines: "dans Figurines", bande: "à ta bande", proche: "à un proche", ailleurs: "ailleurs" };
+const MOTS: Record<DestinationCreer, string> = { figurines: "dans Mini-moi", bande: "à ta bande", proche: "à un proche", ailleurs: "ailleurs" };
 /**
  * « dans Figurines, à ta bande et ailleurs », dans l'ordre des choix ; rien sans choix. `prenoms` : les proches choisis
  * (« à Léa et Sam » ; avec d'autres choix, « dans Figurines et à 2 proches ») ; sans prénom, « à un proche ».
@@ -44,15 +44,15 @@ export function basculerDestination(l: readonly DestinationCreer[], d: Destinati
 }
 
 export const PHRASES_CREER = {
-  bulle: "Dis ce que tu penses. Ta figurine parle pour toi.",
+  bulle: "Dis ce que tu penses. Ton Mini-moi parle pour toi.",
   bulleFermer: "Compris",
   expliqueTitre: "Ta vidéo, sans ton visage",
-  explique: ["📱 Tu filmes ce qui est devant toi.", "🗣️ Ta figurine parle à ta place, avec ta voix.", "🙈 On ne voit jamais ton visage."] as readonly string[],
+  explique: ["📱 Tu filmes ce qui est devant toi.", "🗣️ Ton Mini-moi parle à ta place, avec ta voix.", "🙈 On ne voit jamais ton visage."] as readonly string[],
   cestParti: "C’est parti",
   ou: "Où tu l’envoies ?",
   ouSous: "Tu peux en choisir plusieurs.",
   choix: {
-    figurines: { e: "🎭", nom: "Dans Figurines", sous: "Le fil des figurines, pour tout le monde" },
+    figurines: { e: "🎭", nom: "Dans Mini-moi", sous: "Le fil des Mini-moi, pour tout le monde" },
     bande: { e: "🔥", nom: "À ta bande", sous: "Seulement dans le salon de ta bande" },
     proche: { e: "💌", nom: "À un proche", sous: "Seulement dans votre conversation" },
     ailleurs: { e: "↗", nom: "Ailleurs", sous: "WhatsApp, Story, TikTok…" },
@@ -69,7 +69,7 @@ export const PHRASES_CREER = {
   pasA: (prenoms: readonly string[]) => `Pas à ${enListe(prenoms)} : réessaie.`,
   ouvrirConversation: (prenom: string) => `Ouvrir la conversation avec ${prenom}`,
   retour: "Retour",
-  partage: "Ma vidéo, avec ma figurine",
+  partage: "Ma vidéo, avec mon Mini-moi",
 } as const;
 
 /**
@@ -131,8 +131,8 @@ export const PHRASES_R8 = {
   repondre: (prenom: string) => `Répondre à ${prenom}`,
   repondreSous: "Sur le même format : ta réponse se met à la suite de sa vidéo",
   colonne: { reagir: "Réagir", pancarte: "Pancarte", mot: "Un mot", camp: "Mon camp", repondre: "Répondre" },
-  carteTitre: "＋ Crée ta vidéo avec ta figurine",
-  carteSous: "Là où tu es : elle parle pour toi, pense tout haut dans une bulle, fait le clown",
+  carteTitre: "＋ Crée ta vidéo avec ton Mini-moi",
+  carteSous: "Là où tu es : il parle pour toi, pense tout haut dans une bulle, fait le clown",
   passer: "Glisse pour passer",
 } as const;
 

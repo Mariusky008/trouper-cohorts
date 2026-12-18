@@ -68,7 +68,7 @@ ok(l[0]?.texte === "Toi et Teddy, vous riez aux mêmes secondes." && l[0].source
 l = P.phrasesDuPortrait({ ...vide, liens: [{ ...teddy, nomme: false, g: rires(4) }] }, T0);
 ok(l[0]?.texte === "Tu ris souvent au même moment que la salle." && !JSON.stringify(l).includes("Teddy") && l[0].partageable, "encore flou : jamais son prénom, « la salle », et ça se partage");
 l = P.phrasesDuPortrait({ ...vide, liens: [{ ...teddy, nomme: false, g: rires(2) }] }, T0);
-ok(l.length === 0, "deux rires avec une figurine floue : rien");
+ok(l.length === 0, "deux rires avec un Mini-moi floue : rien");
 
 console.log("· l'épisode : jamais « perdu »");
 const ep = (issue, voix) => ({ ...vide, episodes: [{ avec: fabiano, titre: "Le penalty", le: T0 - 2 * J, issue, moi: { figurine: "/moi.webp" }, ...(voix ? { voix } : {}) }] });
@@ -106,7 +106,7 @@ ok(l.filter((x) => x.partageable).every((x) => !/Elodie|Teddy|Fabiano|Kilian/.te
 ok(!P.CLE_PORTRAIT.test("rire:../x") && !P.CLE_PORTRAIT.test("autre"), "une clé inconnue est refusée");
 
 console.log("· les mots");
-ok(P.PHRASES_PORTRAIT.signature("Aurelia") === "Raconté par la figurine d’Aurelia" && P.PHRASES_PORTRAIT.signature("Léa") === "Raconté par la figurine de Léa", "« d’Aurelia », « de Léa »");
+ok(P.PHRASES_PORTRAIT.signature("Aurelia") === "Raconté par le Mini-moi d’Aurelia" && P.PHRASES_PORTRAIT.signature("Léa") === "Raconté par le Mini-moi de Léa", "« d’Aurelia », « de Léa »");
 ok(P.sansEmoji("Sur les vidéos de sport, tu dis « 🔥 Énorme ».") === "Sur les vidéos de sport, tu dis « Énorme ».", "l'image : le texte sans ses emoji");
 const textes = [...Object.values(P.PHRASES_PORTRAIT).filter((x) => typeof x === "string"), ...P.phrasesDuPortrait(tout, T0).flatMap((x) => [x.texte, x.source])];
 ok(!textes.some((t) => /exemple/i.test(t)), "jamais le mot interdit");

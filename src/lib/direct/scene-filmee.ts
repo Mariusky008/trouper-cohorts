@@ -57,7 +57,7 @@ export function consigneScene(prenom: string): string {
   const p = prenom.replace(/[^\p{L}\p{M}' -]/gu, "").slice(0, 30) || "la personne";
   return [
     "Tu es le moteur de ClikMe. Une personne vient de filmer cette scène (3 images de sa vidéo, dans l'ordre).",
-    "Sa figurine (un jouet de collection à grosse tête, environ 20 cm) va être posée dans la scène et dire une réplique avec la vraie voix de la personne.",
+    "Son Mini-moi (un jouet de collection à grosse tête, environ 20 cm) va être posé dans la scène et dire une réplique avec la vraie voix de la personne.",
     "Réponds en JSON strict, exactement :",
     '{"elle_voit": "…", "camera": "fixe | avance", "surface": "sol | trottoir | canapé | chaise | table | aucune",',
     ' "zone_libre": {"x0": 0-1, "y0": 0-1, "x1": 0-1, "y1": 0-1},',
@@ -66,10 +66,10 @@ export function consigneScene(prenom: string): string {
     "Règles :",
     "- elle_voit : ce que tu vois, concret, 10 mots au plus, sans phrase (« une table de café, deux tasses, une fenêtre »).",
     "- camera : « avance » si la personne marche en filmant, sinon « fixe ».",
-    "- surface : là où la figurine peut se poser ; « table » si une table est filmée d'en haut ; zone_libre = cet endroit, dans l'image, libre de tout objet.",
+    "- surface : là où le Mini-moi peut se poser ; « table » si une table est filmée d'en haut ; zone_libre = cet endroit, dans l'image, libre de tout objet.",
     `- repliques : trois, en français parlé, ${MOTS_PAR_REPLIQUE} mots au plus, drôles et tout public : une d'humour, une de complicité, une décalée. Sans alcool, sans viser une personne réelle.`,
     "- Jamais d'accord en genre (ni « content » ni « contente », ni « prêt » ni « prête ») : tourne la phrase autrement.",
-    `- La personne s'appelle ${p} ; la figurine parle à la première personne, comme si c'était elle.`,
+    `- La personne s'appelle ${p} ; le Mini-moi parle à la première personne, comme si c'était elle.`,
     "- alertes : visages = des visages d'autres personnes sont reconnaissables ; mineur = un enfant est filmé ; lieu-sensible = école, hôpital, lieu de culte, vestiaire.",
   ].join("\n");
 }
@@ -147,16 +147,16 @@ export const lieuDeLaScene = (x: Pick<SceneFilmee, "camera" | "surface">): LieuC
 /** Ce qui s'affiche à l'écran. Pas de chiffre inventé, pas d'accord en genre. */
 export const PHRASES_SCENE = {
   regarde: "👀 Regarde pour moi",
-  lieu: "Où elle se pose",
+  lieu: "Où il se pose",
   grise: "Choisis d’abord le lieu, ou il ne va pas avec",
-  devant: "Ce qui passe devant ta figurine",
+  devant: "Ce qui passe devant ton Mini-moi",
   devantAide: "✋ Peins au doigt ce qui passe devant ses pieds : le bord d’une table, un accoudoir. Le téléphone ne bouge pas.",
   devantEffacer: "Effacer",
   devantFini: "C’est bon",
-  elleVoit: (x: string) => `👀 Elle voit : ${x}`,
-  enCours: "👀 Ta figurine regarde où tu es…",
-  rate: "Ta figurine n’a pas bien vu : pose-la toi-même.",
-  plusAujourdhui: "Ta figurine a assez regardé pour aujourd’hui : pose-la toi-même, elle regarde de nouveau demain.",
+  elleVoit: (x: string) => `👀 Il voit : ${x}`,
+  enCours: "👀 Ton Mini-moi regarde où tu es…",
+  rate: "Ton Mini-moi n’a pas bien vu : pose-le toi-même.",
+  plusAujourdhui: "Ton Mini-moi a assez regardé pour aujourd’hui : pose-le toi-même, il regarde de nouveau demain.",
   alerte: {
     visages: "On reconnaît des visages : demande-leur avant de partager.",
     mineur: "Un enfant est filmé : partage-la seulement avec tes proches.",

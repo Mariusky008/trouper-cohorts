@@ -104,7 +104,7 @@ if (chantier) {
 await p.waitForSelector(".um-decouverte .um-decor", { timeout: 60000 }).catch(() => null);
 ok((await p.locator('.um-musique[aria-pressed="true"]').count()) === 1, "🎵 « Créer mon univers » a lancé la musique d'ambiance");
 const brume = await p.waitForSelector(".um-brume", { timeout: 3000 }).then(() => true).catch(() => false);
-ok((await p.locator(".um-decouverte .um-decor").count()) === 1 && (await p.locator(".um-place .um-figurine").count()) === 1, `la découverte : son décor, sa figurine assise à sa place${chantier ? " (après le chantier)" : ""}`);
+ok((await p.locator(".um-decouverte .um-decor").count()) === 1 && (await p.locator(".um-place .um-figurine").count()) === 1, `la découverte : son décor, son Mini-moi assise à sa place${chantier ? " (après le chantier)" : ""}`);
 ok(brume, "la première fois, la brume se lève");
 await p.waitForSelector(".um-brume", { state: "detached", timeout: 6000 }).catch(() => null);
 await p.waitForSelector(".um-fauteuil", { timeout: 6000 }).catch(() => null);
@@ -115,7 +115,7 @@ const proportion = await p.evaluate(() => {
   const scene = document.querySelector(".um-scene")?.getBoundingClientRect();
   return place && scene ? place.height / scene.height : 0;
 });
-ok(proportion >= 0.42 && proportion <= 0.6, `sa figurine est grande chez elle, au premier plan (${Math.round(proportion * 100)} % de la scène)`);
+ok(proportion >= 0.42 && proportion <= 0.6, `son Mini-moi est grande chez elle, au premier plan (${Math.round(proportion * 100)} % de la scène)`);
 await p.locator(".um-fauteuil .um-lien", { hasText: "Il me plaît" }).click();
 ok((await p.locator(".um-fauteuil").count()) === 0, "« Il me plaît ! » : l'annonce se range");
 await p.waitForSelector(".um-saison", { timeout: 30000 }).catch(() => null);
@@ -123,7 +123,7 @@ ok(/\p{L}/u.test(await texte(".um-saison")), `🍂 le thème du mois, en badge s
 await p.locator(".um-musique").click();
 ok((await p.locator('.um-musique[aria-pressed="false"]').innerText()) === "🔇", "la musique se coupe d'un toucher");
 await p.locator(".um-onglets button", { hasText: "L’image à partager" }).click();
-ok((await p.locator(".um-place").count()) === 0 && (await p.locator(".um-gestes .um-bouton", { hasText: "Partager mon univers" }).count()) === 1, "« L'image à partager » : sa figurine chez elle, « 📤 Partager mon univers »");
+ok((await p.locator(".um-place").count()) === 0 && (await p.locator(".um-gestes .um-bouton", { hasText: "Partager mon univers" }).count()) === 1, "« L'image à partager » : son Mini-moi chez elle, « 📤 Partager mon univers »");
 await p.locator(".um-onglets button", { hasText: "Chez moi" }).click();
 await p.locator(".um-bouton", { hasText: "Les clés de ton univers" }).click();
 ok((await p.locator(".um-liste li").count()) === 2, "« 🔑 Les clés de ton univers » : ses éléments");
@@ -149,10 +149,10 @@ await p.goto(`${BASE}/univers`, { waitUntil: "networkidle" });
 await p.waitForSelector(".um-decouverte .um-decor", { timeout: 30000 }).catch(() => null);
 const menu = await p.locator(".um-menu a").allInnerTexts();
 ok(
-  (await texte(".um-entete")) === "Mon univers" && (await p.locator(".um-place .um-figurine").count()) === 1 && menu.map((m) => m.replace(/\s+/g, " ").trim()).join("|") === "🔥 Découvrir|🎭 Figurines|👥 Mes bandes|🏠 Ma maison",
-  `l'accueil : « Mon univers », sa figurine chez elle, le menu de demain (${menu.length})`,
+  (await texte(".um-entete")) === "Mon univers" && (await p.locator(".um-place .um-figurine").count()) === 1 && menu.map((m) => m.replace(/\s+/g, " ").trim()).join("|") === "🔥 Découvrir|🎭 Mini-moi|👥 Mes bandes|🏠 Ma maison",
+  `l'accueil : « Mon univers », son Mini-moi chez elle, le menu de demain (${menu.length})`,
 );
-ok((await p.locator(".um-menu a", { hasText: "Ma maison" }).getAttribute("href")) === "/collection#maison" && (await p.locator(".um-menu a", { hasText: "Figurines" }).getAttribute("href")) === "/collection#figurines", "le menu mène à l'appli : « Figurines », « Ma maison »…");
+ok((await p.locator(".um-menu a", { hasText: "Ma maison" }).getAttribute("href")) === "/collection#maison" && (await p.locator(".um-menu a", { hasText: "Mini-moi" }).getAttribute("href")) === "/collection#figurines", "le menu mène à l'appli : « Mini-moi », « Ma maison »…");
 ok((await debordement()) <= 0 && (await sansMotInterdit()), "l'accueil : rien ne déborde, sans le mot interdit");
 await p.screenshot({ path: `${D}/univers-monde-5-accueil.png` });
 
@@ -170,7 +170,7 @@ await ps.goto(`${BASE}/univers`, { waitUntil: "networkidle" });
 await ps.waitForSelector(".um-carte .um-bouton", { timeout: 30000 }).catch(() => null);
 ok(
   (await ps.locator(".um-titre").first().innerText().catch(() => "")).includes("Ton univers commence par toi") && (await ps.locator(".um-carte a.um-bouton").getAttribute("href")) === "/univers/figurine",
-  "Sam, sans figurine : « Ton univers commence par toi », « Créer ma figurine »",
+  "Sam, sans Mini-moi : « Ton univers commence par toi », « Créer mon Mini-moi »",
 );
 
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.join(" | ")})` : ""}`);

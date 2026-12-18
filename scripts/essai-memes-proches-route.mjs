@@ -83,7 +83,7 @@ const marc = liste.proches?.find((p) => p.cle === MARC.cle);
 ok(marc?.nonLus === 1 && marc.dernier?.meme === true && marc.dernier.moi === false, `chez Inès : Marc, 1 non lu, « 🎭 » en dernier (${JSON.stringify(marc?.dernier)})`);
 const fil = (await voir(INES, `?fil=${MARC.cle}`)).fil;
 const m = fil?.memes?.[0];
-ok(fil?.memes?.length === 1 && m.id === MEME_MARC && m.moi === false && m.nouveau === true && m.texte === "Moi le lundi matin" && /^http/.test(m.image) && /^http/.test(m.video ?? "") && m.lien === `/figurine/${MEME_MARC}`, "leur conversation : le mème de Marc (sa figurine, ses mots, sa vidéo, son lien), nouveau");
+ok(fil?.memes?.length === 1 && m.id === MEME_MARC && m.moi === false && m.nouveau === true && m.texte === "Moi le lundi matin" && /^http/.test(m.image) && /^http/.test(m.video ?? "") && m.lien === `/figurine/${MEME_MARC}`, "leur conversation : le mème de Marc (son Mini-moi, ses mots, sa vidéo, son lien), nouveau");
 ok((await voir(INES)).proches?.find((p) => p.cle === MARC.cle)?.nonLus === 0 && !(await voir(INES, `?fil=${MARC.cle}`)).fil?.memes?.[0]?.nouveau, "relu : plus de non lu, plus « nouveau »");
 const filMarc = (await voir(MARC, `?fil=${INES.cle}`)).fil;
 ok(filMarc?.memes?.[0]?.moi === true && !filMarc.memes[0].nouveau, "chez Marc : son mème, dans leur conversation");

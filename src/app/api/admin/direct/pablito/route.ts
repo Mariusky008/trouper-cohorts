@@ -39,14 +39,14 @@ export async function POST(request: Request) {
   const supabase = createAdminClient();
   if (p?.action === "adopter") {
     const moi = await habitantCourant(supabase);
-    if (!moi) return NextResponse.json({ error: "Ce téléphone n’a pas de figurine : ouvre d’abord /univers/figurine." }, { status: 400 });
+    if (!moi) return NextResponse.json({ error: "Ce téléphone n’a pas de Mini-moi : ouvre d’abord /univers/figurine." }, { status: 400 });
     const r = await adopterSaFigurine(supabase, moi.id);
     if (r.error) return NextResponse.json({ error: r.error }, { status: 400 });
     return NextResponse.json({ ok: true, repris: r.repris ?? 0, etat: await etatDePablito(supabase) }, { headers: sansCache });
   }
   if (p?.action === "adopter-univers") {
     const moi = await habitantCourant(supabase);
-    if (!moi) return NextResponse.json({ error: "Ce téléphone n’a pas de figurine : ouvre d’abord /univers/figurine." }, { status: 400 });
+    if (!moi) return NextResponse.json({ error: "Ce téléphone n’a pas de Mini-moi : ouvre d’abord /univers/figurine." }, { status: 400 });
     const r = await adopterSonUnivers(supabase, moi.id);
     if (r.error) return NextResponse.json({ error: r.error }, { status: 400 });
     return NextResponse.json({ ok: true, chez: await etatChezPablito(supabase) }, { headers: sansCache });

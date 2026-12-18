@@ -92,9 +92,9 @@ const vivant = async (q, avec) => (await voir(q, `proches?vivant=${avec.cle}`)).
 const rs = (await voir(SAM, "etagere?rappels=1")).rappels ?? [];
 ok(rs.length === 2 && rs[0].cas === "epreuve" && rs[0].texte === "Aujourd’hui, c’est le permis de Léa 🚗 Un petit mot avant le départ ?" && rs[0].cle === LEA.cle && rs[0].prenom === "Léa" && !rs[0].fait, `le premier rappel de Sam : « ${rs[0]?.texte} »`);
 ok(rs[1]?.cas === "anniv3" && rs[1].texte === "Dans 3 jours, l’anniversaire de Léa 🎂 Des idées : les pivoines", `le second : « ${rs[1]?.texte} » (pas le concert de Nina : deux au plus)`);
-ok(rs.every((r) => /^http/.test(r.image)) && rs[0].meme === "Tu vas gérer 🚗" && !JSON.stringify(rs).includes(LEA.id), "sa figurine (l'image), les mots du mème, jamais un identifiant");
+ok(rs.every((r) => /^http/.test(r.image)) && rs[0].meme === "Tu vas gérer 🚗" && !JSON.stringify(rs).includes(LEA.id), "son Mini-moi (l'image), les mots du mème, jamais un identifiant");
 const rl = (await voir(LEA, "etagere?rappels=1")).rappels ?? [];
-ok(rl.length === 1 && rl[0].cas === "encourage" && rl[0].texte.includes("🚗"), `Léa (ça la concerne) : l'encouragement de sa figurine (« ${rl[0]?.texte} »)`);
+ok(rl.length === 1 && rl[0].cas === "encourage" && rl[0].texte.includes("🚗"), `Léa (ça la concerne) : l'encouragement de son Mini-moi (« ${rl[0]?.texte} »)`);
 const liste = (await voir(SAM, "proches")).proches ?? [];
 const ligne = (q) => liste.find((p) => p.cle === q.cle)?.etagere;
 ok(ligne(LEA)?.txt === "📌 Aujourd’hui : son permis 🚗" && ligne(LEA).rang > 2 && ligne(LEA).rang < 3, `« Chez moi », la ligne de Léa : « ${ligne(LEA)?.txt} »`);
@@ -109,7 +109,7 @@ for (let k = 0; k < 20 && !notifs.length; k++) {
   notifs = await recus(telSam);
   await attendre(300);
 }
-ok(matin.ok && matin.envoyes === 1 && notifs[0]?.title === "📌 Aujourd’hui : le permis de Léa 🚗" && notifs[0]?.body === "Un petit mot avant le départ ? Ta figurine t’attend." && notifs[0]?.url === "/collection#proches", `la notification du matin : « ${notifs[0]?.title} » — « ${notifs[0]?.body} »`);
+ok(matin.ok && matin.envoyes === 1 && notifs[0]?.title === "📌 Aujourd’hui : le permis de Léa 🚗" && notifs[0]?.body === "Un petit mot avant le départ ? Ton Mini-moi t’attend." && notifs[0]?.url === "/collection#proches", `la notification du matin : « ${notifs[0]?.title} » — « ${notifs[0]?.body} »`);
 
 // ═══ 🏆 « JE L'AI !!! » ═══
 ok((await agir(SAM, { action: "reussi", avec: LEA.cle, id: "code" })).statut === 403, "« C'est réussi » : pas à la place de Léa");
@@ -127,7 +127,7 @@ for (let k = 0; k < 40 && !issue; k++) {
   await attendre(300);
   issue = (await lire(`fils/${pair}/etagere.json`))?.objets?.find((o) => o.id === "permis" && o.demande?.issue);
 }
-ok(issue?.etat === "actif" && issue.demande.a === qui8(LEA.id), "leurs figurines ont lu « JE L'AI !!! » : une question à Léa (le permis reste là en attendant)");
+ok(issue?.etat === "actif" && issue.demande.a === qui8(LEA.id), "leurs Mini-moi ont lu « JE L'AI !!! » : une question à Léa (le permis reste là en attendant)");
 ok(!(await vivant(SAM, LEA))?.questions?.length && (await vivant(SAM, LEA))?.objets?.find((o) => o.id === "permis")?.etat === "actif", "chez Sam : pas de question, le permis toujours « à venir »");
 const qi = (await vivant(LEA, SAM))?.questions?.find((q) => q.id === "permis");
 ok(qi?.issue && qi.phrase === "J’ai entendu : c’est réussi ! Je range ça dans vos fiertés ? 🏆" && qi.qui === "moi", `chez Léa : « ${qi?.phrase} »`);
