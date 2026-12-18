@@ -201,3 +201,36 @@ export const PHRASES_PORTAIL = {
   prive: "Tu deviens proche de qui t’invite : personne d’autre ne voit ce que vous vous dites.",
   reseau: "Pas de réseau. Réessaie.",
 } as const;
+
+// ─── 📲 FACE À FACE (lot AM5) ──────────────────────────────────────────────────────────────────────────────────────
+/** Pendant que la pancarte est montrée : on regarde toutes les 5 s, 3 minutes au plus (peu de calcul). */
+export const FACE_GUET_MS = 5000;
+export const FACE_GUET_MAX_MS = 180_000;
+/** Les nouveaux venus (une clé qui n'était pas là au début). */
+export const nouvellesCles = (avant: readonly string[], apres: readonly string[]) => {
+  const vu = new Set(avant);
+  return apres.filter((c) => !vu.has(c));
+};
+/** Un code scanné : seulement un lien ClikMe de table (`/bande/<id>`, sur ce site), sinon rien. */
+export function lienScanne(brut: string, origine: string): string | null {
+  try {
+    const u = new URL(String(brut).trim());
+    if (u.origin !== origine) return null;
+    return /^\/bande\/b[0-9a-z]{2,16}(\/a\/a[0-9a-z]{10})?\/?$/.test(u.pathname) ? `${u.pathname}${u.search}` : null;
+  } catch {
+    return null;
+  }
+}
+
+export const PHRASES_FACE = {
+  scanner: "📷 Scanner le sien",
+  scannerDit: "Pas encore ClikMe ? Le même code ouvre sa chaise à ton nom.",
+  viser: "Vise sa pancarte",
+  arreter: "Fermer l’appareil photo",
+  sansScanner: "Ouvre l’appareil photo de ton téléphone et vise sa pancarte : le lien s’ouvre tout seul.",
+  pasClikme: "Ce code n’est pas une pancarte ClikMe.",
+  camera: "L’appareil photo ne s’ouvre pas. Vérifie l’autorisation.",
+  topeLa: "TOPE LÀ !",
+  proches: (prenom: string) => `${prenom} et toi, proches 👯`,
+  guette: "Ta figurine attend qu’on la scanne…",
+} as const;
