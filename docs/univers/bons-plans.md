@@ -25,9 +25,10 @@ proches en ont vraiment dit. L'ange met en avant, le démon prévient, et ils ne
 
 OpenStreetMap, rangé chez nous (0 €, aucune limite, aucun calcul sur Vercel) :
 
-- `scripts/lieux-osm.mjs` interroge l'API Overpass morceau de France par morceau de France (carrés de 2°, un à la fois,
-  avec des pauses) et garde les lieux qui ont un nom : cafés, restaurants, restauration rapide, bars et pubs, glaciers,
-  boulangeries et pâtisseries, marchés.
+- Le travail GitHub télécharge l'extrait France d'OpenStreetMap chez Geofabrik (un fichier, mis à jour chaque jour), le
+  filtre avec `osmium`, puis `scripts/lieux-osm.mjs` garde les lieux qui ont un nom : cafés, restaurants, restauration rapide, bars et pubs, glaciers,
+  boulangeries et pâtisseries, marchés. (Le 18 décembre 2026, les serveurs publics d'Overpass, interrogés carré par
+  carré, n'ont pas tenu deux soirs de suite : on ne s'en sert plus.)
 - Il écrit `public/lieux/<i>_<j>.json` (une tuile de 0,05° : `{ v: 1, l: [[id, nom, type, lat, lon], …] }`) et
   `public/lieux/a-propos.json` (date, nombre de lieux).
 - Il tourne dans GitHub : `.github/workflows/clikme-lieux-osm.yml` (à la main, puis le 1er de chaque mois). Il pousse une

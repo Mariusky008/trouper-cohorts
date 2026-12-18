@@ -4,23 +4,29 @@
 // (puis une fois par mois), et rangée en petits fichiers statiques `public/lieux/<i>_<j>.json` (une tuile de 0,05°). Le
 // téléphone lit la tuile où il se trouve : 0 €, aucune limite d'appels, aucun calcul sur Vercel.
 //
-// Ce script interroge l'API Overpass d'OpenStreetMap, morceau de France par morceau de France (un à la fois, avec une pause,
-// comme le demandent ses règles d'usage), et garde les cafés, restos, bars, glaciers, boulangeries et marchés qui ont un nom.
-// Il tourne dans GitHub (`.github/workflows/clikme-lieux-osm.yml`), à la main ou le 1er de chaque mois.
+// (🔁 18 décembre 2026 : les serveurs publics d'Overpass n'ont pas tenu deux soirs de suite, 502 et réponses coupées même
+// sur la mer, et la passe dépassait 2 h 30. On ne leur demande plus rien : le travail GitHub télécharge l'extrait France
+// de Geofabrik, un seul fichier mis à jour chaque jour, le filtre avec `osmium`, et ce script lit le résultat.)
 //
-//   node scripts/lieux-osm.mjs                       → toute la France métropolitaine et la Corse
-//   node scripts/lieux-osm.mjs --zone 48.8,2.3,48.9,2.4   → un seul rectangle (sud,ouest,nord,est), pour essayer
+// Il tourne dans GitHub (`.github/workflows/clikme-lieux-osm.yml`), à la main ou le 1er de chaque mois :
 //
+//   osmium tags-filter france-latest.osm.pbf nwr/amenity=… nwr/shop=bakery,pastry -o lieux.osm.pbf
+//   osmium export lieux.osm.pbf -f geojsonseq --add-unique-id=type_id -o lieux.geojsonseq
+//   node scripts/lieux-osm.mjs lieux.geojsonseq                      → toute la France, remplace les tuiles
+//   node scripts/lieux-osm.mjs lieux.geojsonseq --zone 48.8,2.3,48.9,2.4   → un seul rectangle (sud,ouest,nord,est), sans rien effacer
+//
+// Il garde les cafés, restos, bars, glaciers, boulangeries et marchés qui ont un nom.
 // Les données sont © les contributeurs d'OpenStreetMap, sous licence ODbL : l'écran le dit sous la liste.
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createReadStream, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import readline from "node:readline";
 
 const TUILE_DEG = 0.05; // (le même que `TUILE_DEG` de `src/lib/direct/bons-plans.ts`)
 const DOSSIER = path.join("public", "lieux");
-const OVERPASS = process.env.OVERPASS_URL || "https://overpass-api.de/api/interpreter";
-const PAUSE_MS = Number(process.env.LIEUX_PAUSE_MS || 8000);
+// (une passe complète qui trouve moins que ça s'est mal passée, fichier tronqué ou filtre cassé : on ne remplace rien)
+const MINIMUM_FRANCE = Number(process.env.LIEUX_MINIMUM || 20000);
 
-// Les étiquettes d'OpenStreetMap → les types de `TYPES_LIEU`.
+// Les étiquettes d'OpenStreetMap → les types de `TYPES_LIEU`. (le filtre `osmium` du travail GitHub reprend ces clés)
 const TYPE = {
   cafe: "cafe",
   restaurant: "restaurant",
@@ -35,107 +41,72 @@ const TYPE = {
   marketplace: "marche",
 };
 
-const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function rectangles() {
-  const i = process.argv.indexOf("--zone");
-  if (i > 0) {
-    const z = process.argv[i + 1].split(",").map(Number);
-    if (z.length !== 4 || z.some((x) => !Number.isFinite(x))) throw new Error("--zone sud,ouest,nord,est");
-    return [z];
-  }
-  // (la France métropolitaine et la Corse, en carrés de 2° ; le filtre « FR » de la requête écarte les voisins)
-  const r = [];
-  for (let s = 41; s < 51.5; s += 2) for (let w = -5.5; w < 10; w += 2) r.push([s, w, Math.min(s + 2, 51.5), Math.min(w + 2, 10)]);
-  return r;
-}
-
-function requete([s, w, n, e]) {
-  const b = `${s},${w},${n},${e}`;
-  return `[out:json][timeout:600];
-area["ISO3166-1"="FR"][admin_level=2]->.fr;
-(
-  nwr["amenity"~"^(cafe|restaurant|food_court|fast_food|bar|pub|biergarten|ice_cream|marketplace)$"]["name"](area.fr)(${b});
-  nwr["shop"~"^(bakery|pastry)$"]["name"](area.fr)(${b});
-);
-out center tags;`;
-}
-
-// (un carré trop chargé, comme Paris et l'Île-de-France, fait tomber Overpass en 502 ou 504 : après trois échecs, on le
-// coupe en quatre et on demande chaque quart à part, jusqu'à des carrés de 0,5°)
-const ESSAIS_AVANT_COUPE = 3;
-const COTE_MIN = 0.5;
-
-async function interroger(rect) {
-  const [s, w, n, e] = rect;
-  const coupable = n - s > COTE_MIN && e - w > COTE_MIN;
-  const essais = coupable ? ESSAIS_AVANT_COUPE : 6;
-  for (let essai = 1; essai <= essais; essai++) {
-    const r = await fetch(OVERPASS, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "clikme-lieux/1 (github actions)" },
-      body: new URLSearchParams({ data: requete(rect) }),
-    }).catch((e) => ({ ok: false, status: 0, statusText: String(e) }));
-    if (r.ok) return (await r.json()).elements ?? [];
-    // (429 ou 504 : le serveur est chargé ; on attend au moins 30 s, comme le demandent ses règles)
-    console.log(`  ${rect.join(",")} : ${r.status} ${r.statusText ?? ""}, nouvel essai ${essai} dans ${30 * essai} s`);
-    await attendre(30_000 * essai);
-  }
-  if (!coupable) throw new Error(`Overpass ne répond pas pour ${rect.join(",")}`);
-  const ms = (s + n) / 2;
-  const mw = (w + e) / 2;
-  const quarts = [
-    [s, w, ms, mw],
-    [s, mw, ms, e],
-    [ms, w, n, mw],
-    [ms, mw, n, e],
-  ];
-  console.log(`  ${rect.join(",")} : coupé en quatre`);
-  const tout = [];
-  for (const q of quarts) {
-    await attendre(PAUSE_MS);
-    tout.push(...(await interroger(q)));
-  }
-  return tout;
-}
+const fichier = process.argv[2];
+if (!fichier || fichier.startsWith("--")) throw new Error("node scripts/lieux-osm.mjs <lieux.geojsonseq> [--zone sud,ouest,nord,est]");
+const iz = process.argv.indexOf("--zone");
+const zone = iz > 0 ? process.argv[iz + 1].split(",").map(Number) : null;
+if (zone && (zone.length !== 4 || zone.some((x) => !Number.isFinite(x)))) throw new Error("--zone sud,ouest,nord,est");
 
 const nomPropre = (v) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
 const arrondi = (x) => Math.round(x * 1e5) / 1e5;
 
-const tuiles = new Map();
-let total = 0;
-const rects = rectangles();
-for (const [k, rect] of rects.entries()) {
-  const elements = await interroger(rect);
-  let gardes = 0;
-  for (const el of elements) {
-    const t = el.tags ?? {};
-    const type = TYPE[t.amenity] ?? TYPE[t.shop];
-    const nom = nomPropre(t.name);
-    const lat = el.lat ?? el.center?.lat;
-    const lon = el.lon ?? el.center?.lon;
-    if (!type || !nom || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-    const id = `${el.type[0]}${el.id}`;
-    const cle = `${Math.floor(lat / TUILE_DEG)}_${Math.floor(lon / TUILE_DEG)}`;
-    if (!tuiles.has(cle)) tuiles.set(cle, new Map());
-    tuiles.get(cle).set(id, [id, nom, type, arrondi(lat), arrondi(lon)]);
-    gardes++;
-  }
-  total += gardes;
-  console.log(`${k + 1}/${rects.length} ${rect.join(",")} : ${gardes} lieux`);
-  if (k < rects.length - 1) await attendre(PAUSE_MS);
+// (le centre d'un lieu dessiné en surface ou en ligne : le milieu de son rectangle, comme le « center » d'Overpass)
+function centre(g) {
+  if (!g) return null;
+  if (g.type === "Point") return [g.coordinates[1], g.coordinates[0]];
+  let s = Infinity, w = Infinity, n = -Infinity, e = -Infinity;
+  const parcourir = (c) => {
+    if (typeof c[0] === "number") {
+      if (c[0] < w) w = c[0];
+      if (c[0] > e) e = c[0];
+      if (c[1] < s) s = c[1];
+      if (c[1] > n) n = c[1];
+    } else for (const x of c) parcourir(x);
+  };
+  parcourir(g.coordinates);
+  return Number.isFinite(s) ? [(s + n) / 2, (w + e) / 2] : null;
 }
 
-if (!total) throw new Error("Aucun lieu reçu : rien n'est remplacé.");
+const tuiles = new Map();
+let total = 0;
+const lignes = readline.createInterface({ input: createReadStream(fichier, "utf8"), crlfDelay: Infinity });
+for await (const brute of lignes) {
+  // (geojsonseq : une entité par ligne, parfois précédée du séparateur RS)
+  const ligne = brute.replace(/^\u001e/, "").trim();
+  if (!ligne) continue;
+  const f = JSON.parse(ligne);
+  const t = f.properties ?? {};
+  const type = TYPE[t.amenity] ?? TYPE[t.shop];
+  const nom = nomPropre(t.name);
+  const c = centre(f.geometry);
+  if (!type || !nom || !c) continue;
+  const [lat, lon] = c;
+  if (zone && !(lat >= zone[0] && lat < zone[2] && lon >= zone[1] && lon < zone[3])) continue;
+  // (`--add-unique-id=type_id` : « n123 », « w456 », « r789 », les mêmes identifiants qu'avant ; une surface sort en
+  // « a<k> » : k pair = le chemin k/2, k impair = la relation (k-1)/2, et la même surface sort parfois aussi en ligne)
+  let id = String(f.id ?? "");
+  const a = /^a(\d+)$/.exec(id);
+  if (a) id = BigInt(a[1]) % 2n ? `r${(BigInt(a[1]) - 1n) / 2n}` : `w${BigInt(a[1]) / 2n}`;
+  if (!/^[nwr]\d+$/.test(id)) continue;
+  const cle = `${Math.floor(lat / TUILE_DEG)}_${Math.floor(lon / TUILE_DEG)}`;
+  if (!tuiles.has(cle)) tuiles.set(cle, new Map());
+  const m = tuiles.get(cle);
+  if (!m.has(id)) total++;
+  m.set(id, [id, nom, type, arrondi(lat), arrondi(lon)]);
+}
+
+if (!total) throw new Error("Aucun lieu trouvé : rien n'est remplacé.");
+if (!zone && total < MINIMUM_FRANCE) throw new Error(`Seulement ${total} lieux pour toute la France : rien n'est remplacé.`);
 mkdirSync(DOSSIER, { recursive: true });
 // (une passe complète remplace tout ; un essai sur une zone n'efface rien)
-if (!process.argv.includes("--zone")) for (const f of readdirSync(DOSSIER)) if (/^-?\d+_-?\d+\.json$/.test(f)) rmSync(path.join(DOSSIER, f));
+if (!zone) for (const f of readdirSync(DOSSIER)) if (/^-?\d+_-?\d+\.json$/.test(f)) rmSync(path.join(DOSSIER, f));
 for (const [cle, m] of tuiles) {
   const l = [...m.values()].sort((a, b) => a[0].localeCompare(b[0]));
   writeFileSync(path.join(DOSSIER, `${cle}.json`), JSON.stringify({ v: 1, l }));
 }
-writeFileSync(
-  path.join(DOSSIER, "a-propos.json"),
-  JSON.stringify({ source: "© les contributeurs d'OpenStreetMap (ODbL)", le: new Date().toISOString().slice(0, 10), lieux: total, tuiles: tuiles.size }, null, 1) + "\n",
-);
+if (!zone)
+  writeFileSync(
+    path.join(DOSSIER, "a-propos.json"),
+    JSON.stringify({ source: "© les contributeurs d'OpenStreetMap (ODbL)", le: new Date().toISOString().slice(0, 10), lieux: total, tuiles: tuiles.size }, null, 1) + "\n",
+  );
 console.log(`✓ ${total} lieux dans ${tuiles.size} tuiles (${DOSSIER})`);

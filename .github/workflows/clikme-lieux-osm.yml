@@ -1,9 +1,10 @@
 # 📍 Les lieux d'OpenStreetMap pour « 📍 Où es-tu ? » (les bons plans des figurines, lot BP1 ; `docs/univers/bons-plans.md`).
 #
 # Décidé le 17 décembre 2026 : la liste des lieux est rangée chez nous, en fichiers statiques `public/lieux/` (0 €, aucun
-# calcul sur Vercel). Ce travail les prépare (`scripts/lieux-osm.mjs`, environ une demi-heure : un morceau de France à la
-# fois, avec des pauses, pour respecter les serveurs d'OpenStreetMap), puis pousse une branche et ouvre une PR :
-# rien n'arrive sur main sans la fusion du propriétaire.
+# calcul sur Vercel). Ce travail télécharge l'extrait France de Geofabrik (un fichier d'environ 5 Go, mis à jour chaque
+# jour), garde les lieux avec `osmium`, les range en tuiles (`scripts/lieux-osm.mjs`), puis pousse une branche et ouvre
+# une PR : rien n'arrive sur main sans la fusion du propriétaire.
+# (🔁 18 décembre 2026 : plus de serveurs Overpass, qui n'ont pas tenu deux soirs de suite.)
 #
 # À la main (Actions → « ClikMe — les lieux d'OpenStreetMap » → Run workflow), puis le 1er de chaque mois.
 name: ClikMe — les lieux d'OpenStreetMap
@@ -24,14 +25,38 @@ permissions:
 jobs:
   lieux:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Télécharger les lieux et les ranger en tuiles
-        run: node scripts/lieux-osm.mjs
+      - name: Installer osmium
+        run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+      - name: Télécharger l'extrait France d'OpenStreetMap (Geofabrik)
+        run: |
+          # (Geofabrik d'abord, puis le miroir d'OpenStreetMap France ; un refus de connexion compte comme un échec à refaire,
+          # un téléchargement figé sous 50 Ko/s pendant 3 min aussi. Geofabrik peut être lent depuis GitHub : plus de 35 min
+          # le 18 décembre 2026, d'où les 3 h de délai du travail.)
+          for url in https://download.geofabrik.de/europe/france-latest.osm.pbf \
+                     https://download.openstreetmap.fr/extracts/europe/france-latest.osm.pbf; do
+            echo "→ $url"
+            if curl -fsSL --retry 4 --retry-delay 60 --retry-all-errors --speed-limit 50000 --speed-time 180 -w "%{size_download} octets en %{time_total} s\n" -o "$RUNNER_TEMP/france.osm.pbf" "$url"; then break; fi
+            rm -f "$RUNNER_TEMP/france.osm.pbf"
+          done
+          test -s "$RUNNER_TEMP/france.osm.pbf"
+          ls -lh "$RUNNER_TEMP/france.osm.pbf"
+      - name: Garder les lieux (osmium)
+        run: |
+          osmium tags-filter "$RUNNER_TEMP/france.osm.pbf" \
+            nwr/amenity=cafe,restaurant,food_court,fast_food,bar,pub,biergarten,ice_cream,marketplace \
+            nwr/shop=bakery,pastry \
+            -o "$RUNNER_TEMP/lieux.osm.pbf"
+          rm "$RUNNER_TEMP/france.osm.pbf"
+          osmium export "$RUNNER_TEMP/lieux.osm.pbf" -f geojsonseq --add-unique-id=type_id -o "$RUNNER_TEMP/lieux.geojsonseq"
+          ls -lh "$RUNNER_TEMP/lieux.geojsonseq"
+      - name: Ranger les lieux en tuiles
+        run: node scripts/lieux-osm.mjs "$RUNNER_TEMP/lieux.geojsonseq"
       - name: Pousser une branche et ouvrir la PR
         env:
           GH_TOKEN: ${{ github.token }}
