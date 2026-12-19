@@ -163,7 +163,7 @@ export type BandeAnnonceVue = {
 
 export const PHRASES_BA = {
   prenom: "Son prénom, en néon sur la chaise",
-  chapo: "Il reçoit une bande-annonce : ton Mini-moi l’accueille, lui montre sa chaise et ton dernier post.",
+  chapo: "Ce qui part : une bande-annonce où ton Mini-moi l’accueille, lui montre sa chaise et ton dernier post.",
   dira: "Ce que ton Mini-moi lui dira",
   replique: (n: number) => `Réplique ${n}`,
   bulles: "En bulles BD. Jamais une voix inventée.",
