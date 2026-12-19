@@ -28,7 +28,7 @@ import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { prevenirSurUnePhoto } from "./activite-serveur";
 import { sesDixHuitAns } from "./majorite-serveur";
 import { avisValide, lieuRecu, type Avis, type Lieu } from "./bons-plans";
-import { DEMANDES_MAX, PHRASES_VERDICT, QUESTION_HEURES, campValide, type Camp, type QuestionVue } from "./double-verdict";
+import { DEMANDES_MAX, ID_QUESTION_WA, PHRASES_VERDICT, PHRASES_WA, PRENOM_WA_MAX, QUESTION_HEURES, REPONSES_WA_MAX, campValide, type Camp, type QuestionVue, type QuestionWaVue } from "./double-verdict";
 import { memeTrancheAge } from "./amis";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -62,7 +62,7 @@ const reglages = (h: string) => `${h}/photo-commentee/reglages.json`;
 type VoixFiche = { chemin: string; duree: number };
 type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche; sans?: SansPhoto; extrait?: Extrait; ami?: AmiFiche; lieu?: Lieu; avis?: Avis; verdict?: Camp; question?: QuestionFiche };
 /** 🤔 (lot DV2) « Vous feriez quoi ? » : la question, les proches à qui elle est posée, jusqu'à quand on peut répondre */
-type QuestionFiche = { texte: string; pour: string[]; jusqua: string };
+type QuestionFiche = { texte: string; pour: string[]; jusqua: string; /** 💬 (lot DV2b) le lien WhatsApp, une fois demandé */ wa?: string };
 type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string; voix?: VoixFiche ; camp?: 1 | 2; choix?: Camp };
 
 const cles = () => [...new Set([process.env.GEMINI_API_KEY, process.env.GEMINI_VIDEO_API_KEY, process.env.GOOGLE_API_KEY].map(s).filter(Boolean))];
@@ -511,7 +511,11 @@ async function questionVue(supabase: Supabase, moi: Habitant, auteur: string, f:
   if (auteur !== moi.id && !pourMoi) return null;
   const repondus = new Set(liste.filter((x) => x && campValide(x.choix)).map((x) => x.h));
   const attendus = auteur === moi.id ? (await Promise.all(q.pour.filter((h) => !repondus.has(h)).map(async (h) => (await quiEst(supabase, h, cache))?.prenom || ""))).filter(Boolean) : [];
-  return { texte: s(q.texte), ouverte: questionOuverte(f), pourMoi, aRepondu: repondus.has(moi.id), attendus };
+  if (auteur !== moi.id) return { texte: s(q.texte), ouverte: questionOuverte(f), pourMoi, aRepondu: repondus.has(moi.id), attendus };
+  // 💬 (lot DV2b) ceux qui ont répondu par WhatsApp, sans compte ; le lien ne part que des 18 ans et plus
+  const [wa, majeur] = await Promise.all([f.question?.wa ? lireJson<ReponsesWa>(supabase, reponsesWaJson(f.question.wa)) : Promise.resolve({} as ReponsesWa), adulte(supabase, moi.id)]);
+  const whatsapp = (Array.isArray(wa.v) ? wa.v : []).filter((x) => campValide(x?.c)).map((x) => ({ prenom: s(x.p) || "Quelqu’un", camp: x.c }));
+  return { texte: s(q.texte), ouverte: questionOuverte(f), pourMoi, aRepondu: repondus.has(moi.id), attendus, whatsapp, partageable: majeur };
 }
 const questionOuverte = (f: Partial<Fiche>) => Boolean(f.question && !campValide(f.verdict) && Date.parse(s(f.question.jusqua)) > Date.now());
 
@@ -778,3 +782,91 @@ export async function maPhotoAPartager(supabase: Supabase, moi: Habitant, idBrut
 
 /** 📤 (lot AM6) Les octets de la photo d'un post (la page sans compte la sert depuis notre adresse). */
 export const octetsDeLaPhoto = (supabase: Supabase, id: string): Promise<Buffer | null> => (idPhotoValide(id) ? telecharger(supabase, fichePhoto(id)) : Promise.resolve(null));
+
+// ─── 💬 (lot DV2b) « VOUS FERIEZ QUOI ? » DEPUIS WHATSAPP, SANS COMPTE (`double-verdict.ts`, maquette écran 15) ───
+/**
+ * L'auteur demande le lien (une fois : redemandé, c'est le même) : `question-wa/<w>.json` { photo } ; les réponses sans
+ * compte vivent dans `question-wa/<w>-reponses.json` { v: [{ c, j, p, le }] } : un camp, le jeton du téléphone (cookie
+ * `clikme_vote`, comme le vote de l'ange et du démon), un prénom. Un seul toucher par téléphone, jamais de changement de
+ * camp, rien après la fermeture (24 h, ou dès que l'auteur a tranché), 60 réponses au plus. Seulement les 18 ans et plus :
+ * rien d'un 15-17 ans ne sort de ClikMe.
+ */
+type ReponseWa = { c: Camp; j: string; p: string; le: string };
+type ReponsesWa = { v?: ReponseWa[] };
+const lienWaJson = (w: string) => `question-wa/${w}.json`;
+const reponsesWaJson = (w: string) => `question-wa/${w}-reponses.json`;
+const nouvelIdWa = () => "w" + Array.from(randomBytes(11), (o) => "0123456789abcdefghijklmnopqrstuvwxyz"[o % 36]).join("");
+
+export async function lienQuestionWa(supabase: Supabase, moi: Habitant, idBrut: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
+  const id = idPhotoValide(idBrut);
+  if (!id) return { error: "Photo inconnue.", statut: 400 };
+  const f = await lireJson<Fiche>(supabase, ficheJson(id));
+  if (s(f.h) !== moi.id || !f.question) return { error: "Seule la personne qui a posé la question peut la partager.", statut: 403 };
+  if (!questionOuverte(f)) return { error: PHRASES_VERDICT.ferme, statut: 409 };
+  if (!(await adulte(supabase, moi.id))) return { error: "Chez les 15-17 ans, la question reste entre proches.", statut: 403 };
+  if (f.question.wa && ID_QUESTION_WA.test(f.question.wa)) return { id: f.question.wa };
+  const w = nouvelIdWa();
+  if (!(await ecrireJson(supabase, lienWaJson(w), { photo: id }))) return { error: "Le lien n'est pas prêt. Réessaie.", statut: 502 };
+  if (!(await ecrireJson(supabase, ficheJson(id), { ...f, question: { ...f.question, wa: w } }))) return { error: "Le lien n'est pas prêt. Réessaie.", statut: 502 };
+  return { id: w };
+}
+
+async function ficheWa(supabase: Supabase, w: unknown): Promise<{ w: string; id: string; f: Fiche } | null> {
+  if (typeof w !== "string" || !ID_QUESTION_WA.test(w)) return null;
+  const id = idPhotoValide((await lireJson<{ photo?: string }>(supabase, lienWaJson(w))).photo);
+  if (!id) return null;
+  const f = await lireJson<Fiche>(supabase, ficheJson(id));
+  // (la photo retirée, le lien changé, ou l'auteur passé sous 18 ans : plus rien)
+  if (!s(f.h) || !f.question || f.question.wa !== w || !(await adulte(supabase, s(f.h)))) return null;
+  return { w, id, f: f as Fiche };
+}
+
+const vueWa = (x: { w: string; id: string; f: Fiche }, photo: string, reponses: ReponseWa[], jeton: string | null): QuestionWaVue => {
+  const angeDemon = x.f.qui === "ange-demon";
+  return {
+    id: x.w,
+    prenom: s(x.f.prenom),
+    question: s(x.f.question?.texte),
+    photo,
+    ange: angeDemon ? s(x.f.texte) : "",
+    demon: angeDemon ? s(x.f.texte2) : "",
+    ouverte: questionOuverte(x.f),
+    verdict: campValide(x.f.verdict),
+    monCamp: (jeton && reponses.find((r) => r.j === jeton)?.c) || null,
+  };
+};
+
+/** Ce que voit celui qui ouvre le lien, sans compte ; `jeton` : celui de son téléphone, s'il en a un. */
+export async function questionWaVue(supabase: Supabase, w: unknown, jeton: string | null): Promise<QuestionWaVue | null> {
+  const x = await ficheWa(supabase, w);
+  if (!x) return null;
+  const [photo, l] = await Promise.all([signer(supabase, fichePhoto(x.id), 6 * 3600).catch(() => ""), lireJson<ReponsesWa>(supabase, reponsesWaJson(x.w))]);
+  return vueWa(x, photo, Array.isArray(l.v) ? l.v : [], jeton);
+}
+
+/** Les octets de la photo (l'aperçu WhatsApp). */
+export async function photoDeQuestionWa(supabase: Supabase, w: unknown): Promise<Buffer | null> {
+  const x = await ficheWa(supabase, w);
+  return x ? telecharger(supabase, fichePhoto(x.id)) : null;
+}
+
+/** Répondre d'un toucher : un seul camp par téléphone, jamais changé, rien après la fermeture. L'auteur est prévenu. */
+export async function repondreWa(supabase: Supabase, w: unknown, jeton: string, campBrut: unknown, prenomBrut: unknown): Promise<{ vue?: QuestionWaVue; error?: string; statut?: number }> {
+  const c = campValide(campBrut);
+  if (!c) return { error: "Choisis ton camp.", statut: 400 };
+  const x = await ficheWa(supabase, w);
+  if (!x) return { error: PHRASES_WA.introuvable, statut: 404 };
+  const p = s(prenomBrut).replace(/\s+/g, " ").slice(0, PRENOM_WA_MAX);
+  if (p && motInterdit(p)) return { error: "Choisis un autre prénom.", statut: 400 };
+  const l = await lireJson<ReponsesWa>(supabase, reponsesWaJson(x.w));
+  const reponses = Array.isArray(l.v) ? l.v : [];
+  const photo = await signer(supabase, fichePhoto(x.id), 6 * 3600).catch(() => "");
+  if (reponses.some((r) => r.j === jeton)) return { vue: vueWa(x, photo, reponses, jeton) };
+  if (!questionOuverte(x.f)) return { error: PHRASES_WA.ferme, statut: 409 };
+  if (reponses.length >= REPONSES_WA_MAX) return { error: PHRASES_WA.ferme, statut: 409 };
+  reponses.push({ c, j: jeton, p, le: new Date().toISOString() });
+  if (!(await ecrireJson(supabase, reponsesWaJson(x.w), { v: reponses }))) return { error: "Ta réponse n'est pas partie. Réessaie.", statut: 502 };
+  // (l'auteur : la même notification que pour ses proches, remplacée à chaque réponse)
+  await prevenirUnHabitant(supabase, s(x.f.h), { titre: PHRASES_VERDICT.notifReponse(p || "Quelqu’un"), corps: `« ${s(x.f.question?.texte)} »`, url: `/collection#figurines`, tag: `question-${x.id}` }).catch(() => 0);
+  return { vue: vueWa(x, photo, reponses, jeton) };
+}

@@ -16,7 +16,8 @@ import { Feuille } from "../ma-figurine";
 import { FigurineAuBord, appeler, photoReduite, type FigurinePhoto } from "./fil-photos";
 import { OuEsTu } from "./ou-es-tu";
 import type { Avis, Lieu } from "@/lib/direct/bons-plans";
-import { CAMPS, DEMANDES_MAX, ETIQUETTES, NOMS_CAMPS, PHRASES_VERDICT as V, QUESTION_DEFAUT, comme, type Camp, type Replique } from "@/lib/direct/double-verdict";
+import { CAMPS, DEMANDES_MAX, ETIQUETTES, NOMS_CAMPS, PHRASES_VERDICT as V, PHRASES_WA, QUESTION_DEFAUT, comme, type Camp, type Replique } from "@/lib/direct/double-verdict";
+import { lienWhatsApp } from "@/lib/direct/carnet-proches";
 import type { CommentaireVue, PhotoVue, ProcheVu, Rush } from "@/lib/direct/photo-commentee";
 
 type Ami = { prenom: string; texte: string; avis: Avis | null; figurine: string; assis: Rush | null };
@@ -297,11 +298,20 @@ export function ReponsesQuestion({ p, onTrancher, onRepondre, occupe }: { p: Pho
                     <span key={r.id} className="dv-ini" title={r.prenom}>{r.prenom.slice(0, 1)}</span>
                   ),
                 )}
+              {/* 💬 (lot DV2b) ceux qui ont répondu par WhatsApp, sans compte : leur initiale, avec la bulle verte */}
+              {(q.whatsapp ?? [])
+                .filter((r) => r.camp === c)
+                .map((r, i) => (
+                  <span key={`wa-${i}`} className="dv-ini dv-wa" title={`${r.prenom} · ${PHRASES_WA.surWhatsApp}`} data-wa-reponse={c}>
+                    {r.prenom.slice(0, 1)}
+                  </span>
+                ))}
             </span>
           </div>
         ))}
       </div>
       {q.attendus.length > 0 && q.ouverte && <p className="pcm-aide">{V.pasEncore(q.attendus)}</p>}
+      {q.ouverte && q.partageable && <DemanderSurWhatsApp photo={p.id} question={q.texte} />}
       {!p.verdict && (
         <>
           <p className="pcm-etiquette">{V.aToi}</p>
@@ -318,7 +328,48 @@ export function ReponsesQuestion({ p, onTrancher, onRepondre, occupe }: { p: Pho
   );
 }
 
+/** 💬 (lot DV2b) « Demander aussi sur WhatsApp » : le lien sans compte de la question (le même à chaque fois). */
+function DemanderSurWhatsApp({ photo, question }: { photo: string; question: string }) {
+  const [occupe, setOccupe] = useState(false);
+  const [erreur, setErreur] = useState("");
+  async function envoyer() {
+    if (occupe) return;
+    setOccupe(true);
+    setErreur("");
+    // (la fenêtre s'ouvre tout de suite, dans le toucher : sinon le téléphone la bloque)
+    const fenetre = window.open("", "_blank");
+    const r = await fetch("/api/direct/vous-feriez-quoi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "lien", photo }) }).catch(() => null);
+    const j = ((await r?.json().catch(() => null)) ?? {}) as { id?: string; error?: string };
+    setOccupe(false);
+    if (!r?.ok || !j.id) {
+      fenetre?.close();
+      return setErreur(j.error || "Pas de réseau. Réessaie.");
+    }
+    const lien = lienWhatsApp(PHRASES_WA.message(question), `${window.location.origin}/vous-feriez-quoi/${j.id}`);
+    if (fenetre) fenetre.location.href = lien;
+    else window.location.assign(lien);
+  }
+  return (
+    <div className="dv-wa-demander">
+      <button type="button" className="dv-wa-bouton" onClick={() => void envoyer()} disabled={occupe} data-demander-whatsapp>
+        {occupe ? "…" : PHRASES_WA.bouton}
+      </button>
+      <small className="pcm-aide">{PHRASES_WA.boutonAide}</small>
+      {erreur && (
+        <p className="pcm-erreur" role="alert">
+          {erreur}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export const CSS_DOUBLE_VERDICT = `
+.dv-wa-demander{display:flex;flex-direction:column;gap:4px;margin:8px 0 4px}
+.dv-wa-bouton{min-height:44px;border:0;border-radius:14px;background:#25D366;color:#06210f;font:inherit;font-weight:800;cursor:pointer}
+.dv-wa-bouton:disabled{opacity:.6}
+.dv-wa-bouton:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.dv-tetes .dv-wa{background:#25D366;color:#06210f}
 .dv-legende{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px;font-size:11px;font-weight:700}
 .dv-legende span{padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.07)}
 .dv-bulle small.dv-etiquette{display:block;margin-top:4px;font-size:10.5px;font-weight:800;opacity:.75}
