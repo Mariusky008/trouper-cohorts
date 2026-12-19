@@ -31,6 +31,8 @@ import { CSS_DOUBLE_VERDICT, ChoixDuCamp, DoubleVerdict, PastilleVerdict, Repons
 import { NOMS_CAMPS, PHRASES_TOUTES_FAITES, PHRASES_VERDICT, type Camp } from "@/lib/direct/double-verdict";
 import type { Avis, Lieu } from "@/lib/direct/bons-plans";
 import { BoutonToc } from "../toc-toc";
+import { CSS_PARTAGER_POST, PartagerPost, postPartageable } from "./partager-post";
+import { PHRASES_PARTAGE } from "@/lib/direct/amis";
 
 const CLE_INTERRUPTEUR = "clikme-photos-commentees";
 const OCTETS_MAX = 590_000;
@@ -339,7 +341,7 @@ function BulleInvite({ c, camp }: { c: Pick<CommentaireVue, "texte" | "prive" | 
   );
 }
 
-function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onMaj }: { p: PhotoVue; onAsseoir: (p: PhotoVue) => void; onRepondre: (p: PhotoVue, c: CommentaireVue) => void; onToutLire: (p: PhotoVue) => void; onGarder: (p: PhotoVue) => void; onMaj: () => void }) {
+function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onMaj }: { p: PhotoVue; onAsseoir: (p: PhotoVue) => void; onRepondre: (p: PhotoVue, c: CommentaireVue) => void; onToutLire: (p: PhotoVue) => void; onGarder: (p: PhotoVue) => void; onPartager: (p: PhotoVue) => void; onMaj: () => void }) {
   // (un seul invité visible à la fois, « Suivant » le remplace ; les réponses de l'auteur ne sont pas des invités)
   const invites = p.commentaires.filter((c) => !c.reponseA);
   const [i, setI] = useState(0);
@@ -468,6 +470,12 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onMaj }: { p: P
         {p.moi && (
           <button type="button" className="pcm-asseoir" onClick={() => onGarder(p)}>
             {P.garder}
+          </button>
+        )}
+        {/* 📤 (lot AM6) mes posts avec une photo, hors de ClikMe : ma phrase seulement */}
+        {postPartageable(p) && (
+          <button type="button" className="pcm-asseoir" onClick={() => onPartager(p)} aria-label={PHRASES_PARTAGE.boutonAria} data-partager>
+            {PHRASES_PARTAGE.bouton}
           </button>
         )}
         {p.commentaires.length > 0 && (
@@ -1253,6 +1261,7 @@ export function FilPhotos() {
   const [cible, setCible] = useState<{ p: PhotoVue; c: CommentaireVue } | null>(null);
   const [aLire, setALire] = useState<PhotoVue | null>(null);
   const [aGarder, setAGarder] = useState<PhotoVue | null>(null);
+  const [aPartager, setAPartager] = useState<PhotoVue | null>(null);
   // (🪑 lot PC12 : arrivé par la notification ou le lien WhatsApp d'une place gardée, `?place=<id>`)
   const [placeAttendue, setPlaceAttendue] = useState("");
   useEffect(() => {
@@ -1350,7 +1359,7 @@ export function FilPhotos() {
     if (!auteurs.some((a) => a.cle === cle)) auteurs.push({ cle, prenom: p.moi ? "Toi" : p.prenom, figurine: p.figurine });
   }
   const montrees = qui ? fil.photos.filter((p) => (p.moi ? "moi" : p.prenom) === qui) : fil.photos;
-  const carte = (p: PhotoVue) => <Carte key={p.id} p={p} onAsseoir={(x) => (setJuste(""), setACote(x))} onRepondre={(x, c) => (setJuste(""), setCible({ p: x, c }))} onToutLire={setALire} onGarder={setAGarder} onMaj={() => void lire()} />;
+  const carte = (p: PhotoVue) => <Carte key={p.id} p={p} onAsseoir={(x) => (setJuste(""), setACote(x))} onRepondre={(x, c) => (setJuste(""), setCible({ p: x, c }))} onToutLire={setALire} onGarder={setAGarder} onPartager={setAPartager} onMaj={() => void lire()} />;
 
   return (
     <div className="pcm">
@@ -1404,6 +1413,7 @@ export function FilPhotos() {
       />
       <ToutLire p={aLire} onFermer={() => setALire(null)} />
       <Garder p={aGarder} proches={fil.proches} onFermer={() => setAGarder(null)} onGardee={() => void lire()} />
+      <PartagerPost p={aPartager} onFermer={() => setAPartager(null)} />
       <Asseoir
         p={aCote}
         moi={fil.moi}
@@ -1611,4 +1621,4 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-publier{width:100%;padding:14px;border-radius:14px;border:0;background:linear-gradient(135deg,#ff5fa8,#ff8a5c);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .pcm-publier:disabled,.pcm-modes button:disabled{opacity:.5;cursor:default}
 .pcm-erreur{color:#ff9a9a;font-size:14px;margin:10px 0 0}
-` + CSS_BONS_PLANS + CSS_DOUBLE_VERDICT;
+` + CSS_BONS_PLANS + CSS_DOUBLE_VERDICT + CSS_PARTAGER_POST;

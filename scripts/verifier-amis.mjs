@@ -105,6 +105,28 @@ ok(A.FACE_GUET_MS >= 3000 && A.FACE_GUET_MAX_MS <= 300_000, "on guette peu souve
 const textesFace = Object.values(A.PHRASES_FACE).map((v) => (typeof v === "function" ? v("Lou") : v));
 ok(textesFace.every((x) => typeof x === "string" && x.length > 0 && !/exemple/i.test(x)), "les textes du face à face : jamais vides, jamais « exemple »");
 
+console.log("· 📤 partager le post (AM6) et sa page sans compte (AM7)");
+ok(A.ID_PARTAGE.test("p0123456789") && !A.ID_PARTAGE.test("p012345678") && !A.ID_PARTAGE.test("../p012345678") && !A.ID_PARTAGE.test("a0123456789"), "l'identifiant d'un partage : p + 10 lettres ou chiffres, rien d'autre");
+ok(A.lienPartage("https://clikme.fr/", "p0123456789") === "https://clikme.fr/post/p0123456789", "le lien : /post/<id> (/p/ est le lien court de l'Espace Pro)");
+ok(A.PARTAGES_PAR_JOUR === 20 && A.PARTAGE_JOURS === 60, "20 partages par jour au plus, gardés 60 jours");
+ok(A.VIDEO_POST.ms === 8000 && A.VIDEO_POST.largeur === 720 && A.VIDEO_POST.hauteur === 1280, "la vidéo : 8 s, 720 × 1280");
+const M = A.MONTAGE_POST;
+ok(M.photo < M.assise && M.assise < M.bulle && M.bulle < M.place && M.place < M.fin && M.fin < A.VIDEO_POST.ms / 1000, "le montage dans l'ordre : photo, figurine assise, bulle, place, fin");
+const textesPa = Object.values(A.PHRASES_PARTAGE).map((v) => (typeof v === "function" ? v("Lou") : v));
+ok(textesPa.every((x) => typeof x === "string" && x.length > 0 && !/exemple/i.test(x)), "les textes du partage : jamais vides, jamais « exemple »");
+ok(A.PHRASES_PARTAGE.texte("").length > 0 && A.PHRASES_PARTAGE.titreApercu("").length > 0, "sans prénom : une phrase quand même");
+const aPartager = serveurPhoto.slice(serveurPhoto.indexOf("export async function maPhotoAPartager"));
+ok(/s\(f\.h\) !== moi\.id/.test(aPartager) && /f\.sans \|\| f\.extrait \|\| f\.ami/.test(aPartager), "seulement MES posts avec une photo : ni sans photo, ni moment de vidéo, ni ami mis en scène");
+const partageServeur = readFileSync("src/lib/direct/partage-post-serveur.ts", "utf8");
+ok(partageServeur.includes("PARTAGES_PAR_JOUR") && partageServeur.includes("PARTAGE_JOURS") && partageServeur.includes("maPhotoAPartager"), "le serveur compte les partages, les fait vieillir, et relit le post à chaque ouverture");
+const videoPost = readFileSync("src/app/collection/photo-commentee/video-du-post.ts", "utf8");
+const feuillePost = readFileSync("src/app/collection/photo-commentee/partager-post.tsx", "utf8");
+const pagePost = readFileSync("src/app/post/[id]/post-partage.tsx", "utf8");
+ok(![videoPost, feuillePost, pagePost].some((x) => /speechSynthesis|SpeechSynthesisUtterance/.test(x)), "jamais de voix de synthèse");
+ok(videoPost.includes("/post/${id}/photo") && videoPost.includes("/post/${id}/figurine"), "la vidéo lit la photo et la figurine à notre adresse (la toile reste filmable)");
+ok(pagePost.includes("MEMOIRE_INVITATION") && pagePost.includes("bande-amis="), "la page sans compte : l'invitation suit jusqu'à ma table");
+ok(pagePost.includes("prefers-reduced-motion"), "… et se calme avec « moins d'animations »");
+
 console.log("· les textes");
 const textes = Object.values(A.PHRASES_AMIS).map((v) => (typeof v === "function" ? v("Aurélia") : v));
 ok(textes.every((x) => typeof x === "string" && x.length > 0), "aucun texte vide");
