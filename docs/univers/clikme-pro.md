@@ -1,4 +1,4 @@
-# 🏪 ClikMe Pro : l'Ange et le Démon du commerçant, et le Mini-moi qu'il offre
+# 🏪 ClikMe Pro : le client jugé au comptoir
 
 Idée du propriétaire, 18 décembre 2026 (ses six points, repris ici). **Proposition : rien n'est codé.** La maquette du
 parcours « cadeau du commerçant » attend sa validation ; pas de code avant.
@@ -6,11 +6,49 @@ parcours « cadeau du commerçant » attend sa validation ; pas de code avant.
 **En pause (le propriétaire, 18 décembre 2026, 16 h 11)** : on ne code pas encore la plateforme du commerçant. D'abord
 sécuriser l'appli et la tester pour voir comment tout fonctionne ; ClikMe Pro reprend ensuite.
 
-- Maquette v4 (§ 10, le trajet d'une scène et l'appli pro cliquable, 19 décembre 2026) : https://claude.ai/artifact/A6kGWofL2JmJrQFbQJQPV2 (sources dans le dossier du projet
+- Maquette v5 (§ 0 et § 10, « le client jugé au comptoir », 19 décembre 2026) : https://claude.ai/artifact/A6kGWofL2JmJrQFbQJQPV2 (sources dans le dossier du projet
   `clikme-pro/`).
 
 > Pas un générateur de vidéos : **deux personnages qui deviennent les ambassadeurs vivants de son commerce**, et une
 > invitation à ses clients à venir leur répondre.
+
+## 0. Le concept retenu : le client jugé au comptoir (19 décembre 2026, 8 h 53)
+
+Le propriétaire a rejeté le concept des versions 1 à 4 : « trop enfantin, pas assez puissant face à TikTok ou
+Instagram ; faire voter des gens pour un croissant, ça ne marchera jamais. » Le défaut de fond : le commerçant parlait de
+son produit, et c'est la pub qu'on fait défiler. **On partage ce qui parle de soi.** Il a choisi, parmi trois pistes (le
+client jugé au comptoir, le confident du quartier, le feuilleton de la rue), **le client jugé au comptoir** :
+
+1. **Un QR code sur place** (le miroir du coiffeur, la table du café, la caisse) : « On juge ta coupe ? » (ton assiette,
+   ta tenue…). Sans appli ni compte.
+2. **Le client fait un selfie** (ou photographie son assiette, sa tenue). En quelques secondes, **le verdict** : une
+   vidéo verticale animée où **l'Ange et le Démon du commerçant**, assis au bord, le jugent avec humour (« Avant : un
+   mouton. Maintenant : un mouton qui a réussi. » / « Élodie a fait un miracle. »), et un tampon « Approuvé · Chez
+   Élodie ».
+3. **Il le met en story** (Instagram, TikTok, WhatsApp) avec la mention du commerce et un lien « juge-toi aussi ». Il
+   est **remercié** tout de suite (le cadeau du commerçant, un code).
+4. **Ses amis viennent** : le lien mène à la page du commerce (« À ton tour de te faire juger »), avec un cadeau pour
+   la première visite « de la part de Kilian » (le parrainage), prendre rendez-vous, y aller.
+5. **Le commerçant le voit** dans l'onglet 👥 Clients : qui s'est fait juger, combien d'amis l'ont vu, qui est venu
+   grâce à qui (codes validés au comptoir).
+
+Ce qui en fait la force : **le client est la star, il fait le contenu et la pub** ; le commerçant n'a rien à créer ;
+ça marche avec un seul commerçant, dès le premier jour ; chaque vidéo porte le nom du commerce chez des amis du quartier.
+
+Les règles : **ils jugent le style, jamais le corps** (ni poids, ni peau, ni âge) ; le commerçant règle leur ton
+(😇 gentil ↔ piquant 😈) ; rien n'est publié sans le client, qui partage lui-même ; on reconnaît un habitué seulement
+s'il l'a accepté ; entre 15 et 17 ans, ton gentil seulement et pas de story automatique (à préciser). Le Mini-moi du
+client reste une option (« ajoute ton Mini-moi à côté de toi »), pas une étape.
+
+L'appli du commerçant : 🏠 Accueil (le dernier verdict ; clients jugés, vues chez leurs amis, nouveaux venus), 👥
+Clients, ＋ (le client est devant toi : tu le fais juger avec ton téléphone), 🏆 Défis (le verdict de la semaine élu
+par le commerçant, le défi du mois), 😇 Univers (ses Mini-moi, leur ton, ses cadeaux, ses résultats en trois colonnes).
+
+**Ce qui reste valable des sections suivantes** (écrites pour le concept précédent) : le vocabulaire (§ 1), les briques
+existantes (§ 3), les coûts à mesurer (§ 5 ; un verdict coûte une réponse de l'IA qui lit la photo, et 0 $ de vidéo
+générée), la variété (§ 6 : que deux verdicts ne se ressemblent pas), la mémoire et les clients reconnus (§ 8), les
+résultats en trois colonnes (§ 9 bis). Les scènes publiées par le commerçant, les épisodes et le vote sur un produit
+(§ 7, § 9, maquettes v1 à v4) passent au second plan.
 
 ## 1. Le vocabulaire (décidé le 18 décembre 2026)
 
@@ -268,40 +306,11 @@ Et une ligne qui l'aide : « Ce qui marche le mieux chez toi : les clashs du ven
 Les vues des réseaux (Instagram, TikTok) ne remontent pas d'elles-mêmes : au début, on compte les vues des liens ClikMe ;
 brancher les réseaux est un sujet à part, à étudier.
 
-## 10. La maquette (v4, 19 décembre 2026)
+## 10. La maquette (v5, 19 décembre 2026)
 
-Le propriétaire a trouvé la v3 trop chargée de texte, sans barre de menu, avec un trajet incompris (« le commerçant
-diffuse, les gens voient quoi, ils atterrissent où, et lui, il voit sa cliente où ? ») et un moment clé, la diffusion,
-qui n'impressionnait pas. La v4 répond par deux choses, presque sans texte.
-
-**Le trajet d'une scène, en cinq temps :**
-
-1. **Kilian prend la photo** : l'appareil photo, et l'idée de ses Mini-moi qui arrive toute seule (« Le procès du
-   croissant »).
-2. **La vidéo est prête** : 8 secondes en musique ; le titre tombe, l'Ange et le Démon entrent de chaque côté, les
-   bulles BD éclatent l'une après l'autre, la place libre « Ta place ! » clignote à la fin. Instagram, TikTok, WhatsApp
-   et « Diffuser partout ».
-3. **Ses clients la voient** sur leur réseau : un Reel de « chezkilian », avec un autocollant lien « 😈 Viens répondre
-   au Démon · clikme.fr/chez-kilian » et sa légende.
-4. **Élodie répond en un geste** sur la page du lien (sans appli ni compte) : la scène, « Innocent » ou « Coupable »,
-   l'attention de Kilian avec son code, puis « ✨ Mon Mini-moi sur sa place » si elle veut.
-5. **Kilian la voit arriver** dans l'onglet 👥 Clients de son appli : la scène avec le Mini-moi d'Élodie assis entre
-   les deux, « Élodie est entrée dans ta scène », « Répondre » (ses Mini-moi lui répondent), les votes, les codes
-   validés au comptoir.
-
-**L'appli pro, cliquable, avec une barre de menu à cinq onglets :**
-
-- 🏠 **Accueil** : sa dernière vidéo qui tourne, trois chiffres (vues, réactions, passages au comptoir), le prochain
-  épisode.
-- 👥 **Clients** : le fil de ce que font ses clients (réponses, votes, codes, nouveaux Mini-moi), « Répondre ».
-- **＋** (au centre, en rose) : la photo, l'idée, la vidéo prête, « Diffuser partout ».
-- 📺 **Épisodes** : l'histoire en cours, épisode par épisode, « Voir et valider ».
-- 😇 **Univers** : ses Mini-moi, ce qu'ils savent (six cases), leur histoire, une anecdote à raconter, et ses résultats
-  en trois colonnes.
-
-Les versions précédentes (v1 : une suite d'écrans autour du cadeau ; v2 : le tableau de bord en cinq fonctions, principe
-validé le 19 décembre à 8 h 36 ; v3 : mémoire, clients reconnus, idée du jour, épisodes) restent dans l'historique de la
-maquette.
+Le trajet d'un verdict en cinq téléphones (salon de coiffure « Chez Élodie », client Kilian : le QR code, le verdict
+animé, la story, la page des amis, l'onglet Clients), puis l'appli de la commerçante, cliquable, avec sa barre de menu
+à cinq onglets. Les versions 1 à 4 (concept précédent) restent dans l'historique de la maquette.
 
 ## 11. La première version (après validation de la maquette)
 
