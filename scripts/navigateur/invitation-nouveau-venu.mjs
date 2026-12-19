@@ -104,7 +104,7 @@ ok((await L.p.locator(".pcm-creer-choix").filter({ hasText: /Ange et Démon|Le D
 await visible(L.p, "button", "Une photo").click();
 const [choix] = await Promise.all([L.p.waitForEvent("filechooser"), visible(L.p, "button", "Choisir une photo").click()]);
 await choix.setFiles(PHOTO);
-await visible(L.p, "button", "J'écris").click();
+await visible(L.p, "button", "J’écris").click();
 await L.p.locator("textarea:visible").first().fill("Ce café a un sacré style");
 await visible(L.p, "button", "Publier").click();
 ok(await attendre(async () => (await L.p.locator("body").innerText()).includes("Ce café a un sacré style")), "sa photo est publiée, sa phrase dessus");
@@ -150,9 +150,9 @@ await N.p.goto(`${BASE}/collection#figurines`, { waitUntil: "domcontentloaded" }
 await passerLesAccueils(N.p);
 ok(await attendre(async () => (await N.p.locator("body").innerText()).includes("Ce café a un sacré style")), "Nina voit la photo de Léa dans Figurines");
 await N.p.locator("[data-repondre]").filter({ visible: true }).first().click();
-await visible(N.p, "button", "J'écris").click();
+await visible(N.p, "button", "J’écris").click();
 await N.p.locator("textarea:visible").first().fill("Je valide à fond");
-await N.p.locator("button").filter({ hasText: /^\s*M'asseoir\s*$/, visible: true }).first().click();
+await N.p.locator("button").filter({ hasText: /^\s*M’asseoir\s*$/, visible: true }).first().click();
 ok(await attendre(async () => (await N.p.locator("body").innerText()).includes("Je valide à fond")), "sa phrase est assise à côté de celle de Léa");
 await L.p.reload({ waitUntil: "domcontentloaded" });
 await passerLesAccueils(L.p);

@@ -902,6 +902,8 @@ button.mc-moi img,button.mc-moi > span{flex:none;display:grid;place-items:center
 .mc:has(.mc-bande-creer){padding-bottom:calc(176px + env(safe-area-inset-bottom))}
 /* ✨ (S4) sans Mini-moi : le bouton du haut, et la bande au-dessus du menu, sur chaque onglet */
 button.mc-moi-creer{padding:3px 14px;background:linear-gradient(135deg,#FF2E9A,#FF7A59)}
+/* (🐞 audit du 18 déc. 2026 : « ✨ Créer mon Mini-moi », plus long depuis le 18/12, était coupé à 118 px sur téléphone ; le visiteur n’a rien d’autre à droite) */
+@media (max-width:420px){button.mc-moi-creer{max-width:none;overflow:visible}}
 .mc-bande-creer{position:fixed;left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:19;display:flex;gap:8px;max-width:516px;margin:0 auto}
 .mc-bande-faire{flex:1;min-height:46px;padding:10px 16px;border:0;border-radius:16px;
   background:linear-gradient(135deg,#FF2E9A,#FF7A59);color:#fff;font:inherit;font-size:15px;font-weight:800;text-align:center;cursor:pointer;box-shadow:0 12px 26px -12px rgba(255,46,154,.95);-webkit-tap-highlight-color:transparent}
