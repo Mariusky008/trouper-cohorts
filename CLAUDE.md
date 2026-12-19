@@ -121,6 +121,10 @@ lisez d'abord `docs/univers/inviter-ajouter-partager.md` : décidé le 17 décem
 le démon qui résument ce que les proches en ont dit, les lieux d'OpenStreetMap dans `public/lieux/`, « 📤 Partager ce bon
 plan », le Double Verdict « 📸 » de ＋ Créer), lisez d'abord `docs/univers/bons-plans.md` : décidé le 17 décembre 2026.
 
+**Si vous touchez aux démos courtes de Pablito** (la photo commentée à l'arrivée, l'ange et le démon la première fois sur
+＋ Créer, le selfie qui devient figurine ; `?demo=photo|ange|figurine`), lisez d'abord `docs/univers/demo-pablito.md` :
+décidées le 17 décembre 2026.
+
 Règles communes :
 
 - À l’écran, on dit « Mini-moi », jamais « figurine » (sauf les figurines à collectionner chez les commerçants) :

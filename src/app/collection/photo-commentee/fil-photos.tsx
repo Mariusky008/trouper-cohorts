@@ -12,6 +12,9 @@
  * Derrière l'interrupteur `?photos=1` (gardé sur le téléphone, `?photos=0` l'enlève) jusqu'à la fin du prototype (PC3).
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent as SourisEvent } from "react";
+import { createPortal } from "react-dom";
+import { DemoPablito } from "../demo-pablito";
+import { demoPablitoVue, retenirDemoPablito } from "@/lib/direct/demo-pablito";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, PHRASES_SANS, genreSansValide, type GenreSans, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type Extrait, PHRASES_EXTRAIT, PHRASES_AMI, FILTRES_SCENES, PHRASES_SCENES, type FiltreScenes, type SceneVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
 import Link from "next/link";
@@ -1233,6 +1236,8 @@ export function FilPhotos() {
   const [panne, setPanne] = useState(false);
   const [creer, setCreer] = useState(false);
   const [publier, setPublier] = useState<Qui | null>(null);
+  // 🎬 (18 décembre 2026) la démo courte de Pablito « L'ange et le démon », la première fois qu'on choisit 😇😈
+  const [demoAnge, setDemoAnge] = useState(false);
   // (🗂 lot PC8 : « Le fil » ou « Mes scènes » ; `version` relit Mes scènes après un commentaire ou une réponse)
   const [onglet, setOnglet] = useState<"fil" | "scenes">("fil");
   const [version, setVersion] = useState(0);
@@ -1409,7 +1414,28 @@ export function FilPhotos() {
           void lire();
         }}
       />
-      <Creer ouverte={creer} angeDemon={fil.moi.angeDemon ? "pret" : angeDemonEnCours ? "fabrication" : "non"} onFermer={() => setCreer(false)} onChoix={(q) => (setCreer(false), setPublier(q))} onSans={(g) => (setCreer(false), setSans(g))} onVideo={() => (setCreer(false), setVideo(true), setPublier("moi"))} onVerdict={() => (setCreer(false), setVerdict(true))} />
+      <Creer ouverte={creer} angeDemon={fil.moi.angeDemon ? "pret" : angeDemonEnCours ? "fabrication" : "non"} onFermer={() => setCreer(false)} onChoix={(q) => {
+          setCreer(false);
+          if (q === "ange-demon" && !demoPablitoVue("ange")) setDemoAnge(true);
+          else setPublier(q);
+        }} onSans={(g) => (setCreer(false), setSans(g))} onVideo={() => (setCreer(false), setVideo(true), setPublier("moi"))} onVerdict={() => (setCreer(false), setVerdict(true))} />
+      {demoAnge &&
+        createPortal(
+          <DemoPablito
+            demo="ange"
+            onFini={() => {
+              retenirDemoPablito("ange");
+              setDemoAnge(false);
+              setPublier("ange-demon");
+            }}
+            onCreer={() => {
+              retenirDemoPablito("ange");
+              setDemoAnge(false);
+              setPublier("ange-demon");
+            }}
+          />,
+          document.body,
+        )}
       <DoubleVerdict
         ouverte={verdict}
         moi={fil.moi}
