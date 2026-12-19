@@ -76,6 +76,8 @@ export const PHRASES_ACTIVITE = {
   /** 📸 (B12) sur une photo commentée : la notification et la ligne d'Activité */
   photoCommentee: (p: string) => `💬 ${p} a commenté ta photo`,
   photoRepondu: (p: string) => `↩ ${p} t’a répondu sous sa photo`,
+  /** 📰 (lot F3) quand c'est son Ange ou son Démon qui parle : « 😈 Le Démon d'Élodie te répond » */
+  photoParSonCote: (cote: "ange" | "demon", p: string, reponse: boolean) => `${cote === "ange" ? "😇 L’Ange" : "😈 Le Démon"} ${/^[aeiouyhéèêàâîôûAEIOUYHÉÈÊÀÂÎÔÛ]/.test(p) ? "d’" : "de "}${p} ${reponse ? "te répond" : "commente ta photo"}`,
   vide: "Rien de neuf pour l’instant",
   videSous: "Quand un proche commente ta photo, réagit à une vidéo, ou qu’on te répond, ça arrive ici.",
   videBouton: "Aller voir Découvrir",

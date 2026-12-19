@@ -66,6 +66,8 @@ type QuestionFiche = { texte: string; pour: string[]; jusqua: string; /** 💬 (
 type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string; voix?: VoixFiche ; camp?: 1 | 2; choix?: Camp; /** (lot F2) qui parle */ qui?: QuiParle; att?: string };
 
 /** (lot F2) Qui parle, reçu du téléphone : son Ange, son Démon, une attitude connue ; sinon rien (son Mini-moi). */
+/** 📰 (F3) pour la notification : « Le Démon de X te répond » */
+const coteDe = (quiBrut: unknown) => { const q = parleRecu(quiBrut, undefined).qui; return q === "ange" || q === "demon" ? { cote: q } : {}; };
 function parleRecu(quiBrut: unknown, attBrut: unknown): { qui?: QuiParle; att?: string } {
   const qui = quiParleValide(quiBrut);
   if (qui === "reaction") { const att = attitudeValide(attBrut); return att ? { qui, att } : {}; }
@@ -637,7 +639,7 @@ export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unkno
   // (l'auteur est prévenu ; le même `tag` remplace la notification d'avant sur son téléphone)
   if (choix) await prevenirUnHabitant(supabase, p.fiche.h, { titre: PHRASES_VERDICT.notifReponse(s(moi.prenom) || "Un proche"), corps: `« ${texte} »`, url: `/collection#figurines`, tag: `reponses-${p.id}` }).catch(() => 0);
   // (📸 B12 : l'auteur le voit dans Activité, et son téléphone sonne — sauf pour « Vous feriez quoi ? », déjà prévenu)
-  await prevenirSurUnePhoto(supabase, p.fiche.h, { auteur: moi.id, prenom: s(moi.prenom) || "Un proche", photo: p.id, titre: s(p.fiche.texte), texte, vocal: Boolean(voix), sorte: "n", sansTelephone: Boolean(choix) }).catch(() => undefined);
+  await prevenirSurUnePhoto(supabase, p.fiche.h, { auteur: moi.id, prenom: s(moi.prenom) || "Un proche", photo: p.id, titre: s(p.fiche.texte), texte, vocal: Boolean(voix), sorte: "n", sansTelephone: Boolean(choix), ...coteDe(quiBrut) }).catch(() => undefined);
   return { id };
 }
 
@@ -661,7 +663,7 @@ export async function repondre(supabase: Supabase, moi: Habitant, idBrut: unknow
   liste.push({ id: nouveau, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: cible.prive === true, cree: new Date().toISOString(), reponseA: cible.id, pour: cible.h, ...(voix ? { voix } : {}), ...parleRecu(quiBrut, attBrut) });
   if (!(await ecrireJson(supabase, ficheCommentaires(id), { c: liste }))) return { error: "Ton Mini-moi n'a pas répondu. Réessaie.", statut: 502 };
   // (📸 B12 : celui à qui l'auteur répond le voit dans Activité, et son téléphone sonne)
-  await prevenirSurUnePhoto(supabase, cible.h, { auteur: moi.id, prenom: s(moi.prenom) || "Ton proche", photo: id, titre: s(f.texte), texte, vocal: Boolean(voix), sorte: "r" }).catch(() => undefined);
+  await prevenirSurUnePhoto(supabase, cible.h, { auteur: moi.id, prenom: s(moi.prenom) || "Ton proche", photo: id, titre: s(f.texte), texte, vocal: Boolean(voix), sorte: "r", ...coteDe(quiBrut) }).catch(() => undefined);
   return { id: nouveau };
 }
 
