@@ -50,7 +50,9 @@ import { STYLES_FIGURINE_DU_MOIS } from "./figurine-du-mois";
 import { MesMemes, STYLES_MES_MEMES } from "./mes-memes";
 import { TeleDuJourEcran } from "./tele-du-jour";
 import { FilDecouvrir, STYLES_FIL } from "./fil-decouvrir";
-import { FilVideos, STYLES_FIL_VIDEOS, filVideosChoisi, prechargerFilVideos } from "./fil-videos";
+import { FilVideos, useFilVideosPrecharge } from "./fil-videos-paresseux";
+import { filVideosChoisi, prechargerFilVideos } from "./fil-videos-depart";
+import { STYLES_FIL_VIDEOS } from "./fil-videos-styles";
 import { STYLES_APERCU, useSuspendreApercus } from "./apercu-video";
 import { PHRASES_FIL_VIDEOS } from "@/lib/direct/fil-videos";
 import { STYLES_QUOI_DE_NEUF } from "./quoi-de-neuf";
@@ -230,6 +232,8 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
     const oui = filVideosChoisi();
     void Promise.resolve().then(() => setFilVideos(oui));
   }, []);
+  // ⚡ (audit du 18 déc. 2026) le code du fil des vidéos, téléchargé à part, dans un temps mort après le premier affichage
+  useFilVideosPrecharge(filVideos === true);
   // 🔒 « NE PERDS JAMAIS TA FIGURINE » (7 novembre 2026, l'avis d'un ami) : une ligne de la page sous son prénom (le cadenas doré du haut, parti le 26 novembre 2026),
   // tant que son adresse ne la protège pas ; il ouvre une feuille (null : jamais ouverte, rien n'y est encore monté)
   const [proteger, setProteger] = useState<boolean | null>(null);
