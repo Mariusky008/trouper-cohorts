@@ -74,7 +74,7 @@ ok((await appel(null, { action: "lien", photo: PL })).statut === 401, "sans figu
 const ID = l1.id;
 ok((await fetch(`${BASE}/vous-feriez-quoi/wzzzzzzzzzzz`)).status === 200, "un lien inconnu : la page le dit (sans planter)");
 const og = await fetch(`${BASE}/vous-feriez-quoi/${ID}/opengraph-image`);
-ok(og.status === 200 && og.headers.get("content-type") === "image/png", "l'aperçu WhatsApp : une image");
+ok(og.status === 200 && og.headers.get("content-type") === "image/jpeg", "l'aperçu WhatsApp : une image");
 const html = await (await fetch(`${BASE}/vous-feriez-quoi/${ID}`)).text();
 ok(/og:image/.test(html) && /Lou hésite\. Tu ferais quoi \?/.test(html), "la page annonce « Lou hésite. Tu ferais quoi ? »");
 

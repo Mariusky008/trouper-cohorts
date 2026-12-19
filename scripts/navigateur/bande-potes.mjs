@@ -204,7 +204,7 @@ ok(await proches2(ZOE, LEA), "Zoé, assise par le lien, est aussi la proche de L
 ok((await vue(LEA))?.assis.map((a) => a.prenom).join(", ") === "Toi, Zoé, Sam, Noé, Iris", "dans l'ordre d'arrivée, Léa (l'hôte) d'abord");
 const img = await fetch(`${BASE}/bande/${ID}/opengraph-image`);
 const avant = Buffer.from(await img.arrayBuffer());
-ok(img.ok && (img.headers.get("content-type") ?? "").includes("image/png"), "l'aperçu du lien : une image se fabrique");
+ok(img.ok && (img.headers.get("content-type") ?? "").includes("image/jpeg"), "l'aperçu du lien : une image se fabrique");
 // (🐛 8 décembre 2026, en production : la figurine d'Iris est un fichier du salon — adresse relative, en webp, derrière
 // une session — et l'aperçu plantait : « Image source must be an absolute URL »)
 const assise = await sharp({ create: { width: 400, height: 600, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
@@ -218,7 +218,7 @@ const figIris = (await vue(IRIS))?.assis.find((a) => a.prenom === "Iris" || a.mo
 ok(figIris.startsWith("/api/direct/salon/fichier/"), `le Mini-moi d'Iris est un fichier du salon (${figIris.slice(0, 40)})`);
 const img2 = await fetch(`${BASE}/bande/${ID}/opengraph-image?v=iris`);
 const apres = Buffer.from(await img2.arrayBuffer());
-ok(img2.ok && (img2.headers.get("content-type") ?? "").includes("image/png") && !apres.equals(avant), "l'aperçu se fabrique encore, avec le Mini-moi d'Iris (relative, en webp)");
+ok(img2.ok && (img2.headers.get("content-type") ?? "").includes("image/jpeg") && !apres.equals(avant), "l'aperçu se fabrique encore, avec le Mini-moi d'Iris (relative, en webp)");
 
 // ═══ QUITTER ═══
 ok((await appel(ZOE, { action: "quitter" })).statut === 200 && (await vue(LEA))?.libres === 1 && (await vue(ZOE)) === null, "Zoé quitte la bande : sa place se libère");

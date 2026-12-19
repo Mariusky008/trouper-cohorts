@@ -79,7 +79,8 @@ const fg = await fetch(`${BASE}/post/${ID}/figurine`);
 ok(fg.status === 200 && fg.headers.get("content-type") === "image/png", "sa figurine, en PNG");
 ok((await fetch(`${BASE}/post/pzzzzzzzzzz/photo`)).status === 404, "un lien inconnu : rien");
 const og = await fetch(`${BASE}/post/${ID}/opengraph-image`);
-ok(og.status === 200 && og.headers.get("content-type") === "image/png" && (await og.arrayBuffer()).byteLength > 5000, "l'aperçu WhatsApp : une image");
+const ogTaille = (await og.arrayBuffer()).byteLength;
+ok(og.status === 200 && og.headers.get("content-type") === "image/jpeg" && ogTaille > 5000 && ogTaille < 300_000, `l'aperçu WhatsApp : une image JPEG légère (${Math.round(ogTaille / 1000)} Ko ; WhatsApp laisse tomber au-delà de 600 Ko)`);
 const html = await (await fetch(`${BASE}/post/${ID}`)).text();
 ok(/og:image/.test(html) && /Lou t’a gardé une place au bord de sa photo/.test(html), "la page annonce « Lou t’a gardé une place au bord de sa photo »");
 
