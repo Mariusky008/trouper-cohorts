@@ -341,6 +341,47 @@ function BulleInvite({ c, camp }: { c: Pick<CommentaireVue, "texte" | "prive" | 
   );
 }
 
+/**
+ * (19 décembre 2026) Où poser la bulle sans cacher ce qui compte : le haut de la photo (le ciel, un mur) ou le milieu,
+ * celui des deux qui bouge le moins. La photo est réduite à 24 × 30 points, on compare la somme des écarts entre voisins.
+ * Le bas est pour les Mini-moi. Sans réponse (photo d'un autre domaine, pas encore chargée) : le haut.
+ */
+function useZoneCalme(src: string): "" | "milieu" {
+  const [zone, setZone] = useState<"" | "milieu">("");
+  useEffect(() => {
+    if (!src) return;
+    let fini = false;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (fini) return;
+      try {
+        const L = 24, H = 30;
+        const c = document.createElement("canvas");
+        c.width = L;
+        c.height = H;
+        const g = c.getContext("2d", { willReadFrequently: true });
+        if (!g) return;
+        g.drawImage(img, 0, 0, L, H);
+        const d = g.getImageData(0, 0, L, H).data;
+        const lum = (x: number, y: number) => { const i = (y * L + x) * 4; return d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; };
+        const agitation = (de: number, a: number) => {
+          let t = 0;
+          for (let y = de; y < a; y++) for (let x = 1; x < L; x++) t += Math.abs(lum(x, y) - lum(x - 1, y)) + (y > de ? Math.abs(lum(x, y) - lum(x, y - 1)) : 0);
+          return t;
+        };
+        // (la bulle couvre à peu près 9 lignes sur 30 : en haut, de 1 à 10 ; au milieu, de 9 à 18)
+        setZone(agitation(9, 18) < agitation(1, 10) * 0.7 ? "milieu" : "");
+      } catch {
+        // (image d'un autre domaine sans autorisation : on ne peut pas la lire, la bulle reste en haut)
+      }
+    };
+    img.src = src;
+    return () => { fini = true; };
+  }, [src]);
+  return zone;
+}
+
 function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onMaj }: { p: PhotoVue; onAsseoir: (p: PhotoVue) => void; onRepondre: (p: PhotoVue, c: CommentaireVue) => void; onToutLire: (p: PhotoVue) => void; onGarder: (p: PhotoVue) => void; onPartager: (p: PhotoVue) => void; onMaj: () => void }) {
   // (un seul invité visible à la fois, « Suivant » le remplace ; les réponses de l'auteur ne sont pas des invités)
   const invites = p.commentaires.filter((c) => !c.reponseA);
@@ -394,6 +435,52 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
   // (19 décembre 2026, le fil refait : `docs/univers/fil-mini-moi.md`) la photo reste entière, les bulles passent dessous
   const angeDemonParle = p.qui === "ange-demon" && Boolean(p.angeDemon) && !reponse;
   const bulleAuteur = reponse ?? (p.texte || p.voix ? { texte: p.texte, voix: p.voix, prive: false } : null);
+  const quiAuteur = p.moi ? "Toi" : p.prenom;
+  const paroles: { cle: string; nom: string; cote: "gauche" | "droite"; place: string; classe?: string; contenu: React.ReactNode }[] = [];
+  if (angeDemonParle) {
+    if (p.texte) paroles.push({ cle: "ange", nom: P.sonAnge(p.moi ? "Ton" : p.prenom), cote: "gauche", place: "sur-ange", contenu: <p>{p.texte}</p> });
+    if (p.texte2) paroles.push({ cle: "demon", nom: P.sonDemon(p.moi ? "Ton" : p.prenom), cote: "droite", place: "sur-demon", classe: "demon", contenu: <p>{p.texte2}</p> });
+  } else if (bulleAuteur) {
+    paroles.push({
+      cle: "auteur",
+      nom: reponse ? `${quiAuteur} ↩︎ ${invite?.moi ? "toi" : invite?.prenom}` : quiAuteur,
+      cote: "gauche",
+      place: "sur-auteur",
+      classe: bulleAuteur.prive ? "prive" : undefined,
+      contenu: (
+        <p>
+          {bulleAuteur.voix && <Ecouter key={reponse?.id ?? p.id} voix={bulleAuteur.voix} />}
+          {bulleAuteur.texte}
+        </p>
+      ),
+    });
+  }
+  if (invite && !part)
+    paroles.push({
+      cle: `invite-${invite.id}`,
+      nom: `+ ${invite.moi ? "toi" : invite.prenom}`,
+      cote: "droite",
+      place: "sur-invite",
+      classe: "invite",
+      contenu: (
+        <>
+          <BulleInvite c={invite} camp={p.sans?.genre === "deux-choix" && invite.camp ? (invite.camp === 1 ? p.sans.a : p.sans.b) : undefined} />
+          {/* ✊ (lot AM4) pas encore mon proche : ma figurine peut aller frapper à sa porte */}
+          {invite.ajout && <BoutonToc cle={invite.ajout} prenom={invite.prenom} figurine={invite.figurine} />}
+        </>
+      ),
+    });
+  // (qui parle d'abord : le dernier qui a parlé — l'invité s'il attend une réponse, sinon l'auteur)
+  const [choisi, setChoisi] = useState<{ rang: number; cle: string } | null>(null);
+  const parDefaut = invite && !reponse && !part ? `invite-${invite.id}` : paroles[0]?.cle;
+  const parle = choisi && choisi.rang === rang && paroles.some((x) => x.cle === choisi.cle) ? choisi.cle : parDefaut;
+  const [montre, setMontre] = useState(true);
+  const basculer = (e: SourisEvent) => {
+    // (un toucher sur la photo, pas sur un bouton ni sur la vidéo : les bulles s'effacent, puis reviennent)
+    if ((e.target as HTMLElement).closest("button, a, iframe, audio, video, [role=button]") || dx > 0) return;
+    setMontre((m) => !m);
+  };
+  const zone = useZoneCalme(p.sans || p.extrait ? "" : p.photo);
   // (« À toi de répondre » : sur ma photo, un invité attend ma réponse ; chez un proche, l'auteur m'a répondu en dernier)
   const derniers = [...p.commentaires].sort((x, y) => x.cree.localeCompare(y.cree));
   const dernier = derniers.at(-1);
@@ -415,9 +502,10 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
         {aToi && <span className="pcm-a-toi">{P.aToi}</span>}
       </header>
       {p.place?.pourMoi && <p className="pcm-te-garde">{P.teGarde(p.prenom)}</p>}
-      <div className={`pcm-photo${invite ? " avec-invite" : ""}${poussable ? " poussable" : ""}`} {...glisse}>
+      <div className={`pcm-photo${invite ? " avec-invite" : ""}${poussable ? " poussable" : ""}`} {...glisse} onClick={basculer}>
         <Visuel v={p} alt={`La photo de ${p.prenom}`} paresseux />
         {p.lieu && <PastilleLieu lieu={p.lieu} avis={p.avis} />}
+        {!montre && paroles.length > 0 && <span className="pcm-bulles-cachees">{P.bullesCachees}</span>}
         <Auteur
           qui={p.qui}
           serre={Boolean(invite || p.place)}
@@ -428,6 +516,20 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
           angeDemon={p.angeDemon}
           sansBulles
         />
+        {/* (19 décembre 2026) les bulles DANS la photo sans la cacher : en verre dépoli, une seule à la fois (les autres,
+            « … » au-dessus de la tête), posées dans la zone la plus calme ; un toucher sur la photo les efface */}
+        {montre && paroles.map((x) =>
+          x.cle === parle ? (
+            <div key={x.cle} className={`pcm-verre ${x.cote} ${zone}${x.classe ? ` ${x.classe}` : ""}`} data-parle={x.cle}>
+              <small>{x.nom}</small>
+              {x.contenu}
+            </div>
+          ) : (
+            <button key={x.cle} type="button" className={`pcm-pastille-parole ${x.place}`} onClick={() => setChoisi({ rang, cle: x.cle })} aria-label={P.faireParler(x.nom)}>
+              …
+            </button>
+          ),
+        )}
         {!invite && p.place && (
           <span className="pcm-place" aria-label={p.place.pourMoi ? "Ta place" : P.gardee(p.place.prenom)}>
             <small>🪑 {p.place.pourMoi ? "Ta place" : P.gardee(p.place.prenom)}</small>
@@ -451,32 +553,6 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
             ))}
             <small>{P.attendent(invites.length - 1)}</small>
           </span>
-        )}
-      </div>
-      <div className={`pcm-bande${invite || angeDemonParle ? " a-deux" : ""}`}>
-        {angeDemonParle ? (
-          <>
-            {p.texte && <div className="pcm-parole gauche"><small>{P.sonAnge(p.moi ? "Ton" : p.prenom)}</small><p className="pcm-bulle pcm-bulle-ange">{p.texte}</p></div>}
-            {p.texte2 && <div className="pcm-parole droite"><small>{P.sonDemon(p.moi ? "Ton" : p.prenom)}</small><p className="pcm-bulle pcm-bulle-demon">{p.texte2}</p></div>}
-          </>
-        ) : (
-          bulleAuteur && (
-            <div className="pcm-parole gauche">
-              <small>{p.moi ? "Toi" : p.prenom}{reponse && <> · ↩︎ à {invite?.moi ? "toi" : invite?.prenom}</>}</small>
-              <p className={`pcm-bulle pcm-bulle-auteur${bulleAuteur.prive ? " prive" : ""}`}>
-                {bulleAuteur.voix && <Ecouter key={reponse?.id ?? p.id} voix={bulleAuteur.voix} />}
-                {bulleAuteur.texte}
-              </p>
-            </div>
-          )
-        )}
-        {invite && !part && (
-          <div className="pcm-parole droite" key={invite.id}>
-            <small className="pcm-ton-pastille">+ {invite.moi ? "toi" : invite.prenom}{invites.length > 1 && <> · {rang + 1}/{invites.length}</>}</small>
-            <BulleInvite c={invite} camp={p.sans?.genre === "deux-choix" && invite.camp ? (invite.camp === 1 ? p.sans.a : p.sans.b) : undefined} />
-            {/* ✊ (lot AM4) pas encore mon proche : ma figurine peut aller frapper à sa porte */}
-            {invite.ajout && <BoutonToc cle={invite.ajout} prenom={invite.prenom} figurine={invite.figurine} />}
-          </div>
         )}
       </div>
       {p.verdict && <PastilleVerdict camp={p.verdict} prenom={p.moi ? "" : p.prenom} avec={memeCamp} />}
@@ -1675,19 +1751,23 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-tete-nom{flex:1;min-width:0;font-size:15px}
 .pcm-tete-nom small{opacity:.6;font-size:12.5px;font-weight:500}
 .pcm-a-toi{flex:none;padding:4px 10px;border-radius:999px;background:#f2c46b;color:#1a0f0a;font-size:12px;font-weight:800}
-.pcm-bande{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:-4px}
-.pcm-bande.a-deux{grid-template-columns:repeat(2,minmax(0,1fr))}
-.pcm-bande:empty{display:none}
-.pcm-parole{display:flex;flex-direction:column;gap:4px;min-width:0}
-.pcm-parole.droite{align-items:stretch;text-align:left}
-.pcm-parole > small{color:#cdb8a4;font-size:11.5px;font-weight:700;padding:0 4px;background:none;align-self:flex-start}
-.pcm-parole.droite > small{align-self:flex-end}
-.pcm-bande .pcm-bulle{position:relative;left:auto;right:auto;bottom:auto;font-size:14px;padding:8px 11px;box-shadow:none}
-.pcm-bande .pcm-bulle::after{left:22px;right:auto;bottom:auto;top:-9px;border:9px solid transparent;border-bottom-color:#fff;border-top:0}
-.pcm-bande .droite .pcm-bulle::after{left:auto;right:22px}
-.pcm-bande .pcm-bulle-demon::after{border-bottom-color:#ffe1dc}
-.pcm-bande .pcm-bulle.prive::after,.pcm-bande .pcm-bulle-invite.prive::after{border-bottom-color:#e9e0ff}
-.pcm-bande .pcm-parole .pcm-toc,.pcm-bande .pcm-parole button{align-self:flex-end}
+.pcm-verre{position:absolute;top:4%;max-width:74%;z-index:4;display:flex;flex-direction:column;gap:2px;padding:7px 12px 8px;border-radius:16px;background:rgba(255,250,240,.72);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);color:#1a0f0a;box-shadow:0 2px 12px rgba(0,0,0,.2);animation:pcm-verre-entre .35s ease-out}
+.pcm-verre.gauche{left:4%}
+.pcm-verre.droite{right:4%}
+.pcm-verre.milieu{top:30%}
+.pcm-verre > small{font-size:11px;font-weight:800;opacity:.7}
+.pcm-verre p,.pcm-verre .pcm-bulle{position:static;margin:0;padding:0;background:none;box-shadow:none;color:inherit;font-size:14.5px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;border-radius:0}
+.pcm-verre .pcm-bulle::after{display:none}
+.pcm-verre.demon{background:rgba(43,15,23,.62);color:#ffe3f1;border:1.5px solid rgba(255,46,154,.85)}
+.pcm-verre.prive,.pcm-verre.invite:has(.prive){background:rgba(233,224,255,.78);color:#2a1d4a}
+.pcm-verre .pcm-pastille-prive,.pcm-verre .pcm-mise,.pcm-verre .pcm-camp{display:inline-block;margin:0 6px 2px 0;font-size:11px}
+.pcm-pastille-parole{position:absolute;bottom:38%;z-index:4;min-width:44px;min-height:30px;padding:2px 12px;border-radius:999px;border:0;background:rgba(255,250,240,.78);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#1a0f0a;font:inherit;font-size:16px;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.pcm-pastille-parole.sur-auteur,.pcm-pastille-parole.sur-ange{left:10%}
+.pcm-pastille-parole.sur-demon{left:44%}
+.pcm-pastille-parole.sur-invite{right:10%}
+.pcm-bulles-cachees{position:absolute;left:50%;top:4%;transform:translateX(-50%);z-index:4;padding:4px 10px;border-radius:999px;background:rgba(18,12,9,.7);color:#fff;font-size:11.5px;font-weight:700;white-space:nowrap;pointer-events:none}
+@keyframes pcm-verre-entre{from{opacity:0;transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.pcm-verre{animation:none}}
 .pcm-barre{display:flex;gap:6px}
 .pcm-barre-bouton{flex:1 1 0;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;border-radius:14px;border:0;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
 .pcm-barre-bouton span{font-size:18px;line-height:1}

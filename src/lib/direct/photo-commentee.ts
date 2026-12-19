@@ -251,6 +251,8 @@ export const PHRASES_PHOTO_COMMENTEE = {
   aToi: "À toi de répondre",
   sonAnge: (qui: string) => (qui === "Ton" ? "Ton Ange" : `L'Ange de ${qui}`),
   sonDemon: (qui: string) => (qui === "Ton" ? "Ton Démon" : `Le Démon de ${qui}`),
+  faireParler: (qui: string) => `Lire ce que dit ${qui === "Toi" ? "ton Mini-moi" : qui}`,
+  bullesCachees: "Touche la photo pour revoir les bulles",
   repondu: "✓ Ton Mini-moi a répondu",
   personne: "Personne ne s'est encore assis à côté.",
   // (lot PC12)

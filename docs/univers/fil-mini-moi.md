@@ -19,8 +19,14 @@ message.
 1. **Une carte de fil** : en tête, le rond de son Mini-moi, son prénom, l'heure, et « À toi de répondre » (or) quand
    c'est mon tour. Sous la photo, une barre de gros boutons toujours visibles. Dessous, les deux derniers messages, puis
    un champ « Réponds à X… ».
-2. **Les bulles ne cachent plus la photo** : elles passent dans une bande juste sous la photo (ou la vidéo), avec une
-   pointe vers celui qui parle. Les Mini-moi restent assis sur le bord bas, les jambes dans le vide.
+2. **Les bulles restent DANS la photo sans la cacher** (8 h 25 : sous la photo, « on ne les voit plus au premier regard,
+   or c'est l'essentiel ») : en verre dépoli (à moitié transparentes, la photo floutée derrière) ; une seule à la fois,
+   les autres réduites à « … » au-dessus de la tête (un toucher la fait parler) ; posées dans la zone la plus calme de la
+   photo (le haut ou le milieu, jamais le bas des Mini-moi) ; un toucher sur la photo efface toutes les bulles, un second
+   les remet.
+7. **Où lire quoi** (8 h 28) : la photo montre le moment (le dernier échange, la tête de qui s'installe sur le bord) ; les
+   deux derniers messages écrits sont dessous ; « Discussion » ouvre toute la conversation écrite, dans l'ordre. On ne
+   clique pas personnage par personnage pour lire.
 3. **Répondre = choisir qui parle** : Moi, une de mes attitudes, mon Ange, mon Démon, ou les deux ; l'IA propose ;
    public ou privé ; ma voix. Le Mini-moi choisi vient s'asseoir sur la photo pendant que j'écris.
 4. **Lire une discussion comme une messagerie** : une conversation par personne (puces « Avec moi · Fabiano · Teddy ·
@@ -43,10 +49,12 @@ message.
 
 ## 4. Le lot F1 dans le code
 
-- `fil-photos.tsx`, `Carte` : `Auteur` reçoit `sansBulles` (les bulles ne sont plus dessinées sur la photo) ; la bande
-  `.pcm-bande` les montre dessous (`.pcm-parole.gauche` pour l'auteur, ou son Ange et son Démon ; `.droite` pour l'invité
-  affiché, avec « + prénom · 2/3 » et ✊ toc toc). Les feuilles (S'asseoir, Répondre) gardent leurs bulles sur la photo
-  pour l'instant (F2).
+- `fil-photos.tsx`, `Carte` : `Auteur` reçoit `sansBulles` ; la carte dessine elle-même les paroles (`paroles` : l'auteur,
+  ou son Ange et son Démon ; l'invité affiché avec « + prénom » et ✊ toc toc) : celle qui parle en `.pcm-verre`, les
+  autres en `.pcm-pastille-parole` (« … »). Qui parle d'abord : l'invité s'il attend une réponse, sinon l'auteur.
+  `useZoneCalme` réduit la photo à 24 × 30 points et pose la bulle en haut ou au milieu, là où ça bouge le moins.
+  Un toucher sur la photo (hors boutons et vidéo) efface ou remet les bulles. Les feuilles (S'asseoir, Répondre) gardent
+  leurs bulles d'avant pour l'instant (F2).
 - La barre `.pcm-barre` : `[data-repondre]` (sur ma photo, répondre à l'invité affiché ; ailleurs, venir s'asseoir),
   `[data-discussion]` (« ≡ Tout lire » en attendant F3), `[data-partager]`, `[data-garder]`. « Suivant › 2/3 » reste
   dessous quand plusieurs se sont assis.
