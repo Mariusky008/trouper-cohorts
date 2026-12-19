@@ -40,9 +40,21 @@ Les règles : **ils jugent le style, jamais le corps** (ni poids, ni peau, ni â
 s'il l'a accepté ; entre 15 et 17 ans, ton gentil seulement et pas de story automatique (à préciser). Le Mini-moi du
 client reste une option (« ajoute ton Mini-moi à côté de toi »), pas une étape.
 
-L'appli du commerçant : 🏠 Accueil (le dernier verdict ; clients jugés, vues chez leurs amis, nouveaux venus), 👥
-Clients, ＋ (le client est devant toi : tu le fais juger avec ton téléphone), 🏆 Défis (le verdict de la semaine élu
-par le commerçant, le défi du mois), 😇 Univers (ses Mini-moi, leur ton, ses cadeaux, ses résultats en trois colonnes).
+**Toujours assis sur le bord** (le propriétaire, 19 décembre 2026) : comme dans l'appli, l'Ange et le Démon (et les
+Mini-moi des clients) sont assis sur le bord bas de la photo, les jambes dans le vide, jamais posés dedans.
+
+L'appli du commerçant, barre de menu à cinq onglets (le propriétaire : « l'idée, c'est toujours de les faire
+participer ») :
+
+- 📰 **Fil** : tous les verdicts de ses clients et ses propres posts, avec les vues chez leurs amis, les réactions, le
+  nombre de personnes **entrées dans la scène** (leur Mini-moi assis sur le bord à côté), un commentaire en avant ; filtres
+  Tout, Mes clients, Mes posts, À répondre. Ouvrir un post : la scène, ses chiffres, chaque réaction avec « Répondre », et
+  **« 😈 Mon Démon répond »** (le Démon propose une réplique, le commerçant envoie, change ou retouche).
+- 💬 **Messages** : ses clients et leurs amis lui écrivent (« je viens de la part de Kilian ») ; réponses rapides :
+  proposer un créneau, envoyer l'adresse, remercier.
+- **＋** : le client est devant lui, il le fait juger avec son propre téléphone et lui envoie le verdict.
+- 🏆 **Défis** : le verdict de la semaine élu par le commerçant, le défi du mois.
+- 😇 **Univers** : ses Mini-moi, leur ton, ses cadeaux, ses résultats en trois colonnes.
 
 **Ce qui reste valable des sections suivantes** (écrites pour le concept précédent) : le vocabulaire (§ 1), les briques
 existantes (§ 3), les coûts à mesurer (§ 5 ; un verdict coûte une réponse de l'IA qui lit la photo, et 0 $ de vidéo
