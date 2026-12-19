@@ -410,12 +410,18 @@ export const PHRASES_MAISON = {
   attitudesAide: "Mes rushes, et les packs de la boutique",
   moments: "Mes moments forts",
   momentsAide: "Ce que j'ai gardé des vidéos du jour",
-  duels: "Mes « Qui a raison ? »",
+  duels: "Mes «\u00a0Qui a raison\u00a0?\u00a0»",
   duelsAide: "Mes duels en cours",
   souvenirs: "Nos souvenirs",
   angeDemon: "Mon Ange et mon Démon",
   angeDemonAide: "Les faire parler sur une photo",
   bientot: "Bientôt",
+  // (🐞 audit B17 : Ma maison sur un seul écran)
+  miniMoiDuJour: "Mon Mini-moi du jour",
+  fermer: "Fermer",
+  momentsVide: "Rien ici pour l'instant : tes moments forts des vidéos du jour se rangeront ici.",
+  duelsVide: "Aucun « Qui a raison ? » en cours.",
+  regleOuvrir: "Changer",
 };
 
 /**

@@ -1,9 +1,11 @@
-// 🏠 MA MAISON LES PREMIERS JOURS, COMME EN PRODUCTION (l'audit du 18 décembre 2026, B3 et B18 ;
-// `app/collection/ma-maison.tsx`, `app/collection/maison-catalogue.tsx`).
+// 🏠 MA MAISON LES PREMIERS JOURS, COMME EN PRODUCTION (l'audit du 18 décembre 2026, B3, B18 et B17 ;
+// `app/collection/ma-maison.tsx`, `app/collection/photo-commentee/ma-photo-du-moment.tsx`).
 //
-// Sur une seconde app, tous les interrupteurs allumés comme en ligne. Zoé s'inscrit ; au 2e jour, sans pièce :
-// « Choisis ta pièce » s'ouvre, mais on peut le fermer (✕), et « 🏠 Choisis ta pièce » le rouvre ; pas de « Ma photo du
-// moment » avant que l'onglet Figurines s'ouvre (3e jour) ; au 3e jour, elle est là. (`?photos=1` : le format photo.)
+// Sur une seconde app, tous les interrupteurs allumés comme en ligne. B17 (19 décembre 2026) : Ma maison sur un seul écran,
+// sans la pièce (`PIECE_DANS_MA_MAISON`). Zoé s'inscrit ; au 2e jour, sans pièce : jamais « Choisis ta pièce », sa pièce est
+// choisie en silence ; « ✨ Mon Mini-moi du jour » est là, pas encore « Ma photo du moment » ni les tuiles (3e jour, avec
+// Figurines). Au 3e jour : la photo, les tuiles, mes moments forts en feuille (✕), le réglage replié qui se déplie, et
+// la page tient sur moins de deux écrans. (`?photos=1` : le format photo.)
 import { BASE as BASE_CI, D, F, lancer } from "./commun.mjs";
 import { lancerSecondeApp } from "../seconde-app.mjs";
 
@@ -96,22 +98,24 @@ await vieillirDe(zoe, 1);
 await Z.p.goto(`${BASE}/collection?photos=1#maison`, { waitUntil: "domcontentloaded" });
 await passerLesAccueils(Z.p);
 const choix = Z.p.locator(".mmc-choix");
-// (ses passions d'abord, s'il ne les a pas : « Plus tard »)
-const plusTard = Z.p.locator("button").filter({ hasText: /^\s*Plus tard\s*$/, visible: true }).first();
-await attendre(async () => (await choix.isVisible()) || (await plusTard.count()) > 0);
-if (await plusTard.count()) await plusTard.click();
-const vu = await attendre(async () => choix.isVisible());
-if (!vu) {
-  await Z.p.screenshot({ path: `${D}/ma-maison-premiers-jours-0.png` });
+// (ses passions d'abord, s'il ne les a pas : elles s'ouvrent par-dessus Ma maison — « Plus tard »)
+async function passerLesPassions(p) {
+  const plusTard = p.locator("[data-figurine-choisit] [data-plus-tard]");
+  if (await attendre(async () => (await plusTard.count()) > 0, 10000)) await plusTard.click();
+  await attendre(async () => (await p.locator("[data-figurine-choisit]").count()) === 0, 10000);
 }
-ok(vu, "« Choisis ta pièce » s'ouvre");
-ok((await Z.p.locator(".mpm").count()) === 0, "pas de « Ma photo du moment » avant l'onglet Figurines");
-ok(await choix.locator(".mmc-fermer").isVisible(), "« Choisis ta pièce » a son ✕");
-await choix.locator(".mmc-fermer").click();
-ok(await attendre(async () => (await choix.count()) === 0 && (await Z.p.locator("[data-sans-piece]").isVisible())), "fermé : « Ton Mini-moi n’a pas encore de pièce », et le bouton pour la choisir");
+// (sa pièce choisie en silence : la demande part — le faux Supabase n'a pas les images des pièces, il la refuse)
+const choixEnvoyes = [];
+Z.p.on("request", (r) => r.method() === "POST" && r.url().includes("/api/direct/ma-piece") && choixEnvoyes.push(r.postData() ?? ""));
+await passerLesPassions(Z.p);
+const vu = await attendre(async () => Z.p.locator(".mpm-double").isVisible());
+if (!vu) await Z.p.screenshot({ path: `${D}/ma-maison-premiers-jours-0.png` });
+ok(vu, "« ✨ Mon Mini-moi du jour » est sur Ma maison");
+ok(await attendre(async () => choixEnvoyes.some((c) => /"action":"choisir"/.test(c))), "sa pièce est choisie en silence, sans rien lui demander");
+ok((await choix.count()) === 0 && (await Z.p.locator("[data-sans-piece]").count()) === 0, "jamais « Choisis ta pièce »");
+ok((await Z.p.locator(".mmc-cadre").count()) === 0, "la pièce ne se montre pas");
+ok((await Z.p.locator(".mpm-photo").count()) === 0 && (await Z.p.locator(".mpm-tuile").count()) === 0, "pas de « Ma photo du moment » ni de tuiles avant l'onglet Figurines");
 await Z.p.screenshot({ path: `${D}/ma-maison-premiers-jours-1.png` });
-await Z.p.locator("[data-sans-piece] button").click();
-ok(await attendre(async () => choix.isVisible()), "« 🏠 Choisis ta pièce » le rouvre");
 
 // (un autre téléphone, déjà au 3e jour : le jour se lit à l'ouverture de l'appli)
 console.log("· 3e jour");
@@ -122,7 +126,24 @@ const yann = await idDe(Y.ctx);
 await Y.p.evaluate(() => localStorage.removeItem("clikme-inscrit-le"));
 await vieillirDe(yann, 2);
 await Y.p.goto(`${BASE}/collection?photos=1#maison`, { waitUntil: "domcontentloaded" });
-ok(await attendre(async () => (await Y.p.locator(".mpm").count()) === 1), "« Ma photo du moment » arrive avec l'onglet Figurines");
+ok(await attendre(async () => (await Y.p.locator(".mpm-photo").count()) === 1), "« Ma photo du moment » arrive avec l'onglet Figurines");
+await passerLesAccueils(Y.p);
+await passerLesPassions(Y.p);
+ok((await Y.p.locator(".mpm-tuile").count()) >= 4, "les tuiles sont là");
+ok((await Y.p.locator(".mmc-cadre").count()) === 0 && (await Y.p.locator("[data-humeurs-maison]").count()) === 0, "ni la pièce ni les humeurs du jour");
+await Y.p.locator(".mpm-tuile").filter({ hasText: "Mes moments forts" }).click();
+const feuille = Y.p.locator(".mpm-feuille");
+ok(await attendre(async () => (await feuille.isVisible()) && (await feuille.locator(".mpm-vide, .mf-etagere").count()) > 0), "« Mes moments forts » s'ouvre en feuille, jamais vide");
+await Y.p.screenshot({ path: `${D}/ma-maison-premiers-jours-3.png` });
+await feuille.locator(".mpm-fermer").click();
+ok(await attendre(async () => (await feuille.count()) === 0), "le ✕ la ferme");
+const regle = Y.p.locator("[data-regle-repliee]");
+ok(await attendre(async () => regle.isVisible()), "« Qui peut me mettre en scène ? » tient sur une ligne");
+await regle.click();
+ok(await attendre(async () => (await Y.p.locator('.ams-regle [role="radio"]').count()) === 3), "un toucher la déplie (trois choix)");
+const haut = await Y.p.evaluate(() => document.querySelector("#o-maison")?.scrollHeight ?? 0);
+ok(haut > 0 && haut < 844 * 2, `Ma maison tient sur moins de deux écrans (${haut} px)`);
+await Y.p.screenshot({ path: `${D}/ma-maison-premiers-jours-2.png`, fullPage: true });
 
 ok(Z.erreurs.length + Y.erreurs.length === 0, `aucune erreur dans les pages${[...Z.erreurs, ...Y.erreurs].length ? ` (${[...Z.erreurs, ...Y.erreurs].join(" | ")})` : ""}`);
 await b.close();

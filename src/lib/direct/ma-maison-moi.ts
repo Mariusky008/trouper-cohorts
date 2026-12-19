@@ -15,3 +15,13 @@ export const MA_MAISON_COMPLETE = false as boolean;
 
 /** (sur un téléphone : `?maison=complete` remet l'ancienne Ma maison, retenue ; `?maison=moi` la nouvelle — la roue de secours) */
 export const MEMOIRE_MAISON_COMPLETE = "clikme-maison-complete";
+
+/**
+ * 🐞 L'AUDIT DU 18 DÉCEMBRE 2026, B17 (maquette « Ma maison sur un seul écran », validée le 19 décembre 2026) : la pièce
+ * du catalogue (son décor, ses objets, « ＋ Ajouter chez moi », ⚙️) ne sert plus avec la photo commentée — le
+ * propriétaire : « ma pièce ne sert plus à rien avec le nouveau concept ». Ma maison tient sur un écran : ma photo du
+ * moment, « ✨ Mon Mini-moi du jour », les tuiles, mon étagère, le réglage. La pièce reste choisie en silence à
+ * l'inscription (d'après ses passions) et rien n'est effacé ; « Les humeurs du jour » partent aussi.
+ * `true` remet la pièce sous les tuiles, comme avant.
+ */
+export const PIECE_DANS_MA_MAISON = false as boolean;
