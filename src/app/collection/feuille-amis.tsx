@@ -14,7 +14,8 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { lienAjouterUnProche } from "./lien-ajouter-proche";
 import { lienWhatsApp } from "@/lib/direct/carnet-proches";
-import { FACE_GUET_MAX_MS, FACE_GUET_MS, PHRASES_FACE as F, lienScanne, nouvellesCles, PHRASES_AMIS as P, PHRASES_BA as B, REPLIQUE_MAX, lienBandeAnnonce, lienPour, lienSms, prenomInvite, repliquesParDefaut } from "@/lib/direct/amis";
+import { FACE_GUET_MAX_MS, FACE_GUET_MS, MINIS_INVITE, NOMS_MINIS_INVITE, PHRASES_FACE as F, lienScanne, nouvellesCles, PHRASES_AMIS as P, PHRASES_BA as B, REPLIQUE_MAX, lienBandeAnnonce, lienPour, lienSms, prenomInvite, repliquesParDefaut, type MiniInvite, type RushInvite } from "@/lib/direct/amis";
+import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 
 type Chemin = "choix" | "inviter" | "ajouter" | "a-cote";
 
@@ -223,6 +224,21 @@ function InviterBandeAnnonce({ figurine, lien }: { figurine?: string | null; lie
   const [prete, setPrete] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState("");
+  // 📰 (lot F4) mes Mini-moi qui peuvent inviter (tournés), et celui que je choisis
+  const [minis, setMinis] = useState<Partial<Record<MiniInvite, RushInvite>>>({});
+  const [mini, setMini] = useState<MiniInvite>("moi");
+  useEffect(() => {
+    let vivant = true;
+    void fetch("/api/direct/bande-annonce", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { minis?: Partial<Record<MiniInvite, RushInvite>> } | null) => vivant && j?.minis && setMinis(j.minis))
+      .catch(() => undefined);
+    return () => {
+      vivant = false;
+    };
+  }, []);
+  const choix = MINIS_INVITE.filter((m) => minis[m]);
+  const montre = minis[mini] ?? minis.moi;
   const defaut = repliquesParDefaut(prenom);
   const repliques = defaut.map((d, i) => ecrites[i] ?? d);
   const changer = () => {
@@ -233,7 +249,7 @@ function InviterBandeAnnonce({ figurine, lien }: { figurine?: string | null; lie
     if (!lien) return;
     setOccupe(true);
     setErreur("");
-    const r = await fetch("/api/direct/bande-annonce", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pour: prenom, repliques }) }).catch(() => null);
+    const r = await fetch("/api/direct/bande-annonce", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pour: prenom, repliques, mini }) }).catch(() => null);
     const j = ((await r?.json().catch(() => null)) ?? {}) as { id?: string; error?: string };
     setOccupe(false);
     if (!r?.ok || !j.id) return setErreur(j.error || P.sansLien);
@@ -244,8 +260,14 @@ function InviterBandeAnnonce({ figurine, lien }: { figurine?: string | null; lie
       <div className="fa-ba-haut">
         <div className="fa-ba-vignette" aria-hidden="true">
           <span className="fa-neon fa-ba-garde">{B.garde}</span>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {figurine ? <img className="fa-ba-moi" src={figurine} alt="" draggable={false} /> : null}
+          {montre ? (
+            <span className="fa-ba-moi vivant">
+              <RushEnBoucle r={montre} fond="transparent" style={{ width: "100%", aspectRatio: "9 / 16", display: "block" }} />
+            </span>
+          ) : figurine ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="fa-ba-moi" src={figurine} alt="" draggable={false} />
+          ) : null}
           <span className="fa-ba-chaise">
             <span className="fa-neon fa-ba-nom">{prenom.toUpperCase()}</span>
             <svg viewBox="0 0 120 170" width="56" height="80">
@@ -274,6 +296,29 @@ function InviterBandeAnnonce({ figurine, lien }: { figurine?: string | null; lie
           <small>{B.chapo}</small>
         </div>
       </div>
+      {choix.length > 1 ? (
+        <div className="fa-ba-minis" role="radiogroup" aria-label={B.quiInvite} data-minis>
+          <b className="fa-label">{B.quiInvite}</b>
+          <div>
+            {choix.map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={mini === m}
+                className={mini === m ? "choisi" : ""}
+                data-mini={m}
+                onClick={() => {
+                  setMini(m);
+                  changer();
+                }}
+              >
+                {NOMS_MINIS_INVITE[m]}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <b className="fa-label">{B.dira}</b>
       {repliques.map((r, i) => (
         <div className="fa-ba-rep" key={i}>
@@ -418,6 +463,12 @@ export const STYLES_FEUILLE_AMIS = `
 .fa-neon{color:#ffe3f1;text-shadow:0 0 4px #FF2E9A,0 0 10px #FF2E9A,0 0 18px #F2C46B;font-weight:900}
 .fa-ba-garde{position:absolute;left:4px;right:4px;top:8px;text-align:center;font-size:10.5px;line-height:1.1}
 .fa-ba-moi{position:absolute;left:-10px;bottom:6px;width:84px;height:auto}
+.fa-ba-moi.vivant{left:-14px;bottom:0;width:92px}
+.fa-ba-minis{display:flex;flex-direction:column;gap:6px;margin:4px 0 2px}
+.fa-ba-minis>div{display:flex;flex-wrap:wrap;gap:6px}
+.fa-ba-minis button{min-height:40px;padding:0 12px;border-radius:20px;border:1.5px solid rgba(255,244,230,.25);background:rgba(255,255,255,.06);color:#fff4e6;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.fa-ba-minis button.choisi{border-color:#F2C46B;background:rgba(242,196,107,.18);box-shadow:0 0 12px rgba(242,196,107,.35)}
+.fa-ba-minis button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .fa-ba-chaise{position:absolute;right:6px;bottom:14px;display:block;filter:drop-shadow(0 0 5px #FF2E9A) drop-shadow(0 0 12px #F2C46B)}
 .fa-ba-chaise svg{display:block}
 .fa-ba-nom{position:absolute;top:9px;left:0;right:0;text-align:center;font-size:7px;letter-spacing:.4px;z-index:1}

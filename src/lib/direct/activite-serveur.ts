@@ -109,7 +109,7 @@ export async function prevenirLaDiscussion(
 export async function prevenirSurUnePhoto(
   supabase: Supabase,
   pour: string,
-  o: { auteur: string; prenom: string; photo: string; titre: string; texte?: string; vocal?: boolean; sorte: SorteEvenement; sansTelephone?: boolean },
+  o: { auteur: string; prenom: string; photo: string; titre: string; texte?: string; vocal?: boolean; sorte: SorteEvenement; sansTelephone?: boolean; /** 📰 (F3) son Ange ou son Démon parle */ cote?: "ange" | "demon" },
 ): Promise<void> {
   if (!pour || pour === o.auteur || !ID_PHOTO.test(o.photo)) return;
   const le = Date.now();
@@ -117,7 +117,7 @@ export async function prevenirSurUnePhoto(
   await ecrireJson(supabase, `${dossierActivite(pour)}/${le}.photo.${o.photo}.${qui8(o.auteur)}.${o.sorte}.${randomBytes(2).toString("hex")}.json`, fiche).catch(enSilence("activité · photo", false));
   if (o.sansTelephone || heureCalme(le)) return;
   const dit = o.vocal ? PHRASES_ACTIVITE.vocal : o.texte ? `« ${o.texte} »` : "";
-  const titre = o.sorte === "r" ? PHRASES_ACTIVITE.photoRepondu(o.prenom) : PHRASES_ACTIVITE.photoCommentee(o.prenom);
+  const titre = o.cote ? PHRASES_ACTIVITE.photoParSonCote(o.cote, o.prenom, o.sorte === "r") : o.sorte === "r" ? PHRASES_ACTIVITE.photoRepondu(o.prenom) : PHRASES_ACTIVITE.photoCommentee(o.prenom);
   await prevenirUnHabitantAppli(supabase, pour, { titre, corps: dit || `« ${titreCourt(o.titre)} »`, url: lienPhoto(o.photo), tag: `photo-${o.photo}` }, o.sorte === "r" ? "repondu" : "proches").catch(() => "rien");
 }
 /** 🙈 (lot A7) ceux que je ne veux plus voir (la liste des salons, `<h>/salons-caches.json`) ; jamais entre proches. */

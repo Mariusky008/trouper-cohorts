@@ -86,6 +86,11 @@ qui la commente, les cinq tons, les autres qui viennent s'asseoir un à la fois,
 Messages et Ma maison au même format), lisez d'abord `docs/univers/figurines-photo.md` : décidé le 16 décembre 2026, il
 l'emporte sur `scene-du-jour.md` pour ce qui est montré.
 
+**Si vous touchez au fil de l'onglet Figurines** (la carte d'un post et ses boutons, les bulles sous la photo, répondre en
+choisissant son Mini-moi, lire une discussion par personne, les nouveaux messages, le Mini-moi de l'invitation), lisez
+d'abord `docs/univers/fil-mini-moi.md` : décidé le 19 décembre 2026, il l'emporte sur `figurines-photo.md` pour ce qui est
+montré.
+
 **Si vous travaillez sur la scène du jour** (l'humeur du matin devenue une scène de sa figurine envoyée à ses amis, le 5e
 onglet « 🎭 Figurines », entrer dans la scène d'un ami d'un geste, le clip de 21 h, l'invitation WhatsApp sans compte),
 lisez d'abord `docs/univers/scene-du-jour.md` : décidé le 9 décembre 2026.

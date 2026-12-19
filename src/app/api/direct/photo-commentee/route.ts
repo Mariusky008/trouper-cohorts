@@ -99,7 +99,7 @@ export async function POST(req: Request) {
     return NextResponse.json(r.error ? { error: r.error } : { ok: true }, { status: r.statut ?? 200, headers: sansCache });
   }
   if (p?.action === "commenter") {
-    const r = await commenter(supabase, moi, p.id, p.texte, p.ton, p.ia, p.prive, p.voix, p.duree, p.camp, p.choix);
+    const r = await commenter(supabase, moi, p.id, p.texte, p.ton, p.ia, p.prive, p.voix, p.duree, p.camp, p.choix, p.qui, p.att);
     if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, id: r.id }, { headers: sansCache });
   }
@@ -114,7 +114,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, prenom: r.prenom }, { headers: sansCache });
   }
   if (p?.action === "repondre") {
-    const r = await repondre(supabase, moi, p.id, p.a, p.texte, p.ton, p.ia, p.voix, p.duree);
+    const r = await repondre(supabase, moi, p.id, p.a, p.texte, p.ton, p.ia, p.voix, p.duree, p.qui, p.att);
     if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, id: r.id }, { headers: sansCache });
   }

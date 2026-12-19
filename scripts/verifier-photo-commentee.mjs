@@ -148,6 +148,14 @@ const montres = [
   readFileSync("src/app/collection/photo-commentee/ma-photo-du-moment.tsx", "utf8"),
   ...Object.values(C.PHRASES_DUO).map((v) => (typeof v === "function" ? v("Élodie") : v)),
 ];
+// 📰 (lots F1 et F2, 19 décembre 2026, `docs/univers/fil-mini-moi.md`) un vrai fil : les bulles dans la photo sans la
+// cacher, et répondre en choisissant qui parle
+ok(C.quiParleValide("ange") === "ange" && C.quiParleValide("demon") === "demon" && C.quiParleValide("reaction") === "reaction" && C.quiParleValide("moi") === null && C.quiParleValide("<b>") === null, "qui répond : son Ange, son Démon, une attitude, sinon son Mini-moi");
+const serveurF2 = readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8");
+ok(/\.\.\.parleRecu\(quiBrut, attBrut\) \}\);[\s\S]*\.\.\.parleRecu\(quiBrut, attBrut\) \}\);/.test(serveurF2) && /attitudeValide\(attBrut\)/.test(serveurF2), "commenter et répondre gardent qui parle, une attitude connue seulement");
+ok(/p\.qui, p\.att\);[\s\S]*p\.qui, p\.att\);/.test(readFileSync("src/app/api/direct/photo-commentee/route.ts", "utf8")), "la route transmet qui parle, pour commenter et pour répondre");
+ok(/backdrop-filter:blur/.test(filPC5) && /\.pcm-verre\{/.test(filPC5) && /useZoneCalme/.test(filPC5) && /sansBulles/.test(filPC5), "les bulles du fil : en verre dépoli, dans la zone calme de la photo");
+ok(/data-reagir/.test(filPC5) && /data-repondre/.test(filPC5) && /data-ange-demon/.test(filPC5) && /<QuiRepond /.test(filPC5), "la barre : Réagir, Répondre, Ange/Démon ; « Qui répond ? » dans les feuilles");
 ok(montres.every((m) => !/exemple/i.test(m)), "jamais le mot « exemple »");
 ok(!/speechSynthesis|SpeechSynthesis/.test(montres.join("\n")), "jamais de voix de synthèse");
 

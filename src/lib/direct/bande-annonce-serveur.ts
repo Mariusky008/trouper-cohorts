@@ -15,10 +15,28 @@ import { motInterdit } from "./mots-interdits";
 import { dernierPostPourInvite } from "./photo-commentee-serveur";
 import { invitationBandeAmis, maBandeAmis } from "./bande-amis-serveur";
 import { ID_BANDE_AMIS } from "./mes-bandes";
-import { BANDES_ANNONCES_PAR_JOUR, BA_JOURS, ID_BA, PHRASES_BA as P, prenomInvite, repliquesNettes, type BandeAnnonceVue } from "./amis";
+import { BANDES_ANNONCES_PAR_JOUR, BA_JOURS, ID_BA, MINIS_INVITE, PHRASES_BA as P, miniInviteValide, prenomInvite, repliquesNettes, type BandeAnnonceVue, type MiniInvite, type RushInvite } from "./amis";
+import { rushVu } from "./rushes-serveur";
+import { monAngeEtMonDemon } from "./ange-demon-fabrique-serveur";
+import { RUSH_ASSIS, RUSH_DEBOUT } from "./photo-commentee";
 
 type Supabase = ReturnType<typeof createAdminClient>;
-type Fiche = { h: string; table: string; pour: string; repliques: string[]; le: string };
+type Fiche = { h: string; table: string; pour: string; repliques: string[]; le: string; mini?: MiniInvite };
+
+/**
+ * 📰 (lot F4) Mes Mini-moi qui peuvent inviter, tournés (adresses signées un jour) : moi assis (sinon debout), moi qui
+ * rit, mon Ange et mon Démon assis, calmes.
+ */
+export async function minisPourInviter(supabase: Supabase, h: string): Promise<Partial<Record<MiniInvite, RushInvite>>> {
+  const [assis, debout, rit, ad] = await Promise.all([
+    rushVu(supabase, h, RUSH_ASSIS).catch(() => null),
+    rushVu(supabase, h, RUSH_DEBOUT).catch(() => null),
+    rushVu(supabase, h, "rit").catch(() => null),
+    monAngeEtMonDemon(supabase, h).catch(() => null),
+  ]);
+  const moi = assis ?? debout;
+  return { ...(moi ? { moi } : {}), ...(rit ? { rit } : {}), ...(ad ? { ange: ad.ange.calme, demon: ad.demon.calme } : {}) };
+}
 const chemin = (id: string) => `bande-annonce/${id}.json`;
 const cheminCompte = (h: string, jour: string) => `bande-annonce/envoyees/${h}/${jour}.json`;
 
@@ -30,6 +48,7 @@ export async function creerBandeAnnonce(
   pour: unknown,
   repliques: unknown,
   maintenant = Date.now(),
+  mini?: unknown,
 ): Promise<{ id?: string; table?: string; error?: string; statut?: number }> {
   // (ma table, jamais une adresse venue du téléphone : « Inviter » l'a créée juste avant)
   const t = (await maBandeAmis(supabase, moi).catch(() => null))?.id ?? "";
@@ -42,7 +61,7 @@ export async function creerBandeAnnonce(
   const n = Number(compte.n) || 0;
   if (n >= BANDES_ANNONCES_PAR_JOUR) return { error: P.tropDeBa, statut: 429 };
   const id = nouvelId();
-  const fiche: Fiche = { h: moi.id, table: t, pour: prenom, repliques: r, le: new Date(maintenant).toISOString() };
+  const fiche: Fiche = { h: moi.id, table: t, pour: prenom, repliques: r, le: new Date(maintenant).toISOString(), ...(miniInviteValide(mini) && mini !== "moi" ? { mini } : {}) };
   await ecrireJson(supabase, chemin(id), fiche);
   await ecrireJson(supabase, cheminCompte(moi.id, jour), { n: n + 1 });
   return { id, table: t };
@@ -56,7 +75,10 @@ export async function lireBandeAnnonce(supabase: Supabase, table: string, id: st
   if (f.le && maintenant - Date.parse(f.le) > BA_JOURS * 86_400_000) return null;
   const inv = await invitationBandeAmis(supabase, table).catch(() => null);
   if (!inv) return null;
-  return { id, table, pour: prenomInvite(String(f.pour ?? "")), repliques: repliquesNettes(f.repliques, String(f.pour ?? "")), hote: inv.hote };
+  // 📰 (F4) le Mini-moi choisi, vivant ; s'il n'est plus là, moi ; sinon l'image d'avant
+  const minis = await minisPourInviter(supabase, f.h).catch(() => ({}) as Partial<Record<MiniInvite, RushInvite>>);
+  const qui = MINIS_INVITE.find((m) => m === (miniInviteValide(f.mini) && minis[f.mini] ? f.mini : "moi") && minis[m]);
+  return { id, table, pour: prenomInvite(String(f.pour ?? "")), repliques: repliquesNettes(f.repliques, String(f.pour ?? "")), hote: inv.hote, ...(qui ? { mini: { qui, rush: minis[qui]! } } : {}) };
 }
 
 /** 🎬 (lot AM3) Le dernier vrai post de celui qui invite, pour le portail (null : aucun ; les 15-17 ans aussi depuis le 19/12). */

@@ -7,10 +7,14 @@
  * Les répliques sont celles qu'il a écrites (bulles BD : jamais une voix inventée). ≈ 15 s, « Passer » à tout moment.
  * Avec une figurine sur ce téléphone, il s'assoit tout de suite ; sans, l'invitation le suit (adresse + mémoire du
  * téléphone) jusqu'au bout de l'inscription.
+ * 📰 (lot F4, `docs/univers/fil-mini-moi.md`, 19 décembre 2026) : le Mini-moi qui invite est vivant (son rush : moi, moi qui
+ * rit, son Ange ou son Démon, celui qu'il a choisi) ; le rond lumineux derrière (le « portail ») est retiré : personne ne
+ * le comprenait.
  */
 import { useEffect, useState } from "react";
 import { DUREES_PORTAIL, PHRASES_PORTAIL as P, TEMPS_PORTAIL, type BandeAnnonceVue } from "@/lib/direct/amis";
 import { MEMOIRE_INVITATION } from "@/lib/direct/mes-bandes";
+import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 
 const CHAISE = (
   <svg viewBox="0 0 120 170" width="120" height="170" aria-hidden="true">
@@ -75,9 +79,14 @@ export function Portail({ x, post, aUneFigurine, univers = false }: { x: BandeAn
     window.location.assign(j.procheSeulement ? "/collection#proches" : "/collection#groupes");
   }
 
-  const figurine = x.hote.figurine ? (
+  const classe = `po-hote${e === 1 ? " arrive" : ""}${e >= 5 ? " rit" : ""}`;
+  const figurine = x.mini ? (
+    <span className={`${classe} vivant ${x.mini.qui}`} role="img" aria-label={hote} data-mini={x.mini.qui}>
+      <RushEnBoucle r={x.mini.rush} fond="transparent" style={{ width: "100%", aspectRatio: "9 / 16", display: "block" }} />
+    </span>
+  ) : x.hote.figurine ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img className={`po-hote${e === 1 ? " arrive" : ""}${e >= 5 ? " rit" : ""}`} src={x.hote.figurine} alt={hote} draggable={false} />
+    <img className={classe} src={x.hote.figurine} alt={hote} draggable={false} />
   ) : null;
 
   return (
@@ -98,14 +107,12 @@ export function Portail({ x, post, aUneFigurine, univers = false }: { x: BandeAn
 
       {e === 0 && (
         <section className="po-scene">
-          <span className="po-anneau" aria-hidden="true" />
           <h1 className="po-neon po-titre">{P.attendu(x.pour)}</h1>
         </section>
       )}
 
       {(e === 1 || e === 2 || e === 3) && (
         <section className="po-scene">
-          <span className="po-anneau petit" aria-hidden="true" />
           <div className="po-sol">
             {figurine}
             {e >= 2 && (
@@ -194,12 +201,13 @@ body{margin:0;background:#0b0806}
 .po-passer{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:3;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:rgba(255,255,255,.1);color:#fff4e6;font:inherit;font-weight:700;cursor:pointer}
 .po-scene{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;animation:po-entre .5s ease-out}
 @keyframes po-entre{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
-.po-anneau{width:220px;height:300px;border-radius:50%;border:4px solid #FF2E9A;box-shadow:0 0 30px #FF2E9A,inset 0 0 40px #F2C46B,0 0 80px rgba(242,196,107,.5);animation:po-pulse 2.2s ease-in-out infinite}
-.po-anneau.petit{position:absolute;top:12%;width:150px;height:200px;opacity:.35}
 @keyframes po-pulse{50%{transform:scale(1.04);box-shadow:0 0 50px #FF2E9A,inset 0 0 60px #F2C46B,0 0 110px rgba(242,196,107,.6)}}
 .po-titre{margin:0;font-size:28px;font-weight:900;line-height:1.15;text-wrap:balance}
 .po-sol{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:12px;min-height:260px}
 .po-hote{width:170px;height:auto;max-height:280px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.5))}
+.po-hote.vivant{display:block;height:auto;max-height:none}
+.po-hote.vivant.ange{filter:drop-shadow(0 0 14px rgba(255,236,170,.55)) drop-shadow(0 10px 18px rgba(0,0,0,.5))}
+.po-hote.vivant.demon{filter:drop-shadow(0 0 14px rgba(255,46,90,.5)) drop-shadow(0 10px 18px rgba(0,0,0,.5))}
 .po-hote.arrive{animation:po-marche 1.6s cubic-bezier(.2,.8,.3,1)}
 @keyframes po-marche{from{transform:translateX(-140%) rotate(-4deg)}60%{transform:translateX(6%) rotate(2deg)}to{transform:none}}
 .po-hote.rit{animation:po-rit .9s ease-in-out 2}

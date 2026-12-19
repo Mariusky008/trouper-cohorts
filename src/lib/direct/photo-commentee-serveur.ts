@@ -22,7 +22,7 @@ import { amisDe, cacheQui, quiEst } from "./scene-du-jour-serveur";
 import { demanderLesRushesDuLieu, rushVu } from "./rushes-serveur";
 import { faireParlerSurLaPhoto } from "./ange-demon-photo-serveur";
 import { monAngeEtMonDemon } from "./ange-demon-fabrique-serveur";
-import { PHRASES_AMI, regleEntre, regleSceneValide, type RegleScene, type StatutMise, EXTRAIT_S, extraitValide, type Extrait, CHOIX_MAX, fondSansValide, genreSansValide, type SansPhoto, FORMATS_VOIX_PHOTO, VOIX_MAX_OCTETS, VOIX_MAX_S, VOIX_MIN_S, idVoixValide, type VoixVue, ATTITUDES, COMMENTAIRES_MAX, FIL_JOURS, SCENES_JOURS, type SceneVue, PLACE_HEURES, type ProcheVu, RUSH_DEBOUT, attitudeValide, quiValide, type Acteur, type Qui, type Rush, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
+import { PHRASES_AMI, quiParleValide, type QuiParle, regleEntre, regleSceneValide, type RegleScene, type StatutMise, EXTRAIT_S, extraitValide, type Extrait, CHOIX_MAX, fondSansValide, genreSansValide, type SansPhoto, FORMATS_VOIX_PHOTO, VOIX_MAX_OCTETS, VOIX_MAX_S, VOIX_MIN_S, idVoixValide, type VoixVue, ATTITUDES, COMMENTAIRES_MAX, FIL_JOURS, SCENES_JOURS, type SceneVue, PLACE_HEURES, type ProcheVu, RUSH_DEBOUT, attitudeValide, quiValide, type Acteur, type Qui, type Rush, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
 import { prevenirUnHabitant as prevenirParLesSalons } from "./push-salons";
 import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { prevenirSurUnePhoto } from "./activite-serveur";
@@ -63,7 +63,16 @@ type VoixFiche = { chemin: string; duree: number };
 type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche; sans?: SansPhoto; extrait?: Extrait; ami?: AmiFiche; lieu?: Lieu; avis?: Avis; verdict?: Camp; question?: QuestionFiche };
 /** 🤔 (lot DV2) « Vous feriez quoi ? » : la question, les proches à qui elle est posée, jusqu'à quand on peut répondre */
 type QuestionFiche = { texte: string; pour: string[]; jusqua: string; /** 💬 (lot DV2b) le lien WhatsApp, une fois demandé */ wa?: string };
-type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string; voix?: VoixFiche ; camp?: 1 | 2; choix?: Camp };
+type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string; voix?: VoixFiche ; camp?: 1 | 2; choix?: Camp; /** (lot F2) qui parle */ qui?: QuiParle; att?: string };
+
+/** (lot F2) Qui parle, reçu du téléphone : son Ange, son Démon, une attitude connue ; sinon rien (son Mini-moi). */
+/** 📰 (F3) pour la notification : « Le Démon de X te répond » */
+const coteDe = (quiBrut: unknown) => { const q = parleRecu(quiBrut, undefined).qui; return q === "ange" || q === "demon" ? { cote: q } : {}; };
+function parleRecu(quiBrut: unknown, attBrut: unknown): { qui?: QuiParle; att?: string } {
+  const qui = quiParleValide(quiBrut);
+  if (qui === "reaction") { const att = attitudeValide(attBrut); return att ? { qui, att } : {}; }
+  return qui ? { qui } : {};
+}
 
 const cles = () => [...new Set([process.env.GEMINI_API_KEY, process.env.GEMINI_VIDEO_API_KEY, process.env.GOOGLE_API_KEY].map(s).filter(Boolean))];
 const modele = () => s(process.env.PHOTO_COMMENTEE_MODEL) || s(process.env.ANGE_DEMON_MODEL) || "gemini-3.8-flash";
@@ -422,6 +431,13 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours
     if (!ad.has(h)) ad.set(h, monAngeEtMonDemon(supabase, h).then((x) => (x ? { ange: x.ange.calme, demon: x.demon.calme } : null)).catch(() => null));
     return ad.get(h)!;
   };
+  // 📰 (lot F2) qui parle dans un commentaire : le rush de son Ange, de son Démon ou de l'attitude (sinon son Mini-moi)
+  const parleDe = async (x: Commentaire): Promise<{ parle?: CommentaireVue["parle"] }> => {
+    const qui = quiParleValide(x.qui);
+    if (!qui) return {};
+    const rush = qui === "reaction" ? (attitudeValide(x.att) ? await rushDe(x.h, x.att!) : null) : (await angeDemonDe(x.h))?.[qui === "ange" ? "ange" : "demon"] ?? null;
+    return rush ? { parle: { qui, rush } } : {};
+  };
   // ✊ (lot AM4) qui je peux aller ajouter : pas encore mon proche, la même tranche d'âge que moi
   const [mesProches, monAge] = await Promise.all([prochesDe(supabase, moi.id).catch(() => new Set<string>()), sesDixHuitAns(supabase, moi.id).catch(() => null)]);
   const ages = new Map<string, Promise<boolean | null>>();
@@ -452,7 +468,7 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours
           const prenom = qc?.prenom || s(x.prenom) || "Ton ami";
           // (privé : « X et toi » nomme l'autre des deux)
           const avec = !x.prive ? "" : x.h === moi.id ? (x.pour ? (await quiEst(supabase, x.pour, cache))?.prenom || "ton ami" : auteur) : prenom;
-          return { id: x.id, moi: x.h === moi.id, prenom, figurine: qc?.image ?? "", texte: s(x.texte), ton: tonValide(x.ton), ia: x.ia === true, prive: x.prive === true, avec, assis: ac ?? null, cree: s(x.cree), ...(x.reponseA ? { reponseA: x.reponseA } : {}), ...(x.camp === 1 || x.camp === 2 ? { camp: x.camp } : {}), ...(campValide(x.choix) ? { choix: campValide(x.choix)! } : {}), voix: await voixVue(supabase, x.voix), ...(await ajoutDe(x.h, qc?.cle)) };
+          return { id: x.id, moi: x.h === moi.id, prenom, figurine: qc?.image ?? "", texte: s(x.texte), ton: tonValide(x.ton), ia: x.ia === true, prive: x.prive === true, avec, assis: ac ?? null, cree: s(x.cree), ...(x.reponseA ? { reponseA: x.reponseA } : {}), ...(x.camp === 1 || x.camp === 2 ? { camp: x.camp } : {}), ...(campValide(x.choix) ? { choix: campValide(x.choix)! } : {}), voix: await voixVue(supabase, x.voix), ...(await ajoutDe(x.h, qc?.cle)), ...(await parleDe(x)) };
         }),
       );
       // (🪑 la place gardée : vue de l'auteur et de l'ami, tant qu'il ne s'est pas assis et pendant 24 h)
@@ -597,7 +613,7 @@ export async function proposerCommentaire(supabase: Supabase, moi: Habitant, idB
 }
 
 /** (lot PC2) Venir s'asseoir à côté de la photo d'un proche, avec sa phrase, en public ou en privé. */
-export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unknown, texteBrut: unknown, tonBrut: unknown, iaBrut: unknown, priveBrut: unknown, voixBrute?: unknown, dureeBrute?: unknown, campBrut?: unknown, choixBrut?: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
+export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unknown, texteBrut: unknown, tonBrut: unknown, iaBrut: unknown, priveBrut: unknown, voixBrute?: unknown, dureeBrute?: unknown, campBrut?: unknown, choixBrut?: unknown, quiBrut?: unknown, attBrut?: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
   const texte = phraseRecue(texteBrut);
   if (!texte) return { error: "Écris ce que dit ton Mini-moi.", statut: 400 };
   if (motInterdit(texte)) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
@@ -618,17 +634,17 @@ export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unkno
     if (!questionOuverte(p.fiche)) return { error: PHRASES_VERDICT.ferme, statut: 409 };
     if (liste.some((x) => x?.h === moi.id && campValide(x.choix))) return { error: "Tu as déjà tranché.", statut: 409 };
   }
-  liste.push({ id, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: choix ? false : priveBrut === true, cree: new Date().toISOString(), ...(voix ? { voix } : {}), ...(camp ? { camp } : {}), ...(choix ? { choix } : {}) });
+  liste.push({ id, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: choix ? false : priveBrut === true, cree: new Date().toISOString(), ...(voix ? { voix } : {}), ...(camp ? { camp } : {}), ...(choix ? { choix } : {}), ...parleRecu(quiBrut, attBrut) });
   if (!(await ecrireJson(supabase, ficheCommentaires(p.id), { c: liste }))) return { error: "Ton Mini-moi ne s'est pas assis. Réessaie.", statut: 502 };
   // (l'auteur est prévenu ; le même `tag` remplace la notification d'avant sur son téléphone)
   if (choix) await prevenirUnHabitant(supabase, p.fiche.h, { titre: PHRASES_VERDICT.notifReponse(s(moi.prenom) || "Un proche"), corps: `« ${texte} »`, url: `/collection#figurines`, tag: `reponses-${p.id}` }).catch(() => 0);
   // (📸 B12 : l'auteur le voit dans Activité, et son téléphone sonne — sauf pour « Vous feriez quoi ? », déjà prévenu)
-  await prevenirSurUnePhoto(supabase, p.fiche.h, { auteur: moi.id, prenom: s(moi.prenom) || "Un proche", photo: p.id, titre: s(p.fiche.texte), texte, vocal: Boolean(voix), sorte: "n", sansTelephone: Boolean(choix) }).catch(() => undefined);
+  await prevenirSurUnePhoto(supabase, p.fiche.h, { auteur: moi.id, prenom: s(moi.prenom) || "Un proche", photo: p.id, titre: s(p.fiche.texte), texte, vocal: Boolean(voix), sorte: "n", sansTelephone: Boolean(choix), ...coteDe(quiBrut) }).catch(() => undefined);
   return { id };
 }
 
 /** (lot PC3) L'auteur de la photo répond à un commentaire (ping-pong) ; privé si le commentaire l'était. */
-export async function repondre(supabase: Supabase, moi: Habitant, idBrut: unknown, aBrut: unknown, texteBrut: unknown, tonBrut: unknown, iaBrut: unknown, voixBrute?: unknown, dureeBrute?: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
+export async function repondre(supabase: Supabase, moi: Habitant, idBrut: unknown, aBrut: unknown, texteBrut: unknown, tonBrut: unknown, iaBrut: unknown, voixBrute?: unknown, dureeBrute?: unknown, quiBrut?: unknown, attBrut?: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
   const texte = phraseRecue(texteBrut);
   if (!texte) return { error: "Écris ce que dit ton Mini-moi.", statut: 400 };
   if (motInterdit(texte)) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
@@ -644,10 +660,10 @@ export async function repondre(supabase: Supabase, moi: Habitant, idBrut: unknow
   if (liste.length >= COMMENTAIRES_MAX) return { error: "Il n'y a plus de place sous cette photo.", statut: 409 };
   const nouveau = nouvelId().slice(0, 10);
   const voix = voixBrute ? await voixDeposee(supabase, moi, voixBrute, dureeBrute) : null;
-  liste.push({ id: nouveau, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: cible.prive === true, cree: new Date().toISOString(), reponseA: cible.id, pour: cible.h, ...(voix ? { voix } : {}) });
+  liste.push({ id: nouveau, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: cible.prive === true, cree: new Date().toISOString(), reponseA: cible.id, pour: cible.h, ...(voix ? { voix } : {}), ...parleRecu(quiBrut, attBrut) });
   if (!(await ecrireJson(supabase, ficheCommentaires(id), { c: liste }))) return { error: "Ton Mini-moi n'a pas répondu. Réessaie.", statut: 502 };
   // (📸 B12 : celui à qui l'auteur répond le voit dans Activité, et son téléphone sonne)
-  await prevenirSurUnePhoto(supabase, cible.h, { auteur: moi.id, prenom: s(moi.prenom) || "Ton proche", photo: id, titre: s(f.texte), texte, vocal: Boolean(voix), sorte: "r" }).catch(() => undefined);
+  await prevenirSurUnePhoto(supabase, cible.h, { auteur: moi.id, prenom: s(moi.prenom) || "Ton proche", photo: id, titre: s(f.texte), texte, vocal: Boolean(voix), sorte: "r", ...coteDe(quiBrut) }).catch(() => undefined);
   return { id: nouveau };
 }
 
