@@ -144,8 +144,9 @@ l'autre avait raison ; une anecdote et une chute.
 - les réactions obtenues par les publications passées (votes, clients venus jouer, partages).
 
 Puis l'IA écrit **avec ce choix imposé et la liste des répliques déjà dites** : elle ne doit pas remplacer « burger » par
-« pizza » dans une blague existante. Le commerçant voit le choix (« 🎲 La tentation · le Démon t'interpelle »), peut
-demander **« Une autre idée »** et **réécrire** chaque réplique. Rien ne part sans lui.
+« pizza » dans une blague existante. Le commerçant ne voit pas ce choix (pas de
+familles ni d'étiquettes à l'écran, 19 décembre 2026) : il choisit seulement un des trois styles, peut demander **« Une
+autre »** et **retoucher** chaque réplique. Rien ne part sans lui.
 
 **Les poses changent aussi** : les 12 gestes de chaque côté (`ange-demon.md` § 4) sont choisis selon la famille (le Démon
 qui se frotte les mains pour la tentation, l'Ange qui désapprouve du doigt pour la provocation…).
