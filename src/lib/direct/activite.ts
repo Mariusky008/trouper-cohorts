@@ -48,6 +48,8 @@ export type LigneActivite = {
   qui?: string;
   /** la dernière intervention */
   dernier?: { prenom: string; texte?: string };
+  /** 🔔 (F5) une photo d'un autre dont je suis la conversation (« Me prévenir ») */
+  suivie?: true;
 };
 
 export type ActiviteVue = { lignes: LigneActivite[]; nouveau: number; /** ⚔️ (phase 2) les défis qu'on m'a lancés, qui m'attendent */ duels?: InvitationDuel[] };
@@ -75,6 +77,8 @@ export const PHRASES_ACTIVITE = {
   cercle: { proches: "👯 Proches", tous: "🌍 Tous", groupe: "👥", photo: "📸 Photos" } as Record<CercleDiscussion | "groupe" | "photo", string>,
   /** 📸 (B12) sur une photo commentée : la notification et la ligne d'Activité */
   photoCommentee: (p: string) => `💬 ${p} a commenté ta photo`,
+  /** 🔔 (F5) « Me prévenir » */
+  photoSuivie: (p: string) => `🔔 ${p} a écrit dans une conversation que tu suis`,
   photoRepondu: (p: string) => `↩ ${p} t’a répondu sous sa photo`,
   /** 📰 (lot F3) quand c'est son Ange ou son Démon qui parle : « 😈 Le Démon d'Élodie te répond » */
   photoParSonCote: (cote: "ange" | "demon", p: string, reponse: boolean) => `${cote === "ange" ? "😇 L’Ange" : "😈 Le Démon"} ${/^[aeiouyhéèêàâîôûAEIOUYHÉÈÊÀÂÎÔÛ]/.test(p) ? "d’" : "de "}${p} ${reponse ? "te répond" : "commente ta photo"}`,
@@ -96,6 +100,8 @@ export const PHRASES_ACTIVITE = {
     /** 📸 (B12) */
     commente: (n: number) => (n > 1 ? "ont commenté ta photo" : "a commenté ta photo"),
     reponduPhoto: "t’a répondu sous la photo",
+    /** 🔔 (F5) */
+    ecritSuivie: (n: number) => (n > 1 ? "ont écrit dans une conversation que tu suis" : "a écrit dans une conversation que tu suis"),
   },
   nouveauxSurVignette: (n: number) => `+${n}`,
   erreur: "Ton activité n’a pas pu s’ouvrir. Réessaie dans un instant.",

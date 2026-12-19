@@ -17,6 +17,7 @@ import { MonDouble } from "../mon-double";
 import { MesDuels } from "../mes-duels";
 import { MesMomentsForts } from "../moments-forts";
 import { EtagereChezMoi } from "../etagere";
+import { LigneReglagePartage } from "./reglage-partage";
 import { useDebloque } from "../premiers-pas";
 import { MEMOIRE_MAISON, lireMemoire } from "../memoire-locale";
 
@@ -167,6 +168,7 @@ export function MaPhotoDuMoment({ actif, seule = false, complet = true }: { acti
       {complet && tuilesVues}
       <EtagereChezMoi actif={actif} />
       {complet && <RegleSceneChoix replie />}
+      {complet && <LigneReglagePartage actif={actif} />}
       {feuille === "moments" && (
         <Feuille titre={M.moments} onFermer={() => setFeuille(null)}>
           <MesMomentsForts vide={<p className="mpm-vide">{M.momentsVide}</p>} />

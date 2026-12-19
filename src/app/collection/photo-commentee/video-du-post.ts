@@ -10,8 +10,10 @@
  * Le montage (`MONTAGE_POST`) : ma photo ; ma figurine qui s'assoit sur le bord bas ; ma phrase en bulle ; une place libre
  * qui brille à côté d'elle, « TA PLACE ? » ; puis la fin, « Crée ta figurine pour t'asseoir » et l'adresse du lien. La photo
  * et la figurine sont lues à notre adresse (`/post/<id>/photo`, `/post/<id>/figurine`) : la toile reste filmable.
+ * 💬 (lot F5) Avec la conversation : après ma phrase, ses messages arrivent un à un sous elle (1,2 s chacun, la vidéo
+ * s'allonge d'autant) ; une silhouette sans texte pour qui n'a pas dit oui.
  */
-import { MONTAGE_POST as M, PHRASES_PARTAGE as P, VIDEO_POST as V } from "@/lib/direct/amis";
+import { CONVERSATION_PARTAGE_MS, MONTAGE_POST, PHRASES_PARTAGE as P, VIDEO_POST as V, type MessagePartage } from "@/lib/direct/amis";
 import { signaler } from "@/lib/signaler";
 
 const FORMATS = ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
@@ -66,7 +68,7 @@ function lignes(c: CanvasRenderingContext2D, texte: string, max: number, n = 4):
 }
 
 /** Fabrique la vidéo de 8 s du partage `id` ; `null` : le téléphone ne sait pas filmer, ou la photo manque. */
-export async function fabriquerVideoDuPost({ id, texte, police }: { id: string; texte: string; police: string }): Promise<File | null> {
+export async function fabriquerVideoDuPost({ id, texte, police, conversation = [] }: { id: string; texte: string; police: string; conversation?: MessagePartage[] }): Promise<File | null> {
   const format = formatVideoPost();
   if (!format) return null;
   const [photo, fig] = await Promise.all([image(`/post/${id}/photo`), image(`/post/${id}/figurine`)]);
@@ -86,7 +88,7 @@ export async function fabriquerVideoDuPost({ id, texte, police }: { id: string; 
   toile.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1";
   document.body.appendChild(toile);
   try {
-    return await tourner({ id, texte, police, format, toile, c, photo, fig });
+    return await tourner({ id, texte, police, format, toile, c, photo, fig, conversation });
   } catch (e) {
     return rate("exception", format, e);
   } finally {
@@ -94,9 +96,16 @@ export async function fabriquerVideoDuPost({ id, texte, police }: { id: string; 
   }
 }
 
-async function tourner(o: { id: string; texte: string; police: string; format: string; toile: HTMLCanvasElement; c: CanvasRenderingContext2D; photo: HTMLImageElement; fig: HTMLImageElement | null }): Promise<File | null> {
-  const { id, texte, police, format, toile, c, photo, fig } = o;
-  const { largeur: W, hauteur: H, ms, ips, debit } = V;
+async function tourner(o: { id: string; texte: string; police: string; format: string; toile: HTMLCanvasElement; c: CanvasRenderingContext2D; photo: HTMLImageElement; fig: HTMLImageElement | null; conversation: MessagePartage[] }): Promise<File | null> {
+  const { id, texte, police, format, toile, c, photo, fig, conversation } = o;
+  const { largeur: W, hauteur: H, ips, debit } = V;
+  // 💬 (F5) chaque message de la conversation allonge la vidéo ; la place et la fin arrivent après
+  const pas = CONVERSATION_PARTAGE_MS / 1000;
+  const n = conversation.length;
+  const M = { ...MONTAGE_POST, place: MONTAGE_POST.place + n * pas, fin: MONTAGE_POST.fin + n * pas };
+  const ms = V.ms + n * CONVERSATION_PARTAGE_MS;
+  const debutConv = MONTAGE_POST.bulle + 0.8;
+  let basBulle = 0;
   const systeme = `system-ui,-apple-system,"Segoe UI",sans-serif`;
   const adresse = `${window.location.host}/post/${id}`;
   // (la photo couvre l'écran ; un très léger zoom tout du long)
@@ -134,6 +143,7 @@ async function tourner(o: { id: string; texte: string; police: string; format: s
       c.font = `800 44px ${police}, ${systeme}`;
       const ls = lignes(c, texte, W - 140);
       const h = ls.length * 54 + 40;
+      basBulle = 90 + h;
       c.save();
       c.translate(W / 2, 90 + h / 2);
       c.scale(0.9 + 0.1 * k, 0.9 + 0.1 * k);
@@ -149,6 +159,60 @@ async function tourner(o: { id: string; texte: string; police: string; format: s
       c.textBaseline = "top";
       ls.forEach((l, i) => c.fillText(l, -(W - 80) / 2 + 30, -h / 2 + 22 + i * 54));
       c.restore();
+    }
+    // 💬 (F5) la conversation, message après message, sous ma phrase (les derniers restent, les plus vieux montent)
+    if (n && s >= debutConv) {
+      const vus = conversation.slice(0, Math.min(n, Math.floor((s - debutConv) / pas) + 1));
+      c.font = `700 34px ${systeme}`;
+      const blocs = vus.map((m) => {
+        const ls = m.texte ? lignes(c, m.texte, W - 260, 3) : [];
+        return { m, ls, h: m.texte ? ls.length * 42 + (m.prenom ? 44 : 0) + 30 : 70 };
+      });
+      const haut = (basBulle || 90) + 24;
+      const bas = H - 470;
+      let y = haut;
+      const total = blocs.reduce((t, b) => t + b.h + 14, 0);
+      if (total > bas - haut) y -= total - (bas - haut);
+      blocs.forEach((b, i) => {
+        const age = s - (debutConv + i * pas);
+        const k = sortie(age / 0.35);
+        const droite = b.m.auteur;
+        const l = b.m.texte ? Math.min(W - 160, Math.max(...b.ls.map((x) => c.measureText(x).width), b.m.prenom ? c.measureText(b.m.prenom).width : 0) + 60) : 150;
+        const x = droite ? W - 50 - l : 50;
+        if (y + b.h > haut - 40) {
+          c.save();
+          c.globalAlpha = k;
+          arrondi(c, x, y + (1 - k) * 30, l, b.h, 26);
+          c.fillStyle = droite ? "rgba(255,46,154,.88)" : b.m.texte ? "rgba(255,250,240,.86)" : "rgba(40,30,28,.7)";
+          c.fill();
+          c.textAlign = "left";
+          c.textBaseline = "top";
+          if (!b.m.texte) {
+            // (une silhouette sans texte : une tête et des épaules)
+            c.fillStyle = "rgba(255,244,230,.55)";
+            c.beginPath();
+            c.arc(x + 42, y + (1 - k) * 30 + 26, 12, 0, Math.PI * 2);
+            c.fill();
+            c.beginPath();
+            c.ellipse(x + 42, y + (1 - k) * 30 + 56, 22, 14, 0, Math.PI, 0);
+            c.fill();
+            c.fillText("•••", x + 76, y + (1 - k) * 30 + 18);
+          } else {
+            let ty = y + (1 - k) * 30 + 16;
+            if (b.m.prenom) {
+              c.fillStyle = "#b01e6a";
+              c.font = `800 30px ${systeme}`;
+              c.fillText(b.m.prenom, x + 30, ty);
+              ty += 44;
+            }
+            c.fillStyle = droite ? "#fff" : "#1a0f0a";
+            c.font = `700 34px ${systeme}`;
+            b.ls.forEach((x_, j) => c.fillText(x_, x + 30, ty + j * 42));
+          }
+          c.restore();
+        }
+        y += b.h + 14;
+      });
     }
     // la place libre qui brille : « TA PLACE ? »
     if (s >= M.place) {

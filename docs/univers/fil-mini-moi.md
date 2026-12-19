@@ -44,7 +44,7 @@ message.
 | --- | --- | --- |
 | F1 | La carte de fil (tête, barre, aperçu des 2 derniers, « Voir la discussion », champ « Réponds à X… ») ; les bulles en verre dépoli dans la photo | codé |
 | F2 | Répondre : « Qui répond ? » (moi, attitudes, Ange, Démon) ; Réagir et Ange/Démon dans la barre. Pas encore : « les deux » et l'IA pour une réponse | codé |
-| F3 | Lire : conversations par personne, « Nouveau », répondre à un message, entrer dans une conversation publique, bandeau et pastilles | codé (sans « Me prévenir ») |
+| F3 | Lire : conversations par personne, « Nouveau », répondre à un message, entrer dans une conversation publique, bandeau et pastilles | codé (« Me prévenir » avec F5) |
 | F4 | Inviter avec le Mini-moi choisi, portail sans le rond | codé |
 
 ## 4. Le lot F1 dans le code
@@ -96,4 +96,29 @@ message.
   haut du fil (`[data-bandeau-nouveaux]`) qui mène au premier ; or : « À toi de répondre ».
 - La notification : « 😈 Le Démon d'Élodie te répond » (`PHRASES_ACTIVITE.photoParSonCote`).
 - Pas encore : « Me prévenir » sur la conversation des autres (il faut un abonnement côté serveur).
+
+## 8. Le code du lot F5 (partager la conversation entière)
+
+Décidé le 19 décembre 2026 : un réglage demandé une seule fois, pas un accord à chaque partage.
+
+- `lib/direct/reglage-partage-serveur.ts` : `<h>/reglage-partage.json` { oui } ; `GET/POST /api/direct/reglage-partage`
+  (`demander` : un adulte qui n'a pas encore répondu ; un 15-17 ans n'a ni question ni réglage).
+- `photo-commentee/reglage-partage.tsx` : la question juste après ma réponse publique (`[data-question-partage]`), la
+  ligne de Ma maison (`[data-reglage-partage]`, sous le réglage des scènes).
+- `photo-commentee-serveur.ts` `conversationDuPost` : messages publics seulement (les 5 derniers) ; les miens ; un adulte
+  qui a dit oui avec son prénom ; sinon une silhouette sans texte ; jamais un 15-17 ans ni un âge inconnu.
+- `partage-post-serveur.ts` `changerConversation` (`POST /api/direct/partage-post { id, conversation }`) : seulement mon
+  partage, seulement à 18 ans ou plus ; la conversation est relue à chaque ouverture du lien.
+- La feuille « Partager » : « 💬 Avec la conversation » (`[data-avec-conversation]`) ; la vidéo s'allonge de 1,2 s par
+  message (`CONVERSATION_PARTAGE_MS`) ; la page `/post/<id>` montre les bulles (`[data-conversation]`).
+
+## 9. « Me prévenir » (avec F5)
+
+- `photo-commentee-serveur.ts` `suivrePhoto` (`POST { action: "suivre", id, oui }`) : seulement la photo d'un proche ;
+  `photos-commentees/<id>-suiveurs.json` { h } (50 au plus) et `<h>/photo-commentee/suivies.json` (mon fil : `suivie`).
+- Un message public sous la photo (commentaire ou réponse de l'auteur) prévient ceux qui suivent (pas celui qui écrit, ni
+  l'auteur, ni le destinataire, déjà prévenus ; seulement s'ils sont encore proches de l'auteur) : Activité « a écrit
+  dans une conversation que tu suis » (`suivie`), notification « 🔔 X a écrit dans une conversation que tu suis ».
+  Un message privé : personne.
+- La Discussion d'une photo d'un proche : « 🔔 Me prévenir » / « 🔕 Ne plus me prévenir » (`[data-me-prevenir]`).
 

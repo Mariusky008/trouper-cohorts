@@ -11,6 +11,7 @@
 //   « publier », « commenter » et « repondre » la prennent avec { voix: id, duree }.
 // POST { action: "garder-place", id, cle, prevenir } → { prenom } : (lot PC12) garder la place à côté de soi à un proche (24 h).
 // POST { action: "repondre", id, a, texte, ton, ia } → { id } : (lot PC3) l'auteur répond à un commentaire (ping-pong).
+// POST { action: "suivre", id, oui } → { suivie } : 🔔 (lot F5) « Me prévenir » de la conversation sous la photo d'un proche.
 // GET ?scenes=1 → { scenes } : (lot PC8) « Mes scènes », deux semaines.
 // GET ?reglage=1 → { scene } ; POST { action: "regle-scene", scene } : (lot PC7) « Qui peut me mettre en scène ? ».
 // POST { action: "mise-en-scene", id, reponse: accepter | refuser | vrai, texte? } : (lot PC7) l'ami répond à sa mise en scène.
@@ -29,7 +30,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { mesScenes, changerRegleScene, maRegleScene, repondreMiseEnScene, commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre, trancher } from "@/lib/direct/photo-commentee-serveur";
+import { mesScenes, changerRegleScene, maRegleScene, repondreMiseEnScene, commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre, suivrePhoto, trancher } from "@/lib/direct/photo-commentee-serveur";
 import { PHRASES_PHOTO_COMMENTEE as P } from "@/lib/direct/photo-commentee";
 import { doubleVerdict } from "@/lib/direct/double-verdict-serveur";
 import { monAngeEtMonDemon } from "@/lib/direct/ange-demon-fabrique-serveur";
@@ -112,6 +113,11 @@ export async function POST(req: Request) {
     const r = await garderPlace(supabase, moi, p.id, p.cle, p.prevenir === true);
     if (!r.prenom) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, prenom: r.prenom }, { headers: sansCache });
+  }
+  if (p?.action === "suivre") {
+    const r = await suivrePhoto(supabase, moi, p.id, p.oui);
+    if (r.error) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
+    return NextResponse.json({ ok: true, suivie: r.suivie }, { headers: sansCache });
   }
   if (p?.action === "repondre") {
     const r = await repondre(supabase, moi, p.id, p.a, p.texte, p.ton, p.ia, p.voix, p.duree, p.qui, p.att);

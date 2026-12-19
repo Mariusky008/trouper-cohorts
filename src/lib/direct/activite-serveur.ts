@@ -28,7 +28,7 @@ import { enSilence } from "@/lib/signaler";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 /** (`h` : qui a parlé, depuis le 27/11/2026 — pour sa figurine ; les fiches plus anciennes n'ont que le prénom) */
-type FicheEvenement = { h?: string; prenom?: string; titre?: string; texte?: string; vocal?: boolean; groupe?: string };
+type FicheEvenement = { h?: string; prenom?: string; titre?: string; texte?: string; vocal?: boolean; groupe?: string; /** 🔔 (F5) une photo que je suis, pas la mienne */ suivi?: true };
 /** (👥 lot A6 : `cercle` « groupe », et son id) */
 type Evenement = { nom: string; le: number; cercle: CercleDiscussion | "groupe" | "photo"; groupe?: string; video: string; q: string; sorte: SorteEvenement };
 /** Le morceau du nom qui dit la discussion : « proches », « tous », ou l'id du groupe. */
@@ -109,15 +109,15 @@ export async function prevenirLaDiscussion(
 export async function prevenirSurUnePhoto(
   supabase: Supabase,
   pour: string,
-  o: { auteur: string; prenom: string; photo: string; titre: string; texte?: string; vocal?: boolean; sorte: SorteEvenement; sansTelephone?: boolean; /** 📰 (F3) son Ange ou son Démon parle */ cote?: "ange" | "demon" },
+  o: { auteur: string; prenom: string; photo: string; titre: string; texte?: string; vocal?: boolean; sorte: SorteEvenement; sansTelephone?: boolean; /** 📰 (F3) son Ange ou son Démon parle */ cote?: "ange" | "demon"; /** 🔔 (F5) « Me prévenir » : une photo que je suis */ suivi?: true },
 ): Promise<void> {
   if (!pour || pour === o.auteur || !ID_PHOTO.test(o.photo)) return;
   const le = Date.now();
-  const fiche: FicheEvenement = { h: o.auteur, prenom: o.prenom, titre: o.titre, ...(o.texte ? { texte: o.texte } : {}), ...(o.vocal ? { vocal: true } : {}) };
+  const fiche: FicheEvenement = { h: o.auteur, prenom: o.prenom, titre: o.titre, ...(o.texte ? { texte: o.texte } : {}), ...(o.vocal ? { vocal: true } : {}), ...(o.suivi ? { suivi: true as const } : {}) };
   await ecrireJson(supabase, `${dossierActivite(pour)}/${le}.photo.${o.photo}.${qui8(o.auteur)}.${o.sorte}.${randomBytes(2).toString("hex")}.json`, fiche).catch(enSilence("activité · photo", false));
   if (o.sansTelephone || heureCalme(le)) return;
   const dit = o.vocal ? PHRASES_ACTIVITE.vocal : o.texte ? `« ${o.texte} »` : "";
-  const titre = o.cote ? PHRASES_ACTIVITE.photoParSonCote(o.cote, o.prenom, o.sorte === "r") : o.sorte === "r" ? PHRASES_ACTIVITE.photoRepondu(o.prenom) : PHRASES_ACTIVITE.photoCommentee(o.prenom);
+  const titre = o.suivi ? PHRASES_ACTIVITE.photoSuivie(o.prenom) : o.cote ? PHRASES_ACTIVITE.photoParSonCote(o.cote, o.prenom, o.sorte === "r") : o.sorte === "r" ? PHRASES_ACTIVITE.photoRepondu(o.prenom) : PHRASES_ACTIVITE.photoCommentee(o.prenom);
   await prevenirUnHabitantAppli(supabase, pour, { titre, corps: dit || `« ${titreCourt(o.titre)} »`, url: lienPhoto(o.photo), tag: `photo-${o.photo}` }, o.sorte === "r" ? "repondu" : "proches").catch(() => "rien");
 }
 /** 🙈 (lot A7) ceux que je ne veux plus voir (la liste des salons, `<h>/salons-caches.json`) ; jamais entre proches. */
@@ -241,6 +241,7 @@ export async function monActivite(supabase: Supabase, h: string, o: { compter?: 
       x.prenoms = parQui.map((e) => s(fiches.get(e.nom)?.prenom) || "Quelqu’un");
       const dernier = fiches.get(l[0].nom);
       x.dernier = { prenom: x.prenoms[0] ?? "Quelqu’un", ...(texteDe(dernier) ? { texte: texteDe(dernier) } : {}) };
+      if (dernier?.suivi) x.suivie = true;
       if (rep) {
         const f = fiches.get(rep.nom);
         x.reponse = { prenom: s(f?.prenom) || "Quelqu’un", ...(texteDe(f) ? { texte: texteDe(f) } : {}) };
