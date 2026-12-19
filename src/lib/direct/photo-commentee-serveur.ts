@@ -754,8 +754,9 @@ export async function moiAssis(supabase: Supabase, moi: Habitant): Promise<Acteu
  * en scène), sa phrase seule (jamais les commentaires des autres), de moins de `FIL_JOURS` jours. Jamais pour un 15-17 ans
  * (`sesDixHuitAns` doit dire oui) : rien de lui ne sort de ClikMe sans son accord.
  */
+// (19 décembre 2026, le propriétaire : le post d'un 15-17 ans s'ouvre aussi dans le portail, comme il peut déjà partager
+// ses propres posts ; seulement le sien, avec sa phrase, jamais un ami mis en scène)
 export async function dernierPostPourInvite(supabase: Supabase, h: string): Promise<{ photo: string; texte: string } | null> {
-  if ((await sesDixHuitAns(supabase, h).catch(() => null)) !== true) return null;
   const depuis = Date.now() - FIL_JOURS * 86_400_000;
   const l = await lireJson<{ p?: { id: string; cree: string }[] }>(supabase, sesPhotos(h));
   const ids = (Array.isArray(l.p) ? l.p : []).filter((x) => idPhotoValide(x?.id) && Date.parse(x.cree) >= depuis).sort((a, b) => b.cree.localeCompare(a.cree)).slice(0, 6);

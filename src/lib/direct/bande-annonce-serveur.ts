@@ -59,7 +59,7 @@ export async function lireBandeAnnonce(supabase: Supabase, table: string, id: st
   return { id, table, pour: prenomInvite(String(f.pour ?? "")), repliques: repliquesNettes(f.repliques, String(f.pour ?? "")), hote: inv.hote };
 }
 
-/** 🎬 (lot AM3) Le dernier vrai post de celui qui invite, pour le portail (null : aucun, ou un 15-17 ans). */
+/** 🎬 (lot AM3) Le dernier vrai post de celui qui invite, pour le portail (null : aucun ; les 15-17 ans aussi depuis le 19/12). */
 export async function postDeLaBandeAnnonce(supabase: Supabase, table: string, id: string): Promise<{ photo: string; texte: string } | null> {
   if (!ID_BA.test(id) || !ID_BANDE_AMIS.test(table)) return null;
   const f = await lireJson<Fiche>(supabase, chemin(id));
