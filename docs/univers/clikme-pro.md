@@ -1,4 +1,4 @@
-# 🏪 ClikMe Pro : le client jugé au comptoir
+# 🏪 ClikMe Pro : photo, Valider, l'IA fait le reste
 
 Idée du propriétaire, 18 décembre 2026 (ses six points, repris ici). **Proposition : rien n'est codé.** La maquette du
 parcours « cadeau du commerçant » attend sa validation ; pas de code avant.
@@ -6,13 +6,53 @@ parcours « cadeau du commerçant » attend sa validation ; pas de code avant.
 **En pause (le propriétaire, 18 décembre 2026, 16 h 11)** : on ne code pas encore la plateforme du commerçant. D'abord
 sécuriser l'appli et la tester pour voir comment tout fonctionne ; ClikMe Pro reprend ensuite.
 
-- Maquette v5 (§ 0 et § 10, « le client jugé au comptoir », 19 décembre 2026) : https://claude.ai/artifact/A6kGWofL2JmJrQFbQJQPV2 (sources dans le dossier du projet
+- Maquette v7 (§ 0, 19 décembre 2026, 13 h) : https://claude.ai/artifact/A6kGWofL2JmJrQFbQJQPV2 (sources dans le dossier du projet
   `clikme-pro/`).
 
 > Pas un générateur de vidéos : **deux personnages qui deviennent les ambassadeurs vivants de son commerce**, et une
 > invitation à ses clients à venir leur répondre.
 
-## 0. Le concept retenu : le client jugé au comptoir (19 décembre 2026, 8 h 53)
+## 0. Le concept du propriétaire (19 décembre 2026, 11 h 13)
+
+> « Ne fais pas seulement parler tes Mini-moi. Fais-les vivre ! »
+
+**C'est le commerçant qui photographie** ce qu'il veut montrer de son entreprise, pour ses réseaux. Les concepts
+précédents (le vote sur un produit, puis « le client jugé au comptoir », § 0 bis) sont abandonnés.
+
+**Les 6 Mini-moi du commerçant** (d'autres en packs) : 🙂 **Mon Mini-moi** (conseille, juge et présente), 😇 **Mon Ange**
+(sage, raisonnable, bienveillant), 😈 **Mon Démon** (impertinent, provocateur, gourmand), 🕵️ **Mon Détective** (enquête,
+découvre, soupçonne), 🦸 **Mon Héros** (relève des défis, défend ses produits), 🎤 **Mon Showman** (humour, spectacle,
+provocations). Le Détective, le Héros et le Showman n'ont pas encore d'images (à fabriquer, coût à annoncer avant).
+
+**Le geste : photo → Valider → l'IA fait le reste.** Aucun choix avant la photo. En coulisse :
+
+1. elle reconnaît la photo et le métier (réglé une fois, à l'inscription) ;
+2. elle range la photo dans une des **5 familles**, adaptées au métier : objets du réel, scènes de rue et saisons,
+   fausses idées et mythes, détails du quotidien, rencontres et situations humaines ;
+3. elle choisit **le duo** parmi les 6 (sans reprendre celui de la veille) : Mini-moi + Détective pour décrypter un objet
+   ou une coulisse, Ange + Démon pour une tentation ou un dilemme, Héros + Showman pour un produit ou une nouveauté ;
+4. elle monte la vidéo verticale (8 à 12 s), les deux Mini-moi **assis sur le bord bas de la photo**, les bulles, la
+   musique, le nom du commerce.
+
+**Un seul écran**, sombre néon (violet profond) : en haut « ← Refaire », le nom du commerce, le badge du duo (touché : un
+autre duo) ; au centre l'aperçu 9:16 (lecture, son, une place « ＋ Réagir ») ; une ligne « 🔄 Changer de duo » et
+« ✏️ Retoucher le texte » ; la famille détectée et « Anti-doublon OK » en petit ; en bas « Partager sur WhatsApp » (ou le
+dernier canal utilisé), puis Instagram, TikTok, Facebook, Télécharger. Pendant la génération, la photo reste avec un
+halo néon et trois étapes : lecture du sujet, choix du duo, bulles et montage. Changer de duo ne refait que la scène.
+S'il manque d'idées, une phrase au-dessus du déclencheur : « Aujourd'hui, tente une photo de coulisses ».
+
+**Trois niveaux d'action** : 🤫 **silencieuse** (une scène drôle sans texte, avec une bibliothèque d'actions
+réutilisables : arriver et repartir, regarder et pointer, se pencher, s'asseoir, faire signe, s'étonner, rire, se
+disputer) ; 💬 **avec des mots** (ce qu'on fait déjà) ; 🪑 **interactive** (les clients font entrer leur propre
+Mini-moi dans la scène, comme les particuliers).
+
+**La voix** : le texte de l'idée parlait de « voix ». La règle du dépôt tient : bulles BD, ou la voix du commerçant
+enregistrée par lui ; pas de voix de synthèse sans une exception décidée par le propriétaire.
+
+**À garder des versions précédentes** : le fil et les messages du commerçant (§ 0 bis), la mémoire et l'anti-redite
+(§ 6, § 8), les résultats en trois colonnes (§ 9 bis), les coûts à mesurer (§ 5).
+
+## 0 bis. Le client jugé au comptoir (19 décembre 2026, 8 h 53, abandonné à 11 h 13)
 
 Le propriétaire a rejeté le concept des versions 1 à 4 : « trop enfantin, pas assez puissant face à TikTok ou
 Instagram ; faire voter des gens pour un croissant, ça ne marchera jamais. » Le défaut de fond : le commerçant parlait de

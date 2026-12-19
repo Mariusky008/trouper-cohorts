@@ -130,9 +130,9 @@ plan », le Double Verdict « 📸 » de ＋ Créer), lisez d'abord `docs/univer
 ＋ Créer, le selfie qui devient figurine ; `?demo=photo|ange|figurine`), lisez d'abord `docs/univers/demo-pablito.md` :
 décidées le 17 décembre 2026.
 
-**Si vous travaillez sur ClikMe Pro** (l'Ange et le Démon du commerçant qui commentent ses photos, le Mini-moi qu'il offre
-à ses clients par QR code, le moteur de variété, la mémoire du commerce, les rendez-vous, l'abonnement), lisez d'abord
-`docs/univers/clikme-pro.md` : proposé le 18 décembre 2026, maquette à valider.
+**Si vous travaillez sur ClikMe Pro** (les 6 Mini-moi du commerçant, « photo → Valider → l'IA fait le reste », les familles
+de photos par métier, le fil du commerçant, la mémoire du commerce, l'abonnement), lisez d'abord
+`docs/univers/clikme-pro.md` : concept du propriétaire du 19 décembre 2026, maquette à valider, pas de code avant.
 
 Règles communes :
 
