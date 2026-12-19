@@ -10,6 +10,7 @@
 import crypto from "node:crypto";
 import sharp from "sharp";
 import { poserPiece } from "./piece-en-hauteur.mjs";
+import { ilYaAujourdhui } from "./aujourdhui-essai.mjs";
 
 const F = "http://127.0.0.1:54321/rest/v1";
 const FAUX = F.replace("/rest/v1", "");
@@ -92,7 +93,7 @@ const j0 = await journee();
 ok(j0 && j0.coucous.length === 0 && j0.visites.length === 0 && j0.salons.n === 0 && j0.salons.prenoms.length === 0, `d'abord, rien : aucun coucou, aucune visite, personne dans les salons (le coucou d'hier et les salons d'hier ne comptent pas) — ${JSON.stringify(j0)}`);
 
 // ═══ UN COUCOU, UNE VISITE ═══
-await json(`${LEA.id}/monde/coucous.json`, { liste: [{ id: "c-zoe", de: ZOE.id, le: ilYa(30 * 3600_000) }, { id: "c-hugo", de: HUGO.id, le: ilYa(600_000) }, { id: "c-hugo2", de: HUGO.id, le: ilYa(300_000) }] });
+await json(`${LEA.id}/monde/coucous.json`, { liste: [{ id: "c-zoe", de: ZOE.id, le: ilYa(30 * 3600_000) }, { id: "c-hugo", de: HUGO.id, le: ilYaAujourdhui(600_000) }, { id: "c-hugo2", de: HUGO.id, le: ilYaAujourdhui(300_000) }] });
 await appel(SAM, `/api/direct/ma-piece?chez=${cleLea}`);
 const toc = garder(await appel(SAM, "/api/direct/visites", { action: "frapper", cle: cleLea }));
 ok(toc.statut === 200, `Sam, son proche, frappe chez elle (${toc.statut})`);
