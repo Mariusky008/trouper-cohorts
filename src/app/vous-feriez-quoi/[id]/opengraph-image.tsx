@@ -4,10 +4,11 @@ import { ImageResponse } from "next/og";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { photoDeQuestionWa, questionWaVue } from "@/lib/direct/photo-commentee-serveur";
 import { PHRASES_WA as P } from "@/lib/direct/double-verdict";
-import { OG_CONTENT_TYPE, OG_SIZE, policesClikme, texteDessinable } from "@/lib/og/clikme-og";
+import { OG_SIZE, policesClikme, texteDessinable } from "@/lib/og/clikme-og";
+import { APERCU_TYPE, apercuLeger } from "@/lib/og/apercu-leger";
 
 export const size = OG_SIZE;
-export const contentType = OG_CONTENT_TYPE;
+export const contentType = APERCU_TYPE;
 export const alt = "Tu ferais quoi ? Réponds d’un toucher, sur ClikMe";
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
@@ -16,7 +17,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const [q, octets, fonts] = await Promise.all([questionWaVue(supabase, id, null).catch(() => null), photoDeQuestionWa(supabase, id).catch(() => null), policesClikme()]);
   const photo = octets ? await sharp(octets).resize({ width: 504, height: 630, fit: "cover" }).jpeg({ quality: 82 }).toBuffer().then((b) => `data:image/jpeg;base64,${b.toString("base64")}`).catch(() => null) : null;
   const question = texteDessinable(q?.question ?? "");
-  return new ImageResponse(
+  return apercuLeger(new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", fontFamily: "Poppins", color: "#fff", backgroundColor: "#140a11", backgroundImage: "radial-gradient(circle at 75% 40%, #3b1530 0%, #140a11 70%)" }}>
         <div style={{ position: "absolute", left: 50, top: 0, width: 504, height: 630, display: "flex", overflow: "hidden", backgroundColor: "#000" }}>{photo ? <img src={photo} alt="" width={504} height={630} /> : null}</div>
@@ -33,5 +34,5 @@ export default async function Image({ params }: { params: Promise<{ id: string }
       </div>
     ),
     { ...OG_SIZE, fonts },
-  );
+  ));
 }

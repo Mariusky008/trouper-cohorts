@@ -6,10 +6,11 @@ import sharp from "sharp";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sceneDuLien } from "@/lib/direct/scene-du-jour-serveur";
 import { PHRASES_SCENE } from "@/lib/direct/scene-du-jour";
-import { OG_CONTENT_TYPE, OG_SIZE, policesClikme } from "@/lib/og/clikme-og";
+import { OG_SIZE, policesClikme } from "@/lib/og/clikme-og";
+import { APERCU_TYPE, apercuLeger } from "@/lib/og/apercu-leger";
 
 export const size = OG_SIZE;
-export const contentType = OG_CONTENT_TYPE;
+export const contentType = APERCU_TYPE;
 export const alt = "Une scène du jour t’attend sur ClikMe";
 
 async function enPng(src: string): Promise<string | null> {
@@ -29,7 +30,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const [scene, fonts] = await Promise.all([sceneDuLien(createAdminClient(), id, null).catch(() => null), policesClikme()]);
   const figurine = scene ? ((scene.tete && (await enPng(scene.tete))) || (await enPng(scene.de.image))) : null;
   const titre = scene ? PHRASES_SCENE.lienTitre(scene.de.prenom) : "Une scène t’attend sur ClikMe";
-  return new ImageResponse(
+  return apercuLeger(new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", fontFamily: "Poppins", color: "#FFF4E6", backgroundColor: "#12060F", backgroundImage: "radial-gradient(circle at 30% 40%, #5a2440 0%, #2a0f22 50%, #12060F 85%)" }}>
         <div style={{ position: "absolute", left: 70, top: 110, width: 600, display: "flex", flexDirection: "column" }}>
@@ -42,5 +43,5 @@ export default async function Image({ params }: { params: Promise<{ id: string }
       </div>
     ),
     { ...OG_SIZE, fonts },
-  );
+  ));
 }
