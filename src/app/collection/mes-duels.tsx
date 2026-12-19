@@ -7,7 +7,7 @@
  * 20 h », « 🗳️ La salle vote jusqu'à 21 h »…), un bouton qui ouvre la scène du duel. Rien tant que je n'en ai pas.
  * Une fois le verdict tombé, le duel s'en va : il est sur l'étagère « ⭐ Mes moments forts ».
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { PHRASES_MES_DUELS as P, boutonEnMots, etatEnMots, type MonDuel } from "@/lib/direct/mes-duels";
 
 function Tete({ src, prenom }: { src: string | null; prenom: string | null }) {
@@ -19,19 +19,21 @@ function Tete({ src, prenom }: { src: string | null; prenom: string | null }) {
   );
 }
 
-export function MesDuels() {
-  const [duels, setDuels] = useState<MonDuel[]>([]);
+/** (`vide` : ce qu'on montre quand il n'y en a aucun, une fois la liste lue — la feuille de Ma maison ; sans lui, rien) */
+export function MesDuels({ vide }: { vide?: ReactNode } = {}) {
+  const [duels, setDuels] = useState<MonDuel[] | null>(null);
   useEffect(() => {
     let fini = false;
     void fetch("/api/direct/fil-videos?mes-duels=1", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { duels?: MonDuel[] } | null) => !fini && setDuels(Array.isArray(j?.duels) ? j.duels : []))
-      .catch(() => undefined);
+      .catch(() => !fini && setDuels([]));
     return () => {
       fini = true;
     };
   }, []);
-  if (!duels.length) return null;
+  if (!duels) return null;
+  if (!duels.length) return vide ? <>{vide}</> : null;
   return (
     <section className="mdu" data-mes-duels={duels.length} aria-label={P.titre}>
       <style>{STYLES}</style>

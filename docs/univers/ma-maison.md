@@ -865,3 +865,17 @@ les gens verront partout ». Ma maison s'épure (plus de fanions « Mes salons �
 soi : la question du jour et « 📼 Revoir » passent dans « Pendant ton absence ») ; sa figurine brille au centre ; dessous,
 le plus gros bouton, « ✨ Ma figurine », ouvre son double du jour (sa tête du jour, sa pancarte, le miroir, ses
 réactions, sa figurine du mois). Tout est dans `docs/univers/ma-figurine.md`.
+
+## 29. 🐞 Ma maison sur un seul écran, sans la pièce (l'audit du 18 décembre 2026, B17 ; 19 décembre 2026)
+
+Le propriétaire, le 19 décembre 2026 : « ma pièce ne sert plus à rien avec le nouveau concept ». Maquette validée :
+https://claude.ai/artifact/Y97KcCPuVTFvz7LdkzJpwq.
+
+- L'interrupteur `PIECE_DANS_MA_MAISON` (`lib/direct/ma-maison-moi.ts`, éteint) : avec la photo commentée, Ma maison est
+  `MaPhotoDuMoment` en mode `seule` (`photo-commentee/ma-photo-du-moment.tsx`) : ma photo du moment, « ✨ Mon Mini-moi du
+  jour » (mon double, `MonDouble`, dès le 2e jour), les tuiles (au 3e jour, avec Figurines), mon étagère, « Qui peut me
+  mettre en scène ? » replié sur une ligne. Mes moments forts et mes « Qui a raison ? » s'ouvrent en feuille.
+- La pièce (le décor, les objets, « ＋ Ajouter chez moi », ⚙️) et « Les humeurs du jour » ne se montrent plus. Rien n'est
+  effacé : `MaisonDuCatalogue` reste montée, cachée (`cachee`), parce qu'elle mène l'inscription (ses passions) ; sa
+  pièce est choisie en silence d'après ses passions, tous les jours (plus seulement le premier), jamais « Choisis ta pièce ».
+- `true` remet la pièce sous les tuiles, comme avant. Essai : `scripts/navigateur/ma-maison-premiers-jours.mjs`.

@@ -23,6 +23,7 @@ import { MaPhotoDuMoment } from "./photo-commentee/ma-photo-du-moment";
 import { usePhotosCommentees } from "./photo-commentee/fil-photos";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MA_MAISON_CATALOGUE } from "@/lib/direct/ma-maison";
+import { PIECE_DANS_MA_MAISON } from "@/lib/direct/ma-maison-moi";
 import { TEXTES_PIECE } from "@/lib/direct/choisis-ta-piece";
 import { DansLesPieces, useBoucle, type PieceVue } from "@/app/univers/piece-vivante";
 import { MaisonDuCatalogue } from "./maison-catalogue";
@@ -79,6 +80,15 @@ export function MaMaison({ actif, catalogue = MA_MAISON_CATALOGUE }: { actif: bo
   // (🐞 l'audit du 18 décembre 2026, B3 : le premier et le deuxième jour, « Publie une photo dans Figurines » alors que
   // l'onglet n'est pas encore là — ma photo du moment et ses tuiles viennent avec lui, au 3e jour : `DEBLOCAGE.figurines`)
   const figurinesOuvert = useDebloque("figurines");
+  // (🐞 l'audit du 18 décembre 2026, B17 : Ma maison sur un seul écran, sans la pièce — `PIECE_DANS_MA_MAISON`. La pièce
+  // reste montée, cachée : c'est elle qui mène l'inscription — ses passions, sa pièce choisie en silence, puis le fil)
+  if (!PIECE_DANS_MA_MAISON && auFormatPhoto)
+    return (
+      <div className="mm mm-seule">
+        <MaPhotoDuMoment actif={actif} seule complet={figurinesOuvert} />
+        {catalogue && <MaisonDuCatalogue actif={actif} cachee />}
+      </div>
+    );
   return (
     <>
       {auFormatPhoto && figurinesOuvert && <MaPhotoDuMoment actif={actif} />}

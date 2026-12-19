@@ -1475,7 +1475,18 @@ export function useMaisonQuiSInstalle(): boolean {
  * 🏠 « Ma maison » : sa pièce (ou le choix de sa pièce). `plein` : toute la hauteur de l'écran (l'adresse d'essai).
  * `onRenoncer` : sans pièce, le choix se ferme (qui garde son univers d'avant, le lot M3) ; sinon il reste ouvert.
  */
-export function MaisonDuCatalogue({ actif, plein = false, onRenoncer }: { actif: boolean; plein?: boolean; onRenoncer?: () => void }) {
+export function MaisonDuCatalogue({
+  actif,
+  plein = false,
+  onRenoncer,
+  cachee = false,
+}: {
+  actif: boolean;
+  plein?: boolean;
+  onRenoncer?: () => void;
+  /** (🐞 l'audit B17 : la pièce ne se montre plus — seulement l'inscription qu'elle mène : ses passions, sa pièce choisie en silence) */
+  cachee?: boolean;
+}) {
   const [maison, setMaison] = useState<MaMaisonVue | null>(null);
   const [erreur, setErreur] = useState("");
   const [catalogue, setCatalogue] = useState<CatalogueMaison | null>(null);
@@ -1528,7 +1539,7 @@ export function MaisonDuCatalogue({ actif, plein = false, onRenoncer }: { actif:
   // (🐞 l'audit du 18 décembre 2026, B18 : « Choisis ta pièce » s'imposait en plein écran, sans ✕ — et sans issue quand
   // les pièces ne se chargeaient pas. On peut maintenant le fermer ; un bouton le rouvre, à la place de sa pièce.)
   const [repousse, setRepousse] = useState(false);
-  const ouvert = choix || (sansPiece && themes === "fait" && !premierJour && !repousse);
+  const ouvert = !cachee && (choix || (sansPiece && themes === "fait" && !premierJour && !repousse));
   useEffect(() => {
     if (!ouvert || catalogue) return;
     let fini = false;
@@ -1558,13 +1569,14 @@ export function MaisonDuCatalogue({ actif, plein = false, onRenoncer }: { actif:
     setMaison(r.maison);
     setCatalogue(null);
     setChoix(false);
-    if (premiere && !premierJour) setInvite(true);
+    if (premiere && !premierJour && !cachee) setInvite(true);
     return null;
   }
   // 👣 (lot 2) le premier jour : sa pièce d'après ses passions, sans la lui demander, puis le fil — sa première vidéo
   const auto = useRef(false);
   useEffect(() => {
-    if (!premierJour || !sansPiece || themes !== "fait" || auto.current) return;
+    // (B17 : la pièce cachée, elle est choisie ainsi tous les jours, sans la montrer)
+    if (!(premierJour || cachee) || !sansPiece || themes !== "fait" || auto.current) return;
     auto.current = true;
     void (async () => {
       const [cat, passions] = await Promise.all([
@@ -1575,12 +1587,12 @@ export function MaisonDuCatalogue({ actif, plein = false, onRenoncer }: { actif:
       ]);
       const cle = pieceDesPassions(passions, cat);
       const erreur = cle ? await choisir({ cle: cle as PieceAuCatalogue["cle"] }) : "Pas de pièce";
-      // (sans réponse du serveur : le choix d'avant, comme les autres jours)
-      if (erreur) return setChoix(true);
-      window.location.hash = "#decouvrir";
+      // (sans réponse du serveur : le choix d'avant, comme les autres jours ; la pièce cachée : rien)
+      if (erreur) return cachee ? undefined : setChoix(true);
+      if (premierJour) window.location.hash = "#decouvrir";
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [premierJour, sansPiece, themes]);
+  }, [premierJour, sansPiece, themes, cachee]);
   // 🚪 (lot F2 du fil, déplacé par l'audit du 28/11) « Qui peut venir voir ta pièce ? » : plus à l'inscription (ses proches
   // seulement, d'office), mais quand sa pièce reçoit sa première chose — s'il n'a jamais répondu. C'est là qu'elle a un sens.
   const [porte, setPorte] = useState(false);
@@ -1595,12 +1607,12 @@ export function MaisonDuCatalogue({ actif, plein = false, onRenoncer }: { actif:
   }, []);
   // 🧭 (la maison pas encore lue, sa première pièce à choisir, « Tes proches », la question de la porte : elle s'installe)
   useEffect(() => {
-    poserInstallation(Boolean(actif && !erreur && (!maison || (sansPiece && !repousse) || invite || porte)));
+    poserInstallation(Boolean(actif && !erreur && (cachee ? sansPiece && themes !== "fait" : !maison || (sansPiece && !repousse) || invite || porte)));
     return () => poserInstallation(false);
-  }, [actif, erreur, maison, sansPiece, repousse, invite, porte]);
+  }, [actif, erreur, maison, sansPiece, repousse, invite, porte, cachee, themes]);
   return (
-    <div className={`mmc${plein ? " plein" : ""}`}>
-      {erreur ? (
+    <div className={`mmc${plein ? " plein" : ""}`} style={cachee ? { display: "none" } : undefined}>
+      {cachee ? null : erreur ? (
         <p className="mmc-erreur-grande">{erreur}</p>
       ) : !maison ? (
         <div className="mmc-scene attente" aria-hidden="true" />

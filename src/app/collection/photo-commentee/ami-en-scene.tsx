@@ -24,9 +24,11 @@ async function poster(corps: Record<string, unknown>): Promise<{ error?: string;
 }
 
 /** « Qui peut me mettre en scène ? » : trois choix, gardés tout de suite. */
-export function RegleSceneChoix() {
+/** (`replie` : 🐞 l'audit B17, Ma maison sur un seul écran — une ligne, le choix du moment ; un toucher la déplie) */
+export function RegleSceneChoix({ replie = false }: { replie?: boolean } = {}) {
   const [scene, setScene] = useState<RegleScene | null>(null);
   const [note, setNote] = useState("");
+  const [deplie, setDeplie] = useState(!replie);
   useEffect(() => {
     let fini = false;
     fetch("/api/direct/photo-commentee?reglage=1", { cache: "no-store" })
@@ -45,8 +47,21 @@ export function RegleSceneChoix() {
     if (r.error) {
       setScene(avant);
       setNote(r.error);
-    } else setNote(A.regleGardee);
+    } else {
+      setNote(A.regleGardee);
+      if (replie) setDeplie(false);
+    }
   };
+  if (!deplie)
+    return (
+      <button type="button" className="ams-regle-ligne" aria-expanded="false" onClick={() => setDeplie(true)} data-regle-repliee>
+        <span>
+          <strong>{A.regleTitre}</strong>
+          <small>{note || (REGLES_SCENE.find((r) => r.cle === scene)?.nom ?? "…")}</small>
+        </span>
+        <i aria-hidden="true">›</i>
+      </button>
+    );
   return (
     <div className="ams-regle" role="radiogroup" aria-label={A.regleTitre}>
       <strong>{A.regleTitre}</strong>
@@ -135,6 +150,11 @@ export const STYLES_AMI = `
 .ams-facon{flex:1.3;border:1px solid rgba(255,196,140,.14);background:#261b16;color:#fff4e6}
 .ams-non{border:0;background:none;color:#cdb8a4}
 .ams-regle{display:flex;flex-direction:column;gap:6px}
+.ams-regle-ligne{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border:1px solid rgba(255,196,140,.16);border-radius:16px;background:transparent;color:#fff4e6;font:inherit;text-align:left;cursor:pointer}
+.ams-regle-ligne span{display:flex;flex-direction:column;flex:1;gap:2px}
+.ams-regle-ligne strong{font-size:14px}
+.ams-regle-ligne small{font-size:12.5px;color:#ffb37a}
+.ams-regle-ligne i{font-style:normal;color:#cdb8a4;font-size:18px}
 .ams-regle strong{font-size:14px}
 .ams-regle button{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border-radius:14px;border:2px solid rgba(255,196,140,.14);background:#1c1411;color:#fff4e6;text-align:left;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .ams-regle button span{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid #f5a23a}

@@ -5,7 +5,7 @@
  * la liste). `src/lib/direct/moments-forts.ts` ; maquette validée le 5 décembre 2026,
  * https://claude.ai/artifact/SNsVfsb5xFXwCPd457v7cT#r5. À moi seul ; rien tant que je n'ai pas d'épisode.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { EpisodeDuel } from "./episode-duel";
 import { dureeDeLEpisode, plansDeLEpisode, titreDeLEpisode, type DebatTermine, type GroupeEpisodes } from "@/lib/direct/episode-duel";
@@ -203,8 +203,9 @@ function Bibliotheque({ groupes, onLire, onFermer }: { groupes: GroupeEpisodes[]
 }
 
 /** ⭐ L'étagère de Ma maison : les couvertures debout, « Tout voir › ». */
-export function MesMomentsForts() {
-  const [groupes, setGroupes] = useState<GroupeEpisodes[]>([]);
+/** (`vide` : ce qu'on montre quand il n'y en a aucun, une fois la liste lue — la feuille de Ma maison ; sans lui, rien) */
+export function MesMomentsForts({ vide }: { vide?: ReactNode } = {}) {
+  const [groupes, setGroupes] = useState<GroupeEpisodes[] | null>(null);
   const [ouvert, setOuvert] = useState<Ouvert | null>(null);
   const [biblio, setBiblio] = useState(false);
   useEffect(() => {
@@ -212,12 +213,13 @@ export function MesMomentsForts() {
     void fetch("/api/direct/fil-videos?episodes=1", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { groupes?: GroupeEpisodes[] } | null) => !fini && setGroupes(Array.isArray(j?.groupes) ? j.groupes : []))
-      .catch(() => undefined);
+      .catch(() => !fini && setGroupes([]));
     return () => {
       fini = true;
     };
   }, []);
-  if (!groupes.length) return null;
+  if (!groupes) return null;
+  if (!groupes.length) return vide ? <>{vide}</> : null;
   return (
     <section className="mf-etagere" data-moments-forts aria-label={P.titre}>
       <style>{STYLES_MF}</style>
