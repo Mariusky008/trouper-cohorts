@@ -420,6 +420,8 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours
     }),
   );
   const recents = listes.flat().sort((a, b) => b.cree.localeCompare(a.cree)).slice(0, o.max ?? 30);
+  // (🔔 F5 : les conversations que je suis, une seule lecture)
+  const suivies = new Set(await mesPhotosSuivies(supabase, moi.id));
   const rushes = new Map<string, Promise<Rush | null>>();
   const rushDe = (h: string, cle: string) => {
     const k = `${h}/${cle}`;
@@ -507,6 +509,7 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours
         commentaires: mise ? [mise, ...commentaires] : commentaires,
         ...(ami && s(ami.h) === moi.id && ami.statut !== "vrai" ? { miseDemandee: ami.statut as StatutMise } : {}),
         peutCommenter: r.h !== moi.id && !(ami?.statut === "demande" && s(ami.h) === moi.id),
+        ...(r.h !== moi.id && suivies.has(r.id) ? { suivie: true } : {}),
         place,
         sans,
         extrait,
@@ -641,6 +644,8 @@ export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unkno
   if (choix) await prevenirUnHabitant(supabase, p.fiche.h, { titre: PHRASES_VERDICT.notifReponse(s(moi.prenom) || "Un proche"), corps: `« ${texte} »`, url: `/collection#figurines`, tag: `reponses-${p.id}` }).catch(() => 0);
   // (📸 B12 : l'auteur le voit dans Activité, et son téléphone sonne — sauf pour « Vous feriez quoi ? », déjà prévenu)
   await prevenirSurUnePhoto(supabase, p.fiche.h, { auteur: moi.id, prenom: s(moi.prenom) || "Un proche", photo: p.id, titre: s(p.fiche.texte), texte, vocal: Boolean(voix), sorte: "n", sansTelephone: Boolean(choix), ...coteDe(quiBrut) }).catch(() => undefined);
+  // (🔔 F5 : ceux qui suivent la conversation, seulement pour un message public)
+  if (!liste.at(-1)?.prive) await prevenirLesSuiveurs(supabase, { photo: p.id, titre: s(p.fiche.texte), auteurPhoto: s(p.fiche.h), moi, texte, vocal: Boolean(voix) }).catch(() => undefined);
   return { id };
 }
 
@@ -665,7 +670,40 @@ export async function repondre(supabase: Supabase, moi: Habitant, idBrut: unknow
   if (!(await ecrireJson(supabase, ficheCommentaires(id), { c: liste }))) return { error: "Ton Mini-moi n'a pas répondu. Réessaie.", statut: 502 };
   // (📸 B12 : celui à qui l'auteur répond le voit dans Activité, et son téléphone sonne)
   await prevenirSurUnePhoto(supabase, cible.h, { auteur: moi.id, prenom: s(moi.prenom) || "Ton proche", photo: id, titre: s(f.texte), texte, vocal: Boolean(voix), sorte: "r", ...coteDe(quiBrut) }).catch(() => undefined);
+  if (cible.prive !== true) await prevenirLesSuiveurs(supabase, { photo: id, titre: s(f.texte), auteurPhoto: moi.id, moi, pour: cible.h, texte, vocal: Boolean(voix) }).catch(() => undefined);
   return { id: nouveau };
+}
+
+// ─── 🔔 (lot F5, 19 décembre 2026) « ME PRÉVENIR » : SUIVRE LA CONVERSATION SOUS LA PHOTO D'UN PROCHE ───
+const ficheSuiveurs = (id: string) => `photos-commentees/${id}-suiveurs.json`;
+const mesSuivies = (h: string) => `${h}/photo-commentee/suivies.json`;
+const SUIVEURS_MAX = 50;
+async function mesPhotosSuivies(supabase: Supabase, h: string): Promise<string[]> {
+  const f = await lireJson<{ p?: unknown[] }>(supabase, mesSuivies(h)).catch(() => ({}) as { p?: unknown[] });
+  return (Array.isArray(f.p) ? f.p : []).map(s).filter((x) => Boolean(idPhotoValide(x)));
+}
+async function suiveursDe(supabase: Supabase, id: string): Promise<string[]> {
+  const f = await lireJson<{ h?: unknown[] }>(supabase, ficheSuiveurs(id)).catch(() => ({}) as { h?: unknown[] });
+  return (Array.isArray(f.h) ? f.h : []).map(s).filter(Boolean);
+}
+/** Suivre (ou ne plus suivre) la conversation sous la photo d'un proche. */
+export async function suivrePhoto(supabase: Supabase, moi: Habitant, idBrut: unknown, oui: unknown): Promise<{ suivie?: boolean; error?: string; statut?: number }> {
+  const p = await photoDUnProche(supabase, moi, idBrut);
+  if (!p) return { error: "Cette photo n'est plus là.", statut: 404 };
+  const avant = await suiveursDe(supabase, p.id);
+  const apres = oui === true ? [...new Set([...avant, moi.id])].slice(-SUIVEURS_MAX) : avant.filter((h) => h !== moi.id);
+  if (!(await ecrireJson(supabase, ficheSuiveurs(p.id), { h: apres }))) return { error: "Ça n'est pas passé. Réessaie.", statut: 502 };
+  const miennes = await mesPhotosSuivies(supabase, moi.id);
+  await ecrireJson(supabase, mesSuivies(moi.id), { p: oui === true ? [...new Set([...miennes, p.id])].slice(-200) : miennes.filter((x) => x !== p.id) });
+  return { suivie: oui === true };
+}
+/** Un message public sous la photo : ceux qui la suivent sont prévenus (pas celui qui écrit, ni l'auteur ni le destinataire, déjà prévenus). */
+async function prevenirLesSuiveurs(supabase: Supabase, o: { photo: string; titre: string; auteurPhoto: string; moi: Habitant; pour?: string; texte: string; vocal: boolean }): Promise<void> {
+  const l = (await suiveursDe(supabase, o.photo)).filter((h) => h !== o.moi.id && h !== o.auteurPhoto && h !== o.pour);
+  if (!l.length) return;
+  // (toujours proche de l'auteur : sinon il ne voit plus la photo, il n'est plus prévenu)
+  const amis = new Set(await amisDe(supabase, o.auteurPhoto).catch(() => [] as string[]));
+  await Promise.all(l.filter((h) => amis.has(h)).map((h) => prevenirSurUnePhoto(supabase, h, { auteur: o.moi.id, prenom: s(o.moi.prenom) || "Un proche", photo: o.photo, titre: o.titre, texte: o.texte, vocal: o.vocal, sorte: "n", suivi: true }).catch(() => undefined)));
 }
 
 // ─── 👯 (lot PC7) L'AMI MIS EN SCÈNE ───

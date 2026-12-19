@@ -31,7 +31,7 @@ type Etat = { a: ActiviteVue } | { erreur: string } | null;
 function quiEtQuoi(l: LigneActivite): { qui: string; quoi: string; initiale: string } {
   const n = Math.max(1, l.prenoms.length);
   const qui = l.reponse ? l.reponse.prenom : listePrenoms(l.prenoms);
-  const quoi = l.cercle === "photo" ? (l.reponse ? P.quoi.reponduPhoto : P.quoi.commente(n)) : l.reponse ? P.quoi.repondu : l.cercle === "proches" ? P.quoi.reagi(n) : l.groupe ? P.quoi.ecritDans(n) : P.quoi.ecrit(n);
+  const quoi = l.cercle === "photo" ? (l.reponse ? P.quoi.reponduPhoto : l.suivie ? P.quoi.ecritSuivie(n) : P.quoi.commente(n)) : l.reponse ? P.quoi.repondu : l.cercle === "proches" ? P.quoi.reagi(n) : l.groupe ? P.quoi.ecritDans(n) : P.quoi.ecrit(n);
   const initiale = ((l.reponse?.prenom ?? l.prenoms[0] ?? "").trim()[0] ?? "·").toUpperCase();
   return { qui, quoi, initiale };
 }

@@ -114,6 +114,8 @@ export type PhotoVue = {
   commentaires: CommentaireVue[];
   /** (lot PC2) je peux venir m'asseoir à côté (la photo d'un proche) */
   peutCommenter: boolean;
+  /** 🔔 (lot F5) je suis la conversation sous cette photo (« Me prévenir ») */
+  suivie?: boolean;
   /** (lot PC4) sans photo : la phrase (ou les deux choix) sur un fond ; `photo` est alors vide */
   sans: SansPhoto | null;
   /** 🎬 (lot PC5) un moment de 6 s d'une vidéo du jour à la place de la photo (la vidéo YouTube n'est jamais copiée) */
@@ -277,6 +279,10 @@ export const PHRASES_PHOTO_COMMENTEE = {
   bandeauNouveaux: (n: number) => `💬 ${n} nouveau${n > 1 ? "x" : ""} message${n > 1 ? "s" : ""} · Voir`,
   sInstalle: (prenom: string) => `${prenom} s’est installé`,
   discussionAvec: (prenom: string) => `Avec ${prenom}`,
+  // (🔔 lot F5)
+  mePrevenir: "🔔 Me prévenir",
+  mePrevenirDit: "Un mot quand quelqu’un écrit ici",
+  prevenu: "🔕 Ne plus me prévenir",
   repondu: "✓ Ton Mini-moi a répondu",
   personne: "Personne ne s'est encore assis à côté.",
   // (lot PC12)

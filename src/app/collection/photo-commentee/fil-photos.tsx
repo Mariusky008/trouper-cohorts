@@ -713,11 +713,27 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
  * « Nouveau » avant le premier message pas encore lu, « ↩︎ Répondre » sous chaque message auquel je peux répondre.
  * Avant F3, c'était « Tout lire » : une liste par invité, où l'on se perdait dès deux allers-retours.
  */
-function ToutLire({ p, lu, onFermer, onRepondre, onAsseoir }: { p: PhotoVue | null; /** ma lecture d'avant (l'heure) */ lu?: string; onFermer: () => void; onRepondre: (p: PhotoVue, c: CommentaireVue) => void; onAsseoir: (p: PhotoVue) => void }) {
+function ToutLire({ p, lu, onFermer, onRepondre, onAsseoir, onMaj }: { p: PhotoVue | null; /** ma lecture d'avant (l'heure) */ lu?: string; onFermer: () => void; onRepondre: (p: PhotoVue, c: CommentaireVue) => void; onAsseoir: (p: PhotoVue) => void; onMaj?: () => void }) {
+  // 🔔 (lot F5) « Me prévenir » : chez un proche, suivre la conversation sous sa photo
+  const [suivie, setSuivie] = useState<boolean | null>(null);
+  const [suit, setSuit] = useState(false);
+  const suivre = async (x: PhotoVue, oui: boolean) => {
+    if (suit) return;
+    setSuit(true);
+    const r = await appeler<{ suivie?: boolean }>({ action: "suivre", id: x.id, oui });
+    setSuit(false);
+    if (!r.error) {
+      setSuivie(oui);
+      onMaj?.();
+    }
+  };
   const [vue, setVue] = useState<PhotoVue | null>(p);
   const [avec, setAvec] = useState<string | null>(null);
   if (p && p !== vue) {
-    if (p.id !== vue?.id) setAvec(null);
+    if (p.id !== vue?.id) {
+      setAvec(null);
+      setSuivie(null);
+    }
     setVue(p);
   }
   const v = vue;
@@ -769,6 +785,12 @@ function ToutLire({ p, lu, onFermer, onRepondre, onAsseoir }: { p: PhotoVue | nu
                 {P.tout}
               </button>
             </div>
+          )}
+          {!v.moi && (
+            <button type="button" className={`pcm-me-prevenir${(suivie ?? v.suivie) ? " on" : ""}`} onClick={() => void suivre(v, !(suivie ?? v.suivie))} disabled={suit} aria-pressed={Boolean(suivie ?? v.suivie)} data-me-prevenir={(suivie ?? v.suivie) ? "oui" : "non"}>
+              {(suivie ?? v.suivie) ? P.prevenu : P.mePrevenir}
+              {!(suivie ?? v.suivie) && <small>{P.mePrevenirDit}</small>}
+            </button>
           )}
           <ol className="pcm-messagerie" data-messagerie>
             {/* (la photo commence la conversation : la phrase de son auteur) */}
@@ -1778,6 +1800,7 @@ export function FilPhotos() {
         onFermer={() => setALire(null)}
         onRepondre={(x, c) => (setALire(null), setJuste(""), setDepart(null), setCible({ p: x, c }))}
         onAsseoir={(x) => (setALire(null), setJuste(""), setDepart(null), setACote(x))}
+        onMaj={() => void lire()}
       />
       <Garder p={aGarder} proches={fil.proches} onFermer={() => setAGarder(null)} onGardee={() => void lire()} />
       <PartagerPost p={aPartager} onFermer={() => setAPartager(null)} />
@@ -2014,6 +2037,10 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-msg-repondre{display:block;min-height:32px;margin-top:4px;padding:0 10px;border:0;border-radius:999px;background:rgba(255,255,255,.12);color:inherit;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
 .pcm-msg-nouveau{display:flex;align-items:center;gap:8px;color:#ff6fb5;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
 .pcm-msg-nouveau::before,.pcm-msg-nouveau::after{content:"";flex:1;height:1.5px;background:#ff6fb5;opacity:.6}
+.pcm-me-prevenir{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;min-height:44px;margin:0 0 12px;padding:8px 14px;border:1.5px solid rgba(242,196,107,.5);border-radius:14px;background:rgba(242,196,107,.1);color:#fff4e6;font:inherit;font-size:14px;font-weight:800;text-align:left;cursor:pointer}
+.pcm-me-prevenir small{font-weight:600;opacity:.75;font-size:12px}
+.pcm-me-prevenir.on{border-color:rgba(255,244,230,.2);background:rgba(255,255,255,.05);font-weight:700}
+.pcm-me-prevenir:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .pcm-msg-installe{align-self:center;font-size:12px;opacity:.6}
 .pcm-discussion .pcm-repondre-champ{position:sticky;bottom:0;margin-top:12px}
 .pcm-verre{position:absolute;top:4%;max-width:74%;z-index:4;display:flex;flex-direction:column;gap:2px;padding:7px 12px 8px;border-radius:16px;background:rgba(255,250,240,.72);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);color:#1a0f0a;box-shadow:0 2px 12px rgba(0,0,0,.2);animation:pcm-verre-entre .35s ease-out}

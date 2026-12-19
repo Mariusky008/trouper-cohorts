@@ -31,7 +31,9 @@ const attendre = async (f, ms = 8000) => {
 const qui = (n, prenom) => ({ id: `a6a6a6a6-0000-4000-8000-00000000a60${n}`, jeton: `jeton-partage-post-0${n}`, prenom });
 const LOU = qui(1, "Lou");
 const NOE = qui(2, "Noé");
-const GENS = [LOU, NOE];
+// (🔔 F5 : Zia, proche de Lou, suit la conversation sous sa photo ; Noé, proche de Lou, y écrit)
+const ZIAQ = qui(3, "Zia");
+const GENS = [LOU, NOE, ZIAQ];
 const maintenant = new Date().toISOString();
 await semer("human_habitants", GENS.map((x) => ({ id: x.id, device_token: x.jeton, prenom: x.prenom, ville_slug: "dax" })));
 const assise = await sharp({ create: { width: 400, height: 600, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
@@ -46,6 +48,9 @@ for (const x of GENS) {
   await json(`${x.id}/majeur.json`, { age: 30, adulte: true, le: maintenant });
   await semer("clik_ma_figurine", [{ habitant_id: x.id, prenom: x.prenom, photo: `${x.id}/photo.jpg`, accord_le: maintenant, neutre: `${x.id}/perso/v1/assise.png`, parle: `${x.id}/perso/v1/assise.png`, prete_le: maintenant }]);
 }
+await json(`${LOU.id}/proches.json`, { ids: [NOE.id, ZIAQ.id] });
+await json(`${NOE.id}/proches.json`, { ids: [LOU.id] });
+await json(`${ZIAQ.id}/proches.json`, { ids: [LOU.id] });
 // (les posts : celui de Lou avec sa photo, une phrase sans photo de Lou, celui de Noé)
 const photo = await sharp({ create: { width: 800, height: 1000, channels: 3, background: { r: 40, g: 120, b: 200 } } }).jpeg().toBuffer();
 const PL = "louphoto0001";
@@ -87,10 +92,9 @@ ok(/og:image/.test(html) && /Lou t’a gardé une place au bord de sa photo/.tes
 // 💬 (lot F5) avec la conversation : Noé a dit oui (son prénom), Zia n'a rien dit (une silhouette), Tom a 16 ans et un
 // message privé de Noé (jamais dehors), puis la réponse de Lou
 console.log("· 💬 avec la conversation (F5)");
-const ZIA = "a6a6a6a6-0000-4000-8000-00000000a603";
+const ZIA = ZIAQ.id;
 const TOM = "a6a6a6a6-0000-4000-8000-00000000a604";
 await json(`${NOE.id}/reglage-partage.json`, { oui: true, le: maintenant });
-await json(`${ZIA}/majeur.json`, { age: 30, adulte: true, le: maintenant });
 await json(`${TOM}/majeur.json`, { age: 16, adulte: false, le: maintenant });
 const t = (m) => new Date(Date.now() - (10 - m) * 60_000).toISOString();
 await json(`photos-commentees/${PL}-commentaires.json`, {
@@ -119,6 +123,28 @@ ok(reg.oui === true && reg.demander === false, "Noé : son réglage, oui, plus r
 const regLou = await fetch(`${BASE}/api/direct/reglage-partage`, { headers: { cookie: `clikme_habitant=${LOU.jeton}` } }).then((r) => r.json());
 ok(regLou.oui === null && regLou.demander === true, "Lou : pas encore répondu, la question viendra");
 ok((await conv(LOU, ID, false)).statut === 200 && !/data-conversation/.test(await (await fetch(`${BASE}/post/${ID}`)).text()), "sans la conversation : la page redevient mon post seul");
+
+// 🔔 (F5) « Me prévenir » : Zia suit la conversation sous la photo de Lou ; Noé y écrit : Zia est prévenue
+console.log("· 🔔 me prévenir (F5)");
+const act = async (x, corps) => {
+  const r = await fetch(`${BASE}/api/direct/photo-commentee`, { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${x.jeton}` }, body: JSON.stringify(corps) });
+  return { statut: r.status, ...((await r.json().catch(() => ({}))) ?? {}) };
+};
+ok((await act(LOU, { action: "suivre", id: PL, oui: true })).statut === 404, "ma propre photo : pas de « Me prévenir »");
+ok((await act(ZIAQ, { action: "suivre", id: PN, oui: true })).statut === 404, "la photo de Noé (pas mon proche) : non");
+const sv = await act(ZIAQ, { action: "suivre", id: PL, oui: true });
+ok(sv.statut === 200 && sv.suivie === true, `Zia suit la conversation sous la photo de Lou (${sv.statut})`);
+const filZia = await fetch(`${BASE}/api/direct/photo-commentee`, { headers: { cookie: `clikme_habitant=${ZIAQ.jeton}` } }).then((r) => r.json());
+ok((filZia.photos ?? []).find((x) => x.id === PL)?.suivie === true, "… et son fil le sait (🔕 Ne plus me prévenir)");
+const cm = await act(NOE, { action: "commenter", id: PL, texte: "On y retourne demain", ton: null, ia: false, prive: false });
+ok(cm.statut === 200, `Noé écrit sous la photo (${cm.statut} ${cm.error ?? ""})`);
+const actZia = await fetch(`${BASE}/api/direct/activite`, { headers: { cookie: `clikme_habitant=${ZIAQ.jeton}` } }).then((r) => r.json());
+const ligneZia = (actZia.lignes ?? []).find((l) => l.cercle === "photo" && l.video === PL);
+ok(Boolean(ligneZia?.suivie) && /On y retourne demain/.test(JSON.stringify(ligneZia)), "Activité de Zia : « Noé a écrit dans une conversation que tu suis »");
+await act(NOE, { action: "commenter", id: PL, texte: "Message privé pour Lou", ton: null, ia: false, prive: true });
+const actZia2 = await fetch(`${BASE}/api/direct/activite`, { headers: { cookie: `clikme_habitant=${ZIAQ.jeton}` } }).then((r) => r.json());
+ok(!/Message privé pour Lou/.test(JSON.stringify(actZia2)), "un message privé : Zia n'en sait rien");
+ok((await act(ZIAQ, { action: "suivre", id: PL, oui: false })).suivie === false, "Zia ne suit plus");
 
 const b = await lancer();
 try {
