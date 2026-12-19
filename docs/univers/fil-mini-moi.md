@@ -45,7 +45,7 @@ message.
 | F1 | La carte de fil (tête, barre, aperçu des 2 derniers, « Voir la discussion », champ « Réponds à X… ») ; les bulles en verre dépoli dans la photo | codé |
 | F2 | Répondre : « Qui répond ? » (moi, attitudes, Ange, Démon) ; Réagir et Ange/Démon dans la barre. Pas encore : « les deux » et l'IA pour une réponse | codé |
 | F3 | Lire : conversations par personne, « Nouveau », répondre à un message, entrer dans une conversation publique, bandeau et pastilles | à faire |
-| F4 | Inviter avec le Mini-moi choisi, portail sans le rond | à faire |
+| F4 | Inviter avec le Mini-moi choisi, portail sans le rond | codé |
 
 ## 4. Le lot F1 dans le code
 
@@ -74,3 +74,14 @@ message.
   Démon, s'ils sont faits), 📤 Partager, 🪑 Garder une place. « Voir la discussion » passe sous l'aperçu.
 - Dans le fil, l'invité ou la réponse de l'auteur s'assoit avec ce rush ; la bulle du Démon est rose sombre, son nom dit
   « son Démon ».
+
+## 6. Le code du lot F4 (inviter avec le Mini-moi choisi)
+
+- `lib/direct/amis.ts` : `MINIS_INVITE` (moi, rit, ange, demon), `NOMS_MINIS_INVITE`, `BandeAnnonceVue.mini`.
+- `lib/direct/bande-annonce-serveur.ts` : `minisPourInviter` (moi = rush assis, sinon debout ; rit ; Ange et Démon assis,
+  calmes), la fiche garde `mini`, `lireBandeAnnonce` rend le rush choisi (sinon moi, sinon l'ancienne image).
+- `GET /api/direct/bande-annonce` : mes Mini-moi qui peuvent inviter ; `POST` reçoit `mini`.
+- `feuille-amis.tsx` : « Quel Mini-moi l'invite ? » (`[data-minis]`, `[data-mini]`), la vignette joue le rush choisi.
+- `portail.tsx` : le Mini-moi vivant (`RushEnBoucle`), le rond lumineux (`po-anneau`) retiré.
+- L'aperçu WhatsApp de l'invitation garde l'image fixe du Mini-moi (une vidéo ne s'y montre pas).
+

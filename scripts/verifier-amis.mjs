@@ -94,6 +94,15 @@ ok(/f\.sans \|\| f\.extrait \|\| f\.ami/.test(dernier), "ni phrase sans photo, n
 const figurine = readFileSync("src/app/univers/figurine/page.tsx", "utf8");
 ok(figurine.includes("invite") && figurine.includes("ID_BANDE_AMIS"), "l'invitation suit l'inscription dans l'adresse");
 
+console.log("· 📰 le Mini-moi qui invite (F4)");
+ok(A.MINIS_INVITE.join() === "moi,rit,ange,demon" && A.miniInviteValide("ange") && !A.miniInviteValide("pirate") && !A.miniInviteValide(undefined), "moi, moi qui rit, mon Ange, mon Démon ; rien d'autre");
+ok(A.MINIS_INVITE.every((m) => A.NOMS_MINIS_INVITE[m] && !/figurine|exemple/i.test(A.NOMS_MINIS_INVITE[m])), "chacun a son nom à l'écran (Mini-moi, jamais « figurine »)");
+const baServeur = readFileSync("src/lib/direct/bande-annonce-serveur.ts", "utf8");
+ok(/miniInviteValide\(mini\)/.test(baServeur) && /minisPourInviter\(supabase, f\.h\)/.test(baServeur), "le Mini-moi choisi est gardé, puis rejoué vivant (sinon moi, sinon l'image d'avant)");
+ok(!/po-anneau/.test(portail) && /RushEnBoucle/.test(portail), "le portail : plus de rond derrière, le Mini-moi vivant");
+const feuille = readFileSync("src/app/collection/feuille-amis.tsx", "utf8");
+ok(/data-minis/.test(feuille) && /mini \}\)/.test(feuille), "la feuille : choisir son Mini-moi, envoyé avec l'invitation");
+
 console.log("· 📲 face à face (AM5)");
 ok(A.nouvellesCles(["a", "b"], ["b", "a", "c"]).join() === "c" && A.nouvellesCles([], []).length === 0, "le nouveau venu : une clé qui n'était pas là");
 const O = "https://clikme.fr";

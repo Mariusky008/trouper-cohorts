@@ -159,9 +159,22 @@ export type BandeAnnonceVue = {
   pour: string;
   repliques: string[];
   hote: { prenom: string; figurine: string | null };
+  /** 📰 (lot F4) le Mini-moi qui l'invite, vivant (un rush, adresse signée un jour) ; sans lui, l'image d'avant */
+  mini?: { qui: MiniInvite; rush: RushInvite };
 };
 
+/**
+ * 📰 (lot F4, `docs/univers/fil-mini-moi.md`) Quel Mini-moi envoie l'invitation : moi assis, moi qui rit, mon Ange ou mon
+ * Démon. Seulement ceux qui sont tournés ; « moi » par défaut.
+ */
+export const MINIS_INVITE = ["moi", "rit", "ange", "demon"] as const;
+export type MiniInvite = (typeof MINIS_INVITE)[number];
+export const miniInviteValide = (x: unknown): x is MiniInvite => (MINIS_INVITE as readonly unknown[]).includes(x);
+export const NOMS_MINIS_INVITE: Record<MiniInvite, string> = { moi: "Moi", rit: "Moi qui rit", ange: "😇 Mon Ange", demon: "😈 Mon Démon" };
+export type RushInvite = { video: string; debut?: number; fin?: number; vert?: true };
+
 export const PHRASES_BA = {
+  quiInvite: "Quel Mini-moi l’invite ?",
   prenom: "Son prénom, en néon sur la chaise",
   chapo: "Ce qui part : une bande-annonce où ton Mini-moi l’accueille, lui montre sa chaise et ton dernier post.",
   dira: "Ce que ton Mini-moi lui dira",
