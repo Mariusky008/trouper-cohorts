@@ -15,7 +15,7 @@
  */
 import { useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { FilVideos } from "./fil-videos";
+import { FilVideos } from "./fil-videos-paresseux";
 import { OngletVisible } from "./guide";
 import { vignetteYouTube } from "@/lib/direct/tele";
 import { PHRASES_PROCHES_ONT_AIME as P, type ProcheQuiAAime } from "@/lib/direct/fil-videos";

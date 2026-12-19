@@ -90,21 +90,4 @@ export function CarteMomentCommente({ m, titre, onVoir, onReagir }: { m: MomentC
   );
 }
 
-export const STYLES_MOMENT_COMMENTE = `
-.mcm{margin:12px 10px;border-radius:20px;overflow:hidden;background:#24180f;border:2px solid #FFC23D;box-shadow:0 12px 30px rgba(255,194,61,.16);color:#FFF4E6}
-.mcm-qui{margin:0;padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:#FFC23D}
-.mcm-initiale{flex:none;width:26px;height:26px;border-radius:50%;background:#FFC23D;color:#120c09;display:grid;place-items:center;font-size:13px;font-weight:900}
-.mcm-scene{position:relative;display:block;width:100%;aspect-ratio:4/3;max-height:340px;padding:0;border:0;background:#120c09;cursor:pointer;overflow:hidden;font:inherit;color:inherit;text-align:left}
-.mcm-fond{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.62)}
-.mcm-fige{position:absolute;top:10px;left:10px;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.62);font-size:12px;font-weight:800}
-.mcm-figurine{position:absolute;left:6%;bottom:0;height:78%;width:auto;max-width:44%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 10px 16px rgba(0,0,0,.6))}
-.mcm-sans{display:grid;place-items:end center;font-size:72px;width:40%}
-.mcm-reaction{position:absolute;left:30%;top:22%;font-size:34px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
-.mcm-bulle{position:absolute;left:46%;right:12px;top:24%;padding:11px 13px;border-radius:22px 22px 22px 6px;background:#FFF4E6;color:#1b0a17;font-weight:900;font-size:16px;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-.mcm-gags{position:absolute;right:14px;bottom:12px;font-size:22px;letter-spacing:4px}
-.mcm-titre{margin:10px 12px 2px;font-size:14px;font-weight:800;line-height:1.3}
-.mcm-boutons{display:flex;gap:8px;padding:8px 12px 12px}
-.mcm-voir{flex:1;min-height:46px;border:0;border-radius:999px;background:#FF2E9A;color:#fff;font:inherit;font-weight:900;font-size:15px;cursor:pointer}
-.mcm-reagir{min-height:46px;padding:0 16px;border:0;border-radius:999px;background:#2c1f15;color:#FFF4E6;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
-.mcm-voir:active,.mcm-reagir:active,.mcm-scene:active{transform:scale(.97)}
-`;
+export { STYLES_MOMENT_COMMENTE } from "./fil-videos-styles";
