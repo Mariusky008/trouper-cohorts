@@ -1761,7 +1761,7 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-verre.demon{background:rgba(43,15,23,.62);color:#ffe3f1;border:1.5px solid rgba(255,46,154,.85)}
 .pcm-verre.prive,.pcm-verre.invite:has(.prive){background:rgba(233,224,255,.78);color:#2a1d4a}
 .pcm-verre .pcm-pastille-prive,.pcm-verre .pcm-mise,.pcm-verre .pcm-camp{display:inline-block;margin:0 6px 2px 0;font-size:11px}
-.pcm-pastille-parole{position:absolute;bottom:38%;z-index:4;min-width:44px;min-height:30px;padding:2px 12px;border-radius:999px;border:0;background:rgba(255,250,240,.78);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#1a0f0a;font:inherit;font-size:16px;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.pcm-pastille-parole{position:absolute;bottom:41%;z-index:4;min-width:44px;min-height:30px;padding:2px 12px;border-radius:999px;border:0;background:rgba(255,250,240,.78);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#1a0f0a;font:inherit;font-size:16px;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .pcm-pastille-parole.sur-auteur,.pcm-pastille-parole.sur-ange{left:10%}
 .pcm-pastille-parole.sur-demon{left:44%}
 .pcm-pastille-parole.sur-invite{right:10%}
