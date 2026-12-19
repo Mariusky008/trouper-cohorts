@@ -14,18 +14,18 @@ export const PHRASES_AMIS = {
   titre: "👯 Amis",
   bulle: "On ramène qui ? J’y vais pour toi.",
   inviter: "🪑 Inviter un ami",
-  inviterDit: "pas encore sur ClikMe : ta figurine lui garde une chaise",
+  inviterDit: "pas encore sur ClikMe : ton Mini-moi lui garde une chaise",
   ajouter: "✊ Ajouter un ami",
   ajouterDit: "déjà sur ClikMe : ton lien vous rend proches",
   aCote: "📲 À côté de toi, en vrai",
-  aCoteDit: "ta figurine tient ton code : il suffit de le scanner",
+  aCoteDit: "ton Mini-moi tient ton code : il suffit de le scanner",
   // 🪑 inviter
   prenom: "Son prénom",
-  prenomAide: "Ta figurine lui garde une chaise à son nom.",
+  prenomAide: "Ton Mini-moi lui garde une chaise à son nom.",
   texteInvitation: (prenom: string) => (prenom ? `Hé ${prenom} ! J’ai un truc à te montrer… 👀` : "Hé ! J’ai un truc à te montrer… 👀"),
   // ✊ ajouter
   ajouterChapo: "Envoie ton lien : en l’ouvrant, vous devenez proches tous les deux.",
-  texteAjouter: "On devient proches sur ClikMe ? Ma figurine t’attend 👋",
+  texteAjouter: "On devient proches sur ClikMe ? Mon Mini-moi t’attend 👋",
   // 📲 à côté
   aCoteChapo: "Tends ton téléphone : la pancarte se scanne avec l’appareil photo, et vous devenez proches.",
   scanneMoi: "SCANNE-MOI !",
@@ -63,7 +63,7 @@ export const lienSms = (texte: string, url: string) => `sms:?&body=${encodeURICo
  * Ma figurine va frapper à sa porte. Ce qu'elle dit en frappant : une de ces phrases, jamais un texte libre (rien à
  * modérer, rien qu'on n'aurait pas choisi) ; aucune ne prétend un fait (« on était au même salon ») qu'on ne sait pas.
  */
-export const MOTS_TOC = ["On devient proches ?", "Toc toc ! Ouvre-moi 👋", "Ta figurine me plaît bien 😄", "On se suit ?"] as const;
+export const MOTS_TOC = ["On devient proches ?", "Toc toc ! Ouvre-moi 👋", "Ton Mini-moi me plaît bien 😄", "On se suit ?"] as const;
 export const motTocValide = (v: unknown): string => (MOTS_TOC as readonly string[]).includes(String(v)) ? String(v) : MOTS_TOC[0];
 /** Pas plus de « toc toc » par jour (contre le harcèlement). */
 export const TOCS_PAR_JOUR = 20;
@@ -89,8 +89,8 @@ export const PHRASES_TOC = {
   avant: "J’y vais. Je lui dis quoi ?",
   frapper: "✊ Frapper à sa porte",
   toc: "TOC TOC !",
-  attend: "Ta figurine attend devant sa porte",
-  attendDit: (prenom: string) => `${prenom} la verra en ouvrant ClikMe. Tant que la porte n’est pas ouverte, elle reste devant.`,
+  attend: "Ton Mini-moi attend devant sa porte",
+  attendDit: (prenom: string) => `${prenom} le verra en ouvrant ClikMe. Tant que la porte n’est pas ouverte, il reste devant.`,
   deja: (prenom: string) => `${prenom} et toi, vous êtes déjà proches 👯`,
   // chez celui qui reçoit
   frappe: (prenom: string) => `${prenom} frappe à ta porte`,
@@ -103,9 +103,9 @@ export const PHRASES_TOC = {
   parler: "💬 Lui parler",
   fermer: "Fermer",
   notifTitre: (prenom: string) => `✊ ${prenom} frappe à ta porte`,
-  notifCorps: (mot: string) => `Sa figurine te dit : « ${mot} »`,
+  notifCorps: (mot: string) => `Son Mini-moi te dit : « ${mot} »`,
   ages: "Entre 15-17 ans et adultes, on ne s’ajoute pas.",
-  tropDeTocs: "Ta figurine a beaucoup frappé aujourd’hui. Elle reprend demain.",
+  tropDeTocs: "Ton Mini-moi a beaucoup frappé aujourd’hui. Il reprend demain.",
 } as const;
 
 // ─── 🎬 INVITER EN BANDE-ANNONCE (lot AM2) ─────────────────────────────────────────────────────────────────────────
@@ -128,7 +128,7 @@ export const repliquesParDefaut = (prenom: string): string[] => {
     p ? `Ah ! Te voilà enfin, ${p} ! Je commençais à croire que tu ne viendrais pas !` : "Ah ! Te voilà enfin ! Je commençais à croire que tu ne viendrais pas !",
     "Regarde ! Je t’ai gardé cette place. Mais il manque quelqu’un dessus…",
     "Allez, viens ! Je vais te montrer un truc que tu ne connais pas encore.",
-    "Tu vois ? Ça va être bien plus drôle avec TA figurine !",
+    "Tu vois ? Ça va être bien plus drôle avec Ton Mini-moi !",
     "Ah ! Enfin ! Maintenant, on va pouvoir s’amuser !",
   ];
 };
@@ -163,8 +163,8 @@ export type BandeAnnonceVue = {
 
 export const PHRASES_BA = {
   prenom: "Son prénom, en néon sur la chaise",
-  chapo: "Il reçoit une bande-annonce : ta figurine l’accueille, lui montre sa chaise et ton dernier post.",
-  dira: "Ce que ta figurine lui dira",
+  chapo: "Ce qui part : une bande-annonce où ton Mini-moi l’accueille, lui montre sa chaise et ton dernier post.",
+  dira: "Ce que ton Mini-moi lui dira",
   replique: (n: number) => `Réplique ${n}`,
   bulles: "En bulles BD. Jamais une voix inventée.",
   garde: "J’AI GARDÉ UNE PLACE POUR TOI !",
@@ -190,11 +190,11 @@ export const PHRASES_PORTAIL = {
   entrer: "ENTRER DANS SON UNIVERS",
   sonPost: (hote: string) => `Le dernier post de ${hote}`,
   taPlace: "ta place",
-  explication: (hote: string) => `Sur ClikMe, ta figurine s’assoit au bord des photos de ${hote} et lui répond.`,
+  explication: (hote: string) => `Sur ClikMe, ton Mini-moi s’assoit au bord des photos de ${hote} et lui répond.`,
   etToi: "Et toi, tu dirais quoi ? ›",
-  identite: "TA FIGURINE. TON IDENTITÉ. TON UNIVERS.",
-  creer: "📸 Crée ta figurine pour lui répondre",
-  creerDit: "Un selfie, et elle est prête. Gratuit.",
+  identite: "TON MINI-MOI. TON IDENTITÉ. TON UNIVERS.",
+  creer: "📸 Crée ton Mini-moi pour lui répondre",
+  creerDit: "Un selfie, et il est prêt. Gratuit.",
   rejoindre: (hote: string) => `🪑 M’asseoir à côté de ${hote}`,
   revoir: "↺ Revoir",
   partie: "Cette invitation n’est plus là. Demande un nouveau lien.",
@@ -232,5 +232,64 @@ export const PHRASES_FACE = {
   camera: "L’appareil photo ne s’ouvre pas. Vérifie l’autorisation.",
   topeLa: "TOPE LÀ !",
   proches: (prenom: string) => `${prenom} et toi, proches 👯`,
-  guette: "Ta figurine attend qu’on la scanne…",
+  guette: "Ton Mini-moi attend qu’on la scanne…",
+} as const;
+
+// ─── 📤 PARTAGER LE POST (lot AM6) ─────────────────────────────────────────────────────────────────────────────────
+/**
+ * Hors de ClikMe, je ne partage QUE mes propres posts, avec MA phrase (décidé le 18 décembre 2026 : les réponses des
+ * autres restent dans ClikMe) ; les 15-17 ans aussi partagent leurs propres posts, pour le moment. Le lien `/post/<id>`
+ * montre la photo, ma figurine au bord avec sa bulle, et une place libre qui brille : « Crée ta figurine pour t'asseoir »
+ * (lot AM7) ; l'ouvrir mène à ma table, comme l'invitation. Maquette validée le 17 décembre 2026 (écrans 7 et 8).
+ */
+export const ID_PARTAGE = /^p[0-9a-z]{10}$/;
+/** Pas plus de partages par jour et par personne (contre l'envoi en masse). */
+export const PARTAGES_PAR_JOUR = 20;
+/** Un partage se garde 60 jours. */
+export const PARTAGE_JOURS = 60;
+/** La vidéo de 8 s, faite sur le téléphone (canevas filmé), à la verticale. */
+export const VIDEO_POST = { largeur: 720, hauteur: 1280, ms: 8000, ips: 30, debit: 3_000_000 } as const;
+/** Ses temps, en secondes : la photo, ma figurine qui s'assoit au bord, sa bulle, la place libre qui brille, la fin. */
+export const MONTAGE_POST = { photo: 0, assise: 0.8, bulle: 1.8, place: 4.2, fin: 6.4 } as const;
+
+/** Le lien du partage (sans compte). */
+export const lienPartage = (origine: string, id: string) => `${origine.replace(/\/$/, "")}/post/${id}`;
+
+/** Ce que reçoit l'ami (sans compte) : la photo et ma figurine passent par `/post/<id>/photo` et `/post/<id>/figurine`. */
+export type PartageVue = {
+  id: string;
+  /** ma table : « Crée ta figurine pour t'asseoir » y mène */
+  table: string;
+  texte: string;
+  hote: { prenom: string; figurine: string | null };
+};
+
+export const PHRASES_PARTAGE = {
+  bouton: "📤 Partager",
+  boutonAria: "Partager ce post hors de ClikMe",
+  titre: "📤 Partager ton post",
+  chapo: "Ta photo, ton Mini-moi au bord et ta phrase. Les réponses des autres restent dans ClikMe.",
+  prepare: "Ta vidéo de 8 s se prépare…",
+  prete: "✓ Ta vidéo de 8 s est prête",
+  sansVideo: "Ce téléphone ne sait pas fabriquer la vidéo : le lien montre ton post.",
+  whatsapp: "WhatsApp",
+  story: "📲 Story",
+  garder: "⬇︎ Garder",
+  copier: "🔗 Copier",
+  copie: "✓ Lien copié",
+  texte: (prenom: string) => `${prenom ? `${prenom} t’a gardé une place` : "Une place t’attend"} au bord de sa photo 👀`,
+  tropDePartages: "Tu as déjà beaucoup partagé aujourd’hui. Reprends demain.",
+  pasCePost: "Seuls tes propres posts avec une photo se partagent hors de ClikMe.",
+  reseau: "Pas de réseau. Réessaie.",
+  // (la vidéo et l'aperçu WhatsApp)
+  taPlace: "TA PLACE ?",
+  // (lot AM7 : la page sans compte)
+  titreApercu: (prenom: string) => (prenom ? `${prenom} t’a gardé une place au bord de sa photo` : "Une place t’attend au bord de cette photo"),
+  descriptionApercu: "Touche pour voir sa photo sur ClikMe.",
+  placeLibre: "ta place",
+  creer: "📸 Crée ton Mini-moi pour t’asseoir",
+  creerDit: "Un selfie, et il est prêt. Gratuit.",
+  rejoindre: (prenom: string) => `🪑 M’asseoir à côté de ${prenom}`,
+  explication: (prenom: string) => `Sur ClikMe, ton Mini-moi s’assoit au bord des photos de ${prenom} et lui répond.`,
+  partie: "Ce post n’est plus là. Demande un nouveau lien.",
 } as const;

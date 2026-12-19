@@ -22,7 +22,7 @@ const sansCache = { "cache-control": "private, no-store" };
 export async function POST(req: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine sur ce téléphone." }, { status: 401, headers: sansCache });
+  if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi sur ce téléphone." }, { status: 401, headers: sansCache });
   const p = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const origine = new URL(req.url).origin;
   const r = p.garder !== undefined ? await garderMoment(supabase, moi, p.garder, origine) : await creerMoment(supabase, moi, p, origine, { brouillon: p.preparer === true });

@@ -14,7 +14,7 @@
 import { mesInvitationsDuel } from "./duel-eclair-serveur";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { randomBytes } from "node:crypto";
-import { SEAU_FIGURINES, ecrireJson, lireJson } from "./ma-figurine-serveur";
+import { SEAU_FIGURINES, ecrireJson, lireJson, signer } from "./ma-figurine-serveur";
 import { qui8 } from "./talkie-serveur";
 import { maBoiteARevoir } from "./revoir-serveur";
 import { figurineDeLaMaison } from "./ma-maison-serveur";
@@ -23,27 +23,31 @@ import { cercleValide, lienDiscussion, type CercleDiscussion, type NiveauSuivi }
 import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { NOTIF_DISCUSSION_MS, heureCalme } from "./regle-de-bruit";
 import { titreCourt } from "./reactions-video";
-import { ACTIVITE, PHRASES_ACTIVITE, type ActiviteVue, type LigneActivite, type SorteEvenement } from "./activite";
+import { ACTIVITE, PHRASES_ACTIVITE, lienPhoto, type ActiviteVue, type LigneActivite, type SorteEvenement } from "./activite";
 import { enSilence } from "@/lib/signaler";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 /** (`h` : qui a parlé, depuis le 27/11/2026 — pour sa figurine ; les fiches plus anciennes n'ont que le prénom) */
 type FicheEvenement = { h?: string; prenom?: string; titre?: string; texte?: string; vocal?: boolean; groupe?: string };
 /** (👥 lot A6 : `cercle` « groupe », et son id) */
-type Evenement = { nom: string; le: number; cercle: CercleDiscussion | "groupe"; groupe?: string; video: string; q: string; sorte: SorteEvenement };
+type Evenement = { nom: string; le: number; cercle: CercleDiscussion | "groupe" | "photo"; groupe?: string; video: string; q: string; sorte: SorteEvenement };
 /** Le morceau du nom qui dit la discussion : « proches », « tous », ou l'id du groupe. */
-const segment = (e: { cercle: CercleDiscussion | "groupe"; groupe?: string }) => (e.cercle === "groupe" ? s(e.groupe) : e.cercle);
+const segment = (e: { cercle: CercleDiscussion | "groupe" | "photo"; groupe?: string }) => (e.cercle === "groupe" ? s(e.groupe) : e.cercle);
 const ID_GROUPE = /^g-\d{13}-[A-Za-z0-9_-]{4,16}-[0-9a-f]{6}$/;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 const JOUR_MS = 24 * 3600_000;
 const ID_VIDEO = /^[A-Za-z0-9_-]{11}$/;
+const ID_PHOTO = /^[a-z0-9]{12}$/;
 const dossierActivite = (h: string) => `${h}/activite`;
 const cheminLu = (h: string) => `${h}/activite-lu.json`;
 
 function lireNom(nom: string): Evenement | null {
-  const m = /^(\d{13})\.([a-z]+|g-\d{13}-[A-Za-z0-9_-]{4,16}-[0-9a-f]{6})\.([A-Za-z0-9_-]{11})\.([A-Za-z0-9_-]{4,16})\.([rn])(?:\.[0-9a-f]{4})?\.json$/.exec(nom);
+  const m = /^(\d{13})\.([a-z]+|g-\d{13}-[A-Za-z0-9_-]{4,16}-[0-9a-f]{6})\.([A-Za-z0-9_-]{11,12})\.([A-Za-z0-9_-]{4,16})\.([rn])(?:\.[0-9a-f]{4})?\.json$/.exec(nom);
   if (!m) return null;
   const base = { nom, le: Number(m[1]), video: m[3], q: m[4], sorte: m[5] as SorteEvenement };
+  // (📸 B12 : une photo commentée, son id de douze lettres et chiffres)
+  if (m[2] === "photo") return ID_PHOTO.test(m[3]) ? { ...base, cercle: "photo" } : null;
+  if (!ID_VIDEO.test(m[3])) return null;
   if (ID_GROUPE.test(m[2])) return { ...base, cercle: "groupe", groupe: m[2] };
   const cercle = cercleValide(m[2]);
   return cercle ? { ...base, cercle } : null;
@@ -97,6 +101,25 @@ export async function prevenirLaDiscussion(
   return [...pour.keys()];
 }
 
+/**
+ * 📸 (🐞 l'audit du 18 décembre 2026, B12) UN PROCHE A COMMENTÉ MA PHOTO, OU SON AUTEUR M'A RÉPONDU : une ligne d'Activité
+ * (`<h>/activite/<ms>.photo.<id de la photo>.<q>.<r|n>.json`), puis le téléphone (« Quand on me répond » pour une réponse,
+ * « Mes proches et mes groupes » pour un commentaire ; rien de 22 h à 9 h). Le même `tag` : la suivante remplace la précédente.
+ */
+export async function prevenirSurUnePhoto(
+  supabase: Supabase,
+  pour: string,
+  o: { auteur: string; prenom: string; photo: string; titre: string; texte?: string; vocal?: boolean; sorte: SorteEvenement; sansTelephone?: boolean },
+): Promise<void> {
+  if (!pour || pour === o.auteur || !ID_PHOTO.test(o.photo)) return;
+  const le = Date.now();
+  const fiche: FicheEvenement = { h: o.auteur, prenom: o.prenom, titre: o.titre, ...(o.texte ? { texte: o.texte } : {}), ...(o.vocal ? { vocal: true } : {}) };
+  await ecrireJson(supabase, `${dossierActivite(pour)}/${le}.photo.${o.photo}.${qui8(o.auteur)}.${o.sorte}.${randomBytes(2).toString("hex")}.json`, fiche).catch(enSilence("activité · photo", false));
+  if (o.sansTelephone || heureCalme(le)) return;
+  const dit = o.vocal ? PHRASES_ACTIVITE.vocal : o.texte ? `« ${o.texte} »` : "";
+  const titre = o.sorte === "r" ? PHRASES_ACTIVITE.photoRepondu(o.prenom) : PHRASES_ACTIVITE.photoCommentee(o.prenom);
+  await prevenirUnHabitantAppli(supabase, pour, { titre, corps: dit || `« ${titreCourt(o.titre)} »`, url: lienPhoto(o.photo), tag: `photo-${o.photo}` }, o.sorte === "r" ? "repondu" : "proches").catch(() => "rien");
+}
 /** 🙈 (lot A7) ceux que je ne veux plus voir (la liste des salons, `<h>/salons-caches.json`) ; jamais entre proches. */
 async function mesCachesA(supabase: Supabase, h: string): Promise<Set<string>> {
   const f = await lireJson<{ qs?: unknown[] }>(supabase, `${h}/salons-caches.json`).catch(() => ({}) as { qs?: unknown[] });
@@ -176,7 +199,7 @@ export async function monActivite(supabase: Supabase, h: string, o: { compter?: 
   for (const e of evenements) {
     if (maintenant - e.le > ACTIVITE.gardeJours * JOUR_MS) continue;
     if (luDe(segment(e), e.video).suivi?.niveau === "non" && e.sorte !== "r") continue;
-    if (e.cercle !== "proches" && caches.has(e.q)) continue;
+    if (e.cercle !== "proches" && e.cercle !== "photo" && caches.has(e.q)) continue;
     const cle = `${segment(e)}:${e.video}`;
     groupes.set(cle, [...(groupes.get(cle) ?? []), e]);
   }
@@ -238,6 +261,15 @@ export async function monActivite(supabase: Supabase, h: string, o: { compter?: 
     delete x.qui;
     if (src) x.figurine = src;
   }
+  // (📸 B12 : l'image de la photo commentée ; une publication sans photo n'en a pas, l'écran montre 📸)
+  await Promise.all(
+    gardees
+      .filter((x) => x.cercle === "photo")
+      .map(async (x) => {
+        const src = await signer(supabase, `photos-commentees/${x.video}.jpg`, 86_400).catch(() => "");
+        if (src) x.photo = src;
+      }),
+  );
   return { lignes: gardees, nouveau, ...(duels.length ? { duels } : {}) };
 }
 

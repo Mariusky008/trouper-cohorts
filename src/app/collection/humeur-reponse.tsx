@@ -17,7 +17,7 @@ import { memesDuMoment } from "@/lib/direct/memes-prets";
 import { AIDE_3114, GESTES_HUMEUR, SEMAINE, TETE_DU_JOUR, type ReponseHumeur, type SemaineVisages } from "@/lib/direct/humeur-reponse";
 import { versLeStudio } from "./vers-le-studio";
 
-const JE_T_AIME = "Je t’aime. Voilà, c’est dit. Et ma figurine est tout à fait d’accord.";
+const JE_T_AIME = "Je t’aime. Voilà, c’est dit. Et mon Mini-moi est tout à fait d’accord.";
 const visageDe = (fig: FigurineVue | null, h: Humeur) => (h === "normal" ? (fig?.neutre ?? "") : (fig?.expressions[h]?.n ?? ""));
 
 /** 👉 Le geste au bout de la phrase : un onglet de l'appli, ou le studio avec ce visage déjà choisi. */
@@ -49,7 +49,7 @@ export function ReponseDeMaFigurine({ reponse, fig, onAller, petit = false }: { 
           {!img && <i>{h?.emoji}</i>}
         </span>
         <p className="rr-bulle">
-          <small>Ta figurine</small>
+          <small>Ton Mini-moi</small>
           {reponse.texte}
         </p>
       </div>

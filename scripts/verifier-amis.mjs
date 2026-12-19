@@ -80,7 +80,7 @@ ok(textesBa.every((x) => typeof x === "string" && x.length > 0 && !/exemple/i.te
 
 console.log("· 🎬 le portail sans compte (AM3)");
 ok(A.DUREES_PORTAIL.length === 3 && A.DUREES_PORTAIL.reduce((a, b) => a + b, 0) <= 15000, "les trois temps qui passent seuls : 15 s au plus");
-ok(A.TEMPS_PORTAIL === 6, "six temps, du portail à ta figurine");
+ok(A.TEMPS_PORTAIL === 6, "six temps, du portail à ton Mini-moi");
 ok(A.PHRASES_PORTAIL.attendu("") === "On t’attend quelque part…" && A.PHRASES_PORTAIL.attendu("Lou").startsWith("Lou,"), "l'accueil, avec ou sans prénom");
 const textesPo = Object.values(A.PHRASES_PORTAIL).map((v) => (typeof v === "function" ? v("Kilian") : v));
 ok(textesPo.every((x) => typeof x === "string" && x.length > 0 && !/exemple/i.test(x)), "les textes du portail : jamais vides, jamais « exemple »");
@@ -89,7 +89,7 @@ ok(portail.includes("data-passer") && portail.includes("prefers-reduced-motion")
 ok(!/speechSynthesis|SpeechSynthesisUtterance/.test(portail), "jamais de voix de synthèse");
 const serveurPhoto = readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8");
 const dernier = serveurPhoto.slice(serveurPhoto.indexOf("export async function dernierPostPourInvite"));
-ok(/sesDixHuitAns\(supabase, h\)[^\n]*!== true\) return null/.test(dernier), "le post d'un 15-17 ans ne sort jamais vers un invité");
+ok(!/sesDixHuitAns/.test(dernier.slice(0, dernier.indexOf("\n}\n"))), "le post d'un 15-17 ans s'ouvre aussi dans le portail (décidé le 19/12)");
 ok(/f\.sans \|\| f\.extrait \|\| f\.ami/.test(dernier), "ni phrase sans photo, ni moment de vidéo, ni ami mis en scène");
 const figurine = readFileSync("src/app/univers/figurine/page.tsx", "utf8");
 ok(figurine.includes("invite") && figurine.includes("ID_BANDE_AMIS"), "l'invitation suit l'inscription dans l'adresse");
@@ -104,6 +104,28 @@ ok(A.lienScanne(`${O}/admin`, O) === null && A.lienScanne("bonjour", O) === null
 ok(A.FACE_GUET_MS >= 3000 && A.FACE_GUET_MAX_MS <= 300_000, "on guette peu souvent, et pas longtemps (peu de calcul)");
 const textesFace = Object.values(A.PHRASES_FACE).map((v) => (typeof v === "function" ? v("Lou") : v));
 ok(textesFace.every((x) => typeof x === "string" && x.length > 0 && !/exemple/i.test(x)), "les textes du face à face : jamais vides, jamais « exemple »");
+
+console.log("· 📤 partager le post (AM6) et sa page sans compte (AM7)");
+ok(A.ID_PARTAGE.test("p0123456789") && !A.ID_PARTAGE.test("p012345678") && !A.ID_PARTAGE.test("../p012345678") && !A.ID_PARTAGE.test("a0123456789"), "l'identifiant d'un partage : p + 10 lettres ou chiffres, rien d'autre");
+ok(A.lienPartage("https://clikme.fr/", "p0123456789") === "https://clikme.fr/post/p0123456789", "le lien : /post/<id> (/p/ est le lien court de l'Espace Pro)");
+ok(A.PARTAGES_PAR_JOUR === 20 && A.PARTAGE_JOURS === 60, "20 partages par jour au plus, gardés 60 jours");
+ok(A.VIDEO_POST.ms === 8000 && A.VIDEO_POST.largeur === 720 && A.VIDEO_POST.hauteur === 1280, "la vidéo : 8 s, 720 × 1280");
+const M = A.MONTAGE_POST;
+ok(M.photo < M.assise && M.assise < M.bulle && M.bulle < M.place && M.place < M.fin && M.fin < A.VIDEO_POST.ms / 1000, "le montage dans l'ordre : photo, figurine assise, bulle, place, fin");
+const textesPa = Object.values(A.PHRASES_PARTAGE).map((v) => (typeof v === "function" ? v("Lou") : v));
+ok(textesPa.every((x) => typeof x === "string" && x.length > 0 && !/exemple/i.test(x)), "les textes du partage : jamais vides, jamais « exemple »");
+ok(A.PHRASES_PARTAGE.texte("").length > 0 && A.PHRASES_PARTAGE.titreApercu("").length > 0, "sans prénom : une phrase quand même");
+const aPartager = serveurPhoto.slice(serveurPhoto.indexOf("export async function maPhotoAPartager"));
+ok(/s\(f\.h\) !== moi\.id/.test(aPartager) && /f\.sans \|\| f\.extrait \|\| f\.ami/.test(aPartager), "seulement MES posts avec une photo : ni sans photo, ni moment de vidéo, ni ami mis en scène");
+const partageServeur = readFileSync("src/lib/direct/partage-post-serveur.ts", "utf8");
+ok(partageServeur.includes("PARTAGES_PAR_JOUR") && partageServeur.includes("PARTAGE_JOURS") && partageServeur.includes("maPhotoAPartager"), "le serveur compte les partages, les fait vieillir, et relit le post à chaque ouverture");
+const videoPost = readFileSync("src/app/collection/photo-commentee/video-du-post.ts", "utf8");
+const feuillePost = readFileSync("src/app/collection/photo-commentee/partager-post.tsx", "utf8");
+const pagePost = readFileSync("src/app/post/[id]/post-partage.tsx", "utf8");
+ok(![videoPost, feuillePost, pagePost].some((x) => /speechSynthesis|SpeechSynthesisUtterance/.test(x)), "jamais de voix de synthèse");
+ok(videoPost.includes("/post/${id}/photo") && videoPost.includes("/post/${id}/figurine"), "la vidéo lit la photo et la figurine à notre adresse (la toile reste filmable)");
+ok(pagePost.includes("MEMOIRE_INVITATION") && pagePost.includes("bande-amis="), "la page sans compte : l'invitation suit jusqu'à ma table");
+ok(pagePost.includes("prefers-reduced-motion"), "… et se calme avec « moins d'animations »");
 
 console.log("· les textes");
 const textes = Object.values(A.PHRASES_AMIS).map((v) => (typeof v === "function" ? v("Aurélia") : v));

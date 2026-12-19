@@ -11,7 +11,7 @@ import { MEMOIRE_INVITATION, PHRASES_MES_BANDES as P, PLACES_BANDE, type Invitat
 
 const VERS_MES_BANDES = "/collection#groupes";
 
-export function InvitationBande({ invitation: inv, id, aUneFigurine }: { invitation: InvitationBandeVue | null; id: string; aUneFigurine: boolean }) {
+export function InvitationBande({ invitation: inv, id, aUneFigurine, univers = false }: { invitation: InvitationBandeVue | null; id: string; aUneFigurine: boolean; /** l'atelier du selfie ouvert à tous (`universPourTous`) */ univers?: boolean }) {
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState("");
   // (le bouton répond une fois la page prête)
@@ -44,7 +44,8 @@ export function InvitationBande({ invitation: inv, id, aUneFigurine }: { invitat
       } catch {
         /* rien : l'adresse le porte aussi */
       }
-      window.location.assign(`/collection?bande-amis=${encodeURIComponent(id)}${VERS_MES_BANDES.slice("/collection".length)}`);
+      // (🐞 l'audit du 18/12 : tout droit au selfie, l'invitation dans l'adresse — l'inscription le ramène à sa place)
+      window.location.assign(univers ? `/univers/figurine?invite=${encodeURIComponent(id)}` : `/collection?bande-amis=${encodeURIComponent(id)}${VERS_MES_BANDES.slice("/collection".length)}`);
       return;
     }
     setOccupe(true);
@@ -70,7 +71,7 @@ export function InvitationBande({ invitation: inv, id, aUneFigurine }: { invitat
           <span className="ib-sil" aria-hidden="true" />
           <span>
             <b>{P.taPlace}</b>
-            <small>{P.taPlaceSous}</small>
+            <small>{aUneFigurine ? P.taPlaceSousDeja : P.taPlaceSous}</small>
           </span>
         </div>
       ) : null}

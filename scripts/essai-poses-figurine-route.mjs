@@ -85,12 +85,12 @@ ok((await appeler(`clikme_habitant=${LEA.jeton}`)).statut === 403, "l'administra
 ok((await appeler(COOKIE_ADMIN)).statut === 400, "sans habitant sur ce téléphone : rien");
 ok((await appeler(lea, { action: "fabriquer", pose: "saut" })).statut === 400 && (await appeler(lea, { action: "danser" })).statut === 400 && (await appeler(lea, { action: "refaire" })).statut === 400, "une pose ou une action inconnue : refusée");
 const sam = await appeler(`${COOKIE_ADMIN}; clikme_habitant=${SAM.jeton}`, { action: "fabriquer" });
-ok(sam.statut === 502 && sam.error?.includes("nouveau style") && !sam.etat?.figurine, "sans figurine du nouveau style : « fais-la d’abord »");
+ok(sam.statut === 502 && sam.error?.includes("nouveau style") && !sam.etat?.figurine, "sans Mini-moi du nouveau style : « fais-la d’abord »");
 
 const e0 = await appeler(lea);
 ok(
   e0.statut === 200 && e0.etat?.poses?.length === 11 && e0.etat.poses.every((p) => !p.image) && /^http/.test(e0.etat.figurine ?? "") && e0.etat.moteur === true,
-  "ses onze poses à faire (les neuf de l’essai, les bras levés et affalée de la scène du jour) ; sa figurine assise, signée ; le moteur branché",
+  "ses onze poses à faire (les neuf de l’essai, les bras levés et affalée de la scène du jour) ; son Mini-moi assise, signée ; le moteur branché",
 );
 ok(e0.etat?.pieces?.length === 1 && e0.etat.pieces[0].cle === "salon" && /^http/.test(e0.etat.pieces[0].decor) && e0.etat.pieces[0].ajuste === true && e0.etat.pieces[0].emplacements?.tele?.length === 4, "les pièces du duo faites (le salon, vide) : son image et ses emplacements, pour la scène");
 const avantDebout = await appeler(lea, { action: "fabriquer", pose: "danse" });
@@ -103,10 +103,10 @@ let ia = (await toutIA()).slice(avant);
 const debout = await octets(`${D}/debout.png`);
 const m1 = debout ? await sharp(debout).metadata() : {};
 ok(r1.statut === 200 && r1.fait === "debout" && /^http/.test(pose(r1.etat, "debout")?.image ?? ""), "1. « Debout » : faite la première, signée");
-ok(m1.width === 32 && m1.height === 64, `détourée au plus près (le faux moteur rend 64 × 96, la figurine en fait ${m1.width} × ${m1.height})`);
+ok(m1.width === 32 && m1.height === 64, `détourée au plus près (le faux moteur rend 64 × 96, le Mini-moi en fait ${m1.width} × ${m1.height})`);
 ok(
   ia.length === 1 && ia[0].includes(" transparent high ") && ia[0].includes("IMAGE 1 is a collectible figurine") && !ia[0].includes("IMAGE 2") && ia[0].includes("STANDING upright") && ia[0].includes("WITHOUT the armchair") && ia[0].includes("legs and shoes") && ia[0].includes("no shadow"),
-  `d'après sa figurine assise seule, sans fauteuil, ses jambes inventées, le fond transparent (${(ia[0] ?? "").slice(0, 60)}…)`,
+  `d'après son Mini-moi assise seule, sans fauteuil, ses jambes inventées, le fond transparent (${(ia[0] ?? "").slice(0, 60)}…)`,
 );
 
 // ─── 2. la suivante : le premier pas, d'après la figurine ET la pose debout ───
@@ -114,7 +114,7 @@ const deuxAvant = await appeler(lea, { action: "fabriquer", pose: "marche-2" });
 ok(deuxAvant.statut === 502 && deuxAvant.error?.includes("un pas"), "le second pas avant le premier : refusé (« celle-ci la suit »)");
 const r2 = await appeler(lea, { action: "fabriquer" });
 ia = (await toutIA()).slice(avant + 1);
-ok(r2.fait === "marche-1" && ia.length === 1 && ia[0].includes("IMAGE 2 is the SAME figurine standing") && !ia[0].includes("IMAGE 3") && ia[0].includes("WALKING toward the RIGHT") && ia[0].includes("same legs and shoes as IMAGE 2"), "2. la suivante (le premier pas) : d'après sa figurine ET la pose debout");
+ok(r2.fait === "marche-1" && ia.length === 1 && ia[0].includes("IMAGE 2 is the SAME figurine standing") && !ia[0].includes("IMAGE 3") && ia[0].includes("WALKING toward the RIGHT") && ia[0].includes("same legs and shoes as IMAGE 2"), "2. la suivante (le premier pas) : d'après son Mini-moi ET la pose debout");
 const r3 = await appeler(lea, { action: "fabriquer", pose: "marche-2" });
 ia = (await toutIA()).slice(avant + 2);
 ok(r3.fait === "marche-2" && ia[0]?.includes("IMAGE 3 is the same figurine taking a step") && ia[0].includes("exactly like IMAGE 3"), "le second pas : aussi d'après le premier (IMAGE 3), pour qu'ils s'enchaînent");
@@ -133,7 +133,7 @@ ok(av.statut === 200 && av.etat?.avis?.avis === "presque" && av.etat.avis.note =
 // ─── 5. une nouvelle figurine (sa tenue du mois) : de nouvelles poses ───
 await fiche(LEA.id, 2);
 const e2 = await appeler(lea);
-ok(e2.etat?.poses?.every((p) => !p.image) && !e2.etat.avis, "une nouvelle figurine : de nouvelles poses (les anciennes restent rangées à part)");
+ok(e2.etat?.poses?.every((p) => !p.image) && !e2.etat.avis, "une nouveau Mini-moi : de nouvelles poses (les anciennes restent rangées à part)");
 
 console.log(echecs ? `\n${echecs} échec(s)` : "\nTout est bon.");
 process.exit(echecs ? 1 : 0);

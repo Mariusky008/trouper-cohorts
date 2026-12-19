@@ -18,7 +18,7 @@ export async function POST() {
   const avant = Date.now() + maxDuration * 1000 - 20_000;
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 401, headers: sansCache });
+  if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 401, headers: sansCache });
   const r = await fabriquerPoseDeScene(supabase, moi.id, avant);
   return NextResponse.json({ ok: !r.erreur, ...(r.fait ? { fait: r.fait } : {}), reste: r.reste }, { headers: sansCache });
 }

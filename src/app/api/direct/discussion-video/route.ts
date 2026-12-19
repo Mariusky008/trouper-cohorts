@@ -25,7 +25,7 @@ const sansCache = { "cache-control": "private, no-store" };
 export async function GET(request: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine sur ce téléphone." }, { status: 401, headers: sansCache });
+  if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi sur ce téléphone." }, { status: 401, headers: sansCache });
   const q = new URL(request.url).searchParams;
   const r = await laDiscussion(supabase, moi, q.get("video"), q.get("seance"), q.get("groupe"));
   if (r.error) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine sur ce téléphone." }, { status: 401, headers: sansCache });
+  if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi sur ce téléphone." }, { status: 401, headers: sansCache });
   const p = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const r = p.action === "publier" ? await publierEcrit(supabase, moi, p) : p.action === "effacer" ? await effacerEcrit(supabase, moi, p) : p.action === "signaler" ? await signalerEcrit(supabase, moi, p) : p.action === "suivre" ? await suivreDiscussion(supabase, moi, p) : p.action === "ne-plus-voir" ? await nePlusVoirDansLaDiscussion(supabase, moi, p) : { error: "Demande inconnue.", statut: 400 };
   if (r.error) {

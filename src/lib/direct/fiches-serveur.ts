@@ -42,7 +42,7 @@ export const cheminFicheVersion = (h: string, g: Genre, v: number) => `${dossier
 export const cheminImageVersion = (h: string, g: Genre, v: number, nom: string, ext = "png") => `${dossierVersion(h, g, v)}/${nom}.${ext}`;
 
 export type Origine = "rangee" | "aujourd-hui";
-const RAISON_ZERO = "sa figurine d'avant « Univers »";
+const RAISON_ZERO = "son Mini-moi d'avant « Univers »";
 
 // ─── la version 0 : la figurine d'aujourd'hui ────────────────────────────────────────────────────────────
 async function versionZero(supabase: Supabase, h: string): Promise<FichePerso | null> {

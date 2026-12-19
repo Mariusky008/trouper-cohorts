@@ -18,7 +18,7 @@
  */
 
 export const ETAPES = [
-  { cle: "figurine", emoji: "📸", titre: "Créer ta figurine", onglet: "figurine" },
+  { cle: "figurine", emoji: "📸", titre: "Créer ton Mini-moi", onglet: "figurine" },
   { cle: "carte", emoji: "🃏", titre: "Faire ta carte de personnage", onglet: "personnage" },
   { cle: "message", emoji: "🎭", titre: "Créer ton premier mème", onglet: "figurine" },
   // (6 novembre 2026 : « Dire 3 fois si c'est bien toi » laissait croire qu'il fallait refaire sa figurine)

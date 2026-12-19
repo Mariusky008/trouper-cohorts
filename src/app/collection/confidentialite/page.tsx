@@ -24,16 +24,16 @@ export default function Confidentialite() {
       <h1>Confidentialité</h1>
       <p className="cf-date">Mise à jour le {MISE_A_JOUR}</p>
       <p className="cf-chapo">
-        ClikMe sert à regarder des vidéos ensemble, avec ta figurine. Voici, sans jargon, ce que l’appli garde de toi, pourquoi, combien de temps, qui d’autre le voit, et comment tout effacer.
+        ClikMe sert à regarder des vidéos ensemble, avec ton Mini-moi. Voici, sans jargon, ce que l’appli garde de toi, pourquoi, combien de temps, qui d’autre le voit, et comment tout effacer.
       </p>
 
       <h2>Ce que ClikMe garde</h2>
       <ul>
         <li>
-          <b>Ton selfie</b>, pour fabriquer ta figurine (et la refaire si tu le demandes). Il n’est montré à personne.
+          <b>Ton selfie</b>, pour fabriquer ton Mini-moi (et le refaire si tu le demandes). Il n’est montré à personne.
         </li>
         <li>
-          <b>Ta figurine</b> et ses expressions, ton prénom et ta ville : c’est ce que les autres voient de toi.
+          <b>Ton Mini-moi</b> et ses expressions, ton prénom et ta ville : c’est ce que les autres voient de toi.
         </li>
         <li>
           <b>Ton âge déclaré</b> (15 ans ou plus, et si tu as 18 ans ou plus), pour adapter ce qui t’est proposé.
@@ -42,7 +42,7 @@ export default function Confidentialite() {
           <b>Ce que tu fais dans l’appli</b> : tes proches, tes messages (écrits, vocaux, photos, vidéos, PDF), ta maison et ce que tu y mets, tes réactions et tes mots sous les vidéos, tes groupes, ton humeur du jour, tes passions.
         </li>
         <li>
-          <b>Ton adresse e-mail</b>, seulement si tu sauvegardes ta figurine, pour t’envoyer un code et la retrouver sur un autre téléphone.
+          <b>Ton adresse e-mail</b>, seulement si tu sauvegardes ton Mini-moi, pour t’envoyer un code et le retrouver sur un autre téléphone.
         </li>
         <li>
           <b>Un identifiant de ce téléphone</b> (un cookie), pour que tu restes connecté. Pas de publicité, pas de mesure d’audience, aucune revente.
@@ -50,7 +50,7 @@ export default function Confidentialite() {
       </ul>
 
       <h2>Pourquoi</h2>
-      <p>Pour faire marcher l’appli que tu utilises : te montrer ta figurine, te relier à tes proches, garder vos conversations et ce que tu ranges chez toi. Rien d’autre, et jamais pour de la publicité.</p>
+      <p>Pour faire marcher l’appli que tu utilises : te montrer ton Mini-moi, te relier à tes proches, garder vos conversations et ce que tu ranges chez toi. Rien d’autre, et jamais pour de la publicité.</p>
 
       <h2>Qui le voit</h2>
       <ul>
@@ -58,16 +58,16 @@ export default function Confidentialite() {
           <b>Tes proches</b> : ce que tu leur envoies, ta maison (selon « Qui peut venir voir ta pièce »), ton humeur du jour.
         </li>
         <li>
-          <b>Les autres</b>, dans les salons et sous les vidéos : ta figurine, ton prénom, tes réactions et tes mots. Tu peux empêcher ta figurine de réapparaître dans les salons (Moi, « Ma figurine peut réapparaître dans les salons »).
+          <b>Les autres</b>, dans les salons et sous les vidéos : ton Mini-moi, ton prénom, tes réactions et tes mots. Tu peux empêcher ton Mini-moi de réapparaître dans les salons (Moi, « Mon Mini-moi peut réapparaître dans les salons »).
         </li>
         <li>
-          <b>Les services qui font tourner ClikMe</b>, chacun pour sa tâche seulement : Vercel (l’hébergement, en Irlande), Supabase (la base et les fichiers), OpenAI et Google Gemini (fabriquer ta figurine à partir de ton selfie, comprendre un vocal, vérifier qu’une photo est acceptable), ElevenLabs (la voix du texte que tu fais dire à ta figurine dans « Ma collection »), Resend (l’e-mail du code), YouTube (les vidéos, lues depuis YouTube).
+          <b>Les services qui font tourner ClikMe</b>, chacun pour sa tâche seulement : Vercel (l’hébergement, en Irlande), Supabase (la base et les fichiers), OpenAI et Google Gemini (fabriquer ton Mini-moi à partir de ton selfie, comprendre un vocal, vérifier qu’une photo est acceptable), ElevenLabs (la voix du texte que tu fais dire à ton Mini-moi dans « Ma collection »), Resend (l’e-mail du code), YouTube (les vidéos, lues depuis YouTube).
         </li>
       </ul>
 
       <h2>Combien de temps</h2>
       <ul>
-        <li>Ton humeur du jour s’efface à minuit ; une figurine posée « Autour » part au bout de 24 heures.</li>
+        <li>Ton humeur du jour s’efface à minuit ; un Mini-moi posé « Autour » part au bout de 24 heures.</li>
         <li>Un fichier déposé mais jamais envoyé est effacé au bout de 24 heures.</li>
         <li>Le reste est gardé tant que ton compte existe. Tu peux effacer un message que tu as envoyé dans les 24 heures.</li>
       </ul>
@@ -78,10 +78,10 @@ export default function Confidentialite() {
       <h2>Tes droits, et comment tout effacer</h2>
       <ul>
         <li>
-          <b>Tout effacer</b> : Moi, « Supprimer mon compte ». C’est immédiat et définitif : ta figurine, ton selfie, ta maison, tes messages (chez tes proches aussi), tes réactions, tes mots et tes moments partent.
+          <b>Tout effacer</b> : Moi, « Supprimer mon compte ». C’est immédiat et définitif : ton Mini-moi, ton selfie, ta maison, tes messages (chez tes proches aussi), tes réactions, tes mots et tes moments partent.
         </li>
         <li>
-          <b>Voir et effacer ce que ta figurine sait de toi</b> : Moi, « Mes données ».
+          <b>Voir et effacer ce que ton Mini-moi sait de toi</b> : Moi, « Mes données ».
         </li>
         <li>
           <b>Te déconnecter</b> : Moi, « Se déconnecter ».

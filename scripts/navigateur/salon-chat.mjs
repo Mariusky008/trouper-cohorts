@@ -123,7 +123,7 @@ await p.goto(`${BASE}/univers/salon?avec=${SAM.cle}`, { waitUntil: "domcontentlo
 ok(await attendre(async () => (await leChat()) !== null, 10000), "ses boucles faites : le chat est là");
 let c = await leChat();
 // (22 novembre 2026, le propriétaire : « le chat est derrière, je peux pas cliquer dessus » — son coin, devant les figurines)
-ok(c?.couche === "devant" && c.lieu === "coin" && ["dort", "assis"].includes(c.boucle), `dans son coin, devant les figurines (touchable), il ${c?.boucle === "dort" ? "dort" : "est assis"}`);
+ok(c?.couche === "devant" && c.lieu === "coin" && ["dort", "assis"].includes(c.boucle), `dans son coin, devant les Mini-moi (touchable), il ${c?.boucle === "dort" ? "dort" : "est assis"}`);
 const ici = await p.evaluate(() => {
   const r = document.querySelector(".sc-chat").getBoundingClientRect();
   const s = document.querySelector(".sc-stage").getBoundingClientRect();
@@ -145,7 +145,7 @@ await p.locator(".sc-chat").click();
 // qu'on le touche, pendant qu'il vient)
 ok(await attendre(async () => sons.length > 0, 1200), "touché : il ronronne tout de suite (son vrai son)");
 ok(await attendre(async () => (await leChat())?.boucle === "marche", 1500), "… et il marche");
-ok(await attendre(async () => (await leChat())?.lieu === "genoux" && (await leChat())?.couche === "devant", 4000), "jusqu'à mes genoux, devant ma figurine");
+ok(await attendre(async () => (await leChat())?.lieu === "genoux" && (await leChat())?.couche === "devant", 4000), "jusqu'à mes genoux, devant mon Mini-moi");
 ok(await attendre(async () => (await leChat())?.boucle === "genoux", 3000), "il s'y couche");
 // (« il n'est pas vraiment assis sur mes genoux mais sur ma poitrine » : ses pattes au point où elle s'assoit — 0,72)
 const surMoi = await p.evaluate(() => {

@@ -117,11 +117,11 @@ export type EtatExpressionsHabitants = { total: number; pretes: number; enCours:
 export const PHRASES_EXPRESSIONS = {
   titre: "📷 Les expressions des habitants",
   chapo:
-    "Huit expressions par figurine (la tête seulement : les cinq que la caméra reconnaît, puis la tristesse et la colère, pour l’humeur du jour, et la réflexion) et sa bouche ouverte (pour que sa bouche suive sa voix), faites dès « C’est moi ! » ; s’il en manque, reprises à l’ouverture de l’appli et la nuit (huit figurines par nuit au plus).",
+    "Huit expressions par Mini-moi (la tête seulement : les cinq que la caméra reconnaît, puis la tristesse et la colère, pour l’humeur du jour, et la réflexion) et sa bouche ouverte (pour que sa bouche suive sa voix), faites dès « C’est moi ! » ; s’il en manque, reprises à l’ouverture de l’appli et la nuit (huit Mini-moi par nuit au plus).",
   compte: (pretes: number, total: number) => `${pretes} sur ${total} prêtes`,
   enCours: (n: number) => `${n} en attente`,
   ratees: (n: number) => `${n} en reprise`,
   rattraper: "▶ Rattraper maintenant",
-  rattrapees: (n: number) => (n ? `${n} figurine${n > 1 ? "s" : ""} rattrapée${n > 1 ? "s" : ""}` : "Rien à rattraper pour l’instant"),
-  vide: "Aucune figurine du nouveau style pour l’instant.",
+  rattrapees: (n: number) => (n ? `${n} Mini-moi rattrapé${n > 1 ? "s" : ""}` : "Rien à rattraper pour l’instant"),
+  vide: "Aucun Mini-moi du nouveau style pour l’instant.",
 };

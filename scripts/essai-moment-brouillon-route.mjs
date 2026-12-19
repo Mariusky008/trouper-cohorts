@@ -63,7 +63,7 @@ const chrono = async (f) => {
 // ═══ PENDANT SON GRAND MOMENT : UN BROUILLON ═══
 const [b1, msB1] = await chrono(() => poster(LEA, { ...DEMANDE, preparer: true }));
 ok(b1.statut === 200 && /^[a-z0-9]{10}$/.test(b1.brouillon ?? "") && !b1.lien && !b1.image, `son image se prépare pendant son grand moment : un brouillon (${b1.statut}, ${msB1} ms)`);
-ok((await fetch(`${BASE}${ROUTE}/${b1.brouillon}/image`)).status === 404 && (await fetch(`${BASE}${ROUTE}/${b1.brouillon}/apercu`)).status === 404 && (await fetch(`${BASE}${ROUTE}/${b1.brouillon}/figurine`)).status === 404, "… il ne se montre à personne : ni son image, ni son aperçu, ni sa figurine");
+ok((await fetch(`${BASE}${ROUTE}/${b1.brouillon}/image`)).status === 404 && (await fetch(`${BASE}${ROUTE}/${b1.brouillon}/apercu`)).status === 404 && (await fetch(`${BASE}${ROUTE}/${b1.brouillon}/figurine`)).status === 404, "… il ne se montre à personne : ni son image, ni son aperçu, ni son Mini-moi");
 ok(!/Léa a réagi/.test(await (await fetch(`${BASE}/moment/${b1.brouillon}`)).text()), "… ni sa page");
 ok(!(await existe(`moments/par/${LEA.id}.json`)), "… il ne compte pas dans ses vingt du jour");
 ok((await lire(`moments/brouillons/${LEA.id}.json`))?.id === b1.brouillon && (await lire(`moments/${b1.brouillon}.json`))?.brouillon === true, "… un seul, rangé à son nom");
@@ -71,7 +71,7 @@ ok((await lire(`moments/brouillons/${LEA.id}.json`))?.id === b1.brouillon && (aw
 // ═══ ELLE RÉAGIT ENCORE : UN NOUVEAU BROUILLON, LE PRÉCÉDENT S'EFFACE ═══
 const b2 = await poster(LEA, { ...DEMANDE, t: 51, e: "coeur", preparer: true });
 ok(b2.statut === 200 && b2.brouillon && b2.brouillon !== b1.brouillon, "elle réagit encore : un nouveau brouillon");
-ok(!(await existe(`moments/${b1.brouillon}.json`)) && !(await existe(`moments/${b1.brouillon}.jpg`)) && !(await existe(`moments/${b1.brouillon}-figurine.png`)), "… le précédent s'efface (sa fiche, son image, sa figurine)");
+ok(!(await existe(`moments/${b1.brouillon}.json`)) && !(await existe(`moments/${b1.brouillon}.jpg`)) && !(await existe(`moments/${b1.brouillon}-figurine.png`)), "… le précédent s'efface (sa fiche, son image, son Mini-moi)");
 const pointeur = await lire(`moments/brouillons/${LEA.id}.json`);
 ok(pointeur?.id === b2.brouillon && pointeur.jour === jour && pointeur.n === 2, `… deux brouillons aujourd'hui (${JSON.stringify(pointeur)})`);
 
@@ -89,7 +89,7 @@ ok(octets.length < 600 * 1024, `… légère : ${Math.round(octets.length / 1024
 // (sa figurine est bien posée dessus : le milieu du bas de l'image a la couleur de son corps, pas le fond)
 const { data: px, info } = await sharp(octets).extract({ left: 520, top: 1500, width: 40, height: 40 }).raw().toBuffer({ resolveWithObject: true });
 const moyenne = [0, 1, 2].map((c) => Math.round(px.filter((_, i) => i % info.channels === c).reduce((a, b) => a + b, 0) / (px.length / info.channels)));
-ok(moyenne[0] > 90 && moyenne[0] > moyenne[2] + 20, `… sa figurine posée sur l'image (la couleur de son corps au milieu en bas : ${moyenne.join(",")})`);
+ok(moyenne[0] > 90 && moyenne[0] > moyenne[2] + 20, `… son Mini-moi posée sur l'image (la couleur de son corps au milieu en bas : ${moyenne.join(",")})`);
 ok(/Léa a réagi/.test(await (await fetch(`${BASE}/moment/${b2.brouillon}`)).text()) && (await fetch(`${BASE}${ROUTE}/${b2.brouillon}/apercu`)).status === 200, "… sa page, son aperçu pour WhatsApp");
 ok((await lire(`moments/par/${LEA.id}.json`))?.n === 1 && !(await lire(`moments/brouillons/${LEA.id}.json`))?.id, "… compté dans ses vingt du jour ; plus de brouillon en attente");
 ok((await poster(LEA, { garder: b2.brouillon })).statut === 404, "une deuxième fois : ce n'est plus un brouillon");

@@ -22,7 +22,7 @@ const sansCache = { "cache-control": "private, no-store" };
 export async function GET(req: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403, headers: sansCache });
+  if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 403, headers: sansCache });
   if (new URL(req.url).searchParams.get("lieu") === "1") {
     const lieuFait = (await rushesFaits(supabase, moi.id, CLES_RUSHES_DU_LIEU).catch(() => [] as string[])).length === CLES_RUSHES_DU_LIEU.length;
     if (!lieuFait) {

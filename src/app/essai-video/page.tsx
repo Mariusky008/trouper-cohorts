@@ -11,7 +11,7 @@ import { figurineDuStudio } from "./figurine-du-studio";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
-export const metadata: Metadata = { title: "Ma figurine à l’écran — essai", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Mon Mini-moi à l’écran — essai", robots: { index: false, follow: false } };
 
 export default async function PageEssaiVideo() {
   const { fig } = await figurineDuStudio();

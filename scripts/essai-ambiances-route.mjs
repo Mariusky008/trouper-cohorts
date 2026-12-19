@@ -109,7 +109,7 @@ ok((await appeler(LEA, { action: "fabriquer", ambiance: "disco" })).statut === 4
 // ─── ce que Pablito propose ───
 const l0 = await appeler(LEA);
 ok(l0.statut === 200 && l0.etat?.proposee?.ambiance === "neon" && l0.etat.proposee.pourquoi === "Tu m’as parlé d’une console branchée sur un grand écran : je te vois bien dans une pièce pleine de néons 🎮", `Léa (sa console, Minecraft) : 🎮 néon et gaming — « ${l0.etat?.proposee?.pourquoi} »`);
-ok(/^http/.test(l0.etat?.images?.cosy ?? "") && Object.keys(l0.etat.images).length === 1 && l0.etat.aFaire?.join() === "neon,new-york,pastel" && /^http/.test(l0.etat.figurine ?? ""), "cosy : son décor d'aujourd'hui ; à faire, celle que Pablito propose d'abord ; sa figurine assise");
+ok(/^http/.test(l0.etat?.images?.cosy ?? "") && Object.keys(l0.etat.images).length === 1 && l0.etat.aFaire?.join() === "neon,new-york,pastel" && /^http/.test(l0.etat.figurine ?? ""), "cosy : son décor d'aujourd'hui ; à faire, celle que Pablito propose d'abord ; son Mini-moi assise");
 const t0 = await appeler(TOM);
 ok(t0.etat?.proposee?.ambiance === "new-york" && t0.etat.proposee.pourquoi.startsWith("J’ai imaginé pour toi un loft à New York"), `Tom (rien de tel, l'air d'un ado) : 🗽 New York — « ${t0.etat?.proposee?.pourquoi} »`);
 const z0 = await appeler(ZOE);
@@ -120,7 +120,7 @@ ok([l0, t0, z0].every((e) => !/exemple|t’ai imagin/i.test(e.etat?.proposee?.po
 const avant = (await toutIA()).length;
 const f1 = await appeler(LEA, { action: "fabriquer" });
 let ia = (await toutIA()).slice(avant);
-ok(f1.statut === 200 && f1.fait === "neon" && ia.length === 1 && ia[0].startsWith("DESSIN ") && ia[0].includes("GAMER'S ROOM") && ia[0].includes("Reinterpret THE WORLD in this ambiance") && ia[0].includes("une console branchée sur un grand écran") && ia[0].includes("neon and LED light") && ia[0].includes("NO figurine"), "celle que Pablito propose d'abord : son monde réinterprété en néons, sa console gardée, sans figurine");
+ok(f1.statut === 200 && f1.fait === "neon" && ia.length === 1 && ia[0].startsWith("DESSIN ") && ia[0].includes("GAMER'S ROOM") && ia[0].includes("Reinterpret THE WORLD in this ambiance") && ia[0].includes("une console branchée sur un grand écran") && ia[0].includes("neon and LED light") && ia[0].includes("NO figurine"), "celle que Pablito propose d'abord : son monde réinterprété en néons, sa console gardée, sans Mini-moi");
 const neon = await sharp(await octets(`${LEA.id}/ambiances/neon.webp`)).metadata();
 ok(neon.width === 1024 && neon.height === 1536 && neon.format === "webp" && /^http/.test(f1.etat?.images?.neon ?? "") && f1.etat.aFaire?.join() === "new-york,pastel", `rangée en hauteur (${neon.width} × ${neon.height}), signée ; restent New York et pastel`);
 const f2 = await appeler(LEA, { action: "fabriquer", ambiance: "pastel" });

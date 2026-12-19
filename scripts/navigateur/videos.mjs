@@ -189,7 +189,7 @@ ok(await attendre(lea, () => !document.querySelector(".pr-feuille-video.ouverte"
 const vus = await lea.evaluate(() => window.__vus);
 ok(vus.some((t) => /^Envoi… \d+ %$/.test(t)) && vus.includes("Vérification…") && envois.length === 1, `« Envoi… 0 % » (ce qui est parti), puis « Vérification… » ; un seul dépôt (${[...new Set(vus)].join(" → ")})`);
 ok((await texte(lea, ".pr-plein .pr-fil li.vd-li.moi .vd-duree")) === "0:02" && (await compte(lea, ".pr-plein .pr-fil li.vd-li.moi .vd-lecture")) === 1, "dans le fil : ▶ et sa durée, « 0:02 »");
-ok((await lea.locator(".pr-plein .pr-scene .fqp").first().getAttribute("data-lecture")) === "muet" && (await compte(lea, ".pr-plein .pr-scene .vd-cadre img")) === 1 && (await lea.locator(".pr-plein .pr-scene").getAttribute("data-tete")) === "joie", "sa figurine la montre dans un petit cadre (sa vignette, ▶), sans son, avec la joie");
+ok((await lea.locator(".pr-plein .pr-scene .fqp").first().getAttribute("data-lecture")) === "muet" && (await compte(lea, ".pr-plein .pr-scene .vd-cadre img")) === 1 && (await lea.locator(".pr-plein .pr-scene").getAttribute("data-tete")) === "joie", "son Mini-moi la montre dans un petit cadre (sa vignette, ▶), sans son, avec la joie");
 ok((await texte(lea, ".pr-plein .pr-dit-ecrit")) === "« Haha le concert hier soir »" && (await texte(lea, ".pr-plein .pr-fil li.vd-li.moi .pr-ecrit-texte")) === "Haha le concert hier soir", "la légende : dans la bulle, et sous la vignette");
 ok((await compte(lea, ".pr-plein .pr-fil li.vd-li.moi .pr-effacer")) === 1, "« 🗑️ Effacer » sous sa vidéo");
 await lea.screenshot({ path: `${D}/videos-2-envoyee.png` });
@@ -212,7 +212,7 @@ await zoe.mouse.move(boite.x + 30, boite.y + 200, { steps: 4 });
 await zoe.mouse.move(boite.x + 30, boite.y + 290, { steps: 4 });
 await zoe.mouse.up();
 ok(await attendre(zoe, () => !document.querySelector(".vd-grand")), "elle la fait glisser vers le bas : fermée");
-ok(await attendre(zoe, () => Boolean(document.querySelector(".pr-plein .pr-scene .vd-cadre img"))), "puis la figurine de Léa la montre, dans son cadre");
+ok(await attendre(zoe, () => Boolean(document.querySelector(".pr-plein .pr-scene .vd-cadre img"))), "puis le Mini-moi de Léa la montre, dans son cadre");
 ok((await compte(zoe, ".pr-plein .pr-fil li.vd-li .pr-effacer")) === 0, "rien à effacer chez Zoé (ce n'est pas la sienne)");
 
 // ═══ CE QUI NE PART PAS, AVANT L'ENVOI (rien n'est déposé) ═══

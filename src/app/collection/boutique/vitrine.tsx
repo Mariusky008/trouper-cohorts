@@ -278,7 +278,7 @@ function Proposer() {
 /** ✨ Le sur mesure : son vœu qui s'écrit, puis la transformation (la commande viendra avec le lot B4). */
 type SurMesureVu = { id: string; voeu: string; statut: "a-relire" | "accepte" | "refuse"; rembourse?: boolean; rushes?: RushVu[] };
 function SurMesure({ onRetour, vente, session }: { onRetour: () => void; vente: boolean; session: string }) {
-  const voeu = "Ma figurine en Père Noël qui danse 🎅";
+  const voeu = "Mon Mini-moi en Père Noël qui danse 🎅";
   const [texte, setTexte] = useState("");
   const [miens, setMiens] = useState<SurMesureVu[] | null>(null);
   const [message, setMessage] = useState<{ texte: string; bon?: boolean } | null>(() => (session ? { texte: P.verifie } : null));
@@ -364,7 +364,7 @@ function SurMesure({ onRetour, vente, session }: { onRetour: () => void; vente: 
       <textarea className="bq-champ" value={texte} maxLength={VOEU_MAX} rows={3} placeholder={P.voeuIndice} onChange={(e) => setTexte(e.target.value)} data-voeu />
       <div className="bq-idees">
         {SUR_MESURE.idees.map((i) => (
-          <button key={i} type="button" onClick={() => setTexte(`Ma figurine en ${i.replace(/^\S+\s/, "")}`)}>
+          <button key={i} type="button" onClick={() => setTexte(`Mon Mini-moi en ${i.replace(/^\S+\s/, "")}`)}>
             {i}
           </button>
         ))}

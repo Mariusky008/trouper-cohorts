@@ -135,7 +135,7 @@ export const PHRASES_BONS_PLANS = {
   nomDuLieu: "Le nom du lieu",
   ok: "OK",
   retournerais: "Tu y retournerais ?",
-  retournerAide: "Facultatif. Ça aidera ton ange et ton démon à résumer le lieu pour tes proches.",
+  retournerAide: "Facultatif. Ça aidera ton Ange et ton Démon à résumer le lieu pour tes proches.",
   viePrivee: "🔒 On montre le nom du lieu, jamais ta position. Elle sert seulement à proposer la liste, puis elle est oubliée.",
   osm: "Lieux © les contributeurs d'OpenStreetMap",
   changer: "changer",

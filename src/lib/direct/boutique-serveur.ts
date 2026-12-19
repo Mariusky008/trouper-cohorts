@@ -72,7 +72,7 @@ export async function sessionDePaiement(h: string, pack: Pack, site: string): Pr
           price_data: {
             currency: "eur",
             unit_amount: PRIX_PACK,
-            product_data: { name: `Pack ${pack.nom} — 12 rushes pour ta figurine`, description: "Tournés pour ta figurine, à toi pour toujours." },
+            product_data: { name: `Pack ${pack.nom} — 12 rushes pour ton Mini-moi`, description: "Tournés pour ton Mini-moi, à toi pour toujours." },
           },
         },
       ],
@@ -123,7 +123,7 @@ const lireJson = (b: Buffer | null): Record<string, unknown> => {
 /** 💳 Le paiement d'une demande sur mesure (son vœu voyage dans la session, relu au retour). */
 export async function sessionSurMesure(h: string, voeu: string, site: string): Promise<{ url: string } | { erreur: string }> {
   const v = voeu.replace(/\s+/g, " ").trim().slice(0, VOEU_MAX);
-  if (v.length < 3) return { erreur: "Dis-nous ce que tu veux pour ta figurine." };
+  if (v.length < 3) return { erreur: "Dis-nous ce que tu veux pour ton Mini-moi." };
   const id = `sm-${randomBytes(6).toString("base64url").toLowerCase().replace(/[^a-z0-9]/g, "0").slice(0, 8)}`;
   try {
     const stripe = await leStripe();
@@ -135,7 +135,7 @@ export async function sessionSurMesure(h: string, voeu: string, site: string): P
           price_data: {
             currency: "eur",
             unit_amount: PRIX_SUR_MESURE,
-            product_data: { name: "Ta figurine sur mesure — 12 rushes", description: `« ${v} » · relue avant le tournage, remboursée si on ne peut pas la faire.` },
+            product_data: { name: "Ton Mini-moi sur mesure — 12 rushes", description: `« ${v} » · relue avant le tournage, remboursée si on ne peut pas la faire.` },
           },
         },
       ],

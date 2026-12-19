@@ -64,7 +64,7 @@ export function ajouterALaCollection(e: Etat, p: Piece): Piece[] {
 function piecesDe(e: Etat): Piece[] {
   const pieces = [...(e.collection ?? [])];
   if (e.validee && !pieces.some((x) => x.chemin === e.validee?.chemin))
-    pieces.push({ chemin: e.validee.chemin, le: e.validee.le, cle: "selfie", nom: "Ma figurine", emoji: "🪀" });
+    pieces.push({ chemin: e.validee.chemin, le: e.validee.le, cle: "selfie", nom: "Mon Mini-moi", emoji: "🪀" });
   return pieces;
 }
 
@@ -575,7 +575,7 @@ export async function habillerFigurine(o: {
     // SUR UN FOND BLANC UNI : le moteur voit la figurine comme une photo de studio, pas un découpage
     image = await sharp(o.buste).flatten({ background: "#ffffff" }).resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true }).png().toBuffer();
   } catch {
-    return { erreur: "Ta figurine ne s'ouvre pas. Refais-la à partir d'un selfie.", statut: 400 };
+    return { erreur: "Ton Mini-moi ne s'ouvre pas. Refais-le à partir d'un selfie.", statut: 400 };
   }
   return propositions({ image, consigne: (fond) => consigneEdition(o.cleEdition, o.nomEdition, fond, o.traits), avant: o.avant, edition: true });
 }
@@ -594,7 +594,7 @@ export async function recopierSansFond(o: { image: Buffer; avant: number }): Pro
 /** UNE IMAGE DEMANDÉE AU MOTEUR, à partir d'une image : les replis de moteur et de réglages, puis la figurine seule. */
 async function generer(o: { image: Buffer; reference?: Buffer; consigne: (fond: "transparent" | "vert") => string; avant: number; fidelite: string }): Promise<Rendu> {
   const cle = s(process.env.OPENAI_API_KEY);
-  if (!cle) return { erreur: "La fabrication des figurines n'est pas encore branchée ici (moteur d'image absent).", statut: 503 };
+  if (!cle) return { erreur: "La fabrication des Mini-moi n'est pas encore branchée ici (moteur d'image absent).", statut: 503 };
   const base = s(process.env.OPENAI_BASE_URL) || "https://api.openai.com";
   const photo = o.image;
   const { liste } = await moteursDImage(cle, base);

@@ -76,7 +76,7 @@ export async function fabriquerPose(supabase: Supabase, habitant: Habitant, cle:
   const p = poseValide(cle);
   if (!p) return { error: "Cette réaction n’existe pas.", statut: 400 };
   const d = await dossierDe(supabase, habitant);
-  if (!d) return { error: "Ta figurine n’est pas encore prête.", statut: 400 };
+  if (!d) return { error: "Ton Mini-moi n’est pas encore prêt.", statut: 400 };
   const depot = depotDans(supabase, d.dossier);
   const noms = await depot.lister();
   if (noms.includes(nomPose(p))) return { url: await signer(supabase, `${d.dossier}/${nomPose(p)}`, 7200) };
@@ -91,7 +91,7 @@ export async function fabriquerPose(supabase: Supabase, habitant: Habitant, cle:
   const n = avantJour.jour === jourParis() ? Number(avantJour.n) || 0 : 0;
   if (n >= POSES_PAR_JOUR) return { error: "Assez de nouvelles poses pour aujourd’hui : reviens demain 🙂", statut: 429 };
   const source = await telecharger(supabase, d.neutre);
-  if (!source) return { error: "Ta figurine est introuvable.", statut: 400 };
+  if (!source) return { error: "Ton Mini-moi est introuvable.", statut: 400 };
   await depot.ecrire(nomVerrou(p), Buffer.from(JSON.stringify({ le: Date.now() })), "application/json");
   try {
     const { png, cadre } = await poserAuFormat(source);

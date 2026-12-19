@@ -16,7 +16,7 @@ const sansCache = { "cache-control": "private, no-store" };
 export async function POST(request: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine sur ce téléphone." }, { status: 401, headers: sansCache });
+  if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi sur ce téléphone." }, { status: 401, headers: sansCache });
   const p = (await request.json().catch(() => null)) as { id?: unknown } | null;
   const r = await videoRefusee(supabase, jourParis(), p?.id);
   return NextResponse.json(r.error ? { error: r.error } : { ok: true, retiree: Boolean(r.retiree) }, { status: r.error ? (r.statut ?? 400) : 200, headers: sansCache });

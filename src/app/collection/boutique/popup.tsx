@@ -90,7 +90,7 @@ export function BoutiqueEnPopup() {
 export function BoutonBoutiqueRond({ className = "" }: { className?: string }) {
   if (!useVenteOuverte()) return null;
   return (
-    <button type="button" className={className} aria-label="La boutique de ta figurine" aria-haspopup="dialog" onClick={() => ouvrirLaBoutique()} data-boutique-raccourci="haut">
+    <button type="button" className={className} aria-label="La boutique de ton Mini-moi" aria-haspopup="dialog" onClick={() => ouvrirLaBoutique()} data-boutique-raccourci="haut">
       <span aria-hidden="true">🛍️</span>
     </button>
   );

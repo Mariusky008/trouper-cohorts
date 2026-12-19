@@ -143,7 +143,7 @@ ok(avis?.avis === "oui" && avis.note === "Très ressemblante, la coiffure est pa
 await carte1.locator(".ue-bouton.clair").click();
 await p.waitForFunction(() => document.querySelectorAll('.ue-constance .ue-resultat[data-etat="fait"]').length === 5, null, { timeout: 60000 }).catch(() => null);
 const constance = await p.locator(".ue-constance .ue-resultat").evaluateAll((l) => l.map((x) => ({ v: x.dataset.variante, etat: x.dataset.etat })));
-ok(constance.length === 5 && constance.every((x) => x.etat === "fait") && constance.map((x) => x.v).sort().join() === "colere,debout,joie,parle,rire", `la constance : cinq images, sous la figurine choisie (${constance.map((x) => x.v).join(", ")})`);
+ok(constance.length === 5 && constance.every((x) => x.etat === "fait") && constance.map((x) => x.v).sort().join() === "colere,debout,joie,parle,rire", `la constance : cinq images, sous le Mini-moi choisie (${constance.map((x) => x.v).join(", ")})`);
 const cst = (await (await fetch(`${FAUX}/__ia`)).json()).filter((c) => c.startsWith("IMAGE ") && c.includes("EXACTLY THE SAME FIGURINE"));
 const debout = cst.find((c) => c.includes("STANDING"));
 ok(cst.length === 5 && Boolean(debout) && !debout.includes("the same armchair") && cst.filter((c) => c.includes("the same armchair")).length === 4, "les consignes : la même figurine, une seule chose change (debout : sans fauteuil)");
@@ -164,7 +164,7 @@ ok(
     dessins.some((c) => c.includes("everyday magic")) &&
     dessins.some((c) => c.includes("no magic, just charm")) &&
     dessins.some((c) => c.includes("breathtaking wide shot")),
-  "les consignes : un plateau de film d'animation sans figurine, un espace accueillant devant, la fiche, chaque direction ; dessinés d'après la consigne seule",
+  "les consignes : un plateau de film d'animation sans Mini-moi, un espace accueillant devant, la fiche, chaque direction ; dessinés d'après la consigne seule",
 );
 await univ.locator('[data-direction="chaleureux"]').click();
 await univ.locator(".ue-bouton.clair").first().click();
@@ -189,7 +189,7 @@ const choix2 = await gestes.locator('select[name="figurine-2"] option').evaluate
 const premiere = await gestes.locator('select[name="figurine-1"]').inputValue();
 await gestes.locator('select[name="figurine-2"]').selectOption(choix2.find((v) => v !== premiere) ?? choix2[0]);
 await gestes.locator('textarea[name="situation"]').fill("Ils trinquent avec deux tasses de thé en riant");
-ok((await gestes.locator(".ue-bouton").first().innerText()).includes("les deux figurines"), "« Mettre en scène les deux figurines »");
+ok((await gestes.locator(".ue-bouton").first().innerText()).includes("les deux Mini-moi"), "« Mettre en scène les deux Mini-moi »");
 await gestes.locator(".ue-bouton").first().click();
 await p.waitForFunction(() => document.querySelector('.ue-enfants .ue-resultat[data-variante="scene"][data-etat="fait"]'), null, { timeout: 60000 }).catch(() => null);
 const scene = (await (await fetch(`${FAUX}/__ia`)).json()).filter((c) => c.startsWith("IMAGE ") && c.includes("cinematic image")).pop() ?? "";
@@ -197,9 +197,9 @@ const sid = await colonne.locator('.ue-enfants .ue-resultat[data-variante="scene
 const sjson = sid ? await lireStock(`essais-univers/resultats/${sid}.json`) : null;
 ok(
   scene.includes("IMAGES 2 and 3") && scene.includes("Ils trinquent avec deux tasses de thé en riant") && scene.includes("Do NOT turn them into normal-proportioned people") && scene.includes("No text, no speech bubbles") && !scene.startsWith("IMAGE chatgpt-image-latest transparent"),
-  "la scène : le décor et les deux figurines, la situation, leurs proportions de figurine gardées, sans texte",
+  "la scène : le décor et les deux Mini-moi, la situation, leurs proportions de Mini-moi gardées, sans texte",
 );
-ok(sjson?.source === d1 && sjson.figurines?.length === 2 && sjson.personnes?.includes(pid) && sjson.situation === "Ils trinquent avec deux tasses de thé en riant", "elle est rangée avec ses figurines, ses personnes, sa situation");
+ok(sjson?.source === d1 && sjson.figurines?.length === 2 && sjson.personnes?.includes(pid) && sjson.situation === "Ils trinquent avec deux tasses de thé en riant", "elle est rangée avec ses Mini-moi, ses personnes, sa situation");
 const carteScene = colonne.locator(".ue-scene-generee").first();
 await carteScene.locator('input[name="bulle-1"]').fill("Tu as vu ce coucher de soleil ?");
 await carteScene.locator('input[name="bulle-2"]').fill("On ne s’en lasse pas !");

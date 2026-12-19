@@ -25,9 +25,10 @@ proches en ont vraiment dit. L'ange met en avant, le démon prévient, et ils ne
 
 OpenStreetMap, rangé chez nous (0 €, aucune limite, aucun calcul sur Vercel) :
 
-- `scripts/lieux-osm.mjs` interroge l'API Overpass morceau de France par morceau de France (carrés de 2°, un à la fois,
-  avec des pauses) et garde les lieux qui ont un nom : cafés, restaurants, restauration rapide, bars et pubs, glaciers,
-  boulangeries et pâtisseries, marchés.
+- Le travail GitHub télécharge l'extrait France d'OpenStreetMap chez Geofabrik (un fichier, mis à jour chaque jour), le
+  filtre avec `osmium`, puis `scripts/lieux-osm.mjs` garde les lieux qui ont un nom : cafés, restaurants, restauration rapide, bars et pubs, glaciers,
+  boulangeries et pâtisseries, marchés. (Le 18 décembre 2026, les serveurs publics d'Overpass, interrogés carré par
+  carré, n'ont pas tenu deux soirs de suite : on ne s'en sert plus.)
 - Il écrit `public/lieux/<i>_<j>.json` (une tuile de 0,05° : `{ v: 1, l: [[id, nom, type, lat, lon], …] }`) et
   `public/lieux/a-propos.json` (date, nombre de lieux).
 - Il tourne dans GitHub : `.github/workflows/clikme-lieux-osm.yml` (à la main, puis le 1er de chaque mois). Il pousse une
@@ -45,8 +46,8 @@ OpenStreetMap, rangé chez nous (0 €, aucune limite, aucun calcul sur Vercel) 
 | BP4 | L'onglet « 📍 Bons plans » de Figurines, « Me prévenir quand un proche vient ici » | à faire |
 | BP5 | « 📤 Partager ce bon plan » (vidéo verticale) et l'arrivée sur la fiche du lieu sans compte | maquette validée (écrans 7 et 8) |
 | DV1 | 📸 Le Double Verdict : une photo, l'ange et le démon en font une scène, on tranche, on publie (§ 5) | codé |
-| DV2 | « 🤔 Vous feriez quoi ? » : les proches tranchent à leur tour, puis l'auteur (§ 6) | codé |
-| DV2b | « Vous feriez quoi ? » depuis WhatsApp, sans compte (écran 15), avec la vidéo de 8 s de BP5 | à faire |
+| DV2 | « 🤔 Vous feriez quoi ? » : les proches tranchent à leur tour, puis l'auteur (§ 6) | fusionné (#606) |
+| DV2b | « Vous feriez quoi ? » depuis WhatsApp, sans compte (écran 15, § 7) ; la vidéo de 8 s viendra avec BP5 | codé |
 | DV3 | Les produits (Open Food Facts) | à faire |
 
 ## 4. Le lot BP1 dans le code
@@ -97,4 +98,24 @@ jamais tuer le spectacle » (maquette, écrans 9 et 12).
 - Code : `double-verdict.ts` (QUESTION_HEURES, PHRASES_TOUTES_FAITES, QuestionVue, comme), `photo-commentee-serveur.ts`
   (publier `demander` + `question`, commenter `choix`, `trancher`, `questionVue`), `double-verdict.tsx` (`ReponsesQuestion`,
   `ChoixDuCamp`), `fil-photos.tsx` (Carte, Asseoir). Vérification : `scripts/verifier-double-verdict.mjs`.
+
+## 7. « Vous feriez quoi ? » depuis WhatsApp, sans compte (lot DV2b, maquette validée le 18 décembre 2026, écran 15)
+
+- Chez l'auteur, sous sa question ouverte : « 💬 Demander aussi sur WhatsApp ». Le lien `/vous-feriez-quoi/<id>` (w + 11
+  lettres ou chiffres) est fait une fois : redemandé, c'est le même. Seulement l'auteur, et seulement 18 ans et plus (rien
+  d'un 15-17 ans ne sort de ClikMe).
+- L'aperçu WhatsApp : la photo, « Lou hésite. Tu ferais quoi ? », sa question, les trois camps.
+- La page, sans compte ni appli : la photo, les bulles de son ange et de son démon (ses deux dernières répliques), sa
+  question, son prénom (facultatif) et les trois camps. Un toucher : « Merci ! 😈 Tu es avec le démon », puis « 📸 Crée ton
+  Mini-moi ». Un seul toucher par téléphone (cookie `clikme_vote`, le même que le vote de l'ange et du démon), jamais
+  changé ; fermé après 24 h ou dès que l'auteur a tranché (la page dit alors ce qu'il a tranché) ; 60 réponses au plus.
+  Jamais de score.
+- Chez l'auteur, les réponses venues de WhatsApp se rangent dans leur colonne : l'initiale du prénom, en vert. L'auteur est
+  prévenu à chaque réponse (même `tag` que ses proches : la notification d'avant est remplacée).
+- Coût : 0 € (pas d'IA).
+- Code : `double-verdict.ts` (`ID_QUESTION_WA`, `PHRASES_WA`, `QuestionWaVue`, `QuestionVue.whatsapp`),
+  `photo-commentee-serveur.ts` (`lienQuestionWa`, `questionWaVue`, `repondreWa` ; `question-wa/<id>.json` et
+  `question-wa/<id>-reponses.json`), `api/direct/vous-feriez-quoi`, `app/vous-feriez-quoi/[id]` (page, `repondre.tsx`,
+  `opengraph-image.tsx`), `double-verdict.tsx` (`DemanderSurWhatsApp`). Essais : `scripts/verifier-double-verdict.mjs`,
+  `scripts/navigateur/vous-feriez-quoi.mjs`.
 

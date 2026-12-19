@@ -87,7 +87,7 @@ const sZ = seanceDans(fZ, CLE_LEA);
 ok(sZ && sZ.hote === "Léa" && sZ.hoteLa === true && sZ.presents.length === 2 && sZ.presents[0].prenom === "Léa" && sZ.presents[1].prenom === "Sam", "le fil de Zoé : la séance chez Léa, Léa et Sam (l'hôte d'abord)");
 ok(sZ?.video?.id === VIDEO && !sZ.invite && !sZ.demande, "… ce qui passe à sa télé ; Zoé n'est pas invitée, elle n'a rien demandé");
 ok(fZ?.pieces?.[0]?.sorte === "seance", "… en premier dans le fil");
-ok(sZ && sZ.presents.every((p) => p.src) && !JSON.stringify(sZ).includes(LEA.id) && !JSON.stringify(sZ).includes(SAM.id), "… leurs figurines ; aucun compte montré");
+ok(sZ && sZ.presents.every((p) => p.src) && !JSON.stringify(sZ).includes(LEA.id) && !JSON.stringify(sZ).includes(SAM.id), "… leurs Mini-moi ; aucun compte montré");
 ok(Boolean(seanceDans(await fil(ANA), CLE_LEA)), "le fil d'Ana (proche de Léa) : la séance aussi");
 ok(!seanceDans(await fil(TOM), CLE_LEA), "le fil de Tom (pas son proche) : rien");
 ok(!seanceDans(await fil(SAM), CLE_LEA), "le fil de Sam (il y est) : rien");
@@ -100,7 +100,7 @@ ok((await poster(LEA, { action: "rejoindre", chez: CLE_LEA })).statut === 400, "
 const d1 = await poster(ZOE, { action: "rejoindre", chez: CLE_LEA });
 ok(d1.statut === 200 && d1.demande === true && !d1.invite, "Zoé demande à les rejoindre");
 const pL = (await pouls(LEA, SEANCE)).pouls;
-ok(pL?.rejoindre?.length === 1 && pL.rejoindre[0].prenom === "Zoé" && pL.rejoindre[0].cle === CLE["Zoé"] && pL.rejoindre[0].figurine, "le pouls de Léa : « 🙋 Zoé aimerait vous rejoindre », avec sa figurine");
+ok(pL?.rejoindre?.length === 1 && pL.rejoindre[0].prenom === "Zoé" && pL.rejoindre[0].cle === CLE["Zoé"] && pL.rejoindre[0].figurine, "le pouls de Léa : « 🙋 Zoé aimerait vous rejoindre », avec son Mini-moi");
 ok(!(await pouls(SAM, SEANCE)).pouls?.rejoindre, "… pas celui de Sam (ce n'est pas chez lui)");
 ok((await poster(ZOE, { action: "rejoindre", chez: CLE_LEA })).demande === true && (await pouls(LEA, SEANCE)).pouls?.rejoindre?.length === 1, "Zoé redemande : toujours une seule demande");
 ok(seanceDans(await fil(ZOE), CLE_LEA)?.demande === true, "… son fil le dit : « Demande envoyée »");

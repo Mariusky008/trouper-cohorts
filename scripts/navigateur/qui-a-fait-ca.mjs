@@ -1,5 +1,5 @@
 // 🕵️ « QUI A FAIT ÇA ? », L'INTERROGATOIRE DU JOUR — lot FJ4 (`docs/univers/mini-serie.md` § 6 ; `lib/direct/qui-a-fait-ca.ts`,
-// `qui-a-fait-ca-serveur.ts`, `app/api/direct/affaire`, `app/collection/qui-a-fait-ca.tsx`), contre le faux Supabase.
+// `qui-a-fait-ca-serveur.ts`, `app/api/direct/affaire`, ses routes ; la page vivait dans l'ancien onglet Figurines, effacé au lot PC16), contre le faux Supabase.
 //
 // Zoé, Léa et Sam sont à la même table (Mes bandes, la bande de potes) ; Max n'a pas de bande. L'affaire du jour est la
 // même pour les trois. Avant 21 h : chacun son rôle en un toucher (Zoé se cache, Léa accuse) ; les autres voient
@@ -8,7 +8,7 @@
 // pour soi), le verdict en têtes ; dans la page, « ▶ Voir l'interrogatoire », Pablito en sous-titre, puis le vote.
 import crypto from "node:crypto";
 import fs from "node:fs";
-import { BASE, D, F, lancer, recus, telephone } from "./commun.mjs";
+import { BASE, F, recus, telephone } from "./commun.mjs";
 import { lancerSecondeApp } from "../seconde-app.mjs";
 
 const STOCK = F.replace("/rest/v1", "/storage/v1/object");
@@ -24,7 +24,6 @@ const SOIR = process.env.ESSAI_JOUR === "1" ? false : heureParis >= 21;
 const jour = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
 const MP4 = Buffer.from("00000018667479706d703432", "hex");
 
-const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const qui = (n, prenom) => ({ id: `af0af000-0000-4000-8000-0000000004${String(n).padStart(2, "0")}`, jeton: `jeton-qui-a-fait-ca-0000${String(n).padStart(2, "0")}`, prenom });
 const ZOE = qui(1, "Zoé");
 const LEA = qui(2, "Léa");
@@ -59,7 +58,7 @@ const ok = (c, m) => {
 };
 
 // ═══ SANS BANDE : RIEN ═══
-ok((await fetch(`${BASE}/api/direct/affaire`)).status === 403, "sans figurine : rien");
+ok((await fetch(`${BASE}/api/direct/affaire`)).status === 403, "sans Mini-moi : rien");
 ok((await appel(BASE, MAX, "affaire")).affaire === null, "Max (pas de bande de potes) : pas d'affaire");
 const cree = await appel(BASE, ZOE, "bande-amis", { action: "creer" });
 const ID = cree.bande?.id;
@@ -124,58 +123,14 @@ const v3 = await voter(SAM, ZOE.q);
 const zoeAccusee = v3.affaire?.suspects?.find((s) => s.q === ZOE.q);
 ok(v3.affaire?.coupables?.join() === ZOE.q && zoeAccusee?.accuse?.slice().sort().join() === [LEA.q, SAM.q].sort().join(), "Sam change d'avis : la bande accuse Zoé (les têtes de Léa et Sam, sans chiffre)");
 
-// ═══ DANS LA PAGE : « ▶ VOIR L'INTERROGATOIRE », PUIS LE VOTE ═══
-const erreurs = [];
-const b = await lancer();
-const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, userAgent: IPHONE, isMobile: true, hasTouch: true });
-await ctx.addCookies([{ name: "clikme_habitant", value: ZOE.jeton, url: NUIT }]);
-const p = await ctx.newPage();
-p.on("pageerror", (e) => erreurs.push(String(e)));
-await p.goto(`${NUIT}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
-const bloc = p.locator("#o-figurines [data-qui-a-fait-ca]");
-await bloc.waitFor({ timeout: 20000 }).catch(() => null);
-const texte = async (l) => (await l.innerText().catch(() => "")).replace(/\s+/g, " ").trim();
-ok((await texte(bloc)).includes(a0?.affaire?.titre ?? "—"), `dans l'onglet Figurines : « Qui a fait ça ? » et l'affaire du jour (${(await texte(bloc)).slice(0, 80)})`);
-await bloc.locator("[data-voir-interrogatoire]").click();
-const film = bloc.locator("[data-interrogatoire]");
-ok((await texte(film.locator(".qaf-pablito"))).includes(`Affaire du jour : ${a0?.affaire?.titre}`), "l'interrogatoire s'ouvre sur l'affaire, Pablito en sous-titre");
-await film.click();
-await pause(300);
-ok((await film.locator("[data-plan]").count()) === 1 && /pointe du doigt|pointes du doigt|se cache|te caches|fait le malin|fais le malin|n’en revient pas|n’en reviens pas/.test(await texte(film.locator(".qaf-pablito"))), `chacun son tour, avec sa phrase (« ${await texte(film.locator(".qaf-pablito"))} »)`);
-await p.screenshot({ path: `${D}/qui-a-fait-ca-interrogatoire.png` });
-for (let k = 0; k < 6 && (await film.count()); k++) {
-  await film.click().catch(() => null);
-  await pause(250);
-}
-const vote = bloc.locator("[data-vote]");
-await vote.waitFor({ timeout: 10000 }).catch(() => null);
-ok((await texte(bloc.locator("[data-verdict]"))).includes("La bande t’accuse"), `le verdict en têtes (« ${await texte(bloc.locator("[data-verdict]"))} »)`);
-ok(!/\d/.test(await texte(vote)), "aucun chiffre dans le vote");
-await vote.locator('[data-voter="Léa"]').click();
-await bloc.locator('[data-voter="Léa"].choisi').waitFor({ timeout: 8000 }).catch(() => null);
-ok((await bloc.locator('[data-voter="Léa"].choisi').count()) === 1 && (await bloc.locator('[data-voter="moi"]').isDisabled()), "Zoé vote pour Léa (pas pour elle-même)");
-await p.screenshot({ path: `${D}/qui-a-fait-ca-vote.png` });
+// (la page de l'affaire, « ▶ Voir l'interrogatoire », le vote et « Envoie ta figurine » vivaient dans l'ancien onglet
+// Figurines, effacé le 18 décembre 2026 — lot PC16, `docs/univers/figurines-photo.md` § 20 : l'essai garde les routes)
 
-// ═══ 📤 (lot FJ5) SA FIGURINE EN « GIF » : un de ses rushes, un mot, marqué ClikMe, fabriqué par le téléphone ═══
+// ═══ 📤 (lot FJ5) SES RUSHES TOURNÉS, EN ADRESSES SIGNÉES ═══
 ok(((await appel(NUIT, MAX, "mes-rushes")).rushes ?? []).length === 0, "📤 Max n'a pas de rush : rien à envoyer");
 await deposer(`${ZOE.id}/serie/malin/video.mp4`, fs.readFileSync("public/direct/ouverture/1.webm"), "video/webm");
 const mesR = (await appel(NUIT, ZOE, "mes-rushes")).rushes ?? [];
 ok(mesR.map((x) => x.cle).sort().join() === "cache,malin" && mesR.every((x) => /^https?:\/\//.test(x.video)), "📤 Zoé : ses deux rushes tournés, en adresses signées");
-await p.goto(`${NUIT}/collection?v=${Date.now()}#figurines`, { waitUntil: "networkidle" });
-const gif = p.locator("#o-figurines [data-envoyer-figurine]");
-await gif.waitFor({ timeout: 20000 }).catch(() => null);
-ok((await texte(gif)).includes("Envoie ta figurine"), "📤 « Envoie ta figurine » dans l'onglet Figurines");
-await gif.locator("[data-ouvrir-gif]").click();
-await gif.locator('[data-plan-gif="malin"]').click();
-await gif.locator("[data-mot-gif]").fill("Même pas peur");
-await gif.locator("[data-fabriquer-gif]").click();
-const pret = gif.locator("[data-gif-pret] video");
-await pret.waitFor({ timeout: 40000 }).catch(() => null);
-const poids = await pret.evaluate(async (v) => (await (await fetch(v.src)).blob()).size).catch(() => 0);
-ok(poids > 5_000, `📤 le téléphone la fabrique (${Math.round(poids / 1024)} ko), « 📤 Envoyer » et « ⬇️ Garder »`);
-await p.screenshot({ path: `${D}/qui-a-fait-ca-gif.png` });
-ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.join(" | ")})` : ""}`);
 arreterNuit();
-await b.close();
 console.log(echecs ? `\n${echecs} échec(s)` : "\n« Qui a fait ça ? » tient ✓");
 process.exit(echecs ? 1 : 0);

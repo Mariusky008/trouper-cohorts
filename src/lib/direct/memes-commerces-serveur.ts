@@ -107,9 +107,9 @@ export function texteMemeCommerce(x: unknown): { texte?: string; error?: string 
     .replace(/[\u0000-\u001f\u007f]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  if (!t) return { error: "Écris d’abord ce que ta figurine annonce." };
+  if (!t) return { error: "Écris d’abord ce que ton Mini-moi annonce." };
   if (t.length > TEXTE_MEME_COMMERCE_MAX) return { error: `${TEXTE_MEME_COMMERCE_MAX} signes au plus.` };
-  if (motInterdit(t)) return { error: "Ça, ta figurine ne le dit pas. Écris autre chose 🙂" };
+  if (motInterdit(t)) return { error: "Ça, ton Mini-moi ne le dit pas. Écris autre chose 🙂" };
   return { texte: t };
 }
 
@@ -129,7 +129,7 @@ export async function publierMemeCommerce(
   const id = s(p.id);
   if (!idMemeCommerceValide(id)) return { error: "Ce mème n’existe pas.", statut: 400 };
   const quoi = typeMemeDe(p.type);
-  if (!quoi) return { error: "Choisis ce que ta figurine annonce.", statut: 400 };
+  if (!quoi) return { error: "Choisis ce que ton Mini-moi annonce.", statut: 400 };
   const t = texteMemeCommerce(p.texte);
   if (!t.texte) return { error: t.error, statut: 400 };
   const ext = extDe(p.videoType);

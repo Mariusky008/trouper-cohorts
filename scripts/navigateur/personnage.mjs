@@ -62,7 +62,7 @@ await lea.goto(`${BASE}/collection?v=${Date.now()}#personnage`, { waitUntil: "ne
 await fermerPablito(lea);
 await lea.waitForSelector("#o-personnage .pm", { timeout: 60000 });
 const moiTxt = await texte(lea, "#o-personnage");
-ok(moiTxt.includes("Léa") && (await lea.locator("#o-personnage [data-creer]").count()) === 1, "« Moi » : son prénom, et « ✨ Créer ma figurine » tant qu'elle n'en a pas");
+ok(moiTxt.includes("Léa") && (await lea.locator("#o-personnage [data-creer]").count()) === 1, "« Moi » : son prénom, et « ✨ Créer mon Mini-moi » tant qu'elle n'en a pas");
 ok(!moiTxt.includes("Quel personnage es-tu") && (await lea.locator("#o-personnage .mp-lancer, #o-personnage .pc, .mc-barre .mc-moi i, .mc-barre .mc-cadenas, #o-personnage .cm-moi-raccourcis").count()) === 0, "plus de carte de personnage, ni de « ! » à côté du prénom, ni de cadenas en haut, ni de raccourcis vers le studio");
 const groupes = await lea.locator("#o-personnage [data-groupe]").evaluateAll((l) => l.map((x) => x.dataset.groupe));
 ok(groupes.includes("aime") && groupes.includes("telephone") && groupes.includes("donnees"), `ses réglages rangés par thème (${groupes.join(", ")})`);
@@ -71,7 +71,7 @@ ok((await texte(lea, '#o-personnage [data-ligne="passions"]')).includes("Mes pas
 await lea.locator('#o-personnage [data-ligne="passions"]').click();
 // (✨ lot R6 : en y revenant, le même écran qu'à l'inscription, sa figurine vivante ; « Fermer » ramène à « Moi »)
 await lea.waitForSelector("[data-figurine-choisit]", { timeout: 15000 });
-ok(/Tes passions/.test(await texte(lea, "[data-figurine-choisit]")) && !/Ta figurine est née/.test(await texte(lea, "[data-figurine-choisit]")), "un toucher : « Tes passions », sa figurine qui réagit (sans « Ta figurine est née »)");
+ok(/Tes passions/.test(await texte(lea, "[data-figurine-choisit]")) && !/Ton Mini-moi est né/.test(await texte(lea, "[data-figurine-choisit]")), "un toucher : « Tes passions », son Mini-moi qui réagit (sans « Ton Mini-moi est né »)");
 await lea.locator("[data-figurine-choisit] [data-plus-tard]").click();
 await lea.waitForSelector('#o-personnage [data-ligne="passions"]', { timeout: 15000 });
 ok((await debordement(lea)) <= 0 && !/exemple/i.test(await texte(lea, "#o-personnage")), "« Moi » ne déborde pas, sans le mot interdit");
@@ -100,7 +100,7 @@ await lea.waitForFunction(() => /Elle a retenu 3 choses/.test(document.querySele
 await lea.waitForSelector("#o-personnage .cn-choses li", { timeout: 15000 });
 const nAvant = await lea.locator("#o-personnage .cn-choses li").count();
 const savoirTxt = await texte(lea, "#o-personnage .cn-savoir");
-ok(nAvant >= 3 && savoirTxt.includes("je cuisine pour mes amis") && savoirTxt.includes("Question du jour"), `ce que sa figurine sait d'elle : ses réponses d'aujourd'hui et d'avant (${nAvant} : ${savoirTxt.slice(0, 260)})`);
+ok(nAvant >= 3 && savoirTxt.includes("je cuisine pour mes amis") && savoirTxt.includes("Question du jour"), `ce que son Mini-moi sait d'elle : ses réponses d'aujourd'hui et d'avant (${nAvant} : ${savoirTxt.slice(0, 260)})`);
 // (effacer demande confirmation : « Effacer ceci ? », « Tout effacer ? » — elle dit oui)
 await lea.locator("#o-personnage .cn-choses li button").first().click();
 ok((await repondreFenetre(lea)).includes("Effacer ceci ?"), "« Effacer ceci ? » : une fenêtre de ClikMe");
@@ -125,10 +125,10 @@ const dernierCode = async (a) => {
 const ADRESSE = "lea.essai@clikme-essai.test";
 ok((await api(lea, "/api/direct/connaitre", { action: "code", email: ADRESSE })).statut === 200, "elle demande son code");
 const code1 = await dernierCode(ADRESSE);
-ok(/^\d{6}$/.test(code1), "le code part par e-mail (« Ma figurine »)");
+ok(/^\d{6}$/.test(code1), "le code part par e-mail (« Mon Mini-moi »)");
 ok((await api(lea, "/api/direct/connaitre", { action: "verifier", email: ADRESSE, code: "000000" === code1 ? "111111" : "000000" })).statut === 400, "un faux code : non");
 const prot = await api(lea, "/api/direct/connaitre", { action: "verifier", email: ADRESSE, code: code1 });
-ok(prot.statut === 200 && prot.protegee && prot.a === "l•••@clikme-essai.test", `son adresse protège sa figurine (${prot.a})`);
+ok(prot.statut === 200 && prot.protegee && prot.a === "l•••@clikme-essai.test", `son adresse protège son Mini-moi (${prot.a})`);
 const neuf = await tel(null);
 await neuf.goto(`${BASE}/collection`, { waitUntil: "networkidle" });
 await fermerPablito(neuf, "#o-figurine");
@@ -142,7 +142,7 @@ await neuf.locator(".cn-proteger .mp-bouton").click();
 await neuf.waitForURL(/retrouvee=1/, { timeout: 30000 });
 await neuf.waitForLoadState("networkidle");
 const fig2 = await api(neuf, "/api/direct/ma-figurine");
-ok(fig2.etat?.prenom === "Léa", `un autre téléphone retrouve sa figurine avec le code (${fig2.etat?.prenom})`);
+ok(fig2.etat?.prenom === "Léa", `un autre téléphone retrouve son Mini-moi avec le code (${fig2.etat?.prenom})`);
 
 // ═══ 🗑️ « RENCONTRES » N'EXISTE PLUS ═══
 const menu = await lea.locator(".mc-nav button").allInnerTexts();

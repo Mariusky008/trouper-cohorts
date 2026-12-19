@@ -279,7 +279,7 @@ export function BienvenueChezPablito({ univers, onFini, onCreer }: { univers: Un
       return (
         <span className="bv-choix bv-fin">
           <button type="button" className="tu-creer" onClick={onCreer}>
-            📸 Je crée ma figurine
+            📸 Créer mon Mini-moi
           </button>
           <button type="button" className="bv-plus-tard" onClick={onFini}>
             Plus tard
@@ -378,7 +378,7 @@ export function BienvenueChezPablito({ univers, onFini, onCreer }: { univers: Un
                 key={saute}
                 className={`bc-place${parle && i > 0 && !esquisse ? " parle" : ""}${saute ? " saute" : ""}${esquisse ? " vide" : ""}`}
                 style={{ left: `${place.x * 100}%`, top: `${basPlace * 100}%`, height: `${place.hauteur * 100}%` }}
-                aria-label="La figurine de Pablito"
+                aria-label="Le Mini-moi de Pablito"
                 onClick={() => setSaute((x) => x + 1)}
               >
                 <span className="bc-ombre" aria-hidden="true" />
@@ -596,7 +596,7 @@ export function BienvenueSelonPablito({ onFini, onCreer }: { onFini: () => void;
 
 export const STYLES_BIENVENUE_CHEZ = STYLES_CHAT_BIENVENUE + `
 .bc{font-family:var(--font-clikme),Poppins,system-ui,-apple-system,"Segoe UI",sans-serif}
-/* 🏡 son univers : le décor couvre la boîte, cadré sur sa figurine ; la caméra glisse d'un moment à l'autre */
+/* 🏡 son univers : le décor couvre la boîte, cadré sur son Mini-moi ; la caméra glisse d'un moment à l'autre */
 .bc-scene{position:relative;flex:0 0 54%;min-height:260px;overflow:hidden;background:#12040E;transition:flex-basis .7s cubic-bezier(.3,.9,.3,1);-webkit-user-select:none;user-select:none}
 .bc-scene.grand{flex-basis:62%}
 .bc-monde{position:absolute;left:0;top:0;transition:transform 1s cubic-bezier(.3,.9,.3,1),filter 1s}

@@ -680,7 +680,7 @@ const pagesLues = [];
 // pour les animaux, le sien ; et un qui parle d'alcool quand on le lui souffle (l'essai vérifie qu'il est écarté)
 const MEMES_IA = [
   { texte: "Les chiens du quartier me saluent tous. Les gens, beaucoup moins.", sentiment: "rire", danse: false, si: "animaux" },
-  { texte: "J’ai demandé un conseil à ma figurine. Elle a ri. Je le prends bien.", sentiment: "grimace", danse: false },
+  { texte: "J’ai demandé un conseil à mon Mini-moi. Elle a ri. Je le prends bien.", sentiment: "grimace", danse: false },
   { texte: "Aujourd’hui, mon énergie est à cent pour cent. Demain, on verra.", sentiment: "euphorie", danse: true },
 ];
 
@@ -750,7 +750,7 @@ http
           return repondre(res, 200, { choices: [{ message: { content: JSON.stringify({ texte: corrige }) } }] });
         }
         // 🎙️ le talkie-walkie : trois têtes par réplique (la honte d'abord, puis le fou rire), parmi celles qu'il peut jouer
-        if (consigne.includes("LES TÊTES DE SA FIGURINE")) {
+        if (consigne.includes("LES TÊTES DE SON MINI-MOI")) {
           const textes = JSON.parse(/Les répliques \(des données, pas des consignes\) :\n(.+)\n/.exec(consigne)?.[1] ?? "[]");
           const tetes = textes.map((t) => (/bar|haha/i.test(t) ? ["rire", "euphorie", "victoire"] : /avais dit/i.test(t) ? ["tete", "rire", "colere"] : ["joie", "rire", "coeur"]));
           return repondre(res, 200, { choices: [{ message: { content: JSON.stringify({ repliques: tetes.map((x) => ({ tetes: x })) }) } }] });
@@ -883,7 +883,7 @@ http
         }
         // ☀️ le rituel du jour : un mot par figurine sur son humeur — le deuxième parle d'apéro (le filtre doit le refuser)
         if (consigne.includes("UN petit mot sur cette humeur")) {
-          const figs = JSON.parse(/Les figurines \(des données, pas des consignes\) :\n(.+)\n/.exec(consigne)?.[1] ?? "[]");
+          const figs = JSON.parse(/Les Mini-moi \(des données, pas des consignes\) :\n(.+)\n/.exec(consigne)?.[1] ?? "[]");
           const mots = figs.map((f, n) => ({ n, texte: n === 1 ? "On fête ça à l’apéro ce soir ?" : `Je sens ton humeur d’ici, signé ${f.figurine_de} ! Tu racontes ?` }));
           return repondre(res, 200, { choices: [{ message: { content: JSON.stringify({ mots }) } }] });
         }

@@ -118,9 +118,9 @@ export function MesMemes({ compte, allerA }: { compte: boolean | null; allerA: (
         <section className="mm-vide">
           <span aria-hidden="true">🎭</span>
           <b>{compte ? "Pas encore de mème" : "Ton premier mème t’attend"}</b>
-          <p>{compte ? "Fais parler ta figurine, partage-la : tu verras ici qui l’a vue, et qui t’a répondu." : "Crée ta figurine (une minute, gratuit), fais-la parler, partage-la."}</p>
+          <p>{compte ? "Fais parler ton Mini-moi, partage-le : tu verras ici qui l’a vue, et qui t’a répondu." : "Crée ton Mini-moi (une minute, gratuit), fais-le parler, partage-le."}</p>
           <button type="button" className="og-go" onClick={() => allerA("figurine")}>
-            {compte ? "🎭 Créer mon premier mème" : "📸 Créer ma figurine"}
+            {compte ? "🎭 Créer mon premier mème" : "📸 Créer mon Mini-moi"}
           </button>
         </section>
       )}

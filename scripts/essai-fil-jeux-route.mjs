@@ -79,7 +79,7 @@ await poster(SAM, { action: "regarder", id: V });
 ok(!(await salle(LEA)).salle?.jeu, "pas encore de jeu dans la salle");
 
 // ═══ 🙋 « QUI EST D'ACCORD ? » ═══
-ok((await poster(null, { action: "jeu", id: V, sorte: "accord", texte: "C’est truqué" })).statut === 401, "sans figurine : 401");
+ok((await poster(null, { action: "jeu", id: V, sorte: "accord", texte: "C’est truqué" })).statut === 401, "sans Mini-moi : 401");
 const sam = await poster(SAM, { action: "jeu", id: V, sorte: "accord", texte: "C’est truqué" });
 ok(sam.statut === 409 && /Entre dans la salle/.test(sam.error ?? ""), `Sam n'est pas entré : il ne peut pas lancer (${sam.statut})`);
 const lien = await poster(LEA, { action: "jeu", id: V, sorte: "accord", texte: "Allez voir www.site-truc.fr" });

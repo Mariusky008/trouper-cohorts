@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request, { params }: { params: Promise<{ cle: string }> }) {
   const supabase = createAdminClient();
-  if (!(await habitantCourant(supabase))) return NextResponse.json({ error: "Crée d’abord ta figurine sur ce téléphone." }, { status: 401 });
+  if (!(await habitantCourant(supabase))) return NextResponse.json({ error: "Crée d’abord ton Mini-moi sur ce téléphone." }, { status: 401 });
   const son = await sonDuBonjour(supabase, (await params).cle);
   if (!son) return NextResponse.json({ error: "Pas de bonjour." }, { status: 404 });
   const n = son.octets.length;

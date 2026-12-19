@@ -115,7 +115,7 @@ const rang = p.locator("[data-proches-ont-aime]");
 ok(await attendre(async () => (await rang.locator("[data-proche-a-aime]").count()) === 1, 30000), "« Mes groupes » : « Ce que mes proches ont aimé »");
 const carte = rang.locator("[data-proche-a-aime]").first();
 ok(/Ce que mes proches ont aimé/.test(await texte(p.locator(".mg-rubrique").first())), `… tout en haut de la page (« ${await texte(p.locator(".mg-rubrique").first())} »)`);
-ok(/Sam/.test(await texte(carte.locator(".mg-t"))) && (await texte(carte.locator("[data-combien]"))) === "2 vidéos" && (await carte.locator(".pa-fig img").count()) === 1, `… la carte de Sam : sa figurine, « ${await texte(carte.locator("[data-combien]"))} »`);
+ok(/Sam/.test(await texte(carte.locator(".mg-t"))) && (await texte(carte.locator("[data-combien]"))) === "2 vidéos" && (await carte.locator(".pa-fig img").count()) === 1, `… la carte de Sam : son Mini-moi, « ${await texte(carte.locator("[data-combien]"))} »`);
 ok(((await carte.locator(".pa-pochette").getAttribute("style")) ?? "").includes(AUJ), "… sa dernière vidéo en vignette");
 await p.screenshot({ path: `${D}/proches-ont-aime-1-rangee.png` });
 
@@ -132,7 +132,7 @@ ok((await fil.locator("[data-filtres], [data-reactions-du-moment]").count()) ===
 const r = await fil.boundingBox();
 ok(r && r.y === 0 && r.height >= 843 && (await p.evaluate(() => getComputedStyle(document.querySelector("[data-fil-proche]")).zIndex)) === "45", "… par-dessus tout, menu compris");
 ok(await attendre(() => p.evaluate((id) => Boolean(document.querySelector(`iframe[data-faux="${id}"]`)), AUJ), 10000), "… la première vidéo joue");
-ok(await attendre(async () => (await premiere.locator("[data-pop]", { hasText: "Sam" }).count()) === 1, 12000), "… à 0:02, la figurine de Sam et son 😂 passent sur la vidéo");
+ok(await attendre(async () => (await premiere.locator("[data-pop]", { hasText: "Sam" }).count()) === 1, 12000), "… à 0:02, le Mini-moi de Sam et son 😂 passent sur la vidéo");
 await p.screenshot({ path: `${D}/proches-ont-aime-2-son-fil.png` });
 ok((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, "rien ne déborde");
 

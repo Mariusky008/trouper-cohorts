@@ -176,7 +176,7 @@ const etg = [
 ];
 const rs = E.rappelsDe(etg, MOI, AUJ);
 ok(rs.map((r) => r.cas).join(",") === "epreuve,anniv3,lendemain", `chez Sam : l'épreuve du jour, l'anniversaire dans 3 jours, le lendemain du concert, dans cet ordre (${rs.map((r) => r.cas)})`);
-ok(E.rappelsDe(etg, LEA, AUJ).map((r) => r.cas).join(",") === "encourage", "chez Léa (ça la concerne) : seulement l'encouragement de sa figurine");
+ok(E.rappelsDe(etg, LEA, AUJ).map((r) => r.cas).join(",") === "encourage", "chez Léa (ça la concerne) : seulement l'encouragement de son Mini-moi");
 ok(E.garderRappels(rs).length === 2 && E.garderRappels(rs).map((r) => r.cas).join(",") === "epreuve,anniv3", "deux rappels au plus par matin, les plus importants");
 ok(E.garderRappels([...rs, ...E.rappelsDe(etg, LEA, AUJ)]).filter((r) => r.cas === "encourage").length === 1, "et l'encouragement, à part");
 ok(E.phraseRappel("epreuve", "Le permis de Léa", "🚗") === "Aujourd’hui, c’est le permis de Léa 🚗 Un petit mot avant le départ ?", "« Aujourd'hui, c'est le permis de Léa 🚗 Un petit mot avant le départ ? »");
@@ -184,7 +184,7 @@ ok(E.phraseRappel("anniv3", "L’anniversaire de Léa", "🎂", ["les pivoines",
 ok(E.phraseRappel("anniv", "L’anniversaire de Léa", "🎂") === "C’est l’anniversaire de Léa 🎂 Tu lui souhaites ?" && E.phraseRappel("evenement", "Le concert de Nina", "🎧") === "Aujourd’hui, le concert de Nina 🎧" && E.phraseRappel("lendemain", "Le concert de Nina", "🎧") === "Hier, c’était le concert de Nina 🎧 Tu lui demandes comment c’était ?", "l'anniversaire, l'événement, le lendemain");
 ok(E.phraseRappel("encourage", "Ton permis", "🚗", [], "x").includes("🚗") && E.ENCOURAGEMENTS.length === 3, "l'encouragement prend l'emoji du souvenir");
 const nf = E.notifRappel("epreuve", "Le permis de Léa", "🚗");
-ok(nf.titre === "📌 Aujourd’hui : le permis de Léa 🚗" && nf.corps === "Un petit mot avant le départ ? Ta figurine t’attend.", "la notification : « 📌 Aujourd'hui : le permis de Léa 🚗 »");
+ok(nf.titre === "📌 Aujourd’hui : le permis de Léa 🚗" && nf.corps === "Un petit mot avant le départ ? Ton Mini-moi t’attend.", "la notification : « 📌 Aujourd'hui : le permis de Léa 🚗 »");
 
 // ═══ LA LIGNE DE « CHEZ MOI » ═══
 ok(E.sonTitre({ titre: "Le permis", concerne: LEA }, MOI) === "son permis" && E.sonTitre({ titre: "La finale", concerne: LEA }, MOI) === "sa finale" && E.sonTitre({ titre: "Les pivoines", concerne: LEA }, MOI) === "ses pivoines" && E.sonTitre({ titre: "L’anniversaire", concerne: LEA }, MOI) === "son anniversaire", "« son permis », « sa finale », « ses pivoines », « son anniversaire »");
@@ -285,7 +285,7 @@ ok(al.length === 4, `les quatre seuils : trop de souvenirs, trop de retirés, tr
   ok(E.meConcerne({ etat: "actif", concerne: MOI }, MOI) && E.meConcerne({ etat: "tenue", concerne: "deux" }, MOI) && !E.meConcerne({ etat: "actif", concerne: LEA }, MOI) && !E.meConcerne({ etat: "retire", concerne: MOI }, MOI), "sur mon étagère : ce qui me concerne (ou nous deux), pas ce qui concerne l'autre, pas ce qui est retiré");
   const deposes3 = [1, 2, 3].map((k) => ob4({ id: `d${k}`, genre: "gout", titre: `Le goût ${k}`, le: `${AUJ4}T09:0${k}:00.000Z`, message: `depot-d${k}` }));
   const rg = E.ranger(deposes3, [{ genre: "gout", emoji: "💐", titre: "Les pivoines", concerne: LEA, citation: "j'adore les pivoines", de8: LEA, message: "m9", nuance: "aime" }], { aujourdhui: AUJ4, le: `${AUJ4}T10:00:00.000Z`, nouvelId: () => "neuf" });
-  ok(rg.neufs.join() === "neuf", "trois déposés à la main aujourd'hui : les figurines peuvent encore noter (leurs trois par jour sont à elles)");
+  ok(rg.neufs.join() === "neuf", "trois déposés à la main aujourd'hui : les Mini-moi peuvent encore noter (leurs trois par jour sont à elles)");
   ok(E.STATS_VIDES.deposes === 0 && E.GENRES_DEPOT.length === 5 && E.SORTES_DEPOT.length === 3 && E.RAYONS_MIENS.map((r) => r.nom).join("|") === "Mes fiertés|À venir|Ce que j’aime|Mes fous rires", "les déposés se comptent ; cinq genres, trois sortes de jour ; mes quatre rayons");
   const textesE4 = [E.REGLES_MON_ETAGERE, ...E.GENRES_DEPOT.flatMap((g) => [g.nom, g.indice]), ...E.SORTES_DEPOT.map((x) => x.nom), E.phraseRappel("mien", "Ton concert", "🎤"), E.notifRappel("mien", "Ton concert", "🎤").corps];
   ok(textesE4.every((x) => !GENRE.test(x) && passe(x) && !/exemple/i.test(x)), "les mots du lot E4 : sans accord, sans le mot interdit, sans alcool");
@@ -304,7 +304,7 @@ ok(al.length === 4, `les quatre seuils : trop de souvenirs, trop de retirés, tr
   const restoP = { genre: "promesse", emoji: "🍝", titre: "Le resto italien", concerne: "deux", citation: "Faut qu'on se fasse ce resto italien", de8: MOI, message: "m3" };
   const q1 = E.ranger([], [permisP, restoP], { aujourdhui: AUJ, le: LE, nouvelId: nid, demander });
   const [pp, pr] = q1.objets;
-  ok(q1.neufs.length === 2 && q1.questions.length === 2 && pp.etat === "propose" && pr.etat === "propose", "ce que les figurines notent se range « proposé » : deux questions");
+  ok(q1.neufs.length === 2 && q1.questions.length === 2 && pp.etat === "propose" && pr.etat === "propose", "ce que les Mini-moi notent se range « proposé » : deux questions");
   ok(pp.demande.a === LEA && pr.demande.a === "deux", "le permis : la question à Léa seule ; le resto : aux deux");
   ok(!E.visible(pp) && !E.visible(pr) && !E.meConcerne(pp, LEA), "un souvenir proposé n'est jamais visible (ni le mur, ni la page, ni « Mon étagère »)");
   const ditParSam = E.ranger([], [{ ...permisP, de8: MOI, message: "m9" }], { aujourdhui: AUJ, le: LE, nouvelId: nid, demander }).objets[0];
@@ -345,7 +345,7 @@ ok(al.length === 4, `les quatre seuils : trop de souvenirs, trop de retirés, tr
   // le réglage
   seuls[LEA] = true;
   const auto = E.ranger([], [permisP, restoP], { aujourdhui: AUJ, le: LE, nouvelId: nid, demander });
-  ok(auto.objets.every((x) => x.etat === "actif" && !x.demande) && !auto.questions.length && auto.neufs.length === 2, "Léa laisse sa figurine ranger : son permis se range tout de suite ; le resto commun aussi (il suffit de l'un des deux)");
+  ok(auto.objets.every((x) => x.etat === "actif" && !x.demande) && !auto.questions.length && auto.neufs.length === 2, "Léa laisse son Mini-moi ranger : son permis se range tout de suite ; le resto commun aussi (il suffit de l'un des deux)");
   seuls[LEA] = false;
   seuls[MOI] = true;
   const autoSam = E.ranger([], [permisP, restoP], { aujourdhui: AUJ, le: LE, nouvelId: nid, demander });
@@ -365,18 +365,18 @@ ok(al.length === 4, `les quatre seuils : trop de souvenirs, trop de retirés, tr
   ok(E.vieillir(qi.objets, "2026-11-21", Date.parse("2026-11-21T09:00:00.000Z")).objets[0].demande?.issue, "l'issue qui attend : l'épreuve reste là le temps de la question");
   // le dépôt pour l'autre
   const depot = { ...E.depotValide({ genre: "date", sorte: "evenement", titre: "Ton concert", quand: "2026-11-21", pour: "lui" }, { aujourdhui: AUJ, passe, moi8: MOI, lui8: LEA }).objet, id: "dep", message: "depot-dep", le: LE, etat: "propose", demande: { a: LEA, jusqua: E.jusquaDe(LE, "2026-11-21"), par8: MOI } };
-  ok(E.phraseQuestion(depot, LEA, "Sam") === "Sam veut ranger sur votre étagère : ton concert, samedi 21. D’accord ?" && E.quiDemande(depot, LEA) === "moi", `le dépôt de Sam, chez Léa : « ${E.phraseQuestion(depot, LEA, "Sam")} » (sa propre figurine le demande)`);
+  ok(E.phraseQuestion(depot, LEA, "Sam") === "Sam veut ranger sur votre étagère : ton concert, samedi 21. D’accord ?" && E.quiDemande(depot, LEA) === "moi", `le dépôt de Sam, chez Léa : « ${E.phraseQuestion(depot, LEA, "Sam")} » (sa propre Mini-moi le demande)`);
   // les phrases
   ok(E.phraseQuestion(pp, LEA, "Sam") === "J’ai entendu : ton permis, jeudi 19." && E.quiDemande(pp, LEA) === "moi", `la bulle, une personne : « ${E.phraseQuestion(pp, LEA, "Sam")} »`);
-  ok(E.quiDemande(ditParSam, LEA) === "lui", "Sam l'a dit : chez Léa, c'est la figurine de Sam qui demande");
+  ok(E.quiDemande(ditParSam, LEA) === "lui", "Sam l'a dit : chez Léa, c'est le Mini-moi de Sam qui demande");
   ok(E.phraseQuestion(pr, LEA, "Sam") === "J’ai entendu : le resto italien. On le garde ?", `la bulle, les deux : « ${E.phraseQuestion(pr, LEA, "Sam")} »`);
   ok(E.phraseQuestion(qi.objets[0], LEA, "Sam") === "J’ai entendu : c’est réussi ! Je range ça dans vos fiertés ? 🏆", "la bulle de l'issue");
   ok(E.PANNEAU_QUESTION === "📌 Je le range ?" && E.PHRASE_NON === "D’accord, j’oublie.", "le panneau, et le « non »");
   ok(E.oubliDans("2026-11-15T18:00:00.000Z", AUJ) === "dans 2 jours" && E.oubliDans("2026-11-14T20:00:00.000Z", AUJ) === "demain" && E.oubliDans("2026-11-13T22:30:00.000Z", AUJ) === "ce soir", "« elle oublie dans 2 jours », « demain », « ce soir »");
-  ok(E.notifQuestions(2).titre === "📌 Ta figurine a 2 choses à te demander" && E.notifQuestions(1).titre === "📌 Ta figurine a une chose à te demander", "l'envoi du matin");
+  ok(E.notifQuestions(2).titre === "📌 Ton Mini-moi a 2 choses à te demander" && E.notifQuestions(1).titre === "📌 Ton Mini-moi a une chose à te demander", "l'envoi du matin");
   // la ligne de « Chez moi »
   const lq = E.ligneEtagere({ question: pp, rappel: null, nouveau: { ...pr, etat: "actif" } }, LEA);
-  ok(lq.txt === "📌 Ta figurine te demande : ton permis ?" && lq.rang === 2.95 && lq.rang < 3 && lq.rang > E.RANGS_LIGNE.rappel, `« Chez moi » : « ${lq.txt} », juste après un message non lu`);
+  ok(lq.txt === "📌 Ton Mini-moi te demande : ton permis ?" && lq.rang === 2.95 && lq.rang < 3 && lq.rang > E.RANGS_LIGNE.rappel, `« Chez moi » : « ${lq.txt} », juste après un message non lu`);
   // la mesure
   ok(!E.alertesEtagere({ ...E.STATS_VIDES, oui: 8, refuses: 2, expires: 1 }).length, "une journée normale de questions : pas d'alerte");
   const aq = E.alertesEtagere({ ...E.STATS_VIDES, oui: 5, refuses: 4, expires: 1, corriges: 1 });

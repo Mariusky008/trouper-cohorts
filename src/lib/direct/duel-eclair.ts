@@ -25,6 +25,7 @@ import { phaseDirect, type Direct, type PhaseDirect } from "./duel-direct";
 import type { CleReactionDuel, Montage, PhraseVoix } from "./moments-duel";
 import type { PotesVus } from "./potes-duel";
 import type { FigurineVivante } from "./expressions-figurine";
+import type { RushDUnCote } from "./reactions-video";
 
 export const DUEL = {
   /** les tours, jusqu'à 20 h (Paris) */
@@ -55,7 +56,39 @@ export const ARMES_DUEL: readonly { cle: ArmeDuel; e: string; nom: string }[] = 
 export const armeValide = (x: unknown): x is ArmeDuel => ARMES_DUEL.some((a) => a.cle === x);
 
 /** Un joueur (jamais un compte : la clé courte). */
-export type JoueurDuel = { q: string; prenom: string; figurine: string | null; camp: 1 | 2 };
+/**
+ * 😇😈 (lot AD5, `ange-demon.md`) `cote` : il joue avec son ange ou son démon, choisi en lançant ou en acceptant, gardé tout
+ * le duel ; `rush` (à l'écran seulement, jamais gardé) : ses rushes assis de ce côté, adresses signées.
+ */
+export type JoueurDuel = { q: string; prenom: string; figurine: string | null; camp: 1 | 2; cote?: "ange" | "demon"; rush?: RushDUnCote };
+/** 😇😈 (lot AD5) le côté choisi sur le canapé (gardé sur le téléphone) : avec lui qu'on lance ou accepte un duel. */
+export const CLE_COTE_CANAPE = "clikme-cote-canape";
+export function coteDuCanape(): "ange" | "demon" | "moi" {
+  try {
+    const x = typeof window === "undefined" ? null : window.localStorage.getItem(CLE_COTE_CANAPE);
+    return x === "demon" || x === "moi" ? x : "ange";
+  } catch {
+    return "ange";
+  }
+}
+/** Le côté envoyé au serveur (il l'ignore si son ange et son démon ne sont pas faits). */
+export const joueAvecDuCanape = (): { joueAvec?: "ange" | "demon" } => {
+  const c = coteDuCanape();
+  return c === "moi" ? {} : { joueAvec: c };
+};
+/** 😇😈 (lot AD5) « l'ange d'Élodie », « le démon de Kilian » ; sans côté, son prénom. */
+export function nomDuJoueur(j: { prenom: string; cote?: "ange" | "demon"; moi?: boolean }, debut = false): string {
+  if (!j.cote) return j.moi ? (debut ? "Toi" : "toi") : j.prenom;
+  const le = j.cote === "ange" ? (debut ? "L’Ange" : "l’Ange") : debut ? "Le Démon" : "le Démon";
+  if (j.moi) return `${j.cote === "ange" ? (debut ? "Ton Ange" : "ton Ange") : debut ? "Ton Démon" : "ton Démon"}`;
+  return `${le} ${/^[aeiouyéèêàâîïôûh]/i.test(j.prenom) ? "d’" : "de "}${j.prenom}`;
+}
+/** 😇😈 (lot AD5) le titre du face-à-face : « L'ange d'Élodie contre le démon de Kilian » ; sans aucun côté, rien. */
+export function titreDesCotes(a: { prenom: string; cote?: "ange" | "demon"; moi?: boolean }, b: { prenom: string; cote?: "ange" | "demon"; moi?: boolean } | null): string | null {
+  if (!b || (!a.cote && !b.cote)) return null;
+  const e = (j: { cote?: "ange" | "demon" }) => (j.cote === "ange" ? "😇 " : j.cote === "demon" ? "😈 " : "");
+  return `${e(a)}${nomDuJoueur(a, true)} contre ${e(b)}${nomDuJoueur(b)}`;
+}
 /**
  * Un tour. 🎙 : `son` (côté serveur, le chemin du fichier ; à l'écran, son adresse signée), `duree`, et `texte` = ses
  * sous-titres (sa transcription, telle quelle ; absents si la transcription n'a pas pu se faire) ; ✨ (lot L3) `phrases` :
@@ -413,9 +446,9 @@ export const PHRASES_DUEL = {
   vusParMoi: (n: number) => `👀 ${n} personne${n > 1 ? "s ont" : " a"} vu ton « Qui a raison ? » · personne d’autre ne voit ce chiffre`,
   tuAsFaitTraverser: "🚶 Tu as fait traverser :",
   // (🤝 lot E4 : l'accord de partage)
-  accordCase: "Si l’épisode est partagé hors de ClikMe, on peut y voir ma figurine et entendre ma voix.",
+  accordCase: "Si l’épisode est partagé hors de ClikMe, on peut y voir mon Mini-moi et entendre ma voix.",
   accordSous: "Sans cette case, tu y seras en silhouette, sans ta voix. Tu peux changer d’avis jusqu’au partage.",
-  accordOui: "✓ Hors de ClikMe : ta figurine et ta voix",
+  accordOui: "✓ Hors de ClikMe : ton Mini-moi et ta voix",
   accordNon: "Hors de ClikMe : en silhouette, sans ta voix",
   accordChanger: "Changer",
   // (↗ lot E6 : la page du débat, ouverte par le lien)
@@ -426,7 +459,7 @@ export const PHRASES_DUEL = {
   sansCompte: "Pas besoin de compte : touche une tribune, tu t’y assois en silhouette.",
   assis: (prenom: string) => `✓ Ta silhouette est dans la tribune de ${prenom}.`,
   visage: "Donne-lui ton visage : une minute, un selfie.",
-  creer: "✨ Créer ma figurine",
+  creer: "✨ Créer mon Mini-moi",
   ouvrir: "▶ Ouvrir ClikMe",
   autres: "▶ Voir d’autres « Qui a raison ? » du jour",
   apresCoup: "La salle a voté à 21 h ; ta tribune s’ajoute après coup.",

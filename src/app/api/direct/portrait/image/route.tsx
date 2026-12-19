@@ -23,14 +23,14 @@ const CREME = "#FFF4E6";
 export async function GET(req: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine sur ce téléphone." }, { status: 401, headers: sansCache });
+  if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi sur ce téléphone." }, { status: 401, headers: sansCache });
   const cle = new URL(req.url).searchParams.get("cle") ?? "";
   const [portrait, d] = await Promise.all([monPortrait(supabase, moi), vueDuDouble(supabase, moi.id)]);
   const phrase = portrait.phrases.find((x) => x.cle === cle);
-  if (!phrase?.partageable) return NextResponse.json({ error: "Cette phrase reste entre toi et ta figurine." }, { status: 403, headers: sansCache });
+  if (!phrase?.partageable) return NextResponse.json({ error: "Cette phrase reste entre toi et ton Mini-moi." }, { status: 403, headers: sansCache });
   const tete = d.tetes.find((t) => t.cle === phrase.e)?.src;
   const [fig, polices] = await Promise.all([figurineDuJourEnImage(supabase, d, new URL(req.url).origin, tete ? { tete } : {}), policesClikme()]);
-  if (!fig) return NextResponse.json({ error: "Ta figurine n’est pas encore prête." }, { status: 404, headers: sansCache });
+  if (!fig) return NextResponse.json({ error: "Ton Mini-moi n’est pas encore prêt." }, { status: 404, headers: sansCache });
 
   const echelle = Math.min(FIG.h / fig.hauteur, FIG.lMax / fig.largeur);
   const [fl, fh] = [Math.round(fig.largeur * echelle), Math.round(fig.hauteur * echelle)];

@@ -141,13 +141,13 @@ export type SalonEssai = { figurines: FigurineEssai[]; gradin: GradinScene | nul
 export const PHRASES_VISAGE = {
   titre: "📷 L’essai du visage",
   chapo:
-    "Jusqu’à six personnes : un prénom, une photo de face, et son accord. Pour chacune : sa figurine assise, sa tête découpée, puis ses cinq expressions (la tête seulement). Une étape par passage, une minute environ chacune. La photo s’efface dès que la figurine est faite.",
-  accord: "Cette personne est d’accord pour que sa photo devienne une figurine",
-  moi: "C’est moi (ma figurine fera ma tête)",
+    "Jusqu’à six personnes : un prénom, une photo de face, et son accord. Pour chacune : son Mini-moi assis, sa tête découpée, puis ses cinq expressions (la tête seulement). Une étape par passage, une minute environ chacune. La photo s’efface dès que le Mini-moi est fait.",
+  accord: "Cette personne est d’accord pour que sa photo devienne un Mini-moi",
+  moi: "C’est moi (mon Mini-moi fera ma tête)",
   ajouter: "Ajouter",
   salon: "▶ Ouvrir le salon d’essai",
   salonTitre: "📷 Le salon d’essai",
-  camera: "📷 Ma figurine fait ma tête",
+  camera: "📷 Mon Mini-moi fait ma tête",
   /** (le lot V2) proposé une fois, dans ma télé du jour */
   allumer: "Allumer la caméra",
   plusTard: "Plus tard",
@@ -158,11 +158,11 @@ export const PHRASES_VISAGE = {
   lectureRatee: "La lecture du visage ne se charge pas ici : réessaie avec une meilleure connexion.",
   jeVois: (e: string) => `Je vois : ${e}`,
   revoir: "▶ Revoir avec mes réactions",
-  revoirNote: "Ta figurine rejoue tes vraies réactions, à la seconde : comme tes proches la verront.",
+  revoirNote: "Ton Mini-moi rejoue tes vraies réactions, à la seconde : comme tes proches la verront.",
   direct: "📷 Revenir au direct",
   lien: "Colle un lien YouTube",
   changer: "Changer",
-  sansFigurine: "Pas encore de figurine prête : fabrique-les sur la page de l’administrateur.",
+  sansFigurine: "Pas encore de Mini-moi prêt : fabrique-les sur la page de l’administrateur.",
   sansVideo: "Colle un lien YouTube pour commencer.",
   pisteAmis: "Les réactions de tes amis sont tirées au sort pour l’essai ; la tienne est la vraie.",
 };

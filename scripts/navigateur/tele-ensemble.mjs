@@ -125,7 +125,7 @@ ok(await attendre(async () => (await p.locator(".td").getAttribute("data-video")
 ok(await attendre(async () => (await p.locator("[data-proche-assis]").count()) === 2), "Sam et Inès assis à côté d'elle");
 ok(/2 proches l’ont vue : ils regardent avec toi/.test(await texte("[data-avec]")), `« ${await texte("[data-avec]")} »`);
 const sam = p.locator(`[data-proche-assis="${SAM.cle}"]`);
-ok((await sam.locator("img.td-proche").count()) === 1 && /Sam\s*a vu à l’instant/.test(await sam.locator(".td-qui").innerText()), "la figurine de Sam, son prénom, « a vu à l'instant »");
+ok((await sam.locator("img.td-proche").count()) === 1 && /Sam\s*a vu à l’instant/.test(await sam.locator(".td-qui").innerText()), "le Mini-moi de Sam, son prénom, « a vu à l'instant »");
 ok((await p.locator("[data-ligne-temps] .td-tic").count()) === 3, "la ligne du temps : ses trois réactions, en points");
 ok((await p.locator(".td-piece .td-figurine").count()) === 1, "et la sienne, au milieu");
 ok(await p.locator('[data-reagir="rire"]').isDisabled(), "« Réagis » attend que la télé s'allume");
@@ -136,7 +136,7 @@ ok(await attendre(async () => (await p.evaluate(() => Boolean(window.__lecteur))
 await seconde(4.6);
 await p.waitForTimeout(400);
 await seconde(5.2);
-ok(await attendre(async () => (await p.locator(`[data-grand-moment="rire"] [data-vedette="${SAM.cle}"]`).count()) === 1, 2000), "à 5 s : la figurine de Sam rit — son grand moment, au centre");
+ok(await attendre(async () => (await p.locator(`[data-grand-moment="rire"] [data-vedette="${SAM.cle}"]`).count()) === 1, 2000), "à 5 s : le Mini-moi de Sam rit — son grand moment, au centre");
 ok((await sam.locator("img.td-proche.vedette").count()) === 1, "… sa place se vide le temps de son moment");
 await p.screenshot({ path: `${D}/tele-ensemble-1-sam-rit.png` });
 

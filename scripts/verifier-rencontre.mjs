@@ -38,7 +38,7 @@ ok(R.decorDeLaRencontre("inconnu") === "cafe" && R.decorDeLaRencontre("toString"
 
 const p = R.phraseDuCamp("Énorme", "abc:vid");
 ok(p.includes("« Énorme »") && p === R.phraseDuCamp("Énorme", "abc:vid"), "la phrase d'un camp dit le camp, et reste la même pour une personne et une vidéo");
-ok(new Set(["a", "b", "c", "d", "e", "f", "g", "h"].map((x) => R.phraseDuCamp("X", x))).size > 1, "… mais toutes les figurines ne disent pas la même");
+ok(new Set(["a", "b", "c", "d", "e", "f", "g", "h"].map((x) => R.phraseDuCamp("X", x))).size > 1, "… mais tous les Mini-moi ne disent pas la même");
 
 const base = { ecrit: false, voix: false, jAiReagi: false, futurPote: false, passionCommune: false };
 ok(R.scoreRencontre({ ...base, sonCamp: 1, monCamp: 2 }) > R.scoreRencontre({ ...base, sonCamp: 1, monCamp: 1 }), "deux camps passent avant le même camp");

@@ -148,7 +148,7 @@ ok(pleine.statut === 409 && /pleine/.test(pleine.error ?? ""), "la file pleine (
 ok((await proposer(MAX, salon, { lien: "https://youtu.be/MorceauMaxG" })).statut === 409, "Max n'est pas dans le salon : refusé");
 
 // ═══ 💃 RÉAGIR EN MUSIQUE ; LE SALON DU FOOT N'A PAS DE PLATINE ═══
-ok((await poster(LEA, { action: "ecrire", salon, sorte: "reaction", cle: "danse" })).statut === 200, "💃 dans le salon de la musique : sa figurine danse");
+ok((await poster(LEA, { action: "ecrire", salon, sorte: "reaction", cle: "danse" })).statut === 200, "💃 dans le salon de la musique : son Mini-moi danse");
 const foot = garder(await entrer(LEA, "foot"));
 ok(foot.ouverture?.salon?.theme === "foot" && !foot.ouverture.tele.platine, "le salon du foot : pas de platine");
 ok((await proposer(LEA, foot.ouverture.salon.id, { lien: "https://youtu.be/MorceauLeaH" })).statut === 400, "… ni de morceau à proposer");

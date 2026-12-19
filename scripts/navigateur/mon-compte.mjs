@@ -92,7 +92,7 @@ const propre = async (p, nom) => {
   await p.screenshot({ path: `${D}/mon-compte-1-moi.png` });
   await groupe.locator('[data-ligne="deconnecter"]').click();
   const f = p.locator("[data-feuille-deconnexion]");
-  ok(await attendre(p, async () => (await f.locator("[data-deconnexion-pas-sauvee]").count()) === 1), "« Se déconnecter » : « Ta figurine n’est pas sauvegardée… »");
+  ok(await attendre(p, async () => (await f.locator("[data-deconnexion-pas-sauvee]").count()) === 1), "« Se déconnecter » : « Ton Mini-moi n’est pas sauvegardée… »");
   ok((await f.locator("[data-sauver-dabord]").count()) === 1 && (await f.locator("[data-deconnecter-quand-meme]").count()) === 1, "… « 🔒 Sauvegarder d’abord », « Me déconnecter quand même »");
   await p.screenshot({ path: `${D}/mon-compte-2-pas-sauvee.png` });
   await f.locator("[data-sauver-dabord]").click();
@@ -124,7 +124,7 @@ const propre = async (p, nom) => {
   // (la clé de la bienvenue revient à chaque page, par le script d'essai : seule celle-ci dit si l'oubli a eu lieu)
   await p.locator('#o-personnage [data-ligne="deconnecter"]').click();
   const f = p.locator("[data-feuille-deconnexion]");
-  ok(await attendre(p, async () => /on t’enverra un code à/.test(await f.locator("[data-deconnexion-sauvee]").innerText())), `sauvegardée : « Pour revenir, touche « J’ai déjà une figurine »… » (${(await f.innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 120)})`);
+  ok(await attendre(p, async () => /on t’enverra un code à/.test(await f.locator("[data-deconnexion-sauvee]").innerText())), `sauvegardée : « Pour revenir, touche « J’ai déjà un Mini-moi »… » (${(await f.innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 120)})`);
   await p.screenshot({ path: `${D}/mon-compte-3-sauvee.png` });
   await f.locator("[data-confirmer-deconnexion]").click();
   ok(await attendre(p, async () => !(await ctx.cookies()).some((c) => c.name === "clikme_habitant") && new URL(p.url()).pathname === "/collection"), "« Me déconnecter » : le cookie part, retour à l'accueil");
@@ -147,7 +147,7 @@ const propre = async (p, nom) => {
   await f.locator("[data-confirmer-suppression]").click();
   ok(await attendre(p, async () => (await f.locator("[data-compte-supprime-fait]").count()) === 1), "« Ton compte est supprimé. Merci d’être passé par ClikMe. »");
   await p.screenshot({ path: `${D}/mon-compte-5-supprime.png` });
-  ok(!(await lignes("human_habitants")).some((x) => x.id === ZOE.id) && !(await lignes("clik_ma_figurine")).some((x) => x.habitant_id === ZOE.id), "… son compte et sa figurine n'existent plus");
+  ok(!(await lignes("human_habitants")).some((x) => x.id === ZOE.id) && !(await lignes("clik_ma_figurine")).some((x) => x.habitant_id === ZOE.id), "… son compte et son Mini-moi n'existent plus");
   ok(await attendre(p, async () => new URL(p.url()).pathname === "/collection" && !(await ctx.cookies()).some((c) => c.name === "clikme_habitant"), 10000), "… puis l'accueil, sans cookie");
   await ctx.close();
 }

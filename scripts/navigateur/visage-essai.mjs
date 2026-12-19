@@ -111,7 +111,7 @@ const visageDe = (formes, penche = 0) =>
 
 // ═══ LE SALON ═══
 await p.goto(`${BASE}/univers/visage`, { waitUntil: "domcontentloaded" });
-ok(await attendre(async () => (await p.locator(".sv-fig").count()) === 3 && (await p.locator('.faux-yt[data-yt="abcdefghijk"]').count()) === 1, 30000), "le salon d'essai : la vidéo de l'humour du jour, les trois figurines");
+ok(await attendre(async () => (await p.locator(".sv-fig").count()) === 3 && (await p.locator('.faux-yt[data-yt="abcdefghijk"]').count()) === 1, 30000), "le salon d'essai : la vidéo de l'humour du jour, les trois Mini-moi");
 ok(await attendre(async () => (await p.locator(".sv-fig .sv-corps").evaluateAll((l) => l.every((i) => i.complete && i.naturalWidth > 0))) && (await p.locator("[data-tete]").count()) === 15), "… leurs corps chargés, et leurs cinq expressions chacune, prêtes d'avance");
 const piece = await p.locator(".sv-piece").boundingBox();
 const lea = await p.locator('[data-figurine="a1a1a1a1a1a1"]').boundingBox();
@@ -143,11 +143,11 @@ await p.screenshot({ path: `${D}/visage-essai-1-salon.png` });
 await aT(0);
 ok(/La caméra reste sur ton téléphone/.test(await texte(p.locator("[data-etat-camera]"))), "avant la caméra : « La caméra reste sur ton téléphone : on ne garde que tes réactions, jamais ton image. »");
 await p.locator("[data-camera]").click();
-ok(await attendre(async () => /Je vois/.test(await texte(p.locator("[data-etat-camera]"))) && (await p.locator(".sv-miroir.vue").count()) === 1), "« 📷 Ma figurine fait ma tête » : la caméra s'ouvre (son petit miroir), la lecture du visage tourne");
+ok(await attendre(async () => /Je vois/.test(await texte(p.locator("[data-etat-camera]"))) && (await p.locator(".sv-miroir.vue").count()) === 1), "« 📷 Mon Mini-moi fait ma tête » : la caméra s'ouvre (son petit miroir), la lecture du visage tourne");
 // (la vidéo passe : elle avance toute seule)
 await p.evaluate(() => (window.__avance = setInterval(() => (window.__lecteur.t += 0.2), 200)));
 await visageDe({ mouthSmileLeft: 0.8, mouthSmileRight: 0.8, jawOpen: 0.1 });
-ok(await attendre(async () => (await expression("a1a1a1a1a1a1")) === "sourire" && /Je vois : 😊/.test(await texte(p.locator("[data-etat-camera]"))), 4000), "un sourire : sa figurine sourit (« Je vois : 😊 »)");
+ok(await attendre(async () => (await expression("a1a1a1a1a1a1")) === "sourire" && /Je vois : 😊/.test(await texte(p.locator("[data-etat-camera]"))), 4000), "un sourire : son Mini-moi sourit (« Je vois : 😊 »)");
 await p.waitForTimeout(800);
 await visageDe({ mouthSmileLeft: 0.85, mouthSmileRight: 0.85, jawOpen: 0.6 }, 0.05);
 const tRire = await p.evaluate(() => window.__lecteur.t);
@@ -157,7 +157,7 @@ ok(/rotate\((?!0\.0deg)[\d.]+deg\)/.test(tourne) && Math.abs(parseFloat(tourne.s
 await p.screenshot({ path: `${D}/visage-essai-2-ma-tete.png` });
 await p.waitForTimeout(2200);
 await visageDe({ _neutral: 0.9, mouthSmileLeft: 0.02, mouthSmileRight: 0.02, jawOpen: 0.03 });
-ok(await attendre(async () => (await expression("a1a1a1a1a1a1")) === "neutre", 4000), "le visage habituel : sa figurine aussi");
+ok(await attendre(async () => (await expression("a1a1a1a1a1a1")) === "neutre", 4000), "le visage habituel : son Mini-moi aussi");
 await p.waitForTimeout(600);
 ok(await attendre(async () => /\(\d+\)/.test(await texte(p.locator("[data-revoir]"))) && (await p.locator("[data-revoir]").isEnabled())), `ses réactions notées pendant que la vidéo passe (« ${await texte(p.locator("[data-revoir]"))} »)`);
 
@@ -167,7 +167,7 @@ await p.locator("[data-revoir]").click();
 ok(await attendre(async () => (await p.locator("[data-direct]").count()) === 1 && /comme tes proches la verront/.test(await texte(p.locator(".sv-ligne")))), "« ▶ Revoir avec mes réactions » : la vidéo repart, « comme tes proches la verront »");
 await visageDe({ mouthSmileLeft: 0.8, mouthSmileRight: 0.8, jawOpen: 0.1 });
 await aT(tRire + 1.4);
-ok(await attendre(async () => (await expression("a1a1a1a1a1a1")) === "rire", 3000), `… à la seconde de son rire (${tRire.toFixed(1)} s), sa figurine rejoue son rire — la caméra ne compte plus`);
+ok(await attendre(async () => (await expression("a1a1a1a1a1a1")) === "rire", 3000), `… à la seconde de son rire (${tRire.toFixed(1)} s), son Mini-moi rejoue son rire — la caméra ne compte plus`);
 await p.screenshot({ path: `${D}/visage-essai-3-revoir.png` });
 ok(!(await p.evaluate(() => document.scrollingElement.scrollWidth > window.innerWidth + 1)), "pas de débordement");
 ok(!/exemple/i.test(await p.locator("body").innerText()), "jamais le mot « exemple »");

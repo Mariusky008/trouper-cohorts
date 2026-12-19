@@ -419,7 +419,7 @@ export async function ecrireUnMot(supabase: Supabase, moi: Habitant, cle: unknow
   if (!h) return { error: "Cette scène n’existe pas.", statut: 404 };
   const jour = jourParis();
   const [f, amis, moiFig] = await Promise.all([lireScene(supabase, h, jour), amisDe(supabase, h), figurineVue(supabase, moi.id, false)]);
-  if (!moiFig) return { error: "Crée d’abord ta figurine.", statut: 403 };
+  if (!moiFig) return { error: "Crée d’abord ton Mini-moi.", statut: 403 };
   if (!f) return { error: "Cette scène n’existe plus.", statut: 404 };
   const ami = amis.includes(moi.id) && voitLaScene(f.pour, moi.id);
   // (🌍 lot FA3 : sous une scène « Tout le monde », un inconnu majeur peut écrire)
@@ -429,7 +429,7 @@ export async function ecrireUnMot(supabase: Supabase, moi: Habitant, cle: unknow
   const mots = [...(Array.isArray(avant.mots) ? avant.mots : []), { t, le: new Date().toISOString() }].slice(-MOTS_PAR_AUTEUR);
   if (!(await ecrireJson(supabase, cheminMots(h, jour, moi.id), { mots }))) return { error: "Ton mot n’est pas parti. Réessaie.", statut: 502 };
   const scene = await vue(supabase, h, f, moi.id, new Set(amis), cacheQui());
-  if (h === moi.id) return scene ? { scene } : { error: "Ta figurine est introuvable.", statut: 404 };
+  if (h === moi.id) return scene ? { scene } : { error: "Ton Mini-moi est introuvable.", statut: 404 };
   const n = notifMot(moiFig.prenom || "Ton ami");
   return { ...(scene ? { scene } : {}), prevenir: () => prevenirUnHabitantAppli(supabase, h, { ...n, url: ADRESSE_ONGLET, tag: `scene-mot-${jour}-${moi.id.slice(0, 8)}` }, "proches") };
 }
@@ -446,12 +446,12 @@ export async function reagirAvecSaFigurine(supabase: Supabase, moi: Habitant, cl
   if (!h) return { error: "Cette scène n’existe pas.", statut: 404 };
   const jour = jourParis();
   const [f, amis, moiFig] = await Promise.all([lireScene(supabase, h, jour), amisDe(supabase, h), figurineVue(supabase, moi.id, false)]);
-  if (!moiFig) return { error: "Crée d’abord ta figurine.", statut: 403 };
+  if (!moiFig) return { error: "Crée d’abord ton Mini-moi.", statut: 403 };
   if (!f) return { error: "Cette scène n’existe plus.", statut: 404 };
   const ami = amis.includes(moi.id) && voitLaScene(f.pour, moi.id);
   const inconnuPermis = !ami && f.public && (await sesDixHuitAns(supabase, moi.id).catch(() => null)) === true;
   if (h !== moi.id && !ami && !inconnuPermis) return { error: "Cette scène n’existe plus.", statut: 404 };
-  if (r && !(await rushVu(supabase, moi.id, r).catch(() => null))) return { error: "Ce plan de ta figurine n’est pas encore tourné.", statut: 409 };
+  if (r && !(await rushVu(supabase, moi.id, r).catch(() => null))) return { error: "Ce plan de ton Mini-moi n’est pas encore tourné.", statut: 409 };
   const ok = r ? await ecrireJson(supabase, cheminReaction(h, jour, moi.id), { rush: r, le: new Date().toISOString() }) : await supabase.storage.from(SEAU_FIGURINES).remove([cheminReaction(h, jour, moi.id)]).then(() => true, () => false);
   if (!ok) return { error: "Ta réaction n’est pas partie. Réessaie.", statut: 502 };
   const scene = await vue(supabase, h, f, moi.id, new Set(amis), cacheQui());
@@ -675,7 +675,7 @@ export async function entrerDansLaScene(
 ): Promise<{ scene?: SceneVue; error?: string; statut?: number; prevenir?: () => Promise<unknown> }> {
   // (🎬 FJ3 : il entre avec son rush, déjà tourné ; l'entrée garde un geste, celui qui va avec)
   const r = rush === undefined || rush === null || rush === "" ? null : entreeRushValide(rush);
-  if (rush !== undefined && rush !== null && rush !== "" && !r) return { error: "Choisis un plan de ta figurine.", statut: 400 };
+  if (rush !== undefined && rush !== null && rush !== "" && !r) return { error: "Choisis un plan de ton Mini-moi.", statut: 400 };
   const action = p.passage === undefined || p.passage === null || p.passage === "" ? null : passageDe(passageValide(p.passage));
   if (p.passage && !action) return { error: PHRASES_SCENE.passageChoisis, statut: 400 };
   const dit = action ? motSceneLu(p.dit) : "";
@@ -688,10 +688,10 @@ export async function entrerDansLaScene(
   if (apresLeClip()) return { error: "La journée est finie : sa scène s’est fermée à 21 h.", statut: 409 };
   const jour = jourParis();
   const [f, amis, moiFig] = await Promise.all([lireScene(supabase, h, jour), amisDe(supabase, h), figurineVue(supabase, moi.id, false)]);
-  if (!moiFig) return { error: "Crée d’abord ta figurine.", statut: 403 };
+  if (!moiFig) return { error: "Crée d’abord ton Mini-moi.", statut: 403 };
   if (!amis.includes(moi.id)) return { error: "Vous pourrez entrer dans vos scènes quand vous vous serez ajoutés tous les deux.", statut: 403 };
   if (!f || !voitLaScene(f.pour, moi.id)) return { error: "Cette scène n’existe plus.", statut: 404 };
-  if (r && !(await rushVu(supabase, moi.id, r).catch(() => null))) return { error: "Ce plan de ta figurine n’est pas encore tourné.", statut: 409 };
+  if (r && !(await rushVu(supabase, moi.id, r).catch(() => null))) return { error: "Ce plan de ton Mini-moi n’est pas encore tourné.", statut: 409 };
   // (🎬 P3 : sa voix, seulement un fichier déposé chez lui aujourd'hui)
   const voix = voixP && (await depotDans(supabase, `${moi.id}/scene/${jour}`).lister().catch(() => [] as string[])).includes(voixP.nom) ? voixP : null;
   // (il change de geste : son ami n'est pas prévenu une deuxième fois)
@@ -722,7 +722,7 @@ export async function repondreAUnPassage(supabase: Supabase, moi: Habitant, cleA
   const ok = t ? await ecrireJson(supabase, cheminReponse(moi.id, jour, ami), { texte: t, le: new Date().toISOString() }) : await depotDans(supabase, `${moi.id}/scene/${jour}/reponses`).effacer(`${ami}.json`).then(() => true).catch(() => false);
   if (!ok) return { error: "Ce n’est pas parti. Réessaie.", statut: 502 };
   const scene = await vue(supabase, moi.id, f, moi.id, new Set(amis), cacheQui());
-  return scene ? { scene } : { error: "Ta figurine est introuvable.", statut: 404 };
+  return scene ? { scene } : { error: "Ton Mini-moi est introuvable.", statut: 404 };
 }
 
 /** 🔒 « Qui la voit » : tous ses amis, ou seulement une à cinq personnes (parmi ses amis). */
@@ -738,7 +738,7 @@ export async function changerQuiLaVoit(supabase: Supabase, moi: Habitant, cles: 
   }
   if (!(await ecrireJson(supabase, cheminScene(moi.id, jour), { ...f, pour }))) return { error: "Ce n’est pas parti. Réessaie.", statut: 502 };
   const scene = await vue(supabase, moi.id, { ...f, pour }, moi.id, new Set(amis), cacheQui());
-  return scene ? { scene } : { error: "Ta figurine est introuvable.", statut: 404 };
+  return scene ? { scene } : { error: "Ton Mini-moi est introuvable.", statut: 404 };
 }
 
 /** Ses amis, pour « Seulement… » (leur clé, leur prénom, leur figurine). */
@@ -877,7 +877,7 @@ export async function changerSaScene(supabase: Supabase, moi: Habitant, o: { dec
     if (!(await ecrireJson(supabase, cheminScene(moi.id, jour), suite))) return { error: "Ce n’est pas parti. Réessaie.", statut: 502 };
     if (Boolean(suite.public) !== Boolean(f.public)) await rangerLaPublique(supabase, moi.id, suite);
     const scene = await vue(supabase, moi.id, suite, moi.id, new Set(amis), cacheQui());
-    return scene ? { scene } : { error: "Ta figurine est introuvable.", statut: 404 };
+    return scene ? { scene } : { error: "Ton Mini-moi est introuvable.", statut: 404 };
   }
   const suite: FicheScene = { ...f };
   if (o.decor !== undefined) {
@@ -897,7 +897,7 @@ export async function changerSaScene(supabase: Supabase, moi: Habitant, o: { dec
   }
   if (!(await ecrireJson(supabase, cheminScene(moi.id, jour), suite))) return { error: "Ce n’est pas parti. Réessaie.", statut: 502 };
   const scene = await vue(supabase, moi.id, suite, moi.id, new Set(amis), cacheQui());
-  return scene ? { scene } : { error: "Ta figurine est introuvable.", statut: 404 };
+  return scene ? { scene } : { error: "Ton Mini-moi est introuvable.", statut: 404 };
 }
 
 // ─── 🎥 FILMER POUR LA SCÈNE (lot SC5b) ────────────────────────────────────────────────────────────────────────────

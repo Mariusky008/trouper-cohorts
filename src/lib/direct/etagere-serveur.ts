@@ -345,8 +345,8 @@ async function notesParLeModele(x: {
   const base = s(process.env.OPENAI_MEME_BASE_URL) || s(process.env.OPENAI_BASE_URL) || "https://api.openai.com";
   const [a, b] = x.gens.map((p) => JSON.stringify(p));
   const consigne = [
-    "Tu écris pour ClikMe. Chaque personne y a une figurine : son petit double, qui joue ses messages.",
-    `${a} et ${b} sont proches. Ils viennent de s'envoyer des messages, vocaux ou écrits (recopiés ci-dessous). Leurs deux figurines NOTENT CE QUI COMPTE entre eux, sur « leur étagère », pour le leur rappeler au bon moment.`,
+    "Tu écris pour ClikMe. Chaque personne y a un Mini-moi : son petit double, qui joue ses messages.",
+    `${a} et ${b} sont proches. Ils viennent de s'envoyer des messages, vocaux ou écrits (recopiés ci-dessous). Leurs deux Mini-moi NOTENT CE QUI COMPTE entre eux, sur « leur étagère », pour le leur rappeler au bon moment.`,
     "",
     "Ce qui se note, quatre genres :",
     '- "date" : un jour qui compte pour l\'un des deux, ou les deux. "sorte" : "epreuve" (un examen, un permis, un entretien, un match, un concours), "fete" (un anniversaire, une fête), "evenement" (un concert, un départ en voyage, un déménagement — ou UN RENDEZ-VOUS qu\'ils se donnent pour un jour précis : « demain on a foot », « samedi on se fait un ciné », « rdv jeudi au parc »). Sans jour clair : rien.',
@@ -489,7 +489,7 @@ async function garderParLeModele(x: { gens: [string, string]; aujourdhui: string
   const base = s(process.env.OPENAI_MEME_BASE_URL) || s(process.env.OPENAI_BASE_URL) || "https://api.openai.com";
   const [a, b] = x.gens.map((p) => JSON.stringify(p));
   const consigne = [
-    "Tu écris pour ClikMe. Chaque personne y a une figurine : son petit double, qui joue ses messages.",
+    "Tu écris pour ClikMe. Chaque personne y a un Mini-moi : son petit double, qui joue ses messages.",
     `${a} et ${b} sont proches. L'un des deux vient de toucher 📌 sur un message pour le GARDER sur « leur étagère » (leurs souvenirs à deux). UN SOUVENIR À GARDER : range ce message dans UN de ces genres.`,
     "",
     '- "date" : un jour qui compte ("sorte" : "epreuve", "fete" ou "evenement" — un rendez-vous pour un jour précis en est un). Sans jour clair, ce n\'en est pas une.',
@@ -576,7 +576,7 @@ export async function garderMessage(supabase: Supabase, moi: Habitant, cle: unkn
     passe: motPasse,
   };
   const r = await garderParLeModele({ gens: [prenomMoi, prenomAutre], aujourdhui, message: { n: 1, de: de === moi.id ? prenomMoi : prenomAutre, jour: jourEnToutesLettres(jour), date: jour, texte } });
-  const refus = { error: "Celui-là, vos figurines préfèrent ne pas le ranger : il reste dans votre conversation.", statut: 422 };
+  const refus = { error: "Celui-là, vos Mini-moi préfèrent ne pas le ranger : il reste dans votre conversation.", statut: 422 };
   if (r && "sensible" in r) return refus;
   const p = souvenirDuMessage(r?.objet ?? null, ctx, msg);
   if (!p) return refus;

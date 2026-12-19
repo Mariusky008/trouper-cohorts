@@ -87,7 +87,7 @@ ok((await p.evaluate(() => window.__lecteurs[0].debut)) === T - 4, `« ▶ Revoi
 const t0 = Date.now();
 await p.locator("[data-grand-moment]").waitFor({ timeout: 10000 });
 const msMoment = Date.now() - t0;
-ok(msMoment > 2500 && msMoment < 6000, `… à sa seconde, la figurine de Léa prend la scène (${msMoment} ms après)`);
+ok(msMoment > 2500 && msMoment < 6000, `… à sa seconde, le Mini-moi de Léa prend la scène (${msMoment} ms après)`);
 await p.locator("[data-rejouer=\"fini\"]").waitFor({ timeout: 10000 });
 const pause = await p.evaluate(() => window.__pause);
 ok(typeof pause === "number" && pause >= T + 3.6 && pause <= T + 5, `quatre secondes après, la vidéo s'arrête (à ${pause?.toFixed?.(1)} s)`);
@@ -113,7 +113,7 @@ ok((await texte(p.locator("[data-partie]"))) === "Ta réaction est partie chez L
 const duo = await p.locator("[data-duo] span").allTextContents();
 ok(duo.length === 2 && /😂\s*Léa/.test(duo[0]) && /😱\s*Toi/.test(duo[1]), `sa réaction à côté de celle de Léa (${duo.map((x) => x.trim()).join(" · ")})`);
 const cta = p.locator("[data-reagis]");
-ok(/Crée ta figurine : la prochaine fois, c’est ta tête qui réagit/.test(await texte(cta)) && (await cta.getAttribute("class"))?.includes("plein") && (await cta.getAttribute("href")) === "/collection", "« ✨ Crée ta figurine : la prochaine fois, c'est ta tête qui réagit » (en rose, vers l'appli)");
+ok(/Crée ton Mini-moi : la prochaine fois, c’est ta tête qui réagit/.test(await texte(cta)) && (await cta.getAttribute("class"))?.includes("plein") && (await cta.getAttribute("href")) === "/collection", "« ✨ Crée ton Mini-moi : la prochaine fois, c'est ta tête qui réagit » (en rose, vers l'appli)");
 ok(!(await deborde(p)), "rien ne déborde");
 await p.screenshot({ path: `${D}/moment-reponses-3-envoye.png`, fullPage: true });
 

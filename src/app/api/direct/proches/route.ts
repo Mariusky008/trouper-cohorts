@@ -121,7 +121,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 const sansCache = { "cache-control": "private, no-store" };
-const SANS_COMPTE = { error: "Crée d’abord ta figurine." };
+const SANS_COMPTE = { error: "Crée d’abord ton Mini-moi." };
 
 export async function GET(request: Request) {
   const supabase = createAdminClient();
@@ -133,7 +133,7 @@ export async function GET(request: Request) {
   if (q.get("presence")) return NextResponse.json({ ok: true, presence: await maPresence(supabase, moi) }, { headers: sansCache });
   if (q.get("moi")) {
     const f = await maFigurineVue(supabase, moi);
-    return f ? NextResponse.json({ ok: true, moi: f }, { headers: sansCache }) : NextResponse.json({ error: "Ta figurine n’est pas encore prête." }, { status: 400 });
+    return f ? NextResponse.json({ ok: true, moi: f }, { headers: sansCache }) : NextResponse.json({ error: "Ton Mini-moi n’est pas encore prêt." }, { status: 400 });
   }
   // 💓 le pouls du salon (lot S2) : le numéro du dernier événement, s'il est là, s'il écrit — moins de 300 octets
   const pouls = q.get("pouls");

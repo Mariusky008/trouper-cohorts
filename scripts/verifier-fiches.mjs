@@ -55,7 +55,7 @@ const fiche = {
   habit: "artisan",
   fauteuil: P.FAUTEUIL_DE_DEPART,
   references: { assise: { chemin: `${H}/perso/v1/assise.png`, signature }, debout: { chemin: `${H}/perso/v1/debout.png` } },
-  historique: [{ version: 0, le: LE, raison: "sa figurine d'avant", style: "ressort-1" }],
+  historique: [{ version: 0, le: LE, raison: "son Mini-moi d'avant", style: "ressort-1" }],
 };
 
 // ─── le personnage ───
@@ -114,18 +114,18 @@ const A = "0123456789abcdef";
 const B = "fedcba9876543210";
 const scene = { decor: { de: A, version: 1 }, acteurs: [{ de: A, version: 1, place: "hote", pose: "assise", visage: "joie" }, { de: B, version: 0, place: "invite", pose: "debout", visage: null }], moment: "soir" };
 const sc = S.sceneValide(scene);
-verifier(sc && sc.acteurs.length === 2 && sc.acteurs[1].pose === "debout" && sc.moment === "soir", "une scène : son décor, deux figurines, le soir");
-verifier(S.sceneValide({ ...scene, acteurs: [scene.acteurs[0], { ...scene.acteurs[1], place: "hote" }] }) === null, "deux figurines à la même place : refusée");
+verifier(sc && sc.acteurs.length === 2 && sc.acteurs[1].pose === "debout" && sc.moment === "soir", "une scène : son décor, deux Mini-moi, le soir");
+verifier(S.sceneValide({ ...scene, acteurs: [scene.acteurs[0], { ...scene.acteurs[1], place: "hote" }] }) === null, "deux Mini-moi à la même place : refusée");
 verifier(S.sceneValide({ ...scene, acteurs: [scene.acteurs[0], { ...scene.acteurs[0], place: "invite" }] }) === null, "la même figurine deux fois : refusée");
-verifier(S.sceneValide({ ...scene, acteurs: [] }) === null && S.sceneValide({ ...scene, decor: { de: "pas-une-cle", version: 1 } }) === null, "sans figurine ou sans décor : refusée");
-verifier(S.sceneValide({ ...scene, acteurs: [...Array(5)].map((_, i) => ({ de: `${i}`.repeat(16), version: 1, place: `p${i}` })) }) === null, "cinq figurines : refusée (quatre au plus)");
+verifier(S.sceneValide({ ...scene, acteurs: [] }) === null && S.sceneValide({ ...scene, decor: { de: "pas-une-cle", version: 1 } }) === null, "sans Mini-moi ou sans décor : refusée");
+verifier(S.sceneValide({ ...scene, acteurs: [...Array(5)].map((_, i) => ({ de: `${i}`.repeat(16), version: 1, place: `p${i}` })) }) === null, "cinq Mini-moi : refusée (quatre au plus)");
 const rendue = S.sceneValide({ ...scene, rendu: { chemin: `${H}/scenes/1.png`, signature } });
 verifier(rendue && rendue.rendu.signature.moteur === "gpt-image", "une rencontre générée garde son image, signée");
 verifier(S.quiJoue(sc).join() === `${A},${B}`, "qui joue dans la scène");
 verifier([7, 12, 19, 23, 3].map(S.momentDe).join() === "matin,midi,soir,nuit,nuit", "le moment de la journée suit l'heure");
 
 // 📏 sa figurine relevée sur l'image vedette (lot 4)
-verifier(M.figurineEnPlaceValide({ x: 0.4, y: 0.92, hauteur: 0.5 })?.hauteur === 0.5 && M.ficheMondeValide({ ...monde, scene: { ...monde.scene, figurine: { x: 0.4, y: 0.92, hauteur: 0.5 } } })?.scene.figurine?.y === 0.92, "sa figurine en place, gardée dans la scène");
+verifier(M.figurineEnPlaceValide({ x: 0.4, y: 0.92, hauteur: 0.5 })?.hauteur === 0.5 && M.ficheMondeValide({ ...monde, scene: { ...monde.scene, figurine: { x: 0.4, y: 0.92, hauteur: 0.5 } } })?.scene.figurine?.y === 0.92, "son Mini-moi en place, gardée dans la scène");
 verifier(M.figurineEnPlaceValide({ x: 0.4, y: 0.3, hauteur: 0.5 }) === null && M.figurineEnPlaceValide({ x: 0.4, y: 0.9, hauteur: 0.05 }) === null && M.figurineEnPlaceValide({}) === null, "une mesure qui ne tient pas est oubliée");
 // 🪑 son fauteuil aux couleurs de son monde (lot 4b)
 const auxCouleurs = P.fauteuilAuxCouleurs(["#E8B06A", "rouge", "#2f5d73", "#f3ead9", "#111111"]);
@@ -142,7 +142,7 @@ verifier(mois.every((e) => (MC.TOUCHES_DE_SAISON[e.cle] ?? "").length > 20), `ch
 const decorNoel = MC.consigneDecorDeSaison("Noël", MC.TOUCHES_DE_SAISON.noel);
 verifier(decorNoel.includes("very same decor") && decorNoel.includes("EMPTY") && decorNoel.includes("nothing alcoholic") && !decorNoel.includes("THE SAME DECOR"), "le décor du mois : le même lieu, l'espace devant libre, rien d'alcoolisé (et pas la consigne d'une retouche)");
 const tenue = PC.consigneTenueAssise("Noël", "un pull de Noël et un bonnet", "joyeux");
-verifier(tenue.includes("un pull de Noël") && tenue.includes("same armchair") && /transparent/i.test(tenue) && /alcoholic/i.test(tenue), "la tenue du mois : sur sa figurine assise, dans son fauteuil, fond transparent");
+verifier(tenue.includes("un pull de Noël") && tenue.includes("same armchair") && /transparent/i.test(tenue) && /alcoholic/i.test(tenue), "la tenue du mois : sur son Mini-moi assise, dans son fauteuil, fond transparent");
 verifier(PC.consigneBoucheTenueAssise("").includes("Change ONLY its mouth") && PC.consigneBoucheTenueAssise("").includes("the same expression"), "sa bouche du mois : seule la bouche change");
 
 console.log(fautes ? `\n${fautes} faute(s), ${bons} juste(s)` : `les fiches tiennent ✓ (${bons} vérifications)`);

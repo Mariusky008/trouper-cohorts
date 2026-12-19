@@ -125,7 +125,7 @@ ok(["debout", "marche-1", "marche-2", "dos", "danse", "calin", "coucou", "tasse"
 ok((await pose()) === "assise", "et elle finit assise");
 
 // ─── les endroits ; la cuisine, sans télé ───
-await section.getByLabel("Voir les endroits où elle peut aller").check();
+await section.getByLabel("Voir les endroits où il peut aller").check();
 ok((await p.locator(".pf-endroit").count()) === 4, "les endroits : sa place, l'autre, la télé, l'étagère");
 await p.locator('.pf-piece[data-piece="cuisine"]').click();
 ok(await attendre(async () => (await p.locator(".pf-endroit").count()) === 2), "la cuisine, sans zones : seulement les deux places (celles par défaut)");

@@ -190,7 +190,7 @@ ok(await attendre(sam, async () => (await sam.locator(".so[data-salon]").getAttr
 await sansCarteCamera(sam, vivanteSam);
 // (🎞️ 21 novembre 2026, « tout pour tous » : l'invité met aussi en pause — ensemble ; choisir la vidéo reste à Léa)
 ok(/C’est Léa qui mène la télé/.test(await texte(sam.locator(".so-info"))) && (await sam.locator('[data-commandes="ensemble"] [data-pause]').count()) === 1 && (await sam.locator("[data-commandes] [data-suivante], [data-commandes] [data-choisir]").count()) === 0 && (await sam.locator("[data-inviter]").count()) === 0, "« C'est Léa qui mène la télé » : la pause (ensemble), ni ⏭ ni 📺");
-ok(await attendre(sam, async () => (await sam.locator(".so-fig").count()) === 2), "deux figurines dans la pièce de Léa");
+ok(await attendre(sam, async () => (await sam.locator(".so-fig").count()) === 2), "deux Mini-moi dans la pièce de Léa");
 ok(/2 ici · 2 places libres · 4 places/.test(await texte(sam.locator("[data-places]"))), `« ${await texte(sam.locator("[data-places]"))} » (quatre places chez soi)`);
 ok(await attendre(lea, async () => (await lea.locator(".so-fig:not(.fantome)").count()) === 2 && (await lea.locator(`[data-fantome="${SAM.cle}"]`).count()) === 0, 12000), "… Léa le voit s'asseoir (le pouls) — en vrai, plus en souvenir");
 ok(await attendre(sam, async () => (await sam.locator(".faux-yt").getAttribute("data-yt")) === v0), "chez Sam : la même vidéo, partie toute seule");
@@ -278,7 +278,7 @@ await ana.goto(`${BASE}/univers/maison`, { waitUntil: "domcontentloaded" });
 await fermerPablito(ana);
 // (✨ « Ma figurine », 25 novembre 2026 : sa maison s'épure — plus de fanions ; « Mes salons » reste retenu, et sa
 // figurine, au centre, porte son double du jour)
-ok(await attendre(ana, async () => (await ana.locator('[data-geste="ma-figurine"]').count()) === 1, 30000), "sa maison : « ✨ Ma figurine », au centre");
+ok(await attendre(ana, async () => (await ana.locator('[data-geste="ma-figurine"]').count()) === 1, 30000), "sa maison : « ✨ Mon Mini-moi », au centre");
 ok((await ana.locator("[data-fanions]").count()) === 0, "… plus de fanions");
 const salonsRetenus = await ana.evaluate(async () => (await (await fetch("/api/direct/ma-piece")).json()).maison?.salons ?? []);
 ok(salonsRetenus[0]?.theme === "foot", "… « Mes salons » retient toujours le foot");

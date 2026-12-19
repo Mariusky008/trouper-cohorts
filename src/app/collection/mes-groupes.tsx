@@ -62,7 +62,7 @@ export const PHRASES_GROUPES = {
   toi: "Toi",
   vide: "Invite tes proches devant ta télé : leurs invitations et leurs séances arrivent ici.",
   reseau: "Pas de réseau : réessaie dans un instant.",
-  sansFigurine: "Crée ta figurine pour retrouver tes proches et tes groupes.",
+  sansFigurine: "Crée ton Mini-moi pour retrouver tes proches et tes groupes.",
   panne: "Le serveur ne répond pas pour l’instant : réessaie dans un instant.",
 } as const;
 const P = PHRASES_GROUPES;

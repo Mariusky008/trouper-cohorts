@@ -104,13 +104,13 @@ const attendre = async (qui, condition, ms = 40000) => {
 // ═══ RÉSERVÉ AU PROPRIÉTAIRE ═══
 ok((await appeler(LEA, null, `clikme_habitant=${LEA.jeton}`)).statut === 403 && (await appeler(LEA, { action: "creer" }, `clikme_habitant=${LEA.jeton}`)).statut === 403, "réservé au propriétaire");
 const s0 = await appeler(SAM);
-ok(s0.etape === "sans-fiche" && !s0.figurine && (await appeler(SAM, { action: "creer" })).statut === 400, "Sam n'a encore ni figurine ni univers : rien à créer (l'accueil le mène à sa figurine)");
+ok(s0.etape === "sans-fiche" && !s0.figurine && (await appeler(SAM, { action: "creer" })).statut === 400, "Sam n'a encore ni figurine ni univers : rien à créer (l'accueil le mène à son Mini-moi)");
 
 // ═══ LA CRÉATION ═══
 const FAUTEUIL = "Change ONLY the armchair";
 const fauteuilsAvant = (await ia()).filter((c) => c.includes(FAUTEUIL)).length;
 const e0 = await appeler(LEA);
-ok(e0.etape === "a-creer" && e0.proposition.startsWith("Je t'imagine") && /^http/.test(e0.figurine?.assise ?? "") && e0.retouches.restantes === 3, "Léa : son univers est prêt à être créé ; sa figurine ; trois retouches offertes");
+ok(e0.etape === "a-creer" && e0.proposition.startsWith("Je t'imagine") && /^http/.test(e0.figurine?.assise ?? "") && e0.retouches.restantes === 3, "Léa : son univers est prêt à être créé ; son Mini-moi ; trois retouches offertes");
 const c1 = await appeler(LEA, { action: "creer" });
 ok(c1.statut === 200 && c1.version === 1, "« Créer mon univers »");
 const e1 = await attendre(LEA, (e) => e.etape === "decouverte" && e.vedette);
@@ -118,18 +118,18 @@ ok(e1.etape === "decouverte" && /^http/.test(e1.decor ?? "") && /^http/.test(e1.
 ok(e1.scene?.places?.length === 2 && e1.cles.length === 2 && e1.cles[0].source === "dit", "ses places (celles d'attente, sans modèle qui voit) ; les clés de son univers");
 const images = await ia();
 const decor = images.find((c) => c.startsWith("DESSIN ") && c.includes("Create the DECOR"));
-ok(Boolean(decor) && decor.includes("no magic, just charm") && decor.includes("un établi couvert d'outils") && decor.includes("la mer reste au fond") && decor.includes("NO figurine"), "le décor : « Film, chaleureux », d'après SA fiche, sans figurine, dessiné d'après la consigne seule");
+ok(Boolean(decor) && decor.includes("no magic, just charm") && decor.includes("un établi couvert d'outils") && decor.includes("la mer reste au fond") && decor.includes("NO figurine"), "le décor : « Film, chaleureux », d'après SA fiche, sans Mini-moi, dessiné d'après la consigne seule");
 const vedette = images.find((c) => c.startsWith("IMAGE ") && c.includes("IMAGE 2 is a collectible caricature figurine"));
-ok(Boolean(vedette) && vedette.includes("bienvenue dans mon univers") && vedette.includes("Do NOT turn them into normal-proportioned people"), "l'image vedette : son décor et sa figurine, chez elle");
+ok(Boolean(vedette) && vedette.includes("bienvenue dans mon univers") && vedette.includes("Do NOT turn them into normal-proportioned people"), "l'image vedette : son décor et son Mini-moi, chez elle");
 
 // ═══ SON FAUTEUIL AUX COULEURS DE SON MONDE (lot 4b) ═══
 const fauteuils = images.filter((c) => c.startsWith("IMAGE ") && c.includes(FAUTEUIL)).slice(fauteuilsAvant);
-ok(fauteuils.length === 1 && fauteuils[0].includes("#e8b06a") && fauteuils[0].includes("#2f5d73") && fauteuils[0].includes("transparent") && fauteuils[0].includes("Do not redraw the person"), "son fauteuil refait aux couleurs de son monde (sa palette), la figurine inchangée, détourée");
+ok(fauteuils.length === 1 && fauteuils[0].includes("#e8b06a") && fauteuils[0].includes("#2f5d73") && fauteuils[0].includes("transparent") && fauteuils[0].includes("Do not redraw the person"), "son fauteuil refait aux couleurs de son monde (sa palette), le Mini-moi inchangée, détourée");
 const p2 = await lire(`${LEA.id}/perso/fiche.json`);
 const assise2 = p2?.references?.assise;
 ok(
   p2?.version === 2 && p2.fauteuil?.de === "univers" && p2.fauteuil.couleurs.join() === "#e8b06a,#2f5d73,#f3ead9" && Boolean(p2.validee_le) && assise2?.chemin !== `${P1}/assise.png` && assise2?.signature?.entrees?.join() === `${P1}/assise.png`,
-  "une version 2 de sa figurine, toujours validée : son fauteuil aux couleurs de son monde, son image refaite d'après celle d'avant",
+  "une version 2 de son Mini-moi, toujours validée : son fauteuil aux couleurs de son monde, son image refaite d'après celle d'avant",
 );
 ok(p2?.references?.debout?.chemin === `${P1}/debout.png` && p2?.references?.assise_parle?.chemin === `${LEA.id}/perso/v2/assise_parle.png` && p2.references.assise_parle.signature?.entrees?.join() === assise2?.chemin, "debout (sans fauteuil) gardée ; sa bouche ouverte refaite d'après la nouvelle");
 const admin = await (await fetch(`${BASE}/api/admin/direct/fiches?h=${LEA.id}`, { headers: { cookie: COOKIE_ADMIN } })).json();
@@ -139,7 +139,7 @@ ok(e1.fauteuil?.version === 2 && /^http/.test(e1.fauteuil.avant ?? "") && /^http
 const f1 = await lire(`${LEA.id}/monde/fiche.json`);
 ok(
   f1?.version === 1 && f1.references.decor?.chemin === `${LEA.id}/monde/v1/decor.png` && f1.references.decor.signature?.entrees?.length === 0 && f1.references.vedette?.signature?.entrees?.join() === `${LEA.id}/monde/v1/decor.png,${assise2?.chemin}`,
-  "chaque image signée, dans sa version (le décor : rien en entrée ; la vedette : son décor et sa figurine, dans son nouveau fauteuil)",
+  "chaque image signée, dans sa version (le décor : rien en entrée ; la vedette : son décor et son Mini-moi, dans son nouveau fauteuil)",
 );
 ok((await appeler(LEA, { action: "creer" })).statut === 409, "un univers créé ne se recrée pas : il se retouche");
 
@@ -147,19 +147,19 @@ ok((await appeler(LEA, { action: "creer" })).statut === 409, "un univers créé 
 const es = await attendre(LEA, (e) => e.saison?.decor === true);
 const saison = (await ia()).find((c) => c.startsWith("IMAGE ") && c.includes("Dress it for the season «"));
 ok(es.saison?.decor === true && Boolean(es.saison.nom) && /\/saisons\//.test(decodeURIComponent(es.decor ?? "")) && Boolean(saison) && saison.includes("EMPTY"), `🍂 son décor du mois (${es.saison?.emoji} ${es.saison?.nom}) : le même lieu, paré du thème, l'espace devant libre`);
-ok(es.saison?.tenue === false && !es.figurine?.assise?.includes("/mois/"), "sa tenue du mois : pas encore méritée (sa figurine de tous les jours)");
+ok(es.saison?.tenue === false && !es.figurine?.assise?.includes("/mois/"), "sa tenue du mois : pas encore méritée (son Mini-moi de tous les jours)");
 // sa figurine du mois, méritée et faite au nouveau style : c'est elle qui s'assoit chez lui ce mois-ci
 const MOIS = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date()).slice(0, 7);
 await json(`${LEA.id}/mois/${MOIS}.json`, { mois: MOIS, image: `${LEA.id}/mois/${MOIS}.webp`, expression: "fier", le: new Date().toISOString() });
 await deposer(`${LEA.id}/mois/${MOIS}.webp`, Buffer.from("RIFF0000WEBP"), "image/webp");
 await deposer(`${LEA.id}/mois/${MOIS}-p.webp`, Buffer.from("RIFF0000WEBP"), "image/webp");
-ok((await appeler(LEA)).saison?.tenue === false, "une figurine du mois de l'ancien style ne s'assoit pas chez lui");
+ok((await appeler(LEA)).saison?.tenue === false, "un Mini-moi du mois de l'ancien style ne s'assoit pas chez lui");
 await json(`${LEA.id}/mois/${MOIS}.json`, { mois: MOIS, image: `${LEA.id}/mois/${MOIS}.webp`, expression: "fier", style: "collection-1", le: new Date().toISOString() });
 const et = await appeler(LEA);
 ok(et.saison?.tenue === true && et.figurine?.assise?.includes(`/mois/${MOIS}.webp`) && et.figurine?.parle?.includes(`/mois/${MOIS}-p.webp`), "🗓️ sa tenue du mois (au nouveau style) : c'est elle qui s'assoit chez lui, et qui parle");
 await json(`${LEA.id}/mois/${MOIS}.json`, {});
 const m1 = await appeler(LEA, { action: "mesurer" });
-ok(m1.statut === 200 && m1.version === 1 && !(await appeler(LEA)).scene?.figurine && (await lire(`${LEA.id}/monde/creation.json`))?.mesure === 1, "📏 sa figurine relevée sur l'image vedette : demandée une fois (sans modèle qui voit, rien ne change)");
+ok(m1.statut === 200 && m1.version === 1 && !(await appeler(LEA)).scene?.figurine && (await lire(`${LEA.id}/monde/creation.json`))?.mesure === 1, "📏 son Mini-moi relevée sur l'image vedette : demandée une fois (sans modèle qui voit, rien ne change)");
 
 // ═══ LES RETOUCHES ═══
 ok((await appeler(LEA, { action: "retoucher", texte: "un bar à cocktails" })).statut === 400 && (await appeler(LEA, { action: "retoucher", texte: "ok" })).statut === 400, "une retouche d'alcool, ou trop courte : refusée");

@@ -19,12 +19,18 @@ const allerA = (id: string) => document.getElementById(id)?.scrollIntoView({ beh
 
 export function MaPhotoDuMoment({ actif }: { actif: boolean }) {
   const [moment, setMoment] = useState<Moment | null>(null);
+  // (🐞 l'audit du 18 décembre 2026, B16 : la tuile « Ange et Démon » seulement quand ils sont faits — sinon, une impasse)
+  const [angeDemon, setAngeDemon] = useState(false);
   useEffect(() => {
     if (!actif) return;
     let fini = false;
     fetch("/api/direct/photo-commentee?moment=1", { cache: "no-store" })
       .then((r) => r.json().catch(() => ({})))
-      .then((j: { moment?: Moment }) => !fini && j.moment && setMoment(j.moment))
+      .then((j: { moment?: Moment; angeDemon?: boolean }) => {
+        if (fini) return;
+        if (j.moment) setMoment(j.moment);
+        setAngeDemon(j.angeDemon === true);
+      })
       .catch(() => undefined);
     return () => {
       fini = true;
@@ -36,8 +42,8 @@ export function MaPhotoDuMoment({ actif }: { actif: boolean }) {
     { e: "😂", nom: M.attitudes, aide: M.attitudesAide, href: "/collection/boutique" },
     { e: "⭐", nom: M.moments, aide: M.momentsAide, vers: "mes-moments-forts" },
     { e: "⚖️", nom: M.duels, aide: M.duelsAide, vers: "mes-duels" },
-    { e: "📌", nom: M.souvenirs, aide: M.bientot },
-    { e: "😇😈", nom: M.angeDemon, aide: M.angeDemonAide, href: "/collection?creer=ange-demon#figurines" },
+    // (🐞 audit du 18 déc. 2026, B10 : « 📌 Nos souvenirs — Bientôt » retiré tant qu'il n'est pas prêt)
+    ...(angeDemon ? [{ e: "😇😈", nom: M.angeDemon, aide: M.angeDemonAide, href: "/collection?creer=ange-demon#figurines" }] : []),
   ];
 
   return (

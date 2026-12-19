@@ -80,5 +80,20 @@ ok(montres.every((m) => !/exemple/i.test(m)), "jamais le mot « exemple »");
 ok(!/speechSynthesis|SpeechSynthesis/.test(montres.join("\n")), "jamais de voix de synthèse");
 ok(!/note google|google maps/i.test(readFileSync("src/lib/direct/double-verdict-serveur.ts", "utf8")), "aucune note Google lue ni montrée");
 
+// 💬 (lot DV2b) « Vous feriez quoi ? » depuis WhatsApp, sans compte
+ok(D.ID_QUESTION_WA.test("w0123456789a") && !D.ID_QUESTION_WA.test("w0123456789") && !D.ID_QUESTION_WA.test("../w01234567") && !D.ID_QUESTION_WA.test("p0123456789a"), "le lien : w + 11 lettres ou chiffres, rien d'autre");
+ok(D.REPONSES_WA_MAX > 0 && D.PRENOM_WA_MAX > 0, "des réponses sans compte bornées, un prénom court");
+const textesWa = Object.values(D.PHRASES_WA).map((v) => (typeof v !== "function" ? v : v.name === "aTranche" ? v("Lou", "demon") : v.name === "merci" ? v("ange") : v("Lou")));
+ok(textesWa.every((x) => typeof x === "string" && x.length > 0 && !/exemple/i.test(x)), "les textes du lien WhatsApp : jamais vides, jamais « exemple »");
+ok(D.PHRASES_WA.titre("").length > 0 && D.PHRASES_WA.prenomAide("").length > 0, "sans prénom : une phrase quand même");
+const wa = serveur.slice(serveur.indexOf("export async function lienQuestionWa"));
+ok(/s\(f\.h\) !== moi\.id \|\| !f\.question\) return \{ error/.test(wa) && /adulte\(supabase, moi\.id\)/.test(wa), "seul l'auteur, 18 ans et plus, fait sortir sa question");
+ok(/reponses\.some\(\(r\) => r\.j === jeton\)\) return \{ vue/.test(wa) && /!questionOuverte\(x\.f\)\) return \{ error: PHRASES_WA\.ferme/.test(wa), "un seul toucher par téléphone, jamais changé, rien après la fermeture");
+ok(/f\.question\.wa !== w/.test(wa), "un lien qui n'est plus celui de la question : plus rien");
+const pageWa = readFileSync("src/app/vous-feriez-quoi/[id]/repondre.tsx", "utf8");
+ok(!/speechSynthesis|SpeechSynthesis/.test(pageWa) && !/exemple/i.test(pageWa), "la page sans compte : ni voix de synthèse, ni « exemple »");
+ok(!/score/i.test(pageWa.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")), "jamais de score sur la page");
+ok(ecran.includes("data-demander-whatsapp") && ecran.includes("dv-wa"), "chez l'auteur : le bouton WhatsApp, et les réponses venues de WhatsApp dans leur colonne");
+
 console.log(echecs ? `\n${echecs} échec(s).` : "\nLe Double Verdict : tout est bon.");
 process.exit(echecs ? 1 : 0);

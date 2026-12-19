@@ -41,16 +41,16 @@ import { FeuilleDeconnexion, FeuilleSuppression, PHRASES_COMPTE, STYLES_MON_COMP
 
 /** Les mots de la page. */
 export const PHRASES_MOI = {
-  sous: "C’est elle que tout le monde voit",
-  maFigurine: "✨ Ma figurine",
-  groupes: { figurine: "Ma figurine", aime: "Ce que j’aime", voit: "Qui me voit", absent: "Quand je ne suis pas là", telephone: "Mon téléphone", donnees: "Mes données" },
-  refaire: "Refaire ma figurine",
+  sous: "C’est lui que tout le monde voit",
+  maFigurine: "✨ Mon Mini-moi",
+  groupes: { figurine: "Mon Mini-moi", aime: "Ce que j’aime", voit: "Qui me voit", absent: "Quand je ne suis pas là", telephone: "Mon téléphone", donnees: "Mes données" },
+  refaire: "Refaire mon Mini-moi",
   refaireDit: "Un nouveau selfie, dans l’atelier",
-  sauver: "Sauvegarder ma figurine",
+  sauver: "Sauvegarder mon Mini-moi",
   sauverDit: "Ton adresse, pour la retrouver sur un autre téléphone",
   sauveeDit: (a: string) => `Avec ${a} · touche pour voir comment la retrouver`,
   sauvee: "✓ Sauvegardée",
-  boutique: "La boutique de ta figurine",
+  boutique: "La boutique de ton Mini-moi",
   boutiqueDit: "De nouvelles expressions, à toi pour toujours",
   aFaire: "À faire",
   passions: "Mes passions",
@@ -168,7 +168,7 @@ export function PageMoi({
   const visibilite = piece ? (VISIBILITES_MAISON.find((x) => x.v === (piece.visibilite ?? "proches")) ?? VISIBILITES_MAISON[0]) : null;
   return (
     <div className="pm">
-      <section className="pm-qui" aria-label="Ma figurine">
+      <section className="pm-qui" aria-label="Mon Mini-moi">
         <span className="pm-fig" aria-hidden="true">
           {prete && etat?.neutre ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -185,7 +185,7 @@ export function PageMoi({
           </button>
         ) : !prete ? (
           <button type="button" className="pm-gros" onClick={() => (univers ? window.location.assign("/univers/figurine") : allerA("creer"))} data-creer>
-            ✨ Créer ma figurine
+            ✨ Créer mon Mini-moi
           </button>
         ) : null}
       </section>

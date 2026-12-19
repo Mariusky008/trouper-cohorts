@@ -765,7 +765,7 @@ function Piece({
               data-saute={saute % 2}
               data-ma-figurine={visite ? undefined : "1"}
               style={{ left: `${c.x * 100}%`, bottom: `${(1 - c.y) * 100}%`, height: `${c.hauteur * 100}%` }}
-              aria-label={visite ? "Sa figurine" : PHRASES_PORTRAIT.toucher}
+              aria-label={visite ? "Son Mini-moi" : PHRASES_PORTRAIT.toucher}
               data-portrait-tete={!visite && portrait.tete ? portrait.tete.e : undefined}
               onClick={() => {
                 setIndice(false);
@@ -1386,7 +1386,7 @@ function Choix({ catalogue, actuelle, onChoisir, onFermer }: { catalogue: Catalo
           </button>
         )}
       </header>
-      <p className="mmc-sous">{actuelle ? "Tout ce qui est chez toi te suit, à sa place." : "Là où ta figurine s’installe. Tu pourras en changer quand tu veux."}</p>
+      <p className="mmc-sous">{actuelle ? "Tout ce qui est chez toi te suit, à sa place." : "Là où ton Mini-moi s’installe. Tu pourras en changer quand tu veux."}</p>
       {catalogue === null ? (
         <div className="mmc-grille">{[0, 1, 2, 3].map((k) => <span key={k} className="mmc-carte attente" aria-hidden="true" />)}</div>
       ) : pretes.length ? (
@@ -1525,7 +1525,10 @@ export function MaisonDuCatalogue({ actif, plein = false, onRenoncer }: { actif:
   const premierJour = useEtatPremiersPas()?.jour === 1 && !onRenoncer;
   const finiThemes = useCallback((choisis: boolean) => setThemes(choisis && !premierJour ? "equipes" : "fait"), [premierJour]);
   const finiEquipes = useCallback(() => setThemes("fait"), []);
-  const ouvert = choix || (sansPiece && themes === "fait" && !premierJour);
+  // (🐞 l'audit du 18 décembre 2026, B18 : « Choisis ta pièce » s'imposait en plein écran, sans ✕ — et sans issue quand
+  // les pièces ne se chargeaient pas. On peut maintenant le fermer ; un bouton le rouvre, à la place de sa pièce.)
+  const [repousse, setRepousse] = useState(false);
+  const ouvert = choix || (sansPiece && themes === "fait" && !premierJour && !repousse);
   useEffect(() => {
     if (!ouvert || catalogue) return;
     let fini = false;
@@ -1592,9 +1595,9 @@ export function MaisonDuCatalogue({ actif, plein = false, onRenoncer }: { actif:
   }, []);
   // 🧭 (la maison pas encore lue, sa première pièce à choisir, « Tes proches », la question de la porte : elle s'installe)
   useEffect(() => {
-    poserInstallation(Boolean(actif && !erreur && (!maison || sansPiece || invite || porte)));
+    poserInstallation(Boolean(actif && !erreur && (!maison || (sansPiece && !repousse) || invite || porte)));
     return () => poserInstallation(false);
-  }, [actif, erreur, maison, sansPiece, invite, porte]);
+  }, [actif, erreur, maison, sansPiece, repousse, invite, porte]);
   return (
     <div className={`mmc${plein ? " plein" : ""}`}>
       {erreur ? (
@@ -1606,8 +1609,15 @@ export function MaisonDuCatalogue({ actif, plein = false, onRenoncer }: { actif:
           {/* (la phrase de l'arrivée, une maison encore vide : dans la pièce, avec « Touche les objets ») */}
           <Piece maison={{ ...maison, scene: maison.scene }} phrase={!maison.contenu?.total ? MAISON_VIDE : undefined} onReglages={() => setChoix(true)} onMaison={surMaison} />
         </>
+      ) : repousse && !ouvert ? (
+        <div className="mmc-sans-piece" data-sans-piece>
+          <p>Ton Mini-moi n’a pas encore de pièce.</p>
+          <button type="button" className="mmc-choisir" onClick={() => setChoix(true)}>
+            🏠 Choisis ta pièce
+          </button>
+        </div>
       ) : null}
-      {ouvert && maison && <Choix catalogue={catalogue} actuelle={maison.scene ? maison.piece : null} onChoisir={choisir} onFermer={maison.scene ? () => setChoix(false) : onRenoncer} />}
+      {ouvert && maison && <Choix catalogue={catalogue} actuelle={maison.scene ? maison.piece : null} onChoisir={choisir} onFermer={maison.scene ? () => setChoix(false) : (onRenoncer ?? (() => (setChoix(false), setRepousse(true))))} />}
       {sansPiece && themes === "a-faire" && createPortal(<TaFigurineChoisit figurine={maison?.figurine?.src ?? null} onFini={finiThemes} />, document.body)}
       {sansPiece && themes === "equipes" && createPortal(<TesEquipes figurine={maison?.figurine?.src ?? null} onFini={finiEquipes} />, document.body)}
       {invite && inviteVue && createPortal(<DerniereEtapeProches cle={maison?.cle} onFini={() => setInvite(false)} />, document.body)}
@@ -1835,6 +1845,8 @@ const STYLES_MAISON_CATALOGUE = `
 .mmc-grand p{margin:0;font-size:14px;color:#F3DCE6}
 .mmc-grand button{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#FFF4E6;font-size:16px;cursor:pointer}
 .mmc-erreur-grande{margin:24px 16px;font-size:16px;line-height:1.45}
+.mmc-sans-piece{margin:24px 16px;display:grid;gap:14px;justify-items:center;text-align:center;font-size:16px}
+.mmc-choisir{min-height:48px;padding:0 22px;border:0;border-radius:999px;background:#ff2e9a;color:#fff;font:inherit;font-weight:800;cursor:pointer}
 .mmc-choix{position:fixed;inset:0;z-index:60;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:#140b10;color:#FFF4E6}
 .mmc-choix header{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .mmc-choix h2{margin:0;font-size:24px}

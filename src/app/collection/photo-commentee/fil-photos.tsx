@@ -12,6 +12,9 @@
  * Derrière l'interrupteur `?photos=1` (gardé sur le téléphone, `?photos=0` l'enlève) jusqu'à la fin du prototype (PC3).
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent as SourisEvent } from "react";
+import { createPortal } from "react-dom";
+import { DemoPablito } from "../demo-pablito";
+import { demoPablitoVue, retenirDemoPablito } from "@/lib/direct/demo-pablito";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, PHRASES_SANS, genreSansValide, type GenreSans, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type Extrait, PHRASES_EXTRAIT, PHRASES_AMI, FILTRES_SCENES, PHRASES_SCENES, type FiltreScenes, type SceneVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
 import Link from "next/link";
@@ -28,6 +31,8 @@ import { CSS_DOUBLE_VERDICT, ChoixDuCamp, DoubleVerdict, PastilleVerdict, Repons
 import { NOMS_CAMPS, PHRASES_TOUTES_FAITES, PHRASES_VERDICT, type Camp } from "@/lib/direct/double-verdict";
 import type { Avis, Lieu } from "@/lib/direct/bons-plans";
 import { BoutonToc } from "../toc-toc";
+import { CSS_PARTAGER_POST, PartagerPost, postPartageable } from "./partager-post";
+import { PHRASES_PARTAGE } from "@/lib/direct/amis";
 
 const CLE_INTERRUPTEUR = "clikme-photos-commentees";
 const OCTETS_MAX = 590_000;
@@ -61,6 +66,51 @@ export function usePhotosCommentees(): boolean {
     return () => window.clearTimeout(t);
   }, []);
   return choix ?? pourTous;
+}
+
+/** 😇😈 Son Ange et son Démon : faits, en fabrication (grisés « se préparent »), ou rien pour lui. */
+type EtatAngeDemon = "pret" | "fabrication" | "non";
+
+/**
+ * 😇😈 (🐞 l'audit du 18 décembre 2026, B16) la fabrique de son Ange et de son Démon avance aussi depuis Figurines (avant :
+ * seulement dans Découvrir) : toutes les 25 s, tant qu'ils manquent (40 fois au plus). `fait` : relire le fil.
+ * Renvoie vrai tant qu'elle est en cours.
+ */
+function useAngeDemonEnFabrique(manque: boolean, onFait: () => void): boolean {
+  const [enCours, setEnCours] = useState(false);
+  const fait = useRef(onFait);
+  useEffect(() => {
+    fait.current = onFait;
+  }, [onFait]);
+  useEffect(() => {
+    if (!manque) return;
+    let fini = false;
+    let n = 0;
+    let enVol = false;
+    const demander = async () => {
+      if (fini || enVol || document.hidden) return;
+      if (++n > 40) return void (fini = true);
+      enVol = true;
+      const j = (await fetch("/api/direct/mon-ange-demon", { method: "POST" })
+        .then((r) => r.json())
+        .catch(() => null)) as { etat?: string } | null;
+      enVol = false;
+      if (fini || !j) return;
+      setEnCours(j.etat === "en-cours");
+      if (j.etat === "fait") {
+        fini = true;
+        fait.current();
+      } else if (j.etat === "sans" || j.etat === "attente") fini = true;
+    };
+    const premier = window.setTimeout(() => void demander(), 1500);
+    const i = window.setInterval(() => void demander(), 25_000);
+    return () => {
+      fini = true;
+      window.clearTimeout(premier);
+      window.clearInterval(i);
+    };
+  }, [manque]);
+  return manque && enCours;
 }
 
 /** La photo du téléphone, réduite (1 080 pixels au plus) et ré-encodée en JPEG (donc sans EXIF). */
@@ -291,7 +341,7 @@ function BulleInvite({ c, camp }: { c: Pick<CommentaireVue, "texte" | "prive" | 
   );
 }
 
-function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onMaj }: { p: PhotoVue; onAsseoir: (p: PhotoVue) => void; onRepondre: (p: PhotoVue, c: CommentaireVue) => void; onToutLire: (p: PhotoVue) => void; onGarder: (p: PhotoVue) => void; onMaj: () => void }) {
+function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onMaj }: { p: PhotoVue; onAsseoir: (p: PhotoVue) => void; onRepondre: (p: PhotoVue, c: CommentaireVue) => void; onToutLire: (p: PhotoVue) => void; onGarder: (p: PhotoVue) => void; onPartager: (p: PhotoVue) => void; onMaj: () => void }) {
   // (un seul invité visible à la fois, « Suivant » le remplace ; les réponses de l'auteur ne sont pas des invités)
   const invites = p.commentaires.filter((c) => !c.reponseA);
   const [i, setI] = useState(0);
@@ -403,7 +453,7 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onMaj }: { p: P
       <MiseDemandee p={p} onFait={onMaj} />
       <div className="pcm-actions">
         {invites.length > 1 && (
-          <button type="button" className="pcm-asseoir" onClick={pousser} aria-label={`${P.pousser(invite?.moi ? "ta figurine" : invite?.prenom ?? "")}, ${P.suivant} (${rang + 1} sur ${invites.length})`}>
+          <button type="button" className="pcm-asseoir" onClick={pousser} aria-label={`${P.pousser(invite?.moi ? "ton Mini-moi" : invite?.prenom ?? "")}, ${P.suivant} (${rang + 1} sur ${invites.length})`}>
             {P.suivant} <small>{rang + 1}/{invites.length}</small>
           </button>
         )}
@@ -420,6 +470,12 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onMaj }: { p: P
         {p.moi && (
           <button type="button" className="pcm-asseoir" onClick={() => onGarder(p)}>
             {P.garder}
+          </button>
+        )}
+        {/* 📤 (lot AM6) mes posts avec une photo, hors de ClikMe : ma phrase seulement */}
+        {postPartageable(p) && (
+          <button type="button" className="pcm-asseoir" onClick={() => onPartager(p)} aria-label={PHRASES_PARTAGE.boutonAria} data-partager>
+            {PHRASES_PARTAGE.bouton}
           </button>
         )}
         {p.commentaires.length > 0 && (
@@ -484,7 +540,7 @@ function Repondre({ cible, moi, onFermer, onRepondu }: { cible: { p: PhotoVue; c
     setErreur("");
     const r = await appeler<{ id?: string }>({ action: "repondre", id: vue.p.id, a: vue.c.id, texte, ton, ia: false, ...(voix ? { voix: voix.id, duree: voix.duree } : {}) });
     setOccupe(false);
-    if (r.error || !r.id) return setErreur(r.error || "Ta figurine n’a pas répondu. Réessaie.");
+    if (r.error || !r.id) return setErreur(r.error || "Ton Mini-moi n’a pas répondu. Réessaie.");
     onRepondu();
   };
   return (
@@ -546,7 +602,7 @@ function ChoixPhrase({ mode, propositions, ton, texte, setTon, setTexte, setIa }
         value={texte}
         maxLength={PHRASE_MAX}
         rows={2}
-        placeholder={mode === "ia" ? "" : "Ce que dit ta figurine…"}
+        placeholder={mode === "ia" ? "" : "Ce que dit ton Mini-moi…"}
         onChange={(e) => {
           setTexte(e.target.value);
           if (propositions && ton && e.target.value !== propositions[ton]) setIa(false);
@@ -611,7 +667,7 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
     if (question && !choix) return (setOccupe(false), setErreur("Choisis ton camp."));
     const r = await appeler<{ id?: string }>({ action: "commenter", id: vue.id, texte, ton, ia, prive: choix ? false : prive, ...(camp ? { camp } : {}), ...(choix ? { choix } : {}), ...(voix ? { voix: voix.id, duree: voix.duree } : {}) });
     setOccupe(false);
-    if (r.error || !r.id) return setErreur(r.error || "Ta figurine ne s’est pas assise. Réessaie.");
+    if (r.error || !r.id) return setErreur(r.error || "Ton Mini-moi ne s’est pas assis. Réessaie.");
     onAssis();
   };
   return (
@@ -668,7 +724,7 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
               {P.ecrire}
             </button>
           </div>
-          {occupe && mode === "ia" && <p className="pcm-aide">Ta figurine regarde la photo…</p>}
+          {occupe && mode === "ia" && <p className="pcm-aide">Ton Mini-moi regarde la photo…</p>}
           {mode && !(occupe && mode === "ia") && (
             <>
               <ChoixPhrase mode={mode} propositions={propositions} ton={ton} texte={texte} setTon={setTon} setTexte={setTexte} setIa={setIa} />
@@ -828,7 +884,7 @@ function Publier({ ouverte, moi, quiDepart, video, proches = [], onFermer, onPub
 
   return (
     <Feuille ouverte={ouverte} onFermer={fermer} titre={video ? X.titre : "Publier une photo"} className="pcm-feuille">
-      <h3 className="tf-feuille-titre">{video ? X.titre : qui === "ange-demon" ? "Ange et démon sur ta photo" : "Publier une photo"}</h3>
+      <h3 className="tf-feuille-titre">{video ? X.titre : qui === "ange-demon" ? "Ange et Démon sur ta photo" : "Publier une photo"}</h3>
       <input ref={choisirRef} type="file" accept="image/*" hidden onChange={(e) => (void recue(e.target.files?.[0]), (e.target.value = ""))} />
       <input ref={prendreRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => (void recue(e.target.files?.[0]), (e.target.value = ""))} />
       {video && (cartes?.length ? (
@@ -845,12 +901,12 @@ function Publier({ ouverte, moi, quiDepart, video, proches = [], onFermer, onPub
         <p className="pcm-aide">{pasDeVideo || X.charge}</p>
       ))}
       {video && !extrait ? (
-        cartes?.length ? <p className="pcm-aide">Choisis la vidéo du jour que tu veux commenter : ta figurine s’assoit sous le moment que tu choisis.</p> : null
+        cartes?.length ? <p className="pcm-aide">Choisis la vidéo du jour que tu veux commenter : ton Mini-moi s’assoit sous le moment que tu choisis.</p> : null
       ) : !video && !photo ? (
         <div className="pcm-choix">
           <button type="button" className="pcm-gros" onClick={() => choisirRef.current?.click()}>{P.choisir}</button>
           <button type="button" className="pcm-gros" onClick={() => prendreRef.current?.click()}>{P.prendre}</button>
-          <p className="pcm-aide">{qui === "ange-demon" ? "Ton ange et ton démon s’assoient sur le bord de ta photo et se la disputent." : "Ta figurine s’assoit sur le bord de ta photo et la commente. Tes proches la voient dans leur fil."}</p>
+          <p className="pcm-aide">{qui === "ange-demon" ? "Ton Ange et ton Démon s’assoient sur le bord de ta photo et se la disputent." : "Ton Mini-moi s’assoit sur le bord de ta photo et la commente. Tes proches la voient dans leur fil."}</p>
         </div>
       ) : (
         <>
@@ -940,7 +996,7 @@ function Publier({ ouverte, moi, quiDepart, video, proches = [], onFermer, onPub
               {P.ecrire}
             </button>
           </div>
-          {occupe && mode === "ia" && <p className="pcm-aide">{video ? (qui === "ange-demon" ? X.regardent : X.regarde) : qui === "ange-demon" ? "Ils regardent ta photo…" : "Ta figurine regarde ta photo…"}</p>}
+          {occupe && mode === "ia" && <p className="pcm-aide">{video ? (qui === "ange-demon" ? X.regardent : X.regarde) : qui === "ange-demon" ? "Ils regardent ta photo…" : "Ton Mini-moi regarde ta photo…"}</p>}
           {mode && !(occupe && mode === "ia") && (
             <>
               {qui === "ange-demon" ? (
@@ -1038,7 +1094,7 @@ function Garder({ p, proches, onFermer, onGardee }: { p: PhotoVue | null; proche
 }
 
 /** « ＋ Créer » (maquette, écran 11) : ce qu'on peut lancer d'ici. */
-function Creer({ ouverte, onFermer, onChoix, onSans, onVideo, onVerdict }: { ouverte: boolean; onFermer: () => void; onChoix: (q: Qui) => void; onSans: (g: GenreSans) => void; onVideo: () => void; onVerdict: () => void }) {
+function Creer({ ouverte, onFermer, onChoix, onSans, onVideo, onVerdict, angeDemon }: { ouverte: boolean; onFermer: () => void; onChoix: (q: Qui) => void; onSans: (g: GenreSans) => void; onVideo: () => void; onVerdict: () => void; /** son Ange et son Démon : faits, en fabrication, ou rien pour lui */ angeDemon: EtatAngeDemon }) {
   // (🚶 la feuille a pris une page d'historique : la fermer d'abord la « retire » par history.back(), qui annulait le
   // départ vers le studio — rien ne se passait. On remplace donc cette page par le studio, sans fermer la feuille.)
   const router = useRouter();
@@ -1049,17 +1105,22 @@ function Creer({ ouverte, onFermer, onChoix, onSans, onVideo, onVerdict }: { ouv
   };
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre="Créer" className="pcm-feuille">
-      <h3 className="tf-feuille-titre">Créer</h3>
+      <h3 className="tf-feuille-titre">Faire parler mes Mini-moi</h3>
       <div className="pcm-creer-grille">
-        {CHOIX_CREER.map((c) => {
+        {/* (🐞 l'audit du 18 décembre 2026, B16 : « Ange et Démon » et « Le Double Verdict » ont besoin de son Ange et de son
+            Démon ; ils menaient à une impasse. Le propriétaire a choisi (carte du 18 décembre) : fabriqués pour chaque nouvel
+            inscrit ; grisés « se préparent » pendant la fabrication ; absents pour qui n'en aura pas) */}
+        {/* (🐞 audit du 18 déc. 2026, B11 : ce qui n'est pas prêt ne se montre plus, au lieu de « · bientôt ») */}
+        {CHOIX_CREER.filter((c) => c.pret && (angeDemon !== "non" || (c.cle !== "ange-demon" && c.cle !== "verdict"))).map((c) => {
+          const attend = angeDemon === "fabrication" && (c.cle === "ange-demon" || c.cle === "verdict");
           const corps = (
             <>
               <span className="pcm-creer-e" aria-hidden>{c.e}</span>
               <b>{c.nom}</b>
-              <small>{c.pret ? c.aide : `${c.aide} · ${P.bientot}`}</small>
+              <small>{attend ? P.angeDemonSePreparent : c.pret ? c.aide : `${c.aide} · ${P.bientot}`}</small>
             </>
           );
-          if (!c.pret)
+          if (!c.pret || attend)
             return (
               <div key={c.cle} className="pcm-creer-choix bientot" aria-disabled="true">
                 {corps}
@@ -1184,6 +1245,8 @@ export function FilPhotos() {
   const [panne, setPanne] = useState(false);
   const [creer, setCreer] = useState(false);
   const [publier, setPublier] = useState<Qui | null>(null);
+  // 🎬 (18 décembre 2026) la démo courte de Pablito « L'ange et le démon », la première fois qu'on choisit 😇😈
+  const [demoAnge, setDemoAnge] = useState(false);
   // (🗂 lot PC8 : « Le fil » ou « Mes scènes » ; `version` relit Mes scènes après un commentaire ou une réponse)
   const [onglet, setOnglet] = useState<"fil" | "scenes">("fil");
   const [version, setVersion] = useState(0);
@@ -1199,6 +1262,7 @@ export function FilPhotos() {
   const [cible, setCible] = useState<{ p: PhotoVue; c: CommentaireVue } | null>(null);
   const [aLire, setALire] = useState<PhotoVue | null>(null);
   const [aGarder, setAGarder] = useState<PhotoVue | null>(null);
+  const [aPartager, setAPartager] = useState<PhotoVue | null>(null);
   // (🪑 lot PC12 : arrivé par la notification ou le lien WhatsApp d'une place gardée, `?place=<id>`)
   const [placeAttendue, setPlaceAttendue] = useState("");
   useEffect(() => {
@@ -1220,6 +1284,25 @@ export function FilPhotos() {
     }, 0);
     return () => window.clearTimeout(t);
   }, []);
+  // (📸 l'audit du 18 décembre 2026, B12 : arrivé par Activité ou la notification d'un commentaire, `?photo=<id>` : on y va)
+  const [photoAttendue, setPhotoAttendue] = useState("");
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("photo") ?? "";
+    if (!/^[a-z0-9]{12}$/.test(id)) return;
+    const t = window.setTimeout(() => setPhotoAttendue(id), 0);
+    return () => window.clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (!photoAttendue || !fil) return;
+    const t = window.setTimeout(() => {
+      setPhotoAttendue("");
+      const u = new URL(window.location.href);
+      u.searchParams.delete("photo");
+      window.history.replaceState(window.history.state, "", u.toString());
+      document.querySelector(`[data-photo="${photoAttendue}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [photoAttendue, fil]);
   const [placeAbsente, setPlaceAbsente] = useState(false);
   useEffect(() => {
     if (!placeAttendue || !fil) return;
@@ -1255,6 +1338,7 @@ export function FilPhotos() {
     const t = window.setTimeout(() => void lire(), 0);
     return () => window.clearTimeout(t);
   }, [visible, lire]);
+  const angeDemonEnCours = useAngeDemonEnFabrique(Boolean(visible && fil && fil.moi.figurine && !fil.moi.angeDemon), lire);
 
   if (!fil)
     return (
@@ -1276,7 +1360,7 @@ export function FilPhotos() {
     if (!auteurs.some((a) => a.cle === cle)) auteurs.push({ cle, prenom: p.moi ? "Toi" : p.prenom, figurine: p.figurine });
   }
   const montrees = qui ? fil.photos.filter((p) => (p.moi ? "moi" : p.prenom) === qui) : fil.photos;
-  const carte = (p: PhotoVue) => <Carte key={p.id} p={p} onAsseoir={(x) => (setJuste(""), setACote(x))} onRepondre={(x, c) => (setJuste(""), setCible({ p: x, c }))} onToutLire={setALire} onGarder={setAGarder} onMaj={() => void lire()} />;
+  const carte = (p: PhotoVue) => <Carte key={p.id} p={p} onAsseoir={(x) => (setJuste(""), setACote(x))} onRepondre={(x, c) => (setJuste(""), setCible({ p: x, c }))} onToutLire={setALire} onGarder={setAGarder} onPartager={setAPartager} onMaj={() => void lire()} />;
 
   return (
     <div className="pcm">
@@ -1288,7 +1372,7 @@ export function FilPhotos() {
           {PHRASES_SCENES.onglet}
         </button>
       </div>
-      <nav className="pcm-ronds" aria-label="Les figurines">
+      <nav className="pcm-ronds" aria-label="Les Mini-moi">
         <button type="button" className="pcm-rond pcm-creer" onClick={() => (setJuste(""), setCreer(true))}>
           <span>＋</span>
           <small>Créer</small>
@@ -1308,7 +1392,7 @@ export function FilPhotos() {
         ))}
       </nav>
       {placeAbsente && <p className="pcm-aide">{P.placePerdue}</p>}
-      {juste && <p className="pcm-juste">{juste === "publie" ? P.publie : juste === "repondu" ? P.repondu : P.commente}</p>}
+      {juste && <p className="pcm-juste">{juste === "publie" ? (fil.proches?.length ? P.publie : P.publieSeul) : juste === "repondu" ? P.repondu : P.commente}</p>}
       {onglet === "scenes" ? (
         <MesScenes version={version} carte={carte} />
       ) : (
@@ -1330,6 +1414,7 @@ export function FilPhotos() {
       />
       <ToutLire p={aLire} onFermer={() => setALire(null)} />
       <Garder p={aGarder} proches={fil.proches} onFermer={() => setAGarder(null)} onGardee={() => void lire()} />
+      <PartagerPost p={aPartager} onFermer={() => setAPartager(null)} />
       <Asseoir
         p={aCote}
         moi={fil.moi}
@@ -1340,7 +1425,28 @@ export function FilPhotos() {
           void lire();
         }}
       />
-      <Creer ouverte={creer} onFermer={() => setCreer(false)} onChoix={(q) => (setCreer(false), setPublier(q))} onSans={(g) => (setCreer(false), setSans(g))} onVideo={() => (setCreer(false), setVideo(true), setPublier("moi"))} onVerdict={() => (setCreer(false), setVerdict(true))} />
+      <Creer ouverte={creer} angeDemon={fil.moi.angeDemon ? "pret" : angeDemonEnCours ? "fabrication" : "non"} onFermer={() => setCreer(false)} onChoix={(q) => {
+          setCreer(false);
+          if (q === "ange-demon" && !demoPablitoVue("ange")) setDemoAnge(true);
+          else setPublier(q);
+        }} onSans={(g) => (setCreer(false), setSans(g))} onVideo={() => (setCreer(false), setVideo(true), setPublier("moi"))} onVerdict={() => (setCreer(false), setVerdict(true))} />
+      {demoAnge &&
+        createPortal(
+          <DemoPablito
+            demo="ange"
+            onFini={() => {
+              retenirDemoPablito("ange");
+              setDemoAnge(false);
+              setPublier("ange-demon");
+            }}
+            onCreer={() => {
+              retenirDemoPablito("ange");
+              setDemoAnge(false);
+              setPublier("ange-demon");
+            }}
+          />,
+          document.body,
+        )}
       <DoubleVerdict
         ouverte={verdict}
         moi={fil.moi}
@@ -1516,4 +1622,4 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-publier{width:100%;padding:14px;border-radius:14px;border:0;background:linear-gradient(135deg,#ff5fa8,#ff8a5c);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .pcm-publier:disabled,.pcm-modes button:disabled{opacity:.5;cursor:default}
 .pcm-erreur{color:#ff9a9a;font-size:14px;margin:10px 0 0}
-` + CSS_BONS_PLANS + CSS_DOUBLE_VERDICT;
+` + CSS_BONS_PLANS + CSS_DOUBLE_VERDICT + CSS_PARTAGER_POST;

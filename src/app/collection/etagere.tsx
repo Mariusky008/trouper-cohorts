@@ -431,7 +431,7 @@ export function CartePoussiere({ texte, bouton, onParler }: { texte: string; bou
   return (
     <li className="et-carte-fil prive">
       <div>
-        <b className="et-entete">🕸️ RIEN QUE POUR TOI, DE TA FIGURINE</b>
+        <b className="et-entete">🕸️ RIEN QUE POUR TOI, DE TON MINI-MOI</b>
         <p className="et-texte">{texte}</p>
         <span className="et-actions boutons">
           <button type="button" className="et-petit" onClick={onParler}>
@@ -501,7 +501,7 @@ export function CarteNote({ o, prenom, onVoir, onRetirer }: { o: ObjetVu; prenom
           </button>
         </span>
         <small className="et-pied">
-          {o.depose ? `Déposé par ${o.de === "moi" ? "toi" : o.ditPar}` : "Noté par vos figurines · IA"} · visible de {prenom} et toi
+          {o.depose ? `Déposé par ${o.de === "moi" ? "toi" : o.ditPar}` : "Noté par vos Mini-moi · IA"} · visible de {prenom} et toi
         </small>
       </div>
     </li>
@@ -533,7 +533,7 @@ export function CarteQuestion({ q, onRepondre }: { q: QuestionVue; onRepondre: (
   return (
     <li className="et-carte-fil question" data-question={q.id}>
       <div>
-        <b className="et-entete">📌 TA FIGURINE TE DEMANDE</b>
+        <b className="et-entete">📌 TON MINI-MOI TE DEMANDE</b>
         <span className="et-objet">
           <span className="et-e" aria-hidden="true">
             {q.issue ? "🏆" : o.emoji}
@@ -577,7 +577,7 @@ export function CarteQuestion({ q, onRepondre }: { q: QuestionVue; onRepondre: (
           </p>
         )}
         <small className="et-pied">
-          Sans réponse, elle oublie {oubliDans(q.jusqua, aujourdhui())} · {q.depot ? `Déposé par ${o.ditPar}` : "Noté par vos figurines · IA"}
+          Sans réponse, il oublie {oubliDans(q.jusqua, aujourdhui())} · {q.depot ? `Déposé par ${o.ditPar}` : "Noté par vos Mini-moi · IA"}
         </small>
       </div>
     </li>
@@ -640,7 +640,7 @@ export function CarteEtagere({ c, prenom, tenues, onVoir, onCadeau, onPanneau, o
   return (
     <li className="et-carte-fil" data-carte={c.id}>
       <div>
-        <b className="et-entete">{o.emoji} VOS FIGURINES SE SOUVIENNENT</b>
+        <b className="et-entete">{o.emoji} VOS MINI-MOI SE SOUVIENNENT</b>
         {o.depose ? (
           <p className="et-texte">
             {o.titre} <small className="et-pied">· déposé par {o.de === "moi" ? "toi" : o.ditPar}, {leJourLong(o.ditLe)}</small>
@@ -700,7 +700,7 @@ export function RappelsDuMatin({ actif, onParler }: { actif: boolean; onParler: 
             <span aria-hidden="true">{r.emoji}</span>
           )}
           <div>
-            <small>{r.cas === "encourage" ? "💪 DE TA FIGURINE" : r.cas === "mien" ? "📌 DE TON ÉTAGÈRE" : `📌 DE VOTRE ÉTAGÈRE, ${r.prenom.toLocaleUpperCase("fr-FR")} ET TOI`}</small>
+            <small>{r.cas === "encourage" ? "💪 DE TON MINI-MOI" : r.cas === "mien" ? "📌 DE TON ÉTAGÈRE" : `📌 DE VOTRE ÉTAGÈRE, ${r.prenom.toLocaleUpperCase("fr-FR")} ET TOI`}</small>
             <p>{r.texte}</p>
             {r.cas !== "encourage" &&
               r.cas !== "mien" &&
@@ -809,7 +809,7 @@ export function FicheObjet({
               ? o.avec
                 ? `${o.depose ? "Sur" : "Noté sur"} votre étagère, ${o.avec.prenom} et toi${o.depose ? "" : " · IA"}`
                 : `Sur ton étagère · ${o.montre ? "tes visiteurs le voient" : "rien que pour toi"}`
-              : `${o.depose ? "Déposé à la main" : "Noté par vos figurines · IA"} · visible de ${prenom} et toi`}
+              : `${o.depose ? "Déposé à la main" : "Noté par vos Mini-moi · IA"} · visible de ${prenom} et toi`}
           </small>
           {/* 👀 (lot E4) ce qui ne concerne que moi : mes visiteurs peuvent le voir (jamais la phrase, ni avec qui) */}
           {mienne && onMontrer && o.peutMontrer && (
@@ -818,7 +818,7 @@ export function FicheObjet({
             </button>
           )}
           {mienne && o.avec && !o.peutMontrer && <p className="et-note-douce">🤝 Il est à vous deux : il reste entre {o.avec.prenom} et toi.</p>}
-          {o.genre === "date" && avenir && !reussir && <p className="et-note-douce">⏰ Ta figurine te le rappellera le jour venu, au moment de ton humeur du matin.</p>}
+          {o.genre === "date" && avenir && !reussir && <p className="et-note-douce">⏰ Ton Mini-moi te le rappellera le jour venu, au moment de ton humeur du matin.</p>}
           {reussir && (
             <button type="button" className="et-bouton or" disabled={occupe} onClick={() => void faire(() => onFaire!(o, "reussi"))}>
               🏆 C’est réussi
@@ -929,7 +929,7 @@ export function PageEtagere({ cle, onFermer, onRetire, onMeme, onRevoirDuo }: { 
   async function pause(oui: boolean) {
     try {
       await agir({ action: "pause", avec: cle, oui });
-      setInfo(oui ? "⏸️ En pause : vos figurines ne notent plus rien entre vous deux." : "▶️ C’est reparti : vos figurines notent de nouveau.");
+      setInfo(oui ? "⏸️ En pause : vos Mini-moi ne notent plus rien entre vous deux." : "▶️ C’est reparti : vos Mini-moi notent de nouveau.");
       setTour((t) => t + 1);
     } catch (e) {
       setErreur((e as Error).message);
@@ -1278,7 +1278,7 @@ export function EtagereChezMoi({ actif }: { actif: boolean }) {
           <b>📚 Mon étagère{n ? ` · ${n}` : ""}</b>
           <small>
             {aRanger ? <b className="et-chez-ranger">✨ {aRanger} à ranger · </b> : null}
-            {n ? (vue?.montres ? `${vue.montres} montré${vue.montres > 1 ? "s" : ""} à tes visiteurs` : "Rien que pour toi") : "Ce que tes figurines notent sur toi, et ce que tu y poses"}
+            {n ? (vue?.montres ? `${vue.montres} montré${vue.montres > 1 ? "s" : ""} à tes visiteurs` : "Rien que pour toi") : "Ce que tes Mini-moi notent sur toi, et ce que tu y poses"}
           </small>
         </span>
       </button>
@@ -1414,7 +1414,7 @@ export function PageMonEtagere({ onFermer }: { onFermer: () => void }) {
                   </button>
                 </div>
               ))}
-              <small className="et-pied">Rien ne se range sans ton oui. Sans réponse, ta figurine oublie au bout de 2 jours.</small>
+              <small className="et-pied">Rien ne se range sans ton oui. Sans réponse, ton Mini-moi oublie au bout de 2 jours.</small>
             </div>
           ) : null}
           <div className="et-compteurs">

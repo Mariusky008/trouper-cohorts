@@ -85,7 +85,7 @@ ok((await geste(LEA, { action: "proposer", nom: "Soirée foot", theme: "foot", q
 const p1 = await geste(LEA, { action: "proposer", nom: "Soirée foot", theme: "foot", video: V.id, quand: dans3h, pour: "tous", places: 8, mot: "Tout le monde est bienvenu !" });
 const P1 = p1.proposition;
 ok(p1.statut === 200 && P1?.id && P1.mienne && P1.video?.id === V.id && P1.places === 8, "Léa propose « Soirée foot », avec sa vidéo, 8 places");
-ok(P1?.confirmes?.length === 1 && P1.confirmes[0].prenom === "Léa" && P1.confirmes[0].src, "… elle a sa place, avec sa figurine : 1/8 (jamais 0/8)");
+ok(P1?.confirmes?.length === 1 && P1.confirmes[0].prenom === "Léa" && P1.confirmes[0].src, "… elle a sa place, avec son Mini-moi : 1/8 (jamais 0/8)");
 ok(!P1?.ouverte, "… dans trois heures : pas encore ouverte");
 ok((await geste(LEA, { action: "entrer", id: P1.id })).statut === 409, "entrer trop tôt : « Pas encore »");
 

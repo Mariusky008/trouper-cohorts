@@ -107,7 +107,7 @@ ok(vS.mienne === "rire" && vS.reponses?.[0]?.moi === true && vS.habitant === fal
 
 // ═══ HUGO, QUI A SA FIGURINE ═══
 const h1 = await repondre(habitant(HUGO), { e: "reflexion" });
-ok(h1.statut === 200 && h1.habitant === true && h1.total === 2 && h1.reponses?.[0]?.prenom === "Hugo" && h1.reponses[0].moi === true && !h1.visiteur, "Hugo répond 🤔 sans écrire son prénom (celui de sa figurine) ; pas de cookie de visiteur");
+ok(h1.statut === 200 && h1.habitant === true && h1.total === 2 && h1.reponses?.[0]?.prenom === "Hugo" && h1.reponses[0].moi === true && !h1.visiteur, "Hugo répond 🤔 sans écrire son prénom (celui de son Mini-moi) ; pas de cookie de visiteur");
 await new Promise((r) => setTimeout(r, 600));
 ok((await sonneries()).some((n) => n.title === "Hugo a réagi à ton moment 🤔"), "… Léa est prévenue (« Hugo a réagi à ton moment 🤔 »)");
 ok((await voir(null)).reponses?.every((x) => !x.moi), "un autre visiteur ne voit aucune réponse comme la sienne");
@@ -122,7 +122,7 @@ ok(l1.statut === 400 && /ton moment/.test(l1.error ?? ""), `… elle ne répond 
 const pageSami = await (await fetch(`${BASE}/moment/${ID}`, { headers: { cookie: SAMI } })).text();
 ok(pageSami.includes("data-et-toi") && /Tu as réagi : 😂/.test(pageSami), "la page arrive complète : Sami y retrouve sa réaction");
 const pageNeuve = await (await fetch(`${BASE}/moment/${ID}`)).text();
-ok(pageNeuve.includes("Et toi, tu aurais réagi comment ?") && pageNeuve.includes("Crée ta figurine"), "un nouveau visiteur : « Et toi, tu aurais réagi comment ? » et « Crée ta figurine »");
+ok(pageNeuve.includes("Et toi, tu aurais réagi comment ?") && pageNeuve.includes("Crée ton Mini-moi"), "un nouveau visiteur : « Et toi, tu aurais réagi comment ? » et « Crée ton Mini-moi »");
 const pageLea = await (await fetch(`${BASE}/moment/${ID}`, { headers: { cookie: habitant(LEA) } })).text();
 ok(pageLea.includes("Ce qu’ils ont répondu") && !pageLea.includes("Et toi, tu aurais réagi comment ?"), "Léa : « Ce qu'ils ont répondu », sans « Et toi ? »");
 

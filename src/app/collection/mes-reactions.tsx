@@ -107,11 +107,11 @@ export function MesReactions() {
       for (let k = 0; k < 8; k++) {
         const r = await poster({ action: "pose", cle });
         if (r.url) return setEtat((e) => (e ? { ...e, poses: { ...e.poses, [cle]: r.url } } : e));
-        if (!r.enCours) return setMessage(r.error || "Elle n’a pas pu prendre la pose. Réessaie dans un moment.");
+        if (!r.enCours) return setMessage(r.error || "Il n’a pas pu prendre la pose. Réessaie dans un moment.");
         await new Promise((ok) => window.setTimeout(ok, 15_000));
       }
     } catch {
-      setMessage("Elle n’a pas pu prendre la pose. Réessaie dans un moment.");
+      setMessage("Il n’a pas pu prendre la pose. Réessaie dans un moment.");
     } finally {
       setEnPose((l) => l.filter((x) => x !== cle));
     }
@@ -203,7 +203,7 @@ export function MesReactions() {
             <button key={r.cle} type="button" className={`rx-tuile${vraie ? " vraie" : ""}${cours ? " cours" : ""}${partie?.cle === r.cle ? " partie" : ""}`} onClick={() => toucher(r.cle)} disabled={cours || !st} aria-label={r.nom}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {st ? <img src={st.url} alt="" /> : <span className="rx-vide" aria-hidden="true">{r.emoji}</span>}
-              <span className="rx-nom">{cours ? "⏳ elle prend la pose…" : r.nom}</span>
+              <span className="rx-nom">{cours ? "⏳ il prend la pose…" : r.nom}</span>
               {etat.moteur && !vraie && !cours && <i className="rx-neuve" aria-hidden="true">✨</i>}
             </button>
           );
@@ -211,7 +211,7 @@ export function MesReactions() {
       </div>
       {aPreparer.length > 0 && (
         <p className="rx-note">
-          ✨ La première fois, ta figurine prend la pose (environ une minute).{" "}
+          ✨ La première fois, ton Mini-moi prend la pose (environ une minute).{" "}
           <button type="button" onClick={() => aPreparer.forEach((r) => void prendreLaPose(r.cle))}>
             Tout préparer
           </button>
@@ -260,7 +260,7 @@ export function MesReactions() {
               🎬 {leGag.nom} ({Math.round(dureeGag(leGag.cle, intensite))} s)
             </button>
           )}
-          {etat.moteur && !vraieTete && <small className="rx-note">{tetePrepare ? "⏳ Sa vraie tête pour ce gag arrive (environ une minute) : relance-le ensuite." : "Avec sa vraie tête dès qu’elle a pris la pose."}</small>}
+          {etat.moteur && !vraieTete && <small className="rx-note">{tetePrepare ? "⏳ Sa vraie tête pour ce gag arrive (environ une minute) : relance-le ensuite." : "Avec sa vraie tête dès qu’il a pris la pose."}</small>}
         </div>
       )}
       {message && (

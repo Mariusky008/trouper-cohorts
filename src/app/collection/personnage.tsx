@@ -96,7 +96,7 @@ export function CartePerso({ carte, silhouette = false, retournable = true }: { 
               ) : (
                 <>
                   <FigurineGuide className="pc-clik" ombre fixe />
-                  {!silhouette && <span className="pc-ici">Ta figurine ici</span>}
+                  {!silhouette && <span className="pc-ici">Ton Mini-moi ici</span>}
                 </>
               )}
               <span className="pc-titre">{c?.fiche.titre ?? "Personnage mystère"}</span>
@@ -357,9 +357,9 @@ export function MonPersonnage({
       <div className="mp">
         {tete}
         {/* (9 novembre 2026 : Pablito n'ouvre plus de fenêtre ici) */}
-        <p className="mp-intro">Ta carte de personnage t’attend : sept questions, et Pablito devine qui tu es. Mais d’abord, ta figurine : c’est elle qui sera sur ta carte.</p>
+        <p className="mp-intro">Ta carte de personnage t’attend : sept questions, et Pablito devine qui tu es. Mais d’abord, ton Mini-moi : c’est lui qui sera sur ta carte.</p>
         <button type="button" className="og-go" onClick={() => allerA?.("figurine")}>
-          📸 Créer ma figurine
+          📸 Créer mon Mini-moi
         </button>
         <CartePerso silhouette retournable={false} />
       </div>

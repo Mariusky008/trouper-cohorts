@@ -240,7 +240,7 @@ export const EMPLACEMENTS_DITS = {
   cadres: { emoji: "🖼️", nom: "Les cadres", sert: "vos photos" },
   etagere: { emoji: "📚", nom: "L’étagère", sert: "vos rendez-vous, vos souvenirs" },
   fenetre: { emoji: "🪟", nom: "La fenêtre", sert: "la vue, le temps qu’il fait" },
-  places: { emoji: "🪑", nom: "Vos deux places", sert: "vos figurines" },
+  places: { emoji: "🪑", nom: "Vos deux places", sert: "vos Mini-moi" },
   chat: { emoji: "🐾", nom: "Le coin du chat", sert: "votre compagnon" },
   table: { emoji: "☕", nom: "La table basse", sert: "le talkie, ce qu’on pose" },
   lampes: { emoji: "💡", nom: "Les lampes", sert: "la lumière, la nuit" },

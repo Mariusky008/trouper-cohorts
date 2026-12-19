@@ -121,10 +121,10 @@ ok(/La suite de la vidéo/.test(await texte(suite.locator("h2"))), "son titre : 
 ok(await attendre(async () => (await suite.locator(`[data-mot="${SAM.q}"]`).count()) === 1), "le mot de Sam est là");
 const carteSam = suite.locator(`[data-mot="${SAM.q}"]`);
 ok(/Sam/.test(await texte(carteSam)) && /ton proche/.test(await texte(carteSam)) && /4 s/.test(await texte(carteSam)), `« ${await texte(carteSam)} »`);
-ok((await carteSam.locator(".sv-fig img").count()) === 1, "… sa figurine");
+ok((await carteSam.locator(".sv-fig img").count()) === 1, "… son Mini-moi");
 ok((await carteSam.locator("[data-repondre]").count()) === 1 && (await carteSam.locator("[data-signaler]").count()) === 1, "« Répondre à Sam », « Signaler »");
 const laisser = await texte(suite.locator("[data-laisser-mot]"));
-ok(/Laisser un mot avec ma figurine/.test(laisser) && /Il passera à la suite de la vidéo/.test(laisser), `« ${laisser} »`);
+ok(/Laisser un mot avec mon Mini-moi/.test(laisser) && /Il passera à la suite de la vidéo/.test(laisser), `« ${laisser} »`);
 ok(/^Suivante dans \d s$/.test(await texte(suite.locator("[data-suite-suivante]"))), `« ${await texte(suite.locator("[data-suite-suivante]"))} »`);
 await lea.screenshot({ path: `${D}/suite-de-la-video-1.png` });
 
@@ -140,7 +140,7 @@ ok(await attendre(async () => (await suite.locator("[data-enregistreur='micro']"
 ok(await attendre(async () => Number(await suite.locator("[data-reste]").getAttribute("data-reste")) <= 8), `… le temps qui reste (${await suite.locator("[data-reste]").getAttribute("data-reste").catch(() => "")} s)`);
 await suite.locator("[data-mot-fini]").click();
 ok(await attendre(async () => (await suite.locator("[data-publier]").count()) === 1), "« ■ C’est dit » : on le réécoute, puis on publie");
-ok(/Tout le monde qui regarde cette vidéo verra ta figurine et entendra ta voix/.test(await texte(suite.locator("[data-accord]"))), "l'accord, en clair, avant de publier");
+ok(/Tout le monde qui regarde cette vidéo verra ton Mini-moi et entendra ta voix/.test(await texte(suite.locator("[data-accord]"))), "l'accord, en clair, avant de publier");
 ok((await texte(suite.locator("[data-publier]"))) === "Publier" && (await suite.locator("[data-recommencer]").count()) === 1, "« Recommencer » ou « Publier »");
 await lea.screenshot({ path: `${D}/suite-de-la-video-2.png` });
 await suite.locator("[data-publier]").click();

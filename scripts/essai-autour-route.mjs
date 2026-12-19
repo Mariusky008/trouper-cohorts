@@ -206,11 +206,11 @@ r = await appel(HUGO, { action: "deposer", meme: "autourhugo01", lieu: BISTROT, 
 l = await voir(SAM, `?lieu=${BISTROT}`);
 const origine = l.memes.find((m) => m.id === L[0]);
 const reponse = l.memes.find((m) => m.id === "autourhugo01");
-ok(r.statut === 200 && origine?.reponses === 1 && reponse?.reponseA === L[0] && reponse.prenom === "Hugo", "Hugo répond à Léa avec sa figurine : les deux mèmes sont liés");
+ok(r.statut === 200 && origine?.reponses === 1 && reponse?.reponseA === L[0] && reponse.prenom === "Hugo", "Hugo répond à Léa avec son Mini-moi : les deux mèmes sont liés");
 await attendre(800);
 let notifs = await reponsesRecues(telLea);
 ok(
-  notifs.length === 1 && notifs[0].title === "↩️ Hugo t’a répondu !" && notifs[0].body.startsWith("🍽️ Le Petit Bistrot · avec sa figurine") && notifs[0].url === `/collection?autour=${BISTROT}&meme=autourhugo01#autour`,
+  notifs.length === 1 && notifs[0].title === "↩️ Hugo t’a répondu !" && notifs[0].body.startsWith("🍽️ Le Petit Bistrot · avec son Mini-moi") && notifs[0].url === `/collection?autour=${BISTROT}&meme=autourhugo01#autour`,
   `↩️ Léa est prévenue : « ${notifs[0]?.title} » — ${notifs[0]?.body} (le toucher ouvre sa réponse)`,
 );
 

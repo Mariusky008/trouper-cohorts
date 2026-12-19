@@ -101,7 +101,7 @@ export async function passerDansLaVideo(supabase: Supabase, moi: Habitant, p: { 
   if (!l) return { error: "Cette vidéo n’existe plus.", statut: 404 };
   if (l.h === moi.id) return { error: "C’est ta vidéo : réponds à ceux qui y passent.", statut: 400 };
   const [amis, moiFig] = await Promise.all([amisTousLesDeux(supabase, l.h, moi.id).catch(() => false), figurineVue(supabase, moi.id, false)]);
-  if (!moiFig) return { error: "Crée d’abord ta figurine.", statut: 403 };
+  if (!moiFig) return { error: "Crée d’abord ton Mini-moi.", statut: 403 };
   if (!amis) return { error: "Tu pourras passer dans ses vidéos quand vous vous serez ajoutés tous les deux.", statut: 403 };
   const seconde = Math.round(Math.min(Math.max(0, Number(p.seconde) || 0), Math.max(0, (Number(l.duree) || 0) - 0.5)) * 10) / 10;
   const jour = jourParis();
@@ -115,7 +115,7 @@ export async function passerDansLaVideo(supabase: Supabase, moi: Habitant, p: { 
     await prevenirUnHabitantAppli(
       supabase,
       l.h,
-      { titre: `${action.e} ${moiFig.prenom || "Ton ami"} est passé dans ta vidéo`, corps: dit ? `« ${dit} »` : "Touche pour voir sa figurine dedans.", url: "/collection#figurines", tag: `video-passage-${l.id}-${moi.id.slice(0, 8)}` },
+      { titre: `${action.e} ${moiFig.prenom || "Ton ami"} est passé dans ta vidéo`, corps: dit ? `« ${dit} »` : "Touche pour voir son Mini-moi dedans.", url: "/collection#figurines", tag: `video-passage-${l.id}-${moi.id.slice(0, 8)}` },
       "proches",
     ).catch(() => "rien");
   return { passages: await vue(supabase, l, moi.id) };

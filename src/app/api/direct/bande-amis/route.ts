@@ -16,7 +16,7 @@ import { creerBandeAmis, invitationBandeAmis, maBandeAmis, quitterBandeAmis, rej
 export const dynamic = "force-dynamic";
 
 const sansCache = { "cache-control": "private, no-store" };
-const SANS_FIGURINE = "Pas de figurine sur ce téléphone.";
+const SANS_FIGURINE = "Pas de Mini-moi sur ce téléphone.";
 
 export async function GET(request: Request) {
   const supabase = createAdminClient();

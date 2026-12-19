@@ -131,8 +131,8 @@ const enGrand = async () => {
 ok(await attendre(lea, enGrand, 5000), "en grand écran : toute la largeur, en 16/9");
 const ecran = await lea.locator(".td-ecran").boundingBox();
 ok(ecran && Math.abs(ecran.width - 390) < 2, `en grand écran : toute la largeur, en 16/9 (${Math.round(ecran?.width ?? 0)} × ${Math.round(ecran?.height ?? 0)})`);
-ok((await lea.locator(".td-piece[data-piece='hangar'] .td-pano").count()) === 1 && (await lea.locator(".td-piece .td-figurine").count()) === 1, "dessous, sa pièce (le hangar) et sa figurine");
-ok(await attendre(lea, async () => (await lea.locator(".td-piece .td-figurine").evaluate((i) => i.complete && i.naturalWidth > 0)) === true), "… sa figurine est là");
+ok((await lea.locator(".td-piece[data-piece='hangar'] .td-pano").count()) === 1 && (await lea.locator(".td-piece .td-figurine").count()) === 1, "dessous, sa pièce (le hangar) et son Mini-moi");
+ok(await attendre(lea, async () => (await lea.locator(".td-piece .td-figurine").evaluate((i) => i.complete && i.naturalWidth > 0)) === true), "… son Mini-moi est là");
 const premiere = await main.getAttribute("data-video");
 ok((await texte(lea.locator("[data-titre]"))).length > 3 && /\d+:\d\d/.test(await texte(lea.locator(".td-chaine"))) && (await lea.locator("[data-theme]").count()) === 1, "sur la télé éteinte : le titre, la chaîne, la durée ; le thème dans la barre");
 ok((await lea.locator("[data-ligne-temps]").count()) === 1 && (await lea.locator("[data-commandes] [data-suivante]").count()) === 1 && /ou touche la pièce/.test(await texte(lea.locator("[data-rangee]"))), "dessous, comme la maquette : la ligne du temps, « Réagis … ou touche la pièce », les commandes");
@@ -187,7 +187,7 @@ await fermerPablito(lea, "#o-salons");
 // (🧭 le lot D1c : l'onglet s'ouvre sur l'accueil — la carte « Ma télé du jour », les salons ouverts)
 const carte = lea.locator("#o-salons [data-carte-tele]");
 ok(await attendre(lea, async () => (await carte.count()) === 1 && /vidéos t’attendent/.test(await texte(carte)) && /Ta télé est allumée/.test(await texte(carte))), `l'accueil de Découvrir : la carte « Ma télé du jour » (${await texte(carte)})`);
-ok(await attendre(lea, async () => (await lea.locator("#o-salons .td-carte-pano").evaluate((i) => i.complete && i.naturalWidth > 0)) === true && (await lea.locator("#o-salons .td-carte-fig").count()) === 1), "… sa pièce et sa figurine dans la vignette");
+ok(await attendre(lea, async () => (await lea.locator("#o-salons .td-carte-pano").evaluate((i) => i.complete && i.naturalWidth > 0)) === true && (await lea.locator("#o-salons .td-carte-fig").count()) === 1), "… sa pièce et son Mini-moi dans la vignette");
 ok(/Regarde tes vidéos avec ceux que tu aimes/.test(await texte(lea.locator("#o-salons .td-slogan"))), "la phrase de ClikMe");
 ok(await attendre(lea, async () => (await lea.locator("#o-salons [data-salon]").count()) === 16), "les salons ouverts : seize, ses passions d'abord");
 // (📼 section 31 : ses vidéos déjà vues, sous la carte — un toucher la rouvre dans son salon)

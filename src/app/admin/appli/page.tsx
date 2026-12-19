@@ -114,7 +114,7 @@ export default async function PageInscrits() {
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700">L’appli ClikMe</p>
         <h1 className="mt-1 text-2xl font-black sm:text-3xl">👋 Les nouveaux inscrits</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          Un inscrit, c’est quelqu’un qui a fait sa figurine (son selfie accepté). Les plus récents en haut, heure de Paris.
+          Un inscrit, c’est quelqu’un qui a fait son Mini-moi (son selfie accepté). Les plus récents en haut, heure de Paris.
         </p>
         {!ok ? (
           <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -131,7 +131,7 @@ export default async function PageInscrits() {
               ))}
             </div>
             <p className="mt-3 text-sm text-slate-600">
-              Figurines prêtes : <b>{pretes}</b> · en cours : <b>{enCours}</b> · photo refusée : <b>{refusees}</b> · avec une adresse :{" "}
+              Mini-moi prêts : <b>{pretes}</b> · en cours : <b>{enCours}</b> · photo refusée : <b>{refusees}</b> · avec une adresse :{" "}
               <b>{avecAdresse}</b> · notifications activées : <b>{avecNotifs}</b>
             </p>
           </>
@@ -160,7 +160,7 @@ export default async function PageInscrits() {
               <tr>
                 <th className="px-4 py-2.5">Prénom</th>
                 <th className="px-4 py-2.5">Inscrit le</th>
-                <th className="px-4 py-2.5">Figurine</th>
+                <th className="px-4 py-2.5">Mini-moi</th>
                 <th className="px-4 py-2.5">Adresse</th>
                 <th className="px-4 py-2.5">Notifs</th>
               </tr>
@@ -210,7 +210,7 @@ export default async function PageInscrits() {
 
       <p className="text-xs text-muted-foreground">
         Pour aller plus loin : <Link href="/admin/humain/memes">📈 les stats de l’appli</Link> ·{" "}
-        <Link href="/admin/humain/figurines-clients">🗣️ les figurines et les signalements</Link>
+        <Link href="/admin/humain/figurines-clients">🗣️ les Mini-moi et les signalements</Link>
       </p>
     </section>
   );

@@ -21,7 +21,7 @@ const sansCache = { "cache-control": "private, no-store" };
 export async function GET(request: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 401, headers: sansCache });
+  if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 401, headers: sansCache });
   const r = await teleDuDuo(supabase, moi.id, new URL(request.url).searchParams.get("avec"));
   if (!r.programme) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
   return NextResponse.json({ ok: true, programme: r.programme, secours: r.secours ?? [] }, { headers: sansCache });
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 401, headers: sansCache });
+  if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 401, headers: sansCache });
   const corps = (await request.json().catch(() => null)) as { avec?: unknown; message?: unknown } | null;
   const r = await mettreALaTele(supabase, moi, corps?.avec, corps?.message);
   if (!r.programme) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });

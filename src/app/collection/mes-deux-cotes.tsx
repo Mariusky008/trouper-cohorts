@@ -14,17 +14,17 @@ type Cote = "ange" | "demon";
 type Vue = { etat: "prets"; debout: Record<Cote, string | null>; rushes: MonAngeDemon } | { etat: "fabrication"; faits: number; total: number; deja: string[] } | { etat: "pas" };
 
 export const PHRASES_DEUX_COTES = {
-  titre: "😇😈 Mes deux côtés",
-  sous: "Ton petit ange et ton petit démon : ta tête, ton âge. Ils réagissent pour toi dans Découvrir et les duels.",
+  titre: "😇😈 Mon Ange et mon Démon",
+  sous: "Les deux versions de ton Mini-moi : ta tête, ton âge. Ils réagissent pour toi dans Découvrir et les duels.",
   debout: "🧍 Debout",
   assis: "🪑 Assis",
-  ange: "😇 Mon ange",
-  demon: "😈 Mon démon",
+  ange: "😇 Mon Ange",
+  demon: "😈 Mon Démon",
   touche: "👆 Touche-les.",
-  fabrication: "✨ Ton ange et ton démon se préparent",
+  fabrication: "✨ Ton Ange et ton Démon se préparent",
   avancee: (n: number, t: number) => `${n} sur ${t} · ils avancent pendant que tu es dans Découvrir`,
-  pas: "Ton ange et ton démon ne sont pas encore faits.",
-  pasSuite: "Ta figurine tient les deux côtés en attendant.",
+  pas: "Ton Ange et ton Démon ne sont pas encore faits.",
+  pasSuite: "Ton Mini-moi tient les deux côtés en attendant.",
   panne: "Pas de réponse, réessaie dans un instant.",
 } as const;
 

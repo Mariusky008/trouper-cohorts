@@ -25,26 +25,26 @@ const ok = (c, m) => {
   console.log(c ? "  ok  " : "ÉCHEC ", m);
 };
 
-ok(M.ouElleVa(["figurines"]) === "dans Figurines", "« dans Figurines »");
-ok(M.ouElleVa(["bande", "figurines"]) === "dans Figurines et à ta bande", "deux : « dans Figurines et à ta bande » (dans l'ordre des choix)");
-ok(M.ouElleVa(["ailleurs", "bande", "figurines"]) === "dans Figurines, à ta bande et ailleurs", "trois : « dans Figurines, à ta bande et ailleurs »");
+ok(M.ouElleVa(["figurines"]) === "dans Mini-moi", "« dans Mini-moi »");
+ok(M.ouElleVa(["bande", "figurines"]) === "dans Mini-moi et à ta bande", "deux : « dans Mini-moi et à ta bande » (dans l'ordre des choix)");
+ok(M.ouElleVa(["ailleurs", "bande", "figurines"]) === "dans Mini-moi, à ta bande et ailleurs", "trois : « dans Mini-moi, à ta bande et ailleurs »");
 ok(M.ouElleVa([]) === "", "aucun : rien");
 const tous = ["figurines", "bande", "ailleurs"];
-ok(M.basculerDestination(["figurines"], "ailleurs", tous).join() === "figurines,ailleurs", "cumuler : Figurines et ailleurs");
-ok(M.basculerDestination(["figurines", "ailleurs"], "figurines", tous).join() === "ailleurs", "retirer Figurines");
+ok(M.basculerDestination(["figurines"], "ailleurs", tous).join() === "figurines,ailleurs", "cumuler : Mini-moi et ailleurs");
+ok(M.basculerDestination(["figurines", "ailleurs"], "figurines", tous).join() === "ailleurs", "retirer Mini-moi");
 ok(M.basculerDestination(["figurines"], "bande", ["figurines", "ailleurs"]).join() === "figurines", "sans bande formée : « À ta bande » ne se choisit pas");
 const P = M.PHRASES_CREER;
-ok(P.envoyer(["figurines", "bande"]) === "Envoyer · dans Figurines et à ta bande", "le bouton dit où elle part");
+ok(P.envoyer(["figurines", "bande"]) === "Envoyer · dans Mini-moi et à ta bande", "le bouton dit où elle part");
 ok(P.envoyer([]) === "Choisis où l’envoyer", "… sans choix, il le demande");
-ok(P.partie(["figurines", "ailleurs"]) === "✓ Elle est partie dans Figurines et ailleurs.", "la confirmation dit où elle est partie");
+ok(P.partie(["figurines", "ailleurs"]) === "✓ Elle est partie dans Mini-moi et ailleurs.", "la confirmation dit où elle est partie");
 // 💌 (9 décembre 2026) à un proche : ses prénoms, jusqu'à cinq
 ok(M.ouElleVa(["proche"], ["Léa"]) === "à Léa" && M.ouElleVa(["proche"], ["Léa", "Sam", "Hugo"]) === "à Léa, Sam et Hugo", "à un proche : « à Léa », « à Léa, Sam et Hugo »");
-ok(M.ouElleVa(["proche", "figurines"], ["Léa"]) === "dans Figurines et à Léa" && M.ouElleVa(["proche", "figurines"], ["Léa", "Sam"]) === "dans Figurines et à 2 proches", "avec Figurines : « et à Léa », « et à 2 proches »");
+ok(M.ouElleVa(["proche", "figurines"], ["Léa"]) === "dans Mini-moi et à Léa" && M.ouElleVa(["proche", "figurines"], ["Léa", "Sam"]) === "dans Mini-moi et à 2 proches", "avec Mini-moi : « et à Léa », « et à 2 proches »");
 ok(M.ouElleVa(["proche"]) === "à un proche" && M.PROCHES_CREER.max === 5, "sans prénom : « à un proche » ; cinq au plus");
 ok(M.basculerDestination(["figurines"], "proche", ["figurines", "proche", "ailleurs"]).join() === "figurines,proche", "« À un proche » se cumule");
 ok(P.partie(["proche"], ["Léa", "Sam"]) === "✓ Elle est partie à Léa et Sam.", "la confirmation dit à qui");
 ok(P.explique.length === 3 && /jamais ton visage/.test(P.explique[2]), "les trois lignes : on ne voit jamais ton visage");
-ok(P.bulle === "Dis ce que tu penses. Ta figurine parle pour toi.", "la bulle de la première fois");
+ok(P.bulle === "Dis ce que tu penses. Ton Mini-moi parle pour toi.", "la bulle de la première fois");
 ok(!/exemple/i.test(JSON.stringify(P)), "jamais le mot « exemple »");
 
 // 🪧 (lot R8) parler, la pancarte, les gags ; répondre au même format ; la carte toutes les cinq vidéos

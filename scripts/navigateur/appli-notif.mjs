@@ -181,7 +181,7 @@ await appli.goto(new URL(manifeste.start_url, BASE).toString(), { waitUntil: "ne
 await appli.waitForURL((u) => !u.searchParams.has("appli") && u.hash === "#proches", { timeout: 30000 });
 await fermerPablito(appli, "#o-proches");
 await appli.waitForSelector("#o-proches:not([hidden])", { timeout: 60000 });
-ok((await texte(appli, ".mc-moi")).includes("Nina") && !(await lireStock(`appli/${jeton}.json`)), "l'appli s'ouvre avec SA figurine (le jeton a posé son cookie, et il est usé)");
+ok((await texte(appli, ".mc-moi")).includes("Nina") && !(await lireStock(`appli/${jeton}.json`)), "l'appli s'ouvre avec Son Mini-moi (le jeton a posé son cookie, et il est usé)");
 const reutilise = await api(appli, { action: "appli-lier", jeton });
 ok(reutilise.statut === 400 && /déjà servi/.test(reutilise.error ?? ""), "le même jeton ne sert pas deux fois");
 await appli.waitForSelector("#o-proches .ct-invite", { timeout: 15000 });

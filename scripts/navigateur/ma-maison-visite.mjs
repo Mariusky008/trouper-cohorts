@@ -10,6 +10,7 @@
 import sharp from "sharp";
 import { poserPiece } from "../piece-en-hauteur.mjs";
 import crypto from "node:crypto";
+import { ilYaAujourdhui } from "../aujourdhui-essai.mjs";
 import { BASE, D, F, lancer } from "./commun.mjs";
 
 const STOCK = F.replace("/rest/v1", "/storage/v1/object");
@@ -44,7 +45,8 @@ const ZOE = qui(3, "Zoé");
 for (const x of [LEA, SAM, ZOE]) x.cle = cleProfil(x.id);
 await semer("human_habitants", [LEA, SAM, ZOE].map((x) => ({ id: x.id, device_token: x.jeton, prenom: x.prenom, ville_slug: "dax" })));
 const maintenant = new Date().toISOString();
-const ilYa = (min) => new Date(Date.now() - min * 60_000).toISOString();
+// (« il y a N minutes », mais toujours aujourd'hui à Paris : sinon l'essai saute juste après minuit)
+const ilYa = (min) => ilYaAujourdhui(min * 60_000);
 const assise = await sharp({ create: { width: 800, height: 1200, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
   .composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect y="250" width="400" height="350" rx="60" fill="#7a3e2a"/><circle cx="200" cy="170" r="150" fill="#f0c8a0"/></svg>`), left: 200, top: 400 }])
   .png()
@@ -181,7 +183,7 @@ ok(await attendre(zoe, async () => (await scene.locator(".mmc-objet").count()) =
 ok((await scene.locator('[data-geste="ajouter"], [data-geste="reglages"], [data-geste="qui"], [data-geste="proches"], [data-geste="absence"]').count()) === 0, "… ni ＋, ni ⚙️, ni 👯, ni 🛎️ : ce n'est pas chez elle");
 // (🚪 la maquette : d'abord sa porte — on frappe, sa figurine ouvre)
 const porte = scene.locator("[data-porte]");
-ok(await attendre(zoe, async () => /Tu es devant la porte de Léa\. Frappe : sa figurine t’ouvre\./.test(await porte.innerText())), "sa porte : « Tu es devant la porte de Léa. Frappe : sa figurine t'ouvre. »");
+ok(await attendre(zoe, async () => /Tu es devant la porte de Léa\. Frappe : son Mini-moi t’ouvre\./.test(await porte.innerText())), "sa porte : « Tu es devant la porte de Léa. Frappe : son Mini-moi t'ouvre. »");
 ok((await scene.locator(".mmc-indice").count()) === 0, "… pas encore « Touche les objets »");
 const frapperBox = await scene.locator('[data-geste="frapper"]').boundingBox();
 ok(frapperBox && frapperBox.height < 60, `« ✊ Toc toc » sur une ligne (${Math.round(frapperBox?.height)} pt)`);
@@ -199,7 +201,7 @@ await livre.click();
 ok(await attendre(zoe, async () => /Mis par Léa · Lu trois fois/.test(await scene.locator('.mmc-bulle[data-bulle="objet"]').innerText())), "le livre : « Mis par Léa · Lu trois fois »");
 await scene.locator(".mmc-bulle button[aria-label='Fermer']").click();
 const fig = scene.locator(".mmc-fig");
-ok(await attendre(zoe, async () => (await fig.locator("img").evaluate((i) => i.complete && i.naturalWidth > 0)) === true), "la figurine de Léa, chez elle, au centre");
+ok(await attendre(zoe, async () => (await fig.locator("img").evaluate((i) => i.complete && i.naturalWidth > 0)) === true), "le Mini-moi de Léa, chez elle, au centre");
 await fig.evaluate((x) => x.scrollIntoView({ inline: "center", block: "nearest" }));
 await zoe.waitForTimeout(300);
 await zoe.screenshot({ path: `${D}/ma-maison-visite-3-zoe.png` });

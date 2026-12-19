@@ -30,7 +30,7 @@ export const POSES_FIGURINE = [
   },
   {
     cle: "marche-1",
-    nom: "Elle marche (un pas)",
+    nom: "Il marche (un pas)",
     emoji: "🚶",
     en: "WALKING toward the RIGHT side of the image, seen in three-quarter view: mid-stride, its LEFT leg forward and its right leg behind, its right arm swinging forward and its left arm back; we still see its face",
     taille: 0.98,
@@ -38,7 +38,7 @@ export const POSES_FIGURINE = [
   },
   {
     cle: "marche-2",
-    nom: "Elle marche (l’autre pas)",
+    nom: "Il marche (l’autre pas)",
     emoji: "🚶",
     en: "WALKING toward the RIGHT side of the image, exactly like IMAGE 3 (same view, same size, same direction), but the other step: its RIGHT leg forward and its left leg behind, its left arm swinging forward and its right arm back",
     apres: "marche-1",
@@ -55,7 +55,7 @@ export const POSES_FIGURINE = [
   },
   {
     cle: "dos",
-    nom: "De dos (elle regarde la télé)",
+    nom: "De dos (il regarde la télé)",
     emoji: "📺",
     en: "standing, seen from BEHIND: we see its back, the back of its head and its hair, as if it were watching a screen on the wall in front of it; its head turned very slightly to the right so we glimpse its cheek",
     taille: 1,
@@ -63,7 +63,7 @@ export const POSES_FIGURINE = [
   },
   {
     cle: "danse",
-    nom: "Elle danse",
+    nom: "Il danse",
     emoji: "💃",
     en: "DANCING joyfully: both arms raised above its head, one knee lifted, hips swaying, a big happy smile, full of energy",
     taille: 1.14,
@@ -71,7 +71,7 @@ export const POSES_FIGURINE = [
   },
   {
     cle: "coucou",
-    nom: "Elle fait coucou",
+    nom: "Il fait coucou",
     emoji: "👋",
     en: "standing, facing us, WAVING hello with one hand raised high above its shoulder, a big warm smile",
     taille: 1.06,
@@ -122,9 +122,9 @@ export const poseFigurineDe = (p: PoseFigurine) => POSES_FIGURINE.find((x) => x.
 export const COUT_POSE_FIGURINE = 0.2;
 
 export const AVIS_POSES = [
-  { cle: "oui", dit: "👍 C’est bien ma figurine, dans chaque pose" },
+  { cle: "oui", dit: "👍 C’est bien mon Mini-moi, dans chaque pose" },
   { cle: "presque", dit: "😐 Presque : un détail change d’une pose à l’autre" },
-  { cle: "non", dit: "👎 Ce n’est plus elle" },
+  { cle: "non", dit: "👎 Ce n’est plus lui" },
 ] as const;
 export type AvisPoses = (typeof AVIS_POSES)[number]["cle"];
 export const avisPosesValide = (x: unknown): x is AvisPoses => AVIS_POSES.some((a) => a.cle === x);

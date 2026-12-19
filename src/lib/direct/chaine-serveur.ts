@@ -139,7 +139,7 @@ async function repliqueDe(
   if (!phrase) return { error: "Choisis ta phrase.", statut: 400 };
   if (motInterdit(phrase)) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
   const [rush, adulte] = await Promise.all([rushVu(supabase, moi.id, plan).catch(() => null), sesDixHuitAns(supabase, moi.id).catch(() => null)]);
-  if (!rush) return { error: "Ce plan de ta figurine n’est pas encore tourné.", statut: 409 };
+  if (!rush) return { error: "Ce plan de ton Mini-moi n’est pas encore tourné.", statut: 409 };
   if (adulte !== true && !proposees.includes(phrase)) return { error: "Choisis une des phrases proposées.", statut: 400 };
   const le = new Date().toISOString();
   let voix: VoixBrute | undefined;
@@ -157,7 +157,7 @@ async function repliqueDe(
 /** 🔗 IL LANCE UNE CHAÎNE : sa première réplique. Ses amis sont prévenus (une fois par jour). */
 export async function lancerUneChaine(supabase: Supabase, moi: Habitant, o: { plan: unknown; phrase: unknown; son?: unknown; duree?: unknown }): Promise<{ chaine?: ChaineVue; error?: string; statut?: number; prevenir?: () => Promise<unknown> }> {
   const moiFig = await figurineVue(supabase, moi.id, false);
-  if (!moiFig) return { error: "Crée d’abord ta figurine.", statut: 403 };
+  if (!moiFig) return { error: "Crée d’abord ton Mini-moi.", statut: 403 };
   const id = nouvelId();
   const r = await repliqueDe(supabase, moi, { h: moi.id, id, n: 0 }, o, PHRASES_LANCER);
   if (!r.r) return { error: r.error, statut: r.statut };
@@ -186,7 +186,7 @@ export async function repondreDansLaChaine(
   const i = s(id);
   if (!h || !ID.test(i)) return { error: "Cette chaîne n’existe pas.", statut: 404 };
   const [f, amis, moiFig] = await Promise.all([lireChaine(supabase, h, i), h === moi.id ? Promise.resolve([] as string[]) : amisDe(supabase, h), figurineVue(supabase, moi.id, false)]);
-  if (!moiFig) return { error: "Crée d’abord ta figurine.", statut: 403 };
+  if (!moiFig) return { error: "Crée d’abord ton Mini-moi.", statut: 403 };
   if (!f || (h !== moi.id && !amis.includes(moi.id))) return { error: "Cette chaîne n’existe pas.", statut: 404 };
   if (f.repliques.length >= CHAINE.repliquesMax) return { error: PHRASES_CHAINE.fermee, statut: 409 };
   const r = await repliqueDe(supabase, moi, { h, id: i, n: f.repliques.length }, o, [...PHRASES_REPONDRE, ...PHRASES_LANCER]);

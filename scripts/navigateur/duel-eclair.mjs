@@ -205,15 +205,15 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   await scene.locator("[data-lever-pancarte]").click();
   ok(await attendre(async () => (await scene.getAttribute("data-etat-duel")) === "attend-a"), "Léa joue sa 🪧 : à Sam");
   ok(await attendre(async () => (await pL.locator("[data-toast-direct]", { hasText: "Sam a jusqu’à 20 h pour répondre" }).count()) === 1, 2500), "… « ✓ Ton tour est joué · Sam a jusqu’à 20 h pour répondre »");
-  ok(await attendre(async () => /le chat joue faux/i.test(await texte(scene.locator('[data-pancarte-direct="b"]'))), 5000), "… sa pancarte se lève au-dessus de sa figurine");
-  ok(await attendre(async () => /Le chat joue faux/.test(await texte(scene.locator('[data-tour="b"]'))), 10000), "… puis elle reste sous sa figurine");
+  ok(await attendre(async () => /le chat joue faux/i.test(await texte(scene.locator('[data-pancarte-direct="b"]'))), 5000), "… sa pancarte se lève au-dessus de son Mini-moi");
+  ok(await attendre(async () => /Le chat joue faux/.test(await texte(scene.locator('[data-tour="b"]'))), 10000), "… puis elle reste sous son Mini-moi");
   ok((await appel(LEA, "/api/direct/fil-videos", { action: "duel-jouer", id: VID, duel: duel?.id, arme: "pancarte", texte: "Encore" })).statut === 409, "un seul tour chacun");
   // 🤝 (lot E4) Léa n'a pas coché : elle change d'avis depuis la scène
   const avantAccord = (await appel(LEA, `/api/direct/fil-videos?video=${VID}`)).details?.duels?.[0]?.accord;
   ok(avantAccord?.a === !SOIR && avantAccord?.b === false, `l'accord de chacun : Sam ${avantAccord?.a ? "oui" : "non"}, Léa non`);
   ok((await scene.locator("[data-mon-accord]").getAttribute("data-mon-accord")) === "non", "… « Hors de ClikMe : en silhouette, sans ta voix »");
   await scene.locator("[data-changer-accord]").click();
-  ok(await attendre(async () => (await scene.locator("[data-mon-accord]").getAttribute("data-mon-accord")) === "oui"), "« Changer » : « ✓ Hors de ClikMe : ta figurine et ta voix »");
+  ok(await attendre(async () => (await scene.locator("[data-mon-accord]").getAttribute("data-mon-accord")) === "oui"), "« Changer » : « ✓ Hors de ClikMe : ton Mini-moi et ta voix »");
   ok((await appel(TOM, "/api/direct/fil-videos", { action: "duel-accord", id: VID, duel: duel?.id, oui: true })).statut === 403, "un spectateur ne choisit pas pour eux");
 
   // ═══ SAM : SA VOIX (lot D3) ═══
@@ -230,7 +230,7 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   const rangS = sceneS.locator("[data-reagir-joueur]");
   ok((await rangS.count()) === 1 && /Réagis à son tour/.test(await texte(rangS)) && (await sceneS.locator("[data-reagir-salle]").count()) === 0, "👂 pendant le tour de Léa, Sam a sa rangée : « Réagis à son tour : »");
   await rangS.locator('[data-reagir-duel="surprise"]').click();
-  ok(await attendre(async () => (await sceneS.locator('[data-joueur-direct="a"][data-reagit-ecoute="surprise"]').count()) === 1, 3000), "… un toucher : sa figurine fait sa vraie tête (😱), tout de suite");
+  ok(await attendre(async () => (await sceneS.locator('[data-joueur-direct="a"][data-reagit-ecoute="surprise"]').count()) === 1, 3000), "… un toucher : son Mini-moi fait sa vraie tête (😱), tout de suite");
   ok(await attendre(async () => (await p.locator("[data-toast-direct]", { hasText: "Tes réactions se rejouent pour la salle, à la seconde où tu les as eues" }).count()) === 1, 3000), "… « Tes réactions se rejouent pour la salle, à la seconde où tu les as eues »");
   ok(await attendre(async () => (await sceneS.locator('[data-mon-tour="a"]').count()) === 1, 12000), "… puis à lui");
   ok(/Le chat joue faux/.test(await texte(sceneS.locator('[data-tour="b"]'))), "… la pancarte de Léa est là");
@@ -252,7 +252,7 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok(!(vueEc.reactions ?? []).some((x) => x.prenom === "Sam"), "… elle ne s'envole pas de la bande : ce n'est pas une réaction de la salle");
   ok((await appel(SAM, "/api/direct/fil-videos", { action: "duel-bouger", id: VID, duel: duel?.id, reaction: "rire", moment: { de: "a", s: 1 } })).statut === 409, "un joueur ne réagit pas pendant son propre tour");
   const tourVoix = sceneS.locator('[data-tour="a"][data-arme-tour="voix"]');
-  ok(await attendre(async () => /🎙 0:0[23]/.test(await texte(tourVoix)), 12000), `sa voix passe, puis s'écoute sous sa figurine (« ${await texte(tourVoix)} »)`);
+  ok(await attendre(async () => /🎙 0:0[23]/.test(await texte(tourVoix)), 12000), `sa voix passe, puis s'écoute sous son Mini-moi (« ${await texte(tourVoix)} »)`);
   const r3 = await appel(LEA, `/api/direct/fil-videos?video=${VID}`);
   const tv = r3.details?.duels?.[0]?.tours?.find((x) => x.de === "a");
   ok(tv?.arme === "voix" && /^https?:\/\//.test(tv?.son ?? "") && tv?.duree >= 2, "Léa la reçoit : une adresse signée, sa durée");
@@ -318,7 +318,7 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   ok(/Vote jusqu’à 21 h/.test(await texte(sceneT.locator("[data-etat-texte]"))), "… « 🗳️ Vote jusqu’à 21 h »");
   // 👂 (R3) « ↻ Revoir les tours » : pendant la pancarte de Léa, Sam réagit à la seconde où il a réagi
   await sceneT.locator("[data-revoir-tours]").click();
-  ok(await attendre(async () => (await sceneT.locator('[data-joueur-direct="a"][data-reagit-ecoute="surprise"]').count()) === 1, 8000), "👂 Tom revoit les tours : pendant la pancarte de Léa, la figurine de Sam fait sa vraie tête (😱), à sa seconde");
+  ok(await attendre(async () => (await sceneT.locator('[data-joueur-direct="a"][data-reagit-ecoute="surprise"]').count()) === 1, 8000), "👂 Tom revoit les tours : pendant la pancarte de Léa, le Mini-moi de Sam fait sa vraie tête (😱), à sa seconde");
   ok((await sceneT.locator('[data-envol-ecoute="😱"]').count()) === 1, "… l'émoji s'envole au-dessus de lui");
   await pT.screenshot({ path: `${D}/duel-6b-ecoute.png` });
   ok(await attendre(async () => /Le tour de Sam/.test(await texte(sceneT.locator("[data-etat-texte]"))), 12000) && (await sceneT.locator('[data-joueur-direct="b"][data-reagit-ecoute]').count()) === 0, "… pendant la voix de Sam, Léa écoute sans émotion inventée");
@@ -338,7 +338,7 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
   const vueT = (await appel(TOM, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: duel?.id })).salle ?? {};
   ok(vueL2.salle?.recus === 0 && !("recus" in vueT), "le nombre des ❤️ : jamais aux autres");
   // 🎬 (lot FJ5) leurs rushes dans la scène, s'ils sont tournés : Sam (« a », à gauche) parle vers la droite
-  ok(!(await appel(TOM, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: duel?.id, vivantes: true })).salle?.rushes, "🎬 sans rushes tournés : la scène garde les figurines");
+  ok(!(await appel(TOM, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: duel?.id, vivantes: true })).salle?.rushes, "🎬 sans rushes tournés : la scène garde les Mini-moi");
   const MP4 = Buffer.from("00000018667479706d703432", "hex");
   await deposer(`${SAM.id}/serie/d34/video.mp4`, MP4, "video/mp4");
   await deposer(`${SAM.id}/serie/malin/video.mp4`, MP4, "video/mp4");
@@ -537,7 +537,7 @@ ok(duel?.etat === "attend-b" && duel?.aMoi === "b", "Léa : c'est à elle (l'adv
     ok((await db.locator('[data-potes-tetes="a"] i.moi').count()) === 1, "… sa tête, chez Sam");
     ok(/✓ Ta silhouette s’assoit chez Sam/.test(await texte(db.locator("[data-assis]"))), "… « ✓ Ta silhouette s’assoit chez Sam »");
   } else ok(/Le vote des potes est fermé/.test(await texte(db)) && (await db.locator("[data-tribune-debat]").count()) === 0, "après 21 h : le vote des potes est fermé");
-  ok((await db.locator("[data-creer-figurine]").getAttribute("href")) === "/collection" && /Créer ma figurine/.test(await texte(db.locator("[data-creer-figurine]"))) && /1 minute, un selfie/.test(await texte(db.locator("[data-creer-figurine]"))), "« ✨ Créer ma figurine · 1 minute, un selfie »");
+  ok((await db.locator("[data-creer-figurine]").getAttribute("href")) === "/collection" && /Créer mon Mini-moi/.test(await texte(db.locator("[data-creer-figurine]"))) && /1 minute, un selfie/.test(await texte(db.locator("[data-creer-figurine]"))), "« ✨ Créer mon Mini-moi · 1 minute, un selfie »");
   ok(((await appel(LEA, "/api/direct/fil-videos", { action: "duel-salle", id: VID, duel: idH })).salle?.resultat?.bascule) === "b", "le verdict de 21 h ne bouge pas");
   await pV.screenshot({ path: `${D}/duel-13-lien.png` });
   await db.locator("[data-jouer-episode]").click();

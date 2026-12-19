@@ -23,10 +23,12 @@ import { demanderLesRushesDuLieu, rushVu } from "./rushes-serveur";
 import { faireParlerSurLaPhoto } from "./ange-demon-photo-serveur";
 import { monAngeEtMonDemon } from "./ange-demon-fabrique-serveur";
 import { PHRASES_AMI, regleEntre, regleSceneValide, type RegleScene, type StatutMise, EXTRAIT_S, extraitValide, type Extrait, CHOIX_MAX, fondSansValide, genreSansValide, type SansPhoto, FORMATS_VOIX_PHOTO, VOIX_MAX_OCTETS, VOIX_MAX_S, VOIX_MIN_S, idVoixValide, type VoixVue, ATTITUDES, COMMENTAIRES_MAX, FIL_JOURS, SCENES_JOURS, type SceneVue, PLACE_HEURES, type ProcheVu, RUSH_DEBOUT, attitudeValide, quiValide, type Acteur, type Qui, type Rush, NOMS_TONS, PHRASE_MAX, PROPOSITIONS_PAR_JOUR, PUBLICATIONS_PAR_JOUR, RUSH_ASSIS, TONS, idCommentaireValide, idPhotoValide, tonValide, type CommentaireVue, type PhotoVue, type Ton } from "./photo-commentee";
-import { prevenirUnHabitant } from "./push-salons";
+import { prevenirUnHabitant as prevenirParLesSalons } from "./push-salons";
+import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
+import { prevenirSurUnePhoto } from "./activite-serveur";
 import { sesDixHuitAns } from "./majorite-serveur";
 import { avisValide, lieuRecu, type Avis, type Lieu } from "./bons-plans";
-import { DEMANDES_MAX, PHRASES_VERDICT, QUESTION_HEURES, campValide, type Camp, type QuestionVue } from "./double-verdict";
+import { DEMANDES_MAX, ID_QUESTION_WA, PHRASES_VERDICT, PHRASES_WA, PRENOM_WA_MAX, QUESTION_HEURES, REPONSES_WA_MAX, campValide, type Camp, type QuestionVue, type QuestionWaVue } from "./double-verdict";
 import { memeTrancheAge } from "./amis";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -36,6 +38,17 @@ const brouillonPhoto = (h: string) => `${h}/photo-commentee/brouillon.jpg`;
 const compteurIa = (h: string) => `${h}/photo-commentee/propositions-jour.json`;
 const compteurPublications = (h: string) => `${h}/photo-commentee/publications-jour.json`;
 const sesPhotos = (h: string) => `${h}/photo-commentee/photos.json`;
+/**
+ * 🔔 (🐞 l'audit du 18 décembre 2026, B12) Prévenir un habitant : l'appli /collection abonne ses téléphones dans
+ * `notif/abonnes/` (« ma-figurine », action « abonner »), pas dans `human_push_abonnements` (les salons d'une ville) — les
+ * notifications des photos commentées partaient seulement par les salons et n'arrivaient presque jamais. D'abord l'appli ;
+ * sinon, l'ancienne voie.
+ */
+async function prevenirUnHabitant(supabase: Supabase, h: string, n: { titre: string; corps: string; url: string; tag: string }): Promise<number> {
+  if ((await prevenirUnHabitantAppli(supabase, h, n).catch(() => "rien")) === "envoye") return 1;
+  return prevenirParLesSalons(supabase, h, n);
+}
+
 const ficheJson = (id: string) => `photos-commentees/${id}.json`;
 const fichePhoto = (id: string) => `photos-commentees/${id}.jpg`;
 const ficheCommentaires = (id: string) => `photos-commentees/${id}-commentaires.json`;
@@ -49,7 +62,7 @@ const reglages = (h: string) => `${h}/photo-commentee/reglages.json`;
 type VoixFiche = { chemin: string; duree: number };
 type Fiche = { h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; cree: string; qui?: Qui; texte2?: string; attitude?: string; voix?: VoixFiche; sans?: SansPhoto; extrait?: Extrait; ami?: AmiFiche; lieu?: Lieu; avis?: Avis; verdict?: Camp; question?: QuestionFiche };
 /** 🤔 (lot DV2) « Vous feriez quoi ? » : la question, les proches à qui elle est posée, jusqu'à quand on peut répondre */
-type QuestionFiche = { texte: string; pour: string[]; jusqua: string };
+type QuestionFiche = { texte: string; pour: string[]; jusqua: string; /** 💬 (lot DV2b) le lien WhatsApp, une fois demandé */ wa?: string };
 type Commentaire = { id: string; h: string; prenom: string; texte: string; ton: Ton | null; ia: boolean; prive: boolean; cree: string; reponseA?: string; pour?: string; voix?: VoixFiche ; camp?: 1 | 2; choix?: Camp };
 
 const cles = () => [...new Set([process.env.GEMINI_API_KEY, process.env.GEMINI_VIDEO_API_KEY, process.env.GOOGLE_API_KEY].map(s).filter(Boolean))];
@@ -64,9 +77,9 @@ export function phraseRecue(v: unknown): string {
 export function consignePhotoCommentee(prenom: string): string {
   const qui = prenom || "la personne";
   return [
-    `Tu écris ce que dit la petite figurine de ${qui}, assise sur le bord bas de la photo que ${qui} publie pour ses proches.`,
-    `La figurine parle AU NOM de ${qui}, à la première personne, à ses amis qui verront la photo.`,
-    "Elle réagit à un détail qu'on voit vraiment sur la photo (un objet, une couleur, un mot écrit, une expression, la lumière) : elle ne décrit pas la photo.",
+    `Tu écris ce que dit le petit Mini-moi de ${qui}, assis sur le bord bas de la photo que ${qui} publie pour ses proches.`,
+    `Le Mini-moi parle AU NOM de ${qui}, à la première personne, à ses amis qui verront la photo.`,
+    "Il réagit à un détail qu'on voit vraiment sur la photo (un objet, une couleur, un mot écrit, une expression, la lumière) : il ne décrit pas la photo.",
     "Écris UNE phrase pour chacun de ces cinq tons :",
     ...TONS.map((t) => `- ${t} : ${NOMS_TONS[t].aide}`),
     `Chaque phrase : courte, ${PHRASE_MAX - 40} caractères au plus, en français parlé. Pas d'émoji, pas de hashtag, pas de guillemets.`,
@@ -290,11 +303,11 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
   const qui = quiValide(p.qui);
   const texte = phraseRecue(p.texte);
   const texte2 = qui === "ange-demon" ? phraseRecue(p.texte2) : "";
-  if (!texte || (qui === "ange-demon" && !texte2)) return { error: qui === "ange-demon" ? "Écris ce que disent l'ange et le démon." : "Écris ce que dit ta figurine.", statut: 400 };
+  if (!texte || (qui === "ange-demon" && !texte2)) return { error: qui === "ange-demon" ? "Écris ce que disent l'ange et le démon." : "Écris ce que dit ton Mini-moi.", statut: 400 };
   if (motInterdit(texte) || (texte2 && motInterdit(texte2))) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
   const attitude = qui === "reaction" ? attitudeValide(p.attitude) : null;
   if (qui === "reaction" && (!attitude || !(await rushVu(supabase, moi.id, attitude).catch(() => null)))) return { error: "Choisis une attitude.", statut: 400 };
-  if (qui === "ange-demon" && !(await monAngeEtMonDemon(supabase, moi.id).catch(() => null))) return { error: "Ton ange et ton démon ne sont pas encore faits.", statut: 400 };
+  if (qui === "ange-demon" && !(await monAngeEtMonDemon(supabase, moi.id).catch(() => null))) return { error: "Ton Ange et ton Démon ne sont pas encore faits.", statut: 400 };
   // (📝 lot PC4 : sans photo, la phrase — ou les deux choix — fait l'image)
   const sans = sansRecue(p.sans);
   if (p.sans && !sans) return { error: "Écris ta phrase.", statut: 400 };
@@ -316,7 +329,7 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
     const trouve = (await Promise.all(amis.map(async (h) => ({ h, q: await quiEst(supabase, h, cache) })))).find((x) => x.q?.cle === cle);
     if (!trouve) return { error: "Ce proche n'est plus dans ta liste.", statut: 404 };
     const r = await reglePour(supabase, moi.id, trouve.h);
-    if (r.regle === "personne") return { error: `${trouve.q?.prenom || "Ce proche"} ne laisse personne faire parler sa figurine.`, statut: 403 };
+    if (r.regle === "personne") return { error: `${trouve.q?.prenom || "Ce proche"} ne laisse personne faire parler son Mini-moi.`, statut: 403 };
     ami = { h: trouve.h, statut: r.regle === "libre" ? "jeu" : "demande", texte: dit, ...(r.jeunes ? { jeunes: true as const } : {}) };
   }
   // (📍 lot BP1 : le lieu où la photo a été prise, seulement avec une vraie photo ; un nom écrit à la main passe le filtre des mots)
@@ -376,7 +389,7 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
     const prenom = s(moi.prenom) || "Un proche";
     await prevenirUnHabitant(supabase, ami.h, {
       titre: ami.statut === "demande" ? `🎭 ${PHRASES_AMI.demandeTitre(prenom)}` : `🎭 ${prenom} te met en scène sur sa photo`,
-      corps: ami.statut === "demande" ? `Sa figurine te fait dire : « ${ami.texte} » ${PHRASES_AMI.rienNePart}` : `Sa figurine te fait dire : « ${ami.texte} » Tu peux répondre pour de vrai.`,
+      corps: ami.statut === "demande" ? `Son Mini-moi te fait dire : « ${ami.texte} » ${PHRASES_AMI.rienNePart}` : `Son Mini-moi te fait dire : « ${ami.texte} » Tu peux répondre pour de vrai.`,
       url: `/collection#figurines`,
       tag: `mise-${id}`,
     }).catch(() => 0);
@@ -498,7 +511,11 @@ async function questionVue(supabase: Supabase, moi: Habitant, auteur: string, f:
   if (auteur !== moi.id && !pourMoi) return null;
   const repondus = new Set(liste.filter((x) => x && campValide(x.choix)).map((x) => x.h));
   const attendus = auteur === moi.id ? (await Promise.all(q.pour.filter((h) => !repondus.has(h)).map(async (h) => (await quiEst(supabase, h, cache))?.prenom || ""))).filter(Boolean) : [];
-  return { texte: s(q.texte), ouverte: questionOuverte(f), pourMoi, aRepondu: repondus.has(moi.id), attendus };
+  if (auteur !== moi.id) return { texte: s(q.texte), ouverte: questionOuverte(f), pourMoi, aRepondu: repondus.has(moi.id), attendus };
+  // 💬 (lot DV2b) ceux qui ont répondu par WhatsApp, sans compte ; le lien ne part que des 18 ans et plus
+  const [wa, majeur] = await Promise.all([f.question?.wa ? lireJson<ReponsesWa>(supabase, reponsesWaJson(f.question.wa)) : Promise.resolve({} as ReponsesWa), adulte(supabase, moi.id)]);
+  const whatsapp = (Array.isArray(wa.v) ? wa.v : []).filter((x) => campValide(x?.c)).map((x) => ({ prenom: s(x.p) || "Quelqu’un", camp: x.c }));
+  return { texte: s(q.texte), ouverte: questionOuverte(f), pourMoi, aRepondu: repondus.has(moi.id), attendus, whatsapp, partageable: majeur };
 }
 const questionOuverte = (f: Partial<Fiche>) => Boolean(f.question && !campValide(f.verdict) && Date.parse(s(f.question.jusqua)) > Date.now());
 
@@ -555,9 +572,9 @@ export function consigneCommentaire(prenom: string, auteur: string, sonTexte: st
   const qui = prenom || "la personne";
   const lui = auteur || "son ami";
   return [
-    `${lui} a publié cette photo pour ses proches. Sa petite figurine, assise sur le bord bas, dit : « ${sonTexte} »`,
-    `La figurine de ${qui} vient s'asseoir à côté et lui répond. Tu écris ce qu'elle dit, à la première personne, en tutoyant ${lui}.`,
-    "Elle rebondit sur ce que dit la figurine de " + lui + " ET sur un détail qu'on voit vraiment sur la photo : elle ne décrit pas la photo.",
+    `${lui} a publié cette photo pour ses proches. Son petit Mini-moi, assis sur le bord bas, dit : « ${sonTexte} »`,
+    `Le Mini-moi de ${qui} vient s'asseoir à côté et lui répond. Tu écris ce qu'il dit, à la première personne, en tutoyant ${lui}.`,
+    "Il rebondit sur ce que dit le Mini-moi de " + lui + " ET sur un détail qu'on voit vraiment sur la photo : il ne décrit pas la photo.",
     "Écris UNE phrase pour chacun de ces cinq tons :",
     ...TONS.map((t) => `- ${t} : ${NOMS_TONS[t].aide}`),
     `Chaque phrase : courte, ${PHRASE_MAX - 40} caractères au plus, en français parlé. Pas d'émoji, pas de hashtag, pas de guillemets.`,
@@ -582,7 +599,7 @@ export async function proposerCommentaire(supabase: Supabase, moi: Habitant, idB
 /** (lot PC2) Venir s'asseoir à côté de la photo d'un proche, avec sa phrase, en public ou en privé. */
 export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unknown, texteBrut: unknown, tonBrut: unknown, iaBrut: unknown, priveBrut: unknown, voixBrute?: unknown, dureeBrute?: unknown, campBrut?: unknown, choixBrut?: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
   const texte = phraseRecue(texteBrut);
-  if (!texte) return { error: "Écris ce que dit ta figurine.", statut: 400 };
+  if (!texte) return { error: "Écris ce que dit ton Mini-moi.", statut: 400 };
   if (motInterdit(texte)) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
   const p = await photoDUnProche(supabase, moi, idBrut);
   if (!p) return { error: "Cette photo n'est plus là.", statut: 404 };
@@ -602,16 +619,18 @@ export async function commenter(supabase: Supabase, moi: Habitant, idBrut: unkno
     if (liste.some((x) => x?.h === moi.id && campValide(x.choix))) return { error: "Tu as déjà tranché.", statut: 409 };
   }
   liste.push({ id, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: choix ? false : priveBrut === true, cree: new Date().toISOString(), ...(voix ? { voix } : {}), ...(camp ? { camp } : {}), ...(choix ? { choix } : {}) });
-  if (!(await ecrireJson(supabase, ficheCommentaires(p.id), { c: liste }))) return { error: "Ta figurine ne s'est pas assise. Réessaie.", statut: 502 };
+  if (!(await ecrireJson(supabase, ficheCommentaires(p.id), { c: liste }))) return { error: "Ton Mini-moi ne s'est pas assis. Réessaie.", statut: 502 };
   // (l'auteur est prévenu ; le même `tag` remplace la notification d'avant sur son téléphone)
   if (choix) await prevenirUnHabitant(supabase, p.fiche.h, { titre: PHRASES_VERDICT.notifReponse(s(moi.prenom) || "Un proche"), corps: `« ${texte} »`, url: `/collection#figurines`, tag: `reponses-${p.id}` }).catch(() => 0);
+  // (📸 B12 : l'auteur le voit dans Activité, et son téléphone sonne — sauf pour « Vous feriez quoi ? », déjà prévenu)
+  await prevenirSurUnePhoto(supabase, p.fiche.h, { auteur: moi.id, prenom: s(moi.prenom) || "Un proche", photo: p.id, titre: s(p.fiche.texte), texte, vocal: Boolean(voix), sorte: "n", sansTelephone: Boolean(choix) }).catch(() => undefined);
   return { id };
 }
 
 /** (lot PC3) L'auteur de la photo répond à un commentaire (ping-pong) ; privé si le commentaire l'était. */
 export async function repondre(supabase: Supabase, moi: Habitant, idBrut: unknown, aBrut: unknown, texteBrut: unknown, tonBrut: unknown, iaBrut: unknown, voixBrute?: unknown, dureeBrute?: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
   const texte = phraseRecue(texteBrut);
-  if (!texte) return { error: "Écris ce que dit ta figurine.", statut: 400 };
+  if (!texte) return { error: "Écris ce que dit ton Mini-moi.", statut: 400 };
   if (motInterdit(texte)) return { error: "Cette phrase ne peut pas partir.", statut: 400 };
   const id = idPhotoValide(idBrut);
   const a = idCommentaireValide(aBrut);
@@ -626,7 +645,9 @@ export async function repondre(supabase: Supabase, moi: Habitant, idBrut: unknow
   const nouveau = nouvelId().slice(0, 10);
   const voix = voixBrute ? await voixDeposee(supabase, moi, voixBrute, dureeBrute) : null;
   liste.push({ id: nouveau, h: moi.id, prenom: s(moi.prenom).slice(0, 40), texte, ton: tonValide(tonBrut), ia: iaBrut === true, prive: cible.prive === true, cree: new Date().toISOString(), reponseA: cible.id, pour: cible.h, ...(voix ? { voix } : {}) });
-  if (!(await ecrireJson(supabase, ficheCommentaires(id), { c: liste }))) return { error: "Ta figurine n'a pas répondu. Réessaie.", statut: 502 };
+  if (!(await ecrireJson(supabase, ficheCommentaires(id), { c: liste }))) return { error: "Ton Mini-moi n'a pas répondu. Réessaie.", statut: 502 };
+  // (📸 B12 : celui à qui l'auteur répond le voit dans Activité, et son téléphone sonne)
+  await prevenirSurUnePhoto(supabase, cible.h, { auteur: moi.id, prenom: s(moi.prenom) || "Ton proche", photo: id, titre: s(f.texte), texte, vocal: Boolean(voix), sorte: "r" }).catch(() => undefined);
   return { id: nouveau };
 }
 
@@ -666,7 +687,7 @@ export async function repondreMiseEnScene(supabase: Supabase, moi: Habitant, idB
   const prenom = s(moi.prenom) || "Ton proche";
   await prevenirUnHabitant(supabase, s(f.h), {
     titre: statut === "refuse" ? `👯 ${prenom} préfère ne pas jouer dans ta scène` : statut === "jeu" ? `👯 ${prenom} a dit oui` : `👯 ${prenom} a répondu pour de vrai`,
-    corps: statut === "refuse" ? "Ta photo reste, sans sa figurine." : statut === "jeu" ? "Ta mise en scène est dans le fil de vos proches." : `« ${propre} »`,
+    corps: statut === "refuse" ? "Ta photo reste, sans son Mini-moi." : statut === "jeu" ? "Ta mise en scène est dans le fil de vos proches." : `« ${propre} »`,
     url: `/collection#figurines`,
     tag: `mise-${id}`,
   }).catch(() => 0);
@@ -702,7 +723,7 @@ export async function garderPlace(supabase: Supabase, moi: Habitant, idBrut: unk
   if (prevenir)
     await prevenirUnHabitant(supabase, ami.h, {
       titre: `🪑 ${s(moi.prenom) || "Un proche"} te garde une place`,
-      corps: `Sur sa photo, sa figurine dit : « ${s(f.texte)} » À toi de répondre.`,
+      corps: `Sur sa photo, son Mini-moi dit : « ${s(f.texte)} » À toi de répondre.`,
       url: `/collection?place=${id}`,
       tag: `place-${id}`,
     });
@@ -733,8 +754,9 @@ export async function moiAssis(supabase: Supabase, moi: Habitant): Promise<Acteu
  * en scène), sa phrase seule (jamais les commentaires des autres), de moins de `FIL_JOURS` jours. Jamais pour un 15-17 ans
  * (`sesDixHuitAns` doit dire oui) : rien de lui ne sort de ClikMe sans son accord.
  */
+// (19 décembre 2026, le propriétaire : le post d'un 15-17 ans s'ouvre aussi dans le portail, comme il peut déjà partager
+// ses propres posts ; seulement le sien, avec sa phrase, jamais un ami mis en scène)
 export async function dernierPostPourInvite(supabase: Supabase, h: string): Promise<{ photo: string; texte: string } | null> {
-  if ((await sesDixHuitAns(supabase, h).catch(() => null)) !== true) return null;
   const depuis = Date.now() - FIL_JOURS * 86_400_000;
   const l = await lireJson<{ p?: { id: string; cree: string }[] }>(supabase, sesPhotos(h));
   const ids = (Array.isArray(l.p) ? l.p : []).filter((x) => idPhotoValide(x?.id) && Date.parse(x.cree) >= depuis).sort((a, b) => b.cree.localeCompare(a.cree)).slice(0, 6);
@@ -745,4 +767,107 @@ export async function dernierPostPourInvite(supabase: Supabase, h: string): Prom
     if (photo) return { photo, texte: s(f.texte) };
   }
   return null;
+}
+
+/**
+ * 📤 (lot AM6) Une de MES photos, à partager hors de ClikMe : jamais une photo sans photo, ni un moment d'une vidéo du
+ * jour, ni un post où un ami est mis en scène (ses mots ne sortent pas de ClikMe). Null : pas la mienne, ou pas partageable.
+ */
+export async function maPhotoAPartager(supabase: Supabase, moi: Habitant, idBrut: unknown): Promise<{ id: string; texte: string } | null> {
+  const id = s(idBrut);
+  if (!idPhotoValide(id)) return null;
+  const f = await lireJson<Fiche>(supabase, ficheJson(id));
+  if (s(f.h) !== moi.id || !s(f.texte) || f.sans || f.extrait || f.ami) return null;
+  return { id, texte: s(f.texte) };
+}
+
+/** 📤 (lot AM6) Les octets de la photo d'un post (la page sans compte la sert depuis notre adresse). */
+export const octetsDeLaPhoto = (supabase: Supabase, id: string): Promise<Buffer | null> => (idPhotoValide(id) ? telecharger(supabase, fichePhoto(id)) : Promise.resolve(null));
+
+// ─── 💬 (lot DV2b) « VOUS FERIEZ QUOI ? » DEPUIS WHATSAPP, SANS COMPTE (`double-verdict.ts`, maquette écran 15) ───
+/**
+ * L'auteur demande le lien (une fois : redemandé, c'est le même) : `question-wa/<w>.json` { photo } ; les réponses sans
+ * compte vivent dans `question-wa/<w>-reponses.json` { v: [{ c, j, p, le }] } : un camp, le jeton du téléphone (cookie
+ * `clikme_vote`, comme le vote de l'ange et du démon), un prénom. Un seul toucher par téléphone, jamais de changement de
+ * camp, rien après la fermeture (24 h, ou dès que l'auteur a tranché), 60 réponses au plus. Seulement les 18 ans et plus :
+ * rien d'un 15-17 ans ne sort de ClikMe.
+ */
+type ReponseWa = { c: Camp; j: string; p: string; le: string };
+type ReponsesWa = { v?: ReponseWa[] };
+const lienWaJson = (w: string) => `question-wa/${w}.json`;
+const reponsesWaJson = (w: string) => `question-wa/${w}-reponses.json`;
+const nouvelIdWa = () => "w" + Array.from(randomBytes(11), (o) => "0123456789abcdefghijklmnopqrstuvwxyz"[o % 36]).join("");
+
+export async function lienQuestionWa(supabase: Supabase, moi: Habitant, idBrut: unknown): Promise<{ id?: string; error?: string; statut?: number }> {
+  const id = idPhotoValide(idBrut);
+  if (!id) return { error: "Photo inconnue.", statut: 400 };
+  const f = await lireJson<Fiche>(supabase, ficheJson(id));
+  if (s(f.h) !== moi.id || !f.question) return { error: "Seule la personne qui a posé la question peut la partager.", statut: 403 };
+  if (!questionOuverte(f)) return { error: PHRASES_VERDICT.ferme, statut: 409 };
+  if (!(await adulte(supabase, moi.id))) return { error: "Chez les 15-17 ans, la question reste entre proches.", statut: 403 };
+  if (f.question.wa && ID_QUESTION_WA.test(f.question.wa)) return { id: f.question.wa };
+  const w = nouvelIdWa();
+  if (!(await ecrireJson(supabase, lienWaJson(w), { photo: id }))) return { error: "Le lien n'est pas prêt. Réessaie.", statut: 502 };
+  if (!(await ecrireJson(supabase, ficheJson(id), { ...f, question: { ...f.question, wa: w } }))) return { error: "Le lien n'est pas prêt. Réessaie.", statut: 502 };
+  return { id: w };
+}
+
+async function ficheWa(supabase: Supabase, w: unknown): Promise<{ w: string; id: string; f: Fiche } | null> {
+  if (typeof w !== "string" || !ID_QUESTION_WA.test(w)) return null;
+  const id = idPhotoValide((await lireJson<{ photo?: string }>(supabase, lienWaJson(w))).photo);
+  if (!id) return null;
+  const f = await lireJson<Fiche>(supabase, ficheJson(id));
+  // (la photo retirée, le lien changé, ou l'auteur passé sous 18 ans : plus rien)
+  if (!s(f.h) || !f.question || f.question.wa !== w || !(await adulte(supabase, s(f.h)))) return null;
+  return { w, id, f: f as Fiche };
+}
+
+const vueWa = (x: { w: string; id: string; f: Fiche }, photo: string, reponses: ReponseWa[], jeton: string | null): QuestionWaVue => {
+  const angeDemon = x.f.qui === "ange-demon";
+  return {
+    id: x.w,
+    prenom: s(x.f.prenom),
+    question: s(x.f.question?.texte),
+    photo,
+    ange: angeDemon ? s(x.f.texte) : "",
+    demon: angeDemon ? s(x.f.texte2) : "",
+    ouverte: questionOuverte(x.f),
+    verdict: campValide(x.f.verdict),
+    monCamp: (jeton && reponses.find((r) => r.j === jeton)?.c) || null,
+  };
+};
+
+/** Ce que voit celui qui ouvre le lien, sans compte ; `jeton` : celui de son téléphone, s'il en a un. */
+export async function questionWaVue(supabase: Supabase, w: unknown, jeton: string | null): Promise<QuestionWaVue | null> {
+  const x = await ficheWa(supabase, w);
+  if (!x) return null;
+  const [photo, l] = await Promise.all([signer(supabase, fichePhoto(x.id), 6 * 3600).catch(() => ""), lireJson<ReponsesWa>(supabase, reponsesWaJson(x.w))]);
+  return vueWa(x, photo, Array.isArray(l.v) ? l.v : [], jeton);
+}
+
+/** Les octets de la photo (l'aperçu WhatsApp). */
+export async function photoDeQuestionWa(supabase: Supabase, w: unknown): Promise<Buffer | null> {
+  const x = await ficheWa(supabase, w);
+  return x ? telecharger(supabase, fichePhoto(x.id)) : null;
+}
+
+/** Répondre d'un toucher : un seul camp par téléphone, jamais changé, rien après la fermeture. L'auteur est prévenu. */
+export async function repondreWa(supabase: Supabase, w: unknown, jeton: string, campBrut: unknown, prenomBrut: unknown): Promise<{ vue?: QuestionWaVue; error?: string; statut?: number }> {
+  const c = campValide(campBrut);
+  if (!c) return { error: "Choisis ton camp.", statut: 400 };
+  const x = await ficheWa(supabase, w);
+  if (!x) return { error: PHRASES_WA.introuvable, statut: 404 };
+  const p = s(prenomBrut).replace(/\s+/g, " ").slice(0, PRENOM_WA_MAX);
+  if (p && motInterdit(p)) return { error: "Choisis un autre prénom.", statut: 400 };
+  const l = await lireJson<ReponsesWa>(supabase, reponsesWaJson(x.w));
+  const reponses = Array.isArray(l.v) ? l.v : [];
+  const photo = await signer(supabase, fichePhoto(x.id), 6 * 3600).catch(() => "");
+  if (reponses.some((r) => r.j === jeton)) return { vue: vueWa(x, photo, reponses, jeton) };
+  if (!questionOuverte(x.f)) return { error: PHRASES_WA.ferme, statut: 409 };
+  if (reponses.length >= REPONSES_WA_MAX) return { error: PHRASES_WA.ferme, statut: 409 };
+  reponses.push({ c, j: jeton, p, le: new Date().toISOString() });
+  if (!(await ecrireJson(supabase, reponsesWaJson(x.w), { v: reponses }))) return { error: "Ta réponse n'est pas partie. Réessaie.", statut: 502 };
+  // (l'auteur : la même notification que pour ses proches, remplacée à chaque réponse)
+  await prevenirUnHabitant(supabase, s(x.f.h), { titre: PHRASES_VERDICT.notifReponse(p || "Quelqu’un"), corps: `« ${s(x.f.question?.texte)} »`, url: `/collection#figurines`, tag: `question-${x.id}` }).catch(() => 0);
+  return { vue: vueWa(x, photo, reponses, jeton) };
 }

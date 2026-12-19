@@ -119,7 +119,7 @@ ok(/Toi et Sam · hier · la salle : Inès, Nour, Paul/.test(await texte(une)) |
 ok(/🔒 vous deux/.test(await texte(une.locator("[data-prive]"))), "… « 🔒 vous deux »");
 ok((await bib.locator(".mf-puces").count()) === 0, "une seule catégorie : pas de puces");
 ok((await bib.locator("[data-ouvrir-serie]").count()) === 2 && /Léa et Sam/.test(await texte(bib.locator('[data-ouvrir-serie="sam"]'))) && /3 épisodes/.test(await texte(bib.locator('[data-ouvrir-serie="sam"]'))), "les séries : « Léa et Sam · 3 épisodes », « Léa et Tom »");
-ok(/Bientôt/.test(await texte(bib.locator("[data-bientot-raconte]"))), "la figurine qui raconte : « Bientôt »");
+ok(/Bientôt/.test(await texte(bib.locator("[data-bientot-raconte]"))), "le Mini-moi qui raconte : « Bientôt »");
 await p.screenshot({ path: `${D}/moments-forts-2-bibliotheque.png` });
 
 await bib.locator('[data-ouvrir-serie="sam"]').click();

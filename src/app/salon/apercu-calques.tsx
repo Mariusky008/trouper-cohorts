@@ -29,7 +29,7 @@ export function ApercuCalques() {
       <div className="ac">
         <style>{STYLES}</style>
         <button type="button" onClick={decouper}>
-          Voir les calques de ta figurine
+          Voir les calques de ton Mini-moi
         </button>
         {e.etat === "manque" && (
           <p className="ac-petit" role="status">
@@ -41,7 +41,7 @@ export function ApercuCalques() {
   if (e.etat === "charge")
     return (
       <p className="ac-petit" role="status">
-        Ta figurine se découpe…
+        Ton Mini-moi se découpe…
       </p>
     );
   const { f } = e;
@@ -52,7 +52,7 @@ export function ApercuCalques() {
       <div className="ac-paire">
         <figure className="ac-figurine" style={{ aspectRatio: String(f.ratio) }} data-calques-figurine={f.par}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={f.corps.fichier} alt="Le corps de ta figurine, avec son fauteuil" />
+          <img src={f.corps.fichier} alt="Le corps de ton Mini-moi, avec son fauteuil" />
           <span className="ac-boite" style={{ left: pc(tx), top: pc(ty), width: pc(tw), height: pc(th) }} aria-hidden />
           {(
             [
@@ -68,7 +68,7 @@ export function ApercuCalques() {
         </figure>
         <figure className="ac-tete" style={{ aspectRatio: String((tw * f.ratio) / th) }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={f.tete.fichier} alt="La tête de ta figurine, découpée au-dessus du col" />
+          <img src={f.tete.fichier} alt="La tête de ton Mini-moi, découpée au-dessus du col" />
           <figcaption>La tête</figcaption>
         </figure>
       </div>

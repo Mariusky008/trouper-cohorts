@@ -54,7 +54,7 @@ const serveur = readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8"
 ok(/x\.pour === moi\.id/.test(serveur), "une réponse à un privé reste visible seulement des deux");
 ok(/prive: cible\.prive === true/.test(serveur), "la réponse à un privé est privée");
 // (lot PC1b) qui parle, les attitudes, la feuille Créer
-ok(C.QUI.join(",") === "moi,ange-demon,reaction" && C.quiValide("x") === "moi", "qui parle : moi, ange et démon, une réaction (pas de figurines en plus)");
+ok(C.QUI.join(",") === "moi,ange-demon,reaction" && C.quiValide("x") === "moi", "qui parle : moi, ange et démon, une réaction (pas de Mini-moi en plus)");
 ok(C.ATTITUDES.every((a) => a.cle && a.e && a.nom) && C.attitudeValide("rit") === "rit" && C.attitudeValide("danse") === null, "les attitudes sont des rushes connus");
 ok(C.CHOIX_CREER.length === 10 && C.CHOIX_CREER[3].cle === "balade" && C.CHOIX_CREER[5].cle === "verdict", "la feuille Créer : les huit choix de la maquette (écran 11), plus « 🚶 Une balade » sous « Une vidéo » (lot AB2) et « 📸 Le Double Verdict » sous « Ange et démon » (lot DV1)");
 ok(C.PIEDS_DANS_LE_RUSH > C.ASSISE_DANS_LE_RUSH && C.PIEDS_DANS_LE_RUSH < 1, "debout : les pieds plus bas que l'assise");
@@ -82,7 +82,8 @@ const duoServeur = readFileSync("src/lib/direct/notre-photo-serveur.ts", "utf8")
 ok(/seParlent/.test(duoServeur) && /fiche\.h !== moi\.id && fiche\.h !== d\.h/.test(duoServeur), "notre photo : seulement entre proches, et seulement une photo de l'un des deux");
 // (lot PC11) Ma maison au format photo
 const maison = readFileSync("src/app/collection/photo-commentee/ma-photo-du-moment.tsx", "utf8");
-ok(/aide: M\.bientot/.test(maison) && /disabled=\{!t\.vers\}/.test(maison), "une tuile sans destination dit « Bientôt » et ne s'ouvre pas (jamais une fausse page)");
+// (🐞 audit du 18 déc. 2026, B10 : plus de tuile « Bientôt » ; une tuile sans destination ne s'ouvrirait pas)
+ok(!/aide: M\.bientot/.test(maison) && /disabled=\{!t\.vers\}/.test(maison), "pas de tuile « Bientôt », et une tuile sans destination ne s'ouvre pas (jamais une fausse page)");
 ok(/id="mes-duels"/.test(readFileSync("src/app/collection/maison-catalogue.tsx", "utf8")), "les tuiles mènent aux parties qui existent dans Ma maison");
 // (lot PC4) sans photo
 ok(C.GENRES_SANS.map((g) => g.cle).join(",") === "pensee,question,deux-choix" && C.CHOIX_CREER.filter((c) => ["pensee", "question", "deux-choix"].includes(c.cle)).every((c) => c.pret), "sans photo : pensée, question, deux choix, ouverts dans « ＋ Créer »");

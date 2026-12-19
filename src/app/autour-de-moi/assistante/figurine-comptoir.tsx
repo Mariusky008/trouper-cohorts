@@ -38,7 +38,7 @@ function Manquees({ l }: { l: string[] }) {
 }
 
 async function demander(c: CommerceComptoir, corps: Record<string, unknown>): Promise<Reponse> {
-  if (!c.reel) return { error: "Ta figurine se fabrique avec ton lien pro." };
+  if (!c.reel) return { error: "Ton Mini-moi se fabrique avec ton lien pro." };
   try {
     const r = await fetch("/api/site-internet/pro/figurine", {
       method: "POST",
@@ -110,7 +110,7 @@ export function ApercuFigurine({ src, petit, mini, geant }: { src: string; petit
       <div className={classe}>
         <style>{STYLES_APERCU}</style>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="fg-entiere" src={src} alt="Ta figurine" />
+        <img className="fg-entiere" src={src} alt="Ton Mini-moi" />
       </div>
     );
   return (
@@ -118,7 +118,7 @@ export function ApercuFigurine({ src, petit, mini, geant }: { src: string; petit
       {/* SES STYLES AVEC LUI : l'aperçu sert aussi hors de cet écran (le choix « avec ou sans » du Studio) */}
       <style>{STYLES_APERCU}</style>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="fg-buste" src={src} alt="Ta figurine" />
+      <img className="fg-buste" src={src} alt="Ton Mini-moi" />
       <Ressort />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="fg-socle" src="/studio/socle.webp" alt="" />
@@ -141,7 +141,7 @@ export function VoirEnGrand({ src, voie }: { src: string; voie?: string }) {
         🔍 Voir en grand
       </button>
       {ouvert && (
-        <div className="fg-grand" role="dialog" aria-modal="true" aria-label="Ta figurine en grand" onClick={() => setOuvert(false)}>
+        <div className="fg-grand" role="dialog" aria-modal="true" aria-label="Ton Mini-moi en grand" onClick={() => setOuvert(false)}>
           <ApercuFigurine src={src} geant />
           {voie && <small className="fg-grand-voie">par {voie}</small>}
           <div className="fg-grand-b" onClick={(e) => e.stopPropagation()}>
@@ -283,7 +283,7 @@ export function FabriquerFigurine({
           <div className="fg-tourne" aria-hidden="true">
             🪀
           </div>
-          <h2>Je fabrique ta figurine</h2>
+          <h2>Je fabrique ton Mini-moi</h2>
           <p>{ETAPES_ATTENTE[Math.min(ETAPES_ATTENTE.length - 1, Math.floor(secondes / 14))]}</p>
           <small>Une minute environ ({secondes} s). Garde cet écran ouvert.</small>
         </section>
@@ -292,7 +292,7 @@ export function FabriquerFigurine({
           <h2>{proposees.length > 1 ? "Laquelle te ressemble ?" : "C’est toi ?"}</h2>
           <ChoixPropositions urls={proposees} voies={etat.voies} choix={Math.min(choix, proposees.length - 1)} onChoix={setChoix} />
           <Manquees l={manquees} />
-          <p>Elle sera dans tes vidéos : elle présente, elle rebondit, elle dit bonjour par bulles.</p>
+          <p>Il sera dans tes vidéos : il présente, il rebondit, il dit bonjour par bulles.</p>
           <button type="button" className="cz-go grand" onClick={() => void valider()}>
             ✅ C’est moi !
           </button>
@@ -306,11 +306,11 @@ export function FabriquerFigurine({
         </section>
       ) : (
         <section className="fg-selfie">
-          <h2>Ta figurine, à partir d’un selfie</h2>
-          <p>Une figurine de collection à ton image, sur son ressort : elle présentera tes vidéos.</p>
+          <h2>Ton Mini-moi, à partir d’un selfie</h2>
+          <p>Un Mini-moi de collection à ton image, sur son ressort : il présentera tes vidéos.</p>
           {visite && (
             <p className="fg-visite">
-              👀 Ici, c’est la visite du comptoir : ta figurine se fabrique dans <b>ton</b> comptoir, celui que tu ouvres avec ton lien pro.
+              👀 Ici, c’est la visite du comptoir : ton Mini-moi se fabrique dans <b>ton</b> comptoir, celui que tu ouvres avec ton lien pro.
             </p>
           )}
           <ul className="fg-conseils">
@@ -329,20 +329,20 @@ export function FabriquerFigurine({
           <label className="fg-accord">
             <input type="checkbox" checked={accord} onChange={(e) => setAccord(e.target.checked)} />
             <span>
-              C’est bien moi, et j’accepte que ClikMe fabrique ma figurine à partir de cette photo. La photo n’est pas gardée.
+              C’est bien moi, et j’accepte que ClikMe fabrique mon Mini-moi à partir de cette photo. La photo n’est pas gardée.
             </span>
           </label>
           <button type="button" className="cz-go grand" disabled={visite || !selfie || !accord || restants === 0} onClick={() => void fabriquer()}>
-            🪀 Fabriquer ma figurine
+            🪀 Fabriquer mon Mini-moi
           </button>
           {/* LE BOUTON GRIS DIT POURQUOI : il ne reste jamais muet */}
-          {!visite && restants === 0 && <small className="fg-note">Trois figurines aujourd’hui, c’est le maximum : à demain !</small>}
+          {!visite && restants === 0 && <small className="fg-note">Trois Mini-moi aujourd’hui, c’est le maximum : à demain !</small>}
           {!visite && restants !== 0 && (!selfie || !accord) && (
             <small className="fg-note">{!selfie ? "D’abord ton selfie." : "Coche la case juste au-dessus : c’est ton accord."}</small>
           )}
           {etat?.validee && (
             <button type="button" className="cz-second" onClick={() => onPrete(etat.validee as string)}>
-              Garder ma figurine actuelle
+              Garder mon Mini-moi actuel
             </button>
           )}
         </section>
@@ -426,7 +426,7 @@ export function MaFigurine({
   const dejaEnGrand = !!ed && !ed.validee && !ed.proposee && !enCours && !!etat?.validee;
   /** L'écran du selfie. Aussi quand l'état n'a pas pu venir : pas bloqué devant « Je regarde… », il peut essayer. */
   const fabrication = selfie || (etat && !etat.validee) || !commerce.reel || (!etat && !!erreur);
-  const ETAPES = ["Je sors ta figurine…", "Je choisis sa tenue…", "Je peins les détails…", "Presque fini…"];
+  const ETAPES = ["Je sors ton Mini-moi…", "Je choisis sa tenue…", "Je peins les détails…", "Presque fini…"];
 
   return (
     <div className="mf">
@@ -436,7 +436,7 @@ export function MaFigurine({
         <button type="button" className="mf-retour" onClick={onRetour}>
           ‹ Mon comptoir
         </button>
-        <span className="mf-titre">🪀 Ma figurine</span>
+        <span className="mf-titre">🪀 Mon Mini-moi</span>
       </div>
       <div className="mf-corps">
         {fabrication ? (
@@ -450,7 +450,7 @@ export function MaFigurine({
                     — en ce moment, <b>l’édition {(ed ?? duJour)?.nom} {(ed ?? duJour)?.emoji}</b>
                   </>
                 ) : null}
-                . D’abord ta figurine, à partir d’un selfie ; ensuite je l’habille pour l’édition.
+                . D’abord ton Mini-moi, à partir d’un selfie ; ensuite je l’habille pour l’édition.
               </p>
             ) : null}
             <FabriquerFigurine
@@ -464,7 +464,7 @@ export function MaFigurine({
             />
           </>
         ) : !etat ? (
-          <p className="mf-intro">Je regarde où en est ta figurine…</p>
+          <p className="mf-intro">Je regarde où en est ton Mini-moi…</p>
         ) : (
           <>
             {ed ? (
@@ -519,8 +519,8 @@ export function MaFigurine({
             <section className={`mf-base${dejaEnGrand ? " seule" : ""}`}>
               {etat.validee && !dejaEnGrand && <ApercuFigurine src={etat.validee} petit />}
               <div>
-                <b>Ma figurine</b>
-                <em>Celle de ton selfie, sans tenue d’édition.</em>
+                <b>Mon Mini-moi</b>
+                <em>Celui de ton selfie, sans tenue d’édition.</em>
                 <button type="button" className="cz-second" onClick={() => setSelfie(true)}>
                   ↺ La refaire avec un selfie
                 </button>
@@ -528,7 +528,7 @@ export function MaFigurine({
             </section>
             {onStudio && (
               <button type="button" className="cz-second" onClick={() => onStudio(figurineDuMoment(etat))}>
-                🎬 Faire un petit film avec elle
+                🎬 Faire un petit film avec lui
               </button>
             )}
             {/* 🗂 SA COLLECTION : toutes celles qu'il a validées, gardées pour toujours */}

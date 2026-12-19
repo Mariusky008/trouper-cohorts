@@ -20,7 +20,7 @@ const CHAISE = (
   </svg>
 );
 
-export function Portail({ x, post, aUneFigurine }: { x: BandeAnnonceVue | null; post: { photo: string; texte: string } | null; aUneFigurine: boolean }) {
+export function Portail({ x, post, aUneFigurine, univers = false }: { x: BandeAnnonceVue | null; post: { photo: string; texte: string } | null; aUneFigurine: boolean; /** l'atelier du selfie ouvert à tous (`universPourTous`) */ univers?: boolean }) {
   const [e, setE] = useState(0);
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState("");
@@ -63,7 +63,8 @@ export function Portail({ x, post, aUneFigurine }: { x: BandeAnnonceVue | null; 
       } catch {
         /* rien : l'adresse la porte aussi */
       }
-      window.location.assign(`/collection?bande-amis=${encodeURIComponent(x!.table)}#groupes`);
+      // (🐞 l'audit du 18/12 : tout droit au selfie, l'invitation dans l'adresse — l'inscription le ramène à sa place)
+      window.location.assign(univers ? `/univers/figurine?invite=${encodeURIComponent(x!.table)}${x!.pour ? `&prenom=${encodeURIComponent(x!.pour)}` : ""}` : `/collection?bande-amis=${encodeURIComponent(x!.table)}#groupes`);
       return;
     }
     setOccupe(true);

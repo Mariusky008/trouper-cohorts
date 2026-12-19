@@ -26,6 +26,7 @@ import { MA_MAISON_CATALOGUE } from "@/lib/direct/ma-maison";
 import { TEXTES_PIECE } from "@/lib/direct/choisis-ta-piece";
 import { DansLesPieces, useBoucle, type PieceVue } from "@/app/univers/piece-vivante";
 import { MaisonDuCatalogue } from "./maison-catalogue";
+import { useDebloque } from "./premiers-pas";
 import { MEMOIRE_MAISON, lireMemoire } from "./memoire-locale";
 import { EtagereChezMoi } from "./etagere";
 import { FenetreSurMonUnivers, useMonUnivers } from "./chez-moi";
@@ -75,9 +76,12 @@ function ApercuPiece({ p, joue, onEntrer }: { p: PieceVue; joue: boolean; onEntr
 export function MaMaison({ actif, catalogue = MA_MAISON_CATALOGUE }: { actif: boolean; catalogue?: boolean }) {
   // (🏠 lot PC11 : derrière l'interrupteur `?photos=1`, moi assis sur ma photo du moment et mes tuiles, en haut)
   const auFormatPhoto = usePhotosCommentees();
+  // (🐞 l'audit du 18 décembre 2026, B3 : le premier et le deuxième jour, « Publie une photo dans Figurines » alors que
+  // l'onglet n'est pas encore là — ma photo du moment et ses tuiles viennent avec lui, au 3e jour : `DEBLOCAGE.figurines`)
+  const figurinesOuvert = useDebloque("figurines");
   return (
     <>
-      {auFormatPhoto && <MaPhotoDuMoment actif={actif} />}
+      {auFormatPhoto && figurinesOuvert && <MaPhotoDuMoment actif={actif} />}
       {catalogue ? <MaisonOuUnivers actif={actif} /> : <MonUniversSeul actif={actif} />}
     </>
   );
@@ -255,7 +259,7 @@ function MonUnivers({ actif, etat, carte }: { actif: boolean; etat: ReturnType<t
         <a className="cm-attend" href="/univers">
           <b>{etat !== "absent" && etat.etape === "a-creer" ? "Ta maison est prête à être créée ✨" : etat !== "absent" && etat.etape === "creation" ? "Ta maison se construit… 🛠️" : "Ta maison t’attend 🏡"}</b>
           <span>
-            {etat !== "absent" && etat.figurine ? "Pablito l’imagine avec toi, d’après ce que tu lui racontes." : "D’abord ta figurine, assise dans son fauteuil. Ensuite, on imagine ta maison ensemble."}
+            {etat !== "absent" && etat.figurine ? "Pablito l’imagine avec toi, d’après ce que tu lui racontes." : "D’abord ton Mini-moi, assis dans son fauteuil. Ensuite, on imagine ta maison ensemble."}
           </span>
           <span className="cm-attend-bouton">{etat !== "absent" && etat.etape === "creation" ? "La voir" : "C’est parti"}</span>
         </a>

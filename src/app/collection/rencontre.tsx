@@ -1,28 +1,21 @@
 "use client";
 
 /**
- * 🤝 LA RENCONTRE DU JOUR, À L'ÉCRAN (`lib/direct/rencontre.ts` ; `docs/univers/rencontre-du-jour.md` ; maquette validée
- * le 12 décembre 2026, https://claude.ai/artifact/EkDgeB4rr8zJ7mNnPs2FeM). En haut du fil 🎭 Figurines, une carte : vos
- * deux figurines vivantes dans un décor, une douzaine de secondes sur une vidéo du jour de votre passion commune. Le sujet,
- * sa réplique, la tienne (ou « Et toi ? » : un toucher sur un camp), ce qui vous rapproche, puis « À toi de lui
- * répondre » : une phrase, et ta vraie voix si tu veux. Les répliques ajoutées se rejouent à la suite.
+ * 🤝 LA RENCONTRE DU JOUR : « À TOI DE LUI RÉPONDRE » (`lib/direct/rencontre.ts` ; `docs/univers/rencontre-du-jour.md`) :
+ * une phrase, et ta vraie voix si tu veux. La carte elle-même est assise sur la photo commentée
+ * (`photo-commentee/rencontre-assise.tsx`) ; l'ancienne carte de l'onglet Figurines a été effacée le 18 décembre 2026
+ * (lot PC16).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { imageDecorVide } from "@/lib/direct/scene-du-jour";
+import { useEffect, useRef, useState } from "react";
 import {
   PHRASES_RENCONTRE as P,
   PHRASES_REPONDRE_RENCONTRE,
   RENCONTRE,
   phraseRencontreLue,
-  type QuiRencontre,
   type RencontreVue,
-  type RencontresVues,
-  type RepliqueRencontre,
 } from "@/lib/direct/rencontre";
 
 const ROUTE = "/api/direct/rencontre-du-jour";
-const RELIRE_MS = 30_000;
 async function poster(corps: Record<string, unknown>): Promise<{ rencontre?: RencontreVue; ok?: boolean; error?: string }> {
   try {
     const r = await fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
@@ -34,142 +27,6 @@ async function poster(corps: Record<string, unknown>): Promise<{ rencontre?: Ren
 }
 /** Où est la rencontre, pour le serveur : la sienne du jour, ou celle d'un autre (« t'a répondu »). */
 const adresse = (r: RencontreVue) => (r.recue ? { de: r.lui.cle, jour: r.jour } : {});
-const seconde = (t?: number) => (t === undefined ? "" : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`);
-
-type Phase = "sujet" | "lui" | "moi" | "etToi" | "ensemble" | "fin" | number;
-
-/** Une figurine dans le décor : son plan du moment (détouré), sinon son image. */
-function Figurine({ q, plan, cote, eteinte }: { q: QuiRencontre; plan: "parle" | "repos" | "rire"; cote: "g" | "d"; eteinte: boolean }) {
-  const r = q.rushes[plan] ?? q.rushes.repos ?? q.rushes.parle;
-  return (
-    <div className={`rc-fig ${cote}${eteinte ? " eteinte" : ""}`} data-rencontre-figurine={cote}>
-      {r ? <RushEnBoucle key={r.video} r={r} fond="transparent" className="rc-rush" /> : <img src={q.image} alt="" className="rc-image" />}
-    </div>
-  );
-}
-
-function Bulle({ cote, texte, sous, voix }: { cote: "g" | "d"; texte: string; sous?: string; voix?: boolean }) {
-  return (
-    <p className={`rc-bulle ${cote}`} data-rencontre-bulle={cote}>
-      {texte}
-      {sous && (
-        <small>
-          {sous}
-          {voix && <span className="rc-onde" aria-label={P.saVoix}><i /><i /><i /><i /></span>}
-        </small>
-      )}
-    </p>
-  );
-}
-
-const sousTitre = (x: RepliqueRencontre, moi: boolean, camps: [string, string]) =>
-  [`${(moi ? P.sourceMoi : P.source)[x.source]}${x.t !== undefined && x.source !== "camp" ? ` à ${seconde(x.t)}` : ""}`, x.camp ? camps[x.camp - 1] : ""].filter(Boolean).join(" · ");
-
-/** ▶ La scène : le sujet, sa réplique, la tienne (ou « Et toi ? »), ce qui vous rapproche, puis les répliques ajoutées. */
-function LaScene({ r, tour, onFin, onCamp, envoi }: { r: RencontreVue; tour: number; onFin: () => void; onCamp: (c: 1 | 2) => void; envoi: boolean }) {
-  const [phase, setPhase] = useState<Phase>("sujet");
-  const son = useRef<HTMLAudioElement | null>(null);
-  const boite = useRef<HTMLDivElement>(null);
-  const [vue, setVue] = useState(false);
-  // (la scène ne se joue qu'une fois à l'écran ; un toucher la rejoue)
-  useEffect(() => {
-    const b = boite.current;
-    if (!b || vue) return;
-    const o = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && setVue(true), { threshold: 0.55 });
-    o.observe(b);
-    return () => o.disconnect();
-  }, [vue]);
-  useEffect(() => {
-    if (vue) setPhase("sujet");
-  }, [tour, vue]);
-  const jouer = (src?: string) => {
-    if (!src) return;
-    son.current ??= new Audio();
-    son.current.src = src;
-    void son.current.play().catch(() => undefined);
-  };
-  useEffect(() => {
-    if (!vue) return;
-    const T = RENCONTRE.temps;
-    let ms = 0;
-    let suite: Phase | null = null;
-    if (phase === "sujet") [ms, suite] = [T.sujet, "lui"];
-    else if (phase === "lui") {
-      jouer(r.lui.replique.voix?.src);
-      [ms, suite] = [Math.max(T.lui, (r.lui.replique.voix?.duree ?? 0) * 1000 + 600), r.moi.replique ? "moi" : "etToi"];
-    } else if (phase === "moi") [ms, suite] = [T.moi, r.ensemble ? "ensemble" : r.reponses.length ? 0 : "fin"];
-    else if (phase === "ensemble") [ms, suite] = [T.ensemble, r.reponses.length ? 0 : "fin"];
-    else if (typeof phase === "number") {
-      const x = r.reponses[phase];
-      if (!x) return setPhase("fin");
-      jouer(x.voix?.src);
-      [ms, suite] = [Math.max(2800, (x.voix?.duree ?? 0) * 1000 + 500), phase + 1 < r.reponses.length ? phase + 1 : "fin"];
-    }
-    if (phase === "fin") onFin();
-    if (suite === null) return;
-    const s = suite;
-    const t = window.setTimeout(() => setPhase(s), ms);
-    return () => window.clearTimeout(t);
-    // (`onFin` change à chaque rendu : la phase seule décide)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, vue, r]);
-  useEffect(() => () => son.current?.pause(), []);
-  // (quand il vient de choisir son camp, sa réplique arrive : on la joue)
-  const avait = useRef(Boolean(r.moi.replique));
-  useEffect(() => {
-    if (!avait.current && r.moi.replique) setPhase("moi");
-    avait.current = Boolean(r.moi.replique);
-  }, [r.moi.replique]);
-
-  const rep = typeof phase === "number" ? r.reponses[phase] : null;
-  const parleG = phase === "moi" || rep?.de === "moi";
-  const parleD = phase === "lui" || rep?.de === "lui";
-  const rire = phase === "ensemble";
-  const planG = rire ? "rire" : parleG ? "parle" : "repos";
-  const planD = rire ? "rire" : parleD ? "parle" : "repos";
-  const etapes: Phase[] = ["sujet", "lui", "moi", "ensemble"];
-  const ici = typeof phase === "number" ? 4 : phase === "etToi" ? 2 : phase === "fin" ? 4 : etapes.indexOf(phase);
-  return (
-    <div className="rc-scene" ref={boite} style={{ backgroundImage: `url(${imageDecorVide(r.decor)})` }} data-rencontre-phase={String(phase)}>
-      <div className="rc-prog" aria-hidden="true">
-        {etapes.map((e, i) => (
-          <i key={String(e)} className={i < ici ? "plein" : i === ici ? "en-cours" : ""} />
-        ))}
-      </div>
-      {phase === "sujet" && (
-        <div className="rc-carton" data-rencontre-sujet>
-          <small>
-            {P.sujet} · {P.passion(r.video.e, r.video.passion)}
-          </small>
-          <b>{r.video.titre}</b>
-          {r.video.question && <span>{r.video.question}</span>}
-        </div>
-      )}
-      {phase === "lui" && <Bulle cote="d" texte={r.lui.replique.texte} sous={sousTitre(r.lui.replique, false, r.video.camps)} voix={Boolean(r.lui.replique.voix)} />}
-      {phase === "moi" && r.moi.replique && <Bulle cote="g" texte={r.moi.replique.texte} sous={sousTitre(r.moi.replique, true, r.video.camps)} voix={Boolean(r.moi.replique.voix)} />}
-      {rep && <Bulle cote={rep.de === "moi" ? "g" : "d"} texte={rep.phrase} sous={rep.voix ? (rep.de === "moi" ? "ta voix" : P.saVoix) : undefined} voix={Boolean(rep.voix)} />}
-      {phase === "ensemble" && <p className="rc-ensemble">{r.ensemble === "meme-camp" ? P.memeCamp : P.deuxCamps}</p>}
-      {phase === "etToi" && (
-        <div className="rc-choix" data-rencontre-et-toi>
-          <b>{P.etToi}</b>
-          <div>
-            {r.video.camps.map((c, i) =>
-              c ? (
-                <button key={c} type="button" disabled={envoi} onClick={() => onCamp((i + 1) as 1 | 2)} data-rencontre-camp={i + 1}>
-                  {c}
-                </button>
-              ) : null,
-            )}
-          </div>
-        </div>
-      )}
-      <Figurine q={r.moi} plan={planG} cote="g" eteinte={parleD} />
-      <Figurine q={r.lui} plan={planD} cote="d" eteinte={parleG} />
-    </div>
-  );
-}
-
-/** 🎤 Sa réplique : une phrase (proposée ou la sienne), et sa vraie voix s'il veut. */
 /** (exportée pour la rencontre assise, lot PC8 ; `ou` : où la retrouver, pour une rencontre continuée) */
 export function Repondre({ r, onFini, onFermer, ou }: { r: RencontreVue; onFini: (r: RencontreVue) => void; onFermer: () => void; ou?: Record<string, unknown> }) {
   const [phrase, setPhrase] = useState<string>(PHRASES_REPONDRE_RENCONTRE[0]);
@@ -308,137 +165,6 @@ export function Repondre({ r, onFini, onFermer, ou }: { r: RencontreVue; onFini:
       )}
       {erreur && <p className="rc-erreur">{erreur}</p>}
     </div>
-  );
-}
-
-/** Une rencontre dans le fil (la sienne du jour, ou « t'a répondu »). */
-function CarteRencontre({ r, onChange, onRetirer }: { r: RencontreVue; onChange: (r: RencontreVue) => void; onRetirer: () => void }) {
-  const [tour, setTour] = useState(0);
-  const [fin, setFin] = useState(false);
-  const [feuille, setFeuille] = useState(false);
-  const [partie, setPartie] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const [envoi, setEnvoi] = useState(false);
-  const [erreur, setErreur] = useState("");
-  const rejouer = () => (setFin(false), setTour((t) => t + 1));
-  async function camp(c: 1 | 2) {
-    setEnvoi(true);
-    setErreur("");
-    const j = await poster({ action: "camp", ...adresse(r), camp: c });
-    setEnvoi(false);
-    if (!j.rencontre) return setErreur(j.error || "Ce n’est pas parti. Réessaie.");
-    onChange(j.rencontre);
-  }
-  async function masquer() {
-    setMenu(false);
-    const j = await poster({ action: "masquer", ...adresse(r) });
-    if (j.ok) onRetirer();
-    else setErreur(j.error || "Ce n’est pas parti. Réessaie.");
-  }
-  async function couper() {
-    setMenu(false);
-    const j = await poster({ action: "couper" });
-    if (j.ok) onRetirer();
-    else setErreur(j.error || "Ce n’est pas parti. Réessaie.");
-  }
-  return (
-    <article className="scd-carte scd-post scd-epure rc-carte" data-rencontre={r.id}>
-      <header>
-        <img className="scd-avatar" src={r.lui.image} alt="" />
-        <b>{r.recue ? P.titreRecue(r.lui.prenom) : P.titre}</b>
-        <small>{r.recue ? `${r.video.e} ${r.video.passion}` : r.lui.prenom}</small>
-        <span className="scd-menu">
-          <button type="button" className="scd-menu-bouton" aria-label={P.menu} aria-expanded={menu} onClick={() => setMenu((m) => !m)} data-rencontre-menu>
-            ⋯
-          </button>
-          {menu && (
-            <span className="scd-menu-liste" role="menu">
-              <button type="button" role="menuitem" onClick={() => void masquer()} data-rencontre-masquer>
-                {P.masquer(r.lui.prenom)}
-              </button>
-              <button type="button" role="menuitem" onClick={() => void couper()} data-rencontre-couper>
-                {P.couper}
-              </button>
-            </span>
-          )}
-        </span>
-      </header>
-      <div className="rc-boite" onClick={(e) => !(e.target as HTMLElement).closest("button") && fin && rejouer()}>
-        <LaScene r={r} tour={tour} envoi={envoi} onCamp={(c) => void camp(c)} onFin={() => setFin(true)} />
-      </div>
-      {partie && <p className="rc-partie">{P.partie(r.lui.prenom)}</p>}
-      {feuille ? (
-        <Repondre
-          r={r}
-          onFermer={() => setFeuille(false)}
-          onFini={(x) => {
-            setFeuille(false);
-            setPartie(true);
-            onChange(x);
-            rejouer();
-          }}
-        />
-      ) : (
-        <div className="scd-barre rc-barre">
-          {r.moi.replique && r.reponses.length < RENCONTRE.reponsesMax && (
-            <button type="button" className="scd-barre-entrer" onClick={() => setFeuille(true)} data-rencontre-repondre>
-              {fin ? P.aToi : P.repondre}
-            </button>
-          )}
-          <button type="button" className="scd-barre-rond" aria-label={P.rejouer} onClick={rejouer} data-rencontre-rejouer>
-            ▶
-          </button>
-        </div>
-      )}
-      {erreur && <p className="scd-erreur">{erreur}</p>}
-    </article>
-  );
-}
-
-/** 🤝 La rencontre du jour, et celles où on lui a répondu (rien : personne aujourd'hui, ou pas entre majeurs). */
-export function Rencontres({ visible }: { visible: boolean }) {
-  const [etat, setEtat] = useState<RencontresVues | null>(null);
-  const lu = useRef(0);
-  const lire = useCallback(async () => {
-    lu.current = Date.now();
-    const j = (await fetch(ROUTE, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .catch(() => null)) as RencontresVues | null;
-    if (j) setEtat(j);
-  }, []);
-  useEffect(() => {
-    if (!visible || Date.now() - lu.current < RELIRE_MS) return;
-    const t = window.setTimeout(() => void lire(), 0);
-    return () => window.clearTimeout(t);
-  }, [visible, lire]);
-  if (!etat) return null;
-  if (etat.non)
-    return (
-      <p className="scd-aide rc-coupe" data-rencontres-coupees>
-        <button
-          type="button"
-          className="scd-lien"
-          onClick={async () => {
-            const j = await poster({ action: "remettre" });
-            if (j.ok) void lire();
-          }}
-        >
-          {P.remettre}
-        </button>
-      </p>
-    );
-  const toutes = [...(etat.rencontre ? [etat.rencontre] : []), ...etat.recues];
-  if (!toutes.length) return null;
-  const remplacer = (x: RencontreVue) =>
-    setEtat((e) => (!e ? e : x.recue ? { ...e, recues: e.recues.map((y) => (y.id === x.id && y.jour === x.jour ? x : y)) } : { ...e, rencontre: x }));
-  const retirer = (x: RencontreVue) => setEtat((e) => (!e ? e : x.recue ? { ...e, recues: e.recues.filter((y) => !(y.id === x.id && y.jour === x.jour)) } : { ...e, rencontre: null }));
-  return (
-    <section className="rc" aria-label={P.titre} data-rencontres>
-      {toutes.map((r) => (
-        <CarteRencontre key={`${r.jour}-${r.id}`} r={r} onChange={remplacer} onRetirer={() => (r.recue ? retirer(r) : void lire())} />
-      ))}
-      <style>{STYLES_RENCONTRE}</style>
-    </section>
   );
 }
 

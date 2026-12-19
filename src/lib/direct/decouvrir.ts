@@ -133,7 +133,7 @@ export const PHRASES_PASSIONS = {
  */
 export const CHOIX_THEMES_NOMBRE = 3;
 export const PHRASES_FIGURINE_CHOISIT = {
-  sur: "Ta figurine est née",
+  sur: "Ton Mini-moi est né",
   titre: "Touche ce qui te fait réagir",
   bonjour: "Salut ! Choisis 3 trucs qui te font réagir. Je prendrai parti avec toi.",
   trop: "Trois, pas plus ! Touche un rond pour en retirer un.",

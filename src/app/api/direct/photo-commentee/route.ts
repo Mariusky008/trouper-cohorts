@@ -32,13 +32,14 @@ import { habitantCourant } from "@/lib/direct/habitant";
 import { mesScenes, changerRegleScene, maRegleScene, repondreMiseEnScene, commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre, trancher } from "@/lib/direct/photo-commentee-serveur";
 import { PHRASES_PHOTO_COMMENTEE as P } from "@/lib/direct/photo-commentee";
 import { doubleVerdict } from "@/lib/direct/double-verdict-serveur";
+import { monAngeEtMonDemon } from "@/lib/direct/ange-demon-fabrique-serveur";
 import { PHRASES_VERDICT as V } from "@/lib/direct/double-verdict";
 import { changerNotrePhoto, demanderLeFaceAFace, epinglerUnMessage, maPhotoDuMoment, notreDuo, photosDesDuos } from "@/lib/direct/notre-photo-serveur";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const sansCache = { "cache-control": "private, no-store" };
-const sansFigurine = () => NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403, headers: sansCache });
+const sansFigurine = () => NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 403, headers: sansCache });
 
 export async function GET(req: Request) {
   const supabase = createAdminClient();
@@ -47,7 +48,11 @@ export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   if (q.get("scenes") === "1") return NextResponse.json({ ok: true, scenes: await mesScenes(supabase, moi) }, { headers: sansCache });
   if (q.get("reglage") === "1") return NextResponse.json({ ok: true, scene: await maRegleScene(supabase, moi.id) }, { headers: sansCache });
-  if (q.get("moment") === "1") return NextResponse.json({ ok: true, moment: await maPhotoDuMoment(supabase, moi) }, { headers: sansCache });
+  // (🐞 l'audit du 18 décembre 2026, B16 : et si son Ange et son Démon sont faits — sinon, la tuile ne s'affiche pas)
+  if (q.get("moment") === "1") {
+    const [moment, ad] = await Promise.all([maPhotoDuMoment(supabase, moi), monAngeEtMonDemon(supabase, moi.id).catch(() => null)]);
+    return NextResponse.json({ ok: true, moment, angeDemon: Boolean(ad) }, { headers: sansCache });
+  }
   if (q.has("duos")) return NextResponse.json({ ok: true, ...(await photosDesDuos(supabase, moi, q.get("duos"))) }, { headers: sansCache });
   const duo = q.get("duo");
   if (duo) {
@@ -58,6 +63,10 @@ export async function GET(req: Request) {
   const [photos, mienne, proches] = await Promise.all([filDesPhotos(supabase, moi), moiAssis(supabase, moi), mesProches(supabase, moi)]);
   return NextResponse.json({ ok: true, photos, moi: mienne, proches }, { headers: sansCache });
 }
+
+/** (🐞 audit du 18 déc. 2026, B9) l'IA a répondu sans rien d'utilisable : « rien trouvé à dire » ; elle n'a pas répondu
+ * (Google en erreur, trop long, réseau, pas branchée) : c'est une panne, on le dit. */
+const rateOuPanne = (r: { erreur?: string; detail?: string }) => (r.erreur === "rate" && (r.detail ?? "").startsWith("réponse illisible") ? P.rate : P.panneIa);
 
 export async function POST(req: Request) {
   const p = (await req.json().catch(() => null)) as Record<string, unknown> | null;
@@ -76,13 +85,13 @@ export async function POST(req: Request) {
     const r = await proposer(supabase, moi, p.photo, p.ia === true, p.qui, p.extrait);
     if ("propositions" in r) return NextResponse.json({ ok: true, propositions: r.propositions }, { headers: sansCache });
     if ("repliques" in r) return NextResponse.json({ ok: true, repliques: r.repliques }, { headers: sansCache });
-    const texte = r.erreur === "plus-aujourdhui" ? "Assez de propositions pour aujourd’hui. Écris ta phrase." : r.erreur === "photo" ? "Cette photo ne passe pas. Choisis-en une autre." : P.rate;
+    const texte = r.erreur === "plus-aujourdhui" ? "Assez de propositions pour aujourd’hui. Écris ta phrase." : r.erreur === "photo" ? "Cette photo ne passe pas. Choisis-en une autre." : rateOuPanne(r);
     return NextResponse.json({ error: texte, erreur: r.erreur, detail: r.detail }, { status: r.erreur === "photo" ? 400 : r.erreur === "plus-aujourdhui" ? 429 : 502, headers: sansCache });
   }
   if (p?.action === "proposer-commentaire") {
     const r = await proposerCommentaire(supabase, moi, p.id);
     if ("propositions" in r) return NextResponse.json({ ok: true, propositions: r.propositions }, { headers: sansCache });
-    const texte = r.erreur === "plus-aujourdhui" ? "Assez de propositions pour aujourd’hui. Écris ta phrase." : r.erreur === "interdit" || r.erreur === "photo" ? "Cette photo n’est plus là." : P.rate;
+    const texte = r.erreur === "plus-aujourdhui" ? "Assez de propositions pour aujourd’hui. Écris ta phrase." : r.erreur === "interdit" || r.erreur === "photo" ? "Cette photo n’est plus là." : rateOuPanne(r);
     return NextResponse.json({ error: texte, erreur: r.erreur, detail: r.detail }, { status: r.erreur === "interdit" || r.erreur === "photo" ? 404 : r.erreur === "plus-aujourdhui" ? 429 : 502, headers: sansCache });
   }
   if (p?.action === "trancher") {

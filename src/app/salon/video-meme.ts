@@ -356,7 +356,7 @@ export async function fabriquerVideoMeme(o: {
       g.fillStyle = "#fff";
       g.font = `900 54px ${police}`;
       g.fillText("Fais ton mème", W / 2, H * 0.52);
-      g.fillText("avec ta figurine", W / 2, H * 0.57);
+      g.fillText("avec ton Mini-moi", W / 2, H * 0.57);
       g.fillStyle = "#ffd99a";
       g.font = `800 40px ${police}`;
       g.fillText("clikme.fr", W / 2, H * 0.65);

@@ -124,7 +124,7 @@ while (Date.now() - t0 < 16000) {
   }
   await p.waitForTimeout(80);
 }
-ok(JSON.stringify(vus) === JSON.stringify(DITS), `la figurine de Sam redit ses trois messages, un à un, dans l'ordre (${JSON.stringify(vus)})`);
+ok(JSON.stringify(vus) === JSON.stringify(DITS), `le Mini-moi de Sam redit ses trois messages, un à un, dans l'ordre (${JSON.stringify(vus)})`);
 ok(fini && fini - t0 < 14000, `en moins de 12 s, l'ouverture comprise (${fini ? fini - t0 : "—"} ms)`);
 ok((await texte(".sd-bulle.autre")) === DITS[2], "le dernier reste");
 // (parti il y a vingt minutes : « hier » si l'essai passe entre minuit et minuit vingt, à l'heure de Paris)
@@ -145,7 +145,7 @@ ok(depuis(tB) >= 3, `les deux là : le pouls bat toutes les 1,5 s (${depuis(tB)}
 
 // ═══ IL ÉCRIT, PUIS SON MESSAGE ARRIVE ═══
 await poster(SAM, { action: "prepare", cle: LEA.cle, oui: true });
-ok(await attendre(async () => (await p.locator(".sd-bulle[data-ecrit]").count()) === 1, 3500), "Sam écrit : « … » au-dessus de sa figurine");
+ok(await attendre(async () => (await p.locator(".sd-bulle[data-ecrit]").count()) === 1, 3500), "Sam écrit : « … » au-dessus de son Mini-moi");
 const badge = Number(await texte(".sd-fil .sd-badge")) || 0;
 const teteMoi = () => p.evaluate(() => getComputedStyle(document.querySelector('.sc-tete[data-tete="moi"]')).transform);
 await poster(SAM, { action: "prepare", cle: LEA.cle, oui: false });
@@ -159,7 +159,7 @@ for (let i = 0; i < 15 && !bouge; i++) {
   await p.waitForTimeout(100);
   bouge = (await teteMoi()) !== tete0;
 }
-ok(bouge, "la figurine de Léa réagit (« ! » : un sursaut)");
+ok(bouge, "le Mini-moi de Léa réagit (« ! » : un sursaut)");
 await p.screenshot({ path: `${D}/salon-pouls-2-direct.png` });
 
 // ═══ LÉA ÉCRIT : SAM LE VOIT ═══

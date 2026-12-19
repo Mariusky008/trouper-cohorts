@@ -123,9 +123,9 @@ export function CompagnonEssai() {
     <section aria-label="Le compagnon, l'essai du chat" style={{ margin: "18px 0", padding: 16, border: "1px solid #e3d7c8", borderRadius: 16, background: "#fffaf3" }}>
       <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>🐾 Le compagnon : l’essai du chat (C0)</h2>
       <p style={{ margin: "0 0 12px", color: "#555", lineHeight: 1.45 }}>
-        Un chat en petit jouet de vinyle, dans le style de ta figurine : son image de référence, puis huit boucles (une pose, puis quatre secondes de vidéo sur un fond vert, que ton
+        Un chat en petit jouet de vinyle, dans le style de ton Mini-moi : son image de référence, puis huit boucles (une pose, puis quatre secondes de vidéo sur un fond vert, que ton
         téléphone retire au moment de jouer). Le même pour tous : fait une fois, rien à payer par personne. Environ {euros(total)} $ pour le chat entier ({euros(COUT.reference)} $ la
-        référence, {euros(COUT.pose)} $ chaque pose, {euros(COUT.boucle)} $ chaque boucle). Juge-le sur ton téléphone : le style, la constance, s’il vit bien à côté de ta figurine.
+        référence, {euros(COUT.pose)} $ chaque pose, {euros(COUT.boucle)} $ chaque boucle). Juge-le sur ton téléphone : le style, la constance, s’il vit bien à côté de ton Mini-moi.
       </p>
       {etat && !etat.moteurs.image && <p style={{ color: "#b3261e" }}>Le moteur d’image n’est pas branché ici.</p>}
       {etat && !etat.moteurs.video && <p style={{ color: "#b3261e" }}>Le moteur vidéo de Google n’est pas branché : ajoute GEMINI_VIDEO_API_KEY dans Vercel.</p>}
@@ -226,7 +226,7 @@ export function CompagnonEssai() {
           <img src={etat.decor} alt="Ton univers" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
           {etat.figurine && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={etat.figurine} alt="Ta figurine assise" style={{ position: "absolute", left: `${place.x * 100}%`, bottom: `${(1 - place.y) * 100}%`, height: `${hauteurFigurine * 100}%`, transform: "translateX(-50%)", filter: "drop-shadow(0 10px 10px rgba(0,0,0,.4))" }} />
+            <img src={etat.figurine} alt="Ton Mini-moi assis" style={{ position: "absolute", left: `${place.x * 100}%`, bottom: `${(1 - place.y) * 100}%`, height: `${hauteurFigurine * 100}%`, transform: "translateX(-50%)", filter: "drop-shadow(0 10px 10px rgba(0,0,0,.4))" }} />
           )}
           {ici?.video && plan.cle === "marche" ? (
             <span className="ce-promene" style={{ position: "absolute", left: "80%", bottom: `${(bas - PIED * H) * 100}%`, height: `${H * 100}%`, aspectRatio: "9 / 16", transform: "translateX(-50%)", zIndex: 2, animation: "ce-promene 12s linear infinite" }}>

@@ -9,7 +9,7 @@ import { choisirSonRole, monAffaire, voterAffaire } from "@/lib/direct/qui-a-fai
 
 export const dynamic = "force-dynamic";
 const sansCache = { "cache-control": "private, no-store" };
-const SANS_COMPTE = { error: "Crée d’abord ta figurine." };
+const SANS_COMPTE = { error: "Crée d’abord ton Mini-moi." };
 
 export async function GET() {
   const supabase = createAdminClient();

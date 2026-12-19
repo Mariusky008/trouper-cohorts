@@ -81,7 +81,7 @@ export async function GET(req: Request) {
             {prenom ? <span style={{ fontSize: grand, fontWeight: 800, lineHeight: 1.05, color: "#FF4FAE" }}>{prenom}</span> : null}
             <span style={{ fontSize: prenom ? 50 : 60, fontWeight: 800, lineHeight: 1.18 }}>{prenom ? (chez ? `t’invite chez ${chez}` : "t’invite devant sa télé") : "Une place t’attend"}</span>
             <span style={{ fontSize: prenom ? 50 : 60, fontWeight: 800, lineHeight: 1.18 }}>{prenom ? "" : "devant la télé"}</span>
-            <span style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.35, color: "#E5CFC0", marginTop: 14 }}>{prenom ? "Une place t’attend à côté de sa figurine : vous regardez des vidéos ensemble." : "Vos figurines côte à côte, devant les mêmes vidéos."}</span>
+            <span style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.35, color: "#E5CFC0", marginTop: 14 }}>{prenom ? "Une place t’attend à côté de son Mini-moi : vous regardez des vidéos ensemble." : "Vos Mini-moi côte à côte, devant les mêmes vidéos."}</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", alignSelf: "flex-start", marginTop: 36, padding: "12px 30px 12px 14px", borderRadius: 999, backgroundColor: "#FFF4E6", color: "#2A0F1F", fontSize: 30, fontWeight: 800 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}

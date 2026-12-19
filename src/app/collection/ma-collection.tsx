@@ -50,7 +50,9 @@ import { STYLES_FIGURINE_DU_MOIS } from "./figurine-du-mois";
 import { MesMemes, STYLES_MES_MEMES } from "./mes-memes";
 import { TeleDuJourEcran } from "./tele-du-jour";
 import { FilDecouvrir, STYLES_FIL } from "./fil-decouvrir";
-import { EVENEMENT_OUVRIR_FIGURINES, FilVideos, STYLES_FIL_VIDEOS, filVideosChoisi, prechargerFilVideos } from "./fil-videos";
+import { FilVideos, useFilVideosPrecharge } from "./fil-videos-paresseux";
+import { filVideosChoisi, prechargerFilVideos } from "./fil-videos-depart";
+import { STYLES_FIL_VIDEOS } from "./fil-videos-styles";
 import { STYLES_APERCU, useSuspendreApercus } from "./apercu-video";
 import { PHRASES_FIL_VIDEOS } from "@/lib/direct/fil-videos";
 import { STYLES_QUOI_DE_NEUF } from "./quoi-de-neuf";
@@ -83,6 +85,8 @@ import { STYLES_EXTRAIT } from "./photo-commentee/video-du-jour";
 import { STYLES_AMI } from "./photo-commentee/ami-en-scene";
 import { STYLES_RENCONTRE, STYLES_RENCONTRE_ASSISE } from "./photo-commentee/rencontre-assise";
 import { BienvenueDemo, DemoPasChargee } from "./bienvenue-demo";
+import { DemoPablito } from "./demo-pablito";
+import { DEMO_PHOTO_A_L_ARRIVEE, type CleDemoPablito } from "@/lib/direct/demo-pablito";
 import { BienvenueSelonPablito, STYLES_BIENVENUE_CHEZ } from "./bienvenue-chez";
 import { BIENVENUE_CHEZ_PABLITO } from "@/lib/direct/bienvenue";
 import { MaMaison, STYLES_MA_MAISON } from "./ma-maison";
@@ -133,7 +137,7 @@ type Onglet = (typeof MENU)[number]["cle"] | "maison" | "groupes" | "figurines";
  */
 const MENU_UNIVERS = [
   { cle: "decouvrir", nom: "Découvrir" },
-  { cle: "figurines", nom: "Figurines" },
+  { cle: "figurines", nom: "Mini-moi" },
   { cle: "groupes", nom: "Mes bandes" },
   { cle: "maison", nom: "Ma maison" },
 ] as const;
@@ -228,6 +232,8 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
     const oui = filVideosChoisi();
     void Promise.resolve().then(() => setFilVideos(oui));
   }, []);
+  // ⚡ (audit du 18 déc. 2026) le code du fil des vidéos, téléchargé à part, dans un temps mort après le premier affichage
+  useFilVideosPrecharge(filVideos === true);
   // 🔒 « NE PERDS JAMAIS TA FIGURINE » (7 novembre 2026, l'avis d'un ami) : une ligne de la page sous son prénom (le cadenas doré du haut, parti le 26 novembre 2026),
   // tant que son adresse ne la protège pas ; il ouvre une feuille (null : jamais ouverte, rien n'y est encore monté)
   const [proteger, setProteger] = useState<boolean | null>(null);
@@ -377,12 +383,15 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
   }, [finirBienvenue, univers, allerA]);
   // 👋 REVOIR LA DÉMO DE LA BIENVENUE (`?demo=bienvenue`, depuis la page de l'essai du visage) : qui a déjà sa figurine la
   // revoit aussi — rien n'est retenu, rien ne change. (5 décembre 2026) `?demo=longue` : la version longue, mise de côté
-  // « pour autre chose » quand l'intro de 40 s l'a remplacée.
-  const [revoirDemo, setRevoirDemo] = useState<false | "intro" | "longue">(false);
+  // « pour autre chose » quand l'intro de 40 s l'a remplacée. (🎬 18 décembre 2026, les trois démos courtes de Pablito,
+  // `demo-pablito.tsx` : `?demo=photo|ange|figurine` ; `?demo=bienvenue` est la démo de l'arrivée, donc la photo commentée ;
+  // `?demo=intro` garde l'ancienne intro)
+  const [revoirDemo, setRevoirDemo] = useState<false | "intro" | "longue" | CleDemoPablito>(false);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("demo");
-    if (q !== "bienvenue" && q !== "longue") return;
-    const t = window.setTimeout(() => setRevoirDemo(q === "longue" ? "longue" : "intro"), 0);
+    const v = q === "longue" || q === "intro" || q === "photo" || q === "ange" || q === "figurine" ? q : q === "bienvenue" ? (DEMO_PHOTO_A_L_ARRIVEE ? "photo" : "intro") : null;
+    if (!v) return;
+    const t = window.setTimeout(() => setRevoirDemo(v), 0);
     return () => window.clearTimeout(t);
   }, []);
   const fermerDemo = useCallback(() => {
@@ -487,9 +496,8 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
       document.removeEventListener("visibilitychange", battre);
     };
   }, [compte, prete]);
-  // ＋ (10 décembre 2026, le propriétaire : « le bouton Créer devrait être sur la page Figurines ») il a quitté Découvrir
-  const voitCreer = debloque("creer", premiersPas, premiersPasAllume);
-  // 🎭 (la scène du jour) « Ton humeur » et la feuille du matin mènent à sa scène, dans l'onglet Figurines
+  // 🎭 « Ton humeur » mène à l'onglet Figurines (la photo commentée depuis le lot PC16 : l'ancienne scène est effacée), et
+  // l'ancienne feuille du matin reste fermée (`HumeurDuMatin`, `versScene`)
   const versLaScene = useMemo(() => (voitScenes ? () => aller("figurines", undefined, false, true) : undefined), [voitScenes, aller]);
   // ce qui attend dans chaque onglet (un point qui pulse)
   const pastilles: Partial<Record<Onglet, string>> = {
@@ -554,7 +562,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             )}
             {/* 🃏 « MOI », SOUS SON PRÉNOM (8 novembre 2026 : « Proches » a pris sa place dans le menu) */}
             {compte ? (
-              <button type="button" className={`mc-moi${vue === "personnage" ? " pris" : ""}`} aria-label="Moi : ma figurine, mes réglages" aria-current={vue === "personnage" ? "page" : undefined} onClick={() => aller("personnage", undefined, false, true)}>
+              <button type="button" className={`mc-moi${vue === "personnage" ? " pris" : ""}`} aria-label="Moi : mon Mini-moi, mes réglages" aria-current={vue === "personnage" ? "page" : undefined} onClick={() => aller("personnage", undefined, false, true)}>
                 {prete && etat?.neutre ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={etat.neutre} alt="" draggable={false} />
@@ -601,7 +609,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             <section className="mc-onglet mc-fil" id="o-decouvrir" hidden={vue !== "decouvrir"} aria-label="Découvrir">
               <OngletVisible.Provider value={vue === "decouvrir"}>
                 {filVideos === null ? null : filVideos ? (
-                  <FilVideos onCreer={creerFigurine} />
+                  <FilVideos onCreer={creerFigurine} sansCompte={!qui} />
                 ) : (
                   <FilDecouvrir
                     onAutour={() => aller("autour", undefined, false, true)}
@@ -626,21 +634,11 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             </section>
           )}
 
-          {/* 🎭 FIGURINES (9 décembre 2026, `scene-du-jour.tsx`) : sa scène du jour, celles de ses amis ; puis les vidéos */}
+          {/* 🎭 FIGURINES : la photo commentée (`photo-commentee/fil-photos.tsx`, depuis le 17 décembre 2026) */}
           {ouverts.has("figurines") && (
-            <section className="mc-onglet" id="o-figurines" hidden={vue !== "figurines"} aria-label="Figurines">
+            <section className="mc-onglet" id="o-figurines" hidden={vue !== "figurines"} aria-label="Mini-moi">
               <OngletVisible.Provider value={vue === "figurines"}>
-                {/* (＋ Créer : un rond en haut du fil des figurines, maquette validée le 10 décembre 2026) */}
-                <OngletFigurines
-                  creer={voitCreer}
-                  onVideos={(id) => {
-                    // (le fil pas encore monté lit `?figurines=1` ; monté, il entend l'événement)
-                    window.history.replaceState(window.history.state, "", `${window.location.pathname}?figurines=${id ?? 1}${window.location.hash}`);
-                    aller("decouvrir", undefined, false, true);
-                    // (le fil se monte peut-être à l'instant : l'onglet « Figurines » s'ouvre juste après)
-                    window.setTimeout(() => window.dispatchEvent(new CustomEvent(EVENEMENT_OUVRIR_FIGURINES, { detail: id })), 60);
-                  }}
-                />
+                <OngletFigurines />
               </OngletVisible.Provider>
             </section>
           )}
@@ -704,7 +702,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
 
         {/* 🔒 son adresse protège sa figurine : un code suffit pour la retrouver sur un autre téléphone */}
         {prete && proteger !== null && (
-          <Feuille ouverte={proteger} onFermer={() => setProteger(false)} titre="Ne perds jamais ta figurine" className="mc-feuille-proteger">
+          <Feuille ouverte={proteger} onFermer={() => setProteger(false)} titre="Ne perds jamais ton Mini-moi" className="mc-feuille-proteger">
             <ProtegerFigurine mode="proteger" protegee={etat?.protegee} onFait={(a) => setEtat((e) => (e ? { ...e, protegee: a } : e))} />
           </Feuille>
         )}
@@ -746,9 +744,20 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             const creer = creerFigurine;
             const deja = dejaUneFigurine;
             const ancienne = () => <BienvenueTuto onFini={finirBienvenue} onCreer={creer} catalogue={maison} />;
-            return BIENVENUE_CHEZ_PABLITO ? <BienvenueSelonPablito onFini={finirBienvenue} onCreer={creer} /> : <BienvenueDemo longue={revoirDemo === "longue"} onFini={finirBienvenue} onCreer={creer} onDeja={deja} secours={ancienne} />;
+            if (BIENVENUE_CHEZ_PABLITO) return <BienvenueSelonPablito onFini={finirBienvenue} onCreer={creer} />;
+            // (🎬 18 décembre 2026 : à l'arrivée, la démo courte de la photo commentée — `?demo=intro` et `?demo=longue`
+            // gardent l'ancienne)
+            const pablito = revoirDemo === "photo" || revoirDemo === "ange" || revoirDemo === "figurine" ? revoirDemo : DEMO_PHOTO_A_L_ARRIVEE && !revoirDemo ? "photo" : null;
+            // (rejouée par `?demo=`, elle se ferme pour de bon : sinon celle d'après la bienvenue reprendrait aussitôt)
+            const fin = (f: () => void) => () => {
+              if (revoirDemo) fermerDemo();
+              f();
+            };
+            if (pablito) return <DemoPablito demo={pablito} onFini={fin(finirBienvenue)} onCreer={fin(creer)} onDeja={fin(deja)} />;
+            return <BienvenueDemo longue={revoirDemo === "longue"} onFini={finirBienvenue} onCreer={creer} onDeja={deja} secours={ancienne} />;
           })()}
-        {charge && !bienvenue && revoirDemo && <BienvenueDemo longue={revoirDemo === "longue"} onFini={fermerDemo} onCreer={fermerDemo} onDeja={fermerDemo} secours={(reessayer) => <DemoPasChargee reessayer={reessayer} fermer={fermerDemo} />} />}
+        {charge && !bienvenue && (revoirDemo === "intro" || revoirDemo === "longue") && <BienvenueDemo longue={revoirDemo === "longue"} onFini={fermerDemo} onCreer={fermerDemo} onDeja={fermerDemo} secours={(reessayer) => <DemoPasChargee reessayer={reessayer} fermer={fermerDemo} />} />}
+        {charge && !bienvenue && (revoirDemo === "photo" || revoirDemo === "ange" || revoirDemo === "figurine") && <DemoPablito demo={revoirDemo} onFini={fermerDemo} onCreer={fermerDemo} onDeja={fermerDemo} />}
 
         {/* LE MENU, EN BAS (6 novembre 2026 : « il faut qu'on voie en un coup d'œil qu'on est différent ») : un dock qui flotte ;
             au milieu, en gros bouton rond avec SA figurine dedans : « Créer » (7 novembre 2026), puis « Chez moi » (le menu à
@@ -891,12 +900,12 @@ button.mc-moi img,button.mc-moi > span{flex:none;display:grid;place-items:center
 .mc-feuille-proteger .cn-proteger > b{padding-right:40px;font-size:19px}
 .mc-onglets{padding:14px 16px 0}
 .mc:has(.mc-bande-creer){padding-bottom:calc(176px + env(safe-area-inset-bottom))}
-/* ✨ (S4) sans figurine : le bouton du haut, et la bande au-dessus du menu, sur chaque onglet */
+/* ✨ (S4) sans Mini-moi : le bouton du haut, et la bande au-dessus du menu, sur chaque onglet */
 button.mc-moi-creer{padding:3px 14px;background:linear-gradient(135deg,#FF2E9A,#FF7A59)}
 .mc-bande-creer{position:fixed;left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:19;display:flex;gap:8px;max-width:516px;margin:0 auto}
 .mc-bande-faire{flex:1;min-height:46px;padding:10px 16px;border:0;border-radius:16px;
   background:linear-gradient(135deg,#FF2E9A,#FF7A59);color:#fff;font:inherit;font-size:15px;font-weight:800;text-align:center;cursor:pointer;box-shadow:0 12px 26px -12px rgba(255,46,154,.95);-webkit-tap-highlight-color:transparent}
-/* 🔑 (14/12) « J'ai déjà une figurine » : à côté, plus discret — l'adresse e-mail et le code la ramènent */
+/* 🔑 (14/12) « J'ai déjà un Mini-moi » : à côté, plus discret — l'adresse e-mail et le code la ramènent */
 .mc-bande-deja{flex:0 0 auto;max-width:34%;min-height:46px;padding:6px 12px;border:1px solid rgba(255,244,230,.35);border-radius:16px;background:rgba(20,14,12,.92);color:#FFF4E6;font:inherit;font-size:12.5px;font-weight:700;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mc-bande-faire:focus-visible,.mc-bande-deja:focus-visible,button.mc-moi-creer:focus-visible{outline:2px solid #FFF4E6;outline-offset:3px}
 .mc-onglet{animation:mc-entre .35s cubic-bezier(.2,.9,.3,1)}
@@ -934,7 +943,7 @@ button.mc-moi-creer{padding:3px 14px;background:linear-gradient(135deg,#FF2E9A,#
 .mc-nav button.pris .mc-nav-ico svg{color:#FFF4E6;opacity:1}
 .mc-nav small{font-size:11px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
 .mc-nav button.pris small{background:linear-gradient(90deg,#FFC8E6,#F2C46B);-webkit-background-clip:text;background-clip:text;color:transparent}
-/* au milieu (« Créer », puis « Chez moi ») : le gros bouton rond, avec SA figurine dedans */
+/* au milieu (« Créer », puis « Chez moi ») : le gros bouton rond, avec Son Mini-moi dedans */
 .mc-nav-centre .mc-nav-ico{width:62px;height:62px;margin-top:-32px;border-radius:50%;color:#fff;background:conic-gradient(from 210deg,#FF2E9A,#FF7A59,#F2C46B,#FF2E9A);box-shadow:0 0 0 5px #1d0a17,0 14px 26px -8px rgba(255,46,154,.95)}
 .mc-nav-centre .mc-nav-ico svg{width:30px;height:30px;color:#fff;opacity:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
 .mc-nav-centre .mc-nav-ico img{width:54px;height:54px;border-radius:50%;object-fit:cover;object-position:50% 16%;background:#3a1530}

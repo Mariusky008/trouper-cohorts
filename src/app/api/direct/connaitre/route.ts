@@ -89,7 +89,7 @@ export async function POST(request: Request) {
       await supabase.from("human_habitants").update({ email_verifie_le: maintenant }).eq("id", s(proprio.id));
       return NextResponse.json({ ok: true, retrouvee: true, a: adresseMasquee(email) }, { headers: sansCache });
     }
-    if (!moi) return NextResponse.json({ error: "Aucune figurine n'est liée à cette adresse." }, { status: 404 });
+    if (!moi) return NextResponse.json({ error: "Aucun Mini-moi n'est lié à cette adresse." }, { status: 404 });
     // SON ADRESSE PROTÈGE SA FIGURINE (une autre adresse confirmée pour le résumé ne passe pas en douce à celle-ci)
     await supabase
       .from("human_habitants")
@@ -98,7 +98,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, protegee: true, a: adresseMasquee(email) }, { headers: sansCache });
   }
 
-  if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403 });
+  if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 403 });
   if (p?.action === "question") {
     const r = await repondreALaQuestion(supabase, moi, p.cle, p.texte);
     if (r.error) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400 });

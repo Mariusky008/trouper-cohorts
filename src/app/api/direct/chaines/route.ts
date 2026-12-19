@@ -17,7 +17,7 @@ import { mesChaines, nePlusSuivre, suivreChaine } from "@/lib/direct/chaines-ser
 export const dynamic = "force-dynamic";
 
 const sansCache = { "cache-control": "private, no-store" };
-const SANS_COMPTE = { error: "Crée d’abord ta figurine sur ce téléphone." };
+const SANS_COMPTE = { error: "Crée d’abord ton Mini-moi sur ce téléphone." };
 
 export async function GET() {
   const supabase = createAdminClient();

@@ -157,9 +157,9 @@ const chez = lea.locator('.mmc-scene[data-piece="salon"]');
 const bouton = chez.locator('.mmc-double[data-geste="ma-figurine"]');
 
 // ═══ SA MAISON, ÉPURÉE : LA FIGURINE AU CENTRE ═══
-ok(await attendre(lea, async () => (await chez.locator('.mmc-fig [data-tete-du-jour="triste"]').count()) === 1, 30000), "chez elle : sa figurine fait la tête de son humeur (triste)");
+ok(await attendre(lea, async () => (await chez.locator('.mmc-fig [data-tete-du-jour="triste"]').count()) === 1, 30000), "chez elle : son Mini-moi fait la tête de son humeur (triste)");
 ok((await chez.locator('.mmc-fig[data-ma-figurine="1"] .mmc-halo').count()) === 1, "… elle brille (son halo)");
-ok(await attendre(lea, async () => /Ma figurine/.test(await texte(bouton)) && /À préparer aujourd’hui/.test(await texte(bouton.locator("[data-pastille-double]")))), "« ✨ Ma figurine », sa pastille « À préparer aujourd’hui »");
+ok(await attendre(lea, async () => /Mon Mini-moi/.test(await texte(bouton)) && /À préparer aujourd’hui/.test(await texte(bouton.locator("[data-pastille-double]")))), "« ✨ Mon Mini-moi », sa pastille « À préparer aujourd’hui »");
 const [bb, b0] = await Promise.all([bouton.boundingBox(), chez.locator(".mmc-tuiles .mmc-gros-bouton").first().boundingBox()]);
 ok(bb && b0 && bb.width > b0.width * 2 && bb.height >= b0.height && bb.y < b0.y, `… le plus gros bouton de la page, au-dessus des trois autres (${Math.round(bb?.width)} × ${Math.round(bb?.height)} pt)`);
 ok((await chez.locator("[data-fanions]").count()) === 0 && (await chez.locator(".mmc-puces").count()) === 0, "plus de fanions, plus de « Aujourd'hui, si tu veux »");
@@ -170,14 +170,14 @@ await lea.screenshot({ path: `${D}/mon-double-1-maison.png` });
 // (✨ depuis le portrait, 6 décembre 2026 : toucher sa figurine la fait parler ; le gros bouton ouvre son double)
 await lea.locator(".mmc-double").click();
 const md = lea.locator("[data-mon-double]");
-ok(await attendre(lea, async () => /Mon double du jour/.test(await texte(md.locator(".md-haut"))) && /C’est elle que tout le monde voit/.test(await texte(md.locator(".md-haut")))), "« ✨ Ma figurine » : « Mon double du jour — C'est elle que tout le monde voit »");
+ok(await attendre(lea, async () => /Mon double du jour/.test(await texte(md.locator(".md-haut"))) && /C’est lui que tout le monde voit/.test(await texte(md.locator(".md-haut")))), "« ✨ Mon Mini-moi » : « Mon double du jour — C'est elle que tout le monde voit »");
 ok(await attendre(lea, async () => /triste/i.test(await texte(md.locator("[data-etiquette]"))) && (await md.locator('.md-scene [data-tete-du-jour="triste"]').count()) === 1), `… sa tête : celle de son humeur (${await texte(md.locator("[data-etiquette]"))})`);
 const onglets = await md.locator("[data-onglet]").evaluateAll((l) => l.map((x) => x.getAttribute("data-onglet")).join());
 ok(onglets === "tete,pancarte,miroir,reactions,bonjour,mois,cotes", `ses sept onglets (${onglets})`);
 ok(/Mon humeur \(triste/i.test(await texte(md.locator('[data-tete="humeur"]'))) && (await md.locator('[data-panneau="tete"] [data-tete]').count()) === 9, "😊 « Sa tête du jour » : « Mon humeur (…) », puis ses huit têtes");
 await md.locator('[data-tete="rire"]').click();
 ok(await attendre(lea, async () => (await md.locator('[data-tete="rire"]').getAttribute("aria-pressed")) === "true" && /Partout aujourd’hui : .*rire/i.test(await texte(md.locator("[data-dit]")))), `😂 le rire : « ✓ Partout aujourd’hui : … » (${await texte(md.locator("[data-dit]"))})`);
-ok(await attendre(lea, async () => (await md.locator('.md-scene [data-tete-du-jour="rire"]').count()) === 1), "… sa figurine rit");
+ok(await attendre(lea, async () => (await md.locator('.md-scene [data-tete-du-jour="rire"]').count()) === 1), "… son Mini-moi rit");
 await lea.screenshot({ path: `${D}/mon-double-2-tete.png` });
 
 // 🪧 sa pancarte
@@ -185,7 +185,7 @@ await md.locator('[data-onglet="pancarte"]').click();
 ok(await attendre(lea, async () => (await md.locator("[data-idee]").count()) > 2), "🪧 « Sa pancarte » : des idées, pour aller vite");
 await md.locator('[data-champ="pancarte"]').fill("Une bière ce soir ?");
 await md.locator("[data-garder-pancarte]").click();
-ok(await attendre(lea, async () => /ne le dit pas/.test(await texte(md.locator("[data-erreur]")))), "« Une bière ce soir ? » : refusée (« Ça, ta figurine ne le dit pas »)");
+ok(await attendre(lea, async () => /ne le dit pas/.test(await texte(md.locator("[data-erreur]")))), "« Une bière ce soir ? » : refusée (« Ça, ton Mini-moi ne le dit pas »)");
 const PHRASE = "Je fais des crêpes ce soir 🥞";
 await md.locator('[data-champ="pancarte"]').fill(PHRASE);
 await md.locator("[data-garder-pancarte]").click();
@@ -204,7 +204,7 @@ await md.locator('[data-reaction="danse"]').click();
 ok(await attendre(lea, async () => (await md.locator('[data-pop="danse"]').count()) === 1 && (await md.locator(".md-pose.r-danse").count()) === 1), "« Danser » : elle danse");
 // 🗓️ sa figurine du mois
 await md.locator('[data-onglet="mois"]').click();
-ok(await attendre(lea, async () => /Sa figurine du mois/.test(await texte(md))), "🗓️ « Sa figurine du mois »");
+ok(await attendre(lea, async () => /Son Mini-moi du mois/.test(await texte(md))), "🗓️ « Son Mini-moi du mois »");
 // 😇😈 (lot AD3) « Mes côtés » : pas encore faits, on le dit ; faits, l'ange et le démon côte à côte, debout ou assis
 await md.locator('[data-onglet="cotes"]').click();
 ok(await attendre(lea, async () => (await md.locator('[data-deux-cotes="pas"]').count()) === 1 && /pas encore faits/.test(await texte(md.locator('[data-panneau="cotes"]')))), "😇😈 « Mes côtés » : « Ton ange et ton démon ne sont pas encore faits »");
@@ -217,7 +217,7 @@ for (const cle of ["ange-assis-calme", "ange-assis-bouche", "demon-assis-calme",
 await md.locator('[data-onglet="mois"]').click();
 await md.locator('[data-onglet="cotes"]').click();
 ok(await attendre(lea, async () => (await md.locator('[data-deux-cotes="prets"]').count()) === 1), "… faits : « Mes deux côtés »");
-ok((await md.locator("[data-cote]").count()) === 2 && /Mon ange/.test(await texte(md.locator('[data-cote="ange"]'))) && /il a raison/.test(await texte(md.locator('[data-cote="demon"]'))), "… l'ange et le démon côte à côte, avec leurs traits");
+ok((await md.locator("[data-cote]").count()) === 2 && /Mon Ange/.test(await texte(md.locator('[data-cote="ange"]'))) && /il a raison/.test(await texte(md.locator('[data-cote="demon"]'))), "… l'ange et le démon côte à côte, avec leurs traits");
 ok((await md.locator("[data-cote] canvas.mdc-image").count()) === 2, "… debout : leurs images, détourées");
 await md.locator('[data-pose-cotes="assis"]').click();
 ok(await attendre(lea, async () => (await md.locator("[data-cote] [data-rush-vert]").count()) === 2), "🪑 « Assis » : leurs vrais rushes assis");
@@ -229,7 +229,7 @@ await md.locator('[data-onglet="tete"]').click();
 await md.locator("[data-valider]").click();
 ok(await attendre(lea, async () => (await md.count()) === 0), "« ✓ C'est moi aujourd'hui » : retour à sa maison");
 ok(await attendre(lea, async () => (await bouton.getAttribute("data-pret")) === "1" && (await bouton.locator("[data-pastille-double]").count()) === 0), "… la pastille s'en va");
-ok(await attendre(lea, async () => (await chez.locator('.mmc-fig [data-tete-du-jour="rire"]').count()) === 1 && (await chez.locator(".mmc-fig .pcte").getAttribute("data-pancarte")) === PHRASE), "… chez elle, sa figurine rit, sa pancarte au-dessus de sa tête");
+ok(await attendre(lea, async () => (await chez.locator('.mmc-fig [data-tete-du-jour="rire"]').count()) === 1 && (await chez.locator(".mmc-fig .pcte").getAttribute("data-pancarte")) === PHRASE), "… chez elle, son Mini-moi rit, sa pancarte au-dessus de sa tête");
 await lea.waitForTimeout(500);
 await lea.screenshot({ path: `${D}/mon-double-4-pret.png` });
 await lea.reload({ waitUntil: "domcontentloaded" });
@@ -242,7 +242,7 @@ const visite = sam.locator(".mmc-visite .mmc-scene");
 const frapper = visite.locator('[data-geste="frapper"]');
 if (await attendre(sam, async () => (await frapper.count()) === 1, 15000)) await frapper.click();
 ok(await attendre(sam, async () => (await visite.locator('.mmc-fig [data-tete-du-jour="rire"]').count()) === 1 && (await visite.locator(".mmc-fig .pcte").getAttribute("data-pancarte")) === PHRASE, 20000), "Sam, chez Léa : elle rit, sa pancarte au-dessus de sa tête");
-ok((await visite.locator('[data-geste="ma-figurine"]').count()) === 0 && (await visite.locator(".mmc-halo").count()) === 0, "… sans son bouton « Ma figurine » (c'est le sien, pas celui de Sam)");
+ok((await visite.locator('[data-geste="ma-figurine"]').count()) === 0 && (await visite.locator(".mmc-halo").count()) === 0, "… sans son bouton « Mon Mini-moi » (c'est le sien, pas celui de Sam)");
 await sam.waitForTimeout(400);
 await sam.screenshot({ path: `${D}/mon-double-5-visite.png` });
 

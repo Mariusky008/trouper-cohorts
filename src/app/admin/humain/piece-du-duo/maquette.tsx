@@ -400,9 +400,9 @@ export function MaquetteDuo() {
         {sansDuoIci && !aFaireIci && (
           <div className="md-installe" role="status" data-installe="sans-places">
             <p>
-              🪑 Pour que vos figurines s’installent {DANS[p.cle]}, trace d’abord ses deux places
+              🪑 Pour que vos Mini-moi s’installent {DANS[p.cle]}, trace d’abord ses deux places
               <small>
-                Dans « 🧩 L’effet collage » (la page des essais) : choisis cette pièce, puis « ✋ Ajuster leurs places » sous les posées — fais glisser chaque figurine
+                Dans « 🧩 L’effet collage » (la page des essais) : choisis cette pièce, puis « ✋ Ajuster leurs places » sous les posées — fais glisser chaque Mini-moi
                 sur son siège, à sa taille, et « Enregistrer leurs places ».
               </small>
             </p>
@@ -412,7 +412,7 @@ export function MaquetteDuo() {
           <div className="md-installe" role="status" data-installe={rates[ici] ? "rate" : fabrique === ici ? "en-cours" : "attend"}>
             {rates[ici] ? (
               <>
-                <p>Vos figurines n’ont pas pu s’installer {DANS[p.cle]} : {rates[ici]}</p>
+                <p>Vos Mini-moi n’ont pas pu s’installer {DANS[p.cle]} : {rates[ici]}</p>
                 <button
                   type="button"
                   onClick={() =>
@@ -430,7 +430,7 @@ export function MaquetteDuo() {
               <>
                 <i aria-hidden="true" />
                 <p>
-                  Vos figurines s’installent {DANS[p.cle]}…
+                  Vos Mini-moi s’installent {DANS[p.cle]}…
                   <small>Une minute environ, la première fois seulement.</small>
                 </p>
               </>
@@ -551,7 +551,7 @@ export function MaquetteDuo() {
           ) : (
             <>Tous les objets sont là : touche-les.</>
           )}
-          {!places.length && <> Tes deux places 🪑 non plus : tes figurines s’y installeront une fois tracées.</>}
+          {!places.length && <> Tes deux places 🪑 non plus : tes Mini-moi s’y installeront une fois tracées.</>}
           <button type="button" className="clair" onClick={() => setVoirObjets(false)} aria-label="Fermer">
             ✕
           </button>
@@ -624,7 +624,7 @@ export function MaquetteDuo() {
           <button type="button" className="clair" onClick={() => setArrivee((n) => n + 1)}>
             ↻ Rejouer l’arrivée
           </button>
-          {!etat.duo && <small>Choisis d’abord vos deux figurines dans « 🧩 L’effet collage » (la page des essais).</small>}
+          {!etat.duo && <small>Choisis d’abord vos deux Mini-moi dans « 🧩 L’effet collage » (la page des essais).</small>}
         </div>
       )}
 

@@ -52,7 +52,7 @@ function quand(le: string): string {
 /** « encore 22 h », « encore 40 min ». */
 function reste(fin: string): string {
   const s = (Date.parse(fin) - Date.now()) / 1000;
-  if (!Number.isFinite(s) || s <= 0) return "elle s’en va";
+  if (!Number.isFinite(s) || s <= 0) return "il s’en va";
   return s < 3600 ? `encore ${Math.max(1, Math.round(s / 60))} min` : `encore ${Math.round(s / 3600)} h`;
 }
 /** « demain, 14 h 05 ». */
@@ -209,7 +209,7 @@ export function Autour({ allerA }: { allerA: (o: string) => void }) {
       </div>
       <div className="atr-haut">
         <h1>Autour de moi</h1>
-        <p>Les figurines posées aujourd’hui, {ou}</p>
+        <p>Les Mini-moi posés aujourd’hui, {ou}</p>
         <label className="atr-recherche">
           <span aria-hidden="true">🔍</span>
           <input
@@ -235,7 +235,7 @@ export function Autour({ allerA }: { allerA: (o: string) => void }) {
                   {trouves.map((l) => (
                     <li key={l.id}>
                       <button type="button" onClick={() => ouvrirLieu(l.id)}>
-                        {l.emoji} {l.nom} <small>{l.n ? `${l.n} figurine${l.n > 1 ? "s" : ""}` : "personne aujourd’hui"}</small>
+                        {l.emoji} {l.nom} <small>{l.n ? `${l.n} Mini-moi` : "personne aujourd’hui"}</small>
                       </button>
                     </li>
                   ))}
@@ -269,7 +269,7 @@ export function Autour({ allerA }: { allerA: (o: string) => void }) {
               <span>
                 <b>{l.nom}</b>
                 <small>
-                  {l.n ? `${l.n} figurine${l.n > 1 ? "s" : ""}` : "personne aujourd’hui"}
+                  {l.n ? `${l.n} Mini-moi` : "personne aujourd’hui"}
                   {moi && !estZone(l.id) ? ` · ${enMetres(distance(moi, l))}` : ""}
                 </small>
               </span>
@@ -295,7 +295,7 @@ export function Autour({ allerA }: { allerA: (o: string) => void }) {
       ) : (
         <div className="atr-actions">
           <button type="button" className="atr-poser" data-poser onClick={() => setVue({ t: "poser" })}>
-            ＋ Poser ma figurine
+            ＋ Poser mon Mini-moi
           </button>
           <button
             type="button"
@@ -320,13 +320,13 @@ export function Autour({ allerA }: { allerA: (o: string) => void }) {
         <h2>Posées autour de toi aujourd’hui</h2>
         {sansVille ? (
           <div className="atr-invite">
-            <p className="atr-vide">Crée ta figurine : tu verras celles posées dans ta ville, et tu pourras poser la tienne.</p>
+            <p className="atr-vide">Crée ton Mini-moi : tu verras ceux posés dans ta ville, et tu pourras poser le tien.</p>
             <button type="button" className="atr-poser" onClick={() => allerA("figurine")}>
-              🎭 Créer ma figurine
+              🎭 Créer mon Mini-moi
             </button>
           </div>
         ) : carte && carte.derniers.length === 0 ? (
-          <p className="atr-vide">Personne n’a encore posé sa figurine par ici aujourd’hui : pose la tienne !</p>
+          <p className="atr-vide">Personne n’a encore posé son Mini-moi par ici aujourd’hui : pose le tien !</p>
         ) : (
           <div className="afg-derniers">
             {(carte?.derniers ?? []).map((f) => (
@@ -377,7 +377,7 @@ export function Autour({ allerA }: { allerA: (o: string) => void }) {
             setCible(null);
             setVersion((v) => v + 1);
             setVue({ t: "lieu", id: lieu });
-            setToast(`C’est posé : elle reste jusqu’à ${jusqua(fin)}.`);
+            setToast(`C’est posé : il reste jusqu’à ${jusqua(fin)}.`);
           }}
         />
       )}
@@ -391,7 +391,7 @@ export function Autour({ allerA }: { allerA: (o: string) => void }) {
           onRetiree={() => {
             setVersion((v) => v + 1);
             setVue({ t: "lieu", id: vue.f.lieu });
-            setToast("Ta figurine est retirée.");
+            setToast("Ton Mini-moi est retiré.");
           }}
           onSignalee={() => {
             setVersion((v) => v + 1);
@@ -430,14 +430,14 @@ function VueLieu({ id, ville, onFermer, onPoser, onFiche }: { id: string; ville:
         <h2>
           <span aria-hidden="true">{lieu?.emoji ?? "📍"}</span> {nom}
         </h2>
-        <p>{r === null ? "…" : figs.length ? `${figs.length} figurine${figs.length > 1 ? "s" : ""} posée${figs.length > 1 ? "s" : ""} aujourd’hui` : "Personne n’est posé ici aujourd’hui"}</p>
+        <p>{r === null ? "…" : figs.length ? `${figs.length} Mini-moi posé${figs.length > 1 ? "s" : ""} aujourd’hui` : "Personne n’est posé ici aujourd’hui"}</p>
       </header>
-      {r !== null && figs.length === 0 && <p className="atr-vide afg-vide">Personne ici pour l’instant : pose ta figurine, avec ton mot du jour.</p>}
+      {r !== null && figs.length === 0 && <p className="atr-vide afg-vide">Personne ici pour l’instant : pose ton Mini-moi, avec ton mot du jour.</p>}
       <div className="afg-scene" data-figurines={figs.length}>
         {figs.map((f) => {
           const aCote = f.reponseA ? figs.find((o) => o.id === f.reponseA) : undefined;
           return (
-            <button key={f.id} type="button" className={`afg-fig${f.moi ? " moi" : ""}${aCote ? " a-cote" : ""}`} data-fig={f.id} data-moi={f.moi ? "1" : undefined} aria-label={`${f.moi ? "Ta figurine" : f.prenom} : ${f.mot}`} onClick={() => {
+            <button key={f.id} type="button" className={`afg-fig${f.moi ? " moi" : ""}${aCote ? " a-cote" : ""}`} data-fig={f.id} data-moi={f.moi ? "1" : undefined} aria-label={`${f.moi ? "Ton Mini-moi" : f.prenom} : ${f.mot}`} onClick={() => {
                 // (🎙️ « Ma figurine », lot 4 : on touche sa figurine, on entend son bonjour)
                 if (!f.moi) jouerBonjour(f.bonjour);
                 onFiche(f, nom);
@@ -453,11 +453,11 @@ function VueLieu({ id, ville, onFermer, onPoser, onFiche }: { id: string; ville:
       <div className="afg-bas">
         {mienne && (
           <p className="afg-mienne" data-mienne>
-            Ta figurine est ici · {reste(mienne.fin)}
+            Ton Mini-moi est ici · {reste(mienne.fin)}
           </p>
         )}
         <button type="button" className="atr-poser afg-poser-ici" data-poser-ici onClick={onPoser}>
-          {mienne ? "Changer mon mot du jour" : "Poser la mienne ici"}
+          {mienne ? "Changer mon mot du jour" : "Poser le mien ici"}
         </button>
       </div>
     </div>
@@ -563,10 +563,10 @@ function Poser({
         <button type="button" className="atr-fermer" aria-label="Fermer" onClick={onFermer}>
           ✕
         </button>
-        <h2 className="afg-titre">Poser ma figurine</h2>
-        <p className="atr-vide">Il te faut d’abord ta figurine : c’est elle qu’on pose, avec ta vraie tête.</p>
+        <h2 className="afg-titre">Poser mon Mini-moi</h2>
+        <p className="atr-vide">Il te faut d’abord ton Mini-moi : c’est lui qu’on pose, avec ta vraie tête.</p>
         <button type="button" className="atr-poser" onClick={() => allerA("figurine")}>
-          🎭 Créer ma figurine
+          🎭 Créer mon Mini-moi
         </button>
       </div>
     );
@@ -575,8 +575,8 @@ function Poser({
       <button type="button" className="atr-fermer" aria-label="Fermer" onClick={onFermer}>
         ✕
       </button>
-      <h2 className="afg-titre">{reponseA ? "Répondre avec ma figurine" : "Poser ma figurine"}</h2>
-      <p className="afg-sous">{reponseA ? `La tienne s’assoit à côté de celle de ${reponseA.prenom}, avec ton mot.` : "Elle reste 24 heures. Tu la retires quand tu veux."}</p>
+      <h2 className="afg-titre">{reponseA ? "Répondre avec mon Mini-moi" : "Poser mon Mini-moi"}</h2>
+      <p className="afg-sous">{reponseA ? `Le tien s’assoit à côté de celui de ${reponseA.prenom}, avec ton mot.` : "Il reste 24 heures. Tu le retires quand tu veux."}</p>
 
       {/* l'aperçu : elle, sa tête, son mot */}
       <div className="afg-apercu" data-apercu>
@@ -685,9 +685,9 @@ function Poser({
       )}
       <div className="afg-bas">
         <button type="button" className="atr-poser" data-envoyer-pose disabled={!pret || occupe} onClick={() => void poser()}>
-          {reponseA ? "M’asseoir à côté" : "Poser ma figurine"}
+          {reponseA ? "M’asseoir à côté" : "Poser mon Mini-moi"}
         </button>
-        <small className="afg-note">Trois figurines posées par jour au plus.</small>
+        <small className="afg-note">Trois Mini-moi posés par jour au plus.</small>
       </div>
     </div>
   );
@@ -715,14 +715,14 @@ function Fiche({ f, lieuNom, compte, onFermer, onRepondre, onRetiree, onSignalee
     if (r.ok) setProche(true);
   };
   const retirer = async () => {
-    if (!(await demanderOui({ emoji: "↩️", titre: "Retirer ta figurine ?", texte: "Elle quitte ce lieu tout de suite.", oui: "Retirer" }))) return;
+    if (!(await demanderOui({ emoji: "↩️", titre: "Retirer ton Mini-moi ?", texte: "Il quitte ce lieu tout de suite.", oui: "Retirer" }))) return;
     setOccupe(true);
     await poster({ action: "retirer-pose", id: f.id });
     setOccupe(false);
     onRetiree();
   };
   const signaler = async () => {
-    if (!(await demanderOui({ emoji: "🚩", titre: "Signaler cette figurine ?", texte: "Tu ne la verras plus, le temps qu’on la regarde.", oui: "Signaler", danger: true }))) return;
+    if (!(await demanderOui({ emoji: "🚩", titre: "Signaler ce Mini-moi ?", texte: "Tu ne la verras plus, le temps qu’on la regarde.", oui: "Signaler", danger: true }))) return;
     setOccupe(true);
     await poster({ action: "signaler-pose", lieu: f.lieu, id: f.id });
     setOccupe(false);
@@ -736,7 +736,7 @@ function Fiche({ f, lieuNom, compte, onFermer, onRepondre, onRetiree, onSignalee
       <div className="afg-fiche-haut">
         <span className="afg-bulle grande">{f.mot}</span>
         <FigurineAssise f={f} hauteur={170} bonjour={f.moi ? undefined : f.bonjour} />
-        <h2>{f.moi ? "Ta figurine" : f.prenom}</h2>
+        <h2>{f.moi ? "Ton Mini-moi" : f.prenom}</h2>
         <p>
           Posée à {lieuNom} · {quand(f.le)} · {reste(f.fin)}
         </p>
@@ -749,17 +749,17 @@ function Fiche({ f, lieuNom, compte, onFermer, onRepondre, onRetiree, onSignalee
       {f.moi ? (
         <div className="afg-actions">
           <button type="button" className="afg-secondaire" data-retirer disabled={occupe} onClick={() => void retirer()}>
-            Retirer ma figurine
+            Retirer mon Mini-moi
           </button>
         </div>
       ) : (
         <div className="afg-actions">
           {compte && (
             <button type="button" className="atr-poser" data-repondre onClick={onRepondre}>
-              Répondre avec ma figurine
+              Répondre avec mon Mini-moi
             </button>
           )}
-          <p className="afg-note">La tienne s’assoit à côté de la sienne, avec ton mot.</p>
+          <p className="afg-note">Le tien s’assoit à côté du sien, avec ton mot.</p>
           <div className="afg-deux">
             <a className="afg-secondaire" href={`/univers/chez/${f.profil}`} data-voir-maison>
               🏠 Voir sa maison
@@ -983,7 +983,7 @@ export const STYLES_AUTOUR =
 .atr-grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .atr-grille .atr-vignette{width:100%}
 @keyframes atr-entre{from{opacity:0;transform:translateY(14px)}}
-/* ═══ 🧍 la figurine posée (22 novembre 2026) ═══ */
+/* ═══ 🧍 le Mini-moi posé (22 novembre 2026) ═══ */
 .afg-derniers{display:flex;gap:10px;padding:0 18px;overflow-x:auto;scrollbar-width:none}
 .afg-carte{flex:none;width:220px;display:flex;flex-direction:column;gap:8px;padding:12px;border:0;border-radius:18px;background:#1D1520;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:#fff;font:inherit;text-align:left;cursor:pointer}
 .afg-carte-haut{display:flex;align-items:center;gap:10px;min-width:0}

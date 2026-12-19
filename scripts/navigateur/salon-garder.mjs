@@ -109,10 +109,10 @@ ok((await surLEtagere()) === "" && (await p.locator(".sd-pastille[data-souvenirs
 
 // ═══ LÉA GARDE LA BULLE DE SAM ═══
 await p.locator(".sd-bulle.autre .sd-garder").click();
-ok(await attendre(async () => (await texte(".sc-pancarte")) === "📌 Noté !", 2000), "la figurine de Sam brandit « 📌 Noté ! »");
+ok(await attendre(async () => (await texte(".sc-pancarte")) === "📌 Noté !", 2000), "le Mini-moi de Sam brandit « 📌 Noté ! »");
 ok(await attendre(async () => (await surLEtagere()) === "💬", 6000), "le souvenir s'envole sur l'étagère de la pièce");
 ok(/^📌 Noté sur votre étagère · 💬 Merci pour tout/.test(await texte(".sd-toast.vu")), `« ${await texte(".sd-toast.vu")} »`);
-ok(await attendre(async () => (await p.locator(".sd-bulle.moi[data-ia]").count()) === 1, 2000), `sa figurine à elle dit une phrase (« ${await texte(".sd-bulle.moi[data-ia]")} »)`);
+ok(await attendre(async () => (await p.locator(".sd-bulle.moi[data-ia]").count()) === 1, 2000), `son Mini-moi à elle dit une phrase (« ${await texte(".sd-bulle.moi[data-ia]")} »)`);
 const ici = await p.evaluate(() => {
   const o = document.querySelector(".sc-souvenir").getBoundingClientRect();
   const s = document.querySelector(".sc-stage").getBoundingClientRect();

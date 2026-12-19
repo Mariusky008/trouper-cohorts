@@ -65,8 +65,8 @@ ok(oS?.salon?.id === salon && !oS.dorment, "Sam la rejoint : personne ne dort");
 ok((await sortir(LEA, salon, { t: 100, duree: 300 })).statut === 200, "Léa part à 1:40 d'une vidéo de cinq minutes");
 const p1 = await pouls(SAM, salon);
 const dodo = p1?.dorment?.find((d) => d.q === qLea);
-ok(!p1.ici.includes(qLea) && Boolean(dodo), "Sam : Léa n'est plus là… sa figurine dort");
-ok(dodo?.place === placeLea && dodo?.t === 100 && dodo?.prenom === "Léa" && dodo?.figurine?.src, "… à sa place, à 1:40, sa figurine");
+ok(!p1.ici.includes(qLea) && Boolean(dodo), "Sam : Léa n'est plus là… son Mini-moi dort");
+ok(dodo?.place === placeLea && dodo?.t === 100 && dodo?.prenom === "Léa" && dodo?.figurine?.src, "… à sa place, à 1:40, son Mini-moi");
 ok(Math.abs(dodo.fin - (Date.now() + 200_000)) < 10_000, "… jusqu'à la fin de la vidéo (encore 3:20)");
 const oT = (await entrer(TOM)).ouverture;
 const placeTom = oT.presents.find((p) => p.q === oT.moi)?.place;
@@ -75,7 +75,7 @@ ok(oT.salon.id === salon && placeTom !== placeLea && oT.dorment?.some((d) => d.q
 // ═══ LÉA ENTRE AILLEURS : ELLE QUITTE LE SALON DU MANGA ═══
 const oM = (await entrer(LEA, "musique")).ouverture;
 ok(Boolean(oM?.salon?.id), "Léa entre dans le salon de la musique");
-ok(!(await pouls(SAM, salon))?.dorment?.some((d) => d.q === qLea), "… sa figurine endormie quitte le salon du manga tout de suite");
+ok(!(await pouls(SAM, salon))?.dorment?.some((d) => d.q === qLea), "… son Mini-moi endormie quitte le salon du manga tout de suite");
 
 // ═══ PAS DE SOMMEIL : À LA FIN, OU SANS LA VIDÉO ═══
 await sortir(LEA, oM.salon.id, { t: 297, duree: 300 });

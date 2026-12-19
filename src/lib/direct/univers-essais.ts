@@ -27,7 +27,7 @@ import { STYLE_FILM_CHALEUREUX, consigneRetoucheDecor, consigneScene as consigne
 export const VARIANTES_FIGURINE = [
   { cle: "sculptee", nom: "Sculptée, détourée", dit: "La tête re-sculptée en caricature de collection, assise dans son fauteuil, sur fond transparent. Le moteur en réglage « fidèle »." },
   { cle: "sculptee-libre", nom: "Sculptée, plus libre", dit: "La même consigne, le moteur en réglage « libre » : il réinterprète davantage la photo (plus figurine, parfois moins ressemblante)." },
-  { cle: "sculptee-photo", nom: "Sculptée, en situation", dit: "Photographiée sur un socle en bois, dans un salon, avec une pose qui a du caractère : comme la figurine que vous avez montrée." },
+  { cle: "sculptee-photo", nom: "Sculptée, en situation", dit: "Photographiée sur un socle en bois, dans un salon, avec une pose qui a du caractère : comme le Mini-moi que vous avez montré." },
 ] as const;
 export type VarianteFigurine = (typeof VARIANTES_FIGURINE)[number]["cle"];
 /** Le réglage du moteur pour chaque variante : « high » garde la photo, « low » la réinterprète. */
@@ -84,7 +84,7 @@ export type FicheUnivers = (typeof FICHES_UNIVERS)[number]["cle"];
 export const DIRECTIONS_UNIVERS = [
   { cle: "magique", nom: "Film, magique", dit: "Un décor de grand film d’animation, riche en objets personnels, éclairé comme au cinéma, avec une touche de magie (des lumières qui brillent, des étincelles)." },
   { cle: "chaleureux", nom: "Film, chaleureux", dit: "La même qualité de film d’animation, sans magie : un lieu habité, doré, plein de charme." },
-  { cle: "grandiose", nom: "Film, grandiose", dit: "Un plan large de cinéma : le lieu en grand, une lumière spectaculaire, et un coin intime devant pour les figurines." },
+  { cle: "grandiose", nom: "Film, grandiose", dit: "Un plan large de cinéma : le lieu en grand, une lumière spectaculaire, et un coin intime devant pour les Mini-moi." },
 ] as const;
 export type DirectionUnivers = (typeof DIRECTIONS_UNIVERS)[number]["cle"];
 export const ficheUnivers = (x: unknown): FicheUnivers | null => (FICHES_UNIVERS.some((f) => f.cle === x) ? (x as FicheUnivers) : null);
@@ -97,8 +97,8 @@ export const RETOUCHE_PAR_DEFAUT = "davantage de nature : des plantes, de la mou
 
 /** 🎬 La scène : une ou deux figurines mises en scène par le moteur dans un décor — sa situation par défaut. */
 export const SITUATION_MAX = 300;
-export const SITUATION_UNE = "La figurine est chez elle et accueille un visiteur avec un grand geste de bienvenue, l’air ravi.";
-export const SITUATION_DEUX = "La première figurine raconte sa journée avec de grands gestes, debout ; la seconde, installée dans son fauteuil, éclate de rire.";
+export const SITUATION_UNE = "Le Mini-moi est chez lui et accueille un visiteur avec un grand geste de bienvenue, l’air ravi.";
+export const SITUATION_DEUX = "Le premier Mini-moi raconte sa journée avec de grands gestes, debout ; le second, installé dans son fauteuil, éclate de rire.";
 
 export type EssaiType = "figurine" | "constance" | "univers" | "retouche" | "vedette" | "scene";
 export type EtatEssai = "en-cours" | "fait" | "erreur";

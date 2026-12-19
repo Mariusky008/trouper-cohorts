@@ -172,7 +172,7 @@ async function demanderProposition(supabase: Supabase, h: string, de: "selfie" |
   const b = await lireBrouillon(supabase, h);
   if (!b.selfie) return { error: "Envoie d’abord ton selfie.", statut: 400 };
   const l = propositionsDe(b);
-  if (l.some((p) => p.etat === "en-cours" && !perimee(p))) return { error: "Ta figurine est déjà à l’atelier : un instant 🙂", statut: 409 };
+  if (l.some((p) => p.etat === "en-cours" && !perimee(p))) return { error: "Ton Mini-moi est déjà à l’atelier : un instant 🙂", statut: 409 };
   if (faitesAujourdhui(b) >= PROPOSITIONS_PAR_JOUR) return { error: "Assez de retouches pour aujourd’hui : reviens demain.", statut: 429 };
   const id = randomBytes(6).toString("hex");
   const p: Proposition = { id, etat: "en-cours", le: new Date().toISOString(), de, retouches };
@@ -187,7 +187,7 @@ async function demanderProposition(supabase: Supabase, h: string, de: "selfie" |
  * téléphone (`route.ts`), puis encore ici.
  */
 export function selfieRecevable(photo: unknown, moi: unknown, age: unknown): { error: string; statut: number } | null {
-  if (moi !== true) return { error: "Coche « C’est bien moi » : ta figurine, c’est toi.", statut: 400 };
+  if (moi !== true) return { error: "Coche « C’est bien moi » : ton Mini-moi, c’est toi.", statut: 400 };
   if (age !== true) return { error: "Il faut avoir 15 ans ou plus.", statut: 400 };
   if (photo !== "avant" && !imageEnvoyee(photo)) return { error: "Ce selfie ne s’ouvre pas. Reprends-le.", statut: 400 };
   return null;
@@ -268,7 +268,7 @@ export async function fabriquerProposition(supabase: Supabase, h: string, id: st
     const r = await demanderUneImage({ images: [image], consigne, transparent: true, fidelite: "high", avant, cle: cle(), base: base(), qualite: "high" });
     if ("erreur" in r) return void (await noter({ etat: "erreur", erreur: r.erreur }));
     const chemin = cheminProposition(h, id);
-    if (!(await deposer(supabase, chemin, r.png, "image/png"))) return void (await noter({ etat: "erreur", erreur: "Ta figurine n’a pas pu être rangée." }));
+    if (!(await deposer(supabase, chemin, r.png, "image/png"))) return void (await noter({ etat: "erreur", erreur: "Ton Mini-moi n’a pas pu être rangé." }));
     const signature = signatureDe(r.png, { moteur: r.modele, consigne, reglages: r.reglages, fond: "transparent", entrees: [entree], debut, jetons: r.jetons });
     await noter({ etat: "fait", chemin, signature });
   } catch {
@@ -296,11 +296,11 @@ export async function valider(supabase: Supabase, h: string, id: unknown): Promi
       ...(b.selfie ? { photo: { chemin: b.selfie, ...(b.accord_le ? { accord_le: b.accord_le } : {}) } } : {}),
       ...(p.retouches.length ? { retouches: p.retouches } : {}),
     },
-    "« C’est moi ! » : sa figurine du nouveau style",
+    "« C’est moi ! » : son Mini-moi du nouveau style",
   );
-  if (!r.fiche) return { error: r.error ?? "Ta figurine n’a pas pu être enregistrée.", statut: 502 };
+  if (!r.fiche) return { error: r.error ?? "Ton Mini-moi n’a pas pu être enregistré.", statut: 502 };
   const v = await validerFichePerso(supabase, h);
-  if (!v.fiche) return { error: v.error ?? "Ta figurine n’a pas pu être enregistrée.", statut: 502 };
+  if (!v.fiche) return { error: v.error ?? "Ton Mini-moi n’a pas pu être enregistré.", statut: 502 };
   // (👣 les premiers pas : le jour de sa toute première figurine, noté une fois — `premiers-pas-serveur.ts`)
   await noterInscription(supabase, h, r.fiche.version);
   const b2 = await lireBrouillon(supabase, h);
@@ -318,7 +318,7 @@ export async function fabriquerSesReferences(supabase: Supabase, h: string, vers
     const { fiche } = await lireFichePerso(supabase, h);
     const assise = fiche?.version === version ? fiche.references.assise : undefined;
     const image = assise ? await telecharger(supabase, assise.chemin) : null;
-    if (!assise || !image) return void (await finir({ erreur: "Sa figurine est introuvable." }));
+    if (!assise || !image) return void (await finir({ erreur: "Son Mini-moi est introuvable." }));
     const faites: Record<string, Reference> = {};
     for (const [nom, changement] of [
       ["assise_parle", "parle"],

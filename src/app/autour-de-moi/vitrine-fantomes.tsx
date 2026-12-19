@@ -584,7 +584,7 @@ const STYLES = `
 @media (prefers-reduced-motion:reduce){.vf-fg img,.vf-fg .nom,.vf-fg.moi::before{animation:none!important;}}
 .vf-bulle small{font:700 2.6cqw/1.3 system-ui,sans-serif;color:#1E8F69;}
 .vf-bulle .vf-num{font:700 2.6cqw/1.3 system-ui,sans-serif;font-style:normal;color:#8A5A2B;}
-/* SON SOCLE : le fantôme se tient dessus (son look reste le sien) ; en bois, comme celui des figurines, frappé de son numéro. */
+/* SON SOCLE : le fantôme se tient dessus (son look reste le sien) ; en bois, comme celui des Mini-moi, frappé de son numéro. */
 .vf-palier{--e:#B07A4B;--f:#5E3A1E;position:absolute;left:50%;bottom:-12%;z-index:-1;width:70%;aspect-ratio:2.5;transform:translateX(-50%);border-radius:50%;container-type:inline-size;display:grid;place-items:center;pointer-events:none;
   background:radial-gradient(ellipse 58% 52% at 40% 36%,rgba(255,255,255,.62),transparent 62%),radial-gradient(ellipse at 50% 46%,var(--e) 0 64%,var(--f) 66% 100%);box-shadow:0 .5cqw 0 var(--f),0 1.4cqw 1.8cqw rgba(0,0,0,.45);}
 .vf-palier::before{content:"";position:absolute;inset:14% 9%;border-radius:50%;border:max(.5px,2cqw) solid rgba(255,255,255,.38);}

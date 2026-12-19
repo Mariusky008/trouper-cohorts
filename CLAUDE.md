@@ -121,12 +121,18 @@ lisez d'abord `docs/univers/inviter-ajouter-partager.md` : décidé le 17 décem
 le démon qui résument ce que les proches en ont dit, les lieux d'OpenStreetMap dans `public/lieux/`, « 📤 Partager ce bon
 plan », le Double Verdict « 📸 » de ＋ Créer), lisez d'abord `docs/univers/bons-plans.md` : décidé le 17 décembre 2026.
 
+**Si vous touchez aux démos courtes de Pablito** (la photo commentée à l'arrivée, l'ange et le démon la première fois sur
+＋ Créer, le selfie qui devient figurine ; `?demo=photo|ange|figurine`), lisez d'abord `docs/univers/demo-pablito.md` :
+décidées le 17 décembre 2026.
+
 **Si vous travaillez sur ClikMe Pro** (l'Ange et le Démon du commerçant qui commentent ses photos, le Mini-moi qu'il offre
 à ses clients par QR code, le moteur de variété, la mémoire du commerce, les rendez-vous, l'abonnement), lisez d'abord
 `docs/univers/clikme-pro.md` : proposé le 18 décembre 2026, maquette à valider.
 
 Règles communes :
 
+- À l’écran, on dit « Mini-moi », jamais « figurine » (sauf les figurines à collectionner chez les commerçants) :
+  voir `docs/univers/mini-moi.md` (décidé le 18 décembre 2026).
 - On travaille en français.
 - Une branche, puis une PR vers `main`.
 - Jamais de voix de synthèse : les voix sont des enregistrements fournis par le propriétaire. Une seule exception,

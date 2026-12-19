@@ -103,7 +103,7 @@ await mesBandes(pL);
 const carte = pL.locator("#o-groupes [data-bande-amis]");
 ok((await texte(pL.locator("#o-groupes .mg-tete h1"))) === "Mes bandes", "le titre : « Mes bandes »");
 ok((await carte.getAttribute("data-bande-amis")) === "0" && (await texte(carte.locator("h2"))) === "Ta bande de proches", "🧭 (lot L3) « Ta bande de proches » : personne encore");
-ok((await carte.locator(".tb-place.tb-libre").count()) === 4 && (await carte.locator(".tb-place:not(.tb-libre)").count()) === 1, "sa figurine au centre, quatre chaises libres");
+ok((await carte.locator(".tb-place.tb-libre").count()) === 4 && (await carte.locator(".tb-place:not(.tb-libre)").count()) === 1, "son Mini-moi au centre, quatre chaises libres");
 ok((await texte(carte.locator("[data-inviter-amis]"))) === "＋ Ajouter un proche", "« ＋ Ajouter un proche », le seul lien");
 ok((await pL.locator("#o-groupes [data-proposer], #o-groupes [data-avec-mes-proches], #o-groupes [data-tous-mes-groupes]").count()) === 0, "mis de côté : ni « Proposer », ni « Avec mes proches », ni « Tous mes groupes »");
 ok((await texte(pL.locator("#o-groupes [data-barometre] h2"))) === "Tes futurs potes", "le baromètre s'appelle « Tes futurs potes »");
@@ -156,20 +156,20 @@ await fermerPablito(pZ, "#o-groupes");
 ok(await attendre(async () => (await pZ.locator("#o-groupes [data-bande-amis]").getAttribute("data-bande-amis")) === "2", 30000), "Zoé est à la table de Léa (deux à table)");
 
 // ═══ SAM, SANS FIGURINE ═══
-console.log("· Sam, sans figurine, ouvre le lien");
+console.log("· Sam, sans Mini-moi, ouvre le lien");
 const { p: pS, ctx: cS } = await telephone(null);
 await pS.goto(`${BASE}/bande/${ID}`, { waitUntil: "domcontentloaded" });
 await pS.locator("[data-prendre-place][data-pret]").waitFor({ timeout: 30000 });
 ok((await texte(pS.locator(".ib-reste"))) === "Il reste 3 places" && (await texte(pS.locator(".ib-sous").first())) === "Zoé est déjà là.", "« Il reste 3 places », « Zoé est déjà là. »");
 await pS.locator("[data-prendre-place]").click();
-ok(await attendre(async () => pS.url().includes(`bande-amis=${ID}`)), "sans figurine : vers la création, l'invitation gardée");
+ok(await attendre(async () => pS.url().includes(`bande-amis=${ID}`)), "sans Mini-moi : vers la création, l'invitation gardée");
 ok((await pS.evaluate(() => window.localStorage.getItem("clikme-bande-amis-invitation"))) === ID, "… gardée sur son téléphone");
 // (sa figurine est faite)
 await semer("human_habitants", [{ id: SAM.id, device_token: SAM.jeton, prenom: SAM.prenom, ville_slug: "dax" }]);
 await avecFigurine(SAM);
 await cS.addCookies([{ name: "clikme_habitant", value: SAM.jeton, url: BASE }]);
 await mesBandes(pS);
-ok(await attendre(async () => (await pS.locator("#o-groupes [data-bande-amis]").getAttribute("data-bande-amis")) === "3", 30000), "sa figurine faite : Sam prend sa place (trois à table)");
+ok(await attendre(async () => (await pS.locator("#o-groupes [data-bande-amis]").getAttribute("data-bande-amis")) === "3", 30000), "son Mini-moi faite : Sam prend sa place (trois à table)");
 ok((await pS.evaluate(() => window.localStorage.getItem("clikme-bande-amis-invitation"))) === null, "l'invitation gardée est oubliée");
 
 // ═══ LÉA REVIENT ═══
@@ -178,7 +178,7 @@ await mesBandes(pL);
 const c2 = pL.locator("#o-groupes [data-bande-amis]");
 ok(await attendre(async () => (await c2.getAttribute("data-bande-amis")) === "3"), "Zoé et Sam sont à sa table");
 const vuToast = [];
-ok(await attendre(async () => { const t = await texte(c2.locator(".ba-toast")); vuToast.push(t); return /Sam (a|ont) rejoint ta bande|et Sam ont rejoint ta bande/.test(t); }, 5000), `« 🎉 … Sam a rejoint ta bande » (avec Zoé si elle n'avait pas encore été vue), sa figurine s'assoit (${[...new Set(vuToast)].join(" / ")})`);
+ok(await attendre(async () => { const t = await texte(c2.locator(".ba-toast")); vuToast.push(t); return /Sam (a|ont) rejoint ta bande|et Sam ont rejoint ta bande/.test(t); }, 5000), `« 🎉 … Sam a rejoint ta bande » (avec Zoé si elle n'avait pas encore été vue), son Mini-moi s'assoit (${[...new Set(vuToast)].join(" / ")})`);
 ok((await c2.locator(".tb-arrive").count()) >= 1, "… sa chaise flashe");
 ok((await texte(c2.locator("[data-inviter-amis]"))) === "＋ Ajouter un proche" && (await texte(c2.locator(".ba-etat"))) === "2 places libres · 3 à table", "« ＋ Ajouter un proche », « 2 places libres · 3 à table »");
 await c2.scrollIntoViewIfNeeded();
@@ -215,10 +215,10 @@ await deposer(`${IRIS.id}/perso/v1/assise.png`, assise, "image/png");
 const fiche = { version: 1, style: "collection-1", creee_le: maintenant, validee_le: maintenant, references: { assise: { chemin: `${IRIS.id}/perso/v1/assise.png` } }, historique: [] };
 for (const c of [`${IRIS.id}/perso/v1/fiche.json`, `${IRIS.id}/perso/fiche.json`]) await deposer(c, JSON.stringify(fiche), "application/json");
 const figIris = (await vue(IRIS))?.assis.find((a) => a.prenom === "Iris" || a.moi)?.figurine ?? "";
-ok(figIris.startsWith("/api/direct/salon/fichier/"), `la figurine d'Iris est un fichier du salon (${figIris.slice(0, 40)})`);
+ok(figIris.startsWith("/api/direct/salon/fichier/"), `le Mini-moi d'Iris est un fichier du salon (${figIris.slice(0, 40)})`);
 const img2 = await fetch(`${BASE}/bande/${ID}/opengraph-image?v=iris`);
 const apres = Buffer.from(await img2.arrayBuffer());
-ok(img2.ok && (img2.headers.get("content-type") ?? "").includes("image/png") && !apres.equals(avant), "l'aperçu se fabrique encore, avec la figurine d'Iris (relative, en webp)");
+ok(img2.ok && (img2.headers.get("content-type") ?? "").includes("image/png") && !apres.equals(avant), "l'aperçu se fabrique encore, avec le Mini-moi d'Iris (relative, en webp)");
 
 // ═══ QUITTER ═══
 ok((await appel(ZOE, { action: "quitter" })).statut === 200 && (await vue(LEA))?.libres === 1 && (await vue(ZOE)) === null, "Zoé quitte la bande : sa place se libère");

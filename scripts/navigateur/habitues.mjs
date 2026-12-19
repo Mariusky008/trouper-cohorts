@@ -123,7 +123,7 @@ ok(await attendre(async () => (await hab.count()) === 1), `seul : un seul habitu
 ok((await hab.filter({ hasText: "Habitué du salon" }).count()) === 1, "… marqué « Habitué du salon »");
 const tous = await texte(carte.locator("[data-gradin]"));
 ok(tous.includes("Jojo") && !["Gus", "Titi", "Lou"].some((x) => tous.includes(x)), "… Jojo, et lui seul");
-ok(await attendre(async () => (await hab.locator("[data-vivante] img.fvv-corps").evaluateAll((l) => l.filter((i) => i.complete && i.naturalWidth > 0).length)) === 1), "… avec la vraie figurine d'un ami (son corps, sa tête)");
+ok(await attendre(async () => (await hab.locator("[data-vivante] img.fvv-corps").evaluateAll((l) => l.filter((i) => i.complete && i.naturalWidth > 0).length)) === 1), "… avec la vrai Mini-moi d'un ami (son corps, sa tête)");
 ok(!/Ami \d/.test(tous), "… jamais le prénom de l'ami : le nom du rôle");
 ok(!/dedans/.test(await texte(carte.locator("[data-entrer]"))), "… jamais comptés dans « dedans »");
 const salle = await appel(SAM, `/api/direct/fil-videos?video=${VID}`);
@@ -132,7 +132,7 @@ await p.screenshot({ path: `${D}/habitues-1-salle.png` });
 
 await carte.locator('[data-reagir="rire"]').click();
 ok(await attendre(async () => (await carte.locator("[data-habitue-parle]").count()) === 1, 6000), "Sam rit : un habitué lui répond");
-ok((await carte.locator("[data-moment-salle]").count()) === 0, "… une fois sa figurine revenue à sa place (elle ne le cache plus)");
+ok((await carte.locator("[data-moment-salle]").count()) === 0, "… une fois son Mini-moi revenue à sa place (elle ne le cache plus)");
 ok((await texte(carte.locator("[data-habitue-parle]"))) === "Haha, toi aussi ! 😂", "… Jojo : « Haha, toi aussi ! 😂 »");
 ok((await carte.locator("[data-habitue].parle").count()) === 1, "… un seul bouge à la fois");
 ok((await carte.locator('[data-habitue="enthousiaste"] [data-vivante]').getAttribute("data-expression")) === "rire", "… avec la tête du rire");

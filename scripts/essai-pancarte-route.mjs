@@ -79,7 +79,7 @@ ok((await planter(LEA, CALME, 5, "Trop drôle")).statut === 200, "… mais une a
 
 const vues = await pancartes(SAM, VID);
 console.log("  (" + JSON.stringify(vues) + ")");
-ok(vues.length === 1 && vues[0].t === 74 && vues[0].prenom === "Léa" && vues[0].texte === "Il triche !" && !vues[0].moi && typeof vues[0].figurine === "string", "Sam la voit, plus tard : à 1:14, le prénom de Léa et sa figurine");
+ok(vues.length === 1 && vues[0].t === 74 && vues[0].prenom === "Léa" && vues[0].texte === "Il triche !" && !vues[0].moi && typeof vues[0].figurine === "string", "Sam la voit, plus tard : à 1:14, le prénom de Léa et son Mini-moi");
 ok(vues[0].le > 0, "… avec quand elle l'a plantée (« Léa · à l’instant »)");
 const siennes = await pancartes(LEA, VID);
 ok(siennes.length === 1 && siennes[0].moi && siennes[0].prenom === "Toi", "Léa voit la sienne : « Toi »");

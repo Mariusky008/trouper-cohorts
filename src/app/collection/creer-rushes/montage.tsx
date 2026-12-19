@@ -417,7 +417,7 @@ export function MontageRushes() {
   return (
     <main className="mr">
       <header className="mr-haut">
-        <a href="/collection#figurines" aria-label="Retour aux Figurines">
+        <a href="/collection#figurines" aria-label="Retour aux Mini-moi">
           ‹
         </a>
         <b>🎬 Avec mes rushes</b>
@@ -425,7 +425,7 @@ export function MontageRushes() {
       </header>
       {etat === "vide" ? (
         <div className="mr-vide" data-montage-vide>
-          <p>Tes plans vivants ne sont pas encore tournés : ils arrivent après la création de ta figurine.</p>
+          <p>Tes plans vivants ne sont pas encore tournés : ils arrivent après la création de ton Mini-moi.</p>
           <a href="/collection/creer-video">🎥 Filmer avec ma caméra</a>
         </div>
       ) : (
@@ -474,7 +474,7 @@ export function MontageRushes() {
                     <label key={x.cle}>
                       <b>{i + 1}</b>
                       <small>{nomDuPlan(x.cle)?.nom}</small>
-                      <input value={x.dit} maxLength={M.bulle} placeholder="💬 Ce que dit ta figurine" onChange={(e) => setPlans((l) => l.map((y, j) => (j === i ? { ...y, dit: e.target.value } : y)))} data-montage-bulle={i} />
+                      <input value={x.dit} maxLength={M.bulle} placeholder="💬 Ce que dit ton Mini-moi" onChange={(e) => setPlans((l) => l.map((y, j) => (j === i ? { ...y, dit: e.target.value } : y)))} data-montage-bulle={i} />
                     </label>
                   ))}
                 </div>
@@ -492,7 +492,7 @@ export function MontageRushes() {
             <div className="mr-reglages">
               {pub.quoi === "erreur" && <p className="mr-erreur">{pub.texte}</p>}
               <button type="button" className="mr-principal" disabled={pub.quoi !== "" && pub.quoi !== "erreur"} onClick={() => void publier()} data-montage-publier>
-                {pub.quoi === "envoi" ? `Envoi… ${Math.round((pub.part ?? 0) * 100)} %` : pub.quoi === "controle" || pub.quoi === "prepare" ? "Un instant…" : "Publier dans Figurines"}
+                {pub.quoi === "envoi" ? `Envoi… ${Math.round((pub.part ?? 0) * 100)} %` : pub.quoi === "controle" || pub.quoi === "prepare" ? "Un instant…" : "Publier dans Mini-moi"}
               </button>
               <button type="button" className="mr-second" onClick={recommencer}>
                 ↺ Refaire

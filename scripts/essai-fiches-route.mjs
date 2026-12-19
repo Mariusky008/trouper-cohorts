@@ -69,9 +69,9 @@ const revenir = (corps, cookie = COOKIE_ADMIN) =>
 
 // ═══ CE QU'IL VOIT DE SA FICHE ═══
 ok((await perso(null)).statut === 403, "sans compte : rien");
-ok((await perso(HUGO)).fiche === null, "Hugo n'a pas de figurine : pas de fiche");
+ok((await perso(HUGO)).fiche === null, "Hugo n'a pas de Mini-moi : pas de fiche");
 const l0 = await perso(LEA);
-ok(l0.origine === "aujourd-hui" && l0.fiche?.version === 0 && l0.fiche.style === "ressort-1" && l0.fiche.validee_le, `Léa : sa figurine d'aujourd'hui, la version 0 (${l0.origine}, v${l0.fiche?.version})`);
+ok(l0.origine === "aujourd-hui" && l0.fiche?.version === 0 && l0.fiche.style === "ressort-1" && l0.fiche.validee_le, `Léa : son Mini-moi d'aujourd'hui, la version 0 (${l0.origine}, v${l0.fiche?.version})`);
 ok(/^http/.test(l0.fiche?.images?.neutre ?? "") && /^http/.test(l0.fiche?.images?.parle ?? "") && l0.fiche.complete === true, "ses deux images, en adresses signées");
 // (hors de ses adresses signées, qui portent forcément le chemin de leur image)
 const vu = JSON.stringify({ ...l0, fiche: { ...l0.fiche, images: null } });
@@ -86,7 +86,7 @@ const f0 = a0.perso?.fiche;
 ok(f0?.traits?.cheveux === TRAITS.cheveux && f0.habit === "artisan" && f0.photo?.chemin === `${LEA.id}/photo.jpg`, "ses traits gardés, son habit, son selfie");
 ok(
   f0?.references?.neutre?.signature?.entrees?.join() === `${LEA.id}/photo.jpg` && f0.references.parle.signature.entrees.join() === `${FAB_LEA}/fig-n.webp` && f0.references.neutre.signature.moteur === "gpt-image-essai",
-  "la signature de chaque image : le moteur, et ce qu'on lui a donné (son selfie ; sa figurine bouche fermée)",
+  "la signature de chaque image : le moteur, et ce qu'on lui a donné (son selfie ; son Mini-moi bouche fermée)",
 );
 ok(f0?.visages?.dossier?.startsWith(`${LEA.id}/expr-`) && f0.historique?.[0]?.version === 0, "le dossier de ses visages, son historique");
 const attendue = a0.perso?.attendues?.neutre ?? "";
@@ -96,10 +96,10 @@ await json(`${FAB_LEA}/fig-p.signature.json`, sig(a0.perso.attendues.parle, ["fi
 const a1 = await admin(LEA.id);
 ok(a1.perso?.refaisables?.neutre === true && a1.perso.refaisables.parle === true, "la consigne de la signature, mot pour mot celle de la fiche : refaisables");
 await json(`${FAB_LEA}/traits.json`, { ...TRAITS, cheveux: "blonds, courts" });
-ok((await admin(LEA.id)).perso?.refaisables?.neutre === false, "ses traits changent : sa figurine ne se refait plus à l'identique");
+ok((await admin(LEA.id)).perso?.refaisables?.neutre === false, "ses traits changent : son Mini-moi ne se refait plus à l'identique");
 await json(`${FAB_LEA}/traits.json`, TRAITS);
 const s0 = await admin(SAM.id);
-ok(s0.perso?.fiche?.version === 0 && !s0.perso.fiche.traits && !s0.perso.fiche.photo && Object.values(s0.perso.refaisables).every((x) => x === false), "Sam, une figurine d'avant ce lot : sa fiche, sans traits ni signatures");
+ok(s0.perso?.fiche?.version === 0 && !s0.perso.fiche.traits && !s0.perso.fiche.photo && Object.values(s0.perso.refaisables).every((x) => x === false), "Sam, un Mini-moi d'avant ce lot : sa fiche, sans traits ni signatures");
 
 // ═══ LE NOUVEAU STYLE, SES VERSIONS ═══
 const V1 = `${LEA.id}/perso/v1`;
@@ -118,14 +118,14 @@ const fiche1 = {
     debout: { chemin: `${V1}/debout.png` },
   },
   historique: [
-    { version: 0, le: maintenant, raison: "sa figurine d'avant « Univers »", style: "ressort-1" },
-    { version: 1, le: maintenant, raison: "sa figurine du nouveau style", style: "collection-1" },
+    { version: 0, le: maintenant, raison: "son Mini-moi d'avant « Univers »", style: "ressort-1" },
+    { version: 1, le: maintenant, raison: "son Mini-moi du nouveau style", style: "collection-1" },
   ],
 };
 await json(`${V1}/fiche.json`, fiche1);
 await json(`${LEA.id}/perso/fiche.json`, fiche1);
 const l1 = await perso(LEA);
-ok(l1.origine === "rangee" && l1.fiche?.version === 1 && l1.fiche.style === "collection-1" && l1.fiche.complete === true && Object.keys(l1.fiche.images).sort().join() === "assise,assise_parle,debout", "sa figurine du nouveau style : la version 1, ses trois images");
+ok(l1.origine === "rangee" && l1.fiche?.version === 1 && l1.fiche.style === "collection-1" && l1.fiche.complete === true && Object.keys(l1.fiche.images).sort().join() === "assise,assise_parle,debout", "son Mini-moi du nouveau style : la version 1, ses trois images");
 const r2 = await revenir({ action: "revenir", h: LEA.id, genre: "perso", version: 0 });
 ok(r2.fiche?.version === 2 && r2.fiche.style === "ressort-1" && r2.fiche.references.neutre.chemin === `${FAB_LEA}/fig-n.webp`, `retour à la version 0 : une version 2, ses images d'avant, rien refait (v${r2.fiche?.version})`);
 ok(r2.fiche?.historique?.map((e) => e.version).join() === "0,1,2" && r2.fiche.historique[2].raison === "retour à la version 0", "son historique : 0, 1, 2 — « retour à la version 0 »");

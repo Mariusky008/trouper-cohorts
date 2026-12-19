@@ -331,7 +331,7 @@ export function StudioComptoir({
             <img src={`${dossier}repos.webp`} alt="" />
             <p>
               Filme ton produit <b>10 à 20 secondes</b>, comme il vient. J’en fais un <b>petit film</b> qui donne envie : tes moments, tes mots, une
-              musique, et ta figurine si tu veux.
+              musique, et ton Mini-moi si tu veux.
             </p>
           </section>
           <ul className="st-conseils">
@@ -404,17 +404,17 @@ export function StudioComptoir({
 
       {etape === "figurine" && source && (
         <div className="st-corps">
-          <h2 className="st-h2">Avec ta figurine ?</h2>
-          <p className="st-sous">Elle ouvre le film, passe la tête pendant deux moments et te salue à la fin.</p>
+          <h2 className="st-h2">Avec ton Mini-moi ?</h2>
+          <p className="st-sous">Il ouvre le film, passe la tête pendant deux moments et te salue à la fin.</p>
           <div className="st-choix">
             <button type="button" className={`st-carte${avecFigurine && figurine ? " on" : ""}`} onClick={() => (figurine ? setAvecFigurine(true) : setEtape("fabriquer"))}>
               {figurine ? <ApercuFigurine src={figurine} petit /> : <span className="st-carte-i">🪀</span>}
-              <b>{figurine ? "Avec ma figurine" : "Créer ma figurine"}</b>
+              <b>{figurine ? "Avec mon Mini-moi" : "Créer mon Mini-moi"}</b>
               <em>{figurine ? "24,5 secondes" : commerce.reel ? "À partir d’un selfie · 1 minute" : "Avec ton lien pro"}</em>
             </button>
             <button type="button" className={`st-carte${!avecFigurine || !figurine ? " on" : ""}`} onClick={() => setAvecFigurine(false)}>
               <span className="st-carte-i">🎞️</span>
-              <b>Sans figurine</b>
+              <b>Sans Mini-moi</b>
               <em>21 secondes</em>
             </button>
           </div>
@@ -437,7 +437,7 @@ export function StudioComptoir({
           )}
           {figurine && (
             <button type="button" className="cz-second" onClick={() => setEtape("fabriquer")}>
-              ↺ Refaire ma figurine
+              ↺ Refaire mon Mini-moi
             </button>
           )}
           <label className="st-case">

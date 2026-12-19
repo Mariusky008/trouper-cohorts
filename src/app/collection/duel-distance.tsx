@@ -21,7 +21,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { DUEL, PHRASES_DUEL as P, heureDeParis, type CoteDuel, type DuelVu, type QuestionDuel, type SalleDuel, type TourDuel } from "@/lib/direct/duel-eclair";
+import { DUEL, PHRASES_DUEL as P, heureDeParis, joueAvecDuCanape, type CoteDuel, type DuelVu, type QuestionDuel, type SalleDuel, type TourDuel } from "@/lib/direct/duel-eclair";
 import { PHRASES_DUEL_DIRECT as PD, motsDits } from "@/lib/direct/duel-direct";
 import { DUEL_DISTANCE, PHRASES_DUEL_DISTANCE as PX, QUESTION_DUEL, emission, joueurARepondre, reactionDeLEcoute } from "@/lib/direct/duel-distance";
 import { emojiReaction, type CleReactionDuel } from "@/lib/direct/moments-duel";
@@ -261,7 +261,7 @@ export function SceneDistance({
   const ecoutes = fusion(salle?.ecoutes, mesEcoutes.filter((x) => !x.r));
   const ecoutesRep = fusion(salle?.ecoutesReponses, mesEcoutes.filter((x) => x.r));
   const jouer = async (corps: Record<string, unknown>): Promise<string | null> => {
-    const r = await poster<{ duel?: DuelVu }>({ action: "duel-jouer", id: duel.video, duel: duel.id, ...(duel.aMoi === "b" ? { accord } : {}), ...corps });
+    const r = await poster<{ duel?: DuelVu }>({ action: "duel-jouer", id: duel.video, duel: duel.id, ...(duel.aMoi === "b" ? { accord, ...joueAvecDuCanape() } : {}), ...corps });
     if (!r.ok || !r.j.duel) return r.j.error ?? "Ça n’a pas marché. Réessaie.";
     const neuf = r.j.duel;
     const mien = neuf.tours.find((x) => x.de === duel.aMoi);
@@ -693,7 +693,7 @@ function ParoleDuel({ duel, monCamp, onFermer, onLance, onCamp }: { duel: DuelVu
   const defier = async () => {
     if (occupe || !lui) return;
     setOccupe(true);
-    const r = await poster<{ duel?: DuelVu }>({ action: "duel-lancer", id: duel.video, contre: lui.q, ...(duel.t !== null ? { t: duel.t } : {}), accord });
+    const r = await poster<{ duel?: DuelVu }>({ action: "duel-lancer", id: duel.video, contre: lui.q, ...(duel.t !== null ? { t: duel.t } : {}), accord, ...joueAvecDuCanape() });
     setOccupe(false);
     if (!r.ok || !r.j.duel) return setNote(r.j.error ?? "Ça n’a pas marché. Réessaie.");
     onLance(r.j.duel, lui.prenom);

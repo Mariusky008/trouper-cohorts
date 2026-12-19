@@ -20,7 +20,7 @@
  */
 import { PHRASES_DUEL, lienDuel } from "@/lib/direct/duel-eclair";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PHRASES_ACTIVITE as P, listePrenoms, quandActivite, type ActiviteVue, type LigneActivite } from "@/lib/direct/activite";
+import { PHRASES_ACTIVITE as P, lienPhoto, listePrenoms, quandActivite, type ActiviteVue, type LigneActivite } from "@/lib/direct/activite";
 import { lienDiscussion } from "@/lib/direct/discussion-video";
 import { vignetteYouTube } from "@/lib/direct/tele";
 
@@ -31,7 +31,7 @@ type Etat = { a: ActiviteVue } | { erreur: string } | null;
 function quiEtQuoi(l: LigneActivite): { qui: string; quoi: string; initiale: string } {
   const n = Math.max(1, l.prenoms.length);
   const qui = l.reponse ? l.reponse.prenom : listePrenoms(l.prenoms);
-  const quoi = l.reponse ? P.quoi.repondu : l.cercle === "proches" ? P.quoi.reagi(n) : l.groupe ? P.quoi.ecritDans(n) : P.quoi.ecrit(n);
+  const quoi = l.cercle === "photo" ? (l.reponse ? P.quoi.reponduPhoto : P.quoi.commente(n)) : l.reponse ? P.quoi.repondu : l.cercle === "proches" ? P.quoi.reagi(n) : l.groupe ? P.quoi.ecritDans(n) : P.quoi.ecrit(n);
   const initiale = ((l.reponse?.prenom ?? l.prenoms[0] ?? "").trim()[0] ?? "·").toUpperCase();
   return { qui, quoi, initiale };
 }
@@ -100,7 +100,7 @@ export function ActiviteEcran({ fenetre }: { fenetre?: { onFermer: () => void; o
 
   const lignes = useMemo(() => {
     const l = etat && "a" in etat ? etat.a.lignes : [];
-    return l.filter((x) => (filtre === "tout" ? true : filtre === "reponses" ? Boolean(x.reponse) : x.cercle === filtre));
+    return l.filter((x) => (filtre === "tout" ? true : filtre === "reponses" ? Boolean(x.reponse) : x.cercle === filtre || (filtre === "proches" && x.cercle === "photo")));
   }, [etat, filtre]);
   const neuves = lignes.filter((x) => x.neuf);
   const vues = lignes.filter((x) => !x.neuf);
@@ -116,7 +116,7 @@ export function ActiviteEcran({ fenetre }: { fenetre?: { onFermer: () => void; o
     const badge = l.reponse ? "rep" : l.cercle;
     return (
       <li key={l.cle}>
-        <a className={`ac-ligne${l.neuf ? " neuf" : ""}`} href={lienDiscussion(l.video, l.cercle, undefined, l.groupe?.id)} data-ligne-activite={l.cle} data-neuf={l.neuf ? "" : undefined} data-reponse={l.reponse ? "" : undefined}>
+        <a className={`ac-ligne${l.neuf ? " neuf" : ""}`} href={l.cercle === "photo" ? lienPhoto(l.video) : lienDiscussion(l.video, l.cercle, undefined, l.groupe?.id)} data-ligne-activite={l.cle} data-neuf={l.neuf ? "" : undefined} data-reponse={l.reponse ? "" : undefined}>
           <span className="ac-point" aria-hidden="true" />
           <span className="ac-qui" aria-hidden="true">
             {l.figurine ? (
@@ -125,7 +125,7 @@ export function ActiviteEcran({ fenetre }: { fenetre?: { onFermer: () => void; o
             ) : (
               <span className="ac-tete ac-initiale">{initiale}</span>
             )}
-            <span className={`ac-badge ac-b-${badge}`}>{l.reponse ? "↩" : l.cercle === "proches" ? "👯" : l.cercle === "groupe" ? "👥" : "🌍"}</span>
+            <span className={`ac-badge ac-b-${badge}`}>{l.reponse ? "↩" : l.cercle === "photo" ? "📸" : l.cercle === "proches" ? "👯" : l.cercle === "groupe" ? "👥" : "🌍"}</span>
           </span>
           <span className="ac-corps">
             <span className="ac-phrase">
@@ -142,8 +142,17 @@ export function ActiviteEcran({ fenetre }: { fenetre?: { onFermer: () => void; o
             </span>
           </span>
           <span className="ac-vig">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={vignetteYouTube(l.video)} alt="" referrerPolicy="no-referrer" />
+            {l.cercle === "photo" ? (
+              l.photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={l.photo} alt="" />
+              ) : (
+                <span className="ac-vig-photo">📸</span>
+              )
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={vignetteYouTube(l.video)} alt="" referrerPolicy="no-referrer" />
+            )}
             {l.neuf && l.nouveaux > 1 && <span className="ac-compte">{P.nouveauxSurVignette(l.nouveaux)}</span>}
           </span>
           <span className="ac-ouvrir" aria-hidden="true">
@@ -155,7 +164,7 @@ export function ActiviteEcran({ fenetre }: { fenetre?: { onFermer: () => void; o
   };
 
   const toutes = etat && "a" in etat ? etat.a.lignes : [];
-  const combien = (f: Filtre) => (f === "tout" ? toutes.length : f === "reponses" ? toutes.filter((x) => x.reponse).length : toutes.filter((x) => x.cercle === f).length);
+  const combien = (f: Filtre) => (f === "tout" ? toutes.length : f === "reponses" ? toutes.filter((x) => x.reponse).length : toutes.filter((x) => x.cercle === f || (f === "proches" && x.cercle === "photo")).length);
 
   const ecran = (
     <div className={`ac${fenetre ? " ac-fenetre" : ""}`} data-activite data-fenetre={fenetre ? "" : undefined} role={fenetre ? "dialog" : undefined} aria-modal={fenetre ? true : undefined} aria-label={fenetre ? P.titre : undefined}>
@@ -327,8 +336,10 @@ const STYLES = `
 .ac-dit{max-width:100%;font-size:14px;line-height:1.4;color:#eadbcb;background:rgba(255,255,255,.07);border-radius:4px 14px 14px 14px;padding:6px 10px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ac-meta{font-size:12.5px;color:#8f7a66;font-weight:600}
 .ac-c-proches{color:#ff8aae}.ac-c-tous{color:#7fb0ff}.ac-c-groupe{color:#6fd8a9}
+.ac-c-photo{color:#ffb347}
 .ac-vig{position:relative;flex:none;width:96px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#170f0a}
 .ac-vig img{width:100%;height:100%;object-fit:cover;display:block}
+.ac-vig-photo{display:grid;place-items:center;width:100%;height:100%;font-size:26px}
 .ac-compte{position:absolute;top:5px;left:5px;background:#ff5d8f;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 7px}
 .ac-ouvrir{display:none}
 .ac-vide{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:40px 20px}

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 const APPLI: { href: string; label: string; fort?: boolean }[] = [
   { href: "/admin/appli", label: "👋 Nouveaux inscrits", fort: true },
   { href: "/admin/humain/memes", label: "📈 Stats" },
-  { href: "/admin/humain/figurines-clients", label: "🗣️ Figurines & signalements" },
+  { href: "/admin/humain/figurines-clients", label: "🗣️ Mini-moi & signalements" },
   { href: "/admin/humain/visage", label: "📷 Visages" },
   { href: "/admin/humain/rushes", label: "🎬 Rushes" },
   { href: "/admin/humain/potes-ia", label: "🤖 Potes IA" },

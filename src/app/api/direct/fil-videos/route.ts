@@ -66,7 +66,7 @@ import { campAuFil, commentaireAuFil, momentsCommentesDuFil, duelAuFil, mesEpiso
 export const dynamic = "force-dynamic";
 
 const sansCache = { "cache-control": "private, no-store" };
-const SANS_FIGURINE = { error: "Crée d’abord ta figurine sur ce téléphone.", sansFigurine: true };
+const SANS_FIGURINE = { error: "Crée d’abord ton Mini-moi sur ce téléphone.", sansFigurine: true };
 const PANNE = { error: "Le serveur ne répond pas pour l’instant.", panne: true };
 
 type Reponse = { error?: string; statut?: number; age?: true } & Record<string, unknown>;

@@ -58,27 +58,27 @@ const appel = async (x, chemin, corps) => {
 
 // ═══ SON FIL : SA FIGURINE (PLUS SON INITIALE) ═══
 const fMax = await appel(MAX, ROUTE);
-ok(fMax.statut === 200 && typeof fMax.fil?.moi?.figurine === "string" && fMax.fil.moi.figurine.length > 10, `Max, une figurine d'avant le nouveau style : son fil a sa figurine (« Ma collection »), plus un « T » (${String(fMax.fil?.moi?.figurine).slice(0, 40)}…)`);
+ok(fMax.statut === 200 && typeof fMax.fil?.moi?.figurine === "string" && fMax.fil.moi.figurine.length > 10, `Max, un Mini-moi d'avant le nouveau style : son fil a son Mini-moi (« Ma collection »), plus un « T » (${String(fMax.fil?.moi?.figurine).slice(0, 40)}…)`);
 const fNoa = await appel(NOA, ROUTE);
-ok(fNoa.statut === 200 && fNoa.fil?.moi?.figurine === null, "Noa, sans figurine encore : rien à montrer (son initiale)");
-ok(typeof (await appel(LEA, ROUTE)).fil?.moi?.figurine === "string", "Léa, le nouveau style : sa figurine assise, comme avant");
+ok(fNoa.statut === 200 && fNoa.fil?.moi?.figurine === null, "Noa, sans Mini-moi encore : rien à montrer (son initiale)");
+ok(typeof (await appel(LEA, ROUTE)).fil?.moi?.figurine === "string", "Léa, le nouveau style : son Mini-moi assise, comme avant");
 
 // ═══ DANS LA SALLE : LES AUTRES LE VOIENT ═══
 ok((await appel(MAX, ROUTE, { action: "entrer", id: V })).statut === 200, "(Max entre dans la salle)");
 ok((await appel(MAX, ROUTE, { action: "reagir", id: V, t: 12, cle: "rire" })).statut === 200, "(il rit à 0:12)");
 const sL = await appel(LEA, `${ROUTE}?salle=${V}`);
 const maxDedans = (sL.salle?.dedans ?? []).find((x) => x.prenom === "Max");
-ok(Boolean(maxDedans) && typeof maxDedans.figurine === "string" && maxDedans.figurine.length > 10, `Léa entre : Max est là, avec sa figurine (${JSON.stringify(maxDedans && { ...maxDedans, figurine: "…" })})`);
+ok(Boolean(maxDedans) && typeof maxDedans.figurine === "string" && maxDedans.figurine.length > 10, `Léa entre : Max est là, avec son Mini-moi (${JSON.stringify(maxDedans && { ...maxDedans, figurine: "…" })})`);
 ok((await appel(MAX, ROUTE, { action: "sortir", id: V })).statut === 200, "(Max s'en va)");
 const dL = await appel(LEA, `${ROUTE}?video=${V}`);
 const maxAvant = (dL.details?.avant ?? []).find((a) => a.prenom === "Max");
-ok(Boolean(maxAvant?.figurine) && maxAvant.reactions.some((r) => r.t === 12 && r.cle === "rire"), "… plus tard, elle le voit encore : à la seconde de sa réaction (0:12), avec sa figurine");
+ok(Boolean(maxAvant?.figurine) && maxAvant.reactions.some((r) => r.t === 12 && r.cle === "rire"), "… plus tard, elle le voit encore : à la seconde de sa réaction (0:12), avec son Mini-moi");
 const fiMax = await appel(LEA, `${ROUTE}?fiche=${maxAvant?.cle}&id=${V}`);
 ok(fiMax.statut === 200 && fiMax.fiche?.prenom === "Max" && fiMax.fiche.la === false, `… et sa fiche s'ouvre (${fiMax.statut})`);
 // (🎭 30 novembre 2026, le soir : la figurine vivante de quelqu'un de la salle — sa tête prend l'émotion quand il réagit ;
 // une figurine d'avant n'en a pas : son image, telle quelle ; quelqu'un qu'on ne voit pas dans la salle : rien)
 const viMax = await appel(LEA, `${ROUTE}?vivante=${maxAvant?.cle}&id=${V}`);
-ok(viMax.statut === 200 && viMax.vivante === null, `🎭 sa figurine vivante : pas pour une figurine d'avant (son image, telle quelle) (${viMax.statut})`);
+ok(viMax.statut === 200 && viMax.vivante === null, `🎭 son Mini-moi vivante : pas pour un Mini-moi d'avant (son image, telle quelle) (${viMax.statut})`);
 ok((await appel(LEA, `${ROUTE}?vivante=zzzzzzzz&id=${V}`)).statut === 404, "… quelqu'un qu'elle ne voit pas dans la salle : 404");
 
 // ═══ 📸 « IL FAUT D'ABORD TA FIGURINE » : PLUS POUR LUI ═══
@@ -88,7 +88,7 @@ const mo = await appel(MAX, "/api/direct/moment", { video: V, titre: "Vidéo d�
 ok(mo.statut === 200 && /^[a-z0-9]{10}$/.test(mo.moment?.id ?? ""), `Max crée son moment : il se fait (${mo.statut} ${mo.error ?? ""})`);
 const im = mo.image ? await fetch(`${BASE}${mo.image}`) : null;
 ok(im?.status === 200 && /image\/jpeg/.test(im.headers.get("content-type") ?? ""), "… son image est là");
-ok((await appel(NOA, "/api/direct/moment", { video: V, titre: "Vidéo d’essai", t: 12, e: "rire" })).statut === 404, "Noa, sans figurine : « Il faut d'abord ta figurine » (404)");
+ok((await appel(NOA, "/api/direct/moment", { video: V, titre: "Vidéo d’essai", t: 12, e: "rire" })).statut === 404, "Noa, sans Mini-moi : « Il faut d'abord ton Mini-moi » (404)");
 
 console.log(echecs ? `\n${echecs} échec(s)` : "\nUne figurine d'avant le nouveau style, dans la salle et dans un moment : tout est bon ✓");
 process.exit(echecs ? 1 : 0);

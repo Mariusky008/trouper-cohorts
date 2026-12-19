@@ -30,7 +30,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const sansCache = { "cache-control": "private, no-store" };
-const SANS_COMPTE = { error: "Crée d’abord ta figurine." };
+const SANS_COMPTE = { error: "Crée d’abord ton Mini-moi." };
 
 export async function GET(request: Request) {
   const supabase = createAdminClient();

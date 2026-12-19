@@ -26,7 +26,7 @@ export function prenomsDits(l: readonly string[], n = l.length): string {
 }
 
 export const PHRASES_JOURNEE = {
-  titre: "👀 Ma journée, racontée par ta figurine",
+  titre: "👀 Ma journée, racontée par ton Mini-moi",
   coucous: (l: readonly string[]) => `${prenomsDits(l)} ${l.length > 1 ? "m’ont" : "m’a"} fait coucou`,
   visites: (l: readonly string[]) => `${l.length > 1 ? "Visites" : "Visite"} de ${prenomsDits(l)} chez toi`,
   salons: (n: number) => `${n} personne${n > 1 ? "s" : ""} ${n > 1 ? "m’ont" : "m’a"} vue dans les salons`,

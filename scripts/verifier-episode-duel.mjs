@@ -78,6 +78,11 @@ ok(E.texteDeLaCarte(jj(true, false), { resultat: { bascule: "a" } }).join(" · "
 ok(E.texteDeLaCarte(jj(false, true), { resultat: { bascule: "a" } })[0] === "La salle a basculé chez Léa", "Hugo : ce qui s'est passé, sans rien inventer");
 ok(E.texteDeLaCarte(jj(true, false), { resultat: { bascule: "egal" } })[0] === "La salle est restée partagée", "à égalité : « La salle est restée partagée »");
 
+// 😇😈 (lot AD5) les côtés nommés dans l'épisode et dans ce qui part sur WhatsApp
+ok(E.nomDansLEpisode({ prenom: "Élodie", cote: "ange" }, true) === "😇 L’Ange d’Élodie" && E.nomDansLEpisode({ prenom: "Kilian", cote: "demon" }) === "😈 le Démon de Kilian" && E.nomDansLEpisode({ prenom: "Léa" }) === "Léa", "😇😈 « 😇 L'ange d'Élodie », « 😈 le Démon de Kilian » ; sans côté, son prénom");
+ok(E.tribuneDuJoueur({ prenom: "Kilian", cote: "demon" }) === "Tribune du Démon de Kilian" && E.tribuneDuJoueur({ prenom: "Élodie", cote: "ange" }) === "Tribune de l’Ange d’Élodie" && E.tribuneDuJoueur({ prenom: "Léa" }) === "Tribune de Léa", "😇😈 « Tribune du Démon de Kilian », « Tribune de Léa »");
+const jc = { a: { q: "a", prenom: "Kilian", figurine: null, camp: 1, moi: false, cote: "demon" }, b: { q: "b", prenom: "Hugo", figurine: null, camp: 2, moi: true } };
+ok(E.texteDeLaCarte(jc, { resultat: { bascule: "a" } })[0] === "La salle a basculé chez 😈 le Démon de Kilian", "😇😈 le partage : « La salle a basculé chez 😈 le Démon de Kilian »");
 const P = E.PHRASES_EPISODE;
 ok(P.ouvrir(39) === "▶ L’épisode · 0:39", "« ▶ L’épisode · 0:39 »");
 ok(P.preuve("Léa", 76) === "⏪ La preuve de Léa : 3 s à 1:16", "« ⏪ La preuve de Léa : 3 s à 1:16 »");
@@ -149,7 +154,7 @@ ok(PM.moment(2, 3) === "✨ Moment 2/3" && PM.passeChez("Kilian", "Elodie") === 
 ok(!/exemple/i.test(JSON.stringify(PM)), "jamais le mot « exemple »");
 
 // 😂 la rangée « Réagis » d'un duel (maquette validée le 5 décembre 2026)
-ok(M.REACTIONS_DUEL.map((x) => x.e).join("") === "😂😱😠👏🤔" && !M.REACTIONS_DUEL.some((x) => x.cle === "coeur"), "cinq réactions (😂 😱 😠 👏 🤔), sans ❤️ (le cœur reste sous la figurine)");
+ok(M.REACTIONS_DUEL.map((x) => x.e).join("") === "😂😱😠👏🤔" && !M.REACTIONS_DUEL.some((x) => x.cle === "coeur"), "cinq réactions (😂 😱 😠 👏 🤔), sans ❤️ (le cœur reste sous le Mini-moi)");
 ok(M.reactionDuelValide("rire") && !M.reactionDuelValide("coeur") && M.quoiValide("passe") && M.quoiValide("bravo") && !M.quoiValide("triste"), "les gestes connus : 🚶, ❤️, et les cinq réactions");
 ok(M.REACTIONS_PAR_MINUTE === 12, "douze réactions par minute au plus, comme dans le fil");
 ok(M.listePrenoms(["Teddy"]) === "Teddy" && M.listePrenoms(["Teddy", "Kilian"]) === "Teddy et Kilian" && M.listePrenoms(["Teddy", "Kilian", "Aurelia"]) === "Teddy, Kilian et Aurelia" && M.listePrenoms(["A", "B", "C", "D"]) === "A, B et d’autres", "« Teddy, Kilian et Aurelia », « A, B et d’autres » (jamais un nombre)");

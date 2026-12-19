@@ -142,7 +142,7 @@ await p.waitForTimeout(1600);
 ok(/Ça t’a fait rire/.test(await q.innerText()), "… la question du thème, en grand (« Ça t'a fait rire ? »)");
 const voile = await q.evaluate((x) => getComputedStyle(x).backgroundImage);
 ok(/gradient/.test(voile), "… sur un voile sombre");
-ok((await q.locator(".fv-qs-fig").count()) === 2, "… sa figurine debout des deux côtés");
+ok((await q.locator(".fv-qs-fig").count()) === 2, "… son Mini-moi debout des deux côtés");
 ok((await carte.locator("[data-rebord]").count()) === 0, "… ils se sont levés : plus personne d'assis sur le rebord");
 const boutons = carte.locator("[data-question-sortie-camp]");
 ok((await boutons.count()) === 2 && /J’ai ri/.test(await boutons.nth(0).innerText()) && /Pas drôle/.test(await boutons.nth(1).innerText()), "… les deux camps en gros boutons dessous");
@@ -193,7 +193,7 @@ for (const cle of ["ange-assis-calme", "ange-assis-bouche", "demon-assis-calme",
 await p.reload({ waitUntil: "domcontentloaded" });
 await fermerPablito(p, "#o-decouvrir");
 const carteV = p.locator(`[data-fil-videos] article[data-video="${V}"]`);
-ok(await attendre(async () => (await carteV.locator("[data-rebord-vrai]").count()) === 2, 45000), "😇😈 son vrai ange et son vrai démon sur le rebord, à la place de sa figurine");
+ok(await attendre(async () => (await carteV.locator("[data-rebord-vrai]").count()) === 2, 45000), "😇😈 son vrai ange et son vrai démon sur le rebord, à la place de son Mini-moi");
 ok((await carteV.locator('[data-rebord-fig="ange"] canvas').count()) === 1 && (await carteV.locator('[data-rebord-fig="demon"] canvas').count()) === 1, "… leurs rushes assis, détourés");
 
 // ═══ 😇😈 (lot AD4) ASSISE SUR LE CANAPÉ : LA BASCULE MON ANGE · MON DÉMON · MOI ═══
@@ -206,7 +206,7 @@ ok((await bascule.locator("[data-cote-canape]").allInnerTexts()).join("|") === "
 ok(/Réagis avec ton ange/.test(await carteV.locator("[data-reagis-avec-ta-figurine]").innerText()), "… « Réagis avec ton ange »");
 await p.waitForTimeout(3500);
 await carteV.locator('[data-reagir="rire"]').click();
-ok(await attendre(async () => (await carteV.locator('[data-moment-toi] [data-cote-moment="ange"]').count()) === 1, 5000), "😂 son ange jaillit de sa place, à la place de sa figurine");
+ok(await attendre(async () => (await carteV.locator('[data-moment-toi] [data-cote-moment="ange"]').count()) === 1, 5000), "😂 son ange jaillit de sa place, à la place de son Mini-moi");
 ok(await attendre(async () => (await carteV.locator('[data-moment-toi] [data-lettres-bd="ange"]').count()) === 1, 3000), "… son cri en lettres BD, sorti de sa bouche");
 await p.screenshot({ path: `${D}/question-sortie-4-ange-canape.png` });
 const vueZoe = await appel(ZOE, `${ROUTE}?video=${V}`);
@@ -242,7 +242,7 @@ const rd = await appel(HUGO, ROUTE, { action: "dire", id: V, t: 5, texte: "Il tr
 ok(rd.statut === 200 && rd.ecrit?.cote === "demon", `Hugo écrit un mot, dit par son démon (${rd.statut} ${rd.error ?? ""})`);
 ok(await attendre(async () => (await carteV.locator('[data-scene-autre="mot"] [data-lettres-bd="demon"]').getAttribute("aria-label").catch(() => "")) === "Il triche celui-là", 15000), "… Léa voit son démon jaillir et crier son mot");
 const rz = await appel(ZOE, ROUTE, { action: "dire", id: V, t: 6, texte: "Pas de démon ici", accord: true, cote: "demon" });
-ok(rz.statut === 200 && !rz.ecrit?.cote, "… sans ange ni démon faits, le côté est ignoré (le mot part, dit par sa figurine)");
+ok(rz.statut === 200 && !rz.ecrit?.cote, "… sans ange ni démon faits, le côté est ignoré (le mot part, dit par son Mini-moi)");
 await carteV.locator("[data-discussion-video]").click();
 ok(await attendre(async () => (await p.locator('[data-par-cote="ange"]').count()) >= 1 && (await p.locator('[data-par-cote="demon"]').count()) >= 1, 10000), "💬 la discussion : « par ton ange », « par son démon »");
 await p.screenshot({ path: `${D}/question-sortie-6-discussion.png` });
@@ -250,8 +250,8 @@ await p.locator("[data-fermer-discussion]").click();
 
 // (🙂 Moi : comme avant)
 await carteV.locator('[data-cote-canape="moi"]').click();
-ok((await carteV.locator("[data-dire]").getAttribute("placeholder")) !== "Écris, ton ange le dit…", "🙂 « Moi » : le champ redevient celui de sa figurine");
-ok(/Réagis avec ta figurine/.test(await carteV.locator("[data-reagis-avec-ta-figurine]").innerText()) && (await p.evaluate(() => localStorage.getItem("clikme-cote-canape"))) === "moi", "🙂 « Moi » : sa figurine, et le choix reste pour la vidéo suivante");
+ok((await carteV.locator("[data-dire]").getAttribute("placeholder")) !== "Écris, ton ange le dit…", "🙂 « Moi » : le champ redevient celui de son Mini-moi");
+ok(/Réagis avec ton Mini-moi/.test(await carteV.locator("[data-reagis-avec-ta-figurine]").innerText()) && (await p.evaluate(() => localStorage.getItem("clikme-cote-canape"))) === "moi", "🙂 « Moi » : son Mini-moi, et le choix reste pour la vidéo suivante");
 
 ok(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ` (${erreurs.slice(0, 3).join(" | ")})` : ""}`);
 await b.close();

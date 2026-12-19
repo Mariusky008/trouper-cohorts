@@ -33,9 +33,9 @@ export default async function PageFigurinesClients() {
       <p>
         <Link href="/admin/humain">← Admin</Link>
       </p>
-      <h1 style={{ margin: "8px 0 4px" }}>Les figurines des clients</h1>
+      <h1 style={{ margin: "8px 0 4px" }}>Les Mini-moi des clients</h1>
       <p style={{ margin: 0, color: "#555" }}>
-        À 10 figurines (tous commerces), un client envoie sa photo. Fabrique sa figurine, puis dépose ses deux images : bouche fermée et
+        À 10 figurines (tous commerces), un client envoie sa photo. Fabrique son Mini-moi, puis dépose ses deux images : bouche fermée et
         bouche ouverte, cadrées pareil (portrait, fond rose).
       </p>
       {!ok ? (
@@ -69,7 +69,7 @@ export default async function PageFigurinesClients() {
             </table>
           )}
           <h2 style={{ marginTop: 28 }}>À fabriquer ({aFaire.length})</h2>
-          {figurines.length === 0 && <p style={{ color: "#555" }}>Personne n’a encore atteint 10 figurines.</p>}
+          {figurines.length === 0 && <p style={{ color: "#555" }}>Personne n’a encore atteint 10 Mini-moi.</p>}
           <div style={{ display: "grid", gap: 14 }}>
             {figurines.map((f) => (
               <FicheFigurine key={f.habitantId} f={f} demande={date(f.demande)} />

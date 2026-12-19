@@ -66,7 +66,7 @@ const poster = (x, corps) => appel(x, ROUTE, corps);
 const salle = (x, depuis = 0) => appel(x, `${ROUTE}?salle=${V}&depuis=${depuis}`);
 
 // ═══ QUI PEUT LA VOIR ═══
-ok((await appel(null, `${ROUTE}?salle=${V}`)).statut === 401, "sans figurine : 401");
+ok((await appel(null, `${ROUTE}?salle=${V}`)).statut === 401, "sans Mini-moi : 401");
 ok((await poster(INES, { action: "regarder", id: V })).statut === 404, "Inès (16 ans) : pas la salle d'une vidéo des adultes (404)");
 
 // ═══ ELLE REGARDE ; HUGO REGARDE, PUIS ENTRE ═══
@@ -78,7 +78,7 @@ ok(l1.regardent === 1 && l1.dedans.length === 0, "Hugo regarde sans entrer : « 
 const h1 = await poster(HUGO, { action: "entrer", id: V });
 ok(h1.statut === 200 && h1.salle.moi === true && !h1.salle.dedans.some((x) => x.prenom === "Hugo"), "Hugo entre (il a déplié la salle) : il y est, et ne se voit pas parmi les autres");
 const l2 = (await salle(LEA)).salle;
-ok(l2.dedans.length === 1 && l2.dedans[0].prenom === "Hugo" && l2.dedans[0].proche === true && typeof l2.dedans[0].figurine === "string" && l2.regardent === 0, "chez Léa : Hugo est dans la salle, nommé, avec sa figurine, son proche ; plus compté parmi ceux qui regardent");
+ok(l2.dedans.length === 1 && l2.dedans[0].prenom === "Hugo" && l2.dedans[0].proche === true && typeof l2.dedans[0].figurine === "string" && l2.regardent === 0, "chez Léa : Hugo est dans la salle, nommé, avec son Mini-moi, son proche ; plus compté parmi ceux qui regardent");
 let depuis = l2.maintenant;
 
 // ═══ ZOÉ RÉAGIT, PUIS DIT UN MOT : ELLE EST DANS LA SALLE, LÉA LE REÇOIT ═══

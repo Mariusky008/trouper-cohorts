@@ -295,7 +295,7 @@ export async function filDUnProche(supabase: Supabase, moi: Habitant, cle: unkno
   const [proches, caches, figurine, { jour, parTheme }] = await Promise.all([
     prochesDe(supabase, moi.id).catch(enSilence("fil · mes proches", new Set<string>())),
     mesCaches(supabase, moi.id).catch(() => [] as string[]),
-    figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null)),
+    figurineDesSalles(supabase, moi.id).catch(enSilence("fil · mon Mini-moi", null)),
     selectionDeLaMaison(supabase, m, maintenant),
   ]);
   const h = [...proches].find((x) => x !== moi.id && qui8(x) === c);
@@ -399,7 +399,7 @@ async function maDerniereReaction(supabase: Supabase, moi: Habitant, m: MaisonSa
     const [vue, video] = await Promise.all([saFicheVue(supabase, m, v.id, q).catch(() => null), chercher(v.id, v.jour)]);
     const r = (vue?.reactions ?? []).filter((x) => reactionDuFil(x.sorte)).sort((x, y) => y.le - x.le)[0];
     if (!r || !video) continue;
-    const [figurine, vivante] = await Promise.all([figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null)), figurineVivante(supabase, moi.id).catch(() => null)]);
+    const [figurine, vivante] = await Promise.all([figurineDesSalles(supabase, moi.id).catch(enSilence("fil · mon Mini-moi", null)), figurineVivante(supabase, moi.id).catch(() => null)]);
     return { id: `${q}-${v.id}`, prenom: PHRASES_REACTIONS_DU_MOMENT.toi, proche: false, moi: true, video: { id: video.id, titre: s(video.titre) }, t: r.t, cle: reactionDuFil(r.sorte)!.cle, le: r.le || v.le, figurine: figurine?.src ?? null, vivante };
   }
   return null;
@@ -430,7 +430,7 @@ export async function filDesVideos(supabase: Supabase, moi: Habitant, { premierJ
     selectionDeLaMaison(supabase, m),
     lirePassions(supabase, moi.id).catch(() => null),
     aimeesParMesProches(supabase, moi, m).catch(enSilence("fil · aimées par mes proches", {} as Record<string, string[]>)),
-    figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null)),
+    figurineDesSalles(supabase, moi.id).catch(enSilence("fil · mon Mini-moi", null)),
     videosDeMesChaines(supabase, moi.id).catch(enSilence("fil · mes chaînes", [] as VideoTele[])),
     // 😇😈 (lot QS4) mon ange et mon démon assis, s'ils sont faits
     souvenu(`ange-demon:${moi.id}`, garde(10 * 60_000), () => monAngeEtMonDemon(supabase, moi.id)).catch(() => null),
@@ -572,7 +572,7 @@ export async function pancarteAuFil(supabase: Supabase, moi: Habitant, quoi: "pl
   if (quoi === "effacer") return effacerPancarte(supabase, m, v.id, q);
   if (quoi === "signaler") return signalerPancarte(supabase, m, v.id, { q, h: moi.id }, p.q, maintenant);
   if (await exclusion(supabase, q, maintenant)) return { error: PHRASES_SALONS.exclu, statut: 403 };
-  const [prenom, figurine] = await Promise.all([prenomDe(supabase, moi).catch(() => ""), figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null))]);
+  const [prenom, figurine] = await Promise.all([prenomDe(supabase, moi).catch(() => ""), figurineDesSalles(supabase, moi.id).catch(enSilence("fil · mon Mini-moi", null))]);
   const r = await planterPancarte(supabase, m, v, { q, h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null }, { texte: p.texte, t: p.t, accord: p.accord }, maintenant);
   if (r.pancarte) {
     const ici = await assurerDedans(supabase, m, v.id, moi, q, maintenant).catch(enSilence("fil · entrer dans la salle", null));
@@ -595,7 +595,7 @@ export async function commentaireAuFil(supabase: Supabase, moi: Habitant, quoi: 
   if (quoi === "effacer") return effacerCommentaire(supabase, m, v.id, q);
   if (quoi === "signaler") return signalerCommentaire(supabase, m, v.id, { q, h: moi.id }, p.q, maintenant);
   if (await exclusion(supabase, q, maintenant)) return { error: PHRASES_SALONS.exclu, statut: 403 };
-  const [prenom, figurine] = await Promise.all([prenomDe(supabase, moi).catch(() => ""), figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null))]);
+  const [prenom, figurine] = await Promise.all([prenomDe(supabase, moi).catch(() => ""), figurineDesSalles(supabase, moi.id).catch(enSilence("fil · mon Mini-moi", null))]);
   return commenterLaVideo(supabase, m, v, { q, h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null }, p, maintenant);
 }
 
@@ -614,7 +614,7 @@ export async function campAuFil(supabase: Supabase, moi: Habitant, p: Record<str
   const v = await videoDuFil(supabase, m, p.id);
   if (!v) return { error: "Cette vidéo n’est plus dans le fil.", statut: 404 };
   const q = qui8(moi.id);
-  const [prenom, figurine] = await Promise.all([prenomDe(supabase, moi).catch(() => ""), figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null))]);
+  const [prenom, figurine] = await Promise.all([prenomDe(supabase, moi).catch(() => ""), figurineDesSalles(supabase, moi.id).catch(enSilence("fil · mon Mini-moi", null))]);
   const r = await choisirCamp(supabase, m, { id: v.id, theme: themeDesCamps(v), titre: v.titre }, { q, h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null }, p.camp, maintenant);
   if (!r.ok) return r;
   const caches = await mesCaches(supabase, moi.id).catch(() => [] as string[]);
@@ -636,7 +636,7 @@ export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "advers
   const q = qui8(moi.id);
   const [prenom, figurine, caches] = await Promise.all([
     prenomDe(supabase, moi).catch(() => ""),
-    figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null)),
+    figurineDesSalles(supabase, moi.id).catch(enSilence("fil · mon Mini-moi", null)),
     mesCaches(supabase, moi.id).catch(() => [] as string[]),
   ]);
   const qui = { q, h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null };
@@ -666,7 +666,7 @@ export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "advers
   if (quoi === "question") return questionAuDuel(supabase, m, video, qui, { id: p.duel, a: p.a, texte: p.texte }, new Set(caches), prevenir, maintenant);
   if (quoi === "reponse") return reponseAuDuel(supabase, m, video, qui, { id: p.duel, question: p.question, arme: p.arme, texte: p.texte, son: p.son, duree: p.duree }, new Set(caches), maintenant);
   if (quoi === "accepter") {
-    const r = await accepterDuel(supabase, m, v.id, qui, { id: p.duel, accord: p.accord }, maintenant);
+    const r = await accepterDuel(supabase, m, v.id, qui, { id: p.duel, accord: p.accord, cote: p.joueAvec }, maintenant);
     if (r.duel?.direct) await annoncer(r.duel.id, "accepte");
     // (🌡️ lot L4 : un duel, le geste qui chauffe le plus — celui qui l'accepte le note ici, celui qui l'a lancé quand il
     // joue son tour : il compte ainsi des deux côtés)
@@ -679,11 +679,11 @@ export async function duelAuFil(supabase: Supabase, moi: Habitant, quoi: "advers
     const contre = s(p.contre);
     const dedans = contre && p.ouvert !== true ? await clesDedans(supabase, dossierSalle(m, v.id), maintenant - FIL_PRESENCE.fraisMs).catch(() => [] as string[]) : [];
     const direct = dedans.includes(q) && dedans.includes(contre);
-    const r = await lancerDuel(supabase, m, video, qui, { contre: p.contre, ouvert: p.ouvert, t: typeof p.t === "number" ? p.t : null, accord: p.accord, direct }, prevenir, maintenant);
+    const r = await lancerDuel(supabase, m, video, qui, { contre: p.contre, ouvert: p.ouvert, t: typeof p.t === "number" ? p.t : null, accord: p.accord, direct, cote: p.joueAvec }, prevenir, maintenant);
     if (r.duel?.direct) await annoncer(r.duel.id, "defi");
     return r;
   }
-  const r = await jouerTourDuel(supabase, m, video, qui, { id: p.duel, arme: p.arme, texte: p.texte, t: p.t, son: p.son, duree: p.duree, accord: p.accord }, prevenir, maintenant);
+  const r = await jouerTourDuel(supabase, m, video, qui, { id: p.duel, arme: p.arme, texte: p.texte, t: p.t, son: p.son, duree: p.duree, accord: p.accord, cote: p.joueAvec }, prevenir, maintenant);
   if (r.duel?.direct) await annoncer(r.duel.id, "tour");
   const contreQui = r.duel ? (r.duel.a.moi ? r.duel.b : r.duel.a) : null;
   if (contreQui) await noterGesteBande(supabase, qui, contreQui, "duel", { th: video.theme, maintenant });
@@ -696,7 +696,7 @@ export async function debatsDuFil(supabase: Supabase, moi: Habitant, maintenant 
   if (!m) return [];
   const [prenom, figurine, caches] = await Promise.all([
     prenomDe(supabase, moi).catch(() => ""),
-    figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null)),
+    figurineDesSalles(supabase, moi.id).catch(enSilence("fil · mon Mini-moi", null)),
     mesCaches(supabase, moi.id).catch(() => [] as string[]),
   ]);
   return debatsTermines(supabase, m, { q: qui8(moi.id), h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null }, new Set(caches), maintenant);
@@ -714,7 +714,7 @@ export async function duelDuMomentDuFil(supabase: Supabase, moi: Habitant, maint
 export async function mesEpisodesDuFil(supabase: Supabase, moi: Habitant, maintenant = Date.now()) {
   const [prenom, figurine, caches] = await Promise.all([
     prenomDe(supabase, moi).catch(() => ""),
-    figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null)),
+    figurineDesSalles(supabase, moi.id).catch(enSilence("fil · mon Mini-moi", null)),
     mesCaches(supabase, moi.id).catch(() => [] as string[]),
   ]);
   return mesEpisodes(supabase, { q: qui8(moi.id), h: moi.id, prenom: s(prenom) || "Quelqu’un", figurine: figurine?.src ?? null }, new Set(caches), maintenant);
@@ -757,7 +757,7 @@ async function assurerDedans(supabase: Supabase, m: MaisonSalons, video: string,
   const f = await saFicheDedans(supabase, lieu, q).catch(() => ({}) as FicheDedans);
   const deja = s(f.h) === moi.id && Number(f.le) > maintenant - FIL_PRESENCE.fraisMs;
   const prenom = deja && s(f.prenom) ? s(f.prenom) : s(await prenomDe(supabase, moi).catch(() => "")) || "Quelqu’un";
-  const figurine = deja && f.figurine !== undefined ? (f.figurine ?? null) : ((await figurineDesSalles(supabase, moi.id).catch(enSilence("fil · ma figurine", null)))?.src ?? null);
+  const figurine = deja && f.figurine !== undefined ? (f.figurine ?? null) : ((await figurineDesSalles(supabase, moi.id).catch(enSilence("fil · mon Mini-moi", null)))?.src ?? null);
   await noterDedans(supabase, lieu, q, { h: moi.id, prenom, figurine, depuis: deja ? Number(f.depuis) || maintenant : maintenant, le: maintenant });
   // (📡 il vient d'entrer : ceux de la salle le voient tout de suite)
   if (!deja) pinger(lieu);

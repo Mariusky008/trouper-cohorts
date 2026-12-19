@@ -118,14 +118,14 @@ const lea = await tel(LEA);
 const zoe = await tel(ZOE);
 await ouvrirAvec(lea, ZOE);
 await ouvrirAvec(zoe, LEA);
-ok((await lea.locator(".pr-plein .pr-fil li.lui button").count()) === 1 && (await lea.locator(".pr-plein .pr-ecrire-plus").count()) === 1 && (await lea.locator(".pr-plein .pr-ecrire-champ").count()) === 1 && (await texte(lea, ".pr-plein .pv-astuce")).includes("Appui long sur un message"), "Léa : le message de Zoé, la barre (« ＋ », « Écrire… »), « Appui long sur un message : ta figurine réagit »");
+ok((await lea.locator(".pr-plein .pr-fil li.lui button").count()) === 1 && (await lea.locator(".pr-plein .pr-ecrire-plus").count()) === 1 && (await lea.locator(".pr-plein .pr-ecrire-champ").count()) === 1 && (await texte(lea, ".pr-plein .pv-astuce")).includes("Appui long sur un message"), "Léa : le message de Zoé, la barre (« ＋ », « Écrire… »), « Appui long sur un message : ton Mini-moi réagit »");
 
 // ═══ ✍️ ZOÉ PRÉPARE UNE RÉPONSE : CHEZ LÉA, SA FIGURINE SE PENCHE ═══
 ok((await lea.locator(".pr-plein .pv-calque.lui .pv-prepare").count()) === 0, "rien ne se prépare encore");
 await zoe.locator(".pr-plein .pr-ecrire-micro").click();
 await zoe.waitForSelector(".pr-plein.pr-parler", { timeout: 15000 });
 const penche = await attendre(lea, () => Boolean(document.querySelector(".pr-plein .pv-calque.lui .pv-prepare")) && Boolean(document.querySelector('.pr-plein .pr-scene [data-posture="prepare"]')));
-ok(penche, "Zoé prépare une réponse : chez Léa, la figurine de Zoé se penche, « … »");
+ok(penche, "Zoé prépare une réponse : chez Léa, le Mini-moi de Zoé se penche, « … »");
 await lea.screenshot({ path: `${D}/vivant-1-prepare.png` });
 await zoe.locator(".pr-plein.pr-parler .pr-retour").click();
 ok(await attendre(lea, () => !document.querySelector(".pr-plein .pv-calque.lui .pv-prepare")), "elle referme : c'est fini, chez Léa aussi");
@@ -145,13 +145,13 @@ await zoe.screenshot({ path: `${D}/vivant-2-panneaux.png` });
 const t0 = Date.now();
 await zoe.locator('.pv-feuille [data-panneau="jarrive"]').click();
 await zoe.waitForSelector(".pr-plein .pv-calque.moi .pv-panneau", { timeout: 3000 });
-ok(Date.now() - t0 < 1500 && (await texte(zoe, ".pr-plein .pv-calque.moi .pv-panneau")) === "J’arrive !", `chez Zoé, tout de suite (${Date.now() - t0} ms) : sa figurine brandit « J'arrive ! »`);
+ok(Date.now() - t0 < 1500 && (await texte(zoe, ".pr-plein .pv-calque.moi .pv-panneau")) === "J’arrive !", `chez Zoé, tout de suite (${Date.now() - t0} ms) : son Mini-moi brandit « J'arrive ! »`);
 ok(await attendre(zoe, () => document.querySelector(".pr-plein .pr-fil li.pv-panneau-fil.moi")?.textContent?.includes("J’arrive !")), "et dans leur fil");
-ok(await attendre(lea, () => document.querySelector(".pr-plein .pv-calque.lui .pv-panneau")?.textContent === "J’arrive !"), "chez Léa, quelques secondes après : la figurine de Zoé brandit « J'arrive ! »");
+ok(await attendre(lea, () => document.querySelector(".pr-plein .pv-calque.lui .pv-panneau")?.textContent === "J’arrive !"), "chez Léa, quelques secondes après : le Mini-moi de Zoé brandit « J'arrive ! »");
 await lea.screenshot({ path: `${D}/vivant-3-panneau.png` });
 ok(await attendre(lea, () => document.querySelector(".pr-plein .pr-fil li.pv-panneau-fil.lui")?.textContent?.includes("J’arrive !")), "et dans leur fil, chez Léa");
 const notif = (await recus(telLea)).find((x) => x.title?.startsWith("🪧"));
-ok(notif?.title === "🪧 Zoé : « J’arrive ! »" && notif.body === "Sa figurine te le montre. Viens voir 👀" && notif.url.includes(`parler=${ZOE.cle}`), `Léa est prévenue : « ${notif?.title} » — ${notif?.body}`);
+ok(notif?.title === "🪧 Zoé : « J’arrive ! »" && notif.body === "Son Mini-moi te le montre. Viens voir 👀" && notif.url.includes(`parler=${ZOE.cle}`), `Léa est prévenue : « ${notif?.title} » — ${notif?.body}`);
 
 // ═══ 👏 LÉA APPLAUDIT LE MESSAGE DE ZOÉ (UN APPUI LONG) ═══
 const bulle = lea.locator(".pr-plein .pr-fil li.lui button").first();
@@ -165,10 +165,10 @@ ok((await lea.locator(".pv-feuille .pv-reactions button").count()) === 6 && (awa
 await lea.screenshot({ path: `${D}/vivant-4-reactions.png` });
 await lea.locator('.pv-feuille [data-reaction="applaudir"]').click();
 await lea.waitForSelector(".pr-plein .pv-calque.moi .pv-eclat", { timeout: 3000 });
-ok((await lea.locator('.pr-plein .pr-scene [data-geste="applaudir"]').count()) === 1, "chez Léa, sa figurine applaudit tout de suite (👏 en éclat)");
+ok((await lea.locator('.pr-plein .pr-scene [data-geste="applaudir"]').count()) === 1, "chez Léa, son Mini-moi applaudit tout de suite (👏 en éclat)");
 ok(await attendre(lea, () => document.querySelector(".pr-plein .pr-fil li.lui button small")?.textContent?.includes("👏")), "👏 s'accroche au message de Zoé");
 ok((await lea.locator(".pr-plein .pv-astuce").count()) === 0, "l'astuce de l'appui long s'en va (elle a compris)");
-ok(await attendre(zoe, () => Boolean(document.querySelector(".pr-plein .pv-calque.lui .pv-eclat")) || document.querySelector(".pr-plein .pr-fil li.moi button small")?.textContent?.includes("👏")), "chez Zoé : la figurine de Léa applaudit, 👏 sur son message");
+ok(await attendre(zoe, () => Boolean(document.querySelector(".pr-plein .pv-calque.lui .pv-eclat")) || document.querySelector(".pr-plein .pr-fil li.moi button small")?.textContent?.includes("👏")), "chez Zoé : le Mini-moi de Léa applaudit, 👏 sur son message");
 ok(await attendre(zoe, () => document.querySelector(".pr-plein .pr-fil li.moi button small")?.textContent?.includes("👏")), "et 👏 reste sur son message");
 const gestes = await lireStock(`fils/${[LEA.id, ZOE.id].sort().join("_")}/gestes.json`);
 ok(gestes?.liste?.length === 2 && gestes.liste.some((g) => g.type === "panneau" && g.cle === "jarrive") && gestes.liste.some((g) => g.type === "reaction" && g.cle === "applaudir" && g.message === premier.message.id) && gestes.liste.every((g) => !JSON.stringify(g).includes(LEA.id)), "gardé : le panneau, la réaction (jamais l'identifiant de qui l'a fait)");
@@ -211,18 +211,18 @@ await lea2.screenshot({ path: `${D}/vivant-6-dort.png` });
 // ═══ 🎭 L'APARTÉ (lot R4b) ═══
 const lea3 = await tel(LEA);
 await ouvrirAvec(lea3, NICO);
-ok(await attendre(lea3, () => document.querySelectorAll(".pr-plein .pv-calque .pv-aparte").length === 2, null, 25000), "Léa et Nico viennent d'échanger, puis silence : leurs deux figurines font un aparté, une bulle chacune");
+ok(await attendre(lea3, () => document.querySelectorAll(".pr-plein .pv-calque .pv-aparte").length === 2, null, 25000), "Léa et Nico viennent d'échanger, puis silence : leurs deux Mini-moi font un aparté, une bulle chacune");
 const bulles = await lea3.evaluate(() => ({ lui: document.querySelector(".pr-plein .pv-calque.lui .pv-aparte")?.textContent ?? "", moi: document.querySelector(".pr-plein .pv-calque.moi .pv-aparte")?.textContent ?? "" }));
-ok(bulles.moi.includes("Ça parle de « On fait la… » ici") && bulles.lui.includes("Moi j’écoute"), `la figurine de Léa commence (elle a parlé la première), celle de Nico répond (« ${plat(bulles.moi)} » / « ${plat(bulles.lui)} »)`);
+ok(bulles.moi.includes("Ça parle de « On fait la… » ici") && bulles.lui.includes("Moi j’écoute"), `le Mini-moi de Léa commence (elle a parlé la première), celle de Nico répond (« ${plat(bulles.moi)} » / « ${plat(bulles.lui)} »)`);
 await lea3.waitForTimeout(1800);
 await lea3.screenshot({ path: `${D}/vivant-7-aparte.png` });
 const filAparte = await texte(lea3, ".pr-plein .pr-fil li.pv-aparte-fil");
-ok(filAparte.includes("VOS FIGURINES, EN APARTÉ") && filAparte.includes("Celle de Nico :") && filAparte.includes("Ta figurine :") && filAparte.includes("Écrit par vos figurines · IA"), `dans leur fil : l'aparté, « Écrit par vos figurines · IA » (${filAparte.slice(0, 120)})`);
+ok(filAparte.includes("VOS MINI-MOI, EN APARTÉ") && filAparte.includes("Celui de Nico :") && filAparte.includes("Ton Mini-moi :") && filAparte.includes("Écrit par vos Mini-moi · IA"), `dans leur fil : l'aparté, « Écrit par vos Mini-moi · IA » (${filAparte.slice(0, 120)})`);
 const pairNico = [LEA.id, NICO.id].sort().join("_");
 const apNico = await lireStock(`fils/${pairNico}/apartes.json`);
 ok(apNico?.liste?.length === 1 && apNico.liste[0].mots?.length === 2 && !JSON.stringify(apNico).includes(LEA.id) && !JSON.stringify(apNico).includes(NICO.id), "gardé une fois, sans identifiant");
 const vuParNico = await (await fetch(`${BASE}/api/direct/proches?vivant=${LEA.cle}`, { headers: { cookie: `clikme_habitant=${NICO.jeton}` } })).json();
-ok(vuParNico.vivant?.apartes?.length === 1 && vuParNico.vivant.apartes[0].mots[0].moi === false && vuParNico.vivant.apartes[0].mots.find((x) => x.moi)?.texte.startsWith("Moi j’écoute"), "Nico voit le même aparté (la figurine de Léa d'abord, puis la sienne)");
+ok(vuParNico.vivant?.apartes?.length === 1 && vuParNico.vivant.apartes[0].mots[0].moi === false && vuParNico.vivant.apartes[0].mots.find((x) => x.moi)?.texte.startsWith("Moi j’écoute"), "Nico voit le même aparté (le Mini-moi de Léa d'abord, puis la sienne)");
 await lea3.waitForTimeout(5000);
 ok((await lireStock(`fils/${pairNico}/apartes.json`))?.liste?.length === 1, "une seule fois par échange (pas un deuxième aux relectures suivantes)");
 await lea3.locator(".pr-plein .pr-fil li.pv-aparte-fil button").click();
@@ -242,7 +242,7 @@ for (const [autre, pourquoi] of [
     await new Promise((r) => setTimeout(r, 300));
     f = await lireStock(`fils/${pair}/apartes.json`);
   }
-  ok(f?.liste?.length === 1 && f.liste[0].rien === pourquoi && !f.liste[0].mots, `avec ${autre.prenom}, pas d'aparté (${pourquoi === "se-tait" ? "sa figurine se tait" : "un sujet sensible"})`);
+  ok(f?.liste?.length === 1 && f.liste[0].rien === pourquoi && !f.liste[0].mots, `avec ${autre.prenom}, pas d'aparté (${pourquoi === "se-tait" ? "son Mini-moi se tait" : "un sujet sensible"})`);
 }
 
 // ═══ PARTOUT ═══

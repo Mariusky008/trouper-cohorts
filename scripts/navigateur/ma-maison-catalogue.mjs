@@ -1,7 +1,7 @@
 // 🏠 « MA MAISON » — LA PIÈCE DE CHACUN (`app/collection/maison-catalogue.tsx`, `docs/univers/ma-maison.md` ; le lot M1)
 // — l'adresse d'essai `/univers/maison`, sur un iPhone, contre le faux Supabase (jamais la vraie base).
 //
-// L'administrateur (Léa, 15-17 ans, sur ce téléphone) n'a pas de pièce : « Choisis ta pièce » s'ouvre, sans ✕ ; les
+// L'administrateur (Léa, 15-17 ans, sur ce téléphone) n'a pas de pièce : « Choisis ta pièce » s'ouvre, avec ✕ (audit du 18 déc.) ; les
 // pièces prêtes seulement, celles des plus jeunes d'abord. Un toucher : le hangar en grand, « Je m'installe ici » : on
 // est chez soi — l'image de la pièce (celle de la messagerie, en hauteur), sa figurine à sa place, « Touche les objets de
 // ta pièce » (parti au premier toucher). Toucher la télé : ce qu'elle accueillera ; une lampe : elle s'allume, puis s'éteint ; la fenêtre : l'heure
@@ -86,12 +86,12 @@ const deborde = () => p.evaluate(() => document.scrollingElement.scrollWidth > w
 await p.goto(`${BASE}/univers/maison?maison=complete`, { waitUntil: "domcontentloaded" });
 // (✨ lot T2 de `choisir-ses-themes.md` : d'abord, sa figurine choisit ses thèmes avec lui ; « Plus tard » laisse passer)
 const tfc = p.locator("[data-figurine-choisit]");
-ok(await attendre(async () => (await tfc.locator("button[data-theme]").count()) >= 3, 30000), "sans pièce ni passions : d'abord, sa figurine choisit ses thèmes");
+ok(await attendre(async () => (await tfc.locator("button[data-theme]").count()) >= 3, 30000), "sans pièce ni passions : d'abord, son Mini-moi choisit ses thèmes");
 await tfc.locator("[data-plus-tard]").click();
 ok(await attendre(async () => (await tfc.count()) === 0 && (await p.locator("[data-tes-equipes]").count()) === 0), "« Plus tard » : on passe (et pas de « Tes camps » sans thèmes)");
 const choix = p.locator('[role="dialog"][aria-label="Choisis ta pièce"]');
 ok(await attendre(async () => (await choix.locator(".mmc-carte[data-piece]").count()) === 2), "sans pièce : « Choisis ta pièce » s'ouvre, les deux pièces prêtes seulement");
-ok((await choix.locator(".mmc-carte[data-piece]").evaluateAll((l) => l.map((x) => x.getAttribute("data-piece")).join())) === "hangar,salon" && (await choix.locator(".mmc-fermer").count()) === 0, "celles des plus jeunes d'abord (le hangar, puis le salon) ; pas de ✕ : il faut choisir");
+ok((await choix.locator(".mmc-carte[data-piece]").evaluateAll((l) => l.map((x) => x.getAttribute("data-piece")).join())) === "hangar,salon" && (await choix.locator(".mmc-fermer").count()) === 1, "celles des plus jeunes d'abord (le hangar, puis le salon) ; avec ✕ : on peut choisir plus tard (audit du 18 déc., B18)");
 await p.screenshot({ path: `${D}/ma-maison-1-choix.png` });
 await choix.locator('.mmc-carte[data-piece="hangar"]').click();
 const apercu = p.locator('.mmc-apercu[aria-label="Le hangar"]');
@@ -118,13 +118,13 @@ ok(await attendre(async () => (await etape.count()) === 0), "« C’est bon » :
 // ─── chez soi ───
 const scene = p.locator('.mmc-scene[data-piece="hangar"]');
 ok(await attendre(async () => (await scene.count()) === 1 && (await p.locator(".mmc-choix").count()) === 0), "« Je m'installe ici » : on est chez soi, dans le hangar");
-ok(await attendre(async () => (await scene.locator(".mmc-fond").evaluate((i) => i.complete && i.naturalWidth > 0)) && (await scene.locator(".mmc-fig img").evaluate((i) => i.complete && i.naturalWidth > 0))), "l'image de la pièce et sa figurine, chargées");
+ok(await attendre(async () => (await scene.locator(".mmc-fond").evaluate((i) => i.complete && i.naturalWidth > 0)) && (await scene.locator(".mmc-fig img").evaluate((i) => i.complete && i.naturalWidth > 0))), "l'image de la pièce et son Mini-moi, chargées");
 // (🎨 la maquette : l'en-tête, la pièce en carte, puis le bas — la pièce prend toute la hauteur de sa carte)
 const vue = await scene.locator(".mmc-cadre").boundingBox();
 const pano = await scene.locator(".mmc-pano").boundingBox();
 ok(pano && Math.abs(pano.width / pano.height - 1024 / 1536) < 0.01 && Math.abs(pano.height - vue.height) < 2 && pano.width >= vue.width - 1, `une seule image, en hauteur, toute la hauteur de sa carte (${Math.round(pano?.width)} pt de large pour ${Math.round(pano?.height)} de haut)`);
 ok(vue && vue.height > 844 * 0.55, `… une grande carte (${Math.round(vue?.height)} pt de haut)`);
-ok(/^Ma maison$/.test((await scene.locator(".mmc-entete .mmc-nom").innerText()).trim()) && /Hangar|hangar/.test(await scene.locator(".mmc-entete .mmc-ou").innerText()) && (await scene.locator(".mmc-entete .mmc-medaillon img").count()) === 1, `l'en-tête : sa figurine en médaillon, « Ma maison », sa pièce et son moment (${await scene.locator(".mmc-entete .mmc-ou").innerText()})`);
+ok(/^Ma maison$/.test((await scene.locator(".mmc-entete .mmc-nom").innerText()).trim()) && /Hangar|hangar/.test(await scene.locator(".mmc-entete .mmc-ou").innerText()) && (await scene.locator(".mmc-entete .mmc-medaillon img").count()) === 1, `l'en-tête : son Mini-moi en médaillon, « Ma maison », sa pièce et son moment (${await scene.locator(".mmc-entete .mmc-ou").innerText()})`);
 // (🧭 lot L4 : « 🎬 Mes rushes » et « 🛍️ La boutique » viennent devant, dans les deux Ma maison)
 const gros = scene.locator('.mmc-gros-bouton:not([data-geste="rushes"]):not([data-geste="boutique"])');
 // (📍 26 novembre 2026, « Mes groupes » a pris la place d'Autour dans le menu : Autour était la quatrième tuile ;
@@ -136,13 +136,13 @@ ok(boites.every((x) => x && x.y + x.height <= 844 + 1 && x.height >= 56 && x.hei
 // tant que son double n'est pas préparé aujourd'hui ; plus de « Aujourd'hui, si tu veux »)
 const leDouble = scene.locator('.mmc-double[data-geste="ma-figurine"]');
 const boiteDouble = await leDouble.boundingBox();
-ok(/Ma figurine/.test(await leDouble.innerText()) && (await leDouble.locator("[data-pastille-double]").count()) === 1 && boiteDouble && boiteDouble.y + boiteDouble.height <= boites[0].y && boiteDouble.height >= boites[0].height, `« ✨ Ma figurine » : le plus gros bouton, au-dessus des trois, avec sa pastille « À préparer aujourd’hui » (${Math.round(boiteDouble?.height)} pt)`);
+ok(/Mon Mini-moi/.test(await leDouble.innerText()) && (await leDouble.locator("[data-pastille-double]").count()) === 1 && boiteDouble && boiteDouble.y + boiteDouble.height <= boites[0].y && boiteDouble.height >= boites[0].height, `« ✨ Mon Mini-moi » : le plus gros bouton, au-dessus des trois, avec sa pastille « À préparer aujourd’hui » (${Math.round(boiteDouble?.height)} pt)`);
 ok((await scene.locator(".mmc-puces").count()) === 0 && (await scene.locator("[data-fanions]").count()) === 0, "plus de « Aujourd'hui, si tu veux », plus de fanions");
 // (21 novembre 2026, le propriétaire : « des rectangles blancs autour de ce qui est cliquable » — plus de contours)
 ok((await scene.locator(".mmc-cadre.montre").count()) === 0 && (await scene.locator(".mmc-zone").evaluateAll((l) => l.every((z) => /none|rgba\([^)]*, 0\)/.test(getComputedStyle(z, "::after").boxShadow)))), "pas de rectangles blancs autour de ce qui se touche");
 // (sa figurine dans son fauteuil : la place de gauche du relevé, de la tête au sol, entière à l'écran)
 const fig = await scene.locator(".mmc-fig").boundingBox();
-ok(fig && Math.abs(fig.x + fig.width / 2 - (pano.x + 0.3 * pano.width)) < 4 && Math.abs(fig.y + fig.height - (pano.y + 0.86 * pano.height)) < 4 && Math.abs(fig.height - 0.3 * pano.height) < 4 && fig.x >= vue.x - 1 && fig.x + fig.width <= vue.x + vue.width + 1, `sa figurine à sa place, entière à l'écran (${Math.round(fig?.x + fig?.width / 2)} pt, ${Math.round(fig?.height)} pt de haut)`);
+ok(fig && Math.abs(fig.x + fig.width / 2 - (pano.x + 0.3 * pano.width)) < 4 && Math.abs(fig.y + fig.height - (pano.y + 0.86 * pano.height)) < 4 && Math.abs(fig.height - 0.3 * pano.height) < 4 && fig.x >= vue.x - 1 && fig.x + fig.width <= vue.x + vue.width + 1, `son Mini-moi à sa place, entière à l'écran (${Math.round(fig?.x + fig?.width / 2)} pt, ${Math.round(fig?.height)} pt de haut)`);
 ok((await scene.locator(".mmc-indice").count()) === 1 && /Ta maison se remplit toute seule[\s\S]*Touche les objets de ta pièce/.test(await scene.locator(".mmc-indice").innerText()) && (await p.locator(".mmc-vide").count()) === 0 && !/Glisse/.test(await p.locator("body").innerText()), "l'arrivée : « Ta maison se remplit toute seule… », « Touche les objets de ta pièce », dans la pièce (plus de « Glisse pour faire le tour »)");
 await p.screenshot({ path: `${D}/ma-maison-3-chez-moi.png` });
 // (📼 section 31 de Découvrir : « 📼 Revoir », ses vidéos déjà vues — aucune encore)
@@ -174,10 +174,10 @@ ok((await scene.locator(".mmc-bulle").count()) === 0, "la bulle se ferme");
 await scene.locator(".mmc-fig").evaluate((x) => x.scrollIntoView({ inline: "center", block: "nearest" }));
 const avant = await scene.locator(".mmc-fig").getAttribute("data-saute");
 await scene.locator(".mmc-fig").click();
-ok((await scene.locator(".mmc-fig").getAttribute("data-saute")) !== avant, "sa figurine : elle sautille");
+ok((await scene.locator(".mmc-fig").getAttribute("data-saute")) !== avant, "son Mini-moi : elle sautille");
 ok(await attendre(async () => (await scene.locator("[data-portrait]").count()) === 1, 20000), "… et parle : son portrait (une phrase vraie, ou « Je te connais à peine »)");
 await p.locator(".mmc-double").click();
-ok(await attendre(async () => (await p.locator("[data-mon-double]").count()) === 1), "« ✨ Ma figurine » ouvre « Mon double du jour »");
+ok(await attendre(async () => (await p.locator("[data-mon-double]").count()) === 1), "« ✨ Mon Mini-moi » ouvre « Mon double du jour »");
 await p.locator("[data-mon-double] [data-retour-maison]").click();
 ok(await attendre(async () => (await p.locator("[data-mon-double]").count()) === 0), "« ‹ Ma maison » : on revient chez soi");
 

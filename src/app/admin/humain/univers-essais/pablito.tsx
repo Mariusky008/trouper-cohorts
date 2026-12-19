@@ -29,7 +29,7 @@ export function PablitoAuNouveauStyle() {
       const r = await fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action }) });
       const j = (await r.json().catch(() => ({}))) as { etat?: Etat; error?: string; repris?: number; fait?: string };
       if (j.etat) setEtat(j.etat);
-      setDit(j.error ? j.error : action === "adopter" ? `C’est fait : Pablito, c’est ta figurine (${j.repris ?? 0} visage(s) repris).` : j.fait ? `Faite : ${j.fait}.` : "Rien à faire pour l’instant.");
+      setDit(j.error ? j.error : action === "adopter" ? `C’est fait : Pablito, c’est ton Mini-moi (${j.repris ?? 0} visage(s) repris).` : j.fait ? `Faite : ${j.fait}.` : "Rien à faire pour l’instant.");
     } finally {
       setOccupe("");
     }
@@ -39,7 +39,7 @@ export function PablitoAuNouveauStyle() {
     <section aria-label="Pablito au nouveau style" style={{ margin: "18px 0", padding: 16, border: "1px solid #e3d7c8", borderRadius: 16, background: "#fffaf3" }}>
       <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>🧑 Pablito au nouveau style</h2>
       <p style={{ margin: "0 0 10px", color: "#555", lineHeight: 1.45 }}>
-        Pablito, c’est ta figurine. Fais d’abord la tienne au nouveau style (<a href="/univers/figurine">/univers/figurine</a>), puis adopte-la ici : elle devient
+        Pablito, c’est ton Mini-moi. Fais d’abord le tien au nouveau style (<a href="/univers/figurine">/univers/figurine</a>), puis adopte-le ici : il devient
         Pablito partout, dès que l’interrupteur « Univers pour tous » est allumé. Ses visages, sa grimace et ses tenues du mois se font ensuite.
       </p>
       {etat && (
@@ -49,7 +49,7 @@ export function PablitoAuNouveauStyle() {
             <img src={etat.image} alt="Pablito au nouveau style" style={{ width: 120, height: 120, objectFit: "contain", background: "#f3e9dc", borderRadius: 12 }} />
           )}
           <p className="pablito-etat" style={{ margin: 0, lineHeight: 1.5 }}>
-            {etat.adopte ? `Adopté (ta figurine, version ${etat.source?.version ?? "?"}) · ${etat.faites}/${total} images faites` : "Pas encore adopté : Pablito reste celui d’aujourd’hui."}
+            {etat.adopte ? `Adopté (ton Mini-moi, version ${etat.source?.version ?? "?"}) · ${etat.faites}/${total} images faites` : "Pas encore adopté : Pablito reste celui d’aujourd’hui."}
             <br />
             Interrupteur « Univers pour tous » : {etat.interrupteur ? "allumé" : "éteint"}
           </p>
@@ -57,7 +57,7 @@ export function PablitoAuNouveauStyle() {
       )}
       <div style={{ display: "flex", gap: 10, marginTop: 12, flexWrap: "wrap" }}>
         <button type="button" disabled={Boolean(occupe)} onClick={() => void faire("adopter")} style={{ padding: "10px 16px", borderRadius: 999, border: 0, background: "#ff2e9a", color: "#fff", fontWeight: 800 }}>
-          {occupe === "adopter" ? "…" : etat?.adopte ? "Adopter ma figurine de nouveau" : "Adopter ma figurine comme Pablito"}
+          {occupe === "adopter" ? "…" : etat?.adopte ? "Adopter mon Mini-moi de nouveau" : "Adopter mon Mini-moi comme Pablito"}
         </button>
         {etat?.adopte && etat.aFaire.length > 0 && (
           <button type="button" disabled={Boolean(occupe)} onClick={() => void faire("fabriquer")} style={{ padding: "10px 16px", borderRadius: 999, border: "1px solid #ff2e9a", background: "#fff", color: "#c2186f", fontWeight: 800 }}>

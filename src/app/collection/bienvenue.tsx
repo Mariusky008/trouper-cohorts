@@ -37,17 +37,17 @@ type BulleBienvenue = { t: string; v: Visage; son: string; duree: number; toi?: 
 export const BIENVENUE: BulleBienvenue[] = [
   { t: "Salut ! Moi, c’est Pablito, le patron de ClikMe. Bienvenue !", v: "joie", son: "tuto-bienvenue-1", duree: 4.05, toi: "C’est quoi, ClikMe ?" },
   { t: "ClikMe, c’est un peu comme WhatsApp : tu parles avec tes proches. Mais ici, vos conversations créent un univers commun entre vous.", v: "euphorie", son: "tuto-univers-2", duree: 6.69, toi: "C’est-à-dire ?" },
-  { t: "Chaque personne a sa figurine, faite à partir de son selfie. Au fil de vos conversations, elle range tout : les souvenirs, les rappels, les infos.", v: "joie", son: "tuto-univers-3", duree: 8.67, toi: "Et quoi d’autre ?" },
+  { t: "Chaque personne a son Mini-moi, fait à partir de son selfie. Au fil de vos conversations, il range tout : les souvenirs, les rappels, les infos.", v: "joie", son: "tuto-univers-3", duree: 8.67, toi: "Et quoi d’autre ?" },
   { t: "Ton univers s’agrandit à chaque conversation. De nouveaux endroits apparaissent, certains secrets, avec des portes que tu n’ouvres qu’à qui tu veux.", v: "euphorie", son: "tuto-univers-4", duree: 7.71, toi: "Et ensuite ?" },
   { t: "Petit à petit, il te définit mieux que tu ne pourrais l’imaginer. Tes proches peuvent le visiter… et toi, visiter les leurs.", v: "joie", son: "tuto-univers-5", duree: 7.63, toi: "Ça commence comment ?" },
-  { t: "Par toi ! Un selfie pour ta figurine, puis on discute cinq minutes, et je dessine les premiers endroits de ton univers.", v: "joie", son: "tuto-univers-6", duree: 6.11 },
+  { t: "Par toi ! Un selfie pour ton Mini-moi, puis on discute cinq minutes, et je dessine les premiers endroits de ton univers.", v: "joie", son: "tuto-univers-6", duree: 6.11 },
 ];
 /**
  * 🏠 (« Ma maison » allumée, 19 novembre 2026) la dernière bulle, pour le nouveau parcours : plus de conversation pour
  * fabriquer un univers, on choisit sa pièce. Pas encore enregistrée par le propriétaire (`tuto-univers-6b`) : elle
  * s'écrit sans voix d'ici là (jamais de voix de synthèse).
  */
-const DERNIERE_MAISON: BulleBienvenue = { t: "Par toi ! Un selfie pour ta figurine, puis tu choisis ta pièce, et elle se remplit avec ce que tu gardes.", v: "joie", son: "tuto-univers-6b", duree: 6 };
+const DERNIERE_MAISON: BulleBienvenue = { t: "Par toi ! Un selfie pour ton Mini-moi, puis tu choisis ta pièce, et elle se remplit avec ce que tu gardes.", v: "joie", son: "tuto-univers-6b", duree: 6 };
 /** Les bulles, selon l'interrupteur (`catalogue`) */
 const bullesDe = (catalogue: boolean): BulleBienvenue[] => (catalogue ? [...BIENVENUE.slice(0, -1), DERNIERE_MAISON] : BIENVENUE);
 /** Qui peut entrer : les quatre réglages de la porte, l'un après l'autre. */
@@ -307,7 +307,7 @@ export function BienvenueTuto({ onFini, onCreer, catalogue = MA_MAISON_CATALOGUE
             ) : (
               <span className="bv-choix bv-fin">
                 <button type="button" className="tu-creer" ref={bouton} onClick={onCreer}>
-                  📸 Je crée ma figurine
+                  📸 Créer mon Mini-moi
                 </button>
                 <button type="button" className="bv-plus-tard" onClick={onFini}>
                   Plus tard
@@ -366,7 +366,7 @@ export const STYLES_BIENVENUE = `
 .bv-lueur{left:50%;top:-6px;width:8px;height:8px;border-radius:50%;background:#F2C46B;box-shadow:0 0 18px 6px rgba(242,196,107,.6);transform:translateX(-50%)}
 .bv-ile-nom{left:50%;top:126px;transform:translateX(-50%);white-space:nowrap;font-size:24px;font-weight:800;color:#FF8FCB;transition:opacity .4s}
 .bv.d3 .bv-ile-nom{opacity:0}
-/* les deux figurines dessinées */
+/* les deux Mini-moi dessinés */
 .bv-perso{bottom:16%;width:64px;text-align:center;opacity:0;transition:opacity .5s,transform .8s cubic-bezier(.2,1.1,.3,1),bottom .9s}
 .bv-perso svg{display:block;width:64px;height:86px;margin:0 auto;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5));animation:bv-dodeline 2.4s ease-in-out infinite}
 .bv-perso.lea svg{animation-delay:-1.2s}

@@ -135,7 +135,7 @@ ok((await plaque(lea)) === plaques.terrasse, "derrière, on est déjà sur la te
 ok(/^📚 ?2$/.test(await texte(lea, "[data-souvenirs]")), `📚 leurs souvenirs : 2 (${await texte(lea, "[data-souvenirs]")})`);
 ok(/^🎬 Ciné · dans 3 jours$/.test(await texte(lea, "[data-rdv]")), `📅 le prochain rendez-vous (${await texte(lea, "[data-rdv]")})`);
 ok(/^🔥 ?1$/.test(await texte(lea, "[data-flamme]")), `🔥 1 jour (hier) (${await texte(lea, "[data-flamme]")})`);
-ok((await lea.locator(".sc-ombre").count()) === 2, "une ombre au sol sous chaque figurine");
+ok((await lea.locator(".sc-ombre").count()) === 2, "une ombre au sol sous chaque Mini-moi");
 ok((await lea.locator(".sc-stage").getAttribute("data-moment")) === MOMENT, `la teinte du moment (${MOMENT})`);
 await lea.screenshot({ path: `${D}/salon-pieces-1-ou.png` });
 
@@ -157,7 +157,7 @@ const delai = await lea.evaluate(
 ok(delai < 300, `le salon : on y est en moins de 300 ms (${delai} ms)`);
 ok(await attendre(lea, async () => /Vous voilà · 🛋️ Le salon/.test(await texte(lea, ".sd-toast.vu"))), `« ✨ Vous voilà · 🛋️ Le salon »`);
 ok(await attendre(lea, async () => (await pieceDuDuo()) === "salon"), "… le duo s'y installe (le serveur)");
-ok(/Le salon/.test(await texte(lea, ".sd-porte")) && (await lea.locator(".sc-fig").count()) === 2, "🚪 dit la pièce ; les deux figurines y sont");
+ok(/Le salon/.test(await texte(lea, ".sd-porte")) && (await lea.locator(".sc-fig").count()) === 2, "🚪 dit la pièce ; les deux Mini-moi y sont");
 
 // ═══ SAM N'EST PAS LÀ : LA PIÈCE CHANGE TOUT DE SUITE ═══
 await lea.locator(".sd-porte").click();

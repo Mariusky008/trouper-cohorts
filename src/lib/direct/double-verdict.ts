@@ -136,6 +136,10 @@ export type QuestionVue = {
   aRepondu: boolean;
   /** (vu de l'auteur) les prénoms de ceux qui n'ont pas encore répondu */
   attendus: string[];
+  /** 💬 (lot DV2b, vu de l'auteur) ceux qui ont répondu par le lien WhatsApp, sans compte : leur prénom et leur camp */
+  whatsapp?: { prenom: string; camp: Camp }[];
+  /** (lot DV2b, vu de l'auteur) le lien WhatsApp peut partir (18 ans et plus) */
+  partageable?: boolean;
 };
 
 /** « comme Sami et Inès » : ceux qui avaient choisi le même camp que l'auteur. */
@@ -159,7 +163,7 @@ export const PHRASES_VERDICT = {
   refaire: "↻ Une autre photo",
   plusAujourdhui: "Ils ont assez débattu pour aujourd'hui. Reviens demain.",
   rate: "Ils n'ont rien trouvé à dire. Réessaie.",
-  pasFaits: "Ton ange et ton démon ne sont pas encore faits.",
+  pasFaits: "Ton Ange et ton Démon ne sont pas encore faits.",
   amiPasse: (prenom: string) => `👯 ${prenom} · y est vraiment allé`,
   // (lot DV2)
   demander: "🤔 Vous feriez quoi ?",
@@ -179,4 +183,49 @@ export const PHRASES_VERDICT = {
   notifTitre: (prenom: string) => `🤔 ${prenom} hésite. Tu ferais quoi ?`,
   notifReponse: (prenom: string) => `🤔 ${prenom} a tranché sur ta photo`,
   notifTranche: (prenom: string, camp: Camp) => `${NOMS_CAMPS[camp].pastille(prenom)}`,
+} as const;
+
+// ─── 💬 (lot DV2b) « VOUS FERIEZ QUOI ? » DEPUIS WHATSAPP, SANS COMPTE (maquette, écran 15) ───
+
+/** L'identifiant du lien (`/vous-feriez-quoi/<id>`) : w + 11 lettres ou chiffres, impossible à deviner. */
+export const ID_QUESTION_WA = /^w[0-9a-z]{11}$/;
+/** Réponses sans compte gardées par question, au plus (contre le remplissage). */
+export const REPONSES_WA_MAX = 60;
+/** Un prénom, au plus. */
+export const PRENOM_WA_MAX = 24;
+
+/** Ce que voit celui qui ouvre le lien, sans compte. */
+export type QuestionWaVue = {
+  id: string;
+  /** le prénom de l'auteur */
+  prenom: string;
+  question: string;
+  /** la photo, à notre adresse signée */
+  photo: string;
+  /** les deux répliques de son ange et de son démon (vides si la photo n'en a pas) */
+  ange: string;
+  demon: string;
+  ouverte: boolean;
+  /** l'auteur a tranché */
+  verdict: Camp | null;
+  /** mon camp, si j'ai déjà répondu de ce téléphone */
+  monCamp: Camp | null;
+};
+
+export const PHRASES_WA = {
+  bouton: "💬 Demander aussi sur WhatsApp",
+  boutonAide: "Tes amis répondent d'un toucher, sans compte. Tu vois leur prénom dans leur camp.",
+  message: (question: string) => `🤔 ${question} Réponds d'un toucher 👉`,
+  titre: (prenom: string) => (prenom ? `🤔 ${prenom} hésite. Tu ferais quoi ?` : "🤔 Tu ferais quoi ?"),
+  description: "Son Ange et son Démon ont donné leur avis. À toi de trancher, d'un toucher.",
+  tonPrenom: "Ton prénom",
+  prenomAide: (prenom: string) => (prenom ? `${prenom} verra ton prénom. Pas de compte, pas d'appli.` : "Pas de compte, pas d'appli."),
+  merci: (camp: Camp) => `Merci ! ${NOMS_CAMPS[camp].pastille("")}`,
+  aTranche: (prenom: string, camp: Camp) => NOMS_CAMPS[camp].pastille(prenom),
+  ferme: "La question est fermée.",
+  introuvable: "Ce lien n'existe pas, ou plus.",
+  envie: "Et si ton Ange et ton Démon donnaient leur avis sur tes photos ?",
+  creer: "📸 Crée ton Mini-moi",
+  creerAide: "Un selfie, et il est prêt. Gratuit.",
+  surWhatsApp: "💬 par WhatsApp",
 } as const;

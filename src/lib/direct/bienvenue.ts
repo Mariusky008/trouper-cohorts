@@ -49,7 +49,7 @@ export const BULLES_CHEZ: { moment: MomentBienvenue; t: string; son: string; dur
     visage: "euphorie",
   },
   { moment: "chez", t: "Là, tu es chez moi. Rien n’est là par hasard : chaque objet vient de ce que j’aime. Touche-en un.", son: "tuto-chez-3", duree: 5.72, visage: "joie" },
-  { moment: "range", t: "Quand on se parle, ma figurine écoute. Tiens : tu fais quoi ce week-end ?", son: "tuto-chez-4", duree: 4.21, visage: "joie" },
+  { moment: "range", t: "Quand on se parle, mon Mini-moi écoute. Tiens : tu fais quoi ce week-end ?", son: "tuto-chez-4", duree: 4.21, visage: "joie" },
   { moment: "visite", t: "Petit à petit, il te définit mieux que tu ne pourrais l’imaginer. Tes proches peuvent le visiter… et toi, visiter les leurs.", son: "tuto-univers-5", duree: 7.63, visage: "joie" },
   { moment: "souvenir", t: "Tu es mon invité : laisse-moi un souvenir !", son: "tuto-chez-5", duree: 2.48, visage: "euphorie" },
   { moment: "merci", t: "Merci, je le garde.", son: "tuto-chez-5-merci", duree: 2.3, visage: "joie" },
@@ -60,7 +60,7 @@ export const BULLES_CHEZ: { moment: MomentBienvenue; t: string; son: string; dur
     duree: 7.71,
     visage: "euphorie",
   },
-  { moment: "fin", t: "Par toi ! Un selfie pour ta figurine, puis on discute cinq minutes, et je dessine les premiers endroits de ton univers.", son: "tuto-univers-6", duree: 6.11, visage: "joie" },
+  { moment: "fin", t: "Par toi ! Un selfie pour ton Mini-moi, puis on discute cinq minutes, et je dessine les premiers endroits de ton univers.", son: "tuto-univers-6", duree: 6.11, visage: "joie" },
 ];
 
 /** Ce qu'on lui répond, après la bulle (les bulles 4 et 6 enchaînent : on choisit, puis il répond). */

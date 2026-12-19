@@ -83,7 +83,7 @@ export async function sonVisageAnime(supabase: Supabase, h: string): Promise<Vis
  */
 export async function fabriquerVisageAnime(supabase: Supabase, h: string, o: { avant: number }): Promise<{ etat?: VisageAnime; erreur?: string }> {
   const chemin = await cheminFigurineAssise(supabase, h);
-  if (!chemin) return { erreur: "Ta figurine n’est pas encore prête." };
+  if (!chemin) return { erreur: "Ton Mini-moi n’est pas encore prêt." };
   const k = empreinteDe(chemin);
   const verrou = depotDans(supabase, `${h}/visage-anime-verrou`);
   const qui = await prendre(verrou);
@@ -96,9 +96,9 @@ export async function fabriquerVisageAnime(supabase: Supabase, h: string, o: { a
     const calques = await calquesDeFigurine(supabase, h).catch(() => null);
     if (!calques?.sources) return { erreur: "Tes calques ne sont pas prêts." };
     const figurine = await telecharger(supabase, chemin);
-    if (!figurine) return { erreur: "Ta figurine est introuvable." };
+    if (!figurine) return { erreur: "Ton Mini-moi est introuvable." };
     const [boite, m] = await Promise.all([boiteDuCorps(figurine), sharp(figurine).metadata()]);
-    if (!boite || !m.width || !m.height) return { erreur: "Ta figurine n’a pas pu être relue." };
+    if (!boite || !m.width || !m.height) return { erreur: "Ton Mini-moi n’a pas pu être relu." };
     const [tx, ty, tw, th] = calques.tete.boite;
     const r: Cadrage = { boite, tetePx: [Math.round(tx * boite[2]), Math.round(ty * boite[3]), Math.max(1, Math.round(tw * boite[2])), Math.max(1, Math.round(th * boite[3]))], taille: [m.width, m.height] };
     // (🧍 debout, sans fauteuil : son image de référence « debout » si elle existe — faite à « C'est moi ! » —, sinon le moteur)
@@ -122,9 +122,9 @@ export async function fabriquerVisageAnime(supabase: Supabase, h: string, o: { a
               await d.ecrire(NOMS.debout(k), png, "image/png");
             }
             const pub = await imageSalon(supabase, `${dossier(h)}/${NOMS.debout(k)}`, LARGEURS_CALQUES.corps);
-            return pub ? { src: pub.src } : { erreur: "Sa figurine debout n’a pas pu être publiée." };
+            return pub ? { src: pub.src } : { erreur: "Son Mini-moi debout n’a pas pu être publié." };
           } catch {
-            return { erreur: "Sa figurine debout n’a pas marché." };
+            return { erreur: "Son Mini-moi debout n’a pas marché." };
           }
         })();
     const rendus = await Promise.all(

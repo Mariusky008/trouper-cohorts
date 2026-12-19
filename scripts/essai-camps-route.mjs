@@ -72,7 +72,7 @@ ok((await camp(HUGO, VID, 2)).statut === 200, "Hugo : 😐 Pas drôle");
 const vu = await camps(ZOE, VID);
 console.log("  (" + JSON.stringify(vu) + ")");
 ok(vu.cotes[0].qui.map((x) => x.prenom).sort().join() === "Léa,Sam" && vu.cotes[1].qui.map((x) => x.prenom).join() === "Hugo" && !vu.mien, "Zoé voit les têtes : Léa et Sam d'un côté, Hugo de l'autre");
-ok(vu.cotes[0].qui.every((x) => typeof x.figurine === "string"), "… avec leurs figurines");
+ok(vu.cotes[0].qui.every((x) => typeof x.figurine === "string"), "… avec leurs Mini-moi");
 ok(!/"(n|nombre|combien|total)"/.test(JSON.stringify(vu)), "… jamais un chiffre");
 ok(!GENS.some((x) => JSON.stringify(vu).includes(x.id)), "… jamais un compte");
 

@@ -87,9 +87,9 @@ const sam = `${COOKIE_ADMIN}; clikme_habitant=${SAM.jeton}`;
 
 // ─── les gardes ───
 ok((await appeler(`clikme_habitant=${LEA.jeton}`)).statut === 403, "l'administrateur seulement");
-ok((await appeler(COOKIE_ADMIN)).statut === 400, "sans figurine sur ce téléphone : rien");
+ok((await appeler(COOKIE_ADMIN)).statut === 400, "sans Mini-moi sur ce téléphone : rien");
 const e0 = await appeler(lea);
-ok(e0.statut === 200 && e0.etat?.decor === true && e0.etat.aFaire?.join() === "centre,gauche,droite,panorama" && /^http/.test(e0.etat.figurine ?? ""), "Léa : son univers a son décor, quatre étapes à faire, sa figurine assise signée");
+ok(e0.statut === 200 && e0.etat?.decor === true && e0.etat.aFaire?.join() === "centre,gauche,droite,panorama" && /^http/.test(e0.etat.figurine ?? ""), "Léa : son univers a son décor, quatre étapes à faire, son Mini-moi assise signée");
 const s0 = await appeler(sam, { action: "fabriquer" });
 ok(s0.statut === 502 && /Crée d’abord ton univers/.test(s0.error ?? ""), "Sam, sans univers : « Crée d’abord ton univers »");
 

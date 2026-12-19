@@ -25,7 +25,7 @@ export async function GET(req: Request) {
   if (u.searchParams.get("fil")) {
     const supabase = createAdminClient();
     const moi = await habitantCourant(supabase);
-    if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403, headers: sansCache });
+    if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 403, headers: sansCache });
     return NextResponse.json({ ok: true, questions: await questionsDuFil(supabase, moi) }, { headers: sansCache });
   }
   const id = u.searchParams.get("id");
@@ -47,14 +47,14 @@ export async function POST(req: Request) {
   }
   if (p?.action === "voter-figurine") {
     const moi = await habitantCourant(supabase);
-    if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403, headers: sansCache });
+    if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 403, headers: sansCache });
     const r = await voterAvecSaFigurine(supabase, moi, p.id, p.camp, p.rush);
     if (!r.question) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, question: r.question }, { headers: sansCache });
   }
   if (p?.action === "publier") {
     const moi = await habitantCourant(supabase);
-    if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403, headers: sansCache });
+    if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 403, headers: sansCache });
     const r = await publierQuestion(supabase, moi, p.qui);
     if (!r.id) return NextResponse.json({ error: r.error }, { status: r.statut ?? 400, headers: sansCache });
     return NextResponse.json({ ok: true, id: r.id }, { headers: sansCache });

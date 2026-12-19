@@ -151,7 +151,7 @@ const texte = async (loc) => (await loc.innerText().catch(() => "")).replace(/\s
 
 await lea.goto(`${BASE}/univers/maison`, { waitUntil: "domcontentloaded" });
 const chez = lea.locator('.mmc-scene[data-piece="salon"]');
-ok(await attendre(lea, async () => (await chez.locator('.mmc-fig [data-tete-du-jour="triste"]').count()) === 1, 30000), "chez elle : sa figurine (la tête de son humeur)");
+ok(await attendre(lea, async () => (await chez.locator('.mmc-fig [data-tete-du-jour="triste"]').count()) === 1, 30000), "chez elle : son Mini-moi (la tête de son humeur)");
 // (✨ depuis le portrait, 6 décembre 2026 : toucher sa figurine la fait parler ; le gros bouton ouvre son double)
 await lea.locator(".mmc-double").click();
 const md = lea.locator("[data-mon-double]");
@@ -165,7 +165,7 @@ ok(await attendre(lea, async () => (await md.locator(".md-scene .pcte").getAttri
 
 // ═══ « 📸 MON IMAGE DU JOUR » ═══
 const bouton = md.locator("[data-image-du-double]");
-ok((await texte(bouton)) === "📸 Mon image du jour", `le bouton, sur sa figurine : « ${await texte(bouton)} »`);
+ok((await texte(bouton)) === "📸 Mon image du jour", `le bouton, sur son Mini-moi : « ${await texte(bouton)} »`);
 const [bs, sc] = await Promise.all([bouton.boundingBox(), md.locator(".md-scene").boundingBox()]);
 ok(bs && sc && bs.x >= sc.x && bs.y + bs.height <= sc.y + sc.height && bs.height >= 36, "… dans la scène, assez grand pour le pouce");
 await bouton.click();

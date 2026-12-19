@@ -125,7 +125,7 @@ const LEGENDE = "Le coucher de soleil à la plage 🌅";
 const e1 = await envoyer(LEA, SAM, p1.d.id, { legende: LEGENDE });
 const m1 = e1.message;
 ok(e1.statut === 200 && m1?.genre === "photo" && m1.son === "" && m1.texte === LEGENDE && m1.photo?.url && m1.photo.l === 1200 && m1.photo.h === 1600, `envoyée : une photo, sans voix, sa légende, remise droite et réduite (${m1?.photo?.l} × ${m1?.photo?.h})`);
-ok(m1?.repliques?.length === 1 && m1.repliques[0].texte === LEGENDE && m1.duree === 4, "une seule réplique : la légende, le temps que la figurine la montre");
+ok(m1?.repliques?.length === 1 && m1.repliques[0].texte === LEGENDE && m1.duree === 4, "une seule réplique : la légende, le temps que le Mini-moi la montre");
 const rangee = await lireOctets(`fils/${paire(LEA, SAM)}/p/${p1.d.id}.webp`);
 const meta = rangee ? await sharp(rangee).metadata() : {};
 ok(meta.format === "webp" && meta.width === 1200 && meta.height === 1600 && !meta.exif && !meta.xmp && !meta.iptc && !meta.orientation, "rangée en WebP, 1 600 pixels au plus, sans AUCUNE métadonnée (ni l'auteur, ni la position GPS)");
@@ -176,7 +176,7 @@ ok((await envoyer(SAM, LEA, deLea.d.id)).statut === 400 && Boolean(await lireOct
 const r6 = await envoyer(LEA, SAM, deLea.d.id, { legende: "a".repeat(201) });
 ok(r6.statut === 400 && r6.error === "Une légende de 200 signes au plus.", "une légende de 201 signes : refusée");
 const r7 = await envoyer(LEA, SAM, deLea.d.id, { legende: "T'es vraiment un connard" });
-ok(r7.statut === 422 && r7.error === "Ça, ta figurine ne le dit pas. Réessaie autrement 🙂", "un mot interdit dans la légende : la phrase des vocaux");
+ok(r7.statut === 422 && r7.error === "Ça, ton Mini-moi ne le dit pas. Réessaie autrement 🙂", "un mot interdit dans la légende : la phrase des vocaux");
 await json(`${LEA.id}/photos-jour.json`, { jour: jourParis, n: 30 });
 const assez = await poster(LEA, { action: "photo-depot", cle: SAM.cle });
 ok(assez.statut === 429 && assez.error === "Assez de photos pour aujourd’hui : reviens demain.", "trente photos aujourd'hui : « reviens demain »");

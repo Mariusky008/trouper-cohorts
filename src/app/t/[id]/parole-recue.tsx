@@ -55,7 +55,7 @@ async function attendreMaFigurine(): Promise<FigurineVue> {
     if (!r.ok && j.error && (r.status < 500 || r.status === 502)) throw new Error(j.error);
     await pause(j.enCours ? 10_000 : 3_000);
   }
-  throw new Error("Ta figurine prend plus de temps que prévu. Touche « Réessayer » : elle est peut-être prête.");
+  throw new Error("Ton Mini-moi prend plus de temps que prévu. Touche « Réessayer » : il est peut-être prêt.");
 }
 
 export function ParoleRecue({ lien }: { lien: LienVu }) {
@@ -147,31 +147,31 @@ export function ParoleRecue({ lien }: { lien: LienVu }) {
         <p>{de.prenom} va entendre ta réponse.</p>
         {chez ? (
           // 🏡 vos deux figurines chez lui : la sienne à sa place, la tienne à celle de l'invité
-          <section className="pt-scene pr-scene chez pt-chez-duo" aria-label={`Vos deux figurines, chez ${de.prenom}`}>
+          <section className="pt-scene pr-scene chez pt-chez-duo" aria-label={`Vos deux Mini-moi, chez ${de.prenom}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="pr-decor" src={chez.decor} alt="" draggable={false} />
             <span className="pr-ecoute-chez assise" style={styleDePlace(chez.hote, false)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={chez.assise.n} alt={`La figurine de ${de.prenom}`} draggable={false} />
+              <img src={chez.assise.n} alt={`Le Mini-moi de ${de.prenom}`} draggable={false} />
             </span>
             {moi && (
               <span className={`pr-ecoute-chez invite${moi.assise ? " assise" : ""}`} style={styleDePlace(chez.invite, true)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={moi.assise?.n ?? moi.neutre} alt="Ta figurine, chez elle" draggable={false} />
+                <img src={moi.assise?.n ?? moi.neutre} alt="Ton Mini-moi, chez lui" draggable={false} />
               </span>
             )}
             <span className="pt-pill">👯 Proches</span>
           </section>
         ) : (
-          <section className="pt-duo" aria-label="Vos deux figurines">
+          <section className="pt-duo" aria-label="Vos deux Mini-moi">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {moi && <img src={moi.neutre} alt="Ta figurine" draggable={false} />}
+            {moi && <img src={moi.neutre} alt="Ton Mini-moi" draggable={false} />}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="lui" src={de.neutre} alt={`La figurine de ${de.prenom}`} draggable={false} />
+            <img className="lui" src={de.neutre} alt={`Le Mini-moi de ${de.prenom}`} draggable={false} />
             <span className="pt-pill">👯 Proches</span>
           </section>
         )}
-        <p className="pt-doux">Vous êtes proches maintenant : vos figurines peuvent se parler quand vous voulez.</p>
+        <p className="pt-doux">Vous êtes proches maintenant : vos Mini-moi peuvent se parler quand vous voulez.</p>
         {lien.visiteur !== "prete" && <ProtegerFigurine mode="proteger" />}
         <Link className="pr-bouton grand pt-ouvrir" href={`/collection?parler=${cle}#proches`}>
           Ouvrir ClikMe
@@ -189,7 +189,7 @@ export function ParoleRecue({ lien }: { lien: LienVu }) {
         </span>
         <h1>
           {lien.pour ? `${lien.pour}, ` : ""}
-          {chez ? `${de.prenom} t’accueille dans son univers` : `${de.prenom} t’a laissé un message avec sa figurine`}
+          {chez ? `${de.prenom} t’accueille dans son univers` : `${de.prenom} t’a laissé un message avec son Mini-moi`}
         </h1>
         <small>{depuis(lien.le)}</small>
       </header>
@@ -255,9 +255,9 @@ export function ParoleRecue({ lien }: { lien: LienVu }) {
         ) : (
           <>
             <button type="button" className="pr-bouton grand pt-repondre" onClick={repondre}>
-              ↩️ {lien.repondu ? "Lui répondre encore" : "Réponds-lui avec ta figurine"}
+              ↩️ {lien.repondu ? "Lui répondre encore" : "Réponds-lui avec ton Mini-moi"}
             </button>
-            {(lien.visiteur === "sans" || lien.visiteur === "photo") && <small>Un selfie, et ta figurine est prête en une minute. Gratuit, rien à installer.</small>}
+            {(lien.visiteur === "sans" || lien.visiteur === "photo") && <small>Un selfie, et ton Mini-moi est prêt en une minute. Gratuit, rien à installer.</small>}
             <button type="button" className="pt-lien" onClick={ecouter}>
               ▶ Réécouter
             </button>
@@ -268,7 +268,7 @@ export function ParoleRecue({ lien }: { lien: LienVu }) {
 
       {/* 📸 sa figurine, en un selfie */}
       {vue === "selfie" && (
-        <div className="pr-plein pt-selfie" role="dialog" aria-modal="true" aria-label="Ta figurine, pour lui répondre">
+        <div className="pr-plein pt-selfie" role="dialog" aria-modal="true" aria-label="Ton Mini-moi, pour lui répondre">
           <header className="pr-haut">
             <button type="button" className="pr-retour" aria-label="Revenir au message" onClick={() => setVue("ecoute")}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -276,8 +276,8 @@ export function ParoleRecue({ lien }: { lien: LienVu }) {
               </svg>
             </button>
             <span className="pr-qui">
-              <b>Ta figurine, pour lui répondre</b>
-              <small>Un selfie, une minute, et c’est elle qui parle</small>
+              <b>Ton Mini-moi, pour lui répondre</b>
+              <small>Un selfie, une minute, et c’est lui qui parle</small>
             </span>
           </header>
           <span className="pt-attend">
@@ -319,9 +319,9 @@ export function ParoleRecue({ lien }: { lien: LienVu }) {
           )}
           <div className="pr-bas colonne">
             <button type="button" className="pr-bouton grand pt-faire" disabled={!photo || !cases.moi || !cases.age || envoi} onClick={() => void faireMaFigurine()}>
-              {envoi ? "…" : !photo ? "Prends d’abord ton selfie" : !cases.moi || !cases.age ? "Coche les deux cases" : "Faire ma figurine"}
+              {envoi ? "…" : !photo ? "Prends d’abord ton selfie" : !cases.moi || !cases.age ? "Coche les deux cases" : "Faire mon Mini-moi"}
             </button>
-            <small className="pt-petit">Pas de compte, pas de mot de passe : ta figurine reste sur ce téléphone. Tu pourras la sauvegarder ensuite.</small>
+            <small className="pt-petit">Pas de compte, pas de mot de passe : ton Mini-moi reste sur ce téléphone. Tu pourras le sauvegarder ensuite.</small>
           </div>
         </div>
       )}
@@ -355,7 +355,7 @@ export function ParoleEffacee() {
         Clik<b>Me</b>
       </span>
       <h1>Ce message s’est effacé</h1>
-      <p>Les messages de figurine envoyés par WhatsApp s’effacent au bout de 30 jours.</p>
+      <p>Les messages de Mini-moi envoyés par WhatsApp s’effacent au bout de 30 jours.</p>
       <Link className="pr-bouton grand pt-ouvrir" href="/collection">
         Découvrir ClikMe
       </Link>

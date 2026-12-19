@@ -155,6 +155,8 @@ export const PHRASES_DUEL_DIRECT = {
   coeurA: (prenom: string) => `❤️ à ${prenom} · personne d’autre ne voit combien`,
   coeurAria: (prenom: string) => `Envoyer un cœur à ${prenom}`,
   basculeChez: (prenom: string) => `🏁 La salle a basculé chez ${prenom}`,
+  /** 😇😈 (lot AD5) le côté qui l'emporte */
+  lEmporte: (qui: string) => `🏁 ${qui} l’emporte !`,
   basculeEgal: "🏁 La salle est restée partagée",
   sesMentions: "ses mentions",
   mentionsArrivent: "Les mentions arrivent : la salle les donne en ce moment.",

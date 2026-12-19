@@ -30,9 +30,9 @@ export default async function PageEssaisUnivers() {
       </p>
       <h1 style={{ margin: "8px 0 4px", fontSize: 26 }}>Univers — les essais du lot 0</h1>
       <p style={{ margin: 0, color: "#555", lineHeight: 1.45 }}>
-        La figurine du nouveau style : une figurine de collection réaliste, assise dans son fauteuil. Ajoutez le selfie d’une personne qui est d’accord,
-        lancez sa figurine (trois variantes), donnez votre avis sur chacune ; puis, sur celle que vous préférez, la constance : bouche ouverte, trois
-        visages, debout. Plus bas, les univers : leurs décors, la scène où la figurine s’assoit, son mouvement. Les images se font en une à deux minutes : la
+        Le Mini-moi du nouveau style : un Mini-moi de collection réaliste, assis dans son fauteuil. Ajoutez le selfie d’une personne qui est d’accord,
+        lancez son Mini-moi (trois variantes), donnez votre avis sur chacun ; puis, sur celui que vous préférez, la constance : bouche ouverte, trois
+        visages, debout. Plus bas, les univers : leurs décors, la scène où le Mini-moi s’assoit, son mouvement. Les images se font en une à deux minutes : la
         page se met à jour toute seule.
       </p>
       <PiecesDuDuo />

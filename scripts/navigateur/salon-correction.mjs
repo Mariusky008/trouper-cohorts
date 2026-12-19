@@ -100,7 +100,7 @@ const texte = async (sel) => (await p.locator(sel).first().innerText({ timeout: 
 
 // ═══ L'ARRIVÉE ═══
 await p.goto(`${BASE}/univers/salon?avec=${SAM.cle}`, { waitUntil: "networkidle" });
-ok(await attendre(async () => (await p.locator('.sd-scene[data-pret][data-calques="poses"] .sc-fig').count()) === 2, 15000), "le salon : la pièce et les deux figurines posées");
+ok(await attendre(async () => (await p.locator('.sd-scene[data-pret][data-calques="poses"] .sc-fig').count()) === 2, 15000), "le salon : la pièce et les deux Mini-moi posées");
 const champ = p.locator(".sd-saisie input");
 const crayon = p.locator("[data-crayon]");
 

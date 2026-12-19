@@ -39,7 +39,7 @@ export async function GET(request: Request) {
     const p = await profilDe(supabase, profil, moi);
     return NextResponse.json(p ? { ok: true, profil: p } : { error: "Ce profil n’existe pas." }, { status: p ? 200 : 404, headers: sansCache });
   }
-  if (q.has("mesTetes")) return moi ? NextResponse.json({ ok: true, tetes: await mesTetes(supabase, moi.id) }, { headers: sansCache }) : NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403, headers: sansCache });
+  if (q.has("mesTetes")) return moi ? NextResponse.json({ ok: true, tetes: await mesTetes(supabase, moi.id) }, { headers: sansCache }) : NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 403, headers: sansCache });
   const ville = villeSlug(q.get("ville") ?? "") || moi?.villeSlug || "";
   const lieu = q.get("lieu");
   // 🧍 la figurine posée : la carte, un lieu
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
   const p = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const supabase = createAdminClient();
   const moi = await habitantCourant(supabase);
-  if (!moi) return NextResponse.json({ error: "Crée d’abord ta figurine." }, { status: 403 });
+  if (!moi) return NextResponse.json({ error: "Crée d’abord ton Mini-moi." }, { status: 403 });
   if (p?.action === "deposer") {
     const r = await deposer(supabase, moi, { meme: p.meme, lieu: p.lieu, ici: p.ici, qui: p.qui, mot: p.mot, nomLieu: p.nomLieu, reponseA: p.reponseA });
     // ↩️ « Sam t'a répondu ! » : à l'auteur du mème, après la réponse (jamais bloquant)

@@ -52,7 +52,7 @@ ok(f1.length === 11 && new Set(f1.map((p) => p.nom)).size === 11, "rien ne se pe
 // ═══ RIEN NE REVIENT DEUX FOIS DE SUITE ═══
 ok(jamaisDeuxFois(f1.slice(0, 9)) && f1.slice(8).every((p) => p.sorte === "salon"), `deux pièces de la même sorte ne se suivent pas tant qu'il y en a d'autres ; à la fin, il ne reste que des salons (${f1.map((p) => p.sorte).join(",")})`);
 const f2 = Fil.ordreDuFil([[], [salon("a"), salon("b"), salon("c")], [maison("m")], [autour("x")]]);
-ok(noms(f2) === "a,m,b,x,c", `trois salons, une maison, une figurine posée : ils s'intercalent (${noms(f2)})`);
+ok(noms(f2) === "a,m,b,x,c", `trois salons, une maison, un Mini-moi posée : ils s'intercalent (${noms(f2)})`);
 const f3 = Fil.ordreDuFil([[salon("a"), salon("b"), salon("c")]]);
 ok(noms(f3) === "a,b,c", "seulement des salons : ils se suivent (rien d'autre à intercaler)");
 const f4 = Fil.ordreDuFil([[seance("s1"), seance("s2")], [salon("p1")]]);

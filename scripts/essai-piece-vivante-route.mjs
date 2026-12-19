@@ -76,7 +76,7 @@ ok((await appeler(lea, { action: "danser" })).statut === 400, "une action inconn
 // ─── sans duo choisi ───
 const e0 = await appeler(lea);
 ok(e0.statut === 200 && e0.etat?.duo === null && e0.etat.pieces?.find((x) => x.cle === "salon")?.decor && ["matin", "soir", "nuit"].includes(e0.etat.maintenant), "sans duo choisi dans l'essai du collage : les pièces, pas de duo ; le moment de l'heure à Paris");
-ok((await appeler(lea, { action: "duo", piece: "salon", moment: "soir" })).error?.includes("Choisis d’abord vos deux figurines"), "rien à fabriquer sans duo");
+ok((await appeler(lea, { action: "duo", piece: "salon", moment: "soir" })).error?.includes("Choisis d’abord vos deux Mini-moi"), "rien à fabriquer sans duo");
 
 // ─── le duo choisi (l'essai du collage) ───
 await json("pieces-duo/collage/choix.json", { piece: "salon", a: "moi", b: "aimeeaimee03" });
@@ -100,7 +100,7 @@ const fm = await appeler(lea, { action: "duo", piece: "salon", moment: "matin" }
 ok(fm.fait === "duo" && /^http/.test(fm.etat?.duo?.duos?.["salon-matin"] ?? "") && (await toutIA()).slice(avantM).filter((c) => c.startsWith("IMAGE ")).length === 1, "le salon au matin : le duo seul (les poses servent à toutes les pièces)");
 
 // ─── les refus ───
-ok((await appeler(lea, { action: "duo", piece: "cuisine", moment: "matin" })).error?.includes("Pose d’abord leurs deux places"), "une pièce sans ses deux places tracées : rien (les figurines tomberaient à côté des sièges)");
+ok((await appeler(lea, { action: "duo", piece: "cuisine", moment: "matin" })).error?.includes("Pose d’abord leurs deux places"), "une pièce sans ses deux places tracées : rien (les Mini-moi tomberaient à côté des sièges)");
 ok((await appeler(lea, { action: "duo", piece: "salon", moment: "nuit" })).error?.includes("pas encore faite"), "une lumière pas faite : refusée");
 ok((await appeler(lea, { action: "duo", piece: "grenier", moment: "soir" })).statut === 502 && (await appeler(lea, { action: "duo", piece: "salon", moment: "midi" })).statut === 502, "une pièce ou une lumière inconnue : refusée");
 

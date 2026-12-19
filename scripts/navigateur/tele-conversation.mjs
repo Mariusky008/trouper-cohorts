@@ -164,7 +164,7 @@ await p.screenshot({ path: `${D}/tele-conversation-2-repondre.png` });
 await p.locator('[data-reponse="peur"]').click();
 ok(await attendre(async () => (await reactionsDeLea()).includes(`8.6:peur:Grave !:a=${SAM.cle}`), 4000), `« 😱 Grave ! » noté juste après sa bulle, à 8,6 s (${(await reactionsDeLea()).join(" | ")})`);
 ok(await attendre(async () => /↩ Sam verra ta réponse à cette seconde/.test(await texte("[data-note]")), 2000), `« ${await texte("[data-note]")} »`);
-ok((await texte('[data-bulle="moi"]')) === "↩ Grave !", "sa figurine le dit");
+ok((await texte('[data-bulle="moi"]')) === "↩ Grave !", "son Mini-moi le dit");
 ok(!(await reactionsDeLea()).some((r) => r.startsWith("8.3:")), "toucher Sam ne compte pas comme un rire sur la pièce");
 
 // ═══ ✍️ ELLE ÉCRIT À LA SECONDE ═══

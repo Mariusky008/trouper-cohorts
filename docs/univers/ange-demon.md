@@ -123,6 +123,16 @@ Rien ne se dépense sans accord : chaque génération est annoncée (nombre, co�
   (`DetailsVideo.mots`) ; dans 💬, la pastille « 😇 par son ange » / « 😈 par son démon ». Un mot ne compte pas dans les
   5 réactions.
 - **AD5 · Les duels** : choisir son côté en entrant dans le duel, la carte du fil qui les nomme.
+  **Fait le 18 décembre 2026** (maquette https://claude.ai/artifact/CKK798EdbvqTBsjEQcLhu9, validée) : on lance ou on
+  accepte avec un côté (« Qui joue pour toi ? » 😇 · 😈 · 🙂, le côté du canapé coché ; `joueAvec` dans `duel-lancer`,
+  `duel-accepter` et `duel-jouer`, ignoré s'ils ne sont pas faits ; `JoueurDuel.cote`, gardé tout le duel). Dans le
+  face-à-face : le titre « 😈 Le démon de X contre toi », son rush assis de ce côté (bouche ouverte quand il parle), ses mots
+  en lettres BD qui sortent de cette bouche (`CriDuJoueur`, les sous-titres restent pour les lecteurs d'écran), le verdict
+  « 🏁 😇 L'ange de X l'emporte ! ». Les côtés sont nommés partout : le bandeau ⚔️ du fil (« Le démon de X te défie »,
+  « 😇 L'ange d'Élodie contre 😈 le démon de Kilian »), les places du canapé (« ⚔️ 😈 son démon en duel », `enDuelAvecCote`),
+  la carte « Le duel du moment », l'épisode (`nomDansLEpisode`, `tribuneDuJoueur` : « Tribune du démon de Kilian »), sa
+  vidéo et ce qui part sur WhatsApp, la page du débat sans compte. Essais : `verifier-episode-duel.mjs`,
+  `verifier-fil-videos.mjs`, `navigateur/duel-direct.mjs`.
 - **AD6 · Ma vidéo** : poser l'ange ou le démon, debout ou assis, sur l'épaule en selfie ou dans la scène ; le suivi
   de la main et des épaules (le revers de main qui les chasse) ; les quatre cadrages du selfie.
 - **AD7 · Le départ à l'inscription** : la fabrique de l'ange et du démon part toute seule pour chaque nouvel inscrit,
@@ -132,6 +142,10 @@ Rien ne se dépense sans accord : chaque génération est annoncée (nombre, co�
   la fabrique pendant qu'il est dans Découvrir (`/api/direct/mon-ange-demon`, un passage toutes les 20 s au plus, aucune
   tâche planifiée) ; sans debout sur vert, les images debout partent de sa figurine assise. Au-delà du plafond, il
   attend le lendemain. Une fois faits, ils s'assoient sur le rebord (QS4).
+  **Changé le 18 décembre 2026 (l'audit, B16 ; carte « Fabriquer pour tous ») : plus de plafond par jour** (`PAR_JOUR`
+  à `null`) ; la fabrique avance aussi depuis Figurines. Dans « ＋ Créer », « Ange et Démon » et « Le Double Verdict »
+  sont grisés « Ton Ange et ton Démon se préparent » pendant la fabrication, et absents pour qui n'en aura pas (inscrit
+  avant le 16/12, ou fabrique arrêtée après trois ratés) ; la tuile de Ma maison n'apparaît qu'une fois faits.
 - **AB · « 🚶 Une balade »** (idée du propriétaire, 17 décembre 2026 ; maquette
   https://claude.ai/artifact/45hPi3HdkFF4hjTogpFuFh validée le même jour avec l'essai ≈ 0,44 $) : un choix à part de
   ＋ Créer, juste sous « Une vidéo », clair dès le menu. On filme sa rue en marchant (caméra de derrière, comme

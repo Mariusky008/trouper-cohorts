@@ -78,7 +78,7 @@ export function MaisonEnPanorama() {
       <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>🏠 Ta maison en panorama (essai)</h2>
       <p style={{ margin: "0 0 10px", color: "#555", lineHeight: 1.45 }}>
         Des vraies pièces, dans le style de ton univers : pour chacune, le moteur fait le centre, puis le prolonge à gauche et à droite, et on assemble. Trois
-        images, une à deux minutes chacune : garde la page ouverte. Ensuite, fais-la glisser du doigt, ta figurine assise au milieu.
+        images, une à deux minutes chacune : garde la page ouverte. Ensuite, fais-la glisser du doigt, ton Mini-moi assis au milieu.
       </p>
       <div role="tablist" aria-label="Les pièces" style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "0 0 12px" }}>
         {PIECES.map((x) => (

@@ -22,7 +22,7 @@ import type { MonDoubleVue } from "@/lib/direct/mon-double";
 export const dynamic = "force-dynamic";
 
 const sansCache = { "cache-control": "private, no-store" };
-const SANS_COMPTE = { error: "Crée d’abord ta figurine sur ce téléphone." };
+const SANS_COMPTE = { error: "Crée d’abord ton Mini-moi sur ce téléphone." };
 
 type Supabase = ReturnType<typeof createAdminClient>;
 /** Son double, avec sa figurine vivante (MS2 : sa vidéo de bonjour, si elle est tournée). */
