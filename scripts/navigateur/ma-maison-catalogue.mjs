@@ -1,7 +1,7 @@
 // 🏠 « MA MAISON » — LA PIÈCE DE CHACUN (`app/collection/maison-catalogue.tsx`, `docs/univers/ma-maison.md` ; le lot M1)
 // — l'adresse d'essai `/univers/maison`, sur un iPhone, contre le faux Supabase (jamais la vraie base).
 //
-// L'administrateur (Léa, 15-17 ans, sur ce téléphone) n'a pas de pièce : « Choisis ta pièce » s'ouvre, sans ✕ ; les
+// L'administrateur (Léa, 15-17 ans, sur ce téléphone) n'a pas de pièce : « Choisis ta pièce » s'ouvre, avec ✕ (audit du 18 déc.) ; les
 // pièces prêtes seulement, celles des plus jeunes d'abord. Un toucher : le hangar en grand, « Je m'installe ici » : on
 // est chez soi — l'image de la pièce (celle de la messagerie, en hauteur), sa figurine à sa place, « Touche les objets de
 // ta pièce » (parti au premier toucher). Toucher la télé : ce qu'elle accueillera ; une lampe : elle s'allume, puis s'éteint ; la fenêtre : l'heure
@@ -91,7 +91,7 @@ await tfc.locator("[data-plus-tard]").click();
 ok(await attendre(async () => (await tfc.count()) === 0 && (await p.locator("[data-tes-equipes]").count()) === 0), "« Plus tard » : on passe (et pas de « Tes camps » sans thèmes)");
 const choix = p.locator('[role="dialog"][aria-label="Choisis ta pièce"]');
 ok(await attendre(async () => (await choix.locator(".mmc-carte[data-piece]").count()) === 2), "sans pièce : « Choisis ta pièce » s'ouvre, les deux pièces prêtes seulement");
-ok((await choix.locator(".mmc-carte[data-piece]").evaluateAll((l) => l.map((x) => x.getAttribute("data-piece")).join())) === "hangar,salon" && (await choix.locator(".mmc-fermer").count()) === 0, "celles des plus jeunes d'abord (le hangar, puis le salon) ; pas de ✕ : il faut choisir");
+ok((await choix.locator(".mmc-carte[data-piece]").evaluateAll((l) => l.map((x) => x.getAttribute("data-piece")).join())) === "hangar,salon" && (await choix.locator(".mmc-fermer").count()) === 1, "celles des plus jeunes d'abord (le hangar, puis le salon) ; avec ✕ : on peut choisir plus tard (audit du 18 déc., B18)");
 await p.screenshot({ path: `${D}/ma-maison-1-choix.png` });
 await choix.locator('.mmc-carte[data-piece="hangar"]').click();
 const apercu = p.locator('.mmc-apercu[aria-label="Le hangar"]');
