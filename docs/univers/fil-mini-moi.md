@@ -42,8 +42,8 @@ message.
 
 | Lot | Contenu | État |
 | --- | --- | --- |
-| F1 | La carte de fil (tête, barre Répondre · Discussion · Partager · Garder une place, aperçu des 2 derniers, champ « Réponds à X… ») ; les bulles dans la bande sous la photo | codé |
-| F2 | Répondre : « Qui répond ? » (moi, attitudes, Ange, Démon, les deux), l'IA aussi pour une réponse ; Réagir et Ange/Démon dans la barre | à faire |
+| F1 | La carte de fil (tête, barre, aperçu des 2 derniers, « Voir la discussion », champ « Réponds à X… ») ; les bulles en verre dépoli dans la photo | codé |
+| F2 | Répondre : « Qui répond ? » (moi, attitudes, Ange, Démon) ; Réagir et Ange/Démon dans la barre. Pas encore : « les deux » et l'IA pour une réponse | codé |
 | F3 | Lire : conversations par personne, « Nouveau », répondre à un message, entrer dans une conversation publique, bandeau et pastilles | à faire |
 | F4 | Inviter avec le Mini-moi choisi, portail sans le rond | à faire |
 
@@ -60,3 +60,17 @@ message.
   dessous quand plusieurs se sont assis.
 - « À toi de répondre » : sur ma photo, un invité (ni moi, ni mis en scène) sans réponse de ma part ; chez un proche, son
   dernier message est une réponse à moi.
+
+## 5. Le lot F2 dans le code
+
+- Un commentaire (et une réponse de l'auteur) garde `qui` (`ange`, `demon`, `reaction`) et `att` (une attitude connue,
+  `attitudeValide`) : `parleRecu` dans `commenter` et `repondre`, route `POST { action: "commenter" | "repondre", qui, att }`.
+  Rien = son Mini-moi, comme avant.
+- La vue : `CommentaireVue.parle = { qui, rush }` (le rush « calme » de son Ange ou de son Démon, ou celui de l'attitude),
+  seulement s'il est tourné ; sinon son Mini-moi.
+- `QuiRepond` (feuilles « S'asseoir » et « Répondre ») : Moi, ses attitudes tournées (sauf « parle debout »), Mon Ange,
+  Mon Démon ; le choix s'assoit tout de suite sur la photo (`ParleAuBord`). Rien à choisir s'il n'a que son Mini-moi.
+- La barre : 😂 Réagir (ouvre la feuille sur « Rit », si son attitude est tournée), 💬 Répondre, 😇😈 Ange/Démon (sur son
+  Démon, s'ils sont faits), 📤 Partager, 🪑 Garder une place. « Voir la discussion » passe sous l'aperçu.
+- Dans le fil, l'invité ou la réponse de l'auteur s'assoit avec ce rush ; la bulle du Démon est rose sombre, son nom dit
+  « son Démon ».

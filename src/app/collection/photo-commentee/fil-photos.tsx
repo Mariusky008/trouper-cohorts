@@ -16,7 +16,7 @@ import { createPortal } from "react-dom";
 import { DemoPablito } from "../demo-pablito";
 import { demoPablitoVue, retenirDemoPablito } from "@/lib/direct/demo-pablito";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, PHRASES_SANS, genreSansValide, type GenreSans, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type Extrait, PHRASES_EXTRAIT, PHRASES_AMI, FILTRES_SCENES, PHRASES_SCENES, type FiltreScenes, type SceneVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S } from "@/lib/direct/photo-commentee";
+import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, PHRASES_SANS, genreSansValide, type GenreSans, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type Extrait, PHRASES_EXTRAIT, PHRASES_AMI, FILTRES_SCENES, PHRASES_SCENES, type FiltreScenes, type SceneVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S, type QuiParle } from "@/lib/direct/photo-commentee";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ADRESSE_CREER } from "../choix-creer";
@@ -346,6 +346,8 @@ function BulleInvite({ c, camp }: { c: Pick<CommentaireVue, "texte" | "prive" | 
  * celui des deux qui bouge le moins. La photo est réduite à 24 × 30 points, on compare la somme des écarts entre voisins.
  * Le bas est pour les Mini-moi. Sans réponse (photo d'un autre domaine, pas encore chargée) : le haut.
  */
+const RUSH_DEBOUT_CLE = "debout";
+
 function useZoneCalme(src: string): "" | "milieu" {
   const [zone, setZone] = useState<"" | "milieu">("");
   useEffect(() => {
@@ -382,7 +384,43 @@ function useZoneCalme(src: string): "" | "milieu" {
   return zone;
 }
 
-function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onMaj }: { p: PhotoVue; onAsseoir: (p: PhotoVue) => void; onRepondre: (p: PhotoVue, c: CommentaireVue) => void; onToutLire: (p: PhotoVue) => void; onGarder: (p: PhotoVue) => void; onPartager: (p: PhotoVue) => void; onMaj: () => void }) {
+/** 📰 (lot F2) Qui répond : son Mini-moi (rien), son Ange, son Démon, ou une de ses attitudes tournées. */
+type Parle = { qui: QuiParle; att?: string } | null;
+const rushDuParle = (moi: Figurine, x: Parle): Rush | null =>
+  !x ? null : x.qui === "reaction" ? (moi.attitudes?.find((a) => a.cle === x.att)?.rush ?? null) : (moi.angeDemon?.[x.qui === "ange" ? "ange" : "demon"] ?? null);
+/** Son Mini-moi (ou son Ange, son Démon, son attitude) assis au bord, pour ce qu'il dit. */
+function ParleAuBord({ f, parle, cote, largeur }: { f: Partial<Acteur> & { figurine: string }; parle?: { qui: QuiParle; rush: Rush } | null; cote?: "gauche" | "droite"; largeur?: string }) {
+  return parle ? <FigurineAuBord f={{ figurine: "" }} rush={parle.rush} pose={parle.qui === "reaction" ? "debout" : "assis"} ailes={parle.qui !== "reaction"} cote={cote} largeur={largeur} /> : <FigurineAuBord f={f} cote={cote} largeur={largeur} />;
+}
+const nomDuParle = (qui: QuiParle | undefined, moi: boolean) => (qui === "ange" ? (moi ? "ton Ange" : "son Ange") : qui === "demon" ? (moi ? "ton Démon" : "son Démon") : "");
+/** « Qui répond ? » : la rangée des Mini-moi qu'on peut faire parler. */
+function QuiRepond({ moi, valeur, onChange }: { moi: Figurine; valeur: Parle; onChange: (x: Parle) => void }) {
+  const choix: { cle: string; nom: string; e?: string; parle: Parle }[] = [
+    { cle: "moi", nom: P.quiMoiSeul, parle: null },
+    ...(moi.attitudes ?? []).filter((a) => a.cle !== RUSH_DEBOUT_CLE).flatMap((a) => {
+      const t = ATTITUDES.find((x) => x.cle === a.cle);
+      return t ? [{ cle: `att-${a.cle}`, nom: t.nom, e: t.e, parle: { qui: "reaction" as const, att: a.cle } }] : [];
+    }),
+    ...(moi.angeDemon ? [{ cle: "ange", nom: P.quiAnge, e: "😇", parle: { qui: "ange" as const } }, { cle: "demon", nom: P.quiDemon, e: "😈", parle: { qui: "demon" as const } }] : []),
+  ];
+  const actif = !valeur ? "moi" : valeur.qui === "reaction" ? `att-${valeur.att}` : valeur.qui;
+  if (choix.length < 2) return null;
+  return (
+    <>
+      <p className="pcm-etiquette">{P.quiRepond}</p>
+      <div className="pcm-qui-repond" role="radiogroup" aria-label={P.quiRepond}>
+        {choix.map((c) => (
+          <button key={c.cle} type="button" role="radio" aria-checked={actif === c.cle} className={actif === c.cle ? "on" : ""} onClick={() => onChange(c.parle)} data-qui={c.cle}>
+            {c.e ? <span aria-hidden>{c.e}</span> : moi.figurine ? <img src={moi.figurine} alt="" /> : <span aria-hidden>🙂</span>}
+            <small>{c.nom}</small>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onMaj, reagir = false, angeDemon = false }: { p: PhotoVue; onAsseoir: (p: PhotoVue, depart?: Parle) => void; onRepondre: (p: PhotoVue, c: CommentaireVue, depart?: Parle) => void; /** (lot F2) j'ai des attitudes, un Ange et un Démon : leurs boutons dans la barre */ reagir?: boolean; angeDemon?: boolean; onToutLire: (p: PhotoVue) => void; onGarder: (p: PhotoVue) => void; onPartager: (p: PhotoVue) => void; onMaj: () => void }) {
   // (un seul invité visible à la fois, « Suivant » le remplace ; les réponses de l'auteur ne sont pas des invités)
   const invites = p.commentaires.filter((c) => !c.reponseA);
   const [i, setI] = useState(0);
@@ -443,10 +481,10 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
   } else if (bulleAuteur) {
     paroles.push({
       cle: "auteur",
-      nom: reponse ? `${quiAuteur} ↩︎ ${invite?.moi ? "toi" : invite?.prenom}` : quiAuteur,
+      nom: reponse ? `${quiAuteur}${reponse.parle && reponse.parle.qui !== "reaction" ? ` · ${nomDuParle(reponse.parle.qui, p.moi)}` : ""} ↩︎ ${invite?.moi ? "toi" : invite?.prenom}` : quiAuteur,
       cote: "gauche",
       place: "sur-auteur",
-      classe: bulleAuteur.prive ? "prive" : undefined,
+      classe: [bulleAuteur.prive ? "prive" : "", reponse?.parle?.qui === "demon" ? "demon" : ""].filter(Boolean).join(" ") || undefined,
       contenu: (
         <p>
           {bulleAuteur.voix && <Ecouter key={reponse?.id ?? p.id} voix={bulleAuteur.voix} />}
@@ -458,10 +496,10 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
   if (invite && !part)
     paroles.push({
       cle: `invite-${invite.id}`,
-      nom: `+ ${invite.moi ? "toi" : invite.prenom}`,
+      nom: `+ ${invite.moi ? "toi" : invite.prenom}${invite.parle?.qui === "ange" || invite.parle?.qui === "demon" ? ` · ${nomDuParle(invite.parle.qui, invite.moi)}` : ""}`,
       cote: "droite",
       place: "sur-invite",
-      classe: "invite",
+      classe: `invite${invite.parle?.qui === "demon" ? " demon" : ""}`,
       contenu: (
         <>
           <BulleInvite c={invite} camp={p.sans?.genre === "deux-choix" && invite.camp ? (invite.camp === 1 ? p.sans.a : p.sans.b) : undefined} />
@@ -488,7 +526,7 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
     ? invites.some((c) => !c.moi && !c.mise && !p.commentaires.some((r) => r.reponseA === c.id))
     : Boolean(dernier?.reponseA && invites.find((c) => c.id === dernier.reponseA)?.moi);
   const peutRepondre = (p.moi && invite && !invite.moi && !invite.mise) || p.peutCommenter;
-  const repondre = () => (p.moi && invite && !invite.moi && !invite.mise ? onRepondre(p, invite) : onAsseoir(p));
+  const repondre = (depart?: Parle) => (p.moi && invite && !invite.moi && !invite.mise ? onRepondre(p, invite, depart) : onAsseoir(p, depart));
   const apercu = derniers.slice(-2);
   const nomDe = (c: CommentaireVue) => (c.moi ? "Toi" : c.prenom);
   return (
@@ -506,16 +544,20 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
         <Visuel v={p} alt={`La photo de ${p.prenom}`} paresseux />
         {p.lieu && <PastilleLieu lieu={p.lieu} avis={p.avis} />}
         {!montre && paroles.length > 0 && <span className="pcm-bulles-cachees">{P.bullesCachees}</span>}
-        <Auteur
-          qui={p.qui}
-          serre={Boolean(invite || p.place)}
-          texte={p.texte}
-          texte2={p.texte2}
-          acteur={{ assis: p.assis, debout: p.debout, figurine: p.figurine }}
-          attitude={p.attitude}
-          angeDemon={p.angeDemon}
-          sansBulles
-        />
+        {reponse?.parle ? (
+          <ParleAuBord f={{ figurine: p.figurine }} parle={reponse.parle} />
+        ) : (
+          <Auteur
+            qui={p.qui}
+            serre={Boolean(invite || p.place)}
+            texte={p.texte}
+            texte2={p.texte2}
+            acteur={{ assis: p.assis, debout: p.debout, figurine: p.figurine }}
+            attitude={p.attitude}
+            angeDemon={p.angeDemon}
+            sansBulles
+          />
+        )}
         {/* (19 décembre 2026) les bulles DANS la photo sans la cacher : en verre dépoli, une seule à la fois (les autres,
             « … » au-dessus de la tête), posées dans la zone la plus calme ; un toucher sur la photo les efface */}
         {montre && paroles.map((x) =>
@@ -541,7 +583,7 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
             className={`pcm-invite${part ? " sort" : " entre"}`}
             style={dx ? { transform: `translateX(${dx}px) rotate(${Math.min(dx / 8, 14)}deg)`, transition: "none" } : undefined}
           >
-            <FigurineAuBord f={{ assis: invite.assis, figurine: invite.figurine }} cote="droite" largeur="30%" />
+            <ParleAuBord f={{ assis: invite.assis, figurine: invite.figurine }} parle={invite.parle} cote="droite" largeur="30%" />
           </span>
         )}
         {invite && part && <span className="pcm-pouf" aria-hidden>{AU_REVOIR[rang % AU_REVOIR.length]}</span>}
@@ -559,16 +601,24 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
       {p.question && <ReponsesQuestion p={p} onTrancher={(c) => void trancher(c)} onRepondre={() => onAsseoir(p)} occupe={tranche} />}
       <MiseDemandee p={p} onFait={onMaj} />
       <div className="pcm-barre">
+        {peutRepondre && reagir && (
+          <button type="button" className="pcm-barre-bouton" onClick={() => repondre({ qui: "reaction", att: "rit" })} data-reagir>
+            <span aria-hidden>😂</span>
+            {P.reagir}
+          </button>
+        )}
         {peutRepondre && (
-          <button type="button" className="pcm-barre-bouton fort" onClick={repondre} data-repondre>
+          <button type="button" className="pcm-barre-bouton fort" onClick={() => repondre()} data-repondre>
             <span aria-hidden>💬</span>
             {P.repondreCourt}
           </button>
         )}
-        <button type="button" className="pcm-barre-bouton" onClick={() => onToutLire(p)} disabled={!p.commentaires.length} data-discussion>
-          <span aria-hidden>≡</span>
-          {P.discussion(p.commentaires.length)}
-        </button>
+        {peutRepondre && angeDemon && (
+          <button type="button" className="pcm-barre-bouton" onClick={() => repondre({ qui: "demon" })} data-ange-demon>
+            <span aria-hidden>😇😈</span>
+            {P.angeDemonCourt}
+          </button>
+        )}
         {/* 📤 (lot AM6) mes posts avec une photo, hors de ClikMe : ma phrase seulement */}
         {postPartageable(p) && (
           <button type="button" className="pcm-barre-bouton" onClick={() => onPartager(p)} aria-label={PHRASES_PARTAGE.boutonAria} data-partager>
@@ -599,14 +649,20 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
                 <b>{c.reponseA ? (p.moi ? "Toi" : p.prenom) : nomDe(c)}</b>
                 {c.reponseA && <small> ↩︎ {(() => { const a = invites.find((x) => x.id === c.reponseA); return a ? (a.moi ? "toi" : a.prenom) : ""; })()}</small>}{" "}
                 {c.prive && <small>🔒 </small>}
+                {c.parle?.qui === "ange" ? "😇 " : c.parle?.qui === "demon" ? "😈 " : ""}
                 {c.texte}
               </span>
             </li>
           ))}
         </ul>
       )}
+      {p.commentaires.length > 0 && (
+        <button type="button" className="pcm-voir-discussion" onClick={() => onToutLire(p)} data-discussion>
+          {P.voirDiscussion(p.commentaires.length)}
+        </button>
+      )}
       {peutRepondre && (
-        <button type="button" className="pcm-repondre-champ" onClick={repondre}>
+        <button type="button" className="pcm-repondre-champ" onClick={() => repondre()}>
           {P.repondsA(p.moi && invite ? (invite.moi ? "toi" : invite.prenom) : p.prenom)}
         </button>
       )}
@@ -645,7 +701,8 @@ function ToutLire({ p, onFermer }: { p: PhotoVue | null; onFermer: () => void })
 }
 
 /** (lot PC3) L'auteur répond à l'invité (ping-pong) ; privé si le commentaire l'était. */
-function Repondre({ cible, moi, onFermer, onRepondu }: { cible: { p: PhotoVue; c: CommentaireVue } | null; moi: Figurine; onFermer: () => void; onRepondu: () => void }) {
+function Repondre({ cible, moi, depart = null, onFermer, onRepondu }: { cible: { p: PhotoVue; c: CommentaireVue } | null; moi: Figurine; depart?: Parle; onFermer: () => void; onRepondu: () => void }) {
+  const [parle, setParle] = useState<Parle>(depart);
   const [ton, setTon] = useState<Ton | null>(null);
   const [texte, setTexte] = useState("");
   const [occupe, setOccupe] = useState(false);
@@ -654,6 +711,7 @@ function Repondre({ cible, moi, onFermer, onRepondu }: { cible: { p: PhotoVue; c
   const [vue, setVue] = useState(cible);
   if (cible && cible !== vue) {
     setVue(cible);
+    setParle(depart);
     setTon(null);
     setTexte("");
     setVoix(null);
@@ -664,7 +722,7 @@ function Repondre({ cible, moi, onFermer, onRepondu }: { cible: { p: PhotoVue; c
     if (!texte.trim()) return setErreur(P.ecrisDabord);
     setOccupe(true);
     setErreur("");
-    const r = await appeler<{ id?: string }>({ action: "repondre", id: vue.p.id, a: vue.c.id, texte, ton, ia: false, ...(voix ? { voix: voix.id, duree: voix.duree } : {}) });
+    const r = await appeler<{ id?: string }>({ action: "repondre", id: vue.p.id, a: vue.c.id, texte, ton, ia: false, ...(parle ? { qui: parle.qui, att: parle.att } : {}), ...(voix ? { voix: voix.id, duree: voix.duree } : {}) });
     setOccupe(false);
     if (r.error || !r.id) return setErreur(r.error || "Ton Mini-moi n’a pas répondu. Réessaie.");
     onRepondu();
@@ -677,10 +735,11 @@ function Repondre({ cible, moi, onFermer, onRepondu }: { cible: { p: PhotoVue; c
           <div className="pcm-photo pcm-apercu avec-invite">
             <Visuel v={vue.p} alt="Ta photo" />
             <p className={`pcm-bulle pcm-bulle-auteur${vue.c.prive ? " prive" : ""}`}>{texte.trim() || "…"}</p>
-            <FigurineAuBord f={moi} />
+            <ParleAuBord f={moi} parle={parle && rushDuParle(moi, parle) ? { qui: parle.qui, rush: rushDuParle(moi, parle)! } : null} />
             <BulleInvite c={vue.c} />
-            <FigurineAuBord f={{ assis: vue.c.assis, figurine: vue.c.figurine }} cote="droite" largeur="30%" />
+            <ParleAuBord f={{ assis: vue.c.assis, figurine: vue.c.figurine }} parle={vue.c.parle} cote="droite" largeur="30%" />
           </div>
+          <QuiRepond moi={moi} valeur={parle} onChange={setParle} />
           <ChoixPhrase mode="ecrire" propositions={null} ton={ton} texte={texte} setTon={setTon} setTexte={setTexte} setIa={() => undefined} />
           <MaVoix
             onVoix={(v) => {
@@ -739,7 +798,8 @@ function ChoixPhrase({ mode, propositions, ton, texte, setTon, setTexte, setIa }
 }
 
 /** (lot PC2) Venir s'asseoir à côté de la photo d'un proche : sa figurine, IA ou écrire, public ou privé. */
-function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figurine; onFermer: () => void; onAssis: () => void }) {
+function Asseoir({ p, moi, depart = null, onFermer, onAssis }: { p: PhotoVue | null; moi: Figurine; depart?: Parle; onFermer: () => void; onAssis: () => void }) {
+  const [parle, setParle] = useState<Parle>(depart);
   const [mode, setMode] = useState<"ia" | "ecrire" | null>(null);
   const [propositions, setPropositions] = useState<Record<Ton, string> | null>(null);
   const [ton, setTon] = useState<Ton | null>(null);
@@ -758,6 +818,7 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
   // (la photo reste affichée pendant que la feuille se referme)
   if (p && p !== vue) {
     setVue(p);
+    setParle(depart);
     setCamp(null);
     setChoix(null);
     setMode(null);
@@ -791,7 +852,7 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
     setErreur("");
     if (vue.sans?.genre === "deux-choix" && !camp) return (setOccupe(false), setErreur("Choisis ton camp."));
     if (question && !choix) return (setOccupe(false), setErreur("Choisis ton camp."));
-    const r = await appeler<{ id?: string }>({ action: "commenter", id: vue.id, texte, ton, ia, prive: choix ? false : prive, ...(camp ? { camp } : {}), ...(choix ? { choix } : {}), ...(voix ? { voix: voix.id, duree: voix.duree } : {}) });
+    const r = await appeler<{ id?: string }>({ action: "commenter", id: vue.id, texte, ton, ia, prive: choix ? false : prive, ...(camp ? { camp } : {}), ...(choix ? { choix } : {}), ...(parle ? { qui: parle.qui, att: parle.att } : {}), ...(voix ? { voix: voix.id, duree: voix.duree } : {}) });
     setOccupe(false);
     if (r.error || !r.id) return setErreur(r.error || "Ton Mini-moi ne s’est pas assis. Réessaie.");
     onAssis();
@@ -806,8 +867,9 @@ function Asseoir({ p, moi, onFermer, onAssis }: { p: PhotoVue | null; moi: Figur
             <p className="pcm-bulle pcm-bulle-auteur">{vue.texte}</p>
             <FigurineAuBord f={{ assis: vue.assis, debout: vue.debout, figurine: vue.figurine }} />
             {texte.trim() && <BulleInvite c={{ texte, prive: prive && !choix, avec: vue.prenom, voix: voix ? { url: voix.url, duree: voix.duree } : null, ...(choix ? { choix } : {}) }} camp={vue.sans && camp ? (camp === 1 ? vue.sans.a : vue.sans.b) : undefined} />}
-            <FigurineAuBord f={moi} cote="droite" largeur="30%" />
+            <ParleAuBord f={moi} parle={parle && rushDuParle(moi, parle) ? { qui: parle.qui, rush: rushDuParle(moi, parle)! } : null} cote="droite" largeur="30%" />
           </div>
+          <QuiRepond moi={moi} valeur={parle} onChange={setParle} />
           {question && (
             <>
               <p className="pcm-etiquette">« {question.texte} »</p>
@@ -1386,6 +1448,8 @@ export function FilPhotos() {
   const [juste, setJuste] = useState<"" | "publie" | "commente" | "repondu">("");
   const [aCote, setACote] = useState<PhotoVue | null>(null);
   const [cible, setCible] = useState<{ p: PhotoVue; c: CommentaireVue } | null>(null);
+  // (📰 lot F2 : « Réagir » et « Ange/Démon » ouvrent la feuille avec ce Mini-moi déjà choisi)
+  const [depart, setDepart] = useState<Parle>(null);
   const [aLire, setALire] = useState<PhotoVue | null>(null);
   const [aGarder, setAGarder] = useState<PhotoVue | null>(null);
   const [aPartager, setAPartager] = useState<PhotoVue | null>(null);
@@ -1486,7 +1550,7 @@ export function FilPhotos() {
     if (!auteurs.some((a) => a.cle === cle)) auteurs.push({ cle, prenom: p.moi ? "Toi" : p.prenom, figurine: p.figurine });
   }
   const montrees = qui ? fil.photos.filter((p) => (p.moi ? "moi" : p.prenom) === qui) : fil.photos;
-  const carte = (p: PhotoVue) => <Carte key={p.id} p={p} onAsseoir={(x) => (setJuste(""), setACote(x))} onRepondre={(x, c) => (setJuste(""), setCible({ p: x, c }))} onToutLire={setALire} onGarder={setAGarder} onPartager={setAPartager} onMaj={() => void lire()} />;
+  const carte = (p: PhotoVue) => <Carte key={p.id} p={p} reagir={Boolean(fil?.moi.attitudes?.some((a) => a.cle === "rit"))} angeDemon={Boolean(fil?.moi.angeDemon)} onAsseoir={(x, d) => (setJuste(""), setDepart(d ?? null), setACote(x))} onRepondre={(x, c, d) => (setJuste(""), setDepart(d ?? null), setCible({ p: x, c }))} onToutLire={setALire} onGarder={setAGarder} onPartager={setAPartager} onMaj={() => void lire()} />;
 
   return (
     <div className="pcm">
@@ -1531,6 +1595,7 @@ export function FilPhotos() {
       <Repondre
         cible={cible}
         moi={fil.moi}
+        depart={depart}
         onFermer={() => setCible(null)}
         onRepondu={() => {
           setCible(null);
@@ -1544,6 +1609,7 @@ export function FilPhotos() {
       <Asseoir
         p={aCote}
         moi={fil.moi}
+        depart={depart}
         onFermer={() => setACote(null)}
         onAssis={() => {
           setACote(null);
@@ -1769,6 +1835,13 @@ export const STYLES_PHOTO_COMMENTEE = `
 @keyframes pcm-verre-entre{from{opacity:0;transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){.pcm-verre{animation:none}}
 .pcm-barre{display:flex;gap:6px}
+.pcm-qui-repond{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;margin-bottom:6px;scrollbar-width:none}
+.pcm-qui-repond button{flex:none;width:68px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:14px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;font:inherit;cursor:pointer}
+.pcm-qui-repond button.on{border-color:#ff2e9a;background:rgba(255,46,154,.16)}
+.pcm-qui-repond img{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 0;background:#2a1d18}
+.pcm-qui-repond span{font-size:28px;line-height:40px}
+.pcm-qui-repond small{font-size:11px;font-weight:700;line-height:1.15;text-align:center}
+.pcm-voir-discussion{align-self:flex-start;padding:0 2px;border:0;background:none;color:#ff6fb8;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
 .pcm-barre-bouton{flex:1 1 0;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;border-radius:14px;border:0;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
 .pcm-barre-bouton span{font-size:18px;line-height:1}
 .pcm-barre-bouton.fort{background:#ff2e9a;color:#140d0b}

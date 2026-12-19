@@ -173,7 +173,14 @@ export type CommentaireVue = {
   /** 👯 (lot PC7) l'ami mis en scène par l'auteur : « demande » (en attente de son accord, vu des deux seulement), « jeu » (la
    * phrase écrite par l'auteur, en pointillés), « vrai » (l'ami a répondu lui-même ; `original` : ce que l'auteur lui faisait dire) */
   mise?: { statut: StatutMise; par: string; original?: string };
+  /** 📰 (lot F2, 19 décembre 2026) qui parle : son Ange, son Démon, ou une de ses attitudes (son rush à la place du Mini-moi
+   * assis) ; sans : son Mini-moi */
+  parle?: { qui: QuiParle; rush: Rush };
 };
+
+/** (lot F2) Qui répond : son Mini-moi (par défaut), son Ange, son Démon, ou une attitude tournée. */
+export type QuiParle = "ange" | "demon" | "reaction";
+export const quiParleValide = (v: unknown): QuiParle | null => (v === "ange" || v === "demon" || v === "reaction" ? v : null);
 
 /** Commentaires au plus sous une photo. */
 export const COMMENTAIRES_MAX = 60;
@@ -253,6 +260,14 @@ export const PHRASES_PHOTO_COMMENTEE = {
   sonDemon: (qui: string) => (qui === "Ton" ? "Ton Démon" : `Le Démon de ${qui}`),
   faireParler: (qui: string) => `Lire ce que dit ${qui === "Toi" ? "ton Mini-moi" : qui}`,
   bullesCachees: "Touche la photo pour revoir les bulles",
+  // (📰 lot F2 : qui répond)
+  quiRepond: "Qui répond ?",
+  quiMoiSeul: "Moi",
+  quiAnge: "Mon Ange",
+  quiDemon: "Mon Démon",
+  reagir: "Réagir",
+  angeDemonCourt: "Ange/Démon",
+  voirDiscussion: (n: number) => (n > 1 ? `Voir la discussion · ${n} messages` : "Voir la discussion"),
   repondu: "✓ Ton Mini-moi a répondu",
   personne: "Personne ne s'est encore assis à côté.",
   // (lot PC12)
