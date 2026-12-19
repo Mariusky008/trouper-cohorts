@@ -52,4 +52,5 @@ Les démos 2 et 3 passent une fois par téléphone (`MEMOIRE_DEMO_PABLITO`, dans
 ## « Mini-moi » (18 décembre 2026)
 
 Les textes à l'écran disent « Mini-moi » et « Ange / Démon » (`docs/univers/mini-moi.md`). Les voix enregistrées
-(`demo-*.mp3`) ont été faites avant : celles qui disent « figurine » sont à réenregistrer par le propriétaire.
+(`demo-*.mp3`) ont été faites avant : les trois qui disaient « figurine » (`demo-photo-2`, `demo-figurine-1`,
+`demo-figurine-3`) ont été réenregistrées par le propriétaire le 19 décembre 2026 (7,0 s, 4,2 s et 2,0 s).
