@@ -881,7 +881,7 @@ const STYLES_MC = `
   background:radial-gradient(100% 38% at 50% 0%,rgba(255,46,154,.22),transparent 72%),linear-gradient(180deg,#1E0C18,#12060F 40%);color:#FFF4E6;
   font-family:var(--font-clikme),Poppins,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
 body{background:#12060F}
-.mc-barre{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;
+.mc-barre{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;margin-top:calc(-10px - env(safe-area-inset-top));
   background:rgba(18,6,15,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .mc-logo{position:relative;padding:0;border:0;background:none;font:inherit;font-size:19px;font-weight:900;color:#FFF4E6;text-decoration:none;letter-spacing:-.02em;cursor:pointer}
 .mc-logo b{color:#FF2E9A}
@@ -960,7 +960,7 @@ button.mc-moi-creer{padding:3px 14px;background:linear-gradient(135deg,#FF2E9A,#
   .mc-nav,.mc-nav.trois,.mc-nav.quatre,.mc-nav.cinq{left:0;right:0;bottom:0;max-width:none;padding:7px 8px calc(6px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;box-shadow:0 -12px 32px -14px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,200,230,.14)}
 }
 @media (min-width:860px){
-  .mc-barre{padding:14px 32px}
+  .mc-barre{padding:calc(14px + env(safe-area-inset-top)) 32px 14px}
   .mc-onglets{padding:28px 32px 0}
   .og-tete h1,.og-tete h2{font-size:48px}
   .mc-nav{bottom:16px}

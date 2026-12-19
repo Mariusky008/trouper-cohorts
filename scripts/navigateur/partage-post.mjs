@@ -64,7 +64,16 @@ await json(`photos-commentees/${PS}.json`, { h: LOU.id, prenom: "Lou", texte: "P
 await deposer(`photos-commentees/${PN}.jpg`, photo, "image/jpeg");
 await json(`photos-commentees/${PN}.json`, { h: NOE.id, prenom: "Noé", texte: "Mon chat dort encore", ton: null, ia: false, cree: maintenant });
 await json(`${LOU.id}/photo-commentee/photos.json`, { p: [{ id: PS, cree: maintenant, sans: true }, { id: PL, cree: maintenant }] });
-await json(`${NOE.id}/photo-commentee/photos.json`, { p: [{ id: PN, cree: maintenant }] });
+// (📰 le fil d'actualité : deux photos de Noé d'il y a cinq jours ; on parle encore sous l'une, pas sous l'autre)
+const ilYa5j = new Date(Date.now() - 5 * 86_400_000).toISOString();
+const PV = "noevivante01";
+const PM = "noeendormie1";
+for (const [id, texte] of [[PV, "Le marché du samedi"], [PM, "Une vieille photo calme"]]) {
+  await deposer(`photos-commentees/${id}.jpg`, photo, "image/jpeg");
+  await json(`photos-commentees/${id}.json`, { h: NOE.id, prenom: "Noé", texte, ton: null, ia: false, cree: ilYa5j });
+}
+await json(`photos-commentees/${PV}-commentaires.json`, { c: [{ id: "cvlou0000001", h: LOU.id, prenom: "Lou", texte: "J'y étais aussi", ton: null, ia: false, prive: false, cree: new Date(Date.now() + 1000).toISOString() }] });
+await json(`${NOE.id}/photo-commentee/photos.json`, { p: [{ id: PM, cree: ilYa5j }, { id: PV, cree: ilYa5j }, { id: PN, cree: maintenant }] });
 
 const partager = async (x, id) => {
   const r = await fetch(`${BASE}/api/direct/partage-post`, { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${x.jeton}` }, body: JSON.stringify({ photo: id }) });
@@ -91,6 +100,12 @@ ok(/og:image/.test(html) && /Lou t’a gardé une place au bord de sa photo/.tes
 
 // 💬 (lot F5) avec la conversation : Noé a dit oui (son prénom), Zia n'a rien dit (une silhouette), Tom a 16 ans et un
 // message privé de Noé (jamais dehors), puis la réponse de Lou
+console.log("· 📰 le fil d'actualité garde les photos où l'on parle encore");
+const filLou = await fetch(`${BASE}/api/direct/photo-commentee`, { headers: { cookie: `clikme_habitant=${LOU.jeton}` } }).then((r) => r.json());
+const ids = (filLou.photos ?? []).map((x) => x.id);
+ok(ids.includes(PV) && !ids.includes(PM), `une photo de 5 jours avec un message d'aujourd'hui : dans le fil ; sans message : non (${ids.join(",")})`);
+ok(ids.indexOf(PV) > -1 && ids.indexOf(PV) < ids.indexOf(PN), "la plus vivante d'abord (le message d'aujourd'hui la fait remonter)");
+
 console.log("· 💬 avec la conversation (F5)");
 const ZIA = ZIAQ.id;
 const TOM = "a6a6a6a6-0000-4000-8000-00000000a604";

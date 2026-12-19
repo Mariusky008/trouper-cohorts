@@ -61,7 +61,7 @@ export async function GET(req: Request) {
     if (!d) return NextResponse.json({ error: "Cette conversation ne s’ouvre pas." }, { status: 404, headers: sansCache });
     return NextResponse.json({ ok: true, duo: d }, { headers: sansCache });
   }
-  const [photos, mienne, proches] = await Promise.all([filDesPhotos(supabase, moi), moiAssis(supabase, moi), mesProches(supabase, moi)]);
+  const [photos, mienne, proches] = await Promise.all([filDesPhotos(supabase, moi, { vivantes: true }), moiAssis(supabase, moi), mesProches(supabase, moi)]);
   return NextResponse.json({ ok: true, photos, moi: mienne, proches }, { headers: sansCache });
 }
 
