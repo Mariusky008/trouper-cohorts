@@ -159,5 +159,12 @@ ok(/data-reagir/.test(filPC5) && /data-repondre/.test(filPC5) && /data-ange-demo
 ok(montres.every((m) => !/exemple/i.test(m)), "jamais le mot « exemple »");
 ok(!/speechSynthesis|SpeechSynthesis/.test(montres.join("\n")), "jamais de voix de synthèse");
 
+// 📰 (lot F3) la discussion comme une messagerie, les nouveaux messages
+{
+  const f = readFileSync("src/app/collection/photo-commentee/fil-photos.tsx", "utf8");
+  ok(/data-messagerie/.test(f) && /data-puces/.test(f) && /pcm-msg-nouveau/.test(f) && /data-repondre-message/.test(f), "F3 : conversation par personne, « Nouveau », répondre à un message");
+  ok(/CLE_LU = "pcm-lu"/.test(f) && /data-bandeau-nouveaux/.test(f) && /data-nouveaux/.test(f), "F3 : mes lectures sur le téléphone, le bandeau et la pastille roses");
+  ok(typeof C.PHRASES_PHOTO_COMMENTEE.nouveaux === "function" && C.PHRASES_PHOTO_COMMENTEE.nouveaux(2) === "2 nouveaux", "F3 : « 2 nouveaux »");
+}
 console.log(echecs ? `\n${echecs} échec(s).` : "\nLa photo commentée : tout est bon.");
 process.exit(echecs ? 1 : 0);

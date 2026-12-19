@@ -11,7 +11,7 @@
  *
  * Derrière l'interrupteur `?photos=1` (gardé sur le téléphone, `?photos=0` l'enlève) jusqu'à la fin du prototype (PC3).
  */
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent as SourisEvent } from "react";
+import { Fragment, createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent as SourisEvent } from "react";
 import { createPortal } from "react-dom";
 import { DemoPablito } from "../demo-pablito";
 import { demoPablitoVue, retenirDemoPablito } from "@/lib/direct/demo-pablito";
@@ -140,6 +140,36 @@ export async function appeler<T>(corps: Record<string, unknown>): Promise<T & { 
     return { error: "Pas de réseau : réessaie dans un instant." } as T & { error?: string };
   }
 }
+
+/**
+ * 📰 (lot F3) LES NOUVEAUX MESSAGES : sur ce téléphone, pour chaque photo, le moment où j'ai lu sa discussion
+ * (`localStorage`, `pcm-lu`). Un message d'un autre, plus récent : nouveau. La toute première fois, rien n'est nouveau.
+ */
+const CLE_LU = "pcm-lu";
+/** (une photo jamais ouverte : nouveau, ce qui est arrivé depuis que ce téléphone compte) */
+const DEPUIS = "_depuis";
+type Lus = Record<string, string>;
+const luPour = (l: Lus, id: string) => l[id] ?? l[DEPUIS] ?? "";
+function lireLus(): Lus | null {
+  try {
+    const x = JSON.parse(window.localStorage.getItem(CLE_LU) ?? "null") as unknown;
+    return x && typeof x === "object" ? (x as Lus) : null;
+  } catch {
+    return null;
+  }
+}
+function ecrireLus(l: Lus) {
+  try {
+    // (les 200 plus récentes seulement)
+    const garde = Object.entries(l).filter(([k]) => k !== DEPUIS).sort((a, b) => b[1].localeCompare(a[1])).slice(0, 200);
+    window.localStorage.setItem(CLE_LU, JSON.stringify({ ...Object.fromEntries(garde), [DEPUIS]: l[DEPUIS] ?? new Date().toISOString() }));
+  } catch {
+    /* rien : sans mémoire, rien n'est nouveau */
+  }
+}
+const dernierMot = (p: PhotoVue) => p.commentaires.reduce((m, c) => (c.cree > m ? c.cree : m), p.cree);
+/** les messages des autres arrivés depuis ma dernière lecture */
+export const nouveauxDe = (p: PhotoVue, lu: string | undefined) => (lu === undefined ? 0 : p.commentaires.filter((c) => !c.moi && c.cree > lu).length);
 
 const ilYa = (iso: string) => {
   const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
@@ -420,7 +450,7 @@ function QuiRepond({ moi, valeur, onChange }: { moi: Figurine; valeur: Parle; on
   );
 }
 
-function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onMaj, reagir = false, angeDemon = false }: { p: PhotoVue; onAsseoir: (p: PhotoVue, depart?: Parle) => void; onRepondre: (p: PhotoVue, c: CommentaireVue, depart?: Parle) => void; /** (lot F2) j'ai des attitudes, un Ange et un Démon : leurs boutons dans la barre */ reagir?: boolean; angeDemon?: boolean; onToutLire: (p: PhotoVue) => void; onGarder: (p: PhotoVue) => void; onPartager: (p: PhotoVue) => void; onMaj: () => void }) {
+function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onMaj, reagir = false, angeDemon = false, nouveaux = 0 }: { p: PhotoVue; /** (lot F3) les messages arrivés depuis ma dernière lecture */ nouveaux?: number; onAsseoir: (p: PhotoVue, depart?: Parle) => void; onRepondre: (p: PhotoVue, c: CommentaireVue, depart?: Parle) => void; /** (lot F2) j'ai des attitudes, un Ange et un Démon : leurs boutons dans la barre */ reagir?: boolean; angeDemon?: boolean; onToutLire: (p: PhotoVue) => void; onGarder: (p: PhotoVue) => void; onPartager: (p: PhotoVue) => void; onMaj: () => void }) {
   // (un seul invité visible à la fois, « Suivant » le remplace ; les réponses de l'auteur ne sont pas des invités)
   const invites = p.commentaires.filter((c) => !c.reponseA);
   const [i, setI] = useState(0);
@@ -530,13 +560,18 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
   const apercu = derniers.slice(-2);
   const nomDe = (c: CommentaireVue) => (c.moi ? "Toi" : c.prenom);
   return (
-    <article className={`pcm-carte${p.place?.pourMoi ? " pour-moi" : ""}`} data-photo={p.id}>
+    <article className={`pcm-carte${p.place?.pourMoi ? " pour-moi" : ""}${nouveaux > 0 ? " a-nouveau" : ""}`} data-photo={p.id}>
       <header className="pcm-tete">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {p.figurine ? <img src={p.figurine} alt="" /> : <span className="pcm-tete-vide" aria-hidden />}
         <span className="pcm-tete-nom">
           <b>{p.moi ? "Toi" : p.prenom}</b> <small>· {ilYa(p.cree)}</small>
         </span>
+        {nouveaux > 0 && (
+          <button type="button" className="pcm-nouveaux" onClick={() => onToutLire(p)} data-nouveaux={nouveaux}>
+            {P.nouveaux(nouveaux)}
+          </button>
+        )}
         {aToi && <span className="pcm-a-toi">{P.aToi}</span>}
       </header>
       {p.place?.pourMoi && <p className="pcm-te-garde">{P.teGarde(p.prenom)}</p>}
@@ -671,30 +706,126 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
 }
 
 /** (lot PC3) « ≡ Tout lire » : la phrase de l'auteur, puis chaque invité suivi des réponses de l'auteur. */
-function ToutLire({ p, onFermer }: { p: PhotoVue | null; onFermer: () => void }) {
+/**
+ * 📰 (lot F3, `docs/univers/fil-mini-moi.md` § 5) LA DISCUSSION, comme une messagerie : une conversation par personne
+ * (« Avec moi », puis chaque invité, puis « Tout »), les bulles à gauche (les autres) et à droite (moi) dans l'ordre,
+ * « Nouveau » avant le premier message pas encore lu, « ↩︎ Répondre » sous chaque message auquel je peux répondre.
+ * Avant F3, c'était « Tout lire » : une liste par invité, où l'on se perdait dès deux allers-retours.
+ */
+function ToutLire({ p, lu, onFermer, onRepondre, onAsseoir }: { p: PhotoVue | null; /** ma lecture d'avant (l'heure) */ lu?: string; onFermer: () => void; onRepondre: (p: PhotoVue, c: CommentaireVue) => void; onAsseoir: (p: PhotoVue) => void }) {
   const [vue, setVue] = useState<PhotoVue | null>(p);
-  if (p && p !== vue) setVue(p);
-  const ligne = (qui: string, texte: string, c?: CommentaireVue, reponse = false) => (
-    <li key={c?.id ?? "auteur"} className={`pcm-ligne${reponse ? " reponse" : ""}${c?.prive ? " prive" : ""}`}>
-      <b>{qui}</b>
-      {c?.prive && <span className="pcm-pastille-prive">{P.pastillePrive(c.avec)}</span>}
-      <span>{texte}</span>
-    </li>
-  );
-  const invites = vue?.commentaires.filter((c) => !c.reponseA) ?? [];
+  const [avec, setAvec] = useState<string | null>(null);
+  if (p && p !== vue) {
+    if (p.id !== vue?.id) setAvec(null);
+    setVue(p);
+  }
+  const v = vue;
+  const invites = v?.commentaires.filter((c) => !c.reponseA) ?? [];
+  // (une personne : son prénom ; moi : « moi » — tous ses messages, même en plusieurs fois)
+  const personneDe = (c: CommentaireVue) => (c.moi ? "moi" : `p:${c.prenom}`);
+  const personnes: { cle: string; nom: string; figurine: string }[] = [];
+  for (const c of invites) if (!personnes.some((x) => x.cle === personneDe(c))) personnes.push({ cle: personneDe(c), nom: c.moi ? P.avecMoi : c.prenom, figurine: c.figurine });
+  personnes.sort((x, y) => (x.cle === "moi" ? -1 : y.cle === "moi" ? 1 : 0));
+  // (par défaut : chez un proche, ma conversation avec lui ; sur ma photo, celui qui attend ma réponse ; sinon tout)
+  const attend = v?.moi ? invites.find((c) => !c.moi && !c.mise && !v.commentaires.some((r) => r.reponseA === c.id)) : undefined;
+  const parDefaut = !v ? "tout" : !v.moi && personnes.some((x) => x.cle === "moi") ? "moi" : attend ? personneDe(attend) : personnes.length === 1 ? personnes[0]!.cle : "tout";
+  const choisi = avec && (avec === "tout" || personnes.some((x) => x.cle === avec)) ? avec : parDefaut;
+  const dans = (c: CommentaireVue) => {
+    if (choisi === "tout") return true;
+    const tete = c.reponseA ? invites.find((x) => x.id === c.reponseA) : c;
+    return Boolean(tete && personneDe(tete) === choisi);
+  };
+  const messages = v ? v.commentaires.filter(dans).sort((x, y) => x.cree.localeCompare(y.cree)) : [];
+  const premierNouveau = lu === undefined ? undefined : messages.find((c) => !c.moi && c.cree > lu)?.id;
+  const auteur = v ? (v.moi ? "Toi" : v.prenom) : "";
+  // (à qui je réponds : sur ma photo, à son message ; chez un proche, je reviens m'asseoir à côté)
+  const repondreA = (c: CommentaireVue) => {
+    if (!v || c.moi) return null;
+    if (v.moi) {
+      const tete = c.reponseA ? null : c;
+      return tete && !tete.mise ? () => onRepondre(v, tete) : null;
+    }
+    return v.peutCommenter ? () => onAsseoir(v) : null;
+  };
+  const nomPersonne = personnes.find((x) => x.cle === choisi)?.nom;
+  const repondreBas = !v ? null : v.moi ? (() => { const t = [...messages].reverse().find((c) => !c.moi && !c.reponseA && !c.mise); return t ? () => onRepondre(v, t) : null; })() : v.peutCommenter ? () => onAsseoir(v) : null;
+  const titre = P.discussion(v?.commentaires.length ?? 0);
   return (
-    <Feuille ouverte={Boolean(p)} onFermer={onFermer} titre="Tout lire" className="pcm-feuille">
-      <h3 className="tf-feuille-titre">Tout lire</h3>
-      {vue && (
-        <ul className="pcm-tout">
-          {ligne(vue.moi ? "Toi" : vue.prenom, vue.texte)}
-          {invites.map((c) => [
-            ligne(c.mise && c.mise.statut !== "vrai" ? `${c.moi ? "Toi" : c.prenom} · ${PHRASES_AMI.miseDe(c.mise.par)}` : c.moi ? "Toi" : c.prenom, c.texte, c),
-            ...(c.mise?.original ? [<li key={`${c.id}-o`} className="pcm-ligne reponse"><b>{PHRASES_AMI.miseDe(c.mise.par)}</b><span>{c.mise.original}</span></li>] : []),
-            ...vue.commentaires.filter((r) => r.reponseA === c.id).map((r) => ligne(r.moi ? "Toi" : r.prenom, r.texte, r, true)),
-          ])}
-          {!invites.length && <li className="pcm-aide">{P.personne}</li>}
-        </ul>
+    <Feuille ouverte={Boolean(p)} onFermer={onFermer} titre={titre} className="pcm-feuille pcm-discussion">
+      <h3 className="tf-feuille-titre">{titre}</h3>
+      {v && (
+        <>
+          {personnes.length > 1 && (
+            <div className="pcm-puces" role="tablist" aria-label={titre} data-puces>
+              {personnes.map((x) => (
+                <button key={x.cle} type="button" role="tab" aria-selected={choisi === x.cle} className={choisi === x.cle ? "on" : ""} onClick={() => setAvec(x.cle)} data-avec={x.cle}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {x.figurine ? <img src={x.figurine} alt="" /> : null}
+                  {x.nom}
+                </button>
+              ))}
+              <button type="button" role="tab" aria-selected={choisi === "tout"} className={choisi === "tout" ? "on" : ""} onClick={() => setAvec("tout")} data-avec="tout">
+                {P.tout}
+              </button>
+            </div>
+          )}
+          <ol className="pcm-messagerie" data-messagerie>
+            {/* (la photo commence la conversation : la phrase de son auteur) */}
+            {(v.texte || v.voix) && (
+              <li className={`pcm-msg ${v.moi ? "moi" : "lui"}`}>
+                {!v.moi && <small className="pcm-msg-qui">{auteur}</small>}
+                <p>
+                  {v.voix && <Ecouter voix={v.voix} />}
+                  {v.texte}
+                  {v.texte2 ? <><br />{v.texte2}</> : null}
+                </p>
+                <time>{ilYa(v.cree)}</time>
+              </li>
+            )}
+            {messages.map((c) => {
+              const r = repondreA(c);
+              const qui = c.reponseA ? auteur : c.moi ? "Toi" : c.prenom;
+              const nouveau = c.id === premierNouveau;
+              return (
+                <Fragment key={c.id}>
+                  {nouveau && (
+                    <li className="pcm-msg-nouveau" data-nouveau>
+                      <span>{P.nouveau}</span>
+                    </li>
+                  )}
+                  {!c.reponseA && !c.moi && choisi === "tout" && <li className="pcm-msg-installe">{P.sInstalle(c.prenom)}</li>}
+                  <li className={`pcm-msg ${c.moi ? "moi" : "lui"}${c.prive ? " prive" : ""}${c.parle?.qui === "demon" ? " demon" : c.parle?.qui === "ange" ? " ange" : ""}`} data-message={c.id}>
+                    {!c.moi && (
+                      <small className="pcm-msg-qui">
+                        {c.mise && c.mise.statut !== "vrai" ? `${qui} · ${PHRASES_AMI.miseDe(c.mise.par)}` : qui}
+                        {c.parle && c.parle.qui !== "reaction" ? ` · ${nomDuParle(c.parle.qui, false)}` : ""}
+                      </small>
+                    )}
+                    {c.moi && c.parle && c.parle.qui !== "reaction" && <small className="pcm-msg-qui">{nomDuParle(c.parle.qui, true)}</small>}
+                    {c.prive && <span className="pcm-pastille-prive">{P.pastillePrive(c.avec)}</span>}
+                    <p>
+                      {c.voix && <Ecouter voix={c.voix} />}
+                      {c.texte}
+                    </p>
+                    {c.mise?.original && <small className="pcm-msg-original">{PHRASES_AMI.miseDe(c.mise.par)} : {c.mise.original}</small>}
+                    <time>{ilYa(c.cree)}</time>
+                    {r && (
+                      <button type="button" className="pcm-msg-repondre" onClick={r} data-repondre-message={c.id}>
+                        {P.repondreIci}
+                      </button>
+                    )}
+                  </li>
+                </Fragment>
+              );
+            })}
+            {!invites.length && <li className="pcm-aide">{P.personne}</li>}
+          </ol>
+          {repondreBas && (
+            <button type="button" className="pcm-repondre-champ" onClick={repondreBas} data-repondre-bas>
+              {P.repondsA(v.moi ? (choisi !== "tout" && choisi !== "moi" && nomPersonne ? nomPersonne : "…") : v.prenom)}
+            </button>
+          )}
+        </>
       )}
     </Feuille>
   );
@@ -1451,6 +1582,16 @@ export function FilPhotos() {
   // (📰 lot F2 : « Réagir » et « Ange/Démon » ouvrent la feuille avec ce Mini-moi déjà choisi)
   const [depart, setDepart] = useState<Parle>(null);
   const [aLire, setALire] = useState<PhotoVue | null>(null);
+  // (📰 lot F3) mes lectures (`pcm-lu`) ; `luAvant` : celle d'avant l'ouverture, pour placer « Nouveau »
+  const [lus, setLus] = useState<Lus | null>(null);
+  const [luAvant, setLuAvant] = useState<string | undefined>(undefined);
+  const lireDiscussion = (x: PhotoVue) => {
+    setLuAvant(lus ? luPour(lus, x.id) : undefined);
+    setALire(x);
+    const l = { ...(lus ?? {}), [x.id]: dernierMot(x) };
+    setLus(l);
+    ecrireLus(l);
+  };
   const [aGarder, setAGarder] = useState<PhotoVue | null>(null);
   const [aPartager, setAPartager] = useState<PhotoVue | null>(null);
   // (🪑 lot PC12 : arrivé par la notification ou le lien WhatsApp d'une place gardée, `?place=<id>`)
@@ -1517,6 +1658,16 @@ export function FilPhotos() {
       const j = (await r.json()) as Partial<Fil> & { ok?: boolean };
       if (!r.ok || !j.ok) throw new Error();
       setFil({ photos: j.photos ?? [], moi: j.moi ?? { assis: null, debout: null, figurine: "" }, proches: j.proches ?? [] });
+      // (📰 F3 : la première fois sur ce téléphone, tout est déjà lu)
+      setLus((l) => {
+        if (l) return l;
+        const x = lireLus();
+        if (x?.[DEPUIS]) return x;
+        const neuf: Lus = { [DEPUIS]: new Date().toISOString() };
+        for (const ph of j.photos ?? []) neuf[ph.id] = dernierMot(ph);
+        ecrireLus(neuf);
+        return neuf;
+      });
       setVersion((v) => v + 1);
       setPanne(false);
     } catch {
@@ -1550,7 +1701,8 @@ export function FilPhotos() {
     if (!auteurs.some((a) => a.cle === cle)) auteurs.push({ cle, prenom: p.moi ? "Toi" : p.prenom, figurine: p.figurine });
   }
   const montrees = qui ? fil.photos.filter((p) => (p.moi ? "moi" : p.prenom) === qui) : fil.photos;
-  const carte = (p: PhotoVue) => <Carte key={p.id} p={p} reagir={Boolean(fil?.moi.attitudes?.some((a) => a.cle === "rit"))} angeDemon={Boolean(fil?.moi.angeDemon)} onAsseoir={(x, d) => (setJuste(""), setDepart(d ?? null), setACote(x))} onRepondre={(x, c, d) => (setJuste(""), setDepart(d ?? null), setCible({ p: x, c }))} onToutLire={setALire} onGarder={setAGarder} onPartager={setAPartager} onMaj={() => void lire()} />;
+  const nouveauxTotal = lus ? montrees.reduce((n, ph) => n + nouveauxDe(ph, luPour(lus, ph.id)), 0) : 0;
+  const carte = (p: PhotoVue) => <Carte key={p.id} p={p} nouveaux={lus ? nouveauxDe(p, luPour(lus, p.id)) : 0} reagir={Boolean(fil?.moi.attitudes?.some((a) => a.cle === "rit"))} angeDemon={Boolean(fil?.moi.angeDemon)} onAsseoir={(x, d) => (setJuste(""), setDepart(d ?? null), setACote(x))} onRepondre={(x, c, d) => (setJuste(""), setDepart(d ?? null), setCible({ p: x, c }))} onToutLire={lireDiscussion} onGarder={setAGarder} onPartager={setAPartager} onMaj={() => void lire()} />;
 
   return (
     <div className="pcm">
@@ -1589,6 +1741,20 @@ export function FilPhotos() {
         <>
           {/* 🤝 (lot PC8, écran 9) la rencontre du jour, assise sur le fond de votre passion commune */}
           {!qui && <RencontresAssises visible={visible} />}
+          {/* 📰 (lot F3) le bandeau rose : des messages arrivés depuis ma dernière lecture ; un toucher mène au premier */}
+          {nouveauxTotal > 0 && (
+            <button
+              type="button"
+              className="pcm-bandeau-nouveaux"
+              onClick={() => {
+                const x = montrees.find((ph) => lus && nouveauxDe(ph, luPour(lus, ph.id)) > 0);
+                if (x) document.querySelector(`[data-photo="${x.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              data-bandeau-nouveaux={nouveauxTotal}
+            >
+              {P.bandeauNouveaux(nouveauxTotal)}
+            </button>
+          )}
           {montrees.length ? montrees.map(carte) : <p className="pcm-aide pcm-vide">{P.rien}</p>}
         </>
       )}
@@ -1603,7 +1769,13 @@ export function FilPhotos() {
           void lire();
         }}
       />
-      <ToutLire p={aLire} onFermer={() => setALire(null)} />
+      <ToutLire
+        p={aLire ? (fil.photos.find((x) => x.id === aLire.id) ?? aLire) : null}
+        lu={luAvant}
+        onFermer={() => setALire(null)}
+        onRepondre={(x, c) => (setALire(null), setJuste(""), setDepart(null), setCible({ p: x, c }))}
+        onAsseoir={(x) => (setALire(null), setJuste(""), setDepart(null), setACote(x))}
+      />
       <Garder p={aGarder} proches={fil.proches} onFermer={() => setAGarder(null)} onGardee={() => void lire()} />
       <PartagerPost p={aPartager} onFermer={() => setAPartager(null)} />
       <Asseoir
@@ -1817,6 +1989,30 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-tete-nom{flex:1;min-width:0;font-size:15px}
 .pcm-tete-nom small{opacity:.6;font-size:12.5px;font-weight:500}
 .pcm-a-toi{flex:none;padding:4px 10px;border-radius:999px;background:#f2c46b;color:#1a0f0a;font-size:12px;font-weight:800}
+.pcm-nouveaux{flex:none;min-height:28px;padding:0 10px;border:0;border-radius:999px;background:#ff2e9a;color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 0 12px rgba(255,46,154,.5)}
+.pcm-nouveaux:focus-visible,.pcm-bandeau-nouveaux:focus-visible,.pcm-puces button:focus-visible,.pcm-msg-repondre:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.pcm-bandeau-nouveaux{position:sticky;top:8px;z-index:5;display:block;width:100%;min-height:44px;margin:0 0 12px;border:0;border-radius:14px;background:linear-gradient(90deg,#ff2e9a,#ff6fb5);color:#fff;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer;box-shadow:0 6px 20px rgba(255,46,154,.4)}
+.pcm-puces{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px;scrollbar-width:none}
+.pcm-puces button{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 6px;border:1.5px solid rgba(255,244,230,.2);border-radius:999px;background:rgba(255,255,255,.06);color:#fff4e6;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.pcm-puces button img{width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:top}
+.pcm-puces button[data-avec=tout]{padding:0 14px}
+.pcm-puces button.on{border-color:#f2c46b;background:rgba(242,196,107,.18)}
+.pcm-messagerie{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pcm-msg{position:relative;max-width:82%;padding:8px 12px 6px;border-radius:18px;font-size:14.5px;line-height:1.35}
+.pcm-msg p{margin:0;overflow-wrap:anywhere}
+.pcm-msg.lui{align-self:flex-start;background:rgba(255,255,255,.1);border-bottom-left-radius:4px}
+.pcm-msg.moi{align-self:flex-end;background:linear-gradient(135deg,#ff2e9a,#d9367f);color:#fff;border-bottom-right-radius:4px}
+.pcm-msg.prive{box-shadow:inset 0 0 0 1.5px rgba(201,184,255,.7)}
+.pcm-msg.demon.lui{background:rgba(255,46,90,.18)}
+.pcm-msg.ange.lui{background:rgba(255,236,170,.14)}
+.pcm-msg-qui{display:block;font-size:12px;font-weight:800;opacity:.8;margin-bottom:2px}
+.pcm-msg time{display:block;margin-top:3px;font-size:11px;opacity:.6;text-align:right}
+.pcm-msg-original{display:block;margin-top:4px;font-size:12px;opacity:.7;font-style:italic}
+.pcm-msg-repondre{display:block;min-height:32px;margin-top:4px;padding:0 10px;border:0;border-radius:999px;background:rgba(255,255,255,.12);color:inherit;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+.pcm-msg-nouveau{display:flex;align-items:center;gap:8px;color:#ff6fb5;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+.pcm-msg-nouveau::before,.pcm-msg-nouveau::after{content:"";flex:1;height:1.5px;background:#ff6fb5;opacity:.6}
+.pcm-msg-installe{align-self:center;font-size:12px;opacity:.6}
+.pcm-discussion .pcm-repondre-champ{position:sticky;bottom:0;margin-top:12px}
 .pcm-verre{position:absolute;top:4%;max-width:74%;z-index:4;display:flex;flex-direction:column;gap:2px;padding:7px 12px 8px;border-radius:16px;background:rgba(255,250,240,.72);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);color:#1a0f0a;box-shadow:0 2px 12px rgba(0,0,0,.2);animation:pcm-verre-entre .35s ease-out}
 .pcm-verre.gauche{left:4%}
 .pcm-verre.droite{right:4%}

@@ -268,6 +268,15 @@ export const PHRASES_PHOTO_COMMENTEE = {
   reagir: "Réagir",
   angeDemonCourt: "Ange/Démon",
   voirDiscussion: (n: number) => (n > 1 ? `Voir la discussion · ${n} messages` : "Voir la discussion"),
+  // (📰 lot F3, 19 décembre 2026 : lire par personne, les nouveaux messages)
+  avecMoi: "Avec moi",
+  tout: "Tout",
+  nouveau: "Nouveau",
+  repondreIci: "↩︎ Répondre",
+  nouveaux: (n: number) => `${n} nouveau${n > 1 ? "x" : ""}`,
+  bandeauNouveaux: (n: number) => `💬 ${n} nouveau${n > 1 ? "x" : ""} message${n > 1 ? "s" : ""} · Voir`,
+  sInstalle: (prenom: string) => `${prenom} s’est installé`,
+  discussionAvec: (prenom: string) => `Avec ${prenom}`,
   repondu: "✓ Ton Mini-moi a répondu",
   personne: "Personne ne s'est encore assis à côté.",
   // (lot PC12)
