@@ -42,7 +42,7 @@ export function MaPhotoDuMoment({ actif }: { actif: boolean }) {
     { e: "😂", nom: M.attitudes, aide: M.attitudesAide, href: "/collection/boutique" },
     { e: "⭐", nom: M.moments, aide: M.momentsAide, vers: "mes-moments-forts" },
     { e: "⚖️", nom: M.duels, aide: M.duelsAide, vers: "mes-duels" },
-    { e: "📌", nom: M.souvenirs, aide: M.bientot },
+    // (🐞 audit du 18 déc. 2026, B10 : « 📌 Nos souvenirs — Bientôt » retiré tant qu'il n'est pas prêt)
     ...(angeDemon ? [{ e: "😇😈", nom: M.angeDemon, aide: M.angeDemonAide, href: "/collection?creer=ange-demon#figurines" }] : []),
   ];
 

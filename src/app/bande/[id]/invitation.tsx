@@ -71,7 +71,7 @@ export function InvitationBande({ invitation: inv, id, aUneFigurine, univers = f
           <span className="ib-sil" aria-hidden="true" />
           <span>
             <b>{P.taPlace}</b>
-            <small>{P.taPlaceSous}</small>
+            <small>{aUneFigurine ? P.taPlaceSousDeja : P.taPlaceSous}</small>
           </span>
         </div>
       ) : null}

@@ -64,6 +64,10 @@ export async function GET(req: Request) {
   return NextResponse.json({ ok: true, photos, moi: mienne, proches }, { headers: sansCache });
 }
 
+/** (🐞 audit du 18 déc. 2026, B9) l'IA a répondu sans rien d'utilisable : « rien trouvé à dire » ; elle n'a pas répondu
+ * (Google en erreur, trop long, réseau, pas branchée) : c'est une panne, on le dit. */
+const rateOuPanne = (r: { erreur?: string; detail?: string }) => (r.erreur === "rate" && (r.detail ?? "").startsWith("réponse illisible") ? P.rate : P.panneIa);
+
 export async function POST(req: Request) {
   const p = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const supabase = createAdminClient();
@@ -81,13 +85,13 @@ export async function POST(req: Request) {
     const r = await proposer(supabase, moi, p.photo, p.ia === true, p.qui, p.extrait);
     if ("propositions" in r) return NextResponse.json({ ok: true, propositions: r.propositions }, { headers: sansCache });
     if ("repliques" in r) return NextResponse.json({ ok: true, repliques: r.repliques }, { headers: sansCache });
-    const texte = r.erreur === "plus-aujourdhui" ? "Assez de propositions pour aujourd’hui. Écris ta phrase." : r.erreur === "photo" ? "Cette photo ne passe pas. Choisis-en une autre." : P.rate;
+    const texte = r.erreur === "plus-aujourdhui" ? "Assez de propositions pour aujourd’hui. Écris ta phrase." : r.erreur === "photo" ? "Cette photo ne passe pas. Choisis-en une autre." : rateOuPanne(r);
     return NextResponse.json({ error: texte, erreur: r.erreur, detail: r.detail }, { status: r.erreur === "photo" ? 400 : r.erreur === "plus-aujourdhui" ? 429 : 502, headers: sansCache });
   }
   if (p?.action === "proposer-commentaire") {
     const r = await proposerCommentaire(supabase, moi, p.id);
     if ("propositions" in r) return NextResponse.json({ ok: true, propositions: r.propositions }, { headers: sansCache });
-    const texte = r.erreur === "plus-aujourdhui" ? "Assez de propositions pour aujourd’hui. Écris ta phrase." : r.erreur === "interdit" || r.erreur === "photo" ? "Cette photo n’est plus là." : P.rate;
+    const texte = r.erreur === "plus-aujourdhui" ? "Assez de propositions pour aujourd’hui. Écris ta phrase." : r.erreur === "interdit" || r.erreur === "photo" ? "Cette photo n’est plus là." : rateOuPanne(r);
     return NextResponse.json({ error: texte, erreur: r.erreur, detail: r.detail }, { status: r.erreur === "interdit" || r.erreur === "photo" ? 404 : r.erreur === "plus-aujourdhui" ? 429 : 502, headers: sansCache });
   }
   if (p?.action === "trancher") {

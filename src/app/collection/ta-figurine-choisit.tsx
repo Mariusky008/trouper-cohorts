@@ -302,10 +302,13 @@ const STYLES = `
 .tfc-sur{margin:0;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#F5A23A}
 .tfc h1{margin:0;padding-right:84px;font-size:28px;font-weight:900;line-height:1.05;letter-spacing:-.01em;text-transform:uppercase}
 .tfc-tard{position:absolute;top:-6px;right:0;min-height:44px;padding:0 6px;border:0;background:none;color:#cdb8a4;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
-.tfc-nuage{flex:1 1 auto;min-height:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:10px 8px;max-width:480px;width:100%;margin:10px auto 0}
+.tfc-nuage{flex:1 1 auto;min-height:0;display:flex;flex-wrap:wrap;align-content:safe center;justify-content:center;gap:10px 8px;max-width:480px;width:100%;margin:10px auto 0}
 .tfc-theme{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,196,140,.22);background:rgba(38,27,22,.92);box-shadow:0 8px 22px rgba(0,0,0,.35);color:#FFF4E6;font:inherit;font-weight:800;font-size:14px;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:tfc-arrive .5s ease-out var(--d) both,tfc-flotte var(--f) ease-in-out calc(var(--d) + .6s) infinite;transition:transform ${ENVOL_MS}ms cubic-bezier(.5,-0.4,.7,1),opacity ${ENVOL_MS}ms}
 .tfc-theme:active{scale:.94}
 .tfc-theme.part{animation:none;opacity:0;pointer-events:none}
+/* (🐞 l'audit du 18 décembre 2026, B19 : sur un petit écran, les thèmes débordaient sur le titre) */
+@media (max-height:760px){.tfc-nuage{gap:6px 6px;margin-top:6px}.tfc-theme{height:40px;padding:0 12px;font-size:13px;gap:6px}}
+@media (max-height:700px){.tfc-scene{zoom:.75}.tfc-nuage{position:relative;z-index:3}}
 .tfc-e{font-family:var(--emoji),"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:20px;line-height:1}
 .tfc-scene{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:6px}
 .tfc-bulle{position:relative;z-index:2;max-width:320px;margin:0;padding:12px 16px;border-radius:20px 20px 20px 6px;background:#FFF4E6;color:#120c09;font-weight:800;font-size:14px;line-height:1.35;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:tfc-bulle .35s ease-out both}

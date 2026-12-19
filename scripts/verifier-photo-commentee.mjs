@@ -82,7 +82,8 @@ const duoServeur = readFileSync("src/lib/direct/notre-photo-serveur.ts", "utf8")
 ok(/seParlent/.test(duoServeur) && /fiche\.h !== moi\.id && fiche\.h !== d\.h/.test(duoServeur), "notre photo : seulement entre proches, et seulement une photo de l'un des deux");
 // (lot PC11) Ma maison au format photo
 const maison = readFileSync("src/app/collection/photo-commentee/ma-photo-du-moment.tsx", "utf8");
-ok(/aide: M\.bientot/.test(maison) && /disabled=\{!t\.vers\}/.test(maison), "une tuile sans destination dit « Bientôt » et ne s'ouvre pas (jamais une fausse page)");
+// (🐞 audit du 18 déc. 2026, B10 : plus de tuile « Bientôt » ; une tuile sans destination ne s'ouvrirait pas)
+ok(!/aide: M\.bientot/.test(maison) && /disabled=\{!t\.vers\}/.test(maison), "pas de tuile « Bientôt », et une tuile sans destination ne s'ouvre pas (jamais une fausse page)");
 ok(/id="mes-duels"/.test(readFileSync("src/app/collection/maison-catalogue.tsx", "utf8")), "les tuiles mènent aux parties qui existent dans Ma maison");
 // (lot PC4) sans photo
 ok(C.GENRES_SANS.map((g) => g.cle).join(",") === "pensee,question,deux-choix" && C.CHOIX_CREER.filter((c) => ["pensee", "question", "deux-choix"].includes(c.cle)).every((c) => c.pret), "sans photo : pensée, question, deux choix, ouverts dans « ＋ Créer »");

@@ -1110,7 +1110,8 @@ function Creer({ ouverte, onFermer, onChoix, onSans, onVideo, onVerdict, angeDem
         {/* (🐞 l'audit du 18 décembre 2026, B16 : « Ange et Démon » et « Le Double Verdict » ont besoin de son Ange et de son
             Démon ; ils menaient à une impasse. Le propriétaire a choisi (carte du 18 décembre) : fabriqués pour chaque nouvel
             inscrit ; grisés « se préparent » pendant la fabrication ; absents pour qui n'en aura pas) */}
-        {CHOIX_CREER.filter((c) => angeDemon !== "non" || (c.cle !== "ange-demon" && c.cle !== "verdict")).map((c) => {
+        {/* (🐞 audit du 18 déc. 2026, B11 : ce qui n'est pas prêt ne se montre plus, au lieu de « · bientôt ») */}
+        {CHOIX_CREER.filter((c) => c.pret && (angeDemon !== "non" || (c.cle !== "ange-demon" && c.cle !== "verdict"))).map((c) => {
           const attend = angeDemon === "fabrication" && (c.cle === "ange-demon" || c.cle === "verdict");
           const corps = (
             <>
