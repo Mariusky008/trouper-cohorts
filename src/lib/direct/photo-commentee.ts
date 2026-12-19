@@ -256,7 +256,7 @@ export const PHRASES_PHOTO_COMMENTEE = {
   repondsA: (prenom: string) => `Réponds à ${prenom}…`,
   discussion: (n: number) => (n ? `Discussion · ${n}` : "Discussion"),
   partagerCourt: "Partager",
-  garderCourt: "Garder une place",
+  garderCourt: "Une place",
   aToi: "À toi de répondre",
   sonAnge: (qui: string) => (qui === "Ton" ? "Ton Ange" : `L'Ange de ${qui}`),
   sonDemon: (qui: string) => (qui === "Ton" ? "Ton Démon" : `Le Démon de ${qui}`),
@@ -268,7 +268,7 @@ export const PHRASES_PHOTO_COMMENTEE = {
   quiAnge: "Mon Ange",
   quiDemon: "Mon Démon",
   reagir: "Réagir",
-  angeDemonCourt: "Ange/Démon",
+  angeDemonCourt: "Ange·Démon",
   voirDiscussion: (n: number) => (n > 1 ? `Voir la discussion · ${n} messages` : "Voir la discussion"),
   // (📰 lot F3, 19 décembre 2026 : lire par personne, les nouveaux messages)
   avecMoi: "Avec moi",

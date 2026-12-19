@@ -407,9 +407,9 @@ export async function publier(supabase: Supabase, moi: Habitant, p: Record<strin
   return { id };
 }
 
-/** Ses photos et celles de ses proches, des deux derniers jours, les plus récentes d'abord, avec les commentaires qu'il peut voir. */
-export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours?: number; max?: number } = {}): Promise<PhotoVue[]> {
-  const depuis = Date.now() - (o.jours ?? FIL_JOURS) * 86_400_000;
+/** Ses photos et celles de ses proches, des deux derniers jours, les plus récentes d'abord, avec les commentaires qu'il peut voir (`vivantes` : le fil d'actualité, voir plus bas). */
+export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours?: number; max?: number; /** 📰 le fil d'actualité : une photo de moins de deux semaines y reste tant qu'on y parle */ vivantes?: boolean } = {}): Promise<PhotoVue[]> {
+  const depuis = Date.now() - (o.vivantes ? SCENES_JOURS : (o.jours ?? FIL_JOURS)) * 86_400_000;
   const proches = await amisDe(supabase, moi.id).catch(() => [] as string[]);
   const qui = [moi.id, ...proches];
   const cache = cacheQui();
@@ -419,7 +419,30 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours
       return (Array.isArray(l.p) ? l.p : []).filter((x) => idPhotoValide(x?.id) && Date.parse(x.cree) >= depuis).map((x) => ({ h, id: x.id, cree: x.cree }));
     }),
   );
-  const recents = listes.flat().sort((a, b) => b.cree.localeCompare(a.cree)).slice(0, o.max ?? 30);
+  // (les commentaires d'une photo, lus une fois)
+  const lusC = new Map<string, Promise<{ c?: Commentaire[] }>>();
+  const commentairesDe = (id: string) => {
+    if (!lusC.has(id)) lusC.set(id, lireJson<{ c?: Commentaire[] }>(supabase, ficheCommentaires(id)).catch(() => ({})));
+    return lusC.get(id)!;
+  };
+  let recents = listes.flat().sort((a, b) => b.cree.localeCompare(a.cree)).slice(0, o.vivantes ? 60 : (o.max ?? 30));
+  if (o.vivantes) {
+    // 📰 (19 décembre 2026, Marius : « ça apparaît dans les scènes mais pas sur le fil ») une photo des deux derniers jours,
+    // ou plus ancienne (deux semaines au plus) avec un message des deux derniers jours ; la plus vivante d'abord
+    const recent = new Date(Date.now() - FIL_JOURS * 86_400_000).toISOString();
+    const vie = await Promise.all(
+      recents.map(async (r) => {
+        const c = await commentairesDe(r.id);
+        // (seulement les messages que je peux voir : un privé entre deux autres ne fait pas remonter la photo)
+        const dernier = (Array.isArray(c.c) ? c.c : []).filter((x) => x && (!x.prive || x.h === moi.id || r.h === moi.id || x.pour === moi.id)).reduce((m, x) => (s(x.cree) > m ? s(x.cree) : m), r.cree);
+        return { ...r, vie: dernier };
+      }),
+    );
+    recents = vie
+      .filter((r) => r.vie >= recent)
+      .sort((a, b) => b.vie.localeCompare(a.vie))
+      .slice(0, o.max ?? 30);
+  }
   // (🔔 F5 : les conversations que je suis, une seule lecture)
   const suivies = new Set(await mesPhotosSuivies(supabase, moi.id));
   const rushes = new Map<string, Promise<Rush | null>>();
@@ -452,7 +475,7 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours
     cle && h !== moi.id && !mesProches.has(h) && memeTrancheAge(monAge, await ageDe(h)) ? { ajout: cle } : {};
   const vues = await Promise.all(
     recents.map(async (r): Promise<PhotoVue | null> => {
-      const [f, c, pl] = await Promise.all([lireJson<Fiche>(supabase, ficheJson(r.id)), lireJson<{ c?: Commentaire[] }>(supabase, ficheCommentaires(r.id)), lireJson<Place>(supabase, fichePlace(r.id))]);
+      const [f, c, pl] = await Promise.all([lireJson<Fiche>(supabase, ficheJson(r.id)), commentairesDe(r.id), lireJson<Place>(supabase, fichePlace(r.id))]);
       if (s(f.h) !== r.h || !s(f.texte)) return null;
       // (👯 lot PC7 : une mise en scène qui attend l'accord de l'ami ne se voit que de l'auteur et de cet ami)
       const ami = f.ami && s(f.ami.h) && f.ami.statut !== "refuse" ? f.ami : null;

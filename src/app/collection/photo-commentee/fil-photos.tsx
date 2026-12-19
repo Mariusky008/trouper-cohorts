@@ -488,7 +488,6 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
         onPointerCancel: () => { depart.current = null; setDx(0); },
       }
     : {};
-  const file = poussable ? [1, 2].filter((d) => d < invites.length).map((d) => invites[(rang + d) % invites.length]) : [];
   // (ping-pong : la dernière réponse de l'auteur à cet invité prend la place de sa phrase)
   const reponse = invite ? p.commentaires.filter((c) => c.reponseA === invite.id).at(-1) : undefined;
   // (🤔 lot DV2) l'auteur tranche après ses proches
@@ -623,15 +622,8 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
           </span>
         )}
         {invite && part && <span className="pcm-pouf" aria-hidden>{AU_REVOIR[rang % AU_REVOIR.length]}</span>}
-        {file.length > 0 && (
-          <span className="pcm-file" aria-label={P.attendent(invites.length - 1)}>
-            {file.map((c) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <span key={c.id} className="pcm-file-tete"><img src={c.figurine} alt="" /></span>
-            ))}
-            <small>{P.attendent(invites.length - 1)}</small>
-          </span>
-        )}
+        {/* (19 décembre 2026 : la file des têtes qui attendent n'est plus posée sur la photo, elle se chevauchait avec les
+            bulles ; « Suivant › 2/6 » sous la photo dit combien attendent) */}
       </div>
       {p.verdict && <PastilleVerdict camp={p.verdict} prenom={p.moi ? "" : p.prenom} avec={memeCamp} />}
       {p.question && <ReponsesQuestion p={p} onTrancher={(c) => void trancher(c)} onRepondre={() => onAsseoir(p)} occupe={tranche} />}
@@ -663,7 +655,7 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
           </button>
         )}
         {p.moi && (
-          <button type="button" className="pcm-barre-bouton" onClick={() => onGarder(p)} data-garder>
+          <button type="button" className="pcm-barre-bouton" onClick={() => onGarder(p)} aria-label={P.garder.replace(/^\S+\s/, "")} data-garder>
             <span aria-hidden>🪑</span>
             {P.garderCourt}
           </button>
@@ -674,7 +666,6 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
           {P.suivant} <small>{rang + 1}/{invites.length}</small>
         </button>
       )}
-      {p.moi && poussable && <p className="pcm-aide pcm-pousser-aide">{P.pousserAide}</p>}
       {apercu.length > 0 && (
         <ul className="pcm-apercu-fil">
           {apercu.map((c) => (
@@ -1911,7 +1902,7 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-creer span{background:linear-gradient(135deg,#ff5fa8,#ff8a5c);border-color:transparent;font-size:30px;font-weight:300}
 .pcm-juste{margin:0;padding:10px 14px;border-radius:12px;background:rgba(80,220,140,.14);color:#9ff0c2;font-weight:600;font-size:14px}
 .pcm-carte{display:flex;flex-direction:column;gap:8px}
-.pcm-photo{position:relative;border-radius:18px;margin-bottom:calc(34% * 16 / 9 * .28);background:#111}
+.pcm-photo{position:relative;border-radius:18px;margin-bottom:calc(34% * 16 / 9 * .2);background:#111}
 .pcm-img{display:block;width:100%;aspect-ratio:4 / 5;object-fit:cover;border-radius:18px}
 .pcm-assis{position:absolute;left:3%;pointer-events:none;z-index:2}
 .pcm-debout{position:absolute;left:4%;bottom:-6px;height:42%;pointer-events:none;z-index:2;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
@@ -1968,12 +1959,8 @@ export const STYLES_PHOTO_COMMENTEE = `
 @keyframes pcm-sort{0%{transform:none}35%{transform:translate(8%,-6%) rotate(8deg)}100%{transform:translate(60%,10%) rotate(24deg);opacity:0}}
 .pcm-pouf{position:absolute;right:8%;top:28%;z-index:4;padding:6px 12px;border-radius:16px;background:#ff2e9a;color:#fff;font-weight:900;font-size:18px;pointer-events:none;animation:pcm-pouf .8s ease-out both}
 @keyframes pcm-pouf{0%{transform:scale(.4);opacity:0}30%{transform:scale(1.1);opacity:1}100%{transform:scale(1.3);opacity:0}}
-.pcm-file{position:absolute;right:0;top:34%;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:2px;pointer-events:none;animation:pcm-attend 1.6s ease-in-out infinite}
-.pcm-file-tete{width:32px;height:32px;border-radius:50% 0 0 50%;overflow:hidden;background:#261b16;border:2px solid rgba(255,244,230,.5);border-right:0}
-.pcm-file-tete img{width:100%;height:240%;object-fit:cover;object-position:50% 0}
-.pcm-file small{padding:2px 8px;border-radius:999px 0 0 999px;background:rgba(18,12,9,.75);font-size:11px;font-weight:800}
 @keyframes pcm-attend{0%,100%{transform:translateX(0)}50%{transform:translateX(-4px)}}
-@media (prefers-reduced-motion:reduce){.pcm-invite.entre,.pcm-invite.sort,.pcm-pouf,.pcm-file{animation:none}.pcm-invite.sort{opacity:0}}
+@media (prefers-reduced-motion:reduce){.pcm-invite.entre,.pcm-invite.sort,.pcm-pouf{animation:none}.pcm-invite.sort{opacity:0}}
 .pcm-place{position:absolute;right:4%;bottom:-6%;width:28%;aspect-ratio:3 / 4;border:3px dashed #ff5fa8;border-radius:40% 40% 14px 14px;background:rgba(18,12,9,.35);display:flex;align-items:flex-start;justify-content:center;z-index:2}
 .pcm-place small{margin-top:-26px;padding:3px 9px;border-radius:999px;background:#261b16;border:1px solid #ff5fa8;font-size:11.5px;font-weight:800;white-space:nowrap}
 .pcm-asseoir.fort{background:linear-gradient(135deg,#ff5fa8,#ff8a5c);border-color:transparent}
@@ -2060,7 +2047,7 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-bulles-cachees{position:absolute;left:50%;top:4%;transform:translateX(-50%);z-index:4;padding:4px 10px;border-radius:999px;background:rgba(18,12,9,.7);color:#fff;font-size:11.5px;font-weight:700;white-space:nowrap;pointer-events:none}
 @keyframes pcm-verre-entre{from{opacity:0;transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){.pcm-verre{animation:none}}
-.pcm-barre{display:flex;gap:6px}
+.pcm-barre{display:flex;gap:4px}
 .pcm-qui-repond{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;margin-bottom:6px;scrollbar-width:none}
 .pcm-qui-repond button{flex:none;width:68px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:14px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;font:inherit;cursor:pointer}
 .pcm-qui-repond button.on{border-color:#ff2e9a;background:rgba(255,46,154,.16)}
@@ -2068,7 +2055,7 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-qui-repond span{font-size:28px;line-height:40px}
 .pcm-qui-repond small{font-size:11px;font-weight:700;line-height:1.15;text-align:center}
 .pcm-voir-discussion{align-self:flex-start;padding:0 2px;border:0;background:none;color:#ff6fb8;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
-.pcm-barre-bouton{flex:1 1 0;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;border-radius:14px;border:0;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.pcm-barre-bouton{flex:1 1 0;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 1px;border-radius:14px;border:0;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:clamp(9.5px,2.6vw,11.5px);font-weight:700;line-height:1.1;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .pcm-barre-bouton span{font-size:18px;line-height:1}
 .pcm-barre-bouton.fort{background:#ff2e9a;color:#140d0b}
 .pcm-barre-bouton:disabled{opacity:.45;cursor:default}
