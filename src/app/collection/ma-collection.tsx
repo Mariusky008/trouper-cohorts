@@ -609,7 +609,7 @@ export function MaCollection({ villes = [], qui = "", univers = false, maison = 
             <section className="mc-onglet mc-fil" id="o-decouvrir" hidden={vue !== "decouvrir"} aria-label="Découvrir">
               <OngletVisible.Provider value={vue === "decouvrir"}>
                 {filVideos === null ? null : filVideos ? (
-                  <FilVideos onCreer={creerFigurine} />
+                  <FilVideos onCreer={creerFigurine} sansCompte={!qui} />
                 ) : (
                   <FilDecouvrir
                     onAutour={() => aller("autour", undefined, false, true)}

@@ -64,7 +64,7 @@ export function Portail({ x, post, aUneFigurine, univers = false }: { x: BandeAn
         /* rien : l'adresse la porte aussi */
       }
       // (🐞 l'audit du 18/12 : tout droit au selfie, l'invitation dans l'adresse — l'inscription le ramène à sa place)
-      window.location.assign(univers ? `/univers/figurine?invite=${encodeURIComponent(x!.table)}` : `/collection?bande-amis=${encodeURIComponent(x!.table)}#groupes`);
+      window.location.assign(univers ? `/univers/figurine?invite=${encodeURIComponent(x!.table)}${x!.pour ? `&prenom=${encodeURIComponent(x!.pour)}` : ""}` : `/collection?bande-amis=${encodeURIComponent(x!.table)}#groupes`);
       return;
     }
     setOccupe(true);

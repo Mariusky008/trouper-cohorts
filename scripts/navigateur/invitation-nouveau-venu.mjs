@@ -127,6 +127,9 @@ await N.p.locator("[data-passer]").click();
 await visible(N.p, "button", "Crée ton Mini-moi").click();
 ok(await attendre(async () => N.p.url().includes(`/univers/figurine?invite=${table}`)), `« Crée ton Mini-moi » : tout droit au selfie, l'invitation dans l'adresse (${N.p.url().replace(BASE, "")})`);
 await N.p.screenshot({ path: `${D}/invitation-nouveau-venu-1-selfie.png` });
+// (B5) son prénom, que Léa a mis sur l'invitation, est déjà écrit
+await N.p.waitForSelector(".nf-selfie", { timeout: 60000 });
+ok((await N.p.locator('.nf-selfie input[name="prenom"]').inputValue()) === "Nina", "son prénom est déjà écrit (celui de l'invitation)");
 await inscrire(N.p, "Nina");
 const nina = await idDe(N.ctx);
 ok(Boolean(nina) && nina !== lea, "Nina a son propre compte");
