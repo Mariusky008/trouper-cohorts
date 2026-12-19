@@ -5,10 +5,11 @@ import sharp from "sharp";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { questionVue } from "@/lib/direct/ange-demon-question-serveur";
 import { PHRASES_VERDICT, PHRASES_VOTE } from "@/lib/direct/ange-demon-question";
-import { OG_CONTENT_TYPE, OG_SIZE, policesClikme, texteDessinable } from "@/lib/og/clikme-og";
+import { OG_SIZE, policesClikme, texteDessinable } from "@/lib/og/clikme-og";
+import { APERCU_TYPE, apercuLeger } from "@/lib/og/apercu-leger";
 
 export const size = OG_SIZE;
-export const contentType = OG_CONTENT_TYPE;
+export const contentType = APERCU_TYPE;
 export const alt = "Team ange ou team démon : vote sur ClikMe";
 
 async function enJpeg(src: string): Promise<string | null> {
@@ -34,7 +35,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const gagnante = q && (g === "ange" || g === "demon") ? q.repliques[g] : "";
   const bas = !q ? "Vote sans compte, en un toucher" : g ? (g === "personne" ? "Le vote est fermé" : `${Math.max(q.score.ange, q.score.demon)} à ${Math.min(q.score.ange, q.score.demon)}`) : "Vote sans compte, en un toucher";
   const citation = gagnante || q?.question || "";
-  return new ImageResponse(
+  return apercuLeger(new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", fontFamily: "Poppins", color: "#FFF4E6", backgroundColor: "#140a11", backgroundImage: "radial-gradient(circle at 70% 40%, #4a0f1c 0%, #140a11 70%)" }}>
         {photo ? <img src={photo} alt="" width={480} height={630} style={{ width: 480, height: 630, objectFit: "cover" }} /> : null}
@@ -47,5 +48,5 @@ export default async function Image({ params }: { params: Promise<{ id: string }
       </div>
     ),
     { ...OG_SIZE, fonts },
-  );
+  ));
 }

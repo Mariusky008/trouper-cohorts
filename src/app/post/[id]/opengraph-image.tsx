@@ -5,11 +5,12 @@ import { ImageResponse } from "next/og";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { lirePartage, photoDuPartage } from "@/lib/direct/partage-post-serveur";
 import { PHRASES_PARTAGE as P } from "@/lib/direct/amis";
-import { OG_CONTENT_TYPE, OG_SIZE, policesClikme, texteDessinable } from "@/lib/og/clikme-og";
+import { OG_SIZE, policesClikme, texteDessinable } from "@/lib/og/clikme-og";
 import { figurinePourApercu } from "@/lib/og/figurine-apercu";
+import { APERCU_TYPE, apercuLeger } from "@/lib/og/apercu-leger";
 
 export const size = OG_SIZE;
-export const contentType = OG_CONTENT_TYPE;
+export const contentType = APERCU_TYPE;
 export const alt = "Une place t’attend au bord de cette photo, sur ClikMe";
 
 const ROSE = "#FF2E9A";
@@ -33,7 +34,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const texte = texteDessinable(x?.texte ?? "");
   const neon = `0 0 6px ${ROSE}, 0 0 18px ${ROSE}, 0 0 34px ${OR}`;
 
-  return new ImageResponse(
+  return apercuLeger(new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", fontFamily: "Poppins", color: "#fff4e6", backgroundColor: "#0b0806", backgroundImage: "radial-gradient(circle at 75% 45%, #5a1c30 0%, #1c1411 50%, #0b0806 85%)" }}>
         <div style={{ position: "absolute", left: 60, top: 0, width: 504, height: 630, display: "flex", overflow: "hidden", backgroundColor: "#000" }}>
@@ -51,5 +52,5 @@ export default async function Image({ params }: { params: Promise<{ id: string }
       </div>
     ),
     { ...OG_SIZE, fonts },
-  );
+  ));
 }

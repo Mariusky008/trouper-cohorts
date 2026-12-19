@@ -296,7 +296,7 @@ ok((await fetch(`${BASE}/api/direct/scene?lien=zzzzzzzzzzzz`)).status === 404, "
 const pageScene = await fetch(`${BASE}/scene/${lien.id}`).then((r) => r.text());
 ok(pageScene.includes("Zoé t’attend dans sa scène du jour") && pageScene.includes("og:image") && !/exemple/i.test(pageScene), "la page du lien, et son aperçu pour WhatsApp");
 const apercu = await fetch(`${BASE}/scene/${lien.id}/opengraph-image`);
-ok(apercu.status === 200 && (apercu.headers.get("content-type") ?? "").includes("image/png"), "l'aperçu se fabrique (une image)");
+ok(apercu.status === 200 && (apercu.headers.get("content-type") ?? "").includes("image/jpeg"), "l'aperçu se fabrique (une image)");
 await pause(1500);
 const telZoeAvant = (await recus(telZoe)).length;
 if (!SOIR) {

@@ -4,13 +4,14 @@ import { ImageResponse } from "next/og";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { invitationBandeAmis } from "@/lib/direct/bande-amis-serveur";
 import { PHRASES_MES_BANDES as P, PLACES_BANDE } from "@/lib/direct/mes-bandes";
-import { OG_CONTENT_TYPE, OG_SIZE, policesClikme } from "@/lib/og/clikme-og";
+import { OG_SIZE, policesClikme } from "@/lib/og/clikme-og";
 import { telecharger } from "@/lib/direct/ma-figurine-serveur";
 import { NOM_FICHIER_SALON, cheminFichierSalon } from "@/lib/direct/salon-fichiers-serveur";
 import sharp from "sharp";
+import { APERCU_TYPE, apercuLeger } from "@/lib/og/apercu-leger";
 
 export const size = OG_SIZE;
-export const contentType = OG_CONTENT_TYPE;
+export const contentType = APERCU_TYPE;
 export const alt = "Une place t’attend à la table de tes proches sur ClikMe";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -54,7 +55,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const titre = inv ? P.invTitre(inv.hote.prenom) : "Une place t’attend sur ClikMe";
   const reste = inv ? (inv.libres ? P.invReste(inv.libres) : P.complete) : "";
 
-  return new ImageResponse(
+  return apercuLeger(new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", fontFamily: "Poppins", color: "#f3f0ff", backgroundColor: "#0c0a18", backgroundImage: "radial-gradient(circle at 50% 30%, #3d1d3f 0%, #1b1734 45%, #0c0a18 80%)" }}>
         <div style={{ position: "absolute", left: 0, right: 0, top: 36, display: "flex", flexDirection: "column", alignItems: "center" }}>
@@ -97,5 +98,5 @@ export default async function Image({ params }: { params: Promise<{ id: string }
       </div>
     ),
     { ...OG_SIZE, fonts },
-  );
+  ));
 }

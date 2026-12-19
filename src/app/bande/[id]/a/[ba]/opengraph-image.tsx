@@ -4,11 +4,12 @@ import { ImageResponse } from "next/og";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { lireBandeAnnonce } from "@/lib/direct/bande-annonce-serveur";
 import { PHRASES_BA as P } from "@/lib/direct/amis";
-import { OG_CONTENT_TYPE, OG_SIZE, policesClikme } from "@/lib/og/clikme-og";
+import { OG_SIZE, policesClikme } from "@/lib/og/clikme-og";
 import { figurinePourApercu } from "@/lib/og/figurine-apercu";
+import { APERCU_TYPE, apercuLeger } from "@/lib/og/apercu-leger";
 
 export const size = OG_SIZE;
-export const contentType = OG_CONTENT_TYPE;
+export const contentType = APERCU_TYPE;
 export const alt = "Une chaise à ton nom t’attend sur ClikMe";
 
 const ROSE = "#FF2E9A";
@@ -24,7 +25,7 @@ export default async function Image({ params }: { params: Promise<{ id: string; 
   const pour = (x?.pour || "").toUpperCase();
   const neon = `0 0 6px ${ROSE}, 0 0 18px ${ROSE}, 0 0 34px ${OR}`;
 
-  return new ImageResponse(
+  return apercuLeger(new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", fontFamily: "Poppins", color: "#fff4e6", backgroundColor: "#0b0806", backgroundImage: "radial-gradient(circle at 62% 55%, #5a1c30 0%, #1c1411 45%, #0b0806 80%)" }}>
         <div style={{ position: "absolute", left: 0, right: 0, top: 40, display: "flex", justifyContent: "center", fontSize: 58, fontWeight: 800, color: "#ffe3f1", textShadow: neon, letterSpacing: -1 }}>{P.garde}</div>
@@ -38,5 +39,5 @@ export default async function Image({ params }: { params: Promise<{ id: string; 
       </div>
     ),
     { ...OG_SIZE, fonts },
-  );
+  ));
 }
