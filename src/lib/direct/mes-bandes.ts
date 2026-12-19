@@ -111,6 +111,8 @@ export const PHRASES_MES_BANDES = {
   invReste: (n: number) => `Il reste ${n} place${n > 1 ? "s" : ""}`,
   taPlace: "Ton Mini-moi, à ta place",
   taPlaceSous: "Un selfie, et il s’assoit avec eux.",
+  /** (🐞 l'audit du 18 décembre 2026, B14 : déjà inscrit, pas de selfie à refaire) */
+  taPlaceSousDeja: "Ton Mini-moi est prêt : il s’assoit avec eux.",
   raisons: [
     { e: "🎬", t: "Chaque soir, un truc à vivre ensemble", s: "La vidéo du jour. Pas besoin d’être là à la même heure : vos Mini-moi rient aux mêmes secondes." },
     { e: "⚔️", t: "Des duels entre vous", s: "Une pancarte contre une autre, la bande tranche." },

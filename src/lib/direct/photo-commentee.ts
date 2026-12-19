@@ -192,6 +192,8 @@ export const PHRASES_PHOTO_COMMENTEE = {
   rien: "Rien encore. Touche « ＋ Créer » et publie une photo : ton Mini-moi s'assoit au bord et la commente.",
   plusAujourdhui: "Assez de photos pour aujourd'hui. Reviens demain.",
   rate: "Ton Mini-moi n'a rien trouvé à dire. Réessaie, ou écris ta phrase.",
+  /** (🐞 l'audit du 18 décembre 2026, B9 : une panne de l'IA s'affichait « rien trouvé à dire ») */
+  panneIa: "L'IA ne répond pas pour l'instant. Réessaie dans un moment, ou écris ta phrase.",
   photoPerdue: "La photo n'est plus là. Choisis-la à nouveau.",
   ecrisDabord: "Écris ce que dit ton Mini-moi.",
   refusee: "Cette phrase ne peut pas partir.",
