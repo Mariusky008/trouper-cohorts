@@ -6,7 +6,7 @@ parcours « cadeau du commerçant » attend sa validation ; pas de code avant.
 **En pause (le propriétaire, 18 décembre 2026, 16 h 11)** : on ne code pas encore la plateforme du commerçant. D'abord
 sécuriser l'appli et la tester pour voir comment tout fonctionne ; ClikMe Pro reprend ensuite.
 
-- Maquette v2 (8 écrans, § 10, refaite le 19 décembre 2026 après l'analyse du propriétaire) : https://claude.ai/artifact/A6kGWofL2JmJrQFbQJQPV2 (sources dans le dossier du projet
+- Maquette v3 (8 écrans, § 10, refaite deux fois le 19 décembre 2026 après les analyses du propriétaire) : https://claude.ai/artifact/A6kGWofL2JmJrQFbQJQPV2 (sources dans le dossier du projet
   `clikme-pro/`).
 
 > Pas un générateur de vidéos : **deux personnages qui deviennent les ambassadeurs vivants de son commerce**, et une
@@ -37,10 +37,15 @@ leur mémoire, mes scènes, mes rendez-vous et toute l'animation construite avec
 générateur de vidéos ». La vidéo attire, les personnages fidélisent, la mémoire crée la continuité, les clients font
 grandir le réseau.
 
+**Validé par le propriétaire le 19 décembre 2026 (8 h 36)** : le principe des six rubriques du commerçant (l'espace et
+ses cinq fonctions) et du parcours client. Sa phrase : « La vidéo est le support. Les Mini-moi sont les personnages. La
+mémoire et les relations avec les clients sont ce qui donne envie de revenir. » L'interface reste extrêmement simple.
+
 **Ce que le commerçant voit (19 décembre 2026)** : pas une suite d'écrans, un tableau de bord en cinq fonctions.
 
-1. **📸 Créer une scène** : photo d'abord, trois styles en gros boutons (⚔️ Clash, 🤤 Gourmand, 🎬 Coulisses), un seul
-   bouton « Générer la vidéo et partager ». Le moteur de variété (§ 6) et la mémoire travaillent sans qu'il les voie :
+1. **📸 Créer une scène** : photo d'abord, puis **l'idée pour cette photo** proposée par l'IA (« Le procès du
+   croissant ») et un seul bouton « Générer la vidéo et partager » ; « Une autre idée » en tire une autre. Clash,
+   Gourmand et Coulisses restent en raccourcis, plus comme seuls scénarios. Le moteur de variété (§ 6) et la mémoire travaillent sans qu'il les voie :
    pas d'étiquettes ni de filtres.
 2. **😇😈 Mon univers** : ses personnages et **leur histoire commune**, racontée en dates. La mémoire est une page à part
    entière, pas un encadré ni un réglage de chatbot. Elle apprend seule de chaque scène ; il peut ajouter une anecdote
@@ -123,7 +128,12 @@ Une conséquence importante : **une scène ne coûte presque rien une fois les p
 les personnages (une fois) et les cadeaux. Le principe retenu : **abonnement mensuel avec un quota de scènes et un quota de
 Mini-moi offerts**, des crédits en plus pour les mois chargés, et un essai pour découvrir. Pas de paiement à chaque vidéo.
 
-## 6. Le moteur de variété
+## 6. Le moteur de variété et l'idée du jour
+
+**Des histoires, pas trois scénarios** (19 décembre 2026) : à chaque photo, l'IA propose une idée originale, avec un
+titre, sans que le commerçant ait à réfléchir. Familles d'histoires (en plus des familles de scènes ci-dessous) : le
+procès, l'enquête, le pari, la rivalité, la confession, le complot, la fausse publicité, le rebondissement, la suite d'un
+épisode. Elle s'appuie sur la mémoire du commerce (§ 8) et sur les scènes déjà créées.
 
 Le point qui décide si le commerçant continue après trois semaines. Pas d'interdiction absolue (elle finirait par donner
 des scènes forcées) : **un choix pondéré, avec l'historique sous les yeux**.
@@ -184,7 +194,25 @@ La formule récurrente : « Le Démon a un problème avec toi… Viens lui répo
 donner son avis sur un produit, relever un défi, et il est invité au prochain rendez-vous (« J'y serai ») ; la surprise
 des habitués lui dit combien de visites il lui reste.
 
-## 8. La mémoire du commerce (d'abord), celle des clients (plus tard)
+## 8. La mémoire des Mini-moi
+
+**Une vraie mémoire, pas un historique** (19 décembre 2026). Six choses, rangées en fiches (pas un journal à relire) :
+produits et services, évènements, répliques déjà dites, scènes et familles utilisées, habitudes du commerce, clients
+(seulement ceux qui ont accepté, voir plus bas). **Avant chaque création**, l'IA reçoit le résumé utile de ces fiches
+(les produits proches de la photo, les dernières scènes, les répliques à ne pas redire, les épisodes en cours, les
+clients qui suivent l'histoire). Elle doit : ne rien redire tel quel, faire au plus un renvoi à leur histoire par scène,
+**ne jamais inventer un évènement** qui n'est pas dans la mémoire. Le commerçant ne remplit rien ; la mémoire se nourrit
+de chaque scène, de chaque réponse de client et des anecdotes qu'il raconte d'un message vocal. Dans « Mon univers », il la
+voit en six cases et en dates (« Notre histoire »).
+
+**Les clients reconnus** (avancé dans la V1 le 19 décembre 2026, à la demande du propriétaire) : les Mini-moi du
+commerçant reconnaissent un client (« Élodie ! Toujours avec moi, depuis le 6 décembre ») **seulement s'il l'a
+accepté** (« Chez Kilian peut se souvenir de mes participations publiques », réglable et effaçable à tout moment), et
+**seulement pour ses participations publiques** dans les scènes de ce commerce : jamais ses messages privés, ni ce qu'il
+fait ailleurs dans ClikMe. Le commerçant voit le nombre de clients qui ont accepté, pas un fichier de clients. Le client
+retrouve « Mon histoire avec Chez Kilian » : ses scènes, son camp, le prochain épisode où il est attendu.
+
+Ce qui suit vient de la première version du cahier (18 décembre).
 
 **D'abord, la mémoire des Mini-moi du commerçant** :
 
@@ -200,9 +228,8 @@ l'a déjà présenté trois fois, celui-là ! — Ange : Et pourtant, il continu
 
 Le commerçant voit cette mémoire, peut la corriger et l'effacer.
 
-**Plus tard, la mémoire des clients** (« C'est toi qui avais défendu l'Ange la dernière fois ! ») : seulement les
-interactions faites dans les scènes publiques du commerce, jamais ses conversations privées, avec l'accord du client et
-un bouton pour tout effacer. Pas dans la première version.
+**La mémoire des clients** (« C'est toi qui avais défendu l'Ange la dernière fois ! ») : voir plus haut, les clients
+reconnus (dans la V1 depuis le 19 décembre, avec leur accord).
 
 ## 9. Les rendez-vous : pourquoi il continue à payer
 
@@ -220,14 +247,20 @@ Le comptoir lui rappelle son rendez-vous (« C'est vendredi : ton duel ? ») et 
 **La surprise des habitués** (pour qui revient trois fois, code validé au comptoir) est le rendez-vous qui ramène du
 monde, et il se mesure.
 
-## 9 bis. Mes résultats : séparer l'attention, la participation et les visites
+**Des rendez-vous qui racontent une histoire** (19 décembre 2026) : un rendez-vous n'est pas une publication
+programmée, c'est un épisode. Le cycle : le défi (épisode 1), les réactions et répliques des clients, la réponse des
+Mini-moi qui **citent** les clients (avec leur accord), la suite de l'histoire, puis une nouvelle participation. L'IA
+propose l'épisode suivant à partir de ce qui s'est passé ; le commerçant valide d'un appui. Les rendez-vous fixes (le
+duel du vendredi, le produit de la semaine) restent à côté. Une histoire en cours s'affiche à l'accueil (« Lundi :
+épisode 2 du procès du croissant »).
 
-ClikMe ne dit jamais qu'une publication a fait vendre sans un moyen de le savoir. Trois niveaux, bien séparés :
+## 9 bis. Mes résultats : séparer la visibilité, l'engagement et les retombées mesurées
 
-- **On parle de toi** : vues des vidéos, scènes partagées, réactions et réponses.
-- **Tes clients jouent** : Mini-moi offerts et activés, clients qui ont participé, clients revenus participer, rendez-vous
-  suivis.
-- **Ils sont venus** : codes validés au comptoir (l'attention d'après le vote, la surprise des habitués), dont habitués.
+ClikMe ne dit jamais qu'une publication a fait vendre sans un moyen de le savoir. Trois colonnes, jamais mélangées (19 décembre 2026), et aussi par épisode :
+
+- **👀 Visibilité** : vues des vidéos, partages, réseaux touchés.
+- **💬 Engagement des clients** : réactions, clients qui ont joué, clients revenus jouer, Mini-moi activés.
+- **🏪 Retombées mesurées** : codes validés au comptoir (l'attention d'après le vote, la surprise des habitués).
 - **Ventes** : seulement ce qui passe par un code au comptoir. Le reste n'est pas attribué à ClikMe, et l'écran le dit.
 
 Et une ligne qui l'aide : « Ce qui marche le mieux chez toi : les clashs du vendredi ».
@@ -237,22 +270,24 @@ brancher les réseaux est un sujet à part, à étudier.
 
 ## 10. La maquette (parcours « cadeau du commerçant »)
 
-Huit écrans, à valider avant tout code. La v1 (une suite d'écrans centrée sur le cadeau, 18 décembre) a été refaite le
-19 décembre d'après l'analyse du propriétaire :
+Huit écrans. La v1 (une suite d'écrans centrée sur le cadeau, 18 décembre) a été refaite deux fois le 19 décembre
+d'après les analyses du propriétaire ; la v2 a validé le principe des rubriques et du parcours client, la v3 renforce la
+mémoire, la relation avec les clients, l'idée du jour et les épisodes :
 
-1. **L'espace commerçant** : vues, réactions, retours en boutique ; « 📸 Créer une scène » en grand ; le rappel du
-   rendez-vous du jour ; les quatre autres fonctions en tuiles.
-2. **Créer une scène** : la photo, trois styles, « Générer la vidéo et partager ».
+1. **L'espace commerçant** : visibilité, réactions, retours mesurés ; « 📸 Créer une scène » en grand ; l'épisode en
+   cours ou le rendez-vous du jour ; les quatre autres fonctions en tuiles.
+2. **Créer une scène** : la photo, l'idée pour cette photo, la ligne « Ils se souviennent », un seul bouton, les
+   raccourcis Clash, Gourmand, Coulisses.
 3. **Diffuser partout** : la vidéo verticale en plein écran, la place libre « Ta place, client », Instagram, TikTok,
    WhatsApp, Statut.
-4. **Mon univers** : l'Ange et le Démon, « Notre histoire » en dates, « Raconte-leur une anecdote ».
-5. **Mes rendez-vous** : la semaine programmée (duel du vendredi, produit de la semaine, tentation du jour, défi des
-   clients, nouveauté, surprise des habitués).
-6. **Mes résultats** : les trois niveaux du § 9 bis, et les ventes qui ne sont pas attribuées.
+4. **Mon univers** : l'Ange et le Démon, ce qu'ils savent en six cases, « Notre histoire », « Raconte-leur une
+   anecdote ».
+5. **Mes rendez-vous** : l'histoire en cours en épisodes, puis les rendez-vous fixes.
+6. **Mes résultats** : visibilité, engagement, retombées mesurées, par épisode ; les ventes non attribuées.
 7. **Le client répond en un geste** (page web sans compte) : le vote, l'attention du commerçant avec son code, puis le
    Mini-moi en option.
-8. **La relation qui continue** : son Mini-moi dans la scène avec ses vrais mots, « Chez Kilian · mes scènes », le
-   prochain duel, la surprise des habitués.
+8. **La relation qui continue** : son Mini-moi dans la scène avec ses vrais mots, le Démon qui le reconnaît, « Mon
+   histoire avec Chez Kilian », le prochain épisode, son accord et « Effacer ».
 
 ## 11. La première version (après validation de la maquette)
 
@@ -266,8 +301,10 @@ Huit écrans, à valider avant tout code. La v1 (une suite d'écrans centrée su
 | Cadeau du Mini-moi (quota, compteur, QR code) | oui |
 | Client qui vote en un geste et reçoit l'attention du commerçant (code au comptoir) | oui |
 | Client qui rejoint la scène (camp et vraie réplique) | oui, simple |
-| Mémoire des clients | non (plus tard) |
-| Rendez-vous récurrents, surprise des habitués | oui (le propriétaire en fait le moteur de fidélité) |
+| Clients reconnus (avec leur accord, participations publiques seulement) | oui |
+| Mémoire en six fiches, relue avant chaque création | oui |
+| L'idée pour chaque photo (familles d'histoires) | oui |
+| Rendez-vous en épisodes, rendez-vous fixes, surprise des habitués | oui (le propriétaire en fait le moteur de fidélité) |
 | Défis plus élaborés | phase suivante |
 | Abonnement et paiement | une fois les coûts mesurés et les prix fixés par le propriétaire |
 
