@@ -89,7 +89,7 @@ ok(portail.includes("data-passer") && portail.includes("prefers-reduced-motion")
 ok(!/speechSynthesis|SpeechSynthesisUtterance/.test(portail), "jamais de voix de synthèse");
 const serveurPhoto = readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8");
 const dernier = serveurPhoto.slice(serveurPhoto.indexOf("export async function dernierPostPourInvite"));
-ok(/sesDixHuitAns\(supabase, h\)[^\n]*!== true\) return null/.test(dernier), "le post d'un 15-17 ans ne sort jamais vers un invité");
+ok(!/sesDixHuitAns/.test(dernier.slice(0, dernier.indexOf("\n}\n"))), "le post d'un 15-17 ans s'ouvre aussi dans le portail (décidé le 19/12)");
 ok(/f\.sans \|\| f\.extrait \|\| f\.ami/.test(dernier), "ni phrase sans photo, ni moment de vidéo, ni ami mis en scène");
 const figurine = readFileSync("src/app/univers/figurine/page.tsx", "utf8");
 ok(figurine.includes("invite") && figurine.includes("ID_BANDE_AMIS"), "l'invitation suit l'inscription dans l'adresse");
