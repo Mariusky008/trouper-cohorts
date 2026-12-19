@@ -10,6 +10,7 @@
 import sharp from "sharp";
 import { poserPiece } from "../piece-en-hauteur.mjs";
 import crypto from "node:crypto";
+import { ilYaAujourdhui } from "../aujourdhui-essai.mjs";
 import { BASE, D, F, lancer } from "./commun.mjs";
 
 const STOCK = F.replace("/rest/v1", "/storage/v1/object");
@@ -44,7 +45,8 @@ const ZOE = qui(3, "Zoé");
 for (const x of [LEA, SAM, ZOE]) x.cle = cleProfil(x.id);
 await semer("human_habitants", [LEA, SAM, ZOE].map((x) => ({ id: x.id, device_token: x.jeton, prenom: x.prenom, ville_slug: "dax" })));
 const maintenant = new Date().toISOString();
-const ilYa = (min) => new Date(Date.now() - min * 60_000).toISOString();
+// (« il y a N minutes », mais toujours aujourd'hui à Paris : sinon l'essai saute juste après minuit)
+const ilYa = (min) => ilYaAujourdhui(min * 60_000);
 const assise = await sharp({ create: { width: 800, height: 1200, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
   .composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect y="250" width="400" height="350" rx="60" fill="#7a3e2a"/><circle cx="200" cy="170" r="150" fill="#f0c8a0"/></svg>`), left: 200, top: 400 }])
   .png()
