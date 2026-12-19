@@ -7,7 +7,7 @@
 //
 // Léa vient de valider sa figurine (« C'est moi ! ») : plus de « Découvrir ton univers » (la conversation avec Pablito),
 // mais « 🏠 Choisis ta pièce » ; l'accueil `/univers` dit pareil (« Ta pièce t'attend »). On le touche : « Choisis ta
-// pièce » s'ouvre, sans ✕ ; le hangar, « Je m'installe ici » : chez elle, sa figurine à sa place.
+// pièce » s'ouvre, avec ✕ (audit du 18 déc.) ; le hangar, « Je m'installe ici » : chez elle, sa figurine à sa place.
 // Marc a un univers fabriqué avant : l'onglet « Ma maison », tel qu'il sera (`/univers/maison?onglet=1`), garde son
 // univers, avec la carte « Nouveau : choisis ta pièce » ; « Plus tard » : un lien discret reste (même après avoir
 // rechargé) ; le lien : le choix s'ouvre, avec ✕ (il revient à son univers) ; le salon : sa pièce, et plus de carte.
@@ -199,7 +199,8 @@ await figurineChoisit(p, "Léa", true);
 // ═══ LE CHOIX, PUIS CHEZ ELLE ═══
 const choix = p.locator(".mmc-choix");
 ok(await attendre(p, async () => (await choix.count()) === 1 && (await p.locator(".mmc-carte[data-piece]").count()) === 2), "« Choisis ta pièce » s’ouvre : les pièces prêtes");
-ok((await p.locator(".mmc-fermer").count()) === 0, "… sans ✕ (il faut choisir)");
+// (audit du 18 déc., B18 : « Choisis ta pièce » n’est plus une impasse, il a toujours sa ✕)
+ok((await p.locator(".mmc-fermer").count()) === 1, "… avec ✕ (on peut choisir plus tard)");
 ok((await p.locator(".mmc-carte[data-piece]").first().getAttribute("data-piece")) === "hangar", "… le hangar d’abord (16 ans)");
 await p.locator('.mmc-carte[data-piece="hangar"]').click();
 await p.locator('button[data-geste="installer"]').click();
