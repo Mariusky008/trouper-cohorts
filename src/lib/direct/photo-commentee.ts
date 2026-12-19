@@ -211,6 +211,8 @@ export const PHRASES_PHOTO_COMMENTEE = {
   quiAmi: "👯 Le Mini-moi d'un ami",
   bientot: "bientôt",
   angeDemonPasFait: "Ton Ange et ton Démon ne sont pas encore faits.",
+  /** (B16 : pendant leur fabrication, dans « ＋ Créer ») */
+  angeDemonSePreparent: "Ton Ange et ton Démon se préparent",
   pasDAttitude: "Tes rushes de réaction ne sont pas encore tournés.",
   ange: "😇 L'ange",
   demon: "😈 Le démon",

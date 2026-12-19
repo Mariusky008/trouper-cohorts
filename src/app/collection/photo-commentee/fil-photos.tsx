@@ -66,6 +66,51 @@ export function usePhotosCommentees(): boolean {
   return choix ?? pourTous;
 }
 
+/** 😇😈 Son Ange et son Démon : faits, en fabrication (grisés « se préparent »), ou rien pour lui. */
+type EtatAngeDemon = "pret" | "fabrication" | "non";
+
+/**
+ * 😇😈 (🐞 l'audit du 18 décembre 2026, B16) la fabrique de son Ange et de son Démon avance aussi depuis Figurines (avant :
+ * seulement dans Découvrir) : toutes les 25 s, tant qu'ils manquent (40 fois au plus). `fait` : relire le fil.
+ * Renvoie vrai tant qu'elle est en cours.
+ */
+function useAngeDemonEnFabrique(manque: boolean, onFait: () => void): boolean {
+  const [enCours, setEnCours] = useState(false);
+  const fait = useRef(onFait);
+  useEffect(() => {
+    fait.current = onFait;
+  }, [onFait]);
+  useEffect(() => {
+    if (!manque) return;
+    let fini = false;
+    let n = 0;
+    let enVol = false;
+    const demander = async () => {
+      if (fini || enVol || document.hidden) return;
+      if (++n > 40) return void (fini = true);
+      enVol = true;
+      const j = (await fetch("/api/direct/mon-ange-demon", { method: "POST" })
+        .then((r) => r.json())
+        .catch(() => null)) as { etat?: string } | null;
+      enVol = false;
+      if (fini || !j) return;
+      setEnCours(j.etat === "en-cours");
+      if (j.etat === "fait") {
+        fini = true;
+        fait.current();
+      } else if (j.etat === "sans" || j.etat === "attente") fini = true;
+    };
+    const premier = window.setTimeout(() => void demander(), 1500);
+    const i = window.setInterval(() => void demander(), 25_000);
+    return () => {
+      fini = true;
+      window.clearTimeout(premier);
+      window.clearInterval(i);
+    };
+  }, [manque]);
+  return manque && enCours;
+}
+
 /** La photo du téléphone, réduite (1 080 pixels au plus) et ré-encodée en JPEG (donc sans EXIF). */
 export async function photoReduite(f: File): Promise<string | null> {
   try {
@@ -1041,7 +1086,7 @@ function Garder({ p, proches, onFermer, onGardee }: { p: PhotoVue | null; proche
 }
 
 /** « ＋ Créer » (maquette, écran 11) : ce qu'on peut lancer d'ici. */
-function Creer({ ouverte, onFermer, onChoix, onSans, onVideo, onVerdict }: { ouverte: boolean; onFermer: () => void; onChoix: (q: Qui) => void; onSans: (g: GenreSans) => void; onVideo: () => void; onVerdict: () => void }) {
+function Creer({ ouverte, onFermer, onChoix, onSans, onVideo, onVerdict, angeDemon }: { ouverte: boolean; onFermer: () => void; onChoix: (q: Qui) => void; onSans: (g: GenreSans) => void; onVideo: () => void; onVerdict: () => void; /** son Ange et son Démon : faits, en fabrication, ou rien pour lui */ angeDemon: EtatAngeDemon }) {
   // (🚶 la feuille a pris une page d'historique : la fermer d'abord la « retire » par history.back(), qui annulait le
   // départ vers le studio — rien ne se passait. On remplace donc cette page par le studio, sans fermer la feuille.)
   const router = useRouter();
@@ -1054,15 +1099,19 @@ function Creer({ ouverte, onFermer, onChoix, onSans, onVideo, onVerdict }: { ouv
     <Feuille ouverte={ouverte} onFermer={onFermer} titre="Créer" className="pcm-feuille">
       <h3 className="tf-feuille-titre">Faire parler mes Mini-moi</h3>
       <div className="pcm-creer-grille">
-        {CHOIX_CREER.map((c) => {
+        {/* (🐞 l'audit du 18 décembre 2026, B16 : « Ange et Démon » et « Le Double Verdict » ont besoin de son Ange et de son
+            Démon ; ils menaient à une impasse. Le propriétaire a choisi (carte du 18 décembre) : fabriqués pour chaque nouvel
+            inscrit ; grisés « se préparent » pendant la fabrication ; absents pour qui n'en aura pas) */}
+        {CHOIX_CREER.filter((c) => angeDemon !== "non" || (c.cle !== "ange-demon" && c.cle !== "verdict")).map((c) => {
+          const attend = angeDemon === "fabrication" && (c.cle === "ange-demon" || c.cle === "verdict");
           const corps = (
             <>
               <span className="pcm-creer-e" aria-hidden>{c.e}</span>
               <b>{c.nom}</b>
-              <small>{c.pret ? c.aide : `${c.aide} · ${P.bientot}`}</small>
+              <small>{attend ? P.angeDemonSePreparent : c.pret ? c.aide : `${c.aide} · ${P.bientot}`}</small>
             </>
           );
-          if (!c.pret)
+          if (!c.pret || attend)
             return (
               <div key={c.cle} className="pcm-creer-choix bientot" aria-disabled="true">
                 {corps}
@@ -1279,6 +1328,7 @@ export function FilPhotos() {
     const t = window.setTimeout(() => void lire(), 0);
     return () => window.clearTimeout(t);
   }, [visible, lire]);
+  const angeDemonEnCours = useAngeDemonEnFabrique(Boolean(visible && fil && fil.moi.figurine && !fil.moi.angeDemon), lire);
 
   if (!fil)
     return (
@@ -1364,7 +1414,7 @@ export function FilPhotos() {
           void lire();
         }}
       />
-      <Creer ouverte={creer} onFermer={() => setCreer(false)} onChoix={(q) => {
+      <Creer ouverte={creer} angeDemon={fil.moi.angeDemon ? "pret" : angeDemonEnCours ? "fabrication" : "non"} onFermer={() => setCreer(false)} onChoix={(q) => {
           setCreer(false);
           if (q === "ange-demon" && !demoPablitoVue("ange")) setDemoAnge(true);
           else setPublier(q);
