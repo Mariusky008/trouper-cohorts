@@ -77,7 +77,7 @@ async function photoReduite(f: File): Promise<string> {
 }
 
 /** (`piece` : où mène « 🏠 Choisis ta pièce » — vide : le parcours d'avant, `choisis-ta-piece-serveur.ts`) */
-export function NouvelleFigurine({ piece = "", place, premiersPas = false }: { piece?: string; place?: string; premiersPas?: boolean }) {
+export function NouvelleFigurine({ piece = "", place, premiersPas = false, prenomPropose = "" }: { piece?: string; place?: string; premiersPas?: boolean; /** (🐞 audit du 18 déc. 2026, B5) le prénom que son ami a mis sur l'invitation */ prenomPropose?: string }) {
   const [etat, setEtat] = useState<EtatNouvelleFigurine | null>(null);
   const [erreur, setErreur] = useState("");
   const [occupe, setOccupe] = useState(false);
@@ -152,7 +152,7 @@ export function NouvelleFigurine({ piece = "", place, premiersPas = false }: { p
           branche={etat.branche}
           photoDAvant={etat.photoDAvant}
           villeADonner={etat.villeADonner}
-          prenomConnu={etat.prenom}
+          prenomConnu={etat.prenom || prenomPropose}
           onEnvoyer={(photo, ville, prenom, adulte) => faire({ action: "selfie", photo, moi: true, age: true, adulte, ...(ville ? { ville } : {}), ...(prenom ? { prenom } : {}) })}
         />
       ) : etape === "fabrication" ? (

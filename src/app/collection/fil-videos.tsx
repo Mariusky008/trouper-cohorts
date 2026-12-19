@@ -165,7 +165,7 @@ let premiereReactionDite = false;
  * 👯 (« Mes groupes », 30 novembre 2026) `proche` : le fil d'un proche — seulement les vidéos auxquelles il a réagi, les
  * mêmes cartes ; ni mémoire, ni « Quoi de neuf ? », ni filtre ; en haut, « Ce que Sam a aimé » et le retour.
  */
-export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom: string; onFermer: () => void }; onCreer?: () => void } = {}) {
+export function FilVideos({ proche, onCreer, sansCompte = false }: { proche?: { cle: string; prenom: string; onFermer: () => void }; onCreer?: () => void; /** (🐞 audit du 18 déc. 2026, B8) sans compte : ni « autour », ni vidéos des figurines (refusées d'office) */ sansCompte?: boolean } = {}) {
   const routeDuFil = proche ? `${ROUTE}?proche=${encodeURIComponent(proche.cle)}` : ROUTE;
   const visible = useContext(OngletVisible);
   // 👣 (les premiers pas, lot 3) « Quoi de neuf ? » au jour 3
@@ -228,7 +228,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     if (ouvrir && l.length) setOnglet("figurines");
   }, []);
   useEffect(() => {
-    if (proche) return;
+    if (proche || sansCompte) return;
     // (« Retour à Découvrir » après une publication : `?figurines=1` ouvre l'onglet ; une notification de réponse :
     // `?figurines=<conversation>`, l'onglet sur elle)
     const q = new URLSearchParams(window.location.search).get("figurines");
@@ -252,7 +252,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
       window.clearTimeout(t);
       window.removeEventListener(EVENEMENT_OUVRIR_FIGURINES, ouvrirFigurines);
     };
-  }, [proche, lireFigurines]);
+  }, [proche, sansCompte, lireFigurines]);
   // 🃏 (9 décembre 2026) les moments commentés de ma maison : une lecture à l'ouverture du fil, jamais en boucle
   const [moments, setMoments] = useState<MomentCommente[]>([]);
   useEffect(() => {
@@ -380,7 +380,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
   // 🧭 (lot FV4) ce qui vit autour des vidéos : à l'ouverture, et à chaque retour sur l'onglet (les séances bougent)
   const autourLu = useRef(false);
   useEffect(() => {
-    if (!visible || proche) return;
+    if (!visible || proche || sansCompte) return;
     let fini = false;
     if (!autourLu.current) {
       const deja = lireMemoire<AutourDesVideos>(MEMOIRE_AUTOUR_VIDEOS);
@@ -399,7 +399,7 @@ export function FilVideos({ proche, onCreer }: { proche?: { cle: string; prenom:
     return () => {
       fini = true;
     };
-  }, [visible, version, proche]);
+  }, [visible, version, proche, sansCompte]);
 
   /** 🙋 Demander à rejoindre la séance d'un proche (l'hôte est prévenu) ; invité déjà, on y va. */
   const rejoindre = useCallback(async (s: SeanceFil): Promise<string | null> => {
