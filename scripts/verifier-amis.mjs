@@ -103,6 +103,15 @@ ok(!/po-anneau/.test(portail) && /RushEnBoucle/.test(portail), "le portail : plu
 const feuille = readFileSync("src/app/collection/feuille-amis.tsx", "utf8");
 ok(/data-minis/.test(feuille) && /mini \}\)/.test(feuille), "la feuille : choisir son Mini-moi, envoyé avec l'invitation");
 
+console.log("· 💬 partager la conversation (F5)");
+ok(A.CONVERSATION_PARTAGE_MAX > 0 && A.CONVERSATION_PARTAGE_MAX <= 8 && A.CONVERSATION_PARTAGE_MS >= 800, "une conversation courte, un message toutes les secondes ou plus");
+ok(Object.values(A.PHRASES_REGLAGE_PARTAGE).every((x) => typeof x === "string" && x.length > 0 && !/exemple|figurine/i.test(x)), "les textes du réglage : jamais vides, jamais « exemple » ni « figurine »");
+const convServeur = readFileSync("src/lib/direct/photo-commentee-serveur.ts", "utf8");
+const conv = convServeur.slice(convServeur.indexOf("export async function conversationDuPost"));
+ok(/!c\.prive/.test(conv) && /sesDixHuitAns/.test(conv) && /if \(!e\?\.adulte\) continue/.test(conv) && /prenom: null, texte: null/.test(conv), "rien de privé, jamais un 15-17 ans, une silhouette sans texte sans le oui");
+const partageServeurF5 = readFileSync("src/lib/direct/partage-post-serveur.ts", "utf8");
+ok(/f\.h !== moi\.id/.test(partageServeurF5) && /sesDixHuitAns\(supabase, moi\.id\)/.test(partageServeurF5), "seulement mon partage, et seulement à 18 ans ou plus");
+
 console.log("· 📲 face à face (AM5)");
 ok(A.nouvellesCles(["a", "b"], ["b", "a", "c"]).join() === "c" && A.nouvellesCles([], []).length === 0, "le nouveau venu : une clé qui n'était pas là");
 const O = "https://clikme.fr";

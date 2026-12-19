@@ -275,13 +275,39 @@ export type PartageVue = {
   table: string;
   texte: string;
   hote: { prenom: string; figurine: string | null };
+  /** 💬 (lot F5) la conversation partagée avec le post : seulement les réponses publiques ; une silhouette sans texte pour
+   * qui n'a pas dit oui ; jamais un 15-17 ans, jamais un message privé */
+  conversation?: MessagePartage[];
 };
+
+/**
+ * 💬 (lot F5, décidé le 19 décembre 2026, `docs/univers/fil-mini-moi.md`) PARTAGER LA CONVERSATION ENTIÈRE. Chacun le règle
+ * une fois (demandé à sa première réponse publique, modifiable dans Ma maison) : oui, sa réponse apparaît avec son prénom ;
+ * non (ou pas encore répondu), une silhouette sans texte. Les messages privés et les 15-17 ans ne sortent jamais.
+ */
+export type MessagePartage = { auteur: boolean; prenom: string | null; texte: string | null };
+export const CONVERSATION_PARTAGE_MAX = 5;
+/** Chaque message de la conversation ajoute ce temps à la vidéo (ms). */
+export const CONVERSATION_PARTAGE_MS = 1200;
+
+export const PHRASES_REGLAGE_PARTAGE = {
+  question: "Quand quelqu’un partage sa photo hors de ClikMe (WhatsApp, Instagram…), ta réponse publique peut apparaître dedans.",
+  oui: "Oui, avec mon prénom",
+  non: "Non, juste ma silhouette",
+  modifiable: "Tu peux changer d’avis dans Ma maison. Tes messages privés ne sortent jamais.",
+  reglage: "Mes réponses dans les partages des autres",
+  reglageOui: "avec mon prénom",
+  reglageNon: "ma silhouette seulement",
+} as const;
 
 export const PHRASES_PARTAGE = {
   bouton: "📤 Partager",
   boutonAria: "Partager ce post hors de ClikMe",
   titre: "📤 Partager ton post",
   chapo: "Ta photo, ton Mini-moi au bord et ta phrase. Les réponses des autres restent dans ClikMe.",
+  avecConversation: "💬 Avec la conversation",
+  avecConversationDit: "Les réponses publiques de ceux qui ont dit oui. Les autres : une silhouette, sans texte. Rien de privé.",
+  chapoConversation: "Ta photo, ton Mini-moi et la conversation.",
   prepare: "Ta vidéo de 8 s se prépare…",
   prete: "✓ Ta vidéo de 8 s est prête",
   sansVideo: "Ce téléphone ne sait pas fabriquer la vidéo : le lien montre ton post.",

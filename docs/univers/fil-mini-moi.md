@@ -97,3 +97,18 @@ message.
 - La notification : « 😈 Le Démon d'Élodie te répond » (`PHRASES_ACTIVITE.photoParSonCote`).
 - Pas encore : « Me prévenir » sur la conversation des autres (il faut un abonnement côté serveur).
 
+## 8. Le code du lot F5 (partager la conversation entière)
+
+Décidé le 19 décembre 2026 : un réglage demandé une seule fois, pas un accord à chaque partage.
+
+- `lib/direct/reglage-partage-serveur.ts` : `<h>/reglage-partage.json` { oui } ; `GET/POST /api/direct/reglage-partage`
+  (`demander` : un adulte qui n'a pas encore répondu ; un 15-17 ans n'a ni question ni réglage).
+- `photo-commentee/reglage-partage.tsx` : la question juste après ma réponse publique (`[data-question-partage]`), la
+  ligne de Ma maison (`[data-reglage-partage]`, sous le réglage des scènes).
+- `photo-commentee-serveur.ts` `conversationDuPost` : messages publics seulement (les 5 derniers) ; les miens ; un adulte
+  qui a dit oui avec son prénom ; sinon une silhouette sans texte ; jamais un 15-17 ans ni un âge inconnu.
+- `partage-post-serveur.ts` `changerConversation` (`POST /api/direct/partage-post { id, conversation }`) : seulement mon
+  partage, seulement à 18 ans ou plus ; la conversation est relue à chaque ouverture du lien.
+- La feuille « Partager » : « 💬 Avec la conversation » (`[data-avec-conversation]`) ; la vidéo s'allonge de 1,2 s par
+  message (`CONVERSATION_PARTAGE_MS`) ; la page `/post/<id>` montre les bulles (`[data-conversation]`).
+

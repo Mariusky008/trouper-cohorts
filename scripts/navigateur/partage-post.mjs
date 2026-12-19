@@ -84,6 +84,42 @@ ok(og.status === 200 && og.headers.get("content-type") === "image/jpeg" && ogTai
 const html = await (await fetch(`${BASE}/post/${ID}`)).text();
 ok(/og:image/.test(html) && /Lou t’a gardé une place au bord de sa photo/.test(html), "la page annonce « Lou t’a gardé une place au bord de sa photo »");
 
+// 💬 (lot F5) avec la conversation : Noé a dit oui (son prénom), Zia n'a rien dit (une silhouette), Tom a 16 ans et un
+// message privé de Noé (jamais dehors), puis la réponse de Lou
+console.log("· 💬 avec la conversation (F5)");
+const ZIA = "a6a6a6a6-0000-4000-8000-00000000a603";
+const TOM = "a6a6a6a6-0000-4000-8000-00000000a604";
+await json(`${NOE.id}/reglage-partage.json`, { oui: true, le: maintenant });
+await json(`${ZIA}/majeur.json`, { age: 30, adulte: true, le: maintenant });
+await json(`${TOM}/majeur.json`, { age: 16, adulte: false, le: maintenant });
+const t = (m) => new Date(Date.now() - (10 - m) * 60_000).toISOString();
+await json(`photos-commentees/${PL}-commentaires.json`, {
+  c: [
+    { id: "c1noe0000001", h: NOE.id, prenom: "Noé", texte: "Magnifique ce ciel", ton: null, ia: false, prive: false, cree: t(1) },
+    { id: "c2zia0000001", h: ZIA, prenom: "Zia", texte: "Texte de Zia jamais dehors", ton: null, ia: false, prive: false, cree: t(2) },
+    { id: "c3tom0000001", h: TOM, prenom: "Tom", texte: "Texte de Tom jamais dehors", ton: null, ia: false, prive: false, cree: t(3) },
+    { id: "c4noe0000002", h: NOE.id, prenom: "Noé", texte: "Secret de Noé jamais dehors", ton: null, ia: false, prive: true, cree: t(4) },
+    { id: "c5lou0000001", h: LOU.id, prenom: "Lou", texte: "Merci Noé", ton: null, ia: false, prive: false, cree: t(5), reponseA: "c1noe0000001", pour: NOE.id },
+  ],
+});
+const conv = async (x, id, avec) => {
+  const r = await fetch(`${BASE}/api/direct/partage-post`, { method: "POST", headers: { "content-type": "application/json", cookie: `clikme_habitant=${x.jeton}` }, body: JSON.stringify({ id, conversation: avec }) });
+  return { statut: r.status, ...((await r.json().catch(() => ({}))) ?? {}) };
+};
+ok((await conv(NOE, ID, true)).statut === 404, "le partage de Lou : jamais par Noé");
+const c1 = await conv(LOU, ID, true);
+const vus = JSON.stringify(c1.conversation ?? []);
+ok(c1.statut === 200 && (c1.conversation ?? []).length === 3, `trois messages sortent (${c1.statut} ${vus})`);
+ok(/Magnifique ce ciel/.test(vus) && /"prenom":"Noé"/.test(vus) && /Merci Noé/.test(vus), "Noé (oui) avec son prénom, et la réponse de Lou");
+ok(!/Zia|Tom|jamais dehors/.test(vus) && (c1.conversation ?? []).some((m) => !m.auteur && m.prenom === null && m.texte === null), "Zia (pas de oui) : une silhouette sans texte ; Tom (16 ans) et le message privé : rien");
+const pageConv = await (await fetch(`${BASE}/post/${ID}`)).text();
+ok(/data-conversation="3"/.test(pageConv) && /Magnifique ce ciel/.test(pageConv) && !/jamais dehors/.test(pageConv), "la page sans compte montre la conversation, rien de plus");
+const reg = await fetch(`${BASE}/api/direct/reglage-partage`, { headers: { cookie: `clikme_habitant=${NOE.jeton}` } }).then((r) => r.json());
+ok(reg.oui === true && reg.demander === false, "Noé : son réglage, oui, plus rien à demander");
+const regLou = await fetch(`${BASE}/api/direct/reglage-partage`, { headers: { cookie: `clikme_habitant=${LOU.jeton}` } }).then((r) => r.json());
+ok(regLou.oui === null && regLou.demander === true, "Lou : pas encore répondu, la question viendra");
+ok((await conv(LOU, ID, false)).statut === 200 && !/data-conversation/.test(await (await fetch(`${BASE}/post/${ID}`)).text()), "sans la conversation : la page redevient mon post seul");
+
 const b = await lancer();
 try {
   console.log("· 🪑 la page sans compte (AM7)");
@@ -115,6 +151,16 @@ try {
   ok(await attendre(async () => /\/post\/p[0-9a-z]{10}/.test(decodeURIComponent((await feuille.locator("[data-whatsapp]").getAttribute("href")) ?? "")), 10000), "WhatsApp : le lien du post");
   ok(await attendre(async () => /prête|ne sait pas/.test((await feuille.locator("[data-etat-video]").textContent()) ?? ""), 30000), `la vidéo de 8 s : « ${await feuille.locator("[data-etat-video]").textContent()} »`);
   await q.screenshot({ path: `${D}/partage-post-feuille.png` });
+  // 💬 (F5) « Avec la conversation » : la vidéo se refait, plus longue
+  const avecConv = feuille.locator("[data-avec-conversation] input");
+  ok((await avecConv.count()) === 1, "« 💬 Avec la conversation » : proposé (il y a des réponses publiques)");
+  await avecConv.click();
+  ok(await attendre(async () => /prête|ne sait pas/.test((await feuille.locator("[data-etat-video]").textContent()) ?? "") && (await avecConv.isChecked()), 40000), "… la vidéo se refait avec la conversation");
+  const duree = await feuille.locator("[data-video-prete]").evaluate((v) => new Promise((ok) => (v.readyState >= 1 ? ok(v.duration) : v.addEventListener("loadedmetadata", () => ok(v.duration), { once: true })))).catch(() => 0);
+  ok(!(await feuille.locator("[data-video-prete]").count()) || !Number.isFinite(duree) || duree === 0 || duree > 9, `… plus longue que 8 s (${Number.isFinite(duree) ? duree.toFixed(1) : duree} s)`);
+  await feuille.locator("[data-video-prete]").evaluate((v) => { v.pause(); v.currentTime = 5.2; }).catch(() => undefined);
+  await q.waitForTimeout(600);
+  await feuille.locator(".pst-apercu").screenshot({ path: `${D}/partage-post-conversation.png` }).catch(() => undefined);
 } finally {
   await b.close();
 }

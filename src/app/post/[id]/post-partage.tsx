@@ -70,6 +70,17 @@ export function PostPartage({ x, aUneFigurine }: { x: PartageVue | null; aUneFig
           </button>
         </div>
       </div>
+      {/* 💬 (lot F5) la conversation partagée avec le post (prénom de qui a dit oui, silhouette sinon) */}
+      {x.conversation?.length ? (
+        <ol className="pp-conversation" data-conversation={x.conversation.length}>
+          {x.conversation.map((m, i) => (
+            <li key={i} className={m.auteur ? "auteur" : m.texte ? "invite" : "silhouette"}>
+              {m.auteur ? <small>{hote}</small> : m.prenom ? <small>{m.prenom}</small> : null}
+              {m.texte ? <span>{m.texte}</span> : <span aria-label="Une réponse">•••</span>}
+            </li>
+          ))}
+        </ol>
+      ) : null}
       <p className="pp-expl">{P.explication(hote)}</p>
       <button type="button" className="pp-cta" onClick={() => void venir()} disabled={occupe} data-creer>
         {aUneFigurine ? P.rejoindre(hote) : P.creer}
@@ -100,6 +111,12 @@ body{margin:0;background:#0b0806}
 @keyframes pp-entre{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
 .pp-place{display:grid;place-items:center;width:92px;height:120px;border:2.5px dashed #F2C46B;border-radius:16px;background:rgba(242,196,107,.08);color:#F2C46B;font:inherit;font-weight:900;font-size:15px;box-shadow:0 0 18px rgba(242,196,107,.45);cursor:pointer;animation:pp-brille 2.2s ease-in-out 1.6s infinite}
 @keyframes pp-brille{50%{box-shadow:0 0 34px rgba(242,196,107,.8);transform:scale(1.04)}}
+.pp-conversation{list-style:none;margin:0;padding:0;width:100%;max-width:400px;display:flex;flex-direction:column;gap:8px;text-align:left}
+.pp-conversation li{max-width:82%;padding:8px 12px;border-radius:18px;font-size:15px;line-height:1.35}
+.pp-conversation small{display:block;font-size:12px;font-weight:800;opacity:.8}
+.pp-conversation .auteur{align-self:flex-end;background:linear-gradient(135deg,#ff2e9a,#d9367f);color:#fff;border-bottom-right-radius:4px}
+.pp-conversation .invite{align-self:flex-start;background:rgba(255,255,255,.12);border-bottom-left-radius:4px}
+.pp-conversation .silhouette{align-self:flex-start;background:rgba(255,255,255,.06);color:#cdb8a4;letter-spacing:3px}
 .pp-expl{margin:0;max-width:380px;font-size:15px;line-height:1.4;color:#e8d6c4}
 .pp-cta{display:flex;align-items:center;justify-content:center;width:100%;max-width:380px;min-height:56px;border:0;border-radius:18px;background:linear-gradient(90deg,#FF2E9A,#F2C46B);color:#fff;font:inherit;font-size:17px;font-weight:900;text-decoration:none;cursor:pointer;box-shadow:0 8px 28px rgba(255,46,154,.4)}
 .pp-cta:disabled,.pp-place:disabled{opacity:.6}

@@ -16,6 +16,7 @@ import { createPortal } from "react-dom";
 import { DemoPablito } from "../demo-pablito";
 import { demoPablitoVue, retenirDemoPablito } from "@/lib/direct/demo-pablito";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
+import { QuestionReglagePartage } from "./reglage-partage";
 import { ASSISE_DANS_LE_RUSH, ATTITUDES, AU_REVOIR, PHRASES_SANS, genreSansValide, type GenreSans, GLISSER_PX, SORTIE_MS, CHOIX_CREER, NOMS_TONS, PHRASE_MAX, PHRASES_PHOTO_COMMENTEE as P, PIEDS_DANS_LE_RUSH, TONS, type Acteur, type CommentaireVue, type Extrait, PHRASES_EXTRAIT, PHRASES_AMI, FILTRES_SCENES, PHRASES_SCENES, type FiltreScenes, type SceneVue, type PhotoVue, type ProcheVu, type Qui, type Rush, type Ton, type VoixVue, VOIX_MAX_S, VOIX_MIN_S, type QuiParle } from "@/lib/direct/photo-commentee";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -1741,6 +1742,8 @@ export function FilPhotos() {
         <>
           {/* 🤝 (lot PC8, écran 9) la rencontre du jour, assise sur le fond de votre passion commune */}
           {!qui && <RencontresAssises visible={visible} />}
+          {/* 💬 (lot F5) juste après ma réponse publique : la question du partage, une seule fois */}
+          <QuestionReglagePartage actif={juste === "commente"} />
           {/* 📰 (lot F3) le bandeau rose : des messages arrivés depuis ma dernière lecture ; un toucher mène au premier */}
           {nouveauxTotal > 0 && (
             <button

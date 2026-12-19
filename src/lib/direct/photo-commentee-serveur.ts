@@ -27,9 +27,10 @@ import { prevenirUnHabitant as prevenirParLesSalons } from "./push-salons";
 import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { prevenirSurUnePhoto } from "./activite-serveur";
 import { sesDixHuitAns } from "./majorite-serveur";
+import { monReglagePartage } from "./reglage-partage-serveur";
 import { avisValide, lieuRecu, type Avis, type Lieu } from "./bons-plans";
 import { DEMANDES_MAX, ID_QUESTION_WA, PHRASES_VERDICT, PHRASES_WA, PRENOM_WA_MAX, QUESTION_HEURES, REPONSES_WA_MAX, campValide, type Camp, type QuestionVue, type QuestionWaVue } from "./double-verdict";
-import { memeTrancheAge } from "./amis";
+import { CONVERSATION_PARTAGE_MAX, memeTrancheAge, type MessagePartage } from "./amis";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -795,6 +796,30 @@ export async function maPhotoAPartager(supabase: Supabase, moi: Habitant, idBrut
   const f = await lireJson<Fiche>(supabase, ficheJson(id));
   if (s(f.h) !== moi.id || !s(f.texte) || f.sans || f.extrait || f.ami) return null;
   return { id, texte: s(f.texte) };
+}
+
+/**
+ * 💬 (lot F5) La conversation d'un de mes posts, telle qu'elle peut sortir de ClikMe : les messages publics seulement, les
+ * plus récents (`CONVERSATION_PARTAGE_MAX`) ; les miens avec mon texte ; ceux d'un adulte qui a dit oui, avec son prénom ;
+ * ceux d'un adulte qui n'a pas dit oui, une silhouette sans texte ; jamais ceux d'un 15-17 ans (ni d'un âge inconnu).
+ */
+export async function conversationDuPost(supabase: Supabase, idPhoto: string, auteur: string): Promise<MessagePartage[]> {
+  if (!idPhotoValide(idPhoto)) return [];
+  const f = await lireJson<{ c?: Commentaire[] }>(supabase, ficheCommentaires(idPhoto));
+  const publics = (Array.isArray(f.c) ? f.c : []).filter((c) => c && !c.prive && s(c.texte)).sort((a, b) => s(a.cree).localeCompare(s(b.cree)));
+  const gens = [...new Set(publics.map((c) => s(c.h)).filter((h) => h && h !== auteur))];
+  const etat = new Map(await Promise.all(gens.map(async (h) => [h, { adulte: (await sesDixHuitAns(supabase, h).catch(() => null)) === true, oui: (await monReglagePartage(supabase, h)) === true }] as const)));
+  const l: MessagePartage[] = [];
+  for (const c of publics) {
+    const h = s(c.h);
+    if (h === auteur) l.push({ auteur: true, prenom: null, texte: s(c.texte).slice(0, PHRASE_MAX) });
+    else {
+      const e = etat.get(h);
+      if (!e?.adulte) continue;
+      l.push(e.oui ? { auteur: false, prenom: s(c.prenom).slice(0, 40) || null, texte: s(c.texte).slice(0, PHRASE_MAX) } : { auteur: false, prenom: null, texte: null });
+    }
+  }
+  return l.slice(-CONVERSATION_PARTAGE_MAX);
 }
 
 /** 📤 (lot AM6) Les octets de la photo d'un post (la page sans compte la sert depuis notre adresse). */

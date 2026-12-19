@@ -12,13 +12,14 @@ import { randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { Habitant } from "./habitant";
 import { ecrireJson, lireJson } from "./ma-figurine-serveur";
-import { maPhotoAPartager, octetsDeLaPhoto } from "./photo-commentee-serveur";
+import { conversationDuPost, maPhotoAPartager, octetsDeLaPhoto } from "./photo-commentee-serveur";
+import { sesDixHuitAns } from "./majorite-serveur";
 import { creerBandeAmis, invitationBandeAmis, maBandeAmis } from "./bande-amis-serveur";
 import { ID_BANDE_AMIS } from "./mes-bandes";
-import { ID_PARTAGE, PARTAGES_PAR_JOUR, PARTAGE_JOURS, PHRASES_PARTAGE as P, type PartageVue } from "./amis";
+import { ID_PARTAGE, PARTAGES_PAR_JOUR, PARTAGE_JOURS, PHRASES_PARTAGE as P, type MessagePartage, type PartageVue } from "./amis";
 
 type Supabase = ReturnType<typeof createAdminClient>;
-type Fiche = { h: string; photo: string; table: string; le: string };
+type Fiche = { h: string; photo: string; table: string; le: string; /** 💬 (F5) avec la conversation */ conv?: true };
 const chemin = (id: string) => `partage-post/${id}.json`;
 const cheminCompte = (h: string, jour: string) => `partage-post/envoyes/${h}/${jour}.json`;
 const nouvelId = () => "p" + Array.from(randomBytes(10), (o) => "0123456789abcdefghijklmnopqrstuvwxyz"[o % 36]).join("");
@@ -48,7 +49,7 @@ async function fiche(supabase: Supabase, id: string, maintenant: number): Promis
   if (f.le && maintenant - Date.parse(f.le) > PARTAGE_JOURS * 86_400_000) return null;
   const post = await maPhotoAPartager(supabase, { id: f.h } as Habitant, f.photo);
   if (!post) return null;
-  return { h: f.h, photo: f.photo, table: f.table, le: f.le ?? "", texte: post.texte };
+  return { h: f.h, photo: f.photo, table: f.table, le: f.le ?? "", texte: post.texte, ...(f.conv ? { conv: true as const } : {}) };
 }
 
 /** Ce que voit l'ami, sans compte (null : lien inconnu, trop vieux, ou post retiré). */
@@ -57,7 +58,26 @@ export async function lirePartage(supabase: Supabase, id: string, maintenant = D
   if (!f) return null;
   const inv = await invitationBandeAmis(supabase, f.table).catch(() => null);
   if (!inv) return null;
-  return { id, table: f.table, texte: f.texte, hote: inv.hote };
+  // 💬 (F5) relue à chaque ouverture : un réglage changé, un message retiré, ça se voit tout de suite
+  const conversation = f.conv ? await conversationDuPost(supabase, f.photo, f.h).catch(() => []) : [];
+  return { id, table: f.table, texte: f.texte, hote: inv.hote, ...(conversation.length ? { conversation } : {}) };
+}
+
+/**
+ * 💬 (lot F5) Avec ou sans la conversation : seulement mon partage, et seulement si j'ai 18 ans ou plus. Rend la
+ * conversation telle qu'elle sortira (pour la vidéo).
+ */
+export async function changerConversation(supabase: Supabase, moi: Habitant, id: unknown, avec: unknown, maintenant = Date.now()): Promise<{ conversation?: MessagePartage[]; error?: string; statut?: number }> {
+  const i = String(id ?? "");
+  if (!ID_PARTAGE.test(i)) return { error: P.pasCePost, statut: 404 };
+  const f = await lireJson<Fiche>(supabase, chemin(i));
+  if (f.h !== moi.id) return { error: P.pasCePost, statut: 404 };
+  if (avec === true && (await sesDixHuitAns(supabase, moi.id).catch(() => null)) !== true) return { error: P.pasCePost, statut: 403 };
+  const { conv: _avant, ...reste } = f;
+  void _avant;
+  await ecrireJson(supabase, chemin(i), avec === true ? { ...reste, conv: true } : reste);
+  const x = await fiche(supabase, i, maintenant);
+  return { conversation: avec === true && x ? await conversationDuPost(supabase, x.photo, x.h).catch(() => []) : [] };
 }
 
 /** Les octets de la photo partagée (servie depuis notre adresse : `/post/<id>/photo`). */
