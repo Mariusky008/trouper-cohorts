@@ -132,6 +132,10 @@ Rien ne se dépense sans accord : chaque génération est annoncée (nombre, co�
   la fabrique pendant qu'il est dans Découvrir (`/api/direct/mon-ange-demon`, un passage toutes les 20 s au plus, aucune
   tâche planifiée) ; sans debout sur vert, les images debout partent de sa figurine assise. Au-delà du plafond, il
   attend le lendemain. Une fois faits, ils s'assoient sur le rebord (QS4).
+  **Changé le 18 décembre 2026 (l'audit, B16 ; carte « Fabriquer pour tous ») : plus de plafond par jour** (`PAR_JOUR`
+  à `null`) ; la fabrique avance aussi depuis Figurines. Dans « ＋ Créer », « Ange et Démon » et « Le Double Verdict »
+  sont grisés « Ton Ange et ton Démon se préparent » pendant la fabrication, et absents pour qui n'en aura pas (inscrit
+  avant le 16/12, ou fabrique arrêtée après trois ratés) ; la tuile de Ma maison n'apparaît qu'une fois faits.
 - **AB · « 🚶 Une balade »** (idée du propriétaire, 17 décembre 2026 ; maquette
   https://claude.ai/artifact/45hPi3HdkFF4hjTogpFuFh validée le même jour avec l'essai ≈ 0,44 $) : un choix à part de
   ＋ Créer, juste sous « Une vidéo », clair dès le menu. On filme sa rue en marchant (caméra de derrière, comme

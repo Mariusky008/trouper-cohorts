@@ -14,9 +14,10 @@
  * ce qui manque. Google seulement (pas de secours chez Hailuo) ; trois ratés de suite arrêtent un rush jusqu'à « ↺ ».
  *
  * 🤖 (lot AD7, accord du propriétaire le 16 décembre 2026 : « Tout seuls, 10 par jour max ») pour les NOUVEAUX inscrits
- * (figurine prête après `DEPART_AUTO`), la fabrique part toute seule, au plus `PAR_JOUR` personnes par jour (heure de
- * Paris), et c'est son téléphone qui la fait avancer pendant qu'il est dans Découvrir (au plus un passage toutes les 20 s,
- * aucune tâche planifiée). Sans sa figurine debout sur vert, les images debout partent de sa figurine assise.
+ * (figurine prête après `DEPART_AUTO`), la fabrique part toute seule, et c'est son téléphone qui la fait avancer pendant
+ * qu'il est dans Découvrir ou dans Figurines (au plus un passage toutes les 20 s, aucune tâche planifiée).
+ * 🐞 (l'audit du 18 décembre 2026, B16 : le propriétaire a choisi « Fabriquer pour tous ») plus de plafond par jour :
+ * chaque nouvel inscrit a son Ange et son Démon (≈ 0,57 $ chacun). `PAR_JOUR` à `null` ; le compte du jour reste tenu. Sans sa figurine debout sur vert, les images debout partent de sa figurine assise.
  *
  * 🚶 (jeu « balade », maquette https://claude.ai/artifact/45hPi3HdkFF4hjTogpFuFh validée le 17 décembre 2026 avec l'essai
  * ≈ 0,44 $) pour « Une balade » de ＋ Créer : l'ange et le démon MARCHENT dans la rue qu'on filme. Depuis leurs images
@@ -41,8 +42,8 @@ const ECHECS_MAX = 3;
 const EN_MEME_TEMPS = 2;
 /** 🤖 (AD7) seulement ceux dont la figurine est prête après ce moment (le jour de l'accord) */
 export const DEPART_AUTO = "2026-12-16T18:00:00Z";
-/** 🤖 (AD7) au plus tant de nouveaux départs automatiques par jour (heure de Paris) */
-export const PAR_JOUR = 10;
+/** 🤖 (AD7) au plus tant de nouveaux départs automatiques par jour (heure de Paris) ; `null` : sans plafond (B16, 18/12) */
+export const PAR_JOUR: number | null = null;
 const COMPTE_DU_JOUR = { dossier: "_fabrique", nom: "ange-demon-jour.json" };
 const PASSAGE = "_passage-ange-demon.json";
 const ECART_PASSAGES = 20_000;
@@ -376,7 +377,7 @@ export async function avancerMonAngeDemon(supabase: Supabase, h: string): Promis
     const jour = jourDeParis();
     const lu = json(await compte.lire(COMPTE_DU_JOUR.nom).catch(() => null));
     const n = s(lu.jour) === jour ? Number(lu.n) || 0 : 0;
-    if (n >= PAR_JOUR) return "attente";
+    if (PAR_JOUR != null && n >= PAR_JOUR) return "attente";
     await compte.ecrire(COMPTE_DU_JOUR.nom, enJson({ jour, n: n + 1 }), "application/json");
     await racine.ecrire(MARQUE, enJson({ le: new Date().toISOString(), jeu: "essentiel", auto: true }), "application/json");
   }
