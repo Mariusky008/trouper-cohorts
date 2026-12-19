@@ -44,7 +44,7 @@ message.
 | --- | --- | --- |
 | F1 | La carte de fil (tête, barre, aperçu des 2 derniers, « Voir la discussion », champ « Réponds à X… ») ; les bulles en verre dépoli dans la photo | codé |
 | F2 | Répondre : « Qui répond ? » (moi, attitudes, Ange, Démon) ; Réagir et Ange/Démon dans la barre. Pas encore : « les deux » et l'IA pour une réponse | codé |
-| F3 | Lire : conversations par personne, « Nouveau », répondre à un message, entrer dans une conversation publique, bandeau et pastilles | à faire |
+| F3 | Lire : conversations par personne, « Nouveau », répondre à un message, entrer dans une conversation publique, bandeau et pastilles | codé (sans « Me prévenir ») |
 | F4 | Inviter avec le Mini-moi choisi, portail sans le rond | codé |
 
 ## 4. Le lot F1 dans le code
@@ -84,4 +84,16 @@ message.
 - `feuille-amis.tsx` : « Quel Mini-moi l'invite ? » (`[data-minis]`, `[data-mini]`), la vignette joue le rush choisi.
 - `portail.tsx` : le Mini-moi vivant (`RushEnBoucle`), le rond lumineux (`po-anneau`) retiré.
 - L'aperçu WhatsApp de l'invitation garde l'image fixe du Mini-moi (une vidéo ne s'y montre pas).
+
+## 7. Le code du lot F3 (lire comme une messagerie)
+
+- `fil-photos.tsx` `ToutLire` devient « Discussion » : puces par personne (`[data-puces]`, `[data-avec]` : « Avec moi »,
+  chaque invité, « Tout »), bulles à gauche (les autres) et à droite (moi) dans l'ordre (`[data-messagerie]`, `.pcm-msg`),
+  « Nouveau » (`[data-nouveau]`) avant le premier message pas lu, « ↩︎ Répondre » (`[data-repondre-message]`) : sur ma
+  photo, répondre à ce message ; chez un proche, revenir m'asseoir (c'est aussi « entrer dans leur conversation »).
+- Les nouveaux messages : mes lectures sur le téléphone (`localStorage` `pcm-lu`, la date de la dernière lecture de chaque
+  photo ; la première fois, tout est lu). Pastille rose « N nouveaux » (`[data-nouveaux]`) sur la carte, bandeau rose en
+  haut du fil (`[data-bandeau-nouveaux]`) qui mène au premier ; or : « À toi de répondre ».
+- La notification : « 😈 Le Démon d'Élodie te répond » (`PHRASES_ACTIVITE.photoParSonCote`).
+- Pas encore : « Me prévenir » sur la conversation des autres (il faut un abonnement côté serveur).
 

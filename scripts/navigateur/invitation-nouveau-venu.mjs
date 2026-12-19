@@ -175,6 +175,26 @@ await N.p.goto(`${BASE}/univers/activite`, { waitUntil: "domcontentloaded" });
 ok(await attendre(async () => /Léa[\s\S]*t’a répondu sous la photo[\s\S]*Merci, viens le goûter/.test(await N.p.locator('[data-ligne-activite^="photo:"]').first().innerText())), "Activité de Nina : « Léa t’a répondu sous la photo », sa réponse");
 await N.p.screenshot({ path: `${D}/invitation-nouveau-venu-4-activite.png` });
 
+// (📰 lot F3 : la réponse de Léa est un nouveau message pour Nina ; la discussion se lit comme une messagerie)
+console.log("· 📰 Nina voit le nouveau message et lit la discussion");
+await N.p.goto(`${BASE}/collection#figurines`, { waitUntil: "domcontentloaded" });
+await passerLesAccueils(N.p);
+const carteN = N.p.locator(`[data-photo="${idPhoto}"]`).first();
+ok(await attendre(async () => (await carteN.locator("[data-nouveaux]").count()) === 1 && /1 nouveau/.test(await carteN.locator("[data-nouveaux]").innerText())), "la carte de Léa : « 1 nouveau » en rose");
+ok(await attendre(async () => (await N.p.locator("[data-bandeau-nouveaux]").count()) === 1), "le bandeau rose en haut du fil");
+await carteN.locator("[data-discussion]").click();
+const msgs = N.p.locator("[data-messagerie]").filter({ visible: true }).first();
+ok(await attendre(async () => /Je valide à fond[\s\S]*Nouveau[\s\S]*Merci, viens le goûter/i.test(await msgs.innerText())), "la discussion dans l'ordre, « Nouveau » avant la réponse de Léa");
+ok((await msgs.locator(".pcm-msg.moi").filter({ hasText: "Je valide à fond" }).count()) === 1 && (await msgs.locator(".pcm-msg.lui").filter({ hasText: "Merci, viens le goûter" }).count()) === 1, "ma bulle à droite, celle de Léa à gauche");
+ok((await msgs.locator("[data-repondre-message]").count()) >= 1, "« ↩︎ Répondre » sous le message de Léa");
+await N.p.waitForTimeout(700);
+await N.p.screenshot({ path: `${D}/invitation-nouveau-venu-5-discussion.png` });
+await N.p.reload({ waitUntil: "domcontentloaded" });
+await passerLesAccueils(N.p);
+ok(await attendre(async () => (await N.p.locator(`[data-photo="${idPhoto}"]`).count()) > 0), "le fil revient");
+ok((await N.p.locator(`[data-photo="${idPhoto}"] [data-nouveaux]`).count()) === 0 && (await N.p.locator("[data-bandeau-nouveaux]").count()) === 0, "lu : plus de rose");
+
+
 // ═══ ZOÉ, INSCRITE MAIS PAS PROCHE DE LÉA ═══
 console.log("· Zoé (pas proche de Léa) ne voit ni ne touche sa photo");
 const Z = await telephone(IPHONE);
