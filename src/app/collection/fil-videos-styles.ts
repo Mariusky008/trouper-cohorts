@@ -652,6 +652,8 @@ span.fv-qs-fig:not(.vrai){display:block;width:24%;max-width:none}span.fv-qs-fig:
 .fv-dm-ring{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:6px;margin-top:10px}
 .fv-dm-joueur{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;text-align:center}
 .fv-dm-joueur img,.fv-dm-joueur .fv-rond{height:110px;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+.fv-dm-cote{display:block;height:130px;width:74px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+.fv-dm-cotes{margin:4px 0 0;text-align:center;font:900 14px/1.25 Bangers,Impact,"Arial Black",system-ui,sans-serif;letter-spacing:.4px;color:#FFD66B}
 .fv-dm-joueur .fv-rond{width:72px;height:72px;font-size:28px}
 .fv-dm-joueur b{font-size:14px;font-weight:900;color:#fff}
 .fv-dm-joueur small{font-size:11.5px;font-weight:800;color:#EBD7E2}

@@ -25,7 +25,7 @@ const ok = (c, m) => {
   console.log(c ? "  ok  " : "ÉCHEC ", m);
 };
 
-const qui = (n, prenom) => ({ id: `d1d1d1d1-0000-4000-8000-0000002dd0${n}`, jeton: `jeton-duel-direct-nav-0${n}`, prenom });
+const qui = (n, prenom) => ({ id: `d1d1d1d1-0000-4000-8000-00000002dd0${n}`, jeton: `jeton-duel-direct-nav-0${n}`, prenom });
 const ELODIE = qui(1, "Elodie");
 const FABIANO = qui(2, "Fabiano");
 const TEDDY = qui(3, "Teddy");
@@ -45,6 +45,13 @@ for (const x of GENS) {
   await json(`${x.id}/majeur.json`, { age: 30, adulte: true, le: maintenant });
   await semer("clik_ma_figurine", [{ habitant_id: x.id, prenom: x.prenom, photo: `${x.id}/photo.jpg`, accord_le: maintenant, neutre: `${x.id}/perso/v1/assise.png`, parle: `${x.id}/perso/v1/assise.png`, prete_le: maintenant }]);
 }
+// (😇😈 lot AD5 : Elodie et Fabiano ont leur ange et leur démon, assis)
+const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypmp42"), Buffer.alloc(2000)]);
+for (const x of [ELODIE, FABIANO])
+  for (const cle of ["ange-assis-calme", "ange-assis-bouche", "demon-assis-calme", "demon-assis-bouche"]) {
+    await deposer(`${x.id}/serie/${cle}/video.mp4`, MP4, "video/mp4");
+    await json(`${x.id}/serie/${cle}/fond.json`, { fond: "vert" });
+  }
 const V = "dDirect0001";
 for (const t of ["influ", "foot", "musique", "tele", "societe", "series", "humour", "jeux", "manga", "mode", "cuisine", "sciences", "livres", "animaux", "revisions", "parents"])
   await json(`decouvrir/selection/${jour}/${t}.json`, { jour, theme: t, jeunes: false, videos: t === "humour" ? [{ id: V, titre: "La demande au stade", chaine: "La chaîne d’essai", duree: 300, publiee: maintenant, vues: 4000 }] : [], le: maintenant });
@@ -154,21 +161,26 @@ const cleKilian = (await appel(KILIAN, { action: "regarder", id: V })).salle?.cl
 ok(Boolean(cleElodie && cleKilian), "(la clé d'Elodie dans la salle, celle de Kilian)");
 
 // ═══ FABIANO DÉFIE ELODIE : LES DEUX SONT DANS LA SALLE, LE DUEL SE JOUE TOUT DE SUITE ═══
-const lance = await appel(FABIANO, { action: "duel-lancer", id: V, contre: cleElodie });
+const lance = await appel(FABIANO, { action: "duel-lancer", id: V, contre: cleElodie, joueAvec: "demon" });
+ok(lance.duel?.a?.cote === "demon" && /^https?:/.test(lance.duel?.a?.rush?.calme?.video ?? ""), "😈 Fabiano lance le duel avec son démon (son côté gardé, ses rushes assis)");
 ok(lance.statut === 200 && lance.duel?.direct?.etape === "defi", `les deux sont dans la salle : le duel est en direct (${lance.statut} ${lance.duel?.direct?.etape ?? lance.error ?? ""})`);
 const ID = lance.duel?.id;
 const defi = pE.locator(`[data-defi-direct="${ID}"]`);
 ok(await attendre(async () => (await defi.count()) === 1, 12000), "Elodie : le défi arrive dans la salle");
-ok(/Fabiano te lance un duel !/.test(await texte(defi)) && /J’ai ri/.test(await texte(defi)), `… « ${await texte(defi)} »`);
+ok(/Le Démon de Fabiano te lance un duel !/.test(await texte(defi)) && /J’ai ri/.test(await texte(defi)), `… « ${await texte(defi)} »`);
+ok((await defi.locator("[data-joue-avec]").count()) === 3 && (await defi.locator("[data-qui-joue]").getAttribute("data-qui-joue")) === "ange" && /Accepter avec mon Ange/.test(await texte(defi.locator("[data-accepter-duel]"))), "😇😈 « Qui joue pour toi ? » : 😇 · 😈 · 🙂, le côté du canapé coché");
 const reste = Number(await defi.locator("[data-reste-defi]").getAttribute("data-reste-defi"));
 ok(reste > 5 && reste <= 20, `… 20 s pour accepter (il en reste ${reste})`);
-ok(await attendre(async () => /Fabiano défie Elodie · \d+ s pour accepter/.test(await texte(pT.locator(`[data-defi-salle="${ID}"]`))), 12000), `Teddy : « ${await texte(pT.locator(`[data-defi-salle="${ID}"]`))} »`);
+ok(await attendre(async () => /Le Démon de Fabiano défie Elodie · \d+ s pour accepter/.test(await texte(pT.locator(`[data-defi-salle="${ID}"]`))), 12000), `Teddy : « ${await texte(pT.locator(`[data-defi-salle="${ID}"]`))} »`);
 await pE.screenshot({ path: `${D}/duel-direct-1-defi.png` });
 await pT.screenshot({ path: `${D}/duel-direct-1-defi-teddy.png` });
 const deuxieme = await appel(TEDDY, { action: "duel-lancer", id: V, contre: cleElodie });
 ok(deuxieme.statut >= 400, "(Teddy, sans camp, ne lance rien)");
 
 // ═══ ELODIE ACCEPTE : LE FACE-À-FACE ═══
+// (elle joue elle-même : « 🙂 Moi »)
+await defi.locator('[data-joue-avec="moi"]').click();
+ok(/^Accepter$/.test((await texte(defi.locator("[data-accepter-duel]"))).trim()), "… « 🙂 Moi » : « Accepter »");
 await defi.locator("[data-accepter-duel]").click();
 const sceneE = carteE.locator(`[data-scene-direct="${ID}"]`);
 ok(await attendre(async () => (await sceneE.getAttribute("data-etape-direct")) === "tour-b", 8000), "Elodie accepte : les fauteuils s'effacent, le face-à-face");
@@ -178,6 +190,8 @@ ok(/Toi · 0:(30|29|28|27|26|25)/.test(await texte(sceneE.locator("[data-chrono-
 ok((await sceneE.locator("[data-arme-direct]").count()) === 3, "… les trois armes : 🎙 sa voix, 🪧 une pancarte, ⏪ une preuve");
 ok((await carteE.locator(".fv-actions").isHidden()) && (await carteE.locator("[data-dire]").isHidden()), "… elles remplacent les réactions du bas");
 ok(/Ça t’a fait rire/.test(await texte(sceneE.locator(".dd-question"))), "… la question de la vidéo en titre");
+ok(/😈 Le Démon de Fabiano contre toi/.test(await texte(sceneE.locator("[data-titre-cotes]"))), `😇😈 « ${await texte(sceneE.locator("[data-titre-cotes]"))} »`);
+ok((await sceneE.locator('[data-joueur-direct="a"][data-cote-joueur="demon"]').count()) === 1 && (await sceneE.locator('[data-joueur-direct="b"][data-cote-joueur]').count()) === 0, "… le Démon de Fabiano assis à sa place, Elodie elle-même");
 await pE.screenshot({ path: `${D}/duel-direct-2-ton-tour.png` });
 const sceneT = carteT.locator(`[data-scene-direct="${ID}"]`);
 ok(await attendre(async () => (await sceneT.count()) === 1, 10000), "Teddy : le face-à-face aussi");

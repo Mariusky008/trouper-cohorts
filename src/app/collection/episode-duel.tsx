@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MENTIONS_DUEL, lienDebat, type CoteDuel, type DuelVu, type SalleDuel, type SpectateurDuel } from "@/lib/direct/duel-eclair";
-import { EPISODE, PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, dureeDuTour, etaientLa, ouEnEst, plansDeLEpisode, texteDeLaCarte, titreDeLEpisode, type DebatTermine } from "@/lib/direct/episode-duel";
+import { EPISODE, PHRASES_EPISODE as P, debutDuPlan, dureeDeLEpisode, dureeDuTour, etaientLa, nomDansLEpisode, ouEnEst, plansDeLEpisode, texteDeLaCarte, titreDeLEpisode, tribuneDuJoueur, type DebatTermine } from "@/lib/direct/episode-duel";
 import { PHRASES_MOMENTS as PM, iconeGeste, lignesDuMoment, type Montage, type PhraseVue } from "@/lib/direct/moments-duel";
 import { PHRASES_POTES as PP, jusquA } from "@/lib/direct/potes-duel";
 import { PotesDesJoueurs, VerdictDesPotes } from "./potes-duel";
@@ -74,7 +74,7 @@ export function CarteDebat({ d }: { d: DebatTermine }) {
   const plans = plansDeLEpisode(d.duel, d.salle);
   const r = d.salle.resultat;
   if (!plans.length || !r || !d.duel.b) return null;
-  const prenomDe = (c: CoteDuel) => (c === "a" ? d.duel.a.prenom : d.duel.b!.prenom);
+  const prenomDe = (c: CoteDuel) => nomDansLEpisode(c === "a" ? d.duel.a : d.duel.b!);
   const la = etaientLa(d.salle);
   const tetes = [...d.salle.tribunes.a, ...d.salle.tribunes.b].filter((x) => !x.moi).slice(0, 4);
   return (
@@ -90,7 +90,7 @@ export function CarteDebat({ d }: { d: DebatTermine }) {
         <i className="ep-coin c3" aria-hidden="true" />
         <i className="ep-coin c4" aria-hidden="true" />
         <b className="ep-v-titre">{titreDeLEpisode(d.duel)}</b>
-        <span className="ep-v-vs">{P.vs(d.duel.a.prenom, d.duel.b.prenom)}</span>
+        <span className="ep-v-vs">{P.vs(nomDansLEpisode(d.duel.a, true), nomDansLEpisode(d.duel.b))}</span>
         <span className="ep-v-verdict" data-verdict-debat={r.bascule}>
           {r.bascule === "egal" ? P.egal : P.basculeChez(prenomDe(r.bascule))}
         </span>
@@ -188,7 +188,7 @@ function PartageEpisode({ duel, salle, onFermer }: { duel: DuelVu; salle: SalleD
           <Tete src={b.figurine} prenom={b.prenom} taille={42} silhouette={autre === "b" && !p.figurine.b} />
         </span>
         <span>
-          <b>{P.quiARaison(duel.a.prenom, b.prenom)}</b>
+          <b>{P.quiARaison(nomDansLEpisode(duel.a, true), nomDansLEpisode(b))}</b>
           <small>{P.sansCompte}</small>
         </span>
       </div>
@@ -457,7 +457,7 @@ export function EpisodeDuel({ duel, salle, silhouettes, partageDabord, numero, o
         <i className="ep-coin c2" aria-hidden="true" />
         <i className="ep-coin c3" aria-hidden="true" />
         <i className="ep-coin c4" aria-hidden="true" />
-        {plan?.cle !== "generique" && <small className="ep-titre">{`${titreDeLEpisode(duel)} · ${P.vs(a.prenom, b.prenom)}`}</small>}
+        {plan?.cle !== "generique" && <small className="ep-titre">{`${titreDeLEpisode(duel)} · ${P.vs(nomDansLEpisode(a, true), nomDansLEpisode(b))}`}</small>}
 
         <button type="button" className="ep-toucher" aria-label={P.suite} data-suite-episode onClick={suivant} />
 
@@ -465,7 +465,7 @@ export function EpisodeDuel({ duel, salle, silhouettes, partageDabord, numero, o
           <div className="ep-plan ep-centre ep-couv" data-plan-generique>
             {nMoments > 0 && <span className="ep-ruban">{P.ruban(nMoments)}</span>}
             <span className="ep-num" data-numero-episode>
-              {P.numero(numero ?? null, a.prenom, b.prenom)}
+              {P.numero(numero ?? null, nomDansLEpisode(a), nomDansLEpisode(b))}
             </span>
             <h2 className="ep-grand">{duel.titre || titreDeLEpisode(duel)}</h2>
             {duel.titre && (
@@ -535,7 +535,7 @@ export function EpisodeDuel({ duel, salle, silhouettes, partageDabord, numero, o
             <small className="ep-ou" data-ou-moment>
               {P.ouDuMoment(instant(phrase), plan.n === nMoments && nMoments > 1)}
             </small>
-            <span className="ep-qui">{`${phrase.arme === "voix" ? "🎙" : phrase.arme === "pancarte" ? "🪧" : "⏪"} ${phrase.arme === "voix" ? P.parle(joueur(plan.de).prenom) : joueur(plan.de).prenom} · ${camp(plan.de).e} ${camp(plan.de).texte}`}</span>
+            <span className="ep-qui">{`${phrase.arme === "voix" ? "🎙" : phrase.arme === "pancarte" ? "🪧" : "⏪"} ${phrase.arme === "voix" ? P.parle(nomDansLEpisode(joueur(plan.de), true)) : joueur(plan.de).prenom} · ${camp(plan.de).e} ${camp(plan.de).texte}`}</span>
             {/* (l'autre écoute, au bord) */}
             <span className={`ep-ecoute ${plan.de === "a" ? "droite" : "gauche"}`} aria-hidden="true">
               <Tete src={joueur(plan.de === "a" ? "b" : "a").figurine} prenom={joueur(plan.de === "a" ? "b" : "a").prenom} taille={58} silhouette={silhouettes?.[plan.de === "a" ? "b" : "a"]} />
@@ -593,11 +593,11 @@ export function EpisodeDuel({ duel, salle, silhouettes, partageDabord, numero, o
             <div className="ep-tribunes">
               <div data-tribune-episode="a">
                 <div className="ep-tetes">{tetes(salle.tribunes.a)}</div>
-                <small>{P.tribuneDe(a.prenom)}</small>
+                <small>{tribuneDuJoueur(a)}</small>
               </div>
               <div data-tribune-episode="b">
                 <div className="ep-tetes">{tetes(salle.tribunes.b)}</div>
-                <small>{P.tribuneDe(b.prenom)}</small>
+                <small>{tribuneDuJoueur(b)}</small>
               </div>
             </div>
             <div className="ep-passages">
@@ -613,7 +613,7 @@ export function EpisodeDuel({ duel, salle, silhouettes, partageDabord, numero, o
         {plan?.cle === "verdict" && (
           <div className="ep-plan ep-centre" data-plan-verdict={r.bascule}>
             <small className="ep-or">{duel.direct ? PDD.verdictDirect : P.verdict}</small>
-            <h2 className="ep-grand petit">{r.bascule === "egal" ? P.egal : P.basculeChez(joueur(r.bascule).prenom)}</h2>
+            <h2 className="ep-grand petit">{r.bascule === "egal" ? P.egal : P.basculeChez(nomDansLEpisode(joueur(r.bascule)))}</h2>
             {public_.length > 0 && (
               <div className="ep-public" data-ont-ete-la>
                 <span className="ep-public-tetes" aria-hidden="true">
