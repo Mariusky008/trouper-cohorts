@@ -1382,7 +1382,7 @@ export function FilPhotos() {
         ))}
       </nav>
       {placeAbsente && <p className="pcm-aide">{P.placePerdue}</p>}
-      {juste && <p className="pcm-juste">{juste === "publie" ? P.publie : juste === "repondu" ? P.repondu : P.commente}</p>}
+      {juste && <p className="pcm-juste">{juste === "publie" ? (fil.proches?.length ? P.publie : P.publieSeul) : juste === "repondu" ? P.repondu : P.commente}</p>}
       {onglet === "scenes" ? (
         <MesScenes version={version} carte={carte} />
       ) : (

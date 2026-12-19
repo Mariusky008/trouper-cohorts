@@ -187,6 +187,8 @@ export const PHRASES_PHOTO_COMMENTEE = {
   autre: "↻ une autre",
   publier: "Publier",
   publie: "✓ Publiée chez tes proches",
+  /** (🐞 l'audit du 18 décembre 2026 : sans proche, « chez tes proches » était faux) */
+  publieSeul: "✓ Publiée. Invite tes proches à venir la voir",
   rien: "Rien encore. Touche « ＋ Créer » et publie une photo : ton Mini-moi s'assoit au bord et la commente.",
   plusAujourdhui: "Assez de photos pour aujourd'hui. Reviens demain.",
   rate: "Ton Mini-moi n'a rien trouvé à dire. Réessaie, ou écris ta phrase.",
@@ -243,7 +245,7 @@ export const PHRASES_PHOTO_COMMENTEE = {
   // (lot PC12)
   garder: "🪑 Garder une place",
   garderTitre: "Qui aurait la meilleure réplique ?",
-  garderAide: "Il reçoit une notification, ou ton lien WhatsApp, qui l'assoit directement à côté de toi. La place reste gardée 24 h ; les autres peuvent quand même venir.",
+  garderAide: "Une notification, ou ton lien WhatsApp, l'assoit directement à côté de toi. La place reste gardée 24 h ; les autres peuvent quand même venir.",
   garderEnvoyer: "🔔 Lui garder la place",
   garderWhatsApp: "WhatsApp",
   gardee: (prenom: string) => `Gardée pour ${prenom}`,

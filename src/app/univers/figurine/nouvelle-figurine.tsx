@@ -384,6 +384,13 @@ function Scene({ image, parle, alt, apparait }: { image: string; parle?: string;
   );
 }
 
+/** L'erreur d'une proposition, dite à la personne : la nôtre si elle est courte et en français, sinon une phrase simple. */
+function erreurLisible(e: string | undefined): string {
+  if (!e) return "Réessaie.";
+  if (/répondu \d{3}|[{}]|https?:|error/i.test(e) || e.length > 140) return "L’atelier n’a pas pu le faire cette fois. Réessaie dans un moment.";
+  return e;
+}
+
 // ─── 3. la découverte, 4. les retouches ──────────────────────────────────────────────────────────────
 function Decouverte({ etat, occupe, faire }: { etat: EtatNouvelleFigurine; occupe: boolean; faire: (c: Record<string, unknown>) => Promise<void> }) {
   const faites = etat.propositions.filter((p): p is PropositionVue & { image: string } => p.etat === "fait" && Boolean(p.image));
@@ -396,7 +403,9 @@ function Decouverte({ etat, occupe, faire }: { etat: EtatNouvelleFigurine; occup
     return (
       <section className="nf-decouverte" aria-label="Ton Mini-moi">
         <p className="nf-titre">Oups, l’atelier a raté son coup.</p>
-        <p className="nf-doux">{derniere?.erreur || "Réessaie."}</p>
+        {/* (🐞 l'audit du 18 décembre 2026 : le message technique du moteur s'affichait tel quel, en anglais et coupé — on
+            dit ce qui arrive, avec nos mots ; le détail reste dans les journaux) */}
+        <p className="nf-doux">{erreurLisible(derniere?.erreur)}</p>
         <button type="button" className="nf-bouton" disabled={occupe || etat.restantes <= 0} onClick={() => void faire({ action: "refaire" })}>
           Réessayer
         </button>
@@ -535,7 +544,7 @@ const STYLES = `
 .nf-age small{font-size:12px;color:#7a5a3a}
 .nf section{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
 .nf h1,.nf-titre{margin:4px 0 0;font-size:28px;font-weight:800;letter-spacing:-.01em}
-.nf-doux{margin:0;color:#6b4a2b;line-height:1.45}
+.nf-doux{margin:0;color:#6b4a2b;line-height:1.45;overflow-wrap:anywhere}
 .nf-petit{margin:0;font-size:13px;color:#7d5a37}
 .nf-manque{margin:-4px 0 0;font-size:13.5px;font-weight:700;color:#8a4b1c}
 /* (l'audit du 28/11) « 🏠 Choisis ta pièce » reste en bas de l'écran, sans avoir à défiler sous le Mini-moi */
