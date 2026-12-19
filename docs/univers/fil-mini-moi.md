@@ -1,0 +1,54 @@
+# 📰 Le fil Mini-moi refait : un vrai fil, répondre avec son Mini-moi, lire une discussion
+
+Décidé par le propriétaire le 19 décembre 2026. Il l'emporte sur `figurines-photo.md` pour **ce qui est montré** dans le
+fil de l'onglet Figurines (la carte d'un post, la façon de répondre, la lecture des échanges) et sur
+`inviter-ajouter-partager.md` pour le Mini-moi de l'invitation.
+
+- Maquette (8 écrans, retouchée à 8 h 15 sur ses retours) : https://claude.ai/artifact/ARe4cXWFDoM64Lor6oR22u
+
+## 1. Ce qu'il a dit (19 décembre 2026, 8 h)
+
+« Ça ne fait pas du tout fil d'actualité, les boutons et les CTA sont quasi absents ; quand je veux répondre je n'ai aucun
+Mini-moi avec une réaction possible, ni l'ange ni le démon ; pas de zone de messagerie ; quand on répond plusieurs fois à
+la même personne on est complètement perdu. » Puis, sur la maquette : « c'est mieux », avec trois demandes : des bulles
+qui ne cachent plus la photo ou la vidéo, pouvoir répondre en lisant une conversation, et savoir qu'il y a un nouveau
+message.
+
+## 2. Les décisions
+
+1. **Une carte de fil** : en tête, le rond de son Mini-moi, son prénom, l'heure, et « À toi de répondre » (or) quand
+   c'est mon tour. Sous la photo, une barre de gros boutons toujours visibles. Dessous, les deux derniers messages, puis
+   un champ « Réponds à X… ».
+2. **Les bulles ne cachent plus la photo** : elles passent dans une bande juste sous la photo (ou la vidéo), avec une
+   pointe vers celui qui parle. Les Mini-moi restent assis sur le bord bas, les jambes dans le vide.
+3. **Répondre = choisir qui parle** : Moi, une de mes attitudes, mon Ange, mon Démon, ou les deux ; l'IA propose ;
+   public ou privé ; ma voix. Le Mini-moi choisi vient s'asseoir sur la photo pendant que j'écris.
+4. **Lire une discussion comme une messagerie** : une conversation par personne (puces « Avec moi · Fabiano · Teddy ·
+   Tout »), bulles à gauche et à droite dans l'ordre, séparateur « Nouveau », « ↩︎ Répondre » sur chaque message, la
+   photo en petit en haut qui rejoue le message touché. La conversation publique de deux autres : « Entrer dans leur
+   conversation » et « Me prévenir ».
+5. **Savoir qu'il y a du nouveau** : la notification (« Le Démon d'Élodie te répond » et sa phrase, un toucher ouvre ce
+   message) ; un bandeau rose en haut du fil tant que ce n'est pas lu ; des pastilles (rose = nouveau, or = à toi).
+6. **Inviter avec le Mini-moi choisi** (Moi, Moi qui rit, mon Ange, mon Démon), le Mini-moi d'aujourd'hui (plus
+   l'ancienne image dans son fauteuil) ; sur le portail, plus de rond derrière.
+
+## 3. Les lots (une PR chacun, fusion dès que la CI est verte)
+
+| Lot | Contenu | État |
+| --- | --- | --- |
+| F1 | La carte de fil (tête, barre Répondre · Discussion · Partager · Garder une place, aperçu des 2 derniers, champ « Réponds à X… ») ; les bulles dans la bande sous la photo | codé |
+| F2 | Répondre : « Qui répond ? » (moi, attitudes, Ange, Démon, les deux), l'IA aussi pour une réponse ; Réagir et Ange/Démon dans la barre | à faire |
+| F3 | Lire : conversations par personne, « Nouveau », répondre à un message, entrer dans une conversation publique, bandeau et pastilles | à faire |
+| F4 | Inviter avec le Mini-moi choisi, portail sans le rond | à faire |
+
+## 4. Le lot F1 dans le code
+
+- `fil-photos.tsx`, `Carte` : `Auteur` reçoit `sansBulles` (les bulles ne sont plus dessinées sur la photo) ; la bande
+  `.pcm-bande` les montre dessous (`.pcm-parole.gauche` pour l'auteur, ou son Ange et son Démon ; `.droite` pour l'invité
+  affiché, avec « + prénom · 2/3 » et ✊ toc toc). Les feuilles (S'asseoir, Répondre) gardent leurs bulles sur la photo
+  pour l'instant (F2).
+- La barre `.pcm-barre` : `[data-repondre]` (sur ma photo, répondre à l'invité affiché ; ailleurs, venir s'asseoir),
+  `[data-discussion]` (« ≡ Tout lire » en attendant F3), `[data-partager]`, `[data-garder]`. « Suivant › 2/3 » reste
+  dessous quand plusieurs se sont assis.
+- « À toi de répondre » : sur ma photo, un invité (ni moi, ni mis en scène) sans réponse de ma part ; chez un proche, son
+  dernier message est une réponse à moi.

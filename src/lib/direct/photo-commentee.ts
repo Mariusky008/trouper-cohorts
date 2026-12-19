@@ -242,6 +242,15 @@ export const PHRASES_PHOTO_COMMENTEE = {
   toutLire: "≡ Tout lire",
   repondre: "↩︎ Répondre",
   repondreA: (prenom: string) => `Répondre à ${prenom}`,
+  // (19 décembre 2026, le fil refait : la barre sous chaque post, l'aperçu, le champ « Réponds à X… »)
+  repondreCourt: "Répondre",
+  repondsA: (prenom: string) => `Réponds à ${prenom}…`,
+  discussion: (n: number) => (n ? `Discussion · ${n}` : "Discussion"),
+  partagerCourt: "Partager",
+  garderCourt: "Garder une place",
+  aToi: "À toi de répondre",
+  sonAnge: (qui: string) => (qui === "Ton" ? "Ton Ange" : `L'Ange de ${qui}`),
+  sonDemon: (qui: string) => (qui === "Ton" ? "Ton Démon" : `Le Démon de ${qui}`),
   repondu: "✓ Ton Mini-moi a répondu",
   personne: "Personne ne s'est encore assis à côté.",
   // (lot PC12)

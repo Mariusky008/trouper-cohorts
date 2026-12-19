@@ -186,11 +186,11 @@ function Visuel({ v, alt, paresseux }: { v: Pick<PhotoVue, "photo" | "sans" | "e
 }
 
 /** Ce que dit l'auteur sur sa photo : sa figurine (assise, ou dans une attitude), ou son ange et son démon qui se répondent. */
-function Auteur({ qui, texte, texte2, acteur, attitude, angeDemon, bulle, serre = false, reponse }: { qui: Qui; texte: string; texte2: string; acteur: Partial<Acteur> & { figurine: string }; attitude: Rush | null; angeDemon: PhotoVue["angeDemon"]; bulle?: React.ReactNode; /** (quelqu'un s'assoit à droite, ou sa place est gardée : le démon se pousse près de l'ange) */ serre?: boolean; /** (ping-pong : la réponse de l'auteur, à la place des deux bulles) */ reponse?: React.ReactNode }) {
+function Auteur({ qui, texte, texte2, acteur, attitude, angeDemon, bulle, serre = false, reponse, sansBulles = false }: { qui: Qui; texte: string; texte2: string; acteur: Partial<Acteur> & { figurine: string }; attitude: Rush | null; angeDemon: PhotoVue["angeDemon"]; bulle?: React.ReactNode; /** (quelqu'un s'assoit à droite, ou sa place est gardée : le démon se pousse près de l'ange) */ serre?: boolean; /** (ping-pong : la réponse de l'auteur, à la place des deux bulles) */ reponse?: React.ReactNode; /** (19 décembre 2026, le fil : les bulles passent SOUS la photo, dans la bande, pour ne plus la cacher) */ sansBulles?: boolean }) {
   if (qui === "ange-demon" && angeDemon)
     return (
       <>
-        {reponse ?? (
+        {sansBulles ? null : reponse ?? (
           <>
             {texte && <p className={`pcm-bulle pcm-bulle-ange${serre ? " serre" : ""}`}>{texte}</p>}
             {texte2 && <p className={`pcm-bulle pcm-bulle-demon${serre ? " serre" : ""}`}>{texte2}</p>}
@@ -202,7 +202,7 @@ function Auteur({ qui, texte, texte2, acteur, attitude, angeDemon, bulle, serre 
     );
   return (
     <>
-      {bulle ?? (texte ? <p className="pcm-bulle pcm-bulle-auteur">{texte}</p> : null)}
+      {sansBulles ? null : bulle ?? (texte ? <p className="pcm-bulle pcm-bulle-auteur">{texte}</p> : null)}
       <FigurineAuBord f={acteur} rush={qui === "reaction" ? attitude : null} pose="debout" />
     </>
   );
@@ -391,8 +391,29 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
     if (!r.error) onMaj();
   };
   const memeCamp = p.verdict ? p.commentaires.filter((c) => c.choix === p.verdict && !c.reponseA && !c.moi).map((c) => c.prenom) : [];
+  // (19 décembre 2026, le fil refait : `docs/univers/fil-mini-moi.md`) la photo reste entière, les bulles passent dessous
+  const angeDemonParle = p.qui === "ange-demon" && Boolean(p.angeDemon) && !reponse;
+  const bulleAuteur = reponse ?? (p.texte || p.voix ? { texte: p.texte, voix: p.voix, prive: false } : null);
+  // (« À toi de répondre » : sur ma photo, un invité attend ma réponse ; chez un proche, l'auteur m'a répondu en dernier)
+  const derniers = [...p.commentaires].sort((x, y) => x.cree.localeCompare(y.cree));
+  const dernier = derniers.at(-1);
+  const aToi = p.moi
+    ? invites.some((c) => !c.moi && !c.mise && !p.commentaires.some((r) => r.reponseA === c.id))
+    : Boolean(dernier?.reponseA && invites.find((c) => c.id === dernier.reponseA)?.moi);
+  const peutRepondre = (p.moi && invite && !invite.moi && !invite.mise) || p.peutCommenter;
+  const repondre = () => (p.moi && invite && !invite.moi && !invite.mise ? onRepondre(p, invite) : onAsseoir(p));
+  const apercu = derniers.slice(-2);
+  const nomDe = (c: CommentaireVue) => (c.moi ? "Toi" : c.prenom);
   return (
     <article className={`pcm-carte${p.place?.pourMoi ? " pour-moi" : ""}`} data-photo={p.id}>
+      <header className="pcm-tete">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {p.figurine ? <img src={p.figurine} alt="" /> : <span className="pcm-tete-vide" aria-hidden />}
+        <span className="pcm-tete-nom">
+          <b>{p.moi ? "Toi" : p.prenom}</b> <small>· {ilYa(p.cree)}</small>
+        </span>
+        {aToi && <span className="pcm-a-toi">{P.aToi}</span>}
+      </header>
       {p.place?.pourMoi && <p className="pcm-te-garde">{P.teGarde(p.prenom)}</p>}
       <div className={`pcm-photo${invite ? " avec-invite" : ""}${poussable ? " poussable" : ""}`} {...glisse}>
         <Visuel v={p} alt={`La photo de ${p.prenom}`} paresseux />
@@ -400,19 +421,12 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
         <Auteur
           qui={p.qui}
           serre={Boolean(invite || p.place)}
-          reponse={reponse ? <p className={`pcm-bulle pcm-bulle-auteur pcm-bulle-duo${reponse.prive ? " prive" : ""}`}><span className="pcm-repond">↩︎ à {invite?.moi ? "toi" : invite?.prenom}</span>{reponse.voix && <Ecouter key={reponse.id} voix={reponse.voix} />}{reponse.texte}</p> : undefined}
           texte={p.texte}
           texte2={p.texte2}
           acteur={{ assis: p.assis, debout: p.debout, figurine: p.figurine }}
           attitude={p.attitude}
           angeDemon={p.angeDemon}
-          bulle={
-            <p className={`pcm-bulle pcm-bulle-auteur${reponse?.prive ? " prive" : ""}`}>
-              {reponse && <span className="pcm-repond">↩︎ à {invite?.moi ? "toi" : invite?.prenom}</span>}
-              {(reponse ? reponse.voix : p.voix) && <Ecouter key={reponse?.id ?? p.id} voix={(reponse ? reponse.voix : p.voix)!} />}
-              {reponse ? reponse.texte : p.texte}
-            </p>
-          }
+          sansBulles
         />
         {!invite && p.place && (
           <span className="pcm-place" aria-label={p.place.pourMoi ? "Ta place" : P.gardee(p.place.prenom)}>
@@ -425,7 +439,6 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
             className={`pcm-invite${part ? " sort" : " entre"}`}
             style={dx ? { transform: `translateX(${dx}px) rotate(${Math.min(dx / 8, 14)}deg)`, transition: "none" } : undefined}
           >
-            {!part && <BulleInvite c={invite} camp={p.sans?.genre === "deux-choix" && invite.camp ? (invite.camp === 1 ? p.sans.a : p.sans.b) : undefined} />}
             <FigurineAuBord f={{ assis: invite.assis, figurine: invite.figurine }} cote="droite" largeur="30%" />
           </span>
         )}
@@ -440,50 +453,87 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
           </span>
         )}
       </div>
-      <footer className="pcm-pied">
-        <b>{p.moi ? "Toi" : p.prenom}</b>
-        {invite && <span className="pcm-ton-pastille">+ {invite.moi ? "toi" : invite.prenom}</span>}
-        {/* ✊ (lot AM4) pas encore mon proche : ma figurine peut aller frapper à sa porte */}
-        {invite?.ajout && <BoutonToc cle={invite.ajout} prenom={invite.prenom} figurine={invite.figurine} />}
-        <small>{ilYa(p.cree)}</small>
-      </footer>
+      <div className={`pcm-bande${invite || angeDemonParle ? " a-deux" : ""}`}>
+        {angeDemonParle ? (
+          <>
+            {p.texte && <div className="pcm-parole gauche"><small>{P.sonAnge(p.moi ? "Ton" : p.prenom)}</small><p className="pcm-bulle pcm-bulle-ange">{p.texte}</p></div>}
+            {p.texte2 && <div className="pcm-parole droite"><small>{P.sonDemon(p.moi ? "Ton" : p.prenom)}</small><p className="pcm-bulle pcm-bulle-demon">{p.texte2}</p></div>}
+          </>
+        ) : (
+          bulleAuteur && (
+            <div className="pcm-parole gauche">
+              <small>{p.moi ? "Toi" : p.prenom}{reponse && <> · ↩︎ à {invite?.moi ? "toi" : invite?.prenom}</>}</small>
+              <p className={`pcm-bulle pcm-bulle-auteur${bulleAuteur.prive ? " prive" : ""}`}>
+                {bulleAuteur.voix && <Ecouter key={reponse?.id ?? p.id} voix={bulleAuteur.voix} />}
+                {bulleAuteur.texte}
+              </p>
+            </div>
+          )
+        )}
+        {invite && !part && (
+          <div className="pcm-parole droite" key={invite.id}>
+            <small className="pcm-ton-pastille">+ {invite.moi ? "toi" : invite.prenom}{invites.length > 1 && <> · {rang + 1}/{invites.length}</>}</small>
+            <BulleInvite c={invite} camp={p.sans?.genre === "deux-choix" && invite.camp ? (invite.camp === 1 ? p.sans.a : p.sans.b) : undefined} />
+            {/* ✊ (lot AM4) pas encore mon proche : ma figurine peut aller frapper à sa porte */}
+            {invite.ajout && <BoutonToc cle={invite.ajout} prenom={invite.prenom} figurine={invite.figurine} />}
+          </div>
+        )}
+      </div>
       {p.verdict && <PastilleVerdict camp={p.verdict} prenom={p.moi ? "" : p.prenom} avec={memeCamp} />}
       {p.question && <ReponsesQuestion p={p} onTrancher={(c) => void trancher(c)} onRepondre={() => onAsseoir(p)} occupe={tranche} />}
-      {p.moi && poussable && <p className="pcm-aide pcm-pousser-aide">{P.pousserAide}</p>}
       <MiseDemandee p={p} onFait={onMaj} />
-      <div className="pcm-actions">
-        {invites.length > 1 && (
-          <button type="button" className="pcm-asseoir" onClick={pousser} aria-label={`${P.pousser(invite?.moi ? "ton Mini-moi" : invite?.prenom ?? "")}, ${P.suivant} (${rang + 1} sur ${invites.length})`}>
-            {P.suivant} <small>{rang + 1}/{invites.length}</small>
+      <div className="pcm-barre">
+        {peutRepondre && (
+          <button type="button" className="pcm-barre-bouton fort" onClick={repondre} data-repondre>
+            <span aria-hidden>💬</span>
+            {P.repondreCourt}
           </button>
         )}
-        {p.moi && invite && !invite.moi && !invite.mise && (
-          <button type="button" className="pcm-asseoir" onClick={() => onRepondre(p, invite)}>
-            {P.repondre}
-          </button>
-        )}
-        {p.peutCommenter && (
-          <button type="button" className={`pcm-asseoir${p.place?.pourMoi ? " fort" : ""}`} onClick={() => onAsseoir(p)}>
-            {P.asseoir}
+        <button type="button" className="pcm-barre-bouton" onClick={() => onToutLire(p)} disabled={!p.commentaires.length} data-discussion>
+          <span aria-hidden>≡</span>
+          {P.discussion(p.commentaires.length)}
+        </button>
+        {/* 📤 (lot AM6) mes posts avec une photo, hors de ClikMe : ma phrase seulement */}
+        {postPartageable(p) && (
+          <button type="button" className="pcm-barre-bouton" onClick={() => onPartager(p)} aria-label={PHRASES_PARTAGE.boutonAria} data-partager>
+            <span aria-hidden>📤</span>
+            {P.partagerCourt}
           </button>
         )}
         {p.moi && (
-          <button type="button" className="pcm-asseoir" onClick={() => onGarder(p)}>
-            {P.garder}
-          </button>
-        )}
-        {/* 📤 (lot AM6) mes posts avec une photo, hors de ClikMe : ma phrase seulement */}
-        {postPartageable(p) && (
-          <button type="button" className="pcm-asseoir" onClick={() => onPartager(p)} aria-label={PHRASES_PARTAGE.boutonAria} data-partager>
-            {PHRASES_PARTAGE.bouton}
-          </button>
-        )}
-        {p.commentaires.length > 0 && (
-          <button type="button" className="pcm-asseoir pcm-discret" onClick={() => onToutLire(p)}>
-            {P.toutLire}
+          <button type="button" className="pcm-barre-bouton" onClick={() => onGarder(p)} data-garder>
+            <span aria-hidden>🪑</span>
+            {P.garderCourt}
           </button>
         )}
       </div>
+      {invites.length > 1 && (
+        <button type="button" className="pcm-asseoir pcm-suivant" onClick={pousser} aria-label={`${P.pousser(invite?.moi ? "ton Mini-moi" : invite?.prenom ?? "")}, ${P.suivant} (${rang + 1} sur ${invites.length})`}>
+          {P.suivant} <small>{rang + 1}/{invites.length}</small>
+        </button>
+      )}
+      {p.moi && poussable && <p className="pcm-aide pcm-pousser-aide">{P.pousserAide}</p>}
+      {apercu.length > 0 && (
+        <ul className="pcm-apercu-fil">
+          {apercu.map((c) => (
+            <li key={c.id} className={c.prive ? "prive" : undefined}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={c.reponseA ? p.figurine : c.figurine} alt="" />
+              <span>
+                <b>{c.reponseA ? (p.moi ? "Toi" : p.prenom) : nomDe(c)}</b>
+                {c.reponseA && <small> ↩︎ {(() => { const a = invites.find((x) => x.id === c.reponseA); return a ? (a.moi ? "toi" : a.prenom) : ""; })()}</small>}{" "}
+                {c.prive && <small>🔒 </small>}
+                {c.texte}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {peutRepondre && (
+        <button type="button" className="pcm-repondre-champ" onClick={repondre}>
+          {P.repondsA(p.moi && invite ? (invite.moi ? "toi" : invite.prenom) : p.prenom)}
+        </button>
+      )}
     </article>
   );
 }
@@ -1606,8 +1656,6 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-voix-prete{display:flex;align-items:center;gap:12px;color:#fff}
 .pcm-voix-prete .pcm-ecouter{background:rgba(255,255,255,.12);margin:0}
 @media (prefers-reduced-motion:reduce){.pcm-ecouter.joue .pcm-onde i{animation:none}}
-.pcm-pied{display:flex;align-items:center;gap:8px;color:#fff;font-size:14px;padding:0 4px}
-.pcm-pied small{margin-left:auto;opacity:.6;font-size:12px}
 .pcm-ton-pastille{font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1)}
 .pcm-choix{display:flex;flex-direction:column;gap:10px}
 .pcm-gros{padding:16px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
@@ -1622,4 +1670,34 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-publier{width:100%;padding:14px;border-radius:14px;border:0;background:linear-gradient(135deg,#ff5fa8,#ff8a5c);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .pcm-publier:disabled,.pcm-modes button:disabled{opacity:.5;cursor:default}
 .pcm-erreur{color:#ff9a9a;font-size:14px;margin:10px 0 0}
+.pcm-tete{display:flex;align-items:center;gap:10px;color:#fff;padding:0 2px}
+.pcm-tete img,.pcm-tete-vide{width:38px;height:38px;border-radius:50%;object-fit:cover;object-position:50% 0;background:#2a1d18;flex:none}
+.pcm-tete-nom{flex:1;min-width:0;font-size:15px}
+.pcm-tete-nom small{opacity:.6;font-size:12.5px;font-weight:500}
+.pcm-a-toi{flex:none;padding:4px 10px;border-radius:999px;background:#f2c46b;color:#1a0f0a;font-size:12px;font-weight:800}
+.pcm-bande{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:-4px}
+.pcm-bande.a-deux{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pcm-bande:empty{display:none}
+.pcm-parole{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pcm-parole.droite{align-items:stretch;text-align:left}
+.pcm-parole > small{color:#cdb8a4;font-size:11.5px;font-weight:700;padding:0 4px;background:none;align-self:flex-start}
+.pcm-parole.droite > small{align-self:flex-end}
+.pcm-bande .pcm-bulle{position:relative;left:auto;right:auto;bottom:auto;font-size:14px;padding:8px 11px;box-shadow:none}
+.pcm-bande .pcm-bulle::after{left:22px;right:auto;bottom:auto;top:-9px;border:9px solid transparent;border-bottom-color:#fff;border-top:0}
+.pcm-bande .droite .pcm-bulle::after{left:auto;right:22px}
+.pcm-bande .pcm-bulle-demon::after{border-bottom-color:#ffe1dc}
+.pcm-bande .pcm-bulle.prive::after,.pcm-bande .pcm-bulle-invite.prive::after{border-bottom-color:#e9e0ff}
+.pcm-bande .pcm-parole .pcm-toc,.pcm-bande .pcm-parole button{align-self:flex-end}
+.pcm-barre{display:flex;gap:6px}
+.pcm-barre-bouton{flex:1 1 0;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;border-radius:14px;border:0;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.pcm-barre-bouton span{font-size:18px;line-height:1}
+.pcm-barre-bouton.fort{background:#ff2e9a;color:#140d0b}
+.pcm-barre-bouton:disabled{opacity:.45;cursor:default}
+.pcm-suivant{align-self:flex-end}
+.pcm-apercu-fil{list-style:none;margin:0;padding:0 2px;display:flex;flex-direction:column;gap:6px}
+.pcm-apercu-fil li{display:flex;gap:8px;align-items:flex-start;color:#fff;font-size:13.5px;line-height:1.35}
+.pcm-apercu-fil li.prive span{color:#d9ccff}
+.pcm-apercu-fil img{width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:50% 0;background:#2a1d18;flex:none}
+.pcm-apercu-fil small{opacity:.7}
+.pcm-repondre-champ{display:block;width:100%;text-align:left;padding:12px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:rgba(255,255,255,.6);font:inherit;font-size:14px;cursor:pointer}
 ` + CSS_BONS_PLANS + CSS_DOUBLE_VERDICT + CSS_PARTAGER_POST;

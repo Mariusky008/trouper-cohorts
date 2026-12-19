@@ -145,7 +145,7 @@ console.log("· Nina s'assoit sur la photo de Léa");
 await N.p.goto(`${BASE}/collection#figurines`, { waitUntil: "domcontentloaded" });
 await passerLesAccueils(N.p);
 ok(await attendre(async () => (await N.p.locator("body").innerText()).includes("Ce café a un sacré style")), "Nina voit la photo de Léa dans Figurines");
-await visible(N.p, "button", "M'asseoir à côté").click();
+await N.p.locator("[data-repondre]").filter({ visible: true }).first().click();
 await visible(N.p, "button", "J'écris").click();
 await N.p.locator("textarea:visible").first().fill("Je valide à fond");
 await N.p.locator("button").filter({ hasText: /^\s*M'asseoir\s*$/, visible: true }).first().click();
