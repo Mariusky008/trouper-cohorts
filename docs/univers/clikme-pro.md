@@ -6,7 +6,7 @@ parcours « cadeau du commerçant » attend sa validation ; pas de code avant.
 **En pause (le propriétaire, 18 décembre 2026, 16 h 11)** : on ne code pas encore la plateforme du commerçant. D'abord
 sécuriser l'appli et la tester pour voir comment tout fonctionne ; ClikMe Pro reprend ensuite.
 
-- Maquette v3 (8 écrans, § 10, refaite deux fois le 19 décembre 2026 après les analyses du propriétaire) : https://claude.ai/artifact/A6kGWofL2JmJrQFbQJQPV2 (sources dans le dossier du projet
+- Maquette v4 (§ 10, le trajet d'une scène et l'appli pro cliquable, 19 décembre 2026) : https://claude.ai/artifact/A6kGWofL2JmJrQFbQJQPV2 (sources dans le dossier du projet
   `clikme-pro/`).
 
 > Pas un générateur de vidéos : **deux personnages qui deviennent les ambassadeurs vivants de son commerce**, et une
@@ -268,26 +268,40 @@ Et une ligne qui l'aide : « Ce qui marche le mieux chez toi : les clashs du ven
 Les vues des réseaux (Instagram, TikTok) ne remontent pas d'elles-mêmes : au début, on compte les vues des liens ClikMe ;
 brancher les réseaux est un sujet à part, à étudier.
 
-## 10. La maquette (parcours « cadeau du commerçant »)
+## 10. La maquette (v4, 19 décembre 2026)
 
-Huit écrans. La v1 (une suite d'écrans centrée sur le cadeau, 18 décembre) a été refaite deux fois le 19 décembre
-d'après les analyses du propriétaire ; la v2 a validé le principe des rubriques et du parcours client, la v3 renforce la
-mémoire, la relation avec les clients, l'idée du jour et les épisodes :
+Le propriétaire a trouvé la v3 trop chargée de texte, sans barre de menu, avec un trajet incompris (« le commerçant
+diffuse, les gens voient quoi, ils atterrissent où, et lui, il voit sa cliente où ? ») et un moment clé, la diffusion,
+qui n'impressionnait pas. La v4 répond par deux choses, presque sans texte.
 
-1. **L'espace commerçant** : visibilité, réactions, retours mesurés ; « 📸 Créer une scène » en grand ; l'épisode en
-   cours ou le rendez-vous du jour ; les quatre autres fonctions en tuiles.
-2. **Créer une scène** : la photo, l'idée pour cette photo, la ligne « Ils se souviennent », un seul bouton, les
-   raccourcis Clash, Gourmand, Coulisses.
-3. **Diffuser partout** : la vidéo verticale en plein écran, la place libre « Ta place, client », Instagram, TikTok,
-   WhatsApp, Statut.
-4. **Mon univers** : l'Ange et le Démon, ce qu'ils savent en six cases, « Notre histoire », « Raconte-leur une
-   anecdote ».
-5. **Mes rendez-vous** : l'histoire en cours en épisodes, puis les rendez-vous fixes.
-6. **Mes résultats** : visibilité, engagement, retombées mesurées, par épisode ; les ventes non attribuées.
-7. **Le client répond en un geste** (page web sans compte) : le vote, l'attention du commerçant avec son code, puis le
-   Mini-moi en option.
-8. **La relation qui continue** : son Mini-moi dans la scène avec ses vrais mots, le Démon qui le reconnaît, « Mon
-   histoire avec Chez Kilian », le prochain épisode, son accord et « Effacer ».
+**Le trajet d'une scène, en cinq temps :**
+
+1. **Kilian prend la photo** : l'appareil photo, et l'idée de ses Mini-moi qui arrive toute seule (« Le procès du
+   croissant »).
+2. **La vidéo est prête** : 8 secondes en musique ; le titre tombe, l'Ange et le Démon entrent de chaque côté, les
+   bulles BD éclatent l'une après l'autre, la place libre « Ta place ! » clignote à la fin. Instagram, TikTok, WhatsApp
+   et « Diffuser partout ».
+3. **Ses clients la voient** sur leur réseau : un Reel de « chezkilian », avec un autocollant lien « 😈 Viens répondre
+   au Démon · clikme.fr/chez-kilian » et sa légende.
+4. **Élodie répond en un geste** sur la page du lien (sans appli ni compte) : la scène, « Innocent » ou « Coupable »,
+   l'attention de Kilian avec son code, puis « ✨ Mon Mini-moi sur sa place » si elle veut.
+5. **Kilian la voit arriver** dans l'onglet 👥 Clients de son appli : la scène avec le Mini-moi d'Élodie assis entre
+   les deux, « Élodie est entrée dans ta scène », « Répondre » (ses Mini-moi lui répondent), les votes, les codes
+   validés au comptoir.
+
+**L'appli pro, cliquable, avec une barre de menu à cinq onglets :**
+
+- 🏠 **Accueil** : sa dernière vidéo qui tourne, trois chiffres (vues, réactions, passages au comptoir), le prochain
+  épisode.
+- 👥 **Clients** : le fil de ce que font ses clients (réponses, votes, codes, nouveaux Mini-moi), « Répondre ».
+- **＋** (au centre, en rose) : la photo, l'idée, la vidéo prête, « Diffuser partout ».
+- 📺 **Épisodes** : l'histoire en cours, épisode par épisode, « Voir et valider ».
+- 😇 **Univers** : ses Mini-moi, ce qu'ils savent (six cases), leur histoire, une anecdote à raconter, et ses résultats
+  en trois colonnes.
+
+Les versions précédentes (v1 : une suite d'écrans autour du cadeau ; v2 : le tableau de bord en cinq fonctions, principe
+validé le 19 décembre à 8 h 36 ; v3 : mémoire, clients reconnus, idée du jour, épisodes) restent dans l'historique de la
+maquette.
 
 ## 11. La première version (après validation de la maquette)
 
