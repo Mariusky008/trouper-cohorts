@@ -8,6 +8,10 @@
 // le lien, passe la bande-annonce, « Crée ta figurine » mène tout droit au selfie avec l'invitation dans l'adresse ; sa
 // figurine faite, « Va t'asseoir » : Léa et Nina sont proches toutes les deux, assises à la même table. Nina voit la
 // photo de Léa, s'assoit à côté avec sa phrase ; Léa voit « + Nina ». Aucune erreur dans les pages.
+//
+// 🔒 Puis Zoé (le 3e parcours de l'audit, refait après chaque lot) : inscrite, mais pas proche de Léa — elle ne voit pas
+// sa photo, ne peut ni la commenter, ni répondre dessous, ni y garder une place ; sans compte, rien ne s'ouvre ; les
+// photos du fil ne sont données qu'en adresses signées.
 import { BASE as BASE_CI, D, F, lancer } from "./commun.mjs";
 import { lancerSecondeApp } from "../seconde-app.mjs";
 
@@ -171,7 +175,35 @@ await N.p.goto(`${BASE}/univers/activite`, { waitUntil: "domcontentloaded" });
 ok(await attendre(async () => /Léa[\s\S]*t’a répondu sous la photo[\s\S]*Merci, viens le goûter/.test(await N.p.locator('[data-ligne-activite^="photo:"]').first().innerText())), "Activité de Nina : « Léa t’a répondu sous la photo », sa réponse");
 await N.p.screenshot({ path: `${D}/invitation-nouveau-venu-4-activite.png` });
 
-ok(L.erreurs.length === 0 && N.erreurs.length === 0, `aucune erreur dans les pages${[...L.erreurs, ...N.erreurs].length ? ` (${[...L.erreurs, ...N.erreurs].join(" | ")})` : ""}`);
+// ═══ ZOÉ, INSCRITE MAIS PAS PROCHE DE LÉA ═══
+console.log("· Zoé (pas proche de Léa) ne voit ni ne touche sa photo");
+const Z = await telephone(IPHONE);
+await Z.p.goto(`${BASE}/univers/figurine`, { waitUntil: "domcontentloaded" });
+await inscrire(Z.p, "Zoé");
+const zoe = await idDe(Z.ctx);
+ok(Boolean(zoe) && zoe !== lea && zoe !== nina && !(await proches(zoe)).includes(lea), "Zoé a son compte, et n'est pas proche de Léa");
+const filDe = (t) => t.p.evaluate(async () => (await fetch("/api/direct/photo-commentee", { cache: "no-store" })).json().catch(() => ({})));
+const filZoe = JSON.stringify(await filDe(Z));
+ok(!filZoe.includes(idPhoto) && !filZoe.includes("Ce café a un sacré style"), "Zoé ne voit pas la photo de Léa");
+const poster = (t, corps) =>
+  t.p.evaluate(async (c) => (await fetch("/api/direct/photo-commentee", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(c) })).status, corps);
+const sCom = await poster(Z, { action: "commenter", id: idPhoto, texte: "Coucou", ton: null, ia: false });
+ok(sCom === 404, `Zoé ne peut pas la commenter (${sCom})`);
+const sRep = await poster(Z, { action: "repondre", id: idPhoto, a: deNina?.id, texte: "Moi aussi", ton: null, ia: false });
+ok(sRep === 403 || sRep === 404, `ni répondre dessous (${sRep})`);
+const sPlace = await poster(Z, { action: "garder-place", id: idPhoto, cle: "zoe" });
+ok(sPlace === 403 || sPlace === 404, `ni y garder une place (${sPlace})`);
+const comsApres = await (await fetch(`${STOCK}/photos-commentees/${idPhoto}-commentaires.json`)).json().catch(() => ({}));
+ok(!(comsApres.c ?? []).some((c) => c.h === zoe), "rien de Zoé n'a été écrit sous la photo");
+const V = await telephone(ANDROID);
+await V.p.goto(`${BASE}/collection`, { waitUntil: "domcontentloaded" });
+const sSans = await V.p.evaluate(async () => (await fetch("/api/direct/photo-commentee", { cache: "no-store" })).status);
+ok(sSans === 403, `sans compte, le fil des photos ne s'ouvre pas (${sSans})`);
+const filLea = await filDe(L);
+const sienne = (filLea.photos ?? []).find((x) => x.id === idPhoto);
+ok(Boolean(sienne) && /[?&]token=/.test(JSON.stringify(sienne)), "chez Léa, sa photo n'est donnée qu'en adresse signée");
+
+ok(L.erreurs.length === 0 && N.erreurs.length === 0 && Z.erreurs.length === 0, `aucune erreur dans les pages${[...L.erreurs, ...N.erreurs, ...Z.erreurs].length ? ` (${[...L.erreurs, ...N.erreurs, ...Z.erreurs].join(" | ")})` : ""}`);
 await b.close();
 arreter();
 console.log(echecs ? `\n${echecs} échec(s)` : "\nl'invitation d'un nouveau venu tient ✓");
