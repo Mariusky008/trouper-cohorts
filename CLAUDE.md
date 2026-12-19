@@ -125,6 +125,10 @@ plan », le Double Verdict « 📸 » de ＋ Créer), lisez d'abord `docs/univer
 ＋ Créer, le selfie qui devient figurine ; `?demo=photo|ange|figurine`), lisez d'abord `docs/univers/demo-pablito.md` :
 décidées le 17 décembre 2026.
 
+**Si vous travaillez sur ClikMe Pro** (l'Ange et le Démon du commerçant qui commentent ses photos, le Mini-moi qu'il offre
+à ses clients par QR code, le moteur de variété, la mémoire du commerce, les rendez-vous, l'abonnement), lisez d'abord
+`docs/univers/clikme-pro.md` : proposé le 18 décembre 2026, maquette à valider.
+
 Règles communes :
 
 - À l’écran, on dit « Mini-moi », jamais « figurine » (sauf les figurines à collectionner chez les commerçants) :
