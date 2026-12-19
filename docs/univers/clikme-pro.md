@@ -6,7 +6,7 @@ parcours « cadeau du commerçant » attend sa validation ; pas de code avant.
 **En pause (le propriétaire, 18 décembre 2026, 16 h 11)** : on ne code pas encore la plateforme du commerçant. D'abord
 sécuriser l'appli et la tester pour voir comment tout fonctionne ; ClikMe Pro reprend ensuite.
 
-- Maquette (8 écrans, § 10) : https://claude.ai/artifact/A6kGWofL2JmJrQFbQJQPV2 (sources dans le dossier du projet
+- Maquette v2 (8 écrans, § 10, refaite le 19 décembre 2026 après l'analyse du propriétaire) : https://claude.ai/artifact/A6kGWofL2JmJrQFbQJQPV2 (sources dans le dossier du projet
   `clikme-pro/`).
 
 > Pas un générateur de vidéos : **deux personnages qui deviennent les ambassadeurs vivants de son commerce**, et une
@@ -31,7 +31,27 @@ On dit **Mini-moi** à l'écran, jamais « figurine » (sauf pour les figurines 
 3. Les clients **entrent dans la scène** avec leur propre Mini-moi, et **leurs vrais mots**.
 4. L'Ange et le Démon du commerçant **ont une mémoire** : celle de son commerce d'abord.
 
-Et une question commerciale qui passe avant tout : **pourquoi il paie encore le mois suivant ?** (§ 8).
+Et une question commerciale qui passe avant tout : **pourquoi il paie encore le mois suivant ?** (§ 9). Ce que le
+commerçant doit se dire (le propriétaire, 19 décembre 2026) : « Si je quitte ClikMe Pro, je perds mes deux personnages,
+leur mémoire, mes scènes, mes rendez-vous et toute l'animation construite avec mes clients », et non « je perds mon
+générateur de vidéos ». La vidéo attire, les personnages fidélisent, la mémoire crée la continuité, les clients font
+grandir le réseau.
+
+**Ce que le commerçant voit (19 décembre 2026)** : pas une suite d'écrans, un tableau de bord en cinq fonctions.
+
+1. **📸 Créer une scène** : photo d'abord, trois styles en gros boutons (⚔️ Clash, 🤤 Gourmand, 🎬 Coulisses), un seul
+   bouton « Générer la vidéo et partager ». Le moteur de variété (§ 6) et la mémoire travaillent sans qu'il les voie :
+   pas d'étiquettes ni de filtres.
+2. **😇😈 Mon univers** : ses personnages et **leur histoire commune**, racontée en dates. La mémoire est une page à part
+   entière, pas un encadré ni un réglage de chatbot. Elle apprend seule de chaque scène ; il peut ajouter une anecdote
+   d'un message vocal.
+3. **👥 Mes clients** : Mini-moi activés, réponses, défis, invitations.
+4. **📅 Mes rendez-vous** : programmés, avec un rappel et une photo à prendre (§ 9).
+5. **📈 Mes résultats** : ce qui a marché et ce qui a ramené du monde (§ 9 bis).
+
+**L'accueil montre ses résultats à lui**, pas notre acquisition : vues, réactions des clients, retours en boutique. Le
+compteur de Mini-moi offerts passe dans Mes résultats. **La vidéo verticale** s'ouvre en plein écran dès qu'elle est
+prête, avec Instagram, TikTok, WhatsApp et Statut comme actions principales (« Diffuser partout »).
 
 ## 3. Ce qui existe déjà et sert de base
 
@@ -137,6 +157,13 @@ L'IA ne dit que ce qu'elle voit sur la photo et ce que le commerçant a noté.
 
 Le jeu : « Départage mon Ange et mon Démon ». Une **place libre** est laissée entre les deux sur la photo.
 
+**D'abord un geste, sans compte ni selfie** (19 décembre 2026) : le client qui boit son café vote d'un appui et reçoit
+tout de suite l'attention que le commerçant a choisie (ses mots, un code à montrer au comptoir, le cadeau offert qui
+existe déjà). **Le Mini-moi est proposé ensuite**, en bonus pour s'amuser (« Et si ton Mini-moi entrait dans la
+scène ? Offert par Chez Kilian »). Le tunnel selfie, fabrication, camp, réplique ne vient qu'après, pour qui le veut.
+
+Avec son Mini-moi :
+
 1. Le client choisit son camp : **😇 avec l'Ange**, **😈 avec le Démon**, **🙃 aucun des deux**, ou **💬 je leur réponds**.
 2. Il **écrit sa réplique ou l'enregistre avec sa vraie voix**. Un bouton « 💡 Des idées » peut proposer des répliques,
    qu'il choisit et peut réécrire, comme partout dans ClikMe. **Rien ne part sans son appui sur « Publier »**, et jamais
@@ -151,6 +178,10 @@ c'est là que le cadeau sert. Pendant la fabrication, sa réplique est déjà é
 prêt (la cloche 🛎️ le prévient).
 
 La formule récurrente : « Le Démon a un problème avec toi… Viens lui répondre ! »
+
+**La relation continue** : chez chaque commerçant, le client retrouve ses scènes, peut parler à l'Ange et au Démon,
+donner son avis sur un produit, relever un défi, et il est invité au prochain rendez-vous (« J'y serai ») ; la surprise
+des habitués lui dit combien de visites il lui reste.
 
 ## 8. La mémoire du commerce (d'abord), celle des clients (plus tard)
 
@@ -185,22 +216,42 @@ ClikMe doit devenir un rendez-vous dans son activité, pas un outil sorti pour u
 
 Le comptoir lui rappelle son rendez-vous (« C'est vendredi : ton duel ? ») et lui propose une photo à prendre.
 
-**À suivre dès le début** : scènes créées par commerçant, scènes partagées, clients qui créent leur Mini-moi grâce à un
-cadeau, clients qui reviennent jouer.
+**La surprise des habitués** (pour qui revient trois fois, code validé au comptoir) est le rendez-vous qui ramène du
+monde, et il se mesure.
+
+## 9 bis. Mes résultats : séparer l'attention, la participation et les visites
+
+ClikMe ne dit jamais qu'une publication a fait vendre sans un moyen de le savoir. Trois niveaux, bien séparés :
+
+- **On parle de toi** : vues des vidéos, scènes partagées, réactions et réponses.
+- **Tes clients jouent** : Mini-moi offerts et activés, clients qui ont participé, clients revenus participer, rendez-vous
+  suivis.
+- **Ils sont venus** : codes validés au comptoir (l'attention d'après le vote, la surprise des habitués), dont habitués.
+- **Ventes** : seulement ce qui passe par un code au comptoir. Le reste n'est pas attribué à ClikMe, et l'écran le dit.
+
+Et une ligne qui l'aide : « Ce qui marche le mieux chez toi : les clashs du vendredi ».
+
+Les vues des réseaux (Instagram, TikTok) ne remontent pas d'elles-mêmes : au début, on compte les vues des liens ClikMe ;
+brancher les réseaux est un sujet à part, à étudier.
 
 ## 10. La maquette (parcours « cadeau du commerçant »)
 
-Huit écrans, à valider avant tout code :
+Huit écrans, à valider avant tout code. La v1 (une suite d'écrans centrée sur le cadeau, 18 décembre) a été refaite le
+19 décembre d'après l'analyse du propriétaire :
 
-1. **Mes Mini-moi offerts** (comptoir) : compteur, QR code, lien, affichette.
-2. **Faire parler mes Mini-moi** : la photo du jour, le choix du moteur (famille et mécanisme), la mémoire qui se
-   souvient, « Une autre idée ».
-3. **La scène publiée** : l'Ange et le Démon du commerçant assis sur sa photo, la place libre « Entre ici ».
-4. **Le rendez-vous et la mémoire** (comptoir) : le duel de la semaine, ce que ses Mini-moi savent, les quatre chiffres.
-5. **Le client scanne** (page web, sans compte) : « Chez Kilian t'offre ton Mini-moi », la scène, voter tout de suite.
-6. **Créer mon Mini-moi** : le selfie, « offert par Chez Kilian ».
-7. **Choisir son camp et écrire sa réplique** (ou sa voix).
-8. **Les Mini-moi entrent en scène** : son Mini-moi entre l'Ange et le Démon, leur réponse, partager.
+1. **L'espace commerçant** : vues, réactions, retours en boutique ; « 📸 Créer une scène » en grand ; le rappel du
+   rendez-vous du jour ; les quatre autres fonctions en tuiles.
+2. **Créer une scène** : la photo, trois styles, « Générer la vidéo et partager ».
+3. **Diffuser partout** : la vidéo verticale en plein écran, la place libre « Ta place, client », Instagram, TikTok,
+   WhatsApp, Statut.
+4. **Mon univers** : l'Ange et le Démon, « Notre histoire » en dates, « Raconte-leur une anecdote ».
+5. **Mes rendez-vous** : la semaine programmée (duel du vendredi, produit de la semaine, tentation du jour, défi des
+   clients, nouveauté, surprise des habitués).
+6. **Mes résultats** : les trois niveaux du § 9 bis, et les ventes qui ne sont pas attribuées.
+7. **Le client répond en un geste** (page web sans compte) : le vote, l'attention du commerçant avec son code, puis le
+   Mini-moi en option.
+8. **La relation qui continue** : son Mini-moi dans la scène avec ses vrais mots, « Chez Kilian · mes scènes », le
+   prochain duel, la surprise des habitués.
 
 ## 11. La première version (après validation de la maquette)
 
@@ -210,10 +261,13 @@ Huit écrans, à valider avant tout code :
 | Plusieurs familles et mécanismes, choisis par le moteur | oui |
 | Vidéo verticale prête à partager | oui |
 | Historique des photos et répliques, photo déjà publiée reconnue | oui |
+| Tableau de bord en cinq fonctions, résultats en trois niveaux | oui |
 | Cadeau du Mini-moi (quota, compteur, QR code) | oui |
+| Client qui vote en un geste et reçoit l'attention du commerçant (code au comptoir) | oui |
 | Client qui rejoint la scène (camp et vraie réplique) | oui, simple |
 | Mémoire des clients | non (plus tard) |
-| Rendez-vous récurrents et défis | phase suivante |
+| Rendez-vous récurrents, surprise des habitués | oui (le propriétaire en fait le moteur de fidélité) |
+| Défis plus élaborés | phase suivante |
 | Abonnement et paiement | une fois les coûts mesurés et les prix fixés par le propriétaire |
 
 Les lots seront écrits ici une fois la maquette validée (une PR à la fois).
@@ -221,5 +275,5 @@ Les lots seront écrits ici une fois la maquette validée (une PR à la fois).
 ## 12. Questions ouvertes (au propriétaire)
 
 - Le cadeau fabrique-t-il tout de suite l'Ange et le Démon du client, ou seulement son Mini-moi (§ 4) ?
-- Le quota de cadeaux et de scènes par abonnement, et les prix : après la mesure du § 5.
+- Le quota de cadeaux et de scènes par abonnement, et les prix (29,90 €/mois évoqué le 19 décembre) : après la mesure du § 5.
 - Le commerçant a-t-il son Ange et son Démon complets (les 12 gestes, ≈ 2,20 $) compris dans l'abonnement ?
