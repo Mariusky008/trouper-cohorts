@@ -88,6 +88,13 @@ ok(!sansAdresses.includes(LEA.id) && !sansAdresses.includes(ZOE.id), "jamais un 
 ok((await appel(ZOE)).rencontre?.lui?.cle === r0?.lui?.cle, "le choix tient la journée");
 ok((await appel(MAX)).rencontre === null, "Max (16 ans) : pas de rencontre");
 
+// ═══ 😂 RI À LA MÊME SECONDE (leurs vraies réactions du fil, à leur seconde) ═══
+ok(!r0?.rireEnsemble, "pas encore de rire commun : rien");
+await json(`decouvrir/salons-vus/adultes/${VID}/${LEA.q}.json`, { h: LEA.id, prenom: "Léa", vu: Date.now(), reactions: [{ t: 30, sorte: "coeur", le }, { t: 161.4, sorte: "rire", le }] });
+await json(`decouvrir/salons-vus/adultes/${VID}/${ZOE.q}.json`, { h: ZOE.id, prenom: "Zoé", vu: Date.now(), reactions: [{ t: 30.2, sorte: "rire", le }, { t: 160.9, sorte: "rire", le }] });
+const rr = (await appel(ZOE)).rencontre;
+ok(rr?.rireEnsemble?.t === 160, `Zoé et Léa ont ri à la même seconde : 2:40 (un cœur contre un rire ne compte pas) (${JSON.stringify(rr?.rireEnsemble)})`);
+
 // ═══ « ET TOI ? » : SON VRAI CAMP ═══
 const c1 = await appel(ZOE, { action: "camp", camp: 1 });
 ok(c1.statut === 200 && c1.rencontre?.moi?.replique?.source === "camp" && c1.rencontre.moi.replique.texte.includes("« Énorme »") && c1.rencontre.ensemble === "deux-camps", `Zoé choisit « Énorme » : son Mini-moi le dit (« ${c1.rencontre?.moi?.replique?.texte} »), pas du même avis`);

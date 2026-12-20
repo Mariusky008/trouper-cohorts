@@ -47,7 +47,7 @@ le code**, une PR par lot, fusion en squash dès la CI verte.
 | L4 | **Le baromètre ClikMe** dans « Mes groupes » (décision 5) : la chaleur (quels gestes la font monter, son refroidissement sans interaction, la réciprocité), l'écran. **Déroulé retenu le 5 décembre** (« La bande sort du brouillard », section 0.1 ; maquette https://claude.ai/artifact/Wy6hjyqGX2Hsjh5t3Qx7xz) | Le pilier |
 | L5 | **La bande et son chat à cinq** (décision 6), 15-17 ans compris. **Déroulé retenu le 5 décembre** (section 0.1 : l'accord de chacun, le salon de la bande avec son historique repliable) | Le pilier |
 | L6 | **Le générique de la bande** (décision 7). **Fait le 5 décembre** (maquette https://claude.ai/artifact/8rKNkCj6y3HuLZPBF3Prob ; `mes-groupes.md`, « L6, le générique de la bande, dans le code ») : il se joue tout seul à la première entrée dans le salon, puis à la demande ; ceux qui ont dit oui, dans l'ordre de leur oui, « TOI » en dernier, puis « LA BANDE » ; celui qui arrive plus tard a son entrée seule chez les autres ; une étiquette changée compte au prochain ; sans musique | — |
-| L7 | **« En vrai »** (décision 8) | Le pilier |
+| L7 | **« En vrai »** (décision 8) | Le pilier **Abandonné le 20 décembre 2026 (décision du propriétaire).** |
 
 Ensuite : les camps (R2), Mes moments forts (R5), les passions (R6), 🎭 Figurines (R7), la chaîne (2.9), la partie 1 (4.4),
 puis la phase 4 (le portrait de la figurine, la correction de l'écrit). Le reste (le théâtre de 21 h, « ＋ Suivre », l'ancienne

@@ -50,10 +50,25 @@ commune : oui, c'est la règle. Sur carte, le même jour, il a choisi d'où vien
 
 | Lot | Ce qu'il fait | État |
 | --- | --- | --- |
-| RJ1 | Le choix du jour, la carte (sujet, répliques, « Et toi ? », rire ensemble), répondre (phrase, voix), la carte « t'a répondu », masquer, couper | ce lot |
+| RJ1 | Le choix du jour, la carte (sujet, répliques, « Et toi ? », rire ensemble), répondre (phrase, voix), la carte « t'a répondu », masquer, couper | fusionné (#539) |
+| RJ2 | 😂 « Vous avez ri à la même seconde · 2:40 » (§ 5) | fait le 20 décembre 2026 |
 
-## 4. Plus tard (pas fait)
+## 4. Ce qui n'est plus à faire
 
-- Les rires à la même seconde (« 😂 Vous avez ri à la même seconde · 2:41 ») : il faudrait relire les réactions de la
-  salle ; aujourd'hui, la scène dit « du même avis » ou « pas du même avis ».
-- La rencontre dans le clip de 21 h.
+- **La rencontre dans le clip de 21 h** : le clip du soir a été effacé avec l'ancien onglet Figurines (lot PC16 de
+  `figurines-photo.md`, 18 décembre 2026). Il n'y a plus de clip où la mettre.
+
+## 5. Le lot RJ2 : ri à la même seconde (20 décembre 2026)
+
+Demandé par le propriétaire le 20 décembre 2026 (« la rencontre du jour enrichie ») ; c'était le quatrième temps de la
+maquette validée le 12 décembre.
+
+- **Leurs vraies réactions** : celles laissées dans le fil des vidéos (et les salons ouverts), à leur seconde
+  (`decouvrir/salons-vus/<maison>/<vidéo>/<q>.json`, lu par `reactionsVuesDe` de `salons-ouverts-serveur.ts`, la
+  dernière séance du jour). Rien n'est inventé : sans deux vrais 😂, rien ne s'affiche.
+- **La règle** (`rireALaMemeSeconde`, `rencontre.ts`) : deux réactions « rire », à une seconde près
+  (`RENCONTRE.memeSecondeEcart`) ; s'il y en a plusieurs, la plus tôt ; la seconde rendue est la plus tôt des deux.
+- **À l'écran** (`rencontre-assise.tsx`) : la pastille rose « 😂 Vous avez ri à la même seconde · 2:40 » prend la place
+  de « 🤝 Du même avis » / « ⚖️ Pas du même avis » (`data-rire-ensemble`). Le choix de la personne ne change pas.
+- **Les essais** : `verifier-rencontre.mjs` (la règle) ; `navigateur/rencontre.mjs` (Zoé et Léa rient à 2:40, un cœur
+  contre un rire ne compte pas).

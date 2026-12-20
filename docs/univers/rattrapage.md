@@ -29,9 +29,9 @@ pression d'être là en direct.
 | T0 | Maquette | ✅ validée le 27 novembre 2026 |
 | T1 | Noter la séance : chaque réaction et chaque mot, avec la vidéo et sa seconde ; lire les séances | ✅ fait (#326) |
 | T2 | Le salon en rattrapage (la vidéo, les marques sur la barre, les souvenirs qui prennent la scène, les mots à leur seconde) | ✅ fait |
-| T3 | Réagir en décalé : les six émotions, « Ajouter à la séance », « ⏪ vu en rattrapage » | |
-| T4 | Ce que le groupe voit : la discussion, le journal, la notification douce, mes réactions quand ils revoient | |
-| T5 | Les entrées : la carte de l'essai, Absent / Plus tard, le journal, Activité 🛎️ | |
+| T3 | Réagir en décalé : les six émotions, « Ajouter à la séance », « ⏪ vu en rattrapage » | **Abandonné le 20 décembre 2026 (décision du propriétaire).** |
+| T4 | Ce que le groupe voit : la discussion, le journal, la notification douce, mes réactions quand ils revoient | **Abandonné le 20 décembre 2026 (décision du propriétaire).** |
+| T5 | Les entrées : la carte de l'essai, Absent / Plus tard, le journal, Activité 🛎️ | **Abandonné le 20 décembre 2026 (décision du propriétaire).** |
 
 ## T1, dans le code
 

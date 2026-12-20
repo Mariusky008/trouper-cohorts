@@ -46,6 +46,13 @@ ok(R.scoreRencontre({ ...base, sonCamp: 1, ecrit: true }) > R.scoreRencontre({ .
 ok(R.scoreRencontre({ ...base, sonCamp: 1, futurPote: true }) > R.scoreRencontre({ ...base, sonCamp: 1, ecrit: true }), "un futur pote passe d'abord");
 
 ok(R.ensembleDe(1, 1) === "meme-camp" && R.ensembleDe(1, 2) === "deux-camps" && R.ensembleDe(undefined, 1) === null, "du même avis, pas du même avis, ou rien");
+// 😂 rire à la même seconde : seulement deux vrais rires, à une seconde près ; la plus tôt des deux
+ok(R.rireALaMemeSeconde([{ t: 161.4, sorte: "rire" }], [{ t: 160.9, sorte: "rire" }]) === 160, "deux rires à une seconde près : la seconde la plus tôt");
+ok(R.rireALaMemeSeconde([{ t: 10, sorte: "rire" }], [{ t: 14, sorte: "rire" }]) === null, "deux rires trop loin : rien");
+ok(R.rireALaMemeSeconde([{ t: 10, sorte: "coeur" }], [{ t: 10, sorte: "rire" }]) === null, "un cœur n'est pas un rire");
+ok(R.rireALaMemeSeconde([{ t: 90, sorte: "rire" }, { t: 20, sorte: "rire" }], [{ t: 20.5, sorte: "rire" }, { t: 90, sorte: "rire" }]) === 20, "plusieurs moments : le premier");
+ok(R.rireALaMemeSeconde([], [{ t: 3, sorte: "rire" }]) === null, "sans réaction : rien");
+ok(R.PHRASES_RENCONTRE.rireEnsemble(161) === "😂 Vous avez ri à la même seconde · 2:41", "la phrase dit la seconde");
 ok(R.idRencontre("aaaa", "bbbb") === R.idRencontre("bbbb", "aaaa"), "la paire est la même pour les deux");
 ok(R.phraseRencontreLue("  trop   bien  ") === "trop bien" && R.phraseRencontreLue("x".repeat(200)).length === R.RENCONTRE.phraseMax, "la réplique, nettoyée, 70 signes au plus");
 
