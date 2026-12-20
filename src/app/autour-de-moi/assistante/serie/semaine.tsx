@@ -18,7 +18,7 @@ import { Partager } from "./partager";
 type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<Record<string, unknown> | null>;
 
 /** Déposer l'épisode filmé à son adresse signée (il ne passe pas par Vercel). */
-async function deposer(seau: string, chemin: string, jeton: string, f: File): Promise<boolean> {
+export async function deposer(seau: string, chemin: string, jeton: string, f: File): Promise<boolean> {
   const corps = new FormData();
   corps.append("cacheControl", "3600");
   corps.append("", f);

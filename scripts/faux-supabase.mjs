@@ -1025,6 +1025,12 @@ http
           consignesIA.push(`GTEXTE ${genere[1]} ${texte}`);
           if (texte.includes("TEXTE-ILLISIBLE")) return repondre(res, 200, { candidates: [{ content: { parts: [{ text: "pas du json" }] } }] });
           const ids = [...new Set([...texte.matchAll(/\[id:([a-z0-9]{8})\]/g)].map((x) => x[1]))];
+          // 📣 (lot P5) LES TROIS PROPOSITIONS D'UNE ANNONCE : chaque Mini-moi choisi reprend les mots du commerçant
+          if (texte.includes("Tu écris une ANNONCE courte")) {
+            const mots = /CE QUE LE COMMERÇANT VEUT ANNONCER[^«]*« ([^»]+) »/.exec(texte)?.[1] ?? "";
+            const propositions = [1, 2, 3].map((k) => ({ repliques: ids.map((id, i) => ({ qui: id, texte: i === 0 ? `${mots} (version ${k})` : `Réaction ${k} de ${i + 1}.` })) }));
+            return repondre(res, 200, { candidates: [{ content: { parts: [{ text: JSON.stringify({ propositions }) }] } }] });
+          }
           const seul = Number(/un seul épisode, n = (\d)/.exec(texte)?.[1]) || 0;
           // (P3) « Précédemment » : l'Ange puis le Démon, dès l'épisode 2 (et à l'épisode 1 s'il y a une mémoire)
           const cotes = /l'Ange \[id:([a-z0-9]{8})\] puis le Démon \[id:([a-z0-9]{8})\]/.exec(texte);
