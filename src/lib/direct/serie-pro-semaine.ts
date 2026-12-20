@@ -18,8 +18,44 @@ export const COUTS_SEMAINE = { texte: 0.004, voix: 0.0015 } as const;
 
 export type Replique = { qui: string; texte: string; voix?: string | null };
 export type EtatEpisode = "ecrit" | "voix" | "valide";
-export type Episode = { n: number; jour: string; titre: string; repliques: Replique[]; aSuivre: string; etat: EtatEpisode; video?: string | null; refaits: number };
-export type Semaine = { id: string; creee: string; photo: boolean; titre: string; episodes: Episode[] };
+/** ★ (P3) L'épisode spectacle (le premier de la semaine) : la photo où la troupe entre, animée 8 s en 720p. */
+export type Spectacle = { etat: "commande" | "pret" | "rate"; erreur?: string | null; le: string };
+export type Episode = {
+  n: number;
+  jour: string;
+  titre: string;
+  repliques: Replique[];
+  /** (P3) « Précédemment… » : l'Ange puis le Démon rappellent ce qui s'est VRAIMENT passé (une réplique chacun). */
+  precedemment?: Replique[];
+  aSuivre: string;
+  etat: EtatEpisode;
+  video?: string | null;
+  refaits: number;
+  spectacle?: Spectacle | null;
+};
+export type Semaine = { id: string; creee: string; photo: boolean; titre: string; episodes: Episode[]; /** spectacles commandés cette semaine */ spectacles?: number };
+
+/** ★ Un spectacle par semaine (son « Refaire » compris) : ≈ 0,13 $ l'image + ≈ 0,56 $ la vidéo de 8 s en 720p. */
+export const SPECTACLES_PAR_SEMAINE = 1;
+export const COUT_SPECTACLE = { image: 0.134, video: 0.56 } as const;
+
+// ─── la mémoire (P3) ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Ce que la série sait : seulement ce qui a été MONTRÉ dans un épisode validé (jamais un fait inventé). */
+export type Souvenir = { semaine: string; n: number; titre: string; resume: string; aSuivre: string };
+export type Memoire = { souvenirs: Souvenir[] };
+export const SOUVENIRS_GARDES = 16;
+
+/** ✓ Un épisode validé entre dans la mémoire (le même épisode revalidé remplace l'ancien souvenir). */
+export function retenir(m: Memoire | null, semaine: string, e: Episode, nom: (id: string) => string): Memoire {
+  const resume = e.repliques
+    .map((r) => `${nom(r.qui)} : ${r.texte}`)
+    .join(" / ")
+    .slice(0, 400);
+  const autres = (m?.souvenirs ?? []).filter((x) => !(x.semaine === semaine && x.n === e.n));
+  const souvenirs = [...autres, { semaine, n: e.n, titre: e.titre, resume, aSuivre: e.aSuivre }].sort((a, b) => (a.semaine === b.semaine ? a.n - b.n : a.semaine < b.semaine ? -1 : 1)).slice(-SOUVENIRS_GARDES);
+  return { souvenirs };
+}
 
 /** Le lundi (heure de Paris) de la semaine d'une date : l'identifiant de la semaine (AAAA-MM-JJ). */
 export function lundiDe(d = new Date()): string {
@@ -41,7 +77,7 @@ const jaugesEnMots = (j: Jauges) => `${(Object.keys(NOMS_JAUGES) as (keyof typeo
  * ✍️ LA CONSIGNE DE LA SEMAINE. La photo part avec elle. `seul` : n'écrire que cet épisode (« ↻ Refaire »), les autres
  * restant tels quels (ils sont donnés pour la suite).
  */
-export function consigneSemaine(o: { commerce: { nom: string; metier: string }; ton: Ton; troupe: Personnage[]; avant?: Semaine | null; seul?: number }): string {
+export function consigneSemaine(o: { commerce: { nom: string; metier: string }; ton: Ton; troupe: Personnage[]; avant?: Semaine | null; seul?: number; memoire?: Memoire | null }): string {
   const ton = TONS.find((t) => t.cle === o.ton)!;
   const vulgarite = plafondVulgarite(o.ton);
   const troupe = o.troupe
@@ -50,6 +86,16 @@ export function consigneSemaine(o: { commerce: { nom: string; metier: string }; 
   const deja = o.avant?.episodes.length
     ? `\nLA SEMAINE DÉJÀ ÉCRITE (garde-la, n'écris que l'épisode ${o.seul}, différent de sa version actuelle, et qui reste lié aux autres) :\n${o.avant.episodes.map((e) => `Épisode ${e.n} (${e.jour}) « ${e.titre} » : ${e.repliques.map((r) => `${o.troupe.find((p) => p.id === r.qui)?.nom ?? "?"} : ${r.texte}`).join(" / ")} — À suivre : ${e.aSuivre || "—"}`).join("\n")}\n`
     : "";
+  const ange = o.troupe.find((p) => p.role === "ange");
+  const demon = o.troupe.find((p) => p.role === "demon");
+  const souvenirs = o.memoire?.souvenirs ?? [];
+  const memoire = souvenirs.length
+    ? `\nLA MÉMOIRE DE LA SÉRIE (les épisodes déjà diffusés, du plus ancien au plus récent ; ce sont les SEULS faits connus) :\n${souvenirs.map((x) => `- Semaine du ${x.semaine}, épisode ${x.n} « ${x.titre} » : ${x.resume}${x.aSuivre ? ` (annoncé : ${x.aSuivre})` : ""}`).join("\n")}\nFais vivre les relations et les fils ouverts, ne répète pas les mêmes ressorts.\n`
+    : "";
+  const precedemment =
+    ange && demon
+      ? `- « precedemment » : « Précédemment chez ${o.commerce.nom}… » : DEUX répliques, l'Ange [id:${ange.id}] puis le Démon [id:${demon.id}], qui rappellent en une phrase chacun (chacun à sa façon) ce qui s'est passé dans l'épisode d'AVANT (l'épisode précédent de la semaine, ou le dernier de la mémoire pour l'épisode 1) ; uniquement des faits montrés, rien d'inventé ; vide [] pour l'épisode 1 s'il n'y a pas de mémoire.\n`
+      : "";
   return `Tu es la salle d'écriture d'une sitcom courte et irrévérencieuse (esprit Simpson, South Park, Les Guignols, mais avec sa propre signature) dont la star est un commerce : « ${o.commerce.nom} » (${o.commerce.metier}). Les personnages sont les Mini-moi (figurines 3D à grosse tête) de l'équipe, assis sur le bord bas de la photo de la semaine (jointe).
 
 LA TROUPE (n'utilise QUE ces personnages, avec leur id) :
@@ -63,9 +109,9 @@ LES RÈGLES :
 - N'invente AUCUN fait réel sur le commerce : pas de prix, pas de promotion, pas d'horaire, pas d'événement, pas de client réel. Les catastrophes sont petites, jouées, absurdes et visiblement fictives.
 - Une VRAIE personne ne dit jamais rien d'humiliant sur elle-même, sur son corps ou sa vie privée ; on se moque du caractère joué, jamais de la personne.
 - « aSuivre » : une phrase courte qui donne envie de voir l'épisode suivant, sans promettre ce qu'il ne montrera pas ; vide pour le dimanche.
-- En français, à l'oral, sans didascalies, sans emoji.
-${deja}
-RÉPONDS EN JSON SEUL : {"titre": "titre de la semaine", "episodes": [{"n": 1, "titre": "titre court", "repliques": [{"qui": "id", "texte": "…"}], "aSuivre": "…"}${o.seul ? "" : ", … (4 épisodes, n = 1 à 4)"}]}${o.seul ? ` — un seul épisode, n = ${o.seul}.` : ""}`;
+${precedemment}- En français, à l'oral, sans didascalies, sans emoji.
+${memoire}${deja}
+RÉPONDS EN JSON SEUL : {"titre": "titre de la semaine", "episodes": [{"n": 1, "titre": "titre court", "repliques": [{"qui": "id", "texte": "…"}], "precedemment": [{"qui": "id", "texte": "…"}], "aSuivre": "…"}${o.seul ? "" : ", … (4 épisodes, n = 1 à 4)"}]}${o.seul ? ` — un seul épisode, n = ${o.seul}.` : ""}`;
 }
 
 const s = (v: unknown) => (v == null ? "" : String(v)).replace(/[\u0000-\u001f<>]/g, " ").trim();
@@ -75,7 +121,7 @@ const court = (v: unknown, max: number) => {
 };
 
 /** 📥 La réponse du moteur, relue : seuls les personnages de la troupe parlent ; rien de trop long ; 4 épisodes (ou celui demandé). */
-export function lireSemaine(v: unknown, ids: string[], seul?: number): { titre: string; episodes: Omit<Episode, "etat" | "refaits">[] } | null {
+export function lireSemaine(v: unknown, ids: string[], seul?: number, cotes: string[] = []): { titre: string; episodes: Omit<Episode, "etat" | "refaits">[] } | null {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
   const liste = Array.isArray(o.episodes) ? o.episodes : [];
   const episodes: Omit<Episode, "etat" | "refaits">[] = [];
@@ -89,7 +135,14 @@ export function lireSemaine(v: unknown, ids: string[], seul?: number): { titre: 
       .slice(0, REPLIQUES_MAX)
       .map((r) => ({ qui: s(r.qui), texte: court(r.texte, REPLIQUE_MAX) }));
     if (repliques.length < 2) continue;
-    episodes.push({ n, jour: JOURS[n - 1], titre: court(e.titre, 60) || `Épisode ${n}`, repliques, aSuivre: n === 4 ? "" : court(e.aSuivre, 90) });
+    // (« Précédemment » : l'Ange et le Démon seulement, une réplique chacun au plus)
+    const precedemment = (Array.isArray(e.precedemment) ? e.precedemment : [])
+      .map((r) => (r && typeof r === "object" ? (r as Record<string, unknown>) : {}))
+      .filter((r) => cotes.includes(s(r.qui)) && s(r.texte))
+      .filter((r, i, l) => l.findIndex((x) => s(x.qui) === s(r.qui)) === i)
+      .slice(0, 2)
+      .map((r) => ({ qui: s(r.qui), texte: court(r.texte, REPLIQUE_MAX) }));
+    episodes.push({ n, jour: JOURS[n - 1], titre: court(e.titre, 60) || `Épisode ${n}`, repliques, ...(precedemment.length ? { precedemment } : {}), aSuivre: n === 4 ? "" : court(e.aSuivre, 90) });
     if (seul) break;
   }
   if (seul ? episodes.length !== 1 : episodes.length !== 4) return null;
@@ -110,4 +163,19 @@ export function jsonSouple(texte: string): unknown {
       return null;
     }
   }
+}
+
+// ─── ★ l'épisode spectacle (P3) : les consignes (à relire) ──────────────────────────────────────────────────────────────
+
+/** 🖼️ L'image de départ : la troupe ENTRE dans la photo de la semaine (première image : la photo ; les suivantes : les Mini-moi). */
+export function consigneImageSpectacle(o: { noms: string[]; titre: string }): string {
+  return `The first image is a real photo of a small business. The next images are collectible 3D bobblehead figurines (big heads, small bodies, glossy designer-toy render) of the cast: ${o.noms.join(", ")}. Create ONE photorealistic vertical 9:16 frame of THIS SAME place (same objects, same light, same colours, seen a bit closer, at the height of the figurines), where these exact figurines (same faces, outfits, wings, halo, horns, tail) are placed IN the scene, standing or sitting on the counter or the objects, at a size that makes them clearly visible (each about a quarter to a third of the frame height), close together, facing each other or the camera, ready to act a funny scene titled « ${o.titre} ». They cast real shadows and touch the surfaces. Keep the real objects of the photo recognisable. No text, no letters, no watermark, no extra people.`;
+}
+
+/** 🎥 La vidéo de 8 s : la scène jouée, d'après les répliques de l'épisode (sans paroles : les voix viennent après). */
+export function consigneVideoSpectacle(o: { repliques: { nom: string; texte: string }[] }): string {
+  return `The figurines in this scene come to life and act a short, lively comedy moment, like an animated feature film, without leaving the frame and without any new character appearing. The scene follows these lines (they are dubbed later, so mouths may move but no subtitles): ${o.repliques
+    .slice(0, 5)
+    .map((r) => `${r.nom}: "${r.texte.replace(/\^/g, "")}"`)
+    .join(" — ")}. Big expressive gestures, one surprising visual gag in the middle, reactions from the others, the camera stays still. Keep the place and the figurines exactly as in the first frame. No text on screen.`;
 }

@@ -128,9 +128,17 @@ function EcranEpisode({ serie, sem, n, appel, onRetour }: { serie: SeriePublique
   const [mot, setMot] = useState("");
   const nom = (id: string) => serie.personnages.find((p) => p.id === id)?.nom ?? "?";
 
+  // ★ (P3) le tournage du spectacle avance : le téléphone redemande toutes les 15 s
+  const enTournage = e.spectacle?.etat === "commande";
+  useEffect(() => {
+    if (!enTournage) return;
+    const t = window.setInterval(() => void appel("spectacle-suivre"), 15_000);
+    return () => window.clearInterval(t);
+  }, [enTournage, appel]);
+
   const monter = async () => {
     let ici = e;
-    if (e.repliques.some((r) => !r.son)) {
+    if ([...e.repliques, ...(e.precedemment ?? [])].some((r) => !r.son)) {
       const j = await appel("voix", { n }, "Ta troupe enregistre ses voix…");
       const s = j?.semaine as SemainePublique | undefined;
       if (!s) return;
@@ -143,7 +151,19 @@ function EcranEpisode({ serie, sem, n, appel, onRetour }: { serie: SeriePublique
     const persos: PersoMontage[] = serie.personnages.map((p) => ({ id: p.id, nom: p.nom, role: p.role, calme: p.rushes.calme, parle: p.rushes.parle, image: p.image }));
     const f = await monterEpisode(
       toile.current,
-      { photo: sem.photoUrl ?? "", persos, repliques: ici.repliques.map((r) => ({ qui: r.qui, texte: texteAffiche(r.texte, serie.ton), son: r.son })), commerce: serie.commerce.nom, n, jour: e.jour, titre: e.titre, aSuivre: e.aSuivre },
+      {
+        photo: sem.photoUrl ?? "",
+        persos,
+        repliques: ici.repliques.map((r) => ({ qui: r.qui, texte: texteAffiche(r.texte, serie.ton), son: r.son })),
+        commerce: serie.commerce.nom,
+        n,
+        jour: e.jour,
+        titre: e.titre,
+        aSuivre: e.aSuivre,
+        // (P3) « Précédemment » sur une image de l'épisode d'avant ; ★ la scène animée du spectacle
+        ...(ici.precedemment?.length ? { precedemment: { repliques: ici.precedemment.map((r) => ({ qui: r.qui, texte: texteAffiche(r.texte, serie.ton), son: r.son })), capture: sem.episodes.find((x) => x.n === n - 1)?.video } } : {}),
+        ...(e.spectacleVideo ? { spectacle: e.spectacleVideo } : {}),
+      },
       { filmer: true, onTemps: setTemps },
     ).catch(() => null);
     setJoue(false);
@@ -181,8 +201,36 @@ function EcranEpisode({ serie, sem, n, appel, onRetour }: { serie: SeriePublique
           )}
           {joue && <div style={{ position: "absolute", left: 0, bottom: 0, height: 4, width: `${temps * 100}%`, background: "var(--rose)" }} />}
         </div>
+        {n === 1 && !joue && !fichier && e.etat !== "valide" && (
+          <div className="ligne" data-spectacle={e.spectacle?.etat ?? "aucun"}>
+            <span style={{ fontSize: 26 }}>★</span>
+            <div style={{ flex: 1 }}>
+              <b>{e.spectacle?.etat === "pret" ? "Ta scène animée est prête" : e.spectacle?.etat === "commande" ? "Ta scène se tourne…" : "L’épisode spectacle"}</b>
+              <small>
+                {e.spectacle?.etat === "pret"
+                  ? "Ta troupe joue dans ta photo. Monte l’épisode."
+                  : e.spectacle?.etat === "commande"
+                    ? "Quelques minutes. Tu peux revenir plus tard."
+                    : e.spectacle?.etat === "rate"
+                      ? (e.spectacle.erreur ?? "Le tournage a échoué.")
+                      : "Ta troupe entre dans ta photo et la scène s’anime. Un par semaine."}
+              </small>
+            </div>
+            {!e.spectacle && (
+              <button type="button" className="puce" onClick={() => void appel("spectacle", {}, "Ta troupe entre dans ta photo…")} data-tourner>
+                Tourner
+              </button>
+            )}
+            {enTournage && <i className="charge" />}
+          </div>
+        )}
         {!joue && !fichier && (
           <div style={{ marginTop: 12 }}>
+            {e.precedemment?.map((r, i) => (
+              <p key={`p${i}`} className="sous" style={{ margin: "6px 0" }}>
+                <i>Précédemment</i> · <b>{nom(r.qui)}</b> : {texteAffiche(r.texte, serie.ton)}
+              </p>
+            ))}
             {e.repliques.map((r, i) => (
               <p key={i} className="sous" style={{ margin: "6px 0", color: "var(--txt)" }}>
                 <b>{nom(r.qui)}</b> : {texteAffiche(r.texte, serie.ton)}
@@ -205,7 +253,7 @@ function EcranEpisode({ serie, sem, n, appel, onRetour }: { serie: SeriePublique
           </>
         ) : (
           !joue && (
-            <button type="button" className="btn" onClick={() => void monter()} data-monter>
+            <button type="button" className="btn" disabled={enTournage} onClick={() => void monter()} data-monter>
               {e.etat === "valide" ? "▶ Remonter l’épisode" : "▶ Monter l’épisode"}
             </button>
           )

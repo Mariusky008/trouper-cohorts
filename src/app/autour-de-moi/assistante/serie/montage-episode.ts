@@ -12,6 +12,8 @@
  *   · la bulle part de celui qui parle (son nom en tête, une pointe vers lui) ; à partir de trois personnages, ceux qui
  *     écoutent sont assombris (à deux, personne) ; aucun rebond ;
  *   · « À suivre… » (ou le nom du commerce, le dimanche).
+ * (P3) Avant l'ouverture, « Précédemment chez… » : une image de l'épisode d'avant, l'Ange et le Démon assis au bord qui
+ * le rappellent. ★ L'épisode spectacle : la scène animée remplit l'écran, les bulles sont posées en haut.
  */
 import { detourer } from "@/lib/direct/detourage-vert";
 import { ASSISE_DANS_LE_RUSH, margeValide } from "@/lib/direct/photo-commentee";
@@ -30,7 +32,20 @@ const ECART = 0.35;
 
 export type PersoMontage = { id: string; nom: string; role: Role; calme?: { video: string; marge?: number }; parle?: { video: string; marge?: number }; image?: string };
 export type RepliqueMontage = { qui: string; texte: string; son?: string };
-export type Montage = { photo: string; persos: PersoMontage[]; repliques: RepliqueMontage[]; commerce: string; n: number; jour: string; titre: string; aSuivre: string };
+export type Montage = {
+  photo: string;
+  persos: PersoMontage[];
+  repliques: RepliqueMontage[];
+  commerce: string;
+  n: number;
+  jour: string;
+  titre: string;
+  aSuivre: string;
+  /** (P3) « Précédemment » : ses répliques (l'Ange, le Démon) et la vidéo de l'épisode d'avant (une image en est tirée). */
+  precedemment?: { repliques: RepliqueMontage[]; capture?: string };
+  /** (P3) ★ la scène animée de l'épisode spectacle. */
+  spectacle?: string;
+};
 
 /** Le format que ce téléphone sait filmer ("" : il ne sait pas). */
 export function formatEpisode(): string {
@@ -62,6 +77,32 @@ const video = (src: string) =>
     v.src = src;
     v.load();
   });
+
+/** Aller à un instant d'une vidéo (quatre secondes au plus d'attente). */
+const aller = (v: HTMLVideoElement, s: number) =>
+  new Promise<void>((ok) => {
+    const t = window.setTimeout(ok, 4000);
+    v.onseeked = () => {
+      window.clearTimeout(t);
+      ok();
+    };
+    v.currentTime = s;
+  });
+
+/** Une image tirée d'une vidéo (au milieu de ses répliques), en toile. */
+async function capture(src: string): Promise<HTMLCanvasElement | null> {
+  const v = await video(src);
+  if (!v) return null;
+  v.loop = false;
+  // (🎥 un WebM filmé par le téléphone ne dit pas sa durée : on va tout au bout pour qu'il la trouve)
+  if (!Number.isFinite(v.duration)) await aller(v, 1e9);
+  const d = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 10;
+  await aller(v, d * 0.55);
+  const c = document.createElement("canvas");
+  Object.assign(c, { width: v.videoWidth, height: v.videoHeight });
+  c.getContext("2d")?.drawImage(v, 0, 0);
+  return c;
+}
 
 /** Couper un texte en lignes qui tiennent dans `max` points. */
 function lignes(c: CanvasRenderingContext2D, t: string, max: number): string[] {
@@ -103,12 +144,18 @@ export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { f
   const systeme = `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
 
   // 1. la distribution : ceux qui parlent, dans l'ordre du bord
-  const qui = Array.from(new Set(m.repliques.map((r) => r.qui)));
-  const cast = m.persos.filter((p) => qui.includes(p.id)).sort((a, b) => rang(a.role) - rang(b.role)).slice(0, 4);
-  const fig = FIG[cast.length] ?? 370;
+  const distribution = (rs: RepliqueMontage[]) => {
+    const qui = Array.from(new Set(rs.map((r) => r.qui)));
+    return m.persos.filter((p) => qui.includes(p.id)).sort((a, b) => rang(a.role) - rang(b.role)).slice(0, 4);
+  };
+  const prec = m.precedemment?.repliques.length ? m.precedemment.repliques : [];
+  const castEp = distribution(m.repliques);
+  const castPrec = distribution(prec);
+  const cast = [...castEp, ...castPrec.filter((p) => !castEp.some((x) => x.id === p.id))];
 
   // 2. ce qu'il faut charger
-  const photo = await image(m.photo);
+  const [photo, image0, scene] = await Promise.all([image(m.photo), m.precedemment?.capture ? capture(m.precedemment.capture) : Promise.resolve(null), m.spectacle ? video(m.spectacle) : Promise.resolve(null)]);
+  if (scene) scene.loop = false;
   const charges = await Promise.all(
     cast.map(async (p) => {
       const [calme, parle, im] = await Promise.all([p.calme ? video(p.calme.video) : null, p.parle ? video(p.parle.video) : null, p.image ? image(p.image) : null]);
@@ -120,8 +167,9 @@ export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { f
 
   const Actx = (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext) as typeof AudioContext | undefined;
   const audio = Actx ? new Actx() : null;
+  const toutes = [...prec, ...m.repliques];
   const sons = await Promise.all(
-    m.repliques.map(async (r) => {
+    toutes.map(async (r) => {
       if (!audio || !r.son) return null;
       try {
         const b = await (await fetch(r.son)).arrayBuffer();
@@ -132,23 +180,40 @@ export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { f
     }),
   );
 
-  // 3. le temps : l'ouverture, chaque réplique (sa voix, ou le temps de la lire), la fin
-  let t = OUVERTURE;
-  const plan = m.repliques.map((r, i) => {
-    const d = sons[i]?.duration ?? Math.min(4.5, 1.2 + r.texte.length * 0.055);
+  // 3. le temps : « Précédemment », l'ouverture, chaque réplique (sa voix, ou le temps de la lire), la fin
+  let t = prec.length ? 0.5 : 0;
+  const duree = (r: RepliqueMontage, i: number) => sons[i]?.duration ?? Math.min(4.5, 1.2 + r.texte.length * 0.055);
+  const planPrec = prec.map((r, i) => {
+    const d = duree(r, i);
     const x = { r, debut: t, fin: t + d, son: sons[i] };
+    t += d + ECART;
+    return x;
+  });
+  const precFin = prec.length ? t + 0.2 : 0;
+  t = precFin + OUVERTURE;
+  const debutEp = t;
+  const plan = m.repliques.map((r, i) => {
+    const d = duree(r, prec.length + i);
+    const x = { r, debut: t, fin: t + d, son: sons[prec.length + i] };
     t += d + ECART;
     return x;
   });
   const total = t + FIN;
 
   // 4. le dessin d'un instant
-  const boites = charges.map((x, i) => {
-    const cx = cast.length === 1 ? W / 2 : 90 + (i * (W - 180)) / (cast.length - 1);
-    const l = (fig * 9) / 16;
-    return { ...x, x: cx - l / 2, y: BORD - ASSISE_DANS_LE_RUSH * fig, l, h: fig, cx };
-  });
-  const personnage = (b: (typeof boites)[number], parle: boolean, sombre: boolean) => {
+  const placer = (qui: PersoMontage[]) => {
+    const fig = FIG[qui.length] ?? 370;
+    return qui.map((p, i) => {
+      const x = charges.find((c) => c.p.id === p.id)!;
+      const cx = qui.length === 1 ? W / 2 : 90 + (i * (W - 180)) / (qui.length - 1);
+      const l = (fig * 9) / 16;
+      return { ...x, x: cx - l / 2, y: BORD - ASSISE_DANS_LE_RUSH * fig, l, h: fig, cx, n: qui.length };
+    });
+  };
+  const boitesEp = placer(castEp);
+  const boitesPrec = placer(castPrec);
+  type Boite = (typeof boitesEp)[number];
+  const personnage = (b: Boite, parle: boolean, sombre: boolean) => {
     const v = parle ? b.parle : b.calme;
     const k = parle ? b.marge.parle : b.marge.calme;
     c.save();
@@ -165,17 +230,17 @@ export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { f
     } else if (b.im) c.drawImage(b.im, b.x, b.y, b.l, b.h);
     c.restore();
   };
-  const bulle = (b: (typeof boites)[number], texte: string, age: number) => {
+  const bulle = (b: Boite, texte: string, age: number, enHaut = false) => {
     const k = Math.min(1, age / 0.15);
-    const largeur = cast.length <= 2 ? 560 : 440;
+    const largeur = enHaut || b.n <= 2 ? 560 : 440;
     c.save();
     c.font = `800 34px ${systeme}`;
     const ls = lignes(c, texte, largeur - 48).slice(0, 4);
     const l = Math.max(...ls.map((x) => c.measureText(x).width), c.measureText(b.p.nom.toUpperCase()).width * 0.7) + 48;
     const h = 62 + ls.length * 42;
-    const tete = b.y + b.h * 0.22;
-    const y = Math.max(CADRE.y + 20, tete - h - 34);
-    const x = Math.min(W - 30 - l, Math.max(30, b.cx - l / 2));
+    const tete = enHaut ? 120 : b.y + b.h * 0.22;
+    const y = enHaut ? 90 : Math.max(CADRE.y + 20, tete - h - 34);
+    const x = enHaut ? (W - l) / 2 : Math.min(W - 30 - l, Math.max(30, b.cx - l / 2));
     c.globalAlpha = k;
     c.translate(b.cx, tete);
     c.scale(0.7 + 0.3 * k, 0.7 + 0.3 * k);
@@ -185,12 +250,14 @@ export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { f
     c.fillStyle = "#fff";
     rondRect(c, x, y, l, h, 26);
     c.fill();
-    c.beginPath();
-    const px = Math.min(x + l - 40, Math.max(x + 40, b.cx));
-    c.moveTo(px - 18, y + h - 2);
-    c.lineTo(px + 18, y + h - 2);
-    c.lineTo(b.cx, Math.min(tete - 4, y + h + 30));
-    c.fill();
+    if (!enHaut) {
+      c.beginPath();
+      const px = Math.min(x + l - 40, Math.max(x + 40, b.cx));
+      c.moveTo(px - 18, y + h - 2);
+      c.lineTo(px + 18, y + h - 2);
+      c.lineTo(b.cx, Math.min(tete - 4, y + h + 30));
+      c.fill();
+    }
     c.shadowBlur = 0;
     c.fillStyle = COULEUR[b.p.role] ?? "#0f9f6e";
     c.font = `900 22px ${systeme}`;
@@ -222,27 +289,63 @@ export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { f
       .forEach((l, i) => c.fillText(l, W / 2, H / 2 + 200 + i * 40));
     c.restore();
   };
-  const dessiner = (s: number) => {
-    c.fillStyle = "#0d0a1a";
-    c.fillRect(0, 0, W, H);
+  const cadre = (fond: CanvasImageSource | null, fl: number, fh: number) => {
     c.fillStyle = "#fff";
     c.fillRect(CADRE.x - 8, CADRE.y - 8, CADRE.l + 16, CADRE.h + 16);
-    if (photo) {
-      const k = Math.max(CADRE.l / photo.width, CADRE.h / photo.height);
+    if (fond && fl && fh) {
+      const k = Math.max(CADRE.l / fl, CADRE.h / fh);
       const [l, h] = [CADRE.l / k, CADRE.h / k];
-      c.drawImage(photo, (photo.width - l) / 2, (photo.height - h) / 2, l, h, CADRE.x, CADRE.y, CADRE.l, CADRE.h);
+      c.drawImage(fond, (fl - l) / 2, (fh - h) / 2, l, h, CADRE.x, CADRE.y, CADRE.l, CADRE.h);
     } else {
       c.fillStyle = "#2a1d55";
       c.fillRect(CADRE.x, CADRE.y, CADRE.l, CADRE.h);
     }
-    const actuelle = plan.find((x) => s >= x.debut && s < x.fin + ECART);
+  };
+  const auBord = (boites: Boite[], p: typeof plan, s: number) => {
+    const actuelle = p.find((x) => s >= x.debut && s < x.fin + ECART);
     const parleur = actuelle && s < actuelle.fin ? actuelle.r.qui : null;
-    for (const b of boites) personnage(b, b.p.id === parleur, cast.length >= 3 && Boolean(actuelle) && b.p.id !== actuelle?.r.qui);
-    if (actuelle) {
-      const b = boites.find((x) => x.p.id === actuelle.r.qui);
-      if (b) bulle(b, actuelle.r.texte, s - actuelle.debut);
+    for (const b of boites) personnage(b, b.p.id === parleur, boites.length >= 3 && Boolean(actuelle) && b.p.id !== actuelle?.r.qui);
+    const b = actuelle && boites.find((x) => x.p.id === actuelle.r.qui);
+    if (actuelle && b) bulle(b, actuelle.r.texte, s - actuelle.debut);
+  };
+  const dessiner = (s: number) => {
+    c.fillStyle = "#0d0a1a";
+    c.fillRect(0, 0, W, H);
+    if (s < precFin) {
+      // « Précédemment chez… » : l'épisode d'avant, l'Ange et le Démon au bord
+      if (image0) cadre(image0, image0.width, image0.height);
+      else cadre(photo, photo?.width ?? 0, photo?.height ?? 0);
+      c.save();
+      c.fillStyle = "#0d0a1acc";
+      c.fillRect(CADRE.x, CADRE.y, CADRE.l, 70);
+      c.fillStyle = "#ffc83d";
+      const titre = `PRÉCÉDEMMENT CHEZ ${m.commerce.toUpperCase()}…`;
+      c.font = `900 30px ${systeme}`;
+      const k = Math.min(1, (CADRE.l - 40) / c.measureText(titre).width);
+      c.font = `900 ${Math.floor(30 * k)}px ${systeme}`;
+      c.textAlign = "center";
+      c.fillText(titre, W / 2, CADRE.y + 46);
+      c.restore();
+      auBord(boitesPrec, planPrec, s);
+      return;
     }
-    if (s < OUVERTURE) carton(s < OUVERTURE - 0.3 ? 1 : (OUVERTURE - s) / 0.3, m.commerce.toUpperCase(), m.titre, `Épisode ${m.n} · ${m.jour}`);
+    if (scene && s >= debutEp - 0.2) {
+      // ★ la scène animée remplit l'écran ; elle part avec l'épisode et s'arrête sur sa dernière image
+      if (scene.paused && !scene.ended && s < total - FIN) void scene.play().catch(() => undefined);
+      const k = Math.max(W / scene.videoWidth, H / scene.videoHeight);
+      const [l, h] = [scene.videoWidth * k, scene.videoHeight * k];
+      c.drawImage(scene, (W - l) / 2, (H - h) / 2, l, h);
+      const actuelle = plan.find((x) => s >= x.debut && s < x.fin + ECART);
+      const b = actuelle && placer(castEp).find((x) => x.p.id === actuelle.r.qui);
+      if (actuelle && b) bulle(b, actuelle.r.texte, s - actuelle.debut, true);
+    } else {
+      cadre(photo, photo?.width ?? 0, photo?.height ?? 0);
+      if (s >= debutEp) auBord(boitesEp, plan, s);
+    }
+    if (s >= precFin && s < debutEp) {
+      const age = s - precFin;
+      carton(age < OUVERTURE - 0.3 ? Math.min(1, age / 0.2 + (prec.length ? 0 : 1)) : (debutEp - s) / 0.3, m.commerce.toUpperCase(), m.titre, `Épisode ${m.n} · ${m.jour}`);
+    }
     const finDebut = total - FIN;
     if (s >= finDebut) carton(Math.min(1, (s - finDebut) / 0.3), m.commerce.toUpperCase(), m.aSuivre ? "À suivre…" : "Fin de la semaine", m.aSuivre);
   };
@@ -274,7 +377,7 @@ export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { f
   enreg?.start(250);
   const t0 = audio ? audio.currentTime + 0.05 : 0;
   if (audio)
-    for (const x of plan)
+    for (const x of [...planPrec, ...plan])
       if (x.son) {
         const src = audio.createBufferSource();
         src.buffer = x.son;
@@ -301,6 +404,7 @@ export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { f
   await Promise.race([fin, new Promise((ok) => window.setTimeout(ok, 3000))]);
   flux?.getTracks().forEach((x) => x.stop());
   for (const b of charges) for (const v of [b.calme, b.parle]) v?.pause();
+  scene?.pause();
   void audio?.close().catch(() => undefined);
   if (!format || !morceaux.length) return null;
   const type = format.split(";")[0];
