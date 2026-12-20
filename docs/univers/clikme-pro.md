@@ -151,6 +151,84 @@ commerciales ensuite : vues, réactions, clics, demandes, ventes **seulement si 
 valorise son activité et qu'il n'aurait pas pu la produire aussi facilement autrement ? » Si la réponse n'est pas assez
 forte, on n'ajoute ni tableau de bord, ni jeu, ni mémoire pour compenser : on revient au résultat visuel.
 
+## 10. La bible ClikMe : identité, personnages, feuilleton, son (20 décembre 2026)
+
+Texte du propriétaire du 20 décembre 2026, avec les ajouts qu'il a acceptés. Il fixe le ton de tous les épisodes.
+
+### L'identité : une sitcom irrévérencieuse
+
+**« ClikMe Pro. La comédie de votre quotidien. Sans langue de bois. »** On doit reconnaître un épisode ClikMe en quelques
+secondes, même sans le logo (comme les Simpson, South Park ou les Guignols, sans les copier). Cinq signatures :
+personnages immédiatement identifiables (voix, tempérament, expressions, défauts) ; dialogues qui s'opposent (jamais des
+phrases publicitaires) ; une dose de mauvaise foi ; un humour décalé (l'ordinaire tourne à la petite catastrophe) ; un
+feuilleton (les histoires ont des conséquences).
+
+Codes audiovisuels fixes : un jingle de 2 à 3 s avec un « clic » sonore ; l'Ange et le Démon assis sur le bord, narrateurs
+du « Précédemment » ; le **confessionnal** (un personnage seul face caméra qui commente) ; la **fiche d'identité** à la
+première apparition d'un personnage (nom, rôle, une jauge de caractère) ; le **gros mot bipé** (« BIIP » et `#@%!` dans
+la bulle) ; le **comique silencieux** (regard, soupir, zoom sur le visage avec un « dun dun »).
+
+### Les personnages : des rôles, pas des apparences
+
+Les Mini-moi représentent de vraies personnes : visage, coiffure, couleur de peau, âge apparent, morphologie et tenue
+viennent de leur photo, avec leur accord explicite. On ne remplace jamais une personne par un personnage générique.
+L'Ange et le Démon ont le visage du propriétaire. La personnalité n'est jamais déduite de l'apparence : elle est proposée,
+puis acceptée, modifiée ou refusée par la personne.
+
+| Rôle | Caractère | Moquerie | Vulgarité |
+| --- | --- | --- | --- |
+| Ange | raisonnable, ironique, pique avec élégance, sarcastique quand il perd patience | 2 | 0 |
+| Démon | provocateur sans filtre, mauvaise foi assumée, adore provoquer l'Ange | 5 | 3 |
+| Patron | fier, susceptible, veut le dernier mot, dépassé par ses personnages | 3 | 1 |
+| Employé | franc-parler, répond du tac au tac, connaît les manies du patron | 4 | 2 |
+| Client | imprévisible, exigences particulières, héros involontaire | 3 | 1 |
+| Trouble-fête | joueur, retourne une situation | réglable | réglable |
+
+Le client récurrent est **fictif par défaut** ; un vrai client seulement avec son accord.
+
+### Les réglages de caractère
+
+Chaque Mini-moi a ses réglages, envoyés **séparément** au moteur : le Démon à 5 en provocation ne rend pas Thomas (à 1)
+provocateur. Le commerçant en voit **quatre** (Moquerie, Provocation, Vulgarité, Énergie, de 0 à 5) et des caractères tout
+prêts ; le moteur garde aussi Ironie, Susceptibilité et Spontanéité. Chaque fiche porte aussi la voix, les expressions,
+les défauts, les tics de langage et les relations. Le commerçant choisit l'ambiance de sa série : Familial (aucune
+vulgarité), Décalé, Irrévérencieux, Sans filtre ; les réglages individuels priment, dans les limites suivantes.
+
+**Limites** : vulgarité plafonnée à **2 par défaut** (la série passe sur le compte public du commerce) ; « Sans filtre »
+seulement avec l'**accord écrit** de la personne représentée ; jamais de vulgarité ni d'humiliation visant un client, un
+employé ou une personne identifiable ; jamais de propos, d'opinion ou d'action attribués à une personne réelle sans sa
+validation (§ 7).
+
+### Les relations font l'histoire
+
+Le moteur garde qui connaît quoi de qui : l'Ange sait que le Démon dit n'importe quoi, le Démon sait faire sortir le
+patron de ses gonds, l'employé connaît ses manies, le patron prétend tout maîtriser. Il garde aussi les événements passés,
+les plaisanteries déjà faites, les rivalités, les ressorts déjà utilisés et les **suites promises**. La mémoire sert la
+continuité, jamais à inventer un événement.
+
+### Le feuilleton
+
+| Séquence | Durée | Contenu |
+| --- | --- | --- |
+| Générique | 2-3 s | logo, jingle, aperçu des personnages |
+| Précédemment | 3-5 s | l'Ange et le Démon rappellent le dernier fait marquant, sur une capture de l'épisode d'avant |
+| L'épisode du jour | 8-15 s | les personnages se répondent, un événement, un rebondissement |
+| À suivre… | 2-3 s | une phrase d'accroche, **seulement si la suite est réellement prévue** dans l'épisode suivant |
+
+Un épisode de lancement (8 à 12 s) présente le casting ; il évolue quand un nouvel employé rejoint la série. Rappel et
+annonce se font sans générer de vidéo (capture, rushes, montage).
+
+### L'identité sonore
+
+Une voix fixe par personnage, d'un épisode à l'autre (voix IA, exception du 20 décembre 2026 dans `CLAUDE.md` ; les vrais
+employés pourront enregistrer la leur). Essais : Ange posé et ironique, Démon énergique et rauque, Patron, Employée, voix
+off du feuilleton. Une petite signature sonore par personnage, une musique d'ambiance qui baisse sous les voix, des
+bruitages discrets sur les chutes. Les bulles restent pour ceux qui regardent sans le son. Dialogues naturels :
+interruptions, silences, réactions, changements de rythme.
+
+Coûts mesurés le 20 décembre 2026 : voix ≈ 0,01 $ par épisode (Gemini TTS) ; musique et jingle ≈ 0,04 $ chacun, une fois
+par série (Lyria) ; bruitages dessinés en code, gratuits.
+
 ---
 
 # Archives : pistes explorées les 18 et 19 décembre 2026
