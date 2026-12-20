@@ -93,7 +93,9 @@ export type Personnage = {
   erreur?: string | null;
   /** Compris dans l'abonnement, ou payé (`paiement`). */
   compris: boolean;
+  /** (P6) La session Stripe qui l'a payé (un personnage de plus) ; et sa commande (pour le retrouver au retour). */
   paiement?: string | null;
+  commande?: string | null;
   /** Ses selfies du jour (une image coûte, réussie ou non). */
   essais?: { jour: string; n: number } | null;
   cree: string;

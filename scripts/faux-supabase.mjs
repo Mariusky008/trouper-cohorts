@@ -675,6 +675,8 @@ const interactionsEssai = new Map();
 /** Une fausse MP4 : « ftyp » à son cinquième octet, comme une vraie, puis sa marque. */
 const fauxMp4 = (marque) => Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypmp42"), Buffer.alloc(1200), Buffer.from(marque)]);
 const consignesIA = [];
+/** 💳 (ClikMe Pro, lot P6) les sessions du faux Stripe Checkout. */
+const sessionsStripe = new Map();
 const pagesLues = [];
 // 🎲 LES MÈMES « SURPRENDS-MOI ! » DE LA FAUSSE IA : le premier pas encore dans la consigne (« déjà proposés ») ; un goût
 // pour les animaux, le sien ; et un qui parle d'alcool quand on le lui souffle (l'essai vérifie qu'il est écarté)
@@ -1054,6 +1056,26 @@ http
           .png()
           .toBuffer();
         return repondre(res, 200, { candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/png", data: png.toString("base64") } }] } }] });
+      }
+      // 💳 (ClikMe Pro, lot P6) LE FAUX STRIPE CHECKOUT : une session payée tout de suite, son adresse = le retour ;
+      // « STRIPE <montant> <quoi> » dans `/__ia`.
+      if (url.pathname === "/v1/checkout/sessions" && req.method === "POST") {
+        const f = new URLSearchParams((await corps(req)).toString());
+        const id = `cs_faux_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+        const metadata = {};
+        for (const [k, v] of f) {
+          const m = /^metadata\[(.+)\]$/.exec(k);
+          if (m) metadata[m[1]] = v;
+        }
+        const se = { id, object: "checkout.session", url: String(f.get("success_url")).replace("{CHECKOUT_SESSION_ID}", id), payment_status: "paid", metadata, amount_total: Number(f.get("line_items[0][price_data][unit_amount]")) || 0 };
+        sessionsStripe.set(id, se);
+        consignesIA.push(`STRIPE ${se.amount_total} ${metadata.quoi ?? "-"}`);
+        return repondre(res, 200, se);
+      }
+      const sessionStripe = /^\/v1\/checkout\/sessions\/(\w+)$/.exec(url.pathname);
+      if (sessionStripe && req.method === "GET") {
+        const se = sessionsStripe.get(sessionStripe[1]);
+        return se ? repondre(res, 200, se) : repondre(res, 404, { error: { type: "invalid_request_error", message: "No such checkout.session" } });
       }
       if (url.pathname === "/gemini/v1beta/interactions" && req.method === "POST") {
         if (req.headers["x-goog-api-key"] !== "faux") return repondre(res, 401, { error: { code: 401, message: "API key not valid" } });

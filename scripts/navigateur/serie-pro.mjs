@@ -230,6 +230,24 @@ vrai(!s.personnages.some((p) => p.id === elodie), "elle n'est plus dans la troup
 vrai((await invite(jeton, "etat")).statut === 404, "son lien ne marche plus");
 vrai((await pro(B, "retirer", { id: role(s, "ange").id })).statut === 400, "l'Ange ne se retire pas");
 
+// 💳 (P6) un personnage de plus : 9,90 € une fois
+r = await pro(B, "ajouter", { role: "client", nom: "Madame Rose", reel: false });
+vrai(r.statut === 200, "le 5e personnage compris");
+vrai((await pro(B, "ajouter", { role: "employe", nom: "Fabiano", reel: false })).statut === 402, "💳 au-delà de 5 : il faut payer");
+vrai((await pro(B, "acheter", { role: "employe", nom: "", reel: false })).statut === 400, "💳 sans prénom : non");
+r = await pro(B, "acheter", { role: "employe", nom: "Fabiano", metier: "Apprenti", reel: false });
+vrai(r.statut === 200 && r.url.includes("/serie-pro/paye?commande=") && !r.url.includes("jeton-test") && (await ia()).includes("STRIPE 990 serie-pro-personnage"), "💳 la page de paiement : 9,90 €, et son lien privé ne part pas chez Stripe");
+const retourPaye = await (await fetch(r.url)).text();
+vrai(retourPaye.includes("Fabiano entre dans ta série"), "💳 au retour : payé, vérifié chez Stripe");
+await fetch(r.url);
+s = (await pro(B, "etat")).serie;
+const fab = s.personnages.filter((x) => x.nom === "Fabiano");
+vrai(fab.length === 1 && fab[0].compris === false && fab[0].commande && !("paiement" in fab[0]), "💳 Fabiano entre dans la troupe une seule fois, payé (hors des 5 compris)");
+vrai((await (await fetch(r.url.replace(/session=[^&]+/, "session=cs_faux_inconnu123"))).text()).includes("Paiement pas trouvé"), "💳 une session inconnue : rien");
+await avancerJusqua(B, (x) => x.personnages.every((y) => y.fabrication === "pret" || y.fabrication === "attend-selfie"));
+await pro(B, "ecrire", { n: 4 });
+vrai((await ia()).filter((x) => x.startsWith("GTEXTE")).pop().match(/Fabiano[^\n]*NOUVEAU DANS LA SÉRIE/), "💳 la semaine écrit son arrivée");
+
 // ─── l'écran ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 const L = SITES.lou.slug;
 const b = await lancer();
@@ -359,6 +377,24 @@ await p.click("nav.barre button:has-text('Ma série')");
 await p.waitForSelector("[data-epinglee]", { timeout: 20_000 });
 vrai(true, "📌 l'annonce épinglée dans Ma série");
 await p.screenshot({ path: `${D}/serie-pro-15-epinglee.png` });
+// 💳 (P6) à l'écran : le 6e personnage se paie, puis il est dans la troupe
+await p.click("[data-onglet-troupe]");
+await p.click(".perso.ajout");
+await p.fill("[data-nom]", "Nina");
+await p.click("[data-mode='invente']");
+await p.click("[data-ajouter-ok]");
+await p.waitForSelector(".perso:has-text('Nina')", { timeout: 20_000 });
+await p.click(".perso.ajout");
+await p.fill("[data-nom]", "Hugo");
+await p.click("[data-mode='invente']");
+await p.waitForSelector("[data-payant]");
+vrai((await p.textContent("[data-ajouter-ok]")).includes("9,90"), "💳 au-delà des 5 compris : « Payer 9,90 € »");
+await p.screenshot({ path: `${D}/serie-pro-16-payer.png` });
+await p.click("[data-ajouter-ok]");
+await p.waitForSelector("[data-paye='ok']", { timeout: 20_000 });
+await p.screenshot({ path: `${D}/serie-pro-17-paye.png` });
+await p.waitForSelector(".perso:has-text('Hugo')", { timeout: 20_000 });
+vrai(true, "💳 payé, le téléphone revient dans Ma série : Hugo est dans la troupe");
 vrai(!deborde, "rien ne déborde");
 vrai(!erreurs.length, `aucune erreur (${erreurs.join(" | ")})`);
 await b.close();

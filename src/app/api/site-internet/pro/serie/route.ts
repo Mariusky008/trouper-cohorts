@@ -7,7 +7,8 @@
  *   · `commencer` {nom, metier} : le patron, son Ange, son Démon et le client fidèle ;
  *   · `reglages` {ton?, nom?, metier?} ;
  *   · `fiche` {id, nom?, metier?, caracteres?, jauges?, voix?} ;
- *   · `ajouter` {role, nom, metier, reel} (5 compris ; au-delà, le lot P6 : 9,90 € une fois) ; `retirer` {id} ;
+ *   · `ajouter` {role, nom, metier, reel} (5 compris) ; (P6) `acheter` {role, nom, metier, reel} : au-delà, 9,90 € une fois
+ *     (Stripe Checkout, retour sur `/serie-pro/paye`) ; `retirer` {id} ;
  *   · `selfie` {id, selfie, accord} : son Mini-moi (une image ≈ 0,067 $, trente secondes à une minute) ;
  *   · `lien` {id} : le lien d'un employé (son selfie, son caractère, son accord, sans compte) ;
  *   · `avancer` : un passage de la fabrique ; `refaire` {id} ;
@@ -73,6 +74,7 @@ import {
   tournerSpectacle,
   validerEpisode,
 } from "@/lib/direct/serie-pro-semaine-serveur";
+import { acheterPersonnage } from "@/lib/direct/serie-pro-paiement-serveur";
 import {
   annoncePublique,
   choisirTexte,
@@ -180,11 +182,18 @@ export async function POST(request: Request) {
       if (!role) return non("Quel rôle ?");
       const nom = texteCourt(p?.nom);
       if (!nom) return non("Son prénom.");
-      if (comprisRestants(serie) <= 0) return non(`Tes ${presents(serie).length} personnages compris sont pris. Un personnage de plus : bientôt, 9,90 € une fois.`, 402);
+      if (comprisRestants(serie) <= 0) return non(`Tes ${presents(serie).length} personnages compris sont pris. Un personnage de plus : 9,90 € une fois.`, 402);
       const nouveau = nouveauPersonnage({ id: nouvelId(), role, nom, metier: texteCourt(p?.metier) || MODELES[role].libelle, reel: p?.reel !== false, compris: true, ton: serie.ton });
       serie = { ...serie, personnages: [...serie.personnages, nouveau] };
       await ecrireSerie(supabase, siteId, serie);
       return rendre(serie, { id: nouveau.id });
+    }
+
+    // 💳 (P6) un personnage de plus : la page de paiement (9,90 € une fois) ; il entre dans la troupe au retour
+    if (action === "acheter") {
+      const r = await acheterPersonnage(supabase, siteId, serie, { role: p?.role, nom: p?.nom, metier: p?.metier, reel: p?.reel, origine: new URL(request.url).origin });
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      return NextResponse.json({ ok: true, url: r.url, commande: r.commande });
     }
 
     if (action === "retirer") {

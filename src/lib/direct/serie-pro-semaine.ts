@@ -86,11 +86,13 @@ export const jaugesEnMots = (j: Jauges) => `${(Object.keys(NOMS_JAUGES) as (keyo
  * ✍️ LA CONSIGNE DE LA SEMAINE. La photo part avec elle. `seul` : n'écrire que cet épisode (« ↻ Refaire »), les autres
  * restant tels quels (ils sont donnés pour la suite).
  */
-export function consigneSemaine(o: { commerce: { nom: string; metier: string }; ton: Ton; troupe: Personnage[]; avant?: Semaine | null; seul?: number; memoire?: Memoire | null }): string {
+export function consigneSemaine(o: { commerce: { nom: string; metier: string }; ton: Ton; troupe: Personnage[]; avant?: Semaine | null; seul?: number; memoire?: Memoire | null; lancee?: string | null; maintenant?: Date }): string {
+  // (P6) arrivé dans la série après son lancement, il y a moins de 8 jours : son entrée s'écrit cette semaine
+  const nouveau = (p: Personnage) => Boolean(o.lancee && p.cree > o.lancee && (o.maintenant ?? new Date()).getTime() - new Date(p.cree).getTime() < 8 * 86_400_000);
   const ton = TONS.find((t) => t.cle === o.ton)!;
   const vulgarite = plafondVulgarite(o.ton);
   const troupe = o.troupe
-    .map((p) => `- [id:${p.id}] ${p.nom} — ${MODELES[p.role].libelle}${p.reel ? " (une VRAIE personne)" : p.role === "ange" || p.role === "demon" ? ` (le petit ${p.role === "ange" ? "Ange" : "Démon"} du patron, assis au bord de l'image, il commente)` : " (personnage inventé)"}${p.metier && p.metier !== MODELES[p.role].libelle ? `, ${p.metier}` : ""}. Caractère : ${p.caracteres.join(", ") || "—"}. ${jaugesEnMots(p.jauges)}.`)
+    .map((p) => `- [id:${p.id}] ${p.nom} — ${MODELES[p.role].libelle}${p.reel ? " (une VRAIE personne)" : p.role === "ange" || p.role === "demon" ? ` (le petit ${p.role === "ange" ? "Ange" : "Démon"} du patron, assis au bord de l'image, il commente)` : " (personnage inventé)"}${p.metier && p.metier !== MODELES[p.role].libelle ? `, ${p.metier}` : ""}${nouveau(p) ? ". NOUVEAU DANS LA SÉRIE : écris son arrivée cette semaine (son entrée, comment les autres l'accueillent)" : ""}. Caractère : ${p.caracteres.join(", ") || "—"}. ${jaugesEnMots(p.jauges)}.`)
     .join("\n");
   const deja = o.avant?.episodes.length
     ? `\nLA SEMAINE DÉJÀ ÉCRITE (garde-la, n'écris que l'épisode ${o.seul}, différent de sa version actuelle, et qui reste lié aux autres) :\n${o.avant.episodes.map((e) => `Épisode ${e.n} (${e.jour}) « ${e.titre} » : ${e.repliques.map((r) => `${o.troupe.find((p) => p.id === r.qui)?.nom ?? "?"} : ${r.texte}`).join(" / ")} — À suivre : ${e.aSuivre || "—"}`).join("\n")}\n`
