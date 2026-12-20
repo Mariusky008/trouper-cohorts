@@ -1006,7 +1006,8 @@ function Ecran({ commerce, onChanger }: { commerce: Commerce; onChanger?: () => 
           carnet={<CarteCarnet carnet={carnet} onOuvrir={() => setPhase({ ou: "carnet" })} />}
           famille={
             <>
-              {/* 🎬 CLIKME PRO : « Ma série » (`docs/univers/clikme-pro.md`), en tête quand elle est ouverte */}
+              <CarteFamille famille={famille} slug={commerce.reel?.slug} onOuvrir={() => setPhase({ ou: "famille" })} />
+              {/* 🎬 CLIKME PRO : « Ma série » (`docs/univers/clikme-pro.md`), juste après sa famille (qui reste en tête) */}
               {commerce.serie && (
                 <a className="ak-second" href={commerce.serie} data-ma-serie>
                   <span className="ak-second-i" aria-hidden="true">
@@ -1019,7 +1020,6 @@ function Ecran({ commerce, onChanger }: { commerce: Commerce; onChanger?: () => 
                   <s aria-hidden="true">›</s>
                 </a>
               )}
-              <CarteFamille famille={famille} slug={commerce.reel?.slug} onOuvrir={() => setPhase({ ou: "famille" })} />
             </>
           }
           ticket={<CarteTicket commerce={commerce} dossier={dossier} carnet={carnet} semaine={chiffres} onCarnet={() => setPhase({ ou: "carnet" })} />}
