@@ -20,6 +20,12 @@
  *   · (P3) `spectacle` : tourner l'épisode spectacle (le 1, un par semaine) ; `spectacle-suivre` : où en est le tournage ;
  *   · (P4) `lien-episode` {n} : son lien public ; `partage` {n, ou} : noter où il l'a partagé ; `reglages` {rappel} : l'heure
  *     du rappel pour publier (ou null : éteint).
+ * Les annonces (lot P5, `serie-pro-annonce-serveur.ts`) :
+ *   · `annonces` : les siennes et ce qu'il reste ce mois-ci ; `annonce-nouvelle` {texte, qui, ou, voix, photo?} ;
+ *   · `annonce-proposer` {id} (✨ trois dialogues) ; `annonce-texte` {id, k | lignes} ; `annonce-voix` {id} ;
+ *   · `annonce-depot` {id, quoi: voix|video, type, i?} ; `annonce-ma-voix` {id, i, fichier} ;
+ *   · `annonce-scene` {id} (dans la scène ; animée) ; `annonce-suivre` {id} ; `annonce-valider` {id, fichier} ;
+ *   · `annonce-lien`, `annonce-partage` {ou}, `annonce-epingler` {oui}, `annonce-effacer` {id}.
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -67,6 +73,25 @@ import {
   tournerSpectacle,
   validerEpisode,
 } from "@/lib/direct/serie-pro-semaine-serveur";
+import {
+  annoncePublique,
+  choisirTexte,
+  depotDansAnnonce,
+  direAnnonce,
+  effacerAnnonce,
+  epinglerAnnonce,
+  fabriquerScene,
+  garderMaVoix,
+  lesAnnonces,
+  lienAnnonce,
+  lireAnnonce,
+  nouvelleAnnonce,
+  partageAnnonce,
+  proposerAnnonce,
+  quotasAnnonces,
+  suivreAnnonce,
+  validerAnnonce,
+} from "@/lib/direct/serie-pro-annonce-serveur";
 
 export const dynamic = "force-dynamic";
 /** Une image prend de trente secondes à deux minutes. */
@@ -258,6 +283,50 @@ export async function POST(request: Request) {
       if ("erreur" in r) return non(r.erreur);
       sem = r.semaine;
       return avecSemaine(sem);
+    }
+
+    // ─── les annonces (lot P5) ───
+    if (action === "annonces" || action.startsWith("annonce-")) {
+      if (!serie.lancee) return non("Entre d’abord dans ta série.");
+      const avec = async (a: Awaited<ReturnType<typeof lireAnnonce>>, plus: Record<string, unknown> = {}) => rendre(serie, { annonce: a ? await annoncePublique(supabase, siteId, a) : null, quotas: quotasAnnonces(serie as Serie), ...plus });
+      if (action === "annonces") return rendre(serie, { annonces: await lesAnnonces(supabase, siteId), quotas: quotasAnnonces(serie) });
+      if (action === "annonce-nouvelle") {
+        const photo = p?.photo ? photoDe(p.photo) : null;
+        if (p?.photo && !photo) return non("Photo trop lourde (3 Mo au plus).");
+        const r = await nouvelleAnnonce(supabase, siteId, serie, { texte: p?.texte, qui: p?.qui, ou: p?.ou, voix: p?.voix, photo });
+        if ("erreur" in r) return non(r.erreur, r.statut);
+        return avec(r.annonce);
+      }
+      const a = await lireAnnonce(supabase, siteId, s(p?.id));
+      if (!a) return non("Quelle annonce ?", 404);
+      type R = { annonce: NonNullable<typeof a>; serie?: Serie } | { erreur: string; statut: number };
+      const suite = async (r: R, plus: Record<string, unknown> = {}) => {
+        if ("erreur" in r) return non(r.erreur, r.statut);
+        if (r.serie) serie = r.serie;
+        return avec(r.annonce, plus);
+      };
+      if (action === "annonce-proposer") return suite(await proposerAnnonce(supabase, siteId, serie, a));
+      if (action === "annonce-texte") return suite(await choisirTexte(supabase, siteId, a, { k: p?.k, lignes: p?.lignes }));
+      if (action === "annonce-voix") return suite(await direAnnonce(supabase, siteId, serie, a));
+      if (action === "annonce-depot") {
+        const r = await depotDansAnnonce(supabase, siteId, a, p?.quoi === "voix" ? "voix" : "video", s(p?.type), Math.max(0, Math.min(4, Number(p?.i) || 0)));
+        if ("erreur" in r) return non(r.erreur, r.statut);
+        return NextResponse.json({ ok: true, ...r });
+      }
+      if (action === "annonce-ma-voix") return suite(await garderMaVoix(supabase, siteId, a, Number(p?.i), s(p?.fichier)));
+      if (action === "annonce-scene") return suite(await fabriquerScene(supabase, siteId, serie, a));
+      if (action === "annonce-suivre") return avec(await suivreAnnonce(supabase, siteId, a));
+      if (action === "annonce-valider") return suite(await validerAnnonce(supabase, siteId, a, s(p?.fichier)));
+      if (action === "annonce-lien") {
+        const r = await lienAnnonce(supabase, siteId, a);
+        return "erreur" in r ? non(r.erreur, r.statut) : avec(r.annonce, { lien: `/serie-pro/episode/${r.jeton}` });
+      }
+      if (action === "annonce-partage") return suite(await partageAnnonce(supabase, siteId, a, s(p?.ou)));
+      if (action === "annonce-epingler") return avec(await epinglerAnnonce(supabase, siteId, a, p?.oui !== false));
+      if (action === "annonce-effacer") {
+        await effacerAnnonce(supabase, siteId, a);
+        return rendre(serie, { annonces: await lesAnnonces(supabase, siteId), quotas: quotasAnnonces(serie) });
+      }
     }
 
     return non("Action inconnue.");

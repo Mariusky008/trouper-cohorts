@@ -51,7 +51,7 @@ const json = (b: Buffer | null): Record<string, unknown> => {
 // ─── 🧠 la mémoire (P3) : `serie-pro/<id>/memoire.json` ───
 export async function lireMemoire(supabase: Supabase, siteId: string): Promise<Memoire> {
   const o = json(await depotDans(supabase, `serie-pro/${siteId}`).lire("memoire.json").catch(() => null));
-  return { souvenirs: Array.isArray(o.souvenirs) ? (o.souvenirs as Memoire["souvenirs"]) : [] };
+  return { souvenirs: Array.isArray(o.souvenirs) ? (o.souvenirs as Memoire["souvenirs"]) : [], ...(Array.isArray(o.annonces) ? { annonces: o.annonces as NonNullable<Memoire["annonces"]> } : {}) };
 }
 
 export async function lireLaSemaine(supabase: Supabase, siteId: string, id = lundiDe()): Promise<Semaine | null> {
@@ -100,9 +100,9 @@ export async function deposerPhoto(supabase: Supabase, siteId: string, photo: Bu
 const modeleImageSpectacle = () => s(process.env.CLIKME_PRO_SPECTACLE_IMAGE_MODEL) || "gemini-3-pro-image";
 
 /** 🖼️ Une image à partir de plusieurs (la photo, puis les Mini-moi), en 9:16. */
-async function imageAvecReferences(refs: Buffer[], consigne: string): Promise<Buffer | { erreur: string }> {
+export async function imageAvecReferences(refs: Buffer[], consigne: string, modele = modeleImageSpectacle()): Promise<Buffer | { erreur: string }> {
   const parts = [{ text: consigne }, ...(await Promise.all(refs.map(async (b) => ({ inlineData: { mimeType: "image/png", data: (await sharp(b).png().toBuffer()).toString("base64") } }))))];
-  const r = await fetch(`${baseGoogle()}/v1beta/models/${modeleImageSpectacle()}:generateContent`, {
+  const r = await fetch(`${baseGoogle()}/v1beta/models/${modele}:generateContent`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": cleGoogle() },
     body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "9:16" } } }),
@@ -248,6 +248,24 @@ function enWav(pcm: Buffer, taux = 24_000): Buffer {
   return Buffer.concat([t, pcm]);
 }
 
+/** 🔊 Une réplique dite par une voix fixe (Gemini TTS, ≈ 0,0015 $), en WAV ; rien si la voix n'est pas sortie. */
+export async function direUneReplique(texte: string, voix: string): Promise<Buffer | null> {
+  const rep = await fetch(`${baseGoogle()}/v1beta/models/${modeleVoix()}:generateContent`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": cleGoogle() },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: texte }] }],
+      generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voix } } } },
+    }),
+    signal: AbortSignal.timeout(60_000),
+  }).catch(() => null);
+  const j = rep?.ok ? ((await rep.json().catch(() => ({}))) as { candidates?: { content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] } }[] }) : null;
+  const son = (j?.candidates?.[0]?.content?.parts ?? []).find((x) => x.inlineData?.data)?.inlineData;
+  if (!son?.data) return null;
+  const taux = Number(/rate=(\d+)/.exec(son.mimeType ?? "")?.[1]) || 24_000;
+  return enWav(Buffer.from(son.data, "base64"), taux);
+}
+
 /** 🔊 Les voix d'un épisode : chaque réplique dite par la voix fixe de son personnage (≈ 0,0015 $ chacune), gardée. */
 export async function direLEpisode(supabase: Supabase, siteId: string, serie: Serie, sem: Semaine, n: number): Promise<{ semaine: Semaine; serie: Serie } | { erreur: string; statut: number }> {
   if (!cleGoogle()) return { erreur: "Le moteur de voix n’est pas branché ici.", statut: 503 };
@@ -262,26 +280,14 @@ export async function direLEpisode(supabase: Supabase, siteId: string, serie: Se
     const r = repliques[i];
     if (r.voix) continue;
     const p = serie.personnages.find((x) => x.id === r.qui);
-    const voix = p?.voix || "Puck";
     suiteSerie = compter(suiteSerie, COUTS_SEMAINE.voix);
-    const rep = await fetch(`${baseGoogle()}/v1beta/models/${modeleVoix()}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": cleGoogle() },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: texteDit(r.texte, serie.ton) }] }],
-        generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voix } } } },
-      }),
-      signal: AbortSignal.timeout(60_000),
-    }).catch(() => null);
-    const j = rep?.ok ? ((await rep.json().catch(() => ({}))) as { candidates?: { content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] } }[] }) : null;
-    const son = (j?.candidates?.[0]?.content?.parts ?? []).find((x) => x.inlineData?.data)?.inlineData;
-    if (!son?.data) {
+    const wav = await direUneReplique(texteDit(r.texte, serie.ton), p?.voix || "Puck");
+    if (!wav) {
       await ecrireSerie(supabase, siteId, suiteSerie);
       return { erreur: "Une voix n’est pas sortie. Réessaie.", statut: 502 };
     }
-    const taux = Number(/rate=(\d+)/.exec(son.mimeType ?? "")?.[1]) || 24_000;
     const nom = `${n}-${i}-${Date.now().toString(36)}.wav`;
-    await d.ecrire(`voix/${nom}`, enWav(Buffer.from(son.data, "base64"), taux), "audio/wav");
+    await d.ecrire(`voix/${nom}`, wav, "audio/wav");
     repliques[i] = { ...r, voix: nom };
   }
   const semaine: Semaine = {
@@ -324,13 +330,19 @@ export async function validerEpisode(supabase: Supabase, siteId: string, serie: 
 /** `serie-pro/_episodes/<jeton>.json` : le lien public d'un épisode (→ son commerce, sa semaine, son numéro). */
 const LIENS = "serie-pro/_episodes";
 
+/** Un lien public (un épisode, ou une annonce) : un jeton → sa cible. */
+export async function creerLienPublic(supabase: Supabase, cible: Record<string, unknown>): Promise<string> {
+  const jeton = randomBytes(18).toString("base64url");
+  await depotDans(supabase, LIENS).ecrire(`${jeton}.json`, Buffer.from(JSON.stringify({ ...cible, le: new Date().toISOString() })), "application/json");
+  return jeton;
+}
+
 /** Le lien public d'un épisode validé (fait une fois, au premier partage). */
 export async function lienEpisode(supabase: Supabase, siteId: string, sem: Semaine, n: number): Promise<{ semaine: Semaine; jeton: string } | { erreur: string }> {
   const e = sem.episodes.find((x) => x.n === n);
   if (!e || e.etat !== "valide" || !e.video) return { erreur: "Valide d’abord l’épisode." };
   if (e.lien) return { semaine: sem, jeton: e.lien };
-  const jeton = randomBytes(18).toString("base64url");
-  await depotDans(supabase, LIENS).ecrire(`${jeton}.json`, Buffer.from(JSON.stringify({ site: siteId, semaine: sem.id, n, le: new Date().toISOString() })), "application/json");
+  const jeton = await creerLienPublic(supabase, { site: siteId, semaine: sem.id, n });
   const semaine: Semaine = { ...sem, episodes: sem.episodes.map((x) => (x.n === n ? { ...x, lien: jeton } : x)) };
   await ecrireLaSemaine(supabase, siteId, semaine);
   return { semaine, jeton };
@@ -356,9 +368,19 @@ export async function episodePublic(
   if (!JETON_EPISODE.test(jeton)) return null;
   const o = json(await depotDans(supabase, LIENS).lire(`${jeton}.json`).catch(() => null));
   const siteId = s(o.site);
+  if (!/^[0-9a-f-]{36}$/i.test(siteId)) return null;
+  // 📣 (P5) une annonce
+  if (/^[a-z0-9]{10}$/.test(s(o.annonce))) {
+    const da = depotDans(supabase, `serie-pro/${siteId}/annonces/${s(o.annonce)}`);
+    const [serie, a] = await Promise.all([lireSerie(supabase, siteId), da.lire("annonce.json").then((b) => json(b), () => ({}) as Record<string, unknown>)]);
+    if (!serie || a.lien !== jeton || !s(a.video)) return null;
+    const [video, photo] = await Promise.all([signer(supabase, `serie-pro/${siteId}/annonces/${s(o.annonce)}/${s(a.video)}`, 86_400).catch(() => ""), signer(supabase, `serie-pro/${siteId}/annonces/${s(o.annonce)}/photo.jpg`, 7 * 86_400).catch(() => "")]);
+    const t = s(a.texte);
+    return video ? { commerce: serie.commerce.nom, n: 0, jour: "", titre: t.length > 80 ? `${t.slice(0, 79)}…` : t || "L’annonce", video, photo } : null;
+  }
   const id = s(o.semaine);
   const n = Number(o.n);
-  if (!/^[0-9a-f-]{36}$/i.test(siteId) || !ID_SEMAINE.test(id) || !(n >= 1 && n <= 4)) return null;
+  if (!ID_SEMAINE.test(id) || !(n >= 1 && n <= 4)) return null;
   const [serie, sem] = await Promise.all([lireSerie(supabase, siteId), lireLaSemaine(supabase, siteId, id)]);
   const e = sem?.episodes.find((x) => x.n === n);
   if (!serie || !sem || !e || e.lien !== jeton || e.etat !== "valide" || !e.video) return null;

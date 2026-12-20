@@ -6,11 +6,13 @@
  * « ⬇️ Enregistrer ». On note seulement où il l'a fait, pour « ✓ Partagé ».
  */
 import { useState } from "react";
-import type { EpisodePublic } from "@/lib/direct/serie-pro-semaine-serveur";
 
 type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<Record<string, unknown> | null>;
+/** Ce qu'on partage : un épisode (n = 1 à 4), ou une annonce (n = 0, son id). */
+type Partageable = { n: number; titre: string; video?: string; id?: string };
+const estAnnonce = (e: Partageable) => e.n === 0 && Boolean(e.id);
 
-const nomDeFichier = (commerce: string, e: EpisodePublic, type: string) =>
+const nomDeFichier = (commerce: string, e: Partageable, type: string) =>
   `${
     commerce
       .normalize("NFD")
@@ -18,9 +20,9 @@ const nomDeFichier = (commerce: string, e: EpisodePublic, type: string) =>
       .replace(/[^a-zA-Z0-9]+/g, "-")
       .replace(/^-|-$/g, "")
       .toLowerCase() || "ma-serie"
-  }-episode-${e.n}.${type.includes("mp4") ? "mp4" : "webm"}`;
+  }-${estAnnonce(e) ? "annonce" : `episode-${e.n}`}.${type.includes("mp4") ? "mp4" : "webm"}`;
 
-async function laVideo(e: EpisodePublic, commerce: string): Promise<File | null> {
+async function laVideo(e: Partageable, commerce: string): Promise<File | null> {
   if (!e.video) return null;
   const r = await fetch(e.video).catch(() => null);
   if (!r?.ok) return null;
@@ -30,7 +32,7 @@ async function laVideo(e: EpisodePublic, commerce: string): Promise<File | null>
 }
 
 /** ⬇️ Enregistrer : la vidéo dans le téléphone (ou l'ordinateur). */
-export async function enregistrer(e: EpisodePublic, commerce: string): Promise<boolean> {
+export async function enregistrer(e: Partageable, commerce: string): Promise<boolean> {
   const f = await laVideo(e, commerce);
   if (!f) return false;
   const url = URL.createObjectURL(f);
@@ -44,19 +46,20 @@ export async function enregistrer(e: EpisodePublic, commerce: string): Promise<b
   return true;
 }
 
-export function Partager({ e, commerce, appel, petit }: { e: EpisodePublic; commerce: string; appel: Appel; petit?: boolean }) {
+export function Partager({ e, commerce, appel, petit }: { e: Partageable; commerce: string; appel: Appel; petit?: boolean }) {
   const [ouvert, setOuvert] = useState(false);
   const [lien, setLien] = useState("");
   const [video, setVideo] = useState<File | null>(null);
   const [mot, setMot] = useState("");
-  const noter = (ou: string) => void appel("partage", { n: e.n, ou });
-  const texte = `${commerce} · Épisode ${e.n} : ${e.titre}`;
+  const annonce = estAnnonce(e);
+  const noter = (ou: string) => void (annonce ? appel("annonce-partage", { id: e.id, ou }) : appel("partage", { n: e.n, ou }));
+  const texte = annonce ? `${commerce} · ${e.titre}` : `${commerce} · Épisode ${e.n} : ${e.titre}`;
 
   // la feuille s'ouvre : on prépare le lien et la vidéo (le partage du téléphone doit partir tout de suite au toucher)
   const ouvrir = async () => {
     setOuvert(true);
     setMot("");
-    const [j, f] = await Promise.all([appel("lien-episode", { n: e.n }), laVideo(e, commerce)]);
+    const [j, f] = await Promise.all([annonce ? appel("annonce-lien", { id: e.id }) : appel("lien-episode", { n: e.n }), laVideo(e, commerce)]);
     if (j?.lien) setLien(`${window.location.origin}${String(j.lien)}`);
     setVideo(f);
   };
@@ -71,7 +74,7 @@ export function Partager({ e, commerce, appel, petit }: { e: EpisodePublic; comm
   };
 
   return (
-    <div data-partage={e.n}>
+    <div data-partage={annonce ? e.id : e.n}>
       <div style={{ display: "flex", gap: 8 }}>
         <button type="button" className={`btn${petit ? " petit" : ""}`} style={{ flex: 1 }} onClick={() => (ouvert ? setOuvert(false) : void ouvrir())} data-partager>
           📤 Partager

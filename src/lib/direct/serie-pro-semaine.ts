@@ -52,7 +52,7 @@ export const COUT_SPECTACLE = { image: 0.134, video: 0.56 } as const;
 
 /** Ce que la série sait : seulement ce qui a été MONTRÉ dans un épisode validé (jamais un fait inventé). */
 export type Souvenir = { semaine: string; n: number; titre: string; resume: string; aSuivre: string };
-export type Memoire = { souvenirs: Souvenir[] };
+export type Memoire = { souvenirs: Souvenir[]; /** (P5) ce qui a été annoncé (pas une histoire : pour ne pas le répéter) */ annonces?: { le: string; texte: string }[] };
 export const SOUVENIRS_GARDES = 16;
 
 /** ✓ Un épisode validé entre dans la mémoire (le même épisode revalidé remplace l'ancien souvenir). */
@@ -63,7 +63,7 @@ export function retenir(m: Memoire | null, semaine: string, e: Episode, nom: (id
     .slice(0, 400);
   const autres = (m?.souvenirs ?? []).filter((x) => !(x.semaine === semaine && x.n === e.n));
   const souvenirs = [...autres, { semaine, n: e.n, titre: e.titre, resume, aSuivre: e.aSuivre }].sort((a, b) => (a.semaine === b.semaine ? a.n - b.n : a.semaine < b.semaine ? -1 : 1)).slice(-SOUVENIRS_GARDES);
-  return { souvenirs };
+  return { souvenirs, ...(m?.annonces?.length ? { annonces: m.annonces } : {}) };
 }
 
 /** Le lundi (heure de Paris) de la semaine d'une date : l'identifiant de la semaine (AAAA-MM-JJ). */
@@ -80,7 +80,7 @@ export const texteAffiche = (t: string, ton: Ton) => (ton === "sans-filtre" ? t.
 /** Ce que dit la voix : le gros mot devient « bip », sauf « Sans filtre ». */
 export const texteDit = (t: string, ton: Ton) => (ton === "sans-filtre" ? t.replace(/\^([^^]+)\^/g, "$1") : t.replace(/\^[^^]+\^/g, "bip"));
 
-const jaugesEnMots = (j: Jauges) => `${(Object.keys(NOMS_JAUGES) as (keyof typeof NOMS_JAUGES)[]).map((k) => `${NOMS_JAUGES[k]} ${j[k]}/5`).join(", ")}, Ironie ${j.ironie}/5, Susceptibilité ${j.susceptibilite}/5, Spontanéité ${j.spontaneite}/5`;
+export const jaugesEnMots = (j: Jauges) => `${(Object.keys(NOMS_JAUGES) as (keyof typeof NOMS_JAUGES)[]).map((k) => `${NOMS_JAUGES[k]} ${j[k]}/5`).join(", ")}, Ironie ${j.ironie}/5, Susceptibilité ${j.susceptibilite}/5, Spontanéité ${j.spontaneite}/5`;
 
 /**
  * ✍️ LA CONSIGNE DE LA SEMAINE. La photo part avec elle. `seul` : n'écrire que cet épisode (« ↻ Refaire »), les autres
@@ -101,6 +101,9 @@ export function consigneSemaine(o: { commerce: { nom: string; metier: string }; 
   const memoire = souvenirs.length
     ? `\nLA MÉMOIRE DE LA SÉRIE (les épisodes déjà diffusés, du plus ancien au plus récent ; ce sont les SEULS faits connus) :\n${souvenirs.map((x) => `- Semaine du ${x.semaine}, épisode ${x.n} « ${x.titre} » : ${x.resume}${x.aSuivre ? ` (annoncé : ${x.aSuivre})` : ""}`).join("\n")}\nFais vivre les relations et les fils ouverts, ne répète pas les mêmes ressorts.\n`
     : "";
+  const annonces = o.memoire?.annonces?.length
+    ? `\nDÉJÀ ANNONCÉ par le commerce ces dernières semaines (ce ne sont PAS des épisodes ; n'en fais pas une histoire, ne le répète pas) :\n${o.memoire.annonces.map((a) => `- ${a.le.slice(0, 10)} : ${a.texte}`).join("\n")}\n`
+    : "";
   const precedemment =
     ange && demon
       ? `- « precedemment » : « Précédemment chez ${o.commerce.nom}… » : DEUX répliques, l'Ange [id:${ange.id}] puis le Démon [id:${demon.id}], qui rappellent en une phrase chacun (chacun à sa façon) ce qui s'est passé dans l'épisode d'AVANT (l'épisode précédent de la semaine, ou le dernier de la mémoire pour l'épisode 1) ; uniquement des faits montrés, rien d'inventé ; vide [] pour l'épisode 1 s'il n'y a pas de mémoire.\n`
@@ -119,12 +122,12 @@ LES RÈGLES :
 - Une VRAIE personne ne dit jamais rien d'humiliant sur elle-même, sur son corps ou sa vie privée ; on se moque du caractère joué, jamais de la personne.
 - « aSuivre » : une phrase courte qui donne envie de voir l'épisode suivant, sans promettre ce qu'il ne montrera pas ; vide pour le dimanche.
 ${precedemment}- En français, à l'oral, sans didascalies, sans emoji.
-${memoire}${deja}
+${memoire}${annonces}${deja}
 RÉPONDS EN JSON SEUL : {"titre": "titre de la semaine", "episodes": [{"n": 1, "titre": "titre court", "repliques": [{"qui": "id", "texte": "…"}], "precedemment": [{"qui": "id", "texte": "…"}], "aSuivre": "…"}${o.seul ? "" : ", … (4 épisodes, n = 1 à 4)"}]}${o.seul ? ` — un seul épisode, n = ${o.seul}.` : ""}`;
 }
 
 const s = (v: unknown) => (v == null ? "" : String(v)).replace(/[\u0000-\u001f<>]/g, " ").trim();
-const court = (v: unknown, max: number) => {
+export const court = (v: unknown, max: number) => {
   const t = s(v);
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
 };

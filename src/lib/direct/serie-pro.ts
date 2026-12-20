@@ -109,6 +109,8 @@ export type Serie = {
   couts?: Record<string, number>;
   /** (P4) Le rappel pour publier (lundi, mercredi, vendredi, dimanche), à cette heure ; absent = éteint (par défaut). */
   rappel?: { heure: number } | null;
+  /** (P5) Les annonces du mois qui ont un quota (dans la scène, animée) : « 2026-12 » → compte. */
+  annoncesMois?: Record<string, { scene: number; animee: number }>;
 };
 
 export const ID_PERSONNAGE = /^[a-z0-9]{8}$/;

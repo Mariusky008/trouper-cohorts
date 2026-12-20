@@ -45,6 +45,9 @@ export type Montage = {
   precedemment?: { repliques: RepliqueMontage[]; capture?: string };
   /** (P3) ★ la scène animée de l'épisode spectacle. */
   spectacle?: string;
+  /** (P5) 📣 une annonce (pas un épisode : ni numéro, ni « à suivre ») ; `fond` : l'image « dans la scène » en plein écran. */
+  annonce?: boolean;
+  fond?: string;
 };
 
 /** Le format que ce téléphone sait filmer ("" : il ne sait pas). */
@@ -154,7 +157,12 @@ export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { f
   const cast = [...castEp, ...castPrec.filter((p) => !castEp.some((x) => x.id === p.id))];
 
   // 2. ce qu'il faut charger
-  const [photo, image0, scene] = await Promise.all([image(m.photo), m.precedemment?.capture ? capture(m.precedemment.capture) : Promise.resolve(null), m.spectacle ? video(m.spectacle) : Promise.resolve(null)]);
+  const [photo, image0, scene, fond] = await Promise.all([
+    image(m.photo),
+    m.precedemment?.capture ? capture(m.precedemment.capture) : Promise.resolve(null),
+    m.spectacle ? video(m.spectacle) : Promise.resolve(null),
+    m.fond ? image(m.fond) : Promise.resolve(null),
+  ]);
   if (scene) scene.loop = false;
   const charges = await Promise.all(
     cast.map(async (p) => {
@@ -338,16 +346,23 @@ export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { f
       const actuelle = plan.find((x) => s >= x.debut && s < x.fin + ECART);
       const b = actuelle && placer(castEp).find((x) => x.p.id === actuelle.r.qui);
       if (actuelle && b) bulle(b, actuelle.r.texte, s - actuelle.debut, true);
+    } else if (fond && s >= debutEp - 0.2) {
+      // 📣 dans la scène : l'image (les Mini-moi y sont déjà posés) remplit l'écran, les bulles en haut
+      const k = Math.max(W / fond.width, H / fond.height);
+      c.drawImage(fond, (W - fond.width * k) / 2, (H - fond.height * k) / 2, fond.width * k, fond.height * k);
+      const actuelle = plan.find((x) => s >= x.debut && s < x.fin + ECART);
+      const b = actuelle && boitesEp.find((x) => x.p.id === actuelle.r.qui);
+      if (actuelle && b) bulle(b, actuelle.r.texte, s - actuelle.debut, true);
     } else {
       cadre(photo, photo?.width ?? 0, photo?.height ?? 0);
       if (s >= debutEp) auBord(boitesEp, plan, s);
     }
     if (s >= precFin && s < debutEp) {
       const age = s - precFin;
-      carton(age < OUVERTURE - 0.3 ? Math.min(1, age / 0.2 + (prec.length ? 0 : 1)) : (debutEp - s) / 0.3, m.commerce.toUpperCase(), m.titre, `Épisode ${m.n} · ${m.jour}`);
+      carton(age < OUVERTURE - 0.3 ? Math.min(1, age / 0.2 + (prec.length ? 0 : 1)) : (debutEp - s) / 0.3, m.commerce.toUpperCase(), m.titre, m.annonce ? "📣 Annonce" : `Épisode ${m.n} · ${m.jour}`);
     }
     const finDebut = total - FIN;
-    if (s >= finDebut) carton(Math.min(1, (s - finDebut) / 0.3), m.commerce.toUpperCase(), m.aSuivre ? "À suivre…" : "Fin de la semaine", m.aSuivre);
+    if (s >= finDebut) carton(Math.min(1, (s - finDebut) / 0.3), m.commerce.toUpperCase(), m.annonce ? m.titre : m.aSuivre ? "À suivre…" : "Fin de la semaine", m.annonce ? "" : m.aSuivre);
   };
 
   // 5. jouer (et filmer)
@@ -410,5 +425,5 @@ export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { f
   const type = format.split(";")[0];
   const blob = new Blob(morceaux, { type });
   if (blob.size < 10_000) return null;
-  return new File([blob], `episode-${m.n}.${type === "video/mp4" ? "mp4" : "webm"}`, { type });
+  return new File([blob], `${m.annonce ? "annonce" : `episode-${m.n}`}.${type === "video/mp4" ? "mp4" : "webm"}`, { type });
 }

@@ -15,6 +15,9 @@ import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
 import { JOURS } from "@/lib/direct/serie-pro-semaine";
 import type { SemainePublique } from "@/lib/direct/serie-pro-semaine-serveur";
 import { SemaineEcran } from "./semaine";
+import { AnnonceEcran } from "./annonce";
+import { Partager } from "./partager";
+import type { AnnoncePublique } from "@/lib/direct/serie-pro-annonce-serveur";
 import { fichierRappels } from "./partager";
 import { Fiche, MiniJauges, Rond, STYLES_SERIE, etatEnMots, reduireSelfie, type PersonnagePublic, type Reglage } from "./commun";
 
@@ -49,6 +52,9 @@ export function MaSerie({ slug, token, nom, metier }: { slug: string; token: str
   const [attente, setAttente] = useState("");
   /** ＋ Créer : la semaine (0 : la liste ; 1 à 4 : cet épisode), ou rien. */
   const [creer, setCreer] = useState<number | null>(null);
+  /** ＋ Créer ouvre une feuille : l'épisode de la semaine, une annonce, un nouveau personnage. */
+  const [feuille, setFeuille] = useState(false);
+  const [annonce, setAnnonce] = useState(false);
 
   const appel = useCallback(
     async (action: string, plus: Record<string, unknown> = {}, mot = ""): Promise<{ serie?: SeriePublique | null; id?: string; lien?: string } | null> => {
@@ -165,12 +171,45 @@ export function MaSerie({ slug, token, nom, metier }: { slug: string; token: str
       {ecran.ou === "fabrique" && <Fabrique serie={serie} onRetour={() => setEcran({ ou: "troupe" })} onSuite={() => setEcran({ ou: "lancement" })} />}
       {ecran.ou === "lancement" && <Lancement serie={serie} erreur={err} onOk={async () => (await appel("lancer")) && setEcran({ ou: "app", onglet: "serie" })} />}
       {ecran.ou === "app" && creer !== null && <SemaineEcran serie={serie} appel={appel as unknown as Parameters<typeof SemaineEcran>[0]["appel"]} depart={creer} onFermer={() => setCreer(null)} />}
-      {ecran.ou === "app" && creer === null && (
+      {ecran.ou === "app" && creer === null && annonce && <AnnonceEcran serie={serie} appel={appel as unknown as Parameters<typeof AnnonceEcran>[0]["appel"]} onFermer={() => setAnnonce(false)} />}
+      {ecran.ou === "app" && feuille && (
+        <div className="feuille" onClick={() => setFeuille(false)} data-feuille-creer>
+          <div onClick={(e) => e.stopPropagation()}>
+            <div className="lab" style={{ marginTop: 0 }}>
+              Créer
+            </div>
+            <div className="cartes">
+              <button type="button" className="c" onClick={() => (setFeuille(false), setCreer(0))} data-creer-semaine>
+                <span className="ic">📸</span>
+                <span>
+                  <b>L’épisode de la semaine</b>
+                  <small>Une photo, et ta troupe en fait 4 épisodes.</small>
+                </span>
+              </button>
+              <button type="button" className="c" onClick={() => (setFeuille(false), setAnnonce(true))} data-creer-annonce>
+                <span className="ic">📣</span>
+                <span>
+                  <b>Une annonce</b>
+                  <small>Nouveauté, horaires, fermeture, événement : tes Mini-moi le disent.</small>
+                </span>
+              </button>
+              <button type="button" className="c" onClick={() => (setFeuille(false), setEcran({ ou: "ajouter" }))} data-creer-perso>
+                <span className="ic">＋</span>
+                <span>
+                  <b>Un nouveau personnage</b>
+                  <small>Employé, client du mois, fournisseur…</small>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {ecran.ou === "app" && creer === null && !annonce && (
         <>
-          {ecran.onglet === "serie" && <OngletSerie serie={serie} appel={appel} onCreer={(n = 0) => setCreer(n)} />}
+          {ecran.onglet === "serie" && <OngletSerie serie={serie} appel={appel} onCreer={(n = 0) => setCreer(n)} onAnnonces={() => setAnnonce(true)} />}
           {ecran.onglet === "troupe" && <OngletTroupe {...commun} />}
           {ecran.onglet === "compte" && <Compte {...commun} />}
-          <Barre onglet={ecran.onglet} onOnglet={(onglet) => setEcran({ ou: "app", onglet })} onCreer={() => setCreer(0)} />
+          <Barre onglet={ecran.onglet} onOnglet={(onglet) => setEcran({ ou: "app", onglet })} onCreer={() => setFeuille(true)} />
         </>
       )}
       {voile}
@@ -717,14 +756,16 @@ const aujourdhui = () => {
   return j.charAt(0).toUpperCase() + j.slice(1);
 };
 
-function OngletSerie({ serie, appel, onCreer }: { serie: SeriePublique; appel: Commun["appel"]; onCreer: (n?: number) => void }) {
+function OngletSerie({ serie, appel, onCreer, onAnnonces }: { serie: SeriePublique; appel: Commun["appel"]; onCreer: (n?: number) => void; onAnnonces: () => void }) {
   const prets = serie.personnages.filter((p) => p.fabrication === "pret").slice(0, 4);
   const [sem, setSem] = useState<SemainePublique | null | undefined>(undefined);
+  const [epinglees, setEpinglees] = useState<AnnoncePublique[]>([]);
   const lu = useRef(false);
   useEffect(() => {
     if (lu.current) return;
     lu.current = true;
     void appel("semaine").then((j) => setSem(((j as { semaine?: SemainePublique | null } | null)?.semaine ?? null) as SemainePublique | null));
+    void appel("annonces").then((j) => setEpinglees(((j as { annonces?: AnnoncePublique[] } | null)?.annonces ?? []).filter((a) => a.epinglee && a.video)));
   }, [appel]);
   const eps = sem?.episodes ?? [];
   const duJour = JOURS.includes(aujourdhui() as (typeof JOURS)[number]) ? eps.find((e) => e.jour === aujourdhui()) : undefined;
@@ -734,6 +775,17 @@ function OngletSerie({ serie, appel, onCreer }: { serie: SeriePublique; appel: C
       <Haut titre={serie.commerce.nom} etape="Saison 1" />
       <div className="corps">
         <Scene persos={prets} />
+        {epinglees.map((a) => (
+          <div key={a.id} className="ligne" style={{ display: "block" }} data-epinglee={a.id}>
+            <button type="button" onClick={onAnnonces} style={{ background: "none", border: "none", color: "var(--txt)", padding: 0, textAlign: "left", cursor: "pointer", width: "100%" }}>
+              <b>📌 {a.texte.length > 60 ? `${a.texte.slice(0, 59)}…` : a.texte}</b>
+              <small>Ton annonce, épinglée jusqu’au {new Date(a.epingleeJusqua ?? a.creee).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</small>
+            </button>
+            <div style={{ marginTop: 8 }}>
+              <Partager e={{ n: 0, id: a.id, titre: a.texte.length > 48 ? `${a.texte.slice(0, 47)}…` : a.texte, video: a.video }} commerce={serie.commerce.nom} appel={appel as unknown as Parameters<typeof Partager>[0]["appel"]} petit />
+            </div>
+          </div>
+        ))}
         {duJour && !duJour.partage && (
           <button type="button" className="c on" style={{ marginTop: 10 }} onClick={() => onCreer(duJour.n)} data-du-jour>
             <span className="ic">🔔</span>

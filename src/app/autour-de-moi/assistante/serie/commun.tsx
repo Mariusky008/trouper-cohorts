@@ -179,5 +179,11 @@ export const STYLES_SERIE = `
 .sp .ligne{display:flex;gap:12px;align-items:center;background:var(--carte);border-radius:16px;padding:12px;margin-top:10px}
 .sp .ligne b{display:block;font-size:15px}
 .sp .ligne small{color:var(--doux);font-size:12.5px}
+.sp .feuille{position:fixed;inset:0;z-index:40;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+.sp .feuille>div{width:100%;max-width:520px;background:var(--fond);border-radius:22px 22px 0 0;padding:18px 20px calc(env(safe-area-inset-bottom) + 22px);border-top:1px solid #2e2554}
+.sp .choix-mm{display:flex;gap:10px;overflow-x:auto;padding:4px 0}
+.sp .choix-mm button{background:none;border:none;color:var(--txt);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:700;cursor:pointer;opacity:.55;flex:none;width:70px}
+.sp .choix-mm button.on{opacity:1}
+.sp .choix-mm button.on .rond{border-color:var(--rose);box-shadow:0 0 0 3px #ff3d8b55}
 .sp .lien{word-break:break-all;background:var(--carte);border-radius:12px;padding:10px;font-size:13px;margin-top:8px;color:var(--violet2)}
 `;

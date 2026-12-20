@@ -497,7 +497,20 @@ dans la CI (réponses enregistrées).
     « 🔔 Aujourd'hui : l'épisode n » le jour venu, « Prochaine photo : lundi » ;
   - le rappel (Compte, éteint par défaut, 9 h, 12 h, 18 h ou 20 h) : « 📅 Ajouter le rappel à mon agenda » donne un
     fichier d'agenda qui sonne lundi, mercredi, vendredi et dimanche (le comptoir n'a pas de notifications à lui).
-- P5 à P7 : à faire.
+- **P5 codé (20 décembre 2026)** : les annonces (`serie-pro-annonce.ts`, `serie-pro-annonce-serveur.ts`, `annonce.tsx`).
+  - « ＋ Créer » ouvre une feuille : l'épisode de la semaine, une annonce, un nouveau personnage ;
+  - quoi et qui : ses mots (300 caractères), un à trois Mini-moi (un 4e toucher remplace le plus ancien), où (au bord :
+    illimité ; dans la scène : 10 par mois ; animée : 1 par mois), la voix (leurs voix IA, sa voix enregistrée réplique
+    par réplique, ou les bulles seules), la photo de la semaine ou une autre ;
+  - « ✨ L'IA écrit » trois dialogues à partir de ses seuls mots (jamais un prix, une date, une promotion qu'il n'a pas
+    écrits, ≈ 0,004 $) ou « ✍️ J'écris » (une ligne par Mini-moi) ;
+  - dans la scène : une image (photo + Mini-moi, `gemini-3.1-flash-image`, ≈ 0,067 $, réglable par
+    `CLIKME_PRO_ANNONCE_IMAGE_MODEL`) ; animée : cette image puis 8 s en 720p (≈ 0,56 $) ;
+  - l'aperçu monté dans le téléphone (même montage, carton « 📣 Annonce »), « ✓ Garder » : épinglée 7 jours en haut de
+    « Ma série » avec Partager ; le même lien public que les épisodes ; « 🗑️ Effacer » ;
+  - rangé sous `serie-pro/<id>/annonces/<id>/`, l'index `annonces.json`, les quotas du mois dans `serie.json`
+    (`annoncesMois`) ; la mémoire garde seulement ce qui a été annoncé (« Déjà annoncé », pas une histoire).
+- P6 et P7 : à faire.
 
 ---
 
