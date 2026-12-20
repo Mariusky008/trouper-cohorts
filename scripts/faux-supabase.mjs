@@ -1000,6 +1000,26 @@ http
           ],
         });
       }
+      // 🖼️ LE FAUX MOTEUR D'IMAGE DE GOOGLE (`generateContent`, réponse en image) : un Mini-moi gris sur le vert, en 9:16 ;
+      // la demande est gardée dans `/__ia` (« GIMAGE <moteur> <taille de l'image reçue> <consigne> »). Une consigne qui
+      // contient « REFUS-ESSAI » : aucune image (refusée).
+      const genere = /^\/gemini\/v1beta\/models\/([\w.-]+):generateContent$/.exec(url.pathname);
+      if (genere && req.method === "POST") {
+        if (req.headers["x-goog-api-key"] !== "faux") return repondre(res, 401, { error: { code: 401, message: "API key not valid" } });
+        const q = JSON.parse((await corps(req)).toString() || "{}");
+        const parts = q.contents?.[0]?.parts ?? [];
+        const texte = String(parts.find((p) => p?.text)?.text ?? "");
+        const img = parts.find((p) => p?.inlineData?.data)?.inlineData?.data ?? "";
+        const sharp = (await import("sharp")).default;
+        const m = img ? await sharp(Buffer.from(img, "base64")).metadata().catch(() => null) : null;
+        consignesIA.push(`GIMAGE ${genere[1]} ${m ? `${m.width}x${m.height}` : "aucune"} ${texte}`);
+        if (texte.includes("REFUS-ESSAI")) return repondre(res, 200, { candidates: [{ content: { parts: [{ text: "refusé" }] } }] });
+        const png = await sharp({ create: { width: 576, height: 1024, channels: 3, background: { r: 0, g: 255, b: 0 } } })
+          .composite([{ input: { create: { width: 220, height: 420, channels: 3, background: { r: 120, g: 110, b: 140 } } }, left: 178, top: 380 }])
+          .png()
+          .toBuffer();
+        return repondre(res, 200, { candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/png", data: png.toString("base64") } }] } }] });
+      }
       if (url.pathname === "/gemini/v1beta/interactions" && req.method === "POST") {
         if (req.headers["x-goog-api-key"] !== "faux") return repondre(res, 401, { error: { code: 401, message: "API key not valid" } });
         const q = JSON.parse((await corps(req)).toString() || "{}");

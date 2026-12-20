@@ -59,6 +59,8 @@ export type CommerceComptoir = {
   reel?: { slug: string; token: string };
   /** L'ancien Espace Pro : horaires, galerie, voix du double, WhatsApp… */
   reglages?: string;
+  /** 🎬 ClikMe Pro : l'adresse de « Ma série » (seulement si l'interrupteur `CLIKME_PRO_SERIE` est allumé). */
+  serie?: string;
 };
 
 /** Les familles dont la pièce s'essaie sur soi : elle entre au catalogue avec sa photo. */

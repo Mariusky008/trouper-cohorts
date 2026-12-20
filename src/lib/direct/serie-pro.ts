@@ -1,0 +1,216 @@
+/**
+ * 🎬 CLIKME PRO — « VOTRE COMMERCE DEVIENT UNE SÉRIE » (`docs/univers/clikme-pro.md` § 10 à 12, décidé le 20 décembre 2026).
+ *
+ * Ce fichier ne parle ni au serveur ni au navigateur : la forme d'une série et de ses personnages, les réglages par défaut
+ * de chaque rôle (la bible, § 10), les réglages commerciaux (§ 11.7), et les consignes envoyées aux moteurs d'image et de
+ * vidéo (à relire avant de les changer). Le serveur : `serie-pro-serveur.ts` ; l'écran : `app/autour-de-moi/assistante/serie/`.
+ */
+
+/** 🔀 L'interrupteur : éteint, rien de « Ma série » ne se montre ni ne répond (`CLIKME_PRO_SERIE=1` l'allume). */
+export const serieProAllumee = (v: string | undefined = typeof process !== "undefined" ? process.env.CLIKME_PRO_SERIE : undefined) => v === "1";
+
+// ─── les réglages commerciaux (§ 11.7, validés par le propriétaire le 20 décembre 2026) ─────────────────────────────────
+
+/** Personnages compris dans l'abonnement : le patron, son Ange, son Démon et 2 au choix. */
+export const PERSONNAGES_COMPRIS = 5;
+/** Un personnage de plus : 9,90 €, payé une fois. */
+export const PRIX_PERSONNAGE_CENTIMES = 990;
+/** Le plafond d'IA d'une série, par mois (en dollars, l'unité des factures des moteurs ; ≈ 5 €). */
+export const PLAFOND_MOIS_DOLLARS = 5.4;
+
+// ─── les rôles (§ 10) ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export type Role = "patron" | "ange" | "demon" | "employe" | "client" | "fournisseur" | "partenaire" | "actionnaire" | "autre";
+export const ROLES: readonly Role[] = ["patron", "ange", "demon", "employe", "client", "fournisseur", "partenaire", "actionnaire", "autre"];
+/** Les rôles qu'on ajoute soi-même (le patron, l'Ange et le Démon viennent avec la série). */
+export const ROLES_AJOUTABLES: readonly Role[] = ["employe", "client", "fournisseur", "partenaire", "actionnaire", "autre"];
+
+export type Jauges = { moquerie: number; provocation: number; vulgarite: number; energie: number; ironie: number; susceptibilite: number; spontaneite: number };
+/** Les quatre que le commerçant voit ; les trois autres restent au moteur (§ 10). */
+export const JAUGES_VISIBLES = ["moquerie", "provocation", "vulgarite", "energie"] as const;
+export const NOMS_JAUGES: Record<(typeof JAUGES_VISIBLES)[number], string> = { moquerie: "Moquerie", provocation: "Provocation", vulgarite: "Vulgarité", energie: "Énergie" };
+
+type ModeleRole = { nom: string; emoji: string; libelle: string; caracteres: string[]; jauges: Jauges; voix: string };
+const j = (moquerie: number, provocation: number, vulgarite: number, energie: number, ironie = 2, susceptibilite = 2, spontaneite = 3): Jauges => ({ moquerie, provocation, vulgarite, energie, ironie, susceptibilite, spontaneite });
+export const MODELES: Record<Role, ModeleRole> = {
+  patron: { nom: "", emoji: "🧑‍🍳", libelle: "Le patron", caracteres: ["Fier", "Susceptible", "Veut le dernier mot", "Blagueur", "Zen"], jauges: j(3, 2, 1, 4, 2, 4, 3), voix: "Fenrir" },
+  ange: { nom: "Ange", emoji: "😇", libelle: "L'Ange", caracteres: ["Raisonnable", "Ironique", "Élégant", "Patient"], jauges: j(2, 1, 0, 2, 3, 1, 2), voix: "Achird" },
+  demon: { nom: "Démon", emoji: "😈", libelle: "Le Démon", caracteres: ["Provocateur", "Mauvaise foi", "Sans filtre", "Gourmand"], jauges: j(5, 5, 2, 5, 4, 1, 5), voix: "Algenib" },
+  employe: { nom: "", emoji: "🧑‍💼", libelle: "Employé", caracteres: ["Franc-parler", "Répond du tac au tac", "Connaît les manies du patron", "Gourmand"], jauges: j(4, 3, 2, 4, 3, 2, 4), voix: "Aoede" },
+  client: { nom: "M. Gérard", emoji: "🧓", libelle: "Le client fidèle", caracteres: ["Exigeant", "Fidèle", "Imprévisible", "Héros malgré lui"], jauges: j(3, 2, 0, 2, 2, 3, 4), voix: "Charon" },
+  fournisseur: { nom: "", emoji: "🚚", libelle: "Fournisseur", caracteres: ["Toujours pressé", "Toujours en retard", "Bavard"], jauges: j(2, 2, 1, 4, 2, 2, 4), voix: "Puck" },
+  partenaire: { nom: "", emoji: "🤝", libelle: "Partenaire", caracteres: ["Voisin complice", "Joueur", "Retourne les situations"], jauges: j(3, 3, 1, 3, 3, 2, 3), voix: "Kore" },
+  actionnaire: { nom: "", emoji: "💼", libelle: "Actionnaire", caracteres: ["Le patron du patron", "Compte tout", "Pince-sans-rire"], jauges: j(3, 2, 0, 2, 4, 3, 2), voix: "Orus" },
+  autre: { nom: "", emoji: "✨", libelle: "Personnage", caracteres: ["Joueur", "Trouble-fête", "Discret"], jauges: j(3, 3, 1, 3, 3, 2, 3), voix: "Puck" },
+};
+
+/** 🔊 Les voix (Gemini TTS), dites par leur caractère (le propriétaire, 20 décembre 2026 : « Grave, voix 2 », pas compris). */
+export const VOIX: readonly { cle: string; nom: string }[] = [
+  { cle: "Fenrir", nom: "Grave et fière" },
+  { cle: "Charon", nom: "Posée, voix de conteur" },
+  { cle: "Achird", nom: "Douce et ironique" },
+  { cle: "Algenib", nom: "Rauque et moqueuse" },
+  { cle: "Aoede", nom: "Vive et rieuse" },
+  { cle: "Puck", nom: "Jeune et pressée" },
+  { cle: "Kore", nom: "Claire et complice" },
+  { cle: "Orus", nom: "Sèche et sûre d'elle" },
+];
+export const nomDeVoix = (cle: string) => VOIX.find((v) => v.cle === cle)?.nom ?? cle;
+
+// ─── le ton de la série (§ 10) ──────────────────────────────────────────────────────────────────────────────────────────
+
+export type Ton = "familial" | "decale" | "irreverencieux" | "sans-filtre";
+export const TONS: readonly { cle: Ton; nom: string; dit: string; emoji: string }[] = [
+  { cle: "familial", nom: "Familial", dit: "Taquin, jamais un gros mot", emoji: "😊" },
+  { cle: "decale", nom: "Décalé", dit: "Mauvaise foi et petites catastrophes", emoji: "😏" },
+  { cle: "irreverencieux", nom: "Irrévérencieux", dit: "Ça pique, les gros mots sont bipés", emoji: "😈" },
+  // (le propriétaire, 20 décembre 2026 : sans accord écrit supplémentaire ; l'accord de chacun pour son visage reste)
+  { cle: "sans-filtre", nom: "Sans filtre", dit: "Rien n'est bipé", emoji: "🔞" },
+];
+/** La vulgarité la plus haute permise par le ton (Familial : aucune ; 2 par défaut ; Sans filtre : tout). */
+export const plafondVulgarite = (t: Ton) => (t === "familial" ? 0 : t === "sans-filtre" ? 5 : 2);
+
+// ─── la série et ses personnages ────────────────────────────────────────────────────────────────────────────────────────
+
+export type Accord = { le: string; par: "pro" | "personne"; retire?: string };
+export type EtatFabrication = "attend-selfie" | "a-fabriquer" | "en-cours" | "pret" | "rate";
+export type Personnage = {
+  id: string;
+  role: Role;
+  nom: string;
+  /** Ce qu'il fait dans la vie (« Vendeuse », « Apprenti ») ; le rôle de la série sinon. */
+  metier: string;
+  caracteres: string[];
+  jauges: Jauges;
+  /** Une voix du catalogue, ou sa vraie voix (« enregistree »). */
+  voix: string;
+  /** Une vraie personne (son visage) ; sinon un personnage inventé. */
+  reel: boolean;
+  accord?: Accord | null;
+  /** Le jeton de son lien (une vraie personne qui fait son selfie elle-même). */
+  invitation?: string | null;
+  fabrication: EtatFabrication;
+  erreur?: string | null;
+  /** Compris dans l'abonnement, ou payé (`paiement`). */
+  compris: boolean;
+  paiement?: string | null;
+  /** Ses selfies du jour (une image coûte, réussie ou non). */
+  essais?: { jour: string; n: number } | null;
+  cree: string;
+};
+export type Serie = {
+  version: 1;
+  commerce: { nom: string; metier: string };
+  ton: Ton;
+  /** L'inscription finie (« Entrer dans ma série »). */
+  lancee?: string | null;
+  personnages: Personnage[];
+  /** Ce que l'IA a coûté, par mois (« 2026-12 » → dollars). */
+  couts?: Record<string, number>;
+};
+
+export const ID_PERSONNAGE = /^[a-z0-9]{8}$/;
+export const JETON_INVITATION = /^[A-Za-z0-9_-]{24,64}$/;
+const borne = (v: unknown, max = 5) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
+
+/** Des jauges lues d'une requête, bornées de 0 à 5, la vulgarité sous le plafond du ton. */
+export function jaugesValides(v: unknown, defaut: Jauges, ton: Ton): Jauges {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const lire = (k: keyof Jauges) => (o[k] === undefined ? defaut[k] : borne(o[k]));
+  const x: Jauges = { moquerie: lire("moquerie"), provocation: lire("provocation"), vulgarite: lire("vulgarite"), energie: lire("energie"), ironie: lire("ironie"), susceptibilite: lire("susceptibilite"), spontaneite: lire("spontaneite") };
+  x.vulgarite = Math.min(x.vulgarite, plafondVulgarite(ton));
+  return x;
+}
+
+/** Un texte court venu d'une requête (nom, métier…). */
+export const texteCourt = (v: unknown, max = 40) =>
+  String(v ?? "")
+    .replace(/[\u0000-\u001f<>]/g, "")
+    .trim()
+    .slice(0, max);
+
+/** Un nouveau personnage, avec les réglages de son rôle. */
+export function nouveauPersonnage(o: { id: string; role: Role; nom?: string; metier?: string; reel: boolean; compris: boolean; ton: Ton; maintenant?: Date }): Personnage {
+  const m = MODELES[o.role];
+  return {
+    id: o.id,
+    role: o.role,
+    nom: texteCourt(o.nom) || m.nom || m.libelle,
+    metier: texteCourt(o.metier) || m.libelle,
+    caracteres: m.caracteres.slice(0, 2),
+    jauges: jaugesValides({}, m.jauges, o.ton),
+    voix: m.voix,
+    reel: o.reel,
+    accord: null,
+    invitation: null,
+    // (un personnage inventé, l'Ange et le Démon n'attendent aucun selfie)
+    fabrication: o.reel ? "attend-selfie" : "a-fabriquer",
+    compris: o.compris,
+    cree: (o.maintenant ?? new Date()).toISOString(),
+  };
+}
+
+/** Une série neuve : le patron, son Ange, son Démon et le client fidèle inventé (4 des 5 compris). */
+export function nouvelleSerie(o: { nom: string; metier: string; ids: [string, string, string, string]; maintenant?: Date }): Serie {
+  const ton: Ton = "decale";
+  const p = (role: Role, i: number, reel: boolean) => nouveauPersonnage({ id: o.ids[i], role, reel, compris: true, ton, maintenant: o.maintenant });
+  const patron = { ...p("patron", 0, true), nom: "", metier: "Le patron" };
+  return { version: 1, commerce: { nom: texteCourt(o.nom, 60), metier: texteCourt(o.metier, 40) }, ton, personnages: [patron, p("ange", 1, false), p("demon", 2, false), p("client", 3, false)] };
+}
+
+/** Les personnages encore dans la série (ceux qui ont retiré leur accord en sont sortis). */
+export const presents = (s: Serie) => s.personnages.filter((x) => !x.accord?.retire);
+/** Combien de personnages compris il reste. */
+export const comprisRestants = (s: Serie) => Math.max(0, PERSONNAGES_COMPRIS - presents(s).filter((x) => x.compris).length);
+/** Un personnage peut jouer : il est fabriqué, et une vraie personne a donné son accord. */
+export const peutJouer = (x: Personnage) => x.fabrication === "pret" && (!x.reel || Boolean(x.accord && !x.accord.retire));
+
+// ─── les consignes des moteurs (à relire) ───────────────────────────────────────────────────────────────────────────────
+
+const VERT_UNI = "The background is a perfectly flat, uniform, pure chroma-key green (#00FF00) studio backdrop, evenly lit, with no shadow on the background and no green reflections on the figurine.";
+/**
+ * ASSIS AU BORD, de face, avec de la marge : c'est la pose de la série (les Mini-moi assis sur le bord bas de la photo,
+ * jambes dans le vide). Les ailes de l'Ange tiennent dans le cadre (le propriétaire, 20 décembre 2026 : jamais coupées).
+ */
+const ASSIS = `SITTING on the front edge of a simple cube at knee height, legs dangling down in front of it, hands resting on its knees, relaxed, seen from the front. The cube is painted exactly the same pure chroma-key green as the background, so it is invisible. Full body visible from head to shoes. The character fills only about half of the frame height, centered, with wide empty green margins on the left and on the right (wings, if any, stay fully inside the frame). No floor, no shadow, nothing else in the frame. ${VERT_UNI} Vertical 9:16 picture.`;
+const STYLE = "A high-quality stylized 3D animated feature-film character as a collectible bobblehead figurine: big head, small body, glossy designer-toy render, soft shading, appealing shapes.";
+const MEME =
+  "Keep EXACTLY the same face, same hairstyle, same skin colour, same body proportions and the SAME APPARENT AGE as the figurine in the image: we recognise the person at first glance. Same glossy 3D vinyl toy render, big head and small body. Family-friendly and fully dressed.";
+
+/** 📸 Du selfie d'une vraie personne à son Mini-moi assis (sa tenue : celle de son métier dans ce commerce). */
+export function consigneDepuisSelfie(o: { metierCommerce: string; metier: string }): string {
+  return [
+    `${STYLE} Based on the reference photo of a real person: preserve their recognizable identity — the shape of their nose, eyes, eyebrows, jawline and face, their age, skin tone, hair colour and hairstyle, facial hair (never add any). If they wear glasses, keep them; if not, add none.`,
+    `Outfit: what they would wear at work in this business (in French: « ${texteCourt(o.metierCommerce, 40)} », their job: « ${texteCourt(o.metier, 40)} »), with a small detail of the trade; closed lips, a friendly expression.`,
+    ASSIS,
+  ].join("\n");
+}
+const TENUE: Record<"ange" | "demon", string> = {
+  ange: "Transform this exact figurine into a small ANGEL version of itself: a white and gold outfit (a white hoodie or tunic with golden trims, light trousers, golden sneakers), large white feathered wings on its back, a golden halo floating just above its head, a kind gentle smile.",
+  demon: "Transform this exact figurine into a small DEVIL version of itself: a black and red outfit, its skin keeps its natural colour, curved dark-red horns on its head, small bat wings on its back, a long thin tail ending in an arrow tip, a mischievous half smile.",
+};
+/** 😇😈 L'Ange et le Démon du patron, à partir de son Mini-moi. */
+export const consigneAngeDemon = (cote: "ange" | "demon") => `${TENUE[cote]} ${MEME} Now ${ASSIS}`;
+/** 🎭 Un personnage inventé (le client fidèle…) : dans le style exact de la figurine de référence, mais quelqu'un d'autre. */
+export function consigneInvente(o: { role: Role; nom: string; metier: string; metierCommerce: string }): string {
+  const qui: Partial<Record<Role, string>> = {
+    client: "an elderly, slightly grumpy but loyal regular customer, cap or hat, cardigan, a shopping bag",
+    fournisseur: "a delivery person always in a hurry, work jacket, a cardboard box under the arm",
+    partenaire: "a friendly neighbour shopkeeper, apron of another trade",
+    actionnaire: "a serious business investor in a suit, a small briefcase",
+  };
+  return [
+    `${STYLE} Create a NEW, DIFFERENT character (NOT the person of the reference image) in exactly the same figurine style as the reference: ${qui[o.role] ?? `a character described in French as « ${texteCourt(o.metier, 40)} » (named « ${texteCourt(o.nom, 30)} »)`}, around a business described in French as « ${texteCourt(o.metierCommerce, 40)} ». Closed lips, an expressive face. Fully dressed, family-friendly.`,
+    ASSIS,
+  ].join("\n");
+}
+
+/** Les deux rushes de chaque personnage (360p, 3 s, sur le vert) : il écoute, il parle. */
+export const RUSHES_SERIE = [
+  { cle: "calme", consigne: "Seated on the edge of the invisible green cube, legs dangling, the figurine listens calmly: slow breathing, blinks, a small nod, mouth closed; wings or tail, if any, move gently and always stay fully inside the frame." },
+  { cle: "parle", consigne: "Seated on the edge of the invisible green cube, legs dangling, the figurine talks animatedly to someone next to it: mouth clearly opening and closing as if speaking, small lively hand gestures; wings or tail, if any, move gently and always stay fully inside the frame." },
+] as const;
+export type CleRush = (typeof RUSHES_SERIE)[number]["cle"];
+
+/** Ce que coûte la fabrication (mesuré le 20 décembre 2026) : une image de base, deux rushes de 3 s en 360p. */
+export const COUTS = { image: 0.067, rush: 0.076 } as const;
