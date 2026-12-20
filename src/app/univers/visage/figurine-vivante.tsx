@@ -12,6 +12,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { EXPRESSIONS_FIGURINE, type ExpressionFigurine, type FigurineVivante } from "@/lib/direct/expressions-figurine";
 import { detourer } from "@/lib/direct/detourage-vert";
+import { ASSISE_DANS_LE_RUSH, margeValide } from "@/lib/direct/photo-commentee";
 
 const borne = (v: number, a: number) => Math.max(-a, Math.min(a, v));
 
@@ -19,7 +20,7 @@ const borne = (v: number, a: number) => Math.max(-a, Math.min(a, v));
  * 🎬 (FJ1) Un rush en boucle (muet) ; chez Hailuo, seulement les secondes gardées (`debut` → `fin`). Rempli par son
  * cadre (`object-fit: cover`).
  */
-export function RushEnBoucle({ r, className, style, fond }: { r: { video: string; debut?: number; fin?: number; vert?: true }; className?: string; style?: CSSProperties; /** 🟩 (rush sur fond vert) ce qu'il y a derrière la figurine détourée ; par défaut, un salon chaud */ fond?: string }) {
+export function RushEnBoucle({ r, className, style, fond }: { r: { video: string; debut?: number; fin?: number; vert?: true; marge?: number }; className?: string; style?: CSSProperties; /** 🟩 (rush sur fond vert) ce qu'il y a derrière la figurine détourée ; par défaut, un salon chaud */ fond?: string }) {
   if (r.vert) return <RushDetoure r={r} className={className} style={style} fond={fond} />;
   return <RushVideo r={r} className={className} style={style} />;
 }
@@ -32,7 +33,7 @@ export const FOND_RUSH = "radial-gradient(70% 55% at 50% 38%, #8a5a3e 0%, #4a2e2
  * cachée, n'est qu'une source. Le canevas suit la taille où il est montré (jamais plus que la vidéo : 360 × 640), et
  * s'arrête hors de l'écran.
  */
-function RushDetoure({ r, className, style, fond = FOND_RUSH }: { r: { video: string; debut?: number; fin?: number }; className?: string; style?: CSSProperties; fond?: string }) {
+function RushDetoure({ r, className, style, fond = FOND_RUSH }: { r: { video: string; debut?: number; fin?: number; marge?: number }; className?: string; style?: CSSProperties; fond?: string }) {
   const toile = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
@@ -83,9 +84,11 @@ function RushDetoure({ r, className, style, fond = FOND_RUSH }: { r: { video: st
       v.removeEventListener("loadedmetadata", pret);
     };
   }, [r.video, r.debut, r.fin]);
+  // (😇😈 `MARGE_AILES` : tourné rapetissé autour de son assise ; agrandi d'autant, il déborde de sa place, ailes en entier)
+  const m = margeValide(r.marge);
   return (
-    <span className={className} style={{ position: "relative", display: "block", overflow: "hidden", background: fond, ...style }} data-rush-vert>
-      <canvas ref={toile} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 30%" }} />
+    <span className={className} style={{ position: "relative", display: "block", overflow: m ? "visible" : "hidden", background: fond, ...style }} data-rush-vert>
+      <canvas ref={toile} style={m ? { position: "absolute", left: `${50 * (1 - 1 / m)}%`, top: `${ASSISE_DANS_LE_RUSH * 100 * (1 - 1 / m)}%`, width: `${100 / m}%`, height: `${100 / m}%` } : { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 30%" }} />
       {/* (la source : dans la page, mais invisible — sinon Safari ne la lit pas) */}
       <video ref={video} src={r.video} muted loop playsInline preload="auto" crossOrigin="anonymous" aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
     </span>

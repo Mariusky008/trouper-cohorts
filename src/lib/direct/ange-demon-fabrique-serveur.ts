@@ -32,6 +32,7 @@ import { cheminFigurineAssise } from "./calques-figurine-serveur";
 import { STYLE_VERT, VERT_UNI, imageDeBase } from "./rushes-serveur";
 import { cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
 import type { MonAngeDemon } from "./fil-videos";
+import { ASSISE_DANS_LE_RUSH, MARGE_AILES, margeValide } from "./photo-commentee";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -192,6 +193,23 @@ export async function lancerAngeDemon(supabase: Supabase, h: string, jeu: Jeu = 
   return {};
 }
 
+/**
+ * 😇😈 L'image assise rapetissée à `k` autour de son assise (le milieu, à `ASSISE_DANS_LE_RUSH` de la hauteur), posée sur
+ * le même vert : le rush qui en part laisse de la place aux ailes. `RushEnBoucle` l'agrandit d'autant à l'écran.
+ */
+export async function baseAvecMarge(base: Buffer, k: number): Promise<Buffer> {
+  const [L, H] = [720, 1280];
+  const plein = await sharp(base).resize(L, H, { fit: "cover" }).removeAlpha().raw().toBuffer();
+  // (le vert du fond : le coin en haut à gauche)
+  const vert = { r: plein[0], g: plein[1], b: plein[2] };
+  const [l, h] = [Math.round(L * k), Math.round(H * k)];
+  const petit = await sharp(plein, { raw: { width: L, height: H, channels: 3 } }).resize(l, h).png().toBuffer();
+  return sharp({ create: { width: L, height: H, channels: 3, background: vert } })
+    .composite([{ input: petit, left: Math.round((L - l) / 2), top: Math.round(ASSISE_DANS_LE_RUSH * (H - h)) }])
+    .png()
+    .toBuffer();
+}
+
 /** L'image d'où partent les images debout : sa figurine debout sur vert, sinon sa figurine assise. */
 async function imageDeDepart(supabase: Supabase, h: string, noms: string[]): Promise<Buffer | null> {
   if (noms.includes(DEBOUT)) return depotDans(supabase, dossier(h)).lire(DEBOUT);
@@ -248,7 +266,8 @@ export async function avancerAngeDemon(supabase: Supabase, h: string, jeu: Jeu =
           return v.d.ecrire("video.json", enJson({ ...v.commande, progres: suite.progres }), "application/json");
         }
         faits += 1;
-        await v.d.ecrire("fond.json", enJson({ fond: "vert" }), "application/json");
+        const marge = margeValide(v.commande.marge);
+        await v.d.ecrire("fond.json", enJson({ fond: "vert", ...(marge ? { marge } : {}) }), "application/json");
         await v.d.effacer("video.json").catch(() => undefined);
         await v.d.effacer("rate.json").catch(() => undefined);
       }),
@@ -259,11 +278,13 @@ export async function avancerAngeDemon(supabase: Supabase, h: string, jeu: Jeu =
     aCommander.map(async (v) => {
       const base = await racine.lire(fichierBase(v.r.base));
       if (!base) return rater(v, "image de base illisible");
-      const image = await sharp(base).resize(720, 1280, { fit: "cover" }).png().toBuffer();
+      // (😇😈 20 décembre 2026 : les assis sont rapetissés autour de leur assise, pour que les ailes tiennent dans le cadre)
+      const marge = jeu === "essentiel" ? MARGE_AILES : undefined;
+      const image = marge ? await baseAvecMarge(base, marge) : await sharp(base).resize(720, 1280, { fit: "cover" }).png().toBuffer();
       const c = await commanderUneVideoGoogle(`${STYLE_VERT}\nAction: ${v.r.consigne}`, image, { resolution: "360p", secondes: 3, boucle: v.r.boucle ?? false });
       if ("erreur" in c) return rater(v, c.erreur);
       commandees += 1;
-      await v.d.ecrire("video.json", enJson({ id: c.id, le: new Date().toISOString(), modele: c.modele, moteur: "google", fond: "vert" }), "application/json");
+      await v.d.ecrire("video.json", enJson({ id: c.id, le: new Date().toISOString(), modele: c.modele, moteur: "google", fond: "vert", ...(marge ? { marge } : {}) }), "application/json");
     }),
   );
   if (erreurs.length && !faits && !commandees && !enCours) return { erreur: erreurs.join(" · ") };
@@ -303,8 +324,12 @@ export async function monAngeEtMonDemon(supabase: Supabase, h: string): Promise<
       .lister()
       .catch(() => [] as string[]);
     if (!l.includes("video.mp4")) return null;
-    const video = await signer(supabase, `${dossier(h)}/${cle}/video.mp4`, 86_400).catch(() => "");
-    return video ? { video, vert: true as const } : null;
+    const [video, fond] = await Promise.all([
+      signer(supabase, `${dossier(h)}/${cle}/video.mp4`, 86_400).catch(() => ""),
+      l.includes("fond.json") ? depotDans(supabase, `${dossier(h)}/${cle}`).lire("fond.json").then(json).catch(() => ({}) as Record<string, unknown>) : ({} as Record<string, unknown>),
+    ]);
+    const marge = margeValide(fond.marge);
+    return video ? { video, vert: true as const, ...(marge ? { marge } : {}) } : null;
   };
   const [ac, ab, dc, db] = await Promise.all(["ange-assis-calme", "ange-assis-bouche", "demon-assis-calme", "demon-assis-bouche"].map(lire));
   if (!ac || !dc) return null;

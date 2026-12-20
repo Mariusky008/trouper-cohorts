@@ -34,6 +34,7 @@ import type { Avis, Lieu } from "@/lib/direct/bons-plans";
 import { BoutonToc } from "../toc-toc";
 import { CSS_PARTAGER_POST, PartagerPost, postPartageable } from "./partager-post";
 import { PHRASES_PARTAGE } from "@/lib/direct/amis";
+import { FeuilleAmis } from "../feuille-amis";
 
 const CLE_INTERRUPTEUR = "clikme-photos-commentees";
 const OCTETS_MAX = 590_000;
@@ -196,7 +197,7 @@ export function FigurineAuBord({ f, largeur = "34%", cote = "gauche", rush, pose
   if (r) {
     // (le décalage vers le bas est en part de SA hauteur : `translateY` compte en part de l'élément lui-même)
     const bas = assis ? 1 - ASSISE_DANS_LE_RUSH : 1 - PIEDS_DANS_LE_RUSH;
-    const style: CSSProperties = { ...ou, width: largeur, bottom: 0, transform: `translateY(${Math.round(bas * 100)}%)${miroir ? " scaleX(-1)" : ""}`, ...(ailes ? { maskImage: AILES_FONDUES, WebkitMaskImage: AILES_FONDUES } : {}) };
+    const style: CSSProperties = { ...ou, width: largeur, bottom: 0, transform: `translateY(${Math.round(bas * 100)}%)${miroir ? " scaleX(-1)" : ""}`, ...(ailes && !r.marge ? { maskImage: AILES_FONDUES, WebkitMaskImage: AILES_FONDUES } : {}) };
     return (
       <span className="pcm-assis" style={style} aria-hidden>
         <RushEnBoucle r={r} fond="transparent" style={{ width: "100%", aspectRatio: "9 / 16", display: "block", filter: "drop-shadow(0 8px 10px rgba(0,0,0,.45))" }} />
@@ -451,7 +452,7 @@ function QuiRepond({ moi, valeur, onChange }: { moi: Figurine; valeur: Parle; on
   );
 }
 
-function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onMaj, reagir = false, angeDemon = false, nouveaux = 0 }: { p: PhotoVue; /** (lot F3) les messages arrivés depuis ma dernière lecture */ nouveaux?: number; onAsseoir: (p: PhotoVue, depart?: Parle) => void; onRepondre: (p: PhotoVue, c: CommentaireVue, depart?: Parle) => void; /** (lot F2) j'ai des attitudes, un Ange et un Démon : leurs boutons dans la barre */ reagir?: boolean; angeDemon?: boolean; onToutLire: (p: PhotoVue) => void; onGarder: (p: PhotoVue) => void; onPartager: (p: PhotoVue) => void; onMaj: () => void }) {
+function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onInviter, onMaj, reagir = false, angeDemon = false, nouveaux = 0 }: { p: PhotoVue; /** (20 décembre 2026) sur mon post : inviter des proches à répondre */ onInviter: () => void; /** (lot F3) les messages arrivés depuis ma dernière lecture */ nouveaux?: number; onAsseoir: (p: PhotoVue, depart?: Parle) => void; onRepondre: (p: PhotoVue, c: CommentaireVue, depart?: Parle) => void; /** (lot F2) j'ai des attitudes, un Ange et un Démon : leurs boutons dans la barre */ reagir?: boolean; angeDemon?: boolean; onToutLire: (p: PhotoVue) => void; onGarder: (p: PhotoVue) => void; onPartager: (p: PhotoVue) => void; onMaj: () => void }) {
   // (un seul invité visible à la fois, « Suivant » le remplace ; les réponses de l'auteur ne sont pas des invités)
   const invites = p.commentaires.filter((c) => !c.reponseA);
   const [i, setI] = useState(0);
@@ -647,6 +648,13 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
             {P.angeDemonCourt}
           </button>
         )}
+        {/* 👯 (20 décembre 2026) sur mon post, une vraie barre de fil : faire venir mes proches */}
+        {p.moi && !peutRepondre && (
+          <button type="button" className="pcm-barre-bouton fort" onClick={onInviter} aria-label={P.inviterAria} data-inviter>
+            <span aria-hidden>👯</span>
+            {P.inviterCourt}
+          </button>
+        )}
         {/* 📤 (lot AM6) mes posts avec une photo, hors de ClikMe : ma phrase seulement */}
         {postPartageable(p) && (
           <button type="button" className="pcm-barre-bouton" onClick={() => onPartager(p)} aria-label={PHRASES_PARTAGE.boutonAria} data-partager>
@@ -688,10 +696,16 @@ function Carte({ p, onAsseoir, onRepondre, onToutLire, onGarder, onPartager, onM
           {P.voirDiscussion(p.commentaires.length)}
         </button>
       )}
-      {peutRepondre && (
+      {peutRepondre ? (
         <button type="button" className="pcm-repondre-champ" onClick={() => repondre()}>
           {P.repondsA(p.moi && invite ? (invite.moi ? "toi" : invite.prenom) : p.prenom)}
         </button>
+      ) : (
+        p.moi && (
+          <button type="button" className="pcm-repondre-champ" onClick={onInviter} data-inviter-champ>
+            {P.invitePourRepondre}
+          </button>
+        )
       )}
     </article>
   );
@@ -1608,6 +1622,7 @@ export function FilPhotos() {
   };
   const [aGarder, setAGarder] = useState<PhotoVue | null>(null);
   const [aPartager, setAPartager] = useState<PhotoVue | null>(null);
+  const [inviter, setInviter] = useState(false);
   // (🪑 lot PC12 : arrivé par la notification ou le lien WhatsApp d'une place gardée, `?place=<id>`)
   const [placeAttendue, setPlaceAttendue] = useState("");
   useEffect(() => {
@@ -1716,7 +1731,7 @@ export function FilPhotos() {
   }
   const montrees = qui ? fil.photos.filter((p) => (p.moi ? "moi" : p.prenom) === qui) : fil.photos;
   const nouveauxTotal = lus ? montrees.reduce((n, ph) => n + nouveauxDe(ph, luPour(lus, ph.id)), 0) : 0;
-  const carte = (p: PhotoVue) => <Carte key={p.id} p={p} nouveaux={lus ? nouveauxDe(p, luPour(lus, p.id)) : 0} reagir={Boolean(fil?.moi.attitudes?.some((a) => a.cle === "rit"))} angeDemon={Boolean(fil?.moi.angeDemon)} onAsseoir={(x, d) => (setJuste(""), setDepart(d ?? null), setACote(x))} onRepondre={(x, c, d) => (setJuste(""), setDepart(d ?? null), setCible({ p: x, c }))} onToutLire={lireDiscussion} onGarder={setAGarder} onPartager={setAPartager} onMaj={() => void lire()} />;
+  const carte = (p: PhotoVue) => <Carte key={p.id} p={p} nouveaux={lus ? nouveauxDe(p, luPour(lus, p.id)) : 0} reagir={Boolean(fil?.moi.attitudes?.some((a) => a.cle === "rit"))} angeDemon={Boolean(fil?.moi.angeDemon)} onAsseoir={(x, d) => (setJuste(""), setDepart(d ?? null), setACote(x))} onRepondre={(x, c, d) => (setJuste(""), setDepart(d ?? null), setCible({ p: x, c }))} onToutLire={lireDiscussion} onGarder={setAGarder} onPartager={setAPartager} onInviter={() => setInviter(true)} onMaj={() => void lire()} />;
 
   return (
     <div className="pcm">
@@ -1795,6 +1810,7 @@ export function FilPhotos() {
       />
       <Garder p={aGarder} proches={fil.proches} onFermer={() => setAGarder(null)} onGardee={() => void lire()} />
       <PartagerPost p={aPartager} onFermer={() => setAPartager(null)} />
+      {inviter && typeof document !== "undefined" && createPortal(<FeuilleAmis figurine={fil.moi.figurine || null} onFermer={() => setInviter(false)} />, document.body)}
       <Asseoir
         p={aCote}
         moi={fil.moi}

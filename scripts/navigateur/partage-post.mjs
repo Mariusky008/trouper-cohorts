@@ -103,7 +103,8 @@ ok(/og:image/.test(html) && /Lou t’a gardé une place au bord de sa photo/.tes
 console.log("· 📰 le fil d'actualité garde les photos où l'on parle encore");
 const filLou = await fetch(`${BASE}/api/direct/photo-commentee`, { headers: { cookie: `clikme_habitant=${LOU.jeton}` } }).then((r) => r.json());
 const ids = (filLou.photos ?? []).map((x) => x.id);
-ok(ids.includes(PV) && !ids.includes(PM), `une photo de 5 jours avec un message d'aujourd'hui : dans le fil ; sans message : non (${ids.join(",")})`);
+ok(ids.includes(PV) && ids.includes(PM), `une photo de 5 jours, avec ou sans message, reste dans le fil, comme dans Mes scènes (${ids.join(",")})`);
+ok(ids.indexOf(PN) < ids.indexOf(PM), "celle où l'on ne parle plus passe après les plus vivantes");
 ok(ids.indexOf(PV) > -1 && ids.indexOf(PV) < ids.indexOf(PN), "la plus vivante d'abord (le message d'aujourd'hui la fait remonter)");
 
 console.log("· 💬 avec la conversation (F5)");
@@ -186,6 +187,15 @@ try {
   const bouton = q.locator("#o-figurines [data-partager]");
   ok(await attendre(async () => (await bouton.count()) >= 1, 45000), "« 📤 Partager » sur mon post avec sa photo");
   ok((await bouton.count()) === 1, "… et pas sur ma phrase sans photo");
+  // 👯 (20 décembre 2026) sur mon post, « Inviter » fait venir mes proches (la feuille des amis)
+  const inviter = q.locator("#o-figurines [data-photo] [data-inviter], #o-figurines [data-photo] [data-inviter-champ]");
+  ok((await inviter.count()) >= 1, "« 👯 Inviter » sur mon post sans réponse en attente");
+  await inviter.first().click();
+  ok(await attendre(async () => (await q.locator("[data-feuille-amis]").count()) === 1, 10000), "… la feuille des amis s'ouvre");
+  await q.screenshot({ path: `${D}/partage-post-inviter.png` });
+  await q.keyboard.press("Escape");
+  await q.reload({ waitUntil: "domcontentloaded" });
+  ok(await attendre(async () => (await bouton.count()) >= 1, 45000), "(le fil, de nouveau)");
   await bouton.first().click();
   const feuille = q.locator("[data-partager-post]");
   ok(await attendre(async () => (await feuille.count()) === 1), "la feuille s'ouvre");

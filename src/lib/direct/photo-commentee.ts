@@ -59,7 +59,14 @@ export const RUSH_DEBOUT = "debout";
 /** Dans un rush debout (sa figurine sur deux tiers de la hauteur, centrée), là où sont ses pieds, en part de la hauteur. */
 export const PIEDS_DANS_LE_RUSH = 0.84;
 
-export type Rush = { video: string; debut?: number; fin?: number; vert?: true };
+/** 😇😈 (20 décembre 2026, Marius : « les ailes de l'ange sont toujours coupées ») les rushes assis de l'Ange et du Démon
+ * sont désormais tournés depuis une image où le personnage est rapetissé à cette part, autour de son assise
+ * (`ASSISE_DANS_LE_RUSH`), sur le même vert : ses ailes ont la place de s'ouvrir sans sortir du cadre. À l'écran, le rush
+ * est agrandi d'autant et déborde de sa place (`RushEnBoucle`) : le personnage garde sa taille, ses ailes en entier. */
+export const MARGE_AILES = 0.72;
+export const margeValide = (v: unknown): number | undefined => (typeof v === "number" && v >= 0.5 && v < 1 ? v : undefined);
+
+export type Rush = { video: string; debut?: number; fin?: number; vert?: true; /** (😇😈 voir `MARGE_AILES`) */ marge?: number };
 /** Ce qu'il faut pour montrer quelqu'un au bord d'une photo. */
 export type Acteur = {
   /** son rush assis (« parle sur le siège »), s'il est tourné */
@@ -257,6 +264,10 @@ export const PHRASES_PHOTO_COMMENTEE = {
   discussion: (n: number) => (n ? `Discussion · ${n}` : "Discussion"),
   partagerCourt: "Partager",
   garderCourt: "Une place",
+  // (20 décembre 2026, Marius : « je n'ai pas le design requis sur ce post » : sur mon post, de quoi faire venir les autres)
+  inviterCourt: "Inviter",
+  inviterAria: "Inviter des proches à répondre",
+  invitePourRepondre: "Invite tes proches à te répondre…",
   aToi: "À toi de répondre",
   sonAnge: (qui: string) => (qui === "Ton" ? "Ton Ange" : `L’Ange de ${qui}`),
   sonDemon: (qui: string) => (qui === "Ton" ? "Ton Démon" : `Le Démon de ${qui}`),

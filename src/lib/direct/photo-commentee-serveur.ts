@@ -427,9 +427,8 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours
   };
   let recents = listes.flat().sort((a, b) => b.cree.localeCompare(a.cree)).slice(0, o.vivantes ? 60 : (o.max ?? 30));
   if (o.vivantes) {
-    // 📰 (19 décembre 2026, Marius : « ça apparaît dans les scènes mais pas sur le fil ») une photo des deux derniers jours,
-    // ou plus ancienne (deux semaines au plus) avec un message des deux derniers jours ; la plus vivante d'abord
-    const recent = new Date(Date.now() - FIL_JOURS * 86_400_000).toISOString();
+    // 📰 (19 et 20 décembre 2026, Marius : « ça apparaît dans les scènes mais pas sur le fil ») le fil montre toutes les
+    // photos de « Mes scènes » et des proches (deux semaines), la plus vivante d'abord (son dernier message, sinon sa date)
     const vie = await Promise.all(
       recents.map(async (r) => {
         const c = await commentairesDe(r.id);
@@ -439,7 +438,6 @@ export async function filDesPhotos(supabase: Supabase, moi: Habitant, o: { jours
       }),
     );
     recents = vie
-      .filter((r) => r.vie >= recent)
       .sort((a, b) => b.vie.localeCompare(a.vie))
       .slice(0, o.max ?? 30);
   }
