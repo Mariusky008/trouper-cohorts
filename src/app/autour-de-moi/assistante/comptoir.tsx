@@ -1004,7 +1004,24 @@ function Ecran({ commerce, onChanger }: { commerce: Commerce; onChanger?: () => 
           propositionActive={propositionPrete}
           reseaux={<OutilReseaux commerce={commerce} reseaux={reseaux} onOuvrir={() => setPhase({ ou: "reseaux" })} />}
           carnet={<CarteCarnet carnet={carnet} onOuvrir={() => setPhase({ ou: "carnet" })} />}
-          famille={<CarteFamille famille={famille} slug={commerce.reel?.slug} onOuvrir={() => setPhase({ ou: "famille" })} />}
+          famille={
+            <>
+              {/* 🎬 CLIKME PRO : « Ma série » (`docs/univers/clikme-pro.md`), en tête quand elle est ouverte */}
+              {commerce.serie && (
+                <a className="ak-second" href={commerce.serie} data-ma-serie>
+                  <span className="ak-second-i" aria-hidden="true">
+                    🎬
+                  </span>
+                  <span className="ak-cta-t">
+                    <b>Ma série</b>
+                    <i className="ak-meta chaud">Ton commerce devient une série. Ton équipe en est la star.</i>
+                  </span>
+                  <s aria-hidden="true">›</s>
+                </a>
+              )}
+              <CarteFamille famille={famille} slug={commerce.reel?.slug} onOuvrir={() => setPhase({ ou: "famille" })} />
+            </>
+          }
           ticket={<CarteTicket commerce={commerce} dossier={dossier} carnet={carnet} semaine={chiffres} onCarnet={() => setPhase({ ou: "carnet" })} />}
           mots={<CartePetitsMots petitsMots={petitsMots} onOuvrir={() => setPhase({ ou: "mots" })} />}
           mike={

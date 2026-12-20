@@ -1,0 +1,827 @@
+"use client";
+
+/**
+ * 🎬 CLIKME PRO — « MA SÉRIE » (lot P1 : l'inscription et la troupe ; `docs/univers/clikme-pro.md` § 11 et 12, maquette
+ * https://claude.ai/artifact/RandLkmhLbpae1FfXgzZ8a). Le serveur : `/api/site-internet/pro/serie`.
+ *
+ * L'inscription en six étapes : le commerce et son métier → le ton → la troupe (5 personnages compris : le patron, son
+ * Ange, son Démon et 2 au choix) → le selfie du patron et son caractère → l'Ange et le Démon → la fabrication → la troupe
+ * assise au bord, « Entrer dans ma série ». Puis l'appli : Ma série · ＋ Créer · Ma troupe · Compte.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
+import { MODELES, PERSONNAGES_COMPRIS, ROLES_AJOUTABLES, TONS, nomDeVoix, type Role, type Ton } from "@/lib/direct/serie-pro";
+import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
+import { Fiche, MiniJauges, Rond, STYLES_SERIE, etatEnMots, reduireSelfie, type PersonnagePublic, type Reglage } from "./commun";
+
+const METIERS = [
+  { e: "🥐", n: "Boulangerie" },
+  { e: "☕", n: "Café" },
+  { e: "🍕", n: "Restaurant" },
+  { e: "💇", n: "Coiffure" },
+  { e: "👗", n: "Vêtements" },
+  { e: "🌸", n: "Fleuriste" },
+  { e: "🔧", n: "Garage" },
+  { e: "🧘", n: "Bien-être" },
+];
+
+type Ecran =
+  | { ou: "commerce" }
+  | { ou: "ton" }
+  | { ou: "troupe" }
+  | { ou: "selfie"; id: string }
+  | { ou: "fiche"; id: string }
+  | { ou: "ajouter" }
+  | { ou: "lien"; id: string; lien: string }
+  | { ou: "angedemon" }
+  | { ou: "fabrique" }
+  | { ou: "lancement" }
+  | { ou: "app"; onglet: "serie" | "troupe" | "compte"; fiche?: string };
+
+export function MaSerie({ slug, token, nom, metier }: { slug: string; token: string; nom: string; metier: string }) {
+  const [serie, setSerie] = useState<SeriePublique | null | undefined>(undefined);
+  const [ecran, setEcran] = useState<Ecran>({ ou: "commerce" });
+  const [erreur, setErreur] = useState("");
+  const [attente, setAttente] = useState("");
+
+  const appel = useCallback(
+    async (action: string, plus: Record<string, unknown> = {}, mot = ""): Promise<{ serie?: SeriePublique | null; id?: string; lien?: string } | null> => {
+      setErreur("");
+      if (mot) setAttente(mot);
+      try {
+        const r = await fetch("/api/site-internet/pro/serie", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug, token, action, ...plus }) });
+        const j = (await r.json().catch(() => ({}))) as { error?: string; serie?: SeriePublique | null; id?: string; lien?: string };
+        if (j.serie !== undefined) setSerie(j.serie);
+        if (!r.ok) {
+          setErreur(j.error || "Ça n’a pas marché. Réessaie.");
+          return null;
+        }
+        return j;
+      } catch {
+        setErreur("Pas de réseau. Réessaie.");
+        return null;
+      } finally {
+        if (mot) setAttente("");
+      }
+    },
+    [slug, token],
+  );
+
+  // au départ : où il en est
+  const lu = useRef(false);
+  useEffect(() => {
+    if (lu.current) return;
+    lu.current = true;
+    void appel("etat").then((j) => {
+      const s = j?.serie;
+      if (!s) return;
+      setEcran(s.lancee ? { ou: "app", onglet: "serie" } : { ou: "troupe" });
+    });
+  }, [appel]);
+
+  // la fabrique avance tant qu'il y a quelqu'un à fabriquer (le téléphone la pousse, toutes les 12 s)
+  const aFabriquer = Boolean(serie?.personnages.some((p) => p.fabrication === "a-fabriquer" || p.fabrication === "en-cours"));
+  useEffect(() => {
+    if (!aFabriquer) return;
+    const t = window.setInterval(() => void appel("avancer"), 12_000);
+    return () => window.clearInterval(t);
+  }, [aFabriquer, appel]);
+
+  if (serie === undefined)
+    return (
+      <Cadre>
+        <div className="gen" style={{ position: "relative", minHeight: "60vh", background: "none" }}>
+          <i className="charge" />
+        </div>
+      </Cadre>
+    );
+
+  const perso = (id: string) => serie?.personnages.find((p) => p.id === id);
+  const commun = { serie: serie as SeriePublique, appel, setEcran };
+  const voile = attente ? (
+    <div className="gen" role="status">
+      <i className="charge" />
+      {attente}
+    </div>
+  ) : null;
+  const err = erreur ? <div className="erreur">{erreur}</div> : null;
+
+  if (ecran.ou === "commerce" || !serie)
+    return (
+      <Cadre>
+        <Commerce nom={serie?.commerce.nom ?? nom} metier={serie?.commerce.metier ?? metier} erreur={err} onOk={async (n, m) => (await appel("commencer", { nom: n, metier: m })) && setEcran({ ou: "ton" })} />
+        {voile}
+      </Cadre>
+    );
+
+  const p = "id" in ecran ? perso(ecran.id) : undefined;
+  return (
+    <Cadre app={ecran.ou === "app"}>
+      {ecran.ou === "ton" && <ChoixTon ton={serie.ton} onRetour={() => setEcran({ ou: "commerce" })} onOk={async (t) => (await appel("reglages", { ton: t })) && setEcran({ ou: "troupe" })} />}
+      {ecran.ou === "troupe" && <Troupe {...commun} onRetour={() => setEcran({ ou: "ton" })} />}
+      {ecran.ou === "selfie" && p && (
+        <Selfie p={p} patron={p.role === "patron"} erreur={err} onRetour={() => setEcran({ ou: "troupe" })} onEnvoyer={async (selfie) => Boolean(await appel("selfie", { id: p.id, selfie, accord: true }, `On fabrique ${p.role === "patron" ? "ton" : "son"} Mini-moi…`))} onSuite={() => setEcran({ ou: "fiche", id: p.id })} />
+      )}
+      {ecran.ou === "fiche" && p && (
+        <EcranFiche
+          p={p}
+          ton={serie.ton}
+          erreur={err}
+          onRetour={() => setEcran(serie.lancee ? { ou: "app", onglet: "troupe" } : { ou: "troupe" })}
+          onOk={async (v, nomEtMetier) => {
+            if (!(await appel("fiche", { id: p.id, ...v, ...nomEtMetier }))) return;
+            setEcran(serie.lancee ? { ou: "app", onglet: "troupe" } : p.role === "patron" ? { ou: "angedemon" } : { ou: "troupe" });
+          }}
+          onRetirer={ROLES_AJOUTABLES.includes(p.role) ? async () => (await appel("retirer", { id: p.id })) && setEcran(serie.lancee ? { ou: "app", onglet: "troupe" } : { ou: "troupe" }) : undefined}
+          onSelfie={p.reel ? () => setEcran({ ou: "selfie", id: p.id }) : undefined}
+          onRefaire={p.fabrication === "rate" ? async () => void (await appel("refaire", { id: p.id })) : undefined}
+        />
+      )}
+      {ecran.ou === "ajouter" && (
+        <Ajouter
+          serie={serie}
+          erreur={err}
+          onRetour={() => setEcran(serie.lancee ? { ou: "app", onglet: "troupe" } : { ou: "troupe" })}
+          onOk={async (o) => {
+            const j = await appel("ajouter", { role: o.role, nom: o.nom, metier: o.metier, reel: o.mode !== "invente" });
+            if (!j?.id) return;
+            if (o.mode === "ici") return setEcran({ ou: "selfie", id: j.id });
+            if (o.mode === "lien") {
+              const l = await appel("lien", { id: j.id });
+              if (l?.lien) return setEcran({ ou: "lien", id: j.id, lien: l.lien });
+            }
+            setEcran(serie.lancee ? { ou: "app", onglet: "troupe" } : { ou: "troupe" });
+          }}
+        />
+      )}
+      {ecran.ou === "lien" && p && <Lien p={p} lien={ecran.lien} commerce={serie.commerce.nom} onOk={() => setEcran(serie.lancee ? { ou: "app", onglet: "troupe" } : { ou: "troupe" })} />}
+      {ecran.ou === "angedemon" && <AngeDemon {...commun} />}
+      {ecran.ou === "fabrique" && <Fabrique serie={serie} onRetour={() => setEcran({ ou: "troupe" })} onSuite={() => setEcran({ ou: "lancement" })} />}
+      {ecran.ou === "lancement" && <Lancement serie={serie} erreur={err} onOk={async () => (await appel("lancer")) && setEcran({ ou: "app", onglet: "serie" })} />}
+      {ecran.ou === "app" && (
+        <>
+          {ecran.onglet === "serie" && <OngletSerie serie={serie} />}
+          {ecran.onglet === "troupe" && <OngletTroupe {...commun} />}
+          {ecran.onglet === "compte" && <Compte {...commun} />}
+          <Barre onglet={ecran.onglet} onOnglet={(onglet) => setEcran({ ou: "app", onglet })} />
+        </>
+      )}
+      {voile}
+    </Cadre>
+  );
+}
+
+function Cadre({ children, app }: { children: React.ReactNode; app?: boolean }) {
+  return (
+    <div className={`sp${app ? " app" : ""}`}>
+      <style>{STYLES_SERIE}</style>
+      {children}
+    </div>
+  );
+}
+
+function Haut({ titre, etape, onRetour }: { titre: string; etape?: string; onRetour?: () => void }) {
+  return (
+    <div className="haut">
+      {onRetour && (
+        <button type="button" className="ret" onClick={onRetour} aria-label="Retour">
+          ‹
+        </button>
+      )}
+      <h2>{titre}</h2>
+      {etape && <span className="etape">{etape}</span>}
+    </div>
+  );
+}
+
+// ─── 1. le commerce ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+function Commerce({ nom, metier, erreur, onOk }: { nom: string; metier: string; erreur: React.ReactNode; onOk: (nom: string, metier: string) => void }) {
+  const [n, setN] = useState(nom);
+  const [m, setM] = useState(metier);
+  const autre = Boolean(m) && !METIERS.some((x) => x.n === m);
+  const [libre, setLibre] = useState(autre);
+  return (
+    <>
+      <div className="haut">
+        <h2 />
+        <span className="etape">1 / 6</span>
+      </div>
+      <div className="corps">
+        <div className="titre-grand">
+          Ton commerce devient <em>une série.</em>
+          <br />
+          Ton équipe en est la star.
+        </div>
+        <div className="lab">Ton commerce</div>
+        <input className="champ" value={n} onChange={(e) => setN(e.target.value)} placeholder="Chez Kilian" maxLength={60} aria-label="Ton commerce" />
+        <div className="lab">Ton métier</div>
+        <div className="puces">
+          {METIERS.map((x) => (
+            <button
+              type="button"
+              key={x.n}
+              className={`puce${m === x.n && !libre ? " on" : ""}`}
+              onClick={() => {
+                setLibre(false);
+                setM(x.n);
+              }}
+            >
+              {x.e} {x.n}
+            </button>
+          ))}
+          <button type="button" className={`puce${libre ? " on" : ""}`} onClick={() => setLibre(true)}>
+            ＋ Autre
+          </button>
+        </div>
+        {libre && <input className="champ" value={autre ? m : ""} onChange={(e) => setM(e.target.value)} placeholder="Ton métier" maxLength={40} aria-label="Ton métier" />}
+        {erreur}
+      </div>
+      <div className="bas">
+        <button type="button" className="btn" disabled={!n.trim() || !m.trim()} onClick={() => onOk(n.trim(), m.trim())}>
+          Continuer
+        </button>
+      </div>
+    </>
+  );
+}
+
+// ─── 2. le ton ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+function ChoixTon({ ton, onRetour, onOk }: { ton: Ton; onRetour: () => void; onOk: (t: Ton) => void }) {
+  const [t, setT] = useState<Ton>(ton);
+  return (
+    <>
+      <Haut titre="Le ton de ta série" etape="2 / 6" onRetour={onRetour} />
+      <div className="corps">
+        <div className="cartes">
+          {TONS.map((x) => (
+            <button type="button" key={x.cle} className={`c${t === x.cle ? " on" : ""}`} onClick={() => setT(x.cle)}>
+              <span className="ic">{x.emoji}</span>
+              <span>
+                <b>{x.nom}</b>
+                <small>{x.dit}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="bas">
+        <button type="button" className="btn" onClick={() => onOk(t)}>
+          Continuer
+        </button>
+      </div>
+    </>
+  );
+}
+
+// ─── 3. la troupe ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+type Commun = { serie: SeriePublique; appel: (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<unknown>; setEcran: (e: Ecran) => void };
+
+function Troupe({ serie, setEcran, onRetour }: Commun & { onRetour: () => void }) {
+  const patron = serie.personnages.find((p) => p.role === "patron");
+  const ad = serie.personnages.filter((p) => p.role === "ange" || p.role === "demon");
+  const autres = serie.personnages.filter((p) => p.role !== "patron" && p.role !== "ange" && p.role !== "demon");
+  const pris = serie.personnages.filter((p) => p.compris).length;
+  const patronFait = patron && patron.fabrication !== "attend-selfie";
+  return (
+    <>
+      <Haut titre="Ta troupe" etape="3 / 6" onRetour={onRetour} />
+      <div className="corps">
+        <p className="sous">Un selfie par personne. On en fait son Mini-moi.</p>
+        <div className="note">
+          ✅ {PERSONNAGES_COMPRIS} personnages compris : toi, ton Ange, ton Démon + 2 au choix. Au-delà : 9,90 € par personnage, une fois.
+        </div>
+        <div className="cartes">
+          {patron && (
+            <button type="button" className="c" onClick={() => setEcran(patronFait ? { ou: "fiche", id: patron.id } : { ou: "selfie", id: patron.id })}>
+              <Rond p={patron} />
+              <span>
+                <b>📸 Toi, le patron</b>
+                <small>{patronFait ? "Ton Mini-moi est fait" : "Ton selfie"}</small>
+              </span>
+              <span className={`prix ${patronFait ? "ok" : "att"}`}>{patronFait ? "✓" : "À faire"}</span>
+            </button>
+          )}
+          <div className="c" style={{ cursor: "default" }}>
+            <span style={{ display: "flex" }}>
+              {ad.map((x) => (
+                <Rond key={x.id} p={x} />
+              ))}
+            </span>
+            <span>
+              <b>Ton Ange et ton Démon</b>
+              <small>Faits avec ton visage</small>
+            </span>
+            <span className="prix ok">Auto</span>
+          </div>
+          {autres.map((x) => {
+            const e = etatEnMots(x);
+            return (
+              <button type="button" key={x.id} className="c" onClick={() => setEcran(x.reel && x.fabrication === "attend-selfie" && !x.lien ? { ou: "selfie", id: x.id } : { ou: "fiche", id: x.id })}>
+                <Rond p={x} />
+                <span>
+                  <b>
+                    {MODELES[x.role].emoji} {x.nom}
+                  </b>
+                  <small>{x.reel ? x.metier : `${MODELES[x.role].libelle} · personnage inventé`}</small>
+                </span>
+                <span className={`prix ${e.classe}`}>{e.charge ? <i className="charge" /> : e.mot}</span>
+              </button>
+            );
+          })}
+          <button type="button" className="c" onClick={() => setEcran({ ou: "ajouter" })} data-ajouter>
+            <span className="ic">＋</span>
+            <span>
+              <b>Ajouter un personnage</b>
+              <small>Un employé, un client, un fournisseur… Selfie ici ou par lien</small>
+            </span>
+          </button>
+        </div>
+        <p className="sous" style={{ textAlign: "right", marginTop: 8 }}>
+          {pris} / {PERSONNAGES_COMPRIS}
+        </p>
+      </div>
+      <div className="bas">
+        <button type="button" className="btn" disabled={!patronFait} onClick={() => patron && setEcran({ ou: "fiche", id: patron.id })}>
+          Continuer
+        </button>
+      </div>
+    </>
+  );
+}
+
+// ─── 4. le selfie ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export function Selfie({ p, patron, moi, erreur, onRetour, onEnvoyer, onSuite }: { p: PersonnagePublic; patron?: boolean; moi?: boolean; erreur: React.ReactNode; onRetour?: () => void; onEnvoyer: (selfie: string) => Promise<boolean>; onSuite: () => void }) {
+  const [photo, setPhoto] = useState("");
+  const [accord, setAccord] = useState(false);
+  const [fait, setFait] = useState(false);
+  const entree = useRef<HTMLInputElement>(null);
+  const soi = patron || moi;
+  const prendre = async (f?: File) => {
+    if (!f) return;
+    setPhoto(await reduireSelfie(f).catch(() => ""));
+  };
+  if (fait && p.image)
+    return (
+      <>
+        <Haut titre={soi ? "Ton Mini-moi" : `Le Mini-moi de ${p.nom}`} onRetour={onRetour} />
+        <div className="corps" style={{ textAlign: "center" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={p.image} alt="" style={{ width: "70%", maxWidth: 300, aspectRatio: "9/16", objectFit: "contain", filter: "drop-shadow(0 10px 18px #0009)" }} data-mini-moi />
+          {erreur}
+        </div>
+        <div className="bas">
+          <button type="button" className="btn" onClick={onSuite}>
+            {soi ? "C’est moi ✓" : "C’est bien ça ✓"}
+          </button>
+          {p.essaisRestants > 0 && (
+            <button
+              type="button"
+              className="btn gris petit"
+              onClick={() => {
+                setFait(false);
+                setPhoto("");
+              }}
+            >
+              ↺ Refaire ({p.essaisRestants} {p.essaisRestants > 1 ? "essais" : "essai"} aujourd’hui)
+            </button>
+          )}
+        </div>
+      </>
+    );
+  return (
+    <>
+      <Haut titre={soi ? "Ton selfie" : `Le selfie de ${p.nom}`} etape={patron ? "4 / 6" : undefined} onRetour={onRetour} />
+      <div className="corps">
+        <button
+          type="button"
+          onClick={() => entree.current?.click()}
+          style={{ display: "block", height: "42vh", aspectRatio: "3/4", margin: "0 auto", borderRadius: 20, border: "3px dashed #4b3d85", background: photo ? `#000 url(${photo}) center/cover` : "var(--carte)", color: "var(--txt)", fontSize: 17, fontWeight: 800, cursor: "pointer" }}
+        >
+          {photo ? "" : "📸 Prendre le selfie"}
+        </button>
+        <input ref={entree} type="file" accept="image/*" capture="user" hidden onChange={(e) => void prendre(e.target.files?.[0])} data-selfie />
+        <p className="sous" style={{ marginTop: 10 }}>
+          Visage de face, bien éclairé. La photo sert à fabriquer le Mini-moi, puis elle est oubliée.
+        </p>
+        <label className="accord">
+          <input type="checkbox" checked={accord} onChange={(e) => setAccord(e.target.checked)} data-accord />
+          <span>{soi ? "J’accepte que mon visage joue dans la série. Retirable à tout moment." : `${p.nom} accepte que son visage joue dans la série. Retirable à tout moment.`}</span>
+        </label>
+        {erreur}
+      </div>
+      <div className="bas">
+        <button
+          type="button"
+          className="btn"
+          disabled={!photo || !accord}
+          onClick={async () => {
+            if (await onEnvoyer(photo)) setFait(true);
+          }}
+        >
+          Fabriquer {soi ? "mon" : "son"} Mini-moi
+        </button>
+      </div>
+    </>
+  );
+}
+
+// ─── 5. sa fiche ───────────────────────────────────────────────────────────────────────────────────────────────────────
+
+function EcranFiche({
+  p,
+  ton,
+  erreur,
+  onRetour,
+  onOk,
+  onRetirer,
+  onSelfie,
+  onRefaire,
+}: {
+  p: PersonnagePublic;
+  ton: Ton;
+  erreur: React.ReactNode;
+  onRetour: () => void;
+  onOk: (v: Reglage, nomEtMetier: { nom?: string; metier?: string }) => void;
+  onRetirer?: () => void;
+  onSelfie?: () => void;
+  onRefaire?: () => void;
+}) {
+  const [v, setV] = useState<Reglage>({ caracteres: p.caracteres, jauges: p.jauges, voix: p.voix });
+  const [nom, setNom] = useState(p.nom);
+  const [metier, setMetier] = useState(p.metier);
+  const patron = p.role === "patron";
+  const e = etatEnMots(p);
+  return (
+    <>
+      <Haut titre={patron ? "Ton caractère" : "Son caractère"} etape={patron ? "4 / 6" : undefined} onRetour={onRetour} />
+      <div className="corps">
+        <Fiche
+          p={p}
+          ton={ton}
+          valeur={v}
+          onChange={setV}
+          avant={
+            <div style={{ textAlign: "center" }}>
+              <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
+                <Rond p={p} gd />
+              </div>
+              {p.role === "ange" || p.role === "demon" ? (
+                <div style={{ fontSize: 22, fontWeight: 900 }}>{p.nom}</div>
+              ) : (
+                <>
+                  <input className="champ" value={nom} onChange={(x) => setNom(x.target.value)} placeholder={patron ? "Ton prénom" : "Son prénom"} maxLength={40} style={{ textAlign: "center", fontWeight: 800 }} aria-label="Prénom" data-prenom />
+                  {!patron && <input className="champ" value={metier} onChange={(x) => setMetier(x.target.value)} placeholder="Son rôle" maxLength={40} style={{ textAlign: "center" }} aria-label="Rôle" />}
+                </>
+              )}
+              {!e.charge && e.mot !== "✓" && <div className={`sous ${e.classe}`}>{e.mot}</div>}
+              {p.erreur && <div className="erreur">{p.erreur}</div>}
+            </div>
+          }
+        />
+        {p.lien && (
+          <>
+            <div className="lab">Son lien</div>
+            <div className="lien">{`${typeof window !== "undefined" ? window.location.origin : ""}${p.lien}`}</div>
+          </>
+        )}
+        {erreur}
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+          {onSelfie && (
+            <button type="button" className="puce" onClick={onSelfie}>
+              📸 {patron ? "Refaire mon selfie" : "Selfie ici"}
+            </button>
+          )}
+          {onRefaire && (
+            <button type="button" className="puce" onClick={onRefaire}>
+              ↺ Refaire
+            </button>
+          )}
+          {onRetirer && (
+            <button type="button" className="puce" onClick={onRetirer}>
+              Retirer de la série
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="bas">
+        <button type="button" className="btn" disabled={!nom.trim()} onClick={() => onOk(v, { nom: nom.trim(), metier: metier.trim() })} data-valider>
+          Valider
+        </button>
+      </div>
+    </>
+  );
+}
+
+// ─── ajouter un personnage ─────────────────────────────────────────────────────────────────────────────────────────────
+
+function Ajouter({ serie, erreur, onRetour, onOk }: { serie: SeriePublique; erreur: React.ReactNode; onRetour: () => void; onOk: (o: { role: Role; nom: string; metier: string; mode: "ici" | "lien" | "invente" }) => void }) {
+  const [role, setRole] = useState<Role>("employe");
+  const [nom, setNom] = useState("");
+  const [metier, setMetier] = useState("");
+  const [mode, setMode] = useState<"ici" | "lien" | "invente">("lien");
+  const reste = PERSONNAGES_COMPRIS - serie.personnages.filter((p) => p.compris).length;
+  return (
+    <>
+      <Haut titre="Ajouter un personnage" onRetour={onRetour} />
+      <div className="corps">
+        <div className="puces">
+          {ROLES_AJOUTABLES.map((r) => (
+            <button type="button" key={r} className={`puce${role === r ? " on" : ""}`} onClick={() => setRole(r)}>
+              {MODELES[r].emoji} {MODELES[r].libelle}
+            </button>
+          ))}
+        </div>
+        <input className="champ" value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Son prénom" maxLength={40} aria-label="Son prénom" data-nom />
+        <input className="champ" value={metier} onChange={(e) => setMetier(e.target.value)} placeholder={role === "employe" ? "Son poste (Vendeuse, Apprenti…)" : "Son rôle"} maxLength={40} aria-label="Son rôle" />
+        <div className="cartes">
+          {(
+            [
+              ["ici", "📸", "Selfie ici", "Sur ton téléphone, devant toi"],
+              ["lien", "📲", "Lui envoyer le lien", "Son selfie, son caractère, son accord"],
+              ["invente", "🎭", "Personnage inventé", "Pas de vraie personne derrière"],
+            ] as const
+          ).map(([m, ic, t, d]) => (
+            <button type="button" key={m} className={`c${mode === m ? " on" : ""}`} onClick={() => setMode(m)} data-mode={m}>
+              <span className="ic">{ic}</span>
+              <span>
+                <b>{t}</b>
+                <small>{d}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+        {mode === "lien" && <div className="note">{nom.trim() || "La personne"} choisit elle-même ses jauges. Elle peut sortir de la série quand elle veut. C’est gratuit pour elle, sans compte.</div>}
+        {reste <= 0 && <div className="note">Tes {PERSONNAGES_COMPRIS} personnages compris sont pris. Un personnage de plus : 9,90 € une fois (bientôt).</div>}
+        {erreur}
+      </div>
+      <div className="bas">
+        <button type="button" className="btn" disabled={!nom.trim() || reste <= 0} onClick={() => onOk({ role, nom: nom.trim(), metier: metier.trim(), mode })}>
+          {mode === "lien" ? "Créer son lien" : mode === "ici" ? "Prendre son selfie" : "Ajouter"}
+        </button>
+      </div>
+    </>
+  );
+}
+
+function Lien({ p, lien, commerce, onOk }: { p: PersonnagePublic; lien: string; commerce: string; onOk: () => void }) {
+  const adresse = `${typeof window !== "undefined" ? window.location.origin : ""}${lien}`;
+  const texte = `${p.nom}, tu entres dans la série de ${commerce} ! Fais ton selfie et choisis ton caractère ici : ${adresse}`;
+  return (
+    <>
+      <Haut titre={`Le lien de ${p.nom}`} />
+      <div className="corps">
+        <p className="sous">Envoie-le à {p.nom}. Son selfie, son caractère, sa voix, son accord : tout se fait sur son téléphone, sans compte.</p>
+        <div className="lien" data-lien>
+          {adresse}
+        </div>
+      </div>
+      <div className="bas">
+        <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(texte)}`} target="_blank" rel="noreferrer">
+          Envoyer sur WhatsApp
+        </a>
+        <button type="button" className="btn gris petit" onClick={() => void navigator.clipboard?.writeText(adresse).catch(() => undefined)}>
+          Copier le lien
+        </button>
+        <button type="button" className="btn gris petit" onClick={onOk}>
+          C’est fait
+        </button>
+      </div>
+    </>
+  );
+}
+
+// ─── 6. l'Ange et le Démon ─────────────────────────────────────────────────────────────────────────────────────────────
+
+function AngeDemon({ serie, appel, setEcran }: Commun) {
+  const ad = serie.personnages.filter((p) => p.role === "ange" || p.role === "demon");
+  const [v, setV] = useState<Record<string, Reglage>>(() => Object.fromEntries(ad.map((p) => [p.id, { caracteres: p.caracteres, jauges: p.jauges, voix: p.voix }])));
+  return (
+    <>
+      <Haut titre="Ton Ange et ton Démon" etape="5 / 6" onRetour={() => setEcran({ ou: "troupe" })} />
+      <div className="corps">
+        {ad.map((p) => (
+          <div key={p.id} style={{ marginTop: 12 }}>
+            <div className="ligne">
+              <Rond p={p} />
+              <div style={{ flex: 1 }}>
+                <b>{p.nom}</b>
+                <small>{(v[p.id]?.caracteres ?? p.caracteres).join(" · ")}</small>
+              </div>
+            </div>
+            <Fiche p={p} ton={serie.ton} valeur={v[p.id]} onChange={(x) => setV((o) => ({ ...o, [p.id]: x }))} />
+          </div>
+        ))}
+      </div>
+      <div className="bas">
+        <button
+          type="button"
+          className="btn"
+          onClick={async () => {
+            for (const p of ad) if (!(await appel("fiche", { id: p.id, ...v[p.id] }))) return;
+            setEcran({ ou: "fabrique" });
+          }}
+        >
+          Valider
+        </button>
+      </div>
+    </>
+  );
+}
+
+// ─── 7. la fabrication ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+function Fabrique({ serie, onRetour, onSuite }: { serie: SeriePublique; onRetour: () => void; onSuite: () => void }) {
+  const coeur = serie.personnages.filter((p) => p.role === "patron" || p.role === "ange" || p.role === "demon");
+  const pret = coeur.every((p) => p.fabrication === "pret");
+  return (
+    <>
+      <Haut titre="On fabrique ta troupe" etape="6 / 6" onRetour={onRetour} />
+      <div className="corps">
+        {serie.personnages.map((p) => {
+          const e = etatEnMots(p);
+          return (
+            <div className="fab" key={p.id} data-fab={p.role}>
+              <Rond p={p} />
+              <b>{p.nom || MODELES[p.role].libelle}</b>
+              <span className={`etat ${e.classe}`}>{e.charge ? <i className="charge" /> : e.mot}</span>
+            </div>
+          );
+        })}
+        <div className="note">Quelques minutes. Tu peux fermer l’appli et revenir : la fabrication reprend quand tu rouvres « Ma série ».</div>
+      </div>
+      <div className="bas">
+        <button type="button" className="btn" disabled={!pret} onClick={onSuite} data-voir-troupe>
+          Voir ma troupe
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** 🪑 La troupe assise au bord (leurs rushes « calme », détourés). */
+function Scene({ persos }: { persos: PersonnagePublic[] }) {
+  const n = persos.length;
+  return (
+    <div className="scene">
+      <div className="bord" />
+      {persos.map((p, i) => {
+        const gauche = n === 1 ? 33 : 2 + (i * 64) / Math.max(1, n - 1);
+        return p.rushes.calme ? (
+          <RushEnBoucle key={p.id} r={p.rushes.calme} className="assis" style={{ left: `${gauche}%` }} fond="transparent" />
+        ) : p.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={p.id} src={p.image} alt="" className="assis" style={{ left: `${gauche}%`, objectFit: "contain" }} />
+        ) : null;
+      })}
+    </div>
+  );
+}
+
+function Lancement({ serie, erreur, onOk }: { serie: SeriePublique; erreur: React.ReactNode; onOk: () => void }) {
+  const coeur = ["ange", "patron", "demon"].map((r) => serie.personnages.find((p) => p.role === r)).filter((p): p is PersonnagePublic => Boolean(p));
+  return (
+    <>
+      <Haut titre="Ta troupe est prête" />
+      <div className="corps">
+        <Scene persos={coeur} />
+        <p className="sous" style={{ marginTop: 10, textAlign: "center" }}>
+          {serie.commerce.nom} · Saison 1
+        </p>
+        {erreur}
+      </div>
+      <div className="bas">
+        <button type="button" className="btn" onClick={onOk} data-entrer>
+          Entrer dans ma série
+        </button>
+      </div>
+    </>
+  );
+}
+
+// ─── l'appli ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+function OngletSerie({ serie }: { serie: SeriePublique }) {
+  const prets = serie.personnages.filter((p) => p.fabrication === "pret").slice(0, 4);
+  return (
+    <>
+      <Haut titre={serie.commerce.nom} etape="Saison 1" />
+      <div className="corps">
+        <Scene persos={prets} />
+        <div className="lab">Cette semaine</div>
+        <div className="ligne">
+          <span style={{ fontSize: 28 }}>📸</span>
+          <div>
+            <b>Ta photo de la semaine</b>
+            <small>Une photo, et ta troupe en fait 4 épisodes.</small>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function OngletTroupe({ serie, setEcran }: Commun) {
+  return (
+    <>
+      <Haut titre="Ma troupe" etape={`${serie.personnages.filter((p) => p.compris).length} / ${PERSONNAGES_COMPRIS}`} />
+      <div className="corps">
+        <div className="troupe">
+          {serie.personnages.map((p) => {
+            const e = etatEnMots(p);
+            return (
+              <button type="button" className="perso" key={p.id} onClick={() => setEcran(p.reel && p.fabrication === "attend-selfie" && !p.lien ? { ou: "selfie", id: p.id } : { ou: "fiche", id: p.id })}>
+                <Rond p={p} />
+                <b>{p.nom || MODELES[p.role].libelle}</b>
+                <small>{p.role === "patron" ? "Le patron" : p.metier}</small>
+                <MiniJauges j={p.jauges} />
+                <small style={{ display: "block", marginTop: 4 }}>{nomDeVoix(p.voix)}</small>
+                {e.mot !== "✓" && <small className={e.classe}>{e.charge ? <i className="charge" /> : e.mot}</small>}
+              </button>
+            );
+          })}
+          <button type="button" className="perso ajout" onClick={() => setEcran({ ou: "ajouter" })}>
+            <span style={{ fontSize: 30 }}>＋</span>
+            Nouveau personnage
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Compte({ serie, appel }: Commun) {
+  const [ton, setTon] = useState<Ton>(serie.ton);
+  return (
+    <>
+      <Haut titre="Compte" />
+      <div className="corps">
+        <div className="ligne">
+          <span style={{ fontSize: 28 }}>🏪</span>
+          <div>
+            <b>{serie.commerce.nom}</b>
+            <small>{serie.commerce.metier}</small>
+          </div>
+        </div>
+        <div className="lab">Le ton de ta série</div>
+        <div className="puces">
+          {TONS.map((t) => (
+            <button
+              type="button"
+              key={t.cle}
+              className={`puce${ton === t.cle ? " on" : ""}`}
+              onClick={async () => {
+                setTon(t.cle);
+                await appel("reglages", { ton: t.cle });
+              }}
+            >
+              {t.emoji} {t.nom}
+            </button>
+          ))}
+        </div>
+        <div className="lab">Ton abonnement</div>
+        <div className="ligne">
+          <span style={{ fontSize: 28 }}>🎬</span>
+          <div>
+            <b>{PERSONNAGES_COMPRIS} personnages compris</b>
+            <small>Un de plus : 9,90 € une fois. Les employés entrent par un simple lien, gratuit.</small>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Barre({ onglet, onOnglet }: { onglet: string; onOnglet: (o: "serie" | "troupe" | "compte") => void }) {
+  const [creer, setCreer] = useState(false);
+  return (
+    <>
+      <nav className="barre">
+        <button type="button" className={onglet === "serie" ? "on" : ""} onClick={() => onOnglet("serie")}>
+          <span>🎬</span>Ma série
+        </button>
+        <button type="button" className="plus" onClick={() => setCreer((x) => !x)}>
+          <span>＋</span>Créer
+        </button>
+        <button type="button" className={onglet === "troupe" ? "on" : ""} onClick={() => onOnglet("troupe")} data-onglet-troupe>
+          <span>🎭</span>Ma troupe
+        </button>
+        <button type="button" className={onglet === "compte" ? "on" : ""} onClick={() => onOnglet("compte")}>
+          <span>⚙️</span>Compte
+        </button>
+      </nav>
+      {creer && (
+        <div className="gen" onClick={() => setCreer(false)} style={{ fontWeight: 700 }}>
+          <span style={{ fontSize: 40 }}>📸</span>
+          L’épisode de la semaine et les annonces arrivent avec la prochaine mise à jour.
+          <button type="button" className="btn gris petit" style={{ maxWidth: 260 }}>
+            OK
+          </button>
+        </div>
+      )}
+    </>
+  );
+}

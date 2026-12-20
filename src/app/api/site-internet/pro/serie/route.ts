@@ -1,0 +1,188 @@
+/**
+ * 🎬 CLIKME PRO — « MA SÉRIE », contre le jeton pro (lot P1 : l'inscription et la troupe ; `docs/univers/clikme-pro.md`
+ * § 12). Le serveur : `lib/direct/serie-pro-serveur.ts`.
+ *
+ * Gestes (POST {slug, token, action, …}) :
+ *   · `etat` : sa série (ou rien : l'inscription commence) ;
+ *   · `commencer` {nom, metier} : le patron, son Ange, son Démon et le client fidèle ;
+ *   · `reglages` {ton?, nom?, metier?} ;
+ *   · `fiche` {id, nom?, metier?, caracteres?, jauges?, voix?} ;
+ *   · `ajouter` {role, nom, metier, reel} (5 compris ; au-delà, le lot P6 : 9,90 € une fois) ; `retirer` {id} ;
+ *   · `selfie` {id, selfie, accord} : son Mini-moi (une image ≈ 0,067 $, trente secondes à une minute) ;
+ *   · `lien` {id} : le lien d'un employé (son selfie, son caractère, son accord, sans compte) ;
+ *   · `avancer` : un passage de la fabrique ; `refaire` {id} ;
+ *   · `lancer` : « Entrer dans ma série ».
+ */
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  ROLES_AJOUTABLES,
+  TONS,
+  VOIX,
+  comprisRestants,
+  jaugesValides,
+  nouveauPersonnage,
+  plafondVulgarite,
+  presents,
+  serieProAllumee,
+  texteCourt,
+  MODELES,
+  type Role,
+  type Serie,
+  type Ton,
+} from "@/lib/direct/serie-pro";
+import {
+  avancerLaTroupe,
+  changerPerso,
+  commencerSerie,
+  creerInvitation,
+  ecrireSerie,
+  effacerPersonnage,
+  fabriquerDepuisSelfie,
+  lireSerie,
+  nouvelId,
+  oublierInvitation,
+  photoDe,
+  refairePersonnage,
+  seriePublique,
+} from "@/lib/direct/serie-pro-serveur";
+
+export const dynamic = "force-dynamic";
+/** Une image prend de trente secondes à deux minutes. */
+export const maxDuration = 300;
+
+const s = (v: unknown) => String(v ?? "").trim();
+const non = (error: string, status = 400) => NextResponse.json({ error }, { status });
+
+/** Ses caractères : 3 au plus, courts. */
+const caracteresDe = (v: unknown): string[] | null =>
+  Array.isArray(v)
+    ? v
+        .map((x) => texteCourt(x, 28))
+        .filter(Boolean)
+        .slice(0, 3)
+    : null;
+
+export async function POST(request: Request) {
+  if (!serieProAllumee()) return non("Pas encore ouvert.", 404);
+  const p = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const slug = s(p?.slug);
+  const token = s(p?.token);
+  const action = s(p?.action) || "etat";
+  if (!slug || !token) return non("slug/token requis");
+
+  const supabase = createAdminClient();
+  const { data } = await supabase.from("human_vitrine_sites").select("id, pro_token").eq("slug", slug).eq("channel", "letter").maybeSingle();
+  const site = (data as Record<string, unknown> | null) ?? null;
+  if (!site || !site.pro_token || s(site.pro_token) !== token) return non("Accès refusé.", 403);
+  const siteId = s(site.id);
+  const rendre = async (serie: Serie | null, plus: Record<string, unknown> = {}) => NextResponse.json({ ok: true, serie: serie ? await seriePublique(supabase, siteId, serie) : null, ...plus });
+
+  try {
+    let serie = await lireSerie(supabase, siteId);
+    if (action === "etat") return rendre(serie);
+
+    if (action === "commencer") {
+      const nom = texteCourt(p?.nom, 60);
+      const metier = texteCourt(p?.metier, 40);
+      if (!nom || !metier) return non("Le nom du commerce et son métier.");
+      if (serie) {
+        serie = { ...serie, commerce: { nom, metier } };
+        await ecrireSerie(supabase, siteId, serie);
+        return rendre(serie);
+      }
+      return rendre(await commencerSerie(supabase, siteId, { nom, metier }));
+    }
+    if (!serie) return non("Commence ta série d’abord.");
+
+    if (action === "reglages") {
+      const ton = TONS.some((t) => t.cle === p?.ton) ? (p?.ton as Ton) : serie.ton;
+      const nom = texteCourt(p?.nom, 60) || serie.commerce.nom;
+      const metier = texteCourt(p?.metier, 40) || serie.commerce.metier;
+      // (un ton plus sage baisse la vulgarité de chacun sous son plafond)
+      const plafond = plafondVulgarite(ton);
+      serie = { ...serie, ton, commerce: { nom, metier }, personnages: serie.personnages.map((x) => ({ ...x, jauges: { ...x.jauges, vulgarite: Math.min(x.jauges.vulgarite, plafond) } })) };
+      await ecrireSerie(supabase, siteId, serie);
+      return rendre(serie);
+    }
+
+    const id = s(p?.id);
+    const perso = id ? serie.personnages.find((x) => x.id === id && !x.accord?.retire) : undefined;
+
+    if (action === "fiche") {
+      if (!perso) return non("Quel personnage ?");
+      const caracteres = caracteresDe(p?.caracteres);
+      const voix = VOIX.some((v) => v.cle === p?.voix) ? s(p?.voix) : perso.voix;
+      const ton = serie.ton;
+      serie = changerPerso(serie, perso.id, (x) => ({
+        ...x,
+        nom: texteCourt(p?.nom) || x.nom,
+        metier: texteCourt(p?.metier) || x.metier,
+        ...(caracteres ? { caracteres } : {}),
+        jauges: p?.jauges ? jaugesValides(p.jauges, x.jauges, ton) : x.jauges,
+        voix,
+      }));
+      await ecrireSerie(supabase, siteId, serie);
+      return rendre(serie);
+    }
+
+    if (action === "ajouter") {
+      const role = ROLES_AJOUTABLES.includes(p?.role as Role) ? (p?.role as Role) : null;
+      if (!role) return non("Quel rôle ?");
+      const nom = texteCourt(p?.nom);
+      if (!nom) return non("Son prénom.");
+      if (comprisRestants(serie) <= 0) return non(`Tes ${presents(serie).length} personnages compris sont pris. Un personnage de plus : bientôt, 9,90 € une fois.`, 402);
+      const nouveau = nouveauPersonnage({ id: nouvelId(), role, nom, metier: texteCourt(p?.metier) || MODELES[role].libelle, reel: p?.reel !== false, compris: true, ton: serie.ton });
+      serie = { ...serie, personnages: [...serie.personnages, nouveau] };
+      await ecrireSerie(supabase, siteId, serie);
+      return rendre(serie, { id: nouveau.id });
+    }
+
+    if (action === "retirer") {
+      if (!perso) return non("Quel personnage ?");
+      if (!ROLES_AJOUTABLES.includes(perso.role)) return non("Le patron, l’Ange et le Démon restent dans la série.");
+      await effacerPersonnage(supabase, siteId, perso.id);
+      if (perso.invitation) await oublierInvitation(supabase, perso.invitation);
+      serie = { ...serie, personnages: serie.personnages.filter((x) => x.id !== perso.id) };
+      await ecrireSerie(supabase, siteId, serie);
+      return rendre(serie);
+    }
+
+    if (action === "selfie") {
+      if (!perso) return non("Quel personnage ?");
+      if (p?.accord !== true) return non("Il faut l’accord de la personne pour que son visage joue dans la série.");
+      const selfie = photoDe(p?.selfie);
+      if (!selfie) return non("Selfie manquant ou trop lourd (3 Mo au plus).");
+      const f = await fabriquerDepuisSelfie(supabase, siteId, serie, perso.id, selfie, { par: "pro" });
+      if ("erreur" in f) return NextResponse.json({ error: f.erreur, serie: f.serie ? await seriePublique(supabase, siteId, f.serie) : undefined }, { status: f.statut });
+      // (la suite part tout de suite : l'Ange, le Démon, les rushes)
+      return rendre((await avancerLaTroupe(supabase, siteId, f.serie, { force: true }).catch(() => ({ serie: f.serie }))).serie);
+    }
+
+    if (action === "lien") {
+      if (!perso || !perso.reel || perso.role === "patron") return non("Quel employé ?");
+      const r = await creerInvitation(supabase, siteId, serie, perso.id);
+      return rendre(r.serie, { lien: `/serie-pro/${r.jeton}` });
+    }
+
+    if (action === "avancer") return rendre((await avancerLaTroupe(supabase, siteId, serie)).serie);
+
+    if (action === "refaire") {
+      if (!perso) return non("Quel personnage ?");
+      return rendre(await refairePersonnage(supabase, siteId, serie, perso.id));
+    }
+
+    if (action === "lancer") {
+      const coeur = serie.personnages.filter((x) => x.role === "patron" || x.role === "ange" || x.role === "demon");
+      if (!coeur.every((x) => x.fabrication === "pret")) return non("Ton Mini-moi, ton Ange et ton Démon ne sont pas encore prêts.");
+      serie = { ...serie, lancee: serie.lancee ?? new Date().toISOString() };
+      await ecrireSerie(supabase, siteId, serie);
+      return rendre(serie);
+    }
+
+    return non("Action inconnue.");
+  } catch (e) {
+    console.error("[serie-pro]", e);
+    return non("Erreur du serveur.", 500);
+  }
+}

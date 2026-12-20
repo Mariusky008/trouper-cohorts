@@ -19,6 +19,7 @@ import { familleDuDouble } from "@/lib/direct/double-metiers";
 import type { CommerceComptoir } from "@/lib/direct/comptoir-ville";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { lireLeSite } from "@/lib/site-internet/fiche-du-site";
+import { serieProAllumee } from "@/lib/direct/serie-pro";
 import { Comptoir } from "./comptoir";
 
 export const viewport: Viewport = {
@@ -110,6 +111,7 @@ async function commerceReel(slug: string, token: string): Promise<CommerceCompto
       ville: `/site-internet/apercu/${slug}?moi=1`,
       reel: { slug, token },
       reglages: `/site-internet/pro/${slug}?k=${encodeURIComponent(token)}`,
+      ...(serieProAllumee() ? { serie: `/autour-de-moi/assistante/serie?site=${encodeURIComponent(slug)}&k=${encodeURIComponent(token)}` } : {}),
     };
   } catch {
     return null;

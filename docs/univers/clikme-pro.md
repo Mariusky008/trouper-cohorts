@@ -443,6 +443,26 @@ annonces au bord et la relecture restent libres.
 Chaque lot : une PR, un essai navigateur sur le faux Supabase (`scripts/faux-supabase.mjs`), aucune génération payante
 dans la CI (réponses enregistrées).
 
+### 12.8 Où on en est
+
+- **P1 codé (20 décembre 2026)**, derrière l'interrupteur `CLIKME_PRO_SERIE=1` (éteint en production tant qu'il n'est
+  pas allumé sur Vercel) :
+  - données : `src/lib/direct/serie-pro.ts` (rôles, jauges, voix, tons, réglages commerciaux, consignes) ; serveur :
+    `serie-pro-serveur.ts` (seau privé des Mini-moi, `serie-pro/<id du commerce>/`) ;
+  - route pro `api/site-internet/pro/serie` (jeton pro) ; lien employé `api/serie-pro/invitation` et page
+    `/serie-pro/<jeton>` (sans compte : selfie, accord, caractère, voix, « Sortir de la série » qui efface son Mini-moi) ;
+  - écrans : `/autour-de-moi/assistante/serie?site=&k=` (carte « 🎬 Ma série » en tête du comptoir) : les six étapes de
+    l'inscription, puis Ma série · ＋ Créer · Ma troupe · Compte ;
+  - fabrication : le selfie fait l'image de base tout de suite (≈ 0,067 $, le selfie n'est jamais gardé, 3 essais par
+    jour et par personne) ; l'Ange, le Démon et les personnages inventés partent du Mini-moi du patron ; puis deux rushes
+    par personnage (« calme » et « parle », 360p 3 s, ≈ 0,076 $ chacun), assis avec la marge des ailes (`MARGE_AILES`).
+    Une troupe de 5 ≈ **1,10 $** (mesuré sur les fausses réponses : 5 images + 10 rushes). Les gestes de plus (regarder,
+    rire, se facepalmer) viendront avec P2 s'ils servent au montage ;
+  - le coût de chaque génération est compté par mois dans `serie.json` (`couts`) dès qu'elle part ; le plafond : P7 ;
+  - au-delà de 5 personnages : refusé (402) en attendant P6 (Stripe, 9,90 €) ;
+  - essai : `scripts/navigateur/serie-pro.mjs`.
+- P2 à P7 : à faire.
+
 ---
 
 # Archives : pistes explorées les 18 et 19 décembre 2026
