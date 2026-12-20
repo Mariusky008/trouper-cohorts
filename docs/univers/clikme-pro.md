@@ -510,7 +510,16 @@ dans la CI (réponses enregistrées).
     « Ma série » avec Partager ; le même lien public que les épisodes ; « 🗑️ Effacer » ;
   - rangé sous `serie-pro/<id>/annonces/<id>/`, l'index `annonces.json`, les quotas du mois dans `serie.json`
     (`annoncesMois`) ; la mémoire garde seulement ce qui a été annoncé (« Déjà annoncé », pas une histoire).
-- P6 et P7 : à faire.
+- **P6 codé (20 décembre 2026)** : un personnage de plus (`serie-pro-paiement-serveur.ts`).
+  - au-delà des 5 compris, « Ajouter un personnage » devient « 💳 Payer 9,90 € et l'ajouter » : Stripe Checkout (comme la
+    boutique, sans webhook) ; la commande attend sous `serie-pro/_commandes/<id>.json` ;
+  - le retour se fait sur `/serie-pro/paye` : on demande à Stripe que la session soit payée pour cette commande, puis le
+    personnage entre dans la troupe (une seule fois, hors des 5 compris) ; l'adresse privée du pro ne part jamais chez
+    Stripe (le téléphone la garde et y revient, puis reprend : selfie, lien ou personnage inventé) ;
+  - son arrivée : arrivé après le lancement, depuis moins de 8 jours, la semaine écrit son entrée (« NOUVEAU DANS LA
+    SÉRIE ») ;
+  - essais : un faux Stripe Checkout dans le faux Supabase (`CLIKME_PRO_STRIPE_BASE`, essais seulement).
+- P7 : à faire.
 
 ---
 

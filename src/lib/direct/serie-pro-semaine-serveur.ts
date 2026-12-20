@@ -187,7 +187,7 @@ export async function ecrireLHistoire(supabase: Supabase, siteId: string, serie:
   const photo = await depotDans(supabase, dossier(siteId, sem.id)).lire("photo.jpg").catch(() => null);
   if (!photo) return { erreur: "Prends d’abord la photo de la semaine.", statut: 400 };
   const memoire = await lireMemoire(supabase, siteId);
-  const consigne = consigneSemaine({ commerce: serie.commerce, ton: serie.ton, troupe, avant: seul ? sem : null, seul, memoire });
+  const consigne = consigneSemaine({ commerce: serie.commerce, ton: serie.ton, troupe, avant: seul ? sem : null, seul, memoire, lancee: serie.lancee });
   const suiteSerie = compter(serie, COUTS_SEMAINE.texte);
   await ecrireSerie(supabase, siteId, suiteSerie);
   const r = await fetch(`${baseGoogle()}/v1beta/models/${modeleTexte()}:generateContent`, {

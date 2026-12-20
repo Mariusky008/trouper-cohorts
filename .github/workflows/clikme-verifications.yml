@@ -236,6 +236,8 @@ jobs:
       GEMINI_VIDEO_BASE_URL: http://127.0.0.1:54321/gemini
       # 🎬 ClikMe Pro « Ma série » (lot P1) : allumée pour son essai (scripts/navigateur/serie-pro.mjs), passages sans attente
       CLIKME_PRO_SERIE: "1"
+      # 💳 (ClikMe Pro, lot P6) le faux Stripe Checkout du faux Supabase (un personnage de plus, payé tout de suite)
+      CLIKME_PRO_STRIPE_BASE: http://127.0.0.1:54321
       CLIKME_PRO_ECART_PASSAGES: "0"
       # 🔔 Le mème du jour à 11 h 30 : les notifications partent vers le faux service du faux Supabase (rien ne part chez
       # Apple ni Google). Les clés VAPID sont fabriquées à chaque passage, juste avant la construction (aucune n'est écrite ici).

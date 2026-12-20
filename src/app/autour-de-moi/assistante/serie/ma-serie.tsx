@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { MODELES, PERSONNAGES_COMPRIS, ROLES_AJOUTABLES, TONS, nomDeVoix, type Role, type Ton } from "@/lib/direct/serie-pro";
+import { MODELES, PERSONNAGES_COMPRIS, ROLES_AJOUTABLES, TONS, comprisRestants, nomDeVoix, type Role, type Ton } from "@/lib/direct/serie-pro";
 import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
 import { JOURS } from "@/lib/direct/serie-pro-semaine";
 import type { SemainePublique } from "@/lib/direct/serie-pro-semaine-serveur";
@@ -19,6 +19,10 @@ import { AnnonceEcran } from "./annonce";
 import { Partager } from "./partager";
 import type { AnnoncePublique } from "@/lib/direct/serie-pro-annonce-serveur";
 import { fichierRappels } from "./partager";
+import { CLE_RETOUR } from "@/app/serie-pro/paye/retour";
+
+/** (P6) La commande d'un personnage payé, gardée le temps du paiement : au retour, on reprend là (selfie, lien…). */
+const CLE_ACHAT = "serie-pro-achat";
 import { Fiche, MiniJauges, Rond, STYLES_SERIE, etatEnMots, reduireSelfie, type PersonnagePublic, type Reglage } from "./commun";
 
 const METIERS = [
@@ -84,10 +88,26 @@ export function MaSerie({ slug, token, nom, metier }: { slug: string; token: str
   useEffect(() => {
     if (lu.current) return;
     lu.current = true;
-    void appel("etat").then((j) => {
+    void appel("etat").then(async (j) => {
       const s = j?.serie;
       if (!s) return;
       setEcran(s.lancee ? { ou: "app", onglet: "serie" } : { ou: "troupe" });
+      // 💳 (P6) retour du paiement : le personnage payé est là, on reprend avec lui
+      let achat: { commande?: string; mode?: string } = {};
+      try {
+        achat = JSON.parse(window.sessionStorage.getItem(CLE_ACHAT) || "{}");
+      } catch {
+        achat = {};
+      }
+      const paye = achat.commande ? s.personnages.find((x) => x.commande === achat.commande) : undefined;
+      if (!paye) return;
+      window.sessionStorage.removeItem(CLE_ACHAT);
+      if (achat.mode === "ici") return setEcran({ ou: "selfie", id: paye.id });
+      if (achat.mode === "lien") {
+        const l = await appel("lien", { id: paye.id });
+        if (l?.lien) return setEcran({ ou: "lien", id: paye.id, lien: l.lien });
+      }
+      setEcran(s.lancee ? { ou: "app", onglet: "troupe" } : { ou: "troupe" });
     });
   }, [appel]);
 
@@ -155,6 +175,19 @@ export function MaSerie({ slug, token, nom, metier }: { slug: string; token: str
           erreur={err}
           onRetour={() => setEcran(serie.lancee ? { ou: "app", onglet: "troupe" } : { ou: "troupe" })}
           onOk={async (o) => {
+            if (comprisRestants(serie) <= 0) {
+              // 💳 (P6) un personnage de plus : 9,90 € une fois, chez Stripe ; le téléphone garde où revenir
+              const k = (await appel("acheter", { role: o.role, nom: o.nom, metier: o.metier, reel: o.mode !== "invente" }, "On ouvre le paiement…")) as { url?: string; commande?: string } | null;
+              if (!k?.url) return;
+              try {
+                window.sessionStorage.setItem(CLE_RETOUR, `${window.location.pathname}${window.location.search}`);
+                window.sessionStorage.setItem(CLE_ACHAT, JSON.stringify({ commande: k.commande, mode: o.mode }));
+              } catch {
+                /* (sans mémoire : la page de retour propose de revenir par son lien) */
+              }
+              window.location.assign(k.url);
+              return;
+            }
             const j = await appel("ajouter", { role: o.role, nom: o.nom, metier: o.metier, reel: o.mode !== "invente" });
             if (!j?.id) return;
             if (o.mode === "ici") return setEcran({ ou: "selfie", id: j.id });
@@ -601,12 +634,16 @@ function Ajouter({ serie, erreur, onRetour, onOk }: { serie: SeriePublique; erre
           ))}
         </div>
         {mode === "lien" && <div className="note">{nom.trim() || "La personne"} choisit elle-même ses jauges. Elle peut sortir de la série quand elle veut. C’est gratuit pour elle, sans compte.</div>}
-        {reste <= 0 && <div className="note">Tes {PERSONNAGES_COMPRIS} personnages compris sont pris. Un personnage de plus : 9,90 € une fois (bientôt).</div>}
+        {reste <= 0 && (
+          <div className="note" data-payant>
+            Tes {PERSONNAGES_COMPRIS} personnages compris sont pris. Un personnage de plus : <b>9,90 €</b>, payé une fois, à vie dans ta série.
+          </div>
+        )}
         {erreur}
       </div>
       <div className="bas">
-        <button type="button" className="btn" disabled={!nom.trim() || reste <= 0} onClick={() => onOk({ role, nom: nom.trim(), metier: metier.trim(), mode })}>
-          {mode === "lien" ? "Créer son lien" : mode === "ici" ? "Prendre son selfie" : "Ajouter"}
+        <button type="button" className="btn" disabled={!nom.trim()} onClick={() => onOk({ role, nom: nom.trim(), metier: metier.trim(), mode })} data-ajouter-ok>
+          {reste <= 0 ? "💳 Payer 9,90 € et l’ajouter" : mode === "lien" ? "Créer son lien" : mode === "ici" ? "Prendre son selfie" : "Ajouter"}
         </button>
       </div>
     </>
