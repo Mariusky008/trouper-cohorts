@@ -11,7 +11,7 @@ import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { baseGoogle, cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
-import { compter, ecrireSerie } from "./serie-pro-serveur";
+import { MOT_PLAFOND, auPlafond, compter, ecrireSerie } from "./serie-pro-serveur";
 import { peutJouer, presents, type Serie } from "./serie-pro";
 import { COUTS_SEMAINE, PARTAGES, jsonSouple, lundiDe, texteDit, type OuPartage, type Replique } from "./serie-pro-semaine";
 import { creerLienPublic, direUneReplique, imageAvecReferences, lireMemoire } from "./serie-pro-semaine-serveur";
@@ -246,6 +246,7 @@ export async function fabriquerScene(supabase: Supabase, siteId: string, serie: 
   if (a.ou === "bord") return { erreur: "Cette annonce se dit au bord de la photo.", statut: 400 };
   if (a.scene?.etat === "pret" && a.ou === "scene") return { annonce: a, serie };
   if (a.scene?.etat === "commande" || a.animee?.etat === "commande") return { erreur: "Ta scène se fabrique déjà.", statut: 400 };
+  if (a.ou === "animee" && !a.repliques.length) return { erreur: "Choisis d’abord ce qu’ils disent.", statut: 400 };
   const d = depotDans(supabase, dossier(siteId, a.id));
   let suiteSerie = serie;
   let annonce = a;
@@ -262,6 +263,7 @@ export async function fabriquerScene(supabase: Supabase, siteId: string, serie: 
     const cast = a.qui.map((id) => serie.personnages.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p));
     const bases = (await Promise.all(cast.map((p) => depotDans(supabase, `${racine(siteId)}/p/${p.id}`).lire("base.png").catch(() => null)))).filter((b): b is Buffer => Boolean(b));
     if (!photo || !bases.length) return { erreur: "La photo ou tes Mini-moi manquent.", statut: 400 };
+    if (auPlafond(serie, COUT_ANNONCE.scene + (a.ou === "animee" ? COUT_ANNONCE.animee : 0))) return { erreur: MOT_PLAFOND, statut: 402 };
     suiteSerie = compter(suiteSerie, COUT_ANNONCE.scene);
     if (!a.scene && a.ou === "scene") suiteSerie = compterAnnonce(suiteSerie, "scene");
     annonce = { ...annonce, scene: { etat: "commande", le: new Date().toISOString() } };
@@ -279,6 +281,7 @@ export async function fabriquerScene(supabase: Supabase, siteId: string, serie: 
   if (annonce.animee) return { annonce, serie: suiteSerie };
   if (quotasAnnonces(suiteSerie).animee <= 0) return { erreur: "Ton annonce animée du mois est déjà faite.", statut: 429 };
   if (!annonce.repliques.length) return { erreur: "Choisis d’abord ce qu’ils disent.", statut: 400 };
+  if (auPlafond(suiteSerie, COUT_ANNONCE.animee)) return { erreur: MOT_PLAFOND, statut: 402 };
   suiteSerie = compterAnnonce(compter(suiteSerie, COUT_ANNONCE.animee), "animee");
   annonce = { ...annonce, animee: { etat: "commande", le: new Date().toISOString() } };
   await ecrireSerie(supabase, siteId, suiteSerie);

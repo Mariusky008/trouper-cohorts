@@ -519,7 +519,17 @@ dans la CI (réponses enregistrées).
   - son arrivée : arrivé après le lancement, depuis moins de 8 jours, la semaine écrit son entrée (« NOUVEAU DANS LA
     SÉRIE ») ;
   - essais : un faux Stripe Checkout dans le faux Supabase (`CLIKME_PRO_STRIPE_BASE`, essais seulement).
-- P7 : à faire.
+- **P7 codé (20 décembre 2026)** : les compteurs et le plafond.
+  - chaque génération compte dans `serie.json` : `couts` (tout, par mois) et `usage` (sans la fabrication de la troupe :
+    c'est lui qui se compare au plafond) ;
+  - le plafond : 5 € (≈ 5,40 $, `CLIKME_PRO_PLAFOND_DOLLARS`) par commerce et par mois ; au-delà, le spectacle et les
+    scènes d'annonce (image, animée) sont refusés (402) jusqu'au 1er ; l'écriture, les voix, le montage et les annonces
+    au bord restent libres ; rien ne part avant la vérification ;
+  - Compte : « Ton crédit d'IA : n % utilisé » et les annonces qui restent ce mois-ci ;
+  - `/admin/humain/serie-pro` : chaque commerce, sa troupe, ses personnages payés, l'IA du mois, l'usage face au
+    plafond, le total depuis le début.
+- Reste à décider : les crédits en plus au-delà du plafond (aujourd'hui : on attend le mois suivant), l'abonnement
+  29,90 € (Stripe Billing), la fiche d'identité animée à l'entrée d'un nouveau personnage.
 
 ---
 

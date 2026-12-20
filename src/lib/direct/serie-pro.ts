@@ -109,6 +109,8 @@ export type Serie = {
   personnages: Personnage[];
   /** Ce que l'IA a coûté, par mois (« 2026-12 » → dollars). */
   couts?: Record<string, number>;
+  /** (P7) Ce que l'usage a coûté (sans la fabrication de la troupe), par mois : il se compare au plafond. */
+  usage?: Record<string, number>;
   /** (P4) Le rappel pour publier (lundi, mercredi, vendredi, dimanche), à cette heure ; absent = éteint (par défaut). */
   rappel?: { heure: number } | null;
   /** (P5) Les annonces du mois qui ont un quota (dans la scène, animée) : « 2026-12 » → compte. */
@@ -220,3 +222,15 @@ export type CleRush = (typeof RUSHES_SERIE)[number]["cle"];
 
 /** Ce que coûte la fabrication (mesuré le 20 décembre 2026) : une image de base, deux rushes de 3 s en 360p. */
 export const COUTS = { image: 0.067, rush: 0.076 } as const;
+
+/**
+ * (P7) LE PLAFOND D'IA DU MOIS (§ 12.6) : 5 € (≈ 5,40 $) par commerce, sur 29,90 € d'abonnement. Il compte l'usage de la
+ * série (semaines, annonces), pas la fabrication de la troupe (l'inscription). Au-delà, le spectacle et les scènes
+ * d'annonce (image, animée) attendent le mois suivant ; l'écriture, les voix et le montage restent libres.
+ */
+export const PLAFOND_DOLLARS = 5.4;
+export const plafondDuMois = () => {
+  const t = (process.env.CLIKME_PRO_PLAFOND_DOLLARS ?? "").trim();
+  const v = Number(t);
+  return t && Number.isFinite(v) && v >= 0 ? v : PLAFOND_DOLLARS;
+};

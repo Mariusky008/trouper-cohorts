@@ -177,6 +177,9 @@ await section.locator('[data-piece-tele="cuisine"]').click();
 await p.waitForTimeout(300);
 ok((await section.textContent())?.includes("n’a pas été repéré") && (await section.locator('[data-geste="placer-ecran"]').textContent())?.includes("Placer l’écran de la télé"), "la cuisine : son écran pas repéré — « ✋ Placer l'écran de la télé »");
 await section.locator('[data-geste="placer-ecran"]').click();
+// (la zone tracée au milieu de l'écran : l'en-tête collant de l'admin, qui grandit avec ses liens, ne la couvre pas)
+await section.locator(".tvd-tracer").evaluate((e) => e.scrollIntoView({ block: "center" }));
+await p.waitForTimeout(200);
 const zoneTrace = await section.locator(".tvd-tracer").boundingBox();
 const toucherA = async (x, y) => {
   await p.mouse.move(zoneTrace.x + zoneTrace.width * x, zoneTrace.y + zoneTrace.height * y);

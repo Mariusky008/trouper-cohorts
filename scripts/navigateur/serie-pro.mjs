@@ -248,6 +248,20 @@ await avancerJusqua(B, (x) => x.personnages.every((y) => y.fabrication === "pret
 await pro(B, "ecrire", { n: 4 });
 vrai((await ia()).filter((x) => x.startsWith("GTEXTE")).pop().match(/Fabiano[^\n]*NOUVEAU DANS LA SÉRIE/), "💳 la semaine écrit son arrivée");
 
+// 🧮 (P7) les compteurs et le plafond du mois
+const cheminSerie = `${FAUX}/storage/v1/object/figurines-clients/serie-pro/${SITES.bergine.id}/serie.json`;
+const brut = await (await fetch(cheminSerie)).json();
+const moisCourant = new Date().toISOString().slice(0, 7);
+vrai(brut.usage?.[moisCourant] > 0.69 && brut.couts[moisCourant] > brut.usage[moisCourant] + 0.3, "🧮 tout est compté ; l'usage (comparé au plafond) laisse la fabrication de la troupe de côté");
+await fetch(cheminSerie, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...brut, usage: { [moisCourant]: 5.39 } }) });
+vrai(Math.abs((await pro(B, "etat")).serie.credit - 5.39 / 5.4) < 0.01, "🧮 le crédit du mois : presque tout pris");
+r = await pro(B, "annonce-nouvelle", { texte: "Fermé pour inventaire", qui: [pat], ou: "scene", voix: "ia" });
+await pro(B, "annonce-texte", { id: r.annonce.id, lignes: [{ qui: pat, texte: "Fermé pour inventaire." }] });
+const imagesAvant = (await ia()).filter((x) => x.startsWith("GIMAGE")).length;
+const auPlafond = await pro(B, "annonce-scene", { id: r.annonce.id });
+vrai(auPlafond.statut === 402 && auPlafond.error.includes("crédit") && (await ia()).filter((x) => x.startsWith("GIMAGE")).length === imagesAvant, "🧮 au plafond : plus de scène payante (rien ne part)");
+vrai((await pro(B, "annonce-voix", { id: r.annonce.id })).annonce.repliques[0].son, "🧮 au plafond : les voix restent libres");
+
 // ─── l'écran ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 const L = SITES.lou.slug;
 const b = await lancer();
@@ -347,6 +361,7 @@ await p.waitForSelector("[data-agenda]");
 const agenda = p.waitForEvent("download", { timeout: 10_000 });
 await p.click("[data-agenda]");
 const ics = await (await agenda).path().then((x) => import("node:fs").then((fs) => fs.readFileSync(x, "utf8")));
+vrai(await p.isVisible("[data-credit]"), "🧮 Compte : le crédit d'IA du mois");
 vrai(ics.includes("RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR,SU") && /DTSTART:\d{8}T180000/.test(ics), "🔔 le rappel part dans l'agenda : lundi, mercredi, vendredi, dimanche à 18 h");
 const deborde = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
 // 📣 (P5) une annonce, à l'écran

@@ -12,6 +12,7 @@ const APPLI: { href: string; label: string; fort?: boolean }[] = [
   { href: "/admin/humain/figurines-clients", label: "🗣️ Mini-moi & signalements" },
   { href: "/admin/humain/visage", label: "📷 Visages" },
   { href: "/admin/humain/rushes", label: "🎬 Rushes" },
+  { href: "/admin/humain/serie-pro", label: "🎬 ClikMe Pro" },
   { href: "/admin/humain/potes-ia", label: "🤖 Potes IA" },
   { href: "/admin/humain/decouvrir", label: "📺 Découvrir" },
   { href: "/admin/humain/salons", label: "🛋️ Salons" },

@@ -10,7 +10,7 @@ import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { baseGoogle, cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
-import { compter, ecrireSerie, lireSerie } from "./serie-pro-serveur";
+import { MOT_PLAFOND, auPlafond, compter, ecrireSerie, lireSerie } from "./serie-pro-serveur";
 import { peutJouer, presents, type Serie } from "./serie-pro";
 import {
   COUTS_SEMAINE,
@@ -126,6 +126,7 @@ export async function tournerSpectacle(supabase: Supabase, siteId: string, serie
   if (!e) return { erreur: "Écris d’abord ta semaine.", statut: 400 };
   if (e.spectacle?.etat === "commande") return { erreur: "Le spectacle est déjà en tournage.", statut: 400 };
   if ((sem.spectacles ?? 0) >= SPECTACLES_PAR_SEMAINE) return { erreur: "Un spectacle par semaine : celui-ci est déjà tourné.", statut: 429 };
+  if (auPlafond(serie, COUT_SPECTACLE.image + COUT_SPECTACLE.video)) return { erreur: MOT_PLAFOND, statut: 402 };
   const d = depotDans(supabase, dossier(siteId, sem.id));
   const photo = await d.lire("photo.jpg").catch(() => null);
   if (!photo) return { erreur: "Prends d’abord la photo de la semaine.", statut: 400 };

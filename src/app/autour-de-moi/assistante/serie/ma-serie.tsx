@@ -910,6 +910,14 @@ function OngletTroupe({ serie, setEcran }: Commun) {
 
 function Compte({ serie, appel }: Commun) {
   const [ton, setTon] = useState<Ton>(serie.ton);
+  const [quotas, setQuotas] = useState<{ scene: number; animee: number } | null>(null);
+  const lu = useRef(false);
+  useEffect(() => {
+    if (lu.current || !serie.lancee) return;
+    lu.current = true;
+    void appel("annonces").then((j) => setQuotas(((j as { quotas?: { scene: number; animee: number } } | null)?.quotas ?? null) as { scene: number; animee: number } | null));
+  }, [appel, serie.lancee]);
+  const pc = Math.round((serie.credit ?? 0) * 100);
   return (
     <>
       <Haut titre="Compte" />
@@ -936,6 +944,21 @@ function Compte({ serie, appel }: Commun) {
               {t.emoji} {t.nom}
             </button>
           ))}
+        </div>
+        <div className="lab">Ce mois-ci</div>
+        <div className="ligne" style={{ display: "block" }} data-credit={pc}>
+          <b>Ton crédit d’IA : {pc} % utilisé</b>
+          <div style={{ height: 8, borderRadius: 4, background: "#2a2150", marginTop: 8, overflow: "hidden" }}>
+            <div style={{ height: "100%", width: `${pc}%`, background: pc >= 100 ? "var(--rose)" : pc >= 80 ? "var(--or)" : "var(--vert)" }} />
+          </div>
+          <small style={{ display: "block", marginTop: 6 }}>
+            {pc >= 100 ? "Épuisé : les scènes animées reviennent le 1er. Les épisodes montés, les annonces au bord et les voix restent libres." : "Il sert aux scènes animées (le spectacle, les annonces dans la scène). Le reste est illimité."}
+          </small>
+          {quotas && (
+            <small style={{ display: "block", marginTop: 4 }} data-quotas>
+              Annonces dans la scène : {quotas.scene} restantes · animée : {quotas.animee} restante
+            </small>
+          )}
         </div>
         <div className="lab">🔔 Rappel pour publier</div>
         <p className="sous" style={{ marginTop: 0 }}>
