@@ -54,7 +54,7 @@ export type RaisonCarte = { sorte: "proches"; prenoms: string[] } | { sorte: "pa
 export type CarteVideo = VideoDuFil & { theme: IdTheme; raison: RaisonCarte };
 
 /** 😇😈 (lot QS4) un rush de mon ange ou de mon démon, sur fond vert (à détourer) */
-export type RushAngeDemon = { video: string; vert: true };
+export type RushAngeDemon = { video: string; vert: true; /** (😇😈 tourné rapetissé pour les ailes : `MARGE_AILES`) */ marge?: number };
 /** 😇😈 (lot QS4) mon ange et mon démon, assis : calme (sur le rebord), bouche ouverte (pour la question) — s'ils sont faits */
 export type MonAngeDemon = Record<"ange" | "demon", { calme: RushAngeDemon; bouche?: RushAngeDemon }>;
 
