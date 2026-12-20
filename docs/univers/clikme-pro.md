@@ -229,6 +229,111 @@ interruptions, silences, réactions, changements de rythme.
 Coûts mesurés le 20 décembre 2026 : voix ≈ 0,01 $ par épisode (Gemini TTS) ; musique et jingle ≈ 0,04 $ chacun, une fois
 par série (Lyria) ; bruitages dessinés en code, gratuits.
 
+## 11. Cahier des charges de l'appli Pro (20 décembre 2026)
+
+Demandé par le propriétaire le 20 décembre 2026 (12 h 42) : réunir tout ce qui a été choisi jusqu'ici, avec une maquette.
+**Maquette cliquable** : https://claude.ai/artifact/RandLkmhLbpae1FfXgzZ8a (sources dans le dossier du projet
+`clikme-pro/cahier-maquette/`). La pause du 18 décembre tient toujours : ce paragraphe décrit l'appli à construire après le
+test du § 8, aucune PR applicative avant.
+
+### 11.1 Le parcours d'ensemble
+
+1. **Inscription, une fois** : le commerce, son métier, le ton de la série, la troupe (un selfie par personne), le
+   caractère de chacun, la fabrication, l'épisode de lancement.
+2. **Chaque semaine** : une photo, quatre épisodes liés (lundi à jeudi), validés un par un, publiés à heure fixe.
+3. **En option, quand il veut** : une annonce dite par ses Mini-moi.
+4. **En option, payant** : un nouveau personnage qui entre dans la série.
+
+Barre du bas, quatre entrées : **🎬 Ma série** · **＋ Créer** (feuille : épisode de la semaine, annonce, nouveau
+personnage) · **👥 Ma troupe** · **⚙️ Compte**. Pas d'onglet résultats en V1 (voir § 5 : rien d'attribué sans trace réelle).
+
+### 11.2 L'inscription
+
+| Écran | Ce que fait le pro |
+| --- | --- |
+| Le commerce | nom du commerce, métier en puces (boulangerie, café, restaurant, coiffure, vêtements, fleuriste, garage, bien-être, autre). Le métier règle les familles de scènes et les accessoires. |
+| Le ton | Familial, Décalé, Irrévérencieux, Sans filtre 🔒 (§ 10 : accord écrit de chacun). |
+| La troupe | la liste des personnages et l'état de chacun : patron (son selfie), son Ange et son Démon (faits automatiquement avec son visage), ses employés (＋), un client fidèle **inventé** par défaut. |
+| Le selfie | visage dans un ovale, caméra frontale. Pour un employé : **selfie sur place** sur le téléphone du pro, ou **lien WhatsApp** : l'employé fait son selfie et règle lui-même son caractère. |
+| Le caractère | pour chaque personnage : des caractères tout prêts (puces), les quatre jauges de 0 à 5 (Moquerie, Provocation, Vulgarité, Énergie), sa voix (deux voix proposées ou la sienne enregistrée), **la case d'accord** (« J'accepte que mon visage joue dans la série. Retirable à tout moment. »). |
+| L'Ange et le Démon | leurs deux fiches sur un écran, réglées par défaut selon le § 10 (Ange 2/1/0/2, Démon 5/5/2/5), vulgarité 2 au plus hors Sans filtre. |
+| La fabrication | un personnage par ligne avec son état (✓, en cours, attend son selfie). On peut quitter l'appli, une notification prévient. |
+| Le lancement | l'épisode de lancement (générique + présentation du casting, 8 à 12 s), puis l'entrée dans « Ma série ». |
+
+Règles : un employé qui n'a pas encore envoyé son selfie ne bloque pas l'inscription (il entre plus tard, avec sa fiche
+d'identité) ; personne n'apparaît sans son accord coché par lui-même ; la personnalité est proposée, jamais déduite de
+l'apparence (§ 10).
+
+### 11.3 L'épisode de la semaine
+
+1. **La photo** : caméra arrière ou galerie, une seule photo pour la semaine.
+2. **Ta semaine** : l'histoire en quatre épisodes (titre, jour, personnages), le premier marqué ★ spectacle (scène animée
+   par l'IA), les trois autres montés (rushes, effets dessinés, Précédemment et À suivre, § 10). « ↻ Autre histoire »
+   réécrit le plan (texte seul, presque gratuit).
+3. **Chaque épisode** : lecture plein écran, « ↻ Refaire » (nombre limité, deux par épisode dans la maquette, à fixer
+   selon les coûts mesurés), « ✓ Valider » passe au suivant.
+4. **Programmée** : calendrier lundi à jeudi à 12 h (heure et jours réglables dans Compte), une notification le jour
+   venu avec l'épisode prêt à partager (WhatsApp, Instagram, TikTok, Facebook, Télécharger).
+
+« Ma série » montre la semaine en cours (quatre vignettes : publié, prévu), la prochaine photo à prendre avec la suite
+annoncée, et les annonces.
+
+### 11.4 Les annonces (option)
+
+Le pro veut dire quelque chose (nouveauté, horaires, fermeture, événement) par ses Mini-moi.
+
+1. **Quoi et qui** : il tape ou dicte son annonce ; il choisit **un à trois** Mini-moi (un seul = un message, plusieurs =
+   une discussion ; un 4e toucher remplace le plus ancien).
+2. **Où** : **au bord de la photo** (assis, jambes dans le vide, immédiat) ; **dans la scène** (posés sur le comptoir avec
+   leur ombre, image intégrée) ; **dans la scène, animée** (ils bougent, ≈ 2 min, 1 crédit).
+3. **Ce qu'ils disent** : « ✨ L'IA écrit » propose trois dialogues **à partir des seuls mots du pro** (jamais un prix, une
+   promotion, une date ou un ingrédient qu'il n'a pas écrit) ; ou « ✍️ J'écris » : une ligne par Mini-moi. **La voix** :
+   leurs voix (IA, § 10), **ma voix** (le pro enregistre), ou bulles seules.
+4. **Aperçu** puis **Partager** (mêmes réseaux, Télécharger, épingler 7 jours dans « Ma série »).
+
+Les annonces ne cassent pas le feuilleton : elles ne racontent pas d'histoire et la mémoire ne les compte pas comme un
+épisode (elle garde seulement ce qui a été annoncé, pour ne pas le répéter).
+
+### 11.5 Un nouveau personnage (option payante)
+
+Types : **nouvel employé**, **client du mois**, **fournisseur**, **partenaire**, **actionnaire**, **autre** (le pro décrit,
+l'IA propose). Chaque type a un caractère tout prêt (le nouveau plein d'énergie, l'habitué exigeant, le livreur pressé,
+le voisin complice, le patron du patron), toujours modifiable par la personne.
+
+1. Nom et rôle ; puis **selfie sur place**, **lien envoyé** (la personne fait son selfie, son caractère, son accord) ou
+   **personnage inventé** (sans vraie personne, obligatoire pour un client qui n'a pas donné son accord).
+2. Sa fiche (jauges, voix, accord).
+3. Paiement : **xx €, prix à fixer** (question ouverte ci-dessous).
+4. **Son entrée** : la fiche d'identité animée (« NOUVEAU PERSONNAGE », nom, rôle, une jauge), son premier épisode prévu
+   (le moteur écrit une arrivée), le générique mis à jour.
+
+Un personnage retiré (départ, accord retiré) sort de la série : plus aucun nouvel épisode avec lui ; les épisodes déjà
+publiés restent sur les réseaux du pro, ClikMe retire ses copies.
+
+### 11.6 Coûts (estimés à partir des mesures du 20 décembre 2026)
+
+| Poste | Coût | Quand |
+| --- | --- | --- |
+| Un personnage (image de base + 2 à 3 rushes 5 s 720p) | ≈ 0,80 à 1,20 $ (estimé) | une fois |
+| Troupe de départ (patron, Ange, Démon, 1 employé, client inventé) | ≈ 4 à 5 $ (estimé) | une fois, à l'inscription |
+| Épisode de lancement monté (voix, jingle) | ≈ 0,05 $ | une fois, puis à chaque arrivée |
+| La semaine (1 spectacle 8 s 720p + 3 montés + voix) | ≈ 0,85 $ (comparatif du 20 déc.) | chaque semaine |
+| Annonce au bord | ≈ 0,01 $ (voix) | à la demande |
+| Annonce dans la scène, fixe | ≈ 0,05 à 0,15 $ (image intégrée) | à la demande |
+| Annonce dans la scène, animée | ≈ 0,60 $ | 1 par mois comprise, puis crédits |
+
+Mois type : 4 semaines (≈ 3,40 $) + 1 annonce animée (≈ 0,60 $) + annonces au bord ≈ **4,1 $**, sous le plafond de 5 € d'IA
+par mois. L'inscription (≈ 4 à 5 $) se paie sur les premiers mois ou par des frais d'entrée : à décider. Les relances
+(« Refaire ») sont le poste à surveiller : chacune d'un épisode spectacle coûte ≈ 0,60 $.
+
+### 11.7 Questions ouvertes (au propriétaire)
+
+- Le prix d'un nouveau personnage (coût estimé ≈ 1 $ ; proposition : 9,90 €, une fois).
+- Combien de « Refaire » compris par semaine.
+- Annonces dans la scène fixes : comprises sans limite, ou comptées ?
+- Frais d'inscription, ou inscription absorbée par l'abonnement ?
+- L'employé a-t-il besoin d'un compte, ou le lien suffit (selfie + accord + caractère) ?
+
 ---
 
 # Archives : pistes explorées les 18 et 19 décembre 2026
