@@ -132,8 +132,8 @@ décidées le 17 décembre 2026.
 
 **Si vous travaillez sur ClikMe Pro** (« votre commerce devient une série » : la photo du commerçant qui devient une scène
 jouée par son Mini-moi et ceux de son équipe, les prototypes vidéo, les deux modes de fabrication, le test auprès de dix
-professionnels), lisez d'abord `docs/univers/clikme-pro.md` : cahier de concept du 20 décembre 2026, hypothèse à tester,
-aucune PR applicative avant décision.
+professionnels), lisez d'abord `docs/univers/clikme-pro.md` : cahier du 20 décembre 2026 (bible § 10, écrans
+§ 11, technique et lots § 12) ; on code l'appli complète depuis le 20 décembre 2026.
 
 Règles communes :
 

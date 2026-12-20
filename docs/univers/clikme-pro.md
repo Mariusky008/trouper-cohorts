@@ -4,8 +4,9 @@
 base par le propriétaire, avec trois corrections de l'ingénieur (§ 4 et § 9). Il remplace, pour ce qui est montré et testé,
 toutes les pistes des 18 et 19 décembre, gardées en archives en bas de page.
 
-**En pause (le propriétaire, 18 décembre 2026)** : on ne code pas la plateforme commerçant. Ce cahier fixe **une hypothèse à
-tester, pas un concept validé.** Aucune PR applicative Pro avant la décision du § 8.
+**On code (le propriétaire, 20 décembre 2026, 15 h 59)** : la pause du 18 décembre est levée. On construit l'appli complète
+et utilisable pour la présenter aux commerçants ; le test du § 8 se fera avec elle. Ce qui est montré et codé suit les § 10
+à 12.
 
 > **Une photo de votre activité. Vos Mini-moi en font le spectacle.**
 > Votre commerce devient une série. Votre équipe en est la star.
@@ -234,8 +235,7 @@ par série (Lyria) ; bruitages dessinés en code, gratuits.
 
 Demandé par le propriétaire le 20 décembre 2026 (12 h 42) : réunir tout ce qui a été choisi jusqu'ici, avec une maquette.
 **Maquette cliquable** : https://claude.ai/artifact/RandLkmhLbpae1FfXgzZ8a (sources dans le dossier du projet
-`clikme-pro/cahier-maquette/`). La pause du 18 décembre tient toujours : ce paragraphe décrit l'appli à construire après le
-test du § 8, aucune PR applicative avant.
+`clikme-pro/cahier-maquette/`). C'est l'appli à construire (décidé le 20 décembre 2026).
 
 ### 11.1 Le parcours d'ensemble
 
@@ -356,19 +356,21 @@ Mois type : 4 semaines (≈ 3,40 $) + 1 annonce animée (≈ 0,60 $) + annonces 
 par mois. L'inscription (≈ 4 à 5 $) se paie sur les premiers mois ou par des frais d'entrée : à décider. Les relances
 (« Refaire ») sont le poste à surveiller : chacune d'un épisode spectacle coûte ≈ 0,60 $.
 
-### 11.7 Questions ouvertes (au propriétaire)
+### 11.7 Les réglages commerciaux (20 décembre 2026)
 
-- Le prix d'un nouveau personnage (coût estimé ≈ 1 $ ; proposition : 9,90 €, une fois).
-- Le nombre de personnages compris à l'inscription (proposition : 5, Ange et Démon compris).
-- Combien de « Refaire » compris par semaine.
-- Annonces dans la scène fixes : comprises sans limite, ou comptées ?
-- Frais d'inscription, ou inscription absorbée par l'abonnement ?
-- L'employé a-t-il besoin d'un compte, ou le lien suffit (selfie + accord + caractère) ?
+Décidé par le propriétaire : l'employé (et tout personnage réel) passe par **un simple lien, gratuit**, sans compte.
+Proposé par l'ingénieur et retenu par défaut (des constantes faciles à changer) :
+
+- **Nouveau personnage : 9,90 €**, payé une fois (coût ≈ 1 $).
+- **5 personnages compris** : le patron, son Ange, son Démon et 2 au choix.
+- **« Refaire »** : illimité pour les 3 épisodes montés (presque gratuits) ; 1 par semaine compris pour l'épisode spectacle.
+- **Annonces** : au bord, illimitées ; dans la scène fixe, 10 par mois ; animée, 1 par mois puis crédits.
+- **Pas de frais d'inscription** : l'abonnement absorbe la troupe (≈ 4 à 5 $ une fois).
 
 ## 12. Partie technique (20 décembre 2026)
 
-Écrite à la demande du propriétaire (« tout est prêt à coder ? »). Elle s'appuie sur ce qui existe déjà dans le dépôt ;
-rien n'est codé. L'ordre (test des 10 professionnels avant ou après) est à sa décision.
+Écrite à la demande du propriétaire (« tout est prêt à coder ? »). Elle s'appuie sur ce qui existe déjà dans le dépôt.
+Décidé le 20 décembre 2026 : on code tout (lots P1 à P7) avant le test ; le lot P0 (outil de démo) n'est pas fait.
 
 ### 12.1 Où ça vit
 
