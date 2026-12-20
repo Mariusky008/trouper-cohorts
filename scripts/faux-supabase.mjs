@@ -1026,7 +1026,16 @@ http
           if (texte.includes("TEXTE-ILLISIBLE")) return repondre(res, 200, { candidates: [{ content: { parts: [{ text: "pas du json" }] } }] });
           const ids = [...new Set([...texte.matchAll(/\[id:([a-z0-9]{8})\]/g)].map((x) => x[1]))];
           const seul = Number(/un seul épisode, n = (\d)/.exec(texte)?.[1]) || 0;
-          const ep = (n) => ({ n, titre: `Le croissant ${seul ? "revu" : "de la discorde"} ${n}`, repliques: ids.slice(0, 4).map((id, i) => ({ qui: id, texte: i === 1 ? `Réplique ${i + 1} de l'épisode ${n}, avec un ^gros mot^ !` : `Réplique ${i + 1} de l'épisode ${n}.` })), aSuivre: n < 4 ? `Demain, la suite ${n + 1}…` : "" });
+          // (P3) « Précédemment » : l'Ange puis le Démon, dès l'épisode 2 (et à l'épisode 1 s'il y a une mémoire)
+          const cotes = /l'Ange \[id:([a-z0-9]{8})\] puis le Démon \[id:([a-z0-9]{8})\]/.exec(texte);
+          const memoire = texte.includes("LA MÉMOIRE DE LA SÉRIE");
+          const ep = (n) => ({
+            n,
+            titre: `Le croissant ${seul ? "revu" : "de la discorde"} ${n}`,
+            repliques: ids.slice(0, 4).map((id, i) => ({ qui: id, texte: i === 1 ? `Réplique ${i + 1} de l'épisode ${n}, avec un ^gros mot^ !` : `Réplique ${i + 1} de l'épisode ${n}.` })),
+            precedemment: cotes && (n > 1 || memoire) ? [{ qui: cotes[1], texte: `Précédemment, l'Ange se souvient (${n}).` }, { qui: cotes[2], texte: `Et le Démon s'en moque (${n}).` }] : [],
+            aSuivre: n < 4 ? `Demain, la suite ${n + 1}…` : "",
+          });
           const plan = { titre: "La semaine du croissant", episodes: seul ? [ep(seul)] : [1, 2, 3, 4].map(ep) };
           return repondre(res, 200, { candidates: [{ content: { parts: [{ text: JSON.stringify(plan) }] } }] });
         }

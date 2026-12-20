@@ -15,7 +15,9 @@
  * La semaine (lot P2, `serie-pro-semaine-serveur.ts`) :
  *   · `semaine` : celle en cours ; `photo` {photo} : la photo de la semaine ;
  *   · `ecrire` {n?} : les quatre épisodes (ou celui-là, « ↻ Refaire ») ; `voix` {n} : les voix d'un épisode ;
- *   · `depot` {n, type} : où déposer l'épisode monté par le téléphone ; `valider-episode` {n, fichier}.
+ *   · `depot` {n, type} : où déposer l'épisode monté par le téléphone ; `valider-episode` {n, fichier} (il entre dans la
+ *     mémoire) ;
+ *   · (P3) `spectacle` : tourner l'épisode spectacle (le 1, un par semaine) ; `spectacle-suivre` : où en est le tournage.
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -50,7 +52,7 @@ import {
   refairePersonnage,
   seriePublique,
 } from "@/lib/direct/serie-pro-serveur";
-import { deposerPhoto, depotEpisode, direLEpisode, ecrireLHistoire, lireLaSemaine, semainePublique, validerEpisode } from "@/lib/direct/serie-pro-semaine-serveur";
+import { deposerPhoto, depotEpisode, direLEpisode, ecrireLHistoire, lireLaSemaine, semainePublique, suivreSpectacle, tournerSpectacle, validerEpisode } from "@/lib/direct/serie-pro-semaine-serveur";
 
 export const dynamic = "force-dynamic";
 /** Une image prend de trente secondes à deux minutes. */
@@ -186,7 +188,7 @@ export async function POST(request: Request) {
     }
 
     // ─── la semaine (lot P2) ───
-    if (["semaine", "photo", "ecrire", "voix", "depot", "valider-episode"].includes(action)) {
+    if (["semaine", "photo", "ecrire", "voix", "depot", "valider-episode", "spectacle", "spectacle-suivre"].includes(action)) {
       if (!serie.lancee) return non("Entre d’abord dans ta série.");
       const avecSemaine = async (sem: Awaited<ReturnType<typeof lireLaSemaine>>, plus: Record<string, unknown> = {}) => rendre(serie, { semaine: sem ? await semainePublique(supabase, siteId, sem) : null, ...plus });
       let sem = await lireLaSemaine(supabase, siteId);
@@ -206,6 +208,13 @@ export async function POST(request: Request) {
         serie = r.serie;
         return avecSemaine(r.semaine);
       }
+      if (action === "spectacle") {
+        const r = await tournerSpectacle(supabase, siteId, serie, sem);
+        if ("erreur" in r) return non(r.erreur, r.statut);
+        serie = r.serie;
+        return avecSemaine(r.semaine);
+      }
+      if (action === "spectacle-suivre") return avecSemaine(await suivreSpectacle(supabase, siteId, sem));
       if (!(n >= 1 && n <= 4)) return non("Quel épisode ?");
       if (action === "voix") {
         const r = await direLEpisode(supabase, siteId, serie, sem, n);
@@ -218,7 +227,7 @@ export async function POST(request: Request) {
         if ("erreur" in r) return non(r.erreur, 502);
         return NextResponse.json({ ok: true, ...r });
       }
-      const r = await validerEpisode(supabase, siteId, sem, n, s(p?.fichier));
+      const r = await validerEpisode(supabase, siteId, serie, sem, n, s(p?.fichier));
       if ("erreur" in r) return non(r.erreur);
       sem = r.semaine;
       return avecSemaine(sem);

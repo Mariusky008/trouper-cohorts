@@ -476,8 +476,18 @@ dans la CI (réponses enregistrées).
     sur le bord (rushes « parle » / « calme » détourés), bulle qui part de celui qui parle avec son nom, écoutants
     assombris à partir de trois, « À suivre… » ; filmé avec le son (MediaRecorder), déposé par une adresse signée,
     puis validé.
-  - Pas encore : l'épisode 1 en spectacle (scène animée), Précédemment, la mémoire (P3) ; Partager / Enregistrer (P4).
-- P3 à P7 : à faire.
+- **P3 codé (20 décembre 2026)** : le spectacle, Précédemment, la mémoire.
+  - l'épisode 1 en spectacle (« 🎬 Tourner la scène animée », 1 par semaine, `SPECTACLES_PAR_SEMAINE`) : la vraie photo
+    et les Mini-moi de la distribution font une image (`gemini-3-pro-image`, ≈ 0,134 $, réglable par
+    `CLIKME_PRO_SPECTACLE_IMAGE_MODEL`), puis une scène animée de 8 s en 720p (≈ 0,56 $), rangée dans
+    `semaines/<lundi>/spectacle/` ; l'écran la suit toutes les 15 s ; une 2e la même semaine est refusée (429) ;
+    le montage la passe en plein écran, bulles en haut ;
+  - « PRÉCÉDEMMENT CHEZ … » au début des épisodes 2 à 4 (et du 1er quand la mémoire a déjà une semaine) : l'Ange puis le
+    Démon, assis au bord d'une image tirée de la vidéo de l'épisode d'avant, rappellent les seuls faits joués (écrits
+    avec l'histoire, voix comprises) ;
+  - la mémoire (`serie-pro/<id>/memoire.json`) : chaque épisode validé y laisse son résumé, ses fils ouverts et ses
+    ressorts (16 derniers gardés) ; elle est relue avant chaque nouvelle histoire pour suivre les fils et ne pas répéter.
+- P4 à P7 : à faire.
 
 ---
 

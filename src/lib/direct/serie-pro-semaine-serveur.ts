@@ -8,10 +8,25 @@
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
-import { baseGoogle, cleGoogle } from "./pieces-vivantes-serveur";
+import { baseGoogle, cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
 import { compter, ecrireSerie } from "./serie-pro-serveur";
 import { peutJouer, presents, type Serie } from "./serie-pro";
-import { COUTS_SEMAINE, consigneSemaine, jsonSouple, lireSemaine, lundiDe, texteDit, type Episode, type Semaine } from "./serie-pro-semaine";
+import {
+  COUTS_SEMAINE,
+  COUT_SPECTACLE,
+  SPECTACLES_PAR_SEMAINE,
+  consigneImageSpectacle,
+  consigneSemaine,
+  consigneVideoSpectacle,
+  jsonSouple,
+  lireSemaine,
+  lundiDe,
+  retenir,
+  texteDit,
+  type Episode,
+  type Memoire,
+  type Semaine,
+} from "./serie-pro-semaine";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -29,6 +44,12 @@ const json = (b: Buffer | null): Record<string, unknown> => {
   }
 };
 
+// ─── 🧠 la mémoire (P3) : `serie-pro/<id>/memoire.json` ───
+export async function lireMemoire(supabase: Supabase, siteId: string): Promise<Memoire> {
+  const o = json(await depotDans(supabase, `serie-pro/${siteId}`).lire("memoire.json").catch(() => null));
+  return { souvenirs: Array.isArray(o.souvenirs) ? (o.souvenirs as Memoire["souvenirs"]) : [] };
+}
+
 export async function lireLaSemaine(supabase: Supabase, siteId: string, id = lundiDe()): Promise<Semaine | null> {
   if (!ID_SEMAINE.test(id)) return null;
   const o = json(await depotDans(supabase, dossier(siteId, id)).lire("semaine.json").catch(() => null));
@@ -38,7 +59,8 @@ export async function ecrireLaSemaine(supabase: Supabase, siteId: string, sem: S
   await depotDans(supabase, dossier(siteId, sem.id)).ecrire("semaine.json", Buffer.from(JSON.stringify(sem)), "application/json");
 }
 
-export type EpisodePublic = Omit<Episode, "repliques" | "video"> & { repliques: (Episode["repliques"][number] & { son?: string })[]; video?: string };
+type RepliquePublique = Episode["repliques"][number] & { son?: string };
+export type EpisodePublic = Omit<Episode, "repliques" | "precedemment" | "video"> & { repliques: RepliquePublique[]; precedemment?: RepliquePublique[]; video?: string; spectacleVideo?: string };
 export type SemainePublique = Omit<Semaine, "episodes"> & { photoUrl?: string; episodes: EpisodePublic[] };
 
 export async function semainePublique(supabase: Supabase, siteId: string, sem: Semaine): Promise<SemainePublique> {
@@ -49,6 +71,8 @@ export async function semainePublique(supabase: Supabase, siteId: string, sem: S
       ...e,
       video: e.video ? await signer(supabase, `${d}/${e.video}`, 86_400).catch(() => "") : undefined,
       repliques: await Promise.all(e.repliques.map(async (r) => ({ ...r, ...(r.voix ? { son: await signer(supabase, `${d}/voix/${r.voix}`, 86_400).catch(() => "") } : {}) }))),
+      ...(e.precedemment ? { precedemment: await Promise.all(e.precedemment.map(async (r) => ({ ...r, ...(r.voix ? { son: await signer(supabase, `${d}/voix/${r.voix}`, 86_400).catch(() => "") } : {}) }))) } : {}),
+      ...(e.spectacle?.etat === "pret" ? { spectacleVideo: await signer(supabase, `${d}/spectacle/video.mp4`, 86_400).catch(() => "") } : {}),
     })),
   );
   return { ...sem, ...(photoUrl ? { photoUrl } : {}), episodes };
@@ -61,9 +85,86 @@ export async function deposerPhoto(supabase: Supabase, siteId: string, photo: Bu
   if (avant?.episodes.some((e) => e.etat === "valide")) return { erreur: "Un épisode de cette semaine est déjà validé : la photo reste celle-ci." };
   const jpeg = await sharp(photo).rotate().resize(1080, 1440, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 86 }).toBuffer();
   await depotDans(supabase, dossier(siteId, id)).ecrire("photo.jpg", jpeg, "image/jpeg");
-  const semaine: Semaine = { id, creee: new Date().toISOString(), photo: true, titre: "", episodes: [] };
+  // (le compte des spectacles de la semaine reste : une autre photo ne rouvre pas le spectacle)
+  const semaine: Semaine = { id, creee: new Date().toISOString(), photo: true, titre: "", episodes: [], ...(avant?.spectacles ? { spectacles: avant.spectacles } : {}) };
   await ecrireLaSemaine(supabase, siteId, semaine);
   return { semaine };
+}
+
+// ─── ★ l'épisode spectacle (P3) ─────────────────────────────────────────────────────────────────────────────────────────
+
+const modeleImageSpectacle = () => s(process.env.CLIKME_PRO_SPECTACLE_IMAGE_MODEL) || "gemini-3-pro-image";
+
+/** 🖼️ Une image à partir de plusieurs (la photo, puis les Mini-moi), en 9:16. */
+async function imageAvecReferences(refs: Buffer[], consigne: string): Promise<Buffer | { erreur: string }> {
+  const parts = [{ text: consigne }, ...(await Promise.all(refs.map(async (b) => ({ inlineData: { mimeType: "image/png", data: (await sharp(b).png().toBuffer()).toString("base64") } }))))];
+  const r = await fetch(`${baseGoogle()}/v1beta/models/${modeleImageSpectacle()}:generateContent`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": cleGoogle() },
+    body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "9:16" } } }),
+    signal: AbortSignal.timeout(200_000),
+  }).catch(() => null);
+  if (!r) return { erreur: "Le moteur d’image ne répond pas." };
+  if (!r.ok) return { erreur: `Le moteur d’image refuse (${r.status}).` };
+  const j = (await r.json().catch(() => ({}))) as { candidates?: { content?: { parts?: { inlineData?: { data?: string } }[] } }[] };
+  const d = (j.candidates?.[0]?.content?.parts ?? []).find((p) => p.inlineData?.data)?.inlineData?.data;
+  if (!d) return { erreur: "Le moteur d’image n’a pas rendu d’image." };
+  return sharp(Buffer.from(d, "base64")).resize(720, 1280, { fit: "cover" }).png().toBuffer();
+}
+
+/**
+ * ★ Tourner l'épisode spectacle (le 1) : la troupe de l'épisode entre dans la photo (une image), puis la scène s'anime
+ * 8 s en 720p (≈ 0,70 $ en tout). Un par semaine.
+ */
+export async function tournerSpectacle(supabase: Supabase, siteId: string, serie: Serie, sem: Semaine): Promise<{ semaine: Semaine; serie: Serie } | { erreur: string; statut: number }> {
+  if (!cleGoogle()) return { erreur: "Le moteur vidéo n’est pas branché ici.", statut: 503 };
+  const e = sem.episodes.find((x) => x.n === 1);
+  if (!e) return { erreur: "Écris d’abord ta semaine.", statut: 400 };
+  if (e.spectacle?.etat === "commande") return { erreur: "Le spectacle est déjà en tournage.", statut: 400 };
+  if ((sem.spectacles ?? 0) >= SPECTACLES_PAR_SEMAINE) return { erreur: "Un spectacle par semaine : celui-ci est déjà tourné.", statut: 429 };
+  const d = depotDans(supabase, dossier(siteId, sem.id));
+  const photo = await d.lire("photo.jpg").catch(() => null);
+  if (!photo) return { erreur: "Prends d’abord la photo de la semaine.", statut: 400 };
+  const ids = Array.from(new Set(e.repliques.map((r) => r.qui))).slice(0, 4);
+  const cast = ids.map((id) => serie.personnages.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p));
+  const bases = (await Promise.all(cast.map((p) => depotDans(supabase, `serie-pro/${siteId}/p/${p.id}`).lire("base.png").catch(() => null)))).filter((b): b is Buffer => Boolean(b));
+  if (!bases.length) return { erreur: "Ta troupe n’est pas encore prête.", statut: 400 };
+  // (tout compte dès que ça part)
+  let suiteSerie = compter(serie, COUT_SPECTACLE.image);
+  let semaine: Semaine = { ...sem, spectacles: (sem.spectacles ?? 0) + 1, episodes: sem.episodes.map((x) => (x.n === 1 ? { ...x, spectacle: { etat: "commande", le: new Date().toISOString() } } : x)) };
+  await ecrireSerie(supabase, siteId, suiteSerie);
+  await ecrireLaSemaine(supabase, siteId, semaine);
+  const rater = async (erreur: string) => {
+    semaine = { ...semaine, episodes: semaine.episodes.map((x) => (x.n === 1 ? { ...x, spectacle: { etat: "rate", erreur, le: new Date().toISOString() } } : x)) };
+    await ecrireLaSemaine(supabase, siteId, semaine);
+    return { semaine, serie: suiteSerie };
+  };
+  const depart = await imageAvecReferences([photo, ...bases], consigneImageSpectacle({ noms: cast.map((p) => p.nom), titre: e.titre }));
+  if ("erreur" in depart) return rater(depart.erreur);
+  const sd = depotDans(supabase, `${dossier(siteId, sem.id)}/spectacle`);
+  await sd.ecrire("depart.png", depart, "image/png");
+  suiteSerie = compter(suiteSerie, COUT_SPECTACLE.video);
+  await ecrireSerie(supabase, siteId, suiteSerie);
+  const nom = (id: string) => serie.personnages.find((p) => p.id === id)?.nom ?? "";
+  const c = await commanderUneVideoGoogle(consigneVideoSpectacle({ repliques: e.repliques.map((r) => ({ nom: nom(r.qui), texte: r.texte })) }), depart, { resolution: "720p", secondes: 8, boucle: false });
+  if ("erreur" in c) return rater(c.erreur);
+  await sd.ecrire("video.json", Buffer.from(JSON.stringify({ id: c.id, le: new Date().toISOString(), modele: c.modele })), "application/json");
+  return { semaine, serie: suiteSerie };
+}
+
+/** ★ Où en est le tournage du spectacle (le téléphone redemande toutes les 15 s). */
+export async function suivreSpectacle(supabase: Supabase, siteId: string, sem: Semaine): Promise<Semaine> {
+  const e = sem.episodes.find((x) => x.n === 1);
+  if (e?.spectacle?.etat !== "commande") return sem;
+  const sd = depotDans(supabase, `${dossier(siteId, sem.id)}/spectacle`);
+  const commande = json(await sd.lire("video.json").catch(() => null));
+  if (!s(commande.id)) return sem;
+  const suite = await suivreChezGoogle(sd, s(commande.id), s(commande.le));
+  if ("progres" in suite) return sem;
+  const spectacle = "erreur" in suite ? { etat: "rate" as const, erreur: suite.erreur, le: new Date().toISOString() } : { etat: "pret" as const, le: new Date().toISOString() };
+  const semaine = { ...sem, episodes: sem.episodes.map((x) => (x.n === 1 ? { ...x, spectacle } : x)) };
+  await ecrireLaSemaine(supabase, siteId, semaine);
+  return semaine;
 }
 
 /** Ceux qui peuvent jouer cette semaine (fabriqués, et d'accord). */
@@ -81,7 +182,8 @@ export async function ecrireLHistoire(supabase: Supabase, siteId: string, serie:
   if (!seul && sem.episodes.some((e) => e.etat === "valide")) return { erreur: "Un épisode est déjà validé : refais seulement ceux qui ne le sont pas.", statut: 400 };
   const photo = await depotDans(supabase, dossier(siteId, sem.id)).lire("photo.jpg").catch(() => null);
   if (!photo) return { erreur: "Prends d’abord la photo de la semaine.", statut: 400 };
-  const consigne = consigneSemaine({ commerce: serie.commerce, ton: serie.ton, troupe, avant: seul ? sem : null, seul });
+  const memoire = await lireMemoire(supabase, siteId);
+  const consigne = consigneSemaine({ commerce: serie.commerce, ton: serie.ton, troupe, avant: seul ? sem : null, seul, memoire });
   const suiteSerie = compter(serie, COUTS_SEMAINE.texte);
   await ecrireSerie(supabase, siteId, suiteSerie);
   const r = await fetch(`${baseGoogle()}/v1beta/models/${modeleTexte()}:generateContent`, {
@@ -103,7 +205,8 @@ export async function ecrireLHistoire(supabase: Supabase, siteId: string, serie:
     .filter((p) => !p.thought)
     .map((p) => p.text ?? "")
     .join("");
-  const lu = lireSemaine(jsonSouple(texte), troupe.map((p) => p.id), seul);
+  const cotes = troupe.filter((p) => p.role === "ange" || p.role === "demon").map((p) => p.id);
+  const lu = lireSemaine(jsonSouple(texte), troupe.map((p) => p.id), seul, cotes);
   if (!lu) {
     console.warn(`[serie-pro semaine] réponse illisible : ${texte.slice(0, 300)}`);
     return { erreur: "L’histoire n’est pas sortie comme il faut. Réessaie.", statut: 502 };
@@ -111,8 +214,12 @@ export async function ecrireLHistoire(supabase: Supabase, siteId: string, serie:
   // (les voix d'un épisode réécrit sont à refaire)
   const d = depotDans(supabase, dossier(siteId, sem.id));
   const anciens = seul ? sem.episodes.filter((e) => e.n === seul) : sem.episodes;
-  await Promise.all(anciens.flatMap((e) => e.repliques.filter((x) => x.voix).map((x) => d.effacer(`voix/${x.voix}`).catch(() => undefined))));
-  const neufs = lu.episodes.map((e): Episode => ({ ...e, etat: "ecrit", refaits: (sem.episodes.find((x) => x.n === e.n)?.refaits ?? -1) + 1 }));
+  await Promise.all(anciens.flatMap((e) => [...e.repliques, ...(e.precedemment ?? [])].filter((x) => x.voix).map((x) => d.effacer(`voix/${x.voix}`).catch(() => undefined))));
+  // (un spectacle déjà tourné reste à l'épisode 1 : il montre la photo, pas les répliques)
+  const neufs = lu.episodes.map((e): Episode => {
+    const avant = sem.episodes.find((x) => x.n === e.n);
+    return { ...e, etat: "ecrit", refaits: (avant?.refaits ?? -1) + 1, ...(avant?.spectacle ? { spectacle: avant.spectacle } : {}) };
+  });
   const semaine: Semaine = seul ? { ...sem, episodes: sem.episodes.map((e) => neufs.find((x) => x.n === e.n) ?? e) } : { ...sem, titre: lu.titre, episodes: neufs };
   await ecrireLaSemaine(supabase, siteId, semaine);
   return { semaine, serie: suiteSerie };
@@ -144,7 +251,9 @@ export async function direLEpisode(supabase: Supabase, siteId: string, serie: Se
   if (!e) return { erreur: "Quel épisode ?", statut: 400 };
   const d = depotDans(supabase, dossier(siteId, sem.id));
   let suiteSerie = serie;
-  const repliques = [...e.repliques];
+  // (« Précédemment » d'abord, puis l'épisode : chaque réplique une fois)
+  const prec = e.precedemment ?? [];
+  const repliques = [...prec, ...e.repliques];
   for (let i = 0; i < repliques.length; i++) {
     const r = repliques[i];
     if (r.voix) continue;
@@ -171,7 +280,10 @@ export async function direLEpisode(supabase: Supabase, siteId: string, serie: Se
     await d.ecrire(`voix/${nom}`, enWav(Buffer.from(son.data, "base64"), taux), "audio/wav");
     repliques[i] = { ...r, voix: nom };
   }
-  const semaine: Semaine = { ...sem, episodes: sem.episodes.map((x) => (x.n === n ? { ...x, repliques, etat: x.etat === "valide" ? "valide" : "voix" } : x)) };
+  const semaine: Semaine = {
+    ...sem,
+    episodes: sem.episodes.map((x) => (x.n === n ? { ...x, ...(prec.length ? { precedemment: repliques.slice(0, prec.length) } : {}), repliques: repliques.slice(prec.length), etat: x.etat === "valide" ? "valide" : "voix" } : x)),
+  };
   await ecrireLaSemaine(supabase, siteId, semaine);
   await ecrireSerie(supabase, siteId, suiteSerie);
   return { semaine, serie: suiteSerie };
@@ -189,7 +301,7 @@ export async function depotEpisode(supabase: Supabase, siteId: string, sem: Sema
 }
 
 /** ✓ L'épisode monté est déposé : il est validé (l'ancien montage s'en va). */
-export async function validerEpisode(supabase: Supabase, siteId: string, sem: Semaine, n: number, fichier: string): Promise<{ semaine: Semaine } | { erreur: string }> {
+export async function validerEpisode(supabase: Supabase, siteId: string, serie: Serie, sem: Semaine, n: number, fichier: string): Promise<{ semaine: Semaine } | { erreur: string }> {
   const e = sem.episodes.find((x) => x.n === n);
   if (!e || !new RegExp(`^ep${n}-[a-z0-9]+\\.(mp4|webm)$`).test(fichier)) return { erreur: "Quel épisode ?" };
   const d = depotDans(supabase, dossier(siteId, sem.id));
@@ -197,5 +309,9 @@ export async function validerEpisode(supabase: Supabase, siteId: string, sem: Se
   if (e.video && e.video !== fichier) await d.effacer(e.video).catch(() => undefined);
   const semaine: Semaine = { ...sem, episodes: sem.episodes.map((x) => (x.n === n ? { ...x, etat: "valide", video: fichier } : x)) };
   await ecrireLaSemaine(supabase, siteId, semaine);
+  // 🧠 ce qui a été montré entre dans la mémoire (et rien d'autre)
+  const nom = (id: string) => serie.personnages.find((p) => p.id === id)?.nom ?? "?";
+  const memoire = retenir(await lireMemoire(supabase, siteId), sem.id, { ...e, etat: "valide" }, nom);
+  await depotDans(supabase, `serie-pro/${siteId}`).ecrire("memoire.json", Buffer.from(JSON.stringify(memoire)), "application/json");
   return { semaine };
 }

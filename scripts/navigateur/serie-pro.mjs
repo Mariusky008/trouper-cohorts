@@ -119,6 +119,17 @@ const e1 = sem.episodes[0];
 vrai(e1.etat === "voix" && e1.repliques.every((x) => x.son), "les voix de l'épisode 1");
 const voixDites = (await ia()).filter((x) => x.startsWith("GVOIX"));
 vrai(voixDites.length === e1.repliques.length && voixDites.some((x) => x.includes(" Charon ")) && voixDites.some((x) => x.includes("avec un bip !")), "une voix fixe par personnage, le gros mot devient « bip »");
+vrai(sem.episodes[0].precedemment === undefined && sem.episodes[1].precedemment?.length === 2, "« Précédemment » : rien au tout premier épisode, l'Ange et le Démon au deuxième");
+// ★ (P3) l'épisode spectacle
+r = await pro(B, "spectacle");
+vrai(r.statut === 200 && r.semaine.episodes[0].spectacle?.etat === "commande" && r.semaine.spectacles === 1, "★ le spectacle part en tournage");
+consignes = await ia();
+vrai(consignes.some((x) => x.startsWith("GIMAGE gemini-3-pro-image") && x.includes("real photo of a small business")) && consignes.some((x) => x.startsWith("OMNI") && x.includes("720p") && x.includes("8s") && x.includes("come to life")), "★ la troupe entre dans la photo, puis 8 s en 720p");
+vrai((await pro(B, "spectacle")).statut === 400, "★ pas deux tournages à la fois");
+await pro(B, "spectacle-suivre");
+r = await pro(B, "spectacle-suivre");
+vrai(r.semaine.episodes[0].spectacle?.etat === "pret" && r.semaine.episodes[0].spectacleVideo, "★ la scène animée est prête");
+vrai((await pro(B, "spectacle")).statut === 429, "★ un spectacle par semaine");
 r = await pro(B, "ecrire", { n: 2 });
 sem = r.semaine;
 vrai(sem.episodes[1].titre.includes("revu") && sem.episodes[1].refaits === 1 && sem.episodes[0].repliques.every((x) => x.son), "« Refaire » l'épisode 2 seul : le 1 ne bouge pas");
@@ -132,6 +143,10 @@ vrai((await pro(B, "valider-episode", { n: 1, fichier: "ep1-faux.webm" })).statu
 r = await pro(B, "valider-episode", { n: 1, fichier: r.fichier });
 vrai(r.statut === 200 && r.semaine.episodes[0].etat === "valide" && r.semaine.episodes[0].video, "l'épisode 1 est validé, gardé");
 vrai((await pro(B, "ecrire")).statut === 400 && (await pro(B, "ecrire", { n: 1 })).statut === 400, "un épisode validé n'est jamais réécrit");
+r = await pro(B, "ecrire", { n: 3 });
+vrai(r.statut === 200 && (await ia()).filter((x) => x.startsWith("GTEXTE")).pop().includes("LA MÉMOIRE DE LA SÉRIE") && (await ia()).filter((x) => x.startsWith("GTEXTE")).pop().includes("« Le croissant de la discorde 1 »"), "🧠 l'épisode validé entre dans la mémoire, la suite l'écrit avec");
+r = await pro(B, "voix", { n: 2 });
+vrai(r.semaine.episodes[1].precedemment.every((x) => x.son) && r.semaine.episodes[1].repliques.every((x) => x.son), "les voix de « Précédemment » aussi");
 vrai((await pro(B, "photo", { photo: PHOTO })).statut === 400, "la photo reste celle de la semaine");
 
 // elle sort de la série
@@ -203,6 +218,14 @@ await p.waitForSelector("[data-valider-episode]", { timeout: 40_000 });
 await p.click("[data-valider-episode]");
 await p.waitForSelector('[data-episode="1"]:has-text("Prêt")', { timeout: 30_000 });
 vrai(true, "l'épisode monté dans le téléphone, filmé, validé");
+await p.click('[data-episode="2"]');
+await p.click("[data-monter]");
+await p.waitForTimeout(1500);
+await p.screenshot({ path: `${D}/serie-pro-9-precedemment.png` });
+await p.waitForSelector("[data-valider-episode]", { timeout: 40_000 });
+await p.click("[data-valider-episode]");
+await p.waitForSelector('[data-episode="2"]:has-text("Prêt")', { timeout: 30_000 });
+vrai(true, "l'épisode 2, avec « Précédemment » sur une image de l'épisode 1");
 const deborde = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
 vrai(!deborde, "rien ne déborde");
 vrai(!erreurs.length, `aucune erreur (${erreurs.join(" | ")})`);
