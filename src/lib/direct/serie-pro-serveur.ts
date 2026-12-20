@@ -21,7 +21,7 @@ import { cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-v
 import { baseAvecMarge } from "./ange-demon-fabrique-serveur";
 import { MARGE_AILES, margeValide } from "./photo-commentee";
 import { detourer } from "./detourage-vert";
-import {
+import { plafondDuMois,
   COUTS,
   ID_PERSONNAGE,
   JETON_INVITATION,
@@ -79,12 +79,15 @@ export async function commencerSerie(supabase: Supabase, siteId: string, o: { no
   return serie;
 }
 /** Compter ce qu'une génération a coûté (elle compte dès qu'elle part, réussie ou non). */
-export function compter(serie: Serie, dollars: number, maintenant = new Date()): Serie {
+export function compter(serie: Serie, dollars: number, maintenant = new Date(), quoi: "usage" | "fabrique" = "usage"): Serie {
   const m = mois(maintenant);
-  const couts = { ...(serie.couts ?? {}) };
-  couts[m] = Math.round(((couts[m] ?? 0) + dollars) * 1000) / 1000;
-  return { ...serie, couts };
+  const plus = (r: Record<string, number> | undefined) => ({ ...(r ?? {}), [m]: Math.round(((r?.[m] ?? 0) + dollars) * 1000) / 1000 });
+  return { ...serie, couts: plus(serie.couts), ...(quoi === "usage" ? { usage: plus(serie.usage) } : {}) };
 }
+
+/** (P7) Cette génération ferait-elle passer l'usage du mois au-dessus du plafond ? */
+export const auPlafond = (serie: Serie, prochain: number, maintenant = new Date()) => (serie.usage?.[mois(maintenant)] ?? 0) + prochain > plafondDuMois() + 1e-9;
+export const MOT_PLAFOND = "Ton crédit d’IA du mois est épuisé : les scènes animées reviennent le 1er. Les épisodes montés, les annonces au bord et les voix restent libres.";
 export const changerPerso = (serie: Serie, id: string, f: (p: Personnage) => Personnage): Serie => ({ ...serie, personnages: serie.personnages.map((p) => (p.id === id ? f(p) : p)) });
 
 // ─── ce que voit le téléphone ────────────────────────────────────────────────────────────────────────────────────────────
@@ -100,7 +103,7 @@ export type PersonnagePublic = Omit<Personnage, "invitation" | "paiement"> & {
   lien?: string;
   essaisRestants: number;
 };
-export type SeriePublique = Omit<Serie, "personnages"> & { personnages: PersonnagePublic[]; coutMois: number };
+export type SeriePublique = Omit<Serie, "personnages"> & { personnages: PersonnagePublic[]; coutMois: number; /** (P7) la part du crédit d'IA du mois déjà prise (0 à 1) */ credit: number };
 
 export const lienInvitation = (jeton: string) => `/serie-pro/${jeton}`;
 
@@ -130,7 +133,8 @@ export async function personnagePublic(supabase: Supabase, siteId: string, p: Pe
 
 export async function seriePublique(supabase: Supabase, siteId: string, serie: Serie): Promise<SeriePublique> {
   const personnages = await Promise.all(serie.personnages.filter((p) => !p.accord?.retire).map((p) => personnagePublic(supabase, siteId, p)));
-  return { ...serie, personnages, coutMois: serie.couts?.[mois()] ?? 0 };
+  const usage = serie.usage?.[mois()] ?? 0;
+  return { ...serie, personnages, coutMois: serie.couts?.[mois()] ?? 0, credit: Math.min(1, plafondDuMois() ? usage / plafondDuMois() : 1) };
 }
 
 // ─── les images de base ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -187,6 +191,8 @@ export async function fabriquerDepuisSelfie(supabase: Supabase, siteId: string, 
   let suivant = compter(
     changerPerso(serie, id, (x) => ({ ...x, essais: { jour, n: n + 1 }, accord: { le: new Date().toISOString(), par: accord.par } })),
     COUTS.image,
+    new Date(),
+    "fabrique",
   );
   await ecrireSerie(supabase, siteId, suivant);
   const im = await imageDeBase(selfie, consigneDepuisSelfie({ metierCommerce: serie.commerce.metier, metier: p.metier }));
@@ -226,7 +232,7 @@ export async function avancerLaTroupe(supabase: Supabase, siteId: string, serie:
   // 1. une image de base (une par passage : elle prend une minute)
   const aFaire = serie.personnages.find((p) => !p.accord?.retire && !p.reel && p.fabrication === "a-fabriquer");
   if (aFaire && basePatron) {
-    suivant = compter(suivant, COUTS.image);
+    suivant = compter(suivant, COUTS.image, new Date(), "fabrique");
     suivant = changerPerso(suivant, aFaire.id, (x) => ({ ...x, fabrication: "en-cours", erreur: null }));
     await ecrireSerie(supabase, siteId, suivant);
     const consigne = aFaire.role === "ange" || aFaire.role === "demon" ? consigneAngeDemon(aFaire.role) : consigneInvente({ role: aFaire.role, nom: aFaire.nom, metier: aFaire.metier, metierCommerce: serie.commerce.metier });
@@ -298,7 +304,7 @@ export async function avancerLaTroupe(supabase: Supabase, siteId: string, serie:
     // (😇😈 le propriétaire, 20 décembre 2026 : les ailes ne sont jamais coupées — chaque rush assis part d'une image
     // rapetissée autour de son assise ; `RushEnBoucle` l'agrandit d'autant à l'écran)
     const image = await baseAvecMarge(base, MARGE_AILES);
-    suivant = compter(suivant, COUTS.rush);
+    suivant = compter(suivant, COUTS.rush, new Date(), "fabrique");
     const c = await commanderUneVideoGoogle(`${STYLE_VERT}\nAction: ${v.consigne}`, image, { resolution: "360p", secondes: 3, boucle: true });
     if ("erreur" in c) {
       await rater(v, c.erreur);
