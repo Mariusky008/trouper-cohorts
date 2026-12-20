@@ -365,6 +365,82 @@ par mois. L'inscription (≈ 4 à 5 $) se paie sur les premiers mois ou par des 
 - Frais d'inscription, ou inscription absorbée par l'abonnement ?
 - L'employé a-t-il besoin d'un compte, ou le lien suffit (selfie + accord + caractère) ?
 
+## 12. Partie technique (20 décembre 2026)
+
+Écrite à la demande du propriétaire (« tout est prêt à coder ? »). Elle s'appuie sur ce qui existe déjà dans le dépôt ;
+rien n'est codé. L'ordre (test des 10 professionnels avant ou après) est à sa décision.
+
+### 12.1 Où ça vit
+
+Dans **l'espace pro existant** (le comptoir du commerçant, `src/app/autour-de-moi/assistante/`, son jeton pro et son
+lien court `/p/`), comme le Studio du comptoir (`outils/clikme-studio/LISEZ-MOI.md` § 14) : une nouvelle entrée
+**🎬 Ma série** qui ouvre les quatre onglets du § 11 (Ma série, ＋ Créer, Ma troupe, Compte). Derrière un interrupteur
+`CLIKME_PRO_SERIE`, éteint par défaut ; la CI le teste allumé.
+
+### 12.2 Trois moteurs, deux endroits
+
+| Travail | Où | Avec quoi (existe déjà) |
+| --- | --- | --- |
+| Fabriquer un personnage (image de base, rushes) | serveur | `imageDeBase` (`rushes-serveur.ts`), `commanderUneVideoGoogle` / `suivreChezGoogle` (`pieces-vivantes-serveur.ts`), modèle de `ange-demon-fabrique-serveur.ts` (marque de demande, passages qui avancent, 3 ratés = arrêt, `MARGE_AILES`) |
+| Écrire la semaine, les annonces, les répliques | serveur | Gemini texte (JSON), la bible du § 10, la mémoire, la bibliothèque de ressorts |
+| Les voix | serveur | Gemini TTS, une voix fixe par personnage, chaque réplique gardée en fichier (rejouée sans payer) |
+| L'épisode spectacle (scène animée) | serveur | image de départ intégrée + vidéo 8 s 720p (Gemini, comme les essais) |
+| **Le montage** (cadre, Mini-moi au bord, bulles, assombrir, générique, Précédemment, À suivre, voix, musique, bruitages) | **téléphone** | comme le Studio du comptoir et `video-du-post.ts` : toile 720×1280, `detourer()` de `detourage-vert.ts`, Web Audio, `MediaRecorder` (MP4 sur iPhone, WebM ailleurs) |
+
+**Pourquoi le montage dans le téléphone** : pas de serveur vidéo à louer ni de fonction Vercel de plusieurs minutes, et
+c'est déjà ainsi que l'appli monte ses films. Le prix : chaque épisode se joue une fois à l'écran pendant qu'il
+s'enregistre (≈ 20 s par épisode). Le pro le voit « se faire », et l'épisode est ensuite gardé sur le serveur pour
+Partager et Enregistrer. Les essais Python du 20 décembre (`clikme-pro/outil/` dans le dossier du projet) servent de
+référence image par image.
+
+### 12.3 Les données
+
+Comme le reste de l'appli : des fichiers JSON et des médias dans le stockage, sous le dossier du commerce
+(`<pro>/serie-pro/`).
+
+- `serie.json` : nom, métier, ton, plafond du mois, compteurs de coûts.
+- `personnages/<id>.json` : type (patron, ange, démon, employé, client inventé, fournisseur…), nom, rôle, les 7 réglages
+  (4 visibles + 3 internes), voix choisie ou enregistrée, **accord** (date, qui l'a coché, depuis quel appareil, retrait),
+  état de fabrication et coût ; ses médias à côté (selfie, image de base, rushes).
+- `semaines/<date>.json` : la photo, le plan des 4 épisodes, chaque épisode (répliques, effets, rushes utilisés, état,
+  « Refaire » restants), ce qui a été partagé ou enregistré.
+- `annonces/<id>.json` : texte du pro, Mini-moi choisis, placement, texte final, voix.
+- `memoire.json` : la bible vivante (faits validés, relations, fils ouverts, suites promises, ressorts utilisés, arc du
+  mois). Seuls des faits **montrés dans un épisode validé** y entrent.
+
+### 12.4 Le lien de l'employé (et de tout nouveau personnage réel)
+
+Un lien signé, à usage unique, envoyé par WhatsApp. Il ouvre une page **sans compte** : selfie, caractère (jauges), voix
+(choisie ou enregistrée), accord coché par la personne elle-même. Le même lien, gardé, permet de **se retirer** : plus
+aucun nouvel épisode avec elle, ses médias effacés chez ClikMe.
+
+### 12.5 Le paiement
+
+Stripe Checkout, comme la boutique (`boutique-serveur.ts`) : un paiement unique par nouveau personnage (prix à fixer).
+L'abonnement (29,90 € envisagé) est un autre chantier (Stripe Billing), à décider.
+
+### 12.6 Le plafond d'IA
+
+Chaque appel payant ajoute son coût mesuré au compteur du mois de `serie.json`. Au-delà du plafond (5 € par mois), les
+générations payantes (épisode spectacle, annonce animée, « Refaire » d'un spectacle) attendent un crédit ; le montage, les
+annonces au bord et la relecture restent libres.
+
+### 12.7 Les lots
+
+| Lot | Contenu | Coût IA de l'essai |
+| --- | --- | --- |
+| P0 (facultatif) | **Outil de démo** pour le propriétaire : photo d'un pro sur place + métier → une semaine jouée par la troupe fictive (Kilian, Élodie, Ange, Démon), sans compte pro. Sert au test du § 8. | ≈ 1 $ par démo |
+| P1 | 🎬 Ma série + inscription (commerce, ton, troupe, selfies, fiches, accords, lien employé) + fabrication des personnages | ≈ 4 à 5 $ par troupe |
+| P2 | Écriture de la semaine + montage dans le téléphone des épisodes montés (cadre, bord, bulles, voix, musique) | ≈ 0,05 $ |
+| P3 | Épisode spectacle + Précédemment / À suivre + mémoire | ≈ 0,60 $ |
+| P4 | « Tes 4 épisodes sont prêts » : Partager, Enregistrer, rappel facultatif | 0 $ |
+| P5 | Annonces (au bord, dans la scène, animée) | ≈ 0,01 à 0,60 $ |
+| P6 | Nouveau personnage + Stripe | ≈ 1 $ |
+| P7 | Compteurs de coûts et plafond mensuel | 0 $ |
+
+Chaque lot : une PR, un essai navigateur sur le faux Supabase (`scripts/faux-supabase.mjs`), aucune génération payante
+dans la CI (réponses enregistrées).
+
 ---
 
 # Archives : pistes explorées les 18 et 19 décembre 2026
