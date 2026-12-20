@@ -528,6 +528,9 @@ dans la CI (réponses enregistrées).
   - Compte : « Ton crédit d'IA : n % utilisé » et les annonces qui restent ce mois-ci ;
   - `/admin/humain/serie-pro` : chaque commerce, sa troupe, ses personnages payés, l'IA du mois, l'usage face au
     plafond, le total depuis le début.
+- **pro.clikme.fr (20 décembre 2026)** : la racine sert l'inscription, `pro.clikme.fr/<code>` le lien privé du pro (comme
+  `clikme.fr/p/<code>`), le reste de l'appli répond comme sur clikme.fr (`src/lib/hote-pro.ts`, `src/proxy.ts`). Côté
+  propriétaire : le domaine ajouté sur Vercel et sa ligne DNS. Les liens montrés au pro restent en clikme.fr.
 - Reste à décider : les crédits en plus au-delà du plafond (aujourd'hui : on attend le mois suivant), l'abonnement
   29,90 € (Stripe Billing), la fiche d'identité animée à l'entrée d'un nouveau personnage.
 

@@ -2,6 +2,7 @@ import { type NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 import { estNotreHote } from "@/lib/site-url";
+import { HOTE_PRO, cheminSurHotePro } from "@/lib/hote-pro";
 
 export default async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -107,6 +108,19 @@ export default async function proxy(request: NextRequest) {
     const rewriteUrl = request.nextUrl.clone();
     rewriteUrl.pathname = pathname === "/" ? "/vitrine" : `/vitrine${pathname}`;
     return copyResponseCookies(NextResponse.rewrite(rewriteUrl, { request: { headers: downstreamHeaders } }), response);
+  }
+
+  // 🎬 L'ADRESSE DES COMMERÇANTS DE CLIKME PRO (20 décembre 2026) : pro.clikme.fr sert l'inscription à sa racine, et
+  // pro.clikme.fr/<code> ouvre le lien privé du pro, comme clikme.fr/p/<code>. Le code est le jeton de 12 caractères de
+  // `pro_token` ; un segment tout en minuscules et tirets est une page de l'appli (« inscription », « direct-ville »…) et
+  // passe tel quel. Tout le reste de l'appli répond sur ce domaine comme sur clikme.fr.
+  if (vitrineHost === HOTE_PRO) {
+    const proUrl = cheminSurHotePro(pathname);
+    if (proUrl) {
+      const rewriteUrl = request.nextUrl.clone();
+      rewriteUrl.pathname = proUrl;
+      return copyResponseCookies(NextResponse.rewrite(rewriteUrl, { request: { headers: downstreamHeaders } }), response);
+    }
   }
 
   // DOMAINE PERSO d'un commerçant (ex. salon-elodie.fr) : tout host inconnu de
