@@ -35,6 +35,8 @@ import { BoutonToc } from "../toc-toc";
 import { CSS_PARTAGER_POST, PartagerPost, postPartageable } from "./partager-post";
 import { PHRASES_PARTAGE } from "@/lib/direct/amis";
 import { FeuilleAmis } from "../feuille-amis";
+import { BonsPlans, CSS_ONGLET_BONS_PLANS } from "./bons-plans-onglet";
+import { PHRASES_ONGLET_BONS_PLANS } from "@/lib/direct/bons-plans";
 
 const CLE_INTERRUPTEUR = "clikme-photos-commentees";
 const OCTETS_MAX = 590_000;
@@ -1595,7 +1597,7 @@ export function FilPhotos() {
   // 🎬 (18 décembre 2026) la démo courte de Pablito « L'ange et le démon », la première fois qu'on choisit 😇😈
   const [demoAnge, setDemoAnge] = useState(false);
   // (🗂 lot PC8 : « Le fil » ou « Mes scènes » ; `version` relit Mes scènes après un commentaire ou une réponse)
-  const [onglet, setOnglet] = useState<"fil" | "scenes">("fil");
+  const [onglet, setOnglet] = useState<"fil" | "scenes" | "lieux">("fil");
   const [version, setVersion] = useState(0);
   // (🎬 lot PC5 : « Commenter une vidéo du jour »)
   const [video, setVideo] = useState(false);
@@ -1742,6 +1744,10 @@ export function FilPhotos() {
         <button type="button" role="tab" aria-selected={onglet === "scenes"} className={onglet === "scenes" ? "on" : ""} onClick={() => setOnglet("scenes")}>
           {PHRASES_SCENES.onglet}
         </button>
+        {/* 📍 (lots BP2 et BP4) les lieux où mes proches et moi avons posé une photo */}
+        <button type="button" role="tab" aria-selected={onglet === "lieux"} className={onglet === "lieux" ? "on" : ""} onClick={() => setOnglet("lieux")} data-onglet-bons-plans>
+          {PHRASES_ONGLET_BONS_PLANS.onglet}
+        </button>
       </div>
       <nav className="pcm-ronds" aria-label="Les Mini-moi">
         <button type="button" className="pcm-rond pcm-creer" onClick={() => (setJuste(""), setCreer(true))}>
@@ -1764,7 +1770,9 @@ export function FilPhotos() {
       </nav>
       {placeAbsente && <p className="pcm-aide">{P.placePerdue}</p>}
       {juste && <p className="pcm-juste">{juste === "publie" ? (fil.proches?.length ? P.publie : P.publieSeul) : juste === "repondu" ? P.repondu : P.commente}</p>}
-      {onglet === "scenes" ? (
+      {onglet === "lieux" ? (
+        <BonsPlans version={version} onCreer={() => (setJuste(""), setPublier("moi"))} />
+      ) : onglet === "scenes" ? (
         <MesScenes version={version} carte={carte} />
       ) : (
         <>
@@ -2082,4 +2090,4 @@ export const STYLES_PHOTO_COMMENTEE = `
 .pcm-apercu-fil img{width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:50% 0;background:#2a1d18;flex:none}
 .pcm-apercu-fil small{opacity:.7}
 .pcm-repondre-champ{display:block;width:100%;text-align:left;padding:12px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:rgba(255,255,255,.6);font:inherit;font-size:14px;cursor:pointer}
-` + CSS_BONS_PLANS + CSS_DOUBLE_VERDICT + CSS_PARTAGER_POST;
+` + CSS_BONS_PLANS + CSS_ONGLET_BONS_PLANS + CSS_DOUBLE_VERDICT + CSS_PARTAGER_POST;

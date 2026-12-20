@@ -68,9 +68,11 @@ await json(`${LOU.id}/photo-commentee/photos.json`, { p: [{ id: PS, cree: mainte
 const ilYa5j = new Date(Date.now() - 5 * 86_400_000).toISOString();
 const PV = "noevivante01";
 const PM = "noeendormie1";
-for (const [id, texte] of [[PV, "Le marché du samedi"], [PM, "Une vieille photo calme"]]) {
+// (📍 BP2/BP4 : les deux au même café, Noé y retournerait une fois, pas l'autre)
+const PORT = { id: "n123456", nom: "Le Café du Port", type: "cafe" };
+for (const [id, texte, avis] of [[PV, "Le marché du samedi", "oui"], [PM, "Une vieille photo calme", "non"]]) {
   await deposer(`photos-commentees/${id}.jpg`, photo, "image/jpeg");
-  await json(`photos-commentees/${id}.json`, { h: NOE.id, prenom: "Noé", texte, ton: null, ia: false, cree: ilYa5j });
+  await json(`photos-commentees/${id}.json`, { h: NOE.id, prenom: "Noé", texte, ton: null, ia: false, cree: ilYa5j, lieu: PORT, avis });
 }
 await json(`photos-commentees/${PV}-commentaires.json`, { c: [{ id: "cvlou0000001", h: LOU.id, prenom: "Lou", texte: "J'y étais aussi", ton: null, ia: false, prive: false, cree: new Date(Date.now() + 1000).toISOString() }] });
 await json(`${NOE.id}/photo-commentee/photos.json`, { p: [{ id: PM, cree: ilYa5j }, { id: PV, cree: ilYa5j }, { id: PN, cree: maintenant }] });
@@ -106,6 +108,13 @@ const ids = (filLou.photos ?? []).map((x) => x.id);
 ok(ids.includes(PV) && ids.includes(PM), `une photo de 5 jours, avec ou sans message, reste dans le fil, comme dans Mes scènes (${ids.join(",")})`);
 ok(ids.indexOf(PN) < ids.indexOf(PM), "celle où l'on ne parle plus passe après les plus vivantes");
 ok(ids.indexOf(PV) > -1 && ids.indexOf(PV) < ids.indexOf(PN), "la plus vivante d'abord (le message d'aujourd'hui la fait remonter)");
+
+console.log("· 📍 les bons plans (BP2, BP4)");
+const bp = await fetch(`${BASE}/api/direct/photo-commentee?bonsplans=1`, { headers: { cookie: `clikme_habitant=${LOU.jeton}` } }).then((r) => r.json());
+const port = (bp.lieux ?? []).find((l) => l.lieu?.id === PORT.id);
+ok(bp.ok && (bp.lieux ?? []).length === 1 && port?.passages?.length === 2, `un lieu, deux passages de Noé (${JSON.stringify((bp.lieux ?? []).map((l) => [l.lieu?.nom, l.passages?.length]))})`);
+ok(port?.avis?.oui === 1 && port?.avis?.non === 1 && port.passages.every((x) => /^https?:/.test(x.image)), "les avis comptés, les photos en adresses signées");
+ok((await fetch(`${BASE}/api/direct/photo-commentee?bonsplans=1`)).status >= 400, "sans compte : rien");
 
 console.log("· 💬 avec la conversation (F5)");
 const ZIA = ZIAQ.id;
@@ -196,6 +205,21 @@ try {
   await q.keyboard.press("Escape");
   await q.reload({ waitUntil: "domcontentloaded" });
   ok(await attendre(async () => (await bouton.count()) >= 1, 45000), "(le fil, de nouveau)");
+  // 📍 (BP4) l'onglet « Bons plans » à côté de « Mes scènes », puis la fiche du lieu (BP2)
+  await q.locator("#o-figurines [data-onglet-bons-plans]").click();
+  const lieu = q.locator(`#o-figurines [data-lieu="${PORT.id}"]`);
+  ok(await attendre(async () => (await lieu.count()) === 1, 15000), "« 📍 Bons plans » : Le Café du Port");
+  await q.screenshot({ path: `${D}/partage-post-bons-plans.png` });
+  await lieu.click();
+  const fiche = q.locator(`[data-fiche-lieu="${PORT.id}"]`);
+  ok(await attendre(async () => (await fiche.count()) === 1 && (await fiche.isVisible()), 10000), "la fiche du lieu s'ouvre");
+  ok(/Noé : « Le marché du samedi »/.test((await fiche.locator("[data-ange]").textContent()) ?? ""), "😇 l'Ange cite celui qui y retournerait");
+  ok(/Noé : « Une vieille photo calme »/.test((await fiche.locator("[data-demon]").textContent()) ?? ""), "😈 le Démon cite celui qui n'y retournerait pas");
+  ok((await fiche.locator("[data-passage]").count()) === 2, "les deux passages");
+  await q.waitForTimeout(500);
+  await q.screenshot({ path: `${D}/partage-post-fiche-lieu.png` });
+  await q.keyboard.press("Escape");
+  await q.locator("#o-figurines .pcs-onglets button").first().click();
   await bouton.first().click();
   const feuille = q.locator("[data-partager-post]");
   ok(await attendre(async () => (await feuille.count()) === 1), "la feuille s'ouvre");
