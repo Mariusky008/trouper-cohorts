@@ -195,7 +195,8 @@ les défauts, les tics de langage et les relations. Le commerçant choisit l'amb
 vulgarité), Décalé, Irrévérencieux, Sans filtre ; les réglages individuels priment, dans les limites suivantes.
 
 **Limites** : vulgarité plafonnée à **2 par défaut** (la série passe sur le compte public du commerce) ; « Sans filtre »
-seulement avec l'**accord écrit** de la personne représentée ; jamais de vulgarité ni d'humiliation visant un client, un
+lève ce plafond et ne bipe plus les gros mots : le pro le choisit seul, sans accord écrit supplémentaire (décidé par le
+propriétaire le 20 décembre 2026 ; l'accord de chaque personne pour son visage reste obligatoire) ; jamais de vulgarité ni d'humiliation visant un client, un
 employé ou une personne identifiable ; jamais de propos, d'opinion ou d'action attribués à une personne réelle sans sa
 validation (§ 7).
 
@@ -252,13 +253,13 @@ personnage) · **👥 Ma troupe** · **⚙️ Compte**. Pas d'onglet résultats 
 | Écran | Ce que fait le pro |
 | --- | --- |
 | Le commerce | nom du commerce, métier en puces (boulangerie, café, restaurant, coiffure, vêtements, fleuriste, garage, bien-être, autre). Le métier règle les familles de scènes et les accessoires. |
-| Le ton | Familial, Décalé, Irrévérencieux, Sans filtre 🔒 (§ 10 : accord écrit de chacun). |
-| La troupe | la liste des personnages et l'état de chacun : patron (son selfie), son Ange et son Démon (faits automatiquement avec son visage), ses employés (＋), un client fidèle **inventé** par défaut. |
+| Le ton | Familial, Décalé, Irrévérencieux (gros mots bipés), Sans filtre (rien n'est bipé, sans accord supplémentaire). |
+| La troupe | la liste des personnages et l'état de chacun : patron (son selfie), son Ange et son Démon (faits automatiquement avec son visage), ses employés (＋), un client fidèle **inventé** par défaut. **5 personnages compris** (proposition) : le patron, son Ange, son Démon et 2 au choix (employés ou client inventé) ; au-delà, chaque personnage est payant (§ 11.5). Le compteur s'affiche sur l'écran. |
 | Le selfie | visage dans un ovale, caméra frontale. Pour un employé : **selfie sur place** sur le téléphone du pro, ou **lien WhatsApp** : l'employé fait son selfie et règle lui-même son caractère. |
-| Le caractère | pour chaque personnage : des caractères tout prêts (puces), les quatre jauges de 0 à 5 (Moquerie, Provocation, Vulgarité, Énergie), sa voix (deux voix proposées ou la sienne enregistrée), **la case d'accord** (« J'accepte que mon visage joue dans la série. Retirable à tout moment. »). |
+| Le caractère | pour chaque personnage : des caractères tout prêts (puces), les quatre jauges de 0 à 5 (Moquerie, Provocation, Vulgarité, Énergie), sa voix : deux voix décrites par leur caractère (« Grave et fière », « Douce et ironique », « Rauque et moqueuse »…) avec ▶ pour les écouter, ou « Ma vraie voix » / « Sa vraie voix » (la personne enregistre ses répliques), **la case d'accord** (« J'accepte que mon visage joue dans la série. Retirable à tout moment. »). |
 | L'Ange et le Démon | leurs deux fiches sur un écran, réglées par défaut selon le § 10 (Ange 2/1/0/2, Démon 5/5/2/5), vulgarité 2 au plus hors Sans filtre. |
 | La fabrication | un personnage par ligne avec son état (✓, en cours, attend son selfie). On peut quitter l'appli, une notification prévient. |
-| Le lancement | l'épisode de lancement (générique + présentation du casting, 8 à 12 s), puis l'entrée dans « Ma série ». |
+| Le lancement | le **générique** (8 à 12 s) : l'Ange et le Démon seuls, assis sur le bord bas de la photo, jambes dans le vide, qui se répondent ; puis, si le pro veut, la présentation de la troupe à quatre. Ensuite l'entrée dans « Ma série ». |
 
 Règles : un employé qui n'a pas encore envoyé son selfie ne bloque pas l'inscription (il entre plus tard, avec sa fiche
 d'identité) ; personne n'apparaît sans son accord coché par lui-même ; la personnalité est proposée, jamais déduite de
@@ -272,11 +273,32 @@ l'apparence (§ 10).
    réécrit le plan (texte seul, presque gratuit).
 3. **Chaque épisode** : lecture plein écran, « ↻ Refaire » (nombre limité, deux par épisode dans la maquette, à fixer
    selon les coûts mesurés), « ✓ Valider » passe au suivant.
-4. **Programmée** : calendrier lundi à jeudi à 12 h (heure et jours réglables dans Compte), une notification le jour
-   venu avec l'épisode prêt à partager (WhatsApp, Instagram, TikTok, Facebook, Télécharger).
+4. **Tes 4 épisodes sont prêts** : les quatre sont là en même temps, chacun avec **📤 Partager** (WhatsApp, Instagram,
+   TikTok, Facebook, copier le lien) et **⬇️ Enregistrer**. **Le pro décide quand et où il les publie** (décidé par le
+   propriétaire le 20 décembre 2026) ; l'ordre conseillé est celui de l'histoire. Un rappel quotidien est facultatif
+   (désactivé par défaut, heure réglable dans Compte).
 
-« Ma série » montre la semaine en cours (quatre vignettes : publié, prévu), la prochaine photo à prendre avec la suite
-annoncée, et les annonces.
+« Ma série » montre la semaine en cours (quatre vignettes : partagé, prêt ; un toucher la relit avec Partager et
+Enregistrer), la prochaine photo à prendre avec la suite annoncée, et les annonces.
+
+### 11.3 bis Qui parle : toujours le voir
+
+Retour du propriétaire (20 décembre 2026) : à quatre, on ne savait pas qui parlait, et celui qui parlait « bougeait
+bizarrement ». Règles de montage, pour tous les épisodes :
+
+- **La bulle part de celui qui parle** : au-dessus de la tête pour les personnages dans la photo, à côté pour l'Ange et
+  le Démon assis au bord, avec une pointe vers lui et son nom en tête de bulle.
+- **Ceux qui écoutent sont assombris** (≈ 60 % de lumière) ; celui qui parle reste en pleine lumière.
+- **Plus de rebond** de l'image au rythme de la voix. Seule la bouche bouge (rush « bouche » de l'Ange et du Démon, face
+  caméra) ; les personnages sans rush de bouche restent calmes.
+- **L'Ange et le Démon tournent la tête** vers celui qui parle quand ils écoutent (rushes « regarde » existants).
+- **La photo est encadrée** (bord blanc) avec une bande sombre dessous, pour que l'Ange et le Démon soient vraiment assis
+  sur le bord, jambes dans le vide, sans être coupés.
+
+Essais à 0 $ (rushes existants, voix déjà générées) : le générique Ange et Démon et la troupe à quatre, dans la maquette
+(écran « Ton épisode de lancement »). La pose demandée par le propriétaire, **assis de profil, face à face, à cheval sur
+le bord** (une jambe derrière contre la photo, l'autre qui pend dehors), n'existe dans aucun rush : il faut la fabriquer
+(images + rushes, à chiffrer et à faire valider avant).
 
 ### 11.4 Les annonces (option)
 
@@ -329,6 +351,7 @@ par mois. L'inscription (≈ 4 à 5 $) se paie sur les premiers mois ou par des 
 ### 11.7 Questions ouvertes (au propriétaire)
 
 - Le prix d'un nouveau personnage (coût estimé ≈ 1 $ ; proposition : 9,90 €, une fois).
+- Le nombre de personnages compris à l'inscription (proposition : 5, Ange et Démon compris).
 - Combien de « Refaire » compris par semaine.
 - Annonces dans la scène fixes : comprises sans limite, ou comptées ?
 - Frais d'inscription, ou inscription absorbée par l'abonnement ?
