@@ -1,4 +1,163 @@
-# 🏪 ClikMe Pro : photo, Valider, l'IA fait le reste
+# 🏪 ClikMe Pro : votre commerce devient une série
+
+**Cahier de concept, 20 décembre 2026.** Document de décision et de prototypage, repris d'une proposition validée comme
+base par le propriétaire, avec trois corrections de l'ingénieur (§ 4 et § 9). Il remplace, pour ce qui est montré et testé,
+toutes les pistes des 18 et 19 décembre, gardées en archives en bas de page.
+
+**En pause (le propriétaire, 18 décembre 2026)** : on ne code pas la plateforme commerçant. Ce cahier fixe **une hypothèse à
+tester, pas un concept validé.** Aucune PR applicative Pro avant la décision du § 8.
+
+> **Une photo de votre activité. Vos Mini-moi en font le spectacle.**
+> Votre commerce devient une série. Votre équipe en est la star.
+
+## 1. L'idée centrale : le cinéma miniature du commerce
+
+Le professionnel photographie un produit, un service, un objet ou un lieu réel. En quelques secondes de manipulation, son
+propre Mini-moi transforme cette photo en une courte scène comique ou surprenante, prête à partager. Ses employés peuvent
+devenir des partenaires de jeu récurrents, avec leur propre visage. L'Ange et le Démon restent une signature de ClikMe
+(invités spéciaux), pas imposés à chaque épisode.
+
+- **Valeur pour le pro** : un contenu personnel et reconnaissable, sans se filmer, écrire un scénario ni monter une vidéo.
+- **Valeur pour ClikMe** : le pro diffuse le résultat à ses propres clients, même s'ils ne connaissent pas ClikMe.
+- **La magie existe avant le clic**, le QR code, le cadeau ou la participation du client. D'abord le spectacle ; la
+  participation n'est qu'une conséquence.
+
+Règles visuelles :
+
+- **Les Mini-moi sont des figurines 3D réalistes à grosse tête, reconnaissables, à l'échelle miniature** (le style de
+  l'appli). Ni mascottes génériques, ni dessins animés plats. *(Correction : le texte d'origine disait « photoréalistes ».)*
+- Deux mises en scène : **intégrés dans la photo** (posés sur la table, le comptoir) ou **assis sur le rebord inférieur**,
+  jambes pendantes devant le cadre.
+- **Un événement visuel, une réaction expressive, une chute.** On comprend l'essentiel **sans le son et sans les bulles**.
+- La photo reste authentique, son sujet reconnaissable. On ne déforme pas un produit, on n'invente pas de caractéristique
+  commerciale.
+
+## 2. L'expérience : trois gestes, aucun paramétrage
+
+Une fois les Mini-moi créés et validés (temps de fabrication à part) :
+
+1. **Photographier** : caméra directe, accès à la galerie. Aucun formulaire de scénario.
+2. **Découvrir** : ClikMe choisit l'action, les personnages et le ton selon la photo et les scènes précédentes. « Autre
+   idée » relance. Pas de menu de styles obligatoire.
+3. **Partager** : vidéo verticale plein écran, bouton principal « Partager ». Le pro valide avant diffusion. Export du
+   fichier, texte de publication facultatif ; vérifier ce que permet vraiment chaque réseau sur téléphone.
+
+Objectif : moins de 5 secondes de manipulation active (hors photo et configuration). **Aperçu immédiat** : la photo avec
+les Mini-moi assis au bord s'affiche tout de suite ; **la scène animée arrive ensuite** (voir § 4 : une scène générée prend
+de l'ordre d'une à deux minutes, à mesurer). Afficher l'état du rendu et permettre de quitter l'écran. *(Correction : le
+texte d'origine visait un aperçu en 5 s, impossible pour une scène générée.)*
+
+## 3. Les prototypes vidéo, pas des maquettes
+
+De vrais fichiers vidéo 9:16 de 8 à 12 s, publiables tels quels. Visages autorisés, et si possible photos de vrais
+professionnels volontaires.
+
+**Décision du propriétaire (20 décembre 2026, 7 h 50) : un seul prototype d'abord, le boulanger (B).** A et C attendent.
+
+- **B — L'équipe entre en scène (fait)** : Kilian le patron présente son croissant, Élodie l'employée en croque un morceau
+  dans son dos, Kilian se prend la tête. 8 s animées + carton final « Chez Kilian ». Livré avec la version sans bulles et un
+  **témoin** (même image fixe, bulles statiques) pour mesurer l'apport du mouvement. Page :
+  https://claude.ai/artifact/CcadTzrP3Qz8b2GPPhsgBK (sources dans le dossier du projet `clikme-pro/sitcom/`).
+  Coût : ≈ 0,60 $ (une image de départ + 8 s en 720p). Défaut connu : les tabliers demandés ne sont pas apparus.
+- **A — Le produit et l'Ange et le Démon (en attente)** : les deux surgissent au bord, le Démon fonce sur le produit,
+  l'Ange l'arrête, puis craque à son tour. Si l'interaction n'est pas crédible, les garder au bord.
+- **C — Sans produit à vendre (en attente)** : un indépendant seul (cabinet, chaise vide), son Mini-moi s'assoit au bord,
+  observe, invite le spectateur à prendre la place. Accroche validée possible. Aucune promesse de résultat.
+
+Toujours : ne pas inventer de vraie dispute, ni de propos non validés d'une personne réelle.
+
+## 4. Faisabilité technique : deux modes de fabrication
+
+*(Correction : le texte d'origine partait de l'inventaire des rushes. Or des rushes filmés seuls sur fond vert ne permettent
+aucune interaction physique.)* Il existe deux modes, et ce choix décide du prix et du quota :
+
+| Mode | Ce qu'il permet | Coût mesuré | Attente |
+|---|---|---|---|
+| **Montage de rushes** (Mini-moi détourés, posés au bord ou dans la photo) | parler, rire, réagir, entrer, sortir ; **pas** toucher l'autre ni le produit | presque nul en génération | quasi immédiat |
+| **Scène entière animée par l'IA** (image de départ intégrée, puis vidéo) | vraies interactions : casser le croissant, se bousculer, prendre le produit | ≈ 0,35 $ (5 s) à ≈ 0,60 $ (8 s + image), 720p | ≈ 1 à 2 min, à mesurer |
+
+À tester : détourage, ombres, échelle, perspective, occlusions, stabilité du visage, jambes qui dépassent vraiment le cadre
+au bord. Pour chaque action absente : montage, nouvelle animation réutilisable ou génération à la demande, coût et délai
+mesurés. **Ne jamais simuler une interaction réussie si le mode choisi ne la permet pas.** Export 9:16 avec zones de
+sécurité ; lecture et partage testés sur iOS et Android. Pas de voix de synthèse (règle du dépôt) : bulles, ou voix
+enregistrées.
+
+### La variété
+
+Pas de choix de style par le pro. Un moteur interne croise : **le sujet photographié** (produit, objet, détail, rue, saison,
+situation) × **le casting disponible** (patron seul, Ange/Démon, équipe autorisée) × **le ressort narratif** (surprise,
+quiproquo, inversion, découverte, défi, autodérision ; bibliothèque écrite par des humains). Il évite les répétitions
+récentes, sans calendrier imposé.
+
+**Mémoire minimale, invisible** : sujet, scène, actions utilisées, date, répliques réellement validées. Un rappel n'est
+possible que si l'événement existe dans l'historique ; **jamais d'anecdote inventée**. Tester au moins dix créations sur
+des photos proches : le changement doit se voir, pas seulement se lire. Pas de page « Paramétrer la mémoire ».
+
+## 5. Modèle économique et passerelle client
+
+- Priorité : **l'usage répété par le pro**, pas l'inscription des clients. Tester un abonnement avec quota de vidéos, plus
+  des crédits. Aucun prix arrêté (29,90 € n'est qu'une hypothèse).
+- Chiffres déjà cités (Ange/Démon complet ≈ 2,20 $, jeu essentiel ≈ 0,57 $, cadeau ≈ 2,6-2,9 $) : **en partie seulement
+  mesurés**, ni coût par création ni preuve de rentabilité. **Réutiliser un rush ne rend pas l'épisode gratuit.**
+- Mesurer séparément : création des personnages, scène réussie (relances comprises), rendu, stockage, diffusion, frais de
+  paiement, cadeau client. Coût mensuel calculé sur l'usage observé avant tout prix ou quota.
+- Une fois la vidéo attractive : un lien ClikMe pour voir la scène sur le web et réagir sans compte. Le Mini-moi cadeau,
+  s'il existe, est une invitation facultative qui n'interrompt jamais le visionnage.
+
+## 6. Prototype d'abord, MVP ensuite
+
+Le prototype = les vidéos (et au besoin un écran caméra/aperçu non branché). Si le test est concluant, le MVP tient en
+trois entrées :
+
+- **Créer** : appareil photo, proposition automatique, aperçu, autre idée, validation, partage.
+- **Mes scènes** : publiées et brouillons ; retrouver, supprimer, repartager ; réactions réellement observées.
+- **Mon identité** : Mini-moi du patron, déclinaisons facultatives, invitation d'un collaborateur, autorisations,
+  abonnement et crédits.
+
+À différer : espace client complet, fil social avancé, messages, mémoire fine des clients, épisodes programmés, codes
+cadeaux, fidélité.
+
+## 7. Règles de représentation
+
+Chaque personne représentée accepte l'usage de son visage et des scènes prévues (accord écrit, retirable ; un salarié qui
+part sort de la série). Validation ou retrait de son personnage. Aucun faux témoignage, jugement physique, propos attribué
+sans validation, ni plaisanterie humiliante envers un salarié. Les scènes fictives sont identifiables comme telles. Faire
+vérifier les conditions avant commercialisation.
+
+## 8. Décision de poursuivre : les preuves
+
+Test exploratoire avec **10 professionnels** (au moins 3 indépendants sans équipe, 3 commerces de produits ou
+restauration, 2 activités de service), si possible sur leur propre photo et leur visage. Montrer les vidéos sans expliquer
+ClikMe, l'IA ni les cadeaux ; alterner l'ordre. Questions : « Qu'avez-vous compris ? », « La publieriez-vous aujourd'hui ? ».
+Puis observer le geste réel (photo, création, partage). Proposer un pilote, puis un vrai engagement payant à un prix fondé
+sur les coûts observés.
+
+Seuils indicatifs fixés avant le test : **8/10** comprennent la promesse sans explication ; **6/10** veulent publier leur
+vidéo ; **4/10** partagent vraiment ou s'engagent dans le pilote ; **la moitié** des pilotes actifs recréent une vidéo sous
+7 jours. Petit échantillon : une direction, pas une certitude.
+
+Mesures techniques (série d'essais sur téléphone, réseau mobile ordinaire) : temps du premier aperçu, rendu médian et au
+90e percentile, taux d'échec, relances, fidélité des visages, coût d'une vidéo acceptée, taux de partage réussi. Mesures
+commerciales ensuite : vues, réactions, clics, demandes, ventes **seulement si réellement traçables**.
+
+## 9. Livrables de l'ingénieur
+
+- La vidéo du boulanger finie, sans bulles, et son témoin (fait). Les suivantes seulement à la demande du propriétaire.
+- Inventaire des rushes réutilisables, actions manquantes, limites visuelles, coût et temps mesurés par vidéo, pour les
+  **deux modes** du § 4.
+- Compte rendu des tests et recommandation motivée : poursuivre, simplifier, modifier ou arrêter.
+
+**La question de validation** : « Est-ce que le professionnel veut publier cette vidéo parce qu'elle lui ressemble, qu'elle
+valorise son activité et qu'il n'aurait pas pu la produire aussi facilement autrement ? » Si la réponse n'est pas assez
+forte, on n'ajoute ni tableau de bord, ni jeu, ni mémoire pour compenser : on revient au résultat visuel.
+
+---
+
+# Archives : pistes explorées les 18 et 19 décembre 2026
+
+Gardées pour mémoire ; **le cahier ci-dessus l'emporte** pour tout ce qui est montré et testé. Autres maquettes de la même
+période : le casting des Mini-moi (https://claude.ai/artifact/XaDh9qf6uDzGaTGMxnM1RH), la troupe du commerce
+(https://claude.ai/artifact/73ybQXpQgz7rz2hXzzFrnn), le croissant qui se réveille (https://claude.ai/artifact/2mnYK9bCoDveLYQcm59Vbd).
 
 Idée du propriétaire, 18 décembre 2026 (ses six points, repris ici). **Proposition : rien n'est codé.** La maquette du
 parcours « cadeau du commerçant » attend sa validation ; pas de code avant.
@@ -12,7 +171,7 @@ sécuriser l'appli et la tester pour voir comment tout fonctionne ; ClikMe Pro r
 > Pas un générateur de vidéos : **deux personnages qui deviennent les ambassadeurs vivants de son commerce**, et une
 > invitation à ses clients à venir leur répondre.
 
-## 0. Le concept du propriétaire (19 décembre 2026, 11 h 13)
+### 0. Le concept du propriétaire (19 décembre 2026, 11 h 13)
 
 > « Ne fais pas seulement parler tes Mini-moi. Fais-les vivre ! »
 
@@ -52,7 +211,7 @@ enregistrée par lui ; pas de voix de synthèse sans une exception décidée par
 **À garder des versions précédentes** : le fil et les messages du commerçant (§ 0 bis), la mémoire et l'anti-redite
 (§ 6, § 8), les résultats en trois colonnes (§ 9 bis), les coûts à mesurer (§ 5).
 
-## 0 bis. Le client jugé au comptoir (19 décembre 2026, 8 h 53, abandonné à 11 h 13)
+### 0 bis. Le client jugé au comptoir (19 décembre 2026, 8 h 53, abandonné à 11 h 13)
 
 Le propriétaire a rejeté le concept des versions 1 à 4 : « trop enfantin, pas assez puissant face à TikTok ou
 Instagram ; faire voter des gens pour un croissant, ça ne marchera jamais. » Le défaut de fond : le commerçant parlait de
@@ -102,7 +261,7 @@ générée), la variété (§ 6 : que deux verdicts ne se ressemblent pas), la m
 résultats en trois colonnes (§ 9 bis). Les scènes publiées par le commerçant, les épisodes et le vote sur un produit
 (§ 7, § 9, maquettes v1 à v4) passent au second plan.
 
-## 1. Le vocabulaire (décidé le 18 décembre 2026)
+### 1. Le vocabulaire (décidé le 18 décembre 2026)
 
 On dit **Mini-moi** à l'écran, jamais « figurine » (sauf pour les figurines à collectionner des commerçants).
 
@@ -114,7 +273,7 @@ On dit **Mini-moi** à l'écran, jamais « figurine » (sauf pour les figurines 
 - L'accroche du commerçant : « Ton commerçant t'offre ton Mini-moi. Crée-le gratuitement et viens le faire discuter avec
   son Ange et son Démon ! »
 
-## 2. Les quatre piliers
+### 2. Les quatre piliers
 
 1. Le commerçant **a quelque chose à offrir** à ses clients : leur Mini-moi.
 2. Chaque photo déclenche **une scène originale**, jamais la même blague.
@@ -148,7 +307,7 @@ mémoire et les relations avec les clients sont ce qui donne envie de revenir. �
 compteur de Mini-moi offerts passe dans Mes résultats. **La vidéo verticale** s'ouvre en plein écran dès qu'elle est
 prête, avec Instagram, TikTok, WhatsApp et Statut comme actions principales (« Diffuser partout »).
 
-## 3. Ce qui existe déjà et sert de base
+### 3. Ce qui existe déjà et sert de base
 
 Rien n'est à inventer de zéro :
 
@@ -168,7 +327,7 @@ Rien n'est à inventer de zéro :
 ClikMe Pro, c'est ces pièces mises au service du commerçant, avec trois choses en plus : **le cadeau**, **le moteur de
 variété** et **la mémoire du commerce**.
 
-## 4. Le cadeau du Mini-moi, encadré
+### 4. Le cadeau du Mini-moi, encadré
 
 Le commerçant n'offre pas d'abord une réduction : il offre **le Mini-moi** et une invitation à jouer. C'est ce qui fait
 venir ses clients chez ClikMe, sans pub payée par nous.
@@ -199,7 +358,7 @@ de vrais cadeaux avant de fixer un quota). Deux leviers pour baisser ce coût, �
 - **Ne pas fabriquer l'Ange et le Démon du client au cadeau** : pour jouer chez le commerçant, il n'a besoin que de son
   Mini-moi assis. Son Ange et son Démon partent à sa deuxième visite.
 
-## 5. Les coûts à mesurer avant de fixer un prix
+### 5. Les coûts à mesurer avant de fixer un prix
 
 Aucun prix n'est fixé. On mesure chaque élément séparément, puis on calcule combien de vidéos et de cadeaux un abonnement
 peut financer en gardant une marge.
@@ -218,7 +377,7 @@ Une conséquence importante : **une scène ne coûte presque rien une fois les p
 les personnages (une fois) et les cadeaux. Le principe retenu : **abonnement mensuel avec un quota de scènes et un quota de
 Mini-moi offerts**, des crédits en plus pour les mois chargés, et un essai pour découvrir. Pas de paiement à chaque vidéo.
 
-## 6. Le moteur de variété et l'idée du jour
+### 6. Le moteur de variété et l'idée du jour
 
 **Des histoires, pas trois scénarios** (19 décembre 2026) : à chaque photo, l'IA propose une idée originale, avec un
 titre, sans que le commerçant ait à réfléchir. Familles d'histoires (en plus des familles de scènes ci-dessous) : le
@@ -254,7 +413,7 @@ qui se frotte les mains pour la tentation, l'Ange qui désapprouve du doigt pour
 **Rien d'inventé** (règle du Studio) : pas de prix, de promo ni d'horaire que le commerçant n'a pas écrit lui-même.
 L'IA ne dit que ce qu'elle voit sur la photo et ce que le commerçant a noté.
 
-## 7. Le client qui entre dans la scène
+### 7. Le client qui entre dans la scène
 
 Le jeu : « Départage mon Ange et mon Démon ». Une **place libre** est laissée entre les deux sur la photo.
 
@@ -284,7 +443,7 @@ La formule récurrente : « Le Démon a un problème avec toi… Viens lui répo
 donner son avis sur un produit, relever un défi, et il est invité au prochain rendez-vous (« J'y serai ») ; la surprise
 des habitués lui dit combien de visites il lui reste.
 
-## 8. La mémoire des Mini-moi
+### 8. La mémoire des Mini-moi
 
 **Une vraie mémoire, pas un historique** (19 décembre 2026). Six choses, rangées en fiches (pas un journal à relire) :
 produits et services, évènements, répliques déjà dites, scènes et familles utilisées, habitudes du commerce, clients
@@ -321,7 +480,7 @@ Le commerçant voit cette mémoire, peut la corriger et l'effacer.
 **La mémoire des clients** (« C'est toi qui avais défendu l'Ange la dernière fois ! ») : voir plus haut, les clients
 reconnus (dans la V1 depuis le 19 décembre, avec leur accord).
 
-## 9. Les rendez-vous : pourquoi il continue à payer
+### 9. Les rendez-vous : pourquoi il continue à payer
 
 ClikMe doit devenir un rendez-vous dans son activité, pas un outil sorti pour une pub. Ses clients attendent le prochain
 épisode de ses deux personnages, comme une petite série.
@@ -344,7 +503,7 @@ propose l'épisode suivant à partir de ce qui s'est passé ; le commerçant val
 duel du vendredi, le produit de la semaine) restent à côté. Une histoire en cours s'affiche à l'accueil (« Lundi :
 épisode 2 du procès du croissant »).
 
-## 9 bis. Mes résultats : séparer la visibilité, l'engagement et les retombées mesurées
+### 9 bis. Mes résultats : séparer la visibilité, l'engagement et les retombées mesurées
 
 ClikMe ne dit jamais qu'une publication a fait vendre sans un moyen de le savoir. Trois colonnes, jamais mélangées (19 décembre 2026), et aussi par épisode :
 
@@ -358,13 +517,13 @@ Et une ligne qui l'aide : « Ce qui marche le mieux chez toi : les clashs du ven
 Les vues des réseaux (Instagram, TikTok) ne remontent pas d'elles-mêmes : au début, on compte les vues des liens ClikMe ;
 brancher les réseaux est un sujet à part, à étudier.
 
-## 10. La maquette (v5, 19 décembre 2026)
+### 10. La maquette (v5, 19 décembre 2026)
 
 Le trajet d'un verdict en cinq téléphones (salon de coiffure « Chez Élodie », client Kilian : le QR code, le verdict
 animé, la story, la page des amis, l'onglet Clients), puis l'appli de la commerçante, cliquable, avec sa barre de menu
 à cinq onglets. Les versions 1 à 4 (concept précédent) restent dans l'historique de la maquette.
 
-## 11. La première version (après validation de la maquette)
+### 11. La première version (après validation de la maquette)
 
 | Fonction | V1 |
 | --- | --- |
@@ -385,7 +544,7 @@ animé, la story, la page des amis, l'onglet Clients), puis l'appli de la commer
 
 Les lots seront écrits ici une fois la maquette validée (une PR à la fois).
 
-## 12. Questions ouvertes (au propriétaire)
+### 12. Questions ouvertes (au propriétaire)
 
 - Le cadeau fabrique-t-il tout de suite l'Ange et le Démon du client, ou seulement son Mini-moi (§ 4) ?
 - Le quota de cadeaux et de scènes par abonnement, et les prix (29,90 €/mois évoqué le 19 décembre) : après la mesure du § 5.
