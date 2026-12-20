@@ -91,7 +91,13 @@ export function RencontreAssise({ r, continuee, onChange }: { r: RencontreVue; c
             <small>{S.taPlace}</small>
           </span>
         )}
-        {r.ensemble && <span className="rca-ensemble">{r.ensemble === "meme-camp" ? R.memeCamp : R.deuxCamps}</span>}
+        {r.rireEnsemble ? (
+          <span className="rca-ensemble rca-rire" data-rire-ensemble={r.rireEnsemble.t}>
+            {R.rireEnsemble(r.rireEnsemble.t)}
+          </span>
+        ) : (
+          r.ensemble && <span className="rca-ensemble">{r.ensemble === "meme-camp" ? R.memeCamp : R.deuxCamps}</span>
+        )}
       </div>
       {!mienne && (
         <div className="rca-et-toi">
@@ -239,6 +245,7 @@ export const STYLES_RENCONTRE_ASSISE = `
 .rca-place{position:absolute;right:4%;bottom:-6px;width:26%;aspect-ratio:2 / 3;border:2px dashed #fff4e6;border-radius:40px 40px 12px 12px;background:rgba(18,12,9,.45);display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;box-sizing:border-box;z-index:2}
 .rca-place small{font-size:12px;font-weight:800}
 .rca-ensemble{position:absolute;left:50%;bottom:30%;transform:translateX(-50%);z-index:3;padding:6px 14px;border-radius:999px;background:#120c09;color:#fff4e6;font-size:14px;font-weight:800;white-space:nowrap}
+.rca-rire{background:#ff2e7e;white-space:normal;text-align:center;max-width:86%}
 .rca-et-toi{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;background:#1c1411;text-align:center}
 .rca-et-toi div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .rca-et-toi button{min-height:44px;padding:9px 15px;border-radius:999px;border:0;background:#ff2e9a;color:#fff;font:inherit;font-weight:800;cursor:pointer}

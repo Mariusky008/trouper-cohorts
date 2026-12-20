@@ -286,10 +286,10 @@ de 15 s : une fille seule sur son canapé lance une vidéo ; les figurines de se
 | **D2c** (élargi, section 28 : « 📷 Ta figurine, c'est ton visage », lots V0 à V4) | Les expressions du visage de chaque figurine (sourire, rire, surprise, bof, grimace), faites dès « C'est moi ! » ; ta figurine fait ta tête, en direct, sur toutes les vidéos | D2b, les calques (lot S1) |
 | **D3 + D4** ✅ (section 18, avancés par le propriétaire avant D2) | Les salons ouverts (instances de 8, présence, écrire, réagir, gestes, la télé du thème) **avec** la modération et la sécurité ; reste : les mèmes dans un salon ouvert | D1c |
 | **D5** ✅ (section 20) | L'étagère des salons (❤️, trois cœurs, « 📌 Garder »), « Mes salons » dans ma maison (des fanions), « 👯 Ajouter en proche » et « 🏠 Voir sa maison » depuis une figurine | D3 |
-| **D6** (élargi, section 23.3) | TikTok et Instagram : partager une vidéo vers ClikMe (le menu « Partager » sur Android, coller le lien sur iPhone), lue par le lecteur officiel, en portrait | D1 |
+| **D6** (élargi, section 23.3) | TikTok et Instagram : partager une vidéo vers ClikMe (le menu « Partager » sur Android, coller le lien sur iPhone), lue par le lecteur officiel, en portrait | D1 **Abandonné le 20 décembre 2026 (décision du propriétaire).** |
 | **D8** ✅ (sections 23.1 et 24) | 📺 Mes chaînes YouTube : suivre jusqu'à 10 chaînes, leurs nouvelles vidéos en premier dans ma télé du jour | D1 |
 | **D9** ✅ (sections 23.2 et 26) | ✨ Ma passion à moi : une passion écrite librement, une par personne, cherchée sur YouTube dans un budget par nuit | D0 |
-| **D7** | 🗞️ Les potins de ma ville : la presse locale, OpenAgenda, YouTube ; le salon par ville ou par département ; « J'ai vu… » et « Une soirée, un événement » ; les événements gardés comme rendez-vous | D3 + D4, la clé OpenAgenda |
+| **D7** | 🗞️ Les potins de ma ville : la presse locale, OpenAgenda, YouTube ; le salon par ville ou par département ; « J'ai vu… » et « Une soirée, un événement » ; les événements gardés comme rendez-vous | D3 + D4, la clé OpenAgenda **Abandonné le 20 décembre 2026 (décision du propriétaire).** |
 
 Chaque lot : ses essais (route et navigateur, comme le salon du duo), sa section dans ce document, une PR vers `main`.
 Avant D0, une **maquette cliquable** : faite le 19 novembre 2026 (section 12).
@@ -1157,7 +1157,7 @@ bouche, tu fais la grimace, tu tournes la tête vers ton voisin — elle aussi. 
 | **V0** — l'essai | Sur la page d'essais de l'administrateur : les cinq expressions de **la figurine du propriétaire** (le moteur d'image, en ligne), et une page où sa figurine fait sa tête devant sa caméra — pour voir l'effet en vrai avant d'aller plus loin. |
 | **V1** — les expressions pour tous | Faites dès « C'est moi ! » ; le rattrapage (à l'ouverture, la nuit) ; refaites avec une nouvelle image. **Fait** (28.6). |
 | **V2** — ma télé du jour | L'interrupteur ; ma figurine fait ma tête sur mon écran ; mes expressions notées à la seconde, rejouées par ma figurine chez mes proches. **Fait** (28.7). |
-| **V3** — en direct | Les salons ouverts et la séance chez moi : chacun voit les figurines des autres faire leur tête (d'abord au rythme du pouls, quelques secondes ; puis en temps réel). |
+| **V3** — en direct | Les salons ouverts et la séance chez moi : chacun voit les figurines des autres faire leur tête (d'abord au rythme du pouls, quelques secondes ; puis en temps réel). **Abandonné le 20 décembre 2026 (décision du propriétaire).** |
 | **V4** — le clip | « 🎬 Nos réactions » : nos figurines qui réagissent, à partager. |
 
 Avec **🎁 « la vidéo offerte »** (chaque jour, chacun de mes proches peut m'offrir une vidéo, une seule ; acceptée par le

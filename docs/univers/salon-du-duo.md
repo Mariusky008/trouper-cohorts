@@ -498,7 +498,7 @@ seule session à la fois par fichier.
 | **S6 — Les objets et l'étagère** | la télé et « Mettre à la télé », les cadres et « Accrocher », l'étagère (📌 Garder, Nos fous rires, les mèmes rangés), ＋ Envoyer et les films | univers | S2 |
 | **S7 — La lumière et la météo** | la nuit éclairée, la météo à la fenêtre, l'heure | univers | S1 |
 | **S8 — La bascule** | les essais de vitesse sur vrais téléphones, l'avis du propriétaire, l'interrupteur allumé, l'ancien écran retiré ; la notification qui dit tout ce qui attend (« un bisou, un mème, 2 messages… ») | ~~les deux~~ univers (18 novembre) | tout |
-| **S9 — Le temps réel** | 7.4, étape 2 — seulement si le propriétaire trouve le délai du pouls gênant (section 10) | ~~messages et bienvenue~~ univers (18 novembre) | S2 |
+| **S9 — Le temps réel** | 7.4, étape 2 — seulement si le propriétaire trouve le délai du pouls gênant (section 10) | ~~messages et bienvenue~~ univers (18 novembre) | S2 **Abandonné le 20 décembre 2026 (décision du propriétaire).** |
 
 **18 novembre 2026** : la session des messages et de la bienvenue s'est arrêtée après S2 (faute de crédit). **La session
 de l'univers reprend tout ce qui reste** : S3, S6, S4, S5, S7 (les siens), puis S8 (la bascule, avec la notification

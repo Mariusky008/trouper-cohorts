@@ -81,10 +81,10 @@ boucle ; la vidéo est suivie quand le téléphone revient la demander.
 | --- | --- |
 | MS1 | La fabrique des rushes : image de base debout, 12 consignes, commande Omni en 360p (et 720p pour le bonjour), suivi à la lecture, rangement `<h>/serie/rushes/<n>.mp4`, page d'admin pour les voir. |
 | MS2 | Le bonjour vivant : la boucle sur le profil, le cadre « À dire avec ta voix », karaoké, réécouter / refaire, sous-titre. Livré (10/12) dans « Mon double du jour », onglet Bonjour : la vidéo `<h>/serie/bonjour/video.mp4` (muette, en boucle, `double.vivant`) prend la scène, l'image reste en secours ; trois phrases ou la sienne (60 signes), gardée dans `bonjour.json` (`phrase`) et écrite en sous-titre quand on l'écoute. Ce que les autres voient (fiche, salons) vient avec FJ1. |
-| MS3 | Lundi, la saison : l'intrigue tirée de la semaine de la bande, le casting, les répliques de la semaine (texte IA). |
-| MS4 | La réplique du jour : enregistrement 3 s avec le cadre, qui l'a déjà fait dans la bande. |
-| MS5 | Dimanche, l'épisode : le lecteur qui enchaîne rushes, voix, sous-titres, champ / contre-champ, écran partagé ; partager. |
-| MS6 | La voix off de Pablito : la bibliothèque de phrases (fichiers fournis par le propriétaire). |
+| MS3 | Lundi, la saison : l'intrigue tirée de la semaine de la bande, le casting, les répliques de la semaine (texte IA). **Abandonné le 20 décembre 2026 (décision du propriétaire).** |
+| MS4 | La réplique du jour : enregistrement 3 s avec le cadre, qui l'a déjà fait dans la bande. **Abandonné le 20 décembre 2026 (décision du propriétaire).** |
+| MS5 | Dimanche, l'épisode : le lecteur qui enchaîne rushes, voix, sous-titres, champ / contre-champ, écran partagé ; partager. **Abandonné le 20 décembre 2026 (décision du propriétaire).** |
+| MS6 | La voix off de Pablito : la bibliothèque de phrases (fichiers fournis par le propriétaire). **Abandonné le 20 décembre 2026 (décision du propriétaire).** |
 
 Règle des premiers pas (`premiers-pas.md`) : le bonjour vivant dès l'inscription ; la mini-série s'ouvre avec une bande
 d'au moins 3 personnes.

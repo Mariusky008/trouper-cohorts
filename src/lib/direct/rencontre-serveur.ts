@@ -23,7 +23,7 @@ import type { Habitant } from "./habitant";
 import { jourAvant, jourParis } from "@/lib/jour-paris";
 import { SEAU_FIGURINES, deposer, ecrireJson, lireJson, prochesDe, signer } from "./ma-figurine-serveur";
 import { figurineVue, hDeCle, poserProfil, qui8, sonDe } from "./talkie-serveur";
-import { maisonDeMoi, mesCaches, nePlusVoir } from "./salons-ouverts-serveur";
+import { maisonDeMoi, mesCaches, nePlusVoir, reactionsVuesDe } from "./salons-ouverts-serveur";
 import { sesDixHuitAns } from "./majorite-serveur";
 import { lirePassions } from "./passions-serveur";
 import { selectionDeLaMaison, campAuFil } from "./fil-videos-serveur";
@@ -48,6 +48,7 @@ import {
   idRencontre,
   phraseDuCamp,
   phraseRencontreLue,
+  rireALaMemeSeconde,
   scoreRencontre,
   type QuiRencontre,
   type RencontreVue,
@@ -165,10 +166,18 @@ async function reponsesDe(supabase: Supabase, jour: string, id: string, moi: str
 
 /** La carte, vue par `moi` (à gauche), avec `autre` (à droite). Rien si l'un des deux n'a plus sa figurine ou plus rien à dire. */
 async function vueDe(supabase: Supabase, m: MaisonSalons, jour: string, moi: string, autre: string, video: VideoRencontre, recue: boolean): Promise<RencontreVue | null> {
-  const [gestes, a, b] = await Promise.all([gestesDeLaVideo(supabase, m, video.id), quiDe(supabase, moi, "gauche"), quiDe(supabase, autre, "droite")]);
-  if (!a || !b) return null;
   const qMoi = qui8(moi);
   const qLui = qui8(autre);
+  // (😂 leurs vraies réactions à la seconde, dans le fil des vidéos : avez-vous ri au même moment ?)
+  const [gestes, a, b, rMoi, rLui] = await Promise.all([
+    gestesDeLaVideo(supabase, m, video.id),
+    quiDe(supabase, moi, "gauche"),
+    quiDe(supabase, autre, "droite"),
+    reactionsVuesDe(supabase, m, video.id, qMoi).catch(() => []),
+    reactionsVuesDe(supabase, m, video.id, qLui).catch(() => []),
+  ]);
+  if (!a || !b) return null;
+  const rire = rireALaMemeSeconde(rMoi, rLui);
   const [sienne, mienne] = await Promise.all([repliqueDe(supabase, gestes.get(qLui), video, qLui), repliqueDe(supabase, gestes.get(qMoi), video, qMoi)]);
   if (!sienne) return null;
   const id = idRencontre(qMoi, qLui);
@@ -182,6 +191,7 @@ async function vueDe(supabase: Supabase, m: MaisonSalons, jour: string, moi: str
     lui: { ...b, replique: sienne },
     moi: { ...a, replique: mienne },
     ensemble: ensembleDe(mienne?.camp, sienne.camp),
+    ...(rire !== null ? { rireEnsemble: { t: rire } } : {}),
     reponses: await reponsesDe(supabase, jour, id, moi),
     ...(recue ? { recue: true as const } : {}),
     suite: { oui, ensemble: oui === true && sv[autre] === true },

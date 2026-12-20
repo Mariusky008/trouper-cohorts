@@ -794,6 +794,13 @@ export async function noterVuAuSalon(supabase: Supabase, m: Lieu, ou: { video: s
   return true;
 }
 
+/** 😂 (la rencontre du jour) Les réactions d'une personne sur cette vidéo, à leur seconde (sa dernière séance, ce jour). */
+export async function reactionsVuesDe(supabase: Supabase, m: MaisonSalons, video: string, q: string, maintenant = Date.now()): Promise<{ t: number; sorte: string }[]> {
+  const f = await lireJson<FicheVue>(supabase, cheminVus(m, video, q)).catch(() => ({}) as FicheVue);
+  if (!(Number(f.vu) > maintenant - 86_400_000)) return [];
+  return (Array.isArray(f.reactions) ? f.reactions : []).map((r) => ({ t: Number(r.t), sorte: String(r.sorte ?? "") })).filter((r) => Number.isFinite(r.t) && r.sorte);
+}
+
 /** Mes réactions déjà laissées sur cette vidéo (ma fiche de « ceux qui l'ont vue », moins de 6 h). */
 export async function mesReactionsVues(supabase: Supabase, m: MaisonSalons, video: string, q: string, maintenant = Date.now()): Promise<{ t: number; sorte: string; le: number }[]> {
   const f = await lireJson<FicheVue>(supabase, cheminVus(m, video, q)).catch(() => ({}) as FicheVue);

@@ -33,6 +33,8 @@ export const RENCONTRE = {
   suiteJours: 30,
   /** les temps de la carte, en millisecondes : le sujet, sa réplique, la tienne, ce qui vous rapproche */
   temps: { sujet: 2200, lui: 3800, moi: 3200, ensemble: 2800 },
+  /** 😂 deux rires de la vidéo comptent « à la même seconde » s'ils sont à moins de tant de secondes l'un de l'autre */
+  memeSecondeEcart: 1,
 } as const;
 
 /** Les rushes joués : tourné vers l'autre (« moi » à gauche, l'autre à droite), au repos, et le rire ensemble. */
@@ -121,6 +123,8 @@ export type RencontreVue = {
   moi: QuiRencontre & { replique: RepliqueRencontre | null };
   /** ce qui vous rapproche (ou pas) : le même camp, deux camps */
   ensemble: "meme-camp" | "deux-camps" | null;
+  /** 😂 vous avez ri à la même seconde de la vidéo (leurs vraies réactions du fil) : la seconde */
+  rireEnsemble?: { t: number };
   reponses: ReponseRencontre[];
   /** chez l'autre : « Kilian t'a répondu » (la rencontre vient de lui) */
   recue?: true;
@@ -142,6 +146,31 @@ export function ensembleDe(a: 1 | 2 | undefined, b: 1 | 2 | undefined): Rencontr
   if (!a || !b) return null;
   return a === b ? "meme-camp" : "deux-camps";
 }
+
+/** Une réaction laissée sur la vidéo, à sa seconde (`sorte` : la clé de la réaction du fil, « rire » pour 😂). */
+export type ReactionALaSeconde = { t?: number; sorte?: string };
+
+/**
+ * 😂 La première seconde où vous avez ri tous les deux (à `ecart` près), ou `null`. Seules les vraies réactions « rire »
+ * comptent ; la seconde rendue est la plus tôt des deux.
+ */
+export function rireALaMemeSeconde(a: readonly ReactionALaSeconde[], b: readonly ReactionALaSeconde[], ecart: number = RENCONTRE.memeSecondeEcart): number | null {
+  const rires = (l: readonly ReactionALaSeconde[]) => l.filter((r) => r.sorte === "rire" && Number.isFinite(Number(r.t)) && Number(r.t) >= 0).map((r) => Number(r.t));
+  const ra = rires(a);
+  const rb = rires(b);
+  let mieux: number | null = null;
+  for (const x of ra) for (const y of rb) if (Math.abs(x - y) <= ecart) {
+    const t = Math.floor(Math.min(x, y));
+    if (mieux === null || t < mieux) mieux = t;
+  }
+  return mieux;
+}
+
+/** « 2:41 » : la seconde d'une vidéo. */
+export const secondeLue = (t: number) => {
+  const x = Math.max(0, Math.floor(t));
+  return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`;
+};
 
 /**
  * Le score d'une personne pour la rencontre (le plus haut gagne) : deux camps d'abord (ça fait une vraie discussion),
@@ -172,6 +201,7 @@ export const PHRASES_RENCONTRE = {
   rejouer: "▶ Rejouer",
   memeCamp: "🤝 Du même avis",
   deuxCamps: "⚖️ Pas du même avis",
+  rireEnsemble: (t: number) => `😂 Vous avez ri à la même seconde · ${secondeLue(t)}`,
   source: { pancarte: "sa pancarte", commentaire: "son commentaire", camp: "son camp" } as Record<SourceReplique, string>,
   sourceMoi: { pancarte: "ta pancarte", commentaire: "ton commentaire", camp: "ton camp" } as Record<SourceReplique, string>,
   saVoix: "sa voix",
