@@ -487,7 +487,17 @@ dans la CI (réponses enregistrées).
     avec l'histoire, voix comprises) ;
   - la mémoire (`serie-pro/<id>/memoire.json`) : chaque épisode validé y laisse son résumé, ses fils ouverts et ses
     ressorts (16 derniers gardés) ; elle est relue avant chaque nouvelle histoire pour suivre les fils et ne pas répéter.
-- P4 à P7 : à faire.
+- **P4 codé (20 décembre 2026)** : « Tes 4 épisodes sont prêts ».
+  - chaque épisode validé a **📤 Partager** (la vidéo par la feuille du téléphone pour Instagram, TikTok… ; WhatsApp,
+    Facebook, « 🔗 Copier le lien ») et **⬇️ Enregistrer** ; les quatre prêts : la liste avec les deux boutons, dans
+    l'ordre de l'histoire ; le pro publie quand il veut, on note seulement où (« ✓ Partagé ») ;
+  - le lien public `/serie-pro/episode/<jeton>` (`serie-pro/_episodes/<jeton>.json`) : la vidéo en grand, le titre ; il
+    suit l'épisode s'il est remonté ;
+  - « Ma série » : les quatre vignettes de la semaine (À monter, Prêt, ✓ Partagé ; un toucher ouvre l'épisode),
+    « 🔔 Aujourd'hui : l'épisode n » le jour venu, « Prochaine photo : lundi » ;
+  - le rappel (Compte, éteint par défaut, 9 h, 12 h, 18 h ou 20 h) : « 📅 Ajouter le rappel à mon agenda » donne un
+    fichier d'agenda qui sonne lundi, mercredi, vendredi et dimanche (le comptoir n'a pas de notifications à lui).
+- P5 à P7 : à faire.
 
 ---
 

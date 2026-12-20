@@ -1,0 +1,42 @@
+// 🎬 CLIKME PRO — LA PAGE PUBLIQUE D'UN ÉPISODE (lot P4, `docs/univers/clikme-pro.md` § 11.3) : le lien que le commerçant
+// partage (WhatsApp, Facebook, copié). La vidéo en grand, rien d'autre. Le lien meurt si l'épisode est remonté ailleurs.
+import type { Metadata, Viewport } from "next";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { MARQUE } from "@/lib/marque";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { JETON_EPISODE } from "@/lib/direct/serie-pro-semaine";
+import { serieProAllumee } from "@/lib/direct/serie-pro";
+import { episodePublic } from "@/lib/direct/serie-pro-semaine-serveur";
+
+export const dynamic = "force-dynamic";
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#000000" };
+
+const lire = cache(async (jeton: string) => (serieProAllumee() && JETON_EPISODE.test(jeton) ? episodePublic(createAdminClient(), jeton).catch(() => null) : null));
+
+export async function generateMetadata({ params }: { params: Promise<{ jeton: string }> }): Promise<Metadata> {
+  const e = await lire((await params).jeton);
+  if (!e) return { title: { absolute: MARQUE }, robots: { index: false, follow: false } };
+  const titre = `${e.commerce} · Épisode ${e.n} : ${e.titre}`;
+  return {
+    title: { absolute: titre },
+    description: `La série de ${e.commerce}, ${e.jour.toLowerCase()}.`,
+    robots: { index: false, follow: false },
+    openGraph: { title: titre, description: `La série de ${e.commerce}`, type: "video.episode", ...(e.photo ? { images: [{ url: e.photo }] } : {}) },
+  };
+}
+
+export default async function Page({ params }: { params: Promise<{ jeton: string }> }) {
+  const e = await lire((await params).jeton);
+  if (!e) notFound();
+  return (
+    <main style={{ minHeight: "100dvh", background: "#000", color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "env(safe-area-inset-top) 0 env(safe-area-inset-bottom)", fontFamily: "system-ui, sans-serif" }}>
+      <div style={{ width: "min(100vw, calc(100dvh * 9 / 16 - 40px))", aspectRatio: "9/16", background: "#000" }}>
+        <video src={e.video} controls autoPlay playsInline style={{ width: "100%", height: "100%", objectFit: "contain" }} data-episode-public />
+      </div>
+      <p style={{ margin: "10px 16px 12px", fontSize: 14, opacity: 0.85, textAlign: "center" }}>
+        <b>{e.commerce}</b> · Épisode {e.n} : {e.titre}
+      </p>
+    </main>
+  );
+}

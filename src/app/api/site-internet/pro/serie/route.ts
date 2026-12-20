@@ -17,7 +17,9 @@
  *   · `ecrire` {n?} : les quatre épisodes (ou celui-là, « ↻ Refaire ») ; `voix` {n} : les voix d'un épisode ;
  *   · `depot` {n, type} : où déposer l'épisode monté par le téléphone ; `valider-episode` {n, fichier} (il entre dans la
  *     mémoire) ;
- *   · (P3) `spectacle` : tourner l'épisode spectacle (le 1, un par semaine) ; `spectacle-suivre` : où en est le tournage.
+ *   · (P3) `spectacle` : tourner l'épisode spectacle (le 1, un par semaine) ; `spectacle-suivre` : où en est le tournage ;
+ *   · (P4) `lien-episode` {n} : son lien public ; `partage` {n, ou} : noter où il l'a partagé ; `reglages` {rappel} : l'heure
+ *     du rappel pour publier (ou null : éteint).
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -52,7 +54,19 @@ import {
   refairePersonnage,
   seriePublique,
 } from "@/lib/direct/serie-pro-serveur";
-import { deposerPhoto, depotEpisode, direLEpisode, ecrireLHistoire, lireLaSemaine, semainePublique, suivreSpectacle, tournerSpectacle, validerEpisode } from "@/lib/direct/serie-pro-semaine-serveur";
+import {
+  deposerPhoto,
+  depotEpisode,
+  direLEpisode,
+  ecrireLHistoire,
+  lienEpisode,
+  lireLaSemaine,
+  noterPartage,
+  semainePublique,
+  suivreSpectacle,
+  tournerSpectacle,
+  validerEpisode,
+} from "@/lib/direct/serie-pro-semaine-serveur";
 
 export const dynamic = "force-dynamic";
 /** Une image prend de trente secondes à deux minutes. */
@@ -108,7 +122,10 @@ export async function POST(request: Request) {
       const metier = texteCourt(p?.metier, 40) || serie.commerce.metier;
       // (un ton plus sage baisse la vulgarité de chacun sous son plafond)
       const plafond = plafondVulgarite(ton);
-      serie = { ...serie, ton, commerce: { nom, metier }, personnages: serie.personnages.map((x) => ({ ...x, jauges: { ...x.jauges, vulgarite: Math.min(x.jauges.vulgarite, plafond) } })) };
+      // (P4) le rappel pour publier : une heure de 6 h à 22 h, ou null (éteint)
+      const h = Number(p?.rappel);
+      const rappel = p?.rappel === undefined ? serie.rappel : p.rappel === null ? null : Number.isInteger(h) && h >= 6 && h <= 22 ? { heure: h } : serie.rappel;
+      serie = { ...serie, ton, rappel, commerce: { nom, metier }, personnages: serie.personnages.map((x) => ({ ...x, jauges: { ...x.jauges, vulgarite: Math.min(x.jauges.vulgarite, plafond) } })) };
       await ecrireSerie(supabase, siteId, serie);
       return rendre(serie);
     }
@@ -188,7 +205,7 @@ export async function POST(request: Request) {
     }
 
     // ─── la semaine (lot P2) ───
-    if (["semaine", "photo", "ecrire", "voix", "depot", "valider-episode", "spectacle", "spectacle-suivre"].includes(action)) {
+    if (["semaine", "photo", "ecrire", "voix", "depot", "valider-episode", "spectacle", "spectacle-suivre", "lien-episode", "partage"].includes(action)) {
       if (!serie.lancee) return non("Entre d’abord dans ta série.");
       const avecSemaine = async (sem: Awaited<ReturnType<typeof lireLaSemaine>>, plus: Record<string, unknown> = {}) => rendre(serie, { semaine: sem ? await semainePublique(supabase, siteId, sem) : null, ...plus });
       let sem = await lireLaSemaine(supabase, siteId);
@@ -220,6 +237,16 @@ export async function POST(request: Request) {
         const r = await direLEpisode(supabase, siteId, serie, sem, n);
         if ("erreur" in r) return non(r.erreur, r.statut);
         serie = r.serie;
+        return avecSemaine(r.semaine);
+      }
+      if (action === "lien-episode") {
+        const r = await lienEpisode(supabase, siteId, sem, n);
+        if ("erreur" in r) return non(r.erreur);
+        return avecSemaine(r.semaine, { lien: `/serie-pro/episode/${r.jeton}` });
+      }
+      if (action === "partage") {
+        const r = await noterPartage(supabase, siteId, sem, n, s(p?.ou));
+        if ("erreur" in r) return non(r.erreur);
         return avecSemaine(r.semaine);
       }
       if (action === "depot") {
