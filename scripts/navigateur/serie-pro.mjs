@@ -10,6 +10,7 @@
 // Puis l'écran, chez Lou : la carte « Ma série » du comptoir, les six étapes de l'inscription jusqu'à « Ma troupe », puis
 // ＋ Créer : la photo, les quatre épisodes, le premier monté et filmé dans le téléphone, validé.
 // Rien ne déborde, aucune erreur.
+import http from "node:http";
 import { BASE, D, F, lancer } from "./commun.mjs";
 import { SITES } from "./semer.mjs";
 
@@ -413,4 +414,23 @@ vrai(true, "💳 payé, le téléphone revient dans Ma série : Hugo est dans la
 vrai(!deborde, "rien ne déborde");
 vrai(!erreurs.length, `aucune erreur (${erreurs.join(" | ")})`);
 await b.close();
+
+// 🌐 pro.clikme.fr : la racine sert l'inscription, /<code> le lien privé du pro, les pages de l'appli passent telles quelles.
+const surPro = (chemin) =>
+  new Promise((ok, ko) => {
+    const u = new URL(chemin, BASE);
+    const req = http.request({ host: u.hostname, port: u.port, path: u.pathname, headers: { host: "pro.clikme.fr" } }, (res) => {
+      let t = "";
+      res.on("data", (c) => (t += c));
+      res.on("end", () => ok({ statut: res.statusCode, t }));
+    });
+    req.on("error", ko);
+    req.end();
+  });
+const racinePro = await surPro("/");
+vrai(racinePro.statut === 200 && racinePro.t.includes("ins-choix"), "🌐 pro.clikme.fr ouvre l'inscription");
+const codePro = await surPro("/Zz9_inconnu1");
+vrai(codePro.t.includes("Lien introuvable"), "🌐 pro.clikme.fr/<code> passe par le lien privé du pro");
+const pagePro = await surPro("/inscription");
+vrai(pagePro.statut === 200 && pagePro.t.includes("ins-choix"), "🌐 pro.clikme.fr/inscription reste l'inscription");
 console.log("🎬 Ma série : tout est bon.");
