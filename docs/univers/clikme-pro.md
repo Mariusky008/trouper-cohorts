@@ -359,7 +359,7 @@ par mois. L'inscription (≈ 4 à 5 $) se paie sur les premiers mois ou par des 
 ### 11.7 Les réglages commerciaux (20 décembre 2026)
 
 Décidé par le propriétaire : l'employé (et tout personnage réel) passe par **un simple lien, gratuit**, sans compte.
-Proposé par l'ingénieur et retenu par défaut (des constantes faciles à changer) :
+Proposé par l'ingénieur et validé par le propriétaire (« parfait », 20 décembre 2026, 16 h) :
 
 - **Nouveau personnage : 9,90 €**, payé une fois (coût ≈ 1 $).
 - **5 personnages compris** : le patron, son Ange, son Démon et 2 au choix.
