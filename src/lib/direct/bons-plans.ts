@@ -140,3 +140,52 @@ export const PHRASES_BONS_PLANS = {
   osm: "Lieux © les contributeurs d'OpenStreetMap",
   changer: "changer",
 } as const;
+
+/**
+ * 📍 (lots BP2 et BP4, 20 décembre 2026, Marius : « l'onglet Bons plans n'apparaît pas à côté de Mes scènes ») l'onglet
+ * « 📍 Bons plans » de Figurines : les lieux où mes proches et moi avons posé une photo (deux mois), puis la fiche d'un
+ * lieu. Sans IA : l'Ange cite un proche qui y retournerait, le Démon cite celui qui n'y retournerait pas (jamais un avis
+ * inventé, toujours « d'après qui »). Seulement entre proches : jamais « 🌍 Tout le monde » pour l'instant.
+ */
+export const BONS_PLANS_JOURS = 60;
+/** (au plus tant de photos lues par personne, les plus récentes : sa liste en garde 30) */
+export const BONS_PLANS_PAR_PERSONNE = 30;
+
+export type PassageVu = {
+  photo: string;
+  /** l'image signée (un jour) */
+  image: string;
+  moi: boolean;
+  prenom: string;
+  figurine: string;
+  texte: string;
+  avis: Avis | null;
+  cree: string;
+};
+export type LieuVu = { lieu: Lieu; passages: PassageVu[]; avis: Record<Avis, number>; dernier: string };
+
+const citation = (p: PassageVu) => `${p.moi ? "Toi" : p.prenom} : « ${p.texte} »`;
+/** 😇 L'Ange met en avant : un passage « j'y retourne » (le plus récent), sinon rien d'inventé. */
+export const ditLAnge = (l: LieuVu): string => {
+  const p = l.passages.find((x) => x.avis === "oui");
+  return p ? citation(p) : l.passages.some((x) => x.avis) ? "Personne n’a encore dit qu’il y retournerait." : "Personne n’a encore dit s’il y retournerait.";
+};
+/** 😈 Le Démon prévient : un passage « je n'y retourne pas », puis « bof » ; sinon il le reconnaît. */
+export const ditLeDemon = (l: LieuVu): string => {
+  const p = l.passages.find((x) => x.avis === "non") ?? l.passages.find((x) => x.avis === "bof");
+  return p ? citation(p) : "Personne ne s’en est plaint. Pour l’instant.";
+};
+
+export const PHRASES_ONGLET_BONS_PLANS = {
+  onglet: "📍 Bons plans",
+  vide: "Pas encore de bon plan. En publiant une photo, touche « 📍 Où es-tu ? » : le lieu arrive ici, avec ce qu’en disent tes proches.",
+  creer: "＋ Publier une photo",
+  passages: (n: number) => (n > 1 ? `${n} passages` : "1 passage"),
+  avec: (prenoms: string[]) => (prenoms.length > 2 ? `${prenoms.slice(0, 2).join(", ")} et ${prenoms.length - 2} autre${prenoms.length > 3 ? "s" : ""}` : prenoms.join(" et ")),
+  ange: "😇 Ton Ange",
+  demon: "😈 Ton Démon",
+  dapres: "D’après tes proches, jamais une note.",
+  ouvrir: (nom: string) => `Ouvrir la fiche de ${nom}`,
+  pied: "Les lieux où tes proches et toi avez posé une photo depuis deux mois. Seuls tes proches les voient.",
+  panne: "Les bons plans ne se chargent pas. Réessaie dans un instant.",
+} as const;

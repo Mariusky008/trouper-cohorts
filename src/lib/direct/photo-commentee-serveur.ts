@@ -28,7 +28,7 @@ import { prevenirUnHabitantAppli } from "./appli-collection-serveur";
 import { prevenirSurUnePhoto } from "./activite-serveur";
 import { sesDixHuitAns } from "./majorite-serveur";
 import { monReglagePartage } from "./reglage-partage-serveur";
-import { avisValide, lieuRecu, type Avis, type Lieu } from "./bons-plans";
+import { BONS_PLANS_JOURS, BONS_PLANS_PAR_PERSONNE, avisValide, lieuRecu, type Avis, type Lieu, type LieuVu, type PassageVu } from "./bons-plans";
 import { DEMANDES_MAX, ID_QUESTION_WA, PHRASES_VERDICT, PHRASES_WA, PRENOM_WA_MAX, QUESTION_HEURES, REPONSES_WA_MAX, campValide, type Camp, type QuestionVue, type QuestionWaVue } from "./double-verdict";
 import { CONVERSATION_PARTAGE_MAX, memeTrancheAge, type MessagePartage } from "./amis";
 
@@ -574,6 +574,49 @@ export async function trancher(supabase: Supabase, moi: Habitant, idBrut: unknow
   const prenom = s(moi.prenom) || "Ton proche";
   await Promise.all(qui.map((h) => prevenirUnHabitant(supabase, h, { titre: PHRASES_VERDICT.notifTranche(prenom, camp), corps: `« ${s(f.question!.texte)} »`, url: `/collection#figurines`, tag: `tranche-${id}` }).catch(() => 0)));
   return { ok: true };
+}
+
+/**
+ * 📍 (lots BP2 et BP4, 20 décembre 2026) « Bons plans » : les lieux où mes proches et moi avons posé une photo depuis
+ * `BONS_PLANS_JOURS` jours, le plus récent d'abord ; chaque lieu avec ses passages (photo signée, phrase, avis). Une mise en
+ * scène qui attend l'accord d'un ami n'y est pas.
+ */
+export async function mesBonsPlans(supabase: Supabase, moi: Habitant): Promise<LieuVu[]> {
+  const depuis = Date.now() - BONS_PLANS_JOURS * 86_400_000;
+  const proches = await amisDe(supabase, moi.id).catch(() => [] as string[]);
+  const cache = cacheQui();
+  const listes = await Promise.all(
+    [moi.id, ...proches].map(async (h) => {
+      const l = await lireJson<{ p?: { id: string; cree: string; sans?: boolean }[] }>(supabase, sesPhotos(h));
+      return (Array.isArray(l.p) ? l.p : [])
+        .filter((x) => idPhotoValide(x?.id) && !x.sans && Date.parse(x.cree) >= depuis)
+        .slice(0, BONS_PLANS_PAR_PERSONNE)
+        .map((x) => ({ h, id: x.id }));
+    }),
+  );
+  const passages = await Promise.all(
+    listes.flat().map(async (r): Promise<{ lieu: Lieu; p: PassageVu } | null> => {
+      const f = await lireJson<Fiche>(supabase, ficheJson(r.id)).catch(() => ({}) as Partial<Fiche>);
+      const lieu = s(f.h) === r.h && !f.sans && !f.extrait ? lieuRecu(f.lieu) : null;
+      if (!lieu || !s(f.texte) || (f.ami?.statut === "demande" && moi.id !== r.h && moi.id !== s(f.ami.h))) return null;
+      const [q, image] = await Promise.all([quiEst(supabase, r.h, cache), signer(supabase, fichePhoto(r.id), 86_400).catch(() => "")]);
+      if (!image) return null;
+      return {
+        lieu,
+        p: { photo: r.id, image, moi: r.h === moi.id, prenom: q?.prenom || s(f.prenom) || "Un proche", figurine: q?.image ?? "", texte: s(f.texte), avis: avisValide(f.avis), cree: s(f.cree) },
+      };
+    }),
+  );
+  const lieux = new Map<string, LieuVu>();
+  for (const x of passages) {
+    if (!x) continue;
+    const l = lieux.get(x.lieu.id) ?? { lieu: x.lieu, passages: [], avis: { oui: 0, bof: 0, non: 0 }, dernier: "" };
+    l.passages.push(x.p);
+    if (x.p.avis) l.avis[x.p.avis] += 1;
+    if (x.p.cree > l.dernier) l.dernier = x.p.cree;
+    lieux.set(x.lieu.id, l);
+  }
+  return [...lieux.values()].map((l) => ({ ...l, passages: l.passages.sort((a, b) => b.cree.localeCompare(a.cree)) })).sort((a, b) => b.dernier.localeCompare(a.dernier));
 }
 
 /** 🗂 (lot PC8) « Mes scènes » : les photos (deux semaines) où ma figurine a parlé — les miennes, celles où je me suis assis,

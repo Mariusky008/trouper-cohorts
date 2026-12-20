@@ -30,7 +30,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
-import { mesScenes, changerRegleScene, maRegleScene, repondreMiseEnScene, commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre, suivrePhoto, trancher } from "@/lib/direct/photo-commentee-serveur";
+import { mesScenes, mesBonsPlans, changerRegleScene, maRegleScene, repondreMiseEnScene, commenter, deposerVoix, filDesPhotos, garderPlace, mesProches, moiAssis, proposer, proposerCommentaire, publier, repondre, suivrePhoto, trancher } from "@/lib/direct/photo-commentee-serveur";
 import { PHRASES_PHOTO_COMMENTEE as P } from "@/lib/direct/photo-commentee";
 import { doubleVerdict } from "@/lib/direct/double-verdict-serveur";
 import { monAngeEtMonDemon } from "@/lib/direct/ange-demon-fabrique-serveur";
@@ -48,6 +48,8 @@ export async function GET(req: Request) {
   if (!moi) return sansFigurine();
   const q = new URL(req.url).searchParams;
   if (q.get("scenes") === "1") return NextResponse.json({ ok: true, scenes: await mesScenes(supabase, moi) }, { headers: sansCache });
+  // 📍 (lots BP2 et BP4) l'onglet « Bons plans »
+  if (q.get("bonsplans") === "1") return NextResponse.json({ ok: true, lieux: await mesBonsPlans(supabase, moi) }, { headers: sansCache });
   if (q.get("reglage") === "1") return NextResponse.json({ ok: true, scene: await maRegleScene(supabase, moi.id) }, { headers: sansCache });
   // (🐞 l'audit du 18 décembre 2026, B16 : et si son Ange et son Démon sont faits — sinon, la tuile ne s'affiche pas)
   if (q.get("moment") === "1") {

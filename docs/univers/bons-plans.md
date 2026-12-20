@@ -41,9 +41,9 @@ OpenStreetMap, rangé chez nous (0 €, aucune limite, aucun calcul sur Vercel) 
 | Lot | Contenu | État |
 |-----|---------|------|
 | BP1 | « 📍 Où es-tu ? » et « Tu y retournerais ? » en publiant une photo, la pastille du lieu sur la photo dans le fil, les lieux d'OpenStreetMap en tuiles | codé |
-| BP2 | La fiche du lieu (les scènes des proches, puis 🌍), la pastille qui l'ouvre | à faire |
-| BP3 | L'ange et le démon qui résument (Gemini, refait à chaque nouvelle scène), le lieu vide, ⚑ Signaler | à faire |
-| BP4 | L'onglet « 📍 Bons plans » de Figurines, « Me prévenir quand un proche vient ici » | à faire |
+| BP2 | La fiche du lieu (les scènes des proches, puis 🌍), la pastille qui l'ouvre | codé sans 🌍 ni pastille (§ 8) |
+| BP3 | L'ange et le démon qui résument (Gemini, refait à chaque nouvelle scène), le lieu vide, ⚑ Signaler | à faire (en attendant, ils citent les proches, § 8) |
+| BP4 | L'onglet « 📍 Bons plans » de Figurines, « Me prévenir quand un proche vient ici » | onglet codé (§ 8), « Me prévenir » à faire |
 | BP5 | « 📤 Partager ce bon plan » (vidéo verticale) et l'arrivée sur la fiche du lieu sans compte | maquette validée (écrans 7 et 8) |
 | DV1 | 📸 Le Double Verdict : une photo, l'ange et le démon en font une scène, on tranche, on publie (§ 5) | codé |
 | DV2 | « 🤔 Vous feriez quoi ? » : les proches tranchent à leur tour, puis l'auteur (§ 6) | fusionné (#606) |
@@ -119,3 +119,19 @@ jamais tuer le spectacle » (maquette, écrans 9 et 12).
   `opengraph-image.tsx`), `double-verdict.tsx` (`DemanderSurWhatsApp`). Essais : `scripts/verifier-double-verdict.mjs`,
   `scripts/navigateur/vous-feriez-quoi.mjs`.
 
+
+## 8. L'onglet « 📍 Bons plans » et la fiche du lieu (lots BP2 et BP4, 20 décembre 2026)
+
+Le propriétaire, le 20 décembre : « l'onglet Bons plans n'apparaît pas à côté de Mes scènes ».
+
+- Dans Figurines, un troisième onglet à côté de « Le fil » et « Mes scènes » : les lieux où mes proches et moi avons posé
+  une photo depuis deux mois (`BONS_PLANS_JOURS`), le plus récent d'abord : trois vignettes, le nom, qui y est passé, le
+  nombre de passages, les 👍 🤷 👎 (jamais une note). Sans lieu : « Publier une photo » et l'aide « 📍 Où es-tu ? ».
+- Un toucher ouvre la fiche du lieu : l'Ange cite un proche qui y retournerait, le Démon cite celui qui n'y retournerait
+  pas (sinon « bof »), toujours « Prénom : « sa phrase » ». Sans avis, ils le disent (« Personne ne s'en est plaint. Pour
+  l'instant. »). Rien d'inventé, pas d'IA (0 €). Puis chaque passage : la photo, qui, quand, sa phrase, son avis.
+- Seulement entre proches : pas de « 🌍 Tout le monde », pas de « Me prévenir », pas de partage du bon plan (BP5) pour
+  l'instant.
+- Code : `bons-plans.ts` (`LieuVu`, `PassageVu`, `ditLAnge`, `ditLeDemon`, `PHRASES_ONGLET_BONS_PLANS`),
+  `photo-commentee-serveur.ts` (`mesBonsPlans`), `GET /api/direct/photo-commentee?bonsplans=1`,
+  `photo-commentee/bons-plans-onglet.tsx` (`BonsPlans`, `FicheDuLieu`). Essai : `scripts/navigateur/partage-post.mjs`.
