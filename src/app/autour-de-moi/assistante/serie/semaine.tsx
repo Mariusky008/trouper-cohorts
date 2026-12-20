@@ -1,0 +1,221 @@
+"use client";
+
+/**
+ * 🎬 CLIKME PRO — « ＋ CRÉER » : LA SEMAINE (lot P2, `docs/univers/clikme-pro.md` § 11.3). La photo de la semaine →
+ * l'histoire en quatre épisodes (« ↻ Autre histoire ») → chaque épisode : ses répliques, ses voix, son montage joué et
+ * filmé dans le téléphone (`montage-episode.ts`), « ✓ Valider » (déposé sur le serveur) ou « ↻ Refaire l'épisode ».
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { env } from "@/lib/env";
+import { texteAffiche } from "@/lib/direct/serie-pro-semaine";
+import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
+import type { SemainePublique } from "@/lib/direct/serie-pro-semaine-serveur";
+import { reduireSelfie } from "./commun";
+import { formatEpisode, monterEpisode, type PersoMontage } from "./montage-episode";
+
+type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<Record<string, unknown> | null>;
+
+/** Déposer l'épisode filmé à son adresse signée (il ne passe pas par Vercel). */
+async function deposer(seau: string, chemin: string, jeton: string, f: File): Promise<boolean> {
+  const corps = new FormData();
+  corps.append("cacheControl", "3600");
+  corps.append("", f);
+  const r = await fetch(`${env.supabaseUrl}/storage/v1/object/upload/sign/${seau}/${chemin}?token=${encodeURIComponent(jeton)}`, {
+    method: "PUT",
+    headers: { apikey: env.supabaseAnonKey, authorization: `Bearer ${env.supabaseAnonKey}`, "x-upsert": "true" },
+    body: corps,
+  }).catch(() => null);
+  return Boolean(r?.ok);
+}
+
+export function SemaineEcran({ serie, appel, onFermer }: { serie: SeriePublique; appel: Appel; onFermer: () => void }) {
+  const [sem, setSem] = useState<SemainePublique | null | undefined>(undefined);
+  const [ep, setEp] = useState<number | null>(null);
+  const appelSemaine = useCallback(
+    async (action: string, plus: Record<string, unknown> = {}, mot = "") => {
+      const j = await appel(action, plus, mot);
+      if (j && "semaine" in j) setSem(j.semaine as SemainePublique | null);
+      return j;
+    },
+    [appel],
+  );
+  const lu = useRef(false);
+  useEffect(() => {
+    if (lu.current) return;
+    lu.current = true;
+    void appel("semaine").then((j) => setSem((j?.semaine as SemainePublique | null | undefined) ?? null));
+  }, [appel]);
+  const entree = useRef<HTMLInputElement>(null);
+
+  const prendre = async (f?: File) => {
+    if (!f) return;
+    const photo = await reduireSelfie(f).catch(() => "");
+    if (!photo) return;
+    const j = await appelSemaine("photo", { photo }, "On range ta photo…");
+    if (j) await appelSemaine("ecrire", {}, "Ta troupe écrit ta semaine…");
+  };
+
+  if (sem === undefined) return <div className="corps" />;
+  const episode = ep ? sem?.episodes.find((e) => e.n === ep) : undefined;
+  if (sem && episode) return <EcranEpisode serie={serie} sem={sem} n={episode.n} appel={appelSemaine} onRetour={() => setEp(null)} />;
+
+  const aucunValide = !sem?.episodes.some((e) => e.etat === "valide");
+  return (
+    <>
+      <div className="haut">
+        <button type="button" className="ret" onClick={onFermer} aria-label="Retour">
+          ‹
+        </button>
+        <h2>{sem?.titre || "Ta semaine"}</h2>
+      </div>
+      <div className="corps">
+        <input ref={entree} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void prendre(e.target.files?.[0])} data-photo-semaine />
+        {sem?.photoUrl ? (
+          <div className="scene" style={{ aspectRatio: "4/3", background: `#000 url(${sem.photoUrl}) center/cover` }} />
+        ) : (
+          <button type="button" className="c" style={{ marginTop: 10, minHeight: 160, justifyContent: "center" }} onClick={() => entree.current?.click()}>
+            <span className="ic">📸</span>
+            <span>
+              <b>La photo de la semaine</b>
+              <small>Un produit, ton comptoir, ton équipe… Ta troupe en fait 4 épisodes.</small>
+            </span>
+          </button>
+        )}
+        {sem && sem.photoUrl && !sem.episodes.length && (
+          <button type="button" className="btn" onClick={() => void appelSemaine("ecrire", {}, "Ta troupe écrit ta semaine…")}>
+            Écrire ma semaine
+          </button>
+        )}
+        {sem?.episodes.map((e) => (
+          <button type="button" key={e.n} className="c" style={{ marginTop: 10 }} onClick={() => setEp(e.n)} data-episode={e.n}>
+            <span className="ic" style={{ fontSize: 22, fontWeight: 900 }}>
+              {e.n}
+            </span>
+            <span>
+              <b>{e.titre}</b>
+              <small>
+                {e.jour} · {e.repliques.length} répliques
+              </small>
+            </span>
+            <span className={`prix ${e.etat === "valide" ? "ok" : "att"}`}>{e.etat === "valide" ? "✓ Prêt" : "À monter"}</span>
+          </button>
+        ))}
+        {sem?.episodes.length ? (
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14 }}>
+            {aucunValide && (
+              <button type="button" className="puce" onClick={() => void appelSemaine("ecrire", {}, "Ta troupe écrit une autre histoire…")} data-autre-histoire>
+                ↻ Autre histoire
+              </button>
+            )}
+            {aucunValide && (
+              <button type="button" className="puce" onClick={() => entree.current?.click()}>
+                📸 Autre photo
+              </button>
+            )}
+          </div>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function EcranEpisode({ serie, sem, n, appel, onRetour }: { serie: SeriePublique; sem: SemainePublique; n: number; appel: Appel; onRetour: () => void }) {
+  const e = sem.episodes.find((x) => x.n === n)!;
+  const toile = useRef<HTMLCanvasElement>(null);
+  const [fichier, setFichier] = useState<File | null>(null);
+  const [joue, setJoue] = useState(false);
+  const [temps, setTemps] = useState(0);
+  const [mot, setMot] = useState("");
+  const nom = (id: string) => serie.personnages.find((p) => p.id === id)?.nom ?? "?";
+
+  const monter = async () => {
+    let ici = e;
+    if (e.repliques.some((r) => !r.son)) {
+      const j = await appel("voix", { n }, "Ta troupe enregistre ses voix…");
+      const s = j?.semaine as SemainePublique | undefined;
+      if (!s) return;
+      ici = s.episodes.find((x) => x.n === n) ?? e;
+    }
+    if (!toile.current) return;
+    setJoue(true);
+    setFichier(null);
+    setMot("");
+    const persos: PersoMontage[] = serie.personnages.map((p) => ({ id: p.id, nom: p.nom, role: p.role, calme: p.rushes.calme, parle: p.rushes.parle, image: p.image }));
+    const f = await monterEpisode(
+      toile.current,
+      { photo: sem.photoUrl ?? "", persos, repliques: ici.repliques.map((r) => ({ qui: r.qui, texte: texteAffiche(r.texte, serie.ton), son: r.son })), commerce: serie.commerce.nom, n, jour: e.jour, titre: e.titre, aSuivre: e.aSuivre },
+      { filmer: true, onTemps: setTemps },
+    ).catch(() => null);
+    setJoue(false);
+    setFichier(f);
+    if (!f) setMot(formatEpisode() ? "Le film n’a pas pu se faire. Rejoue-le." : "Ce téléphone ne sait pas filmer l’épisode.");
+  };
+
+  const valider = async () => {
+    if (!fichier) return;
+    setMot("");
+    const d = await appel("depot", { n, type: fichier.type }, "On garde ton épisode…");
+    if (!d?.jeton) return;
+    const ok = await deposer(String(d.seau), String(d.chemin), String(d.jeton), fichier);
+    if (!ok) return setMot("L’épisode n’a pas pu partir. Réessaie.");
+    if (await appel("valider-episode", { n, fichier: d.fichier }, "On garde ton épisode…")) onRetour();
+  };
+
+  return (
+    <>
+      <div className="haut">
+        <button type="button" className="ret" onClick={onRetour} aria-label="Retour">
+          ‹
+        </button>
+        <h2>{e.titre}</h2>
+        <span className="etape">
+          {e.jour} · {n} / 4
+        </span>
+      </div>
+      <div className="corps">
+        <div style={{ position: "relative", width: "100%", maxWidth: 300, margin: "0 auto", aspectRatio: "9/16", borderRadius: 18, overflow: "hidden", background: "#000" }}>
+          {e.etat === "valide" && e.video && !joue && !fichier ? (
+            <video src={e.video} controls playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }} data-episode-video />
+          ) : (
+            <canvas ref={toile} width={720} height={1280} style={{ width: "100%", height: "100%" }} data-montage />
+          )}
+          {joue && <div style={{ position: "absolute", left: 0, bottom: 0, height: 4, width: `${temps * 100}%`, background: "var(--rose)" }} />}
+        </div>
+        {!joue && !fichier && (
+          <div style={{ marginTop: 12 }}>
+            {e.repliques.map((r, i) => (
+              <p key={i} className="sous" style={{ margin: "6px 0", color: "var(--txt)" }}>
+                <b>{nom(r.qui)}</b> : {texteAffiche(r.texte, serie.ton)}
+              </p>
+            ))}
+            {e.aSuivre && <p className="sous">À suivre : {e.aSuivre}</p>}
+          </div>
+        )}
+        {mot && <div className="erreur">{mot}</div>}
+      </div>
+      <div className="bas">
+        {fichier ? (
+          <>
+            <button type="button" className="btn" onClick={() => void valider()} data-valider-episode>
+              ✓ Valider
+            </button>
+            <button type="button" className="btn gris petit" onClick={() => void monter()}>
+              ▶ Rejouer
+            </button>
+          </>
+        ) : (
+          !joue && (
+            <button type="button" className="btn" onClick={() => void monter()} data-monter>
+              {e.etat === "valide" ? "▶ Remonter l’épisode" : "▶ Monter l’épisode"}
+            </button>
+          )
+        )}
+        {!joue && e.etat !== "valide" && (
+          <button type="button" className="btn gris petit" onClick={() => void appel("ecrire", { n }, "Ta troupe réécrit l’épisode…").then(() => setFichier(null))} data-refaire-episode>
+            ↻ Refaire l’épisode
+          </button>
+        )}
+      </div>
+    </>
+  );
+}

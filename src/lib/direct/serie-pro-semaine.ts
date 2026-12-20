@@ -1,0 +1,113 @@
+/**
+ * 🎬 CLIKME PRO — LA SEMAINE (lot P2 : l'histoire de la semaine et ses épisodes montés dans le téléphone ;
+ * `docs/univers/clikme-pro.md` § 10, 11.3 et 12). Ce fichier ne parle ni au serveur ni au navigateur : la forme d'une
+ * semaine, la consigne envoyée au moteur de texte (à relire avant de la changer), la lecture de sa réponse.
+ *
+ * Une photo par semaine → quatre épisodes liés (lundi, mercredi, vendredi, dimanche). Chaque épisode : 3 à 6 répliques,
+ * dites par les personnages de la troupe (une voix fixe par personnage), et un « À suivre » qui ne promet rien que la
+ * semaine ne tienne. Les gros mots s'écrivent entre ^chapeaux^ : bipés à l'écran (#@%!) et à la voix, sauf « Sans filtre ».
+ */
+import { MODELES, NOMS_JAUGES, TONS, plafondVulgarite, type Jauges, type Personnage, type Ton } from "./serie-pro";
+
+export const JOURS = ["Lundi", "Mercredi", "Vendredi", "Dimanche"] as const;
+export const REPLIQUES_MIN = 3;
+export const REPLIQUES_MAX = 6;
+export const REPLIQUE_MAX = 110;
+/** Ce que coûtent le texte et les voix (≈, Gemini) : un plan de semaine, une réplique dite. */
+export const COUTS_SEMAINE = { texte: 0.004, voix: 0.0015 } as const;
+
+export type Replique = { qui: string; texte: string; voix?: string | null };
+export type EtatEpisode = "ecrit" | "voix" | "valide";
+export type Episode = { n: number; jour: string; titre: string; repliques: Replique[]; aSuivre: string; etat: EtatEpisode; video?: string | null; refaits: number };
+export type Semaine = { id: string; creee: string; photo: boolean; titre: string; episodes: Episode[] };
+
+/** Le lundi (heure de Paris) de la semaine d'une date : l'identifiant de la semaine (AAAA-MM-JJ). */
+export function lundiDe(d = new Date()): string {
+  const jour = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  const x = new Date(`${jour}T12:00:00Z`);
+  const decalage = (x.getUTCDay() + 6) % 7;
+  x.setUTCDate(x.getUTCDate() - decalage);
+  return x.toISOString().slice(0, 10);
+}
+
+/** Un gros mot (^…^) : bipé à l'écran, sauf « Sans filtre ». */
+export const texteAffiche = (t: string, ton: Ton) => (ton === "sans-filtre" ? t.replace(/\^([^^]+)\^/g, "$1") : t.replace(/\^[^^]+\^/g, "#@%!"));
+/** Ce que dit la voix : le gros mot devient « bip », sauf « Sans filtre ». */
+export const texteDit = (t: string, ton: Ton) => (ton === "sans-filtre" ? t.replace(/\^([^^]+)\^/g, "$1") : t.replace(/\^[^^]+\^/g, "bip"));
+
+const jaugesEnMots = (j: Jauges) => `${(Object.keys(NOMS_JAUGES) as (keyof typeof NOMS_JAUGES)[]).map((k) => `${NOMS_JAUGES[k]} ${j[k]}/5`).join(", ")}, Ironie ${j.ironie}/5, Susceptibilité ${j.susceptibilite}/5, Spontanéité ${j.spontaneite}/5`;
+
+/**
+ * ✍️ LA CONSIGNE DE LA SEMAINE. La photo part avec elle. `seul` : n'écrire que cet épisode (« ↻ Refaire »), les autres
+ * restant tels quels (ils sont donnés pour la suite).
+ */
+export function consigneSemaine(o: { commerce: { nom: string; metier: string }; ton: Ton; troupe: Personnage[]; avant?: Semaine | null; seul?: number }): string {
+  const ton = TONS.find((t) => t.cle === o.ton)!;
+  const vulgarite = plafondVulgarite(o.ton);
+  const troupe = o.troupe
+    .map((p) => `- [id:${p.id}] ${p.nom} — ${MODELES[p.role].libelle}${p.reel ? " (une VRAIE personne)" : p.role === "ange" || p.role === "demon" ? ` (le petit ${p.role === "ange" ? "Ange" : "Démon"} du patron, assis au bord de l'image, il commente)` : " (personnage inventé)"}${p.metier && p.metier !== MODELES[p.role].libelle ? `, ${p.metier}` : ""}. Caractère : ${p.caracteres.join(", ") || "—"}. ${jaugesEnMots(p.jauges)}.`)
+    .join("\n");
+  const deja = o.avant?.episodes.length
+    ? `\nLA SEMAINE DÉJÀ ÉCRITE (garde-la, n'écris que l'épisode ${o.seul}, différent de sa version actuelle, et qui reste lié aux autres) :\n${o.avant.episodes.map((e) => `Épisode ${e.n} (${e.jour}) « ${e.titre} » : ${e.repliques.map((r) => `${o.troupe.find((p) => p.id === r.qui)?.nom ?? "?"} : ${r.texte}`).join(" / ")} — À suivre : ${e.aSuivre || "—"}`).join("\n")}\n`
+    : "";
+  return `Tu es la salle d'écriture d'une sitcom courte et irrévérencieuse (esprit Simpson, South Park, Les Guignols, mais avec sa propre signature) dont la star est un commerce : « ${o.commerce.nom} » (${o.commerce.metier}). Les personnages sont les Mini-moi (figurines 3D à grosse tête) de l'équipe, assis sur le bord bas de la photo de la semaine (jointe).
+
+LA TROUPE (n'utilise QUE ces personnages, avec leur id) :
+${troupe}
+
+LE TON : ${ton.nom} — ${ton.dit}. Vulgarité au plus ${vulgarite}/5. ${vulgarite === 0 ? "Aucun gros mot." : "Un gros mot (rare, jamais une insulte contre une personne réelle) s'écrit entre chapeaux, comme ^mince^ : il sera bipé."}
+
+LES RÈGLES :
+- La photo est le point de départ de TOUTE la semaine : ce qu'on y voit (un produit, un objet, le lieu) devient l'enjeu d'une petite histoire en 4 épisodes liés (${JOURS.join(", ")}), avec un fil rouge, une montée et une chute le dimanche.
+- Chaque épisode : ${REPLIQUES_MIN} à ${REPLIQUES_MAX} répliques courtes (${REPLIQUE_MAX} caractères au plus chacune), drôles, qui s'enchaînent ; chaque personnage parle selon son caractère et ses jauges. L'Ange et le Démon commentent (l'Ange raisonne, le Démon pousse à la bêtise). Le patron a souvent le dernier mot, ou le croit.
+- N'invente AUCUN fait réel sur le commerce : pas de prix, pas de promotion, pas d'horaire, pas d'événement, pas de client réel. Les catastrophes sont petites, jouées, absurdes et visiblement fictives.
+- Une VRAIE personne ne dit jamais rien d'humiliant sur elle-même, sur son corps ou sa vie privée ; on se moque du caractère joué, jamais de la personne.
+- « aSuivre » : une phrase courte qui donne envie de voir l'épisode suivant, sans promettre ce qu'il ne montrera pas ; vide pour le dimanche.
+- En français, à l'oral, sans didascalies, sans emoji.
+${deja}
+RÉPONDS EN JSON SEUL : {"titre": "titre de la semaine", "episodes": [{"n": 1, "titre": "titre court", "repliques": [{"qui": "id", "texte": "…"}], "aSuivre": "…"}${o.seul ? "" : ", … (4 épisodes, n = 1 à 4)"}]}${o.seul ? ` — un seul épisode, n = ${o.seul}.` : ""}`;
+}
+
+const s = (v: unknown) => (v == null ? "" : String(v)).replace(/[\u0000-\u001f<>]/g, " ").trim();
+const court = (v: unknown, max: number) => {
+  const t = s(v);
+  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
+};
+
+/** 📥 La réponse du moteur, relue : seuls les personnages de la troupe parlent ; rien de trop long ; 4 épisodes (ou celui demandé). */
+export function lireSemaine(v: unknown, ids: string[], seul?: number): { titre: string; episodes: Omit<Episode, "etat" | "refaits">[] } | null {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const liste = Array.isArray(o.episodes) ? o.episodes : [];
+  const episodes: Omit<Episode, "etat" | "refaits">[] = [];
+  for (const brut of liste) {
+    const e = (brut && typeof brut === "object" ? brut : {}) as Record<string, unknown>;
+    const n = seul ?? Number(e.n);
+    if (!(n >= 1 && n <= 4) || episodes.some((x) => x.n === n)) continue;
+    const repliques = (Array.isArray(e.repliques) ? e.repliques : [])
+      .map((r) => (r && typeof r === "object" ? (r as Record<string, unknown>) : {}))
+      .filter((r) => ids.includes(s(r.qui)) && s(r.texte))
+      .slice(0, REPLIQUES_MAX)
+      .map((r) => ({ qui: s(r.qui), texte: court(r.texte, REPLIQUE_MAX) }));
+    if (repliques.length < 2) continue;
+    episodes.push({ n, jour: JOURS[n - 1], titre: court(e.titre, 60) || `Épisode ${n}`, repliques, aSuivre: n === 4 ? "" : court(e.aSuivre, 90) });
+    if (seul) break;
+  }
+  if (seul ? episodes.length !== 1 : episodes.length !== 4) return null;
+  return { titre: court(o.titre, 60), episodes: episodes.sort((a, b) => a.n - b.n) };
+}
+
+/** Le JSON d'une réponse de moteur, même entouré de ```json … ```. */
+export function jsonSouple(texte: string): unknown {
+  const t = texte.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+  try {
+    return JSON.parse(t);
+  } catch {
+    const a = t.indexOf("{");
+    const b = t.lastIndexOf("}");
+    try {
+      return a >= 0 && b > a ? JSON.parse(t.slice(a, b + 1)) : null;
+    } catch {
+      return null;
+    }
+  }
+}
