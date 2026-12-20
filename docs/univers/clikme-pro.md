@@ -288,10 +288,13 @@ bizarrement ». Règles de montage, pour tous les épisodes :
 
 - **La bulle part de celui qui parle** : au-dessus de la tête pour les personnages dans la photo, à côté pour l'Ange et
   le Démon assis au bord, avec une pointe vers lui et son nom en tête de bulle.
-- **Ceux qui écoutent sont assombris** (≈ 60 % de lumière) ; celui qui parle reste en pleine lumière.
+- **À partir de trois personnages, ceux qui écoutent sont assombris** (≈ 60 % de lumière) ; celui qui parle reste en
+  pleine lumière. À deux, personne n'est assombri : on s'y retrouve sans (le propriétaire, 20 décembre 2026).
 - **Plus de rebond** de l'image au rythme de la voix. Seule la bouche bouge (rush « bouche » de l'Ange et du Démon, face
   caméra) ; les personnages sans rush de bouche restent calmes.
 - **L'Ange et le Démon tournent la tête** vers celui qui parle quand ils écoutent (rushes « regarde » existants).
+- **Les ailes de l'Ange ne sont jamais coupées** : ni sur les côtés, ni sous le bord ; elles peuvent dépasser de la photo.
+  Les rushes de l'Ange se tournent avec une marge autour de lui (comme `MARGE_AILES` dans l'appli).
 - **La photo est encadrée** (bord blanc) avec une bande sombre dessous, pour que l'Ange et le Démon soient vraiment assis
   sur le bord, jambes dans le vide, sans être coupés.
 
