@@ -150,4 +150,8 @@ Règles communes :
   Troisième exception, décidée par lui le 14 décembre 2026 : dans la conversation en direct avec l'ange et le démon
   (`docs/univers/ange-demon.md` § 7), les réponses sont d'abord des bulles BD (texte) pour tous ; une voix IA peut être
   proposée EN OPTION, limitée, jamais par défaut.
+  Quatrième exception, décidée par lui le 20 décembre 2026 : dans les vidéos de ClikMe Pro (les séries des commerçants,
+  `docs/univers/clikme-pro.md`), les personnages (Mini-moi de l'équipe, l'Ange et le Démon) peuvent parler avec des voix
+  générées par IA (Gemini TTS), une voix fixe par personnage d'un épisode à l'autre. Les vrais employés pourront y
+  enregistrer leur propre voix à la place.
 - Jamais le mot « exemple » à l'écran.
