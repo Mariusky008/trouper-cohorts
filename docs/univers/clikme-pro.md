@@ -4,8 +4,9 @@
 base par le propriétaire, avec trois corrections de l'ingénieur (§ 4 et § 9). Il remplace, pour ce qui est montré et testé,
 toutes les pistes des 18 et 19 décembre, gardées en archives en bas de page.
 
-**En pause (le propriétaire, 18 décembre 2026)** : on ne code pas la plateforme commerçant. Ce cahier fixe **une hypothèse à
-tester, pas un concept validé.** Aucune PR applicative Pro avant la décision du § 8.
+**On code (le propriétaire, 20 décembre 2026, 15 h 59)** : la pause du 18 décembre est levée. On construit l'appli complète
+et utilisable pour la présenter aux commerçants ; le test du § 8 se fera avec elle. Ce qui est montré et codé suit les § 10
+à 12.
 
 > **Une photo de votre activité. Vos Mini-moi en font le spectacle.**
 > Votre commerce devient une série. Votre équipe en est la star.
@@ -195,7 +196,8 @@ les défauts, les tics de langage et les relations. Le commerçant choisit l'amb
 vulgarité), Décalé, Irrévérencieux, Sans filtre ; les réglages individuels priment, dans les limites suivantes.
 
 **Limites** : vulgarité plafonnée à **2 par défaut** (la série passe sur le compte public du commerce) ; « Sans filtre »
-seulement avec l'**accord écrit** de la personne représentée ; jamais de vulgarité ni d'humiliation visant un client, un
+lève ce plafond et ne bipe plus les gros mots : le pro le choisit seul, sans accord écrit supplémentaire (décidé par le
+propriétaire le 20 décembre 2026 ; l'accord de chaque personne pour son visage reste obligatoire) ; jamais de vulgarité ni d'humiliation visant un client, un
 employé ou une personne identifiable ; jamais de propos, d'opinion ou d'action attribués à une personne réelle sans sa
 validation (§ 7).
 
@@ -233,8 +235,7 @@ par série (Lyria) ; bruitages dessinés en code, gratuits.
 
 Demandé par le propriétaire le 20 décembre 2026 (12 h 42) : réunir tout ce qui a été choisi jusqu'ici, avec une maquette.
 **Maquette cliquable** : https://claude.ai/artifact/RandLkmhLbpae1FfXgzZ8a (sources dans le dossier du projet
-`clikme-pro/cahier-maquette/`). La pause du 18 décembre tient toujours : ce paragraphe décrit l'appli à construire après le
-test du § 8, aucune PR applicative avant.
+`clikme-pro/cahier-maquette/`). C'est l'appli à construire (décidé le 20 décembre 2026).
 
 ### 11.1 Le parcours d'ensemble
 
@@ -252,13 +253,13 @@ personnage) · **👥 Ma troupe** · **⚙️ Compte**. Pas d'onglet résultats 
 | Écran | Ce que fait le pro |
 | --- | --- |
 | Le commerce | nom du commerce, métier en puces (boulangerie, café, restaurant, coiffure, vêtements, fleuriste, garage, bien-être, autre). Le métier règle les familles de scènes et les accessoires. |
-| Le ton | Familial, Décalé, Irrévérencieux, Sans filtre 🔒 (§ 10 : accord écrit de chacun). |
-| La troupe | la liste des personnages et l'état de chacun : patron (son selfie), son Ange et son Démon (faits automatiquement avec son visage), ses employés (＋), un client fidèle **inventé** par défaut. |
+| Le ton | Familial, Décalé, Irrévérencieux (gros mots bipés), Sans filtre (rien n'est bipé, sans accord supplémentaire). |
+| La troupe | la liste des personnages et l'état de chacun : patron (son selfie), son Ange et son Démon (faits automatiquement avec son visage), ses employés (＋), un client fidèle **inventé** par défaut. **5 personnages compris** (proposition) : le patron, son Ange, son Démon et 2 au choix (employés ou client inventé) ; au-delà, chaque personnage est payant (§ 11.5). Le compteur s'affiche sur l'écran. |
 | Le selfie | visage dans un ovale, caméra frontale. Pour un employé : **selfie sur place** sur le téléphone du pro, ou **lien WhatsApp** : l'employé fait son selfie et règle lui-même son caractère. |
-| Le caractère | pour chaque personnage : des caractères tout prêts (puces), les quatre jauges de 0 à 5 (Moquerie, Provocation, Vulgarité, Énergie), sa voix (deux voix proposées ou la sienne enregistrée), **la case d'accord** (« J'accepte que mon visage joue dans la série. Retirable à tout moment. »). |
+| Le caractère | pour chaque personnage : des caractères tout prêts (puces), les quatre jauges de 0 à 5 (Moquerie, Provocation, Vulgarité, Énergie), sa voix : deux voix décrites par leur caractère (« Grave et fière », « Douce et ironique », « Rauque et moqueuse »…) avec ▶ pour les écouter, ou « Ma vraie voix » / « Sa vraie voix » (la personne enregistre ses répliques), **la case d'accord** (« J'accepte que mon visage joue dans la série. Retirable à tout moment. »). |
 | L'Ange et le Démon | leurs deux fiches sur un écran, réglées par défaut selon le § 10 (Ange 2/1/0/2, Démon 5/5/2/5), vulgarité 2 au plus hors Sans filtre. |
 | La fabrication | un personnage par ligne avec son état (✓, en cours, attend son selfie). On peut quitter l'appli, une notification prévient. |
-| Le lancement | l'épisode de lancement (générique + présentation du casting, 8 à 12 s), puis l'entrée dans « Ma série ». |
+| Le lancement | le **générique** (8 à 12 s) : l'Ange et le Démon seuls, assis sur le bord bas de la photo, jambes dans le vide, qui se répondent ; puis, si le pro veut, la présentation de la troupe à quatre. Ensuite l'entrée dans « Ma série ». |
 
 Règles : un employé qui n'a pas encore envoyé son selfie ne bloque pas l'inscription (il entre plus tard, avec sa fiche
 d'identité) ; personne n'apparaît sans son accord coché par lui-même ; la personnalité est proposée, jamais déduite de
@@ -272,11 +273,40 @@ l'apparence (§ 10).
    réécrit le plan (texte seul, presque gratuit).
 3. **Chaque épisode** : lecture plein écran, « ↻ Refaire » (nombre limité, deux par épisode dans la maquette, à fixer
    selon les coûts mesurés), « ✓ Valider » passe au suivant.
-4. **Programmée** : calendrier lundi à jeudi à 12 h (heure et jours réglables dans Compte), une notification le jour
-   venu avec l'épisode prêt à partager (WhatsApp, Instagram, TikTok, Facebook, Télécharger).
+4. **Tes 4 épisodes sont prêts** : les quatre sont là en même temps, chacun avec **📤 Partager** (WhatsApp, Instagram,
+   TikTok, Facebook, copier le lien) et **⬇️ Enregistrer**. **Le pro décide quand et où il les publie** (décidé par le
+   propriétaire le 20 décembre 2026) ; l'ordre conseillé est celui de l'histoire. Un rappel quotidien est facultatif
+   (désactivé par défaut, heure réglable dans Compte).
 
-« Ma série » montre la semaine en cours (quatre vignettes : publié, prévu), la prochaine photo à prendre avec la suite
-annoncée, et les annonces.
+« Ma série » montre la semaine en cours (quatre vignettes : partagé, prêt ; un toucher la relit avec Partager et
+Enregistrer), la prochaine photo à prendre avec la suite annoncée, et les annonces.
+
+### 11.3 bis Qui parle : toujours le voir
+
+Retour du propriétaire (20 décembre 2026) : à quatre, on ne savait pas qui parlait, et celui qui parlait « bougeait
+bizarrement ». Règles de montage, pour tous les épisodes :
+
+- **La bulle part de celui qui parle** : au-dessus de la tête pour les personnages dans la photo, à côté pour l'Ange et
+  le Démon assis au bord, avec une pointe vers lui et son nom en tête de bulle.
+- **À partir de trois personnages, ceux qui écoutent sont assombris** (≈ 60 % de lumière) ; celui qui parle reste en
+  pleine lumière. À deux, personne n'est assombri : on s'y retrouve sans (le propriétaire, 20 décembre 2026).
+- **Plus de rebond** de l'image au rythme de la voix. Seule la bouche bouge (rush « bouche » de l'Ange et du Démon, face
+  caméra) ; les personnages sans rush de bouche restent calmes.
+- **L'Ange et le Démon tournent la tête** vers celui qui parle quand ils écoutent (rushes « regarde » existants).
+- **Les ailes de l'Ange ne sont jamais coupées** : ni sur les côtés, ni sous le bord ; elles peuvent dépasser de la photo.
+  Les rushes de l'Ange se tournent avec une marge autour de lui (comme `MARGE_AILES` dans l'appli), pour tous les gestes
+  (calme, parle, regarde, rit, se cache le visage) et toutes les poses ; de profil, l'image de départ met l'aile qui pend
+  **devant** le rebord, jamais derrière. Les rushes des essais du 20 décembre 2026 restent tels quels (choix du
+  propriétaire).
+- **La photo est encadrée** (bord blanc) avec une bande sombre dessous, pour que l'Ange et le Démon soient vraiment assis
+  sur le bord, jambes dans le vide, sans être coupés.
+
+Essais à 0 $ (rushes existants, voix déjà générées) : le générique Ange et Démon et la troupe à quatre, dans la maquette
+(écran « Ton épisode de lancement »). La pose demandée par le propriétaire, **assis de profil, face à face, à cheval sur
+le bord** (une jambe derrière contre la photo, l'autre qui pend dehors), n'existait dans aucun rush. Fabriquée le 20 décembre 2026 avec son
+accord (≈ 0,57 $ : 2 images gemini-3-pro-image + 4 rushes de 3 s en 360p, « calme » et « parle » pour chacun) : assis
+de profil sur le bord, face à face, jambes qui pendent devant le bord ; c'est le générique retenu dans la maquette (onglet
+« Face à face »). Les deux jambes pendent du même côté : la jambe « derrière la photo » n'est pas rendue.
 
 ### 11.4 Les annonces (option)
 
@@ -326,13 +356,92 @@ Mois type : 4 semaines (≈ 3,40 $) + 1 annonce animée (≈ 0,60 $) + annonces 
 par mois. L'inscription (≈ 4 à 5 $) se paie sur les premiers mois ou par des frais d'entrée : à décider. Les relances
 (« Refaire ») sont le poste à surveiller : chacune d'un épisode spectacle coûte ≈ 0,60 $.
 
-### 11.7 Questions ouvertes (au propriétaire)
+### 11.7 Les réglages commerciaux (20 décembre 2026)
 
-- Le prix d'un nouveau personnage (coût estimé ≈ 1 $ ; proposition : 9,90 €, une fois).
-- Combien de « Refaire » compris par semaine.
-- Annonces dans la scène fixes : comprises sans limite, ou comptées ?
-- Frais d'inscription, ou inscription absorbée par l'abonnement ?
-- L'employé a-t-il besoin d'un compte, ou le lien suffit (selfie + accord + caractère) ?
+Décidé par le propriétaire : l'employé (et tout personnage réel) passe par **un simple lien, gratuit**, sans compte.
+Proposé par l'ingénieur et validé par le propriétaire (« parfait », 20 décembre 2026, 16 h) :
+
+- **Nouveau personnage : 9,90 €**, payé une fois (coût ≈ 1 $).
+- **5 personnages compris** : le patron, son Ange, son Démon et 2 au choix.
+- **« Refaire »** : illimité pour les 3 épisodes montés (presque gratuits) ; 1 par semaine compris pour l'épisode spectacle.
+- **Annonces** : au bord, illimitées ; dans la scène fixe, 10 par mois ; animée, 1 par mois puis crédits.
+- **Pas de frais d'inscription** : l'abonnement absorbe la troupe (≈ 4 à 5 $ une fois).
+
+## 12. Partie technique (20 décembre 2026)
+
+Écrite à la demande du propriétaire (« tout est prêt à coder ? »). Elle s'appuie sur ce qui existe déjà dans le dépôt.
+Décidé le 20 décembre 2026 : on code tout (lots P1 à P7) avant le test ; le lot P0 (outil de démo) n'est pas fait.
+
+### 12.1 Où ça vit
+
+Dans **l'espace pro existant** (le comptoir du commerçant, `src/app/autour-de-moi/assistante/`, son jeton pro et son
+lien court `/p/`), comme le Studio du comptoir (`outils/clikme-studio/LISEZ-MOI.md` § 14) : une nouvelle entrée
+**🎬 Ma série** qui ouvre les quatre onglets du § 11 (Ma série, ＋ Créer, Ma troupe, Compte). Derrière un interrupteur
+`CLIKME_PRO_SERIE`, éteint par défaut ; la CI le teste allumé.
+
+### 12.2 Trois moteurs, deux endroits
+
+| Travail | Où | Avec quoi (existe déjà) |
+| --- | --- | --- |
+| Fabriquer un personnage (image de base, rushes) | serveur | `imageDeBase` (`rushes-serveur.ts`), `commanderUneVideoGoogle` / `suivreChezGoogle` (`pieces-vivantes-serveur.ts`), modèle de `ange-demon-fabrique-serveur.ts` (marque de demande, passages qui avancent, 3 ratés = arrêt, `MARGE_AILES`) |
+| Écrire la semaine, les annonces, les répliques | serveur | Gemini texte (JSON), la bible du § 10, la mémoire, la bibliothèque de ressorts |
+| Les voix | serveur | Gemini TTS, une voix fixe par personnage, chaque réplique gardée en fichier (rejouée sans payer) |
+| L'épisode spectacle (scène animée) | serveur | image de départ intégrée + vidéo 8 s 720p (Gemini, comme les essais) |
+| **Le montage** (cadre, Mini-moi au bord, bulles, assombrir, générique, Précédemment, À suivre, voix, musique, bruitages) | **téléphone** | comme le Studio du comptoir et `video-du-post.ts` : toile 720×1280, `detourer()` de `detourage-vert.ts`, Web Audio, `MediaRecorder` (MP4 sur iPhone, WebM ailleurs) |
+
+**Pourquoi le montage dans le téléphone** : pas de serveur vidéo à louer ni de fonction Vercel de plusieurs minutes, et
+c'est déjà ainsi que l'appli monte ses films. Le prix : chaque épisode se joue une fois à l'écran pendant qu'il
+s'enregistre (≈ 20 s par épisode). Le pro le voit « se faire », et l'épisode est ensuite gardé sur le serveur pour
+Partager et Enregistrer. Les essais Python du 20 décembre (`clikme-pro/outil/` dans le dossier du projet) servent de
+référence image par image.
+
+### 12.3 Les données
+
+Comme le reste de l'appli : des fichiers JSON et des médias dans le stockage, sous le dossier du commerce
+(`<pro>/serie-pro/`).
+
+- `serie.json` : nom, métier, ton, plafond du mois, compteurs de coûts.
+- `personnages/<id>.json` : type (patron, ange, démon, employé, client inventé, fournisseur…), nom, rôle, les 7 réglages
+  (4 visibles + 3 internes), voix choisie ou enregistrée, **accord** (date, qui l'a coché, depuis quel appareil, retrait),
+  état de fabrication et coût ; ses médias à côté (selfie, image de base, rushes).
+- `semaines/<date>.json` : la photo, le plan des 4 épisodes, chaque épisode (répliques, effets, rushes utilisés, état,
+  « Refaire » restants), ce qui a été partagé ou enregistré.
+- `annonces/<id>.json` : texte du pro, Mini-moi choisis, placement, texte final, voix.
+- `memoire.json` : la bible vivante (faits validés, relations, fils ouverts, suites promises, ressorts utilisés, arc du
+  mois). Seuls des faits **montrés dans un épisode validé** y entrent.
+
+### 12.4 Le lien de l'employé (et de tout nouveau personnage réel)
+
+Un lien signé, à usage unique, envoyé par WhatsApp. Il ouvre une page **sans compte** : selfie, caractère (jauges), voix
+(choisie ou enregistrée), accord coché par la personne elle-même. Le même lien, gardé, permet de **se retirer** : plus
+aucun nouvel épisode avec elle, ses médias effacés chez ClikMe.
+
+### 12.5 Le paiement
+
+Stripe Checkout, comme la boutique (`boutique-serveur.ts`) : un paiement unique par nouveau personnage (prix à fixer).
+L'abonnement (29,90 € envisagé) est un autre chantier (Stripe Billing), à décider.
+
+### 12.6 Le plafond d'IA
+
+Chaque appel payant ajoute son coût mesuré au compteur du mois de `serie.json`. Au-delà du plafond (5 € par mois), les
+générations payantes (épisode spectacle, annonce animée, « Refaire » d'un spectacle) attendent un crédit ; le montage, les
+annonces au bord et la relecture restent libres.
+
+### 12.7 Les lots
+
+| Lot | Contenu | Coût IA de l'essai |
+| --- | --- | --- |
+| P0 (facultatif) | **Outil de démo** pour le propriétaire : photo d'un pro sur place + métier → une semaine jouée par la troupe fictive (Kilian, Élodie, Ange, Démon), sans compte pro. Sert au test du § 8. | ≈ 1 $ par démo |
+| P1 | 🎬 Ma série + inscription (commerce, ton, troupe, selfies, fiches, accords, lien employé) + fabrication des personnages | ≈ 4 à 5 $ par troupe |
+| P2 | Écriture de la semaine + montage dans le téléphone des épisodes montés (cadre, bord, bulles, voix, musique) | ≈ 0,05 $ |
+| P3 | Épisode spectacle + Précédemment / À suivre + mémoire | ≈ 0,60 $ |
+| P4 | « Tes 4 épisodes sont prêts » : Partager, Enregistrer, rappel facultatif | 0 $ |
+| P5 | Annonces (au bord, dans la scène, animée) | ≈ 0,01 à 0,60 $ |
+| P6 | Nouveau personnage + Stripe | ≈ 1 $ |
+| P7 | Compteurs de coûts et plafond mensuel | 0 $ |
+
+Chaque lot : une PR, un essai navigateur sur le faux Supabase (`scripts/faux-supabase.mjs`), aucune génération payante
+dans la CI (réponses enregistrées).
 
 ---
 
