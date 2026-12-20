@@ -107,6 +107,8 @@ export type Serie = {
   personnages: Personnage[];
   /** Ce que l'IA a coûté, par mois (« 2026-12 » → dollars). */
   couts?: Record<string, number>;
+  /** (P4) Le rappel pour publier (lundi, mercredi, vendredi, dimanche), à cette heure ; absent = éteint (par défaut). */
+  rappel?: { heure: number } | null;
 };
 
 export const ID_PERSONNAGE = /^[a-z0-9]{8}$/;

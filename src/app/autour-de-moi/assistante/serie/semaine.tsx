@@ -4,6 +4,7 @@
  * 🎬 CLIKME PRO — « ＋ CRÉER » : LA SEMAINE (lot P2, `docs/univers/clikme-pro.md` § 11.3). La photo de la semaine →
  * l'histoire en quatre épisodes (« ↻ Autre histoire ») → chaque épisode : ses répliques, ses voix, son montage joué et
  * filmé dans le téléphone (`montage-episode.ts`), « ✓ Valider » (déposé sur le serveur) ou « ↻ Refaire l'épisode ».
+ * (P4) Les quatre validés : « Tes 4 épisodes sont prêts », chacun avec 📤 Partager et ⬇️ Enregistrer (`partager.tsx`).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { env } from "@/lib/env";
@@ -12,6 +13,7 @@ import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
 import type { SemainePublique } from "@/lib/direct/serie-pro-semaine-serveur";
 import { reduireSelfie } from "./commun";
 import { formatEpisode, monterEpisode, type PersoMontage } from "./montage-episode";
+import { Partager } from "./partager";
 
 type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<Record<string, unknown> | null>;
 
@@ -28,9 +30,9 @@ async function deposer(seau: string, chemin: string, jeton: string, f: File): Pr
   return Boolean(r?.ok);
 }
 
-export function SemaineEcran({ serie, appel, onFermer }: { serie: SeriePublique; appel: Appel; onFermer: () => void }) {
+export function SemaineEcran({ serie, appel, onFermer, depart }: { serie: SeriePublique; appel: Appel; onFermer: () => void; depart?: number }) {
   const [sem, setSem] = useState<SemainePublique | null | undefined>(undefined);
-  const [ep, setEp] = useState<number | null>(null);
+  const [ep, setEp] = useState<number | null>(depart || null);
   const appelSemaine = useCallback(
     async (action: string, plus: Record<string, unknown> = {}, mot = "") => {
       const j = await appel(action, plus, mot);
@@ -60,6 +62,7 @@ export function SemaineEcran({ serie, appel, onFermer }: { serie: SeriePublique;
   if (sem && episode) return <EcranEpisode serie={serie} sem={sem} n={episode.n} appel={appelSemaine} onRetour={() => setEp(null)} />;
 
   const aucunValide = !sem?.episodes.some((e) => e.etat === "valide");
+  const tousPrets = Boolean(sem?.episodes.length) && sem!.episodes.every((e) => e.etat === "valide");
   return (
     <>
       <div className="haut">
@@ -97,9 +100,29 @@ export function SemaineEcran({ serie, appel, onFermer }: { serie: SeriePublique;
                 {e.jour} · {e.repliques.length} répliques
               </small>
             </span>
-            <span className={`prix ${e.etat === "valide" ? "ok" : "att"}`}>{e.etat === "valide" ? "✓ Prêt" : "À monter"}</span>
+            <span className={`prix ${e.etat === "valide" ? "ok" : "att"}`}>{e.partage ? "✓ Partagé" : e.etat === "valide" ? "✓ Prêt" : "À monter"}</span>
           </button>
         ))}
+        {tousPrets && sem && (
+          <div data-tous-prets>
+            <div className="lab">🎉 Tes 4 épisodes sont prêts</div>
+            <p className="sous" style={{ marginTop: 0 }}>
+              Publie-les quand tu veux, où tu veux. Le mieux : dans l’ordre de l’histoire, un par jour.
+            </p>
+            {sem.episodes.map((e) => (
+              <div key={e.n} style={{ marginTop: 12 }}>
+                <small className="sous" style={{ display: "block", marginBottom: 6 }}>
+                  <b style={{ color: "var(--txt)" }}>
+                    {e.n}. {e.titre}
+                  </b>{" "}
+                  · {e.jour}
+                  {e.partage ? " · ✓ partagé" : ""}
+                </small>
+                <Partager e={e} commerce={serie.commerce.nom} appel={appelSemaine} petit />
+              </div>
+            ))}
+          </div>
+        )}
         {sem?.episodes.length ? (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14 }}>
             {aucunValide && (
@@ -253,9 +276,12 @@ function EcranEpisode({ serie, sem, n, appel, onRetour }: { serie: SeriePublique
           </>
         ) : (
           !joue && (
-            <button type="button" className="btn" disabled={enTournage} onClick={() => void monter()} data-monter>
-              {e.etat === "valide" ? "▶ Remonter l’épisode" : "▶ Monter l’épisode"}
-            </button>
+            <>
+              {e.etat === "valide" && e.video && <Partager e={e} commerce={serie.commerce.nom} appel={appel} />}
+              <button type="button" className={e.etat === "valide" ? "btn gris petit" : "btn"} disabled={enTournage} onClick={() => void monter()} data-monter>
+                {e.etat === "valide" ? "▶ Remonter l’épisode" : "▶ Monter l’épisode"}
+              </button>
+            </>
           )
         )}
         {!joue && e.etat !== "valide" && (

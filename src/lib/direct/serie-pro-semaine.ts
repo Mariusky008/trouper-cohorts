@@ -32,11 +32,20 @@ export type Episode = {
   video?: string | null;
   refaits: number;
   spectacle?: Spectacle | null;
+  /** (P4) Le lien public de l'épisode (`/serie-pro/episode/<jeton>`), fait au premier partage. */
+  lien?: string | null;
+  /** (P4) Où le pro l'a partagé (il décide quand et où ; on ne fait que le noter pour « ✓ Partagé »). */
+  partage?: { le: string; ou: string[] } | null;
 };
 export type Semaine = { id: string; creee: string; photo: boolean; titre: string; episodes: Episode[]; /** spectacles commandés cette semaine */ spectacles?: number };
 
 /** ★ Un spectacle par semaine (son « Refaire » compris) : ≈ 0,13 $ l'image + ≈ 0,56 $ la vidéo de 8 s en 720p. */
 export const SPECTACLES_PAR_SEMAINE = 1;
+
+/** (P4) Où l'on partage : la feuille du téléphone (Instagram, TikTok… avec la vidéo), WhatsApp, Facebook, le lien copié. */
+export const PARTAGES = ["telephone", "whatsapp", "facebook", "lien", "enregistre"] as const;
+export type OuPartage = (typeof PARTAGES)[number];
+export const JETON_EPISODE = /^[A-Za-z0-9_-]{16,64}$/;
 export const COUT_SPECTACLE = { image: 0.134, video: 0.56 } as const;
 
 // ─── la mémoire (P3) ───────────────────────────────────────────────────────────────────────────────────────────────────

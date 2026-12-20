@@ -12,7 +12,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { MODELES, PERSONNAGES_COMPRIS, ROLES_AJOUTABLES, TONS, nomDeVoix, type Role, type Ton } from "@/lib/direct/serie-pro";
 import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
+import { JOURS } from "@/lib/direct/serie-pro-semaine";
+import type { SemainePublique } from "@/lib/direct/serie-pro-semaine-serveur";
 import { SemaineEcran } from "./semaine";
+import { fichierRappels } from "./partager";
 import { Fiche, MiniJauges, Rond, STYLES_SERIE, etatEnMots, reduireSelfie, type PersonnagePublic, type Reglage } from "./commun";
 
 const METIERS = [
@@ -44,7 +47,8 @@ export function MaSerie({ slug, token, nom, metier }: { slug: string; token: str
   const [ecran, setEcran] = useState<Ecran>({ ou: "commerce" });
   const [erreur, setErreur] = useState("");
   const [attente, setAttente] = useState("");
-  const [creer, setCreer] = useState(false);
+  /** ＋ Créer : la semaine (0 : la liste ; 1 à 4 : cet épisode), ou rien. */
+  const [creer, setCreer] = useState<number | null>(null);
 
   const appel = useCallback(
     async (action: string, plus: Record<string, unknown> = {}, mot = ""): Promise<{ serie?: SeriePublique | null; id?: string; lien?: string } | null> => {
@@ -160,13 +164,13 @@ export function MaSerie({ slug, token, nom, metier }: { slug: string; token: str
       {ecran.ou === "angedemon" && <AngeDemon {...commun} />}
       {ecran.ou === "fabrique" && <Fabrique serie={serie} onRetour={() => setEcran({ ou: "troupe" })} onSuite={() => setEcran({ ou: "lancement" })} />}
       {ecran.ou === "lancement" && <Lancement serie={serie} erreur={err} onOk={async () => (await appel("lancer")) && setEcran({ ou: "app", onglet: "serie" })} />}
-      {ecran.ou === "app" && creer && <SemaineEcran serie={serie} appel={appel as unknown as Parameters<typeof SemaineEcran>[0]["appel"]} onFermer={() => setCreer(false)} />}
-      {ecran.ou === "app" && !creer && (
+      {ecran.ou === "app" && creer !== null && <SemaineEcran serie={serie} appel={appel as unknown as Parameters<typeof SemaineEcran>[0]["appel"]} depart={creer} onFermer={() => setCreer(null)} />}
+      {ecran.ou === "app" && creer === null && (
         <>
-          {ecran.onglet === "serie" && <OngletSerie serie={serie} onCreer={() => setCreer(true)} />}
+          {ecran.onglet === "serie" && <OngletSerie serie={serie} appel={appel} onCreer={(n = 0) => setCreer(n)} />}
           {ecran.onglet === "troupe" && <OngletTroupe {...commun} />}
           {ecran.onglet === "compte" && <Compte {...commun} />}
-          <Barre onglet={ecran.onglet} onOnglet={(onglet) => setEcran({ ou: "app", onglet })} onCreer={() => setCreer(true)} />
+          <Barre onglet={ecran.onglet} onOnglet={(onglet) => setEcran({ ou: "app", onglet })} onCreer={() => setCreer(0)} />
         </>
       )}
       {voile}
@@ -707,22 +711,80 @@ function Lancement({ serie, erreur, onOk }: { serie: SeriePublique; erreur: Reac
 
 // ─── l'appli ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function OngletSerie({ serie, onCreer }: { serie: SeriePublique; onCreer: () => void }) {
+/** Le jour de la semaine à Paris, comme dans `JOURS` (« Lundi »…). */
+const aujourdhui = () => {
+  const j = new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "Europe/Paris" }).format(new Date());
+  return j.charAt(0).toUpperCase() + j.slice(1);
+};
+
+function OngletSerie({ serie, appel, onCreer }: { serie: SeriePublique; appel: Commun["appel"]; onCreer: (n?: number) => void }) {
   const prets = serie.personnages.filter((p) => p.fabrication === "pret").slice(0, 4);
+  const [sem, setSem] = useState<SemainePublique | null | undefined>(undefined);
+  const lu = useRef(false);
+  useEffect(() => {
+    if (lu.current) return;
+    lu.current = true;
+    void appel("semaine").then((j) => setSem(((j as { semaine?: SemainePublique | null } | null)?.semaine ?? null) as SemainePublique | null));
+  }, [appel]);
+  const eps = sem?.episodes ?? [];
+  const duJour = JOURS.includes(aujourdhui() as (typeof JOURS)[number]) ? eps.find((e) => e.jour === aujourdhui()) : undefined;
+  const tousPrets = eps.length > 0 && eps.every((e) => e.etat === "valide");
   return (
     <>
       <Haut titre={serie.commerce.nom} etape="Saison 1" />
       <div className="corps">
         <Scene persos={prets} />
+        {duJour && !duJour.partage && (
+          <button type="button" className="c on" style={{ marginTop: 10 }} onClick={() => onCreer(duJour.n)} data-du-jour>
+            <span className="ic">🔔</span>
+            <span>
+              <b>Aujourd’hui : l’épisode {duJour.n}</b>
+              <small>{duJour.etat === "valide" ? `« ${duJour.titre} » est prêt. Publie-le.` : `« ${duJour.titre} » : monte-le, puis publie-le.`}</small>
+            </span>
+            <span className="prix">›</span>
+          </button>
+        )}
         <div className="lab">Cette semaine</div>
-        <button type="button" className="c" onClick={onCreer} data-ma-semaine>
-          <span className="ic">📸</span>
-          <span>
-            <b>Ta semaine</b>
-            <small>Une photo, et ta troupe en fait 4 épisodes.</small>
-          </span>
-          <span className="prix">›</span>
-        </button>
+        {eps.length ? (
+          <>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }} data-vignettes>
+              {eps.map((e) => (
+                <button
+                  type="button"
+                  key={e.n}
+                  onClick={() => onCreer(e.n)}
+                  data-vignette={e.n}
+                  style={{ aspectRatio: "9/14", borderRadius: 12, border: "1px solid #3a2e66", background: sem?.photoUrl ? `#000 url(${sem.photoUrl}) center/cover` : "var(--carte)", color: "#fff", position: "relative", overflow: "hidden", padding: 0, cursor: "pointer" }}
+                >
+                  <span style={{ position: "absolute", inset: 0, background: e.etat === "valide" ? "#0006" : "#000a" }} />
+                  <span style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 4, fontSize: 11, fontWeight: 700 }}>
+                    <b style={{ fontSize: 20 }}>{e.n}</b>
+                    {e.jour.slice(0, 3)}.
+                    <span style={{ fontSize: 10, color: e.partage ? "#7ee2a8" : e.etat === "valide" ? "#ffd36b" : "#bbb" }}>{e.partage ? "✓ Partagé" : e.etat === "valide" ? "Prêt" : "À monter"}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="c" style={{ marginTop: 10 }} onClick={() => onCreer(0)} data-ma-semaine>
+              <span className="ic">🎬</span>
+              <span>
+                <b>{sem?.titre || "Ta semaine"}</b>
+                <small>{tousPrets ? "Tes 4 épisodes sont prêts. Partage-les quand tu veux." : "Monte tes épisodes, un par un."}</small>
+              </span>
+              <span className="prix">›</span>
+            </button>
+            {tousPrets && <p className="sous">Prochaine photo : lundi. Ta troupe reprendra l’histoire là où elle s’est arrêtée.</p>}
+          </>
+        ) : (
+          <button type="button" className="c" onClick={() => onCreer(0)} data-ma-semaine>
+            <span className="ic">📸</span>
+            <span>
+              <b>Ta semaine</b>
+              <small>Une photo, et ta troupe en fait 4 épisodes.</small>
+            </span>
+            <span className="prix">›</span>
+          </button>
+        )}
       </div>
     </>
   );
@@ -786,6 +848,44 @@ function Compte({ serie, appel }: Commun) {
             </button>
           ))}
         </div>
+        <div className="lab">🔔 Rappel pour publier</div>
+        <p className="sous" style={{ marginTop: 0 }}>
+          Lundi, mercredi, vendredi et dimanche, ton téléphone te prévient que l’épisode du jour est prêt.
+        </p>
+        <div className="puces" data-rappel>
+          {[null, 9, 12, 18, 20].map((h) => (
+            <button
+              type="button"
+              key={String(h)}
+              className={`puce${(serie.rappel?.heure ?? null) === h ? " on" : ""}`}
+              onClick={() => void appel("reglages", { rappel: h })}
+              data-rappel-heure={h ?? "non"}
+            >
+              {h === null ? "Éteint" : `${h} h`}
+            </button>
+          ))}
+        </div>
+        {serie.rappel && (
+          <button
+            type="button"
+            className="btn gris petit"
+            style={{ marginTop: 10 }}
+            onClick={() => {
+              const f = fichierRappels(serie.commerce.nom, serie.rappel!.heure, window.location.href);
+              const url = URL.createObjectURL(f);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = f.name;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+            }}
+            data-agenda
+          >
+            📅 Ajouter le rappel à mon agenda
+          </button>
+        )}
         <div className="lab">Ton abonnement</div>
         <div className="ligne">
           <span style={{ fontSize: 28 }}>🎬</span>

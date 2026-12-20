@@ -5,15 +5,18 @@
  * (chaque réplique dite une fois, rejouée sans payer), `ep<n>.mp4|webm` (l'épisode monté par le téléphone, déposé par une
  * adresse signée : il ne passe pas par Vercel).
  */
+import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { baseGoogle, cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
-import { compter, ecrireSerie } from "./serie-pro-serveur";
+import { compter, ecrireSerie, lireSerie } from "./serie-pro-serveur";
 import { peutJouer, presents, type Serie } from "./serie-pro";
 import {
   COUTS_SEMAINE,
   COUT_SPECTACLE,
+  JETON_EPISODE,
+  PARTAGES,
   SPECTACLES_PAR_SEMAINE,
   consigneImageSpectacle,
   consigneSemaine,
@@ -25,6 +28,7 @@ import {
   texteDit,
   type Episode,
   type Memoire,
+  type OuPartage,
   type Semaine,
 } from "./serie-pro-semaine";
 
@@ -314,4 +318,52 @@ export async function validerEpisode(supabase: Supabase, siteId: string, serie: 
   const memoire = retenir(await lireMemoire(supabase, siteId), sem.id, { ...e, etat: "valide" }, nom);
   await depotDans(supabase, `serie-pro/${siteId}`).ecrire("memoire.json", Buffer.from(JSON.stringify(memoire)), "application/json");
   return { semaine };
+}
+
+// ─── 📤 partager (P4) ────────────────────────────────────────────────────────────────────────────────────────────────────
+/** `serie-pro/_episodes/<jeton>.json` : le lien public d'un épisode (→ son commerce, sa semaine, son numéro). */
+const LIENS = "serie-pro/_episodes";
+
+/** Le lien public d'un épisode validé (fait une fois, au premier partage). */
+export async function lienEpisode(supabase: Supabase, siteId: string, sem: Semaine, n: number): Promise<{ semaine: Semaine; jeton: string } | { erreur: string }> {
+  const e = sem.episodes.find((x) => x.n === n);
+  if (!e || e.etat !== "valide" || !e.video) return { erreur: "Valide d’abord l’épisode." };
+  if (e.lien) return { semaine: sem, jeton: e.lien };
+  const jeton = randomBytes(18).toString("base64url");
+  await depotDans(supabase, LIENS).ecrire(`${jeton}.json`, Buffer.from(JSON.stringify({ site: siteId, semaine: sem.id, n, le: new Date().toISOString() })), "application/json");
+  const semaine: Semaine = { ...sem, episodes: sem.episodes.map((x) => (x.n === n ? { ...x, lien: jeton } : x)) };
+  await ecrireLaSemaine(supabase, siteId, semaine);
+  return { semaine, jeton };
+}
+
+/** Noter qu'il l'a partagé (ou enregistré) : la vignette passe à « ✓ Partagé ». */
+export async function noterPartage(supabase: Supabase, siteId: string, sem: Semaine, n: number, ou: string): Promise<{ semaine: Semaine } | { erreur: string }> {
+  const e = sem.episodes.find((x) => x.n === n);
+  if (!e || e.etat !== "valide") return { erreur: "Valide d’abord l’épisode." };
+  if (!PARTAGES.includes(ou as OuPartage)) return { erreur: "Partagé où ?" };
+  const avant = e.partage?.ou ?? [];
+  const partage = { le: e.partage?.le ?? new Date().toISOString(), ou: avant.includes(ou) ? avant : [...avant, ou] };
+  const semaine: Semaine = { ...sem, episodes: sem.episodes.map((x) => (x.n === n ? { ...x, partage } : x)) };
+  await ecrireLaSemaine(supabase, siteId, semaine);
+  return { semaine };
+}
+
+/** Ce que montre la page publique d'un épisode (rien si le lien est faux, ou l'épisode remonté depuis). */
+export async function episodePublic(
+  supabase: Supabase,
+  jeton: string,
+): Promise<{ commerce: string; n: number; jour: string; titre: string; video: string; photo: string } | null> {
+  if (!JETON_EPISODE.test(jeton)) return null;
+  const o = json(await depotDans(supabase, LIENS).lire(`${jeton}.json`).catch(() => null));
+  const siteId = s(o.site);
+  const id = s(o.semaine);
+  const n = Number(o.n);
+  if (!/^[0-9a-f-]{36}$/i.test(siteId) || !ID_SEMAINE.test(id) || !(n >= 1 && n <= 4)) return null;
+  const [serie, sem] = await Promise.all([lireSerie(supabase, siteId), lireLaSemaine(supabase, siteId, id)]);
+  const e = sem?.episodes.find((x) => x.n === n);
+  if (!serie || !sem || !e || e.lien !== jeton || e.etat !== "valide" || !e.video) return null;
+  const d = dossier(siteId, id);
+  const [video, photo] = await Promise.all([signer(supabase, `${d}/${e.video}`, 86_400).catch(() => ""), sem.photo ? signer(supabase, `${d}/photo.jpg`, 7 * 86_400).catch(() => "") : Promise.resolve("")]);
+  if (!video) return null;
+  return { commerce: serie.commerce.nom, n, jour: e.jour, titre: e.titre, video, photo };
 }
