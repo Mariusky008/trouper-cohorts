@@ -297,8 +297,10 @@ bizarrement ». Règles de montage, pour tous les épisodes :
 
 Essais à 0 $ (rushes existants, voix déjà générées) : le générique Ange et Démon et la troupe à quatre, dans la maquette
 (écran « Ton épisode de lancement »). La pose demandée par le propriétaire, **assis de profil, face à face, à cheval sur
-le bord** (une jambe derrière contre la photo, l'autre qui pend dehors), n'existe dans aucun rush : il faut la fabriquer
-(images + rushes, à chiffrer et à faire valider avant).
+le bord** (une jambe derrière contre la photo, l'autre qui pend dehors), n'existait dans aucun rush. Fabriquée le 20 décembre 2026 avec son
+accord (≈ 0,57 $ : 2 images gemini-3-pro-image + 4 rushes de 3 s en 360p, « calme » et « parle » pour chacun) : assis
+de profil sur le bord, face à face, jambes qui pendent devant le bord ; c'est le générique retenu dans la maquette (onglet
+« Face à face »). Les deux jambes pendent du même côté : la jambe « derrière la photo » n'est pas rendue.
 
 ### 11.4 Les annonces (option)
 
