@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { MODELES, PERSONNAGES_COMPRIS, ROLES_AJOUTABLES, TONS, nomDeVoix, type Role, type Ton } from "@/lib/direct/serie-pro";
 import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
+import { SemaineEcran } from "./semaine";
 import { Fiche, MiniJauges, Rond, STYLES_SERIE, etatEnMots, reduireSelfie, type PersonnagePublic, type Reglage } from "./commun";
 
 const METIERS = [
@@ -43,6 +44,7 @@ export function MaSerie({ slug, token, nom, metier }: { slug: string; token: str
   const [ecran, setEcran] = useState<Ecran>({ ou: "commerce" });
   const [erreur, setErreur] = useState("");
   const [attente, setAttente] = useState("");
+  const [creer, setCreer] = useState(false);
 
   const appel = useCallback(
     async (action: string, plus: Record<string, unknown> = {}, mot = ""): Promise<{ serie?: SeriePublique | null; id?: string; lien?: string } | null> => {
@@ -158,12 +160,13 @@ export function MaSerie({ slug, token, nom, metier }: { slug: string; token: str
       {ecran.ou === "angedemon" && <AngeDemon {...commun} />}
       {ecran.ou === "fabrique" && <Fabrique serie={serie} onRetour={() => setEcran({ ou: "troupe" })} onSuite={() => setEcran({ ou: "lancement" })} />}
       {ecran.ou === "lancement" && <Lancement serie={serie} erreur={err} onOk={async () => (await appel("lancer")) && setEcran({ ou: "app", onglet: "serie" })} />}
-      {ecran.ou === "app" && (
+      {ecran.ou === "app" && creer && <SemaineEcran serie={serie} appel={appel as unknown as Parameters<typeof SemaineEcran>[0]["appel"]} onFermer={() => setCreer(false)} />}
+      {ecran.ou === "app" && !creer && (
         <>
-          {ecran.onglet === "serie" && <OngletSerie serie={serie} />}
+          {ecran.onglet === "serie" && <OngletSerie serie={serie} onCreer={() => setCreer(true)} />}
           {ecran.onglet === "troupe" && <OngletTroupe {...commun} />}
           {ecran.onglet === "compte" && <Compte {...commun} />}
-          <Barre onglet={ecran.onglet} onOnglet={(onglet) => setEcran({ ou: "app", onglet })} />
+          <Barre onglet={ecran.onglet} onOnglet={(onglet) => setEcran({ ou: "app", onglet })} onCreer={() => setCreer(true)} />
         </>
       )}
       {voile}
@@ -704,7 +707,7 @@ function Lancement({ serie, erreur, onOk }: { serie: SeriePublique; erreur: Reac
 
 // ─── l'appli ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function OngletSerie({ serie }: { serie: SeriePublique }) {
+function OngletSerie({ serie, onCreer }: { serie: SeriePublique; onCreer: () => void }) {
   const prets = serie.personnages.filter((p) => p.fabrication === "pret").slice(0, 4);
   return (
     <>
@@ -712,13 +715,14 @@ function OngletSerie({ serie }: { serie: SeriePublique }) {
       <div className="corps">
         <Scene persos={prets} />
         <div className="lab">Cette semaine</div>
-        <div className="ligne">
-          <span style={{ fontSize: 28 }}>📸</span>
-          <div>
-            <b>Ta photo de la semaine</b>
+        <button type="button" className="c" onClick={onCreer} data-ma-semaine>
+          <span className="ic">📸</span>
+          <span>
+            <b>Ta semaine</b>
             <small>Une photo, et ta troupe en fait 4 épisodes.</small>
-          </div>
-        </div>
+          </span>
+          <span className="prix">›</span>
+        </button>
       </div>
     </>
   );
@@ -795,33 +799,21 @@ function Compte({ serie, appel }: Commun) {
   );
 }
 
-function Barre({ onglet, onOnglet }: { onglet: string; onOnglet: (o: "serie" | "troupe" | "compte") => void }) {
-  const [creer, setCreer] = useState(false);
+function Barre({ onglet, onOnglet, onCreer }: { onglet: string; onOnglet: (o: "serie" | "troupe" | "compte") => void; onCreer: () => void }) {
   return (
-    <>
-      <nav className="barre">
-        <button type="button" className={onglet === "serie" ? "on" : ""} onClick={() => onOnglet("serie")}>
-          <span>🎬</span>Ma série
-        </button>
-        <button type="button" className="plus" onClick={() => setCreer((x) => !x)}>
-          <span>＋</span>Créer
-        </button>
-        <button type="button" className={onglet === "troupe" ? "on" : ""} onClick={() => onOnglet("troupe")} data-onglet-troupe>
-          <span>🎭</span>Ma troupe
-        </button>
-        <button type="button" className={onglet === "compte" ? "on" : ""} onClick={() => onOnglet("compte")}>
-          <span>⚙️</span>Compte
-        </button>
-      </nav>
-      {creer && (
-        <div className="gen" onClick={() => setCreer(false)} style={{ fontWeight: 700 }}>
-          <span style={{ fontSize: 40 }}>📸</span>
-          L’épisode de la semaine et les annonces arrivent avec la prochaine mise à jour.
-          <button type="button" className="btn gris petit" style={{ maxWidth: 260 }}>
-            OK
-          </button>
-        </div>
-      )}
-    </>
+    <nav className="barre">
+      <button type="button" className={onglet === "serie" ? "on" : ""} onClick={() => onOnglet("serie")}>
+        <span>🎬</span>Ma série
+      </button>
+      <button type="button" className="plus" onClick={onCreer} data-creer>
+        <span>＋</span>Créer
+      </button>
+      <button type="button" className={onglet === "troupe" ? "on" : ""} onClick={() => onOnglet("troupe")} data-onglet-troupe>
+        <span>🎭</span>Ma troupe
+      </button>
+      <button type="button" className={onglet === "compte" ? "on" : ""} onClick={() => onOnglet("compte")}>
+        <span>⚙️</span>Compte
+      </button>
+    </nav>
   );
 }

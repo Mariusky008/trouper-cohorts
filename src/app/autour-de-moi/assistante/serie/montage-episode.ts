@@ -1,0 +1,310 @@
+"use client";
+
+/**
+ * 🎬 CLIKME PRO — LE MONTAGE D'UN ÉPISODE, DANS LE TÉLÉPHONE (lot P2, `docs/univers/clikme-pro.md` § 11.3 bis et 12.2).
+ *
+ * Une toile 720 × 1280 filmée (`captureStream` + `MediaRecorder`, MP4 quand le téléphone sait, sinon WebM), avec le son
+ * (Web Audio : les voix gardées de chaque réplique). Le montage, celui des essais du 20 décembre 2026 :
+ *   · un carton d'ouverture (le commerce, « Épisode n · jour », le titre) ;
+ *   · la photo de la semaine encadrée de blanc, une bande sombre dessous ; la troupe ASSISE SUR LE BORD BAS, jambes dans
+ *     le vide (leurs rushes détourés : « parle » pour celui qui parle, « calme » pour les autres ; l'Ange à gauche, le
+ *     Démon à droite) ;
+ *   · la bulle part de celui qui parle (son nom en tête, une pointe vers lui) ; à partir de trois personnages, ceux qui
+ *     écoutent sont assombris (à deux, personne) ; aucun rebond ;
+ *   · « À suivre… » (ou le nom du commerce, le dimanche).
+ */
+import { detourer } from "@/lib/direct/detourage-vert";
+import { ASSISE_DANS_LE_RUSH, margeValide } from "@/lib/direct/photo-commentee";
+import type { Role } from "@/lib/direct/serie-pro";
+
+const W = 720;
+const H = 1280;
+const CADRE = { x: 40, y: 40, l: 640, h: 1022 };
+const BORD = CADRE.y + CADRE.h;
+const FIG: Record<number, number> = { 1: 560, 2: 500, 3: 420, 4: 370 };
+const COULEUR: Partial<Record<Role, string>> = { ange: "#e0a800", demon: "#e0244f", patron: "#7c3aed" };
+const FORMATS = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+const OUVERTURE = 1.8;
+const FIN = 2.2;
+const ECART = 0.35;
+
+export type PersoMontage = { id: string; nom: string; role: Role; calme?: { video: string; marge?: number }; parle?: { video: string; marge?: number }; image?: string };
+export type RepliqueMontage = { qui: string; texte: string; son?: string };
+export type Montage = { photo: string; persos: PersoMontage[]; repliques: RepliqueMontage[]; commerce: string; n: number; jour: string; titre: string; aSuivre: string };
+
+/** Le format que ce téléphone sait filmer ("" : il ne sait pas). */
+export function formatEpisode(): string {
+  if (typeof window === "undefined" || typeof MediaRecorder === "undefined") return "";
+  if (typeof (HTMLCanvasElement.prototype as { captureStream?: unknown }).captureStream !== "function") return "";
+  return FORMATS.find((f) => MediaRecorder.isTypeSupported?.(f)) ?? "";
+}
+
+const image = (src: string) =>
+  new Promise<HTMLImageElement | null>((ok) => {
+    if (!src) return ok(null);
+    const i = new Image();
+    i.crossOrigin = "anonymous";
+    i.onload = () => ok(i);
+    i.onerror = () => ok(null);
+    i.src = src;
+  });
+const video = (src: string) =>
+  new Promise<HTMLVideoElement | null>((ok) => {
+    const v = document.createElement("video");
+    Object.assign(v, { muted: true, loop: true, playsInline: true, crossOrigin: "anonymous", preload: "auto" });
+    const fini = (x: HTMLVideoElement | null) => {
+      window.clearTimeout(t);
+      ok(x);
+    };
+    const t = window.setTimeout(() => fini(null), 8000);
+    v.oncanplay = () => fini(v.videoWidth ? v : null);
+    v.onerror = () => fini(null);
+    v.src = src;
+    v.load();
+  });
+
+/** Couper un texte en lignes qui tiennent dans `max` points. */
+function lignes(c: CanvasRenderingContext2D, t: string, max: number): string[] {
+  const out: string[] = [];
+  let l = "";
+  for (const m of t.split(/\s+/)) {
+    const essai = l ? `${l} ${m}` : m;
+    if (c.measureText(essai).width > max && l) {
+      out.push(l);
+      l = m;
+    } else l = essai;
+  }
+  if (l) out.push(l);
+  return out;
+}
+
+function rondRect(c: CanvasRenderingContext2D, x: number, y: number, l: number, h: number, r: number) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + l, y, x + l, y + h, r);
+  c.arcTo(x + l, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + l, y, r);
+  c.closePath();
+}
+
+/** L'ordre sur le bord : l'Ange à gauche, le Démon à droite, les autres au milieu. */
+const rang = (r: Role) => (r === "ange" ? 0 : r === "demon" ? 2 : 1);
+
+/**
+ * ▶ Joue l'épisode dans `toile` (et le fait entendre), et le filme si `filmer` : rend le fichier, ou null (le téléphone
+ * ne sait pas filmer, ou ça a raté). `onTemps` : où on en est (0 → 1).
+ */
+export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { filmer: boolean; onTemps?: (x: number) => void }): Promise<File | null> {
+  toile.width = W;
+  toile.height = H;
+  const c = toile.getContext("2d");
+  if (!c) return null;
+  const systeme = `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+
+  // 1. la distribution : ceux qui parlent, dans l'ordre du bord
+  const qui = Array.from(new Set(m.repliques.map((r) => r.qui)));
+  const cast = m.persos.filter((p) => qui.includes(p.id)).sort((a, b) => rang(a.role) - rang(b.role)).slice(0, 4);
+  const fig = FIG[cast.length] ?? 370;
+
+  // 2. ce qu'il faut charger
+  const photo = await image(m.photo);
+  const charges = await Promise.all(
+    cast.map(async (p) => {
+      const [calme, parle, im] = await Promise.all([p.calme ? video(p.calme.video) : null, p.parle ? video(p.parle.video) : null, p.image ? image(p.image) : null]);
+      return { p, calme, parle: parle ?? calme, im, marge: { calme: margeValide(p.calme?.marge) ?? 1, parle: margeValide((p.parle ?? p.calme)?.marge) ?? 1 } };
+    }),
+  );
+  const tampon = document.createElement("canvas");
+  const tc = tampon.getContext("2d", { willReadFrequently: true });
+
+  const Actx = (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext) as typeof AudioContext | undefined;
+  const audio = Actx ? new Actx() : null;
+  const sons = await Promise.all(
+    m.repliques.map(async (r) => {
+      if (!audio || !r.son) return null;
+      try {
+        const b = await (await fetch(r.son)).arrayBuffer();
+        return await audio.decodeAudioData(b);
+      } catch {
+        return null;
+      }
+    }),
+  );
+
+  // 3. le temps : l'ouverture, chaque réplique (sa voix, ou le temps de la lire), la fin
+  let t = OUVERTURE;
+  const plan = m.repliques.map((r, i) => {
+    const d = sons[i]?.duration ?? Math.min(4.5, 1.2 + r.texte.length * 0.055);
+    const x = { r, debut: t, fin: t + d, son: sons[i] };
+    t += d + ECART;
+    return x;
+  });
+  const total = t + FIN;
+
+  // 4. le dessin d'un instant
+  const boites = charges.map((x, i) => {
+    const cx = cast.length === 1 ? W / 2 : 90 + (i * (W - 180)) / (cast.length - 1);
+    const l = (fig * 9) / 16;
+    return { ...x, x: cx - l / 2, y: BORD - ASSISE_DANS_LE_RUSH * fig, l, h: fig, cx };
+  });
+  const personnage = (b: (typeof boites)[number], parle: boolean, sombre: boolean) => {
+    const v = parle ? b.parle : b.calme;
+    const k = parle ? b.marge.parle : b.marge.calme;
+    c.save();
+    if (sombre) c.filter = "brightness(0.55)";
+    if (v && tc && v.readyState >= 2) {
+      if (tampon.width !== v.videoWidth) Object.assign(tampon, { width: v.videoWidth, height: v.videoHeight });
+      tc.drawImage(v, 0, 0);
+      const px = tc.getImageData(0, 0, tampon.width, tampon.height);
+      detourer(px.data);
+      tc.putImageData(px, 0, 0);
+      const l = b.l / k;
+      const h = b.h / k;
+      c.drawImage(tampon, b.x + (b.l - l) / 2, b.y + ASSISE_DANS_LE_RUSH * (b.h - h), l, h);
+    } else if (b.im) c.drawImage(b.im, b.x, b.y, b.l, b.h);
+    c.restore();
+  };
+  const bulle = (b: (typeof boites)[number], texte: string, age: number) => {
+    const k = Math.min(1, age / 0.15);
+    const largeur = cast.length <= 2 ? 560 : 440;
+    c.save();
+    c.font = `800 34px ${systeme}`;
+    const ls = lignes(c, texte, largeur - 48).slice(0, 4);
+    const l = Math.max(...ls.map((x) => c.measureText(x).width), c.measureText(b.p.nom.toUpperCase()).width * 0.7) + 48;
+    const h = 62 + ls.length * 42;
+    const tete = b.y + b.h * 0.22;
+    const y = Math.max(CADRE.y + 20, tete - h - 34);
+    const x = Math.min(W - 30 - l, Math.max(30, b.cx - l / 2));
+    c.globalAlpha = k;
+    c.translate(b.cx, tete);
+    c.scale(0.7 + 0.3 * k, 0.7 + 0.3 * k);
+    c.translate(-b.cx, -tete);
+    c.shadowColor = "#0008";
+    c.shadowBlur = 18;
+    c.fillStyle = "#fff";
+    rondRect(c, x, y, l, h, 26);
+    c.fill();
+    c.beginPath();
+    const px = Math.min(x + l - 40, Math.max(x + 40, b.cx));
+    c.moveTo(px - 18, y + h - 2);
+    c.lineTo(px + 18, y + h - 2);
+    c.lineTo(b.cx, Math.min(tete - 4, y + h + 30));
+    c.fill();
+    c.shadowBlur = 0;
+    c.fillStyle = COULEUR[b.p.role] ?? "#0f9f6e";
+    c.font = `900 22px ${systeme}`;
+    c.textBaseline = "top";
+    c.fillText(b.p.nom.toUpperCase(), x + 24, y + 16);
+    c.fillStyle = "#14101f";
+    c.font = `800 34px ${systeme}`;
+    ls.forEach((ligne, i) => c.fillText(ligne, x + 24, y + 46 + i * 42));
+    c.restore();
+  };
+  const carton = (alpha: number, haut: string, milieu: string, bas: string) => {
+    c.save();
+    c.globalAlpha = alpha;
+    c.fillStyle = "#0d0a1ae6";
+    c.fillRect(0, 0, W, H);
+    c.textAlign = "center";
+    c.fillStyle = "#a78bfa";
+    c.font = `900 30px ${systeme}`;
+    c.fillText(haut, W / 2, H / 2 - 120);
+    c.fillStyle = "#fff";
+    c.font = `900 58px ${systeme}`;
+    lignes(c, milieu, W - 120)
+      .slice(0, 3)
+      .forEach((l, i) => c.fillText(l, W / 2, H / 2 - 20 + i * 66));
+    c.fillStyle = "#ff3d8b";
+    c.font = `800 30px ${systeme}`;
+    lignes(c, bas, W - 140)
+      .slice(0, 2)
+      .forEach((l, i) => c.fillText(l, W / 2, H / 2 + 200 + i * 40));
+    c.restore();
+  };
+  const dessiner = (s: number) => {
+    c.fillStyle = "#0d0a1a";
+    c.fillRect(0, 0, W, H);
+    c.fillStyle = "#fff";
+    c.fillRect(CADRE.x - 8, CADRE.y - 8, CADRE.l + 16, CADRE.h + 16);
+    if (photo) {
+      const k = Math.max(CADRE.l / photo.width, CADRE.h / photo.height);
+      const [l, h] = [CADRE.l / k, CADRE.h / k];
+      c.drawImage(photo, (photo.width - l) / 2, (photo.height - h) / 2, l, h, CADRE.x, CADRE.y, CADRE.l, CADRE.h);
+    } else {
+      c.fillStyle = "#2a1d55";
+      c.fillRect(CADRE.x, CADRE.y, CADRE.l, CADRE.h);
+    }
+    const actuelle = plan.find((x) => s >= x.debut && s < x.fin + ECART);
+    const parleur = actuelle && s < actuelle.fin ? actuelle.r.qui : null;
+    for (const b of boites) personnage(b, b.p.id === parleur, cast.length >= 3 && Boolean(actuelle) && b.p.id !== actuelle?.r.qui);
+    if (actuelle) {
+      const b = boites.find((x) => x.p.id === actuelle.r.qui);
+      if (b) bulle(b, actuelle.r.texte, s - actuelle.debut);
+    }
+    if (s < OUVERTURE) carton(s < OUVERTURE - 0.3 ? 1 : (OUVERTURE - s) / 0.3, m.commerce.toUpperCase(), m.titre, `Épisode ${m.n} · ${m.jour}`);
+    const finDebut = total - FIN;
+    if (s >= finDebut) carton(Math.min(1, (s - finDebut) / 0.3), m.commerce.toUpperCase(), m.aSuivre ? "À suivre…" : "Fin de la semaine", m.aSuivre);
+  };
+
+  // 5. jouer (et filmer)
+  const format = o.filmer ? formatEpisode() : "";
+  const sortie = audio ? audio.createMediaStreamDestination() : null;
+  let enreg: MediaRecorder | null = null;
+  const morceaux: Blob[] = [];
+  let flux: MediaStream | null = null;
+  dessiner(0);
+  if (format) {
+    const image = (toile as HTMLCanvasElement & { captureStream: (ips?: number) => MediaStream }).captureStream(30);
+    flux = new MediaStream([...image.getVideoTracks(), ...(sortie ? sortie.stream.getAudioTracks() : [])]);
+    try {
+      enreg = new MediaRecorder(flux, { mimeType: format, videoBitsPerSecond: 2_200_000 });
+    } catch {
+      enreg = null;
+    }
+  }
+  const fin = new Promise<void>((ok) => {
+    if (!enreg) return ok();
+    enreg.ondataavailable = (x) => x.data.size && morceaux.push(x.data);
+    enreg.onstop = () => ok();
+    enreg.onerror = () => ok();
+  });
+  await audio?.resume().catch(() => undefined);
+  for (const b of charges) for (const v of [b.calme, b.parle]) void v?.play().catch(() => undefined);
+  enreg?.start(250);
+  const t0 = audio ? audio.currentTime + 0.05 : 0;
+  if (audio)
+    for (const x of plan)
+      if (x.son) {
+        const src = audio.createBufferSource();
+        src.buffer = x.son;
+        if (sortie) src.connect(sortie);
+        src.connect(audio.destination);
+        src.start(t0 + x.debut);
+      }
+  const debut = performance.now();
+  await new Promise<void>((ok) => {
+    const tour = () => {
+      const s = (performance.now() - debut) / 1000;
+      dessiner(Math.min(s, total));
+      o.onTemps?.(Math.min(1, s / total));
+      if (s >= total) return ok();
+      if (document.hidden) window.setTimeout(tour, 33);
+      else requestAnimationFrame(tour);
+    };
+    requestAnimationFrame(tour);
+  });
+  if (enreg && enreg.state !== "inactive") {
+    enreg.requestData?.();
+    enreg.stop();
+  }
+  await Promise.race([fin, new Promise((ok) => window.setTimeout(ok, 3000))]);
+  flux?.getTracks().forEach((x) => x.stop());
+  for (const b of charges) for (const v of [b.calme, b.parle]) v?.pause();
+  void audio?.close().catch(() => undefined);
+  if (!format || !morceaux.length) return null;
+  const type = format.split(";")[0];
+  const blob = new Blob(morceaux, { type });
+  if (blob.size < 10_000) return null;
+  return new File([blob], `episode-${m.n}.${type === "video/mp4" ? "mp4" : "webm"}`, { type });
+}

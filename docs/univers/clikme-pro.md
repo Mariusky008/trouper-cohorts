@@ -461,7 +461,23 @@ dans la CI (réponses enregistrées).
   - le coût de chaque génération est compté par mois dans `serie.json` (`couts`) dès qu'elle part ; le plafond : P7 ;
   - au-delà de 5 personnages : refusé (402) en attendant P6 (Stripe, 9,90 €) ;
   - essai : `scripts/navigateur/serie-pro.mjs`.
-- P2 à P7 : à faire.
+- **P2 codé (20 décembre 2026)** : « ＋ Créer » ouvre la semaine.
+  - la photo de la semaine (`semaines/<lundi>/photo.jpg`) ; une autre photo recommence la semaine tant qu'aucun épisode
+    n'est validé ;
+  - l'histoire : le moteur de texte (`gemini-3.8-flash`, ≈ 0,004 $) reçoit la photo et la bible
+    (`serie-pro-semaine.ts`, `consigneSemaine` : la troupe avec ses jauges, le ton, aucun fait réel inventé, jamais
+    rien d'humiliant pour une vraie personne) et rend 4 épisodes liés (lundi, mercredi, vendredi, dimanche), 3 à 6
+    répliques chacun, un « À suivre » sauf le dimanche ; « ↻ Autre histoire » et « ↻ Refaire l'épisode » (un seul) ;
+    un épisode validé n'est jamais réécrit ;
+  - les voix : Gemini TTS (`gemini-3.8-flash-tts`, ≈ 0,0015 $ par réplique), la voix fixe de chaque personnage, gardée
+    en WAV et rejouée sans payer ; un gros mot (`^…^`) est bipé : « #@%! » à l'écran, « bip » à la voix (sauf Sans
+    filtre) ;
+  - le montage, dans le téléphone (`montage-episode.ts`) : carton d'ouverture, photo encadrée de blanc, la troupe assise
+    sur le bord (rushes « parle » / « calme » détourés), bulle qui part de celui qui parle avec son nom, écoutants
+    assombris à partir de trois, « À suivre… » ; filmé avec le son (MediaRecorder), déposé par une adresse signée,
+    puis validé.
+  - Pas encore : l'épisode 1 en spectacle (scène animée), Précédemment, la mémoire (P3) ; Partager / Enregistrer (P4).
+- P3 à P7 : à faire.
 
 ---
 

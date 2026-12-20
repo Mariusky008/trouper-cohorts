@@ -12,6 +12,10 @@
  *   · `lien` {id} : le lien d'un employé (son selfie, son caractère, son accord, sans compte) ;
  *   · `avancer` : un passage de la fabrique ; `refaire` {id} ;
  *   · `lancer` : « Entrer dans ma série ».
+ * La semaine (lot P2, `serie-pro-semaine-serveur.ts`) :
+ *   · `semaine` : celle en cours ; `photo` {photo} : la photo de la semaine ;
+ *   · `ecrire` {n?} : les quatre épisodes (ou celui-là, « ↻ Refaire ») ; `voix` {n} : les voix d'un épisode ;
+ *   · `depot` {n, type} : où déposer l'épisode monté par le téléphone ; `valider-episode` {n, fichier}.
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -46,6 +50,7 @@ import {
   refairePersonnage,
   seriePublique,
 } from "@/lib/direct/serie-pro-serveur";
+import { deposerPhoto, depotEpisode, direLEpisode, ecrireLHistoire, lireLaSemaine, semainePublique, validerEpisode } from "@/lib/direct/serie-pro-semaine-serveur";
 
 export const dynamic = "force-dynamic";
 /** Une image prend de trente secondes à deux minutes. */
@@ -178,6 +183,45 @@ export async function POST(request: Request) {
       serie = { ...serie, lancee: serie.lancee ?? new Date().toISOString() };
       await ecrireSerie(supabase, siteId, serie);
       return rendre(serie);
+    }
+
+    // ─── la semaine (lot P2) ───
+    if (["semaine", "photo", "ecrire", "voix", "depot", "valider-episode"].includes(action)) {
+      if (!serie.lancee) return non("Entre d’abord dans ta série.");
+      const avecSemaine = async (sem: Awaited<ReturnType<typeof lireLaSemaine>>, plus: Record<string, unknown> = {}) => rendre(serie, { semaine: sem ? await semainePublique(supabase, siteId, sem) : null, ...plus });
+      let sem = await lireLaSemaine(supabase, siteId);
+      if (action === "semaine") return avecSemaine(sem);
+      if (action === "photo") {
+        const photo = photoDe(p?.photo);
+        if (!photo) return non("Photo manquante ou trop lourde (3 Mo au plus).");
+        const r = await deposerPhoto(supabase, siteId, photo);
+        if ("erreur" in r) return non(r.erreur);
+        return avecSemaine(r.semaine);
+      }
+      if (!sem) return non("Prends d’abord la photo de la semaine.");
+      const n = Number(p?.n);
+      if (action === "ecrire") {
+        const r = await ecrireLHistoire(supabase, siteId, serie, sem, n >= 1 && n <= 4 ? n : undefined);
+        if ("erreur" in r) return non(r.erreur, r.statut);
+        serie = r.serie;
+        return avecSemaine(r.semaine);
+      }
+      if (!(n >= 1 && n <= 4)) return non("Quel épisode ?");
+      if (action === "voix") {
+        const r = await direLEpisode(supabase, siteId, serie, sem, n);
+        if ("erreur" in r) return non(r.erreur, r.statut);
+        serie = r.serie;
+        return avecSemaine(r.semaine);
+      }
+      if (action === "depot") {
+        const r = await depotEpisode(supabase, siteId, sem, n, s(p?.type));
+        if ("erreur" in r) return non(r.erreur, 502);
+        return NextResponse.json({ ok: true, ...r });
+      }
+      const r = await validerEpisode(supabase, siteId, sem, n, s(p?.fichier));
+      if ("erreur" in r) return non(r.erreur);
+      sem = r.semaine;
+      return avecSemaine(sem);
     }
 
     return non("Action inconnue.");

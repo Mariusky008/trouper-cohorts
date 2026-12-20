@@ -1010,6 +1010,26 @@ http
         const parts = q.contents?.[0]?.parts ?? [];
         const texte = String(parts.find((p) => p?.text)?.text ?? "");
         const img = parts.find((p) => p?.inlineData?.data)?.inlineData?.data ?? "";
+        const cfg = q.generationConfig ?? {};
+        // 🔊 (ClikMe Pro, lot P2) LA FAUSSE VOIX : 0,6 s d'un son doux (PCM 16 bits, 24 kHz) ; « GVOIX <moteur> <voix> <texte> »
+        if ((cfg.responseModalities ?? []).includes("AUDIO")) {
+          const voix = cfg.speechConfig?.voiceConfig?.prebuiltVoiceConfig?.voiceName ?? "-";
+          consignesIA.push(`GVOIX ${genere[1]} ${voix} ${texte}`);
+          const pcm = Buffer.alloc(24000 * 0.6 * 2);
+          for (let i = 0; i < pcm.length / 2; i++) pcm.writeInt16LE(Math.round(Math.sin(i / 20) * 1500), i * 2);
+          return repondre(res, 200, { candidates: [{ content: { parts: [{ inlineData: { mimeType: "audio/L16;codec=pcm;rate=24000", data: pcm.toString("base64") } }] } }] });
+        }
+        // ✍️ (ClikMe Pro, lot P2) LE FAUX AUTEUR DE LA SEMAINE : les personnages `[id:…]` de la consigne parlent chacun leur
+        // tour ; quatre épisodes, ou celui demandé (« n = 3 ») ; « GTEXTE <moteur> <consigne> ». « TEXTE-ILLISIBLE » : du vide.
+        if (cfg.responseMimeType === "application/json") {
+          consignesIA.push(`GTEXTE ${genere[1]} ${texte}`);
+          if (texte.includes("TEXTE-ILLISIBLE")) return repondre(res, 200, { candidates: [{ content: { parts: [{ text: "pas du json" }] } }] });
+          const ids = [...new Set([...texte.matchAll(/\[id:([a-z0-9]{8})\]/g)].map((x) => x[1]))];
+          const seul = Number(/un seul épisode, n = (\d)/.exec(texte)?.[1]) || 0;
+          const ep = (n) => ({ n, titre: `Le croissant ${seul ? "revu" : "de la discorde"} ${n}`, repliques: ids.slice(0, 4).map((id, i) => ({ qui: id, texte: i === 1 ? `Réplique ${i + 1} de l'épisode ${n}, avec un ^gros mot^ !` : `Réplique ${i + 1} de l'épisode ${n}.` })), aSuivre: n < 4 ? `Demain, la suite ${n + 1}…` : "" });
+          const plan = { titre: "La semaine du croissant", episodes: seul ? [ep(seul)] : [1, 2, 3, 4].map(ep) };
+          return repondre(res, 200, { candidates: [{ content: { parts: [{ text: JSON.stringify(plan) }] } }] });
+        }
         const sharp = (await import("sharp")).default;
         const m = img ? await sharp(Buffer.from(img, "base64")).metadata().catch(() => null) : null;
         consignesIA.push(`GIMAGE ${genere[1]} ${m ? `${m.width}x${m.height}` : "aucune"} ${texte}`);

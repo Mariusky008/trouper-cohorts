@@ -5,8 +5,10 @@
 // éteint la vulgarité ; le selfie du patron (sans accord : refusé ; avec : son Mini-moi, et la consigne envoyée au
 // moteur) ; la fabrique qui avance (l'Ange et le Démon à partir du Mini-moi du patron, puis deux rushes par personnage,
 // assis avec la marge des ailes) ; un employé par lien (sans compte : sa fiche, son selfie, son accord) ; le 6e
-// personnage refusé (5 compris) ; « Entrer dans ma série » ; l'employé qui sort de la série (son lien ne marche plus).
-// Puis l'écran, chez Lou : la carte « Ma série » du comptoir, les six étapes de l'inscription jusqu'à « Ma troupe ».
+// personnage refusé (5 compris) ; « Entrer dans ma série » ; la semaine (la photo, quatre épisodes écrits, les voix,
+// « Refaire » un épisode, l'épisode monté déposé et validé, jamais réécrit) ; l'employé qui sort de la série (son lien ne marche plus).
+// Puis l'écran, chez Lou : la carte « Ma série » du comptoir, les six étapes de l'inscription jusqu'à « Ma troupe », puis
+// ＋ Créer : la photo, les quatre épisodes, le premier monté et filmé dans le téléphone, validé.
 // Rien ne déborde, aucune erreur.
 import { BASE, D, F, lancer } from "./commun.mjs";
 import { SITES } from "./semer.mjs";
@@ -96,6 +98,42 @@ vrai(s.coutMois > 1 && s.coutMois < 1.3, `le coût du mois est compté (${s.cout
 s = (await pro(B, "lancer")).serie;
 vrai(Boolean(s.lancee), "Entrer dans ma série");
 
+
+// ─── la semaine (lot P2) ───
+vrai((await pro(B, "semaine")).semaine === null, "pas encore de semaine");
+vrai((await pro(B, "ecrire")).statut === 400, "écrire sans photo : refusé");
+const PHOTO = `data:image/jpeg;base64,${(await sharp({ create: { width: 800, height: 600, channels: 3, background: { r: 200, g: 140, b: 60 } } }).jpeg().toBuffer()).toString("base64")}`;
+r = await pro(B, "photo", { photo: PHOTO });
+vrai(r.statut === 200 && r.semaine?.photoUrl && r.semaine.episodes.length === 0, "la photo de la semaine");
+r = await pro(B, "ecrire");
+let sem = r.semaine;
+const ids = s.personnages.map((x) => x.id);
+vrai(r.statut === 200 && sem.episodes.length === 4 && sem.episodes.every((e) => e.etat === "ecrit" && e.repliques.every((x) => ids.includes(x.qui))), "quatre épisodes écrits, seuls les personnages de la troupe parlent");
+vrai(sem.episodes.map((e) => e.jour).join() === "Lundi,Mercredi,Vendredi,Dimanche" && sem.episodes[3].aSuivre === "", "lundi, mercredi, vendredi, dimanche ; pas d'« À suivre » le dimanche");
+consignes = await ia();
+const ecrite = consignes.find((x) => x.startsWith("GTEXTE"));
+vrai(ecrite.includes("« Chez Bergine » (Restaurant)") && ecrite.includes("Vulgarité au plus 0/5") && ecrite.includes("N'invente AUCUN fait réel"), "la consigne : le commerce, le ton Familial, aucun fait inventé");
+r = await pro(B, "voix", { n: 1 });
+sem = r.semaine;
+const e1 = sem.episodes[0];
+vrai(e1.etat === "voix" && e1.repliques.every((x) => x.son), "les voix de l'épisode 1");
+const voixDites = (await ia()).filter((x) => x.startsWith("GVOIX"));
+vrai(voixDites.length === e1.repliques.length && voixDites.some((x) => x.includes(" Charon ")) && voixDites.some((x) => x.includes("avec un bip !")), "une voix fixe par personnage, le gros mot devient « bip »");
+r = await pro(B, "ecrire", { n: 2 });
+sem = r.semaine;
+vrai(sem.episodes[1].titre.includes("revu") && sem.episodes[1].refaits === 1 && sem.episodes[0].repliques.every((x) => x.son), "« Refaire » l'épisode 2 seul : le 1 ne bouge pas");
+r = await pro(B, "depot", { n: 1, type: "video/webm" });
+vrai(r.statut === 200 && r.jeton && /^ep1-[a-z0-9]+\.webm$/.test(r.fichier), "où déposer l'épisode monté");
+const forme = new FormData();
+forme.append("", new Blob([Buffer.alloc(20_000, 1)], { type: "video/webm" }), "ep.webm");
+const envoi = await fetch(`${FAUX}/storage/v1/object/upload/sign/${r.seau}/${r.chemin}?token=${r.jeton}`, { method: "PUT", body: forme });
+vrai(envoi.ok, "le téléphone le dépose");
+vrai((await pro(B, "valider-episode", { n: 1, fichier: "ep1-faux.webm" })).statut === 400, "valider un épisode qui n'est pas arrivé : refusé");
+r = await pro(B, "valider-episode", { n: 1, fichier: r.fichier });
+vrai(r.statut === 200 && r.semaine.episodes[0].etat === "valide" && r.semaine.episodes[0].video, "l'épisode 1 est validé, gardé");
+vrai((await pro(B, "ecrire")).statut === 400 && (await pro(B, "ecrire", { n: 1 })).statut === 400, "un épisode validé n'est jamais réécrit");
+vrai((await pro(B, "photo", { photo: PHOTO })).statut === 400, "la photo reste celle de la semaine");
+
 // elle sort de la série
 vrai((await invite(jeton, "sortir")).sorti === true, "Élodie sort de la série");
 s = (await pro(B, "etat")).serie;
@@ -151,6 +189,20 @@ await p.click("[data-onglet-troupe]");
 await p.waitForSelector(".perso");
 vrai((await p.locator(".perso:not(.ajout)").count()) === 4, "Ma troupe : Lou, son Ange, son Démon, le client fidèle");
 await p.screenshot({ path: `${D}/serie-pro-6-ma-troupe.png` });
+// la semaine, à l'écran
+await p.click("[data-creer]");
+await p.setInputFiles("[data-photo-semaine]", { name: "photo.jpg", mimeType: "image/jpeg", buffer: Buffer.from(PHOTO.split(",")[1], "base64") });
+await p.waitForSelector('[data-episode="1"]', { timeout: 60_000 });
+vrai((await p.locator("[data-episode]").count()) === 4, "à l'écran : les quatre épisodes de la semaine");
+await p.screenshot({ path: `${D}/serie-pro-7-semaine.png` });
+await p.click('[data-episode="1"]');
+await p.click("[data-monter]");
+await p.waitForTimeout(3500);
+await p.screenshot({ path: `${D}/serie-pro-8-montage.png` });
+await p.waitForSelector("[data-valider-episode]", { timeout: 40_000 });
+await p.click("[data-valider-episode]");
+await p.waitForSelector('[data-episode="1"]:has-text("Prêt")', { timeout: 30_000 });
+vrai(true, "l'épisode monté dans le téléphone, filmé, validé");
 const deborde = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
 vrai(!deborde, "rien ne déborde");
 vrai(!erreurs.length, `aucune erreur (${erreurs.join(" | ")})`);
