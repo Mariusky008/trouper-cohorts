@@ -294,7 +294,10 @@ bizarrement ». Règles de montage, pour tous les épisodes :
   caméra) ; les personnages sans rush de bouche restent calmes.
 - **L'Ange et le Démon tournent la tête** vers celui qui parle quand ils écoutent (rushes « regarde » existants).
 - **Les ailes de l'Ange ne sont jamais coupées** : ni sur les côtés, ni sous le bord ; elles peuvent dépasser de la photo.
-  Les rushes de l'Ange se tournent avec une marge autour de lui (comme `MARGE_AILES` dans l'appli).
+  Les rushes de l'Ange se tournent avec une marge autour de lui (comme `MARGE_AILES` dans l'appli), pour tous les gestes
+  (calme, parle, regarde, rit, se cache le visage) et toutes les poses ; de profil, l'image de départ met l'aile qui pend
+  **devant** le rebord, jamais derrière. Les rushes des essais du 20 décembre 2026 restent tels quels (choix du
+  propriétaire).
 - **La photo est encadrée** (bord blanc) avec une bande sombre dessous, pour que l'Ange et le Démon soient vraiment assis
   sur le bord, jambes dans le vide, sans être coupés.
 
