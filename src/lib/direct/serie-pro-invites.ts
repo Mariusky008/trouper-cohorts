@@ -26,7 +26,7 @@ export const EPISODE_DES_INVITES = 1;
 /** Les rôles proposés au client guest (le pro peut aussi écrire le sien). Sans accord de genre. */
 export const ROLES_GUEST = ["Toujours là à 8 h", "A tout vu", "Jamais content", "Le témoin du crime"] as const;
 /** Les sujets de quartier proposés pour un cross-over (le pro peut aussi écrire le sien). */
-export const SUJETS_QUARTIER = ["Le défi du vendredi", "La plus belle vitrine", "L’objet disparu", "La place de parking"] as const;
+export const SUJETS_QUARTIER = ["Le défi de la semaine", "La plus belle vitrine", "L’objet disparu", "La place de parking"] as const;
 
 export type InvitePerso = {
   /** Un id de personnage (8 caractères), propre à l'épisode. */
