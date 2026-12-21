@@ -21,6 +21,7 @@ import type { AnnoncePublique } from "@/lib/direct/serie-pro-annonce-serveur";
 import { fichierRappels } from "./partager";
 import { CLE_RETOUR } from "@/app/serie-pro/paye/retour";
 import { LigneCredits } from "./credits";
+import { DemandesRecues } from "./invites";
 import { HOTE_PRO } from "@/lib/hote-pro";
 
 /** (P6) La commande d'un personnage payé, gardée le temps du paiement : au retour, on reprend là (selfie, lien…). */
@@ -824,6 +825,7 @@ function OngletSerie({ serie, appel, onCreer, onAnnonces }: { serie: SeriePubliq
       <Haut titre={serie.commerce.nom} etape="Saison 1" />
       <div className="corps">
         <Scene persos={prets} />
+        <DemandesRecues appel={appel as unknown as Parameters<typeof DemandesRecues>[0]["appel"]} />
         {epinglees.map((a) => (
           <div key={a.id} className="ligne" style={{ display: "block" }} data-epinglee={a.id}>
             <button type="button" onClick={onAnnonces} style={{ background: "none", border: "none", color: "var(--txt)", padding: 0, textAlign: "left", cursor: "pointer", width: "100%" }}>

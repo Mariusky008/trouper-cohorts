@@ -677,6 +677,8 @@ const interactionsEssai = new Map();
 /** Une fausse MP4 : « ftyp » à son cinquième octet, comme une vraie, puis sa marque. */
 const fauxMp4 = (marque) => Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypmp42"), Buffer.alloc(1200), Buffer.from(marque)]);
 const consignesIA = [];
+/** 🛡️ (ClikMe Pro) le prochain contrôle du spectacle dira « raté » (`POST /__controle-rate`). */
+let controleRate = false;
 /** 💳 (ClikMe Pro, lot P6) les sessions du faux Stripe Checkout. */
 const sessionsStripe = new Map();
 const pagesLues = [];
@@ -1025,6 +1027,14 @@ http
         }
         // ✍️ (ClikMe Pro, lot P2) LE FAUX AUTEUR DE LA SEMAINE : les personnages `[id:…]` de la consigne parlent chacun leur
         // tour ; quatre épisodes, ou celui demandé (« n = 3 ») ; « GTEXTE <moteur> <consigne> ». « TEXTE-ILLISIBLE » : du vide.
+        // 🛡️ (ClikMe Pro) LE FAUX CONTRÔLE DU SPECTACLE : « GCONTROLE <moteur> <type reçu> » ; montrable, sauf demandé
+        if (cfg.responseMimeType === "application/json" && texte.startsWith("You check a short silent animated video")) {
+          const type = parts.find((p) => p?.inlineData)?.inlineData?.mimeType ?? "-";
+          consignesIA.push(`GCONTROLE ${genere[1]} ${type}`);
+          const rate = controleRate;
+          controleRate = false;
+          return repondre(res, 200, { candidates: [{ content: { parts: [{ text: JSON.stringify(rate ? { ok: false, raison: "Un personnage de trop est apparu." } : { ok: true, raison: "" }) }] } }] });
+        }
         if (cfg.responseMimeType === "application/json") {
           consignesIA.push(`GTEXTE ${genere[1]} ${texte}`);
           if (texte.includes("TEXTE-ILLISIBLE")) return repondre(res, 200, { candidates: [{ content: { parts: [{ text: "pas du json" }] } }] });
@@ -1039,10 +1049,14 @@ http
           // (P3) « Précédemment » : l'Ange puis le Démon, dès l'épisode 2 (et à l'épisode 1 s'il y a une mémoire)
           const cotes = /l'Ange \[id:([a-z0-9]{8})\] puis le Démon \[id:([a-z0-9]{8})\]/.exec(texte);
           const memoire = texte.includes("LA MÉMOIRE DE LA SÉRIE");
+          // ⭐🏘️ les invités de l'épisode spectacle : ils jouent dans l'épisode 1 (avec deux de la troupe)
+          const partInvites = texte.split("LES INVITÉS DE L'ÉPISODE")[1]?.split("\n\n")[0] ?? "";
+          const invites = [...new Set([...partInvites.matchAll(/\[id:([a-z0-9]{8})\]/g)].map((x) => x[1]))];
+          const troupe = ids.filter((id) => !invites.includes(id));
           const ep = (n) => ({
             n,
             titre: `Le croissant ${seul ? "revu" : "de la discorde"} ${n}`,
-            repliques: ids.slice(0, 4).map((id, i) => ({ qui: id, texte: i === 1 ? `Réplique ${i + 1} de l'épisode ${n}, avec un ^gros mot^ !` : `Réplique ${i + 1} de l'épisode ${n}.` })),
+            repliques: (n === 1 && invites.length ? [...troupe.slice(0, 2), ...invites] : troupe.slice(0, 4)).map((id, i) => ({ qui: id, texte: i === 1 ? `Réplique ${i + 1} de l'épisode ${n}, avec un ^gros mot^ !` : `Réplique ${i + 1} de l'épisode ${n}.` })),
             precedemment: cotes && (n > 1 || memoire) ? [{ qui: cotes[1], texte: `Précédemment, l'Ange se souvient (${n}).` }, { qui: cotes[2], texte: `Et le Démon s'en moque (${n}).` }] : [],
             aSuivre: n < 4 ? `Demain, la suite ${n + 1}…` : "",
           });
@@ -1116,6 +1130,10 @@ http
         return repondre(res, 200, { name: "files/video1", mimeType: "video/mp4", uri: "http://127.0.0.1:54321/gemini/v1beta/files/video1", downloadUri: "http://127.0.0.1:54321/gemini/v1beta/files/video1:download?alt=media", state: "ACTIVE" });
       }
       if (url.pathname === "/__ia") return repondre(res, 200, consignesIA);
+      if (url.pathname === "/__controle-rate" && req.method === "POST") {
+        controleRate = true;
+        return repondre(res, 200, { ok: true });
+      }
       // ✍️ (lot M1) LE FAUX SITE DES APERÇUS DE LIENS (`CLIKME_APERCU_ESSAI_BASE`, les noms en `.essai.invalid`) : une page
       // avec ses balises de partage et son affiche ; une page sans titre ; une page lente (plus de 5 s) ; une redirection ;
       // `/__pages` : les pages demandées (le serveur n'est jamais venu lire ce qu'il devait refuser).

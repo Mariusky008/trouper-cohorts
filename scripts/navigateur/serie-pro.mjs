@@ -544,4 +544,105 @@ vrai((lienMax.headers.get("location") ?? "").includes("/autour-de-moi/assistante
   vrai(!err2.length, `🚪 aucune erreur (${err2.join(" | ")})`);
   await b2.close();
 }
+
+// ⭐🏘️ les invités de l'épisode spectacle (21 déc.) : un client guest (sans compte) et un voisin (Chez Bergine, à Dax)
+{
+  r = await creer({ nom: "Le Fournil", metier: "Boulangerie", ville: "Dax" });
+  const M = r.slug;
+  const TM = r.token;
+  const fo = (action, plus = {}) => pro(M, action, plus, TM);
+  s = (await fo("etat")).serie;
+  await fo("selfie", { id: role(s, "patron").id, selfie: SELFIE, accord: true });
+  for (let i = 0; i < 40 && !(s = (await fo("avancer")).serie).personnages.every((p) => p.fabrication === "pret"); i++);
+  vrai((await fo("lancer")).serie.lancee, "⭐ Le Fournil : sa série est lancée");
+  await fo("photo", { photo: PHOTO });
+  await fo("ecrire");
+  // ⭐ le client guest
+  r = await fo("invite-client", { prenom: "Aurélia", role: "A tout vu" });
+  const lienGuest = r.lien;
+  vrai(r.statut === 200 && /^\/serie-pro\/guest\/[A-Za-z0-9_-]{24,}$/.test(lienGuest) && r.semaine.invites[0].etat === "invite", "⭐ le client guest : son lien");
+  vrai((await fo("invite-client", { prenom: "Paul", role: "A tout vu" })).statut === 400, "⭐ un seul client guest par semaine");
+  const jg = lienGuest.split("/").pop();
+  const guest = async (action, plus = {}) => {
+    const x = await fetch(`${BASE}/api/serie-pro/guest`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jeton: jg, action, ...plus }) });
+    return { statut: x.status, ...(await x.json().catch(() => ({}))) };
+  };
+  vrai((await guest("etat")).guest?.prenom === "Aurélia" && (await guest("etat")).guest.commerce === "Le Fournil", "⭐ son lien : qui l'invite, son rôle");
+  vrai((await guest("selfie", { selfie: SELFIE })).statut === 400, "⭐ pas de selfie sans son accord");
+  r = await guest("selfie", { selfie: SELFIE, accord: true });
+  vrai(r.statut === 200 && r.guest.etat === "pret" && r.guest.image, "⭐ son selfie : son Mini-moi est prêt");
+  vrai((await ia()).some((x) => x.startsWith("GIMAGE") && x.includes("client du commerce") && x.includes("Boulangerie")), "⭐ son Mini-moi, en client de la boulangerie");
+  // 🏘️ le voisin
+  r = await fo("voisins");
+  vrai(r.voisins?.some((v) => v.slug === SITES.bergine.slug) && !r.voisins.some((v) => v.slug === M), "🏘️ les commerces de sa ville qui ont leur série");
+  r = await fo("invite-voisin", { voisin: SITES.bergine.slug, sujet: "La plus belle vitrine" });
+  vrai(r.statut === 200 && r.semaine.invites.some((i) => i.sorte === "voisin" && i.etat === "invite"), "🏘️ la demande part chez Bergine");
+  r = await pro(B, "demandes");
+  const dem = r.demandes?.[0];
+  vrai(dem?.de.nom === "Le Fournil" && dem.etat === "attente" && dem.sujet === "La plus belle vitrine", "🏘️ Bergine reçoit la demande dans sa série");
+  r = await pro(B, "demande-repondre", { id: dem.id, oui: true });
+  vrai(r.statut === 200 && r.demandes[0].etat === "accepte", "🏘️ Bergine dit oui");
+  r = await fo("ecrire", { n: 1 });
+  const e1i = r.semaine.episodes[0];
+  const idsInvites = r.semaine.invites.flatMap((i) => i.persos.map((p) => p.id));
+  vrai(r.statut === 200 && idsInvites.length === 3 && idsInvites.every((id) => e1i.repliques.some((x) => x.qui === id)) && r.semaine.episodes.slice(1).every((e) => e.repliques.every((x) => !idsInvites.includes(x.qui))), "⭐🏘️ l'épisode 1 réécrit : Aurélia, le patron et le Démon de Bergine y jouent, et seulement là");
+  const ecritInv = (await ia()).filter((x) => x.startsWith("GTEXTE")).pop();
+  vrai(ecritInv.includes("LES INVITÉS DE L'ÉPISODE 1") && ecritInv.includes("« A tout vu »") && ecritInv.includes("« La plus belle vitrine »") && ecritInv.includes("JAMAIS un mot contre son commerce"), "⭐🏘️ la consigne : leur rôle, le sujet de quartier, jamais contre son commerce");
+  r = await fo("spectacle");
+  vrai(r.statut === 400 && /relit encore/.test(r.error ?? ""), "🏘️ pas de tournage tant que Bergine n'a pas relu");
+  r = await pro(B, "demandes");
+  const aRelire = r.demandes[0].repliques.find((x) => x.sien);
+  vrai(r.demandes[0].ecrit && !r.demandes[0].relu && aRelire, "🏘️ Bergine voit ses répliques à relire");
+  r = await pro(B, "demande-relire", { id: dem.id, lignes: [{ i: aRelire.i, texte: "Ma vitrine brille plus que ton four, voisin !" }] });
+  vrai(r.statut === 200 && r.demandes[0].relu, "🏘️ Bergine change une réplique et dit « Ça me va »");
+  // 🖥️ à l'écran : chez Le Fournil, l'épisode 1 et ses invités ; chez Bergine, la demande
+  {
+    const b3 = await lancer();
+    const q = await (await b3.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 })).newPage();
+    const err3 = [];
+    q.on("pageerror", (x) => err3.push(String(x)));
+    await q.goto(`${BASE}/autour-de-moi/assistante/serie?site=${M}&k=${TM}`, { waitUntil: "networkidle" });
+    await q.click("[data-creer]");
+    await q.click("[data-creer-semaine]");
+    await q.click('[data-episode="1"]');
+    await q.waitForSelector("[data-invites]");
+    vrai((await q.locator("[data-invite]").count()) === 2 && (await q.locator('[data-invite="voisin"]').innerText()).includes("a relu"), "🖥️ l'épisode 1 montre ses deux invités");
+    await q.screenshot({ path: `${D}/serie-pro-40-invites.png`, fullPage: true });
+    await q.goto(`${BASE}/serie-pro/guest/${jg}`, { waitUntil: "networkidle" });
+    vrai(await q.isVisible("[data-guest-retirer]"), "🖥️ la page du client guest : son Mini-moi joue, il peut se retirer");
+    await q.screenshot({ path: `${D}/serie-pro-41-guest.png` });
+    await q.goto(`${BASE}/autour-de-moi/assistante/serie?site=${B}&k=jeton-test`, { waitUntil: "networkidle" });
+    await q.waitForSelector("[data-demande]");
+    await q.screenshot({ path: `${D}/serie-pro-42-demande.png` });
+    vrai(!err3.length, `🖥️ aucune erreur (${err3.join(" | ")})`);
+    await b3.close();
+  }
+  // ★ le spectacle avec ses invités, et 🛡️ ses garde-fous
+  r = await fo("spectacle");
+  vrai(r.statut === 200, "★ avec la relecture de Bergine, le spectacle part");
+  consignes = await ia();
+  const img = consignes.filter((x) => x.startsWith("GIMAGE gemini-3-pro-image")).pop();
+  const omni = consignes.filter((x) => x.startsWith("OMNI")).pop();
+  vrai(img.includes("Aurélia") && img.includes("Bergine"), "★ Aurélia et Bergine entrent dans la photo");
+  vrai(omni.includes("lips stay CLOSED") && omni.includes("never into the void") && omni.includes("NOBODY speaks"), "🛡️ la scène : bouches fermées, regards vers les autres, personne ne parle");
+  await fetch(`${FAUX}/__controle-rate`, { method: "POST" });
+  await fo("spectacle-suivre");
+  r = await fo("spectacle-suivre");
+  vrai(r.semaine.episodes[0].spectacle?.etat === "rate" && /gratuit/.test(r.semaine.episodes[0].spectacle.erreur) && (await ia()).some((x) => x.startsWith("GCONTROLE") && x.includes("video/mp4")), "🛡️ le contrôle voit un défaut : la scène n'est pas montrée");
+  r = await fo("spectacle");
+  vrai(r.statut === 200 && !r.serie.refaits && !r.serie.credits, "🛡️ la scène ratée se retourne sans rien prendre au pro");
+  await fo("spectacle-suivre");
+  r = await fo("spectacle-suivre");
+  vrai(r.semaine.episodes[0].spectacle?.etat === "pret", "🛡️ la scène refaite passe le contrôle");
+  r = await fo("voix", { n: 1 });
+  vrai(r.semaine.episodes[0].repliques.every((x) => x.son) && (await ia()).some((x) => x.startsWith("GVOIX") && x.includes(" Kore ")), "⭐ les voix de l'épisode, celle d'Aurélia comprise");
+  r = await fo("depot", { n: 1, type: "video/webm" });
+  const f2 = new FormData();
+  f2.append("", new Blob([Buffer.alloc(20_000, 1)], { type: "video/webm" }), "ep.webm");
+  await fetch(`${FAUX}/storage/v1/object/upload/sign/${r.seau}/${r.chemin}?token=${r.jeton}`, { method: "PUT", body: f2 });
+  r = await fo("valider-episode", { n: 1, fichier: r.fichier });
+  vrai(r.statut === 200 && r.semaine.episodes[0].etat === "valide", "★ l'épisode du cross-over est validé");
+  r = await pro(B, "demandes");
+  vrai(r.demandes[0].sorti && r.demandes[0].lien && (await fetch(`${BASE}/serie-pro/episode/${r.demandes[0].lien}`)).ok, "🏘️ l'épisode revient chez Bergine, à partager dans sa série");
+}
 console.log("🎬 Ma série : tout est bon.");

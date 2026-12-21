@@ -128,6 +128,20 @@ export type Serie = {
   rappel?: { heure: number } | null;
   /** (P5) Les annonces du mois qui ont un quota (dans la scène, animée) : « 2026-12 » → compte. */
   annoncesMois?: Record<string, { scene: number; animee: number }>;
+  /** 🏘️ Les demandes reçues d'autres commerces (un cross-over dans LEUR épisode spectacle ; `serie-pro-invites.ts`). */
+  demandes?: Demande[];
+};
+/** 🏘️ Une demande de cross-over reçue : sa réponse, et l'épisode qui en est sorti. */
+export type Demande = {
+  /** L'id de l'invité, dans la semaine de celui qui invite. */
+  id: string;
+  de: { siteId: string; slug: string; nom: string; metier: string };
+  sujet: string;
+  semaine: string;
+  etat: "attente" | "accepte" | "refuse" | "retire";
+  cree: string;
+  /** Le lien public de l'épisode, une fois validé. */
+  lien?: string | null;
 };
 
 export const ID_PERSONNAGE = /^[a-z0-9]{8}$/;
