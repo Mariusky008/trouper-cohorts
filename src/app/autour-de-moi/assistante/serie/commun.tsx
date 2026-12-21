@@ -5,7 +5,7 @@
  * https://claude.ai/artifact/RandLkmhLbpae1FfXgzZ8a), le selfie réduit, le rond d'un personnage, sa fiche (caractère,
  * jauges, voix).
  */
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { JAUGES_VISIBLES, MODELES, NOMS_JAUGES, VOIX, plafondVulgarite, type Jauges, type Personnage, type Ton } from "@/lib/direct/serie-pro";
 import type { PersonnagePublic } from "@/lib/direct/serie-pro-serveur";
 
@@ -59,6 +59,20 @@ export type Reglage = Pick<Personnage, "caracteres" | "jauges" | "voix">;
 /** ✍️ Sa fiche : ses caractères tout prêts (3 au plus), ses quatre jauges, sa voix. */
 export function Fiche({ p, ton, valeur, onChange, avant }: { p: Pick<Personnage, "role">; ton: Ton; valeur: Reglage; onChange: (v: Reglage) => void; avant?: ReactNode }) {
   const tout = Array.from(new Set([...MODELES[p.role].caracteres, ...valeur.caracteres]));
+  // ▶ l'extrait de chaque voix : enregistré une fois pour toutes (`public/serie-pro/voix/<voix>.mp3`), gratuit à écouter
+  const [ecoute, setEcoute] = useState<string | null>(null);
+  const lecteur = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => () => lecteur.current?.pause(), []);
+  const ecouter = (cle: string) => {
+    lecteur.current?.pause();
+    if (ecoute === cle) return setEcoute(null);
+    const a = new Audio(`/serie-pro/voix/${cle}.mp3`);
+    lecteur.current = a;
+    a.onended = () => setEcoute((x) => (x === cle ? null : x));
+    a.onerror = () => setEcoute((x) => (x === cle ? null : x));
+    setEcoute(cle);
+    void a.play().catch(() => setEcoute(null));
+  };
   const basculer = (c: string) => {
     const on = valeur.caracteres.includes(c);
     const caracteres = on ? valeur.caracteres.filter((x) => x !== c) : [...valeur.caracteres, c].slice(-3);
@@ -92,9 +106,14 @@ export function Fiche({ p, ton, valeur, onChange, avant }: { p: Pick<Personnage,
       <div className="lab">Sa voix</div>
       <div className="puces">
         {VOIX.map((v) => (
-          <button type="button" key={v.cle} className={`puce${valeur.voix === v.cle ? " on" : ""}`} onClick={() => onChange({ ...valeur, voix: v.cle })}>
-            {v.nom}
-          </button>
+          <span key={v.cle} className="voix-puce">
+            <button type="button" className={`puce${valeur.voix === v.cle ? " on" : ""}`} onClick={() => onChange({ ...valeur, voix: v.cle })}>
+              {v.nom}
+            </button>
+            <button type="button" className={`ecoute${ecoute === v.cle ? " on" : ""}`} aria-label={`Écouter : ${v.nom}`} onClick={() => ecouter(v.cle)} data-ecouter={v.cle}>
+              {ecoute === v.cle ? "■" : "▶"}
+            </button>
+          </span>
         ))}
       </div>
     </>
@@ -131,6 +150,9 @@ export const STYLES_SERIE = `
 .sp .champ{background:var(--carte);border:1px solid #3a2e66;border-radius:14px;padding:14px;font-size:17px;color:var(--txt);width:100%;margin-top:8px;font-family:inherit}
 .sp .lab{font-size:13px;color:var(--doux);font-weight:700;margin-top:18px;text-transform:uppercase;letter-spacing:.6px}
 .sp .puces{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.sp .voix-puce{display:inline-flex;align-items:center;gap:4px}
+.sp .ecoute{width:34px;height:34px;border-radius:50%;border:1px solid #3a2e66;background:var(--carte2);color:var(--violet2);font-size:13px;cursor:pointer;display:grid;place-items:center}
+.sp .ecoute.on{background:var(--violet);color:#fff;border-color:var(--violet)}
 .sp .puce{background:var(--carte);border:1px solid #3a2e66;border-radius:999px;padding:9px 13px;font-size:14px;font-weight:600;cursor:pointer;color:var(--txt)}
 .sp .puce.on{background:var(--violet);border-color:var(--violet)}
 .sp .cartes{display:grid;gap:10px;margin-top:10px}
