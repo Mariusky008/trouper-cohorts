@@ -39,7 +39,7 @@ const config: NextConfig = {
     // films), servis tels quels au navigateur, jamais lus par une route. `tours/` : les tours du
     // fantôme (115 Mo), recopiés à la compilation par `scripts/poser-tours.mjs`, pareil.
     "*": [
-      "./public/**/*.{mp4,mov,webm}", "./public/mediapipe/**", "./public/flyers/**", "./public/**/*.{html,pdf}", "./public/commercants/**", "./public/tours/**",
+      "./public/**/*.{mp4,mov,webm}", "./public/mediapipe/**", "./public/flyers/**", "./public/**/*.{html,pdf}", "./public/commercants/**", "./public/accueil/**", "./public/tours/**",
       // `lieux/` : les lieux d'OpenStreetMap de « 📍 Où es-tu ? » (les bons plans), lus par le téléphone seulement.
       "./public/lieux/**",
       // SHARP EN UN SEUL EXEMPLAIRE. Il s'installe pour deux familles de Linux (glibc et musl) et le traçage
@@ -338,6 +338,8 @@ const config: NextConfig = {
       // commerçant avec le même générateur que l'accueil (`/api/site-internet/public-generate`), et ces
       // routes ne répondent qu'au site lui-même. L'adresse courte est celle qu'on donne au démarchage.
       { source: "/commercants", destination: "/commercants/index.html" },
+      // L'ACCUEIL À DEUX PORTES (Mini-moi / commerçant), servi sur « / » par `src/proxy.ts` : docs/accueil.md.
+      { source: "/accueil", destination: "/accueil/index.html" },
     ];
   },
 };
