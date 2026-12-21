@@ -481,7 +481,7 @@ vrai(!deborde, "rien ne déborde");
 vrai(!erreurs.length, `aucune erreur (${erreurs.join(" | ")})`);
 await b.close();
 
-// 🌐 pro.clikme.fr : la racine sert l'inscription, /<code> le lien privé du pro, les pages de l'appli passent telles quelles.
+// 🌐 pro.clikme.fr : la racine sert la page d'arrivée des pros (/commerce), /<code> le lien privé du pro, les pages de l'appli passent telles quelles.
 const surPro = (chemin) =>
   new Promise((ok, ko) => {
     const u = new URL(chemin, BASE);
@@ -494,9 +494,54 @@ const surPro = (chemin) =>
     req.end();
   });
 const racinePro = await surPro("/");
-vrai(racinePro.statut === 200 && racinePro.t.includes("ins-choix"), "🌐 pro.clikme.fr ouvre l'inscription");
+vrai(racinePro.statut === 200 && racinePro.t.includes("Votre commerce devient une série"), "🌐 pro.clikme.fr ouvre la page d'arrivée des pros");
 const codePro = await surPro("/Zz9_inconnu1");
 vrai(codePro.t.includes("Lien introuvable"), "🌐 pro.clikme.fr/<code> passe par le lien privé du pro");
 const pagePro = await surPro("/inscription");
 vrai(pagePro.statut === 200 && pagePro.t.includes("ins-choix"), "🌐 pro.clikme.fr/inscription reste l'inscription");
+
+// 🚪 « Créer ma série » (21 déc.) : la route, puis l'écran — trois questions, et directement le selfie
+const CR = `${BASE}/api/serie-pro/creer`;
+const creer = async (corps) => {
+  const r = await fetch(CR, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
+  return { statut: r.status, ...(await r.json().catch(() => ({}))) };
+};
+vrai((await creer({ nom: "Chez Max", metier: "Garage" })).statut === 400, "🚪 sans la ville : refusé");
+r = await creer({ nom: "chez max", metier: "Garage", ville: "Pau" });
+vrai(r.statut === 201 && r.slug && /^[A-Za-z0-9_-]{12}$/.test(r.token), "🚪 la série est créée, avec un lien privé de 12 caractères");
+s = (await pro(r.slug, "etat", {}, r.token)).serie;
+vrai(s.commerce.nom === "Chez Max" && s.commerce.metier === "Garage" && role(s, "patron").fabrication === "attend-selfie", "🚪 son commerce, son métier, sa troupe de départ ; le patron attend son selfie");
+vrai(!(await ia()).some((x) => x.includes("Chez Max")), "🚪 rien de payant à la création");
+const lienMax = await fetch(`${BASE}/p/${r.token}`, { redirect: "manual" });
+vrai((lienMax.headers.get("location") ?? "").includes("/autour-de-moi/assistante/serie?site="), "🚪 son lien privé ouvre Ma série (pas le comptoir)");
+{
+  const b2 = await lancer();
+  const c2 = await b2.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const q = await c2.newPage();
+  const err2 = [];
+  q.on("pageerror", (x) => err2.push(String(x)));
+  await q.goto(`${BASE}/commerce`, { waitUntil: "networkidle" });
+  await q.screenshot({ path: `${D}/serie-pro-30-arrivee.png`, fullPage: true });
+  vrai(await q.isVisible("video"), "🚪 la page d'arrivée : l'épisode de Kilian");
+  vrai(!(await q.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), "🚪 la page d'arrivée ne déborde pas");
+  await q.click("[data-deja]");
+  vrai(await q.isVisible("[data-deja-aide]"), "🚪 « J'ai déjà ma série » sans lien gardé : où le retrouver");
+  await q.click("[data-creer]");
+  await q.waitForSelector("[data-entrer]");
+  vrai(await q.isDisabled("[data-entrer]"), "🚪 pas d'entrée sans les trois réponses");
+  await q.fill("#ap-nom", "Fleurs de Nina");
+  await q.click("[data-metier='Boutique']");
+  await q.fill("#ap-ville", "Dax");
+  await q.screenshot({ path: `${D}/serie-pro-31-creer.png` });
+  await q.click("[data-entrer]");
+  await q.waitForSelector("text=Ton selfie", { timeout: 20_000 });
+  vrai(!q.url().includes("depart="), "🚪 directement au selfie du patron");
+  await q.screenshot({ path: `${D}/serie-pro-32-selfie.png` });
+  await q.goto(`${BASE}/commerce`, { waitUntil: "networkidle" });
+  await q.click("[data-deja]");
+  await q.waitForURL(/assistante\/serie\?site=fleurs-de-nina/, { timeout: 20_000 });
+  vrai(true, "🚪 « J'ai déjà ma série » rouvre la sienne sur ce téléphone");
+  vrai(!err2.length, `🚪 aucune erreur (${err2.join(" | ")})`);
+  await b2.close();
+}
 console.log("🎬 Ma série : tout est bon.");

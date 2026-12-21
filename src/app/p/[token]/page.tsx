@@ -7,6 +7,9 @@
 // ce qu'il publie part sur sa page et dans Le Direct. L'ancien espace reste à
 // un geste : le lien « Réglages » du comptoir (horaires, galerie, voix du
 // double, WhatsApp…).
+//
+// 🎬 SAUF POUR UN PRO DE CLIKME PRO (21 décembre 2026) : celui qui s'est inscrit par « Créer ma série » sur pro.clikme.fr
+// (`metadata.serie_pro`) n'a pas de comptoir : son lien ouvre Ma série.
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -17,21 +20,25 @@ export default async function ProShortLink({ params }: { params: Promise<{ token
   const t = String(token || "").trim();
 
   let slug = "";
+  let seriePro = false;
   if (t) {
     const supabase = createAdminClient();
     try {
       const { data } = await supabase
         .from("human_vitrine_sites")
-        .select("slug")
+        .select("slug, metadata")
         .eq("pro_token", t)
         .eq("channel", "letter")
         .maybeSingle();
-      slug = String((data as Record<string, unknown> | null)?.slug || "");
+      const ligne = data as Record<string, unknown> | null;
+      slug = String(ligne?.slug || "");
+      seriePro = (ligne?.metadata as Record<string, unknown> | null)?.serie_pro === true;
     } catch {
       /* introuvable → message ci-dessous */
     }
   }
   // redirect() lève une exception (NEXT_REDIRECT) : JAMAIS dans un try/catch.
+  if (slug && seriePro) redirect(`/autour-de-moi/assistante/serie?site=${encodeURIComponent(slug)}&k=${encodeURIComponent(t)}`);
   if (slug) redirect(`/autour-de-moi/assistante?site=${encodeURIComponent(slug)}&k=${encodeURIComponent(t)}`);
 
   return (

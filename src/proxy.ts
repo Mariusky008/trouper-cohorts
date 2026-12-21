@@ -110,7 +110,7 @@ export default async function proxy(request: NextRequest) {
     return copyResponseCookies(NextResponse.rewrite(rewriteUrl, { request: { headers: downstreamHeaders } }), response);
   }
 
-  // 🎬 L'ADRESSE DES COMMERÇANTS DE CLIKME PRO (20 décembre 2026) : pro.clikme.fr sert l'inscription à sa racine, et
+  // 🎬 L'ADRESSE DES COMMERÇANTS DE CLIKME PRO (20 décembre 2026) : pro.clikme.fr sert sa page d'arrivée (`/commerce`, 21 déc.) à sa racine, et
   // pro.clikme.fr/<code> ouvre le lien privé du pro, comme clikme.fr/p/<code>. Le code est le jeton de 12 caractères de
   // `pro_token` ; un segment tout en minuscules et tirets est une page de l'appli (« inscription », « direct-ville »…) et
   // passe tel quel. Tout le reste de l'appli répond sur ce domaine comme sur clikme.fr.

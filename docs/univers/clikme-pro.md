@@ -528,9 +528,18 @@ dans la CI (réponses enregistrées).
   - Compte : « Ton crédit d'IA : n % utilisé » et les annonces qui restent ce mois-ci ;
   - `/admin/humain/serie-pro` : chaque commerce, sa troupe, ses personnages payés, l'IA du mois, l'usage face au
     plafond, le total depuis le début.
-- **pro.clikme.fr (20 décembre 2026)** : la racine sert l'inscription, `pro.clikme.fr/<code>` le lien privé du pro (comme
+- **pro.clikme.fr (20 décembre 2026)** : la racine sert l'inscription (la page d'arrivée des pros depuis le 21 déc.), `pro.clikme.fr/<code>` le lien privé du pro (comme
   `clikme.fr/p/<code>`), le reste de l'appli répond comme sur clikme.fr (`src/lib/hote-pro.ts`, `src/proxy.ts`). Côté
   propriétaire : le domaine ajouté sur Vercel et sa ligne DNS. Les liens montrés au pro restent en clikme.fr.
+- **La page d'arrivée des pros et « Créer ma série » (21 décembre 2026, maquette validée par le propriétaire :
+  https://claude.ai/artifact/WAAffWxUt1oh3Jt2gGsqju)** : la racine de pro.clikme.fr sert maintenant `/commerce` (et non
+  plus l'ancienne inscription, son logo et ses questions d'un autre concept) : l'épisode 1 de Kilian, « Votre commerce
+  devient une série. », comment ça marche, une semaine chez Kilian, « Vous gardez la main ». « Créer ma série » pose
+  trois questions (le nom du commerce, le métier, la ville) ; `/api/serie-pro/creer` crée en silence la page (sans fiche
+  Google, rien de payant), le jeton pro et la série, puis le pro arrive directement dans Ma série au selfie
+  (`&depart=selfie`). Garde-fous : 3 séries par IP et par jour, 150 par jour. Ces pros ont `metadata.serie_pro` : leur
+  lien `/p/<code>` (et `pro.clikme.fr/<code>`) ouvre Ma série, pas le comptoir. Le téléphone garde le lien
+  (« J'ai déjà ma série ») ; l'onglet Compte l'affiche avec « Copier le lien ». Le renvoyer par SMS ou e-mail : pas fait.
 - **La fiche d'identité animée (21 décembre 2026)** : un personnage arrivé après le lancement reçoit sa fiche
   « ✨ NOUVEAU PERSONNAGE » (portrait, nom, métier, sa jauge la plus forte qui se remplit, tampon « ENTRÉE ») juste avant
   sa première réplique, dans le premier épisode de la semaine où il parle (2,6 s, `FICHE` dans `montage-episode.ts`).

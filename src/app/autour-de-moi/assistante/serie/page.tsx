@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0d0a1a" };
 export const metadata: Metadata = { title: { absolute: `Ma série — ${MARQUE}` }, robots: { index: false, follow: false } };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ site?: string; k?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ site?: string; k?: string; depart?: string }> }) {
   if (!serieProAllumee()) notFound();
   const sp = await searchParams;
   const slug = String(sp.site ?? "");
@@ -22,5 +22,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const attendu = String((data as Record<string, unknown> | null)?.pro_token ?? "");
   if (!attendu || attendu !== token) notFound();
   const lu = await lireLeSite(slug).catch(() => null);
-  return <MaSerie slug={slug} token={token} nom={lu?.carte.nom ?? ""} metier={lu?.carte.metier ?? ""} />;
+  return <MaSerie slug={slug} token={token} nom={lu?.carte.nom ?? ""} metier={lu?.carte.metier ?? ""} depart={sp.depart === "selfie" ? "selfie" : undefined} />;
 }
