@@ -85,6 +85,8 @@ const DEFAUTS = {
   human_conversation_signalements: () => ({ id: suite++, cree_le: maintenant(), traite_le: null, geste: null }),
   human_habitant_blocages: () => ({ cree_le: maintenant() }),
   human_maisons_privees: () => ({ memoire: {}, maj_le: maintenant() }),
+  // 🎬 « Créer ma série » (pro.clikme.fr) : la vraie table donne son `id` et sa date.
+  human_vitrine_sites: () => ({ id: randomUUID(), created_at: maintenant() }),
   human_maison_elements: () => ({ id: randomUUID(), sorte: "", donnees: {}, photo: null, cree_le: maintenant(), maj_le: maintenant() }),
   human_habitant_codes: () => ({ id: suite++, ville_slug: "", essais: 0, utilise_le: null, cree_le: maintenant() }),
   // LA VILLE PARTAGÉE — voir `20261006120000_ville_partagee.sql`.

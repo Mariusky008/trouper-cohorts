@@ -21,6 +21,7 @@ import type { AnnoncePublique } from "@/lib/direct/serie-pro-annonce-serveur";
 import { fichierRappels } from "./partager";
 import { CLE_RETOUR } from "@/app/serie-pro/paye/retour";
 import { LigneCredits } from "./credits";
+import { HOTE_PRO } from "@/lib/hote-pro";
 
 /** (P6) La commande d'un personnage payé, gardée le temps du paiement : au retour, on reprend là (selfie, lien…). */
 const CLE_ACHAT = "serie-pro-achat";
@@ -50,7 +51,9 @@ type Ecran =
   | { ou: "lancement" }
   | { ou: "app"; onglet: "serie" | "troupe" | "compte"; fiche?: string };
 
-export function MaSerie({ slug, token, nom, metier }: { slug: string; token: string; nom: string; metier: string }) {
+/** `depart` : « selfie » quand il arrive de « Créer ma série » (pro.clikme.fr) : son commerce et son métier sont déjà
+ * dits, le ton Décalé et la troupe de départ sont posés ; il commence par son selfie. */
+export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; token: string; nom: string; metier: string; depart?: string }) {
   const [serie, setSerie] = useState<SeriePublique | null | undefined>(undefined);
   const [ecran, setEcran] = useState<Ecran>({ ou: "commerce" });
   const [erreur, setErreur] = useState("");
@@ -93,6 +96,14 @@ export function MaSerie({ slug, token, nom, metier }: { slug: string; token: str
       const s = j?.serie;
       if (!s) return;
       setEcran(s.lancee ? { ou: "app", onglet: "serie" } : { ou: "troupe" });
+      // 🎬 il arrive de « Créer ma série » : droit à son selfie
+      const patron = s.personnages.find((p) => p.role === "patron");
+      if (depart === "selfie" && !s.lancee && patron?.fabrication === "attend-selfie") {
+        setEcran({ ou: "selfie", id: patron.id });
+        const u = new URL(window.location.href);
+        u.searchParams.delete("depart");
+        window.history.replaceState(null, "", u.toString());
+      }
       // 💳 (P6) retour du paiement : le personnage payé est là, on reprend avec lui
       let achat: { commande?: string; mode?: string } = {};
       try {
@@ -242,7 +253,7 @@ export function MaSerie({ slug, token, nom, metier }: { slug: string; token: str
         <>
           {ecran.onglet === "serie" && <OngletSerie serie={serie} appel={appel} onCreer={(n = 0) => setCreer(n)} onAnnonces={() => setAnnonce(true)} />}
           {ecran.onglet === "troupe" && <OngletTroupe {...commun} />}
-          {ecran.onglet === "compte" && <Compte {...commun} />}
+          {ecran.onglet === "compte" && <Compte {...commun} token={token} />}
           <Barre onglet={ecran.onglet} onOnglet={(onglet) => setEcran({ ou: "app", onglet })} onCreer={() => setFeuille(true)} />
         </>
       )}
@@ -909,7 +920,8 @@ function OngletTroupe({ serie, setEcran }: Commun) {
   );
 }
 
-function Compte({ serie, appel }: Commun) {
+function Compte({ serie, appel, token }: Commun & { token: string }) {
+  const [copie, setCopie] = useState(false);
   const [ton, setTon] = useState<Ton>(serie.ton);
   const [quotas, setQuotas] = useState<{ scene: number; animee: number } | null>(null);
   const lu = useRef(false);
@@ -929,6 +941,20 @@ function Compte({ serie, appel }: Commun) {
             <b>{serie.commerce.nom}</b>
             <small>{serie.commerce.metier}</small>
           </div>
+        </div>
+        <div className="lab">🔑 Ton lien privé</div>
+        <div className="ligne" style={{ display: "block" }} data-lien-prive>
+          <b style={{ wordBreak: "break-all" }}>{HOTE_PRO}/{token}</b>
+          <small style={{ display: "block", marginTop: 4 }}>Il rouvre ta série sur n’importe quel téléphone. Garde-le pour toi.</small>
+          <button
+            type="button"
+            className="btn gris petit"
+            onClick={() => {
+              void navigator.clipboard?.writeText(`https://${HOTE_PRO}/${token}`).then(() => setCopie(true), () => {});
+            }}
+          >
+            {copie ? "✓ Copié" : "Copier le lien"}
+          </button>
         </div>
         <div className="lab">Le ton de ta série</div>
         <div className="puces">
