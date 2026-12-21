@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { env } from "@/lib/env";
+import { fichesDeLEpisode, jaugeForte, MODELES } from "@/lib/direct/serie-pro";
 import { texteAffiche } from "@/lib/direct/serie-pro-semaine";
 import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
 import type { SemainePublique } from "@/lib/direct/serie-pro-semaine-serveur";
@@ -147,6 +148,7 @@ function EcranEpisode({ serie, sem, n, appel, onRetour }: { serie: SeriePublique
   const toile = useRef<HTMLCanvasElement>(null);
   const [fichier, setFichier] = useState<File | null>(null);
   const [joue, setJoue] = useState(false);
+  const [nbFiches, setNbFiches] = useState(0);
   const [temps, setTemps] = useState(0);
   const [mot, setMot] = useState("");
   const nom = (id: string) => serie.personnages.find((p) => p.id === id)?.nom ?? "?";
@@ -172,6 +174,18 @@ function EcranEpisode({ serie, sem, n, appel, onRetour }: { serie: SeriePublique
     setFichier(null);
     setMot("");
     const persos: PersoMontage[] = serie.personnages.map((p) => ({ id: p.id, nom: p.nom, role: p.role, calme: p.rushes.calme, parle: p.rushes.parle, image: p.image }));
+    // 🪪 un nouveau venu dans la série : sa fiche d'identité, juste avant sa première réplique
+    const fiches = fichesDeLEpisode(
+      serie,
+      sem.id,
+      n,
+      ici.repliques.map((r) => r.qui),
+      sem.episodes.filter((x) => x.n < n).flatMap((x) => x.repliques.map((r) => r.qui)),
+    ).flatMap((id) => {
+      const p = serie.personnages.find((x) => x.id === id);
+      return p ? [{ id, metier: p.metier || MODELES[p.role].libelle, jauge: jaugeForte(p.jauges) }] : [];
+    });
+    setNbFiches(fiches.length);
     const f = await monterEpisode(
       toile.current,
       {
@@ -186,6 +200,7 @@ function EcranEpisode({ serie, sem, n, appel, onRetour }: { serie: SeriePublique
         // (P3) « Précédemment » sur une image de l'épisode d'avant ; ★ la scène animée du spectacle
         ...(ici.precedemment?.length ? { precedemment: { repliques: ici.precedemment.map((r) => ({ qui: r.qui, texte: texteAffiche(r.texte, serie.ton), son: r.son })), capture: sem.episodes.find((x) => x.n === n - 1)?.video } } : {}),
         ...(e.spectacleVideo ? { spectacle: e.spectacleVideo } : {}),
+        fiches,
       },
       { filmer: true, onTemps: setTemps },
     ).catch(() => null);
@@ -220,7 +235,7 @@ function EcranEpisode({ serie, sem, n, appel, onRetour }: { serie: SeriePublique
           {e.etat === "valide" && e.video && !joue && !fichier ? (
             <video src={e.video} controls playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }} data-episode-video />
           ) : (
-            <canvas ref={toile} width={720} height={1280} style={{ width: "100%", height: "100%" }} data-montage />
+            <canvas ref={toile} width={720} height={1280} style={{ width: "100%", height: "100%" }} data-montage data-fiches={nbFiches} />
           )}
           {joue && <div style={{ position: "absolute", left: 0, bottom: 0, height: 4, width: `${temps * 100}%`, background: "var(--rose)" }} />}
         </div>

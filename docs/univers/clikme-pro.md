@@ -531,6 +531,11 @@ dans la CI (réponses enregistrées).
 - **pro.clikme.fr (20 décembre 2026)** : la racine sert l'inscription, `pro.clikme.fr/<code>` le lien privé du pro (comme
   `clikme.fr/p/<code>`), le reste de l'appli répond comme sur clikme.fr (`src/lib/hote-pro.ts`, `src/proxy.ts`). Côté
   propriétaire : le domaine ajouté sur Vercel et sa ligne DNS. Les liens montrés au pro restent en clikme.fr.
+- **La fiche d'identité animée (21 décembre 2026)** : un personnage arrivé après le lancement reçoit sa fiche
+  « ✨ NOUVEAU PERSONNAGE » (portrait, nom, métier, sa jauge la plus forte qui se remplit, tampon « ENTRÉE ») juste avant
+  sa première réplique, dans le premier épisode de la semaine où il parle (2,6 s, `FICHE` dans `montage-episode.ts`).
+  À la validation, l'épisode est noté dans `presente` (« <lundi>#<n> ») : la fiche ne repasse plus ailleurs. La troupe du
+  lancement n'en a pas (le générique la présente). Règle : `fichesDeLEpisode` (`serie-pro.ts`).
 - Reste à décider : les crédits en plus au-delà du plafond (aujourd'hui : on attend le mois suivant), l'abonnement
   29,90 € (Stripe Billing), la fiche d'identité animée à l'entrée d'un nouveau personnage.
 

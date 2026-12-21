@@ -37,6 +37,7 @@ const ia = async () => (await (await fetch(`${FAUX}/__ia`)).json()).filter((x) =
 const sharp = (await import("sharp")).default;
 const SELFIE = `data:image/jpeg;base64,${(await sharp({ create: { width: 300, height: 400, channels: 3, background: { r: 210, g: 170, b: 140 } } }).jpeg().toBuffer()).toString("base64")}`;
 const B = SITES.bergine.slug;
+const OUVERTURE_ET_UNE_REPLIQUE = 4500;
 const role = (s, r) => s.personnages.find((p) => p.role === r);
 /** Avancer la fabrique jusqu'à ce que `fini(serie)` (au plus 40 passages). */
 async function avancerJusqua(slug, fini) {
@@ -248,6 +249,22 @@ vrai((await (await fetch(r.url.replace(/session=[^&]+/, "session=cs_faux_inconnu
 await avancerJusqua(B, (x) => x.personnages.every((y) => y.fabrication === "pret" || y.fabrication === "attend-selfie"));
 await pro(B, "ecrire", { n: 4 });
 vrai((await ia()).filter((x) => x.startsWith("GTEXTE")).pop().match(/Fabiano[^\n]*NOUVEAU DANS LA SÉRIE/), "💳 la semaine écrit son arrivée");
+// 🪪 la fiche d'identité de Fabiano : marquée sur l'épisode validé où il parle d'abord, et seulement là
+{
+  const semB = (await pro(B, "semaine")).semaine;
+  const cheminSem = `${FAUX}/storage/v1/object/figurines-clients/serie-pro/${SITES.bergine.id}/semaines/${semB.id}/semaine.json`;
+  const semBrute = await (await fetch(cheminSem)).json();
+  semBrute.episodes = semBrute.episodes.map((e) => (e.n === 3 || e.n === 4 ? { ...e, repliques: e.repliques.map((x, i) => (i === 0 ? { ...x, qui: fab[0].id } : x)) } : e));
+  await fetch(cheminSem, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(semBrute) });
+  for (const n of [4, 3]) {
+    const d = await pro(B, "depot", { n, type: "video/webm" });
+    await deposerVers(d, Buffer.alloc(20_000, 1), "video/webm");
+    r = await pro(B, "valider-episode", { n, fichier: d.fichier });
+  }
+  const fabEnsuite = r.serie.personnages.find((x) => x.id === fab[0].id);
+  vrai(fabEnsuite?.presente === `${semB.id}#3`, `🪪 la fiche de Fabiano passe dans l'épisode 3, où il parle d'abord (pas le 4) (${fabEnsuite?.presente})`);
+  vrai(!r.serie.personnages.some((x) => x.id !== fab[0].id && x.presente), "🪪 la troupe du lancement n'a pas de fiche");
+}
 
 // 🧮 (P7) les compteurs et le plafond du mois
 const cheminSerie = `${FAUX}/storage/v1/object/figurines-clients/serie-pro/${SITES.bergine.id}/serie.json`;
@@ -411,6 +428,27 @@ await p.waitForSelector("[data-paye='ok']", { timeout: 20_000 });
 await p.screenshot({ path: `${D}/serie-pro-17-paye.png` });
 await p.waitForSelector(".perso:has-text('Hugo')", { timeout: 20_000 });
 vrai(true, "💳 payé, le téléphone revient dans Ma série : Hugo est dans la troupe");
+// 🪪 Hugo parle dans l'épisode 3 de la semaine : sa fiche d'identité passe juste avant sa réplique
+{
+  const etatLou = await pro(L, "semaine");
+  const hugo = etatLou.serie.personnages.find((x) => x.nom === "Hugo");
+  const cheminSemL = `${FAUX}/storage/v1/object/figurines-clients/serie-pro/${SITES.lou.id}/semaines/${etatLou.semaine.id}/semaine.json`;
+  const semL = await (await fetch(cheminSemL)).json();
+  semL.episodes = semL.episodes.map((e) => (e.n === 3 ? { ...e, repliques: e.repliques.map((x, i) => (i === 1 ? { ...x, qui: hugo.id } : x)) } : e));
+  await fetch(cheminSemL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(semL) });
+  await p.click("[data-creer]");
+  await p.click("[data-creer-semaine]");
+  await p.waitForSelector('[data-episode="3"]', { timeout: 30_000 });
+  await p.click('[data-episode="3"]');
+  await p.click("[data-monter]");
+  await p.waitForSelector("[data-montage][data-fiches='1']", { timeout: 30_000 });
+  vrai(true, "🪪 l'épisode 3 présente Hugo, le nouveau venu");
+  for (const k of ["a", "b", "c", "d"]) {
+    await p.waitForTimeout(OUVERTURE_ET_UNE_REPLIQUE / 3);
+    await p.screenshot({ path: `${D}/serie-pro-18${k}-fiche.png` });
+  }
+  await p.waitForSelector("[data-valider-episode]", { timeout: 40_000 });
+}
 vrai(!deborde, "rien ne déborde");
 vrai(!erreurs.length, `aucune erreur (${erreurs.join(" | ")})`);
 await b.close();

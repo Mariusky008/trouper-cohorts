@@ -29,6 +29,8 @@ const FORMATS = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/w
 const OUVERTURE = 1.8;
 const FIN = 2.2;
 const ECART = 0.35;
+/** 🪪 la fiche d'identité d'un nouveau personnage : le temps qu'elle reste, avant sa première réplique. */
+const FICHE = 2.6;
 
 export type PersoMontage = { id: string; nom: string; role: Role; calme?: { video: string; marge?: number }; parle?: { video: string; marge?: number }; image?: string };
 export type RepliqueMontage = { qui: string; texte: string; son?: string };
@@ -48,6 +50,8 @@ export type Montage = {
   /** (P5) 📣 une annonce (pas un épisode : ni numéro, ni « à suivre ») ; `fond` : l'image « dans la scène » en plein écran. */
   annonce?: boolean;
   fond?: string;
+  /** 🪪 les nouveaux personnages présentés dans cet épisode : leur fiche passe juste avant leur première réplique. */
+  fiches?: { id: string; metier: string; jauge: { nom: string; valeur: number } }[];
 };
 
 /** Le format que ce téléphone sait filmer ("" : il ne sait pas). */
@@ -200,7 +204,13 @@ export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { f
   const precFin = prec.length ? t + 0.2 : 0;
   t = precFin + OUVERTURE;
   const debutEp = t;
+  const fichesPlan: { f: NonNullable<Montage["fiches"]>[number]; debut: number; fin: number }[] = [];
   const plan = m.repliques.map((r, i) => {
+    const f = m.fiches?.find((x) => x.id === r.qui && !fichesPlan.some((y) => y.f.id === x.id));
+    if (f) {
+      fichesPlan.push({ f, debut: t, fin: t + FICHE });
+      t += FICHE + ECART;
+    }
     const d = duree(r, prec.length + i);
     const x = { r, debut: t, fin: t + d, son: sons[prec.length + i] };
     t += d + ECART;
@@ -316,6 +326,106 @@ export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { f
     const b = actuelle && boites.find((x) => x.p.id === actuelle.r.qui);
     if (actuelle && b) bulle(b, actuelle.r.texte, s - actuelle.debut);
   };
+  // 🪪 « NOUVEAU PERSONNAGE » : la fiche glisse, le tampon tombe, sa jauge la plus forte se remplit, puis elle s'efface
+  const fiche = (x: (typeof fichesPlan)[number], s: number) => {
+    const age = s - x.debut;
+    const reste = x.fin - s;
+    const entre = Math.min(1, age / 0.35);
+    const doux = 1 - Math.pow(1 - entre, 3);
+    const p = cast.find((q) => q.id === x.f.id);
+    const ch = charges.find((q) => q.p.id === x.f.id);
+    if (!p) return;
+    const couleur = COULEUR[p.role] ?? "#0f9f6e";
+    c.save();
+    c.globalAlpha = Math.min(1, reste / 0.3);
+    c.fillStyle = `rgba(13,10,26,${0.55 * doux})`;
+    c.fillRect(0, 0, W, H);
+    const l = 600;
+    const h = 430;
+    const x0 = (W - l) / 2 + (1 - doux) * -W;
+    const y0 = 300;
+    c.shadowColor = "#000a";
+    c.shadowBlur = 30;
+    c.fillStyle = "#fffaf0";
+    rondRect(c, x0, y0, l, h, 30);
+    c.fill();
+    c.shadowBlur = 0;
+    c.fillStyle = couleur;
+    rondRect(c, x0, y0, l, 70, 30);
+    c.fill();
+    c.fillRect(x0, y0 + 40, l, 30);
+    c.fillStyle = "#fff";
+    c.font = `900 30px ${systeme}`;
+    c.textBaseline = "middle";
+    c.textAlign = "center";
+    c.fillText("✨ NOUVEAU PERSONNAGE", W / 2 + (1 - doux) * -W, y0 + 36);
+    // son portrait (son image assise, ou l'image du rush calme)
+    const portrait = ch?.im ?? null;
+    const px = x0 + 30;
+    const py = y0 + 96;
+    c.fillStyle = "#ede7f6";
+    rondRect(c, px, py, 190, 300, 22);
+    c.fill();
+    if (portrait) {
+      c.save();
+      rondRect(c, px, py, 190, 300, 22);
+      c.clip();
+      const k = Math.max(190 / portrait.width, 300 / portrait.height) * 1.25;
+      c.drawImage(portrait, px + 95 - (portrait.width * k) / 2, py + 300 - portrait.height * k * 0.92, portrait.width * k, portrait.height * k);
+      c.restore();
+    }
+    // nom, métier, jauge
+    c.textAlign = "left";
+    c.textBaseline = "top";
+    const tx = px + 220;
+    const largeur = l - 280;
+    c.fillStyle = "#14101f";
+    let taille = 52;
+    c.font = `900 ${taille}px ${systeme}`;
+    while (taille > 30 && c.measureText(p.nom.toUpperCase()).width > largeur) c.font = `900 ${(taille -= 2)}px ${systeme}`;
+    c.fillText(p.nom.toUpperCase(), tx, py + 6);
+    c.fillStyle = "#5b5470";
+    c.font = `700 28px ${systeme}`;
+    lignes(c, x.f.metier, largeur)
+      .slice(0, 2)
+      .forEach((ligne, i) => c.fillText(ligne, tx, py + 70 + i * 34));
+    c.fillStyle = couleur;
+    c.font = `900 24px ${systeme}`;
+    c.fillText(x.f.jauge.nom.toUpperCase(), tx, py + 168);
+    const rempli = Math.max(0, Math.min(1, (age - 0.5) / 0.9)) * x.f.jauge.valeur;
+    for (let k = 0; k < 5; k++) {
+      c.fillStyle = "#e5e0ef";
+      rondRect(c, tx + k * 50, py + 204, 42, 24, 8);
+      c.fill();
+      const part = Math.max(0, Math.min(1, rempli - k));
+      if (part > 0) {
+        c.fillStyle = couleur;
+        rondRect(c, tx + k * 50, py + 204, 42 * part, 24, 8);
+        c.fill();
+      }
+    }
+    // le tampon qui tombe
+    const tampon = Math.max(0, Math.min(1, (age - 0.35) / 0.25));
+    if (tampon > 0) {
+      c.save();
+      c.translate(x0 + l - 80, y0 + h - 60);
+      c.rotate(-0.22);
+      const k = 1.8 - 0.8 * tampon;
+      c.scale(k, k);
+      c.globalAlpha *= tampon;
+      c.strokeStyle = "#e0244f";
+      c.lineWidth = 5;
+      rondRect(c, -70, -26, 140, 52, 10);
+      c.stroke();
+      c.fillStyle = "#e0244f";
+      c.font = `900 26px ${systeme}`;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText("ENTRÉE", 0, 2);
+      c.restore();
+    }
+    c.restore();
+  };
   const dessiner = (s: number) => {
     c.fillStyle = "#0d0a1a";
     c.fillRect(0, 0, W, H);
@@ -357,6 +467,8 @@ export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { f
       cadre(photo, photo?.width ?? 0, photo?.height ?? 0);
       if (s >= debutEp) auBord(boitesEp, plan, s);
     }
+    const f = fichesPlan.find((x) => s >= x.debut && s < x.fin);
+    if (f) fiche(f, s);
     if (s >= precFin && s < debutEp) {
       const age = s - precFin;
       carton(age < OUVERTURE - 0.3 ? Math.min(1, age / 0.2 + (prec.length ? 0 : 1)) : (debutEp - s) / 0.3, m.commerce.toUpperCase(), m.titre, m.annonce ? "📣 Annonce" : `Épisode ${m.n} · ${m.jour}`);
