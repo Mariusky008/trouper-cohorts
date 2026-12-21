@@ -540,8 +540,13 @@ dans la CI (réponses enregistrées).
   (« Salut ! C'est moi qui vais jouer dans ta série. Alors, on tourne quand ? »), tourné une fois avec l'accord du
   propriétaire (≈ 0,01 $ les 8) et rangé dans `public/serie-pro/voix/<voix>.mp3` ; gratuit à écouter. Pour une voix de
   plus : `scripts/serie-pro-echantillons.mjs <Voix>` (génération payante : demander).
-- Reste à décider : les crédits en plus au-delà du plafond (aujourd'hui : on attend le mois suivant), l'abonnement
-  29,90 € (Stripe Billing), la fiche d'identité animée à l'entrée d'un nouveau personnage.
+- **Refaire le spectacle et crédits (21 décembre 2026, décidé par le propriétaire)** : le spectacle de la semaine est
+  compris ; le refaire prend un des **2 Refaire gratuits du mois** (`REFAIRE_GRATUITS_PAR_MOIS`, comptés dans le
+  plafond, remonté à 5,70 $), puis un **crédit acheté** (packs de **5 crédits à 4,90 €**, Stripe Checkout comme un
+  personnage de plus, `acheter-credits` ; un crédit = un spectacle refait, hors plafond). Un tournage raté se retente sans
+  rien prendre ; un épisode validé ne se refait plus. `serie.json` : `refaits` (par mois), `credits`, `commandesCredits`.
+  Compte : « 🎟️ Refaire le spectacle ».
+- Reste à faire : l'abonnement 29,90 € (Stripe Billing), après les tests (le propriétaire, 21 décembre 2026).
 
 ---
 

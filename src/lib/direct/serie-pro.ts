@@ -15,6 +15,13 @@ export const serieProAllumee = (v: string | undefined = typeof process !== "unde
 export const PERSONNAGES_COMPRIS = 5;
 /** Un personnage de plus : 9,90 €, payé une fois. */
 export const PRIX_PERSONNAGE_CENTIMES = 990;
+/**
+ * 🎟️ Refaire le spectacle (le propriétaire, 21 décembre 2026) : 2 Refaire gratuits par mois (dans le plafond), puis des
+ * crédits achetés par 5 à 4,90 € (un crédit = un spectacle refait, hors plafond).
+ */
+export const REFAIRE_GRATUITS_PAR_MOIS = 2;
+export const PACK_CREDITS = 5;
+export const PRIX_PACK_CREDITS_CENTIMES = 490;
 /** Le plafond d'IA d'une série, par mois (en dollars, l'unité des factures des moteurs ; ≈ 5 €). */
 export const PLAFOND_MOIS_DOLLARS = 5.4;
 
@@ -113,6 +120,10 @@ export type Serie = {
   couts?: Record<string, number>;
   /** (P7) Ce que l'usage a coûté (sans la fabrication de la troupe), par mois : il se compare au plafond. */
   usage?: Record<string, number>;
+  /** 🎟️ Les Refaire gratuits du spectacle pris, par mois ; les crédits achetés qui restent ; les commandes déjà comptées. */
+  refaits?: Record<string, number>;
+  credits?: number;
+  commandesCredits?: string[];
   /** (P4) Le rappel pour publier (lundi, mercredi, vendredi, dimanche), à cette heure ; absent = éteint (par défaut). */
   rappel?: { heure: number } | null;
   /** (P5) Les annonces du mois qui ont un quota (dans la scène, animée) : « 2026-12 » → compte. */
@@ -226,11 +237,12 @@ export type CleRush = (typeof RUSHES_SERIE)[number]["cle"];
 export const COUTS = { image: 0.067, rush: 0.076 } as const;
 
 /**
- * (P7) LE PLAFOND D'IA DU MOIS (§ 12.6) : 5 € (≈ 5,40 $) par commerce, sur 29,90 € d'abonnement. Il compte l'usage de la
- * série (semaines, annonces), pas la fabrication de la troupe (l'inscription). Au-delà, le spectacle et les scènes
+ * (P7) LE PLAFOND D'IA DU MOIS (§ 12.6) : 5 € (≈ 5,40 $) par commerce, sur 29,90 € d'abonnement, remonté à 5,70 $ le
+ * 21 décembre 2026 pour les 2 Refaire gratuits du spectacle. Il compte l'usage de la série (semaines, annonces, Refaire
+ * gratuits), pas la fabrication de la troupe (l'inscription) ni les spectacles payés en crédits. Au-delà, le spectacle et les scènes
  * d'annonce (image, animée) attendent le mois suivant ; l'écriture, les voix et le montage restent libres.
  */
-export const PLAFOND_DOLLARS = 5.4;
+export const PLAFOND_DOLLARS = 5.7;
 export const plafondDuMois = () => {
   const t = (process.env.CLIKME_PRO_PLAFOND_DOLLARS ?? "").trim();
   const v = Number(t);
@@ -261,4 +273,9 @@ export function fichesDeLEpisode(
 export function jaugeForte(j: Jauges): { nom: string; valeur: number } {
   const cle = [...JAUGES_VISIBLES].sort((a, b) => (j[b] ?? 0) - (j[a] ?? 0))[0];
   return { nom: NOMS_JAUGES[cle], valeur: Math.max(0, Math.min(5, j[cle] ?? 0)) };
+}
+
+/** 🎟️ Les Refaire gratuits du spectacle qui restent ce mois-ci. */
+export function refairesGratuitsRestants(serie: Pick<Serie, "refaits">, mois: string): number {
+  return Math.max(0, REFAIRE_GRATUITS_PAR_MOIS - (serie.refaits?.[mois] ?? 0));
 }

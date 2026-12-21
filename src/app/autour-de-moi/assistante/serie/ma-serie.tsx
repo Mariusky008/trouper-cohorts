@@ -20,6 +20,7 @@ import { Partager } from "./partager";
 import type { AnnoncePublique } from "@/lib/direct/serie-pro-annonce-serveur";
 import { fichierRappels } from "./partager";
 import { CLE_RETOUR } from "@/app/serie-pro/paye/retour";
+import { LigneCredits } from "./credits";
 
 /** (P6) La commande d'un personnage payé, gardée le temps du paiement : au retour, on reprend là (selfie, lien…). */
 const CLE_ACHAT = "serie-pro-achat";
@@ -952,7 +953,7 @@ function Compte({ serie, appel }: Commun) {
             <div style={{ height: "100%", width: `${pc}%`, background: pc >= 100 ? "var(--rose)" : pc >= 80 ? "var(--or)" : "var(--vert)" }} />
           </div>
           <small style={{ display: "block", marginTop: 6 }}>
-            {pc >= 100 ? "Épuisé : les scènes animées reviennent le 1er. Les épisodes montés, les annonces au bord et les voix restent libres." : "Il sert aux scènes animées (le spectacle, les annonces dans la scène). Le reste est illimité."}
+            {pc >= 100 ? "Épuisé : les scènes animées reviennent le 1er. Les épisodes montés, les annonces au bord et les voix restent libres." : "Il sert aux scènes animées (le spectacle, ses 2 Refaire gratuits, les annonces dans la scène). Le reste est illimité."}
           </small>
           {quotas && (
             <small style={{ display: "block", marginTop: 4 }} data-quotas>
@@ -960,6 +961,7 @@ function Compte({ serie, appel }: Commun) {
             </small>
           )}
         </div>
+        <LigneCredits serie={serie} appel={appel} />
         <div className="lab">🔔 Rappel pour publier</div>
         <p className="sous" style={{ marginTop: 0 }}>
           Lundi, mercredi, vendredi et dimanche, ton téléphone te prévient que l’épisode du jour est prêt.

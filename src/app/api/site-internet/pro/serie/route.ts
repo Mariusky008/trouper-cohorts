@@ -19,6 +19,7 @@
  *   · `depot` {n, type} : où déposer l'épisode monté par le téléphone ; `valider-episode` {n, fichier} (il entre dans la
  *     mémoire) ;
  *   · (P3) `spectacle` : tourner l'épisode spectacle (le 1, un par semaine) ; `spectacle-suivre` : où en est le tournage ;
+ *     (🎟️ le refaire prend un des 2 Refaire gratuits du mois, sinon un crédit ; `acheter-credits` : 5 crédits, 4,90 €) ;
  *   · (P4) `lien-episode` {n} : son lien public ; `partage` {n, ou} : noter où il l'a partagé ; `reglages` {rappel} : l'heure
  *     du rappel pour publier (ou null : éteint).
  * Les annonces (lot P5, `serie-pro-annonce-serveur.ts`) :
@@ -74,7 +75,7 @@ import {
   tournerSpectacle,
   validerEpisode,
 } from "@/lib/direct/serie-pro-semaine-serveur";
-import { acheterPersonnage } from "@/lib/direct/serie-pro-paiement-serveur";
+import { acheterCredits, acheterPersonnage } from "@/lib/direct/serie-pro-paiement-serveur";
 import {
   annoncePublique,
   choisirTexte,
@@ -190,6 +191,11 @@ export async function POST(request: Request) {
     }
 
     // 💳 (P6) un personnage de plus : la page de paiement (9,90 € une fois) ; il entre dans la troupe au retour
+    if (action === "acheter-credits") {
+      const r = await acheterCredits(supabase, siteId, serie, { origine: new URL(request.url).origin });
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      return NextResponse.json({ ok: true, url: r.url, commande: r.commande });
+    }
     if (action === "acheter") {
       const r = await acheterPersonnage(supabase, siteId, serie, { role: p?.role, nom: p?.nom, metier: p?.metier, reel: p?.reel, origine: new URL(request.url).origin });
       if ("erreur" in r) return non(r.erreur, r.statut);

@@ -60,7 +60,7 @@ export const nouvelId = () =>
   Array.from(randomBytes(8))
     .map((b) => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36])
     .join("");
-const mois = (d = new Date()) => d.toISOString().slice(0, 7);
+export const mois = (d = new Date()) => d.toISOString().slice(0, 7);
 const jourDeParis = (d = new Date()) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 
 // ─── la série ────────────────────────────────────────────────────────────────────────────────────────────────────────────
