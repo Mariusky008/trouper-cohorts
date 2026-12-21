@@ -11,7 +11,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { baseGoogle, cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
 import { MOT_PLAFOND, auPlafond, compter, ecrireSerie, lireSerie } from "./serie-pro-serveur";
-import { peutJouer, presents, type Serie } from "./serie-pro";
+import { fichesDeLEpisode, peutJouer, presents, type Serie } from "./serie-pro";
 import {
   COUTS_SEMAINE,
   COUT_SPECTACLE,
@@ -312,7 +312,7 @@ export async function depotEpisode(supabase: Supabase, siteId: string, sem: Sema
 }
 
 /** ✓ L'épisode monté est déposé : il est validé (l'ancien montage s'en va). */
-export async function validerEpisode(supabase: Supabase, siteId: string, serie: Serie, sem: Semaine, n: number, fichier: string): Promise<{ semaine: Semaine } | { erreur: string }> {
+export async function validerEpisode(supabase: Supabase, siteId: string, serie: Serie, sem: Semaine, n: number, fichier: string): Promise<{ semaine: Semaine; serie: Serie } | { erreur: string }> {
   const e = sem.episodes.find((x) => x.n === n);
   if (!e || !new RegExp(`^ep${n}-[a-z0-9]+\\.(mp4|webm)$`).test(fichier)) return { erreur: "Quel épisode ?" };
   const d = depotDans(supabase, dossier(siteId, sem.id));
@@ -324,7 +324,15 @@ export async function validerEpisode(supabase: Supabase, siteId: string, serie: 
   const nom = (id: string) => serie.personnages.find((p) => p.id === id)?.nom ?? "?";
   const memoire = retenir(await lireMemoire(supabase, siteId), sem.id, { ...e, etat: "valide" }, nom);
   await depotDans(supabase, `serie-pro/${siteId}`).ecrire("memoire.json", Buffer.from(JSON.stringify(memoire)), "application/json");
-  return { semaine };
+  // 🪪 un nouveau personnage dont la fiche passe dans cet épisode : elle ne repassera plus ailleurs
+  const parlentAvant = sem.episodes.filter((x) => x.n < n).flatMap((x) => x.repliques.map((r) => r.qui));
+  const fiches = fichesDeLEpisode(serie, sem.id, n, e.repliques.map((r) => r.qui), parlentAvant);
+  if (fiches.some((id) => !serie.personnages.find((p) => p.id === id)?.presente)) {
+    const suiteSerie: Serie = { ...serie, personnages: serie.personnages.map((p) => (fiches.includes(p.id) ? { ...p, presente: `${sem.id}#${n}` } : p)) };
+    await ecrireSerie(supabase, siteId, suiteSerie);
+    return { semaine, serie: suiteSerie };
+  }
+  return { semaine, serie };
 }
 
 // ─── 📤 partager (P4) ────────────────────────────────────────────────────────────────────────────────────────────────────

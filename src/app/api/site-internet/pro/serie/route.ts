@@ -291,6 +291,7 @@ export async function POST(request: Request) {
       const r = await validerEpisode(supabase, siteId, serie, sem, n, s(p?.fichier));
       if ("erreur" in r) return non(r.erreur);
       sem = r.semaine;
+      serie = r.serie;
       return avecSemaine(sem);
     }
 

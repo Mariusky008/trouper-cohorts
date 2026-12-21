@@ -99,6 +99,8 @@ export type Personnage = {
   /** Ses selfies du jour (une image coûte, réussie ou non). */
   essais?: { jour: string; n: number } | null;
   cree: string;
+  /** (fiche d'identité) L'épisode validé où sa fiche « NOUVEAU PERSONNAGE » a été montrée (« <lundi>#<n> »). */
+  presente?: string | null;
 };
 export type Serie = {
   version: 1;
@@ -234,3 +236,29 @@ export const plafondDuMois = () => {
   const v = Number(t);
   return t && Number.isFinite(v) && v >= 0 ? v : PLAFOND_DOLLARS;
 };
+
+// ─── 🪪 la fiche d'identité animée (21 décembre 2026) ───────────────────────────────────────────────────────────────────
+
+/**
+ * Qui reçoit sa fiche « NOUVEAU PERSONNAGE » dans l'épisode `n` de la semaine `semaine` : arrivé APRÈS le lancement de la
+ * série, il parle dans cet épisode, ne parle dans aucun épisode plus tôt de la semaine, et sa fiche n'a pas déjà été
+ * montrée dans un autre épisode validé. La troupe du lancement n'en a pas (le générique la présente).
+ */
+export function fichesDeLEpisode(
+  serie: Pick<Serie, "lancee"> & { personnages: Pick<Personnage, "id" | "cree" | "presente">[] },
+  semaine: string,
+  n: number,
+  parlent: string[],
+  parlentAvant: string[] = [],
+): string[] {
+  const ici = `${semaine}#${n}`;
+  return serie.personnages
+    .filter((p) => serie.lancee && p.cree > serie.lancee && parlent.includes(p.id) && !parlentAvant.includes(p.id) && (!p.presente || p.presente === ici))
+    .map((p) => p.id);
+}
+
+/** Sa jauge la plus forte (celle que montre sa fiche). */
+export function jaugeForte(j: Jauges): { nom: string; valeur: number } {
+  const cle = [...JAUGES_VISIBLES].sort((a, b) => (j[b] ?? 0) - (j[a] ?? 0))[0];
+  return { nom: NOMS_JAUGES[cle], valeur: Math.max(0, Math.min(5, j[cle] ?? 0)) };
+}
