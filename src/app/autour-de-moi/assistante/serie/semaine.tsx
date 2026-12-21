@@ -8,7 +8,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { env } from "@/lib/env";
-import { fichesDeLEpisode, jaugeForte, MODELES } from "@/lib/direct/serie-pro";
+import { PACK_CREDITS, fichesDeLEpisode, jaugeForte, MODELES } from "@/lib/direct/serie-pro";
+import { PRIX_CREDITS, prendreDesCredits, refairesRestants } from "./credits";
 import { texteAffiche } from "@/lib/direct/serie-pro-semaine";
 import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
 import type { SemainePublique } from "@/lib/direct/serie-pro-semaine-serveur";
@@ -149,6 +150,7 @@ function EcranEpisode({ serie, sem, n, appel, onRetour }: { serie: SeriePublique
   const [fichier, setFichier] = useState<File | null>(null);
   const [joue, setJoue] = useState(false);
   const [nbFiches, setNbFiches] = useState(0);
+  const reste = refairesRestants(serie);
   const [temps, setTemps] = useState(0);
   const [mot, setMot] = useState("");
   const nom = (id: string) => serie.personnages.find((p) => p.id === id)?.nom ?? "?";
@@ -251,15 +253,33 @@ function EcranEpisode({ serie, sem, n, appel, onRetour }: { serie: SeriePublique
                     ? "Quelques minutes. Tu peux revenir plus tard."
                     : e.spectacle?.etat === "rate"
                       ? (e.spectacle.erreur ?? "Le tournage a échoué.")
-                      : "Ta troupe entre dans ta photo et la scène s’anime. Un par semaine."}
+                      : "Ta troupe entre dans ta photo et la scène s’anime. Un par semaine, et 2 Refaire gratuits par mois."}
               </small>
             </div>
-            {!e.spectacle && (
+            {(!e.spectacle || e.spectacle.etat === "rate") && (
               <button type="button" className="puce" onClick={() => void appel("spectacle", {}, "Ta troupe entre dans ta photo…")} data-tourner>
-                Tourner
+                {e.spectacle ? "Réessayer" : "Tourner"}
               </button>
             )}
             {enTournage && <i className="charge" />}
+          </div>
+        )}
+        {n === 1 && !joue && e.etat !== "valide" && e.spectacle?.etat === "pret" && (
+          <div className="ligne" data-refaire-spectacle>
+            <span style={{ fontSize: 22 }}>🎟️</span>
+            <div style={{ flex: 1 }}>
+              <b>La scène ne te plaît pas ?</b>
+              <small>{reste.gratuits > 0 ? `${reste.gratuits} Refaire gratuit${reste.gratuits > 1 ? "s" : ""} ce mois-ci` : reste.credits > 0 ? `1 crédit (il t’en reste ${reste.credits})` : `Tes Refaire gratuits du mois sont pris`}</small>
+            </div>
+            {reste.gratuits > 0 || reste.credits > 0 ? (
+              <button type="button" className="puce" onClick={() => void appel("spectacle", {}, "Ta troupe rejoue la scène…").then(() => setFichier(null))} data-refaire-scene>
+                ↻ Refaire
+              </button>
+            ) : (
+              <button type="button" className="puce" onClick={() => void prendreDesCredits(appel)} data-acheter-credits>
+                {PACK_CREDITS} crédits · {PRIX_CREDITS}
+              </button>
+            )}
           </div>
         )}
         {!joue && !fichier && (

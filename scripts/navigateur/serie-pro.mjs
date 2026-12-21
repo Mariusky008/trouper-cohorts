@@ -131,7 +131,31 @@ vrai((await pro(B, "spectacle")).statut === 400, "★ pas deux tournages à la f
 await pro(B, "spectacle-suivre");
 r = await pro(B, "spectacle-suivre");
 vrai(r.semaine.episodes[0].spectacle?.etat === "pret" && r.semaine.episodes[0].spectacleVideo, "★ la scène animée est prête");
-vrai((await pro(B, "spectacle")).statut === 429, "★ un spectacle par semaine");
+// 🎟️ refaire le spectacle : 2 Refaire gratuits par mois, puis des crédits achetés (5 pour 4,90 €, hors plafond)
+const refaireSpectacle = async () => {
+  const x = await pro(B, "spectacle");
+  if (x.statut === 200) {
+    await pro(B, "spectacle-suivre");
+    await pro(B, "spectacle-suivre");
+  }
+  return x;
+};
+const moisRefaits = new Date().toISOString().slice(0, 7);
+r = await refaireSpectacle();
+vrai(r.statut === 200 && r.serie.refaits?.[moisRefaits] === 1 && r.semaine.spectacles === 2, "🎟️ 1er Refaire du spectacle : gratuit");
+r = await refaireSpectacle();
+vrai(r.statut === 200 && r.serie.refaits?.[moisRefaits] === 2, "🎟️ 2e Refaire : gratuit");
+r = await refaireSpectacle();
+vrai(r.statut === 402 && /crédits/.test(r.error ?? ""), "🎟️ 3e Refaire sans crédit : il faut des crédits");
+r = await pro(B, "acheter-credits");
+vrai(r.statut === 200 && r.url.includes("/serie-pro/paye?commande=") && !r.url.includes("jeton-test") && (await ia()).includes("STRIPE 490 serie-pro-credits"), "🎟️ 5 crédits : la page de paiement, 4,90 €");
+vrai((await (await fetch(r.url)).text()).includes("5 crédits ajoutés"), "🎟️ au retour : 5 crédits ajoutés");
+await fetch(r.url);
+vrai((await pro(B, "etat")).serie.credits === 5, "🎟️ le retour noté deux fois ne compte qu'une fois");
+const usageAvantCredit = (await (await fetch(`${FAUX}/storage/v1/object/figurines-clients/serie-pro/${SITES.bergine.id}/serie.json`)).json()).usage?.[moisRefaits];
+r = await refaireSpectacle();
+const apresCredit = await (await fetch(`${FAUX}/storage/v1/object/figurines-clients/serie-pro/${SITES.bergine.id}/serie.json`)).json();
+vrai(r.statut === 200 && apresCredit.credits === 4 && apresCredit.usage?.[moisRefaits] === usageAvantCredit, "🎟️ 3e Refaire : un crédit pris, hors plafond");
 r = await pro(B, "ecrire", { n: 2 });
 sem = r.semaine;
 vrai(sem.episodes[1].titre.includes("revu") && sem.episodes[1].refaits === 1 && sem.episodes[0].repliques.every((x) => x.son), "« Refaire » l'épisode 2 seul : le 1 ne bouge pas");
@@ -271,8 +295,8 @@ const cheminSerie = `${FAUX}/storage/v1/object/figurines-clients/serie-pro/${SIT
 const brut = await (await fetch(cheminSerie)).json();
 const moisCourant = new Date().toISOString().slice(0, 7);
 vrai(brut.usage?.[moisCourant] > 0.69 && brut.couts[moisCourant] > brut.usage[moisCourant] + 0.3, "🧮 tout est compté ; l'usage (comparé au plafond) laisse la fabrication de la troupe de côté");
-await fetch(cheminSerie, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...brut, usage: { [moisCourant]: 5.39 } }) });
-vrai(Math.abs((await pro(B, "etat")).serie.credit - 5.39 / 5.4) < 0.01, "🧮 le crédit du mois : presque tout pris");
+await fetch(cheminSerie, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...brut, usage: { [moisCourant]: 5.69 } }) });
+vrai(Math.abs((await pro(B, "etat")).serie.credit - 5.69 / 5.7) < 0.01, "🧮 le crédit du mois : presque tout pris");
 r = await pro(B, "annonce-nouvelle", { texte: "Fermé pour inventaire", qui: [pat], ou: "scene", voix: "ia" });
 await pro(B, "annonce-texte", { id: r.annonce.id, lignes: [{ qui: pat, texte: "Fermé pour inventaire." }] });
 const imagesAvant = (await ia()).filter((x) => x.startsWith("GIMAGE")).length;
@@ -377,6 +401,7 @@ await p.waitForSelector("[data-vignette='2']", { timeout: 20_000 });
 vrai((await p.locator("[data-vignette]").count()) === 4 && (await p.textContent("[data-vignette='2']")).includes("Partagé"), "Ma série : les 4 vignettes de la semaine");
 await p.screenshot({ path: `${D}/serie-pro-11-ma-serie.png` });
 await p.click("nav.barre button:has-text('Compte')");
+vrai((await p.getAttribute("[data-credits]", "data-gratuits")) === "2" && (await p.textContent("[data-acheter-credits]")).includes("4,90"), "🎟️ Compte : 2 Refaire gratuits ce mois-ci, « Prendre 5 crédits · 4,90 € »");
 await p.click("[data-rappel-heure='18']");
 await p.waitForSelector("[data-agenda]");
 const agenda = p.waitForEvent("download", { timeout: 10_000 });

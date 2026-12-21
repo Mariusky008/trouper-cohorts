@@ -10,8 +10,8 @@ import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { baseGoogle, cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
-import { MOT_PLAFOND, auPlafond, compter, ecrireSerie, lireSerie } from "./serie-pro-serveur";
-import { fichesDeLEpisode, peutJouer, presents, type Serie } from "./serie-pro";
+import { MOT_PLAFOND, auPlafond, compter, ecrireSerie, lireSerie, mois } from "./serie-pro-serveur";
+import { PACK_CREDITS, fichesDeLEpisode, peutJouer, presents, refairesGratuitsRestants, type Serie } from "./serie-pro";
 import {
   COUTS_SEMAINE,
   COUT_SPECTACLE,
@@ -125,8 +125,15 @@ export async function tournerSpectacle(supabase: Supabase, siteId: string, serie
   const e = sem.episodes.find((x) => x.n === 1);
   if (!e) return { erreur: "Écris d’abord ta semaine.", statut: 400 };
   if (e.spectacle?.etat === "commande") return { erreur: "Le spectacle est déjà en tournage.", statut: 400 };
-  if ((sem.spectacles ?? 0) >= SPECTACLES_PAR_SEMAINE) return { erreur: "Un spectacle par semaine : celui-ci est déjà tourné.", statut: 429 };
-  if (auPlafond(serie, COUT_SPECTACLE.image + COUT_SPECTACLE.video)) return { erreur: MOT_PLAFOND, statut: 402 };
+  if (e.etat === "valide") return { erreur: "Cet épisode est validé : son spectacle ne se refait plus.", statut: 400 };
+  // 🎟️ le spectacle de la semaine est compris ; le refaire prend un Refaire gratuit du mois, sinon un crédit acheté
+  // (un tournage raté se retente sans rien prendre)
+  const refaire = (sem.spectacles ?? 0) >= SPECTACLES_PAR_SEMAINE && e.spectacle?.etat !== "rate";
+  const m = mois();
+  const paye: "compris" | "gratuit" | "credit" = !refaire ? "compris" : refairesGratuitsRestants(serie, m) > 0 ? "gratuit" : (serie.credits ?? 0) > 0 ? "credit" : "compris";
+  if (refaire && paye === "compris") return { erreur: `Tes Refaire gratuits du mois sont pris. Prends ${PACK_CREDITS} crédits pour refaire ton spectacle.`, statut: 402 };
+  if (paye !== "credit" && auPlafond(serie, COUT_SPECTACLE.image + COUT_SPECTACLE.video)) return { erreur: MOT_PLAFOND, statut: 402 };
+  const quoi = paye === "credit" ? "fabrique" : "usage";
   const d = depotDans(supabase, dossier(siteId, sem.id));
   const photo = await d.lire("photo.jpg").catch(() => null);
   if (!photo) return { erreur: "Prends d’abord la photo de la semaine.", statut: 400 };
@@ -134,8 +141,10 @@ export async function tournerSpectacle(supabase: Supabase, siteId: string, serie
   const cast = ids.map((id) => serie.personnages.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p));
   const bases = (await Promise.all(cast.map((p) => depotDans(supabase, `serie-pro/${siteId}/p/${p.id}`).lire("base.png").catch(() => null)))).filter((b): b is Buffer => Boolean(b));
   if (!bases.length) return { erreur: "Ta troupe n’est pas encore prête.", statut: 400 };
-  // (tout compte dès que ça part)
-  let suiteSerie = compter(serie, COUT_SPECTACLE.image);
+  // (tout compte dès que ça part ; un crédit acheté reste hors plafond)
+  let suiteSerie = compter(serie, COUT_SPECTACLE.image, new Date(), quoi);
+  if (paye === "gratuit") suiteSerie = { ...suiteSerie, refaits: { ...(suiteSerie.refaits ?? {}), [m]: (suiteSerie.refaits?.[m] ?? 0) + 1 } };
+  if (paye === "credit") suiteSerie = { ...suiteSerie, credits: Math.max(0, (suiteSerie.credits ?? 0) - 1) };
   let semaine: Semaine = { ...sem, spectacles: (sem.spectacles ?? 0) + 1, episodes: sem.episodes.map((x) => (x.n === 1 ? { ...x, spectacle: { etat: "commande", le: new Date().toISOString() } } : x)) };
   await ecrireSerie(supabase, siteId, suiteSerie);
   await ecrireLaSemaine(supabase, siteId, semaine);
@@ -148,7 +157,7 @@ export async function tournerSpectacle(supabase: Supabase, siteId: string, serie
   if ("erreur" in depart) return rater(depart.erreur);
   const sd = depotDans(supabase, `${dossier(siteId, sem.id)}/spectacle`);
   await sd.ecrire("depart.png", depart, "image/png");
-  suiteSerie = compter(suiteSerie, COUT_SPECTACLE.video);
+  suiteSerie = compter(suiteSerie, COUT_SPECTACLE.video, new Date(), quoi);
   await ecrireSerie(supabase, siteId, suiteSerie);
   const nom = (id: string) => serie.personnages.find((p) => p.id === id)?.nom ?? "";
   const c = await commanderUneVideoGoogle(consigneVideoSpectacle({ repliques: e.repliques.map((r) => ({ nom: nom(r.qui), texte: r.texte })) }), depart, { resolution: "720p", secondes: 8, boucle: false });

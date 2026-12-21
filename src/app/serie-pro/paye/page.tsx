@@ -19,5 +19,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   if (sp.annule) return <Retour titre="Paiement annulé" texte="Rien n’a été payé. Tu peux réessayer quand tu veux." ok={false} />;
   const r = await verifierAchat(createAdminClient(), String(sp.commande ?? ""), String(sp.session ?? ""));
   if ("erreur" in r) return <Retour titre="Paiement pas trouvé" texte={r.erreur} ok={false} />;
+  if (r.credits) return <Retour titre={`${r.credits} crédits ajoutés`} texte={`Paiement reçu. Chaque crédit refait un spectacle de ${r.commerce}.`} ok />;
   return <Retour titre={`${r.nom} entre dans ta série`} texte={`Paiement reçu. ${r.nom} rejoint la troupe de ${r.commerce}.`} ok />;
 }
