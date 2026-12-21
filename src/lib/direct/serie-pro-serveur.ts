@@ -149,7 +149,11 @@ export function photoDe(dataUrl: unknown): Buffer | null {
 
 /** Ranger une image de base (et son détourage) ; ses anciens rushes s'en vont (ils montraient l'ancien visage). */
 async function rangerBase(supabase: Supabase, siteId: string, id: string, base: Buffer): Promise<void> {
-  const d = depotDans(supabase, dossierPerso(siteId, id));
+  await rangerImage(depotDans(supabase, dossierPerso(siteId, id)), base);
+  await effacerRushes(supabase, siteId, id);
+}
+/** Une image de base et son Mini-moi détouré (`base.png`, `assis.webp`), dans ce dossier (⭐ aussi le client guest). */
+export async function rangerImage(d: ReturnType<typeof depotDans>, base: Buffer): Promise<void> {
   const { data, info } = await sharp(base).resize(720, 1280, { fit: "cover" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const px = new Uint8ClampedArray(data.buffer, data.byteOffset, data.length);
   detourer(px);
@@ -159,7 +163,6 @@ async function rangerBase(supabase: Supabase, siteId: string, id: string, base: 
     .toBuffer();
   await d.ecrire("base.png", base, "image/png");
   await d.ecrire("assis.webp", assis, "image/webp");
-  await effacerRushes(supabase, siteId, id);
 }
 async function effacerRushes(supabase: Supabase, siteId: string, id: string) {
   await Promise.all(

@@ -531,6 +531,23 @@ dans la CI (réponses enregistrées).
 - **pro.clikme.fr (20 décembre 2026)** : la racine sert l'inscription (la page d'arrivée des pros depuis le 21 déc.), `pro.clikme.fr/<code>` le lien privé du pro (comme
   `clikme.fr/p/<code>`), le reste de l'appli répond comme sur clikme.fr (`src/lib/hote-pro.ts`, `src/proxy.ts`). Côté
   propriétaire : le domaine ajouté sur Vercel et sa ligne DNS. Les liens montrés au pro restent en clikme.fr.
+- **⭐ Le client guest et 🏘️ le voisin (21 décembre 2026, maquette validée par le propriétaire :
+  https://claude.ai/artifact/8r4E2gLUkHN1hRBUQfor5H)** : `serie-pro-invites.ts`, `serie-pro-invites-serveur.ts`,
+  `serie/invites.tsx`. Dans l'épisode spectacle (le 1), deux boutons. « Inviter 1 client guest » (un par semaine) : un
+  prénom et un rôle, un lien WhatsApp (`/serie-pro/guest/<jeton>`, sans compte) ; le client fait son selfie avec son
+  accord, son Mini-moi (une image ≈ 0,067 $, comptée dans la série du pro) joue dans l'épisode ; il peut dire non, ou se
+  retirer (ses répliques s'en vont ; épisode déjà sorti : son lien public est coupé). « Inviter un voisin » (un par
+  semaine) : un commerce de sa ville qui a sa série, et un sujet de quartier ; la demande arrive dans la série du voisin
+  (Ma série, en haut) : Oui / Non merci. Avec son oui, son patron et son Démon (ses Mini-moi, déjà faits : 0 $) entrent
+  dans l'épisode ; il relit (et peut changer) leurs répliques, et rien ne se tourne ni ne se valide avant (« ✓ Ça me
+  va »). Vannes bon enfant, jamais contre son commerce. L'épisode validé lui revient (« ▶ Voir et partager »). Les
+  invités ne jouent que dans l'épisode 1 ; « ↻ Réécrire l'épisode avec… » les y fait entrer.
+- **🛡️ Les garde-fous du spectacle animé (21 décembre 2026, leçons de la série investisseur)** : la vidéo générée est
+  muette au montage (c'était déjà le cas : les voix fixes sont posées par-dessus, jamais un son inventé) ; la consigne
+  demande des bouches FERMÉES (tout passe par les gestes et les visages : pas de bouche qui parle sans sa voix ni à la
+  place d'un autre) et des regards vers les autres ou l'objet, jamais dans le vide ; un contrôle regarde la vidéo avant
+  que le pro la voie (`consigneControleSpectacle`, ≈ 0,001 $ ; `CLIKME_PRO_CONTROLE_SPECTACLE=0` l'éteint) : raté, la
+  scène n'est pas montrée et se retourne sans rien lui prendre.
 - **La page d'arrivée des pros et « Créer ma série » (21 décembre 2026, maquette validée par le propriétaire :
   https://claude.ai/artifact/WAAffWxUt1oh3Jt2gGsqju)** : la racine de pro.clikme.fr sert maintenant `/commerce` (et non
   plus l'ancienne inscription, son logo et ses questions d'un autre concept) : l'épisode 1 de Kilian, « Votre commerce

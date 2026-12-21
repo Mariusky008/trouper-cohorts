@@ -22,6 +22,11 @@
  *     (🎟️ le refaire prend un des 2 Refaire gratuits du mois, sinon un crédit ; `acheter-credits` : 5 crédits, 4,90 €) ;
  *   · (P4) `lien-episode` {n} : son lien public ; `partage` {n, ou} : noter où il l'a partagé ; `reglages` {rappel} : l'heure
  *     du rappel pour publier (ou null : éteint).
+ * ⭐🏘️ Les invités de l'épisode spectacle (`serie-pro-invites-serveur.ts`) :
+ *   · `invite-client` {prenom, role} : le lien du client guest ; `voisins` : les commerces de sa ville sur ClikMe ;
+ *     `invite-voisin` {voisin, sujet} ; `invite-annuler` {id} ;
+ *   · (le voisin, dans SA série) `demandes` ; `demande-repondre` {id, oui} ; `demande-relire` {id, lignes} ;
+ *     `demande-retirer` {id}.
  * Les annonces (lot P5, `serie-pro-annonce-serveur.ts`) :
  *   · `annonces` : les siennes et ce qu'il reste ce mois-ci ; `annonce-nouvelle` {texte, qui, ou, voix, photo?} ;
  *   · `annonce-proposer` {id} (✨ trois dialogues) ; `annonce-texte` {id, k | lignes} ; `annonce-voix` {id} ;
@@ -30,6 +35,7 @@
  *   · `annonce-lien`, `annonce-partage` {ou}, `annonce-epingler` {oui}, `annonce-effacer` {id}.
  */
 import { NextResponse } from "next/server";
+import { annulerInvite, demandesPubliques, inviterClient, inviterVoisin, lienGuest, prevenirLesVoisins, relireVoisin, repondreVoisin, retirerVoisin, voisinsDeLaVille } from "@/lib/direct/serie-pro-invites-serveur";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   ROLES_AJOUTABLES,
@@ -245,7 +251,30 @@ export async function POST(request: Request) {
     }
 
     // ─── la semaine (lot P2) ───
-    if (["semaine", "photo", "ecrire", "voix", "depot", "valider-episode", "spectacle", "spectacle-suivre", "lien-episode", "partage"].includes(action)) {
+    // ─── 🏘️ les demandes de cross-over reçues (le voisin) ───
+    if (action.startsWith("demande")) {
+      if (!serie.lancee) return non("Entre d’abord dans ta série.");
+      const id = s(p?.id);
+      if (action === "demandes") return rendre(serie, { demandes: await demandesPubliques(supabase, serie) });
+      if (action === "demande-repondre") {
+        const r = await repondreVoisin(supabase, siteId, serie, id, p?.oui === true);
+        if ("erreur" in r) return non(r.erreur);
+        return rendre(r.serie, { demandes: await demandesPubliques(supabase, r.serie) });
+      }
+      if (action === "demande-relire") {
+        const r = await relireVoisin(supabase, serie, id, p?.lignes);
+        if ("erreur" in r) return non(r.erreur);
+        return rendre(serie, { demandes: await demandesPubliques(supabase, serie) });
+      }
+      if (action === "demande-retirer") {
+        const r = await retirerVoisin(supabase, siteId, serie, id);
+        if ("erreur" in r) return non(r.erreur);
+        return rendre(r.serie, { demandes: await demandesPubliques(supabase, r.serie) });
+      }
+      return non("Action inconnue.");
+    }
+
+    if (["semaine", "photo", "ecrire", "voix", "depot", "valider-episode", "spectacle", "spectacle-suivre", "lien-episode", "partage", "voisins", "invite-client", "invite-voisin", "invite-annuler"].includes(action)) {
       if (!serie.lancee) return non("Entre d’abord dans ta série.");
       const avecSemaine = async (sem: Awaited<ReturnType<typeof lireLaSemaine>>, plus: Record<string, unknown> = {}) => rendre(serie, { semaine: sem ? await semainePublique(supabase, siteId, sem) : null, ...plus });
       let sem = await lireLaSemaine(supabase, siteId);
@@ -258,6 +287,23 @@ export async function POST(request: Request) {
         return avecSemaine(r.semaine);
       }
       if (!sem) return non("Prends d’abord la photo de la semaine.");
+      // ⭐🏘️ les invités de l'épisode spectacle
+      if (action === "voisins") return rendre(serie, { voisins: await voisinsDeLaVille(supabase, siteId) });
+      if (action === "invite-client") {
+        const r = await inviterClient(supabase, siteId, sem, { prenom: p?.prenom, role: p?.role });
+        if ("erreur" in r) return non(r.erreur);
+        return avecSemaine(r.semaine, { lien: lienGuest(r.jeton) });
+      }
+      if (action === "invite-voisin") {
+        const r = await inviterVoisin(supabase, siteId, serie, sem, { slug: p?.voisin, sujet: p?.sujet });
+        if ("erreur" in r) return non(r.erreur);
+        return avecSemaine(r.semaine);
+      }
+      if (action === "invite-annuler") {
+        const r = await annulerInvite(supabase, siteId, sem, s(p?.id));
+        if ("erreur" in r) return non(r.erreur);
+        return avecSemaine(r.semaine);
+      }
       const n = Number(p?.n);
       if (action === "ecrire") {
         const r = await ecrireLHistoire(supabase, siteId, serie, sem, n >= 1 && n <= 4 ? n : undefined);
@@ -296,7 +342,8 @@ export async function POST(request: Request) {
       }
       const r = await validerEpisode(supabase, siteId, serie, sem, n, s(p?.fichier));
       if ("erreur" in r) return non(r.erreur);
-      sem = r.semaine;
+      // (🏘️ l'épisode du cross-over revient aussi au voisin, pour sa série)
+      sem = await prevenirLesVoisins(supabase, siteId, r.semaine);
       serie = r.serie;
       return avecSemaine(sem);
     }
