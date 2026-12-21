@@ -7,6 +7,7 @@
  * dites par les personnages de la troupe (une voix fixe par personnage), et un « À suivre » qui ne promet rien que la
  * semaine ne tienne. Les gros mots s'écrivent entre ^chapeaux^ : bipés à l'écran (#@%!) et à la voix, sauf « Sans filtre ».
  */
+import { EPISODE_DES_INVITES, consigneInvites, type Invite } from "./serie-pro-invites";
 import { MODELES, NOMS_JAUGES, TONS, plafondVulgarite, type Jauges, type Personnage, type Ton } from "./serie-pro";
 
 export const JOURS = ["Lundi", "Mercredi", "Vendredi", "Dimanche"] as const;
@@ -37,7 +38,7 @@ export type Episode = {
   /** (P4) Où le pro l'a partagé (il décide quand et où ; on ne fait que le noter pour « ✓ Partagé »). */
   partage?: { le: string; ou: string[] } | null;
 };
-export type Semaine = { id: string; creee: string; photo: boolean; titre: string; episodes: Episode[]; /** spectacles commandés cette semaine */ spectacles?: number };
+export type Semaine = { id: string; creee: string; photo: boolean; titre: string; episodes: Episode[]; /** spectacles commandés cette semaine */ spectacles?: number; /** ⭐🏘️ les invités du spectacle (`serie-pro-invites.ts`) */ invites?: Invite[] };
 
 /** ★ Un spectacle par semaine (son « Refaire » compris) : ≈ 0,13 $ l'image + ≈ 0,56 $ la vidéo de 8 s en 720p. */
 export const SPECTACLES_PAR_SEMAINE = 1;
@@ -86,7 +87,7 @@ export const jaugesEnMots = (j: Jauges) => `${(Object.keys(NOMS_JAUGES) as (keyo
  * ✍️ LA CONSIGNE DE LA SEMAINE. La photo part avec elle. `seul` : n'écrire que cet épisode (« ↻ Refaire »), les autres
  * restant tels quels (ils sont donnés pour la suite).
  */
-export function consigneSemaine(o: { commerce: { nom: string; metier: string }; ton: Ton; troupe: Personnage[]; avant?: Semaine | null; seul?: number; memoire?: Memoire | null; lancee?: string | null; maintenant?: Date }): string {
+export function consigneSemaine(o: { commerce: { nom: string; metier: string }; ton: Ton; troupe: Personnage[]; avant?: Semaine | null; seul?: number; memoire?: Memoire | null; lancee?: string | null; maintenant?: Date; invites?: Invite[] }): string {
   // (P6) arrivé dans la série après son lancement, il y a moins de 8 jours : son entrée s'écrit cette semaine
   const nouveau = (p: Personnage) => Boolean(o.lancee && p.cree > o.lancee && (o.maintenant ?? new Date()).getTime() - new Date(p.cree).getTime() < 8 * 86_400_000);
   const ton = TONS.find((t) => t.cle === o.ton)!;
@@ -124,7 +125,7 @@ LES RÈGLES :
 - Une VRAIE personne ne dit jamais rien d'humiliant sur elle-même, sur son corps ou sa vie privée ; on se moque du caractère joué, jamais de la personne.
 - « aSuivre » : une phrase courte qui donne envie de voir l'épisode suivant, sans promettre ce qu'il ne montrera pas ; vide pour le dimanche.
 ${precedemment}- En français, à l'oral, sans didascalies, sans emoji.
-${memoire}${annonces}${deja}
+${consigneInvites(o.invites ?? [])}${memoire}${annonces}${deja}
 RÉPONDS EN JSON SEUL : {"titre": "titre de la semaine", "episodes": [{"n": 1, "titre": "titre court", "repliques": [{"qui": "id", "texte": "…"}], "precedemment": [{"qui": "id", "texte": "…"}], "aSuivre": "…"}${o.seul ? "" : ", … (4 épisodes, n = 1 à 4)"}]}${o.seul ? ` — un seul épisode, n = ${o.seul}.` : ""}`;
 }
 
@@ -135,7 +136,8 @@ export const court = (v: unknown, max: number) => {
 };
 
 /** 📥 La réponse du moteur, relue : seuls les personnages de la troupe parlent ; rien de trop long ; 4 épisodes (ou celui demandé). */
-export function lireSemaine(v: unknown, ids: string[], seul?: number, cotes: string[] = []): { titre: string; episodes: Omit<Episode, "etat" | "refaits">[] } | null {
+/** `invites` : les personnages invités, permis dans l'épisode spectacle seulement. */
+export function lireSemaine(v: unknown, ids: string[], seul?: number, cotes: string[] = [], invites: string[] = []): { titre: string; episodes: Omit<Episode, "etat" | "refaits">[] } | null {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
   const liste = Array.isArray(o.episodes) ? o.episodes : [];
   const episodes: Omit<Episode, "etat" | "refaits">[] = [];
@@ -145,7 +147,7 @@ export function lireSemaine(v: unknown, ids: string[], seul?: number, cotes: str
     if (!(n >= 1 && n <= 4) || episodes.some((x) => x.n === n)) continue;
     const repliques = (Array.isArray(e.repliques) ? e.repliques : [])
       .map((r) => (r && typeof r === "object" ? (r as Record<string, unknown>) : {}))
-      .filter((r) => ids.includes(s(r.qui)) && s(r.texte))
+      .filter((r) => (ids.includes(s(r.qui)) || (n === EPISODE_DES_INVITES && invites.includes(s(r.qui)))) && s(r.texte))
       .slice(0, REPLIQUES_MAX)
       .map((r) => ({ qui: s(r.qui), texte: court(r.texte, REPLIQUE_MAX) }));
     if (repliques.length < 2) continue;
@@ -188,8 +190,24 @@ export function consigneImageSpectacle(o: { noms: string[]; titre: string }): st
 
 /** 🎥 La vidéo de 8 s : la scène jouée, d'après les répliques de l'épisode (sans paroles : les voix viennent après). */
 export function consigneVideoSpectacle(o: { repliques: { nom: string; texte: string }[] }): string {
-  return `The figurines in this scene come to life and act a short, lively comedy moment, like an animated feature film, without leaving the frame and without any new character appearing. The scene follows these lines (they are dubbed later, so mouths may move but no subtitles): ${o.repliques
+  // 🛡️ (21 décembre 2026, leçons de la série investisseur) : la vidéo est MUETTE au montage (les voix fixes de chacun sont
+  // posées par-dessus) ; une bouche qui bouge sans sa voix, ou celle d'un autre, se voit. Donc : bouches fermées, tout
+  // passe par les gestes et les visages ; les regards vont aux autres ou à l'objet, jamais dans le vide.
+  return `The figurines in this scene come to life and act a short, lively silent comedy moment, like an animated feature film, without leaving the frame and without any new character appearing. The story of the scene (for the acting only, NOBODY speaks: the voices are added later): ${o.repliques
     .slice(0, 5)
     .map((r) => `${r.nom}: "${r.texte.replace(/\^/g, "")}"`)
-    .join(" — ")}. Big expressive gestures, one surprising visual gag in the middle, reactions from the others, the camera stays still. Keep the place and the figurines exactly as in the first frame. No text on screen.`;
+    .join(" — ")}. Their lips stay CLOSED the whole time, no talking, no lip movement: they act only with big expressive gestures, head movements and facial expressions (eyebrows, eyes, smiles, surprise). They always look at each other or at the object of the gag, never into the void. One surprising visual gag in the middle, reactions from the others, the camera stays still. Keep the place and the figurines exactly as in the first frame (same number of figurines, same faces and outfits). No text on screen, no subtitles.`;
+}
+
+/**
+ * 🛡️ LE CONTRÔLE DU SPECTACLE avant que le pro le voie (≈ 0,001 $) : un moteur regarde la vidéo et dit si elle est
+ * montrable. Raté : le tournage se refait sans rien prendre au pro.
+ */
+export function consigneControleSpectacle(o: { noms: string[] }): string {
+  return `You check a short silent animated video before it is shown to a shop owner. It should show ${o.noms.length} collectible 3D bobblehead figurines (${o.noms.join(", ")}) acting a comedy scene in a real shop, without speaking. Reply ONLY in JSON: {"ok": true|false, "raison": "…"}. Set ok to false ONLY for a clear, visible defect: a new character or person appears; a figurine disappears, melts, duplicates or changes face; the image becomes broken, glitchy or frozen; text, letters or subtitles appear; a figurine clearly talks (lips moving like speech) for several seconds; a figurine stares into the void the whole time. Otherwise ok is true. "raison": a short sentence in French for the shop owner (empty if ok).`;
+}
+/** La réponse du contrôle : raté seulement s'il le dit clairement (un contrôle illisible ne bloque pas). */
+export function lireControle(v: unknown): { ok: boolean; raison: string } {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  return o.ok === false ? { ok: false, raison: court(o.raison, 140) || "La scène est ratée." } : { ok: true, raison: "" };
 }

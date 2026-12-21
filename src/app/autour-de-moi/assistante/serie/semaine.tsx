@@ -16,6 +16,7 @@ import type { SemainePublique } from "@/lib/direct/serie-pro-semaine-serveur";
 import { reduireSelfie } from "./commun";
 import { formatEpisode, monterEpisode, type PersoMontage } from "./montage-episode";
 import { Partager } from "./partager";
+import { InvitesSpectacle } from "./invites";
 
 type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<Record<string, unknown> | null>;
 
@@ -153,7 +154,8 @@ function EcranEpisode({ serie, sem, n, appel, onRetour }: { serie: SeriePublique
   const reste = refairesRestants(serie);
   const [temps, setTemps] = useState(0);
   const [mot, setMot] = useState("");
-  const nom = (id: string) => serie.personnages.find((p) => p.id === id)?.nom ?? "?";
+  const invites = (sem.invites ?? []).flatMap((i) => i.persos);
+  const nom = (id: string) => serie.personnages.find((p) => p.id === id)?.nom ?? invites.find((p) => p.id === id)?.nom ?? "?";
 
   // ★ (P3) le tournage du spectacle avance : le téléphone redemande toutes les 15 s
   const enTournage = e.spectacle?.etat === "commande";
@@ -175,7 +177,11 @@ function EcranEpisode({ serie, sem, n, appel, onRetour }: { serie: SeriePublique
     setJoue(true);
     setFichier(null);
     setMot("");
-    const persos: PersoMontage[] = serie.personnages.map((p) => ({ id: p.id, nom: p.nom, role: p.role, calme: p.rushes.calme, parle: p.rushes.parle, image: p.image }));
+    const persos: PersoMontage[] = [
+      ...serie.personnages.map((p) => ({ id: p.id, nom: p.nom, role: p.role, calme: p.rushes.calme, parle: p.rushes.parle, image: p.image })),
+      // ⭐🏘️ les invités de l'épisode spectacle
+      ...invites.map((p) => ({ id: p.id, nom: p.nom, role: p.role, calme: p.rushes?.calme, parle: p.rushes?.parle, image: p.image })),
+    ];
     // 🪪 un nouveau venu dans la série : sa fiche d'identité, juste avant sa première réplique
     const fiches = fichesDeLEpisode(
       serie,
@@ -282,6 +288,7 @@ function EcranEpisode({ serie, sem, n, appel, onRetour }: { serie: SeriePublique
             )}
           </div>
         )}
+        {n === 1 && !joue && !fichier && e.etat !== "valide" && <InvitesSpectacle sem={sem} commerce={serie.commerce.nom} appel={appel} onReecrire={() => void appel("ecrire", { n }, "Ta troupe réécrit l’épisode avec ses invités…").then(() => setFichier(null))} />}
         {!joue && !fichier && (
           <div style={{ marginTop: 12 }}>
             {e.precedemment?.map((r, i) => (
