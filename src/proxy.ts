@@ -140,14 +140,13 @@ export default async function proxy(request: NextRequest) {
     return copyResponseCookies(NextResponse.rewrite(rewriteUrl, { request: { headers: downstreamHeaders } }), response);
   }
 
-  // L'ACCUEIL EST LA PAGE DES COMMERÇANTS — « cette page peut devenir clikme.fr ».
-  // Une page statique (public/commercants/), avec le même générateur que l'ancien
-  // accueil : mêmes appels, mêmes photos, même suite. Placé APRÈS les domaines
-  // perso, qui gardent leur racine. Retirer ce bloc rend l'ancien accueil
-  // (src/app/page.tsx), resté en place.
+  // L'ACCUEIL À DEUX PORTES (21 décembre 2026, docs/accueil.md) : « Créer mon Mini-moi » (/collection) et « Je suis
+  // commerçant » (pro.clikme.fr). Une page statique, `public/accueil/`. Placé APRÈS les domaines perso, qui gardent
+  // leur racine. L'accueil d'avant, la page des commerçants démarchés, reste intact à clikme.fr/commercants : remettre
+  // "/commercants/index.html" ici le rend à la racine.
   if (pathname === "/") {
     const rewriteUrl = request.nextUrl.clone();
-    rewriteUrl.pathname = "/commercants/index.html";
+    rewriteUrl.pathname = "/accueil/index.html";
     return copyResponseCookies(NextResponse.rewrite(rewriteUrl, { request: { headers: downstreamHeaders } }), response);
   }
 
