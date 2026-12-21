@@ -536,6 +536,10 @@ dans la CI (réponses enregistrées).
   sa première réplique, dans le premier épisode de la semaine où il parle (2,6 s, `FICHE` dans `montage-episode.ts`).
   À la validation, l'épisode est noté dans `presente` (« <lundi>#<n> ») : la fiche ne repasse plus ailleurs. La troupe du
   lancement n'en a pas (le générique la présente). Règle : `fichesDeLEpisode` (`serie-pro.ts`).
+- **▶ Écouter chaque voix (21 décembre 2026)** : dans la fiche d'un personnage, ▶ à côté de chaque voix joue son extrait
+  (« Salut ! C'est moi qui vais jouer dans ta série. Alors, on tourne quand ? »), tourné une fois avec l'accord du
+  propriétaire (≈ 0,01 $ les 8) et rangé dans `public/serie-pro/voix/<voix>.mp3` ; gratuit à écouter. Pour une voix de
+  plus : `scripts/serie-pro-echantillons.mjs <Voix>` (génération payante : demander).
 - Reste à décider : les crédits en plus au-delà du plafond (aujourd'hui : on attend le mois suivant), l'abonnement
   29,90 € (Stripe Billing), la fiche d'identité animée à l'entrée d'un nouveau personnage.
 
