@@ -33,6 +33,11 @@
  *   · `annonce-depot` {id, quoi: voix|video, type, i?} ; `annonce-ma-voix` {id, i, fichier} ;
  *   · `annonce-scene` {id} (dans la scène ; animée) ; `annonce-suivre` {id} ; `annonce-valider` {id, fichier} ;
  *   · `annonce-lien`, `annonce-partage` {ou}, `annonce-epingler` {oui}, `annonce-effacer` {id}.
+ * ⭐ L'option avis (`serie-pro-avis-serveur.ts`) :
+ *   · `avis` : l'option, l'invitation, ses avis, son parrainage ; `avis-acheter` : un pack de 30 clients, 9,90 € (Stripe) ;
+ *   · `avis-invitation` {qui, scenario, photo?} ; `avis-proposer` ; `avis-texte` {k | lignes} ; `avis-voix` ;
+ *     `avis-depot` {type} ; `avis-garder` {fichier} ;
+ *   · `avis-message` {clients, cadeau, promo} ; `avis-message-depot` {id, type} ; `avis-message-garder` {id, fichier}.
  */
 import { NextResponse } from "next/server";
 import { annulerInvite, demandesPubliques, inviterClient, inviterVoisin, lienGuest, prevenirLesVoisins, relireVoisin, repondreVoisin, retirerVoisin, voisinsDeLaVille } from "@/lib/direct/serie-pro-invites-serveur";
@@ -81,7 +86,28 @@ import {
   tournerSpectacle,
   validerEpisode,
 } from "@/lib/direct/serie-pro-semaine-serveur";
-import { acheterCredits, acheterPersonnage } from "@/lib/direct/serie-pro-paiement-serveur";
+import { acheterCredits, acheterOptionAvis, acheterPersonnage } from "@/lib/direct/serie-pro-paiement-serveur";
+import {
+  avisPublic,
+  choisirTexteInvitation,
+  crediterParrain,
+  depotInvitation,
+  depotMessage,
+  direInvitation,
+  garderInvitation,
+  garderMessage,
+  invitationPublique,
+  lesAvis,
+  lireInvitationAvis,
+  lireMessage,
+  messagePourLePro,
+  miniMoiRestants,
+  nouveauMessage,
+  nouvelleInvitation,
+  optionActive,
+  proposerInvitation,
+} from "@/lib/direct/serie-pro-avis-serveur";
+import { MINI_MOI_PAR_PACK, MINI_MOI_OFFERTS_PARRAINAGE, PRIX_OPTION_AVIS_CENTIMES } from "@/lib/direct/serie-pro-avis";
 import {
   annoncePublique,
   choisirTexte,
@@ -246,6 +272,8 @@ export async function POST(request: Request) {
       const coeur = serie.personnages.filter((x) => x.role === "patron" || x.role === "ange" || x.role === "demon");
       if (!coeur.every((x) => x.fabrication === "pret")) return non("Ton Mini-moi, ton Ange et ton Démon ne sont pas encore prêts.");
       serie = { ...serie, lancee: serie.lancee ?? new Date().toISOString() };
+      // 🤝 venu par le lien d'un autre commerce : son parrain reçoit ses personnages offerts (une fois)
+      serie = await crediterParrain(supabase, siteId, serie, MINI_MOI_OFFERTS_PARRAINAGE).catch(() => serie as Serie);
       await ecrireSerie(supabase, siteId, serie);
       return rendre(serie);
     }
@@ -346,6 +374,88 @@ export async function POST(request: Request) {
       sem = await prevenirLesVoisins(supabase, siteId, r.semaine);
       serie = r.serie;
       return avecSemaine(sem);
+    }
+
+    // ─── ⭐ l'option avis ───
+    if (action === "avis" || action.startsWith("avis-")) {
+      if (!serie.lancee) return non("Entre d’abord dans ta série.");
+      const s0 = serie;
+      const etatAvis = async (plus: Record<string, unknown> = {}) => {
+        const [invitation, avis] = await Promise.all([lireInvitationAvis(supabase, siteId), lesAvis(supabase, siteId)]);
+        return rendre(serie, {
+          option: { active: optionActive(s0), miniMoiRestants: miniMoiRestants(s0), parPack: MINI_MOI_PAR_PACK, prix: PRIX_OPTION_AVIS_CENTIMES },
+          invitation: invitation ? await invitationPublique(supabase, siteId, invitation) : null,
+          avis: await Promise.all(avis.map((a) => avisPublic(supabase, siteId, a, { contact: true }))),
+          parrainage: { filleuls: (s0.filleuls ?? []).length, offerts: s0.offerts ?? 0, parFilleul: MINI_MOI_OFFERTS_PARRAINAGE },
+          ...plus,
+        });
+      };
+      if (action === "avis") return etatAvis();
+      if (action === "avis-acheter") {
+        const r = await acheterOptionAvis(supabase, siteId, serie, { origine: new URL(request.url).origin });
+        if ("erreur" in r) return non(r.erreur, r.statut);
+        return NextResponse.json({ ok: true, url: r.url });
+      }
+      if (action === "avis-invitation") {
+        const photo = p?.photo ? photoDe(p.photo) : null;
+        if (p?.photo && !photo) return non("Photo trop lourde (3 Mo au plus).");
+        const r = await nouvelleInvitation(supabase, siteId, serie, { qui: p?.qui, scenario: p?.scenario, photo });
+        if ("erreur" in r) return non(r.erreur, r.statut);
+        return etatAvis();
+      }
+      if (action.startsWith("avis-message")) {
+        if (action === "avis-message") {
+          const inv = await lireInvitationAvis(supabase, siteId);
+          const r = await nouveauMessage(supabase, siteId, serie, { clients: p?.clients, cadeau: p?.cadeau, promo: p?.promo, qui: inv?.qui[0] ?? "" });
+          if ("erreur" in r) return non(r.erreur, r.statut);
+          serie = r.serie;
+          return rendre(serie, { message: await messagePourLePro(supabase, siteId, r.message) });
+        }
+        const m = await lireMessage(supabase, siteId, s(p?.id));
+        if (!m) return non("Ce message n’existe plus.", 404);
+        if (action === "avis-message-depot") {
+          const r = await depotMessage(supabase, siteId, m, s(p?.type));
+          if ("erreur" in r) return non(r.erreur, r.statut);
+          return NextResponse.json({ ok: true, ...r });
+        }
+        if (action === "avis-message-garder") {
+          const r = await garderMessage(supabase, siteId, m, s(p?.fichier));
+          if ("erreur" in r) return non(r.erreur, r.statut);
+          return rendre(serie, { message: await messagePourLePro(supabase, siteId, r.message) });
+        }
+        return non("Action inconnue.");
+      }
+      const inv = await lireInvitationAvis(supabase, siteId);
+      if (!inv) return non("Fais d’abord ton invitation.", 404);
+      const avecInv = async (i: typeof inv) => etatAvis({ invitation: await invitationPublique(supabase, siteId, i!) });
+      if (action === "avis-proposer") {
+        const r = await proposerInvitation(supabase, siteId, serie, inv);
+        if ("erreur" in r) return non(r.erreur, r.statut);
+        serie = r.serie;
+        return avecInv(r.invitation);
+      }
+      if (action === "avis-texte") {
+        const r = await choisirTexteInvitation(supabase, siteId, inv, { k: p?.k, lignes: p?.lignes });
+        if ("erreur" in r) return non(r.erreur, r.statut);
+        return avecInv(r.invitation);
+      }
+      if (action === "avis-voix") {
+        const r = await direInvitation(supabase, siteId, serie, inv);
+        if ("erreur" in r) return non(r.erreur, r.statut);
+        serie = r.serie;
+        return avecInv(r.invitation);
+      }
+      if (action === "avis-depot") {
+        const r = await depotInvitation(supabase, siteId, s(p?.type));
+        if ("erreur" in r) return non(r.erreur, r.statut);
+        return NextResponse.json({ ok: true, ...r });
+      }
+      if (action === "avis-garder") {
+        const r = await garderInvitation(supabase, siteId, inv, s(p?.fichier));
+        if ("erreur" in r) return non(r.erreur, r.statut);
+        return avecInv(r.invitation);
+      }
+      return non("Action inconnue.");
     }
 
     // ─── les annonces (lot P5) ───

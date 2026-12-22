@@ -1045,6 +1045,16 @@ http
             const propositions = [1, 2, 3].map((k) => ({ repliques: ids.map((id, i) => ({ qui: id, texte: i === 0 ? `${mots} (version ${k})` : `Réaction ${k} de ${i + 1}.` })) }));
             return repondre(res, 200, { candidates: [{ content: { parts: [{ text: JSON.stringify({ propositions }) }] } }] });
           }
+          // ⭐ L'OPTION AVIS : l'invitation (trois propositions) et les compliments au client (ses mots repris)
+          if (texte.includes("Tu écris une INVITATION À LAISSER UN AVIS")) {
+            const propositions = [1, 2, 3].map((k) => ({ repliques: ids.map((id, i) => ({ qui: id, texte: i === ids.length - 1 ? `Assieds-toi et touche Faire mon Mini-moi (${k}).` : `Viens donner ton avis, toi (${k}).` })) }));
+            return repondre(res, 200, { candidates: [{ content: { parts: [{ text: JSON.stringify({ propositions }) }] } }] });
+          }
+          if (texte.includes("Tu écris les COMPLIMENTS")) {
+            const dit = /Ce qu'il a dit[^«]*« ([^»]*) »/.exec(texte)?.[1] ?? "";
+            const repliques = ids.map((id, i) => ({ qui: id, texte: i === 0 ? `Merci ! « ${dit.slice(0, 40)} », quel goût !` : "Quelle franchise, bravo." }));
+            return repondre(res, 200, { candidates: [{ content: { parts: [{ text: JSON.stringify({ repliques }) }] } }] });
+          }
           const seul = Number(/un seul épisode, n = (\d)/.exec(texte)?.[1]) || 0;
           // (P3) « Précédemment » : l'Ange puis le Démon, dès l'épisode 2 (et à l'épisode 1 s'il y a une mémoire)
           const cotes = /l'Ange \[id:([a-z0-9]{8})\] puis le Démon \[id:([a-z0-9]{8})\]/.exec(texte);

@@ -16,6 +16,7 @@ import { JOURS } from "@/lib/direct/serie-pro-semaine";
 import type { SemainePublique } from "@/lib/direct/serie-pro-semaine-serveur";
 import { SemaineEcran } from "./semaine";
 import { AnnonceEcran } from "./annonce";
+import { AvisEcran, CLE_OUVRIR_AVIS } from "./avis";
 import { Partager } from "./partager";
 import type { AnnoncePublique } from "@/lib/direct/serie-pro-annonce-serveur";
 import { fichierRappels } from "./partager";
@@ -64,6 +65,8 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
   /** ＋ Créer ouvre une feuille : l'épisode de la semaine, une annonce, un nouveau personnage. */
   const [feuille, setFeuille] = useState(false);
   const [annonce, setAnnonce] = useState(false);
+  /** ⭐ L'option avis (son invitation, ses avis). */
+  const [avis, setAvis] = useState(false);
 
   const appel = useCallback(
     async (action: string, plus: Record<string, unknown> = {}, mot = ""): Promise<{ serie?: SeriePublique | null; id?: string; lien?: string } | null> => {
@@ -97,6 +100,15 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
       const s = j?.serie;
       if (!s) return;
       setEcran(s.lancee ? { ou: "app", onglet: "serie" } : { ou: "troupe" });
+      // ⭐ retour du paiement de l'option avis : on rouvre ses avis
+      try {
+        if (s.lancee && window.sessionStorage.getItem(CLE_OUVRIR_AVIS)) {
+          window.sessionStorage.removeItem(CLE_OUVRIR_AVIS);
+          setAvis(true);
+        }
+      } catch {
+        /* (sans mémoire, rien à rouvrir) */
+      }
       // 🎬 il arrive de « Créer ma série » : droit à son selfie
       const patron = s.personnages.find((p) => p.role === "patron");
       if (depart === "selfie" && !s.lancee && patron?.fabrication === "attend-selfie") {
@@ -217,6 +229,7 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
       {ecran.ou === "fabrique" && <Fabrique serie={serie} onRetour={() => setEcran({ ou: "troupe" })} onSuite={() => setEcran({ ou: "lancement" })} />}
       {ecran.ou === "lancement" && <Lancement serie={serie} erreur={err} onOk={async () => (await appel("lancer")) && setEcran({ ou: "app", onglet: "serie" })} />}
       {ecran.ou === "app" && creer !== null && <SemaineEcran serie={serie} appel={appel as unknown as Parameters<typeof SemaineEcran>[0]["appel"]} depart={creer} onFermer={() => setCreer(null)} />}
+      {ecran.ou === "app" && creer === null && !annonce && avis && <AvisEcran serie={serie} appel={appel as unknown as Parameters<typeof AvisEcran>[0]["appel"]} onFermer={() => setAvis(false)} />}
       {ecran.ou === "app" && creer === null && annonce && <AnnonceEcran serie={serie} appel={appel as unknown as Parameters<typeof AnnonceEcran>[0]["appel"]} onFermer={() => setAnnonce(false)} />}
       {ecran.ou === "app" && feuille && (
         <div className="feuille" onClick={() => setFeuille(false)} data-feuille-creer>
@@ -239,6 +252,13 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
                   <small>Nouveauté, horaires, fermeture, événement : tes Mini-moi le disent.</small>
                 </span>
               </button>
+              <button type="button" className="c" onClick={() => (setFeuille(false), setAvis(true))} data-creer-avis>
+                <span className="ic">⭐</span>
+                <span>
+                  <b>Inviter à laisser un avis</b>
+                  <small>Tes Mini-moi gardent une place pour tes clients : ils s’assoient et donnent leur avis.</small>
+                </span>
+              </button>
               <button type="button" className="c" onClick={() => (setFeuille(false), setEcran({ ou: "ajouter" }))} data-creer-perso>
                 <span className="ic">＋</span>
                 <span>
@@ -250,11 +270,11 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
           </div>
         </div>
       )}
-      {ecran.ou === "app" && creer === null && !annonce && (
+      {ecran.ou === "app" && creer === null && !annonce && !avis && (
         <>
-          {ecran.onglet === "serie" && <OngletSerie serie={serie} appel={appel} onCreer={(n = 0) => setCreer(n)} onAnnonces={() => setAnnonce(true)} />}
+          {ecran.onglet === "serie" && <OngletSerie serie={serie} appel={appel} onCreer={(n = 0) => setCreer(n)} onAnnonces={() => setAnnonce(true)} onAvis={() => setAvis(true)} />}
           {ecran.onglet === "troupe" && <OngletTroupe {...commun} />}
-          {ecran.onglet === "compte" && <Compte {...commun} token={token} />}
+          {ecran.onglet === "compte" && <Compte {...commun} token={token} slug={slug} />}
           <Barre onglet={ecran.onglet} onOnglet={(onglet) => setEcran({ ou: "app", onglet })} onCreer={() => setFeuille(true)} />
         </>
       )}
@@ -432,7 +452,7 @@ function Troupe({ serie, setEcran, onRetour }: Commun & { onRetour: () => void }
           </button>
         </div>
         <p className="sous" style={{ textAlign: "right", marginTop: 8 }}>
-          {pris} / {PERSONNAGES_COMPRIS}
+          {pris} / {PERSONNAGES_COMPRIS + (serie.offerts ?? 0)}
         </p>
       </div>
       <div className="bas">
@@ -615,7 +635,7 @@ function Ajouter({ serie, erreur, onRetour, onOk }: { serie: SeriePublique; erre
   const [nom, setNom] = useState("");
   const [metier, setMetier] = useState("");
   const [mode, setMode] = useState<"ici" | "lien" | "invente">("lien");
-  const reste = PERSONNAGES_COMPRIS - serie.personnages.filter((p) => p.compris).length;
+  const reste = PERSONNAGES_COMPRIS + (serie.offerts ?? 0) - serie.personnages.filter((p) => p.compris).length;
   return (
     <>
       <Haut titre="Ajouter un personnage" onRetour={onRetour} />
@@ -649,7 +669,7 @@ function Ajouter({ serie, erreur, onRetour, onOk }: { serie: SeriePublique; erre
         {mode === "lien" && <div className="note">{nom.trim() || "La personne"} choisit elle-même ses jauges. Elle peut sortir de la série quand elle veut. C’est gratuit pour elle, sans compte.</div>}
         {reste <= 0 && (
           <div className="note" data-payant>
-            Tes {PERSONNAGES_COMPRIS} personnages compris sont pris. Un personnage de plus : <b>9,90 €</b>, payé une fois, à vie dans ta série.
+            Tes {PERSONNAGES_COMPRIS + (serie.offerts ?? 0)} personnages compris sont pris. Un personnage de plus : <b>9,90 €</b>, payé une fois, à vie dans ta série.
           </div>
         )}
         {erreur}
@@ -806,7 +826,7 @@ const aujourdhui = () => {
   return j.charAt(0).toUpperCase() + j.slice(1);
 };
 
-function OngletSerie({ serie, appel, onCreer, onAnnonces }: { serie: SeriePublique; appel: Commun["appel"]; onCreer: (n?: number) => void; onAnnonces: () => void }) {
+function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis }: { serie: SeriePublique; appel: Commun["appel"]; onCreer: (n?: number) => void; onAnnonces: () => void; onAvis: () => void }) {
   const prets = serie.personnages.filter((p) => p.fabrication === "pret").slice(0, 4);
   const [sem, setSem] = useState<SemainePublique | null | undefined>(undefined);
   const [epinglees, setEpinglees] = useState<AnnoncePublique[]>([]);
@@ -826,6 +846,14 @@ function OngletSerie({ serie, appel, onCreer, onAnnonces }: { serie: SeriePubliq
       <div className="corps">
         <Scene persos={prets} />
         <DemandesRecues appel={appel as unknown as Parameters<typeof DemandesRecues>[0]["appel"]} />
+        <button type="button" className="c" style={{ marginTop: 10 }} onClick={onAvis} data-carte-avis>
+          <span className="ic">⭐</span>
+          <span>
+            <b>Mes avis</b>
+            <small>Tes clients s’assoient avec tes Mini-moi et donnent leur avis.</small>
+          </span>
+          <span className="prix">›</span>
+        </button>
         {epinglees.map((a) => (
           <div key={a.id} className="ligne" style={{ display: "block" }} data-epinglee={a.id}>
             <button type="button" onClick={onAnnonces} style={{ background: "none", border: "none", color: "var(--txt)", padding: 0, textAlign: "left", cursor: "pointer", width: "100%" }}>
@@ -896,7 +924,7 @@ function OngletSerie({ serie, appel, onCreer, onAnnonces }: { serie: SeriePubliq
 function OngletTroupe({ serie, setEcran }: Commun) {
   return (
     <>
-      <Haut titre="Ma troupe" etape={`${serie.personnages.filter((p) => p.compris).length} / ${PERSONNAGES_COMPRIS}`} />
+      <Haut titre="Ma troupe" etape={`${serie.personnages.filter((p) => p.compris).length} / ${PERSONNAGES_COMPRIS + (serie.offerts ?? 0)}`} />
       <div className="corps">
         <div className="troupe">
           {serie.personnages.map((p) => {
@@ -922,8 +950,10 @@ function OngletTroupe({ serie, setEcran }: Commun) {
   );
 }
 
-function Compte({ serie, appel, token }: Commun & { token: string }) {
+function Compte({ serie, appel, token, slug }: Commun & { token: string; slug: string }) {
   const [copie, setCopie] = useState(false);
+  const [copieParrain, setCopieParrain] = useState(false);
+  const lienParrain = `https://${HOTE_PRO}/?p=${encodeURIComponent(slug)}`;
   const [ton, setTon] = useState<Ton>(serie.ton);
   const [quotas, setQuotas] = useState<{ scene: number; animee: number } | null>(null);
   const lu = useRef(false);
@@ -990,6 +1020,22 @@ function Compte({ serie, appel, token }: Commun & { token: string }) {
           )}
         </div>
         <LigneCredits serie={serie} appel={appel} />
+        <div className="lab">🤝 Fais venir un pro</div>
+        <div className="ligne" style={{ display: "block" }} data-parrainage>
+          <b>3 Mini-moi offerts pour chaque pro qui vient par ton lien</b>
+          <small style={{ display: "block", marginTop: 4 }}>
+            Quand il lance sa série, 3 personnages de plus entrent gratuitement dans la tienne.
+            {(serie.filleuls ?? []).length ? ` Déjà ${(serie.filleuls ?? []).length} pro${(serie.filleuls ?? []).length > 1 ? "s" : ""} venu${(serie.filleuls ?? []).length > 1 ? "s" : ""} · ${serie.offerts ?? 0} Mini-moi offerts.` : ""}
+          </small>
+          <div className="puces" style={{ marginTop: 8 }}>
+            <a className="puce" href={`https://wa.me/?text=${encodeURIComponent(`Mon commerce est devenu une série avec ClikMe Pro. Essaie : ${lienParrain}`)}`} target="_blank" rel="noreferrer" data-parrain-whatsapp>
+              💬 WhatsApp
+            </a>
+            <button type="button" className="puce" onClick={() => void navigator.clipboard?.writeText(lienParrain).then(() => setCopieParrain(true), () => {})} data-parrain-copier>
+              {copieParrain ? "✓ Copié" : "🔗 Copier mon lien"}
+            </button>
+          </div>
+        </div>
         <div className="lab">🔔 Rappel pour publier</div>
         <p className="sous" style={{ marginTop: 0 }}>
           Lundi, mercredi, vendredi et dimanche, ton téléphone te prévient que l’épisode du jour est prêt.

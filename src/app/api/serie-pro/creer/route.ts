@@ -18,6 +18,7 @@ import { resolveMetier } from "@/lib/site-internet/metier-profiles";
 import { nomPropre } from "@/lib/site-internet/nom-propre";
 import { serieProAllumee, texteCourt } from "@/lib/direct/serie-pro";
 import { commencerSerie } from "@/lib/direct/serie-pro-serveur";
+import { siteDuParrain } from "@/lib/direct/serie-pro-avis-serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +81,8 @@ export async function POST(request: Request) {
     .single();
   const siteId = String((data as Record<string, unknown> | null)?.id ?? "");
   if (error || !siteId) return non("La création a échoué. Réessayez dans un instant.", 500);
-  await commencerSerie(supabase, siteId, { nom: nomPropre(nom), metier });
+  // 🤝 venu par le lien d'un autre commerce (`?p=<son slug>`) : son parrain sera remercié quand il lancera sa série
+  const parrain = p?.parrain ? await siteDuParrain(supabase, p.parrain).catch(() => null) : null;
+  await commencerSerie(supabase, siteId, { nom: nomPropre(nom), metier, parrain });
   return NextResponse.json({ ok: true, slug, token }, { status: 201 });
 }
