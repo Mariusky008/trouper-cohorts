@@ -141,6 +141,9 @@ professionnels), lisez d'abord `docs/univers/clikme-pro.md` : cahier du 20 déce
 **Si vous touchez à la page d'accueil de clikme.fr** (les deux portes « Créer mon Mini-moi » et « Je suis commerçant » vers
 pro.clikme.fr ; l'ancien accueil gardé à `/commercants`), lisez d'abord `docs/accueil.md` : décidée le 20 décembre 2026.
 
+**Si vous touchez à la page des investisseurs** (`clikme.fr/investisseur` : les quatre épisodes, une question après chacun, un
+lien par personne, l'alerte quand quelqu'un l'ouvre), lisez d'abord `docs/page-investisseur.md`.
+
 Règles communes :
 
 - À l’écran, on dit « Mini-moi », jamais « figurine » (sauf les figurines à collectionner chez les commerçants) :

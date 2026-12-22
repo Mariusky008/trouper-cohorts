@@ -18,6 +18,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { cloturerEchues } from "@/lib/direct/cloture";
 import { effacerLesAvantApresFinis } from "@/lib/direct/avant-apres";
+import { effacerLesVieillesVisites } from "@/lib/investisseur/visites-serveur";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -30,5 +31,7 @@ export async function GET(request: Request) {
   const bilan = await cloturerEchues(supabase);
   // ⚖️ LES « AVANT OU APRÈS ? » DONT LES 48 HEURES SONT PASSÉES : photos effacées, même si personne n'a rouvert La ville.
   const avantApresEffaces = await effacerLesAvantApresFinis(supabase);
-  return NextResponse.json({ ok: true, ...bilan, avantApresEffaces });
+  // 💼 LES VISITES DES INVESTISSEURS DE PLUS DE TROIS MOIS (docs/page-investisseur.md).
+  const visitesEffacees = await effacerLesVieillesVisites(supabase).catch(() => 0);
+  return NextResponse.json({ ok: true, ...bilan, avantApresEffaces, visitesEffacees });
 }

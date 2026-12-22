@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<base href="/investisseur/">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>45 secondes pour vous convaincre</title>
+<meta name="claude:search" content="Mini-série interactive en français : quatre courts épisodes vidéo verticaux entrecoupés de quatre questions d’investisseur auxquelles on répond d’un seul geste, dans un bureau en bois à la lumière dorée. Un ange et un démon assis sur le bord des cartes commentent la partie. On parie, on regarde, on touche, puis on pose sa dernière question par message. Genre : page de présentation de projet, récit interactif.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800;900&family=Bangers&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bureau"></div><div id="resto"></div>
+
+<header id="barre">
+  <img class="logo" src="img/logo.png" alt="ClikMe">
+  <ol id="jetons" aria-label="Les quatre épisodes"></ol>
+  <button id="parler"><img src="img/ange-cube.webp" alt=""><span>Parler à <b>Jean-Philippe</b></span></button>
+  <button id="son" aria-pressed="true" aria-label="Son des jeux"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path class="ondes" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="croix" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+</header>
+
+<main id="accueil" class="ecran">
+  <div class="plan"><img class="fond" src="img/arrivee-fin.jpg" alt=""><video id="arrivee" src="v/arrivee.mp4" poster="img/arrivee-fin.jpg" muted playsinline autoplay aria-label="Un ange et un démon miniatures atterrissent sur un bureau"></video></div>
+  <div class="mots">
+    <h1 id="bonjour">Installez-vous, on vous attendait.</h1>
+    <p>Jean-Philippe, créateur de ClikMe, aurait pu vous envoyer un dossier de 40 pages. Il a préféré poser sur votre bureau son Ange et son Démon.</p>
+    <p>Ils cherchent avec qui produire la saison 2. Regardez, posez vos questions, décidez.</p>
+    <ul class="prog"><li><b>4</b>épisodes de moins d’une minute</li><li><b>4</b>questions que vous vous posez</li><li><b>1</b>décision, la vôtre</li></ul>
+    <button class="btn" id="entrer">J’entre dans la partie</button>
+    <button class="lien" id="reprendre" hidden>Reprendre où j’en étais</button>
+  </div>
+</main>
+
+<section id="jeu" class="ecran" hidden>
+  <div class="centre">
+    <button class="bulle" id="bulle" aria-live="polite"></button>
+    <div class="duo"><img class="a" src="img/ange-cube.webp" alt="L’Ange de Jean-Philippe, assis sur le bord de la carte"><img class="d" src="img/demon-cube.webp" alt="Le Démon de Jean-Philippe, assis sur le bord de la carte"></div>
+    <div class="carte"><span class="titre-haut" id="etiq"></span><div id="corps"></div></div>
+    <button class="lien passer" id="passer">Passer cette question</button>
+  </div>
+</section>
+
+<section id="lecteur" class="ecran" hidden>
+  <div class="salle">
+    <img class="cote" src="img/ange-debout.webp" alt="">
+    <div class="tv">
+      <video id="film" playsinline preload="metadata"></video>
+      <button id="cadre" aria-label="Lecture ou pause"></button>
+      <button class="clap" id="clap"><i><svg viewBox="0 0 24 24" fill="#2a1500"><path d="M5 3l16 9-16 9z"/></svg></i><b id="numero"></b><span class="gros" id="titre"></span><span id="duree"></span></button>
+      <button id="versjeu">Passer</button>
+      <label id="selfie3" hidden><input type="file" accept="image/*" capture="user" hidden class="prise"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M4 7h4l2-3h4l2 3h4v13H4z" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6"/></svg><span>Prendre mon selfie</span></label>
+      <div class="fil"><i id="avance"></i></div>
+    </div>
+    <img class="cote" src="img/demon-debout.webp" alt="">
+  </div>
+</section>
+
+<section id="final" class="ecran" hidden>
+  <div class="centre">
+    <div class="haut">
+      <button class="bulle" id="bulle2" aria-live="polite"></button>
+      <div class="duo"><img class="a" src="img/ange-cube.webp" alt="L’Ange"><img class="d" src="img/demon-cube.webp" alt="Le Démon"></div>
+    </div>
+    <div class="carte">
+      <span class="titre-haut">Saison 2</span>
+      <h1>Le prochain épisode s’écrit avec vous.</h1>
+      <div id="jp" hidden><div class="film" id="jpfilm"></div><div><h2><span style="white-space:nowrap">Jean-Philippe</span>, en vrai.</h2><p>Trente-cinq secondes, sans ailes ni cornes.</p></div></div>
+      <div class="appel">
+        <h2 id="appelT">On tourne la suite ensemble ?</h2>
+        <p>Touchez-la, la réponse est immédiate.</p>
+        <div class="puces" id="puces"></div>
+        <div id="repq" aria-live="polite"></div>
+        <a class="btn vert large" id="wa" target="_blank" rel="noopener">Écrire à Jean-Philippe sur WhatsApp</a>
+        <div class="tel"><span>ou de vive voix</span><a id="tel"></a><button class="lien" id="copier">Copier le numéro</button></div>
+      </div>
+      <div class="deux">
+        <div class="contrat">
+          <span class="tampon" id="tampon">4 épisodes vus</span>
+          <h3>Vos 4 questions</h3>
+          <dl class="score" id="score"></dl>
+          <div class="role">
+            <label id="casting"><input type="file" accept="image/*" capture="user" hidden class="prise"><span>Mettre ma tête</span></label>
+            <label class="champ" for="nom2" style="all:unset;flex:1;font-size:15px">Votre prénom<input id="nom2" autocomplete="given-name" style="display:block;width:100%;height:48px;border-radius:12px;border:2px solid #b98a58;background:#fff;color:#2a160c;padding:0 12px;font-size:18px;margin-top:4px"></label>
+          </div>
+          <p class="petit" id="doubl">Pour l’instant, une doublure tient votre rôle. Votre selfie reste sur votre appareil : joignez-le à votre message, et votre vrai Mini-moi vous attendra dans l’épisode 4, sur ce même lien.</p>
+        </div>
+        <div class="offre">
+          <h3>Ce que votre saison 2 finance</h3>
+          <div class="but"><div><b>50 000 €</b><span>pour lancer ClikMe à Bordeaux</span></div><div><b>300 pros</b><span>abonnés à 29,90 € HT par mois</span></div><div><b>6 mois</b><span>pour y arriver</span></div></div>
+          <ol class="etapes">
+            <li><small>Mois 1 et 2</small><b>100 pros</b><span>À deux sur le terrain, à Bordeaux : 2 pros convaincus par jour.</span></li>
+            <li><small>Mois 3 et 4</small><b>200 pros</b><span>Les premières pubs sur internet nous disent ce que coûte un pro convaincu.</span></li>
+            <li><small>Mois 5 et 6</small><b>300 pros</b><span>Environ 9&nbsp;000&nbsp;€ HT d’abonnements par mois. On sait aussi ce que coûte chaque nouveau pro.</span></li>
+            <li class="cap"><small>Dès le mois 7</small><b>Cap sur 10&nbsp;000</b><span>La recette est prête, on la copie en grand. Le reste est une question de budget, et on recrute à chaque palier.</span></li>
+          </ol>
+          <div class="part" id="part"></div>
+          <p class="petit">Ce sont des objectifs, pas des résultats. Les chiffres détaillés, vous les demandez à Jean-Philippe, et il répond.</p>
+        </div>
+      </div>
+    </div>
+    <p class="mention" id="suivi" hidden><span></span> <button class="lien" id="suivib"></button></p>
+    <p class="mention">Page privée, envoyée à quelques personnes. Elle présente un projet et ne constitue pas une offre au public de titres financiers. Série tournée avec ClikMe. Les scènes entre les épisodes illustrent une semaine type.</p>
+  </div>
+</section>
+
+<div id="feuille" hidden><div class="fond2"></div><div class="boite" role="dialog" aria-modal="true" aria-labelledby="ftitre">
+  <img src="img/ange-cube.webp" alt="">
+  <h2 id="ftitre">Envie d’en parler tout de suite ?</h2><p>Pas besoin d’attendre la fin. Jean-Philippe vous répond en personne.</p>
+  <a class="btn vert large" id="fwa" target="_blank" rel="noopener">Lui écrire sur WhatsApp</a>
+  <a class="btn large" id="ftel"></a>
+  <button class="lien" id="fferme">Continuer la partie</button>
+</div></div>
+<div id="carton"><b></b><span></span></div>
+<script src="jeu.js"></script>
+</body>
+</html>
