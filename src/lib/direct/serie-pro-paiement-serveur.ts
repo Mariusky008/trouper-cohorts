@@ -12,6 +12,8 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { depotDans } from "./ma-figurine-serveur";
 import { PACK_CREDITS, PRIX_PACK_CREDITS_CENTIMES, ROLES_AJOUTABLES, MODELES, PRIX_PERSONNAGE_CENTIMES, comprisRestants, nouveauPersonnage, texteCourt, type Role, type Serie } from "./serie-pro";
 import { ecrireSerie, lireSerie, nouvelId } from "./serie-pro-serveur";
+import { JOURS_OPTION_AVIS, MINI_MOI_AVIS_PAR_MOIS, PRIX_OPTION_AVIS_CENTIMES } from "./serie-pro-avis";
+import { prolongerOption } from "./serie-pro-avis-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -97,6 +99,35 @@ export async function acheterCredits(supabase: Supabase, siteId: string, serie: 
   }
 }
 
+/** ⭐ La page de paiement de l'option avis : 9,90 € pour 30 jours, 30 clients avec leur Mini-moi par mois (payée une fois, rien de reconduit). */
+export async function acheterOptionAvis(supabase: Supabase, siteId: string, serie: Serie, o: { origine: string }): Promise<{ url: string; commande: string } | { erreur: string; statut: number }> {
+  if (!venteProOuverte()) return { erreur: "Le paiement n’est pas encore branché.", statut: 503 };
+  const commande = randomBytes(12).toString("hex").slice(0, 16);
+  await depotDans(supabase, COMMANDES).ecrire(`${commande}.json`, Buffer.from(JSON.stringify({ site: siteId, quoi: "avis", le: new Date().toISOString() })), "application/json");
+  try {
+    const stripe = await leStripe();
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: "eur",
+            unit_amount: PRIX_OPTION_AVIS_CENTIMES,
+            product_data: { name: `Option avis · ${JOURS_OPTION_AVIS} jours`, description: `${serie.commerce.nom} · ${MINI_MOI_AVIS_PAR_MOIS} clients avec leur Mini-moi` },
+          },
+        },
+      ],
+      success_url: `${o.origine}/serie-pro/paye?commande=${commande}&session={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${o.origine}/serie-pro/paye?commande=${commande}&annule=1`,
+      metadata: { quoi: "serie-pro-avis", commande, site: siteId },
+    });
+    return session.url ? { url: session.url, commande } : { erreur: "Stripe n’a pas rendu de page de paiement.", statut: 502 };
+  } catch {
+    return { erreur: "Le paiement ne répond pas : réessaie dans un instant.", statut: 502 };
+  }
+}
+
 /**
  * ✓ Au retour : la session est payée, pour cette commande → le personnage entre dans la troupe, ou les crédits sont
  * ajoutés (une seule fois).
@@ -105,7 +136,7 @@ export async function verifierAchat(
   supabase: Supabase,
   commande: string,
   sessionId: string,
-): Promise<({ ok: true; commerce: string } & ({ id: string; nom: string; credits?: undefined } | { credits: number; id?: undefined; nom?: undefined })) | { erreur: string }> {
+): Promise<({ ok: true; commerce: string } & ({ id: string; nom: string; credits?: undefined; avis?: undefined } | { credits: number; id?: undefined; nom?: undefined; avis?: undefined } | { avis: string; credits?: undefined; id?: undefined; nom?: undefined })) | { erreur: string }> {
   if (!ID_COMMANDE.test(commande) || !/^cs_[A-Za-z0-9_]{8,200}$/.test(sessionId)) return { erreur: "Paiement introuvable." };
   const c = await depotDans(supabase, COMMANDES)
     .lire(`${commande}.json`)
@@ -116,7 +147,7 @@ export async function verifierAchat(
   try {
     const stripe = await leStripe();
     const se = await stripe.checkout.sessions.retrieve(sessionId);
-    const quoi = c.quoi === "credits" ? "serie-pro-credits" : "serie-pro-personnage";
+    const quoi = c.quoi === "credits" ? "serie-pro-credits" : c.quoi === "avis" ? "serie-pro-avis" : "serie-pro-personnage";
     if (s(se.metadata?.commande) !== commande || s(se.metadata?.site) !== siteId || s(se.metadata?.quoi) !== quoi) return { erreur: "Ce paiement n’est pas celui de cette commande." };
     if (se.payment_status !== "paid") return { erreur: "Le paiement n’est pas passé." };
   } catch {
@@ -124,6 +155,11 @@ export async function verifierAchat(
   }
   const serie = await lireSerie(supabase, siteId);
   if (!serie) return { erreur: "Série introuvable." };
+  if (c.quoi === "avis") {
+    const suivant = prolongerOption(serie, commande);
+    if (suivant !== serie) await ecrireSerie(supabase, siteId, suivant);
+    return { ok: true, avis: s(suivant.avis?.jusqua), commerce: serie.commerce.nom };
+  }
   if (c.quoi === "credits") {
     if (!(serie.commandesCredits ?? []).includes(commande)) {
       await ecrireSerie(supabase, siteId, { ...serie, credits: (serie.credits ?? 0) + PACK_CREDITS, commandesCredits: [...(serie.commandesCredits ?? []), commande].slice(-50) });
