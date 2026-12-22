@@ -49,7 +49,7 @@ type EtatAvis = {
 /** Au retour du paiement, Ma série rouvre cet écran. */
 export const CLE_OUVRIR_AVIS = "serie-pro-ouvrir-avis";
 
-const euros = (c: number) => `${(c / 100).toFixed(2).replace(".", ",")} €`;
+const euros = (c: number) => `${(c / 100).toFixed(2).replace(".", ",")} € HT`;
 const date = (iso: string | null) =>
   iso
     ? new Date(iso).toLocaleDateString("fr-FR", {

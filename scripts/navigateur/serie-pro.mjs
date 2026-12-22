@@ -148,7 +148,7 @@ vrai(r.statut === 200 && r.serie.refaits?.[moisRefaits] === 2, "🎟️ 2e Refai
 r = await refaireSpectacle();
 vrai(r.statut === 402 && /crédits/.test(r.error ?? ""), "🎟️ 3e Refaire sans crédit : il faut des crédits");
 r = await pro(B, "acheter-credits");
-vrai(r.statut === 200 && r.url.includes("/serie-pro/paye?commande=") && !r.url.includes("jeton-test") && (await ia()).includes("STRIPE 490 serie-pro-credits"), "🎟️ 5 crédits : la page de paiement, 4,90 €");
+vrai(r.statut === 200 && r.url.includes("/serie-pro/paye?commande=") && !r.url.includes("jeton-test") && (await ia()).includes("STRIPE 588 serie-pro-credits"), "🎟️ 5 crédits : la page de paiement, 4,90 €");
 vrai((await (await fetch(r.url)).text()).includes("5 crédits ajoutés"), "🎟️ au retour : 5 crédits ajoutés");
 await fetch(r.url);
 vrai((await pro(B, "etat")).serie.credits === 5, "🎟️ le retour noté deux fois ne compte qu'une fois");
@@ -262,7 +262,7 @@ vrai(r.statut === 200, "le 5e personnage compris");
 vrai((await pro(B, "ajouter", { role: "employe", nom: "Fabiano", reel: false })).statut === 402, "💳 au-delà de 5 : il faut payer");
 vrai((await pro(B, "acheter", { role: "employe", nom: "", reel: false })).statut === 400, "💳 sans prénom : non");
 r = await pro(B, "acheter", { role: "employe", nom: "Fabiano", metier: "Apprenti", reel: false });
-vrai(r.statut === 200 && r.url.includes("/serie-pro/paye?commande=") && !r.url.includes("jeton-test") && (await ia()).includes("STRIPE 990 serie-pro-personnage"), "💳 la page de paiement : 9,90 €, et son lien privé ne part pas chez Stripe");
+vrai(r.statut === 200 && r.url.includes("/serie-pro/paye?commande=") && !r.url.includes("jeton-test") && (await ia()).includes("STRIPE 1188 serie-pro-personnage"), "💳 la page de paiement : 9,90 €, et son lien privé ne part pas chez Stripe");
 const retourPaye = await (await fetch(r.url)).text();
 vrai(retourPaye.includes("Fabiano entre dans ta série"), "💳 au retour : payé, vérifié chez Stripe");
 await fetch(r.url);

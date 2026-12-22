@@ -36,6 +36,7 @@ import {
   peutJouer,
   presents,
   type Serie,
+  enPause,
 } from "./serie-pro";
 import {
   jsonSouple,
@@ -679,7 +680,8 @@ export async function entrerClient(
     return { avis: a, ...(cle ? { cle } : {}) };
   }
   // (le selfie : seulement s'il reste des Mini-moi dans ses packs, et pas plus de trois par téléphone et par jour)
-  if (miniMoiRestants(g.serie) <= 0 || !cleGoogle()) {
+  // (📅 une série en pause ne fabrique plus de Mini-moi de client)
+  if (miniMoiRestants(g.serie) <= 0 || !cleGoogle() || enPause(g.serie)) {
     a = { ...a, mini: "silhouette" };
     await ecrireAvis(supabase, siteId, a);
     return { avis: a, ...(cle ? { cle } : {}) };

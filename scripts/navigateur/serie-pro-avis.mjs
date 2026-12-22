@@ -71,7 +71,7 @@ let r = await pro(K, "avis");
 vrai(r.statut === 200 && r.option.active === false && r.option.prix === 990 && r.avis.length === 0 && !r.invitation, "⭐ l'option n'est pas active ; 9,90 €");
 vrai((await pro(K, "avis-invitation", { qui: [pat], scenario: "verdict", photo: PHOTO })).statut === 402, "⭐ sans l'option : pas d'invitation");
 r = await pro(K, "avis-acheter");
-vrai(r.statut === 200 && r.url.includes("/serie-pro/paye?commande=") && !r.url.includes("jeton-test") && (await ia()).includes("STRIPE 990 serie-pro-avis"), "💳 la page de paiement : 9,90 €, son lien privé ne part pas chez Stripe");
+vrai(r.statut === 200 && r.url.includes("/serie-pro/paye?commande=") && !r.url.includes("jeton-test") && (await ia()).includes("STRIPE 1188 serie-pro-avis"), "💳 la page de paiement : 9,90 €, son lien privé ne part pas chez Stripe");
 vrai((await (await fetch(r.url)).text()).includes("Ton pack avis est là"), "💳 au retour : payé, vérifié chez Stripe");
 await fetch(r.url);
 r = await pro(K, "avis");

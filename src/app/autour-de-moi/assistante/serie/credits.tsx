@@ -7,7 +7,7 @@ import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
 import { CLE_RETOUR } from "@/app/serie-pro/paye/retour";
 
 type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<unknown>;
-const prix = `${(PRIX_PACK_CREDITS_CENTIMES / 100).toFixed(2).replace(".", ",")} €`;
+const prix = `${(PRIX_PACK_CREDITS_CENTIMES / 100).toFixed(2).replace(".", ",")} € HT`;
 
 /** Ce qu'il reste pour refaire le spectacle ce mois-ci. */
 export function refairesRestants(serie: Pick<SeriePublique, "refaits" | "credits">) {
