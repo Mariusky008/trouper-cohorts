@@ -217,6 +217,9 @@ jobs:
       # « Retrouver ma figurine » : le code part par e-mail ; le faux Resend est dans le faux Supabase (rien ne part).
       RESEND_API_KEY: faux
       RESEND_BASE_URL: http://127.0.0.1:54321/resend
+      # 💼 La page investisseur : l'alerte part vers le faux Resend, les fiches se lisent sur l'app des essais.
+      SITE_NOTIFY_EMAIL: proprio@example.invalid
+      INVESTISSEUR_FICHES: http://localhost:3821
       # « 🎲 Surprends-moi ! » : le mème écrit par l'IA. La fausse IA est dans le faux Supabase ; rien ne part chez OpenAI.
       OPENAI_MEME_API_KEY: faux
       OPENAI_MEME_BASE_URL: http://127.0.0.1:54321/openai

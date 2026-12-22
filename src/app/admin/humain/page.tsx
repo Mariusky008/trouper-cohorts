@@ -83,6 +83,7 @@ export default async function AdminHumainPage() {
         { href: "/admin/humain/vitrines", label: "Vitrines" },
         { href: "/admin/humain/site-internet", label: "Site internet" },
         { href: "/admin/humain/direct", label: "Le Direct" },
+        { href: "/admin/humain/investisseurs", label: "💼 Les investisseurs : qui a ouvert sa page" },
         { href: "/admin/humain/surprises", label: "Les surprises du Fantôme" },
         { href: "/admin/humain/figurines-clients", label: "Les Mini-moi des clients" },
         { href: "/admin/humain/univers-essais", label: "Univers : les essais du lot 0" },
