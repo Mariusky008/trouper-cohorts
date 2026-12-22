@@ -17,10 +17,6 @@
       "schedule": "0 5 * * *"
     },
     {
-      "path": "/api/cron/send-human-daily-emails",
-      "schedule": "15 8 * * *"
-    },
-    {
       "path": "/api/cron/validate-missions-j1",
       "schedule": "0 10 * * *"
     },
