@@ -33,7 +33,14 @@ for (const [nom, width, height] of [["téléphone", 390, 844], ["petit télépho
   await page.reload();
   await page.click("#reprendre");
   await page.waitForSelector("#jpfilm video");
-  await page.waitForFunction(() => document.querySelector("#jpfilm video").readyState >= 1, null, { timeout: 15000 }).catch(() => fautes.push("la vidéo ne se lit pas"));
+// (le Chromium libre de la CI ne lit pas le H.264 : on y vérifie que la vidéo arrive ; ailleurs, qu'elle se lit)
+  const lisible = await page.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="avc1.4d401f"') !== "");
+  const arrivee = await page.evaluate(async () => {
+    const x = await fetch(document.querySelector("#jpfilm video").src.split("#")[0], { headers: { range: "bytes=0-11" } });
+    return x.ok && (await x.text()).includes("ftyp");
+  });
+  if (!arrivee) fautes.push("la vidéo n'arrive pas");
+  if (lisible) await page.waitForFunction(() => document.querySelector("#jpfilm video").readyState >= 1, null, { timeout: 15000 }).catch(() => fautes.push("la vidéo ne se lit pas"));
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${nom} : rien ne déborde`);
   ok(!fautes.length, `${nom} : aucune erreur ${fautes.join(" | ")}`);
   await page.close();
