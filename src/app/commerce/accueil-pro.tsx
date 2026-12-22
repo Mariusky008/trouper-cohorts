@@ -85,7 +85,8 @@ function Logo() {
 function Accueil({ onCreer }: { onCreer: () => void }) {
   const [muet, setMuet] = useState(true);
   return (
-    <>
+    <div className="corps">
+      <div className="colvideo">
       <div className="video">
         <video src={`${A}/j1.mp4`} poster={`${A}/j1.jpg`} autoPlay muted={muet} loop playsInline />
         <div className="etiquette">Chez Kilian · Épisode 1</div>
@@ -94,13 +95,14 @@ function Accueil({ onCreer }: { onCreer: () => void }) {
         </button>
       </div>
       <p className="legende">Un vrai épisode, fait avec une seule photo du café.</p>
+      </div>
       <section className="pad">
         <h1>Votre commerce devient une série.</h1>
         <p className="pitch">Votre équipe en Mini-moi, un petit Ange et un petit Démon qui commentent. Une photo par semaine, et 4 épisodes prêts à publier.</p>
         <button type="button" className="cta" onClick={onCreer} data-creer>
           Créer ma série
         </button>
-        <p className="petit">En 2 minutes, depuis ce téléphone.</p>
+        <p className="petit">En 2 minutes, depuis votre téléphone.</p>
       </section>
       <div className="bord">
         <img className="flotte" src={`${A}/kilian-ange-assis.webp`} alt="L’Ange de Kilian" />
@@ -140,7 +142,7 @@ function Accueil({ onCreer }: { onCreer: () => void }) {
         </button>
         <p className="petit">« Chez Kilian » : commerce de démonstration.</p>
       </section>
-    </>
+    </div>
   );
 }
 
@@ -254,6 +256,28 @@ const STYLES = `
 .ap .flotte{animation:flotte 1.6s ease-in-out infinite alternate}
 @keyframes flotte{from{transform:translateY(6px)}to{transform:translateY(0)}}
 @media (prefers-reduced-motion: reduce){.ap .flotte{animation:none}}
+/* 🖥️ SUR ORDINATEUR (22 décembre 2026, le propriétaire : « la page pro n'est pas bonne en mode ordinateur » : une colonne de
+   téléphone au milieu d'un fond beige). Le fond sombre couvre tout l'écran ; l'épisode reste à droite, collé pendant qu'on
+   descend ; le texte, les étapes et la semaine se lisent à gauche. Le formulaire « Créer ma série » garde sa colonne. */
+html:has(.ap),body:has(.ap){background:#0d0a1a}
+@media (min-width:960px){
+  .ap{max-width:1180px;padding-inline:32px}
+  .ap .haut{padding-inline:0}
+  .ap .corps{display:grid;grid-template-columns:minmax(0,1fr) min(400px,calc((100svh - 130px) * 9 / 16));column-gap:72px;align-items:start;padding-top:12px}
+  .ap .colvideo{grid-column:2;grid-row:1 / span 6;position:sticky;top:20px}
+  .ap .colvideo .video{margin:0}
+  .ap .corps>*:not(.colvideo){grid-column:1}
+  .ap .corps>.pad{padding-inline:0;max-width:620px}
+  .ap .corps>.pad:first-of-type{padding-top:48px}
+  .ap h1{font-size:56px}
+  .ap .pitch{font-size:20px}
+  .ap .cta{display:inline-block;width:auto;padding:18px 40px}
+  .ap .corps .petit{text-align:left}
+  .ap .bord{margin:40px 0 48px;max-width:620px}
+  .ap .etape{padding:14px}
+  .ap .etape img{width:80px;height:80px}
+  .ap .creer{max-width:520px;margin:0 auto}
+}
 .ap .etape{display:flex;gap:14px;align-items:center;background:#1a1430;border-radius:16px;padding:12px;margin-top:10px}
 .ap .etape img{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none}
 .ap .etape b{display:block;font-size:16px}
