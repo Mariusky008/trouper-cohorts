@@ -21,7 +21,7 @@ import { cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-v
 import { baseAvecMarge } from "./ange-demon-fabrique-serveur";
 import { MARGE_AILES, margeValide } from "./photo-commentee";
 import { detourer } from "./detourage-vert";
-import { plafondDuMois,
+import { abonnementAllume, plafondDuMois,
   COUTS,
   ID_PERSONNAGE,
   JETON_INVITATION,
@@ -103,7 +103,7 @@ export type PersonnagePublic = Omit<Personnage, "invitation" | "paiement"> & {
   lien?: string;
   essaisRestants: number;
 };
-export type SeriePublique = Omit<Serie, "personnages"> & { personnages: PersonnagePublic[]; coutMois: number; /** (P7) la part du crédit d'IA du mois déjà prise (0 à 1) */ credit: number };
+export type SeriePublique = Omit<Serie, "personnages"> & { personnages: PersonnagePublic[]; coutMois: number; /** (P7) la part du crédit d'IA du mois déjà prise (0 à 1) */ credit: number; /** 📅 l'abonnement est-il allumé (`CLIKME_PRO_ABONNEMENT=1`) */ aboAllume: boolean };
 
 export const lienInvitation = (jeton: string) => `/serie-pro/${jeton}`;
 
@@ -134,7 +134,7 @@ export async function personnagePublic(supabase: Supabase, siteId: string, p: Pe
 export async function seriePublique(supabase: Supabase, siteId: string, serie: Serie): Promise<SeriePublique> {
   const personnages = await Promise.all(serie.personnages.filter((p) => !p.accord?.retire).map((p) => personnagePublic(supabase, siteId, p)));
   const usage = serie.usage?.[mois()] ?? 0;
-  return { ...serie, personnages, coutMois: serie.couts?.[mois()] ?? 0, credit: Math.min(1, plafondDuMois() ? usage / plafondDuMois() : 1) };
+  return { ...serie, personnages, coutMois: serie.couts?.[mois()] ?? 0, credit: Math.min(1, plafondDuMois() ? usage / plafondDuMois() : 1), aboAllume: abonnementAllume() };
 }
 
 // ─── les images de base ──────────────────────────────────────────────────────────────────────────────────────────────────

@@ -13,7 +13,7 @@ export const serieProAllumee = (v: string | undefined = typeof process !== "unde
 
 /** Personnages compris dans l'abonnement : le patron, son Ange, son Démon et 2 au choix. */
 export const PERSONNAGES_COMPRIS = 5;
-/** Un personnage de plus : 9,90 €, payé une fois. */
+/** Un personnage de plus : 9,90 € HT, payé une fois. */
 export const PRIX_PERSONNAGE_CENTIMES = 990;
 /**
  * 🎟️ Refaire le spectacle (le propriétaire, 21 décembre 2026) : 2 Refaire gratuits par mois (dans le plafond), puis des
@@ -22,6 +22,50 @@ export const PRIX_PERSONNAGE_CENTIMES = 990;
 export const REFAIRE_GRATUITS_PAR_MOIS = 2;
 export const PACK_CREDITS = 5;
 export const PRIX_PACK_CREDITS_CENTIMES = 490;
+/**
+ * 💶 Tous les prix ci-dessus et l'abonnement sont HORS TAXES (le propriétaire, 22 décembre 2026 : sa SAS facture la TVA ;
+ * les packs à 9,90 € et 4,90 € sont HT). Stripe encaisse le prix TTC : `ttc()`. Le taux est réglé ici, une seule fois.
+ */
+export const TVA_POURCENT = 20;
+export const ttc = (htCentimes: number) => Math.round((htCentimes * (100 + TVA_POURCENT)) / 100);
+/** « 9,90 € » (des centimes). */
+export const enEuros = (c: number) => `${(c / 100).toFixed(2).replace(".", ",")} €`;
+
+/**
+ * 📅 L'ABONNEMENT (le propriétaire, 22 décembre 2026) : 29,90 € HT par mois, par Stripe (reconduit chaque mois, résiliable
+ * depuis Compte). Après l'essai gratuit (compté depuis « Entrer dans ma série », sans carte), un pro qui n'est pas abonné
+ * passe EN PAUSE : plus rien de nouveau n'est fabriqué ; ses épisodes, ses avis et ses liens restent visibles.
+ * Éteint tant que `CLIKME_PRO_ABONNEMENT=1` n'est pas posé : rien ne se montre, rien ne se bloque.
+ */
+export const PRIX_ABONNEMENT_HT_CENTIMES = 2990;
+export const JOURS_ESSAI = 7;
+export const abonnementAllume = (v: string | undefined = typeof process !== "undefined" ? process.env.CLIKME_PRO_ABONNEMENT : undefined) => v === "1";
+export type Abonnement = {
+  /** L'abonnement chez Stripe (sub_…) et son client (cus_…). */
+  id?: string;
+  client?: string;
+  /** Son état chez Stripe (active, trialing, past_due, canceled, unpaid…), relu au plus toutes les 6 heures. */
+  statut?: string;
+  /** Payé jusqu'à cette date (la fin de la période en cours). */
+  jusqua?: string | null;
+  /** Résilié : il s'arrête à `jusqua`. */
+  finPrevue?: boolean;
+  verifie?: string;
+  commandes?: string[];
+};
+/** Abonné (payé, ou un paiement en retard que Stripe réessaie), à l'essai, ou en pause. */
+export function etatAbonnement(serie: Serie, maintenant = new Date()): { etat: "abonne" | "essai" | "pause"; finEssai: string | null } {
+  const debut = Date.parse(serie.lancee ?? "");
+  const finEssai = Number.isFinite(debut) ? new Date(debut + JOURS_ESSAI * 86_400_000).toISOString() : null;
+  const a = serie.abonnement;
+  const paye = a?.id && ["active", "trialing", "past_due"].includes(a.statut ?? "") && (!a.jusqua || Date.parse(a.jusqua) + 3 * 86_400_000 > maintenant.getTime());
+  if (paye) return { etat: "abonne", finEssai };
+  if (!finEssai || Date.parse(finEssai) > maintenant.getTime()) return { etat: "essai", finEssai };
+  return { etat: "pause", finEssai };
+}
+/** En pause : l'abonnement est allumé, l'essai est fini, et il n'est pas abonné. */
+export const enPause = (serie: Serie, maintenant = new Date()) => abonnementAllume() && etatAbonnement(serie, maintenant).etat === "pause";
+
 /** Le plafond d'IA d'une série, par mois (en dollars, l'unité des factures des moteurs ; ≈ 5 €). */
 export const PLAFOND_MOIS_DOLLARS = 5.4;
 
@@ -137,6 +181,8 @@ export type Serie = {
   parrainCompte?: boolean;
   filleuls?: string[];
   offerts?: number;
+  /** 📅 L'abonnement mensuel (voir `etatAbonnement`). */
+  abonnement?: Abonnement;
 };
 /** 🏘️ Une demande de cross-over reçue : sa réponse, et l'épisode qui en est sorti. */
 export type Demande = {

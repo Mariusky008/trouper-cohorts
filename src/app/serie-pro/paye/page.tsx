@@ -19,6 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   if (sp.annule) return <Retour titre="Paiement annulé" texte="Rien n’a été payé. Tu peux réessayer quand tu veux." ok={false} />;
   const r = await verifierAchat(createAdminClient(), String(sp.commande ?? ""), String(sp.session ?? ""));
   if ("erreur" in r) return <Retour titre="Paiement pas trouvé" texte={r.erreur} ok={false} />;
+  if (r.abonnement !== undefined) return <Retour titre="📅 Tu es abonné à ClikMe Pro" texte={`Paiement reçu. La série de ${r.commerce} continue chaque semaine${r.abonnement ? ` ; prochain renouvellement le ${new Date(r.abonnement).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" })}` : ""}. Tu peux résilier quand tu veux, dans ⚙️ Compte.`} ok />;
   if (r.avis) return <Retour titre="⭐ Ton pack avis est là" texte={`Paiement reçu. ${r.avis} clients peuvent entrer dans la scène de ${r.commerce} avec leur Mini-moi.`} ok />;
   if (r.credits) return <Retour titre={`${r.credits} crédits ajoutés`} texte={`Paiement reçu. Chaque crédit refait un spectacle de ${r.commerce}.`} ok />;
   return <Retour titre={`${r.nom} entre dans ta série`} texte={`Paiement reçu. ${r.nom} rejoint la troupe de ${r.commerce}.`} ok />;

@@ -54,6 +54,10 @@ import {
   serieProAllumee,
   texteCourt,
   MODELES,
+  PRIX_ABONNEMENT_HT_CENTIMES,
+  abonnementAllume,
+  enEuros,
+  enPause,
   type Role,
   type Serie,
   type Ton,
@@ -86,7 +90,7 @@ import {
   tournerSpectacle,
   validerEpisode,
 } from "@/lib/direct/serie-pro-semaine-serveur";
-import { acheterCredits, acheterOptionAvis, acheterPersonnage } from "@/lib/direct/serie-pro-paiement-serveur";
+import { abonner, acheterCredits, acheterOptionAvis, acheterPersonnage, gererAbonnement, relireAbonnement } from "@/lib/direct/serie-pro-paiement-serveur";
 import {
   avisPublic,
   choisirTexteInvitation,
@@ -136,6 +140,18 @@ const s = (v: unknown) => String(v ?? "").trim();
 const non = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 /** Ses caractères : 3 au plus, courts. */
+/**
+ * 📅 En pause (l'essai fini, pas abonné : `etatAbonnement`), ce qui fabrique quelque chose de neuf est refusé ; ce qui
+ * montre, monte, partage ou efface ce qu'il a déjà reste ouvert.
+ */
+const FABRIQUENT = new Set([
+  "acheter", "acheter-credits", "ajouter", "selfie", "avancer", "refaire",
+  "photo", "ecrire", "spectacle", "voix", "invite-client", "invite-voisin",
+  "avis-acheter", "avis-invitation", "avis-proposer", "avis-texte", "avis-voix", "avis-message",
+  "annonce-nouvelle", "annonce-proposer", "annonce-texte", "annonce-voix", "annonce-scene",
+]);
+const PAUSE = `Ta série est en pause : abonne-toi dans ⚙️ Compte pour la relancer (${enEuros(PRIX_ABONNEMENT_HT_CENTIMES)} HT par mois).`;
+
 const caracteresDe = (v: unknown): string[] | null =>
   Array.isArray(v)
     ? v
@@ -161,7 +177,20 @@ export async function POST(request: Request) {
 
   try {
     let serie = await lireSerie(supabase, siteId);
-    if (action === "etat") return rendre(serie);
+    if (serie && abonnementAllume()) serie = await relireAbonnement(supabase, siteId, serie, action === "abonnement");
+    if (action === "etat" || action === "abonnement") return rendre(serie);
+    if (serie && FABRIQUENT.has(action) && enPause(serie)) return non(PAUSE, 402);
+    if (serie && action === "abonner") {
+      if (!abonnementAllume()) return non("Pas encore ouvert.", 404);
+      const r = await abonner(supabase, siteId, serie, { origine: new URL(request.url).origin });
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      return NextResponse.json({ ok: true, url: r.url, commande: r.commande });
+    }
+    if (serie && action === "abonnement-gerer") {
+      const r = await gererAbonnement(serie, { retour: s(p?.retour).startsWith(new URL(request.url).origin) ? s(p?.retour) : new URL(request.url).origin });
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      return NextResponse.json({ ok: true, url: r.url });
+    }
 
     if (action === "commencer") {
       const nom = texteCourt(p?.nom, 60);

@@ -419,7 +419,7 @@ aucun nouvel épisode avec elle, ses médias effacés chez ClikMe.
 ### 12.5 Le paiement
 
 Stripe Checkout, comme la boutique (`boutique-serveur.ts`) : un paiement unique par nouveau personnage (prix à fixer).
-L'abonnement (29,90 € envisagé) est un autre chantier (Stripe Billing), à décider.
+L'abonnement : § 12.11.
 
 ### 12.6 Le plafond d'IA
 
@@ -572,7 +572,7 @@ dans la CI (réponses enregistrées).
   personnage de plus, `acheter-credits` ; un crédit = un spectacle refait, hors plafond). Un tournage raté se retente sans
   rien prendre ; un épisode validé ne se refait plus. `serie.json` : `refaits` (par mois), `credits`, `commandesCredits`.
   Compte : « 🎟️ Refaire le spectacle ».
-- Reste à faire : l'abonnement 29,90 € (Stripe Billing), après les tests (le propriétaire, 21 décembre 2026).
+- L'abonnement 29,90 € HT : codé le 22 décembre 2026, éteint par défaut (§ 12.11).
 
 ### 12.10 L'option avis et le parrainage (22 décembre 2026)
 
@@ -608,6 +608,28 @@ client `/api/serie-pro/avis`, gestes `avis-*` de la route pro. Essai : `scripts/
   ajoute 30 Mini-moi à `serie.avis.restants`, une seule fois par commande. Chaque selfie de client en prend un.
 
 ---
+
+
+### 12.11 L'abonnement (22 décembre 2026)
+
+Décidé par le propriétaire le 22 décembre 2026 :
+
+- **29,90 € HT par mois** (35,88 € TTC), par Stripe Checkout en mode abonnement, reconduit chaque mois, sans engagement.
+  Sa SAS facture la TVA : **tous les prix de ClikMe Pro sont HT** (personnage en plus 9,90 €, 5 crédits 4,90 €, pack avis
+  9,90 €) et Stripe encaisse le TTC. Le taux est réglé une seule fois : `TVA_POURCENT` (20) dans `serie-pro.ts`.
+- **Une semaine gratuite** (`JOURS_ESSAI = 7`), comptée depuis « Entrer dans ma série », sans carte bancaire.
+- Après l'essai, sans abonnement (ou résilié, ou impayé plus de 3 jours après la fin de la période) : **la série est en
+  pause**. Plus rien de neuf n'est fabriqué (spectacle, épisodes écrits, voix, annonces, invitation et Mini-moi des
+  clients, personnages, achats) : la route répond 402. Ses épisodes, ses avis et ses liens restent visibles et
+  partageables ; tout repart dès qu'il s'abonne.
+- Pas de webhook : au retour du paiement, on demande à Stripe la session et l'abonnement (`verifierAchat`) ; ensuite
+  l'abonnement est relu chez Stripe au plus toutes les 6 heures (`relireAbonnement`). « Gérer mon abonnement » ouvre le
+  portail client de Stripe (carte, factures, résilier) : il doit être activé une fois dans le tableau de bord Stripe.
+- À l'écran : « 📅 Mon abonnement » en haut de ⚙️ Compte ; dans Ma série, un bandeau les 3 derniers jours de l'essai et
+  pendant la pause.
+- **Éteint tant que `CLIKME_PRO_ABONNEMENT=1` n'est pas posé sur Vercel** : rien ne se montre, rien ne se bloque. Les
+  prix HT (encaissés TTC) valent dès la fusion.
+- Essai : `scripts/navigateur/serie-pro-abonnement.mjs`.
 
 # Archives : pistes explorées les 18 et 19 décembre 2026
 

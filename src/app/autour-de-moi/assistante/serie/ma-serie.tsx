@@ -22,6 +22,7 @@ import type { AnnoncePublique } from "@/lib/direct/serie-pro-annonce-serveur";
 import { fichierRappels } from "./partager";
 import { CLE_RETOUR } from "@/app/serie-pro/paye/retour";
 import { LigneCredits } from "./credits";
+import { BandeauAbonnement, LigneAbonnement } from "./abonnement";
 import { DemandesRecues } from "./invites";
 import { HOTE_PRO } from "@/lib/hote-pro";
 
@@ -403,7 +404,7 @@ function Troupe({ serie, setEcran, onRetour }: Commun & { onRetour: () => void }
       <div className="corps">
         <p className="sous">Un selfie par personne. On en fait son Mini-moi.</p>
         <div className="note">
-          ✅ {PERSONNAGES_COMPRIS} personnages compris : toi, ton Ange, ton Démon + 2 au choix. Au-delà : 9,90 € par personnage, une fois.
+          ✅ {PERSONNAGES_COMPRIS} personnages compris : toi, ton Ange, ton Démon + 2 au choix. Au-delà : 9,90 € HT par personnage, une fois.
         </div>
         <div className="cartes">
           {patron && (
@@ -669,14 +670,14 @@ function Ajouter({ serie, erreur, onRetour, onOk }: { serie: SeriePublique; erre
         {mode === "lien" && <div className="note">{nom.trim() || "La personne"} choisit elle-même ses jauges. Elle peut sortir de la série quand elle veut. C’est gratuit pour elle, sans compte.</div>}
         {reste <= 0 && (
           <div className="note" data-payant>
-            Tes {PERSONNAGES_COMPRIS + (serie.offerts ?? 0)} personnages compris sont pris. Un personnage de plus : <b>9,90 €</b>, payé une fois, à vie dans ta série.
+            Tes {PERSONNAGES_COMPRIS + (serie.offerts ?? 0)} personnages compris sont pris. Un personnage de plus : <b>9,90 € HT</b>, payé une fois, à vie dans ta série.
           </div>
         )}
         {erreur}
       </div>
       <div className="bas">
         <button type="button" className="btn" disabled={!nom.trim()} onClick={() => onOk({ role, nom: nom.trim(), metier: metier.trim(), mode })} data-ajouter-ok>
-          {reste <= 0 ? "💳 Payer 9,90 € et l’ajouter" : mode === "lien" ? "Créer son lien" : mode === "ici" ? "Prendre son selfie" : "Ajouter"}
+          {reste <= 0 ? "💳 Payer 9,90 € HT et l’ajouter" : mode === "lien" ? "Créer son lien" : mode === "ici" ? "Prendre son selfie" : "Ajouter"}
         </button>
       </div>
     </>
@@ -844,6 +845,7 @@ function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis }: { serie: Ser
     <>
       <Haut titre={serie.commerce.nom} etape="Saison 1" />
       <div className="corps">
+        <BandeauAbonnement serie={serie} appel={appel} />
         <Scene persos={prets} />
         <DemandesRecues appel={appel as unknown as Parameters<typeof DemandesRecues>[0]["appel"]} />
         <button type="button" className="c" style={{ marginTop: 10 }} onClick={onAvis} data-carte-avis>
@@ -974,6 +976,7 @@ function Compte({ serie, appel, token, slug }: Commun & { token: string; slug: s
             <small>{serie.commerce.metier}</small>
           </div>
         </div>
+        <LigneAbonnement serie={serie} appel={appel} />
         <div className="lab">🔑 Ton lien privé</div>
         <div className="ligne" style={{ display: "block" }} data-lien-prive>
           <b style={{ wordBreak: "break-all" }}>{HOTE_PRO}/{token}</b>
@@ -1079,7 +1082,7 @@ function Compte({ serie, appel, token, slug }: Commun & { token: string; slug: s
           <span style={{ fontSize: 28 }}>🎬</span>
           <div>
             <b>{PERSONNAGES_COMPRIS} personnages compris</b>
-            <small>Un de plus : 9,90 € une fois. Les employés entrent par un simple lien, gratuit.</small>
+            <small>Un de plus : 9,90 € HT une fois. Les employés entrent par un simple lien, gratuit.</small>
           </div>
         </div>
       </div>

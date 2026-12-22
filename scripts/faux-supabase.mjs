@@ -681,6 +681,7 @@ const consignesIA = [];
 let controleRate = false;
 /** 💳 (ClikMe Pro, lot P6) les sessions du faux Stripe Checkout. */
 const sessionsStripe = new Map();
+const abonnementsStripe = new Map();
 const pagesLues = [];
 // 🎲 LES MÈMES « SURPRENDS-MOI ! » DE LA FAUSSE IA : le premier pas encore dans la consigne (« déjà proposés ») ; un goût
 // pour les animaux, le sien ; et un qui parle d'alcool quand on le lui souffle (l'essai vérifie qu'il est écarté)
@@ -1094,6 +1095,13 @@ http
           if (m) metadata[m[1]] = v;
         }
         const se = { id, object: "checkout.session", url: String(f.get("success_url")).replace("{CHECKOUT_SESSION_ID}", id), payment_status: "paid", metadata, amount_total: Number(f.get("line_items[0][price_data][unit_amount]")) || 0 };
+        // 📅 un abonnement (mode « subscription ») : actif, payé pour un mois
+        if (f.get("mode") === "subscription") {
+          const sub = { id: `sub_faux_${id.slice(8)}`, object: "subscription", customer: `cus_faux_${id.slice(8)}`, status: "active", cancel_at_period_end: false, cancel_at: null, items: { data: [{ current_period_end: Math.floor(Date.now() / 1000) + 31 * 86400 }] } };
+          abonnementsStripe.set(sub.id, sub);
+          se.subscription = sub.id;
+          se.customer = sub.customer;
+        }
         sessionsStripe.set(id, se);
         consignesIA.push(`STRIPE ${se.amount_total} ${metadata.quoi ?? "-"}`);
         return repondre(res, 200, se);
@@ -1102,6 +1110,16 @@ http
       if (sessionStripe && req.method === "GET") {
         const se = sessionsStripe.get(sessionStripe[1]);
         return se ? repondre(res, 200, se) : repondre(res, 404, { error: { type: "invalid_request_error", message: "No such checkout.session" } });
+      }
+      const abonnementStripe = /^\/v1\/subscriptions\/(\w+)$/.exec(url.pathname);
+      if (abonnementStripe && req.method === "GET") {
+        const sub = abonnementsStripe.get(abonnementStripe[1]);
+        return sub ? repondre(res, 200, sub) : repondre(res, 404, { error: { type: "invalid_request_error", message: "No such subscription" } });
+      }
+      if (url.pathname === "/v1/billing_portal/sessions" && req.method === "POST") {
+        const f = new URLSearchParams((await corps(req)).toString());
+        consignesIA.push(`STRIPE PORTAIL ${f.get("customer")}`);
+        return repondre(res, 200, { id: "bps_faux", object: "billing_portal.session", url: f.get("return_url") });
       }
       if (url.pathname === "/gemini/v1beta/interactions" && req.method === "POST") {
         if (req.headers["x-goog-api-key"] !== "faux") return repondre(res, 401, { error: { code: 401, message: "API key not valid" } });
