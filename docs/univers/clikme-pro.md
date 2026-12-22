@@ -574,6 +574,39 @@ dans la CI (réponses enregistrées).
   Compte : « 🎟️ Refaire le spectacle ».
 - Reste à faire : l'abonnement 29,90 € (Stripe Billing), après les tests (le propriétaire, 21 décembre 2026).
 
+### 12.10 L'option avis et le parrainage (22 décembre 2026)
+
+Maquette validée par le propriétaire le 22 décembre 2026 : https://claude.ai/artifact/EmRFP67BAtkrKZin9DyMAY. Prix choisi
+par lui : **un pack de 30 clients avec leur Mini-moi pour 9,90 €, sans date limite** (précisé le 22 décembre 2026, 9 h 14 :
+« 9,90 pour 30 clients plutôt que par mois ») ; pack vide, rien n'est bloqué, le client s'assoit en silhouette ; le pro
+reprend un pack quand il veut. Un pack acheté une fois garde l'invitation et les vidéos-messages ouvertes. Code : `serie-pro-avis.ts` (réglages, consignes), `serie-pro-avis-serveur.ts`, `avis.tsx` (le
+pro), `avis-montage.ts`, `/serie-pro/avis/[jeton]` (le client), `/serie-pro/message/[jeton]` (la vidéo-message), route
+client `/api/serie-pro/avis`, gestes `avis-*` de la route pro. Essai : `scripts/navigateur/serie-pro-avis.mjs`.
+
+- **L'invitation** (＋ Créer → « ⭐ Inviter à laisser un avis », ou la carte « ⭐ Mes avis ») : 1. la photo à mettre en
+  avant, 2. qui parle (1 ou 2 Mini-moi), 3. le scénario (le verdict, le procès, l'interview, le pari), 4. la phrase
+  (l'IA en propose trois, « ↻ Une autre », « ✎ J'écris moi-même » ; jamais de prix, de cadeau ni de « mets 5 étoiles »).
+  Leurs voix, puis le montage dans le téléphone : la place vide (silhouette en pointillés) ENTRE ses Mini-moi. Le lien
+  reste le même d'une invitation à l'autre. Diffuser : story avec l'autocollant « Lien » (vidéo partagée ou enregistrée,
+  lien copié), WhatsApp, QR pour le comptoir.
+- **Le client** (sans compte, son téléphone garde son avis) : « ✨ Faire mon Mini-moi » → prénom, selfie, son accord →
+  UNE image (≈ 0,067 $) et UN rush de 3 s, assis de face, clin d'œil (≈ 0,076 $), jamais les 12. Trois selfies par
+  téléphone, par commerce et par jour. Sans selfie, ou pack vide : la silhouette. Il met 1 à 5 étoiles et
+  dit ce qu'il a à dire ; les Mini-moi du pro le couvrent de compliments écrits sur SES mots (jamais son physique,
+  aucun fait inventé, merci pour sa franchise si la note est basse), dits avec leurs voix. Sa vidéo se monte dans son
+  téléphone. « Recevoir ma vidéo » (e-mail ou téléphone) et, case à part, son accord aux cadeaux du commerce. « Tout
+  effacer » à tout moment. Coûts comptés en fabrication (hors crédit d'IA du mois : l'option est payée à part).
+- **Mes avis** : tous (même les moins bons), les plus récents d'abord. Le pro coche un, plusieurs ou tous ceux qui ont
+  dit oui aux cadeaux → une vidéo-message (son premier Mini-moi de l'invitation remercie) avec un cadeau : son
+  Mini-moi, sa vidéo en scène, ou une promo (SES mots). Chacun a sa page (`/serie-pro/message/<jeton>` : son prénom, la
+  vidéo, son cadeau, « Ne plus rien recevoir ») ; le pro l'envoie par WhatsApp ou e-mail depuis son téléphone (rien ne
+  part de nos serveurs).
+- **🤝 Parrainage** (Compte → « Fais venir un pro ») : son lien `pro.clikme.fr/?p=<son slug>` ; quand le pro venu par
+  ce lien lance sa série, le parrain reçoit **3 personnages offerts** (`offerts`, ajoutés aux 5 compris), une seule
+  fois par filleul.
+- Paiement : Stripe Checkout payé une fois (comme un personnage de plus), commande `quoi: "avis"` ; `verifierAchat`
+  ajoute 30 Mini-moi à `serie.avis.restants`, une seule fois par commande. Chaque selfie de client en prend un.
+
 ---
 
 # Archives : pistes explorées les 18 et 19 décembre 2026

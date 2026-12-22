@@ -52,7 +52,56 @@ export type Montage = {
   fond?: string;
   /** 🪪 les nouveaux personnages présentés dans cet épisode : leur fiche passe juste avant leur première réplique. */
   fiches?: { id: string; metier: string; jauge: { nom: string; valeur: number } }[];
+  /** ⭐ (avis) ceux qui sont assis au bord même sans réplique (la place vide, le client) ; `ordre` : leur ordre au bord. */
+  toujours?: string[];
+  ordre?: string[];
+  /** ⭐ (avis) le bas du carton d'ouverture, à la place de « 📣 Annonce ». */
+  etiquette?: string;
+  /** ⭐ (avis) le bas du carton de fin (« Touche Faire mon Mini-moi », ses étoiles). */
+  finBas?: string;
 };
+
+/** ⭐ La place vide (option avis) : une silhouette assise en pointillés, au format d'un Mini-moi assis (360 × 640). */
+export function silhouetteAssise(couleur = "#ffc83d"): string {
+  if (typeof document === "undefined") return "";
+  const t = document.createElement("canvas");
+  t.width = 360;
+  t.height = 640;
+  const c = t.getContext("2d");
+  if (!c) return "";
+  const assise = 640 * ASSISE_DANS_LE_RUSH;
+  c.fillStyle = "rgba(255,255,255,0.10)";
+  c.strokeStyle = couleur;
+  c.lineWidth = 7;
+  c.setLineDash([16, 12]);
+  // la tête
+  c.beginPath();
+  c.arc(180, assise - 250, 62, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  // le corps, assis
+  c.beginPath();
+  c.moveTo(120, assise);
+  c.quadraticCurveTo(110, assise - 150, 180, assise - 168);
+  c.quadraticCurveTo(250, assise - 150, 240, assise);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  // les jambes dans le vide
+  for (const x of [150, 210]) {
+    c.beginPath();
+    c.moveTo(x, assise);
+    c.lineTo(x, assise + 110);
+    c.stroke();
+  }
+  c.setLineDash([]);
+  c.fillStyle = couleur;
+  c.font = `900 64px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText("?", 180, assise - 250);
+  return t.toDataURL("image/png");
+}
 
 /** Le format que ce téléphone sait filmer ("" : il ne sait pas). */
 export function formatEpisode(): string {
@@ -152,8 +201,9 @@ export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { f
 
   // 1. la distribution : ceux qui parlent, dans l'ordre du bord
   const distribution = (rs: RepliqueMontage[]) => {
-    const qui = Array.from(new Set(rs.map((r) => r.qui)));
-    return m.persos.filter((p) => qui.includes(p.id)).sort((a, b) => rang(a.role) - rang(b.role)).slice(0, 4);
+    const qui = Array.from(new Set([...rs.map((r) => r.qui), ...(rs === m.repliques ? (m.toujours ?? []) : [])]));
+    const place = (p: PersoMontage) => (m.ordre?.includes(p.id) ? m.ordre.indexOf(p.id) : rang(p.role));
+    return m.persos.filter((p) => qui.includes(p.id)).sort((a, b) => place(a) - place(b)).slice(0, 4);
   };
   const prec = m.precedemment?.repliques.length ? m.precedemment.repliques : [];
   const castEp = distribution(m.repliques);
@@ -471,10 +521,10 @@ export async function monterEpisode(toile: HTMLCanvasElement, m: Montage, o: { f
     if (f) fiche(f, s);
     if (s >= precFin && s < debutEp) {
       const age = s - precFin;
-      carton(age < OUVERTURE - 0.3 ? Math.min(1, age / 0.2 + (prec.length ? 0 : 1)) : (debutEp - s) / 0.3, m.commerce.toUpperCase(), m.titre, m.annonce ? "📣 Annonce" : `Épisode ${m.n} · ${m.jour}`);
+      carton(age < OUVERTURE - 0.3 ? Math.min(1, age / 0.2 + (prec.length ? 0 : 1)) : (debutEp - s) / 0.3, m.commerce.toUpperCase(), m.titre, m.annonce ? (m.etiquette ?? "📣 Annonce") : `Épisode ${m.n} · ${m.jour}`);
     }
     const finDebut = total - FIN;
-    if (s >= finDebut) carton(Math.min(1, (s - finDebut) / 0.3), m.commerce.toUpperCase(), m.annonce ? m.titre : m.aSuivre ? "À suivre…" : "Fin de la semaine", m.annonce ? "" : m.aSuivre);
+    if (s >= finDebut) carton(Math.min(1, (s - finDebut) / 0.3), m.commerce.toUpperCase(), m.annonce ? m.titre : m.aSuivre ? "À suivre…" : "Fin de la semaine", m.annonce ? (m.finBas ?? "") : m.aSuivre);
   };
 
   // 5. jouer (et filmer)

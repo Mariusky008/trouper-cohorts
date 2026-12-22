@@ -156,7 +156,9 @@ function Creer({ onDeja }: { onDeja: () => void }) {
     setEnvoi(true);
     setErreur("");
     try {
-      const r = await fetch("/api/serie-pro/creer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nom, metier, ville }) });
+      // 🤝 venu par le lien d'un autre commerce (« Fais venir un pro ») : pro.clikme.fr/?p=<son slug>
+      const parrain = new URLSearchParams(window.location.search).get("p") || "";
+      const r = await fetch("/api/serie-pro/creer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nom, metier, ville, ...(parrain ? { parrain } : {}) }) });
       const j = (await r.json().catch(() => ({}))) as { slug?: string; token?: string; error?: string };
       if (!r.ok || !j.slug || !j.token) {
         setErreur(j.error || "Ça n’a pas marché. Réessayez.");

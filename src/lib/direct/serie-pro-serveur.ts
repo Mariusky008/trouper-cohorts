@@ -73,8 +73,8 @@ export async function ecrireSerie(supabase: Supabase, siteId: string, serie: Ser
   await depotDans(supabase, racineDe(siteId)).ecrire("serie.json", enJson(serie), "application/json");
 }
 /** Commencer sa série : le patron, son Ange, son Démon et le client fidèle. */
-export async function commencerSerie(supabase: Supabase, siteId: string, o: { nom: string; metier: string }): Promise<Serie> {
-  const serie = nouvelleSerie({ ...o, ids: [nouvelId(), nouvelId(), nouvelId(), nouvelId()] });
+export async function commencerSerie(supabase: Supabase, siteId: string, o: { nom: string; metier: string; parrain?: string | null }): Promise<Serie> {
+  const serie: Serie = { ...nouvelleSerie({ nom: o.nom, metier: o.metier, ids: [nouvelId(), nouvelId(), nouvelId(), nouvelId()] }), ...(o.parrain ? { parrain: o.parrain } : {}) };
   await ecrireSerie(supabase, siteId, serie);
   return serie;
 }
