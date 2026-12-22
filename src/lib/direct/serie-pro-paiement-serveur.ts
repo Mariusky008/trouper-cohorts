@@ -12,8 +12,8 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { depotDans } from "./ma-figurine-serveur";
 import { PACK_CREDITS, PRIX_PACK_CREDITS_CENTIMES, ROLES_AJOUTABLES, MODELES, PRIX_PERSONNAGE_CENTIMES, comprisRestants, nouveauPersonnage, texteCourt, type Role, type Serie } from "./serie-pro";
 import { ecrireSerie, lireSerie, nouvelId } from "./serie-pro-serveur";
-import { JOURS_OPTION_AVIS, MINI_MOI_AVIS_PAR_MOIS, PRIX_OPTION_AVIS_CENTIMES } from "./serie-pro-avis";
-import { prolongerOption } from "./serie-pro-avis-serveur";
+import { MINI_MOI_PAR_PACK, PRIX_OPTION_AVIS_CENTIMES } from "./serie-pro-avis";
+import { ajouterPack, miniMoiRestants } from "./serie-pro-avis-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -99,7 +99,7 @@ export async function acheterCredits(supabase: Supabase, siteId: string, serie: 
   }
 }
 
-/** ⭐ La page de paiement de l'option avis : 9,90 € pour 30 jours, 30 clients avec leur Mini-moi par mois (payée une fois, rien de reconduit). */
+/** ⭐ La page de paiement d'un pack avis : 9,90 € pour 30 clients avec leur Mini-moi, sans date limite. */
 export async function acheterOptionAvis(supabase: Supabase, siteId: string, serie: Serie, o: { origine: string }): Promise<{ url: string; commande: string } | { erreur: string; statut: number }> {
   if (!venteProOuverte()) return { erreur: "Le paiement n’est pas encore branché.", statut: 503 };
   const commande = randomBytes(12).toString("hex").slice(0, 16);
@@ -114,7 +114,7 @@ export async function acheterOptionAvis(supabase: Supabase, siteId: string, seri
           price_data: {
             currency: "eur",
             unit_amount: PRIX_OPTION_AVIS_CENTIMES,
-            product_data: { name: `Option avis · ${JOURS_OPTION_AVIS} jours`, description: `${serie.commerce.nom} · ${MINI_MOI_AVIS_PAR_MOIS} clients avec leur Mini-moi` },
+            product_data: { name: `Pack avis · ${MINI_MOI_PAR_PACK} clients`, description: `${serie.commerce.nom} · ${MINI_MOI_PAR_PACK} clients avec leur Mini-moi, sans date limite` },
           },
         },
       ],
@@ -136,7 +136,7 @@ export async function verifierAchat(
   supabase: Supabase,
   commande: string,
   sessionId: string,
-): Promise<({ ok: true; commerce: string } & ({ id: string; nom: string; credits?: undefined; avis?: undefined } | { credits: number; id?: undefined; nom?: undefined; avis?: undefined } | { avis: string; credits?: undefined; id?: undefined; nom?: undefined })) | { erreur: string }> {
+): Promise<({ ok: true; commerce: string } & ({ id: string; nom: string; credits?: undefined; avis?: undefined } | { credits: number; id?: undefined; nom?: undefined; avis?: undefined } | { avis: number; credits?: undefined; id?: undefined; nom?: undefined })) | { erreur: string }> {
   if (!ID_COMMANDE.test(commande) || !/^cs_[A-Za-z0-9_]{8,200}$/.test(sessionId)) return { erreur: "Paiement introuvable." };
   const c = await depotDans(supabase, COMMANDES)
     .lire(`${commande}.json`)
@@ -156,9 +156,9 @@ export async function verifierAchat(
   const serie = await lireSerie(supabase, siteId);
   if (!serie) return { erreur: "Série introuvable." };
   if (c.quoi === "avis") {
-    const suivant = prolongerOption(serie, commande);
+    const suivant = ajouterPack(serie, commande);
     if (suivant !== serie) await ecrireSerie(supabase, siteId, suivant);
-    return { ok: true, avis: s(suivant.avis?.jusqua), commerce: serie.commerce.nom };
+    return { ok: true, avis: miniMoiRestants(suivant), commerce: serie.commerce.nom };
   }
   if (c.quoi === "credits") {
     if (!(serie.commandesCredits ?? []).includes(commande)) {

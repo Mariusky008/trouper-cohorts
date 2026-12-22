@@ -2,7 +2,7 @@
 
 /**
  * ⭐ CLIKME PRO — L'OPTION AVIS, CÔTÉ PRO (maquette https://claude.ai/artifact/EmRFP67BAtkrKZin9DyMAY, validée le
- * 22 décembre 2026 ; `serie-pro-avis.ts`). L'option (9,90 € pour 30 jours) → son invitation en 4 étapes (la photo, qui
+ * 22 décembre 2026 ; `serie-pro-avis.ts`). L'option (un pack de 30 clients, 9,90 €) → son invitation en 4 étapes (la photo, qui
  * parle, le scénario, la phrase) → l'aperçu monté dans le téléphone, la place vide entre ses Mini-moi → ✓ Garder → la
  * diffuser (story avec le lien, WhatsApp, QR au comptoir). Puis « Mes avis » : tous, et les vidéos-messages.
  */
@@ -37,9 +37,8 @@ type Appel = (
 ) => Promise<Record<string, unknown> | null>;
 type Option = {
   active: boolean;
-  jusqua: string | null;
   miniMoiRestants: number;
-  parMois: number;
+  parPack: number;
   prix: number;
 };
 type EtatAvis = {
@@ -158,45 +157,26 @@ export function AvisEcran({
     <>
       {entete("⭐ Les avis", onFermer)}
       <div className="corps">
-        {!option.active ? (
-          <div
-            className="ligne"
-            style={{ display: "block" }}
-            data-option-avis="inactive"
-          >
-            <b>⭐ L’option avis</b>
+        <div className="ligne" style={{ display: "block" }} data-option-avis={option.active ? "active" : "inactive"} data-restants={option.miniMoiRestants}>
+          <b>{option.active ? `⭐ ${option.miniMoiRestants} Mini-moi de clients restants` : "⭐ L’option avis"}</b>
+          {!option.active && (
             <small style={{ display: "block", marginTop: 6, lineHeight: 1.45 }}>
-              Une vidéo où tes Mini-moi invitent tes clients à s’asseoir entre
-              eux. Chacun fait son Mini-moi d’un selfie, donne son avis et ses
-              étoiles, et tes Mini-moi le couvrent de compliments. Il repart
-              avec sa vidéo, toi avec son avis.
+              Une vidéo où tes Mini-moi invitent tes clients à s’asseoir entre eux. Chacun fait son Mini-moi d’un selfie, donne son avis et ses étoiles, et tes Mini-moi le couvrent de compliments. Il repart avec sa vidéo, toi avec son avis.
             </small>
-            <small style={{ display: "block", marginTop: 6 }}>
-              <b style={{ display: "inline" }}>{euros(option.prix)}</b> pour 30
-              jours · {option.parMois} clients avec leur Mini-moi. Au-delà, ils
-              donnent leur avis en silhouette.
-            </small>
-            {option.jusqua && (
-              <small style={{ display: "block", marginTop: 4 }}>
-                Terminée le {date(option.jusqua)}.
-              </small>
-            )}
+          )}
+          <small style={{ display: "block", marginTop: 6 }}>
+            Un pack : <b style={{ display: "inline" }}>{euros(option.prix)}</b> pour {option.parPack} clients avec leur Mini-moi, sans date limite. Pack vide : ils donnent quand même leur avis, en silhouette.
+          </small>
+          {(!option.active || option.miniMoiRestants <= 5) && (
             <button
               type="button"
-              className="btn"
+              className={option.active ? "btn gris petit" : "btn"}
               style={{ marginTop: 12 }}
               onClick={async () => {
-                const k = (await appelA(
-                  "avis-acheter",
-                  {},
-                  "On ouvre le paiement…",
-                )) as { url?: string } | null;
+                const k = (await appelA("avis-acheter", {}, "On ouvre le paiement…")) as { url?: string } | null;
                 if (!k?.url) return;
                 try {
-                  window.sessionStorage.setItem(
-                    CLE_RETOUR,
-                    `${window.location.pathname}${window.location.search}`,
-                  );
+                  window.sessionStorage.setItem(CLE_RETOUR, `${window.location.pathname}${window.location.search}`);
                   window.sessionStorage.setItem(CLE_OUVRIR_AVIS, "1");
                 } catch {
                   /* (la page de retour propose de revenir par son lien) */
@@ -205,21 +185,10 @@ export function AvisEcran({
               }}
               data-activer-avis
             >
-              💳 Activer pour {euros(option.prix)}
+              💳 {option.active ? "Reprendre un pack" : "Prendre un pack"} · {euros(option.prix)}
             </button>
-          </div>
-        ) : (
-          <div className="ligne" data-option-avis="active">
-            <span style={{ fontSize: 26 }}>⭐</span>
-            <div style={{ flex: 1 }}>
-              <b>Option avis active</b>
-              <small>
-                Jusqu’au {date(option.jusqua)} · {option.miniMoiRestants}{" "}
-                Mini-moi de clients restants ce mois-ci
-              </small>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
         {option.active && (
           <>
             <div className="lab">Mon invitation</div>

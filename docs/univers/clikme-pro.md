@@ -577,8 +577,9 @@ dans la CI (réponses enregistrées).
 ### 12.10 L'option avis et le parrainage (22 décembre 2026)
 
 Maquette validée par le propriétaire le 22 décembre 2026 : https://claude.ai/artifact/EmRFP67BAtkrKZin9DyMAY. Prix choisi
-par lui : **9,90 € pour 30 jours, 30 clients avec leur Mini-moi par mois** ; au-delà, rien n'est bloqué, le client
-s'assoit en silhouette. Code : `serie-pro-avis.ts` (réglages, consignes), `serie-pro-avis-serveur.ts`, `avis.tsx` (le
+par lui : **un pack de 30 clients avec leur Mini-moi pour 9,90 €, sans date limite** (précisé le 22 décembre 2026, 9 h 14 :
+« 9,90 pour 30 clients plutôt que par mois ») ; pack vide, rien n'est bloqué, le client s'assoit en silhouette ; le pro
+reprend un pack quand il veut. Un pack acheté une fois garde l'invitation et les vidéos-messages ouvertes. Code : `serie-pro-avis.ts` (réglages, consignes), `serie-pro-avis-serveur.ts`, `avis.tsx` (le
 pro), `avis-montage.ts`, `/serie-pro/avis/[jeton]` (le client), `/serie-pro/message/[jeton]` (la vidéo-message), route
 client `/api/serie-pro/avis`, gestes `avis-*` de la route pro. Essai : `scripts/navigateur/serie-pro-avis.mjs`.
 
@@ -590,7 +591,7 @@ client `/api/serie-pro/avis`, gestes `avis-*` de la route pro. Essai : `scripts/
   lien copié), WhatsApp, QR pour le comptoir.
 - **Le client** (sans compte, son téléphone garde son avis) : « ✨ Faire mon Mini-moi » → prénom, selfie, son accord →
   UNE image (≈ 0,067 $) et UN rush de 3 s, assis de face, clin d'œil (≈ 0,076 $), jamais les 12. Trois selfies par
-  téléphone, par commerce et par jour. Sans selfie, ou au-delà des 30 du mois : la silhouette. Il met 1 à 5 étoiles et
+  téléphone, par commerce et par jour. Sans selfie, ou pack vide : la silhouette. Il met 1 à 5 étoiles et
   dit ce qu'il a à dire ; les Mini-moi du pro le couvrent de compliments écrits sur SES mots (jamais son physique,
   aucun fait inventé, merci pour sa franchise si la note est basse), dits avec leurs voix. Sa vidéo se monte dans son
   téléphone. « Recevoir ma vidéo » (e-mail ou téléphone) et, case à part, son accord aux cadeaux du commerce. « Tout
@@ -604,8 +605,7 @@ client `/api/serie-pro/avis`, gestes `avis-*` de la route pro. Essai : `scripts/
   ce lien lance sa série, le parrain reçoit **3 personnages offerts** (`offerts`, ajoutés aux 5 compris), une seule
   fois par filleul.
 - Paiement : Stripe Checkout payé une fois (comme un personnage de plus), commande `quoi: "avis"` ; `verifierAchat`
-  ajoute 30 jours (à partir de la fin de la période en cours), une seule fois par commande. Pas de reconduction
-  automatique pour l'instant.
+  ajoute 30 Mini-moi à `serie.avis.restants`, une seule fois par commande. Chaque selfie de client en prend un.
 
 ---
 

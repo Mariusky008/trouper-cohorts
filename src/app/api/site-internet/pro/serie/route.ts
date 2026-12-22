@@ -34,7 +34,7 @@
  *   · `annonce-scene` {id} (dans la scène ; animée) ; `annonce-suivre` {id} ; `annonce-valider` {id, fichier} ;
  *   · `annonce-lien`, `annonce-partage` {ou}, `annonce-epingler` {oui}, `annonce-effacer` {id}.
  * ⭐ L'option avis (`serie-pro-avis-serveur.ts`) :
- *   · `avis` : l'option, l'invitation, ses avis, son parrainage ; `avis-acheter` : 9,90 € pour 30 jours (Stripe) ;
+ *   · `avis` : l'option, l'invitation, ses avis, son parrainage ; `avis-acheter` : un pack de 30 clients, 9,90 € (Stripe) ;
  *   · `avis-invitation` {qui, scenario, photo?} ; `avis-proposer` ; `avis-texte` {k | lignes} ; `avis-voix` ;
  *     `avis-depot` {type} ; `avis-garder` {fichier} ;
  *   · `avis-message` {clients, cadeau, promo} ; `avis-message-depot` {id, type} ; `avis-message-garder` {id, fichier}.
@@ -107,7 +107,7 @@ import {
   optionActive,
   proposerInvitation,
 } from "@/lib/direct/serie-pro-avis-serveur";
-import { MINI_MOI_AVIS_PAR_MOIS, MINI_MOI_OFFERTS_PARRAINAGE, PRIX_OPTION_AVIS_CENTIMES } from "@/lib/direct/serie-pro-avis";
+import { MINI_MOI_PAR_PACK, MINI_MOI_OFFERTS_PARRAINAGE, PRIX_OPTION_AVIS_CENTIMES } from "@/lib/direct/serie-pro-avis";
 import {
   annoncePublique,
   choisirTexte,
@@ -383,7 +383,7 @@ export async function POST(request: Request) {
       const etatAvis = async (plus: Record<string, unknown> = {}) => {
         const [invitation, avis] = await Promise.all([lireInvitationAvis(supabase, siteId), lesAvis(supabase, siteId)]);
         return rendre(serie, {
-          option: { active: optionActive(s0), jusqua: s0.avis?.jusqua ?? null, miniMoiRestants: miniMoiRestants(s0), parMois: MINI_MOI_AVIS_PAR_MOIS, prix: PRIX_OPTION_AVIS_CENTIMES },
+          option: { active: optionActive(s0), miniMoiRestants: miniMoiRestants(s0), parPack: MINI_MOI_PAR_PACK, prix: PRIX_OPTION_AVIS_CENTIMES },
           invitation: invitation ? await invitationPublique(supabase, siteId, invitation) : null,
           avis: await Promise.all(avis.map((a) => avisPublic(supabase, siteId, a, { contact: true }))),
           parrainage: { filleuls: (s0.filleuls ?? []).length, offerts: s0.offerts ?? 0, parFilleul: MINI_MOI_OFFERTS_PARRAINAGE },

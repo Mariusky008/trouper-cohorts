@@ -1,10 +1,10 @@
 // ⭐ CLIKME PRO — L'OPTION AVIS (`src/lib/direct/serie-pro-avis.ts`), contre le faux Supabase (et ses faux moteurs et son
 // faux Stripe : rien ne part, rien ne coûte).
 //
-// La route, chez Kilian : l'option payée (9,90 €, 30 jours, une seule fois par commande) ; l'invitation (la photo, deux
+// La route, chez Kilian : le pack payé (9,90 € pour 30 clients, compté une seule fois par commande) ; l'invitation (la photo, deux
 // Mini-moi, le procès, trois phrases sans fait inventé, leurs voix, la vidéo gardée et son lien) ; le client (son selfie →
 // son Mini-moi et UN rush clin d'œil, sa note et ses mots, les compliments sur SES mots, sa vidéo, ses coordonnées et son
-// accord aux cadeaux à part) ; un client en silhouette ; au-delà des 30 Mini-moi du mois, la silhouette (rien ne part) ;
+// accord aux cadeaux à part) ; un client en silhouette ; pack vide, la silhouette (rien ne part) ;
 // « Mes avis » ; la vidéo-message (seulement à ceux qui ont dit oui), sa page et « Ne plus rien recevoir » ; tout effacer ;
 // le parrainage (un pro venu par son lien lance sa série : 3 personnages offerts, une seule fois).
 // Puis l'écran : la page du client (sans selfie, quatre étoiles, sa vidéo montée dans le téléphone) et « Mes avis » du pro.
@@ -59,7 +59,6 @@ async function serieLancee(slug, token = "jeton-test") {
   return (await pro(slug, "lancer", {}, token)).serie;
 }
 const cheminSerie = `${FAUX}/storage/v1/object/figurines-clients/serie-pro/${ID_K}/serie.json`;
-const moisParis = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit" }).format(new Date()).slice(0, 7);
 
 // ─── la série de Kilian ───
 await pro(K, "commencer", { nom: "Chez Kilian", metier: "Boulangerie" });
@@ -73,14 +72,10 @@ vrai(r.statut === 200 && r.option.active === false && r.option.prix === 990 && r
 vrai((await pro(K, "avis-invitation", { qui: [pat], scenario: "verdict", photo: PHOTO })).statut === 402, "⭐ sans l'option : pas d'invitation");
 r = await pro(K, "avis-acheter");
 vrai(r.statut === 200 && r.url.includes("/serie-pro/paye?commande=") && !r.url.includes("jeton-test") && (await ia()).includes("STRIPE 990 serie-pro-avis"), "💳 la page de paiement : 9,90 €, son lien privé ne part pas chez Stripe");
-vrai((await (await fetch(r.url)).text()).includes("L’option avis est active"), "💳 au retour : payée, vérifiée chez Stripe");
-const jusqua = (await (await fetch(cheminSerie)).json()).avis?.jusqua;
+vrai((await (await fetch(r.url)).text()).includes("Ton pack avis est là"), "💳 au retour : payé, vérifié chez Stripe");
 await fetch(r.url);
-const apres = await (await fetch(cheminSerie)).json();
-const jours = (Date.parse(apres.avis.jusqua) - Date.now()) / 86_400_000;
-vrai(apres.avis.jusqua === jusqua && jours > 29.9 && jours < 30.1, "💳 30 jours, comptés une seule fois");
 r = await pro(K, "avis");
-vrai(r.option.active && r.option.miniMoiRestants === 30, "⭐ active : 30 Mini-moi de clients ce mois-ci");
+vrai(r.option.active && r.option.miniMoiRestants === 30 && r.option.parPack === 30, "💳 un pack : 30 Mini-moi de clients, comptés une seule fois");
 
 // ─── l'invitation ───
 vrai((await pro(K, "avis-invitation", { qui: [pat, dem], scenario: "proces" })).statut === 400, "🎬 sans photo (ni photo de la semaine) : refusée");
@@ -141,13 +136,14 @@ r = await client(J, "avis", { note: 3, texte: "Un peu d'attente", accord: true }
 vrai(r.avis.note === 3 && r.avis.compliments.length >= 1, "👤 son avis (3 étoiles) a ses compliments aussi");
 r = await client(J, "contact", { email: "sarah@essai.invalid", cadeaux: false }, sarah);
 vrai(r.avis.contact.cadeaux === false, "👤 Sarah ne veut pas de cadeaux (sa vidéo, oui)");
-// au-delà des 30 du mois
+vrai((await pro(K, "avis")).option.miniMoiRestants === 29, "🧮 Fabiano a pris un Mini-moi du pack (29 restants)");
+// le pack vide
 const brut = await (await fetch(cheminSerie)).json();
-await fetch(cheminSerie, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...brut, avis: { ...brut.avis, miniMois: { [moisParis]: 30 } } }) });
+await fetch(cheminSerie, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...brut, avis: { ...brut.avis, restants: 0 } }) });
 const imagesQuota = (await ia()).filter((x) => x.startsWith("GIMAGE")).length;
 r = await client(J, "entrer", { selfie: SELFIE, prenom: "Tom" });
 const tom = { id: r.id, cle: r.cle };
-vrai(r.avis.mini === "silhouette" && !r.scene.miniMoi && (await ia()).filter((x) => x.startsWith("GIMAGE")).length === imagesQuota, "🧮 les 30 Mini-moi du mois sont partis : Tom s'assoit en silhouette (rien ne part)");
+vrai(r.avis.mini === "silhouette" && !r.scene.miniMoi && (await ia()).filter((x) => x.startsWith("GIMAGE")).length === imagesQuota, "🧮 le pack est vide : Tom s'assoit en silhouette (rien ne part)");
 r = await client(J, "retirer", {}, tom);
 vrai(r.retire && !r.avis, "🗑️ Tom efface tout");
 
@@ -199,7 +195,7 @@ vrai((await p.textContent("body")).includes("Chez Kilian te garde une place") &&
 await p.screenshot({ path: `${D}/avis-1-invitation.png` });
 await p.click("[data-faire-mon-mini-moi]");
 await p.waitForSelector("[data-plus-de-mini-moi]");
-vrai(true, "📱 les Mini-moi du mois sont partis : il le voit");
+vrai(true, "📱 plus de Mini-moi dans le pack : il le voit");
 await p.fill("[data-prenom-client]", "Inès");
 await p.click("[data-s-asseoir]");
 await p.waitForSelector("[data-etoile='4']");
@@ -230,6 +226,7 @@ await p.waitForSelector("[data-carte-avis]", { timeout: 20_000 });
 await p.click("[data-carte-avis]");
 await p.waitForSelector("[data-option-avis='active']", { timeout: 20_000 });
 vrai(await p.isVisible("[data-diffuser-avis] [data-qr-avis]"), "⭐ son invitation, à diffuser (story + lien, WhatsApp, QR)");
+vrai(await p.isVisible("[data-activer-avis]"), "⭐ pack vide : « Reprendre un pack »");
 await p.screenshot({ path: `${D}/avis-4-pro.png` });
 await p.click("[data-mes-avis]");
 await p.waitForSelector(`[data-avis-client='${fab.id}']`);

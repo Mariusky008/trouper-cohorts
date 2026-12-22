@@ -130,8 +130,8 @@ export type Serie = {
   annoncesMois?: Record<string, { scene: number; animee: number }>;
   /** 🏘️ Les demandes reçues d'autres commerces (un cross-over dans LEUR épisode spectacle ; `serie-pro-invites.ts`). */
   demandes?: Demande[];
-  /** ⭐ L'option avis (`serie-pro-avis.ts`) : payée jusqu'à cette date ; ses commandes déjà comptées ; ses Mini-moi de clients par mois. */
-  avis?: { jusqua?: string | null; commandes?: string[]; miniMois?: Record<string, number> };
+  /** ⭐ L'option avis (`serie-pro-avis.ts`) : les Mini-moi de clients qui restent dans ses packs ; ses commandes déjà comptées. */
+  avis?: { restants?: number; commandes?: string[] };
   /** 🤝 Le parrainage : le commerce qui l'a fait venir (son slug), ses filleuls déjà comptés, les personnages offerts. */
   parrain?: string | null;
   parrainCompte?: boolean;

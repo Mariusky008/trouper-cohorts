@@ -51,8 +51,7 @@ import {
   COUT_AVIS,
   ID_AVIS,
   JETON_AVIS,
-  JOURS_OPTION_AVIS,
-  MINI_MOI_AVIS_PAR_MOIS,
+  MINI_MOI_PAR_PACK,
   MINI_MOI_PAR_INVITATION,
   PROMO_MAX,
   SCENARIOS_AVIS,
@@ -86,14 +85,6 @@ const LIENS_AVIS = "serie-pro/_avis";
 const LIENS_MESSAGES = "serie-pro/_messages";
 const modeleTexte = () =>
   s(process.env.CLIKME_PRO_TEXTE_MODEL) || "gemini-3.8-flash";
-const moisDeParis = (d = new Date()) =>
-  new Intl.DateTimeFormat("fr-CA", {
-    timeZone: "Europe/Paris",
-    year: "numeric",
-    month: "2-digit",
-  })
-    .format(d)
-    .slice(0, 7);
 const jourDeParis = (d = new Date()) =>
   new Intl.DateTimeFormat("fr-CA", {
     timeZone: "Europe/Paris",
@@ -114,36 +105,18 @@ const json = (b: Buffer | null): Record<string, unknown> => {
 };
 const enJson = (o: unknown) => Buffer.from(JSON.stringify(o));
 
-// ─── l'option (9,90 € / 30 jours) ────────────────────────────────────────────────────────────────────────────────────────
+// ─── l'option : des packs de 30 clients (9,90 €) ──────────────────────────────────────────────────────────────────────────
 
-export const optionActive = (serie: Serie, maintenant = new Date()) =>
-  Date.parse(s(serie.avis?.jusqua)) > maintenant.getTime();
-export const miniMoiRestants = (serie: Serie, maintenant = new Date()) =>
-  optionActive(serie, maintenant)
-    ? Math.max(
-        0,
-        MINI_MOI_AVIS_PAR_MOIS -
-          (serie.avis?.miniMois?.[moisDeParis(maintenant)] ?? 0),
-      )
-    : 0;
-/** ✓ Payée : 30 jours de plus (à partir d'aujourd'hui, ou de la fin de la période en cours). Une commande ne compte qu'une fois. */
-export function prolongerOption(
-  serie: Serie,
-  commande: string,
-  maintenant = new Date(),
-): Serie {
+/** Un pack acheté au moins une fois : l'invitation et les vidéos-messages restent ouvertes. */
+export const optionActive = (serie: Serie) => (serie.avis?.commandes ?? []).length > 0;
+/** Les Mini-moi de clients qui restent dans ses packs. */
+export const miniMoiRestants = (serie: Serie) => Math.max(0, serie.avis?.restants ?? 0);
+/** ✓ Payé : 30 Mini-moi de plus dans ses packs. Une commande ne compte qu'une fois. */
+export function ajouterPack(serie: Serie, commande: string): Serie {
   if ((serie.avis?.commandes ?? []).includes(commande)) return serie;
-  const depart = Math.max(
-    maintenant.getTime(),
-    Date.parse(s(serie.avis?.jusqua)) || 0,
-  );
   return {
     ...serie,
-    avis: {
-      ...serie.avis,
-      jusqua: new Date(depart + JOURS_OPTION_AVIS * 86_400_000).toISOString(),
-      commandes: [...(serie.avis?.commandes ?? []), commande].slice(-50),
-    },
+    avis: { ...serie.avis, restants: miniMoiRestants(serie) + MINI_MOI_PAR_PACK, commandes: [...(serie.avis?.commandes ?? []), commande].slice(-50) },
   };
 }
 
@@ -670,7 +643,7 @@ async function selfiesDuJour(
 }
 
 /**
- * 🤳 Il entre : son avis commence (une clé pour son téléphone). Avec un selfie et s'il reste des Mini-moi ce mois-ci :
+ * 🤳 Il entre : son avis commence (une clé pour son téléphone). Avec un selfie et s'il reste des Mini-moi dans les packs du pro :
  * son Mini-moi (UNE image, synchrone), puis son rush clin d'œil commandé (suivi par `suivreClient`). Sinon : la silhouette.
  */
 export async function entrerClient(
@@ -705,7 +678,7 @@ export async function entrerClient(
     await ecrireAvis(supabase, siteId, a);
     return { avis: a, ...(cle ? { cle } : {}) };
   }
-  // (le selfie : seulement s'il reste des Mini-moi ce mois-ci, et pas plus de trois par téléphone et par jour)
+  // (le selfie : seulement s'il reste des Mini-moi dans ses packs, et pas plus de trois par téléphone et par jour)
   if (miniMoiRestants(g.serie) <= 0 || !cleGoogle()) {
     a = { ...a, mini: "silhouette" };
     await ecrireAvis(supabase, siteId, a);
@@ -721,20 +694,10 @@ export async function entrerClient(
       statut: 429,
     };
   await selfiesDuJour(supabase, siteId, o.ip, true);
-  // (l'image compte dès qu'elle part : dans la fabrication, hors du crédit d'IA du mois ; le Mini-moi du mois aussi)
-  const m = moisDeParis();
+  // (l'image compte dès qu'elle part : dans la fabrication, hors du crédit d'IA du mois ; un Mini-moi du pack est pris)
   const fraiche = (await lireSerie(supabase, siteId)) ?? g.serie;
   let serie = compter(fraiche, COUT_AVIS.image, new Date(), "fabrique");
-  serie = {
-    ...serie,
-    avis: {
-      ...serie.avis,
-      miniMois: {
-        ...(serie.avis?.miniMois ?? {}),
-        [m]: (serie.avis?.miniMois?.[m] ?? 0) + 1,
-      },
-    },
-  };
+  serie = { ...serie, avis: { ...serie.avis, restants: Math.max(0, miniMoiRestants(serie) - 1) } };
   await ecrireSerie(supabase, siteId, serie);
   a = { ...a, mini: "fabrique", erreur: null };
   await ecrireAvis(supabase, siteId, a);

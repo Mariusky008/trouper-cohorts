@@ -355,7 +355,7 @@ export function ClientAvis({ jeton }: { jeton: string }) {
         </div>
         {!scene.miniMoi && (
           <div className="note" data-plus-de-mini-moi>
-            Les Mini-moi de ce mois-ci sont tous partis : tu t’assois en
+            Plus de Mini-moi disponibles pour l’instant : tu t’assois en
             silhouette, ton avis compte pareil.
           </div>
         )}

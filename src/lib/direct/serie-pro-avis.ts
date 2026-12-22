@@ -15,8 +15,8 @@
  *      cadeaux, une vidéo-message : leur Mini-moi, leur vidéo en scène, ou une promo (SES mots).
  *   5. 🤝 Parrainage : 3 Mini-moi offerts (3 personnages de plus dans sa série) pour chaque pro qu'il fait venir.
  *
- * L'option est payante : 9,90 € par mois, 30 clients avec leur Mini-moi (choisi par le propriétaire le 22 décembre 2026).
- * Au-delà, rien n'est bloqué : le client laisse son avis, assis en silhouette. Le serveur : `serie-pro-avis-serveur.ts`.
+ * L'option se paie par pack : 9,90 € pour 30 clients avec leur Mini-moi, sans date limite (choisi par le propriétaire le
+ * 22 décembre 2026). Pack vide : rien n'est bloqué, le client laisse son avis, assis en silhouette. Le serveur : `serie-pro-avis-serveur.ts`.
  */
 import {
   MODELES,
@@ -35,9 +35,8 @@ import {
 // ─── les réglages commerciaux (22 décembre 2026) ────────────────────────────────────────────────────────────────────────
 
 export const PRIX_OPTION_AVIS_CENTIMES = 990;
-export const JOURS_OPTION_AVIS = 30;
-/** Clients avec leur Mini-moi (une image + un rush) par mois ; au-delà : la silhouette. */
-export const MINI_MOI_AVIS_PAR_MOIS = 30;
+/** Un pack : 30 clients avec leur Mini-moi (une image + un rush), sans date limite ; pack vide : la silhouette. */
+export const MINI_MOI_PAR_PACK = 30;
 /** 🤝 Pour chaque pro venu par son lien (il entre dans sa série) : 3 personnages de plus, offerts. */
 export const MINI_MOI_OFFERTS_PARRAINAGE = 3;
 /** Ce que coûte un client (mesuré pour la troupe le 20 décembre 2026) : une image, un rush de 3 s en 360p ; le texte, les voix. */
@@ -139,7 +138,7 @@ RÉPONDS EN JSON SEUL : {"propositions": [{"repliques": [{"qui": "id", "texte": 
 
 // ─── 2. le client ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Son Mini-moi : en fabrication (l'image, puis le rush), prêt, raté, ou la silhouette (sans selfie, ou au-delà du mois). */
+/** Son Mini-moi : en fabrication (l'image, puis le rush), prêt, raté, ou la silhouette (sans selfie, ou le pack vide). */
 export type MiniAvis = "fabrique" | "pret" | "rate" | "silhouette";
 export type Contact = {
   email: string;
