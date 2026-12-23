@@ -1,17 +1,35 @@
 // 🎬 CLIKME PRO — LES COMPTEURS (lot P7, `docs/univers/clikme-pro.md` § 12.6) : chaque commerce, sa troupe, ce que l'IA a
-// coûté ce mois-ci (tout compris, et l'usage qui se compare au plafond), ses personnages payés. Rien n'est modifiable ici.
+// coûté ce mois-ci (tout compris, et l'usage qui se compare au plafond), ses personnages payés, et ses Mini-moi de clients. Un seul geste : lui offrir quelques
+// Mini-moi de clients, pour essayer l'option avis sans payer (le propriétaire surveille ses dépenses, 23 décembre 2026).
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { isCurrentUserAdmin } from "@/lib/admin-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { depotDans } from "@/lib/direct/ma-figurine-serveur";
 import { plafondDuMois } from "@/lib/direct/serie-pro";
-import { lireSerie } from "@/lib/direct/serie-pro-serveur";
+import { ecrireSerie, lireSerie } from "@/lib/direct/serie-pro-serveur";
+import { ajouterPack, miniMoiRestants } from "@/lib/direct/serie-pro-avis-serveur";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const dollars = (v: number) => `${v.toFixed(2).replace(".", ",")} $`;
+
+/** Assez pour un essai (lui, et quelques amis), sans ouvrir une grosse dépense : ≈ 0,15 $ chacun, seulement quand il sert. */
+const OFFERTS = 5;
+
+async function offrir(formulaire: FormData) {
+  "use server";
+  if (!(await isCurrentUserAdmin())) return;
+  const site = String(formulaire.get("site") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(site)) return;
+  const supabase = createAdminClient();
+  const serie = await lireSerie(supabase, site);
+  if (!serie) return;
+  await ecrireSerie(supabase, site, ajouterPack(serie, `offert-${Date.now().toString(36)}`, OFFERTS));
+  revalidatePath("/admin/humain/serie-pro");
+}
 
 export default async function PageSeriePro() {
   if (!(await isCurrentUserAdmin())) redirect("/admin");
@@ -33,6 +51,7 @@ export default async function PageSeriePro() {
         lancee: s.lancee ?? null,
         troupe: s.personnages.filter((p) => !p.accord?.retire).length,
         payes: s.personnages.filter((p) => p.paiement).length,
+        clients: miniMoiRestants(s),
         tout: s.couts?.[mois] ?? 0,
         usage: s.usage?.[mois] ?? 0,
         depuis: Object.values(s.couts ?? {}).reduce((a, b) => a + b, 0),
@@ -56,6 +75,7 @@ export default async function PageSeriePro() {
             <th style={{ padding: 6 }}>Commerce</th>
             <th style={{ padding: 6 }}>Troupe</th>
             <th style={{ padding: 6 }}>Payés</th>
+            <th style={{ padding: 6 }}>Mini-moi de clients</th>
             <th style={{ padding: 6 }}>IA du mois</th>
             <th style={{ padding: 6 }}>Usage / plafond</th>
             <th style={{ padding: 6 }}>Depuis le début</th>
@@ -73,6 +93,15 @@ export default async function PageSeriePro() {
               </td>
               <td style={{ padding: 6 }}>{l.troupe}</td>
               <td style={{ padding: 6 }}>{l.payes}</td>
+              <td style={{ padding: 6 }} data-clients={l.clients}>
+                {l.clients}
+                <form action={offrir} style={{ display: "inline", marginLeft: 8 }}>
+                  <input type="hidden" name="site" value={l.id} />
+                  <button type="submit" style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1px solid #c2185b", background: "#fff", color: "#c2185b", fontWeight: 700, cursor: "pointer" }} data-offrir>
+                    Offrir {OFFERTS}
+                  </button>
+                </form>
+              </td>
               <td style={{ padding: 6 }}>{dollars(l.tout)}</td>
               <td style={{ padding: 6, color: l.usage >= plafond ? "#c2185b" : l.usage >= plafond * 0.8 ? "#b26a00" : "#1b7f4c", fontWeight: 700 }}>{Math.round((l.usage / (plafond || 1)) * 100)} %</td>
               <td style={{ padding: 6 }}>{dollars(l.depuis)}</td>

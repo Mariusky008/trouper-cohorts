@@ -581,7 +581,7 @@ dans la CI (réponses enregistrées).
 Maquette validée par le propriétaire le 22 décembre 2026 : https://claude.ai/artifact/EmRFP67BAtkrKZin9DyMAY. Prix choisi
 par lui : **un pack de 30 clients avec leur Mini-moi pour 9,90 €, sans date limite** (précisé le 22 décembre 2026, 9 h 14 :
 « 9,90 pour 30 clients plutôt que par mois ») ; pack vide, rien n'est bloqué, le client s'assoit en silhouette ; le pro
-reprend un pack quand il veut. Un pack acheté une fois garde l'invitation et les vidéos-messages ouvertes. Code : `serie-pro-avis.ts` (réglages, consignes), `serie-pro-avis-serveur.ts`, `avis.tsx` (le
+reprend un pack quand il veut. Un pack acheté une fois garde l'invitation et les vidéos-messages ouvertes. Pour essayer sans payer, l'admin offre 5 Mini-moi de clients au commerce de son choix (`/admin/humain/serie-pro`, « Offrir 5 »). Code : `serie-pro-avis.ts` (réglages, consignes), `serie-pro-avis-serveur.ts`, `avis.tsx` (le
 pro), `avis-montage.ts`, `/serie-pro/avis/[jeton]` (le client), `/serie-pro/message/[jeton]` (la vidéo-message), route
 client `/api/serie-pro/avis`, gestes `avis-*` de la route pro. Essai : `scripts/navigateur/serie-pro-avis.mjs`.
 

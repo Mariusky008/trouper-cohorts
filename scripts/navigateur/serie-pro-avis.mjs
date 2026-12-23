@@ -233,6 +233,22 @@ await p.click("[data-mes-avis]");
 await p.waitForSelector(`[data-avis-client='${fab.id}']`);
 vrai((await p.locator("[data-avis-client]").count()) === 3 && (await p.locator("[data-choisir-client]").count()) === 1, "⭐ Mes avis : trois, une seule case (Inès ; Fabiano ne veut plus rien, Sarah pas de cadeaux)");
 await p.screenshot({ path: `${D}/avis-5-mes-avis.png` });
+
+// ─── 🎁 l'admin lui offre cinq Mini-moi de clients (essayer sans payer) ; personne d'autre ne le peut ───
+const ADMIN = "00000000-0000-4000-8000-0000000ad001";
+await fetch(`${F}/admins`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify([{ user_id: ADMIN }]) });
+const session = { access_token: "faux-admin", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: "faux", user: { id: ADMIN, aud: "authenticated", role: "authenticated", email: "admin@essai.invalid", app_metadata: {}, user_metadata: {} } };
+const sans = await (await fetch(`${BASE}/admin/humain/serie-pro`)).text();
+vrai(!sans.includes("data-offrir"), "🎁 sans être admin : pas de bouton");
+const cAdmin = await b.newContext({ viewport: { width: 1100, height: 800 } });
+await cAdmin.addCookies([{ name: "sb-127-auth-token", value: `base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`, url: BASE }]);
+const pa = await cAdmin.newPage();
+await pa.goto(`${BASE}/admin/humain/serie-pro`, { waitUntil: "networkidle" });
+const avantCadeau = (await pro(K, "avis")).option.miniMoiRestants;
+await pa.click(`[data-serie="${K}"] [data-offrir]`);
+await pa.waitForSelector(`[data-serie="${K}"] [data-clients="${avantCadeau + 5}"]`, { timeout: 20_000 });
+await pa.screenshot({ path: `${D}/avis-6-admin.png` });
+vrai((await pro(K, "avis")).option.miniMoiRestants === avantCadeau + 5, "🎁 l'admin offre cinq Mini-moi de clients à Kilian");
 await b.close();
 vrai(!erreurs.length, `aucune erreur (${erreurs.join(" | ")})`);
 console.log("⭐ L'option avis : tout est bon.");

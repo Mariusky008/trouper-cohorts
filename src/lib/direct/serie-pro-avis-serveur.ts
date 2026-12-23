@@ -113,12 +113,12 @@ const enJson = (o: unknown) => Buffer.from(JSON.stringify(o));
 export const optionActive = (serie: Serie) => (serie.avis?.commandes ?? []).length > 0;
 /** Les Mini-moi de clients qui restent dans ses packs. */
 export const miniMoiRestants = (serie: Serie) => Math.max(0, serie.avis?.restants ?? 0);
-/** ✓ Payé : 30 Mini-moi de plus dans ses packs. Une commande ne compte qu'une fois. */
-export function ajouterPack(serie: Serie, commande: string): Serie {
+/** ✓ Payé (ou offert par le propriétaire, dans l'admin) : des Mini-moi de plus dans ses packs. Une commande ne compte qu'une fois. */
+export function ajouterPack(serie: Serie, commande: string, combien: number = MINI_MOI_PAR_PACK): Serie {
   if ((serie.avis?.commandes ?? []).includes(commande)) return serie;
   return {
     ...serie,
-    avis: { ...serie.avis, restants: miniMoiRestants(serie) + MINI_MOI_PAR_PACK, commandes: [...(serie.avis?.commandes ?? []), commande].slice(-50) },
+    avis: { ...serie.avis, restants: miniMoiRestants(serie) + combien, commandes: [...(serie.avis?.commandes ?? []), commande].slice(-50) },
   };
 }
 
