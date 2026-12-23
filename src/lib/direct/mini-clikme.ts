@@ -37,6 +37,48 @@ const TENUES: Record<Exclude<RoleMini, "normal">, string> = {
 /** 📸 Du selfie à son Mini-moi, déjà dans le rôle choisi : une seule image. */
 export const consigneSelfieRole = (role: Exclude<RoleMini, "normal">) => consigneSelfieEnTenue(`Outfit: this person is dressed as ${TENUES[role]}.`);
 
+// ─── ce qu'on peut faire (MC2) ───────────────────────────────────────────────────────────────────────────────────────────
+
+/** `textes` : ce qui est déjà écrit quand on arrive (il le remplace) ; `roles` : ceux qu'il faut avoir. */
+export const IDEES_MINI = [
+  { cle: "photo", nom: "Une photo", textes: ["Je bouge plus d’ici."], max: 70, roles: [] },
+  { cle: "pensee", nom: "Une pensée", textes: ["Le lundi devrait être facultatif."], max: 110, roles: [] },
+  { cle: "question", nom: "Une question", textes: ["On mange où ce soir ?"], max: 90, roles: [] },
+  { cle: "choix", nom: "Deux choix", textes: ["Resto", "Canapé"], max: 18, roles: [] },
+  { cle: "dispute", nom: "Ange et Démon", textes: ["Encore cinq minutes !", "Tu te lèves à 7 h."], max: 50, roles: ["demon", "ange"] },
+] as const satisfies readonly { cle: string; nom: string; textes: readonly string[]; max: number; roles: readonly RoleMini[] }[];
+export type IdeeMini = (typeof IDEES_MINI)[number]["cle"];
+export const ideeMini = (cle: unknown) => IDEES_MINI.find((i) => i.cle === cle) ?? null;
+/** Dans la photo, ou assis sur son bord. */
+export type PlaceMini = "photo" | "bord";
+export const DIT_SUR_LE_BORD = "Et personne ne m’a invité ?";
+/** Les photos déjà là, et où il s'y assoit (en 1080 × 1350 : le milieu de sa tête, ses fesses, sa hauteur). */
+export const PHOTOS_MINI = [
+  { cle: "canape", nom: "Le canapé", pose: { x: 560, y: 950, h: 640 } },
+  { cle: "cafe", nom: "Le café", pose: { x: 820, y: 980, h: 480 } },
+  { cle: "parc", nom: "Le pique-nique", pose: { x: 290, y: 1130, h: 480 } },
+  { cle: "rooftop", nom: "La terrasse", pose: { x: 240, y: 850, h: 360 } },
+] as const;
+
+// ─── ses souvenirs ───────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const jourParis = (d: Date) => Math.floor(Date.parse(`${d.toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" })}T00:00:00Z`) / 86_400_000);
+/** « Aujourd'hui », « Hier », « Il y a 3 jours », « Il y a un an ». */
+export function ilYA(le: string, maintenant = new Date()): string {
+  const j = jourParis(maintenant) - jourParis(new Date(le));
+  if (j <= 0) return "Aujourd’hui";
+  if (j === 1) return "Hier";
+  if (j < 7) return `Il y a ${j} jours`;
+  if (j < 30) return j < 14 ? "Il y a une semaine" : `Il y a ${Math.floor(j / 7)} semaines`;
+  if (j < 365) return j < 60 ? "Il y a un mois" : `Il y a ${Math.floor(j / 30.4)} mois`;
+  return j < 730 ? "Il y a un an" : `Il y a ${Math.floor(j / 365)} ans`;
+}
+/** 📖 Celui qui ressort tout seul aujourd'hui : il a juste une semaine, un mois, ou un an de plus (le plus ancien d'abord). */
+export function souvenirDuJour<T extends { le: string }>(souvenirs: T[], maintenant = new Date()): T | null {
+  const j = (x: T) => jourParis(maintenant) - jourParis(new Date(x.le));
+  return [...souvenirs].sort((a, b) => a.le.localeCompare(b.le)).find((x) => j(x) === 7 || j(x) === 30 || (j(x) > 0 && j(x) % 365 === 0)) ?? null;
+}
+
 // ─── le carnet ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export const ID_MINI = /^[a-z0-9]{12}$/;
@@ -45,8 +87,8 @@ export const VILLE_MAX = 60;
 
 /** Un rôle ouvert : d'où il vient. */
 export type RoleOuvert = { le: string; par: "avis" | "ami" | "retour" | "achat" };
-/** 📖 Un souvenir : une scène vécue. */
-export type Souvenir = { id: string; le: string; lieu: string; phrase: string; role: RoleMini };
+/** 📖 Un souvenir : une scène vécue. Une scène composée ici garde de quoi « Refaire la même » (son image est déjà complète). */
+export type Souvenir = { id: string; le: string; lieu: string; phrase: string; role: RoleMini; scene?: { idee: IdeeMini; place: PlaceMini; textes: string[] } };
 export type Carnet = {
   version: 1;
   id: string;

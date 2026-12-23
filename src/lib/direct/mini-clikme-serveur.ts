@@ -12,7 +12,9 @@ import { createHash, randomBytes } from "node:crypto";
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
-import { ROLES_MINI, ID_MINI, JETON_MINI, estRoleMini, prenomMini, villeValide, type Carnet, type CarnetPublic, type RoleMini } from "./mini-clikme";
+import { ROLES_MINI, ideeMini, ID_MINI, JETON_MINI, estRoleMini, prenomMini, villeValide, type Carnet, type CarnetPublic, type RoleMini, type Souvenir } from "./mini-clikme";
+import { motInterdit } from "./mots-interdits";
+import { court } from "./serie-pro-semaine";
 import { telValide, type AvisClient } from "./serie-pro-avis";
 import { avisDuClientParId, dossierAvisClient, dossierAvis, marquerCarnet, retirerAvis } from "./serie-pro-avis-serveur";
 import type { Serie } from "./serie-pro";
@@ -143,6 +145,46 @@ export async function choisirRole(supabase: Supabase, c: Carnet, role: unknown):
 /** 🎬 « Tu veux bien jouer pour d'autres commerçants de ta ville ? » (son oui dit aussi qu'il a 18 ans). */
 export async function direFigurant(supabase: Supabase, c: Carnet, oui: boolean): Promise<Carnet> {
   const carnet = { ...c, figurant: { oui, le: new Date().toISOString() } };
+  await ecrireCarnet(supabase, carnet);
+  return carnet;
+}
+
+// ─── ses scènes, qui deviennent ses souvenirs (MC2) ──────────────────────────────────────────────────────────────────────
+
+const SCENES_PAR_JOUR = 30;
+const SOUVENIRS_MAX = 500;
+/** 📖 La scène qu'il vient de composer (une image faite dans son téléphone) : un souvenir de plus. */
+export async function garderScene(supabase: Supabase, c: Carnet, o: { idee: unknown; place: unknown; textes: unknown; role: unknown; image: unknown }): Promise<Resultat<{ carnet: Carnet; id: string }>> {
+  const idee = ideeMini(o.idee);
+  if (!idee) return { erreur: "Scène inconnue.", statut: 400 };
+  const role = estRoleMini(o.role) ? o.role : c.role;
+  if (![role, ...idee.roles].every((r) => c.roles[r])) return { erreur: "Ce Mini-moi est encore fermé.", statut: 400 };
+  const textes = (Array.isArray(o.textes) ? o.textes : []).slice(0, idee.textes.length).map((t) => court(t, idee.max));
+  if (textes.some((t) => motInterdit(t))) return { erreur: "Pas ce mot-là. Trouve mieux !", statut: 400 };
+  const recue = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(s(o.image));
+  if (!recue || recue[1].length > 4_000_000) return { erreur: "L’image n’est pas arrivée. Réessaie.", statut: 400 };
+  const maintenant = new Date().toISOString();
+  if (c.souvenirs.filter((x) => x.le.slice(0, 10) === maintenant.slice(0, 10)).length >= SCENES_PAR_JOUR) return { erreur: "Il est fatigué ! Il rejoue demain.", statut: 429 };
+  if (c.souvenirs.length >= SOUVENIRS_MAX) return { erreur: "Son album est plein. Retire un souvenir.", statut: 409 };
+  // (refaite par sharp : une vraie image, sans rien de caché dedans)
+  const image = await sharp(Buffer.from(recue[1], "base64"), { limitInputPixels: 12_000_000 })
+    .resize(1080, 1350, { fit: "cover" })
+    .jpeg({ quality: 84 })
+    .toBuffer()
+    .catch(() => null);
+  if (!image) return { erreur: "L’image n’est pas arrivée. Réessaie.", statut: 400 };
+  const souvenir: Souvenir = { id: nouvelId(10), le: maintenant, lieu: "", phrase: textes.filter(Boolean).join(" / "), role, scene: { idee: idee.cle, place: o.place === "bord" ? "bord" : "photo", textes } };
+  if (!(await depotDans(supabase, `${dossier(c.id)}/souvenirs`).ecrire(`${souvenir.id}.jpg`, image, "image/jpeg"))) throw new Error("souvenir refusé par le stockage");
+  const carnet = { ...c, souvenirs: [...c.souvenirs, souvenir] };
+  await ecrireCarnet(supabase, carnet);
+  return { carnet, id: souvenir.id };
+}
+/** Un souvenir qu'il ne veut plus. */
+export async function retirerSouvenir(supabase: Supabase, c: Carnet, id: unknown): Promise<Carnet> {
+  const x = c.souvenirs.find((y) => y.id === id);
+  if (!x) return c;
+  await depotDans(supabase, `${dossier(c.id)}/souvenirs`).effacer(`${x.id}.jpg`).catch(() => undefined);
+  const carnet = { ...c, souvenirs: c.souvenirs.filter((y) => y !== x) };
   await ecrireCarnet(supabase, carnet);
   return carnet;
 }

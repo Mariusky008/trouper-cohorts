@@ -87,23 +87,27 @@ Prix TTC. Avant de payer, une case obligatoire : il veut son Mini-moi tout de su
 - **Rangement**, dans le seau privé, comme ClikMe Pro (aucune migration) : `mini/<id>/carnet.json` (lui, ses rôles, ses
   cadenas, ses amis), `mini/<id>/roles/<rôle>/`, `mini/<id>/scenes/<id>/` ; les liens sous `mini/_liens/` (seulement
   l'empreinte du jeton).
+- **La scène** (`mini-scene.ts`, `src/app/m/[jeton]/scene.tsx`) est dessinée dans un canvas du téléphone, en 1080 × 1350 : ce
+  qu'il voit est l'image exacte qu'il partage, 0 $. Partagée, elle devient un souvenir (30 par jour, 500 en tout), avec de
+  quoi « Refaire la même ». Sa photo ne quitte son téléphone que dans l'image finie. Les idées pas encore codées ne se
+  montrent pas (jamais un bouton qui ne fait rien).
 - **Coûts** : un client ≈ 0,14 $ (une image, un rush), comme aujourd'hui, dans le pack du pro. Un rôle ouvert ≈ 0,07 $
   (une image) ; un mouvement ≈ 0,14 $. Une scène = 0 $. Rien ne part sans cadenas ouvert.
 - **Le lien n'est pas envoyé par SMS** (payant, aucun envoi serveur aujourd'hui) : il s'ouvre tout de suite, le téléphone
   le garde, et « M'envoyer mon lien » l'envoie sur son propre WhatsApp.
-- **Essais** : `scripts/navigateur/mini-clikme.mjs` sur le faux Supabase, aucune génération payante en CI.
+- **Essais** : `scripts/navigateur/mini-clikme.mjs` (MC1), `mini-scene.mjs` (MC2), sur le faux Supabase, aucune génération payante en CI.
 
 ## 5. Les lots
 
 | Lot | Contenu | Écrans | État |
 |---|---|---|---|
 | **MC1** | Le rôle avant le selfie, garder son Mini-moi, la question du figurant, `/m/<jeton>` : Jouer (six rôles), Moi | 1 à 6 bis, 15, 44 | codé (interrupteur éteint) |
-| **MC2** | « Qu'est-ce que tu veux faire ? », la scène (dans la photo, sur le bord), partager, les souvenirs | 16 à 18, 20, 22, 24 à 26, 42, 46 | à faire |
+| **MC2** | « Qu'est-ce que tu veux faire ? » (photo, pensée, question, deux choix, Ange et Démon), la scène dans la photo ou sur le bord, partager, les souvenirs | 16 à 18, 20, 24 à 26, 28, 46 | codé |
 | **MC3** | La place réservée, le comptoir, le cadenas gagné, les chiffres du pro | 7 à 13, 19, 21 | à faire |
 | **MC4** | Les trois façons d'ouvrir, le paiement, la fabrication d'un rôle | 52 à 55 | à faire |
 | **MC5** | Mes amis, prêter, la surprise, Messages et notifications | 30 à 43 | à faire |
 | **MC6** | Le figurant : la recherche du pro, la demande, Oui / Non | 41, 47 à 51 | à faire |
-| **MC7** | Les mouvements, la balade, Ange et Démon, Double Verdict, la vidéo du jour, la voix | 23, 27 à 29 | à faire |
+| **MC7** | Une vidéo, les mouvements, la balade, Double Verdict, la vidéo du jour, la voix | 22, 23, 27, 29 | à faire |
 
 Un lot = une PR et son essai. L'interrupteur s'allume quand MC1 à MC4 sont en ligne et que le propriétaire l'a essayé.
 

@@ -2,14 +2,17 @@
 
 /**
  * 🎭 LE PETIT CLIKME (maquette https://claude.ai/artifact/JZvwP3zqYU1fTMP5GMCbkW, écrans 15 et 44) :
- *   · Jouer : « Salut Kilian, qui joue ? », ses six rôles, ceux qui sont fermés sous leur cadenas ;
+ *   · Jouer : « Salut Kilian, qui joue ? », ses six rôles, ceux qui sont fermés sous leur cadenas, puis la scène (`scene.tsx`) ;
  *   · Moi : son Mini-moi, ses souvenirs, son lien, le réglage du figurant, tout effacer.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ROLES_MINI, costume, chezQui, roleMini, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
+import { ROLES_MINI, costume, chezQui, roleMini, ilYA, souvenirDuJour, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
 import { Cadenas, EcranMini, SurLeSocle, Trace, garderSurLeTelephone } from "../ecrans";
+import { QueFaire, Studio, UnSouvenir, type Depart } from "./scene";
 
 type Onglet = "jouer" | "moi";
+/** Ce qui est ouvert par-dessus les onglets. */
+type Ouvert = { quoi: "faire" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton }: { jeton: string }) {
@@ -17,6 +20,7 @@ export function Petit({ jeton }: { jeton: string }) {
   const [onglet, setOnglet] = useState<Onglet>("jouer");
   const [erreur, setErreur] = useState("");
   const [attente, setAttente] = useState("");
+  const [ouvert, setOuvert] = useState<Ouvert>(null);
   const [ferme, setFerme] = useState<RoleMini | null>(null);
 
   const appel = useCallback(
@@ -75,6 +79,40 @@ export function Petit({ jeton }: { jeton: string }) {
 
   const moi = c.roles.find((r) => r.cle === c.role) ?? c.roles[0];
   const sien = roleMini(c.role);
+  const ouvrir = (o: Ouvert) => {
+    setErreur("");
+    setFerme(null);
+    setOuvert(o);
+    window.scrollTo(0, 0);
+  };
+  const x = ouvert?.quoi === "souvenir" ? c.souvenirs.find((y) => y.id === ouvert.id) : undefined;
+  if (x)
+    return (
+      <UnSouvenir
+        c={c}
+        x={x}
+        attente={attente}
+        erreur={erreur}
+        retour={() => ouvrir(null)}
+        refaire={() => ouvrir(x.scene ? { quoi: "scene", depart: x.scene, no: 0 } : { quoi: "faire" })}
+        retirer={() => void appel("retirer-souvenir", { id: x.id }, "On le retire…").then((j) => j && ouvrir(null))}
+      />
+    );
+  if (ouvert?.quoi === "faire") return <QueFaire c={c} retour={() => ouvrir(null)} onIdee={(idee) => ouvrir({ quoi: "scene", depart: { idee }, no: 0 })} />;
+  if (ouvert?.quoi === "scene")
+    return (
+      <Studio
+        key={`${ouvert.depart.idee} ${ouvert.no}`}
+        c={c}
+        depart={ouvert.depart}
+        retour={() => ouvrir({ quoi: "faire" })}
+        changerRole={(role) => void appel("role", { role })}
+        garder={async (scene) => Boolean(await appel("scene", scene))}
+        encore={() => ouvrir({ quoi: "faire" })}
+        erreur={erreur}
+      />
+    );
+
   const nav = (
     <nav className="pm-nav" aria-label="Menu">
       {(
@@ -117,12 +155,13 @@ export function Petit({ jeton }: { jeton: string }) {
           {c.souvenirs.map((x) => {
             const r = c.roles.find((y) => y.cle === x.role) ?? moi;
             return (
-              <div key={x.id} className="pm-souvenir" role="img" aria-label={`${x.lieu}, le ${jourEnMots(x.le)}`} data-souvenir>
+              <button key={x.id} type="button" className="pm-souvenir" onClick={() => ouvrir({ quoi: "souvenir", id: x.id })} aria-label={`${x.lieu || x.phrase}, le ${jourEnMots(x.le)}`} data-souvenir={x.id}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {x.photo ? <img src={x.photo} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null}
+                {/* (une scène composée ici est déjà complète) */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={r.image} alt="" style={{ position: "absolute", left: "50%", bottom: -6, height: 90, maxWidth: "none", transform: "translateX(-50%)" }} />
-              </div>
+                {x.scene ? null : <img src={r.image} alt="" style={{ position: "absolute", left: "50%", bottom: -6, height: 90, maxWidth: "none", transform: "translateX(-50%)" }} />}
+              </button>
             );
           })}
           {Array.from({ length: vides }, (_, i) => (
@@ -145,7 +184,7 @@ export function Petit({ jeton }: { jeton: string }) {
         </button>
         <button
           type="button"
-          style={{ background: "none", border: 0, color: "#d9cbe4", textDecoration: "underline", font: "inherit", fontSize: 14, minHeight: 44, marginTop: 10, cursor: "pointer" }}
+          className="pm-lien"
           onClick={async () => {
             if (!window.confirm("Tout effacer ? Ton Mini-moi, tes souvenirs et ton avis.")) return;
             if (await appel("effacer", {}, "On efface…")) {
@@ -161,11 +200,12 @@ export function Petit({ jeton }: { jeton: string }) {
     );
   }
 
+  const rappel = souvenirDuJour(c.souvenirs);
   const vu = ferme ? roleMini(ferme) : sien;
   return (
     <EcranMini nav={nav} attente={attente} erreur={erreur}>
       <h1>Salut {c.prenom}, qui joue ?</h1>
-      <SurLeSocle src={ferme ? costume(ferme) : moi.image} nom={vu.nom} dit={ferme ? "Sors-moi de là !" : sien.salut} hauteur={250} boite={370} />
+      <SurLeSocle src={ferme ? costume(ferme) : moi.image} nom={vu.nom} dit={ferme ? "Sors-moi de là !" : sien.salut} hauteur={rappel ? 196 : 250} boite={rappel ? 296 : 370} />
       <h2 style={{ marginTop: 22 }}>Mes Mini-moi</h2>
       <div className="pm-coffre">
         {ROLES_MINI.map((r) => {
@@ -191,6 +231,17 @@ export function Petit({ jeton }: { jeton: string }) {
           );
         })}
       </div>
+      {rappel ? (
+        <button type="button" className="pm-rappel" onClick={() => ouvrir({ quoi: "souvenir", id: rappel.id })} data-rappel>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {rappel.photo ? <img src={rappel.photo} alt="" /> : null}
+          <span>{ilYA(rappel.le)}, tu t’en souviens ?</span>
+        </button>
+      ) : null}
+      <div className="pm-pousse" />
+      <button type="button" className="pm-btn" onClick={() => ouvrir({ quoi: "faire" })} data-c-est-parti>
+        C’est parti
+      </button>
     </EcranMini>
   );
 }

@@ -1,11 +1,12 @@
 /**
  * 🎭 LE PETIT CLIKME (`mini-clikme-serveur.ts`), sans compte : le jeton de son lien suffit.
- * POST {jeton, action} : `etat` ; `role` {role} ; `figurant` {oui} ; `effacer`.
+ * POST {jeton, action} : `etat` ; `role` {role} ; `figurant` {oui} ;
+ * `scene` {idee, place, textes, role, image} (elle devient un souvenir) ; `retirer-souvenir` {id} ; `effacer`.
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { miniAllumee } from "@/lib/direct/mini-clikme";
-import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet } from "@/lib/direct/mini-clikme-serveur";
+import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, garderScene, retirerSouvenir } from "@/lib/direct/mini-clikme-serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,12 @@ export async function POST(request: Request) {
     } else if (action === "figurant") {
       if (typeof p?.oui !== "boolean") return non("Oui ou non ?");
       c = await direFigurant(supabase, c, p.oui);
+    } else if (action === "scene") {
+      const r = await garderScene(supabase, c, { idee: p?.idee, place: p?.place, textes: p?.textes, role: p?.role, image: p?.image });
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      return NextResponse.json({ ok: true, souvenir: r.id, carnet: await carnetPublic(supabase, r.carnet) });
+    } else if (action === "retirer-souvenir") {
+      c = await retirerSouvenir(supabase, c, p?.id);
     } else if (action === "effacer") {
       await effacerCarnet(supabase, c, jeton);
       return NextResponse.json({ ok: true, efface: true });
