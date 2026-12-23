@@ -114,7 +114,7 @@ vrai(r.statut === 200 && sem.episodes.length === 4 && sem.episodes.every((e) => 
 vrai(sem.episodes.map((e) => e.jour).join() === "Lundi,Mercredi,Vendredi,Dimanche" && sem.episodes[3].aSuivre === "", "lundi, mercredi, vendredi, dimanche ; pas d'« À suivre » le dimanche");
 consignes = await ia();
 const ecrite = consignes.find((x) => x.startsWith("GTEXTE"));
-vrai(ecrite.includes("« Chez Bergine » (Restaurant)") && ecrite.includes("Vulgarité au plus 0/5") && ecrite.includes("N'invente AUCUN fait réel"), "la consigne : le commerce, le ton Familial, aucun fait inventé");
+vrai(ecrite.includes("« Chez Bergine » (son métier : Restaurant)") && ecrite.includes("Vulgarité au plus 0/5") && ecrite.includes("N'invente AUCUN fait réel"), "la consigne : le commerce, le ton Familial, aucun fait inventé");
 r = await pro(B, "voix", { n: 1 });
 sem = r.semaine;
 const e1 = sem.episodes[0];
@@ -316,8 +316,8 @@ await p.goto(`${BASE}/autour-de-moi/assistante?site=${L}&k=jeton-test`, { waitUn
 await p.waitForSelector("[data-ma-serie]", { timeout: 20_000 });
 vrai(true, "la carte « Ma série » au comptoir");
 await p.click("[data-ma-serie]");
-await p.waitForSelector("text=Ton commerce devient", { timeout: 20_000 });
-vrai((await p.inputValue('input[aria-label="Ton commerce"]')) === "L'Atelier de Lou", "le nom du commerce est déjà là");
+await p.waitForSelector("text=Ton entreprise devient", { timeout: 20_000 });
+vrai((await p.inputValue('input[aria-label="Ton entreprise"]')) === "L'Atelier de Lou", "le nom du commerce est déjà là");
 await p.click("button:has-text('Coiffure')");
 await p.screenshot({ path: `${D}/serie-pro-1-commerce.png` });
 await p.click("button:has-text('Continuer')");
@@ -494,7 +494,7 @@ const surPro = (chemin) =>
     req.end();
   });
 const racinePro = await surPro("/");
-vrai(racinePro.statut === 200 && racinePro.t.includes("Votre commerce devient une série"), "🌐 pro.clikme.fr ouvre la page d'arrivée des pros");
+vrai(racinePro.statut === 200 && racinePro.t.includes("Votre activité devient une série"), "🌐 pro.clikme.fr ouvre la page d'arrivée des pros");
 const codePro = await surPro("/Zz9_inconnu1");
 vrai(codePro.t.includes("Lien introuvable"), "🌐 pro.clikme.fr/<code> passe par le lien privé du pro");
 const pagePro = await surPro("/inscription");

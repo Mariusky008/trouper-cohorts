@@ -9,7 +9,7 @@ import { AccueilPro } from "./accueil-pro";
 export const dynamic = "force-dynamic";
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0d0a1a" };
 export const metadata: Metadata = {
-  title: { absolute: "ClikMe Pro — Votre commerce devient une série" },
+  title: { absolute: "ClikMe Pro — Votre activité devient une série" },
   description: "Votre équipe en Mini-moi, un petit Ange et un petit Démon qui commentent. Une photo par semaine, et 4 épisodes prêts à publier.",
   openGraph: { images: ["/serie-pro/accueil/j1.jpg"] },
 };

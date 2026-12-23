@@ -6,13 +6,13 @@
  * selfie : ni comptoir, ni fantôme, ni fiche Google. Le lien privé est gardé par le téléphone (« J'ai déjà ma série »).
  */
 import { useEffect, useState } from "react";
+import { FAMILLES, type Famille } from "@/lib/direct/serie-pro-metiers";
 
 const A = "/serie-pro/accueil";
 const CLE_LIEN = "serie-pro-lien";
-const METIERS = ["Boulangerie", "Café", "Coiffure", "Restaurant", "Boutique", "Institut"];
 const ETAPES = [
   { img: `${A}/kilian-selfie.jpg`, titre: "Un selfie par personne", texte: "Chacun devient son Mini-moi en 3D. Vos employés le font avec un simple lien." },
-  { img: `${A}/j1.jpg`, titre: "Une photo par semaine", texte: "Votre vitrine, un produit, la salle : l’histoire de la semaine part de là." },
+  { img: `${A}/j1.jpg`, titre: "Une photo par semaine", texte: "Votre lieu, votre travail, votre équipe : l’histoire de la semaine part de là." },
   { img: `${A}/j2.jpg`, titre: "4 épisodes prêts", texte: "Lundi, mercredi, vendredi, dimanche. Avec les voix, à partager partout." },
 ];
 const SEMAINE = [
@@ -97,7 +97,7 @@ function Accueil({ onCreer }: { onCreer: () => void }) {
       <p className="legende">Un vrai épisode, fait avec une seule photo du café.</p>
       </div>
       <section className="pad">
-        <h1>Votre commerce devient une série.</h1>
+        <h1>Votre activité devient une série.</h1>
         <p className="pitch">Votre équipe en Mini-moi, un petit Ange et un petit Démon qui commentent. Une photo par semaine, et 4 épisodes prêts à publier.</p>
         <button type="button" className="cta" onClick={onCreer} data-creer>
           Créer ma série
@@ -149,6 +149,7 @@ function Accueil({ onCreer }: { onCreer: () => void }) {
 function Creer({ onDeja }: { onDeja: () => void }) {
   const [nom, setNom] = useState("");
   const [metier, setMetier] = useState("");
+  const [famille, setFamille] = useState<Famille>("commerce");
   const [ville, setVille] = useState("");
   const [erreur, setErreur] = useState("");
   const [envoi, setEnvoi] = useState(false);
@@ -158,7 +159,7 @@ function Creer({ onDeja }: { onDeja: () => void }) {
     setEnvoi(true);
     setErreur("");
     try {
-      // 🤝 venu par le lien d'un autre commerce (« Fais venir un pro ») : pro.clikme.fr/?p=<son slug>
+      // 🤝 venu par le lien d'un autre pro (« Fais venir un pro ») : pro.clikme.fr/?p=<son slug>
       const parrain = new URLSearchParams(window.location.search).get("p") || "";
       const r = await fetch("/api/serie-pro/creer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nom, metier, ville, ...(parrain ? { parrain } : {}) }) });
       const j = (await r.json().catch(() => ({}))) as { slug?: string; token?: string; error?: string };
@@ -193,12 +194,19 @@ function Creer({ onDeja }: { onDeja: () => void }) {
       </div>
       <h1 className="titre-creer">Créer ma série</h1>
       <p className="pitch">3 questions, et votre troupe se prépare.</p>
-      <label htmlFor="ap-nom">Le nom de votre commerce</label>
+      <label htmlFor="ap-nom">Le nom de votre entreprise</label>
       <input id="ap-nom" name="nom" autoComplete="organization" value={nom} onChange={(e) => setNom(e.target.value)} maxLength={60} placeholder="Chez Kilian" />
       <label htmlFor="ap-metier">Votre métier</label>
-      <input id="ap-metier" name="metier" value={metier} onChange={(e) => setMetier(e.target.value)} maxLength={40} placeholder="Boulangerie, coiffeur, garage…" />
+      <input id="ap-metier" name="metier" value={metier} onChange={(e) => setMetier(e.target.value)} maxLength={40} placeholder="Boulangerie, hypnothérapeute, plombier…" />
+      <div className="puces familles" role="tablist">
+        {FAMILLES.map((f) => (
+          <button type="button" role="tab" aria-selected={famille === f.cle} key={f.cle} className={famille === f.cle ? "on" : ""} onClick={() => setFamille(f.cle)} data-famille={f.cle}>
+            {f.nom}
+          </button>
+        ))}
+      </div>
       <div className="puces">
-        {METIERS.map((m) => (
+        {(FAMILLES.find((f) => f.cle === famille)?.metiers ?? []).map((m) => (
           <button type="button" key={m} className={metier === m ? "on" : ""} onClick={() => setMetier(m)} data-metier={m}>
             {m}
           </button>
@@ -298,5 +306,8 @@ html:has(.ap),body:has(.ap){background:#0d0a1a}
 .ap .puces{display:flex;flex-wrap:wrap;gap:8px;margin:-8px 0 18px}
 .ap .puces button{font:inherit;font-size:14px;font-weight:600;border-radius:999px;padding:10px 14px;cursor:pointer;border:1px solid #3a3060;background:#1a1430;color:#f4f0ff}
 .ap .puces button.on{border-color:#ff3d8b;background:#ff3d8b33}
+.ap .puces.familles{margin:-8px 0 10px;gap:6px}
+.ap .puces.familles button{font-size:12px;padding:6px 10px;color:#b9b0d8;background:transparent}
+.ap .puces.familles button.on{color:#f4f0ff;background:#3a3060;border-color:#3a3060}
 .ap .erreur{color:#ff8fb6;font-size:14px;margin:0 0 6px}
 `;

@@ -633,6 +633,27 @@ Décidé par le propriétaire le 22 décembre 2026 :
   prix HT (encaissés TTC) valent dès la fusion.
 - Essai : `scripts/navigateur/serie-pro-abonnement.mjs`.
 
+
+### 12.12 Tous les métiers, pas seulement les commerces (23 décembre 2026)
+
+Demandé par le propriétaire le 23 décembre 2026 (« il n'y a pas mon métier : hypnothérapeute, et il manque tout un tas de
+métiers autres que commerçant ») :
+
+- Le métier reste un **texte libre** : il part tel quel dans chaque consigne de l'IA (tenues des Mini-moi, semaine,
+  invitation à laisser un avis, compliments, annonces). Écrire « Hypnothérapeute » marchait déjà.
+- `src/lib/direct/serie-pro-metiers.ts` : cinq familles (commerce et restauration, bien-être et santé, artisans, services
+  et conseil, sport et loisirs) de six métiers chacune, proposées d'un toucher dans « Créer ma série » ; la famille devinée
+  d'un métier écrit à la main (`familleDuMetier`, « commerce » par défaut).
+- Ce que la famille change dans les consignes : ce que la photo de la semaine peut montrer (le cabinet, un chantier, la
+  salle… au lieu d'« un produit ») et le lieu de l'invitation à laisser un avis.
+- **Bien-être et santé** : deux règles ajoutées à chaque consigne : aucune promesse de résultat ou de guérison, aucun
+  conseil médical, aucun symptôme ni traitement ; et **le secret** : jamais un mot sur la raison pour laquelle un client ou
+  un patient consulte (un client joué ne parle jamais de son problème).
+- À l'écran, « commerce » devient « entreprise » ou « pro » là où il désignait le pro (formulaire, première étape, invités,
+  QR « à ton accueil », « Montre ce message en arrivant »). Le titre de pro.clikme.fr devient « Votre activité devient une
+  série. » (convient aussi à un indépendant).
+- Essai : `scripts/navigateur/serie-pro-metiers.mjs`.
+
 # Archives : pistes explorées les 18 et 19 décembre 2026
 
 Gardées pour mémoire ; **le cahier ci-dessus l'emporte** pour tout ce qui est montré et testé. Autres maquettes de la même
