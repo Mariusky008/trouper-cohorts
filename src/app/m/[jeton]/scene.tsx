@@ -12,7 +12,9 @@ import { AMIS_PAR_SCENE, DIT_SUR_LE_BORD, IDEES_MINI, PHOTOS_MINI, ROLES_MINI, c
 import { BORD, HAUTE, LARGE, poseDansLImage, type Pose } from "@/lib/direct/mini-scene";
 import { reduireImage } from "@/lib/direct/reduire-image";
 import { Cadenas, EcranMini, Trace } from "../ecrans";
-import { Toile, offertPar, partagerImage } from "../toile";
+import { CLIP_MAX, filmer, formatDuClip } from "../film";
+import { Toile, offertPar, partagerFichier, partagerImage } from "../toile";
+import { MaVoix } from "./voix";
 
 export type SouvenirVu = CarnetPublic["souvenirs"][number];
 /** Ce avec quoi la scène s'ouvre (une idée, ou un souvenir à refaire). */
@@ -25,12 +27,14 @@ const photoDuCatalogue = (cle: string) => `/mini/photos/${cle}.webp`;
 
 // ─── (16) « Qu'est-ce que tu veux faire ? » ──────────────────────────────────────────────────────────────────────────────
 
-const VIGNETTES: Record<IdeeMini, { fond: string; photo?: string; signe?: string }> = {
+const VIGNETTES: Record<IdeeMini, { fond: string; photo?: string; signe?: string; film?: boolean }> = {
   photo: { fond: "#2c1b3a", photo: "parc" },
+  video: { fond: "#2c1b3a", photo: "canape", film: true },
   pensee: { fond: "#c4126a", signe: "« … »" },
   question: { fond: "#2450c8", signe: "?" },
   choix: { fond: "linear-gradient(90deg,#c4126a 50%,#2450c8 50%)", signe: "A / B" },
   dispute: { fond: "#2c1b3a", photo: "rooftop" },
+  verdict: { fond: "#2c1b3a", photo: "cafe" },
 };
 export function QueFaire({ c, retour, onIdee, avecUnAmi }: { c: CarnetPublic; retour: () => void; onIdee: (i: IdeeMini) => void; avecUnAmi: () => void }) {
   const [mot, setMot] = useState("");
@@ -45,6 +49,7 @@ export function QueFaire({ c, retour, onIdee, avecUnAmi }: { c: CarnetPublic; re
           return (
             <button key={i.cle} type="button" className="pm-idee" aria-label={manque.length ? `${i.nom}, fermé` : i.nom} onClick={() => (manque.length ? setMot("Il te faut ton Ange et ton Démon.") : onIdee(i.cle))} data-idee={i.cle} data-ferme={manque.length ? "" : undefined}>
               <span className="pm-vignette" style={{ background: v.photo ? `center/cover url(${photoDuCatalogue(v.photo)})` : v.fond }}>
+                {v.film ? <span className="pm-tourne">Ça filme</span> : null}
                 {v.signe ? <span className="pm-signe">{v.signe}</span> : null}
                 {roles.map((r, k) => (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -82,7 +87,7 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
   const [avec, setAvec] = useState<Avec[]>(depart.avec ?? []);
   const [textes, setTextes] = useState<string[]>(() => [...idee.textes.map((t, k) => depart.textes?.[k] ?? t), ...(depart.avec ?? []).map((_, k) => IL_DIT[k])]);
   // (une photo du catalogue par sa clé, ou la sienne : elle ne quitte son téléphone que dans l'image finie)
-  const [photo, setPhoto] = useState<string>(idee.cle === "dispute" ? "rooftop" : PHOTOS_MINI[0].cle);
+  const [photo, setPhoto] = useState<string>(idee.cle === "dispute" ? "rooftop" : idee.cle === "verdict" ? "cafe" : PHOTOS_MINI[0].cle);
   const [siennes, setSiennes] = useState<string[]>(["", ""]);
   const [pose, setPose] = useState<Pose>(PHOTOS_MINI[0].pose);
   // (ses amis dans la photo : à côté de lui, puis où il les glisse)
@@ -94,9 +99,19 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
   const toile = useRef<HTMLCanvasElement | null>(null);
   const fichier = useRef<HTMLInputElement | null>(null);
   const pour = useRef(0);
+  // 🎥 (MC7) sa vidéo, sa voix, le clip une fois tourné ; ⚖️ qui a raison
+  const [film, setFilm] = useState<HTMLVideoElement | null>(null);
+  const [adresseFilm, setAdresseFilm] = useState("");
+  const [voix, setVoix] = useState<AudioBuffer | null>(null);
+  const [force, setForce] = useState(0);
+  const [clip, setClip] = useState<{ fichier: File; url: string } | null>(null);
+  const [gagne, setGagne] = useState<0 | 1 | null>(null);
+  const clipVideo = useRef<HTMLInputElement | null>(null);
+  const deFilm = idee.cle === "video";
 
-  const avecPhoto = idee.cle === "photo" || idee.cle === "dispute";
-  const libre = idee.cle === "photo" && place === "photo";
+  const avecPhoto = idee.cle === "photo" || idee.cle === "dispute" || idee.cle === "verdict";
+  const devant = idee.cle === "photo" || deFilm;
+  const libre = devant && place === "photo";
   const catalogue = PHOTOS_MINI.some((p) => p.cle === photo);
   const photos = avecPhoto ? [catalogue ? photoDuCatalogue(photo) : siennes[0]] : idee.cle === "choix" ? siennes : [];
   const amis = avec.flatMap((a) => {
@@ -141,7 +156,29 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
     setSiennes((x) => x.map((y, k) => (k === pour.current ? image : y)));
     if (avecPhoto) choisirPhoto("mienne");
   };
+  /** Sa vidéo choisie (ou filmée) : elle ne quitte pas son téléphone. */
+  const recevoirFilm = (f: File | undefined) => {
+    if (!f) return;
+    setMot("");
+    setFilm(null);
+    setAdresseFilm(URL.createObjectURL(f));
+  };
+  const tourner = async () => {
+    setMot("");
+    setEnvoi("part");
+    const image = toile.current!.toDataURL("image/jpeg", 0.88);
+    const fichier = await filmer({ canvas: toile.current!, voix, film: deFilm ? film : null, parle: setForce }).catch(() => null);
+    setForce(0);
+    if (!fichier?.size) {
+      setMot("Le clip n’a pas pu se faire. Réessaie.");
+      return setEnvoi("");
+    }
+    setClip({ fichier, url: URL.createObjectURL(fichier) });
+    const ok = await garder({ idee: idee.cle, place, textes, role: c.role, image });
+    setEnvoi(ok ? "fait" : "");
+  };
   const envoyer = async () => {
+    if (deFilm || (voix && !amis.length)) return tourner();
     const image = toile.current!.toDataURL("image/jpeg", 0.88);
     if (amis.length) {
       setEnvoi("part");
@@ -159,13 +196,40 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
     setEnvoi("");
   };
 
+  if (clip)
+    return (
+      <EcranMini
+        retour={() => {
+          setClip(null);
+          setEnvoi("");
+        }}
+        titre={idee.nom}
+        erreur={erreur}
+      >
+        <video src={clip.url} controls autoPlay loop playsInline style={{ display: "block", width: "100%", aspectRatio: `${LARGE} / ${HAUTE}`, borderRadius: 22, background: "#21132d" }} data-clip />
+        <h1 style={{ marginTop: 18 }}>Ton clip est prêt !</h1>
+        {envoi === "fait" ? (
+          <p className="pm-sous" role="status" style={{ color: "#ffd23f" }} data-garde>
+            C’est dans tes souvenirs
+          </p>
+        ) : null}
+        <div className="pm-pousse" />
+        <button type="button" className="pm-btn" onClick={() => void partagerFichier(clip.fichier)} data-partager-clip>
+          Partager
+        </button>
+        <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={encore} data-encore>
+          Une autre
+        </button>
+      </EcranMini>
+    );
+  const tourne = envoi === "part" && (deFilm || Boolean(voix));
   return (
     <EcranMini retour={retour} titre={idee.nom} erreur={mot || erreur}>
-      {idee.cle === "photo" ? (
+      {devant ? (
         <div className="pm-deux" role="group" aria-label="Où il est">
           {(
             [
-              ["photo", "Dans la photo"],
+              ["photo", deFilm ? "Dans la vidéo" : "Dans la photo"],
               ["bord", "Sur le bord"],
             ] as const
           ).map(([k, nom]) => (
@@ -177,7 +241,7 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
                 setPlace(k);
                 setEnvoi("");
                 const deja: string[] = [DIT_SUR_LE_BORD, idee.textes[0]];
-                if (!avec.length && deja.includes(textes[0])) setTextes([k === "bord" ? DIT_SUR_LE_BORD : idee.textes[0]]);
+                if (!deFilm && !avec.length && deja.includes(textes[0])) setTextes([k === "bord" ? DIT_SUR_LE_BORD : idee.textes[0]]);
               }}
               data-place={k}
             >
@@ -191,12 +255,15 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
           toile={toile}
           idee={idee.cle}
           place={place}
-          textes={textes}
+          textes={deFilm && !film ? [] : textes}
           pose={pose}
           poses={amis.length ? poses : undefined}
           badge={badge}
           images={images}
           photos={photos}
+          film={film}
+          gagne={gagne}
+          force={force}
           onPrete={setPrete}
           onPose={
             libre
@@ -212,7 +279,14 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
               : undefined
           }
         />
-        {idee.roles.length ? null : (
+        {tourne ? <span className="pm-tourne">Ça filme</span> : null}
+        {deFilm && !film ? (
+          <button type="button" className="pm-filmer" onClick={() => clipVideo.current?.click()} data-filmer>
+            <Trace t="plus" />
+            Ta vidéo
+          </button>
+        ) : null}
+        {idee.roles.length || tourne ? null : (
           <button type="button" className="pm-changer" onClick={() => setChange((x) => !x)} aria-expanded={change} data-changer>
             <span>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -228,7 +302,7 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
               </button>
             ))
           : null}
-        {libre ? (
+        {libre && !tourne ? (
           <div className="pm-taille">
             {(
               [
@@ -312,14 +386,74 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
           ))
         : null}
       <input ref={fichier} type="file" accept="image/*" hidden onChange={(e) => void recevoir(e.target.files?.[0]).finally(() => (e.target.value = ""))} data-fichier-photo />
+      {deFilm ? (
+        <>
+          <input ref={clipVideo} type="file" accept="video/*" hidden onChange={(e) => {
+              recevoirFilm(e.target.files?.[0]);
+              e.target.value = "";
+            }} data-fichier-video />
+          {adresseFilm ? (
+            // (posée dans la page, à peine visible : l'iPhone ne la lit pas sinon)
+            <video
+              key={adresseFilm}
+              src={adresseFilm}
+              muted
+              loop
+              playsInline
+              autoPlay
+              aria-hidden
+              style={{ position: "absolute", width: 2, height: 2, opacity: 0.01, pointerEvents: "none" }}
+              onLoadedData={(e) => {
+                setFilm(e.currentTarget);
+                void e.currentTarget.play().catch(() => undefined);
+              }}
+              onError={() => {
+                setAdresseFilm("");
+                setMot("Cette vidéo ne s’ouvre pas. Essaie une autre.");
+              }}
+            />
+          ) : null}
+          {film ? (
+            <button type="button" className="pm-lien" style={{ marginTop: 4 }} onClick={() => clipVideo.current?.click()} data-autre-video>
+              Une autre vidéo
+            </button>
+          ) : (
+            <p className="pm-sous" style={{ marginTop: 12 }}>
+              {CLIP_MAX} secondes au plus
+            </p>
+          )}
+        </>
+      ) : null}
+      {idee.cle === "verdict" ? (
+        <div className="pm-deux" style={{ margin: "14px 0 0" }} role="group" aria-label="Qui a raison ?">
+          {(["Le Démon a raison", "L’Ange a raison"] as const).map((nom, k) => (
+            <button key={nom} type="button" aria-pressed={gagne === k} onClick={() => {
+                setGagne(gagne === k ? null : (k as 0 | 1));
+                setEnvoi("");
+              }} data-raison={k}>
+              {nom}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className={idee.textes.length > 1 && idee.cle === "choix" ? "pm-cote" : ""}>
         {textes.map((t, k) => (
           <label key={k} className="pm-l">
-            {idee.cle === "photo" ? (k ? `Ce que dit ${amis[k - 1]?.ami.prenom ?? "ton ami"}` : amis.length ? "Ce que je dis" : "Ce qu’il dit") : idee.cle === "dispute" ? (k ? "Mon Ange dit" : "Mon Démon dit") : idee.cle === "choix" ? (k ? "Ou" : "Plutôt") : idee.cle === "question" ? "Ta question" : "Ta pensée"}
+            {devant ? (k ? `Ce que dit ${amis[k - 1]?.ami.prenom ?? "ton ami"}` : amis.length ? "Ce que je dis" : "Ce qu’il dit") : idee.roles.length ? (k ? "Mon Ange dit" : "Mon Démon dit") : idee.cle === "choix" ? (k ? "Ou" : "Plutôt") : idee.cle === "question" ? "Ta question" : "Ta pensée"}
             <input className="pm-champ" value={t} maxLength={idee.max} onChange={(e) => ecrire(k, e.target.value)} onFocus={(e) => e.target.select()} data-dire={k} />
           </label>
         ))}
       </div>
+      {!idee.roles.length && idee.cle !== "choix" && !amis.length && formatDuClip() ? (
+        <MaVoix
+          voix={voix}
+          onVoix={(v) => {
+            setVoix(v);
+            setEnvoi("");
+          }}
+          onMot={setMot}
+        />
+      ) : null}
       {amis.length && !c.pretes.length ? (
         <button type="button" className="pm-regle" role="switch" aria-checked={false} onClick={() => preter(c.role)} data-preter-aussi>
           <span style={{ flex: 1 }}>
@@ -337,8 +471,8 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
           C’est dans tes souvenirs
         </p>
       ) : null}
-      <button type="button" className="pm-btn" disabled={!prete || envoi === "part" || !textes.some((t) => t.trim()) || (amis.length > 0 && !c.pretes.length)} onClick={() => void envoyer()} data-partager>
-        {envoi === "part" ? "Un instant…" : amis.length ? "Envoyer la surprise" : envoi === "fait" ? "Partager encore" : "Partager"}
+      <button type="button" className="pm-btn" disabled={!prete || envoi === "part" || (deFilm && !film) || (idee.cle === "verdict" && gagne === null) || !textes.some((t) => t.trim()) || (amis.length > 0 && !c.pretes.length)} onClick={() => void envoyer()} data-partager>
+        {tourne ? "Ça filme…" : envoi === "part" ? "Un instant…" : deFilm || (voix && !amis.length) ? "Faire mon clip" : amis.length ? "Envoyer la surprise" : envoi === "fait" ? "Partager encore" : "Partager"}
       </button>
       {envoi === "fait" ? (
         <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={encore} data-encore>

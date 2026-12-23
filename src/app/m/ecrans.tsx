@@ -152,6 +152,13 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-ecrire button{width:50px;height:50px;border:0;border-radius:50%;background:#d0156f;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 .pm-ecrire button:disabled{opacity:.45}
 .pm-nav .pm-pastille{position:absolute;margin:-6px 0 0 30px;min-width:20px;height:20px;border-radius:99px;background:#ffd23f;color:#1c1026;font:800 13px/20px var(--pm-texte),sans-serif;padding:0 5px}
+.pm-voix{display:flex;gap:8px;margin-top:10px;flex:none}
+.pm-voix button{flex:1;min-height:48px;border:2px solid #ff2e93;border-radius:999px;background:#4a1740;color:#fff;cursor:pointer;font:800 16px var(--pm-texte),sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 14px}
+.pm-voix .ecoute{background:#c4126a;border-color:#fff}
+.pm-voix .rond{flex:none;width:48px;padding:0;border:0;background:#ffd23f;color:#1c1026}
+.pm-voix .rond.b{background:#2c1b3a;color:#fff}
+.pm-filmer{position:absolute;left:50%;top:17%;transform:translateX(-50%);min-height:56px;border:3px dashed #ffd23f;border-radius:999px;background:#160d1fd9;color:#fff;cursor:pointer;font:800 18px var(--pm-texte),sans-serif;display:flex;align-items:center;gap:8px;padding:8px 22px;white-space:nowrap}
+.pm-tourne{position:absolute;left:12px;top:12px;background:#d3122a;border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px}
 .pm-voile{position:fixed;inset:0;z-index:30;background:#160d1fe6;display:flex;align-items:center;justify-content:center;font:800 20px var(--pm-titre),sans-serif;text-align:center;padding:30px}
 .pm button:focus-visible,.pm input:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 @keyframes pm-pop{from{transform:translateX(-50%) translateY(-50px) scale(.7);opacity:0}}
@@ -159,6 +166,8 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 `;
 
 const TRACES = {
+  micro: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21",
+  lire: "M7 4.5v15l12-7.5z",
   cadenas: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   jouer: "M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM12 12.4a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8zM8 17c0-2.4 1.8-3.8 4-3.8s4 1.4 4 3.8",
   moi: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c0-4 3.4-6.3 7.5-6.3s7.5 2.3 7.5 6.3",

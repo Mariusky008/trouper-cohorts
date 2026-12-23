@@ -50,10 +50,12 @@ export const consigneOuvrirRole = (role: RoleMini) =>
 /** `textes` : ce qui est déjà écrit quand on arrive (il le remplace) ; `roles` : ceux qu'il faut avoir. */
 export const IDEES_MINI = [
   { cle: "photo", nom: "Une photo", textes: ["Je bouge plus d’ici."], max: 70, roles: [] },
+  { cle: "video", nom: "Une vidéo", textes: ["Attends, regarde ça."], max: 70, roles: [] },
   { cle: "pensee", nom: "Une pensée", textes: ["Le lundi devrait être facultatif."], max: 110, roles: [] },
   { cle: "question", nom: "Une question", textes: ["On mange où ce soir ?"], max: 90, roles: [] },
   { cle: "choix", nom: "Deux choix", textes: ["Resto", "Canapé"], max: 18, roles: [] },
   { cle: "dispute", nom: "Ange et Démon", textes: ["Encore cinq minutes !", "Tu te lèves à 7 h."], max: 50, roles: ["demon", "ange"] },
+  { cle: "verdict", nom: "Double Verdict", textes: ["Et le dessert ?", "Équilibré. Parfait."], max: 50, roles: ["demon", "ange"] },
 ] as const satisfies readonly { cle: string; nom: string; textes: readonly string[]; max: number; roles: readonly RoleMini[] }[];
 export type IdeeMini = (typeof IDEES_MINI)[number]["cle"];
 export const ideeMini = (cle: unknown) => IDEES_MINI.find((i) => i.cle === cle) ?? null;

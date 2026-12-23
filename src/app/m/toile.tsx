@@ -7,27 +7,29 @@ import { HAUTE, LARGE, chargerImage, chargerSilhouette, dessinerScene, poseDansL
 /** « Offert par le café d'Élodie » : en haut à droite de toutes ses scènes. */
 export const offertPar = (commerce: string) => (commerce ? `Offert par ${commerce}` : "");
 
-/** Partage une image (ou l'enregistre quand le téléphone ne sait pas partager). */
+/** Partage une image. */
 export async function partagerImage(adresse: string, nom = "mon-mini-moi.jpg"): Promise<void> {
-  const blob = await (await fetch(adresse)).blob();
-  const fichier = new File([blob], nom, { type: "image/jpeg" });
+  await partagerFichier(new File([await (await fetch(adresse)).blob()], nom, { type: "image/jpeg" }));
+}
+/** Partage une image ou un clip (ou l'enregistre quand le téléphone ne sait pas partager). */
+export async function partagerFichier(fichier: File): Promise<void> {
   if (navigator.canShare?.({ files: [fichier] })) {
     // (il referme la feuille de partage : ce n'est pas une erreur)
     await navigator.share({ files: [fichier] }).catch(() => undefined);
     return;
   }
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(fichier);
   const a = document.createElement("a");
   a.href = url;
-  a.download = nom;
+  a.download = fichier.name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 // ─── la scène dessinée ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-type ProprietesToile = Omit<SceneMini, "qui" | "fonds"> & { images: string[]; photos: string[]; toile: React.RefObject<HTMLCanvasElement | null>; /** `k` : lequel (à plusieurs) */ onPose?: (p: Pose, k: number) => void; onPrete?: (oui: boolean) => void };
-export function Toile({ images, photos, toile, onPose, onPrete, ...s }: ProprietesToile) {
+type ProprietesToile = Omit<SceneMini, "qui" | "fonds"> & { images: string[]; photos: string[]; /** 🎥 sa vidéo, à la place de la photo */ film?: HTMLVideoElement | null; toile: React.RefObject<HTMLCanvasElement | null>; /** `k` : lequel (à plusieurs) */ onPose?: (p: Pose, k: number) => void; onPrete?: (oui: boolean) => void };
+export function Toile({ images, photos, film, toile, onPose, onPrete, ...s }: ProprietesToile) {
   const [charges, setCharges] = useState<{ cle: string; qui: SceneMini["qui"]; fonds: SceneMini["fonds"]; lettres: Lettres } | null>(null);
   const cle = JSON.stringify([images, photos]);
   useEffect(() => {
@@ -53,13 +55,28 @@ export function Toile({ images, photos, toile, onPose, onPrete, ...s }: Propriet
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cle]);
+  const peindre = useRef<() => void>(() => undefined);
   useEffect(() => {
     const c = toile.current;
     if (!c || !charges) return;
-    const { mini, bulles } = dessinerScene(c.getContext("2d")!, charges.lettres, { ...s, qui: charges.qui, fonds: charges.fonds });
+    const scene = { ...s, qui: charges.qui, fonds: film ? [film] : charges.fonds };
+    peindre.current = () => void dessinerScene(c.getContext("2d")!, charges.lettres, scene);
+    const { mini, bulles } = dessinerScene(c.getContext("2d")!, charges.lettres, scene);
     // (pour l'essai : de combien la pointe de la bulle est au-dessus de sa tête)
     c.dataset.ecart = String(Math.round(mini[0].y - (bulles[0] ? bulles[0].y + bulles[0].h : mini[0].y)));
   });
+
+  // (sa vidéo tourne : la scène se redessine à chaque image)
+  useEffect(() => {
+    if (!film) return;
+    let n = 0;
+    const tour = () => {
+      peindre.current();
+      n = requestAnimationFrame(tour);
+    };
+    n = requestAnimationFrame(tour);
+    return () => cancelAnimationFrame(n);
+  }, [film]);
 
   const lequel = useRef(0);
   const doigts = useRef(new Map<number, { x: number; y: number }>());

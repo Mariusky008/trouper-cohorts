@@ -49,7 +49,7 @@ vrai((await p.textContent("[data-rappel]")).includes("Il y a une semaine"), "un 
 await vue("1-jouer");
 await p.click("[data-c-est-parti]");
 await p.waitForSelector("[data-idee]");
-vrai((await p.locator("[data-idee]:not([data-idee=ami])").count()) === 5 && !(await p.locator("[data-idee][data-ferme]").count()), "(16) cinq choses à faire ; il a son Ange et son Démon : tout est ouvert");
+vrai((await p.locator("[data-idee]:not([data-idee=ami])").count()) === 7 && !(await p.locator("[data-idee][data-ferme]").count()), "(16) sept choses à faire ; il a son Ange et son Démon : tout est ouvert");
 await vue("2-que-faire");
 
 // ─── dans la photo ───

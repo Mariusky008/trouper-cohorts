@@ -26,13 +26,18 @@ export type SceneMini = {
   textes: string[];
   /** un Mini-moi ; ou deux ou trois (« Ange et Démon », ses amis) */
   qui: Silhouette[];
-  fonds: (HTMLImageElement | null)[];
+  /** une photo, ou sa vidéo (MC7) */
+  fonds: (HTMLImageElement | HTMLVideoElement | null)[];
   pose: Pose;
   /** 👯 dans la photo, à plusieurs : où est chacun (lui d'abord) */
   poses?: Pose[];
   badge: string;
   /** 💺 une place vide à côté de lui, sur le bord */
   siege?: boolean;
+  /** ⚖️ (Double Verdict) qui a raison : 0 son Démon, 1 son Ange */
+  gagne?: 0 | 1 | null;
+  /** 🎙️ la force de sa voix, de 0 à 1 : il bouge en parlant */
+  force?: number;
 };
 /** Les lettres de la page, prêtes pour un canvas. */
 export type Lettres = { bd: string; texte: string; titre: string };
@@ -106,10 +111,12 @@ function lignes(g: CanvasRenderingContext2D, texte: string, large: number): stri
   }
   return ligne ? [...sortie, ligne] : sortie;
 }
-function couvrir(g: CanvasRenderingContext2D, img: HTMLImageElement, b: Boite) {
-  const k = Math.max(b.l / img.naturalWidth, b.h / img.naturalHeight);
+function couvrir(g: CanvasRenderingContext2D, img: HTMLImageElement | HTMLVideoElement, b: Boite) {
+  const [L0, H0] = img instanceof HTMLVideoElement ? [img.videoWidth, img.videoHeight] : [img.naturalWidth, img.naturalHeight];
+  if (!L0 || !H0) return;
+  const k = Math.max(b.l / L0, b.h / H0);
   const [l, h] = [b.l / k, b.h / k];
-  g.drawImage(img, (img.naturalWidth - l) / 2, (img.naturalHeight - h) / 2, l, h, b.x, b.y, b.l, b.h);
+  g.drawImage(img, (L0 - l) / 2, (H0 - h) / 2, l, h, b.x, b.y, b.l, b.h);
 }
 /** 💬 La bulle : sa pointe touche presque la tête (`pointe`) ; elle reste dans l'image. Rend sa boîte. */
 function bulle(g: CanvasRenderingContext2D, L: Lettres, texte: string, pointe: { x: number; y: number }, large: number, bords: [number, number], fond = "#fff"): Boite | null {
@@ -188,7 +195,8 @@ export function poseDansLImage(p: Pose): Pose {
 
 /** Dessine toute la scène ; rend où sont ses Mini-moi et leurs bulles. */
 export function dessinerScene(g: CanvasRenderingContext2D, L: Lettres, s: SceneMini): { mini: Boite[]; bulles: (Boite | null)[] } {
-  const surLeBord = s.idee !== "photo" || s.place === "bord";
+  const devant = s.idee === "photo" || s.idee === "video";
+  const surLeBord = !devant || s.place === "bord";
   const bas = surLeBord ? BORD : HAUTE;
   g.save();
   g.fillStyle = "#160d1f";
@@ -240,7 +248,7 @@ export function dessinerScene(g: CanvasRenderingContext2D, L: Lettres, s: SceneM
           { x: 270, y: BORD, h: 560 },
           { x: 810, y: BORD, h: 560 },
         ]
-      : [{ x: s.idee === "question" ? 250 : s.idee === "choix" || s.siege ? 270 : LARGE / 2, y: BORD, h: s.idee === "photo" ? 640 : 600 }];
+      : [{ x: s.idee === "question" ? 250 : s.idee === "choix" || s.siege ? 270 : LARGE / 2, y: BORD, h: devant ? 640 : 600 }];
   if (s.idee === "question") [600, 890].forEach((x) => siege(g, L, x));
   if (s.idee === "choix" || s.siege) siege(g, L, LARGE * 0.75);
   const mini = s.qui.map((q, k) => {
@@ -257,7 +265,11 @@ export function dessinerScene(g: CanvasRenderingContext2D, L: Lettres, s: SceneM
       g.fillRect(-b.h, -b.h * 2, b.h * 2, b.h * 4);
       g.restore();
     }
-    g.drawImage(q.img, b.x, b.y, b.l, b.h);
+    // (il parle : il se redresse, sans bouger de sa place ; à son verdict, l'autre s'efface)
+    const f = k ? 0 : (s.force ?? 0) * 0.05;
+    g.globalAlpha = s.gagne != null && s.gagne !== k ? 0.6 : 1;
+    g.drawImage(q.img, b.x - (b.l * f) / 4, b.y - b.h * f * ASSISE, b.l * (1 + f / 2), b.h * (1 + f));
+    g.globalAlpha = 1;
     return b;
   });
   const deux = s.qui.length > 1;
@@ -269,9 +281,31 @@ export function dessinerScene(g: CanvasRenderingContext2D, L: Lettres, s: SceneM
     return [g0.length ? (Math.max(...g0) + x) / 2 + 10 : 20, d0.length ? (Math.min(...d0) + x) / 2 - 10 : LARGE - 20] as [number, number];
   });
   const bulles =
-    s.idee === "photo" || deux
+    devant || deux
       ? mini.map((b, k) => bulle(g, L, s.textes[k] || "", { x: poses[k].x, y: b.y }, deux ? Math.min(480, Math.max(280, places[k][1] - places[k][0])) : 700, deux ? places[k] : [24, LARGE - 24], k ? "#ffe27a" : "#fff"))
       : [];
+
+  if (s.gagne != null && mini[s.gagne]) {
+    // ⚖️ son tampon, sur les genoux de celui qui a raison
+    g.save();
+    g.translate(poses[s.gagne].x, BORD - 60);
+    g.rotate(-0.13);
+    g.font = `400 84px ${L.bd}`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    const mot = "Il a raison !";
+    const l = g.measureText(mot).width + 60;
+    g.fillStyle = "#ffd23f";
+    g.strokeStyle = "#1c1026";
+    g.lineWidth = 8;
+    g.beginPath();
+    g.roundRect(-l / 2, -64, l, 128, 26);
+    g.fill();
+    g.stroke();
+    g.fillStyle = "#1c1026";
+    g.fillText(mot, 0, 6);
+    g.restore();
+  }
 
   // « Offert par … », en haut à droite ; clikme.fr, en bas
   g.textBaseline = "middle";
