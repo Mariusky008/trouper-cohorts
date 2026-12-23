@@ -22,6 +22,7 @@ import { demanderUneImage } from "./moteur-images-serveur";
 import { consigneAutreAuBord, consigneMemeAuBord, consigneSculpteeAuBord } from "./perso-consignes";
 import { imageDeBase } from "./rushes-serveur";
 import { detourer } from "./detourage-vert";
+import { ASSISE_DANS_LE_RUSH } from "./photo-commentee";
 
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 const cle = () => s(process.env.OPENAI_PERSO_API_KEY) || s(process.env.OPENAI_API_KEY);
@@ -33,14 +34,31 @@ export const recetteClikMe = () => Boolean(cle());
 export const COUT_MINI_MOI = 0.05;
 
 const [L, H] = [720, 1280];
-/** Le Mini-moi sur le vert : la moitié de la hauteur au plus, centré, avec de la marge pour les ailes (comme avant). */
+/** Où il est assis, en part de sa hauteur : là où sa largeur retombe sous les genoux (≈ 0,58 mesuré sur Élodie assise). */
+async function assiseDe(fig: Buffer): Promise<number> {
+  const { data, info } = await sharp(fig).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const largeur = (y: number) => {
+    let n = 0;
+    for (let x = 0; x < info.width; x++) if (data[(y * info.width + x) * 4 + 3] > 128) n++;
+    return n;
+  };
+  const lignes = Array.from({ length: 40 }, (_, i) => largeur(Math.min(info.height - 1, Math.round(((i + 0.5) / 40) * info.height))));
+  const max = Math.max(...lignes.slice(8, 26));
+  for (let i = 18; i < 36; i++) if (lignes[i] < max * 0.72) return Math.min(0.75, Math.max(0.45, i / 40));
+  return 0.6;
+}
+/**
+ * Le Mini-moi sur le vert, cadré comme le veulent ses rushes et le montage : assis à 72 % de la hauteur
+ * (`ASSISE_DANS_LE_RUSH`), les deux tiers de la hauteur au plus, de la marge à gauche et à droite pour les ailes.
+ */
 async function surLeVert(transparent: Buffer): Promise<Buffer> {
   const rogne = await sharp(transparent).ensureAlpha().trim({ threshold: 1 }).png().toBuffer().catch(() => transparent);
-  const fig = await sharp(rogne).resize({ width: Math.round(L * 0.62), height: Math.round(H * 0.56), fit: "inside" }).png().toBuffer();
+  const fig = await sharp(rogne).resize({ width: Math.round(L * 0.8), height: Math.round(H * 0.66), fit: "inside" }).png().toBuffer();
   const m = await sharp(fig).metadata();
   const [w, h] = [m.width ?? 0, m.height ?? 0];
+  const haut = Math.round(Math.min(H * 0.98 - h, Math.max(H * 0.04, H * ASSISE_DANS_LE_RUSH - (await assiseDe(fig)) * h)));
   return sharp({ create: { width: L, height: H, channels: 3, background: { r: 0, g: 255, b: 0 } } })
-    .composite([{ input: fig, left: Math.round((L - w) / 2), top: Math.round(H * 0.56 - h / 2) }])
+    .composite([{ input: fig, left: Math.round((L - w) / 2), top: haut }])
     .png()
     .toBuffer();
 }
@@ -51,6 +69,11 @@ async function sansLeVert(surVert: Buffer): Promise<Buffer> {
   const px = new Uint8ClampedArray(data.buffer, data.byteOffset, data.length);
   detourer(px);
   return sharp(Buffer.from(px), { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer();
+}
+
+/** ✂️ Un Mini-moi déjà fait, recadré comme aujourd'hui (gratuit : aucune image demandée). */
+export async function recadrer(surVert: Buffer): Promise<Buffer> {
+  return surLeVert(await sansLeVert(surVert));
 }
 
 async function demander(images: Buffer[], consigne: string): Promise<Buffer | { erreur: string }> {

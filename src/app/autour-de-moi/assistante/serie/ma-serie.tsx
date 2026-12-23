@@ -28,7 +28,7 @@ import { HOTE_PRO } from "@/lib/hote-pro";
 
 /** (P6) La commande d'un personnage payé, gardée le temps du paiement : au retour, on reprend là (selfie, lien…). */
 const CLE_ACHAT = "serie-pro-achat";
-import { Fiche, MiniJauges, Rond, STYLES_SERIE, etatEnMots, reduireSelfie, type PersonnagePublic, type Reglage } from "./commun";
+import { AttenteMiniMoi, Fiche, MiniJauges, Rond, STYLES_SERIE, etatEnMots, reduireSelfie, type PersonnagePublic, type Reglage } from "./commun";
 
 const METIERS = [
   { e: "🥐", n: "Boulangerie" },
@@ -160,7 +160,9 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
 
   const perso = (id: string) => serie?.personnages.find((p) => p.id === id);
   const commun = { serie: serie as SeriePublique, appel, setEcran };
-  const voile = attente ? (
+  const voile = attente.startsWith("On fabrique") ? (
+    <AttenteMiniMoi titre={attente.replace("On fabrique", "On sculpte")} />
+  ) : attente ? (
     <div className="gen" role="status">
       <i className="charge" />
       {attente}
@@ -231,7 +233,7 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
       )}
       {ecran.ou === "lien" && p && <Lien p={p} lien={ecran.lien} commerce={serie.commerce.nom} onOk={() => setEcran(serie.lancee ? { ou: "app", onglet: "troupe" } : { ou: "troupe" })} />}
       {ecran.ou === "angedemon" && <AngeDemon {...commun} />}
-      {ecran.ou === "fabrique" && <Fabrique serie={serie} onRetour={() => setEcran({ ou: "troupe" })} onSuite={() => setEcran({ ou: "lancement" })} />}
+      {ecran.ou === "fabrique" && <Fabrique serie={serie} onRetour={() => setEcran({ ou: "troupe" })} onSuite={() => setEcran({ ou: "lancement" })} onRelancer={async (id) => void (await appel("refaire", { id }))} />}
       {ecran.ou === "lancement" && <Lancement serie={serie} erreur={err} onOk={async () => (await appel("lancer")) && setEcran({ ou: "app", onglet: "serie" })} />}
       {ecran.ou === "app" && creer !== null && <SemaineEcran serie={serie} appel={appel as unknown as Parameters<typeof SemaineEcran>[0]["appel"]} depart={creer} onFermer={() => setCreer(null)} />}
       {ecran.ou === "app" && creer === null && !annonce && avis && <AvisEcran serie={serie} appel={appel as unknown as Parameters<typeof AvisEcran>[0]["appel"]} onFermer={() => setAvis(false)} />}
@@ -755,7 +757,7 @@ function AngeDemon({ serie, appel, setEcran }: Commun) {
 
 // ─── 7. la fabrication ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-function Fabrique({ serie, onRetour, onSuite }: { serie: SeriePublique; onRetour: () => void; onSuite: () => void }) {
+function Fabrique({ serie, onRetour, onSuite, onRelancer }: { serie: SeriePublique; onRetour: () => void; onSuite: () => void; onRelancer: (id: string) => Promise<void> }) {
   const coeur = serie.personnages.filter((p) => p.role === "patron" || p.role === "ange" || p.role === "demon");
   const pret = coeur.every((p) => p.fabrication === "pret");
   return (
@@ -767,8 +769,18 @@ function Fabrique({ serie, onRetour, onSuite }: { serie: SeriePublique; onRetour
           return (
             <div className="fab" key={p.id} data-fab={p.role}>
               <Rond p={p} />
-              <b>{p.nom || MODELES[p.role].libelle}</b>
-              <span className={`etat ${e.classe}`}>{e.charge ? <i className="charge" /> : e.mot}</span>
+              <span className="fab-nom">
+                <b>{p.nom || MODELES[p.role].libelle}</b>
+                {p.fabrication === "rate" && p.erreur && <small className="fab-pourquoi">{p.erreur}</small>}
+              </span>
+              {p.fabrication === "rate" ? (
+                // (↻ son image est gardée : seules ses petites vidéos repartent)
+                <button type="button" className="fab-relancer" onClick={() => void onRelancer(p.id)} data-relancer={p.role}>
+                  ↻ Relancer
+                </button>
+              ) : (
+                <span className={`etat ${e.classe}`}>{e.charge ? <i className="charge" /> : e.mot}</span>
+              )}
             </div>
           );
         })}
