@@ -1,7 +1,7 @@
 // 📒 LE PETIT CLIKME, LOT AL1 : L'ALBUM (`docs/univers/album.md`), contre le faux Supabase (rien ne se fabrique).
 //
 // Sans rien demander, « Moi » reste celui d'avant. `?album=1` ouvre l'album pour ce lien seulement : son Mini-moi a une
-// question, la réponse se colle en autocollant, « Pas envie » la passe, trois questions le premier jour, une case vide se
+// question, la réponse devient une carte (la question en grand), « Pas envie » la passe, trois questions le premier jour, une case vide se
 // remplit librement ; on relit, on change, on jette. Et la garde : ni numéro, ni adresse, ni école, ni gros mot ; un autre lien
 // ne touche à rien ; « Tout effacer » efface aussi l'album.
 import fs from "node:fs";
@@ -69,7 +69,8 @@ await p.click("[data-public=lien]");
 await p.click("[data-coller]");
 await p.waitForSelector("[data-histoire]");
 let a = await album(KILIAN);
-vrai(a.histoires.length === 1 && a.histoires[0].icone === "naples" && a.histoires[0].public === "lien" && a.histoires[0].question.includes("Tu viens d’où"), "collée : la question, l'autocollant de Naples, pour ceux qui ont son lien");
+vrai((await p.innerText("[data-histoire] b")).startsWith("Tu viens d’où"), "sur la carte : la question, en grand");
+vrai(a.histoires.length === 1 && a.histoires[0].public === "lien" && a.histoires[0].question.includes("Tu viens d’où"), "collée : la question, sa réponse, pour ceux qui ont son lien");
 vrai((await p.innerText("body")).includes("Encore 2 pour l’album en argent"), "l'album dit ce qu'il manque");
 await vue("3-une-histoire");
 
@@ -92,22 +93,21 @@ await p.click("[data-public=moi]");
 await p.click("[data-coller]");
 await p.waitForFunction(() => document.querySelector("[data-niveau]")?.textContent === "Album argent");
 a = await album(KILIAN);
-vrai(a.histoires[0].icone === "voiture" && a.histoires[0].public === "moi" && a.histoires[0].question === "", "l'autocollant suit ses mots ; trois histoires : l'album passe en argent");
+vrai(a.histoires[0].public === "moi" && a.histoires[0].question === "", "sans question ; trois histoires : l'album passe en argent");
 
 // ─── relire, changer, jeter ───
 await p.click(`[data-histoire="${a.histoires[2].id}"]`);
-vrai((await p.innerText("[data-bulle]")).startsWith("De Naples"), "toucher un autocollant : son Mini-moi répète ses mots, sans rien changer");
+vrai((await p.innerText("[data-bulle]")).startsWith("De Naples"), "toucher une carte : son Mini-moi répète ses mots, sans rien changer");
 await vue("4-relire");
 await bienAssis("relire", "[data-nb-histoires]");
 await p.click("[data-changer-histoire]");
-await p.waitForSelector("[data-icone=ballon]");
+await p.waitForSelector("[data-jeter]");
 await vue("5-changer");
-await p.click("[data-icone=ballon]");
 await p.fill("[data-texte-histoire]", "De Naples ! Arrivé à 6 ans avec un ballon.");
 await p.click("[data-coller]");
 await p.waitForSelector("[data-nb-histoires]");
 let h = (await album(KILIAN)).histoires[2];
-vrai(h.id === a.histoires[2].id && h.icone === "ballon" && h.texte.endsWith("un ballon.") && h.public === "lien", "changée : le texte et l'autocollant, le reste ne bouge pas");
+vrai(h.id === a.histoires[2].id && h.texte.endsWith("un ballon.") && h.public === "lien", "changée : le texte, le reste ne bouge pas");
 await p.click(`[data-histoire="${h.id}"]`);
 await p.click("[data-changer-histoire]");
 await p.click("[data-jeter]");

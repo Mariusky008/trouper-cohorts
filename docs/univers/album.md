@@ -117,8 +117,7 @@ en direct, le compte par e-mail.
     mélange à la lecture, par heure. Les anciens fils se lisent encore, puis se rangent au premier message ;
   - `mini/_visiteurs/<empreinte>.json` : un visiteur (son prénom, chez qui il parle) ;
   - `mini/_comptes/<empreinte de l'e-mail>.json` : vers quel carnet l'e-mail mène.
-- **L'autocollant** : une icône prise dans une série dessinée une fois (24 au départ, les 8 de la maquette comprises), choisie
-  par des mots de l'histoire, qu'on peut changer. **Jamais d'image générée** : 0 $.
+- **La carte d'une histoire** : du texte, aucune image (§ 10.1). Les autocollants dessinés du début ont été retirés : 0 $.
 - **Le Mini-moi qui répond** (`mini-repond-serveur.ts`) :
   1. toucher un autocollant raconte **mon texte, mot pour mot** : pas d'IA, 0 $ ;
   2. une question écrite part à un modèle de texte, avec **seulement les histoires que ce visiteur a le droit de voir**. Le tri
@@ -238,6 +237,7 @@ Un lot, une PR, un essai (`scripts/navigateur/mini-album-*.mjs`, sur le faux Sup
 |---|---|---|---|---|
 | **AL1** | Moi devient l'album : les questions de mon Mini-moi, répondre, coller, qui peut le voir, les niveaux, « Mes scènes » dessous | 1 à 3 | remplir son album | codé le 23 décembre 2026, éteint ; `/m/<jeton>?album=1` l'essaie |
 | **AL2** | Mon compte : e-mail, code, retrouver son Mini-moi ; les réglages déménagent | 8 | changer de téléphone | codé le 23 décembre 2026, éteint avec l'album |
+| **Moi vivant** | Les six décors, assis sur le muret, « Changer », les cartes en verre, les deux rushes assis (§ 10) | 1, 2, 12 à 14 | changer de Mini-moi | codé le 23 décembre 2026, éteint avec l'album ; les rushes attendent un oui |
 | **AL3** | Le lien public, l'album vu par un autre, sa question arrive chez moi (sans IA), accepter ou refuser, l'âge et les protections des 15-17 ans (§ 6.2), bloquer, signaler | 4, 5 | un ami demande, je réponds, il voit | à faire |
 | **AL4** | La conversation : les deux au bord, les messages passés, un fichier par personne, « Moi » ou « Mini-moi », photo, voix | 6, 7 | se parler | à faire |
 | **AL5** | Le Mini-moi répond tout seul : le modèle, les plafonds, « Je l'appelle ! », « Et toi ? » | 5, 6 | poser dix questions d'affilée | à faire |
@@ -258,3 +258,56 @@ combien reçoivent une réponse, et combien reviennent la semaine suivante.
 3. **Diamant à 12 histoires** : la maquette l'annonce sans dire combien.
 4. **Mon Mini-moi se tait dix minutes** quand je prends la parole.
 5. **Mes scènes (les souvenirs) restent**, sous l'album.
+
+## 10. Assis à côté : une page qui vit
+
+Demandé par le propriétaire le 23 décembre 2026 à 15 h 10, maquette validée à 15 h 40 (« parfait »), puis retouchée
+(v12) : même adresse, 16 écrans, sources `clikme-pro/pouvoir/v12/`. Les numéros sont ceux de cette version. Elle l'emporte sur les § 3.1, 3.4 et 3.5
+pour ce qui est montré en haut de l'écran.
+
+### 10.1 Ce qu'on voit
+
+- **Moi** (1 à 3) : mon Mini-moi est assis dans son décor et il vit : il respire, cligne des yeux, parle dans sa bulle. Le bouton
+  « Changer » ouvre **Qui joue ton rôle ?** : Moi, Ange, Démon, et ceux à débloquer avec leur cadenas. Toucher un cadenas montre
+  son décor (12 à 14), avec les façons de l'ouvrir déjà décidées dans `mini-clikme.md` (un ami au comptoir, ou 2,99 €).
+- **La visite** (6, 7) : une pancarte « Place libre » et un seul grand bouton, « M'asseoir à côté de … ». Le Mini-moi du visiteur
+  arrive, s'assoit, et la conversation commence. Le visiteur s'assoit **dans le décor de celui qu'il visite**.
+- **Sans Mini-moi** (8) : une ombre s'assoit à sa place, avec « Mettre ma tête, avec un selfie ». On peut parler sans le faire.
+- **La conversation** (9, 10) : les deux restent assis en haut, au-dessus des messages passés.
+
+- **Assis pour de vrai** (15 h 46) : le devant du muret descend sous l'arête, et ses jambes pendent devant la pierre. Jamais
+  posé sur le bord nu de l'image.
+- **Les histoires sont des cartes en verre** (15 h 41, « les carrés font trop enfantin ») : la question en grand, le visage et le
+  prénom dessous, dans la lumière du décor. Plus d'autocollants dessinés. Le décor, flou, continue derrière toute la page.
+
+### 10.2 Un décor par personnage, mis tout seul
+
+| Personnage | Décor | Ce qui bouge |
+|---|---|---|
+| Moi | le pont de Brooklyn au couchant | l'eau, les nuages |
+| Ange | un nuage moelleux dans le ciel (écran 6) | le ciel défile, le nuage et ceux qui sont dessus flottent |
+| Démon | le volcan | la lave, la fumée, les braises |
+| Héros | New York la nuit | les fenêtres, les nuages |
+| Détective | la rue sous la pluie | la pluie, les reflets |
+| Showman | le rideau rouge | les projecteurs, le tissu, la poussière |
+
+- Le même pour tout le monde : personne ne choisit de décor, et il n'est fabriqué qu'une fois.
+- Une boucle muette de 8 s (0,2 à 1,2 Mo), posée sur son image fixe. Si la boucle ne part pas, ou si le téléphone demande moins
+  d'animations, on voit l'image fixe.
+- Les boucles sont faites sans IA, à partir d'une image (`v10/decors/bake.py`). L'essai du 23 décembre l'a montré : une vidéo IA
+  de ciel bougeait à peine. **On paie l'image, jamais la vidéo du décor.**
+- La lumière du décor est posée sur les Mini-moi (soir doré, plein ciel, lueur de lave).
+
+### 10.3 Ce qu'il faut par Mini-moi
+
+Deux rushes assis muets de 3 s, en 360p sur fond vert : « il écoute » et « il parle », **≈ 0,15 $ par Mini-moi et par rôle**
+(calculé avec `COUTS`, `serie-pro.ts`). Décidé par le propriétaire à 15 h 41 : ils se fabriquent **quand la personne ouvre sa page
+« Moi »**, une seule fois, pour celui qui joue. Raté deux fois, on ne repaie plus. Sans eux, son image assise respire.
+
+### 10.4 Le code
+
+- `mini-decors.ts` (les décors, leur lumière), `public/mini/decors/` ; `moi-vivant.tsx` (la scène, « Qui joue ton rôle ? ») ;
+  `mini-vivant.ts` et `mini-vivant-serveur.ts` (les deux rushes) ; l'essai : `scripts/navigateur/mini-vivant.mjs`.
+- **Interrupteur de dépense** `MOI_VIVANT` (`mini-vivant.ts`) : éteint tant que le propriétaire n'a pas redit oui pour la première
+  vidéo payante. Tout le reste marche sans lui, pour 0 $.
+- « M'asseoir à côté » (la visite) vient avec le lien public (AL3), après l'avis du juriste sur les 15-17 ans.

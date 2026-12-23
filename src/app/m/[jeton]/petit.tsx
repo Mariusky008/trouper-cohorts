@@ -12,6 +12,7 @@ import { MOUVEMENTS_MINI, mouvementMini, type Cible, type MouvementMini, type Vi
 import { ALBUM_OUVERT } from "@/lib/direct/mini-album";
 import { Cadenas, EcranMini, SurLeSocle, Trace, garderSurLeTelephone } from "../ecrans";
 import { Album, Raconter, type ARaconter } from "./album";
+import { ChoisirQuiJoue } from "./moi-vivant";
 import { MonCompte } from "../compte";
 import { UneDemande } from "./figurant";
 import { Conversation, LaSurprise, Messages, Preter, RangeeAmis, SurprisePartie, UnAmi } from "./amis";
@@ -21,7 +22,7 @@ import { QueFaire, Studio, UnSouvenir, type Depart } from "./scene";
 
 type Onglet = "jouer" | "messages" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { quoi: "faire" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande"; id: string } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
+type Ouvert = { quoi: "faire" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande"; id: string } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton }: { jeton: string }) {
@@ -90,6 +91,24 @@ export function Petit({ jeton }: { jeton: string }) {
     const t = window.setInterval(() => document.visibilityState === "visible" && void appel("suivre-mouvements"), 6_000);
     return () => window.clearInterval(t);
   }, [enTournage, appel]);
+  /** 🫁 « Moi » est ouvert : celui qui joue se filme, une fois (s'il le faut), et son téléphone repasse voir. */
+  const devantMoi = onglet === "moi" && Boolean(c?.album);
+  const aFilmer = devantMoi && c?.aFilmer ? c.role : "";
+  const demandes = useRef(new Set<string>());
+  useEffect(() => {
+    if (!aFilmer || demandes.current.has(aFilmer)) return;
+    demandes.current.add(aFilmer);
+    void fetch("/api/mini", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jeton, action: "donner-vie" }) })
+      .then((r) => (r.ok ? (r.json() as Promise<{ carnet?: CarnetPublic }>) : null))
+      .then((j) => j?.carnet && setC(j.carnet))
+      .catch(() => undefined);
+  }, [aFilmer, jeton]);
+  const seFilme = devantMoi && Boolean(c?.seFilme);
+  useEffect(() => {
+    if (!seFilme) return;
+    const t = window.setInterval(() => document.visibilityState === "visible" && void appel("suivre-vies"), 8_000);
+    return () => window.clearInterval(t);
+  }, [seFilme, appel]);
   /** 🎁 Une surprise : la regarder, c'est l'avoir vue. */
   const voirSurprise = useCallback(
     (surprise: string) =>
@@ -160,6 +179,7 @@ export function Petit({ jeton }: { jeton: string }) {
 
   const moi = c.roles.find((r) => r.cle === c.role) ?? c.roles[0];
   const sien = roleMini(c.role);
+  const vie = c.vies.find((v) => v.role === moi.cle);
   const ouvrir = (o: Ouvert) => {
     setErreur("");
     setFerme(null);
@@ -261,7 +281,9 @@ export function Petit({ jeton }: { jeton: string }) {
       <Raconter
         key={de.id ?? de.cle ?? "libre"}
         de={de}
+        role={moi.cle}
         image={moi.image}
+        vie={vie}
         erreur={erreur}
         attente={attente}
         retour={() => ouvrir(null)}
@@ -271,6 +293,17 @@ export function Petit({ jeton }: { jeton: string }) {
       />
     );
   }
+  if (ouvert?.quoi === "qui-joue")
+    return (
+      <ChoisirQuiJoue
+        c={c}
+        attente={attente}
+        erreur={erreur}
+        retour={() => ouvrir(null)}
+        choisir={(role) => void appel("role", { role })}
+        ouvrir={(role) => (c.droits.includes(role) ? void fabriquer(role) : ouvrir({ quoi: c.cles > 0 ? "cadenas" : "facons", role }))}
+      />
+    );
   if (ouvert?.quoi === "preter") return <Preter c={c} erreur={erreur} retour={() => ouvrir(null)} preter={(role, oui) => void appel("preter", { role, oui })} />;
   if (ouvert?.quoi === "partie") return <SurprisePartie jeton={ouvert.jeton} pour={ouvert.pour} encore={avecUnAmi} retour={versMessages} />;
   if (ouvert?.quoi === "surprise") {
@@ -444,6 +477,8 @@ export function Petit({ jeton }: { jeton: string }) {
           c={c}
           a={a}
           image={moi.image}
+          vie={vie}
+          quiJoue={() => ouvrir({ quoi: "qui-joue" })}
           nav={nav}
           neuf={neuf}
           erreur={erreur}
@@ -451,7 +486,7 @@ export function Petit({ jeton }: { jeton: string }) {
           monCompte={() => ouvrir({ quoi: "compte" })}
           repondre={() => a.demande && ouvrir({ quoi: "raconter", de: { cle: a.demande.cle, question: a.demande.texte, dit: a.demande.dit, texte: "", public: "amis" } })}
           raconter={() => ouvrir({ quoi: "raconter", de: { question: "", dit: "Je t’écoute.", texte: "", public: "amis" } })}
-          changer={(h) => ouvrir({ quoi: "raconter", de: { id: h.id, question: h.question, dit: "On change quoi ?", texte: h.texte, icone: h.icone, public: h.public } })}
+          changer={(h) => ouvrir({ quoi: "raconter", de: { id: h.id, question: h.question, dit: "On change quoi ?", texte: h.texte, public: h.public } })}
         >
           <h2 style={{ marginTop: 30 }}>Mes scènes</h2>
           <p style={{ margin: "2px 0 0", fontSize: 15, color: "#d9cbe4" }}>

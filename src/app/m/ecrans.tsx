@@ -8,6 +8,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Baloo_2, Bangers, Nunito } from "next/font/google";
 import { ROLES_MINI, costume, type RoleMini } from "@/lib/direct/mini-clikme";
+import { decorDe } from "@/lib/direct/mini-decors";
 
 const baloo = Baloo_2({ subsets: ["latin"], weight: ["700", "800"], variable: "--pm-titre", display: "swap" });
 const bangers = Bangers({ subsets: ["latin"], weight: "400", variable: "--pm-bd", display: "swap" });
@@ -172,41 +173,69 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm button:focus-visible,.pm input:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 .pm-c.plein{padding-top:env(safe-area-inset-top)}
 .pm-c.plein .pm-haut{position:absolute;left:16px;right:16px;top:env(safe-area-inset-top);z-index:5;height:52px}
-.pm-bord{position:relative;margin:0 -16px;padding:62px 16px 0;display:flex;flex-direction:column;align-items:center;flex:none;background:radial-gradient(circle at 50% 70%,#ff5fa2cc 0,transparent 58%),repeating-conic-gradient(from 6deg at 50% 70%,#8a22c9 0 12deg,#7417ad 12deg 24deg)}
-.pm-bord h1{font-size:27px;max-width:340px}
-.pm-bord .pm-bulle{position:relative;left:auto;transform:none;margin:14px 0 16px;max-width:320px;background:#ffe27a;overflow-wrap:anywhere}
-.pm-bord img{position:relative;z-index:3;max-width:none;filter:drop-shadow(0 6px 5px #0006)}
+.pm-flou{position:fixed;inset:0;background:center/cover no-repeat}
+.pm-flou:after{content:"";position:absolute;inset:0;background:linear-gradient(#160d1f70 40%,#160d1fa6 56%,#160d1fd6)}
+.pm-c.moi{--pm-titre:var(--pm-texte);z-index:1}
+.pm-bord{position:relative;margin:0 -16px;padding:62px 16px 0;min-height:330px;display:flex;flex-direction:column;align-items:center;flex:none}
+.pm-bord h1{position:relative;font-size:27px;max-width:340px;text-shadow:0 2px 10px #0008}
+.pm-decor{position:absolute;inset:0;overflow:hidden}
+.pm-decor.ciel{-webkit-mask-image:linear-gradient(#000 78%,#0000);mask-image:linear-gradient(#000 78%,#0000)}
+.pm-decor img,.pm-decor video{position:absolute;left:50%;bottom:0;transform:translateX(-50%);max-width:none;width:max(100%,360px);aspect-ratio:780/720;min-height:100%;object-fit:cover}
+.pm-decor:after{content:"";position:absolute;inset:0 0 auto;height:150px;background:linear-gradient(#160d1fd9,#160d1f00)}
+.pm-muret{position:absolute;z-index:-1;left:0;top:100%;width:100%;aspect-ratio:780/230;margin-top:-1px}
+.pm-pose{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.pm-pose .pm-bulle{position:relative;left:auto;transform:none;margin:14px 0 16px;max-width:320px;background:#ffe27a;overflow-wrap:anywhere}
+.pm-vivant{position:relative}
+.pm-vivant>img{display:block;max-width:none;transform-origin:50% 71%}
+.pm-vivant>.respire{animation:pm-respire 3.6s ease-in-out infinite}
+.pm-nuage{position:absolute;left:50%;transform:translateX(-50%);max-width:none}
+.pm-pose.vogue{animation:pm-vogue 6s ease-in-out infinite}
+.pm-change-role{position:absolute;right:10px;bottom:12px;z-index:4;min-height:46px;border:1.5px solid #ffffffb0;border-radius:999px;background:#160d1fd9;color:#fff;cursor:pointer;font:800 15px var(--pm-texte),sans-serif;padding:3px 14px 3px 5px;display:flex;align-items:center;gap:7px}
+.pm-change-role .pm-rond{width:36px;height:36px}
+.pm-qui{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;flex:none}
+.pm-qui button{position:relative;height:126px;border-radius:20px;border:1px solid #ffffff3d;background:linear-gradient(155deg,#ffffff26,#ffffff0d);color:#fff;cursor:pointer;overflow:hidden;padding:0 0 6px;display:flex;align-items:flex-end;justify-content:center;font:800 14px var(--pm-texte),sans-serif}
+.pm-qui button[aria-pressed=true]{border:2px solid var(--lueur);background:linear-gradient(155deg,color-mix(in srgb,var(--lueur) 40%,transparent),#ffffff1a)}
+.pm-qui img{position:absolute;left:50%;top:6px;height:160px;max-width:none;transform:translateX(-50%)}
+.pm-qui .ferme{opacity:.6}
+.pm-qui span:not(.pm-cadenas){position:relative;background:#160d1fd9;border-radius:99px;padding:2px 9px}
+.pm-qui .pm-cadenas{top:5px;right:5px;bottom:auto}
 .pm-al-tete{display:flex;justify-content:space-between;align-items:center;min-height:68px;flex:none}
 .pm-al-tete h2{font-size:22px;line-height:1.05}
-.pm-al-tete span{border-radius:999px;color:#1c1026;font:800 15px/1.1 var(--pm-texte),sans-serif;padding:8px 14px}
+.pm-al-tete span{border:1.5px solid;border-radius:999px;background:#160d1f80;font:800 15px/1.1 var(--pm-texte),sans-serif;padding:8px 14px}
 .pm-al-tete button{min-height:44px;border:2px solid #ffd23f;border-radius:999px;background:#2c1b3a;color:#ffd23f;cursor:pointer;font:800 15px var(--pm-texte),sans-serif;padding:4px 18px}
 .pm-garder{margin-top:22px;border:2px solid #ffd23f;border-radius:22px;background:#2c1b3a;padding:16px;text-align:center;flex:none}
 .pm-garder .pm-btn{margin-top:12px}
 .pm-garder h2{text-wrap:balance}
 .pm-garder .pm-lien{display:block;margin-left:auto;margin-right:auto}
 .pm-code{text-align:center;letter-spacing:.3em;font-size:26px!important;height:60px!important}
-.pm-cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:10px;flex:none}
-.pm-cases button{position:relative;height:106px;border-radius:20px;padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:800 15px/1 var(--pm-titre),sans-serif}
-.pm-colle{border:4px solid #fff;box-shadow:0 5px 0 #0006}
-.pm-colle img{width:62px;height:62px;filter:drop-shadow(0 3px 0 #0003)}
-.pm-colle.neuf{animation:pm-colle .7s cubic-bezier(.3,1.5,.5,1)}
-.pm-cases .pm-demande{border:3px dashed #ffd23f;background:#4a2468;color:#fff;font:800 14px/1.1 var(--pm-texte),sans-serif;animation:pm-bat 1.4s ease-in-out infinite}
-.pm-demande b{position:absolute;right:18px;top:0;width:30px;height:30px;border-radius:50%;background:#e0187c;font:800 20px/30px var(--pm-titre),sans-serif}
-.pm-cases .pm-vide{border:3px dashed #6b4d83;background:#21132d;color:#b79bd6}
-.pm-jauge{height:12px;border-radius:99px;background:#3a2150;overflow:hidden;margin-top:18px;flex:none}
-.pm-jauge i{display:block;height:100%;border-radius:99px;background:#ffd23f;transition:width .5s}
+.pm-cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px;flex:none}
+.pm-cases button{min-width:0;min-height:112px;border-radius:20px;padding:13px 14px;cursor:pointer;color:#fff;text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;background:linear-gradient(155deg,#ffffff30,#ffffff12);border:1px solid #ffffff3d;box-shadow:0 8px 22px #0004,inset 0 1px 0 #ffffff33;font:700 14px/1.2 var(--pm-texte),sans-serif}
+.pm-cases b{font:800 17px/1.22 var(--pm-texte),sans-serif;text-wrap:balance;overflow-wrap:anywhere}
+.pm-cases button>span{display:flex;align-items:center;gap:8px;color:#ffffffd9}
+.pm-cases .pm-rond{width:28px;height:28px;border:1.5px solid #fff}
+.pm-cases .pm-rond.grand{width:44px;height:44px;border-width:2px}
+.pm-cases .pm-demande{background:linear-gradient(155deg,color-mix(in srgb,var(--lueur) 30%,transparent),#ffffff14);border:1.5px solid var(--lueur);box-shadow:0 8px 26px color-mix(in srgb,var(--lueur) 20%,transparent)}
+.pm-lueur{width:10px;height:10px;border-radius:50%;background:var(--lueur);animation:pm-halo 1.5s ease-in-out infinite}
+.pm-cases .pm-vide{background:#ffffff0a;border:1.5px dashed #ffffff4d;box-shadow:none}
+.pm-histoire.neuf{animation:pm-arrive .6s ease-out}
+.pm-jauge{height:5px;border-radius:99px;background:#ffffff26;overflow:hidden;margin-top:18px;flex:none}
+.pm-jauge i{display:block;height:100%;border-radius:99px;background:var(--lueur,#ffd23f);transition:width .5s}
 .pm-publics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:none}
 .pm-publics button{min-height:52px;border-radius:26px;border:2px solid #6b4d83;background:#2c1b3a;color:#fff;cursor:pointer;font:800 15px/1.1 var(--pm-texte),sans-serif;padding:4px 8px}
 .pm-publics button[aria-pressed=true]{border-color:#ff77ab;background:#c01569}
-.pm-signes{display:flex;gap:8px;overflow-x:auto;margin:12px -16px 0;padding:4px 16px;flex:none;scrollbar-width:none}
-.pm-signes button{width:56px;height:56px;border-radius:14px;border:3px solid transparent;padding:4px;cursor:pointer;flex:none}
-.pm-signes button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px #e0187c}
-.pm-signes img{width:100%;height:100%}
 .pm-btn.pm-jaune{background:#ffd23f;color:#1c1026}
-@keyframes pm-bat{50%{transform:scale(1.05)}}
-@keyframes pm-colle{from{transform:translateY(-260px) scale(2.2) rotate(-20deg);opacity:0}}
+.moi .pm-btn.pm-jaune{background:linear-gradient(180deg,#fff3d6,#ffd98a);box-shadow:0 10px 28px #0006,inset 0 1px 0 #fff}
+.moi .pm-garder{background:linear-gradient(155deg,#ffffff26,#ffffff0d);border:1px solid #ffffff4d}
+.moi .pm-champ{background:#160d1f99;border-color:#ffffff4d}
+.moi .pm-publics button{background:#160d1f80;border-color:#ffffff3d}
+.moi .pm-publics button[aria-pressed=true]{background:color-mix(in srgb,var(--lueur) 30%,#160d1f80);border-color:var(--lueur)}
+.moi .pm-souvenir.vide{border:1.5px dashed #ffffff4d;color:#ffffff80}
+@keyframes pm-halo{50%{opacity:.4}}
+@keyframes pm-vogue{50%{transform:translateY(-7px)}}
+@keyframes pm-respire{50%{transform:scale(1.008,1.018)}}
+@keyframes pm-arrive{from{transform:translateY(-40px) scale(1.08);opacity:0}}
 @keyframes pm-pop{from{transform:translateX(-50%) translateY(-50px) scale(.7);opacity:0}}
-@media (prefers-reduced-motion:reduce){.pm-pop,.pm-colle.neuf,.pm-cases .pm-demande{animation:none}.pm-inter i,.pm-jauge i{transition:none}}
+@media (prefers-reduced-motion:reduce){.pm-pop,.pm-histoire.neuf,.pm-lueur,.pm-pose.vogue,.pm-vivant>.respire{animation:none}.pm-decor video{display:none}.pm-inter i,.pm-jauge i{transition:none}}
 `;
 
 const TRACES = {
@@ -239,16 +268,17 @@ export const Cadenas = () => (
   </span>
 );
 
-export function EcranMini({ titre, retour, droite, nav, attente, erreur, plein, children }: { titre?: ReactNode; retour?: () => void; /** un bouton en haut à droite */ droite?: ReactNode; nav?: ReactNode; /** la scène monte jusqu'en haut de l'écran */ plein?: boolean; attente?: string; erreur?: string; children: ReactNode }) {
+export function EcranMini({ titre, retour, droite, nav, attente, erreur, plein, decor, children }: { titre?: ReactNode; retour?: () => void; /** un bouton en haut à droite */ droite?: ReactNode; nav?: ReactNode; /** la scène monte jusqu'en haut de l'écran */ plein?: boolean; /** la page « Moi » : le décor de ce rôle, flou, derrière tout l'écran */ decor?: RoleMini; attente?: string; erreur?: string; children: ReactNode }) {
   return (
-    <div className={`pm ${baloo.variable} ${bangers.variable} ${nunito.variable}`}>
+    <div className={`pm ${baloo.variable} ${bangers.variable} ${nunito.variable}`} style={decor ? ({ "--lueur": decorDe(decor).lueur } as CSSProperties) : undefined}>
       <style>{STYLES}</style>
+      {decor ? <div className="pm-flou" style={{ backgroundImage: `url(${decorDe(decor).flou})` }} /> : null}
       {attente ? (
         <div className="pm-voile" role="status">
           {attente}
         </div>
       ) : null}
-      <main className={`pm-c${nav ? " nav" : ""}${plein ? " plein" : ""}`}>
+      <main className={`pm-c${nav ? " nav" : ""}${plein ? " plein" : ""}${decor ? " moi" : ""}`}>
         <header className="pm-haut">
           {retour ? (
             <button type="button" className="pm-ret" onClick={retour} aria-label="Retour">

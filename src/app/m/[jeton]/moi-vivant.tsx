@@ -1,0 +1,125 @@
+"use client";
+
+/**
+ * 🌇 UNE PAGE QUI VIT (`docs/univers/album.md` § 10, maquette https://claude.ai/artifact/AtEB8yaM65N1eZU5aFwqaP, écrans 1, 2
+ * et 12 à 14) : son Mini-moi assis dans le décor de son rôle, sa bulle au-dessus de la tête ; et « Qui joue ton rôle ? ».
+ */
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
+import { ROLES_MINI, costume, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
+import { NUAGE, decorDe } from "@/lib/direct/mini-decors";
+import type { ViePublique } from "@/lib/direct/mini-vivant";
+import { Cadenas, EcranMini } from "../ecrans";
+
+/** Ses fesses sont aux 71 centièmes de son image assise ; ses jambes pendent sur la suite. */
+const ASSISE = 0.71;
+
+/** Le décor : sa boucle muette, sur son image fixe (elle reste si la boucle ne part pas, ou si l'on demande moins d'animations). */
+function Decor({ role }: { role: RoleMini }) {
+  const d = decorDe(role);
+  return (
+    <div className={role === "ange" ? "pm-decor ciel" : "pm-decor"} data-decor={role}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={d.image} alt="" />
+      <video key={role} src={d.film} poster={d.image} autoPlay muted loop playsInline aria-hidden="true" />
+    </div>
+  );
+}
+
+/** Il vit : ses deux rushes posés pile sur son image (qui reste jusqu'à leur première image) ; sans eux, elle respire. */
+function Vivant({ image, vie, parle, hauteur }: { image: string; vie?: ViePublique; parle: boolean; hauteur: number }) {
+  const [pret, setPret] = useState(false);
+  const place: CSSProperties | undefined = vie && { position: "absolute", height: hauteur / vie.boite[3], width: ((hauteur / vie.boite[3]) * 9) / 16, left: (-vie.boite[0] * (hauteur / vie.boite[3]) * 9) / 16, top: (-vie.boite[1] * hauteur) / vie.boite[3] };
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className={vie ? "" : "respire"} src={image} alt="Ton Mini-moi, assis" style={{ height: hauteur, opacity: vie && pret ? 0 : 1 }} data-au-bord />
+      {vie
+        ? (["ecoute", "parle"] as const).map((k) => (
+            <RushEnBoucle key={k} r={{ video: vie[k], vert: true, marge: vie.marge }} fond="transparent" onPret={k === "ecoute" ? () => setPret(true) : undefined} style={{ ...place, opacity: pret && (k === "parle") === parle ? 1 : 0 }} />
+          ))
+        : null}
+    </>
+  );
+}
+
+/** La scène : le décor, un titre, sa bulle, et lui, assis au bord. `cache` : un costume encore fermé, sans son visage. */
+export function SceneMoi({ role, image, vie, dit, hauteur, titre, cache, children }: { role: RoleMini; image: string; vie?: ViePublique; dit: string; hauteur: number; titre?: ReactNode; cache?: boolean; children?: ReactNode }) {
+  // (il parle le temps de lire sa bulle)
+  const [dite, setDite] = useState("");
+  useEffect(() => {
+    const t = window.setTimeout(() => setDite(dit), Math.min(6000, 1400 + dit.length * 45));
+    return () => window.clearTimeout(t);
+  }, [dit]);
+  const pend = -Math.round(hauteur * (1 - ASSISE));
+  return (
+    <section className="pm-bord decor">
+      <Decor role={role} />
+      {/* (le devant du muret : ses jambes pendent devant la pierre, pas dans le vide) */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {role === "ange" ? null : <img className="pm-muret" src={decorDe(role).muret} alt="" />}
+      {titre}
+      <div className="pm-pousse" />
+      <div className={role === "ange" ? "pm-pose vogue" : "pm-pose"} style={{ marginBottom: pend }}>
+        <div key={dit} className="pm-bulle" data-bulle>
+          {dit}
+        </div>
+        {role === "ange" ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="pm-nuage" src={NUAGE} alt="" style={{ width: hauteur * 1.36, bottom: Math.round(hauteur * 0.3) - pend - Math.round(hauteur * 0.62) }} />
+        ) : null}
+        <div key={`${role} ${image}`} className="pm-vivant" style={{ height: hauteur, filter: decorDe(role).lumiere }} data-vivant={vie ? "rushes" : "image"}>
+          <Vivant image={image} vie={cache ? undefined : vie} parle={dit !== dite} hauteur={hauteur} />
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const DIT: Record<RoleMini, string> = { normal: "Tout simplement moi.", ange: "J’ai rien fait, promis.", demon: "C’était mon idée.", heros: "J’arrive !", detective: "Je sais tout.", showman: "Mon public m’attend." };
+
+/** (2, 12 à 14) « Qui joue ton rôle ? » : chacun arrive avec son décor ; un cadenas montre le sien avant de s'ouvrir. */
+export function ChoisirQuiJoue({ c, attente, erreur, retour, choisir, ouvrir }: { c: CarnetPublic; attente: string; erreur: string; retour: () => void; choisir: (r: RoleMini) => void; ouvrir: (r: RoleMini) => void }) {
+  const [vu, setVu] = useState<RoleMini>(c.role);
+  const sien = c.roles.find((r) => r.cle === vu);
+  return (
+    <EcranMini retour={retour} attente={attente} erreur={erreur} plein decor={vu}>
+      <SceneMoi role={vu} image={sien?.image ?? costume(vu)} vie={c.vies.find((v) => v.role === vu)} cache={!sien} dit={sien ? DIT[vu] : "Débloque-moi !"} hauteur={226} />
+      <h1 style={{ marginTop: 74 }}>Qui joue ton rôle ?</h1>
+      <div className="pm-qui">
+        {ROLES_MINI.map((r) => {
+          const o = c.roles.find((x) => x.cle === r.cle);
+          return (
+            <button
+              key={r.cle}
+              type="button"
+              aria-pressed={vu === r.cle}
+              aria-label={o ? r.nom : `${r.nom}, fermé`}
+              onClick={() => {
+                setVu(r.cle);
+                if (o && r.cle !== c.role) choisir(r.cle);
+              }}
+              data-qui={r.cle}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={o?.image ?? costume(r.cle)} alt="" className={o ? "" : "ferme"} />
+              <span>{r.nom.replace(/^Mon /, "")}</span>
+              {o ? null : <Cadenas />}
+            </button>
+          );
+        })}
+      </div>
+      <div className="pm-pousse" />
+      {sien ? (
+        <button type="button" className="pm-btn pm-jaune" onClick={retour} data-c-est-moi>
+          C’est moi !
+        </button>
+      ) : (
+        <button type="button" className="pm-btn" onClick={() => ouvrir(vu)} data-debloquer>
+          L’ouvrir
+        </button>
+      )}
+    </EcranMini>
+  );
+}

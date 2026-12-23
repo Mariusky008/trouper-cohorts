@@ -7,7 +7,8 @@
  * (MC5) `preter` {role, oui} ; `demander` {ami, role} ; `fil` {ami} ; `mot` {ami, texte} ; `surprise` {place, textes, role, amis, image} ;
  * `voir-surprise` et `retirer-surprise` {surprise} ; `quitter-ami` {ami}.
  * (MC6) `repondre-pro` {demande, oui}. (MC7) `ouvrir-mouvement` {mouvement}, `suivre-mouvements`, `videos-du-jour`.
- * (AL1, `docs/univers/album.md`) `essayer-album` ; `coller` {id?, question?, texte, icone?, public} ; `pas-envie` {question} ; `jeter` {id}.
+ * (AL1, `docs/univers/album.md`) `essayer-album` ; `coller` {id?, question?, texte, public} ; `pas-envie` {question} ; `jeter` {id}.
+ * `donner-vie` (celui qui joue se filme, assis), `suivre-vies`.
  * (AL2) `code` {email} ; `poser-email` {email, code} (rend `autre`, le lien d'un autre Mini-moi, si cet e-mail en garde déjà un) ;
  * `profil` {prenom, ville, tel}.
  * Sans petit ClikMe : `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
@@ -24,6 +25,7 @@ import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
+import { donnerVie, suivreVies } from "@/lib/direct/mini-vivant-serveur";
 import { photoDe } from "@/lib/direct/serie-pro-serveur";
 
 export const dynamic = "force-dynamic";
@@ -125,10 +127,14 @@ export async function POST(request: Request) {
     } else if (action === "repondre-pro") {
       const r = await repondreFigurant(supabase, c, p?.demande, p?.oui === true);
       if ("erreur" in r) return non(r.erreur, r.statut);
+    } else if (action === "donner-vie") {
+      c = await donnerVie(supabase, c);
+    } else if (action === "suivre-vies") {
+      c = await suivreVies(supabase, c);
     } else if (action === "essayer-album") {
       c = await essayerAlbum(supabase, c);
     } else if (action === "coller" || action === "pas-envie" || action === "jeter") {
-      const r = action === "coller" ? await coller(supabase, c, { id: p?.id, question: p?.question, texte: p?.texte, icone: p?.icone, public: p?.public }) : action === "jeter" ? await jeter(supabase, c, p?.id) : await pasEnvie(supabase, c, p?.question);
+      const r = action === "coller" ? await coller(supabase, c, { id: p?.id, question: p?.question, texte: p?.texte, public: p?.public }) : action === "jeter" ? await jeter(supabase, c, p?.id) : await pasEnvie(supabase, c, p?.question);
       if ("erreur" in r) return non(r.erreur, r.statut);
       return NextResponse.json({ ok: true, histoire: r.id, carnet: await carnetPublic(supabase, c) });
     } else if (action === "code") {

@@ -6,7 +6,7 @@
  */
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans } from "./ma-figurine-serveur";
-import { HISTOIRES_MAX, HISTOIRE_MAX, PUBLICS_HISTOIRE, albumAllume, demandeDuJour, ditOuLeTrouver, estIcone, iconeDe, questionMini, type Album, type AlbumPublic, type Histoire } from "./mini-album";
+import { HISTOIRES_MAX, HISTOIRE_MAX, PUBLICS_HISTOIRE, albumAllume, demandeDuJour, ditOuLeTrouver, questionMini, type Album, type AlbumPublic, type Histoire } from "./mini-album";
 import type { Carnet } from "./mini-clikme";
 import { dossier, ecrireCarnet, nouvelId } from "./mini-clikme-serveur";
 import { motInterdit } from "./mots-interdits";
@@ -45,7 +45,7 @@ export async function essayerAlbum(supabase: Supabase, c: Carnet): Promise<Carne
 }
 
 /** ✨ « Coller dans mon album » : une réponse à son Mini-moi, une histoire à lui, ou une histoire changée (`id`). */
-export async function coller(supabase: Supabase, c: Carnet, o: { id: unknown; question: unknown; texte: unknown; icone: unknown; public: unknown }): Promise<Resultat> {
+export async function coller(supabase: Supabase, c: Carnet, o: { id: unknown; question: unknown; texte: unknown; public: unknown }): Promise<Resultat> {
   if (!albumAllume(c)) return { erreur: "Pas encore ouvert.", statut: 409 };
   const texte = court(o.texte, HISTOIRE_MAX);
   if (!texte) return { erreur: "Raconte-lui quelque chose.", statut: 400 };
@@ -57,7 +57,7 @@ export async function coller(supabase: Supabase, c: Carnet, o: { id: unknown; qu
   const avant = o.id ? a.histoires.find((h) => h.id === o.id) : undefined;
   if (o.id && !avant) return { erreur: "Cette histoire n’est plus là.", statut: 404 };
   if (avant) {
-    const h: Histoire = { ...avant, texte, public: qui, icone: estIcone(o.icone) ? o.icone : avant.icone };
+    const h: Histoire = { ...avant, texte, public: qui };
     await ecrireAlbum(supabase, c.id, { ...a, histoires: a.histoires.map((x) => (x === avant ? h : x)) });
     return { id: h.id };
   }
@@ -66,8 +66,7 @@ export async function coller(supabase: Supabase, c: Carnet, o: { id: unknown; qu
   // (un double toucher : la même réponse, pas deux fois)
   const deja = q && a.histoires.find((h) => h.mini === q.cle);
   if (deja) return { id: deja.id };
-  const devine = iconeDe(texte, q?.texte);
-  const h: Histoire = { id: nouvelId(10), le: new Date().toISOString(), question: q?.texte ?? "", ...(q ? { mini: q.cle } : {}), texte, icone: estIcone(o.icone) ? o.icone : devine === "bulle" && q ? q.icone : devine, public: qui };
+  const h: Histoire = { id: nouvelId(10), le: new Date().toISOString(), question: q?.texte ?? "", ...(q ? { mini: q.cle } : {}), texte, public: qui };
   await ecrireAlbum(supabase, c.id, { ...a, histoires: [...a.histoires, h] });
   return { id: h.id };
 }
