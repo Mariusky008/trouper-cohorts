@@ -3,7 +3,7 @@
  * POST {jeton, action} : `etat` ; `role` {role} ; `figurant` {oui} ;
  * `scene` {idee, place, textes, role, image} (elle devient un souvenir) ; `retirer-souvenir` {id} ; `effacer` ;
  * (MC3) `places` (trois places prêtes) ; `place-envoyee` {place} ; `comptoir` {comptoir} ; `ouvrir` {role} (un cadenas gagné).
- * (MC4) `acheter` {role, tous, renonce} rend la page de paiement.
+ * (MC4) `acheter` {role, tous, renonce, accord} rend la page de paiement.
  * (MC5) `preter` {role, oui} ; `demander` {ami, role} ; `fil` {ami} ; `mot` {ami, texte} ; `surprise` {place, textes, role, amis, image} ;
  * `voir-surprise` et `retirer-surprise` {surprise} ; `quitter-ami` {ami}.
  * (MC6) `repondre-pro` {demande, oui}. (MC7) `ouvrir-mouvement` {mouvement}, `suivre-mouvements`, `videos-du-jour`.
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
     } else if (action === "suivre-mouvements") {
       c = await suivreMouvements(supabase, c);
     } else if (action === "acheter") {
-      const r = await acheterMini(supabase, c, { role: p?.role, tous: p?.tous === true, renonce: p?.renonce === true, origine: new URL(request.url).origin });
+      const r = await acheterMini(supabase, c, { role: p?.role, tous: p?.tous === true, renonce: p?.renonce === true, accord: p?.accord, origine: new URL(request.url).origin });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
     } else if (action === "preter") {
       const r = await preter(supabase, c, p?.role, p?.oui === true);

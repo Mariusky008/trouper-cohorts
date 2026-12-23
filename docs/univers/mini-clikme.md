@@ -76,7 +76,8 @@ Sans réponse, c'est non. Majeurs seulement. Pas de cachet.
 | Je reviens au comptoir | gratuit | un cadenas par semaine au plus |
 | Tout de suite | **2,99 €** | un Mini-moi **ou** un mouvement ; **9,90 €** les cinq Mini-moi ; à vie |
 
-Prix TTC. Avant de payer, une case obligatoire : il veut son Mini-moi tout de suite et renonce au délai de 14 jours.
+Prix TTC. Avant de payer : « J'ai 18 ans ou plus » ou « Un parent est d'accord », et une case obligatoire
+(il le veut tout de suite et perd son délai de 14 jours). Payé, un e-mail le confirme avant que rien se fabrique.
 
 ## 4. La technique
 
@@ -138,7 +139,13 @@ Prix TTC. Avant de payer, une case obligatoire : il veut son Mini-moi tout de su
 
 MC1 à MC4 sont dans la même PR (#667, un commit et un essai par lot) ; ensuite, un lot = une PR et son essai. L'interrupteur s'allume quand MC1 à MC4 sont en ligne et que le propriétaire l'a essayé.
 
-## 6. À faire vérifier par un juriste avant l'ouverture
+## 6. Les règles décidées par le propriétaire (23 décembre 2026)
 
-L'image d'un client dans la vidéo d'un autre commerçant (MC6), l'achat par un mineur (MC4), et le délai de rétractation
-(MC4). Les règles de la CNIL sur le parrainage sont suivies : l'ami est invité par le client lui-même.
+- **L'image d'un client chez un autre commerçant** (MC6) : oui si le client est d'accord. Son Oui à chaque scène, majeurs seulement.
+- **L'achat par un mineur** (MC4) : oui avec l'accord d'un parent, demandé avant de payer et gardé avec la commande. C'est une
+  déclaration, pas une preuve : un parent qui conteste peut faire annuler l'achat, on rembourse.
+- **Les 14 jours** (MC4) : pas de rétractation, le Mini-moi se fabrique tout de suite. La loi (code de la consommation,
+  L. 221-28, 13°) y met trois conditions : sa demande, il reconnaît perdre ce droit, et une confirmation écrite avant la
+  fabrication. D'où la case et l'e-mail (`confirmerParEmail`) ; sans e-mail parti, il garde ses 14 jours.
+
+Les règles de la CNIL sur le parrainage sont suivies : l'ami est invité par le client lui-même.

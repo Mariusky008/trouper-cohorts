@@ -80,10 +80,11 @@ export function JeReviens({ c, role, retour }: { c: CarnetPublic; role: Cible; r
   );
 }
 
-export function Payer({ c, role, retour, acheter, attente, erreur }: { c: CarnetPublic; role: Cible; retour: () => void; acheter: (tous: boolean) => void; attente: string; erreur: string }) {
+export function Payer({ c, role, retour, acheter, attente, erreur }: { c: CarnetPublic; role: Cible; retour: () => void; acheter: (tous: boolean, accord: "majeur" | "parent") => void; attente: string; erreur: string }) {
   const fermes = ROLES_MINI.filter((r) => !c.roles.some((x) => x.cle === r.cle) && !c.droits.includes(r.cle)).length;
   const [tous, setTous] = useState(false);
   const [renonce, setRenonce] = useState(false);
+  const [accord, setAccord] = useState<"majeur" | "parent" | null>(null);
   const prix = [{ tous: false, nom: nomCible(role), centimes: PRIX_MINI_CENTIMES }, ...(!mouvementMini(role) && tousAuPrix(fermes) ? [{ tous: true, nom: `Les ${EN_LETTRES[fermes]}`, centimes: PRIX_TOUS_CENTIMES }] : [])];
   return (
     <EcranMini retour={retour} attente={attente} erreur={erreur}>
@@ -98,15 +99,20 @@ export function Payer({ c, role, retour, acheter, attente, erreur }: { c: Carnet
           </button>
         ))}
       </div>
+      <div className="pm-deux" role="group" aria-label="Ton âge" style={{ marginTop: 16 }}>
+        <button type="button" aria-pressed={accord === "majeur"} onClick={() => setAccord("majeur")} data-accord="majeur">
+          J’ai 18 ans ou plus
+        </button>
+        <button type="button" aria-pressed={accord === "parent"} onClick={() => setAccord("parent")} data-accord="parent">
+          Un parent est d’accord
+        </button>
+      </div>
       <label className="pm-case">
         <input type="checkbox" checked={renonce} onChange={(e) => setRenonce(e.target.checked)} data-renonce />
-        <span>Je le veux tout de suite et je renonce à mon délai de 14 jours pour changer d’avis.</span>
+        <span>Je le veux tout de suite : je perds donc mon délai de 14 jours pour changer d’avis.</span>
       </label>
       <div className="pm-pousse" />
-      <p className="pm-sous" style={{ margin: "0 0 12px", fontSize: 14 }}>
-        Avant 18 ans, demande à tes parents
-      </p>
-      <button type="button" className="pm-btn" disabled={!renonce} onClick={() => acheter(tous)} data-payer>
+      <button type="button" className="pm-btn" disabled={!renonce || !accord} onClick={() => accord && acheter(tous, accord)} data-payer>
         Payer {enEuros(tous ? PRIX_TOUS_CENTIMES : PRIX_MINI_CENTIMES)}
       </button>
     </EcranMini>

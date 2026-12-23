@@ -78,6 +78,7 @@ await p.click("[data-facon=achat]");
 vrai((await p.locator("[data-prix]").count()) === 1, "un mouvement : 2,99 €, pas de lot");
 await vue("4-payer");
 await p.check("[data-renonce]");
+await p.click("[data-accord=majeur]");
 await p.click("[data-payer]");
 await p.waitForSelector("[data-mouvement=recule][data-etat=pret]", { timeout: 60_000 });
 f = await faits();

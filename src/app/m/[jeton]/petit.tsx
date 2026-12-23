@@ -186,8 +186,8 @@ export function Petit({ jeton }: { jeton: string }) {
         attente={attente}
         erreur={erreur}
         retour={() => ouvrir({ quoi: "facons", role: ouvert.role })}
-        acheter={(tous) =>
-          void appel("acheter", { role: ouvert.role, tous, renonce: true }, "On ouvre le paiement…").then((j) => {
+        acheter={(tous, accord) =>
+          void appel("acheter", { role: ouvert.role, tous, renonce: true, accord }, "On ouvre le paiement…").then((j) => {
             if (j?.url) window.location.assign(j.url);
           })
         }

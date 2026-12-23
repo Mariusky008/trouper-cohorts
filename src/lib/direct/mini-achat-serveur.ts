@@ -7,6 +7,7 @@
  */
 import { randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { MARQUE } from "@/lib/marque";
 import { depotDans } from "./ma-figurine-serveur";
 import { PRIX_MINI_CENTIMES, PRIX_TOUS_CENTIMES, estRoleMini, mouvementMini, mouvementsFermes, rolesFermes, roleMini, tousAuPrix, type Carnet, type MouvementMini, type RoleMini } from "./mini-clikme";
 import { ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
@@ -15,7 +16,8 @@ import { TVA_POURCENT } from "./serie-pro";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T | { erreur: string; statut: number };
-type Commande = { carnet: string; roles: RoleMini[]; mouvement?: MouvementMini; centimes: number; le: string; /** « tout de suite, je renonce aux 14 jours » : quand il l'a coché */ renonce: string; session?: string };
+type Commande = { carnet: string; roles: RoleMini[]; mouvement?: MouvementMini; centimes: number; le: string; /** « tout de suite, je renonce aux 14 jours » : quand il l'a coché */ renonce: string; /** « J'ai 18 ans » ou « un parent est d'accord » : ce qu'il a répondu avant de payer */ accord: AccordAchat; session?: string };
+export type AccordAchat = "majeur" | "parent";
 const COMMANDES = "mini/_commandes";
 /** Une page de paiement Stripe s'éteint toute seule au bout d'un jour. */
 const ATTENTE_MAX = 25 * 3_600_000;
@@ -39,20 +41,21 @@ async function lireCommande(supabase: Supabase, id: string): Promise<Commande | 
 }
 
 /** 💳 La page de paiement (`tous` : tous ses rôles encore fermés, celui qu'il a touché d'abord). */
-export async function acheterMini(supabase: Supabase, c: Carnet, o: { role: unknown; tous: boolean; renonce: boolean; origine: string }): Promise<Resultat<{ url: string }>> {
+export async function acheterMini(supabase: Supabase, c: Carnet, o: { role: unknown; tous: boolean; renonce: boolean; accord: unknown; origine: string }): Promise<Resultat<{ url: string }>> {
   if (!venteMiniOuverte()) return { erreur: "Le paiement n’est pas encore ouvert.", statut: 503 };
   if (c.billet?.dort) return { erreur: "Ton Mini-moi doit d’abord se réveiller au comptoir.", statut: 409 };
   const fermes = rolesFermes(c);
   const mouvement = mouvementMini(o.role)?.cle;
   if (mouvement ? !mouvementsFermes(c).includes(mouvement) : !estRoleMini(o.role) || !fermes.includes(o.role)) return { erreur: "Il est déjà à toi.", statut: 409 };
   if (o.tous && (mouvement || !tousAuPrix(fermes.length))) return { erreur: "Choisis-en un.", statut: 400 };
+  if (o.accord !== "majeur" && o.accord !== "parent") return { erreur: "Avant 18 ans, il faut l’accord d’un parent.", statut: 400 };
   if (!o.renonce) return { erreur: "Coche la case pour l’avoir tout de suite.", statut: 400 };
   const role = o.role as RoleMini;
   const roles = mouvement ? [] : o.tous ? [role, ...fermes.filter((r) => r !== role)] : [role];
   const centimes = o.tous ? PRIX_TOUS_CENTIMES : PRIX_MINI_CENTIMES;
   const id = randomBytes(8).toString("hex");
   const le = new Date().toISOString();
-  const commande: Commande = { carnet: c.id, roles, ...(mouvement ? { mouvement } : {}), centimes, le, renonce: le };
+  const commande: Commande = { carnet: c.id, roles, ...(mouvement ? { mouvement } : {}), centimes, le, renonce: le, accord: o.accord };
   await ranger(supabase, id, commande);
   try {
     const session = await (
@@ -83,21 +86,57 @@ export async function acheterMini(supabase: Supabase, c: Carnet, o: { role: unkn
   }
 }
 
+/**
+ * ✉️ La confirmation écrite de son achat, partie AVANT que son Mini-moi se fabrique : sans elle, la loi lui garde ses 14 jours
+ * même s'il a coché la case (code de la consommation, L. 221-13 et L. 221-28, 13°). À l'adresse qu'il a donnée à Stripe ; son
+ * lien privé n'y est pas. Rend l'heure d'envoi, ou rien.
+ */
+async function confirmerParEmail(commande: Commande, to: string): Promise<string | undefined> {
+  const key = String(process.env.RESEND_API_KEY || "").trim();
+  if (!to || !key) return void console.warn("[mini] confirmation d’achat non envoyée : adresse ou réglage absent");
+  const quoi = commande.mouvement ? `le mouvement « ${mouvementMini(commande.mouvement)!.nom} »` : `${commande.roles.length > 1 ? "les Mini-moi" : "le Mini-moi"} ${commande.roles.map((r) => roleMini(r).nom).join(", ")}`;
+  const quand = new Date(commande.renonce).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" });
+  const lignes = [
+    `Merci ! Tu as acheté ${quoi} sur clikme.fr.`,
+    `Prix : ${(commande.centimes / 100).toFixed(2).replace(".", ",")} €, TVA ${TVA_POURCENT} % comprise, payé une fois, sans abonnement.`,
+    `Le ${quand}, avant de payer, tu as demandé à l’avoir tout de suite, et tu as reconnu perdre ainsi ton délai de 14 jours pour changer d’avis.`,
+    commande.accord === "parent" ? "Tu as indiqué avoir moins de 18 ans et l’accord d’un parent. Si ce n’est pas le cas, un parent peut répondre à cet e-mail." : "Tu as indiqué avoir 18 ans ou plus.",
+    "Un souci ? Réponds à cet e-mail. Garde-le : c’est la confirmation de ton achat.",
+  ];
+  try {
+    const { Resend } = await import("resend");
+    const { error } = await new Resend(key).emails.send({
+      from: String(process.env.RESEND_FROM || "Popey Academy <contact@popey.academy>").trim(),
+      to,
+      subject: `Ton achat sur ${MARQUE}`,
+      text: lignes.join("\n\n"),
+      html: lignes.map((l) => `<p>${l}</p>`).join(""),
+    });
+    if (!error) return new Date().toISOString();
+    console.error("[mini] confirmation d’achat refusée", error.message);
+  } catch (e) {
+    console.error("[mini] confirmation d’achat", e instanceof Error ? e.message : String(e));
+  }
+}
+
 /** ✓ Stripe dit que c'est payé : c'est noté dans son carnet (une seule fois). Les rôles se fabriquent quand il les ouvre. */
 export async function verifierAchatMini(supabase: Supabase, id: string): Promise<{ roles: RoleMini[]; mouvement?: MouvementMini } | { erreur: string }> {
   const commande = await lireCommande(supabase, id);
   if (!commande?.session) return { erreur: "Paiement introuvable." };
+  let email = "";
   try {
     const se = await (await leStripe()).checkout.sessions.retrieve(commande.session);
     if (se.metadata?.commande !== id || se.metadata?.quoi !== "mini-clikme") return { erreur: "Paiement introuvable." };
     if (se.payment_status !== "paid") return { erreur: "Le paiement n’est pas passé. Rien n’a été débité." };
+    email = se.customer_details?.email ?? "";
   } catch {
     return { erreur: "On n’a pas pu vérifier ton paiement. Rouvre ton Mini-moi dans un instant : rien n’est perdu." };
   }
   const c = await lireCarnet(supabase, commande.carnet);
   if (!c) return { erreur: "Ton petit ClikMe a été effacé." };
   if (!c.achats?.some((a) => a.commande === id)) {
-    const achat = { commande: id, roles: commande.roles, ...(commande.mouvement ? { mouvement: commande.mouvement } : {}), centimes: commande.centimes, le: new Date().toISOString() };
+    const confirme = await confirmerParEmail(commande, email);
+    const achat = { commande: id, roles: commande.roles, ...(commande.mouvement ? { mouvement: commande.mouvement } : {}), centimes: commande.centimes, le: new Date().toISOString(), accord: commande.accord, ...(confirme ? { confirme } : {}) };
     await ecrireCarnet(supabase, { ...c, achats: [...(c.achats ?? []), achat], commandes: (c.commandes ?? []).filter((x) => x.id !== id) });
   }
   return { roles: commande.roles, ...(commande.mouvement ? { mouvement: commande.mouvement } : {}) };

@@ -149,7 +149,7 @@ export type Carnet = {
   /** 📍 (MC4) les fois où il est revenu au comptoir et a gagné un cadenas (une par semaine au plus) */
   retours?: { site: string; le: string }[];
   /** 💳 (MC4) ce qu'il a payé ; chaque rôle se fabrique quand il l'ouvre */
-  achats?: { commande: string; roles: RoleMini[]; /** 🚶 (MC7) */ mouvement?: MouvementMini; centimes: number; le: string }[];
+  achats?: { commande: string; roles: RoleMini[]; /** 🚶 (MC7) */ mouvement?: MouvementMini; centimes: number; le: string; /** ce qu'il a dit de son âge ; quand la confirmation écrite est partie */ accord?: "majeur" | "parent"; confirme?: string }[];
   /** les pages de paiement ouvertes, pas encore vues payées */
   commandes?: { id: string; le: string }[];
   /** 👯 (MC5) ses amis, les Mini-moi qu'il leur prête, et quand il a envoyé ses surprises d'aujourd'hui */
