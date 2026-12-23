@@ -177,6 +177,7 @@ ok(boite && boite.height >= 160, `… en grand (${Math.round(boite?.height ?? 0)
 // (rien ne déborde de la feuille : la pancarte au-dessus, l'étiquette du cœur dessous, le nom après)
 // (ses images chargées, et les quatre mesurées au même instant : la feuille monte tant qu'elle se remplit)
 await attendre(async () => lea.evaluate(() => [...document.querySelectorAll(".so-feuille img")].every((i) => i.complete)));
+await lea.evaluate(() => document.fonts.ready.then(() => true));
 const [feuille, pancarte, souvenir, nom] = await f.evaluate((el) => {
   const grande = el.querySelector("[data-figurine-fiche]");
   return [document.querySelector(".so-feuille"), grande?.querySelector("[data-pancarte]"), grande?.querySelector(".orn-souvenir"), el.querySelector("h2")].map((x) => x && (({ y, height }) => ({ y, height }))(x.getBoundingClientRect()));
