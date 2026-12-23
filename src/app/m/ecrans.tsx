@@ -169,8 +169,38 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-tourne{position:absolute;left:12px;top:12px;background:#d3122a;border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px}
 .pm-voile{position:fixed;inset:0;z-index:30;background:#160d1fe6;display:flex;align-items:center;justify-content:center;font:800 20px var(--pm-titre),sans-serif;text-align:center;padding:30px}
 .pm button:focus-visible,.pm input:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.pm-c.plein{padding-top:env(safe-area-inset-top)}
+.pm-c.plein .pm-haut{position:absolute;left:16px;right:16px;top:env(safe-area-inset-top);z-index:5;height:52px}
+.pm-bord{position:relative;margin:0 -16px;padding:62px 16px 0;display:flex;flex-direction:column;align-items:center;flex:none;background:radial-gradient(circle at 50% 70%,#ff5fa2cc 0,transparent 58%),repeating-conic-gradient(from 6deg at 50% 70%,#8a22c9 0 12deg,#7417ad 12deg 24deg)}
+.pm-bord h1{font-size:27px;max-width:340px}
+.pm-bord .pm-bulle{position:relative;left:auto;transform:none;margin:14px 0 16px;max-width:320px;background:#ffe27a;overflow-wrap:anywhere}
+.pm-bord img{position:relative;z-index:3;max-width:none;filter:drop-shadow(0 6px 5px #0006)}
+.pm-al-tete{display:flex;justify-content:space-between;align-items:center;min-height:68px;flex:none}
+.pm-al-tete h2{font-size:22px;line-height:1.05}
+.pm-al-tete span{border-radius:999px;color:#1c1026;font:800 15px/1.1 var(--pm-texte),sans-serif;padding:8px 14px}
+.pm-al-tete button{min-height:44px;border:2px solid #ffd23f;border-radius:999px;background:#2c1b3a;color:#ffd23f;cursor:pointer;font:800 15px var(--pm-texte),sans-serif;padding:4px 18px}
+.pm-cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:10px;flex:none}
+.pm-cases button{position:relative;height:106px;border-radius:20px;padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:800 15px/1 var(--pm-titre),sans-serif}
+.pm-colle{border:4px solid #fff;box-shadow:0 5px 0 #0006}
+.pm-colle img{width:62px;height:62px;filter:drop-shadow(0 3px 0 #0003)}
+.pm-colle.neuf{animation:pm-colle .7s cubic-bezier(.3,1.5,.5,1)}
+.pm-cases .pm-demande{border:3px dashed #ffd23f;background:#4a2468;color:#fff;font:800 14px/1.1 var(--pm-texte),sans-serif;animation:pm-bat 1.4s ease-in-out infinite}
+.pm-demande b{position:absolute;right:18px;top:0;width:30px;height:30px;border-radius:50%;background:#e0187c;font:800 20px/30px var(--pm-titre),sans-serif}
+.pm-cases .pm-vide{border:3px dashed #6b4d83;background:#21132d;color:#b79bd6}
+.pm-jauge{height:12px;border-radius:99px;background:#3a2150;overflow:hidden;margin-top:18px;flex:none}
+.pm-jauge i{display:block;height:100%;border-radius:99px;background:#ffd23f;transition:width .5s}
+.pm-publics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:none}
+.pm-publics button{min-height:52px;border-radius:26px;border:2px solid #6b4d83;background:#2c1b3a;color:#fff;cursor:pointer;font:800 15px/1.1 var(--pm-texte),sans-serif;padding:4px 8px}
+.pm-publics button[aria-pressed=true]{border-color:#ff77ab;background:#c01569}
+.pm-signes{display:flex;gap:8px;overflow-x:auto;margin:12px -16px 0;padding:4px 16px;flex:none;scrollbar-width:none}
+.pm-signes button{width:56px;height:56px;border-radius:14px;border:3px solid transparent;padding:4px;cursor:pointer;flex:none}
+.pm-signes button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px #e0187c}
+.pm-signes img{width:100%;height:100%}
+.pm-btn.pm-jaune{background:#ffd23f;color:#1c1026}
+@keyframes pm-bat{50%{transform:scale(1.05)}}
+@keyframes pm-colle{from{transform:translateY(-260px) scale(2.2) rotate(-20deg);opacity:0}}
 @keyframes pm-pop{from{transform:translateX(-50%) translateY(-50px) scale(.7);opacity:0}}
-@media (prefers-reduced-motion:reduce){.pm-pop{animation:none}.pm-inter i{transition:none}}
+@media (prefers-reduced-motion:reduce){.pm-pop,.pm-colle.neuf,.pm-cases .pm-demande{animation:none}.pm-inter i,.pm-jauge i{transition:none}}
 `;
 
 const TRACES = {
@@ -202,7 +232,7 @@ export const Cadenas = () => (
   </span>
 );
 
-export function EcranMini({ titre, retour, nav, attente, erreur, children }: { titre?: ReactNode; retour?: () => void; nav?: ReactNode; attente?: string; erreur?: string; children: ReactNode }) {
+export function EcranMini({ titre, retour, nav, attente, erreur, plein, children }: { titre?: ReactNode; retour?: () => void; nav?: ReactNode; /** la scène monte jusqu'en haut de l'écran */ plein?: boolean; attente?: string; erreur?: string; children: ReactNode }) {
   return (
     <div className={`pm ${baloo.variable} ${bangers.variable} ${nunito.variable}`}>
       <style>{STYLES}</style>
@@ -211,7 +241,7 @@ export function EcranMini({ titre, retour, nav, attente, erreur, children }: { t
           {attente}
         </div>
       ) : null}
-      <main className={`pm-c${nav ? " nav" : ""}`}>
+      <main className={`pm-c${nav ? " nav" : ""}${plein ? " plein" : ""}`}>
         <header className="pm-haut">
           {retour ? (
             <button type="button" className="pm-ret" onClick={retour} aria-label="Retour">

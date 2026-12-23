@@ -241,6 +241,11 @@ const RESEAU = /\b(insta(gram)?|snap(chat)?|sc|tiktok|tik tok|whats ?app|wsp|tel
 const PERSONNEL =
   /\b(quel age|t'?as quel|tu as quel|ton age|tu habites|t'?habites|ou tu habites|ou t'?habites|tu vis ou|t'?es d'?ou|tu es d'?ou|tu viens d'?ou|t'?es ou|tu es ou|ton adresse|ta ville|ton numero|ton num|ton tel|ton telephone|ton nom de famille|ton vrai nom|en prive|en mp|mp moi|dm moi|ecris moi en|photo de toi|envoie (moi )?(une |des )?photos?|montre (moi )?(ta|ton)|on se voit|on se rejoint|rendez[- ]vous|ton ecole|ton college|ton lycee)\b/;
 
+/** 📵 Un lien, une adresse e-mail, un numéro ou un réseau social dans ce qu'il écrit (aussi pour l'album du petit ClikMe). */
+export const joindreAilleurs = (texte: string): boolean => {
+  const p = aPlat(texte);
+  return [LIEN, COURRIEL, NUMERO, RESEAU].some((x) => x.test(p));
+};
 /** Ce qui l'empêche de partir (dit à son auteur), ou `null` : il part. */
 export function refusDuMessage(texte: string): string | null {
   const t = texte.replace(/\s+/g, " ").trim();

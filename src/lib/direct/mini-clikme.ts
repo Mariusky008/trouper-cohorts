@@ -6,6 +6,7 @@
 import { prenomAvis } from "./serie-pro-avis";
 import { consigneAutreTenue, consigneSelfieEnTenue } from "./serie-pro";
 import { court } from "./serie-pro-semaine";
+import type { AlbumPublic } from "./mini-album";
 
 /** L'interrupteur : allumé le 23 décembre 2026 sur le oui du propriétaire. `false` : `/m/…` répond 404, l'avis redevient celui d'avant. */
 const MINI_OUVERT = true;
@@ -161,6 +162,8 @@ export type Carnet = {
   /** 🚶 (MC7) ses mouvements ouverts, et combien de fois on a lancé une fabrication */
   mouvements?: Partial<Record<MouvementMini, RoleOuvert & { role: RoleMini; pret: boolean }>>;
   tournages?: number;
+  /** 📒 (AL1) il essaie l'album avant tout le monde (`/m/<jeton>?album=1`) */
+  essaiAlbum?: boolean;
 };
 
 // ─── ses amis (MC5) ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -238,6 +241,8 @@ export type CarnetPublic = {
   droits: RoleMini[];
   mouvements: MouvementPublic[];
   droitsMouvement: MouvementMini[];
+  /** 📒 (AL1) son album ; `null` : l'onglet Moi d'avant */
+  album: AlbumPublic | null;
   amis: AmiPublic[];
   pretes: RoleMini[];
   demandes: DemandeFigurant[];

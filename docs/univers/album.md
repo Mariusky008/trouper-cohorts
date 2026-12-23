@@ -38,7 +38,7 @@ demandées. Plus on s'en sert, plus on perdrait à partir.
 - Dessous, l'album : d'abord les questions qui attendent, puis mes autocollants (le plus récent d'abord), puis des cases vides.
   **Il reste toujours au moins une case vide** ; en toucher une ouvre le partage.
 - Personne n'a encore demandé ? **Mon Mini-moi me pose lui-même une question** (« Tu viens d'où ? », « C'est quoi, ton
-  rêve ? », « Ta pire honte ? »). Une à la fois, jamais plus d'une par jour, et c'est sa tête à lui sur la case.
+  rêve ? », « Ta pire honte ? »). Une à la fois : trois possibles le premier jour, puis une par jour, et c'est sa tête à lui sur la case.
 - Le niveau : **bronze, argent à 3 histoires, or à 6, diamant à 12**. Il change le cadre de l'album, rien d'autre.
 - En haut à droite, le bouton **Mon compte**. En bas, **Partager mon Mini-moi**.
 
@@ -105,7 +105,7 @@ en direct, le compte par e-mail.
 
 ## 5. La technique
 
-- **Interrupteur** `ALBUM_OUVERT`, à côté de `MINI_OUVERT` (`mini-clikme.ts`), éteint jusqu'à l'essai du propriétaire. Éteint,
+- **Interrupteur** `ALBUM_OUVERT`, dans `mini-album.ts`, éteint jusqu'à l'essai du propriétaire. Éteint,
   Moi et Messages restent ceux d'aujourd'hui.
 - **Adresses** : `/m/moi/<jeton public>` (l'album vu par les autres), `/m/retrouver` (e-mail et code). Le jeton public est tiré
   au sort, rangé par son empreinte comme les autres. Pas d'adresse au prénom (`clikme.fr/kilian`) au début : deux Kilian se
@@ -149,7 +149,7 @@ en direct, le compte par e-mail.
 - **Hors de Google** : `noindex` sur la page et ses images, aucun annuaire, aucune recherche de personnes, aucune suggestion
   d'inconnus. On n'arrive sur un album que par son lien.
 - **Jamais montrés à personne** : e-mail, téléphone, âge, ville. Un numéro, une adresse, un lien ou un pseudo de réseau est
-  refusé dans une question (`refusDuMessage`, déjà en service dans les salons).
+  refusé dans une question (`joindreAilleurs`, les filtres déjà en service dans les salons ; avec une adresse et le nom d'une école, `ditOuLeTrouver`).
 - **Il se présente comme une IA** : au premier message, « Je suis le Mini-moi de Kilian, une IA. Je répète ce qu'il m'a raconté. »
 - **Une histoire qui parle de quelqu'un d'autre** peut lui déplaire : « Signaler » la cache, le temps que je la revoie.
 - **Tout effacer** efface aussi l'album, les questions, les conversations, les photos, les voix, le lien public et le compte. Un
@@ -236,7 +236,7 @@ Un lot, une PR, un essai (`scripts/navigateur/mini-album-*.mjs`, sur le faux Sup
 
 | Lot | Contenu | Écrans | Ce qu'on peut essayer | État |
 |---|---|---|---|---|
-| **AL1** | Moi devient l'album : les questions de mon Mini-moi, répondre, coller, qui peut le voir, les niveaux, « Mes scènes » dessous | 1 à 3 | remplir son album | à faire |
+| **AL1** | Moi devient l'album : les questions de mon Mini-moi, répondre, coller, qui peut le voir, les niveaux, « Mes scènes » dessous | 1 à 3 | remplir son album | codé le 23 décembre 2026, éteint ; `/m/<jeton>?album=1` l'essaie |
 | **AL2** | Mon compte : e-mail, code, retrouver son Mini-moi ; les réglages déménagent | 8 | changer de téléphone | à faire |
 | **AL3** | Le lien public, l'album vu par un autre, sa question arrive chez moi (sans IA), accepter ou refuser, l'âge et les protections des 15-17 ans (§ 6.2), bloquer, signaler | 4, 5 | un ami demande, je réponds, il voit | à faire |
 | **AL4** | La conversation : les deux au bord, les messages passés, un fichier par personne, « Moi » ou « Mini-moi », photo, voix | 6, 7 | se parler | à faire |
