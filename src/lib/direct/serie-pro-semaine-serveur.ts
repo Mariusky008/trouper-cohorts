@@ -8,10 +8,11 @@
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { miniAllumee } from "./mini-clikme";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { baseGoogle, cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
 import { MOT_PLAFOND, auPlafond, compter, ecrireSerie, lireSerie, mois } from "./serie-pro-serveur";
-import { EPISODE_DES_INVITES, persosInvites, voisinsARelire } from "./serie-pro-invites";
+import { EPISODE_DES_INVITES, persosInvites, phrasesDesFigurants, voisinsARelire } from "./serie-pro-invites";
 import { baseInvitee, invitesPubliques, type InvitePublic } from "./serie-pro-invites-serveur";
 import { PACK_CREDITS, fichesDeLEpisode, peutJouer, presents, refairesGratuitsRestants, type Serie } from "./serie-pro";
 import {
@@ -69,7 +70,7 @@ export async function ecrireLaSemaine(supabase: Supabase, siteId: string, sem: S
 
 type RepliquePublique = Episode["repliques"][number] & { son?: string };
 export type EpisodePublic = Omit<Episode, "repliques" | "precedemment" | "video"> & { repliques: RepliquePublique[]; precedemment?: RepliquePublique[]; video?: string; spectacleVideo?: string };
-export type SemainePublique = Omit<Semaine, "episodes" | "invites"> & { photoUrl?: string; episodes: EpisodePublic[]; invites?: InvitePublic[] };
+export type SemainePublique = Omit<Semaine, "episodes" | "invites"> & { photoUrl?: string; episodes: EpisodePublic[]; invites?: InvitePublic[]; figurants?: boolean };
 
 export async function semainePublique(supabase: Supabase, siteId: string, sem: Semaine): Promise<SemainePublique> {
   const d = dossier(siteId, sem.id);
@@ -84,7 +85,7 @@ export async function semainePublique(supabase: Supabase, siteId: string, sem: S
     })),
   );
   const { invites, ...reste } = sem;
-  return { ...reste, ...(photoUrl ? { photoUrl } : {}), episodes, ...(invites?.length ? { invites: await invitesPubliques(supabase, siteId, sem) } : {}) };
+  return { ...reste, ...(photoUrl ? { photoUrl } : {}), ...(miniAllumee() ? { figurants: true } : {}), episodes, ...(invites?.length ? { invites: await invitesPubliques(supabase, siteId, sem) } : {}) };
 }
 /** Le nom d'un personnage de la série, ou d'un invité de la semaine. */
 export const nomDans = (serie: Serie, sem: Semaine) => (id: string) => serie.personnages.find((p) => p.id === id)?.nom ?? persosInvites(sem.invites).find((p) => p.id === id)?.nom ?? "?";
@@ -293,7 +294,7 @@ export async function ecrireLHistoire(supabase: Supabase, siteId: string, serie:
   // (un spectacle déjà tourné reste à l'épisode 1 : il montre la photo, pas les répliques)
   const neufs = lu.episodes.map((e): Episode => {
     const avant = sem.episodes.find((x) => x.n === e.n);
-    return { ...e, etat: "ecrit", refaits: (avant?.refaits ?? -1) + 1, ...(avant?.spectacle ? { spectacle: avant.spectacle } : {}) };
+    return { ...e, ...(e.n === EPISODE_DES_INVITES ? { repliques: phrasesDesFigurants(sem.invites, e.repliques) } : {}), etat: "ecrit", refaits: (avant?.refaits ?? -1) + 1, ...(avant?.spectacle ? { spectacle: avant.spectacle } : {}) };
   });
   const semaine: Semaine = seul ? { ...sem, episodes: sem.episodes.map((e) => neufs.find((x) => x.n === e.n) ?? e) } : { ...sem, titre: lu.titre, episodes: neufs };
   await ecrireLaSemaine(supabase, siteId, semaine);

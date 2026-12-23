@@ -6,6 +6,7 @@
  * (MC4) `acheter` {role, tous, renonce} rend la page de paiement.
  * (MC5) `preter` {role, oui} ; `demander` {ami, role} ; `fil` {ami} ; `mot` {ami, texte} ; `surprise` {place, textes, role, amis, image} ;
  * `voir-surprise` et `retirer-surprise` {surprise} ; `quitter-ami` {ami}.
+ * (MC6) `repondre-pro` {demande, oui}.
  * Sans petit ClikMe : `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
 import { NextResponse } from "next/server";
@@ -13,6 +14,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { miniAllumee } from "@/lib/direct/mini-clikme";
 import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, garderScene, retirerSouvenir } from "@/lib/direct/mini-clikme-serveur";
 import { demanderRole, ecrireMot, envoyerSurprise, filPublic, preter, quitterAmi, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
+import { repondreFigurant } from "@/lib/direct/mini-figurant-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { photoDe } from "@/lib/direct/serie-pro-serveur";
@@ -96,6 +98,9 @@ export async function POST(request: Request) {
       c = r.carnet;
     } else if (action === "quitter-ami") {
       c = await quitterAmi(supabase, c, p?.ami);
+    } else if (action === "repondre-pro") {
+      const r = await repondreFigurant(supabase, c, p?.demande, p?.oui === true);
+      if ("erreur" in r) return non(r.erreur, r.statut);
     } else if (action === "comptoir") {
       const r = await auComptoir(supabase, c, p?.comptoir);
       if ("erreur" in r) return non(r.erreur, r.statut);

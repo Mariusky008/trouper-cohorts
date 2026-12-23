@@ -16,6 +16,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { JETON_MINI, PLACES_A_LA_FOIS, consigneOuvrirRole, droitsDe, estRoleMini, prenomMini, prochainRetour, rolesFermes, villeValide, type Carnet, type CarnetPublic, type EtatPlace, type PlacePublique } from "./mini-clikme";
 import { devenirAmis } from "./mini-amis-serveur";
+import { rangerFigurant } from "./mini-figurant-serveur";
 import { dossier, ecrireCarnet, lireCarnet, nouveauLien, nouvelId, rangerMini } from "./mini-clikme-serveur";
 import { imageDeBase } from "./rushes-serveur";
 import { consigneDepuisSelfie } from "./serie-pro";
@@ -254,6 +255,7 @@ export async function auComptoir(supabase: Supabase, c: Carnet, jeton: unknown):
   if (photo) await depotDans(supabase, `${dossier(c.id)}/souvenirs`).ecrire(`${souvenir.id}.jpg`, await sharp(photo).resize(720, 960, { fit: "cover" }).jpeg({ quality: 82 }).toBuffer(), "image/jpeg");
   let carnet: Carnet = { ...c, billet: null, commerces: [...c.commerces, { site, nom: b.commerce, avis: "", le }], souvenirs: [...c.souvenirs, souvenir] };
   await ecrireCarnet(supabase, carnet);
+  if (carnet.figurant?.oui) await rangerFigurant(supabase, carnet);
   // (celui qui l'a invité, et lui : amis)
   if (place) carnet = await devenirAmis(supabase, carnet, place.de);
   const hote = place ? await lireCarnet(supabase, place.de) : null;

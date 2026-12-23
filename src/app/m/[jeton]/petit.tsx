@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ROLES_MINI, costume, chezQui, estRoleMini, roleMini, ilYA, souvenirDuJour, type AmiPublic, type CarnetPublic, type FilPublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
 import { Cadenas, EcranMini, SurLeSocle, Trace, garderSurLeTelephone } from "../ecrans";
+import { UneDemande } from "./figurant";
 import { Conversation, LaSurprise, Messages, Preter, RangeeAmis, SurprisePartie, UnAmi } from "./amis";
 import { IlEstAToi, JeReviens, Payer, TroisFacons } from "./ouvrir";
 import { Inviter, MonBillet, OuvrirUnCadenas } from "./places";
@@ -16,7 +17,7 @@ import { QueFaire, Studio, UnSouvenir, type Depart } from "./scene";
 
 type Onglet = "jouer" | "messages" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { quoi: "faire" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: RoleMini | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer" | "ouvert"; role: RoleMini } | { quoi: "ami" | "fil"; id: string } | { quoi: "preter" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
+type Ouvert = { quoi: "faire" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: RoleMini | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer" | "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande"; id: string } | { quoi: "preter" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton }: { jeton: string }) {
@@ -205,6 +206,9 @@ export function Petit({ jeton }: { jeton: string }) {
     ouvrir(null);
     void appel("etat");
   };
+  const demande = ouvert?.quoi === "demande" ? c.demandes.find((d) => d.id === ouvert.id) : undefined;
+  if (demande)
+    return <UneDemande d={demande} attente={attente} erreur={erreur} retour={versMessages} repondre={(oui) => void appel("repondre-pro", { demande: demande.id, oui }, "Un instant…").then((j) => j && !oui && versMessages())} />;
   if (ouvert?.quoi === "preter") return <Preter c={c} erreur={erreur} retour={() => ouvrir(null)} preter={(role, oui) => void appel("preter", { role, oui })} />;
   if (ouvert?.quoi === "partie") return <SurprisePartie jeton={ouvert.jeton} pour={ouvert.pour} encore={avecUnAmi} retour={versMessages} />;
   if (ouvert?.quoi === "surprise") {
@@ -261,7 +265,7 @@ export function Petit({ jeton }: { jeton: string }) {
       />
     );
 
-  const nouveaux = c.amis.reduce((n, a) => n + a.nouveaux, 0);
+  const nouveaux = c.amis.reduce((n, a) => n + a.nouveaux, 0) + c.demandes.filter((d) => d.etat === "attente").length;
   const nav = (
     <nav className="pm-nav" aria-label="Menu">
       {(
@@ -284,7 +288,7 @@ export function Petit({ jeton }: { jeton: string }) {
     </nav>
   );
 
-  if (onglet === "messages") return <Messages c={c} nav={nav} ouvrir={ouvrirFil} surprendre={avecUnAmi} inviter={inviter} />;
+  if (onglet === "messages") return <Messages c={c} nav={nav} ouvrir={ouvrirFil} voirDemande={(id) => ouvrir({ quoi: "demande", id })} surprendre={avecUnAmi} inviter={inviter} />;
   if (onglet === "moi") {
     const n = c.souvenirs.length;
     const vides = Math.max(0, 6 - n);

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { costume, deQui, ilYA, roleMini, type AmiPublic, type CarnetPublic, type FilPublic, type MessagePublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
 import { Cadenas, EcranMini, Trace } from "../ecrans";
 import { partagerImage } from "../toile";
+import { LigneDemande } from "./figurant";
 
 /** « ton Démon » (« Mon Démon »), « ton Mini-moi » (« Moi »). */
 export const tonRole = (r: RoleMini) => (r === "normal" ? "ton Mini-moi" : roleMini(r).nom.replace(/^Mon/, "ton"));
@@ -202,11 +203,14 @@ const dernierMot = (a: AmiPublic): string => {
   if (d.quoi === "demande" && d.role) return d.moi ? "Tu lui as demandé un Mini-moi" : `${a.prenom} veut jouer avec ${tonRole(d.role)}`;
   return d.moi ? "Ta surprise est partie" : "Une surprise";
 };
-export function Messages({ c, nav, ouvrir, surprendre, inviter }: { c: CarnetPublic; nav: React.ReactNode; ouvrir: (a: AmiPublic) => void; surprendre: () => void; inviter: () => void }) {
+export function Messages({ c, nav, ouvrir, voirDemande, surprendre, inviter }: { c: CarnetPublic; nav: React.ReactNode; voirDemande: (id: string) => void; ouvrir: (a: AmiPublic) => void; surprendre: () => void; inviter: () => void }) {
   return (
     <EcranMini nav={nav}>
       <h1>Messages</h1>
       <div className="pm-facons">
+        {c.demandes.map((d) => (
+          <LigneDemande key={d.id} d={d} ouvrir={() => voirDemande(d.id)} />
+        ))}
         {c.amis.map((a) => (
           <button key={a.id} type="button" className={`pm-facon${a.nouveaux ? " premiere" : ""}`} onClick={() => ouvrir(a)} data-fil={a.id} data-nouveau={a.nouveaux ? "" : undefined}>
             <Rond a={a} />
@@ -218,7 +222,7 @@ export function Messages({ c, nav, ouvrir, surprendre, inviter }: { c: CarnetPub
           </button>
         ))}
       </div>
-      {c.amis.length ? null : (
+      {c.amis.length || c.demandes.length ? null : (
         <p className="pm-sous" style={{ marginTop: 40 }}>
           Quand un ami vient avec toi, vos Mini-moi se parlent ici.
         </p>

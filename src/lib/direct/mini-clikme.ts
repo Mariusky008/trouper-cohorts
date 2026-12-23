@@ -134,6 +134,8 @@ export type Carnet = {
   /** 👯 (MC5) ses amis, les Mini-moi qu'il leur prête, et quand il a envoyé ses surprises d'aujourd'hui */
   amis?: { id: string; prenom: string; le: string }[];
   pretes?: RoleMini[];
+  /** 🎬 (MC6) ce que des pros lui ont demandé de jouer (leur état est chez eux) */
+  demandes?: { id: string; site: string; semaine: string; le: string }[];
   surprises?: string[];
 };
 
@@ -142,6 +144,10 @@ export type Carnet = {
 /** Deux amis au plus dans une scène. */
 export const AMIS_PAR_SCENE = 2;
 export const MOT_MAX = 240;
+/** 🎬 (MC6) Ce qu'un figurant dit dans l'épisode d'un pro. */
+export const MOT_FIGURANT_MAX = 90;
+export type FigurantTrouve = { id: string; prenom: string; role: RoleMini; image: string; client: boolean };
+export type DemandeFigurant = { id: string; commerce: string; phrase: string; etat: "attente" | "oui" | "non"; le: string; photo: string; image: string; episode: string };
 export type AmiPublic = {
   id: string;
   prenom: string;
@@ -205,6 +211,7 @@ export type CarnetPublic = {
   droits: RoleMini[];
   amis: AmiPublic[];
   pretes: RoleMini[];
+  demandes: DemandeFigurant[];
   /** le paiement est branché */
   vente: boolean;
   /** 📍 le dernier pro où il est passé, et quand y revenir ouvrira un cadenas (`null` : dès maintenant) */

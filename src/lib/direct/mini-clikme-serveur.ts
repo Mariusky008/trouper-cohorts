@@ -19,6 +19,7 @@ import { telValide, type AvisClient } from "./serie-pro-avis";
 import { avisDuClientParId, dossierAvisClient, dossierAvis, marquerCarnet, retirerAvis } from "./serie-pro-avis-serveur";
 import type { Serie } from "./serie-pro";
 import { amisPublics, oublierAmis } from "./mini-amis-serveur";
+import { demandesPubliques, oublierFigurant, rangerFigurant } from "./mini-figurant-serveur";
 import { venteMiniOuverte } from "./mini-achat-serveur";
 import { billetPublic, clesDe, oublierPlaces, photoDuPro, placesDuCarnet, revenirPublic } from "./mini-places-serveur";
 
@@ -114,6 +115,7 @@ export async function garderMiniMoi(
     c.souvenirs = [...c.souvenirs, souvenir];
   }
   await ecrireCarnet(supabase, c);
+  if (c.figurant?.oui) await rangerFigurant(supabase, c);
   const avis = await marquerCarnet(supabase, g.siteId, a, c.id);
   const memeLien = sien && JETON_MINI.test(s(o.jeton)) && (await carnetDuLien(supabase, s(o.jeton)))?.id === c.id;
   return { jeton: memeLien ? s(o.jeton) : await nouveauLien(supabase, c.id), avis };
@@ -130,7 +132,7 @@ export async function carnetPublic(supabase: Supabase, c: Carnet): Promise<Carne
     }),
   );
   const chez = c.commerces.at(-1);
-  const [places, billet, photo, revenir, amis] = await Promise.all([placesDuCarnet(supabase, c), billetPublic(supabase, c), chez ? photoDuPro(supabase, chez.site) : Promise.resolve(""), revenirPublic(supabase, c), amisPublics(supabase, c)]);
+  const [places, billet, photo, revenir, amis, demandes] = await Promise.all([placesDuCarnet(supabase, c), billetPublic(supabase, c), chez ? photoDuPro(supabase, chez.site) : Promise.resolve(""), revenirPublic(supabase, c), amisPublics(supabase, c), demandesPubliques(supabase, c)]);
   const { cles, de: cleDe } = clesDe(c, places);
   const souvenirs = await Promise.all(
     [...c.souvenirs]
@@ -138,7 +140,7 @@ export async function carnetPublic(supabase: Supabase, c: Carnet): Promise<Carne
       .slice(0, 60)
       .map(async (x) => ({ ...x, photo: await signer(supabase, `${dossier(c.id)}/souvenirs/${x.id}.jpg`, 86_400).catch(() => "") })),
   );
-  return { prenom: c.prenom, ville: c.ville, role: c.role, roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, cles, cleDe, droits: droitsDe(c), amis, pretes: c.pretes ?? [], vente: venteMiniOuverte(), revenir, places, billet };
+  return { prenom: c.prenom, ville: c.ville, role: c.role, roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, cles, cleDe, droits: droitsDe(c), amis, pretes: c.pretes ?? [], demandes, vente: venteMiniOuverte(), revenir, places, billet };
 }
 
 /** Qui joue : un rôle déjà ouvert. */
@@ -152,6 +154,7 @@ export async function choisirRole(supabase: Supabase, c: Carnet, role: unknown):
 export async function direFigurant(supabase: Supabase, c: Carnet, oui: boolean): Promise<Carnet> {
   const carnet = { ...c, figurant: { oui, le: new Date().toISOString() } };
   await ecrireCarnet(supabase, carnet);
+  await rangerFigurant(supabase, carnet);
   return carnet;
 }
 
@@ -204,6 +207,7 @@ export async function effacerCarnet(supabase: Supabase, c: Carnet, jeton: string
     const a = await avisDuClientParId(supabase, x.site, x.avis).catch(() => null);
     if (a) await retirerAvis(supabase, x.site, a);
   }
+  await oublierFigurant(supabase, c);
   await oublierAmis(supabase, c);
   await oublierPlaces(supabase, c);
   await effacerDossier(supabase, c.id);
@@ -215,6 +219,7 @@ export async function oublierAvis(supabase: Supabase, id: string, avis: string):
   if (!c) return;
   const commerces = c.commerces.filter((x) => x.avis !== avis);
   if (commerces.length) return ecrireCarnet(supabase, { ...c, commerces });
+  await oublierFigurant(supabase, c);
   await oublierAmis(supabase, c);
   await oublierPlaces(supabase, c);
   await effacerDossier(supabase, id);
