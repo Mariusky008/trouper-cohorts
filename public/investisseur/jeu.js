@@ -6,7 +6,7 @@ const EPS = [
   { t: 'Le crash-test', d: '32 secondes', v: 'v/ep1.mp4' },
   { t: 'La contagion', d: '38 secondes', v: 'v/ep2.mp4' },
   { t: 'Le piège du burger', d: '56 secondes', v: 'v/ep3.mp4', selfie: [5.4, 53.7] },
-  { t: 'La sitcom de la rue', d: '48 secondes', v: 'v/ep4.mp4' },
+  { t: 'La sitcom de la rue', d: '51 secondes', v: 'v/ep4.mp4' },
 ];
 const VIDEO_JP = 'v/jean-philippe.mp4'; // vide = rien ne s'affiche à l'investisseur
 const EN_LIGNE = /(^|\.)clikme\.fr$/.test(location.hostname); // hors de clikme.fr : maquette, aucun suivi, les emplacements vides se voient
