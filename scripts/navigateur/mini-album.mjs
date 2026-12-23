@@ -40,6 +40,9 @@ const bienAssis = async (nom, dessous) => {
   vrai(e.jambes >= 0, `${nom} : ses jambes ne cachent rien (${e.jambes} px)`);
 };
 
+const images = async () => (await ia()).filter((x) => /^G?IMAGE /.test(x)).length;
+const imagesAvant = await images();
+
 // ─── éteint, puis essayé ───
 vrai((await album(KILIAN)) === null, "éteint : pas d'album dans ce que le serveur envoie");
 vrai((await mini(KILIAN, "coller", { texte: "Coucou" })).statut === 409, "éteint : on ne colle rien");
@@ -128,7 +131,7 @@ vrai((await mini(KILIAN, "coller", { texte: "Tu viens d’où, toi ? Moi, j’ai
 vrai((await mini(ROSE, "essayer-album")).carnet.album.histoires.length === 0, "Rose ouvre le sien : vide");
 h = (await album(KILIAN)).histoires[0];
 vrai((await mini(ROSE, "coller", { id: h.id, texte: "Pirate" })).statut === 404 && (await mini(ROSE, "jeter", { id: h.id })).ok && (await album(KILIAN)).histoires.some((x) => x.id === h.id && x.texte === h.texte), "un autre lien ne change ni ne jette rien chez lui");
-vrai((await ia()).filter((x) => x.startsWith("GIMAGE")).length === 0, "aucune image fabriquée");
+vrai((await images()) === imagesAvant, "aucune image fabriquée");
 
 // ─── tout effacer ───
 await p.reload({ waitUntil: "networkidle" });

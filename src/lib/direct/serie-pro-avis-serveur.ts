@@ -15,7 +15,7 @@ import { createHash, randomBytes } from "node:crypto";
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
-import { STYLE_VERT, imageDeBase } from "./rushes-serveur";
+import { STYLE_VERT } from "./rushes-serveur";
 import {
   baseGoogle,
   cleGoogle,
@@ -74,7 +74,7 @@ import {
   type ScenarioAvis,
 } from "./serie-pro-avis";
 import { court } from "./serie-pro-semaine";
-import { consigneSelfieRole, estRoleMini, miniAllumee } from "./mini-clikme";
+import { consigneSelfieRole, estRoleMini, miniAllumee, tenueDuRole } from "./mini-clikme";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T | { erreur: string; statut: number };
@@ -755,7 +755,7 @@ export async function entrerClient(
         tenueClient(),
         consigneDepuisSelfie({ metierCommerce: serie.commerce.metier, metier: "client du commerce" }),
       )
-    : imageDeBase(o.selfie, consigneSelfieRole(role)));
+    : miniMoiDepuisSelfie(o.selfie, tenueDuRole(role), consigneSelfieRole(role)));
   if ("erreur" in im) {
     a = { ...a, mini: "rate", erreur: im.erreur };
     await ecrireAvis(supabase, siteId, a);

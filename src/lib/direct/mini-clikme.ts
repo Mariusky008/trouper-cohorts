@@ -39,13 +39,15 @@ const TENUES: Record<Exclude<RoleMini, "normal">, string> = {
 /** 📸 Du selfie à son Mini-moi, déjà dans le rôle choisi : une seule image. */
 export const consigneSelfieRole = (role: Exclude<RoleMini, "normal">) => consigneSelfieEnTenue(`Outfit: this person is dressed as ${TENUES[role]}.`);
 
+/** 🎨 (la recette de ClikMe, `serie-pro-mini-moi-serveur.ts`) la même tenue, pour son selfie. */
+export const tenueDuRole = (role: Exclude<RoleMini, "normal">) => `Outfit: this person is dressed as ${TENUES[role]}. If the outfit has something to hold, one hand holds it; closed lips.`;
+
 /** 🔓 Un rôle qui s'ouvre : fait à partir d'un Mini-moi déjà à lui (jamais d'un selfie : on n'en garde aucun). */
-export const consigneOuvrirRole = (role: RoleMini) =>
-  consigneAutreTenue(
-    role === "normal"
-      ? "it is now dressed in simple everyday clothes (a white t-shirt, dark jeans, white sneakers), with NOTHING left of any costume: no wings, no horns, no tail, no halo, no cape, no accessory; a friendly expression"
-      : `it is now ${TENUES[role]}. Nothing is left of its previous outfit or accessories (wings, horns, tail, halo, cape…) unless the new outfit has it`,
-  );
+export const changementDeRole = (role: RoleMini): string =>
+  role === "normal"
+    ? "it is now dressed in simple everyday clothes (a white t-shirt, dark jeans, white sneakers), with NOTHING left of any costume: no wings, no horns, no tail, no halo, no cape, no accessory; a friendly expression"
+    : `it is now ${TENUES[role]}. Nothing is left of its previous outfit or accessories (wings, horns, tail, halo, cape…) unless the new outfit has it`;
+export const consigneOuvrirRole = (role: RoleMini) => consigneAutreTenue(changementDeRole(role));
 
 // ─── ses mouvements (MC7) ────────────────────────────────────────────────────────────────────────────────────────────────
 

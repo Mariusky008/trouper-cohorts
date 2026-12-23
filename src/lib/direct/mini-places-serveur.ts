@@ -14,11 +14,11 @@ import { createHash, randomBytes } from "node:crypto";
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
-import { JETON_MINI, PLACES_A_LA_FOIS, consigneOuvrirRole, droitsDe, estRoleMini, mouvementsFermes, prenomMini, prochainRetour, rolesFermes, villeValide, type Carnet, type CarnetPublic, type EtatPlace, type PlacePublique } from "./mini-clikme";
+import { JETON_MINI, PLACES_A_LA_FOIS, changementDeRole, consigneOuvrirRole, droitsDe, estRoleMini, mouvementsFermes, prenomMini, prochainRetour, rolesFermes, villeValide, type Carnet, type CarnetPublic, type EtatPlace, type PlacePublique } from "./mini-clikme";
 import { devenirAmis } from "./mini-amis-serveur";
 import { rangerFigurant } from "./mini-figurant-serveur";
 import { dossier, ecrireCarnet, lireCarnet, nouveauLien, nouvelId, rangerMini } from "./mini-clikme-serveur";
-import { imageDeBase } from "./rushes-serveur";
+import { miniMoiDepuisSelfie, miniMoiTransforme, tenueClient } from "./serie-pro-mini-moi-serveur";
 import { consigneDepuisSelfie } from "./serie-pro";
 import { telValide } from "./serie-pro-avis";
 import { dossierAvis, lireInvitationAvis, peutOffrir, prendreUnMiniMoi } from "./serie-pro-avis-serveur";
@@ -172,7 +172,7 @@ export async function reserverPlace(
     if (!serie || !peutOffrir(serie)) return { erreur: `${place.commerce} n’a plus de Mini-moi à offrir pour l’instant. Reviens bientôt.`, statut: 409 };
     const pris = await prendreUnMiniMoi(supabase, { siteId: place.site, serie }, o.ip);
     if ("erreur" in pris) return pris;
-    const im = await imageDeBase(o.selfie, consigneDepuisSelfie({ metierCommerce: serie.commerce.metier, metier: "client du commerce" }));
+    const im = await miniMoiDepuisSelfie(o.selfie, tenueClient(), consigneDepuisSelfie({ metierCommerce: serie.commerce.metier, metier: "client du commerce" }));
     if ("erreur" in im) return { erreur: "Ton Mini-moi n’est pas sorti. Reprends ton selfie.", statut: 502 };
     c = { version: 1, id: nouvelId(12), cree: le, prenom, tel: "", ville, role: "normal", roles: { normal: { le, par: "avis" } }, figurant: null, commerces: [], souvenirs: [] };
     await rangerDetoure(supabase, c.id, "normal", im);
@@ -268,7 +268,7 @@ export async function auComptoir(supabase: Supabase, c: Carnet, jeton: unknown):
 
 // ─── ouvrir un cadenas ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** 🔓 Il choisit un rôle fermé (gagné ou payé) : fait à partir d'un Mini-moi déjà à lui (une image, ≈ 0,07 $). Raté, le cadenas lui reste. */
+/** 🔓 Il choisit un rôle fermé (gagné ou payé) : fait à partir d'un Mini-moi déjà à lui (une image, ≈ 0,05 $). Raté, le cadenas lui reste. */
 export async function ouvrirRole(supabase: Supabase, c: Carnet, role: unknown): Promise<Resultat<{ carnet: Carnet }>> {
   if (!estRoleMini(role)) return { erreur: "Quel Mini-moi ?", statut: 400 };
   if (c.roles[role]) return { carnet: c };
@@ -282,7 +282,7 @@ export async function ouvrirRole(supabase: Supabase, c: Carnet, role: unknown): 
     .catch(() => null);
   if (!base) return { erreur: "Ton Mini-moi est introuvable.", statut: 404 };
   await ecrireCarnet(supabase, { ...c, enCours: { role, le: new Date().toISOString() } });
-  const im = await imageDeBase(base, consigneOuvrirRole(role)).catch(() => ({ erreur: "moteur" }));
+  const im = await miniMoiTransforme(base, changementDeRole(role), consigneOuvrirRole(role)).catch(() => ({ erreur: "moteur" }));
   // (une minute a passé : le carnet a pu changer entre-temps)
   const frais = (await lireCarnet(supabase, c.id)) ?? c;
   if ("erreur" in im) {

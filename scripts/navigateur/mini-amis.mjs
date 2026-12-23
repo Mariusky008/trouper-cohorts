@@ -8,7 +8,7 @@ import { BASE, D, lancer } from "./commun.mjs";
 import { FAUX, ID_K, ia, kilianPret, mini, poserCarnet, vrai } from "./mini-commun.mjs";
 
 await kilianPret();
-const images = async () => (await ia()).filter((x) => x.startsWith("GIMAGE")).length;
+const images = async () => (await ia()).filter((x) => /^G?IMAGE /.test(x)).length;
 const avant = await images();
 const le = new Date(Date.now() - 86_400_000).toISOString();
 const costume = (r) => fs.readFileSync(`public/mini/costumes/${r}.webp`);
