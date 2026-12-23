@@ -16,7 +16,7 @@ const chez = (n) => [{ site: ID_K, nom: "Chez Kilian", avis: "x", le: jours(n) }
 await poserCarnet(THOMAS, { id: "aaaaaaaaaaaa", prenom: "Thomas", ville: "Dax", role: "demon", roles: { demon: { le: jours(3), par: "avis" } }, commerces: chez(3) }, { demon: costume("demon") });
 await poserCarnet(LEA, { id: "bbbbbbbbbbbb", prenom: "Léa", ville: "Dax", role: "ange", roles: { ange: { le: jours(0), par: "avis" } }, commerces: chez(0) }, { ange: costume("ange") });
 const comptoir = (await pro("avis")).places.comptoir;
-const images = async () => (await ia()).filter((x) => x.startsWith("GIMAGE")).length;
+const images = async () => (await ia()).filter((x) => /^G?IMAGE /.test(x)).length;
 
 const b = await lancer();
 const erreurs = [];

@@ -3524,7 +3524,7 @@ button.so-bulle.aimee{box-shadow:0 0 0 2px #FF2E9A,0 6px 16px -6px rgba(0,0,0,.6
 .so-fermer{position:absolute;right:12px;top:12px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#FFF4E6;font-size:16px;cursor:pointer}
 .so-chapo{margin:0 0 12px;opacity:.75;font-size:14px}
 .so-fiche{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0 0 14px;padding-top:6px;text-align:center}
-.so-fiche.a-pancarte{padding-top:58px}
+.so-fiche.a-pancarte{padding-top:74px}
 .so-fiche.a-coeur .so-grande{margin-bottom:24px}
 .so-fiche h2{margin:0 0 2px}
 .so-fiche small{opacity:.7;font-size:12.5px}

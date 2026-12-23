@@ -58,6 +58,9 @@ amis invités, places réservées, venus au comptoir, et « Aurélia est venue g
 
 ### 3.5 Messages et Moi (42 à 46)
 
+> La suite de ces deux onglets (l'album, le lien public, la conversation à trois, le compte) : `album.md`, cahier du
+> 23 décembre 2026, pas encore codé. Ce qui suit est ce qui est en ligne.
+
 - **Messages** : les discussions en scènes et les notifications au même endroit, une pastille sur l'onglet.
 - **Moi** : son Mini-moi et ses **souvenirs**. Chaque scène en devient un (lieu, amis, phrase, date). Il en ressort un tout
   seul (« Il y a un an… », « Refaire la même »). Les souvenirs ne s'achètent jamais.

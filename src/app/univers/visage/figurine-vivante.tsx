@@ -20,8 +20,8 @@ const borne = (v: number, a: number) => Math.max(-a, Math.min(a, v));
  * 🎬 (FJ1) Un rush en boucle (muet) ; chez Hailuo, seulement les secondes gardées (`debut` → `fin`). Rempli par son
  * cadre (`object-fit: cover`).
  */
-export function RushEnBoucle({ r, className, style, fond }: { r: { video: string; debut?: number; fin?: number; vert?: true; marge?: number }; className?: string; style?: CSSProperties; /** 🟩 (rush sur fond vert) ce qu'il y a derrière la figurine détourée ; par défaut, un salon chaud */ fond?: string }) {
-  if (r.vert) return <RushDetoure r={r} className={className} style={style} fond={fond} />;
+export function RushEnBoucle({ r, className, style, fond, onPret }: { r: { video: string; debut?: number; fin?: number; vert?: true; marge?: number }; className?: string; style?: CSSProperties; /** 🟩 (rush sur fond vert) ce qu'il y a derrière la figurine détourée ; par défaut, un salon chaud */ fond?: string; /** (sur fond vert) sa première image est peinte */ onPret?: () => void }) {
+  if (r.vert) return <RushDetoure r={r} className={className} style={style} fond={fond} onPret={onPret} />;
   return <RushVideo r={r} className={className} style={style} />;
 }
 
@@ -33,7 +33,11 @@ export const FOND_RUSH = "radial-gradient(70% 55% at 50% 38%, #8a5a3e 0%, #4a2e2
  * cachée, n'est qu'une source. Le canevas suit la taille où il est montré (jamais plus que la vidéo : 360 × 640), et
  * s'arrête hors de l'écran.
  */
-function RushDetoure({ r, className, style, fond = FOND_RUSH }: { r: { video: string; debut?: number; fin?: number; marge?: number }; className?: string; style?: CSSProperties; fond?: string }) {
+function RushDetoure({ r, className, style, fond = FOND_RUSH, onPret }: { r: { video: string; debut?: number; fin?: number; marge?: number }; className?: string; style?: CSSProperties; fond?: string; onPret?: () => void }) {
+  const quandPret = useRef(onPret);
+  useEffect(() => {
+    quandPret.current = onPret;
+  });
   const toile = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
@@ -58,6 +62,8 @@ function RushDetoure({ r, className, style, fond = FOND_RUSH }: { r: { video: st
         const im = x.getImageData(0, 0, w, h);
         detourer(im.data);
         x.putImageData(im, 0, 0);
+        quandPret.current?.();
+        quandPret.current = undefined;
       }
       if (r.fin !== undefined && v.currentTime >= r.fin) v.currentTime = debut;
       const rv = (v as HTMLVideoElement & { requestVideoFrameCallback?: (f: () => void) => number }).requestVideoFrameCallback;

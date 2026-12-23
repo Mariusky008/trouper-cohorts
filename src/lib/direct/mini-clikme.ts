@@ -6,6 +6,8 @@
 import { prenomAvis } from "./serie-pro-avis";
 import { consigneAutreTenue, consigneSelfieEnTenue } from "./serie-pro";
 import { court } from "./serie-pro-semaine";
+import type { AlbumPublic } from "./mini-album";
+import type { VieMini, ViePublique } from "./mini-vivant";
 
 /** L'interrupteur : allumé le 23 décembre 2026 sur le oui du propriétaire. `false` : `/m/…` répond 404, l'avis redevient celui d'avant. */
 const MINI_OUVERT = true;
@@ -37,13 +39,15 @@ const TENUES: Record<Exclude<RoleMini, "normal">, string> = {
 /** 📸 Du selfie à son Mini-moi, déjà dans le rôle choisi : une seule image. */
 export const consigneSelfieRole = (role: Exclude<RoleMini, "normal">) => consigneSelfieEnTenue(`Outfit: this person is dressed as ${TENUES[role]}.`);
 
+/** 🎨 (la recette de ClikMe, `serie-pro-mini-moi-serveur.ts`) la même tenue, pour son selfie. */
+export const tenueDuRole = (role: Exclude<RoleMini, "normal">) => `Outfit: this person is dressed as ${TENUES[role]}. If the outfit has something to hold, one hand holds it; closed lips.`;
+
 /** 🔓 Un rôle qui s'ouvre : fait à partir d'un Mini-moi déjà à lui (jamais d'un selfie : on n'en garde aucun). */
-export const consigneOuvrirRole = (role: RoleMini) =>
-  consigneAutreTenue(
-    role === "normal"
-      ? "it is now dressed in simple everyday clothes (a white t-shirt, dark jeans, white sneakers), with NOTHING left of any costume: no wings, no horns, no tail, no halo, no cape, no accessory; a friendly expression"
-      : `it is now ${TENUES[role]}. Nothing is left of its previous outfit or accessories (wings, horns, tail, halo, cape…) unless the new outfit has it`,
-  );
+export const changementDeRole = (role: RoleMini): string =>
+  role === "normal"
+    ? "it is now dressed in simple everyday clothes (a white t-shirt, dark jeans, white sneakers), with NOTHING left of any costume: no wings, no horns, no tail, no halo, no cape, no accessory; a friendly expression"
+    : `it is now ${TENUES[role]}. Nothing is left of its previous outfit or accessories (wings, horns, tail, halo, cape…) unless the new outfit has it`;
+export const consigneOuvrirRole = (role: RoleMini) => consigneAutreTenue(changementDeRole(role));
 
 // ─── ses mouvements (MC7) ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -161,6 +165,12 @@ export type Carnet = {
   /** 🚶 (MC7) ses mouvements ouverts, et combien de fois on a lancé une fabrication */
   mouvements?: Partial<Record<MouvementMini, RoleOuvert & { role: RoleMini; pret: boolean }>>;
   tournages?: number;
+  /** 📒 (AL1) il essaie l'album avant tout le monde (`/m/<jeton>?album=1`) */
+  essaiAlbum?: boolean;
+  /** 🫁 ses Mini-moi filmés, pour vivre dans « Moi » */
+  vivants?: Partial<Record<RoleMini, VieMini>>;
+  /** 🔑 (AL2) son e-mail, prouvé par un code : il retrouve son petit ClikMe avec */
+  email?: string;
 };
 
 // ─── ses amis (MC5) ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -238,6 +248,14 @@ export type CarnetPublic = {
   droits: RoleMini[];
   mouvements: MouvementPublic[];
   droitsMouvement: MouvementMini[];
+  /** 📒 (AL1) son album ; `null` : l'onglet Moi d'avant */
+  album: AlbumPublic | null;
+  /** 🫁 ceux qui vivent ; `aFilmer` : celui qui joue se filme quand « Moi » s'ouvre ; `seFilme` : c'est en cours */
+  vies: ViePublique[];
+  aFilmer: boolean;
+  seFilme: boolean;
+  /** 🔑 (AL2) son compte : lui seul le voit */
+  compte: { email: string; tel: string };
   amis: AmiPublic[];
   pretes: RoleMini[];
   demandes: DemandeFigurant[];

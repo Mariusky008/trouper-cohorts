@@ -4,10 +4,12 @@
  * 💺 L'AMI (maquette https://claude.ai/artifact/JZvwP3zqYU1fTMP5GMCbkW, écrans 8 et 9) : « Kilian t'a gardé une place » → son
  * selfie, son prénom, sa ville, et une case à part pour les offres du commerce. Puis son billet : son petit ClikMe l'affiche.
  */
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PlacePublique } from "@/lib/direct/mini-clikme";
 import { reduireImage } from "@/lib/direct/reduire-image";
 import { appelMini } from "../../appel";
+import { ALBUM_OUVERT } from "@/lib/direct/mini-album";
 import { EcranMini, Trace, garderSurLeTelephone, miniDuTelephone } from "../../ecrans";
 import { Toile, offertPar } from "../../toile";
 
@@ -110,6 +112,11 @@ export function MaPlace({ jeton }: { jeton: string }) {
       }}
     >
       <h1>Je garde ma place</h1>
+      {ALBUM_OUVERT ? (
+        <Link className="pm-lien" style={{ textAlign: "center" }} href="/m/retrouver">
+          J’ai déjà un Mini-moi
+        </Link>
+      ) : null}
       <button type="button" className="pm-selfie" onClick={() => entree.current?.click()} style={selfie ? { backgroundImage: `url(${selfie})`, borderStyle: "solid" } : undefined} aria-label={selfie ? "Reprendre mon selfie" : "Mon selfie"} data-mon-selfie>
         {selfie ? null : (
           <>

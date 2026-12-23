@@ -6,9 +6,14 @@
  *   · Messages : ses amis, leurs surprises (`amis.tsx`) ;
  *   · Moi : son Mini-moi, ses souvenirs, son lien, le réglage du figurant, tout effacer.
  */
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MOUVEMENTS_MINI, mouvementMini, type Cible, type MouvementMini, type VideoDuJour, ROLES_MINI, costume, chezQui, estRoleMini, roleMini, ilYA, souvenirDuJour, type AmiPublic, type CarnetPublic, type FilPublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
+import { ALBUM_OUVERT } from "@/lib/direct/mini-album";
 import { Cadenas, EcranMini, SurLeSocle, Trace, garderSurLeTelephone } from "../ecrans";
+import { Album, Raconter, type ARaconter } from "./album";
+import { ChoisirQuiJoue } from "./moi-vivant";
+import { MonCompte } from "../compte";
 import { UneDemande } from "./figurant";
 import { Conversation, LaSurprise, Messages, Preter, RangeeAmis, SurprisePartie, UnAmi } from "./amis";
 import { IlEstAToi, JeReviens, Payer, TroisFacons } from "./ouvrir";
@@ -17,7 +22,7 @@ import { QueFaire, Studio, UnSouvenir, type Depart } from "./scene";
 
 type Onglet = "jouer" | "messages" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { quoi: "faire" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande"; id: string } | { quoi: "preter" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
+type Ouvert = { quoi: "faire" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande"; id: string } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton }: { jeton: string }) {
@@ -28,6 +33,8 @@ export function Petit({ jeton }: { jeton: string }) {
   const [ouvert, setOuvert] = useState<Ouvert>(null);
   const [ferme, setFerme] = useState<RoleMini | null>(null);
   const [voir, setVoir] = useState<"miens" | "amis">("miens");
+  /** 📒 l'histoire qu'il vient de coller */
+  const [neuf, setNeuf] = useState("");
 
   const appel = useCallback(
     async (action: string, plus: Record<string, unknown> = {}, mot = "") => {
@@ -35,7 +42,7 @@ export function Petit({ jeton }: { jeton: string }) {
       if (mot) setAttente(mot);
       try {
         const r = await fetch("/api/mini", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jeton, action, ...plus }) });
-        const j = (await r.json().catch(() => ({}))) as { carnet?: CarnetPublic; efface?: boolean; url?: string; fil?: FilPublic; surprise?: string; vue?: SurprisePublique; videos?: VideoDuJour[]; error?: string };
+        const j = (await r.json().catch(() => ({}))) as { carnet?: CarnetPublic; efface?: boolean; url?: string; fil?: FilPublic; surprise?: string; histoire?: string; autre?: string; vue?: SurprisePublique; videos?: VideoDuJour[]; error?: string };
         if (r.status === 404) {
           setC(null);
           return null;
@@ -84,6 +91,24 @@ export function Petit({ jeton }: { jeton: string }) {
     const t = window.setInterval(() => document.visibilityState === "visible" && void appel("suivre-mouvements"), 6_000);
     return () => window.clearInterval(t);
   }, [enTournage, appel]);
+  /** 🫁 « Moi » est ouvert : celui qui joue se filme, une fois (s'il le faut), et son téléphone repasse voir. */
+  const devantMoi = onglet === "moi" && Boolean(c?.album);
+  const aFilmer = devantMoi && c?.aFilmer ? c.role : "";
+  const demandes = useRef(new Set<string>());
+  useEffect(() => {
+    if (!aFilmer || demandes.current.has(aFilmer)) return;
+    demandes.current.add(aFilmer);
+    void fetch("/api/mini", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jeton, action: "donner-vie" }) })
+      .then((r) => (r.ok ? (r.json() as Promise<{ carnet?: CarnetPublic }>) : null))
+      .then((j) => j?.carnet && setC(j.carnet))
+      .catch(() => undefined);
+  }, [aFilmer, jeton]);
+  const seFilme = devantMoi && Boolean(c?.seFilme);
+  useEffect(() => {
+    if (!seFilme) return;
+    const t = window.setInterval(() => document.visibilityState === "visible" && void appel("suivre-vies"), 8_000);
+    return () => window.clearInterval(t);
+  }, [seFilme, appel]);
   /** 🎁 Une surprise : la regarder, c'est l'avoir vue. */
   const voirSurprise = useCallback(
     (surprise: string) =>
@@ -99,8 +124,13 @@ export function Petit({ jeton }: { jeton: string }) {
   useEffect(() => {
     if (lu.current) return;
     lu.current = true;
+    // (📒 `?album=1` : l'album, avant tout le monde)
+    const essai = new URLSearchParams(window.location.search).get("album") === "1";
+    if (essai) window.history.replaceState(null, "", window.location.pathname + window.location.hash);
     void appel("etat").then((j) => {
       if (!j?.carnet) return;
+      if (essai && !j.carnet.album) void appel("essayer-album").then((k) => k && setOnglet("moi"));
+      else if (essai) setOnglet("moi");
       garderSurLeTelephone(jeton);
       // (il arrive de chez le pro : ses trois places d'abord)
       if (window.location.hash === "#inviter" && !j.carnet.billet?.dort) {
@@ -139,11 +169,17 @@ export function Petit({ jeton }: { jeton: string }) {
     return (
       <EcranMini>
         <h1 style={{ marginTop: 80 }}>Ce lien n’est plus valable.</h1>
+        {ALBUM_OUVERT ? (
+          <Link className="pm-btn b" style={{ marginTop: 24, textAlign: "center", textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center" }} href="/m/retrouver">
+            Retrouver mon Mini-moi
+          </Link>
+        ) : null}
       </EcranMini>
     );
 
   const moi = c.roles.find((r) => r.cle === c.role) ?? c.roles[0];
   const sien = roleMini(c.role);
+  const vie = c.vies.find((v) => v.role === moi.cle);
   const ouvrir = (o: Ouvert) => {
     setErreur("");
     setFerme(null);
@@ -235,6 +271,39 @@ export function Petit({ jeton }: { jeton: string }) {
   const demande = ouvert?.quoi === "demande" ? c.demandes.find((d) => d.id === ouvert.id) : undefined;
   if (demande)
     return <UneDemande d={demande} attente={attente} erreur={erreur} retour={versMessages} repondre={(oui) => void appel("repondre-pro", { demande: demande.id, oui }, "Un instant…").then((j) => j && !oui && versMessages())} />;
+  if (ouvert?.quoi === "raconter") {
+    const { de } = ouvert;
+    const fini = (id = "") => {
+      setNeuf(id);
+      ouvrir(null);
+    };
+    return (
+      <Raconter
+        key={de.id ?? de.cle ?? "libre"}
+        de={de}
+        role={moi.cle}
+        image={moi.image}
+        vie={vie}
+        erreur={erreur}
+        attente={attente}
+        retour={() => ouvrir(null)}
+        coller={(x) => void appel("coller", { id: de.id, question: de.cle, ...x }, "On colle…").then((j) => j && fini(de.id ? "" : j.histoire))}
+        passer={de.cle ? () => void appel("pas-envie", { question: de.cle }, "Un instant…").then((j) => j && fini()) : undefined}
+        jeter={de.id ? () => void appel("jeter", { id: de.id }, "On la jette…").then((j) => j && fini()) : undefined}
+      />
+    );
+  }
+  if (ouvert?.quoi === "qui-joue")
+    return (
+      <ChoisirQuiJoue
+        c={c}
+        attente={attente}
+        erreur={erreur}
+        retour={() => ouvrir(null)}
+        choisir={(role) => void appel("role", { role })}
+        ouvrir={(role) => (c.droits.includes(role) ? void fabriquer(role) : ouvrir({ quoi: c.cles > 0 ? "cadenas" : "facons", role }))}
+      />
+    );
   if (ouvert?.quoi === "preter") return <Preter c={c} erreur={erreur} retour={() => ouvrir(null)} preter={(role, oui) => void appel("preter", { role, oui })} />;
   if (ouvert?.quoi === "partie") return <SurprisePartie jeton={ouvert.jeton} pour={ouvert.pour} encore={avecUnAmi} retour={versMessages} />;
   if (ouvert?.quoi === "surprise") {
@@ -302,7 +371,16 @@ export function Petit({ jeton }: { jeton: string }) {
           ["moi", "Moi"],
         ] as const
       ).map(([cle, nom]) => (
-        <button key={cle} type="button" aria-current={onglet === cle ? "page" : undefined} onClick={() => setOnglet(cle)} data-onglet-mini={cle}>
+        <button
+          key={cle}
+          type="button"
+          aria-current={onglet === cle ? "page" : undefined}
+          onClick={() => {
+            setOnglet(cle);
+            setNeuf("");
+          }}
+          data-onglet-mini={cle}
+        >
           <Trace t={cle} />
           {cle === "messages" && nouveaux ? (
             <i className="pm-pastille" aria-label={`${nouveaux} à voir`} style={{ fontStyle: "normal" }} data-pastille>
@@ -316,7 +394,7 @@ export function Petit({ jeton }: { jeton: string }) {
   );
 
   if (onglet === "messages") return <Messages c={c} nav={nav} ouvrir={ouvrirFil} voirDemande={(id) => ouvrir({ quoi: "demande", id })} surprendre={avecUnAmi} inviter={inviter} />;
-  if (onglet === "moi") {
+  if (onglet === "moi" || ouvert?.quoi === "compte") {
     const n = c.souvenirs.length;
     const vides = Math.max(0, 6 - n);
     const envoyer = async () => {
@@ -327,36 +405,29 @@ export function Petit({ jeton }: { jeton: string }) {
         setErreur("Lien copié. Garde-le pour toi : il ouvre ton Mini-moi.");
       }
     };
-    return (
-      <EcranMini nav={nav} attente={attente} erreur={erreur}>
-        <SurLeSocle src={moi.image} nom={sien.nom} dit={n > 1 ? "On en a vécu, des trucs !" : "Tout neuf, déjà culotté."} hauteur={172} boite={256} />
-        <div style={{ textAlign: "center", marginTop: 16 }}>
-          <div style={{ font: "800 34px/1 var(--pm-titre),sans-serif", color: "#ffd23f" }} data-nb-souvenirs>
-            {n} souvenir{n > 1 ? "s" : ""}
+    const scenes = (
+      <div className="pm-souvenirs">
+        {c.souvenirs.map((x) => {
+          const r = c.roles.find((y) => y.cle === x.role) ?? moi;
+          return (
+            <button key={x.id} type="button" className="pm-souvenir" onClick={() => ouvrir({ quoi: "souvenir", id: x.id })} aria-label={`${x.lieu || x.phrase}, le ${jourEnMots(x.le)}`} data-souvenir={x.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {x.photo ? <img src={x.photo} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null}
+              {/* (une scène composée ici est déjà complète) */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {x.scene ? null : <img src={r.image} alt="" style={{ position: "absolute", left: "50%", bottom: -6, height: 90, maxWidth: "none", transform: "translateX(-50%)" }} />}
+            </button>
+          );
+        })}
+        {Array.from({ length: vides }, (_, i) => (
+          <div key={i} className="pm-souvenir vide" aria-hidden="true">
+            ?
           </div>
-          <div style={{ fontSize: 15, color: "#d9cbe4", marginTop: 4 }}>
-            Né {chezQui(c.commerce)}, le {jourEnMots(c.ne)}
-          </div>
-        </div>
-        <div className="pm-souvenirs">
-          {c.souvenirs.map((x) => {
-            const r = c.roles.find((y) => y.cle === x.role) ?? moi;
-            return (
-              <button key={x.id} type="button" className="pm-souvenir" onClick={() => ouvrir({ quoi: "souvenir", id: x.id })} aria-label={`${x.lieu || x.phrase}, le ${jourEnMots(x.le)}`} data-souvenir={x.id}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {x.photo ? <img src={x.photo} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null}
-                {/* (une scène composée ici est déjà complète) */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {x.scene ? null : <img src={r.image} alt="" style={{ position: "absolute", left: "50%", bottom: -6, height: 90, maxWidth: "none", transform: "translateX(-50%)" }} />}
-              </button>
-            );
-          })}
-          {Array.from({ length: vides }, (_, i) => (
-            <div key={i} className="pm-souvenir vide" aria-hidden="true">
-              ?
-            </div>
-          ))}
-        </div>
+        ))}
+      </div>
+    );
+    const reglages = (
+      <>
         <button type="button" className="pm-regle" role="switch" aria-checked={c.figurant === true} onClick={() => void appel("figurant", { oui: c.figurant !== true })} data-regle-figurant style={{ marginTop: 22 }}>
           <span style={{ flex: 1 }}>
             <b>Les commerçants de {c.ville}</b>
@@ -380,6 +451,67 @@ export function Petit({ jeton }: { jeton: string }) {
         >
           Tout effacer
         </button>
+      </>
+    );
+    if (ouvert?.quoi === "compte")
+      return (
+        <MonCompte
+          c={c}
+          erreur={erreur}
+          attente={attente}
+          retour={() => ouvrir(null)}
+          envoyer={async (email) => Boolean(await appel("code", { email }, "Le code part…"))}
+          valider={async (email, code) => {
+            const j = await appel("poser-email", { email, code }, "Un instant…");
+            return j && { autre: j.autre };
+          }}
+          garder={async (x) => Boolean(await appel("profil", x))}
+        >
+          {reglages}
+        </MonCompte>
+      );
+    if (c.album) {
+      const a = c.album;
+      return (
+        <Album
+          c={c}
+          a={a}
+          image={moi.image}
+          vie={vie}
+          quiJoue={() => ouvrir({ quoi: "qui-joue" })}
+          nav={nav}
+          neuf={neuf}
+          erreur={erreur}
+          attente={attente}
+          monCompte={() => ouvrir({ quoi: "compte" })}
+          repondre={() => a.demande && ouvrir({ quoi: "raconter", de: { cle: a.demande.cle, question: a.demande.texte, dit: a.demande.dit, texte: "", public: "amis" } })}
+          raconter={() => ouvrir({ quoi: "raconter", de: { question: "", dit: "Je t’écoute.", texte: "", public: "amis" } })}
+          changer={(h) => ouvrir({ quoi: "raconter", de: { id: h.id, question: h.question, dit: "On change quoi ?", texte: h.texte, public: h.public } })}
+        >
+          <h2 style={{ marginTop: 30 }}>Mes scènes</h2>
+          <p style={{ margin: "2px 0 0", fontSize: 15, color: "#d9cbe4" }}>
+            <span data-nb-souvenirs>
+              {n} souvenir{n > 1 ? "s" : ""}
+            </span>
+            , né {chezQui(c.commerce)} le {jourEnMots(c.ne)}
+          </p>
+          {scenes}
+        </Album>
+      );
+    }
+    return (
+      <EcranMini nav={nav} attente={attente} erreur={erreur}>
+        <SurLeSocle src={moi.image} nom={sien.nom} dit={n > 1 ? "On en a vécu, des trucs !" : "Tout neuf, déjà culotté."} hauteur={172} boite={256} />
+        <div style={{ textAlign: "center", marginTop: 16 }}>
+          <div style={{ font: "800 34px/1 var(--pm-titre),sans-serif", color: "#ffd23f" }} data-nb-souvenirs>
+            {n} souvenir{n > 1 ? "s" : ""}
+          </div>
+          <div style={{ fontSize: 15, color: "#d9cbe4", marginTop: 4 }}>
+            Né {chezQui(c.commerce)}, le {jourEnMots(c.ne)}
+          </div>
+        </div>
+        {scenes}
+        {reglages}
       </EcranMini>
     );
   }

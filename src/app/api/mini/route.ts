@@ -7,9 +7,13 @@
  * (MC5) `preter` {role, oui} ; `demander` {ami, role} ; `fil` {ami} ; `mot` {ami, texte} ; `surprise` {place, textes, role, amis, image} ;
  * `voir-surprise` et `retirer-surprise` {surprise} ; `quitter-ami` {ami}.
  * (MC6) `repondre-pro` {demande, oui}. (MC7) `ouvrir-mouvement` {mouvement}, `suivre-mouvements`, `videos-du-jour`.
- * Sans petit ClikMe : `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
+ * (AL1, `docs/univers/album.md`) `essayer-album` ; `coller` {id?, question?, texte, public} ; `pas-envie` {question} ; `jeter` {id}.
+ * `donner-vie` (celui qui joue se filme, assis), `suivre-vies`.
+ * (AL2) `code` {email} ; `poser-email` {email, code} (rend `autre`, le lien d'un autre Mini-moi, si cet e-mail en garde déjà un) ;
+ * `profil` {prenom, ville, tel}.
+ * Sans petit ClikMe : `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { miniAllumee } from "@/lib/direct/mini-clikme";
 import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, garderScene, retirerSouvenir } from "@/lib/direct/mini-clikme-serveur";
@@ -19,6 +23,9 @@ import { ouvrirMouvement, suivreMouvements } from "@/lib/direct/mini-mouvement-s
 import { videosDuJourMini } from "@/lib/direct/mini-jour-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
+import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
+import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
+import { donnerVie, suivreVies } from "@/lib/direct/mini-vivant-serveur";
 import { photoDe } from "@/lib/direct/serie-pro-serveur";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +46,15 @@ export async function POST(request: Request) {
     if (action === "voir-place") {
       const place = await placePublique(supabase, p?.place);
       return place ? NextResponse.json({ ok: true, place }) : non("Cette place n’existe plus.", 404);
+    }
+    if (action === "retrouver-code") {
+      // (🤫 la réponse part avant la recherche : ni ses mots ni sa vitesse ne disent si cet e-mail est connu)
+      after(() => codePourRetrouver(supabase, p?.email).catch((e) => console.warn("[mini] retrouver", e instanceof Error ? e.message : String(e))));
+      return NextResponse.json({ ok: true });
+    }
+    if (action === "retrouver") {
+      const r = await retrouver(supabase, p?.email, p?.code);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, mini: r.jeton });
     }
     if (action === "voir-comptoir") {
       const comptoir = await comptoirPublic(supabase, p?.comptoir);
@@ -111,6 +127,28 @@ export async function POST(request: Request) {
     } else if (action === "repondre-pro") {
       const r = await repondreFigurant(supabase, c, p?.demande, p?.oui === true);
       if ("erreur" in r) return non(r.erreur, r.statut);
+    } else if (action === "donner-vie") {
+      c = await donnerVie(supabase, c);
+    } else if (action === "suivre-vies") {
+      c = await suivreVies(supabase, c);
+    } else if (action === "essayer-album") {
+      c = await essayerAlbum(supabase, c);
+    } else if (action === "coller" || action === "pas-envie" || action === "jeter") {
+      const r = action === "coller" ? await coller(supabase, c, { id: p?.id, question: p?.question, texte: p?.texte, public: p?.public }) : action === "jeter" ? await jeter(supabase, c, p?.id) : await pasEnvie(supabase, c, p?.question);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      return NextResponse.json({ ok: true, histoire: r.id, carnet: await carnetPublic(supabase, c) });
+    } else if (action === "code") {
+      const r = await demanderCode(supabase, p?.email);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true });
+    } else if (action === "poser-email") {
+      const r = await poserEmail(supabase, c, p?.email, p?.code);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      if ("autre" in r) return NextResponse.json({ ok: true, autre: r.autre });
+      c = r.carnet;
+    } else if (action === "profil") {
+      const r = await changerProfil(supabase, c, { prenom: p?.prenom, ville: p?.ville, tel: p?.tel });
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      c = r.carnet;
     } else if (action === "comptoir") {
       const r = await auComptoir(supabase, c, p?.comptoir);
       if ("erreur" in r) return non(r.erreur, r.statut);

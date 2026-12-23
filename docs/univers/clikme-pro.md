@@ -667,7 +667,9 @@ détourage le laissait.
   (sur le vert) et `assis.webp` (détouré) gardent leur nom et leur rôle, sans siège à effacer.
 - Son Ange, son Démon (`consigneMemeAuBord`) et les personnages inventés (`consigneAutreAuBord`) partent de son Mini-moi
   avec le même moteur. Le client invité et le client de l'avis (rôle normal) aussi.
-- Restent chez Google : les rôles Ange/Démon choisis par le client (petit ClikMe), les scènes et le spectacle. Sans clé
+- Les rôles du client (Ange, Démon, Héros… : `tenueDuRole`), l'ami d'une place réservée et les cadenas du petit ClikMe
+  (`changementDeRole`, à partir d'un Mini-moi déjà à lui) y sont passés aussi.
+- Restent chez Google : la pose debout des mouvements (petit ClikMe), les scènes et le spectacle. Sans clé
   OpenAI, l'ancien chemin sert encore.
 - Coût d'une image : ≈ 0,05 $ au lieu de 0,067 $ (`COUTS`, `COUT_AVIS`) ; les rushes ne changent pas.
 
