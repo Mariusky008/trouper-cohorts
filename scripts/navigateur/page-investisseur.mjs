@@ -29,6 +29,15 @@ for (const [nom, width, height] of [["téléphone", 390, 844], ["petit télépho
   page.on("response", (x) => x.status() >= 400 && x.url().startsWith(BASE) && fautes.push(`${x.status()} ${x.url()}`));
   await page.goto(`${BASE}/investisseur?i=essai`);
   await page.waitForSelector("#entrer:visible");
+  // la question 4 : six mois de la vie d'un Mini-moi, puis son clone sans passé
+  await page.evaluate(() => localStorage.setItem("clikme-investisseur-2-essai", JSON.stringify({ pas: 8, max: 8, pari: "demon" })));
+  await page.reload();
+  await page.click("#reprendre");
+  await page.click("#vivre");
+  await page.waitForSelector("#vivre.rouge:not([disabled])");
+  ok((await page.locator(".vie li.la").count()) === 4 && (await page.innerText("#jour")) === "180", `${nom} : la vie de Fabiano, du jour 1 au jour 180`);
+  await page.click("#vivre");
+  ok(await page.locator(".vie.clone").isVisible(), `${nom} : le clone arrive sans passé`);
   await page.evaluate(() => localStorage.setItem("clikme-investisseur-2-essai", JSON.stringify({ pas: 9, max: 9, pari: "demon" })));
   await page.reload();
   await page.click("#reprendre");
