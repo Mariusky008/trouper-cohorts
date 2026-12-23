@@ -257,18 +257,26 @@ function q3() {
   $('pros').oninput = ev => { n = combien(+ev.target.value); maj(); if (n >= S2 && !palier) { palier = true; dire([['a', 'Là, c’est la saison 2. Continuez, prenez de la hauteur.']]); } if (n >= N) montrer3(); };
   $('pros').onchange = () => { if (n >= 5000) montrer3(); };
 }
-/* 4. Jouer le gros concurrent : trois attaques, trois choses qu'il ne prend pas d'un coup */
+/* 4. Plus un Mini-moi joue, plus il prend de la valeur : on le laisse vivre six mois, puis on essaie de le copier.
+   L'histoire est imaginée, et l'écran le dit. Jamais « impossible à copier », jamais de valeur en argent. */
+const VIE = [[8, 'fabiano', 'Défi du burger chez Kilian'], [41, 'elodie', 'Invité par son amie Élodie'], [97, 'boulangere', 'Invité par la boulangère'], [180, 'kilian', 'Rival officiel de Kilian']];
 function q4() {
-  const P = [['Baisser le prix', 'kilian', 'La mémoire', '« Mes personnages, mon histoire, mes clients : tout est déjà ici. »'], ['Copier l’outil', 'boulangere', 'La rue', '« Kilian joue avec moi. Chez vous, il jouerait seul. »'], ['Attaquer toute la ville', 'elodie', 'Le terrain', '« Alors il faudra pousser chaque porte. Une par une. »']];
-  poserQ(3, `<p class="aide">À vous de jouer le gros. Essayez de prendre Kilian à ClikMe.</p>
-  <div class="resil"><img src="img/kilian.webp" alt="Kilian, patron du restaurant"><div id="voix"><p class="v gros"><span><small>Vous, le gros</small>${fr('« Même outil, et moins cher ! »')}</span></p></div></div><button class="btn large rouge" id="attaque">${P[0][0]}</button>`);
+  poserQ(3, `<p class="aide" id="aide4">Voici Fabiano, un client de Kilian. Son Mini-moi vient de naître.</p>
+  <div class="vie"><div class="perso"><img src="img/fabiano.webp" alt="Le Mini-moi de Fabiano"><b>Jour <span id="jour">1</span></b></div><ol>${VIE.map(() => '<li></li>').join('')}</ol></div>
+  <div id="clone"></div><button class="btn large" id="vivre">Laisser passer six mois</button><p class="petit">Une histoire imaginée, pour vous montrer le principe.</p>`);
   dire([['d', 'Votre idée marche ? Alors quelqu’un de plus riche va la copier.']]);
-  let k = 0; const b = $('attaque');
+  const li = $('corps').querySelectorAll('.vie li'), b = $('vivre'); let h = 0; arret = () => clearInterval(h);
+  const copier = () => {
+    b.remove(); $('aide4').hidden = true; bruit('zip');
+    $('clone').innerHTML = `<div class="vie clone"><div class="perso"><img src="img/fabiano.webp" alt="Son clone, tout gris"><b>Votre clone</b></div><p>${fr('« Bonjour. On se connaît ? »')}<small>Aucun épisode. Aucun ami. Aucun quartier.</small></p></div>`;
+    reponse(3, 'Un gros peut copier l’outil. Pas la vie de nos Mini-moi.', 'Leurs épisodes, leurs amis, leur quartier : chaque scène jouée creuse l’écart. La saison 2 sert à prendre cette avance à Bordeaux, avant les autres.', 'Et maintenant ?', [['d', 'Même tête, zéro souvenir. Mon clone est nul en soirée.']]);
+  };
+  const montre = i => { const [j, img, t] = VIE[i]; li[i].className = 'la'; li[i].innerHTML = `<img class="${img}" src="img/${img}.webp" alt=""><span><small>Jour ${j}</small>${fr(t)}</span>`; bruit('pop'); };
   b.onclick = () => {
-    const p = P[k++]; $('voix').insertAdjacentHTML('beforeend', `<p class="v"><img src="img/${p[1]}.webp" alt=""><span><small class="mur">${p[2]}</small>${fr(p[3])}</span></p>`); bruit(k % 2 ? 'pop' : 'zip');
-    if (k < 3) { b.textContent = P[k][0]; return; }
-    $('corps').querySelector('.aide').hidden = true; b.remove();
-    reponse(3, 'Un gros peut copier l’outil. Pas une rue déjà prise.', 'Chaque commerce qui entre rend la série plus utile à ses voisins. D’où l’urgence : 300 pros à Bordeaux, avant les autres. C’est ce que finance la saison 2.', 'Et maintenant ?', [['d', 'Tout se copie, sauf l’avance. Il faut la prendre maintenant.']]);
+    b.disabled = true; bruit('clic'); let j = 1, i = 0;
+    const fin = () => { clearInterval(h); $('aide4').textContent = 'Plus un Mini-moi joue, plus il prend de la valeur.'; $('aide4').className = 'aide forte'; b.disabled = false; b.className = 'btn large rouge'; b.textContent = 'Copier Fabiano'; b.onclick = copier; dire([['a', 'Ses amis l’invitent, avec son accord. Chaque rôle s’ajoute à son histoire.']]); };
+    if (calme) { VIE.forEach((_, k) => montre(k)); $('jour').textContent = 180; return fin(); }
+    h = setInterval(() => { j = Math.min(180, j + 2); $('jour').textContent = j; while (i < VIE.length && j >= VIE[i][0]) montre(i++); if (j >= 180) fin(); }, 38);
   };
 }
 const JEUX = [q1, q2, q3, q4];
@@ -306,7 +314,7 @@ function final() {
   arret = () => $('jpfilm').querySelector('video')?.pause(); majSuivi();
   $('nom2').value = S.nom; const n = S.fini.length;
   $('tampon').textContent = n === 4 ? 'Saison 1 terminée' : n ? `${n} épisode${n > 1 ? 's' : ''} sur 4` : 'En visite';
-  $('score').innerHTML = [['Ça attire ?', 'Un personnage, oui'], ['C’est du travail ?', 'Une photo par semaine'], ['C’est rentable ?', '29,90 € HT, dont 5 € d’IA'], ['On peut copier ?', 'L’outil, pas la rue']].map((l, i) => `<div class="${S.rep.includes(i) ? 'oui' : ''}"><dt>${fr(l[0])}</dt><dd>${l[1]}</dd></div>`).join('');
+  $('score').innerHTML = [['Ça attire ?', 'Un personnage, oui'], ['C’est du travail ?', 'Une photo par semaine'], ['C’est rentable ?', '29,90 € HT, dont 5 € d’IA'], ['On peut copier ?', 'L’outil, pas leur histoire']].map((l, i) => `<div class="${S.rep.includes(i) ? 'oui' : ''}"><dt>${fr(l[0])}</dt><dd>${l[1]}</dd></div>`).join('');
   majMessage(); majSelfie(); bruit('stinger'); etincelles();
   dire([['a', S.pari === 'd' ? 'Vous vouliez des chiffres, vous les avez. On en parle ?' : 'Vous aimez les idées neuves. Alors, on tourne la suite ?'], ['d', 'Il vous en reste une ? Posez-la à Jean-Philippe. Moi, je note.']], $('bulle2'));
 }
