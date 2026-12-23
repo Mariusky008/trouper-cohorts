@@ -45,7 +45,7 @@ demandées. Plus on s'en sert, plus on perdrait à partir.
 ### 3.2 Quelqu'un me demande (2, 3)
 
 - La question en grand, avec la tête de celui qui demande. J'écris ma réponse (240 signes).
-- **Qui peut le voir ?** Tous / Mes amis / Juste <prénom>. « Mes amis » est coché au départ.
+- **Qui peut le voir ?** Ceux qui ont mon lien / Mes amis / Juste <prénom>. « Mes amis » est coché au départ.
 - « Coller dans mon album » : l'autocollant tombe à sa place, le compteur monte, celui qui a demandé est prévenu.
 - Un autocollant se relit d'un toucher (il le raconte dans sa bulle). Je peux changer le texte, qui le voit, ou le jeter.
 - « Pas envie » : la question s'en va, sans explication à celui qui l'a posée.
@@ -55,13 +55,16 @@ demandées. Plus on s'en sert, plus on perdrait à partir.
 - Un lien public, **différent de mon lien secret** : il ouvre mon album, jamais mon petit ClikMe.
 - Dans WhatsApp : mon Mini-moi au bord, trois autocollants, « Demande-lui ce que tu n'oses pas me demander ».
 - Je peux couper ce lien ou en refaire un à tout moment ; l'ancien ne s'ouvre plus.
+- **Ouvert dès 15 ans**, avec des protections allumées d'office pour les 15-17 ans (§ 6.2).
 
 ### 3.4 Quelqu'un arrive (5)
 
 - Il voit l'album : seulement ce que j'ai ouvert à lui. Il touche un autocollant, mon Mini-moi le raconte.
 - Une case « Ta question » l'attend, à son nom. Avant d'écrire, il lit : « Kilian verra ta question. Il peut venir te répondre. »
 - Pour demander, il donne son prénom. **Pas besoin de Mini-moi ni de compte** : sa place au bord reste vide (« Et le tien ? »).
-- Mon Mini-moi sait : il répond. Il ne sait pas : « Il me l'a jamais raconté. Je l'appelle ! », et la question part chez moi.
+- **Il n'est pas encore mon ami ?** Je vois d'abord sa question et je choisis : Répondre, Refuser, ou Accepter en ami. Avant mon
+  oui, pas de conversation. Il lit « Ta question est partie. », rien de plus : ni refusé, ni mon âge.
+- Mon Mini-moi sait : il répond (chez un 15-17 ans, seulement à ses amis : § 6.2). Il ne sait pas : « Il me l'a jamais raconté. Je l'appelle ! », et la question part chez moi.
 - « Et toi ? » : mon Mini-moi peut lui retourner la question. Sa réponse reste dans la conversation ; s'il a un petit ClikMe,
   il peut la coller dans **son** album. S'il dit non, rien n'est gardé ailleurs.
 
@@ -70,7 +73,7 @@ demandées. Plus on s'en sert, plus on perdrait à partir.
 - **En haut**, les deux Mini-moi au bord disent le dernier message. **Dessous**, tout ce qui s'est déjà écrit, comme sur
   WhatsApp : blanc pour l'autre, jaune pour mon Mini-moi, vert pour moi en vrai, avec le jour et l'heure.
 - **En bas**, j'écris. Je choisis d'abord qui parle : **Moi**, ou **Mini-moi** (je lui souffle quoi dire).
-- J'envoie aussi une photo, ou **ma vraie voix**. La voix, c'est toujours « Moi ».
+- J'envoie aussi une photo, ou **ma vraie voix**, entre amis acceptés. La voix, c'est toujours « Moi ».
 - « Élodie est là » s'affiche quand elle a la conversation ouverte ; de son côté, elle voit quand je suis là.
 - Quand c'est moi qui parle, elle voit « Kilian, en vrai ». Ma vraie photo à côté est **facultative**.
 - Une réponse à une question peut se **coller dans mon album** depuis la conversation.
@@ -136,20 +139,80 @@ en direct, le compte par e-mail.
 
 ## 6. La vie privée et la sécurité
 
-- **Ce qui est dit à qui** : le choix « Tous / Mes amis / Juste X » est vérifié au serveur à chaque lecture et à chaque réponse.
+### 6.1 Pour tout le monde
+
+- **Ce qui est dit à qui** : le choix « Ceux qui ont mon lien / Mes amis / Juste X » est vérifié au serveur à chaque lecture et à chaque réponse.
   Une histoire changée ou jetée disparaît tout de suite, partout.
 - **Avant la première histoire**, une ligne : « Ne raconte que ce que tu veux bien qu'on répète. »
-- **Bloquer et Signaler** dans chaque conversation. Bloqué, le visiteur ne peut plus écrire. Insultes, menaces et sexe
-  explicite sont refusés (`motInterdit`), dans les questions comme dans les réponses.
-- **Moins de 18 ans** : pas de « Tous », pas d'inconnus. Le lien public ne s'ouvre qu'à partir de 18 ans ; avant, seuls les
-  amis déjà là posent des questions. On demande donc l'âge au premier partage.
+- **Bloquer et Signaler** : un seul toucher chacun, dans chaque conversation et sur chaque question. Bloqué, il ne peut plus
+  écrire et n'en est pas averti. Insultes, menaces et sexe explicite sont refusés (`motInterdit`), questions et réponses.
+- **Hors de Google** : `noindex` sur la page et ses images, aucun annuaire, aucune recherche de personnes, aucune suggestion
+  d'inconnus. On n'arrive sur un album que par son lien.
+- **Jamais montrés à personne** : e-mail, téléphone, âge, ville. Un numéro, une adresse, un lien ou un pseudo de réseau est
+  refusé dans une question (`refusDuMessage`, déjà en service dans les salons).
+- **Il se présente comme une IA** : au premier message, « Je suis le Mini-moi de Kilian, une IA. Je répète ce qu'il m'a raconté. »
 - **Une histoire qui parle de quelqu'un d'autre** peut lui déplaire : « Signaler » la cache, le temps que je la revoie.
 - **Tout effacer** efface aussi l'album, les questions, les conversations, les photos, les voix, le lien public et le compte. Un
   visiteur peut effacer ce qu'il a écrit.
 - **Mon vrai visage** : le selfie n'est jamais gardé (règle du petit ClikMe). La photo montrée « en vrai » en est donc une
   autre, que je choisis exprès, ou rien.
-- À faire relire par un juriste avant d'ouvrir à grande échelle : les histoires sont des données personnelles, parfois
-  sensibles, et les questions écrites passent par le fournisseur du modèle.
+
+### 6.2 Dès 15 ans : les protections des 15-17 ans
+
+Décidé par le propriétaire le 23 décembre 2026 (« notre public sera les 15 ans et plus ») : **le profil et son lien sont ouverts
+dès 15 ans**. Chez les 15-17 ans, ceci est allumé d'office :
+
+| Protection | Ce qui se passe |
+|---|---|
+| Les questions d'inconnus passent d'abord par lui | il accepte ou refuse ; sans réponse, rien ne se passe |
+| Avant d'être un ami accepté | une question à la fois ; ni conversation, ni direct, ni photo, ni voix. On ne lui montre pas qu'il est là |
+| Mini-moi qui répond tout seul (AL5) | éteint au départ ; il peut l'allumer, pour ses amis seulement. Un inconnu n'a que les autocollants ouverts à son lien, racontés mot pour mot |
+| Ses histoires | « Mes amis » au départ. Un nom d'école, une adresse ou un numéro repéré : on l'arrête et on lui explique pourquoi |
+| Sa vraie photo | pas proposée : son Mini-moi la remplace |
+| Notifications | aucune entre 22 h et 7 h |
+| Les commerçants, le figurant, les achats | inchangés : figurant à partir de 18 ans, achat avec l'accord d'un parent |
+
+**Un adulte qui aborde un mineur, ou l'inverse** : dès que l'un des deux a moins de 18 ans, les mêmes limites valent **des deux
+côtés**, même chez l'adulte et quels que soient ses réglages. Le mineur voit « 18 ans ou plus » à côté du prénom avant
+d'accepter. L'adulte, lui, n'apprend jamais qu'il parle à un mineur : il lit les mêmes mots que chez tout le monde.
+
+**L'âge** : on le demande une fois, à qui garde un Mini-moi et à qui pose une question (l'année de naissance). Le petit ClikMe en
+ligne ne le demande pas aujourd'hui, sauf pour un achat ou le figurant. Moins de 15 ans : le lien et les questions restent fermés.
+Âge inconnu : traité comme un 15-17 ans (la règle de `figurines-photo.md`). On ne montre jamais l'âge exact, et passer de mineur à
+majeur ne se fait pas d'un toucher. **Limite, dite franchement** : c'est une déclaration, on peut mentir. Les protections n'en
+dépendent donc pas toutes : pour tout le monde, un inconnu passe d'abord par une demande.
+
+**Les parents** : une adresse simple pour faire effacer le compte de leur enfant.
+
+### 6.3 Ce que dit la loi (vérifié le 23 décembre 2026)
+
+- **À 15 ans, l'accord d'un parent n'est plus exigé pour les données.** C'est en dessous de 15 ans qu'il faut l'accord du mineur
+  **et** d'un parent (loi Informatique et Libertés, art. 45 ;
+  [CNIL, recommandation 4](https://cnil.fr/fr/recommandation-4-rechercher-le-consentement-dun-parent-pour-les-mineurs-de-moins-de-15-ans)).
+- **Mais ce n'est pas une « majorité numérique ».** La CNIL admet qu'un jeune s'inscrive seul dès 15 ans si le service est adapté aux
+  mineurs, protège leurs données, les informe clairement, et si les parents peuvent demander l'effacement
+  ([recommandation 1](https://cnil.fr/fr/recommandation-1-encadrer-la-capacite-dagir-des-mineurs-en-ligne)). C'est une position de la CNIL, pas
+  une règle écrite dans la loi.
+- **Aucune interdiction des réseaux sociaux n'est en vigueur.** Celle des moins de 15 ans a été censurée le 14 août 2026
+  ([décision 2026-911 DC](https://www.droit-technologie.org/wp-content/uploads/2026/08/Decision-Conseil-constitutionnel.pdf)).
+- **Un nouveau projet de loi arrive vite** : présenté le 17 décembre, à l'Assemblée le 18 janvier 2027. Il ne ferme rien aux 15-17 ans,
+  mais il vise les services où l'on peut être **contacté par un compte inconnu**, ce que fait notre lien. S'il nous concerne, il faudrait
+  **vérifier l'âge** des nouveaux comptes dès le 1er avril 2027 et de tous dès le 1er août
+  ([compte rendu du Conseil des ministres](https://www.info.gouv.fr/conseil-des-ministres/compte-rendu-du-conseil-des-ministres-du-17-12-2026)). Le texte peut
+  encore changer. À relire avant AL3.
+- **Les règles européennes de protection des mineurs** (DSA, art. 28 et ses lignes directrices) demandent un compte privé d'office, pas de
+  contact par des comptes non acceptés, une IA éteinte d'office, et jugent la simple déclaration d'âge insuffisante. Les entreprises de moins
+  de 50 personnes sous 10 M€ [en sont exclues](https://merlin.obs.coe.int/article/10383) ; on suit quand même les trois premières
+  ([résumé d'un cabinet](https://www.algoodbody.com/files/uploads/news_insights_pub/Protection_of_minors_on_online_platforms_DSA_Guidelines.pdf)).
+- **Dire qu'on parle à une IA est obligatoire** depuis le 2 août 2026 (règlement européen sur l'IA, art. 50 ;
+  [analyse](https://www.legalithm.com/en/blog/eu-ai-act-what-applies-2-august-2026)).
+
+**À confirmer par un juriste avant d'ouvrir AL3** :
+1. ClikMe est-il un « réseau social » au sens du futur texte, et une petite société y échappe-t-elle ? Faudra-t-il vérifier l'âge, et comment ?
+2. Un 15-17 ans peut-il accepter seul les conditions d'utilisation, au-delà de ses données ?
+3. Son Mini-moi montré à ceux qui ont le lien : c'est son image. Faut-il l'accord des parents ?
+4. Des histoires parfois sensibles (santé, religion, amours) envoyées à un modèle hors de chez nous : quel accord, quelle analyse d'impact ?
+5. Que faire et qui prévenir en cas de signalement grave.
 
 ## 7. Ce que ça coûte
 
@@ -175,7 +238,7 @@ Un lot, une PR, un essai (`scripts/navigateur/mini-album-*.mjs`, sur le faux Sup
 |---|---|---|---|---|
 | **AL1** | Moi devient l'album : les questions de mon Mini-moi, répondre, coller, qui peut le voir, les niveaux, « Mes scènes » dessous | 1 à 3 | remplir son album | à faire |
 | **AL2** | Mon compte : e-mail, code, retrouver son Mini-moi ; les réglages déménagent | 8 | changer de téléphone | à faire |
-| **AL3** | Le lien public, l'album vu par un autre, sa question arrive chez moi (sans IA), l'âge, bloquer, signaler | 4, 5 | un ami demande, je réponds, il voit | à faire |
+| **AL3** | Le lien public, l'album vu par un autre, sa question arrive chez moi (sans IA), accepter ou refuser, l'âge et les protections des 15-17 ans (§ 6.2), bloquer, signaler | 4, 5 | un ami demande, je réponds, il voit | à faire |
 | **AL4** | La conversation : les deux au bord, les messages passés, un fichier par personne, « Moi » ou « Mini-moi », photo, voix | 6, 7 | se parler | à faire |
 | **AL5** | Le Mini-moi répond tout seul : le modèle, les plafonds, « Je l'appelle ! », « Et toi ? » | 5, 6 | poser dix questions d'affilée | à faire |
 | **AL6** | Le direct : « est là », relecture rapide, prévenir | 6, 7 | le surprendre en pleine conversation | à faire |
@@ -190,7 +253,8 @@ combien reçoivent une réponse, et combien reviennent la semaine suivante.
 
 1. **Un visiteur parle sans avoir de Mini-moi.** Il en obtient un comme aujourd'hui : par une place chez un pro, ou en le créant
    sur clikme.fr. On ne lui en offre pas un d'office : une image coûte ≈ 0,07 $ par personne.
-2. **Le lien public est réservé aux 18 ans et plus** ; les plus jeunes gardent l'album entre amis.
+2. **Le lien est ouvert dès 15 ans** (décidé par le propriétaire le 23 décembre 2026), avec les protections du § 6.2. À confirmer :
+   chez les adultes aussi, un inconnu passe d'abord par une demande.
 3. **Diamant à 12 histoires** : la maquette l'annonce sans dire combien.
 4. **Mon Mini-moi se tait dix minutes** quand je prends la parole.
 5. **Mes scènes (les souvenirs) restent**, sous l'album.
