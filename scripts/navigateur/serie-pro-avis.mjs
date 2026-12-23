@@ -191,7 +191,7 @@ p.on("pageerror", (x) => erreurs.push(String(x)));
 p.on("console", (x) => x.type() === "error" && !/Failed to load resource|favicon|404|media/i.test(x.text()) && erreurs.push(x.text()));
 await p.goto(`${BASE}/serie-pro/avis/${J}`, { waitUntil: "networkidle" });
 await p.waitForSelector("[data-faire-mon-mini-moi]", { timeout: 20_000 });
-vrai((await p.textContent("body")).includes("Chez Kilian te garde une place") && !(await p.textContent("body")).toLowerCase().includes("figurine"), "📱 l'invitation : « Chez Kilian te garde une place » (et jamais « figurine »)");
+vrai((await p.innerText("body")).includes("Chez Kilian te garde une place") && !(await p.innerText("body")).toLowerCase().includes("figurine"), "📱 l'invitation : « Chez Kilian te garde une place » (et jamais « figurine »)");
 await p.screenshot({ path: `${D}/avis-1-invitation.png` });
 await p.click("[data-faire-mon-mini-moi]");
 await p.waitForSelector("[data-plus-de-mini-moi]");

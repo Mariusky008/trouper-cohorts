@@ -119,7 +119,7 @@ Prix TTC. Avant de payer, une case obligatoire : il veut son Mini-moi tout de su
 | **MC6** | Le figurant : la recherche du pro, la demande, Oui / Non | 41, 47 à 51 | à faire |
 | **MC7** | Une vidéo, les mouvements, la balade, Double Verdict, la vidéo du jour, la voix | 22, 23, 27, 29 | à faire |
 
-Un lot = une PR et son essai. L'interrupteur s'allume quand MC1 à MC4 sont en ligne et que le propriétaire l'a essayé.
+MC1 à MC4 sont dans la même PR (#667, un commit et un essai par lot) ; ensuite, un lot = une PR et son essai. L'interrupteur s'allume quand MC1 à MC4 sont en ligne et que le propriétaire l'a essayé.
 
 ## 6. À faire vérifier par un juriste avant l'ouverture
 
