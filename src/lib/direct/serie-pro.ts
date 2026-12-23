@@ -267,9 +267,15 @@ const MEME =
 
 /** 📸 Du selfie d'une vraie personne à son Mini-moi assis (sa tenue : celle de son métier dans ce commerce). */
 export function consigneDepuisSelfie(o: { metierCommerce: string; metier: string }): string {
+  return consigneSelfieEnTenue(
+    `Outfit: what they would wear at work in this business (in French: « ${texteCourt(o.metierCommerce, 40)} », their job: « ${texteCourt(o.metier, 40)} »), with a small detail of the trade; closed lips, a friendly expression.`,
+  );
+}
+/** 📸 Pareil, avec une tenue déjà écrite (🎭 les rôles du petit ClikMe, `mini-clikme.ts`). */
+export function consigneSelfieEnTenue(tenue: string): string {
   return [
     `${STYLE} Based on the reference photo of a real person: preserve their recognizable identity — the shape of their nose, eyes, eyebrows, jawline and face, their age, skin tone, hair colour and hairstyle, facial hair (never add any). If they wear glasses, keep them; if not, add none.`,
-    `Outfit: what they would wear at work in this business (in French: « ${texteCourt(o.metierCommerce, 40)} », their job: « ${texteCourt(o.metier, 40)} »), with a small detail of the trade; closed lips, a friendly expression.`,
+    tenue,
     ASSIS,
   ].join("\n");
 }

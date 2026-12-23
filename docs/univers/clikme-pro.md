@@ -576,6 +576,8 @@ dans la CI (réponses enregistrées).
 
 ### 12.10 L'option avis et le parrainage (22 décembre 2026)
 
+**La suite côté client (son rôle, garder son Mini-moi, y jouer) : `mini-clikme.md`, qui l'emporte pour ce que voit le client.**
+
 Maquette validée par le propriétaire le 22 décembre 2026 : https://claude.ai/artifact/EmRFP67BAtkrKZin9DyMAY. Prix choisi
 par lui : **un pack de 30 clients avec leur Mini-moi pour 9,90 €, sans date limite** (précisé le 22 décembre 2026, 9 h 14 :
 « 9,90 pour 30 clients plutôt que par mois ») ; pack vide, rien n'est bloqué, le client s'assoit en silhouette ; le pro

@@ -138,6 +138,10 @@ jouée par son Mini-moi et ceux de son équipe, les prototypes vidéo, les deux 
 professionnels), lisez d'abord `docs/univers/clikme-pro.md` : cahier du 20 décembre 2026 (bible § 10, écrans
 § 11, technique et lots § 12) ; on code l'appli complète depuis le 20 décembre 2026.
 
+**Si vous travaillez sur le petit ClikMe** (`/m/<jeton>` : le client qui a laissé son avis chez un pro choisit son rôle, garde
+son Mini-moi et joue avec ; la place réservée, les cadenas, les surprises, les souvenirs, le figurant ; l'interrupteur
+`miniAllumee()`), lisez d'abord `docs/univers/mini-clikme.md` : cahier du 23 décembre 2026, en sept lots (MC1 à MC7).
+
 **Si vous touchez à la page d'accueil de clikme.fr** (les deux portes « Créer mon Mini-moi » et « Je suis commerçant » vers
 pro.clikme.fr ; l'ancien accueil gardé à `/commercants`), lisez d'abord `docs/accueil.md` : décidée le 20 décembre 2026.
 

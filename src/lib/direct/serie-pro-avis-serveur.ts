@@ -73,6 +73,7 @@ import {
   type ScenarioAvis,
 } from "./serie-pro-avis";
 import { court } from "./serie-pro-semaine";
+import { consigneSelfieRole, estRoleMini, miniAllumee } from "./mini-clikme";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T | { erreur: string; statut: number };
@@ -520,10 +521,27 @@ export async function avisDuClient(
   return a && s(cle) && a.cle === empreinte(s(cle)) ? a : null;
 }
 
+// 🎭 (le petit ClikMe, `mini-clikme-serveur.ts`) où est rangé son avis ; le noter quand il garde son Mini-moi
+export const dossierAvis = racine;
+export const dossierAvisClient = dossierClient;
+export const avisDuClientParId = lireAvis;
+export async function marquerCarnet(
+  supabase: Supabase,
+  siteId: string,
+  a: AvisClient,
+  carnet: string,
+): Promise<AvisClient> {
+  const suivant: AvisClient = { ...a, carnet };
+  await ecrireAvis(supabase, siteId, suivant);
+  return suivant;
+}
+
 export type AvisPublic = Omit<
   AvisClient,
-  "cle" | "compliments" | "video" | "contact"
+  "cle" | "compliments" | "video" | "contact" | "carnet"
 > & {
+  /** 🎭 il a gardé son Mini-moi (son petit ClikMe existe) */
+  garde: boolean;
   image?: string;
   clin?: { video: string; vert: true; marge?: number };
   compliments: (Replique & { son?: string })[];
@@ -570,12 +588,13 @@ export async function avisPublic(
       ),
     ),
   ]);
-  const { cle: _c, compliments, video: _v, contact, ...reste } = a;
+  const { cle: _c, compliments, video: _v, contact, carnet, ...reste } = a;
   void _c;
   void _v;
   const marge = margeValide(fond.marge);
   return {
     ...reste,
+    garde: Boolean(carnet),
     ...(image ? { image } : {}),
     ...(clin
       ? {
@@ -605,6 +624,8 @@ export type ScenePublique = {
   invitation: InvitationPublique;
   persos: PersonnagePublic[];
   miniMoi: boolean;
+  /** 🎭 le petit ClikMe est ouvert : il choisit son rôle, et il pourra garder son Mini-moi */
+  petitClikme: boolean;
 };
 export async function scenePublique(
   supabase: Supabase,
@@ -626,6 +647,7 @@ export async function scenePublique(
       lien: undefined,
     })),
     miniMoi: miniMoiRestants(g.serie) > 0,
+    petitClikme: miniAllumee(),
   };
 }
 
@@ -653,6 +675,8 @@ export async function entrerClient(
   o: {
     selfie: Buffer | null;
     prenom: unknown;
+    /** 🎭 le rôle choisi avant le selfie (le petit ClikMe) */
+    role?: unknown;
     ip: string;
     avis?: AvisClient | null;
   },
@@ -701,14 +725,17 @@ export async function entrerClient(
   let serie = compter(fraiche, COUT_AVIS.image, new Date(), "fabrique");
   serie = { ...serie, avis: { ...serie.avis, restants: Math.max(0, miniMoiRestants(serie) - 1) } };
   await ecrireSerie(supabase, siteId, serie);
-  a = { ...a, mini: "fabrique", erreur: null };
+  const role = miniAllumee() && estRoleMini(o.role) ? o.role : "normal";
+  a = { ...a, mini: "fabrique", role, erreur: null };
   await ecrireAvis(supabase, siteId, a);
   const im = await imageDeBase(
     o.selfie,
-    consigneDepuisSelfie({
-      metierCommerce: serie.commerce.metier,
-      metier: "client du commerce",
-    }),
+    role === "normal"
+      ? consigneDepuisSelfie({
+          metierCommerce: serie.commerce.metier,
+          metier: "client du commerce",
+        })
+      : consigneSelfieRole(role),
   );
   if ("erreur" in im) {
     a = { ...a, mini: "rate", erreur: im.erreur };

@@ -240,6 +240,8 @@ jobs:
       # 🎬 ClikMe Pro « Ma série » (lot P1) : allumée pour son essai (scripts/navigateur/serie-pro.mjs), passages sans attente
       CLIKME_PRO_SERIE: "1"
       CLIKME_PRO_ABONNEMENT: "1"
+      # 🎭 le petit ClikMe (docs/univers/mini-clikme.md), éteint en ligne pour l'instant : allumé pour ses essais
+      CLIKME_MINI: "1"
       # 💳 (ClikMe Pro, lot P6) le faux Stripe Checkout du faux Supabase (un personnage de plus, payé tout de suite)
       CLIKME_PRO_STRIPE_BASE: http://127.0.0.1:54321
       CLIKME_PRO_ECART_PASSAGES: "0"

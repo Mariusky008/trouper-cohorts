@@ -158,6 +158,9 @@ export type AvisClient = {
   /** L'accord pour que son Mini-moi apparaisse dans la vidéo du commerce. */
   accord?: string | null;
   mini: MiniAvis;
+  /** 🎭 Le rôle choisi avant le selfie, et son petit ClikMe s'il a gardé son Mini-moi (`mini-clikme.ts`). */
+  role?: string;
+  carnet?: string | null;
   erreur?: string | null;
   /** Les compliments des Mini-moi du pro (leurs voix, `voix/<fichier>`). */
   compliments: Replique[];

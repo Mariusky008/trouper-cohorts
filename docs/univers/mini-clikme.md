@@ -1,0 +1,113 @@
+# De l'avis à l'appli simplifiée (« Le petit ClikMe »)
+
+Décidé par le propriétaire les 22 et 23 décembre 2026, codage demandé le 23 décembre à 9 h 24. Maquette validée écran par
+écran, 57 écrans, un parcours cliquable (« Essaie ici ») : https://claude.ai/artifact/JZvwP3zqYU1fTMP5GMCbkW. Les numéros
+entre parenthèses, « (15) », sont ceux de la maquette. **Pour tout ce qui part d'un avis chez un pro, ce cahier l'emporte
+sur `clikme-pro.md` § 12.10 (côté client).** L'appli actuelle (`/collection`) ne change pas.
+
+## 1. L'idée en trois phrases
+
+Un client laisse son avis chez un pro et repart avec **son Mini-moi**. Il joue avec sur une version très simple de ClikMe :
+un lien, trois onglets (**Jouer, Messages, Moi**), pas de compte, pas de fil, pas de profil public. Pour débloquer la
+suite il **fait venir un ami chez le pro**, revient lui-même, ou paie : le pro gagne des clients.
+
+## 2. Les règles qui ne bougent pas
+
+- **Très visuel, très peu de texte.** Une idée par écran. Pas d'émoji en guise d'icône : des tracés simples.
+- La bulle est **juste au-dessus de la tête** de celui qui parle, avec sa pointe.
+- On dit « Mini-moi », jamais « figurine » ; jamais le mot « exemple » ; jamais de voix de synthèse pour un client.
+- **L'avis est libre** : le Mini-moi est offert quelle que soit la note, jamais « mets 5 étoiles ».
+- La ville est **celle donnée à l'inscription** : partout où l'on dit « commerçants de… », c'est elle.
+- Le selfie n'est jamais gardé : les autres rôles partent du Mini-moi déjà fait.
+- L'adresse d'un petit ClikMe est secrète (jeton long) ; elle ne part ni chez Stripe, ni dans un partage.
+- « Tout effacer » marche à tout moment et efface vraiment (images, messages, souvenirs, coordonnées).
+
+## 3. Le parcours
+
+### 3.1 Chez le pro (1 à 6 bis)
+
+1. L'invitation du pro, sa place vide (déjà codée).
+2. **Il choisit son rôle avant le selfie** : Moi, mon Ange, mon Démon, mon Héros, mon Détective, mon Showman (des
+   costumes sans visage). Une seule image payée, dans ce rôle.
+3. Son selfie et son accord. 4. Ses étoiles et ses mots, pendant que son Mini-moi se prépare. 5. Sa vidéo.
+6. **« Garder mon Mini-moi »** : prénom, téléphone, ville, et une case à part pour les cadeaux du commerce.
+6 bis. **« Tu veux bien jouer pour d'autres commerçants de <sa ville> ? »** Non / Oui, à partir de 18 ans.
+
+### 3.2 La place réservée (7 à 13)
+
+Il a 3 places à offrir par WhatsApp. Il envoie **lui-même** ; jamais nous, jamais son répertoire. L'ami réserve (selfie,
+prénom, téléphone, case des offres facultative) ; son Mini-moi l'attend, endormi, **au comptoir** ; il scanne le QR sur
+place, le réveille et entre dans la scène. Alors seulement, celui qui l'a invité **ouvre un cadenas**. Le pro voit : avis,
+amis invités, places réservées, venus au comptoir, et « Aurélia est venue grâce à Kilian ». Ce sont de vrais comptes.
+
+### 3.3 Jouer (14 à 29)
+
+- L'accueil (15) : « Salut Kilian, qui joue ? », son Mini-moi parle, ses six rôles (cadenas), ses trois mouvements.
+- « Qu'est-ce que tu veux faire ? » (16) : une photo, une vidéo, la vidéo du jour, une pensée, une question, deux choix ;
+  et trois idées à ouvrir : une balade (un mouvement), Ange et Démon, Double Verdict (avoir les deux).
+- La scène (17 à 19) : dans la photo, sur le bord, avec un ami. Il écrit ce que dit son Mini-moi ou **le dit avec sa
+  vraie voix**. « Changer » de Mini-moi à tout moment (20). Le badge « Offert par <le pro> » reste en haut à droite.
+
+### 3.4 Avec les Mini-moi de ses amis (30 à 41)
+
+- « Mes amis » à côté de « Mes Mini-moi ». Deux amis au plus par scène. On n'y voit que ce qu'ils prêtent.
+- **La surprise** : il écrit tout ce que dit le Mini-moi de son ami, sans lui demander. L'accord, c'est d'avoir prêté.
+  L'ami la découvre **en premier** (lien WhatsApp à l'image floutée, ou accueil), puis « Me venger », « Partager » ou
+  « Retirer ». **Tant qu'il ne l'a pas vue, l'auteur ne peut pas la partager partout** ; retirée, elle disparaît.
+- « Prêter mes Mini-moi » (41) : un interrupteur par Mini-moi, et un pour « Les commerçants de <sa ville> ».
+
+### 3.5 Messages et Moi (42 à 46)
+
+- **Messages** : les discussions en scènes et les notifications au même endroit, une pastille sur l'onglet.
+- **Moi** : son Mini-moi et ses **souvenirs**. Chaque scène en devient un (lieu, amis, phrase, date). Il en ressort un tout
+  seul (« Il y a un an… », « Refaire la même »). Les souvenirs ne s'achètent jamais.
+
+### 3.6 Un commerçant cherche un figurant (47 à 51)
+
+Côté pro, « Trouver un figurant » : Mes clients / Tout <sa ville>, recherche par prénom. Seuls apparaissent ceux qui ont dit
+oui. Il montre la scène et la phrase exacte ; le client reçoit la demande dans Messages : **Oui ou Non, à chaque fois**.
+Sans réponse, c'est non. Majeurs seulement. Pas de cachet.
+
+### 3.7 Ouvrir un cadenas (52 à 55)
+
+| Façon | Prix | Règle |
+|---|---|---|
+| Un ami vient au comptoir | gratuit | toujours en premier, un cadenas par ami venu |
+| Je reviens au comptoir | gratuit | un cadenas par semaine au plus |
+| Tout de suite | **2,99 €** | un Mini-moi **ou** un mouvement ; **9,90 €** les cinq Mini-moi ; à vie |
+
+Prix TTC. Avant de payer, une case obligatoire : il veut son Mini-moi tout de suite et renonce au délai de 14 jours.
+
+## 4. La technique
+
+- **Interrupteur** : `miniAllumee()` (`mini-clikme.ts`) : `MINI_OUVERT` dans le code, ou `CLIKME_MINI=1`. Éteint, la page
+  de l'avis reste celle d'aujourd'hui et `/m/…` répond 404.
+- **Adresses** : `/m/<jeton>` (son petit ClikMe), `/m/place/<jeton>` (la place réservée), `/m/surprise/<jeton>`,
+  `/m/comptoir/<jeton du pro>` (le QR), `/m/paye` (retour de Stripe). Route : `/api/mini`.
+- **Rangement**, dans le seau privé, comme ClikMe Pro (aucune migration) : `mini/<id>/carnet.json` (lui, ses rôles, ses
+  cadenas, ses amis), `mini/<id>/roles/<rôle>/`, `mini/<id>/scenes/<id>/` ; les liens sous `mini/_liens/` (seulement
+  l'empreinte du jeton).
+- **Coûts** : un client ≈ 0,14 $ (une image, un rush), comme aujourd'hui, dans le pack du pro. Un rôle ouvert ≈ 0,07 $
+  (une image) ; un mouvement ≈ 0,14 $. Une scène = 0 $. Rien ne part sans cadenas ouvert.
+- **Le lien n'est pas envoyé par SMS** (payant, aucun envoi serveur aujourd'hui) : il s'ouvre tout de suite, le téléphone
+  le garde, et « M'envoyer mon lien » l'envoie sur son propre WhatsApp.
+- **Essais** : `scripts/navigateur/mini-clikme.mjs` sur le faux Supabase, aucune génération payante en CI.
+
+## 5. Les lots
+
+| Lot | Contenu | Écrans | État |
+|---|---|---|---|
+| **MC1** | Le rôle avant le selfie, garder son Mini-moi, la question du figurant, `/m/<jeton>` : Jouer (six rôles), Moi | 1 à 6 bis, 15, 44 | codé (interrupteur éteint) |
+| **MC2** | « Qu'est-ce que tu veux faire ? », la scène (dans la photo, sur le bord), partager, les souvenirs | 16 à 18, 20, 22, 24 à 26, 42, 46 | à faire |
+| **MC3** | La place réservée, le comptoir, le cadenas gagné, les chiffres du pro | 7 à 13, 19, 21 | à faire |
+| **MC4** | Les trois façons d'ouvrir, le paiement, la fabrication d'un rôle | 52 à 55 | à faire |
+| **MC5** | Mes amis, prêter, la surprise, Messages et notifications | 30 à 43 | à faire |
+| **MC6** | Le figurant : la recherche du pro, la demande, Oui / Non | 41, 47 à 51 | à faire |
+| **MC7** | Les mouvements, la balade, Ange et Démon, Double Verdict, la vidéo du jour, la voix | 23, 27 à 29 | à faire |
+
+Un lot = une PR et son essai. L'interrupteur s'allume quand MC1 à MC4 sont en ligne et que le propriétaire l'a essayé.
+
+## 6. À faire vérifier par un juriste avant l'ouverture
+
+L'image d'un client dans la vidéo d'un autre commerçant (MC6), l'achat par un mineur (MC4), et le délai de rétractation
+(MC4). Les règles de la CNIL sur le parrainage sont suivies : l'ami est invité par le client lui-même.

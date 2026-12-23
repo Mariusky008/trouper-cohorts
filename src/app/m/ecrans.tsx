@@ -1,0 +1,297 @@
+"use client";
+
+/**
+ * 🎭 LE PETIT CLIKME — ce que ses écrans partagent (`docs/univers/mini-clikme.md`) : les lettres et les couleurs de la
+ * maquette (https://claude.ai/artifact/JZvwP3zqYU1fTMP5GMCbkW), le socle, la bulle posée juste au-dessus de la tête, le
+ * cadenas ; et les trois écrans que voit le client chez le pro : son rôle, garder son Mini-moi, la question du figurant.
+ */
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { Baloo_2, Bangers, Nunito } from "next/font/google";
+import { ROLES_MINI, costume, type RoleMini } from "@/lib/direct/mini-clikme";
+
+const baloo = Baloo_2({ subsets: ["latin"], weight: ["700", "800"], variable: "--pm-titre", display: "swap" });
+const bangers = Bangers({ subsets: ["latin"], weight: "400", variable: "--pm-bd", display: "swap" });
+const nunito = Nunito({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--pm-texte", display: "swap" });
+
+/** Où ce téléphone garde le lien de son petit ClikMe. */
+export const CLE_MINI = "clikme-mini";
+export const miniDuTelephone = (): string => {
+  try {
+    return window.localStorage.getItem(CLE_MINI) || "";
+  } catch {
+    return "";
+  }
+};
+export const garderSurLeTelephone = (jeton: string) => {
+  try {
+    if (jeton) window.localStorage.setItem(CLE_MINI, jeton);
+    else window.localStorage.removeItem(CLE_MINI);
+  } catch {
+    /* (sans mémoire : il a toujours son lien) */
+  }
+};
+
+const STYLES = `
+.pm{min-height:100dvh;background:#160d1f;color:#fff;font:600 16px/1.4 var(--pm-texte),system-ui,sans-serif;display:flex;justify-content:center}
+.pm *{box-sizing:border-box}
+.pm-c{width:100%;max-width:430px;min-height:100dvh;display:flex;flex-direction:column;padding:0 16px calc(20px + env(safe-area-inset-bottom));position:relative}
+.pm-c.nav{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+.pm-haut{height:60px;display:flex;align-items:center;justify-content:center;position:relative;flex:none;font-weight:700;font-size:15px;color:#d9cbe4}
+.pm-ret{position:absolute;left:-6px;top:8px;width:44px;height:44px;border:0;background:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pm h1{margin:0;font:800 30px/1.08 var(--pm-titre),sans-serif;text-align:center;text-wrap:balance}
+.pm h2{margin:0;font:800 20px/1.1 var(--pm-titre),sans-serif}
+.pm-sous{margin:6px 0 0;text-align:center;font-size:16px;color:#d9cbe4;text-wrap:balance}
+.pm-btn{border:0;cursor:pointer;width:100%;min-height:56px;border-radius:999px;font:800 18px var(--pm-texte),sans-serif;color:#fff;background:linear-gradient(90deg,#e0187c,#c9440f);padding:12px 20px;flex:none}
+.pm-btn.b{border:1px solid #6b4d83;background:#2c1b3a;min-height:50px;font-size:16px}
+.pm-btn:disabled{opacity:.45;cursor:default}
+.pm-pousse{flex:1;min-height:16px}
+.pm-socle{position:absolute;left:50%;bottom:4px;width:250px;height:54px;margin-left:-125px;border-radius:50%;background:#e0187c;box-shadow:0 0 0 10px #e0187c44}
+.pm-pop{animation:pm-pop .45s cubic-bezier(.3,1.6,.5,1)}
+.pm-bulle{position:absolute;left:50%;transform:translateX(-50%);z-index:4;width:max-content;max-width:240px;background:#fff;color:#111;border:2px solid #111;border-radius:14px;padding:7px 12px;font:400 18px/1.15 var(--pm-bd),sans-serif;letter-spacing:.4px;text-align:center}
+.pm-bulle:after{content:"";position:absolute;left:50%;bottom:-11px;width:16px;height:12px;margin-left:-8px;background:inherit;clip-path:polygon(0 0,100% 0,50% 100%)}
+.pm-bulle:before{content:"";position:absolute;left:50%;bottom:-15px;width:22px;height:15px;margin-left:-11px;background:#111;clip-path:polygon(0 0,100% 0,50% 100%)}
+.pm-l{display:block;font-weight:800;font-size:14px;color:#d9cbe4;margin-top:12px}
+.pm-champ{width:100%;height:50px;margin-top:5px;border-radius:14px;border:1px solid #6b4d83;background:#2c1b3a;color:#fff;font:700 17px var(--pm-texte),sans-serif;padding:0 14px}
+.pm-case{display:flex;gap:12px;align-items:center;margin-top:14px;min-height:44px;font-size:15px;cursor:pointer}
+.pm-case input{width:24px;height:24px;flex:none;margin:0;accent-color:#e0187c}
+.pm-erreur{margin:12px 0 0;text-align:center;font-weight:700;color:#ffb3cf}
+.pm-roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.pm-role{position:relative;height:236px;border-radius:22px;border:3px solid #4a3260;background:#2c1b3a;padding:12px 4px;cursor:pointer;color:#fff;font:800 16px/1.1 var(--pm-titre),sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center}
+.pm-role[aria-pressed=true]{border-color:#ff2e93;background:#4a1740}
+.pm-role img{height:172px;max-width:100%;object-fit:contain}
+.pm-coffre{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:8px}
+.pm-coffre button{position:relative;height:92px;border-radius:14px;border:2px solid #4a3260;background:#2c1b3a;padding:4px 2px;cursor:pointer;color:#fff}
+.pm-coffre button[aria-pressed=true]{border-color:#ff2e93}
+.pm-coffre img{height:100%;width:100%;object-fit:contain}
+.pm-coffre .ferme img{opacity:.55}
+.pm-cadenas{position:absolute;right:3px;bottom:3px;width:24px;height:24px;border-radius:50%;background:#160d1f;color:#ffd23f;display:flex;align-items:center;justify-content:center}
+.pm-nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#21132d;border-top:1px solid #4a3260;display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+.pm-nav button{flex:1;max-width:200px;height:70px;border:0;background:none;cursor:pointer;color:#d9cbe4;font:800 13px var(--pm-texte),sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.pm-nav button[aria-current=page]{color:#ff5fae}
+.pm-souvenirs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.pm-souvenir{position:relative;height:132px;border-radius:16px;overflow:hidden;background:#2c1b3a}
+.pm-souvenir.vide{border:3px dashed #6b4d83;background:none;display:flex;align-items:center;justify-content:center;color:#a98cc0;font:800 30px var(--pm-titre),sans-serif}
+.pm-regle{width:100%;margin-top:12px;min-height:76px;border-radius:22px;border:3px solid #4a3260;background:#2c1b3a;color:#fff;cursor:pointer;display:flex;align-items:center;gap:12px;padding:10px 16px;text-align:left;flex:none}
+.pm-regle[aria-checked=true]{border-color:#ff2e93}
+.pm-regle b{display:block;font:800 19px/1.1 var(--pm-titre),sans-serif}
+.pm-regle small{display:block;font:700 14px/1.3 var(--pm-texte),sans-serif;color:#d9cbe4;margin-top:3px}
+.pm-inter{width:58px;height:34px;border-radius:99px;background:#6b4d83;position:relative;flex:none}
+.pm-inter i{position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
+[aria-checked=true]>.pm-inter{background:#e0187c}
+[aria-checked=true]>.pm-inter i{left:28px}
+.pm-voile{position:fixed;inset:0;z-index:30;background:#160d1fe6;display:flex;align-items:center;justify-content:center;font:800 20px var(--pm-titre),sans-serif;text-align:center;padding:30px}
+.pm button:focus-visible,.pm input:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+@keyframes pm-pop{from{transform:translateX(-50%) translateY(-50px) scale(.7);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pm-pop{animation:none}.pm-inter i{transition:none}}
+`;
+
+const TRACES = {
+  cadenas: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+  jouer: "M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM12 12.4a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8zM8 17c0-2.4 1.8-3.8 4-3.8s4 1.4 4 3.8",
+  moi: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c0-4 3.4-6.3 7.5-6.3s7.5 2.3 7.5 6.3",
+  retour: "M15 5l-7 7 7 7",
+} as const;
+export function Trace({ t, taille = 26 }: { t: keyof typeof TRACES; taille?: number }) {
+  return (
+    <svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={TRACES[t]} />
+    </svg>
+  );
+}
+export const Cadenas = () => (
+  <span className="pm-cadenas">
+    <Trace t="cadenas" taille={14} />
+  </span>
+);
+
+export function EcranMini({ titre, retour, nav, attente, erreur, children }: { titre?: ReactNode; retour?: () => void; nav?: ReactNode; attente?: string; erreur?: string; children: ReactNode }) {
+  return (
+    <div className={`pm ${baloo.variable} ${bangers.variable} ${nunito.variable}`}>
+      <style>{STYLES}</style>
+      {attente ? (
+        <div className="pm-voile" role="status">
+          {attente}
+        </div>
+      ) : null}
+      <main className={`pm-c${nav ? " nav" : ""}`}>
+        <header className="pm-haut">
+          {retour ? (
+            <button type="button" className="pm-ret" onClick={retour} aria-label="Retour">
+              <Trace t="retour" />
+            </button>
+          ) : null}
+          {titre ?? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src="/mini/logo.png" alt="ClikMe" style={{ height: 28 }} />
+          )}
+        </header>
+        {children}
+        {erreur ? (
+          <p className="pm-erreur" role="alert">
+            {erreur}
+          </p>
+        ) : null}
+      </main>
+      {nav}
+    </div>
+  );
+}
+
+/**
+ * L'image de son avis a des bords vides : sans eux, sa tête touche presque la bulle. (Dans son petit ClikMe, le serveur les
+ * a déjà retirés.) Si le téléphone ne peut pas la lire, l'image telle quelle.
+ */
+function useAuPlusJuste(src: string): string {
+  const [juste, setJuste] = useState({ de: "", url: "" });
+  useEffect(() => {
+    let parti = false;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const [l, h] = [img.naturalWidth, img.naturalHeight];
+        const toile = document.createElement("canvas");
+        toile.width = l;
+        toile.height = h;
+        const ctx = toile.getContext("2d", { willReadFrequently: true })!;
+        ctx.drawImage(img, 0, 0);
+        const px = ctx.getImageData(0, 0, l, h).data;
+        let [x0, y0, x1, y1] = [l, h, -1, -1];
+        for (let y = 0; y < h; y++)
+          for (let x = 0; x < l; x++)
+            if (px[(y * l + x) * 4 + 3] > 24) {
+              x0 = Math.min(x0, x);
+              x1 = Math.max(x1, x);
+              y0 = Math.min(y0, y);
+              y1 = y;
+            }
+        if (x1 < x0 || parti) return;
+        const net = document.createElement("canvas");
+        net.width = x1 - x0 + 1;
+        net.height = y1 - y0 + 1;
+        net.getContext("2d")!.drawImage(toile, -x0, -y0);
+        setJuste({ de: src, url: net.toDataURL("image/png") });
+      } catch {
+        /* (l'image telle quelle) */
+      }
+    };
+    img.src = src;
+    return () => {
+      parti = true;
+    };
+  }, [src]);
+  return juste.de === src ? juste.url : src;
+}
+
+/** Son Mini-moi sur son socle, et sa bulle, dont la pointe touche presque sa tête. */
+export function SurLeSocle({ src, nom, dit, hauteur = 196, boite = 290 }: { src: string; nom: string; dit?: string; hauteur?: number; boite?: number }) {
+  const image: CSSProperties = { position: "absolute", left: "50%", bottom: 32, height: hauteur, maxWidth: "none", transform: "translateX(-50%)" };
+  return (
+    <div style={{ position: "relative", height: boite, flex: "none" }}>
+      <div className="pm-socle" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img key={src} className="pm-pop" src={src} alt={nom} style={image} />
+      {dit ? (
+        <div className="pm-bulle" style={{ bottom: 32 + hauteur + 16 }} data-bulle>
+          {dit}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+// ─── chez le pro : son rôle, garder son Mini-moi, la question du figurant ──────────────────────────────────────────────────
+
+/** 🎭 (2) « Tu veux être qui ? », avant le selfie. */
+export function ChoixRole({ commerce, role, onRole, suite, retour }: { commerce: string; role: RoleMini; onRole: (r: RoleMini) => void; suite: () => void; retour: () => void }) {
+  return (
+    <EcranMini titre={commerce} retour={retour}>
+      <h1>Tu veux être qui ?</h1>
+      <div className="pm-roles">
+        {ROLES_MINI.map((r) => (
+          <button type="button" key={r.cle} className="pm-role" aria-pressed={role === r.cle} onClick={() => onRole(r.cle)} data-role-mini={r.cle}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={costume(r.cle)} alt="" />
+            <span>{r.nom}</span>
+          </button>
+        ))}
+      </div>
+      <div className="pm-pousse" />
+      <button type="button" className="pm-btn" onClick={suite} data-mettre-ma-tete>
+        Mettre ma tête dessus
+      </button>
+    </EcranMini>
+  );
+}
+
+export type FormulaireGarder = { prenom: string; tel: string; ville: string; cadeaux: boolean };
+/** 💛 (6) « Il est à toi » : prénom, ville, et son téléphone s'il veut les cadeaux du commerce. */
+export function GarderMiniMoi({ commerce, image, prenom, attente, erreur, retour, garder }: { commerce: string; image: string; prenom: string; attente: string; erreur: string; retour: () => void; garder: (f: FormulaireGarder) => void }) {
+  const nette = useAuPlusJuste(image);
+  const [f, setF] = useState<FormulaireGarder>({ prenom, tel: "", ville: "", cadeaux: false });
+  const change = (plus: Partial<FormulaireGarder>) => setF((x) => ({ ...x, ...plus }));
+  const pret = Boolean(f.prenom.trim() && f.ville.trim() && (!f.cadeaux || f.tel.trim()));
+  return (
+    <EcranMini titre={commerce} retour={retour} attente={attente} erreur={erreur}>
+      <SurLeSocle src={nette} nom="Ton Mini-moi" hauteur={164} boite={204} />
+      <h1 style={{ marginTop: 12 }}>Il est à toi</h1>
+      <p className="pm-sous">Garde-le pour jouer avec.</p>
+      <form
+        style={{ display: "contents" }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (pret) garder(f);
+        }}
+      >
+        <label className="pm-l">
+          Prénom
+          <input className="pm-champ" value={f.prenom} onChange={(e) => change({ prenom: e.target.value })} maxLength={30} autoComplete="given-name" data-garder-prenom />
+        </label>
+        <label className="pm-l">
+          Ville
+          <input className="pm-champ" value={f.ville} onChange={(e) => change({ ville: e.target.value })} maxLength={60} autoComplete="address-level2" data-garder-ville />
+        </label>
+        <label className="pm-case">
+          <input type="checkbox" checked={f.cadeaux} onChange={(e) => change({ cadeaux: e.target.checked })} data-garder-cadeaux />
+          <span>
+            Je veux aussi les cadeaux de {commerce}. Je peux arrêter quand je veux.
+          </span>
+        </label>
+        {f.cadeaux ? (
+          <label className="pm-l">
+            Téléphone
+            <input className="pm-champ" type="tel" value={f.tel} onChange={(e) => change({ tel: e.target.value })} maxLength={30} autoComplete="tel" data-garder-tel />
+          </label>
+        ) : null}
+        <div className="pm-pousse" />
+        <button type="submit" className="pm-btn" disabled={!pret} data-garder>
+          Garder mon Mini-moi
+        </button>
+      </form>
+    </EcranMini>
+  );
+}
+
+/** 🎬 (6 bis) « Tu veux bien jouer pour d'autres commerçants de <sa ville> ? » : sa ville est celle qu'il vient de donner. */
+export function QuestionFigurant({ commerce, image, ville, attente, erreur, repondre }: { commerce: string; image: string; ville: string; attente: string; erreur: string; repondre: (oui: boolean) => void }) {
+  const nette = useAuPlusJuste(image);
+  return (
+    <EcranMini titre={commerce} attente={attente} erreur={erreur}>
+      <SurLeSocle src={nette} nom="Ton Mini-moi" dit="Moi, figurant ? Évidemment." hauteur={260} boite={390} />
+      <h1 style={{ marginTop: 24, fontSize: 27 }}>Tu veux bien jouer pour d’autres commerçants de {ville} ?</h1>
+      <p className="pm-sous">Ils te demandent à chaque fois.</p>
+      <div className="pm-pousse" />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 10 }}>
+        <button type="button" className="pm-btn b" style={{ minHeight: 64, fontSize: 20 }} onClick={() => repondre(false)} data-figurant="non">
+          Non
+        </button>
+        <button type="button" className="pm-btn" style={{ minHeight: 64, fontSize: 20 }} onClick={() => repondre(true)} data-figurant="oui">
+          Oui
+        </button>
+      </div>
+      <p className="pm-sous" style={{ fontSize: 14 }}>
+        « Oui » : à partir de 18 ans
+      </p>
+    </EcranMini>
+  );
+}
