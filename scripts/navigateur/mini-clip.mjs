@@ -4,7 +4,7 @@
 // téléphone avec l'image et le son ; Double Verdict : ils débattent, il tranche.
 import fs from "node:fs";
 import { D, BASE, lancer } from "./commun.mjs";
-import { ID_K, ia, mini, poserCarnet, vrai } from "./mini-commun.mjs";
+import { FAUX, ID_K, ia, mini, poserCarnet, vrai } from "./mini-commun.mjs";
 
 const JETON = "essai-mini-clip-0123456789abcdef";
 const le = new Date().toISOString();
@@ -122,8 +122,28 @@ await vue("6-double-verdict");
 await Promise.all([p.waitForEvent("download"), p.click("[data-partager]")]);
 await p.waitForSelector("[data-garde]");
 await retour();
+
+// ─── la vidéo du jour ───
+// (l'image du moment vient de YouTube : ici, une image rouge)
+const sharp = (await import("sharp")).default;
+const rouge = await sharp({ create: { width: 960, height: 540, channels: 3, background: "#c03020" } }).jpeg().toBuffer();
+await p.route("**/api/mini/moment?**", (r) => r.fulfill({ contentType: "image/jpeg", body: rouge }));
+const jour = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+const choisies = [1, 2, 3, 4, 5].map((n) => ({ id: `essaijour0${n}`, titre: `Le but de la minute ${n}`, chaine: "Télé Foot", duree: 90 }));
+await fetch(`${FAUX}/storage/v1/object/figurines-clients/decouvrir/selection/${jour}/foot-jeunes.json`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jour, theme: "foot", jeunes: true, videos: choisies, le: Date.now() }) });
+vrai((await fetch(`${BASE}/api/mini/moment?v=pasduJour123&n=0`)).status === 404, "une vidéo qui n'est pas du jour : pas relayée");
+const { videos } = await mini(JETON, "videos-du-jour");
+vrai(videos.length === 4 && videos.every((v) => v.id && v.titre && !("url" in v)), `les vidéos du jour : ${videos.length}`);
+await p.click("[data-idee=jour]");
+await p.waitForSelector("[data-moment='2']");
+await p.click("[data-moment='2']");
+await dessinee();
+vrai(await p.evaluate(() => document.querySelector("[data-toile]").getContext("2d").getImageData(100, 300, 1, 1).data[0] > 150), "le moment choisi est dans l'image");
+await vue("7-la-video-du-jour");
+await Promise.all([p.waitForEvent("download"), p.click("[data-partager]")]);
+await p.waitForSelector("[data-garde]");
 const { souvenirs } = (await mini(JETON, "etat")).carnet;
-vrai(souvenirs.length === 3 && souvenirs.map((s) => s.scene.idee).join() === "verdict,video,photo", "les trois sont dans ses souvenirs");
+vrai(souvenirs.length === 4 && souvenirs.map((s) => s.scene.idee).join() === "jour,verdict,video,photo", "les quatre sont dans ses souvenirs");
 vrai((await ia()).length === generees, "rien ne s'est fabriqué : 0 €");
 await b.close();
 vrai(!erreurs.length, `aucune erreur (${erreurs.join(" | ")})`);

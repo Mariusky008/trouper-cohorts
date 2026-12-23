@@ -14,7 +14,7 @@ import { createHash, randomBytes } from "node:crypto";
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
-import { JETON_MINI, PLACES_A_LA_FOIS, consigneOuvrirRole, droitsDe, estRoleMini, prenomMini, prochainRetour, rolesFermes, villeValide, type Carnet, type CarnetPublic, type EtatPlace, type PlacePublique } from "./mini-clikme";
+import { JETON_MINI, PLACES_A_LA_FOIS, consigneOuvrirRole, droitsDe, estRoleMini, mouvementsFermes, prenomMini, prochainRetour, rolesFermes, villeValide, type Carnet, type CarnetPublic, type EtatPlace, type PlacePublique } from "./mini-clikme";
 import { devenirAmis } from "./mini-amis-serveur";
 import { rangerFigurant } from "./mini-figurant-serveur";
 import { dossier, ecrireCarnet, lireCarnet, nouveauLien, nouvelId, rangerMini } from "./mini-clikme-serveur";
@@ -85,10 +85,11 @@ export async function placesDuCarnet(supabase: Supabase, c: Carnet): Promise<Car
  * ouverts grâce à ça. (Un rôle payé qu'il a eu autrement entre-temps lui rend un cadenas.)
  */
 export function clesDe(c: Carnet, places: CarnetPublic["places"]): { cles: number; de: "ami" | "retour" } {
-  const par = (p: string) => Object.values(c.roles).filter((r) => r?.par === p).length;
+  const par = (p: string) => [...Object.values(c.roles), ...Object.values(c.mouvements ?? {})].filter((r) => r?.par === p).length;
   const amis = places.filter((p) => p.etat === "venue").length - par("ami");
   const rendus = (c.achats ?? []).flatMap((a) => a.roles).filter((r) => c.roles[r] && c.roles[r]?.par !== "achat").length;
-  return { cles: Math.max(0, amis + (c.retours?.length ?? 0) + rendus - par("retour")), de: amis > 0 ? "ami" : "retour" };
+  const rendusM = (c.achats ?? []).filter((a) => a.mouvement && c.mouvements?.[a.mouvement] && c.mouvements[a.mouvement]?.par !== "achat").length;
+  return { cles: Math.max(0, amis + (c.retours?.length ?? 0) + rendus + rendusM - par("retour")), de: amis > 0 ? "ami" : "retour" };
 }
 
 /** 💺 Trois places toujours prêtes à envoyer, chez le dernier pro où il est passé. */
@@ -241,7 +242,7 @@ export async function auComptoir(supabase: Supabase, c: Carnet, jeton: unknown):
   if (!b || b.site !== site) {
     if (b?.dort) return { erreur: `Ton Mini-moi t’attend à ${b.commerce}.`, statut: 409 };
     // (il n'y gagne que s'il connaît ce pro, s'il lui reste un cadenas à ouvrir, et une fois par semaine)
-    if (!c.commerces.some((x) => x.site === site) || prochainRetour(c, site) || rolesFermes(c).length <= clesDe(c, await placesDuCarnet(supabase, c)).cles) return { carnet: c, entree: null };
+    if (!c.commerces.some((x) => x.site === site) || prochainRetour(c, site) || rolesFermes(c).length + mouvementsFermes(c).length <= clesDe(c, await placesDuCarnet(supabase, c)).cles) return { carnet: c, entree: null };
     const carnet = { ...c, retours: [...(c.retours ?? []), { site, le }] };
     await ecrireCarnet(supabase, carnet);
     return { carnet, entree: null, gagne: true };

@@ -5,10 +5,12 @@
  * au comptoir, ou tout de suite en payant ; puis « Il est à toi ».
  */
 import { useState, type ReactNode } from "react";
-import { PRIX_MINI_CENTIMES, PRIX_TOUS_CENTIMES, ROLES_MINI, costume, roleMini, tousAuPrix, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
+import { PRIX_MINI_CENTIMES, PRIX_TOUS_CENTIMES, ROLES_MINI, costume, mouvementMini, nomCible, roleMini, tousAuPrix, type CarnetPublic, type Cible, type RoleMini } from "@/lib/direct/mini-clikme";
 import { EcranMini, SurLeSocle, Trace } from "../ecrans";
 
 export const enEuros = (centimes: number) => `${(centimes / 100).toFixed(2).replace(".", ",")} €`;
+/** Le costume sans visage ; ou lui, pour un mouvement. */
+const imageCible = (c: CarnetPublic, x: Cible) => (mouvementMini(x) ? (c.roles.find((r) => r.cle === c.role)?.image ?? costume("normal")) : costume(x as RoleMini));
 const jourDe = (d: string) => new Date(d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
 const EN_LETTRES = ["", "un", "deux", "trois", "quatre", "cinq", "six"];
 
@@ -25,12 +27,12 @@ function Facon({ rond, titre, sous, prix, premiere, onClick, ...plus }: { rond: 
   );
 }
 
-export function TroisFacons({ c, role, retour, inviter, revenir, payer, erreur }: { c: CarnetPublic; role: RoleMini; retour: () => void; inviter: () => void; revenir: () => void; payer: () => void; erreur: string }) {
+export function TroisFacons({ c, role, retour, inviter, revenir, payer, erreur }: { c: CarnetPublic; role: Cible; retour: () => void; inviter: () => void; revenir: () => void; payer: () => void; erreur: string }) {
   const chez = c.commerce.replace(/^chez\s+/i, "");
   return (
     <EcranMini retour={retour} erreur={erreur}>
-      <SurLeSocle src={costume(role)} nom={roleMini(role).nom} dit="Sors-moi de là !" />
-      <h1 style={{ marginTop: 14 }}>{roleMini(role).nom}</h1>
+      <SurLeSocle src={imageCible(c, role)} nom={nomCible(role)} dit={mouvementMini(role) ? "Apprends-moi à marcher !" : "Sors-moi de là !"} />
+      <h1 style={{ marginTop: 14 }}>{nomCible(role)}</h1>
       <div className="pm-facons">
         <Facon premiere rond={<Trace t="moi" taille={30} />} titre={`Un ami vient chez ${chez}`} sous="Garde-lui une place" prix="Gratuit" onClick={inviter} data-facon="ami" />
         {c.revenir ? (
@@ -51,7 +53,7 @@ export function TroisFacons({ c, role, retour, inviter, revenir, payer, erreur }
 }
 
 /** 📍 « Je reviens » : le QR du comptoir, et le chemin. */
-export function JeReviens({ c, role, retour }: { c: CarnetPublic; role: RoleMini; retour: () => void }) {
+export function JeReviens({ c, role, retour }: { c: CarnetPublic; role: Cible; retour: () => void }) {
   const r = c.revenir;
   if (!r) return null;
   return (
@@ -62,7 +64,7 @@ export function JeReviens({ c, role, retour }: { c: CarnetPublic; role: RoleMini
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {c.photo ? <img src={c.photo} alt="" className="fond" /> : null}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={costume(role)} alt="" className="cache" />
+          <img src={imageCible(c, role)} alt="" className="cache" />
           <span className="verrou">
             <Trace t="cadenas" taille={34} />
           </span>
@@ -78,14 +80,14 @@ export function JeReviens({ c, role, retour }: { c: CarnetPublic; role: RoleMini
   );
 }
 
-export function Payer({ c, role, retour, acheter, attente, erreur }: { c: CarnetPublic; role: RoleMini; retour: () => void; acheter: (tous: boolean) => void; attente: string; erreur: string }) {
+export function Payer({ c, role, retour, acheter, attente, erreur }: { c: CarnetPublic; role: Cible; retour: () => void; acheter: (tous: boolean) => void; attente: string; erreur: string }) {
   const fermes = ROLES_MINI.filter((r) => !c.roles.some((x) => x.cle === r.cle) && !c.droits.includes(r.cle)).length;
   const [tous, setTous] = useState(false);
   const [renonce, setRenonce] = useState(false);
-  const prix = [{ tous: false, nom: roleMini(role).nom, centimes: PRIX_MINI_CENTIMES }, ...(tousAuPrix(fermes) ? [{ tous: true, nom: `Les ${EN_LETTRES[fermes]}`, centimes: PRIX_TOUS_CENTIMES }] : [])];
+  const prix = [{ tous: false, nom: nomCible(role), centimes: PRIX_MINI_CENTIMES }, ...(!mouvementMini(role) && tousAuPrix(fermes) ? [{ tous: true, nom: `Les ${EN_LETTRES[fermes]}`, centimes: PRIX_TOUS_CENTIMES }] : [])];
   return (
     <EcranMini retour={retour} attente={attente} erreur={erreur}>
-      <SurLeSocle src={costume(role)} nom={roleMini(role).nom} dit="Tu ne le regretteras pas." hauteur={172} boite={256} />
+      <SurLeSocle src={imageCible(c, role)} nom={nomCible(role)} dit="Tu ne le regretteras pas." hauteur={172} boite={256} />
       <h1 style={{ marginTop: 14 }}>À toi pour toujours</h1>
       <p className="pm-sous">Payé une fois, sans abonnement</p>
       <div className="pm-facons">

@@ -152,6 +152,14 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-ecrire button{width:50px;height:50px;border:0;border-radius:50%;background:#d0156f;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 .pm-ecrire button:disabled{opacity:.45}
 .pm-nav .pm-pastille{position:absolute;margin:-6px 0 0 30px;min-width:20px;height:20px;border-radius:99px;background:#ffd23f;color:#1c1026;font:800 13px/20px var(--pm-texte),sans-serif;padding:0 5px}
+.pm-mouv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;flex:none}
+.pm-mouv button{position:relative;height:92px;border:2px solid #4a3260;border-radius:16px;background:#2c1b3a;color:#fff;cursor:pointer;font:800 13px/1.1 var(--pm-texte),sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:4px}
+.pm-mouv button>svg{color:#ff5fae}
+.pm-mouv button[aria-pressed=true]{border-color:#ff2e93;background:#4a1740}
+.pm-mouv .ferme>svg{opacity:.55}
+.pm-mouv .pm-cadenas{top:4px;right:4px;bottom:auto}
+.pm-mouv.bas button{height:68px;gap:5px}
+.pm-lecture{position:absolute;left:12px;top:12px;width:42px;height:42px;border-radius:50%;background:#fff;color:#1c1026;display:flex;align-items:center;justify-content:center}
 .pm-voix{display:flex;gap:8px;margin-top:10px;flex:none}
 .pm-voix button{flex:1;min-height:48px;border:2px solid #ff2e93;border-radius:999px;background:#4a1740;color:#fff;cursor:pointer;font:800 16px var(--pm-texte),sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 14px}
 .pm-voix .ecoute{background:#c4126a;border-color:#fff}
@@ -166,6 +174,9 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 `;
 
 const TRACES = {
+  dos: "M12 20V5M6 11l6-6 6 6",
+  recule: "M12 4v15M6 13l6 6 6-6",
+  court: "M4 6l6 6-6 6M12 6l6 6-6 6",
   micro: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21",
   lire: "M7 4.5v15l12-7.5z",
   cadenas: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",

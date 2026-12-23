@@ -6,9 +6,10 @@
  *   · la scène : ce qu'il voit est dessiné dans un canvas (`mini-scene.ts`), et c'est l'image exacte qu'il partage ;
  *   · un souvenir rouvert : « Refaire la même », « Partager ».
  */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { chargerMarche, type Marche } from "../marche";
 import { Rond } from "./amis";
-import { AMIS_PAR_SCENE, DIT_SUR_LE_BORD, IDEES_MINI, PHOTOS_MINI, ROLES_MINI, costume, deQui, ideeMini, ilYA, roleMini, type CarnetPublic, type IdeeMini, type PlaceMini, type RoleMini } from "@/lib/direct/mini-clikme";
+import { MOMENTS_DU_JOUR, type VideoDuJour, AMIS_PAR_SCENE, DIT_SUR_LE_BORD, IDEES_MINI, PHOTOS_MINI, ROLES_MINI, costume, deQui, ideeMini, ilYA, mouvementMini, nomCible, roleMini, type CarnetPublic, type IdeeMini, type MouvementMini, type PlaceMini, type RoleMini } from "@/lib/direct/mini-clikme";
 import { BORD, HAUTE, LARGE, poseDansLImage, type Pose } from "@/lib/direct/mini-scene";
 import { reduireImage } from "@/lib/direct/reduire-image";
 import { Cadenas, EcranMini, Trace } from "../ecrans";
@@ -18,25 +19,28 @@ import { MaVoix } from "./voix";
 
 export type SouvenirVu = CarnetPublic["souvenirs"][number];
 /** Ce avec quoi la scène s'ouvre (une idée, ou un souvenir à refaire). */
-export type Depart = { idee: IdeeMini; place?: PlaceMini; textes?: string[]; /** 👯 avec les Mini-moi qu'ils prêtent */ avec?: Avec[] };
+export type Depart = { idee: IdeeMini; place?: PlaceMini; textes?: string[]; /** 👯 avec les Mini-moi qu'ils prêtent */ avec?: Avec[]; /** 🚶 en balade : ce mouvement */ mouvement?: MouvementMini };
 export type Avec = { ami: string; role: RoleMini };
 /** Ce qu'un ami dit, avant qu'on l'écrive à sa place. */
 const IL_DIT = ["C’est moi qui ai tout mangé.", "J’ai peur des fourmis."];
 const imageDuRole = (c: CarnetPublic, r: RoleMini) => c.roles.find((x) => x.cle === r)?.image ?? "";
+const imageDuMoment = (id: string, n: number) => `/api/mini/moment?v=${encodeURIComponent(id)}&n=${n}`;
 const photoDuCatalogue = (cle: string) => `/mini/photos/${cle}.webp`;
 
 // ─── (16) « Qu'est-ce que tu veux faire ? » ──────────────────────────────────────────────────────────────────────────────
 
-const VIGNETTES: Record<IdeeMini, { fond: string; photo?: string; signe?: string; film?: boolean }> = {
+const VIGNETTES: Record<IdeeMini, { fond: string; photo?: string; signe?: string; film?: boolean; lire?: boolean }> = {
   photo: { fond: "#2c1b3a", photo: "parc" },
   video: { fond: "#2c1b3a", photo: "canape", film: true },
+  balade: { fond: "#2c1b3a", photo: "parc", film: true },
+  jour: { fond: "#2c1b3a", photo: "rooftop", lire: true },
   pensee: { fond: "#c4126a", signe: "« … »" },
   question: { fond: "#2450c8", signe: "?" },
   choix: { fond: "linear-gradient(90deg,#c4126a 50%,#2450c8 50%)", signe: "A / B" },
   dispute: { fond: "#2c1b3a", photo: "rooftop" },
   verdict: { fond: "#2c1b3a", photo: "cafe" },
 };
-export function QueFaire({ c, retour, onIdee, avecUnAmi }: { c: CarnetPublic; retour: () => void; onIdee: (i: IdeeMini) => void; avecUnAmi: () => void }) {
+export function QueFaire({ c, retour, onIdee, avecUnAmi, mouvement }: { c: CarnetPublic; /** 🚶 pas encore de mouvement : l'ouvrir */ mouvement: () => void; retour: () => void; onIdee: (i: IdeeMini) => void; avecUnAmi: () => void }) {
   const [mot, setMot] = useState("");
   return (
     <EcranMini retour={retour}>
@@ -45,17 +49,25 @@ export function QueFaire({ c, retour, onIdee, avecUnAmi }: { c: CarnetPublic; re
         {IDEES_MINI.map((i) => {
           const v = VIGNETTES[i.cle];
           const manque: RoleMini[] = i.roles.filter((r) => !c.roles.some((x) => x.cle === r));
+          const sansMarche = i.cle === "balade" && !c.mouvements.some((m) => m.pret);
+          const enTournage = sansMarche && c.mouvements.length > 0;
+          const ferme = manque.length > 0 || sansMarche;
           const roles: readonly RoleMini[] = i.roles.length ? i.roles : [c.role];
           return (
-            <button key={i.cle} type="button" className="pm-idee" aria-label={manque.length ? `${i.nom}, fermé` : i.nom} onClick={() => (manque.length ? setMot("Il te faut ton Ange et ton Démon.") : onIdee(i.cle))} data-idee={i.cle} data-ferme={manque.length ? "" : undefined}>
+            <button key={i.cle} type="button" className="pm-idee" aria-label={ferme ? `${i.nom}, fermé` : i.nom} onClick={() => (enTournage ? setMot("Il s’entraîne. Une minute !") : sansMarche ? mouvement() : manque.length ? setMot("Il te faut ton Ange et ton Démon.") : onIdee(i.cle))} data-idee={i.cle} data-ferme={ferme ? "" : undefined}>
               <span className="pm-vignette" style={{ background: v.photo ? `center/cover url(${photoDuCatalogue(v.photo)})` : v.fond }}>
                 {v.film ? <span className="pm-tourne">Ça filme</span> : null}
+                {v.lire ? (
+                  <span className="pm-lecture">
+                    <Trace t="lire" taille={24} />
+                  </span>
+                ) : null}
                 {v.signe ? <span className="pm-signe">{v.signe}</span> : null}
                 {roles.map((r, k) => (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img key={r} src={manque.includes(r) ? costume(r) : imageDuRole(c, r)} alt="" style={{ left: roles.length > 1 ? `${28 + k * 44}%` : "50%", height: roles.length > 1 ? 96 : 122 }} />
                 ))}
-                {manque.length ? <Cadenas /> : null}
+                {ferme ? <Cadenas /> : null}
               </span>
               <span>{i.nom}</span>
             </button>
@@ -81,15 +93,15 @@ export function QueFaire({ c, retour, onIdee, avecUnAmi }: { c: CarnetPublic; re
 // ─── (17, 18, 20, 24 à 28) la scène ──────────────────────────────────────────────────────────────────────────────────────
 
 type Garder = (o: { idee: IdeeMini; place: PlaceMini; textes: string[]; role: RoleMini; image: string }) => Promise<boolean>;
-export function Studio({ c, depart, retour, changerRole, garder, encore, erreur, surprendre, preter }: { c: CarnetPublic; depart: Depart; retour: () => void; changerRole: (r: RoleMini) => void; garder: Garder; encore: () => void; erreur: string; surprendre: (o: { place: PlaceMini; textes: string[]; role: RoleMini; amis: { id: string; role: RoleMini }[]; image: string }) => Promise<boolean>; preter: (r: RoleMini) => void }) {
+export function Studio({ c, depart, retour, changerRole, garder, encore, erreur, surprendre, preter, lireVideos }: { /** 📺 */ lireVideos: () => Promise<VideoDuJour[]>; c: CarnetPublic; depart: Depart; retour: () => void; changerRole: (r: RoleMini) => void; garder: Garder; encore: () => void; erreur: string; surprendre: (o: { place: PlaceMini; textes: string[]; role: RoleMini; amis: { id: string; role: RoleMini }[]; image: string }) => Promise<boolean>; preter: (r: RoleMini) => void }) {
   const idee = ideeMini(depart.idee)!;
   const [place, setPlace] = useState<PlaceMini>(depart.place ?? "photo");
   const [avec, setAvec] = useState<Avec[]>(depart.avec ?? []);
-  const [textes, setTextes] = useState<string[]>(() => [...idee.textes.map((t, k) => depart.textes?.[k] ?? t), ...(depart.avec ?? []).map((_, k) => IL_DIT[k])]);
+  const [textes, setTextes] = useState<string[]>(() => [...idee.textes.map((t, k) => depart.textes?.[k] ?? (depart.mouvement ? mouvementMini(depart.mouvement)!.salut : t)), ...(depart.avec ?? []).map((_, k) => IL_DIT[k])]);
   // (une photo du catalogue par sa clé, ou la sienne : elle ne quitte son téléphone que dans l'image finie)
   const [photo, setPhoto] = useState<string>(idee.cle === "dispute" ? "rooftop" : idee.cle === "verdict" ? "cafe" : PHOTOS_MINI[0].cle);
   const [siennes, setSiennes] = useState<string[]>(["", ""]);
-  const [pose, setPose] = useState<Pose>(PHOTOS_MINI[0].pose);
+  const [pose, setPose] = useState<Pose>(idee.cle === "balade" ? { x: 540, y: 1010, h: 620 } : PHOTOS_MINI[0].pose);
   // (ses amis dans la photo : à côté de lui, puis où il les glisse)
   const [posesAmis, setPosesAmis] = useState<(Pose | null)[]>([null, null]);
   const [change, setChange] = useState(false);
@@ -107,22 +119,48 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
   const [clip, setClip] = useState<{ fichier: File; url: string } | null>(null);
   const [gagne, setGagne] = useState<0 | 1 | null>(null);
   const clipVideo = useRef<HTMLInputElement | null>(null);
-  const deFilm = idee.cle === "video";
+  const [videos, setVideos] = useState<VideoDuJour[] | null>(null);
+  const [laVideo, setLaVideo] = useState(0);
+  const [moment, setMoment] = useState(0);
+  useEffect(() => {
+    if (idee.cle === "jour") void lireVideos().then(setVideos);
+  }, [idee.cle, lireVideos]);
+  const deFilm = idee.cle === "video" || idee.cle === "balade";
+  // 🚶 en balade : un de ses mouvements, avec le Mini-moi qui l'a appris
+  const balade = idee.cle === "balade";
+  const marcheurs = c.mouvements.filter((m) => m.pret);
+  const [mouvement, setMouvement] = useState<MouvementMini | null>(depart.mouvement ?? null);
+  const marcheur = balade ? (marcheurs.find((m) => m.cle === mouvement) ?? marcheurs[0]) : undefined;
+  const [marche, setMarche] = useState<Marche | null>(null);
+  const roleJoue = marcheur?.role ?? c.role;
+  const [saVideo, sens] = [marcheur?.video ?? "", marcheur?.cle];
+  useEffect(() => {
+    if (!saVideo || !sens) return;
+    let parti = false;
+    void chargerMarche(saVideo, sens)
+      .then((m) => !parti && setMarche(m))
+      .catch(() => !parti && setMot("Il a trébuché. Reviens dans un instant."));
+    return () => {
+      parti = true;
+    };
+  }, [saVideo, sens]);
 
   const avecPhoto = idee.cle === "photo" || idee.cle === "dispute" || idee.cle === "verdict";
   const devant = idee.cle === "photo" || deFilm;
   const libre = devant && place === "photo";
   const catalogue = PHOTOS_MINI.some((p) => p.cle === photo);
-  const photos = avecPhoto ? [catalogue ? photoDuCatalogue(photo) : siennes[0]] : idee.cle === "choix" ? siennes : [];
+  const photos = avecPhoto ? [catalogue ? photoDuCatalogue(photo) : siennes[0]] : idee.cle === "choix" ? siennes : idee.cle === "jour" && videos?.[laVideo] ? [imageDuMoment(videos[laVideo].id, moment)] : [];
   const amis = avec.flatMap((a) => {
     const ami = c.amis.find((x) => x.id === a.ami);
     const image = ami?.prets.find((r) => r.cle === a.role)?.image;
     return ami && image ? [{ ...a, ami, image }] : [];
   });
+  // 📺 les vidéos du jour : laquelle, et quel moment
+  const duJour = idee.cle === "jour" ? (videos ?? [])[laVideo] : undefined;
   const cote = pose.x < 540 ? 1 : -1;
   const poses = [pose, ...amis.map((_, k) => posesAmis[k] ?? poseDansLImage({ ...pose, x: Math.min(840, Math.max(240, pose.x + (k ? -cote : cote) * 400)), y: pose.y + k * 60 }))];
   const pretables = c.amis.filter((a) => a.prets.length);
-  const images = [...(idee.roles.length ? [...idee.roles] : [c.role]).map((r) => imageDuRole(c, r)), ...amis.map((a) => a.image)];
+  const images = [...(idee.roles.length ? [...idee.roles] : [roleJoue]).map((r) => imageDuRole(c, r)), ...amis.map((a) => a.image)];
   const toucherAmi = (id: string) => {
     const k = avec.findIndex((a) => a.ami === id);
     setEnvoi("");
@@ -174,7 +212,7 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
       return setEnvoi("");
     }
     setClip({ fichier, url: URL.createObjectURL(fichier) });
-    const ok = await garder({ idee: idee.cle, place, textes, role: c.role, image });
+    const ok = await garder({ idee: idee.cle, place, textes, role: roleJoue, image });
     setEnvoi(ok ? "fait" : "");
   };
   const envoyer = async () => {
@@ -225,7 +263,7 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
   const tourne = envoi === "part" && (deFilm || Boolean(voix));
   return (
     <EcranMini retour={retour} titre={idee.nom} erreur={mot || erreur}>
-      {devant ? (
+      {devant && !balade ? (
         <div className="pm-deux" role="group" aria-label="Où il est">
           {(
             [
@@ -262,6 +300,8 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
           images={images}
           photos={photos}
           film={film}
+          source={duJour ? `YouTube · ${duJour.chaine}` : undefined}
+          marche={balade ? marche : null}
           gagne={gagne}
           force={force}
           onPrete={setPrete}
@@ -286,7 +326,7 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
             Ta vidéo
           </button>
         ) : null}
-        {idee.roles.length || tourne ? null : (
+        {idee.roles.length || tourne || balade ? null : (
           <button type="button" className="pm-changer" onClick={() => setChange((x) => !x)} aria-expanded={change} data-changer>
             <span>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -424,6 +464,71 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
           )}
         </>
       ) : null}
+      {idee.cle === "jour" && videos ? (
+        videos.length ? (
+          <>
+            <div className="pm-photos" style={{ gridTemplateColumns: "repeat(4,minmax(0,1fr))" }} role="group" aria-label="Quelle vidéo">
+              {videos.map((v, k) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  aria-label={v.titre}
+                  aria-pressed={laVideo === k}
+                  onClick={() => {
+                    setLaVideo(k);
+                    setMoment(0);
+                    setEnvoi("");
+                  }}
+                  style={{ backgroundImage: `url(${imageDuMoment(v.id, 0)})` }}
+                  data-video-du-jour={k}
+                />
+              ))}
+            </div>
+            <span className="pm-l">Le moment que tu commentes</span>
+            <div className="pm-photos" style={{ gridTemplateColumns: "repeat(4,minmax(0,1fr))", marginTop: 6 }} role="group" aria-label="Quel moment">
+              {Array.from({ length: MOMENTS_DU_JOUR }, (_, k) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-label={`Moment ${k + 1}`}
+                  aria-pressed={moment === k}
+                  onClick={() => {
+                    setMoment(k);
+                    setEnvoi("");
+                  }}
+                  style={{ backgroundImage: duJour ? `url(${imageDuMoment(duJour.id, k)})` : undefined }}
+                  data-moment={k}
+                />
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="pm-sous" style={{ marginTop: 14 }}>
+            Les vidéos d’aujourd’hui arrivent. Reviens tout à l’heure.
+          </p>
+        )
+      ) : null}
+      {marcheurs.length > 1 && balade ? (
+        <div className="pm-mouv" role="group" aria-label="Son mouvement">
+          {marcheurs.map((m) => (
+            <button
+              key={m.cle}
+              type="button"
+              aria-pressed={marcheur?.cle === m.cle}
+              onClick={() => {
+                if (marcheur?.cle === m.cle) return;
+                setMarche(null);
+                setMouvement(m.cle);
+                setTextes([mouvementMini(m.cle)!.salut]);
+              }}
+              data-marche={m.cle}
+            >
+              <Trace t={m.cle} taille={30} />
+              <span>{nomCible(m.cle)}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
       {idee.cle === "verdict" ? (
         <div className="pm-deux" style={{ margin: "14px 0 0" }} role="group" aria-label="Qui a raison ?">
           {(["Le Démon a raison", "L’Ange a raison"] as const).map((nom, k) => (
@@ -439,7 +544,7 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
       <div className={idee.textes.length > 1 && idee.cle === "choix" ? "pm-cote" : ""}>
         {textes.map((t, k) => (
           <label key={k} className="pm-l">
-            {devant ? (k ? `Ce que dit ${amis[k - 1]?.ami.prenom ?? "ton ami"}` : amis.length ? "Ce que je dis" : "Ce qu’il dit") : idee.roles.length ? (k ? "Mon Ange dit" : "Mon Démon dit") : idee.cle === "choix" ? (k ? "Ou" : "Plutôt") : idee.cle === "question" ? "Ta question" : "Ta pensée"}
+            {devant || idee.cle === "jour" ? (k ? `Ce que dit ${amis[k - 1]?.ami.prenom ?? "ton ami"}` : amis.length ? "Ce que je dis" : "Ce qu’il dit") : idee.roles.length ? (k ? "Mon Ange dit" : "Mon Démon dit") : idee.cle === "choix" ? (k ? "Ou" : "Plutôt") : idee.cle === "question" ? "Ta question" : "Ta pensée"}
             <input className="pm-champ" value={t} maxLength={idee.max} onChange={(e) => ecrire(k, e.target.value)} onFocus={(e) => e.target.select()} data-dire={k} />
           </label>
         ))}
@@ -471,7 +576,7 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
           C’est dans tes souvenirs
         </p>
       ) : null}
-      <button type="button" className="pm-btn" disabled={!prete || envoi === "part" || (deFilm && !film) || (idee.cle === "verdict" && gagne === null) || !textes.some((t) => t.trim()) || (amis.length > 0 && !c.pretes.length)} onClick={() => void envoyer()} data-partager>
+      <button type="button" className="pm-btn" disabled={!prete || envoi === "part" || (deFilm && !film) || (balade && !marche) || (idee.cle === "jour" && !duJour) || (idee.cle === "verdict" && gagne === null) || !textes.some((t) => t.trim()) || (amis.length > 0 && !c.pretes.length)} onClick={() => void envoyer()} data-partager>
         {tourne ? "Ça filme…" : envoi === "part" ? "Un instant…" : deFilm || (voix && !amis.length) ? "Faire mon clip" : amis.length ? "Envoyer la surprise" : envoi === "fait" ? "Partager encore" : "Partager"}
       </button>
       {envoi === "fait" ? (
@@ -497,7 +602,7 @@ export function ImageDuSouvenir({ c, x, toile }: { c: CarnetPublic; x: SouvenirV
 }
 export function UnSouvenir({ c, x, retour, refaire, retirer, attente, erreur }: { c: CarnetPublic; x: SouvenirVu; retour: () => void; refaire: () => void; retirer: () => void; attente: string; erreur: string }) {
   const toile = useRef<HTMLCanvasElement | null>(null);
-  const possible = !x.scene || (ideeMini(x.scene.idee)?.roles ?? []).every((r) => c.roles.some((y) => y.cle === r));
+  const possible = !x.scene || ((x.scene.idee !== "balade" || c.mouvements.some((m) => m.pret)) && (ideeMini(x.scene.idee)?.roles ?? []).every((r) => c.roles.some((y) => y.cle === r)));
   return (
     <EcranMini retour={retour} titre={ilYA(x.le)} attente={attente} erreur={erreur}>
       <ImageDuSouvenir c={c} x={x} toile={toile} />

@@ -16,7 +16,7 @@ export const BORD = 1120;
 const ASSISE = 0.71;
 
 /** Une image de Mini-moi, et où est le milieu de sa tête (0 : tout à gauche, 1 : tout à droite). */
-export type Silhouette = { img: HTMLImageElement; tete: number };
+export type Silhouette = { img: HTMLImageElement | HTMLCanvasElement; tete: number };
 /** Où il est posé dans la photo : le milieu de sa tête, ses fesses, sa hauteur. */
 export type Pose = { x: number; y: number; h: number };
 export type SceneMini = {
@@ -32,6 +32,8 @@ export type SceneMini = {
   /** 👯 dans la photo, à plusieurs : où est chacun (lui d'abord) */
   poses?: Pose[];
   badge: string;
+  /** 📺 d'où vient l'image (« YouTube · la chaîne ») */
+  source?: string;
   /** 💺 une place vide à côté de lui, sur le bord */
   siege?: boolean;
   /** ⚖️ (Double Verdict) qui a raison : 0 son Démon, 1 son Ange */
@@ -85,7 +87,7 @@ export async function chargerSilhouette(src: string): Promise<Silhouette> {
 
 type Boite = { x: number; y: number; l: number; h: number };
 const boiteDe = (s: Silhouette, p: Pose): Boite => {
-  const l = (p.h * s.img.naturalWidth) / s.img.naturalHeight;
+  const l = s.img instanceof HTMLCanvasElement ? (p.h * s.img.width) / s.img.height : (p.h * s.img.naturalWidth) / s.img.naturalHeight;
   return { x: p.x - l * s.tete, y: p.y - p.h * ASSISE, l, h: p.h };
 };
 
@@ -195,13 +197,25 @@ export function poseDansLImage(p: Pose): Pose {
 
 /** Dessine toute la scène ; rend où sont ses Mini-moi et leurs bulles. */
 export function dessinerScene(g: CanvasRenderingContext2D, L: Lettres, s: SceneMini): { mini: Boite[]; bulles: (Boite | null)[] } {
-  const devant = s.idee === "photo" || s.idee === "video";
-  const surLeBord = !devant || s.place === "bord";
+  // (🚶 en balade : debout, les pieds au sol, toujours dans sa vidéo)
+  const balade = s.idee === "balade";
+  const devant = s.idee === "photo" || s.idee === "video" || balade;
+  const surLeBord = !devant || (s.place === "bord" && !balade);
   const bas = surLeBord ? BORD : HAUTE;
   g.save();
   g.fillStyle = "#160d1f";
   g.fillRect(0, 0, LARGE, HAUTE);
-  if (s.idee === "choix") {
+  if (s.idee === "jour") {
+    // (la vidéo du jour est large : nette en haut, et en grand, assombrie, derrière)
+    g.fillStyle = "#21132d";
+    g.fillRect(0, 0, LARGE, bas);
+    if (s.fonds[0]) {
+      couvrir(g, s.fonds[0], { x: 0, y: 0, l: LARGE, h: bas });
+      g.fillStyle = "#160d1fb8";
+      g.fillRect(0, 0, LARGE, bas);
+      couvrir(g, s.fonds[0], { x: 0, y: 124, l: LARGE, h: 608 });
+    }
+  } else if (s.idee === "choix") {
     [0, 1].forEach((k) => {
       const b = { x: (k * LARGE) / 2, y: 0, l: LARGE / 2, h: bas };
       const img = s.fonds[k];
@@ -248,7 +262,7 @@ export function dessinerScene(g: CanvasRenderingContext2D, L: Lettres, s: SceneM
           { x: 270, y: BORD, h: 560 },
           { x: 810, y: BORD, h: 560 },
         ]
-      : [{ x: s.idee === "question" ? 250 : s.idee === "choix" || s.siege ? 270 : LARGE / 2, y: BORD, h: devant ? 640 : 600 }];
+      : [{ x: s.idee === "question" ? 250 : s.idee === "choix" || s.siege ? 270 : LARGE / 2, y: BORD, h: s.idee === "jour" ? 480 : devant ? 640 : 600 }];
   if (s.idee === "question") [600, 890].forEach((x) => siege(g, L, x));
   if (s.idee === "choix" || s.siege) siege(g, L, LARGE * 0.75);
   const mini = s.qui.map((q, k) => {
@@ -256,9 +270,9 @@ export function dessinerScene(g: CanvasRenderingContext2D, L: Lettres, s: SceneM
     if (!surLeBord) {
       // son ombre, sous lui
       g.save();
-      g.translate(poses[k].x, poses[k].y + b.h * 0.03);
+      g.translate(poses[k].x, balade ? b.y + b.h * 0.985 : poses[k].y + b.h * 0.03);
       g.scale(1, 0.22);
-      const o = g.createRadialGradient(0, 0, 0, 0, 0, b.h * 0.34);
+      const o = g.createRadialGradient(0, 0, 0, 0, 0, b.h * (balade ? 0.24 : 0.34));
       o.addColorStop(0, "#00000080");
       o.addColorStop(1, "#00000000");
       g.fillStyle = o;
@@ -281,7 +295,7 @@ export function dessinerScene(g: CanvasRenderingContext2D, L: Lettres, s: SceneM
     return [g0.length ? (Math.max(...g0) + x) / 2 + 10 : 20, d0.length ? (Math.min(...d0) + x) / 2 - 10 : LARGE - 20] as [number, number];
   });
   const bulles =
-    devant || deux
+    devant || deux || s.idee === "jour"
       ? mini.map((b, k) => bulle(g, L, s.textes[k] || "", { x: poses[k].x, y: b.y }, deux ? Math.min(480, Math.max(280, places[k][1] - places[k][0])) : 700, deux ? places[k] : [24, LARGE - 24], k ? "#ffe27a" : "#fff"))
       : [];
 
@@ -328,6 +342,11 @@ export function dessinerScene(g: CanvasRenderingContext2D, L: Lettres, s: SceneM
   g.shadowColor = "#000";
   g.shadowBlur = 10;
   g.fillText("clikme.fr", LARGE - 34, HAUTE - 42);
+  if (s.source) {
+    g.textAlign = "left";
+    g.font = `700 30px ${L.texte}`;
+    g.fillText(s.source.length > 34 ? `${s.source.slice(0, 32).trimEnd()}…` : s.source, 34, HAUTE - 42);
+  }
   g.restore();
   return { mini, bulles };
 }

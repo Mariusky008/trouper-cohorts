@@ -89,8 +89,15 @@ Prix TTC. Avant de payer, une case obligatoire : il veut son Mini-moi tout de su
   l'empreinte du jeton).
 - **La scène** (`mini-scene.ts`, `src/app/m/[jeton]/scene.tsx`) est dessinée dans un canvas du téléphone, en 1080 × 1350 : ce
   qu'il voit est l'image exacte qu'il partage, 0 $. Partagée, elle devient un souvenir (30 par jour, 500 en tout), avec de
-  quoi « Refaire la même ». Sa photo ne quitte son téléphone que dans l'image finie. Les idées pas encore codées ne se
-  montrent pas (jamais un bouton qui ne fait rien).
+  quoi « Refaire la même ». Sa photo ne quitte son téléphone que dans l'image finie. 
+- **Le clip** (`src/app/m/film.ts`) : avec sa voix (10 s au plus) ou sa vidéo (15 s au plus), le téléphone filme lui-même le
+  canvas : 0 $, rien n'est envoyé. Sa voix et sa vidéo restent sur son téléphone ; le souvenir ne garde que l'image. Un
+  téléphone qui ne sait pas filmer ne voit pas « Le dire avec ma voix ». Pas de voix dans une surprise à un ami (une image).
+- **Les mouvements** (`mini-mouvement-serveur.ts`, `src/app/m/marche.ts`) : un cadenas gagné ou 2,99 € en ouvre un, avec le
+  Mini-moi qui joue à ce moment-là. Une image debout et une vidéo de 3 s sur fond vert (≈ 0,14 $) ; « À reculons » est « Il
+  court vers toi » à l'envers, la même vidéo. Raté, le cadenas revient ; huit fabrications au plus par personne.
+- **La vidéo du jour** (`mini-jour-serveur.ts`) : quatre vidéos de la sélection des moins de 18 ans, et les quatre images que
+  YouTube donne de chacune (« le moment »), relayées par `/api/mini/moment` ; la chaîne est écrite sur l'image.
 - **Les places** (`mini-places-serveur.ts`) : trois à la fois chez le dernier pro où il est passé. Le Mini-moi de l'ami est
   pris dans le pack du pro (une image, pas de rush) ; un ami qui a déjà son petit ClikMe vient avec le sien (rien ne se
   fabrique). Un ami ne compte que s'il ne connaissait pas encore ce pro. Les cadenas gagnés se comptent (amis venus, moins
@@ -115,7 +122,7 @@ Prix TTC. Avant de payer, une case obligatoire : il veut son Mini-moi tout de su
 - **Le lien n'est pas envoyé par SMS** (payant, aucun envoi serveur aujourd'hui) : il s'ouvre tout de suite, le téléphone
   le garde, et « M'envoyer mon lien » l'envoie sur son propre WhatsApp.
 - **Essais** : `scripts/navigateur/mini-clikme.mjs` (MC1), `mini-scene.mjs` (MC2), `mini-places.mjs` (MC3), `mini-achat.mjs`
-  (MC4), `mini-amis.mjs` (MC5), `mini-figurant.mjs` (MC6), sur le faux Supabase, aucune génération payante en CI.
+  (MC4), `mini-amis.mjs` (MC5), `mini-figurant.mjs` (MC6), `mini-clip.mjs` et `mini-balade.mjs` (MC7), sur le faux Supabase, aucune génération payante en CI.
 
 ## 5. Les lots
 
@@ -127,7 +134,7 @@ Prix TTC. Avant de payer, une case obligatoire : il veut son Mini-moi tout de su
 | **MC4** | Les trois façons d'ouvrir, revenir au comptoir, le paiement | 52 à 55 | codé |
 | **MC5** | Mes amis, prêter, la surprise, Messages | 30 à 43 | codé |
 | **MC6** | Le figurant : la recherche du pro, la demande, Oui / Non | 41, 47 à 51 | codé |
-| **MC7** | Une vidéo, les mouvements, la balade, Double Verdict, la vidéo du jour, la voix | 22, 23, 27, 29 | à faire |
+| **MC7** | Une vidéo, les mouvements, la balade, Double Verdict, la vidéo du jour, la voix | 22, 23, 27, 29 | codé |
 
 MC1 à MC4 sont dans la même PR (#667, un commit et un essai par lot) ; ensuite, un lot = une PR et son essai. L'interrupteur s'allume quand MC1 à MC4 sont en ligne et que le propriétaire l'a essayé.
 

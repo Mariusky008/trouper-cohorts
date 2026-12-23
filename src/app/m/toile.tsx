@@ -1,6 +1,7 @@
 "use client";
 
 /** 🖼️ La scène à l'écran (`mini-scene.ts`), et la partager. Commune à « Jouer », aux places gardées et au comptoir. */
+import { imageDeMarche, type Marche } from "./marche";
 import { useEffect, useRef, useState, type PointerEvent as Pointeur } from "react";
 import { HAUTE, LARGE, chargerImage, chargerSilhouette, dessinerScene, poseDansLImage, type Lettres, type Pose, type SceneMini } from "@/lib/direct/mini-scene";
 
@@ -28,8 +29,8 @@ export async function partagerFichier(fichier: File): Promise<void> {
 
 // ─── la scène dessinée ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-type ProprietesToile = Omit<SceneMini, "qui" | "fonds"> & { images: string[]; photos: string[]; /** 🎥 sa vidéo, à la place de la photo */ film?: HTMLVideoElement | null; toile: React.RefObject<HTMLCanvasElement | null>; /** `k` : lequel (à plusieurs) */ onPose?: (p: Pose, k: number) => void; onPrete?: (oui: boolean) => void };
-export function Toile({ images, photos, film, toile, onPose, onPrete, ...s }: ProprietesToile) {
+type ProprietesToile = Omit<SceneMini, "qui" | "fonds"> & { images: string[]; photos: string[]; /** 🎥 sa vidéo, à la place de la photo */ film?: HTMLVideoElement | null; /** 🚶 il marche dedans */ marche?: Marche | null; toile: React.RefObject<HTMLCanvasElement | null>; /** `k` : lequel (à plusieurs) */ onPose?: (p: Pose, k: number) => void; onPrete?: (oui: boolean) => void };
+export function Toile({ images, photos, film, marche, toile, onPose, onPrete, ...s }: ProprietesToile) {
   const [charges, setCharges] = useState<{ cle: string; qui: SceneMini["qui"]; fonds: SceneMini["fonds"]; lettres: Lettres } | null>(null);
   const cle = JSON.stringify([images, photos]);
   useEffect(() => {
@@ -59,16 +60,22 @@ export function Toile({ images, photos, film, toile, onPose, onPrete, ...s }: Pr
   useEffect(() => {
     const c = toile.current;
     if (!c || !charges) return;
-    const scene = { ...s, qui: charges.qui, fonds: film ? [film] : charges.fonds };
-    peindre.current = () => void dessinerScene(c.getContext("2d")!, charges.lettres, scene);
-    const { mini, bulles } = dessinerScene(c.getContext("2d")!, charges.lettres, scene);
+    const scene = (): SceneMini => {
+      const tout = { ...s, qui: charges.qui, fonds: film ? [film] : charges.fonds };
+      if (!marche) return tout;
+      // (ses pieds restent où ils sont, sa taille change)
+      const m = imageDeMarche(marche, performance.now());
+      return { ...tout, qui: [m.qui], pose: { x: s.pose.x, y: s.pose.y + s.pose.h * (1 - m.k) * 0.29, h: s.pose.h * m.k } };
+    };
+    peindre.current = () => void dessinerScene(c.getContext("2d")!, charges.lettres, scene());
+    const { mini, bulles } = dessinerScene(c.getContext("2d")!, charges.lettres, scene());
     // (pour l'essai : de combien la pointe de la bulle est au-dessus de sa tête)
     c.dataset.ecart = String(Math.round(mini[0].y - (bulles[0] ? bulles[0].y + bulles[0].h : mini[0].y)));
   });
 
   // (sa vidéo tourne : la scène se redessine à chaque image)
   useEffect(() => {
-    if (!film) return;
+    if (!film && !marche) return;
     let n = 0;
     const tour = () => {
       peindre.current();
@@ -76,7 +83,7 @@ export function Toile({ images, photos, film, toile, onPose, onPrete, ...s }: Pr
     };
     n = requestAnimationFrame(tour);
     return () => cancelAnimationFrame(n);
-  }, [film]);
+  }, [film, marche]);
 
   const lequel = useRef(0);
   const doigts = useRef(new Map<number, { x: number; y: number }>());

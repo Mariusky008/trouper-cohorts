@@ -18,5 +18,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   if (sp.annule) return <RetourPaiement titre="Rien n’a été payé" mot="Ton Mini-moi t’attend toujours." role="" />;
   const r = await verifierAchatMini(createAdminClient(), String(sp.commande ?? ""));
   if ("erreur" in r) return <RetourPaiement titre="Paiement pas trouvé" mot={r.erreur} role="" />;
-  return <RetourPaiement titre="C’est payé, merci !" mot="Il enfile son costume." role={r.roles[0]} />;
+  return <RetourPaiement titre="C’est payé, merci !" mot={r.mouvement ? "Il s’échauffe." : "Il enfile son costume."} role={r.mouvement ?? r.roles[0]} />;
 }

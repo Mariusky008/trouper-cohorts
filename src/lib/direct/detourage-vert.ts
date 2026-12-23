@@ -28,3 +28,23 @@ export function detourer(p: Uint8ClampedArray): void {
     if (g > m + REFLET) p[i + 1] = m + REFLET;
   }
 }
+
+/** Où se voit la figurine dans une image détourée (un point sur deux suffit). */
+export function boiteVisible(d: Uint8ClampedArray, w: number, h: number): { haut: number; bas: number; g: number; d: number } | null {
+  let haut = -1;
+  let bas = -1;
+  let g = w;
+  let dr = -1;
+  for (let y = 0; y < h; y += 2) {
+    const o = y * w * 4;
+    for (let x = 0; x < w; x += 2) {
+      if (d[o + x * 4 + 3] > 40) {
+        if (haut < 0) haut = y;
+        bas = y;
+        if (x < g) g = x;
+        if (x > dr) dr = x;
+      }
+    }
+  }
+  return haut < 0 || bas - haut < 4 ? null : { haut, bas, g, d: dr };
+}
