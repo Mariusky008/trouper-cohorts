@@ -189,7 +189,7 @@ function Nouvelle({ serie, quotas, appel, onRetour }: { serie: SeriePublique; qu
             <span className="ic">📸</span>
             <span>
               <b>Prendre une photo</b>
-              <small>Ton comptoir, un produit, ta vitrine…</small>
+              <small>Ton lieu, ton travail, ton équipe…</small>
             </span>
           </button>
         )}

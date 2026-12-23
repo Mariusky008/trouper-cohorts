@@ -109,7 +109,7 @@ export function InvitesSpectacle({ sem, commerce, appel, onReecrire }: { sem: Se
           <span style={{ fontSize: 24 }}>🏘️</span>
           <div>
             <b>Inviter un voisin</b>
-            <small>Un commerce de ta ville débarque · s’il dit oui</small>
+            <small>Un pro de ta ville débarque · s’il dit oui</small>
           </div>
         </button>
       )}
@@ -193,7 +193,7 @@ function FeuilleVoisin({ appel, onFermer }: { appel: Appel; onFermer: () => void
         </div>
         <div className="lab">Dans ta ville, sur ClikMe</div>
         {voisins === null && <i className="charge" />}
-        {voisins?.length === 0 && <p className="sous">Aucun commerce de ta ville n’a encore sa série.</p>}
+        {voisins?.length === 0 && <p className="sous">Aucun pro de ta ville n’a encore sa série.</p>}
         {voisins?.map((v) => (
           <button type="button" key={v.slug} className="ligne" style={{ width: "100%", textAlign: "left", cursor: "pointer", color: "var(--txt)", border: `2px solid ${choix === v.slug ? "#4fd1c5" : "transparent"}` }} onClick={() => setChoix(v.slug)} data-voisin={v.slug}>
             {v.image ? (
@@ -222,14 +222,14 @@ function FeuilleVoisin({ appel, onFermer }: { appel: Appel; onFermer: () => void
             </div>
             <input className="champ" aria-label="Ou un autre sujet" value={sujet} maxLength={50} onChange={(e) => setSujet(e.target.value)} />
             <p className="sous" style={{ fontSize: 13 }}>
-              Vannes bon enfant : jamais sur son commerce ni ses produits. Il relit ses répliques avant le tournage.
+              Vannes bon enfant : jamais sur son métier ni son travail. Il relit ses répliques avant le tournage.
             </p>
             <button type="button" className="btn" disabled={!choix || !sujet.trim()} onClick={async () => (await appel("invite-voisin", { voisin: choix, sujet }, "On envoie ta demande…")) && onFermer()} data-envoyer-voisin>
               Envoyer la demande
             </button>
           </>
         )}
-        <button type="button" className="btn gris petit" onClick={() => void partagerLien("Viens faire la série de ton commerce avec moi sur ClikMe :", lienPro)}>
+        <button type="button" className="btn gris petit" onClick={() => void partagerLien("Viens faire la série de ta boîte avec moi sur ClikMe :", lienPro)}>
           Pas encore sur ClikMe ? Envoie-lui l’invitation
         </button>
       </div>

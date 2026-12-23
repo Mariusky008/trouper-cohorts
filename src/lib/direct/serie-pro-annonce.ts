@@ -6,6 +6,7 @@
  * Les annonces ne sont pas des épisodes : la mémoire garde seulement ce qui a été annoncé, pour ne pas le répéter.
  * Le serveur : `serie-pro-annonce-serveur.ts`.
  */
+import { reglesDuMetier } from "./serie-pro-metiers";
 import { MODELES, TONS, plafondVulgarite, type Personnage, type Ton } from "./serie-pro";
 import { REPLIQUE_MAX, court, jaugesEnMots, type Replique, type Spectacle } from "./serie-pro-semaine";
 
@@ -65,7 +66,7 @@ export function consigneAnnonce(o: { commerce: { nom: string; metier: string }; 
   const forme = o.qui.length === 1 ? "un message dit par ce seul personnage (1 à 3 répliques, toutes à lui)" : `une petite discussion entre ces ${o.qui.length} personnages (${o.qui.length} à 5 répliques, chacun parle au moins une fois)`;
   return `Tu écris une ANNONCE courte pour « ${o.commerce.nom} » (${o.commerce.metier}), jouée par les Mini-moi (figurines 3D à grosse tête) de son équipe : ${forme}.
 
-CE QUE LE COMMERÇANT VEUT ANNONCER (ses mots, la SEULE source des faits) :
+CE QUE LE PRO VEUT ANNONCER (ses mots, la SEULE source des faits) :
 « ${o.texte} »
 
 LES PERSONNAGES (n'utilise QUE ceux-là, avec leur id) :
@@ -74,7 +75,7 @@ ${qui}
 LE TON : ${ton.nom} — ${ton.dit}. Vulgarité au plus ${vulgarite}/5. ${vulgarite === 0 ? "Aucun gros mot." : "Un gros mot (rare) s'écrit entre chapeaux, comme ^mince^ : il sera bipé."}
 
 LES RÈGLES :
-- Toute l'information de l'annonce doit être dite, clairement, avec les mots du commerçant si possible.
+- Toute l'information de l'annonce doit être dite, clairement, avec les mots du pro si possible.${reglesDuMetier(o.commerce.metier) ? `\n${reglesDuMetier(o.commerce.metier)}` : ""}
 - N'ajoute AUCUN fait : pas de prix, de promotion, de date, d'heure, de produit ou d'ingrédient qu'il n'a pas écrit. Tu peux seulement jouer autour (une réaction, une blague sur le caractère).
 - Ce n'est pas un épisode de la série : pas d'histoire, pas de « à suivre ».
 - Répliques courtes (${REPLIQUE_MAX} caractères au plus), en français, à l'oral, sans didascalies, sans emoji.

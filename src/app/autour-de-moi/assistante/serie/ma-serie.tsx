@@ -39,6 +39,10 @@ const METIERS = [
   { e: "🌸", n: "Fleuriste" },
   { e: "🔧", n: "Garage" },
   { e: "🧘", n: "Bien-être" },
+  { e: "🌀", n: "Hypnothérapeute" },
+  { e: "🔨", n: "Artisan" },
+  { e: "🏋️", n: "Coach sportif" },
+  { e: "💼", n: "Conseil" },
 ];
 
 type Ecran =
@@ -322,12 +326,12 @@ function Commerce({ nom, metier, erreur, onOk }: { nom: string; metier: string; 
       </div>
       <div className="corps">
         <div className="titre-grand">
-          Ton commerce devient <em>une série.</em>
+          Ton entreprise devient <em>une série.</em>
           <br />
           Ton équipe en est la star.
         </div>
-        <div className="lab">Ton commerce</div>
-        <input className="champ" value={n} onChange={(e) => setN(e.target.value)} placeholder="Chez Kilian" maxLength={60} aria-label="Ton commerce" />
+        <div className="lab">Ton entreprise</div>
+        <input className="champ" value={n} onChange={(e) => setN(e.target.value)} placeholder="Chez Kilian" maxLength={60} aria-label="Ton entreprise" />
         <div className="lab">Ton métier</div>
         <div className="puces">
           {METIERS.map((x) => (
@@ -1031,7 +1035,7 @@ function Compte({ serie, appel, token, slug }: Commun & { token: string; slug: s
             {(serie.filleuls ?? []).length ? ` Déjà ${(serie.filleuls ?? []).length} pro${(serie.filleuls ?? []).length > 1 ? "s" : ""} venu${(serie.filleuls ?? []).length > 1 ? "s" : ""} · ${serie.offerts ?? 0} Mini-moi offerts.` : ""}
           </small>
           <div className="puces" style={{ marginTop: 8 }}>
-            <a className="puce" href={`https://wa.me/?text=${encodeURIComponent(`Mon commerce est devenu une série avec ClikMe Pro. Essaie : ${lienParrain}`)}`} target="_blank" rel="noreferrer" data-parrain-whatsapp>
+            <a className="puce" href={`https://wa.me/?text=${encodeURIComponent(`Ma boîte est devenue une série avec ClikMe Pro. Essaie : ${lienParrain}`)}`} target="_blank" rel="noreferrer" data-parrain-whatsapp>
               💬 WhatsApp
             </a>
             <button type="button" className="puce" onClick={() => void navigator.clipboard?.writeText(lienParrain).then(() => setCopieParrain(true), () => {})} data-parrain-copier>

@@ -132,7 +132,7 @@ export default async function Page({
         )}
         {m.cadeau === "promo" && (
           <p style={{ margin: 0, color: "#a79fc4", fontSize: 14 }}>
-            Montre ce message au comptoir de {m.commerce}.
+            Montre ce message en arrivant chez {m.commerce}.
           </p>
         )}
         {m.cadeau === "mini" &&
