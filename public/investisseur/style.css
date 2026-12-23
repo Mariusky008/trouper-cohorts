@@ -354,3 +354,21 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;bac
 .jours button{background-position:50% 50%}.tele img{object-position:0 50%}
 .semaine{grid-template-columns:auto 1fr;max-width:400px}.semaine .ecranv{aspect-ratio:9/16}
 .tele{aspect-ratio:2/3}.tele img{object-position:0 25%}
+/* question 4 : la vie d'un Mini-moi, et son clone sans passé */
+.vie{display:grid;grid-template-columns:minmax(96px,132px) 1fr;gap:12px;align-items:end;max-width:520px;margin:12px auto 0;background:#ffe0a3;border-radius:18px;padding:12px;text-align:left}
+.vie .perso{text-align:center;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
+.vie .perso img{height:clamp(130px,21svh,180px)}
+.vie .perso b{background:#2a1509;color:var(--or);border-radius:999px;padding:3px 12px;font-size:16px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vie ol{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.vie li{min-height:50px;border:2px dashed #c79a55;border-radius:14px}
+.vie li.la{display:flex;gap:9px;align-items:center;border:0;background:#fff6e5;padding:4px 10px 4px 5px;font-size:15px;line-height:1.2;font-weight:800;animation:pop .32s cubic-bezier(.2,1.6,.4,1)}
+.vie li img{width:42px;height:42px;border-radius:50%;object-fit:cover;object-position:50% 0;background:#ffc83d;flex:none}
+.vie li small{display:block;color:var(--rouge);font-size:13px;font-weight:900}
+.vie.clone{background:#d9d4cf;align-items:center;animation:pop .32s cubic-bezier(.2,1.6,.4,1)}
+.vie.clone .perso img{height:92px;filter:grayscale(1) opacity(.75)}
+.vie.clone .perso b{background:#6b625b;color:#fff;font-size:14px}
+.vie.clone p{margin:0;font-size:18px;font-weight:800;line-height:1.25}.vie.clone small{display:block;font-size:15px;font-weight:700;color:#4d443d;margin-top:4px}
+.aide.forte{font-weight:900;color:var(--rouge);font-size:19px}
+#vivre+.petit{margin-top:8px}
+.vie li .fabiano{object-position:50% 9%}.vie li .kilian,.vie li .boulangere{object-position:50% 14%}
+@media(max-width:600px){.vie{grid-template-columns:82px 1fr;gap:10px;padding:10px}.vie .perso img{height:clamp(118px,18svh,165px)}.vie .perso b{padding:3px 9px;font-size:14px}.vie ol{gap:5px}.vie li{min-height:46px}.vie li.la{font-size:14.5px;gap:7px;padding-right:6px}.vie li img{width:36px;height:36px}.vie.clone{padding:7px 10px}.vie.clone .perso img{height:66px}.vie.clone .perso b{font-size:12px;padding:2px 7px}.vie.clone p{font-size:16px}.vie.clone small{font-size:14px}.aide.forte{font-size:17px}}
