@@ -370,5 +370,5 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;bac
 .vie.clone p{margin:0;font-size:18px;font-weight:800;line-height:1.25}.vie.clone small{display:block;font-size:15px;font-weight:700;color:#4d443d;margin-top:4px}
 .aide.forte{font-weight:900;color:var(--rouge);font-size:19px}
 #vivre+.petit{margin-top:8px}
-.vie li .kilian,.vie li .boulangere{object-position:50% 14%}
+.vie li .fabiano{object-position:50% 9%}.vie li .kilian,.vie li .boulangere{object-position:50% 14%}
 @media(max-width:600px){.vie{grid-template-columns:82px 1fr;gap:10px;padding:10px}.vie .perso img{height:clamp(118px,18svh,165px)}.vie .perso b{padding:3px 9px;font-size:14px}.vie ol{gap:5px}.vie li{min-height:46px}.vie li.la{font-size:14.5px;gap:7px;padding-right:6px}.vie li img{width:36px;height:36px}.vie.clone{padding:7px 10px}.vie.clone .perso img{height:66px}.vie.clone .perso b{font-size:12px;padding:2px 7px}.vie.clone p{font-size:16px}.vie.clone small{font-size:14px}.aide.forte{font-size:17px}}
