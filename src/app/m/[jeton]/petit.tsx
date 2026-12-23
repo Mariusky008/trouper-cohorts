@@ -6,10 +6,13 @@
  *   · Messages : ses amis, leurs surprises (`amis.tsx`) ;
  *   · Moi : son Mini-moi, ses souvenirs, son lien, le réglage du figurant, tout effacer.
  */
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MOUVEMENTS_MINI, mouvementMini, type Cible, type MouvementMini, type VideoDuJour, ROLES_MINI, costume, chezQui, estRoleMini, roleMini, ilYA, souvenirDuJour, type AmiPublic, type CarnetPublic, type FilPublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
+import { ALBUM_OUVERT } from "@/lib/direct/mini-album";
 import { Cadenas, EcranMini, SurLeSocle, Trace, garderSurLeTelephone } from "../ecrans";
 import { Album, Raconter, type ARaconter } from "./album";
+import { MonCompte } from "../compte";
 import { UneDemande } from "./figurant";
 import { Conversation, LaSurprise, Messages, Preter, RangeeAmis, SurprisePartie, UnAmi } from "./amis";
 import { IlEstAToi, JeReviens, Payer, TroisFacons } from "./ouvrir";
@@ -18,7 +21,7 @@ import { QueFaire, Studio, UnSouvenir, type Depart } from "./scene";
 
 type Onglet = "jouer" | "messages" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { quoi: "faire" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande"; id: string } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
+type Ouvert = { quoi: "faire" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande"; id: string } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton }: { jeton: string }) {
@@ -38,7 +41,7 @@ export function Petit({ jeton }: { jeton: string }) {
       if (mot) setAttente(mot);
       try {
         const r = await fetch("/api/mini", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jeton, action, ...plus }) });
-        const j = (await r.json().catch(() => ({}))) as { carnet?: CarnetPublic; efface?: boolean; url?: string; fil?: FilPublic; surprise?: string; histoire?: string; vue?: SurprisePublique; videos?: VideoDuJour[]; error?: string };
+        const j = (await r.json().catch(() => ({}))) as { carnet?: CarnetPublic; efface?: boolean; url?: string; fil?: FilPublic; surprise?: string; histoire?: string; autre?: string; vue?: SurprisePublique; videos?: VideoDuJour[]; error?: string };
         if (r.status === 404) {
           setC(null);
           return null;
@@ -147,6 +150,11 @@ export function Petit({ jeton }: { jeton: string }) {
     return (
       <EcranMini>
         <h1 style={{ marginTop: 80 }}>Ce lien n’est plus valable.</h1>
+        {ALBUM_OUVERT ? (
+          <Link className="pm-btn b" style={{ marginTop: 24, textAlign: "center", textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center" }} href="/m/retrouver">
+            Retrouver mon Mini-moi
+          </Link>
+        ) : null}
       </EcranMini>
     );
 
@@ -353,7 +361,7 @@ export function Petit({ jeton }: { jeton: string }) {
   );
 
   if (onglet === "messages") return <Messages c={c} nav={nav} ouvrir={ouvrirFil} voirDemande={(id) => ouvrir({ quoi: "demande", id })} surprendre={avecUnAmi} inviter={inviter} />;
-  if (onglet === "moi") {
+  if (onglet === "moi" || ouvert?.quoi === "compte") {
     const n = c.souvenirs.length;
     const vides = Math.max(0, 6 - n);
     const envoyer = async () => {
@@ -412,6 +420,23 @@ export function Petit({ jeton }: { jeton: string }) {
         </button>
       </>
     );
+    if (ouvert?.quoi === "compte")
+      return (
+        <MonCompte
+          c={c}
+          erreur={erreur}
+          attente={attente}
+          retour={() => ouvrir(null)}
+          envoyer={async (email) => Boolean(await appel("code", { email }, "Le code part…"))}
+          valider={async (email, code) => {
+            const j = await appel("poser-email", { email, code }, "Un instant…");
+            return j && { autre: j.autre };
+          }}
+          garder={async (x) => Boolean(await appel("profil", x))}
+        >
+          {reglages}
+        </MonCompte>
+      );
     if (c.album) {
       const a = c.album;
       return (
@@ -423,6 +448,7 @@ export function Petit({ jeton }: { jeton: string }) {
           neuf={neuf}
           erreur={erreur}
           attente={attente}
+          monCompte={() => ouvrir({ quoi: "compte" })}
           repondre={() => a.demande && ouvrir({ quoi: "raconter", de: { cle: a.demande.cle, question: a.demande.texte, dit: a.demande.dit, texte: "", public: "amis" } })}
           raconter={() => ouvrir({ quoi: "raconter", de: { question: "", dit: "Je t’écoute.", texte: "", public: "amis" } })}
           changer={(h) => ouvrir({ quoi: "raconter", de: { id: h.id, question: h.question, dit: "On change quoi ?", texte: h.texte, icone: h.icone, public: h.public } })}
@@ -435,7 +461,6 @@ export function Petit({ jeton }: { jeton: string }) {
             , né {chezQui(c.commerce)} le {jourEnMots(c.ne)}
           </p>
           {scenes}
-          {reglages}
         </Album>
       );
     }

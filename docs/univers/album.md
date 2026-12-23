@@ -131,9 +131,9 @@ en direct, le compte par e-mail.
 - **Prévenir** : une pastille sur Messages, toujours. En plus, si je dis oui, une vraie notification (sur iPhone, il faut
   avoir ajouté la page à l'écran d'accueil). Sinon, le visiteur peut m'envoyer lui-même un WhatsApp : « Je parle avec
   ton Mini-moi, viens ! ». Une notification par visiteur et par demi-heure au plus.
-- **Le code par e-mail** : 6 chiffres, valable 10 minutes, 5 essais, 3 envois par heure ; seule son empreinte est gardée. La
-  réponse est la même que l'e-mail soit connu ou non. L'expéditeur (`RESEND_FROM`) doit porter le nom ClikMe : aujourd'hui,
-  par défaut, c'est « Popey Academy ».
+- **Le code par e-mail** : celui de Ma maison (`maison-serveur.ts`) : 6 chiffres, valable 10 minutes, 5 essais, 3 envois par quart d'heure ; seule son empreinte est gardée. La
+  réponse est la même que l'e-mail soit connu ou non. Il part au nom de ClikMe. Un e-mail qui garde
+  déjà un autre Mini-moi l'ouvre, sans rien écraser.
 - **Photo et voix d'une conversation** : contrairement aux scènes d'aujourd'hui, elles **partent au serveur**, puisque l'autre
   doit les recevoir. Photo réduite et sans sa position ; voix de 15 secondes au plus. Effacées après 90 jours.
 
@@ -237,7 +237,7 @@ Un lot, une PR, un essai (`scripts/navigateur/mini-album-*.mjs`, sur le faux Sup
 | Lot | Contenu | Écrans | Ce qu'on peut essayer | État |
 |---|---|---|---|---|
 | **AL1** | Moi devient l'album : les questions de mon Mini-moi, répondre, coller, qui peut le voir, les niveaux, « Mes scènes » dessous | 1 à 3 | remplir son album | codé le 23 décembre 2026, éteint ; `/m/<jeton>?album=1` l'essaie |
-| **AL2** | Mon compte : e-mail, code, retrouver son Mini-moi ; les réglages déménagent | 8 | changer de téléphone | à faire |
+| **AL2** | Mon compte : e-mail, code, retrouver son Mini-moi ; les réglages déménagent | 8 | changer de téléphone | codé le 23 décembre 2026, éteint avec l'album |
 | **AL3** | Le lien public, l'album vu par un autre, sa question arrive chez moi (sans IA), accepter ou refuser, l'âge et les protections des 15-17 ans (§ 6.2), bloquer, signaler | 4, 5 | un ami demande, je réponds, il voit | à faire |
 | **AL4** | La conversation : les deux au bord, les messages passés, un fichier par personne, « Moi » ou « Mini-moi », photo, voix | 6, 7 | se parler | à faire |
 | **AL5** | Le Mini-moi répond tout seul : le modèle, les plafonds, « Je l'appelle ! », « Et toi ? » | 5, 6 | poser dix questions d'affilée | à faire |

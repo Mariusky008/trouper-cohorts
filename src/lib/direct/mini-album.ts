@@ -6,7 +6,7 @@
 import type { Carnet } from "./mini-clikme";
 
 /** Éteint jusqu'à l'essai du propriétaire (après AL3). `/m/<jeton>?album=1` l'allume pour un seul petit ClikMe. */
-const ALBUM_OUVERT = false;
+export const ALBUM_OUVERT = false;
 export const albumAllume = (c: Pick<Carnet, "essaiAlbum">) => ALBUM_OUVERT || c.essaiAlbum === true;
 
 // ─── les autocollants ────────────────────────────────────────────────────────────────────────────────────────────────────

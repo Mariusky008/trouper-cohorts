@@ -34,9 +34,20 @@ function Autocollant({ h, i, neuf, onClick }: { h: Histoire; i: number; neuf: bo
   );
 }
 
+/** 🔑 Il a dit « Plus tard » à la proposition de garder son Mini-moi avec son e-mail (l'engrenage reste là). */
+const PLUS_TARD = "clikme-mini-compte";
+
 /** (1, 3) Moi. Toucher un autocollant : son Mini-moi le raconte, mot pour mot. */
-export function Album({ c, a, image, nav, neuf, erreur, attente, repondre, raconter, changer, children }: { c: CarnetPublic; a: AlbumPublic; image: string; nav: ReactNode; /** celle qu'il vient de coller */ neuf: string; erreur: string; attente: string; repondre: () => void; raconter: () => void; changer: (h: Histoire) => void; children: ReactNode }) {
+export function Album({ c, a, image, nav, neuf, erreur, attente, monCompte, repondre, raconter, changer, children }: { c: CarnetPublic; a: AlbumPublic; image: string; nav: ReactNode; /** celle qu'il vient de coller */ neuf: string; erreur: string; attente: string; monCompte: () => void; repondre: () => void; raconter: () => void; changer: (h: Histoire) => void; children: ReactNode }) {
   const [lu, setLu] = useState("");
+  // (l'album ne s'affiche jamais au serveur : son carnet arrive après)
+  const [plusTard, setPlusTard] = useState(() => {
+    try {
+      return window.localStorage.getItem(PLUS_TARD) === "1";
+    } catch {
+      return false;
+    }
+  });
   const n = a.histoires.length;
   const niveau = niveauDe(n);
   const lue = a.histoires.find((h) => h.id === lu);
@@ -45,7 +56,17 @@ export function Album({ c, a, image, nav, neuf, erreur, attente, repondre, racon
   const vides = Math.max(6, Math.ceil((pleines + 1) / 3) * 3) - pleines;
   const dit = lue ? lue.texte : neuf ? "Et une de plus !" : a.demande ? "J’ai une question pour toi !" : n ? "Demain, je te repose une question." : "Raconte-moi tout !";
   return (
-    <EcranMini nav={nav} attente={attente} erreur={erreur} plein>
+    <EcranMini
+      nav={nav}
+      attente={attente}
+      erreur={erreur}
+      plein
+      droite={
+        <button type="button" className="pm-ret d" onClick={monCompte} aria-label="Mon compte" data-mon-compte>
+          <Trace t="compte" />
+        </button>
+      }
+    >
       <AuBord src={image} dit={dit} hauteur={196} titre={<h1>L’album de {c.prenom}</h1>} />
       <div className="pm-al-tete">
         <h2 data-nb-histoires>
@@ -98,6 +119,29 @@ export function Album({ c, a, image, nav, neuf, erreur, attente, repondre, racon
       <p className="pm-sous" style={{ marginTop: 4 }}>
         {niveau.mot}
       </p>
+      {n && !c.compte.email && !plusTard ? (
+        <div className="pm-garder" data-proposer-compte>
+          <h2>Ce serait dommage de le perdre</h2>
+          <button type="button" className="pm-btn pm-jaune" onClick={monCompte} data-garder-avec-email>
+            Le garder avec mon e-mail
+          </button>
+          <button
+            type="button"
+            className="pm-lien"
+            onClick={() => {
+              setPlusTard(true);
+              try {
+                window.localStorage.setItem(PLUS_TARD, "1");
+              } catch {
+                /* (sans mémoire : on le lui redira) */
+              }
+            }}
+            data-plus-tard
+          >
+            Plus tard
+          </button>
+        </div>
+      ) : null}
       {children}
     </EcranMini>
   );

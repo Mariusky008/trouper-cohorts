@@ -112,7 +112,7 @@ jobs:
       - name: 🎬 Les trois démos courtes de Pablito, sans téléphone (leurs voix enregistrées, leurs images, jamais « exemple »)
         run: node scripts/verifier-demo-pablito.mjs
       - name: Lint du petit ClikMe
-        run: npx eslint src/app/m src/app/api/mini src/lib/direct/mini-clikme.ts src/lib/direct/mini-clikme-serveur.ts src/lib/direct/mini-scene.ts src/lib/direct/mini-places-serveur.ts src/lib/direct/mini-achat-serveur.ts src/lib/direct/mini-amis-serveur.ts src/lib/direct/mini-figurant-serveur.ts src/lib/direct/mini-mouvement-serveur.ts src/lib/direct/mini-jour-serveur.ts src/lib/direct/mini-album.ts src/lib/direct/mini-album-serveur.ts src/app/autour-de-moi/assistante/serie/figurant.tsx src/app/autour-de-moi/assistante/serie/amis-des-clients.tsx scripts/navigateur/mini-*.mjs
+        run: npx eslint src/app/m src/app/api/mini src/lib/direct/mini-clikme.ts src/lib/direct/mini-clikme-serveur.ts src/lib/direct/mini-scene.ts src/lib/direct/mini-places-serveur.ts src/lib/direct/mini-achat-serveur.ts src/lib/direct/mini-amis-serveur.ts src/lib/direct/mini-figurant-serveur.ts src/lib/direct/mini-mouvement-serveur.ts src/lib/direct/mini-jour-serveur.ts src/lib/direct/mini-album.ts src/lib/direct/mini-album-serveur.ts src/lib/direct/mini-compte-serveur.ts src/app/autour-de-moi/assistante/serie/figurant.tsx src/app/autour-de-moi/assistante/serie/amis-des-clients.tsx scripts/navigateur/mini-*.mjs
       - name: Lint de l'épisode
         run: >-
           npx eslint

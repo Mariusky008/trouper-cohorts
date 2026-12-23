@@ -24,6 +24,7 @@ import { amisPublics, oublierAmis } from "./mini-amis-serveur";
 import { demandesPubliques, oublierFigurant, rangerFigurant } from "./mini-figurant-serveur";
 import { venteMiniOuverte } from "./mini-achat-serveur";
 import { albumPublic } from "./mini-album-serveur";
+import { oublierCompte } from "./mini-compte-serveur";
 import { billetPublic, clesDe, oublierPlaces, photoDuPro, placesDuCarnet, revenirPublic } from "./mini-places-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -143,7 +144,7 @@ export async function carnetPublic(supabase: Supabase, c: Carnet): Promise<Carne
       .slice(0, 60)
       .map(async (x) => ({ ...x, photo: await signer(supabase, `${dossier(c.id)}/souvenirs/${x.id}.jpg`, 86_400).catch(() => "") })),
   );
-  return { prenom: c.prenom, ville: c.ville, role: c.role, roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, cles, cleDe, droits: droitsDe(c), mouvements, droitsMouvement: droitsMouvement(c), album, amis, pretes: c.pretes ?? [], demandes, vente: venteMiniOuverte(), revenir, places, billet };
+  return { prenom: c.prenom, ville: c.ville, role: c.role, roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, cles, cleDe, droits: droitsDe(c), mouvements, droitsMouvement: droitsMouvement(c), album, compte: { email: c.email ?? "", tel: c.tel }, amis, pretes: c.pretes ?? [], demandes, vente: venteMiniOuverte(), revenir, places, billet };
 }
 
 /** Qui joue : un rôle déjà ouvert. */
@@ -214,6 +215,7 @@ export async function effacerCarnet(supabase: Supabase, c: Carnet, jeton: string
   await oublierFigurant(supabase, c);
   await oublierAmis(supabase, c);
   await oublierPlaces(supabase, c);
+  await oublierCompte(supabase, c);
   await effacerDossier(supabase, c.id);
   await depotDans(supabase, LIENS).effacer(`${empreinte(jeton)}.json`).catch(() => undefined);
 }
@@ -226,6 +228,7 @@ export async function oublierAvis(supabase: Supabase, id: string, avis: string):
   await oublierFigurant(supabase, c);
   await oublierAmis(supabase, c);
   await oublierPlaces(supabase, c);
+  await oublierCompte(supabase, c);
   await effacerDossier(supabase, id);
 }
 /** Tous les fichiers d'un carnet (le carnet en dernier : une coupure au milieu laisse de quoi recommencer). */

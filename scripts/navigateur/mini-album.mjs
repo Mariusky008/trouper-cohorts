@@ -133,6 +133,7 @@ vrai((await ia()).filter((x) => x.startsWith("GIMAGE")).length === 0, "aucune im
 // ─── tout effacer ───
 await p.reload({ waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=moi]");
+await p.click("[data-mon-compte]");
 await p.click("[data-effacer-mini]");
 await p.waitForTimeout(1500);
 const reste = await fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/aaaaaaaaaaaa/album.json`);

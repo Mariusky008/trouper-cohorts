@@ -40,6 +40,7 @@ const STYLES = `
 .pm-ret{position:absolute;left:-6px;top:8px;width:44px;height:44px;border:0;background:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .pm h1{margin:0;font:800 30px/1.08 var(--pm-titre),sans-serif;text-align:center;text-wrap:balance}
 .pm h2{margin:0;font:800 20px/1.1 var(--pm-titre),sans-serif}
+.pm-ret.d{left:auto;right:-6px}
 .pm-sous{margin:6px 0 0;text-align:center;font-size:16px;color:#d9cbe4;text-wrap:balance}
 .pm-btn{border:0;cursor:pointer;width:100%;min-height:56px;border-radius:999px;font:800 18px var(--pm-texte),sans-serif;color:#fff;background:linear-gradient(90deg,#e0187c,#c9440f);padding:12px 20px;flex:none}
 .pm-btn.b{border:1px solid #6b4d83;background:#2c1b3a;min-height:50px;font-size:16px}
@@ -179,6 +180,11 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-al-tete h2{font-size:22px;line-height:1.05}
 .pm-al-tete span{border-radius:999px;color:#1c1026;font:800 15px/1.1 var(--pm-texte),sans-serif;padding:8px 14px}
 .pm-al-tete button{min-height:44px;border:2px solid #ffd23f;border-radius:999px;background:#2c1b3a;color:#ffd23f;cursor:pointer;font:800 15px var(--pm-texte),sans-serif;padding:4px 18px}
+.pm-garder{margin-top:22px;border:2px solid #ffd23f;border-radius:22px;background:#2c1b3a;padding:16px;text-align:center;flex:none}
+.pm-garder .pm-btn{margin-top:12px}
+.pm-garder h2{text-wrap:balance}
+.pm-garder .pm-lien{display:block;margin-left:auto;margin-right:auto}
+.pm-code{text-align:center;letter-spacing:.3em;font-size:26px!important;height:60px!important}
 .pm-cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:10px;flex:none}
 .pm-cases button{position:relative;height:106px;border-radius:20px;padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:800 15px/1 var(--pm-titre),sans-serif}
 .pm-colle{border:4px solid #fff;box-shadow:0 5px 0 #0006}
@@ -211,6 +217,7 @@ const TRACES = {
   lire: "M7 4.5v15l12-7.5z",
   cadenas: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   jouer: "M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM12 12.4a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8zM8 17c0-2.4 1.8-3.8 4-3.8s4 1.4 4 3.8",
+  compte: "M4 7h9M19 7h1M16 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 17h1M11 17h9M8 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   moi: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c0-4 3.4-6.3 7.5-6.3s7.5 2.3 7.5 6.3",
   retour: "M15 5l-7 7 7 7",
   messages: "M4 5h16v11H10l-4 4v-4H4z",
@@ -232,7 +239,7 @@ export const Cadenas = () => (
   </span>
 );
 
-export function EcranMini({ titre, retour, nav, attente, erreur, plein, children }: { titre?: ReactNode; retour?: () => void; nav?: ReactNode; /** la scène monte jusqu'en haut de l'écran */ plein?: boolean; attente?: string; erreur?: string; children: ReactNode }) {
+export function EcranMini({ titre, retour, droite, nav, attente, erreur, plein, children }: { titre?: ReactNode; retour?: () => void; /** un bouton en haut à droite */ droite?: ReactNode; nav?: ReactNode; /** la scène monte jusqu'en haut de l'écran */ plein?: boolean; attente?: string; erreur?: string; children: ReactNode }) {
   return (
     <div className={`pm ${baloo.variable} ${bangers.variable} ${nunito.variable}`}>
       <style>{STYLES}</style>
@@ -252,6 +259,7 @@ export function EcranMini({ titre, retour, nav, attente, erreur, plein, children
             // eslint-disable-next-line @next/next/no-img-element
             <img src="/mini/logo.png" alt="ClikMe" style={{ height: 28 }} />
           )}
+          {droite}
         </header>
         {children}
         {erreur ? (

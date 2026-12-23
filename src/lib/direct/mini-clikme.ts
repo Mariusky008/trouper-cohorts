@@ -164,6 +164,8 @@ export type Carnet = {
   tournages?: number;
   /** 📒 (AL1) il essaie l'album avant tout le monde (`/m/<jeton>?album=1`) */
   essaiAlbum?: boolean;
+  /** 🔑 (AL2) son e-mail, prouvé par un code : il retrouve son petit ClikMe avec */
+  email?: string;
 };
 
 // ─── ses amis (MC5) ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -243,6 +245,8 @@ export type CarnetPublic = {
   droitsMouvement: MouvementMini[];
   /** 📒 (AL1) son album ; `null` : l'onglet Moi d'avant */
   album: AlbumPublic | null;
+  /** 🔑 (AL2) son compte : lui seul le voit */
+  compte: { email: string; tel: string };
   amis: AmiPublic[];
   pretes: RoleMini[];
   demandes: DemandeFigurant[];
