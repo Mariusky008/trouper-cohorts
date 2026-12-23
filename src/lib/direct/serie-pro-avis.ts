@@ -18,6 +18,8 @@
  * L'option se paie par pack : 9,90 € pour 30 clients avec leur Mini-moi, sans date limite (choisi par le propriétaire le
  * 22 décembre 2026). Pack vide : rien n'est bloqué, le client laisse son avis, assis en silhouette. Le serveur : `serie-pro-avis-serveur.ts`.
  */
+import { lieuDuMetier, reglesDuMetier } from "./serie-pro-metiers";
+const regles = (metier: string) => (reglesDuMetier(metier) ? `${reglesDuMetier(metier)}\n` : "");
 import {
   MODELES,
   TONS,
@@ -66,7 +68,7 @@ export const SCENARIOS_AVIS = [
   {
     cle: "proces",
     nom: "Le procès",
-    dit: "Le produit est accusé d’être trop bon ; le client est le témoin.",
+    dit: "Le savoir-faire de la maison est accusé d’être trop bon ; le client est le témoin.",
   },
   {
     cle: "interview",
@@ -117,7 +119,7 @@ export function consigneInvitationAvis(o: {
     o.qui.length === 1
       ? "1 à 2 répliques, toutes à ce personnage"
       : "2 à 4 répliques, chacun parle au moins une fois";
-  return `Tu écris une INVITATION À LAISSER UN AVIS pour « ${o.commerce.nom} » (${o.commerce.metier}), jouée par les Mini-moi (figurines 3D à grosse tête) de son équipe, assis sur le bord bas d'une photo du commerce. Entre eux, une place vide.
+  return `Tu écris une INVITATION À LAISSER UN AVIS pour « ${o.commerce.nom} » (${o.commerce.metier}), jouée par les Mini-moi (figurines 3D à grosse tête) de son équipe, assis sur le bord bas d'une photo ${lieuDuMetier(o.commerce.metier)}. Entre eux, une place vide.
 
 LE SCÉNARIO : ${sc.nom} — ${sc.dit}
 
@@ -127,10 +129,10 @@ ${qui}
 LE TON : ${ton.nom} — ${ton.dit}. Vulgarité au plus ${vulgarite}/5 : ${vulgarite === 0 ? "aucun gros mot" : "un gros mot très rare, entre chapeaux comme ^mince^ (il sera bipé)"}.
 
 LES RÈGLES :
-- Ils s'adressent à la personne qui regarde (un client qui sort du commerce) : qu'elle vienne s'asseoir entre eux et donne son avis, de 1 à 5 étoiles.
+- Ils s'adressent à la personne qui regarde (un client qui vient de passer chez eux) : qu'elle vienne s'asseoir entre eux et donne son avis, de 1 à 5 étoiles.
 - ${forme}. La dernière réplique l'invite à toucher « Faire mon Mini-moi ».
 - N'ajoute AUCUN fait : pas de prix, de promotion, de cadeau, de produit précis ou de date. Jamais « laisse 5 étoiles » : son avis est libre.
-- Répliques courtes (${REPLIQUE_MAX} caractères au plus), en français, à l'oral, sans didascalies, sans emoji.
+${regles(o.commerce.metier)}- Répliques courtes (${REPLIQUE_MAX} caractères au plus), en français, à l'oral, sans didascalies, sans emoji.
 - Trois propositions DIFFÉRENTES.
 
 RÉPONDS EN JSON SEUL : {"propositions": [{"repliques": [{"qui": "id", "texte": "…"}]}, {…}, {…}]}`;
@@ -227,7 +229,8 @@ LES RÈGLES :
 - 2 à 4 répliques, chacun parle au moins une fois. Ils le remercient et lui disent plein de belles choses : son goût, sa franchise, son style, ses mots (repris s'il en a dit).
 - Jamais un mot sur son physique, son âge ou son corps. Jamais une promesse, un prix, un cadeau ou une promotion.
 - Si la note est basse, ils le remercient pour sa franchise, sans se justifier ni le contredire.
-- N'invente AUCUN fait sur lui ou sur le commerce.
+- N'invente AUCUN fait sur lui ou sur l'entreprise.
+${regles(o.commerce.metier)}
 - Répliques courtes (${REPLIQUE_MAX} caractères au plus), en français, à l'oral, sans didascalies, sans emoji.
 
 RÉPONDS EN JSON SEUL : {"repliques": [{"qui": "id", "texte": "…"}]}`;
@@ -283,5 +286,5 @@ export function texteMessage(cadeau: CadeauMessage, promo: string): string {
     return "Merci pour ton avis ! Ton Mini-moi est à toi : garde-le, montre-le à tes potes.";
   if (cadeau === "video")
     return "Merci pour ton avis ! Ta vidéo où tu es en scène t’attend. Partage-la !";
-  return `Merci pour ton avis ! Pour toi : ${promo}. Montre ce message au comptoir.`;
+  return `Merci pour ton avis ! Pour toi : ${promo}. Montre ce message en arrivant.`;
 }

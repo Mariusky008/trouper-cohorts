@@ -388,7 +388,7 @@ function Nouvelle({
             <span className="ic">📸</span>
             <span>
               <b>Prendre une photo</b>
-              <small>Ton comptoir, ton produit phare, ta vitrine…</small>
+              <small>Ton lieu, ce que tu fais de mieux, ton équipe…</small>
             </span>
           </button>
         )}
@@ -879,7 +879,7 @@ function Diffuser({
             data-qr-avis
           />
           <small>
-            Le QR, pour ton comptoir : imprime-le ou montre ton écran.
+            Le QR, à poser à ton accueil : imprime-le ou montre ton écran.
           </small>
         </div>
       )}

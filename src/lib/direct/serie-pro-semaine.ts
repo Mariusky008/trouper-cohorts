@@ -7,6 +7,9 @@
  * dites par les personnages de la troupe (une voix fixe par personnage), et un « À suivre » qui ne promet rien que la
  * semaine ne tienne. Les gros mots s'écrivent entre ^chapeaux^ : bipés à l'écran (#@%!) et à la voix, sauf « Sans filtre ».
  */
+import { photoDuMetier, reglesDuMetier } from "./serie-pro-metiers";
+/** (les règles du métier, une par ligne, ou rien) */
+const reglesEnLigne = (metier: string) => (reglesDuMetier(metier) ? `${reglesDuMetier(metier)}\n` : "");
 import { EPISODE_DES_INVITES, consigneInvites, type Invite } from "./serie-pro-invites";
 import { MODELES, NOMS_JAUGES, TONS, plafondVulgarite, type Jauges, type Personnage, type Ton } from "./serie-pro";
 
@@ -111,7 +114,7 @@ export function consigneSemaine(o: { commerce: { nom: string; metier: string }; 
     ange && demon
       ? `- « precedemment » : « Précédemment chez ${o.commerce.nom}… » : DEUX répliques, l'Ange [id:${ange.id}] puis le Démon [id:${demon.id}], qui rappellent en une phrase chacun (chacun à sa façon) ce qui s'est passé dans l'épisode d'AVANT (l'épisode précédent de la semaine, ou le dernier de la mémoire pour l'épisode 1) ; uniquement des faits montrés, rien d'inventé ; vide [] pour l'épisode 1 s'il n'y a pas de mémoire.\n`
       : "";
-  return `Tu es la salle d'écriture d'une sitcom courte et irrévérencieuse (esprit Simpson, South Park, Les Guignols, mais avec sa propre signature) dont la star est un commerce : « ${o.commerce.nom} » (${o.commerce.metier}). Les personnages sont les Mini-moi (figurines 3D à grosse tête) de l'équipe, assis sur le bord bas de la photo de la semaine (jointe).
+  return `Tu es la salle d'écriture d'une sitcom courte et irrévérencieuse (esprit Simpson, South Park, Les Guignols, mais avec sa propre signature) dont la star est une entreprise : « ${o.commerce.nom} » (son métier : ${o.commerce.metier}). Les personnages sont les Mini-moi (figurines 3D à grosse tête) de l'équipe, assis sur le bord bas de la photo de la semaine (jointe).
 
 LA TROUPE (n'utilise QUE ces personnages, avec leur id) :
 ${troupe}
@@ -119,12 +122,12 @@ ${troupe}
 LE TON : ${ton.nom} — ${ton.dit}. Vulgarité au plus ${vulgarite}/5. ${vulgarite === 0 ? "Aucun gros mot." : "Un gros mot (rare, jamais une insulte contre une personne réelle) s'écrit entre chapeaux, comme ^mince^ : il sera bipé."}
 
 LES RÈGLES :
-- La photo est le point de départ de TOUTE la semaine : ce qu'on y voit (un produit, un objet, le lieu) devient l'enjeu d'une petite histoire en 4 épisodes liés (${JOURS.join(", ")}), avec un fil rouge, une montée et une chute le dimanche.
+- La photo est le point de départ de TOUTE la semaine : ce qu'on y voit (${photoDuMetier(o.commerce.metier)}) devient l'enjeu d'une petite histoire en 4 épisodes liés (${JOURS.join(", ")}), avec un fil rouge, une montée et une chute le dimanche.
 - Chaque épisode : ${REPLIQUES_MIN} à ${REPLIQUES_MAX} répliques courtes (${REPLIQUE_MAX} caractères au plus chacune), drôles, qui s'enchaînent ; chaque personnage parle selon son caractère et ses jauges. L'Ange et le Démon commentent (l'Ange raisonne, le Démon pousse à la bêtise). Le patron a souvent le dernier mot, ou le croit.
-- N'invente AUCUN fait réel sur le commerce : pas de prix, pas de promotion, pas d'horaire, pas d'événement, pas de client réel. Les catastrophes sont petites, jouées, absurdes et visiblement fictives.
+- N'invente AUCUN fait réel sur l'entreprise : pas de prix, pas de promotion, pas d'horaire, pas d'événement, pas de client réel. Les catastrophes sont petites, jouées, absurdes et visiblement fictives.
 - Une VRAIE personne ne dit jamais rien d'humiliant sur elle-même, sur son corps ou sa vie privée ; on se moque du caractère joué, jamais de la personne.
 - « aSuivre » : une phrase courte qui donne envie de voir l'épisode suivant, sans promettre ce qu'il ne montrera pas ; vide pour le dimanche.
-${precedemment}- En français, à l'oral, sans didascalies, sans emoji.
+${precedemment}${reglesEnLigne(o.commerce.metier)}- En français, à l'oral, sans didascalies, sans emoji.
 ${consigneInvites(o.invites ?? [])}${memoire}${annonces}${deja}
 RÉPONDS EN JSON SEUL : {"titre": "titre de la semaine", "episodes": [{"n": 1, "titre": "titre court", "repliques": [{"qui": "id", "texte": "…"}], "precedemment": [{"qui": "id", "texte": "…"}], "aSuivre": "…"}${o.seul ? "" : ", … (4 épisodes, n = 1 à 4)"}]}${o.seul ? ` — un seul épisode, n = ${o.seul}.` : ""}`;
 }

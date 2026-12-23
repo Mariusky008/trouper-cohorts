@@ -1043,7 +1043,7 @@ http
           const ids = [...new Set([...texte.matchAll(/\[id:([a-z0-9]{8})\]/g)].map((x) => x[1]))];
           // 📣 (lot P5) LES TROIS PROPOSITIONS D'UNE ANNONCE : chaque Mini-moi choisi reprend les mots du commerçant
           if (texte.includes("Tu écris une ANNONCE courte")) {
-            const mots = /CE QUE LE COMMERÇANT VEUT ANNONCER[^«]*« ([^»]+) »/.exec(texte)?.[1] ?? "";
+            const mots = /CE QUE LE PRO VEUT ANNONCER[^«]*« ([^»]+) »/.exec(texte)?.[1] ?? "";
             const propositions = [1, 2, 3].map((k) => ({ repliques: ids.map((id, i) => ({ qui: id, texte: i === 0 ? `${mots} (version ${k})` : `Réaction ${k} de ${i + 1}.` })) }));
             return repondre(res, 200, { candidates: [{ content: { parts: [{ text: JSON.stringify({ propositions }) }] } }] });
           }
