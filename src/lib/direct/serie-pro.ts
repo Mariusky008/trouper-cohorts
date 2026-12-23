@@ -267,9 +267,15 @@ const MEME =
 
 /** 📸 Du selfie d'une vraie personne à son Mini-moi assis (sa tenue : celle de son métier dans ce commerce). */
 export function consigneDepuisSelfie(o: { metierCommerce: string; metier: string }): string {
+  return consigneSelfieEnTenue(
+    `Outfit: what they would wear at work in this business (in French: « ${texteCourt(o.metierCommerce, 40)} », their job: « ${texteCourt(o.metier, 40)} »), with a small detail of the trade; closed lips, a friendly expression.`,
+  );
+}
+/** 📸 Pareil, avec une tenue déjà écrite (🎭 les rôles du petit ClikMe, `mini-clikme.ts`). */
+export function consigneSelfieEnTenue(tenue: string): string {
   return [
     `${STYLE} Based on the reference photo of a real person: preserve their recognizable identity — the shape of their nose, eyes, eyebrows, jawline and face, their age, skin tone, hair colour and hairstyle, facial hair (never add any). If they wear glasses, keep them; if not, add none.`,
-    `Outfit: what they would wear at work in this business (in French: « ${texteCourt(o.metierCommerce, 40)} », their job: « ${texteCourt(o.metier, 40)} »), with a small detail of the trade; closed lips, a friendly expression.`,
+    tenue,
     ASSIS,
   ].join("\n");
 }
@@ -279,6 +285,8 @@ const TENUE: Record<"ange" | "demon", string> = {
 };
 /** 😇😈 L'Ange et le Démon du patron, à partir de son Mini-moi. */
 export const consigneAngeDemon = (cote: "ange" | "demon") => `${TENUE[cote]} ${MEME} Now ${ASSIS}`;
+/** 🎭 Son Mini-moi dans une autre tenue (les rôles du petit ClikMe, `mini-clikme.ts`) : le même visage. */
+export const consigneAutreTenue = (tenue: string) => `Transform this exact figurine: ${tenue}. ${MEME} Now ${ASSIS}`;
 /** 🎭 Un personnage inventé (le client fidèle…) : dans le style exact de la figurine de référence, mais quelqu'un d'autre. */
 export function consigneInvente(o: { role: Role; nom: string; metier: string; metierCommerce: string }): string {
   const qui: Partial<Record<Role, string>> = {

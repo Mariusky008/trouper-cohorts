@@ -22,6 +22,8 @@ import type {
   InvitationPublique,
   MessagePublicPro,
 } from "@/lib/direct/serie-pro-avis-serveur";
+import type { PlacesDuPro } from "@/lib/direct/mini-places-serveur";
+import { TesClientsAmenent } from "./amis-des-clients";
 import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
 import { CLE_RETOUR } from "@/app/serie-pro/paye/retour";
 import { montageInvitation, montageMessage } from "./avis-montage";
@@ -45,6 +47,8 @@ type EtatAvis = {
   option: Option;
   invitation: InvitationPublique | null;
   avis: AvisPublic[];
+  /** 💺 le petit ClikMe (`docs/univers/mini-clikme.md`) : les amis que ses clients lui amènent, et le QR de son comptoir */
+  places: PlacesDuPro | null;
 };
 /** Au retour du paiement, Ma série rouvre cet écran. */
 export const CLE_OUVRIR_AVIS = "serie-pro-ouvrir-avis";
@@ -82,6 +86,7 @@ export function AvisEcran({
         option: j.option as Option,
         invitation: (j.invitation as InvitationPublique | null) ?? null,
         avis: (j.avis as AvisPublic[]) ?? [],
+        places: (j.places as PlacesDuPro | null) ?? null,
       });
   };
   const appelA = useCallback(
@@ -222,6 +227,7 @@ export function AvisEcran({
                     commerce={serie.commerce.nom}
                     video={invitation.video}
                     jeton={invitation.lien}
+                    sansQr={Boolean(e.places)}
                   />
                 )}
                 <button
@@ -264,6 +270,7 @@ export function AvisEcran({
             )}
           </>
         )}
+        {e.places && <TesClientsAmenent avis={e.avis.length} places={e.places} commerce={serie.commerce.nom} />}
         <div className="lab">Mes avis</div>
         <button
           type="button"
@@ -760,10 +767,13 @@ function Diffuser({
   commerce,
   video,
   jeton,
+  sansQr,
 }: {
   commerce: string;
   video: string;
   jeton: string;
+  /** (le petit ClikMe a son QR du comptoir, qui mène aussi ici : un seul QR à imprimer) */
+  sansQr: boolean;
 }) {
   const [qr, setQr] = useState("");
   const [copie, setCopie] = useState(false);
@@ -846,7 +856,7 @@ function Diffuser({
           {copie ? "✓ Copié" : "🔗 Copier le lien"}
         </button>
       </div>
-      {qr && (
+      {qr && !sansQr && (
         <div
           style={{
             display: "flex",

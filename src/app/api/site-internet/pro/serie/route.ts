@@ -111,6 +111,9 @@ import {
   optionActive,
   proposerInvitation,
 } from "@/lib/direct/serie-pro-avis-serveur";
+import { miniAllumee } from "@/lib/direct/mini-clikme";
+import { chercherFigurants, demanderFigurant } from "@/lib/direct/mini-figurant-serveur";
+import { placesDuPro } from "@/lib/direct/mini-places-serveur";
 import { MINI_MOI_PAR_PACK, MINI_MOI_OFFERTS_PARRAINAGE, PRIX_OPTION_AVIS_CENTIMES } from "@/lib/direct/serie-pro-avis";
 import {
   annoncePublique,
@@ -331,7 +334,7 @@ export async function POST(request: Request) {
       return non("Action inconnue.");
     }
 
-    if (["semaine", "photo", "ecrire", "voix", "depot", "valider-episode", "spectacle", "spectacle-suivre", "lien-episode", "partage", "voisins", "invite-client", "invite-voisin", "invite-annuler"].includes(action)) {
+    if (["semaine", "photo", "ecrire", "voix", "depot", "valider-episode", "spectacle", "spectacle-suivre", "lien-episode", "partage", "voisins", "invite-client", "invite-voisin", "invite-annuler", "figurants", "figurant-demander"].includes(action)) {
       if (!serie.lancee) return non("Entre d’abord dans ta série.");
       const avecSemaine = async (sem: Awaited<ReturnType<typeof lireLaSemaine>>, plus: Record<string, unknown> = {}) => rendre(serie, { semaine: sem ? await semainePublique(supabase, siteId, sem) : null, ...plus });
       let sem = await lireLaSemaine(supabase, siteId);
@@ -350,6 +353,13 @@ export async function POST(request: Request) {
         const r = await inviterClient(supabase, siteId, sem, { prenom: p?.prenom, role: p?.role });
         if ("erreur" in r) return non(r.erreur);
         return avecSemaine(r.semaine, { lien: lienGuest(r.jeton) });
+      }
+      // 🎬 un figurant parmi les Mini-moi de ses clients, ou de sa ville
+      if (action === "figurants" && miniAllumee()) return rendre(serie, await chercherFigurants(supabase, siteId, p?.ou));
+      if (action === "figurant-demander" && miniAllumee()) {
+        const r = await demanderFigurant(supabase, siteId, serie, sem, { figurant: p?.figurant, phrase: p?.phrase });
+        if ("erreur" in r) return non(r.erreur, r.statut);
+        return avecSemaine(r.semaine);
       }
       if (action === "invite-voisin") {
         const r = await inviterVoisin(supabase, siteId, serie, sem, { slug: p?.voisin, sujet: p?.sujet });
@@ -410,11 +420,12 @@ export async function POST(request: Request) {
       if (!serie.lancee) return non("Entre d’abord dans ta série.");
       const s0 = serie;
       const etatAvis = async (plus: Record<string, unknown> = {}) => {
-        const [invitation, avis] = await Promise.all([lireInvitationAvis(supabase, siteId), lesAvis(supabase, siteId)]);
+        const [invitation, avis, places] = await Promise.all([lireInvitationAvis(supabase, siteId), lesAvis(supabase, siteId), miniAllumee() ? placesDuPro(supabase, siteId) : null]);
         return rendre(serie, {
           option: { active: optionActive(s0), miniMoiRestants: miniMoiRestants(s0), parPack: MINI_MOI_PAR_PACK, prix: PRIX_OPTION_AVIS_CENTIMES },
           invitation: invitation ? await invitationPublique(supabase, siteId, invitation) : null,
           avis: await Promise.all(avis.map((a) => avisPublic(supabase, siteId, a, { contact: true }))),
+          places,
           parrainage: { filleuls: (s0.filleuls ?? []).length, offerts: s0.offerts ?? 0, parFilleul: MINI_MOI_OFFERTS_PARRAINAGE },
           ...plus,
         });

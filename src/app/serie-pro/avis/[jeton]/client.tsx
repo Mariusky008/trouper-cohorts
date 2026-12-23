@@ -27,6 +27,16 @@ import type {
   ScenePublique,
 } from "@/lib/direct/serie-pro-avis-serveur";
 
+import {
+  ChoixRole,
+  GarderMiniMoi,
+  QuestionFigurant,
+  garderSurLeTelephone,
+  miniDuTelephone,
+  type FormulaireGarder,
+} from "@/app/m/ecrans";
+import { costume, estRoleMini, type RoleMini } from "@/lib/direct/mini-clikme";
+
 type Moi = { id: string; cle: string };
 const cleLocale = (jeton: string) => `clikme-avis-${jeton}`;
 
@@ -37,7 +47,14 @@ export function ClientAvis({ jeton }: { jeton: string }) {
   const [a, setA] = useState<AvisPublic | null>(null);
   const [moi, setMoi] = useState<Moi | null>(null);
   const [vue, setVue] = useState<
-    "invitation" | "selfie" | "avis" | "film" | "fin"
+    | "invitation"
+    | "role"
+    | "selfie"
+    | "avis"
+    | "film"
+    | "fin"
+    | "garder"
+    | "figurant"
   >("invitation");
   const [erreur, setErreur] = useState("");
   const [attente, setAttente] = useState("");
@@ -50,6 +67,9 @@ export function ClientAvis({ jeton }: { jeton: string }) {
   const [tel, setTel] = useState("");
   const [cadeaux, setCadeaux] = useState(false);
   const [temps, setTemps] = useState(0);
+  // 🎭 le petit ClikMe (`docs/univers/mini-clikme.md`) : son rôle, puis le lien où il gardera son Mini-moi
+  const [role, setRole] = useState<RoleMini>("normal");
+  const [mini, setMini] = useState({ jeton: "", ville: "" });
   const toile = useRef<HTMLCanvasElement>(null);
   const entree = useRef<HTMLInputElement>(null);
 
@@ -84,6 +104,7 @@ export function ClientAvis({ jeton }: { jeton: string }) {
           chemin?: string;
           jeton?: string;
           fichier?: string;
+          mini?: string;
         };
         if (r.status === 404 && !j.scene) {
           if (action === "etat") setScene(null);
@@ -140,6 +161,7 @@ export function ClientAvis({ jeton }: { jeton: string }) {
       setPrenom(x.prenom);
       if (x.note) setNote(x.note);
       if (x.texte) setTexte(x.texte);
+      if (estRoleMini(x.role)) setRole(x.role);
       if (x.contact) {
         setEmail(x.contact.email);
         setTel(x.contact.tel);
@@ -182,7 +204,7 @@ export function ClientAvis({ jeton }: { jeton: string }) {
   const entrer = async (avecSelfie: boolean) => {
     const j = await appel(
       "entrer",
-      { prenom, ...(avecSelfie ? { selfie: photo } : {}) },
+      { prenom, role, ...(avecSelfie ? { selfie: photo } : {}) },
       avecSelfie ? "On fabrique ton Mini-moi… (une minute)" : "",
     );
     if (j) setVue("avis");
@@ -226,6 +248,37 @@ export function ClientAvis({ jeton }: { jeton: string }) {
     else
       setErreur("Ta vidéo n’a pas pu partir. Ton avis, lui, est enregistré.");
     setVue("fin");
+  };
+
+  /** 💛 Son Mini-moi devient le sien : son petit ClikMe s'ouvre (ou le nouveau rôle rejoint celui qu'il a déjà). */
+  const garder = async (f?: FormulaireGarder) => {
+    const deja = miniDuTelephone();
+    const j = await appel(
+      "garder-mini",
+      { ...(f ?? {}), ...(deja ? { mini: deja } : {}) },
+      "On te le garde…",
+    );
+    if (!j?.mini) {
+      // (son lien d'avant n'est plus bon : on lui demande son prénom et sa ville)
+      if (!f) {
+        setErreur("");
+        setVue("garder");
+      }
+      return;
+    }
+    garderSurLeTelephone(j.mini);
+    if (!f) return window.location.assign(`/m/${j.mini}`);
+    setMini({ jeton: j.mini, ville: f.ville.trim() });
+    setVue("figurant");
+  };
+  const repondreFigurant = async (oui: boolean) => {
+    setAttente("On ouvre ton ClikMe…");
+    await fetch("/api/mini", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jeton: mini.jeton, action: "figurant", oui }),
+    }).catch(() => null);
+    window.location.assign(`/m/${mini.jeton}#inviter`);
   };
 
   const partager = async () => {
@@ -329,7 +382,9 @@ export function ClientAvis({ jeton }: { jeton: string }) {
         <button
           type="button"
           className="btn"
-          onClick={() => setVue("selfie")}
+          onClick={() =>
+            setVue(scene.petitClikme && scene.miniMoi ? "role" : "selfie")
+          }
           data-faire-mon-mini-moi
           style={{ background: "#7ef0a8", color: "#0d2b17" }}
         >
@@ -346,13 +401,57 @@ export function ClientAvis({ jeton }: { jeton: string }) {
       </>,
     );
 
-  // ─── 2. le selfie ───
+  // ─── 2. son rôle, avant le selfie (🎭 le petit ClikMe) ───
+  if (vue === "role")
+    return (
+      <ChoixRole
+        commerce={scene.commerce}
+        role={role}
+        onRole={setRole}
+        suite={() => setVue("selfie")}
+        retour={() => setVue("invitation")}
+      />
+    );
+  if (vue === "garder" && a)
+    return (
+      <GarderMiniMoi
+        commerce={scene.commerce}
+        image={a.image || costume(role)}
+        prenom={a.prenom}
+        attente={attente}
+        erreur={erreur}
+        retour={() => setVue("fin")}
+        garder={(f) => void garder(f)}
+      />
+    );
+  if (vue === "figurant" && a)
+    return (
+      <QuestionFigurant
+        commerce={scene.commerce}
+        image={a.image || costume(role)}
+        ville={mini.ville}
+        attente={attente}
+        erreur={erreur}
+        repondre={(oui) => void repondreFigurant(oui)}
+      />
+    );
+
+  // ─── 2 bis. le selfie ───
   if (vue === "selfie")
     return ecran(
       <>
         <div className="titre-grand" style={{ textAlign: "center" }}>
           Ton Mini-moi
         </div>
+        {scene.petitClikme && scene.miniMoi && !photo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={costume(role)}
+            alt=""
+            style={{ height: 180, display: "block", margin: "10px auto 14px" }}
+            data-costume={role}
+          />
+        )}
         {!scene.miniMoi && (
           <div className="note" data-plus-de-mini-moi>
             Plus de Mini-moi disponibles pour l’instant : tu t’assois en
@@ -501,6 +600,7 @@ export function ClientAvis({ jeton }: { jeton: string }) {
     );
 
   // ─── 5. la fin : sa vidéo, la recevoir, les cadeaux ───
+  const peutGarder = scene.petitClikme && a?.mini === "pret";
   if (vue === "fin" && a)
     return ecran(
       <>
@@ -534,8 +634,21 @@ export function ClientAvis({ jeton }: { jeton: string }) {
             </button>
           </div>
         )}
-        <div className="lab">Recevoir ma vidéo</div>
-        {a.contact ? (
+        {peutGarder ? (
+          <button
+            type="button"
+            className="btn"
+            style={{ background: "#7ef0a8", color: "#0d2b17", marginTop: 14 }}
+            onClick={() =>
+              miniDuTelephone() ? void garder() : setVue("garder")
+            }
+            data-garder-mon-mini-moi
+          >
+            {a.garde ? "Jouer avec mon Mini-moi" : "Garder mon Mini-moi"}
+          </button>
+        ) : null}
+        {peutGarder ? null : <div className="lab">Recevoir ma vidéo</div>}
+        {peutGarder ? null : a.contact ? (
           <div className="note" data-contact-ok>
             C’est noté
             {a.contact.cadeaux
