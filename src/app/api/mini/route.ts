@@ -11,7 +11,8 @@
  * `donner-vie` (celui qui joue se filme, assis), `suivre-vies`.
  * (AL2) `code` {email} ; `poser-email` {email, code} (rend `autre`, le lien d'un autre Mini-moi, si cet e-mail en garde déjà un) ;
  * `profil` {prenom, ville, tel}.
- * Sans petit ClikMe : `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
+ * (🐣 `mini-naissance-serveur.ts`) `naitre` {selfie} : son premier Mini-moi, payé sans avis.
+ * Sans petit ClikMe : `commencer` {role, prenom, ville} (il s'ouvre, encore vide, au moment de payer) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
 import { NextResponse, after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -25,6 +26,7 @@ import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
+import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
 import { donnerVie, suivreVies } from "@/lib/direct/mini-vivant-serveur";
 import { photoDe } from "@/lib/direct/serie-pro-serveur";
 
@@ -46,6 +48,11 @@ export async function POST(request: Request) {
     if (action === "voir-place") {
       const place = await placePublique(supabase, p?.place);
       return place ? NextResponse.json({ ok: true, place }) : non("Cette place n’existe plus.", 404);
+    }
+    if (action === "commencer") {
+      const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "inconnue";
+      const r = await ouvrirSansAvis(supabase, { role: p?.role, prenom: p?.prenom, ville: p?.ville, ip });
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, mini: r.jeton });
     }
     if (action === "retrouver-code") {
       // (🤫 la réponse part avant la recherche : ni ses mots ni sa vitesse ne disent si cet e-mail est connu)
@@ -89,6 +96,10 @@ export async function POST(request: Request) {
       await placeEnvoyee(supabase, c, p?.place);
     } else if (action === "ouvrir") {
       const r = await ouvrirRole(supabase, c, p?.role);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      c = r.carnet;
+    } else if (action === "naitre") {
+      const r = await naitre(supabase, await rattraperAchats(supabase, c), p?.selfie ? photoDe(p.selfie) : null);
       if ("erreur" in r) return non(r.erreur, r.statut);
       c = r.carnet;
     } else if (action === "ouvrir-mouvement") {

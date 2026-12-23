@@ -82,6 +82,20 @@ Sans réponse, c'est non. Majeurs seulement. Pas de cachet.
 Prix TTC. Avant de payer : « J'ai 18 ans ou plus » ou « Un parent est d'accord », et une case obligatoire
 (il le veut tout de suite et perd son délai de 14 jours). Payé, un e-mail le confirme avant que rien se fabrique.
 
+### 3.8 Arriver par clikme.fr, sans avis (23 décembre 2026)
+
+Le Mini-moi n'est offert que par l'avis chez un pro. Par clikme.fr, le premier coûte **2,99 €** (décidé par le propriétaire).
+
+1. `/m` (`src/app/m/entree.tsx`) : ce téléphone a déjà un Mini-moi, il est chez lui. Sinon « Créer mon Mini-moi » ou « J'ai déjà
+   un Mini-moi ».
+2. Son rôle, son selfie, son prénom et sa ville, puis le paiement (mêmes règles qu'un cadenas : âge, case, e-mail). Avant de
+   payer, le selfie reste sur le téléphone.
+3. Payé, son Mini-moi se fabrique (`naissance.tsx`, `mini-naissance-serveur.ts`) : une image, puis le selfie est effacé. Raté, il
+   recommence sans repayer (six fois au plus). Selfie perdu (payé dans un autre navigateur) : on le lui redemande.
+4. L'e-mail du paiement devient celui de son compte, s'il n'en garde pas déjà un autre : il se retrouve par un code.
+
+Sans commerçant : pas de place à garder pour un ami (il faut un comptoir). Un avis chez un pro ouvre tout.
+
 ## 4. La technique
 
 - **Interrupteur** : `MINI_OUVERT` (`mini-clikme.ts`), allumé le 23 décembre 2026 sur le oui du propriétaire, pour son

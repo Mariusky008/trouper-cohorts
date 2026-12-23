@@ -64,6 +64,16 @@ export async function poserEmail(supabase: Supabase, c: Carnet, v: unknown, code
   if (c.email && c.email !== email) await depotDans(supabase, COMPTES).effacer(fichier(c.email)).catch(() => undefined);
   return { carnet };
 }
+/**
+ * 💳 L'e-mail qu'il a donné en payant (`mini-achat-serveur.ts`) garde son petit ClikMe, sauf s'il en a déjà un, ou si cet e-mail
+ * garde un autre Mini-moi. Pas de code ici : pour le retrouver, il en faudra un, reçu dans cette boîte.
+ */
+export async function garderParEmail(supabase: Supabase, c: Carnet, v: unknown): Promise<Carnet> {
+  const email = normaliserEmail(v);
+  if (c.email || !EMAIL_VALIDE.test(email) || (await carnetDe(supabase, email))) return c;
+  if (!(await depotDans(supabase, COMPTES).ecrire(fichier(email), Buffer.from(JSON.stringify({ id: c.id })), "application/json"))) return c;
+  return { ...c, email };
+}
 /** Son prénom, sa ville, son téléphone (facultatif). */
 export async function changerProfil(supabase: Supabase, c: Carnet, o: { prenom: unknown; ville: unknown; tel: unknown }): Promise<Resultat<{ carnet: Carnet }>> {
   const [prenom, ville, tel] = [prenomMini(o.prenom), villeValide(o.ville), s(o.tel) ? telValide(o.tel) : ""];

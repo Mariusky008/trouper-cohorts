@@ -2,6 +2,8 @@ import { type NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 import { estNotreHote } from "@/lib/site-url";
+import { COOKIE_ANCIENNE } from "@/lib/cookies-appli";
+import { porteCollection } from "@/lib/porte-collection";
 import { HOTE_PRO, cheminSurHotePro } from "@/lib/hote-pro";
 
 export default async function proxy(request: NextRequest) {
@@ -46,8 +48,24 @@ export default async function proxy(request: NextRequest) {
   // (🎭 le petit ClikMe, `/m/<jeton>` et `/api/mini`, n'a pas de session du tout : son lien suffit)
   const estClikMe = /^\/(api\/direct|api\/mini|collection|univers|m)(\/|$)/.test(pathname);
   if (estClikMe && !isVitrineHost && !isPopeyLinkHost) {
+    // 🚪 (23 décembre 2026, `src/lib/porte-collection.ts`) l'ancienne appli est mise de côté : `/collection` mène à la nouvelle
+    // pour qui ne la connaît pas encore.
+    const porte = porteCollection({
+      chemin: pathname,
+      requete: request.nextUrl.search,
+      cookie: (nom) => Boolean(request.cookies.get(nom)?.value),
+      vientDe: request.headers.get("referer"),
+      hote: host,
+      ouverte: process.env.CLIKME_COLLECTION_OUVERTE === "1",
+    });
+    if (porte === "nouvelle") return NextResponse.redirect(new URL("/m", request.url), { status: 307, headers: { "cache-control": "no-store" } });
+    if (porte === "ancienne" && request.headers.get("next-router-prefetch") !== "1") return garderAncienne(sansIdentite());
     return sansIdentite();
   }
+
+  // 🚪 l'adresse de l'ancienne appli : ce téléphone la garde, puis elle s'ouvre chez elle (ses notifications et son
+  // installation tiennent à `/collection`)
+  if (pathname === "/ancien" && !isVitrineHost && !isPopeyLinkHost) return garderAncienne(NextResponse.redirect(new URL("/collection", request.url), { status: 307, headers: { "cache-control": "no-store" } }));
 
   const isHumanMemberArea = pathname.startsWith("/popey-human/app");
   const isHumanAdminArea = pathname.startsWith("/admin/humain");
@@ -141,7 +159,7 @@ export default async function proxy(request: NextRequest) {
     return copyResponseCookies(NextResponse.rewrite(rewriteUrl, { request: { headers: downstreamHeaders } }), response);
   }
 
-  // L'ACCUEIL À DEUX PORTES (21 décembre 2026, docs/accueil.md) : « Créer mon Mini-moi » (/collection) et « Je suis
+  // L'ACCUEIL À DEUX PORTES (21 décembre 2026, docs/accueil.md) : « Créer mon Mini-moi » (/m) et « Je suis
   // commerçant » (pro.clikme.fr). Une page statique, `public/accueil/`. Placé APRÈS les domaines perso, qui gardent
   // leur racine. L'accueil d'avant, la page des commerçants démarchés, reste intact à clikme.fr/commercants : remettre
   // "/commercants/index.html" ici le rend à la racine.
@@ -200,6 +218,12 @@ export const config = {
     "/((?!_next/static|_next/image|favicon.ico).*)",
   ],
 };
+
+/** 🚪 Ce téléphone ouvre l'ancienne appli à `/collection` (`src/lib/porte-collection.ts`). */
+function garderAncienne(reponse: NextResponse) {
+  reponse.cookies.set(COOKIE_ANCIENNE, "1", { path: "/", maxAge: 365 * 86_400, sameSite: "lax", httpOnly: true, secure: process.env.NODE_ENV === "production" });
+  return reponse;
+}
 
 function copyResponseCookies(target: NextResponse, source: NextResponse) {
   source.cookies.getAll().forEach((cookie) => {

@@ -28,7 +28,8 @@ export function Rond({ a, taille = 60 }: { a: AmiPublic; taille?: number }) {
 
 // ─── (30, 31) un ami, et ses Mini-moi ────────────────────────────────────────────────────────────────────────────────────
 
-export function RangeeAmis({ c, ouvrir, inviter }: { c: CarnetPublic; ouvrir: (id: string) => void; inviter: () => void }) {
+const SANS_PRO = "Laisse ton avis chez un commerçant ClikMe, et garde des places à tes amis.";
+export function RangeeAmis({ c, ouvrir, inviter }: { c: CarnetPublic; ouvrir: (id: string) => void; /** (il faut connaître un pro : c'est chez lui qu'on garde la place) */ inviter?: () => void }) {
   return (
     <div className="pm-amis">
       {c.amis.map((a) => (
@@ -37,12 +38,13 @@ export function RangeeAmis({ c, ouvrir, inviter }: { c: CarnetPublic; ouvrir: (i
           <span>{a.prenom}</span>
         </button>
       ))}
-      <button type="button" onClick={inviter} data-inviter-un-ami>
+      {!inviter && !c.amis.length ? <p className="pm-sous" style={{ gridColumn: "1 / -1" }}>{SANS_PRO}</p> : null}
+      {inviter ? <button type="button" onClick={inviter} data-inviter-un-ami>
         <span className="pm-rond vide" style={{ width: 68, height: 68 }}>
           <Trace t="plus" />
         </span>
         <span>Inviter</span>
-      </button>
+      </button> : null}
     </div>
   );
 }
@@ -203,7 +205,7 @@ const dernierMot = (a: AmiPublic): string => {
   if (d.quoi === "demande" && d.role) return d.moi ? "Tu lui as demandé un Mini-moi" : `${a.prenom} veut jouer avec ${tonRole(d.role)}`;
   return d.moi ? "Ta surprise est partie" : "Une surprise";
 };
-export function Messages({ c, nav, ouvrir, voirDemande, surprendre, inviter }: { c: CarnetPublic; nav: React.ReactNode; voirDemande: (id: string) => void; ouvrir: (a: AmiPublic) => void; surprendre: () => void; inviter: () => void }) {
+export function Messages({ c, nav, ouvrir, voirDemande, surprendre, inviter }: { c: CarnetPublic; nav: React.ReactNode; voirDemande: (id: string) => void; ouvrir: (a: AmiPublic) => void; surprendre: () => void; inviter?: () => void }) {
   return (
     <EcranMini nav={nav}>
       <h1>Messages</h1>
@@ -224,13 +226,15 @@ export function Messages({ c, nav, ouvrir, voirDemande, surprendre, inviter }: {
       </div>
       {c.amis.length || c.demandes.length ? null : (
         <p className="pm-sous" style={{ marginTop: 40 }}>
-          Quand un ami vient avec toi, vos Mini-moi se parlent ici.
+          {inviter ? "Quand un ami vient avec toi, vos Mini-moi se parlent ici." : SANS_PRO}
         </p>
       )}
       <div className="pm-pousse" />
-      <button type="button" className="pm-btn" onClick={c.amis.length ? surprendre : inviter} data-surprendre>
-        {c.amis.length ? "Surprendre un ami" : "Inviter un ami"}
-      </button>
+      {c.amis.length || inviter ? (
+        <button type="button" className="pm-btn" onClick={c.amis.length ? surprendre : inviter} data-surprendre>
+          {c.amis.length ? "Surprendre un ami" : "Inviter un ami"}
+        </button>
+      ) : null}
     </EcranMini>
   );
 }
