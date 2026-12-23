@@ -253,6 +253,8 @@ export type CarnetPublic = {
   /** 🫁 ceux qui vivent ; `aFilmer` : celui qui joue se filme quand « Moi » s'ouvre ; `seFilme` : c'est en cours */
   vies: ViePublique[];
   aFilmer: boolean;
+  /** 🧪 (l'essai) le bouton « Donne-lui vie » */
+  filmable: boolean;
   seFilme: boolean;
   /** 🔑 (AL2) son compte : lui seul le voit */
   compte: { email: string; tel: string };

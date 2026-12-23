@@ -14,7 +14,7 @@ import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { FICHIERS_MOUVEMENTS, mouvementsPublics } from "./mini-mouvement-serveur";
-import { FICHIERS_VIVANT, aFilmer, seFilme, viesPubliques } from "./mini-vivant-serveur";
+import { FICHIERS_VIVANT, aFilmer, filmable, oublierVie, seFilme, viesPubliques } from "./mini-vivant-serveur";
 import { ROLES_MINI, droitsDe, droitsMouvement, ideeMini, ID_MINI, JETON_MINI, estRoleMini, prenomMini, villeValide, type Carnet, type CarnetPublic, type RoleMini, type Souvenir } from "./mini-clikme";
 import { motInterdit } from "./mots-interdits";
 import { court } from "./serie-pro-semaine";
@@ -106,9 +106,12 @@ export async function garderMiniMoi(
   const c: Carnet = sien
     ? { ...sien, prenom: sien.prenom || prenom, tel: telephone || sien.tel }
     : { version: 1, id: nouvelId(12), cree: maintenant, prenom, tel: telephone, ville, role, roles: {}, figurant: null, commerces: [], souvenirs: [] };
-  if (!c.roles[role]) {
+  // (un nouvel avis avec un nouveau selfie : le plus récent prend la place, il l'a refait pour ça)
+  if (!c.roles[role] || !c.commerces.some((x) => x.avis === a.id)) {
+    const refait = Boolean(c.roles[role]);
     await rangerMini(supabase, c.id, role, base, assis);
-    c.roles = { ...c.roles, [role]: { le: maintenant, par: "avis" } };
+    if (refait) c.vivants = await oublierVie(supabase, c, role);
+    c.roles = { ...c.roles, [role]: { le: maintenant, par: c.roles[role]?.par ?? "avis" } };
   }
   c.role = role;
   if (!c.commerces.some((x) => x.avis === a.id)) {
@@ -137,7 +140,7 @@ export async function carnetPublic(supabase: Supabase, c: Carnet): Promise<Carne
     }),
   );
   const chez = c.commerces.at(-1);
-  const [vies, album, places, billet, photo, revenir, amis, demandes, mouvements] = await Promise.all([viesPubliques(supabase, c), albumPublic(supabase, c), placesDuCarnet(supabase, c), billetPublic(supabase, c), chez ? photoDuPro(supabase, chez.site) : Promise.resolve(""), revenirPublic(supabase, c), amisPublics(supabase, c), demandesPubliques(supabase, c), mouvementsPublics(supabase, c)]);
+  const [vies, bouton, album, places, billet, photo, revenir, amis, demandes, mouvements] = await Promise.all([viesPubliques(supabase, c), filmable(supabase, c), albumPublic(supabase, c), placesDuCarnet(supabase, c), billetPublic(supabase, c), chez ? photoDuPro(supabase, chez.site) : Promise.resolve(""), revenirPublic(supabase, c), amisPublics(supabase, c), demandesPubliques(supabase, c), mouvementsPublics(supabase, c)]);
   const { cles, de: cleDe } = clesDe(c, places);
   const souvenirs = await Promise.all(
     [...c.souvenirs]
@@ -145,7 +148,7 @@ export async function carnetPublic(supabase: Supabase, c: Carnet): Promise<Carne
       .slice(0, 60)
       .map(async (x) => ({ ...x, photo: await signer(supabase, `${dossier(c.id)}/souvenirs/${x.id}.jpg`, 86_400).catch(() => "") })),
   );
-  return { prenom: c.prenom, ville: c.ville, role: c.role, roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, cles, cleDe, droits: droitsDe(c), mouvements, droitsMouvement: droitsMouvement(c), album, vies, aFilmer: aFilmer(c), seFilme: seFilme(c), compte: { email: c.email ?? "", tel: c.tel }, amis, pretes: c.pretes ?? [], demandes, vente: venteMiniOuverte(), revenir, places, billet };
+  return { prenom: c.prenom, ville: c.ville, role: c.role, roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, cles, cleDe, droits: droitsDe(c), mouvements, droitsMouvement: droitsMouvement(c), album, vies, aFilmer: aFilmer(c), filmable: bouton, seFilme: seFilme(c), compte: { email: c.email ?? "", tel: c.tel }, amis, pretes: c.pretes ?? [], demandes, vente: venteMiniOuverte(), revenir, places, billet };
 }
 
 /** Qui joue : un rôle déjà ouvert. */

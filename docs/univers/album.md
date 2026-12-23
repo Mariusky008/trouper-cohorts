@@ -308,6 +308,8 @@ Deux rushes assis muets de 3 s, en 360p sur fond vert : « il écoute » et « i
 
 - `mini-decors.ts` (les décors, leur lumière), `public/mini/decors/` ; `moi-vivant.tsx` (la scène, « Qui joue ton rôle ? ») ;
   `mini-vivant.ts` et `mini-vivant-serveur.ts` (les deux rushes) ; l'essai : `scripts/navigateur/mini-vivant.mjs`.
-- **Interrupteur de dépense** `MOI_VIVANT` (`mini-vivant.ts`) : éteint tant que le propriétaire n'a pas redit oui pour la première
-  vidéo payante. Tout le reste marche sans lui, pour 0 $.
+- **Interrupteur de dépense** `MOI_VIVANT` (`mini-vivant.ts`) : sur « essai » depuis le 23 décembre 2026 (« Oui, un seul rôle
+  d'abord ») : un bouton « Donne-lui vie » filme UN Mini-moi dans UN rôle, en tout, puis disparaît. « tous » seulement avec
+  un nouvel accord du propriétaire. Tout le reste marche sans lui, pour 0 $.
+- Un nouvel avis avec un nouveau selfie remplace son Mini-moi du même rôle, et ses rushes (ils montraient l'ancien).
 - « M'asseoir à côté » (la visite) vient avec le lien public (AL3), après l'avis du juriste sur les 15-17 ans.

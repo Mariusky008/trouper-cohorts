@@ -106,6 +106,19 @@ vrai((await films()).length === 4, "l'Ange se filme à son tour, quand « Moi »
 await mini(ROSE, "essayer-album");
 vrai((await mini(ROSE, "donner-vie")).carnet.aFilmer === false && (await films()).length === 4, "raté deux fois : plus rien ne se commande, son image respire");
 
+// ─── 🧪 l'essai du propriétaire : un bouton, un seul rôle en tout ───
+const TOM = "essai-mini-vivt-0123456789abcdef";
+await poserCarnet(TOM, carnet("cdcdcdcdcdcd", "Tom"), { normal: costume("normal"), ange: costume("ange") });
+await p.goto(`${BASE}/m/${TOM}?album=1`, { waitUntil: "load" });
+await p.waitForSelector("[data-donner-vie]:enabled");
+await p.waitForTimeout(1500);
+vrai((await films()).length === 4, "l'essai : rien ne se filme tout seul");
+await vue("5-donne-lui-vie");
+await p.click("[data-donner-vie]");
+for (let i = 0; i < 40 && !(await mini(TOM, "suivre-vies")).carnet.vies.length; i++) await p.waitForTimeout(500);
+vrai((await films()).length === 6, "« Donne-lui vie » : ses deux rushes");
+vrai((await mini(TOM, "role", { role: "ange" })).carnet.role === "ange" && !(await mini(TOM, "donner-vie")).carnet.filmable && (await films()).length === 6, "un seul rôle en tout : le bouton a disparu");
+
 // ─── tout effacer ───
 await mini(KILIAN, "effacer");
 vrai(!(await fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/${ID}/roles/normal/parle/video.mp4`)).ok, "« Tout effacer » : ses rushes aussi");

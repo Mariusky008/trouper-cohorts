@@ -8,9 +8,13 @@ import type { RoleMini } from "./mini-clikme";
 /**
  * 💶 Chaque Mini-moi filmé coûte ≈ 0,15 $ (deux rushes à 0,076 $) : éteint tant que le propriétaire n'a pas redit oui pour la
  * première dépense. Éteint, rien ne se commande. Allumé, il faut encore que l'album soit ouvert pour ce petit ClikMe.
+ *
+ * « essai » (le propriétaire, 23 décembre 2026 : « Oui, un seul rôle d'abord ») : rien ne part tout seul ; un bouton « Donne-lui
+ * vie » le filme, pour UN Mini-moi et UN rôle en tout (`_essai-vivant.json`), puis le bouton disparaît pour tout le monde.
  */
-const MOI_VIVANT = false;
-export const vivantAllume = () => MOI_VIVANT || process.env.CLIKME_MOI_VIVANT === "1";
+const MOI_VIVANT = "essai" as "non" | "essai" | "tous";
+/** (`CLIKME_MOI_VIVANT` = 1 et `CLIKME_MOI_VIVANT_ESSAI` = un carnet : pour les essais automatiques.) */
+export const modeVivant = (carnet: string) => (process.env.CLIKME_MOI_VIVANT_ESSAI === carnet ? "essai" : process.env.CLIKME_MOI_VIVANT === "1" ? "tous" : MOI_VIVANT);
 
 /** Raté deux fois : on n'insiste pas (ni ne repaie), son image assise suffit. */
 export const ESSAIS_VIVANT = 2;

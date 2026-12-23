@@ -479,6 +479,7 @@ export function Petit({ jeton }: { jeton: string }) {
           image={moi.image}
           vie={vie}
           quiJoue={() => ouvrir({ quoi: "qui-joue" })}
+          donnerVie={() => void appel("donner-vie", {}, "Il se prépare…")}
           nav={nav}
           neuf={neuf}
           erreur={erreur}
