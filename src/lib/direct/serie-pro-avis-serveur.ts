@@ -10,6 +10,7 @@
  * Les liens publics : `serie-pro/_avis/<jeton>.json` (→ le commerce) ; `serie-pro/_messages/<jeton>.json` (→ le commerce,
  * le message, le client).
  */
+import { miniMoiDepuisSelfie, tenueClient } from "./serie-pro-mini-moi-serveur";
 import { createHash, randomBytes } from "node:crypto";
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -748,15 +749,13 @@ export async function entrerClient(
   const role = miniAllumee() && estRoleMini(o.role) ? o.role : "normal";
   a = { ...a, mini: "fabrique", role, erreur: null };
   await ecrireAvis(supabase, siteId, a);
-  const im = await imageDeBase(
-    o.selfie,
-    role === "normal"
-      ? consigneDepuisSelfie({
-          metierCommerce: serie.commerce.metier,
-          metier: "client du commerce",
-        })
-      : consigneSelfieRole(role),
-  );
+  const im = await (role === "normal"
+    ? miniMoiDepuisSelfie(
+        o.selfie,
+        tenueClient(),
+        consigneDepuisSelfie({ metierCommerce: serie.commerce.metier, metier: "client du commerce" }),
+      )
+    : imageDeBase(o.selfie, consigneSelfieRole(role)));
   if ("erreur" in im) {
     a = { ...a, mini: "rate", erreur: im.erreur };
     await ecrireAvis(supabase, siteId, a);

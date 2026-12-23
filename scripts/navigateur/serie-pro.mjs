@@ -58,7 +58,7 @@ vrai(s.ton === "decale" && role(s, "demon").jauges.vulgarite === 2 && role(s, "p
 s = (await pro(B, "reglages", { ton: "familial" })).serie;
 vrai(s.personnages.every((p) => p.jauges.vulgarite === 0), "Familial : plus aucune vulgarité");
 s = (await pro(B, "avancer")).serie;
-vrai(role(s, "ange").fabrication === "a-fabriquer" && !(await ia()).some((x) => x.startsWith("GIMAGE")), "sans le Mini-moi du patron, rien ne se fabrique");
+vrai(role(s, "ange").fabrication === "a-fabriquer" && !(await ia()).some((x) => /^G?IMAGE /.test(x)), "sans le Mini-moi du patron, rien ne se fabrique");
 const patron = role(s, "patron");
 vrai((await pro(B, "selfie", { id: patron.id, selfie: SELFIE })).statut === 400, "un selfie sans accord est refusé");
 let r = await pro(B, "selfie", { id: patron.id, selfie: SELFIE, accord: true });
@@ -66,8 +66,9 @@ vrai(r.statut === 200, `le selfie du patron passe (${r.error ?? ""})`);
 s = r.serie;
 vrai(Boolean(role(s, "patron").image) && role(s, "patron").fabrication === "en-cours" && role(s, "patron").accord?.par === "pro", "son Mini-moi est fait, son accord noté, ses rushes à venir");
 let consignes = await ia();
-vrai(consignes.some((x) => x.startsWith("GIMAGE") && x.includes("300x400") && x.includes("Restaurant") && x.includes("SITTING on the front edge")), "la consigne : son selfie, son métier, assis au bord");
-vrai(consignes.some((x) => x.startsWith("GIMAGE") && x.includes("ANGEL version")), "l'Ange part tout de suite, à partir de son Mini-moi");
+vrai(consignes.some((x) => x.startsWith("IMAGE ") && x.includes("high") && x.includes("transparent") && x.includes("CARICATURE FIGURINE") && x.includes("Restaurant") && x.includes("invisible ledge")), "la recette de ClikMe (OpenAI, tête re-sculptée, fond transparent) : son métier, assis au bord");
+vrai(!consignes.some((x) => x.startsWith("GIMAGE")), "plus aucun Mini-moi fait par l'autre moteur");
+vrai(consignes.some((x) => x.startsWith("IMAGE ") && x.includes("ANGEL version")), "l'Ange part tout de suite, à partir de son Mini-moi");
 vrai(role(s, "patron").essaisRestants === 2, "il lui reste deux essais aujourd'hui");
 s = (await pro(B, "fiche", { id: patron.id, nom: "Bergine", caracteres: ["Fier", "Blagueur", "Zen", "Susceptible"], jauges: { moquerie: 9, vulgarite: 4 }, voix: "Charon" })).serie;
 const pf = role(s, "patron");
@@ -94,7 +95,7 @@ vrai(e.statut === 200 && e.moi.image && e.moi.accord?.par === "personne", "son s
 s = await avancerJusqua(B, (x) => x.personnages.every((p) => p.fabrication === "pret"));
 vrai(s.personnages.length === 5 && s.personnages.every((p) => p.rushes.calme && p.rushes.parle && p.rushes.calme.marge === 0.72), "toute la troupe est fabriquée : deux rushes chacun, avec la marge des ailes");
 consignes = await ia();
-vrai(consignes.some((x) => x.startsWith("GIMAGE") && x.includes("DEVIL version")) && consignes.some((x) => x.startsWith("GIMAGE") && x.includes("regular customer")), "le Démon et le client fidèle (inventé) faits à partir du patron");
+vrai(consignes.some((x) => x.startsWith("IMAGE ") && x.includes("DEVIL version")) && consignes.some((x) => x.startsWith("IMAGE ") && x.includes("regular customer")), "le Démon et le client fidèle (inventé) faits à partir du patron");
 vrai(consignes.filter((x) => x.startsWith("OMNI") && x.includes("360p") && x.includes("invisible green cube")).length === 10, "dix rushes de 3 s en 360p commandés");
 vrai(s.coutMois > 1 && s.coutMois < 1.3, `le coût du mois est compté (${s.coutMois} $)`);
 s = (await pro(B, "lancer")).serie;
@@ -571,7 +572,7 @@ vrai((lienMax.headers.get("location") ?? "").includes("/autour-de-moi/assistante
   vrai((await guest("selfie", { selfie: SELFIE })).statut === 400, "⭐ pas de selfie sans son accord");
   r = await guest("selfie", { selfie: SELFIE, accord: true });
   vrai(r.statut === 200 && r.guest.etat === "pret" && r.guest.image, "⭐ son selfie : son Mini-moi est prêt");
-  vrai((await ia()).some((x) => x.startsWith("GIMAGE") && x.includes("client du commerce") && x.includes("Boulangerie")), "⭐ son Mini-moi, en client de la boulangerie");
+  vrai((await ia()).some((x) => x.startsWith("IMAGE ") && x.includes("CARICATURE FIGURINE") && x.includes("everyday clothes")), "⭐ son Mini-moi, avec la recette de ClikMe, dans ses habits");
   // 🏘️ le voisin
   r = await fo("voisins");
   vrai(r.voisins?.some((v) => v.slug === SITES.bergine.slug) && !r.voisins.some((v) => v.slug === M), "🏘️ les commerces de sa ville qui ont leur série");

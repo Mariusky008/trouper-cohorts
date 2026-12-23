@@ -279,7 +279,7 @@ export function consigneSelfieEnTenue(tenue: string): string {
     ASSIS,
   ].join("\n");
 }
-const TENUE: Record<"ange" | "demon", string> = {
+export const TENUE: Record<"ange" | "demon", string> = {
   ange: "Transform this exact figurine into a small ANGEL version of itself: a white and gold outfit (a white hoodie or tunic with golden trims, light trousers, golden sneakers), large white feathered wings on its back, a golden halo floating just above its head, a kind gentle smile.",
   demon: "Transform this exact figurine into a small DEVIL version of itself: a black and red outfit, its skin keeps its natural colour, curved dark-red horns on its head, small bat wings on its back, a long thin tail ending in an arrow tip, a mischievous half smile.",
 };
@@ -288,6 +288,19 @@ export const consigneAngeDemon = (cote: "ange" | "demon") => `${TENUE[cote]} ${M
 /** 🎭 Son Mini-moi dans une autre tenue (les rôles du petit ClikMe, `mini-clikme.ts`) : le même visage. */
 export const consigneAutreTenue = (tenue: string) => `Transform this exact figurine: ${tenue}. ${MEME} Now ${ASSIS}`;
 /** 🎭 Un personnage inventé (le client fidèle…) : dans le style exact de la figurine de référence, mais quelqu'un d'autre. */
+/** Qui est un personnage inventé, en mots (la même description pour les deux moteurs). */
+export function quiInvente(o: { role: Role; nom: string; metier: string; metierCommerce: string }): string {
+  const qui: Partial<Record<Role, string>> = {
+    client: "an elderly, slightly grumpy but loyal regular customer, cap or hat, cardigan, a shopping bag",
+    fournisseur: "a delivery person always in a hurry, work jacket, a cardboard box under the arm",
+    partenaire: "a friendly neighbour shopkeeper, apron of another trade",
+    actionnaire: "a serious business investor in a suit, a small briefcase",
+  };
+  return `${qui[o.role] ?? `a character described in French as « ${texteCourt(o.metier, 40)} » (named « ${texteCourt(o.nom, 30)} »)`}, around a business described in French as « ${texteCourt(o.metierCommerce, 40)} »`;
+}
+/** La tenue du Mini-moi d'une vraie personne, d'après son métier (en français dans la consigne). */
+export const tenueDuMetier = (o: { metierCommerce: string; metier: string }) =>
+  `Outfit: what they would wear at work in this business (in French: « ${texteCourt(o.metierCommerce, 40)} », their job: « ${texteCourt(o.metier, 40)} »), in the colours of their clothes in the photo when it fits, with a small detail of the trade (never a badge, never a logo); closed lips, a friendly expression.`;
 export function consigneInvente(o: { role: Role; nom: string; metier: string; metierCommerce: string }): string {
   const qui: Partial<Record<Role, string>> = {
     client: "an elderly, slightly grumpy but loyal regular customer, cap or hat, cardigan, a shopping bag",
@@ -308,8 +321,12 @@ export const RUSHES_SERIE = [
 ] as const;
 export type CleRush = (typeof RUSHES_SERIE)[number]["cle"];
 
-/** Ce que coûte la fabrication (mesuré le 20 décembre 2026) : une image de base, deux rushes de 3 s en 360p. */
-export const COUTS = { image: 0.067, rush: 0.076 } as const;
+/**
+ * Ce que coûte la fabrication : une image de base, deux rushes de 3 s en 360p (mesurés le 20 décembre 2026). Depuis le
+ * 23 décembre 2026, l'image est faite avec la recette de ClikMe (OpenAI, `serie-pro-mini-moi-serveur.ts`) : ≈ 0,05 $
+ * (≈ 0,04 $ l'image d'après la facture du 12 novembre 2026, et ses traits) au lieu de 0,067 $ chez Google.
+ */
+export const COUTS = { image: 0.05, rush: 0.076 } as const;
 
 /**
  * (P7) LE PLAFOND D'IA DU MOIS (§ 12.6) : 5 € (≈ 5,40 $) par commerce, sur 29,90 € d'abonnement, remonté à 5,70 $ le
