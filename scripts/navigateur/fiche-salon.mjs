@@ -175,10 +175,12 @@ ok((await grande.locator(".so-halo").count()) === 1, "… le halo de Ma maison")
 const boite = await grande.boundingBox();
 ok(boite && boite.height >= 160, `… en grand (${Math.round(boite?.height ?? 0)} pt de haut)`);
 // (rien ne déborde de la feuille : la pancarte au-dessus, l'étiquette du cœur dessous, le nom après)
-const feuille = await lea.locator(".so-feuille").boundingBox();
-const pancarte = await grande.locator("[data-pancarte]").boundingBox();
-const souvenir = await grande.locator(".orn-souvenir").boundingBox();
-const nom = await f.locator("h2").boundingBox();
+// (ses images chargées, et les quatre mesurées au même instant : la feuille monte tant qu'elle se remplit)
+await attendre(async () => lea.evaluate(() => [...document.querySelectorAll(".so-feuille img")].every((i) => i.complete)));
+const [feuille, pancarte, souvenir, nom] = await f.evaluate((el) => {
+  const grande = el.querySelector("[data-figurine-fiche]");
+  return [document.querySelector(".so-feuille"), grande?.querySelector("[data-pancarte]"), grande?.querySelector(".orn-souvenir"), el.querySelector("h2")].map((x) => x && (({ y, height }) => ({ y, height }))(x.getBoundingClientRect()));
+});
 ok(feuille && pancarte && pancarte.y >= feuille.y + 4, "… la pancarte tient dans la feuille");
 ok(souvenir && nom && souvenir.y + souvenir.height <= nom.y + 1, "… l'étiquette du cœur ne cache pas son prénom");
 ok((await texte(f.locator("h2"))) === "Sam" && (await lea.locator("[data-geste]").count()) >= 3 && (await lea.locator("[data-ajouter-proche]").count()) === 1, "dessous, comme avant : son prénom, les gestes, « 👯 Ajouter en proche »");
