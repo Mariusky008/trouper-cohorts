@@ -100,12 +100,22 @@ Prix TTC. Avant de payer, une case obligatoire : il veut son Mini-moi tout de su
   payé puis la page fermée, son achat l'attend à sa visite suivante. Chaque Mini-moi payé se fabrique quand il l'ouvre. « Tous
   ceux qui restent » ne se propose que si c'est moins cher (quatre ou cinq). Revenir au comptoir : un autre jour que la
   première fois, et une semaine après le dernier cadenas gagné ainsi.
+- **Le figurant** (`mini-figurant-serveur.ts`) : au oui, il entre dans l'épisode spectacle comme un client guest
+  (`serie-pro-invites.ts`), donc un par semaine en tout ; son Mini-moi est copié, rien ne se fabrique. Il dit la phrase validée
+  une seule fois, mot pour mot (`phrasesDesFigurants`), quoi qu'écrive la salle d'écriture. Cinq demandes par semaine au plus,
+  une seule par personne ; sans réponse avant la sortie de l'épisode, c'est non ; il peut se retirer après.
+- **Les amis** (`mini-amis-serveur.ts`) : on devient amis quand l'invité arrive au comptoir, ou en ouvrant le lien d'une place
+  chez un pro qu'on connaît déjà (la place reste libre). Rien n'est prêté sans un oui ; pour surprendre, il faut soi-même
+  prêter un Mini-moi. Une surprise est rangée une fois (`mini/_surprises/`), avec son image floutée : l'auteur ne reçoit
+  l'image nette que lorsque tous l'ont vue. Retirée, ou l'ami quitté, elle disparaît des souvenirs des deux. Les messages
+  se relisent toutes les 20 secondes quand la conversation est ouverte. **Pas de notification qui sonne** : on prévient sur WhatsApp, une pastille
+  attend sur l'onglet Messages.
 - **Coûts** : un client ≈ 0,14 $ (une image, un rush), comme aujourd'hui, dans le pack du pro. Un rôle ouvert ≈ 0,07 $
   (une image) ; un mouvement ≈ 0,14 $. Une scène = 0 $. Rien ne part sans cadenas ouvert.
 - **Le lien n'est pas envoyé par SMS** (payant, aucun envoi serveur aujourd'hui) : il s'ouvre tout de suite, le téléphone
   le garde, et « M'envoyer mon lien » l'envoie sur son propre WhatsApp.
 - **Essais** : `scripts/navigateur/mini-clikme.mjs` (MC1), `mini-scene.mjs` (MC2), `mini-places.mjs` (MC3), `mini-achat.mjs`
-  (MC4), sur le faux Supabase, aucune génération payante en CI.
+  (MC4), `mini-amis.mjs` (MC5), `mini-figurant.mjs` (MC6), sur le faux Supabase, aucune génération payante en CI.
 
 ## 5. Les lots
 
@@ -115,8 +125,8 @@ Prix TTC. Avant de payer, une case obligatoire : il veut son Mini-moi tout de su
 | **MC2** | « Qu'est-ce que tu veux faire ? » (photo, pensée, question, deux choix, Ange et Démon), la scène dans la photo ou sur le bord, partager, les souvenirs | 16 à 18, 20, 24 à 26, 28, 46 | codé |
 | **MC3** | La place réservée, le comptoir, le cadenas gagné et le rôle qui se fait, les chiffres du pro | 7 à 13, 21 | codé |
 | **MC4** | Les trois façons d'ouvrir, revenir au comptoir, le paiement | 52 à 55 | codé |
-| **MC5** | Mes amis, prêter, la surprise, Messages et notifications | 30 à 43 | à faire |
-| **MC6** | Le figurant : la recherche du pro, la demande, Oui / Non | 41, 47 à 51 | à faire |
+| **MC5** | Mes amis, prêter, la surprise, Messages | 30 à 43 | codé |
+| **MC6** | Le figurant : la recherche du pro, la demande, Oui / Non | 41, 47 à 51 | codé |
 | **MC7** | Une vidéo, les mouvements, la balade, Double Verdict, la vidéo du jour, la voix | 22, 23, 27, 29 | à faire |
 
 MC1 à MC4 sont dans la même PR (#667, un commit et un essai par lot) ; ensuite, un lot = une PR et son essai. L'interrupteur s'allume quand MC1 à MC4 sont en ligne et que le propriétaire l'a essayé.

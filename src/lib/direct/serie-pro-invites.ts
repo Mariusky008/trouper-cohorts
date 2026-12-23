@@ -13,6 +13,7 @@
  * Ce fichier ne parle ni au serveur ni au navigateur : la forme des invités et ce qu'en lit la salle d'écriture.
  * Le serveur : `serie-pro-invites-serveur.ts`.
  */
+import type { RoleMini } from "./mini-clikme";
 import { MODELES, type Jauges, type Role } from "./serie-pro";
 
 /** Un client guest par semaine, un voisin par semaine. */
@@ -61,6 +62,8 @@ export type Invite = {
   essais?: number;
   /** (client) son accord. */
   accord?: string | null;
+  /** 🎬 (client) trouvé parmi les Mini-moi de la ville (`mini-figurant-serveur.ts`) : il a dit oui à CETTE phrase, mot pour mot. */
+  figurant?: { carnet: string; role: RoleMini; phrase: string } | null;
 };
 
 /** Ceux qui jouent : un client qui a fait son selfie, un voisin qui a dit oui. */
@@ -96,7 +99,7 @@ export function consigneInvites(invites: Invite[]): string {
   if (!l.length) return "";
   const lignes = l.flatMap((i) =>
     i.sorte === "client"
-      ? i.persos.map((p) => `- [id:${p.id}] ${p.nom} — un VRAI client du commerce, en guest star. Son rôle : « ${i.role} ». Il est fier d'être là : on rit AVEC lui, jamais de lui (rien sur son corps, sa vie privée ou son argent).`)
+      ? i.persos.map((p) => `- [id:${p.id}] ${p.nom} — un VRAI client du commerce, en guest star. Son rôle : « ${i.role} ». Il est fier d'être là : on rit AVEC lui, jamais de lui (rien sur son corps, sa vie privée ou son argent).${i.figurant ? ` Il dit UNE SEULE réplique, mot pour mot : « ${i.figurant.phrase} ». Écris les autres répliques autour d'elle.` : ""}`)
       : [
           `- Le commerce VOISIN « ${i.nom} » (${i.site?.metier ?? "commerce"}) débarque, autour du sujet de quartier « ${i.role} » :`,
           ...i.persos.map((p) => `  - [id:${p.id}] ${p.nom} — ${p.role === "patron" ? "le patron du commerce voisin (une VRAIE personne)" : `le petit ${p.role === "ange" ? "Ange" : "Démon"} du patron voisin`}. Caractère : ${p.caracteres.join(", ") || "—"}.`),
@@ -104,6 +107,20 @@ export function consigneInvites(invites: Invite[]): string {
         ],
   );
   return `\nLES INVITÉS DE L'ÉPISODE ${EPISODE_DES_INVITES} (le spectacle) — ils jouent dans l'épisode ${EPISODE_DES_INVITES} SEULEMENT, chacun y dit au moins une réplique, et on ne les revoit pas dans les autres :\n${lignes.join("\n")}\n`;
+}
+
+/** 🎬 Un figurant ne dit que la phrase à laquelle il a dit oui, une fois, quoi qu'ait écrit la salle d'écriture. */
+export function phrasesDesFigurants<T extends { qui: string; texte: string }>(invites: Invite[] | undefined, repliques: T[]): (T | { qui: string; texte: string })[] {
+  let l: (T | { qui: string; texte: string })[] = repliques;
+  for (const i of invitesQuiJouent(invites)) {
+    if (!i.figurant) continue;
+    const qui = i.persos[0].id;
+    const ou = l.findIndex((r) => r.qui === qui);
+    const reste = l.filter((r) => r.qui !== qui);
+    const k = ou < 0 ? Math.max(0, reste.length - 1) : l.slice(0, ou).filter((r) => r.qui !== qui).length;
+    l = [...reste.slice(0, k), { qui, texte: i.figurant.phrase }, ...reste.slice(k)];
+  }
+  return l;
 }
 
 /** Tous les personnages invités qui jouent (leur id → leur nom, leur voix). */

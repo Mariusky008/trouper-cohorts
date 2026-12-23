@@ -24,10 +24,12 @@ export type SceneMini = {
   place: PlaceMini;
   /** ce qu'il dit, sa phrase, les deux choix ou les deux répliques */
   textes: string[];
-  /** un Mini-moi ; ou deux, côte à côte sur le bord (« Ange et Démon », ou un ami venu s'asseoir) */
+  /** un Mini-moi ; ou deux ou trois (« Ange et Démon », ses amis) */
   qui: Silhouette[];
   fonds: (HTMLImageElement | null)[];
   pose: Pose;
+  /** 👯 dans la photo, à plusieurs : où est chacun (lui d'abord) */
+  poses?: Pose[];
   badge: string;
   /** 💺 une place vide à côté de lui, sur le bord */
   siege?: boolean;
@@ -230,7 +232,9 @@ export function dessinerScene(g: CanvasRenderingContext2D, L: Lettres, s: SceneM
 
   // où ils sont assis
   const poses: Pose[] = !surLeBord
-    ? [poseDansLImage(s.pose)]
+    ? (s.poses ?? [s.pose]).map(poseDansLImage)
+    : s.qui.length > 2
+      ? [190, 540, 890].map((x) => ({ x, y: BORD, h: 470 }))
     : s.qui.length > 1
       ? [
           { x: 270, y: BORD, h: 560 },
@@ -257,9 +261,16 @@ export function dessinerScene(g: CanvasRenderingContext2D, L: Lettres, s: SceneM
     return b;
   });
   const deux = s.qui.length > 1;
+  // (à plusieurs : chaque bulle s'arrête à mi-chemin de la tête d'à côté)
+  const places = mini.map((_, k) => {
+    const x = poses[k].x;
+    const autres = poses.filter((_p, i) => i !== k && i < mini.length).map((p) => p.x);
+    const [g0, d0] = [autres.filter((y) => y < x), autres.filter((y) => y >= x)];
+    return [g0.length ? (Math.max(...g0) + x) / 2 + 10 : 20, d0.length ? (Math.min(...d0) + x) / 2 - 10 : LARGE - 20] as [number, number];
+  });
   const bulles =
     s.idee === "photo" || deux
-      ? mini.map((b, k) => bulle(g, L, s.textes[k] || "", { x: poses[k].x, y: b.y }, deux ? 480 : 700, deux ? [20 + k * 530, 530 + k * 530] : [24, LARGE - 24], k ? "#ffe27a" : "#fff"))
+      ? mini.map((b, k) => bulle(g, L, s.textes[k] || "", { x: poses[k].x, y: b.y }, deux ? Math.min(480, Math.max(280, places[k][1] - places[k][0])) : 700, deux ? places[k] : [24, LARGE - 24], k ? "#ffe27a" : "#fff"))
       : [];
 
   // « Offert par … », en haut à droite ; clikme.fr, en bas

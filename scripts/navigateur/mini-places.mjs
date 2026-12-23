@@ -120,7 +120,8 @@ const n = (await ia()).filter((x) => x.startsWith("GIMAGE")).length;
 let r = await mini(DEJA, "reserver", { place: libres[0] });
 vrai(r.statut === 200 && r.mini === DEJA && (await ia()).filter((x) => x.startsWith("GIMAGE")).length === n, "Rose a déjà son Mini-moi : c'est lui qui viendra, rien ne se fabrique");
 vrai((await mini(DEJA, "etat")).carnet.billet.dort === false, "elle joue déjà ; son billet l'attend");
-vrai((await mini(AURELIA, "reserver", { place: libres[1] })).statut === 409, "Aurélia connaît déjà Chez Kilian : non");
+r = await mini(AURELIA, "reserver", { place: libres[1] });
+vrai(r.amis === true && (await mini(HOTE, "etat")).carnet.places.find((x) => x.jeton === libres[1]).etat === "libre", "Aurélia connaît déjà Chez Kilian : pas de deuxième place, elle reste libre");
 
 // ─── le pack vide ───
 const chemin = `${FAUX}/storage/v1/object/figurines-clients/serie-pro/${ID_K}/serie.json`;

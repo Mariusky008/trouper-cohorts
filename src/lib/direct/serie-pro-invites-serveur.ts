@@ -22,7 +22,7 @@ type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 const GUESTS = "serie-pro/_guests";
 export const JETON_GUEST = /^[A-Za-z0-9_-]{24,64}$/;
-const dossierInvite = (siteId: string, semaine: string, id: string) => `serie-pro/${siteId}/semaines/${semaine}/invites/${id}`;
+export const dossierInvite = (siteId: string, semaine: string, id: string) => `serie-pro/${siteId}/semaines/${semaine}/invites/${id}`;
 const json = (b: Buffer | null): Record<string, unknown> => {
   try {
     const v = JSON.parse(b?.toString("utf8") || "{}");
@@ -173,9 +173,10 @@ export async function annulerInvite(supabase: Supabase, siteId: string, sem: Sem
   if (!i) return { erreur: "Quel invité ?" };
   if (episodeFige(sem)) return { erreur: "L’épisode est déjà sorti." };
   if (i.sorte === "client") {
-    await depotDans(supabase, GUESTS)
-      .effacer(`${i.jeton}.json`)
-      .catch(() => undefined);
+    if (i.jeton)
+      await depotDans(supabase, GUESTS)
+        .effacer(`${i.jeton}.json`)
+        .catch(() => undefined);
     const semaine = await retirerGuest(supabase, { siteId, sem, invite: i }, false);
     return { semaine };
   }
@@ -294,15 +295,17 @@ export async function prevenirLesVoisins(supabase: Supabase, siteId: string, sem
 
 // ─── ce que voient le montage et le tournage ─────────────────────────────────────────────────────────────────────────────
 
-export type InvitePublic = Omit<Invite, "jeton" | "persos"> & {
+export type InvitePublic = Omit<Invite, "jeton" | "persos" | "figurant"> & {
   lien?: string;
+  /** 🎬 un figurant : sa phrase */
+  phrase?: string;
   persos: (InvitePerso & { image?: string; rushes?: PersonnagePublic["rushes"] })[];
 };
 /** Les invités de la semaine, pour l'écran et le montage (images et rushes signés). */
 export async function invitesPubliques(supabase: Supabase, siteId: string, sem: Semaine): Promise<InvitePublic[]> {
   return Promise.all(
     (sem.invites ?? []).map(async (i) => {
-      const { jeton, persos, ...reste } = i;
+      const { jeton, persos, figurant, ...reste } = i;
       const sienne = i.sorte === "voisin" && i.site && i.etat === "accepte" ? await lireSerie(supabase, i.site.id).catch(() => null) : null;
       const ps = await Promise.all(
         persos.map(async (p) => {
@@ -315,7 +318,7 @@ export async function invitesPubliques(supabase: Supabase, siteId: string, sem: 
           return { ...p, ...(pp?.image ? { image: pp.image } : {}), ...(pp ? { rushes: pp.rushes } : {}) };
         }),
       );
-      return { ...reste, persos: ps, ...(i.sorte === "client" && i.etat !== "refuse" && i.etat !== "retire" ? { lien: lienGuest(jeton) } : {}) };
+      return { ...reste, persos: ps, ...(figurant ? { phrase: figurant.phrase } : {}), ...(jeton && i.sorte === "client" && i.etat !== "refuse" && i.etat !== "retire" ? { lien: lienGuest(jeton) } : {}) };
     }),
   );
 }

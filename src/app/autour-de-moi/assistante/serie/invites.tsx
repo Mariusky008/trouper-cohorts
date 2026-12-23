@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { HOTE_PRO } from "@/lib/hote-pro";
 import { ROLES_GUEST, SUJETS_QUARTIER, signatureVoisin } from "@/lib/direct/serie-pro-invites";
 import type { SemainePublique } from "@/lib/direct/serie-pro-semaine-serveur";
+import { FeuilleFigurant } from "./figurant";
 import type { DemandePublique, Voisin } from "@/lib/direct/serie-pro-invites-serveur";
 
 type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<Record<string, unknown> | null>;
@@ -24,7 +25,7 @@ const partagerLien = async (texte: string, url: string) => {
 };
 
 export function InvitesSpectacle({ sem, commerce, appel, onReecrire }: { sem: SemainePublique; commerce: string; appel: Appel; onReecrire: () => void }) {
-  const [feuille, setFeuille] = useState<"client" | "voisin" | null>(null);
+  const [feuille, setFeuille] = useState<"client" | "voisin" | "figurant" | null>(null);
   const invites = (sem.invites ?? []).filter((i) => i.etat !== "retire");
   const e1 = sem.episodes.find((e) => e.n === 1);
   const client = invites.find((i) => i.sorte === "client" && i.etat !== "refuse");
@@ -47,7 +48,9 @@ export function InvitesSpectacle({ sem, commerce, appel, onReecrire }: { sem: Se
                 ? dedans
                   ? "joue dans l’épisode ✓"
                   : "son Mini-moi est prêt"
-                : "lien envoyé, attend son selfie"
+                : i.phrase
+                  ? "attend son oui"
+                  : "lien envoyé, attend son selfie"
               : i.etat === "accepte"
                 ? !dedans
                   ? "a dit oui"
@@ -62,7 +65,7 @@ export function InvitesSpectacle({ sem, commerce, appel, onReecrire }: { sem: Se
             <div style={{ flex: 1, minWidth: 0 }}>
               <b>{i.nom}</b>
               <small>
-                {i.sorte === "client" ? `« ${i.role} »` : i.role} · {etat}
+                {i.sorte === "client" ? `« ${i.phrase ?? i.role} »` : i.role} · {etat}
               </small>
               {aReecrire && e1?.etat !== "valide" && (
                 <button type="button" className="puce" style={{ marginTop: 8 }} onClick={onReecrire} data-reecrire-invites>
@@ -92,6 +95,15 @@ export function InvitesSpectacle({ sem, commerce, appel, onReecrire }: { sem: Se
           </div>
         </button>
       )}
+      {!client && sem.figurants && (
+        <button type="button" className="ligne" style={{ width: "100%", textAlign: "left", cursor: "pointer", color: "var(--txt)", border: "1px solid #ff5fae66" }} onClick={() => setFeuille("figurant")} data-trouver-figurant>
+          <span style={{ fontSize: 24 }}>🎬</span>
+          <div>
+            <b>Trouver un figurant</b>
+            <small>Un Mini-moi de ta ville · s’il dit oui</small>
+          </div>
+        </button>
+      )}
       {!voisin && (
         <button type="button" className="ligne" style={{ width: "100%", textAlign: "left", cursor: "pointer", color: "var(--txt)", border: "1px solid #4fd1c566" }} onClick={() => setFeuille("voisin")} data-inviter-voisin>
           <span style={{ fontSize: 24 }}>🏘️</span>
@@ -102,6 +114,7 @@ export function InvitesSpectacle({ sem, commerce, appel, onReecrire }: { sem: Se
         </button>
       )}
       {feuille === "client" && <FeuilleClient commerce={commerce} appel={appel} onFermer={() => setFeuille(null)} />}
+      {feuille === "figurant" && <FeuilleFigurant photo={sem.photoUrl ?? ""} appel={appel} onFermer={() => setFeuille(null)} />}
       {feuille === "voisin" && <FeuilleVoisin appel={appel} onFermer={() => setFeuille(null)} />}
     </div>
   );

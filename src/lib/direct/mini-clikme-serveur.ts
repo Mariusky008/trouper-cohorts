@@ -18,6 +18,8 @@ import { court } from "./serie-pro-semaine";
 import { telValide, type AvisClient } from "./serie-pro-avis";
 import { avisDuClientParId, dossierAvisClient, dossierAvis, marquerCarnet, retirerAvis } from "./serie-pro-avis-serveur";
 import type { Serie } from "./serie-pro";
+import { amisPublics, oublierAmis } from "./mini-amis-serveur";
+import { demandesPubliques, oublierFigurant, rangerFigurant } from "./mini-figurant-serveur";
 import { venteMiniOuverte } from "./mini-achat-serveur";
 import { billetPublic, clesDe, oublierPlaces, photoDuPro, placesDuCarnet, revenirPublic } from "./mini-places-serveur";
 
@@ -113,6 +115,7 @@ export async function garderMiniMoi(
     c.souvenirs = [...c.souvenirs, souvenir];
   }
   await ecrireCarnet(supabase, c);
+  if (c.figurant?.oui) await rangerFigurant(supabase, c);
   const avis = await marquerCarnet(supabase, g.siteId, a, c.id);
   const memeLien = sien && JETON_MINI.test(s(o.jeton)) && (await carnetDuLien(supabase, s(o.jeton)))?.id === c.id;
   return { jeton: memeLien ? s(o.jeton) : await nouveauLien(supabase, c.id), avis };
@@ -129,7 +132,7 @@ export async function carnetPublic(supabase: Supabase, c: Carnet): Promise<Carne
     }),
   );
   const chez = c.commerces.at(-1);
-  const [places, billet, photo, revenir] = await Promise.all([placesDuCarnet(supabase, c), billetPublic(supabase, c), chez ? photoDuPro(supabase, chez.site) : Promise.resolve(""), revenirPublic(supabase, c)]);
+  const [places, billet, photo, revenir, amis, demandes] = await Promise.all([placesDuCarnet(supabase, c), billetPublic(supabase, c), chez ? photoDuPro(supabase, chez.site) : Promise.resolve(""), revenirPublic(supabase, c), amisPublics(supabase, c), demandesPubliques(supabase, c)]);
   const { cles, de: cleDe } = clesDe(c, places);
   const souvenirs = await Promise.all(
     [...c.souvenirs]
@@ -137,7 +140,7 @@ export async function carnetPublic(supabase: Supabase, c: Carnet): Promise<Carne
       .slice(0, 60)
       .map(async (x) => ({ ...x, photo: await signer(supabase, `${dossier(c.id)}/souvenirs/${x.id}.jpg`, 86_400).catch(() => "") })),
   );
-  return { prenom: c.prenom, ville: c.ville, role: c.role, roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, cles, cleDe, droits: droitsDe(c), vente: venteMiniOuverte(), revenir, places, billet };
+  return { prenom: c.prenom, ville: c.ville, role: c.role, roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, cles, cleDe, droits: droitsDe(c), amis, pretes: c.pretes ?? [], demandes, vente: venteMiniOuverte(), revenir, places, billet };
 }
 
 /** Qui joue : un rôle déjà ouvert. */
@@ -151,6 +154,7 @@ export async function choisirRole(supabase: Supabase, c: Carnet, role: unknown):
 export async function direFigurant(supabase: Supabase, c: Carnet, oui: boolean): Promise<Carnet> {
   const carnet = { ...c, figurant: { oui, le: new Date().toISOString() } };
   await ecrireCarnet(supabase, carnet);
+  await rangerFigurant(supabase, carnet);
   return carnet;
 }
 
@@ -158,6 +162,16 @@ export async function direFigurant(supabase: Supabase, c: Carnet, oui: boolean):
 
 const SCENES_PAR_JOUR = 30;
 const SOUVENIRS_MAX = 500;
+/** L'image faite dans son téléphone, refaite par sharp : une vraie image, sans rien de caché dedans. */
+export async function imageRecue(v: unknown): Promise<Buffer | null> {
+  const recue = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(s(v));
+  if (!recue || recue[1].length > 4_000_000) return null;
+  return sharp(Buffer.from(recue[1], "base64"), { limitInputPixels: 12_000_000 })
+    .resize(1080, 1350, { fit: "cover" })
+    .jpeg({ quality: 84 })
+    .toBuffer()
+    .catch(() => null);
+}
 /** 📖 La scène qu'il vient de composer (une image faite dans son téléphone) : un souvenir de plus. */
 export async function garderScene(supabase: Supabase, c: Carnet, o: { idee: unknown; place: unknown; textes: unknown; role: unknown; image: unknown }): Promise<Resultat<{ carnet: Carnet; id: string }>> {
   const idee = ideeMini(o.idee);
@@ -166,17 +180,10 @@ export async function garderScene(supabase: Supabase, c: Carnet, o: { idee: unkn
   if (![role, ...idee.roles].every((r) => c.roles[r])) return { erreur: "Ce Mini-moi est encore fermé.", statut: 400 };
   const textes = (Array.isArray(o.textes) ? o.textes : []).slice(0, idee.textes.length).map((t) => court(t, idee.max));
   if (textes.some((t) => motInterdit(t))) return { erreur: "Pas ce mot-là. Trouve mieux !", statut: 400 };
-  const recue = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(s(o.image));
-  if (!recue || recue[1].length > 4_000_000) return { erreur: "L’image n’est pas arrivée. Réessaie.", statut: 400 };
   const maintenant = new Date().toISOString();
   if (c.souvenirs.filter((x) => x.le.slice(0, 10) === maintenant.slice(0, 10)).length >= SCENES_PAR_JOUR) return { erreur: "Il est fatigué ! Il rejoue demain.", statut: 429 };
   if (c.souvenirs.length >= SOUVENIRS_MAX) return { erreur: "Son album est plein. Retire un souvenir.", statut: 409 };
-  // (refaite par sharp : une vraie image, sans rien de caché dedans)
-  const image = await sharp(Buffer.from(recue[1], "base64"), { limitInputPixels: 12_000_000 })
-    .resize(1080, 1350, { fit: "cover" })
-    .jpeg({ quality: 84 })
-    .toBuffer()
-    .catch(() => null);
+  const image = await imageRecue(o.image);
   if (!image) return { erreur: "L’image n’est pas arrivée. Réessaie.", statut: 400 };
   const souvenir: Souvenir = { id: nouvelId(10), le: maintenant, lieu: "", phrase: textes.filter(Boolean).join(" / "), role, scene: { idee: idee.cle, place: o.place === "bord" ? "bord" : "photo", textes } };
   if (!(await depotDans(supabase, `${dossier(c.id)}/souvenirs`).ecrire(`${souvenir.id}.jpg`, image, "image/jpeg"))) throw new Error("souvenir refusé par le stockage");
@@ -200,6 +207,8 @@ export async function effacerCarnet(supabase: Supabase, c: Carnet, jeton: string
     const a = await avisDuClientParId(supabase, x.site, x.avis).catch(() => null);
     if (a) await retirerAvis(supabase, x.site, a);
   }
+  await oublierFigurant(supabase, c);
+  await oublierAmis(supabase, c);
   await oublierPlaces(supabase, c);
   await effacerDossier(supabase, c.id);
   await depotDans(supabase, LIENS).effacer(`${empreinte(jeton)}.json`).catch(() => undefined);
@@ -210,6 +219,8 @@ export async function oublierAvis(supabase: Supabase, id: string, avis: string):
   if (!c) return;
   const commerces = c.commerces.filter((x) => x.avis !== avis);
   if (commerces.length) return ecrireCarnet(supabase, { ...c, commerces });
+  await oublierFigurant(supabase, c);
+  await oublierAmis(supabase, c);
   await oublierPlaces(supabase, c);
   await effacerDossier(supabase, id);
 }

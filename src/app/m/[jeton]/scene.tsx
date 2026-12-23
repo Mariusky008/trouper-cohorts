@@ -7,7 +7,8 @@
  *   · un souvenir rouvert : « Refaire la même », « Partager ».
  */
 import { useRef, useState } from "react";
-import { DIT_SUR_LE_BORD, IDEES_MINI, PHOTOS_MINI, ROLES_MINI, costume, ideeMini, ilYA, type CarnetPublic, type IdeeMini, type PlaceMini, type RoleMini } from "@/lib/direct/mini-clikme";
+import { Rond } from "./amis";
+import { AMIS_PAR_SCENE, DIT_SUR_LE_BORD, IDEES_MINI, PHOTOS_MINI, ROLES_MINI, costume, deQui, ideeMini, ilYA, roleMini, type CarnetPublic, type IdeeMini, type PlaceMini, type RoleMini } from "@/lib/direct/mini-clikme";
 import { BORD, HAUTE, LARGE, poseDansLImage, type Pose } from "@/lib/direct/mini-scene";
 import { reduireImage } from "@/lib/direct/reduire-image";
 import { Cadenas, EcranMini, Trace } from "../ecrans";
@@ -15,7 +16,10 @@ import { Toile, offertPar, partagerImage } from "../toile";
 
 export type SouvenirVu = CarnetPublic["souvenirs"][number];
 /** Ce avec quoi la scène s'ouvre (une idée, ou un souvenir à refaire). */
-export type Depart = { idee: IdeeMini; place?: PlaceMini; textes?: string[] };
+export type Depart = { idee: IdeeMini; place?: PlaceMini; textes?: string[]; /** 👯 avec les Mini-moi qu'ils prêtent */ avec?: Avec[] };
+export type Avec = { ami: string; role: RoleMini };
+/** Ce qu'un ami dit, avant qu'on l'écrive à sa place. */
+const IL_DIT = ["C’est moi qui ai tout mangé.", "J’ai peur des fourmis."];
 const imageDuRole = (c: CarnetPublic, r: RoleMini) => c.roles.find((x) => x.cle === r)?.image ?? "";
 const photoDuCatalogue = (cle: string) => `/mini/photos/${cle}.webp`;
 
@@ -28,7 +32,7 @@ const VIGNETTES: Record<IdeeMini, { fond: string; photo?: string; signe?: string
   choix: { fond: "linear-gradient(90deg,#c4126a 50%,#2450c8 50%)", signe: "A / B" },
   dispute: { fond: "#2c1b3a", photo: "rooftop" },
 };
-export function QueFaire({ c, retour, onIdee }: { c: CarnetPublic; retour: () => void; onIdee: (i: IdeeMini) => void }) {
+export function QueFaire({ c, retour, onIdee, avecUnAmi }: { c: CarnetPublic; retour: () => void; onIdee: (i: IdeeMini) => void; avecUnAmi: () => void }) {
   const [mot, setMot] = useState("");
   return (
     <EcranMini retour={retour}>
@@ -52,6 +56,15 @@ export function QueFaire({ c, retour, onIdee }: { c: CarnetPublic; retour: () =>
             </button>
           );
         })}
+        <button type="button" className="pm-idee" onClick={avecUnAmi} data-idee="ami">
+          <span className="pm-vignette" style={{ background: `center/cover url(${photoDuCatalogue("cafe")})` }}>
+            {[imageDuRole(c, c.role), c.amis.find((a) => a.prets.length)?.prets[0].image ?? costume("normal")].map((src, k) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={k} src={src} alt="" style={{ left: `${28 + k * 44}%`, height: 96 }} />
+            ))}
+          </span>
+          <span>Avec un ami</span>
+        </button>
       </div>
       <p className="pm-sous" role="status">
         {mot}
@@ -63,14 +76,17 @@ export function QueFaire({ c, retour, onIdee }: { c: CarnetPublic; retour: () =>
 // ─── (17, 18, 20, 24 à 28) la scène ──────────────────────────────────────────────────────────────────────────────────────
 
 type Garder = (o: { idee: IdeeMini; place: PlaceMini; textes: string[]; role: RoleMini; image: string }) => Promise<boolean>;
-export function Studio({ c, depart, retour, changerRole, garder, encore, erreur }: { c: CarnetPublic; depart: Depart; retour: () => void; changerRole: (r: RoleMini) => void; garder: Garder; encore: () => void; erreur: string }) {
+export function Studio({ c, depart, retour, changerRole, garder, encore, erreur, surprendre, preter }: { c: CarnetPublic; depart: Depart; retour: () => void; changerRole: (r: RoleMini) => void; garder: Garder; encore: () => void; erreur: string; surprendre: (o: { place: PlaceMini; textes: string[]; role: RoleMini; amis: { id: string; role: RoleMini }[]; image: string }) => Promise<boolean>; preter: (r: RoleMini) => void }) {
   const idee = ideeMini(depart.idee)!;
   const [place, setPlace] = useState<PlaceMini>(depart.place ?? "photo");
-  const [textes, setTextes] = useState<string[]>(() => idee.textes.map((t, k) => depart.textes?.[k] ?? t));
+  const [avec, setAvec] = useState<Avec[]>(depart.avec ?? []);
+  const [textes, setTextes] = useState<string[]>(() => [...idee.textes.map((t, k) => depart.textes?.[k] ?? t), ...(depart.avec ?? []).map((_, k) => IL_DIT[k])]);
   // (une photo du catalogue par sa clé, ou la sienne : elle ne quitte son téléphone que dans l'image finie)
   const [photo, setPhoto] = useState<string>(idee.cle === "dispute" ? "rooftop" : PHOTOS_MINI[0].cle);
   const [siennes, setSiennes] = useState<string[]>(["", ""]);
   const [pose, setPose] = useState<Pose>(PHOTOS_MINI[0].pose);
+  // (ses amis dans la photo : à côté de lui, puis où il les glisse)
+  const [posesAmis, setPosesAmis] = useState<(Pose | null)[]>([null, null]);
   const [change, setChange] = useState(false);
   const [prete, setPrete] = useState(false);
   const [envoi, setEnvoi] = useState<"" | "part" | "fait">("");
@@ -83,7 +99,29 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur 
   const libre = idee.cle === "photo" && place === "photo";
   const catalogue = PHOTOS_MINI.some((p) => p.cle === photo);
   const photos = avecPhoto ? [catalogue ? photoDuCatalogue(photo) : siennes[0]] : idee.cle === "choix" ? siennes : [];
-  const images = (idee.roles.length ? [...idee.roles] : [c.role]).map((r) => imageDuRole(c, r));
+  const amis = avec.flatMap((a) => {
+    const ami = c.amis.find((x) => x.id === a.ami);
+    const image = ami?.prets.find((r) => r.cle === a.role)?.image;
+    return ami && image ? [{ ...a, ami, image }] : [];
+  });
+  const cote = pose.x < 540 ? 1 : -1;
+  const poses = [pose, ...amis.map((_, k) => posesAmis[k] ?? poseDansLImage({ ...pose, x: Math.min(840, Math.max(240, pose.x + (k ? -cote : cote) * 400)), y: pose.y + k * 60 }))];
+  const pretables = c.amis.filter((a) => a.prets.length);
+  const images = [...(idee.roles.length ? [...idee.roles] : [c.role]).map((r) => imageDuRole(c, r)), ...amis.map((a) => a.image)];
+  const toucherAmi = (id: string) => {
+    const k = avec.findIndex((a) => a.ami === id);
+    setEnvoi("");
+    setPosesAmis([null, null]);
+    if (k >= 0) {
+      setAvec(avec.filter((a) => a.ami !== id));
+      setTextes(textes.filter((_, i) => i !== k + 1));
+    } else {
+      // (déjà complet : il prend la place du dernier)
+      const n = Math.min(avec.length, AMIS_PAR_SCENE - 1);
+      setAvec([...avec.slice(0, n), { ami: id, role: c.amis.find((x) => x.id === id)!.prets[0].cle }]);
+      setTextes([...textes.slice(0, n + 1), IL_DIT[n]]);
+    }
+  };
   const badge = offertPar(c.commerce);
 
   const choisirPhoto = (cle: string) => {
@@ -105,6 +143,11 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur 
   };
   const envoyer = async () => {
     const image = toile.current!.toDataURL("image/jpeg", 0.88);
+    if (amis.length) {
+      setEnvoi("part");
+      if (!(await surprendre({ place, textes, role: c.role, amis: amis.map((a) => ({ id: a.ami.id, role: a.role })), image }))) setEnvoi("");
+      return;
+    }
     if (envoi === "fait") return partagerImage(image);
     setEnvoi("part");
     // (le partage d'abord : le téléphone le refuse s'il ne suit pas tout de suite le geste)
@@ -134,7 +177,7 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur 
                 setPlace(k);
                 setEnvoi("");
                 const deja: string[] = [DIT_SUR_LE_BORD, idee.textes[0]];
-                if (deja.includes(textes[0])) setTextes([k === "bord" ? DIT_SUR_LE_BORD : idee.textes[0]]);
+                if (!avec.length && deja.includes(textes[0])) setTextes([k === "bord" ? DIT_SUR_LE_BORD : idee.textes[0]]);
               }}
               data-place={k}
             >
@@ -150,14 +193,20 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur 
           place={place}
           textes={textes}
           pose={pose}
+          poses={amis.length ? poses : undefined}
           badge={badge}
           images={images}
           photos={photos}
           onPrete={setPrete}
           onPose={
             libre
-              ? (p) => {
-                  setPose(p);
+              ? (p, k) => {
+                  if (k) setPosesAmis(posesAmis.map((q, i) => (i === k - 1 ? p : (q ?? poses[i + 1] ?? null))));
+                  else {
+                    // (les autres restent où ils sont)
+                    setPosesAmis(posesAmis.map((q, i) => q ?? poses[i + 1] ?? null));
+                    setPose(p);
+                  }
                   setEnvoi("");
                 }
               : undefined
@@ -240,23 +289,56 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur 
           </button>
         </div>
       ) : null}
+      {idee.cle === "photo" && pretables.length ? (
+        <div className="pm-amis" style={{ marginTop: 14 }} role="group" aria-label="Avec un ami">
+          {pretables.map((a) => (
+            <button key={a.id} type="button" aria-pressed={avec.some((x) => x.ami === a.id)} onClick={() => toucherAmi(a.id)} data-avec={a.id}>
+              <Rond a={a} taille={54} />
+              <span>{a.prenom}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {amis.some((a) => a.ami.prets.length > 1)
+        ? amis.map((a) => (
+            <div key={a.ami.id} className="pm-coffre" role="group" aria-label={`Quel Mini-moi ${deQui(a.ami.prenom)}`}>
+              {a.ami.prets.map((r) => (
+                <button key={r.cle} type="button" aria-pressed={a.role === r.cle} aria-label={roleMini(r.cle).nom.replace(/^Mon /, "")} onClick={() => setAvec(avec.map((x) => (x.ami === a.ami.id ? { ...x, role: r.cle } : x)))} data-role-ami={r.cle}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={r.image} alt="" />
+                </button>
+              ))}
+            </div>
+          ))
+        : null}
       <input ref={fichier} type="file" accept="image/*" hidden onChange={(e) => void recevoir(e.target.files?.[0]).finally(() => (e.target.value = ""))} data-fichier-photo />
       <div className={idee.textes.length > 1 && idee.cle === "choix" ? "pm-cote" : ""}>
         {textes.map((t, k) => (
           <label key={k} className="pm-l">
-            {idee.cle === "photo" ? "Ce qu’il dit" : idee.cle === "dispute" ? (k ? "Mon Ange dit" : "Mon Démon dit") : idee.cle === "choix" ? (k ? "Ou" : "Plutôt") : idee.cle === "question" ? "Ta question" : "Ta pensée"}
+            {idee.cle === "photo" ? (k ? `Ce que dit ${amis[k - 1]?.ami.prenom ?? "ton ami"}` : amis.length ? "Ce que je dis" : "Ce qu’il dit") : idee.cle === "dispute" ? (k ? "Mon Ange dit" : "Mon Démon dit") : idee.cle === "choix" ? (k ? "Ou" : "Plutôt") : idee.cle === "question" ? "Ta question" : "Ta pensée"}
             <input className="pm-champ" value={t} maxLength={idee.max} onChange={(e) => ecrire(k, e.target.value)} onFocus={(e) => e.target.select()} data-dire={k} />
           </label>
         ))}
       </div>
+      {amis.length && !c.pretes.length ? (
+        <button type="button" className="pm-regle" role="switch" aria-checked={false} onClick={() => preter(c.role)} data-preter-aussi>
+          <span style={{ flex: 1 }}>
+            <b>Je prête le mien aussi</b>
+            <small>{amis[0].ami.prenom} pourra se venger</small>
+          </span>
+          <span className="pm-inter">
+            <i />
+          </span>
+        </button>
+      ) : null}
       <div className="pm-pousse" />
       {envoi === "fait" ? (
         <p className="pm-sous" role="status" style={{ color: "#ffd23f", margin: "0 0 10px" }} data-garde>
           C’est dans tes souvenirs
         </p>
       ) : null}
-      <button type="button" className="pm-btn" disabled={!prete || envoi === "part" || !textes.some((t) => t.trim())} onClick={() => void envoyer()} data-partager>
-        {envoi === "part" ? "Un instant…" : envoi === "fait" ? "Partager encore" : "Partager"}
+      <button type="button" className="pm-btn" disabled={!prete || envoi === "part" || !textes.some((t) => t.trim()) || (amis.length > 0 && !c.pretes.length)} onClick={() => void envoyer()} data-partager>
+        {envoi === "part" ? "Un instant…" : amis.length ? "Envoyer la surprise" : envoi === "fait" ? "Partager encore" : "Partager"}
       </button>
       {envoi === "fait" ? (
         <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={encore} data-encore>
@@ -286,10 +368,11 @@ export function UnSouvenir({ c, x, retour, refaire, retirer, attente, erreur }: 
     <EcranMini retour={retour} titre={ilYA(x.le)} attente={attente} erreur={erreur}>
       <ImageDuSouvenir c={c} x={x} toile={toile} />
       <h1 style={{ marginTop: 18 }}>Lui, il s’en souvient</h1>
+      {x.avec?.length ? <p className="pm-sous">Avec {x.avec.join(" et ")}</p> : null}
       <div className="pm-pousse" />
       {possible ? (
         <button type="button" className="pm-btn" onClick={refaire} data-refaire>
-          {x.scene ? "Refaire la même" : "En faire une autre"}
+          {x.scene && !x.surprise ? "Refaire la même" : "En faire une autre"}
         </button>
       ) : null}
       <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={() => void partagerImage(x.scene ? (x.photo ?? "") : toile.current!.toDataURL("image/jpeg", 0.88)).catch(() => undefined)} data-partager-souvenir>
