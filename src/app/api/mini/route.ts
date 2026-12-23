@@ -3,10 +3,10 @@
  * POST {jeton, action} : `etat` ; `role` {role} ; `figurant` {oui} ;
  * `scene` {idee, place, textes, role, image} (elle devient un souvenir) ; `retirer-souvenir` {id} ; `effacer` ;
  * (MC3) `places` (trois places prêtes) ; `place-envoyee` {place} ; `comptoir` {comptoir} ; `ouvrir` {role} (un cadenas gagné).
- * (MC4) `acheter` {role, tous, renonce} rend la page de paiement.
+ * (MC4) `acheter` {role, tous, renonce, accord} rend la page de paiement.
  * (MC5) `preter` {role, oui} ; `demander` {ami, role} ; `fil` {ami} ; `mot` {ami, texte} ; `surprise` {place, textes, role, amis, image} ;
  * `voir-surprise` et `retirer-surprise` {surprise} ; `quitter-ami` {ami}.
- * (MC6) `repondre-pro` {demande, oui}.
+ * (MC6) `repondre-pro` {demande, oui}. (MC7) `ouvrir-mouvement` {mouvement}, `suivre-mouvements`, `videos-du-jour`.
  * Sans petit ClikMe : `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
 import { NextResponse } from "next/server";
@@ -15,6 +15,8 @@ import { miniAllumee } from "@/lib/direct/mini-clikme";
 import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, garderScene, retirerSouvenir } from "@/lib/direct/mini-clikme-serveur";
 import { demanderRole, ecrireMot, envoyerSurprise, filPublic, preter, quitterAmi, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
 import { repondreFigurant } from "@/lib/direct/mini-figurant-serveur";
+import { ouvrirMouvement, suivreMouvements } from "@/lib/direct/mini-mouvement-serveur";
+import { videosDuJourMini } from "@/lib/direct/mini-jour-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { photoDe } from "@/lib/direct/serie-pro-serveur";
@@ -73,8 +75,16 @@ export async function POST(request: Request) {
       const r = await ouvrirRole(supabase, c, p?.role);
       if ("erreur" in r) return non(r.erreur, r.statut);
       c = r.carnet;
+    } else if (action === "ouvrir-mouvement") {
+      const r = await ouvrirMouvement(supabase, c, p?.mouvement);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      c = r.carnet;
+    } else if (action === "videos-du-jour") {
+      return NextResponse.json({ ok: true, videos: await videosDuJourMini(supabase) });
+    } else if (action === "suivre-mouvements") {
+      c = await suivreMouvements(supabase, c);
     } else if (action === "acheter") {
-      const r = await acheterMini(supabase, c, { role: p?.role, tous: p?.tous === true, renonce: p?.renonce === true, origine: new URL(request.url).origin });
+      const r = await acheterMini(supabase, c, { role: p?.role, tous: p?.tous === true, renonce: p?.renonce === true, accord: p?.accord, origine: new URL(request.url).origin });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
     } else if (action === "preter") {
       const r = await preter(supabase, c, p?.role, p?.oui === true);

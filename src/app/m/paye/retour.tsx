@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { costume, type RoleMini } from "@/lib/direct/mini-clikme";
+import { costume, mouvementMini, type Cible, type RoleMini } from "@/lib/direct/mini-clikme";
 import { EcranMini, SurLeSocle, miniDuTelephone } from "../ecrans";
 
-export function RetourPaiement({ titre, mot, role }: { titre: string; mot: string; role: RoleMini | "" }) {
+export function RetourPaiement({ titre, mot, role }: { titre: string; mot: string; role: Cible | "" }) {
   // (`null` : pas encore regardé ; vide : payé dans un autre navigateur, il rouvre son lien et son Mini-moi l'y attend)
   const [chezLui, setChezLui] = useState<string | null>(null);
   useEffect(() => {
@@ -18,7 +18,7 @@ export function RetourPaiement({ titre, mot, role }: { titre: string; mot: strin
   }, [role]);
   return (
     <EcranMini>
-      {role ? <SurLeSocle src={costume(role)} nom="" dit="Enfin libre !" /> : <div style={{ height: 90 }} />}
+      {role ? <SurLeSocle src={costume(mouvementMini(role) ? "normal" : (role as RoleMini))} nom="" dit="Enfin libre !" /> : <div style={{ height: 90 }} />}
       <h1 style={{ marginTop: 18 }} data-paye={role ? "ok" : "non"}>
         {titre}
       </h1>

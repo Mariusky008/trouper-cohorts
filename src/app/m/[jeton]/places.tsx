@@ -7,7 +7,7 @@
  *   · un ami est venu : il ouvre un cadenas, celui qu'il veut.
  */
 import { useRef, useState } from "react";
-import { ROLES_MINI, costume, deQui, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
+import { MOUVEMENTS_MINI, ROLES_MINI, costume, deQui, type CarnetPublic, type Cible } from "@/lib/direct/mini-clikme";
 import { Cadenas, EcranMini, Trace } from "../ecrans";
 import { Toile, offertPar } from "../toile";
 
@@ -101,9 +101,9 @@ export function MonBillet({ c, billet, effacer, erreur, attente, retour }: { c: 
 }
 
 /** 🔓 Un cadenas à ouvrir : il choisit lequel. */
-export function OuvrirUnCadenas({ c, choisi, ouvrir, retour, erreur, attente }: { c: CarnetPublic; choisi: RoleMini | null; ouvrir: (r: RoleMini) => void; retour: () => void; erreur: string; attente: string }) {
+export function OuvrirUnCadenas({ c, choisi, ouvrir, retour, erreur, attente }: { c: CarnetPublic; choisi: Cible | null; ouvrir: (r: Cible) => void; retour: () => void; erreur: string; attente: string }) {
   const fermes = ROLES_MINI.filter((r) => !c.roles.some((x) => x.cle === r.cle));
-  const [role, setRole] = useState<RoleMini | null>(choisi);
+  const [role, setRole] = useState<Cible | null>(choisi);
   const venu = c.places.filter((p) => p.etat === "venue").at(-1)?.prenom;
   return (
     <EcranMini retour={retour} erreur={erreur} attente={attente}>
@@ -118,6 +118,14 @@ export function OuvrirUnCadenas({ c, choisi, ouvrir, retour, erreur, attente }: 
             <img src={costume(r.cle)} alt="" />
             <span>{r.nom}</span>
             <Cadenas />
+          </button>
+        ))}
+      </div>
+      <div className="pm-mouv">
+        {MOUVEMENTS_MINI.filter((m) => !c.mouvements.some((x) => x.cle === m.cle)).map((m) => (
+          <button key={m.cle} type="button" aria-pressed={role === m.cle} onClick={() => setRole(m.cle)} data-ouvrir-lequel={m.cle}>
+            <Trace t={m.cle} taille={30} />
+            <span>{m.nom}</span>
           </button>
         ))}
       </div>

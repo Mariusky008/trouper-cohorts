@@ -29,7 +29,7 @@ import { VIDEO } from "@/lib/direct/video";
 import { PHRASES_SCENE, SCENE } from "@/lib/direct/scene-du-jour";
 import { RAYONS_GAGS, gagDe, gagsDuRayon, gesteEnTete, toucherGag, type GagJoue, type RayonGag } from "@/lib/direct/gags";
 import { nettoyerDetourage } from "./nettoyer-detourage";
-import { detourer } from "@/lib/direct/detourage-vert";
+import { boiteVisible, detourer } from "@/lib/direct/detourage-vert";
 import { FIG_DANS_LE_RUSH, GROUPES_PLANS, PLANS_QUI_PARLENT, PLANS_VIVANTS, groupeDuPlan, type RushVivant } from "@/lib/direct/plans-vivants";
 import { PARLE_DU_LIEU, rushDuLieu } from "@/lib/direct/rushes-du-lieu";
 import { LIEUX_CHOISIS, PHRASES_SCENE as PHRASES_LIEU, lieuChoisi, lieuDeLaScene, rushesPossibles, type LieuChoisi, type SceneFilmee } from "@/lib/direct/scene-filmee";
@@ -39,25 +39,6 @@ import { graverLesBulles } from "./bulles-balade";
 import { auraDesGags, avantTout, corpsDesGags, jouerSon, penseeSurLaFigurine, surLaFigurine, surTout, type Repere } from "./gags-toile";
 
 /** 📍 La boîte de ce qui reste après le détourage (alpha > 40), en pixels ; `null` : rien de visible. */
-function boiteVisible(d: Uint8ClampedArray, w: number, h: number): { haut: number; bas: number; g: number; d: number } | null {
-  let haut = -1;
-  let bas = -1;
-  let g = w;
-  let dr = -1;
-  for (let y = 0; y < h; y += 2) {
-    const o = y * w * 4;
-    for (let x = 0; x < w; x += 2) {
-      if (d[o + x * 4 + 3] > 40) {
-        if (haut < 0) haut = y;
-        bas = y;
-        if (x < g) g = x;
-        if (x > dr) dr = x;
-      }
-    }
-  }
-  return haut < 0 || bas - haut < 4 ? null : { haut, bas, g, d: dr };
-}
-
 /** 🎭 (lot F1 du fil des figurines) le studio qui publie : le jour (pour la question du jour de chaque sujet). */
 export type Publication = {
   jour: string;

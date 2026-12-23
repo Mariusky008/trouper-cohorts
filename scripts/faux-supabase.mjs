@@ -1101,7 +1101,7 @@ http
           const m = /^metadata\[(.+)\]$/.exec(k);
           if (m) metadata[m[1]] = v;
         }
-        const se = { id, object: "checkout.session", url: String(f.get("success_url")).replace("{CHECKOUT_SESSION_ID}", id), payment_status: stripePaye ? "paid" : "unpaid", metadata, amount_total: Number(f.get("line_items[0][price_data][unit_amount]")) || 0 };
+        const se = { id, object: "checkout.session", url: String(f.get("success_url")).replace("{CHECKOUT_SESSION_ID}", id), payment_status: stripePaye ? "paid" : "unpaid", metadata, customer_details: { email: "payeur@essai.invalid" }, amount_total: Number(f.get("line_items[0][price_data][unit_amount]")) || 0 };
         // 📅 un abonnement (mode « subscription ») : actif, payé pour un mois
         if (f.get("mode") === "subscription") {
           const sub = { id: `sub_faux_${id.slice(8)}`, object: "subscription", customer: `cus_faux_${id.slice(8)}`, status: "active", cancel_at_period_end: false, cancel_at: null, items: { data: [{ current_period_end: Math.floor(Date.now() / 1000) + 31 * 86400 }] } };
@@ -1290,7 +1290,7 @@ http
       // que l'essai lit dans `/__courriels`) — rien ne part
       if (url.pathname === "/resend/emails" && req.method === "POST") {
         const m = JSON.parse((await corps(req)).toString() || "{}");
-        courriels.push({ to: m.to, subject: m.subject, html: m.html, le: maintenant() });
+        courriels.push({ to: m.to, subject: m.subject, html: m.html, text: m.text, le: maintenant() });
         return repondre(res, 200, { id: randomUUID() });
       }
       if (url.pathname === "/__courriels") return repondre(res, 200, courriels);

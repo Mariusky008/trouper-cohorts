@@ -58,8 +58,9 @@ vrai(c.cles === 0 && Date.parse(c.revenir.quand) > Date.now() + 5 * 86_400_000, 
 vrai((await mini(LEA, "comptoir", { comptoir })).gagne === false && (await mini(LEA, "ouvrir", { role: "heros" })).statut === 402, "Léa est venue pour la première fois aujourd'hui : revenir, c'est un autre jour");
 
 // ─── tout de suite : 2,99 € ───
-vrai((await mini(THOMAS, "acheter", { role: "heros" })).statut === 400, "sans la case, pas de paiement");
-vrai((await mini(THOMAS, "acheter", { role: "ange", renonce: true })).statut === 409, "l'Ange est déjà à lui : non");
+vrai((await mini(THOMAS, "acheter", { role: "heros", accord: "majeur" })).statut === 400, "sans la case, pas de paiement");
+vrai((await mini(THOMAS, "acheter", { role: "heros", renonce: true })).statut === 400, "ni 18 ans ni l'accord d'un parent : pas de paiement");
+vrai((await mini(THOMAS, "acheter", { role: "ange", renonce: true, accord: "majeur" })).statut === 409, "l'Ange est déjà à lui : non");
 let n = await images();
 await p.click("[data-voir-mes-mini-moi]");
 await p.click("[data-coffre=heros]");
@@ -69,15 +70,21 @@ await p.click("[data-facon=achat]");
 vrai(await p.isDisabled("[data-payer]"), "(54) la case d'abord");
 vrai((await p.locator("[data-prix]").evaluateAll((x) => x.map((y) => y.dataset.prix).join())) === "299,990", "(54) 2,99 € celui-là, 9,90 € les quatre");
 await p.click("[data-renonce]");
+vrai(await p.isDisabled("[data-payer]"), "(54) la case seule ne suffit pas : son âge aussi");
+await p.click("[data-accord=parent]");
 await vue("5-payer");
 await p.click("[data-payer]");
 await p.waitForSelector("[data-il-est-a-toi=heros]", { timeout: 60_000 });
 vrai((await ia()).includes("STRIPE 299 mini-clikme") && (await images()) === n + 1, "(55) payé 2,99 €, son Héros est fabriqué : une image");
 vrai(!p.url().includes("#"), "l'adresse est propre : recharger ne refabrique rien");
+const courriels = async () => (await (await fetch(`${FAUX}/__courriels`)).json()).filter((x) => x.subject === "Ton achat sur Clikme");
+const mail = (await courriels()).at(-1);
+vrai([mail?.to].flat().includes("payeur@essai.invalid") && mail.text.includes("2,99 €") && mail.text.includes("délai de 14 jours") && mail.text.includes("l’accord d’un parent") && !mail.text.includes(THOMAS), "la confirmation écrite est partie : le prix, les 14 jours, le parent, jamais son lien privé");
+const mails = (await courriels()).length;
 
 // ─── pas payé ; payé puis la page fermée ───
 await fetch(`${FAUX}/__stripe?paye=0`);
-const r = await mini(LEA, "acheter", { role: "heros", tous: true, renonce: true });
+const r = await mini(LEA, "acheter", { role: "heros", tous: true, renonce: true, accord: "majeur" });
 vrai(r.statut === 200 && /\/m\/paye\?commande=[a-z0-9]{16}$/.test(r.url) && !r.url.includes(LEA), "son lien privé ne part pas chez Stripe");
 await p.goto(r.url, { waitUntil: "networkidle" });
 await p.waitForSelector("[data-paye=non]");
@@ -87,7 +94,7 @@ await fetch(`${FAUX}/__stripe?paye=1`);
 c = (await mini(LEA, "etat")).carnet;
 vrai(c.droits.length === 5 && (await ia()).includes("STRIPE 990 mini-clikme"), "payé 9,90 € puis la page fermée : ses cinq Mini-moi l'attendent à sa visite suivante");
 await fetch(r.url);
-vrai((await mini(LEA, "etat")).carnet.droits.length === 5, "le retour rejoué : rien de plus");
+vrai((await mini(LEA, "etat")).carnet.droits.length === 5 && (await courriels()).length === mails + 1, "le retour rejoué : rien de plus, un seul e-mail");
 n = await images();
 await p.evaluate((j) => localStorage.setItem("clikme-mini", j), LEA);
 await p.goto(`${BASE}/m/${LEA}`, { waitUntil: "networkidle" });
