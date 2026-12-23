@@ -53,9 +53,6 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-bulle:before{content:"";position:absolute;left:50%;bottom:-15px;width:22px;height:15px;margin-left:-11px;background:#111;clip-path:polygon(0 0,100% 0,50% 100%)}
 .pm-l{display:block;font-weight:800;font-size:14px;color:#d9cbe4;margin-top:12px}
 .pm-champ{width:100%;height:50px;margin-top:5px;border-radius:14px;border:1px solid #6b4d83;background:#2c1b3a;color:#fff;font:700 17px var(--pm-texte),sans-serif;padding:0 14px}
-.pm-deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.pm-deux button{min-height:52px;border:3px solid #4a3260;border-radius:18px;background:#2c1b3a;color:#fff;cursor:pointer;padding:6px 8px;font:800 15px/1.15 var(--pm-texte),sans-serif}
-.pm-deux button[aria-pressed=true]{border-color:#ff2e93;background:#7a1650}
 .pm-case{display:flex;gap:12px;align-items:center;margin-top:14px;min-height:44px;font-size:15px;cursor:pointer}
 .pm-case input{width:24px;height:24px;flex:none;margin:0;accent-color:#e0187c}
 .pm-erreur{margin:12px 0 0;text-align:center;font-weight:700;color:#ffb3cf}
