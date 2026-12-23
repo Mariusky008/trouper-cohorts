@@ -191,6 +191,8 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-nuage{position:absolute;left:50%;transform:translateX(-50%);max-width:none}
 .pm-pose.vogue{animation:pm-vogue 6s ease-in-out infinite}
 .pm-change-role{position:absolute;right:10px;bottom:12px;z-index:4;min-height:46px;border:1.5px solid #ffffffb0;border-radius:999px;background:#160d1fd9;color:#fff;cursor:pointer;font:800 15px var(--pm-texte),sans-serif;padding:3px 14px 3px 5px;display:flex;align-items:center;gap:7px}
+.pm-donner-vie{position:absolute;left:10px;bottom:12px;z-index:4;min-height:46px;border:0;border-radius:999px;background:#e0187c;color:#fff;cursor:pointer;font:800 15px var(--pm-texte),sans-serif;padding:3px 16px}
+.pm-donner-vie:disabled{background:#160d1fd9;cursor:default}
 .pm-change-role .pm-rond{width:36px;height:36px}
 .pm-qui{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;flex:none}
 .pm-qui button{position:relative;height:126px;border-radius:20px;border:1px solid #ffffff3d;background:linear-gradient(155deg,#ffffff26,#ffffff0d);color:#fff;cursor:pointer;overflow:hidden;padding:0 0 6px;display:flex;align-items:flex-end;justify-content:center;font:800 14px var(--pm-texte),sans-serif}

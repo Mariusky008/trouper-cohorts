@@ -4,8 +4,9 @@
 // garde son Mini-moi (prénom, ville, les cadeaux à part), répond à la question du figurant, et arrive dans son petit ClikMe :
 // Jouer (ses six rôles, cinq fermés), Moi (ses souvenirs, le réglage du figurant). Puis la route : un deuxième avis ajoute un
 // rôle au même carnet, le jeton n'est écrit nulle part, le pro ne voit rien du carnet, et « Tout effacer » efface vraiment.
+import { createHash } from "node:crypto";
 import { BASE, D, lancer } from "./commun.mjs";
-import { SELFIE, ia, kilianPret, mini, poster, pro, selfie, vrai } from "./mini-commun.mjs";
+import { FAUX, SELFIE, ia, kilianPret, mini, poser, poster, pro, selfie, vrai } from "./mini-commun.mjs";
 
 const J = await kilianPret();
 
@@ -129,6 +130,20 @@ let c = (await mini(jeton, "etat")).carnet;
 vrai(c.roles.map((x) => x.cle).join() === "ange,demon" && c.role === "ange" && c.ville === "Bordeaux" && c.souvenirs.length === 2 && c.roles.every((x) => x.ratio > 0.2 && x.ratio < 3), "il a son Démon et son Ange ; sa ville n'a pas bougé");
 r = await C("garder-mini", { mini: jeton }, ange);
 vrai((await mini(jeton, "etat")).carnet.souvenirs.length === 2, "gardé deux fois : rien en double");
+// (un nouveau selfie pour le même rôle : le plus récent prend la place, et ses vieux rushes s'en vont)
+const lien = createHash("sha256").update(`clikme-mini:${jeton}`).digest("hex");
+const chezAnge = `${(await (await fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/_liens/${lien}.json`)).json()).id}/roles/ange`;
+await poser(`${chezAnge}/parle/video.mp4`, Buffer.from("vieux"), "video/mp4");
+const lireMini = async () => (await (await fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/${chezAnge}/mini.webp`)).arrayBuffer()).byteLength;
+await poser(`${chezAnge}/mini.webp`, Buffer.from("vieux"), "image/webp");
+await C("garder-mini", { mini: jeton }, ange);
+vrai((await lireMini()) === 5, "le même avis gardé encore : rien ne change");
+r = await C("entrer", { selfie: SELFIE, prenom: "Fabiano", role: "ange" });
+const refait = { id: r.id, cle: r.cle };
+for (let i = 0; i < 20 && r.avis?.mini === "fabrique"; i++) r = await C("suivre", {}, refait);
+await C("avis", { note: 5, texte: "Toujours aussi bon", accord: true }, refait);
+r = await C("garder-mini", { mini: jeton }, refait);
+vrai(r.mini === jeton && (await lireMini()) > 5 && !(await fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/${chezAnge}/parle/video.mp4`)).ok, "un nouveau selfie, le même rôle : son nouveau Mini-moi remplace l'ancien, et ses rushes");
 vrai((await mini(jeton, "role", { role: "demon" })).carnet.role === "demon" && (await mini(jeton, "role", { role: "heros" })).statut === 400, "il change de Mini-moi ; un rôle fermé reste fermé");
 vrai((await mini("x".repeat(32), "etat")).statut === 404 && (await fetch(`${BASE}/m/dax`, { redirect: "manual" })).headers.get("location") === "/ville/dax", "un faux lien : rien ; l'ancienne adresse /m/<ville> mène toujours à la ville");
 

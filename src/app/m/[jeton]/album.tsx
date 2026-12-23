@@ -31,7 +31,7 @@ function Carte({ h, image, neuf, onClick }: { h: Histoire; image: string; neuf: 
 const PLUS_TARD = "clikme-mini-compte";
 
 /** (1, 3) Moi. Toucher une carte : son Mini-moi le raconte, mot pour mot. */
-export function Album({ c, a, image, vie, nav, neuf, erreur, attente, monCompte, repondre, raconter, changer, quiJoue, children }: { c: CarnetPublic; a: AlbumPublic; image: string; vie?: ViePublique; nav: ReactNode; /** celle qu'il vient de coller */ neuf: string; erreur: string; attente: string; monCompte: () => void; repondre: () => void; raconter: () => void; changer: (h: Histoire) => void; /** « Changer » : qui joue son rôle */ quiJoue: () => void; children: ReactNode }) {
+export function Album({ c, a, image, vie, nav, neuf, erreur, attente, monCompte, repondre, raconter, changer, quiJoue, donnerVie, children }: { c: CarnetPublic; a: AlbumPublic; image: string; vie?: ViePublique; nav: ReactNode; /** celle qu'il vient de coller */ neuf: string; erreur: string; attente: string; monCompte: () => void; repondre: () => void; raconter: () => void; changer: (h: Histoire) => void; /** « Changer » : qui joue son rôle */ quiJoue: () => void; donnerVie: () => void; children: ReactNode }) {
   const [lu, setLu] = useState("");
   // (l'album ne s'affiche jamais au serveur : son carnet arrive après)
   const [plusTard, setPlusTard] = useState(() => {
@@ -69,6 +69,11 @@ export function Album({ c, a, image, vie, nav, neuf, erreur, attente, monCompte,
           </i>
           Changer
         </button>
+        {c.filmable || c.seFilme ? (
+          <button type="button" className="pm-donner-vie" onClick={donnerVie} disabled={c.seFilme} data-donner-vie>
+            {c.seFilme ? "Il se réveille…" : "Donne-lui vie"}
+          </button>
+        ) : null}
       </SceneMoi>
       <div className="pm-al-tete">
         <h2 data-nb-histoires>

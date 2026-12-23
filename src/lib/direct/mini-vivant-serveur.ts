@@ -6,11 +6,11 @@ import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { baseAvecMarge } from "./ange-demon-fabrique-serveur";
 import { boiteVisible, detourer } from "./detourage-vert";
-import { depotDans, signer } from "./ma-figurine-serveur";
+import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { albumAllume } from "./mini-album";
 import { ROLES_MINI, type Carnet, type RoleMini } from "./mini-clikme";
 import { dossier, ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
-import { CLES_VIVANT, CLIPS_VIVANT, ESSAIS_VIVANT, vivantAllume, type VieMini, type ViePublique } from "./mini-vivant";
+import { CLES_VIVANT, CLIPS_VIVANT, ESSAIS_VIVANT, modeVivant, type VieMini, type ViePublique } from "./mini-vivant";
 import { MARGE_AILES } from "./photo-commentee";
 import { commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
 import { STYLE_VERT } from "./rushes-serveur";
@@ -22,10 +22,28 @@ const chezRole = (c: Pick<Carnet, "id">, role: RoleMini) => `${dossier(c.id)}/ro
 export const FICHIERS_VIVANT = CLES_VIVANT.flatMap((k) => [`${k}/video.json`, `${k}/video.mp4`]);
 
 /** Il ouvre « Moi » : faut-il tourner celui qui joue ? */
-export function aFilmer(c: Carnet): boolean {
-  if (!vivantAllume() || !albumAllume(c) || c.billet?.dort) return false;
+export const aFilmer = (c: Carnet) => modeVivant(c.id) === "tous" && manque(c);
+function manque(c: Carnet): boolean {
+  if (!albumAllume(c) || c.billet?.dort) return false;
   const v = c.vivants?.[c.role];
   return !v || (v.etat === "rate" && v.essais < ESSAIS_VIVANT);
+}
+
+const ESSAI = "_essai-vivant.json";
+/** 🧪 L'essai : le bouton « Donne-lui vie ». Un seul Mini-moi, un seul rôle, en tout ; raté, il peut le retenter une fois. */
+export async function filmable(supabase: Supabase, c: Carnet): Promise<boolean> {
+  if (modeVivant(c.id) !== "essai" || !manque(c)) return false;
+  const pris = await lireEssai(supabase);
+  return !pris || (pris === `${c.id}/${c.role}` && c.vivants?.[c.role]?.etat === "rate");
+}
+/** Qui l'a pris. Une lecture qui échoue autrement que « il n'y est pas » se dit : dans le doute, on ne paie pas. */
+async function lireEssai(supabase: Supabase): Promise<string> {
+  try {
+    const b = await depotDans(supabase, "mini").lire(ESSAI);
+    return b ? String((JSON.parse(b.toString("utf8")) as { qui?: string }).qui || "?") : "";
+  } catch {
+    return "?";
+  }
 }
 export const seFilme = (c: Carnet) => Object.values(c.vivants ?? {}).some((v) => v?.etat === "tourne");
 
@@ -50,14 +68,29 @@ async function boiteDe(base: Buffer): Promise<VieMini["boite"] | null> {
   return b ? [part(b.g, 360), part(b.haut, 640), part(b.d - b.g, 360), part(b.bas - b.haut, 640)] : null;
 }
 
+/** 🔁 Son Mini-moi vient d'être refait : ses rushes et sa pose debout montraient l'ancien. */
+export async function oublierVie(supabase: Supabase, c: Carnet, role: RoleMini): Promise<Carnet["vivants"]> {
+  const d = depotDans(supabase, chezRole(c, role));
+  await Promise.all([...FICHIERS_VIVANT, "debout.png"].map((f) => d.effacer(f).catch(() => undefined)));
+  const vivants = { ...c.vivants };
+  delete vivants[role];
+  return vivants;
+}
+
 /** 🎬 Les deux rushes de celui qui joue se commandent (≈ 0,15 $), une seule fois. */
 export async function donnerVie(supabase: Supabase, c: Carnet): Promise<Carnet> {
-  if (!aFilmer(c)) return c;
+  const essai = await filmable(supabase, c);
+  if (!essai && !aFilmer(c)) return c;
   const role = c.role;
   const d = depotDans(supabase, chezRole(c, role));
   const base = await d.lire("base.png").catch(() => null);
   const boite = base && (await boiteDe(base).catch(() => null));
   if (!base || !boite) return c;
+  // (posé une seule fois, sans jamais écraser : deux touchers au même instant n'en paient qu'un)
+  if (essai && !(await lireEssai(supabase))) {
+    const { error } = await supabase.storage.from(SEAU_FIGURINES).upload(`mini/${ESSAI}`, Buffer.from(JSON.stringify({ qui: `${c.id}/${role}`, le: new Date().toISOString() })), { contentType: "application/json", upsert: false });
+    if (error) return c;
+  }
   const vie: VieMini = { etat: "tourne", le: new Date().toISOString(), essais: (c.vivants?.[role]?.essais ?? 0) + 1, boite };
   const poser = async (v: VieMini) => {
     const frais = (await lireCarnet(supabase, c.id)) ?? c;
