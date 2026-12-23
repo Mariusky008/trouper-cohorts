@@ -563,7 +563,8 @@ export function FilVideos({ proche, onCreer, sansCompte = false }: { proche?: { 
     const pouls = () => {
       if (document.visibilityState !== "visible" || !depuis) return;
       dernierPouls = Date.now();
-      void fetch(`${ROUTE}?salle=${encodeURIComponent(id)}&depuis=${depuis}`, { cache: "no-store" }).then(lire).catch(() => undefined);
+      // (un peu avant la dernière lecture : ce qui s'écrivait pendant qu'on lisait ; `vus` écarte ce qui est déjà passé)
+      void fetch(`${ROUTE}?salle=${encodeURIComponent(id)}&depuis=${depuis - FIL_PRESENCE.repriseMs}`, { cache: "no-store" }).then(lire).catch(() => undefined);
     };
     poulsRef.current = pouls;
     void regarder();

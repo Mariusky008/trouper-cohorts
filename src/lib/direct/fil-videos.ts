@@ -125,6 +125,9 @@ export const FIL_PRESENCE = {
   battementMs: 12_000,
   /** ce qui est dit dans la salle : relu toutes les 4 s */
   poulsMs: 4_000,
+  /** … en reprenant les cinq dernières secondes déjà lues : une réaction porte l'heure où sa demande est arrivée, et s'écrit
+   * un peu après ; une lecture entre les deux la manquait (elle n'arrivait qu'au battement suivant, jusqu'à 12 s plus tard) */
+  repriseMs: 5_000,
   /** sans nouvelle depuis 35 s : parti */
   fraisMs: 35_000,
   /** glissé à une autre vidéo : on sort après 4 s (un retour rapide ne fait pas clignoter) */
