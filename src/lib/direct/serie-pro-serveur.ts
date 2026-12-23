@@ -12,7 +12,7 @@
  * Les rushes avancent quand le téléphone du commerçant le demande (au plus un passage toutes les 10 s, aucune tâche
  * planifiée), comme la fabrique de l'Ange et du Démon (`ange-demon-fabrique-serveur.ts`).
  */
-import { miniMoiDepuisSelfie, miniMoiInvente, miniMoiTransforme } from "./serie-pro-mini-moi-serveur";
+import { miniMoiDepuisSelfie, miniMoiInvente, miniMoiTransforme, recadrer } from "./serie-pro-mini-moi-serveur";
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -259,7 +259,7 @@ export async function avancerLaTroupe(supabase: Supabase, siteId: string, serie:
 
   // 2. les rushes de ceux qui ont leur image
   const enFab = suivant.personnages.filter((p) => !p.accord?.retire && p.fabrication === "en-cours");
-  type Vu = { p: Personnage; cle: string; consigne: string; d: ReturnType<typeof depotDans>; fait: boolean; commande: Record<string, unknown>; echecs: number };
+  type Vu = { p: Personnage; cle: string; consigne: string; d: ReturnType<typeof depotDans>; fait: boolean; commande: Record<string, unknown>; echecs: number; pourquoi: string };
   const vus: Vu[] = (
     await Promise.all(
       enFab.map((p) =>
@@ -269,7 +269,7 @@ export async function avancerLaTroupe(supabase: Supabase, siteId: string, serie:
             const l = await d.lister().catch(() => [] as string[]);
             const commande = l.includes("video.json") ? json(await d.lire("video.json").catch(() => null)) : {};
             const rate = l.includes("rate.json") ? json(await d.lire("rate.json").catch(() => null)) : {};
-            return { p, cle: r.cle, consigne: r.consigne, d, fait: l.includes("video.mp4"), commande, echecs: Number(rate.n) || 0 };
+            return { p, cle: r.cle, consigne: r.consigne, d, fait: l.includes("video.mp4"), commande, echecs: Number(rate.n) || 0, pourquoi: s(rate.pourquoi) };
           }),
         ),
       ),
@@ -277,6 +277,7 @@ export async function avancerLaTroupe(supabase: Supabase, siteId: string, serie:
   ).flat();
   const rater = async (v: Vu, pourquoi: string) => {
     v.echecs += 1;
+    v.pourquoi = pourquoi;
     await v.d.ecrire("rate.json", enJson({ n: v.echecs, pourquoi, le: new Date().toISOString() }), "application/json");
   };
   let enCours = 0;
@@ -314,12 +315,13 @@ export async function avancerLaTroupe(supabase: Supabase, siteId: string, serie:
     // (😇😈 le propriétaire, 20 décembre 2026 : les ailes ne sont jamais coupées — chaque rush assis part d'une image
     // rapetissée autour de son assise ; `RushEnBoucle` l'agrandit d'autant à l'écran)
     const image = await baseAvecMarge(base, MARGE_AILES);
-    suivant = compter(suivant, COUTS.rush, new Date(), "fabrique");
     const c = await commanderUneVideoGoogle(`${STYLE_VERT}\nAction: ${v.consigne}`, image, { resolution: "360p", secondes: 3, boucle: true });
     if ("erreur" in c) {
       await rater(v, c.erreur);
       continue;
     }
+    // (compté seulement quand Google accepte la commande : un refus ne coûte rien)
+    suivant = compter(suivant, COUTS.rush, new Date(), "fabrique");
     commandes += 1;
     v.commande = { id: c.id };
     await v.d.ecrire("video.json", enJson({ id: c.id, le: new Date().toISOString(), modele: c.modele, moteur: "google", fond: "vert", marge: MARGE_AILES }), "application/json");
@@ -328,16 +330,37 @@ export async function avancerLaTroupe(supabase: Supabase, siteId: string, serie:
   for (const p of enFab) {
     const siens = vus.filter((v) => v.p.id === p.id);
     if (siens.every((v) => v.fait)) suivant = changerPerso(suivant, p.id, (x) => ({ ...x, fabrication: "pret", erreur: null }));
-    else if (siens.some((v) => !v.fait && v.echecs >= ECHECS_MAX)) suivant = changerPerso(suivant, p.id, (x) => ({ ...x, fabrication: "rate", erreur: "Le moteur vidéo a échoué trois fois." }));
+    else if (siens.some((v) => !v.fait && v.echecs >= ECHECS_MAX)) {
+      // (la vraie raison, pour la voir à l'écran : « Le moteur vidéo a échoué trois fois » ne disait rien)
+      const pourquoi = siens.find((v) => !v.fait && v.echecs >= ECHECS_MAX)?.pourquoi ?? "";
+      suivant = changerPerso(suivant, p.id, (x) => ({ ...x, fabrication: "rate", erreur: `Le moteur vidéo a échoué trois fois${pourquoi ? ` : ${pourquoi.slice(0, 300)}` : "."}` }));
+    }
   }
   await ecrireSerie(supabase, siteId, suivant);
   return { serie: suivant, fait: [commandes ? `${commandes} commandé(s)` : "", enCours ? `${enCours} en cours` : ""].filter(Boolean).join(", ") || "rien" };
 }
 
-/** ↺ Refaire un personnage raté (son image et ses rushes ; une vraie personne refait son selfie). */
+/**
+ * ↺ Refaire un personnage raté. Si son image est faite (seules ses vidéos ont raté), on la garde : seules les vidéos
+ * repartent, rien de l'image n'est repayé. Sinon, son image et ses rushes (une vraie personne refait son selfie).
+ */
 export async function refairePersonnage(supabase: Supabase, siteId: string, serie: Serie, id: string): Promise<Serie> {
   const p = serie.personnages.find((x) => x.id === id);
   if (!p) return serie;
+  if (p.fabrication === "rate") {
+    const image = await depotDans(supabase, dossierPerso(siteId, id))
+      .lire("base.png")
+      .catch(() => null);
+    if (image) {
+      // (✂️ recadré au passage, sans rien repayer : la tête dans le rond, assis à la bonne hauteur)
+      const recadree = await recadrer(image).catch(() => null);
+      if (recadree) await rangerImage(depotDans(supabase, dossierPerso(siteId, id)), recadree);
+      await effacerRushes(supabase, siteId, id);
+      const suivant = changerPerso(serie, id, (x) => ({ ...x, fabrication: "en-cours", erreur: null }));
+      await ecrireSerie(supabase, siteId, suivant);
+      return suivant;
+    }
+  }
   await effacerPersonnage(supabase, siteId, id);
   const suivant = changerPerso(serie, id, (x) => ({ ...x, fabrication: x.reel ? "attend-selfie" : "a-fabriquer", erreur: null }));
   await ecrireSerie(supabase, siteId, suivant);

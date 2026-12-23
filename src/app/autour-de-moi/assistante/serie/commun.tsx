@@ -35,7 +35,7 @@ export async function reduireSelfie(f: File): Promise<string> {
 /** Le rond d'un personnage : son Mini-moi (le haut de l'image : sa tête), sinon l'emoji de son rôle. */
 export function Rond({ p, gd }: { p: Pick<PersonnagePublic, "role" | "image">; gd?: boolean }) {
   return p.image ? (
-    <span className={`rond${gd ? " gd" : ""}`} style={{ backgroundImage: `url(${p.image})`, backgroundSize: "190%", backgroundPosition: "50% 18%" }} />
+    <span className={`rond${gd ? " gd" : ""}`} style={{ backgroundImage: `url(${p.image})`, backgroundSize: "190%", backgroundPosition: "50% 38%" }} />
   ) : (
     <span className={`rond${gd ? " gd" : ""}`} style={{ display: "flex", alignItems: "center", justifyContent: "center", fontSize: gd ? 52 : 26 }}>
       {MODELES[p.role].emoji}
@@ -120,6 +120,38 @@ export function Fiche({ p, ton, valeur, onChange, avant }: { p: Pick<Personnage,
   );
 }
 
+/** Les étapes montrées pendant qu'on fabrique un Mini-moi (≈ 30 s à 1 min), une toutes les 8 s. */
+const ETAPES_MINI_MOI = ["On regarde ton visage…", "On sculpte ta tête…", "On peint les détails…", "On l’habille pour ton métier…", "On l’installe au bord…", "Encore quelques secondes…"];
+
+/** ✨ L'attente d'un Mini-moi (le propriétaire, 23 décembre 2026 : « le design n'est pas terrible pour attendre »). */
+export function AttenteMiniMoi({ titre }: { titre: string }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setN((x) => Math.min(x + 1, ETAPES_MINI_MOI.length - 1)), 8000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div className="gen attente-mm" role="status" data-attente-mini-moi>
+      <div className="amm-scene" aria-hidden>
+        <i className="amm-halo" />
+        <i className="amm-anneau" />
+        <span className="amm-coeur">🧑‍🎨</span>
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <i key={i} className="amm-etincelle" style={{ ["--i" as string]: i }} />
+        ))}
+      </div>
+      <b className="amm-titre">{titre}</b>
+      <span className="amm-etape" key={n}>
+        {ETAPES_MINI_MOI[n]}
+      </span>
+      <i className="amm-barre">
+        <i />
+      </i>
+      <small className="amm-note">Environ une minute. Garde cet écran ouvert.</small>
+    </div>
+  );
+}
+
 /** ⏳ Où en est la fabrication d'un personnage, en mots. */
 export function etatEnMots(p: PersonnagePublic): { mot: string; classe: string; charge?: boolean } {
   if (p.fabrication === "pret") return { mot: "✓", classe: "ok" };
@@ -175,6 +207,9 @@ export const STYLES_SERIE = `
 .sp .mini-j i.p{background:var(--rose)}
 .sp .fab{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2a2150}
 .sp .fab .etat{margin-left:auto;font-size:13px;text-align:right}
+.sp .fab-nom{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sp .fab-pourquoi{color:var(--doux);font-size:11px;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sp .fab-relancer{margin-left:auto;flex:none;background:var(--carte2);color:var(--txt);border:1px solid var(--violet);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer}
 .sp .charge{width:16px;height:16px;border:3px solid #3a2e66;border-top-color:var(--or);border-radius:50%;animation:sp-t 1s linear infinite;display:inline-block;vertical-align:-3px}
 @keyframes sp-t{to{transform:rotate(360deg)}}
 .sp .troupe{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
@@ -190,6 +225,23 @@ export const STYLES_SERIE = `
 .sp .accord input{width:22px;height:22px;accent-color:var(--violet);flex:none;margin-top:1px}
 .sp .gen{position:fixed;inset:0;background:#0d0a1aee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:50;font-weight:800;font-size:17px;text-align:center;padding:30px}
 .sp .gen .charge{width:46px;height:46px;border-width:5px}
+.sp .attente-mm{background:radial-gradient(500px 420px at 50% 38%,#3b1f7a 0%,#140d2b 60%,#0d0a1a 100%);gap:10px}
+.sp .amm-scene{position:relative;width:180px;height:180px;margin-bottom:18px}
+.sp .amm-halo{position:absolute;inset:18px;border-radius:50%;background:radial-gradient(circle,#ff3d8b66,#8b5cf633 55%,transparent 70%);animation:amm-souffle 2.4s ease-in-out infinite}
+.sp .amm-anneau{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 55%,var(--violet2) 75%,var(--rose) 92%,transparent 100%);-webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%);animation:sp-t 1.6s linear infinite}
+.sp .amm-coeur{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;animation:amm-flotte 3s ease-in-out infinite}
+.sp .amm-etincelle{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--or);box-shadow:0 0 10px var(--or);animation:amm-orbite 4s linear infinite;animation-delay:calc(var(--i) * -0.66s);opacity:.9}
+.sp .amm-titre{font-size:20px}
+.sp .amm-etape{color:var(--violet2);font-weight:600;font-size:15px;animation:amm-entre .5s ease-out}
+.sp .amm-barre{display:block;width:220px;height:6px;border-radius:9px;background:#2a2150;overflow:hidden;margin-top:8px}
+.sp .amm-barre i{display:block;height:100%;width:100%;border-radius:9px;background:linear-gradient(90deg,var(--violet),var(--rose));transform-origin:left;animation:amm-remplit 55s cubic-bezier(.2,.6,.4,1) forwards}
+.sp .amm-note{color:var(--doux);font-weight:500;font-size:12px;margin-top:4px}
+@keyframes amm-souffle{0%,100%{transform:scale(.92);opacity:.7}50%{transform:scale(1.06);opacity:1}}
+@keyframes amm-flotte{0%,100%{transform:translateY(4px)}50%{transform:translateY(-6px)}}
+@keyframes amm-orbite{from{transform:rotate(0deg) translateX(84px) scale(.6)}50%{transform:rotate(180deg) translateX(84px) scale(1.1)}to{transform:rotate(360deg) translateX(84px) scale(.6)}}
+@keyframes amm-entre{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes amm-remplit{from{transform:scaleX(.03)}to{transform:scaleX(.95)}}
+@media (prefers-reduced-motion:reduce){.sp .attente-mm *{animation:none!important}}
 .sp .scene{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:4/5;background:linear-gradient(180deg,#3a2470,#1a1430);margin-top:10px}
 .sp .scene .bord{position:absolute;left:0;right:0;bottom:0;height:18%;background:linear-gradient(180deg,#2a1d55,#140f2a);border-top:2px solid #4b3d85}
 .sp .scene .assis{position:absolute;bottom:4%;width:34%;aspect-ratio:9/16}

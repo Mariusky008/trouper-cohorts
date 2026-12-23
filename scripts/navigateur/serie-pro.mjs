@@ -98,6 +98,19 @@ consignes = await ia();
 vrai(consignes.some((x) => x.startsWith("IMAGE ") && x.includes("DEVIL version")) && consignes.some((x) => x.startsWith("IMAGE ") && x.includes("regular customer")), "le Démon et le client fidèle (inventé) faits à partir du patron");
 vrai(consignes.filter((x) => x.startsWith("OMNI") && x.includes("360p") && x.includes("invisible green cube")).length === 10, "dix rushes de 3 s en 360p commandés");
 vrai(s.coutMois > 1 && s.coutMois < 1.3, `le coût du mois est compté (${s.coutMois} $)`);
+
+// ↻ un personnage « raté » (ses vidéos) se relance sans refaire son image (le propriétaire, 23 décembre 2026)
+{
+  const chemin = `${FAUX}/storage/v1/object/figurines-clients/serie-pro/${SITES.bergine.id}/serie.json`;
+  const brut0 = await (await fetch(chemin)).json();
+  const demon0 = brut0.personnages.find((x) => x.role === "demon");
+  await fetch(chemin, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...brut0, personnages: brut0.personnages.map((x) => (x.id === demon0.id ? { ...x, fabrication: "rate", erreur: "Le moteur vidéo a échoué trois fois : 429 quota" } : x)) }) });
+  const imagesAvant = (await ia()).filter((x) => /^G?IMAGE /.test(x)).length;
+  const rr = await pro(B, "refaire", { id: demon0.id });
+  vrai(rr.statut === 200 && role(rr.serie, "demon").fabrication === "en-cours" && role(rr.serie, "demon").image, "↻ le Démon raté repart : son image est gardée");
+  s = await avancerJusqua(B, (x) => x.personnages.every((p) => p.fabrication === "pret"));
+  vrai(role(s, "demon").rushes.calme && (await ia()).filter((x) => /^G?IMAGE /.test(x)).length === imagesAvant, "↻ seules ses vidéos sont refaites (aucune image repayée)");
+}
 s = (await pro(B, "lancer")).serie;
 vrai(Boolean(s.lancee), "Entrer dans ma série");
 

@@ -672,6 +672,11 @@ détourage le laissait.
 - Restent chez Google : la pose debout des mouvements (petit ClikMe), les scènes et le spectacle. Sans clé
   OpenAI, l'ancien chemin sert encore.
 - Coût d'une image : ≈ 0,05 $ au lieu de 0,067 $ (`COUTS`, `COUT_AVIS`) ; les rushes ne changent pas.
+- Le même jour, après son premier essai : le Mini-moi est cadré assis à 72 % de la hauteur (là où sa largeur retombe sous
+  les genoux), les deux tiers de la hauteur au plus ; le rond montre sa tête (`Rond`, 38 %). Un personnage « raté » (ses
+  vidéos) se relance d'un bouton « ↻ Relancer » sur l'écran de la fabrication : son image est gardée et recadrée, seules
+  ses vidéos repartent ; la raison de l'échec s'affiche sous son nom ; un rush n'est compté que si Google l'accepte.
+  L'attente du Mini-moi devient un écran animé (`AttenteMiniMoi`).
 
 # Archives : pistes explorées les 18 et 19 décembre 2026
 
