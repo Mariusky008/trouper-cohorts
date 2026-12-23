@@ -106,12 +106,12 @@ vrai(r.statut === 200 && r.invitation.video && /^[\w-]{16,64}$/.test(J ?? ""), "
 vrai((await client("x".repeat(30), "etat")).statut === 404, "un faux lien : rien");
 r = await client(J, "etat");
 vrai(r.statut === 200 && r.scene.commerce === "Chez Kilian" && r.scene.persos.length === 2 && r.scene.miniMoi && r.scene.invitation.video && !r.avis && !JSON.stringify(r).includes("jeton-test"), "🤳 le lien ouvre la scène (sans compte, rien de privé)");
-const imagesAvant = (await ia()).filter((x) => x.startsWith("GIMAGE")).length;
+const imagesAvant = (await ia()).filter((x) => /^G?IMAGE /.test(x)).length;
 r = await client(J, "entrer", { selfie: SELFIE, prenom: "Fabiano" });
 const fab = { id: r.id, cle: r.cle };
 vrai(r.statut === 200 && fab.id && fab.cle && r.avis.mini === "fabrique" && r.avis.image && r.avis.prenom === "Fabiano", "🤳 son selfie : son Mini-moi, son rush en route");
 let consignes = await ia();
-vrai(consignes.filter((x) => x.startsWith("GIMAGE")).length === imagesAvant + 1 && consignes.filter((x) => x.startsWith("OMNI")).pop().includes("wink") && consignes.filter((x) => x.startsWith("OMNI")).pop().includes("360p"), "😉 UNE image et UN rush clin d'œil (360p)");
+vrai(consignes.filter((x) => /^G?IMAGE /.test(x)).length === imagesAvant + 1 && consignes.filter((x) => x.startsWith("OMNI")).pop().includes("wink") && consignes.filter((x) => x.startsWith("OMNI")).pop().includes("360p"), "😉 UNE image et UN rush clin d'œil (360p)");
 for (let i = 0; i < 20 && r.avis?.mini === "fabrique"; i++) r = await client(J, "suivre", {}, fab);
 vrai(r.avis.mini === "pret" && r.avis.clin?.video, "😉 son rush est prêt");
 vrai((await client(J, "suivre", {}, { id: fab.id, cle: "x".repeat(32) })).statut === 404, "une mauvaise clé : rien");
@@ -140,10 +140,10 @@ vrai((await pro(K, "avis")).option.miniMoiRestants === 29, "🧮 Fabiano a pris 
 // le pack vide
 const brut = await (await fetch(cheminSerie)).json();
 await fetch(cheminSerie, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...brut, avis: { ...brut.avis, restants: 0 } }) });
-const imagesQuota = (await ia()).filter((x) => x.startsWith("GIMAGE")).length;
+const imagesQuota = (await ia()).filter((x) => /^G?IMAGE /.test(x)).length;
 r = await client(J, "entrer", { selfie: SELFIE, prenom: "Tom" });
 const tom = { id: r.id, cle: r.cle };
-vrai(r.avis.mini === "silhouette" && !r.scene.miniMoi && (await ia()).filter((x) => x.startsWith("GIMAGE")).length === imagesQuota, "🧮 le pack est vide : Tom s'assoit en silhouette (rien ne part)");
+vrai(r.avis.mini === "silhouette" && !r.scene.miniMoi && (await ia()).filter((x) => /^G?IMAGE /.test(x)).length === imagesQuota, "🧮 le pack est vide : Tom s'assoit en silhouette (rien ne part)");
 r = await client(J, "retirer", {}, tom);
 vrai(r.retire && !r.avis, "🗑️ Tom efface tout");
 

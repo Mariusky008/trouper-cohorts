@@ -227,3 +227,56 @@ export function consigneRetoucheFigurine(demande: string): string {
     ...CONTRAINTES(false),
   ].join("\n");
 }
+
+// ─── 🎬 CLIKME PRO : la même recette, assis AU BORD (23 décembre 2026) ─────────────────────────────────────────────────
+
+/**
+ * 🎬 LE MINI-MOI D'UN PRO, DE SON ÉQUIPE OU D'UN CLIENT (ClikMe Pro, `serie-pro-mini-moi-serveur.ts`) : la tête
+ * re-sculptée de « C'est moi ! » (TETE, RENDU : la recette validée au lot 0), mais assis sur un bord invisible, jambes
+ * dans le vide, dans la tenue de son métier : c'est la pose de la série. Le propriétaire, 23 décembre 2026 : le Mini-moi
+ * fait par l'autre moteur « n'a plus rien à voir avec nos réglages ». Fond transparent, sans ombre (il est posé sur le
+ * vert pour ses rushes).
+ */
+export function consigneSculpteeAuBord(traits: Traits | null | undefined, tenue: string): string {
+  return [
+    "Turn the person in IMAGE 1 into a premium COLLECTIBLE CARICATURE FIGURINE of themselves: a big-head figurine hand-sculpted and hand-painted by a top caricature sculptor. Their friends must recognize them at first glance — and it must clearly be a sculpted figurine, not a photo of their face.",
+    "",
+    ...TETE(traits),
+    "",
+    "BODY AND POSE:",
+    "- A BIG head: about half of the figurine's total seated height. A small body with short arms and short legs, small expressive hands with five fingers each.",
+    "- SITTING on an invisible ledge at knee height, seen from the front: the thighs horizontal, the lower legs DANGLING straight down side by side, the hands resting on the knees, relaxed, with an attitude full of personality. There is NO seat, NO chair, NO box, NO ledge visible: nothing under the figurine.",
+    `- ${tenue}`,
+    "- Real miniature fabric with visible stitching; miniature shoes. The whole figurine is visible from the top of the head to the shoes, centered, with a small margin. Nothing is cut off.",
+    "",
+    ...RENDU,
+    "",
+    "BACKGROUND: fully transparent (alpha channel) — only the figurine. No shadow, no floor.",
+    "",
+    "CONSTRAINTS: no text, no logo, no badge, no packaging, no box, no seat, no hand holding the figurine, no spring, no display base, no other character.",
+  ].join("\n");
+}
+
+/** 🎬 LE MÊME MINI-MOI (IMAGE 1), transformé (son Ange, son Démon, un rôle) : même visage, même pose au bord. */
+export function consigneMemeAuBord(transformation: string): string {
+  return [
+    "IMAGE 1 is a finished collectible caricature figurine of a real person, sitting on an invisible ledge, legs dangling. Make a new image of EXACTLY THE SAME FIGURINE: the same person, the same face and likeness, the same hair, the same proportions (the big head, the small body), the same painted-resin finish, the same pose, the same size and framing.",
+    `Change ONLY this: ${transformation}`,
+    "- Wings, if any, stay entirely inside the image. Nothing under the figurine: no seat, no box, no floor.",
+    "",
+    "BACKGROUND: fully transparent (alpha channel) — only the figurine. No shadow.",
+    "",
+    "CONSTRAINTS: no text, no logo, no badge, no hand holding the figurine, no display base, no other character.",
+  ].join("\n");
+}
+
+/** 🎬 UN AUTRE PERSONNAGE dans le style exact du Mini-moi de référence (IMAGE 1) : quelqu'un d'autre, même finition. */
+export function consigneAutreAuBord(qui: string): string {
+  return [
+    `IMAGE 1 is a finished collectible caricature figurine. Make a NEW, DIFFERENT character (NOT the person of IMAGE 1) in exactly the same figurine style: the same big head and small body, the same painted-resin finish, the same light, the same pose (sitting on an invisible ledge, legs dangling, hands on the knees), the same size and framing. The new character: ${qui}. Closed lips, an expressive face. Fully dressed, family-friendly.`,
+    "",
+    "BACKGROUND: fully transparent (alpha channel) — only the figurine. No shadow, nothing under it.",
+    "",
+    "CONSTRAINTS: no text, no logo, no badge, no display base, no other character.",
+  ].join("\n");
+}

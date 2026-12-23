@@ -12,11 +12,12 @@
  * Les rushes avancent quand le téléphone du commerçant le demande (au plus un passage toutes les 10 s, aucune tâche
  * planifiée), comme la fabrique de l'Ange et du Démon (`ange-demon-fabrique-serveur.ts`).
  */
+import { miniMoiDepuisSelfie, miniMoiInvente, miniMoiTransforme } from "./serie-pro-mini-moi-serveur";
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { depotDans, signer } from "./ma-figurine-serveur";
-import { STYLE_VERT, imageDeBase } from "./rushes-serveur";
+import { STYLE_VERT } from "./rushes-serveur";
 import { cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
 import { baseAvecMarge } from "./ange-demon-fabrique-serveur";
 import { MARGE_AILES, margeValide } from "./photo-commentee";
@@ -33,6 +34,9 @@ import { abonnementAllume, plafondDuMois,
   nouvelleSerie,
   type Personnage,
   type Serie,
+  TENUE,
+  quiInvente,
+  tenueDuMetier,
 } from "./serie-pro";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -198,7 +202,7 @@ export async function fabriquerDepuisSelfie(supabase: Supabase, siteId: string, 
     "fabrique",
   );
   await ecrireSerie(supabase, siteId, suivant);
-  const im = await imageDeBase(selfie, consigneDepuisSelfie({ metierCommerce: serie.commerce.metier, metier: p.metier }));
+  const im = await miniMoiDepuisSelfie(selfie, tenueDuMetier({ metierCommerce: serie.commerce.metier, metier: p.metier }), consigneDepuisSelfie({ metierCommerce: serie.commerce.metier, metier: p.metier }));
   if ("erreur" in im) return { erreur: im.erreur, statut: 502, serie: suivant };
   await rangerBase(supabase, siteId, id, im);
   suivant = changerPerso(suivant, id, (x) => ({ ...x, fabrication: "en-cours", erreur: null }));
@@ -239,7 +243,10 @@ export async function avancerLaTroupe(supabase: Supabase, siteId: string, serie:
     suivant = changerPerso(suivant, aFaire.id, (x) => ({ ...x, fabrication: "en-cours", erreur: null }));
     await ecrireSerie(supabase, siteId, suivant);
     const consigne = aFaire.role === "ange" || aFaire.role === "demon" ? consigneAngeDemon(aFaire.role) : consigneInvente({ role: aFaire.role, nom: aFaire.nom, metier: aFaire.metier, metierCommerce: serie.commerce.metier });
-    const im = await imageDeBase(basePatron, consigne);
+    const im =
+      aFaire.role === "ange" || aFaire.role === "demon"
+        ? await miniMoiTransforme(basePatron, TENUE[aFaire.role], consigne)
+        : await miniMoiInvente(basePatron, quiInvente({ role: aFaire.role, nom: aFaire.nom, metier: aFaire.metier, metierCommerce: serie.commerce.metier }), consigne);
     if ("erreur" in im) {
       suivant = changerPerso(suivant, aFaire.id, (x) => ({ ...x, fabrication: "a-fabriquer", erreur: im.erreur }));
       await ecrireSerie(supabase, siteId, suivant);

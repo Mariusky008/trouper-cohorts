@@ -7,6 +7,7 @@
  *   · le lien d'un client guest : `serie-pro/_guests/<jeton>.json` (→ le commerce, la semaine, l'invité) ;
  *   · une demande de cross-over reçue, dans la série du voisin (`Serie.demandes`) ; ses Mini-moi restent chez lui.
  */
+import { miniMoiDepuisSelfie, tenueClient } from "./serie-pro-mini-moi-serveur";
 import { randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { depotDans, signer } from "./ma-figurine-serveur";
@@ -83,7 +84,7 @@ export async function selfieGuest(supabase: Supabase, g: { siteId: string; serie
   await ecrireSerie(supabase, siteId, serie);
   let semaine = changerInvite(sem, invite.id, (i) => ({ ...i, essais: (i.essais ?? 0) + 1, accord: new Date().toISOString() }));
   await ecrireLaSemaine(supabase, siteId, semaine);
-  const im = await imageDeBase(selfie, consigneDepuisSelfie({ metierCommerce: serie.commerce.metier, metier: "client du commerce" }));
+  const im = await miniMoiDepuisSelfie(selfie, tenueClient(), consigneDepuisSelfie({ metierCommerce: serie.commerce.metier, metier: "client du commerce" }));
   if ("erreur" in im) return { erreur: im.erreur, statut: 502 };
   await rangerImage(depotDans(supabase, dossierInvite(siteId, sem.id, invite.id)), im);
   semaine = changerInvite(semaine, invite.id, (i) => ({ ...i, etat: "pret" }));

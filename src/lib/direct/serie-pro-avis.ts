@@ -43,7 +43,8 @@ export const MINI_MOI_PAR_PACK = 30;
 export const MINI_MOI_OFFERTS_PARRAINAGE = 3;
 /** Ce que coûte un client (mesuré pour la troupe le 20 décembre 2026) : une image, un rush de 3 s en 360p ; le texte, les voix. */
 export const COUT_AVIS = {
-  image: 0.067,
+  /** La recette de ClikMe (OpenAI) depuis le 23 décembre 2026 (0,067 $ chez Google, qui fait encore les rôles Ange/Démon). */
+  image: 0.05,
   rush: 0.076,
   texte: 0.004,
   voix: 0.0015,

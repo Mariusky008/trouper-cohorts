@@ -654,6 +654,23 @@ métiers autres que commerçant ») :
   série. » (convient aussi à un indépendant).
 - Essai : `scripts/navigateur/serie-pro-metiers.mjs`.
 
+### 12.13 Le Mini-moi fait avec la recette de ClikMe (23 décembre 2026)
+
+Le propriétaire, 23 décembre 2026, après avoir fait le sien : le Mini-moi « n'a plus rien à voir avec nos réglages
+d'OpenAI pour la construction de nos Mini-moi ». La cause : ClikMe Pro le faisait avec le moteur d'image de Google
+(`imageDeBase`) et une consigne courte qui ne décrit pas le visage ; le cube vert sous lui revenait parfois en gris, et le
+détourage le laissait.
+
+- `src/lib/direct/serie-pro-mini-moi-serveur.ts` : la recette de « C'est moi ! » (`decrireTraits`, la tête re-sculptée,
+  OpenAI en fidélité et qualité hautes, fond transparent), assis sur un bord invisible, jambes dans le vide, dans la tenue
+  de son métier (`consigneSculpteeAuBord`, `perso-consignes.ts`). Le Mini-moi est ensuite posé sur le vert pur : `base.png`
+  (sur le vert) et `assis.webp` (détouré) gardent leur nom et leur rôle, sans siège à effacer.
+- Son Ange, son Démon (`consigneMemeAuBord`) et les personnages inventés (`consigneAutreAuBord`) partent de son Mini-moi
+  avec le même moteur. Le client invité et le client de l'avis (rôle normal) aussi.
+- Restent chez Google : les rôles Ange/Démon choisis par le client (petit ClikMe), les scènes et le spectacle. Sans clé
+  OpenAI, l'ancien chemin sert encore.
+- Coût d'une image : ≈ 0,05 $ au lieu de 0,067 $ (`COUTS`, `COUT_AVIS`) ; les rushes ne changent pas.
+
 # Archives : pistes explorées les 18 et 19 décembre 2026
 
 Gardées pour mémoire ; **le cahier ci-dessus l'emporte** pour tout ce qui est montré et testé. Autres maquettes de la même
