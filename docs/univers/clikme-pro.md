@@ -650,8 +650,8 @@ métiers autres que commerçant ») :
   conseil médical, aucun symptôme ni traitement ; et **le secret** : jamais un mot sur la raison pour laquelle un client ou
   un patient consulte (un client joué ne parle jamais de son problème).
 - À l'écran, « commerce » devient « entreprise » ou « pro » là où il désignait le pro (formulaire, première étape, invités,
-  QR « à ton accueil », « Montre ce message en arrivant »). Le titre de pro.clikme.fr (« Votre commerce devient une
-  série. ») n'a pas changé : c'est au propriétaire de le décider.
+  QR « à ton accueil », « Montre ce message en arrivant »). Le titre de pro.clikme.fr devient « Votre activité devient une
+  série. » (convient aussi à un indépendant).
 - Essai : `scripts/navigateur/serie-pro-metiers.mjs`.
 
 # Archives : pistes explorées les 18 et 19 décembre 2026

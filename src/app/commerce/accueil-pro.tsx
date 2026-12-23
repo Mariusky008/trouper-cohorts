@@ -97,7 +97,7 @@ function Accueil({ onCreer }: { onCreer: () => void }) {
       <p className="legende">Un vrai épisode, fait avec une seule photo du café.</p>
       </div>
       <section className="pad">
-        <h1>Votre commerce devient une série.</h1>
+        <h1>Votre activité devient une série.</h1>
         <p className="pitch">Votre équipe en Mini-moi, un petit Ange et un petit Démon qui commentent. Une photo par semaine, et 4 épisodes prêts à publier.</p>
         <button type="button" className="cta" onClick={onCreer} data-creer>
           Créer ma série

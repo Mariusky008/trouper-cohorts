@@ -494,7 +494,7 @@ const surPro = (chemin) =>
     req.end();
   });
 const racinePro = await surPro("/");
-vrai(racinePro.statut === 200 && racinePro.t.includes("Votre commerce devient une série"), "🌐 pro.clikme.fr ouvre la page d'arrivée des pros");
+vrai(racinePro.statut === 200 && racinePro.t.includes("Votre activité devient une série"), "🌐 pro.clikme.fr ouvre la page d'arrivée des pros");
 const codePro = await surPro("/Zz9_inconnu1");
 vrai(codePro.t.includes("Lien introuvable"), "🌐 pro.clikme.fr/<code> passe par le lien privé du pro");
 const pagePro = await surPro("/inscription");
