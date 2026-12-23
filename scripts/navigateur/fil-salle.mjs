@@ -306,6 +306,19 @@ const badgeSam = vu.filter((x) => x.badges.some((b) => b.startsWith(`${qSam}=`))
 ok(!badgeSam.length || badgeSam[badgeSam.length - 1].ms - badgeSam[0].ms <= 1700, `… 1,5 s, puis il se calme (${badgeSam.length ? badgeSam[badgeSam.length - 1].ms - badgeSam[0].ms : 0} ms)`);
 await p.screenshot({ path: `${D}/fil-salle-2c-un-a-la-fois.png` });
 
+// (⏱️ 23 décembre 2026 : une réaction porte l'heure où sa demande arrive, et s'écrit un peu après. Écrite juste après une
+// lecture de la salle, elle était prise pour déjà lue, et n'arrivait qu'au battement, jusqu'à 12 s plus tard : la lecture
+// suivante la rapporte)
+const lecture = (r) => r.url().includes(`salle=${V}&depuis=`);
+await p.waitForResponse(lecture, { timeout: 15000 });
+const tard = Date.now() - 1500;
+const idTard = `${tard}-${qHugo}-abc123`;
+const ficheTard = { q: qHugo, h: HUGO.id, prenom: "Hugo", figurine: null, sorte: "mot", texte: "Me revoilà", le: tard };
+await semer("clik_salle_evenements", [{ id: idTard, lieu: `decouvrir/fil-salles/adultes/${V}`, q: qHugo, le: tard, fiche: ficheTard }]);
+const suite = await (await p.waitForResponse(lecture, { timeout: 15000 })).json();
+ok(suite.salle?.evenements?.some((e) => e.id === idTard), "⏱️ un mot écrit pendant qu'on lisait la salle arrive à la lecture suivante, pas au battement");
+ok(await attendre(async () => /Me revoilà/.test(await carte.innerText()), 2000), "… et il se voit");
+
 // ═══ REPLIER NE FAIT PAS SORTIR ═══
 // (🛋️ lot FV8 : en plein écran, « Replier ▴ », en haut de la salle — le bouton du bas, coupé, est parti)
 ok((await carte.locator("[data-replier]").isVisible()) === false, "en plein écran, un seul « Replier » : celui du haut");
