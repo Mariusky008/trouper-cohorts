@@ -117,6 +117,17 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-billet-photo .fond{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.6)}
 .pm-billet-photo .cache{position:absolute;left:50%;bottom:16px;height:250px;max-width:none;transform:translateX(-50%);filter:brightness(0) drop-shadow(0 0 3px #ffd23f) drop-shadow(0 0 10px #ffd23f)}
 .pm-billet-photo .verrou{position:absolute;left:50%;margin-left:-32px;top:140px;width:64px;height:64px;border-radius:50%;background:#ffd23f;display:flex;align-items:center;justify-content:center}
+.pm-facons{display:flex;flex-direction:column;gap:10px;margin-top:16px;flex:none}
+.pm-facon{width:100%;min-height:92px;border:3px solid #4a3260;border-radius:22px;background:#2c1b3a;color:#fff;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px 14px 8px 10px;text-align:left}
+.pm-facon.premiere{border-color:#ff2e93;background:#7a1650}
+.pm-facon b{display:block;font:800 19px/1.1 var(--pm-titre),sans-serif}
+.pm-facon small{display:block;font:700 14px/1.25 var(--pm-texte),sans-serif;color:#d9cbe4;margin-top:3px}
+.pm-facon.premiere small{color:#fff}
+.pm-facon .rond{width:60px;height:60px;border-radius:50%;background:#4a3260;color:#ffd23f;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
+.pm-facon .rond img{width:100%;height:100%;object-fit:cover}
+.pm-facon .prix{font:800 18px/1 var(--pm-titre),sans-serif;color:#ffd23f;flex:none}
+.pm-prix{width:100%;min-height:62px;border:3px solid #4a3260;border-radius:20px;background:#2c1b3a;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:8px 18px;font:800 19px var(--pm-titre),sans-serif}
+.pm-prix[aria-pressed=true]{border-color:#ff2e93;background:#7a1650}
 .pm-voile{position:fixed;inset:0;z-index:30;background:#160d1fe6;display:flex;align-items:center;justify-content:center;font:800 20px var(--pm-titre),sans-serif;text-align:center;padding:30px}
 .pm button:focus-visible,.pm input:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 @keyframes pm-pop{from{transform:translateX(-50%) translateY(-50px) scale(.7);opacity:0}}
@@ -131,6 +142,7 @@ const TRACES = {
   envoi: "M21 3L10 14M21 3l-7 18-4-7-7-4z",
   plus: "M12 5v14M5 12h14",
   moins: "M5 12h14",
+  euro: "M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10.5h9M4 13.5h9",
 } as const;
 export function Trace({ t, taille = 26 }: { t: keyof typeof TRACES; taille?: number }) {
   return (

@@ -3,12 +3,14 @@
  * POST {jeton, action} : `etat` ; `role` {role} ; `figurant` {oui} ;
  * `scene` {idee, place, textes, role, image} (elle devient un souvenir) ; `retirer-souvenir` {id} ; `effacer` ;
  * (MC3) `places` (trois places prêtes) ; `place-envoyee` {place} ; `comptoir` {comptoir} ; `ouvrir` {role} (un cadenas gagné).
+ * (MC4) `acheter` {role, tous, renonce} rend la page de paiement.
  * Sans petit ClikMe : `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { miniAllumee } from "@/lib/direct/mini-clikme";
 import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, garderScene, retirerSouvenir } from "@/lib/direct/mini-clikme-serveur";
+import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { photoDe } from "@/lib/direct/serie-pro-serveur";
 
@@ -66,14 +68,19 @@ export async function POST(request: Request) {
       const r = await ouvrirRole(supabase, c, p?.role);
       if ("erreur" in r) return non(r.erreur, r.statut);
       c = r.carnet;
+    } else if (action === "acheter") {
+      const r = await acheterMini(supabase, c, { role: p?.role, tous: p?.tous === true, renonce: p?.renonce === true, origine: new URL(request.url).origin });
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
     } else if (action === "comptoir") {
       const r = await auComptoir(supabase, c, p?.comptoir);
       if ("erreur" in r) return non(r.erreur, r.statut);
-      return NextResponse.json({ ok: true, entree: r.entree, carnet: await carnetPublic(supabase, r.carnet) });
+      return NextResponse.json({ ok: true, entree: r.entree, gagne: r.gagne === true, carnet: await carnetPublic(supabase, r.carnet) });
     } else if (action === "effacer") {
       await effacerCarnet(supabase, c, jeton);
       return NextResponse.json({ ok: true, efface: true });
-    } else if (action !== "etat") return non("Action inconnue.");
+    } else if (action === "etat") {
+      c = await rattraperAchats(supabase, c);
+    } else return non("Action inconnue.");
     return NextResponse.json({ ok: true, carnet: await carnetPublic(supabase, c) });
   } catch (e) {
     console.warn("[mini]", e instanceof Error ? e.message : String(e));

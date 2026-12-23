@@ -96,11 +96,16 @@ Prix TTC. Avant de payer, une case obligatoire : il veut son Mini-moi tout de su
   fabrique). Un ami ne compte que s'il ne connaissait pas encore ce pro. Les cadenas gagnés se comptent (amis venus, moins
   les rôles ouverts grâce à eux), ils ne s'écrivent nulle part. Le QR du comptoir remplace celui de l'invitation chez le
   pro : sans Mini-moi sur le téléphone, il mène à l'invitation.
+- **Ouvrir en payant** (`mini-achat-serveur.ts`) : Stripe Checkout, sans webhook. La commande garde le numéro de la session :
+  payé puis la page fermée, son achat l'attend à sa visite suivante. Chaque Mini-moi payé se fabrique quand il l'ouvre. « Tous
+  ceux qui restent » ne se propose que si c'est moins cher (quatre ou cinq). Revenir au comptoir : un autre jour que la
+  première fois, et une semaine après le dernier cadenas gagné ainsi.
 - **Coûts** : un client ≈ 0,14 $ (une image, un rush), comme aujourd'hui, dans le pack du pro. Un rôle ouvert ≈ 0,07 $
   (une image) ; un mouvement ≈ 0,14 $. Une scène = 0 $. Rien ne part sans cadenas ouvert.
 - **Le lien n'est pas envoyé par SMS** (payant, aucun envoi serveur aujourd'hui) : il s'ouvre tout de suite, le téléphone
   le garde, et « M'envoyer mon lien » l'envoie sur son propre WhatsApp.
-- **Essais** : `scripts/navigateur/mini-clikme.mjs` (MC1), `mini-scene.mjs` (MC2), `mini-places.mjs` (MC3), sur le faux Supabase, aucune génération payante en CI.
+- **Essais** : `scripts/navigateur/mini-clikme.mjs` (MC1), `mini-scene.mjs` (MC2), `mini-places.mjs` (MC3), `mini-achat.mjs`
+  (MC4), sur le faux Supabase, aucune génération payante en CI.
 
 ## 5. Les lots
 
@@ -109,7 +114,7 @@ Prix TTC. Avant de payer, une case obligatoire : il veut son Mini-moi tout de su
 | **MC1** | Le rôle avant le selfie, garder son Mini-moi, la question du figurant, `/m/<jeton>` : Jouer (six rôles), Moi | 1 à 6 bis, 15, 44 | codé (interrupteur éteint) |
 | **MC2** | « Qu'est-ce que tu veux faire ? » (photo, pensée, question, deux choix, Ange et Démon), la scène dans la photo ou sur le bord, partager, les souvenirs | 16 à 18, 20, 24 à 26, 28, 46 | codé |
 | **MC3** | La place réservée, le comptoir, le cadenas gagné et le rôle qui se fait, les chiffres du pro | 7 à 13, 21 | codé |
-| **MC4** | Les trois façons d'ouvrir, le paiement, la fabrication d'un rôle | 52 à 55 | à faire |
+| **MC4** | Les trois façons d'ouvrir, revenir au comptoir, le paiement | 52 à 55 | codé |
 | **MC5** | Mes amis, prêter, la surprise, Messages et notifications | 30 à 43 | à faire |
 | **MC6** | Le figurant : la recherche du pro, la demande, Oui / Non | 41, 47 à 51 | à faire |
 | **MC7** | Une vidéo, les mouvements, la balade, Double Verdict, la vidéo du jour, la voix | 22, 23, 27, 29 | à faire |

@@ -93,6 +93,12 @@ export const ID_MINI = /^[a-z0-9]{12}$/;
 export const JETON_MINI = /^[A-Za-z0-9_-]{32}$/;
 export const VILLE_MAX = 60;
 
+/** 💳 (MC4) TTC, payés une fois, à lui pour toujours. */
+export const PRIX_MINI_CENTIMES = 299;
+export const PRIX_TOUS_CENTIMES = 990;
+/** « Tous » ne se propose que s'il y gagne. */
+export const tousAuPrix = (fermes: number) => fermes * PRIX_MINI_CENTIMES > PRIX_TOUS_CENTIMES;
+
 /** Un rôle ouvert : d'où il vient. */
 export type RoleOuvert = { le: string; par: "avis" | "ami" | "retour" | "achat" };
 /** 📖 Un souvenir : une scène vécue. Une scène composée ici garde de quoi « Refaire la même » (son image est déjà complète). */
@@ -119,7 +125,24 @@ export type Carnet = {
   billet?: { site: string; commerce: string; place: string; dort: boolean } | null;
   /** 🔨 un rôle en train de se faire (le cadenas n'est pris qu'une fois) */
   enCours?: { role: RoleMini; le: string } | null;
+  /** 📍 (MC4) les fois où il est revenu au comptoir et a gagné un cadenas (une par semaine au plus) */
+  retours?: { site: string; le: string }[];
+  /** 💳 (MC4) ce qu'il a payé ; chaque rôle se fabrique quand il l'ouvre */
+  achats?: { commande: string; roles: RoleMini[]; centimes: number; le: string }[];
+  /** les pages de paiement ouvertes, pas encore vues payées */
+  commandes?: { id: string; le: string }[];
 };
+
+export const rolesFermes = (c: Pick<Carnet, "roles" | "achats">): RoleMini[] => ROLES_MINI.map((r) => r.cle).filter((r) => !c.roles[r] && !droitsDe(c).includes(r));
+/** 💳 Payés, pas encore ouverts. */
+export const droitsDe = (c: Pick<Carnet, "roles" | "achats">): RoleMini[] => [...new Set((c.achats ?? []).flatMap((a) => a.roles))].filter((r) => !c.roles[r]);
+/** 📍 Quand revenir chez ce pro ouvrira un cadenas : un autre jour que sa première fois, et une semaine après le dernier. `null` : dès maintenant. */
+export function prochainRetour(c: Carnet, site: string, maintenant = new Date()): string | null {
+  const premier = c.commerces.find((x) => x.site === site)?.le;
+  const dernier = c.retours?.at(-1)?.le;
+  const jour = Math.max(premier ? jourParis(new Date(premier)) + 1 : 0, dernier ? jourParis(new Date(dernier)) + 7 : 0);
+  return jourParis(maintenant) >= jour ? null : new Date(jour * 86_400_000).toISOString();
+}
 
 /** 💺 Une place gardée, vue par celui qui invite. */
 export type EtatPlace = "libre" | "envoyee" | "reservee" | "venue";
@@ -151,6 +174,14 @@ export type CarnetPublic = {
   souvenirs: (Souvenir & { photo?: string })[];
   /** 🔑 les cadenas qu'il peut ouvrir tout de suite */
   cles: number;
+  /** d'où vient la prochaine : un ami venu, ou lui qui est revenu */
+  cleDe: "ami" | "retour";
+  /** 💳 payés, pas encore ouverts */
+  droits: RoleMini[];
+  /** le paiement est branché */
+  vente: boolean;
+  /** 📍 le dernier pro où il est passé, et quand y revenir ouvrira un cadenas (`null` : dès maintenant) */
+  revenir: { commerce: string; chemin: string; quand: string | null } | null;
   places: { jeton: string; etat: EtatPlace; prenom: string; commerce: string }[];
   billet: { commerce: string; dort: boolean; chemin: string; photo: string; ami: string } | null;
 };

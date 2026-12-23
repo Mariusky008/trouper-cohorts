@@ -112,7 +112,7 @@ jobs:
       - name: 🎬 Les trois démos courtes de Pablito, sans téléphone (leurs voix enregistrées, leurs images, jamais « exemple »)
         run: node scripts/verifier-demo-pablito.mjs
       - name: Lint du petit ClikMe
-        run: npx eslint src/app/m src/app/api/mini src/lib/direct/mini-clikme.ts src/lib/direct/mini-clikme-serveur.ts src/lib/direct/mini-scene.ts src/lib/direct/mini-places-serveur.ts src/app/autour-de-moi/assistante/serie/amis-des-clients.tsx scripts/navigateur/mini-*.mjs
+        run: npx eslint src/app/m src/app/api/mini src/lib/direct/mini-clikme.ts src/lib/direct/mini-clikme-serveur.ts src/lib/direct/mini-scene.ts src/lib/direct/mini-places-serveur.ts src/lib/direct/mini-achat-serveur.ts src/app/autour-de-moi/assistante/serie/amis-des-clients.tsx scripts/navigateur/mini-*.mjs
       - name: Lint de l'épisode
         run: >-
           npx eslint

@@ -1,0 +1,22 @@
+// 💳 LE PETIT CLIKME — LE RETOUR DU PAIEMENT (lot MC4, `mini-achat-serveur.ts`) : on vérifie chez Stripe, puis son téléphone
+// (qui garde son lien privé) revient chez lui et fabrique son Mini-moi.
+import type { Metadata, Viewport } from "next";
+import { notFound } from "next/navigation";
+import { MARQUE } from "@/lib/marque";
+import { miniAllumee } from "@/lib/direct/mini-clikme";
+import { verifierAchatMini } from "@/lib/direct/mini-achat-serveur";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { RetourPaiement } from "./retour";
+
+export const dynamic = "force-dynamic";
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#160d1f" };
+export const metadata: Metadata = { title: { absolute: `Mon Mini-moi — ${MARQUE}` }, robots: { index: false, follow: false } };
+
+export default async function Page({ searchParams }: { searchParams: Promise<{ commande?: string; annule?: string }> }) {
+  if (!miniAllumee()) notFound();
+  const sp = await searchParams;
+  if (sp.annule) return <RetourPaiement titre="Rien n’a été payé" mot="Ton Mini-moi t’attend toujours." role="" />;
+  const r = await verifierAchatMini(createAdminClient(), String(sp.commande ?? ""));
+  if ("erreur" in r) return <RetourPaiement titre="Paiement pas trouvé" mot={r.erreur} role="" />;
+  return <RetourPaiement titre="C’est payé, merci !" mot="Il enfile son costume." role={r.roles[0]} />;
+}

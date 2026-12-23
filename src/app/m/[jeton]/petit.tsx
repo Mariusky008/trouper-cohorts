@@ -6,14 +6,15 @@
  *   · Moi : son Mini-moi, ses souvenirs, son lien, le réglage du figurant, tout effacer.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ROLES_MINI, costume, chezQui, roleMini, ilYA, souvenirDuJour, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
+import { ROLES_MINI, costume, chezQui, estRoleMini, roleMini, ilYA, souvenirDuJour, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
 import { Cadenas, EcranMini, SurLeSocle, Trace, garderSurLeTelephone } from "../ecrans";
+import { IlEstAToi, JeReviens, Payer, TroisFacons } from "./ouvrir";
 import { Inviter, MonBillet, OuvrirUnCadenas } from "./places";
 import { QueFaire, Studio, UnSouvenir, type Depart } from "./scene";
 
 type Onglet = "jouer" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { quoi: "faire" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: RoleMini | null } | { quoi: "billet" } | null;
+type Ouvert = { quoi: "faire" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: RoleMini | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer" | "ouvert"; role: RoleMini } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton }: { jeton: string }) {
@@ -30,7 +31,7 @@ export function Petit({ jeton }: { jeton: string }) {
       if (mot) setAttente(mot);
       try {
         const r = await fetch("/api/mini", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jeton, action, ...plus }) });
-        const j = (await r.json().catch(() => ({}))) as { carnet?: CarnetPublic; efface?: boolean; error?: string };
+        const j = (await r.json().catch(() => ({}))) as { carnet?: CarnetPublic; efface?: boolean; url?: string; error?: string };
         if (r.status === 404) {
           setC(null);
           return null;
@@ -50,6 +51,17 @@ export function Petit({ jeton }: { jeton: string }) {
     },
     [jeton],
   );
+  /** 🔓 Il se fabrique (gagné ou payé), puis « Il est à toi ». */
+  const fabriquer = useCallback(
+    (role: RoleMini) =>
+      appel("ouvrir", { role }, "Il enfile son costume. Une petite minute…").then((j) => {
+        if (!j) return;
+        setFerme(null);
+        setOuvert({ quoi: "ouvert", role });
+        window.scrollTo(0, 0);
+      }),
+    [appel],
+  );
   const lu = useRef(false);
   useEffect(() => {
     if (lu.current) return;
@@ -62,9 +74,16 @@ export function Petit({ jeton }: { jeton: string }) {
         window.history.replaceState(null, "", window.location.pathname);
         setOuvert({ quoi: "inviter" });
         void appel("places");
+        return;
       }
+      // (il revient du comptoir avec un cadenas à ouvrir, ou du paiement avec un Mini-moi à lui)
+      const suite = window.location.hash;
+      if (suite) window.history.replaceState(null, "", window.location.pathname);
+      const role = suite.startsWith("#ouvrir-") ? suite.slice(8) : "";
+      if (estRoleMini(role) && j.carnet.droits.includes(role)) void fabriquer(role);
+      else if (suite === "#cadenas" && j.carnet.cles > 0) setOuvert({ quoi: "cadenas", role: null });
     });
-  }, [appel, jeton]);
+  }, [appel, fabriquer, jeton]);
 
   if (c === undefined)
     return (
@@ -100,7 +119,7 @@ export function Petit({ jeton }: { jeton: string }) {
     void appel("places");
   };
   const toutEffacer = async () => {
-    if (!window.confirm("Tout effacer ? Ton Mini-moi, tes souvenirs et ton avis.")) return;
+    if (!window.confirm("Tout effacer, pour toujours ? Tous tes Mini-moi, tes souvenirs et ton avis.")) return;
     if (await appel("effacer", {}, "On efface…")) {
       garderSurLeTelephone("");
       setC(null);
@@ -117,9 +136,28 @@ export function Petit({ jeton }: { jeton: string }) {
         erreur={erreur}
         attente={attente}
         retour={() => ouvrir(null)}
-        ouvrir={(role) => void appel("ouvrir", { role }, "Il enfile son costume. Une petite minute…").then((j) => j && ouvrir(null))}
+        ouvrir={(role) => void fabriquer(role)}
       />
     );
+  if (ouvert?.quoi === "facons")
+    return <TroisFacons c={c} role={ouvert.role} erreur={erreur} retour={() => ouvrir(null)} inviter={inviter} revenir={() => ouvrir({ quoi: "revenir", role: ouvert.role })} payer={() => ouvrir({ quoi: "payer", role: ouvert.role })} />;
+  if (ouvert?.quoi === "revenir") return <JeReviens c={c} role={ouvert.role} retour={() => ouvrir({ quoi: "facons", role: ouvert.role })} />;
+  if (ouvert?.quoi === "payer")
+    return (
+      <Payer
+        c={c}
+        role={ouvert.role}
+        attente={attente}
+        erreur={erreur}
+        retour={() => ouvrir({ quoi: "facons", role: ouvert.role })}
+        acheter={(tous) =>
+          void appel("acheter", { role: ouvert.role, tous, renonce: true }, "On ouvre le paiement…").then((j) => {
+            if (j?.url) window.location.assign(j.url);
+          })
+        }
+      />
+    );
+  if (ouvert?.quoi === "ouvert") return <IlEstAToi c={c} role={ouvert.role} jouer={() => ouvrir({ quoi: "faire" })} voir={() => ouvrir(null)} />;
   const x = ouvert?.quoi === "souvenir" ? c.souvenirs.find((y) => y.id === ouvert.id) : undefined;
   if (x)
     return (
@@ -276,16 +314,24 @@ export function Petit({ jeton }: { jeton: string }) {
         </button>
       ) : null}
       <div className="pm-pousse" />
-      {ferme || (c.cles > 0 && c.roles.length < ROLES_MINI.length) ? (
+      {ferme && c.droits.includes(ferme) ? (
+        <button type="button" className="pm-btn" style={{ background: "#ffd23f", color: "#1c1026" }} onClick={() => void fabriquer(ferme)} data-ouvrir-paye>
+          L’ouvrir
+        </button>
+      ) : ferme || (c.cles > 0 && c.roles.length < ROLES_MINI.length) ? (
         c.cles > 0 ? (
           <button type="button" className="pm-btn" style={{ background: "#ffd23f", color: "#1c1026", marginBottom: ferme ? 0 : 10 }} onClick={() => ouvrir({ quoi: "cadenas", role: ferme })} data-j-ouvre>
             {ferme ? "L’ouvrir" : `Ouvrir ${c.cles > 1 ? `${c.cles} cadenas` : "un cadenas"}`}
           </button>
         ) : (
-          <button type="button" className="pm-btn" onClick={inviter} data-inviter-pour-ouvrir>
-            Inviter un ami pour l’ouvrir
+          <button type="button" className="pm-btn" onClick={() => ferme && ouvrir({ quoi: "facons", role: ferme })} data-comment-l-ouvrir>
+            L’ouvrir
           </button>
         )
+      ) : c.droits.length ? (
+        <button type="button" className="pm-btn" style={{ background: "#ffd23f", color: "#1c1026", marginBottom: 10 }} onClick={() => setFerme(c.droits[0])} data-droits>
+          {c.droits.length > 1 ? `${c.droits.length} Mini-moi à ouvrir` : "Un Mini-moi à ouvrir"}
+        </button>
       ) : null}
       {ferme ? null : (
         <button type="button" className="pm-btn" onClick={() => ouvrir({ quoi: "faire" })} data-c-est-parti>

@@ -37,7 +37,8 @@ const dessinee = (p) => p.waitForSelector("[data-toile][data-prete]", { timeout:
 const kil = await telephone();
 await kil.goto(`${BASE}/m/${HOTE}`, { waitUntil: "networkidle" });
 await kil.click("[data-coffre=heros]");
-await kil.click("[data-inviter-pour-ouvrir]");
+await kil.click("[data-comment-l-ouvrir]");
+await kil.click("[data-facon=ami]");
 await kil.waitForSelector("[data-envoyer-place]");
 await dessinee(kil);
 vrai((await kil.locator("[data-place-gardee=libre]").count()) === 3 && (await kil.textContent("[data-mot-places]")).includes("3 places"), "(7) trois places à offrir");
@@ -102,7 +103,9 @@ vrai((await kil.textContent("h1")).includes("Aurélia"), "(21) « Ton ami est l�
 await kil.click("[data-ouvrir-lequel=heros]");
 await vue(kil, "6-cadenas");
 await kil.click("[data-ouvrir-cadenas]");
-await kil.waitForSelector("[data-coffre=heros][data-ouvert]", { timeout: 40_000 });
+await kil.waitForSelector("[data-il-est-a-toi=heros]", { timeout: 40_000 });
+await kil.click("[data-voir-mes-mini-moi]");
+await kil.waitForSelector("[data-coffre=heros][data-ouvert]");
 const derniere = (await ia()).filter((x) => x.startsWith("GIMAGE")).pop();
 vrai(derniere.includes("SUPERHERO") && derniere.includes("EXACTLY the same face"), "(21) son Héros, fait depuis son Démon : une image, sans selfie");
 vrai((await mini(HOTE, "etat")).carnet.cles === 0 && (await mini(HOTE, "ouvrir", { role: "ange" })).statut === 402, "un ami, un cadenas : pas deux");

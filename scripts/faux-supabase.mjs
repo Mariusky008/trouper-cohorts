@@ -681,6 +681,7 @@ const consignesIA = [];
 let controleRate = false;
 /** 💳 (ClikMe Pro, lot P6) les sessions du faux Stripe Checkout. */
 const sessionsStripe = new Map();
+let stripePaye = true;
 const abonnementsStripe = new Map();
 const pagesLues = [];
 // 🎲 LES MÈMES « SURPRENDS-MOI ! » DE LA FAUSSE IA : le premier pas encore dans la consigne (« déjà proposés ») ; un goût
@@ -1086,6 +1087,12 @@ http
       }
       // 💳 (ClikMe Pro, lot P6) LE FAUX STRIPE CHECKOUT : une session payée tout de suite, son adresse = le retour ;
       // « STRIPE <montant> <quoi> » dans `/__ia`.
+      // (`/__stripe?paye=0` : les sessions suivantes ne sont pas payées ; `paye=1` : toutes le sont, même les anciennes)
+      if (url.pathname === "/__stripe") {
+        stripePaye = url.searchParams.get("paye") !== "0";
+        if (stripePaye) for (const se of sessionsStripe.values()) se.payment_status = "paid";
+        return repondre(res, 200, { paye: stripePaye });
+      }
       if (url.pathname === "/v1/checkout/sessions" && req.method === "POST") {
         const f = new URLSearchParams((await corps(req)).toString());
         const id = `cs_faux_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -1094,7 +1101,7 @@ http
           const m = /^metadata\[(.+)\]$/.exec(k);
           if (m) metadata[m[1]] = v;
         }
-        const se = { id, object: "checkout.session", url: String(f.get("success_url")).replace("{CHECKOUT_SESSION_ID}", id), payment_status: "paid", metadata, amount_total: Number(f.get("line_items[0][price_data][unit_amount]")) || 0 };
+        const se = { id, object: "checkout.session", url: String(f.get("success_url")).replace("{CHECKOUT_SESSION_ID}", id), payment_status: stripePaye ? "paid" : "unpaid", metadata, amount_total: Number(f.get("line_items[0][price_data][unit_amount]")) || 0 };
         // 📅 un abonnement (mode « subscription ») : actif, payé pour un mois
         if (f.get("mode") === "subscription") {
           const sub = { id: `sub_faux_${id.slice(8)}`, object: "subscription", customer: `cus_faux_${id.slice(8)}`, status: "active", cancel_at_period_end: false, cancel_at: null, items: { data: [{ current_period_end: Math.floor(Date.now() / 1000) + 31 * 86400 }] } };

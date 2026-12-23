@@ -107,7 +107,7 @@ export function OuvrirUnCadenas({ c, choisi, ouvrir, retour, erreur, attente }: 
   const venu = c.places.filter((p) => p.etat === "venue").at(-1)?.prenom;
   return (
     <EcranMini retour={retour} erreur={erreur} attente={attente}>
-      <h1>{venu ? `Ton ami est là : ${venu}` : "Un ami est venu grâce à toi"}</h1>
+      <h1>{c.cleDe === "retour" ? `Te revoilà, ${c.prenom} !` : venu ? `Ton ami est là : ${venu}` : "Un ami est venu grâce à toi"}</h1>
       <p className="pm-sous" style={{ color: "#ffd23f", fontWeight: 800 }}>
         Tu ouvres un cadenas. Lequel ?
       </p>

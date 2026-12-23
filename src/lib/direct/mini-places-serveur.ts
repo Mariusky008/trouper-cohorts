@@ -1,5 +1,5 @@
 /**
- * 💺 LE PETIT CLIKME — LA PLACE RÉSERVÉE, LE COMPTOIR, LE CADENAS GAGNÉ (lot MC3, `docs/univers/mini-clikme.md` § 3.2).
+ * 💺 LE PETIT CLIKME — LA PLACE RÉSERVÉE, LE COMPTOIR, LE CADENAS GAGNÉ (lots MC3 et MC4, `docs/univers/mini-clikme.md` § 3.2 et 3.7).
  *
  * Il garde trois places à la fois, et envoie LUI-MÊME leur lien (jamais nous, jamais son répertoire). Son ami réserve : son
  * Mini-moi se fait (un Mini-moi du pack du pro) et l'attend, endormi, au comptoir. Il scanne le QR sur place : il se
@@ -14,7 +14,7 @@ import { createHash, randomBytes } from "node:crypto";
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
-import { JETON_MINI, PLACES_A_LA_FOIS, consigneOuvrirRole, estRoleMini, prenomMini, villeValide, type Carnet, type CarnetPublic, type EtatPlace, type PlacePublique } from "./mini-clikme";
+import { JETON_MINI, PLACES_A_LA_FOIS, consigneOuvrirRole, droitsDe, estRoleMini, prenomMini, prochainRetour, rolesFermes, villeValide, type Carnet, type CarnetPublic, type EtatPlace, type PlacePublique } from "./mini-clikme";
 import { dossier, ecrireCarnet, lireCarnet, nouveauLien, nouvelId, rangerMini } from "./mini-clikme-serveur";
 import { imageDeBase } from "./rushes-serveur";
 import { consigneDepuisSelfie } from "./serie-pro";
@@ -78,8 +78,16 @@ export async function placesDuCarnet(supabase: Supabase, c: Carnet): Promise<Car
   const lues = await Promise.all((c.places ?? []).map(async (x) => ({ jeton: x.jeton, p: await lirePlace(supabase, x.site, empreinte("place", x.jeton)) })));
   return lues.flatMap(({ jeton, p }) => (p ? [{ jeton, etat: etatDe(p), prenom: p.reservee?.prenom ?? "", commerce: p.commerce }] : []));
 }
-/** 🔑 Un ami venu = un cadenas. Compté, jamais noté : les amis venus, moins les rôles déjà ouverts grâce à eux. */
-export const clesDe = (c: Carnet, places: CarnetPublic["places"]) => Math.max(0, places.filter((p) => p.etat === "venue").length - Object.values(c.roles).filter((r) => r?.par === "ami").length);
+/**
+ * 🔑 Un ami venu, ou lui qui revient au comptoir = un cadenas. Comptés, jamais notés : ce qu'il a gagné, moins les rôles déjà
+ * ouverts grâce à ça. (Un rôle payé qu'il a eu autrement entre-temps lui rend un cadenas.)
+ */
+export function clesDe(c: Carnet, places: CarnetPublic["places"]): { cles: number; de: "ami" | "retour" } {
+  const par = (p: string) => Object.values(c.roles).filter((r) => r?.par === p).length;
+  const amis = places.filter((p) => p.etat === "venue").length - par("ami");
+  const rendus = (c.achats ?? []).flatMap((a) => a.roles).filter((r) => c.roles[r] && c.roles[r]?.par !== "achat").length;
+  return { cles: Math.max(0, amis + (c.retours?.length ?? 0) + rendus - par("retour")), de: amis > 0 ? "ami" : "retour" };
+}
 
 /** 💺 Trois places toujours prêtes à envoyer, chez le dernier pro où il est passé. */
 export async function preparerPlaces(supabase: Supabase, c: Carnet): Promise<Resultat<{ carnet: Carnet }>> {
@@ -181,14 +189,18 @@ async function rangerDetoure(supabase: Supabase, id: string, role: Parameters<ty
 
 export async function billetPublic(supabase: Supabase, c: Carnet): Promise<CarnetPublic["billet"]> {
   if (!c.billet) return null;
-  const [place, photo, { data }] = await Promise.all([
-    lirePlace(supabase, c.billet.site, c.billet.place),
-    photoDuPro(supabase, c.billet.site),
-    supabase.from("human_vitrine_sites").select("address, city").eq("id", c.billet.site).maybeSingle(),
-  ]);
+  const [place, photo, chemin] = await Promise.all([lirePlace(supabase, c.billet.site, c.billet.place), photoDuPro(supabase, c.billet.site), cheminVers(supabase, c.billet.site, c.billet.commerce)]);
+  return { commerce: c.billet.commerce, dort: c.billet.dort, photo, ami: place?.prenomDe ?? "", chemin };
+}
+/** 🗺️ Le chemin jusqu'au commerce. */
+async function cheminVers(supabase: Supabase, id: string, commerce: string): Promise<string> {
+  const { data } = await supabase.from("human_vitrine_sites").select("address, city").eq("id", id).maybeSingle();
   const site = data as { address?: string; city?: string } | null;
-  const ou = [c.billet.commerce, s(site?.address), s(site?.city)].filter(Boolean).join(", ");
-  return { commerce: c.billet.commerce, dort: c.billet.dort, photo, ami: place?.prenomDe ?? "", chemin: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ou)}` };
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([commerce, s(site?.address), s(site?.city)].filter(Boolean).join(", "))}`;
+}
+export async function revenirPublic(supabase: Supabase, c: Carnet): Promise<CarnetPublic["revenir"]> {
+  const chez = c.commerces.at(-1);
+  return chez ? { commerce: chez.nom, chemin: await cheminVers(supabase, chez.site, chez.nom), quand: prochainRetour(c, chez.site) } : null;
 }
 
 // ─── le comptoir ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -214,13 +226,20 @@ export async function comptoirPublic(supabase: Supabase, jeton: unknown): Promis
   const [serie, i] = await Promise.all([lireSerie(supabase, site), lireInvitationAvis(supabase, site)]);
   return serie ? { commerce: serie.commerce.nom, invitation: i?.video && i.lien ? i.lien : "" } : null;
 }
-/** 📍 Il est au comptoir : son Mini-moi se réveille et entre dans la scène ; celui qui l'a invité gagne un cadenas. */
-export async function auComptoir(supabase: Supabase, c: Carnet, jeton: unknown): Promise<Resultat<{ carnet: Carnet; entree: { commerce: string; ami: string; image: string; photo: string } | null }>> {
+/** 📍 Il est au comptoir : son Mini-moi se réveille et entre dans la scène, celui qui l'a invité gagne un cadenas ; ou il revient, et c'est lui qui en gagne un. */
+export async function auComptoir(supabase: Supabase, c: Carnet, jeton: unknown): Promise<Resultat<{ carnet: Carnet; entree: { commerce: string; ami: string; image: string; photo: string } | null; gagne?: boolean }>> {
   const site = await siteDuComptoir(supabase, jeton);
   if (!site) return { erreur: "Ce QR n’est plus valable.", statut: 404 };
   const b = c.billet;
-  if (!b || b.site !== site) return b?.dort ? { erreur: `Ton Mini-moi t’attend à ${b.commerce}.`, statut: 409 } : { carnet: c, entree: null };
   const le = new Date().toISOString();
+  if (!b || b.site !== site) {
+    if (b?.dort) return { erreur: `Ton Mini-moi t’attend à ${b.commerce}.`, statut: 409 };
+    // (il n'y gagne que s'il connaît ce pro, s'il lui reste un cadenas à ouvrir, et une fois par semaine)
+    if (!c.commerces.some((x) => x.site === site) || prochainRetour(c, site) || rolesFermes(c).length <= clesDe(c, await placesDuCarnet(supabase, c)).cles) return { carnet: c, entree: null };
+    const carnet = { ...c, retours: [...(c.retours ?? []), { site, le }] };
+    await ecrireCarnet(supabase, carnet);
+    return { carnet, entree: null, gagne: true };
+  }
   const place = await lirePlace(supabase, site, b.place);
   if (place && !place.venue) await ecrirePlace(supabase, b.place, { ...place, venue: le });
   const souvenir = { id: nouvelId(10), le, lieu: b.commerce, phrase: "Pousse-toi, j’arrive !", role: c.role };
@@ -239,11 +258,13 @@ export async function auComptoir(supabase: Supabase, c: Carnet, jeton: unknown):
 
 // ─── ouvrir un cadenas ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** 🔓 Il choisit un rôle fermé : fait à partir d'un Mini-moi déjà à lui (une image, ≈ 0,07 $). Raté, le cadenas lui reste. */
+/** 🔓 Il choisit un rôle fermé (gagné ou payé) : fait à partir d'un Mini-moi déjà à lui (une image, ≈ 0,07 $). Raté, le cadenas lui reste. */
 export async function ouvrirRole(supabase: Supabase, c: Carnet, role: unknown): Promise<Resultat<{ carnet: Carnet }>> {
   if (!estRoleMini(role)) return { erreur: "Quel Mini-moi ?", statut: 400 };
   if (c.roles[role]) return { carnet: c };
-  if (c.billet?.dort || clesDe(c, await placesDuCarnet(supabase, c)) < 1) return { erreur: "Invite un ami pour l’ouvrir.", statut: 402 };
+  const paye = droitsDe(c).includes(role);
+  const { cles, de } = clesDe(c, await placesDuCarnet(supabase, c));
+  if (c.billet?.dort || (!paye && cles < 1)) return { erreur: "Il est encore fermé.", statut: 402 };
   if (c.enCours && Date.now() - Date.parse(c.enCours.le) < 4 * 60_000) return { erreur: "Il se prépare déjà. Une minute !", statut: 409 };
   const depuis = c.roles.normal ? "normal" : (Object.keys(c.roles)[0] as Carnet["role"]);
   const base = await depotDans(supabase, `${dossier(c.id)}/roles/${depuis}`)
@@ -260,7 +281,7 @@ export async function ouvrirRole(supabase: Supabase, c: Carnet, role: unknown): 
     return { erreur: "Il n’est pas sorti cette fois. Ton cadenas est toujours là : réessaie.", statut: 502 };
   }
   await rangerDetoure(supabase, c.id, role, im);
-  const carnet: Carnet = { ...frais, enCours: null, role, roles: { ...frais.roles, [role]: { le: new Date().toISOString(), par: "ami" } } };
+  const carnet: Carnet = { ...frais, enCours: null, role, roles: { ...frais.roles, [role]: { le: new Date().toISOString(), par: paye ? "achat" : de } } };
   await ecrireCarnet(supabase, carnet);
   return { carnet };
 }

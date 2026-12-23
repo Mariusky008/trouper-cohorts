@@ -7,11 +7,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { CarnetPublic } from "@/lib/direct/mini-clikme";
 import { appelMini } from "../../appel";
-import { EcranMini, miniDuTelephone } from "../../ecrans";
+import { EcranMini, SurLeSocle, miniDuTelephone } from "../../ecrans";
 import { Toile, offertPar } from "../../toile";
 
 type Entree = { commerce: string; ami: string; image: string; photo: string };
-type Etat = { quoi: "attente" } | { quoi: "entree"; e: Entree; c: CarnetPublic } | { quoi: "deja"; c: CarnetPublic } | { quoi: "personne"; commerce: string; invitation: string } | { quoi: "non"; mot: string };
+type Etat = { quoi: "attente" } | { quoi: "entree"; e: Entree; c: CarnetPublic } | { quoi: "deja"; c: CarnetPublic; gagne: boolean } | { quoi: "personne"; commerce: string; invitation: string } | { quoi: "non"; mot: string };
 
 export function Comptoir({ jeton }: { jeton: string }) {
   const [etat, setEtat] = useState<Etat>({ quoi: "attente" });
@@ -23,8 +23,8 @@ export function Comptoir({ jeton }: { jeton: string }) {
     void (async () => {
       const mini = miniDuTelephone();
       if (mini) {
-        const r = await appelMini<{ carnet: CarnetPublic; entree: Entree | null }>({ jeton: mini, action: "comptoir", comptoir: jeton });
-        if (r.erreur === undefined && r.carnet) return setEtat(r.entree ? { quoi: "entree", e: r.entree, c: r.carnet } : { quoi: "deja", c: r.carnet });
+        const r = await appelMini<{ carnet: CarnetPublic; entree: Entree | null; gagne: boolean }>({ jeton: mini, action: "comptoir", comptoir: jeton });
+        if (r.erreur === undefined && r.carnet) return setEtat(r.entree ? { quoi: "entree", e: r.entree, c: r.carnet } : { quoi: "deja", c: r.carnet, gagne: r.gagne === true });
         // (son lien n'est plus valable : on fait comme s'il n'en avait pas ; sinon on lui dit pourquoi)
         if (r.erreur !== undefined && r.statut !== 404) return setEtat({ quoi: "non", mot: r.erreur });
       }
@@ -66,11 +66,23 @@ export function Comptoir({ jeton }: { jeton: string }) {
   if (etat.quoi === "deja")
     return (
       <EcranMini>
-        <h1 style={{ marginTop: 100 }}>Te revoilà, {c.prenom} !</h1>
+        <h1>Te revoilà, {c.prenom} !</h1>
+        <SurLeSocle src={moi.image} nom="Ton Mini-moi" dit={etat.gagne ? "Un cadenas pour nous !" : "On est bien, ici."} hauteur={250} boite={370} />
+        {etat.gagne || c.revenir?.quand ? (
+          <p className="pm-sous" style={{ marginTop: 16, color: "#ffd23f", fontWeight: 800 }} data-revenu={etat.gagne ? "gagne" : "trop-tot"}>
+            {etat.gagne ? "Tu ouvres un cadenas" : `Prochain cadenas : ${new Date(c.revenir!.quand!).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" })}`}
+          </p>
+        ) : null}
         <div className="pm-pousse" />
-        <button type="button" className="pm-btn" onClick={() => chezMoi()}>
-          Jouer
-        </button>
+        {etat.gagne ? (
+          <button type="button" className="pm-btn" onClick={() => chezMoi("#cadenas")} data-choisir-le-mien>
+            Lequel ?
+          </button>
+        ) : (
+          <button type="button" className="pm-btn" onClick={() => chezMoi()}>
+            Jouer
+          </button>
+        )}
       </EcranMini>
     );
   const { e } = etat;
