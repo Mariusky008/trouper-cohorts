@@ -7,8 +7,8 @@ import { prenomAvis } from "./serie-pro-avis";
 import { consigneAutreTenue, consigneSelfieEnTenue } from "./serie-pro";
 import { court } from "./serie-pro-semaine";
 
-/** L'interrupteur : à passer à `true` quand les lots MC1 à MC4 sont en ligne et essayés par le propriétaire. */
-const MINI_OUVERT = false;
+/** L'interrupteur : allumé le 23 décembre 2026 sur le oui du propriétaire. `false` : `/m/…` répond 404, l'avis redevient celui d'avant. */
+const MINI_OUVERT = true;
 export const miniAllumee = () => MINI_OUVERT || process.env.CLIKME_MINI === "1";
 
 // ─── les six rôles ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -45,18 +45,39 @@ export const consigneOuvrirRole = (role: RoleMini) =>
       : `it is now ${TENUES[role]}. Nothing is left of its previous outfit or accessories (wings, horns, tail, halo, cape…) unless the new outfit has it`,
   );
 
+// ─── ses mouvements (MC7) ────────────────────────────────────────────────────────────────────────────────────────────────
+
+export const MOUVEMENTS_MINI = [
+  { cle: "dos", nom: "Devant toi", salut: "Allez, suis-moi !" },
+  { cle: "recule", nom: "À reculons", salut: "Dis-moi s’il y a un poteau." },
+  { cle: "court", nom: "Il court vers toi", salut: "Attends-moi !" },
+] as const;
+export type MouvementMini = (typeof MOUVEMENTS_MINI)[number]["cle"];
+export const mouvementMini = (cle: unknown) => MOUVEMENTS_MINI.find((m) => m.cle === cle) ?? null;
+/** 🔓 Ce qu'un cadenas ouvre : un Mini-moi, ou un mouvement. */
+export type Cible = RoleMini | MouvementMini;
+export const nomCible = (c: Cible) => mouvementMini(c)?.nom ?? roleMini(c as RoleMini).nom;
+export type MouvementPublic = { cle: MouvementMini; /** avec lequel de ses Mini-moi il est fait */ role: RoleMini; pret: boolean; video: string };
+
 // ─── ce qu'on peut faire (MC2) ───────────────────────────────────────────────────────────────────────────────────────────
 
 /** `textes` : ce qui est déjà écrit quand on arrive (il le remplace) ; `roles` : ceux qu'il faut avoir. */
 export const IDEES_MINI = [
   { cle: "photo", nom: "Une photo", textes: ["Je bouge plus d’ici."], max: 70, roles: [] },
+  { cle: "video", nom: "Une vidéo", textes: ["Attends, regarde ça."], max: 70, roles: [] },
+  { cle: "jour", nom: "La vidéo du jour", textes: ["Non mais t’as vu ça ?!"], max: 70, roles: [] },
+  { cle: "balade", nom: "Une balade", textes: ["Allez, suis-moi !"], max: 70, roles: [] },
   { cle: "pensee", nom: "Une pensée", textes: ["Le lundi devrait être facultatif."], max: 110, roles: [] },
   { cle: "question", nom: "Une question", textes: ["On mange où ce soir ?"], max: 90, roles: [] },
   { cle: "choix", nom: "Deux choix", textes: ["Resto", "Canapé"], max: 18, roles: [] },
   { cle: "dispute", nom: "Ange et Démon", textes: ["Encore cinq minutes !", "Tu te lèves à 7 h."], max: 50, roles: ["demon", "ange"] },
+  { cle: "verdict", nom: "Double Verdict", textes: ["Et le dessert ?", "Équilibré. Parfait."], max: 50, roles: ["demon", "ange"] },
 ] as const satisfies readonly { cle: string; nom: string; textes: readonly string[]; max: number; roles: readonly RoleMini[] }[];
 export type IdeeMini = (typeof IDEES_MINI)[number]["cle"];
 export const ideeMini = (cle: unknown) => IDEES_MINI.find((i) => i.cle === cle) ?? null;
+/** 📺 (MC7) Une vidéo du jour, et combien de moments on peut en choisir. */
+export type VideoDuJour = { id: string; titre: string; chaine: string };
+export const MOMENTS_DU_JOUR = 4;
 /** Dans la photo, ou assis sur son bord. */
 export type PlaceMini = "photo" | "bord";
 export const DIT_SUR_LE_BORD = "Et personne ne m’a invité ?";
@@ -128,7 +149,7 @@ export type Carnet = {
   /** 📍 (MC4) les fois où il est revenu au comptoir et a gagné un cadenas (une par semaine au plus) */
   retours?: { site: string; le: string }[];
   /** 💳 (MC4) ce qu'il a payé ; chaque rôle se fabrique quand il l'ouvre */
-  achats?: { commande: string; roles: RoleMini[]; centimes: number; le: string }[];
+  achats?: { commande: string; roles: RoleMini[]; /** 🚶 (MC7) */ mouvement?: MouvementMini; centimes: number; le: string; /** ce qu'il a dit de son âge ; quand la confirmation écrite est partie */ accord?: "majeur" | "parent"; confirme?: string }[];
   /** les pages de paiement ouvertes, pas encore vues payées */
   commandes?: { id: string; le: string }[];
   /** 👯 (MC5) ses amis, les Mini-moi qu'il leur prête, et quand il a envoyé ses surprises d'aujourd'hui */
@@ -137,6 +158,9 @@ export type Carnet = {
   /** 🎬 (MC6) ce que des pros lui ont demandé de jouer (leur état est chez eux) */
   demandes?: { id: string; site: string; semaine: string; le: string }[];
   surprises?: string[];
+  /** 🚶 (MC7) ses mouvements ouverts, et combien de fois on a lancé une fabrication */
+  mouvements?: Partial<Record<MouvementMini, RoleOuvert & { role: RoleMini; pret: boolean }>>;
+  tournages?: number;
 };
 
 // ─── ses amis (MC5) ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -167,6 +191,9 @@ export type FilPublic = { ami: string; prenom: string; messages: MessagePublic[]
 export const rolesFermes = (c: Pick<Carnet, "roles" | "achats">): RoleMini[] => ROLES_MINI.map((r) => r.cle).filter((r) => !c.roles[r] && !droitsDe(c).includes(r));
 /** 💳 Payés, pas encore ouverts. */
 export const droitsDe = (c: Pick<Carnet, "roles" | "achats">): RoleMini[] => [...new Set((c.achats ?? []).flatMap((a) => a.roles))].filter((r) => !c.roles[r]);
+/** 🚶 (MC7) Les mouvements payés, pas encore ouverts ; et ceux qu'il peut encore ouvrir. */
+export const droitsMouvement = (c: Pick<Carnet, "mouvements" | "achats">): MouvementMini[] => [...new Set((c.achats ?? []).flatMap((a) => (a.mouvement ? [a.mouvement] : [])))].filter((m) => !c.mouvements?.[m]);
+export const mouvementsFermes = (c: Pick<Carnet, "mouvements" | "achats">): MouvementMini[] => MOUVEMENTS_MINI.map((m) => m.cle).filter((m) => !c.mouvements?.[m] && !droitsMouvement(c).includes(m));
 /** 📍 Quand revenir chez ce pro ouvrira un cadenas : un autre jour que sa première fois, et une semaine après le dernier. `null` : dès maintenant. */
 export function prochainRetour(c: Carnet, site: string, maintenant = new Date()): string | null {
   const premier = c.commerces.find((x) => x.site === site)?.le;
@@ -209,6 +236,8 @@ export type CarnetPublic = {
   cleDe: "ami" | "retour";
   /** 💳 payés, pas encore ouverts */
   droits: RoleMini[];
+  mouvements: MouvementPublic[];
+  droitsMouvement: MouvementMini[];
   amis: AmiPublic[];
   pretes: RoleMini[];
   demandes: DemandeFigurant[];
