@@ -1,0 +1,81 @@
+"use client";
+
+/**
+ * 🐣 SON PREMIER MINI-MOI (`docs/univers/mini-clikme.md` § 3.8) : payé, il se fabrique tout seul avec le selfie resté sur le
+ * téléphone ; si le selfie n'y est plus (payé dans un autre navigateur), on le lui redemande. Pas encore payé : le paiement.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { costume, type CarnetPublic } from "@/lib/direct/mini-clikme";
+import { appelMini } from "../appel";
+import { EcranMini, SurLeSocle } from "../ecrans";
+import { MonSelfie, garderSelfie, selfieGarde } from "../selfie";
+import { Payer, acheterLePremier } from "./ouvrir";
+
+export function Naissance({ c, jeton, ne, effacer }: { c: CarnetPublic; jeton: string; ne: (c: CarnetPublic) => void; effacer: () => void }) {
+  const [attente, setAttente] = useState("");
+  const [erreur, setErreur] = useState("");
+  const [selfie, setSelfie] = useState("");
+  const role = c.droits[0] ?? c.role;
+  const paye = c.droits.length > 0;
+  const fabriquer = useCallback(
+    async (image: string) => {
+      setErreur("");
+      setAttente("Il met ta tête. Une petite minute…");
+      const r = await appelMini<{ carnet: CarnetPublic }>({ jeton, action: "naitre", selfie: image });
+      setAttente("");
+      if (r.erreur !== undefined || !r.carnet) {
+        setSelfie("");
+        return setErreur(r.erreur ?? "Ça n’a pas marché. Réessaie.");
+      }
+      garderSelfie("");
+      ne(r.carnet);
+    },
+    [jeton, ne],
+  );
+  const lance = useRef(false);
+  useEffect(() => {
+    if (lance.current || !paye) return;
+    lance.current = true;
+    const garde = selfieGarde();
+    const t = garde ? window.setTimeout(() => void fabriquer(garde), 0) : 0;
+    return () => {
+      window.clearTimeout(t);
+      lance.current = false;
+    };
+  }, [paye, fabriquer]);
+
+  if (!paye)
+    return (
+      <Payer
+        c={c}
+        role={role}
+        premier
+        attente={attente}
+        erreur={erreur}
+        acheter={(_, accord) => {
+          setErreur("");
+          setAttente("On ouvre le paiement…");
+          void acheterLePremier(jeton, role, accord).then((refus) => {
+            if (!refus) return;
+            setAttente("");
+            setErreur(refus);
+          });
+        }}
+      >
+        <button type="button" className="pm-lien" onClick={effacer} data-recommencer>
+          Recommencer
+        </button>
+      </Payer>
+    );
+  return (
+    <EcranMini attente={attente} erreur={erreur}>
+      <SurLeSocle src={costume(role)} nom="" dit="Il me manque ta tête !" hauteur={172} boite={256} />
+      <h1 style={{ marginTop: 14 }}>C’est payé, merci !</h1>
+      <MonSelfie selfie={selfie} choisi={setSelfie} rate={setErreur} />
+      <div className="pm-pousse" />
+      <button type="button" className="pm-btn" disabled={!selfie} onClick={() => void fabriquer(selfie)} data-naitre>
+        Mettre ma tête dessus
+      </button>
+    </EcranMini>
+  );
+}

@@ -17,6 +17,7 @@ import { MonCompte } from "../compte";
 import { UneDemande } from "./figurant";
 import { Conversation, LaSurprise, Messages, Preter, RangeeAmis, SurprisePartie, UnAmi } from "./amis";
 import { IlEstAToi, JeReviens, Payer, TroisFacons } from "./ouvrir";
+import { Naissance } from "./naissance";
 import { Inviter, MonBillet, OuvrirUnCadenas } from "./places";
 import { QueFaire, Studio, UnSouvenir, type Depart } from "./scene";
 
@@ -142,6 +143,8 @@ export function Petit({ jeton }: { jeton: string }) {
       // (il revient du comptoir avec un cadenas à ouvrir, ou du paiement avec un Mini-moi à lui)
       const suite = window.location.hash;
       if (suite) window.history.replaceState(null, "", window.location.pathname);
+      // (🐣 son tout premier : `naissance.tsx` s'en occupe)
+      if (!j.carnet.roles.length) return;
       const role = suite.startsWith("#ouvrir-") ? suite.slice(8) : "";
       if (estRoleMini(role) && j.carnet.droits.includes(role)) void fabriquer(role);
       else if (j.carnet.droitsMouvement.some((m) => m === role)) void apprendre(role as MouvementMini);
@@ -177,6 +180,25 @@ export function Petit({ jeton }: { jeton: string }) {
       </EcranMini>
     );
 
+  if (!c.roles.length)
+    return (
+      <Naissance
+        c={c}
+        jeton={jeton}
+        ne={(x) => {
+          setC(x);
+          setOuvert({ quoi: "ouvert", role: x.role });
+          window.scrollTo(0, 0);
+        }}
+        effacer={() =>
+          void appel("effacer", {}, "Un instant…").then((j) => {
+            if (!j) return;
+            garderSurLeTelephone("");
+            window.location.assign("/m");
+          })
+        }
+      />
+    );
   const moi = c.roles.find((r) => r.cle === c.role) ?? c.roles[0];
   const sien = roleMini(c.role);
   const vie = c.vies.find((v) => v.role === moi.cle);
@@ -393,7 +415,7 @@ export function Petit({ jeton }: { jeton: string }) {
     </nav>
   );
 
-  if (onglet === "messages") return <Messages c={c} nav={nav} ouvrir={ouvrirFil} voirDemande={(id) => ouvrir({ quoi: "demande", id })} surprendre={avecUnAmi} inviter={inviter} />;
+  if (onglet === "messages") return <Messages c={c} nav={nav} ouvrir={ouvrirFil} voirDemande={(id) => ouvrir({ quoi: "demande", id })} surprendre={avecUnAmi} inviter={c.commerce ? inviter : undefined} />;
   if (onglet === "moi" || ouvert?.quoi === "compte") {
     const n = c.souvenirs.length;
     const vides = Math.max(0, 6 - n);
@@ -493,7 +515,7 @@ export function Petit({ jeton }: { jeton: string }) {
             <span data-nb-souvenirs>
               {n} souvenir{n > 1 ? "s" : ""}
             </span>
-            , né {chezQui(c.commerce)} le {jourEnMots(c.ne)}
+            , né {c.commerce ? `${chezQui(c.commerce)} ` : ""}le {jourEnMots(c.ne)}
           </p>
           {scenes}
         </Album>
@@ -507,7 +529,7 @@ export function Petit({ jeton }: { jeton: string }) {
             {n} souvenir{n > 1 ? "s" : ""}
           </div>
           <div style={{ fontSize: 15, color: "#d9cbe4", marginTop: 4 }}>
-            Né {chezQui(c.commerce)}, le {jourEnMots(c.ne)}
+            Né {c.commerce ? `${chezQui(c.commerce)}, ` : ""}le {jourEnMots(c.ne)}
           </div>
         </div>
         {scenes}
@@ -547,7 +569,7 @@ export function Petit({ jeton }: { jeton: string }) {
         ))}
       </div>
       {voir === "amis" ? <div style={{ height: 8 }} /> : null}
-      {voir === "amis" ? <RangeeAmis c={c} ouvrir={(id) => ouvrir({ quoi: "ami", id })} inviter={inviter} /> : null}
+      {voir === "amis" ? <RangeeAmis c={c} ouvrir={(id) => ouvrir({ quoi: "ami", id })} inviter={c.commerce ? inviter : undefined} /> : null}
       <div className="pm-coffre" hidden={voir === "amis"} style={voir === "amis" ? { display: "none" } : undefined}>
         {ROLES_MINI.map((r) => {
           const o = c.roles.find((x) => x.cle === r.cle);

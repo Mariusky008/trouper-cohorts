@@ -10,6 +10,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { MARQUE } from "@/lib/marque";
 import { depotDans } from "./ma-figurine-serveur";
 import { PRIX_MINI_CENTIMES, PRIX_TOUS_CENTIMES, estRoleMini, mouvementMini, mouvementsFermes, rolesFermes, roleMini, tousAuPrix, type Carnet, type MouvementMini, type RoleMini } from "./mini-clikme";
+import { garderParEmail } from "./mini-compte-serveur";
 import { ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
 import { ID_COMMANDE, leStripe, venteProOuverte } from "./serie-pro-paiement-serveur";
 import { TVA_POURCENT } from "./serie-pro";
@@ -47,6 +48,8 @@ export async function acheterMini(supabase: Supabase, c: Carnet, o: { role: unkn
   const fermes = rolesFermes(c);
   const mouvement = mouvementMini(o.role)?.cle;
   if (mouvement ? !mouvementsFermes(c).includes(mouvement) : !estRoleMini(o.role) || !fermes.includes(o.role)) return { erreur: "Il est déjà à toi.", statut: 409 };
+  // (🐣 son tout premier, sans avis chez un pro : un seul, et pas un mouvement)
+  if (!Object.keys(c.roles).length && (o.tous || mouvement)) return { erreur: "Choisis-en un.", statut: 400 };
   if (o.tous && (mouvement || !tousAuPrix(fermes.length))) return { erreur: "Choisis-en un.", statut: 400 };
   if (o.accord !== "majeur" && o.accord !== "parent") return { erreur: "Avant 18 ans, il faut l’accord d’un parent.", statut: 400 };
   if (!o.renonce) return { erreur: "Coche la case pour l’avoir tout de suite.", statut: 400 };
@@ -101,6 +104,7 @@ async function confirmerParEmail(commande: Commande, to: string): Promise<string
     `Prix : ${(commande.centimes / 100).toFixed(2).replace(".", ",")} €, TVA ${TVA_POURCENT} % comprise, payé une fois, sans abonnement.`,
     `Le ${quand}, avant de payer, tu as demandé à l’avoir tout de suite, et tu as reconnu perdre ainsi ton délai de 14 jours pour changer d’avis.`,
     commande.accord === "parent" ? "Tu as indiqué avoir moins de 18 ans et l’accord d’un parent. Si ce n’est pas le cas, un parent peut répondre à cet e-mail." : "Tu as indiqué avoir 18 ans ou plus.",
+    "Sur un autre téléphone, retrouve ton Mini-moi sur clikme.fr, « J’ai déjà un Mini-moi », avec cette adresse e-mail.",
     "Un souci ? Réponds à cet e-mail. Garde-le : c’est la confirmation de ton achat.",
   ];
   try {
@@ -137,7 +141,9 @@ export async function verifierAchatMini(supabase: Supabase, id: string): Promise
   if (!c.achats?.some((a) => a.commande === id)) {
     const confirme = await confirmerParEmail(commande, email);
     const achat = { commande: id, roles: commande.roles, ...(commande.mouvement ? { mouvement: commande.mouvement } : {}), centimes: commande.centimes, le: new Date().toISOString(), accord: commande.accord, ...(confirme ? { confirme } : {}) };
-    await ecrireCarnet(supabase, { ...c, achats: [...(c.achats ?? []), achat], commandes: (c.commandes ?? []).filter((x) => x.id !== id) });
+    // (🔑 l'e-mail du paiement garde son petit ClikMe, s'il n'en a pas encore donné : sans lui, un téléphone perdu, c'est un achat perdu)
+    const avecCompte = await garderParEmail(supabase, c, email).catch(() => c);
+    await ecrireCarnet(supabase, { ...avecCompte, achats: [...(c.achats ?? []), achat], commandes: (c.commandes ?? []).filter((x) => x.id !== id) });
   }
   return { roles: commande.roles, ...(commande.mouvement ? { mouvement: commande.mouvement } : {}) };
 }

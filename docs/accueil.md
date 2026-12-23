@@ -7,7 +7,7 @@ ClikMe Pro (la série du commerce). `clikme.fr` les montre donc en premier.
   par `src/proxy.ts`, et sur `/accueil` par `next.config.ts`. Maquette validée :
   https://claude.ai/artifact/Bb9WyRv176zNDgMh8vDnKJ (sources dans les fichiers du projet, `accueil-clikme/v1/`).
 - **Deux portes, très peu de texte** : titre « Ton Mini-moi entre en scène. », deux grandes vidéos côte à côte.
-  - « Créer mon Mini-moi » → `/collection` (l'inscription actuelle : selfie → Mini-moi). « Se connecter » y mène aussi
+  - « Créer mon Mini-moi » → `/m`, la nouvelle appli (voir plus bas, 23 décembre). « Se connecter » → `/m/retrouver`
     (« J'ai déjà un Mini-moi »).
   - « Je suis commerçant » / « Créer ma série » → `https://pro.clikme.fr`, la page d'arrivée de ClikMe Pro (`/commerce`).
     L'adresse est dans UNE constante (`PRO`, dans le script de la page) : tous les liens `data-pro` la prennent.
@@ -31,3 +31,15 @@ validée (même adresse que plus haut, sources `accueil-clikme/v2/`) :
   une vidéo neuve, jamais muette, lancée dans le geste : démuter l'ancienne ne marchait pas chez le propriétaire.
 - **pro.clikme.fr sur ordinateur** (`src/app/commerce/accueil-pro.tsx`) : fond sombre sur tout l'écran, l'épisode collé à
   droite, le texte, les étapes et la semaine à gauche ; « Créer ma série » garde sa colonne.
+
+## 23 décembre 2026 : clikme.fr mène à la nouvelle appli
+
+Décidé par le propriétaire : la page des particuliers est la nouvelle appli (`/m`, `docs/univers/mini-clikme.md` § 3.8). Un
+Mini-moi est offert par l'avis chez un pro ; par clikme.fr, il est payant (2,99 €).
+
+- **L'ancienne appli** (`/collection`) n'est pas effacée. Son adresse : **`clikme.fr/ancien`**. Elle garde l'ancienne appli sur ce
+  téléphone (cookie `clikme_ancienne`, un an) puis ouvre `/collection`, où tiennent ses notifications et son installation.
+- **`/collection` tout court mène à `/m`**, sauf pour qui a déjà affaire à l'ancienne : son compte (`clikme_habitant`), une
+  invitation ou une notification (une adresse avec `?…`), une page partagée (`/scene`, `/bande`…). La règle, en un seul endroit :
+  `src/lib/porte-collection.ts`, appelée par `src/proxy.ts`.
+- `CLIKME_COLLECTION_OUVERTE=1` retire cette porte (la CI, pour les essais de l'ancienne appli). Essai : `mini-entree.mjs`.

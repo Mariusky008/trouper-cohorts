@@ -186,7 +186,7 @@ export async function reserverPlace(
   return { jeton: lien };
 }
 /** L'image du moteur → son Mini-moi détouré, au plus juste, dans son carnet. */
-async function rangerDetoure(supabase: Supabase, id: string, role: Parameters<typeof rangerMini>[2], im: Buffer): Promise<void> {
+export async function rangerDetoure(supabase: Supabase, id: string, role: Parameters<typeof rangerMini>[2], im: Buffer): Promise<void> {
   // (`rangerImage` détoure et range ; on garde ce qu'il écrit au lieu de le déposer)
   let assis: Buffer | null = null;
   const d = depotDans(supabase, `${dossier(id)}/roles/${role}`);
@@ -275,6 +275,8 @@ export async function ouvrirRole(supabase: Supabase, c: Carnet, role: unknown): 
   const paye = droitsDe(c).includes(role);
   const { cles, de } = clesDe(c, await placesDuCarnet(supabase, c));
   if (c.billet?.dort || (!paye && cles < 1)) return { erreur: "Il est encore fermé.", statut: 402 };
+  // (🐣 son tout premier part d'un selfie : `mini-naissance-serveur.ts`)
+  if (!Object.keys(c.roles).length) return { erreur: "Il manque ton selfie.", statut: 409 };
   if (c.enCours && Date.now() - Date.parse(c.enCours.le) < 4 * 60_000) return { erreur: "Il se prépare déjà. Une minute !", statut: 409 };
   const depuis = c.roles.normal ? "normal" : (Object.keys(c.roles)[0] as Carnet["role"]);
   const base = await depotDans(supabase, `${dossier(c.id)}/roles/${depuis}`)

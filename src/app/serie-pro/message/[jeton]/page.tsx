@@ -172,7 +172,7 @@ export default async function Page({
             <p style={{ color: "#a79fc4" }}>Ta vidéo n’est plus disponible.</p>
           ))}
         <a
-          href="/collection"
+          href="/m"
           style={{
             ...bouton,
             background: "linear-gradient(135deg,#8b5cf6,#ff3d8b)",

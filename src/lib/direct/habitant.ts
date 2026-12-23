@@ -17,12 +17,13 @@
 // nulle : activer le SMS plus tard sera un canal à brancher, pas une table à
 // réécrire.
 import { cookies } from "next/headers";
+import { COOKIE_HABITANT } from "@/lib/cookies-appli";
 import { rejoindreMaison } from "@/lib/direct/maison-serveur";
 
 const str = (v: unknown) => (v == null ? "" : String(v));
 type Supabase = { from: (t: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-export const COOKIE_HABITANT = "clikme_habitant";
+export { COOKIE_HABITANT };
 const UN_AN = 60 * 60 * 24 * 365;
 
 export type Habitant = {

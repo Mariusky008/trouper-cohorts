@@ -112,7 +112,7 @@ jobs:
       - name: 🎬 Les trois démos courtes de Pablito, sans téléphone (leurs voix enregistrées, leurs images, jamais « exemple »)
         run: node scripts/verifier-demo-pablito.mjs
       - name: Lint du petit ClikMe
-        run: npx eslint src/app/m src/app/api/mini src/lib/direct/mini-clikme.ts src/lib/direct/mini-clikme-serveur.ts src/lib/direct/mini-scene.ts src/lib/direct/mini-places-serveur.ts src/lib/direct/mini-achat-serveur.ts src/lib/direct/mini-amis-serveur.ts src/lib/direct/mini-figurant-serveur.ts src/lib/direct/mini-mouvement-serveur.ts src/lib/direct/mini-jour-serveur.ts src/lib/direct/mini-album.ts src/lib/direct/mini-album-serveur.ts src/lib/direct/mini-compte-serveur.ts src/app/autour-de-moi/assistante/serie/figurant.tsx src/app/autour-de-moi/assistante/serie/amis-des-clients.tsx scripts/navigateur/mini-*.mjs
+        run: npx eslint src/app/m src/app/api/mini src/lib/direct/mini-clikme.ts src/lib/direct/mini-clikme-serveur.ts src/lib/direct/mini-scene.ts src/lib/direct/mini-places-serveur.ts src/lib/direct/mini-achat-serveur.ts src/lib/direct/mini-amis-serveur.ts src/lib/direct/mini-figurant-serveur.ts src/lib/direct/mini-mouvement-serveur.ts src/lib/direct/mini-jour-serveur.ts src/lib/direct/mini-album.ts src/lib/direct/mini-album-serveur.ts src/lib/direct/mini-compte-serveur.ts src/lib/direct/mini-naissance-serveur.ts src/lib/porte-collection.ts src/lib/cookies-appli.ts src/app/autour-de-moi/assistante/serie/figurant.tsx src/app/autour-de-moi/assistante/serie/amis-des-clients.tsx scripts/navigateur/mini-*.mjs
       - name: Lint de l'épisode
         run: >-
           npx eslint
@@ -244,6 +244,8 @@ jobs:
       CLIKME_PRO_ABONNEMENT: "1"
       # 🎭 le petit ClikMe (docs/univers/mini-clikme.md), éteint en ligne pour l'instant : allumé pour ses essais
       CLIKME_MINI: "1"
+      # 🚪 l'ancienne appli s'ouvre librement pour ses essais (en ligne : src/lib/porte-collection.ts, essayé par mini-entree)
+      CLIKME_COLLECTION_OUVERTE: "1"
       CLIKME_MOI_VIVANT: "1"
       # 💳 (ClikMe Pro, lot P6) le faux Stripe Checkout du faux Supabase (un personnage de plus, payé tout de suite)
       CLIKME_PRO_STRIPE_BASE: http://127.0.0.1:54321

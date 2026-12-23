@@ -165,6 +165,8 @@ export type Carnet = {
   /** 🚶 (MC7) ses mouvements ouverts, et combien de fois on a lancé une fabrication */
   mouvements?: Partial<Record<MouvementMini, RoleOuvert & { role: RoleMini; pret: boolean }>>;
   tournages?: number;
+  /** 🐣 combien de fois on a fabriqué son tout premier (acheté sans avis) */
+  naissances?: number;
   /** 📒 (AL1) il essaie l'album avant tout le monde (`/m/<jeton>?album=1`) */
   essaiAlbum?: boolean;
   /** 🫁 ses Mini-moi filmés, pour vivre dans « Moi » */
