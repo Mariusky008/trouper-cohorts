@@ -4,12 +4,15 @@
  * `scene` {idee, place, textes, role, image} (elle devient un souvenir) ; `retirer-souvenir` {id} ; `effacer` ;
  * (MC3) `places` (trois places prêtes) ; `place-envoyee` {place} ; `comptoir` {comptoir} ; `ouvrir` {role} (un cadenas gagné).
  * (MC4) `acheter` {role, tous, renonce} rend la page de paiement.
+ * (MC5) `preter` {role, oui} ; `demander` {ami, role} ; `fil` {ami} ; `mot` {ami, texte} ; `surprise` {place, textes, role, amis, image} ;
+ * `voir-surprise` et `retirer-surprise` {surprise} ; `quitter-ami` {ami}.
  * Sans petit ClikMe : `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { miniAllumee } from "@/lib/direct/mini-clikme";
 import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, garderScene, retirerSouvenir } from "@/lib/direct/mini-clikme-serveur";
+import { demanderRole, ecrireMot, envoyerSurprise, filPublic, preter, quitterAmi, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { photoDe } from "@/lib/direct/serie-pro-serveur";
@@ -42,7 +45,7 @@ export async function POST(request: Request) {
       if (p?.selfie && !selfie) return non("Photo manquante ou trop lourde.");
       const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "inconnue";
       const r = await reserverPlace(supabase, p?.place, { sien: c, selfie, prenom: p?.prenom, ville: p?.ville, tel: p?.tel, offres: p?.offres === true, ip });
-      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, mini: r.jeton ?? jeton });
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, mini: r.jeton ?? jeton, amis: r.amis === true });
     }
     if (!c) return non("Ce lien n’est plus valable.", 404);
     if (action === "role") {
@@ -71,6 +74,28 @@ export async function POST(request: Request) {
     } else if (action === "acheter") {
       const r = await acheterMini(supabase, c, { role: p?.role, tous: p?.tous === true, renonce: p?.renonce === true, origine: new URL(request.url).origin });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
+    } else if (action === "preter") {
+      const r = await preter(supabase, c, p?.role, p?.oui === true);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      c = r.carnet;
+    } else if (action === "demander") {
+      const r = await demanderRole(supabase, c, p?.ami, p?.role);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+    } else if (action === "fil" || action === "mot") {
+      const r = action === "mot" ? await ecrireMot(supabase, c, p?.ami, p?.texte) : await filPublic(supabase, c, p?.ami);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "surprise") {
+      const r = await envoyerSurprise(supabase, c, { place: p?.place, textes: p?.textes, role: p?.role, amis: p?.amis, image: p?.image });
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, surprise: r.jeton });
+    } else if (action === "voir-surprise") {
+      const r = await voirSurprise(supabase, c, p?.surprise);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, vue: r.surprise, carnet: await carnetPublic(supabase, r.carnet) });
+    } else if (action === "retirer-surprise") {
+      const r = await retirerSurprise(supabase, c, p?.surprise);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      c = r.carnet;
+    } else if (action === "quitter-ami") {
+      c = await quitterAmi(supabase, c, p?.ami);
     } else if (action === "comptoir") {
       const r = await auComptoir(supabase, c, p?.comptoir);
       if ("erreur" in r) return non(r.erreur, r.statut);

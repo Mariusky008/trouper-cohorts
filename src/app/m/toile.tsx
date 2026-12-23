@@ -26,7 +26,7 @@ export async function partagerImage(adresse: string, nom = "mon-mini-moi.jpg"): 
 
 // ─── la scène dessinée ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-type ProprietesToile = Omit<SceneMini, "qui" | "fonds"> & { images: string[]; photos: string[]; toile: React.RefObject<HTMLCanvasElement | null>; onPose?: (p: Pose) => void; onPrete?: (oui: boolean) => void };
+type ProprietesToile = Omit<SceneMini, "qui" | "fonds"> & { images: string[]; photos: string[]; toile: React.RefObject<HTMLCanvasElement | null>; /** `k` : lequel (à plusieurs) */ onPose?: (p: Pose, k: number) => void; onPrete?: (oui: boolean) => void };
 export function Toile({ images, photos, toile, onPose, onPrete, ...s }: ProprietesToile) {
   const [charges, setCharges] = useState<{ cle: string; qui: SceneMini["qui"]; fonds: SceneMini["fonds"]; lettres: Lettres } | null>(null);
   const cle = JSON.stringify([images, photos]);
@@ -61,6 +61,7 @@ export function Toile({ images, photos, toile, onPose, onPrete, ...s }: Propriet
     c.dataset.ecart = String(Math.round(mini[0].y - (bulles[0] ? bulles[0].y + bulles[0].h : mini[0].y)));
   });
 
+  const lequel = useRef(0);
   const doigts = useRef(new Map<number, { x: number; y: number }>());
   const ecartement = () => {
     const [a, b] = [...doigts.current.values()];
@@ -72,9 +73,9 @@ export function Toile({ images, photos, toile, onPose, onPrete, ...s }: Propriet
     const k = LARGE / e.currentTarget.getBoundingClientRect().width;
     const large = ecartement();
     doigts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const p = s.pose;
-    if (doigts.current.size > 1) onPose(poseDansLImage({ ...p, h: p.h * (large ? ecartement() / large : 1) }));
-    else onPose(poseDansLImage({ ...p, x: p.x + (e.clientX - avant.x) * k, y: p.y + (e.clientY - avant.y) * k }));
+    const p = s.poses?.[lequel.current] ?? s.pose;
+    if (doigts.current.size > 1) onPose(poseDansLImage({ ...p, h: p.h * (large ? ecartement() / large : 1) }), lequel.current);
+    else onPose(poseDansLImage({ ...p, x: p.x + (e.clientX - avant.x) * k, y: p.y + (e.clientY - avant.y) * k }), lequel.current);
   };
   const lacher = (e: Pointeur<HTMLCanvasElement>) => void doigts.current.delete(e.pointerId);
   return (
@@ -89,6 +90,12 @@ export function Toile({ images, photos, toile, onPose, onPrete, ...s }: Propriet
         if (!onPose) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         doigts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (!s.poses || doigts.current.size > 1) return;
+        // (à plusieurs : il prend le plus proche de son doigt)
+        const r = e.currentTarget.getBoundingClientRect();
+        const [x, y] = [((e.clientX - r.left) * LARGE) / r.width, ((e.clientY - r.top) * LARGE) / r.width];
+        const loin = s.poses.map((q) => Math.hypot(q.x - x, q.y - q.h * 0.25 - y));
+        lequel.current = loin.indexOf(Math.min(...loin));
       }}
       onPointerMove={bouger}
       onPointerUp={lacher}

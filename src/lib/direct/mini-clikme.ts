@@ -102,7 +102,7 @@ export const tousAuPrix = (fermes: number) => fermes * PRIX_MINI_CENTIMES > PRIX
 /** Un rôle ouvert : d'où il vient. */
 export type RoleOuvert = { le: string; par: "avis" | "ami" | "retour" | "achat" };
 /** 📖 Un souvenir : une scène vécue. Une scène composée ici garde de quoi « Refaire la même » (son image est déjà complète). */
-export type Souvenir = { id: string; le: string; lieu: string; phrase: string; role: RoleMini; scene?: { idee: IdeeMini; place: PlaceMini; textes: string[] } };
+export type Souvenir = { id: string; le: string; lieu: string; phrase: string; role: RoleMini; scene?: { idee: IdeeMini; place: PlaceMini; textes: string[] }; /** 👯 (MC5) une surprise : avec qui, et laquelle */ avec?: string[]; surprise?: string };
 export type Carnet = {
   version: 1;
   id: string;
@@ -131,7 +131,32 @@ export type Carnet = {
   achats?: { commande: string; roles: RoleMini[]; centimes: number; le: string }[];
   /** les pages de paiement ouvertes, pas encore vues payées */
   commandes?: { id: string; le: string }[];
+  /** 👯 (MC5) ses amis, les Mini-moi qu'il leur prête, et quand il a envoyé ses surprises d'aujourd'hui */
+  amis?: { id: string; prenom: string; le: string }[];
+  pretes?: RoleMini[];
+  surprises?: string[];
 };
+
+// ─── ses amis (MC5) ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Deux amis au plus dans une scène. */
+export const AMIS_PAR_SCENE = 2;
+export const MOT_MAX = 240;
+export type AmiPublic = {
+  id: string;
+  prenom: string;
+  /** ceux qu'il prête ; ceux qu'il a, et qu'on peut lui demander */
+  prets: { cle: RoleMini; image: string }[];
+  fermes: RoleMini[];
+  dernier: { quoi: MessagePublic["quoi"]; texte: string; role: RoleMini | null; moi: boolean; le: string } | null;
+  nouveaux: number;
+  /** la surprise qui m'attend ; la mienne qu'il vient de voir */
+  surprise: string | null;
+  vue: string | null;
+};
+export type SurprisePublique = { jeton: string; /** qui me la fait (vide : c'est la mienne) */ de: string; ami: string; pour: { prenom: string; vue: boolean }[]; le: string; visible: boolean; image: string; texte: string };
+export type MessagePublic = { id: string; moi: boolean; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "surprise"; surprise: SurprisePublique | null } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" });
+export type FilPublic = { ami: string; prenom: string; messages: MessagePublic[] };
 
 export const rolesFermes = (c: Pick<Carnet, "roles" | "achats">): RoleMini[] => ROLES_MINI.map((r) => r.cle).filter((r) => !c.roles[r] && !droitsDe(c).includes(r));
 /** 💳 Payés, pas encore ouverts. */
@@ -178,6 +203,8 @@ export type CarnetPublic = {
   cleDe: "ami" | "retour";
   /** 💳 payés, pas encore ouverts */
   droits: RoleMini[];
+  amis: AmiPublic[];
+  pretes: RoleMini[];
   /** le paiement est branché */
   vente: boolean;
   /** 📍 le dernier pro où il est passé, et quand y revenir ouvrira un cadenas (`null` : dès maintenant) */

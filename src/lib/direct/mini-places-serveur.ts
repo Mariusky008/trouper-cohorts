@@ -15,6 +15,7 @@ import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { JETON_MINI, PLACES_A_LA_FOIS, consigneOuvrirRole, droitsDe, estRoleMini, prenomMini, prochainRetour, rolesFermes, villeValide, type Carnet, type CarnetPublic, type EtatPlace, type PlacePublique } from "./mini-clikme";
+import { devenirAmis } from "./mini-amis-serveur";
 import { dossier, ecrireCarnet, lireCarnet, nouveauLien, nouvelId, rangerMini } from "./mini-clikme-serveur";
 import { imageDeBase } from "./rushes-serveur";
 import { consigneDepuisSelfie } from "./serie-pro";
@@ -142,13 +143,17 @@ export async function reserverPlace(
   supabase: Supabase,
   jeton: unknown,
   o: { sien: Carnet | null; selfie: Buffer | null; prenom: unknown; ville: unknown; tel: unknown; offres: boolean; ip: string },
-): Promise<Resultat<{ jeton: string | null }>> {
+): Promise<Resultat<{ jeton: string | null; amis?: true }>> {
   const g = await placeDuLien(supabase, jeton);
   if (!g) return { erreur: "Cette place n’existe plus.", statut: 404 };
   const { e, place } = g;
+  // (il connaît déjà ce pro : la place reste libre pour un autre, et les voilà amis)
+  if (o.sien && o.sien.id !== place.de && !o.sien.billet?.dort && o.sien.commerces.some((x) => x.site === place.site)) {
+    await devenirAmis(supabase, o.sien, place.de);
+    return { jeton: null, amis: true };
+  }
   if (place.reservee) return { erreur: "Cette place est déjà prise.", statut: 409 };
   if (o.sien?.id === place.de) return { erreur: "C’est ta place à toi : envoie-la à un ami.", statut: 409 };
-  if (o.sien?.commerces.some((x) => x.site === place.site)) return { erreur: `Tu connais déjà ${place.commerce} !`, statut: 409 };
   if (o.sien?.billet) return { erreur: "Une place t’attend déjà. Va d’abord au comptoir.", statut: 409 };
   const tel = o.offres ? telValide(o.tel) : "";
   if (o.offres && !tel) return { erreur: s(o.tel) ? "Ce numéro n’a pas l’air juste." : "Ton numéro, pour recevoir les offres.", statut: 400 };
@@ -247,8 +252,10 @@ export async function auComptoir(supabase: Supabase, c: Carnet, jeton: unknown):
     .lire("photo.jpg")
     .catch(() => null);
   if (photo) await depotDans(supabase, `${dossier(c.id)}/souvenirs`).ecrire(`${souvenir.id}.jpg`, await sharp(photo).resize(720, 960, { fit: "cover" }).jpeg({ quality: 82 }).toBuffer(), "image/jpeg");
-  const carnet: Carnet = { ...c, billet: null, commerces: [...c.commerces, { site, nom: b.commerce, avis: "", le }], souvenirs: [...c.souvenirs, souvenir] };
+  let carnet: Carnet = { ...c, billet: null, commerces: [...c.commerces, { site, nom: b.commerce, avis: "", le }], souvenirs: [...c.souvenirs, souvenir] };
   await ecrireCarnet(supabase, carnet);
+  // (celui qui l'a invité, et lui : amis)
+  if (place) carnet = await devenirAmis(supabase, carnet, place.de);
   const hote = place ? await lireCarnet(supabase, place.de) : null;
   return {
     carnet,

@@ -1,0 +1,317 @@
+"use client";
+
+/**
+ * 👯 AVEC SES AMIS (lot MC5, maquette https://claude.ai/artifact/JZvwP3zqYU1fTMP5GMCbkW, écrans 30 à 43) : ses amis et ce qu'ils
+ * prêtent, prêter les siens, la surprise (celui qu'on surprend la voit d'abord), les messages.
+ */
+import { useCallback, useEffect, useState } from "react";
+import { costume, deQui, ilYA, roleMini, type AmiPublic, type CarnetPublic, type FilPublic, type MessagePublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
+import { Cadenas, EcranMini, Trace } from "../ecrans";
+import { partagerImage } from "../toile";
+
+/** « ton Démon » (« Mon Démon »), « ton Mini-moi » (« Moi »). */
+export const tonRole = (r: RoleMini) => (r === "normal" ? "ton Mini-moi" : roleMini(r).nom.replace(/^Mon/, "ton"));
+const sonRole = (r: RoleMini) => (r === "normal" ? "Mini-moi" : roleMini(r).nom.replace(/^Mon /, ""));
+export const lienDeLaSurprise = (jeton: string) => `${window.location.origin}/m/surprise/${jeton}`;
+const parWhatsApp = (jeton: string) => `https://wa.me/?text=${encodeURIComponent(`Regarde ce que tu viens de dire… ${lienDeLaSurprise(jeton)}`)}`;
+
+/** Sa tête, dans un rond (ou sa première lettre, s'il ne prête rien). */
+export function Rond({ a, taille = 60 }: { a: AmiPublic; taille?: number }) {
+  return (
+    <span className="pm-rond" style={{ width: taille, height: taille }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {a.prets[0]?.image ? <img src={a.prets[0].image} alt="" /> : a.prenom.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+// ─── (30, 31) un ami, et ses Mini-moi ────────────────────────────────────────────────────────────────────────────────────
+
+export function RangeeAmis({ c, ouvrir, inviter }: { c: CarnetPublic; ouvrir: (id: string) => void; inviter: () => void }) {
+  return (
+    <div className="pm-amis">
+      {c.amis.map((a) => (
+        <button key={a.id} type="button" onClick={() => ouvrir(a.id)} data-ami={a.id}>
+          <Rond a={a} taille={68} />
+          <span>{a.prenom}</span>
+        </button>
+      ))}
+      <button type="button" onClick={inviter} data-inviter-un-ami>
+        <span className="pm-rond vide" style={{ width: 68, height: 68 }}>
+          <Trace t="plus" />
+        </span>
+        <span>Inviter</span>
+      </button>
+    </div>
+  );
+}
+export function UnAmi({ a, retour, jouer, demander, ecrire, quitter, attente, erreur }: { a: AmiPublic; retour: () => void; jouer: (r: RoleMini) => void; demander: (r: RoleMini) => Promise<boolean>; ecrire: () => void; quitter: () => void; attente: string; erreur: string }) {
+  const [mot, setMot] = useState("");
+  return (
+    <EcranMini retour={retour} attente={attente} erreur={erreur}>
+      <h1>Les Mini-moi {deQui(a.prenom)}</h1>
+      <p className="pm-sous" role="status">
+        {mot || (a.prets.length ? "Touche celui que tu veux faire parler" : `${a.prenom} n’en prête pas encore. Demande-lui !`)}
+      </p>
+      <div className="pm-roles">
+        {a.prets.map((r) => (
+          <button key={r.cle} type="button" className="pm-role" onClick={() => jouer(r.cle)} data-pret={r.cle}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={r.image} alt="" />
+            <span>{sonRole(r.cle)}</span>
+          </button>
+        ))}
+        {a.fermes.map((r) => (
+          <button key={r} type="button" className="pm-role" onClick={() => void demander(r).then((ok) => ok && setMot(`Demandé ! ${a.prenom} va le voir dans ses messages.`))} data-demander={r}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={costume(r)} alt="" style={{ opacity: 0.6 }} />
+            <span>Demander</span>
+            <Cadenas />
+          </button>
+        ))}
+      </div>
+      <div className="pm-pousse" />
+      <button type="button" className="pm-btn b" onClick={ecrire} data-ecrire-a-lui>
+        Nos messages
+      </button>
+      <button type="button" className="pm-lien" onClick={() => window.confirm(`Ne plus être ami avec ${a.prenom} ? Vos messages et vos surprises disparaissent.`) && quitter()} data-quitter-ami>
+        Ne plus être amis
+      </button>
+    </EcranMini>
+  );
+}
+
+// ─── (41) prêter les siens ───────────────────────────────────────────────────────────────────────────────────────────────
+
+export function Preter({ c, retour, preter, erreur }: { c: CarnetPublic; retour: () => void; preter: (r: RoleMini, oui: boolean) => void; erreur: string }) {
+  return (
+    <EcranMini retour={retour} erreur={erreur}>
+      <h1>Qui peut jouer avec tes amis ?</h1>
+      <p className="pm-sous">Ils peuvent lui faire dire n’importe quoi. Tu découvres la surprise en premier.</p>
+      <div style={{ marginTop: 8 }}>
+        {c.roles.map((r) => {
+          const oui = c.pretes.includes(r.cle);
+          return (
+            <button key={r.cle} type="button" className="pm-regle" role="switch" aria-checked={oui} onClick={() => preter(r.cle, !oui)} data-preter={r.cle}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={r.image} alt="" style={{ width: 84, height: 96, objectFit: "contain", opacity: oui ? 1 : 0.55 }} />
+              <span style={{ flex: 1 }}>
+                <b>{roleMini(r.cle).nom}</b>
+                <small>{oui ? "Mes amis peuvent le faire parler" : "Il reste avec moi"}</small>
+              </span>
+              <span className="pm-inter">
+                <i />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="pm-pousse" />
+      <button type="button" className="pm-btn" onClick={retour}>
+        C’est réglé
+      </button>
+    </EcranMini>
+  );
+}
+
+// ─── (33 à 40) la surprise ───────────────────────────────────────────────────────────────────────────────────────────────
+
+const tousEux = (x: { prenom: string }[]) => x.map((p) => p.prenom).join(" et ");
+export function SurprisePartie({ jeton, pour, encore, retour }: { jeton: string; pour: string[]; encore: () => void; retour: () => void }) {
+  const eux = pour.join(" et ");
+  return (
+    <EcranMini retour={retour}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/api/mini/apercu?s=${jeton}`} alt="Ta surprise, cachée" className="pm-scene" />
+      <h1 style={{ marginTop: 18 }} data-surprise-partie>
+        {eux} {pour.length > 1 ? "la voient" : "la voit"} en premier
+      </h1>
+      <p className="pm-sous">Après, tu pourras la partager partout.</p>
+      <div className="pm-pousse" />
+      <a className="pm-btn" href={parWhatsApp(jeton)} target="_blank" rel="noreferrer" data-prevenir>
+        Prévenir sur WhatsApp
+      </a>
+      <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={encore}>
+        Une autre
+      </button>
+    </EcranMini>
+  );
+}
+export function LaSurprise({ x, retour, meVenger, retirer, encore, attente, erreur }: { x: SurprisePublique; retour: () => void; meVenger: () => void; retirer: () => void; encore: () => void; attente: string; erreur: string }) {
+  const [part, setPart] = useState(false);
+  const partager = () => {
+    setPart(true);
+    void partagerImage(x.image)
+      .catch(() => undefined)
+      .finally(() => setPart(false));
+  };
+  const pasVus = x.pour.filter((p) => !p.vue);
+  return (
+    <EcranMini retour={retour} attente={attente} erreur={erreur}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={x.image} alt={x.visible ? x.texte || "La scène" : "Une scène cachée"} className="pm-scene" data-surprise={x.visible ? "visible" : "cachee"} />
+      <h1 style={{ marginTop: 18 }}>
+        {x.de ? `Regarde ce que ${x.de} te fait dire` : x.visible ? `${tousEux(x.pour)} ${x.pour.length > 1 ? "ont" : "a"} vu ta surprise` : `${tousEux(pasVus)} ne l’${pasVus.length > 1 ? "ont" : "a"} pas encore vue`}
+      </h1>
+      <div className="pm-pousse" />
+      {x.de ? (
+        <>
+          <button type="button" className="pm-btn" onClick={meVenger} data-me-venger>
+            Me venger
+          </button>
+          <div className="pm-cote" style={{ marginTop: 10 }}>
+            <button type="button" className="pm-btn b" onClick={partager} disabled={part} data-partager-surprise>
+              Partager
+            </button>
+            <button type="button" className="pm-btn b" onClick={retirer} data-retirer-surprise>
+              Retirer
+            </button>
+          </div>
+        </>
+      ) : x.visible ? (
+        <>
+          <button type="button" className="pm-btn" onClick={partager} disabled={part} data-partager-partout>
+            Partager partout
+          </button>
+          <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={encore}>
+            Une autre surprise
+          </button>
+        </>
+      ) : (
+        <a className="pm-btn" href={parWhatsApp(x.jeton)} target="_blank" rel="noreferrer">
+          Prévenir sur WhatsApp
+        </a>
+      )}
+      {x.de ? null : (
+        <button type="button" className="pm-lien" onClick={retirer} data-retirer-surprise>
+          La retirer
+        </button>
+      )}
+    </EcranMini>
+  );
+}
+
+// ─── (42, 43) les messages ───────────────────────────────────────────────────────────────────────────────────────────────
+
+const dernierMot = (a: AmiPublic): string => {
+  if (a.surprise) return `${a.prenom} te fait parler`;
+  if (a.vue) return `${a.prenom} a vu ta surprise`;
+  const d = a.dernier;
+  if (!d || d.quoi === "ami") return "Vous êtes amis";
+  if (d.quoi === "mot") return `${d.moi ? "Toi : " : ""}${d.texte}`;
+  if (d.quoi === "demande" && d.role) return d.moi ? "Tu lui as demandé un Mini-moi" : `${a.prenom} veut jouer avec ${tonRole(d.role)}`;
+  return d.moi ? "Ta surprise est partie" : "Une surprise";
+};
+export function Messages({ c, nav, ouvrir, surprendre, inviter }: { c: CarnetPublic; nav: React.ReactNode; ouvrir: (a: AmiPublic) => void; surprendre: () => void; inviter: () => void }) {
+  return (
+    <EcranMini nav={nav}>
+      <h1>Messages</h1>
+      <div className="pm-facons">
+        {c.amis.map((a) => (
+          <button key={a.id} type="button" className={`pm-facon${a.nouveaux ? " premiere" : ""}`} onClick={() => ouvrir(a)} data-fil={a.id} data-nouveau={a.nouveaux ? "" : undefined}>
+            <Rond a={a} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <b>{a.prenom}</b>
+              <small style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{dernierMot(a)}</small>
+            </span>
+            {a.surprise ? <span className="pm-mystere">?</span> : null}
+          </button>
+        ))}
+      </div>
+      {c.amis.length ? null : (
+        <p className="pm-sous" style={{ marginTop: 40 }}>
+          Quand un ami vient avec toi, vos Mini-moi se parlent ici.
+        </p>
+      )}
+      <div className="pm-pousse" />
+      <button type="button" className="pm-btn" onClick={c.amis.length ? surprendre : inviter} data-surprendre>
+        {c.amis.length ? "Surprendre un ami" : "Inviter un ami"}
+      </button>
+    </EcranMini>
+  );
+}
+
+type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<{ fil?: FilPublic } | null>;
+export function Conversation({ c, a, appel, retour, voir, preter, meVenger, erreur, attente }: { c: CarnetPublic; a: AmiPublic; appel: Appel; retour: () => void; voir: (jeton: string) => void; preter: (r: RoleMini) => void; meVenger: () => void; erreur: string; attente: string }) {
+  const [fil, setFil] = useState<FilPublic | null>(null);
+  const [texte, setTexte] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const relire = useCallback(() => appel("fil", { ami: a.id }).then((j) => j?.fil && setFil(j.fil)), [appel, a.id]);
+  useEffect(() => {
+    void relire();
+    const t = window.setInterval(() => document.visibilityState === "visible" && void relire(), 20_000);
+    return () => window.clearInterval(t);
+  }, [relire]);
+  const nb = fil?.messages.length ?? 0;
+  useEffect(() => {
+    if (nb) window.scrollTo(0, document.documentElement.scrollHeight);
+  }, [nb]);
+  const envoyer = async () => {
+    setEnvoi(true);
+    const j = await appel("mot", { ami: a.id, texte });
+    setEnvoi(false);
+    if (!j?.fil) return;
+    setFil(j.fil);
+    setTexte("");
+  };
+  const ligne = (m: MessagePublic) => {
+    if (m.quoi === "mot") return <p className={`pm-mot${m.moi ? " moi" : ""}`}>{m.texte}</p>;
+    if (m.quoi === "ami") return <p className="pm-sous">Vous êtes amis</p>;
+    if (m.quoi === "demande") {
+      const prete = c.pretes.includes(m.role);
+      if (m.moi) return <p className="pm-sous">Tu lui as demandé son Mini-moi : {sonRole(m.role)}</p>;
+      return (
+        <div className="pm-mot" data-demande={m.role}>
+          Je peux jouer avec {tonRole(m.role)} ?
+          {prete ? (
+            <small>Tu le prêtes</small>
+          ) : (
+            <button type="button" className="pm-btn b" style={{ marginTop: 8 }} onClick={() => preter(m.role)} data-dire-oui>
+              Oui, je le prête
+            </button>
+          )}
+        </div>
+      );
+    }
+    const x = m.surprise;
+    if (!x) return <p className="pm-sous">Une surprise retirée</p>;
+    return (
+      <button type="button" className={`pm-carte${m.moi ? " moi" : ""}`} onClick={() => voir(x.jeton)} aria-label={x.visible ? x.texte || "Une surprise" : m.moi ? "Ta surprise, pas encore vue" : "Une surprise pour toi"} data-carte-surprise={x.visible ? "visible" : "cachee"}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={x.image} alt="" />
+        {x.visible ? null : <span>{m.moi ? "Pas encore vue" : "?"}</span>}
+      </button>
+    );
+  };
+  return (
+    <EcranMini retour={retour} titre={a.prenom} erreur={erreur} attente={attente}>
+      <div className="pm-fil" data-conversation={a.id}>
+        {fil?.messages.map((m, i) => {
+          const jour = ilYA(m.le);
+          return (
+            <div key={m.id} style={{ display: "contents" }}>
+              {i === 0 || ilYA(fil.messages[i - 1].le) !== jour ? <small className="pm-jour">{jour}</small> : null}
+              {ligne(m)}
+            </div>
+          );
+        })}
+      </div>
+      <div className="pm-pousse" />
+      <form
+        className="pm-ecrire"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (texte.trim() && !envoi) void envoyer();
+        }}
+      >
+        <input className="pm-champ" value={texte} maxLength={240} onChange={(e) => setTexte(e.target.value)} placeholder={`Écrire à ${a.prenom}`} aria-label={`Écrire à ${a.prenom}`} data-mot />
+        <button type="submit" disabled={!texte.trim() || envoi} aria-label="Envoyer" data-envoyer-mot>
+          <Trace t="envoi" />
+        </button>
+      </form>
+      <button type="button" className="pm-btn" style={{ marginTop: 10 }} onClick={meVenger} data-le-surprendre>
+        Faire parler {a.prenom}
+      </button>
+    </EcranMini>
+  );
+}

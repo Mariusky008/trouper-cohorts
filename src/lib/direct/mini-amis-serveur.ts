@@ -1,0 +1,290 @@
+/**
+ * 👯 LE PETIT CLIKME — LES AMIS, PRÊTER SES MINI-MOI, LA SURPRISE, LES MESSAGES (lot MC5, `docs/univers/mini-clikme.md` § 3.4
+ * et 3.5).
+ *
+ * Deux amis : l'un a gardé une place à l'autre, qui est venu (ou qui connaissait déjà ce commerce). Chacun choisit les Mini-moi
+ * qu'il prête ; les prêter, c'est accepter d'être surpris : son ami écrit tout ce que son Mini-moi dit, sans lui demander. Lui,
+ * il la découvre EN PREMIER. Tant qu'il ne l'a pas vue, l'auteur ne reçoit pas l'image finie ; retirée, elle disparaît partout.
+ *
+ * Rangé dans le seau privé :
+ *   · `mini/_fils/<a>-<b>.json` : ce que se disent deux amis (leurs mots, leurs surprises, ce qu'ils se demandent) ;
+ *   · `mini/_surprises/<empreinte du jeton>.json`, `.jpg`, `-flou.jpg` : une surprise, et l'image cachée que montre son lien.
+ */
+import { createHash, randomBytes } from "node:crypto";
+import type { createAdminClient } from "@/lib/supabase/admin";
+import { depotDans, signer } from "./ma-figurine-serveur";
+import { AMIS_PAR_SCENE, JETON_MINI, MOT_MAX, estRoleMini, ideeMini, type AmiPublic, type Carnet, type FilPublic, type MessagePublic, type RoleMini, type Souvenir, type SurprisePublique } from "./mini-clikme";
+import { dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
+import { motInterdit } from "./mots-interdits";
+import { court } from "./serie-pro-semaine";
+import sharp from "sharp";
+
+type Supabase = ReturnType<typeof createAdminClient>;
+type Resultat<T> = T | { erreur: string; statut: number };
+type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" });
+type Fil = { messages: Message[]; /** jusqu'où chacun a lu */ lu: Record<string, string> };
+type Surprise = {
+  version: 1;
+  de: string;
+  prenomDe: string;
+  le: string;
+  place: "photo" | "bord";
+  /** ce que dit son Mini-moi à lui */
+  texte: string;
+  role: RoleMini;
+  pour: { id: string; prenom: string; role: RoleMini; texte: string; vue: string | null }[];
+};
+const FILS = "mini/_fils";
+const SURPRISES = "mini/_surprises";
+const AMIS_MAX = 60;
+const MESSAGES_MAX = 300;
+const SURPRISES_PAR_JOUR = 20;
+const s = (v: unknown) => (v == null ? "" : String(v)).trim();
+const empreinte = (jeton: string) => createHash("sha256").update(`clikme-surprise:${jeton}`).digest("hex");
+const nomDuFil = (a: string, b: string) => `${[a, b].sort().join("-")}.json`;
+
+async function lireJson<T>(supabase: Supabase, d: string, nom: string): Promise<T | null> {
+  const b = await depotDans(supabase, d)
+    .lire(nom)
+    .catch(() => null);
+  try {
+    const v = JSON.parse(b?.toString("utf8") || "null");
+    return v && typeof v === "object" ? (v as T) : null;
+  } catch {
+    return null;
+  }
+}
+const ecrire = async (supabase: Supabase, d: string, nom: string, o: unknown) => {
+  if (!(await depotDans(supabase, d).ecrire(nom, Buffer.from(JSON.stringify(o)), "application/json"))) throw new Error("message refusé par le stockage");
+};
+const lireFil = async (supabase: Supabase, a: string, b: string): Promise<Fil> => (await lireJson<Fil>(supabase, FILS, nomDuFil(a, b))) ?? { messages: [], lu: {} };
+const lireSurprise = (supabase: Supabase, jeton: string) => (JETON_MINI.test(jeton) ? lireJson<Surprise>(supabase, SURPRISES, `${empreinte(jeton)}.json`) : Promise.resolve(null));
+type SansDate<T> = T extends unknown ? Omit<T, "id" | "de" | "le"> : never;
+async function dire(supabase: Supabase, de: string, a: string, m: SansDate<Message>): Promise<void> {
+  // (relu juste avant d'écrire : ils s'écrivent parfois en même temps)
+  const f = await lireFil(supabase, de, a);
+  const le = new Date().toISOString();
+  await ecrire(supabase, FILS, nomDuFil(de, a), { messages: [...f.messages, { id: nouvelId(10), de, le, ...m }].slice(-MESSAGES_MAX), lu: { ...f.lu, [de]: le } });
+}
+
+// ─── devenir amis, ne plus l'être ────────────────────────────────────────────────────────────────────────────────────────
+
+export const sontAmis = (c: Carnet, id: string) => Boolean(c.amis?.some((a) => a.id === id));
+/** 🤝 Écrit dans les deux carnets ; rend le sien à jour. */
+export async function devenirAmis(supabase: Supabase, c: Carnet, id: string): Promise<Carnet> {
+  const autre = c.id === id ? null : await lireCarnet(supabase, id);
+  if (!autre) return c;
+  const le = new Date().toISOString();
+  const avec = (x: Carnet, y: Carnet): Carnet => (sontAmis(x, y.id) || (x.amis?.length ?? 0) >= AMIS_MAX ? x : { ...x, amis: [...(x.amis ?? []), { id: y.id, prenom: y.prenom, le }] });
+  const [moi, lui] = [avec(c, autre), avec(autre, c)];
+  if (lui !== autre) {
+    await ecrireCarnet(supabase, lui);
+    await dire(supabase, c.id, autre.id, { quoi: "ami" });
+  }
+  if (moi !== c) await ecrireCarnet(supabase, moi);
+  return moi;
+}
+/** 🚪 Ne plus être amis : leurs messages et leurs surprises disparaissent des deux côtés. */
+export async function quitterAmi(supabase: Supabase, c: Carnet, id: unknown): Promise<Carnet> {
+  const a = c.amis?.find((x) => x.id === id);
+  if (!a) return c;
+  const f = await lireFil(supabase, c.id, a.id);
+  for (const m of f.messages) if (m.quoi === "surprise") await detruireSurprise(supabase, m.surprise);
+  await depotDans(supabase, FILS)
+    .effacer(nomDuFil(c.id, a.id))
+    .catch(() => undefined);
+  const autre = await lireCarnet(supabase, a.id);
+  if (autre) await ecrireCarnet(supabase, { ...autre, amis: autre.amis?.filter((x) => x.id !== c.id) });
+  // (relu : ses souvenirs de surprises viennent d'être retirés)
+  const frais = (await lireCarnet(supabase, c.id)) ?? c;
+  const carnet = { ...frais, amis: frais.amis?.filter((x) => x.id !== a.id) };
+  await ecrireCarnet(supabase, carnet);
+  return carnet;
+}
+/** 🗑️ « Tout effacer » : il quitte tous ses amis. */
+export async function oublierAmis(supabase: Supabase, c: Carnet): Promise<void> {
+  let x = c;
+  for (const a of c.amis ?? []) x = await quitterAmi(supabase, x, a.id);
+}
+
+// ─── prêter ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** 🤲 Un Mini-moi prêté à ses amis, ou repris (rien n'est prêté tant qu'il ne l'a pas dit). */
+export async function preter(supabase: Supabase, c: Carnet, role: unknown, oui: boolean): Promise<Resultat<{ carnet: Carnet }>> {
+  if (!estRoleMini(role) || !c.roles[role]) return { erreur: "Ce Mini-moi est encore fermé.", statut: 400 };
+  const pretes = (c.pretes ?? []).filter((r) => r !== role);
+  const carnet = { ...c, pretes: oui ? [...pretes, role] : pretes };
+  await ecrireCarnet(supabase, carnet);
+  return { carnet };
+}
+/** ✋ « Tu me prêtes ton Démon ? » (une fois par rôle, tant qu'il n'a pas répondu en le prêtant). */
+export async function demanderRole(supabase: Supabase, c: Carnet, ami: unknown, role: unknown): Promise<Resultat<{ ok: true }>> {
+  const a = c.amis?.find((x) => x.id === ami);
+  if (!a || !estRoleMini(role)) return { erreur: "Ton ami n’est plus là.", statut: 404 };
+  const f = await lireFil(supabase, c.id, a.id);
+  if (!f.messages.some((m) => m.quoi === "demande" && m.de === c.id && m.role === role)) await dire(supabase, c.id, a.id, { quoi: "demande", role });
+  return { ok: true };
+}
+
+// ─── ce qu'il voit ───────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const imagesPretees = (supabase: Supabase, x: Carnet) => Promise.all((x.pretes ?? []).filter((r) => x.roles[r]).map(async (cle) => ({ cle, image: await signer(supabase, `${dossier(x.id)}/roles/${cle}/mini.webp`, 86_400).catch(() => "") })));
+/** 👯 Ses amis : ce qu'ils prêtent, le dernier message, la surprise qui l'attend. */
+export async function amisPublics(supabase: Supabase, c: Carnet): Promise<AmiPublic[]> {
+  const tous = await Promise.all(
+    (c.amis ?? []).map(async (a): Promise<AmiPublic | null> => {
+      const [x, f] = await Promise.all([lireCarnet(supabase, a.id), lireFil(supabase, c.id, a.id)]);
+      if (!x) return null;
+      const prets = await imagesPretees(supabase, x);
+      const m = f.messages.at(-1);
+      const nouveaux = f.messages.filter((y) => y.de !== c.id && y.le > (f.lu[c.id] ?? ""));
+      let surprise: string | null = null;
+      for (const y of f.messages) {
+        if (y.quoi !== "surprise" || y.de === c.id || surprise) continue;
+        if ((await lireSurprise(supabase, y.surprise))?.pour.some((p) => p.id === c.id && !p.vue)) surprise = y.surprise;
+      }
+      // (une surprise que son ami vient de voir : c'est une nouvelle aussi)
+      const vues: string[] = [];
+      for (const y of f.messages) if (y.quoi === "surprise" && y.de === c.id && ((await lireSurprise(supabase, y.surprise))?.pour.find((p) => p.id === a.id)?.vue ?? "") > (f.lu[c.id] ?? "")) vues.push(y.surprise);
+      return {
+        id: a.id,
+        prenom: x.prenom,
+        prets,
+        fermes: (Object.keys(x.roles) as RoleMini[]).filter((r) => !x.pretes?.includes(r)),
+        dernier: m ? { quoi: m.quoi, texte: m.quoi === "mot" ? m.texte : "", role: m.quoi === "demande" ? m.role : null, moi: m.de === c.id, le: m.le } : null,
+        nouveaux: nouveaux.length + vues.length,
+        surprise,
+        vue: vues.at(-1) ?? null,
+      };
+    }),
+  );
+  return tous.filter((a) => a !== null).sort((a, b) => (b.dernier?.le ?? "").localeCompare(a.dernier?.le ?? ""));
+}
+
+/** Une surprise, vue par lui : son image seulement s'il a le droit de la voir. */
+async function surprisePublique(supabase: Supabase, jeton: string, c: Carnet): Promise<SurprisePublique | null> {
+  const x = await lireSurprise(supabase, jeton);
+  const moi = x?.pour.find((p) => p.id === c.id);
+  if (!x || (x.de !== c.id && !moi)) return null;
+  const tousVus = x.pour.every((p) => p.vue);
+  const visible = moi ? Boolean(moi.vue) : tousVus;
+  const image = await signer(supabase, `${SURPRISES}/${empreinte(jeton)}${visible ? "" : "-flou"}.jpg`, 86_400).catch(() => "");
+  return { jeton, de: x.de === c.id ? "" : x.prenomDe, ami: x.de === c.id ? "" : x.de, pour: x.pour.map((p) => ({ prenom: p.prenom, vue: Boolean(p.vue) })), le: x.le, visible, image, texte: visible ? (moi ?? x).texte : "" };
+}
+/** 💬 Leur conversation (l'ouvrir, c'est l'avoir lue). */
+export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Promise<Resultat<{ fil: FilPublic }>> {
+  const a = c.amis?.find((x) => x.id === ami);
+  if (!a) return { erreur: "Ton ami n’est plus là.", statut: 404 };
+  const f = await lireFil(supabase, c.id, a.id);
+  if (f.messages.length) await ecrire(supabase, FILS, nomDuFil(c.id, a.id), { ...f, lu: { ...f.lu, [c.id]: new Date().toISOString() } });
+  const messages = await Promise.all(
+    f.messages.slice(-60).map(async (m): Promise<MessagePublic> => {
+      const base = { id: m.id, moi: m.de === c.id, le: m.le };
+      if (m.quoi === "surprise") return { ...base, quoi: "surprise", surprise: await surprisePublique(supabase, m.surprise, c) };
+      if (m.quoi === "demande") return { ...base, quoi: "demande", role: m.role };
+      return m.quoi === "mot" ? { ...base, quoi: "mot", texte: m.texte } : { ...base, quoi: "ami" };
+    }),
+  );
+  return { fil: { ami: a.id, prenom: a.prenom, messages } };
+}
+/** ✍️ Un mot à son ami. */
+export async function ecrireMot(supabase: Supabase, c: Carnet, ami: unknown, texte: unknown): Promise<Resultat<{ fil: FilPublic }>> {
+  const a = c.amis?.find((x) => x.id === ami);
+  const t = court(texte, MOT_MAX);
+  if (!a) return { erreur: "Ton ami n’est plus là.", statut: 404 };
+  if (!t) return { erreur: "Écris-lui un mot.", statut: 400 };
+  if (motInterdit(t)) return { erreur: "Pas ce mot-là. Trouve mieux !", statut: 400 };
+  await dire(supabase, c.id, a.id, { quoi: "mot", texte: t });
+  return filPublic(supabase, c, a.id);
+}
+
+// ─── la surprise ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export type SurpriseRecue = { place: unknown; textes: unknown; role: unknown; amis: unknown; image: unknown };
+/** 🎁 Il a tout écrit, même ce que disent ses amis. Elle part : eux la voient d'abord. */
+export async function envoyerSurprise(supabase: Supabase, c: Carnet, o: SurpriseRecue): Promise<Resultat<{ jeton: string }>> {
+  const max = ideeMini("photo")!.max;
+  const role = estRoleMini(o.role) ? o.role : c.role;
+  if (!c.roles[role]) return { erreur: "Ce Mini-moi est encore fermé.", statut: 400 };
+  if (!(c.pretes ?? []).some((r) => c.roles[r])) return { erreur: "Prête d’abord un Mini-moi : il faut qu’il puisse se venger !", statut: 409 };
+  const demandes = (Array.isArray(o.amis) ? o.amis : []).slice(0, AMIS_PAR_SCENE) as { id?: unknown; role?: unknown }[];
+  if (!demandes.length || new Set(demandes.map((d) => d?.id)).size !== demandes.length) return { erreur: "Avec quel ami ?", statut: 400 };
+  const textes = (Array.isArray(o.textes) ? o.textes : []).slice(0, demandes.length + 1).map((t) => court(t, max));
+  if (textes.some((t) => motInterdit(t))) return { erreur: "Pas ce mot-là. Trouve mieux !", statut: 400 };
+  const pour: Surprise["pour"] = [];
+  for (const [k, d] of demandes.entries()) {
+    const x = sontAmis(c, s(d?.id)) ? await lireCarnet(supabase, s(d?.id)) : null;
+    if (!x || !estRoleMini(d.role)) return { erreur: "Ton ami n’est plus là.", statut: 404 };
+    if (!x.roles[d.role] || !x.pretes?.includes(d.role)) return { erreur: `${x.prenom} ne prête plus ce Mini-moi.`, statut: 409 };
+    pour.push({ id: x.id, prenom: x.prenom, role: d.role, texte: textes[k + 1] ?? "", vue: null });
+  }
+  const le = new Date().toISOString();
+  const jour = (c.surprises ?? []).filter((x) => x.slice(0, 10) === le.slice(0, 10));
+  if (jour.length >= SURPRISES_PAR_JOUR) return { erreur: "Il est fatigué ! Il rejoue demain.", statut: 429 };
+  const image = await imageRecue(o.image);
+  if (!image) return { erreur: "L’image n’est pas arrivée. Réessaie.", statut: 400 };
+  const jeton = randomBytes(24).toString("base64url");
+  const e = empreinte(jeton);
+  const d = depotDans(supabase, SURPRISES);
+  // (l'image cachée : on devine deux silhouettes, on ne lit rien)
+  const flou = await sharp(image).resize(630, 788).blur(34).modulate({ brightness: 0.6 }).jpeg({ quality: 70 }).toBuffer();
+  if (!(await d.ecrire(`${e}.jpg`, image, "image/jpeg")) || !(await d.ecrire(`${e}-flou.jpg`, flou, "image/jpeg"))) throw new Error("surprise refusée par le stockage");
+  await ecrire(supabase, SURPRISES, `${e}.json`, { version: 1, de: c.id, prenomDe: c.prenom, le, place: o.place === "bord" ? "bord" : "photo", texte: textes[0] ?? "", role, pour } satisfies Surprise);
+  for (const p of pour) await dire(supabase, c.id, p.id, { quoi: "surprise", surprise: jeton });
+  await ecrireCarnet(supabase, { ...c, surprises: [...jour, le] });
+  return { jeton };
+}
+/** 👀 Il la regarde : s'il est celui qu'on surprend, elle est vue, et devient un souvenir. Vue par tous, l'auteur l'a aussi. */
+export async function voirSurprise(supabase: Supabase, c: Carnet, jeton: unknown): Promise<Resultat<{ carnet: Carnet; surprise: SurprisePublique }>> {
+  const x = await lireSurprise(supabase, s(jeton));
+  const moi = x?.pour.find((p) => p.id === c.id);
+  if (!x || (x.de !== c.id && !moi)) return { erreur: "Cette surprise n’est plus là.", statut: 410 };
+  let carnet = c;
+  if (moi && !moi.vue) {
+    const pour = x.pour.map((p) => (p === moi ? { ...p, vue: new Date().toISOString() } : p));
+    await ecrire(supabase, SURPRISES, `${empreinte(s(jeton))}.json`, { ...x, pour });
+    const image = await depotDans(supabase, SURPRISES).lire(`${empreinte(s(jeton))}.jpg`);
+    const auteur = await lireCarnet(supabase, x.de);
+    if (image) {
+      carnet = await souvenirDeSurprise(supabase, c, s(jeton), image, { role: moi.role, texte: moi.texte, place: x.place, avec: [x.prenomDe, ...pour.filter((p) => p.id !== c.id).map((p) => p.prenom)] });
+      if (auteur && pour.every((p) => p.vue)) await souvenirDeSurprise(supabase, auteur, s(jeton), image, { role: x.role, texte: x.texte, place: x.place, avec: pour.map((p) => p.prenom) });
+    }
+  }
+  const surprise = await surprisePublique(supabase, s(jeton), c);
+  return surprise ? { carnet, surprise } : { erreur: "Cette surprise n’est plus là.", statut: 410 };
+}
+async function souvenirDeSurprise(supabase: Supabase, c: Carnet, jeton: string, image: Buffer, o: { role: RoleMini; texte: string; place: "photo" | "bord"; avec: string[] }): Promise<Carnet> {
+  const souvenir: Souvenir = { id: nouvelId(10), le: new Date().toISOString(), lieu: "", phrase: o.texte, role: o.role, scene: { idee: "photo", place: o.place, textes: [o.texte] }, avec: o.avec, surprise: jeton };
+  await depotDans(supabase, `${dossier(c.id)}/souvenirs`).ecrire(`${souvenir.id}.jpg`, image, "image/jpeg");
+  const carnet = { ...c, souvenirs: [...c.souvenirs, souvenir] };
+  await ecrireCarnet(supabase, carnet);
+  return carnet;
+}
+/** 🙈 « Retirer » (celui qu'on surprend, ou l'auteur) : elle disparaît partout, des souvenirs aussi. */
+export async function retirerSurprise(supabase: Supabase, c: Carnet, jeton: unknown): Promise<Resultat<{ carnet: Carnet }>> {
+  const x = await lireSurprise(supabase, s(jeton));
+  if (x && x.de !== c.id && !x.pour.some((p) => p.id === c.id)) return { erreur: "Cette surprise n’est plus là.", statut: 410 };
+  await detruireSurprise(supabase, s(jeton));
+  return { carnet: (await lireCarnet(supabase, c.id)) ?? c };
+}
+async function detruireSurprise(supabase: Supabase, jeton: string): Promise<void> {
+  const x = await lireSurprise(supabase, jeton);
+  if (!x) return;
+  const e = empreinte(jeton);
+  const d = depotDans(supabase, SURPRISES);
+  for (const id of [x.de, ...x.pour.map((p) => p.id)]) {
+    const c = await lireCarnet(supabase, id);
+    const siens = c?.souvenirs.filter((y) => y.surprise === jeton) ?? [];
+    if (!c || !siens.length) continue;
+    for (const y of siens) await depotDans(supabase, `${dossier(id)}/souvenirs`).effacer(`${y.id}.jpg`);
+    await ecrireCarnet(supabase, { ...c, souvenirs: c.souvenirs.filter((y) => y.surprise !== jeton) });
+  }
+  // (le json en dernier : une coupure au milieu laisse de quoi recommencer)
+  for (const nom of [`${e}.jpg`, `${e}-flou.jpg`, `${e}.json`]) await d.effacer(nom);
+}
+/** 🔗 L'aperçu de son lien dans WhatsApp : qui l'envoie, et l'image cachée. */
+export async function apercuSurprise(supabase: Supabase, jeton: string): Promise<{ de: string; image: Buffer } | null> {
+  const x = await lireSurprise(supabase, jeton);
+  const image = x ? await depotDans(supabase, SURPRISES).lire(`${empreinte(jeton)}-flou.jpg`).catch(() => null) : null;
+  return x && image ? { de: x.prenomDe, image } : null;
+}

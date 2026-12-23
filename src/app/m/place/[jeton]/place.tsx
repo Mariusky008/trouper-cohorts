@@ -40,14 +40,14 @@ export function MaPlace({ jeton }: { jeton: string }) {
   const reserver = async (deja = "") => {
     setErreur("");
     setAttente(deja ? "On garde ta place…" : "Ton Mini-moi arrive. Une petite minute…");
-    const r = await appelMini<{ mini: string }>({ action: "reserver", place: jeton, ...(deja ? { jeton: deja } : { selfie, ...f }) });
+    const r = await appelMini<{ mini: string; amis: boolean }>({ action: "reserver", place: jeton, ...(deja ? { jeton: deja } : { selfie, ...f }) });
     if (r.erreur !== undefined || !r.mini) {
       setAttente("");
       setErreur(r.erreur ?? "Ça n’a pas marché. Réessaie.");
       return;
     }
     garderSurLeTelephone(r.mini);
-    window.location.assign(`/m/${r.mini}`);
+    window.location.assign(`/m/${r.mini}${r.amis ? "#amis" : ""}`);
   };
 
   if (p === undefined)
