@@ -81,8 +81,8 @@ Prix TTC. Avant de payer : « J'ai 18 ans ou plus » ou « Un parent est d'accor
 
 ## 4. La technique
 
-- **Interrupteur** : `miniAllumee()` (`mini-clikme.ts`) : `MINI_OUVERT` dans le code, ou `CLIKME_MINI=1`. Éteint, la page
-  de l'avis reste celle d'aujourd'hui et `/m/…` répond 404.
+- **Interrupteur** : `MINI_OUVERT` (`mini-clikme.ts`), allumé le 23 décembre 2026 sur le oui du propriétaire, pour son
+  essai. Éteint (`false`), la page de l'avis redevient celle d'avant et `/m/…` répond 404.
 - **Adresses** : `/m/<jeton>` (son petit ClikMe), `/m/place/<jeton>` (la place réservée), `/m/surprise/<jeton>`,
   `/m/comptoir/<jeton du pro>` (le QR), `/m/paye` (retour de Stripe). Route : `/api/mini`.
 - **Rangement**, dans le seau privé, comme ClikMe Pro (aucune migration) : `mini/<id>/carnet.json` (lui, ses rôles, ses

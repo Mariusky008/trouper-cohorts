@@ -7,8 +7,8 @@ import { prenomAvis } from "./serie-pro-avis";
 import { consigneAutreTenue, consigneSelfieEnTenue } from "./serie-pro";
 import { court } from "./serie-pro-semaine";
 
-/** L'interrupteur : à passer à `true` quand les lots MC1 à MC4 sont en ligne et essayés par le propriétaire. */
-const MINI_OUVERT = false;
+/** L'interrupteur : allumé le 23 décembre 2026 sur le oui du propriétaire. `false` : `/m/…` répond 404, l'avis redevient celui d'avant. */
+const MINI_OUVERT = true;
 export const miniAllumee = () => MINI_OUVERT || process.env.CLIKME_MINI === "1";
 
 // ─── les six rôles ───────────────────────────────────────────────────────────────────────────────────────────────────────
