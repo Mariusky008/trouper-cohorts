@@ -24,11 +24,13 @@ export type SceneMini = {
   place: PlaceMini;
   /** ce qu'il dit, sa phrase, les deux choix ou les deux répliques */
   textes: string[];
-  /** un Mini-moi ; deux pour « Ange et Démon » (le Démon d'abord) */
+  /** un Mini-moi ; ou deux, côte à côte sur le bord (« Ange et Démon », ou un ami venu s'asseoir) */
   qui: Silhouette[];
   fonds: (HTMLImageElement | null)[];
   pose: Pose;
   badge: string;
+  /** 💺 une place vide à côté de lui, sur le bord */
+  siege?: boolean;
 };
 /** Les lettres de la page, prêtes pour un canvas. */
 export type Lettres = { bd: string; texte: string; titre: string };
@@ -229,14 +231,14 @@ export function dessinerScene(g: CanvasRenderingContext2D, L: Lettres, s: SceneM
   // où ils sont assis
   const poses: Pose[] = !surLeBord
     ? [poseDansLImage(s.pose)]
-    : s.idee === "dispute"
+    : s.qui.length > 1
       ? [
           { x: 270, y: BORD, h: 560 },
           { x: 810, y: BORD, h: 560 },
         ]
-      : [{ x: s.idee === "question" ? 250 : s.idee === "choix" ? 270 : LARGE / 2, y: BORD, h: s.idee === "photo" ? 640 : 600 }];
+      : [{ x: s.idee === "question" ? 250 : s.idee === "choix" || s.siege ? 270 : LARGE / 2, y: BORD, h: s.idee === "photo" ? 640 : 600 }];
   if (s.idee === "question") [600, 890].forEach((x) => siege(g, L, x));
-  if (s.idee === "choix") siege(g, L, LARGE * 0.75);
+  if (s.idee === "choix" || s.siege) siege(g, L, LARGE * 0.75);
   const mini = s.qui.map((q, k) => {
     const b = boiteDe(q, poses[k]);
     if (!surLeBord) {
@@ -254,7 +256,7 @@ export function dessinerScene(g: CanvasRenderingContext2D, L: Lettres, s: SceneM
     g.drawImage(q.img, b.x, b.y, b.l, b.h);
     return b;
   });
-  const deux = s.idee === "dispute";
+  const deux = s.qui.length > 1;
   const bulles =
     s.idee === "photo" || deux
       ? mini.map((b, k) => bulle(g, L, s.textes[k] || "", { x: poses[k].x, y: b.y }, deux ? 480 : 700, deux ? [20 + k * 530, 530 + k * 530] : [24, LARGE - 24], k ? "#ffe27a" : "#fff"))

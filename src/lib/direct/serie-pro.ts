@@ -285,6 +285,8 @@ const TENUE: Record<"ange" | "demon", string> = {
 };
 /** 😇😈 L'Ange et le Démon du patron, à partir de son Mini-moi. */
 export const consigneAngeDemon = (cote: "ange" | "demon") => `${TENUE[cote]} ${MEME} Now ${ASSIS}`;
+/** 🎭 Son Mini-moi dans une autre tenue (les rôles du petit ClikMe, `mini-clikme.ts`) : le même visage. */
+export const consigneAutreTenue = (tenue: string) => `Transform this exact figurine: ${tenue}. ${MEME} Now ${ASSIS}`;
 /** 🎭 Un personnage inventé (le client fidèle…) : dans le style exact de la figurine de référence, mais quelqu'un d'autre. */
 export function consigneInvente(o: { role: Role; nom: string; metier: string; metierCommerce: string }): string {
   const qui: Partial<Record<Role, string>> = {

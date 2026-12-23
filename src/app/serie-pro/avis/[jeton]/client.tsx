@@ -278,7 +278,7 @@ export function ClientAvis({ jeton }: { jeton: string }) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ jeton: mini.jeton, action: "figurant", oui }),
     }).catch(() => null);
-    window.location.assign(`/m/${mini.jeton}`);
+    window.location.assign(`/m/${mini.jeton}#inviter`);
   };
 
   const partager = async () => {

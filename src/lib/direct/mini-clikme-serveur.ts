@@ -18,11 +18,12 @@ import { court } from "./serie-pro-semaine";
 import { telValide, type AvisClient } from "./serie-pro-avis";
 import { avisDuClientParId, dossierAvisClient, dossierAvis, marquerCarnet, retirerAvis } from "./serie-pro-avis-serveur";
 import type { Serie } from "./serie-pro";
+import { billetPublic, clesDe, oublierPlaces, photoDuPro, placesDuCarnet } from "./mini-places-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T | { erreur: string; statut: number };
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
-const dossier = (id: string) => `mini/${id}`;
+export const dossier = (id: string) => `mini/${id}`;
 const LIENS = "mini/_liens";
 const empreinte = (jeton: string) => createHash("sha256").update(`clikme-mini:${jeton}`).digest("hex");
 const enJson = (o: unknown) => Buffer.from(JSON.stringify(o));
@@ -35,11 +36,11 @@ const json = (b: Buffer | null): Record<string, unknown> => {
   }
 };
 /** Un identifiant de `n` signes (hexadécimal). */
-const nouvelId = (n: number) => randomBytes(n).toString("hex").slice(0, n);
+export const nouvelId = (n: number) => randomBytes(n).toString("hex").slice(0, n);
 
 // ─── le carnet et son lien ───────────────────────────────────────────────────────────────────────────────────────────────
 
-async function lireCarnet(supabase: Supabase, id: string): Promise<Carnet | null> {
+export async function lireCarnet(supabase: Supabase, id: string): Promise<Carnet | null> {
   if (!ID_MINI.test(id)) return null;
   const o = json(await depotDans(supabase, dossier(id)).lire("carnet.json").catch(() => null));
   return o.id === id ? (o as unknown as Carnet) : null;
@@ -53,7 +54,7 @@ export async function carnetDuLien(supabase: Supabase, jeton: string): Promise<C
   const o = json(await depotDans(supabase, LIENS).lire(`${empreinte(jeton)}.json`).catch(() => null));
   return lireCarnet(supabase, s(o.id));
 }
-async function nouveauLien(supabase: Supabase, id: string): Promise<string> {
+export async function nouveauLien(supabase: Supabase, id: string): Promise<string> {
   const jeton = randomBytes(24).toString("base64url");
   await depotDans(supabase, LIENS).ecrire(`${empreinte(jeton)}.json`, enJson({ id, le: new Date().toISOString() }), "application/json");
   return jeton;
@@ -126,13 +127,15 @@ export async function carnetPublic(supabase: Supabase, c: Carnet): Promise<Carne
       return { cle: r.cle, image, ratio: Number(mesure.ratio) || 0.6 };
     }),
   );
+  const chez = c.commerces.at(-1);
+  const [places, billet, photo] = await Promise.all([placesDuCarnet(supabase, c), billetPublic(supabase, c), chez ? photoDuPro(supabase, chez.site) : Promise.resolve("")]);
   const souvenirs = await Promise.all(
     [...c.souvenirs]
       .reverse()
       .slice(0, 60)
       .map(async (x) => ({ ...x, photo: await signer(supabase, `${dossier(c.id)}/souvenirs/${x.id}.jpg`, 86_400).catch(() => "") })),
   );
-  return { prenom: c.prenom, ville: c.ville, role: c.role, roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces[0]?.nom ?? "", ne: c.cree, souvenirs };
+  return { prenom: c.prenom, ville: c.ville, role: c.role, roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, cles: clesDe(c, places), places, billet };
 }
 
 /** Qui joue : un rôle déjà ouvert. */
@@ -195,6 +198,7 @@ export async function effacerCarnet(supabase: Supabase, c: Carnet, jeton: string
     const a = await avisDuClientParId(supabase, x.site, x.avis).catch(() => null);
     if (a) await retirerAvis(supabase, x.site, a);
   }
+  await oublierPlaces(supabase, c);
   await effacerDossier(supabase, c.id);
   await depotDans(supabase, LIENS).effacer(`${empreinte(jeton)}.json`).catch(() => undefined);
 }
@@ -204,6 +208,7 @@ export async function oublierAvis(supabase: Supabase, id: string, avis: string):
   if (!c) return;
   const commerces = c.commerces.filter((x) => x.avis !== avis);
   if (commerces.length) return ecrireCarnet(supabase, { ...c, commerces });
+  await oublierPlaces(supabase, c);
   await effacerDossier(supabase, id);
 }
 /** Tous les fichiers d'un carnet (le carnet en dernier : une coupure au milieu laisse de quoi recommencer). */

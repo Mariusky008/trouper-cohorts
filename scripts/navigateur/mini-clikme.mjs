@@ -4,54 +4,10 @@
 // garde son Mini-moi (prénom, ville, les cadeaux à part), répond à la question du figurant, et arrive dans son petit ClikMe :
 // Jouer (ses six rôles, cinq fermés), Moi (ses souvenirs, le réglage du figurant). Puis la route : un deuxième avis ajoute un
 // rôle au même carnet, le jeton n'est écrit nulle part, le pro ne voit rien du carnet, et « Tout effacer » efface vraiment.
-import { BASE, D, F, lancer } from "./commun.mjs";
+import { BASE, D, lancer } from "./commun.mjs";
+import { SELFIE, ia, kilianPret, mini, poster, pro, selfie, vrai } from "./mini-commun.mjs";
 
-const FAUX = F.replace("/rest/v1", "");
-const echec = (m) => {
-  console.error(`❌ ÉCHEC ${m}`);
-  process.exit(1);
-};
-const vrai = (c, m) => (c ? console.log(`  ok ${m}`) : echec(m));
-const K = "chez-kilian-dax";
-const ID_K = "eeeeeeee-0000-4000-8000-000000000005";
-const poster = async (chemin, corps) => {
-  const r = await fetch(`${BASE}${chemin}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
-  return { statut: r.status, ...(await r.json().catch(() => ({}))) };
-};
-const pro = (action, plus = {}) => poster("/api/site-internet/pro/serie", { slug: K, token: "jeton-test", action, ...plus });
-const mini = (jeton, action, plus = {}) => poster("/api/mini", { jeton, action, ...plus });
-const ia = async () => (await (await fetch(`${FAUX}/__ia`)).json()).filter((x) => typeof x === "string");
-const sharp = (await import("sharp")).default;
-const carton = async (l, h, r) => sharp({ create: { width: l, height: h, channels: 3, background: { r, g: 150, b: 110 } } }).jpeg().toBuffer();
-const selfie = await carton(300, 400, 210);
-const SELFIE = `data:image/jpeg;base64,${selfie.toString("base64")}`;
-const PHOTO = `data:image/jpeg;base64,${(await carton(800, 600, 200)).toString("base64")}`;
-
-// ─── Kilian : sa série, son pack, son invitation ───
-await fetch(`${F}/human_vitrine_sites`, {
-  method: "POST",
-  headers: { "content-type": "application/json" },
-  body: JSON.stringify([{ id: ID_K, slug: K, channel: "letter", business_name: "Chez Kilian", city: "Dax", activite: "Boulangerie", address: "", pro_token: "jeton-test", published: true, diagnostic: {}, metadata: { serie_pro: true }, gallery_photos: [], services: [], assistant_kb: {} }]),
-});
-await pro("commencer", { nom: "Chez Kilian", metier: "Boulangerie" });
-let s = (await pro("etat")).serie;
-const patron = s.personnages.find((p) => p.role === "patron").id;
-await pro("selfie", { id: patron, selfie: SELFIE, accord: true });
-for (let i = 0; i < 40; i++) {
-  s = (await pro("avancer")).serie;
-  if (["patron", "ange", "demon"].every((r) => s.personnages.find((p) => p.role === r)?.fabrication === "pret")) break;
-}
-await pro("lancer");
-await fetch((await pro("avis-acheter")).url);
-await pro("avis-invitation", { qui: [patron], scenario: "verdict", photo: PHOTO });
-await pro("avis-proposer");
-await pro("avis-voix");
-let d = await pro("avis-depot", { type: "video/webm" });
-const f = new FormData();
-f.append("", new Blob([Buffer.alloc(20_000, 1)], { type: "video/webm" }), "x");
-await fetch(`${FAUX}/storage/v1/object/upload/sign/${d.seau}/${d.chemin}?token=${d.jeton}`, { method: "PUT", body: f });
-const J = (await pro("avis-garder", { fichier: d.fichier })).invitation?.lien;
-vrai(/^[\w-]{16,64}$/.test(J ?? ""), "l'invitation de Kilian est prête");
+const J = await kilianPret();
 
 // ─── l'écran ───
 const b = await lancer();
@@ -63,7 +19,7 @@ p.on("console", (x) => x.type() === "error" && !/Failed to load resource|favicon
 const sansDeborder = async (ou) => {
   const l = await p.evaluate(() => document.documentElement.scrollWidth);
   vrai(l <= 390, `${ou} : rien ne déborde (${l} px)`);
-  const t = (await p.textContent("body")).toLowerCase();
+  const t = (await p.innerText("body")).toLowerCase();
   vrai(!t.includes("figurine") && !t.includes("exemple"), `${ou} : ni « figurine » ni « exemple »`);
 };
 // (l'image n'a plus de bords vides : son haut, c'est sa tête)
@@ -131,6 +87,9 @@ await sansDeborder("(6 bis) figurant");
 await p.screenshot({ path: `${D}/mini-5-figurant.png` });
 await p.click("[data-figurant=oui]");
 await p.waitForURL(/\/m\/[\w-]{32}$/, { timeout: 20_000 });
+await p.waitForSelector("[data-jouer-maintenant]");
+vrai((await p.textContent("[data-mot-places]")).trim() === "Tu as 3 places à offrir", "(7) il arrive sur ses trois places à offrir");
+await p.click("[data-jouer-maintenant]");
 await p.waitForSelector("[data-coffre]");
 const jeton = p.url().split("/").pop();
 vrai((await p.textContent("h1")) === "Salut Fabiano, qui joue ?" && (await p.textContent("[data-bulle]")) === "On va embêter qui ?", "(15) son petit ClikMe : « Salut Fabiano, qui joue ? », et son Démon parle");

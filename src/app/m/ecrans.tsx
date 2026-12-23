@@ -43,6 +43,7 @@ const STYLES = `
 .pm-sous{margin:6px 0 0;text-align:center;font-size:16px;color:#d9cbe4;text-wrap:balance}
 .pm-btn{border:0;cursor:pointer;width:100%;min-height:56px;border-radius:999px;font:800 18px var(--pm-texte),sans-serif;color:#fff;background:linear-gradient(90deg,#e0187c,#c9440f);padding:12px 20px;flex:none}
 .pm-btn.b{border:1px solid #6b4d83;background:#2c1b3a;min-height:50px;font-size:16px}
+a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
 .pm-btn:disabled{opacity:.45;cursor:default}
 .pm-pousse{flex:1;min-height:16px}
 .pm-socle{position:absolute;left:50%;bottom:4px;width:250px;height:54px;margin-left:-125px;border-radius:50%;background:#e0187c;box-shadow:0 0 0 10px #e0187c44}
@@ -57,6 +58,7 @@ const STYLES = `
 .pm-erreur{margin:12px 0 0;text-align:center;font-weight:700;color:#ffb3cf}
 .pm-roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
 .pm-role{position:relative;height:236px;border-radius:22px;border:3px solid #4a3260;background:#2c1b3a;padding:12px 4px;cursor:pointer;color:#fff;font:800 16px/1.1 var(--pm-titre),sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center}
+.pm-role .pm-cadenas{bottom:auto;top:8px;right:8px}
 .pm-role[aria-pressed=true]{border-color:#ff2e93;background:#4a1740}
 .pm-role img{height:172px;max-width:100%;object-fit:contain}
 .pm-coffre{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:8px}
@@ -102,6 +104,19 @@ const STYLES = `
 .pm-lien{background:none;border:0;color:#d9cbe4;text-decoration:underline;font:inherit;font-size:14px;min-height:44px;margin-top:10px;cursor:pointer}
 .pm-rappel{width:100%;margin-top:16px;border:0;border-radius:20px;background:#ffd23f;color:#1c1026;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px;text-align:left;font:800 19px/1.15 var(--pm-titre),sans-serif;flex:none}
 .pm-rappel img{width:56px;height:68px;border-radius:12px;object-fit:cover;flex:none}
+.pm-selfie{align-self:center;margin-top:14px;width:176px;height:200px;border-radius:88px 88px 30px 30px;border:3px dashed #ffd23f;background:#2c1b3a center/cover;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font:800 18px var(--pm-texte),sans-serif;flex:none}
+.pm-pastilles{display:flex;justify-content:center;gap:14px;margin-top:16px;flex:none}
+.pm-pastilles button{width:48px;height:48px;border-radius:50%;border:3px dashed #6b4d83;background:none;color:#a98cc0;display:flex;align-items:center;justify-content:center;font:800 20px var(--pm-titre),sans-serif;padding:0}
+.pm-pastilles .envoyee{border:3px solid #ffd23f;color:#ffd23f;cursor:pointer}
+.pm-pastilles .envoyee[aria-pressed=true]{background:#ffd23f;color:#1c1026}
+.pm-pastilles .reservee{border:3px solid #ff2e93;background:#d0156f;color:#fff}
+.pm-billet{margin-top:18px;border-radius:26px;background:#ffd23f;color:#1c1026;padding:16px;text-align:center;flex:none;display:flex;flex-direction:column;gap:4px}
+.pm-billet b{font:800 26px/1.1 var(--pm-titre),sans-serif;margin-top:10px}
+.pm-billet>span{font-weight:700}
+.pm-billet-photo{position:relative;height:330px;border-radius:18px;overflow:hidden;background:#3a1f52}
+.pm-billet-photo .fond{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.6)}
+.pm-billet-photo .cache{position:absolute;left:50%;bottom:16px;height:250px;max-width:none;transform:translateX(-50%);filter:brightness(0) drop-shadow(0 0 3px #ffd23f) drop-shadow(0 0 10px #ffd23f)}
+.pm-billet-photo .verrou{position:absolute;left:50%;margin-left:-32px;top:140px;width:64px;height:64px;border-radius:50%;background:#ffd23f;display:flex;align-items:center;justify-content:center}
 .pm-voile{position:fixed;inset:0;z-index:30;background:#160d1fe6;display:flex;align-items:center;justify-content:center;font:800 20px var(--pm-titre),sans-serif;text-align:center;padding:30px}
 .pm button:focus-visible,.pm input:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 @keyframes pm-pop{from{transform:translateX(-50%) translateY(-50px) scale(.7);opacity:0}}
@@ -113,6 +128,7 @@ const TRACES = {
   jouer: "M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM12 12.4a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8zM8 17c0-2.4 1.8-3.8 4-3.8s4 1.4 4 3.8",
   moi: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c0-4 3.4-6.3 7.5-6.3s7.5 2.3 7.5 6.3",
   retour: "M15 5l-7 7 7 7",
+  envoi: "M21 3L10 14M21 3l-7 18-4-7-7-4z",
   plus: "M12 5v14M5 12h14",
   moins: "M5 12h14",
 } as const;

@@ -665,6 +665,38 @@ async function selfiesDuJour(
   return n;
 }
 
+/** Un Mini-moi peut-il encore se faire chez ce pro ? (Il en reste dans ses packs, et sa série n'est pas en pause.) */
+export const peutOffrir = (serie: Serie) =>
+  miniMoiRestants(serie) > 0 && Boolean(cleGoogle()) && !enPause(serie);
+/**
+ * Un Mini-moi du pack est pris, et l'image comptée dès qu'elle part (dans la fabrication, hors du crédit d'IA du mois) ; trois
+ * selfies par téléphone et par jour.
+ */
+export async function prendreUnMiniMoi(
+  supabase: Supabase,
+  g: { siteId: string; serie: Serie },
+  ip: string,
+): Promise<Resultat<{ serie: Serie }>> {
+  if (
+    (await selfiesDuJour(supabase, g.siteId, ip, false)) >=
+    SELFIES_AVIS_PAR_JOUR
+  )
+    return {
+      erreur:
+        "Trois selfies aujourd’hui, c’est le maximum. Continue en silhouette, ou reviens demain.",
+      statut: 429,
+    };
+  await selfiesDuJour(supabase, g.siteId, ip, true);
+  const fraiche = (await lireSerie(supabase, g.siteId)) ?? g.serie;
+  let serie = compter(fraiche, COUT_AVIS.image, new Date(), "fabrique");
+  serie = {
+    ...serie,
+    avis: { ...serie.avis, restants: Math.max(0, miniMoiRestants(serie) - 1) },
+  };
+  await ecrireSerie(supabase, g.siteId, serie);
+  return { serie };
+}
+
 /**
  * 🤳 Il entre : son avis commence (une clé pour son téléphone). Avec un selfie et s'il reste des Mini-moi dans les packs du pro :
  * son Mini-moi (UNE image, synchrone), puis son rush clin d'œil commandé (suivi par `suivreClient`). Sinon : la silhouette.
@@ -705,26 +737,14 @@ export async function entrerClient(
   }
   // (le selfie : seulement s'il reste des Mini-moi dans ses packs, et pas plus de trois par téléphone et par jour)
   // (📅 une série en pause ne fabrique plus de Mini-moi de client)
-  if (miniMoiRestants(g.serie) <= 0 || !cleGoogle() || enPause(g.serie)) {
+  if (!peutOffrir(g.serie)) {
     a = { ...a, mini: "silhouette" };
     await ecrireAvis(supabase, siteId, a);
     return { avis: a, ...(cle ? { cle } : {}) };
   }
-  if (
-    (await selfiesDuJour(supabase, siteId, o.ip, false)) >=
-    SELFIES_AVIS_PAR_JOUR
-  )
-    return {
-      erreur:
-        "Trois selfies aujourd’hui, c’est le maximum. Continue en silhouette, ou reviens demain.",
-      statut: 429,
-    };
-  await selfiesDuJour(supabase, siteId, o.ip, true);
-  // (l'image compte dès qu'elle part : dans la fabrication, hors du crédit d'IA du mois ; un Mini-moi du pack est pris)
-  const fraiche = (await lireSerie(supabase, siteId)) ?? g.serie;
-  let serie = compter(fraiche, COUT_AVIS.image, new Date(), "fabrique");
-  serie = { ...serie, avis: { ...serie.avis, restants: Math.max(0, miniMoiRestants(serie) - 1) } };
-  await ecrireSerie(supabase, siteId, serie);
+  const pris = await prendreUnMiniMoi(supabase, g, o.ip);
+  if ("erreur" in pris) return pris;
+  let serie = pris.serie;
   const role = miniAllumee() && estRoleMini(o.role) ? o.role : "normal";
   a = { ...a, mini: "fabrique", role, erreur: null };
   await ecrireAvis(supabase, siteId, a);

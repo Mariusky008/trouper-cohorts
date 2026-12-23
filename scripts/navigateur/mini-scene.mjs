@@ -4,39 +4,23 @@
 // bulle juste au-dessus de sa tête, il la glisse, il change de Mini-moi), sur le bord, sa photo à lui, une pensée, deux
 // choix, Ange et Démon ; partager (l'image exacte), le souvenir, le rouvrir, refaire la même, le retirer ; le souvenir qui
 // ressort une semaine après. Et la route : un rôle fermé, un gros mot, une fausse image.
-import { createHash } from "node:crypto";
 import fs from "node:fs";
-import { BASE, D, F, lancer } from "./commun.mjs";
+import { BASE, D, lancer } from "./commun.mjs";
+import { ID_K, mini, poser, poserCarnet, vrai } from "./mini-commun.mjs";
 
-const FAUX = F.replace("/rest/v1", "");
-const echec = (m) => {
-  console.error(`❌ ÉCHEC ${m}`);
-  process.exit(1);
-};
-const vrai = (c, m) => (c ? console.log(`  ok ${m}`) : echec(m));
 const sharp = (await import("sharp")).default;
-const ID = "0123456789ab";
 const JETON = "essai-mini-scene-0123456789abcde";
-const poser = (chemin, octets, type) => fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/${chemin}`, { method: "POST", headers: { "content-type": type }, body: octets });
-const json = (o) => JSON.stringify(o);
 const ilYaUneSemaine = new Date(Date.now() - 7 * 86_400_000).toISOString();
-// (les costumes servent de Mini-moi : de vraies silhouettes, sans générer)
-for (const r of ["demon", "ange"]) {
-  await poser(`${ID}/roles/${r}/mini.webp`, fs.readFileSync(`public/mini/costumes/${r}.webp`), "image/webp");
-  await poser(`${ID}/roles/${r}/mini.json`, json({ ratio: 0.6 }), "application/json");
-}
+const ID = "0123456789ab";
 const PHOTO = await sharp({ create: { width: 900, height: 1200, channels: 3, background: { r: 30, g: 160, b: 90 } } }).jpeg().toBuffer();
 await poser(`${ID}/souvenirs/aaaaaaaaaa.jpg`, PHOTO, "image/jpeg");
-await poser(`_liens/${createHash("sha256").update(`clikme-mini:${JETON}`).digest("hex")}.json`, json({ id: ID }), "application/json");
-await poser(
-  `${ID}/carnet.json`,
-  json({ version: 1, id: ID, cree: ilYaUneSemaine, prenom: "Kilian", tel: "", ville: "Bordeaux", role: "demon", roles: { demon: { le: ilYaUneSemaine, par: "avis" }, ange: { le: ilYaUneSemaine, par: "ami" } }, figurant: null, commerces: [{ site: "x", nom: "Le café d’Élodie", avis: "x", le: ilYaUneSemaine }], souvenirs: [{ id: "aaaaaaaaaa", le: ilYaUneSemaine, lieu: "Le café d’Élodie", phrase: "Le meilleur cappuccino de la ville", role: "demon" }] }),
-  "application/json",
+// (les costumes servent de Mini-moi : de vraies silhouettes, sans générer)
+await poserCarnet(
+  JETON,
+  { id: ID, cree: ilYaUneSemaine, prenom: "Kilian", ville: "Bordeaux", role: "demon", roles: { demon: { le: ilYaUneSemaine, par: "avis" }, ange: { le: ilYaUneSemaine, par: "ami" } }, commerces: [{ site: ID_K, nom: "Le café d’Élodie", avis: "x", le: ilYaUneSemaine }], souvenirs: [{ id: "aaaaaaaaaa", le: ilYaUneSemaine, lieu: "Le café d’Élodie", phrase: "Le meilleur cappuccino de la ville", role: "demon" }] },
+  { demon: fs.readFileSync("public/mini/costumes/demon.webp"), ange: fs.readFileSync("public/mini/costumes/ange.webp") },
 );
-const api = async (action, plus = {}) => {
-  const r = await fetch(`${BASE}/api/mini`, { method: "POST", headers: { "content-type": "application/json" }, body: json({ jeton: JETON, action, ...plus }) });
-  return { statut: r.status, ...(await r.json().catch(() => ({}))) };
-};
+const api = (action, plus = {}) => mini(JETON, action, plus);
 
 const b = await lancer();
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: "reduce", acceptDownloads: true });
@@ -46,7 +30,7 @@ p.on("pageerror", (x) => erreurs.push(String(x)));
 p.on("console", (x) => x.type() === "error" && !/Failed to load resource|favicon/i.test(x.text()) && erreurs.push(x.text()));
 const vue = async (nom) => {
   const l = await p.evaluate(() => document.documentElement.scrollWidth);
-  const t = (await p.textContent("body")).toLowerCase();
+  const t = (await p.innerText("body")).toLowerCase();
   vrai(l <= 390 && !t.includes("figurine") && !t.includes("exemple"), `${nom} : rien ne déborde, ni « figurine » ni « exemple »`);
   await p.screenshot({ path: `${D}/scene-${nom}.png`, fullPage: true });
 };

@@ -8,11 +8,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ROLES_MINI, costume, chezQui, roleMini, ilYA, souvenirDuJour, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
 import { Cadenas, EcranMini, SurLeSocle, Trace, garderSurLeTelephone } from "../ecrans";
+import { Inviter, MonBillet, OuvrirUnCadenas } from "./places";
 import { QueFaire, Studio, UnSouvenir, type Depart } from "./scene";
 
 type Onglet = "jouer" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { quoi: "faire" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | null;
+type Ouvert = { quoi: "faire" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: RoleMini | null } | { quoi: "billet" } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton }: { jeton: string }) {
@@ -53,7 +54,16 @@ export function Petit({ jeton }: { jeton: string }) {
   useEffect(() => {
     if (lu.current) return;
     lu.current = true;
-    void appel("etat").then((j) => j?.carnet && garderSurLeTelephone(jeton));
+    void appel("etat").then((j) => {
+      if (!j?.carnet) return;
+      garderSurLeTelephone(jeton);
+      // (il arrive de chez le pro : ses trois places d'abord)
+      if (window.location.hash === "#inviter" && !j.carnet.billet?.dort) {
+        window.history.replaceState(null, "", window.location.pathname);
+        setOuvert({ quoi: "inviter" });
+        void appel("places");
+      }
+    });
   }, [appel, jeton]);
 
   if (c === undefined)
@@ -85,6 +95,31 @@ export function Petit({ jeton }: { jeton: string }) {
     setOuvert(o);
     window.scrollTo(0, 0);
   };
+  const inviter = () => {
+    ouvrir({ quoi: "inviter" });
+    void appel("places");
+  };
+  const toutEffacer = async () => {
+    if (!window.confirm("Tout effacer ? Ton Mini-moi, tes souvenirs et ton avis.")) return;
+    if (await appel("effacer", {}, "On efface…")) {
+      garderSurLeTelephone("");
+      setC(null);
+    }
+  };
+  if (c.billet?.dort) return <MonBillet c={c} billet={c.billet} erreur={erreur} attente={attente} effacer={() => void toutEffacer()} />;
+  if (ouvert?.quoi === "billet" && c.billet) return <MonBillet c={c} billet={c.billet} erreur={erreur} attente={attente} retour={() => ouvrir(null)} />;
+  if (ouvert?.quoi === "inviter") return <Inviter c={c} photo={c.photo} erreur={erreur} retour={() => ouvrir(null)} envoyee={(place) => void appel("place-envoyee", { place })} />;
+  if (ouvert?.quoi === "cadenas" && c.cles > 0)
+    return (
+      <OuvrirUnCadenas
+        c={c}
+        choisi={ouvert.role}
+        erreur={erreur}
+        attente={attente}
+        retour={() => ouvrir(null)}
+        ouvrir={(role) => void appel("ouvrir", { role }, "Il enfile son costume. Une petite minute…").then((j) => j && ouvrir(null))}
+      />
+    );
   const x = ouvert?.quoi === "souvenir" ? c.souvenirs.find((y) => y.id === ouvert.id) : undefined;
   if (x)
     return (
@@ -185,13 +220,7 @@ export function Petit({ jeton }: { jeton: string }) {
         <button
           type="button"
           className="pm-lien"
-          onClick={async () => {
-            if (!window.confirm("Tout effacer ? Ton Mini-moi, tes souvenirs et ton avis.")) return;
-            if (await appel("effacer", {}, "On efface…")) {
-              garderSurLeTelephone("");
-              setC(null);
-            }
-          }}
+          onClick={() => void toutEffacer()}
           data-effacer-mini
         >
           Tout effacer
@@ -231,7 +260,15 @@ export function Petit({ jeton }: { jeton: string }) {
           );
         })}
       </div>
-      {rappel ? (
+      {c.billet ? (
+        <button type="button" className="pm-rappel" onClick={() => ouvrir({ quoi: "billet" })} data-voir-billet>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {c.billet.photo ? <img src={c.billet.photo} alt="" /> : null}
+          <span>
+            {c.billet.ami} t’attend : {c.billet.commerce}
+          </span>
+        </button>
+      ) : rappel ? (
         <button type="button" className="pm-rappel" onClick={() => ouvrir({ quoi: "souvenir", id: rappel.id })} data-rappel>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {rappel.photo ? <img src={rappel.photo} alt="" /> : null}
@@ -239,9 +276,22 @@ export function Petit({ jeton }: { jeton: string }) {
         </button>
       ) : null}
       <div className="pm-pousse" />
-      <button type="button" className="pm-btn" onClick={() => ouvrir({ quoi: "faire" })} data-c-est-parti>
-        C’est parti
-      </button>
+      {ferme || (c.cles > 0 && c.roles.length < ROLES_MINI.length) ? (
+        c.cles > 0 ? (
+          <button type="button" className="pm-btn" style={{ background: "#ffd23f", color: "#1c1026", marginBottom: ferme ? 0 : 10 }} onClick={() => ouvrir({ quoi: "cadenas", role: ferme })} data-j-ouvre>
+            {ferme ? "L’ouvrir" : `Ouvrir ${c.cles > 1 ? `${c.cles} cadenas` : "un cadenas"}`}
+          </button>
+        ) : (
+          <button type="button" className="pm-btn" onClick={inviter} data-inviter-pour-ouvrir>
+            Inviter un ami pour l’ouvrir
+          </button>
+        )
+      ) : null}
+      {ferme ? null : (
+        <button type="button" className="pm-btn" onClick={() => ouvrir({ quoi: "faire" })} data-c-est-parti>
+          C’est parti
+        </button>
+      )}
     </EcranMini>
   );
 }

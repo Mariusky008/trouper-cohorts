@@ -111,6 +111,8 @@ import {
   optionActive,
   proposerInvitation,
 } from "@/lib/direct/serie-pro-avis-serveur";
+import { miniAllumee } from "@/lib/direct/mini-clikme";
+import { placesDuPro } from "@/lib/direct/mini-places-serveur";
 import { MINI_MOI_PAR_PACK, MINI_MOI_OFFERTS_PARRAINAGE, PRIX_OPTION_AVIS_CENTIMES } from "@/lib/direct/serie-pro-avis";
 import {
   annoncePublique,
@@ -410,11 +412,12 @@ export async function POST(request: Request) {
       if (!serie.lancee) return non("Entre d’abord dans ta série.");
       const s0 = serie;
       const etatAvis = async (plus: Record<string, unknown> = {}) => {
-        const [invitation, avis] = await Promise.all([lireInvitationAvis(supabase, siteId), lesAvis(supabase, siteId)]);
+        const [invitation, avis, places] = await Promise.all([lireInvitationAvis(supabase, siteId), lesAvis(supabase, siteId), miniAllumee() ? placesDuPro(supabase, siteId) : null]);
         return rendre(serie, {
           option: { active: optionActive(s0), miniMoiRestants: miniMoiRestants(s0), parPack: MINI_MOI_PAR_PACK, prix: PRIX_OPTION_AVIS_CENTIMES },
           invitation: invitation ? await invitationPublique(supabase, siteId, invitation) : null,
           avis: await Promise.all(avis.map((a) => avisPublic(supabase, siteId, a, { contact: true }))),
+          places,
           parrainage: { filleuls: (s0.filleuls ?? []).length, offerts: s0.offerts ?? 0, parFilleul: MINI_MOI_OFFERTS_PARRAINAGE },
           ...plus,
         });

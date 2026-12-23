@@ -91,11 +91,16 @@ Prix TTC. Avant de payer, une case obligatoire : il veut son Mini-moi tout de su
   qu'il voit est l'image exacte qu'il partage, 0 $. Partagée, elle devient un souvenir (30 par jour, 500 en tout), avec de
   quoi « Refaire la même ». Sa photo ne quitte son téléphone que dans l'image finie. Les idées pas encore codées ne se
   montrent pas (jamais un bouton qui ne fait rien).
+- **Les places** (`mini-places-serveur.ts`) : trois à la fois chez le dernier pro où il est passé. Le Mini-moi de l'ami est
+  pris dans le pack du pro (une image, pas de rush) ; un ami qui a déjà son petit ClikMe vient avec le sien (rien ne se
+  fabrique). Un ami ne compte que s'il ne connaissait pas encore ce pro. Les cadenas gagnés se comptent (amis venus, moins
+  les rôles ouverts grâce à eux), ils ne s'écrivent nulle part. Le QR du comptoir remplace celui de l'invitation chez le
+  pro : sans Mini-moi sur le téléphone, il mène à l'invitation.
 - **Coûts** : un client ≈ 0,14 $ (une image, un rush), comme aujourd'hui, dans le pack du pro. Un rôle ouvert ≈ 0,07 $
   (une image) ; un mouvement ≈ 0,14 $. Une scène = 0 $. Rien ne part sans cadenas ouvert.
 - **Le lien n'est pas envoyé par SMS** (payant, aucun envoi serveur aujourd'hui) : il s'ouvre tout de suite, le téléphone
   le garde, et « M'envoyer mon lien » l'envoie sur son propre WhatsApp.
-- **Essais** : `scripts/navigateur/mini-clikme.mjs` (MC1), `mini-scene.mjs` (MC2), sur le faux Supabase, aucune génération payante en CI.
+- **Essais** : `scripts/navigateur/mini-clikme.mjs` (MC1), `mini-scene.mjs` (MC2), `mini-places.mjs` (MC3), sur le faux Supabase, aucune génération payante en CI.
 
 ## 5. Les lots
 
@@ -103,7 +108,7 @@ Prix TTC. Avant de payer, une case obligatoire : il veut son Mini-moi tout de su
 |---|---|---|---|
 | **MC1** | Le rôle avant le selfie, garder son Mini-moi, la question du figurant, `/m/<jeton>` : Jouer (six rôles), Moi | 1 à 6 bis, 15, 44 | codé (interrupteur éteint) |
 | **MC2** | « Qu'est-ce que tu veux faire ? » (photo, pensée, question, deux choix, Ange et Démon), la scène dans la photo ou sur le bord, partager, les souvenirs | 16 à 18, 20, 24 à 26, 28, 46 | codé |
-| **MC3** | La place réservée, le comptoir, le cadenas gagné, les chiffres du pro | 7 à 13, 19, 21 | à faire |
+| **MC3** | La place réservée, le comptoir, le cadenas gagné et le rôle qui se fait, les chiffres du pro | 7 à 13, 21 | codé |
 | **MC4** | Les trois façons d'ouvrir, le paiement, la fabrication d'un rôle | 52 à 55 | à faire |
 | **MC5** | Mes amis, prêter, la surprise, Messages et notifications | 30 à 43 | à faire |
 | **MC6** | Le figurant : la recherche du pro, la demande, Oui / Non | 41, 47 à 51 | à faire |
