@@ -73,6 +73,7 @@ import {
   type ScenarioAvis,
 } from "./serie-pro-avis";
 import { court } from "./serie-pro-semaine";
+import { consigneSelfieRole, estRoleMini, miniAllumee } from "./mini-clikme";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T | { erreur: string; statut: number };
@@ -520,10 +521,27 @@ export async function avisDuClient(
   return a && s(cle) && a.cle === empreinte(s(cle)) ? a : null;
 }
 
+// 🎭 (le petit ClikMe, `mini-clikme-serveur.ts`) où est rangé son avis ; le noter quand il garde son Mini-moi
+export const dossierAvis = racine;
+export const dossierAvisClient = dossierClient;
+export const avisDuClientParId = lireAvis;
+export async function marquerCarnet(
+  supabase: Supabase,
+  siteId: string,
+  a: AvisClient,
+  carnet: string,
+): Promise<AvisClient> {
+  const suivant: AvisClient = { ...a, carnet };
+  await ecrireAvis(supabase, siteId, suivant);
+  return suivant;
+}
+
 export type AvisPublic = Omit<
   AvisClient,
-  "cle" | "compliments" | "video" | "contact"
+  "cle" | "compliments" | "video" | "contact" | "carnet"
 > & {
+  /** 🎭 il a gardé son Mini-moi (son petit ClikMe existe) */
+  garde: boolean;
   image?: string;
   clin?: { video: string; vert: true; marge?: number };
   compliments: (Replique & { son?: string })[];
@@ -570,12 +588,13 @@ export async function avisPublic(
       ),
     ),
   ]);
-  const { cle: _c, compliments, video: _v, contact, ...reste } = a;
+  const { cle: _c, compliments, video: _v, contact, carnet, ...reste } = a;
   void _c;
   void _v;
   const marge = margeValide(fond.marge);
   return {
     ...reste,
+    garde: Boolean(carnet),
     ...(image ? { image } : {}),
     ...(clin
       ? {
@@ -605,6 +624,8 @@ export type ScenePublique = {
   invitation: InvitationPublique;
   persos: PersonnagePublic[];
   miniMoi: boolean;
+  /** 🎭 le petit ClikMe est ouvert : il choisit son rôle, et il pourra garder son Mini-moi */
+  petitClikme: boolean;
 };
 export async function scenePublique(
   supabase: Supabase,
@@ -626,6 +647,7 @@ export async function scenePublique(
       lien: undefined,
     })),
     miniMoi: miniMoiRestants(g.serie) > 0,
+    petitClikme: miniAllumee(),
   };
 }
 
@@ -643,6 +665,38 @@ async function selfiesDuJour(
   return n;
 }
 
+/** Un Mini-moi peut-il encore se faire chez ce pro ? (Il en reste dans ses packs, et sa série n'est pas en pause.) */
+export const peutOffrir = (serie: Serie) =>
+  miniMoiRestants(serie) > 0 && Boolean(cleGoogle()) && !enPause(serie);
+/**
+ * Un Mini-moi du pack est pris, et l'image comptée dès qu'elle part (dans la fabrication, hors du crédit d'IA du mois) ; trois
+ * selfies par téléphone et par jour.
+ */
+export async function prendreUnMiniMoi(
+  supabase: Supabase,
+  g: { siteId: string; serie: Serie },
+  ip: string,
+): Promise<Resultat<{ serie: Serie }>> {
+  if (
+    (await selfiesDuJour(supabase, g.siteId, ip, false)) >=
+    SELFIES_AVIS_PAR_JOUR
+  )
+    return {
+      erreur:
+        "Trois selfies aujourd’hui, c’est le maximum. Continue en silhouette, ou reviens demain.",
+      statut: 429,
+    };
+  await selfiesDuJour(supabase, g.siteId, ip, true);
+  const fraiche = (await lireSerie(supabase, g.siteId)) ?? g.serie;
+  let serie = compter(fraiche, COUT_AVIS.image, new Date(), "fabrique");
+  serie = {
+    ...serie,
+    avis: { ...serie.avis, restants: Math.max(0, miniMoiRestants(serie) - 1) },
+  };
+  await ecrireSerie(supabase, g.siteId, serie);
+  return { serie };
+}
+
 /**
  * 🤳 Il entre : son avis commence (une clé pour son téléphone). Avec un selfie et s'il reste des Mini-moi dans les packs du pro :
  * son Mini-moi (UNE image, synchrone), puis son rush clin d'œil commandé (suivi par `suivreClient`). Sinon : la silhouette.
@@ -653,6 +707,8 @@ export async function entrerClient(
   o: {
     selfie: Buffer | null;
     prenom: unknown;
+    /** 🎭 le rôle choisi avant le selfie (le petit ClikMe) */
+    role?: unknown;
     ip: string;
     avis?: AvisClient | null;
   },
@@ -681,34 +737,25 @@ export async function entrerClient(
   }
   // (le selfie : seulement s'il reste des Mini-moi dans ses packs, et pas plus de trois par téléphone et par jour)
   // (📅 une série en pause ne fabrique plus de Mini-moi de client)
-  if (miniMoiRestants(g.serie) <= 0 || !cleGoogle() || enPause(g.serie)) {
+  if (!peutOffrir(g.serie)) {
     a = { ...a, mini: "silhouette" };
     await ecrireAvis(supabase, siteId, a);
     return { avis: a, ...(cle ? { cle } : {}) };
   }
-  if (
-    (await selfiesDuJour(supabase, siteId, o.ip, false)) >=
-    SELFIES_AVIS_PAR_JOUR
-  )
-    return {
-      erreur:
-        "Trois selfies aujourd’hui, c’est le maximum. Continue en silhouette, ou reviens demain.",
-      statut: 429,
-    };
-  await selfiesDuJour(supabase, siteId, o.ip, true);
-  // (l'image compte dès qu'elle part : dans la fabrication, hors du crédit d'IA du mois ; un Mini-moi du pack est pris)
-  const fraiche = (await lireSerie(supabase, siteId)) ?? g.serie;
-  let serie = compter(fraiche, COUT_AVIS.image, new Date(), "fabrique");
-  serie = { ...serie, avis: { ...serie.avis, restants: Math.max(0, miniMoiRestants(serie) - 1) } };
-  await ecrireSerie(supabase, siteId, serie);
-  a = { ...a, mini: "fabrique", erreur: null };
+  const pris = await prendreUnMiniMoi(supabase, g, o.ip);
+  if ("erreur" in pris) return pris;
+  let serie = pris.serie;
+  const role = miniAllumee() && estRoleMini(o.role) ? o.role : "normal";
+  a = { ...a, mini: "fabrique", role, erreur: null };
   await ecrireAvis(supabase, siteId, a);
   const im = await imageDeBase(
     o.selfie,
-    consigneDepuisSelfie({
-      metierCommerce: serie.commerce.metier,
-      metier: "client du commerce",
-    }),
+    role === "normal"
+      ? consigneDepuisSelfie({
+          metierCommerce: serie.commerce.metier,
+          metier: "client du commerce",
+        })
+      : consigneSelfieRole(role),
   );
   if ("erreur" in im) {
     a = { ...a, mini: "rate", erreur: im.erreur };

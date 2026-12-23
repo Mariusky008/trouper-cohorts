@@ -5,9 +5,9 @@
 #      et les fichiers de l'échange passent le lint ;
 #   2. essais SQL : toutes les migrations de l'échange sur un Postgres neuf, puis leurs essais ;
 #   3. l'app : construite et lancée sur le faux Supabase, puis les essais des routes et du navigateur
-#      (`scripts/navigateur/lancer-essais.sh`) — EN QUATRE GROUPES, sur quatre machines en même temps (15 novembre
-#      2026 : 76 essais à la suite prenaient 28 minutes ; en quatre, une douzaine). La tâche « Route et navigateur »
-#      attend les quatre groupes, et n'est verte que s'ils le sont tous.
+#      (`scripts/navigateur/lancer-essais.sh`) — EN CINQ GROUPES, sur cinq machines en même temps (15 novembre
+#      2026 : 76 essais à la suite prenaient 28 minutes ; en groupes, une vingtaine). La tâche « Route et navigateur »
+#      attend les cinq groupes, et n'est verte que s'ils le sont tous.
 # Rien ici n'a besoin de secret.
 name: ClikMe — vérifications
 
@@ -111,6 +111,8 @@ jobs:
         run: node scripts/verifier-double-verdict.mjs
       - name: 🎬 Les trois démos courtes de Pablito, sans téléphone (leurs voix enregistrées, leurs images, jamais « exemple »)
         run: node scripts/verifier-demo-pablito.mjs
+      - name: Lint du petit ClikMe
+        run: npx eslint src/app/m src/app/api/mini src/lib/direct/mini-clikme.ts src/lib/direct/mini-clikme-serveur.ts src/lib/direct/mini-scene.ts src/lib/direct/mini-places-serveur.ts src/lib/direct/mini-achat-serveur.ts src/app/autour-de-moi/assistante/serie/amis-des-clients.tsx scripts/navigateur/mini-*.mjs
       - name: Lint de l'épisode
         run: >-
           npx eslint
@@ -175,7 +177,7 @@ jobs:
       - run: bash scripts/essais-sql-echanges.sh
 
   essais-app:
-    name: Route et navigateur ${{ matrix.groupe }}/4
+    name: Route et navigateur ${{ matrix.groupe }}/5
     # (Ubuntu 24.04 fixé : le 7 novembre 2026, « ubuntu-latest » est passé à 26.04, où Playwright 1.56 ne sait pas installer
     # Chromium — « Playwright does not support chromium on ubuntu26.04-x64 »)
     runs-on: ubuntu-24.04
@@ -184,7 +186,7 @@ jobs:
       # (un groupe qui échoue n'arrête pas les autres : on voit d'un coup tout ce qui est rouge)
       fail-fast: false
       matrix:
-        groupe: [1, 2, 3, 4]
+        groupe: [1, 2, 3, 4, 5]
     env:
       # 🔀 l'interrupteur « Univers pour tous » est allumé (13 novembre 2026) : les essais d'avant tournent FREINÉS (« 0 »,
       # l'appli d'avant) ; ceux de la bascule lancent une seconde app allumée (`scripts/seconde-app.mjs`)
@@ -240,6 +242,8 @@ jobs:
       # 🎬 ClikMe Pro « Ma série » (lot P1) : allumée pour son essai (scripts/navigateur/serie-pro.mjs), passages sans attente
       CLIKME_PRO_SERIE: "1"
       CLIKME_PRO_ABONNEMENT: "1"
+      # 🎭 le petit ClikMe (docs/univers/mini-clikme.md), éteint en ligne pour l'instant : allumé pour ses essais
+      CLIKME_MINI: "1"
       # 💳 (ClikMe Pro, lot P6) le faux Stripe Checkout du faux Supabase (un personnage de plus, payé tout de suite)
       CLIKME_PRO_STRIPE_BASE: http://127.0.0.1:54321
       CLIKME_PRO_ECART_PASSAGES: "0"
@@ -298,7 +302,7 @@ jobs:
           echo "L'app ne répond pas :"; tail -50 /tmp/next.log; exit 1
       - name: Essais
         env:
-          ESSAIS_GROUPES: "4"
+          ESSAIS_GROUPES: "5"
           ESSAIS_GROUPE: ${{ matrix.groupe }}
         run: bash scripts/navigateur/lancer-essais.sh
       - name: Captures et journaux
@@ -313,7 +317,7 @@ jobs:
             /tmp/faux-supabase.log
           if-no-files-found: ignore
 
-  # ✅ « Route et navigateur » : vert seulement si les quatre groupes le sont (le nom d'avant, que GitHub attend sur
+  # ✅ « Route et navigateur » : vert seulement si les cinq groupes le sont (le nom d'avant, que GitHub attend sur
   # chaque PR, reste le même)
   essais-app-bilan:
     name: Route et navigateur
@@ -323,7 +327,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Les quatre groupes
+      - name: Les cinq groupes
         run: |
-          echo "Les quatre groupes : ${{ needs.essais-app.result }}"
+          echo "Les cinq groupes : ${{ needs.essais-app.result }}"
           test "${{ needs.essais-app.result }}" = "success"

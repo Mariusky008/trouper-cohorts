@@ -43,7 +43,8 @@ export default async function proxy(request: NextRequest) {
   // Supabase des commerçants : son habitant vient de son propre cookie (`habitantCourant`). Ses routes, appelées toutes
   // les quelques secondes par chaque téléphone, ne paient donc plus `updateSession` (un aller-retour à Supabase Auth et
   // la lecture du jeton, à chaque appel). Elles gardent le nettoyage des en-têtes d'identité, fait plus haut.
-  const estClikMe = /^\/(api\/direct|collection|univers)(\/|$)/.test(pathname);
+  // (🎭 le petit ClikMe, `/m/<jeton>` et `/api/mini`, n'a pas de session du tout : son lien suffit)
+  const estClikMe = /^\/(api\/direct|api\/mini|collection|univers|m)(\/|$)/.test(pathname);
   if (estClikMe && !isVitrineHost && !isPopeyLinkHost) {
     return sansIdentite();
   }

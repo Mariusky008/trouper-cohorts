@@ -1,0 +1,137 @@
+"use client";
+
+/**
+ * 🔓 OUVRIR UN CADENAS (maquette https://claude.ai/artifact/JZvwP3zqYU1fTMP5GMCbkW, écrans 52 à 55) : un ami vient, je reviens
+ * au comptoir, ou tout de suite en payant ; puis « Il est à toi ».
+ */
+import { useState, type ReactNode } from "react";
+import { PRIX_MINI_CENTIMES, PRIX_TOUS_CENTIMES, ROLES_MINI, costume, roleMini, tousAuPrix, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
+import { EcranMini, SurLeSocle, Trace } from "../ecrans";
+
+export const enEuros = (centimes: number) => `${(centimes / 100).toFixed(2).replace(".", ",")} €`;
+const jourDe = (d: string) => new Date(d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
+const EN_LETTRES = ["", "un", "deux", "trois", "quatre", "cinq", "six"];
+
+function Facon({ rond, titre, sous, prix, premiere, onClick, ...plus }: { rond: ReactNode; titre: string; sous: string; prix: string; premiere?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className={`pm-facon${premiere ? " premiere" : ""}`} onClick={onClick} {...plus}>
+      <span className="rond">{rond}</span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <b>{titre}</b>
+        <small>{sous}</small>
+      </span>
+      <span className="prix">{prix}</span>
+    </button>
+  );
+}
+
+export function TroisFacons({ c, role, retour, inviter, revenir, payer, erreur }: { c: CarnetPublic; role: RoleMini; retour: () => void; inviter: () => void; revenir: () => void; payer: () => void; erreur: string }) {
+  const chez = c.commerce.replace(/^chez\s+/i, "");
+  return (
+    <EcranMini retour={retour} erreur={erreur}>
+      <SurLeSocle src={costume(role)} nom={roleMini(role).nom} dit="Sors-moi de là !" />
+      <h1 style={{ marginTop: 14 }}>{roleMini(role).nom}</h1>
+      <div className="pm-facons">
+        <Facon premiere rond={<Trace t="moi" taille={30} />} titre={`Un ami vient chez ${chez}`} sous="Garde-lui une place" prix="Gratuit" onClick={inviter} data-facon="ami" />
+        {c.revenir ? (
+          <Facon
+            // eslint-disable-next-line @next/next/no-img-element
+            rond={c.photo ? <img src={c.photo} alt="" /> : <Trace t="retour" taille={30} />}
+            titre={`Je reviens chez ${chez}`}
+            sous={c.revenir.quand ? `À partir de ${jourDe(c.revenir.quand)}` : "Une fois par semaine"}
+            prix="Gratuit"
+            onClick={revenir}
+            data-facon="retour"
+          />
+        ) : null}
+        {c.vente ? <Facon rond={<Trace t="euro" taille={30} />} titre="Tout de suite" sous="À toi pour toujours" prix={enEuros(PRIX_MINI_CENTIMES)} onClick={payer} data-facon="achat" /> : null}
+      </div>
+    </EcranMini>
+  );
+}
+
+/** 📍 « Je reviens » : le QR du comptoir, et le chemin. */
+export function JeReviens({ c, role, retour }: { c: CarnetPublic; role: RoleMini; retour: () => void }) {
+  const r = c.revenir;
+  if (!r) return null;
+  return (
+    <EcranMini retour={retour}>
+      <h1>Je reviens chez {r.commerce.replace(/^chez\s+/i, "")}</h1>
+      <div className="pm-billet" data-je-reviens>
+        <div className="pm-billet-photo">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {c.photo ? <img src={c.photo} alt="" className="fond" /> : null}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={costume(role)} alt="" className="cache" />
+          <span className="verrou">
+            <Trace t="cadenas" taille={34} />
+          </span>
+        </div>
+        <b>{r.quand ? `À partir de ${jourDe(r.quand)}` : "Dès maintenant"}</b>
+        <span>Sur place, ouvre l’appareil photo de ton téléphone et vise le QR du comptoir.</span>
+      </div>
+      <div className="pm-pousse" />
+      <a className="pm-btn" href={r.chemin} target="_blank" rel="noreferrer">
+        Voir le chemin
+      </a>
+    </EcranMini>
+  );
+}
+
+export function Payer({ c, role, retour, acheter, attente, erreur }: { c: CarnetPublic; role: RoleMini; retour: () => void; acheter: (tous: boolean) => void; attente: string; erreur: string }) {
+  const fermes = ROLES_MINI.filter((r) => !c.roles.some((x) => x.cle === r.cle) && !c.droits.includes(r.cle)).length;
+  const [tous, setTous] = useState(false);
+  const [renonce, setRenonce] = useState(false);
+  const prix = [{ tous: false, nom: roleMini(role).nom, centimes: PRIX_MINI_CENTIMES }, ...(tousAuPrix(fermes) ? [{ tous: true, nom: `Les ${EN_LETTRES[fermes]}`, centimes: PRIX_TOUS_CENTIMES }] : [])];
+  return (
+    <EcranMini retour={retour} attente={attente} erreur={erreur}>
+      <SurLeSocle src={costume(role)} nom={roleMini(role).nom} dit="Tu ne le regretteras pas." hauteur={172} boite={256} />
+      <h1 style={{ marginTop: 14 }}>À toi pour toujours</h1>
+      <p className="pm-sous">Payé une fois, sans abonnement</p>
+      <div className="pm-facons">
+        {prix.map((p) => (
+          <button key={p.nom} type="button" className="pm-prix" aria-pressed={tous === p.tous} onClick={() => setTous(p.tous)} data-prix={p.centimes}>
+            <span>{p.nom}</span>
+            <span>{enEuros(p.centimes)}</span>
+          </button>
+        ))}
+      </div>
+      <label className="pm-case">
+        <input type="checkbox" checked={renonce} onChange={(e) => setRenonce(e.target.checked)} data-renonce />
+        <span>Je le veux tout de suite et je renonce à mon délai de 14 jours pour changer d’avis.</span>
+      </label>
+      <div className="pm-pousse" />
+      <p className="pm-sous" style={{ margin: "0 0 12px", fontSize: 14 }}>
+        Avant 18 ans, demande à tes parents
+      </p>
+      <button type="button" className="pm-btn" disabled={!renonce} onClick={() => acheter(tous)} data-payer>
+        Payer {enEuros(tous ? PRIX_TOUS_CENTIMES : PRIX_MINI_CENTIMES)}
+      </button>
+    </EcranMini>
+  );
+}
+
+/** 🎉 Il est sorti. */
+export function IlEstAToi({ c, role, jouer, voir }: { c: CarnetPublic; role: RoleMini; jouer: () => void; voir: () => void }) {
+  const r = c.roles.find((x) => x.cle === role) ?? c.roles[0];
+  return (
+    <EcranMini>
+      <SurLeSocle src={r.image} nom={roleMini(r.cle).nom} dit={roleMini(r.cle).salut} hauteur={250} boite={370} />
+      <h1 style={{ marginTop: 18 }} data-il-est-a-toi={r.cle}>
+        Il est à toi
+      </h1>
+      {c.droits.length ? (
+        <p className="pm-sous" style={{ color: "#ffd23f", fontWeight: 800 }}>
+          {c.droits.length > 1 ? `Encore ${c.droits.length} à ouvrir` : `Encore un à ouvrir : ${roleMini(c.droits[0]).nom}`}
+        </p>
+      ) : null}
+      <div className="pm-pousse" />
+      <button type="button" className="pm-btn" onClick={jouer} data-jouer-avec>
+        Jouer avec
+      </button>
+      <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={voir} data-voir-mes-mini-moi>
+        Voir mes Mini-moi
+      </button>
+    </EcranMini>
+  );
+}

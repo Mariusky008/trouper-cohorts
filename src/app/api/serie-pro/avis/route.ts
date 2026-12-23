@@ -4,11 +4,14 @@
  *
  * POST {jeton, action, id?, cle?} : `etat` ; `entrer` {selfie?, prenom?} (son Mini-moi, ou la silhouette) ; `suivre` (son
  * rush) ; `avis` {prenom, note, texte, accord} (les compliments) ; `depot` {type} ; `garder` {fichier} ; `contact`
- * {email, tel, cadeaux} ; `retirer`. Et, depuis une vidéo-message : POST {message, action: "stop"}.
+ * {email, tel, cadeaux} ; `garder-mini` {prenom, ville, tel?, cadeaux?, mini?} (son petit ClikMe) ; `retirer`. Et, depuis une vidéo-message : POST {message, action: "stop"}.
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { serieProAllumee } from "@/lib/direct/serie-pro";
+import { telValide } from "@/lib/direct/serie-pro-avis";
+import { miniAllumee } from "@/lib/direct/mini-clikme";
+import { garderMiniMoi, oublierAvis } from "@/lib/direct/mini-clikme-serveur";
 import { photoDe } from "@/lib/direct/serie-pro-serveur";
 import {
   avisDuClient,
@@ -69,6 +72,7 @@ export async function POST(request: Request) {
       const r = await entrerClient(supabase, g, {
         selfie,
         prenom: p?.prenom,
+        role: p?.role,
         ip,
         avis: a,
       });
@@ -113,7 +117,32 @@ export async function POST(request: Request) {
       a = r.avis;
       return rendre();
     }
+    // 🎭 « Garder mon Mini-moi » : son petit ClikMe (`/m/<jeton>`). Son numéro ne va au commerce que s'il coche la case.
+    if (action === "garder-mini") {
+      if (!miniAllumee()) return non("Pas encore ouvert.", 404);
+      if (p?.cadeaux === true && !telValide(p?.tel))
+        return non(p?.tel ? "Ce numéro n’a pas l’air juste." : "Ton numéro, pour recevoir les cadeaux.");
+      const r = await garderMiniMoi(supabase, g, a, {
+        jeton: p?.mini,
+        prenom: p?.prenom,
+        ville: p?.ville,
+        tel: p?.tel,
+      });
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      a = r.avis;
+      if (p?.cadeaux === true) {
+        const k = await donnerContact(supabase, g.siteId, a, {
+          email: a.contact?.email,
+          tel: p?.tel,
+          cadeaux: true,
+        });
+        if (!("erreur" in k)) a = k.avis;
+      }
+      return rendre({ mini: r.jeton });
+    }
     if (action === "retirer") {
+      // (« Ton Mini-moi, ton avis et ta vidéo » : celui qu'il avait gardé aussi, s'il ne vient que de cet avis)
+      if (a.carnet) await oublierAvis(supabase, a.carnet, a.id);
       await retirerAvis(supabase, g.siteId, a);
       a = null;
       return rendre({ retire: true });

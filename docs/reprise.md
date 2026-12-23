@@ -651,9 +651,11 @@ s'appelle « L'idée du jour ». Le « mème du jour » des commerçants (au com
     même temps** (« Route et navigateur 1/4 » à « 4/4 », puis le bilan « Route et navigateur », vert seulement si les
     quatre le sont). Avant : 76 essais à la suite, environ 34 minutes ; maintenant, une douzaine. La construction garde
     aussi sa mémoire (le cache de webpack) d'un passage à l'autre.
+    **Cinq groupes depuis le 23 décembre 2026** : à quatre, le dernier finissait ses essais juste après la limite de 30
+    minutes et GitHub l'arrêtait.
   - **Ajouter un essai** : l'ajouter à la liste `ESSAIS=(…)` de `scripts/navigateur/lancer-essais.sh`, rien d'autre
     (il tombe tout seul dans un groupe).
-  - **Rejouer un groupe en local** : `ESSAIS_GROUPES=4 ESSAIS_GROUPE=2 bash scripts/navigateur/lancer-essais.sh` (sans
+  - **Rejouer un groupe en local** : `ESSAIS_GROUPES=5 ESSAIS_GROUPE=2 bash scripts/navigateur/lancer-essais.sh` (sans
     ces variables, tous les essais, comme avant).
   - On l'attend avec un `sleep 1260` **en arrière-plan**, puis on lit `get_check_runs` de la PR.
   - On fusionne en `merge`, avec `expectedHeadSha` (le SHA complet, `git rev-parse HEAD`).

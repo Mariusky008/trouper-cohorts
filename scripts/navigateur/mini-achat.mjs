@@ -1,0 +1,105 @@
+// 🔓 LE PETIT CLIKME, LOT MC4 (`docs/univers/mini-clikme.md` § 3.7), contre le faux Supabase, ses faux moteurs et son faux Stripe.
+//
+// Thomas touche un cadenas : un ami vient, il revient au comptoir (un cadenas par semaine), ou tout de suite en payant (2,99 €,
+// ou 9,90 € tous les autres). Le Mini-moi payé se fabrique au retour. Et la garde : sans la case, pas de paiement ; pas payé,
+// pas de Mini-moi ; payé puis la page fermée, on le retrouve ; un achat ne compte qu'une fois ; son lien privé jamais chez Stripe.
+import fs from "node:fs";
+import { BASE, D, lancer } from "./commun.mjs";
+import { FAUX, ID_K, ia, kilianPret, mini, poserCarnet, pro, vrai } from "./mini-commun.mjs";
+
+await kilianPret();
+const jours = (n) => new Date(Date.now() - n * 86_400_000).toISOString();
+const costume = (r) => fs.readFileSync(`public/mini/costumes/${r}.webp`);
+const THOMAS = "essai-mini-achat-123456789abcdef";
+const LEA = "essai-mini-leaa-0123456789abcdef";
+const chez = (n) => [{ site: ID_K, nom: "Chez Kilian", avis: "x", le: jours(n) }];
+await poserCarnet(THOMAS, { id: "aaaaaaaaaaaa", prenom: "Thomas", ville: "Dax", role: "demon", roles: { demon: { le: jours(3), par: "avis" } }, commerces: chez(3) }, { demon: costume("demon") });
+await poserCarnet(LEA, { id: "bbbbbbbbbbbb", prenom: "Léa", ville: "Dax", role: "ange", roles: { ange: { le: jours(0), par: "avis" } }, commerces: chez(0) }, { ange: costume("ange") });
+const comptoir = (await pro("avis")).places.comptoir;
+const images = async () => (await ia()).filter((x) => x.startsWith("GIMAGE")).length;
+
+const b = await lancer();
+const erreurs = [];
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: "reduce" })).newPage();
+p.on("pageerror", (x) => erreurs.push(String(x)));
+p.on("console", (x) => x.type() === "error" && !/Failed to load resource|favicon/i.test(x.text()) && erreurs.push(x.text()));
+const vue = async (nom) => {
+  await p.waitForTimeout(150);
+  const l = await p.evaluate(() => document.documentElement.scrollWidth);
+  const t = (await p.innerText("body")).toLowerCase();
+  vrai(l <= 390 && !t.includes("figurine") && !t.includes("exemple"), `${nom} : rien ne déborde, ni « figurine » ni « exemple »`);
+  await p.screenshot({ path: `${D}/achat-${nom}.png`, fullPage: true });
+};
+
+// ─── les trois façons ───
+await p.goto(`${BASE}/m/${THOMAS}`, { waitUntil: "networkidle" });
+await p.click("[data-coffre=heros]");
+await p.click("[data-comment-l-ouvrir]");
+vrai((await p.locator("[data-facon]").evaluateAll((x) => x.map((y) => y.dataset.facon).join())) === "ami,retour,achat" && (await p.textContent("[data-facon=achat]")).includes("2,99 €"), "(52) un ami d'abord, puis revenir, puis 2,99 €");
+await vue("1-facons");
+await p.click("[data-facon=retour]");
+vrai((await p.textContent("[data-je-reviens]")).includes("Dès maintenant"), "(53) son dernier passage date de trois jours : dès maintenant");
+await vue("2-revenir");
+
+// ─── il revient au comptoir ───
+await p.goto(`${BASE}/m/comptoir/${comptoir}`, { waitUntil: "networkidle" });
+await p.waitForSelector("[data-revenu=gagne]");
+await vue("3-te-revoila");
+vrai((await mini(THOMAS, "comptoir", { comptoir })).gagne === false, "scanné deux fois : un seul cadenas");
+await p.click("[data-choisir-le-mien]");
+await p.waitForSelector("[data-ouvrir-lequel=ange]", { timeout: 20_000 });
+vrai((await p.textContent("h1")) === "Te revoilà, Thomas !", "il choisit lequel");
+await p.click("[data-ouvrir-lequel=ange]");
+await p.click("[data-ouvrir-cadenas]");
+await p.waitForSelector("[data-il-est-a-toi=ange]", { timeout: 40_000 });
+await vue("4-il-est-a-toi");
+let c = (await mini(THOMAS, "etat")).carnet;
+vrai(c.cles === 0 && Date.parse(c.revenir.quand) > Date.now() + 5 * 86_400_000, "le prochain : dans une semaine");
+vrai((await mini(LEA, "comptoir", { comptoir })).gagne === false && (await mini(LEA, "ouvrir", { role: "heros" })).statut === 402, "Léa est venue pour la première fois aujourd'hui : revenir, c'est un autre jour");
+
+// ─── tout de suite : 2,99 € ───
+vrai((await mini(THOMAS, "acheter", { role: "heros" })).statut === 400, "sans la case, pas de paiement");
+vrai((await mini(THOMAS, "acheter", { role: "ange", renonce: true })).statut === 409, "l'Ange est déjà à lui : non");
+let n = await images();
+await p.click("[data-voir-mes-mini-moi]");
+await p.click("[data-coffre=heros]");
+await p.click("[data-comment-l-ouvrir]");
+vrai((await p.textContent("[data-facon=retour]")).includes("À partir de"), "revenir : il dit quand");
+await p.click("[data-facon=achat]");
+vrai(await p.isDisabled("[data-payer]"), "(54) la case d'abord");
+vrai((await p.locator("[data-prix]").evaluateAll((x) => x.map((y) => y.dataset.prix).join())) === "299,990", "(54) 2,99 € celui-là, 9,90 € les quatre");
+await p.click("[data-renonce]");
+await vue("5-payer");
+await p.click("[data-payer]");
+await p.waitForSelector("[data-il-est-a-toi=heros]", { timeout: 60_000 });
+vrai((await ia()).includes("STRIPE 299 mini-clikme") && (await images()) === n + 1, "(55) payé 2,99 €, son Héros est fabriqué : une image");
+vrai(!p.url().includes("#"), "l'adresse est propre : recharger ne refabrique rien");
+
+// ─── pas payé ; payé puis la page fermée ───
+await fetch(`${FAUX}/__stripe?paye=0`);
+const r = await mini(LEA, "acheter", { role: "heros", tous: true, renonce: true });
+vrai(r.statut === 200 && /\/m\/paye\?commande=[a-z0-9]{16}$/.test(r.url) && !r.url.includes(LEA), "son lien privé ne part pas chez Stripe");
+await p.goto(r.url, { waitUntil: "networkidle" });
+await p.waitForSelector("[data-paye=non]");
+await vue("6-pas-paye");
+vrai((await mini(LEA, "etat")).carnet.droits.length === 0 && (await mini(LEA, "ouvrir", { role: "heros" })).statut === 402, "pas payé : rien");
+await fetch(`${FAUX}/__stripe?paye=1`);
+c = (await mini(LEA, "etat")).carnet;
+vrai(c.droits.length === 5 && (await ia()).includes("STRIPE 990 mini-clikme"), "payé 9,90 € puis la page fermée : ses cinq Mini-moi l'attendent à sa visite suivante");
+await fetch(r.url);
+vrai((await mini(LEA, "etat")).carnet.droits.length === 5, "le retour rejoué : rien de plus");
+n = await images();
+await p.evaluate((j) => localStorage.setItem("clikme-mini", j), LEA);
+await p.goto(`${BASE}/m/${LEA}`, { waitUntil: "networkidle" });
+await p.click("[data-droits]");
+await vue("7-cinq-a-ouvrir");
+await p.click("[data-coffre=showman]");
+await p.click("[data-ouvrir-paye]");
+await p.waitForSelector("[data-il-est-a-toi=showman]", { timeout: 40_000 });
+vrai((await images()) === n + 1 && (await mini(LEA, "etat")).carnet.droits.length === 4, "chacun se fabrique quand elle l'ouvre");
+await p.goto(`${BASE}/m/paye?annule=1`, { waitUntil: "networkidle" });
+vrai((await p.textContent("[data-paye=non]")).includes("Rien n’a été payé"), "annulé : rien n'a été payé");
+vrai((await fetch(`${BASE}/m/dax`, { redirect: "manual" })).headers.get("location")?.endsWith("/ville/dax"), "les anciennes adresses /m/<ville> vont toujours au catalogue");
+await b.close();
+vrai(!erreurs.length, `aucune erreur (${erreurs.join(" | ")})`);
+console.log("🔓 Le petit ClikMe, lot 4 : tout est bon.");

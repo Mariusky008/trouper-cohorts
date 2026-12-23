@@ -1,0 +1,89 @@
+/**
+ * 🎭 LE PETIT CLIKME (`mini-clikme-serveur.ts`), sans compte : le jeton de son lien suffit.
+ * POST {jeton, action} : `etat` ; `role` {role} ; `figurant` {oui} ;
+ * `scene` {idee, place, textes, role, image} (elle devient un souvenir) ; `retirer-souvenir` {id} ; `effacer` ;
+ * (MC3) `places` (trois places prêtes) ; `place-envoyee` {place} ; `comptoir` {comptoir} ; `ouvrir` {role} (un cadenas gagné).
+ * (MC4) `acheter` {role, tous, renonce} rend la page de paiement.
+ * Sans petit ClikMe : `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
+ */
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { miniAllumee } from "@/lib/direct/mini-clikme";
+import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, garderScene, retirerSouvenir } from "@/lib/direct/mini-clikme-serveur";
+import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
+import { auComptoir, comptoirPublic, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
+import { photoDe } from "@/lib/direct/serie-pro-serveur";
+
+export const dynamic = "force-dynamic";
+/** Un Mini-moi qui se fait : trente secondes à une minute. */
+export const maxDuration = 300;
+
+const s = (v: unknown) => String(v ?? "").trim();
+const non = (error: string, status = 400) => NextResponse.json({ error }, { status });
+
+export async function POST(request: Request) {
+  if (!miniAllumee()) return non("Pas encore ouvert.", 404);
+  const p = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const supabase = createAdminClient();
+  try {
+    const jeton = s(p?.jeton);
+    let c = await carnetDuLien(supabase, jeton);
+    const action = s(p?.action) || "etat";
+    if (action === "voir-place") {
+      const place = await placePublique(supabase, p?.place);
+      return place ? NextResponse.json({ ok: true, place }) : non("Cette place n’existe plus.", 404);
+    }
+    if (action === "voir-comptoir") {
+      const comptoir = await comptoirPublic(supabase, p?.comptoir);
+      return comptoir ? NextResponse.json({ ok: true, comptoir }) : non("Ce QR n’est plus valable.", 404);
+    }
+    if (action === "reserver") {
+      const selfie = p?.selfie ? photoDe(p.selfie) : null;
+      if (p?.selfie && !selfie) return non("Photo manquante ou trop lourde.");
+      const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "inconnue";
+      const r = await reserverPlace(supabase, p?.place, { sien: c, selfie, prenom: p?.prenom, ville: p?.ville, tel: p?.tel, offres: p?.offres === true, ip });
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, mini: r.jeton ?? jeton });
+    }
+    if (!c) return non("Ce lien n’est plus valable.", 404);
+    if (action === "role") {
+      const r = await choisirRole(supabase, c, p?.role);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      c = r.carnet;
+    } else if (action === "figurant") {
+      if (typeof p?.oui !== "boolean") return non("Oui ou non ?");
+      c = await direFigurant(supabase, c, p.oui);
+    } else if (action === "scene") {
+      const r = await garderScene(supabase, c, { idee: p?.idee, place: p?.place, textes: p?.textes, role: p?.role, image: p?.image });
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      return NextResponse.json({ ok: true, souvenir: r.id, carnet: await carnetPublic(supabase, r.carnet) });
+    } else if (action === "retirer-souvenir") {
+      c = await retirerSouvenir(supabase, c, p?.id);
+    } else if (action === "places") {
+      const r = await preparerPlaces(supabase, c);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      c = r.carnet;
+    } else if (action === "place-envoyee") {
+      await placeEnvoyee(supabase, c, p?.place);
+    } else if (action === "ouvrir") {
+      const r = await ouvrirRole(supabase, c, p?.role);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      c = r.carnet;
+    } else if (action === "acheter") {
+      const r = await acheterMini(supabase, c, { role: p?.role, tous: p?.tous === true, renonce: p?.renonce === true, origine: new URL(request.url).origin });
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
+    } else if (action === "comptoir") {
+      const r = await auComptoir(supabase, c, p?.comptoir);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      return NextResponse.json({ ok: true, entree: r.entree, gagne: r.gagne === true, carnet: await carnetPublic(supabase, r.carnet) });
+    } else if (action === "effacer") {
+      await effacerCarnet(supabase, c, jeton);
+      return NextResponse.json({ ok: true, efface: true });
+    } else if (action === "etat") {
+      c = await rattraperAchats(supabase, c);
+    } else return non("Action inconnue.");
+    return NextResponse.json({ ok: true, carnet: await carnetPublic(supabase, c) });
+  } catch (e) {
+    console.warn("[mini]", e instanceof Error ? e.message : String(e));
+    return non("Ça n’a pas marché. Réessaie.", 500);
+  }
+}

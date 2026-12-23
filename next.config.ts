@@ -310,7 +310,8 @@ const config: NextConfig = {
       ...ancienHuman,
       // L'app cliente v3 (/m/<ville>) est retirée. Une icône restée sur un écran
       // d'accueil doit atterrir sur le catalogue actuel, pas sur une erreur.
-      { source: "/m/:ville", destination: "/ville/:ville", permanent: false },
+      // (sauf un jeton de 32 signes : c'est un petit ClikMe, `src/app/m/[jeton]`)
+      { source: "/m/:ville((?!paye$|[A-Za-z0-9_-]{32}$)[^/]+)", destination: "/ville/:ville", permanent: false },
       // LES TOURS DU FANTÔME (public/tours/<métier>/, voir `scripts/poser-tours.mjs`) : l'adresse
       // courte mène à la page. Une REDIRECTION et pas une réécriture : la page appelle ses images et
       // ses voix par des chemins relatifs (« m1.jpg ») et ses icônes par `<use href="#…">`. Servie

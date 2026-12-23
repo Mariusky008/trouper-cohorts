@@ -26,7 +26,7 @@ const TVA = `TVA ${TVA_POURCENT} % comprise`;
 export const venteProOuverte = () => Boolean(s(process.env.STRIPE_SECRET_KEY));
 
 /** Le client Stripe (`CLIKME_PRO_STRIPE_BASE` : un faux Stripe, pour les essais seulement). */
-async function leStripe(): Promise<Stripe> {
+export async function leStripe(): Promise<Stripe> {
   const { default: S } = await import("stripe");
   const base = s(process.env.CLIKME_PRO_STRIPE_BASE);
   const u = base ? new URL(base) : null;
