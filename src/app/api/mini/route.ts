@@ -19,6 +19,7 @@
  * Sans petit ClikMe : `voir-code` {code} (sert-il encore ? il n'est pas pris) ; `commencer` {role, prenom, ville, code?} (il s'ouvre, encore vide, au moment de payer, ou avec un code gratuit) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
 import { NextResponse, after } from "next/server";
+import { abonnerMini, apres, couperMini, estRevenu } from "@/lib/direct/mini-notif-serveur";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { miniAllumee } from "@/lib/direct/mini-clikme";
 import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, garderScene, retirerSouvenir } from "@/lib/direct/mini-clikme-serveur";
@@ -29,7 +30,7 @@ import { videosDuJourMini } from "@/lib/direct/mini-jour-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, fabriquerRoles, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
-import { deciderReponse, direAge, effacerReponse, envoyerLettre, continuerLettre, deposerDansLaLettre, deposerParLAmi, ecrireDansLaLettre, lettrePublique, pieceDansLaLettre, proposerAmis, repondreLettre, retirerDeLaLettre, retirerParLAmi, signalerAmi, signalerLettre, suiteLettre } from "@/lib/direct/mini-lettres-serveur";
+import { deciderReponse, direAge, effacerReponse, envoyerLettre, abonnerLAmi, continuerLettre, deposerDansLaLettre, deposerParLAmi, ecrireDansLaLettre, lettrePublique, pieceDansLaLettre, proposerAmis, repondreLettre, retirerDeLaLettre, retirerParLAmi, signalerAmi, signalerLettre, suiteLettre } from "@/lib/direct/mini-lettres-serveur";
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
 import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
 import { codeBon, utiliserCode } from "@/lib/direct/mini-codes-serveur";
@@ -102,6 +103,10 @@ export async function POST(request: Request) {
       const r = await deposerParLAmi(supabase, p.lettre, p.cle, p.type);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, depot: r.depot });
     }
+    if (p?.lettre && action === "notif") {
+      const r = await abonnerLAmi(supabase, p.lettre, p.cle, p.abonnement);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true });
+    }
     if (action === "proposer-amis") {
       const r = await proposerAmis(supabase, p?.lettre, p?.cle, jeton);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true });
@@ -131,6 +136,19 @@ export async function POST(request: Request) {
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, mini: r.jeton ?? jeton, amis: r.amis === true });
     }
     if (!c) return non("Ce lien n’est plus valable.", 404);
+    // (📮 il est là : l'e-mail de secours pourra repartir, plus tard)
+    if (c.email && ["etat", "fil", "reponse"].includes(action)) {
+      const { id } = c;
+      apres(() => estRevenu(supabase, id));
+    }
+    if (action === "notif") {
+      const r = await abonnerMini(supabase, c.id, p?.abonnement, p?.muet !== true);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true });
+    }
+    if (action === "notif-couper") {
+      await couperMini(supabase, c.id, p?.endpoint);
+      return NextResponse.json({ ok: true });
+    }
     if (action === "role") {
       const r = await choisirRole(supabase, c, p?.role);
       if ("erreur" in r) return non(r.erreur, r.statut);

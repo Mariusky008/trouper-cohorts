@@ -25,6 +25,7 @@ import type { DroitFichiers, Piece } from "./mini-pieces";
 import { PIECES_PAR_JOUR, effacerFichier, effacerPiece, ouDeposer, piecePublique, recevoirPiece } from "./mini-pieces-serveur";
 import { motInterdit } from "./mots-interdits";
 import { joindreAilleurs } from "./salons-ouverts";
+import { abonneDeLaLettre, abonnerMini, apres, corpsDuMot, oublierNotif, pieceEnMots, prevenirMini } from "./mini-notif-serveur";
 import { court } from "./serie-pro-semaine";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -132,6 +133,7 @@ const ecrire = async (supabase: Supabase, chemin: string, x: unknown) => {
 };
 const detruire = async (supabase: Supabase, e: string) => {
   await effacerLaSuite(supabase, e);
+  await oublierNotif(supabase, abonneDeLaLettre(e));
   for (const nom of [`${e}-reponse.json`, `${e}.jpg`, `${e}.json`]) await depotDans(supabase, LETTRES).effacer(nom);
 };
 /** Ce qui ne part pas, dans un sens comme dans l'autre. */
@@ -224,6 +226,7 @@ export async function deciderReponse(supabase: Supabase, c: Carnet, id: unknown,
     await reprendreLesMots(supabase, c.id, autre, [{ de: c.id, le: x.le, texte: x.phrase }, { de: autre, le: r.le, texte: r.texte }, ...suite.map((m) => ({ de: m.moi ? c.id : autre, le: m.le, texte: m.texte, piece: m.piece }))]);
     await ecrire(supabase, `${LETTRES}/${x.e}-reponse.json`, { ...r, texte: "", amis: true } satisfies Reponse);
     for (const cote of ["elle", "lui"]) await depotDans(supabase, LETTRES).effacer(`${x.e}-${cote}.json`);
+    await oublierNotif(supabase, abonneDeLaLettre(x.e));
     return { ok: true, carnet };
   }
   if (decision === "signaler") {
@@ -244,7 +247,10 @@ const FINIE = { erreur: "Cette conversation n’est plus là.", statut: 410 };
 /** ✍️ Il continue la conversation. */
 export async function ecrireDansLaLettre(supabase: Supabase, c: Carnet, id: unknown, texte: unknown): Promise<{ ok: true } | Refus> {
   const la = await saConversation(supabase, c, id);
-  return la ? ajouterMot(supabase, la.e, "elle", texte) : FINIE;
+  if (!la) return FINIE;
+  const r = await ajouterMot(supabase, la.e, "elle", texte);
+  if ("ok" in r) prevenirLAmi(supabase, c, la.e, { texte });
+  return r;
 }
 /** 📎 Il y met une photo, une vidéo, sa voix ou une scène (§ 17) ; ou il en retire une. */
 export async function deposerDansLaLettre(supabase: Supabase, c: Carnet, id: unknown, type: unknown) {
@@ -253,7 +259,10 @@ export async function deposerDansLaLettre(supabase: Supabase, c: Carnet, id: unk
 }
 export async function pieceDansLaLettre(supabase: Supabase, c: Carnet, id: unknown, piece: unknown): Promise<{ ok: true } | Refus> {
   const la = await saConversation(supabase, c, id);
-  return la ? ajouterPiece(supabase, la.e, "elle", { piece, carnet: c, fichiers: la.fichiers }) : FINIE;
+  if (!la) return FINIE;
+  const r = await ajouterPiece(supabase, la.e, "elle", { piece, carnet: c, fichiers: la.fichiers });
+  if ("ok" in r) prevenirLAmi(supabase, c, la.e, { piece });
+  return r;
 }
 export async function retirerDeLaLettre(supabase: Supabase, c: Carnet, id: unknown, message: unknown): Promise<{ ok: true } | Refus> {
   const la = await saConversation(supabase, c, id);
@@ -335,7 +344,8 @@ export async function repondreLettre(supabase: Supabase, jeton: unknown, o: { te
     throw new Error(error.message);
   }
   await ecrireJson(supabase, compteur, { n: n + 1 });
-  if (!ferme) await onTEcrit(supabase, x.de, prenom);
+  // (pas ses mots : il accepte d'abord de le lire)
+  if (!ferme) apres(() => prevenirMini(supabase, x.de, { titre: `${prenom} t’a répondu`, corps: "Touche pour lire.", url: `/m#reponse-${e}`, tag: `reponse-${e.slice(0, 12)}`, prenom }));
   return age < AGE_LETTRES ? { erreur: `Répondre ici, c’est à partir de ${AGE_LETTRES} ans.`, statut: 403 } : { cle };
 }
 /** 🔑 Sa réponse à lui, avec sa clé. */
@@ -365,11 +375,9 @@ const ilContinue = async (supabase: Supabase, jeton: unknown, cle: unknown) => {
 export async function continuerLettre(supabase: Supabase, jeton: unknown, cle: unknown, o: { texte: unknown } | { piece: unknown }): Promise<{ suite: SuitePublique } | Refus> {
   const la = await ilContinue(supabase, jeton, cle);
   if (!la) return FINIE;
-  const avant = (await lireMots(supabase, la.e)).lui.at(-1);
   const r = "piece" in o ? await ajouterPiece(supabase, la.e, "lui", { piece: o.piece, carnet: null, fichiers: la.fichiers }) : await ajouterMot(supabase, la.e, "lui", o.texte);
   if ("erreur" in r) return r;
-  // (un seul e-mail tant qu'il n'est pas venu lire)
-  if (!avant || avant.le <= la.vu) await onTEcrit(supabase, la.x.de, la.r.prenom);
+  apres(() => prevenirMini(supabase, la.x.de, { ...ceQuIlRecoit(la.r.prenom, o), url: `/m#reponse-${la.e}`, tag: `reponse-${la.e.slice(0, 12)}`, prenom: la.r.prenom }));
   return { suite: (await suiteLettre(supabase, jeton, cle))! };
 }
 export async function deposerParLAmi(supabase: Supabase, jeton: unknown, cle: unknown, type: unknown) {
@@ -390,6 +398,7 @@ export async function effacerReponse(supabase: Supabase, jeton: unknown, cle: un
   if (!r || r.cle !== hache("reponse", s(cle))) return;
   await ecrire(supabase, `${LETTRES}/${e}-reponse.json`, { ...r, texte: "", prenom: "", efface: true } satisfies Reponse);
   await effacerLaSuite(supabase, e);
+  await oublierNotif(supabase, abonneDeLaLettre(e));
 }
 /** 🤝 Il a son Mini-moi, et propose d'être amis : l'autre décidera, une fois sa réponse lue. */
 export async function proposerAmis(supabase: Supabase, jeton: unknown, cle: unknown, mini: unknown): Promise<{ ok: true } | Refus> {
@@ -426,18 +435,19 @@ async function garderSignalement(supabase: Supabase, x: Omit<Signalement, "id" |
   await prevenir().catch((e) => signalerPanne("petit ClikMe · signalement", e));
 }
 const DE_CLIKME = () => s(process.env.RESEND_FROM || "Popey Academy <contact@popey.academy>");
-/** 📮 « Léo t'a écrit » : s'il a donné son e-mail. Ni le message, ni son lien à lui (son téléphone le garde). */
-async function onTEcrit(supabase: Supabase, id: string, prenom: string): Promise<void> {
-  try {
-    const to = (await lireCarnet(supabase, id))?.email;
-    const key = s(process.env.RESEND_API_KEY);
-    if (!to || !key) return;
-    const { Resend } = await import("resend");
-    const { error } = await new Resend(key).emails.send({ from: DE_CLIKME(), to, subject: `${prenom} t’a écrit sur ClikMe`, text: `${prenom} a écrit à ton Mini-moi.\n\nPour lire et répondre : ${SITE_URL}/m#messages\n\nSur un autre téléphone, retrouve d’abord ton Mini-moi : ${SITE_URL}/m/retrouver` });
-    if (error) throw new Error(error.message);
-  } catch (e) {
-    signalerPanne("petit ClikMe · e-mail « on t’a écrit »", e);
-  }
+/** 🔔 Ce que dit la notification : ses mots, ou ce qu'il vient d'envoyer. */
+const ceQuIlRecoit = (prenom: string, o: { texte: unknown } | { piece: unknown }) =>
+  "piece" in o ? pieceEnMots(prenom, s((o.piece as { quoi?: unknown } | null)?.quoi)) : { titre: prenom, corps: corpsDuMot(court(o.texte, REPONSE_MAX)) };
+/** 🔔 L'ami sans compte, s'il l'a demandé sur son téléphone : son lien rouvre leur conversation. */
+const prevenirLAmi = (supabase: Supabase, c: Carnet, e: string, o: { texte: unknown } | { piece: unknown }) =>
+  apres(async () => {
+    const jeton = (await lireMiennes(supabase, c.id)).envoyees.find((y) => y.e === e)?.jeton;
+    if (jeton) await prevenirMini(supabase, abonneDeLaLettre(e), { ...ceQuIlRecoit(c.prenom, o), url: `/m/mot/${jeton}`, tag: `lettre-${e.slice(0, 12)}` });
+  });
+/** 🔔 L'ami sans compte veut être prévenu sur ce téléphone (sa clé prouve que c'est lui). */
+export async function abonnerLAmi(supabase: Supabase, jeton: unknown, cle: unknown, abonnement: unknown): Promise<{ ok: true } | Refus> {
+  const la = await laSienne(supabase, jeton, cle);
+  return la ? abonnerMini(supabase, abonneDeLaLettre(la.e), abonnement, true) : FINIE;
 }
 /** (sans le contenu : il se lit dans l'admin) */
 async function prevenir(): Promise<void> {

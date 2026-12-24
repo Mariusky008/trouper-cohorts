@@ -325,6 +325,15 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-barre button{width:46px;height:46px;border:0;border-radius:50%;background:linear-gradient(180deg,#e8278a,#c41468);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
 .pm-barre button:disabled{opacity:.45;cursor:default}
 .pm-feuille{position:relative;z-index:11;flex:none;margin:auto -16px 0;border-radius:28px 28px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;background:#1d1229f0}
+.pm-gestes{margin:0;padding:6px 18px;border-radius:24px;list-style:none;color:#fff}
+.pm-gestes li{display:flex;align-items:center;gap:14px;min-height:58px;padding:8px 0;font-weight:700;font-size:16px;line-height:1.25}
+.pm-gestes li+li{border-top:1px solid #ffffff1f}
+.pm-gestes i{width:42px;height:42px;border-radius:13px;background:#ffe27a;color:#1c1026;display:flex;align-items:center;justify-content:center;flex:none}
+.pm-previens{position:relative;z-index:4;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 4px 0 14px;border-radius:999px;color:#fff;font:700 14px/1.25 var(--pm-texte),sans-serif;flex:none}
+.pm-previens svg{flex:none}
+.pm-previens span{flex:1;min-width:0;padding:6px 0}
+.pm-previens button{border:0;background:none;color:#ffe27a;min-width:44px;height:44px;font:800 15px var(--pm-texte),sans-serif;cursor:pointer;flex:none}
+.pm-previens .x{color:#ffffffb8;display:flex;align-items:center;justify-content:center}
 .pm-message h2{text-wrap:balance}
 .pm-feuille h2{text-align:center;font-size:22px}
 .pm-feuille .pm-champ{margin:0}
@@ -513,6 +522,9 @@ const TRACES = {
   image: "M4 5h16v14H4zM4 16l4.5-4.5 3.5 3.5 3-3 5 5M9 9h.01",
   parle: "M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12",
   moins: "M5 12h14",
+  partager: "M12 15V3M8 6.5L12 3l4 3.500M8 10H5.5v11h13V10H16",
+  accueil: "M5 4h14v16H5zM12 8.500v7M8.5 12h7",
+  cloche: "M6 10.500a6 6 0 0 1 12 0c0 4.500 2 5.500 2 5.500H4s2-1 2-5.500M10 19.500a2 2 0 0 0 4 0",
   euro: "M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10.5h9M4 13.5h9",
 } as const;
 export type NomDeTrace = keyof typeof TRACES;

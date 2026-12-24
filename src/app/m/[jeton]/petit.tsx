@@ -11,7 +11,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MOUVEMENTS_MINI, mouvementMini, type Cible, type MouvementMini, type VideoDuJour, ROLES_MINI, costume, chezQui, estRoleMini, roleMini, type AmiPublic, type CarnetPublic, type FilPublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
 import { ALBUM_OUVERT } from "@/lib/direct/mini-album";
 import { appelMini } from "../appel";
+import { aProposer, rafraichir, useArrivee } from "../notif";
 import type { Depot } from "../pieces";
+import { LignePrevenir, Previens, RegleNotif } from "../previens";
+import { estInstallee } from "@/lib/direct/appli-collection";
 import { AVEC_MES_AMIS, partagerLien } from "../partage";
 import { Cadenas, DEVENIR_AMIS, EcranMini, SurLeSocle, Trace, garderIci, garderSurLeTelephone, lireIci } from "../ecrans";
 import { Album, Raconter, type ARaconter } from "./album";
@@ -26,7 +29,7 @@ import { QueFaire, Studio, UnSouvenir, type Depart } from "./scene";
 
 type Onglet = "jouer" | "messages" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { quoi: "faire" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
+type Ouvert = { quoi: "faire" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton }: { jeton: string }) {
@@ -154,6 +157,20 @@ export function Petit({ jeton }: { jeton: string }) {
       /* (rien de lisible : tant pis) */
     }
   }, [ne, jeton]);
+  /** 🔔 Une notification touchée : la bonne conversation (`mini-notif-serveur.ts` écrit ces adresses). */
+  const suivreNotif = useCallback(
+    (ou: string, avec: CarnetPublic) => {
+      setOnglet("messages");
+      setEcrire(false);
+      const ami = avec.amis.find((a) => ou === `#fil-${a.id}`);
+      const reponse = avec.lettres.reponses.find((r) => ou === `#reponse-${r.id}`);
+      if (ami?.surprise) return void voirSurprise(ami.surprise);
+      setOuvert(ami ? { quoi: "fil", id: ami.id } : reponse ? { quoi: "reponse", id: reponse.id } : null);
+      window.scrollTo(0, 0);
+    },
+    [voirSurprise],
+  );
+  useArrivee((x) => void appel("etat").then((j) => x.mini === "ouvrir" && j?.carnet?.roles.length && suivreNotif(x.ou, j.carnet)));
   const lu = useRef(false);
   useEffect(() => {
     if (lu.current) return;
@@ -177,8 +194,14 @@ export function Petit({ jeton }: { jeton: string }) {
       if (suite) window.history.replaceState(null, "", window.location.pathname);
       // (🐣 son tout premier : `naissance.tsx` s'en occupe)
       if (!j.carnet.roles.length) return;
-      // (📮 depuis l'e-mail « Léo t'a écrit »)
-      if (suite === "#messages") setOnglet("messages");
+      // (🔔 depuis une notification, ou l'e-mail « Léo t'a écrit »)
+      if (/^#(messages|fil-|reponse-)/.test(suite)) suivreNotif(suite, j.carnet);
+      // (📲 posé sur l'écran d'accueil de son iPhone : c'est maintenant qu'on peut le lui demander)
+      if (!suite && estInstallee() && aProposer(jeton, true)) {
+        setOnglet("messages");
+        setOuvert({ quoi: "previens" });
+      }
+      void rafraichir(jeton);
       const role = suite.startsWith("#ouvrir-") ? suite.slice(8) : "";
       if (estRoleMini(role) && j.carnet.droits.includes(role)) void fabriquer(role);
       else if (j.carnet.droitsMouvement.some((m) => m === role)) void apprendre(role as MouvementMini);
@@ -186,7 +209,7 @@ export function Petit({ jeton }: { jeton: string }) {
       else if (suite === "#amis") setVoir("amis");
       else if (suite === "#cadenas" && j.carnet.cles > 0) setOuvert({ quoi: "cadenas", role: null });
     });
-  }, [appel, fabriquer, apprendre, voirSurprise, jeton]);
+  }, [appel, fabriquer, apprendre, voirSurprise, suivreNotif, jeton]);
 
   if (c === undefined)
     return (
@@ -373,12 +396,14 @@ export function Petit({ jeton }: { jeton: string }) {
     </nav>
   );
 
+  const previens = () => ouvrir({ quoi: "previens" });
   /** 💬 Ses conversations : la page, et le côté gauche de chacune sur un ordinateur. */
   const liste = (actif: string, ici = false) => (
     <MesConversations
       c={c}
       actif={actif}
       ici={ici}
+      previens={<LignePrevenir qui={{ jeton }} mot={"Te prévenir quand on t’écrit\u00a0?"} email={Boolean(c.compte.email)} ouvrir={previens} />}
       ouvrir={ouvrirFil}
       voirReponse={(id) => ouvrir({ quoi: "reponse", id })}
       voirDemande={(id) => ouvrir({ quoi: "demande", id })}
@@ -389,13 +414,15 @@ export function Petit({ jeton }: { jeton: string }) {
       }}
     />
   );
-  const deMessages = { moi: { role: moi.cle, image: moi.image, vie }, appel, erreur, attente, nav, cote: liste(ouvert && "id" in ouvert ? (ouvert.id ?? "") : "") };
+  const deMessages = { jeton, previens, moi: { role: moi.cle, image: moi.image, vie }, appel, erreur, attente, nav, cote: liste(ouvert && "id" in ouvert ? (ouvert.id ?? "") : "") };
+  if (ouvert?.quoi === "previens") return <Previens {...deMessages} email={c.compte.email} fini={() => ouvrir(null)} />;
   const reponse = ouvert?.quoi === "reponse" ? c.lettres.reponses.find((r) => r.id === ouvert.id) : undefined;
   if (reponse)
     return (
       <UneReponse
         key={reponse.id}
         {...deMessages}
+        email={Boolean(c.compte.email)}
         x={reponse}
         retour={versMessages}
         decider={(quoi) => void appel("reponse", { id: reponse.id, quoi }, "Un instant…").then((j) => j && quoi !== "lire" && versMessages())}
@@ -524,6 +551,7 @@ export function Petit({ jeton }: { jeton: string }) {
     );
     const reglages = (
       <>
+        <RegleNotif jeton={jeton} ouvrir={previens} />
         <button type="button" className="pm-regle" role="switch" aria-checked={c.figurant === true} onClick={() => void appel("figurant", { oui: c.figurant !== true })} data-regle-figurant style={{ marginTop: 22 }}>
           <span style={{ flex: 1 }}>
             <b>Les commerçants de {c.ville}</b>

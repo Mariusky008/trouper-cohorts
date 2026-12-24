@@ -166,7 +166,7 @@ export function plusTard(): boolean {
 export const direPlusTard = () => ecrire(CLE_PLUS_TARD, new Date().toISOString());
 
 /** La clé publique VAPID, en octets — ce que `pushManager.subscribe` attend. */
-function enOctets(b64: string): Uint8Array<ArrayBuffer> {
+export function enOctets(b64: string): Uint8Array<ArrayBuffer> {
   const pad = "=".repeat((4 - (b64.length % 4)) % 4);
   const brut = window.atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
   const o = new Uint8Array(new ArrayBuffer(brut.length));
@@ -209,7 +209,7 @@ async function travailleur(): Promise<ServiceWorkerRegistration> {
 
 /** « Préviens-moi » : la permission (son geste), l'abonnement, et le serveur le garde ; « C'est réglé ! » arrive. */
 /** La permission, sous ses deux formes (promesse, ou rappel des vieux Safari). */
-function demanderPermission(): Promise<NotificationPermission> {
+export function demanderPermission(): Promise<NotificationPermission> {
   return new Promise((ok) => {
     let fini = false;
     const fin = (p: NotificationPermission) => {
@@ -225,10 +225,10 @@ function demanderPermission(): Promise<NotificationPermission> {
     }
   });
 }
-function enMoinsDe<T>(p: Promise<T>, ms: number): Promise<T> {
+export function enMoinsDe<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([p, new Promise<T>((_, non) => window.setTimeout(() => non(new Error("trop long")), ms))]);
 }
-const PAS_DE_DEMANDE = () =>
+export const PAS_DE_DEMANDE = () =>
   plateforme() === "ordinateur"
     ? "Ton navigateur n’a pas affiché la demande. Touche le cadenas à gauche de l’adresse, puis Notifications : Autoriser. Et réessaie."
     : plateforme() === "android"

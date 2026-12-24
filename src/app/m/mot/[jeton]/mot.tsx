@@ -13,7 +13,9 @@ import { SceneMoi } from "../../[jeton]/moi-vivant";
 import { appelMini } from "../../appel";
 import { DateNaissance } from "../../date-naissance";
 import { DEVENIR_AMIS, EcranMini, garderIci, lireIci, miniDuTelephone } from "../../ecrans";
+import { useArrivee } from "../../notif";
 import { usePieces, type Depot } from "../../pieces";
+import { LignePrevenir } from "../../previens";
 import { Barre, Bulle, EcranFil, Tete, enBref, type Choix } from "../../messagerie";
 
 const cleDe = (jeton: string) => `clikme-mot-${jeton}`;
@@ -71,6 +73,8 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     const t = window.setInterval(() => document.visibilityState === "visible" && void relire(cle), 15_000);
     return () => window.clearInterval(t);
   }, [suit, cle, relire]);
+
+  useArrivee((y) => void (y.mini === "nouveau" && suit && relire(cle)));
 
   const agir = async (action: string, plus: Record<string, unknown>, mot = "") => {
     setErreur("");
@@ -159,6 +163,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
       {suite?.propose ? "C’est demandé" : "Devenir amis sur ClikMe"}
     </button>
   );
+  const previens = <LignePrevenir qui={{ lettre: jeton, cle }} mot={`Te prévenir quand ${x.prenom} répond\u00a0?`} />;
   const bas =
     vue === "scene" ? (
       <div className="pm-bas">
@@ -210,6 +215,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     ) : lue ? (
       <div className="pm-bas">
         <div className="pm-pilules">{aMini ? amis : creer}</div>
+        {previens}
         <Barre
           label={`Écris à ${x.prenom}`}
           max={REPONSE_MAX}
@@ -219,6 +225,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
       </div>
     ) : (
       <div className="pm-bas">
+        {previens}
         {aMini ? amis : creer}
         <p className="pm-sous" style={{ margin: 0 }}>
           {aMini ? `${x.prenom} devra dire oui.` : "Et retrouvez-vous sur ClikMe."}
