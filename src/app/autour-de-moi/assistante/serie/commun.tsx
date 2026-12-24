@@ -318,6 +318,42 @@ export const STYLES_SERIE = `
 .sp .fab-etape.rate{background:#4a1d2e;color:#ff7ab3}
 @keyframes projo{0%,100%{opacity:.55}50%{opacity:.9}}
 @keyframes saute{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.sp .haut-serie{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 18px 6px}
+.sp .haut-serie small{font-size:12px;color:var(--doux);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.sp .haut-serie h1{margin:0;font-size:24px;font-weight:900}
+.sp .pastille-or{padding:8px 12px;border-radius:999px;background:#1f1838;border:1px solid #3a2e66;font-size:13px;font-weight:700;color:#ffd36b;white-space:nowrap}
+.sp .plateau.accueil{height:320px;margin-top:6px}
+.sp .plateau .decor{position:absolute;left:30px;right:30px;top:0;bottom:56px;background:center/cover no-repeat;opacity:.8}
+.sp .plateau .rideau{position:absolute;top:0;bottom:0;width:30px;background:repeating-linear-gradient(90deg,#8e1b3a 0 8px,#6d1230 8px 14px)}
+.sp .plateau .rideau.g{left:0;border-radius:0 0 18px 0}
+.sp .plateau .rideau.d{right:0;border-radius:0 0 0 18px}
+.sp .plateau .enseigne{position:absolute;left:50%;top:14px;transform:translateX(-50%);max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 16px;border-radius:12px;background:#140d26;border:2px solid var(--or);box-shadow:0 0 18px #ffc83d55;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#ffe7a3}
+.sp .plateau .enseigne i{flex:none;width:6px;height:6px;border-radius:50%;background:#ffd36b;animation:projo 1.4s infinite}
+.sp .accueil .sur-scene{left:34px;right:34px;bottom:14px;justify-content:space-around;gap:0}
+.sp .accueil figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.sp .accueil figure img{height:120px;max-width:84px;object-fit:contain}
+.sp .accueil figure.patron img{height:150px;max-width:100px}
+.sp .accueil figure .arrive{width:58px;height:120px;margin:0;font-size:10px;font-weight:700}
+.sp .accueil figcaption{font-size:11px;font-weight:800;padding:3px 7px;border-radius:8px;background:#0d0a1acc;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp .accueil figure.patron figcaption{background:var(--or);color:#1a1200}
+.sp .action-du-jour{margin-top:16px;padding:18px;border-radius:22px;background:linear-gradient(160deg,#2a1d55,#1a1430);border:1px solid #6d5bd0;display:flex;flex-direction:column;gap:10px}
+.sp .action-du-jour small{font-size:12px;font-weight:800;color:#ffd36b;letter-spacing:.06em;text-transform:uppercase}
+.sp .action-du-jour b{font-size:21px;font-weight:900;line-height:1.2}
+.sp .action-du-jour p{margin:0;font-size:14px;color:#cfc8e8;line-height:1.45}
+.sp .action-du-jour .btn{margin-top:4px}
+.sp .frise{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.sp .frise .case{height:96px;border-radius:14px;border:1px solid #3a2e66;background:#15112a;color:var(--doux);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;padding:0}
+.sp .frise .case b{font-size:22px;color:var(--txt)}
+.sp .frise .case span{font-size:12px;font-weight:700;color:var(--txt)}
+.sp .frise .case small{font-size:11px;font-weight:700}
+.sp .frise .case.ici{border:2px solid var(--or);background:#1f1838}
+.sp .frise .case.ici small{color:#ffd36b}
+.sp .frise .case.ok small{color:#7ee2a8}
+.sp .tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.sp .tuiles button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border-radius:18px;background:var(--carte);border:1px solid #3a2e66;color:var(--txt);text-align:left;cursor:pointer}
+.sp .tuiles span{font-size:22px}
+.sp .tuiles b{font-size:15px}
+.sp .tuiles small{font-size:12px;color:var(--doux);line-height:1.35}
 @media (prefers-reduced-motion:reduce){.sp .plateau *{animation:none!important}}
 .sp .relance{display:flex;align-items:center;gap:10px;margin:-4px 0 4px;padding:8px 12px;border-radius:12px;background:#2a1a2e;border:1px solid #5b2a45}
 .sp .relance small{flex:1;color:var(--doux);font-size:11px;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

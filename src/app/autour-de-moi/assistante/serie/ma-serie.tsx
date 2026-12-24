@@ -929,19 +929,40 @@ function Fabrique({ serie, erreur, onRetour, onSuite, onRelancer }: { serie: Ser
 }
 
 /**
- * 🎭 La troupe sur les planches (leurs images). Remplace l'ancienne scène des rushes « calme » détourés : le 24 décembre
- * 2026, l'Ange y flottait en haut et le Démon n'y était pas ; le plateau de 6/6, validé, est repris tel quel.
+ * 🎭 La troupe sur les planches : le nom du commerce en lettres lumineuses, chacun debout avec son nom, une place en
+ * pointillés pour qui n'est pas prêt ; la photo de la semaine en décor (maquette validée le 24 décembre 2026).
  */
-function Scene({ persos }: { persos: PersonnagePublic[] }) {
+function Scene({ serie, decor }: { serie: SeriePublique; decor?: string | null }) {
+  const tous = serie.personnages.filter((p) => !p.accord?.retire);
+  const ordre = ["ange", "patron", "demon"];
+  const rang = (r: string) => (ordre.includes(r) ? ordre.indexOf(r) : 9);
+  const montres = [...tous].sort((a, b) => rang(a.role) - rang(b.role)).slice(0, 5);
+  const enAttente = (p: PersonnagePublic) =>
+    p.fabrication === "rate" ? (refuseParGoogle(p.erreur) ? "nouvelle tête à faire" : "à relancer") : p.fabrication === "attend-selfie" ? "attend son selfie" : "en fabrication";
   return (
-    <div className="plateau" style={{ marginTop: 10 }}>
+    <div className="plateau accueil" data-scene>
+      {decor && <i className="decor" style={{ backgroundImage: `url(${decor})` }} />}
       <i className="projo g" />
       <i className="projo d" />
+      <i className="rideau g" />
+      <i className="rideau d" />
+      <span className="enseigne">
+        <i />
+        {serie.commerce.nom}
+        <i />
+      </span>
       <i className="planches" />
       <div className="sur-scene">
-        {persos.slice(0, 4).map((p) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={p.id} src={p.image} alt={p.nom || MODELES[p.role].libelle} />
+        {montres.map((p) => (
+          <figure key={p.id} className={p.role === "patron" ? "patron" : undefined}>
+            {p.fabrication === "pret" && p.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={p.image} alt="" />
+            ) : (
+              <span className="arrive">{enAttente(p)}</span>
+            )}
+            <figcaption>{p.nom || MODELES[p.role].libelle}</figcaption>
+          </figure>
         ))}
       </div>
     </div>
@@ -957,7 +978,6 @@ const aujourdhui = () => {
 };
 
 function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis }: { serie: SeriePublique; appel: Commun["appel"]; onCreer: (n?: number) => void; onAnnonces: () => void; onAvis: () => void }) {
-  const prets = serie.personnages.filter((p) => p.fabrication === "pret").slice(0, 4);
   const [sem, setSem] = useState<SemainePublique | null | undefined>(undefined);
   const [epinglees, setEpinglees] = useState<AnnoncePublique[]>([]);
   const lu = useRef(false);
@@ -970,23 +990,69 @@ function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis }: { serie: Ser
   const eps = sem?.episodes ?? [];
   const duJour = JOURS.includes(aujourdhui() as (typeof JOURS)[number]) ? eps.find((e) => e.jour === aujourdhui()) : undefined;
   const tousPrets = eps.length > 0 && eps.every((e) => e.etat === "valide");
+  const tous = serie.personnages.filter((p) => !p.accord?.retire);
+  const surScene = tous.filter((p) => p.fabrication === "pret").length;
+  const COURT: Record<string, string> = { Lundi: "Lun.", Mercredi: "Mer.", Vendredi: "Ven.", Dimanche: "Dim." };
+  // (une seule action en grand : la photo de la semaine, puis l'épisode du jour)
+  const action = !eps.length
+    ? { sur: `Épisode 1 · ${JOURS[0]}`, titre: "Il ne manque que ta photo de la semaine", texte: "Ton commerce, ton équipe ou ce qui s’est passé aujourd’hui. Ta troupe en fait 4 épisodes.", bouton: "📸 Prendre ma photo", n: 0, attr: { "data-ma-semaine": "" } }
+    : duJour && !duJour.partage
+      ? {
+          sur: `Aujourd’hui · ${duJour.jour} · Épisode ${duJour.n}`,
+          titre: duJour.etat === "valide" ? `« ${duJour.titre} » est prêt` : `« ${duJour.titre} » est à monter`,
+          texte: duJour.etat === "valide" ? "Regarde-le, puis envoie-le à tes clients et sur tes réseaux." : "Monte-le en quelques secondes, puis publie-le.",
+          bouton: duJour.etat === "valide" ? `▶ Voir et publier l’épisode ${duJour.n}` : `🎬 Monter l’épisode ${duJour.n}`,
+          n: duJour.n,
+          attr: { "data-du-jour": "" },
+        }
+      : {
+          sur: "Cette semaine",
+          titre: sem?.titre || "Ta semaine",
+          texte: tousPrets ? "Tes 4 épisodes sont prêts. Partage-les quand tu veux. Prochaine photo : lundi." : "Monte tes épisodes, un par un.",
+          bouton: tousPrets ? "▶ Voir mes épisodes" : "🎬 Monter mes épisodes",
+          n: 0,
+          attr: { "data-ma-semaine": "" },
+        };
   return (
     <>
-      <Haut titre={serie.commerce.nom} etape="Saison 1" />
+      <div className="haut-serie">
+        <div>
+          <small>Saison 1</small>
+          <h1>{serie.commerce.nom}</h1>
+        </div>
+        <span className="pastille-or">
+          {surScene} sur {tous.length} sur scène
+        </span>
+      </div>
       <div className="corps">
         <BandeauAbonnement serie={serie} appel={appel} />
-        <Scene persos={prets} />
+        <Scene serie={serie} decor={eps.length ? sem?.photoUrl : null} />
         <DemandesRecues appel={appel as unknown as Parameters<typeof DemandesRecues>[0]["appel"]} />
-        <button type="button" className="c" style={{ marginTop: 10 }} onClick={onAvis} data-carte-avis>
-          <span className="ic">⭐</span>
-          <span>
-            <b>Mes avis</b>
-            <small>Tes clients s’assoient avec tes Mini-moi et donnent leur avis.</small>
-          </span>
-          <span className="prix">›</span>
-        </button>
+        <div className="action-du-jour">
+          <small>{action.sur}</small>
+          <b>{action.titre}</b>
+          <p>{action.texte}</p>
+          <button type="button" className="btn" onClick={() => onCreer(action.n)} {...action.attr}>
+            {action.bouton}
+          </button>
+        </div>
+        <div className="lab">Ta semaine</div>
+        <div className="frise" data-vignettes>
+          {JOURS.map((jour, i) => {
+            const e = eps.find((x) => x.jour === jour) ?? eps[i];
+            const etat = !e ? (i === 0 ? "ta photo" : "à venir") : e.partage ? "✓ Partagé" : e.etat === "valide" ? "Prêt" : "À monter";
+            const ici = e ? e.n === duJour?.n : i === 0;
+            return (
+              <button type="button" key={jour} className={`case${ici ? " ici" : ""}${e?.partage ? " ok" : ""}`} onClick={() => onCreer(e?.n ?? 0)} {...(e ? { "data-vignette": e.n } : {})}>
+                <b>{e?.n ?? i + 1}</b>
+                <span>{COURT[jour] ?? jour}</span>
+                <small>{etat}</small>
+              </button>
+            );
+          })}
+        </div>
         {epinglees.map((a) => (
-          <div key={a.id} className="ligne" style={{ display: "block" }} data-epinglee={a.id}>
+          <div key={a.id} className="ligne" style={{ display: "block", marginTop: 10 }} data-epinglee={a.id}>
             <button type="button" onClick={onAnnonces} style={{ background: "none", border: "none", color: "var(--txt)", padding: 0, textAlign: "left", cursor: "pointer", width: "100%" }}>
               <b>📌 {a.texte.length > 60 ? `${a.texte.slice(0, 59)}…` : a.texte}</b>
               <small>Ton annonce, épinglée jusqu’au {new Date(a.epingleeJusqua ?? a.creee).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</small>
@@ -996,57 +1062,18 @@ function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis }: { serie: Ser
             </div>
           </div>
         ))}
-        {duJour && !duJour.partage && (
-          <button type="button" className="c on" style={{ marginTop: 10 }} onClick={() => onCreer(duJour.n)} data-du-jour>
-            <span className="ic">🔔</span>
-            <span>
-              <b>Aujourd’hui : l’épisode {duJour.n}</b>
-              <small>{duJour.etat === "valide" ? `« ${duJour.titre} » est prêt. Publie-le.` : `« ${duJour.titre} » : monte-le, puis publie-le.`}</small>
-            </span>
-            <span className="prix">›</span>
+        <div className="tuiles">
+          <button type="button" onClick={onAvis} data-carte-avis>
+            <span>⭐</span>
+            <b>Mes avis</b>
+            <small>Tes clients s’assoient avec ta troupe</small>
           </button>
-        )}
-        <div className="lab">Cette semaine</div>
-        {eps.length ? (
-          <>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }} data-vignettes>
-              {eps.map((e) => (
-                <button
-                  type="button"
-                  key={e.n}
-                  onClick={() => onCreer(e.n)}
-                  data-vignette={e.n}
-                  style={{ aspectRatio: "9/14", borderRadius: 12, border: "1px solid #3a2e66", background: sem?.photoUrl ? `#000 url(${sem.photoUrl}) center/cover` : "var(--carte)", color: "#fff", position: "relative", overflow: "hidden", padding: 0, cursor: "pointer" }}
-                >
-                  <span style={{ position: "absolute", inset: 0, background: e.etat === "valide" ? "#0006" : "#000a" }} />
-                  <span style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 4, fontSize: 11, fontWeight: 700 }}>
-                    <b style={{ fontSize: 20 }}>{e.n}</b>
-                    {e.jour.slice(0, 3)}.
-                    <span style={{ fontSize: 10, color: e.partage ? "#7ee2a8" : e.etat === "valide" ? "#ffd36b" : "#bbb" }}>{e.partage ? "✓ Partagé" : e.etat === "valide" ? "Prêt" : "À monter"}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-            <button type="button" className="c" style={{ marginTop: 10 }} onClick={() => onCreer(0)} data-ma-semaine>
-              <span className="ic">🎬</span>
-              <span>
-                <b>{sem?.titre || "Ta semaine"}</b>
-                <small>{tousPrets ? "Tes 4 épisodes sont prêts. Partage-les quand tu veux." : "Monte tes épisodes, un par un."}</small>
-              </span>
-              <span className="prix">›</span>
-            </button>
-            {tousPrets && <p className="sous">Prochaine photo : lundi. Ta troupe reprendra l’histoire là où elle s’est arrêtée.</p>}
-          </>
-        ) : (
-          <button type="button" className="c" onClick={() => onCreer(0)} data-ma-semaine>
-            <span className="ic">📸</span>
-            <span>
-              <b>Ta semaine</b>
-              <small>Une photo, et ta troupe en fait 4 épisodes.</small>
-            </span>
-            <span className="prix">›</span>
+          <button type="button" onClick={onAnnonces} data-carte-annonces>
+            <span>📣</span>
+            <b>Mes annonces</b>
+            <small>Une promo dite par ta troupe</small>
           </button>
-        )}
+        </div>
       </div>
     </>
   );
