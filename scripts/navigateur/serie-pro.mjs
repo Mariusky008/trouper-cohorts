@@ -331,8 +331,30 @@ const auPlafond = await pro(B, "annonce-scene", { id: r.annonce.id });
 vrai(auPlafond.statut === 402 && auPlafond.error.includes("crédit") && (await ia()).filter((x) => x.startsWith("GIMAGE")).length === imagesAvant, "🧮 au plafond : plus de scène payante (rien ne part)");
 vrai((await pro(B, "annonce-voix", { id: r.annonce.id })).annonce.repliques[0].son, "🧮 au plafond : les voix restent libres");
 
-// ─── l'écran ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 const L = SITES.lou.slug;
+// ─── 🔑 retrouver son lien privé (24 décembre 2026) : il ne part qu'à l'adresse que le pro a enregistrée ───────────────────
+{
+  const courriels = async (a) => (await (await fetch(`${F.replace("/rest/v1", "")}/__courriels`)).json()).filter((m) => [m.to].flat().includes(a) && m.subject === "Votre lien privé ClikMe Pro");
+  const perdu = async (email) => {
+    const r = await fetch(`${BASE}/api/serie-pro/lien-perdu`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
+    return { statut: r.status, ...(await r.json().catch(() => ({}))) };
+  };
+  const inconnu = await perdu("personne@inconnu.fr");
+  vrai(inconnu.statut === 200 && (await courriels("personne@inconnu.fr")).length === 0, "🔑 une adresse qu'aucun pro n'a enregistrée : même réponse, et rien ne part");
+  vrai((await pro(L, "email", { email: "lou@atelier.fr" }, "mauvais")).statut === 403, "🔑 enregistrer l'adresse demande le lien privé");
+  vrai((await pro(L, "email", { email: "pas-une-adresse" })).statut === 400, "🔑 une adresse incomplète est refusée");
+  const garde = await pro(L, "email", { email: "Lou@Atelier.fr " });
+  vrai(garde.statut === 200 && garde.email === "lou@atelier.fr" && (await pro(L, "email")).email === "lou@atelier.fr", "🔑 Compte : l'adresse est gardée (en minuscules)");
+  vrai((await perdu("lou@atelier.fr")).statut === 200, "🔑 « M'envoyer mon lien » répond");
+  const m = await courriels("lou@atelier.fr");
+  vrai(m.length === 1 && m[0].html.includes("/p/jeton-test") && m[0].text.includes("/p/jeton-test"), "🔑 le lien privé part à cette adresse, et seulement là");
+  await perdu("lou@atelier.fr");
+  await perdu("lou@atelier.fr");
+  await perdu("lou@atelier.fr");
+  vrai((await courriels("lou@atelier.fr")).length === 3, "🔑 trois envois par heure au plus");
+}
+
+// ─── l'écran ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 const b = await lancer();
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, acceptDownloads: true });
 const p = await ctx.newPage();
@@ -472,6 +494,7 @@ await p.screenshot({ path: `${D}/serie-pro-11-ma-serie.png` });
 await ordi("serie-pro-11-ma-serie");
 await p.click("nav.barre button:has-text('Compte')");
 await p.waitForSelector(".compte-ciel [data-scene]");
+vrai((await p.textContent("[data-email-lien]")).includes("lou@atelier.fr"), "🔑 Compte : « Lien perdu ? Il part à lou@atelier.fr »");
 vrai((await p.locator(".compte-ciel [data-scene] .nuage-place").count()) === 1, "☁️ Compte : le patron seul sur son nuage");
 await ordi("serie-pro-6c-compte");
 vrai((await p.getAttribute("[data-credits]", "data-gratuits")) === "2" && (await p.textContent("[data-acheter-credits]")).includes("4,90"), "🎟️ Compte : 2 Refaire gratuits ce mois-ci, « Prendre 5 crédits · 4,90 € »");

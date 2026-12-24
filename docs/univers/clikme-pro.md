@@ -703,6 +703,11 @@ détourage le laissait.
   l'annonce, le patron pour les avis, le nuage « ＋ Ajouter » pour un personnage). Ma troupe : on touche un Mini-moi,
   sur son nuage ou dans la rangée, et sa fiche s'ouvre dessous (caractère, jauges, voix, « Modifier sa fiche »,
   selfie). Compte : le patron seul sur son nuage (« Tout est en ordre. »), les réglages dessous dans des cartes.
+- 🔑 Retrouver son lien privé (24 décembre 2026, accord de Marius) : le pro peut donner son e-mail en créant sa série
+  (facultatif) ou dans Compte (ce qui demande déjà son lien). Sur pro.clikme.fr, « J'ai déjà ma série » puis « M'envoyer
+  mon lien » : le lien ne part qu'à cette adresse enregistrée (`metadata.serie_pro_email`), par e-mail seulement (pas de
+  SMS, qui coûterait), trois fois par heure au plus ; la réponse est la même que l'adresse soit connue ou non
+  (`src/lib/direct/serie-pro-lien-serveur.ts`, `/api/serie-pro/lien-perdu`).
 
 # Archives : pistes explorées les 18 et 19 décembre 2026
 

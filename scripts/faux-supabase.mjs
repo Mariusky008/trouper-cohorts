@@ -210,7 +210,9 @@ function filtre(param, brut) {
   const op = brut.slice(0, i);
   const reste = brut.slice(i + 1);
   return (r) => {
-    const x = r[param];
+    // « metadata->>cle » : un champ d'une colonne JSON, lu comme du texte (comme Postgres)
+    const [col, cle] = param.split("->>");
+    const x = cle === undefined ? r[param] : r[col] && typeof r[col] === "object" && r[col][cle] !== undefined && r[col][cle] !== null ? String(r[col][cle]) : null;
     switch (op) {
       case "eq":
         return x !== null && x !== undefined && String(x) === valeur(reste);

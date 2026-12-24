@@ -12,7 +12,8 @@
  *   · `selfie` {id, selfie, accord} : son Mini-moi (une image ≈ 0,067 $, trente secondes à une minute) ;
  *   · `lien` {id} : le lien d'un employé (son selfie, son caractère, son accord, sans compte) ;
  *   · `avancer` : un passage de la fabrique ; `refaire` {id} ;
- *   · `lancer` : « Entrer dans ma série ».
+ *   · `lancer` : « Entrer dans ma série » ;
+ *   · 🔑 `email` {email?} : l'adresse où renvoyer son lien privé s'il le perd (sans `email` : la lire ; « » : l'effacer).
  * La semaine (lot P2, `serie-pro-semaine-serveur.ts`) :
  *   · `semaine` : celle en cours ; `photo` {photo} : la photo de la semaine ;
  *   · `ecrire` {n?} : les quatre épisodes (ou celui-là, « ↻ Refaire ») ; `voix` {n} : les voix d'un épisode ;
@@ -42,6 +43,7 @@
 import { NextResponse } from "next/server";
 import { annulerInvite, demandesPubliques, inviterClient, inviterVoisin, lienGuest, prevenirLesVoisins, relireVoisin, repondreVoisin, retirerVoisin, voisinsDeLaVille } from "@/lib/direct/serie-pro-invites-serveur";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ecrireEmailPro, emailPro, lireEmailPro } from "@/lib/direct/serie-pro-lien-serveur";
 import {
   ROLES_AJOUTABLES,
   TONS,
@@ -182,6 +184,14 @@ export async function POST(request: Request) {
     let serie = await lireSerie(supabase, siteId);
     if (serie && abonnementAllume()) serie = await relireAbonnement(supabase, siteId, serie, action === "abonnement");
     if (action === "etat" || action === "abonnement") return rendre(serie);
+    if (action === "email") {
+      if (p && "email" in p) {
+        const email = emailPro(p.email);
+        if (s(p.email) && !email) return non("Cette adresse ne semble pas complète.");
+        await ecrireEmailPro(supabase, siteId, email);
+      }
+      return NextResponse.json({ ok: true, email: await lireEmailPro(supabase, siteId) });
+    }
     if (serie && FABRIQUENT.has(action) && enPause(serie)) return non(PAUSE, 402);
     if (serie && action === "abonner") {
       if (!abonnementAllume()) return non("Pas encore ouvert.", 404);
