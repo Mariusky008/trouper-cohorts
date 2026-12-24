@@ -96,15 +96,16 @@ export const MODELES: Record<Role, ModeleRole> = {
 };
 
 /** 🔊 Les voix (Gemini TTS), dites par leur caractère (le propriétaire, 20 décembre 2026 : « Grave, voix 2 », pas compris). */
-export const VOIX: readonly { cle: string; nom: string }[] = [
-  { cle: "Fenrir", nom: "Grave et fière" },
-  { cle: "Charon", nom: "Posée, voix de conteur" },
-  { cle: "Achird", nom: "Douce et ironique" },
-  { cle: "Algenib", nom: "Rauque et moqueuse" },
-  { cle: "Aoede", nom: "Vive et rieuse" },
-  { cle: "Puck", nom: "Jeune et pressée" },
-  { cle: "Kore", nom: "Claire et complice" },
-  { cle: "Orus", nom: "Sèche et sûre d'elle" },
+/** (le propriétaire, 24 décembre 2026 : séparer les voix d'homme et de femme ; le genre est celui de la voix chez Google) */
+export const VOIX: readonly { cle: string; nom: string; genre: "homme" | "femme" }[] = [
+  { cle: "Fenrir", nom: "Grave et fier", genre: "homme" },
+  { cle: "Charon", nom: "Posé, voix de conteur", genre: "homme" },
+  { cle: "Achird", nom: "Doux et ironique", genre: "homme" },
+  { cle: "Algenib", nom: "Rauque et moqueur", genre: "homme" },
+  { cle: "Puck", nom: "Jeune et pressé", genre: "homme" },
+  { cle: "Orus", nom: "Sec et sûr de lui", genre: "homme" },
+  { cle: "Aoede", nom: "Vive et rieuse", genre: "femme" },
+  { cle: "Kore", nom: "Claire et complice", genre: "femme" },
 ];
 export const nomDeVoix = (cle: string) => VOIX.find((v) => v.cle === cle)?.nom ?? cle;
 
