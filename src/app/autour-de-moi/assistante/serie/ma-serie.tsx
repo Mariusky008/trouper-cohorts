@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { MODELES, PERSONNAGES_COMPRIS, ROLES_AJOUTABLES, TONS, comprisRestants, nomDeVoix, type Role, type Ton } from "@/lib/direct/serie-pro";
+import { refuseParGoogle } from "@/lib/direct/serie-pro";
 import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
 import { JOURS } from "@/lib/direct/serie-pro-semaine";
 import type { SemainePublique } from "@/lib/direct/serie-pro-semaine-serveur";
@@ -55,7 +56,6 @@ type Ecran =
   | { ou: "lien"; id: string; lien: string }
   | { ou: "angedemon" }
   | { ou: "fabrique" }
-  | { ou: "lancement" }
   | { ou: "app"; onglet: "serie" | "troupe" | "compte"; fiche?: string };
 
 /** `depart` : « selfie » quand il arrive de « Créer ma série » (pro.clikme.fr) : son commerce et son métier sont déjà
@@ -233,8 +233,7 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
       )}
       {ecran.ou === "lien" && p && <Lien p={p} lien={ecran.lien} commerce={serie.commerce.nom} onOk={() => setEcran(serie.lancee ? { ou: "app", onglet: "troupe" } : { ou: "troupe" })} />}
       {ecran.ou === "angedemon" && <AngeDemon {...commun} />}
-      {ecran.ou === "fabrique" && <Fabrique serie={serie} onRetour={() => setEcran({ ou: "troupe" })} onSuite={() => setEcran({ ou: "lancement" })} onRelancer={async (id) => void (await appel("refaire", { id }))} />}
-      {ecran.ou === "lancement" && <Lancement serie={serie} erreur={err} onOk={async () => (await appel("lancer")) && setEcran({ ou: "app", onglet: "serie" })} />}
+      {ecran.ou === "fabrique" && <Fabrique serie={serie} onRetour={() => setEcran({ ou: "troupe" })} erreur={err} onSuite={async () => void ((await appel("lancer")) && setEcran({ ou: "app", onglet: "serie" }))} onRelancer={async (id) => void (await appel("refaire", { id }))} />}
       {ecran.ou === "app" && creer !== null && <SemaineEcran serie={serie} appel={appel as unknown as Parameters<typeof SemaineEcran>[0]["appel"]} depart={creer} onFermer={() => setCreer(null)} />}
       {ecran.ou === "app" && creer === null && !annonce && avis && <AvisEcran serie={serie} appel={appel as unknown as Parameters<typeof AvisEcran>[0]["appel"]} onFermer={() => setAvis(false)} />}
       {ecran.ou === "app" && creer === null && annonce && <AnnonceEcran serie={serie} appel={appel as unknown as Parameters<typeof AnnonceEcran>[0]["appel"]} onFermer={() => setAnnonce(false)} />}
@@ -816,7 +815,7 @@ function AngeDemon({ serie, appel, setEcran }: Commun) {
 
 // ─── 7. la fabrication ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-function Fabrique({ serie, onRetour, onSuite, onRelancer }: { serie: SeriePublique; onRetour: () => void; onSuite: () => void; onRelancer: (id: string) => Promise<void> }) {
+function Fabrique({ serie, erreur, onRetour, onSuite, onRelancer }: { serie: SeriePublique; erreur: React.ReactNode; onRetour: () => void; onSuite: () => void; onRelancer: (id: string) => Promise<void> }) {
   // 🎬 la troupe arrive sur le plateau (maquette validée par le propriétaire le 24 décembre 2026 : « plus gamifié »)
   const coeur = serie.personnages.filter((p) => p.role === "patron" || p.role === "ange" || p.role === "demon");
   const pret = coeur.every((p) => p.fabrication === "pret");
@@ -893,7 +892,10 @@ function Fabrique({ serie, onRetour, onSuite, onRelancer }: { serie: SeriePubliq
             </div>
             {p.fabrication === "rate" && (
               <div className="relance">
-                <small>{p.erreur || "Ses vidéos ont raté."} Son image est gardée : seules ses vidéos repartent.</small>
+                <small>
+                  {p.erreur || "Ses vidéos ont raté."}{" "}
+                  {!refuseParGoogle(p.erreur) ? "Son image est gardée : seules ses vidéos repartent." : p.reel ? "Relancer lui fait refaire son selfie." : "Relancer lui dessine une nouvelle tête."}
+                </small>
                 <button type="button" className="fab-relancer" onClick={() => void onRelancer(p.id)} data-relancer={p.role}>
                   ↻ Relancer
                 </button>
@@ -904,11 +906,14 @@ function Fabrique({ serie, onRetour, onSuite, onRelancer }: { serie: SeriePubliq
         <div className="sous" style={{ textAlign: "center", marginTop: 12 }}>
           Tu peux fermer l’appli : tout reprend quand tu rouvres « Ma série ».
         </div>
+        {erreur}
       </div>
       <div className="bas">
         {pret ? (
-          <button type="button" className="btn" onClick={onSuite} data-voir-troupe>
-            Lever de rideau : voir ma troupe
+          // (🎭 le propriétaire, 24 décembre 2026 : l'écran « Ta troupe est prête » qui suivait est retiré, le plateau fait
+          // déjà la révélation : on entre directement dans la série)
+          <button type="button" className="btn" onClick={onSuite} data-voir-troupe data-entrer>
+            Lever de rideau : entrer dans ma série
           </button>
         ) : (
           <button type="button" className="btn manque" disabled data-voir-troupe>
@@ -923,43 +928,23 @@ function Fabrique({ serie, onRetour, onSuite, onRelancer }: { serie: SeriePubliq
   );
 }
 
-/** 🪑 La troupe assise au bord (leurs rushes « calme », détourés). */
+/**
+ * 🎭 La troupe sur les planches (leurs images). Remplace l'ancienne scène des rushes « calme » détourés : le 24 décembre
+ * 2026, l'Ange y flottait en haut et le Démon n'y était pas ; le plateau de 6/6, validé, est repris tel quel.
+ */
 function Scene({ persos }: { persos: PersonnagePublic[] }) {
-  const n = persos.length;
   return (
-    <div className="scene">
-      <div className="bord" />
-      {persos.map((p, i) => {
-        const gauche = n === 1 ? 33 : 2 + (i * 64) / Math.max(1, n - 1);
-        return p.rushes.calme ? (
-          <RushEnBoucle key={p.id} r={p.rushes.calme} className="assis" style={{ left: `${gauche}%` }} fond="transparent" />
-        ) : p.image ? (
+    <div className="plateau" style={{ marginTop: 10 }}>
+      <i className="projo g" />
+      <i className="projo d" />
+      <i className="planches" />
+      <div className="sur-scene">
+        {persos.slice(0, 4).map((p) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={p.id} src={p.image} alt="" className="assis" style={{ left: `${gauche}%`, objectFit: "contain" }} />
-        ) : null;
-      })}
+          <img key={p.id} src={p.image} alt={p.nom || MODELES[p.role].libelle} />
+        ))}
+      </div>
     </div>
-  );
-}
-
-function Lancement({ serie, erreur, onOk }: { serie: SeriePublique; erreur: React.ReactNode; onOk: () => void }) {
-  const coeur = ["ange", "patron", "demon"].map((r) => serie.personnages.find((p) => p.role === r)).filter((p): p is PersonnagePublic => Boolean(p));
-  return (
-    <>
-      <Haut titre="Ta troupe est prête" />
-      <div className="corps">
-        <Scene persos={coeur} />
-        <p className="sous" style={{ marginTop: 10, textAlign: "center" }}>
-          {serie.commerce.nom} · Saison 1
-        </p>
-        {erreur}
-      </div>
-      <div className="bas">
-        <button type="button" className="btn" onClick={onOk} data-entrer>
-          Entrer dans ma série
-        </button>
-      </div>
-    </>
   );
 }
 

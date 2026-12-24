@@ -111,6 +111,19 @@ vrai(s.coutMois > 1 && s.coutMois < 1.3, `le coût du mois est compté (${s.cout
   s = await avancerJusqua(B, (x) => x.personnages.every((p) => p.fabrication === "pret"));
   vrai(role(s, "demon").rushes.calme && (await ia()).filter((x) => /^G?IMAGE /.test(x)).length === imagesAvant, "↻ seules ses vidéos sont refaites (aucune image repayée)");
 }
+// 🚫 Google refuse d'animer l'image (« guardrails… third-party ») : relancer dessine une nouvelle tête (24 décembre 2026)
+{
+  const chemin = `${FAUX}/storage/v1/object/figurines-clients/serie-pro/${SITES.bergine.id}/serie.json`;
+  const brut0 = await (await fetch(chemin)).json();
+  const ange0 = brut0.personnages.find((x) => x.role === "ange");
+  const refus = "Le moteur vidéo a échoué trois fois : La vidéo a échoué : failed (Input blocked: You cannot generate a response to this prompt due to Google's guardrails related to third-party content)";
+  await fetch(chemin, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...brut0, personnages: brut0.personnages.map((x) => (x.id === ange0.id ? { ...x, fabrication: "rate", erreur: refus } : x)) }) });
+  const imagesAvant = (await ia()).filter((x) => /^G?IMAGE /.test(x)).length;
+  const rr = await pro(B, "refaire", { id: ange0.id });
+  vrai(rr.statut === 200 && role(rr.serie, "ange").fabrication === "a-fabriquer", "🚫 l'Ange refusé par Google : relancer lui refait une tête (pas la même image)");
+  s = await avancerJusqua(B, (x) => x.personnages.every((p) => p.fabrication === "pret"));
+  vrai(role(s, "ange").rushes.calme && (await ia()).filter((x) => /^G?IMAGE /.test(x)).length === imagesAvant + 1, "🚫 … une seule nouvelle image");
+}
 s = (await pro(B, "lancer")).serie;
 vrai(Boolean(s.lancee), "Entrer dans ma série");
 
@@ -372,9 +385,9 @@ await avancerJusqua(L, (x) => x.personnages.every((y) => y.fabrication === "pret
 await p.waitForSelector("[data-voir-troupe]:not([disabled])", { timeout: 30_000 });
 await p.screenshot({ path: `${D}/serie-pro-5-fabrique.png` });
 await p.click("[data-voir-troupe]");
-await p.waitForSelector("[data-entrer]");
-await p.click("[data-entrer]");
 await p.waitForSelector("nav.barre");
+vrai((await p.locator("text=Ta troupe est prête").count()) === 0, "🎭 le lever de rideau entre directement dans la série (plus d'écran « Ta troupe est prête »)");
+await p.screenshot({ path: `${D}/serie-pro-6-accueil.png` });
 await p.click("[data-onglet-troupe]");
 await p.waitForSelector(".perso");
 vrai((await p.locator(".perso:not(.ajout)").count()) === 4, "Ma troupe : Lou, son Ange, son Démon, le client fidèle");
