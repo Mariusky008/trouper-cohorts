@@ -608,10 +608,22 @@ function EcranFiche({
   const [metier, setMetier] = useState(p.metier);
   const patron = p.role === "patron";
   const e = etatEnMots(p);
+  // 🎮 la fiche se remplit comme une carte de personnage (le propriétaire, 24 décembre 2026 : « plus gamifié »)
+  const aUnNom = p.role === "ange" || p.role === "demon" || Boolean(nom.trim());
+  const pct = Math.round(((aUnNom ? 1 : 0) + Math.min(v.caracteres.length, 3) / 3 + (v.voix ? 1 : 0) + (p.fabrication !== "attend-selfie" ? 1 : 0)) * 25);
   return (
     <>
-      <Haut titre={patron ? "Ton caractère" : "Son caractère"} etape={patron ? "4 / 6" : undefined} onRetour={onRetour} />
+      <Haut titre={patron ? "Ta fiche de personnage" : "Sa fiche de personnage"} etape={patron ? "4 / 6" : undefined} onRetour={onRetour} />
       <div className="corps">
+        <div className="barre-fiche" data-fiche-complete={pct}>
+          <span className="l">
+            <span>Fiche complète</span>
+            <span>{pct} %</span>
+          </span>
+          <i>
+            <b style={{ width: `${pct}%` }} />
+          </i>
+        </div>
         <EnFabrication persos={[p]} />
         {p.fabrication === "rate" && (
           <div className="relance">
@@ -629,15 +641,16 @@ function EcranFiche({
           valeur={v}
           onChange={setV}
           avant={
-            <div style={{ textAlign: "center" }}>
-              <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
-                <Rond p={p} gd />
-              </div>
+            <div className="carte-perso">
+              <Rond p={p} gd />
               {p.role === "ange" || p.role === "demon" ? (
                 <div style={{ fontSize: 22, fontWeight: 900 }}>{p.nom}</div>
               ) : (
                 <>
-                  <input className="champ" value={nom} onChange={(x) => setNom(x.target.value)} placeholder={patron ? "Ton prénom" : "Son prénom"} maxLength={40} style={{ textAlign: "center", fontWeight: 800 }} aria-label="Prénom" data-prenom />
+                  <label className="sous" htmlFor="prenom-perso">
+                    Son nom dans la série
+                  </label>
+                  <input id="prenom-perso" className={`champ${nom.trim() ? "" : " vide"}`} value={nom} onChange={(x) => setNom(x.target.value)} placeholder={patron ? "Ton prénom" : "Son prénom"} maxLength={40} style={{ textAlign: "center", fontWeight: 800 }} aria-label="Prénom" data-prenom />
                   {!patron && <input className="champ" value={metier} onChange={(x) => setMetier(x.target.value)} placeholder="Son rôle" maxLength={40} style={{ textAlign: "center" }} aria-label="Rôle" />}
                 </>
               )}
@@ -804,38 +817,107 @@ function AngeDemon({ serie, appel, setEcran }: Commun) {
 // ─── 7. la fabrication ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 function Fabrique({ serie, onRetour, onSuite, onRelancer }: { serie: SeriePublique; onRetour: () => void; onSuite: () => void; onRelancer: (id: string) => Promise<void> }) {
+  // 🎬 la troupe arrive sur le plateau (maquette validée par le propriétaire le 24 décembre 2026 : « plus gamifié »)
   const coeur = serie.personnages.filter((p) => p.role === "patron" || p.role === "ange" || p.role === "demon");
   const pret = coeur.every((p) => p.fabrication === "pret");
+  const tous = serie.personnages.filter((p) => !p.accord?.retire);
+  const surScene = tous.filter((p) => p.fabrication === "pret");
+  const etapes = (p: PersonnagePublic) => {
+    const image = Boolean(p.image) && p.fabrication !== "a-fabriquer" && p.fabrication !== "attend-selfie";
+    const faits = image ? Math.min(2, p.rushesFaits ?? 0) : 0;
+    const rate = p.fabrication === "rate";
+    const enCours = p.fabrication === "a-fabriquer" || p.fabrication === "en-cours";
+    return [
+      { nom: "Image", etat: image ? "ok" : enCours && p.fabrication === "a-fabriquer" ? "cours" : "attend" },
+      { nom: "Vidéo 1", etat: faits >= 1 ? "ok" : rate ? "rate" : image && enCours ? "cours" : "attend" },
+      { nom: "Vidéo 2", etat: faits >= 2 ? "ok" : rate && faits >= 1 ? "rate" : image && enCours ? "cours" : "attend" },
+    ] as const;
+  };
+  const total = tous.length * 3;
+  const faites = tous.reduce((n, p) => n + etapes(p).filter((x) => x.etat === "ok").length, 0);
+  const restants = tous.filter((p) => p.fabrication === "a-fabriquer" || p.fabrication === "en-cours").length;
+  const prochain = tous.find((p) => p.fabrication !== "pret");
+  const phrase = (p: PersonnagePublic) => {
+    if (p.fabrication === "pret") return "Sur scène, prêt à jouer";
+    if (p.fabrication === "rate") return "Ses vidéos ont raté";
+    if (p.fabrication === "attend-selfie") return p.lien ? "Attend son selfie (lien envoyé)" : "Attend son selfie";
+    if (p.fabrication === "a-fabriquer") return "On sculpte son Mini-moi…";
+    return `On tourne sa vidéo ${Math.min(2, (p.rushesFaits ?? 0) + 1)} sur 2…`;
+  };
   return (
     <>
-      <Haut titre="On fabrique ta troupe" etape="6 / 6" onRetour={onRetour} />
+      <Haut titre="Ta troupe arrive sur le plateau" etape="6 / 6" onRetour={onRetour} />
       <div className="corps">
-        {serie.personnages.map((p) => {
-          const e = etatEnMots(p);
-          return (
-            <div className="fab" key={p.id} data-fab={p.role}>
+        <div className="plateau" aria-label={`${surScene.length} sur ${tous.length} sur scène`}>
+          <i className="projo g" />
+          <i className="projo d" />
+          <i className="planches" />
+          <div className="sur-scene">
+            {surScene.slice(0, 4).map((p) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={p.id} src={p.image} alt={p.nom || MODELES[p.role].libelle} />
+            ))}
+            {prochain && <span className="arrive">{prochain.nom || MODELES[prochain.role].libelle} arrive…</span>}
+          </div>
+          <span className="pastille g">
+            {surScene.length} sur {tous.length} sur scène
+          </span>
+          {restants > 0 && <span className="pastille d">≈ {Math.max(2, restants * 2)} min</span>}
+        </div>
+        <div className="barre-fiche" style={{ marginTop: 14 }}>
+          <i>
+            <b style={{ width: `${total ? Math.round((faites / total) * 100) : 0}%` }} />
+          </i>
+          <span className="sous" style={{ marginTop: 6, display: "block" }}>
+            {faites} étapes sur {total} · chaque personnage : son image, puis 2 petites vidéos
+          </span>
+        </div>
+        {tous.map((p) => (
+          <div className={`fab-carte ${p.fabrication}`} key={p.id} data-fab={p.role}>
+            <div className="fab-haut">
               <Rond p={p} />
               <span className="fab-nom">
                 <b>{p.nom || MODELES[p.role].libelle}</b>
-                {p.fabrication === "rate" && p.erreur && <small className="fab-pourquoi">{p.erreur}</small>}
+                <small className="fab-phrase">{phrase(p)}</small>
               </span>
-              {p.fabrication === "rate" ? (
-                // (↻ son image est gardée : seules ses petites vidéos repartent)
+              {(p.fabrication === "a-fabriquer" || p.fabrication === "en-cours") && <i className="charge" />}
+            </div>
+            <div className="fab-etapes">
+              {etapes(p).map((x) => (
+                <span key={x.nom} className={`fab-etape ${x.etat}`}>
+                  {x.etat === "ok" ? "✓ " : x.etat === "rate" ? "✕ " : ""}
+                  {x.nom}
+                  {x.etat === "cours" ? "…" : ""}
+                </span>
+              ))}
+            </div>
+            {p.fabrication === "rate" && (
+              <div className="relance">
+                <small>{p.erreur || "Ses vidéos ont raté."} Son image est gardée : seules ses vidéos repartent.</small>
                 <button type="button" className="fab-relancer" onClick={() => void onRelancer(p.id)} data-relancer={p.role}>
                   ↻ Relancer
                 </button>
-              ) : (
-                <span className={`etat ${e.classe}`}>{e.charge ? <i className="charge" /> : e.mot}</span>
-              )}
-            </div>
-          );
-        })}
-        <div className="note">Quelques minutes. Tu peux fermer l’appli et revenir : la fabrication reprend quand tu rouvres « Ma série ».</div>
+              </div>
+            )}
+          </div>
+        ))}
+        <div className="sous" style={{ textAlign: "center", marginTop: 12 }}>
+          Tu peux fermer l’appli : tout reprend quand tu rouvres « Ma série ».
+        </div>
       </div>
       <div className="bas">
-        <button type="button" className="btn" disabled={!pret} onClick={onSuite} data-voir-troupe>
-          Voir ma troupe
-        </button>
+        {pret ? (
+          <button type="button" className="btn" onClick={onSuite} data-voir-troupe>
+            Lever de rideau : voir ma troupe
+          </button>
+        ) : (
+          <button type="button" className="btn manque" disabled data-voir-troupe>
+            {(() => {
+              const n = coeur.filter((p) => p.fabrication !== "pret").length;
+              return `Encore ${n} personnage${n > 1 ? "s" : ""} avant le lever de rideau`;
+            })()}
+          </button>
+        )}
       </div>
     </>
   );
