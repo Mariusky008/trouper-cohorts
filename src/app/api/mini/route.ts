@@ -4,7 +4,7 @@
  * `scene` {idee, place, textes, role, image} (elle devient un souvenir) ; `retirer-souvenir` {id} ; `effacer` ;
  * (MC3) `places` (trois places prêtes) ; `place-envoyee` {place} ; `comptoir` {comptoir} ; `ouvrir` {role} (un cadenas gagné).
  * (MC4) `acheter` {role, tous, renonce, accord} rend la page de paiement ; `utiliser-code` {role, code} : offert (`mini-codes-serveur.ts`).
- * (MC5) `preter` {role, oui} ; `demander` {ami, role} ; `fil` {ami} ; `mot` {ami, texte} ; `surprise` {place, textes, role, amis, image} ;
+ * (MC5) `preter` {role, oui} ; `demander` {ami, role} ; `fil` {ami} ; `mot` {ami, texte} ; `envoyer-scene` {ami, image} ; `surprise` {place, textes, role, amis, image} ;
  * `voir-surprise` et `retirer-surprise` {surprise} ; `quitter-ami` {ami}.
  * (MC6) `repondre-pro` {demande, oui}. (MC7) `ouvrir-mouvement` {mouvement}, `suivre-mouvements`, `videos-du-jour`.
  * (AL1, `docs/univers/album.md`) `essayer-album` ; `coller` {id?, question?, texte, public} ; `pas-envie` {question} ; `jeter` {id}.
@@ -12,7 +12,7 @@
  * (AL2) `code` {email} ; `poser-email` {email, code} (rend `autre`, le lien d'un autre Mini-moi, si cet e-mail en garde déjà un) ;
  * `profil` {prenom, ville, tel}.
  * (💌 § 12, `mini-lettres-serveur.ts`) `dire-age` {naissance} ; `lettre` {phrase, role, image} ; `reponse` {id, quoi}.
- * Sans petit ClikMe : `voir-lettre`, `repondre-lettre` {texte, prenom, naissance, appareil, confirme}, `effacer-reponse` {cle}, `signaler-lettre` (toutes : {lettre}).
+ * Sans petit ClikMe : `voir-lettre`, `repondre-lettre` {texte, prenom, naissance, appareil, confirme}, `effacer-reponse` {cle}, `proposer-amis` {cle}, `signaler-lettre` (toutes : {lettre}).
  * (🐣 `mini-naissance-serveur.ts`) `naitre` {selfie} : son premier Mini-moi, payé sans avis.
  * Sans petit ClikMe : `voir-code` {code} (sert-il encore ? il n'est pas pris) ; `commencer` {role, prenom, ville, code?} (il s'ouvre, encore vide, au moment de payer, ou avec un code gratuit) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
@@ -20,14 +20,14 @@ import { NextResponse, after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { miniAllumee } from "@/lib/direct/mini-clikme";
 import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, garderScene, retirerSouvenir } from "@/lib/direct/mini-clikme-serveur";
-import { demanderRole, ecrireMot, envoyerSurprise, filPublic, preter, quitterAmi, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
+import { demanderRole, ecrireMot, envoyerScene, envoyerSurprise, filPublic, preter, quitterAmi, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
 import { repondreFigurant } from "@/lib/direct/mini-figurant-serveur";
 import { ouvrirMouvement, suivreMouvements } from "@/lib/direct/mini-mouvement-serveur";
 import { videosDuJourMini } from "@/lib/direct/mini-jour-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
-import { deciderReponse, direAge, effacerReponse, envoyerLettre, lettrePublique, repondreLettre, signalerLettre } from "@/lib/direct/mini-lettres-serveur";
+import { deciderReponse, direAge, effacerReponse, envoyerLettre, lettrePublique, proposerAmis, repondreLettre, signalerLettre } from "@/lib/direct/mini-lettres-serveur";
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
 import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
 import { codeBon, utiliserCode } from "@/lib/direct/mini-codes-serveur";
@@ -83,6 +83,10 @@ export async function POST(request: Request) {
     if (action === "effacer-reponse") {
       await effacerReponse(supabase, p?.lettre, p?.cle);
       return NextResponse.json({ ok: true });
+    }
+    if (action === "proposer-amis") {
+      const r = await proposerAmis(supabase, p?.lettre, p?.cle, jeton);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true });
     }
     if (action === "signaler-lettre") {
       await signalerLettre(supabase, p?.lettre, adresse(request));
@@ -165,6 +169,9 @@ export async function POST(request: Request) {
     } else if (action === "surprise") {
       const r = await envoyerSurprise(supabase, c, { place: p?.place, textes: p?.textes, role: p?.role, amis: p?.amis, image: p?.image });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, surprise: r.jeton });
+    } else if (action === "envoyer-scene") {
+      const r = await envoyerScene(supabase, c, p?.ami, p?.image);
+      if ("erreur" in r) return non(r.erreur, r.statut);
     } else if (action === "voir-surprise") {
       const r = await voirSurprise(supabase, c, p?.surprise);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, vue: r.surprise, carnet: await carnetPublic(supabase, r.carnet) });
@@ -197,6 +204,7 @@ export async function POST(request: Request) {
     } else if (action === "reponse") {
       const r = await deciderReponse(supabase, c, p?.id, p?.quoi);
       if ("erreur" in r) return non(r.erreur, r.statut);
+      c = r.carnet ?? c;
     } else if (action === "code") {
       const r = await demanderCode(supabase, p?.email);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true });

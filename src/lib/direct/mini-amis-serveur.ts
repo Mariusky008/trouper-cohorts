@@ -8,6 +8,7 @@
  *
  * Rangé dans le seau privé :
  *   · `mini/_fils/<a>-<b>.json` : ce que se disent deux amis (leurs mots, leurs surprises, ce qu'ils se demandent) ;
+ *     une scène envoyée y est à côté (`<a>-<b>-<n>.jpg`) ;
  *   · `mini/_surprises/<empreinte du jeton>.json`, `.jpg`, `-flou.jpg` : une surprise, et l'image cachée que montre son lien.
  */
 import { createHash, randomBytes } from "node:crypto";
@@ -21,7 +22,7 @@ import sharp from "sharp";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T | { erreur: string; statut: number };
-type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" });
+type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" });
 type Fil = { messages: Message[]; /** jusqu'où chacun a lu */ lu: Record<string, string> };
 type Surprise = {
   version: 1;
@@ -39,6 +40,8 @@ const SURPRISES = "mini/_surprises";
 const AMIS_MAX = 60;
 const MESSAGES_MAX = 300;
 const SURPRISES_PAR_JOUR = 20;
+/** (à un même ami) */
+const SCENES_PAR_JOUR = 20;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 const empreinte = (jeton: string) => createHash("sha256").update(`clikme-surprise:${jeton}`).digest("hex");
 const nomDuFil = (a: string, b: string) => `${[a, b].sort().join("-")}.json`;
@@ -64,7 +67,9 @@ async function dire(supabase: Supabase, de: string, a: string, m: SansDate<Messa
   // (relu juste avant d'écrire : ils s'écrivent parfois en même temps)
   const f = await lireFil(supabase, de, a);
   const le = new Date().toISOString();
-  await ecrire(supabase, FILS, nomDuFil(de, a), { messages: [...f.messages, { id: nouvelId(10), de, le, ...m }].slice(-MESSAGES_MAX), lu: { ...f.lu, [de]: le } });
+  const messages = [...f.messages, { id: nouvelId(10), de, le, ...m }];
+  for (const x of messages.slice(0, -MESSAGES_MAX)) if (x.quoi === "scene") await depotDans(supabase, FILS).effacer(x.image);
+  await ecrire(supabase, FILS, nomDuFil(de, a), { messages: messages.slice(-MESSAGES_MAX), lu: { ...f.lu, [de]: le } });
 }
 
 // ─── devenir amis, ne plus l'être ────────────────────────────────────────────────────────────────────────────────────────
@@ -89,7 +94,10 @@ export async function quitterAmi(supabase: Supabase, c: Carnet, id: unknown): Pr
   const a = c.amis?.find((x) => x.id === id);
   if (!a) return c;
   const f = await lireFil(supabase, c.id, a.id);
-  for (const m of f.messages) if (m.quoi === "surprise") await detruireSurprise(supabase, m.surprise);
+  for (const m of f.messages) {
+    if (m.quoi === "surprise") await detruireSurprise(supabase, m.surprise);
+    if (m.quoi === "scene") await depotDans(supabase, FILS).effacer(m.image);
+  }
   await depotDans(supabase, FILS)
     .effacer(nomDuFil(c.id, a.id))
     .catch(() => undefined);
@@ -181,6 +189,7 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
     f.messages.slice(-60).map(async (m): Promise<MessagePublic> => {
       const base = { id: m.id, moi: m.de === c.id, le: m.le };
       if (m.quoi === "surprise") return { ...base, quoi: "surprise", surprise: await surprisePublique(supabase, m.surprise, c) };
+      if (m.quoi === "scene") return { ...base, quoi: "scene", image: await signer(supabase, `${FILS}/${m.image}`, 86_400).catch(() => "") };
       if (m.quoi === "demande") return { ...base, quoi: "demande", role: m.role };
       return m.quoi === "mot" ? { ...base, quoi: "mot", texte: m.texte } : { ...base, quoi: "ami" };
     }),
@@ -196,6 +205,20 @@ export async function ecrireMot(supabase: Supabase, c: Carnet, ami: unknown, tex
   if (motInterdit(t)) return { erreur: "Pas ce mot-là. Trouve mieux !", statut: 400 };
   await dire(supabase, c.id, a.id, { quoi: "mot", texte: t });
   return filPublic(supabase, c, a.id);
+}
+
+/** 🖼️ Une scène à lui, chez son ami : une copie, qui reste si la sienne s'en va des souvenirs. */
+export async function envoyerScene(supabase: Supabase, c: Carnet, ami: unknown, recue: unknown): Promise<Resultat<{ ok: true }>> {
+  const a = c.amis?.find((x) => x.id === ami);
+  if (!a) return { erreur: "Ton ami n’est plus là.", statut: 410 };
+  const jour = new Date().toISOString().slice(0, 10);
+  if ((await lireFil(supabase, c.id, a.id)).messages.filter((m) => m.quoi === "scene" && m.de === c.id && m.le.startsWith(jour)).length >= SCENES_PAR_JOUR) return { erreur: "Il est fatigué ! Il rejoue demain.", statut: 429 };
+  const octets = await imageRecue(recue);
+  if (!octets) return { erreur: "L’image n’est pas arrivée. Réessaie.", statut: 400 };
+  const image = `${nomDuFil(c.id, a.id).replace(".json", "")}-${nouvelId(10)}.jpg`;
+  if (!(await depotDans(supabase, FILS).ecrire(image, octets, "image/jpeg"))) throw new Error("scène refusée par le stockage");
+  await dire(supabase, c.id, a.id, { quoi: "scene", image });
+  return { ok: true };
 }
 
 // ─── la surprise ─────────────────────────────────────────────────────────────────────────────────────────────────────────

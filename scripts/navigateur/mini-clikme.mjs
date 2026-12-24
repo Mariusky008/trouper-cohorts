@@ -26,7 +26,7 @@ const sansDeborder = async (ou) => {
 // (l'image n'a plus de bords vides : son haut, c'est sa tête)
 const bulleSurSaTete = async (ou) => {
   await p.waitForFunction(() => {
-    const img = document.querySelector(".pm-pop");
+    const img = document.querySelector(".pm-pop,[data-au-bord]");
     if (!img?.complete || !img.naturalWidth) return false;
     const t = document.createElement("canvas");
     t.width = img.naturalWidth;
@@ -39,7 +39,7 @@ const bulleSurSaTete = async (ou) => {
       return true;
     }
   }, null, { timeout: 10_000 });
-  const ecart = await p.evaluate(() => Math.round(document.querySelector(".pm-pop").getBoundingClientRect().top - document.querySelector("[data-bulle]").getBoundingClientRect().bottom));
+  const ecart = await p.evaluate(() => Math.round(document.querySelector(".pm-pop,[data-au-bord]").getBoundingClientRect().top - document.querySelector("[data-bulle]").getBoundingClientRect().bottom));
   vrai(ecart >= 0 && ecart <= 24, `${ou} la bulle est juste au-dessus de sa tête (${ecart} px)`);
 };
 await p.goto(`${BASE}/serie-pro/avis/${J}`, { waitUntil: "networkidle" });

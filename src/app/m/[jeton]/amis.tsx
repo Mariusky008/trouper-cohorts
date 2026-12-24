@@ -11,7 +11,7 @@ import type { ViePublique } from "@/lib/direct/mini-vivant";
 import { Cadenas, EcranMini, Trace } from "../ecrans";
 import { carteDuMot } from "../carte-du-mot";
 import { DateNaissance } from "../date-naissance";
-import { partagerFichier, partagerImage } from "../toile";
+import { enDonnees, partagerFichier, partagerImage, partagerLien } from "../partage";
 import { LigneDemande } from "./figurant";
 import { SceneMoi } from "./moi-vivant";
 
@@ -208,6 +208,7 @@ const dernierMot = (a: AmiPublic): string => {
   if (!d || d.quoi === "ami") return "Vous êtes amis";
   if (d.quoi === "mot") return `${d.moi ? "Toi : " : ""}${d.texte}`;
   if (d.quoi === "demande" && d.role) return d.moi ? "Tu lui as demandé un Mini-moi" : `${a.prenom} veut jouer avec ${tonRole(d.role)}`;
+  if (d.quoi === "scene") return d.moi ? "Ta scène est partie" : "T’a envoyé une scène";
   return d.moi ? "Ta surprise est partie" : "Une surprise";
 };
 /** 💌 Ce que son Mini-moi va dire chez un ami : une phrase de son rôle, deux pour tout le monde. */
@@ -275,7 +276,7 @@ function EnvoyerAUnAmi({ role, image, vie, nav, droit, appel, erreur, attente, r
   const phrase = sienne.trim() || phrases[n];
   // (dessinée d'avance : la feuille de partage doit s'ouvrir dans la foulée du toucher)
   const [carte, setCarte] = useState<{ de: string; fichier: File } | null>(null);
-  const [suite, setSuite] = useState<"" | "partage" | "annule" | "enregistre" | "rate" | "prete" | "copie">("");
+  const [suite, setSuite] = useState<"" | "partage" | "annule" | "enregistre" | "rate" | "prete">("");
   /** le lien fait pour cette phrase, pas encore parti */
   const [lien, setLien] = useState<{ de: string; url: string } | null>(null);
   const [age, setAge] = useState(false);
@@ -296,7 +297,6 @@ function EnvoyerAUnAmi({ role, image, vie, nav, droit, appel, erreur, attente, r
     };
   }, [de, role, image, phrase]);
   const prete = carte?.de === de;
-  const texteDuLien = (url: string) => `Mon Mini-moi a un truc à te dire : ${url}`;
   const envoyer = async () => {
     if (!prete) return;
     if (droit === "demander") return setAge(true);
@@ -308,18 +308,10 @@ function EnvoyerAUnAmi({ role, image, vie, nav, droit, appel, erreur, attente, r
       url = `${window.location.origin}/m/mot/${j.lettre}`;
       setLien({ de, url });
     }
-    if (!navigator.share) {
-      await navigator.clipboard?.writeText(url).catch(() => undefined);
-      return setSuite("copie");
-    }
-    await navigator.share({ text: texteDuLien(url) }).then(
-      () => {
-        // (parti : le prochain ami aura son lien à lui)
-        setLien(null);
-        setSuite("partage");
-      },
-      (x: unknown) => setSuite((x as { name?: string })?.name === "NotAllowedError" ? "prete" : "annule"),
-    );
+    const x = await partagerLien("Mon Mini-moi a un truc à te dire :", url);
+    // (parti : le prochain ami aura son lien à lui)
+    if (x === "partage") setLien(null);
+    setSuite(x === "refuse" ? "prete" : x);
   };
   if (age && droit === "demander")
     return (
@@ -334,7 +326,7 @@ function EnvoyerAUnAmi({ role, image, vie, nav, droit, appel, erreur, attente, r
         </div>
       </EcranMini>
     );
-  const mots: Partial<Record<typeof suite, string>> = { enregistre: "L’image est enregistrée. Glisse-la dans ta conversation.", rate: "L’image n’a pas pu se faire. Réessaie avec une autre phrase.", copie: "Le lien est copié. Colle-le dans ta conversation.", prete: "Il est prêt. Touche encore une fois." };
+  const mots: Partial<Record<typeof suite, string>> = { enregistre: "L’image est enregistrée. Glisse-la dans ta conversation.", rate: "L’image n’a pas pu se faire. Réessaie avec une autre phrase.", prete: "Il est prêt. Touche encore une fois." };
   return (
     <EcranMini nav={nav} plein decor={role} retour={retour} erreur={erreur} attente={attente}>
       <SceneMoi role={role} image={image} vie={vie} dit={phrase} hauteur={170} titre={<h1>{suite === "partage" ? "Ton Mini-moi est en route" : "Envoie-moi chez un ami"}</h1>} />
@@ -374,8 +366,8 @@ function EnvoyerAUnAmi({ role, image, vie, nav, droit, appel, erreur, attente, r
       <p className="pm-sous" role="status" data-suite={suite}>
         {mots[suite] ?? (droit === "non" ? "Ton ami te répond dans WhatsApp." : "Sa réponse arrivera ici.")}
       </p>
-      {suite === "enregistre" || (suite === "copie" && lien) ? (
-        <a className="pm-btn b" style={{ marginTop: 10 }} href={suite === "copie" ? `https://wa.me/?text=${encodeURIComponent(texteDuLien(lien!.url))}` : "https://web.whatsapp.com/"} target="_blank" rel="noreferrer" onClick={() => setLien(null)} data-ouvrir-whatsapp>
+      {suite === "enregistre" ? (
+        <a className="pm-btn b" style={{ marginTop: 10 }} href="https://web.whatsapp.com/" target="_blank" rel="noreferrer" data-ouvrir-whatsapp>
           Ouvrir WhatsApp
         </a>
       ) : null}
@@ -387,14 +379,6 @@ function EnvoyerAUnAmi({ role, image, vie, nav, droit, appel, erreur, attente, r
     </EcranMini>
   );
 }
-const enDonnees = (f: File) =>
-  new Promise<string>((ok, rate) => {
-    const r = new FileReader();
-    r.onload = () => ok(String(r.result));
-    r.onerror = () => rate(r.error);
-    r.readAsDataURL(f);
-  });
-
 /** 📬 La réponse d'un ami sans compte : il l'accepte, puis la lit ; ou elle s'efface. */
 export function UneReponse({ x, role, image, vie, decider, encore, retour, erreur, attente }: { x: ReponsePublique; role: RoleMini; image: string; vie?: ViePublique; decider: (quoi: Decision) => void; encore: () => void; retour: () => void; erreur: string; attente: string }) {
   const lue = x.texte !== null;
@@ -406,6 +390,11 @@ export function UneReponse({ x, role, image, vie, decider, encore, retour, erreu
           <p className="pm-sous" data-majeur>
             {x.prenom} a 18 ans ou plus.
           </p>
+        ) : null}
+        {lue && x.ami ? (
+          <button type="button" className="pm-btn pm-jaune" onClick={() => decider("amis")} data-devenir-amis>
+            Devenir amis dans l’appli
+          </button>
         ) : null}
         {lue ? <p className="pm-recu">{x.texte}</p> : null}
         <button type="button" className="pm-btn" onClick={lue ? encore : () => decider("lire")} data-lire={lue ? undefined : ""} data-repondre-encore={lue ? "" : undefined}>
@@ -452,6 +441,13 @@ export function Conversation({ c, a, appel, retour, voir, preter, meVenger, erre
   };
   const ligne = (m: MessagePublic) => {
     if (m.quoi === "mot") return <p className={`pm-mot${m.moi ? " moi" : ""}`}>{m.texte}</p>;
+    if (m.quoi === "scene")
+      return (
+        <div className={`pm-carte${m.moi ? " moi" : ""}`} data-carte-scene>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={m.image} alt={m.moi ? "Ta scène" : `Une scène ${deQui(a.prenom)}`} />
+        </div>
+      );
     if (m.quoi === "ami") return <p className="pm-sous">Vous êtes amis</p>;
     if (m.quoi === "demande") {
       const prete = c.pretes.includes(m.role);

@@ -1,34 +1,12 @@
 "use client";
 
-/** 🖼️ La scène à l'écran (`mini-scene.ts`), et la partager. Commune à « Jouer », aux places gardées et au comptoir. */
+/** 🖼️ La scène à l'écran (`mini-scene.ts`). Commune à « Jouer », aux places gardées et au comptoir. */
 import { imageDeMarche, type Marche } from "./marche";
 import { useEffect, useRef, useState, type PointerEvent as Pointeur } from "react";
 import { HAUTE, LARGE, chargerImage, chargerSilhouette, dessinerScene, poseDansLImage, type Lettres, type Pose, type SceneMini } from "@/lib/direct/mini-scene";
 
 /** « Offert par le café d'Élodie » : en haut à droite de toutes ses scènes. */
 export const offertPar = (commerce: string) => (commerce ? `Offert par ${commerce}` : "");
-
-/** Partage une image. */
-export async function partagerImage(adresse: string, nom = "mon-mini-moi.jpg"): Promise<void> {
-  await partagerFichier(new File([await (await fetch(adresse)).blob()], nom, { type: "image/jpeg" }));
-}
-/** Partage une image ou un clip (ou l'enregistre quand le téléphone ne sait pas partager). */
-export async function partagerFichier(fichier: File): Promise<"partage" | "annule" | "enregistre"> {
-  if (navigator.canShare?.({ files: [fichier] })) {
-    // (il referme la feuille de partage : ce n'est pas une erreur)
-    return navigator.share({ files: [fichier] }).then(
-      () => "partage" as const,
-      () => "annule" as const,
-    );
-  }
-  const url = URL.createObjectURL(fichier);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fichier.name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  return "enregistre";
-}
 
 // ─── la scène dessinée ───────────────────────────────────────────────────────────────────────────────────────────────────
 

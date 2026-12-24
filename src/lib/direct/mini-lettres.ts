@@ -26,9 +26,9 @@ export function ageDuMois(v: unknown, maintenant = new Date()): number | null {
 
 /** Peut-on lui répondre ici ? `demander` : on ne connaît pas encore son âge. */
 export type DroitLettres = "demander" | "oui" | "non";
-export type ReponsePublique = { id: string; phrase: string; role: RoleMini; prenom: string; le: string; /** dit seulement à qui n'a pas dit avoir 18 ans */ majeur: boolean; /** `null` : pas encore acceptée */ texte: string | null };
+export type ReponsePublique = { id: string; phrase: string; role: RoleMini; prenom: string; le: string; /** dit seulement à qui n'a pas dit avoir 18 ans */ majeur: boolean; /** `null` : pas encore acceptée */ texte: string | null; /** il a son Mini-moi, et propose d’être amis dans l’appli */ ami: boolean };
 export type LettresPubliques = { droit: DroitLettres; reponses: ReponsePublique[] };
 /** Ce que voit l'ami qui ouvre le lien. */
 export type LettrePublique = { prenom: string; role: RoleMini; image: string; phrase: string; etat: "ouverte" | "fermee" };
-export const DECISIONS = ["lire", "effacer", "bloquer", "signaler"] as const;
+export const DECISIONS = ["lire", "amis", "effacer", "bloquer", "signaler"] as const;
 export type Decision = (typeof DECISIONS)[number];

@@ -128,11 +128,41 @@ await a.click("[data-onglet-mini=messages]");
 await a.waitForSelector("[data-fil]");
 await vue(a, "12-messages");
 
+// ─── une scène à lui, chez un ami de Messages ───
+for (const [largeur, bouton] of [[390, "[data-autre-appli]"], [1264, "[data-par-whatsapp]"]]) {
+  await t.setViewportSize({ width: largeur, height: 830 });
+  await t.goto(`${BASE}/m/${THOMAS}`, { waitUntil: "networkidle" });
+  await t.evaluate(() => {
+    navigator.canShare = () => true;
+  });
+  await t.click("[data-c-est-parti]");
+  await t.click("[data-idee=photo]");
+  await t.waitForSelector("[data-toile][data-prete]", { timeout: 20_000 });
+  await t.click("[data-partager]");
+  await t.waitForSelector("[data-envoyer-chez=bbbbbbbbbbbb]", { timeout: 20_000 });
+  vrai(await t.locator(bouton).count(), `${largeur} px : ses amis de Messages, et WhatsApp`);
+  await t.click("[data-envoyer-chez=bbbbbbbbbbbb]");
+  await t.waitForSelector("[data-envoyer-chez=bbbbbbbbbbbb][data-etat=recue]", { timeout: 20_000 });
+  await t.waitForTimeout(300);
+  await t.screenshot({ path: `${D}/amis-13-envoyer-${largeur}.png` });
+}
+await t.setViewportSize({ width: 390, height: 844 });
+await a.goto(`${BASE}/m/${AURELIA}`, { waitUntil: "networkidle" });
+vrai((await a.innerText("[data-pastille]")) !== "", "elle a une pastille");
+await a.click("[data-onglet-mini=messages]");
+await a.waitForSelector("[data-fil]");
+vrai((await a.innerText("[data-fil=aaaaaaaaaaaa]")).includes("T’a envoyé une scène"), "dans Messages : « T'a envoyé une scène »");
+await a.click("[data-fil=aaaaaaaaaaaa]");
+await a.waitForFunction(() => [...document.querySelectorAll("[data-carte-scene] img")].filter((i) => i.naturalWidth > 200).length === 2);
+await vue(a, "14-la-scene-recue");
+vrai((await mini(ROSE, "envoyer-scene", { ami: "aaaaaaaaaaaa", image: "data:image/jpeg;base64,AAAA" })).statut === 410, "pas son ami : rien ne part");
+vrai((await mini(THOMAS, "envoyer-scene", { ami: "bbbbbbbbbbbb", image: "data:image/jpeg;base64,AAAA" })).statut === 400, "pas une image : rien ne part");
+
 // ─── retirer, quitter ───
 await a.goto(`${BASE}/m/surprise/${lien}`, { waitUntil: "networkidle" });
 await a.click("[data-retirer-surprise]");
 await a.waitForSelector("[data-fil]", { timeout: 20_000 });
-vrai((await etat(THOMAS)).souvenirs.length === 0 && (await etat(AURELIA)).souvenirs.length === 0 && (await mini(THOMAS, "voir-surprise", { surprise: lien })).statut === 410, "retirée : disparue partout, des souvenirs de Thomas aussi");
+vrai(!(await etat(THOMAS)).souvenirs.some((x) => x.avec?.length) && (await etat(AURELIA)).souvenirs.length === 0 && (await mini(THOMAS, "voir-surprise", { surprise: lien })).statut === 410, "retirée : disparue partout, des souvenirs de Thomas aussi");
 vrai((await fetch(`${BASE}/api/mini/apercu?s=${lien}`)).status === 404, "son aperçu aussi");
 await mini(AURELIA, "preter", { role: "ange", oui: false });
 r = await mini(THOMAS, "surprise", { place: "bord", textes: ["a", "b"], role: "demon", amis: [{ id: "bbbbbbbbbbbb", role: "ange" }], image: "data:image/jpeg;base64,AAAA" });

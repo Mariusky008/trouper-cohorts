@@ -14,7 +14,8 @@ import { BORD, HAUTE, LARGE, poseDansLImage, type Pose } from "@/lib/direct/mini
 import { reduireImage } from "@/lib/direct/reduire-image";
 import { Cadenas, EcranMini, Trace } from "../ecrans";
 import { CLIP_MAX, filmer, formatDuClip } from "../film";
-import { Toile, offertPar, partagerFichier, partagerImage } from "../toile";
+import { partagerFichier, partagerImage } from "../partage";
+import { Toile, offertPar } from "../toile";
 import { MaVoix } from "./voix";
 
 export type SouvenirVu = CarnetPublic["souvenirs"][number];
