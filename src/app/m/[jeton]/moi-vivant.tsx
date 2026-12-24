@@ -61,7 +61,7 @@ export function SceneMoi({ role, image, vie, dit, hauteur, titre, cache, childre
       {titre}
       <div className="pm-pousse" />
       <div className={role === "ange" ? "pm-pose vogue" : "pm-pose"} style={{ marginBottom: pend }}>
-        <div key={dit} className="pm-bulle" data-bulle>
+        <div key={dit} className={dit.length > 90 ? "pm-bulle longue" : "pm-bulle"} data-bulle>
           {dit}
         </div>
         {role === "ange" ? (
@@ -86,7 +86,7 @@ export function ChoisirQuiJoue({ c, attente, erreur, retour, choisir, ouvrir }: 
   return (
     <EcranMini retour={retour} attente={attente} erreur={erreur} plein decor={vu}>
       <SceneMoi role={vu} image={sien?.image ?? costume(vu)} vie={c.vies.find((v) => v.role === vu)} cache={!sien} dit={sien ? DIT[vu] : "Débloque-moi !"} hauteur={226} />
-      <h1 style={{ marginTop: 74 }}>Qui joue ton rôle ?</h1>
+      <h1 className="pm-sous-lui">Qui joue ton rôle ?</h1>
       <div className="pm-qui">
         {ROLES_MINI.map((r) => {
           const o = c.roles.find((x) => x.cle === r.cle);

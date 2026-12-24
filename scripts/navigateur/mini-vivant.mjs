@@ -3,7 +3,7 @@
 //
 // Kilian ouvre « Moi » : son Mini-moi est assis sur le muret de son décor, et ses deux rushes (il écoute, il parle) se
 // commandent, une seule fois, en 360p. « Changer » : l'Ange arrive avec son ciel et son nuage, le Héros fermé montre la ville
-// et mène aux façons de l'ouvrir. Et la garde : sans l'album ouvert, rien ne se commande ; raté deux fois, on ne paie plus.
+// et mène aux façons de l'ouvrir. Et la garde : raté deux fois, on ne paie plus.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
 import { FAUX, ia, mini, poser, poserCarnet, vrai } from "./mini-commun.mjs";
@@ -51,9 +51,6 @@ const vue = async (nom) => {
 };
 const avant = (await ia()).length;
 const films = async () => (await ia()).slice(avant).filter((x) => x.startsWith("OMNI"));
-
-// ─── l'album fermé : rien ne se commande ───
-vrai((await mini(KILIAN, "donner-vie")).carnet.seFilme === false && (await films()).length === 0, "sans l'album : aucune vidéo commandée");
 
 // ─── « Moi » s'ouvre : il se filme ───
 await p.goto(`${BASE}/m/${KILIAN}?album=1`, { waitUntil: "load" });
@@ -109,6 +106,7 @@ vrai((await mini(ROSE, "donner-vie")).carnet.aFilmer === false && (await films()
 // ─── 🧪 l'essai du propriétaire : un bouton, un seul rôle en tout ───
 const TOM = "essai-mini-vivt-0123456789abcdef";
 await poserCarnet(TOM, carnet("cdcdcdcdcdcd", "Tom"), { normal: costume("normal"), ange: costume("ange") });
+vrai(!(await mini(TOM, "etat")).carnet.filmable && !(await mini(TOM, "donner-vie")).carnet.seFilme, "l'essai payant est réservé au propriétaire : sans `?album=1`, ni bouton ni vidéo");
 await p.goto(`${BASE}/m/${TOM}?album=1`, { waitUntil: "load" });
 await p.waitForSelector("[data-donner-vie]:enabled");
 await p.waitForTimeout(1500);

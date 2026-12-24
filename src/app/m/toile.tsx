@@ -13,11 +13,13 @@ export async function partagerImage(adresse: string, nom = "mon-mini-moi.jpg"): 
   await partagerFichier(new File([await (await fetch(adresse)).blob()], nom, { type: "image/jpeg" }));
 }
 /** Partage une image ou un clip (ou l'enregistre quand le téléphone ne sait pas partager). */
-export async function partagerFichier(fichier: File): Promise<void> {
+export async function partagerFichier(fichier: File): Promise<"partage" | "annule" | "enregistre"> {
   if (navigator.canShare?.({ files: [fichier] })) {
     // (il referme la feuille de partage : ce n'est pas une erreur)
-    await navigator.share({ files: [fichier] }).catch(() => undefined);
-    return;
+    return navigator.share({ files: [fichier] }).then(
+      () => "partage" as const,
+      () => "annule" as const,
+    );
   }
   const url = URL.createObjectURL(fichier);
   const a = document.createElement("a");
@@ -25,6 +27,7 @@ export async function partagerFichier(fichier: File): Promise<void> {
   a.download = fichier.name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return "enregistre";
 }
 
 // ─── la scène dessinée ───────────────────────────────────────────────────────────────────────────────────────────────────

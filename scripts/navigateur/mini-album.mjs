@@ -1,6 +1,6 @@
 // 📒 LE PETIT CLIKME, LOT AL1 : L'ALBUM (`docs/univers/album.md`), contre le faux Supabase (rien ne se fabrique).
 //
-// Sans rien demander, « Moi » reste celui d'avant. `?album=1` ouvre l'album pour ce lien seulement : son Mini-moi a une
+// « Moi », pour tout le monde : son Mini-moi pose une
 // question, la réponse devient une carte (la question en grand), « Pas envie » la passe, trois questions le premier jour, une case vide se
 // remplit librement ; on relit, on change, on jette. Et la garde : ni numéro, ni adresse, ni école, ni gros mot ; un autre lien
 // ne touche à rien ; « Tout effacer » efface aussi l'album.
@@ -43,17 +43,29 @@ const bienAssis = async (nom, dessous) => {
 const images = async () => (await ia()).filter((x) => /^G?IMAGE /.test(x)).length;
 const imagesAvant = await images();
 
-// ─── éteint, puis essayé ───
-vrai((await album(KILIAN)) === null, "éteint : pas d'album dans ce que le serveur envoie");
-vrai((await mini(KILIAN, "coller", { texte: "Coucou" })).statut === 409, "éteint : on ne colle rien");
+// ─── le premier jour ───
 await p.goto(`${BASE}/m/${KILIAN}`, { waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=moi]");
-vrai((await p.locator("[data-nb-souvenirs]").count()) === 1 && !(await p.locator("[data-nb-histoires]").count()), "éteint : « Moi » est celui d'avant");
-await p.goto(`${BASE}/m/${KILIAN}?album=1`, { waitUntil: "networkidle" });
 await p.waitForSelector("[data-demande-mini=dou]");
-vrai(!p.url().includes("album=1") && (await album(ROSE)) === null, "?album=1 : l'album s'ouvre pour lui, pas pour Rose");
+vrai((await album(ROSE)).histoires.length === 0 && !(await p.locator("[data-donner-vie]").count()), "« Moi » : l'album, ouvert à tous ; la vidéo payante n'est proposée à personne");
 await vue("1-vide");
-await bienAssis("album vide", "[data-nb-histoires]");
+await bienAssis("album vide", "[data-demande-mini]");
+vrai((await p.innerText("[data-bulle]")).startsWith("Tu viens d’où") && (await p.innerText("[data-demande-mini]")) === "Lui répondre", "son Mini-moi dit sa question lui-même ; un gros bouton pour lui répondre");
+/** 💻 Sur un ordinateur : la scène à gauche sur toute la hauteur, le reste à droite, rien l'un sur l'autre. */
+const surOrdinateur = async (nom, reste) => {
+  for (const [width, height] of [[1264, 830], [900, 640], [1920, 1080]]) {
+    await p.setViewportSize({ width, height });
+    await p.waitForTimeout(250);
+    const e = await p.evaluate((d) => {
+      const [scene, bulle, lui, titre, suite] = [".pm-bord", "[data-bulle]", "[data-au-bord]", ".pm-bord h1", d].map((s) => document.querySelector(s)?.getBoundingClientRect());
+      return { large: document.documentElement.scrollWidth, cote: suite.left - scene.right, tete: lui.top - bulle.bottom, haut: titre ? bulle.top - titre.bottom : bulle.top, pieds: innerHeight - lui.bottom };
+    }, reste);
+    vrai(e.large <= width && e.cote >= 20 && e.tete >= 0 && e.haut >= 0 && e.pieds >= 0, `${nom}, ordinateur ${width} × ${height} : la scène à gauche, le reste à droite (${JSON.stringify(e)})`);
+    await p.screenshot({ path: `${D}/album-${nom}-${width}.png` });
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+};
+await surOrdinateur("1-vide", "[data-demande-mini]");
 
 // ─── répondre, coller ───
 await p.click("[data-demande-mini]");
@@ -68,12 +80,13 @@ await p.fill("[data-texte-histoire]", "De Naples ! Je suis arrivé à 6 ans, ave
 vrai((await p.getAttribute("[data-public=amis]", "aria-pressed")) === "true", "par défaut : mes amis");
 await vue("2-repondre");
 await bienAssis("répondre", "[data-texte-histoire]");
-await p.click("[data-public=lien]");
+await surOrdinateur("2-repondre", "[data-texte-histoire]");
+vrai(!(await p.locator("[data-public=lien]").count()), "« Ceux qui ont mon lien » attend que ce lien existe");
 await p.click("[data-coller]");
 await p.waitForSelector("[data-histoire]");
 let a = await album(KILIAN);
 vrai((await p.innerText("[data-histoire] b")).startsWith("Tu viens d’où"), "sur la carte : la question, en grand");
-vrai(a.histoires.length === 1 && a.histoires[0].public === "lien" && a.histoires[0].question.includes("Tu viens d’où"), "collée : la question, sa réponse, pour ceux qui ont son lien");
+vrai(a.histoires.length === 1 && a.histoires[0].public === "amis" && a.histoires[0].question.includes("Tu viens d’où"), "collée : la question, sa réponse, pour ses amis");
 vrai((await p.innerText("body")).includes("Encore 2 pour l’album en argent"), "l'album dit ce qu'il manque");
 await vue("3-une-histoire");
 
@@ -103,6 +116,7 @@ await p.click(`[data-histoire="${a.histoires[2].id}"]`);
 vrai((await p.innerText("[data-bulle]")).startsWith("De Naples"), "toucher une carte : son Mini-moi répète ses mots, sans rien changer");
 await vue("4-relire");
 await bienAssis("relire", "[data-nb-histoires]");
+await surOrdinateur("4-relire", "[data-nb-histoires]");
 await p.click("[data-changer-histoire]");
 await p.waitForSelector("[data-jeter]");
 await vue("5-changer");
@@ -110,7 +124,7 @@ await p.fill("[data-texte-histoire]", "De Naples ! Arrivé à 6 ans avec un ball
 await p.click("[data-coller]");
 await p.waitForSelector("[data-nb-histoires]");
 let h = (await album(KILIAN)).histoires[2];
-vrai(h.id === a.histoires[2].id && h.texte.endsWith("un ballon.") && h.public === "lien", "changée : le texte, le reste ne bouge pas");
+vrai(h.id === a.histoires[2].id && h.texte.endsWith("un ballon.") && h.public === "amis", "changée : le texte, le reste ne bouge pas");
 await p.click(`[data-histoire="${h.id}"]`);
 await p.click("[data-changer-histoire]");
 await p.click("[data-jeter]");

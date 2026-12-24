@@ -5,8 +5,8 @@
  */
 import type { Carnet } from "./mini-clikme";
 
-/** Éteint jusqu'à l'essai du propriétaire (après AL3). `/m/<jeton>?album=1` l'allume pour un seul petit ClikMe. */
-export const ALBUM_OUVERT = false;
+/** Ouvert à tous (décidé par le propriétaire le 24 décembre 2026) ; `false` remet la page « Moi » d'avant. */
+export const ALBUM_OUVERT = true;
 export const albumAllume = (c: Pick<Carnet, "essaiAlbum">) => ALBUM_OUVERT || c.essaiAlbum === true;
 
 // ─── les questions que pose son Mini-moi ─────────────────────────────────────────────────────────────────────────────────
@@ -17,8 +17,8 @@ export const QUESTIONS_MINI = [
   { cle: "honte", texte: "C’est quoi, ta pire honte ?", dit: "Allez, je le répète à personne." },
   { cle: "reve", texte: "C’est quoi, ton rêve ?", dit: "Même un rêve bizarre." },
   { cle: "peur", texte: "Tu as peur de quoi ?", dit: "Moi ? De rien. Presque." },
-  { cle: "fier", texte: "De quoi tu es le plus fier ?", dit: "Vas-y, vante-toi." },
-  { cle: "enfant", texte: "Petit, tu voulais faire quoi ?", dit: "Astronaute ? Pompier ?" },
+  { cle: "fier", texte: "C’est quoi, ta plus grande fierté ?", dit: "Vas-y, vante-toi." },
+  { cle: "enfant", texte: "À six ans, tu voulais faire quoi ?", dit: "Astronaute ? Pompier ?" },
   { cle: "betise", texte: "Ta plus grosse bêtise ?", dit: "Il y a prescription." },
   { cle: "plat", texte: "Tu pourrais manger quoi tous les jours ?", dit: "J’ai déjà faim." },
   { cle: "voyage", texte: "Ton plus beau voyage ?", dit: "Je porte la valise." },

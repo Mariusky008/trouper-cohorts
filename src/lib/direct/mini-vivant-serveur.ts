@@ -30,9 +30,9 @@ function manque(c: Carnet): boolean {
 }
 
 const ESSAI = "_essai-vivant.json";
-/** 🧪 L'essai : le bouton « Donne-lui vie ». Un seul Mini-moi, un seul rôle, en tout ; raté, il peut le retenter une fois. */
+/** 🧪 L'essai : le bouton « Donne-lui vie ». Seulement après `?album=1` (le propriétaire) ; un seul Mini-moi, un seul rôle, en tout ; raté, il peut le retenter une fois. */
 export async function filmable(supabase: Supabase, c: Carnet): Promise<boolean> {
-  if (modeVivant(c.id) !== "essai" || !manque(c)) return false;
+  if (modeVivant(c.id) !== "essai" || !c.essaiAlbum || !manque(c)) return false;
   const pris = await lireEssai(supabase);
   return !pris || (pris === `${c.id}/${c.role}` && c.vivants?.[c.role]?.etat === "rate");
 }
