@@ -697,6 +697,12 @@ détourage le laissait.
   série ; le reste de chaque écran Pro (inscription, Ma série, Créer, Ma troupe, Compte, avis, annonces) est à droite.
   Plus de colonne de téléphone sur un fond clair. Les noms sur les nuages sont sur une pastille lisible ; la phrase de la
   photo de la semaine suit le métier (« le cabinet, un fauteuil… » pour un thérapeute).
+- Créer, Ma troupe et Compte sur les nuages (maquette https://claude.ai/artifact/AQWr7MSR2QwdSStiKa2W8K validée par
+  Marius le 24 décembre 2026) : chacun s'ouvre sous le même ciel (à gauche sur ordinateur). Créer devient un onglet
+  avec quatre grandes cartes ; le Mini-moi qui s'en occupe le dit dans une bulle (le Démon pour l'épisode, l'Ange pour
+  l'annonce, le patron pour les avis, le nuage « ＋ Ajouter » pour un personnage). Ma troupe : on touche un Mini-moi,
+  sur son nuage ou dans la rangée, et sa fiche s'ouvre dessous (caractère, jauges, voix, « Modifier sa fiche »,
+  selfie). Compte : le patron seul sur son nuage (« Tout est en ordre. »), les réglages dessous dans des cartes.
 
 # Archives : pistes explorées les 18 et 19 décembre 2026
 

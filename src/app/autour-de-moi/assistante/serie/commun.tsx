@@ -427,6 +427,62 @@ export const STYLES_SERIE = `
 .sp .choix-mm button.on{opacity:1}
 .sp .choix-mm button.on .rond{border-color:var(--rose);box-shadow:0 0 0 3px #ff3d8b55}
 .sp .lien{word-break:break-all;background:var(--carte);border-radius:12px;padding:10px;font-size:13px;margin-top:8px;color:var(--violet2)}
+/* ☁️ Créer, Ma troupe, Compte (24 décembre 2026, maquette validée) : le ciel bord à bord en haut, le reste dessous */
+.sp .onglet-ciel{display:flex;flex-direction:column;flex:1;padding-bottom:80px}
+.sp .onglet-ciel>.ciel{margin:0;border-radius:0;flex:none}
+.sp .onglet-ciel>.ciel::before{content:"";position:absolute;left:0;right:0;top:0;height:110px;background:linear-gradient(#0d0a1acc,#0d0a1a00);z-index:1;pointer-events:none}
+.sp .onglet-ciel>.ciel::after{height:60px;background:linear-gradient(180deg,#0d0a1a00,var(--fond));z-index:3}
+.sp .ciel.t-creer{height:330px}.sp .ciel.t-troupe{height:380px}.sp .ciel.t-compte{height:300px}
+.sp .ciel.t-creer .nuage-place{--k:.8}.sp .ciel.t-troupe .nuage-place{--k:.88}.sp .ciel.t-compte .nuage-place{--k:.9}
+.sp .titre-ciel{position:absolute;left:20px;top:calc(env(safe-area-inset-top) + 16px);z-index:4;text-shadow:0 2px 12px #0009;pointer-events:none}
+.sp .titre-ciel small{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ffe7a3}
+.sp .titre-ciel b{font-size:22px;font-weight:900}
+.sp .titre-onglet{margin:4px 0 12px;font-size:23px;font-weight:900;line-height:1.15}
+.sp .titre-ligne{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sp .nuage-place.touchable{cursor:pointer}
+.sp .nuage-place.choisi .qui{filter:drop-shadow(0 0 10px #fff) drop-shadow(0 0 20px var(--or))}
+.sp .nuage-place.choisi .nom::after{outline:2px solid var(--or)}
+.sp .onglet-ciel>.ciel .nuage-place{z-index:2}
+.sp .ciel .nuage-place.parle{z-index:5}
+.sp .dit{position:absolute;left:50%;bottom:calc(var(--H) * .98);transform:translateX(-50%);width:max-content;max-width:200px;background:#fff;color:#1a1430;font-size:13px;font-weight:800;line-height:1.3;padding:9px 12px;border-radius:16px;box-shadow:0 8px 20px #0004;white-space:normal;text-align:left;pointer-events:none;animation:dit-pop .25s ease-out}
+.sp .dit::after{content:"";position:absolute;left:50%;margin-left:-9px;bottom:-8px;border:9px solid transparent;border-bottom:0;border-top-color:#fff}
+.sp .dit.g{left:20%;transform:translateX(-20%)}.sp .dit.g::after{left:20%}
+.sp .dit.d{left:80%;transform:translateX(-80%)}.sp .dit.d::after{left:80%}
+@keyframes dit-pop{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+.sp .choix-creer{display:grid;gap:10px}
+.sp .carte-creer{display:grid;grid-template-columns:48px 1fr;gap:4px 12px;align-items:center;text-align:left;width:100%;border:1px solid #2e2554;background:var(--carte);color:var(--txt);border-radius:18px;padding:14px;min-height:76px;cursor:pointer;font:inherit;transition:border-color .2s,background .2s}
+.sp .carte-creer .ic{grid-row:span 2;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:var(--carte2)}
+.sp .carte-creer b{font-size:16px}
+.sp .carte-creer small{color:var(--doux);font-size:13px}
+.sp .carte-creer em{font-style:normal;font-size:12px;font-weight:800;color:var(--or)}
+.sp .carte-creer:hover,.sp .carte-creer.vise{border-color:var(--violet2);background:#221a3e}
+.sp .carte-creer.grande{border-color:#8b5cf6aa;background:linear-gradient(135deg,#2a1757,#1a1430)}
+.sp .ronds-troupe{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.sp .ronds-troupe .perso{background:none;padding:0;width:68px;flex:none;display:grid;justify-items:center;align-content:start;gap:4px;border-radius:0;border:0;min-height:0;color:var(--txt)}
+.sp .ronds-troupe .perso .rond{width:56px;height:56px;margin:0}
+.sp .ronds-troupe .perso b{font-size:12px;color:var(--doux);font-weight:700;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp .ronds-troupe .perso small{font-size:10px}
+.sp .ronds-troupe .perso[aria-pressed=true] b{color:#fff}
+.sp .ronds-troupe .perso[aria-pressed=true] .rond{border-color:var(--or);box-shadow:0 0 0 3px #ffc83d44}
+.sp .ronds-troupe .plus-rond{width:56px;height:56px;border-radius:50%;border:2px dashed #6d567a;display:grid;place-items:center;font-size:24px;color:#cbbcf0}
+.sp .verre{background:#1a1430d9;border:1px solid #2e2554;border-radius:18px;padding:14px;backdrop-filter:blur(8px)}
+.sp .fiche-troupe{display:grid;gap:12px;margin-top:6px}
+.sp .fiche-troupe .fiche-tete{display:flex;gap:14px;align-items:center}
+.sp .fiche-troupe .fiche-tete .rond.gd{width:72px;height:72px}
+.sp .fiche-troupe .fiche-tete b{font-size:20px;display:block}
+.sp .fiche-troupe .fiche-tete small{color:var(--doux);display:block}
+.sp .fiche-troupe .badges{display:flex;flex-wrap:wrap;gap:6px}
+.sp .fiche-troupe .badges span{font-size:12px;font-weight:800;padding:6px 10px;border-radius:999px;background:#ff3d8b1c;border:1px solid #ff3d8b66;color:#ffd0e2}
+.sp .jauge-ligne{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;align-items:center;font-size:13px}
+.sp .jauge-ligne .seg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.sp .jauge-ligne .seg i{height:8px;border-radius:4px;background:#2e2554}
+.sp .jauge-ligne .seg i.on{background:linear-gradient(90deg,var(--violet),var(--rose))}
+.sp .jauge-ligne em{font-style:normal;color:var(--rose);font-weight:800;font-size:12px;text-align:right}
+.sp .voix-ligne{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sp .voix-ligne .btn{width:auto;margin:0;flex:none}
+.sp .fiche-troupe .boutons{display:flex;flex-wrap:wrap;gap:8px}
+.sp .fiche-troupe .boutons .btn{flex:1 1 150px;margin:0;padding:13px;font-size:15px}
+.sp .compte-ciel .ligne{background:#1a1430d9;border:1px solid #2e2554;border-radius:18px}
 .sp .decor-gauche{display:none}
 @media (min-width:900px){
 .sp{max-width:none;margin:0;padding-left:52vw;background:#0d0a1a}
@@ -438,6 +494,13 @@ export const STYLES_SERIE = `
 .sp .titre-gauche b{font-size:38px;font-weight:900;color:#fff}
 .sp .haut,.sp .corps,.sp .bas,.sp .haut-serie{width:100%;max-width:640px;margin-inline:auto;box-sizing:border-box}
 .sp .corps .ciel{display:none}
+.sp .onglet-ciel>.ciel{display:none}
+.sp .onglet-ciel{padding-bottom:90px}
+.sp .titre-onglet{font-size:30px;margin-top:22px}
+.sp .choix-creer{grid-template-columns:1fr 1fr}
+.sp .carte-creer.grande{grid-column:span 2;min-height:104px}
+.sp .carte-creer.grande b{font-size:20px}
+.sp .decor-gauche .dit{font-size:16px;max-width:280px;padding:12px 16px}
 .sp .barre{left:52vw;right:0;transform:none;width:auto;max-width:none}
 .sp .feuille{left:52vw}
 .sp .feuille>div{max-width:640px}

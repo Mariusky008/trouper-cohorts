@@ -9,7 +9,7 @@
  * assise au bord, « Entrer dans ma série ». Puis l'appli : Ma série · ＋ Créer · Ma troupe · Compte.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MODELES, PERSONNAGES_COMPRIS, ROLES_AJOUTABLES, TONS, comprisRestants, nomDeVoix, refuseParGoogle, type Role, type Ton } from "@/lib/direct/serie-pro";
+import { JAUGES_VISIBLES, MODELES, NOMS_JAUGES, PERSONNAGES_COMPRIS, ROLES_AJOUTABLES, TONS, VOIX, comprisRestants, nomDeVoix, refuseParGoogle, type Role, type Ton } from "@/lib/direct/serie-pro";
 import { NUAGE } from "@/lib/direct/mini-decors";
 import { photoDuMetier } from "@/lib/direct/serie-pro-metiers";
 import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
@@ -29,7 +29,7 @@ import { HOTE_PRO } from "@/lib/hote-pro";
 
 /** (P6) La commande d'un personnage payé, gardée le temps du paiement : au retour, on reprend là (selfie, lien…). */
 const CLE_ACHAT = "serie-pro-achat";
-import { AttenteMiniMoi, EnFabrication, Fiche, MiniJauges, Rond, STYLES_SERIE, etatEnMots, reduireSelfie, type PersonnagePublic, type Reglage } from "./commun";
+import { AttenteMiniMoi, EnFabrication, Fiche, Rond, STYLES_SERIE, etatEnMots, reduireSelfie, type PersonnagePublic, type Reglage } from "./commun";
 
 const METIERS = [
   { e: "🥐", n: "Boulangerie" },
@@ -56,7 +56,9 @@ type Ecran =
   | { ou: "lien"; id: string; lien: string }
   | { ou: "angedemon" }
   | { ou: "fabrique" }
-  | { ou: "app"; onglet: "serie" | "troupe" | "compte"; fiche?: string };
+  | { ou: "app"; onglet: Onglet; fiche?: string };
+
+type Onglet = "serie" | "creer" | "troupe" | "compte";
 
 /** `depart` : « selfie » quand il arrive de « Créer ma série » (pro.clikme.fr) : son commerce et son métier sont déjà
  * dits, le ton Décalé et la troupe de départ sont posés ; il commence par son selfie. */
@@ -67,8 +69,10 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
   const [attente, setAttente] = useState("");
   /** ＋ Créer : la semaine (0 : la liste ; 1 à 4 : cet épisode), ou rien. */
   const [creer, setCreer] = useState<number | null>(null);
-  /** ＋ Créer ouvre une feuille : l'épisode de la semaine, une annonce, un nouveau personnage. */
-  const [feuille, setFeuille] = useState(false);
+  /** ＋ Créer (un onglet depuis le 24 décembre 2026) : la carte que le doigt ou la souris vise, son Mini-moi en parle. */
+  const [vise, setVise] = useState<Vise | null>(null);
+  /** Ma troupe : le Mini-moi dont la fiche est ouverte. */
+  const [choisi, setChoisi] = useState<string | null>(null);
   const [annonce, setAnnonce] = useState(false);
   /** ⭐ L'option avis (son invitation, ses avis). */
   const [avis, setAvis] = useState(false);
@@ -180,7 +184,7 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
 
   const p = "id" in ecran ? perso(ecran.id) : undefined;
   return (
-    <Cadre app={ecran.ou === "app"} serie={serie} onAjouter={ecran.ou === "app" ? () => setEcran({ ou: "ajouter" }) : undefined}>
+    <Cadre app={ecran.ou === "app"} serie={serie} scene={ecran.ou === "app" ? sceneDe(ecran.onglet, serie, { vise, choisi, setChoisi, onAjouter: () => setEcran({ ou: "ajouter" }) }) : undefined}>
       {ecran.ou === "ton" && <ChoixTon ton={serie.ton} onRetour={() => setEcran({ ou: "commerce" })} onOk={async (t) => (await appel("reglages", { ton: t })) && setEcran({ ou: "troupe" })} />}
       {ecran.ou === "troupe" && <Troupe {...commun} onRetour={() => setEcran({ ou: "ton" })} />}
       {ecran.ou === "selfie" && p && (
@@ -237,51 +241,23 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
       {ecran.ou === "app" && creer !== null && <SemaineEcran serie={serie} appel={appel as unknown as Parameters<typeof SemaineEcran>[0]["appel"]} depart={creer} onFermer={() => setCreer(null)} />}
       {ecran.ou === "app" && creer === null && !annonce && avis && <AvisEcran serie={serie} appel={appel as unknown as Parameters<typeof AvisEcran>[0]["appel"]} onFermer={() => setAvis(false)} />}
       {ecran.ou === "app" && creer === null && annonce && <AnnonceEcran serie={serie} appel={appel as unknown as Parameters<typeof AnnonceEcran>[0]["appel"]} onFermer={() => setAnnonce(false)} />}
-      {ecran.ou === "app" && feuille && (
-        <div className="feuille" onClick={() => setFeuille(false)} data-feuille-creer>
-          <div onClick={(e) => e.stopPropagation()}>
-            <div className="lab" style={{ marginTop: 0 }}>
-              Créer
-            </div>
-            <div className="cartes">
-              <button type="button" className="c" onClick={() => (setFeuille(false), setCreer(0))} data-creer-semaine>
-                <span className="ic">📸</span>
-                <span>
-                  <b>L’épisode de la semaine</b>
-                  <small>Une photo, et ta troupe en fait 4 épisodes.</small>
-                </span>
-              </button>
-              <button type="button" className="c" onClick={() => (setFeuille(false), setAnnonce(true))} data-creer-annonce>
-                <span className="ic">📣</span>
-                <span>
-                  <b>Une annonce</b>
-                  <small>Nouveauté, horaires, fermeture, événement : tes Mini-moi le disent.</small>
-                </span>
-              </button>
-              <button type="button" className="c" onClick={() => (setFeuille(false), setAvis(true))} data-creer-avis>
-                <span className="ic">⭐</span>
-                <span>
-                  <b>Inviter à laisser un avis</b>
-                  <small>Tes Mini-moi gardent une place pour tes clients : ils s’assoient et donnent leur avis.</small>
-                </span>
-              </button>
-              <button type="button" className="c" onClick={() => (setFeuille(false), setEcran({ ou: "ajouter" }))} data-creer-perso>
-                <span className="ic">＋</span>
-                <span>
-                  <b>Un nouveau personnage</b>
-                  <small>Employé, client du mois, fournisseur…</small>
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
       {ecran.ou === "app" && creer === null && !annonce && !avis && (
         <>
           {ecran.onglet === "serie" && <OngletSerie serie={serie} appel={appel} onCreer={(n = 0) => setCreer(n)} onAnnonces={() => setAnnonce(true)} onAvis={() => setAvis(true)} onAjouter={() => setEcran({ ou: "ajouter" })} />}
-          {ecran.onglet === "troupe" && <OngletTroupe {...commun} />}
+          {ecran.onglet === "creer" && (
+            <OngletCreer
+              serie={serie}
+              vise={vise}
+              setVise={setVise}
+              onSemaine={() => (setEcran({ ou: "app", onglet: "serie" }), setCreer(0))}
+              onAnnonce={() => (setEcran({ ou: "app", onglet: "serie" }), setAnnonce(true))}
+              onAvis={() => (setEcran({ ou: "app", onglet: "serie" }), setAvis(true))}
+              onPerso={() => setEcran({ ou: "ajouter" })}
+            />
+          )}
+          {ecran.onglet === "troupe" && <OngletTroupe {...commun} choisi={choisi} setChoisi={setChoisi} />}
           {ecran.onglet === "compte" && <Compte {...commun} token={token} slug={slug} />}
-          <Barre onglet={ecran.onglet} onOnglet={(onglet) => setEcran({ ou: "app", onglet })} onCreer={() => setFeuille(true)} />
+          <Barre onglet={ecran.onglet} onOnglet={(onglet) => (setVise(null), setEcran({ ou: "app", onglet }))} />
         </>
       )}
       {voile}
@@ -289,15 +265,15 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
   );
 }
 
-function Cadre({ children, app, serie, onAjouter }: { children: React.ReactNode; app?: boolean; serie?: SeriePublique | null; onAjouter?: () => void }) {
+function Cadre({ children, app, serie, scene }: { children: React.ReactNode; app?: boolean; serie?: SeriePublique | null; scene?: Omit<ProprietesScene, "serie"> }) {
   return (
     <div className={`sp${app ? " app" : ""}`}>
       <style>{STYLES_SERIE}</style>
       {/* 🖥️ (sur ordinateur, comme « Moi » chez les particuliers, 24 décembre 2026) : le ciel et la troupe en grand à gauche */}
-      <div className="decor-gauche" aria-hidden={!onAjouter}>
+      <div className="decor-gauche" aria-hidden={!scene}>
         {serie ? (
           <>
-            <Scene serie={serie} onAjouter={onAjouter} />
+            <Scene serie={serie} {...scene} taille={undefined} />
             <div className="titre-gauche">
               <small>Saison 1</small>
               <b>{serie.commerce.nom}</b>
@@ -942,46 +918,115 @@ const DEVANT = [
   { x: 47, y: 73, h: 185 },
   { x: 76, y: 66, h: 140 },
 ] as const;
+/** Compte : le patron seul, au milieu. */
+const SEUL = { x: 50, y: 74, h: 185 };
 const DERRIERE = [
   { x: 14, y: 38, h: 96 },
   { x: 38, y: 35, h: 96 },
   { x: 62, y: 37, h: 96 },
   { x: 86, y: 39, h: 96 },
 ] as const;
-function Scene({ serie, onAjouter, enAttente }: { serie: SeriePublique; onAjouter?: () => void; enAttente?: (p: PersonnagePublic) => string }) {
+type Vise = "semaine" | "annonce" | "avis" | "perso";
+
+/** Ce que dit un Mini-moi dans le ciel : son rôle (ou le nuage « ＋ Ajouter ») et sa phrase. */
+type Parole = { qui: Role | "ajout"; texte: string };
+
+type ProprietesScene = {
+  serie: SeriePublique;
+  onAjouter?: () => void;
+  enAttente?: (p: PersonnagePublic) => string;
+  /** La hauteur du ciel sur téléphone, selon l'onglet (sur ordinateur, il prend toute la moitié gauche). */
+  taille?: "creer" | "troupe" | "compte";
+  /** Compte : le patron, seul sur son nuage. */
+  seulPatron?: boolean;
+  /** Ma troupe : le Mini-moi dont la fiche est ouverte brille, et on touche un Mini-moi pour ouvrir la sienne. */
+  choisi?: string | null;
+  onQui?: (id: string) => void;
+  parole?: Parole | null;
+};
+
+const PAROLES_CREER: Record<Vise | "rien", Parole> = {
+  rien: { qui: "demon", texte: "Une photo, et on s’occupe du reste." },
+  semaine: { qui: "demon", texte: "Une photo, et on en fait 4 épisodes !" },
+  annonce: { qui: "ange", texte: "Je l’annonce à tout le monde !" },
+  avis: { qui: "patron", texte: "Vos clients s’assoient avec nous." },
+  perso: { qui: "ajout", texte: "Une place t’attend ici." },
+};
+
+/** Le ciel de chaque onglet (le même à gauche sur ordinateur et en haut sur téléphone). */
+function sceneDe(
+  onglet: Onglet,
+  serie: SeriePublique,
+  o: { vise: Vise | null; choisi: string | null; setChoisi: (id: string) => void; onAjouter: () => void },
+): Omit<ProprietesScene, "serie"> {
+  if (onglet === "creer") return { taille: "creer", onAjouter: o.onAjouter, parole: PAROLES_CREER[o.vise ?? "rien"] };
+  if (onglet === "troupe") return { taille: "troupe", onAjouter: o.onAjouter, choisi: o.choisi ?? patronDe(serie)?.id, onQui: o.setChoisi };
+  if (onglet === "compte") return { taille: "compte", seulPatron: true, parole: { qui: "patron", texte: "Tout est en ordre." } };
+  return { onAjouter: o.onAjouter };
+}
+
+const patronDe = (serie: SeriePublique) => serie.personnages.find((p) => p.role === "patron");
+
+function Scene({ serie, onAjouter, enAttente, taille, seulPatron, choisi, onQui, parole }: ProprietesScene) {
   const tous = serie.personnages.filter((p) => !p.accord?.retire);
-  const coeur = ["ange", "patron", "demon"].map((r) => tous.find((p) => p.role === r)).filter((p): p is PersonnagePublic => Boolean(p));
-  const autres = tous.filter((p) => !coeur.includes(p)).slice(0, DERRIERE.length);
+  const coeur = ["ange", "patron", "demon"].map((r) => tous.find((p) => p.role === r)).filter((p): p is PersonnagePublic => Boolean(p) && (!seulPatron || p?.role === "patron"));
+  const autres = seulPatron ? [] : tous.filter((p) => !coeur.includes(p)).slice(0, DERRIERE.length);
   const reste = comprisRestants(serie);
   const attente = (p: PersonnagePublic) =>
     enAttente?.(p) ?? (p.fabrication === "rate" ? (refuseParGoogle(p.erreur) ? "nouvelle tête à faire" : "à relancer") : p.fabrication === "attend-selfie" ? "attend son selfie" : "arrive…");
-  const nuage = (p: PersonnagePublic | null, o: { x: number; y: number; h: number }, i: number) => (
-    <div key={p?.id ?? "ajout"} className={`nuage-place${p?.role === "patron" ? " patron" : ""}`} style={{ left: `${o.x}%`, top: `${o.y}%`, ["--h" as string]: `${o.h}px`, animationDuration: `${2.8 + (i % 4) * 0.35}s` }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="nuage" src={NUAGE} alt="" />
-      {p ? (
-        p.fabrication === "pret" && p.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="qui" src={p.image} alt="" />
-        ) : (
-          <span className="vide">{attente(p)}</span>
-        )
-      ) : (
-        <button type="button" className="vide ajout" onClick={onAjouter} data-ajouter-nuage>
-          <b>＋</b>
-          Ajouter
-        </button>
-      )}
-      <span className="nom" data-libelle={p ? p.nom || MODELES[p.role].libelle : reste > 0 ? "compris" : "9,90 € HT"}>{p ? p.nom || MODELES[p.role].libelle : reste > 0 ? "compris" : "9,90 € HT"}</span>
-    </div>
+  const bulle = (o: { x: number }) => (
+    <span className={`dit${o.x < 30 ? " g" : o.x > 70 ? " d" : ""}`} data-parole>
+      {parole?.texte}
+    </span>
   );
+  const nuage = (p: PersonnagePublic | null, o: { x: number; y: number; h: number }, i: number) => {
+    const parle = parole && (p ? parole.qui === p.role : parole.qui === "ajout");
+    const libelle = p ? p.nom || MODELES[p.role].libelle : reste > 0 ? "compris" : "9,90 € HT";
+    const touchable = p && onQui;
+    return (
+      <div
+        key={p?.id ?? "ajout"}
+        className={`nuage-place${p?.role === "patron" ? " patron" : ""}${p && choisi === p.id ? " choisi" : ""}${parle ? " parle" : ""}${touchable ? " touchable" : ""}`}
+        style={{ left: `${o.x}%`, top: `${o.y}%`, ["--h" as string]: `${o.h}px`, animationDuration: `${2.8 + (i % 4) * 0.35}s` }}
+        onClick={touchable ? () => onQui(p.id) : undefined}
+        data-nuage-de={p?.id}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="nuage" src={NUAGE} alt="" />
+        {p ? (
+          p.fabrication === "pret" && p.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="qui" src={p.image} alt="" />
+          ) : (
+            <span className="vide">{attente(p)}</span>
+          )
+        ) : (
+          <button type="button" className="vide ajout" onClick={onAjouter} data-ajouter-nuage>
+            <b>＋</b>
+            Ajouter
+          </button>
+        )}
+        <span className="nom" data-libelle={libelle}>
+          {libelle}
+        </span>
+        {parle && bulle(o)}
+      </div>
+    );
+  };
+  const devant = seulPatron ? [SEUL] : DEVANT;
   return (
-    <div className="ciel" data-scene>
+    <div className={`ciel${taille ? ` t-${taille}` : ""}`} data-scene>
       <video src="/mini/decors/ange.mp4" poster="/mini/decors/ange.jpg" autoPlay muted loop playsInline aria-hidden="true" />
+      {taille && (
+        <div className="titre-ciel">
+          <small>Saison 1</small>
+          <b>{serie.commerce.nom}</b>
+        </div>
+      )}
       {autres.map((p, i) => nuage(p, DERRIERE[i], i + 3))}
-      {coeur.map((p, i) => nuage(p, DEVANT[i], i))}
+      {coeur.map((p, i) => nuage(p, devant[i], i))}
       {/* (par-dessus les autres : il doit rester touchable) */}
-      {onAjouter && autres.length < DERRIERE.length && nuage(null, DERRIERE[autres.length], 7)}
+      {onAjouter && !seulPatron && autres.length < DERRIERE.length && nuage(null, DERRIERE[autres.length], 7)}
     </div>
   );
 }
@@ -1095,32 +1140,159 @@ function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis, onAjouter }: {
   );
 }
 
-function OngletTroupe({ serie, setEcran }: Commun) {
+/** ＋ Créer (24 décembre 2026, maquette validée) : le ciel en haut, quatre grandes cartes ; le Mini-moi qui s'en occupe
+ * en parle quand on en vise une. */
+function OngletCreer({
+  serie,
+  vise,
+  setVise,
+  onSemaine,
+  onAnnonce,
+  onAvis,
+  onPerso,
+}: {
+  serie: SeriePublique;
+  vise: Vise | null;
+  setVise: (v: Vise) => void;
+  onSemaine: () => void;
+  onAnnonce: () => void;
+  onAvis: () => void;
+  onPerso: () => void;
+}) {
+  const reste = comprisRestants(serie);
+  const restantsAvis = serie.avis?.restants;
+  const cartes: { v: Vise; ic: string; titre: string; texte: string; tag: string; ouvre: () => void; attr: string }[] = [
+    { v: "semaine", ic: "📸", titre: "L’épisode de la semaine", texte: "Une photo, et ta troupe en fait 4 épisodes.", tag: JOURS.join(" · "), ouvre: onSemaine, attr: "data-creer-semaine" },
+    { v: "annonce", ic: "📣", titre: "Une annonce", texte: "Nouveauté, horaires, fermeture, événement : tes Mini-moi le disent.", tag: "Au bord : illimité", ouvre: onAnnonce, attr: "data-creer-annonce" },
+    {
+      v: "avis",
+      ic: "⭐",
+      titre: "Inviter à laisser un avis",
+      texte: "Tes clients s’assoient avec ta troupe et donnent leur avis.",
+      tag: typeof restantsAvis === "number" ? `${restantsAvis} place${restantsAvis > 1 ? "s" : ""} pour tes clients` : "Pack de 30 clients · 9,90 € HT",
+      ouvre: onAvis,
+      attr: "data-creer-avis",
+    },
+    { v: "perso", ic: "＋", titre: "Un nouveau personnage", texte: "Employé, client du mois, fournisseur…", tag: reste > 0 ? `${reste} compris, puis 9,90 € HT` : "9,90 € HT, une fois", ouvre: onPerso, attr: "data-creer-perso" },
+  ];
   return (
-    <>
-      <Haut titre="Ma troupe" etape={`${serie.personnages.filter((p) => p.compris).length} / ${PERSONNAGES_COMPRIS + (serie.offerts ?? 0)}`} />
+    <div className="onglet-ciel" data-feuille-creer>
+      <Scene serie={serie} {...sceneDe("creer", serie, { vise, choisi: null, setChoisi: () => {}, onAjouter: onPerso })} />
       <div className="corps">
-        <div className="troupe">
-          {serie.personnages.map((p) => {
-            const e = etatEnMots(p);
+        <h2 className="titre-onglet">Qu’est-ce qu’on tourne ?</h2>
+        <div className="choix-creer">
+          {cartes.map((c, i) => (
+            <button
+              type="button"
+              key={c.v}
+              className={`carte-creer${i === 0 ? " grande" : ""}${vise === c.v ? " vise" : ""}`}
+              onClick={c.ouvre}
+              onMouseEnter={() => setVise(c.v)}
+              onFocus={() => setVise(c.v)}
+              {...{ [c.attr]: "" }}
+            >
+              <span className="ic">{c.ic}</span>
+              <b>{c.titre}</b>
+              <small>
+                {c.texte} <em>{c.tag}</em>
+              </small>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Ma troupe (24 décembre 2026, maquette validée) : le ciel en haut, les Mini-moi en rangée ; on en touche un (sur son
+ * nuage ou dans la rangée) pour ouvrir sa fiche en dessous. */
+function OngletTroupe({ serie, setEcran, choisi, setChoisi }: Commun & { choisi: string | null; setChoisi: (id: string) => void }) {
+  const tous = serie.personnages;
+  const p = tous.find((x) => x.id === choisi) ?? patronDe(serie) ?? tous[0];
+  const ouvrir = (x: PersonnagePublic) => setEcran(x.reel && x.fabrication === "attend-selfie" && !x.lien ? { ou: "selfie", id: x.id } : { ou: "fiche", id: x.id });
+  const e = p ? etatEnMots(p) : null;
+  const voix = p && VOIX.some((v) => v.cle === p.voix) ? p.voix : null;
+  return (
+    <div className="onglet-ciel">
+      <Scene serie={serie} {...sceneDe("troupe", serie, { vise: null, choisi: p?.id ?? null, setChoisi, onAjouter: () => setEcran({ ou: "ajouter" }) })} />
+      <div className="corps">
+        <div className="titre-ligne">
+          <h2 className="titre-onglet">Ma troupe</h2>
+          <span className="pastille-or">
+            {tous.filter((x) => x.compris).length} / {PERSONNAGES_COMPRIS + (serie.offerts ?? 0)} compris
+          </span>
+        </div>
+        <div className="ronds-troupe" role="group" aria-label="Choisir un Mini-moi">
+          {tous.map((x) => {
+            const ex = etatEnMots(x);
             return (
-              <button type="button" className="perso" key={p.id} onClick={() => setEcran(p.reel && p.fabrication === "attend-selfie" && !p.lien ? { ou: "selfie", id: p.id } : { ou: "fiche", id: p.id })}>
-                <Rond p={p} />
-                <b>{p.nom || MODELES[p.role].libelle}</b>
-                <small>{p.role === "patron" ? "Le patron" : p.metier}</small>
-                <MiniJauges j={p.jauges} />
-                <small style={{ display: "block", marginTop: 4 }}>{nomDeVoix(p.voix)}</small>
-                {e.mot !== "✓" && <small className={e.classe}>{e.charge ? <i className="charge" /> : e.mot}</small>}
+              <button type="button" className="perso" key={x.id} aria-pressed={x.id === p?.id} onClick={() => setChoisi(x.id)}>
+                <Rond p={x} />
+                <b>{x.nom || MODELES[x.role].libelle}</b>
+                {ex.mot !== "✓" && <small className={ex.classe}>{ex.charge ? <i className="charge" /> : ex.mot}</small>}
               </button>
             );
           })}
           <button type="button" className="perso ajout" onClick={() => setEcran({ ou: "ajouter" })}>
-            <span style={{ fontSize: 30 }}>＋</span>
-            Nouveau personnage
+            <span className="plus-rond">＋</span>
+            <b>Ajouter</b>
           </button>
         </div>
+        {p && (
+          <div className="verre fiche-troupe" data-fiche-troupe={p.id}>
+            <div className="fiche-tete">
+              <Rond p={p} gd />
+              <div>
+                <b>{p.nom || MODELES[p.role].libelle}</b>
+                <small>{p.role === "patron" ? "Le patron" : p.metier || MODELES[p.role].libelle}</small>
+                {e && e.mot !== "✓" && <small className={e.classe}>{e.charge ? "en fabrication…" : e.mot}</small>}
+              </div>
+            </div>
+            {p.caracteres.length > 0 && (
+              <div className="badges">
+                {p.caracteres.map((c) => (
+                  <span key={c}>{c}</span>
+                ))}
+              </div>
+            )}
+            {JAUGES_VISIBLES.map((k) => {
+              const n = p.jauges[k] ?? 0;
+              return (
+                <div className="jauge-ligne" key={k}>
+                  <span>{NOMS_JAUGES[k]}</span>
+                  <span className="seg">
+                    {[1, 2, 3, 4, 5].map((i) => (
+                      <i key={i} className={i <= n ? "on" : ""} />
+                    ))}
+                  </span>
+                  <em>{n}/5</em>
+                </div>
+              );
+            })}
+            <div className="voix-ligne">
+              <span>
+                🎙️ <b>{nomDeVoix(p.voix)}</b>
+              </span>
+              {voix && (
+                <button type="button" className="btn gris petit" onClick={() => void new Audio(`/serie-pro/voix/${voix}.mp3`).play().catch(() => {})}>
+                  ▶ Écouter
+                </button>
+              )}
+            </div>
+            <div className="boutons">
+              <button type="button" className="btn" onClick={() => ouvrir(p)} data-modifier-fiche>
+                Modifier sa fiche
+              </button>
+              {p.reel && (
+                <button type="button" className="btn gris" onClick={() => setEcran({ ou: "selfie", id: p.id })}>
+                  📸 {p.role === "patron" ? "Refaire mon selfie" : "Refaire son selfie"}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -1138,9 +1310,10 @@ function Compte({ serie, appel, token, slug }: Commun & { token: string; slug: s
   }, [appel, serie.lancee]);
   const pc = Math.round((serie.credit ?? 0) * 100);
   return (
-    <>
-      <Haut titre="Compte" />
+    <div className="onglet-ciel compte-ciel">
+      <Scene serie={serie} {...sceneDe("compte", serie, { vise: null, choisi: null, setChoisi: () => {}, onAjouter: () => {} })} />
       <div className="corps">
+        <h2 className="titre-onglet">Compte</h2>
         <div className="ligne">
           <span style={{ fontSize: 28 }}>🏪</span>
           <div>
@@ -1258,23 +1431,23 @@ function Compte({ serie, appel, token, slug }: Commun & { token: string; slug: s
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
-function Barre({ onglet, onOnglet, onCreer }: { onglet: string; onOnglet: (o: "serie" | "troupe" | "compte") => void; onCreer: () => void }) {
+function Barre({ onglet, onOnglet }: { onglet: Onglet; onOnglet: (o: Onglet) => void }) {
   return (
     <nav className="barre">
       <button type="button" className={onglet === "serie" ? "on" : ""} onClick={() => onOnglet("serie")} data-onglet-serie>
         <span>🎬</span>Ma série
       </button>
-      <button type="button" className="plus" onClick={onCreer} data-creer>
+      <button type="button" className={`plus${onglet === "creer" ? " on" : ""}`} onClick={() => onOnglet("creer")} data-creer>
         <span>＋</span>Créer
       </button>
       <button type="button" className={onglet === "troupe" ? "on" : ""} onClick={() => onOnglet("troupe")} data-onglet-troupe>
         <span>🎭</span>Ma troupe
       </button>
-      <button type="button" className={onglet === "compte" ? "on" : ""} onClick={() => onOnglet("compte")}>
+      <button type="button" className={onglet === "compte" ? "on" : ""} onClick={() => onOnglet("compte")} data-onglet-compte>
         <span>⚙️</span>Compte
       </button>
     </nav>
