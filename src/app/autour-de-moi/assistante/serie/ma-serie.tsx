@@ -28,7 +28,7 @@ import { HOTE_PRO } from "@/lib/hote-pro";
 
 /** (P6) La commande d'un personnage payé, gardée le temps du paiement : au retour, on reprend là (selfie, lien…). */
 const CLE_ACHAT = "serie-pro-achat";
-import { AttenteMiniMoi, Fiche, MiniJauges, Rond, STYLES_SERIE, etatEnMots, reduireSelfie, type PersonnagePublic, type Reglage } from "./commun";
+import { AttenteMiniMoi, EnFabrication, Fiche, MiniJauges, Rond, STYLES_SERIE, etatEnMots, reduireSelfie, type PersonnagePublic, type Reglage } from "./commun";
 
 const METIERS = [
   { e: "🥐", n: "Boulangerie" },
@@ -398,7 +398,37 @@ function ChoixTon({ ton, onRetour, onOk }: { ton: Ton; onRetour: () => void; onO
 
 type Commun = { serie: SeriePublique; appel: (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<unknown>; setEcran: (e: Ecran) => void };
 
-function Troupe({ serie, setEcran, onRetour }: Commun & { onRetour: () => void }) {
+/** ↻ Sous un personnage raté : pourquoi, et le relancer (son image est gardée, seules ses vidéos repartent). */
+function Relancer({ persos, appel }: { persos: PersonnagePublic[]; appel: Commun["appel"] }) {
+  const rates = persos.filter((x) => x.fabrication === "rate");
+  if (!rates.length) return null;
+  const relancer = async () => {
+    for (const x of rates) await appel("refaire", { id: x.id });
+  };
+  return (
+    <div className="relance" data-relance>
+      {rates[0].erreur && <small>{rates[0].erreur}</small>}
+      <button type="button" className="fab-relancer" onClick={() => void relancer()} data-relancer={rates.map((x) => x.role).join(" ")}>
+        ↻ Relancer {rates.length > 1 ? "leurs" : "ses"} vidéos
+      </button>
+    </div>
+  );
+}
+
+/** L'état d'un ou plusieurs personnages, à droite de sa carte : prêt, en cours, raté, à faire. */
+function EtatCarte({ persos }: { persos: PersonnagePublic[] }) {
+  if (!persos.length) return null;
+  if (persos.some((x) => x.fabrication === "rate")) return <span className="prix att">raté</span>;
+  if (persos.every((x) => x.fabrication === "pret")) return <span className="prix ok">✓ prêt</span>;
+  if (persos.some((x) => x.fabrication === "attend-selfie")) return <span className="prix att">À faire</span>;
+  return (
+    <span className="prix">
+      <i className="charge" />
+    </span>
+  );
+}
+
+function Troupe({ serie, setEcran, onRetour, appel }: Commun & { onRetour: () => void }) {
   const patron = serie.personnages.find((p) => p.role === "patron");
   const ad = serie.personnages.filter((p) => p.role === "ange" || p.role === "demon");
   const autres = serie.personnages.filter((p) => p.role !== "patron" && p.role !== "ange" && p.role !== "demon");
@@ -409,6 +439,7 @@ function Troupe({ serie, setEcran, onRetour }: Commun & { onRetour: () => void }
       <Haut titre="Ta troupe" etape="3 / 6" onRetour={onRetour} />
       <div className="corps">
         <p className="sous">Un selfie par personne. On en fait son Mini-moi.</p>
+        <EnFabrication persos={serie.personnages} />
         <div className="note">
           ✅ {PERSONNAGES_COMPRIS} personnages compris : toi, ton Ange, ton Démon + 2 au choix. Au-delà : 9,90 € HT par personnage, une fois.
         </div>
@@ -418,11 +449,12 @@ function Troupe({ serie, setEcran, onRetour }: Commun & { onRetour: () => void }
               <Rond p={patron} />
               <span>
                 <b>📸 Toi, le patron</b>
-                <small>{patronFait ? "Ton Mini-moi est fait" : "Ton selfie"}</small>
+                <small>{!patronFait ? "Ton selfie" : patron.fabrication === "pret" ? "Ton Mini-moi est prêt" : patron.fabrication === "rate" ? "Ses vidéos ont raté" : "Ton Mini-moi est fait, ses vidéos se préparent"}</small>
               </span>
-              <span className={`prix ${patronFait ? "ok" : "att"}`}>{patronFait ? "✓" : "À faire"}</span>
+              <EtatCarte persos={[patron]} />
             </button>
           )}
+          {patron && <Relancer persos={[patron]} appel={appel} />}
           <div className="c" style={{ cursor: "default" }}>
             <span style={{ display: "flex" }}>
               {ad.map((x) => (
@@ -431,13 +463,14 @@ function Troupe({ serie, setEcran, onRetour }: Commun & { onRetour: () => void }
             </span>
             <span>
               <b>Ton Ange et ton Démon</b>
-              <small>Faits avec ton visage</small>
+              <small>{patronFait ? "Faits avec ton visage, tout seuls" : "Faits avec ton visage, après ton selfie"}</small>
             </span>
-            <span className="prix ok">Auto</span>
+            {patronFait ? <EtatCarte persos={ad} /> : <span className="prix">Après ton selfie</span>}
           </div>
+          <Relancer persos={ad} appel={appel} />
           {autres.map((x) => {
             const e = etatEnMots(x);
-            return (
+            return [
               <button type="button" key={x.id} className="c" onClick={() => setEcran(x.reel && x.fabrication === "attend-selfie" && !x.lien ? { ou: "selfie", id: x.id } : { ou: "fiche", id: x.id })}>
                 <Rond p={x} />
                 <span>
@@ -447,8 +480,9 @@ function Troupe({ serie, setEcran, onRetour }: Commun & { onRetour: () => void }
                   <small>{x.reel ? x.metier : `${MODELES[x.role].libelle} · personnage inventé`}</small>
                 </span>
                 <span className={`prix ${e.classe}`}>{e.charge ? <i className="charge" /> : e.mot}</span>
-              </button>
-            );
+              </button>,
+              <Relancer key={`r${x.id}`} persos={[x]} appel={appel} />,
+            ];
           })}
           <button type="button" className="c" onClick={() => setEcran({ ou: "ajouter" })} data-ajouter>
             <span className="ic">＋</span>
@@ -578,6 +612,17 @@ function EcranFiche({
     <>
       <Haut titre={patron ? "Ton caractère" : "Son caractère"} etape={patron ? "4 / 6" : undefined} onRetour={onRetour} />
       <div className="corps">
+        <EnFabrication persos={[p]} />
+        {p.fabrication === "rate" && (
+          <div className="relance">
+            <small>{p.erreur || "Ses vidéos ont raté."}</small>
+            {onRefaire && (
+              <button type="button" className="fab-relancer" onClick={onRefaire} data-relancer={p.role}>
+                ↻ Relancer ses vidéos
+              </button>
+            )}
+          </div>
+        )}
         <Fiche
           p={p}
           ton={ton}
@@ -596,8 +641,8 @@ function EcranFiche({
                   {!patron && <input className="champ" value={metier} onChange={(x) => setMetier(x.target.value)} placeholder="Son rôle" maxLength={40} style={{ textAlign: "center" }} aria-label="Rôle" />}
                 </>
               )}
-              {!e.charge && e.mot !== "✓" && <div className={`sous ${e.classe}`}>{e.mot}</div>}
-              {p.erreur && <div className="erreur">{p.erreur}</div>}
+              {p.fabrication === "pret" && <div className="pret-ok">✓ {patron ? "Ton Mini-moi est prêt" : "Son Mini-moi est prêt"}</div>}
+              {p.fabrication === "attend-selfie" && <div className={`sous ${e.classe}`}>{e.mot}</div>}
             </div>
           }
         />
@@ -614,11 +659,6 @@ function EcranFiche({
               📸 {patron ? "Refaire mon selfie" : "Selfie ici"}
             </button>
           )}
-          {onRefaire && (
-            <button type="button" className="puce" onClick={onRefaire}>
-              ↺ Refaire
-            </button>
-          )}
           {onRetirer && (
             <button type="button" className="puce" onClick={onRetirer}>
               Retirer de la série
@@ -627,8 +667,14 @@ function EcranFiche({
         </div>
       </div>
       <div className="bas">
-        <button type="button" className="btn" disabled={!nom.trim()} onClick={() => onOk(v, { nom: nom.trim(), metier: metier.trim() })} data-valider>
-          Valider
+        {/* (le propriétaire, 24 décembre 2026 : le bouton doit toujours se voir, et dire ce qui manque) */}
+        <button
+          type="button"
+          className={`btn${nom.trim() ? "" : " manque"}`}
+          onClick={() => (nom.trim() ? onOk(v, { nom: nom.trim(), metier: metier.trim() }) : document.querySelector<HTMLInputElement>("[data-prenom]")?.focus())}
+          data-valider
+        >
+          {nom.trim() ? "Valider" : patron ? "Écris ton prénom pour valider" : "Écris son prénom pour valider"}
         </button>
       </div>
     </>

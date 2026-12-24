@@ -104,19 +104,49 @@ export function Fiche({ p, ton, valeur, onChange, avant }: { p: Pick<Personnage,
       })}
       {plafond < 5 && <div className="note">Vulgarité : {plafond === 0 ? "aucune en Familial" : `${plafond} au plus, sauf « Sans filtre »`}.</div>}
       <div className="lab">Sa voix</div>
-      <div className="puces">
-        {VOIX.map((v) => (
-          <span key={v.cle} className="voix-puce">
-            <button type="button" className={`puce${valeur.voix === v.cle ? " on" : ""}`} onClick={() => onChange({ ...valeur, voix: v.cle })}>
-              {v.nom}
-            </button>
-            <button type="button" className={`ecoute${ecoute === v.cle ? " on" : ""}`} aria-label={`Écouter : ${v.nom}`} onClick={() => ecouter(v.cle)} data-ecouter={v.cle}>
-              {ecoute === v.cle ? "■" : "▶"}
-            </button>
-          </span>
-        ))}
-      </div>
+      {(["homme", "femme"] as const).map((g) => (
+        <div key={g} data-voix-genre={g}>
+          <div className="sous-lab">{g === "homme" ? "👨 Voix d’homme" : "👩 Voix de femme"}</div>
+          <div className="puces">
+            {VOIX.filter((v) => v.genre === g).map((v) => (
+              <span key={v.cle} className="voix-puce">
+                <button type="button" className={`puce${valeur.voix === v.cle ? " on" : ""}`} onClick={() => onChange({ ...valeur, voix: v.cle })}>
+                  {v.nom}
+                </button>
+                <button type="button" className={`ecoute${ecoute === v.cle ? " on" : ""}`} aria-label={`Écouter : ${v.nom}`} onClick={() => ecouter(v.cle)} data-ecouter={v.cle}>
+                  {ecoute === v.cle ? "■" : "▶"}
+                </button>
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
     </>
+  );
+}
+
+/**
+ * 🎬 CE QUI TOURNE EN CE MOMENT (le propriétaire, 24 décembre 2026 : « rien ne bouge, on pensera qu'il y a un bug ») :
+ * l'étape réelle de chacun (son image, puis ses deux petites vidéos chez Google), une durée honnête, et qu'on peut quitter.
+ */
+export function EnFabrication({ persos }: { persos: PersonnagePublic[] }) {
+  const tournent = persos.filter((p) => p.fabrication === "a-fabriquer" || p.fabrication === "en-cours");
+  if (!tournent.length) return null;
+  const etape = (p: PersonnagePublic) =>
+    p.fabrication === "a-fabriquer" ? "on fait son image (environ 1 min)" : `on tourne ses 2 petites vidéos : ${p.rushesFaits ?? 0} sur 2 prête${(p.rushesFaits ?? 0) > 1 ? "s" : ""}`;
+  return (
+    <div className="en-fab" role="status" data-en-fabrication>
+      <i className="charge" />
+      <span>
+        <b>{tournent.length > 1 ? `On fabrique ${tournent.length} personnages` : "On fabrique en ce moment"}</b>
+        {tournent.slice(0, 4).map((p) => (
+          <small key={p.id}>
+            {p.nom || MODELES[p.role].libelle} : {etape(p)}
+          </small>
+        ))}
+        <small className="en-fab-note">En général 2 à 4 minutes par personnage. Tu peux fermer l’appli : ça reprend quand tu rouvres « Ma série ».</small>
+      </span>
+    </div>
   );
 }
 
@@ -207,6 +237,17 @@ export const STYLES_SERIE = `
 .sp .mini-j i.p{background:var(--rose)}
 .sp .fab{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2a2150}
 .sp .fab .etat{margin-left:auto;font-size:13px;text-align:right}
+.sp .sous-lab{font-size:12px;font-weight:700;color:var(--doux);margin:10px 0 6px}
+.sp .en-fab{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#2b1d55,#3a1d3f);border:1px solid #6d4bd8;animation:amm-entre .4s ease-out}
+.sp .en-fab .charge{width:22px;height:22px;flex:none;margin-top:2px}
+.sp .en-fab span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sp .en-fab b{font-size:14px}
+.sp .en-fab small{font-size:12px;color:#d8cffb}
+.sp .en-fab .en-fab-note{color:var(--doux);font-size:11px;margin-top:2px}
+.sp .btn.manque{opacity:1;background:#2a2150;color:var(--violet2);border:1px dashed var(--violet)}
+.sp .pret-ok{display:inline-block;margin-top:8px;padding:5px 12px;border-radius:999px;background:#0f3b2c;color:var(--vert);font-weight:800;font-size:13px}
+.sp .relance{display:flex;align-items:center;gap:10px;margin:-4px 0 4px;padding:8px 12px;border-radius:12px;background:#2a1a2e;border:1px solid #5b2a45}
+.sp .relance small{flex:1;color:var(--doux);font-size:11px;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .sp .fab-nom{display:flex;flex-direction:column;gap:2px;min-width:0}
 .sp .fab-pourquoi{color:var(--doux);font-size:11px;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .sp .fab-relancer{margin-left:auto;flex:none;background:var(--carte2);color:var(--txt);border:1px solid var(--violet);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer}
