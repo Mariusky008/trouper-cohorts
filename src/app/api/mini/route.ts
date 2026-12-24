@@ -12,7 +12,7 @@
  * (AL2) `code` {email} ; `poser-email` {email, code} (rend `autre`, le lien d'un autre Mini-moi, si cet e-mail en garde déjà un) ;
  * `profil` {prenom, ville, tel}.
  * (🐣 `mini-naissance-serveur.ts`) `naitre` {selfie} : son premier Mini-moi, payé sans avis.
- * Sans petit ClikMe : `commencer` {role, prenom, ville, code?} (il s'ouvre, encore vide, au moment de payer, ou avec un code gratuit) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
+ * Sans petit ClikMe : `voir-code` {code} (sert-il encore ? il n'est pas pris) ; `commencer` {role, prenom, ville, code?} (il s'ouvre, encore vide, au moment de payer, ou avec un code gratuit) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
 import { NextResponse, after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -49,6 +49,11 @@ export async function POST(request: Request) {
     if (action === "voir-place") {
       const place = await placePublique(supabase, p?.place);
       return place ? NextResponse.json({ ok: true, place }) : non("Cette place n’existe plus.", 404);
+    }
+    if (action === "voir-code") {
+      const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "inconnue";
+      const bon = await codeBon(supabase, p?.code, ip);
+      return "erreur" in bon ? non(bon.erreur, bon.statut) : NextResponse.json({ ok: true });
     }
     if (action === "commencer") {
       const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "inconnue";

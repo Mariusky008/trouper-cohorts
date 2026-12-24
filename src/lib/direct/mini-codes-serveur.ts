@@ -8,7 +8,7 @@
 import { createHash, randomInt } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, ecrireJson, lireJson } from "./ma-figurine-serveur";
-import { codeLisible, estRoleMini, mouvementMini, mouvementsFermes, rolesFermes, type Carnet } from "./mini-clikme";
+import { LETTRES_CODE, codeDansTexte, codeLisible, estRoleMini, mouvementMini, mouvementsFermes, rolesFermes, type Carnet } from "./mini-clikme";
 import { ecrireCarnet } from "./mini-clikme-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -19,17 +19,12 @@ export type CodeVu = Code & { code: string; pris: Pris | null };
 
 const CODES = "mini/_codes";
 const PRIS = "mini/_codes-pris";
-/** Sans 0, O, 1, I, L : on le recopie d'un message ou d'un papier. */
-const LETTRES = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 /** Mauvais codes d'une même adresse, par jour : au-delà, c'est une machine. */
 const RATES_PAR_JOUR = 20;
 const CODES_VUS = 300;
 export const CODES_PAR_FOIS = 20;
 
 const PAS_BON = { erreur: "Ce code ne marche pas, ou il a déjà servi.", statut: 404 };
-/** Il le tape comme il veut : minuscules, espaces, tirets. */
-const normaliser = (v: unknown) => String(v ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
-const valide = (code: string) => code.length === 8 && [...code].every((l) => LETTRES.includes(l));
 
 /** Le premier arrivé l'a : `false` si quelqu'un l'a déjà. */
 async function prendre(supabase: Supabase, code: string, x: Pris): Promise<boolean> {
@@ -51,8 +46,8 @@ export async function codeBon(supabase: Supabase, v: unknown, ip: string): Promi
   const compteur = `mini/_ip/${jour}-code-${createHash("sha256").update(`clikme-mini-ip:${ip}`).digest("hex").slice(0, 24)}.json`;
   const n = Number((await lireJson<{ n: number }>(supabase, compteur)).n) || 0;
   if (n >= RATES_PAR_JOUR) return { erreur: "Trop d’essais aujourd’hui. Reviens demain.", statut: 429 };
-  const code = normaliser(v);
-  if (valide(code) && (await lireCode(supabase, code)) && !(await lirePris(supabase, code))) return { code };
+  const code = codeDansTexte(v);
+  if (code && (await lireCode(supabase, code)) && !(await lirePris(supabase, code))) return { code };
   await ecrireJson(supabase, compteur, { n: n + 1 });
   return PAS_BON;
 }
@@ -82,20 +77,20 @@ export async function creerCodes(supabase: Supabase, combien: number, pour: stri
   const n = Math.min(CODES_PAR_FOIS, Math.max(1, Math.round(combien) || 1));
   const le = new Date().toISOString();
   for (let i = 0; i < n; i++) {
-    const code = Array.from({ length: 8 }, () => LETTRES[randomInt(LETTRES.length)]).join("");
+    const code = Array.from({ length: 8 }, () => LETTRES_CODE[randomInt(LETTRES_CODE.length)]).join("");
     if (!(await ecrireJson(supabase, `${CODES}/${code}.json`, { le, pour: pour.trim().slice(0, 60) }))) throw new Error("code refusé par le stockage");
   }
 }
 export async function annulerCode(supabase: Supabase, v: unknown): Promise<void> {
-  const code = normaliser(v);
-  if (valide(code) && (await lireCode(supabase, code))) await prendre(supabase, code, { le: new Date().toISOString(), annule: true });
+  const code = codeDansTexte(v);
+  if (code && (await lireCode(supabase, code))) await prendre(supabase, code, { le: new Date().toISOString(), annule: true });
 }
 /** Les derniers codes, le plus récent d'abord ; sans ceux qu'il a annulés. */
 export async function lesCodes(supabase: Supabase): Promise<CodeVu[]> {
   const lister = async (dossier: string) => {
     const { data, error } = await supabase.storage.from(SEAU_FIGURINES).list(dossier, { limit: CODES_VUS, sortBy: { column: "created_at", order: "desc" } });
     if (error) throw new Error(error.message);
-    return (data ?? []).map((f) => f.name.replace(/\.json$/, "")).filter(valide);
+    return (data ?? []).map((f) => f.name.replace(/\.json$/, "")).filter((x) => codeDansTexte(x) === x);
   };
   const [codes, pris] = await Promise.all([lister(CODES), lister(PRIS)]);
   const deja = new Set(pris);

@@ -100,7 +100,7 @@ Sans commerçant : pas de place à garder pour un ami (il faut un comptoir). Un 
 
 Le propriétaire crée ses codes dans `/admin/humain/codes`, les envoie (WhatsApp ou copier : le lien `/m?code=…` a le code dedans)
 et voit lesquels ont servi. Un code offre **un** Mini-moi (ou un mouvement) à 2,99 €, **une seule fois** ; pas le lot à 9,90 €.
-On le tape sur l'écran de paiement (« J'ai un code ») : 0 €, sans Stripe, ni âge ni délai à accepter. `mini-codes-serveur.ts`.
+On le tape sur l'écran de paiement (« J'ai un code »), ou on y colle tout le message reçu : le code y est retrouvé. Vérifié, 0 €, sans Stripe, ni âge ni délai à accepter. `mini-codes-serveur.ts`.
 
 ## 4. La technique
 

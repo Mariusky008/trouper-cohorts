@@ -17,28 +17,27 @@ export function Creer() {
 
 /** Le message prêt à envoyer : son lien a déjà le code dedans. */
 export function Envoyer({ code }: { code: string }) {
-  const [copie, setCopie] = useState(false);
+  const [copie, setCopie] = useState("");
+  const copier = (quoi: string, mots: string) =>
+    void navigator.clipboard.writeText(mots).then(
+      () => {
+        setCopie(quoi);
+        window.setTimeout(() => setCopie(""), 2000);
+      },
+      () => window.prompt("À copier :", mots),
+    );
+  const clair = { ...rose, background: "#fff", color: "#c2185b", border: "1px solid #c2185b" };
   const texte = `Je t’offre ton Mini-moi sur ClikMe : https://www.clikme.fr/m?code=${code}\nTon code, valable une seule fois : ${code}`;
   return (
     <>
       <a href={`https://wa.me/?text=${encodeURIComponent(texte)}`} target="_blank" rel="noreferrer" style={{ ...rose, display: "inline-flex", alignItems: "center", textDecoration: "none" }} data-whatsapp>
         Envoyer par WhatsApp
       </a>
-      <button
-        type="button"
-        onClick={() =>
-          void navigator.clipboard.writeText(texte).then(
-            () => {
-              setCopie(true);
-              window.setTimeout(() => setCopie(false), 2000);
-            },
-            () => window.prompt("Copie ce message :", texte),
-          )
-        }
-        style={{ ...rose, background: "#fff", color: "#c2185b", border: "1px solid #c2185b" }}
-        data-copier
-      >
-        {copie ? "Copié" : "Copier"}
+      <button type="button" style={clair} onClick={() => copier("code", code)} data-copier-code>
+        {copie === "code" ? "Copié" : "Copier le code seul"}
+      </button>
+      <button type="button" style={clair} onClick={() => copier("message", texte)} data-copier>
+        {copie === "message" ? "Copié" : "Copier le message"}
       </button>
     </>
   );

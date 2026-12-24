@@ -2,7 +2,7 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { MARQUE } from "@/lib/marque";
-import { miniAllumee } from "@/lib/direct/mini-clikme";
+import { codeDansTexte, codeLisible, miniAllumee } from "@/lib/direct/mini-clikme";
 import { venteMiniOuverte } from "@/lib/direct/mini-achat-serveur";
 import { Entree } from "./entree";
 
@@ -14,5 +14,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   if (!miniAllumee()) notFound();
   // (🎁 le lien envoyé par le propriétaire porte son code)
   const { code } = await searchParams;
-  return <Entree vente={venteMiniOuverte()} code={typeof code === "string" ? code.slice(0, 20) : ""} />;
+  return <Entree vente={venteMiniOuverte()} code={typeof code === "string" ? codeLisible(codeDansTexte(code)) : ""} />;
 }
