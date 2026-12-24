@@ -43,3 +43,6 @@ Mini-moi est offert par l'avis chez un pro ; par clikme.fr, il est payant (2,99 
   invitation ou une notification (une adresse avec `?…`), une page partagée (`/scene`, `/bande`…). La règle, en un seul endroit :
   `src/lib/porte-collection.ts`, appelée par `src/proxy.ts`.
 - `CLIKME_COLLECTION_OUVERTE=1` retire cette porte (la CI, pour les essais de l'ancienne appli). Essai : `mini-entree.mjs`.
+
+**L'aperçu dans WhatsApp** (24 décembre 2026) : `/api/mini/apercu?x=accueil`, dessiné par `src/lib/og/scene-partage.tsx`
+(`docs/univers/mini-clikme.md` § 3.10). `public/accueil/partage.jpg` n'est plus utilisé, gardé pour les liens déjà partagés.

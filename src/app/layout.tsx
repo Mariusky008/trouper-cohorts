@@ -146,29 +146,22 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  // LE TITRE ET LA DESCRIPTION DÉCRIVENT LE PRODUIT D'AUJOURD'HUI.
-  // Ils annonçaient « votre site web gratuit + une assistante qui répond à vos
-  // clients » : le produit de l'époque où le site était le sujet. Le site est
-  // toujours offert — il reste dans la description, en second — mais ce qu'on
-  // vend est Le Direct. Ces deux lignes sont ce que Google affiche et ce qu'un
-  // WhatsApp montre : c'est souvent la première phrase qu'on lit de nous.
+  // LE TITRE ET LA DESCRIPTION DÉCRIVENT LE PRODUIT D'AUJOURD'HUI (24 décembre 2026 : les Mini-moi, plus Le Direct).
+  // Ce que Google affiche et ce qu'un WhatsApp montre, pour une page qui n'a rien dit d'elle-même.
   title: {
-    default: `${MARQUE} — votre commerce en direct dans votre ville`,
+    default: `${MARQUE} — ton Mini-moi entre en scène`,
     template: `%s · ${MARQUE}`,
   },
-  description: "Votre carte du jour, vos places libres, ce qu'il vous reste : dites-le, et les habitants de votre ville le voient tout de suite. Votre site est créé gratuitement à partir de votre fiche Google.",
+  description: "Un selfie, et ton Mini-moi en 3D commente tout ce que tu partages, avec son Ange et son Démon.",
   openGraph: {
-    title: `${MARQUE} — votre commerce en direct dans votre ville`,
-    description: "Votre carte du jour, vos places libres, ce qu'il vous reste : dites-le, et les habitants de votre ville le voient tout de suite. Votre site est créé gratuitement à partir de votre fiche Google.",
+    title: `${MARQUE} — ton Mini-moi entre en scène`,
+    description: "Un selfie, et ton Mini-moi en 3D commente tout ce que tu partages, avec son Ange et son Démon.",
     siteName: MARQUE,
     locale: "fr_FR",
     type: "website",
   },
-  twitter: {
-    card: "summary_large_image",
-    title: `${MARQUE} — votre commerce en direct dans votre ville`,
-    description: "Votre carte du jour, vos places libres, ce qu'il vous reste : dites-le, et les habitants de votre ville le voient tout de suite. Votre site est créé gratuitement à partir de votre fiche Google.",
-  },
+  // (son titre et sa description : ceux d'`openGraph`, que chaque page change)
+  twitter: { card: "summary_large_image" },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,

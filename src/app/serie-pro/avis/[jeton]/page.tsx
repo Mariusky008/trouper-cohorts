@@ -2,8 +2,8 @@
 // (story, WhatsApp, QR au comptoir). Sans compte. Voir `client.tsx` ; le serveur : `/api/serie-pro/avis`.
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { metaPartage } from "@/lib/og/partage";
 import { cache } from "react";
-import { MARQUE } from "@/lib/marque";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { serieProAllumee } from "@/lib/direct/serie-pro";
 import { JETON_AVIS } from "@/lib/direct/serie-pro-avis";
@@ -29,22 +29,14 @@ export async function generateMetadata({
 }: {
   params: Promise<{ jeton: string }>;
 }): Promise<Metadata> {
-  const g = await lire((await params).jeton);
-  if (!g)
-    return {
-      title: { absolute: MARQUE },
-      robots: { index: false, follow: false },
-    };
-  const titre = `${g.serie.commerce.nom} t’attend : ton avis en scène ⭐`;
-  return {
-    title: { absolute: titre },
+  const { jeton } = await params;
+  const g = await lire(jeton);
+  return metaPartage({
+    titre: g ? `${g.serie.commerce.nom} t’attend : ton avis en scène` : "Ton avis en scène",
     description: "Fais ton Mini-moi, assieds-toi et donne ton avis.",
-    robots: { index: false, follow: false },
-    openGraph: {
-      title: titre,
-      description: "Fais ton Mini-moi, assieds-toi et donne ton avis.",
-    },
-  };
+    image: `avis=${encodeURIComponent(jeton)}`,
+    prive: true,
+  });
 }
 
 export default async function Page({

@@ -44,7 +44,7 @@ import { abonnementAllume, plafondDuMois,
 type Supabase = ReturnType<typeof createAdminClient>;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 const racineDe = (siteId: string) => `serie-pro/${siteId}`;
-const dossierPerso = (siteId: string, id: string) => `${racineDe(siteId)}/p/${id}`;
+export const dossierPerso = (siteId: string, id: string) => `${racineDe(siteId)}/p/${id}`;
 const INVITATIONS = "serie-pro/_invitations";
 const ECHECS_MAX = 3;
 const EN_MEME_TEMPS = 2;

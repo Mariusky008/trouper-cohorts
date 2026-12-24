@@ -3,6 +3,7 @@
 // adresse privée est gardée par le téléphone : elle ne passe jamais chez Stripe).
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { metaPartage } from "@/lib/og/partage";
 import { MARQUE } from "@/lib/marque";
 import { serieProAllumee } from "@/lib/direct/serie-pro";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -11,7 +12,7 @@ import { Retour } from "./retour";
 
 export const dynamic = "force-dynamic";
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0d0a1a" };
-export const metadata: Metadata = { title: { absolute: `Ta série — ${MARQUE}` }, robots: { index: false, follow: false } };
+export const metadata: Metadata = metaPartage({ titre: `Ta série — ${MARQUE}`, description: "Votre activité devient une série.", image: "x=pro", prive: true });
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ commande?: string; session?: string; annule?: string }> }) {
   if (!serieProAllumee()) notFound();

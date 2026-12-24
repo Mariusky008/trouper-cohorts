@@ -1219,6 +1219,12 @@ async function cibleMessage(
     return null;
   return { siteId, m, a };
 }
+/** Le commerce d'où vient ce message (l'aperçu de son lien). */
+export async function siteDuLienMessage(supabase: Supabase, jeton: string): Promise<{ siteId: string; serie: Serie } | null> {
+  const siteId = (await cibleMessage(supabase, jeton))?.siteId;
+  const serie = siteId ? await lireSerie(supabase, siteId) : null;
+  return siteId && serie ? { siteId, serie } : null;
+}
 export async function messageClient(
   supabase: Supabase,
   jeton: string,
