@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MODELES, PERSONNAGES_COMPRIS, ROLES_AJOUTABLES, TONS, comprisRestants, nomDeVoix, refuseParGoogle, type Role, type Ton } from "@/lib/direct/serie-pro";
 import { NUAGE } from "@/lib/direct/mini-decors";
+import { photoDuMetier } from "@/lib/direct/serie-pro-metiers";
 import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
 import { JOURS } from "@/lib/direct/serie-pro-semaine";
 import type { SemainePublique } from "@/lib/direct/serie-pro-semaine-serveur";
@@ -179,7 +180,7 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
 
   const p = "id" in ecran ? perso(ecran.id) : undefined;
   return (
-    <Cadre app={ecran.ou === "app"}>
+    <Cadre app={ecran.ou === "app"} serie={serie} onAjouter={ecran.ou === "app" ? () => setEcran({ ou: "ajouter" }) : undefined}>
       {ecran.ou === "ton" && <ChoixTon ton={serie.ton} onRetour={() => setEcran({ ou: "commerce" })} onOk={async (t) => (await appel("reglages", { ton: t })) && setEcran({ ou: "troupe" })} />}
       {ecran.ou === "troupe" && <Troupe {...commun} onRetour={() => setEcran({ ou: "ton" })} />}
       {ecran.ou === "selfie" && p && (
@@ -288,10 +289,26 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
   );
 }
 
-function Cadre({ children, app }: { children: React.ReactNode; app?: boolean }) {
+function Cadre({ children, app, serie, onAjouter }: { children: React.ReactNode; app?: boolean; serie?: SeriePublique | null; onAjouter?: () => void }) {
   return (
     <div className={`sp${app ? " app" : ""}`}>
       <style>{STYLES_SERIE}</style>
+      {/* 🖥️ (sur ordinateur, comme « Moi » chez les particuliers, 24 décembre 2026) : le ciel et la troupe en grand à gauche */}
+      <div className="decor-gauche" aria-hidden={!onAjouter}>
+        {serie ? (
+          <>
+            <Scene serie={serie} onAjouter={onAjouter} />
+            <div className="titre-gauche">
+              <small>Saison 1</small>
+              <b>{serie.commerce.nom}</b>
+            </div>
+          </>
+        ) : (
+          <div className="ciel">
+            <video src="/mini/decors/ange.mp4" poster="/mini/decors/ange.jpg" autoPlay muted loop playsInline aria-hidden="true" />
+          </div>
+        )}
+      </div>
       {children}
     </div>
   );
@@ -921,15 +938,15 @@ function Fabrique({ serie, erreur, onRetour, onSuite, onRelancer }: { serie: Ser
  * nuage « ＋ Ajouter » qui dit avant si la place est comprise ou à 9,90 € HT. Qui n'est pas prêt garde sa place en pointillés.
  */
 const DEVANT = [
-  { x: 18, y: 64, h: 120 },
-  { x: 44, y: 70, h: 160 },
-  { x: 69, y: 64, h: 120 },
+  { x: 19, y: 66, h: 140 },
+  { x: 47, y: 73, h: 185 },
+  { x: 76, y: 66, h: 140 },
 ] as const;
 const DERRIERE = [
-  { x: 15, y: 40, h: 84 },
-  { x: 38, y: 37, h: 84 },
-  { x: 62, y: 39, h: 84 },
-  { x: 85, y: 41, h: 84 },
+  { x: 14, y: 38, h: 96 },
+  { x: 38, y: 35, h: 96 },
+  { x: 62, y: 37, h: 96 },
+  { x: 86, y: 39, h: 96 },
 ] as const;
 function Scene({ serie, onAjouter, enAttente }: { serie: SeriePublique; onAjouter?: () => void; enAttente?: (p: PersonnagePublic) => string }) {
   const tous = serie.personnages.filter((p) => !p.accord?.retire);
@@ -955,7 +972,7 @@ function Scene({ serie, onAjouter, enAttente }: { serie: SeriePublique; onAjoute
           Ajouter
         </button>
       )}
-      <span className="nom">{p ? p.nom || MODELES[p.role].libelle : reste > 0 ? "compris" : "9,90 € HT"}</span>
+      <span className="nom" data-libelle={p ? p.nom || MODELES[p.role].libelle : reste > 0 ? "compris" : "9,90 € HT"}>{p ? p.nom || MODELES[p.role].libelle : reste > 0 ? "compris" : "9,90 € HT"}</span>
     </div>
   );
   return (
@@ -994,7 +1011,7 @@ function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis, onAjouter }: {
   const COURT: Record<string, string> = { Lundi: "Lun.", Mercredi: "Mer.", Vendredi: "Ven.", Dimanche: "Dim." };
   // (une seule action en grand : la photo de la semaine, puis l'épisode du jour)
   const action = !eps.length
-    ? { sur: `Épisode 1 · ${JOURS[0]}`, titre: "Il ne manque que ta photo de la semaine", texte: "Ton commerce, ton équipe ou ce qui s’est passé aujourd’hui. Ta troupe en fait 4 épisodes.", bouton: "📸 Prendre ma photo", n: 0, attr: { "data-ma-semaine": "" } }
+    ? { sur: `Épisode 1 · ${JOURS[0]}`, titre: "Il ne manque que ta photo de la semaine", texte: `Une photo au choix : ${photoDuMetier(serie.commerce.metier)}, ou ce qui s’est passé aujourd’hui. Ta troupe en fait 4 épisodes.`, bouton: "📸 Prendre ma photo", n: 0, attr: { "data-ma-semaine": "" } }
     : duJour && !duJour.partage
       ? {
           sur: `Aujourd’hui · ${duJour.jour} · Épisode ${duJour.n}`,
