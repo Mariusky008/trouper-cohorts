@@ -37,6 +37,8 @@ import { abonnementAllume, plafondDuMois,
   TENUE,
   quiInvente,
   tenueDuMetier,
+  RAISON_REFUS,
+  refuseParGoogle,
 } from "./serie-pro";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -275,8 +277,10 @@ export async function avancerLaTroupe(supabase: Supabase, siteId: string, serie:
       ),
     )
   ).flat();
-  const rater = async (v: Vu, pourquoi: string) => {
-    v.echecs += 1;
+  const rater = async (v: Vu, brut: string) => {
+    const refus = refuseParGoogle(brut);
+    const pourquoi = refus ? RAISON_REFUS : brut;
+    v.echecs = refus ? ECHECS_MAX : v.echecs + 1;
     v.pourquoi = pourquoi;
     await v.d.ecrire("rate.json", enJson({ n: v.echecs, pourquoi, le: new Date().toISOString() }), "application/json");
   };
@@ -333,7 +337,7 @@ export async function avancerLaTroupe(supabase: Supabase, siteId: string, serie:
     else if (siens.some((v) => !v.fait && v.echecs >= ECHECS_MAX)) {
       // (la vraie raison, pour la voir à l'écran : « Le moteur vidéo a échoué trois fois » ne disait rien)
       const pourquoi = siens.find((v) => !v.fait && v.echecs >= ECHECS_MAX)?.pourquoi ?? "";
-      suivant = changerPerso(suivant, p.id, (x) => ({ ...x, fabrication: "rate", erreur: `Le moteur vidéo a échoué trois fois${pourquoi ? ` : ${pourquoi.slice(0, 300)}` : "."}` }));
+      suivant = changerPerso(suivant, p.id, (x) => ({ ...x, fabrication: "rate", erreur: pourquoi === RAISON_REFUS ? RAISON_REFUS : `Le moteur vidéo a échoué trois fois${pourquoi ? ` : ${pourquoi.slice(0, 300)}` : "."}` }));
     }
   }
   await ecrireSerie(supabase, siteId, suivant);
@@ -347,7 +351,9 @@ export async function avancerLaTroupe(supabase: Supabase, siteId: string, serie:
 export async function refairePersonnage(supabase: Supabase, siteId: string, serie: Serie, id: string): Promise<Serie> {
   const p = serie.personnages.find((x) => x.id === id);
   if (!p) return serie;
-  if (p.fabrication === "rate") {
+  // (🚫 refusée par Google : la même image serait refusée encore. Un personnage inventé, l'Ange ou le Démon reçoit une
+  // nouvelle tête ; une vraie personne refait son selfie)
+  if (p.fabrication === "rate" && !refuseParGoogle(p.erreur)) {
     const image = await depotDans(supabase, dossierPerso(siteId, id))
       .lire("base.png")
       .catch(() => null);

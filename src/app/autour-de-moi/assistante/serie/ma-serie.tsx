@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { MODELES, PERSONNAGES_COMPRIS, ROLES_AJOUTABLES, TONS, comprisRestants, nomDeVoix, type Role, type Ton } from "@/lib/direct/serie-pro";
+import { refuseParGoogle } from "@/lib/direct/serie-pro";
 import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
 import { JOURS } from "@/lib/direct/serie-pro-semaine";
 import type { SemainePublique } from "@/lib/direct/serie-pro-semaine-serveur";
@@ -55,7 +56,6 @@ type Ecran =
   | { ou: "lien"; id: string; lien: string }
   | { ou: "angedemon" }
   | { ou: "fabrique" }
-  | { ou: "lancement" }
   | { ou: "app"; onglet: "serie" | "troupe" | "compte"; fiche?: string };
 
 /** `depart` : « selfie » quand il arrive de « Créer ma série » (pro.clikme.fr) : son commerce et son métier sont déjà
@@ -233,8 +233,7 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
       )}
       {ecran.ou === "lien" && p && <Lien p={p} lien={ecran.lien} commerce={serie.commerce.nom} onOk={() => setEcran(serie.lancee ? { ou: "app", onglet: "troupe" } : { ou: "troupe" })} />}
       {ecran.ou === "angedemon" && <AngeDemon {...commun} />}
-      {ecran.ou === "fabrique" && <Fabrique serie={serie} onRetour={() => setEcran({ ou: "troupe" })} onSuite={() => setEcran({ ou: "lancement" })} onRelancer={async (id) => void (await appel("refaire", { id }))} />}
-      {ecran.ou === "lancement" && <Lancement serie={serie} erreur={err} onOk={async () => (await appel("lancer")) && setEcran({ ou: "app", onglet: "serie" })} />}
+      {ecran.ou === "fabrique" && <Fabrique serie={serie} onRetour={() => setEcran({ ou: "troupe" })} erreur={err} onSuite={async () => void ((await appel("lancer")) && setEcran({ ou: "app", onglet: "serie" }))} onRelancer={async (id) => void (await appel("refaire", { id }))} />}
       {ecran.ou === "app" && creer !== null && <SemaineEcran serie={serie} appel={appel as unknown as Parameters<typeof SemaineEcran>[0]["appel"]} depart={creer} onFermer={() => setCreer(null)} />}
       {ecran.ou === "app" && creer === null && !annonce && avis && <AvisEcran serie={serie} appel={appel as unknown as Parameters<typeof AvisEcran>[0]["appel"]} onFermer={() => setAvis(false)} />}
       {ecran.ou === "app" && creer === null && annonce && <AnnonceEcran serie={serie} appel={appel as unknown as Parameters<typeof AnnonceEcran>[0]["appel"]} onFermer={() => setAnnonce(false)} />}
@@ -608,10 +607,22 @@ function EcranFiche({
   const [metier, setMetier] = useState(p.metier);
   const patron = p.role === "patron";
   const e = etatEnMots(p);
+  // 🎮 la fiche se remplit comme une carte de personnage (le propriétaire, 24 décembre 2026 : « plus gamifié »)
+  const aUnNom = p.role === "ange" || p.role === "demon" || Boolean(nom.trim());
+  const pct = Math.round(((aUnNom ? 1 : 0) + Math.min(v.caracteres.length, 3) / 3 + (v.voix ? 1 : 0) + (p.fabrication !== "attend-selfie" ? 1 : 0)) * 25);
   return (
     <>
-      <Haut titre={patron ? "Ton caractère" : "Son caractère"} etape={patron ? "4 / 6" : undefined} onRetour={onRetour} />
+      <Haut titre={patron ? "Ta fiche de personnage" : "Sa fiche de personnage"} etape={patron ? "4 / 6" : undefined} onRetour={onRetour} />
       <div className="corps">
+        <div className="barre-fiche" data-fiche-complete={pct}>
+          <span className="l">
+            <span>Fiche complète</span>
+            <span>{pct} %</span>
+          </span>
+          <i>
+            <b style={{ width: `${pct}%` }} />
+          </i>
+        </div>
         <EnFabrication persos={[p]} />
         {p.fabrication === "rate" && (
           <div className="relance">
@@ -629,15 +640,16 @@ function EcranFiche({
           valeur={v}
           onChange={setV}
           avant={
-            <div style={{ textAlign: "center" }}>
-              <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
-                <Rond p={p} gd />
-              </div>
+            <div className="carte-perso">
+              <Rond p={p} gd />
               {p.role === "ange" || p.role === "demon" ? (
                 <div style={{ fontSize: 22, fontWeight: 900 }}>{p.nom}</div>
               ) : (
                 <>
-                  <input className="champ" value={nom} onChange={(x) => setNom(x.target.value)} placeholder={patron ? "Ton prénom" : "Son prénom"} maxLength={40} style={{ textAlign: "center", fontWeight: 800 }} aria-label="Prénom" data-prenom />
+                  <label className="sous" htmlFor="prenom-perso">
+                    Son nom dans la série
+                  </label>
+                  <input id="prenom-perso" className={`champ${nom.trim() ? "" : " vide"}`} value={nom} onChange={(x) => setNom(x.target.value)} placeholder={patron ? "Ton prénom" : "Son prénom"} maxLength={40} style={{ textAlign: "center", fontWeight: 800 }} aria-label="Prénom" data-prenom />
                   {!patron && <input className="champ" value={metier} onChange={(x) => setMetier(x.target.value)} placeholder="Son rôle" maxLength={40} style={{ textAlign: "center" }} aria-label="Rôle" />}
                 </>
               )}
@@ -803,81 +815,157 @@ function AngeDemon({ serie, appel, setEcran }: Commun) {
 
 // ─── 7. la fabrication ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-function Fabrique({ serie, onRetour, onSuite, onRelancer }: { serie: SeriePublique; onRetour: () => void; onSuite: () => void; onRelancer: (id: string) => Promise<void> }) {
+function Fabrique({ serie, erreur, onRetour, onSuite, onRelancer }: { serie: SeriePublique; erreur: React.ReactNode; onRetour: () => void; onSuite: () => void; onRelancer: (id: string) => Promise<void> }) {
+  // 🎬 la troupe arrive sur le plateau (maquette validée par le propriétaire le 24 décembre 2026 : « plus gamifié »)
   const coeur = serie.personnages.filter((p) => p.role === "patron" || p.role === "ange" || p.role === "demon");
   const pret = coeur.every((p) => p.fabrication === "pret");
+  const tous = serie.personnages.filter((p) => !p.accord?.retire);
+  const surScene = tous.filter((p) => p.fabrication === "pret");
+  const etapes = (p: PersonnagePublic) => {
+    const image = Boolean(p.image) && p.fabrication !== "a-fabriquer" && p.fabrication !== "attend-selfie";
+    const faits = image ? Math.min(2, p.rushesFaits ?? 0) : 0;
+    const rate = p.fabrication === "rate";
+    const enCours = p.fabrication === "a-fabriquer" || p.fabrication === "en-cours";
+    return [
+      { nom: "Image", etat: image ? "ok" : enCours && p.fabrication === "a-fabriquer" ? "cours" : "attend" },
+      { nom: "Vidéo 1", etat: faits >= 1 ? "ok" : rate ? "rate" : image && enCours ? "cours" : "attend" },
+      { nom: "Vidéo 2", etat: faits >= 2 ? "ok" : rate && faits >= 1 ? "rate" : image && enCours ? "cours" : "attend" },
+    ] as const;
+  };
+  const total = tous.length * 3;
+  const faites = tous.reduce((n, p) => n + etapes(p).filter((x) => x.etat === "ok").length, 0);
+  const restants = tous.filter((p) => p.fabrication === "a-fabriquer" || p.fabrication === "en-cours").length;
+  const prochain = tous.find((p) => p.fabrication !== "pret");
+  const phrase = (p: PersonnagePublic) => {
+    if (p.fabrication === "pret") return "Sur scène, prêt à jouer";
+    if (p.fabrication === "rate") return "Ses vidéos ont raté";
+    if (p.fabrication === "attend-selfie") return p.lien ? "Attend son selfie (lien envoyé)" : "Attend son selfie";
+    if (p.fabrication === "a-fabriquer") return "On sculpte son Mini-moi…";
+    return `On tourne sa vidéo ${Math.min(2, (p.rushesFaits ?? 0) + 1)} sur 2…`;
+  };
   return (
     <>
-      <Haut titre="On fabrique ta troupe" etape="6 / 6" onRetour={onRetour} />
+      <Haut titre="Ta troupe arrive sur le plateau" etape="6 / 6" onRetour={onRetour} />
       <div className="corps">
-        {serie.personnages.map((p) => {
-          const e = etatEnMots(p);
-          return (
-            <div className="fab" key={p.id} data-fab={p.role}>
+        <div className="plateau" aria-label={`${surScene.length} sur ${tous.length} sur scène`}>
+          <i className="projo g" />
+          <i className="projo d" />
+          <i className="planches" />
+          <div className="sur-scene">
+            {surScene.slice(0, 4).map((p) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={p.id} src={p.image} alt={p.nom || MODELES[p.role].libelle} />
+            ))}
+            {prochain && <span className="arrive">{prochain.nom || MODELES[prochain.role].libelle} arrive…</span>}
+          </div>
+          <span className="pastille g">
+            {surScene.length} sur {tous.length} sur scène
+          </span>
+          {restants > 0 && <span className="pastille d">≈ {Math.max(2, restants * 2)} min</span>}
+        </div>
+        <div className="barre-fiche" style={{ marginTop: 14 }}>
+          <i>
+            <b style={{ width: `${total ? Math.round((faites / total) * 100) : 0}%` }} />
+          </i>
+          <span className="sous" style={{ marginTop: 6, display: "block" }}>
+            {faites} étapes sur {total} · chaque personnage : son image, puis 2 petites vidéos
+          </span>
+        </div>
+        {tous.map((p) => (
+          <div className={`fab-carte ${p.fabrication}`} key={p.id} data-fab={p.role}>
+            <div className="fab-haut">
               <Rond p={p} />
               <span className="fab-nom">
                 <b>{p.nom || MODELES[p.role].libelle}</b>
-                {p.fabrication === "rate" && p.erreur && <small className="fab-pourquoi">{p.erreur}</small>}
+                <small className="fab-phrase">{phrase(p)}</small>
               </span>
-              {p.fabrication === "rate" ? (
-                // (↻ son image est gardée : seules ses petites vidéos repartent)
+              {(p.fabrication === "a-fabriquer" || p.fabrication === "en-cours") && <i className="charge" />}
+            </div>
+            <div className="fab-etapes">
+              {etapes(p).map((x) => (
+                <span key={x.nom} className={`fab-etape ${x.etat}`}>
+                  {x.etat === "ok" ? "✓ " : x.etat === "rate" ? "✕ " : ""}
+                  {x.nom}
+                  {x.etat === "cours" ? "…" : ""}
+                </span>
+              ))}
+            </div>
+            {p.fabrication === "rate" && (
+              <div className="relance">
+                <small>
+                  {p.erreur || "Ses vidéos ont raté."}{" "}
+                  {!refuseParGoogle(p.erreur) ? "Son image est gardée : seules ses vidéos repartent." : p.reel ? "Relancer lui fait refaire son selfie." : "Relancer lui dessine une nouvelle tête."}
+                </small>
                 <button type="button" className="fab-relancer" onClick={() => void onRelancer(p.id)} data-relancer={p.role}>
                   ↻ Relancer
                 </button>
-              ) : (
-                <span className={`etat ${e.classe}`}>{e.charge ? <i className="charge" /> : e.mot}</span>
-              )}
-            </div>
-          );
-        })}
-        <div className="note">Quelques minutes. Tu peux fermer l’appli et revenir : la fabrication reprend quand tu rouvres « Ma série ».</div>
-      </div>
-      <div className="bas">
-        <button type="button" className="btn" disabled={!pret} onClick={onSuite} data-voir-troupe>
-          Voir ma troupe
-        </button>
-      </div>
-    </>
-  );
-}
-
-/** 🪑 La troupe assise au bord (leurs rushes « calme », détourés). */
-function Scene({ persos }: { persos: PersonnagePublic[] }) {
-  const n = persos.length;
-  return (
-    <div className="scene">
-      <div className="bord" />
-      {persos.map((p, i) => {
-        const gauche = n === 1 ? 33 : 2 + (i * 64) / Math.max(1, n - 1);
-        return p.rushes.calme ? (
-          <RushEnBoucle key={p.id} r={p.rushes.calme} className="assis" style={{ left: `${gauche}%` }} fond="transparent" />
-        ) : p.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={p.id} src={p.image} alt="" className="assis" style={{ left: `${gauche}%`, objectFit: "contain" }} />
-        ) : null;
-      })}
-    </div>
-  );
-}
-
-function Lancement({ serie, erreur, onOk }: { serie: SeriePublique; erreur: React.ReactNode; onOk: () => void }) {
-  const coeur = ["ange", "patron", "demon"].map((r) => serie.personnages.find((p) => p.role === r)).filter((p): p is PersonnagePublic => Boolean(p));
-  return (
-    <>
-      <Haut titre="Ta troupe est prête" />
-      <div className="corps">
-        <Scene persos={coeur} />
-        <p className="sous" style={{ marginTop: 10, textAlign: "center" }}>
-          {serie.commerce.nom} · Saison 1
-        </p>
+              </div>
+            )}
+          </div>
+        ))}
+        <div className="sous" style={{ textAlign: "center", marginTop: 12 }}>
+          Tu peux fermer l’appli : tout reprend quand tu rouvres « Ma série ».
+        </div>
         {erreur}
       </div>
       <div className="bas">
-        <button type="button" className="btn" onClick={onOk} data-entrer>
-          Entrer dans ma série
-        </button>
+        {pret ? (
+          // (🎭 le propriétaire, 24 décembre 2026 : l'écran « Ta troupe est prête » qui suivait est retiré, le plateau fait
+          // déjà la révélation : on entre directement dans la série)
+          <button type="button" className="btn" onClick={onSuite} data-voir-troupe data-entrer>
+            Lever de rideau : entrer dans ma série
+          </button>
+        ) : (
+          <button type="button" className="btn manque" disabled data-voir-troupe>
+            {(() => {
+              const n = coeur.filter((p) => p.fabrication !== "pret").length;
+              return `Encore ${n} personnage${n > 1 ? "s" : ""} avant le lever de rideau`;
+            })()}
+          </button>
+        )}
       </div>
     </>
+  );
+}
+
+/**
+ * 🎭 La troupe sur les planches : le nom du commerce en lettres lumineuses, chacun debout avec son nom, une place en
+ * pointillés pour qui n'est pas prêt ; la photo de la semaine en décor (maquette validée le 24 décembre 2026).
+ */
+function Scene({ serie, decor }: { serie: SeriePublique; decor?: string | null }) {
+  const tous = serie.personnages.filter((p) => !p.accord?.retire);
+  const ordre = ["ange", "patron", "demon"];
+  const rang = (r: string) => (ordre.includes(r) ? ordre.indexOf(r) : 9);
+  const montres = [...tous].sort((a, b) => rang(a.role) - rang(b.role)).slice(0, 5);
+  const enAttente = (p: PersonnagePublic) =>
+    p.fabrication === "rate" ? (refuseParGoogle(p.erreur) ? "nouvelle tête à faire" : "à relancer") : p.fabrication === "attend-selfie" ? "attend son selfie" : "en fabrication";
+  return (
+    <div className="plateau accueil" data-scene>
+      {decor && <i className="decor" style={{ backgroundImage: `url(${decor})` }} />}
+      <i className="projo g" />
+      <i className="projo d" />
+      <i className="rideau g" />
+      <i className="rideau d" />
+      <span className="enseigne">
+        <i />
+        {serie.commerce.nom}
+        <i />
+      </span>
+      <i className="planches" />
+      <div className="sur-scene">
+        {montres.map((p) => (
+          <figure key={p.id} className={p.role === "patron" ? "patron" : undefined}>
+            {p.fabrication === "pret" && p.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={p.image} alt="" />
+            ) : (
+              <span className="arrive">{enAttente(p)}</span>
+            )}
+            <figcaption>{p.nom || MODELES[p.role].libelle}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -890,7 +978,6 @@ const aujourdhui = () => {
 };
 
 function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis }: { serie: SeriePublique; appel: Commun["appel"]; onCreer: (n?: number) => void; onAnnonces: () => void; onAvis: () => void }) {
-  const prets = serie.personnages.filter((p) => p.fabrication === "pret").slice(0, 4);
   const [sem, setSem] = useState<SemainePublique | null | undefined>(undefined);
   const [epinglees, setEpinglees] = useState<AnnoncePublique[]>([]);
   const lu = useRef(false);
@@ -903,23 +990,69 @@ function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis }: { serie: Ser
   const eps = sem?.episodes ?? [];
   const duJour = JOURS.includes(aujourdhui() as (typeof JOURS)[number]) ? eps.find((e) => e.jour === aujourdhui()) : undefined;
   const tousPrets = eps.length > 0 && eps.every((e) => e.etat === "valide");
+  const tous = serie.personnages.filter((p) => !p.accord?.retire);
+  const surScene = tous.filter((p) => p.fabrication === "pret").length;
+  const COURT: Record<string, string> = { Lundi: "Lun.", Mercredi: "Mer.", Vendredi: "Ven.", Dimanche: "Dim." };
+  // (une seule action en grand : la photo de la semaine, puis l'épisode du jour)
+  const action = !eps.length
+    ? { sur: `Épisode 1 · ${JOURS[0]}`, titre: "Il ne manque que ta photo de la semaine", texte: "Ton commerce, ton équipe ou ce qui s’est passé aujourd’hui. Ta troupe en fait 4 épisodes.", bouton: "📸 Prendre ma photo", n: 0, attr: { "data-ma-semaine": "" } }
+    : duJour && !duJour.partage
+      ? {
+          sur: `Aujourd’hui · ${duJour.jour} · Épisode ${duJour.n}`,
+          titre: duJour.etat === "valide" ? `« ${duJour.titre} » est prêt` : `« ${duJour.titre} » est à monter`,
+          texte: duJour.etat === "valide" ? "Regarde-le, puis envoie-le à tes clients et sur tes réseaux." : "Monte-le en quelques secondes, puis publie-le.",
+          bouton: duJour.etat === "valide" ? `▶ Voir et publier l’épisode ${duJour.n}` : `🎬 Monter l’épisode ${duJour.n}`,
+          n: duJour.n,
+          attr: { "data-du-jour": "" },
+        }
+      : {
+          sur: "Cette semaine",
+          titre: sem?.titre || "Ta semaine",
+          texte: tousPrets ? "Tes 4 épisodes sont prêts. Partage-les quand tu veux. Prochaine photo : lundi." : "Monte tes épisodes, un par un.",
+          bouton: tousPrets ? "▶ Voir mes épisodes" : "🎬 Monter mes épisodes",
+          n: 0,
+          attr: { "data-ma-semaine": "" },
+        };
   return (
     <>
-      <Haut titre={serie.commerce.nom} etape="Saison 1" />
+      <div className="haut-serie">
+        <div>
+          <small>Saison 1</small>
+          <h1>{serie.commerce.nom}</h1>
+        </div>
+        <span className="pastille-or">
+          {surScene} sur {tous.length} sur scène
+        </span>
+      </div>
       <div className="corps">
         <BandeauAbonnement serie={serie} appel={appel} />
-        <Scene persos={prets} />
+        <Scene serie={serie} decor={eps.length ? sem?.photoUrl : null} />
         <DemandesRecues appel={appel as unknown as Parameters<typeof DemandesRecues>[0]["appel"]} />
-        <button type="button" className="c" style={{ marginTop: 10 }} onClick={onAvis} data-carte-avis>
-          <span className="ic">⭐</span>
-          <span>
-            <b>Mes avis</b>
-            <small>Tes clients s’assoient avec tes Mini-moi et donnent leur avis.</small>
-          </span>
-          <span className="prix">›</span>
-        </button>
+        <div className="action-du-jour">
+          <small>{action.sur}</small>
+          <b>{action.titre}</b>
+          <p>{action.texte}</p>
+          <button type="button" className="btn" onClick={() => onCreer(action.n)} {...action.attr}>
+            {action.bouton}
+          </button>
+        </div>
+        <div className="lab">Ta semaine</div>
+        <div className="frise" data-vignettes>
+          {JOURS.map((jour, i) => {
+            const e = eps.find((x) => x.jour === jour) ?? eps[i];
+            const etat = !e ? (i === 0 ? "ta photo" : "à venir") : e.partage ? "✓ Partagé" : e.etat === "valide" ? "Prêt" : "À monter";
+            const ici = e ? e.n === duJour?.n : i === 0;
+            return (
+              <button type="button" key={jour} className={`case${ici ? " ici" : ""}${e?.partage ? " ok" : ""}`} onClick={() => onCreer(e?.n ?? 0)} {...(e ? { "data-vignette": e.n } : {})}>
+                <b>{e?.n ?? i + 1}</b>
+                <span>{COURT[jour] ?? jour}</span>
+                <small>{etat}</small>
+              </button>
+            );
+          })}
+        </div>
         {epinglees.map((a) => (
-          <div key={a.id} className="ligne" style={{ display: "block" }} data-epinglee={a.id}>
+          <div key={a.id} className="ligne" style={{ display: "block", marginTop: 10 }} data-epinglee={a.id}>
             <button type="button" onClick={onAnnonces} style={{ background: "none", border: "none", color: "var(--txt)", padding: 0, textAlign: "left", cursor: "pointer", width: "100%" }}>
               <b>📌 {a.texte.length > 60 ? `${a.texte.slice(0, 59)}…` : a.texte}</b>
               <small>Ton annonce, épinglée jusqu’au {new Date(a.epingleeJusqua ?? a.creee).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</small>
@@ -929,57 +1062,18 @@ function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis }: { serie: Ser
             </div>
           </div>
         ))}
-        {duJour && !duJour.partage && (
-          <button type="button" className="c on" style={{ marginTop: 10 }} onClick={() => onCreer(duJour.n)} data-du-jour>
-            <span className="ic">🔔</span>
-            <span>
-              <b>Aujourd’hui : l’épisode {duJour.n}</b>
-              <small>{duJour.etat === "valide" ? `« ${duJour.titre} » est prêt. Publie-le.` : `« ${duJour.titre} » : monte-le, puis publie-le.`}</small>
-            </span>
-            <span className="prix">›</span>
+        <div className="tuiles">
+          <button type="button" onClick={onAvis} data-carte-avis>
+            <span>⭐</span>
+            <b>Mes avis</b>
+            <small>Tes clients s’assoient avec ta troupe</small>
           </button>
-        )}
-        <div className="lab">Cette semaine</div>
-        {eps.length ? (
-          <>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }} data-vignettes>
-              {eps.map((e) => (
-                <button
-                  type="button"
-                  key={e.n}
-                  onClick={() => onCreer(e.n)}
-                  data-vignette={e.n}
-                  style={{ aspectRatio: "9/14", borderRadius: 12, border: "1px solid #3a2e66", background: sem?.photoUrl ? `#000 url(${sem.photoUrl}) center/cover` : "var(--carte)", color: "#fff", position: "relative", overflow: "hidden", padding: 0, cursor: "pointer" }}
-                >
-                  <span style={{ position: "absolute", inset: 0, background: e.etat === "valide" ? "#0006" : "#000a" }} />
-                  <span style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 4, fontSize: 11, fontWeight: 700 }}>
-                    <b style={{ fontSize: 20 }}>{e.n}</b>
-                    {e.jour.slice(0, 3)}.
-                    <span style={{ fontSize: 10, color: e.partage ? "#7ee2a8" : e.etat === "valide" ? "#ffd36b" : "#bbb" }}>{e.partage ? "✓ Partagé" : e.etat === "valide" ? "Prêt" : "À monter"}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-            <button type="button" className="c" style={{ marginTop: 10 }} onClick={() => onCreer(0)} data-ma-semaine>
-              <span className="ic">🎬</span>
-              <span>
-                <b>{sem?.titre || "Ta semaine"}</b>
-                <small>{tousPrets ? "Tes 4 épisodes sont prêts. Partage-les quand tu veux." : "Monte tes épisodes, un par un."}</small>
-              </span>
-              <span className="prix">›</span>
-            </button>
-            {tousPrets && <p className="sous">Prochaine photo : lundi. Ta troupe reprendra l’histoire là où elle s’est arrêtée.</p>}
-          </>
-        ) : (
-          <button type="button" className="c" onClick={() => onCreer(0)} data-ma-semaine>
-            <span className="ic">📸</span>
-            <span>
-              <b>Ta semaine</b>
-              <small>Une photo, et ta troupe en fait 4 épisodes.</small>
-            </span>
-            <span className="prix">›</span>
+          <button type="button" onClick={onAnnonces} data-carte-annonces>
+            <span>📣</span>
+            <b>Mes annonces</b>
+            <small>Une promo dite par ta troupe</small>
           </button>
-        )}
+        </div>
       </div>
     </>
   );

@@ -372,3 +372,12 @@ export function jaugeForte(j: Jauges): { nom: string; valeur: number } {
 export function refairesGratuitsRestants(serie: Pick<Serie, "refaits">, mois: string): number {
   return Math.max(0, REFAIRE_GRATUITS_PAR_MOIS - (serie.refaits?.[mois] ?? 0));
 }
+
+/**
+ * 🚫 Google refuse d'animer l'image elle-même (« Input blocked… guardrails related to third-party content » : le visage
+ * ressemble trop à une vraie personne ou à un personnage protégé). Réessayer la même image ne sert à rien : on s'arrête
+ * tout de suite, et « Relancer » dessine une nouvelle tête au lieu de garder l'image (24 décembre 2026, M. Gérard).
+ */
+export const REFUS_GOOGLE = /guardrail|input blocked|content[_ ]blocked|third[- ]party/i;
+export const RAISON_REFUS = "Google refuse d'animer cette image : son visage ressemble trop à une vraie personne ou à un personnage connu.";
+export const refuseParGoogle = (texte: string | null | undefined) => !!texte && (REFUS_GOOGLE.test(texte) || texte.includes(RAISON_REFUS));

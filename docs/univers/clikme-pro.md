@@ -677,6 +677,17 @@ détourage le laissait.
   vidéos) se relance d'un bouton « ↻ Relancer » sur l'écran de la fabrication : son image est gardée et recadrée, seules
   ses vidéos repartent ; la raison de l'échec s'affiche sous son nom ; un rush n'est compté que si Google l'accepte.
   L'attente du Mini-moi devient un écran animé (`AttenteMiniMoi`).
+- 24 décembre 2026 (son essai du matin) : un bandeau « On fabrique en ce moment » (étape réelle, 2 à 4 minutes, on peut
+  fermer l'appli) sur les écrans 3/6 et 4/6 ; le vrai état de chacun sur 3/6 ; le bouton Valider toujours visible ; les
+  voix rangées en voix d'homme et voix de femme. Puis, maquette validée le même jour
+  (https://claude.ai/artifact/VeNEFKmUed8x4hw7a2dmYK) : 4/6 devient « Ta fiche de personnage » (barre « Fiche complète »,
+  caractères en badges, jauges en crans avec un mot, voix en deux onglets) ; 6/6 devient « Ta troupe arrive sur le
+  plateau » (une scène où chacun monte quand il est prêt, le compte, une durée, ses trois étapes : image, vidéo 1,
+  vidéo 2). Le même jour : l'écran « Ta troupe est prête » est retiré (le lever de rideau entre dans la série) ; un refus
+  de Google (« guardrails ») arrête tout de suite et « Relancer » redessine le personnage ; l'accueil « Ma série » est refait
+  d'après une maquette validée (https://claude.ai/artifact/7pBHj8wxqSGLAkahVK9KUq) : le plateau avec le nom du commerce
+  et toute la troupe nommée (la photo de la semaine en décor), une seule grande action (la photo, puis l'épisode du jour),
+  la semaine en 4 cases, puis Mes avis et Mes annonces.
 
 # Archives : pistes explorées les 18 et 19 décembre 2026
 
