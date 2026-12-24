@@ -354,6 +354,22 @@ export const STYLES_SERIE = `
 .sp .tuiles span{font-size:22px}
 .sp .tuiles b{font-size:15px}
 .sp .tuiles small{font-size:12px;color:var(--doux);line-height:1.35}
+.sp .ciel{position:relative;height:440px;margin-top:8px;border-radius:24px;overflow:hidden;background:#cfd8e8 url(/mini/decors/ange.jpg) center/cover}
+.sp .ciel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sp .ciel::after{content:"";position:absolute;left:0;right:0;bottom:0;height:50px;background:linear-gradient(180deg,#0d0a1a00,#0d0a1a99);pointer-events:none}
+.sp .nuage-place{position:absolute;width:calc(var(--h) * 1.15);height:calc(var(--h) * 1.2);margin-left:calc(var(--h) * -.575);margin-top:calc(var(--h) * -.8);animation:flotte 3s ease-in-out infinite}
+.sp .nuage-place .nuage{position:absolute;left:0;width:100%;top:calc(var(--h) * .66)}
+.sp .nuage-place .qui{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--h) * .1);height:var(--h);max-width:none;filter:drop-shadow(0 6px 6px #6d567a80)}
+.sp .nuage-place .vide{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--h) * .1);width:calc(var(--h) * .5);height:calc(var(--h) * .7);box-sizing:border-box;border-radius:30px 30px 10px 10px;border:2px dashed #6d567a;background:#ffffff8c;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#3b2d5c;font-size:10px;font-weight:800;text-align:center;padding:4px;line-height:1.2}
+.sp .nuage-place .vide.ajout{cursor:pointer;font:inherit;font-size:10px;font-weight:800;margin:0;min-height:0;height:calc(var(--h) * .7);max-height:calc(var(--h) * .7);width:calc(var(--h) * .62);line-height:1.1;z-index:1;overflow:hidden}
+.sp .nuage-place .nom{pointer-events:none}
+.sp .nuage-place .vide.ajout b{font-size:24px;line-height:1}
+.sp .nuage-place .nom{position:absolute;left:0;right:0;top:calc(var(--h) * .98);text-align:center;font-size:11px;font-weight:800;white-space:nowrap}
+.sp .nuage-place .nom::before{content:none}
+.sp .nuage-place .nom{color:#fff;text-shadow:0 1px 4px #000c}
+.sp .nuage-place.patron .nom{color:var(--or)}
+@keyframes flotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.sp .ciel *{animation:none!important}}
 @media (prefers-reduced-motion:reduce){.sp .plateau *{animation:none!important}}
 .sp .relance{display:flex;align-items:center;gap:10px;margin:-4px 0 4px;padding:8px 12px;border-radius:12px;background:#2a1a2e;border:1px solid #5b2a45}
 .sp .relance small{flex:1;color:var(--doux);font-size:11px;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

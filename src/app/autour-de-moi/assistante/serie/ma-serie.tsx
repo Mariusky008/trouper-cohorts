@@ -9,9 +9,8 @@
  * assise au bord, « Entrer dans ma série ». Puis l'appli : Ma série · ＋ Créer · Ma troupe · Compte.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { MODELES, PERSONNAGES_COMPRIS, ROLES_AJOUTABLES, TONS, comprisRestants, nomDeVoix, type Role, type Ton } from "@/lib/direct/serie-pro";
-import { refuseParGoogle } from "@/lib/direct/serie-pro";
+import { MODELES, PERSONNAGES_COMPRIS, ROLES_AJOUTABLES, TONS, comprisRestants, nomDeVoix, refuseParGoogle, type Role, type Ton } from "@/lib/direct/serie-pro";
+import { NUAGE } from "@/lib/direct/mini-decors";
 import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
 import { JOURS } from "@/lib/direct/serie-pro-semaine";
 import type { SemainePublique } from "@/lib/direct/serie-pro-semaine-serveur";
@@ -278,7 +277,7 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
       )}
       {ecran.ou === "app" && creer === null && !annonce && !avis && (
         <>
-          {ecran.onglet === "serie" && <OngletSerie serie={serie} appel={appel} onCreer={(n = 0) => setCreer(n)} onAnnonces={() => setAnnonce(true)} onAvis={() => setAvis(true)} />}
+          {ecran.onglet === "serie" && <OngletSerie serie={serie} appel={appel} onCreer={(n = 0) => setCreer(n)} onAnnonces={() => setAnnonce(true)} onAvis={() => setAvis(true)} onAjouter={() => setEcran({ ou: "ajouter" })} />}
           {ecran.onglet === "troupe" && <OngletTroupe {...commun} />}
           {ecran.onglet === "compte" && <Compte {...commun} token={token} slug={slug} />}
           <Barre onglet={ecran.onglet} onOnglet={(onglet) => setEcran({ ou: "app", onglet })} onCreer={() => setFeuille(true)} />
@@ -835,7 +834,6 @@ function Fabrique({ serie, erreur, onRetour, onSuite, onRelancer }: { serie: Ser
   const total = tous.length * 3;
   const faites = tous.reduce((n, p) => n + etapes(p).filter((x) => x.etat === "ok").length, 0);
   const restants = tous.filter((p) => p.fabrication === "a-fabriquer" || p.fabrication === "en-cours").length;
-  const prochain = tous.find((p) => p.fabrication !== "pret");
   const phrase = (p: PersonnagePublic) => {
     if (p.fabrication === "pret") return "Sur scène, prêt à jouer";
     if (p.fabrication === "rate") return "Ses vidéos ont raté";
@@ -845,23 +843,11 @@ function Fabrique({ serie, erreur, onRetour, onSuite, onRelancer }: { serie: Ser
   };
   return (
     <>
-      <Haut titre="Ta troupe arrive sur le plateau" etape="6 / 6" onRetour={onRetour} />
+      <Haut titre="Ta troupe s’installe" etape="6 / 6" onRetour={onRetour} />
       <div className="corps">
-        <div className="plateau" aria-label={`${surScene.length} sur ${tous.length} sur scène`}>
-          <i className="projo g" />
-          <i className="projo d" />
-          <i className="planches" />
-          <div className="sur-scene">
-            {surScene.slice(0, 4).map((p) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={p.id} src={p.image} alt={p.nom || MODELES[p.role].libelle} />
-            ))}
-            {prochain && <span className="arrive">{prochain.nom || MODELES[prochain.role].libelle} arrive…</span>}
-          </div>
-          <span className="pastille g">
-            {surScene.length} sur {tous.length} sur scène
-          </span>
-          {restants > 0 && <span className="pastille d">≈ {Math.max(2, restants * 2)} min</span>}
+        <Scene serie={serie} enAttente={(p) => (p.fabrication === "rate" ? "à relancer" : p.image && p.fabrication === "en-cours" ? `vidéo ${Math.min(2, (p.rushesFaits ?? 0) + 1)} sur 2…` : "arrive…")} />
+        <div className="sous" style={{ textAlign: "center", marginTop: 8 }}>
+          {surScene.length} sur {tous.length} assis{restants > 0 ? ` · ≈ ${Math.max(2, restants * 2)} min` : ""}
         </div>
         <div className="barre-fiche" style={{ marginTop: 14 }}>
           <i>
@@ -929,42 +915,56 @@ function Fabrique({ serie, erreur, onRetour, onSuite, onRelancer }: { serie: Ser
 }
 
 /**
- * 🎭 La troupe sur les planches : le nom du commerce en lettres lumineuses, chacun debout avec son nom, une place en
- * pointillés pour qui n'est pas prêt ; la photo de la semaine en décor (maquette validée le 24 décembre 2026).
+ * ☁️ La troupe sur les nuages (maquette validée par le propriétaire le 24 décembre 2026 : « parfait ») : le ciel en vidéo
+ * de l'espace des particuliers (`public/mini/decors/ange.mp4`, rien à payer), chacun assis sur son petit nuage qui flotte.
+ * Devant, en grand : l'Ange, le patron, le Démon ; derrière : les autres (4 au plus, assez de place pour en ajouter) ; un
+ * nuage « ＋ Ajouter » qui dit avant si la place est comprise ou à 9,90 € HT. Qui n'est pas prêt garde sa place en pointillés.
  */
-function Scene({ serie, decor }: { serie: SeriePublique; decor?: string | null }) {
+const DEVANT = [
+  { x: 18, y: 64, h: 120 },
+  { x: 44, y: 70, h: 160 },
+  { x: 69, y: 64, h: 120 },
+] as const;
+const DERRIERE = [
+  { x: 15, y: 40, h: 84 },
+  { x: 38, y: 37, h: 84 },
+  { x: 62, y: 39, h: 84 },
+  { x: 85, y: 41, h: 84 },
+] as const;
+function Scene({ serie, onAjouter, enAttente }: { serie: SeriePublique; onAjouter?: () => void; enAttente?: (p: PersonnagePublic) => string }) {
   const tous = serie.personnages.filter((p) => !p.accord?.retire);
-  const ordre = ["ange", "patron", "demon"];
-  const rang = (r: string) => (ordre.includes(r) ? ordre.indexOf(r) : 9);
-  const montres = [...tous].sort((a, b) => rang(a.role) - rang(b.role)).slice(0, 5);
-  const enAttente = (p: PersonnagePublic) =>
-    p.fabrication === "rate" ? (refuseParGoogle(p.erreur) ? "nouvelle tête à faire" : "à relancer") : p.fabrication === "attend-selfie" ? "attend son selfie" : "en fabrication";
+  const coeur = ["ange", "patron", "demon"].map((r) => tous.find((p) => p.role === r)).filter((p): p is PersonnagePublic => Boolean(p));
+  const autres = tous.filter((p) => !coeur.includes(p)).slice(0, DERRIERE.length);
+  const reste = comprisRestants(serie);
+  const attente = (p: PersonnagePublic) =>
+    enAttente?.(p) ?? (p.fabrication === "rate" ? (refuseParGoogle(p.erreur) ? "nouvelle tête à faire" : "à relancer") : p.fabrication === "attend-selfie" ? "attend son selfie" : "arrive…");
+  const nuage = (p: PersonnagePublic | null, o: { x: number; y: number; h: number }, i: number) => (
+    <div key={p?.id ?? "ajout"} className={`nuage-place${p?.role === "patron" ? " patron" : ""}`} style={{ left: `${o.x}%`, top: `${o.y}%`, ["--h" as string]: `${o.h}px`, animationDuration: `${2.8 + (i % 4) * 0.35}s` }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="nuage" src={NUAGE} alt="" />
+      {p ? (
+        p.fabrication === "pret" && p.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="qui" src={p.image} alt="" />
+        ) : (
+          <span className="vide">{attente(p)}</span>
+        )
+      ) : (
+        <button type="button" className="vide ajout" onClick={onAjouter} data-ajouter-nuage>
+          <b>＋</b>
+          Ajouter
+        </button>
+      )}
+      <span className="nom">{p ? p.nom || MODELES[p.role].libelle : reste > 0 ? "compris" : "9,90 € HT"}</span>
+    </div>
+  );
   return (
-    <div className="plateau accueil" data-scene>
-      {decor && <i className="decor" style={{ backgroundImage: `url(${decor})` }} />}
-      <i className="projo g" />
-      <i className="projo d" />
-      <i className="rideau g" />
-      <i className="rideau d" />
-      <span className="enseigne">
-        <i />
-        {serie.commerce.nom}
-        <i />
-      </span>
-      <i className="planches" />
-      <div className="sur-scene">
-        {montres.map((p) => (
-          <figure key={p.id} className={p.role === "patron" ? "patron" : undefined}>
-            {p.fabrication === "pret" && p.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={p.image} alt="" />
-            ) : (
-              <span className="arrive">{enAttente(p)}</span>
-            )}
-            <figcaption>{p.nom || MODELES[p.role].libelle}</figcaption>
-          </figure>
-        ))}
-      </div>
+    <div className="ciel" data-scene>
+      <video src="/mini/decors/ange.mp4" poster="/mini/decors/ange.jpg" autoPlay muted loop playsInline aria-hidden="true" />
+      {autres.map((p, i) => nuage(p, DERRIERE[i], i + 3))}
+      {coeur.map((p, i) => nuage(p, DEVANT[i], i))}
+      {/* (par-dessus les autres : il doit rester touchable) */}
+      {onAjouter && autres.length < DERRIERE.length && nuage(null, DERRIERE[autres.length], 7)}
     </div>
   );
 }
@@ -977,7 +977,7 @@ const aujourdhui = () => {
   return j.charAt(0).toUpperCase() + j.slice(1);
 };
 
-function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis }: { serie: SeriePublique; appel: Commun["appel"]; onCreer: (n?: number) => void; onAnnonces: () => void; onAvis: () => void }) {
+function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis, onAjouter }: { serie: SeriePublique; appel: Commun["appel"]; onCreer: (n?: number) => void; onAnnonces: () => void; onAvis: () => void; onAjouter: () => void }) {
   const [sem, setSem] = useState<SemainePublique | null | undefined>(undefined);
   const [epinglees, setEpinglees] = useState<AnnoncePublique[]>([]);
   const lu = useRef(false);
@@ -991,7 +991,6 @@ function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis }: { serie: Ser
   const duJour = JOURS.includes(aujourdhui() as (typeof JOURS)[number]) ? eps.find((e) => e.jour === aujourdhui()) : undefined;
   const tousPrets = eps.length > 0 && eps.every((e) => e.etat === "valide");
   const tous = serie.personnages.filter((p) => !p.accord?.retire);
-  const surScene = tous.filter((p) => p.fabrication === "pret").length;
   const COURT: Record<string, string> = { Lundi: "Lun.", Mercredi: "Mer.", Vendredi: "Ven.", Dimanche: "Dim." };
   // (une seule action en grand : la photo de la semaine, puis l'épisode du jour)
   const action = !eps.length
@@ -1021,12 +1020,12 @@ function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis }: { serie: Ser
           <h1>{serie.commerce.nom}</h1>
         </div>
         <span className="pastille-or">
-          {surScene} sur {tous.length} sur scène
+          {tous.length} personnage{tous.length > 1 ? "s" : ""} · {PERSONNAGES_COMPRIS + (serie.offerts ?? 0)} compris
         </span>
       </div>
       <div className="corps">
         <BandeauAbonnement serie={serie} appel={appel} />
-        <Scene serie={serie} decor={eps.length ? sem?.photoUrl : null} />
+        <Scene serie={serie} onAjouter={onAjouter} />
         <DemandesRecues appel={appel as unknown as Parameters<typeof DemandesRecues>[0]["appel"]} />
         <div className="action-du-jour">
           <small>{action.sur}</small>
@@ -1249,7 +1248,7 @@ function Compte({ serie, appel, token, slug }: Commun & { token: string; slug: s
 function Barre({ onglet, onOnglet, onCreer }: { onglet: string; onOnglet: (o: "serie" | "troupe" | "compte") => void; onCreer: () => void }) {
   return (
     <nav className="barre">
-      <button type="button" className={onglet === "serie" ? "on" : ""} onClick={() => onOnglet("serie")}>
+      <button type="button" className={onglet === "serie" ? "on" : ""} onClick={() => onOnglet("serie")} data-onglet-serie>
         <span>🎬</span>Ma série
       </button>
       <button type="button" className="plus" onClick={onCreer} data-creer>
