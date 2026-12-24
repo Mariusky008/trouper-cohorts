@@ -107,11 +107,6 @@ export function ilYA(le: string, maintenant = new Date()): string {
   if (j < 365) return j < 60 ? "Il y a un mois" : `Il y a ${Math.floor(j / 30.4)} mois`;
   return j < 730 ? "Il y a un an" : `Il y a ${Math.floor(j / 365)} ans`;
 }
-/** 📖 Celui qui ressort tout seul aujourd'hui : il a juste une semaine, un mois, ou un an de plus (le plus ancien d'abord). */
-export function souvenirDuJour<T extends { le: string }>(souvenirs: T[], maintenant = new Date()): T | null {
-  const j = (x: T) => jourParis(maintenant) - jourParis(new Date(x.le));
-  return [...souvenirs].sort((a, b) => a.le.localeCompare(b.le)).find((x) => j(x) === 7 || j(x) === 30 || (j(x) > 0 && j(x) % 365 === 0)) ?? null;
-}
 
 // ─── le carnet ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -200,7 +195,7 @@ export type AmiPublic = {
   vue: string | null;
 };
 export type SurprisePublique = { jeton: string; /** qui me la fait (vide : c'est la mienne) */ de: string; ami: string; pour: { prenom: string; vue: boolean }[]; le: string; visible: boolean; image: string; texte: string };
-export type MessagePublic = { id: string; moi: boolean; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "surprise"; surprise: SurprisePublique | null } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" });
+export type MessagePublic = { id: string; moi: boolean; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: SurprisePublique | null } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" });
 export type FilPublic = { ami: string; prenom: string; messages: MessagePublic[] };
 
 export const rolesFermes = (c: Pick<Carnet, "roles" | "achats">): RoleMini[] => ROLES_MINI.map((r) => r.cle).filter((r) => !c.roles[r] && !droitsDe(c).includes(r));

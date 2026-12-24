@@ -8,9 +8,9 @@
  */
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MOUVEMENTS_MINI, mouvementMini, type Cible, type MouvementMini, type VideoDuJour, ROLES_MINI, costume, chezQui, estRoleMini, roleMini, ilYA, souvenirDuJour, type AmiPublic, type CarnetPublic, type FilPublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
+import { MOUVEMENTS_MINI, mouvementMini, type Cible, type MouvementMini, type VideoDuJour, ROLES_MINI, costume, chezQui, estRoleMini, roleMini, type AmiPublic, type CarnetPublic, type FilPublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
 import { ALBUM_OUVERT } from "@/lib/direct/mini-album";
-import { partagerLien } from "../partage";
+import { AVEC_MES_AMIS, partagerLien } from "../partage";
 import { Cadenas, EcranMini, SurLeSocle, Trace, garderSurLeTelephone } from "../ecrans";
 import { Album, Raconter, type ARaconter } from "./album";
 import { ChoisirQuiJoue, SceneMoi } from "./moi-vivant";
@@ -124,6 +124,14 @@ export function Petit({ jeton }: { jeton: string }) {
       }),
     [appel],
   );
+  /** 👯 Ses amis de « Messages », proposés quand il partage une scène (`partage.tsx`). */
+  const mesAmis = c?.amis;
+  useEffect(() => {
+    AVEC_MES_AMIS.current = mesAmis?.length ? { liste: mesAmis.map((a) => ({ id: a.id, prenom: a.prenom, image: a.prets[0]?.image ?? "" })), envoyer: async (ami, image) => Boolean(await appel("envoyer-scene", { ami, image })) } : null;
+    return () => {
+      AVEC_MES_AMIS.current = null;
+    };
+  }, [mesAmis, appel]);
   const lu = useRef(false);
   useEffect(() => {
     if (lu.current) return;
@@ -565,7 +573,6 @@ export function Petit({ jeton }: { jeton: string }) {
 
   const surpris = c.amis.find((a) => a.surprise);
   const aVu = c.amis.find((a) => a.vue);
-  const rappel = surpris || aVu || c.billet ? null : souvenirDuJour(c.souvenirs);
   const vu = ferme ? roleMini(ferme) : sien;
   return (
     <EcranMini nav={nav} attente={attente} erreur={erreur} plein decor={vu.cle}>
@@ -645,12 +652,6 @@ export function Petit({ jeton }: { jeton: string }) {
           <span>
             {c.billet.ami} t’attend : {c.billet.commerce}
           </span>
-        </button>
-      ) : rappel ? (
-        <button type="button" className="pm-rappel" onClick={() => ouvrir({ quoi: "souvenir", id: rappel.id })} data-rappel>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {rappel.photo ? <img src={rappel.photo} alt="" /> : null}
-          <span>{`Revoir ${rappel.scene ? "ta scène" : "ton avis"} d’${ilYA(rappel.le).replace(/^I/, "i")}`}</span>
         </button>
       ) : null}
       <div className="pm-pousse" />

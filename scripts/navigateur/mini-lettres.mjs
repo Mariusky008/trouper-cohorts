@@ -93,6 +93,7 @@ vrai(!/18 ans|moins de/.test(await q.innerText("body")), "on ne lui dit pas que 
 await vue(q, "4-partie");
 await q.reload({ waitUntil: "networkidle" });
 await q.waitForSelector("[data-effacer-ma-reponse]");
+vrai(!(await q.locator("[data-proposer-amis]").count()), "sans Mini-moi à lui, pas d'ami dans l'appli");
 vrai(true, "revenu sur le lien : sa réponse est partie, il peut l'effacer");
 const autre = await contexte();
 await autre.p.goto(`${BASE}/m/mot/${lien}`, { waitUntil: "networkidle" });
@@ -139,6 +140,37 @@ vrai(!(await p.locator("[data-choix-partage]").count()), "la fenêtre se referme
 await q.click("[data-effacer-ma-reponse]");
 await q.waitForSelector("[data-vue=effacee]");
 vrai((await lettresDe(JADE)).reponses.length === 0, "effacée par Léo : elle disparaît chez Jade");
+
+// ─── Zoé a son Mini-moi : devenir amies, si les deux le veulent ───
+const ZOE = "essai-lettre-zoe-00123456789abcd";
+await poserCarnet(ZOE, { id: "dadadadadada", prenom: "Zoé", ville: "Dax", role: "ange", roles: { ange: { le, par: "achat" } } }, ange);
+const zoe = await contexte();
+await zoe.p.goto(`${BASE}/m/${ZOE}`, { waitUntil: "networkidle" });
+const pourZoe = (await mini(JADE, "lettre", { phrase: "Coucou !", role: "ange", image: `data:image/jpeg;base64,${fs.readFileSync(`${D}/lettres-apercu.jpg`).toString("base64")}` })).lettre;
+await zoe.p.goto(`${BASE}/m/mot/${pourZoe}`, { waitUntil: "networkidle" });
+await zoe.p.fill("[data-ma-reponse]", "Oui !");
+await zoe.p.click("[data-lui-repondre]");
+if (await zoe.p.locator("[data-mon-prenom]").count()) await zoe.p.fill("[data-mon-prenom]", "Zoé");
+await zoe.p.selectOption("[data-naissance-mois]", "01");
+await zoe.p.selectOption("[data-naissance-annee]", String(an - 17));
+await zoe.p.click("[data-envoyer-reponse]");
+await zoe.p.waitForSelector("[data-proposer-amis]");
+const deZoe = async () => (await lettresDe(JADE)).reponses.find((y) => y.prenom === "Zoé");
+await mini(JADE, "reponse", { id: (await deZoe()).id, quoi: "lire" });
+vrai((await mini(JADE, "reponse", { id: (await deZoe()).id, quoi: "amis" })).statut === 409, "Zoé n'a rien proposé : Jade ne peut pas l'ajouter toute seule");
+await zoe.p.click("[data-proposer-amis]");
+await zoe.p.waitForFunction(() => document.querySelector("[data-proposer-amis]")?.textContent.includes("C’est demandé"));
+await vue(zoe.p, "12-proposer");
+vrai(!(await mini(ZOE, "etat")).carnet.amis.length, "tant que Jade n'a pas dit oui, elles ne sont pas amies");
+await p.setViewportSize({ width: 390, height: 844 });
+await messages();
+await p.click(`[data-une-reponse]:has-text("Zoé")`);
+await p.waitForSelector("[data-devenir-amis]");
+await vue(p, "13-devenir-amies");
+await p.click("[data-devenir-amis]");
+await p.waitForSelector("[data-fil=dadadadadada]");
+vrai((await mini(ZOE, "etat")).carnet.amis[0]?.prenom === "Jade", "les deux l'ont voulu : amies dans Messages");
+await mini(JADE, "reponse", { id: (await deZoe()).id, quoi: "effacer" });
 
 // ─── ce qui ne passe pas ───
 const carte = `data:image/jpeg;base64,${fs.readFileSync(`${D}/lettres-apercu.jpg`).toString("base64")}`;

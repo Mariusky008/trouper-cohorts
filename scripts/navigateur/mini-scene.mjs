@@ -44,8 +44,8 @@ const idee = async (cle) => {
 const retour = () => p.getByRole("button", { name: "Retour" }).click();
 
 await p.goto(`${BASE}/m/${JETON}`, { waitUntil: "networkidle" });
-await p.waitForSelector("[data-rappel]");
-vrai((await p.textContent("[data-rappel]")).includes("d’il y a une semaine"), "un souvenir ressort tout seul, et dit ce que c'est");
+await p.waitForSelector("[data-c-est-parti]");
+vrai(!(await p.innerText("body")).includes("Il y a une semaine"), "ses anciennes scènes sont dans « Moi », pas ici");
 await vue("1-jouer");
 await p.click("[data-c-est-parti]");
 await p.waitForSelector("[data-idee]");

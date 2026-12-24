@@ -11,7 +11,7 @@ import type { ViePublique } from "@/lib/direct/mini-vivant";
 import { Cadenas, EcranMini, Trace } from "../ecrans";
 import { carteDuMot } from "../carte-du-mot";
 import { DateNaissance } from "../date-naissance";
-import { partagerFichier, partagerImage, partagerLien } from "../partage";
+import { enDonnees, partagerFichier, partagerImage, partagerLien } from "../partage";
 import { LigneDemande } from "./figurant";
 import { SceneMoi } from "./moi-vivant";
 
@@ -208,6 +208,7 @@ const dernierMot = (a: AmiPublic): string => {
   if (!d || d.quoi === "ami") return "Vous êtes amis";
   if (d.quoi === "mot") return `${d.moi ? "Toi : " : ""}${d.texte}`;
   if (d.quoi === "demande" && d.role) return d.moi ? "Tu lui as demandé un Mini-moi" : `${a.prenom} veut jouer avec ${tonRole(d.role)}`;
+  if (d.quoi === "scene") return d.moi ? "Ta scène est partie" : "T’a envoyé une scène";
   return d.moi ? "Ta surprise est partie" : "Une surprise";
 };
 /** 💌 Ce que son Mini-moi va dire chez un ami : une phrase de son rôle, deux pour tout le monde. */
@@ -378,14 +379,6 @@ function EnvoyerAUnAmi({ role, image, vie, nav, droit, appel, erreur, attente, r
     </EcranMini>
   );
 }
-const enDonnees = (f: File) =>
-  new Promise<string>((ok, rate) => {
-    const r = new FileReader();
-    r.onload = () => ok(String(r.result));
-    r.onerror = () => rate(r.error);
-    r.readAsDataURL(f);
-  });
-
 /** 📬 La réponse d'un ami sans compte : il l'accepte, puis la lit ; ou elle s'efface. */
 export function UneReponse({ x, role, image, vie, decider, encore, retour, erreur, attente }: { x: ReponsePublique; role: RoleMini; image: string; vie?: ViePublique; decider: (quoi: Decision) => void; encore: () => void; retour: () => void; erreur: string; attente: string }) {
   const lue = x.texte !== null;
@@ -397,6 +390,11 @@ export function UneReponse({ x, role, image, vie, decider, encore, retour, erreu
           <p className="pm-sous" data-majeur>
             {x.prenom} a 18 ans ou plus.
           </p>
+        ) : null}
+        {lue && x.ami ? (
+          <button type="button" className="pm-btn pm-jaune" onClick={() => decider("amis")} data-devenir-amis>
+            Devenir amis dans l’appli
+          </button>
         ) : null}
         {lue ? <p className="pm-recu">{x.texte}</p> : null}
         <button type="button" className="pm-btn" onClick={lue ? encore : () => decider("lire")} data-lire={lue ? undefined : ""} data-repondre-encore={lue ? "" : undefined}>
@@ -443,6 +441,13 @@ export function Conversation({ c, a, appel, retour, voir, preter, meVenger, erre
   };
   const ligne = (m: MessagePublic) => {
     if (m.quoi === "mot") return <p className={`pm-mot${m.moi ? " moi" : ""}`}>{m.texte}</p>;
+    if (m.quoi === "scene")
+      return (
+        <div className={`pm-carte${m.moi ? " moi" : ""}`} data-carte-scene>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={m.image} alt={m.moi ? "Ta scène" : `Une scène ${deQui(a.prenom)}`} />
+        </div>
+      );
     if (m.quoi === "ami") return <p className="pm-sous">Vous êtes amis</p>;
     if (m.quoi === "demande") {
       const prete = c.pretes.includes(m.role);

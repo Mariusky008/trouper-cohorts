@@ -172,7 +172,9 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-tourne{position:absolute;left:12px;top:12px;background:#d3122a;border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px}
 .pm-voile{position:fixed;inset:0;z-index:30;background:#160d1fe6;display:flex;align-items:center;justify-content:center;font:800 20px var(--pm-titre),sans-serif;text-align:center;padding:30px}
 .pm-partage{width:min(420px,100%);max-height:100%;overflow:auto;border-radius:26px;background:#21132d;border:1px solid #6b4d83;padding:22px;display:flex;flex-direction:column;gap:12px;outline:0;font:700 17px/1.35 var(--pm-texte),sans-serif}
-.pm-partage img,.pm-partage video{align-self:center;height:min(300px,36vh);border-radius:16px}
+.pm-partage>img,.pm-partage>video{align-self:center;height:min(300px,36vh);border-radius:16px}
+.pm-partage .pm-amis{margin:0}
+.pm-partage h2{margin:0}
 .pm-partage p{margin:0;text-wrap:balance}
 .pm-partage p:empty{display:none}
 .pm-partage .pm-cote{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}

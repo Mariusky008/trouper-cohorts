@@ -3,13 +3,16 @@
 /**
  * 📤 PARTAGER (`docs/univers/album.md` § 14). Sur un téléphone, sa feuille de partage. Sur un ordinateur, elle ne propose pas
  * WhatsApp : on montre la nôtre, WhatsApp d'abord. Un lien s'y ouvre tout écrit ; une image se copie, on la colle ; un clip
- * s'enregistre, on le glisse.
+ * s'enregistre, on le glisse. Une image peut aussi partir à un ami de « Messages », sans quitter l'appli.
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export type Partage = "partage" | "annule" | "enregistre";
 type Demande = { fichier: File; url: string } | { texte: string; lien: string };
 type EnCours = Demande & { fini: (x: Partage) => void };
+
+/** 👯 Ses amis de « Messages », et comment leur envoyer une image (`petit.tsx`) ; `null` : personne encore. */
+export const AVEC_MES_AMIS: { current: { liste: { id: string; prenom: string; image: string }[]; envoyer: (ami: string, image: string) => Promise<boolean> } | null } = { current: null };
 
 let enCours: EnCours | null = null;
 const abonnes = new Set<() => void>();
@@ -45,7 +48,7 @@ export async function partagerImage(adresse: string, nom = "mon-mini-moi.jpg"): 
 }
 /** Une image ou un clip (enregistré, si le téléphone ne sait pas partager). */
 export async function partagerFichier(fichier: File): Promise<Partage> {
-  if (surOrdinateur()) return demander({ fichier, url: URL.createObjectURL(fichier) });
+  if (surOrdinateur() || (AVEC_MES_AMIS.current && fichier.type === "image/jpeg")) return demander({ fichier, url: URL.createObjectURL(fichier) });
   if (navigator.canShare?.({ files: [fichier] })) {
     const x = await parLeSysteme({ files: [fichier] });
     return x === "refuse" ? "annule" : x;
@@ -59,6 +62,13 @@ export async function partagerLien(texte: string, lien: string): Promise<Partage
   return parLeSysteme({ text: `${texte} ${lien}` });
 }
 
+export const enDonnees = (f: File) =>
+  new Promise<string>((ok, rate) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.onerror = () => rate(r.error);
+    r.readAsDataURL(f);
+  });
 const enPng = async (url: string): Promise<Blob> => {
   const img = new Image();
   img.src = url;
@@ -76,6 +86,17 @@ export function ChoixPartage() {
 }
 function Choix({ x }: { x: EnCours }) {
   const [fait, setFait] = useState<"" | "copie" | "enregistre" | "lien">("");
+  const [ordinateur] = useState(surOrdinateur);
+  const [amis] = useState(() => ("fichier" in x && x.fichier.type === "image/jpeg" ? AVEC_MES_AMIS.current : null));
+  /** ceux à qui il l'envoie : en route, reçue, ou ratée */
+  const [chez, setChez] = useState<Record<string, "part" | "recue" | "rate">>({});
+  const envoyerA = async (id: string) => {
+    if (!amis || !("fichier" in x)) return;
+    setChez((y) => ({ ...y, [id]: "part" }));
+    const ok = await amis.envoyer(id, await enDonnees(x.fichier)).catch(() => false);
+    setChez((y) => ({ ...y, [id]: ok ? "recue" : "rate" }));
+    if (ok) x.fini("partage");
+  };
   const boite = useRef<HTMLDivElement | null>(null);
   const fermer = () => {
     if ("url" in x) URL.revokeObjectURL(x.url);
@@ -97,11 +118,17 @@ function Choix({ x }: { x: EnCours }) {
   const coller = /mac/i.test(navigator.platform) ? "⌘ V" : "Ctrl V";
   const donnees: ShareData = "lien" in x ? { text: `${x.texte} ${x.lien}` } : { files: [x.fichier] };
   const dit = {
-    "": "lien" in x ? "" : clip ? "On enregistre ton clip. Dans WhatsApp, glisse-le dans la conversation." : `On copie ton image. Dans WhatsApp, choisis ton ami et fais ${coller}.`,
+    "": "lien" in x || !ordinateur ? "" : clip ? "On enregistre ton clip. Dans WhatsApp, glisse-le dans la conversation." : `On copie ton image. Dans WhatsApp, choisis ton ami et fais ${coller}.`,
     copie: `Image copiée. Dans la conversation, fais ${coller}.`,
     enregistre: "C’est enregistré. Glisse-le dans la conversation.",
     lien: "Lien copié. Colle-le où tu veux.",
   }[fait];
+  const parUneAppli = () =>
+    void parLeSysteme(donnees).then((r) => {
+      if (r !== "partage") return;
+      x.fini("partage");
+      fermer();
+    });
   const parWhatsApp = () => {
     if ("lien" in x) {
       window.open(`https://wa.me/?text=${encodeURIComponent(`${x.texte} ${x.lien}`)}`, "_blank", "noopener");
@@ -131,12 +158,32 @@ function Choix({ x }: { x: EnCours }) {
         {clip ? <video src={x.url} muted loop autoPlay playsInline /> : null}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {"lien" in x || clip ? null : <img src={x.url} alt="Ce que tu envoies" />}
+        {amis ? <h2>Envoyer à…</h2> : null}
+        {amis ? (
+          <div className="pm-amis" role="group" aria-label="À un ami de Messages">
+            {amis.liste.map((a) => (
+              <button key={a.id} type="button" disabled={chez[a.id] === "part" || chez[a.id] === "recue"} onClick={() => void envoyerA(a.id)} data-envoyer-chez={a.id} data-etat={chez[a.id] ?? ""}>
+                <span className="pm-rond" style={{ width: 60, height: 60 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {a.image ? <img src={a.image} alt="" /> : a.prenom.slice(0, 1).toUpperCase()}
+                </span>
+                <span>{{ part: "Ça part…", recue: "Envoyé", rate: "Réessayer" }[chez[a.id] as "part"] ?? a.prenom}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
         <p role="status" data-partage-dit={fait}>
           {dit}
         </p>
-        <button type="button" className="pm-btn" onClick={parWhatsApp} data-par-whatsapp>
-          {fait === "copie" || fait === "enregistre" ? "Ouvrir WhatsApp" : "Envoyer sur WhatsApp"}
-        </button>
+        {!ordinateur && navigator.canShare?.(donnees) ? (
+          <button type="button" className="pm-btn" onClick={parUneAppli} data-autre-appli>
+            WhatsApp et autres
+          </button>
+        ) : ordinateur || "lien" in x ? (
+          <button type="button" className="pm-btn" onClick={parWhatsApp} data-par-whatsapp>
+            {fait === "copie" || fait === "enregistre" ? "Ouvrir WhatsApp" : "Envoyer sur WhatsApp"}
+          </button>
+        ) : null}
         <div className="pm-cote">
           {"lien" in x ? (
             <button
@@ -169,25 +216,14 @@ function Choix({ x }: { x: EnCours }) {
               Enregistrer
             </button>
           )}
-          {navigator.canShare?.(donnees) ? (
-            <button
-              type="button"
-              className="pm-btn b"
-              onClick={() =>
-                void parLeSysteme(donnees).then((r) => {
-                  if (r !== "partage") return;
-                  x.fini("partage");
-                  fermer();
-                })
-              }
-              data-autre-appli
-            >
+          {ordinateur && navigator.canShare?.(donnees) ? (
+            <button type="button" className="pm-btn b" onClick={parUneAppli} data-autre-appli>
               Autre appli
             </button>
           ) : null}
         </div>
         <button type="button" className="pm-lien" onClick={fermer} data-fermer-partage>
-          {fait ? "C’est fait" : "Annuler"}
+          {fait || Object.values(chez).includes("recue") ? "C’est fait" : "Annuler"}
         </button>
       </div>
     </div>

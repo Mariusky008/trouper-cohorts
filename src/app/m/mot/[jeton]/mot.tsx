@@ -44,6 +44,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
   const [cle, setCle] = useState("");
   const [aMini, setAMini] = useState("");
   const [f, setF] = useState({ texte: "", prenom: "", naissance: "" });
+  const [amis, setAmis] = useState(false);
   const [adulte, setAdulte] = useState(false);
   const [attente, setAttente] = useState("");
   const [erreur, setErreur] = useState("");
@@ -150,6 +151,11 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
           {vue === "jeune" ? <p className="pm-sous">Répondre ici, c’est à partir de 15 ans.</p> : leMien}
           {vue === "partie" ? (
             <>
+              {aMini ? (
+                <button type="button" className="pm-btn b" disabled={amis} onClick={() => void agir("proposer-amis", { cle, jeton: aMini }, "Un instant…").then((r) => r.erreur === undefined && setAmis(true))} data-proposer-amis>
+                  {amis ? "C’est demandé" : `Devenir amis avec ${x.prenom}`}
+                </button>
+              ) : null}
               <a className="pm-btn b" href={`https://wa.me/?text=${encodeURIComponent("J’ai répondu à ton Mini-moi ! Va voir dans tes Messages, sur clikme.fr.")}`} target="_blank" rel="noreferrer" data-le-prevenir>
                 Prévenir {x.prenom} sur WhatsApp
               </a>

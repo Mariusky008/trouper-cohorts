@@ -368,3 +368,14 @@ Le propriétaire, sur son Mac : « sur ordinateur j'ai pas le choix WhatsApp pou
 de partage du Mac ne le propose pas, et une page ne peut pas l'y ajouter. Dès 900 px, avec une souris, on montre donc notre fenêtre
 (`src/app/m/partage.tsx`), « Envoyer sur WhatsApp » d'abord : un lien s'ouvre tout écrit ; une image se copie et se colle ; un clip
 s'enregistre et se glisse (WhatsApp ne laisse pas une page y mettre un fichier). « Enregistrer » et « Autre appli » restent.
+
+## 15. Envoyer une scène à un ami de Messages (24 décembre 2026)
+
+Le propriétaire : « il faut pouvoir envoyer la scène aussi sur la messagerie à quelqu'un qui est déjà parmi mes amis ». Dès qu'on a un ami,
+« Partager » ouvre notre fenêtre (téléphone et ordinateur) : ses amis d'abord, un toucher et c'est envoyé, puis WhatsApp. L'ami la voit dans la
+conversation (« T'a envoyé une scène »). C'est une copie, rangée avec la conversation : elle part avec elle. 20 par jour et par ami, images seulement.
+
+Devenir amis à distance : celui qui répond à un lien (§ 12) et qui a son Mini-moi peut proposer « Devenir amis » ; l'autre accepte après avoir lu
+sa réponse. Jamais sans le oui des deux.
+
+Le rappel « Il y a une semaine » a quitté « Jouer » : ses scènes sont déjà dans « Moi ».
