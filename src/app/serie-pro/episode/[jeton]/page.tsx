@@ -2,8 +2,8 @@
 // partage (WhatsApp, Facebook, copié), ou celui d'une annonce (P5). La vidéo en grand, rien d'autre. Le lien meurt si l'épisode est remonté ailleurs.
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { metaPartage } from "@/lib/og/partage";
 import { cache } from "react";
-import { MARQUE } from "@/lib/marque";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { JETON_EPISODE } from "@/lib/direct/serie-pro-semaine";
 import { serieProAllumee } from "@/lib/direct/serie-pro";
@@ -16,13 +16,13 @@ const lire = cache(async (jeton: string) => (serieProAllumee() && JETON_EPISODE.
 
 export async function generateMetadata({ params }: { params: Promise<{ jeton: string }> }): Promise<Metadata> {
   const e = await lire((await params).jeton);
-  if (!e) return { title: { absolute: MARQUE }, robots: { index: false, follow: false } };
+  if (!e) return metaPartage({ titre: "La série ClikMe", description: "Votre activité devient une série.", image: "x=pro", prive: true });
   const titre = e.n ? `${e.commerce} · Épisode ${e.n} : ${e.titre}` : `${e.commerce} · ${e.titre}`;
   return {
     title: { absolute: titre },
     description: e.n ? `La série de ${e.commerce}, ${e.jour.toLowerCase()}.` : `L’annonce de ${e.commerce}.`,
     robots: { index: false, follow: false },
-    openGraph: { title: titre, description: `La série de ${e.commerce}`, type: "video.episode", ...(e.photo ? { images: [{ url: e.photo }] } : {}) },
+    openGraph: { title: titre, description: `La série de ${e.commerce}`, type: "video.episode", images: [{ url: e.photo || "/api/mini/apercu?x=pro" }] },
   };
 }
 

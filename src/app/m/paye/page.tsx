@@ -2,6 +2,7 @@
 // (qui garde son lien privé) revient chez lui et fabrique son Mini-moi.
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { metaPartage } from "@/lib/og/partage";
 import { MARQUE } from "@/lib/marque";
 import { miniAllumee } from "@/lib/direct/mini-clikme";
 import { verifierAchatMini } from "@/lib/direct/mini-achat-serveur";
@@ -10,7 +11,7 @@ import { RetourPaiement } from "./retour";
 
 export const dynamic = "force-dynamic";
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#160d1f" };
-export const metadata: Metadata = { title: { absolute: `Mon Mini-moi — ${MARQUE}` }, robots: { index: false, follow: false } };
+export const metadata: Metadata = metaPartage({ titre: `Mon Mini-moi — ${MARQUE}`, description: "Un selfie, et il entre en scène.", image: "x=entree", prive: true });
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ commande?: string; annule?: string }> }) {
   if (!miniAllumee()) notFound();

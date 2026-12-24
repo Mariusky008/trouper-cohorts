@@ -101,6 +101,19 @@ Le propriétaire crée ses codes dans `/admin/humain/codes`, les envoie (WhatsAp
 et voit lesquels ont servi. Un code offre **un** Mini-moi (ou un mouvement) à 2,99 €, **une seule fois** ; pas le lot à 9,90 €.
 On le tape sur l'écran de paiement (« J'ai un code »), ou on y colle tout le message reçu : le code y est retrouvé. Vérifié, 0 €, sans Stripe, ni âge ni délai à accepter. `mini-codes-serveur.ts`.
 
+### 3.10 Les aperçus des liens (24 décembre 2026)
+
+Marius, sur l'aperçu WhatsApp de son lien : « le design qui est pas bon du tout » (le fantôme, « votre commerce en direct »).
+Chaque lien montre maintenant une scène : un décor, les Mini-moi assis, une bulle juste au-dessus d'une tête, et un titre qui dit
+ce qu'on y trouve. Rien n'est généré : les images existent déjà.
+
+- **Le lien à garder pour moi** : son Mini-moi en grand, « Chut, ce lien est à moi ! ». Ni son prénom, ni sa ville.
+- **Les autres** : le code gratuit, la place réservée (une place vide), l'avis, l'employé, le client invité, le message d'un pro,
+  clikme.fr et pro.clikme.fr. Toute page qui n'a pas le sien prend celui de l'accueil.
+- Le dessin : `src/lib/og/scene-partage.tsx` ; qui est assis : `partage-serveur.ts` ; les balises : `partage.ts` (`metaPartage`) ;
+  l'image : `/api/mini/apercu`. Essai : `scripts/navigateur/mini-apercus.mjs`.
+- WhatsApp garde l'aperçu d'un message déjà envoyé : le nouveau se voit en renvoyant le lien.
+
 ## 4. La technique
 
 - **Interrupteur** : `MINI_OUVERT` (`mini-clikme.ts`), allumé le 23 décembre 2026 sur le oui du propriétaire, pour son

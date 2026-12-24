@@ -2,8 +2,8 @@
 // client, la vidéo, son cadeau (son Mini-moi, sa vidéo en scène, une promo), et « Ne plus rien recevoir ».
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { metaPartage } from "@/lib/og/partage";
 import { cache } from "react";
-import { MARQUE } from "@/lib/marque";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { serieProAllumee } from "@/lib/direct/serie-pro";
 import { JETON_AVIS } from "@/lib/direct/serie-pro-avis";
@@ -29,11 +29,14 @@ export async function generateMetadata({
 }: {
   params: Promise<{ jeton: string }>;
 }): Promise<Metadata> {
-  const m = await lire((await params).jeton);
-  return {
-    title: { absolute: m ? `${m.commerce} : un message pour toi 💌` : MARQUE },
-    robots: { index: false, follow: false },
-  };
+  const { jeton } = await params;
+  const m = await lire(jeton);
+  return metaPartage({
+    titre: m ? `${m.commerce} : un message pour toi` : "Un message pour toi",
+    description: "Une petite vidéo, rien que pour toi.",
+    image: `message=${encodeURIComponent(jeton)}`,
+    prive: true,
+  });
 }
 
 const bouton = {

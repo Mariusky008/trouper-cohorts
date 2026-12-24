@@ -65,7 +65,7 @@ const ecrire = async (supabase: Supabase, d: string, nom: string, o: unknown) =>
 
 const lirePlace = (supabase: Supabase, site: string, e: string) => lireJson<Place>(supabase, `${PLACES}/${site}`, `${e}.json`);
 const ecrirePlace = (supabase: Supabase, e: string, p: Place) => ecrire(supabase, `${PLACES}/${p.site}`, `${e}.json`, p);
-async function placeDuLien(supabase: Supabase, jeton: unknown): Promise<{ e: string; place: Place } | null> {
+export async function placeDuLien(supabase: Supabase, jeton: unknown): Promise<{ e: string; place: Place } | null> {
   if (!JETON_MINI.test(s(jeton))) return null;
   const e = empreinte("place", s(jeton));
   const site = s((await lireJson<{ site?: string }>(supabase, `${PLACES}/_liens`, `${e}.json`))?.site);
